@@ -36,7 +36,8 @@ import { setGoalsGame } from './goals.js';
 import { Weather } from './weather.js';
 import { repairProfileGrids } from './grid-fix.js';
 import { fixNesting } from './rig-supply.js';
-import { giveStarterBox } from './stash-box-gift.js';   // one-time free stash box (倉庫拡張ボックス)
+import { giveStarterBox } from './stash-box-gift.js';
+import { perfInit, perfTick } from './perf-guard.js';   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
 import { BossDirector } from './bosses.js';
@@ -136,6 +137,7 @@ class Game {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
     this.renderer = r;
+    perfInit(this);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 1200);
@@ -763,7 +765,9 @@ class Game {
   loop() {
     requestAnimationFrame(this.loop);
     this.timer.update();
-    const dt = Math.min(this.timer.getDelta(), this.maxDt);
+    const rawDt = this.timer.getDelta();
+    perfTick(this, rawDt, this.state === 'raid');
+    const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;
     if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
     else if (this.state === 'menu') {

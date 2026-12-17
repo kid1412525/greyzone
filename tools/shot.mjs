@@ -55,7 +55,7 @@ const browser = await chromium.launch({
     '--autoplay-policy=no-user-gesture-required',
   ],
 });
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const context = await browser.newContext({ viewport: { width: Number(process.env.GZ_W || 1280), height: Number(process.env.GZ_H || 720) }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 
 const NOISE = /GPU stall due to ReadPixels|GL Driver Message/;

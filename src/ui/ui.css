@@ -2033,3 +2033,11 @@ small.gz-up { color: #8fe08f; } small.gz-dn { color: #ff8a7a; }
 /* ===== rendered 3D weapon thumbnails (weapon-thumbs.js) ===== */
 img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
 .gz-cat-icon > img.gz-thumb, .gz-mp-ico > img.gz-thumb, .gz-melee-cur img.gz-thumb { width: 100%; height: 100%; }
+
+/* area-select cards: map preview on top, text full width (no squeezed / wrapped labels on Windows fonts) */
+.gz-ms-card { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; }
+.gz-ms-prev { flex: 0 0 auto; height: 96px; display: flex; justify-content: center; }
+.gz-ms-svg { width: 96px; height: 96px; }
+.gz-ms-check { left: 50%; right: auto; width: 96px; transform: translateX(-50%); }
+.gz-ms-body dt { white-space: nowrap; }
+.gz-ms-list { align-items: start; }
