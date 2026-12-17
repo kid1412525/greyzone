@@ -2061,3 +2061,11 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 
 /* stash box tabs: keep the panel exactly as wide as the main stash (no shift when switching tabs) */
 .gz-sbt-body { min-width: calc(var(--mainw, 10) * var(--cell) + 16px); }
+
+/* 前回の装備 row (loadout bar) */
+.gz-last-row { width: 100%; margin-bottom: 8px; border-color: rgba(255, 190, 80, .55); }
+.gz-last-row .gz-kit-r i { color: #ffbe50; letter-spacing: .08em; }
+
+/* secure pouch + key pouch side by side (both survive death) */
+.gz-secure-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.gz-keypouch .gz-sub-l { margin-top: 0; }

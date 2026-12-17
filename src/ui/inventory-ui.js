@@ -521,7 +521,7 @@ export class InventoryUI {
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
       return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグとポケットの弾薬・医薬品から</span>' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
-        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
+        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', `<div class="gz-secure-row"><div>${this.gridHTML('secure', p.secure)}</div><div class="gz-keypouch"><div class="gz-sub-l">鍵ポーチ<em>KEYS · 鍵・カード専用</em></div>${p.keys ? this.gridHTML('keys', p.keys) : ''}</div></div>`, { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
     };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 
@@ -1361,6 +1361,7 @@ export class InventoryUI {
           return this.moveTo(it, from, () => { p.equip[s] = it; it.rot = false; return true; });
         }
       }
+      if (p.keys && from.grid !== p.keys && this.allowedIn(p.keys, it) && def(it).type !== 'case' && this.moveTo(it, from, () => this.atomicAdd(p.keys, it))) return true;   // keys → key pouch (never lost)
       if (stowKeyInCase(this, it, from)) return true;   // keys / keycards → a carried key case first
       if (d.stack) {   // ammo / stackables: top up stacks you already carry (rig, pockets, bag) before taking a new cell
         let topped = 0;

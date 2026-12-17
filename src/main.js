@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildComposer, Gfx } from './postfx.js';   // post chain, AO / DOF / grade, shadows, HDRI (src/postfx.js)
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
+import { captureLoadout } from './loadouts.js';
 
 import { Physics, NavGrid } from './physics.js';
 import { World, HALF } from './world.js';
@@ -294,6 +295,7 @@ class Game {
 
   startRaid(mapId = 'outskirts') {
     const P = this.profile;
+    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
@@ -368,6 +370,7 @@ class Game {
       const secure = new Set();
       const walk = (it) => { secure.add(it.uid); if (it.grid) it.grid.items.forEach(walk); };
       P.secure.items.forEach(walk);
+      P.keys?.items.forEach(walk);   // key pouch survives death too
       kept = found.filter((it) => secure.has(it.uid));
       P.loseGear();
     }

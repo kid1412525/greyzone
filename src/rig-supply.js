@@ -94,6 +94,7 @@ export function gridKind(profile, grid, lootGrid = null) {
   if (grid === profile.stash) return 'stash';
   if (grid === profile.pockets) return 'pockets';
   if (grid === profile.secure) return 'secure';
+  if (grid && grid === profile.keys) return 'case';   // key pouch: keys / keycards only
   if (lootGrid && grid === lootGrid) return 'loot';
   return grid?.kind || 'loot';
 }

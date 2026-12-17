@@ -197,6 +197,7 @@ export class Profile {
     this.equip = { primary: null, secondary: null, helmet: null, armor: null, rig: null, backpack: null };
     this.pockets = new Grid(4, 1);
     this.secure = new Grid(2, 2);
+    this.keys = new Grid(4, 2);   // 鍵ポーチ: keys / keycards only, never lost on death
     this.stats = { raids: 0, survived: 0, kills: 0, deaths: 0, bestHaul: 0 };
     this.skins = [];   // unlocked weapon skins (cosmetic)
     this.kit = null;   // quick-resupply preferences (ammo choice, spare mags, meds)
@@ -239,7 +240,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid };
   }
 
   static fromJSON(o) {
@@ -251,6 +252,8 @@ export class Profile {
     for (const s of SLOTS) p.equip[s] = deserializeItem(o.equip?.[s]);
     p.pockets = Grid.fromJSON(o.pockets);
     p.secure = Grid.fromJSON(o.secure);
+    p.keys = o.keys ? Grid.fromJSON(o.keys) : new Grid(4, 2);
+    p.lastLoadout = o.lastLoadout && o.lastLoadout.equip ? o.lastLoadout : null;
     p.stats = { ...p.stats, ...(o.stats || {}) };
     // melee unlocks (+ migrate saves where knives were items in a slot or a grid)
     const owned = new Set(['w_knife', ...(Array.isArray(o.melee?.owned) ? o.melee.owned : [])]);
@@ -293,6 +296,7 @@ export class Profile {
     g.push(this.pockets);
     if (this.equip.backpack) g.push(this.equip.backpack.grid);
     g.push(this.secure);
+    if (this.keys) g.push(this.keys);
     return g;
   }
 
@@ -300,7 +304,7 @@ export class Profile {
   carriedValue() {
     let v = 0;
     for (const s of SLOTS) if (this.equip[s]) v += itemValue(this.equip[s]);
-    v += this.pockets.value() + this.secure.value();
+    v += this.pockets.value() + this.secure.value() + (this.keys?.value() || 0);
     return v;
   }
 
