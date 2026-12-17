@@ -309,6 +309,9 @@ const payTrader = (p, id, spent) => { const o = bestOffer(id, p); if (o && spent
 
 /** Price of the 3×3 secure container upgrade (deliberately absurd). */
 export const SECURE_UP_COST = 8500000;
+/** Key pouch sizes you can buy in order (4×2 is the start). */
+export const KEYS_UP = [{ w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 6, h: 4, cost: 4000000 }];
+const keysNext = (p) => p.keys ? KEYS_UP.find((u) => u.w * u.h > p.keys.w * p.keys.h) : null;
 
 function panel(jp, en, body, { extra = '', cls = '', attrs = '' } = {}) {
   return `<section class="gz-panel ${cls}" ${attrs}>
@@ -395,6 +398,7 @@ export class InventoryUI {
       if (handleStashTabClick(e, this) || handleStashToolsClick(e, this) || handleLoadoutBarClick(e, this)) return;
       if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
       if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
+      if (e.target.closest('[data-keys-up]')) { this.buyKeysUpgrade(); return; }
       { const es = e.target.closest('[data-slot]'); if (es && !e.target.closest('.gz-item') && SLOTS.includes(es.dataset.slot)) { this.openEquipPick(es.dataset.slot); return; } }
       const b = e.target.closest('[data-pk-add], [data-pk-sub], [data-pk-load]');
       if (!b || b.disabled) return;
@@ -531,7 +535,7 @@ export class InventoryUI {
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
       return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグとポケットの弾薬・医薬品から</span>' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
-        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', `<div class="gz-secure-row"><div>${this.gridHTML('secure', p.secure)}</div><div class="gz-keypouch"><div class="gz-sub-l">鍵ポーチ<em>KEYS · 鍵・カード専用</em></div>${p.keys ? this.gridHTML('keys', p.keys) : ''}</div></div>`, { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
+        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', `<div class="gz-secure-row"><div>${this.gridHTML('secure', p.secure)}</div><div class="gz-keypouch"><div class="gz-sub-l">鍵ポーチ<em>KEYS · 鍵・カード専用 · ${p.keys?.w || 4}×${p.keys?.h || 2}</em>${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}</div>${p.keys ? this.gridHTML('keys', p.keys) : ''}</div></div>`, { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
     };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 
@@ -647,6 +651,19 @@ export class InventoryUI {
     });
     document.body.appendChild(el);
     this.meleePick = el;
+  }
+
+  /** Enlarge the key pouch to the next size (items keep their cells). */
+  async buyKeysUpgrade() {
+    const p = this.profile, n = keysNext(p);
+    if (!n || !p.keys) return;
+    const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない鍵・カード枠が ${p.keys.w}×${p.keys.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
+    if (!ok) return;
+    if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
+    p.money -= n.cost;
+    p.keys.w = Math.max(p.keys.w, n.w); p.keys.h = Math.max(p.keys.h, n.h);
+    this.sfx('buy'); toast(`鍵ポーチを ${n.w}×${n.h} に拡張  −₵ ${fmt(n.cost)}`, 'good');
+    this.changed();
   }
 
   /** Buy the 3×3 secure container (replaces the 2×2 pouch; items keep their cells). */
@@ -1524,7 +1541,7 @@ export class InventoryUI {
 
   sellItem(it, tid = null) {
     if (this.mode !== 'stash') return;   // trader tab or the stash on the loadout tab (right-click → 売却)
-    if (unsellable(it)) { this.sfx('uiClick'); toast(`${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
+    if (unsellable(it)) { this.sfx('uiClick'); toast(def(it).type === 'case' ? `${def(it).name} は中身の鍵・カードを出してから売却できます` : `${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
     const from = this.locate(it);
     if (!from) return;
     const so = sellOffer(it, this.profile, tid || this.sellTo), v = so.price;   // chosen trader, else the best bid (src/traders.js)

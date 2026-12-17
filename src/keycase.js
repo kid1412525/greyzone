@@ -14,17 +14,17 @@ import { ITEMS, LOOT_TABLES, TYPE_LABEL } from './items.js';
 
 export const CASE_ITEMS = {
   kcase_holder: {
-    name: 'カードホルダー', short: 'ホルダー', type: 'case', w: 1, h: 1, gw: 2, gh: 2, price: 38000, keepSize: true, noSell: true,
+    name: 'カードホルダー', short: 'ホルダー', type: 'case', w: 1, h: 1, gw: 2, gh: 2, price: 38000, keepSize: true,
     color: '#7a6a48', look: 'holder',
     desc: '首から下げる樹脂製のカードホルダー。鍵やキーカードを4枚まで、かさばらずに持ち歩ける。',
   },
   kcase_ring: {
-    name: '鍵束ケース', short: '鍵束', type: 'case', w: 2, h: 1, gw: 5, gh: 2, price: 96000, minLv: 6, keepSize: true, noSell: true,
+    name: '鍵束ケース', short: '鍵束', type: 'case', w: 2, h: 1, gw: 5, gh: 2, price: 96000, minLv: 6, keepSize: true,
     color: '#6c5a3c', look: 'ring',
     desc: '革張りの鍵束ケース。フックとカードスリットで鍵・キーカードを10個まで整理して収められる。',
   },
   kcase_secure: {
-    name: '機密カードケース', short: '機密ケース', type: 'case', w: 2, h: 2, gw: 4, gh: 4, price: 420000, minLv: 18, keepSize: true, noSell: true,
+    name: '機密カードケース', short: '機密ケース', type: 'case', w: 2, h: 2, gw: 4, gh: 4, price: 420000, minLv: 18, keepSize: true,
     color: '#3d4a5a', look: 'secure',
     desc: '電磁シールド付きの硬質アルミケース。鍵・キーカード16個を収納できる。セキュアコンテナに入れておけば死亡しても失わない。',
   },
@@ -60,7 +60,7 @@ export function isKeyLike(x) {
 export const isCase = (x) => defOf(x)?.type === 'case';
 
 /** Items traders refuse to buy (key cases: their contents would be sold with them). */
-export const unsellable = (x) => { const d = defOf(x); return !!d && (!!d.noSell || d.type === 'case'); };
+export const unsellable = (x) => { const d = defOf(x); return !!d && (!!d.noSell || (d.type === 'case' && !!x?.grid?.items?.length)); };   // key cases sell once emptied
 
 export const CASE_REFUSE = 'キーケースには鍵・キーカードしか入らない';
 export const CASE_NEST = 'キーケースの中にキーケースは入れられない';
