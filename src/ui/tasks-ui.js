@@ -8,6 +8,7 @@ import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { GOALS_SEL, goalsListHTML, goalsBoardHTML, handleGoalsClick, startCountdown, goalsRaidHTML, resultGoalsHTML, titleChipHTML, updateGoalBadges, goalsReadyCount } from './goals-ui.js';   // daily / weekly + achievements
+import { bestOffer, recordTrade, TRADER } from '../traders.js';
 import { checkAchievements } from '../achievements.js';
 import { goalsChanged } from '../goals.js';
 import { ensureProgress, levelInfo, skillInfo, SKILLS, setNotify, MAX_LEVEL } from '../progress.js';
@@ -119,6 +120,21 @@ function listHTML(profile) {
   }).join('');
 }
 
+// 「購入して納品」: buy the missing units from the best unlocked trader (same price as the trader UI) and hand over in one go
+function buyHandInfo(profile, o, prog, have) {
+  const remaining = Math.max(0, o.n - prog), missing = Math.max(0, remaining - have);
+  const off = bestOffer(o.item, profile);
+  const cost = off && !off.locked ? off.unit * missing : 0;
+  return { remaining, missing, off, cost, sold: !!off && !off.locked };
+}
+function buyHandHTML(profile, o, prog, i, have) {
+  const b = buyHandInfo(profile, o, prog, have);
+  if (!b.remaining) return '';
+  if (!b.sold) return `<button class="gz-btn gz-tk-buyhand" disabled title="${esc(b.off?.label ? b.off.label + ' で解放' : '非売品')}">購入して納品 · ${b.off ? esc(b.off.label + ' で解放') : '商人が扱っていない'}</button>`;
+  const poor = (profile.money || 0) < b.cost;
+  return `<button class="gz-btn gz-tk-buyhand" data-tk-buyhand="${i}" ${poor ? 'disabled' : ''} title="${poor ? '資金が足りない' : ''}">購入して納品 ₵${fmt(b.cost)}</button>`;
+}
+
 function detailHTML(profile, task) {
   if (!task) return '<div class="gz-tk-empty">左の一覧から依頼を選択してください。<small>SELECT A TASK</small></div>';
   const st = taskStatus(profile, task);
@@ -138,7 +154,7 @@ function detailHTML(profile, task) {
       const have = firCount(profile, o.item);
       extra = `<div class="gz-tk-hand"><i style="--tint:${ITEMS[o.item] ? rarityColor(o.item) : '#555'}">${itemIcon(o.item)}</i>
         <span>倉庫内の所持数 <b class="${have ? 'gz-pos' : ''}">${have}</b> 点</span>
-        <button class="gz-btn" data-tk-hand="${i}" ${have ? '' : 'disabled'}>納品 / HAND OVER</button></div>`;
+        <button class="gz-btn" data-tk-hand="${i}" ${have ? '' : 'disabled'}>納品 / HAND OVER</button>${buyHandHTML(profile, o, c, i, have)}</div>`;
     }
     return `<li class="${ok ? 'gz-ok' : ''}">
       <span class="gz-tk-otag">${objTag(o)}</span>
@@ -220,6 +236,33 @@ export function renderTasksTab(hideout, body) {
       const n = handOver(profile, sel, +h.dataset.tkHand);
       if (n) { hideout.sfx('buy'); toast(`${ITEMS[task.obj[+h.dataset.tkHand].item].name} ×${n} を納品した`, 'good'); changed(); }
       else { hideout.sfx('uiClick'); toast('納品できるアイテムがない', 'warn'); }
+      return;
+    }
+    const bh = t.closest('[data-tk-buyhand]');
+    if (bh && !bh.disabled) {
+      const i = +bh.dataset.tkBuyhand, o = task.obj[i], st = ensureProgress(profile).tasks.active[sel];
+      if (!st || !o || o.type !== 'hand') return;
+      const b = buyHandInfo(profile, o, st.p[i] || 0, firCount(profile, o.item));
+      if (!b.remaining) return;
+      if (!b.sold) { toast('商人が扱っていない', 'warn'); return; }
+      if ((profile.money || 0) < b.cost) { hideout.sfx('uiClick'); toast('資金が足りない', 'warn'); return; }
+      hideout.sfx('uiClick');
+      const name = ITEMS[o.item].name;
+      const ok = await uiConfirm(`${name} ×${b.remaining} を納品しますか？`, { title: '購入して納品', titleEn: 'BUY & HAND OVER', ok: '購入して納品', sub: `不足分 ${b.missing} 点を ${TRADER[b.off.tid].name} から購入（₵ ${fmt(b.cost)}）。所持品 ${b.remaining - b.missing} 点を納品に使う。` });
+      if (!ok) return;
+      // re-evaluate: state may have changed while the dialog was open
+      const b2 = buyHandInfo(profile, o, st.p[i] || 0, firCount(profile, o.item));
+      if (!b2.sold || (profile.money || 0) < b2.cost) { toast('資金が足りない', 'warn'); changed(); return; }
+      const given = handOver(profile, sel, i);
+      const bought = Math.max(0, Math.min(b2.missing, o.n - (st.p[i] || 0)));
+      if (bought > 0) {
+        const cost = b2.off.unit * bought;
+        profile.money -= cost; recordTrade(profile, b2.off.tid, cost);
+        st.p[i] = (st.p[i] || 0) + bought;
+      }
+      hideout.sfx('buy');
+      toast(`${name} ×${given + bought} を納品した（購入 ${bought} 点  −₵ ${fmt(b2.off.unit * bought)}）`, 'good');
+      changed();
       return;
     }
     if (t.closest('[data-tk-turnin]')) {

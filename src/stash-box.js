@@ -117,7 +117,7 @@ export function boxTipRows(it) {
     ['使用中', 'USED', `${usedCells(g)} / ${d.gw * d.gh}マス`, ''],
     ['内容物', 'CONTENTS', inner.length ? esc(inner.slice(0, 5).map(nm).join('・') + (inner.length > 5 ? ` ほか${inner.length - 5}` : '')) : '空', inner.length ? 'gz-hi' : ''],
     ['設置', 'PLACE', '倉庫専用・レイド持ち込み不可', 'gz-bad'],
-    ['開く', 'OPEN', 'ダブルクリック／右クリック ・ Ctrl+クリックで対応ボックスへ収納', ''],
+    ['開く', 'OPEN', 'ダブルクリック／右クリック ・ Alt+クリックで対応ボックスへ収納', ''],
   ];
 }
 
@@ -168,7 +168,7 @@ export function boxMenuLabel(ui, it) {
   if (!from?.grid) return null;
   const boxes = p.stash.items.filter((o) => isBox(o) && o.grid);
   const inBox = boxes.find((o) => o.grid === from.grid);
-  if (inBox) return ['倉庫へ取り出す', 'TO STASH', 'Ctrl+クリック'];
+  if (inBox) return ['倉庫へ取り出す', 'TO STASH', 'Alt+クリック'];
   if (from.grid !== p.stash) return null;
   const fit = boxes.filter((o) => boxAccepts(ITEMS[o.id].accept, it) && o.grid.findSpot(it))
     .sort((a, b) => (ITEMS[a.id].accept === 'any') - (ITEMS[b.id].accept === 'any'))[0];

@@ -369,6 +369,7 @@ export class InventoryUI {
     this._open = true;
     this._enter = true;
     this.lastPointer = { x: -9999, y: -9999 };   // stale cursor from the last session must not make F move an old item
+    this.sel = new Set(); this.box = null;   // multi-select (Ctrl+click / Ctrl+drag)
     this._openAt = performance.now(); this._p0 = null; this._fArmed = false;   // F quick-move needs a real mouse move after opening (mashing F to open must not grab items)
     this.search = null;
     this.healthT = 0;
@@ -569,11 +570,11 @@ export class InventoryUI {
           <div class="gz-col gz-col-b">${carryHTML()}</div>
           <div class="gz-col gz-col-c">${lootPanel}</div>
         </div>
-        <div class="gz-inv-foot">Tab / Esc で閉じる ・ F / Shift+クリックで素早く移動 ・ R で回転 ・ ダブルクリック: 医薬品を使用／武器に装填／ケースを開く ・ パーツや弾は武器へドラッグ</div>
+        <div class="gz-inv-foot">Tab / Esc で閉じる ・ F / Shift+クリックで素早く移動 ・ Ctrl+クリック／ドラッグで複数選択 ・ R で回転 ・ ダブルクリック: 医薬品を使用／武器に装填／ケースを開く ・ パーツや弾は武器へドラッグ</div>
       </div>`;
     } else if (this.view === 'trader') {
       html = `<div class="gz-inv gz-inv-trader" style="--cell:${this.cell}px">
-        <div class="gz-sell" data-sell><div class="gz-sell-ico">₵</div><div><b>売却</b><em>SELL</em><span>ここにドラッグ ・ Ctrl+クリック ・ 右クリック → 売却</span></div><div class="gz-sell-price"></div></div>
+        <div class="gz-sell" data-sell><div class="gz-sell-ico">₵</div><div><b>売却</b><em>SELL</em><span>ここにドラッグ ・ 右クリック → 売却</span></div><div class="gz-sell-price"></div></div>
         ${stashHTML()}
       </div>`;
     } else {
@@ -730,8 +731,8 @@ export class InventoryUI {
         return `<div class="gz-item gz-hidden${searching ? ' gz-searching' : ''}" data-uid="${it.uid}" style="${pos}">
           ${searching ? `<i class="gz-spin gz-spin-big"></i><div class="gz-sprog"><i style="width:${pr}%"></i></div>` : '<span class="gz-q">?</span>'}</div>`;
       }
-      if (grid.unit) { const m = Math.max(d.w, d.h); return `<div class="gz-item gz-t-${d.type} gz-in-unit" data-uid="${it.uid}" style="${pos};--iw:${d.w / m};--ih:${d.h / m};--tint:${rarityColor(d)}">${itemInnerHTML(it, { rot: false })}</div>`; }
-      return `<div class="gz-item gz-t-${d.type}" data-uid="${it.uid}" style="${pos};--iw:${d.w};--ih:${d.h};--tint:${rarityColor(d)}">${itemInnerHTML(it)}</div>`;
+      if (grid.unit) { const m = Math.max(d.w, d.h); return `<div class="gz-item gz-t-${d.type} gz-in-unit${this.sel?.has(it.uid) ? ' gz-sel' : ''}" data-uid="${it.uid}" style="${pos};--iw:${d.w / m};--ih:${d.h / m};--tint:${rarityColor(d)}">${itemInnerHTML(it, { rot: false })}</div>`; }
+      return `<div class="gz-item gz-t-${d.type}${this.sel?.has(it.uid) ? ' gz-sel' : ''}" data-uid="${it.uid}" style="${pos};--iw:${d.w};--ih:${d.h};--tint:${rarityColor(d)}">${itemInnerHTML(it)}</div>`;
     }).join('');
     // rig compartments: draw each pouch separately (cells outside pouches are not shown)
     const pouches = grid.parts ? grid.parts.map((q) => `<i class="gz-pouch" style="--x:${q.x};--y:${q.y};--w:${q.w};--h:${q.h}"></i>`).join('') : '';
@@ -777,28 +778,38 @@ export class InventoryUI {
   onDown(e) {
     if (e.button !== 0) return;
     const el = e.target.closest('.gz-item');
-    if (!el) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (!el) {
+      if (ctrl && e.target.closest('.gz-grid, .gz-panel')) { this.boxStart(e); return; }   // Ctrl+drag on empty space → box select
+      if (this.sel?.size && !e.target.closest('button, .gz-menu')) this.clearSel();
+      return;
+    }
     const info = this.uidMap.get(el.dataset.uid);
     if (!info || info.hidden) return;
-    this.press = { info, x: e.clientX, y: e.clientY, el, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
+    this.press = { info, x: e.clientX, y: e.clientY, el, shift: e.shiftKey, ctrl, alt: e.altKey };
   }
 
   onMove(e) {
     this.lastPointer.x = e.clientX; this.lastPointer.y = e.clientY;
     if (!this._fArmed) { if (!this._p0) this._p0 = { x: e.clientX, y: e.clientY }; else if (Math.hypot(e.clientX - this._p0.x, e.clientY - this._p0.y) > 8) this._fArmed = true; }
+    if (this.box) { this.boxMove(e); return; }
     if (this.drag) { this.updateDrag(e.clientX, e.clientY); return; }
     this.placeTip(e.clientX, e.clientY);
-    if (this.press && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > 4) this.startDrag(e);
+    if (this.press && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > 4) {
+      if (this.press.ctrl) { const p0 = this.press; this.press = null; this.boxStart({ clientX: p0.x, clientY: p0.y }); this.boxMove(e); }   // Ctrl+drag from an item → box select too
+      else this.startDrag(e);
+    }
   }
 
   onUp(e) {
+    if (this.box) { this.boxEnd(); return; }
     if (this.drag) { this.finishDrag(e.clientX, e.clientY); return; }
     const p = this.press;
     this.press = null;
     if (!p || e.button !== 0) return;
-    if (p.shift) this.quickMove(p.info.item);
-    else if (p.ctrl && this.view === 'trader' && this.mode === 'stash') this.sellItem(p.info.item);
-    else if (p.ctrl && this.mode === 'stash' && boxQuickMove(this, p.info.item, toast)) { /* moved into / out of a stash box */ }
+    if (p.ctrl) { this.toggleSel(p.info.item); return; }   // Ctrl+click: multi-select
+    if (p.shift) { if (this.selHas(p.info.item)) this.quickMoveSel(); else this.quickMove(p.info.item); }
+    else if (p.alt && this.mode === 'stash' && boxQuickMove(this, p.info.item, toast)) { /* Alt+click: into / out of a stash box */ }
     else if (p.info.slot && SLOTS.includes(p.info.slot) && this.mode !== 'raid') this.openEquipPick(p.info.slot);
     else this.sfx('uiClick');
   }
@@ -840,12 +851,13 @@ export class InventoryUI {
         e.preventDefault();
         e.stopImmediatePropagation();
         this.hideMenu?.();
-        this.quickMove(info.item);
+        if (this.selHas(info.item)) this.quickMoveSel(); else this.quickMove(info.item);
         return;
       }
     }
     if (e.key === 'Escape') {
       if (this.menu) { this.hideMenu(); e.preventDefault(); return; }
+      if (this.sel?.size) { this.clearSel(); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (this.drag) { this.cancelDrag(); e.preventDefault(); return; }
       if (closeContainer(this)) { e.preventDefault(); return; }   // opened case window first
       if (this.mode === 'raid') {
@@ -1059,7 +1071,7 @@ export class InventoryUI {
           break;
         case 'sell':
           this.endDrag();
-          this.sellItem(it);
+          if (this.selHas(it)) this.sellMany(this.selItems()); else this.sellItem(it);
           return;
         default: break;
       }
@@ -1801,7 +1813,95 @@ export class InventoryUI {
     if (!el) { this.hideMenu(); return; }
     const info = this.uidMap.get(el.dataset.uid);
     if (!info || info.hidden) return;
+    if (this.selHas(info.item)) { this.showSelMenu(e.clientX, e.clientY); return; }
     this.showMenu(info.item, e.clientX, e.clientY);
+  }
+
+  // ---------------------------------------------------------- multi-select
+  selItems() { return [...(this.sel || [])].map((u) => this.uidMap.get(u)).filter((i) => i && !i.hidden && !i.slot).map((i) => i.item); }
+  selHas(it) { return !!this.sel?.has(it.uid) && this.sel.size > 1; }
+  clearSel() { if (!this.sel?.size) return; this.sel.clear(); this.render(); }
+  toggleSel(it) {
+    if (!this.sel) this.sel = new Set();
+    if (this.uidMap.get(it.uid)?.slot) { toast('装備中の物は選択できない（倉庫・バッグ内の物を選ぶ）', 'warn'); return; }
+    if (this.sel.has(it.uid)) this.sel.delete(it.uid); else this.sel.add(it.uid);
+    this.sfx('uiClick'); this.render();
+    if (this.sel.size > 1) this.selHint();
+  }
+  selHint() { toast(`${this.sel.size} 点を選択中 — F / Shift+クリックでまとめて移動・右クリックでメニュー・Esc で解除`, 'good'); }
+  boxStart(e) {
+    this.hideTip(); this.hideMenu?.();
+    const el = document.createElement('div'); el.className = 'gz-marquee';
+    this.layer?.appendChild(el);
+    this.box = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, el, base: new Set(this.sel || []) };
+    this.boxDraw();
+  }
+  boxMove(e) { const b = this.box; b.x1 = e.clientX; b.y1 = e.clientY; this.boxDraw(); }
+  boxDraw() {
+    const b = this.box, l = Math.min(b.x0, b.x1), t = Math.min(b.y0, b.y1), w = Math.abs(b.x1 - b.x0), h = Math.abs(b.y1 - b.y0);
+    Object.assign(b.el.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px' });
+    const sel = new Set(b.base);
+    if (w > 3 || h > 3) this.root.querySelectorAll('.gz-grid .gz-item[data-uid]').forEach((el) => {
+      const r = el.getBoundingClientRect(), info = this.uidMap.get(el.dataset.uid);
+      if (!info || info.hidden || info.slot) return;
+      if (r.right > l && r.left < l + w && r.bottom > t && r.top < t + h) sel.add(el.dataset.uid);
+    });
+    this.root.querySelectorAll('.gz-item[data-uid]').forEach((el) => el.classList.toggle('gz-sel', sel.has(el.dataset.uid)));
+    b.sel = sel;
+  }
+  boxEnd() {
+    const b = this.box; this.box = null;
+    b.el.remove();
+    this.sel = b.sel || b.base;
+    this.render();
+    if (this.sel.size > 1) this.selHint();
+  }
+  /** F / Shift+click on a selected item: quick-move every selected item. */
+  quickMoveSel() {
+    const items = this.selItems();
+    this.sel.clear();
+    for (const it of items) if (this.locate(it)) this.quickMove(it);
+    this.render();
+  }
+  /** Sell several items at once (stash only; unsellable ones are skipped). */
+  sellMany(items) {
+    if (this.mode !== 'stash') return;
+    let total = 0, n = 0, skip = 0;
+    for (const it of items) {
+      const from = this.locate(it);
+      if (!from || from.slot || unsellable(it) || (it.grid && it.grid.items.length)) { skip++; continue; }
+      const so = sellOffer(it, this.profile, this.sellTo);
+      this.detach(it, from);
+      this.profile.money += so.price; total += so.price; n++;
+      recordTrade(this.profile, so.tid, so.price, 'sell');
+      try { this.opts.onSell?.(it, so.price); } catch (e) { console.error(e); }
+    }
+    this.sel?.clear();
+    if (n) { this.sfx('sell'); toast(`${n} 点をまとめて売却  +₵ ${fmt(total)}${skip ? `（売れない ${skip} 点は残した）` : ''}`, 'good'); }
+    else toast('売れる物がない（中身入り・売却不可の物は除外）', 'warn');
+    this.changed();
+  }
+  showSelMenu(x, y) {
+    const items = this.selItems();
+    this.hideMenu(); this.hideTip();
+    const sellable = this.mode === 'stash' ? items.filter((it) => { const l = this.locate(it); return l && !l.slot && !unsellable(it) && !(it.grid && it.grid.items.length); }) : [];
+    const total = sellable.reduce((s, it) => s + sellOffer(it, this.profile, this.sellTo).price, 0);
+    const entries = [
+      { jp: `まとめて移動（${items.length}点）`, en: 'MOVE ALL · F', fn: () => this.quickMoveSel() },
+      ...(this.mode === 'stash' ? [{ jp: `まとめて売却（${sellable.length}点）`, en: 'SELL ALL', fn: async () => { if (await uiConfirm(`選択中の ${sellable.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` })) this.sellMany(sellable); }, disabled: !sellable.length, value: `₵ ${fmt(total)}` }] : []),
+      { jp: '選択解除', en: 'CLEAR · Esc', fn: () => this.clearSel() },
+    ];
+    for (const en of entries) { en.value ??= ''; en.danger ??= false; en.disabled ??= false; }
+    const m = document.createElement('div');
+    m.className = 'gz-menu';
+    m.innerHTML = `<div class="gz-menu-head">${items.length} 点を選択中</div>` + entries.map((en, i) =>
+      `<button class="gz-menu-item" data-mi="${i}" ${en.disabled ? 'disabled' : ''}><span>${esc(en.jp)}<em>${en.en}</em></span><b>${esc(en.value)}</b></button>`).join('');
+    this.layer.appendChild(m);
+    this.menu = m;
+    this.menuEntries = entries;
+    const r = m.getBoundingClientRect();
+    m.style.transform = `translate(${Math.min(x, window.innerWidth - r.width - 6)}px, ${Math.min(y, window.innerHeight - r.height - 6)}px)`;
+    this.sfx('uiClick');
   }
 
   repair(it) {
