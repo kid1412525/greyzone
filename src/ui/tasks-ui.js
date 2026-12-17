@@ -137,7 +137,7 @@ function detailHTML(profile, task) {
     if (o.type === 'hand' && st === 'active' && !ok) {
       const have = firCount(profile, o.item);
       extra = `<div class="gz-tk-hand"><i style="--tint:${ITEMS[o.item] ? rarityColor(o.item) : '#555'}">${itemIcon(o.item)}</i>
-        <span>倉庫内の現地調達品 <b class="${have ? 'gz-pos' : ''}">${have}</b> 点</span>
+        <span>倉庫内の所持数 <b class="${have ? 'gz-pos' : ''}">${have}</b> 点</span>
         <button class="gz-btn" data-tk-hand="${i}" ${have ? '' : 'disabled'}>納品 / HAND OVER</button></div>`;
     }
     return `<li class="${ok ? 'gz-ok' : ''}">
@@ -150,7 +150,7 @@ function detailHTML(profile, task) {
   }).join('');
   let actions = '';
   if (st === 'available') actions = '<button class="gz-btn gz-btn-primary" data-tk-accept>依頼を受ける / ACCEPT</button>';
-  else if (st === 'active') actions = '<button class="gz-btn" data-tk-abandon>破棄 / ABANDON</button><span class="gz-tk-hint">目標は出撃中に自動で記録される。納品は「現地調達（FIR）」品のみ。</span>';
+  else if (st === 'active') actions = '<button class="gz-btn" data-tk-abandon>破棄 / ABANDON</button><span class="gz-tk-hint">目標は出撃中に自動で記録される。納品は購入品でもOK。</span>';
   else if (st === 'ready') actions = '<button class="gz-btn gz-btn-primary gz-tk-pulse" data-tk-turnin>報告して報酬を受け取る / COMPLETE</button>';
   else if (st === 'done') actions = '<span class="gz-tk-hint">この依頼は完了済み。</span>';
   return `<div class="gz-tk-detail gz-st-${st}">
@@ -219,7 +219,7 @@ export function renderTasksTab(hideout, body) {
     if (h) {
       const n = handOver(profile, sel, +h.dataset.tkHand);
       if (n) { hideout.sfx('buy'); toast(`${ITEMS[task.obj[+h.dataset.tkHand].item].name} ×${n} を納品した`, 'good'); changed(); }
-      else { hideout.sfx('uiClick'); toast('納品できる現地調達品がない', 'warn'); }
+      else { hideout.sfx('uiClick'); toast('納品できるアイテムがない', 'warn'); }
       return;
     }
     if (t.closest('[data-tk-turnin]')) {

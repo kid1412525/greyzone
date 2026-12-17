@@ -122,7 +122,7 @@ export function objLabel(o) {
     }
     case 'extract': return o.via ? `「${o.via}」から脱出する` : '作戦から生還（脱出）する';
     case 'visit': return `${AREA[o.area].name}を偵察する`;
-    case 'hand': return `現地調達の${ITEMS[o.item]?.name || o.item}を納品する`;
+    case 'hand': return `${ITEMS[o.item]?.name || o.item}を納品する`;
     case 'level': return `レベル ${o.n} に到達する`;
     case 'search': return 'コンテナ・死体を捜索して物資を発見する';
     case 'heal': return '作戦中に医薬品を使用する';
@@ -173,7 +173,7 @@ function walkStash(profile, fn) {
 /** Found-in-raid items of an id available in the stash / carried gear (count). */
 export function firCount(profile, id) {
   let n = 0;
-  walkStash(profile, (it) => { if (it.id === id && it.fir && !it.grid?.items.length) n++; });
+  walkStash(profile, (it) => { if (it.id === id && !it.grid?.items.length) n++; });   // bought items count too (no found-in-raid rule)
   return n;
 }
 
@@ -200,7 +200,7 @@ export function handOver(profile, id, i) {
   let need = o.n - (st.p[i] || 0), given = 0;
   if (need <= 0) return 0;
   walkStash(profile, (it, grid) => {
-    if (need <= 0 || it.id !== o.item || !it.fir || it.grid?.items.length) return;
+    if (need <= 0 || it.id !== o.item || it.grid?.items.length) return;
     grid.remove(it);
     need--; given++;
   });
