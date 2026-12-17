@@ -6,20 +6,100 @@
 // ============================================================
 import * as THREE from 'three';
 import { Grid } from './inventory.js';
+import { def } from './items.js';
+import { tierColor } from './rarity.js';
+import { buildWeaponModel } from './weapons.js';
 
 const MERGE_R = 1.2;
-let _geo = null, _mat = null, _mat2 = null;
+const MAX_SHOWN = 9;
+const _mats = new Map();
+const mat = (c, r = 0.85, m = 0) => { const k = `${c}|${r}|${m}`; if (!_mats.has(k)) _mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })); return _mats.get(k); };
+const box = (w, h, d, c, r, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, r, m));
+const cyl = (rt, rb, h, c, seg = 10) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(c));
+const hexOf = (d, fb) => { try { return new THREE.Color(d?.color || fb).getHex(); } catch (e) { return new THREE.Color(fb).getHex(); } };
+const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 
-function pileMesh() {
-  _geo ||= new THREE.BoxGeometry(0.42, 0.16, 0.3);
-  _mat ||= new THREE.MeshStandardMaterial({ color: 0x4a4a3c, roughness: 0.95 });
-  _mat2 ||= new THREE.MeshStandardMaterial({ color: 0x2f3430, roughness: 0.9 });
+/** One dropped item as a small ground prop (real weapon model for guns). */
+function itemProp(it) {
+  const d = def(it) || {};
   const g = new THREE.Group();
-  const a = new THREE.Mesh(_geo, _mat); a.position.y = 0.08; a.rotation.y = Math.random() * Math.PI;
-  const b = new THREE.Mesh(_geo, _mat2); b.scale.set(0.6, 0.8, 0.7); b.position.set(0.12, 0.2, 0.04); b.rotation.y = Math.random() * Math.PI;
-  for (const m of [a, b]) { m.castShadow = true; m.receiveShadow = true; }
-  g.add(a, b);
+  const t = d.type;
+  if (t === 'weapon' || t === 'melee') {
+    try { const m = buildWeaponModel(it).group; m.rotation.z = Math.PI / 2; g.add(m); return g; }   // lying on its side
+    catch (e) { /* generic prop below */ }
+  }
+  if (t === 'backpack') {
+    const c = hexOf(d, '#4b5240');
+    const body = box(0.34, 0.42, 0.2, c, 0.95); body.position.y = 0.21; g.add(body);
+    const flap = box(0.35, 0.12, 0.22, shade(c, 0.8), 0.95); flap.position.set(0, 0.39, 0.005); g.add(flap);
+    const pocket = box(0.24, 0.16, 0.06, shade(c, 0.85), 0.95); pocket.position.set(0, 0.13, 0.12); g.add(pocket);
+    for (const x of [-0.1, 0.1]) { const st = box(0.04, 0.4, 0.02, 0x1c1c1a, 0.9); st.position.set(x, 0.22, -0.11); g.add(st); }
+    g.rotation.x = -Math.PI / 2 + 0.25;       // tipped over onto its back
+    return g;
+  }
+  if (t === 'rig') {
+    const c = hexOf(d, '#46503c');
+    const base = box(0.4, 0.04, 0.3, c, 0.95); base.position.y = 0.02; g.add(base);
+    for (let k = 0; k < 3; k++) { const pch = box(0.11, 0.07, 0.13, shade(c, 0.85), 0.95); pch.position.set(-0.13 + k * 0.13, 0.075, 0.04); g.add(pch); }
+    return g;
+  }
+  if (t === 'armor') {
+    const c = hexOf(d, '#3a4034');
+    const pc = box(0.36, 0.06, 0.44, c, 0.9); pc.position.y = 0.03; g.add(pc);
+    const pl = box(0.28, 0.02, 0.32, 0x2a2d28, 0.7); pl.position.y = 0.07; g.add(pl);
+    return g;
+  }
+  if (t === 'helmet') {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(hexOf(d, '#3d4436'), 0.7));
+    h.rotation.x = Math.PI * 0.55; g.add(h);
+    return g;
+  }
+  if (t === 'ammo') {
+    const b = box(0.16, 0.07, 0.1, 0x6b6a3c, 0.9); b.position.y = 0.035; g.add(b);
+    const band = box(0.162, 0.02, 0.102, hexOf({ color: tierColor(it) }, '#ecebe3'), 0.6); band.position.y = 0.05; g.add(band);   // level colour stripe
+    return g;
+  }
+  if (t === 'med') {
+    const b = box(0.15, 0.08, 0.1, 0xe8e6e0, 0.7); b.position.y = 0.04; g.add(b);
+    const cx = box(0.06, 0.003, 0.018, 0xc0302c, 0.6); cx.position.y = 0.081; g.add(cx);
+    const cz = box(0.018, 0.003, 0.06, 0xc0302c, 0.6); cz.position.y = 0.081; g.add(cz);
+    return g;
+  }
+  if (t === 'throwable') { const n = cyl(0.035, 0.035, 0.1, 0x3d4a30); n.rotation.z = Math.PI / 2; g.add(n); return g; }
+  if (t === 'cash') {
+    for (let k = 0; k < 3; k++) { const b = box(0.15, 0.02, 0.07, 0x7fa060, 0.9); b.position.set(k * 0.02, 0.01 + k * 0.02, k * 0.01); b.rotation.y = k * 0.3; g.add(b); }
+    return g;
+  }
+  // generic loot / key / mod: a small object sized by its grid footprint, in the item's colour
+  const w = Math.min(3, d.w || 1), h = Math.min(3, d.h || 1);
+  g.add(box(0.07 + w * 0.06, 0.05 + Math.min(w, h) * 0.02, 0.07 + h * 0.06, hexOf(d, '#777766'), 0.75, t === 'mod' || t === 'key' ? 0.5 : 0));
   return g;
+}
+
+/** Ground-sit a prop: its lowest point at y = 0. */
+function settle(o) {
+  o.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(o);
+  if (isFinite(bb.min.y)) o.position.y -= bb.min.y;
+}
+
+/** The pile = the dropped items themselves, scattered around the drop point (biggest in the middle). */
+function pileMesh(items) {
+  const root = new THREE.Group();
+  const area = (o) => (def(o)?.w || 1) * (def(o)?.h || 1);
+  const shown = [...items].sort((a, b) => area(b) - area(a)).slice(0, MAX_SHOWN);
+  shown.forEach((it, i) => {
+    const holder = new THREE.Group();
+    const p = itemProp(it);
+    holder.add(p);
+    settle(p);
+    const a = i * 2.399, r = i === 0 ? 0 : 0.2 + 0.11 * Math.sqrt(i);   // golden-angle spread
+    holder.rotation.y = a + 0.7;
+    holder.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    holder.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    root.add(holder);
+  });
+  return root;
 }
 
 export class Ground {
@@ -32,8 +112,6 @@ export class Ground {
     let pile = this.piles.find((q) => Math.hypot(q.pos.x - x, q.pos.z - z) < MERGE_R && Math.abs(q.pos.y - y) < 1);
     if (!pile) {
       pile = { kind: 'ground', name: '地面', title: '地面', grid: new Grid(6, 4), pos: new THREE.Vector3(x, y, z), revealed: new Set(), ground: true };
-      pile.mesh = pileMesh(); pile.mesh.position.copy(pile.pos);
-      g.scene.add(pile.mesh);
       this.piles.push(pile);
     }
     while (!pile.grid.autoAdd(it)) { pile.grid.h += 2; if (pile.grid.h > 60) return null; }
@@ -46,7 +124,15 @@ export class Ground {
     const open = this.game.inv?.isOpen ? this.game.inv.loot : null;
     for (let i = this.piles.length - 1; i >= 0; i--) {
       const q = this.piles[i];
-      if (!q.grid.items.length && q !== open) { q.mesh?.removeFromParent(); this.piles.splice(i, 1); }
+      if (!q.grid.items.length && q !== open) { q.mesh?.removeFromParent(); this.piles.splice(i, 1); continue; }
+      const sig = q.grid.items.map((o) => o.uid).join(',');
+      if (sig !== q.sig) {   // contents changed → rebuild the props
+        q.sig = sig;
+        q.mesh?.removeFromParent();
+        q.mesh = pileMesh(q.grid.items);
+        q.mesh.position.copy(q.pos);
+        this.game.scene.add(q.mesh);
+      }
     }
   }
 
