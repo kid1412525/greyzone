@@ -248,6 +248,12 @@ export function tooltipHTML(it, { sell = false } = {}) {
     ${rows.length ? `<div class="gz-tt-rows">${rows.join('')}</div>` : ''}
     <div class="gz-tt-val"><span>価値<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>
     ${d.type !== 'cash' && d.w * d.h > 1 ? `<div class="gz-tt-val gz-tt-sub"><span>1マス当たり<em>PER SLOT</em></span><b>₵ ${fmt(perCell)}</b></div>` : ''}
+    ${d.stack && d.type !== 'cash' && it.count > 0 ? (() => {   // stackables: price per round and per full stack
+      const per = itemValue(it) / it.count, so = sell && !unsellable(it) ? sellOffer(it) : null, sp = so ? so.price / it.count : 0;
+      const f1 = (v) => (v < 100 ? v.toFixed(v < 10 ? 1 : 0) : fmt(Math.round(v)));
+      return `<div class="gz-tt-val gz-tt-sub"><span>1発あたり<em>PER ROUND</em></span><b>₵ ${f1(per)}${so ? ` <small>（売値 ₵${f1(sp)}）</small>` : ''}</b></div>
+      <div class="gz-tt-val gz-tt-sub"><span>満タン ${d.stack}発<em>FULL STACK</em></span><b>₵ ${fmt(Math.round(per * d.stack))}${so ? ` <small>（売値 ₵${fmt(Math.round(sp * d.stack))}）</small>` : ''}</b></div>`;
+    })() : ''}
     ${sell && unsellable(it) ? `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL</em></span><b>売却不可</b></div>` : ''}
     ${sell && !unsellable(it) ? (() => { const so = sellOffer(it); return `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL · ${esc(TRADER[so.tid]?.short || '')}</em></span><b>${marketTagHTML(it)}₵ ${fmt(so.price)}</b></div>`; })() : ''}`;
 }
