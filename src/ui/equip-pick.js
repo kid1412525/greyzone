@@ -30,7 +30,7 @@ function statLine(d, it) {
       break;
     }
     case 'armor': case 'helmet':
-      s.push(`クラス ${d.armorClass ?? '—'}`, `耐久 ${it ? `${Math.round(it.dur ?? d.maxDur)}/` : ''}${d.maxDur ?? '—'}`, spd(d.speed));
+      s.push(`クラス ${d.armorClass ?? '—'}`, `耐久 ${it ? `${Math.round(it.dur ?? d.maxDur)}/${it.cap ?? d.maxDur}` : (d.maxDur ?? '—')}`, spd(d.speed));
       break;
     case 'rig': case 'backpack':
       s.push(d.armorClass ? `防弾リグ C${d.armorClass}（アーマー未装着時に胸・腹を防護）` : '', d.pouches ? `容量 ${d.pouches.reduce((n, q) => n + q[2] * q[3], 0)}マス（${d.pouches.length}ポーチ）` : `容量 ${d.gw}×${d.gh}`, spd(d.speed));

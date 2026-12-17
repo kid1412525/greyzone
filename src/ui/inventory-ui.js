@@ -28,6 +28,7 @@ import { loadoutBarHTML, handleLoadoutBarClick } from './loadout-bar.js';
 import { footprint } from '../inventory.js';
 import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
 import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStashBoxGrid, railCells } from './stash-tabs.js';   // stash tab rail (倉庫タブ)
+import { repairQuote, repairItem, capOf } from '../repair.js';   // armor repair 修理
 import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
 
 // ------------------------------------------------------------
@@ -104,9 +105,9 @@ export function itemBadge(it) {
   if (d.type === 'cash') return '₵' + (it.count >= 10000 ? Math.floor(it.count / 1000) + 'k' : fmt(it.count));
   if (d.stack) return fmt(it.count);
   if (d.type === 'weapon') return `${it.loaded || 0}/${wstats(it).mag}`;
-  if (d.type === 'armor' || d.type === 'helmet') return `${Math.round(it.dur)}/${d.maxDur}`;
+  if (d.type === 'armor' || d.type === 'helmet') return `${Math.round(it.dur)}/${capOf(it)}`;
   if (d.type === 'rig' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
-  if (d.type === 'rig' && d.maxDur) return `${Math.round(it.dur)}/${d.maxDur}`;
+  if (d.type === 'rig' && d.maxDur) return `${Math.round(it.dur)}/${capOf(it)}`;
   if (d.type === 'med' && d.uses > 1) return `${Math.round(it.uses)}/${d.uses}`;
   if (d.type === 'key') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
   if (d.type === 'backpack' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
@@ -168,7 +169,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       break;
     case 'armor': case 'helmet':
       R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
-      R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${d.maxDur}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
+      R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${capOf(it)}${capOf(it) < d.maxDur ? ` <small>(新品 ${d.maxDur})</small>` : ''}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
       if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
       break;
     case 'mod': {
@@ -187,7 +188,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       if (d.armorClass) {
         R('防護範囲', 'COVERAGE', '胸部・腹部 <small>(ボディアーマー未装着時のみ)</small>', 'gz-hi');
         R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
-        R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${d.maxDur}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
+        R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${capOf(it)}${capOf(it) < d.maxDur ? ` <small>(新品 ${d.maxDur})</small>` : ''}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
         if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}% <small>(アーマー未装着時)</small>`, 'gz-bad');
       }
       break;
@@ -1637,6 +1638,14 @@ export class InventoryUI {
     this.showMenu(info.item, e.clientX, e.clientY);
   }
 
+  repair(it) {
+    const r = repairItem(this.profile, it);
+    if (r.error) { toast(r.error, 'bad'); return; }
+    this.sfx('uiClick');
+    toast(`${def(it).short || def(it).name} を修理した（耐久 ${r.to}/${r.to}・₵${fmt(r.cost)}）`, 'good');
+    this.changed();
+  }
+
   showMenu(it, x, y) {
     this.hideMenu();
     this.hideTip();
@@ -1671,6 +1680,10 @@ export class InventoryUI {
     if (this.mode === 'stash' && loc?.grid) { const bl = boxMenuLabel(this, it); if (bl) add(bl[0], bl[1], () => boxQuickMove(this, it, toast), { value: bl[2] }); }   // stash boxes (Ctrl+click)
     if (d.stack && it.count > 1 && loc?.grid) add('分割', 'SPLIT', () => this.splitStack(it), { value: `${Math.floor(it.count / 2)}` });
     if (this.mode === 'stash' && this.view === 'trader' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(it, this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
+    if (this.mode === 'stash') {   // armor repair (src/repair.js): costs money, lowers the max durability a little
+      const q = repairQuote(it);
+      if (q) add(`修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
+    }
     if (this.mode === 'stash') add('捨てる', 'DISCARD', () => this.discard(it), { danger: true });
     if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
 
