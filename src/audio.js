@@ -1177,7 +1177,7 @@ export class AudioEngine {
     this.world = c.createGain(); this.world.connect(this.muffleLP);
     this.ui = c.createGain(); this.ui.gain.value = 0.9; this.ui.connect(this.master);
     this.direct = c.createGain(); this.direct.connect(this.master);
-    this.ambBus = c.createGain(); this.ambBus.connect(this.world);
+    this.ambBus = c.createGain(); this.ambBus.gain.value = this._ambVol ?? 0.35; this.ambBus.connect(this.world);
     this.musicBus = c.createGain(); this.musicBus.gain.value = this._musicVol; this.musicBus.connect(this.muffleLP);   // bypasses world gain (= SFX volume)
 
     // shared reverb
@@ -1330,6 +1330,12 @@ export class AudioEngine {
     this._vol = clamp(+v || 0, 0, 1);
     if (!this.ctx) return;
     this._safe(() => this.master.gain.setTargetAtTime(this._vol, this.ctx.currentTime, 0.03));
+  }
+
+  setAmbVolume(v) {   // environment sounds (wind, birds, hideout hum)
+    this._ambVol = clamp(+v || 0, 0, 1);
+    if (!this.ctx || !this.ambBus) return;
+    this._safe(() => this.ambBus.gain.setTargetAtTime(this._ambVol, this.ctx.currentTime, 0.05));
   }
 
   setMusicVolume(v) {

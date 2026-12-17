@@ -573,7 +573,7 @@ function dressArms(vm) {
     rh.position.set(0, -0.004, 0.03).applyMatrix4(G.group.matrix); rh.quaternion.copy(G.group.quaternion);
     A.right.add(rh);
   } else if (melee) {   // handle axis, follows the (tilted) blade
-    rh.position.set(0, 0, k === 'sledge' ? 0.02 : 0); G.group.add(rh);
+    rh.position.set(0, 0, k === 'sledge' ? 0.02 : 0); rh.rotation.z = 1.4; G.group.add(rh);   // roll: back of the hand up-right, forearm to the lower right
   } else {
     const pg = G.pgrip ? G.pgrip.position : new THREE.Vector3(0, PGRIP_AT[k]?.[0] ?? 0.012, PGRIP_AT[k]?.[1] ?? 0.035);
     if (pistol) rh.position.set(0, -0.028, k === 'revolver' ? 0.04 : 0.03); else rh.position.set(pg.x, pg.y - 0.0325, pg.z + 0.01);
@@ -582,7 +582,7 @@ function dressArms(vm) {
   A.rightHand = rh;
   lh.position.set(0, 0, 0); A.left.add(lh); A.leftHand = lh;
   if (melee) {
-    A.left.visible = true; A.leftBase.set(...LFREE_AT); A.left.position.copy(A.leftBase);
+    A.left.visible = false; A.leftBase.set(...LFREE_AT); A.left.position.copy(A.leftBase);   // melee: knife hand only (the free fist swung along with the blade)
     return;
   }
   G.group.add(A.left);   // follows the gun (inspect, reload offsets are in gun space)

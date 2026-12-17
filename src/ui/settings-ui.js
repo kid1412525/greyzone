@@ -15,6 +15,7 @@ const SLIDERS = {
   fov: { min: 55, max: 100, step: 1, fmt: (v) => `${Math.round(v)}°` },
   sfxVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   musicVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  ambVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   soundHudOpacity: { min: 0.2, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },   // sound-hud.js
 };
 const slider = (key, jp, en) => {
@@ -62,6 +63,7 @@ function panelHTML(game) {
     <div class="gz-xs-sec">サウンド<em>AUDIO</em></div>
     ${slider('sfxVol', '効果音', 'SFX VOLUME')}
     ${slider('musicVol', 'BGM', 'MUSIC VOLUME')}
+    ${slider('ambVol', '環境音', 'AMBIENCE')}
     ${onOff('soundHud', '音の方向表示（足音・銃声）', 'SOUND DIRECTION HUD')}
     ${slider('soundHudOpacity', '音の方向表示の濃さ', 'SOUND HUD OPACITY')}
     <div class="gz-xs-sec">キー設定<em>KEY BINDINGS</em><span>行のキーをクリック → 割り当てたいキー / マウスボタンを押す　Esc：取消　Backspace：解除</span>
@@ -184,7 +186,7 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
     setPref(key, v);
     r.style.setProperty('--p', pct(v, S.min, S.max));
     const out = el.querySelector(`[data-pref-out="${key}"]`); if (out) out.textContent = S.fmt(v);
-    if (key === 'sfxVol' || key === 'musicVol') applyAudioPrefs(game?.audio);
+    if (key === 'sfxVol' || key === 'musicVol' || key === 'ambVol') applyAudioPrefs(game?.audio);
   });
   return el;
 }

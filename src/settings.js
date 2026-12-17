@@ -9,7 +9,7 @@
 import { BIND } from './input.js';
 
 export const SETTINGS_KEY = 'greyzone_settings_v1';
-export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, leanToggle: false, soundHud: true, soundHudOpacity: 0.85,
+export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, leanToggle: false, soundHud: true, soundHudOpacity: 0.85,
   gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto' };   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
 export const prefs = { ...PREF_DEFAULTS };
 let overrides = {};
@@ -144,7 +144,7 @@ export const fovBase = () => +prefs.fov || 72;
 /** Push SFX / music volumes into the audio engine (it stores them until its context exists). */
 export function applyAudioPrefs(audio) {
   if (!audio) return;
-  try { audio.setSfxVolume?.(prefs.sfxVol); audio.setMusicVolume?.(prefs.musicVol); } catch (e) { /* */ }
+  try { audio.setSfxVolume?.(prefs.sfxVol); audio.setMusicVolume?.(prefs.musicVol); audio.setAmbVolume?.(prefs.ambVol ?? 0.35); } catch (e) { /* */ }
 }
 
 /** In-raid help line using the current bindings. */

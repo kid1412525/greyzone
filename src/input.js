@@ -36,14 +36,27 @@ export class Input {
     canvas.addEventListener('mousedown', (e) => { const c = 'Mouse' + e.button; this.just.add(c); this.keys.add(c); });
     window.addEventListener('mouseup', (e) => this.keys.delete('Mouse' + e.button));
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    window.addEventListener('mousemove', (e) => { if (this.locked) { this.mdx += e.movementX; this.mdy += e.movementY; } });
+    window.addEventListener('mousemove', (e) => {
+      if (!this.locked) return;
+      const x = e.movementX, y = e.movementY;
+      // Windows Chrome sometimes reports a huge bogus jump (pointer warp) right after lock or in a single event → drop it
+      if (Math.abs(x) > 300 || Math.abs(y) > 300 || performance.now() - (this._lockAt || 0) < 80) return;
+      this.mdx += x; this.mdy += y;
+    });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
-      if (this.locked) this.hadLock = true;
+      if (this.locked) { this.hadLock = true; this._lockAt = performance.now(); }
       this.onLockChange?.(this.locked);
     });
   }
-  requestLock() { try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch (e) { /* */ } }
+  requestLock() {
+    // unadjustedMovement = raw mouse input (no OS acceleration, avoids Windows cursor-warp jumps); fall back if unsupported
+    try {
+      this._lockAt = performance.now();
+      const p = this.canvas.requestPointerLock?.({ unadjustedMovement: true });
+      p?.catch?.(() => { try { this.canvas.requestPointerLock?.()?.catch?.(() => {}); } catch (e) { /* */ } });
+    } catch (e) { try { this.canvas.requestPointerLock?.(); } catch (e2) { /* */ } }
+  }
   exitLock() { if (document.pointerLockElement) document.exitPointerLock(); }
   down(a) { return (BIND[a] || [a]).some((k) => this.keys.has(k)); }
   pressed(a) { return (BIND[a] || [a]).some((k) => this.just.has(k)); }
