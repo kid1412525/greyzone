@@ -513,7 +513,7 @@ export class InventoryUI {
       const rigBody = rig
         ? `<div class="gz-sub-l">リグ<em>RIG · ${esc(def(rig).short || def(rig).name)} · ${capCells(def(rig))}マス / ${rig.grid.parts?.length || 1}ポーチ</em></div>${this.gridHTML('rig', rig.grid)}`
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
-      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグ内の弾薬・医薬品のみ</span>' })
+      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグとポケットの弾薬・医薬品から</span>' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
         + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
     };
@@ -1461,13 +1461,13 @@ export class InventoryUI {
   reloadSources() {
     if (this.mode !== 'raid') return this.ammoSources();
     const r = this.profile.equip.rig?.grid;
-    return r ? [r] : [];
+    return r ? [r, this.profile.pockets] : [this.profile.pockets];   // rig + pockets
   }
 
   /** Raid: is this ammo / med outside the rig (so it can't be used until moved there)? */
   outsideRig(it, grid) {
     const t = def(it).type;
-    return this.mode === 'raid' && (t === 'ammo' || t === 'med') && !!grid && grid !== this.profile.equip.rig?.grid;
+    return this.mode === 'raid' && (t === 'ammo' || t === 'med') && !!grid && grid !== this.profile.equip.rig?.grid && grid !== this.profile.pockets;
   }
 
   availableAmmo(caliber) {

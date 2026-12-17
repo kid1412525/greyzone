@@ -39,7 +39,8 @@ import { fixNesting } from './rig-supply.js';
 import { giveStarterBox, giveStarterHolder } from './stash-box-gift.js';
 import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
-import { installTabGuard } from './tab-guard.js';   // Ctrl+W protection   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
+import { installTabGuard } from './tab-guard.js';   // Ctrl+W protection
+import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
 import { BossDirector } from './bosses.js';
@@ -142,6 +143,7 @@ class Game {
     this.renderer = r;
     perfInit(this);
     installTabGuard(this);
+    this.vcursor = new VCursor();
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 1200);
@@ -445,8 +447,8 @@ class Game {
   // ------------------------------------------------ inventory
   toggleInventory(loot = null) {
     if (this.inv.isOpen) { this.inv.close(); return; }
-    this.input.exitLock();
     this.input.clearMouseButtons();
+    if (!this.vcursor.start()) this.input.exitLock();   // keep the lock: drawn cursor from the centre (src/ui/vcursor.js)
     this.inv.open({ profile: this.profile, mode: 'raid', loot });
     this.audio.setMuffle(0.55);
   }
@@ -460,6 +462,7 @@ class Game {
   }
 
   onInvClosed() {
+    this.vcursor?.stop();
     this.audio.setMuffle(0);
     if (this.state === 'raid') {
       if (!this.forceControls) {

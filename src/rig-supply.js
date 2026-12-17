@@ -17,7 +17,7 @@ export const rigOnly = (game) => !game || game.state === 'raid' || game.state ==
 export function supplyGrids(profile, game) {
   if (!rigOnly(game)) return profile.carryGrids();
   const r = profile.equip.rig?.grid;
-  return r ? [r] : [];
+  return r ? [r, profile.pockets] : [profile.pockets];   // rig + pockets = quick-access supplies
 }
 
 /** Ammo ids of `caliber` in the supply grids, most plentiful first. */
@@ -59,20 +59,18 @@ export function findSupplyMed(profile, pred, game) {
 
 /** Is `grid` a grid the player may use supplies from? */
 export function isSupplyGrid(profile, grid, game) {
-  return !rigOnly(game) || (!!grid && grid === profile.equip.rig?.grid);
+  return !rigOnly(game) || (!!grid && (grid === profile.equip.rig?.grid || grid === profile.pockets));
 }
 
 /** Names of carried non-rig places holding an item matching pred (e.g. ['バックパック']). */
 export function outsideRig(profile, pred) {
-  const places = [[profile.equip.backpack?.grid, 'バックパック'], [profile.pockets, 'ポケット'], [profile.secure, 'セキュアポーチ']];
+  const places = [[profile.equip.backpack?.grid, 'バックパック'], [profile.secure, 'セキュアポーチ']];
   const out = [];
   for (const [g, name] of places) if (g && g.items.some((it) => pred(def(it), it))) out.push(name);
   return out;
 }
 
-const why = (profile, places, what) => (profile.equip.rig
-  ? `リグに${what}がない（${places.join('・')}の${what}はリグに移す必要あり）`
-  : `リグ未装備 — レイド中は${what}をリグからしか使えない（${places.join('・')}にある）`);
+const why = (profile, places, what) => `リグ・ポケットに${what}がない（${places.join('・')}の${what}はリグかポケットに移す必要あり）`;
 
 /** Toast text when a reload finds no ammo in the rig but some elsewhere (null otherwise). */
 export function noAmmoMsg(profile, caliber, game) {
