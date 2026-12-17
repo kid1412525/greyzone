@@ -83,6 +83,10 @@ class Game {
       if (moved) { this.profile.save(); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`サイズが変わったアイテム ${moved} 点を整理した`, 'info')), 4200); }
     } catch (e) { console.error(e); }
     { const m = giveStarterBox(this.profile); if (m) setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, 'good')), 3800); }   // one-time stash box gift (src/stash-box-gift.js)
+    // dev-only cheats: gifts / max-out / unlock-all apply only on this PC's dev server (or with ?max).
+    // The public build (GitHub Pages) starts every new player from a fresh default profile.
+    const DEV_GIFTS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]max\b/.test(location.search);
+    if (DEV_GIFTS) {
     // one-time gift requested by the player: +₵5,000,000
     try {
       if (!localStorage.getItem('greyzone_gift_5m')) {
@@ -118,6 +122,7 @@ class Game {
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`近接武器・スキンをすべて解放した（+${n}）`, 'good')), 2600);
       }
     } catch (e) { /* storage unavailable */ }
+    }
     this.audio = new AudioEngine();
     this.audio.setVolume(this.settings.vol);
     applyAudioPrefs(this.audio);   // settings.js: SFX / music volume
