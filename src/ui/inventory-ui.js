@@ -1,0 +1,1704 @@
+// ============================================================
+// GREYZONE — grid inventory UI (shared by hideout stash & raid).
+// Pure DOM; data model lives in ../inventory.js and ../items.js.
+// ============================================================
+import { rarityColor } from '../rarity.js';
+import './ui.css';
+import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
+import { Grid, newItem, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
+import { itemIcon, slotGlyph } from './icons.js';
+import { keyOpensText } from '../keys.js';
+import { meleeSkinStripHTML, handleMeleeSkinClick } from './melee-skins-ui.js';
+import { openEquipPick, closeEquipPick } from './equip-pick.js';
+import { Gunsmith } from './gunsmith.js';
+import { SKINS } from '../skins.js';
+import { masteryTipHTML } from '../mastery.js';   // weapon mastery row in weapon tooltips
+import { skillMult, trackSearch, playerLevel } from '../progress.js';
+import { rarityOf, RARITY, searchDuration, raritySpinPeriod, rarityAccentHTML, rarityTagHTML, rarityRevealSfx } from '../rarity.js';
+import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, attachMod, detachMod, wstats, modCount } from '../mods.js';
+import { STATS, stats5 } from '../weapon-stats.js';   // five player-facing weapon stats
+import { marketTagHTML } from '../market.js';   // daily market trend tag on sell price
+import { bestUnit, bestOffer, traderLocked, lockLabel, recordTrade, sellOffer, sellOffers, TRADER } from '../traders.js';   // multiple traders + loyalty
+import { unsellable } from '../keycase.js';
+import { modFxRowsHTML } from './mod-fx.js';   // attachment buff/debuff display   // key cases can't be sold
+import { capCells, pouchSummary, nestAllowed, nestReason } from '../container-rules.js';   // rig pouches / bag footprint / no bag-in-bag
+import { gridKind, noAmmoMsg } from '../rig-supply.js';
+import { stashToolsHTML, applyStashView, handleStashToolsClick } from './stash-tools.js';   // stash sort / filter / search
+import { loadoutBarHTML, handleLoadoutBarClick } from './loadout-bar.js';
+import { footprint } from '../inventory.js';
+import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
+import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStashBoxGrid, railCells } from './stash-tabs.js';   // stash tab rail (倉庫タブ)
+import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
+
+// ------------------------------------------------------------
+// Shared helpers (also used by hideout.js)
+// ------------------------------------------------------------
+export const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export const TYPE_EN = { mod: 'ATTACHMENT', rig: 'TACTICAL RIG', weapon: 'WEAPON', melee: 'MELEE', throwable: 'THROWABLE', ammo: 'AMMUNITION', armor: 'BODY ARMOR', helmet: 'HEADWEAR', backpack: 'BACKPACK', med: 'MEDICAL', loot: 'VALUABLE', cash: 'CURRENCY' };
+TYPE_EN.key = 'KEY';   // keys & keycards (keys.js)
+TYPE_EN.case = 'KEY CASE';   // key cases (keycase.js)
+TYPE_EN.box = 'STORAGE BOX';   // stash boxes (stash-box.js)
+const SLOT_EN = { primary: 'PRIMARY', secondary: 'SIDEARM', melee: 'MELEE', helmet: 'HEAD', armor: 'ARMOR', rig: 'RIG', backpack: 'BACKPACK' };
+const SLOT_ACCEPT = { primary: '武器 / ANY WEAPON', secondary: '武器 / ANY WEAPON', melee: '近接 / MELEE', helmet: 'ヘルメット / HELMET', armor: 'アーマー / ARMOR', rig: 'リグ / RIG', backpack: 'バッグ / BACKPACK' };
+const MODE_LABEL = { semi: '単発', auto: '連射', pump: 'ポンプ', burst: '点射', bolt: 'ボルト' };
+const PART_LABEL = { head: ['頭部', 'HEAD'], thorax: ['胸部', 'THORAX'], stomach: ['腹部', 'STOMACH'], armL: ['左腕', 'L.ARM'], armR: ['右腕', 'R.ARM'], legL: ['左脚', 'L.LEG'], legR: ['右脚', 'R.LEG'] };
+const PARTS = ['head', 'thorax', 'stomach', 'armL', 'armR', 'legL', 'legR'];
+
+/** Floating toast message (bottom centre). kind: info | warn | good */
+export function toast(msg, kind = 'info') {
+  let host = document.getElementById('gz-toasts');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'gz-toasts';
+    document.body.appendChild(host);
+  }
+  const el = document.createElement('div');
+  el.className = `gz-toast gz-toast-${kind}`;
+  el.textContent = msg;
+  host.appendChild(el);
+  while (host.children.length > 4) host.firstElementChild.remove();
+  setTimeout(() => el.classList.add('gz-out'), 2200);
+  setTimeout(() => el.remove(), 2600);
+}
+
+/** Styled confirm dialog. Resolves true/false. */
+export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok = '実行 / CONFIRM', cancel = '取消 / CANCEL', danger = false, sub = '' } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'gz-modal-wrap';
+    wrap.innerHTML = `<div class="gz-modal${danger ? ' gz-danger' : ''}">
+      <div class="gz-modal-title">${esc(title)}<em>${esc(titleEn)}</em></div>
+      <div class="gz-modal-msg">${esc(message)}</div>
+      ${sub ? `<div class="gz-modal-sub">${esc(sub)}</div>` : ''}
+      <div class="gz-modal-btns">
+        <button class="gz-btn" data-a="cancel">${esc(cancel)}</button>
+        <button class="gz-btn gz-btn-primary${danger ? ' gz-btn-danger' : ''}" data-a="ok">${esc(ok)}</button>
+      </div></div>`;
+    const done = (v) => {
+      window.removeEventListener('keydown', onKey, true);
+      wrap.remove();
+      resolve(v);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(true); }
+    };
+    wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
+    wrap.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (a) done(a === 'ok');
+      else if (e.target === wrap) done(false);
+    });
+    window.addEventListener('keydown', onKey, true);
+    document.body.appendChild(wrap);
+    wrap.querySelector('[data-a="ok"]').focus();
+  });
+}
+
+/** Small status text shown bottom-right of an item tile. */
+export function itemBadge(it) {
+  const d = def(it);
+  if (d.type === 'cash') return '₵' + (it.count >= 10000 ? Math.floor(it.count / 1000) + 'k' : fmt(it.count));
+  if (d.stack) return fmt(it.count);
+  if (d.type === 'weapon') return `${it.loaded || 0}/${wstats(it).mag}`;
+  if (d.type === 'armor' || d.type === 'helmet') return `${Math.round(it.dur)}/${d.maxDur}`;
+  if (d.type === 'rig' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
+  if (d.type === 'rig' && d.maxDur) return `${Math.round(it.dur)}/${d.maxDur}`;
+  if (d.type === 'med' && d.uses > 1) return `${Math.round(it.uses)}/${d.uses}`;
+  if (d.type === 'key') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
+  if (d.type === 'backpack' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
+  if (d.type === 'case') return `${it.grid?.items.length || 0}/${d.gw * d.gh}`;
+  if (d.type === 'box') return `${usedCells(it.grid)}/${d.gw * d.gh}`;
+  return '';
+}
+
+/** Inner markup of an item tile (icon, name, badge, bars). */
+export function itemInnerHTML(it, { rot = it.rot } = {}) {
+  const d = def(it);
+  const badge = itemBadge(it);
+  let bar = '';
+  if (d.type === 'armor' || d.type === 'helmet' || (d.type === 'rig' && d.maxDur)) bar = `<div class="gz-ibar"><i style="width:${clamp(it.dur / d.maxDur, 0, 1) * 100}%"></i></div>`;
+  else if (d.type === 'weapon') bar = `<div class="gz-ibar gz-ibar-ammo"><i style="width:${clamp((it.loaded || 0) / wstats(it).mag, 0, 1) * 100}%"></i></div>`;
+  if (d.type === 'weapon' && modCount(it)) bar += `<div class="gz-imods" title="アタッチメント">⚙${modCount(it)}</div>`;
+  const sk = d.type === 'weapon' && it.skin && SKINS[it.skin];
+  return `<div class="gz-ico${rot ? ' gz-rot' : ''}"${sk ? ` style="color:${sk.icon}"` : ''}>${itemIcon(it)}</div>${sk ? `<div class="gz-iskin" title="スキン: ${esc(sk.name)}"></div>` : ''}
+    <div class="gz-iname">${esc(d.short || d.name)}</div>
+    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}`;
+}
+
+/** Armor class chip: prominent "防弾 N" shield for armored rigs, a small class tag for body armor / helmets. */
+export function armorChipHTML(d) {
+  if (!d.armorClass) return '';
+  if (d.type === 'rig') return `<div class="gz-iarm gz-iarm-rig" title="防弾リグ：ボディアーマー未装着時に胸部・腹部を防護"><i>防弾</i>${d.armorClass}</div>`;
+  if (d.type === 'armor' || d.type === 'helmet') return `<div class="gz-iarm">C${d.armorClass}</div>`;
+  return '';
+}
+
+/** Full tooltip markup for an item instance. */
+export function tooltipHTML(it, { sell = false } = {}) {
+  const d = def(it);
+  const rows = [];
+  const R = (jp, en, v, cls = '') => rows.push(`<div class="gz-tt-row ${cls}"><span>${jp}<em>${en}</em></span><b>${v}</b></div>`);
+  const pips = (n, max = 6) => `<span class="gz-pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  switch (d.type) {
+    case 'weapon': {
+      const ws = wstats(it);
+      R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
+      R('装弾数', 'MAGAZINE', ws.mag !== d.mag ? `${ws.mag}発 <small>(+${ws.mag - d.mag})</small>` : `${d.mag}発`);
+      { const st = stats5(ws), b5 = stats5(wstats({ id: it.id, mods: {} }));   // 5 stats with a mini bar, delta vs stock
+        for (const S of STATS) { const dv = st[S.k] - b5[S.k]; R(S.jp, S.en.split(' / ')[0], `<span class="gz-tt-s5"><i style="width:${st[S.k]}%"></i></span>${st[S.k]}${dv ? ` <small class="${dv > 0 ? 'gz-up' : 'gz-dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}`); } }
+      for (const s of MOD_SLOTS) { const m = it.mods?.[s]; if (m) R(MOD_SLOT_LABEL[s], MOD_SLOT_EN[s], esc(def(m).name)); }
+      if (ws.suppressed) R('消音', 'SUPPRESSED', '有効', 'gz-hi');
+      R('発射速度', 'FIRE RATE', `${d.rpm} rpm`);
+      R('射撃モード', 'MODES', d.modes.map((m) => MODE_LABEL[m] || m).join(' / '));
+      { const ms = masteryTipHTML(it.id); if (ms) R('熟練度', 'MASTERY', ms, 'gz-hi'); }
+      const a = it.ammoType ? def(it.ammoType) : null;
+      R('装填中', 'LOADED', `${it.loaded || 0}/${ws.mag}${a && it.loaded ? ` <small>${esc(a.short || a.name)}</small>` : ''}`, 'gz-hi');
+      break;
+    }
+    case 'ammo':
+      R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
+      R('ダメージ', 'DAMAGE', d.pellets ? `${d.dmg} × ${d.pellets}` : d.dmg);
+      R('貫通力', 'PENETRATION', d.pen);
+      if (d.tag) R('特性', 'TRAIT', esc(d.tag), 'gz-hi');
+      R('数量', 'QUANTITY', `${fmt(it.count)} / ${d.stack}`);
+      break;
+    case 'armor': case 'helmet':
+      R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
+      R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${d.maxDur}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
+      if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
+      break;
+    case 'mod': {
+      R('部位', 'SLOT', `${MOD_SLOT_LABEL[d.slot]} <small>${MOD_SLOT_EN[d.slot]}</small>`);
+      { const fxh = modFxRowsHTML(d); if (fxh) rows.push(fxh); }   // buffs / debuffs (mod-fx.js)
+      const W = { pistol: '拳銃', smg: 'SMG', rifle: 'ライフル', shotgun: '散弾銃', dmr: 'DMR' };
+      R('対応', 'FITS', d.caliber ? `${esc(CALIBERS[d.caliber])}の${d.fits ? d.fits.map((c) => W[c] || c).join(' / ') : '武器'}` : (d.fits || []).map((c) => W[c] || c).join(' / '));
+      R('装着方法', 'HOW', '武器にドラッグ');
+      break;
+    }
+    case 'rig':
+      R('容量', 'CAPACITY', `${capCells(d)}マス <small>(${d.pouches ? `${d.pouches.length}ポーチ` : `${d.gw}×${d.gh}`})</small>`);
+      if (d.pouches) R('ポーチ', 'POUCHES', pouchSummary(d));
+      R('収納', 'STORED', `${d.w}×${d.h} <small>(空ならバックパックにも入る)</small>`);
+      R('内容物', 'CONTENTS', `${it.grid?.items.length || 0} 点`);
+      if (d.armorClass) {
+        R('防護範囲', 'COVERAGE', '胸部・腹部 <small>(ボディアーマー未装着時のみ)</small>', 'gz-hi');
+        R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
+        R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${d.maxDur}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
+        if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}% <small>(アーマー未装着時)</small>`, 'gz-bad');
+      }
+      break;
+    case 'backpack':
+      R('容量', 'CAPACITY', `${d.gw}×${d.gh} <small>(${d.gw * d.gh}マス)</small>`);
+      R('収納', 'STORED', `${d.w}×${d.h} <small>(倉庫のみ・バッグの中には入らない)</small>`);
+      R('内容物', 'CONTENTS', `${it.grid?.items.length || 0} 点`);
+      if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
+      break;
+    case 'med':
+      if (d.heal) R('回復量', 'HP POOL', `${Math.round(it.uses)} / ${d.uses}`);
+      else if (d.uses > 1) R('使用回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`);
+      R('効果', 'EFFECT', [d.heal && '体力回復', d.stopBleed && '止血', d.restore && '部位修復', d.painkiller && `鎮痛 ${d.painkiller}秒`, d.fxText].filter(Boolean).join('・'));
+      R('使用時間', 'USE TIME', `${d.useTime}s`);
+      break;
+    case 'cash':
+      R('金額', 'AMOUNT', `₵ ${fmt(it.count)}`);
+      break;
+    case 'box': for (const r of boxTipRows(it)) R(...r); break;   // stash boxes (stash-box.js)
+    case 'case': {
+      const inner = it.grid?.items || [];
+      R('容量', 'SLOTS', `${d.gw * d.gh}枠 <small>(鍵・カードは大きさに関係なく1枠)</small>`);
+      R('収納', 'STORED', `${d.w}×${d.h} <small>(セキュアにも入る)</small>`);
+      R('内容物', 'CONTENTS', inner.length ? esc(inner.slice(0, 5).map((c) => def(c).short || def(c).name).join('・') + (inner.length > 5 ? ` ほか${inner.length - 5}` : '')) : '空', inner.length ? 'gz-hi' : '');
+      R('開く', 'OPEN', 'ダブルクリック／右クリック');
+      break;
+    }
+    case 'key': {
+      const u = it.uses ?? d.uses;
+      R('解錠対象', 'OPENS', esc(keyOpensText(d)), 'gz-hi');
+      R('種別', 'KIND', d.card ? 'キーカード' : '物理鍵');
+      R('残り使用回数', 'USES', `${Math.round(u)} / ${d.uses}`, u / d.uses < 0.3 ? 'gz-bad' : '');
+      if (d.noTrade) R('取引', 'TRADE', '商人は扱わない', 'gz-bad');
+      break;
+    }
+    case 'melee': {
+      const pct = (v) => `${Math.round(v * 100)}%`;
+      R('斬撃', 'SLASH', `${d.slash[0]} <small>貫通 ${d.slash[1]}</small>`);
+      R(d.chop ? '叩き割り' : '刺突', d.chop ? 'CHOP' : 'STAB', `${d.stab[0]} <small>貫通 ${d.stab[1]}</small>`, 'gz-hi');
+      R('振りの速さ', 'SPEED', pct(d.spd || 1), (d.spd || 1) > 1 ? 'gz-hi' : (d.spd || 1) < 1 ? 'gz-bad' : '');
+      R('リーチ', 'REACH', `${(1.9 + (d.reach || 0)).toFixed(1)} m`, (d.reach || 0) > 0 ? 'gz-hi' : '');
+      R('不意打ち', 'SNEAK ATTACK', `×${(d.sneak || 2.6).toFixed(1)}`, (d.sneak || 2.6) > 2.6 ? 'gz-hi' : '');
+      R('出血率', 'BLEED', pct(d.bleed ?? 0.32), d.bleed > 0.32 ? 'gz-hi' : '');
+      R('スタミナ消費', 'STAMINA', pct(d.stam || 1), (d.stam || 1) > 1 ? 'gz-bad' : '');
+      R('死亡時', 'ON DEATH', '失わない', 'gz-hi');
+      break;
+    }
+    default:
+      R('サイズ', 'SIZE', `${d.w}×${d.h}`);
+  }
+  const perCell = Math.round(itemValue(it) / (d.w * d.h));
+  return `<div class="gz-tt-head" style="--tint:${rarityColor(d)}">
+      <div class="gz-tt-name">${esc(d.name)}</div>
+      <div class="gz-tt-type">${d.type === 'rig' && d.armorClass ? '防弾リグ<em>ARMORED RIG</em>' : `${esc(TYPE_LABEL[d.type] || d.type)}<em>${TYPE_EN[d.type] || ''}</em>`}${rarityTagHTML(it)}<span>${d.w}×${d.h}</span></div>
+    </div>
+    ${d.desc ? `<div class="gz-tt-desc">${esc(d.desc)}</div>` : ''}
+    ${rows.length ? `<div class="gz-tt-rows">${rows.join('')}</div>` : ''}
+    <div class="gz-tt-val"><span>価値<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>
+    ${d.type !== 'cash' && d.w * d.h > 1 ? `<div class="gz-tt-val gz-tt-sub"><span>1マス当たり<em>PER SLOT</em></span><b>₵ ${fmt(perCell)}</b></div>` : ''}
+    ${sell && unsellable(it) ? `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL</em></span><b>売却不可</b></div>` : ''}
+    ${sell && !unsellable(it) ? (() => { const so = sellOffer(it); return `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL · ${esc(TRADER[so.tid]?.short || '')}</em></span><b>${marketTagHTML(it)}₵ ${fmt(so.price)}</b></div>`; })() : ''}`;
+}
+
+/** Health silhouette panel markup. */
+export function healthHTML(h) {
+  if (!h || !h.parts) return `<div class="gz-health gz-health-na"><span>生体データなし</span><em>NO VITALS</em></div>`;
+  const P = h.parts;
+  const color = (p) => {
+    if (!p) return '#222';
+    if (p.hp <= 0) return '#0a0a0a';
+    const r = clamp(p.hp / p.max, 0, 1);
+    return `hsl(${Math.round(r * 98)}, ${42 + (1 - r) * 18}%, ${30 + r * 8}%)`;
+  };
+  const dead = (p) => (p && p.hp <= 0 ? ' gz-dead' : '');
+  const shapes = {
+    head: '<ellipse cx="50" cy="19" rx="11" ry="13"/>',
+    thorax: '<path d="M34 37 Q50 33 66 37 L69 44 L67 78 L33 78 L31 44 Z"/>',
+    stomach: '<path d="M34 80 L66 80 L65 104 Q50 110 35 104 Z"/>',
+    armL: '<path d="M29 40 L21 44 L15 84 L13 112 L21 113 L25 86 L30 58 Z"/>',
+    armR: '<path d="M71 40 L79 44 L85 84 L87 112 L79 113 L75 86 L70 58 Z"/>',
+    legL: '<path d="M35 107 Q42 111 49 110 L48 150 L46 192 L36 192 L35 150 Z"/>',
+    legR: '<path d="M65 107 Q58 111 51 110 L52 150 L54 192 L64 192 L65 150 Z"/>',
+  };
+  const svgParts = PARTS.map((k) => `<g class="gz-hp-part${dead(P[k])}" data-part="${k}" fill="${color(P[k])}">${shapes[k]}</g>`).join('');
+  let tot = 0, totMax = 0;
+  const rows = PARTS.map((k) => {
+    const p = P[k] || { hp: 0, max: 1 };
+    tot += Math.max(0, p.hp); totMax += p.max;
+    const r = clamp(p.hp / p.max, 0, 1);
+    return `<div class="gz-hp-row${dead(p)}"><span>${PART_LABEL[k][0]}<em>${PART_LABEL[k][1]}</em></span>
+      <div class="gz-hp-bar"><i style="width:${r * 100}%;background:${color(p)}"></i></div><b>${Math.max(0, Math.round(p.hp))}<small>/${p.max}</small></b></div>`;
+  }).join('');
+  const chips = [];
+  if (h.bleeding) chips.push('<span class="gz-chip gz-chip-red">出血<em>BLEEDING</em></span>');
+  if (h.painkiller > 0) chips.push(`<span class="gz-chip gz-chip-amber">鎮痛<em>${Math.ceil(h.painkiller)}s</em></span>`);
+  if (typeof h.energy === 'number') chips.push(`<span class="gz-chip">体力<em>${Math.round(h.energy)}</em></span>`);
+  if (!chips.length) chips.push('<span class="gz-chip gz-chip-ok">安定<em>STABLE</em></span>');
+  return `<div class="gz-health">
+    <svg class="gz-body" viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg">${svgParts}</svg>
+    <div class="gz-hp-list">
+      <div class="gz-hp-total"><span>総体力<em>HEALTH</em></span><b>${Math.round(tot)}<small>/${totMax}</small></b></div>
+      ${rows}
+      <div class="gz-chips">${chips.join('')}</div>
+    </div></div>`;
+}
+
+// ---- quick resupply: what a raid kit should carry ----
+const unitBuy = (id, p) => bestUnit(id, p);   // cheapest trader at current loyalty (per round for ammo) — src/traders.js
+const tradeLocked = (p, id) => traderLocked(p, id);   // minLv + trader loyalty lock (src/traders.js)
+const payTrader = (p, id, spent) => { const o = bestOffer(id, p); if (o && spent > 0) recordTrade(p, o.tid, spent); };
+
+/** Price of the 3×3 secure container upgrade (deliberately absurd). */
+export const SECURE_UP_COST = 8500000;
+
+function panel(jp, en, body, { extra = '', cls = '', attrs = '' } = {}) {
+  return `<section class="gz-panel ${cls}" ${attrs}>
+    <header class="gz-ph"><span class="gz-ph-jp">${jp}</span><span class="gz-ph-en">${en}</span><span class="gz-ph-extra">${extra}</span></header>
+    <div class="gz-pb">${body}</div></section>`;
+}
+
+// ============================================================
+export class InventoryUI {
+  /**
+   * @param {HTMLElement} root
+   * @param {object} opts { audio, onUse(item,grid)=>bool, onChange(), getHealth(), onClose(), view:'loadout'|'trader', onSell(item,value) }
+   */
+  constructor(root, opts = {}) {
+    this.root = root;
+    this.opts = opts;
+    this._open = false;
+    this.profile = null;
+    this.mode = 'stash';
+    this.view = opts.view || 'loadout';
+    this.loot = null;
+    this.ac = null;
+    this.layer = null;
+    this.drag = null;
+    this.press = null;
+    this.menu = null;
+    this.search = null;
+    this.healthT = 0;
+    this.cell = 54;
+    this.uidMap = new Map();
+    this.grids = new Map();
+    this.hoverUid = null;
+    this.lastPointer = { x: 0, y: 0 };
+  }
+
+  get isOpen() { return this._open; }
+
+  sfx(name) {
+    try { this.opts.audio?.sfx?.(name); } catch (e) { /* audio is optional */ }
+  }
+
+  // ---------------------------------------------------------- lifecycle
+  open({ profile, mode = 'stash', loot = null, view } = {}) {
+    if (this._open) this.close();
+    this.profile = profile;
+    this.mode = mode;
+    this.loot = mode === 'raid' ? loot : null;
+    if (view) this.view = view;
+    this._open = true;
+    this._enter = true;
+    this.search = null;
+    this.healthT = 0;
+
+    this.ac = new AbortController();
+    const sig = { signal: this.ac.signal };
+    this.layer = document.createElement('div');
+    this.layer.className = 'gz-layer';
+    this.layer.innerHTML = '<div class="gz-tt"></div><div class="gz-hl"></div>';
+    document.body.appendChild(this.layer);
+    this.tt = this.layer.querySelector('.gz-tt');
+    this.hl = this.layer.querySelector('.gz-hl');
+
+    this.root.addEventListener('pointerdown', (e) => this.onDown(e), sig);
+    this.root.addEventListener('contextmenu', (e) => this.onContext(e), sig);
+    this.root.addEventListener('dblclick', (e) => this.onDbl(e), sig);
+    this.root.addEventListener('pointerover', (e) => this.onOver(e), sig);
+    this.root.addEventListener('pointerleave', () => this.hideTip(), sig);
+    window.addEventListener('pointermove', (e) => this.onMove(e), sig);
+    window.addEventListener('pointerup', (e) => this.onUp(e), sig);
+    window.addEventListener('pointerdown', (e) => { if (this.menu && !this.menu.contains(e.target)) this.hideMenu(); }, { capture: true, signal: this.ac.signal });
+    window.addEventListener('keydown', (e) => this.onKey(e), sig);
+    window.addEventListener('blur', () => this.cancelDrag(), sig);
+    window.addEventListener('resize', () => this.render(), sig);
+    this.layer.addEventListener('click', (e) => this.onMenuClick(e), sig);
+    this.root.addEventListener('click', (e) => {
+      if (handleStashTabClick(e, this) || handleStashToolsClick(e, this) || handleLoadoutBarClick(e, this)) return;
+      if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
+      if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
+      { const es = e.target.closest('[data-slot]'); if (es && !e.target.closest('.gz-item') && SLOTS.includes(es.dataset.slot)) { this.openEquipPick(es.dataset.slot); return; } }
+      const b = e.target.closest('[data-pk-add], [data-pk-sub], [data-pk-load]');
+      if (!b || b.disabled) return;
+      if (b.dataset.pkAdd) this.pickAdd(b.dataset.pkAdd, +b.dataset.n);
+      else if (b.dataset.pkSub) this.pickRemove(b.dataset.pkSub, +b.dataset.n);
+      else { const [slot, id] = b.dataset.pkLoad.split(':'); this.pickLoad(slot, id); }
+    }, sig);
+
+    if (mode === 'raid') {
+      this.root.style.display = 'block';
+      this.sfx('zip');
+    }
+    this.render();
+  }
+
+  /** Open the 3D modding screen for a weapon. */
+  openGunsmith(w) {
+    if (!this.gunsmith) this.gunsmith = new Gunsmith(this);
+    this.hideTip();
+    this.gunsmith.open(w);
+  }
+
+  close() {
+    this.closeMeleePick?.();
+    if (!this._open) return;
+    this._open = false;
+    this.gunsmith?.close(true);
+    this.cancelDrag();
+    this.ac?.abort();
+    this.ac = null;
+    this.layer?.remove();
+    this.layer = this.tt = this.hl = this.menu = null;
+    this.press = null;
+    this._cwin = null;   // opened case window (case-view.js)
+    this.search = null;
+    this.root.innerHTML = '';
+    if (this.mode === 'raid') this.root.style.display = 'none';
+    this.uidMap.clear();
+    this.grids.clear();
+    try { this.opts.onClose?.(); } catch (e) { console.error(e); }
+  }
+
+  refresh() { if (this._open) this.render(); }
+
+  update(dt) {
+    if (!this._open || this.mode !== 'raid') return;
+    dt = clamp(dt || 0, 0, 0.25);
+    this.healthT -= dt;
+    if (this.healthT <= 0) { this.healthT = 0.25; this.renderHealth(); }
+    const L = this.loot;
+    if (!L || !L.grid) return;
+    if (!L.revealed) L.revealed = new Set();
+    const s = this.search;
+    if (!s || !L.grid.has(s.item) || L.revealed.has(s.item.uid)) {
+      const next = L.grid.items.filter((i) => !L.revealed.has(i.uid)).sort((a, b) => a.y - b.y || a.x - b.x)[0];
+      if (!next) {
+        if (s) { this.search = null; this.render(); }
+        return;
+      }
+      const sz = sizeOf(next);
+      const mult = typeof L.searchTime === 'number' && L.searchTime > 0 ? L.searchTime : 1;
+      this.search = { item: next, t: 0, dur: searchDuration(next, sz, mult, skillMult(this.profile, 'searchTime')) };   // rarity (src/rarity.js) + 探索 skill
+      this.sfx('search');
+      this.render();
+      return;
+    }
+    s.t += dt;
+    const prog = this.root.querySelector(`[data-uid="${s.item.uid}"] .gz-sprog i`);
+    if (prog) prog.style.width = `${clamp(s.t / s.dur, 0, 1) * 100}%`;
+    // (no rarity hint while searching: the tier is only shown once the item is fully revealed)
+    if (s.t >= s.dur) {
+      L.revealed.add(s.item.uid);
+      trackSearch(this.profile);
+      this.search = null;
+      this.render();
+      const el = this.root.querySelector(`[data-uid="${s.item.uid}"]`);
+      el?.classList.add('gz-revealed');
+      const rs = rarityRevealSfx(s.item), rt = rarityOf(s.item);
+      if (rt >= 2) el?.classList.add('gz-rar-reveal');
+      if (rs) { try { this.opts.audio?.sfx?.(rs[0], rs[1]); } catch (e) { /* audio is optional */ } }
+      // cursor resting on the item while it was being searched → show its details right away
+      const lp = this.lastPointer;
+      const under = lp && document.elementFromPoint(lp.x, lp.y)?.closest?.('.gz-item');
+      if (el && (this.hoverUid === s.item.uid || under === el)) {
+        this.hoverUid = null;
+        this.onOver({ target: el, clientX: lp?.x ?? 0, clientY: lp?.y ?? 0 });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------- rendering
+  computeCell() {
+    const W = window.innerWidth, H = window.innerHeight;
+    // middle column width in cells: widest of rig / backpack / pockets (wide rigs & big packs exist)
+    const eq = this.profile.equip;
+    const midW = Math.max(5, eq.rig?.grid?.w || 0, eq.backpack?.grid?.w || 0, this.profile.pockets?.w || 0);
+    let c;
+    if (this.mode === 'raid') {
+      const lw = Math.max(5, this.loot?.grid?.w || 5);
+      const bpH = this.profile.equip.backpack?.grid.h || 3;
+      const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
+      c = Math.min((W - 170) / (8.2 + midW + lw), (H - 250) / (bpH + rgH + 3.4), (H - 430) / 6.7);
+    } else if (this.view === 'trader') {
+      c = (W * 0.5 - 70) / (10.6 + railCells(this));   // + stash tab rail
+    } else {
+      const bpH = this.profile.equip.backpack?.grid.h || 3;
+      const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
+      c = Math.min((W - 150) / (18.2 + midW + railCells(this)), (this.root.clientHeight || H - 140) / (bpH + rgH + 5.6));
+    }
+    return Math.round(clamp(c, 34, 54));
+  }
+
+  render() {
+    if (!this._open) return;
+    const p = this.profile;
+    // preserve scroll positions
+    const scrolls = {};
+    this.root.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
+    this.uidMap.clear();
+    this.grids.clear();
+    this.cell = this.computeCell();
+
+    const equipHTML = () => `<div class="gz-equip">${[...SLOTS.slice(0, 2), 'melee', ...SLOTS.slice(2)].map((s) => (s === 'melee' ? this.meleeSlotHTML() : this.slotHTML(s))).join('')}</div>`;
+    const carryHTML = () => {
+      const bp = p.equip.backpack;
+      const bpBody = bp
+        ? this.gridHTML('backpack', bp.grid)
+        : `<div class="gz-empty-note"><span>バックパック未装備</span><em>NO BACKPACK EQUIPPED</em></div>`;
+      const rig = p.equip.rig;
+      const rigBody = rig
+        ? `<div class="gz-sub-l">リグ<em>RIG · ${esc(def(rig).short || def(rig).name)} · ${capCells(def(rig))}マス / ${rig.grid.parts?.length || 1}ポーチ</em></div>${this.gridHTML('rig', rig.grid)}`
+        : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
+      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグ内の弾薬・医薬品のみ</span>' })
+        + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
+        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
+    };
+    const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
+
+    let html;
+    if (this.mode === 'raid') {
+      const L = this.loot;
+      let lootPanel;
+      if (L && L.grid) {
+        const hidden = L.grid.items.filter((i) => !L.revealed?.has(i.uid)).length;
+        const status = hidden ? `<span class="gz-searching-lbl"><i class="gz-spin"></i>捜索中 SEARCHING · ${hidden}</span>` : (L.grid.items.length ? '捜索完了 SEARCHED' : '空 EMPTY');
+        lootPanel = panel(esc(L.title || 'コンテナ'), 'LOOT', this.gridHTML('loot', L.grid), { extra: status, cls: 'gz-panel-loot' });
+      } else {
+        lootPanel = panel('周囲に物資なし', 'NO CONTAINER', `<div class="gz-empty-note gz-empty-big"><span>周囲に物資なし</span><em>NOTHING TO LOOT NEARBY</em></div>`, { cls: 'gz-panel-loot' });
+      }
+      html = `<div class="gz-inv gz-inv-raid${this._enter ? ' gz-enter' : ''}" style="--cell:${this.cell}px">
+        <div class="gz-inv-top">
+          <div class="gz-inv-title"><b>インベントリ</b><em>INVENTORY</em></div>
+          <div class="gz-inv-metas">${(() => { const pr = this.opts.getRaidProfit?.(); return pr == null ? '' : `<div class="gz-inv-meta"><span>今回の収支<em>RAID PROFIT</em></span><b class="${pr >= 0 ? 'gz-pos' : 'gz-neg'}">${pr >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(pr))}</b></div>`; })()}
+          <div class="gz-inv-meta"><span>所持品価値<em>CARRIED VALUE</em></span><b>₵ ${fmt(p.carriedValue())}</b></div></div>
+        </div>
+        <div class="gz-inv-cols">
+          <div class="gz-col gz-col-a">
+            ${panel('身体状態', 'VITALS', `<div data-health>${healthHTML(this.getHealth())}</div>`, { cls: 'gz-panel-health' })}
+            ${panel('装備', 'EQUIPMENT', equipHTML())}
+          </div>
+          <div class="gz-col gz-col-b">${carryHTML()}</div>
+          <div class="gz-col gz-col-c">${lootPanel}</div>
+        </div>
+        <div class="gz-inv-foot">Tab / Esc で閉じる ・ F / Shift+クリックで素早く移動 ・ R で回転 ・ ダブルクリック: 医薬品を使用／武器に装填／ケースを開く ・ パーツや弾は武器へドラッグ</div>
+      </div>`;
+    } else if (this.view === 'trader') {
+      html = `<div class="gz-inv gz-inv-trader" style="--cell:${this.cell}px">
+        <div class="gz-sell" data-sell><div class="gz-sell-ico">₵</div><div><b>売却</b><em>SELL</em><span>ここにドラッグ ・ Ctrl+クリック ・ 右クリック → 売却</span></div><div class="gz-sell-price"></div></div>
+        ${stashHTML()}
+      </div>`;
+    } else {
+      html = `<div class="gz-inv gz-inv-stash" style="--cell:${this.cell}px">
+        <div class="gz-inv-cols">
+          <div class="gz-col gz-col-a" data-scroll="cola">${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.carriedValue())}` })}
+            ${this.resupplyHTML()}
+            <div class="gz-hint-box">F / Shift+クリック: 倉庫⇄装備 ・ R: 回転 ・ 右クリック: メニュー ・ 武器をダブルクリックで装填 ・ キーケースやバッグはダブルクリックで開く ・ 弾やパーツは武器へドラッグ</div></div>
+          <div class="gz-col gz-col-b" data-scroll="colb">${carryHTML()}</div>
+          <div class="gz-col gz-col-c">${stashHTML()}</div>
+        </div>
+      </div>`;
+    }
+    this.root.innerHTML = html;
+    renderCaseWin(this);   // opened case / bag window (case-view.js)
+    applyStashView(this);   // stash filter / search marks (stash-tools.js)
+    this._enter = false;
+    this.root.querySelectorAll('[data-scroll]').forEach((el) => { if (scrolls[el.dataset.scroll]) el.scrollTop = scrolls[el.dataset.scroll]; });
+    if (this.drag) {
+      this.root.querySelector(`[data-uid="${this.drag.item.uid}"]`)?.classList.add('gz-drag-src');
+    }
+    if (this.hoverUid && !this.uidMap.has(this.hoverUid)) this.hideTip();
+  }
+
+  getHealth() {
+    try { return this.opts.getHealth?.() ?? null; } catch (e) { return null; }
+  }
+
+  renderHealth() {
+    const host = this.root.querySelector('[data-health]');
+    if (host) host.innerHTML = healthHTML(this.getHealth());
+  }
+
+  /** Melee slot: shows the selected melee weapon; click opens the picker (melee weapons are unlocks, not items). */
+  meleeSlotHTML() {
+    const it = meleeItem(this.profile), d = def(it);
+    return `<div class="gz-slot gz-slot-melee gz-filled" data-melee-open="1" title="クリックで近接武器を選択">
+      <div class="gz-slot-label">${SLOT_LABEL.melee}<em>${SLOT_EN.melee}</em></div>
+      <div class="gz-melee-cur" style="--tint:${rarityColor(d)}"><div class="gz-ico">${itemIcon(d)}</div><div class="gz-iname">${esc(d.short || d.name)}</div><i class="gz-melee-chg">変更 ▸</i></div></div>`;
+  }
+
+  openMeleePick() {
+    this.closeMeleePick();
+    const p = this.profile, raid = this.mode === 'raid';
+    const list = Object.entries(ITEMS).filter(([, d]) => d.type === 'melee').sort((a, b) => a[1].price - b[1].price);
+    const pct = (v) => `${Math.round((v || 1) * 100)}%`;
+    const rows = list.map(([id, d]) => {
+      const own = ownsMelee(p, id), cur = p.melee.sel === id, cost = unitBuy(id, p), mlock = !d.noTrade && traderLocked(p, id) && lockLabel(p, id);
+      const btn = cur ? '<b class="gz-mp-on">装備中</b>'
+        : raid ? `<button disabled>${own ? '装備' : '未所持'}</button>`
+        : own ? `<button data-melee-sel="${id}">装備</button>`
+        : d.noTrade ? `<button disabled title="ボスの戦利品として入手">${d.bossOnly ? 'ボス限定' : '非売品'}</button>`
+        : mlock ? `<button disabled>${esc(mlock)} 解放</button>` : `<button data-melee-buy="${id}" ${p.money < cost ? 'disabled' : ''}>購入 ₵ ${fmt(cost)}</button>`;
+      return `<div class="gz-mp-row${cur ? ' gz-cur' : ''}${own ? '' : ' gz-locked'}" style="--tint:${rarityColor(d)}">
+        <div class="gz-mp-ico">${itemIcon(d)}</div>
+        <div class="gz-mp-name"><b>${esc(d.name)}</b><span>斬撃 ${d.slash[0]}/${d.slash[1]} · ${d.chop ? '叩き割り' : '刺突'} ${d.stab[0]}/${d.stab[1]} · 速さ ${pct(d.spd)} · リーチ ${(1.9 + (d.reach || 0)).toFixed(1)}m · 不意打ち ×${(d.sneak || 2.6).toFixed(1)}${d.bleed ? ` · 出血 ${pct(d.bleed)}` : ''}</span><small>${esc(d.desc || '')}</small>${meleeSkinStripHTML(p, id, own, raid)}</div>
+        <div class="gz-mp-btn">${btn}</div></div>`;
+    }).join('');
+    const el = document.createElement('div');
+    el.className = 'gz-mp-wrap';
+    el.innerHTML = `<div class="gz-mp"><div class="gz-mp-h">近接武器<em>MELEE — 一度購入すれば永久に使える・死亡しても失わない</em><button data-melee-close>✕</button></div>${raid ? '<div class="gz-mp-note">レイド中は変更できない</div>' : ''}<div class="gz-mp-list">${rows}</div></div>`;
+    el.addEventListener('click', async (e) => {
+      if (e.target === el || e.target.closest('[data-melee-close]')) { this.closeMeleePick(); return; }
+      if (await handleMeleeSkinClick(e, this)) return;   // per-blade skins (melee-skins-ui.js)
+      const s = e.target.closest('[data-melee-sel]'), b = e.target.closest('[data-melee-buy]');
+      if (s) { p.melee.sel = s.dataset.meleeSel; this.sfx('itemDrop'); this.closeMeleePick(); this.changed(); }
+      else if (b && !b.disabled) {
+        const id = b.dataset.meleeBuy, d = ITEMS[id], cost = unitBuy(id, p);
+        const ok = await uiConfirm(`「${d.name}」を購入しますか？`, { title: '近接武器の購入', titleEn: 'MELEE UNLOCK', ok: `購入 ₵ ${fmt(cost)}`, sub: '購入すると近接武器リストに追加され、いつでも選べる。' });
+        if (!ok || p.money < cost || ownsMelee(p, id) || traderLocked(p, id)) return;
+        p.money -= cost; p.melee.owned.push(id); p.melee.sel = id; payTrader(p, id, cost);
+        this.sfx('buy'); toast(`${d.name} を入手  −₵ ${fmt(cost)}`, 'good');
+        this.closeMeleePick(); this.changed();
+      }
+    });
+    document.body.appendChild(el);
+    this.meleePick = el;
+  }
+
+  /** Buy the 3×3 secure container (replaces the 2×2 pouch; items keep their cells). */
+  async buySecureUpgrade() {
+    const p = this.profile;
+    if (p.secure.w * p.secure.h >= 9) return;
+    const ok = await uiConfirm('セキュアポーチを 3×3 の金庫に拡張しますか？', { title: '金庫の購入', titleEn: 'SECURE CONTAINER 3×3', ok: `購入 ₵ ${fmt(SECURE_UP_COST)}`, sub: '死亡しても失われない枠が 2×2 → 3×3 に広がる。中身はそのまま。' });
+    if (!ok) return;
+    if (p.money < SECURE_UP_COST) { toast('資金が足りない', 'bad'); return; }
+    p.money -= SECURE_UP_COST;
+    p.secure.w = Math.max(3, p.secure.w); p.secure.h = Math.max(3, p.secure.h);
+    this.sfx('buy'); toast(`3×3金庫を入手  −₵ ${fmt(SECURE_UP_COST)}`, 'good');
+    this.changed();
+  }
+
+  /** Loadout slot picker: equip from the stash or buy & equip (src/ui/equip-pick.js). Not available in raid. */
+  openEquipPick(slot) {
+    if (this.mode === 'raid') return;
+    this.sfx('uiClick');
+    openEquipPick(this, slot);
+  }
+
+  closeMeleePick() { this.meleePick?.remove(); this.meleePick = null; }
+
+  /** Rig / armor slot status: which piece is actually protecting the torso. */
+  armorNoteHTML(slot) {
+    const eq = this.profile.equip, rd = eq.rig && def(eq.rig);
+    if (!rd?.armorClass) return '';
+    if (slot === 'rig') return eq.armor
+      ? '<div class="gz-arm-note gz-off" title="ボディアーマーを着ている間、リグの装甲は働かない">装甲 無効<em>アーマー優先</em></div>'
+      : `<div class="gz-arm-note gz-on">防弾 C${rd.armorClass}<em>胸・腹を防護中</em></div>`;
+    if (slot === 'armor' && !eq.armor) return `<div class="gz-arm-note gz-on">リグが防護中<em>C${rd.armorClass}</em></div>`;
+    return '';
+  }
+
+  slotHTML(slot) {
+    const it = this.profile.equip[slot];
+    let body;
+    if (it) {
+      this.uidMap.set(it.uid, { item: it, slot, grid: null, hidden: false });
+      body = `<div class="gz-item gz-in-slot gz-t-${def(it).type}" data-uid="${it.uid}" style="--tint:${rarityColor(it)}">${itemInnerHTML(it, { rot: false })}</div>`;
+      body += this.armorNoteHTML(slot);
+    } else {
+      body = `<div class="gz-slot-empty"><div class="gz-slot-glyph">${slotGlyph(slot)}</div><span>${SLOT_ACCEPT[slot]}</span></div>` + this.armorNoteHTML(slot);
+    }
+    const note = this.armorNoteHTML(slot);
+    return `<div class="gz-slot gz-slot-${slot}${it ? ' gz-filled' : ''}${note ? ' gz-has-note' : ''}${it && def(it).type === 'rig' && def(it).armorClass ? ' gz-slot-armrig' : ''}" data-slot="${slot}"${this.mode !== 'raid' ? ' title="クリックで倉庫から選ぶ／購入"' : ''}>
+      <div class="gz-slot-label">${SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
+  }
+
+  gridHTML(key, grid) {
+    this.grids.set(key, grid);
+    const L = this.loot;
+    const items = grid.items.map((it) => {
+      const s = footprint(it, grid);   // key case: 1×1
+      const d = def(it);
+      const hidden = key === 'loot' && L && !L.revealed?.has(it.uid);
+      this.uidMap.set(it.uid, { item: it, grid, key, slot: null, hidden });
+      const pos = `--x:${it.x};--y:${it.y};--w:${s.w};--h:${s.h}`;
+      if (hidden) {
+        const searching = this.search?.item === it;
+        const pr = searching ? clamp(this.search.t / this.search.dur, 0, 1) * 100 : 0;
+        const rt = searching ? rarityOf(it) : 0;
+        return `<div class="gz-item gz-hidden${searching ? ' gz-searching' : ''}" data-uid="${it.uid}" style="${pos}">
+          ${searching ? `<i class="gz-spin gz-spin-big"></i><div class="gz-sprog"><i style="width:${pr}%"></i></div>` : '<span class="gz-q">?</span>'}</div>`;
+      }
+      if (grid.unit) { const m = Math.max(d.w, d.h); return `<div class="gz-item gz-t-${d.type} gz-in-unit" data-uid="${it.uid}" style="${pos};--iw:${d.w / m};--ih:${d.h / m};--tint:${rarityColor(d)}">${itemInnerHTML(it, { rot: false })}</div>`; }
+      return `<div class="gz-item gz-t-${d.type}" data-uid="${it.uid}" style="${pos};--iw:${d.w};--ih:${d.h};--tint:${rarityColor(d)}">${itemInnerHTML(it)}</div>`;
+    }).join('');
+    // rig compartments: draw each pouch separately (cells outside pouches are not shown)
+    const pouches = grid.parts ? grid.parts.map((q) => `<i class="gz-pouch" style="--x:${q.x};--y:${q.y};--w:${q.w};--h:${q.h}"></i>`).join('') : '';
+    return `<div class="gz-grid${grid.parts ? ' gz-grid-pouched' : ''}${grid.unit ? ' gz-grid-unit' : ''}" data-grid="${key}" style="--gw:${grid.w};--gh:${grid.h}">${pouches}${items}</div>`;
+  }
+
+  // ---------------------------------------------------------- tooltip
+  onOver(e) {
+    if (this.drag) return;
+    const el = e.target.closest?.('.gz-item');
+    if (!el || !this.root.contains(el)) { this.hideTip(); return; }
+    const uid = el.dataset.uid;
+    if (uid === this.hoverUid) return;
+    const info = this.uidMap.get(uid);
+    if (!info) return;
+    this.hoverUid = uid;
+    if (info.hidden) {
+      this.tt.innerHTML = `<div class="gz-tt-head"><div class="gz-tt-name">未確認のアイテム</div><div class="gz-tt-type">捜索中<em>UNSEARCHED</em></div></div>`;
+    } else {
+      this.tt.innerHTML = tooltipHTML(info.item, { sell: this.view === 'trader' && this.mode === 'stash' })
+        + (this.outsideRig(info.item, info.grid) ? `<div class="gz-tt-rigwarn">リグ外 — レイド中はリグに移さないと${def(info.item).type === 'ammo' ? '装填' : '使用'}できない<em>MOVE TO RIG TO USE</em></div>` : '');
+      this.sfx('uiHover');
+    }
+    this.tt.classList.add('gz-show');
+    this.placeTip(e.clientX, e.clientY);
+  }
+
+  hideTip() {
+    this.hoverUid = null;
+    this.tt?.classList.remove('gz-show');
+  }
+
+  placeTip(x, y) {
+    if (!this.tt || !this.tt.classList.contains('gz-show')) return;
+    const r = this.tt.getBoundingClientRect();
+    let left = x + 18, top = y + 18;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+    if (top + r.height > window.innerHeight - 8) top = window.innerHeight - r.height - 8;
+    this.tt.style.transform = `translate(${Math.max(8, left)}px, ${Math.max(8, top)}px)`;
+  }
+
+  // ---------------------------------------------------------- pointer input
+  onDown(e) {
+    if (e.button !== 0) return;
+    const el = e.target.closest('.gz-item');
+    if (!el) return;
+    const info = this.uidMap.get(el.dataset.uid);
+    if (!info || info.hidden) return;
+    this.press = { info, x: e.clientX, y: e.clientY, el, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
+  }
+
+  onMove(e) {
+    this.lastPointer.x = e.clientX; this.lastPointer.y = e.clientY;
+    if (this.drag) { this.updateDrag(e.clientX, e.clientY); return; }
+    this.placeTip(e.clientX, e.clientY);
+    if (this.press && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > 4) this.startDrag(e);
+  }
+
+  onUp(e) {
+    if (this.drag) { this.finishDrag(e.clientX, e.clientY); return; }
+    const p = this.press;
+    this.press = null;
+    if (!p || e.button !== 0) return;
+    if (p.shift) this.quickMove(p.info.item);
+    else if (p.ctrl && this.view === 'trader' && this.mode === 'stash') this.sellItem(p.info.item);
+    else if (p.ctrl && this.mode === 'stash' && boxQuickMove(this, p.info.item, toast)) { /* moved into / out of a stash box */ }
+    else if (p.info.slot && SLOTS.includes(p.info.slot) && this.mode !== 'raid') this.openEquipPick(p.info.slot);
+    else this.sfx('uiClick');
+  }
+
+  onDbl(e) {
+    const el = e.target.closest('.gz-item');
+    if (!el) return;
+    const info = this.uidMap.get(el.dataset.uid);
+    if (!info || info.hidden) return;
+    if (this.mode === 'raid' && def(info.item).type === 'med') this.useMed(info.item);
+    else if (def(info.item).type === 'weapon') this.quickLoad(info.item);
+    else if (openBoxTab(this, info.item)) { /* stash box → its tab (stash-tabs.js) */ }
+    else if (canOpenInfo(info)) openContainer(this, info.item);   // key case / stored bag → floating window
+  }
+
+  /** Fill a weapon with the ammo it already uses (or the most plentiful matching type). */
+  quickLoad(w) {
+    const d = wstats(w);
+    const ammo = this.availableAmmo(d.caliber);
+    if (!ammo.length) { toast((this.mode === 'raid' && noAmmoMsg(this.profile, d.caliber)) || '対応する弾薬がない', 'warn'); return; }
+    const pick = ammo.find(([id]) => id === w.ammoType && (w.loaded || 0) > 0) || ammo.find(([id]) => id === w.ammoType) || ammo[0];
+    if ((w.loaded || 0) >= d.mag && pick[0] === w.ammoType) { toast('装填済み', 'info'); return; }
+    this.loadWeapon(w, pick[0]);
+  }
+
+  onKey(e) {
+    if (e.code === 'KeyR' && this.drag) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.rotateDrag();
+      return;
+    }
+    // F: instantly move the item under the cursor (same as Shift+click)
+    if (e.code === 'KeyF' && !e.repeat && !this.drag && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const el = document.elementFromPoint(this.lastPointer.x, this.lastPointer.y)?.closest?.('.gz-item');
+      const info = el && this.root.contains(el) ? this.uidMap.get(el.dataset.uid) : null;
+      if (info && !info.hidden) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.hideMenu?.();
+        this.quickMove(info.item);
+        return;
+      }
+    }
+    if (e.key === 'Escape') {
+      if (this.menu) { this.hideMenu(); e.preventDefault(); return; }
+      if (this.drag) { this.cancelDrag(); e.preventDefault(); return; }
+      if (closeContainer(this)) { e.preventDefault(); return; }   // opened case window first
+      if (this.mode === 'raid') {
+        // Let the game's own Esc handler run first; close only if it didn't.
+        setTimeout(() => { if (this._open) this.close(); }, 0);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------- drag & drop
+  startDrag(e) {
+    const { info, el } = this.press;
+    this.press = null;
+    const it = info.item;
+    const rot = it.rot;
+    const cell = this.cell;
+    const s = sizeOf(it);
+    let offX, offY;
+    if (info.grid) {
+      const r = el.getBoundingClientRect();
+      offX = clamp(e.clientX - r.left, 4, s.w * cell - 4);
+      offY = clamp(e.clientY - r.top, 4, s.h * cell - 4);
+    } else {
+      offX = s.w * cell / 2; offY = s.h * cell / 2;
+    }
+    const ghost = document.createElement('div');
+    ghost.className = 'gz-ghost';
+    this.layer.appendChild(ghost);
+    this.drag = { item: it, from: info.grid ? { grid: info.grid } : { slot: info.slot }, rot, offX, offY, ghost, target: null };
+    this.buildGhost();
+    el.classList.add('gz-drag-src');
+    this.hideTip();
+    this.hideMenu();
+    document.body.classList.add('gz-dragging');
+    this.sfx('itemPick');
+    this.updateDrag(e.clientX, e.clientY);
+  }
+
+  buildGhost() {
+    const { item, rot, ghost } = this.drag;
+    const d = def(item);
+    const w = rot ? d.h : d.w, h = rot ? d.w : d.h;
+    ghost.style.setProperty('--cell', this.cell + 'px');
+    ghost.innerHTML = `<div class="gz-item gz-t-${d.type}" style="--x:0;--y:0;--w:${w};--h:${h};--iw:${d.w};--ih:${d.h};--tint:${rarityColor(d)}">${itemInnerHTML(item, { rot })}</div>`;
+  }
+
+  rotateDrag() {
+    const dr = this.drag;
+    const d = def(dr.item);
+    if (d.w === d.h) return;
+    dr.rot = !dr.rot;
+    const w = dr.rot ? d.h : d.w, h = dr.rot ? d.w : d.h;
+    const c = this.cell;
+    [dr.offX, dr.offY] = [clamp(dr.offY, c / 2, w * c - c / 2), clamp(dr.offX, c / 2, h * c - c / 2)];
+    this.buildGhost();
+    this.sfx('uiClick');
+    this.updateDrag(this.lastPointer.x, this.lastPointer.y);
+  }
+
+  updateDrag(x, y) {
+    const dr = this.drag;
+    dr.ghost.style.transform = `translate(${x - dr.offX}px, ${y - dr.offY}px)`;
+    const t = this.computeTarget(x, y);
+    dr.target = t;
+    this.root.querySelectorAll('.gz-drop-ok, .gz-drop-bad').forEach((el) => el.classList.remove('gz-drop-ok', 'gz-drop-bad'));
+    const sellEl = this.root.querySelector('[data-sell]');
+    if (sellEl) {
+      sellEl.classList.toggle('gz-sell-hot', t?.kind === 'sell');
+      sellEl.querySelector('.gz-sell-price').textContent = t?.kind === 'sell' ? unsellable(dr.item) ? '売却不可' : (() => { const so = sellOffer(dr.item, this.profile, this.sellTo); return `+₵ ${fmt(so.price)} · ${TRADER[so.tid].short}`; })() : '';
+    }
+    dr.ghost.classList.toggle('gz-bad', !!t && !t.valid);
+    if (!t || !t.rect) { this.hl.className = 'gz-hl'; }
+    else {
+      const r = t.rect;
+      this.hl.className = `gz-hl gz-show ${t.valid ? 'gz-ok' : 'gz-bad'}${t.kind !== 'cell' ? ' gz-hl-target' : ''}`;
+      this.hl.style.transform = `translate(${r.left}px, ${r.top}px)`;
+      this.hl.style.width = r.width + 'px';
+      this.hl.style.height = r.height + 'px';
+      this.hl.dataset.label = t.label || '';
+    }
+    // auto-scroll a scroll container when near its edges
+    const sc = document.elementFromPoint(x, y)?.closest?.('[data-scroll]');
+    if (sc) {
+      const r = sc.getBoundingClientRect();
+      if (y < r.top + 36) sc.scrollTop -= 14;
+      else if (y > r.bottom - 36) sc.scrollTop += 14;
+    }
+  }
+
+  /** Where would the dragged item go if dropped at (x,y)? */
+  computeTarget(x, y) {
+    const it = this.drag.item;
+    const from = this.drag.from;
+    const el = document.elementFromPoint(x, y);
+    if (!el || !this.root.contains(el)) return null;
+    const p = this.profile;
+
+    if (el.closest('[data-sell]')) return { kind: 'sell', valid: !unsellable(this.drag.item) };
+    const tabT = stashTabTarget(this, el, it); if (tabT) return tabT;   // drop on a stash tab → into that box
+
+    const slotEl = el.closest('[data-slot]');
+    if (slotEl) {
+      const slot = slotEl.dataset.slot;
+      const rect = slotEl.getBoundingClientRect();
+      const occ = p.equip[slot];
+      if (occ === it) return { kind: 'noop', valid: true, rect };
+      if (occ && def(it).type === 'ammo' && def(occ).type === 'weapon' && def(it).caliber === def(occ).caliber) {
+        return { kind: 'loadinto', target: occ, valid: (occ.loaded || 0) < wstats(occ).mag || occ.ammoType !== it.id, rect, label: '装填 LOAD' };
+      }
+      if (occ && def(it).type === 'mod' && def(occ).type === 'weapon') return { kind: 'modinto', target: occ, valid: modFits(occ, it), rect, label: '装着 ATTACH' };
+      if (slotAccepts(slot, it)) {
+        if (!occ) return { kind: 'slot', slot, valid: true, rect };
+        return { kind: 'swap', slot, valid: this.canSwap(occ, slot), rect, label: '交換 SWAP' };
+      }
+      if ((slot === 'backpack' || slot === 'rig') && occ) {
+        const ok = from.grid !== occ.grid && this.allowedIn(occ.grid, it) && this.canAdd(occ.grid, it);
+        return { kind: 'into', target: occ, valid: ok, rect, label: 'バッグへ INTO BAG' };
+      }
+      return { kind: 'slot', slot, valid: false, rect };
+    }
+
+    const gridEl = el.closest('[data-grid]');
+    if (!gridEl) return null;
+    const key = gridEl.dataset.grid;
+    const grid = this.grids.get(key);
+    if (!grid) return null;
+    const gr = gridEl.getBoundingClientRect();
+    const ox = gr.left + gridEl.clientLeft, oy = gr.top + gridEl.clientTop;
+    const cell = (gridEl.clientWidth - 1) / grid.w;
+    const cx = Math.floor((x - ox) / cell), cy = Math.floor((y - oy) / cell);
+    const under = grid.at(cx, cy);
+    if (under && under !== it) {
+      const uinfo = this.uidMap.get(under.uid);
+      const us = footprint(under, grid);
+      const urect = { left: ox + under.x * cell, top: oy + under.y * cell, width: us.w * cell, height: us.h * cell };
+      if (uinfo?.hidden) return { kind: 'cell', valid: false, rect: urect };
+      const ud = def(under);
+      if (ud.stack && under.id === it.id && under.count < ud.stack) return { kind: 'merge', target: under, valid: true, rect: urect, label: '結合 MERGE' };
+      if ((ud.type === 'backpack' || ud.type === 'rig' || ud.type === 'case' || ud.type === 'box') && under.grid) {
+        const ok = from.grid !== under.grid && this.allowedIn(under.grid, it) && this.canAdd(under.grid, it);
+        return { kind: 'into', target: under, valid: ok, rect: urect, label: ud.type === 'case' ? 'ケースへ INTO CASE' : ud.type === 'box' ? 'ボックスへ INTO BOX' : 'バッグへ INTO BAG' };
+      }
+      if (ud.type === 'weapon' && def(it).type === 'mod') return { kind: 'modinto', target: under, valid: modFits(under, it), rect: urect, label: '装着 ATTACH' };
+      if (ud.type === 'weapon' && def(it).type === 'ammo' && def(it).caliber === ud.caliber) {
+        return { kind: 'loadinto', target: under, valid: (under.loaded || 0) < ud.mag || under.ammoType !== it.id, rect: urect, label: '装填 LOAD' };
+      }
+    }
+    const d = def(it), unit = !!grid.unit;   // key case: everything is 1×1, dropped on the cell under the cursor
+    const w = unit ? 1 : this.drag.rot ? d.h : d.w, h = unit ? 1 : this.drag.rot ? d.w : d.h;
+    const px = unit ? cx : Math.round((x - this.drag.offX - ox) / cell);
+    const py = unit ? cy : Math.round((y - this.drag.offY - oy) / cell);
+    const valid = this.allowedIn(grid, it) && grid.fits(it, px, py, this.drag.rot, it);
+    if (!valid && under && under !== it && !this.uidMap.get(under.uid)?.hidden) {
+      const us = footprint(under, grid);
+      const urect = { left: ox + under.x * cell, top: oy + under.y * cell, width: us.w * cell, height: us.h * cell };
+      if (this.gridSwap(it, from, under, grid, this.drag.rot, px, py, false)) return { kind: 'gswap', grid, key, under, x: px, y: py, valid: true, rect: urect, label: '入替 SWAP' };
+    }
+    return { kind: 'cell', grid, key, x: px, y: py, valid, rect: { left: ox + px * cell, top: oy + py * cell, width: w * cell, height: h * cell } };
+  }
+
+  finishDrag(x, y) {
+    const dr = this.drag;
+    const t = this.computeTarget(x, y);
+    const it = dr.item, from = dr.from;
+    let changed = false;
+    let sound = 'itemDrop';
+    if (t && t.valid) {
+      switch (t.kind) {
+        case 'cell':
+          changed = this.moveTo(it, from, () => t.grid.place(it, t.x, t.y, dr.rot));
+          if (changed && t.key === 'loot') this.loot?.revealed?.add(it.uid);
+          break;
+        case 'slot':
+          changed = this.moveTo(it, from, () => { this.profile.equip[t.slot] = it; it.rot = false; return true; });
+          if (changed && (t.slot === 'backpack' || t.slot === 'rig')) sound = 'zip';
+          break;
+        case 'swap':
+          changed = this.swapInto(it, from, t.slot);
+          break;
+        case 'gswap':
+          changed = this.gridSwap(it, from, t.under, t.grid, dr.rot, t.x, t.y, true);
+          break;
+        case 'merge': {
+          const left = Grid.mergeStack(it, t.target);
+          if (left <= 0) this.detach(it, from);
+          changed = true;
+          break;
+        }
+        case 'into':
+          changed = this.moveTo(it, from, () => this.atomicAdd(t.target.grid, it));
+          if (changed) sound = 'zip';
+          break;
+        case 'modinto':
+          changed = this.mountMod(t.target, it, from);
+          if (changed) sound = 'mag_in';
+          break;
+        case 'loadinto':
+          changed = this.loadFromStack(t.target, it, from);
+          break;
+        case 'sell':
+          this.endDrag();
+          this.sellItem(it);
+          return;
+        default: break;
+      }
+    }
+    this.endDrag();
+    if (changed) { this.sfx(sound); this.changed(); }
+    else {
+      this.sfx(t ? 'uiClick' : 'itemDrop');
+      const why = t && !t.valid && (t.kind === 'cell' || t.kind === 'into') && this.nestWhy(t.grid || t.target?.grid, it);
+      if (why) toast(why, 'warn');
+    }
+  }
+
+  endDrag() {
+    const dr = this.drag;
+    if (!dr) return;
+    dr.ghost.remove();
+    this.drag = null;
+    document.body.classList.remove('gz-dragging');
+    if (this.hl) this.hl.className = 'gz-hl';
+    this.root.querySelectorAll('.gz-drag-src').forEach((el) => el.classList.remove('gz-drag-src'));
+    const sellEl = this.root.querySelector('[data-sell]');
+    if (sellEl) { sellEl.classList.remove('gz-sell-hot'); sellEl.querySelector('.gz-sell-price').textContent = ''; }
+  }
+
+  cancelDrag() { this.press = null; if (this.drag) this.endDrag(); }
+
+  // ---------------------------------------------------------- data ops
+  changed() {
+    this.render();
+    try { this.opts.onChange?.(); } catch (e) { console.error(e); }
+  }
+
+  locate(it) {
+    const info = this.uidMap.get(it.uid);
+    if (info) return info.grid ? { grid: info.grid } : { slot: info.slot };
+    for (const s of SLOTS) if (this.profile.equip[s] === it) return { slot: s };
+    for (const g of this.allGrids()) if (g.has(it)) return { grid: g };
+    return null;
+  }
+
+  allGrids() {
+    const p = this.profile;
+    const g = [];
+    if (p.equip.rig) g.push(p.equip.rig.grid);
+    g.push(p.pockets);
+    if (p.equip.backpack) g.push(p.equip.backpack.grid);
+    g.push(p.secure);
+    if (this.mode === 'stash') g.push(p.stash);
+    if (this.loot?.grid) g.push(this.loot.grid);
+    return g;
+  }
+
+  detach(it, from) {
+    if (from.grid) from.grid.remove(it);
+    else if (from.slot && this.profile.equip[from.slot] === it) this.profile.equip[from.slot] = null;
+  }
+
+  reattach(it, from) {
+    if (from.grid) { if (!from.grid.has(it)) from.grid.items.push(it); }
+    else if (from.slot) this.profile.equip[from.slot] = it;
+  }
+
+  /** Detach from origin, run op; restore origin if op fails. */
+  moveTo(it, from, op) {
+    this.detach(it, from);
+    let ok = false;
+    try { ok = !!op(); } catch (e) { console.error(e); ok = false; }
+    if (!ok) this.reattach(it, from);
+    return ok;
+  }
+
+  /** Non-empty backpacks may only live in the stash or a loot container; never inside their own grid. */
+  allowedIn(grid, it) {
+    if (it.grid) {
+      if (grid === it.grid) return false;
+      if (it.grid.items.length && !it.grid.unit && grid !== this.profile.stash && grid !== this.loot?.grid) return false;   // full key cases travel anywhere
+    }
+    return nestAllowed(gridKind(this.profile, grid, this.loot?.grid), it);   // no bag-in-bag (container-rules.js)
+  }
+
+  /** Why `it` may not go into `grid` (nesting rule), or null. */
+  nestWhy(grid, it) {
+    return grid ? nestReason(gridKind(this.profile, grid, this.loot?.grid), it) : null;
+  }
+
+  canAdd(grid, it) {
+    const d = def(it);
+    if (d.stack) {
+      let room = 0;
+      for (const o of grid.items) if (o.id === it.id && o !== it) room += Math.max(0, d.stack - o.count);
+      if (room >= it.count) return true;
+    }
+    return !!grid.findSpot(it);
+  }
+
+  /** autoAdd that leaves everything untouched on failure. */
+  atomicAdd(grid, it) {
+    if (!this.allowedIn(grid, it)) return false;
+    const snap = grid.items.filter((o) => o.id === it.id).map((o) => [o, o.count]);
+    const c0 = it.count;
+    if (grid.autoAdd(it)) return true;
+    for (const [o, c] of snap) o.count = c;
+    it.count = c0;
+    return false;
+  }
+
+  findSpotIgnoring(grid, it, ignore) {
+    for (const rot of [false, true]) {
+      for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) if (grid.fits(it, x, y, rot, ignore)) return { x, y, rot };
+    }
+    return null;
+  }
+
+  canSwap(occ, slot) {
+    const from = this.drag.from;
+    const it = this.drag.item;
+    if (from.slot) return slotAccepts(from.slot, occ);
+    if (!this.allowedIn(from.grid, occ)) return false;
+    return !!this.findSpotIgnoring(from.grid, occ, it);
+  }
+
+  swapInto(it, from, slot) {
+    const p = this.profile;
+    const occ = p.equip[slot];
+    if (from.slot) {
+      if (!slotAccepts(from.slot, occ)) return false;
+      p.equip[from.slot] = occ;
+      p.equip[slot] = it;
+      return true;
+    }
+    const g = from.grid;
+    const ox = it.x, oy = it.y;
+    g.remove(it);
+    let spot = null;
+    for (const rot of [false, true]) if (!spot && g.fits(occ, ox, oy, rot)) spot = { x: ox, y: oy, rot };
+    spot = spot || g.findSpot(occ);
+    if (!spot || !this.allowedIn(g, occ)) { g.items.push(it); return false; }
+    g.place(occ, spot.x, spot.y, spot.rot);
+    p.equip[slot] = it;
+    it.rot = false;
+    if (g === this.loot?.grid) this.loot.revealed?.add(occ.uid);
+    return true;
+  }
+
+  /**
+   * Swap the dragged item `it` (coming from `from`) with `under`, which sits in `grid`.
+   * `it` takes the place of `under` (cursor position first, then under's position);
+   * `under` goes where `it` was (its old cell / equipment slot, else any free spot in that grid).
+   * commit=false: dry run (always rolled back) — returns whether the swap is possible.
+   */
+  gridSwap(it, from, under, grid, rot, px, py, commit) {
+    if (!from || it === under) return false;
+    if (under.grid && from.grid === under.grid) return false;   // bag into itself
+    if (!this.allowedIn(grid, it)) return false;
+    if (from.slot && !slotAccepts(from.slot, under)) return false;
+    if (from.grid && !this.allowedIn(from.grid, under)) return false;
+    const sA = { x: it.x, y: it.y, rot: it.rot }, sB = { x: under.x, y: under.y, rot: under.rot };
+    this.detach(it, from);
+    grid.remove(under);
+    let placedA = false, ok = false;
+    // 1) place `it` where `under` was
+    const da = def(it);
+    const tries = [[px, py, rot], [sB.x, sB.y, rot], [sB.x, sB.y, !rot]];
+    for (const r of [rot, !rot]) {
+      const w = r ? da.h : da.w, h = r ? da.w : da.h;
+      for (let y = sB.y - h + 1; y <= sB.y; y++) for (let x = sB.x - w + 1; x <= sB.x; x++) tries.push([x, y, r]);
+    }
+    for (const [x, y, r] of tries) if (grid.fits(it, x, y, r)) { grid.place(it, x, y, r); placedA = true; break; }
+    // 2) put `under` where `it` came from
+    if (placedA) {
+      if (from.slot) { this.profile.equip[from.slot] = under; under.rot = false; ok = true; }
+      else {
+        const g = from.grid;
+        let spot = null;
+        for (const r of [sB.rot, !sB.rot]) if (!spot && g.fits(under, sA.x, sA.y, r)) spot = { x: sA.x, y: sA.y, rot: r };
+        spot = spot || g.findSpot(under);
+        if (spot) { g.place(under, spot.x, spot.y, spot.rot); ok = true; }
+      }
+    }
+    if (ok && commit) {
+      if (grid === this.loot?.grid) this.loot.revealed?.add(it.uid);
+      if (from.grid && from.grid === this.loot?.grid) this.loot.revealed?.add(under.uid);
+      return true;
+    }
+    // roll back (dry run or failure)
+    if (from.slot) { if (this.profile.equip[from.slot] === under) this.profile.equip[from.slot] = null; }
+    else from.grid.remove(under);
+    grid.remove(it);
+    Object.assign(under, sB); grid.items.push(under);
+    Object.assign(it, sA); this.reattach(it, from);
+    return ok;
+  }
+
+  // ------------------------------------------------ quick resupply (pick ammo / meds per press)
+  /** Count of an item id in a list of grids (rounds for ammo, items otherwise). */
+  countIn(grids, id) {
+    let n = 0;
+    for (const g of grids) for (const i of g.items) if (i.id === id) n += def(i).stack ? i.count : 1;
+    return n;
+  }
+
+  /** Take up to n of `id` out of the given grids; returns detached pieces. */
+  takeFrom(grids, id, n) {
+    const pieces = [];
+    for (const g of grids) for (const it of [...g.items]) {
+      if (n <= 0) return pieces;
+      if (it.id !== id) continue;
+      if (def(it).stack) {
+        const k = Math.min(it.count, n);
+        if (k === it.count) { g.remove(it); pieces.push(it); } else { it.count -= k; pieces.push(newItem(id, { count: k })); }
+        n -= k;
+      } else { g.remove(it); pieces.push(it); n -= 1; }
+    }
+    return pieces;
+  }
+
+  /** Bring n of `id` into the carried grids: stash stock first, the trader for the rest. */
+  carryAdd(id, n) {
+    const p = this.profile, d = ITEMS[id];
+    const order = (d.type === 'ammo' || d.type === 'med' ? [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid] : [p.pockets, p.equip.rig?.grid, p.equip.backpack?.grid]).filter(Boolean);   // ammo & meds → rig first (raid rig-only rule)
+    const cnt = (pc) => (def(pc).stack ? pc.count : 1);
+    const pieces = this.takeFrom(stashGrids(p), id, n);   // stash + stash boxes
+    let have = pieces.reduce((a, pc) => a + cnt(pc), 0), poor = false;
+    if (have < n) {
+      const afford = tradeLocked(p, id) ? 0 : Math.max(0, Math.floor((p.money || 0) / unitBuy(id, p)));
+      let k = Math.min(n - have, afford);
+      if (k < n - have) poor = true;
+      while (k > 0) { const c = d.stack ? Math.min(d.stack, k) : 1; const pc = newItem(id, { count: c }); pc._buy = true; pieces.push(pc); k -= c; }
+    }
+    let moved = 0, bought = 0, noRoom = false;
+    for (const pc of pieces) {
+      const isBuy = !!pc._buy; delete pc._buy;
+      const c = cnt(pc);
+      if (order.some((g) => this.atomicAdd(g, pc))) { if (isBuy) bought += c; else moved += c; }
+      else { noRoom = true; if (!isBuy) this.atomicAdd(p.stash, pc); }
+    }
+    const spent = bought * unitBuy(id, p);
+    p.money -= spent; payTrader(p, id, spent);
+    return { moved, bought, spent, noRoom, poor };
+  }
+
+  pickAdd(id, n) {
+    const r = this.carryAdd(id, n), nm = def(id).short || def(id).name;
+    if (r.moved || r.bought) {
+      this.sfx(r.bought ? 'buy' : 'itemDrop');
+      toast(`${nm} +${r.moved + r.bought}${r.bought ? `（購入 ${r.bought} −₵ ${fmt(r.spent)}）` : ''}`, 'good');
+      if (r.bought) this.autoReloadFor(id);   // bought ammo goes straight into the equipped guns
+    }
+    if (r.noRoom) toast('リグ・ポケット・バックパックに空きがない', 'warn');
+    else if (r.poor) toast('資金が足りない', 'warn');
+    this.changed();
+  }
+
+  /** Send n of `id` from the carried grids back to the stash. */
+  pickRemove(id, n) {
+    const p = this.profile;
+    const grids = [p.equip.backpack?.grid, p.pockets, p.equip.rig?.grid, p.secure].filter(Boolean);
+    const pieces = this.takeFrom(grids, id, n);
+    for (const pc of pieces) if (!this.atomicAdd(p.stash, pc)) { this.stowItem(pc, null); toast('倉庫に空きがない', 'warn'); }
+    if (pieces.length) this.sfx('itemDrop');
+    this.changed();
+  }
+
+  /** Fill the weapon in `slot` with ammo `id` (other loaded ammo goes back to the stash). */
+  pickLoad(slot, id) {
+    const p = this.profile, w = p.equip[slot];
+    if (!w) return;
+    const st = wstats(w);
+    if (w.loaded > 0 && w.ammoType !== id) {
+      if (!this.atomicAdd(p.stash, newItem(w.ammoType, { count: w.loaded }))) { toast('倉庫に空きがない', 'warn'); return; }
+      w.loaded = 0;
+    }
+    let need = st.mag - (w.loaded || 0);
+    if (need <= 0) { toast('装填済み', 'info'); return; }
+    let spent = 0;
+    for (const pc of this.takeFrom([...stashGrids(p), ...p.carryGrids()], id, need)) { w.loaded = (w.loaded || 0) + pc.count; need -= pc.count; }
+    if (need > 0) {
+      const k = tradeLocked(p, id) ? 0 : Math.min(need, Math.floor((p.money || 0) / unitBuy(id, p)));
+      if (k > 0) { w.loaded += k; spent = k * unitBuy(id, p); p.money -= spent; payTrader(p, id, spent); need -= k; }
+    }
+    if ((w.loaded || 0) > 0) w.ammoType = id;
+    this.sfx(spent ? 'buy' : 'mag_in');
+    toast(`${def(w).short || def(w).name} に ${def(id).short} を装填${spent ? `（購入 −₵ ${fmt(spent)}）` : ''}`, 'good');
+    if (need > 0) toast('弾が足りず満タンにできなかった', 'warn');
+    this.changed();
+  }
+
+  resupplyHTML() {
+    if (this.mode !== 'stash' || !this.profile) return '';
+    const p = this.profile, carried = p.carryGrids(), money = p.money || 0;
+    const stockOf = (id) => this.countIn(stashGrids(p), id);   // stash + stash boxes
+    const rigN = (id) => (p.equip.rig ? this.countIn([p.equip.rig.grid], id) : 0);   // raid-usable part of `have`
+    const addBtn = (id, n) => {
+      const st = stockOf(id), short = Math.max(0, n - st), cost = short * unitBuy(id, p);
+      const lock = tradeLocked(p, id), ok = st > 0 || (money >= unitBuy(id, p) && !lock);
+      return `<button class="gz-pk-add" data-pk-add="${id}" data-n="${n}" ${ok ? '' : 'disabled'}>＋${n}<em>${short ? (lock ? esc(lockLabel(p, id)) : `₵ ${fmt(cost)}`) : '倉庫'}</em></button>`;
+    };
+    const subBtn = (id, n, have) => `<button class="gz-pk-sub" data-pk-sub="${id}" data-n="${n}" ${have > 0 ? '' : 'disabled'}>−${n}</button>`;
+    // two-line row: name · stats · carried count / stock info · buttons
+    const pkRow = (name, stat, info, have, unit, btns, on = false) => `<div class="gz-pk-row${on ? ' on' : ''}">
+        <div class="gz-pk-top"><span class="gz-pk-n">${esc(name)}</span><span class="gz-pk-st">${stat}</span><b class="gz-pk-have${have ? '' : ' zero'}">${have}<small>${unit}</small></b></div>
+        <div class="gz-pk-bot"><span class="gz-pk-info">${info}</span>${btns}</div>
+      </div>`;
+    const guns = ['primary', 'secondary'].map((slot) => {
+      const w = p.equip[slot], d = w && def(w);
+      if (!d?.caliber) return '';
+      const st = wstats(w);
+      const rows = Object.entries(ITEMS).filter(([, a]) => a.type === 'ammo' && a.caliber === d.caliber).map(([id, a]) => {
+        const have = this.countIn(carried, id), loaded = w.ammoType === id && w.loaded > 0;
+        const btn = `<button class="gz-pk-load" data-pk-load="${slot}:${id}" title="この弾を${esc(d.short || d.name)}に装填">${loaded ? (w.loaded >= st.mag ? '装填済' : '補充') : '装填'}</button>`;
+        return pkRow(a.short || a.name, `DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded);
+      }).join('');
+      return `<div class="gz-pk-gun"><span>${esc(d.short || d.name)}</span><em>${esc(CALIBERS[d.caliber] || d.caliber)} · 装填 ${w.loaded || 0}/${st.mag}${w.loaded ? ` ${esc(def(w.ammoType).short)}` : ''}</em></div>${rows}`;
+    }).join('');
+    const meds = Object.entries(ITEMS).filter(([, m]) => m.type === 'med').map(([id, m]) => {
+      const have = this.countIn(carried, id);
+      return pkRow(m.name, `₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '個', subBtn(id, 1, have) + addBtn(id, 1));
+    }).join('');
+    const kindJP = { frag: '破片', smoke: '発煙', flash: '閃光', knife: '投げナイフ' };
+    const throws = Object.entries(ITEMS).filter(([, t]) => t.type === 'throwable' && !t.noTrade).map(([id, t]) => {
+      const have = this.countIn(carried, id), n = t.stack > 1 && t.kind === 'knife' ? 5 : 1;
+      return pkRow(t.name, `${kindJP[t.kind] || ''} · ₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}`, have, n > 1 ? '本' : '個', subBtn(id, n, have) + addBtn(id, n));
+    }).join('');
+    return `<div class="gz-resup">
+      <div class="gz-resup-h">持ち込み準備<em>LOADOUT PREP</em><small>押すたびに弾30発・医薬品1個をリグへ（レイド中はリグ内の弾薬・医薬品しか使えない）、投擲物はポケットへ。倉庫の在庫を優先し、足りない分は購入。買った弾は装備中の銃へ自動装填</small></div>
+      <div class="gz-pk-sec">弾薬 AMMO</div>${guns || '<div class="gz-pk-none">銃を装備していない</div>'}
+      <div class="gz-pk-sec">投擲物 GRENADES</div>${throws || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">医薬品 MEDS</div>${meds}
+    </div>`;
+  }
+
+  quickMove(it) {
+    const from = this.locate(it);
+    if (!from) return;
+    const p = this.profile;
+    const carried = [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid].filter(Boolean);
+    let ok = false;
+    const toCarried = () => {
+      // empty matching equipment slot first
+      const d = def(it);
+      const order = d.cls === 'pistol' ? ['secondary', 'primary'] : SLOTS;
+      for (const s of order) {
+        if (!p.equip[s] && slotAccepts(s, it)) {
+          return this.moveTo(it, from, () => { p.equip[s] = it; it.rot = false; return true; });
+        }
+      }
+      if (stowKeyInCase(this, it, from)) return true;   // keys / keycards → a carried key case first
+      for (const g of carried) if (g !== from.grid && this.moveTo(it, from, () => this.atomicAdd(g, it))) return true;
+      return false;
+    };
+    if (this.mode === 'stash') {
+      if (isBox(it)) { toast('倉庫拡張ボックスは倉庫専用 — 装備には移せない', 'warn'); return; }
+      const fromStash = from.grid === p.stash || isStashBoxGrid(p, from.grid);   // items inside a stash box count as stash
+      if (fromStash) ok = toCarried();
+      else ok = this.moveTo(it, from, () => this.atomicAdd(p.stash, it));
+      if (!ok) toast(fromStash ? '装備に空きがない' : '倉庫に空きがない', 'warn');
+    } else {
+      const lg = this.loot?.grid;
+      if (lg && from.grid === lg) {
+        ok = toCarried();
+        if (!ok) toast('所持品に空きがない', 'warn');
+      } else if (lg) {
+        ok = this.moveTo(it, from, () => this.atomicAdd(lg, it));
+        if (ok) this.loot.revealed?.add(it.uid);
+        else toast('コンテナに空きがない', 'warn');
+      } else {
+        toast('移動先がない', 'warn');
+      }
+    }
+    if (ok) { this.sfx('itemDrop'); this.changed(); }
+  }
+
+  useMed(it) {
+    const from = this.locate(it);
+    if (!from) return;
+    let handled = false;
+    try { handled = !!this.opts.onUse?.(it, from.grid || null); } catch (e) { console.error(e); }
+    if (handled) this.refresh();
+  }
+
+  sellItem(it, tid = null) {
+    if (!(this.mode === 'stash' && this.view === 'trader')) return;
+    if (unsellable(it)) { this.sfx('uiClick'); toast(`${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
+    const from = this.locate(it);
+    if (!from) return;
+    const so = sellOffer(it, this.profile, tid || this.sellTo), v = so.price;   // chosen trader, else the best bid (src/traders.js)
+    this.detach(it, from);
+    this.profile.money += v;
+    recordTrade(this.profile, so.tid, v, 'sell');
+    this.sfx('sell');
+    toast(`${def(it).name} を${TRADER[so.tid].short}に売却  +₵ ${fmt(v)}`, 'good');
+    try { this.opts.onSell?.(it, v); } catch (e) { console.error(e); }
+    this.changed();
+  }
+
+  ammoSources() {
+    const p = this.profile;
+    return this.mode === 'stash' ? [...stashGrids(p), ...p.carryGrids()] : p.carryGrids();   // stash boxes count as stash
+  }
+
+  /** Grids weapons may be loaded from: in a raid only the rig (rig-only rule, rig-supply.js). */
+  reloadSources() {
+    if (this.mode !== 'raid') return this.ammoSources();
+    const r = this.profile.equip.rig?.grid;
+    return r ? [r] : [];
+  }
+
+  /** Raid: is this ammo / med outside the rig (so it can't be used until moved there)? */
+  outsideRig(it, grid) {
+    const t = def(it).type;
+    return this.mode === 'raid' && (t === 'ammo' || t === 'med') && !!grid && grid !== this.profile.equip.rig?.grid;
+  }
+
+  availableAmmo(caliber) {
+    const m = new Map();
+    for (const g of this.reloadSources()) for (const a of g.items) {
+      const d = def(a);
+      if (d.type === 'ammo' && d.caliber === caliber) m.set(a.id, (m.get(a.id) || 0) + a.count);
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }
+
+  unloadWeapon(w, quiet = false) {
+    const n = w.loaded || 0;
+    if (!n || !w.ammoType) { w.loaded = 0; return true; }
+    const loc = this.locate(w);
+    const p = this.profile;
+    const order = [];
+    if (loc?.grid && loc.grid !== this.loot?.grid) order.push(loc.grid);
+    order.push(...p.carryGrids());
+    if (this.mode === 'stash') order.push(p.stash);
+    else if (loc?.grid) order.push(loc.grid);
+    const ammo = newItem(w.ammoType, { count: n });
+    for (const g of [...new Set(order)]) {
+      if (this.atomicAdd(g, ammo)) {
+        if (g === this.loot?.grid && g.has(ammo)) this.loot.revealed?.add(ammo.uid);
+        w.loaded = 0;
+        if (!quiet) { this.sfx('itemDrop'); this.changed(); }
+        return true;
+      }
+    }
+    toast('弾を置く空きがない', 'warn');
+    return false;
+  }
+
+  loadWeapon(w, ammoId) {
+    const d = wstats(w);
+    if ((w.loaded || 0) > 0 && w.ammoType !== ammoId && !this.unloadWeapon(w, true)) return;
+    const need = d.mag - (w.loaded || 0);
+    if (need <= 0) { toast('装填済み', 'info'); return; }
+    let taken = 0;
+    for (const g of this.reloadSources()) {
+      for (const a of [...g.items]) {
+        if (a.id !== ammoId || taken >= need) continue;
+        const k = Math.min(a.count, need - taken);
+        a.count -= k; taken += k;
+        if (a.count <= 0) g.remove(a);
+      }
+    }
+    if (taken > 0) { w.ammoType = ammoId; w.loaded = (w.loaded || 0) + taken; }
+    this.sfx('itemDrop');
+    this.changed();
+  }
+
+  /**
+   * After ammo `ammoId` was bought: load it into the equipped weapons of that caliber
+   * (tops up the same round, switches rounds if loaded with another type, fills empty guns).
+   * Quiet — the caller re-renders. Returns [{name, loaded, mag}] for a toast.
+   */
+  autoReloadFor(ammoId) {
+    const ad = ITEMS[ammoId];
+    if (!ad || ad.type !== 'ammo') return [];
+    const p = this.profile, done = [];
+    for (const slot of ['primary', 'secondary']) {
+      const w = p.equip[slot];
+      if (!w || def(w).type !== 'weapon') continue;
+      const d = wstats(w);
+      if (d.caliber !== ad.caliber || !d.mag) continue;
+      if ((w.loaded || 0) > 0 && w.ammoType !== ammoId && !this.unloadWeapon(w, true)) continue;
+      const need = d.mag - (w.loaded || 0);
+      if (need <= 0) continue;
+      let taken = 0;
+      for (const g of this.reloadSources()) for (const a of [...g.items]) {
+        if (a.id !== ammoId || taken >= need) continue;
+        const k = Math.min(a.count, need - taken);
+        a.count -= k; taken += k;
+        if (a.count <= 0) g.remove(a);
+      }
+      if (taken > 0) { w.ammoType = ammoId; w.loaded = (w.loaded || 0) + taken; done.push({ name: def(w).short || def(w).name, loaded: w.loaded, mag: d.mag }); }
+    }
+    if (done.length) {
+      this.sfx('reload_end');
+      toast(`自動装填：${done.map((x) => `${x.name} ${x.loaded}/${x.mag}`).join('・')}（${ad.short || ad.name}）`, 'good');
+    }
+    return done;
+  }
+
+  /** Best ammo for a freshly equipped empty weapon: the most plentiful matching round on hand. */
+  autoLoadWeapon(w) {
+    const d = wstats(w);
+    if (!d.caliber || (w.loaded || 0) > 0) return false;
+    const ammo = this.availableAmmo(d.caliber);
+    if (!ammo.length) return false;
+    const pick = ammo.find(([id]) => id === w.ammoType) || ammo[0];
+    let taken = 0;
+    for (const g of this.reloadSources()) for (const a of [...g.items]) {
+      if (a.id !== pick[0] || taken >= d.mag) continue;
+      const k = Math.min(a.count, d.mag - taken);
+      a.count -= k; taken += k;
+      if (a.count <= 0) g.remove(a);
+    }
+    if (taken > 0) { w.ammoType = pick[0]; w.loaded = taken; }
+    return taken > 0;
+  }
+
+  loadFromStack(w, ammo, from) {
+    const d = wstats(w);
+    if (this.outsideRig(ammo, from.grid)) { toast('レイド中はリグ内の弾しか装填できない — 先にリグへ移す', 'warn'); return false; }
+    if ((w.loaded || 0) > 0 && w.ammoType !== ammo.id && !this.unloadWeapon(w, true)) return false;
+    const n = Math.min(ammo.count, d.mag - (w.loaded || 0));
+    if (n <= 0) return false;
+    ammo.count -= n;
+    w.loaded = (w.loaded || 0) + n;
+    w.ammoType = ammo.id;
+    if (ammo.count <= 0) this.detach(ammo, from);
+    return true;
+  }
+
+  /** Put an item somewhere sensible near `prefer` (grid), then carried grids, then stash. */
+  stowItem(it, prefer) {
+    const p = this.profile;
+    const order = [];
+    if (prefer) order.push(prefer);
+    order.push(...p.carryGrids());
+    if (this.mode === 'stash') order.push(p.stash);
+    if (this.loot?.grid) order.push(this.loot.grid);
+    for (const g of [...new Set(order)]) {
+      if (this.atomicAdd(g, it)) { if (g === this.loot?.grid) this.loot.revealed?.add(it.uid); return true; }
+    }
+    return false;
+  }
+
+  /** Attach mod (coming from `from`) to weapon w; a replaced mod goes where the new one came from. */
+  mountMod(w, mod, from) {
+    if (!modFits(w, mod)) { toast('この武器には装着できない', 'warn'); return false; }
+    const sx = mod.x, sy = mod.y, srot = mod.rot;
+    this.detach(mod, from);
+    const old = attachMod(w, mod);
+    if (old) {
+      let ok = false;
+      if (from.grid) ok = from.grid.place(old, sx, sy, false) || from.grid.place(old, sx, sy, true) || this.stowItem(old, from.grid);
+      else ok = this.stowItem(old, null);
+      if (!ok) {
+        w.mods[def(mod).slot] = old;
+        Object.assign(mod, { x: sx, y: sy, rot: srot });
+        this.reattach(mod, from);
+        toast('外したパーツを置く空きがない', 'warn');
+        return false;
+      }
+    }
+    const cap = wstats(w).mag;
+    if ((w.loaded || 0) > cap) w.loaded = cap;
+    return true;
+  }
+
+  unmountMod(w, slot) {
+    const loc = this.locate(w);
+    const m = detachMod(w, slot);
+    if (!m) return;
+    if (!this.stowItem(m, loc?.grid && loc.grid !== this.loot?.grid ? loc.grid : null)) {
+      w.mods[slot] = m;
+      if (m.excess) { w.loaded += m.excess; delete m.excess; }
+      toast('外したパーツを置く空きがない', 'warn');
+      return;
+    }
+    if (m.excess) {
+      const ammo = newItem(w.ammoType, { count: m.excess });
+      delete m.excess;
+      if (!this.stowItem(ammo, loc?.grid)) toast('余った弾を置く空きがない（破棄）', 'warn');
+    }
+    this.sfx('mag_out');
+    this.changed();
+  }
+
+  splitStack(it) {
+    const from = this.locate(it);
+    if (!from?.grid || it.count < 2) return;
+    const half = Math.floor(it.count / 2);
+    const part = newItem(it.id, { count: half });
+    const spot = from.grid.findSpot(part);
+    if (!spot) { toast('分割する空きがない', 'warn'); return; }
+    from.grid.place(part, spot.x, spot.y, spot.rot);
+    it.count -= half;
+    if (from.grid === this.loot?.grid) this.loot.revealed?.add(part.uid);
+    this.sfx('itemDrop');
+    this.changed();
+  }
+
+  equipItem(it, slot) {
+    const from = this.locate(it);
+    if (!from || this.profile.equip[slot]) return;
+    if (this.moveTo(it, from, () => { this.profile.equip[slot] = it; it.rot = false; return true; })) {
+      this.sfx(slot === 'backpack' || slot === 'rig' ? 'zip' : 'itemDrop');
+      this.changed();
+    }
+  }
+
+  async discard(it) {
+    const d = def(it);
+    if (isBox(it) && it.grid?.items.length) { toast('中身の入ったボックスは捨てられない（先に中身を取り出す）', 'warn'); return; }
+    const ok = await uiConfirm(`「${d.name}」を捨てますか？`, { title: '破棄', titleEn: 'DISCARD', ok: '捨てる / DISCARD', danger: true, sub: 'この操作は取り消せません。' });
+    if (!ok || !this._open) return;
+    const from = this.locate(it);
+    if (!from) return;
+    this.detach(it, from);
+    this.sfx('itemDrop');
+    this.changed();
+  }
+
+  // ---------------------------------------------------------- context menu
+  onContext(e) {
+    e.preventDefault();
+    if (this.drag) return;
+    const el = e.target.closest('.gz-item');
+    if (!el) { this.hideMenu(); return; }
+    const info = this.uidMap.get(el.dataset.uid);
+    if (!info || info.hidden) return;
+    this.showMenu(info.item, e.clientX, e.clientY);
+  }
+
+  showMenu(it, x, y) {
+    this.hideMenu();
+    this.hideTip();
+    const d = def(it);
+    const loc = this.locate(it);
+    const entries = [];
+    const add = (jp, en, fn, { disabled = false, danger = false, value = '' } = {}) => entries.push({ jp, en, fn, disabled, danger, value });
+    if (d.type === 'med' && this.mode === 'raid') add('使用', 'USE', () => this.useMed(it), this.outsideRig(it, loc?.grid) ? { disabled: true, value: 'リグに移す' } : {});
+    if (d.type === 'weapon') {
+      add('改造', 'MODDING', () => this.openGunsmith(it), { value: `⚙ ${modCount(it)}` });
+      const ammo = this.availableAmmo(d.caliber);
+      if (!ammo.length) add('装填', 'LOAD', null, { disabled: true, value: this.mode === 'raid' ? 'リグに弾なし' : '弾薬なし' });
+      for (const [id, n] of ammo) add(`装填 — ${def(id).short || def(id).name}`, 'LOAD', () => this.loadWeapon(it, id), { value: fmt(n) });
+      if (it.loaded > 0) add('弾抜き', 'UNLOAD', () => this.unloadWeapon(it), { value: `${it.loaded}` });
+      for (const s of MOD_SLOTS) {
+        const m = it.mods?.[s];
+        if (m) add(`取り外し — ${def(m).short || def(m).name}`, 'DETACH', () => this.unmountMod(it, s), { value: MOD_SLOT_LABEL[s] });
+      }
+      const seen = new Set();
+      for (const g of this.ammoSources()) for (const m of g.items) {
+        if (def(m).type !== 'mod' || seen.has(m.id) || !modFits(it, m) || this.uidMap.get(m.uid)?.hidden) continue;
+        seen.add(m.id);
+        add(`装着 — ${def(m).short || def(m).name}`, 'ATTACH', () => this.mountMod(it, m, { grid: g }) && (this.sfx('mag_in'), this.changed()), { value: MOD_SLOT_LABEL[def(m).slot] });
+      }
+    }
+    if (loc?.grid && ['weapon', 'armor', 'helmet', 'rig', 'backpack'].includes(d.type)) {
+      const eq = this.profile.equip;
+      const slot = d.type === 'weapon' ? (d.cls === 'pistol' ? (!eq.secondary ? 'secondary' : 'primary') : (!eq.primary ? 'primary' : 'secondary')) : d.type;
+      if (!this.profile.equip[slot] && slotAccepts(slot, it) && (!it.grid || loc.grid !== it.grid)) add('装備', 'EQUIP', () => this.equipItem(it, slot));
+    }
+    if (loc?.grid && it.grid && !this.uidMap.get(it.uid)?.hidden) add('開く', 'OPEN', () => openBoxTab(this, it) || openContainer(this, it), { value: `${it.grid.items.length}点` });   // case-view.js
+    if (this.mode === 'stash' && loc?.grid) { const bl = boxMenuLabel(this, it); if (bl) add(bl[0], bl[1], () => boxQuickMove(this, it, toast), { value: bl[2] }); }   // stash boxes (Ctrl+click)
+    if (d.stack && it.count > 1 && loc?.grid) add('分割', 'SPLIT', () => this.splitStack(it), { value: `${Math.floor(it.count / 2)}` });
+    if (this.mode === 'stash' && this.view === 'trader' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(it, this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
+    if (this.mode === 'stash') add('捨てる', 'DISCARD', () => this.discard(it), { danger: true });
+    if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
+
+    const m = document.createElement('div');
+    m.className = 'gz-menu';
+    m.innerHTML = `<div class="gz-menu-head">${esc(d.short || d.name)}</div>` + entries.map((en, i) =>
+      `<button class="gz-menu-item${en.danger ? ' gz-danger' : ''}" data-mi="${i}" ${en.disabled ? 'disabled' : ''}>
+        <span>${esc(en.jp)}<em>${en.en}</em></span><b>${esc(en.value)}</b></button>`).join('');
+    this.layer.appendChild(m);
+    this.menu = m;
+    this.menuEntries = entries;
+    const r = m.getBoundingClientRect();
+    const left = Math.min(x, window.innerWidth - r.width - 6), top = Math.min(y, window.innerHeight - r.height - 6);
+    m.style.transform = `translate(${left}px, ${top}px)`;
+    this.sfx('uiClick');
+  }
+
+  onMenuClick(e) {
+    const b = e.target.closest('[data-mi]');
+    if (!b || !this.menuEntries) return;
+    const en = this.menuEntries[+b.dataset.mi];
+    this.hideMenu();
+    if (en && en.fn && !en.disabled) en.fn();
+  }
+
+  hideMenu() {
+    this.menu?.remove();
+    this.menu = null;
+    this.menuEntries = null;
+  }
+}

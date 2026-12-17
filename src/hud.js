@@ -1,0 +1,264 @@
+// In-raid HUD (DOM). Everything lives inside #hud.
+import { def, ITEMS } from './items.js';
+import { PARTS, PART_LABEL } from './combat.js';
+import { fmtTime, clamp } from './utils.js';
+import { toast } from './ui/inventory-ui.js';
+import { countAmmo } from './inventory.js';
+import { supplyAmmoCount } from './rig-supply.js';
+import { wstats } from './mods.js';
+import { hintHTML } from './settings.js';
+import { SoundHud } from './sound-hud.js';   // sound direction indicator
+
+const MODE = { semi: '単発', auto: '連射', pump: 'ポンプ', bolt: 'ボルト', burst: '点射' };
+
+export class HUD {
+  constructor(root, game) {
+    this.root = root; this.game = game;
+    root.innerHTML = `
+      <div class="h-vignette"></div><div class="h-flash"></div><div class="h-bleed"></div>
+      <div class="h-scope"><div class="h-scope-ret"></div></div>
+      <canvas class="h-compass" width="520" height="44"></canvas>
+      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div></div>
+      <div class="h-extracts"></div>
+      <div class="h-dot"></div><div class="h-hit"></div>
+      <div class="h-dmg"></div>
+      <div class="h-prompt"></div>
+      <div class="h-radial"></div>
+      <div class="h-extract-cd"></div>
+      <div class="h-progress"><div class="h-progress-l"></div><div class="h-progress-b"><i></i></div></div>
+      <div class="h-health">
+        <div class="h-body">${PARTS.map((p) => `<div class="h-part h-${p}" data-p="${p}"><i></i></div>`).join('')}</div>
+        <div class="h-hp-num"></div>
+        <div class="h-status"></div>
+        <div class="h-stam"><i></i></div>
+      </div>
+      <div class="h-weapon"><div class="h-wname"></div><div class="h-ammo"><b></b><span></span></div><div class="h-wmode"></div></div>
+      <div class="h-killfeed"></div>
+      <div class="h-hint">[Tab] インベントリ　[O] 脱出地点　[F] 調べる　[M] マップ　[3] 近接武器　[5] 自動回復　[4/6/7] 医薬品　[T] ライト　[B] 射撃モード</div>
+    `;
+    const q = (s) => root.querySelector(s);
+    this.el = {
+      compass: q('.h-compass'), timer: q('.h-timer-v'), extracts: q('.h-extracts'), dot: q('.h-dot'), hit: q('.h-hit'), dmg: q('.h-dmg'),
+      prompt: q('.h-prompt'), xcd: q('.h-extract-cd'), prog: q('.h-progress'), progL: q('.h-progress-l'), progB: q('.h-progress-b i'),
+      hpNum: q('.h-hp-num'), status: q('.h-status'), stam: q('.h-stam i'), stamWrap: q('.h-stam'),
+      wname: q('.h-wname'), ammo: q('.h-ammo b'), reserve: q('.h-ammo span'), wmode: q('.h-wmode'),
+      radial: q('.h-radial'),
+      vignette: q('.h-vignette'), flash: q('.h-flash'), bleed: q('.h-bleed'), scope: q('.h-scope'), kill: q('.h-killfeed'), hint: q('.h-hint'),
+      parts: Object.fromEntries(PARTS.map((p) => [p, q(`.h-${p}`)])),
+    };
+    this.ctx = this.el.compass.getContext('2d');
+    this.dmgArcs = [];
+    this.extractShowT = 0;
+    this.progT = null;
+    this.flashA = 0;
+    this.hintT = 14;
+    this.sound = new SoundHud(root, game);   // sound-hud.js (wraps game.audio positioned sfx)
+  }
+
+  show(v) { this.root.style.display = v ? 'block' : 'none'; if (!v) this.radialHide(); else if (this.el.hint) this.el.hint.textContent = hintHTML(); }
+
+  // ---- ammo radial (hold R)
+  radialShow(opts, sel, loaded) {
+    const el = this.el.radial, n = opts.length, R = 118;
+    el.innerHTML = `<div class="h-rad-c"><b>弾種選択</b><em>マウスで選択 ・ R を離して決定</em></div>` + opts.map((o, i) => {
+      const a = ITEMS[o.id], ang = (i / n) * Math.PI * 2;
+      const x = Math.sin(ang) * R, y = -Math.cos(ang) * R;
+      return `<div class="h-rad-o${o.id === loaded ? ' cur' : ''}" data-i="${i}" style="transform:translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px))">
+        <b>${a.short || a.name}</b><span>DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}${a.tag ? ` · ${a.tag}` : ''}</span><i>${o.n} 発${o.id === loaded ? ' · 装填中' : ''}</i></div>`;
+    }).join('');
+    el.classList.add('on');
+    this.radialSel(sel);
+  }
+
+  radialSel(i) {
+    for (const o of this.el.radial.querySelectorAll('.h-rad-o')) o.classList.toggle('sel', +o.dataset.i === i);
+  }
+
+  radialHide() { this.el.radial.classList.remove('on'); }
+  toast(t, cls = 'info') { toast(t, cls); }
+
+  flash(color) { this.el.flash.style.background = color; this.flashA = 1; }
+
+  damageFrom(from, pos, yaw, dmg) {
+    if (!from) return;
+    const ang = Math.atan2(from.x - pos.x, from.z - pos.z);
+    const el = document.createElement('div');
+    el.className = 'h-dmg-arc';
+    this.el.dmg.appendChild(el);
+    this.dmgArcs.push({ el, ang, t: 1.6 });
+    this.flash(`rgba(140,0,0,${clamp(dmg / 60, 0.15, 0.5)})`);
+  }
+
+  progress(label, dur) { this.progT = { label, dur, t: 0 }; this.el.progL.textContent = label; }
+
+  weaponChanged(it) {
+    if (!it) { this.el.wname.textContent = '素手'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; this.el.wmode.textContent = ''; return; }
+    const d = wstats(it);
+    this.el.wname.textContent = d.short || d.name;
+    if (d.cls === 'melee') { this.el.wmode.textContent = d.chop ? '左:斬撃 · 右:叩き割り' : '左:斬撃 · 右:刺突'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; return; }
+    this.el.wmode.textContent = `${MODE[it.mode || d.modes[0]]} · ${ITEMS[it.ammoType]?.short || ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`;
+  }
+
+  hitMarker(pen) {
+    const h = this.el.hit;
+    h.className = 'h-hit' + (pen ? '' : ' armor');
+    h.style.transition = 'none'; h.style.opacity = 1;
+    requestAnimationFrame(() => { h.style.transition = 'opacity 0.35s'; h.style.opacity = 0; });
+  }
+
+  suppress() { this.game.grade.uniforms.uDesat.value = Math.min(1, this.game.grade.uniforms.uDesat.value + 0.25); }
+
+  showExtracts(t = 7) { this.extractShowT = t; }
+
+  killFeed(text) {
+    const el = document.createElement('div');
+    el.className = 'h-kf'; el.textContent = text;
+    this.el.kill.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 4000);
+    setTimeout(() => el.remove(), 4600);
+  }
+
+  update(dt, s) {
+    const g = this.game, P = g.player, E = this.el;
+    this.sound?.update(dt);   // sound-hud.js
+    // compass
+    this.drawCompass(P.yaw);
+    // timer
+    E.timer.textContent = fmtTime(s.timeLeft);
+    E.timer.classList.toggle('low', s.timeLeft < 180);
+    // extracts list
+    this.extractShowT -= dt;
+    if (this.extractShowT > 0) {
+      E.extracts.style.opacity = Math.min(1, this.extractShowT);
+      E.extracts.innerHTML = '<div class="h-ex-title">脱出地点 EXFIL</div>' + s.extracts.map((x) => {
+        const d = Math.hypot(x.x - P.pos.x, x.z - P.pos.z);
+        return `<div class="h-ex ${x.open === false ? 'closed' : ''}"><span>${x.name}${x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span><em>${x.open === false ? (x.lockLabel || '閉鎖') : Math.round(d) + 'm'}</em></div>`;
+      }).join('');
+    } else E.extracts.style.opacity = 0;
+    // health
+    const H = P.health;
+    let tot = 0, max = 0;
+    for (const p of PARTS) {
+      const pp = H.parts[p]; tot += pp.hp; max += pp.max;
+      const k = pp.hp / pp.max;
+      const el = E.parts[p];
+      el.firstChild.style.height = `${k * 100}%`;
+      el.className = `h-part h-${p} ${k <= 0 ? 'black' : k < 0.35 ? 'crit' : k < 0.7 ? 'hurt' : ''}`;
+    }
+    E.hpNum.textContent = `${Math.ceil(tot)} / ${max}`;
+    let st = '';
+    if (H.bleeding) st += '<span class="st-bleed">出血</span>';
+    if (H.painkiller > 0) st += `<span class="st-pk">鎮痛 ${Math.ceil(H.painkiller)}s</span>`;
+    if (H.legPenalty > 0) st += '<span class="st-frac">脚部損傷</span>';
+    if (H.armPenalty > 0) st += '<span class="st-frac">腕部損傷</span>';
+    if (E.status._v !== st) { E.status.innerHTML = st; E.status._v = st; }
+    E.stam.style.width = `${P.stamina}%`;
+    E.stamWrap.classList.toggle('low', P.stamina < 20);
+    // weapon
+    const it = P.item;
+    if (it && wstats(it).cls === 'melee') { E.ammo.textContent = ''; E.reserve.textContent = ''; }
+    else if (it) {
+      const d = wstats(it);
+      E.ammo.textContent = it.loaded;
+      E.ammo.classList.toggle('low', it.loaded <= Math.ceil(d.mag * 0.2));
+      const res = supplyAmmoCount(g.profile, it.ammoType, g);   // raid: only rig ammo can be reloaded
+      E.reserve.textContent = `/ ${res}`;
+    }
+    // prompt
+    const pr = s.prompt || '';
+    if (E.prompt._v !== pr) { E.prompt.innerHTML = pr; E.prompt._v = pr; E.prompt.style.opacity = pr ? 1 : 0; }
+    // extraction countdown
+    if (s.extracting) { E.xcd.style.opacity = 1; E.xcd.innerHTML = `<small>${s.extracting.name}</small>脱出まで <b>${s.extracting.left.toFixed(1)}</b>`; }
+    else E.xcd.style.opacity = 0;
+    // progress
+    if (this.progT) {
+      this.progT.t += dt;
+      if (!P.med) this.progT = null;
+      E.prog.style.opacity = this.progT ? 1 : 0;
+      if (this.progT) E.progB.style.width = `${clamp(this.progT.t / this.progT.dur, 0, 1) * 100}%`;
+    } else E.prog.style.opacity = 0;
+    // damage arcs
+    for (let i = this.dmgArcs.length - 1; i >= 0; i--) {
+      const a = this.dmgArcs[i];
+      a.t -= dt;
+      if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); continue; }
+      // player forward is (-sin yaw, -cos yaw) → angle yaw+PI
+      const rel = a.ang - (P.yaw + Math.PI);
+      a.el.style.transform = `rotate(${-rel}rad)`;
+      a.el.style.opacity = Math.min(1, a.t);
+    }
+    // flash
+    this.flashA = Math.max(0, this.flashA - dt * 3);
+    const gu = this.game.grade.uniforms.uDesat; gu.value = Math.max(0, gu.value - dt * 0.6);
+    E.flash.style.opacity = this.flashA;
+    const hk = tot / max;
+    E.vignette.style.opacity = clamp((0.75 - hk) * 1.6, 0, 0.85);
+    E.bleed.style.opacity = H.bleeding ? 0.35 + Math.sin(g.time * 4) * 0.15 : 0;
+    // scope
+    const scoped = it && wstats(it).scope && P.adsK > 0.85;
+    E.scope.style.display = scoped ? 'block' : 'none';
+    E.dot.style.opacity = P.adsK > 0.3 || !g.settings.crosshair ? 0 : 0.6;
+    this.hintT -= dt;
+    E.hint.style.opacity = this.hintT > 0 ? Math.min(1, this.hintT) * 0.8 : 0;
+    return scoped;
+  }
+
+  drawCompass(yaw) {
+    const c = this.ctx, W = 520, H = 44;
+    c.clearRect(0, 0, W, H);
+    const grad = c.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.15, 'rgba(0,0,0,0.35)'); grad.addColorStop(0.85, 'rgba(0,0,0,0.35)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = grad; c.fillRect(0, 6, W, 30);
+    // heading in degrees: forward (-sin yaw, -cos yaw); north = -Z → heading 0 when yaw = 0
+    let hd = ((-yaw * 180 / Math.PI) % 360 + 360) % 360;
+    const pxPerDeg = 3.2;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const labels = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+    for (let dDeg = -90; dDeg <= 90; dDeg++) {
+      const deg = Math.round(hd + dDeg);
+      if (((deg % 5) + 5) % 5) continue;
+      const x = W / 2 + (deg - hd) * pxPerDeg;
+      const n = ((deg % 360) + 360) % 360;
+      const a = 1 - Math.abs(x - W / 2) / (W / 2);
+      c.globalAlpha = Math.max(0, a);
+      if (labels[n] !== undefined) {
+        c.fillStyle = n === 0 ? '#e8b04a' : '#e6e2d6';
+        c.font = '600 15px "Rajdhani", "Noto Sans JP", sans-serif';
+        c.fillText(labels[n], x, 21);
+      } else if (n % 15 === 0) {
+        c.fillStyle = '#c9c4b6'; c.font = '11px "Rajdhani", sans-serif';
+        c.fillText(n, x, 21);
+      } else {
+        c.fillStyle = '#c9c4b6'; c.fillRect(x - 0.5, 16, 1, 10);
+      }
+    }
+    // boss territories on the compass (bosses.js S.zone): red diamonds; the one nearest the heading gets name + distance
+    c.globalAlpha = 1;
+    const P = this.game.player, marks = [];
+    for (const S of this.game.bosses?.squads || []) {
+      if (!S.zone || !S.boss?.alive || !P) continue;
+      const dx = S.zone.x - P.pos.x, dz = S.zone.z - P.pos.z;
+      const bh = ((-Math.atan2(-dx, -dz) * 180 / Math.PI) % 360 + 360) % 360;
+      let dd = bh - hd; if (dd > 180) dd -= 360; if (dd < -180) dd += 360;
+      marks.push({ S, dd, dist: Math.hypot(dx, dz), x: W / 2 + Math.max(-80, Math.min(80, dd)) * pxPerDeg, edge: Math.abs(dd) > 80 });
+    }
+    for (const m of marks) {
+      c.globalAlpha = m.edge ? 0.6 : 1;
+      c.fillStyle = '#ff4a3a'; c.strokeStyle = '#000'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(m.x, 1); c.lineTo(m.x + 5, 6); c.lineTo(m.x, 11); c.lineTo(m.x - 5, 6); c.closePath(); c.fill(); c.stroke();
+    }
+    const best = marks.filter((m) => !m.edge).sort((a, b) => Math.abs(a.dd) - Math.abs(b.dd))[0];
+    if (best) {
+      c.globalAlpha = 1;
+      c.font = '600 11px "Rajdhani", "Noto Sans JP", sans-serif';
+      const txt = `${best.S.boss.name} ${Math.round(best.dist)}m`, tw = c.measureText(txt).width;
+      let tx = best.x; if (Math.abs(tx - W / 2) < tw / 2 + 10) tx = W / 2 + (tx < W / 2 ? -1 : 1) * (tw / 2 + 10);
+      c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(tx - tw / 2 - 3, 34, tw + 6, 11);
+      c.fillStyle = '#ff7a6a'; c.fillText(txt, tx, 40);
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = '#e8b04a';
+    c.beginPath(); c.moveTo(W / 2 - 5, 38); c.lineTo(W / 2 + 5, 38); c.lineTo(W / 2, 32); c.fill();
+    c.font = '600 11px "Rajdhani", sans-serif'; c.fillText(Math.round(hd) % 360 + '°', W / 2, 4 + 1);
+  }
+}

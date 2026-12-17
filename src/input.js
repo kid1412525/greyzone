@@ -1,0 +1,59 @@
+const BIND = {
+  fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], sprint: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC', 'ControlLeft'],
+  jump: ['Space'], leanL: ['KeyQ'], leanR: ['KeyE'], interact: ['KeyF'], inventory: ['Tab', 'KeyI'], mode: ['KeyB'],
+  primary: ['Digit1'], secondary: ['Digit2'], melee: ['Digit3'], med1: ['Digit4'], med2: ['Digit5'], med3: ['Digit6'], med4: ['Digit7'], light: ['KeyT'],
+  extracts: ['KeyO'], map: ['KeyM'], pause: ['Escape'], walk: ['AltLeft'], nvg: ['KeyN'],
+  // movement + weapon inspect (rebindable in 設定 → src/settings.js)
+  moveF: ['KeyW'], moveB: ['KeyS'], moveL: ['KeyA'], moveR: ['KeyD'], inspect: ['KeyV'],
+  // throwables (src/throwables.js): throw = 投擲（長押しで構え・離して投げる） / throwCycle = 投擲物の切替
+  throw: ['KeyG'], throwCycle: ['KeyH'],
+  // stimulants / debuff clearing drugs (src/med-fx.js)
+  med5: ['Digit8'], med6: ['Digit9'],
+  // variable-magnification scopes (src/optics.js): step zoom while aiming — the mouse wheel is the main way
+  // (zoomOut moved off Z when prone took it)
+  zoomIn: ['KeyX'], zoomOut: ['KeyK'],
+  // prone (src/stance.js): Z toggles 伏せ; C → crouch, Space / Shift → stand up
+  prone: ['KeyZ'],
+  // squad orders (src/squad.js): follow / hold position / move to the crosshair point
+  squadFollow: ['KeyY'], squadHold: ['KeyU'], squadMove: ['KeyJ'],
+};
+
+export class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keys = new Set(); this.just = new Set();
+    this.mdx = 0; this.mdy = 0;
+    this.locked = false; this.hadLock = false;
+    this.onLockChange = null;
+    this.enabled = true;
+    window.addEventListener('keydown', (e) => {
+      if (['Tab', 'Space', 'AltLeft', 'ControlLeft'].includes(e.code) && this.enabled) e.preventDefault();
+      if (!this.keys.has(e.code)) this.just.add(e.code);
+      this.keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.keys.clear());
+    canvas.addEventListener('mousedown', (e) => { const c = 'Mouse' + e.button; this.just.add(c); this.keys.add(c); });
+    window.addEventListener('mouseup', (e) => this.keys.delete('Mouse' + e.button));
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('mousemove', (e) => { if (this.locked) { this.mdx += e.movementX; this.mdy += e.movementY; } });
+    document.addEventListener('pointerlockchange', () => {
+      this.locked = document.pointerLockElement === canvas;
+      if (this.locked) this.hadLock = true;
+      this.onLockChange?.(this.locked);
+    });
+  }
+  requestLock() { try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch (e) { /* */ } }
+  exitLock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  down(a) { return (BIND[a] || [a]).some((k) => this.keys.has(k)); }
+  pressed(a) { return (BIND[a] || [a]).some((k) => this.just.has(k)); }
+  axis() {
+    return { x: (this.down('moveR') ? 1 : 0) - (this.down('moveL') ? 1 : 0), y: (this.down('moveF') ? 1 : 0) - (this.down('moveB') ? 1 : 0) };
+  }
+  consumeMouse() { const d = { dx: this.mdx, dy: this.mdy }; this.mdx = this.mdy = 0; return d; }
+  clearMouseButtons() { this.keys.delete('Mouse0'); this.keys.delete('Mouse2'); }
+  endFrame() { this.just.clear(); }
+}
+
+// Live binding table (mutated in place by src/settings.js for user key rebinding).
+export { BIND };

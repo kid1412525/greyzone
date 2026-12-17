@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREYZONE UI test</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1a1d1a; overflow: hidden; }
+    #fake-world { position: fixed; inset: 0; background: linear-gradient(180deg, #4a5560, #2c3328 60%, #1e221c); }
+    #dbg { position: fixed; right: 8px; bottom: 8px; z-index: 99999; display: flex; gap: 4px; font: 11px monospace; }
+    #dbg button { font: inherit; padding: 4px 8px; background: #222; color: #ccc; border: 1px solid #555; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="fake-world"></div>
+  <div id="menu-root"></div>
+  <div id="inv-root" style="display:none"></div>
+  <div id="dbg">
+    <button id="b-raid">raid inv</button>
+    <button id="b-raid-empty">raid (no loot)</button>
+    <button id="b-result">result</button>
+    <button id="b-hideout">hideout</button>
+  </div>
+  <script type="module" src="./test.js"></script>
+</body>
+</html>

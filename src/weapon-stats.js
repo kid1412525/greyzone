@@ -1,0 +1,134 @@
+// ============================================================
+// GREYZONE — the five player-facing weapon stats + ballistics.
+//   ダメージ / 射程  damage multiplier, falloff start (m), muzzle velocity (m/s)
+//   コントロール     recoil (vertical climb + horizontal drift)
+//   操作速度         `ergo` (internal name kept for saves): ADS / sprint-to-fire / ADS move / reload
+//   安定性           aim sway + shake (idle figure-8, breathing, movement wobble, visual recoil)
+//   腰撃ち精度       hip-fire cone
+// Weapon defaults live here (keyed by item id, class fallback) so items.js weapon entries stay untouched.
+// ============================================================
+import { ITEMS } from './items.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// per-class defaults: falloff start (m), damage at 3× range, velocity (m/s), zero (m), stability, hip factor
+const CLS = {
+  pistol: { range: 25, minK: 0.6, vel: 360, zero: 25, stability: 50, hipK: 0.9 },
+  smg: { range: 32, minK: 0.6, vel: 400, zero: 50, stability: 60, hipK: 0.85 },
+  rifle: { range: 70, minK: 0.7, vel: 880, zero: 100, stability: 56, hipK: 1 },
+  shotgun: { range: 18, minK: 0.5, vel: 400, zero: 25, stability: 46, hipK: 1 },
+  dmr: { range: 120, minK: 0.75, vel: 820, zero: 100, stability: 66, hipK: 2.6 },
+};
+// per-weapon overrides (stock barrel). dmgMul stays 1 so default TTK is unchanged.
+const BASE = {
+  w_px9: { range: 25, vel: 360, stability: 50 },
+  w_vk5: { range: 32, vel: 400, stability: 62 },
+  w_kr556: { range: 70, vel: 880, stability: 58 },
+  w_s12: { range: 18, vel: 400, stability: 48 },
+  w_mr762: { range: 120, vel: 800, stability: 70 },
+  w_rv11: { range: 35, vel: 440, stability: 40, hipK: 1 },
+  w_rx9: { range: 20, vel: 360, stability: 40, hipK: 0.8 },
+  w_br762: { range: 85, vel: 790, stability: 55, hipK: 1.15 },
+  w_m7: { range: 100, vel: 915, stability: 80, hipK: 0.95 },   // legendary: best all-round
+  w_lr84: { range: 160, vel: 900, stability: 72, hipK: 3 },
+  w_lm556: { range: 65, vel: 880, stability: 42, hipK: 1.25 },
+  w_sa12: { range: 16, vel: 400, stability: 46 },
+  w_kongo: { range: 18, vel: 380, stability: 44 },
+  w_hisame: { range: 150, vel: 880, stability: 72, hipK: 2.8 },
+  w_oboro: { range: 26, vel: 300, stability: 66 },
+};
+// reference round per caliber for the damage score (so a 9mm and a .338 read differently)
+const REF_DMG = { '9x19': 54, '5.56': 58, '7.62': 80, '6.8': 86, '12g': 120, '11m': 92, '8.4': 135 };
+
+let _ids = null;
+/** id of a weapon def / wstats object / instance. */
+export function weaponId(w) {
+  if (!w) return null;
+  if (typeof w === 'string') return w;
+  if (w.id && ITEMS[w.id]) return w.id;
+  if (w._wid) return w._wid;
+  if (!_ids) { _ids = new Map(); for (const k in ITEMS) _ids.set(ITEMS[k], k); }
+  return _ids.get(w) || null;
+}
+
+/** Stock-barrel ballistics/handling of a weapon def. */
+export function weaponBase(d) {
+  const c = CLS[d?.cls] || CLS.rifle, o = BASE[weaponId(d)] || {};
+  return { dmgMul: o.dmgMul ?? 1, range: o.range ?? c.range, vel: o.vel ?? c.vel, minK: o.minK ?? c.minK, zero: o.zero ?? c.zero, stability: o.stability ?? c.stability, hipK: o.hipK ?? c.hipK };
+}
+
+/** Ballistics of a wstats() result or a raw def (bots). */
+export function ballisticsOf(wdef) {
+  if (!wdef) return { dmgMul: 1, range: 60, vel: 800, minK: 0.7, zero: 100 };
+  if (wdef.vel && wdef.falloff) return { dmgMul: wdef.dmgMul ?? 1, range: wdef.falloff, vel: wdef.vel, minK: wdef.minK ?? 0.7, zero: wdef.zero ?? 100 };
+  return weaponBase(wdef);
+}
+
+/** Damage multiplier at distance (m): full up to the falloff start, linear down to minK at 3× range. */
+export function falloffMul(wdef, dist) {
+  const B = ballisticsOf(wdef);
+  const k = dist <= B.range ? 1 : Math.max(B.minK, 1 - (1 - B.minK) * (dist - B.range) / (2 * B.range));
+  return k * (B.dmgMul || 1);
+}
+
+// ---------------- the five stats (0..100) ----------------
+export const STATS = [
+  { k: 'power', jp: 'ダメージ / 射程', en: 'DAMAGE / RANGE' },
+  { k: 'control', jp: 'コントロール', en: 'CONTROL' },
+  { k: 'handling', jp: '操作速度', en: 'HANDLING' },
+  { k: 'stability', jp: '安定性', en: 'STABILITY' },
+  { k: 'hip', jp: '腰撃ち精度', en: 'HIP-FIRE' },
+];
+
+/** Hip-fire cone (rad): stock mechanical spread × class/weapon hip factor × hip mods (ADS accuracy parts don't help here). */
+export const hipCone = (s) => (s.spread0 ?? s.spread ?? 0.01) * 3.4 * (s.hipK || 1) * (s.hip || 1);
+
+/** 0..100 stats of a wstats() result. */
+export function stats5(s) {
+  if (!s || s.type !== 'weapon') return null;
+  const ref = (REF_DMG[s.caliber] || 60) * (s.dmgMul || 1);
+  const power = 60 * clamp(ref / 140, 0, 1) + 40 * clamp((s.falloff || 60) / 170, 0, 1) + 6 * clamp(((s.vel || 800) - 800) / 300, -1, 1);
+  const control = 100 - 55 * Math.log((s.recoil || 1) / 0.5);   // −18% recoil ≈ +11
+  const handling = s.ergo ?? 50;
+  const stability = s.stability ?? 55;
+  const hip = 100 - 36 * Math.log(hipCone(s) / 0.006);
+  const r = (v) => Math.round(clamp(v, 0, 100));
+  return { power: r(power), control: r(control), handling: r(handling), stability: r(stability), hip: r(hip) };
+}
+
+/** Sub-label under a stat (raw numbers) for the gunsmith panel. */
+export function statDetail(k, s) {
+  switch (k) {
+    case 'power': return `×${(s.dmgMul || 1).toFixed(2)} · ${Math.round(s.falloff || 0)}m · ${Math.round(s.vel || 0)}m/s`;
+    case 'control': return `縦反動 ${((s.recoilV ?? s.recoil) || 0).toFixed(2)} · 横反動 ${((s.recoilH ?? s.recoil) || 0).toFixed(2)}`;
+    case 'handling': return `構え ${Math.round(adsTimeOf(s) * 1000)}ms · 装填 ×${reloadMulOf(s).toFixed(2)}`;
+    case 'stability': return `揺れ ×${swayMulOf(s).toFixed(2)} · 息止め ${breathHoldOf(s).toFixed(1)}s${s.bipod ? ' · 二脚' : ''}`;
+    case 'hip': return `拡散 ${(hipCone(s) * 1000).toFixed(1)}`;
+  }
+  return '';
+}
+
+// ---------------- 操作速度 (ergo) effects ----------------
+export const ergoK = (s) => clamp((s?.ergo ?? 60) / 60, 0.55, 1.5);
+/** Rough time to reach ~95% ADS (for display). */
+export const adsTimeOf = (s) => 3 / (12 * ergoK(s));
+/** Delay before you can fire after sprinting (s). */
+export const sprintFireDelay = (s) => 0.42 - 0.3 * clamp((s?.ergo ?? 60) / 100, 0, 1);
+/** Movement speed multiplier while aiming (was a flat 0.6). */
+export const adsMoveMul = (s) => 0.48 + 0.24 * clamp((s?.ergo ?? 60) / 100, 0, 1);
+/** Reload time multiplier relative to the stock weapon (stock = 1). */
+export function reloadMulOf(s) {
+  const b = ITEMS[weaponId(s)];
+  return clamp(1 - ((s?.ergo ?? 60) - (b?.ergo ?? s?.ergo ?? 60)) * 0.005, 0.8, 1.25);
+}
+
+// ---------------- 安定性 effects ----------------
+/** Sway amplitude multiplier from stability (100 → 0.4, 0 → 1.7). */
+export const swayMulOf = (s) => 1.7 - 1.3 * clamp((s?.stability ?? 55) / 100, 0, 1);
+/** Hold-breath duration (s). */
+export const breathHoldOf = (s) => 2.5 + 5.5 * clamp((s?.stability ?? 55) / 100, 0, 1) + (s?.holdAdd || 0);
+/** Visual recoil (viewmodel kick / camera shake) multiplier. */
+export const kickMulOf = (s) => 1.35 - 0.7 * clamp((s?.stability ?? 55) / 100, 0, 1);
+
+/** Mod spread multiplier → 安定性 points. */
+export const spreadToStab = (m) => (m && m !== 1 ? (1 - m) * 80 : 0);

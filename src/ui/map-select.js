@@ -1,0 +1,142 @@
+// ============================================================
+// GREYZONE — map select dialog (作戦区域の選択), opened by the hideout DEPLOY button.
+// openMapSelect(game) → Promise<mapId | null>. The last choice is remembered (localStorage)
+// and shown on the DEPLOY button (deployInfoHTML). Map metadata: src/maps/index.js.
+// ============================================================
+import { MAPS, MAP_ORDER, DEFAULT_MAP, mapMeta } from '../maps/index.js';
+import { raidConditionsHTML, bindRaidConditions } from './raid-conditions.js';
+import { playerLevel } from '../progress.js';
+import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き脱出 / 空中補給 rows
+import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
+import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
+import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';   // ボスレイド (boss raid deploy)
+
+const KEY = 'greyzone_map';
+export function lastMap() {
+  try { const v = localStorage.getItem(KEY); return MAPS[v] ? v : DEFAULT_MAP; } catch (e) { return DEFAULT_MAP; }
+}
+function saveMap(id) { try { localStorage.setItem(KEY, id); } catch (e) { /* */ } }
+
+const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/** Text inside the DEPLOY button (selected map, raid time). */
+export function deployInfoHTML() {
+  const m = mapMeta(lastMap());
+  return `${esc(m.name)}<small>${esc(m.en)}</small>制限時間 ${mmss(m.time)}`;
+}
+
+// schematic previews (original, abstract)
+const PREVIEW = {
+  outskirts: `<svg viewBox="0 0 120 120" class="gz-ms-svg">
+    <rect x="4" y="4" width="112" height="112" fill="#2f3429" stroke="#8a8a6a" stroke-dasharray="4 3"/>
+    <circle cx="80" cy="54" r="14" fill="rgba(120,140,90,.45)"/><circle cx="40" cy="30" r="13" fill="rgba(120,140,90,.45)"/><circle cx="76" cy="90" r="11" fill="rgba(120,140,90,.4)"/>
+    <path d="M100 12 L106 26 L103 40 L108 54" stroke="#4d7480" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="57" y="4" width="6" height="112" fill="#4a4a46"/><rect x="4" y="75" width="112" height="5" fill="#4a4a46"/>
+    <rect x="44" y="52" width="32" height="16" fill="#5b5e55" stroke="#16171a"/><rect x="14" y="58" width="22" height="18" fill="#6c5040" opacity=".8"/>
+    <rect x="16" y="14" width="16" height="16" fill="none" stroke="#8a8a6a"/><rect x="88" y="22" width="14" height="9" fill="#5b5e55"/>
+    <circle cx="60" cy="6" r="3" fill="#8fbf5f"/><circle cx="6" cy="46" r="3" fill="#8fbf5f"/><circle cx="6" cy="94" r="3" fill="#8fbf5f"/><circle cx="114" cy="114" r="3" fill="#8fbf5f"/>
+  </svg>`,
+  facility: `<svg viewBox="0 0 120 120" class="gz-ms-svg">
+    <rect x="4" y="4" width="112" height="112" fill="#33372f"/>
+    <path d="M4 116 H116 V4" stroke="#9aa0a0" stroke-dasharray="2 2" fill="none"/><path d="M4 116 V4 H116" stroke="#9aa0a0" stroke-dasharray="2 2" fill="none"/>
+    <rect x="4" y="3" width="112" height="3" fill="#6a6c66"/>
+    <rect x="70" y="4" width="4" height="34" fill="none" stroke="#78aac8" stroke-dasharray="3 2"/>
+    <rect x="41" y="35" width="38" height="19" fill="#5b5e55" stroke="#16171a" stroke-width="1.5"/>
+    <path d="M41 45 H79 M51 35 V45 M60 35 V45 M70 35 V45 M49 45 V54 M57 45 V54 M63 45 V54 M71 45 V54" stroke="#16171a" stroke-width=".8"/>
+    <rect x="44" y="54" width="4" height="11" fill="rgba(200,160,32,.45)"/>
+    <rect x="58" y="54" width="4" height="62" fill="#4a4a46"/><rect x="6" y="80" width="108" height="4" fill="#4a4a46"/>
+    <rect x="83" y="66" width="19" height="13" fill="#5b5e55" stroke="#16171a"/><rect x="11" y="33" width="15" height="12" fill="#6c5040" opacity=".8"/>
+    <rect x="11" y="9" width="13" height="7" fill="#5b5e55"/><rect x="88" y="25" width="16" height="15" fill="none" stroke="#9aa0a0" stroke-dasharray="2 2"/>
+    <rect x="12" y="88" width="20" height="18" fill="none" stroke="#8a7a50"/>
+    <circle cx="9" cy="9" r="2" fill="#c8b070"/><circle cx="111" cy="9" r="2" fill="#c8b070"/><circle cx="9" cy="111" r="2" fill="#c8b070"/><circle cx="111" cy="111" r="2" fill="#c8b070"/>
+    <circle cx="60" cy="116" r="3" fill="#8fbf5f"/><circle cx="116" cy="28" r="3" fill="#8fbf5f"/><circle cx="4" cy="92" r="3" fill="#8fbf5f"/>
+    <circle cx="72" cy="6" r="3" fill="none" stroke="#e0b050" stroke-width="1.5"/><circle cx="60" cy="44" r="3" fill="none" stroke="#e0b050" stroke-width="1.5"/>
+  </svg>`,
+};
+
+function card(id, sel, lv) {
+  const m = MAPS[id];
+  const stars = '<i class="on">■</i>'.repeat(m.threat) + '<i>■</i>'.repeat(Math.max(0, 4 - m.threat));
+  const under = lv != null && lv < m.level;
+  return `<button class="gz-ms-card${id === sel ? ' sel' : ''}" data-map="${id}">
+    <div class="gz-ms-prev">${PREVIEW[id] || m.preview || ''}<span class="gz-ms-check">選択中</span></div>
+    <div class="gz-ms-body">
+      <div class="gz-ms-name"><b>${esc(m.name)}</b><em>${esc(m.en)}</em></div>
+      <p>${esc(m.desc)}</p>
+      <dl>
+        <dt>推奨レベル</dt><dd class="${under ? 'warn' : ''}">Lv.${m.level} 以上${under ? '（未到達）' : ''}</dd>
+        <dt>制限時間</dt><dd>${mmss(m.time)}</dd>
+        <dt>区域の広さ</dt><dd>${esc(m.size)}</dd>
+        <dt>戦闘距離</dt><dd>${esc(m.style)}</dd>
+        <dt>脱出地点</dt><dd>${esc(m.exfil)}</dd>
+        ${specialExtractInfoHTML(id)}<dt>空中補給</dt><dd>作戦中盤に一定確率で投下（高価値物資・争奪戦）</dd>
+        <dt>危険度</dt><dd class="gz-ms-threat">${stars}</dd>
+      </dl>
+      <div class="gz-ms-tags">${m.features.map((f) => `<span>${esc(f)}</span>`).join('')}</div>
+    </div>
+  </button>`;
+}
+
+/** Show the dialog. Resolves with the chosen map id, or null when cancelled. */
+export function openMapSelect(game, { sfx } = {}) {
+  return new Promise((resolve) => {
+    let sel = lastMap();
+    let lv = null;
+    try { lv = game?.profile ? playerLevel(game.profile) : null; } catch (e) { lv = null; }
+    const ac = new AbortController();
+    const wrap = document.createElement('div');
+    wrap.className = 'gz-modal-wrap gz-ms-wrap';
+    wrap.innerHTML = `<div class="gz-modal gz-ms" role="dialog" aria-label="作戦区域の選択">
+      <div class="gz-modal-title">作戦区域の選択<em>SELECT AREA</em>${lv != null ? `<span class="gz-ms-lv">現在 Lv.${lv}</span>` : ''}</div>
+      <div class="gz-ms-list">${MAP_ORDER.map((id) => card(id, sel, lv)).join('')}</div>
+      <div class="gz-ms-foot">
+        <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
+        ${scavDeployHTML(game)}
+        ${bossRaidDeployHTML(game, sel)}
+        <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
+      </div>
+    </div>`;
+    const pick = (id) => {
+      if (!MAPS[id] || id === sel) return;
+      sel = id;
+      wrap.querySelectorAll('.gz-ms-card').forEach((c) => c.classList.toggle('sel', c.dataset.map === id));
+      bossBox?.refresh(id);
+      sfx?.('uiClick');
+    };
+    const done = (v) => {
+      ac.abort();
+      wrap.remove();
+      if (v) saveMap(v);
+      // keep the header chips (time / weather) in sync with changes made here
+      const box = document.querySelector('.gz-hideout [data-rc]');
+      if (box && game?.raidOpts) { const t = document.createElement('div'); t.innerHTML = raidConditionsHTML(game.raidOpts); box.innerHTML = t.firstElementChild.innerHTML; }
+      resolve(v);
+    };
+    wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
+    wrap.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-map]');
+      if (c) { pick(c.dataset.map); return; }
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (a === 'bossraid') { sfx?.('uiClick'); if (bossBox?.action(sel)) done(sel); return; }
+      if (a === 'scav' || a === 'scavskip') { sfx?.('uiClick'); if (scavBox?.action(a) === 'deploy') done(sel); return; }
+      if (a === 'ok') { sfx?.('uiClick'); done(sel); } else if (a === 'cancel' || e.target === wrap) done(null);
+    }, { signal: ac.signal });
+    wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-map]'); if (c) { pick(c.dataset.map); done(sel); } }, { signal: ac.signal });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(sel); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const i = MAP_ORDER.indexOf(sel), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+        pick(MAP_ORDER[(i + d + MAP_ORDER.length) % MAP_ORDER.length]);
+      }
+    }, { capture: true, signal: ac.signal });
+    document.body.appendChild(wrap);
+    if (game?.raidOpts) bindRaidConditions(wrap, game, { signal: ac.signal, sfx });
+    const scavBox = game?.profile ? bindScavBox(wrap, game, { signal: ac.signal }) : null;
+    const bossBox = game?.profile ? bindBossRaidBox(wrap, game) : null;   // clears any stale boss-raid choice
+    mountSquadPanel(wrap, game, { signal: ac.signal, sfx });   // 部隊編成: hire AI squadmates (src/ui/squad-ui.js)
+    wrap.querySelector('[data-a="ok"]').focus();
+  });
+}

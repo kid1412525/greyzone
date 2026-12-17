@@ -1,0 +1,225 @@
+// Full-screen tactical map (toggle with M during a raid).
+import { HALF } from './world.js';
+import { HILLS, RAVINE } from './terrain.js';
+
+const EXT = HALF + 8;            // world half-extent shown on the map
+const AREAS = [
+  ['中央倉庫', -2, 6], ['事務所棟', 92, -88], ['コンテナヤード', -104, 22], ['軍駐屯地', -112, -112],
+  ['北検問所', 0, -150], ['ガレージ街', 108, 22], ['給油所', 104, 104], ['貨物駅', -96, 128],
+  ['燃料タンク群', 22, 118], ['無線塔', 128, 142], ['東の丘', 55, -15], ['南西の丘', -50, -86], ['涸れ沢', 150, -115],
+];
+const ROADS = [[-5, -HALF, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]];
+
+export class MapView {
+  constructor(game) {
+    this.game = game;
+    this.open = false;
+    this.el = document.createElement('div');
+    this.el.id = 'map';
+    this.el.innerHTML = `
+      <div class="m-frame">
+        <div class="m-head"><b>区域地図</b><em>LOGISTICS ZONE 7 — TACTICAL MAP</em><span class="m-close">[M] 閉じる</span></div>
+        <div class="m-body"><canvas class="m-static"></canvas><canvas class="m-dyn"></canvas></div>
+        <div class="m-legend">
+          <span><i class="lg-you"></i>現在地</span><span><i class="lg-ex"></i>脱出地点</span><span><i class="lg-sp"></i>降下地点</span>
+          <span><i class="lg-bd"></i>建物</span><span><i class="lg-rd"></i>道路</span><span><i class="lg-lock"></i>施錠扉</span><span><i class="lg-safe"></i>金庫</span><span class="m-grid-note">1マス = 50m</span>
+        </div>
+      </div>`;
+    document.body.appendChild(this.el);
+    this.cs = this.el.querySelector('.m-static');
+    this.cd = this.el.querySelector('.m-dyn');
+    this.size = 0;
+    this.acc = 0;
+    window.addEventListener('resize', () => { if (this.open) this.layout(); });
+  }
+
+  // world → canvas px (north = -Z at the top)
+  wx(x) { const E = this.ext || EXT; return ((x + E) / (E * 2)) * this.size; }
+  wz(z) { const E = this.ext || EXT; return ((z + E) / (E * 2)) * this.size; }
+
+  layout() {
+    const s = Math.floor(Math.min(window.innerHeight - 150, window.innerWidth - 80));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = this.game.world;
+    if (s === this.size && this.dpr === dpr && this.drawnFor === W) return;
+    this.size = s; this.dpr = dpr; this.drawnFor = W;
+    this.ext = (W.half || HALF) + 8;   // per-map extent (src/maps/)
+    const hd = this.el.querySelector('.m-head em');
+    if (hd) hd.textContent = W.mapView?.title || 'LOGISTICS ZONE 7 — TACTICAL MAP';
+    for (const c of [this.cs, this.cd]) { c.width = s * dpr; c.height = s * dpr; c.style.width = c.style.height = s + 'px'; }
+    this.drawStatic();
+  }
+
+  drawStatic() {
+    const c = this.cs.getContext('2d'), s = this.size;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    // terrain
+    c.fillStyle = '#2a2d25'; c.fillRect(0, 0, s, s);
+    const V = this.game.world.mapView, H = this.game.world.half || HALF;   // V: map-specific data (src/maps/*.js)
+    const inside = [this.wx(-H), this.wz(-H), this.wx(H) - this.wx(-H), this.wz(H) - this.wz(-H)];
+    c.fillStyle = '#353a2e'; c.fillRect(...inside);
+    // terrain: hills (contour rings) and the creek
+    if (!V) for (const [hx, hz, hr, hh] of HILLS) {
+      const px = this.wx(hx), pz = this.wz(hz), pr = this.wx(hr) - this.wx(0);
+      const gr = c.createRadialGradient(px, pz, 0, px, pz, pr);
+      gr.addColorStop(0, 'rgba(120,140,90,0.55)'); gr.addColorStop(1, 'rgba(120,140,90,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(px, pz, pr, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(160,175,120,0.35)'; c.lineWidth = 1;
+      for (const f of [0.35, 0.65, 0.9]) { c.beginPath(); c.arc(px, pz, pr * f, 0, Math.PI * 2); c.stroke(); }
+    }
+    if (!V) {
+    c.strokeStyle = 'rgba(60,85,90,0.9)'; c.lineWidth = Math.max(3, (this.wx(RAVINE.w) - this.wx(0)) * 1.1); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); RAVINE.pts.forEach(([x, z], i) => (i ? c.lineTo(this.wx(x), this.wz(z)) : c.moveTo(this.wx(x), this.wz(z)))); c.stroke();
+    c.strokeStyle = 'rgba(90,130,140,0.9)'; c.lineWidth = Math.max(1.5, c.lineWidth * 0.35);
+    c.beginPath(); RAVINE.pts.forEach(([x, z], i) => (i ? c.lineTo(this.wx(x), this.wz(z)) : c.moveTo(this.wx(x), this.wz(z)))); c.stroke();
+    }
+    c.lineCap = 'butt';
+    // roads
+    c.fillStyle = '#4a4a46';
+    for (const [x0, z0, x1, z1] of V ? V.roads : ROADS) c.fillRect(this.wx(x0), this.wz(z0), this.wx(x1) - this.wx(x0), this.wz(z1) - this.wz(z0));
+    // collision boxes: roofs / floors (high) first, then walls & props
+    const ug = (b) => V?.underground && b.y1 <= 0.1;   // below-ground boxes: own faint layer
+    if (V?.underground) { c.fillStyle = 'rgba(110,150,175,0.35)'; for (const b of this.game.phys.boxes) if (ug(b) && b.y1 - b.y0 > 1.6) c.fillRect(this.wx(b.x0), this.wz(b.z0), Math.max(1, this.wx(b.x1) - this.wx(b.x0)), Math.max(1, this.wz(b.z1) - this.wz(b.z0))); }
+    const boxes = this.game.phys.boxes.filter((b) => !ug(b));
+    const rect = (b) => [this.wx(b.x0), this.wz(b.z0), Math.max(1, this.wx(b.x1) - this.wx(b.x0)), Math.max(1, this.wz(b.z1) - this.wz(b.z0))];
+    c.fillStyle = '#5b5e55';
+    for (const b of boxes) if (b.y0 > 2 && (b.x1 - b.x0) * (b.z1 - b.z0) > 6) c.fillRect(...rect(b));
+    c.fillStyle = '#6c6f63';
+    for (const b of boxes) if (b.y0 > 0.5 && b.y0 <= 2 && b.y1 - b.y0 < 0.6 && (b.x1 - b.x0) * (b.z1 - b.z0) > 6) c.fillRect(...rect(b)); // platforms / mezzanines
+    c.fillStyle = '#7d7f72';
+    for (const b of boxes) if (b.y0 < 1 && b.y1 > 0.5 && b.y1 - b.y0 <= 1.6 && (b.x1 - b.x0) * (b.z1 - b.z0) < 40) c.fillRect(...rect(b));   // low cover
+    c.fillStyle = '#16171a';
+    for (const b of boxes) if (b.y0 < 1.5 && b.y1 - b.y0 > 1.6) c.fillRect(...rect(b));                                                   // walls / tall
+    // grid 50m
+    c.strokeStyle = 'rgba(220,215,190,0.08)'; c.lineWidth = 1;
+    c.font = '10px "Bahnschrift", sans-serif'; c.fillStyle = 'rgba(220,215,190,0.35)';
+    const cols = 'ABCDEFG';
+    const GR = V?.grid || { start: -175, step: 50, count: 7 };
+    for (let i = 0; i <= GR.count; i++) {
+      const v = GR.start + i * GR.step;
+      const px = this.wx(v), pz = this.wz(v);
+      c.beginPath(); c.moveTo(px, 0); c.lineTo(px, s); c.stroke();
+      c.beginPath(); c.moveTo(0, pz); c.lineTo(s, pz); c.stroke();
+      if (i < GR.count) { c.fillText(cols[i], px + 4, 12); c.fillText(String(i + 1), 4, pz + 14); }
+    }
+    // perimeter
+    c.strokeStyle = 'rgba(200,190,150,0.55)'; c.lineWidth = 2; c.setLineDash([6, 4]);
+    c.strokeRect(...inside); c.setLineDash([]);
+    // compass
+    c.fillStyle = '#d9a441'; c.font = 'bold 15px "Bahnschrift", sans-serif'; c.textAlign = 'center';
+    c.fillText('N ▲', s - 30, 22);
+    // area labels
+    c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    this._rects = [];
+    for (const [name, x, z] of V ? V.areas : AREAS) {
+      const [px, pz] = this._place(c, name, this.wx(x), this.wz(z));
+      c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(name, px, pz);
+      c.fillStyle = '#e6e2d6'; c.fillText(name, px, pz);
+    }
+    c.textAlign = 'left';
+    this._srects = this._rects.slice();   // area names: dynamic labels avoid them
+  }
+
+  /**
+   * Label de-collision: keep the text inside the map and, if it would overlap a label already
+   * drawn this frame (or a static area name), nudge it up/down to the nearest free row.
+   * Draw order = priority (extracts first, then markers).
+   */
+  _place(c, t, x, y) {
+    const w = c.measureText(t).width, h = (parseInt((c.font.match(/(\d+)px/) || [])[1], 10) || 12) + 3;
+    const al = c.textAlign, s = this.size;
+    let x0 = al === 'right' || al === 'end' ? x - w : al === 'center' ? x - w / 2 : x;
+    if (x0 < 2) { x += 2 - x0; x0 = 2; }
+    if (x0 + w > s - 2) { x -= x0 + w - (s - 2); x0 = s - 2 - w; }
+    const R = this._rects || (this._rects = []);
+    const top = (yy) => yy - h + 4;
+    const hit = (yy) => top(yy) < 0 || yy > s || R.some((r) => x0 < r.x + r.w && x0 + w > r.x && top(yy) < r.y + r.h && top(yy) + h > r.y);
+    for (const dy of [0, -h, h, -2 * h, 2 * h, -3 * h, 3 * h]) { if (!hit(y + dy)) { y += dy; break; } }
+    R.push({ x: x0 - 1, y: top(y), w: w + 2, h });
+    return [x, y];
+  }
+
+  toggle(v = !this.open) {
+    this.open = v;
+    this.el.classList.toggle('show', v);
+    if (v) { this.layout(); this.drawDynamic(); this.game.audio.sfx('uiClick'); }
+  }
+
+  update(dt) {
+    if (!this.open) return;
+    this.acc += dt;
+    if (this.acc > 0.1) { this.acc = 0; this.drawDynamic(); }
+  }
+
+  drawDynamic() {
+    const g = this.game, P = g.player, c = this.cd.getContext('2d'), s = this.size;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.clearRect(0, 0, s, s);
+    this._rects = (this._srects || []).slice();
+    c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    // spawn point
+    if (g.spawnPoint) {
+      const x = this.wx(g.spawnPoint.x), y = this.wz(g.spawnPoint.z);
+      c.strokeStyle = '#8fb8d9'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke();
+      this.label(c, '降下地点', x + 8, y + 4, '#8fb8d9');
+    }
+    // extracts
+    for (const e of g.extracts || []) {
+      if (!e.open) {   // conditional extract (power / paid): grey ring + condition
+        const x = this.wx(e.x), y = this.wz(e.z);
+        c.strokeStyle = 'rgba(170,170,160,0.8)'; c.lineWidth = 1.5; c.setLineDash([3, 3]);
+        c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+        const tx = x > s * 0.7 ? x - 12 : x + 12;
+        c.textAlign = x > s * 0.7 ? 'right' : 'left';
+        this.label(c, `${e.name}（${e.lockLabel || '閉鎖'}）`, tx, y + (y < 20 ? 16 : 4), '#b4b2a8');
+        c.textAlign = 'left';
+        continue;
+      }
+      const x = this.wx(e.x), y = this.wz(e.z);
+      const pulse = 7 + Math.sin(g.time * 4) * 2;
+      c.strokeStyle = 'rgba(143,191,95,0.9)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(x, y, pulse, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#8fbf5f'; c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fill();
+      const d = Math.round(Math.hypot(e.x - P.pos.x, e.z - P.pos.z));
+      const tx = x > s * 0.7 ? x - 12 : x + 12;
+      c.textAlign = x > s * 0.7 ? 'right' : 'left';
+      this.label(c, `${e.name}  ${d}m`, tx, y + (y < 20 ? 16 : 4), '#b8e08a');
+      c.textAlign = 'left';
+    }
+    // safes (金庫): always shown; dimmed once emptied
+    c.font = '600 10px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    for (const k of g.containers?.list || []) {
+      if (k.type !== 'safe') continue;
+      const x = this.wx(k.pos.x), y = this.wz(k.pos.z);
+      const empty = k.grid && k.grid.items.length === 0;
+      const col = empty ? 'rgba(150,145,120,0.55)' : '#e8c048';
+      c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(x - 6, y - 6, 12, 12);
+      c.strokeStyle = col; c.lineWidth = 1.5; c.strokeRect(x - 5, y - 5, 10, 10);
+      c.fillStyle = col; c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill();
+      this.label(c, empty ? '金庫(空)' : '金庫', x + 8, y + 4, col);
+    }
+    c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    g.world.mapView?.drawExtra?.(c, this, g);   // map-specific markers (src/maps/*.js)
+    g.xrules?.drawMap(c, this); g.airdrop?.drawMap(c, this);   // conditional extracts / airdrop (src/extract-rules.js, src/airdrop.js)
+    g.bosses?.drawMap?.(c, this);   // boss raid reward cache (src/boss-raid.js)
+    g.doors?.drawMap(c, this);   // locked doors (src/doors.js)
+    g.squad?.drawMap(c, this);   // squadmates + move-order point (src/squad.js)
+    c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    // player
+    const x = this.wx(P.pos.x), y = this.wz(P.pos.z);
+    const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+    c.fillStyle = 'rgba(240,191,92,0.18)';
+    c.beginPath(); c.moveTo(x, y); c.arc(x, y, 46, Math.atan2(fz, fx) - 0.5, Math.atan2(fz, fx) + 0.5); c.closePath(); c.fill();
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(fz, fx) + Math.PI / 2);
+    c.fillStyle = '#f0bf5c'; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  label(c, t, x, y, col) {
+    [x, y] = this._place(c, t, x, y);
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.strokeText(t, x, y);
+    c.fillStyle = col; c.fillText(t, x, y);
+  }
+}

@@ -1,0 +1,863 @@
+// ============================================================
+// GREYZONE — inline SVG item icons (original artwork, pure strings).
+// Each icon's viewBox matches the item's unrotated footprint aspect
+// (50 units per cell) so it scales cleanly to any cell size.
+// Fill uses currentColor; accents use the item's own colour.
+// ============================================================
+import { def } from '../items.js';
+import { keyIconSVG } from '../keys.js';
+import { caseIconSVG } from '../keycase.js';   // key cases
+import { boxIconSVG } from '../stash-box.js';   // stash boxes
+import { throwIcon } from './throw-icons.js';
+import { weaponThumbIcon } from './weapon-thumbs.js';   // rendered 3D thumbnails (falls back to the SVG)
+
+const svg = (w, h, body, extra = '') =>
+  `<svg class="gz-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" ${extra}>${body}</svg>`;
+
+const C = 'currentColor';
+const SHADE = 'rgba(0,0,0,0.38)';
+const GUARD = (d) => `<path d="${d}" fill="none" stroke="${C}" stroke-width="2.2" stroke-linecap="round"/>`;
+
+// ---------------- weapons ----------------
+const WEAPON = {
+  pistol: () => svg(100, 50, `
+    <path d="M20 24 h15 l-7 22 q-1 2 -3 2 h-11 q-2 0 -1.6 -2 z"/>
+    <path d="M17 20 h68 v5 h-44 l-3 3 h-21 z"/>
+    <path d="M12 9 h74 l3 3 v8 h-77 z"/>
+    <rect x="14" y="6.5" width="5" height="3"/><rect x="83" y="6.5" width="3" height="3"/>
+    <path d="M30 12 h22" stroke="${SHADE}" stroke-width="1.2"/><path d="M14 12 v6 M17 12 v6 M20 12 v6" stroke="${SHADE}" stroke-width="1"/>
+    ${GUARD('M36 26 h10 q3 0 3 3 v2 q0 4 -4 4 h-7')}
+    <path d="M40 26 v5" stroke="${C}" stroke-width="1.6"/>`),
+  smg: () => svg(150, 100, `
+    <path d="M3 34 L31 36 L31 51 L12 59 L3 59 Z"/>
+    <path d="M8 40 L26 41 L26 48 L12 53 Z" fill="${SHADE}"/>
+    <path d="M30 32 h78 v20 h-78 z"/>
+    <path d="M40 27 h58 v5 h-58 z"/>
+    <path d="M44 27 v5 M50 27 v5 M56 27 v5 M62 27 v5 M68 27 v5 M74 27 v5 M80 27 v5 M86 27 v5 M92 27 v5" stroke="${SHADE}" stroke-width="1.4"/>
+    <path d="M108 35 h19 v12 h-19 z"/><path d="M112 38 h11 M112 41 h11 M112 44 h11" stroke="${SHADE}" stroke-width="1"/>
+    <path d="M127 38.5 h17 v5.5 h-17 z"/><rect x="117" y="29" width="4" height="6"/>
+    <path d="M50 52 h13 l-4 25 q-1 2 -3 2 h-9 q-2 0 -1.5 -2 z"/>
+    <path d="M80 52 h11 l3 33 h-11 z"/>
+    ${GUARD('M63 53 h11 v7 q0 3 -3 3 h-8')}
+    <path d="M36 38 h20" stroke="${SHADE}" stroke-width="2"/>`),
+  rifle: () => svg(200, 100, `
+    <path d="M2 41 L42 38 L42 57 L20 61 L7 68 L2 68 Z"/>
+    <path d="M7 46 L34 44 L34 52 L14 56 Z" fill="${SHADE}"/>
+    <path d="M42 36 h76 v21 h-76 z"/>
+    <path d="M48 31 h70 v5 h-70 z"/>
+    <path d="M66 20 h24 v11 h-24 z"/><circle cx="70" cy="25.5" r="3" fill="${SHADE}"/>
+    <path d="M118 37 h50 v17 h-50 z"/>
+    <path d="M124 41 h6 M134 41 h6 M144 41 h6 M154 41 h6 M124 49 h6 M134 49 h6 M144 49 h6 M154 49 h6" stroke="${SHADE}" stroke-width="2"/>
+    <rect x="160" y="28" width="4" height="9"/>
+    <path d="M168 42 h20 v5 h-20 z"/><path d="M187 40 h9 v9 h-9 z"/>
+    <path d="M62 57 h13 l-5 26 q-1 2 -3 2 h-9 q-2 0 -1.5 -2 z"/>
+    <path d="M91 57 h16 l7 30 q0.5 2 -1.5 2.5 l-12 2 z"/>
+    ${GUARD('M75 58 h12 v7 q0 3 -3 3 h-9')}
+    <path d="M48 42 h12" stroke="${SHADE}" stroke-width="2.4"/>`),
+  shotgun: () => svg(200, 50, `
+    <path d="M2 19 L46 14 L46 28 L26 31 L6 41 L2 41 Z"/>
+    <path d="M8 24 L38 20 L38 25 L14 30 Z" fill="${SHADE}"/>
+    <path d="M46 12 h42 v17 h-42 z"/>
+    <path d="M54 16 h22" stroke="${SHADE}" stroke-width="2"/>
+    <path d="M88 13 h108 v5 h-108 z"/>
+    <path d="M88 20 h82 v5 h-82 z"/>
+    <rect x="110" y="18" width="42" height="13" rx="2"/>
+    <path d="M115 19 v11 M120 19 v11 M125 19 v11 M130 19 v11 M135 19 v11 M140 19 v11 M145 19 v11" stroke="${SHADE}" stroke-width="1.6"/>
+    <rect x="191" y="10" width="3" height="3"/>
+    <path d="M44 28 h10 l-5 12 h-8 z"/>
+    ${GUARD('M54 29 h11 v4 q0 3 -3 3 h-8')}`),
+  dmr: () => svg(250, 100, `
+    <path d="M2 39 L20 37 L23 32 L52 32 L55 37 L56 59 L30 62 L8 70 L2 70 Z"/>
+    <path d="M8 44 L46 41 L46 53 L16 59 Z" fill="${SHADE}"/>
+    <path d="M54 38 h80 v21 h-80 z"/>
+    <path d="M60 18 h12 v14 h-12 z"/><path d="M72 22 h58 v8 h-58 z"/><path d="M130 17 l20 -2 v20 l-20 -2 z"/>
+    <rect x="93" y="14" width="9" height="8"/><rect x="80" y="30" width="6" height="8"/><rect x="114" y="30" width="6" height="8"/>
+    <path d="M74 26 h54" stroke="${SHADE}" stroke-width="1.2"/>
+    <path d="M134 39 h54 v17 h-54 z"/>
+    <path d="M140 47 h42" stroke="${SHADE}" stroke-width="3"/>
+    <path d="M188 44 h50 v5 h-50 z"/><path d="M232 40.5 h14 v12 h-14 z"/><path d="M236 42 v9 M241 42 v9" stroke="${SHADE}" stroke-width="1.4"/>
+    <path d="M74 59 h13 l-5 26 q-1 2 -3 2 h-9 q-2 0 -1.5 -2 z"/>
+    <path d="M102 59 h18 v19 h-18 z"/>
+    ${GUARD('M87 60 h11 v7 q0 3 -3 3 h-8')}`),
+  // ---- per-model icons (looked up by d.model before d.cls)
+  revolver: () => svg(100, 50, `
+    <path d="M13 24 h16 l-4 19 q-1 3 -4 3 h-9 q-3 0 -2.5 -3 z" fill="#6b4428"/>
+    <path d="M17 28 l-2 12" stroke="${SHADE}" stroke-width="1.5"/>
+    <path d="M12 14 h20 v14 h-16 l-4 -4 z"/>
+    <path d="M12 14 l-4 -5 h4 l5 5 z"/>
+    <rect x="30" y="12" width="20" height="16" rx="3"/>
+    <path d="M34 13 v14 M40 13 v14 M46 13 v14" stroke="${SHADE}" stroke-width="1.6"/>
+    <path d="M48 13 h44 v7 h-44 z"/><path d="M48 20 h40 v5 h-40 z"/>
+    <path d="M54 16.5 h30" stroke="${SHADE}" stroke-width="1"/>
+    <rect x="88" y="9.5" width="3" height="3.5"/>
+    ${GUARD('M30 28 h9 q3 0 3 3 v1 q0 4 -4 4 h-6')}`),
+  pdw: () => svg(100, 100, `
+    <path d="M4 37 L22 36 L22 41 L10 42 L10 57 L4 57 Z"/>
+    <path d="M6 44 L8 44 L8 55 L6 55 Z" fill="${SHADE}"/>
+    <path d="M22 32 h52 v18 h-52 z"/>
+    <path d="M30 27 h36 v5 h-36 z"/><path d="M34 27 v5 M40 27 v5 M46 27 v5 M52 27 v5 M58 27 v5" stroke="${SHADE}" stroke-width="1.2"/>
+    <rect x="66" y="22" width="4" height="5"/><rect x="28" y="23" width="5" height="4"/>
+    <path d="M74 35 h14 v12 h-14 z"/><path d="M88 38.5 h8 v5 h-8 z"/>
+    <path d="M38 50 h13 l-2 18 h-13 z"/>
+    <path d="M37 68 h12 l1 22 h-12 z"/>
+    ${GUARD('M51 51 h10 v6 q0 3 -3 3 h-7')}
+    <path d="M28 38 h14" stroke="${SHADE}" stroke-width="2"/>`),
+  battle: () => svg(250, 100, `
+    <path d="M2 40 L50 37 L50 58 L26 62 L8 70 L2 70 Z"/>
+    <path d="M8 46 L42 43 L42 52 L16 57 Z" fill="${SHADE}"/>
+    <path d="M50 35 h80 v22 h-80 z"/>
+    <path d="M58 30 h70 v5 h-70 z"/>
+    <rect x="56" y="23" width="7" height="7"/>
+    <path d="M130 36 h60 v18 h-60 z"/>
+    <path d="M136 41 h8 M150 41 h8 M164 41 h8 M136 49 h8 M150 49 h8 M164 49 h8" stroke="${SHADE}" stroke-width="2"/>
+    <path d="M196 28 h5 v13 h-5 z"/>
+    <path d="M190 41 h36 v6 h-36 z"/><path d="M226 39 h14 v10 h-14 z"/><path d="M231 39 v10 M236 39 v10" stroke="${SHADE}" stroke-width="1.4"/>
+    <path d="M70 57 h13 l-5 26 q-1 2 -3 2 h-9 q-2 0 -1.5 -2 z"/>
+    <path d="M100 57 h18 l3 24 h-18 z"/>
+    ${GUARD('M83 58 h12 v7 q0 3 -3 3 h-9')}
+    <path d="M56 42 h14" stroke="${SHADE}" stroke-width="2.4"/>`),
+  sniper: () => svg(250, 100, `
+    <path d="M2 38 L24 36 L30 44 L58 42 L58 58 L34 60 L10 70 L2 70 Z"/>
+    <path d="M10 46 L26 45 L30 52 L16 58 Z" fill="${SHADE}"/>
+    <path d="M58 40 h56 v16 h-56 z"/>
+    <path d="M114 42 h62 v14 h-62 z"/>
+    <path d="M120 49 h50" stroke="${SHADE}" stroke-width="2.5"/>
+    <path d="M176 45 h56 v6 h-56 z"/><path d="M232 43 h14 v10 h-14 z"/><path d="M237 43 v10 M241 43 v10" stroke="${SHADE}" stroke-width="1.4"/>
+    <path d="M64 22 h10 v14 h-10 z"/><path d="M74 25 h56 v8 h-56 z"/><path d="M130 19 l20 -2 v24 l-20 -2 z"/><rect x="96" y="17" width="8" height="8"/><rect x="82" y="33" width="6" height="7"/><rect x="116" y="33" width="6" height="7"/>
+    <path d="M86 47 h12 l4 9" stroke="${C}" stroke-width="3" fill="none"/><circle cx="103" cy="58" r="3.5"/>
+    <path d="M60 56 h12 l-4 22 q-1 2 -3 2 h-8 q-2 0 -1.5 -2 z"/>
+    <path d="M90 56 h16 v9 h-16 z"/>
+    ${GUARD('M72 56 h12 v6 q0 3 -3 3 h-9')}`),
+  lmg: () => svg(250, 100, `
+    <path d="M2 38 L48 36 L48 58 L24 62 L8 72 L2 72 Z"/>
+    <path d="M8 45 L40 43 L40 53 L16 58 Z" fill="${SHADE}"/>
+    <path d="M48 32 h82 v26 h-82 z"/>
+    <path d="M56 25 h56 v7 h-56 z"/><path d="M60 21 h48 v4 h-48 z"/>
+    <path d="M64 21 v4 M70 21 v4 M76 21 v4 M82 21 v4 M88 21 v4 M94 21 v4 M100 21 v4" stroke="${SHADE}" stroke-width="1.2"/>
+    <rect x="58" y="14" width="5" height="7"/>
+    <path d="M130 35 h52 v20 h-52 z"/>
+    <path d="M136 41 h8 M150 41 h8 M164 41 h8 M136 49 h8 M150 49 h8 M164 49 h8" stroke="${SHADE}" stroke-width="2"/>
+    <path d="M140 35 v-8 h24 v8" fill="none" stroke="${C}" stroke-width="3"/>
+    <path d="M182 41 h46 v7 h-46 z"/><path d="M228 39.5 h14 v10 h-14 z"/>
+    <path d="M206 28 h5 v13 h-5 z"/>
+    <path d="M186 51 L228 54 M186 51 L226 57" stroke="${C}" stroke-width="2"/>
+    <path d="M66 58 h13 l-5 24 q-1 2 -3 2 h-9 q-2 0 -1.5 -2 z"/>
+    <rect x="92" y="58" width="34" height="28" rx="2"/>
+    <path d="M92 66 h34" stroke="${SHADE}" stroke-width="2.5"/><path d="M98 72 h22 M98 77 h22" stroke="${SHADE}" stroke-width="1.2"/>
+    ${GUARD('M79 59 h11 v6 q0 3 -3 3 h-8')}`),
+  autoshot: () => svg(200, 100, `
+    <path d="M2 40 L44 37 L44 56 L22 60 L7 68 L2 68 Z"/>
+    <path d="M7 46 L36 43 L36 51 L14 56 Z" fill="${SHADE}"/>
+    <path d="M44 34 h70 v22 h-70 z"/>
+    <path d="M50 29 h60 v5 h-60 z"/>
+    <rect x="50" y="21" width="7" height="8"/>
+    <path d="M114 35 h80 v8 h-80 z"/>
+    <path d="M114 43 h50 v12 h-50 z"/>
+    <path d="M120 49 h38" stroke="${SHADE}" stroke-width="2.5"/>
+    <rect x="188" y="30" width="3" height="5"/>
+    <path d="M60 56 h13 l-5 26 q-1 2 -3 2 h-9 q-2 0 -1.5 -2 z"/>
+    <path d="M88 56 h16 l4 26 h-16 z"/>
+    ${GUARD('M73 57 h11 v6 q0 3 -3 3 h-8')}
+    <path d="M52 42 h14" stroke="${SHADE}" stroke-width="2.4"/>`),
+};
+
+// ---------------- ammo ----------------
+function ammoIcon(d) {
+  const tip = d.color || '#b08d3c';
+  if (d.caliber === '12g') {
+    const shell = (x, y) => `<g transform="translate(${x} ${y})">
+      <rect x="0" y="0" width="11" height="26" rx="1.5" fill="${tip}"/>
+      <path d="M1.5 3 v20" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+      <rect x="-0.8" y="24" width="12.6" height="8" rx="1" fill="#b89a55"/>
+      <rect x="-0.8" y="31" width="12.6" height="2" fill="#6d5a2e"/>${SHELL_MARK[d.mark]?.() || ''}</g>`;
+    return svg(50, 50, shell(6, 11) + shell(20, 7) + shell(34, 13));
+  }
+  const big = { '8.4': 1.24, '7.62': 1.12, '5.56': 1.0, '11m': 0.95 }[d.caliber] || 0.82;
+  const head = (CART_TIP[d.mark] || CART_TIP.std)(tip);
+  const caseCol = d.mark === 'sub' ? '#9a9ea2' : '#c2a45c', rimCol = d.mark === 'sub' ? '#5d6164' : '#7d6834';
+  const cart = (x, y) => `<g transform="translate(${x} ${y}) scale(${big})">
+    ${head}
+    <rect x="0" y="12" width="8" height="22" rx="0.8" fill="${caseCol}"/>
+    <path d="M1.4 14 v18" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+    <rect x="-0.5" y="33" width="9" height="3" fill="${rimCol}"/>${d.mark === 'tracer' ? `<rect x="0" y="29" width="8" height="2.2" fill="${tip}"/>` : ''}</g>`;
+  return svg(50, 50, cart(8, 9) + cart(21, 5) + cart(34, 10));
+}
+// bullet head variants (local cartridge coords: case top at y 12, width 8)
+const CART_TIP = {
+  std: (c) => `<path d="M0 13 Q0 3 4 -3 Q8 3 8 13 Z" fill="${c}"/>`,
+  // hollow point: blunt jacket with a dark cavity
+  hp: (c) => `<path d="M0 13 Q0 4 2 0.5 H6 Q8 4 8 13 Z" fill="${c}"/><ellipse cx="4" cy="1" rx="1.9" ry="1" fill="#2a1a10"/><path d="M2.6 1.6 l-0.6 3 M5.4 1.6 l0.6 3" stroke="#2a1a10" stroke-width="0.6"/>`,
+  // soft point: copper jacket with exposed lead nose (item colour)
+  sp: (c) => `<path d="M0 13 Q0 3 4 -3 Q8 3 8 13 Z" fill="#b8743c"/><path d="M1.6 2.4 Q4 -6 6.4 2.4 Q4 3.6 1.6 2.4 Z" fill="${c}"/>`,
+  // subsonic: long heavy coated bullet with a cannelure
+  sub: (c) => `<path d="M0 13 Q0 0 4 -7 Q8 0 8 13 Z" fill="${c}"/><rect x="0" y="9" width="8" height="1.4" fill="rgba(0,0,0,0.45)"/>`,
+  // tracer: copper bullet with a painted nose (item colour; base band drawn on the case)
+  tracer: (c) => `<path d="M0 13 Q0 3 4 -3 Q8 3 8 13 Z" fill="#b8743c"/><path d="M2 1.6 Q4 -5 6 1.6 Z" fill="${c}"/>`,
+  // match grade: long polished boat-tail bullet with a coloured lot band
+  match: (c) => `<path d="M0 13 Q0 0 4 -7 Q8 0 8 13 Z" fill="#c98a4a"/><path d="M2.4 -1 Q4 -6 5.6 -1" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.8"/><rect x="0" y="9" width="8" height="2" fill="${c}"/>`,
+  // premium AP: black penetrator tip with a red identification ring
+  ap2: (c) => `<path d="M0 13 Q0 3 4 -3 Q8 3 8 13 Z" fill="${c}"/><rect x="0.4" y="7" width="7.2" height="2.2" fill="#c8402e"/><path d="M2.2 4 Q4 -1.5 5.8 4" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.7"/>`,
+};
+// shotgun shell overlays (local shell coords: hull 11×26)
+const SHELL_MARK = {
+  bird: () => [[3, 6], [7, 9], [4, 13], [8, 15], [3, 19], [7, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="rgba(0,0,0,0.4)"/>`).join(''),
+  fl: () => `<path d="M3 1 v-7 M5.5 1 v-8 M8 1 v-7" stroke="#cfd4d8" stroke-width="1.1"/><path d="M2 -6 l1 -2 l1 2 M4.5 -7 l1 -2 l1 2 M7 -6 l1 -2 l1 2" fill="#cfd4d8"/>`,
+  sabot: () => `<path d="M1.5 0.5 Q5.5 -9 9.5 0.5 Z" fill="#9aa0a6"/><path d="M0 9 h11" stroke="#d9a441" stroke-width="1.6"/>`,
+};
+
+// ---------------- gear ----------------
+function armorIcon(d) {
+  if (ARMOR_LOOK[d.look]) return svg(150, 150, `<g transform="translate(25 18)">${ARMOR_LOOK[d.look](d)}</g>`);
+  const heavy = d.armorClass >= 5;
+  return svg(150, 150, `<g transform="translate(25 18)">
+    <path d="M18 4 L34 2 L50 22 L66 2 L82 4 L86 30 L92 104 Q92 112 84 112 L16 112 Q8 112 8 104 L14 30 Z"/>
+    <path d="M30 36 h40 v34 h-40 z" fill="${SHADE}"/>
+    <path d="M16 80 h20 v24 h-20 z M40 80 h20 v24 h-20 z M64 80 h20 v24 h-20 z" fill="${SHADE}"/>
+    <path d="M16 86 h20 M40 86 h20 M64 86 h20" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+    ${heavy ? '<path d="M0 30 L14 30 L12 60 L2 56 Z M100 30 L86 30 L88 60 L98 56 Z"/>' : ''}
+    <path d="M22 8 L32 30 M78 8 L68 30" stroke="${SHADE}" stroke-width="3"/></g>`);
+}
+
+function helmetIcon(d) {
+  const visor = d.id === 'hm_heavy';
+  return svg(100, 100, `
+    <path d="M12 64 Q10 22 50 18 Q90 22 88 64 L88 70 L76 70 L72 60 L28 60 L24 70 L12 70 Z"/>
+    <path d="M20 46 Q50 34 80 46" stroke="${SHADE}" stroke-width="3" fill="none"/>
+    <rect x="44" y="20" width="12" height="9" fill="${SHADE}"/>
+    <path d="M14 56 h10 v10 h-10 z M76 56 h10 v10 h-10 z" fill="${SHADE}"/>
+    ${visor ? `<path d="M22 58 L78 58 L74 86 Q50 94 26 86 Z" fill="rgba(140,170,170,0.45)" stroke="${C}" stroke-width="2.5"/>` : ''}
+    ${d.nvg ? `<path d="M42 22 h16 v8 h-16 z" fill="${SHADE}"/><path d="M47 30 v10 h6 v-10" fill="${SHADE}"/><rect x="38" y="40" width="24" height="16" rx="3"/><circle cx="50" cy="56" r="8" fill="${SHADE}"/><circle cx="50" cy="56" r="5" fill="rgba(90,220,110,0.75)"/>` : ''}`);
+}
+
+function backpackIcon(d) {
+  if (BAG_LOOK[d.look]) return fitIcon(d, ...BAG_LOOK[d.look](d));
+  const w = d.w * 50, h = d.h * 50;
+  const s = Math.min(w, h) / 100;
+  return svg(w, h, `<g transform="translate(${(w - 100 * s) / 2} ${(h - 100 * s) / 2}) scale(${s})">
+    <path d="M40 6 q10 -6 20 0 v6 h-4 v-3 q-6 -3 -12 0 v3 h-4 z"/>
+    <path d="M24 20 Q24 10 34 10 H66 Q76 10 76 20 V88 Q76 94 70 94 H30 Q24 94 24 88 Z"/>
+    <path d="M30 22 H70 V36 Q50 42 30 36 Z" fill="${SHADE}"/>
+    <rect x="32" y="52" width="36" height="30" rx="3" fill="${SHADE}"/>
+    <path d="M32 60 H68" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+    <path d="M16 30 h8 v50 h-8 z M76 30 h8 v50 h-8 z"/>
+    <path d="M40 46 v8 M60 46 v8" stroke="${C}" stroke-width="3"/></g>`);
+}
+
+function rigIcon(d) {
+  if (RIG_LOOK[d.look]) return fitIcon(d, ...RIG_LOOK[d.look](d));
+  const w = d.w * 50, h = d.h * 50;
+  const s = Math.min(w, h) / 100;
+  const armored = !!d.armorClass;
+  const chest = d.gh >= 2 || d.look === 'vest';
+  const pouches = d.gw >= 5 ? 4 : d.gh >= 2 ? 3 : 2;
+  let p = '';
+  const pw = 70 / pouches;
+  const rows = d.gw >= 6 && d.gh >= 2 ? [[40, 21], [63, 21]] : [[chest ? 44 : 36, chest ? 30 : 26]];   // big rigs: two tiers of pouches
+  for (const [ry, rh] of rows) for (let i = 0; i < pouches; i++) p += `<rect x="${15 + i * pw + 1.5}" y="${ry}" width="${pw - 3}" height="${rh}" rx="2" fill="${SHADE}"/><path d="M${15 + i * pw + 3} ${ry + 6} h${pw - 6}" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>`;
+  const heavyPlate = d.armorClass >= 4
+    ? `<path d="M12 30 L24 8 L30 34 Z M88 30 L76 8 L70 34 Z"/><rect x="27" y="24" width="46" height="16" fill="rgba(0,0,0,0.55)"/><path d="M31 28 h1 M68 28 h1 M31 36 h1 M68 36 h1" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>`
+    : armored ? '<rect x="30" y="26" width="40" height="14" fill="rgba(0,0,0,0.5)"/>' : '';
+  const body = chest
+    ? `<path d="M26 6 h10 l6 18 h16 l6 -18 h10 l6 30 v46 q0 6 -6 6 h-54 q-6 0 -6 -6 v-46 z"/>${heavyPlate}`
+    : `<path d="M6 32 h88 v40 q0 4 -4 4 h-80 q-4 0 -4 -4 z"/><rect x="2" y="44" width="96" height="8" fill="${SHADE}"/>`;
+  return svg(w, h, `<g transform="translate(${(w - 100 * s) / 2} ${(h - 100 * s) / 2}) scale(${s})">${body}${p}</g>`);
+}
+
+// ---- gear look variants (items.js `look`) ----
+/** Fit a drawing made in a BW×BH box into the item's footprint (50 units per cell). */
+function fitIcon(d, BW, BH, body) {
+  const w = d.w * 50, h = d.h * 50, s = Math.min(w / BW, h / BH);
+  return svg(w, h, `<g transform="translate(${((w - BW * s) / 2).toFixed(2)} ${((h - BH * s) / 2).toFixed(2)}) scale(${s.toFixed(4)})">${body}</g>`);
+}
+const HI = 'rgba(255,255,255,0.14)';
+const CARRIER = (accent) => `
+    <path d="M0 56 h18 v30 h-18 z M82 56 h18 v30 h-18 z"/>
+    <path d="M3 62 h12 M3 70 h12 M3 78 h12 M85 62 h12 M85 70 h12 M85 78 h12" stroke="${SHADE}" stroke-width="2"/>
+    <path d="M20 6 h14 l4 16 h24 l4 -16 h14 l2 24 v66 q0 8 -8 8 h-52 q-8 0 -8 -8 v-66 z"/>
+    <rect x="26" y="30" width="48" height="66" rx="4" fill="none" stroke="${SHADE}" stroke-width="3"/>
+    <rect x="36" y="34" width="28" height="14" rx="2" fill="${SHADE}"/>
+    <path d="M30 56 h12 v24 h-12 z M44 56 h12 v24 h-12 z M58 56 h12 v24 h-12 z" fill="${SHADE}"/>
+    <path d="M30 62 h12 M44 62 h12 M58 62 h12" stroke="${HI}" stroke-width="2"/>
+    ${accent ? `<path d="M26 27 h48" stroke="${accent}" stroke-width="2.5"/><rect x="65" y="36" width="7" height="7" fill="${accent}" opacity="0.85"/><path d="M28 98 h44" stroke="${accent}" stroke-width="1.5" opacity="0.7"/>` : ''}`;
+const ARMOR_LOOK = {
+  // slim concealable vest: no plates, elastic side band, velcro seam
+  inner: () => `
+    <path d="M26 8 L38 6 L50 20 L62 6 L74 8 L76 30 L80 98 Q80 106 72 106 L28 106 Q20 106 20 98 L24 30 Z"/>
+    <path d="M21 66 h58 v10 h-58 z" fill="${SHADE}"/>
+    <path d="M50 26 v78" stroke="${SHADE}" stroke-width="1.6" stroke-dasharray="3 3"/>
+    <path d="M30 10 L36 28 M70 10 L64 28" stroke="${SHADE}" stroke-width="2"/>`,
+  carrier: () => CARRIER(''),
+  elite: () => CARRIER('#d9a441'),
+  // full bomb-suit style protection: collar, shoulder pads, arm guards, groin flap
+  suit: () => `
+    <path d="M18 4 L34 2 L50 22 L66 2 L82 4 L86 30 L92 104 Q92 112 84 112 L16 112 Q8 112 8 104 L14 30 Z"/>
+    <path d="M28 -6 Q50 -14 72 -6 L70 8 Q50 0 30 8 Z"/>
+    <path d="M-6 30 Q-4 10 18 6 L16 58 L-4 54 Z M106 30 Q104 10 82 6 L84 58 L104 54 Z"/>
+    <path d="M-4 60 h16 v34 h-16 z M88 60 h16 v34 h-16 z"/>
+    <path d="M-4 70 h16 M-4 80 h16 M88 70 h16 M88 80 h16" stroke="${SHADE}" stroke-width="2"/>
+    <path d="M32 112 h36 v14 q-18 10 -36 0 z"/>
+    <path d="M26 32 h48 v70 h-48 z" fill="${SHADE}"/>
+    <path d="M26 55 h48 M26 78 h48" stroke="${HI}" stroke-width="2"/>`,
+};
+const BAG_LOOK = {
+  // waist sling: horizontal pouch on a belt
+  waist: () => [100, 50, `
+    <path d="M0 20 h100 v6 h-100 z"/>
+    <path d="M16 10 Q16 4 24 4 H76 Q84 4 84 10 V40 Q84 46 76 46 H24 Q16 46 16 40 Z"/>
+    <path d="M22 14 Q50 9 78 14" stroke="${SHADE}" stroke-width="2.5" fill="none"/>
+    <rect x="28" y="22" width="44" height="18" rx="3" fill="${SHADE}"/>
+    <rect x="88" y="17" width="10" height="12" rx="1.5" fill="${SHADE}"/>`],
+  // narrow roll-top
+  roll: () => [100, 150, `
+    <path d="M26 8 H74 Q80 8 80 14 V24 H20 V14 Q20 8 26 8 Z"/>
+    <path d="M22 30 H78 V136 Q78 144 70 144 H30 Q22 144 22 136 Z"/>
+    <path d="M20 25 h60 v4 h-60 z" fill="${SHADE}"/>
+    <path d="M34 4 v40 M66 4 v40" stroke="${SHADE}" stroke-width="4"/>
+    <rect x="30" y="40" width="8" height="8" fill="${SHADE}"/><rect x="62" y="40" width="8" height="8" fill="${SHADE}"/>
+    <rect x="30" y="80" width="40" height="46" rx="3" fill="${SHADE}"/>
+    <path d="M30 88 H70" stroke="${HI}" stroke-width="2"/>
+    <path d="M12 40 h9 v80 h-9 z M79 40 h9 v80 h-9 z"/>`],
+  // wide assault pack with MOLLE rows
+  assault: () => [100, 100, `
+    <path d="M40 4 q10 -5 20 0 v6 h-4 v-3 q-6 -3 -12 0 v3 h-4 z"/>
+    <path d="M16 18 Q16 10 26 10 H74 Q84 10 84 18 V86 Q84 94 76 94 H24 Q16 94 16 86 Z"/>
+    <path d="M24 22 H76 M24 29 H76 M24 36 H76" stroke="${SHADE}" stroke-width="2.4"/>
+    <path d="M32 22 v14 M44 22 v14 M56 22 v14 M68 22 v14" stroke="${SHADE}" stroke-width="1.2"/>
+    <rect x="26" y="46" width="48" height="38" rx="3" fill="${SHADE}"/>
+    <path d="M26 54 H74" stroke="${HI}" stroke-width="2"/>
+    <path d="M8 42 h8 v8 h-8 z M84 42 h8 v8 h-8 z M8 70 h8 v8 h-8 z M84 70 h8 v8 h-8 z"/>`],
+  // tall raid pack: lid, side pockets, two front pockets
+  raid: () => [100, 133, `
+    <path d="M24 6 Q50 -2 76 6 L80 26 H20 Z"/>
+    <path d="M18 28 H82 V120 Q82 130 72 130 H28 Q18 130 18 120 Z"/>
+    <path d="M22 26 H78" stroke="${SHADE}" stroke-width="3"/>
+    <path d="M5 58 h13 v52 h-13 z M82 58 h13 v52 h-13 z"/>
+    <path d="M5 70 h13 M82 70 h13" stroke="${SHADE}" stroke-width="2"/>
+    <rect x="28" y="38" width="44" height="30" rx="3" fill="${SHADE}"/>
+    <rect x="28" y="76" width="44" height="42" rx="3" fill="${SHADE}"/>
+    <path d="M28 46 H72 M28 84 H72" stroke="${HI}" stroke-width="2"/>
+    <path d="M18 72 H82" stroke="${SHADE}" stroke-width="3.5"/>`],
+  // external frame pack with a bedroll on top
+  frame: (d) => [100, 100, `
+    <path d="M14 10 V96 M86 10 V96 M14 10 H86 M14 94 H86" stroke="${C}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M22 26 H78 V84 Q78 90 72 90 H28 Q22 90 22 84 Z"/>
+    <rect x="18" y="4" width="64" height="16" rx="8"/>
+    <path d="M32 4 v16 M68 4 v16" stroke="${d.color || SHADE}" stroke-width="3"/>
+    <path d="M26 12 h48" stroke="${SHADE}" stroke-width="1.5"/>
+    <rect x="30" y="50" width="40" height="32" rx="3" fill="${SHADE}"/>
+    <path d="M30 58 H70" stroke="${HI}" stroke-width="2"/>
+    <path d="M22 36 H78" stroke="${SHADE}" stroke-width="3"/>
+    <rect x="4" y="44" width="10" height="30" rx="4"/><rect x="86" y="44" width="10" height="30" rx="4"/>`],
+};
+const RIG_LOOK = {
+  // light chest harness: thin straps, one row of small pouches
+  harness: () => [100, 50, `
+    <path d="M22 1 L36 19 M78 1 L64 19" stroke="${C}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M3 17 h94 v6 h-94 z"/>
+    ${Array.from({ length: 6 }, (_, i) => `<rect x="${4.5 + i * 15.3}" y="24" width="13" height="22" rx="2"/><path d="M${5.5 + i * 15.3} 30 h11" stroke="${SHADE}" stroke-width="2"/>`).join('')}`],
+  // square 3×3 pouch panel
+  panel: () => [100, 100, `
+    <path d="M24 4 h12 l4 12 h20 l4 -12 h12 l2 16 H22 Z"/>
+    <rect x="15" y="18" width="70" height="76" rx="5"/>
+    ${Array.from({ length: 9 }, (_, k) => { const x = 19 + (k % 3) * 21.5, y = 22 + Math.floor(k / 3) * 23.6; return `<rect x="${x}" y="${y}" width="19" height="21" rx="2" fill="${SHADE}"/><path d="M${x + 2} ${y + 6} h15" stroke="${HI}" stroke-width="2"/>`; }).join('')}`],
+};
+
+function modIcon(d) {
+  const w = d.w * 50, h = d.h * 50;
+  let b;
+  switch (d.slot) {
+    case 'sight':
+      b = d.scope
+        ? `<rect x="${w * 0.1}" y="${h * 0.32}" width="${w * 0.8}" height="${h * 0.26}" rx="${h * 0.1}"/><rect x="${w * 0.04}" y="${h * 0.26}" width="${w * 0.14}" height="${h * 0.38}" rx="3"/><rect x="${w * 0.82}" y="${h * 0.24}" width="${w * 0.14}" height="${h * 0.42}" rx="3"/><rect x="${w * 0.35}" y="${h * 0.58}" width="${w * 0.08}" height="${h * 0.16}"/><rect x="${w * 0.58}" y="${h * 0.58}" width="${w * 0.08}" height="${h * 0.16}"/>`
+        : d.model === 'prism' ? `<rect x="6" y="34" width="38" height="8" rx="2"/><rect x="9" y="14" width="30" height="20" rx="3"/><rect x="38" y="17" width="6" height="14" fill="#3d7fa6"/>`
+        : `<rect x="8" y="34" width="34" height="8" rx="2"/><path d="M12 34 V18 Q12 12 18 12 H32 Q38 12 38 18 V34 Z" fill="none" stroke="${C}" stroke-width="5"/><circle cx="25" cy="24" r="2.5" fill="#ff3a2a"/>`;
+      // variable-magnification optic: knurled power ring + throw lever (amber tick) near the eyepiece
+      if (d.scope && d.zoomRange) b += `<rect x="${w * 0.66}" y="${h * 0.27}" width="${w * 0.1}" height="${h * 0.36}" rx="2"/><path d="M${w * 0.685} ${h * 0.29} v${h * 0.32} M${w * 0.71} ${h * 0.29} v${h * 0.32} M${w * 0.735} ${h * 0.29} v${h * 0.32}" stroke="${SHADE}" stroke-width="1.5"/><rect x="${w * 0.695}" y="${h * 0.12}" width="${w * 0.03}" height="${h * 0.16}" rx="1" fill="#d9a441"/>`;
+      // thermal: germanium objective (amber-orange) + sensor housing
+      if (d.scope && d.thermal) b += `<rect x="${w * 0.05}" y="${h * 0.3}" width="${w * 0.06}" height="${h * 0.3}" rx="2" fill="#e0702a"/><rect x="${w * 0.3}" y="${h * 0.12}" width="${w * 0.22}" height="${h * 0.2}" rx="3"/>`;
+      break;
+    case 'muzzle':
+      b = d.suppressed
+        ? `<rect x="${w * 0.06}" y="${h * 0.3}" width="${w * 0.84}" height="${h * 0.4}" rx="${h * 0.12}"/><path d="M${w * 0.2} ${h * 0.3} v${h * 0.4} M${w * 0.4} ${h * 0.3} v${h * 0.4} M${w * 0.6} ${h * 0.3} v${h * 0.4}" stroke="${SHADE}" stroke-width="2"/>`
+        : d.model === 'comp' ? `<rect x="6" y="15" width="38" height="20" rx="2"/><path d="M14 15 v8 M22 15 v8 M30 15 v8" stroke="${SHADE}" stroke-width="3.5"/>`
+        : d.model === 'hider' ? `<path d="M8 19 h30 l6 -3 v18 l-6 -3 h-30 z"/><path d="M28 19 v12 M34 18 v14" stroke="${SHADE}" stroke-width="2"/>`
+        : `<rect x="10" y="17" width="30" height="16" rx="3"/><path d="M18 17 v16 M25 17 v16 M32 17 v16" stroke="${SHADE}" stroke-width="3"/>`;
+      break;
+    case 'barrel': {   // weapon-specific barrel: tube + gas block / front sight; fluted lines on match barrels
+      const y = h * 0.42, th = Math.max(7, h * 0.16);
+      b = `<rect x="4" y="${y}" width="${w - 10}" height="${th}" rx="2"/><rect x="${w - 9}" y="${y - 2}" width="6" height="${th + 4}" rx="1.5"/>`
+        + `<rect x="${w * 0.55}" y="${y - 6}" width="10" height="${th + 9}" rx="1.5"/><rect x="3" y="${y - 3}" width="10" height="${th + 6}" rx="1.5"/>`
+        + (d.model === 'barrel_match' ? `<path d="M18 ${y + th / 2} H${w * 0.52} M${w * 0.6} ${y + th / 2} H${w - 12}" stroke="${SHADE}" stroke-width="2" stroke-dasharray="7 3"/>` : '')
+        + (d.model === 'barrel_long' ? `<rect x="${w * 0.25}" y="${y - 1.5}" width="${w * 0.22}" height="${th + 3}" rx="1.5" fill="${SHADE}"/>` : '');
+      break;
+    }
+    case 'pgrip':   // rear / pistol grip
+      b = d.model === 'pg_cqb' ? `<path d="M10 8 H38 L36 16 L30 44 H19 L22 16 Z"/>`
+        : d.model === 'pg_thumb' ? `<path d="M12 8 H38 L36 16 L31 44 H17 L19 16 Z"/><rect x="34" y="12" width="12" height="5" rx="1.5"/>`
+        : d.model === 'pg_heavy' ? `<path d="M9 8 H40 L37 17 L32 45 H15 L18 17 Z"/><rect x="18" y="30" width="13" height="8" fill="${SHADE}"/>`
+        : `<path d="M12 8 H38 L36 16 L31 44 H18 L20 16 Z"/>`;
+      if (d.model === 'pg_rubber') b += `<path d="M22 22 h10 M21 28 h10 M20 34 h10" stroke="${SHADE}" stroke-width="2.5"/>`;
+      if (d.model === 'pg_ergo') b += `<path d="M20 20 q8 3 0 8 q8 3 0 8" stroke="${SHADE}" stroke-width="2" fill="none"/>`;
+      break;
+    case 'grip':
+      if (d.variant === 'bipod') { b = `<rect x="8" y="10" width="34" height="9" rx="2"/><rect x="19" y="19" width="12" height="24" rx="3"/><path d="M22 43 L12 ${h - 4} M28 43 L38 ${h - 4}" stroke="${C}" stroke-width="3.5"/>`; break; }
+      if (d.variant === 'heavy') { b = `<rect x="6" y="9" width="38" height="10" rx="2"/><rect x="15" y="19" width="20" height="26" rx="4"/><path d="M18 26 h14 M18 32 h14" stroke="${SHADE}" stroke-width="2"/>`; break; }
+      if (d.variant === 'half') { b = `<rect x="8" y="12" width="34" height="9" rx="2"/><path d="M16 21 L32 21 L30 40 L20 40 Z"/>`; break; }
+      b = d.model === 'agrip' ? `<rect x="8" y="12" width="34" height="9" rx="2"/><path d="M14 21 L36 21 L30 40 L22 40 Z"/>`
+        : d.model === 'stubby' ? `<rect x="8" y="12" width="34" height="9" rx="2"/><rect x="18" y="21" width="14" height="14" rx="4"/>`
+        : d.model === 'hstop' ? `<rect x="8" y="14" width="34" height="9" rx="2"/><path d="M28 23 L40 23 L34 33 L26 30 Z"/>`
+        : `<rect x="8" y="10" width="34" height="9" rx="2"/><rect x="18" y="19" width="14" height="26" rx="4"/>`;
+      break;
+    case 'mag':
+      b = d.model === 'drum'
+        ? `<rect x="${w * 0.42}" y="6" width="${w * 0.16}" height="${h * 0.3}"/><circle cx="${w / 2}" cy="${h * 0.6}" r="${Math.min(w, h) * 0.32}"/><circle cx="${w / 2}" cy="${h * 0.6}" r="${Math.min(w, h) * 0.12}" fill="${SHADE}"/>`
+        : d.model === 'tube' ? `<rect x="6" y="${h * 0.38}" width="${w - 12}" height="${h * 0.24}" rx="${h * 0.1}"/>`
+        : `<path d="M${w * 0.32} 6 H${w * 0.68} L${w * 0.72} ${h - 6} H${w * 0.36} Z"/><path d="M${w * 0.36} ${h * 0.3} H${w * 0.66}" stroke="${SHADE}" stroke-width="2"/>`;
+      break;
+    case 'stock':
+      if (d.model === 'stk_fold') { b = `<rect x="${w * 0.2}" y="${h * 0.3}" width="${w * 0.5}" height="${h * 0.22}" rx="2"/><circle cx="${w * 0.7}" cy="${h * 0.41}" r="${h * 0.16}"/><circle cx="${w * 0.7}" cy="${h * 0.41}" r="${h * 0.06}" fill="${SHADE}"/><rect x="${w * 0.12}" y="${h * 0.24}" width="${w * 0.1}" height="${h * 0.5}" rx="2"/>`; break; }
+      if (d.variant === 'skel') { b = `<path d="M94 14 L14 12 L12 44 L26 44 L58 30 L94 30" fill="none" stroke="${C}" stroke-width="5"/><path d="M60 14 L30 40" stroke="${C}" stroke-width="4"/><rect x="6" y="10" width="8" height="36" rx="2"/>`; break; }
+      if (d.variant === 'mono') { b = `<path d="M144 10 L10 8 L10 30 L60 30 L90 22 L144 22 Z"/><rect x="4" y="6" width="9" height="28" rx="2"/><path d="M40 30 V46 M34 46 H46" stroke="${C}" stroke-width="4"/>`; break; }
+      if (d.variant === 'pad') { b = `<path d="M94 12 L14 12 L14 44 L28 44 L54 32 L94 32 Z"/><rect x="4" y="9" width="11" height="38" rx="4" fill="#5a3a2a"/>`; break; }
+      if (d.variant === 'cqb') { b = `<rect x="44" y="17" width="50" height="10"/><path d="M50 12 L24 12 L24 40 L34 40 L50 28 Z"/><rect x="18" y="10" width="7" height="32" rx="2"/>`; break; }
+      if (d.variant === 'cheek') { b = `<rect x="50" y="19" width="44" height="10"/><path d="M60 14 L14 14 L14 44 L26 44 L60 32 Z" fill="#8a7a58"/><rect x="18" y="6" width="34" height="7" rx="2"/><rect x="6" y="12" width="9" height="34" rx="2"/>`; break; }
+      b = d.model === 'stk_pistol'
+        ? `<path d="M88 14 L20 12 M88 34 L20 30" stroke="${C}" stroke-width="5" fill="none"/><rect x="8" y="6" width="14" height="38" rx="3"/>`
+        : d.model === 'stk_adj'
+        ? `<rect x="50" y="17" width="44" height="10"/><path d="M60 12 L14 12 L14 42 L26 42 L60 30 Z" fill="#8a7a58"/><rect x="6" y="10" width="9" height="34" rx="2"/>`
+        : d.model === 'stk_heavy'
+        ? `<path d="M94 10 L8 8 L8 46 L28 46 L58 34 L94 34 Z"/><rect x="26" y="2" width="44" height="8"/><path d="M16 18 L84 18" stroke="${SHADE}" stroke-width="4"/>`
+        : `<path d="M94 12 L10 12 L10 44 L26 44 L54 32 L94 32 Z"/><path d="M20 22 L84 22" stroke="${SHADE}" stroke-width="4"/>`;
+      break;
+    case 'tactical':
+      b = d.model === 'light'
+        ? `<rect x="6" y="16" width="30" height="18" rx="5"/><rect x="34" y="13" width="9" height="24" rx="3"/><rect x="42" y="16" width="3" height="18" fill="#efe6c0"/>`
+        : d.model === 'laser'
+        ? `<rect x="8" y="15" width="32" height="20" rx="2"/><circle cx="40" cy="25" r="3" fill="#ff3a2a"/><path d="M14 15 v-4 h20 v4" fill="none" stroke="${C}" stroke-width="3"/>`
+        : `<rect x="5" y="13" width="38" height="24" rx="2"/><rect x="41" y="16" width="3" height="10" fill="#efe6c0"/><circle cx="42" cy="31" r="2.6" fill="#ff3a2a"/><path d="M12 13 v-4 h24 v4" fill="none" stroke="${C}" stroke-width="3"/>`;
+      break;
+    default: b = '<rect x="10" y="12" width="30" height="26" rx="2"/>';
+  }
+  return svg(w, h, b);
+}
+
+// ---------------- meds ----------------
+const MED = {
+  m_band: () => svg(50, 50, `
+    <path d="M28 30 L46 40 L42 47 L24 37 Z" fill="#e8e2d0" opacity="0.8"/>
+    <circle cx="21" cy="24" r="15" fill="#ece6d4"/>
+    <circle cx="21" cy="24" r="10" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+    <circle cx="21" cy="24" r="5" fill="rgba(0,0,0,0.45)"/>`),
+  m_kit: () => svg(100, 50, `
+    <rect x="8" y="8" width="84" height="36" rx="4" fill="#9e2f2f"/>
+    <rect x="8" y="8" width="84" height="8" rx="3" fill="rgba(0,0,0,0.25)"/>
+    <rect x="44" y="16" width="12" height="24" fill="#f2ede0"/><rect x="38" y="22" width="24" height="12" fill="#f2ede0"/>
+    <path d="M16 14 v26 M84 14 v26" stroke="rgba(0,0,0,0.3)" stroke-width="2"/>`),
+  m_surg: () => svg(100, 50, `
+    <path d="M38 8 v-3 h24 v3" fill="none" stroke="${C}" stroke-width="3"/>
+    <rect x="6" y="8" width="88" height="36" rx="3" fill="#2d5f8a"/>
+    <path d="M6 24 h88" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>
+    <rect x="45" y="13" width="10" height="26" fill="#e6eef4"/><rect x="37" y="21" width="26" height="10" fill="#e6eef4"/>
+    <rect x="12" y="14" width="6" height="6" fill="rgba(255,255,255,0.4)"/>`),
+  m_pain: () => svg(50, 50, `
+    <rect x="12" y="10" width="20" height="6" rx="1" fill="#e8e2cc"/>
+    <rect x="10" y="16" width="24" height="28" rx="3" fill="#c9a636"/>
+    <rect x="13" y="24" width="18" height="12" fill="#f3eedc"/>
+    <path d="M16 30 h12" stroke="#b0392e" stroke-width="2.5"/>
+    <ellipse cx="41" cy="40" rx="6" ry="3.4" fill="#f3eedc" transform="rotate(-30 41 40)"/>`),
+  // stimulants / debuff clearing drugs (src/med-fx.js)
+  m_stim: () => injectorIcon({ body: '#cfd3cc', cap: '#2f7a4a', band: '#3fae6a', liquid: '#7fe0a0' }),
+  m_stim2: () => injectorIcon({ body: '#2b2e31', cap: '#e0662a', band: '#e0662a', liquid: '#ffb070', bands: 2, hazard: true }),
+  m_clear2: () => injectorIcon({ body: '#e8e4ee', cap: '#6b45a8', band: '#9a6ad8', liquid: '#c9a8ff', cross: true }),
+  m_light: () => injectorIcon({ body: '#e4eeec', cap: '#2f7f78', band: '#5fb0a8', liquid: '#a8f0e6' }),
+  m_gel: () => svg(50, 50, `
+    <rect x="20" y="4" width="10" height="6" rx="1.5" fill="#3a3d40"/>
+    <rect x="21.5" y="9" width="7" height="7" fill="#6a6d70"/>
+    <path d="M13 16 H37 L42 45 H8 Z" fill="#e0a040"/>
+    <path d="M13 16 H37 L38 21 H12 Z" fill="rgba(0,0,0,0.22)"/>
+    <rect x="11" y="26" width="28" height="11" fill="#f4ecd8"/>
+    <path d="M14 33 q3 -5 6 0 t6 0 t6 0 t4 -1" fill="none" stroke="#c0602a" stroke-width="2"/>
+    <path d="M9 43 H41" stroke="rgba(0,0,0,0.25)" stroke-width="2"/>`),
+  m_clear: () => svg(50, 50, `
+    <path d="M22 4 h6 l2 9 h-10 Z" fill="#2f86a8"/>
+    <rect x="17" y="13" width="16" height="5" rx="1" fill="#e6eef2"/>
+    <rect x="15" y="18" width="20" height="28" rx="5" fill="#eaf4f8"/>
+    <rect x="15" y="25" width="20" height="11" fill="#4ab0d0"/>
+    <path d="M20 30.5 h10 M25 26.5 v8" stroke="#eaf4f8" stroke-width="2.2"/>
+    <rect x="17" y="40" width="16" height="3" rx="1" fill="rgba(0,0,0,0.12)"/>
+    <path d="M35 9 l6 -3 M35 12 l7 0 M35 15 l6 3" stroke="#8fd0e8" stroke-width="1.6" stroke-linecap="round"/>`),
+};
+
+/** Auto-injector pen, drawn diagonally: body + coloured cap / bands + drug window. */
+function injectorIcon(o) {
+  const bands = Array.from({ length: o.bands || 1 }, (_, i) => `<rect x="${15 + i * 5}" y="19" width="3" height="12" fill="${o.band}"/>`).join('');
+  return svg(50, 50, `<g transform="rotate(-40 25 25)">
+    <rect x="2" y="21.5" width="6" height="7" rx="1" fill="#8d9296"/>
+    <rect x="6" y="19" width="34" height="12" rx="5" fill="${o.body}"/>
+    <rect x="6" y="19" width="34" height="4" rx="2" fill="rgba(255,255,255,0.18)"/>
+    ${bands}
+    <rect x="${o.bands > 1 ? 26 : 22}" y="22" width="9" height="6" rx="1" fill="${o.liquid}" stroke="rgba(0,0,0,0.35)" stroke-width="0.8"/>
+    ${o.cross ? '<path d="M14 25 h6 M17 22 v6" stroke="#9a6ad8" stroke-width="1.8"/>' : ''}
+    ${o.hazard ? '<path d="M36 19 l-3 12 M39 19 l-3 12" stroke="#e0662a" stroke-width="1.2" opacity="0.8"/>' : ''}
+    <rect x="38" y="17.5" width="9" height="15" rx="2.5" fill="${o.cap}"/>
+    <rect x="44" y="20" width="2" height="10" fill="rgba(0,0,0,0.25)"/>
+  </g>`);
+}
+
+// ---------------- loot ----------------
+const LOOT = {
+  l_bolts: () => svg(50, 50, `
+    <path d="M17 8 L29 8 L35 18 L29 28 L17 28 L11 18 Z"/><circle cx="23" cy="18" r="4.5" fill="${SHADE}"/>
+    <rect x="27" y="30" width="16" height="7" rx="1"/><path d="M34 33.5 h12" stroke="${C}" stroke-width="4"/>
+    <path d="M37 31 v6 M40 31 v6 M43 31 v6" stroke="${SHADE}" stroke-width="1"/>`),
+  l_wire: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="16" fill="none" stroke="#c07a42" stroke-width="7"/>
+    <circle cx="25" cy="25" r="16" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="7" stroke-dasharray="1.5 2.5"/>
+    <circle cx="25" cy="25" r="7" fill="rgba(0,0,0,0.5)"/><path d="M40 30 Q46 40 40 46" fill="none" stroke="#c07a42" stroke-width="2"/>`),
+  l_fuse: () => svg(50, 50, `
+    <rect x="6" y="19" width="8" height="12" rx="1.5"/><rect x="36" y="19" width="8" height="12" rx="1.5"/>
+    <rect x="14" y="17" width="22" height="16" rx="2" fill="#d8d3b8" opacity="0.85"/>
+    <path d="M14 25 Q20 20 25 25 T36 25" fill="none" stroke="#7a4b2a" stroke-width="1.5"/>`),
+  l_tape: () => svg(50, 50, `
+    <circle cx="24" cy="25" r="16" fill="none" stroke="${C}" stroke-width="9"/>
+    <circle cx="24" cy="25" r="7.5" fill="none" stroke="#a08a5a" stroke-width="3"/>
+    <path d="M38 33 L46 44 L40 46 L34 37 Z"/>`),
+  l_circuit: () => svg(50, 50, `
+    <rect x="6" y="8" width="38" height="34" rx="2" fill="#2f6b33"/>
+    <rect x="16" y="16" width="16" height="16" fill="#1c1e1c"/>
+    <path d="M18 14 v-2 M22 14 v-2 M26 14 v-2 M30 14 v-2 M18 34 v2 M22 34 v2 M26 34 v2 M30 34 v2" stroke="#c9c3a0" stroke-width="1.5"/>
+    <path d="M8 20 h6 M8 28 h6 M34 22 h8 M34 30 h4 v6 h4" stroke="#c9b46a" stroke-width="1.3" fill="none"/>
+    <circle cx="38" cy="14" r="2" fill="#c9b46a"/>`),
+  l_lens: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="17"/><circle cx="25" cy="25" r="12" fill="#3f6f8a"/>
+    <circle cx="25" cy="25" r="6" fill="#16242e"/><path d="M17 19 Q21 14 27 14" stroke="rgba(255,255,255,0.7)" stroke-width="2" fill="none"/>`),
+  l_chain: () => svg(50, 50, `
+    <path d="M10 10 Q8 34 25 40 Q42 34 40 10" fill="none" stroke="#d9b440" stroke-width="3" stroke-dasharray="4 1.5"/>
+    <circle cx="25" cy="40" r="5.5" fill="#d9b440"/><circle cx="25" cy="40" r="2.5" fill="rgba(0,0,0,0.3)"/>`),
+  l_hdd: () => svg(50, 50, `
+    <rect x="8" y="6" width="34" height="38" rx="2"/>
+    <circle cx="25" cy="22" r="11" fill="${SHADE}"/><circle cx="25" cy="22" r="2.5"/>
+    <path d="M26 23 L35 32" stroke="${C}" stroke-width="2.5"/>
+    <rect x="12" y="37" width="26" height="4" fill="#b03a3a"/>`),
+  l_watch: () => svg(50, 50, `
+    <circle cx="25" cy="8" r="4" fill="none" stroke="#e0c050" stroke-width="2.2"/>
+    <circle cx="25" cy="28" r="15" fill="#e0c050"/><circle cx="25" cy="28" r="12" fill="#efe8d0"/>
+    <path d="M25 28 V19 M25 28 L31 31" stroke="#222" stroke-width="1.8"/>
+    <circle cx="25" cy="28" r="1.5" fill="#222"/>`),
+  l_docs: () => svg(50, 50, `
+    <path d="M6 12 h14 l4 4 h20 v26 h-38 z" fill="#c0a070"/>
+    <rect x="9" y="20" width="32" height="20" fill="#e8dcc0"/>
+    <rect x="12" y="25" width="26" height="6" fill="#a83232"/>
+    <path d="M12 35 h18 M12 38 h12" stroke="#777" stroke-width="1"/>`),
+  l_cig: () => svg(50, 100, `
+    <rect x="10" y="10" width="30" height="80" rx="2" fill="#e8e2d6"/>
+    <rect x="10" y="10" width="30" height="26" fill="#c04a3a"/>
+    <rect x="10" y="64" width="30" height="8" fill="#c04a3a"/>
+    <path d="M14 46 h22 M14 50 h16" stroke="#555" stroke-width="1.5"/>`),
+  l_whiskey: () => svg(50, 100, `
+    <rect x="20" y="6" width="10" height="10" fill="#2a2a2a"/>
+    <path d="M21 16 h8 v14 q11 6 11 18 v40 q0 4 -4 4 h-22 q-4 0 -4 -4 v-40 q0 -12 11 -18 z" fill="#a0602a"/>
+    <rect x="12" y="52" width="26" height="22" fill="#efe6cc"/>
+    <path d="M16 60 h18 M16 66 h12" stroke="#7a3a1a" stroke-width="1.6"/>
+    <path d="M14 48 v36" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>`),
+  l_tools: () => svg(100, 50, `
+    <path d="M8 19 q2 -10 12 -9 l-4 6 3 4 7 -2 q2 8 -6 11 l40 0 v6 l-42 0 q-10 -2 -10 -16 z"/>
+    <rect x="58" y="14" width="22" height="9" rx="3" fill="#b03030"/>
+    <path d="M80 18.5 h14" stroke="${C}" stroke-width="3"/>
+    <rect x="58" y="30" width="34" height="6" rx="1"/>`),
+  l_gpu: () => svg(100, 50, `
+    <rect x="4" y="8" width="90" height="30" rx="2"/>
+    <circle cx="30" cy="23" r="11" fill="${SHADE}"/><circle cx="66" cy="23" r="11" fill="${SHADE}"/>
+    <path d="M30 13 v20 M20 23 h20 M66 13 v20 M56 23 h20" stroke="${C}" stroke-width="1.6" opacity="0.7"/>
+    <path d="M14 38 v6 h40 v-6" fill="#c9b46a"/>
+    <path d="M14 40 h40" stroke="#c9b46a" stroke-width="4" stroke-dasharray="2 1.2"/>`),
+  l_scanner: () => svg(100, 50, `
+    <rect x="6" y="8" width="70" height="34" rx="6" fill="#e0e6ea"/>
+    <rect x="12" y="13" width="34" height="24" rx="2" fill="#1d3a4a"/>
+    <path d="M14 27 l6 0 3 -8 4 14 3 -6 h12" stroke="#5fe0a0" stroke-width="1.6" fill="none"/>
+    <circle cx="58" cy="20" r="4" fill="#3a7ab0"/><circle cx="58" cy="31" r="3" fill="#b03a3a"/>
+    <path d="M76 18 h14 q4 0 4 4 v6 q0 4 -4 4 h-14 z" fill="#b8c2c8"/>`),
+  l_battery: () => svg(100, 100, `
+    <rect x="14" y="14" width="14" height="10"/><rect x="72" y="14" width="14" height="10"/>
+    <rect x="8" y="24" width="84" height="62" rx="3"/>
+    <rect x="8" y="24" width="84" height="12" fill="${SHADE}"/>
+    <path d="M18 54 h10 M23 49 v10 M72 54 h10" stroke="#d9a441" stroke-width="3"/>
+    <rect x="34" y="46" width="32" height="20" fill="#d9a441" opacity="0.65"/>`),
+  l_fuel: () => svg(100, 100, `
+    <path d="M22 10 h30 l6 6 h22 v70 q0 6 -6 6 h-52 q-6 0 -6 -6 v-70 z" fill="#a02a2a"/>
+    <path d="M30 10 h18 v8 h-18 z" fill="${SHADE}"/>
+    <rect x="64" y="6" width="12" height="12" rx="2" fill="#555"/>
+    <path d="M24 34 L72 80 M72 34 L24 80" stroke="rgba(0,0,0,0.35)" stroke-width="5"/>
+    <path d="M22 28 h56" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>`),
+  l_radio: () => svg(100, 100, `
+    <path d="M70 34 L82 4" stroke="${C}" stroke-width="3"/>
+    <rect x="10" y="30" width="80" height="58" rx="4"/>
+    <rect x="18" y="40" width="34" height="16" fill="#2a3424"/>
+    <path d="M22 48 h26" stroke="#9fd06a" stroke-width="2" stroke-dasharray="3 2"/>
+    <circle cx="70" cy="48" r="9" fill="${SHADE}"/><circle cx="70" cy="48" r="3"/>
+    <path d="M18 66 h64 M18 72 h64 M18 78 h64" stroke="${SHADE}" stroke-width="3"/>`),
+  // boss-only valuables (src/bosses.js)
+  l_cmdkey: () => svg(50, 50, `
+    <path d="M14 4 Q25 14 36 4" fill="none" stroke="#9a9a90" stroke-width="1.6" stroke-dasharray="2 1.2"/>
+    <rect x="11" y="10" width="28" height="34" rx="3" fill="#2a2c2e"/>
+    <rect x="15" y="14" width="20" height="9" rx="1" fill="#8a1f1a"/>
+    <path d="M17 18.5 h16" stroke="#f0bf5c" stroke-width="1.2" stroke-dasharray="2 1.4"/>
+    <circle cx="25" cy="33" r="6" fill="none" stroke="#c9ced3" stroke-width="2"/>
+    <path d="M25 30 v6 M22 33 h6" stroke="#c9ced3" stroke-width="1.4"/>`),
+  l_optic: () => svg(100, 50, `
+    <rect x="6" y="12" width="70" height="26" rx="4" fill="#2c3338"/>
+    <rect x="12" y="17" width="26" height="16" rx="1.5" fill="#1a3a48"/>
+    <path d="M14 25 h22 M25 19 v12" stroke="#6ad0f0" stroke-width="1.2" opacity=".8"/>
+    <circle cx="25" cy="25" r="4" fill="none" stroke="#6ad0f0" stroke-width="1.2"/>
+    <path d="M44 18 h26 M44 23 h20 M44 28 h24 M44 33 h14" stroke="#c9b46a" stroke-width="1.6"/>
+    <path d="M76 18 h10 l8 4 v6 l-8 4 h-10 z" fill="#3c5a6a"/>
+    <circle cx="90" cy="25" r="2.4" fill="#9fe8ff"/>`),
+  // more boss loot (src/boss-roster.js, src/boss-raid.js)
+  l_kongo: () => svg(50, 50, `
+    <rect x="9" y="9" width="32" height="32" rx="4" fill="#2c2e2a"/>
+    <rect x="5" y="16" width="4" height="18" fill="#4a4c44"/><rect x="41" y="16" width="4" height="18" fill="#4a4c44"/>
+    <circle cx="25" cy="25" r="10" fill="#3a2a14"/><circle cx="25" cy="25" r="7" fill="#e0902a"/><circle cx="25" cy="25" r="3.2" fill="#ffe08a"/>
+    <path d="M13 13 l5 5 M37 13 l-5 5 M13 37 l5 -5 M37 37 l-5 -5" stroke="#c88a2a" stroke-width="1.6"/>`),
+  l_bossmedal: () => svg(50, 50, `
+    <path d="M17 3 L25 18 L33 3" fill="none" stroke="#8a1f1a" stroke-width="6"/>
+    <circle cx="25" cy="30" r="13" fill="#d9a441"/><circle cx="25" cy="30" r="9.5" fill="none" stroke="#7a5418" stroke-width="1.5"/>
+    <path d="M25 22 l2.4 5.2 5.6 .5 -4.2 3.7 1.3 5.5 -5.1 -3 -5.1 3 1.3 -5.5 -4.2 -3.7 5.6 -.5 z" fill="#7a5418"/>`),
+};
+
+function cashIcon() {
+  return svg(50, 50, `
+    <rect x="6" y="16" width="36" height="20" rx="2" fill="#4e6b3a" transform="rotate(-8 24 26)"/>
+    <rect x="8" y="18" width="36" height="20" rx="2" fill="#6b8f4e"/>
+    <rect x="22" y="18" width="6" height="20" fill="#d9c58a" opacity="0.9"/>
+    <text x="15" y="33" font-size="14" font-weight="700" fill="#1d2a14" font-family="sans-serif">₵</text>`);
+}
+
+function genericIcon() {
+  return svg(50, 50, `<rect x="10" y="12" width="30" height="26" rx="2"/><path d="M10 20 h30" stroke="${SHADE}" stroke-width="3"/>`);
+}
+
+// ---------------- weapon + attachments ----------------
+// Anchor points (icon units) of each mod slot, and the built-in parts a mod replaces.
+const STOCK_RE = /^\s*<path d=\"M[^\"]*Z\"\/>\s*<path d=\"M[^\"]*Z\" fill=\"[^\"]*\"\/>/;
+const WANCH = {
+  pistol: { W: 100, H: 50, rail: [50, 9], muz: [89, 14.5, 9], grip: null, mag: [24, 46], magBuiltin: null, sightBuiltin: null, stock: [14, 21, 8], tac: [70, 25, 'down'] },
+  smg: { W: 150, H: 100, rail: [68, 27], muz: [144, 41.25, 6], grip: [101, 52], mag: [86, 52], magBuiltin: '<path d="M80 52 h11 l3 33 h-11 z"/>', sightBuiltin: null, stock: [31, 34, 17], tac: [117, 47, 'down'], stockBuiltin: /^\s*<path d=\"M[^\"]*Z\"\/>\s*<path d=\"M[^\"]*Z\" fill=\"[^\"]*\"\/>/ },
+  rifle: { W: 200, H: 100, rail: [80, 31], muz: [196, 44.5, 9], grip: [143, 54], mag: [99, 57], magBuiltin: '<path d="M91 57 h16 l7 30 q0.5 2 -1.5 2.5 l-12 2 z"/>', sightBuiltin: `<path d="M66 20 h24 v11 h-24 z"/><circle cx="70" cy="25.5" r="3" fill="${SHADE}"/>`, stock: [42, 38, 19], tac: [130, 37, 'up'], stockBuiltin: /^\s*<path d=\"M[^\"]*Z\"\/>\s*<path d=\"M[^\"]*Z\" fill=\"[^\"]*\"\/>/ },
+  shotgun: { W: 200, H: 50, rail: [67, 12], muz: [196, 15.5, 5], grip: [131, 31], mag: [170, 22.5], magBuiltin: null, sightBuiltin: null, stock: [46, 14, 13], tac: [164, 25, 'down'], stockBuiltin: /^\s*<path d=\"M[^\"]*Z\"\/>\s*<path d=\"M[^\"]*Z\" fill=\"[^\"]*\"\/>/ },
+  dmr: { W: 250, H: 100, rail: [100, 38], muz: [246, 46.5, 12], grip: [162, 56], mag: [111, 59], magBuiltin: '<path d="M102 59 h18 v19 h-18 z"/>',
+    sightBuiltin: /<path d="M60 18 h12 v14 h-12 z"\/>[\s\S]*?<path d="M74 26 h54"[^>]*\/>/, stock: [55, 34, 24], tac: [180, 56, 'down'], stockBuiltin: /^\s*<path d=\"M[^\"]*Z\"\/>\s*<path d=\"M[^\"]*Z\" fill=\"[^\"]*\"\/>/ },  revolver: { W: 100, H: 50, rail: [60, 13], muz: [92, 16.5, 7], grip: null, mag: null, magBuiltin: null, sightBuiltin: null, stock: null, tac: [70, 25, 'down'] },
+  pdw: { W: 100, H: 100, rail: [48, 27], muz: [96, 41, 5], grip: [74, 47], mag: [43, 68], magBuiltin: '<path d="M37 68 h12 l1 22 h-12 z"/>', sightBuiltin: null, stock: [22, 33, 10], tac: [81, 47, 'down'], stockBuiltin: STOCK_RE },
+  battle: { W: 250, H: 100, rail: [95, 30], muz: [240, 44, 10], grip: [165, 54], mag: [108, 57], magBuiltin: '<path d="M100 57 h18 l3 24 h-18 z"/>', sightBuiltin: '<rect x="56" y="23" width="7" height="7"/>', stock: [50, 37, 19], tac: [178, 54, 'down'], stockBuiltin: STOCK_RE },
+  sniper: { W: 250, H: 100, rail: [100, 40], muz: [246, 48, 10], grip: [150, 56], mag: [98, 56], magBuiltin: '<path d="M90 56 h16 v9 h-16 z"/>',
+    sightBuiltin: /<path d="M64 22 h10 v14 h-10 z"\/>[\s\S]*?<rect x="116" y="33" width="6" height="7"\/>/, stock: [58, 40, 16], tac: [166, 56, 'down'], stockBuiltin: STOCK_RE },
+  lmg: { W: 250, H: 100, rail: [84, 21], muz: [242, 44.5, 10], grip: [156, 55], mag: null, magBuiltin: null, sightBuiltin: '<rect x="58" y="14" width="5" height="7"/>', stock: [48, 36, 22], tac: [172, 55, 'down'], stockBuiltin: STOCK_RE },
+  autoshot: { W: 200, H: 100, rail: [80, 29], muz: [194, 39, 8], grip: [140, 55], mag: null, magBuiltin: null, sightBuiltin: '<rect x="50" y="21" width="7" height="8"/>', stock: [44, 37, 19], tac: [152, 55, 'down'], stockBuiltin: STOCK_RE },
+};
+
+// ---------------- melee (tip to the right) ----------------
+const STEEL = '#c9ced3', BRASS = '#b8893c', HEAT = '#ff6a1a';
+const MELEE = {
+  knife: () => svg(100, 50, `
+    <rect x="6" y="19.5" width="31" height="11" rx="3"/><rect x="3" y="18.5" width="5" height="13" rx="1.5"/>
+    <path d="M12 21 v8 M18 21 v8 M24 21 v8 M30 21 v8" stroke="${SHADE}" stroke-width="1.4"/>
+    <rect x="37" y="14" width="4" height="22" rx="1"/>
+    <path d="M41 18 H82 Q90 19 96 24 Q86 31.5 70 31.5 H41 Z"/>
+    <path d="M42 29.5 H70 Q84 29.5 93 24.5" stroke="${STEEL}" stroke-width="1.2" fill="none" opacity=".7"/>`),
+  karambit: () => svg(100, 50, `
+    <circle cx="13" cy="25" r="7.5" fill="none" stroke="${C}" stroke-width="4"/>
+    <path d="M19 20 H48 V31 H19 Z"/>
+    <path d="M25 31 q2.5 -3 5 0 M32 31 q2.5 -3 5 0 M39 31 q2.5 -3 5 0" stroke="${SHADE}" stroke-width="1.4" fill="none"/>
+    <path d="M47 19 Q78 13 94 43 Q74 27 47 30 Z"/>
+    <path d="M49 28.5 Q74 26 92 41" stroke="#ff2a44" stroke-width="1.8" fill="none"/><path d="M22 21 H45" stroke="#ff2a44" stroke-width="1.2"/>`),
+  tanto: () => svg(100, 50, `
+    <rect x="5" y="19" width="34" height="12" rx="2"/>
+    <path d="M9 19 l5 12 M15 19 l5 12 M21 19 l5 12 M27 19 l5 12 M33 19 l5 12" stroke="${SHADE}" stroke-width="1.6"/>
+    <rect x="2" y="20" width="5" height="10" rx="1"/><rect x="38" y="16" width="4" height="18" rx="1"/>
+    <path d="M42 18.5 H90 L96 21.5 L88 31.5 H42 Z"/>
+    <path d="M44 21.5 H89" stroke="#9b5cff" stroke-width="1.3"/>
+    <path d="M42 30 H87.5 L94.5 22" stroke="#9b5cff" stroke-width="1.8" fill="none"/>`),
+  bowie: () => svg(100, 50, `
+    <rect x="6" y="18.5" width="32" height="13" rx="3" fill="#6b4428"/>
+    <circle cx="14" cy="25" r="1.6" fill="${BRASS}"/><circle cx="22" cy="25" r="1.6" fill="${BRASS}"/><circle cx="30" cy="25" r="1.6" fill="${BRASS}"/>
+    <rect x="2" y="17.5" width="6" height="15" rx="2" fill="${BRASS}"/><rect x="38" y="10" width="4" height="30" rx="1.5" fill="${BRASS}"/>
+    <path d="M42 16 H76 Q88 17 98 24.5 Q88 34 70 34 H42 Z"/>
+    <path d="M44 19.5 H74" stroke="#ffbe40" stroke-width="2.2"/>
+    <path d="M43 32 H70 Q86 32 95 25.5" stroke="${STEEL}" stroke-width="1.3" fill="none" opacity=".75"/>`),
+  machete: () => svg(150, 50, `
+    <rect x="6" y="18.5" width="38" height="13" rx="3"/>
+    <path d="M13 18.5 v13 M20 18.5 v13 M27 18.5 v13 M34 18.5 v13" stroke="${SHADE}" stroke-width="2"/>
+    <path d="M3 17 h6 v16 h-6 z"/><circle cx="8" cy="25" r="1.6" fill="${SHADE}"/>
+    <rect x="43" y="16" width="3.5" height="18" rx="1"/>
+    <path d="M47 19 L126 15 Q141 15 147 25 Q139 35 120 35 L47 31 Z"/>
+    <path d="M48 29.5 L120 33 Q136 33 144.5 26" stroke="${STEEL}" stroke-width="1.4" fill="none" opacity=".75"/><path d="M52 21 L122 18 M58 24.5 L110 23 M64 27.5 L92 27" stroke="#7ff0ff" stroke-width="1.1"/>`),
+  tomahawk: () => svg(100, 50, `
+    <rect x="4" y="25" width="82" height="7" rx="2" fill="#3a2e26"/>
+    <path d="M10 25 v7 M15 25 v7 M20 25 v7 M25 25 v7 M30 25 v7" stroke="#6d6450" stroke-width="2.6"/>
+    <rect x="2" y="24" width="5" height="9" rx="1.5"/>
+    <path d="M70 21 H86 L88 30 Q94 39 97 48 Q83 50 69 46 Q77 38 72 33 Z"/>
+    <path d="M73 21 H84 L78.5 4 Z"/>
+    <path d="M70.5 45 Q83 48.5 95.5 47" stroke="#ff6a1a" stroke-width="2.2" fill="none"/><path d="M76 30 l4 4 M80 37 l-3 4 M84 32 l3 5" stroke="#ff6a1a" stroke-width="1.2"/>`),
+  hotblade: () => svg(100, 50, `
+    <rect x="7" y="19.5" width="30" height="11" rx="2"/>
+    <rect x="13" y="19" width="2" height="12" fill="${HEAT}"/><rect x="21" y="19" width="2" height="12" fill="${HEAT}"/><rect x="29" y="19" width="2" height="12" fill="${HEAT}"/>
+    <path d="M2 21 l5 -2 v12 l-5 -2 z"/>
+    <path d="M36 13 L43 15 L43 35 L36 37 Z"/>
+    <path d="M43 17.5 L71 16.5 L97 24.5 L76 32 L43 32.5 Z"/>
+    <path d="M43 32.5 L76 32 L97 24.5 L71 16.5" stroke="${HEAT}" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
+    <path d="M46 24.6 H80" stroke="${HEAT}" stroke-width="1.6" opacity=".9"/>`),
+  // boss trophy breaching sledge (head to the right, striking face down, spike up)
+  sledge: () => svg(150, 50, `
+    <rect x="4" y="21" width="118" height="8" rx="2"/>
+    <path d="M10 21 v8 M15 21 v8 M20 21 v8 M25 21 v8 M30 21 v8" stroke="#6d6450" stroke-width="2.6"/>
+    <rect x="2" y="19.5" width="6" height="11" rx="1.5"/>
+    <rect x="62" y="21" width="5" height="8" fill="#8a3a22"/><rect x="80" y="21" width="5" height="8" fill="#8a3a22"/>
+    <rect x="116" y="9" width="26" height="30" rx="2"/>
+    <rect x="115" y="14" width="28" height="5" fill="#8a3a22"/>
+    <path d="M118 9 L129 1 L140 9 Z"/>
+    <rect x="114" y="38" width="30" height="9" rx="2" fill="${STEEL}" opacity=".85"/>`),
+};
+
+function weaponIcon(d, mods) {
+  const base = (WEAPON[d.model] || WEAPON[d.cls] || WEAPON.rifle)();
+  const A = WEAPON[d.model] ? WANCH[d.model] : WANCH[d.cls];
+  const list = mods ? Object.entries(mods).filter(([, m]) => m) : [];
+  if (!A || !list.length) return base;
+  let body = base.slice(base.indexOf('>') + 1, base.lastIndexOf('</svg>'));
+  const M = {};
+  for (const [slot, m] of list) M[slot] = def(m);
+  let over = '';
+  let maxX = A.W, maxY = A.H, minY = 0, minX = 0;
+  const ACC = '#5c6168';
+  // sight
+  if (M.sight) {
+    if (A.sightBuiltin) body = body.replace(A.sightBuiltin, '');
+    const [x, y] = A.rail;
+    if (M.sight.scope) {
+      const L = M.sight.model === 'scope8' ? 46 : 34, r = M.sight.model === 'scope8' ? 7 : 5.5;
+      over += `<rect x="${x - L / 2}" y="${y - 6}" width="${L}" height="6" fill="${ACC}"/>`
+        + `<rect x="${x - 10}" y="${y - 5}" width="4" height="5"/><rect x="${x + 6}" y="${y - 5}" width="4" height="5"/>`
+        + `<rect x="${x - L / 2}" y="${y - 12}" width="${L}" height="7" rx="3"/>`
+        + `<rect x="${x - L / 2 - 4}" y="${y - 8.5 - r}" width="9" height="${r * 2}" rx="2.5"/>`
+        + `<rect x="${x + L / 2 - 6}" y="${y - 8.5 - r - 1}" width="11" height="${r * 2 + 2}" rx="2.5"/>`
+        + `<rect x="${x + L / 2 + 3}" y="${y - 8.5 - r + 1}" width="2" height="${r * 2 - 2}" fill="#3d7fa6"/>`;
+      minY = Math.min(minY, y - 8.5 - r - 1);
+    } else if (M.sight.model === 'prism') {
+      over += `<rect x="${x - 11}" y="${y - 4}" width="22" height="4"/><rect x="${x - 9}" y="${y - 13}" width="16" height="9" rx="1.5"/><rect x="${x + 7}" y="${y - 12}" width="3" height="7" fill="#3d7fa6"/>`;
+    } else if (M.sight.model === 'holo') {
+      over += `<rect x="${x - 13}" y="${y - 4}" width="26" height="4"/><path d="M${x - 12} ${y - 4} V${y - 17} H${x + 12} V${y - 4}" fill="none" stroke="${C}" stroke-width="3"/>`
+        + `<circle cx="${x}" cy="${y - 10}" r="1.8" fill="#ff3a2a"/>`;
+    } else {
+      over += `<rect x="${x - 10}" y="${y - 4}" width="20" height="4"/><path d="M${x - 7} ${y - 4} V${y - 12} Q${x - 7} ${y - 16} ${x - 3} ${y - 16} H${x + 3} Q${x + 7} ${y - 16} ${x + 7} ${y - 12} V${y - 4}" fill="none" stroke="${C}" stroke-width="3"/>`
+        + `<circle cx="${x}" cy="${y - 9}" r="1.8" fill="#ff3a2a"/>`;
+    }
+  }
+  // muzzle device
+  if (M.muzzle) {
+    const [x, y, h] = A.muz;
+    if (M.muzzle.suppressed) {
+      const L = d.cls === 'pistol' ? 26 : 38, hh = Math.max(h * 1.5, 9);
+      over += `<rect x="${x - 2}" y="${y - hh / 2}" width="${L}" height="${hh}" rx="${hh * 0.3}"/>`
+        + `<path d="M${x + L * 0.3} ${y - hh / 2} v${hh} M${x + L * 0.55} ${y - hh / 2} v${hh} M${x + L * 0.8} ${y - hh / 2} v${hh}" stroke="${SHADE}" stroke-width="1.4"/>`;
+      maxX = Math.max(maxX, x + L);
+    } else {
+      const L = 14, hh = h * 1.3;
+      over += `<rect x="${x - 1}" y="${y - hh / 2}" width="${L}" height="${hh}"/><path d="M${x + 4} ${y - hh / 2} v${hh} M${x + 8} ${y - hh / 2} v${hh}" stroke="${SHADE}" stroke-width="1.6"/>`;
+      maxX = Math.max(maxX, x + L);
+    }
+  }
+  // foregrip
+  if (M.grip && A.grip) {
+    const [x, y] = A.grip;
+    over += M.grip.model === 'agrip'
+      ? `<path d="M${x - 12} ${y} H${x + 10} L${x + 3} ${y + 11} L${x - 7} ${y + 7} Z" fill="#8a7a58"/>`
+      : `<rect x="${x - 5}" y="${y - 1}" width="10" height="24" rx="3"/>`;
+    maxY = Math.max(maxY, y + 24);
+  }
+  // magazine
+  if (M.mag && A.mag) {
+    const [x, y] = A.mag;
+    if (M.mag.model === 'tube') {
+      over += `<rect x="${x - 2}" y="${y - 2.5}" width="22" height="5"/>`;
+    } else {
+      if (A.magBuiltin) body = body.replace(A.magBuiltin, '');
+      if (M.mag.model === 'drum') {
+        over += `<rect x="${x - 7}" y="${y}" width="14" height="10"/><circle cx="${x + 1}" cy="${y + 24}" r="17"/><circle cx="${x + 1}" cy="${y + 24}" r="6" fill="${SHADE}"/>`;
+        maxY = Math.max(maxY, y + 41);
+      } else {
+        const L = d.cls === 'pistol' ? 10 : 46, w = d.cls === 'pistol' ? 10 : 16;
+        over += `<path d="M${x - w / 2} ${y} h${w} l${L * 0.22} ${L} h-${w} z"/><path d="M${x - w / 2 + 2} ${y + L * 0.7} h${w - 2}" stroke="${SHADE}" stroke-width="1.5"/>`;
+        maxY = Math.max(maxY, y + L);
+      }
+    }
+  }
+  // stock
+  if (M.stock && A.stock) {
+    if (A.stockBuiltin) body = body.replace(A.stockBuiltin, '');
+    const [x, y, h] = A.stock;
+    const m = M.stock.model;
+    if (m === 'stk_pistol') {
+      over += `<path d="M${x} ${y + 2} L${x - 34} ${y + 1} M${x} ${y + h + 4} L${x - 34} ${y + h + 1}" stroke="${C}" stroke-width="3" fill="none"/><rect x="${x - 40}" y="${y - 3}" width="7" height="${h + 12}" rx="2"/>`;
+      minX = Math.min(minX, x - 40);
+    } else if (m === 'stk_adj') {
+      over += `<rect x="${x - 26}" y="${y + 3}" width="26" height="6"/><path d="M${x - 14} ${y} L${x - 38} ${y} L${x - 38} ${y + h + 10} L${x - 31} ${y + h + 10} L${x - 14} ${y + h - 2} Z" fill="#8a7a58"/><rect x="${x - 41}" y="${y - 1}" width="4" height="${h + 12}"/>`;
+      minX = Math.min(minX, x - 41);
+    } else if (m === 'stk_heavy') {
+      over += `<path d="M${x} ${y - 2} L${x - 42} ${y - 3} L${x - 42} ${y + h + 14} L${x - 30} ${y + h + 14} L${x - 15} ${y + h + 2} L${x} ${y + h + 2} Z"/><rect x="${x - 32}" y="${y - 8}" width="22" height="6"/><path d="M${x - 36} ${y + 4} L${x - 8} ${y + 4}" stroke="${SHADE}" stroke-width="3"/>`;
+      minX = Math.min(minX, x - 42); minY = Math.min(minY, y - 8); maxY = Math.max(maxY, y + h + 14);
+    } else {
+      over += `<path d="M${x} ${y} L${x - 38} ${y + 1} L${x - 38} ${y + h + 12} L${x - 30} ${y + h + 12} L${x - 16} ${y + h} L${x} ${y + h} Z"/><path d="M${x - 32} ${y + 6} L${x - 6} ${y + 5}" stroke="${SHADE}" stroke-width="2.5"/>`;
+      minX = Math.min(minX, x - 38); maxY = Math.max(maxY, y + h + 12);
+    }
+  }
+  // tactical device
+  if (M.tactical && A.tac) {
+    const [x, y, dir] = A.tac;
+    const m = M.tactical.model, w = m === 'combo' ? 22 : 18, h = m === 'combo' ? 9 : 7;
+    const ty0 = dir === 'up' ? y - h : y;
+    over += `<rect x="${x - w / 2}" y="${ty0}" width="${w}" height="${h}" rx="${m === 'light' ? 3 : 1.5}"/>`;
+    if (M.tactical.light) over += `<rect x="${x + w / 2 - 1}" y="${ty0 + 1}" width="2.5" height="${h - 2}" fill="#efe6c0"/>`;
+    if (M.tactical.laser) over += `<circle cx="${x + w / 2}" cy="${ty0 + (M.tactical.light ? h - 2 : h / 2)}" r="1.7" fill="#ff3a2a"/>`;
+    if (dir === 'up') minY = Math.min(minY, ty0); else maxY = Math.max(maxY, ty0 + h);
+  }
+  // shrink to keep everything inside the item's footprint
+  const spanX = maxX - minX, spanY = maxY - minY;
+  const sc = Math.min(1, A.W / spanX, A.H / spanY);
+  const tx = (A.W - spanX * sc) / 2 - minX * sc, ty = (A.H - spanY * sc) / 2 - minY * sc;
+  return svg(A.W, A.H, `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${sc.toFixed(4)})">${body}${over}</g>`);
+}
+
+/** SVG markup string for an item id / instance / def. */
+export function itemIcon(item) {
+  const d = typeof item === 'object' && item && !item.type ? def(item) : (typeof item === 'string' ? def(item) : item);
+  if (!d) return genericIcon();
+  switch (d.type) {
+    case 'weapon': return weaponThumbIcon(typeof item === 'object' ? item : null, d, weaponIcon(d, typeof item === 'object' ? item?.mods : null));
+    case 'melee': return (MELEE[d.model] || MELEE.knife)();
+    case 'ammo': return ammoIcon(d);
+    case 'armor': return armorIcon(d);
+    case 'helmet': return helmetIcon(d);
+    case 'backpack': return backpackIcon(d);
+    case 'rig': return rigIcon(d);
+    case 'mod': return modIcon(d);
+    case 'med': {
+      const key = Object.keys(MED).find((k) => def(k) === d);
+      return key ? MED[key]() : MED.m_band();
+    }
+    case 'loot': {
+      const key = Object.keys(LOOT).find((k) => def(k) === d);
+      return key ? LOOT[key]() : genericIcon();
+    }
+    case 'cash': return cashIcon();
+    case 'key': return keyIconSVG(d);
+    case 'case': return caseIconSVG(d);
+    case 'box': return boxIconSVG(d);
+    case 'throwable': return throwIcon(d);
+    default: return genericIcon();
+  }
+}
+
+/** Outline glyphs for empty equipment slots. */
+export function slotGlyph(slot) {
+  const map = { primary: WEAPON.rifle, secondary: WEAPON.pistol, melee: MELEE.knife, helmet: () => helmetIcon({ id: '' }), armor: () => armorIcon({ armorClass: 2 }), backpack: () => backpackIcon({ w: 2, h: 2 }), rig: () => rigIcon({ w: 2, h: 2, gw: 4, gh: 2 }) };
+  return (map[slot] || genericIcon)();
+}

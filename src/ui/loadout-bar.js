@@ -1,0 +1,141 @@
+// ============================================================
+// GREYZONE — loadout preset bar (装備セット) in the hideout loadout view.
+//  * Chip click = apply the preset in one click (stash first; missing items are bought only
+//    after a cost summary + uiConfirm). The chip of the preset you're wearing is lit.
+//  * ⚙ / ＋保存 open the manager: save current kit as new, rename, overwrite, delete.
+// Logic in src/loadouts.js. Hooked from InventoryUI (loadoutBarHTML / handleLoadoutBarClick).
+// ============================================================
+import { ITEMS } from '../items.js';
+import { SLOT_LABEL } from '../inventory.js';
+import { MAX_LOADOUTS, ensureLoadouts, saveLoadout, renameLoadout, deleteLoadout, applyLoadout, loadoutMatches, loadoutSummary } from '../loadouts.js';
+import { toast, uiConfirm, fmt, esc } from './inventory-ui.js';
+
+const nm = (id) => ITEMS[id]?.short || ITEMS[id]?.name || id;
+const WHAT = { gear: '装備', mod: 'パーツ', load: '装填弾', supply: 'リグ・ポケット', melee: '近接' };
+
+export function loadoutBarHTML(ui) {
+  if (ui.mode !== 'stash' || ui.view !== 'loadout' || !ui.profile) return '';
+  const p = ui.profile, list = ensureLoadouts(p);
+  const chips = list.map((lo, i) => {
+    const on = loadoutMatches(p, lo), sm = loadoutSummary(lo);
+    return `<button class="gz-lo-chip${on ? ' gz-on' : ''}" data-lo-apply="${esc(lo.id)}" title="${esc(`${lo.name}\n${sm.gear}${sm.supplies ? `\n${sm.supplies}` : ''}\nクリックで装備（不足分は確認後に購入）`)}"><i>${i + 1}</i><span>${esc(lo.name)}</span></button>`;
+  }).join('');
+  return `<div class="gz-lo">
+    <div class="gz-lo-h"><b>装備セット</b><em>LOADOUTS ${list.length}/${MAX_LOADOUTS}</em>
+      <button class="gz-lo-btn" data-lo-new ${list.length >= MAX_LOADOUTS ? 'disabled title="上限 — 管理から上書きできる"' : 'title="現在の装備をセットとして保存"'}>＋保存</button>
+      <button class="gz-lo-btn" data-lo-manage title="名前変更・上書き・削除">管理</button></div>
+    <div class="gz-lo-chips">${chips || '<span class="gz-lo-none">今の装備（武器・パーツ・弾・リグの中身・近接）を保存し、ワンクリックで揃え直せる</span>'}</div>
+  </div>`;
+}
+
+/** Root click delegation. Returns true when handled. */
+export function handleLoadoutBarClick(e, ui) {
+  const t = e.target.closest('[data-lo-apply], [data-lo-new], [data-lo-manage]');
+  if (!t || t.disabled || !ui.root.contains(t)) return false;
+  if (t.dataset.loApply) applyPreset(ui, t.dataset.loApply);
+  else if (t.hasAttribute('data-lo-new')) openManager(ui, true);
+  else openManager(ui, false);
+  return true;
+}
+
+/** Plan → (confirm if anything must be bought / can't be had) → apply. */
+export async function applyPreset(ui, id) {
+  const p = ui.profile, lo = ensureLoadouts(p).find((l) => l.id === id);
+  if (!lo || ui._loBusy) return false;
+  if (loadoutMatches(p, lo)) { toast(`「${lo.name}」を装備済み`, 'info'); return true; }
+  const plan = applyLoadout(p, lo, { dry: true });
+  if (plan.bought.length || plan.skipped.length) {
+    ui._loBusy = true;
+    const ask = uiConfirm(`「${lo.name}」を装備しますか？`, {
+      title: '装備セットの適用', titleEn: 'APPLY LOADOUT',
+      ok: plan.cost ? `購入して装備 ₵ ${fmt(plan.cost)}` : '装備する',
+      sub: ' ',
+    });
+    // rich summary inside the shared confirm dialog
+    const box = [...document.querySelectorAll('.gz-modal-wrap .gz-modal')].pop();
+    box?.classList.add('gz-lo-confirm');
+    const sub = box?.querySelector('.gz-modal-sub');
+    if (sub) sub.innerHTML = summaryHTML(plan, p);
+    const ok = await ask;
+    ui._loBusy = false;
+    if (!ok) return false;
+  }
+  const r = applyLoadout(p, lo);
+  if (r.error) { toast('装備セットの適用に失敗 — 元の状態に戻した', 'bad'); ui.changed(); return false; }
+  ui.sfx(r.cost ? 'buy' : 'zip');
+  toast(`「${lo.name}」を装備${r.cost ? `  購入 −₵ ${fmt(r.cost)}` : ''}`, 'good');
+  if (r.skipped.length) toast(`揃わなかった物 ${r.skipped.length}件：${r.skipped.slice(0, 3).map((s) => nm(s.id)).join('・')}${r.skipped.length > 3 ? ' …' : ''}`, 'warn');
+  if (r.toMail) toast(`倉庫が満杯 — ${r.toMail}点を拠点の受取箱へ送った`, 'warn');
+  ui.changed();
+  return true;
+}
+
+function summaryHTML(plan, p) {
+  const buy = plan.bought.map((b) => `<li><span>${esc(nm(b.id))}${b.n > 1 ? ` ×${b.n}` : ''}<small>${WHAT[b.what] || ''}</small></span><b>₵ ${fmt(b.cost)}</b></li>`).join('');
+  const skip = plan.skipped.map((s) => `<li class="gz-lo-skip"><span>${esc(nm(s.id))}${s.n > 1 ? ` ×${s.n}` : ''}</span><b>${esc(s.why)}</b></li>`).join('');
+  return `${buy ? `<div class="gz-lo-sum-h">倉庫にない物を購入<em>BUY</em></div><ul class="gz-lo-sum">${buy}<li class="gz-lo-tot"><span>合計（所持 ₵ ${fmt(p.money)}）</span><b>₵ ${fmt(plan.cost)}</b></li></ul>` : ''}
+    ${skip ? `<div class="gz-lo-sum-h gz-lo-bad">揃えられない物（スキップ）<em>SKIPPED</em></div><ul class="gz-lo-sum">${skip}</ul>` : ''}
+    <div class="gz-lo-sum-note">倉庫にある物を優先して使用。外した装備は倉庫へ戻る。</div>`;
+}
+
+// ------------------------------------------------------------ manager modal
+function openManager(ui, focusNew) {
+  document.querySelector('.gz-lo-mgr-wrap')?.remove();
+  const p = ui.profile;
+  const wrap = document.createElement('div');
+  wrap.className = 'gz-modal-wrap gz-lo-mgr-wrap';
+  const render = () => {
+    const list = ensureLoadouts(p), full = list.length >= MAX_LOADOUTS;
+    const rows = list.map((lo, i) => {
+      const sm = loadoutSummary(lo);
+      return `<div class="gz-lo-row" data-id="${esc(lo.id)}">
+        <i>${i + 1}</i>
+        <div class="gz-lo-row-m"><input type="text" maxlength="16" value="${esc(lo.name)}" data-lo-rename><small>${esc(sm.gear || '—')}</small><small>${esc(sm.supplies || '')}${lo.melee ? ` ・ ${esc(SLOT_LABEL.melee)}: ${esc(nm(lo.melee))}` : ''}</small></div>
+        <button class="gz-btn" data-lo-ow>上書き</button><button class="gz-btn gz-btn-danger" data-lo-del>削除</button></div>`;
+    }).join('');
+    wrap.innerHTML = `<div class="gz-modal gz-lo-mgr">
+      <div class="gz-modal-title">装備セット<em>LOADOUT PRESETS</em><button class="gz-lo-x" data-lo-close>✕</button></div>
+      <div class="gz-lo-new"><input type="text" maxlength="16" data-lo-name placeholder="セット名（例：近距離・狙撃）" value="セット${list.length + 1}" ${full ? 'disabled' : ''}>
+        <button class="gz-btn gz-btn-primary" data-lo-save ${full ? 'disabled' : ''}>${full ? `上限 ${MAX_LOADOUTS}` : '現在の装備を保存'}</button></div>
+      <div class="gz-lo-list">${rows || '<div class="gz-lo-none">保存されたセットはない</div>'}</div>
+      <div class="gz-modal-sub">保存内容：各スロットの装備・パーツ・スキン・弾種と装填数、リグ／ポケットの中身と配置、近接武器。</div>
+    </div>`;
+  };
+  const close = () => { wrap.remove(); window.removeEventListener('keydown', onKey, true); ui.changed(); };
+  const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.gz-modal-wrap:not(.gz-lo-mgr-wrap)')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('[data-lo-name]')) wrap.querySelector('[data-lo-save]')?.click();
+    if (e.key === 'Enter' && e.target.matches('[data-lo-rename]')) e.target.blur();
+    e.stopPropagation();   // typing must not reach game / inventory hotkeys
+  });
+  wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
+  wrap.addEventListener('change', (e) => {
+    const inp = e.target.closest('[data-lo-rename]');
+    if (!inp) return;
+    const id = inp.closest('[data-id]').dataset.id, v = inp.value.trim();
+    if (v) { renameLoadout(p, id, v); ui.opts.onChange?.(); toast('名前を変更', 'info'); } else render();
+  });
+  wrap.addEventListener('click', async (e) => {
+    if (e.target === wrap || e.target.closest('[data-lo-close]')) { close(); return; }
+    if (e.target.closest('[data-lo-save]')) {
+      const name = wrap.querySelector('[data-lo-name]')?.value.trim() || `セット${ensureLoadouts(p).length + 1}`;
+      if (saveLoadout(p, name)) { ui.sfx('itemDrop'); toast(`「${name}」を保存`, 'good'); ui.opts.onChange?.(); render(); }
+      return;
+    }
+    const row = e.target.closest('[data-id]');
+    if (!row) return;
+    const lo = ensureLoadouts(p).find((l) => l.id === row.dataset.id);
+    if (!lo) return;
+    if (e.target.closest('[data-lo-ow]')) {
+      if (!(await uiConfirm(`「${lo.name}」を現在の装備で上書きしますか？`, { title: '上書き保存', titleEn: 'OVERWRITE' }))) return;
+      saveLoadout(p, lo.name, lo.id); ui.sfx('itemDrop'); toast(`「${lo.name}」を上書き`, 'good'); ui.opts.onChange?.(); render();
+    } else if (e.target.closest('[data-lo-del]')) {
+      if (!(await uiConfirm(`「${lo.name}」を削除しますか？`, { title: '装備セットの削除', titleEn: 'DELETE', danger: true, ok: '削除' }))) return;
+      deleteLoadout(p, lo.id); toast(`「${lo.name}」を削除`, 'info'); ui.opts.onChange?.(); render();
+    }
+  });
+  render();
+  window.addEventListener('keydown', onKey, true);
+  document.body.appendChild(wrap);
+  if (focusNew) { const i = wrap.querySelector('[data-lo-name]'); i?.focus(); i?.select(); }
+}

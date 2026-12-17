@@ -1,0 +1,117 @@
+// ============================================================
+// GREYZONE — gear insurance ("保険").
+// Before deploying the player may insure equipped weapons / armor /
+// helmet / rig / backpack for a fee. Every insured item that does not
+// come home (death, MIA, or simply left behind in the raid) is rolled
+// against the return chance; returned items arrive in the base mailbox
+// either after the next raid or immediately (comms room).
+// Rules:
+//  - Returned in the condition at deploy time, WITH attached weapon mods,
+//    but WITHOUT loaded ammo and WITHOUT backpack/rig contents.
+//  - Coverage is for one raid only (pay again each deploy).
+//  - Items picked up during the raid are never insured.
+// State: profile.insurance = { auto:{slot:bool}, policy, claims:[] } (plain JSON).
+// ============================================================
+import { def } from './items.js';
+import { SLOTS, itemValue, serializeItem, deserializeItem } from './inventory.js';
+import { baseLevel, mailPush, medbayAfterRaid, syncBase } from './base.js';
+
+// Policies are only honoured within the browser session that bought them:
+// a page reload mid-raid restores the pre-raid save (gear intact), so a stale
+// policy must never pay out.
+// (kept on globalThis so duplicate module instances — e.g. dev hot reload — agree on it)
+const SESSION = (globalThis.__gzInsSession ??= Math.random().toString(36).slice(2));
+
+const FEE = [0.10, 0.08, 0.06];
+const CHANCE = [0.70, 0.75, 0.90];
+const DELAY = [1, 0, 0];         // raids until the claim reaches the mailbox
+
+export function ensureIns(p) {
+  let s = p.insurance;
+  if (!s || typeof s !== 'object') s = p.insurance = {};
+  if (!s.auto || typeof s.auto !== 'object') s.auto = {};
+  if (!Array.isArray(s.claims)) s.claims = [];
+  s.policy ??= null;
+  return s;
+}
+
+export function insTerms(p) {
+  const lv = baseLevel(p, 'intel');
+  return { fee: FEE[lv] ?? FEE[0], chance: CHANCE[lv] ?? CHANCE[0], delay: DELAY[lv] ?? 1 };
+}
+
+/** Insured snapshot of an equipped item: same item, no loaded ammo, empty container. */
+function snapshot(it) {
+  const o = serializeItem(it);
+  if (o.loaded !== undefined) o.loaded = 0;
+  if (o.grid) o.grid = { ...o.grid, items: [] };
+  delete o.ins;
+  return o;
+}
+
+/** Value covered by insurance (item + attached mods; no ammo, no container contents). */
+export function insuredValue(it) {
+  const s = deserializeItem(snapshot(it));
+  return s ? itemValue(s) : 0;
+}
+export function insFee(p, it) { return Math.max(100, Math.round(insuredValue(it) * insTerms(p).fee / 10) * 10); }
+
+/** Insurable equipped slots for the deploy dialog. */
+export function insurableSlots(p) {
+  return SLOTS.filter((s) => p.equip[s]).map((s) => ({ slot: s, item: p.equip[s], fee: insFee(p, p.equip[s]), value: insuredValue(p.equip[s]) }));
+}
+
+/** Buy coverage for `slots` (called at deploy). Returns the fee charged or -1 when funds are short. */
+export function buyPolicy(p, slots) {
+  const s = ensureIns(p);
+  const rows = insurableSlots(p).filter((r) => slots.includes(r.slot));
+  const total = rows.reduce((a, r) => a + r.fee, 0);
+  for (const sl of SLOTS) if (p.equip[sl]) s.auto[sl] = slots.includes(sl);
+  if (!rows.length) { s.policy = null; return 0; }
+  if (p.money < total) return -1;
+  p.money -= total;
+  s.policy = { token: SESSION, t: Date.now(), items: rows.map((r) => ({ uid: r.item.uid, slot: r.slot, snap: snapshot(r.item) })) };
+  return total;
+}
+
+/**
+ * Settle the active policy after a raid. `carried` = items the player still owns
+ * from the raid (after gear loss). Returns a summary for the result screen.
+ */
+export function settleInsurance(p, carried) {
+  const s = ensureIns(p);
+  const terms = insTerms(p);
+  const out = { returned: [], lost: [], queued: [], arrived: [] };
+  // 1) older claims tick down one raid and may arrive now
+  for (const c of s.claims) c.left = (c.left | 0) - 1;
+  for (const c of s.claims.filter((c) => c.left <= 0)) {
+    const it = deserializeItem(c.item);
+    if (it) { mailPush(p, it, 'ins'); out.arrived.push(it.id); }
+  }
+  s.claims = s.claims.filter((c) => c.left > 0);
+  // 2) the policy for this raid
+  const pol = s.policy;
+  s.policy = null;
+  if (!pol || pol.token !== SESSION) return out;
+  const have = new Set(carried.map((it) => it.uid));
+  for (const e of pol.items) {
+    if (have.has(e.uid)) continue;                           // came home: nothing to claim
+    const it = deserializeItem(e.snap);
+    if (!it) continue;
+    if (Math.random() < terms.chance) {
+      if (terms.delay <= 0) { mailPush(p, it, 'ins'); out.returned.push(it.id); }
+      else { s.claims.push({ item: serializeItem(it), left: terms.delay, slot: e.slot }); out.queued.push(it.id); }
+    } else out.lost.push(it.id);
+  }
+  return out;
+}
+
+/** Single post-raid hook for base + insurance (called from Game.endRaid after gear loss). */
+export function afterRaid(p, status, carried) {
+  let ins = null, med = [];
+  try { ins = settleInsurance(p, carried); } catch (e) { console.error(e); }
+  try { med = medbayAfterRaid(p); syncBase(p); } catch (e) { console.error(e); }
+  return { status, ins, med };
+}
+
+export const itemName = (id) => def(id)?.name || id;

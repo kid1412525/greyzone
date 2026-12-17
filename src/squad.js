@@ -1,0 +1,557 @@
+// ============================================================
+// GREYZONE — hireable AI squadmates (味方AI部隊).
+// Up to 2 contractors per raid, hired in the deploy dialog (src/ui/squad-ui.js) and paid at raid start.
+// In raid they are regular Bots (src/bots.js) of faction 'player' — so enemies perceive / hear / shoot them,
+// they never target the player, and their bullets pass through the player (main.js fireBullet) — steered by
+// an AllyCtl through the `bot.ctl` hook (same mechanism as the boss squads in src/bosses.js).
+// Orders: follow (追従) / hold (待機) / move to the crosshair point (指定地点). The medic patches you up when
+// it is quiet. Allies that are alive near you when you extract bring back a small share of loot.
+// Dead allies drop nothing (contract gear) and never count as player kills; their kills don't count for tasks.
+// ============================================================
+import * as THREE from 'three';
+import { KINDS } from './bots.js';
+import { generateLoot, newItem } from './inventory.js';
+import { ITEMS } from './items.js';
+import { playerLevel } from './progress.js';
+import { bindKey } from './settings.js';
+import { clamp, rand, pick } from './utils.js';
+import { terrainH } from './terrain.js';
+
+const MAX_HIRE = 2;
+const STORE = 'greyzone_squad';
+const ALLY_COL = '#6fd3c8';
+
+// ---------------------------------------------------------------- roster (original contractors)
+// K: bot kind definition registered into bots.js KINDS as `ally_<id>`.
+export const ROSTER = {
+  rookie: {
+    callsign: '雛鳥', en: 'FLEDGLING', role: '新兵', roleEn: 'ROOKIE', tier: 1, price: 9000, lv: 1,
+    desc: '安価な見習い。装備は軽く腕も未熟だが、弾除けにはなる。',
+    K: { weapons: [['w_vk5', 3], ['w_s12', 2], ['w_px9', 1]], armor: [['ar_soft', 3], ['ar_inner', 1]], helmet: [['hm_bump', 1]], aim: 0.05, react: [0.45, 0.8], view: 40, hp: 1, burst: [1, 3], courage: 0.5, color: 0x55584a, pants: 0x3a3c34 },
+  },
+  assault: {
+    callsign: '疾風', en: 'GALE', role: '突撃手', roleEn: 'ASSAULT', tier: 2, price: 38000, lv: 3,
+    desc: '前に出て撃ち合う突撃要員。カービンと板入りベスト。',
+    K: { weapons: [['w_kr556', 4], ['w_rx9', 1]], armor: [['ar_plate', 2], ['ar_patrol', 1]], helmet: [['hm_ball', 1]], aim: 0.032, react: [0.3, 0.55], view: 50, hp: 1.15, burst: [3, 6], courage: 0.85, color: 0x3c4436, pants: 0x2c3128 },
+  },
+  medic: {
+    callsign: '白樺', en: 'BIRCH', role: '衛生兵', roleEn: 'MEDIC', tier: 2, price: 45000, lv: 5,
+    desc: '戦闘が止むと駆け寄って治療・止血してくれる（治療量に上限あり）。', medic: 260,
+    K: { weapons: [['w_rx9', 2], ['w_vk5', 1]], armor: [['ar_patrol', 2], ['ar_soft', 1]], helmet: [['hm_ball', 1]], aim: 0.038, react: [0.35, 0.6], view: 46, hp: 1.1, burst: [2, 4], courage: 0.6, color: 0x4a4e44, pants: 0x34372f },
+  },
+  marksman: {
+    callsign: '梟', en: 'OWL', role: '狙撃手', roleEn: 'MARKSMAN', tier: 3, price: 72000, lv: 10,
+    desc: '遠距離の精密射撃。視界が広く、敵を先に見つける。',
+    K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.0, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
+  },
+  gunner: {
+    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', roleEn: 'GUNNER', tier: 4, price: 115000, lv: 18,
+    desc: '軽機関銃と重装甲。制圧射撃で敵を釘付けにする。',
+    K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 2], ['ar_assault', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.026, react: [0.25, 0.45], view: 55, hp: 1.35, burst: [6, 12], courage: 1, color: 0x33372f, pants: 0x262922 },
+  },
+};
+export const ROSTER_ORDER = ['rookie', 'assault', 'medic', 'marksman', 'gunner'];
+export const TIER_LABEL = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
+for (const [id, r] of Object.entries(ROSTER)) {
+  KINDS['ally_' + id] = { name: `「${r.callsign}」`, faction: 'player', head: 0x8a6c55, hat: 'helmet', ...r.K };
+}
+
+// ---------------------------------------------------------------- hire list (persisted, per raid)
+export function hiredList() {
+  try { const v = JSON.parse(localStorage.getItem(STORE) || '[]'); return Array.isArray(v) ? v.filter((id) => ROSTER[id]).slice(0, MAX_HIRE) : []; } catch (e) { return []; }
+}
+export function setHired(list) { try { localStorage.setItem(STORE, JSON.stringify(list.filter((id) => ROSTER[id]).slice(0, MAX_HIRE))); } catch (e) { /* */ } }
+export const hireCost = (list = hiredList()) => list.reduce((s, id) => s + (ROSTER[id]?.price || 0), 0);
+export { MAX_HIRE };
+
+// ---------------------------------------------------------------- look
+const MAT = new Map();
+const mat = (c, e = 0) => { const k = c + ':' + e; if (!MAT.has(k)) MAT.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: e ? c : 0, emissiveIntensity: e })); return MAT.get(k); };
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+function decorate(b) {
+  const { torso, head } = b.m;
+  const band = (parent, x, y, z, sx, sy, sz, e = 0) => { const o = new THREE.Mesh(BOX, mat(0x4fb8ac, e)); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
+  band(torso, 0.2, 0.46, 0.0, 0.05, 0.07, 0.16);      // left shoulder IFF patch
+  band(torso, -0.2, 0.46, 0.0, 0.05, 0.07, 0.16);
+  band(head, 0, 0.2, -0.1, 0.06, 0.04, 0.06, 1.6);   // helmet IR strobe (glows)
+}
+
+// ---------------------------------------------------------------- movement helper (own path, independent of bot.path)
+function steer(b, st, x, z, speed, dt) {
+  const nav = b.mgr.nav;
+  const dx = x - b.pos.x, dz = z - b.pos.z, d = Math.hypot(dx, dz);
+  if (d < 0.5) { st.path = null; return true; }
+  if (nav.lineWalkable(b.pos.x, b.pos.z, x, z)) { st.path = null; b.moveDir = { x: dx / d, z: dz / d, speed }; return false; }
+  st.repath = (st.repath || 0) - dt;
+  if (!st.path || st.repath <= 0 || Math.hypot((st.goal?.x ?? 1e9) - x, (st.goal?.z ?? 1e9) - z) > 3) {
+    st.path = nav.findPath(b.pos.x, b.pos.z, x, z, 4000); st.pathI = 1; st.repath = 1.0; st.goal = { x, z };
+  }
+  if (!st.path) { b.moveDir = null; return false; }
+  while (st.pathI < st.path.length) {
+    const p = st.path[st.pathI];
+    const px = p.x - b.pos.x, pz = p.z - b.pos.z, pd = Math.hypot(px, pz);
+    if (pd < 0.6) { st.pathI++; continue; }
+    b.moveDir = { x: px / pd, z: pz / pd, speed };
+    return false;
+  }
+  st.path = null; b.moveDir = null;
+  return true;
+}
+
+const CALM = new Set(['patrol', 'idle', 'alert', 'search']);
+const FIGHT = new Set(['combat', 'cover']);
+// formation slots behind the player: side (+ = right), back
+const SLOTS = [{ s: -2.3, b: 2.4 }, { s: 2.3, b: 2.4 }];
+const STATE_LABEL = { follow: '追従', hold: '待機', move: '移動', fight: '交戦', heal: '治療中', dead: '戦死', out: '脱出' };
+
+// ---------------------------------------------------------------- per-ally controller
+class AllyCtl {
+  constructor(dir, member, slot) { this.dir = dir; this.mem = member; this.slot = slot; this.st = {}; this.heardT = -99; this.holdPt = null; this.arrived = false; }
+
+  anchor(b) {
+    const D = this.dir, P = D.game.player, nav = b.mgr.nav;
+    let x, z;
+    if (D.order === 'hold' && this.holdPt) { x = this.holdPt.x; z = this.holdPt.z; }
+    else if (D.order === 'move' && D.movePt) { x = D.movePt.x + (this.slot.s > 0 ? 1.6 : -1.6); z = D.movePt.z + (this.slot.s > 0 ? 0.8 : -0.8); }
+    else {
+      const h = D.heading, fx = -Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h);
+      x = P.pos.x + rx * this.slot.s - fx * this.slot.b; z = P.pos.z + rz * this.slot.s - fz * this.slot.b;
+      if (!nav.walkable(x, z) || !nav.lineWalkable(P.pos.x, P.pos.z, x, z)) { x = P.pos.x - fx * 1.8; z = P.pos.z - fz * 1.8; }
+    }
+    if (!nav.walkable(x, z)) { const k = nav.nearestWalkable(x, z, 8); if (k >= 0) { const c = nav.center(k); x = c.x; z = c.z; } }
+    return { x, z };
+  }
+
+  update(b, dt, tgt) {
+    const D = this.dir, g = D.game, P = g.player;
+    if (g.state !== 'raid' && g.state !== 'dying') return undefined;
+    if (CALM.has(b.state)) b.setState('squad');
+    const A = this.anchor(b);
+    const dA = Math.hypot(A.x - b.pos.x, A.z - b.pos.z);
+    this.mem.status = D.order;
+    if (FIGHT.has(b.state)) {
+      this.mem.status = 'fight';
+      const since = g.time - b.lastSeenT;
+      if (!b.visible && since > 2.5) {
+        // lost contact: don't chase across the map — hold, then regroup
+        b.path = null;
+        if (since > 7 || dA > (D.order === 'hold' ? 4 : 16)) { b.setState('squad'); b.awareness = 0.5; return undefined; }
+        b.moveDir = null;
+        return b.lastSeen || undefined;
+      }
+      // leash: keep near the anchor while fighting
+      if (D.order === 'hold') {
+        if (dA > 2.5) steer(b, this.st, A.x, A.z, 2.6, dt); else b.moveDir = null;
+        b.wantCrouch = true;
+      } else if (dA > (D.order === 'move' ? 12 : 22)) steer(b, this.st, A.x, A.z, 3.8, dt);
+      return undefined;
+    }
+    if (b.state !== 'squad') return undefined;
+    // ---- calm: medic duty, formation, watch sounds
+    if (this.mem.medic != null && this.medic(b, dt)) return this.healFace;
+    if (b.lastSeen && b.lastSeenT !== this.heardT && g.time - b.lastSeenT < 6) { this.heardT = b.lastSeenT; this.lookT = 3; this.look = { ...b.lastSeen }; }
+    this.lookT = (this.lookT || 0) - dt;
+    let face = this.lookT > 0 ? this.look : null;
+    if (D.order === 'follow' && dA > 70 && D.teleport(b, A)) return null;
+    if (dA > 1.0) {
+      const sp = D.order === 'follow' ? clamp(dA * 0.9, 1.3, dA > 6 ? 5.0 : 3.4) : clamp(dA, 1.3, 4.2);
+      steer(b, this.st, A.x, A.z, sp, dt);
+      this.arrived = false;
+      if (b.moveDir && !face) return null;
+    } else {
+      b.moveDir = null;
+      if (D.order === 'move' && !this.arrived) { this.arrived = true; D.onArrive(this); }
+      if (!face) {
+        // watch our sector: outward from the player's heading
+        const la = D.heading + Math.PI + (this.slot.s > 0 ? -1.0 : 1.0) * (D.order === 'follow' ? 0.5 : 1.3);
+        face = { x: b.pos.x - Math.sin(la) * 6, z: b.pos.z - Math.cos(la) * 6 };
+      }
+    }
+    return face;
+  }
+
+  /** Medic: walk to the most hurt squad member (player first) when it's quiet and heal them. */
+  medic(b, dt) {
+    const D = this.dir, g = D.game, P = g.player, mem = this.mem;
+    if (mem.medic <= 0 || D.hotT > 0 || D.order === 'move') { this.healing = null; return false; }
+    const need = (h) => h.bleeding || h.total < h.max - 6;
+    let who = null;
+    if (P.alive && need(P.health) && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 30) who = P;
+    else for (const m of D.members) if (m.bot && m.bot.alive && m.bot !== b && need(m.bot.health) && m.bot.pos.distanceTo(b.pos) < 30) { who = m.bot; break; }
+    if (!who) { if (this.healing) { this.healing = null; D.radio(mem, '処置完了。'); } return false; }
+    if (this.healing !== who) { this.healing = who; this.healAcc = 0; D.radio(mem, who === P ? '治療する、動くな。' : `${who.name}の手当てをする。`); }
+    const d = Math.hypot(who.pos.x - b.pos.x, who.pos.z - b.pos.z);
+    this.healFace = { x: who.pos.x, z: who.pos.z, y: who.pos.y + 0.9 };
+    if (d > 1.7) { steer(b, this.st, who.pos.x, who.pos.z, clamp(d, 1.5, 4.6), dt); return true; }
+    b.moveDir = null;
+    mem.status = 'heal';
+    const H = who.health, amt = Math.min(mem.medic, 14 * dt);
+    const used = H.heal(amt);
+    mem.medic -= Math.max(used, amt * 0.25);
+    this.healAcc += dt;
+    if (H.bleeding && this.healAcc > 1.0) { H.bleeding = false; mem.medic -= 10; }
+    if (this.healAcc > 0.9 && !this.sndT) { this.sndT = 1; g.audio.sfx('bandage', { pos: who.pos, volume: 0.7 }); }
+    if (this.healAcc > 4) { this.healAcc = 0.6; this.sndT = 0; }
+    if (mem.medic <= 0) D.radio(mem, '医療品が尽きた！');
+    return true;
+  }
+
+  onDeath(b, attacker) {
+    const D = this.dir, g = D.game, P = g.player, mem = this.mem;
+    mem.status = 'dead'; mem.dead = true;
+    if (attacker === P) { g.hud.toast(`味方を殺害した — ${mem.r.role}${b.name}（契約料は返金されない）`, 'bad'); }
+    else g.hud.toast(`味方が倒れた — ${mem.r.role}${b.name}${attacker?.name ? `（${attacker.name}）` : ''}`, 'warn');
+    g.hud.killFeed(`✚ ${b.name} 戦死`);
+  }
+}
+
+// ---------------------------------------------------------------- director (game.squad)
+export class SquadDirector {
+  constructor(game) {
+    this.game = game;
+    this.members = [];
+    this.order = 'follow';
+    this.heading = 0;
+    this.movePt = null;
+    this.hotT = 0;
+    this.el = null;
+    this.radioT = 0;
+    this.ffT = 0;
+    // allies' kills show in the kill feed (they never count as player kills: main.js only counts attacker === player)
+    const orig = game.onBotKilled.bind(game);
+    game.onBotKilled = (bot, attacker, part) => {
+      orig(bot, attacker, part);
+      if (attacker?.ally && bot && !bot.ally) {
+        const m = this.members.find((x) => x.bot === attacker);
+        if (m) m.kills++;
+        game.hud?.killFeed?.(`${attacker.name} が ${bot.name} を倒した`);
+      }
+    };
+  }
+
+  get alive() { return this.members.filter((m) => m.bot?.alive); }
+
+  /** startRaid hook (after the map population): charge the contracts and spawn allies next to the player. */
+  onRaidStart() {
+    const g = this.game, P = g.profile, pl = g.player;
+    this.clearFx();
+    this.members = []; this.order = 'follow'; this.movePt = null; this.hotT = 0; this.result = null;
+    this.heading = pl.yaw;
+    if (g.scavRun) { this.ensureEl(); this.renderPanel(); return; }   // scavenger runs (src/scav.js) go solo
+    const lv = playerLevel(P);
+    let i = 0;
+    for (const id of hiredList()) {
+      const r = ROSTER[id];
+      if (lv < r.lv) { g.hud.toast(`${r.role}「${r.callsign}」は Lv.${r.lv} から雇用可能`, 'warn'); continue; }
+      if (P.money < r.price) { g.hud.toast(`資金不足：${r.role}「${r.callsign}」を雇えなかった`, 'warn'); continue; }
+      const slot = SLOTS[i % SLOTS.length];
+      const h = pl.yaw, fx = -Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h);
+      const b = g.bots.spawn('ally_' + id, pl.pos.x + rx * slot.s - fx * slot.b, pl.pos.z + rz * slot.s - fz * slot.b, { x: pl.pos.x, z: pl.pos.z });
+      if (!b) continue;
+      P.money -= r.price;
+      i++;
+      const mem = { id, r, bot: b, status: 'follow', dead: false, kills: 0, medic: r.medic ?? null };
+      this.setupBot(b, mem, slot);
+      this.members.push(mem);
+    }
+    if (this.members.length) {
+      P.save();
+      setTimeout(() => this.radio(this.members[0], `${this.members.length > 1 ? '部隊' : '単独'}合流、指示を待つ。`), 1800);
+    }
+    this.ensureEl();
+    this.renderPanel(true);
+  }
+
+  setupBot(b, mem, slot) {
+    const g = this.game;
+    b.ally = true;
+    b.callsign = mem.r.callsign;
+    b.yaw = g.player.yaw + Math.PI;
+    b.twNades = 0;                           // contractors never throw grenades (src/throwables.js)
+    b.rig = null;
+    b.awareness = 0;
+    b.ctl = new AllyCtl(this, mem, slot);
+    b.setState('squad');
+    decorate(b);
+    // friendly fire from the player: damage applies, warning instead of retaliation (hostileTo(player) is false)
+    const hurt = b.hurt.bind(b);
+    b.hurt = (part, res, from, attacker) => {
+      if (attacker === g.player && b.alive && g.time - this.ffT > 2.5) {
+        this.ffT = g.time;
+        g.hud.toast(`味方に命中！ 撃つな — ${mem.r.role}${b.name}`, 'warn');
+        this.radio(mem, pick(['撃つな、味方だ！', 'おい、こっちを撃つな！', '誤射だ！ 気をつけろ！']));
+      }
+      hurt(part, res, from, attacker);
+    };
+    // death: contract gear is not lootable and never reaches the kill/task hooks (main.js onBotKilled)
+    b.die = (attacker, part) => {
+      if (!b.alive) return;
+      b.alive = false; b.deathT = 0; b.vel.set(0, 0, 0);
+      b.fallDir = Math.random() < 0.5 ? 1 : -1;
+      g.audio.sfx('death', { pos: b.eyePos(new THREE.Vector3()) });
+      b.loot = null;
+      b.ctl.onDeath(b, attacker, part);
+    };
+  }
+
+  teleport(b, A) {
+    const g = this.game, P = g.player, cam = g.camera;
+    // only when the player isn't looking at the spot
+    const v = new THREE.Vector3(A.x - cam.position.x, 0, A.z - cam.position.z).normalize();
+    if (v.x * P.forward.x + v.z * P.forward.z > 0.2) return false;
+    b.pos.set(A.x, b.pos.y, A.z); b.vel.set(0, 0, 0);
+    b.ctl.st.path = null;
+    return true;
+  }
+
+  /** Per-frame (main.js updateRaid): commands, squad awareness, HUD. */
+  update(dt, controls) {
+    const g = this.game, P = g.player, I = g.input;
+    if (!this.members.length) return;
+    // heading follows the player's movement (not the view, so allies don't swing round while you look about)
+    const sp = Math.hypot(P.vel.x, P.vel.z);
+    if (sp > 0.6) { const t = Math.atan2(-P.vel.x, -P.vel.z); this.heading += Math.atan2(Math.sin(t - this.heading), Math.cos(t - this.heading)) * (1 - Math.exp(-3 * dt)); }
+    if (controls && g.state === 'raid' && this.alive.length) {
+      if (I.pressed('squadFollow')) this.command('follow');
+      else if (I.pressed('squadHold')) this.command('hold');
+      else if (I.pressed('squadMove')) this.command('move');
+    }
+    // combat nearby? (medic waits; allies share contacts)
+    let hot = false;
+    for (const b of g.bots.bots) {
+      if (!b.alive || b.ally || !(b.state === 'combat' || b.state === 'cover')) continue;
+      if (g.time - b.lastSeenT < 6 && (b.target === P || b.target?.ally)) { hot = true; break; }
+    }
+    for (const m of this.alive) if (m.bot.state === 'combat' && m.bot.visible) hot = true;
+    this.hotT = hot ? 5 : Math.max(0, this.hotT - dt);
+    this.shareT = (this.shareT || 0) - dt;
+    if (this.shareT <= 0) { this.shareT = 0.3; this.share(); }
+    this.radioT -= dt;
+    this.updateHUD(dt);
+    if (this.marker) { this.marker.t -= dt; this.marker.mesh.visible = this.order === 'move' && this.marker.t > 0; this.marker.mesh.rotation.z += dt; }
+  }
+
+  /** One ally sees an enemy → the others in formation join (except while holding far away). */
+  share() {
+    const g = this.game, al = this.alive;
+    const src = al.find((m) => m.bot.state === 'combat' && m.bot.visible && m.bot.target?.alive);
+    if (!src) return;
+    for (const m of al) {
+      const b = m.bot;
+      if (b === src.bot || b.state !== 'squad' || b.ctl.healing) continue;
+      if (b.pos.distanceTo(src.bot.pos) > 45) continue;
+      b.target = src.bot.target; b.lastSeen = { ...src.bot.lastSeen }; b.lastSeenT = src.bot.lastSeenT;
+      b.awareness = Math.max(b.awareness, 0.8);
+      b.setState('combat'); b.reactT = rand(0.3, 0.7);
+    }
+  }
+
+  command(kind) {
+    const g = this.game, P = g.player, al = this.alive;
+    if (!al.length) return;
+    if (kind === 'move') {
+      const pt = this.aimPoint();
+      if (!pt) { g.hud.toast('移動先を指定できない', 'warn'); return; }
+      this.movePt = pt;
+      this.showMarker(pt);
+      for (const m of al) m.bot.ctl.arrived = false;
+    } else if (kind === 'hold') {
+      for (const m of al) m.bot.ctl.holdPt = { x: m.bot.pos.x, z: m.bot.pos.z };
+    }
+    this.order = kind;
+    for (const m of al) { m.bot.ctl.st.path = null; if (m.bot.state === 'squad') m.bot.moveDir = null; }
+    g.audio.sfx('firemode', { volume: 0.7 });
+    const lines = { follow: ['了解、ついて行く。', '追従する。', '後ろは任せろ。'], hold: ['了解、ここで待機する。', 'この位置を守る。', '待機、周囲警戒。'], move: ['了解、指定地点へ向かう。', '移動する、援護頼む。', '前進する。'] }[kind];
+    this.radio(pick(al), pick(lines));
+    this.renderPanel(true);
+  }
+
+  onArrive(ctl) {
+    // everyone at the point → hold there
+    if (this.alive.every((m) => m.bot.ctl.arrived)) {
+      for (const m of this.alive) m.bot.ctl.holdPt = { x: m.bot.pos.x, z: m.bot.pos.z };
+      this.order = 'hold';
+      this.radio(ctl.mem, '指定地点に到着、待機する。');
+      this.renderPanel(true);
+    }
+  }
+
+  /** Ground point under the crosshair (walls / floors / terrain), snapped to the nav grid. */
+  aimPoint() {
+    const g = this.game, cam = g.camera, nav = g.bots.nav;
+    const o = cam.position, v = new THREE.Vector3(); cam.getWorldDirection(v);
+    let t = 90;
+    const hit = g.phys.raycast(o.x, o.y, o.z, v.x, v.y, v.z, t);
+    if (hit) t = Math.min(t, hit.t - 0.4);
+    if (v.y < -1e-4) t = Math.min(t, -o.y / v.y);
+    const x = o.x + v.x * t, z = o.z + v.z * t;
+    const k = nav.nearestWalkable(x, z, 8);
+    if (k < 0) return null;
+    return nav.center(k);
+  }
+
+  showMarker(pt) {
+    const g = this.game;
+    if (!this.marker) {
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 4), new THREE.MeshBasicMaterial({ color: ALLY_COL, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide, fog: false }));
+      mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 5;
+      g.scene.add(mesh);
+      this.marker = { mesh, t: 0 };
+    }
+    this.marker.mesh.position.set(pt.x, terrainH(pt.x, pt.z) + 0.08, pt.z);
+    this.marker.t = 12;
+    this.marker.mesh.visible = true;
+  }
+
+  clearFx() { if (this.marker) this.marker.mesh.visible = false; for (const t of this.tags || []) t.remove(); this.tags = []; }
+
+  radio(mem, text) {
+    const g = this.game;
+    if (!mem || !this.el) return;
+    const line = this.el.querySelector('.h-sq-radio');
+    line.innerHTML = `<b>${mem.r.callsign}</b>「${text}」`;
+    line.classList.remove('show'); void line.offsetWidth; line.classList.add('show');
+    clearTimeout(this.radioTO);
+    this.radioTO = setTimeout(() => line.classList.remove('show'), 3400);
+  }
+
+  // ------------------------------------------------ extraction / end of raid
+  /** endRaid hook (before bots are cleared). Allies alive near you at the extract bring back a loot share. */
+  onRaidEnd(status, extra = {}) {
+    const g = this.game, P = g.profile, pl = g.player;
+    if (!this.members.length) { this.clearFx(); return null; }
+    const ex = g.extracts?.find((e) => e.name === extra.extractName);
+    const rows = [];
+    for (const m of this.members) {
+      const b = m.bot;
+      let fate = m.dead ? 'dead' : 'left';
+      const share = [];
+      if (status === 'survived' && b.alive) {
+        const near = Math.hypot(b.pos.x - pl.pos.x, b.pos.z - pl.pos.z) < 18 || (ex && Math.hypot(b.pos.x - ex.x, b.pos.z - ex.z) < ex.r + 8);
+        if (near) {
+          fate = 'out';
+          const n = m.r.tier >= 3 ? 2 : 1;
+          let picked = generateLoot('jacket', Math.random, n).items.filter((it) => it.id !== 'cash').slice(0, n);
+          if (!picked.length) picked = [newItem(pick(['m_band', 'm_pain', 'l_bolts'].filter((id) => ITEMS[id])) || 'm_band')];
+          for (const it of picked) {
+            if (P.stash.autoAdd(it)) share.push(ITEMS[it.id]?.name || it.id);
+            else { const v = Math.round((ITEMS[it.id]?.price || 5000) * 0.6); P.money += v; share.push(`₵${v.toLocaleString()}（倉庫満杯のため換金）`); }
+          }
+          const cash = Math.round(m.r.price * 0.1 * (1 + m.kills * 0.5) / 100) * 100;   // small cut of what they found
+          if (cash > 0) { P.money += cash; share.push(`₵${cash.toLocaleString()}`); }
+        }
+      }
+      rows.push({ m, fate, share });
+    }
+    this.result = rows;
+    P.save();
+    this.clearFx();
+    this.members = [];
+    queueMicrotask(() => this.showResult(g.hideout?.root, rows));
+    return rows;
+  }
+
+  showResult(root, rows) {
+    const host = root?.querySelector('.gz-res-found');
+    if (!host || !rows?.length) return;
+    const F = { out: ['帰還', 'EXTRACTED', 'ok'], dead: ['戦死', 'KIA', 'ng'], left: ['未帰還', 'LEFT BEHIND', 'wait'] };
+    const html = rows.map(({ m, fate, share }) => `<div class="sq-res-row sq-${F[fate][2]}"><span>${m.r.role}<b>「${m.r.callsign}」</b></span><i>${F[fate][0]}<em>${F[fate][1]}</em></i><small>撃破 ${m.kills}</small><p>${share.length ? '持ち帰り：' + share.join('、') : fate === 'dead' ? '契約装備は回収不能（返金なし）' : fate === 'left' ? '脱出地点に同行しなかった' : '—'}</p></div>`).join('');
+    host.insertAdjacentHTML('afterend', `<div class="sq-res"><h4>部隊<em>SQUAD</em><span>脱出時に近くにいた味方は戦利品の一部を持ち帰る</span></h4>${html}</div>`);
+  }
+
+  // ------------------------------------------------ HUD: squad panel + name tags
+  ensureEl() {
+    const root = document.getElementById('hud');
+    if (!root) return;
+    if (!this.el || !root.contains(this.el)) {
+      const el = document.createElement('div');
+      el.className = 'h-squad';
+      el.innerHTML = '<div class="h-sq-list"></div><div class="h-sq-keys"></div><div class="h-sq-radio"></div>';
+      root.appendChild(el);
+      this.el = el;
+    }
+    if (!this.tagRoot || !root.contains(this.tagRoot)) {
+      this.tagRoot = document.createElement('div');
+      this.tagRoot.className = 'h-sq-tags';
+      root.appendChild(this.tagRoot);
+    }
+  }
+
+  renderPanel() {
+    if (!this.el || !this.tagRoot) return;
+    this.el.style.display = this.members.length ? '' : 'none';
+    this.tagRoot.innerHTML = '';
+    this.tags = this.members.map((m) => {
+      const t = document.createElement('div');
+      t.className = 'h-sq-tag';
+      t.innerHTML = `<b>◆ ${m.r.callsign}</b><i><s></s></i>`;
+      this.tagRoot.appendChild(t);
+      return t;
+    });
+    if (!this.members.length) return;
+    this.el.querySelector('.h-sq-list').innerHTML = this.members.map((m) => `<div class="h-sq-m" data-id="${m.id}">
+      <div class="h-sq-n"><b>${m.r.callsign}</b><em>${m.r.role}</em><span class="h-sq-st"></span></div>
+      <div class="h-sq-hp"><i></i></div><div class="h-sq-sub"></div></div>`).join('');
+    const ord = { follow: '追従', hold: '待機', move: '指定地点へ' }[this.order];
+    this.el.querySelector('.h-sq-keys').innerHTML = `<span class="on">${ord}</span> [${bindKey('squadFollow')}]追従 [${bindKey('squadHold')}]待機 [${bindKey('squadMove')}]指定地点`;
+  }
+
+  updateHUD(dt) {
+    if (!this.el) return;
+    const g = this.game, P = g.player, cam = g.camera;
+    const W = window.innerWidth, H = window.innerHeight;
+    this.members.forEach((m, i) => {
+      const b = m.bot, row = this.el.children[0].children[i];
+      if (!row) return;
+      const k = b.alive ? clamp(b.health.total / b.health.max, 0, 1) : 0;
+      const st = b.alive ? (m.status === 'fight' && !(b.state === 'combat' || b.state === 'cover') ? this.order : m.status) : 'dead';
+      const d = Math.round(Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z));
+      const sub = b.alive ? `${d}m${m.medic != null ? ` ・ 医療品 ${Math.max(0, Math.round(m.medic))}` : ''}${b.health.bleeding ? ' ・ 出血' : ''}` : '';
+      const key = `${st}|${Math.round(k * 50)}|${sub}`;
+      if (row._k !== key) {
+        row._k = key;
+        row.className = `h-sq-m sq-${st}${k < 0.35 ? ' crit' : ''}`;
+        row.querySelector('.h-sq-st').textContent = STATE_LABEL[st] || st;
+        row.querySelector('.h-sq-hp i').style.width = `${k * 100}%`;
+        row.querySelector('.h-sq-sub').textContent = sub;
+      }
+      // name tag over the head
+      const t = this.tags[i];
+      if (!t) return;
+      const v = _v.set(b.pos.x, b.pos.y + 2.05 - b.crouch * 0.5, b.pos.z);
+      const dist = v.distanceTo(cam.position);
+      v.project(cam);
+      if (!b.alive && b.deathT > 6) { t.style.display = 'none'; return; }
+      if (v.z > 1 || dist > 90 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { t.style.display = 'none'; return; }
+      t.style.display = '';
+      t.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px, ${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%) scale(${clamp(14 / dist, 0.7, 1.1).toFixed(2)})`;
+      t.style.opacity = clamp(1.25 - dist / 80, 0.35, 1);
+      t.classList.toggle('dead', !b.alive);
+      const s = t.lastChild.firstChild; s.style.width = `${k * 100}%`;
+    });
+  }
+
+  // ------------------------------------------------ tactical map (M)
+  drawMap(c, mv) {
+    const g = this.game;
+    if (this.order === 'move' && this.movePt) {
+      const x = mv.wx(this.movePt.x), y = mv.wz(this.movePt.z);
+      c.strokeStyle = ALLY_COL; c.lineWidth = 1.5; c.setLineDash([3, 2]);
+      c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 7, y); c.lineTo(x, y + 7); c.lineTo(x - 7, y); c.closePath(); c.stroke(); c.setLineDash([]);
+    }
+    for (const m of this.members) {
+      const b = m.bot, x = mv.wx(b.pos.x), y = mv.wz(b.pos.z);
+      if (b.alive) {
+        c.fillStyle = ALLY_COL; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+        mv.label(c, m.r.callsign, x + 8, y + 4, ALLY_COL);
+      } else {
+        c.strokeStyle = 'rgba(160,160,150,.8)'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(x - 4, y - 4); c.lineTo(x + 4, y + 4); c.moveTo(x + 4, y - 4); c.lineTo(x - 4, y + 4); c.stroke();
+        mv.label(c, `${m.r.callsign}（戦死）`, x + 8, y + 4, '#9a9890');
+      }
+    }
+  }
+}
+
+const _v = new THREE.Vector3();

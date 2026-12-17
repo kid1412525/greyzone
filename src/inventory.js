@@ -1,0 +1,394 @@
+// ============================================================
+// Inventory data model: item instances, grids, profile & save.
+// Pure logic — no DOM, no three.js. Shared by raid + UI.
+// ============================================================
+import { ITEMS, LOOT_TABLES, def } from './items.js';
+import { pouchesOf } from './container-rules.js';
+import { marketSellDelta } from './market.js';   // daily market swings for loot sell prices
+
+let _uid = 1;
+const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
+
+/**
+ * Item instance shape:
+ * { uid, id, count, rot:boolean, x, y,      // x,y valid while inside a Grid
+ *   dur?, loaded?, ammoType?, uses?, grid? }  // per-type extras
+ */
+export function newItem(id, opts = {}) {
+  const d = ITEMS[id];
+  if (!d) throw new Error('unknown item ' + id);
+  const it = { uid: nextUid(), id, count: 1, rot: false, x: 0, y: 0 };
+  if (d.stack) it.count = Math.max(1, Math.min(d.stack, opts.count ?? 1));
+  if (d.type === 'armor' || d.type === 'helmet' || (d.type === 'rig' && d.maxDur)) it.dur = opts.dur ?? d.maxDur;
+  if (d.type === 'med' || d.type === 'key') it.uses = opts.uses ?? d.uses;
+  if (d.type === 'weapon') { it.loaded = opts.loaded ?? 0; it.ammoType = opts.ammoType ?? defaultAmmo(d.caliber); }
+  if (d.type === 'backpack' || d.type === 'rig' || d.type === 'case' || d.type === 'box') it.grid = containerGrid(d);   // case = key case (keycase.js), box = stash box (stash-box.js)
+  return it;
+}
+
+/** Tag a bag / rig grid with its kind + rig compartments (re-derived from the def, never saved). */
+export function containerGrid(d, g = new Grid(d.gw, d.gh)) {
+  g.kind = d.type;
+  if (d.type === 'rig' || d.type === 'case') { g.w = d.gw; g.h = d.gh; }
+  if (d.type === 'case') g.unit = true;   // key case: every stored item takes exactly 1 cell
+  if (d.type === 'box') { g.w = d.gw; g.h = d.gh; g.kind = `box:${d.accept || 'any'}`; }   // stash box: kind carries what it accepts (stash-box.js)
+  g.parts = pouchesOf(d);
+  return g;
+}
+
+export function defaultAmmo(caliber) {
+  for (const [id, d] of Object.entries(ITEMS)) if (d.type === 'ammo' && d.caliber === caliber) return id;
+  return null;
+}
+
+export function sizeOf(it) {
+  const d = def(it);
+  return it.rot ? { w: d.h, h: d.w } : { w: d.w, h: d.h };
+}
+
+/** Footprint of `it` inside `grid` (key-case grids store everything as 1×1). */
+export function footprint(it, grid) {
+  return grid?.unit ? { w: 1, h: 1 } : sizeOf(it);
+}
+
+export function isStackable(it) { return !!def(it).stack; }
+
+/** Total trader value of an instance (including loaded ammo & container contents). */
+export function itemValue(it) {
+  const d = def(it);
+  let v = d.price * (d.stack ? it.count : 1);
+  if (it.dur !== undefined && d.maxDur) v *= 0.35 + 0.65 * (it.dur / d.maxDur);
+  if ((d.type === 'med' || d.type === 'key') && d.uses > 1) v *= (it.uses ?? d.uses) / d.uses;
+  if (d.type === 'weapon' && it.loaded && it.ammoType) v += ITEMS[it.ammoType].price * it.loaded;
+  if (it.grid) v += it.grid.items.reduce((s, c) => s + itemValue(c), 0);
+  if (it.mods) for (const m of Object.values(it.mods)) if (m) v += itemValue(m);
+  return Math.round(v);
+}
+export const SELL_RATE = 0.62;
+export function sellValue(it) {
+  if (def(it).type === 'cash') return it.count;
+  return Math.round((itemValue(it) + marketSellDelta(it)) * SELL_RATE);   // market.js
+}
+
+// ------------------------------------------------------------
+export class Grid {
+  constructor(w, h) { this.w = w; this.h = h; this.items = []; }
+
+  /** Can `it` (with rotation `rot`) be placed at x,y? `ignore` = instance to ignore (when moving inside same grid). */
+  fits(it, x, y, rot = it.rot, ignore = null) {
+    const d = def(it);
+    const w = this.unit ? 1 : rot ? d.h : d.w, h = this.unit ? 1 : rot ? d.w : d.h;
+    if (x < 0 || y < 0 || x + w > this.w || y + h > this.h) return false;
+    // rig compartments: the item must sit entirely inside ONE pouch
+    if (this.parts && !this.parts.some((p) => x >= p.x && y >= p.y && x + w <= p.x + p.w && y + h <= p.y + p.h)) return false;
+    for (const o of this.items) {
+      if (o === it || o === ignore) continue;
+      const s = footprint(o, this);
+      if (x < o.x + s.w && x + w > o.x && y < o.y + s.h && y + h > o.y) return false;
+    }
+    return true;
+  }
+
+  /** Item occupying cell (cx,cy) or null. */
+  at(cx, cy) {
+    for (const o of this.items) {
+      const s = footprint(o, this);
+      if (cx >= o.x && cx < o.x + s.w && cy >= o.y && cy < o.y + s.h) return o;
+    }
+    return null;
+  }
+
+  place(it, x, y, rot = it.rot) {
+    if (!this.fits(it, x, y, rot)) return false;
+    it.x = x; it.y = y; it.rot = rot;
+    if (!this.items.includes(it)) this.items.push(it);
+    return true;
+  }
+
+  remove(it) {
+    const i = this.items.indexOf(it);
+    if (i >= 0) this.items.splice(i, 1);
+    return i >= 0;
+  }
+
+  has(it) { return this.items.includes(it); }
+
+  findSpot(it) {
+    for (const rot of [false, true]) {
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+        if (this.fits(it, x, y, rot)) return { x, y, rot };
+      }
+    }
+    return null;
+  }
+
+  /** Merge into existing stacks first, then place remainder. Returns true if fully stored. */
+  autoAdd(it) {
+    const d = def(it);
+    if (d.stack) {
+      for (const o of this.items) {
+        if (o.id !== it.id || o === it) continue;
+        const room = d.stack - o.count;
+        if (room <= 0) continue;
+        const n = Math.min(room, it.count);
+        o.count += n; it.count -= n;
+        if (it.count <= 0) return true;
+      }
+    }
+    const s = this.findSpot(it);
+    if (!s) return false;
+    return this.place(it, s.x, s.y, s.rot);
+  }
+
+  /** Try to merge `it` onto stack `target` (same id). Returns leftover count. */
+  static mergeStack(it, target) {
+    const d = def(it);
+    if (!d.stack || it.id !== target.id || it === target) return it.count;
+    const n = Math.min(d.stack - target.count, it.count);
+    target.count += n; it.count -= n;
+    return it.count;
+  }
+
+  value() { return this.items.reduce((s, it) => s + itemValue(it), 0); }
+
+  toJSON() { return { w: this.w, h: this.h, items: this.items.map(serializeItem) }; }
+  static fromJSON(o) {
+    const g = new Grid(o.w, o.h);
+    for (const s of o.items) { const it = deserializeItem(s); if (it) g.items.push(it); }
+    return g;
+  }
+}
+
+export function serializeItem(it) {
+  if (!it) return null;
+  const o = { ...it };
+  if (it.grid) o.grid = it.grid.toJSON();
+  return o;
+}
+export function deserializeItem(o) {
+  if (!o || !ITEMS[o.id]) return null;
+  const it = { ...o, uid: nextUid() };
+  if (o.grid) { it.grid = Grid.fromJSON(o.grid); const d = ITEMS[o.id]; if (d.type === 'backpack' || d.type === 'rig' || d.type === 'case' || d.type === 'box') containerGrid(d, it.grid); }
+  if (o.mods) { it.mods = {}; for (const [k, m] of Object.entries(o.mods)) it.mods[k] = deserializeItem(m); }
+  return it;
+}
+
+// ------------------------------------------------------------
+// Equipment slots
+export const SLOTS = ['primary', 'secondary', 'helmet', 'armor', 'rig', 'backpack'];
+export const SLOT_LABEL = { primary: 'メイン武器', secondary: 'サブ武器', melee: '近接武器', helmet: 'ヘルメット', armor: 'ボディアーマー', rig: 'リグ', backpack: 'バックパック' };
+
+/** Can item instance go into equipment slot? */
+export function slotAccepts(slot, it) {
+  const d = def(it);
+  if (slot === 'primary') return d.type === 'weapon';             // any weapon fits primary
+  if (slot === 'secondary') return d.type === 'weapon';           // sidearm slot takes long guns too
+  return d.type === slot;
+}
+
+// ------------------------------------------------------------
+// Profile (persistent between raids)
+const SAVE_KEY = 'greyzone_profile_v1';
+
+export class Profile {
+  constructor() {
+    this.money = 0;
+    this.stash = new Grid(10, 18);
+    this.equip = { primary: null, secondary: null, helmet: null, armor: null, rig: null, backpack: null };
+    this.pockets = new Grid(4, 1);
+    this.secure = new Grid(2, 2);
+    this.stats = { raids: 0, survived: 0, kills: 0, deaths: 0, bestHaul: 0 };
+    this.skins = [];   // unlocked weapon skins (cosmetic)
+    this.kit = null;   // quick-resupply preferences (ammo choice, spare mags, meds)
+    this.melee = { owned: ['w_knife'], sel: 'w_knife', skins: {} };   // melee weapons are unlocks, not items; skins: { meleeId: skinId }
+    this.base = null;        // hideout facilities (src/base.js, plain JSON; normalised lazily)
+    this.insurance = null;   // gear insurance (src/insurance.js, plain JSON)
+    this.progress = null;    // XP / skills / tasks (src/progress.js, plain JSON; normalised lazily)
+    this.goals = null;       // daily / weekly objectives, achievements, title (src/goals.js ensureGoals; plain JSON)
+    this.bossRaid = null;    // boss raid records: best clear times per map (src/boss-raid.js; plain JSON)
+    this.scav = null;        // scavenger raid mode: cooldown / 略奪者評価 (src/scav.js, plain JSON)
+    this.season = null;      // season stats / history / rewards (src/seasons.js ensureSeason; plain JSON)
+    this.mastery = null;     // weapon mastery XP per model (src/mastery.js ensureMastery; plain JSON)
+    this.traders = null;     // trader loyalty: money traded / LL floors (src/traders.js ensureTraders; plain JSON)
+    this.loadouts = [];      // saved loadout presets 装備セット (src/loadouts.js, plain JSON)
+  }
+
+  static starter() {
+    const p = new Profile();
+    p.money = 75000;
+    const vk = newItem('w_vk5', { loaded: 30, ammoType: 'a_9fmj' });
+    p.equip.primary = vk;
+    p.equip.secondary = newItem('w_px9', { loaded: 15, ammoType: 'a_9fmj' });
+    p.equip.armor = newItem('ar_soft');
+    p.equip.helmet = newItem('hm_bump');
+    p.equip.backpack = newItem('bp_sling');
+    p.equip.rig = newItem('rig_belt');
+    // in raid, ammo & meds are only usable from the rig → starter supplies go there
+    for (const it of [newItem('a_9fmj', { count: 60 }), newItem('m_band'), newItem('m_kit')]) if (!p.equip.rig.grid.autoAdd(it)) p.pockets.autoAdd(it);
+    p.equip.backpack.grid.autoAdd(newItem('a_9fmj', { count: 60 }));
+    p.secure.autoAdd(newItem('m_band'));
+    // stash starter goods
+    for (const [id, n] of [['w_s12', 1], ['a_12buck', 20], ['a_12slug', 10], ['a_9fmj', 60], ['m_band', 1], ['m_pain', 1], ['bp_tac', 1], ['l_bolts', 1], ['l_wire', 1]]) {
+      const it = newItem(id, { count: n });
+      if (def(it).type === 'weapon') it.loaded = 0;
+      p.stash.autoAdd(it);
+    }
+    return p;
+  }
+
+  toJSON() {
+    const eq = {};
+    for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid };
+  }
+
+  static fromJSON(o) {
+    const p = new Profile();
+    p.money = o.money ?? 0;
+    p.skins = Array.isArray(o.skins) ? o.skins : [];
+    p.kit = o.kit && typeof o.kit === 'object' ? o.kit : null;
+    p.stash = Grid.fromJSON(o.stash);
+    for (const s of SLOTS) p.equip[s] = deserializeItem(o.equip?.[s]);
+    p.pockets = Grid.fromJSON(o.pockets);
+    p.secure = Grid.fromJSON(o.secure);
+    p.stats = { ...p.stats, ...(o.stats || {}) };
+    // melee unlocks (+ migrate saves where knives were items in a slot or a grid)
+    const owned = new Set(['w_knife', ...(Array.isArray(o.melee?.owned) ? o.melee.owned : [])]);
+    if (o.equip?.melee?.id) owned.add(o.equip.melee.id);
+    const sweep = (g) => { if (!g) return; for (const it of [...g.items]) { if (def(it).type === 'melee') { owned.add(it.id); g.remove(it); } else sweep(it.grid); } };
+    for (const g of [p.stash, p.pockets, p.secure]) sweep(g);
+    for (const s of SLOTS) sweep(p.equip[s]?.grid);
+    p.melee = { owned: [...owned].filter((id) => ITEMS[id]?.type === 'melee'), sel: o.melee?.sel || o.equip?.melee?.id || 'w_knife' };
+    if (!p.melee.owned.includes(p.melee.sel)) p.melee.sel = 'w_knife';
+    p.melee.skins = o.melee?.skins && typeof o.melee.skins === 'object' ? { ...o.melee.skins } : {};
+    p.base = o.base && typeof o.base === 'object' ? o.base : null;
+    p.insurance = o.insurance && typeof o.insurance === 'object' ? o.insurance : null;
+    p.progress = o.progress && typeof o.progress === 'object' ? o.progress : null;
+    p.goals = o.goals && typeof o.goals === 'object' ? o.goals : null;   // normalised by ensureGoals (src/goals.js)
+    p.scav = o.scav && typeof o.scav === 'object' ? o.scav : null;
+    p.season = o.season && typeof o.season === 'object' ? o.season : null;     // normalised by ensureSeason (src/seasons.js)
+    p.mastery = o.mastery && typeof o.mastery === 'object' ? o.mastery : null;  // normalised by ensureMastery (src/mastery.js)
+    p.bossRaid = o.bossRaid && typeof o.bossRaid === 'object' ? o.bossRaid : null;   // boss raid records (src/boss-raid.js ensureBossRaid)
+    p.traders = o.traders === undefined ? { legacy: true } : o.traders && typeof o.traders === 'object' ? o.traders : null;   // trader loyalty (src/traders.js; legacy → level-based grant)
+    p.loadouts = Array.isArray(o.loadouts) ? o.loadouts.filter((l) => l && typeof l === 'object' && l.equip).slice(0, 8) : [];   // loadouts.js
+    return p;
+  }
+
+  save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON())); } catch (e) { /* ignore */ } }
+
+  static load() {
+    try {
+      const s = localStorage.getItem(SAVE_KEY);
+      if (s) return Profile.fromJSON(JSON.parse(s));
+    } catch (e) { /* corrupted save → new */ }
+    return Profile.starter();
+  }
+
+  static reset() { localStorage.removeItem(SAVE_KEY); return Profile.starter(); }
+
+  /** Grids carried into raid (searched in this order for ammo/meds). */
+  carryGrids() {
+    const g = [];
+    if (this.equip.rig) g.push(this.equip.rig.grid);
+    g.push(this.pockets);
+    if (this.equip.backpack) g.push(this.equip.backpack.grid);
+    g.push(this.secure);
+    return g;
+  }
+
+  /** Value of everything carried (equipment + containers). */
+  carriedValue() {
+    let v = 0;
+    for (const s of SLOTS) if (this.equip[s]) v += itemValue(this.equip[s]);
+    v += this.pockets.value() + this.secure.value();
+    return v;
+  }
+
+  /** Death: lose everything except secure container (melee weapons are unlocks and never lost). */
+  loseGear() {
+    for (const s of SLOTS) this.equip[s] = null;
+    this.pockets = new Grid(4, 1);
+  }
+}
+
+// ------------------------------------------------------------
+// Melee (owned unlocks; one is selected and always carried)
+const MELEE_INST = {};
+/** Stable pseudo-item for the selected melee weapon (not stored in any grid). */
+export function meleeItem(profile) {
+  const id = profile.melee?.sel && ITEMS[profile.melee.sel] ? profile.melee.sel : 'w_knife';
+  const inst = MELEE_INST[id] || (MELEE_INST[id] = { uid: 'melee-' + id, id, count: 1, loaded: 0, ammoType: null });
+  const sk = profile.melee?.skins?.[id];   // cosmetic finish chosen per melee weapon
+  if (sk) inst.skin = sk; else delete inst.skin;
+  return inst;
+}
+export const ownsMelee = (profile, id) => !!profile.melee?.owned.includes(id);
+
+// ------------------------------------------------------------
+// Ammo / meds helpers (raid)
+export function countAmmo(profile, ammoId) {
+  let n = 0;
+  for (const g of profile.carryGrids()) for (const it of g.items) if (it.id === ammoId) n += it.count;
+  return n;
+}
+
+/** Ammo ids of a caliber the player is carrying, ordered by count desc. */
+export function carriedAmmoTypes(profile, caliber) {
+  const m = new Map();
+  for (const g of profile.carryGrids()) for (const it of g.items) {
+    const d = def(it);
+    if (d.type === 'ammo' && d.caliber === caliber) m.set(it.id, (m.get(it.id) || 0) + it.count);
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+}
+
+/** Remove up to n rounds of ammoId from carried grids. Returns number taken. */
+export function takeAmmo(profile, ammoId, n) {
+  let taken = 0;
+  for (const g of profile.carryGrids()) {
+    for (const it of [...g.items]) {
+      if (it.id !== ammoId || taken >= n) continue;
+      const k = Math.min(it.count, n - taken);
+      it.count -= k; taken += k;
+      if (it.count <= 0) g.remove(it);
+    }
+  }
+  return taken;
+}
+
+/** Find first carried med matching predicate. Returns {item, grid}. */
+export function findMed(profile, pred) {
+  for (const g of profile.carryGrids()) for (const it of g.items) {
+    const d = def(it);
+    if (d.type === 'med' && pred(d, it)) return { item: it, grid: g };
+  }
+  return null;
+}
+
+// ------------------------------------------------------------
+// Loot generation
+function weightedPick(list, rnd) {
+  const total = list.reduce((s, e) => s + e[1], 0);
+  let r = rnd() * total;
+  for (const e of list) { r -= e[1]; if (r <= 0) return e; }
+  return list[list.length - 1];
+}
+
+export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
+  const t = LOOT_TABLES[tableName];
+  const grid = new Grid(t.gw, t.gh);
+  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
+  for (let i = 0; i < rolls; i++) {
+    const e = weightedPick(t.items, rnd);
+    const [id, , range] = e;
+    const d = ITEMS[id];
+    const opts = {};
+    if (range) opts.count = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
+    if (d.type === 'armor' || d.type === 'helmet') opts.dur = Math.round(d.maxDur * (0.4 + rnd() * 0.6));
+    if (d.type === 'weapon') { opts.loaded = Math.floor(rnd() * d.mag); }
+    grid.autoAdd(newItem(id, opts));
+  }
+  return grid;
+}
+
+export { ITEMS, def };

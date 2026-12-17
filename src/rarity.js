@@ -1,0 +1,108 @@
+// ============================================================
+// GREYZONE — item rarity (レアリティ).
+// Rarity is derived from item data (price + per-type rules) so items added
+// later get a tier automatically. An explicit `rarity` field on an item def
+// (0–4 or one of the tier keys below) overrides the derived value.
+// Used by: loot search (reveal time scales by tier), item tiles (accent),
+// tooltips (tier label), reveal sfx.
+// ============================================================
+import { ITEMS } from './items.js';
+
+export const RARITY = [
+  { key: 'common',    name: '一般',   en: 'COMMON',    color: '#9a9d92', search: 0.7 },
+  { key: 'uncommon',  name: '良品',   en: 'UNCOMMON',  color: '#79b35e', search: 1.0 },
+  { key: 'rare',      name: '希少',   en: 'RARE',      color: '#4f93d8', search: 1.6 },
+  { key: 'epic',      name: '極希少', en: 'EPIC',      color: '#a873e0', search: 2.4 },
+  { key: 'legendary', name: '伝説',   en: 'LEGENDARY', color: '#f0782e', search: 3.4 },
+];
+
+// Price (₵, per unit) upper bounds for tiers 0..3; anything above → legendary.
+export const PRICE_TIERS = [12000, 30000, 70000, 150000];
+// Ammo is priced per round: thresholds per round, capped at epic.
+export const AMMO_TIERS = [150, 400, 1000];
+
+const MAX_SEARCH_S = 7.5;   // cap on one item's reveal time (before container / skill multipliers)
+
+const resolve = (x) => (typeof x === 'string' ? ITEMS[x] : x && !x.type && x.id ? ITEMS[x.id] : x);
+const tierBy = (v, bounds) => { let i = 0; while (i < bounds.length && v >= bounds[i]) i++; return i; };
+
+/** Rarity tier index 0..4 for an item def, instance or id. */
+export function rarityOf(x) {
+  const d = resolve(x);
+  if (!d) return 0;
+  if (d.rarity != null) {
+    const i = typeof d.rarity === 'number' ? d.rarity : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
+    if (i >= 0) return Math.max(0, Math.min(4, i | 0));
+  }
+  const price = +d.price || 0;
+  if (d.type === 'cash' || d.type === 'meleehit') return 0;
+  if (d.bossOnly) return 4;                                // boss trophies / boss gear
+  if (d.type === 'ammo') return tierBy(price, AMMO_TIERS); // cheap stacks stay common
+  let t = tierBy(price, PRICE_TIERS);
+  if (d.type === 'key') t = Math.max(t, d.card ? 3 : 2);   // keys rare+, keycards epic+
+  if (d.armorClass >= 5) t = Math.max(t, 3);               // high-tier protection
+  else if (d.armorClass >= 4) t = Math.max(t, 2);
+  if (d.noTrade && d.type !== 'melee') t = Math.max(t, 2); // not sold by traders
+  return t;
+}
+
+export const rarityInfo = (x) => RARITY[rarityOf(x)];
+
+/**
+ * Reveal time (s) of one hidden item while searching.
+ * base = size term (as before) × rarity multiplier, capped, then × container × skill multipliers.
+ */
+export function searchDuration(it, size, containerMult = 1, skill = 1) {
+  const base = 0.4 + 0.25 * size.w * size.h;
+  return Math.min(MAX_SEARCH_S, base * RARITY[rarityOf(it)].search) * containerMult * skill;
+}
+
+/** Spinner period (s) for the searching cell: slower for rarer finds. */
+export const raritySpinPeriod = (x) => [0.7, 0.8, 1.05, 1.3, 1.6][rarityOf(x)];
+
+/** Accent overlay for an item tile (empty for common). */
+export function rarityAccentHTML(x) {
+  const t = rarityOf(x);
+  return t ? `<i class="gz-rar gz-rar-${t}" style="--rar:${RARITY[t].color}"></i>` : '';
+}
+
+/** Tier label for tooltips. */
+export function rarityTagHTML(x) {
+  const t = rarityOf(x), r = RARITY[t];
+  return `<b class="gz-rar-tag gz-rar-${t}" style="--rar:${r.color}">${r.name}<em>${r.en}</em></b>`;
+}
+
+/** Sound cue when an item of this tier is revealed (rare+ only); returns [name, opts] or null. */
+export function rarityRevealSfx(x) {
+  switch (rarityOf(x)) {
+    case 2: return ['itemPick', { pitch: 1.3, volume: 0.55 }];
+    case 3: return ['buy', { pitch: 0.82, volume: 0.32 }];
+    case 4: return ['buy', { pitch: 0.66, volume: 0.45 }];
+    default: return null;
+  }
+}
+
+/** Tile tint for an item = its rarity colour (requested: item colour follows rarity). */
+export const rarityColor = (x) => RARITY[rarityOf(x)].color;
+
+// ------------------------------------------------------------ size rule (requested by the player)
+// Top-rarity (legendary) loot is bulky: it always occupies 2×3 or 3×3. Every other loot item
+// must stay smaller than those footprints. Gear (weapons, bags, rigs, armor, helmets, melee),
+// ammo and cash are exempt. Applied once at module load so items added later follow it too.
+const SIZE_EXEMPT = new Set(['weapon', 'backpack', 'rig', 'armor', 'helmet', 'melee', 'ammo', 'cash']);
+const isBig = (d) => (d.w >= 2 && d.h >= 3) || (d.w >= 3 && d.h >= 2);
+export function applyRaritySizes() {
+  for (const d of Object.values(ITEMS)) {
+    if (!d || SIZE_EXEMPT.has(d.type) || d.keepSize) continue;
+    const t = rarityOf(d);
+    if (t === 4) {
+      if ((d.w === 3 && d.h === 3) || (d.w === 2 && d.h === 3) || (d.w === 3 && d.h === 2)) continue;
+      const area = d.w * d.h;
+      if (area >= 2) { d.w = 3; d.h = 3; } else { d.w = 2; d.h = 3; }
+    } else if (isBig(d)) {
+      // keep long thin shapes (1×N / N×1); squash anything 2×3-or-larger to 2×2
+      d.w = Math.min(d.w, 2); d.h = Math.min(d.h, 2);
+    }
+  }
+}
+applyRaritySizes();

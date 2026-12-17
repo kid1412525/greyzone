@@ -1,0 +1,426 @@
+// ============================================================
+// GREYZONE — airdrop event (空中補給の投下).
+// Once per raid (chance-based) somewhere between 25% and 70% of the raid time:
+//   1. a red smoke column + flare marks an open landing zone (HUD toast, [M] map marker),
+//   2. a transport aircraft drones over and releases a crate,
+//   3. the crate descends under a parachute and lands on the ground (thud, loud noise),
+//   4. the player pries it open (5 s, noisy) → a loot container with the 'airdrop' table.
+// Some nearby bots abandon their patrol and head for the drop zone; a mercenary pair is sent
+// in when it lands, so the crate is usually contested.
+// Debug: game.airdrop.force({ fast: true, near: true }) — starts the event immediately.
+// ============================================================
+import * as THREE from 'three';
+import { LOOT_TABLES } from './items.js';
+import { terrainH, WATER_Y } from './terrain.js';
+import { canvasTexture, glowTexture, clamp, lerp, rand } from './utils.js';
+import { registerSfx } from './audio.js';
+import { mapMeta } from './maps/index.js';
+
+const CHANCE = 0.6;          // chance that a raid has an airdrop
+const PRY_TIME = 5;          // seconds to pry the crate open
+const DROP_H = 95;           // release height above the landing zone
+const FALL_SPEED = 3.6;      // m/s under canopy
+const PLANE_LEAD = 18;       // seconds from smoke to the aircraft passing overhead
+const PLANE_SPEED = 62;
+
+// high-value loot table: rare weapons, armour, ammo, meds, valuables
+LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
+  name: '空中補給コンテナ', gw: 6, gh: 5, rolls: [5, 8],
+  items: [
+    ['w_lr84', 2], ['w_br762', 2.5], ['w_m7', 0.35], ['w_lm556', 2], ['w_mr762', 2.5], ['w_sa12', 2],
+    ['ar_elite', 1.2], ['ar_fortress', 0.6], ['ar_bastion', 0.8], ['ar_assault', 2], ['hm_heavy', 1.5], ['hm_nv2', 1],
+    ['rig_bulwark', 0.8], ['rig_armored', 1.5], ['bp_frame', 0.6], ['bp_raid', 1.2],
+    ['a_84ap', 3, [10, 30]], ['a_84m', 1.5, [6, 16]], ['a_762m', 2, [10, 30]], ['a_68fmj', 1.5, [10, 30]], ['a_68hyb', 0.4, [6, 16]], ['a_556m', 2.5, [20, 50]], ['a_762ap', 3, [20, 40]], ['a_556ap', 3, [30, 60]], ['a_12sabot', 2, [8, 16]], ['a_11sc', 1.5, [10, 24]],
+    ['m_surg', 3], ['m_stim2', 3], ['m_clear2', 2], ['m_kit', 3],
+    ['md_12x', 1], ['md_16x', 0.6], ['md_lpvo6', 1.5], ['md_supp762', 1.5], ['md_supp84', 1.2], ['md_drum556', 1.5],
+    ['l_gpu', 1.5], ['l_optic', 1], ['l_cmdkey', 0.6], ['l_scanner', 1.5], ['l_docs', 2], ['l_radio', 2],
+    ['t_frag', 2], ['cash', 2, [20000, 80000]],
+  ],
+};
+
+// ------------------------------------------------------------ sounds
+registerSfx('airdrop_plane', {   // distant turboprop drone, swells and fades (~16 s)
+  prio: 4, reverb: 0.3, gain: 0.9, vary: 0.02,
+  fn(v, t, p) {
+    const dur = 16, lp = v.filter('lowpass', 520, 0.9), eg = v.gain(0);
+    eg.gain.setValueAtTime(0, t); eg.gain.linearRampToValueAtTime(0.55, t + dur * 0.55); eg.gain.linearRampToValueAtTime(0, t + dur);
+    lp.frequency.setValueAtTime(260, t); lp.frequency.linearRampToValueAtTime(900, t + dur * 0.5); lp.frequency.linearRampToValueAtTime(220, t + dur);
+    for (const [f, g] of [[58, 0.5], [87, 0.3], [116.5, 0.22]]) {
+      const o = v.osc('sawtooth', f * p, t, t + dur);
+      o.frequency.setValueAtTime(f * p * 1.04, t); o.frequency.linearRampToValueAtTime(f * p * 0.95, t + dur);   // doppler
+      const og = v.gain(g); o.connect(og); og.connect(lp);
+    }
+    const n = v.noise(t, t + dur), nb = v.filter('bandpass', 380, 0.7), ng = v.gain(0.45);
+    n.connect(nb); nb.connect(ng); ng.connect(lp);
+    lp.connect(eg); eg.connect(v.out);
+  },
+});
+registerSfx('airdrop_flare', {   // igniter pop + fizz
+  prio: 3, reverb: 0.15, gain: 0.8, vary: 0.05, ref: 6,
+  fn(v, t, p) {
+    v.click(t, 1300 * p, 0.4, 0.03);
+    v.nb(t + 0.02, { f: 3200 * p, q: 0.7, a: 0.2, hold: 2.5, d: 1.5, g: 0.35 });
+    v.grains(t + 0.2, 3.5, { f: 1800 * p, q: 1, g: 0.08, dmin: 0.01, dmax: 0.04, gap: 0.03, fvar: 0.5 });
+  },
+});
+registerSfx('airdrop_land', {    // heavy crate hits the ground
+  prio: 5, reverb: 0.2, gain: 1, vary: 0.04, ref: 10,
+  fn(v, t, p) {
+    v.tone(t, { f: 70 * p, f2: 34, a: 0.003, d: 0.45, g: 0.9 });
+    v.nb(t, { type: 'lowpass', f: 600, f2: 120, a: 0.002, d: 0.35, g: 0.7 });
+    v.grains(t + 0.03, 0.4, { f: 1400, q: 0.8, g: 0.12, dmin: 0.004, dmax: 0.015, gap: 0.01 });
+    v.ring(t + 0.01, 310 * p, [1, 2.3, 3.9], 0.08, 0.5);
+  },
+});
+registerSfx('airdrop_pry', {     // crowbar on steel latch
+  prio: 3, reverb: 0.1, gain: 0.8, vary: 0.1, ref: 5,
+  fn(v, t, p) {
+    v.nb(t, { f: 1800 * p, f2: 900 * p, q: 6, a: 0.05, d: 0.35, g: 0.25 });
+    v.ring(t + 0.3, 620 * p, [1, 2.76, 5.4], 0.12, 0.35);
+    v.click(t + 0.32, 2200, 0.25, 0.02);
+  },
+});
+
+// ------------------------------------------------------------ models
+const M = {};
+function mats() {
+  if (M.crate) return M;
+  const side = canvasTexture(128, (c, W, H) => {
+    c.fillStyle = '#4b5638'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 6; c.strokeRect(5, 5, W - 10, H - 10);
+    c.fillStyle = '#e8dfb8'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = 'bold 30px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; c.fillText('補給', W / 2, H * 0.4);
+    c.font = 'bold 18px monospace'; c.fillText('SUPPLY', W / 2, H * 0.68);
+    c.fillStyle = '#c8402e'; c.fillRect(0, H * 0.86, W, 6);
+  });
+  M.crate = new THREE.MeshStandardMaterial({ map: side, roughness: 0.75, metalness: 0.2 });
+  M.strap = new THREE.MeshStandardMaterial({ color: '#2a2a26', roughness: 0.9 });
+  M.chute = new THREE.MeshStandardMaterial({ color: '#d8783a', roughness: 0.95, side: THREE.DoubleSide });
+  M.chute2 = new THREE.MeshStandardMaterial({ color: '#e8e2d2', roughness: 0.95, side: THREE.DoubleSide });
+  M.line = new THREE.LineBasicMaterial({ color: '#cfc8b0' });
+  M.plane = new THREE.MeshStandardMaterial({ color: '#4e5450', roughness: 0.7, metalness: 0.3 });
+  M.puff = new THREE.SpriteMaterial({ map: puffTexture(), color: '#c4523e', transparent: true, depthWrite: false, opacity: 0.6 });
+  return M;
+}
+function puffTexture() {
+  return canvasTexture(64, (c, W, H) => {
+    const g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  });
+}
+
+function crateModel() {
+  const m = mats(), G = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.0, 1.3), m.crate); body.position.y = 0.5; body.castShadow = true; body.receiveShadow = true; G.add(body);
+  for (const r of [0, Math.PI / 2]) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(1.34, 1.04, 0.12), m.strap); s.position.y = 0.5; s.rotation.y = r; G.add(s);
+  }
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 1.36), m.strap); lid.position.y = 1.02; G.add(lid);
+  const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#ff4020').multiplyScalar(3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  beacon.position.y = 1.2; beacon.scale.setScalar(0.7); G.add(beacon);
+  G.userData = { lid, beacon };
+  return G;
+}
+
+function chuteModel() {
+  const m = mats(), G = new THREE.Group();
+  const canopy = new THREE.Group();
+  for (let i = 0; i < 8; i++) {   // alternating gores
+    const seg = new THREE.Mesh(new THREE.SphereGeometry(3.4, 6, 6, (i / 8) * Math.PI * 2, Math.PI / 4, 0, Math.PI * 0.42), i % 2 ? m.chute2 : m.chute);
+    canopy.add(seg);
+  }
+  canopy.position.y = 6.2; canopy.scale.y = 0.75; G.add(canopy);
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, r = 3.4 * Math.sin(Math.PI * 0.42);
+    pts.push(Math.cos(a) * r, 6.2 + 3.4 * Math.cos(Math.PI * 0.42) * 0.75, Math.sin(a) * r, Math.cos(a) * 0.5, 1.05, Math.sin(a) * 0.5);
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  G.add(new THREE.LineSegments(lg, m.line));
+  G.userData = { canopy };
+  return G;
+}
+
+function planeModel() {
+  const m = mats(), G = new THREE.Group();
+  const add = (geo, x, y, z) => { const me = new THREE.Mesh(geo, m.plane); me.position.set(x, y, z); G.add(me); return me; };
+  add(new THREE.CylinderGeometry(1.4, 1.1, 22, 8).rotateX(Math.PI / 2), 0, 0, 0);
+  add(new THREE.BoxGeometry(30, 0.35, 3.4), 0, 1.0, -1);
+  add(new THREE.BoxGeometry(10, 0.3, 2.2), 0, 1.2, 9.6);
+  add(new THREE.BoxGeometry(0.3, 4, 2.6), 0, 3, 9.6);
+  for (const x of [-6, 6]) add(new THREE.CylinderGeometry(0.7, 0.7, 3.2, 8).rotateX(Math.PI / 2), x, 0.4, -2.6);
+  return G;
+}
+
+export class Airdrop {
+  constructor(game) {
+    this.game = game;
+    this.state = 'none';
+    this.group = null;
+    this.drawn = [];
+  }
+
+  /** Raid start: roll whether (and when) this raid gets a drop. */
+  start() {
+    this.end();
+    const total = mapMeta(this.game.world.mapId).time || 1200;
+    this.state = Math.random() < CHANCE ? 'scheduled' : 'none';
+    this.at = total * rand(0.25, 0.7);
+    this.fast = 1;
+  }
+
+  /** Debug / test hook: start the event now. opts.fast speeds up the plane & fall, opts.near drops close to the player. */
+  force(opts = {}) {
+    if (this.game.state !== 'raid') return 'not in raid';
+    this.end();
+    this.fast = typeof opts.fast === 'number' ? opts.fast : opts.fast ? 6 : 1;
+    return this.begin(opts) ? `airdrop at ${this.lz.x.toFixed(1)},${this.lz.z.toFixed(1)}` : 'no landing zone';
+  }
+
+  end() {
+    const g = this.game;
+    if (this.group) { g.scene.remove(this.group); this.group.traverse((o) => o.geometry?.dispose?.()); this.group = null; }
+    if (this.box) { this.box.y0 = this.box.y1 = -99; this.box = null; }
+    if (this.container) { const L = g.containers?.list; const i = L ? L.indexOf(this.container) : -1; if (i >= 0) L.splice(i, 1); this.container = null; }
+    if (this.light) { this.light = null; }
+    this.state = 'none'; this.drawn = [];
+  }
+
+  /** Find an open landing zone: walkable, flat, dry, nothing overhead, not too close to the player. */
+  pickZone(near) {
+    const g = this.game, nav = g.nav, phys = g.phys, P = g.player.pos;
+    const H = (g.world.half || 165) - 18;
+    const ok = (x, z) => {
+      if (Math.abs(x) > H || Math.abs(z) > H) return false;
+      const h = terrainH(x, z);
+      if (h < WATER_Y + 0.5) return false;
+      for (const [dx, dz] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5], [1.8, 1.8], [-1.8, 1.8], [1.8, -1.8], [-1.8, -1.8]]) {
+        const px = x + dx, pz = z + dz;
+        if (!nav.walkable(px, pz)) return false;
+        const ph = terrainH(px, pz);
+        if (Math.abs(ph - h) > 0.45) return false;
+        if (phys.raycast(px, ph + 0.4, pz, 0, 1, 0, 160)) return false;          // roof / overhang
+        if (phys.groundAt(px, pz, 0.6, ph + 50) > ph + 0.2) return false;         // something standing there
+      }
+      return true;
+    };
+    let best = null, bs = -Infinity;
+    for (let i = 0; i < 500; i++) {
+      const p = near ? nav.randomWalkable(Math.random, P.x, P.z, 40) : nav.randomWalkable(Math.random, 0, 0, H);
+      if (!p || !ok(p.x, p.z)) continue;
+      const d = Math.hypot(p.x - P.x, p.z - P.z);
+      const ex = Math.min(...(g.extracts || []).map((e) => Math.hypot(e.x - p.x, e.z - p.z)), 999);
+      const s = near ? -Math.abs(d - 22) : -Math.abs(d - 110) * 0.5 + Math.min(ex, 40) + rand(0, 25) - (d < 45 ? 200 : 0);
+      if (s > bs) { bs = s; best = p; }
+      if (i > 120 && best) break;
+    }
+    return best;
+  }
+
+  begin(opts = {}) {
+    const g = this.game;
+    const p = this.pickZone(opts.near);
+    if (!p) { this.state = 'none'; return false; }
+    const y = terrainH(p.x, p.z);
+    this.lz = new THREE.Vector3(p.x, y, p.z);
+    this.group = new THREE.Group(); g.scene.add(this.group);
+    // smoke column + flare at the landing zone
+    const m = mats();
+    this.puffs = [];
+    for (let i = 0; i < 26; i++) {
+      const s = new THREE.Sprite(m.puff.clone());
+      s.userData.t = i / 26; this.puffs.push(s); this.group.add(s);
+    }
+    this.flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#ff3a1a').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    this.flare.position.set(p.x, y + 0.25, p.z); this.flare.scale.setScalar(1.6); this.group.add(this.flare);
+    this.light = new THREE.PointLight('#ff4020', 8, 22, 1.6); this.light.position.set(p.x, y + 0.8, p.z); this.group.add(this.light);
+    g.audio.sfx('airdrop_flare', { pos: this.lz });
+    // aircraft path: straight line through the LZ from a random heading
+    const a = Math.random() * Math.PI * 2;
+    this.dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    this.plane = planeModel(); this.plane.rotation.y = Math.atan2(-this.dir.x, -this.dir.z); this.plane.visible = false; this.group.add(this.plane);
+    this.state = 'inbound'; this.t = 0; this.planeSnd = false; this.crate = this.chute = null; this.chuteT = null;
+    this.lead = PLANE_LEAD / this.fast;
+    this.drawBots();
+    g.hud.toast('空中補給の投下予告 — 赤い発煙が投下地点の目印 [M] 地図に表示', 'warn');
+    return true;
+  }
+
+  /** Some patrolling bots abandon their route and head for the drop zone. */
+  drawBots() {
+    const g = this.game, lz = this.lz;
+    const cand = g.bots.bots.filter((b) => b.alive && b.faction !== 'player' && !b.ctl && !b.home?.camp && !b.ally && !b.isAlly && !b.squad && !b.friendly && !b.K?.boss
+      && (b.state === 'patrol' || b.state === 'idle') && Math.hypot(b.pos.x - lz.x, b.pos.z - lz.z) < 230)
+      .sort((p, q) => Math.hypot(p.pos.x - lz.x, p.pos.z - lz.z) - Math.hypot(q.pos.x - lz.x, q.pos.z - lz.z));
+    for (const b of cand) {
+      if (this.drawn.length >= 4) break;
+      if (Math.random() < 0.65) this.drawn.push(b);
+    }
+  }
+
+  /** A mercenary pair is sent in from far away when the crate lands. */
+  sendMercs() {
+    const g = this.game, lz = this.lz, P = g.player.pos;
+    if (g.bots.alive.length >= 16) return;
+    const sp = (g.world.playerSpawns || []).filter((s) => Math.hypot(s.x - lz.x, s.z - lz.z) > 90 && Math.hypot(s.x - P.x, s.z - P.z) > 70);
+    const s = sp[Math.floor(Math.random() * sp.length)];
+    if (!s) return;
+    for (let i = 0; i < 2; i++) { const b = g.bots.spawn('mercenary', s.x + i * 2, s.z + i * 1.5); if (b) this.drawn.push(b); }
+  }
+
+  steerBots(dt) {
+    this.steerT = (this.steerT || 0) - dt;
+    if (this.steerT > 0) return;
+    this.steerT = 1;
+    const lz = this.lz;
+    this.drawn = this.drawn.filter((b) => b.alive);
+    for (const b of this.drawn) {
+      if (b.state !== 'patrol' && b.state !== 'idle') continue;   // combat / alert / search: let the AI fight
+      const d = Math.hypot(b.pos.x - lz.x, b.pos.z - lz.z);
+      b.home = { x: lz.x, z: lz.z };                              // keeps later patrols near the drop
+      if (d < 7) { if (b.state === 'patrol' && Math.random() < 0.5) { b.idleT = rand(3, 8); b.lookAt = { x: lz.x + rand(-20, 20), z: lz.z + rand(-20, 20) }; b.setState('idle'); } continue; }
+      if (b.state === 'idle') b.setState('patrol');
+      const gl = b.goal;
+      if (!b.path || !gl || Math.hypot(gl.x - lz.x, gl.z - lz.z) > 8) b.goTo(lz.x + rand(-5, 5), lz.z + rand(-5, 5));
+    }
+  }
+
+  update(dt) {
+    const g = this.game;
+    if (this.state === 'none') return;
+    if (this.state === 'scheduled') { if (g.raidT >= this.at && g.timeLeft > 150) this.begin(); return; }
+    this.t += dt;
+    const lz = this.lz;
+    this.animSmoke(dt);
+    if (this.state !== 'opened' || this.t < 90) this.steerBots(dt);
+    if (this.state === 'inbound') {
+      // aircraft: overhead at t = lead
+      const tt = (this.t - this.lead) * PLANE_SPEED * this.fast;
+      this.plane.visible = Math.abs(tt) < 900;
+      this.plane.position.set(lz.x + this.dir.x * tt, lz.y + DROP_H + 25, lz.z + this.dir.z * tt);
+      if (!this.planeSnd && this.t > this.lead - 9 / this.fast) { this.planeSnd = true; g.audio.sfx('airdrop_plane'); }
+      if (this.t >= this.lead) {
+        this.state = 'falling'; this.fallY = lz.y + DROP_H;
+        this.crate = crateModel(); this.chute = chuteModel(); this.chute.scale.setScalar(0.15);
+        this.crate.position.set(lz.x, this.fallY, lz.z); this.chute.position.copy(this.crate.position);
+        this.group.add(this.crate, this.chute);
+        g.hud.toast('補給コンテナが投下された — パラシュートで降下中', 'info');
+      }
+    }
+    if (this.plane?.visible && this.state !== 'inbound') {
+      const tt = (this.t - this.lead) * PLANE_SPEED * this.fast;
+      this.plane.position.set(lz.x + this.dir.x * tt, lz.y + DROP_H + 25, lz.z + this.dir.z * tt);
+      if (tt > 900) this.plane.visible = false;
+    }
+    if (this.state === 'falling') {
+      const C = this.crate, ch = this.chute;
+      ch.scale.setScalar(Math.min(1, ch.scale.x + dt * 1.2));
+      this.fallY -= dt * FALL_SPEED * this.fast * (ch.scale.x < 0.9 ? 3 : 1);
+      const ground = Math.max(lz.y, g.phys.groundAt(lz.x, lz.z, 0.7, this.fallY + 0.2));
+      const sway = clamp((this.fallY - ground) / 20, 0, 1);
+      C.position.set(lz.x + Math.sin(this.t * 0.7) * 1.2 * sway, Math.max(ground, this.fallY), lz.z + Math.cos(this.t * 0.55) * 1.2 * sway);
+      C.rotation.z = Math.sin(this.t * 1.3) * 0.08 * sway; C.rotation.x = Math.cos(this.t * 1.1) * 0.06 * sway;
+      ch.position.copy(C.position); ch.rotation.copy(C.rotation);
+      if (this.fallY <= ground) this.land(ground);
+    } else if (this.chute && this.chuteT != null) {
+      // canopy collapses and drifts down beside the crate
+      this.chuteT += dt;
+      const k = clamp(this.chuteT / 3, 0, 1), cn = this.chute.userData.canopy;
+      cn.scale.y = lerp(0.75, 0.05, k); cn.position.y = lerp(6.2, 0.3, k); this.chute.position.x = this.crate.position.x + k * 3.5;
+      cn.rotation.z = k * 0.6;
+      if (this.chuteT > 40) { this.group.remove(this.chute); this.chute = null; }
+    }
+    if (this.state === 'prying') {
+      const P = g.player.pos;
+      if (Math.hypot(P.x - lz.x, P.z - lz.z) > 3 || g.player.dead) { this.state = 'landed'; g.hud.toast('開封が中断された', 'warn'); }
+      else {
+        this.pryT += dt; this.prySnd -= dt;
+        if (this.prySnd <= 0) { this.prySnd = 1.1; g.audio.sfx('airdrop_pry', { pos: this.cratePos }); }
+        if (this.pryT >= PRY_TIME) this.open();
+      }
+    }
+    if (this.crate) {
+      const bc = this.crate.userData.beacon;
+      bc.visible = this.state !== 'opened' && Math.sin(g.time * 5) > 0;
+    }
+  }
+
+  animSmoke(dt) {
+    const lz = this.lz, g = this.game;
+    const life = this.state === 'opened' ? Math.max(0, 1 - (this.t - this.openedT) / 60) : 1;
+    this.flare.visible = life > 0; if (this.light) this.light.intensity = life > 0 ? 6 + Math.random() * 5 : 0;
+    this.flare.material.opacity = 0.7 + Math.random() * 0.3;
+    const wind = 0.6;
+    for (const s of this.puffs) {
+      s.userData.t += dt / 14;
+      if (s.userData.t > 1) { s.userData.t -= 1; s.userData.ox = rand(-0.4, 0.4); s.userData.oz = rand(-0.4, 0.4); }
+      const k = s.userData.t, h = k * 38;
+      s.position.set(lz.x + (s.userData.ox || 0) + h * wind * 0.5 + Math.sin(k * 9 + g.time * 0.3) * k * 2, lz.y + 0.6 + h, lz.z + (s.userData.oz || 0) + h * wind * 0.2);
+      s.scale.setScalar(1 + k * 9);
+      s.material.opacity = (k < 0.08 ? k / 0.08 : 1 - k) * 0.55 * life;
+    }
+  }
+
+  land(ground) {
+    const g = this.game, lz = this.lz, C = this.crate;
+    C.position.set(lz.x, ground, lz.z); C.rotation.set(0, Math.random() * Math.PI, 0);
+    this.cratePos = new THREE.Vector3(lz.x, ground + 0.7, lz.z);
+    this.box = g.phys.addBox(lz.x - 0.65, ground, lz.z - 0.65, lz.x + 0.65, ground + 1.05, lz.z + 0.65, 'metal', { noNav: true });
+    this.state = 'landed'; this.chuteT = 0;
+    g.audio.sfx('airdrop_land', { pos: this.cratePos });
+    const pool = g.effects?.norm;   // dust ring
+    if (pool) for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; pool.spawn(lz.x + Math.cos(a) * 0.8, ground + 0.15, lz.z + Math.sin(a) * 0.8, Math.cos(a) * rand(2, 4.5), rand(0.2, 1), Math.sin(a) * rand(2, 4.5), 0.42, 0.38, 0.32, 0.55, rand(0.8, 1.6), 0.25, 1.1, 0.5, 2); }
+    g.camShake?.(clamp(0.5 - g.player.pos.distanceTo(this.cratePos) / 60, 0, 0.4));
+    g.bots.onNoise(this.cratePos, 110, null);
+    this.sendMercs();
+    g.hud.toast('補給コンテナが着地した — 争奪戦に備えろ', 'warn');
+  }
+
+  open() {
+    const g = this.game;
+    this.state = 'opened'; this.openedT = this.t;
+    const lid = this.crate.userData.lid;
+    lid.position.set(0.5, 1.1, 0); lid.rotation.z = -1.1;
+    this.container = {
+      kind: 'container', type: 'airdrop', table: 'airdrop', title: LOOT_TABLES.airdrop.name, name: LOOT_TABLES.airdrop.name,
+      pos: this.cratePos.clone().setY(this.cratePos.y + 0.42), grid: null, revealed: null, searchTime: 1.8,
+    };
+    g.containers.list.push(this.container);
+    g.audio.sfx('door', { pos: this.cratePos, pitch: 0.7 });
+    g.bots.onNoise(this.cratePos, 40, g.player);
+    g.hud.toast('補給コンテナを開封した — 中身の確認には時間がかかる', 'good');
+  }
+
+  /** F-interaction on the closed crate. Returns prompt HTML. */
+  interact(press) {
+    if (this.state !== 'landed' && this.state !== 'prying') return '';
+    const g = this.game, eye = g.player.eye;
+    const d = Math.hypot(this.cratePos.x - eye.x, this.cratePos.y - eye.y, this.cratePos.z - eye.z);
+    if (d > 2.6) return '';
+    if (this.state === 'prying') {
+      const k = clamp(this.pryT / PRY_TIME, 0, 1);
+      return `<span class="dr-busy">補給コンテナをこじ開け中…</span><span class="xr-bar"><i style="width:${(k * 100).toFixed(0)}%"></i></span><em>（離れると中断）</em>`;
+    }
+    if (press) { this.state = 'prying'; this.pryT = 0; this.prySnd = 0; g.bots.onNoise(this.cratePos, 35, g.player); }
+    return `<kbd>F</kbd> 補給コンテナをこじ開ける<em>（約${PRY_TIME}秒・物音が響く）</em>`;
+  }
+
+  /** Tactical map marker. */
+  drawMap(c, mv) {
+    if (this.state === 'none' || this.state === 'scheduled' || !this.lz) return;
+    const x = mv.wx(this.lz.x), y = mv.wz(this.lz.z), g = this.game;
+    const r = 11 + Math.sin(g.time * 5) * 3;
+    c.strokeStyle = 'rgba(230,90,60,0.85)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#e0603e'; c.fillRect(x - 5, y - 5, 10, 10);
+    c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2; c.strokeRect(x - 5, y - 5, 10, 10);
+    c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + 5, y); c.stroke();
+    const st = { inbound: '投下予告', falling: '降下中', landed: '着地・未開封', prying: '開封中', opened: '開封済' }[this.state] || '';
+    const d = Math.round(Math.hypot(this.lz.x - g.player.pos.x, this.lz.z - g.player.pos.z));
+    c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    const right = x > mv.size * 0.7;
+    c.textAlign = right ? 'right' : 'left';
+    mv.label(c, `空中補給（${st}）${d}m`, right ? x - 16 : x + 16, y - 10, '#f09070');
+    c.textAlign = 'left';
+  }
+}

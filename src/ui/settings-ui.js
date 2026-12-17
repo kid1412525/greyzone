@@ -1,0 +1,190 @@
+// ============================================================
+// GREYZONE — extra settings panels for the hideout 設定 tab:
+// aim (ADS sensitivity, invert Y, FOV), audio (SFX / music) and key bindings.
+// mountSettingsUI(container, game, sfx) is called after hideout renders its
+// own settings HTML; everything here is self-contained (own listeners).
+// ============================================================
+import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
+import { prefs, setPref, applyAudioPrefs, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
+import { esc, toast, uiConfirm } from './inventory-ui.js';
+import { gfxConfig } from '../postfx.js';
+
+const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
+const SLIDERS = {
+  adsSens: { min: 0.2, max: 1.5, step: 0.05, fmt: (v) => `×${(+v).toFixed(2)}` },
+  fov: { min: 55, max: 100, step: 1, fmt: (v) => `${Math.round(v)}°` },
+  sfxVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  musicVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  soundHudOpacity: { min: 0.2, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },   // sound-hud.js
+};
+const slider = (key, jp, en) => {
+  const S = SLIDERS[key], v = prefs[key];
+  return `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>
+    <input class="gz-range" type="range" min="${S.min}" max="${S.max}" step="${S.step}" value="${v}" data-pref="${key}" style="--p:${pct(v, S.min, S.max)}">
+    <output data-pref-out="${key}">${S.fmt(v)}</output></div>`;
+};
+
+// ON / OFF segmented toggle for a boolean pref (handled by the generic [data-pref-seg] click handler)
+const onOff = (key, jp, en) => `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>
+      <div class="gz-seg" data-pref-seg="${key}">${[[false, 'オフ', 'OFF'], [true, 'オン', 'ON']].map(([v, j, e]) =>
+        `<button class="${prefs[key] === v ? 'gz-active' : ''}" data-pref-val="${v}">${j}<em>${e}</em></button>`).join('')}</div>
+      <output>${prefs[key] ? 'ON' : 'OFF'}</output></div>`;
+
+// graphics detail overrides (postfx.js): 'auto' follows the quality preset chosen above
+const GFX_ROWS = [
+  ['gfxAO', '環境遮蔽（AO）', 'AMBIENT OCCLUSION', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
+  ['gfxShadow', '影の品質', 'SHADOW QUALITY', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['low', '低', 'LOW'], ['medium', '中', 'MED'], ['high', '高', 'HIGH']]],
+  ['gfxDOF', '被写界深度（ADS・観察・改造画面）', 'DEPTH OF FIELD', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
+  ['gfxGrain', 'フィルムグレイン', 'FILM GRAIN', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
+];
+function gfxNow(key, game) {
+  const c = gfxConfig(game?.settings?.quality || 'medium');
+  if (key === 'gfxAO') return c.ao === 2 ? 'FULL' : c.ao ? 'HALF' : 'OFF';
+  if (key === 'gfxShadow') return String(c.shadow).toUpperCase();
+  return (key === 'gfxDOF' ? c.dof : c.grain) ? 'ON' : 'OFF';
+}
+const gfxRows = (game) => GFX_ROWS.map(([key, jp, en, opts]) => `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>
+      <div class="gz-seg" data-gfx-seg="${key}">${opts.map(([v, j, e]) => `<button class="${prefs[key] === v ? 'gz-active' : ''}" data-gfx-val="${v}">${j}<em>${e}</em></button>`).join('')}</div>
+      <output data-gfx-out="${key}">${gfxNow(key, game)}</output></div>`).join('');
+
+function panelHTML(game) {
+  return `<div class="gz-xs" data-xs>
+    <div class="gz-xs-sec">グラフィック詳細<em>GRAPHICS</em><span>「自動」は上の画質プリセットに従う</span></div>
+    ${gfxRows(game)}
+    <div class="gz-xs-sec">照準・視点<em>AIM & VIEW</em></div>
+    ${slider('adsSens', 'ADS時の感度倍率', 'ADS SENSITIVITY')}
+    <div class="gz-set-row"><label><b>上下反転</b><em>INVERT Y AXIS</em></label>
+      <div class="gz-seg" data-pref-seg="invertY">${[[false, 'オフ', 'OFF'], [true, 'オン', 'ON']].map(([v, jp, en]) =>
+        `<button class="${prefs.invertY === v ? 'gz-active' : ''}" data-pref-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
+      <output>${prefs.invertY ? 'ON' : 'OFF'}</output></div>
+    ${slider('fov', '視野角', 'FIELD OF VIEW')}
+    ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
+    <div class="gz-xs-sec">サウンド<em>AUDIO</em></div>
+    ${slider('sfxVol', '効果音', 'SFX VOLUME')}
+    ${slider('musicVol', 'BGM', 'MUSIC VOLUME')}
+    ${onOff('soundHud', '音の方向表示（足音・銃声）', 'SOUND DIRECTION HUD')}
+    ${slider('soundHudOpacity', '音の方向表示の濃さ', 'SOUND HUD OPACITY')}
+    <div class="gz-xs-sec">キー設定<em>KEY BINDINGS</em><span>行のキーをクリック → 割り当てたいキー / マウスボタンを押す　Esc：取消　Backspace：解除</span>
+      <button class="gz-btn" data-kb-reset>初期設定に戻す<em>RESET</em></button></div>
+    <div class="gz-kb" data-kb></div>
+  </div>`;
+}
+
+function bindsHTML(capture) {
+  const rows = bindRows();
+  return BIND_GROUPS.map(([g, jp, en]) => {
+    const list = rows.filter((r) => r.group === g);
+    if (!list.length) return '';
+    return `<div class="gz-kb-grp"><div class="gz-kb-gh">${jp}<em>${en}</em></div>${list.map((r) => {
+      const warn = [];
+      const keyBtn = (slot) => {
+        const code = r.codes[slot];
+        const cap = capture && capture.action === r.action && capture.slot === slot;
+        const cf = code ? conflictsOf(code, r.action) : [];
+        if (cf.length) warn.push(`${keyName(code)} は「${cf.map((a) => actionInfo(a)[1]).join('」「')}」と重複`);
+        return `<button class="gz-kb-key${code ? '' : ' empty'}${cap ? ' cap' : ''}${cf.length ? ' clash' : ''}" ${r.fixed ? 'disabled' : ''} data-kb-a="${r.action}" data-kb-s="${slot}">${cap ? '入力待ち…' : esc(code ? keyName(code) : '—')}</button>`;
+      };
+      const k0 = keyBtn(0), k1 = keyBtn(1);
+      return `<div class="gz-kb-row${warn.length ? ' clash' : ''}${r.def ? '' : ' mod'}"><span class="gz-kb-l"><b>${esc(r.jp)}</b><em>${esc(r.en)}</em></span>${k0}${k1}<span class="gz-kb-w">${warn.length ? '⚠ ' + esc(warn.join(' / ')) : r.def ? '' : '変更済み'}</span></div>`;
+    }).join('')}</div>`;
+  }).join('');
+}
+
+/** Mount the extra panels into the hideout settings container. */
+export function mountSettingsUI(container, game, sfx = () => {}) {
+  const root = container.querySelector('.gz-settings') || container;
+  const anchor = root.querySelector('.gz-set-keys');
+  const wrap = document.createElement('div');
+  wrap.innerHTML = panelHTML(game);
+  const el = wrap.firstElementChild;
+  { const sv = document.createElement('div'); sv.innerHTML = saveTransferHTML(); el.append(...sv.childNodes); bindSaveTransfer(el, game); }   // セーブの書き出し / 読み込み
+  if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
+  const kb = el.querySelector('[data-kb]');
+  // quality preset buttons live in hideout.js: refresh the effective 'auto' values after a preset change
+  root.addEventListener('click', (e) => { if (e.target.closest?.('[data-q]')) setTimeout(() => el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); }), 0); });
+  let capture = null;
+  const render = () => { kb.innerHTML = bindsHTML(capture); };
+  render();
+
+  const stopCapture = () => {
+    capture = null;
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('mousedown', onMouse, true);
+    setTimeout(() => window.removeEventListener('contextmenu', noMenu, true), 50);
+    render();
+  };
+  const assign = (code) => {
+    const { action, slot } = capture;
+    const cf = setBind(action, slot, code);
+    sfx('uiClick');
+    stopCapture();
+    if (cf.length) toast(`${keyName(code)} は「${cf.map((a) => actionInfo(a)[1]).join('」「')}」にも割り当てられている`, 'warn');
+  };
+  function onKey(e) {
+    if (!capture || !document.body.contains(el)) { stopCapture(); return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.code === 'Escape') { stopCapture(); return; }
+    if (e.code === 'Backspace' || e.code === 'Delete') { clearBind(capture.action, capture.slot); sfx('uiClick'); stopCapture(); return; }
+    assign(e.code);
+  }
+  function onMouse(e) {
+    if (!capture || !document.body.contains(el)) { stopCapture(); return; }
+    // clicking the key being captured again with the left button = cancel
+    if (e.button === 0 && e.target.closest?.('.gz-kb-key.cap')) { e.preventDefault(); e.stopImmediatePropagation(); stopCapture(); return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    assign('Mouse' + e.button);
+  }
+  function noMenu(e) { e.preventDefault(); }
+
+  el.addEventListener('click', async (e) => {
+    const k = e.target.closest('[data-kb-a]');
+    if (k && !k.disabled) {
+      if (capture) return;
+      capture = { action: k.dataset.kbA, slot: +k.dataset.kbS };
+      sfx('uiClick');
+      render();
+      // defer so this click's own events don't get captured
+      setTimeout(() => {
+        window.addEventListener('keydown', onKey, true);
+        window.addEventListener('mousedown', onMouse, true);
+        window.addEventListener('contextmenu', noMenu, true);
+      }, 0);
+      return;
+    }
+    if (e.target.closest('[data-kb-reset]')) {
+      sfx('uiClick');
+      const ok = await uiConfirm('キー設定を初期設定に戻しますか？', { title: 'キー設定のリセット', titleEn: 'RESET KEY BINDINGS', ok: '初期化 / RESET', sub: '変更したすべての割り当てが既定のキーに戻ります。' });
+      if (!ok) return;
+      resetBinds(); render(); toast('キー設定を初期化した', 'info');
+      return;
+    }
+    const gseg = e.target.closest('[data-gfx-val]');
+    if (gseg) {
+      const key = gseg.closest('[data-gfx-seg]').dataset.gfxSeg;
+      setPref(key, gseg.dataset.gfxVal);
+      gseg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === gseg));
+      try { game?.gfx?.apply(); } catch (err) { console.error(err); }
+      el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); });
+      sfx('uiClick');
+      return;
+    }
+    const seg = e.target.closest('[data-pref-val]');
+    if (seg) {
+      const key = seg.closest('[data-pref-seg]').dataset.prefSeg, v = seg.dataset.prefVal === 'true';
+      setPref(key, v);
+      seg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === seg));
+      const out = seg.closest('.gz-set-row').querySelector('output'); if (out) out.textContent = v ? 'ON' : 'OFF';
+      sfx('uiClick');
+    }
+  });
+  el.addEventListener('input', (e) => {
+    const r = e.target.closest('[data-pref]');
+    if (!r) return;
+    const key = r.dataset.pref, v = parseFloat(r.value), S = SLIDERS[key];
+    setPref(key, v);
+    r.style.setProperty('--p', pct(v, S.min, S.max));
+    const out = el.querySelector(`[data-pref-out="${key}"]`); if (out) out.textContent = S.fmt(v);
+    if (key === 'sfxVol' || key === 'musicVol') applyAudioPrefs(game?.audio);
+  });
+  return el;
+}

@@ -1,0 +1,520 @@
+// ============================================================
+// GREYZONE — gunsmith screen (weapon modding).
+// The weapon is rendered in 3D at the centre; every mod slot is a card
+// around it, joined by a leader line to the point where it mounts.
+// Click a card to attach / swap / remove a part.
+// ============================================================
+import { modChipsHTML } from './mod-fx.js';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { dofRender } from '../postfx.js';   // menu depth of field
+import { ITEMS, def } from '../items.js';
+import { buildWeaponModel } from '../weapons.js';
+import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod } from '../mods.js';
+import { newItem } from '../inventory.js';
+import { itemIcon } from './icons.js';
+import { SKINS, skinSwatch, skinOf } from '../skins.js';
+import { toast } from './inventory-ui.js';
+import { masteryPanelHTML } from '../mastery.js';   // weapon mastery block in the stats panel
+import { STATS, stats5, statDetail } from '../weapon-stats.js';   // five player-facing stats
+
+import { bestOffer, recordTrade } from '../traders.js';
+const idOfDef = (d) => Object.keys(ITEMS).find((k) => ITEMS[k] === d);
+const buyPriceOf = (d) => bestOffer(idOfDef(d))?.unit ?? Math.round(d.price * 1.2);   // cheapest trader at current loyalty (src/traders.js)
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// card placement (fractions of the stage) — muzzle on the left like the model
+const CARD_POS = {
+  sight: { x: 0.5, y: 0.1 },
+  tactical: { x: 0.24, y: 0.14 },
+  muzzle: { x: 0.09, y: 0.46 },
+  barrel: { x: 0.12, y: 0.76 },
+  pgrip: { x: 0.74, y: 0.9 },
+  grip: { x: 0.3, y: 0.86 },
+  mag: { x: 0.6, y: 0.88 },
+  stock: { x: 0.9, y: 0.72 },
+};
+
+/** 縦反動 / 横反動 sub-lines under コントロール (percent vs the stock weapon; lower = better). */
+function recoilLines(e, bs) {
+  const L = (jp, v, b) => { const p = Math.round((v / b - 1) * 100); return `<span>${jp} <b>${v.toFixed(2)}</b>${p ? `<i class="${p < 0 ? 'up' : 'down'}">${p > 0 ? '+' : '−'}${Math.abs(p)}%</i>` : ''}</span>`; };
+  return `<div class="gz-gs-sub gz-gs-rec">${L('縦反動', e.recoilV, bs.recoilV)}${L('横反動', e.recoilH, bs.recoilH)}</div>`;
+}
+
+/** Effect chips for a mod part (green ▲ = buff, red ▼ = debuff) — mod-fx.js */
+const modChips = (d, w = null) => modChipsHTML(d, w);
+
+let R = null; // shared renderer (one WebGL context for the whole session)
+function renderer() {
+  if (R) return R;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.15;
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(r);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight('#dfe6ea', '#3a3630', 1.4));
+  const key = new THREE.DirectionalLight('#fff1dc', 2.4); key.position.set(-1, 1.4, 0.6); scene.add(key);
+  const rim = new THREE.DirectionalLight('#9fc4ff', 1.6); rim.position.set(1, 0.4, -1); scene.add(rim);
+  const cam = new THREE.PerspectiveCamera(26, 1, 0.01, 20);
+  R = { r, scene, cam };
+  return R;
+}
+
+/** Which mod slots exist on this weapon (any mod in the game fits it). */
+function slotsFor(w) {
+  const out = new Set();
+  for (const d of Object.values(ITEMS)) if (d.type === 'mod' && modFits(w, d)) out.add(d.slot);
+  return out;
+}
+
+export class Gunsmith {
+  /** inv: InventoryUI instance (provides mountMod / unmountMod / ammoSources / changed) */
+  constructor(inv) {
+    this.inv = inv;
+    this.el = null;
+    this.weapon = null;
+    this.yaw = 0; this.yawT = 0;
+    this.pick = null;
+  }
+
+  get isOpen() { return !!this.el; }
+
+  open(weapon) {
+    if (this.el) this.close(true);
+    this.weapon = weapon;
+    this.resetDraft();
+    this.yaw = -0.5; this.yawT = 0;
+    const d = def(weapon);
+    const el = document.createElement('div');
+    el.className = 'gz-gs';
+    el.innerHTML = `
+      <div class="gz-gs-head">
+        <div class="gz-gs-tab">改造<em>MODDING</em></div>
+        <div class="gz-gs-title"><b>${esc(d.name)}</b><span class="gz-gs-cnt"></span></div>
+        <div class="gz-gs-funds"${this.inv.mode === 'stash' ? '' : ' hidden'}><span>資金<em>FUNDS</em></span><b data-gs-money></b></div>
+        <div class="gz-gs-actions"><div class="gz-gs-pending" data-gs-pending></div><button class="gz-gs-btn" data-act="strip">すべて外す<em>STRIP</em></button><button class="gz-gs-btn" data-act="revert">元に戻す<em>RESET</em></button><button class="gz-gs-btn gz-gs-save" data-act="save">保存<em>SAVE</em></button><button class="gz-gs-btn" data-act="close">戻る<em>ESC</em></button></div>
+      </div>
+      <div class="gz-gs-body">
+        <div class="gz-gs-stage"><div class="gz-gs-grid"></div><svg class="gz-gs-lines"></svg><div class="gz-gs-cards"></div><div class="gz-gs-hint">ドラッグで回転 ・ スロットをクリックでパーツを選択 ・ 未所持パーツは「保存」で購入</div></div>
+        <div class="gz-gs-side"><div class="gz-gs-stats"></div><div class="gz-gs-skins"></div></div>
+      </div>`;
+    const R0 = renderer();
+    el.querySelector('.gz-gs-stage').prepend(R0.r.domElement);
+    R0.r.domElement.className = 'gz-gs-canvas';
+    document.body.appendChild(el);
+    this.el = el;
+    this.stage = el.querySelector('.gz-gs-stage');
+    this.svg = el.querySelector('.gz-gs-lines');
+    this.cards = el.querySelector('.gz-gs-cards');
+
+    this.ac = new AbortController();
+    const sig = { signal: this.ac.signal };
+    window.addEventListener('keydown', (e) => this.onKey(e), { capture: true, signal: this.ac.signal });
+    el.addEventListener('click', (e) => this.onClick(e), sig);
+    el.addEventListener('contextmenu', (e) => e.preventDefault(), sig);
+    let drag = null;
+    this.stage.addEventListener('pointerdown', (e) => { if (e.target.closest('.gz-gs-card, .gz-gs-pick')) return; drag = { x: e.clientX, yaw: this.yawT }; this.closePick(); }, sig);
+    window.addEventListener('pointermove', (e) => { if (drag) this.yawT = Math.max(-1.2, Math.min(1.2, drag.yaw + (e.clientX - drag.x) * 0.006)); }, sig);
+    window.addEventListener('pointerup', () => { drag = null; }, sig);
+    window.addEventListener('resize', () => this.layout(), sig);
+    window.addEventListener('gz-weapon-models', () => this.rebuild(), sig);   // baked GLB weapons landed (weapon-models.js)
+
+    this.rebuild();
+    this.layout();
+    const loop = () => { if (!this.el) return; this.raf = requestAnimationFrame(loop); this.frame(); };
+    this.yaw = this.yawT - 0.6;
+    loop();
+    this.inv.sfx?.('uiClick');
+  }
+
+  close(force = false) {
+    if (!this.el) return;
+    if (!force && this.dirty()) { this.askSave(); return; }
+    cancelAnimationFrame(this.raf);
+    this.ac.abort();
+    if (this.model) R.scene.remove(this.model.group);
+    this.model = null;
+    this.el.remove();
+    this.el = null;
+    this.pick = null;
+    this.inv.sfx?.('uiClick');
+  }
+
+  onKey(e) {
+    // swallow keys so the inventory / game underneath doesn't react
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (this.confirm) this.closeConfirm(); else if (this.pick) this.closePick(); else this.close(); return; }
+    if (['Tab', 'KeyI', 'KeyM', 'KeyF'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }
+
+  // ------------------------------------------------ draft (changes are only applied on save)
+  resetDraft() {
+    this.draft = { ...(this.weapon.mods || {}) };
+    this.draftSkin = this.weapon.skin || null;
+  }
+
+  /** The weapon as it would be after saving (used for the model, cards and stats). */
+  view() { return { ...this.weapon, mods: this.draft, skin: this.draftSkin || undefined }; }
+
+  changes() {
+    const w = this.weapon, out = [];
+    for (const s of MOD_SLOTS) {
+      const a = w.mods?.[s] || null, b = this.draft[s] || null;
+      if (a === b) continue;
+      out.push({ slot: s, from: a, to: b, cost: b?._buy ? buyPriceOf(def(b)) : 0 });
+    }
+    const skinCost = this.draftSkin && !(this.inv.profile?.skins || []).includes(this.draftSkin) ? SKINS[this.draftSkin].price : 0;
+    const skinChanged = (this.draftSkin || null) !== (w.skin || null);
+    return { mods: out, skinChanged, skinCost, cost: out.reduce((a, c) => a + c.cost, 0) + skinCost };
+  }
+
+  dirty() { const c = this.changes(); return c.mods.length > 0 || c.skinChanged; }
+
+  renderPending() {
+    const el = this.el.querySelector('[data-gs-pending]');
+    if (!el) return;
+    const c = this.changes(), n = c.mods.length + (c.skinChanged ? 1 : 0);
+    const money = this.inv.profile?.money || 0;
+    el.innerHTML = n ? `<span>未保存の変更 <b>${n}</b> 件</span>${c.cost ? `<span class="${c.cost > money ? 'poor' : ''}">購入額 <b>₵ ${fmt(c.cost)}</b></span>` : ''}` : '';
+    const save = this.el.querySelector('[data-act=save]');
+    save.disabled = !n;
+    save.innerHTML = c.cost ? `保存して購入 ₵ ${fmt(c.cost)}<em>SAVE &amp; BUY</em>` : '保存<em>SAVE</em>';
+    this.el.querySelector('[data-act=revert]').disabled = !n;
+  }
+
+  /** Apply the draft: detach / mount owned parts / buy missing parts and the skin. */
+  save() {
+    const inv = this.inv, p = inv.profile, w = this.weapon;
+    const c = this.changes();
+    if (!c.mods.length && !c.skinChanged) return true;
+    if (c.cost && inv.mode !== 'stash') { toast('レイド中は購入できない', 'warn'); return false; }
+    if (c.cost > (p?.money || 0)) { toast('資金が足りない', 'warn'); inv.sfx?.('uiClick'); return false; }
+    let spent = 0, fail = 0;
+    for (const ch of c.mods) {
+      if (!ch.to) { inv.unmountMod(w, ch.slot); continue; }
+      if (ch.to._buy) { if (this.buyAndMount(ch.to.id, true)) spent += ch.cost; else fail++; continue; }
+      const from = inv.locate(ch.to);
+      if (!from || !inv.mountMod(w, ch.to, from)) fail++;
+    }
+    if (c.skinChanged) {
+      if (!this.draftSkin) delete w.skin;
+      else {
+        if (c.skinCost) { p.money -= c.skinCost; spent += c.skinCost; p.skins = [...(p.skins || []), this.draftSkin]; }
+        w.skin = this.draftSkin;
+      }
+    }
+    inv.sfx?.(spent ? 'buy' : 'mag_in');
+    toast(spent ? `改造を保存  購入 −₵ ${fmt(spent)}` : '改造を保存', 'good');
+    if (fail) toast(`${fail} 件のパーツを取り付けられなかった`, 'warn');
+    inv.changed();
+    this.resetDraft();
+    this.refresh();
+    return true;
+  }
+
+  askSave() {
+    this.closeConfirm();
+    const c = this.changes();
+    const box = document.createElement('div');
+    box.className = 'gz-gs-confirm';
+    box.innerHTML = `<div class="gz-gs-confirm-in"><b>変更を保存しますか？</b><span>未保存の変更が ${c.mods.length + (c.skinChanged ? 1 : 0)} 件あります${c.cost ? `（購入額 ₵ ${fmt(c.cost)}）` : ''}</span>
+      <div><button class="gz-gs-btn gz-gs-save" data-act="confirm-save">${c.cost ? `保存して購入 ₵ ${fmt(c.cost)}` : '保存して閉じる'}</button><button class="gz-gs-btn" data-act="confirm-discard">破棄して閉じる</button><button class="gz-gs-btn" data-act="confirm-cancel">キャンセル</button></div></div>`;
+    this.el.appendChild(box);
+    this.confirm = box;
+  }
+
+  closeConfirm() { this.confirm?.remove(); this.confirm = null; }
+
+  // ------------------------------------------------ model
+  rebuild() {
+    const R0 = renderer();
+    if (this.model) R0.scene.remove(this.model.group);
+    this.model = buildWeaponModel(this.view());
+    const g = this.model.group;
+    // centre on the bounding box
+    const bb = new THREE.Box3().setFromObject(g);
+    const c = bb.getCenter(new THREE.Vector3());
+    this.size = bb.getSize(new THREE.Vector3());
+    this.pivot = new THREE.Group();
+    g.position.sub(c);
+    this.pivot.add(g);
+    this.model.group = this.pivot;
+    R0.scene.add(this.pivot);
+    this.renderCards();
+    this.renderStats();
+    this.renderSkins();
+    this.renderPending();
+  }
+
+  // ------------------------------------------------ skins (cosmetic)
+  renderSkins() {
+    const el = this.el.querySelector('.gz-gs-skins');
+    if (!el) return;
+    const p = this.inv.profile, owned = new Set(p?.skins || []), cur = this.draftSkin || null;
+    const canBuy = this.inv.mode === 'stash', money = p?.money || 0;
+    const tile = (id) => {
+      const S = SKINS[id];
+      const has = !id || owned.has(id), on = (id || null) === cur;
+      const sw = id ? `<i style="background-image:url(${skinSwatch(id)})"></i>` : '<i class="gz-gs-sk-none"></i>';
+      const sub = on ? (has ? '選択中' : `選択中 ₵ ${fmt(S.price)}`) : has ? '適用' : S?.ach ? '報酬限定' : canBuy ? `₵ ${fmt(S.price)}` : '未解放';   // ach: reward-only (mastery / season)
+      return `<button class="gz-gs-sk${on ? ' on' : ''}${has ? '' : ' locked'}${!has && S && S.price > money ? ' poor' : ''}" data-skin="${id || ''}" title="${esc(S ? S.desc : '標準の仕上げ')}">
+        ${sw}<span>${esc(S ? S.name : '工場出荷')}<em>${S ? S.en : 'FACTORY'}</em></span><b>${sub}</b></button>`;
+    };
+    el.innerHTML = `<div class="gz-gs-sec">スキン<em>SKIN</em></div><div class="gz-gs-sk-grid">${[null, ...Object.keys(SKINS)].map(tile).join('')}</div>
+      <div class="gz-gs-sk-note">購入したスキンはすべての武器に無料で付け替えられる${canBuy ? '' : '（レイド中は購入不可）'}</div>`;
+  }
+
+  pickSkin(id) {
+    const p = this.inv.profile;
+    if (!p) return;
+    if (id) {
+      if (!SKINS[id]) return;
+      if (SKINS[id].ach && !(p.skins || []).includes(id)) { toast(`「${SKINS[id].name}」は${SKINS[id].unlock || '報酬'}で解放される`, 'warn'); return; }
+      if (!(p.skins || []).includes(id) && this.inv.mode !== 'stash') { toast('レイド中はスキンを購入できない', 'warn'); return; }
+    }
+    this.draftSkin = id || null;
+    this.inv.sfx?.('uiClick');
+    this.refresh();
+  }
+
+  layout() {
+    if (!this.el) return;
+    const r = this.stage.getBoundingClientRect();
+    this.W = r.width; this.H = r.height;
+    R.r.setSize(r.width, r.height, false);
+    R.r.domElement.style.width = r.width + 'px';
+    R.r.domElement.style.height = r.height + 'px';
+    R.cam.aspect = r.width / r.height;
+    this.svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+    for (const c of this.cards.children) {
+      const p = CARD_POS[c.dataset.slot];
+      c.style.left = p.x * this.W + 'px'; c.style.top = p.y * this.H + 'px';
+    }
+  }
+
+  frame() {
+    const R0 = R;
+    this.yaw += (this.yawT - this.yaw) * 0.12;
+    // side view from -X (muzzle to the left), slight 3/4 turn
+    const len = Math.max(this.size.z, 0.3);
+    const fit = (len * 0.5) / Math.tan(THREE.MathUtils.degToRad(R0.cam.fov / 2)) / Math.min(R0.cam.aspect, 2.2) * 1.55;
+    R0.cam.position.set(-Math.cos(this.yaw * 0.6) * fit, len * 0.1, -Math.sin(this.yaw * 0.6) * fit);
+    R0.cam.lookAt(0, 0, 0);
+    R0.cam.updateProjectionMatrix();
+    // shallow depth of field focused on the receiver (src/postfx.js; plain render when DOF is off)
+    if (!dofRender(R0.r, R0.scene, R0.cam, { focus: R0.cam.position.length(), range: len * 0.3, nearK: 0.55, blur: 3.4, samples: 4 })) R0.r.render(R0.scene, R0.cam);
+    this.drawLines();
+  }
+
+  drawLines() {
+    const anchors = this.model.anchors;
+    const inner = this.pivot.children[0];
+    inner.updateMatrixWorld(true);
+    let out = '';
+    for (const c of this.cards.children) {
+      const s = c.dataset.slot;
+      let a = anchors[s];
+      if (!a && s === 'barrel' && anchors.muzzle) a = anchors.muzzle.clone().add(new THREE.Vector3(0, 0, 0.14));
+      if (!a && s === 'pgrip' && anchors.mag) a = anchors.mag.clone().add(new THREE.Vector3(0, -0.02, 0.11));   // until weapons.js gives a pistol-grip anchor
+      if (!a) continue;
+      const v = a.clone().applyMatrix4(inner.matrixWorld).project(R.cam);
+      const ax = (v.x * 0.5 + 0.5) * this.W, ay = (-v.y * 0.5 + 0.5) * this.H;
+      // nearest edge point of the card
+      const cx = parseFloat(c.style.left), cy = parseFloat(c.style.top);
+      const hw = c.offsetWidth / 2, hh = c.offsetHeight / 2;
+      const dx = ax - cx, dy = ay - cy;
+      const t = Math.min(hw / Math.abs(dx || 1e-6), hh / Math.abs(dy || 1e-6));
+      const ex = cx + dx * Math.min(t, 1), ey = cy + dy * Math.min(t, 1);
+      const on = c.classList.contains('gz-on');
+      out += `<line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" class="${on ? 'on' : ''}"/>`
+        + `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${on ? 4 : 3}" class="${on ? 'on' : ''}"/>`
+        + `<rect x="${(ax - 7).toFixed(1)}" y="${(ay - 7).toFixed(1)}" width="14" height="14" class="ring ${on ? 'on' : ''}"/>`;
+    }
+    this.svg.innerHTML = out;
+  }
+
+  // ------------------------------------------------ cards / stats
+  renderCards() {
+    const w = this.view(), avail = slotsFor(this.weapon);
+    const mEl = this.el.querySelector('[data-gs-money]');
+    if (mEl) mEl.textContent = `₵ ${fmt(this.inv.profile?.money || 0)}`;
+    const n = Object.values(w.mods || {}).filter(Boolean).length;
+    this.el.querySelector('.gz-gs-cnt').textContent = `アタッチメント ${n}/${avail.size}`;
+    this.cards.innerHTML = MOD_SLOTS.filter((s) => avail.has(s)).map((s) => {
+      const m = w.mods?.[s];
+      const md = m && def(m);
+      const changed = (this.weapon.mods?.[s] || null) !== (m || null);
+      const tag = m?._buy ? `<div class="gz-gs-card-tag buy">未購入 ₵ ${fmt(buyPriceOf(md))}</div>` : changed ? '<div class="gz-gs-card-tag">変更</div>' : '';
+      return `<div class="gz-gs-card ${m ? 'gz-on' : ''}${changed ? ' gz-chg' : ''}" data-slot="${s}">${tag}
+        <div class="gz-gs-card-l">${MOD_SLOT_LABEL[s]}<em>${MOD_SLOT_EN[s]}</em></div>
+        <div class="gz-gs-card-ico">${m ? itemIcon(m) : '<span class="gz-gs-empty">＋</span>'}</div>
+        <div class="gz-gs-card-n">${m ? esc(md.short || md.name) : '空き'}</div>
+      </div>`;
+    }).join('');
+    if (this.W) this.layout();
+  }
+
+  /** pv = { slot, id } previews the weapon with that part in the slot (id null = empty). */
+  renderStats(pv = null) {
+    const w0 = this.view(), b = def(w0), now = wstats(w0);
+    const w = pv ? { ...w0, mods: { ...(w0.mods || {}), [pv.slot]: pv.id ? { id: pv.id } : null } } : w0;
+    const e = pv ? wstats(w) : now;
+    const bs = wstats({ id: w0.id, mods: {} });
+    const base = stats5(bs), cur0 = stats5(now), cur = stats5(e);
+    const html = STATS.map(({ k, jp, en }) => {
+      const b0 = base[k], n = cur0[k], v = cur[k];
+      const chg = pv ? v - n : 0, vsBase = v - b0;
+      const lo = Math.min(n, v), hi = Math.max(n, v);
+      const delta = chg ? `<span class="gz-gs-arrow ${chg > 0 ? 'up' : 'down'}">${chg > 0 ? '▲' : '▼'}${chg > 0 ? '+' : '−'}${Math.abs(chg)}</span>`
+        : vsBase ? `<i class="${vsBase > 0 ? 'up' : 'down'}">${vsBase > 0 ? '+' : '−'}${Math.abs(vsBase)}</i>` : '';
+      return `<div class="gz-gs-stat gz-gs-s5${chg ? ' pv' : ''}">
+        <div class="gz-gs-stat-h"><span>${jp}<em>${en}</em></span><b class="${chg > 0 || (!pv && vsBase > 0) ? 'up' : chg < 0 || (!pv && vsBase < 0) ? 'down' : ''}">${chg ? `<s>${n}</s>` : ''}${v}${delta}</b></div>
+        <div class="gz-gs-bar"><i class="fill" style="width:${lo}%"></i>${chg > 0 ? `<i class="gain" style="left:${lo}%;width:${hi - lo}%"></i>` : chg < 0 ? `<i class="loss" style="left:${lo}%;width:${hi - lo}%"></i>` : ''}<i class="base" style="left:${b0}%" title="標準 ${b0}"></i></div>
+        ${k === 'control' ? recoilLines(e, bs) : `<div class="gz-gs-sub">${esc(statDetail(k, e))}</div>`}
+      </div>`;
+    }).join('') + [
+      ['装弾数', 'MAGAZINE', now.mag, e.mag, (v) => Math.round(v) + '発'],
+      ['照準倍率', 'ADS ZOOM', now.adsZoom || 1, e.adsZoom || 1, (v) => v.toFixed(1) + 'x'],
+    ].map(([jp, en, a, c, f]) => {
+      const chg = pv ? Math.sign(c - a) : 0;
+      return `<div class="gz-gs-stat gz-gs-mini${chg ? ' pv' : ''}"><div class="gz-gs-stat-h"><span>${jp}<em>${en}</em></span><b>${chg ? `<s>${f(a)}</s>` : ''}${f(c)}${chg ? `<span class="gz-gs-arrow ${chg > 0 ? 'up' : 'down'}">${chg > 0 ? '▲' : '▼'}</span>` : ''}</b></div></div>`;
+    }).join('');
+    const sup = (e.suppressed ? '<div class="gz-gs-tag on">消音 SUPPRESSED</div>' : '<div class="gz-gs-tag">非消音 UNSUPPRESSED</div>')
+      + (e.laser ? ' <div class="gz-gs-tag on">レーザー</div>' : '') + (e.light ? ' <div class="gz-gs-tag on">ライト [T]</div>' : '')
+      + (e.zoomRange ? ` <div class="gz-gs-tag on">可変倍率 ${e.zoomRange.join('–')}× <small>[ホイール]</small></div>` : '')
+      + (w0.mods?.sight && def(w0.mods.sight).thermal ? ' <div class="gz-gs-tag on">サーマル THERMAL</div>' : '');
+    const list = MOD_SLOTS.map((s) => { const m = w0.mods?.[s]; return m ? `<div class="gz-gs-mline"><span>${MOD_SLOT_LABEL[s]}</span><b>${esc(def(m).name)}</b></div>` : ''; }).join('');
+    this.el.querySelector('.gz-gs-stats').innerHTML = `
+      <div class="gz-gs-sec">性能<em>${pv ? `PREVIEW — ${pv.id ? esc(def(pv.id).name) : '取り外した場合'}` : 'PERFORMANCE'}</em></div>${html}${sup}
+      <div class="gz-gs-sec">装着中<em>INSTALLED</em></div>${list || '<div class="gz-gs-none">なし</div>'}
+      <div class="gz-gs-sec">口径<em>CALIBER</em></div><div class="gz-gs-mline"><span>${esc(b.caliber || '-')}</span><b>${(w0.loaded || 0)}/${now.mag} 発</b></div>${masteryPanelHTML(w0.id, this.inv.profile)}`;
+  }
+
+  // ------------------------------------------------ picking parts
+  onClick(e) {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'close') return this.close();
+    if (act === 'strip') { this.closePick(); for (const s of MOD_SLOTS) this.draft[s] = null; this.inv.sfx?.('uiClick'); this.refresh(); return; }
+    if (act === 'revert') { this.closePick(); this.resetDraft(); this.inv.sfx?.('uiClick'); this.refresh(); return; }
+    if (act === 'save') { this.closePick(); this.save(); return; }
+    if (act === 'confirm-save') { this.closeConfirm(); if (this.save()) this.close(true); return; }
+    if (act === 'confirm-discard') { this.closeConfirm(); this.close(true); return; }
+    if (act === 'confirm-cancel') { this.closeConfirm(); return; }
+    const sk = e.target.closest('[data-skin]');
+    if (sk) { this.pickSkin(sk.dataset.skin || null); return; }
+    const buy = e.target.closest('[data-buy]');
+    if (buy && this.pick) { const id = buy.dataset.buy, slot = this.pick.slot; this.closePick(); this.draft[slot] = { id, uid: 'draft-' + id, count: 1, _buy: true }; this.inv.sfx?.('uiClick'); this.refresh(); return; }
+    const opt = e.target.closest('[data-opt]');
+    if (opt && this.pick) {
+      const i = +opt.dataset.opt, o = this.pick.opts[i];
+      this.closePick();
+      if (o?.fn) { o.fn(); this.refresh(); }
+      return;
+    }
+    const card = e.target.closest('.gz-gs-card');
+    if (card) { this.openPick(card.dataset.slot, card); return; }
+    if (!e.target.closest('.gz-gs-pick')) this.closePick();
+  }
+
+  refresh() {
+    this.rebuild();
+    this.drawLines();
+  }
+
+  openPick(slot, card) {
+    this.closePick();
+    const w = this.weapon, inv = this.inv;
+    const cur = this.draft[slot] || null, orig = w.mods?.[slot] || null;
+    const opts = [];
+    const setDraft = (v) => () => { this.draft[slot] = v; inv.sfx?.('uiClick'); };
+    if (cur !== orig) opts.push({ id: orig?.id, jp: '元に戻す', en: 'REVERT', name: orig ? def(orig).name : '空き', fn: setDraft(orig) });
+    if (cur) opts.push({ jp: '取り外す', en: 'DETACH', name: def(cur).name, fn: setDraft(null), danger: true });
+    const seen = new Set();
+    if (orig && orig !== cur) seen.add(orig.id);
+    if (cur) seen.add(cur.id);
+    for (const g of inv.ammoSources()) for (const m of g.items) {
+      const md = def(m);
+      if (md.type !== 'mod' || md.slot !== slot || seen.has(m.id) || !modFits(w, m)) continue;
+      if (inv.uidMap?.get(m.uid)?.hidden) continue;
+      seen.add(m.id);
+      let n = 0; for (const g2 of inv.ammoSources()) for (const x of g2.items) if (x.id === m.id) n++;
+      opts.push({ id: m.id, jp: cur ? '交換（所持）' : '装着（所持）', en: cur ? 'SWAP' : 'ATTACH', name: md.name, n, fn: setDraft(m) });
+    }
+    // parts that would fit but are not owned — informative
+    const canBuy = inv.mode === 'stash', money = inv.profile?.money || 0;
+    const missing = Object.entries(ITEMS).filter(([id, d]) => d.type === 'mod' && d.slot === slot && modFits(w, d) && !seen.has(id));
+    const wv = this.view();   // chips show the exact 5-stat change on this build
+    const p = document.createElement('div');
+    p.className = 'gz-gs-pick';
+    p.innerHTML = `<div class="gz-gs-pick-h">${MOD_SLOT_LABEL[slot]}<em>${MOD_SLOT_EN[slot]}</em></div>`
+      + opts.map((o, i) => `<button class="gz-gs-opt ${o.danger ? 'danger' : ''}" data-opt="${i}" data-pv="${o.id || ''}">
+          ${o.id ? `<span class="gz-gs-opt-ico">${itemIcon(o.id)}</span>` : ''}<span class="gz-gs-opt-n">${esc(o.name)}<em>${o.jp} ${o.en}</em>${o.id ? modChips(def(o.id), wv) : ''}</span>${o.n ? `<b>×${o.n}</b>` : ''}</button>`).join('')
+      + (opts.length ? '' : '<div class="gz-gs-none">所持している対応パーツがない</div>')
+      + (missing.length ? `<div class="gz-gs-pick-sub">${canBuy ? '未所持（保存時に購入） BUY ON SAVE' : '対応パーツ（未所持・レイド中は購入不可）'}</div>` + missing.map(([id, d]) => {
+        const price = buyPriceOf(d), poor = price > money, lk = bestOffer(id, inv.profile);
+        if (canBuy && lk?.locked) return `<div class="gz-gs-opt off" data-pv="${id}"><span class="gz-gs-opt-ico">${itemIcon(id)}</span><span class="gz-gs-opt-n">${esc(d.name)}<em>${esc(lk.label)} で解放</em>${modChips(d, wv)}</span></div>`;
+        return canBuy
+          ? `<button class="gz-gs-opt gz-gs-buy${poor ? ' poor' : ''}" data-buy="${id}" data-pv="${id}"><span class="gz-gs-opt-ico">${itemIcon(id)}</span><span class="gz-gs-opt-n">${esc(d.name)}<em>選択 SELECT</em>${modChips(d, wv)}</span><b>₵ ${fmt(price)}</b></button>`
+          : `<div class="gz-gs-opt off" data-pv="${id}"><span class="gz-gs-opt-ico">${itemIcon(id)}</span><span class="gz-gs-opt-n">${esc(d.name)}<em>₵ ${fmt(price)}</em>${modChips(d, wv)}</span></div>`;
+      }).join('') : '');
+    this.stage.appendChild(p);
+    const cx = parseFloat(card.style.left), cy = parseFloat(card.style.top);
+    const pw = p.offsetWidth, ph = p.offsetHeight;
+    let x = cx - pw / 2, y = cy + card.offsetHeight / 2 + 8;
+    if (y + ph > this.H - 6) y = cy - card.offsetHeight / 2 - ph - 8;
+    x = Math.max(6, Math.min(this.W - pw - 6, x)); y = Math.max(6, y);
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    this.pick = { slot, el: p, opts };
+    // hovering a part previews the stats with it fitted
+    let last;
+    p.addEventListener('mouseover', (ev) => {
+      const o = ev.target.closest('[data-pv]');
+      const key = o ? o.dataset.pv : undefined;
+      if (key === last) return;
+      last = key;
+      this.renderStats(o ? { slot, id: key || null } : null);
+    });
+    p.addEventListener('mouseleave', () => { last = undefined; this.renderStats(); });
+    card.classList.add('gz-sel');
+  }
+
+  /** Buy a part from the trader and mount it straight away (hideout only). */
+  buyAndMount(id, quiet = false) {
+    const inv = this.inv, p = inv.profile, w = this.weapon, d = ITEMS[id];
+    if (inv.mode !== 'stash' || !p || !d) return false;
+    const o = bestOffer(id, p), price = o?.unit ?? Infinity;
+    if (!o || o.locked) { if (!quiet) toast(`${o?.label || '非売品'} で購入可能になる`, 'warn'); inv.sfx?.('uiClick'); return false; }
+    if (p.money < price) { if (!quiet) toast('資金が足りない', 'warn'); inv.sfx?.('uiClick'); return false; }
+    const m = newItem(id);
+    let ok = false;
+    if (p.stash.autoAdd(m)) {
+      ok = inv.mountMod(w, m, { grid: p.stash });
+      if (!ok) p.stash.remove(m);
+    } else {
+      // stash full: mount directly; the replaced part (if any) still needs a place
+      const old = attachMod(w, m);
+      if (old && !inv.stowItem(old, null)) { w.mods[d.slot] = old; toast('倉庫に空きがない', 'warn'); return false; }
+      ok = true;
+    }
+    if (!ok) return false;
+    p.money -= price; recordTrade(p, o.tid, price);
+    if (quiet) return true;
+    inv.sfx?.('buy');
+    toast(`${d.name} を購入して装着  −₵ ${fmt(price)}`, 'good');
+    inv.changed();
+    this.refresh();
+    return true;
+  }
+
+  closePick() {
+    if (!this.pick) return;
+    this.pick.el.remove();
+    this.renderStats();
+    this.cards.querySelector('.gz-sel')?.classList.remove('gz-sel');
+    this.pick = null;
+  }
+}

@@ -1,0 +1,491 @@
+// ============================================================
+// GREYZONE — hideout (main menu): loadout, trader, record,
+// settings, deploy and post-raid result screen.
+// ============================================================
+import { rarityColor } from '../rarity.js';
+import './ui.css';
+import { ITEMS, CALIBERS, def } from '../items.js';
+import { newItem, itemValue, sizeOf } from '../inventory.js';
+import { InventoryUI, fmt, esc, toast, uiConfirm, itemInnerHTML, tooltipHTML } from './inventory-ui.js';
+import { itemIcon } from './icons.js';
+import { mountSettingsUI } from './settings-ui.js';
+import { mountBase } from './base-ui.js';
+import { FACILITIES, RECIPES } from '../base.js';
+import { insuranceDialog } from './insurance-ui.js';
+import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } from './tasks-ui.js';
+import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
+import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leaderboard / mastery panels + end-of-season dialog
+import { mountRaidConditions } from './raid-conditions.js';
+import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
+import { mapMeta } from '../maps/index.js';
+import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
+import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
+import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
+import { marketBuyMult, marketTagHTML, mountMarketPanel } from '../market.js';   // daily market (相場の変動)
+import { mountTraderTab, refreshTraderTab, traderBuy } from './traders-ui.js';   // multiple traders + loyalty (src/traders.js)
+import { roomEnter, roomLeave, roomFocus } from '../hideout3d.js';   // 3D hideout room behind the UI (src/hideout3d.js)
+import { boxKeyStats, boxCellsIn } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
+
+const TABS = [
+  ['loadout', '装備・倉庫', 'LOADOUT'],
+  ['trader', '商人', 'TRADER'],
+  ['tasks', '依頼', 'TASKS'],
+  ['base', '拠点', 'BASE'],
+  ['record', '記録', 'RECORD'],
+  ['settings', '設定', 'SETTINGS'],
+];
+
+const CATS = [
+  ['weapon', '武器', 'WEAPONS', (d) => d.type === 'weapon'],
+  ['melee', '近接', 'MELEE', (d) => d.type === 'melee' && !d.noTrade],
+  ['ammo', '弾薬', 'AMMUNITION', (d) => d.type === 'ammo'],
+  ['armor', '防具', 'PROTECTION', (d) => (d.type === 'armor' || d.type === 'helmet') && !d.noTrade],
+  ['armrig', '防弾リグ', 'ARMORED RIGS', (d) => d.type === 'rig' && !!d.armorClass],
+  ['backpack', 'バッグ・リグ', 'BAGS / RIGS', (d) => d.type === 'backpack' || (d.type === 'rig' && !d.armorClass)],
+  ['mod', 'アタッチメント', 'ATTACHMENTS', (d) => d.type === 'mod'],
+  ['med', '医薬品', 'MEDICAL', (d) => d.type === 'med'],
+  ['material', '素材', 'MATERIALS', (d) => d.type === 'loot' && !d.bossOnly && !d.noTrade],
+  ['key', '鍵', 'KEYS', (d) => (d.type === 'key' || d.type === 'case') && !d.noTrade],
+  ['throwable', '投擲', 'THROWABLES', (d) => d.type === 'throwable'],
+];
+
+const MAP_NAME = '旧第七物流区画';
+const MAP_EN = 'LOGISTICS ZONE 7';
+const MODE_LABEL = { semi: '単発', auto: '連射', pump: 'ポンプ', burst: '点射', bolt: 'ボルト' };
+
+export const buyPrice = (d) => Math.round(d.price * (d.buyMul || 1.2) * marketBuyMult(d));   // loot follows the market (half swing)
+export const buyCount = (d) => (d.type === 'ammo' ? Math.max(1, Math.floor(d.stack / 2)) : 1);
+
+export function keyStats(d) {
+  const s = (k, v) => `<i>${k}</i>${v}`;
+  switch (d.type) {
+    case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/')].join(' · ');
+    case 'melee': return [s('SLASH', d.slash[0]), s(d.chop ? 'CHOP' : 'STAB', `${d.stab[0]}/${d.stab[1]}`), s('SPD', `${Math.round((d.spd || 1) * 100)}%`), s('REACH', `${(1.9 + (d.reach || 0)).toFixed(1)}m`)].join(' · ');
+    case 'ammo': return [s('DMG', d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
+    case 'armor': case 'helmet': return [s('CLASS', d.armorClass), s('DUR', d.maxDur), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : (d.type === 'helmet' ? 'HEADWEAR' : 'BODY')].join(' · ');
+    case 'mod': return [s('SLOT', { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' }[d.slot]), d.ergo ? s('操作速度', `${d.ergo > 0 ? '+' : ''}${d.ergo}`) : '', d.hip ? s('HIP', `${Math.round((d.hip - 1) * 100)}%`) : '', d.light ? 'ライト' : '', d.laser ? 'レーザー' : '', d.recoil ? s('RECOIL', `${Math.round((d.recoil - 1) * 100)}%`) : '', d.magAdd ? s('MAG', `+${d.magAdd}`) : '', d.adsZoom ? s('ZOOM', `${(d.scope ? d.adsZoom * 1.6 : d.adsZoom).toFixed(1)}x`) : '', d.suppressed ? '消音' : ''].filter(Boolean).join(' · ');
+    case 'rig': return [d.pouches ? s('POUCH', `${d.pouches.length}`) : s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.pouches ? d.pouches.reduce((n, q) => n + q[2] * q[3], 0) : d.gw * d.gh}マス`), d.armorClass ? s('CLASS', d.armorClass) : 'RIG', d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
+    case 'backpack': return [s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.gw * d.gh}マス`), s('SIZE', `${d.w}×${d.h}`), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
+    case 'throwable': return { frag: [s('BLAST', d.blast), s('RADIUS', `${d.blastR}m`), s('FUSE', `${d.fuse}s`)], smoke: [s('SMOKE', `${d.smokeDur}s`), s('RADIUS', `${d.smokeR}m`), '視線遮断'], flash: [s('BLIND', '〜5s'), s('RADIUS', `${d.flashR}m`), s('FUSE', `${d.fuse}s`)], knife: [s('DMG', d.dmg), s('PEN', d.pen), s('STACK', d.stack), '回収可'] }[d.kind].join(' · ');
+    case 'case': return [s('SLOTS', `${d.gw * d.gh}枠`), s('SIZE', `${d.w}×${d.h}`), '鍵・カードは1枠'].join(' · ');
+    case 'box': return boxKeyStats(d);   // stash boxes (stash-box.js)
+    case 'key': return [s('OPENS', esc(d.opensName || '')), esc(d.area || ''), s('USES', d.uses), d.card ? 'キーカード' : '物理鍵'].join(' · ');
+    case 'med': return [d.heal ? s('HP', d.heal) : '', d.stopBleed ? '止血' : '', d.restore ? '部位修復' : '', d.painkiller ? `鎮痛 ${d.painkiller}s` : '', d.fxTag ? s('FX', esc(d.fxTag)) : '', s('TIME', `${d.useTime}s`)].filter(Boolean).join(' · ');
+    case 'loot': {
+      const use = new Set();
+      for (const f of FACILITIES) for (const L of f.levels) if (L.items?.some(([id]) => ITEMS[id] === d)) use.add(f.name);
+      if (RECIPES.some((r) => r.items.some(([id]) => ITEMS[id] === d))) use.add('作業台の製作');
+      return [s('SIZE', `${d.w}×${d.h}`), use.size ? s('USE', esc([...use].slice(0, 3).join('・') + (use.size > 3 ? ' ほか' : ''))) : '換金用'].join(' · ');
+    }
+    default: return '';
+  }
+}
+
+const mmss = (t) => {
+  t = Math.max(0, Math.round(t || 0));
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
+// ============================================================
+export class Hideout {
+  constructor(root, game) {
+    this.root = root;
+    this.game = game;
+    this.tab = 'loadout';
+    this.cat = 'all';
+    this.ac = null;
+    this.mode = null; // 'menu' | 'result'
+    this.busy = false;
+    const audio = { sfx: (n) => { try { this.game.audio?.sfx?.(n); } catch (e) { /* optional */ } } };
+    this.audio = audio;
+    const common = { audio, onChange: () => this.onInvChange() };
+    this.invLoadout = new InventoryUI(document.createElement('div'), { ...common, view: 'loadout' });
+    this.invTrader = new InventoryUI(document.createElement('div'), { ...common, view: 'trader', onSell: () => this.refreshCatalog() });
+  }
+
+  get profile() { return this.game.profile; }
+  sfx(n) { this.audio.sfx(n); }
+
+  // ---------------------------------------------------------- public API
+  show() {
+    this.mode = 'menu';
+    this.renderShell();
+    this.setTab(this.tab, true);
+    seasonOnShow(this);   // season rollover / end-of-season choice (src/ui/season-ui.js)
+  }
+
+  hide() {
+    this.invLoadout.close();
+    this.invTrader.close();
+    this.ac?.abort();
+    this.ac = null;
+    this.mode = null;
+    this.root.innerHTML = '';
+    this.root.style.display = 'none';
+    roomLeave();   // dispose the 3D room (src/hideout3d.js)
+  }
+
+  showResult(result = {}) {
+    this.mode = 'result';
+    this.renderShell(true);
+    const body = this.root.querySelector('[data-body]');
+    body.innerHTML = this.resultHTML(result);
+    const st = result.status;
+    this.sfx(st === 'survived' ? 'buy' : 'uiClick');
+  }
+
+  // ---------------------------------------------------------- shell
+  renderShell(resultMode = false) {
+    this.invLoadout.close();
+    this.invTrader.close();
+    this.ac?.abort();
+    this.ac = new AbortController();
+    const sig = { signal: this.ac.signal };
+    this.root.style.display = 'block';
+    this.root.innerHTML = `<div class="gz-hideout${resultMode ? ' gz-hd-result' : ''}">
+      <header class="gz-hd-header">
+        <div class="gz-logo"><b>GREY<i>ZONE</i></b><span>灰域脱出</span></div>
+        <nav class="gz-tabs" ${resultMode ? 'style="visibility:hidden"' : ''}>
+          ${TABS.map(([k, jp, en]) => `<button class="gz-tab" data-tab="${k}"><b>${jp}</b><em>${en}</em></button>`).join('')}
+        </nav>
+        <div class="gz-hd-right">
+          ${levelBadgeHTML(this.profile)}
+          <div class="gz-money gz-gear"><span>装備価値 GEAR</span><b data-gear>₵ 0</b></div>
+          <div class="gz-money" data-money-box><span>資金 FUNDS</span><b data-money>₵ 0</b></div>
+          ${resultMode ? '' : `<button class="gz-deploy" data-deploy>
+            <div class="gz-deploy-main"><b>出撃</b><em>DEPLOY</em></div>
+            <div class="gz-deploy-info">${deployInfoHTML()}</div>
+          </button>`}
+        </div>
+      </header>
+      <main class="gz-hd-body" data-body></main>
+      <footer class="gz-hd-foot"><span>GREYZONE <b>//</b> 灰域脱出 · OPERATOR TERMINAL</span><span data-foot></span></footer>
+    </div>`;
+    this.root.addEventListener('click', (e) => this.onClick(e), sig);
+    this.root.addEventListener('input', (e) => this.onInput(e), sig);
+    this.root.addEventListener('pointerover', (e) => {
+      const el = e.target.closest?.('.gz-tab, .gz-btn, .gz-deploy, .gz-cat-row, .gz-cat-tab, .gz-seg button');
+      if (el && !el.contains(e.relatedTarget)) this.sfx('uiHover');
+    }, sig);
+    window.addEventListener('resize', () => this.refreshInventories(), sig);
+    this.updateHeader();
+    mountRaidConditions(this);   // time of day / weather picker next to DEPLOY (src/ui/raid-conditions.js)
+    if (!resultMode) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
+    roomEnter(this);   // 3D room behind the shell (src/hideout3d.js)
+  }
+
+  updateHeader(flash = false) {
+    const p = this.profile;
+    if (!p) return;
+    const m = this.root.querySelector('[data-money]');
+    if (m) {
+      const txt = `₵ ${fmt(p.money)}`;
+      if (flash && m.textContent !== txt) {
+        const box = this.root.querySelector('[data-money-box]');
+        box.classList.remove('gz-flash'); void box.offsetWidth; box.classList.add('gz-flash');
+      }
+      m.textContent = txt;
+    }
+    const g = this.root.querySelector('[data-gear]');
+    if (g) g.textContent = `₵ ${fmt(p.carriedValue())}`;
+    updateLevelBadge(this.root, p);
+    const f = this.root.querySelector('[data-foot]');
+    if (f) {
+      const used = p.stash.items.reduce((s, it) => { const z = sizeOf(it); return s + z.w * z.h; }, 0);
+      const bx = boxCellsIn(p.stash);   // stash boxes: cells used / total inside them
+      f.textContent = `STASH ${used} / ${p.stash.w * p.stash.h} マス使用${bx.cap ? ` · ボックス内 ${bx.used} / ${bx.cap} マス` : ''} · 倉庫価値 ₵ ${fmt(p.stash.value())}`;
+    }
+  }
+
+  onInvChange() {
+    try { this.game.saveProfile?.(); } catch (e) { console.error(e); }
+    this.updateHeader(true);
+    if (this.tab === 'trader') this.refreshCatalog();
+  }
+
+  refreshInventories() {
+    if (this.invLoadout.isOpen) this.invLoadout.refresh();
+    if (this.invTrader.isOpen) this.invTrader.refresh();
+  }
+
+  setTab(tab, force = false) {
+    if (this.mode !== 'menu') return;
+    if (tab === this.tab && !force) return;
+    this.tab = tab;
+    this.invLoadout.close();
+    this.invTrader.close();
+    this.root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('gz-active', b.dataset.tab === tab));
+    const body = this.root.querySelector('[data-body]');
+    const p = this.profile;
+    if (tab === 'loadout') {
+      body.innerHTML = '<div class="gz-loadout" data-inv></div>';
+      this.invLoadout.root = body.querySelector('[data-inv]');
+      this.invLoadout.open({ profile: p, mode: 'stash', view: 'loadout' });
+    } else if (tab === 'trader') {
+      mountTraderTab(this, body);   // trader selector + loyalty + catalog + stash (src/ui/traders-ui.js)
+    } else if (tab === 'tasks') {
+      renderTasksTab(this, body);
+    } else if (tab === 'record') {
+      body.innerHTML = this.recordHTML();
+      mountAchievements(body, this);
+      mountSeason(body, this);   // src/ui/season-ui.js
+    } else if (tab === 'settings') {
+      body.innerHTML = this.settingsHTML();
+      mountSettingsUI(body, this.game, (n) => this.sfx(n));   // aim / audio / key bindings (settings-ui.js)
+    } else if (tab === 'base') {
+      mountBase(body, this);
+    }
+    roomFocus(tab);   // 3D room camera (src/hideout3d.js)
+    this.updateHeader();
+  }
+
+  // ---------------------------------------------------------- trader
+  renderCatalog() {
+    if (this.root.querySelector('[data-tr-root]')) { refreshTraderTab(this); return; }   // multi-trader tab (traders-ui.js)
+    const tabsEl = this.root.querySelector('[data-cat-tabs]');
+    const listEl = this.root.querySelector('[data-cat-list]');
+    if (!tabsEl || !listEl) return;
+    tabsEl.innerHTML = [['all', 'すべて', 'ALL'], ...CATS].map(([k, jp, en]) =>
+      `<button class="gz-cat-tab${this.cat === k ? ' gz-active' : ''}" data-cat="${k}">${jp}<em>${en}</em></button>`).join('');
+    const scroll = listEl.scrollTop;
+    const money = this.profile.money, lv = playerLevel(this.profile);
+    listEl.innerHTML = CATS.filter(([k]) => this.cat === 'all' || this.cat === k).map(([k, jp, en, pred]) => {
+      const rows = Object.entries(ITEMS).filter(([, d]) => pred(d)).map(([id, d]) => {
+        const n = buyCount(d);
+        const price = buyPrice(d) * n;
+        const locked = (d.minLv || 0) > lv;   // trader only sells to operators of a high enough level
+        return `<div class="gz-cat-row${price > money ? ' gz-poor' : ''}${locked ? ' gz-cat-locked' : ''}" data-buy="${id}" data-price="${price}" style="--tint:${rarityColor(d)}">
+          <div class="gz-cat-icon">${itemIcon(d)}</div>
+          <div class="gz-cat-name"><b>${esc(d.name)}${n > 1 ? ` <small style="color:var(--gz-dim)">×${n}</small>` : ''}</b><span>${keyStats(d)}</span></div>
+          <div class="gz-cat-price">${marketTagHTML(id, { compact: true })}₵ ${fmt(price)}${n > 1 ? `<small>₵ ${fmt(buyPrice(d))} / 発</small>` : `<small>${d.w}×${d.h}</small>`}</div>
+          ${locked ? `<button class="gz-btn" disabled title="レベル${d.minLv}で解放">Lv.${d.minLv} 解放</button>` : d.type === 'melee' && this.profile.melee.owned.includes(id) ? '<button class="gz-btn" disabled>所持済 OWNED</button>' : `<button class="gz-btn" data-buy-btn="${id}">購入 BUY</button>`}
+        </div>`;
+      }).join('');
+      return `<div class="gz-cat-group"><h4>${jp}<em>${en}</em></h4>${rows}</div>`;
+    }).join('');
+    listEl.scrollTop = scroll;
+  }
+
+  refreshCatalog() {
+    if (this.root.querySelector('[data-tr-root]')) { refreshTraderTab(this); return; }
+    const money = this.profile.money;
+    this.root.querySelectorAll('[data-buy]').forEach((row) => row.classList.toggle('gz-poor', +row.dataset.price > money));
+  }
+
+  buy(id, tid = null) {
+    return traderBuy(this, id, tid || this.trader);   // trader / loyalty aware (src/ui/traders-ui.js); legacy body below unused
+  }
+
+  buyLegacy(id) {
+    const d = ITEMS[id];
+    const p = this.profile;
+    if (!d || !p) return;
+    const n = buyCount(d);
+    const price = buyPrice(d) * n;
+    if ((d.minLv || 0) > playerLevel(p)) { toast(`レベル${d.minLv}で購入可能になる`, 'warn'); this.sfx('uiClick'); return; }
+    if (p.money < price) { toast('資金が足りない', 'warn'); this.sfx('uiClick'); return; }
+    if (d.type === 'melee') {   // melee weapons are unlocks, not stash items
+      if (p.melee.owned.includes(id)) { toast('すでに所持している', 'warn'); return; }
+      p.money -= price; p.melee.owned.push(id); p.melee.sel = id;
+      this.sfx('buy');
+      toast(`${d.name} を入手・装備  −₵ ${fmt(price)}`, 'good');
+      this.invTrader.refresh(); this.renderCatalog(); this.onInvChange();
+      return;
+    }
+    const it = newItem(id, { count: n });
+    if (d.type === 'weapon') it.loaded = 0;
+    const grid = p.stash;
+    const snap = grid.items.filter((o) => o.id === it.id).map((o) => [o, o.count]);
+    if (!grid.autoAdd(it)) {
+      for (const [o, c] of snap) o.count = c;
+      toast('倉庫に空きがない', 'warn');
+      this.sfx('uiClick');
+      return;
+    }
+    p.money -= price;
+    this.sfx('buy');
+    toast(`${d.name}${n > 1 ? ` ×${n}` : ''} を購入  −₵ ${fmt(price)}`, 'good');
+    if (d.type === 'ammo') { this.invTrader.profile ??= p; this.invTrader.mode ??= 'stash'; this.invTrader.autoReloadFor(id); }   // bought ammo → reload equipped guns of that caliber
+    this.invTrader.refresh();
+    this.onInvChange();
+  }
+
+  // ---------------------------------------------------------- record
+  recordHTML() {
+    const p = this.profile;
+    const s = p.stats || {};
+    const raids = s.raids || 0, surv = s.survived || 0, kills = s.kills || 0, deaths = s.deaths || 0;
+    const rate = raids ? surv / raids : 0;
+    const kd = kills / Math.max(1, deaths);
+    const net = p.money + p.stash.value() + p.carriedValue();
+    const card = (jp, en, val, { hi = false, wide = false, sub = '', meter = null } = {}) => `<div class="gz-card${hi ? ' gz-hi' : ''}${wide ? ' gz-card-wide' : ''}">
+      <span>${jp}<em>${en}</em></span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}${meter != null ? `<div class="gz-meter"><i style="width:${Math.round(meter * 100)}%"></i></div>` : ''}</div>`;
+    return `<div class="gz-record">
+      <div class="gz-rec-head"><b>作戦記録</b><em>SERVICE RECORD</em><span>OPERATOR // GZ-07 · ${mapMeta(lastMap()).name}</span></div>
+      <div class="gz-cards">
+        ${card('出撃回数', 'RAIDS', fmt(raids))}
+        ${card('生還', 'SURVIVED', fmt(surv), { sub: `MIA / KIA ${fmt(Math.max(0, raids - surv))}` })}
+        ${card('死亡', 'DEATHS', fmt(deaths))}
+        ${card('生還率', 'SURVIVAL RATE', `${(rate * 100).toFixed(1)}%`, { hi: true, meter: rate })}
+        ${card('撃破数', 'KILLS', fmt(kills), { sub: `${raids ? `1出撃あたり ${(kills / raids).toFixed(2)}` : '—'} · ボス撃破 ${fmt(s.bossKills || 0)}` })}
+        ${card('K/D 比', 'K/D RATIO', kd.toFixed(2))}
+        ${card('最高収益', 'BEST HAUL', `₵ ${fmt(s.bestHaul || 0)}`, { hi: true, sub: '1回の出撃での最大収支' })}
+        ${card('累計収支', 'TOTAL PROFIT', `${(s.totalProfit || 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(s.totalProfit || 0))}`, { hi: (s.totalProfit || 0) >= 0, sub: '全出撃の収支合計' })}
+        ${card('総資産', 'NET WORTH', `₵ ${fmt(net)}`, { hi: true, wide: true, sub: '資金 + 倉庫 + 装備' })}
+        ${card('資金', 'FUNDS', `₵ ${fmt(p.money)}`)}
+        ${card('倉庫価値', 'STASH VALUE', `₵ ${fmt(p.stash.value())}`, { sub: `${p.stash.items.length} 点` })}
+      </div>
+      <div class="gz-rec-note">死亡すると装備・ポケット・バックパックの中身はすべて失われる。セキュアポーチの中身だけは持ち帰れる。<br>
+      脱出地点に到達し、作戦区域ごとの制限時間内に脱出すること。時間切れは行方不明（MIA）扱いとなる。</div>
+    </div>`;
+  }
+
+  // ---------------------------------------------------------- settings
+  settingsHTML() {
+    const st = this.game.settings || {};
+    const sens = st.sens ?? 1, vol = st.vol ?? 0.8, q = st.quality || 'medium';
+    const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
+    return `<div class="gz-settings">
+      <div class="gz-rec-head"><b>設定</b><em>SETTINGS</em><span>変更は即時に反映・保存される</span></div>
+      <div class="gz-set-row"><label><b>マウス感度</b><em>MOUSE SENSITIVITY</em></label>
+        <input class="gz-range" type="range" min="0.2" max="3" step="0.05" value="${sens}" data-set="sens" style="--p:${pct(sens, 0.2, 3)}">
+        <output data-out="sens">${(+sens).toFixed(2)}</output></div>
+      <div class="gz-set-row"><label><b>音量</b><em>MASTER VOLUME</em></label>
+        <input class="gz-range" type="range" min="0" max="1" step="0.05" value="${vol}" data-set="vol" style="--p:${pct(vol, 0, 1)}">
+        <output data-out="vol">${Math.round(vol * 100)}%</output></div>
+      <div class="gz-set-row"><label><b>描画品質</b><em>GRAPHICS QUALITY</em></label>
+        <div class="gz-seg" data-quality>${[['low', '低', 'LOW'], ['medium', '中', 'MEDIUM'], ['high', '高', 'HIGH']].map(([k, jp, en]) =>
+          `<button class="${q === k ? 'gz-active' : ''}" data-q="${k}">${jp}<em>${en}</em></button>`).join('')}</div>
+        <output>${q.toUpperCase()}</output></div>
+      <div class="gz-set-keys">
+        <span><kbd>Tab</kbd>インベントリ</span><span><kbd>R</kbd>ドラッグ中に回転</span><span><kbd>F</kbd> / <kbd>Shift</kbd>+クリック 素早く移動</span>
+        <span><kbd>Ctrl</kbd>+クリック 売却（商人）</span><span><kbd>右</kbd>クリック メニュー</span><span><kbd>Esc</kbd>閉じる</span>
+      </div>
+      <div class="gz-set-danger"><div><b>データ初期化</b><em class="gz-ph-en" style="margin-left:8px">RESET PROFILE</em>
+        <span>資金・倉庫・装備・記録をすべて初期状態に戻す。取り消し不可。</span></div>
+        <button class="gz-btn gz-btn-danger" data-reset>初期化 / RESET</button></div>
+    </div>`;
+  }
+
+  applySettings() {
+    try { this.game.applySettings?.(this.game.settings); } catch (e) { console.error(e); }
+  }
+
+  onInput(e) {
+    const el = e.target.closest('[data-set]');
+    if (!el) return;
+    const key = el.dataset.set;
+    const v = parseFloat(el.value);
+    if (!this.game.settings) this.game.settings = {};
+    this.game.settings[key] = v;
+    const min = +el.min, max = +el.max;
+    el.style.setProperty('--p', `${((v - min) / (max - min)) * 100}%`);
+    const out = this.root.querySelector(`[data-out="${key}"]`);
+    if (out) out.textContent = key === 'vol' ? `${Math.round(v * 100)}%` : v.toFixed(2);
+    this.applySettings();
+  }
+
+  // ---------------------------------------------------------- result
+  resultHTML(r) {
+    const status = r.status || 'mia';
+    const S = {
+      survived: ['脱出成功', 'EXTRACTED', '#8fbf5f'],
+      killed: ['戦死', 'KILLED IN ACTION', '#c9483b'],
+      mia: ['行方不明', 'MISSING IN ACTION', '#d9a441'],
+    }[status] || ['作戦終了', 'RAID ENDED', '#d9a441'];
+    let sub;
+    if (status === 'survived') sub = `脱出地点 <b>${esc(r.extractName || '不明')}</b> から帰還した。持ち帰った物資は倉庫へ送られる。`;
+    else if (status === 'killed') sub = `死因: <b>${esc(r.killedBy || '不明')}</b> ・ 装備は失われた。セキュアポーチの中身のみ回収。`;
+    else sub = '制限時間内に脱出できなかった。装備は失われた。セキュアポーチの中身のみ回収。';
+    const found = Array.isArray(r.foundItems) ? r.foundItems : [];
+    const foundVal = found.reduce((s, it) => s + (it && def(it) ? itemValue(it) : 0), 0);
+    const ok = status === 'survived';
+    const tiles = found.filter((it) => it && def(it)).map((it, i) => {
+      const d = def(it);
+      return `<div class="gz-item gz-t-${d.type}" title="${esc(d.name)} — ₵ ${fmt(itemValue(it))}" style="--w:${d.w};--h:${d.h};--iw:${d.w};--ih:${d.h};--tint:${rarityColor(d)};animation-delay:${Math.min(i, 30) * 40}ms">${itemInnerHTML(it, { rot: false })}</div>`;
+    }).join('');
+    return `<div class="gz-result"><div class="gz-res-card" style="--rc:${S[2]}">
+      <div class="gz-res-banner">
+        <div class="gz-res-status">${S[0]}<em>${S[1]}</em></div>
+        <div class="gz-res-sub">${sub}</div>
+      </div>
+      <div class="gz-res-stats">
+        <div class="gz-res-stat"><span>生存時間<em>TIME</em></span><b>${mmss(r.time)}</b></div>
+        <div class="gz-res-stat"><span>撃破<em>KILLS</em></span><b>${fmt(r.kills || 0)}</b></div>
+        <div class="gz-res-stat ${(r.profit ?? 0) >= 0 ? 'gz-hi' : 'gz-neg'}"><span>今回の収支<em>RAID PROFIT</em></span><b>${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
+        <div class="gz-res-stat"><span>経験値<em>EXPERIENCE</em></span><b>${r.xp != null ? `+${fmt(r.xp)}` : '—'}</b></div>
+      </div>
+      ${resultProgressHTML(r.progress)}
+      <div class="gz-res-ledger">
+        <div><span>持ち込み価値<em>BROUGHT IN</em></span><b>₵ ${fmt(r.startValue || 0)}</b></div>
+        <i>→</i>
+        <div><span>持ち帰り価値<em>BROUGHT OUT</em></span><b>₵ ${fmt(r.endValue || 0)}</b></div>
+        <i>=</i>
+        <div class="${(r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}"><span>収支<em>PROFIT</em></span><b>${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
+        <div class="gz-led-note"><span>うち発見物<em>FOUND</em></span><b>₵ ${fmt(r.foundValue || 0)}</b><small>収支には使った弾薬・医薬品の消費も含まれる</small></div>
+      </div>
+      <div class="gz-res-found">
+        <h4>発見した物資<em>FOUND IN RAID</em><span>${found.length ? `${found.length} 点 · ₵ ${fmt(foundVal)}` : ''}</span></h4>
+        ${tiles ? `<div class="gz-res-items">${tiles}</div>` : `<div class="gz-res-none">${ok ? '持ち帰った発見物はない。' : '持ち帰れた発見物はない。'}</div>`}
+      </div>
+      <div class="gz-res-foot"><button class="gz-btn gz-btn-primary" data-return>拠点へ戻る / RETURN TO HIDEOUT</button></div>
+    </div></div>`;
+  }
+
+  // ---------------------------------------------------------- events
+  async onClick(e) {
+    const t = e.target;
+    const tab = t.closest('[data-tab]');
+    if (tab) { this.sfx('uiClick'); this.setTab(tab.dataset.tab); return; }
+    if (t.closest('[data-deploy]')) { this.deploy(); return; }
+    if (t.closest('[data-return]')) { this.sfx('uiClick'); this.tab = 'loadout'; this.show(); return; }
+    const cat = t.closest('[data-cat]');
+    if (cat) { this.sfx('uiClick'); this.cat = cat.dataset.cat; this.renderCatalog(); return; }
+    const buy = t.closest('[data-buy]');
+    if (buy) { this.buy(buy.dataset.buy); return; }
+    const q = t.closest('[data-q]');
+    if (q) {
+      if (!this.game.settings) this.game.settings = {};
+      this.game.settings.quality = q.dataset.q;
+      this.root.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('gz-active', b === q));
+      const out = q.closest('.gz-set-row').querySelector('output');
+      if (out) out.textContent = q.dataset.q.toUpperCase();
+      this.sfx('uiClick');
+      this.applySettings();
+      return;
+    }
+    if (t.closest('[data-reset]')) {
+      this.sfx('uiClick');
+      const ok = await uiConfirm('すべてのデータを初期化しますか？', { title: 'データ初期化', titleEn: 'RESET PROFILE', ok: '初期化 / RESET', danger: true, sub: '資金・倉庫・装備・記録が初期状態に戻ります。' });
+      if (!ok) return;
+      try { await this.game.resetProfile?.(); } catch (err) { console.error(err); }
+      toast('データを初期化した', 'info');
+      if (this.mode === 'menu') { this.setTab(this.tab, true); this.updateHeader(); }
+    }
+  }
+
+  async deploy() {
+    if (this.busy) return;
+    const p = this.profile;
+    this.sfx('uiClick');
+    this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
+    const scav = takeScavChoice();
+    if (!mapId || this.mode !== 'menu') return;
+    if (scav) { startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
+    const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();
+    const mm = mapMeta(mapId);
+    if (!p.equip.primary && !p.equip.secondary) {
+      this.busy = true;
+      const ok = await uiConfirm('銃を装備していません。ナイフのみで出撃しますか？（ナイファー）', { title: '出撃確認', titleEn: 'DEPLOY', ok: '出撃 / DEPLOY', sub: `${mm.name} / ${mm.en} ・ 制限時間 ${Math.round(mm.time / 60)}:00` });
+      this.busy = false;
+      if (!ok) return;
+    }
+    this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
+    if (!insured || this.mode !== 'menu') return;
+    try { this.game.saveProfile?.(); } catch (err) { console.error(err); }
+    this.hide();
+    this.game.startRaid?.(mapId);
+  }
+}
+
+export { tooltipHTML };

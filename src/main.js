@@ -1,0 +1,793 @@
+import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import * as THREE from 'three';
+import { buildComposer, Gfx } from './postfx.js';   // post chain, AO / DOF / grade, shadows, HDRI (src/postfx.js)
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import './style.css';
+
+import { Physics, NavGrid } from './physics.js';
+import { World, HALF } from './world.js';
+import { mapMeta } from './maps/index.js';
+import { Effects } from './effects.js';
+import { ViewModel } from './weapons.js';
+import { Input } from './input.js';
+import { Player } from './player.js';
+import { Bots } from './bots.js';
+import { Throwables } from './throwables.js';
+import { HUD } from './hud.js';
+import { LootContainers } from './loot.js';
+import { MapView } from './map.js';
+import { Doors } from './doors.js';
+import { AudioEngine } from './audio.js';
+import { Profile, SLOTS, itemValue } from './inventory.js';
+import { ITEMS, def } from './items.js';
+import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
+import { ballisticsOf, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
+const BULLET_STEPS = [0, 12, 30, 60, 100, 150, 210, 280, 350, 420];
+import { wstats } from './mods.js';
+import { InventoryUI } from './ui/inventory-ui.js';
+import { Hideout } from './ui/hideout.js';
+import { roomFrame } from './hideout3d.js';   // 3D hideout room behind the hideout UI
+import { fovBase, applyAudioPrefs, bindKey } from './settings.js';
+import { afterRaid } from './insurance.js';
+import { showAfterRaid } from './ui/base-ui.js';
+import { raidStart as tasksRaidStart, raidKill as tasksRaidKill, raidTick as tasksRaidTick, raidEnd as tasksRaidEnd } from './tasks.js';
+import { updateRaidTasks } from './ui/tasks-ui.js';
+import { setGoalsGame } from './goals.js';
+import { Weather } from './weather.js';
+import { repairProfileGrids } from './grid-fix.js';
+import { fixNesting } from './rig-supply.js';
+import { giveStarterBox } from './stash-box-gift.js';   // one-time free stash box (倉庫拡張ボックス)
+import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
+import { FACILITIES, ensureBase, applyStash } from './base.js';
+import { BossDirector } from './bosses.js';
+import './boss-raid.js';   // more bosses (src/boss-roster.js) + ボスレイド mode, registered into BossDirector
+import { SquadDirector } from './squad.js';   // hireable AI squadmates (src/squad.js)
+import { spawnGuardPosts } from './guard-posts.js';
+import { Airdrop } from './airdrop.js';
+import { ExtractRules } from './extract-rules.js';
+import { scavRecover, scavSpawn, scavRaidStart, scavTick, scavKill, scavSettle, scavResultUI } from './scav.js';   // scavenger raid mode
+import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './killcam.js';   // death recap + killcam
+import { metaRaidStart, metaKill, metaHit, metaRaidEnd } from './seasons.js';   // season score + weapon mastery (src/seasons.js, src/mastery.js)
+import { seasonResultUI } from './ui/season-ui.js';
+import { clamp, damp, lerp, rand, shuffle, glowTexture } from './utils.js';
+
+const QUALITY = {
+  low: { pr: 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
+  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true },
+  high: { pr: Math.min(window.devicePixelRatio || 1, 1.5), shadow: 4096, bloom: true, pbr: true },
+};
+const RAID_TIME = 20 * 60;
+const EXTRACT_TIME = 7;
+const BASE_FOV = 72;
+
+// colour grade shader: src/postfx.js (GradeShader)
+
+function loadSettings() {
+  const d = { sens: 1, vol: 0.8, quality: 'medium', crosshair: true };
+  try { return { ...d, ...JSON.parse(localStorage.getItem('greyzone_settings') || '{}') }; } catch (e) { return d; }
+}
+
+class Game {
+  constructor() {
+    this.settings = loadSettings();
+    if (!QUALITY[this.settings.quality]) this.settings.quality = 'medium';
+    this.quality = QUALITY[this.settings.quality];
+    this.time = 0;
+    this.state = 'boot';
+    this.maxDt = 0.05;
+    this.forceControls = /[?&]test/.test(location.search);
+    this.shake = 0;
+    this.profile = scavRecover(Profile.load());   // a reload mid scav run gives the real loadout back (src/scav.js)
+    try {   // item sizes can change between versions → re-place anything that no longer fits
+      const moved = fixNesting(this.profile) + repairProfileGrids(this.profile);   // no bag-in-bag, then re-place resized items / rig pouches
+      if (moved) { this.profile.save(); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`サイズが変わったアイテム ${moved} 点を整理した`, 'info')), 4200); }
+    } catch (e) { console.error(e); }
+    { const m = giveStarterBox(this.profile); if (m) setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, 'good')), 3800); }   // one-time stash box gift (src/stash-box-gift.js)
+    // one-time gift requested by the player: +₵5,000,000
+    try {
+      if (!localStorage.getItem('greyzone_gift_5m')) {
+        this.profile.money += 5000000;
+        this.profile.save();
+        localStorage.setItem('greyzone_gift_5m', '1');
+        setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('資金 ₵5,000,000 を受け取った', 'good')), 1500);
+      }
+    } catch (e) { /* storage unavailable */ }
+    // one-time "max everything" requested by the player (re-apply any time with ?max)
+    try {
+      if (!localStorage.getItem('greyzone_max_v1') || /[?&]max\b/.test(location.search)) {
+        this.maxOut();
+        localStorage.setItem('greyzone_max_v1', '1');
+        setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('レベル・スキル・隠れ家をMAX、資金 ₵10,000,000 に設定した', 'good')), 1800);
+      }
+    } catch (e) { /* storage unavailable */ }
+    // one-time gift requested by the player: +₵200,000,000
+    try {
+      if (!localStorage.getItem('greyzone_gift_200m')) {
+        this.profile.money += 200000000;
+        this.profile.save();
+        localStorage.setItem('greyzone_gift_200m', '1');
+        setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('資金 ₵200,000,000 を受け取った', 'good')), 3400);
+      }
+    } catch (e) { /* storage unavailable */ }
+    // one-time: unlock every melee weapon (requested by the player)
+    // every load: all melee weapons + every gun / melee skin stay unlocked (new ones included)
+    try {
+      const n = this.unlockAllMelee();
+      if (!localStorage.getItem('greyzone_unlock_all_v2')) {
+        localStorage.setItem('greyzone_unlock_all_v2', '1');
+        setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`近接武器・スキンをすべて解放した（+${n}）`, 'good')), 2600);
+      }
+    } catch (e) { /* storage unavailable */ }
+    this.audio = new AudioEngine();
+    this.audio.setVolume(this.settings.vol);
+    applyAudioPrefs(this.audio);   // settings.js: SFX / music volume
+
+    const canvas = document.getElementById('game');
+    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    r.setPixelRatio(this.quality.pr);
+    r.setSize(window.innerWidth, window.innerHeight);
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    this.renderer = r;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 1200);
+    this.camera.rotation.order = 'YXZ';
+    this.viewScene = new THREE.Scene();
+    this.viewCam = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.01, 10);
+
+    // image-based lighting so metals don't render black
+    const pm = new THREE.PMREMGenerator(r);
+    const envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = envTex; this.scene.environmentIntensity = 0.35;
+    this.viewScene.environment = envTex; this.viewScene.environmentIntensity = 0.55;
+    this.phys = new Physics();
+    this.world = new World(this.scene, this.phys, this.quality, 7);
+    this.world.initSurfaces?.(r);   // PBR textures: anisotropy + pre-upload while the menu is up (src/surfaces.js)
+    this.containers = new LootContainers(this.scene, this.phys, this.world);
+    this.nav = new NavGrid(this.phys, HALF + 4, 1);
+    this.effects = new Effects(this.scene, this.audio);
+    this.vm = new ViewModel(this.viewScene);
+    this.input = new Input(canvas);
+    this.hud = new HUD(document.getElementById('hud'), this);
+    this.player = new Player(this);
+    this.map = new MapView(this);
+    this.bots = new Bots(this, this.nav);
+    this.throwables = new Throwables(this);   // grenades / smoke / flash / knives (src/throwables.js)
+    this.doors = new Doors(this);           // locked rooms (src/doors.js)
+    this.bosses = new BossDirector(this);   // boss squads (src/bosses.js)
+    this.airdrop = new Airdrop(this);       // airdrop event (src/airdrop.js)
+    this.xrules = new ExtractRules(this);   // conditional extracts (src/extract-rules.js)
+    this.squad = new SquadDirector(this);   // hired AI squadmates (src/squad.js)
+
+    this.inv = new InventoryUI(document.getElementById('inv-root'), {
+      audio: this.audio,
+      onUse: (it, grid) => this.player.useMed(it, grid),
+      onChange: () => this.onInvChange(),
+      getHealth: () => this.player.health.toUI(),
+      getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
+      onClose: () => this.onInvClosed(),
+    });
+    setGoalsGame(this);   // achievements popup sfx / in-raid goal tracking (src/goals.js)
+    this.hideout = new Hideout(document.getElementById('menu-root'), this);
+
+    this.setupPost();
+    this.weather = new Weather(this);
+    window.addEventListener('resize', () => this.onResize());
+    this.input.onLockChange = (locked) => this.onLockChange(locked);
+    this.bindPause();
+    // unlock audio on first gesture
+    const unlock = () => { this.audio.init(); };
+    window.addEventListener('pointerdown', unlock, { capture: true });
+    window.addEventListener('keydown', unlock, { capture: true });
+
+    this.timer = new THREE.Timer();
+    this.timer.connect?.(document);
+    this.loop = this.loop.bind(this);
+    requestAnimationFrame(this.loop);
+    this.toMenu();
+    document.getElementById('loading')?.classList.add('done');
+  }
+
+  setupPost() {
+    // world → [thermal] → GTAO → world DOF → viewmodel → bloom → output → grade → [NVG] → FXAA|SMAA (src/postfx.js)
+    buildComposer(this);   // sets this.composer / bloom / grade / viewPass / post
+    this.gfx = new Gfx(this);   // quality presets, shadow fit, HDRI environment, DOF state
+  }
+
+  onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.viewCam.aspect = w / h; this.viewCam.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.composer.setSize(w, h);
+    this.composer.setPixelRatio?.(this.renderer.getPixelRatio());
+  }
+
+  // ------------------------------------------------ settings / profile (used by Hideout)
+  applySettings(s = this.settings) {
+    this.settings = s;
+    try { localStorage.setItem('greyzone_settings', JSON.stringify(s)); } catch (e) { /* */ }
+    this.audio.setVolume(s.vol ?? 0.8);
+    const q = QUALITY[s.quality] || QUALITY.medium;
+    if (q !== this.quality) {
+      this.quality = q;
+      this.world.applyQuality?.(q);   // low = canvas textures, medium/high = PBR (src/surfaces.js)
+      this.renderer.setPixelRatio(q.pr);
+      this.bloom.enabled = q.bloom;
+      this.onResize();
+    }
+    this.gfx?.apply();   // AO / shadows / DOF / grain / AA for the preset + overrides (src/postfx.js)
+  }
+  /** Own every melee weapon (profile.melee.owned). */
+  unlockAllMelee() {
+    const P = this.profile;
+    const m = P.melee || (P.melee = { owned: ['w_knife'], sel: 'w_knife' });
+    let n = 0;
+    for (const id of Object.keys(ITEMS)) if (ITEMS[id].type === 'melee' && !m.owned.includes(id)) { m.owned.push(id); n++; }
+    const sk = P.skins || (P.skins = []);
+    for (const id of [...Object.keys(SKINS), ...Object.keys(MELEE_SKINS)]) if (!sk.includes(id)) { sk.push(id); n++; }
+    P.save();
+    return n;
+  }
+  /** Player level, all skills and all hideout facilities to max; money = ₵10,000,000. */
+  maxOut() {
+    const P = this.profile;
+    const pr = ensureProgress(P);
+    let xp = 0;
+    for (let L = 1; L < MAX_LEVEL; L++) xp += xpStep(L);
+    pr.xp = Math.max(pr.xp, xp);
+    for (const k of Object.keys(SKILLS)) pr.skills[k] = SKILL_MAX_PTS;
+    const b = ensureBase(P);
+    for (const f of FACILITIES) b.lv[f.id] = f.levels.length;
+    b.build = null;
+    if (!b.fundT) b.fundT = Date.now();
+    applyStash(P);
+    this.unlockAllMelee();
+    P.money = 10000000;
+    P.save();
+  }
+  saveProfile() { this.profile.save(); }
+  resetProfile() { this.profile = Profile.reset(); this.profile.save(); }
+
+  // ------------------------------------------------ states
+  toMenu() {
+    this.state = 'menu';
+    this.hud.show(false);
+    document.getElementById('pause').classList.remove('show');
+    this.hideout.show();
+    this.audio.setAmbience('hideout');
+    this.audio.setMusic(0);
+    this.audio.setMuffle(0);
+    this.audio.setHeartbeat(0);
+    this.menuCam = 0;
+    this.weather?.end();
+  }
+
+  /** Switch the playable map: new World (scene + physics boxes), loot spots and nav grid. */
+  loadMap(mapId) {
+    const old = this.world;
+    old.dispose?.();
+    this.phys.boxes.length = 0;
+    for (const c of this.phys.cells) c.length = 0;
+    this.world = new World(this.scene, this.phys, this.quality, 7, mapId, old.M);
+    if (this.containers.group) this.scene.remove(this.containers.group);
+    this.containers = new LootContainers(this.scene, this.phys, this.world);
+    this.nav = new NavGrid(this.phys, (this.world.half || HALF) + 4, 1);
+    this.bots.nav = this.nav;
+  }
+
+  startRaid(mapId = 'outskirts') {
+    const P = this.profile;
+    if (!P.equip.primary && !P.equip.secondary) {
+      // allowed, but warn: no weapon
+    }
+    if ((this.world.mapId || 'outskirts') !== mapId) this.loadMap(mapId);   // map select (src/maps/)
+    this.hideout.hide();
+    this.state = 'raid';
+    this.raidT = 0;
+    this.timeLeft = mapMeta(this.world.mapId).time || RAID_TIME;
+    this.containers.reset();
+    this.doors?.reset();
+    this.bots.clear();
+    this.effects.clear?.();
+    this.throwables.clear();
+    // spawn
+    const sp = (this.scavRun && scavSpawn(this)) || this.world.playerSpawns[Math.floor(Math.random() * this.world.playerSpawns.length)];
+    this.spawnPoint = sp;
+    const k = this.nav.nearestWalkable(sp.x, sp.z, 12);
+    const c = k >= 0 ? this.nav.center(k) : sp;
+    this.player.spawn(c.x, c.z, sp.yaw);
+    // extracts: 3 random of 4, never the one right next to spawn
+    const ex = shuffle(this.world.extracts.filter((e) => Math.hypot(e.x - sp.x, e.z - sp.z) > 60).slice());
+    this.extracts = ex.slice(0, 3).map((e) => ({ ...e, open: true }));
+    if (this.world.rt) this.extracts = this.world.rt.start(this, sp);   // map-specific (conditional extracts)
+    this.extracts = this.xrules.start(this.extracts, sp);   // paid / no-backpack / power / late extracts (src/extract-rules.js)
+    this.airdrop.start();
+    this.extracting = null;
+    this.bots.populate(this.world, sp);
+    spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
+    this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
+    this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
+    this.startUids = new Set();
+    for (const it of this.allCarried()) this.startUids.add(it.uid);
+    this.startValue = P.carriedValue();
+    tasksRaidStart(this);   // tasks / XP / skills tracking
+    metaRaidStart(this);   // season stats + weapon mastery
+    if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
+    this.dyingT = 0; this.killedBy = null;
+    this.deathRecap = null; this.killcam = null; this.slowMo = 1; this.player.hitLog = [];   // killcam.js
+    this.hud.show(true);
+    this.hud.hintT = 14;
+    this.hud.showExtracts(9);
+    this.hud.weaponChanged(this.player.item);
+    this.audio.init();
+    this.audio.setAmbience('raid');
+    this.audio.setMusic(-1);
+    this.audio.sfx('raid_start');
+    const wx = this.weather?.begin(this.raidOpts);   // time of day & weather (src/weather.js)
+    this.musicLevel = -1; this.musicHold = 0;
+    this.input.requestLock();
+    this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
+    if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
+  }
+
+  allCarried() {
+    const out = [];
+    const walk = (it) => { if (!it) return; out.push(it); if (it.grid) for (const c of it.grid.items) walk(c); };
+    for (const s of SLOTS) walk(this.profile.equip[s]);
+    for (const g of [this.profile.pockets, this.profile.secure]) for (const it of g.items) walk(it);
+    return out;
+  }
+
+  endRaid(status, extra = {}) {
+    if (this.state !== 'raid' && this.state !== 'dying') return;
+    if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
+    const P = this.profile;
+    this.inv.close();
+    this.map.toggle(false);
+    this.input.exitLock();
+    const found = this.allCarried().filter((it) => !this.startUids.has(it.uid));
+    let kept = found;
+    if (status !== 'survived') {
+      const secure = new Set();
+      const walk = (it) => { secure.add(it.uid); if (it.grid) it.grid.items.forEach(walk); };
+      P.secure.items.forEach(walk);
+      kept = found.filter((it) => secure.has(it.uid));
+      P.loseGear();
+    }
+    const baseRes = afterRaid(P, status, this.allCarried());   // insurance claims + medbay supplies (src/insurance.js)
+    const carried = status === 'survived' ? P.carriedValue() : 0;
+    const gained = kept.filter((it) => !kept.some((o) => o.grid && o.grid.items.includes(it))).reduce((s, it) => s + itemValue(it), 0);
+    P.stats.raids++;
+    if (status === 'survived') P.stats.survived++; else P.stats.deaths++;
+    P.stats.kills += this.player.kills;
+    const endValue = P.carriedValue();          // after loss: survivors keep all, the dead keep the secure pouch
+    const profit = endValue - this.startValue;
+    P.stats.bestHaul = Math.max(P.stats.bestHaul || 0, profit);
+    P.stats.totalProfit = (P.stats.totalProfit || 0) + profit;
+    const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
+    const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
+    this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
+    this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
+    const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
+    this.profile.save();
+    this.bots.clear();
+    this.throwables.clear();
+    this.airdrop.end(); this.xrules.end();   // remove crate / markers / generator
+    this.vm.setWeapon(null, null);
+    this.state = 'menu';
+    this.hud.show(false);
+    this.showResumeHint(false);
+    document.getElementById('pause').classList.remove('show');
+    this.grade.uniforms.uDark.value = 0;
+    this.weather?.end();
+    this.audio.setAmbience('hideout');
+    this.audio.setMusic(0);
+    this.audio.setMuffle(0);
+    this.audio.setHeartbeat(0);
+    if (status === 'survived') this.audio.sfx('extract_done'); else this.audio.sfx('raid_end_fail');
+    this.hideout.showResult({
+      status, extractName: extra.extractName, killedBy: this.killedBy, foundItems: kept,
+      startValue: this.startValue, endValue, profit, foundValue: gained,
+      kills: this.player.kills, time: this.raidT, carriedValue: status === 'survived' ? gained : this.startValue, xp: progress.xp, progress,
+    });
+    showAfterRaid(this.hideout.root, baseRes);
+    if (scavRes) scavResultUI(this.hideout.root, scavRes);
+    seasonResultUI(this.hideout.root, seasonRes);
+    this.slowMo = 1; if (this.killcam) this.killcam.on = false;
+    if (status === 'killed') showDeathRecap(this.hideout.root, this.deathRecap);   // killcam.js
+  }
+
+  // ------------------------------------------------ pause / pointer lock
+  bindPause() {
+    const pause = document.getElementById('pause');
+    pause.querySelector('[data-resume]').addEventListener('click', () => { this.input.requestLock(); pause.classList.remove('show'); });
+    pause.querySelector('[data-abandon]').addEventListener('click', () => { pause.classList.remove('show'); this.killedBy = '作戦放棄'; this.endRaid('mia'); });
+    document.addEventListener('pointerlockerror', () => {
+      if (this.state !== 'raid' || this.inv.isOpen || this.forceControls) return;
+      if (performance.now() < (this.lockGraceUntil || 0)) this.showResumeHint(true);
+      else pause.classList.add('show');
+    });
+    document.getElementById('game').addEventListener('click', () => {
+      if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen) { this.input.requestLock(); pause.classList.remove('show'); this.showResumeHint(false); }
+    });
+  }
+
+  onLockChange(locked) {
+    const pause = document.getElementById('pause');
+    if (locked) { pause.classList.remove('show'); this.showResumeHint(false); this.lockGraceUntil = 0; return; }
+    if (this.state === 'raid' && !this.inv.isOpen && !this.forceControls) { this.showResumeHint(false); pause.classList.add('show'); }
+  }
+
+  get controls() { return this.state === 'raid' && !this.inv.isOpen && (this.input.locked || this.forceControls) && !document.getElementById('pause').classList.contains('show'); }
+
+  // ------------------------------------------------ inventory
+  toggleInventory(loot = null) {
+    if (this.inv.isOpen) { this.inv.close(); return; }
+    this.input.exitLock();
+    this.input.clearMouseButtons();
+    this.inv.open({ profile: this.profile, mode: 'raid', loot });
+    this.audio.setMuffle(0.55);
+  }
+
+  openLoot(target) {
+    if (target.kind === 'container') this.containers.prepare(target);
+    if (!target.revealed) target.revealed = new Set();
+    target.title = target.title || target.name;
+    this.audio.sfx(target.type === 'safe' ? 'door' : 'search');
+    this.toggleInventory(target);
+  }
+
+  onInvClosed() {
+    this.audio.setMuffle(0);
+    if (this.state === 'raid') {
+      if (!this.forceControls) {
+        // Closing with Esc gives no user activation, so the browser may refuse to re-lock.
+        // In that case show a light "click to return" hint instead of the pause menu.
+        this.lockGraceUntil = performance.now() + 1500;
+        this.input.requestLock();
+        setTimeout(() => {
+          if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !document.getElementById('pause').classList.contains('show')) this.showResumeHint(true);
+        }, 350);
+      }
+      this.onInvChange();
+    }
+  }
+
+  showResumeHint(v) { document.getElementById('resume-hint')?.classList.toggle('show', v); }
+
+  onInvChange() {
+    if (this.state !== 'raid') return;
+    const P = this.player;
+    const cur = P.item;
+    if (!cur || cur.uid !== this.vmUid) { this.vmUid = cur?.uid; P.equipCurrent(); }
+    this.hud.weaponChanged(P.item);
+  }
+  onInventoryChanged() { this.inv.refresh(); }
+
+  // ------------------------------------------------ combat hooks
+  camShake(a) { this.shake = Math.min(1, this.shake + a); }
+
+  onNoise(pos, radius, src = this.player) { this.bots.onNoise(pos, radius * (this.weather ? this.weather.noiseFactor(radius, src) : 1), src); }
+
+  onPlayerShot(eye, suppressed) { this.bots.onNoise(this.player.pos, (suppressed ? 28 : 90) * (ITEMS[this.player.item?.ammoType]?.subsonic ? 0.6 : 1), this.player); }   // subsonic ammo: smaller alert radius
+
+  onPlayerDeath(attacker, part, bled) {
+    if (this.state !== 'raid') return;
+    if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range (src/ui/range-ui.js)
+    this.map.toggle(false);
+    this.state = 'dying';
+    this.dyingT = 0;
+    this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の損傷（出血・負傷）`;
+    try { killcamStart(this, attacker, part, bled); } catch (e) { console.warn(e); }   // death recap + killcam (src/killcam.js)
+    this.inv.close();
+    this.audio.sfx('death');
+    this.audio.setMusic(3);
+    this.audio.setHeartbeat(0);
+    this.vm.setWeapon(null, null);
+  }
+
+  onBotKilled(bot, attacker, part) {
+    if (this.scavRun) scavKill(this, bot, attacker);   // scav run: 略奪者評価
+    metaKill(this, bot, attacker, part);   // weapon mastery / season (src/seasons.js)
+    if (attacker === this.player) {
+      this.player.kills++;
+      tasksRaidKill(this, bot, part);
+      this.hud.killFeed(`${bot.name} を倒した — ${PART_LABEL[part] || ''}`);
+    }
+  }
+
+  /** Hitscan bullet. shooter: player or bot. */
+  fireBullet(origin, dir, ammoId, shooter, wdef, withFx = true) {
+    const range = 420;
+    const P = this.player;
+    // ballistic trace (weapon-stats.js): the round follows a gravity arc in straight segments; sights are zeroed
+    // to the class default (bots hold over for their target's distance). Faster rounds = flatter arc.
+    const BL = ballisticsOf(wdef);
+    let zero = BL.zero;
+    if (shooter !== P && shooter.target?.pos) zero = clamp(Math.hypot(shooter.target.pos.x - origin.x, shooter.target.pos.z - origin.z), 5, range);
+    const kG = 4.905 / (BL.vel * BL.vel);
+    let hit = null, wall = null, segO = origin, segD = dir, segT = range;
+    const sa = new THREE.Vector3(), sb = new THREE.Vector3(), sd = new THREE.Vector3();
+    for (let i = 1; i < BULLET_STEPS.length; i++) {
+      const t0 = BULLET_STEPS[i - 1], t1 = BULLET_STEPS[i];
+      sa.copy(origin).addScaledVector(dir, t0); sa.y += kG * (zero * t0 - t0 * t0);
+      sb.copy(origin).addScaledVector(dir, t1); sb.y += kG * (zero * t1 - t1 * t1);
+      sd.subVectors(sb, sa); const L = sd.length(); sd.divideScalar(L);
+      const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
+      let mT = w ? w.t : L, h0 = null;
+      if (shooter !== P && P.alive && this.state === 'raid' && shooter.faction !== P.faction) {   // squadmates' rounds never hit the player
+        const h = rayHumanoid(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT, P.hitPos || P.pos, P.facing, P.hitStance ?? P.crouchK);   // lean-shifted / prone hitbox (stance.js)
+        if (h) { h0 = { ...h, ent: P }; mT = h.t; }
+      }
+      for (const b of this.bots.bots) {
+        if (!b.alive || b === shooter) continue;
+        if (shooter !== P && shooter.faction === b.faction) continue;   // allies don't shoot through each other: rough check only
+        const h = rayHumanoid(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT, b.pos, b.yaw, b.crouch);
+        if (h && h.t < mT) { h0 = { ...h, ent: b }; mT = h.t; }
+      }
+      if (h0 || w || i === BULLET_STEPS.length - 1) { hit = h0; wall = w; segO = sa.clone(); segD = sd.clone(); segT = mT; break; }
+    }
+    const end = segO.clone().addScaledVector(segD, segT);
+    const maxT = origin.distanceTo(end);   // straight-line distance (falloff, near-miss checks below)
+    if (hit) {
+      const e = hit.ent;
+      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT));   // damage falloff with distance
+      if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
+      if (res.protectedBy && !res.penetrated) {
+        this.effects.armorSpark(end);
+        if (e !== P) this.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : 'impact_armor', { pos: end });
+      } else {
+        this.effects.blood(end, dir, hit.part === 'head' ? 1.5 : 1);
+        if (e !== P) this.audio.sfx('impact_flesh', { pos: end, volume: shooter === P ? 1 : 0.6 });
+      }
+      e.hurt(hit.part, res, shooter.pos, shooter);
+      if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated);
+      if (shooter === P) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
+    } else if (wall) {
+      this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx);
+    }
+    if (withFx && (ITEMS[ammoId]?.tracer || Math.random() < (shooter === P ? 0.3 : 0.5))) this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB);
+    // near-miss on player & bots (suppression, alerting)
+    if (shooter !== P && shooter.faction !== P.faction && P.alive && (!hit || hit.ent !== P)) {
+      const t = clamp((P.eye.x - origin.x) * dir.x + (P.eye.y - origin.y) * dir.y + (P.eye.z - origin.z) * dir.z, 0, maxT);
+      const cp = origin.clone().addScaledVector(dir, t);
+      const d = cp.distanceTo(P.eye);
+      if (d < 3 && t > 3) {
+        if (withFx) this.audio.sfx('whiz', { pos: cp, volume: clamp(1.4 - d / 3, 0.2, 1) });
+        this.camShake(0.08);
+        this.hud.suppress?.();
+      }
+    }
+    if (shooter === P) {
+      for (const b of this.bots.bots) {
+        if (!b.alive || (hit && hit.ent === b)) continue;
+        const t = clamp((b.pos.x - origin.x) * dir.x + (b.pos.y + 1.3 - origin.y) * dir.y + (b.pos.z - origin.z) * dir.z, 0, maxT);
+        const cp = origin.clone().addScaledVector(dir, t);
+        if (cp.distanceTo(_tmp.set(b.pos.x, b.pos.y + 1.3, b.pos.z)) < 4) b.hear(P.pos, Infinity, P);
+      }
+    }
+  }
+
+  // ------------------------------------------------ per-frame raid logic
+  findInteract() {
+    const P = this.player, eye = P.eye, f = P.forward;
+    let best = null, bestS = Infinity;
+    const consider = (o, pos) => {
+      const dx = pos.x - eye.x, dy = pos.y - eye.y, dz = pos.z - eye.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d > 2.4) return;
+      const dot = (dx * f.x + dy * f.y + dz * f.z) / Math.max(d, 1e-3);
+      if (dot < 0.72 && d > 0.9) return;
+      const s = d * (2 - dot);
+      if (s >= bestS) return;
+      if (!this.phys.los(eye.x, eye.y, eye.z, pos.x, pos.y + 0.05, pos.z)) {
+        // container itself may be a collider: check that hit is close to target
+        const hit = this.phys.raycast(eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d);
+        if (hit && hit.t < d - 0.6) return;
+      }
+      best = o; bestS = s;
+    };
+    for (const c of this.containers.list) if (Math.abs(c.pos.x - eye.x) < 3 && Math.abs(c.pos.z - eye.z) < 3) consider(c, c.pos);
+    for (const b of this.bots.bots) if (!b.alive && b.loot) {
+      const p = _tmp.set(b.pos.x, b.pos.y + 0.3, b.pos.z);
+      if (Math.abs(p.x - eye.x) < 3 && Math.abs(p.z - eye.z) < 3) consider(b.loot, p.clone());
+    }
+    return best;
+  }
+
+  updateRaid(dt) {
+    const P = this.player, I = this.input;
+    this.raidT += dt;
+    this.timeLeft -= dt;
+    const controls = this.controls;
+    if (this.state === 'raid') {
+      if (I.pressed('inventory') && !P.dead) this.toggleInventory();
+      if (I.pressed('extracts')) this.hud.showExtracts(7);
+      if (I.pressed('map') && !this.inv.isOpen) this.map.toggle();
+      if (this.inv.isOpen && this.map.open) this.map.toggle(false);
+    }
+    P.update(dt, I, controls && this.state === 'raid');
+    tasksRaidTick(this, dt); updateRaidTasks(this);
+    if (this.scavRun) scavTick(this, dt);
+    // keep inside perimeter
+    const lim = (this.world.half || HALF) + 2.6;
+    P.pos.x = clamp(P.pos.x, -lim, lim); P.pos.z = clamp(P.pos.z, -lim, lim);
+    this.bots.update(dt);
+    this.throwables.update(dt, controls && this.state === 'raid');
+    this.doors?.update(dt);
+    this.xrules.update(dt); this.airdrop.update(dt);   // src/extract-rules.js, src/airdrop.js
+    this.squad.update(dt, controls);   // squad orders / HUD (src/squad.js)
+    this.bosses.update?.(dt);   // boss raid HUD / cache, boss music, laser warning (src/boss-raid.js)
+
+    let prompt = '';
+    if (this.state === 'raid' && !this.inv.isOpen) {
+      const t = this.findInteract();
+      const doorPrompt = t ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || '');
+      if (doorPrompt) prompt = doorPrompt;
+      else if (t) {
+        const searched = t.grid && t.revealed && t.grid.items.every((i) => t.revealed.has(i.uid));
+        const empty = t.grid && t.grid.items.length === 0;
+        prompt = `<kbd>F</kbd> ${t.title || t.name}を調べる${empty ? '<em>（空）</em>' : searched ? '<em>（調査済）</em>' : ''}`;
+        if (controls && I.pressed('interact')) this.openLoot(t);
+      } else if (P.vaultHint && !P.vault) {
+        prompt = P.vaultHint.drop ? `<kbd>Space</kbd> 飛び降りる <small style="color:#e08a5a">（高所・落下ダメージ注意）</small>` : `<kbd>Space</kbd> ${{ hole: 'くぐり抜ける', over: '乗り越える', ledge: 'よじ登る' }[P.vaultHint.kind]}`;
+      }
+      if (!prompt) prompt = this.throwables.interactPrompt(controls) || '';   // pick thrown knives back up
+      if (prompt) prompt = prompt.replace('<kbd>F</kbd>', `<kbd>${bindKey('interact')}</kbd>`).replace('<kbd>Space</kbd>', `<kbd>${bindKey('jump')}</kbd>`);   // rebinding (settings.js)
+      // extraction
+      let inZone = null;
+      for (const e of this.extracts) if (e.open && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < e.r + 1.5 && (e.y == null || Math.abs(P.pos.y - e.y) < 2.5)) inZone = e;
+      if (inZone) {
+        if (!this.extracting || this.extracting.e !== inZone) { this.extracting = { e: inZone, name: inZone.name, left: EXTRACT_TIME, tick: EXTRACT_TIME }; this.audio.sfx('extract_start'); }
+        this.extracting.left -= dt;
+        if (this.extracting.left < this.extracting.tick - 1) { this.extracting.tick = Math.ceil(this.extracting.left); this.audio.sfx('extract_tick'); }
+        if (this.extracting.left <= 0) { this.endRaid('survived', { extractName: inZone.name }); return; }
+      } else this.extracting = null;
+      if (this.timeLeft <= 0) { this.killedBy = null; this.endRaid('mia'); return; }
+    }
+
+    // dying sequence
+    if (this.state === 'dying') {
+      this.dyingT += dt;
+      this.grade.uniforms.uDark.value = clamp((this.dyingT - 0.8) / 2.2, 0, 1);
+      if (killcamUpdate(this, dt)) return;   // cinematic killcam (src/killcam.js), skippable
+      if (this.dyingT > 3.6 && !this.killcam?.on) { this.endRaid('killed'); return; }
+    }
+
+    // music: combat if any hostile bot is engaging the player
+    let lvl = 1;
+    for (const b of this.bots.bots) {
+      if (!b.alive || b.target !== P) continue;
+      const d = b.pos.distanceTo(P.pos);
+      if (b.state === 'combat' && d < 90) { lvl = 2; break; }
+    }
+    if (this.state === 'raid') {
+      if (lvl === 2) this.musicHold = 12;
+      this.musicHold -= dt;
+      const want = this.musicHold > 0 ? 2 : 1;
+      if (want !== this.musicLevel) { this.musicLevel = want; this.audio.setMusic(want); }
+      const hk = P.health.total / P.health.max;
+      this.audio.setHeartbeat(clamp((0.55 - hk) * 2.2, 0, 1));
+    }
+
+    // camera
+    this.shake = Math.max(0, this.shake - dt * 2.5);
+    const cam = this.camera;
+    cam.position.copy(P.eye);
+    let pitch = P.pitch, roll = P.camRoll || 0;
+    if (this.state === 'dying') {
+      const k = clamp(this.dyingT / 1.1, 0, 1), e = 1 - (1 - k) * (1 - k);
+      cam.position.y = lerp(P.eye.y, P.pos.y + 0.25, e);
+      roll += e * 1.2; pitch = lerp(pitch, -0.2, e);
+    }
+    const sh = this.shake * this.shake;
+    cam.rotation.set(pitch + (Math.random() - 0.5) * sh * 0.05, P.yaw + (Math.random() - 0.5) * sh * 0.05, roll);
+    const it = P.item, d = it ? wstats(it) : null;
+    const scoped = this.hud.update(dt, { timeLeft: this.timeLeft, extracts: this.extracts, prompt, extracting: this.extracting && this.extracting.left > 0 ? this.extracting : null });
+    const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x
+    const fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fovBase() + P.sprintK * 4) / 2) / zoom) * 180 / Math.PI;   // fovBase: settings.js
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.vm.root.visible = !scoped && this.state === 'raid';
+    // grade
+    const hk = P.health.total / P.health.max;
+    this.grade.uniforms.uHurt.value = clamp((0.6 - hk) * 1.8, 0, 1) * 0.8 + (P.flinch || 0) * 0.3;
+    if (this.state === 'dying') killcamCamera(this, cam);   // killcam.js camera override
+    // audio listener
+    const f = P.forward;
+    this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, f.x, f.y, f.z);
+    this.updateTactical(d, P, scoped);
+    this.inv.update(dt);
+    this.map.update(dt);
+  }
+
+  /** Weapon light (spot light from the gun) and laser dot. */
+  updateTactical(d, P, scoped) {
+    if (!this.tac) {
+      const spot = new THREE.SpotLight('#fff1d6', 0, 48, 0.4, 0.5, 1.5);
+      spot.castShadow = false;
+      this.scene.add(spot, spot.target);
+      const tex = glowTexture();
+      const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: new THREE.Color('#ff2020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+      dot.visible = false; this.scene.add(dot);
+      this.tac = { spot, dot, dir: new THREE.Vector3(), right: new THREE.Vector3(), light: null };
+    }
+    const T = this.tac, cam = this.camera, alive = this.state === 'raid' && !P.dead;
+    cam.getWorldDirection(T.dir);
+    T.right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+    const lightOn = alive && !!d?.light && !!P.lightOn;
+    T.spot.intensity = lightOn ? 90 : 0;
+    if (lightOn) {
+      T.spot.position.copy(cam.position).addScaledVector(T.right, 0.18).y -= 0.12;
+      T.spot.target.position.copy(cam.position).addScaledVector(T.dir, 12);
+    }
+    if (T.light !== lightOn) { T.light = lightOn; this.hud.weaponChanged(P.item); }
+    // laser dot where the gun points
+    const showDot = alive && !!d?.laser && !scoped;
+    T.dot.visible = false;
+    if (showDot) {
+      const o = cam.position, v = T.dir;
+      let t = 120;
+      const hit = this.phys.raycast(o.x, o.y, o.z, v.x, v.y, v.z, t);
+      if (hit) t = hit.t;
+      if (v.y < -1e-4) t = Math.min(t, -o.y / v.y);
+      if (t < 119) {
+        T.dot.position.copy(o).addScaledVector(v, t - 0.03);
+        const s = 0.05 + t * 0.006;
+        T.dot.scale.set(s, s, 1);
+        T.dot.visible = true;
+      }
+    }
+  }
+
+  updateMenu(dt) {
+    // slow cinematic orbit over the map behind the menu
+    this.menuCam += dt * 0.025;
+    const a = this.menuCam;
+    const cam = this.camera;
+    cam.position.set(Math.cos(a) * 70, 26, Math.sin(a) * 70);
+    cam.rotation.set(-0.25, Math.PI / 2 - a + Math.PI, 0);
+    if (cam.fov !== BASE_FOV) { cam.fov = BASE_FOV; cam.updateProjectionMatrix(); }
+    this.vm.root.visible = false;
+    this.bots.update(0);
+  }
+
+  loop() {
+    requestAnimationFrame(this.loop);
+    this.timer.update();
+    const dt = Math.min(this.timer.getDelta(), this.maxDt);
+    this.time += dt;
+    if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
+    else if (this.state === 'menu') {
+      this.updateMenu(dt);
+      // menu is mostly opaque: render at reduced rate
+      // the hideout UI covers the whole screen: no world rendering — only the 3D hideout room (src/hideout3d.js, rate-limited)
+      roomFrame(this, dt);
+      this.input.endFrame(); return;
+    }
+    this.weather?.update(dt);
+    this.world.update(dt, this.time, this.camera.position);
+    this.effects.update(dt * (this.slowMo || 1), this.phys);
+    this.grade.uniforms.uTime.value = this.time % 100;
+    this.gfx?.update(dt);   // sun shadow fit, AO / DOF toggles (src/postfx.js)
+    this.composer.render();
+    this.input.endFrame();
+  }
+}
+
+const _tmp = new THREE.Vector3();
+
+function boot() {
+  try {
+    window.game = new Game();
+  } catch (e) {
+    console.error(e);
+    const l = document.getElementById('loading');
+    if (l) l.innerHTML = `<div class="err">起動に失敗しました<br><small>${String(e.message || e)}</small></div>`;
+  }
+}
+// let the loading screen paint first
+requestAnimationFrame(() => setTimeout(boot, 30));

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREYZONE — 灰域脱出</title>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud" style="display:none"></div>
+  <div id="menu-root"></div>
+  <div id="inv-root" style="display:none"></div>
+  <div id="resume-hint">クリックでゲームに戻る<em>CLICK TO RESUME</em></div>
+  <div id="pause">
+    <div class="p-box">
+      <div class="p-title">一時停止<em>PAUSED</em></div>
+      <button data-resume class="p-btn p-primary">再開 / RESUME</button>
+      <button data-abandon class="p-btn p-danger">作戦を放棄（装備を失う） / ABANDON</button>
+      <div class="p-keys">
+        <span><kbd>WASD</kbd>移動</span><span><kbd>Shift</kbd>疾走</span><span><kbd>C</kbd>しゃがみ</span><span><kbd>Z</kbd>伏せ</span><span><kbd>Alt</kbd>静歩</span>
+        <span><kbd>Q</kbd>/<kbd>E</kbd>リーン</span><span><kbd>右クリック</kbd>照準</span><span><kbd>R</kbd>リロード</span><span><kbd>B</kbd>射撃モード</span>
+        <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>武器・ナイフ</span><span><kbd>F</kbd>調べる</span><span><kbd>Tab</kbd>インベントリ</span><span><kbd>O</kbd>脱出地点</span><span><kbd>M</kbd>マップ</span>
+        <span><kbd>4</kbd>包帯 <kbd>5</kbd>応急 <kbd>6</kbd>外科 <kbd>7</kbd>鎮痛</span>
+      </div>
+    </div>
+  </div>
+  <div id="loading"><div class="l-logo">GREYZONE</div><div class="l-sub">灰域脱出</div><div class="l-bar"><i></i></div><div class="l-msg">区域データを構築中…</div></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

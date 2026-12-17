@@ -1,0 +1,371 @@
+// ============================================================
+// GREYZONE item database
+// type: weapon | ammo | armor | helmet | backpack | med | loot | cash
+// w,h = grid size (cells). price = base trader value (credits ₵).
+// ============================================================
+
+import { BARREL_ITEMS } from './barrels.js';   // weapon-specific barrels (mod slot 'barrel')
+
+export const CALIBERS = { '9x19': '9x19mm', '5.56': '5.56x45mm', '7.62': '7.62x51mm', '6.8': '6.8x51mm', '12g': '12ゲージ', '11m': '.44マグナム', '8.4': '.338ラプア' };
+
+export const ITEMS = {
+  // ---------------- weapons ----------------
+  w_px9: {
+    name: 'M17 自動拳銃', short: 'M17', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 14000,
+    caliber: '9x19', mag: 15, rpm: 420, modes: ['semi'], recoil: 0.9, spread: 0.010, adsZoom: 1.25, ergo: 90, model: 'pistol',
+    color: '#3a3d42', desc: '米軍制式の9mmストライカー式拳銃。信頼性が高く、副武装スロットに装備できる。',
+  },
+  w_vk5: {
+    name: 'MP5 短機関銃', short: 'MP5', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 32000,
+    caliber: '9x19', mag: 30, rpm: 860, modes: ['auto', 'semi'], recoil: 0.75, spread: 0.012, adsZoom: 1.35, ergo: 80, model: 'smg',
+    color: '#2f3136', desc: 'ローラー遅延式の定番9mmサブマシンガン。命中精度が高く近距離で強力。',
+  },
+  w_kr556: {
+    name: 'M4A1 カービン', short: 'M4A1', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 58000,
+    caliber: '5.56', mag: 30, rpm: 720, modes: ['auto', 'semi'], recoil: 1.15, spread: 0.007, adsZoom: 1.6, ergo: 60, model: 'rifle',
+    color: '#4a4436', desc: '5.56mmの米軍制式カービン。拡張性が高く、あらゆる距離に対応する。',
+  },
+  w_s12: {
+    name: 'M870 ポンプ散弾銃', short: 'M870', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 1, price: 21000,
+    caliber: '12g', mag: 6, rpm: 70, modes: ['pump'], recoil: 2.4, spread: 0.012, adsZoom: 1.25, ergo: 55, model: 'shotgun',
+    color: '#4b3a2a', desc: '6発装填の定番ポンプアクション散弾銃。至近距離で一撃必殺。',
+  },
+  w_mr762: {
+    name: 'M110 マークスマンライフル', short: 'M110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 82000,
+    caliber: '7.62', mag: 10, rpm: 300, modes: ['semi'], recoil: 2.0, spread: 0.003, adsZoom: 3.2, ergo: 40, model: 'dmr', scope: true,
+    color: '#3c4236', desc: '7.62x51mmの米軍制式セミオート狙撃銃。光学照準器付き。',
+  },
+
+  // optional weapon fields: sound (gunshot voice), reloadTime (s), noMods (slots that take no attachment),
+  // cycle (s of bolt/pump action after each shot), magFed (shotgun with a box magazine), casing:false (no ejected brass)
+  w_rv11: {
+    name: 'M29 マグナムリボルバー', short: 'M29', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 38000,
+    caliber: '11m', mag: 6, rpm: 170, modes: ['semi'], recoil: 2.5, spread: 0.006, adsZoom: 1.3, ergo: 70, model: 'revolver',
+    reloadTime: 3.1, noMods: ['mag', 'stock'], sound: 'magnum', casing: false,
+    color: '#4a4c50', desc: '.44マグナムを撃つ6連発の大口径リボルバー。発射は遅いが一発が重く、副武装スロットに装備できる。',
+  },
+  w_rx9: {
+    name: 'マイクロUZI', short: 'Micro UZI', type: 'weapon', slot: 'primary', cls: 'smg', w: 2, h: 2, price: 36000,
+    caliber: '9x19', mag: 25, rpm: 1150, modes: ['auto', 'semi'], recoil: 0.85, spread: 0.016, adsZoom: 1.3, ergo: 95, model: 'pdw',
+    reloadTime: 2.0, sound: 'pdw',
+    color: '#33363a', desc: '超高レートの小型9mmマシンピストル。取り回しは抜群だが弾をすぐに撃ち尽くす。',
+  },
+  w_br762: {
+    glb: 'battle_mk17',    // weapon-models.js variant (MK17 look on the battle kind)
+    name: 'MK17 バトルライフル', short: 'MK17', type: 'weapon', slot: 'primary', cls: 'rifle', w: 5, h: 2, price: 96000,
+    caliber: '7.62', mag: 20, rpm: 600, modes: ['semi', 'auto'], recoil: 1.95, spread: 0.006, adsZoom: 1.6, ergo: 42, model: 'battle',
+    reloadTime: 3.0, sound: 'battle',
+    color: '#45493a', desc: '7.62x51mmのフルオート対応バトルライフル。威力は高いが反動も激しい。',
+  },
+  w_m7: {
+    glb: 'battle_m7',      // weapon-models.js variant (M7 look on the battle kind)
+    name: 'M7 次世代分隊ライフル', short: 'M7', type: 'weapon', slot: 'primary', cls: 'rifle', w: 5, h: 2, price: 1800000, rarity: 'legendary', minLv: 30,
+    caliber: '6.8', mag: 25, rpm: 760, modes: ['auto', 'semi'], recoil: 1.25, spread: 0.0035, adsZoom: 1.7, ergo: 62, model: 'battle',
+    reloadTime: 2.6, sound: 'battle',
+    color: '#5a5240', desc: '米陸軍の次世代分隊ライフル。6.8x51mmの高圧弾を高レートで撃ち出し、威力・貫通力・精度・反動制御のすべてが最高水準。【伝説】',
+  },
+  w_lr84: {
+    name: 'AWM ボルトアクション狙撃銃', short: 'AWM', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 145000,
+    caliber: '8.4', mag: 5, rpm: 50, modes: ['bolt'], cycle: 1.15, recoil: 3.2, spread: 0.0015, adsZoom: 4.2, ergo: 32, model: 'sniper', scope: true,
+    reloadTime: 3.4, sound: 'sniper',
+    color: '#3a3f34', desc: '.338ラプアマグナムを使うボルトアクション狙撃銃。一射ごとにボルト操作が必要だが、一撃の威力は随一。',
+  },
+  w_lm556: {
+    name: 'M249 軽機関銃', short: 'M249', type: 'weapon', slot: 'primary', cls: 'rifle', w: 5, h: 2, price: 118000,
+    caliber: '5.56', mag: 100, rpm: 700, modes: ['auto'], recoil: 1.3, spread: 0.010, adsZoom: 1.45, ergo: 20, model: 'lmg',
+    reloadTime: 6.2, noMods: ['mag'], sound: 'lmg',
+    color: '#3e4238', desc: '100連ボックスマガジンの5.56mm分隊支援火器。制圧力は圧倒的だが重く、構えもリロードも遅い。',
+  },
+  w_sa12: {
+    name: 'サイガ12 セミオート散弾銃', short: 'Saiga-12', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 54000,
+    caliber: '12g', mag: 8, rpm: 260, modes: ['semi'], magFed: true, recoil: 2.1, spread: 0.014, adsZoom: 1.3, ergo: 50, model: 'autoshot',
+    reloadTime: 3.0, noMods: ['mag'], sound: 'autoshot',
+    color: '#2f3134', desc: '箱型マガジン式の半自動散弾銃。ポンプ操作なしで連射でき、リロードも速い。',
+  },
+  // boss signature weapons (src/boss-roster.js): only carried by their boss, never sold by traders
+  w_kongo: {
+    glb: 'autoshot_aa12',   // weapon-models.js variant (AA-12 look on the autoshot kind)
+    name: 'AA-12「金剛」フルオート散弾銃', short: '金剛', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 265000,
+    caliber: '12g', mag: 20, rpm: 320, modes: ['auto', 'semi'], magFed: true, recoil: 2.35, spread: 0.016, adsZoom: 1.3, ergo: 30, model: 'autoshot',
+    reloadTime: 4.4, noMods: ['mag'], sound: 'autoshot', noTrade: true, bossOnly: true,
+    color: '#3a3d33', desc: '重装兵「金剛」が抱えていた20連ドラム給弾のフルオート散弾銃。重く扱いにくいが、近距離の制圧力は比類がない。【ボス限定】',
+  },
+  w_hisame: {
+    glb: 'sniper_mk22',     // weapon-models.js variant (MK22 chassis on the sniper kind)
+    name: 'MK22「氷雨」狙撃銃', short: '氷雨', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 310000,
+    caliber: '8.4', mag: 8, rpm: 110, modes: ['semi'], recoil: 2.9, spread: 0.0016, adsZoom: 4.4, ergo: 30, model: 'sniper', scope: true,
+    reloadTime: 3.6, sound: 'sniper', noTrade: true, bossOnly: true,
+    color: '#c8ccd0', desc: '狙撃手「氷雨」の白い半自動狙撃銃。改造により.338ラプアマグナムをボルト操作なしで連射できる。【ボス限定】',
+  },
+  w_oboro: {
+    name: 'MP5SD「朧」消音短機関銃', short: '朧', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 168000,
+    caliber: '9x19', mag: 32, rpm: 900, modes: ['auto', 'semi'], recoil: 0.62, spread: 0.011, adsZoom: 1.4, ergo: 88, model: 'smg',
+    reloadTime: 2.3, sound: 'pdw', noTrade: true, bossOnly: true,
+    color: '#24262b', desc: '狩人「朧」が使っていた消音器付きの短機関銃。反動が極めて小さい。【ボス限定 — 9mmサプレッサー装着済】',
+  },
+
+  // ---------------- melee ----------------
+  // melee weapons are unlocks (bought once, chosen in the loadout), never grid items; the default knife is always owned.
+  // slash/stab = [damage, penetration]; spd = swing speed; reach = extra metres; stam = stamina cost; sneak = unaware-target multiplier
+  w_knife: {
+    name: '戦闘ナイフ', short: 'ナイフ', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 0, modes: [], mag: 0, adsZoom: 1, model: 'knife',
+    slash: [38, 10], stab: [70, 16], spd: 1, reach: 0, stam: 1, sneak: 2.6, noTrade: true,
+    color: '#3a3a3a', desc: '標準支給の近接武器。近接スロットが空のときは常にこれを使う。左クリックで斬撃、右クリックで刺突。',
+  },
+  w_karambit: {
+    name: 'カランビット「鴉爪」', short: '鴉爪', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 26000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
+    slash: [32, 9], stab: [56, 14], spd: 1.4, reach: -0.15, stam: 0.8, sneak: 3.2,
+    color: '#2a2c30', desc: '鉤爪のように湾曲した刃とフィンガーリングを持つ。振りが非常に速く、気付かれていない敵への一撃が特に重い。',
+  },
+  w_tanto: {
+    name: 'タントー「黒鉄」', short: '黒鉄', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 34000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
+    slash: [36, 16], stab: [84, 32], spd: 1.05, reach: 0, stam: 1, sneak: 2.6,
+    color: '#1e2024', desc: '黒染めの直刃タントー。鋭角な切っ先で刺突の貫通力が高く、軽装甲なら抜ける。',
+  },
+  w_bowie: {
+    name: 'ボウイナイフ「荒鷲」', short: '荒鷲', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 30000, modes: [], mag: 0, adsZoom: 1, model: 'bowie',
+    slash: [48, 12], stab: [78, 18], spd: 0.95, reach: 0.15, stam: 1.1, sneak: 2.6,
+    color: '#6b4428', desc: 'クリップポイントの大型ボウイ。真鍮ガードと木製ハンドル。斬撃が重く、リーチもやや長い。',
+  },
+  w_machete: {
+    name: 'マチェテ「野分」', short: '野分', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 40000, modes: [], mag: 0, adsZoom: 1, model: 'machete',
+    slash: [62, 11], stab: [74, 13], spd: 0.78, reach: 0.55, stam: 1.4, sneak: 2.4,
+    color: '#4a4f3a', desc: '長い刃の山刀。振りは遅いがリーチが長く、斬撃は一撃で手足を奪う。',
+  },
+  w_tomahawk: {
+    name: 'トマホーク「戦斧」', short: '戦斧', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 56000, modes: [], mag: 0, adsZoom: 1, model: 'tomahawk', chop: true,
+    slash: [64, 24], stab: [108, 34], spd: 0.72, reach: 0.3, stam: 1.5, sneak: 2.4,
+    color: '#3a2e26', desc: 'タクティカル・トマホーク。右クリックは振りかぶっての叩き割り。遅いが装甲ごと叩き切る。',
+  },
+  w_hotblade: {
+    name: '赫灼刃 HX-9', short: 'HX-9', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 148000, modes: [], mag: 0, adsZoom: 1, model: 'hotblade',
+    slash: [56, 26], stab: [96, 38], spd: 1.15, reach: 0.1, stam: 1, sneak: 2.8, bleed: 0.75, glow: '#ff6a1a',
+    color: '#4a2416', desc: '刃縁を高温に保つ試作ブレード。赤熱した刃が装甲を焼き切り、高確率で出血させる。',
+  },
+  // boss trophy (src/bosses.js): only dropped by 処刑人「鬼熊」; extract with it to unlock. Never sold by traders.
+  w_onikudaki: {
+    name: '破城槌「鬼砕き」', short: '鬼砕き', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 220000, modes: [], mag: 0, adsZoom: 1, model: 'sledge', chop: true,
+    slash: [74, 30], stab: [124, 44], spd: 0.64, reach: 0.45, stam: 1.7, sneak: 2.3, bleed: 0.2, noTrade: true, bossOnly: true,
+    color: '#5a2e1e', desc: '処刑人「鬼熊」が振るっていた鋼鉄の破城槌。振りは極めて遅いが、右クリックの振り下ろしは重装甲ごと叩き潰す。【ボス限定 — 持ち帰ると近接武器として解放】',
+  },
+  // boss trophies (src/boss-roster.js): 狙撃手「氷雨」/ 狩人「朧」; extract with them to unlock
+  w_tsurara: {
+    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 205000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
+    slash: [34, 22], stab: [104, 52], spd: 1.1, reach: 0.05, stam: 0.9, sneak: 2.9, noTrade: true, bossOnly: true,
+    color: '#9fb8c8', desc: '狙撃手「氷雨」が最後の備えに隠し持っていた細身の刺突刃。刺突は重装甲すら貫く。【ボス限定 — 持ち帰ると近接武器として解放】',
+  },
+  w_oborozuki: {
+    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 230000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
+    slash: [44, 18], stab: [72, 26], spd: 1.45, reach: -0.1, stam: 0.75, sneak: 4.0, bleed: 0.6, noTrade: true, bossOnly: true,
+    color: '#3a3550', desc: '狩人「朧」の黒い鉤爪。極めて速く、気付かれていない相手への一撃は致命的。斬撃は高確率で出血させる。【ボス限定 — 持ち帰ると近接武器として解放】',
+  },
+  a_knife: { name: '斬撃', type: 'meleehit', dmg: 38, pen: 10, w: 1, h: 1, price: 0 },
+  a_knife_h: { name: '刺突', type: 'meleehit', dmg: 70, pen: 16, w: 1, h: 1, price: 0 },
+
+  // ---------------- ammo (stackable) ----------------
+  a_9fmj: { name: '9x19mm FMJ', short: '9 FMJ', type: 'ammo', caliber: '9x19', w: 1, h: 1, stack: 60, price: 55, dmg: 54, pen: 18, color: '#b08d3c', desc: '標準的な9mm弾。' },
+  a_9ap: { name: '9x19mm AP', short: '9 AP', type: 'ammo', caliber: '9x19', w: 1, h: 1, stack: 60, price: 190, dmg: 46, pen: 34, color: '#7a8c3c', desc: '貫通力を高めた9mm徹甲弾。' },
+  a_556fmj: { name: '5.56mm FMJ', short: '556 FMJ', type: 'ammo', caliber: '5.56', w: 1, h: 1, stack: 60, price: 140, dmg: 58, pen: 30, color: '#b9a050', desc: '標準的な5.56mm弾。' },
+  a_556ap: { name: '5.56mm AP', short: '556 AP', type: 'ammo', caliber: '5.56', w: 1, h: 1, stack: 60, price: 420, dmg: 50, pen: 46, color: '#5f7a3c', desc: '重装甲にも有効な5.56mm徹甲弾。' },
+  a_762fmj: { name: '7.62mm FMJ', short: '762 FMJ', type: 'ammo', caliber: '7.62', w: 1, h: 1, stack: 60, price: 300, dmg: 80, pen: 38, color: '#a8823a', desc: '高威力の7.62mm弾。' },
+  a_762ap: { name: '7.62mm AP', short: '762 AP', type: 'ammo', caliber: '7.62', w: 1, h: 1, stack: 60, price: 760, dmg: 74, pen: 55, color: '#4f6b3a', desc: '最高クラスの貫通力を持つ7.62mm徹甲弾。' },
+  a_11jsp: { name: '.44マグナム JSP', short: '.44 JSP', type: 'ammo', caliber: '11m', w: 1, h: 1, stack: 60, price: 260, dmg: 92, pen: 24, color: '#b9873a', desc: '大口径リボルバー用の重い弾頭。非装甲目標に大打撃。' },
+  a_11ap: { name: '.44マグナム AP', short: '.44 AP', type: 'ammo', caliber: '11m', w: 1, h: 1, stack: 60, price: 640, dmg: 80, pen: 40, color: '#5d6e3a', desc: '貫通力を高めた.44マグナム弾。' },
+  a_84fmj: { name: '.338ラプア FMJ', short: '.338 FMJ', type: 'ammo', caliber: '8.4', w: 1, h: 1, stack: 60, price: 900, dmg: 135, pen: 48, color: '#a07a34', desc: '狙撃銃用の大型ライフル弾。胴体への一撃で致命傷になり得る。' },
+  a_84ap: { name: '.338ラプア AP', short: '.338 AP', type: 'ammo', caliber: '8.4', w: 1, h: 1, stack: 60, price: 2100, dmg: 120, pen: 68, color: '#45603a', desc: '重装甲すら撃ち抜く.338徹甲弾。' },
+  a_12buck: { name: '12ゲージ バックショット', short: '12 Buck', type: 'ammo', caliber: '12g', w: 1, h: 1, stack: 60, price: 90, dmg: 34, pen: 4, pellets: 8, color: '#b0392e', desc: '8粒の散弾。非装甲目標に絶大な威力。' },
+  a_12slug: { name: '12ゲージ スラッグ', short: '12 Slug', type: 'ammo', caliber: '12g', w: 1, h: 1, stack: 60, price: 240, dmg: 150, pen: 24, color: '#2e5fb0', desc: '単発の重い弾頭。' },
+  // ---- extended ammo line-up (appended after each calibre's default so defaultAmmo() keeps FMJ/Buck)
+  // mark = icon variant (hp/sp/sub/tracer/ap2/match · shells: bird/fl/sabot); bleed = bleed chance on a penetrating hit (default 0.32)
+  // spread = accuracy multiplier (match grade); tracer = always draws a visible tracer; subsonic = quieter report, smaller alert radius, less recoil (recoil multiplier)
+  // tag = short trait label for UI; minLv = player level needed to buy from the trader; botW = weight when bots pick non-default ammo
+  a_9hp: { name: '9x19mm HP「裂花」', short: '9 HP', type: 'ammo', caliber: '9x19', w: 1, h: 1, stack: 60, price: 95, dmg: 68, pen: 8, bleed: 0.6, mark: 'hp', tag: '出血↑', botW: 1.2, color: '#c27a4a', desc: '先端が窪んだホローポイント弾。人体内で拡張し深い傷を負わせるが、防弾ベストにはほぼ無力。' },
+  a_9sub: { name: '9x19mm 亜音速弾「囁」', short: '9 SUB', type: 'ammo', caliber: '9x19', w: 1, h: 1, stack: 60, price: 130, dmg: 50, pen: 20, subsonic: true, recoil: 0.88, mark: 'sub', tag: '亜音速', botW: 0.6, color: '#5a6a7a', desc: '音速以下に抑えた重量弾頭。発砲音が小さく敵に気付かれにくい。サプレッサーと併用すると効果大。' },
+  a_9ss: { name: '9x19mm 鋼芯弾「錐」', short: '9 SS', type: 'ammo', caliber: '9x19', w: 1, h: 1, stack: 60, price: 420, dmg: 41, pen: 43, minLv: 12, mark: 'ap2', tag: '高貫通', botW: 0.3, color: '#2c2f33', desc: '硬化鋼の芯を持つ高貫通9mm弾。プレートキャリアも抜けるが肉体へのダメージは低い。' },
+  a_556sp: { name: '5.56mm SP「綻」', short: '556 SP', type: 'ammo', caliber: '5.56', w: 1, h: 1, stack: 60, price: 170, dmg: 72, pen: 16, bleed: 0.55, mark: 'sp', tag: '出血↑', botW: 1, color: '#9c9890', desc: '鉛の先端を露出したソフトポイント弾。非装甲目標に大打撃を与えるが、装甲にはほぼ通らない。' },
+  a_556tr: { name: '5.56mm 曳光弾「流星」', short: '556 TR', type: 'ammo', caliber: '5.56', w: 1, h: 1, stack: 60, price: 240, dmg: 56, pen: 34, tracer: true, mark: 'tracer', tracerRGB: [1.0, 0.32, 0.18], tag: '曳光', botW: 0.8, color: '#b84a3a', desc: '弾底に発光剤を詰めた曳光弾。弾道が常に見えるので修正射撃がしやすい。FMJよりやや貫通力が高い。' },
+  a_556m: { name: '5.56mm 徹甲弾「穿」', short: '556 M', type: 'ammo', caliber: '5.56', w: 1, h: 1, stack: 60, price: 1100, dmg: 45, pen: 56, minLv: 20, mark: 'ap2', tag: '最高貫通', botW: 0.25, color: '#23262a', desc: 'タングステン芯の最上級5.56mm徹甲弾。重装甲すら貫くが、非常に高価で肉体へのダメージは控えめ。' },
+  a_762sp: { name: '7.62mm SP「猛」', short: '762 SP', type: 'ammo', caliber: '7.62', w: 1, h: 1, stack: 60, price: 340, dmg: 102, pen: 20, bleed: 0.55, mark: 'sp', tag: '出血↑', botW: 1, color: '#a49c8c', desc: '狩猟用のソフトポイント7.62mm弾。非装甲の相手なら一撃で倒し得るが、装甲には弱い。' },
+  a_762sub: { name: '7.62mm 亜音速弾「梟」', short: '762 SUB', type: 'ammo', caliber: '7.62', w: 1, h: 1, stack: 60, price: 480, dmg: 70, pen: 34, subsonic: true, recoil: 0.85, mark: 'sub', tag: '亜音速', botW: 0.6, color: '#4f5e6e', desc: '重い弾頭を低速で撃ち出す亜音速弾。威力は落ちるが静かで反動も軽い。' },
+  a_68fmj: { name: '6.8x51mm FMJ', short: '6.8 FMJ', type: 'ammo', caliber: '6.8', w: 1, h: 1, stack: 60, price: 1400, dmg: 84, pen: 66, minLv: 25, mark: 'ap2', tag: '最強クラス', botW: 0.25, color: '#8a7a4a', desc: 'M7専用の6.8x51mm高圧弾。通常弾ながら威力・貫通力ともに既存の最上級弾を上回る。' },
+  a_68hyb: { name: '6.8x51mm Hybrid', short: '6.8 Hybrid', type: 'ammo', caliber: '6.8', w: 1, h: 1, stack: 60, price: 3600, dmg: 96, pen: 76, minLv: 30, rarity: 'legendary', mark: 'ap2', tag: '最高ランク', botW: 0.15, color: '#c87a2e', desc: '鋼と真鍮の複合薬莢で超高圧を実現した6.8x51mmハイブリッド弾。ゲーム中最強の弾薬で、最高等級の防具すら撃ち抜く。' },
+  a_762m: { name: '7.62mm 鋼芯徹甲弾「金剛」', short: '762 M', type: 'ammo', caliber: '7.62', w: 1, h: 1, stack: 60, price: 1600, dmg: 68, pen: 64, minLv: 25, mark: 'ap2', tag: '最高貫通', botW: 0.25, color: '#1f2226', desc: '超硬合金芯の7.62mm徹甲弾。最高クラスの防具にも有効。' },
+  a_11hp: { name: '.44マグナム HP「牡丹」', short: '.44 HP', type: 'ammo', caliber: '11m', w: 1, h: 1, stack: 60, price: 300, dmg: 112, pen: 12, bleed: 0.65, mark: 'hp', tag: '出血↑', botW: 1, color: '#c46a40', desc: '大きく開くマグナム用ホローポイント。素肌への一撃は致命的だが、装甲には弾かれる。' },
+  a_11sc: { name: '.44マグナム 硬芯弾「鉄槌」', short: '.44 SC', type: 'ammo', caliber: '11m', w: 1, h: 1, stack: 60, price: 980, dmg: 74, pen: 50, minLv: 15, mark: 'ap2', tag: '高貫通', botW: 0.3, color: '#2a2d30', desc: '硬芯を仕込んだマグナム弾。拳銃弾とは思えない貫通力を持つ。' },
+  a_84sp: { name: '.338ラプア SP「獅子」', short: '.338 SP', type: 'ammo', caliber: '8.4', w: 1, h: 1, stack: 60, price: 1050, dmg: 168, pen: 30, bleed: 0.6, mark: 'sp', tag: '出血↑', botW: 1, color: '#a8a090', desc: '大型獣用のソフトポイント弾。非装甲部位への一撃はほぼ確実に致命傷。' },
+  a_84tr: { name: '.338ラプア 曳光弾「彗星」', short: '.338 TR', type: 'ammo', caliber: '8.4', w: 1, h: 1, stack: 60, price: 1350, dmg: 130, pen: 53, tracer: true, mark: 'tracer', tracerRGB: [0.45, 1.0, 0.3], tag: '曳光', botW: 0.8, color: '#4a8a3a', desc: '緑色に光る狙撃用曳光弾。遠距離での着弾修正が容易になる。' },
+  a_84m: { name: '.338ラプア 競技用精密弾「天眼」', short: '.338 MATCH', type: 'ammo', caliber: '8.4', w: 1, h: 1, stack: 60, price: 2600, dmg: 142, pen: 50, spread: 0.45, minLv: 20, mark: 'match', tag: '高精度', botW: 0.3, color: '#6a5a8a', desc: '弾頭重量を厳密に揃えた競技用の精密弾。弾のばらつきが半分以下になり、遠距離の頭部狙撃が安定する。貫通力はFMJ並み。' },
+  a_12bird: { name: '12ゲージ 小粒散弾「霰」', short: '12 Bird', type: 'ammo', caliber: '12g', w: 1, h: 1, stack: 60, price: 45, dmg: 15, pen: 1, pellets: 12, mark: 'bird', tag: '安価', botW: 1, color: '#c8a03a', desc: '12粒の小さな散弾。安価で当てやすいが、装甲には全く通らない。' },
+  a_12fl: { name: '12ゲージ フレシェット「針雨」', short: '12 Flech', type: 'ammo', caliber: '12g', w: 1, h: 1, stack: 60, price: 280, dmg: 22, pen: 26, pellets: 8, mark: 'fl', tag: '対軽装甲', botW: 0.7, color: '#3a8a7a', desc: '8本の鋼鉄ダーツを撃ち出す。軽装甲を貫くが、1本あたりの威力は低い。' },
+  a_12sabot: { name: '12ゲージ 徹甲サボ「破城」', short: '12 Sabot', type: 'ammo', caliber: '12g', w: 1, h: 1, stack: 60, price: 720, dmg: 118, pen: 42, minLv: 12, mark: 'sabot', tag: '高貫通', botW: 0.4, color: '#2a2a2e', desc: '細身の硬質弾芯をサボで包んだ徹甲スラッグ。プレートを撃ち抜く。' },
+
+  // ---------------- armor ----------------
+  ar_soft: { name: 'ソフトアーマーベスト', short: 'Soft', type: 'armor', armorClass: 2, maxDur: 50, w: 3, h: 3, price: 16000, speed: 0.0, color: '#4a5a46', desc: '軽量の防弾ベスト。拳銃弾をある程度防ぐ。' },
+  ar_plate: { name: 'プレートキャリア', short: 'Plate', type: 'armor', armorClass: 4, maxDur: 60, w: 3, h: 3, price: 52000, speed: -0.05, color: '#3c4a3a', desc: 'セラミックプレート入り。ライフル弾にも耐える。' },
+  ar_heavy: { name: '重装甲ボディアーマー', short: 'Heavy', type: 'armor', armorClass: 5, maxDur: 80, w: 3, h: 3, price: 125000, speed: -0.12, color: '#2b2f2b', desc: '最高水準の防護。動きは重くなる。' },
+  // look = icon variant (inner / carrier / elite / suit); minLv = player level needed to buy
+  ar_inner: { name: '隠匿インナーベスト「薄衣」', short: '薄衣', type: 'armor', armorClass: 2, maxDur: 34, w: 2, h: 2, price: 9800, speed: 0.0, look: 'inner', color: '#5e6058', desc: '服の下に着込める薄型の防弾インナー。軽くて小さいが耐久度は低い。' },
+  ar_patrol: { name: '警備用防弾ベスト「番犬」', short: '番犬', type: 'armor', armorClass: 3, maxDur: 55, w: 3, h: 3, price: 31000, speed: -0.02, color: '#3e4c5a', desc: '施設警備向けの硬質パネル入りベスト。拳銃弾を確実に止め、ライフル弾も時に防ぐ。' },
+  ar_assault: { name: '突撃用アーマー「鋼鬣」', short: '鋼鬣', type: 'armor', armorClass: 4, maxDur: 78, w: 3, h: 3, price: 82000, speed: -0.08, look: 'carrier', color: '#5a4a34', desc: '厚手のプレートを前後に収めた突撃用アーマー。耐久度が高く長期戦向けだが重い。' },
+  ar_elite: { name: '精鋭用プレートキャリア「隼」', short: '隼', type: 'armor', armorClass: 5, maxDur: 62, w: 3, h: 3, price: 215000, speed: -0.04, minLv: 25, look: 'elite', color: '#2c3a40', desc: '軽量複合プレートを用いた最上級のプレートキャリア。クラス5の防護を保ちつつ動きやすいが、耐久度は控えめで非常に高価。' },
+  ar_fortress: { name: '重防護スーツ「不動」', short: '不動', type: 'armor', armorClass: 6, maxDur: 115, w: 3, h: 4, price: 320000, speed: -0.24, minLv: 30, look: 'suit', color: '#2a2c26', desc: '爆発物処理用を転用した全身重防護スーツ。最高クラスの防護と耐久度を誇るが、移動速度が大幅に低下する。' },
+  ar_bastion: { name: '指揮官用装甲「鉄城」', short: '鉄城', type: 'armor', armorClass: 6, maxDur: 95, w: 3, h: 3, price: 240000, speed: -0.14, noTrade: true, bossOnly: true, color: '#1f2224', desc: '指揮官「轟鉄」専用の多層複合装甲。商人は扱っていない。【ボス限定】' },
+
+  // ---------------- helmets ----------------
+  hm_bump: { name: '軽量防護ヘルメット', short: 'Bump', type: 'helmet', armorClass: 1, maxDur: 20, w: 2, h: 2, price: 6500, color: '#5a5a50', desc: '破片や打撃を防ぐ程度の軽量ヘルメット。' },
+  hm_ball: { name: '防弾ヘルメット', short: 'Ballistic', type: 'helmet', armorClass: 3, maxDur: 35, w: 2, h: 2, price: 34000, color: '#3d4637', desc: '拳銃弾を防ぐ防弾ヘルメット。' },
+  hm_heavy: { name: '重装フェイスシールド付ヘルメット', short: 'Heavy', type: 'helmet', armorClass: 4, maxDur: 45, w: 2, h: 2, price: 78000, color: '#252825', desc: '顔面まで覆う重装ヘルメット。' },
+  // night-vision helmet: toggle the monocular with [N] (src/weather.js)
+  hm_nv2: { name: '暗視ヘルメット NV-2', short: 'NV-2', type: 'helmet', armorClass: 2, maxDur: 28, w: 2, h: 2, price: 62000, color: '#3a4236', nvg: true, desc: '暗視装置を一体化した軽量ヘルメット。[N] で暗視ゴーグルを切替える。夜間・濃霧での視界を大きく改善するが、視野周辺は暗くなる。' },
+
+  // ---------------- backpacks (container) ----------------
+  bp_sling: { name: 'スリングバッグ', short: 'Sling', type: 'backpack', gw: 3, gh: 3, w: 2, h: 2, price: 9000, color: '#5b5141', desc: '小型の肩掛けバッグ。' },
+  bp_tac: { name: 'タクティカルパック', short: 'Tactical', type: 'backpack', gw: 4, gh: 5, w: 2, h: 2, price: 28000, color: '#4c533d', desc: '中容量の戦術バックパック。' },
+  bp_large: { name: '大型遠征リュック', short: 'Large', type: 'backpack', gw: 6, gh: 6, w: 2, h: 2, price: 66000, color: '#3e4a52', desc: '大量の戦利品を持ち帰れる大型リュック。' },
+  // look = icon variant (waist / roll / assault / raid / frame); speed = movement modifier while worn
+  bp_waist: { name: 'ウエストスリング「雀」', short: '雀', type: 'backpack', gw: 4, gh: 2, w: 2, h: 2, price: 6000, look: 'waist', color: '#6a5c48', desc: '腰に回す小型スリング。容量は小さいが、軽くて安い。' },
+  bp_roll: { name: 'ロールトップパック「蓑虫」', short: '蓑虫', type: 'backpack', gw: 3, gh: 5, w: 2, h: 2, price: 18000, look: 'roll', color: '#4f5a4a', desc: '細長い防水ロールトップ。縦長の荷物向きで、幅の広い物は入らない。' },
+  bp_assault: { name: '中型アサルトパック「猟犬」', short: '猟犬', type: 'backpack', gw: 5, gh: 4, w: 2, h: 2, price: 34000, look: 'assault', color: '#5b5236', desc: '横幅の広い突撃用パック。容量はタクティカルパックと同等だが、長物の武器もそのまま収まる。' },
+  bp_raid: { name: '大型強襲リュック「山猫」', short: '山猫', type: 'backpack', gw: 6, gh: 5, w: 2, h: 2, price: 54000, look: 'raid', color: '#3c4436', desc: '圧縮ストラップ付きの強襲用リュック。大型遠征リュックより少し小さいが、横幅が広く長物も収まる。' },
+  bp_frame: { name: '背負子式フレームパック「大鷲」', short: '大鷲', type: 'backpack', gw: 7, gh: 8, w: 3, h: 3, price: 168000, speed: -0.06, minLv: 20, look: 'frame', color: '#5a4630', desc: '外骨格フレームに大容量の荷室を載せた最大級の背負子。圧倒的な容量と引き換えに、背負っている間は移動速度が落ちる。' },
+
+  // ---------------- weapon attachments (type 'mod'; slot: sight | muzzle | grip | mag) ----------------
+  md_prism: { name: '2倍プリズムサイト', short: 'Prism', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle', 'dmr'], adsZoom: 2.1, spread: 0.93, scope: false, model: 'prism', w: 1, h: 1, price: 19000, color: '#3a3e42', desc: '低倍率のプリズムサイト。近〜中距離で狙いやすい。' },
+  md_6x: { name: '2–6倍可変スコープ', short: '2-6x', type: 'mod', slot: 'sight', fits: ['rifle', 'dmr'], adsZoom: 3.75, zoomRange: [2, 6], zoomSteps: [2, 3, 4, 5, 6], scope: true, model: 'scope6', w: 2, h: 1, price: 44000, color: '#2a2e32', desc: '中〜遠距離向けの可変倍率スコープ。照準中にホイールで2〜6倍を切り替えられる。' },
+  md_comp: { name: 'コンペンセイター', short: 'Comp', type: 'mod', slot: 'muzzle', fits: ['pistol', 'smg', 'rifle', 'dmr'], recoil: 0.84, spread: 0.95, model: 'comp', w: 1, h: 1, price: 17000, color: '#3a3c3f', desc: '跳ね上がりを抑えるマズルデバイス。' },
+  md_flash: { name: 'フラッシュハイダー', short: 'Hider', type: 'mod', slot: 'muzzle', fits: ['smg', 'rifle', 'dmr'], recoil: 0.94, ergo: 2, model: 'hider', w: 1, h: 1, price: 6500, color: '#35373a', desc: '発砲炎を抑える軽量マズル。反動をわずかに軽減。' },
+  md_stubby: { name: 'スタビーグリップ', short: 'Stubby', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoilH: 0.88, recoilV: 1.03, hip: 0.9, ergo: 4, model: 'stubby', w: 1, h: 1, price: 7000, color: '#2a2b2e', desc: '短く軽いフォアグリップ。横反動と腰撃ちが安定するが、縦の跳ね上がりはわずかに増える。' },
+  md_hstop: { name: 'ハンドストップ', short: 'HStop', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'dmr'], recoil: 0.97, ergo: 10, stability: -3, model: 'hstop', w: 1, h: 1, price: 5500, color: '#4a4436', desc: '操作速度が大きく向上し構えるのが速くなる。反動制御はわずかで、照準の安定性は少し落ちる。' },
+  md_mag556_40: { name: '5.56mm 40連マガジン', short: '+10', type: 'mod', slot: 'mag', fits: ['rifle'], caliber: '5.56', magAdd: 10, ergo: -3, model: 'extmag', w: 1, h: 2, price: 14000, color: '#3d4044', desc: '装弾数+10。ドラムより軽い。' },
+  // stocks
+  md_stk_fixed: { name: '固定ストック', short: 'Fixed', type: 'mod', slot: 'stock', stability: 6, fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoil: 0.82, ergo: -5, model: 'stk_fixed', w: 2, h: 1, price: 16000, color: '#2e3033', desc: '頑丈な固定式ストック。反動を大きく抑える。' },
+  md_stk_adj: { name: '伸縮ストック', short: 'Adjust', type: 'mod', slot: 'stock', stability: 3, fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoil: 0.9, ergo: 6, model: 'stk_adj', w: 2, h: 1, price: 13000, color: '#5d5340', desc: '軽量な伸縮式ストック。反動と操作速度のバランス型。' },
+  md_stk_heavy: { name: '重量バットストック', short: 'Heavy', type: 'mod', slot: 'stock', stability: 10, fits: ['rifle', 'dmr'], recoilV: 0.8, recoilH: 0.9, spread: 0.92, ergo: -12, model: 'stk_heavy', w: 2, h: 1, price: 34000, color: '#26282a', desc: 'チークレスト付きの重量精密ストック。照準の安定性と縦反動の制御は随一だが重い。' },
+  md_stk_pistol: { name: '拳銃用ストック', short: 'PStock', type: 'mod', slot: 'stock', stability: 6, fits: ['pistol'], recoil: 0.7, spread: 0.85, ergo: -6, model: 'stk_pistol', w: 2, h: 1, price: 15000, color: '#303234', desc: '拳銃に付ける折りたたみストック。カービンのように安定する。' },
+  md_stk_skel: { name: '軽量スケルトンストック', short: 'Skeleton', type: 'mod', slot: 'stock', fits: ['smg', 'rifle', 'shotgun', 'dmr'], ergo: 14, stability: 8, hip: 1.45, recoilH: 1.05, model: 'stk_adj', variant: 'skel', w: 2, h: 1, price: 18000, minLv: 4, color: '#4b4f53', desc: '肉抜きした骨組みだけの軽量ストック。構えが速く照準も据わるが、腰だめでは体に固定できず腰撃ち精度が大きく落ちる。' },
+  md_stk_fold: { name: '折りたたみストックアダプター', short: 'Stockless', type: 'mod', slot: 'stock', fits: ['smg', 'rifle', 'shotgun'], ergo: 22, hip: 0.8, recoil: 1.3, stability: -18, model: 'stk_fold', w: 1, h: 1, price: 8000, minLv: 2, color: '#333538', desc: 'ストックを外して畳むアダプター。極めて軽く構えも腰撃ちも速いが、反動と照準の揺れが大きくなる。' },
+  md_stk_cqb: { name: 'CQBショートストック', short: 'CQB', type: 'mod', slot: 'stock', fits: ['smg', 'rifle', 'shotgun', 'dmr'], ergo: 8, hip: 0.85, recoilV: 0.96, stability: -6, model: 'stk_adj', variant: 'cqb', w: 2, h: 1, price: 14000, minLv: 3, color: '#3e3d38', desc: '最短に詰めた近接戦闘用ストック。腰撃ちと構えが速くなるが、覗いた時の揺れは増える。' },
+  md_stk_cheek: { name: 'チークライザー付き伸縮ストック', short: 'Cheek', type: 'mod', slot: 'stock', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoil: 0.88, ergo: 2, stability: 7, hip: 1.05, model: 'stk_adj', variant: 'cheek', w: 2, h: 1, price: 24000, minLv: 8, color: '#5a5444', desc: '頬当て付きの伸縮ストック。反動・安定性・操作速度のバランスに優れる。腰撃ちはわずかに落ちる。' },
+  md_stk_pad: { name: '衝撃吸収パッド付きストック', short: 'Pad', type: 'mod', slot: 'stock', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoilV: 0.76, recoilH: 0.95, ergo: -8, stability: -3, model: 'stk_fixed', variant: 'pad', w: 2, h: 1, price: 30000, minLv: 12, color: '#2a2c2f', desc: '厚いリコイルパッドを備えたストック。縦反動を強く吸収するが、重く頬付けがやや甘くなる。' },
+  md_stk_sniper: { name: 'モノポッド付き狙撃ストック', short: 'Monopod', type: 'mod', slot: 'stock', fits: ['rifle', 'dmr'], stability: 22, holdAdd: 2.5, recoilV: 0.85, ergo: -18, hip: 1.25, model: 'stk_heavy', variant: 'mono', w: 3, h: 1, price: 52000, minLv: 16, color: '#25282a', desc: '後脚(モノポッド)付きの狙撃用ストック。照準が極めて安定し息止めも長く続くが、非常に重く腰撃ちにも不向き。' },
+  // tactical devices
+  md_laser: { name: 'レーザーサイト', short: 'Laser', type: 'mod', slot: 'tactical', fits: ['pistol', 'smg', 'rifle', 'shotgun', 'dmr'], hip: 0.6, laser: true, model: 'laser', w: 1, h: 1, price: 12000, color: '#3a2a2a', desc: '腰だめ撃ちの集弾性が大きく向上。照準先に赤い点が出る。' },
+  md_light: { name: 'タクティカルライト', short: 'Light', type: 'mod', slot: 'tactical', fits: ['pistol', 'smg', 'rifle', 'shotgun', 'dmr'], light: true, model: 'light', w: 1, h: 1, price: 9000, color: '#3a3a36', desc: '[T]で点灯。暗い屋内を照らせる。' },
+  md_combo: { name: 'レーザー＆ライト複合', short: 'Combo', type: 'mod', slot: 'tactical', fits: ['pistol', 'smg', 'rifle', 'shotgun', 'dmr'], hip: 0.65, laser: true, light: true, ergo: -2, model: 'combo', w: 1, h: 1, price: 26000, color: '#2e2e30', desc: 'レーザーとライトの一体型。[T]でライト点灯。' },
+  md_reddot: { name: 'レッドドットサイト', short: 'RedDot', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle'], adsZoom: 1.5, scope: false, model: 'reddot', w: 1, h: 1, price: 9000, color: '#3c4044', desc: '素早く狙える等倍ドットサイト。' },
+  md_holo: { name: 'ホロサイト', short: 'Holo', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle'], adsZoom: 1.35, spread: 0.95, scope: false, model: 'holo', w: 1, h: 1, price: 14000, color: '#45494c', desc: '視界が広いホログラフィックサイト。照準時の集弾性がわずかに向上。' },
+  md_4x: { name: '1–4倍ショートスコープ', short: '1-4x', type: 'mod', slot: 'sight', fits: ['smg', 'rifle', 'dmr'], adsZoom: 2.5, zoomRange: [1, 4], zoomSteps: [1, 1.5, 2, 3, 4], scope: true, model: 'scope', w: 2, h: 1, price: 32000, color: '#2e3236', desc: '低倍率の可変スコープ。照準中にホイールで1〜4倍を切り替えられ、等倍なら近距離でも扱える。' },
+  md_8x: { name: '2.5–8倍スナイパースコープ', short: '2.5-8x', type: 'mod', slot: 'sight', fits: ['rifle', 'dmr'], adsZoom: 5, zoomRange: [2.5, 8], zoomSteps: [2.5, 3.5, 5, 6.5, 8], scope: true, model: 'scope8', w: 2, h: 1, price: 58000, color: '#25282b', desc: '遠距離狙撃用の可変倍率スコープ。照準中にホイールで2.5〜8倍を切り替えられる。' },
+  // variable-magnification optics (src/optics.js): zoomRange [min, max] / zoomSteps / zoomDefault; minLv = trader level lock
+  md_lpvo6: { name: '1–6倍可変スコープ「疾風」', short: '疾風', type: 'mod', slot: 'sight', fits: ['smg', 'rifle', 'dmr'], adsZoom: 3.75, zoomRange: [1, 6], zoomSteps: [1, 1.5, 2, 3, 4, 5, 6], zoomDefault: 1, spread: 0.96, ergo: -2, scope: true, model: 'scope', w: 2, h: 1, price: 68000, minLv: 10, color: '#2b3034', desc: '近距離の等倍から中距離の6倍までを一本でこなす高級ショートスコープ。照準中にホイールで倍率を切り替えられる。' },
+  md_12x: { name: '3–12倍可変スコープ「千里眼」', short: '千里眼', type: 'mod', slot: 'sight', fits: ['rifle', 'dmr'], adsZoom: 7.5, zoomRange: [3, 12], zoomSteps: [3, 4, 5, 6, 8, 10, 12], zoomDefault: 6, spread: 0.95, ergo: -4, scope: true, model: 'scope8', w: 2, h: 1, price: 112000, minLv: 16, color: '#23272b', desc: '大口径対物レンズを備えた狙撃用可変スコープ。3倍で索敵し、12倍まで寄せて遠距離の頭部を捉える。' },
+  md_16x: { name: '4–16倍精密狙撃スコープ「天穹」', short: '天穹', type: 'mod', slot: 'sight', fits: ['dmr'], adsZoom: 10, zoomRange: [4, 16], zoomSteps: [4, 5, 6, 8, 10, 12, 14, 16], zoomDefault: 8, spread: 0.9, ergo: -8, scope: true, model: 'scope8', w: 3, h: 1, price: 168000, minLv: 24, color: '#1f2326', desc: '精密射撃用の最高倍率スコープ。マークスマン・狙撃銃専用。視野は狭いが16倍の拡大で超遠距離の狙撃を可能にする。' },
+  // thermal sights (src/thermal.js): white-hot image while scoped — living targets glow day and night
+  md_th13: { name: '1–3倍サーマルサイト「狐火」', short: '狐火', type: 'mod', slot: 'sight', fits: ['smg', 'rifle', 'shotgun', 'dmr'], adsZoom: 1.875, zoomRange: [1, 3], zoomSteps: [1, 1.5, 2, 3], zoomDefault: 1, thermal: true, ergo: -4, scope: true, model: 'scope', w: 2, h: 1, price: 196000, minLv: 18, color: '#2c2a24', desc: '近距離向けの熱線映像サイト。覗くと人の体温が白く浮かび上がり、暗闇や藪・煙の向こうの敵も見つけやすい。照準中にホイールで1〜3倍。' },
+  md_th28: { name: '2–8倍サーマルスコープ「熱眼」', short: '熱眼', type: 'mod', slot: 'sight', fits: ['rifle', 'dmr'], adsZoom: 5, zoomRange: [2, 8], zoomSteps: [2, 3, 4, 6, 8], zoomDefault: 3, thermal: true, ergo: -7, scope: true, model: 'scope6', w: 2, h: 1, price: 285000, minLv: 26, color: '#28261f', desc: '冷却式センサーを積んだ長距離サーマルスコープ。昼夜を問わず遠方の熱源を白く捉え、倒れた敵の体温が冷えていく様子まで分かる。照準中にホイールで2〜8倍。' },
+  md_supp9: { name: '9mmサプレッサー', short: 'Supp9', type: 'mod', slot: 'muzzle', caliber: '9x19', suppressed: true, recoil: 0.92, model: 'supp', w: 2, h: 1, price: 22000, color: '#2b2d30', desc: '発砲音を大きく抑える。敵に位置を悟られにくい。' },
+  md_supp556: { name: '5.56mmサプレッサー', short: 'Supp556', type: 'mod', slot: 'muzzle', caliber: '5.56', suppressed: true, recoil: 0.9, model: 'supp', w: 2, h: 1, price: 38000, color: '#2b2d30', desc: '5.56mm用の消音器。' },
+  md_supp762: { name: '7.62mmサプレッサー', short: 'Supp762', type: 'mod', slot: 'muzzle', caliber: '7.62', suppressed: true, recoil: 0.88, model: 'supp', w: 2, h: 1, price: 52000, color: '#2b2d30', desc: '7.62mm用の消音器。' },
+  md_brake: { name: 'マズルブレーキ', short: 'Brake', type: 'mod', slot: 'muzzle', fits: ['smg', 'rifle', 'dmr'], recoil: 0.75, model: 'brake', w: 1, h: 1, price: 15000, color: '#3a3c3f', desc: '反動を大きく軽減する。発砲音はそのまま。' },
+  md_vgrip: { name: 'バーティカルグリップ', short: 'VGrip', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoilV: 0.8, recoilH: 1.03, spread: 0.95, ergo: -2, model: 'vgrip', w: 1, h: 1, price: 8500, color: '#2a2b2e', desc: '縦反動を大きく抑えるフォアグリップ。横ブレはわずかに増え、少し重い。' },
+  md_agrip: { name: 'アングルグリップ', short: 'AGrip', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'dmr'], recoilH: 0.8, recoilV: 0.97, spread: 0.92, ergo: 4, hip: 1.1, model: 'agrip', w: 1, h: 1, price: 12000, color: '#4a4436', desc: '横反動を大きく抑え、構えも速くなる傾斜グリップ。腰だめでは握りが浅く腰撃ち精度が落ちる。' },
+  md_fg_basic: { name: '簡易フォアグリップ', short: 'Basic FG', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoilV: 0.94, model: 'vgrip', variant: 'basic', w: 1, h: 1, price: 3500, color: '#3a3b3e', desc: '安価な樹脂製フォアグリップ。縦反動を少しだけ抑える。' },
+  md_fg_half: { name: 'ハーフアングルグリップ', short: 'Half AG', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'dmr'], recoilV: 0.92, recoilH: 0.9, ergo: 1, hip: 1.05, model: 'agrip', variant: 'half', w: 1, h: 1, price: 15000, minLv: 6, color: '#3f3c33', desc: '縦と横の反動をバランス良く抑える中間角度のグリップ。腰撃ちはわずかに落ちる。' },
+  md_fg_heavy: { name: '重量フォアグリップ', short: 'Heavy FG', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoilV: 0.72, stability: 2, ergo: -14, model: 'vgrip', variant: 'heavy', w: 1, h: 1, price: 24000, minLv: 10, color: '#232528', desc: '金属製の重いフォアグリップ。縦反動を極めて強く抑えるが、構えも取り回しも重くなる。' },
+  md_fg_bipod: { name: '二脚内蔵フォアグリップ', short: 'Bipod', type: 'mod', slot: 'grip', fits: ['smg', 'rifle', 'dmr'], recoilV: 0.94, stability: 10, bipod: true, ergo: -8, model: 'vgrip', variant: 'bipod', w: 1, h: 2, price: 28000, minLv: 12, color: '#2b2e2a', desc: '脚を開ける二脚内蔵グリップ。照準が安定し、しゃがみ・伏せでは揺れと反動がさらに大きく減る。重く構えが遅い。' },
+  md_pg_std: { name: '標準ピストルグリップ', short: 'Std PG', type: 'mod', slot: 'pgrip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], ergo: 2, model: 'pg_std', w: 1, h: 1, price: 3000, color: '#2e2f31', desc: '安価な交換用グリップ。握りやすく、操作速度がわずかに上がる。' },
+  md_pg_ergo: { name: '人間工学グリップ', short: 'Ergo PG', type: 'mod', slot: 'pgrip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], ergo: 8, stability: -2, model: 'pg_ergo', w: 1, h: 1, price: 9000, minLv: 3, color: '#3b3a36', desc: '手の形に沿った人間工学グリップ。構えや持ち替えが速くなるが、照準の据わりは少し落ちる。' },
+  md_pg_cqb: { name: 'アングルCQBグリップ', short: 'CQB PG', type: 'mod', slot: 'pgrip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], hip: 0.85, ergo: 6, stability: -6, model: 'pg_cqb', w: 1, h: 1, price: 11000, minLv: 5, color: '#4a4436', desc: '角度を立てた近接戦闘用グリップ。腰撃ちと構えが速くなるが、覗いた時の揺れは増える。' },
+  md_pg_rubber: { name: 'ラバーコートグリップ', short: 'Rubber PG', type: 'mod', slot: 'pgrip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], stability: 8, recoilH: 0.88, ergo: -3, model: 'pg_rubber', w: 1, h: 1, price: 12000, minLv: 6, color: '#26282a', desc: 'ゴム被覆で滑らないグリップ。照準が安定し横ブレも減るが、やや太く操作が遅い。' },
+  md_pg_heavy: { name: '重量グリップ', short: 'Heavy PG', type: 'mod', slot: 'pgrip', fits: ['smg', 'rifle', 'shotgun', 'dmr'], recoilV: 0.88, ergo: -8, model: 'pg_heavy', w: 1, h: 1, price: 14000, minLv: 8, color: '#202224', desc: '中に重りを仕込んだグリップ。縦反動を抑えるが、構えが遅くなる。' },
+  md_pg_thumb: { name: 'サムレスト付き精密グリップ', short: 'Precision PG', type: 'mod', slot: 'pgrip', fits: ['smg', 'rifle', 'dmr'], stability: 12, recoilH: 0.92, ergo: -6, hip: 1.1, model: 'pg_thumb', w: 1, h: 1, price: 26000, minLv: 14, color: '#3a3428', desc: '親指を置ける棚の付いた精密射撃用グリップ。照準が大きく安定するが、腰だめや素早い操作には不向き。' },
+  md_mag9p: { name: '拳銃用拡張マガジン', short: '+10', type: 'mod', slot: 'mag', fits: ['pistol'], magAdd: 10, model: 'extmag', w: 1, h: 1, price: 7000, color: '#3d4044', desc: '拳銃の装弾数を+10。' },
+  md_mag9s: { name: 'SMG用50連マガジン', short: '+20', type: 'mod', slot: 'mag', fits: ['smg'], magAdd: 20, model: 'extmag', w: 1, h: 2, price: 16000, color: '#3d4044', desc: 'SMGの装弾数を+20。' },
+  md_drum556: { name: '5.56mm 60連ドラム', short: 'Drum', type: 'mod', slot: 'mag', fits: ['rifle'], caliber: '5.56', magAdd: 30, recoil: 1.05, model: 'drum', w: 2, h: 2, price: 28000, color: '#35383b', desc: '装弾数+30。重く反動がわずかに増える。' },
+  md_supp68: { name: '6.8mmサプレッサー', short: 'Supp68', type: 'mod', slot: 'muzzle', caliber: '6.8', suppressed: true, recoil: 0.85, spread: 0.95, model: 'supp', w: 2, h: 1, price: 140000, minLv: 25, color: '#3a3628', desc: 'M7用の大型消音器。発砲音を抑えつつ反動と弾のばらつきも軽減する。' },
+  md_mag68_45: { name: 'M7 45連マガジン', short: '+20', type: 'mod', slot: 'mag', only: ['w_m7'], fits: ['rifle'], caliber: '6.8', magAdd: 20, ergo: -1, model: 'extmag', w: 1, h: 2, price: 120000, minLv: 25, color: '#4a4434', desc: 'M7専用の45連マガジン（標準25発→45発）。重さはほとんど変わらず、操作速度は−1だけ。' },
+  md_mag762: { name: '7.62mm 拡張マガジン', short: '+10', type: 'mod', slot: 'mag', fits: ['dmr', 'rifle'], caliber: '7.62', magAdd: 10, model: 'extmag', w: 1, h: 2, price: 21000, color: '#3d4236', desc: '7.62mm武器（DMR・バトルライフル）の装弾数を+10。' },
+  md_supp84: { name: '.338サプレッサー', short: 'Supp84', type: 'mod', slot: 'muzzle', caliber: '8.4', suppressed: true, recoil: 0.86, model: 'supp', w: 2, h: 1, price: 68000, color: '#2b2d30', desc: '.338狙撃銃用の大型消音器。' },
+  md_tube: { name: '散弾銃用延長チューブ', short: '+3', type: 'mod', slot: 'mag', fits: ['shotgun'], magAdd: 3, model: 'tube', w: 2, h: 1, price: 9000, color: '#3a3c3f', desc: '散弾銃の装弾数を+3。' },
+  ...BARREL_ITEMS,   // barrels.js: br_<weapon>_s / _l / _m|_f
+
+  // ---------------- tactical rigs (container worn on the chest; searched first for ammo) ----------------
+  rig_belt: { name: 'ベルトポーチ', short: 'Belt', type: 'rig', gw: 4, gh: 1, pouches: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 2, 1]], w: 2, h: 1, price: 6500, color: '#57503f', desc: '腰に巻く小型ポーチ（1×1 ×2・2×1）。弾薬や医薬品をすぐ取り出せる。' },
+  rig_chest: { name: 'チェストリグ', short: 'Chest', type: 'rig', gw: 4, gh: 2, pouches: [[0, 0, 1, 2], [1, 0, 1, 2], [2, 0, 1, 2], [3, 0, 1, 2]], w: 2, h: 1, price: 17000, color: '#4d5540', desc: '胸部に装着するマガジンポーチ4連（1×2 ×4）。' },
+  rig_tac: { name: 'タクティカルリグ', short: 'TacRig', type: 'rig', gw: 6, gh: 3, pouches: [[0, 0, 1, 3], [1, 0, 1, 3], [2, 0, 1, 3], [3, 0, 1, 3], [4, 0, 2, 2]], w: 2, h: 1, price: 34000, color: '#3f4a3e', desc: '縦長ポーチ4つと汎用ポーチ1つの戦術リグ（1×3 ×4・2×2）。計16マス。' },
+  rig_armored: { name: 'アーマードリグ', short: 'ArmRig', type: 'rig', gw: 4, gh: 2, pouches: [[0, 0, 2, 2], [2, 0, 1, 2], [3, 0, 1, 2]], w: 2, h: 1, price: 68000, armorClass: 3, maxDur: 45, speed: -0.03, color: '#3a3f38', desc: '防弾プレート入りのリグ。ボディアーマー未装着時は胸部・腹部を防護する。' },
+  // look = icon variant (harness / panel / vest). Armored rigs protect thorax/stomach (and apply speed) only when no body armor is worn.
+  rig_harness: { name: '軽量チェストハーネス「燕巣」', short: '燕巣', type: 'rig', gw: 6, gh: 1, pouches: [[0, 0, 2, 1], [2, 0, 2, 1], [4, 0, 2, 1]], w: 2, h: 1, price: 11000, look: 'harness', color: '#5c5a48', desc: '細いストラップに小型ポーチを並べた軽量ハーネス。マス数は多いが、高さ1マスの物しか入らない。' },
+  rig_panel: { name: 'スクエアパネルリグ「升」', short: '升', type: 'rig', gw: 3, gh: 3, pouches: [[0, 0, 2, 2], [2, 0, 1, 3], [0, 2, 2, 1]], w: 2, h: 1, price: 22000, look: 'panel', color: '#4a4e44', desc: '正方形の収納パネル。2×2の大きな物もリグに収められる。' },
+  rig_assault: { name: '大容量アサルトリグ「百足」', short: '百足', type: 'rig', gw: 6, gh: 4, pouches: [[0, 0, 2, 2], [0, 2, 2, 2], [2, 0, 1, 4], [3, 0, 1, 4], [4, 0, 1, 4], [5, 0, 1, 4]], w: 2, h: 1, price: 52000, color: '#504a3a', desc: '2×2の汎用ポーチ2つと1×4のロングポーチ4本を並べた大容量リグ。計24マス。' },
+  rig_raider: { name: '突撃チェストリグ「蜂巣」', short: '蜂巣', type: 'rig', gw: 6, gh: 4, pouches: [[0, 0, 1, 3], [1, 0, 1, 3], [2, 0, 1, 3], [3, 0, 1, 3], [0, 3, 2, 1], [2, 3, 2, 1], [4, 0, 2, 2], [4, 2, 2, 2]], w: 2, h: 1, price: 46000, color: '#4b4f3b', desc: '1×3ポーチ4本・2×2ポーチ2つ・2×1の横ポーチ2つを組み合わせた突撃リグ。計24マス。' },
+  rig_spider: { name: '大型レイドリグ「女郎蜘蛛」', short: '女郎蜘蛛', type: 'rig', gw: 6, gh: 5, pouches: [[0, 0, 2, 2], [2, 0, 1, 2], [3, 0, 1, 2], [4, 0, 2, 2], [0, 2, 1, 3], [1, 2, 1, 3], [2, 2, 1, 3], [3, 2, 1, 3], [4, 2, 1, 3], [5, 2, 1, 3]], w: 2, h: 1, price: 96000, minLv: 14, color: '#3f3a30', desc: '2×2ポーチ2つ・1×2ポーチ2つ・1×3ポーチ6本を備えた最大級のリグ。計30マス。' },
+  rig_light: { name: '軽装甲チェストリグ「網代」', short: '網代', type: 'rig', gw: 5, gh: 1, pouches: [[0, 0, 2, 1], [2, 0, 1, 1], [3, 0, 2, 1]], w: 2, h: 1, price: 26000, armorClass: 2, maxDur: 32, look: 'vest', color: '#556050', desc: 'ソフトパネルを仕込んだ軽量リグ。ボディアーマー未装着時は拳銃弾程度を防ぐ。' },
+  rig_bulwark: { name: '重装甲リグ「亀甲」', short: '亀甲', type: 'rig', gw: 6, gh: 4, pouches: [[0, 0, 2, 2], [0, 2, 2, 2], [2, 1, 1, 3], [3, 1, 1, 3], [4, 1, 1, 3], [5, 1, 1, 3]], w: 2, h: 1, price: 128000, armorClass: 4, maxDur: 55, speed: -0.07, minLv: 18, color: '#33372e', desc: 'セラミックプレートに2×2ポーチ2つと1×3ポーチ4本（計20マス）を一体化した重装甲リグ。ボディアーマー未装着時は胸部・腹部をクラス4で防護するが、動きは重くなる。' },
+
+  // ---------------- meds ----------------
+  m_band: { name: '包帯', short: '包帯', type: 'med', w: 1, h: 1, uses: 1, price: 2500, heal: 0, stopBleed: true, useTime: 2.2, color: '#d8d2c0', desc: '出血を止める。[4]' },
+  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 220, price: 14000, heal: 220, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量220）。[5]' },
+  m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 2, price: 38000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '機能停止した部位を修復する。[6]' },
+  m_pain: { name: '鎮痛剤', short: '鎮痛', type: 'med', w: 1, h: 1, uses: 4, price: 6000, painkiller: 90, useTime: 1.6, color: '#d0b040', desc: '90秒間、負傷による手ブレ・鈍足を抑える。[7]' },
+  // stimulants / debuff clearing drugs (timed effects: src/med-fx.js). fxText = effect line for tooltip / trader.
+  m_gel: { name: '糖質ジェル「一息」', short: '一息', type: 'med', w: 1, h: 1, uses: 2, price: 3800, useTime: 1.2, sfx: 'gel', fx: { stamina: 50, stim: { t: 20, regen: 1.5, drain: 1 } }, fxText: 'スタミナ+50・20秒 回復速度×1.5', fxTag: 'STAM +50', color: '#e0a040', desc: '吸い口付きパウチの速効性糖質ジェル。息が上がった時に一口でスタミナを持ち直す（2回分）。[8]' },
+  m_stim: { name: '持久注射「疾風」', short: '疾風', type: 'med', w: 1, h: 1, uses: 1, price: 11500, useTime: 1.0, sfx: 'injector', fx: { stamina: 100, stim: { t: 60, regen: 2, drain: 0.5 } }, fxText: 'スタミナ全快・60秒 回復速度×2／疾走消費−50%', fxTag: 'STAM 全快 · 60s', color: '#3fae6a', desc: '太腿に押し当てて打つ自動注射器。スタミナを即座に全快させ、1分間は息切れしにくくなる。[8]' },
+  m_stim2: { name: '強化持久剤「迅雷」', short: '迅雷', type: 'med', w: 1, h: 1, uses: 1, price: 34000, minLv: 8, useTime: 1.2, sfx: 'injector', fx: { stamina: 100, stim: { t: 150, regen: 3, drain: 0.25, crash: { fatigue: 45, tremor: 20 } } }, fxText: 'スタミナ全快・150秒 回復速度×3／疾走消費−75%（切れた後 倦怠45秒・手の震え20秒）', fxTag: 'STAM 全快 · 150s · 副作用', color: '#e0662a', desc: '軍用の強化型持久剤。2分半ほぼ無尽蔵に走れるが、効果が切れると反動で倦怠感と手の震えが来る。[8]' },
+  m_clear: { name: '感覚回復点鼻薬「澄」', short: '澄', type: 'med', w: 1, h: 1, uses: 2, price: 8200, useTime: 0.9, sfx: 'nasal', fx: { cleanse: 'sensory', immune: 20 }, fxText: '閃光・耳鳴り・手の震え・倦怠・怯みを解除／20秒 感覚異常耐性', fxTag: '感覚異常解除 · 耐性20s', color: '#4ab0d0', desc: '鼻腔から吸収させる神経安定剤。閃光による眩み・耳鳴り・震え・倦怠をすぐに消し、しばらく再発を防ぐ（2回分）。[9]' },
+  m_light: { name: '装備軽量化剤「羽衣」', short: '羽衣', type: 'med', w: 1, h: 1, uses: 1, price: 42000, minLv: 10, useTime: 1.4, sfx: 'injector', fx: { unburden: 180, stamina: 20 }, fxText: '180秒 アーマー・リグ・バックパックによる移動速度低下を無効（スタミナ +20）', fxTag: '装備負荷無効 180s', color: '#5fb0a8', desc: '筋出力を一時的に底上げする注射。重装備でも身軽に動けるようになる。' },
+  m_clear2: { name: '万能解除注射「白紙」', short: '白紙', type: 'med', w: 1, h: 1, uses: 1, price: 56000, minLv: 12, useTime: 1.6, sfx: 'injector', fx: { cleanse: 'all', immune: 60, numb: 90 }, fxText: '全状態異常を解除（出血・感覚異常・副作用）／90秒 部位不全を抑制／60秒 全状態異常耐性', fxTag: '全解除 · 耐性60s', color: '#9a6ad8', desc: '研究施設由来の多成分注射。出血も眩みも副作用もまとめて「白紙」に戻し、1分間あらゆる状態異常を受け付けない。[9]' },
+
+  // ---------------- throwables (type 'throwable'; carried in rig/pockets/bag, thrown with [G], cycled with [H]) ----------------
+  // kind: frag | smoke | flash | knife. fuse = seconds after the pin is pulled (frag/flash) or after release (smoke).
+  t_frag: { name: '破片手榴弾 RG-7「柘榴」', short: '柘榴', type: 'throwable', kind: 'frag', w: 1, h: 1, price: 9800, fuse: 3.5, blast: 120, blastR: 6.5, fragR: 20, fragDmg: 28, fragPen: 18, color: '#4d5636', desc: '炸裂時に爆風と破片を撒き散らす破片手榴弾。信管は約3.5秒。[G]長押しで安全ピンを抜いて狙い、離して投擲（右クリック併用で下手投げ）。遮蔽物は破片を防ぐ。' },
+  t_smoke: { name: '発煙弾 SM-3「霞」', short: '霞', type: 'throwable', kind: 'smoke', w: 1, h: 1, price: 6200, fuse: 1.4, smokeDur: 20, smokeR: 5.5, color: '#7c8478', desc: '着弾後に約20秒間、濃い煙幕を展開する。煙の向こうは敵からも見えず、撃たれない。' },
+  t_flash: { name: '閃光弾 FB-1「白夜」', short: '白夜', type: 'throwable', kind: 'flash', w: 1, h: 1, price: 7600, fuse: 1.8, flashR: 22, color: '#2e3134', desc: '強烈な閃光と爆音で、こちらを向いている敵の視界を数秒奪う。目視していると自分も眩む。' },
+  t_knife: { name: '投げナイフ「燕」', short: '燕', type: 'throwable', kind: 'knife', w: 1, h: 1, stack: 8, price: 2400, dmg: 64, pen: 20, color: '#5a5e62', desc: 'バランス調整された投擲用ナイフ（最大8本スタック）。ほぼ直線で飛び、命中すれば重傷。地面や壁に残ったナイフは[F]で回収できる。' },
+
+  // ---------------- valuables / barter loot ----------------
+  l_bolts: { name: 'ネジの束', type: 'loot', w: 1, h: 1, price: 2600, color: '#7d7a70', desc: '' },
+  l_wire: { name: '銅線ロール', type: 'loot', w: 1, h: 1, price: 4200, color: '#b06a3a', desc: '' },
+  l_fuse: { name: '電気ヒューズ', type: 'loot', w: 1, h: 1, price: 3800, color: '#c9c3a0', desc: '' },
+  l_tape: { name: 'ダクトテープ', type: 'loot', w: 1, h: 1, price: 6200, color: '#8a8f94', desc: '' },
+  l_circuit: { name: '回路基板', type: 'loot', w: 1, h: 1, price: 12500, color: '#3b7a3b', desc: '' },
+  l_lens: { name: '光学レンズ', type: 'loot', w: 1, h: 1, price: 24000, color: '#6aa0c0', desc: '' },
+  l_chain: { name: '金のネックレス', type: 'loot', w: 1, h: 1, price: 29000, color: '#d9b440', desc: '' },
+  l_hdd: { name: '暗号化ドライブ', type: 'loot', w: 1, h: 1, price: 41000, color: '#40464f', desc: '' },
+  l_watch: { name: '金の懐中時計', type: 'loot', w: 1, h: 1, price: 58000, color: '#e0c050', desc: '' },
+  l_docs: { name: '機密文書ファイル', type: 'loot', w: 1, h: 1, price: 72000, color: '#c0a070', desc: '' },
+  l_cig: { name: '煙草のカートン', type: 'loot', w: 1, h: 2, price: 9500, color: '#c04a3a', desc: '' },
+  l_whiskey: { name: '高級ウイスキー', type: 'loot', w: 1, h: 2, price: 33000, color: '#a0602a', desc: '' },
+  l_tools: { name: '工具セット', type: 'loot', w: 2, h: 1, price: 15500, color: '#a03030', desc: '' },
+  l_gpu: { name: '演算カード', type: 'loot', w: 2, h: 1, price: 165000, color: '#2a3a2a', desc: '' },
+  l_scanner: { name: '医療用スキャナー', type: 'loot', w: 2, h: 1, price: 94000, color: '#e0e6ea', desc: '' },
+  l_battery: { name: '車載バッテリー', type: 'loot', w: 2, h: 2, price: 19000, color: '#2a2a2a', desc: '' },
+  l_fuel: { name: '燃料缶', type: 'loot', w: 2, h: 2, price: 23000, color: '#b02a2a', desc: '' },
+  l_radio: { name: '軍用無線機', type: 'loot', w: 2, h: 2, price: 47000, color: '#4a5a3a', desc: '' },
+  // boss-only valuables (src/bosses.js)
+  l_cmdkey: { name: '指揮官の暗号認証キー', short: '認証キー', type: 'loot', w: 1, h: 1, price: 245000, bossOnly: true, color: '#8a1f1a', desc: '指揮官「轟鉄」が首から下げていた暗号認証キー。区画の物流網を握る鍵として高値で取引される。【ボス限定】' },
+  l_optic: { name: '試作照準コアユニット', short: '照準コア', type: 'loot', w: 2, h: 1, price: 186000, bossOnly: true, color: '#3c5a6a', desc: '狙撃手「鶚」のスコープから外した試作の光学演算コア。【ボス限定】' },
+  l_kongo: { name: '「金剛」の外骨格動力核', short: '動力核', type: 'loot', w: 2, h: 2, price: 420000, bossOnly: true, color: '#c88a2a', desc: '重装兵「金剛」の重防護スーツを動かしていた試作動力核。まだ熱を帯びている。【ボス限定】' },
+  l_bossmedal: { name: '灰域討伐章', short: '討伐章', type: 'loot', w: 1, h: 2, price: 380000, bossOnly: true, color: '#d9a441', desc: 'ボスレイドで区域の首領をすべて討ち取った者に与えられる記章。好事家が高値で買い取る。【ボスレイド報酬】' },
+  hm_kongo: { name: '重装面頬「金剛面」', short: '金剛面', type: 'helmet', armorClass: 6, maxDur: 70, w: 2, h: 2, price: 230000, speed: -0.04, noTrade: true, bossOnly: true, color: '#3a3d33', desc: '重装兵「金剛」の一体型フェイスシールド付き重ヘルメット。顔面まで最高等級の防護。【ボス限定】' },
+
+  // ---------------- cash ----------------
+  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 500000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
+};
+
+export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金' };
+
+// Loot tables: [itemId, weight, [minCount, maxCount]?]
+export const LOOT_TABLES = {
+  crate: { name: '木箱', gw: 4, gh: 4, rolls: [2, 4], items: [['rig_belt', 2], ['l_bolts', 10], ['l_wire', 8], ['l_fuse', 8], ['l_tape', 6], ['l_tools', 4], ['l_fuel', 2], ['l_battery', 2], ['a_9fmj', 6, [15, 40]], ['a_556fmj', 5, [15, 40]], ['a_12buck', 4, [6, 14]], ['a_11jsp', 1, [6, 12]], ['m_band', 4], ['a_9hp', 3, [10, 30]], ['a_12bird', 4, [6, 16]], ['a_556sp', 2, [10, 30]], ['a_762sp', 1, [6, 20]], ['rig_harness', 1.5], ['bp_waist', 1.5], ['bp_roll', 0.8], ['ar_inner', 0.8]] },
+  toolbox: { name: '工具箱', gw: 3, gh: 3, rolls: [1, 3], items: [['md_vgrip', 2], ['md_brake', 1], ['md_pg_std', 1], ['md_fg_basic', 1], ['md_flash', 1], ['md_hstop', 1], ['md_light', 1], ['l_bolts', 10], ['l_wire', 8], ['l_fuse', 8], ['l_tape', 8], ['l_tools', 5], ['l_circuit', 3]] },
+  medcase: { name: '医療ケース', gw: 3, gh: 3, rolls: [2, 4], items: [['m_band', 10], ['m_kit', 6], ['m_pain', 6], ['m_surg', 2], ['l_scanner', 1], ['m_gel', 5], ['m_stim', 4], ['m_clear', 4], ['m_stim2', 1.2], ['m_clear2', 0.8], ['m_light', 0.9]] },
+  weaponbox: { name: '武器ケース', gw: 5, gh: 3, rolls: [1, 3], items: [['md_reddot', 3], ['md_holo', 2], ['md_4x', 1], ['md_lpvo6', 0.25], ['md_prism', 2], ['md_comp', 2], ['md_flash', 3], ['md_stubby', 2], ['md_hstop', 2], ['md_fg_basic', 2], ['md_pg_std', 2], ['md_pg_ergo', 1], ['md_pg_cqb', 0.8], ['md_stk_fold', 0.8], ['md_stk_cqb', 0.8], ['md_stk_skel', 0.5], ['md_fg_half', 0.4], ['md_stk_adj', 2], ['md_stk_fixed', 1], ['md_stk_pistol', 1], ['md_laser', 2], ['md_light', 3], ['md_vgrip', 3], ['md_brake', 2], ['md_supp9', 1], ['md_mag9p', 2], ['md_mag9s', 1], ['md_tube', 2], ['br_kr556_s', 0.4], ['br_vk5_s', 0.4], ['br_px9_s', 0.4], ['br_s12_s', 0.3], ['br_kr556_l', 0.2], ['br_vk5_l', 0.2], ['br_mr762_s', 0.2], ['br_sa12_s', 0.2], ['br_rx9_s', 0.2], ['w_px9', 4], ['w_vk5', 3], ['w_s12', 3], ['w_kr556', 2], ['w_mr762', 1], ['w_rv11', 2], ['w_rx9', 2], ['w_sa12', 2], ['w_br762', 1], ['a_11jsp', 3, [6, 18]], ['a_9ap', 4, [10, 30]], ['a_556fmj', 5, [20, 50]], ['a_556ap', 2, [10, 30]], ['a_762fmj', 3, [10, 30]], ['a_762ap', 1, [5, 20]], ['a_12slug', 3, [5, 15]], ['t_frag', 3], ['t_flash', 2], ['t_smoke', 2], ['t_knife', 3, [2, 4]], ['a_9sub', 2, [10, 30]], ['a_9hp', 2, [10, 30]], ['a_556tr', 2, [15, 40]], ['a_762sub', 1.5, [10, 24]], ['a_11hp', 1.5, [6, 18]], ['a_12fl', 2, [5, 14]], ['a_12sabot', 0.8, [4, 10]], ['a_9ss', 0.8, [10, 30]], ['a_84sp', 0.6, [5, 12]], ['rig_panel', 1], ['rig_light', 0.8], ['rig_raider', 0.4], ['ar_patrol', 0.8]] },
+  jacket: { name: '上着', gw: 2, gh: 2, rolls: [0, 2], items: [['cash', 6, [800, 9000]], ['l_cig', 2], ['m_band', 3], ['l_chain', 1], ['a_9fmj', 3, [5, 20]], ['m_pain', 2], ['a_9hp', 1, [5, 15]], ['a_12bird', 1, [4, 10]], ['m_gel', 1.5], ['m_stim', 0.6]] },
+  safe: { name: '金庫', gw: 3, gh: 3, rolls: [2, 4], items: [['cash', 10, [8000, 60000]], ['l_watch', 3], ['l_chain', 4], ['l_docs', 3], ['l_hdd', 2]] },
+  computer: { name: 'PC本体', gw: 2, gh: 3, rolls: [1, 2], items: [['l_circuit', 10], ['l_hdd', 4], ['l_fuse', 6], ['l_gpu', 1]] },
+  filing: { name: '書類棚', gw: 4, gh: 2, rolls: [1, 3], items: [['cash', 6, [1000, 12000]], ['l_docs', 2], ['l_hdd', 2], ['l_cig', 3], ['l_whiskey', 2], ['l_tape', 3]] },
+  military: { name: '軍用物資箱', gw: 5, gh: 4, rolls: [2, 5], items: [['md_4x', 2], ['md_8x', 1], ['md_6x', 1], ['md_lpvo6', 0.6], ['md_12x', 0.35], ['md_16x', 0.15], ['md_th13', 0.08], ['md_th28', 0.05], ['md_stk_heavy', 1], ['md_combo', 1], ['md_fg_heavy', 0.4], ['md_fg_bipod', 0.3], ['md_pg_rubber', 0.6], ['md_pg_heavy', 0.5], ['md_pg_thumb', 0.25], ['md_stk_cheek', 0.4], ['md_stk_pad', 0.3], ['md_stk_sniper', 0.15], ['br_kr556_m', 0.15], ['br_mr762_l', 0.15], ['br_br762_l', 0.12], ['br_lr84_l', 0.08], ['br_lm556_l', 0.1], ['br_m7_s', 0.02], ['md_mag556_40', 2], ['md_supp556', 1], ['md_supp762', 1], ['md_agrip', 2], ['md_drum556', 1], ['md_mag762', 1], ['rig_chest', 2], ['rig_tac', 1], ['rig_armored', 1], ['a_556ap', 4, [20, 60]], ['a_762ap', 3, [10, 30]], ['a_762fmj', 4, [20, 40]], ['ar_plate', 2], ['hm_ball', 3], ['bp_tac', 2], ['l_radio', 3], ['m_kit', 3], ['m_surg', 1], ['m_stim', 1.5], ['m_stim2', 0.8], ['m_clear', 1], ['m_clear2', 0.4], ['w_kr556', 1], ['w_mr762', 1], ['w_br762', 1], ['w_lm556', 1], ['w_lr84', 1], ['md_supp84', 1], ['t_frag', 4], ['t_smoke', 2], ['t_flash', 2], ['t_knife', 2, [2, 5]], ['a_84fmj', 2, [5, 15]], ['a_84ap', 1, [5, 10]], ['a_11ap', 1, [6, 18]], ['a_556tr', 2, [20, 50]], ['a_556m', 0.5, [10, 30]], ['a_762m', 0.4, [10, 20]], ['a_762sub', 1, [10, 30]], ['a_84tr', 0.8, [5, 12]], ['a_84m', 0.25, [3, 8]], ['a_11sc', 0.6, [6, 15]], ['a_12sabot', 1, [5, 12]], ['rig_assault', 1], ['rig_raider', 1], ['rig_spider', 0.3], ['rig_light', 1], ['rig_bulwark', 0.4], ['bp_assault', 1.5], ['bp_raid', 1], ['bp_frame', 0.25], ['ar_patrol', 2], ['ar_assault', 1], ['ar_elite', 0.3], ['ar_fortress', 0.15]] },
+};
+
+export const def = (idOrInst) => ITEMS[typeof idOrInst === 'string' ? idOrInst : idOrInst.id];

@@ -1,0 +1,369 @@
+// ============================================================
+// GREYZONE — 依頼 (tasks): quest-giver contacts, task chains,
+// objective tracking in raid and the accept / hand-over / report flow.
+// State: profile.progress.tasks = { active: { id: { p:[counts] } }, done:[ids], seen:[ids] }
+// ============================================================
+import { ITEMS } from './items.js';
+import { newItem } from './inventory.js';
+import { goalsRaidStart, goalsKill, goalsRaidEnd } from './goals.js';   // daily / weekly objectives
+import { checkAchievements, currentTitle } from './achievements.js';   // achievements / titles
+import {
+  ensureProgress, addXP, levelInfo, playerLevel, notify, on, emit,
+  skillUse, raidXP, resetRaidXP, raidAddXP,
+} from './progress.js';
+
+// ------------------------------------------------------------ contacts
+export const GIVERS = {
+  haisagi: { name: '補給屋「灰鷺」', en: 'QUARTERMASTER', mark: '灰', blurb: '拠点の補給担当。物資と弾が回れば何でもいい、が口癖。' },
+  shirakaba: { name: '衛生兵「白樺」', en: 'FIELD MEDIC', mark: '白', blurb: '元野戦病院の衛生兵。生きて帰る者にだけ仕事を回す。' },
+  yotaka: { name: '情報屋「夜鷹」', en: 'INFORMANT', mark: '鷹', blurb: '区画の噂と秘密を売り買いする。顔を見た者はいない。' },
+};
+
+// world areas (match the tactical map labels)
+const AREA = {
+  warehouse: { name: '中央倉庫', x: -2, z: 6, r: 22 },
+  office: { name: '事務所棟', x: 92, z: -88, r: 16 },
+  yard: { name: 'コンテナヤード', x: -104, z: 22, r: 26 },
+  camp: { name: '軍駐屯地', x: -112, z: -112, r: 24 },
+  gas: { name: '給油所', x: 104, z: 104, r: 14 },
+  fuel: { name: '燃料タンク群', x: 22, z: 118, r: 16 },
+  tower: { name: '無線塔', x: 128, z: 142, r: 18 },
+  towerZone: { name: '無線塔周辺', x: 128, z: 142, r: 45 },
+  rail: { name: '貨物駅', x: -96, z: 120, r: 22 },
+};
+
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛' };
+const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
+const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
+
+// ------------------------------------------------------------ task definitions
+// objective types: kill{n,kind?,faction?,cls?[],melee?,head?,area?} extract{n,via?} visit{area} hand{item,n} level{n} search{n} heal{n}
+export const TASKS = [
+  // ---- 灰鷺 (supply)
+  { id: 'qm1', giver: 'haisagi', title: '初仕事', en: 'FIRST JOB',
+    desc: '区画をうろつく流民どもが補給路を荒らしている。数を減らしてこい。腕を見せてもらおう。',
+    obj: [{ type: 'kill', n: 3, kind: 'drifter' }],
+    reward: { money: 15000, xp: 600, items: [['a_9fmj', 60], ['m_band', 2]] } },
+  { id: 'qm2', giver: 'haisagi', title: '部品集め', en: 'SPARE PARTS', req: { tasks: ['qm1'] },
+    desc: '工房の修理部品が尽きた。木箱や工具箱を漁って、現地で見つけた部品を持ってきてくれ。',
+    obj: [{ type: 'search', n: 15 }, { type: 'hand', item: 'l_bolts', n: 2 }, { type: 'hand', item: 'l_wire', n: 1 }],
+    reward: { money: 25000, xp: 800, items: [['md_vgrip', 1]] } },
+  { id: 'qm3', giver: 'haisagi', title: '散弾の洗礼', en: 'BUCKSHOT BAPTISM', req: { tasks: ['qm2'], level: 3 },
+    desc: '新しく仕入れた散弾銃の具合を確かめたい。近距離で使ってみて、感想を聞かせろ。',
+    obj: [{ type: 'kill', n: 5, cls: ['shotgun'] }],
+    reward: { money: 40000, xp: 1200, items: [['a_12slug', 20], ['a_12buck', 20]] } },
+  { id: 'qm4', giver: 'haisagi', title: '燃料の確保', en: 'FUEL RUN', req: { tasks: ['qm3'], level: 5 },
+    desc: '発電機の燃料が足りない。燃料タンク群の様子を見てきて、ついでに燃料缶をひとつ頼む。',
+    obj: [{ type: 'visit', area: 'fuel' }, { type: 'hand', item: 'l_fuel', n: 1 }],
+    reward: { money: 60000, xp: 2000, items: [['bp_large', 1]] } },
+  { id: 'qm5', giver: 'haisagi', title: '鉄壁を崩せ', en: 'BREAK THE WALL', req: { tasks: ['qm4'], level: 8 },
+    desc: '流民を束ねる隊長「鉄壁」が補給路を封鎖した。奴を排除しろ。護衛にも気をつけろ。',
+    obj: [{ type: 'kill', n: 1, kind: 'boss' }, { type: 'kill', n: 2, kind: 'guard' }],
+    reward: { money: 150000, xp: 4000, items: [['ar_heavy', 1]] } },
+  { id: 'qm6', giver: 'haisagi', title: '古参兵', en: 'OLD HAND', req: { tasks: ['qm2'] },
+    desc: '長く生き残る奴にはそれなりの品を回す。経験を積んだらまた来い。',
+    obj: [{ type: 'level', n: 10 }],
+    reward: { money: 100000, xp: 1500, items: [['hm_ball', 1]] } },
+
+  // ---- 白樺 (medic)
+  { id: 'md1', giver: 'shirakaba', title: '衛生兵の頼み', en: "MEDIC'S REQUEST",
+    desc: '野戦病院の包帯が足りない。現地で見つけたものを分けてほしい。ほかの誰かが使う前に。',
+    obj: [{ type: 'hand', item: 'm_band', n: 2 }],
+    reward: { money: 12000, xp: 500, items: [['m_kit', 1]] } },
+  { id: 'md2', giver: 'shirakaba', title: '生きて帰れ', en: 'COME BACK ALIVE', req: { tasks: ['md1'] },
+    desc: '死人に治療はできない。まずは生きて戻ってきなさい。二回、続けてでなくてもいい。',
+    obj: [{ type: 'extract', n: 2 }],
+    reward: { money: 20000, xp: 800, items: [['m_surg', 1]] } },
+  { id: 'md3', giver: 'shirakaba', title: '処置の手順', en: 'FIELD TREATMENT', req: { tasks: ['md2'], level: 4 },
+    desc: '傷は現場で塞ぐもの。作戦中に治療を重ね、見つけた医薬品も届けてちょうだい。',
+    obj: [{ type: 'heal', n: 4 }, { type: 'hand', item: 'm_kit', n: 1 }, { type: 'hand', item: 'm_pain', n: 1 }],
+    reward: { money: 45000, xp: 1500, items: [['m_kit', 2]] } },
+  { id: 'md4', giver: 'shirakaba', title: '静かなる刃', en: 'SILENT BLADE', req: { tasks: ['md3'] },
+    desc: '銃声は人を呼ぶ。刃物で静かに片付ける術を覚えなさい。報酬に、私の古い相棒を譲るわ。',
+    obj: [{ type: 'kill', n: 3, melee: true }],
+    reward: { money: 30000, xp: 1800, melee: 'w_karambit' } },
+  { id: 'md5', giver: 'shirakaba', title: '裏口の確保', en: 'BACK DOOR', req: { tasks: ['md4'], level: 7 },
+    desc: '負傷者を逃がすための抜け道が要る。西フェンスの破れ目から無事に脱出できるか確かめて。',
+    obj: [{ type: 'extract', n: 1, via: '西フェンスの破れ目' }, { type: 'visit', area: 'yard' }],
+    reward: { money: 90000, xp: 3000, items: [['m_surg', 2]] } },
+
+  // ---- 夜鷹 (informant)
+  { id: 'br1', giver: 'yotaka', title: '現地確認', en: 'SITE SURVEY',
+    desc: '事務所棟と給油所に最近人の出入りがあるらしい。自分の目で確かめてこい。',
+    obj: [{ type: 'visit', area: 'office' }, { type: 'visit', area: 'gas' }],
+    reward: { money: 18000, xp: 700, items: [['md_reddot', 1]] } },
+  { id: 'br2', giver: 'yotaka', title: '傭兵狩り', en: 'MERC HUNT', req: { tasks: ['br1'], level: 3 },
+    desc: '区画に雇われの傭兵が入り込んでいる。雇い主を割り出す前に、まず数を減らしてくれ。',
+    obj: [{ type: 'kill', n: 3, kind: 'mercenary' }],
+    reward: { money: 50000, xp: 1500, items: [['a_556ap', 60]] } },
+  { id: 'br3', giver: 'yotaka', title: '機密の回収', en: 'CLASSIFIED', req: { tasks: ['br2'] },
+    desc: '金庫か書類棚に眠っている機密文書と暗号化ドライブ。現地で手に入れたものだけが本物だ。',
+    obj: [{ type: 'hand', item: 'l_docs', n: 1 }, { type: 'hand', item: 'l_hdd', n: 1 }],
+    reward: { money: 90000, xp: 2000, items: [['md_4x', 1]] } },
+  { id: 'br4', giver: 'yotaka', title: '狙撃手の目', en: "MARKSMAN'S EYE", req: { tasks: ['br3'], level: 6 },
+    desc: '遠くから一発で黙らせる腕が欲しい。狙撃銃で頭を撃ち抜け。',
+    obj: [{ type: 'kill', n: 4, cls: ['dmr'], head: true }],
+    reward: { money: 70000, xp: 2500, items: [['md_8x', 1], ['a_762ap', 40]] } },
+  { id: 'br5', giver: 'yotaka', title: '無線塔の掃討', en: 'TOWER SWEEP', req: { tasks: ['br4'], level: 10 },
+    desc: '無線塔の周辺を掃除して、塔の下の抜け道から出ろ。そこが使えるかどうかで次の商売が決まる。',
+    obj: [{ type: 'kill', n: 5, area: 'towerZone' }, { type: 'extract', n: 1, via: '無線塔下の抜け道' }],
+    reward: { money: 200000, xp: 5000, items: [['w_lr84', 1]] } },
+];
+export const TASK = Object.fromEntries(TASKS.map((t) => [t.id, t]));
+
+// ------------------------------------------------------------ labels
+export function objLabel(o) {
+  switch (o.type) {
+    case 'kill': {
+      const who = o.kind ? KIND_LABEL[o.kind] : o.faction ? FACTION_LABEL[o.faction] : '敵';
+      const how = [o.melee ? '近接武器で' : '', o.cls ? `${o.cls.map((c) => CLS_LABEL[c] || c).join('・')}で` : '', o.head ? 'ヘッドショットで' : ''].join('');
+      const where = o.area ? `${AREA[o.area].name}で` : '';
+      return `${where}${how}${who}を倒す`;
+    }
+    case 'extract': return o.via ? `「${o.via}」から脱出する` : '作戦から生還（脱出）する';
+    case 'visit': return `${AREA[o.area].name}を偵察する`;
+    case 'hand': return `現地調達の${ITEMS[o.item]?.name || o.item}を納品する`;
+    case 'level': return `レベル ${o.n} に到達する`;
+    case 'search': return 'コンテナ・死体を捜索して物資を発見する';
+    case 'heal': return '作戦中に医薬品を使用する';
+    default: return '目標';
+  }
+}
+export const objTag = (o) => ({ kill: '撃破', extract: '脱出', visit: '偵察', hand: '納品', level: '経験', search: '捜索', heal: '治療' }[o.type] || '目標');
+export const objN = (o) => (o.type === 'visit' ? 1 : o.n || 1);
+
+// ------------------------------------------------------------ state queries
+const P = (profile) => ensureProgress(profile).tasks;
+
+export function objProgress(profile, task, i) {
+  const o = task.obj[i];
+  if (o.type === 'level') return Math.min(o.n, playerLevel(profile));
+  const st = P(profile).active[task.id];
+  if (P(profile).done.includes(task.id)) return objN(o);
+  return Math.min(objN(o), st?.p?.[i] || 0);
+}
+export const objDone = (profile, task, i) => objProgress(profile, task, i) >= objN(task.obj[i]);
+export const allDone = (profile, task) => task.obj.every((_, i) => objDone(profile, task, i));
+
+/** 'locked' | 'available' | 'active' | 'ready' | 'done' */
+export function taskStatus(profile, task) {
+  const t = P(profile);
+  if (t.done.includes(task.id)) return 'done';
+  if (t.active[task.id]) return allDone(profile, task) ? 'ready' : 'active';
+  return unmetReq(profile, task).length ? 'locked' : 'available';
+}
+
+/** Human readable list of unmet requirements. */
+export function unmetReq(profile, task) {
+  const out = [];
+  const r = task.req || {};
+  for (const id of r.tasks || []) if (!P(profile).done.includes(id)) out.push(`依頼「${TASK[id]?.title || id}」の完了`);
+  if (r.level && playerLevel(profile) < r.level) out.push(`レベル ${r.level}`);
+  return out;
+}
+
+export const activeTasks = (profile) => TASKS.filter((t) => P(profile).active[t.id]);
+
+// ------------------------------------------------------------ FIR items in stash
+function walkStash(profile, fn) {
+  const walk = (grid) => { for (const it of [...grid.items]) { fn(it, grid); if (it.grid) walk(it.grid); } };
+  walk(profile.stash);
+  for (const g of profile.carryGrids?.() || []) walk(g);   // gear still on the operator after a raid
+}
+/** Found-in-raid items of an id available in the stash / carried gear (count). */
+export function firCount(profile, id) {
+  let n = 0;
+  walkStash(profile, (it) => { if (it.id === id && it.fir && !it.grid?.items.length) n++; });
+  return n;
+}
+
+// ------------------------------------------------------------ actions
+export function accept(profile, id) {
+  const task = TASK[id];
+  if (!task || taskStatus(profile, task) !== 'available') return false;
+  P(profile).active[id] = { p: task.obj.map(() => 0), at: Date.now() };
+  return true;
+}
+
+export function abandon(profile, id) {
+  const t = P(profile);
+  if (!t.active[id]) return false;
+  delete t.active[id];
+  return true;
+}
+
+/** Hand over FIR items from the stash for objective i. Returns number delivered. */
+export function handOver(profile, id, i) {
+  const task = TASK[id], st = P(profile).active[id];
+  const o = task?.obj[i];
+  if (!st || !o || o.type !== 'hand') return 0;
+  let need = o.n - (st.p[i] || 0), given = 0;
+  if (need <= 0) return 0;
+  walkStash(profile, (it, grid) => {
+    if (need <= 0 || it.id !== o.item || !it.fir || it.grid?.items.length) return;
+    grid.remove(it);
+    need--; given++;
+  });
+  st.p[i] = (st.p[i] || 0) + given;
+  return given;
+}
+
+/** Build reward items (ammo split into stacks). */
+function rewardItems(task) {
+  const out = [];
+  for (const [id, n] of task.reward.items || []) {
+    const d = ITEMS[id];
+    if (!d) continue;
+    if (d.stack) { let left = n; while (left > 0) { const c = Math.min(d.stack, left); out.push(newItem(id, { count: c })); left -= c; } }
+    else for (let k = 0; k < n; k++) { const it = newItem(id); if (d.type === 'weapon') it.loaded = 0; out.push(it); }
+  }
+  return out;
+}
+
+/** Report a completed task: grants rewards. Returns { ok, reason?, unlocked[] }. */
+export function turnIn(profile, id) {
+  const task = TASK[id];
+  if (!task || taskStatus(profile, task) !== 'ready') return { ok: false, reason: '目標が未達成' };
+  const items = rewardItems(task);
+  const added = [];
+  for (const it of items) {
+    if (profile.stash.autoAdd(it)) added.push(it);
+    else { for (const a of added) profile.stash.remove(a); return { ok: false, reason: '倉庫に空きがない' }; }
+  }
+  const before = new Set(TASKS.filter((t) => taskStatus(profile, t) === 'available').map((t) => t.id));
+  const t = P(profile);
+  delete t.active[id];
+  t.done.push(id);
+  profile.money += task.reward.money || 0;
+  if (task.reward.melee && profile.melee && !profile.melee.owned.includes(task.reward.melee)) profile.melee.owned.push(task.reward.melee);
+  addXP(profile, task.reward.xp || 0, 'task');
+  const unlocked = TASKS.filter((x) => taskStatus(profile, x) === 'available' && !before.has(x.id));
+  emit('taskdone', task);
+  return { ok: true, unlocked };
+}
+
+/** Tasks that became available and the player hasn't looked at yet. */
+export function newCount(profile) {
+  const t = P(profile);
+  return TASKS.filter((x) => { const s = taskStatus(profile, x); return (s === 'available' && !t.seen.includes(x.id)) || s === 'ready'; }).length;
+}
+export function markSeen(profile) {
+  const t = P(profile);
+  for (const x of TASKS) if (taskStatus(profile, x) === 'available' && !t.seen.includes(x.id)) t.seen.push(x.id);
+}
+
+// ------------------------------------------------------------ objective progress (raid)
+let R = null;   // per-raid state
+
+function bump(profile, test, amt = 1, quietEvery = 0) {
+  for (const task of activeTasks(profile)) {
+    const st = P(profile).active[task.id];
+    task.obj.forEach((o, i) => {
+      if (!test(o)) return;
+      const n = objN(o), c0 = st.p[i] || 0;
+      if (c0 >= n) return;
+      const c = st.p[i] = Math.min(n, c0 + amt);
+      if (c >= n) {
+        notify(`依頼「${task.title}」 目標達成：${objLabel(o)}`, 'task');
+        if (allDone(profile, task)) setTimeout(() => notify(`依頼「${task.title}」 全目標達成 — 拠点で報告せよ`, 'task'), 900);
+      } else if (!quietEvery || c % quietEvery === 0) notify(`依頼「${task.title}」 ${objTag(o)} ${c}/${n}`, 'task');
+      if (R) R.changed = true;
+    });
+  }
+}
+
+const KILL_XP = { drifter: 120, mercenary: 320, guard: 220, boss: 1200 };
+
+export function raidStart(game) {
+  const profile = game.profile;
+  ensureProgress(profile);
+  resetRaidXP();
+  R = { t: 0, visitT: 0, packT: 0, heavy: false, levelBefore: playerLevel(profile), changed: true };
+  goalsRaidStart(game);
+}
+
+export function raidKill(game, bot, part) {
+  const profile = game.profile, pl = game.player;
+  const d = pl.item ? ITEMS[pl.item.id] : null;
+  const thrown = game.killSrc === 'throw';   // grenade / throwing knife (set by throwables.js)
+  const cls = thrown ? 'throw' : d?.cls || (pl.slot === 'melee' ? 'melee' : null);
+  const melee = cls === 'melee';
+  const head = part === 'head';
+  let xp = KILL_XP[bot.kind] ?? 150;
+  if (head) xp *= 1.25;
+  if (melee) xp += 60;
+  raidAddXP(profile, xp, 'kill');
+  if (melee) skillUse(profile, 'strength', 3);
+  bump(profile, (o) => {
+    if (o.type !== 'kill') return false;
+    if (o.kind && o.kind !== bot.kind) return false;
+    if (o.faction && o.faction !== bot.faction) return false;
+    if (o.melee && !melee) return false;
+    if (o.cls && !o.cls.includes(cls)) return false;
+    if (o.head && !head) return false;
+    if (o.area) { const a = AREA[o.area]; if (Math.hypot(bot.pos.x - a.x, bot.pos.z - a.z) > a.r) return false; }
+    return true;
+  });
+  goalsKill(game, bot, part, { cls, melee, throw: thrown });
+}
+
+on('search', (p) => { if (p && R) bump(p, (o) => o.type === 'search', 1, 5); });
+on('med', (p) => { if (p && R) bump(p, (o) => o.type === 'heal'); });
+
+/** Per-frame raid tracking: movement-based skills and area visits. */
+export function raidTick(game, dt) {
+  if (!R || game.state !== 'raid') return;
+  const pl = game.player, profile = game.profile;
+  if (!pl || pl.dead) return;
+  R.t += dt;
+  const hs = Math.hypot(pl.vel.x, pl.vel.z);
+  // endurance: sprinting
+  if (pl.sprintK > 0.5 && hs > 3) skillUse(profile, 'endurance', dt * 0.25);
+  // strength: moving with a heavy (well filled) backpack
+  R.packT -= dt;
+  if (R.packT <= 0) {
+    R.packT = 1;
+    const bp = profile.equip.backpack?.grid;
+    const used = bp ? bp.items.reduce((s, it) => { const d = ITEMS[it.id]; return s + (d ? d.w * d.h : 1); }, 0) : 0;
+    R.heavy = !!bp && used >= bp.w * bp.h * 0.5;
+  }
+  if (R.heavy && hs > 1) skillUse(profile, 'strength', dt * (pl.sprintK > 0.5 ? 0.18 : 0.1));
+  // stealth: crouch-walking
+  if (pl.crouch && pl.grounded && hs > 0.6) skillUse(profile, 'stealth', dt * 0.2);
+  // area visits
+  R.visitT -= dt;
+  if (R.visitT <= 0) {
+    R.visitT = 0.5;
+    bump(profile, (o) => o.type === 'visit' && Math.hypot(pl.pos.x - AREA[o.area].x, pl.pos.z - AREA[o.area].z) < AREA[o.area].r);
+  }
+}
+
+/** Called from endRaid before saving. Returns a summary for the result screen. */
+export function raidEnd(game, status, kept = [], extra = {}) {
+  const profile = game.profile;
+  ensureProgress(profile);
+  if (!R) raidStart(game);
+  const survived = status === 'survived';
+  raidAddXP(profile, Math.round((game.raidT || 0) / 6), 'time');
+  if (survived) {
+    raidAddXP(profile, 500, 'survive');
+    for (const it of kept) it.fir = true;   // found-in-raid status for hand-over objectives
+    bump(profile, (o) => o.type === 'extract' && (!o.via || o.via === extra.extractName));
+  }
+  const goals = goalsRaidEnd(game, status, kept, extra);   // daily / weekly progress
+  const ready = activeTasks(profile).filter((t) => allDone(profile, t)).map((t) => t.title);
+  const out = {
+    xp: raidXP.total, parts: { ...raidXP.parts },
+    levelBefore: R.levelBefore, level: levelInfo(ensureProgress(profile).xp), ready,
+  };
+  out.goals = goals.goals;
+  checkAchievements(profile);   // stats were updated by endRaid just before
+  out.achs = Object.entries(profile.goals?.ach || {}).filter(([, t]) => t >= goals.since).map(([id]) => id);   // unlocked during this raid
+  out.title = currentTitle(profile);
+  R = null;
+  return out;
+}
+
+export const inRaid = () => !!R;
+export const raidChanged = () => { if (R?.changed) { R.changed = false; return true; } return false; };
+export { AREA };

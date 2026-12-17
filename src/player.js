@@ -1,0 +1,757 @@
+import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
+import * as THREE from 'three';
+import { ITEMS, def } from './items.js';
+import { Health, PART_LABEL } from './combat.js';
+import { carriedAmmoTypes, takeAmmo, newItem, findMed, countAmmo, meleeItem } from './inventory.js';
+import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg } from './rig-supply.js';   // raid: ammo / meds only from the rig
+import { RELOAD_TIME } from './weapons.js';
+import { wstats } from './mods.js';
+import { inWater } from './terrain.js';
+import { clamp, damp, lerp, rand } from './utils.js';
+import { resolveHit, rayHumanoid } from './combat.js';
+import { updateInspect } from './inspect.js';
+import { meleeImpactFX } from './melee-fx.js';
+import { lookMul } from './settings.js';
+import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
+import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
+import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
+import { sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone } from './weapon-stats.js';   // 操作速度 / 安定性 effects
+import { recordPlayerHit } from './killcam.js';   // death recap hit log
+import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, quickStim, quickCleanse, fxUnburdened } from './med-fx.js';   // stimulants / debuff drugs + status icons
+import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
+
+
+const GUNSHOT_KIND = { pistol: 'pistol', smg: 'smg', rifle: 'rifle', shotgun: 'shotgun', dmr: 'dmr' };
+
+export class Player {
+  constructor(game) {
+    this.game = game;
+    this.faction = 'player';
+    this.pos = new THREE.Vector3();
+    this.vel = new THREE.Vector3();
+    this.yaw = 0; this.pitch = 0;
+    this.recoilDebt = 0; this.sinceShot = 1;
+    this.radius = 0.32;
+    this.crouch = false; this.crouchK = 0;
+    this.leanK = 0;
+    this.eyeY = 1.62;
+    this.stamina = 100; this.staminaDelay = 0;
+    this.health = new Health();
+    this.slot = 'primary';
+    this.fireCd = 0; this.reload = null; this.pumpT = -1; this.switchT = 0;
+    this.med = null;
+    this.adsK = 0; this.sprintK = 0;
+    this.stepAcc = 0;
+    this.grounded = true;
+    this.dead = false;
+    this.breathCd = 0;
+    this.kills = 0;
+    this.flinch = 0;
+    this.eye = new THREE.Vector3();
+    this.forward = new THREE.Vector3();
+  }
+
+  spawn(x, z, yaw) {
+    this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
+    this.yaw = yaw; this.pitch = 0;
+    this.health = new Health();
+    this.stamina = 100; this.dead = false; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.();
+    this.crouch = false; this.kills = 0; resetStance(this);
+    const p = this.game.profile;
+    this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
+    this.swing = null;
+    this.equipCurrent();
+  }
+
+  get alive() { return !this.dead; }
+  chestPos(out = new THREE.Vector3()) { return out.set(this.pos.x, Math.max(this.pos.y + 0.24, this.eye.y - 0.3), this.pos.z); }   // prone: back height
+  /** Head point bots check for line of sight (follows lean + prone). */
+  headPos(out = new THREE.Vector3()) { return out.copy(this.eye); }
+  /** Hitbox stance for combat.js rayHumanoid: 0..1 crouch, 1..2 prone (stance.js). */
+  get hitStance() { return this.crouchK + (this.proneK || 0); }
+  /** Hitbox origin: shifted sideways with the lean so the visible peeking body is what gets hit. */
+  get hitPos() {
+    const s = (this.leanShift || 0) * 0.75;
+    if (Math.abs(s) < 0.01) return this.pos;
+    return (this._hitPos || (this._hitPos = new THREE.Vector3())).set(this.pos.x + Math.cos(this.yaw) * s, this.pos.y, this.pos.z - Math.sin(this.yaw) * s);
+  }
+  eyePos(out = new THREE.Vector3()) { return out.copy(this.eye); }
+
+  get item() { return this.slot === 'melee' ? meleeItem(this.game.profile) : this.game.profile.equip[this.slot]; }
+  get meleeDef() { return ITEMS[meleeItem(this.game.profile).id]; }
+  get armor() {
+    const eq = this.game.profile.equip;
+    if (eq.armor) return eq.armor;
+    return eq.rig && ITEMS[eq.rig.id].armorClass ? eq.rig : null;   // armored rig protects when no body armor
+  }
+  get helmet() { return this.game.profile.equip.helmet; }
+  get facing() { return this.yaw + Math.PI; }
+  get crouchAmount() { return this.crouchK; }
+
+  equipCurrent() {
+    const it = this.item;
+    if (!it) {
+      const eq = this.game.profile.equip;
+      const other = this.slot === 'primary' ? 'secondary' : 'primary';
+      this.slot = eq[other] ? other : 'melee';
+    }
+    this.swing = null;
+    const cur = this.item;
+    this.game.vm.setWeapon(cur, cur ? wstats(cur) : null);
+    this.closeAmmoMenu(); this.reload = null; this.pumpT = -1; this.switchT = 0.45;
+    this.game.hud?.weaponChanged(cur);
+  }
+
+  toast(t, cls) { this.game.hud.toast(t, cls); }
+
+  // -------------------------------------------------- damage
+  hurt(part, res, from, attacker) {
+    if (this.dead) return;
+    const H = this.health;
+    const g0 = this.game, tNow = g0.time || 0;
+    // anti one-shot: a vital part (head/thorax) that is still fairly healthy can't be taken out by a single hit.
+    // It is left at 1 hp, and a short grace window (not refreshable) absorbs the rest of the same burst.
+    let dmg = res.dmg;
+    if ((part === 'head' || part === 'thorax') && dmg > 0) {
+      const P = H.parts[part];
+      const grace = tNow < (this.guardUntil || 0);
+      if (P.hp > 0 && dmg >= P.hp && (grace || (P.hp > 1 && P.hp >= P.max * 0.4))) {
+        dmg = Math.max(0, P.hp - 1);
+        if (!grace) {
+          this.guardUntil = tNow + 0.35;
+          g0.hud.flash?.('rgba(255,40,30,0.45)');
+          this.toast(part === 'head' ? '致命傷を回避 — 頭部 危険' : '致命傷を回避 — 胸部 危険', 'warn');
+        }
+      }
+    }
+    H.damage(part, dmg);
+    try { recordPlayerHit(this, part, res, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
+    if (res.bleed && !H.bleeding && !fxBlocks(this, 'bleed')) { H.bleeding = true; this.toast('出血している！', 'warn'); }
+    const g = this.game;
+    g.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : res.protectedBy && !res.penetrated ? 'impact_armor' : 'hit_player', { volume: 1 });
+    g.hud.damageFrom(from, this.pos, this.yaw, res.dmg);
+    this.flinch = Math.min(1, this.flinch + res.dmg / 40);
+    this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
+    this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
+    if (part === 'head' && res.protectedBy === 'helmet' && !res.penetrated) g.hud.flash('rgba(255,255,255,0.25)');
+    fxOnHit(this, part, res);   // med-fx.js: concussion tremor / immunity
+    if (H.dead) { this.dead = true; g.onPlayerDeath(attacker, part); }
+  }
+
+  // -------------------------------------------------- meds
+  useMed(item, grid) {
+    if (this.dead || this.med) return false;
+    const d = wstats(item);
+    if (d.type !== 'med') return false;
+    if (grid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグに入れた医薬品しか使えない — リグに移す', 'warn'); this.game.audio.sfx('empty_click'); return false; }
+    const H = this.health;
+    const anyDamaged = H.total < H.max - 0.5;
+    if (d.id === 'm_band' || item.id === 'm_band') { if (!H.bleeding) { this.toast('出血していない'); return false; } }
+    if (item.id === 'm_kit' && !anyDamaged && !H.bleeding) { this.toast('治療の必要がない'); return false; }
+    if (item.id === 'm_surg' && !Object.values(H.parts).some((p) => p.hp <= 0)) { this.toast('機能停止した部位がない'); return false; }
+    if (d.fx && !fxCanUse(this, d)) return false;
+    this.med = { item, grid, d, t: 0, dur: d.useTime * skillMult(this.game.profile, 'medTime') };   // 応急処置 skill
+    this.reload = null;
+    const sfx = { m_band: 'bandage', m_kit: 'medkit', m_surg: 'surgical', m_pain: 'pills' }[item.id] || d.sfx || 'pills';
+    this.game.audio.sfx(sfx);
+    this.game.hud.progress(d.name + ' 使用中', this.med.dur);
+    return true;
+  }
+
+  finishMed() {
+    const { item, grid, d } = this.med;
+    const H = this.health;
+    const consume = (n) => {
+      if (item.uses !== undefined) { item.uses -= n; if (item.uses <= 0) grid.remove(item); }
+      else grid.remove(item);
+    };
+    if (item.id === 'm_band') { H.bleeding = false; consume(1); this.toast('止血した', 'good'); }
+    else if (item.id === 'm_kit') {
+      const used = H.heal(item.uses);
+      H.bleeding = false;
+      consume(Math.max(1, Math.round(used)));
+      this.toast(`+${Math.round(used)} 回復`, 'good');
+    } else if (item.id === 'm_surg') { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}を修復した`, 'good'); } }
+    else if (item.id === 'm_pain') { H.painkiller = d.painkiller; consume(1); this.toast('鎮痛剤が効いている', 'good'); }
+    else if (d.fx) { const msg = applyMedFX(this, d); consume(1); this.toast(`${d.short || d.name}：${msg}`, 'good'); }
+    trackMed(this.game.profile, item);
+    this.med = null;
+    this.game.onInventoryChanged();
+  }
+
+  // -------------------------------------------------- vault / mantle
+  /**
+   * Look straight ahead for something to climb: a ledge to stand on, or an opening in a wall
+   * (window / hole) to squeeze through. Returns a path plan or null.
+   */
+  planVault() {
+    const g = this.game, ph = g.phys, P = this.pos;
+    if (this.dead || this.med || this.vault || g.state !== 'raid' || this.prone || this.proneT > 0) return null;   // no vaulting from prone (stance.js)
+    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    let d = Infinity;
+    for (const hy of [0.4, 0.75, 1.05]) {
+      const hit = ph.raycast(P.x, P.y + hy, P.z, fx, 0, fz, 1.05);
+      if (hit && !hit.box.terrain && hit.t < d) d = hit.t;
+    }
+    if (!isFinite(d)) return null;
+    // lowest free height just inside the obstacle = top of the ledge / window sill
+    const ix = P.x + fx * (d + 0.06), iz = P.z + fz * (d + 0.06);
+    let h0 = null;
+    for (let h = 0.45; h <= 2.0; h += 0.05) if (ph.free(ix, iz, 0.04, P.y + h, P.y + h + 0.04)) { h0 = h; break; }
+    if (h0 === null) return null;
+    const top = Math.max(P.y + 0.45, ph.groundAt(ix, iz, 0.04, P.y + h0 + 0.02, 0));
+    const rise = top - P.y;
+    if (rise < 0.5 || rise > 1.95) return null;
+    const at = (k, y) => new THREE.Vector3(P.x + fx * k, y, P.z + fz * k);
+    const A = at(Math.max(0, d - 0.28), top + 0.04);
+    // 1) a ledge we can stand (or crouch) on
+    const lk = d + 0.42, L = at(lk, top);
+    const deep = at(d + 0.9, top);   // the surface must continue well past the edge (a window sill / jersey barrier is not a ledge)
+    if (ph.free(L.x, L.z, 0.3, top + 0.03, top + 1.25) && ph.groundAt(L.x, L.z, 0.05, top + 0.05, 0) >= top - 0.06
+      && ph.groundAt(deep.x, deep.z, 0.02, top + 0.05, 0) >= top - 0.06) {
+      const low = !ph.free(L.x, L.z, 0.3, top + 0.03, top + 1.8);
+      return { kind: 'ledge', pts: [P.clone(), A, L], low, dur: 0.5 + rise * 0.28 };
+    }
+    // 2) an opening in a wall: squeeze through and drop down on the far side
+    if (!ph.free(ix, iz, 0.12, top + 0.03, top + 0.43)) return null;
+    for (let k = d + 0.15; k <= d + 1.6; k += 0.05) {
+      const Q = at(k, top);
+      if (!ph.free(Q.x, Q.z, 0.12, top + 0.03, top + 0.43)) return null;           // opening closes before we get through
+      if (!ph.free(Q.x, Q.z, 0.3, top + 0.03, top + 0.43)) continue;
+      if (!ph.free(Q.x, Q.z, 0.3, Math.max(P.y + 0.1, top - 0.6), top)) continue;    // still inside the wall body
+      const land = ph.groundAt(Q.x, Q.z, 0.25, top, 0.05);
+      if (top - land > 16) return null;
+      const open = ph.free(ix, iz, 0.12, top + 0.03, top + 1.8);   // nothing above → vault over, otherwise squeeze through
+      if (top - land > 2.2) {
+        // high drop (2nd-floor window, balcony railing, roof edge): climb out, then free-fall (fall damage applies)
+        if (!ph.free(Q.x, Q.z, 0.3, top + 0.03, top + (open ? 1.25 : 0.43))) continue;
+        return { kind: open ? 'over' : 'hole', drop: true, pts: [P.clone(), A, at(k, top + 0.04)], low: !open, endLow: false, dur: (open ? 0.55 : 0.8) + (k - d) * 0.35 };
+      }
+      if (!ph.free(Q.x, Q.z, 0.3, land + 0.05, land + 1.25)) continue;
+      const low = !ph.free(Q.x, Q.z, 0.3, land + 0.05, land + 1.8);
+      return { kind: open ? 'over' : 'hole', pts: [P.clone(), A, at(k, top + 0.04), at(k, land)], low: !open, endLow: low, dur: (open ? 0.6 : 0.85) + (k - d) * 0.35 + Math.max(0, top - land) * 0.12 };
+    }
+    return null;
+  }
+
+  startVault(plan) {
+    const g = this.game;
+    let len = 0;
+    for (let i = 1; i < plan.pts.length; i++) len += plan.pts[i].distanceTo(plan.pts[i - 1]);
+    this.vault = { ...plan, t: 0, len: Math.max(len, 0.01) };
+    this.vel.set(0, 0, 0);
+    this.stamina = Math.max(0, this.stamina - 3); this.staminaDelay = 1;
+    if (plan.kind === 'ledge' && plan.low) this.crouch = true;
+    g.audio.sfx('jump', { volume: 0.7 });
+    g.onNoise(this.pos, 9);
+    this.vaultHint = null;
+  }
+
+  updateVault(dt) {
+    const V = this.vault, g = this.game;
+    V.t += dt;
+    const k = clamp(V.t / V.dur, 0, 1);
+    const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    let s = e * V.len;
+    for (let i = 1; i < V.pts.length; i++) {
+      const a = V.pts[i - 1], b = V.pts[i], seg = a.distanceTo(b);
+      if (s <= seg || i === V.pts.length - 1) { this.pos.lerpVectors(a, b, seg > 0 ? Math.min(1, s / seg) : 1); break; }
+      s -= seg;
+    }
+    this.vel.set(0, 0, 0);
+    this.grounded = false;
+    if (k >= 1) {
+      this.vault = null;
+      this.fallV = 0;
+      if (V.drop) {   // out of the window: keep a little forward momentum and fall
+        this.grounded = false;
+        this.crouch = false;
+        const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+        this.vel.set(fx * 1.6, 0, fz * 1.6);
+        return;
+      }
+      this.grounded = true;
+      if (V.kind !== 'ledge') this.crouch = !!V.endLow;
+      g.audio.sfx('land', { volume: 0.5 });
+      g.camShake(0.08);
+    }
+  }
+
+  /** [5] pick the medicine that fits the current condition best and use it. */
+  autoMed() {
+    if (this.dead || this.med) return;
+    const H = this.health, prof = this.game.profile;
+    const have = (id) => findSupplyMed(prof, (d, it) => it.id === id, this.game);
+    const blacked = Object.values(H.parts).some((p) => p.hp <= 0);
+    const limbPain = (H.blacked('legL') || H.blacked('legR') || H.blacked('armL') || H.blacked('armR')) && !(H.painkiller > 0);
+    const damaged = H.total < H.max - 0.5;
+    const plan = [];
+    if (H.bleeding) plan.push('m_band', 'm_kit');            // stop the bleeding first
+    if (limbPain) plan.push('m_pain');                       // fast relief so you can move / aim
+    if (blacked) plan.push('m_surg');                        // restore destroyed parts
+    if (damaged) plan.push('m_kit');                         // top up HP
+    plan.push(...fxAutoPlan(this));                          // med-fx.js: sensory debuffs / last-resort cleanse
+    if (!plan.length) { this.toast('治療の必要がない'); return; }
+    for (const id of plan) {
+      const f = have(id);
+      if (f && this.useMed(f.item, f.grid)) return;
+    }
+    this.toast(noMedMsg(prof, (d, it) => plan.includes(it.id), this.game) || '今の状態に使える医薬品を持っていない', 'warn');
+  }
+
+  quickMed(ids) {
+    const f = findSupplyMed(this.game.profile, (d, it) => ids.includes(it.id), this.game);
+    if (!f) { this.toast(noMedMsg(this.game.profile, (d, it) => ids.includes(it.id), this.game) || '該当する医薬品を持っていない', 'warn'); return; }
+    this.useMed(f.item, f.grid);
+  }
+
+  // -------------------------------------------------- weapons
+  switchTo(slot) {
+    if (slot === this.slot || (slot !== 'melee' && !this.game.profile.equip[slot]) || this.med) return;
+    this.slot = slot;
+    this.equipCurrent();
+    this.game.audio.sfx('firemode', { pitch: 0.7 });
+  }
+
+  closeAmmoMenu() {
+    if (this.ammoMenu?.open) this.game.hud?.radialHide();
+    this.ammoMenu = null;
+  }
+
+  /** forced = ammo id picked in the radial menu (null = keep the loaded type). */
+  startReload(forced = null) {
+    const it = this.item; if (!it || this.reload || this.med) return;
+    const d = wstats(it);
+    if (d.cls === 'melee') return;
+    const prof = this.game.profile;
+    let types = supplyAmmoTypes(prof, d.caliber, this.game);
+    if (forced && !types.includes(forced)) forced = null;
+    if (it.loaded >= d.mag && (!forced || forced === it.ammoType)) return;
+    if (!types.length) { this.toast(noAmmoMsg(prof, d.caliber, this.game) || '対応する弾薬がない', 'warn'); this.game.audio.sfx('empty_click'); return; }
+    const type = forced || (types.includes(it.ammoType) ? it.ammoType : types[0]);
+    if (forced && forced !== it.ammoType) this.toast(`弾種変更：${ITEMS[forced].short || ITEMS[forced].name}`);
+    if (type !== it.ammoType && it.loaded > 0) {
+      // unload remaining rounds back to inventory
+      const back = newItem(it.ammoType, { count: it.loaded });
+      if (!prof.carryGrids().some((gr) => gr.autoAdd(back))) this.toast('弾を戻す空きがない（破棄）');
+      it.loaded = 0;
+    }
+    it.ammoType = type;
+    const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
+    this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0 };
+    this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
+    this.game.audio.sfx('reload_start');
+  }
+
+  fire() {
+    const g = this.game, it = this.item, d = wstats(it), a = ITEMS[it.ammoType];
+    it.loaded--;
+    this.fireCd = 60 / d.rpm;
+    const prevShot = this.sinceShot;
+    this.sinceShot = 0;
+    const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5;
+    const stA = stanceAim(this);   // prone: steadier (stance.js)
+    let spread = (a.spread || 1) * lerp(hipCone(d), d.spread, this.adsK) *   // 腰撃ち精度 → ADS accuracy
+      (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stA.spread;
+    const pellets = a.pellets || 1;
+    const f = this.forward;
+    for (let i = 0; i < pellets; i++) {
+      const s = spread + (pellets > 1 ? 0.04 : 0);
+      const dir = f.clone();
+      const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * s;
+      const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      const up = new THREE.Vector3().crossVectors(right, f).normalize();
+      dir.addScaledVector(right, Math.cos(ang) * r).addScaledVector(up, Math.sin(ang) * r).normalize();
+      g.fireBullet(this.eye.clone(), dir, it.ammoType, this, d, i === 0);
+    }
+    const braced = d.bipod && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone
+    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
+    const rec = d.recoil * recK, recV = (d.recoilV ?? d.recoil) * recK, recH = (d.recoilH ?? d.recoil) * recK;   // コントロール: 縦反動 / 横反動
+    const kickP = recV * 0.0105 * rand(0.85, 1.15);
+    this.pitch += kickP; this.recoilDebt += kickP * 0.75;
+    // horizontal drift: a random walk that builds during sustained fire, plus per-shot jitter
+    this.hDrift = prevShot < 0.3 ? clamp((this.hDrift || 0) * 0.85 + rand(-0.55, 0.55), -1, 1) : rand(-0.4, 0.4);
+    const kickY = (this.hDrift * 0.8 + rand(-0.35, 0.35)) * recH * 0.0042;
+    this.yaw += kickY;
+    this.lastKick = { p: kickP, y: kickY };   // test hook
+    const vk = kickMulOf(d);   // 安定性: visual recoil (viewmodel kick + camera shake)
+    g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
+    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic ? 0.72 : undefined });   // subsonic rounds: quieter report
+    g.camShake(0.05 * rec * vk);
+    // casing
+    if ((d.cls !== 'shotgun' || d.magFed) && d.casing !== false && !d.modes.includes('bolt')) {
+      const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      const cp = this.eye.clone().addScaledVector(right, 0.12).addScaledVector(f, 0.35); cp.y -= 0.12;
+      g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5));
+    }
+    if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
+    g.onPlayerShot(this.eye, d.suppressed);
+    trackShot(g.profile);
+  }
+
+  // -------------------------------------------------- main update
+  update(dt, input, controls) {
+    const g = this.game;
+    const H = this.health;
+    if (this.dead) { if (this.ammoMenu) this.closeAmmoMenu(); return; }
+    H.update(dt);
+    if (H.dead && !this.dead) { this.dead = true; g.onPlayerDeath(null, H.killedPart, true); return; }
+    updateFX(this, dt);   // med-fx.js: buff/debuff timers, tremor, HUD status icons
+
+    // ---- look
+    const m = input.consumeMouse();
+    if (this.ammoMenu?.open) {
+      const A = this.ammoMenu;
+      A.vx += m.dx; A.vy += m.dy;
+      const len = Math.hypot(A.vx, A.vy);
+      if (len > 90) { A.vx *= 90 / len; A.vy *= 90 / len; }
+      if (len > 22) {
+        const n = A.types.length, ang = (Math.atan2(A.vx, -A.vy) + Math.PI * 2) % (Math.PI * 2);   // 0 = up, clockwise
+        const sel = Math.round(ang / (Math.PI * 2 / n)) % n;
+        if (sel !== A.sel) { A.sel = sel; g.hud.radialSel(sel); g.audio.sfx('uiClick', { volume: 0.4 }); }
+      }
+    } else if (controls) {
+      const it = this.item, d = it ? wstats(it) : null;
+      const zoom = d ? lerp(1, Math.max(1, d.adsZoom), this.adsK) : 1;   // low-power variable optics never speed aim up
+      const sens = g.settings.sens * 0.0021 / zoom, LM = lookMul(this.adsK);   // settings.js: ADS multiplier / invert Y
+      this.yaw -= m.dx * sens * LM.x;
+      this.pitch -= m.dy * sens * LM.y;
+    }
+    // recoil recovery
+    this.sinceShot += dt;
+    if (this.sinceShot > 0.12 && this.recoilDebt > 0) {
+      const r = Math.min(this.recoilDebt, dt * 0.9);
+      this.pitch -= r; this.recoilDebt -= r;
+    }
+    this.pitch = clamp(this.pitch, -1.45, 1.45);
+    this.flinch = Math.max(0, this.flinch - dt * 2);
+
+    // ---- stance
+    updateStance(this, dt, input, controls);   // prone [Z] (stance.js) — consumes the presses it handles
+    if (controls && input.pressed('crouch')) this.crouch = !this.crouch;
+    const wantLean = leanInput(this, input, controls);   // hold / toggle lean, limited while prone
+    this.leanK = damp(this.leanK, wantLean, 10, dt);
+    this.crouchK = damp(this.crouchK, this.crouch || this.vault?.low ? 1 : 0, this.vault ? 14 : 10, dt);
+
+    // ---- movement
+    const ax = controls ? input.axis() : { x: 0, y: 0 };
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const wish = new THREE.Vector3().addScaledVector(fwd, ax.y).addScaledVector(right, ax.x);
+    if (wish.lengthSq() > 1) wish.normalize();
+    const it = this.item, d = it ? wstats(it) : null;
+    const legPen = H.legPenalty;
+    const melee = d?.cls === 'melee';
+    const ads = controls && input.down('ads') && !!d && !melee && !this.med && this.sprintK < 0.5 && !g.throwables?.busy && !stanceBusy(this);   // RMB = underhand while holding a throwable; no ADS while going prone / getting up
+    let sprint = controls && input.down('sprint') && ax.y > 0 && this.stamina > 1 && legPen < 0.5 && !ads && !this.crouch && !this.med && !(input.down('fire') && it && it.loaded > 0);
+    if (sprint && stanceNoSprint(this)) sprint = false;
+    if (sprint && this.crouch) this.crouch = false;
+    let speed = this.crouch ? 1.6 : sprint ? 5.7 : 3.4;
+    if (controls && input.down('walk')) speed = Math.min(speed, 1.6);
+    if (ads) speed *= d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
+    if (ax.y < 0) speed *= 0.75;
+    if (this.med) speed *= 0.5;
+    if (inWater(this.pos.x, this.pos.y, this.pos.z)) speed *= 0.62;   // wading through the creek
+    if (melee) speed *= sprint ? 1.3 : 1.2;   // knife out: noticeably faster (sprint 5.7 → 7.4 m/s)
+    speed *= stanceSpeed(this);   // prone crawl / stance transition (stance.js)
+    const bp = g.profile.equip.backpack;   // heavy frame packs also slow you down
+    let armorSpeed = (this.armor ? (ITEMS[this.armor.id].speed || 0) : 0) + (bp ? (ITEMS[bp.id].speed || 0) : 0);
+    if (armorSpeed < 0 && fxUnburdened(this)) armorSpeed = 0;   // 軽身 drug: gear penalties suppressed (med-fx.js)
+    speed *= (1 + armorSpeed) * (1 - legPen * 0.4);
+    const tv = wish.multiplyScalar(speed);
+    const accel = this.grounded ? 12 : 2;
+    this.vel.x = damp(this.vel.x, tv.x, accel, dt);
+    this.vel.z = damp(this.vel.z, tv.z, accel, dt);
+    // vault / mantle: Space in front of a ledge or a hole in a wall climbs over / through it
+    this.vaultCheckT = (this.vaultCheckT || 0) - dt;
+    if (!this.vault && this.vaultCheckT <= 0) { this.vaultCheckT = 0.15; this.vaultHint = this.planVault(); }
+    if (controls && input.pressed('jump') && !this.vault && (this.vaultHint = this.planVault())) this.startVault(this.vaultHint);
+    else if (controls && input.pressed('jump') && this.grounded && !this.crouch && !this.vault) {
+      // jumping is always possible; it just costs stamina when there is some
+      this.vel.y = 4.3; this.stamina = Math.max(0, this.stamina - 4); this.staminaDelay = 1; g.audio.sfx('jump');
+    }
+    if (this.vault) this.updateVault(dt);
+    else {
+      this.vel.y -= 13 * dt;
+      const wasGrounded = this.grounded;
+      const height = stanceHeight(this, lerp(1.78, 1.25, this.crouchK));
+      const res = g.phys.moveCharacter(this.pos, this.vel, dt, this.radius, height);
+      this.grounded = res.grounded;
+      if (this.grounded && !wasGrounded && this.fallV < -5) { g.audio.sfx('land'); g.camShake(0.15); if (this.fallV < -9) H.damage(Math.random() < 0.5 ? 'legL' : 'legR', (-this.fallV - 9) * 12); }
+      this.fallV = this.vel.y;
+    }
+
+    // stamina
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
+    else { this.staminaDelay -= dt; if (this.staminaDelay <= 0) this.stamina = Math.min(100, this.stamina + 11 * fxMul(this, 'regen') * dt); }
+    if (this.stamina < 5) { this.breathCd -= dt; if (this.breathCd <= 0) { g.audio.sfx('breath'); this.breathCd = 2.2; } }
+    this.sprintK = damp(this.sprintK, sprint && hs > 3 ? 1 : 0, 8, dt);
+    if (sprint && hs > 3) this.sprintOutT = d && !melee ? sprintFireDelay(d) : 0;   // 操作速度: sprint-to-fire delay
+    else this.sprintOutT = Math.max(0, (this.sprintOutT || 0) - dt);
+    // ergonomics: higher ergo = faster to aim down sights
+    const ergoK = clamp((d?.ergo ?? 60) / 60, 0.55, 1.5) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
+    this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
+    updateScopeZoom(this, ads, dt, controls);
+    this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
+    if (controls && input.pressed('light')) {
+      if (d?.light) { this.lightOn = !this.lightOn; g.audio.sfx('uiClick'); }
+      else this.toast('ライトが付いていない');
+    }
+
+    // footsteps / noise
+    if (this.grounded && hs > 0.6) {
+      this.stepAcc += hs * dt;
+      const stride = sprint ? 2.4 : this.crouch ? 1.4 : 1.9;
+      if (this.stepAcc > stride) {
+        this.stepAcc = 0;
+        const surf = this.surface();
+        const vol = (this.crouch ? 0.2 : sprint ? 1 : 0.55) * stanceNoise(this);
+        g.audio.sfx('footstep_' + surf, { volume: vol, pitch: rand(0.9, 1.1) });
+        g.onNoise(this.pos, (this.crouch ? 3 : sprint ? 18 : (input.down('walk') ? 3 : 8)) * skillMult(g.profile, 'noise') * stanceNoise(this));
+      }
+    }
+
+    // ---- eye / camera
+    const targetEye = stanceEye(this, lerp(1.62, 1.08, this.crouchK));   // prone 0.35 m (stance.js)
+    this.eyeY = damp(this.eyeY, targetEye, 12, dt);
+    const leanOff = this.leanK * 0.38;
+    // limit lean against walls
+    const side = right.clone().multiplyScalar(Math.sign(leanOff));
+    const eyeBase = new THREE.Vector3(this.pos.x, this.pos.y + this.eyeY, this.pos.z);
+    const leanDist = clampLean(this, eyeBase, side, Math.abs(leanOff));   // head / eye / shoulder rays (stance.js)
+    this.leanShift = leanDist * Math.sign(leanOff);   // → hitPos (bots hit the peeking body)
+    this.eye.copy(eyeBase).addScaledVector(side, leanDist);
+    this.eye.y -= leanDist * 0.12;
+    this.camRoll = -this.leanK * 0.16 * (Math.abs(leanOff) > 0.01 ? 0.35 + 0.65 * leanDist / Math.abs(leanOff) : 1) + stanceRoll(this);   // less roll when a wall stops the lean
+    this.forward.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch));
+
+    // ---- weapon logic
+    this.fireCd -= dt;
+    if (this.switchT > 0) this.switchT -= dt;
+    if (controls) {
+      if (input.pressed('primary')) this.switchTo('primary');
+      if (input.pressed('secondary')) this.switchTo('secondary');
+      if (input.pressed('melee')) this.switchTo('melee');
+      if (input.pressed('med1')) this.quickMed(['m_band', 'm_kit']);
+      if (input.pressed('med2')) this.autoMed();
+      if (input.pressed('med3')) this.quickMed(['m_surg']);
+      if (input.pressed('med4')) this.quickMed(['m_pain']);
+      if (input.pressed('med5')) quickStim(this);      // [8] stamina drug (med-fx.js)
+      if (input.pressed('med6')) quickCleanse(this);   // [9] debuff clearing drug
+    }
+    if (melee) this.updateMelee(dt, input, controls);
+    else if (it && d) {
+      if (controls && input.pressed('mode') && d.modes.length > 1) {
+        const i = d.modes.indexOf(it.mode || d.modes[0]);
+        it.mode = d.modes[(i + 1) % d.modes.length];
+        g.audio.sfx('firemode');
+        this.toast(it.mode === 'auto' ? '射撃モード：フルオート' : '射撃モード：セミオート');
+        g.hud.weaponChanged(it);
+      }
+      if (controls && input.pressed('reload') && !this.reload && !this.med && !this.ammoMenu) {
+        const types = supplyAmmoTypes(g.profile, d.caliber, g);
+        if (types.length >= 2) this.ammoMenu = { t: 0, open: false, types, vx: 0, vy: 0, sel: Math.max(0, types.indexOf(it.ammoType)) };
+        else this.startReload();
+      }
+      if (this.ammoMenu) {
+        const A = this.ammoMenu;
+        if (!controls || this.reload || this.med) this.closeAmmoMenu();
+        else if (input.down('reload')) {
+          A.t += dt;
+          if (!A.open && A.t > 0.2) {
+            A.open = true;
+            g.hud.radialShow(A.types.map((id) => ({ id, n: supplyAmmoCount(g.profile, id, g) })), A.sel, it.ammoType);
+            g.audio.sfx('uiClick', { volume: 0.5 });
+          }
+        } else {
+          const pick = A.open ? A.types[A.sel] : null;
+          this.closeAmmoMenu();
+          this.startReload(pick);
+        }
+      }
+      // reload progress
+      if (this.reload) {
+        const R = this.reload;
+        R.t += dt;
+        if (R.shotgun) {
+          R.phase = R.t / R.dur;
+          if (R.t >= R.dur) {
+            const n = takeSupplyAmmo(g.profile, R.type, 1, g);
+            if (n > 0) { it.loaded += 1; g.audio.sfx('shell_insert', { pitch: rand(0.95, 1.05) }); }
+            R.t = 0;
+            if (n === 0 || it.loaded >= d.mag) { this.reload = null; this.pumpT = 0; }
+          }
+          if (controls && input.pressed('fire') && it.loaded > 0) { this.reload = null; }
+        } else {
+          const k = R.t / R.dur;
+          if (R.sfx === 0 && k > 0.2) { R.sfx = 1; g.audio.sfx('mag_out'); }
+          if (R.sfx === 1 && k > 0.62) { R.sfx = 2; g.audio.sfx('mag_in'); }
+          if (R.sfx === 2 && k > 0.85) { R.sfx = 3; if (it.loaded === 0 || d.cls === 'pistol') g.audio.sfx('reload_end'); }
+          if (R.t >= R.dur) {
+            const n = takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
+            it.loaded += n;
+            this.reload = null;
+            g.hud.weaponChanged(it);
+          }
+        }
+      }
+      // pump
+      if (this.pumpT >= 0) {
+        if (this.pumpT === 0) {
+          const bolt = d.modes.includes('bolt');
+          setTimeout(() => g.audio.sfx(bolt ? 'bolt' : 'pump'), bolt ? 180 : 120);
+          // bolt action ejects the spent case while cycling
+          if (bolt) setTimeout(() => { if (this.dead || g.state !== 'raid') return; const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const cp = this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); cp.y -= 0.1; g.effects.casing(cp, r.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0))); }, 450);
+        }
+        this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
+        if (this.pumpT >= 1) this.pumpT = -1;
+      }
+      // fire
+      const mode = it.mode || d.modes[0];
+      const canFire = !this.reload && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 0 && controls && !g.throwables?.busy;
+      const trigger = mode === 'auto' ? (input.down('fire') || input.pressed('fire')) : input.pressed('fire');
+      if (trigger && canFire) {
+        if (it.loaded > 0) this.fire();
+        else if (input.pressed('fire')) { g.audio.sfx('empty_click'); this.fireCd = 0.25; this.toast('弾切れ — [R] でリロード'); }
+      }
+    }
+
+    // ---- meds
+    if (this.med) {
+      this.med.t += dt;
+      if (this.med.t >= this.med.dur) this.finishMed();
+    }
+
+    // ---- viewmodel
+    const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
+    g.vm.update({
+      dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
+      mdx: m.dx, mdy: m.dy, reload: this.reload ? Math.min(1, this.reload.t / this.reload.dur) : (this.med ? 0.5 : -1), reloadPhase: this.reload?.phase,
+      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy,
+      pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
+    });
+  }
+
+  // -------------------------------------------------- aim sway (安定性)
+  /**
+   * ADS sway: slow figure-8 (bigger on scopes / low stamina / moving), movement wobble, Shift hold-breath
+   * with an exhale wobble. Applied as a per-frame delta to yaw / pitch so the camera and bullets move together
+   * and the player can counter it with the mouse.
+   */
+  updateSway(dt, ads, hs, d, input, controls) {
+    const S = this.sway || (this.sway = { t: Math.random() * 20, x: 0, y: 0, hold: 0, holdT: 0, exhale: 0, lock: false, bob: 0, holding: false });
+    const g = this.game;
+    const want = !!(controls && ads && d && input.down('sprint') && this.stamina > 5 && !S.lock && this.adsK > 0.5);
+    if (want) {
+      if (!S.holding) { S.holding = true; S.holdT = 0; g.audio.sfx('breath', { volume: 0.35, pitch: 1.15 }); }
+      S.holdT += dt;
+      this.stamina = Math.max(0, this.stamina - 6 * dt); this.staminaDelay = 1;
+      if (S.holdT >= breathHoldOf(d) || this.stamina <= 5) { S.lock = true; S.holding = false; S.exhale = 1; g.audio.sfx('breath', { volume: 0.6 }); }
+    } else {
+      if (S.holding) { S.holding = false; S.exhale = Math.max(S.exhale, 0.45); }
+      if (!(controls && input.down('sprint'))) S.lock = false;   // release Shift to breathe again
+    }
+    S.hold = damp(S.hold, S.holding ? 1 : 0, 7, dt);
+    S.exhale = Math.max(0, S.exhale - dt / 0.9);
+    S.t += dt;
+    let tx = 0, ty = 0;
+    if (d) {
+      const stam = 1 - this.stamina / 100, mv = clamp(hs / 3.4, 0, 1.5);
+      const braced = d.bipod && (this.crouch || this.prone) ? 0.45 : 1;
+      let A = 0.0032 * swayMulOf(d) * (d.scope ? 1.35 : 1) * (1 + 1.6 * stam * stam) * (1 + 1.2 * mv) * (1 + this.health.armPenalty) * stanceAim(this).spread * (this.crouch ? 0.85 : 1) * braced;
+      A *= lerp(1, 0.15, S.hold) * (1 + 1.6 * S.exhale);
+      const w = 1.05;
+      tx = Math.sin(S.t * w) * A + Math.sin(S.t * 2.9 + 1.3) * A * 0.12;
+      ty = Math.sin(S.t * w * 2) * A * 0.5 + Math.sin(S.t * 3.7) * A * 0.1;
+      if (S.exhale > 0) { tx += Math.sin(S.t * 13) * A * 0.25 * S.exhale; ty += Math.sin(S.t * 17 + 2) * A * 0.3 * S.exhale; }
+      if (hs > 0.3 && this.grounded) {   // walking wobble
+        S.bob += dt * (5 + hs * 0.8);
+        const mA = 0.004 * swayMulOf(d) * mv * braced;
+        tx += Math.sin(S.bob) * mA; ty += (Math.abs(Math.cos(S.bob)) - 0.5) * mA * 0.7;
+      }
+      tx *= this.adsK; ty *= this.adsK;
+    }
+    this.yaw += tx - S.x; this.pitch += ty - S.y;
+    S.x = tx; S.y = ty;
+  }
+
+  // -------------------------------------------------- melee (knife)
+  updateMelee(dt, input, controls) {
+    const g = this.game;
+    if (this.swing) {
+      const S = this.swing;
+      S.t += dt;
+      if (!S.done && S.t >= S.hitAt) { S.done = true; this.meleeHit(S.heavy); }
+      if (S.t >= S.dur) this.swing = null;
+      return;
+    }
+    if (!controls || this.med || this.switchT > 0 || g.throwables?.busy) return;
+    const light = input.pressed('fire') || (input.down('fire') && this.fireCd <= 0);
+    const heavy = input.pressed('ads');
+    if ((light || heavy) && this.stamina > 4) {
+      const md = this.meleeDef, k = 1 / (md.spd || 1);
+      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: 0.5 * k, hitAt: 0.17 * k, heavy: false };
+      this.stamina = Math.max(0, this.stamina - (heavy ? 3 : 1.7) * (md.stam || 1)); this.staminaDelay = 0.8;
+      this.fireCd = 0.15 * k;
+      const weight = clamp(1.15 - (1 - (md.spd || 1)) * 0.9, 0.7, 1.3);   // slower, heavier blades swing with a lower whoosh
+      g.audio.sfx('knife_swing', { pitch: (heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: heavy ? 0.9 : 0.7 });
+    }
+  }
+
+  meleeHit(heavy) {
+    const g = this.game, eye = this.eye, f = this.forward;
+    const md = this.meleeDef;
+    const range = (heavy ? 2.2 : 1.9) + (md.reach || 0);
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const up = new THREE.Vector3().crossVectors(right, f).normalize();
+    const wall = g.phys.raycast(eye.x, eye.y, eye.z, f.x, f.y, f.z, range);
+    let best = null;
+    // a small fan of rays makes the knife forgiving to aim
+    const offs = heavy ? [[0, 0], [0.06, 0], [-0.06, 0], [0, -0.08]] : [[0, 0], [0.14, 0], [-0.14, 0], [0.07, -0.08], [-0.07, -0.08], [0, -0.16]];
+    for (const [ox, oy] of offs) {
+      const dir = f.clone().addScaledVector(right, ox).addScaledVector(up, oy).normalize();
+      const w = g.phys.raycast(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, range);
+      const maxT = w ? w.t : range;
+      for (const b of g.bots.bots) {
+        if (!b.alive || Math.abs(b.pos.x - eye.x) > range + 1 || Math.abs(b.pos.z - eye.z) > range + 1) continue;
+        const h = rayHumanoid(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, maxT, b.pos, b.yaw, b.crouch);
+        if (h && (!best || h.t < best.t - (ox === 0 && oy === 0 ? 0.3 : 0))) best = { ...h, bot: b, dir };
+      }
+    }
+    if (best) {
+      const b = best.bot;
+      // stealth bonus: target not engaged with us (unaware) or struck from behind
+      const toMe = Math.atan2(this.pos.x - b.pos.x, this.pos.z - b.pos.z);
+      const behind = Math.abs(((toMe - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 2.2;
+      const unaware = b.target !== this || (b.state !== 'combat' && b.state !== 'cover');
+      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
+      const [dmg, pen] = (heavy ? md.stab : md.slash) || (heavy ? [70, 16] : [38, 10]);
+      const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
+      const p = eye.clone().addScaledVector(best.dir, best.t);
+      if (res.protectedBy && !res.penetrated) { g.effects.armorSpark(p); g.audio.sfx('impact_armor', { pos: p }); }
+      else { g.effects.blood(p, best.dir, heavy ? 1.6 : 1.1); g.audio.sfx('knife_hit', { pos: p, pitch: md.chop ? 0.75 : 1 }); }
+      if (md.glow) g.effects.armorSpark(p);   // heated edge throws embers
+      { const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, p, best.dir, md.model, heavy) : 0; if (sh) g.camShake(sh); }   // signature impact (melee-fx.js)
+      b.hurt(best.part, res, this.pos, this);
+      trackMeleeHit(g.profile, unaware || behind);
+      g.hud.hitMarker?.(res.penetrated);
+      if (unaware && !b.alive) g.hud.toast(heavy ? (md.chop ? '暗殺 — 叩き割り' : '暗殺 — 背後からの刺突') : '暗殺', 'good');
+      g.vm.kick(0.25);
+      g.onNoise(this.pos, 7);
+    } else if (wall) {
+      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, true);
+      { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, md.model, heavy) : 0; if (sh) g.camShake(sh * 0.6); }
+      g.vm.kick(0.4);
+      g.camShake(0.08);
+      g.onNoise(this.pos, 6);
+    }
+  }
+
+  surface() {
+    const b = this.game.phys.near(this.pos.x, this.pos.z, 0.2).find((b) => Math.abs(b.y1 - this.pos.y) < 0.1);
+    if (b) return b.mat === 'metal' ? 'metal' : 'concrete';
+    if (Math.abs(this.pos.x) < 5 || (this.pos.z > 56 && this.pos.z < 64)) return 'concrete';
+    return 'dirt';
+  }
+}
