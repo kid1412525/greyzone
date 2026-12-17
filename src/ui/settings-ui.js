@@ -100,9 +100,9 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
   const wrap = document.createElement('div');
   wrap.innerHTML = panelHTML(game);
   const el = wrap.firstElementChild;
-  { const fs = document.createElement('div'); fs.innerHTML = fullscreenHTML(); el.append(...fs.childNodes); bindFullscreen(el); }   // full screen = Ctrl+W can't close the tab
   { const sv = document.createElement('div'); sv.innerHTML = saveTransferHTML(); el.append(...sv.childNodes); bindSaveTransfer(el, game); }   // セーブの書き出し / 読み込み
   if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
+  { const fs = document.createElement('div'); fs.className = 'gz-set-fs'; fs.innerHTML = fullscreenHTML(); root.prepend(fs); bindFullscreen(fs); }   // full screen (top of settings, easy to find) = Ctrl+W can't close the tab
   const kb = el.querySelector('[data-kb]');
   // quality preset buttons live in hideout.js: refresh the effective 'auto' values after a preset change
   root.addEventListener('click', (e) => { if (e.target.closest?.('[data-q]')) setTimeout(() => el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); }), 0); });

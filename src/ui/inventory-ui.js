@@ -1026,6 +1026,7 @@ export class InventoryUI {
     if (t && t.valid) {
       switch (t.kind) {
         case 'cell':
+          if (t.grid === this.profile.stash || isStashBoxGrid(this.profile, t.grid)) this.stashSpill(it, from);
           changed = this.moveTo(it, from, () => t.grid.place(it, t.x, t.y, dr.rot));
           if (changed && t.key?.startsWith('loot')) this.loot?.revealed?.add(it.uid);
           break;
@@ -1098,6 +1099,20 @@ export class InventoryUI {
     for (const s of SLOTS) if (this.profile.equip[s] === it) return { slot: s };
     for (const g of this.allGrids()) if (g.has(it)) return { grid: g };
     return null;
+  }
+
+  /** Lobby: a bag / rig put away into the stash empties its contents into the stash first. */
+  stashSpill(it, from) {
+    const p = this.profile;
+    if (this.mode !== 'stash' || !it.grid?.items.length || !['backpack', 'rig'].includes(def(it).type)) return 0;
+    if (from?.grid === p.stash || isStashBoxGrid(p, from?.grid)) return 0;   // already in the stash: just rearranging
+    let n = 0, left = 0;
+    for (const x of [...it.grid.items]) {
+      it.grid.remove(x);
+      if (this.atomicAdd(p.stash, x)) n++; else { it.grid.items.push(x); left++; }
+    }
+    if (n) toast(`${def(it).short || def(it).name} の中身 ${n} 点を倉庫に出した${left ? `（入りきらない ${left} 点は中に残した）` : ''}`, left ? 'warn' : 'good');
+    return n;
   }
 
   /** Is `g` one of the open container's / corpse's grids? */
@@ -1461,7 +1476,7 @@ export class InventoryUI {
       if (isBox(it)) { toast('倉庫拡張ボックスは倉庫専用 — 装備には移せない', 'warn'); return; }
       const fromStash = from.grid === p.stash || isStashBoxGrid(p, from.grid);   // items inside a stash box count as stash
       if (fromStash) ok = toCarried();
-      else ok = this.moveTo(it, from, () => this.atomicAdd(p.stash, it));
+      else { this.stashSpill(it, from); ok = this.moveTo(it, from, () => this.atomicAdd(p.stash, it)); }
       if (!ok) toast(fromStash ? '装備に空きがない' : '倉庫に空きがない', 'warn');
     } else {
       const lg = this.loot?.grid;
