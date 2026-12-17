@@ -1873,6 +1873,22 @@ export class InventoryUI {
     for (const it of items) if (this.locate(it)) this.quickMove(it);
     this.render();
   }
+  /** Raid: drop items on the ground at your feet (they form a pile you can pick back up). */
+  dropItems(items) {
+    let n = 0;
+    for (const it of items) {
+      const from = this.locate(it);
+      if (!from || this.isLoot(from.grid)) continue;
+      this.detach(it, from);
+      let ok = false;
+      try { ok = !!this.opts.onDrop?.(it); } catch (e) { console.error(e); }
+      if (ok) n++; else this.reattach(it, from);
+    }
+    this.sel?.clear();
+    if (n) { this.sfx('itemDrop'); toast(`${n} 点を地面に捨てた（F で拾える）`, 'good'); }
+    this.changed();
+  }
+
   /** Sell several items at once (stash only; unsellable ones are skipped). */
   sellMany(items) {
     if (this.mode !== 'stash') return;
@@ -1899,6 +1915,7 @@ export class InventoryUI {
     const entries = [
       { jp: `まとめて移動（${items.length}点）`, en: 'MOVE ALL · F', fn: () => this.quickMoveSel() },
       ...(this.mode === 'stash' ? [{ jp: `まとめて売却（${sellable.length}点）`, en: 'SELL ALL', fn: async () => { if (await uiConfirm(`選択中の ${sellable.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` })) this.sellMany(sellable); }, disabled: !sellable.length, value: `₵ ${fmt(total)}` }] : []),
+      ...(this.mode === 'raid' && this.opts.onDrop ? [{ jp: `まとめて地面に捨てる（${items.length}点）`, en: 'DROP ALL', fn: () => this.dropItems(items), danger: true }] : []),
       { jp: '選択解除', en: 'CLEAR · Esc', fn: () => this.clearSel() },
     ];
     for (const en of entries) { en.value ??= ''; en.danger ??= false; en.disabled ??= false; }
@@ -1961,6 +1978,7 @@ export class InventoryUI {
       if (q) add(`修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
     }
     if (this.mode === 'stash') add('捨てる', 'DISCARD', () => this.discard(it), { danger: true });
+    if (this.mode === 'raid' && this.opts.onDrop && loc && !this.isLoot(loc.grid)) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true });
     if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
 
     const m = document.createElement('div');

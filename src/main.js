@@ -1,4 +1,5 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import { Ground } from './ground.js';
 import * as THREE from 'three';
 import { buildComposer, Gfx } from './postfx.js';   // post chain, AO / DOF / grade, shadows, HDRI (src/postfx.js)
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -172,6 +173,7 @@ class Game {
     this.throwables = new Throwables(this);   // grenades / smoke / flash / knives (src/throwables.js)
     this.doors = new Doors(this);           // locked rooms (src/doors.js)
     this.bosses = new BossDirector(this);   // boss squads (src/bosses.js)
+    this.ground = new Ground(this);         // items dropped on the ground (src/ground.js)
     this.airdrop = new Airdrop(this);       // airdrop event (src/airdrop.js)
     this.xrules = new ExtractRules(this);   // conditional extracts (src/extract-rules.js)
     this.squad = new SquadDirector(this);   // hired AI squadmates (src/squad.js)
@@ -181,6 +183,7 @@ class Game {
       onUse: (it, grid, anyGrid) => this.player.useMed(it, grid, anyGrid),
       onChange: () => this.onInvChange(),
       getHealth: () => this.player.health.toUI(),
+      onDrop: (it) => { const pile = this.state === 'raid' ? this.ground.drop(it) : null; if (pile && !this.inv.loot) this.inv.loot = pile; return !!pile; },   // 地面に捨てる
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
       onClose: () => this.onInvClosed(),
     });
@@ -321,6 +324,7 @@ class Game {
     if (this.world.rt) this.extracts = this.world.rt.start(this, sp);   // map-specific (conditional extracts)
     this.extracts = this.xrules.start(this.extracts, sp);   // paid / no-backpack / power / late extracts (src/extract-rules.js)
     this.airdrop.start();
+    this.ground.clear();
     this.extracting = null;
     this.bots.populate(this.world, sp);
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
@@ -400,7 +404,7 @@ class Game {
     this.profile.save();
     this.bots.clear();
     this.throwables.clear();
-    this.airdrop.end(); this.xrules.end();   // remove crate / markers / generator
+    this.airdrop.end(); this.xrules.end(); this.ground.clear();   // remove crate / markers / generator
     this.vm.setWeapon(null, null);
     this.state = 'menu';
     this.hud.show(false);
@@ -617,6 +621,7 @@ class Game {
       best = o; bestS = s;
     };
     for (const c of this.containers.list) if (Math.abs(c.pos.x - eye.x) < 3 && Math.abs(c.pos.z - eye.z) < 3) consider(c, c.pos);
+    for (const q of this.ground.piles) if (q.grid.items.length && Math.abs(q.pos.x - eye.x) < 3 && Math.abs(q.pos.z - eye.z) < 3) consider(q, _tmp.set(q.pos.x, q.pos.y + 0.15, q.pos.z).clone());   // dropped items
     for (const b of this.bots.bots) if (!b.alive && b.loot) {
       const p = _tmp.set(b.pos.x, b.pos.y + 0.3, b.pos.z);
       if (Math.abs(p.x - eye.x) < 3 && Math.abs(p.z - eye.z) < 3) consider(b.loot, p.clone());
@@ -637,6 +642,7 @@ class Game {
     }
     P.update(dt, I, controls && this.state === 'raid');
     tasksRaidTick(this, dt); updateRaidTasks(this);
+    this.ground.update();
     if (this.scavRun) scavTick(this, dt);
     // keep inside perimeter
     const lim = (this.world.half || HALF) + 2.6;

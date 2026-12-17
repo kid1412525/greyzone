@@ -264,3 +264,25 @@ export function boxCellsIn(stash) {
   for (const g of boxGridsIn(stash)) { used += usedCells(g); cap += g.w * g.h; }
   return { used, cap };
 }
+
+/**
+ * 整理: loose stash items go into the matching specialised stash boxes (ammo box, med box …)
+ * before the stash is re-packed. General-purpose boxes are left alone. Returns the number moved.
+ */
+export function stowIntoBoxes(ui) {
+  if (!ui || ui.mode !== 'stash') return 0;
+  const p = ui.profile;
+  const boxes = p.stash.items.filter((o) => isBox(o) && o.grid && (ITEMS[o.id].accept || 'any') !== 'any');
+  if (!boxes.length) return 0;
+  let n = 0;
+  for (const it of [...p.stash.items]) {
+    if (isBox(it) || (it.grid && it.grid.items.length)) continue;
+    for (const o of boxes) {
+      if (!boxAccepts(ITEMS[o.id].accept, it)) continue;
+      p.stash.remove(it);
+      if (ui.atomicAdd(o.grid, it)) { n++; break; }
+      p.stash.items.push(it);
+    }
+  }
+  return n;
+}

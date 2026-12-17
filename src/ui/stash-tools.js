@@ -6,6 +6,7 @@
 // handleStashToolsClick() in the root click handler.
 // ============================================================
 import { toast } from './inventory-ui.js';
+import { stowIntoBoxes } from '../stash-box.js';
 import { sortStash, undoSort, usedRows, matchState, FILTERS, SORT_MODES } from '../stash-sort.js';
 import { shownStashGrid } from './stash-tabs.js';   // main stash or the stash box shown via the tab rail
 import { sellToolsHTML, markSellUI, handleSellClick } from './sell-tools.js';   // 売値表示 / まとめて売る
@@ -95,11 +96,13 @@ export function handleStashToolsClick(e, ui) {
   }
   if (t.dataset.sfSort) {
     s.mode = t.dataset.sfSort;
+    const stowed = shownStashGrid(ui) === ui.profile.stash ? stowIntoBoxes(ui) : 0;   // matching items → their sub-storage box first
     const r = sortStash(shownStashGrid(ui), s.mode);
+    if (stowed) { if (!r.ok) { ui.changed(); say(`${stowed} 点をボックスに収納した（倉庫の並べ替えはできなかった）`, 'warn'); return true; } }
     if (!r.ok) { say('倉庫が詰まっていて並べ替えできない — 配置はそのまま', 'warn'); return true; }
     s.undo = r.undo;
     ui.sfx('zip');
-    say(`並べ替え：${SORT_MODES[s.mode][0]}順  使用 ${r.before}行 → ${r.after}行`, 'good');
+    say(`並べ替え：${SORT_MODES[s.mode][0]}順  使用 ${r.before}行 → ${r.after}行${stowed ? ` ・ ${stowed} 点をボックスに収納` : ''}`, 'good');
     ui.changed();
     return true;
   }
