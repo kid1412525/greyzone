@@ -275,7 +275,6 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .gz-scav-badge { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; gap: 10px; align-items: center; padding: 3px 12px; background: rgba(10, 12, 10, .62); border: 1px solid rgba(143, 191, 95, .35); font: 11px/1.4 system-ui, sans-serif; color: #c9c8bb; letter-spacing: .04em; }
 .gz-scav-badge b { color: #b9d68f; } .gz-scav-badge b em { font-style: normal; font-size: 9px; color: #8f9285; margin-left: 4px; letter-spacing: .18em; }
 .gz-scav-badge .ok { color: #8fd36a; } .gz-scav-badge .bad { color: #e0705f; }
-.gz-scav-on .gz-panel-secure { display: none; }   /* scav runs carry no secure pouch */
 
 /* ---- squad HUD: member bars, order keys, radio line, name tags (src/squad.js) ---- */
 .h-squad { position: absolute; left: 22px; top: 34%; width: 196px; font-size: 12px; pointer-events: none; }

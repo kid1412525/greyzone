@@ -213,7 +213,7 @@ export function startScavRun(game, mapId) {
     const kit = makeScavKit(s.karma);
     for (const sl of SLOTS) P.equip[sl] = kit.equip[sl] || null;
     P.pockets = kit.pockets;
-    P.secure = new Grid(0, 0);                                   // no secure pouch: death loses the whole kit
+    // the real secure pouch (金庫) stays usable on scav runs: what you put in it is kept even if the scav dies
     s.runs++;
     s.readyAt = Date.now() + nextCooldown(s);
     game.scavRun = {
@@ -391,7 +391,7 @@ export function scavSettle(game, status) {
     if (status === 'survived') {
       s.survived++;
       s.karma = clamp(s.karma + 0.5, -10, 10);
-      const items = [...SLOTS.map((sl) => P.equip[sl]).filter(Boolean), ...P.pockets.items, ...P.secure.items];
+      const items = [...SLOTS.map((sl) => P.equip[sl]).filter(Boolean), ...P.pockets.items];   // secure pouch contents simply stay in it
       for (const it of items) {
         it.x = 0; it.y = 0; it.rot = false;
         res.moved.push(it);
