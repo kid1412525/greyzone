@@ -712,7 +712,7 @@ export class InventoryUI {
     if (info.hidden) {
       this.tt.innerHTML = `<div class="gz-tt-head"><div class="gz-tt-name">未確認のアイテム</div><div class="gz-tt-type">捜索中<em>UNSEARCHED</em></div></div>`;
     } else {
-      this.tt.innerHTML = tooltipHTML(info.item, { sell: this.view === 'trader' && this.mode === 'stash' })
+      this.tt.innerHTML = tooltipHTML(info.item, { sell: this.mode === 'stash' })
         + (this.outsideRig(info.item, info.grid) ? `<div class="gz-tt-rigwarn">リグ外 — レイド中はリグに移さないと${def(info.item).type === 'ammo' ? '装填' : '使用'}できない<em>MOVE TO RIG TO USE</em></div>` : '');
       this.sfx('uiHover');
     }
@@ -1422,7 +1422,7 @@ export class InventoryUI {
   }
 
   sellItem(it, tid = null) {
-    if (!(this.mode === 'stash' && this.view === 'trader')) return;
+    if (this.mode !== 'stash') return;   // trader tab or the stash on the loadout tab (right-click → 売却)
     if (unsellable(it)) { this.sfx('uiClick'); toast(`${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
     const from = this.locate(it);
     if (!from) return;
@@ -1712,7 +1712,7 @@ export class InventoryUI {
     if (loc?.grid && it.grid && !this.uidMap.get(it.uid)?.hidden) add('開く', 'OPEN', () => openBoxTab(this, it) || openContainer(this, it), { value: `${it.grid.items.length}点` });   // case-view.js
     if (this.mode === 'stash' && loc?.grid) { const bl = boxMenuLabel(this, it); if (bl) add(bl[0], bl[1], () => boxQuickMove(this, it, toast), { value: bl[2] }); }   // stash boxes (Ctrl+click)
     if (d.stack && it.count > 1 && loc?.grid) add('分割', 'SPLIT', () => this.splitStack(it), { value: `${Math.floor(it.count / 2)}` });
-    if (this.mode === 'stash' && this.view === 'trader' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(it, this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
+    if (this.mode === 'stash' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(it, this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
     if (this.mode === 'stash') {   // armor repair (src/repair.js): costs money, lowers the max durability a little
       const q = repairQuote(it);
       if (q) add(`修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });

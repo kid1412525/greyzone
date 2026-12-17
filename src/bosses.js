@@ -659,10 +659,10 @@ export class BossDirector {
       escorts.push(e);
     }
     const S = new Squad(this, d, boss, escorts);
-    const R = opts.leash ?? d.leash ?? 30;
+    const R = opts.leash ?? d.leash ?? 18;   // territory radius (m) — kept tight so bosses stay in their area
     S.zone = { x: boss.pos.x, z: boss.pos.z, y: boss.pos.y, r: R };   // territory shown on the map / compass
     boss.leash = { x: S.zone.x, z: S.zone.z, r: R };                    // bots.js: never leave the territory
-    for (const e of escorts) e.leash = { x: S.zone.x, z: S.zone.z, r: R + 4 };
+    for (const e of escorts) e.leash = { x: S.zone.x, z: S.zone.z, r: R + 3 };
     this.squads.push(S);
     d.onSpawn?.(S);
     return S;

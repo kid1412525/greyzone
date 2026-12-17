@@ -31,3 +31,18 @@ export function giveStarterBox(profile) {
     return msg;
   } catch (e) { return null; }   // storage unavailable
 }
+
+/** One-time starter key holder (カードホルダー 2×2 = 4 keys) for every profile. Toast message or null. */
+export function giveStarterHolder(profile) {
+  const F = 'greyzone_gift_holder1', id = 'kcase_holder';
+  try {
+    if (!profile || localStorage.getItem(F) || !ITEMS[id]) return null;
+    const it = newItem(id);
+    let msg;
+    if (profile.stash.autoAdd(it)) msg = `${ITEMS[id].name}（鍵4枚）を受け取った（倉庫に配置）`;
+    else { mailPush(profile, it, 'gift'); msg = `${ITEMS[id].name} を受け取った（郵便受けへ）`; }
+    profile.save();
+    localStorage.setItem(F, '1');
+    return msg;
+  } catch (e) { return null; }
+}
