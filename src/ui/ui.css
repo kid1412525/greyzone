@@ -2058,3 +2058,6 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-kit-r b { font-family: var(--gz-mono); font-size: 11px; color: var(--gz-amber-2); }
 .gz-kit-r small { font-size: 8.5px; color: #d0705a; }
 .gz-kit-note { font-size: 9px; color: var(--gz-dim); margin-top: 2px; }
+
+/* stash box tabs: keep the panel exactly as wide as the main stash (no shift when switching tabs) */
+.gz-sbt-body { min-width: calc(var(--mainw, 10) * var(--cell) + 16px); }

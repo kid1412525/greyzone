@@ -93,9 +93,10 @@ export function stashPanelHTML(ui, panel, toolsHTML) {
       <button class="gz-sbt-back" data-sbtab="" title="倉庫に戻る">倉庫へ<em>BACK</em></button>
     </div>`;
   }
-  const body = `<div class="gz-sbt-wrap">${rail}<div class="gz-sbt-body">${head}${toolsHTML}<div class="gz-scroll" data-scroll="stash${box ? '-' + box.uid : ''}">${ui.gridHTML('stash', g)}</div></div></div>`;
+  head = '';   // layout stays identical to the main stash: box info lives in the panel header line instead
+  const body = `<div class="gz-sbt-wrap">${rail}<div class="gz-sbt-body" style="--mainw:${p.stash.w}">${head}${toolsHTML}<div class="gz-scroll" data-scroll="stash${box ? '-' + box.uid : ''}">${ui.gridHTML('stash', g)}</div></div></div>`;
   const extra = box
-    ? `${g.items.length} ITEMS · ₵ ${fmt(g.value())}`
+    ? `${esc((BOX_ACCEPT[def(box).accept] || BOX_ACCEPT.any)[0])} · ${usedCells(box.grid)} / ${def(box).gw * def(box).gh}マス · ₵ ${fmt(g.value())}`
     : `${p.stash.items.length} ITEMS · ₵ ${fmt(p.stash.value())}`;
   return panel(box ? `倉庫 — ${esc(def(box).short)}` : '倉庫', box ? 'STASH · BOX' : 'STASH', body, { extra, cls: `gz-panel-stash${rail ? ' gz-has-rail' : ''}` });
 }
