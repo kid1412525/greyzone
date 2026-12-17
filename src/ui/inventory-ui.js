@@ -1175,6 +1175,7 @@ export class InventoryUI {
 
   /** Non-empty backpacks may only live in the stash or a loot container; never inside their own grid. */
   allowedIn(grid, it) {
+    if (this.mode === 'stash' && this.isStoredBagGrid(grid)) return false;   // lobby: bags / rigs lying in the stash take nothing in
     const kind = gridKind(this.profile, grid, this.loot?.grid);
     const raidBag = this.raidBagNest(kind, it);
     if (it.grid) {
@@ -1184,6 +1185,14 @@ export class InventoryUI {
     return raidBag || nestAllowed(kind, it);   // no bag-in-bag (container-rules.js) — except in a backpack during a raid
   }
 
+  /** Is `grid` the inside of a bag / rig that lies in the stash (or a stash box), i.e. not worn? */
+  isStoredBagGrid(grid) {
+    const p = this.profile;
+    if (!grid || grid === p.stash || grid === p.equip.backpack?.grid || grid === p.equip.rig?.grid) return false;
+    for (const g of stashGrids(p)) for (const o of g.items) if (o.grid === grid && ['backpack', 'rig'].includes(def(o).type)) return true;
+    return false;
+  }
+
   /** During a raid, bags and rigs (even full ones) may be packed into a backpack (unpacked to the stash after the raid). */
   raidBagNest(kind, it) {
     return this.mode === 'raid' && kind === 'backpack' && ['backpack', 'rig'].includes(def(it).type);
@@ -1191,6 +1200,7 @@ export class InventoryUI {
 
   /** Why `it` may not go into `grid` (nesting rule), or null. */
   nestWhy(grid, it) {
+    if (this.mode === 'stash' && this.isStoredBagGrid(grid)) return '倉庫に置いたバッグ・リグには入れられない（装備してから入れる）';
     if (grid && this.raidBagNest(gridKind(this.profile, grid, this.loot?.grid), it)) return null;
     return grid ? nestReason(gridKind(this.profile, grid, this.loot?.grid), it) : null;
   }

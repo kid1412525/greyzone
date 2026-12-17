@@ -2100,3 +2100,9 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 /* ---- multi-select (Ctrl+click / Ctrl+drag) ---- */
 .gz-item.gz-sel { outline: 2px solid #f0c040; outline-offset: -2px; box-shadow: inset 0 0 0 999px rgba(240, 192, 64, 0.16); }
 .gz-marquee { position: fixed; border: 1px dashed #f0c040; background: rgba(240, 192, 64, 0.08); pointer-events: none; z-index: 60; }
+/* price label above the count / uses badge on small tiles (keys, ammo, meds) */
+.gz-sellp.gz-sellp-up { left: auto; right: 3px; bottom: 14px; }
+/* ammo: the level colour (Lv1 white · Lv2 green · Lv3 blue · Lv4 purple · Lv5 orange) frames the whole tile */
+.gz-rar.gz-rar-ammo { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rar) 85%, transparent), inset 0 0 12px color-mix(in srgb, var(--rar) 22%, transparent); }
+.gz-rar.gz-rar-ammo::after { height: 3px; background: var(--rar); opacity: 0.9; }
+.tr-lv { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 2px; color: #111; font-style: normal; font-size: 10px; font-weight: 700; vertical-align: 1px; }

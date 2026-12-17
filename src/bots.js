@@ -141,7 +141,7 @@ export class Bot {
     this.armor = aid ? newItem(aid, { dur: Math.round(ITEMS[aid].maxDur * rand(0.6, 1)) }) : null;
     this.helmet = hid ? newItem(hid, { dur: Math.round(ITEMS[hid].maxDur * rand(0.6, 1)) }) : null;
     // chest rig with spare ammo (lootable)
-    const rigChance = this.faction === 'pmc' ? 0.9 : this.kind === 'drifter' ? 0.25 : 0.8;
+    const rigChance = 1;   // every enemy wears a rig (its contents show as 「リグの中身」 on the corpse)
     this.rig = null;
     if (Math.random() < rigChance) {
       const rid = this.kind === 'drifter' ? wpick([['rig_belt', 3], ['rig_chest', 1], ['rig_harness', 1.5], ['rig_panel', 0.7]]) : wpick([['rig_chest', 3], ['rig_tac', 2], ['rig_armored', 1], ['rig_assault', 1.2], ['rig_light', 0.8], ['rig_panel', 0.6], ['rig_bulwark', 0.3]]);

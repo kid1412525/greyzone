@@ -284,12 +284,12 @@ export class Player {
     const have = (id) => findSupplyMed(prof, (d, it) => it.id === id, this.game);
     const blacked = Object.values(H.parts).some((p) => p.hp <= 0);
     const limbPain = (H.blacked('legL') || H.blacked('legR') || H.blacked('armL') || H.blacked('armR')) && !(H.painkiller > 0);
-    const damaged = H.total < H.max - 0.5;
+    const damaged = Object.values(H.parts).some((p) => p.hp > 0 && p.hp < p.max - 0.5);   // HP a medkit can still restore
     const plan = [];
     if (H.bleeding) plan.push('m_band', 'm_kit');            // stop the bleeding first
+    if (damaged) plan.push('m_kit');                         // then HP first (before painkillers / surgery)
     if (limbPain) plan.push('m_pain');                       // fast relief so you can move / aim
     if (blacked) plan.push('m_surg');                        // restore destroyed parts
-    if (damaged) plan.push('m_kit');                         // top up HP
     plan.push(...fxAutoPlan(this));                          // med-fx.js: sensory debuffs / last-resort cleanse
     if (!plan.length) { this.toast('治療の必要がない'); return; }
     for (const id of plan) {

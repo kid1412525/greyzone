@@ -6,7 +6,7 @@
 // ============================================================
 import { ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
-import { rarityColor } from '../rarity.js';
+import { rarityColor, rarityOf, ammoLv } from '../rarity.js';
 import { itemIcon } from './icons.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { marketTagHTML, mountMarketPanel } from '../market.js';
@@ -169,7 +169,8 @@ function renderCatalog(h) {
     `<button class="gz-cat-tab${h.cat === k ? ' gz-active' : ''}" data-tr-cat="${k}">${jp}<em>${en}</em></button>`).join('');
   const scroll = listEl.scrollTop;
   listEl.innerHTML = cats.filter(([k]) => h.cat === 'all' || h.cat === k).map(([k, jp, en]) => {
-    const rows = ids.filter((id) => catOf(ITEMS[id]) === k).map((id) => {
+    const isA = (id) => ITEMS[id].type === 'ammo';
+    const rows = ids.filter((id) => catOf(ITEMS[id]) === k).sort((a, b) => (isA(a) && isA(b) ? String(ITEMS[a].caliber).localeCompare(String(ITEMS[b].caliber)) || rarityOf(a) - rarityOf(b) : 0)).map((id) => {   // ammo: per caliber, Lv1 → Lv5 top to bottom
       const d = ITEMS[id], o = offerFor(tid, id, p), n = buyCount(d), price = o.unit * n;
       const best = bestOffer(id, p);
       const alt = best && !best.locked && best.tid !== tid && best.unit < o.unit ? `<small class="tr-alt" title="${esc(TRADER[best.tid].name)}の方が安い">最安 ${esc(TRADER[best.tid].short)} ₵ ${fmt(best.unit * n)}</small>` : '';
@@ -178,9 +179,9 @@ function renderCatalog(h) {
         : o.lockLL ? `<button class="gz-btn tr-llbtn" disabled title="${esc(TRADER[tid].short)}の信頼度 LL${o.needLL} で解放">LL${o.needLL} 解放</button>`
         : owned ? '<button class="gz-btn" disabled>所持済 OWNED</button>'
         : `<button class="gz-btn" data-tr-buy-btn="${id}">購入 BUY</button>`;
-      return `<div class="gz-cat-row tr-row${price > money ? ' gz-poor' : ''}${o.locked ? ' gz-cat-locked' : ''}" data-tr-buy="${id}" data-price="${price}" style="--tint:${rarityColor(d)}">
+      return `<div class="gz-cat-row tr-row${price > money ? ' gz-poor' : ''}${o.locked ? ' gz-cat-locked' : ''}" data-tr-buy="${id}" data-price="${price}" style="--tint:${rarityColor(d)}${d.type === 'ammo' ? `;border-left:4px solid ${rarityColor(d)}` : ''}">
         <div class="gz-cat-icon">${itemIcon(d)}${o.needLL > 1 ? `<b class="tr-row-ll">LL${o.needLL}</b>` : ''}</div>
-        <div class="gz-cat-name"><b>${esc(d.name)}${n > 1 ? ` <small style="color:var(--gz-dim)">×${n}</small>` : ''}</b><span>${keyStats(d)}</span></div>
+        <div class="gz-cat-name"><b>${d.type === 'ammo' ? `<i class="tr-lv" style="background:${rarityColor(d)}">Lv${ammoLv(d)}</i>` : ''}${esc(d.name)}${n > 1 ? ` <small style="color:var(--gz-dim)">×${n}</small>` : ''}</b><span>${keyStats(d)}</span></div>
         <div class="gz-cat-price">${marketTagHTML(id, { compact: true })}₵ ${fmt(price)}${n > 1 ? `<small>₵ ${fmt(o.unit)} / 発</small>` : `<small>${d.w}×${d.h}</small>`}${alt}</div>
         ${btn}
       </div>`;

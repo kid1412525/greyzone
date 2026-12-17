@@ -4,7 +4,8 @@
 // ============================================================
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { pouchesOf } from './container-rules.js';
-import { marketSellDelta } from './market.js';   // daily market swings for loot sell prices
+import { marketSellDelta } from './market.js';
+import { rarityOf } from './rarity.js';   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -388,7 +389,7 @@ export function carriedAmmoTypes(profile, caliber) {
     const d = def(it);
     if (d.type === 'ammo' && d.caliber === caliber) m.set(it.id, (m.get(it.id) || 0) + it.count);
   }
-  return [...m.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+  return [...m.entries()].sort((a, b) => rarityOf(a[0]) - rarityOf(b[0]) || b[1] - a[1]).map((e) => e[0]);   // by level: Lv1 (white) first = top of the R wheel
 }
 
 /** Remove up to n rounds of ammoId from carried grids. Returns number taken. */

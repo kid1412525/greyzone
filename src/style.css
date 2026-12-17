@@ -374,3 +374,8 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-laser em { font-style: normal; font-size: 9px; letter-spacing: .3em; color: #ffb0a0; margin-left: 8px; }
 .h-laser span { display: block; font-size: 11px; color: #f2d6cf; margin-top: 1px; }
 @keyframes h-laser-blink { 50% { border-color: rgba(255,60,40,.25); } }
+/* ammo level colour in the R wheel / HUD */
+.h-rad-o[style*="--lv"] { border-left: 4px solid var(--lv) !important; }
+.h-rad-o[style*="--lv"] b { color: var(--lv); }
+.h-rad-o .h-lv { display: inline-block; margin-right: 4px; padding: 0 4px; border-radius: 2px; background: var(--lv); color: #111; font-size: 10px; font-weight: 700; }
+.h-wmode .h-lvname { font-weight: 700; }

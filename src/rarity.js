@@ -63,13 +63,13 @@ export const raritySpinPeriod = (x) => [0.7, 0.8, 1.05, 1.3, 1.6][rarityOf(x)];
 /** Accent overlay for an item tile (empty for common). */
 export function rarityAccentHTML(x) {
   const t = rarityOf(x);
-  return t ? `<i class="gz-rar gz-rar-${t}" style="--rar:${RARITY[t].color}"></i>` : '';
+  return t || isAmmo(x) ? `<i class="gz-rar gz-rar-${t}${isAmmo(x) ? ' gz-rar-ammo' : ''}" style="--rar:${tierColor(x)}"></i>` : '';
 }
 
 /** Tier label for tooltips. */
 export function rarityTagHTML(x) {
   const t = rarityOf(x), r = RARITY[t];
-  return `<b class="gz-rar-tag gz-rar-${t}" style="--rar:${r.color}">${r.name}<em>${r.en}</em></b>`;
+  return `<b class="gz-rar-tag gz-rar-${t}" style="--rar:${tierColor(x)}">${isAmmo(x) ? `Lv${t + 1} ` : ''}${r.name}<em>${r.en}</em></b>`;
 }
 
 /** Sound cue when an item of this tier is revealed (rare+ only); returns [name, opts] or null. */
@@ -83,7 +83,13 @@ export function rarityRevealSfx(x) {
 }
 
 /** Tile tint for an item = its rarity colour (requested: item colour follows rarity). */
-export const rarityColor = (x) => RARITY[rarityOf(x)].color;
+export const AMMO_WHITE = '#ecebe3';
+const isAmmo = (x) => resolve(x)?.type === 'ammo';
+/** Tier colour; ammo uses white for Lv1 (white → green → blue → purple → orange). */
+export const tierColor = (x) => { const t = rarityOf(x); return t === 0 && isAmmo(x) ? AMMO_WHITE : RARITY[t].color; };
+/** Ammo level label: Lv1 … Lv5. */
+export const ammoLv = (x) => rarityOf(x) + 1;
+export const rarityColor = (x) => tierColor(x);
 
 // ------------------------------------------------------------ size rule (requested by the player)
 // Top-rarity (legendary) loot is bulky: it always occupies 2×3 or 3×3. Every other loot item

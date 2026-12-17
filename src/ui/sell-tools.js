@@ -64,7 +64,8 @@ export function markSellUI(ui) {
       const t = def(it)?.type;
       if (t === 'box' || t === 'cash') return;
       const v = offerOf(ui, it)?.price || 0;
-      if (v > 0) el.insertAdjacentHTML('beforeend', `<div class="gz-sellp" title="売却額 ₵ ${fmt(v)}">₵${shortYen(v)}</div>`);
+      const up = el.querySelector('.gz-ibadge') && def(it).w * def(it).h <= 2;   // small tile with a count / uses badge → price goes one line up, so they don't overlap
+      if (v > 0) el.insertAdjacentHTML('beforeend', `<div class="gz-sellp${up ? ' gz-sellp-up' : ''}" title="売却額 ₵ ${fmt(v)}">₵${shortYen(v)}</div>`);
     });
   }
   const btn = root.querySelector('[data-sell-bulk]');

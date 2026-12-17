@@ -1,5 +1,6 @@
 // In-raid HUD (DOM). Everything lives inside #hud.
 import { def, ITEMS } from './items.js';
+import { tierColor, ammoLv } from './rarity.js';
 import { PARTS, PART_LABEL } from './combat.js';
 import { fmtTime, clamp } from './utils.js';
 import { toast } from './ui/inventory-ui.js';
@@ -66,8 +67,9 @@ export class HUD {
       const x = Math.sin(ang) * R, y = -Math.cos(ang) * R;
       const body = med
         ? `<b>${a.short || a.name}</b><span>${(a.desc || '').slice(0, 18)}</span><i>${o.n}${a.uses > 1 ? ' 回分' : ' 個'}</i>`
-        : `<b>${a.short || a.name}</b><span>DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}${a.tag ? ` · ${a.tag}` : ''}</span><i>${o.n} 発${o.id === loaded ? ' · 装填中' : ''}</i>`;
-      return `<div class="h-rad-o${o.id === loaded ? ' cur' : ''}" data-i="${i}" style="transform:translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px))">${body}</div>`;
+        : `<b><i class="h-lv" style="--lv:${tierColor(o.id)}">Lv${ammoLv(o.id)}</i>${a.short || a.name}</b><span>DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}${a.tag ? ` · ${a.tag}` : ''}</span><i>${o.n} 発${o.id === loaded ? ' · 装填中' : ''}</i>`;
+      const lv = med ? '' : `;--lv:${tierColor(o.id)}`;
+      return `<div class="h-rad-o${o.id === loaded ? ' cur' : ''}" data-i="${i}" style="transform:translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px))${lv}">${body}</div>`;
     }).join('');
     el.classList.add('on');
     this.radialSel(sel);
@@ -99,7 +101,7 @@ export class HUD {
     const d = wstats(it);
     this.el.wname.textContent = d.short || d.name;
     if (d.cls === 'melee') { this.el.wmode.textContent = d.chop ? '左:斬撃 · 右:叩き割り' : '左:斬撃 · 右:刺突'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; return; }
-    this.el.wmode.textContent = `${MODE[it.mode || d.modes[0]]} · ${ITEMS[it.ammoType]?.short || ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`;
+    { const am = ITEMS[it.ammoType]; const h = `${MODE[it.mode || d.modes[0]]} · ${am ? `<span class="h-lvname" style="color:${tierColor(it.ammoType)}">Lv${ammoLv(it.ammoType)} ${am.short || am.name}</span>` : ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`; if (h !== this._wmodeH) { this._wmodeH = h; this.el.wmode.innerHTML = h; }; }   // ammo name in its level colour
   }
 
   hitMarker(pen) {
