@@ -212,7 +212,7 @@ export class Bot {
       const tp = e.chestPos(_v2);
       const dx = tp.x - eye.x, dy = tp.y - eye.y, dz = tp.z - eye.z;
       const dist = Math.hypot(dx, dy, dz);
-      let range = this.K.view;
+      let range = this.K.view * (this.K.boss ? 1 : 0.65);   // regular enemies spot you from a shorter distance
       if (e.crouchAmount > 0.5) range *= 0.7;
       if (e.proneK > 0.5) range *= 0.6;   // prone: much harder to spot (stance.js)
       range *= mgr.game.weather ? mgr.game.weather.visionFactor(e, this) : (mgr.game.night ? 0.6 : 1);   // light & fog (src/weather.js)

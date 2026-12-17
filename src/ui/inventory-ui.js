@@ -352,6 +352,7 @@ export class InventoryUI {
     if (view) this.view = view;
     this._open = true;
     this._enter = true;
+    this.lastPointer = { x: -9999, y: -9999 };   // stale cursor from the last session must not make F move an old item
     this.search = null;
     this.healthT = 0;
 
@@ -367,7 +368,7 @@ export class InventoryUI {
     this.root.addEventListener('pointerdown', (e) => this.onDown(e), sig);
     this.root.addEventListener('contextmenu', (e) => this.onContext(e), sig);
     this.root.addEventListener('dblclick', (e) => this.onDbl(e), sig);
-    this.root.addEventListener('pointerover', (e) => this.onOver(e), sig);
+    this.root.addEventListener('pointerover', (e) => { this.lastPointer.x = e.clientX; this.lastPointer.y = e.clientY; this.onOver(e); }, sig);
     this.root.addEventListener('pointerleave', () => this.hideTip(), sig);
     window.addEventListener('pointermove', (e) => this.onMove(e), sig);
     window.addEventListener('pointerup', (e) => this.onUp(e), sig);
