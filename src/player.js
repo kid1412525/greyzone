@@ -768,6 +768,7 @@ export class Player {
       const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo === 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
       const [dmg, pen] = (heavy ? md.stab : md.slash) || (heavy ? [70, 16] : [38, 10]);
       const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
+      if (best.part === 'head') { res.dmg = b.K?.boss ? res.dmg * 3 : 9999; res.penetrated = true; res.protectedBy = null; }   // knife to the head: one-hit kill (bosses take ×3)
       const p = eye.clone().addScaledVector(best.dir, best.t);
       if (res.protectedBy && !res.penetrated) { g.effects.armorSpark(p); g.audio.sfx('impact_armor', { pos: p }); }
       else { g.effects.blood(p, best.dir, heavy ? 1.6 : 1.1); g.audio.sfx('knife_hit', { pos: p, pitch: md.chop ? 0.75 : 1 }); }

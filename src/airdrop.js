@@ -33,7 +33,7 @@ LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
     ['a_84ap', 3, [10, 30]], ['a_84m', 1.5, [6, 16]], ['a_762m', 2, [10, 30]], ['a_68fmj', 1.5, [10, 30]], ['a_68hyb', 0.4, [6, 16]], ['a_556m', 2.5, [20, 50]], ['a_762ap', 3, [20, 40]], ['a_556ap', 3, [30, 60]], ['a_12sabot', 2, [8, 16]], ['a_11sc', 1.5, [10, 24]],
     ['m_surg', 3], ['m_stim2', 3], ['m_clear2', 2], ['m_kit', 3],
     ['md_12x', 1], ['md_16x', 0.6], ['md_lpvo6', 1.5], ['md_supp762', 1.5], ['md_supp84', 1.2], ['md_drum556', 1.5],
-    ['l_gpu', 1.5], ['l_optic', 1], ['l_cmdkey', 0.6], ['l_scanner', 1.5], ['l_docs', 2], ['l_radio', 2],
+    ['l_gpu', 1.5], ['l_paint', 0.3], ['l_statue', 0.2], ['l_optic', 1], ['l_cmdkey', 0.6], ['l_scanner', 1.5], ['l_docs', 2], ['l_radio', 2],
     ['t_frag', 2], ['cash', 2, [20000, 80000]],
   ],
 };

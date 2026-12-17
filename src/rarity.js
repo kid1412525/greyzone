@@ -95,7 +95,8 @@ export function applyRaritySizes() {
   for (const d of Object.values(ITEMS)) {
     if (!d || SIZE_EXEMPT.has(d.type) || d.keepSize) continue;
     const t = rarityOf(d);
-    if (t === 4) {
+    if (d.bulky) continue;   // paintings etc. keep their own big footprint
+    if (false) {   // (old rule "every legendary is 2×3 / 3×3" removed: player wants e.g. the GPU back at 2 cells)
       if ((d.w === 3 && d.h === 3) || (d.w === 2 && d.h === 3) || (d.w === 3 && d.h === 2)) continue;
       const area = d.w * d.h;
       if (area >= 2) { d.w = 3; d.h = 3; } else { d.w = 2; d.h = 3; }
