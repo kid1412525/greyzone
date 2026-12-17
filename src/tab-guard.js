@@ -1,0 +1,26 @@
+// Ctrl is crouch, so Ctrl+W (crouch-walk) would close the browser tab.
+//  - During a raid: closing / reloading the tab asks for confirmation (beforeunload).
+//  - In full screen (button in 設定, or the game's own fullscreen): the Keyboard Lock API captures
+//    Ctrl+W / Ctrl+T / Ctrl+N etc. so they reach the game instead of the browser (Chrome / Edge).
+export function installTabGuard(game) {
+  window.addEventListener('beforeunload', (e) => {
+    if (game.state === 'raid' || game.state === 'dying') { e.preventDefault(); e.returnValue = ''; }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    try {
+      if (document.fullscreenElement) navigator.keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN', 'KeyQ', 'KeyR', 'Tab']).catch(() => {});
+      else navigator.keyboard?.unlock?.();
+    } catch (e) { /* unsupported */ }
+  });
+}
+
+export async function enterFullscreen() {
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); return true; } catch (e) { return false; }
+}
+
+export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">全画面中は Ctrl+W などでタブが閉じない（Chrome / Edge）。Esc で解除</small></label>
+  <div style="display:flex;gap:8px"><button class="gz-btn" data-fullscreen>全画面にする<em>FULLSCREEN</em></button></div></div>`;
+
+export function bindFullscreen(el) {
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-fullscreen]')) enterFullscreen(); });
+}

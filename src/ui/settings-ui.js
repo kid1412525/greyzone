@@ -1,3 +1,4 @@
+import { fullscreenHTML, bindFullscreen } from '../tab-guard.js';
 // ============================================================
 // GREYZONE — extra settings panels for the hideout 設定 tab:
 // aim (ADS sensitivity, invert Y, FOV), audio (SFX / music) and key bindings.
@@ -99,6 +100,7 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
   const wrap = document.createElement('div');
   wrap.innerHTML = panelHTML(game);
   const el = wrap.firstElementChild;
+  { const fs = document.createElement('div'); fs.innerHTML = fullscreenHTML(); el.append(...fs.childNodes); bindFullscreen(el); }   // full screen = Ctrl+W can't close the tab
   { const sv = document.createElement('div'); sv.innerHTML = saveTransferHTML(); el.append(...sv.childNodes); bindSaveTransfer(el, game); }   // セーブの書き出し / 読み込み
   if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
   const kb = el.querySelector('[data-kb]');

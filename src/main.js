@@ -38,7 +38,8 @@ import { repairProfileGrids } from './grid-fix.js';
 import { fixNesting } from './rig-supply.js';
 import { giveStarterBox, giveStarterHolder } from './stash-box-gift.js';
 import { stashGrids } from './stash-box.js';
-import { perfInit, perfTick } from './perf-guard.js';   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
+import { perfInit, perfTick } from './perf-guard.js';
+import { installTabGuard } from './tab-guard.js';   // Ctrl+W protection   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
 import { BossDirector } from './bosses.js';
@@ -140,6 +141,7 @@ class Game {
     r.toneMappingExposure = 1.05;
     this.renderer = r;
     perfInit(this);
+    installTabGuard(this);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 1200);
@@ -173,7 +175,7 @@ class Game {
 
     this.inv = new InventoryUI(document.getElementById('inv-root'), {
       audio: this.audio,
-      onUse: (it, grid) => this.player.useMed(it, grid),
+      onUse: (it, grid, anyGrid) => this.player.useMed(it, grid, anyGrid),
       onChange: () => this.onInvChange(),
       getHealth: () => this.player.health.toUI(),
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),

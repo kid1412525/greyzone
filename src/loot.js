@@ -48,24 +48,84 @@ const SIZE = {
   jacket: [0.7, 0.18, 0.5], safe: [0.7, 0.8, 0.65], computer: [0.22, 0.48, 0.5], filing: [0.55, 1.3, 0.6], military: [1.1, 0.55, 0.6],
 };
 
+// A hinged part: pivot group at (x,y,z); the mesh hangs off it. open() animates pivot.rotation / position.
+function hinge(g, x, y, z) { const p = new THREE.Group(); p.position.set(x, y, z); g.add(p); return p; }
+const INSIDE = new THREE.MeshStandardMaterial({ color: '#141412', roughness: 1 });
+
 function model(type) {
   const m = mats(), g = new THREE.Group();
   const [w, h, d] = SIZE[type];
+  const opens = [];   // { o: Object3D, rx?, ry?, dz?, dy? } applied when the container is opened
+  const lidBox = (mat, lt, rim = 0) => {   // body + lid hinged on the back top edge
+    bx(g, mat, w, h - lt, d);
+    bx(g, INSIDE, w * 0.9, 0.01, d * 0.86, 0, h - lt - 0.004, 0);   // dark interior, seen once the lid is up
+    const p = hinge(g, 0, h - lt, -d / 2);
+    const lid = bx(p, rim ? m.olive : mat, w + rim, lt, d + rim, 0, 0, d / 2);
+    opens.push({ o: p, rx: -1.95 });
+    return p;
+  };
   switch (type) {
-    case 'crate': bx(g, m.wood, w, h, d); break;
-    case 'toolbox': bx(g, m.red, w, h * 0.8, d); bx(g, m.steel, w * 0.5, 0.05, 0.04, 0, h * 0.8, 0); break;
-    case 'medcase': bx(g, m.med, w, h, d); bx(g, m.grey, w * 0.3, 0.04, 0.05, 0, h, 0); break;
-    case 'weaponbox': bx(g, m.olive, w, h, d); bx(g, m.steel, 0.08, 0.06, 0.04, -w * 0.3, h * 0.6, d / 2); bx(g, m.steel, 0.08, 0.06, 0.04, w * 0.3, h * 0.6, d / 2); break;
+    case 'crate': lidBox(m.wood, 0.06); break;
+    case 'toolbox': { const p = lidBox(m.red, h * 0.25); bx(p, m.steel, w * 0.5, 0.05, 0.04, 0, h * 0.25, d / 2); break; }
+    case 'medcase': { const p = lidBox(m.med, h * 0.3); bx(p, m.grey, w * 0.3, 0.04, 0.05, 0, h * 0.3, d / 2); break; }
+    case 'weaponbox': { lidBox(m.olive, h * 0.35); bx(g, m.steel, 0.08, 0.06, 0.04, -w * 0.3, h * 0.45, d / 2); bx(g, m.steel, 0.08, 0.06, 0.04, w * 0.3, h * 0.45, d / 2); break; }
+    case 'military': lidBox(m.mil, 0.08, 0.04); break;
     case 'jacket': {
       const j = bx(g, m.cloth, w, h, d); j.rotation.y = 0.3;
-      const s = bx(g, m.cloth, 0.6, 0.12, 0.18, 0.1, 0.05, 0.25); s.rotation.y = -0.6; break;
+      const s2 = bx(g, m.cloth, 0.6, 0.12, 0.18, 0.1, 0.05, 0.25); s2.rotation.y = -0.6;
+      const flap = hinge(g, 0.05, h, 0.05); bx(flap, m.cloth, w * 0.55, 0.03, d * 0.5, 0, 0, 0); flap.rotation.y = 0.3;
+      opens.push({ o: flap, rx: -2.6 });              // jacket thrown open: front flap flipped over, pockets out
+      opens.push({ o: j, sy: 0.6 });
+      break;
     }
-    case 'safe': bx(g, m.steel, w, h, d); bx(g, m.gold, 0.12, 0.12, 0.04, 0.15, h * 0.5, d / 2); bx(g, m.grey, 0.04, 0.2, 0.04, -0.2, h * 0.4, d / 2); break;
-    case 'computer': bx(g, m.pc, w, h, d); bx(g, m.led, 0.02, 0.02, 0.01, 0.05, h * 0.85, d / 2 + 0.001); break;
-    case 'filing': bx(g, m.grey, w, h, d); for (let i = 0; i < 4; i++) bx(g, m.steel, 0.2, 0.03, 0.02, 0, 0.18 + i * 0.3, d / 2); break;
-    case 'military': bx(g, m.mil, w, h, d); bx(g, m.olive, w + 0.04, 0.06, d + 0.04, 0, h - 0.06, 0); break;
+    case 'safe': {
+      bx(g, m.steel, w, h, d * 0.9, 0, 0, -d * 0.05);
+      bx(g, INSIDE, w * 0.84, h * 0.8, 0.01, 0, h * 0.1, d * 0.4);
+      const p = hinge(g, -w / 2, 0, d / 2);           // door hinged on the left edge
+      bx(p, m.steel, w, h, d * 0.1, w / 2, 0, -d * 0.05);
+      bx(p, m.gold, 0.12, 0.12, 0.04, w / 2 + 0.15, h * 0.5, 0.02); bx(p, m.grey, 0.04, 0.2, 0.04, w / 2 - 0.2, h * 0.4, 0.02);
+      opens.push({ o: p, ry: -1.7 });
+      break;
+    }
+    case 'computer': {
+      bx(g, m.pc, w * 0.85, h, d, -w * 0.075, 0, 0);
+      bx(g, INSIDE, 0.01, h * 0.9, d * 0.9, w * 0.35, h * 0.05, 0);
+      const side = hinge(g, w / 2, 0, 0); bx(side, m.pc, w * 0.15, h, d, -w * 0.075, 0, 0);   // side panel pops off
+      opens.push({ o: side, dx: 0.22, rz: -0.35 });
+      bx(g, m.led, 0.02, 0.02, 0.01, 0.05, h * 0.85, d / 2 + 0.001);
+      break;
+    }
+    case 'filing': {
+      bx(g, m.grey, w, h, d);
+      for (let i = 0; i < 4; i++) {
+        const dr = hinge(g, 0, 0.1 + i * 0.3, 0);
+        bx(dr, m.grey, w * 0.92, 0.26, 0.04, 0, 0, d / 2 + 0.005); bx(dr, m.steel, 0.2, 0.03, 0.02, 0, 0.08, d / 2 + 0.03);
+        bx(dr, INSIDE, w * 0.86, 0.2, d * 0.6, 0, 0.01, d / 2 - d * 0.3);
+        if (i % 2 === 0) opens.push({ o: dr, dz: 0.28 + i * 0.03 });   // drawers pulled out
+      }
+      break;
+    }
   }
+  g.userData.opens = opens;
   return g;
+}
+
+/** Animate a container model to its searched (opened) look, or back (open=false). */
+function setOpened(g, open, instant = false) {
+  const list = g?.userData.opens; if (!list?.length) return;
+  for (const e of list) { const o = e.o; o.userData.base ??= { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; }
+  const t0 = performance.now(), dur = instant ? 0 : 380;
+  const step = () => {
+    const k0 = dur ? Math.min(1, (performance.now() - t0) / dur) : 1, k = open ? 1 - (1 - k0) ** 3 : 0;
+    for (const e of list) {
+      const o = e.o, b = o.userData.base;
+      o.rotation.set(b.r.x + (e.rx || 0) * k, b.r.y + (e.ry || 0) * k, b.r.z + (e.rz || 0) * k);
+      o.position.set(b.p.x + (e.dx || 0) * k, b.p.y + (e.dy || 0) * k, b.p.z + (e.dz || 0) * k);
+      o.scale.set(b.s.x, b.s.y * (e.sy ? 1 + (e.sy - 1) * k : 1), b.s.z);
+    }
+    if (k0 < 1) requestAnimationFrame(step);
+  };
+  step();
 }
 
 export class LootContainers {
@@ -82,15 +142,16 @@ export class LootContainers {
       if (h > 0.25) phys.addBox(l.x - hx, l.y, l.z - hz, l.x + hx, l.y + h, l.z + hz, l.type === 'crate' || l.type === 'jacket' ? 'wood' : 'metal', { noNav: h < 0.4 });
       this.list.push({
         kind: 'container', type: l.type, table: l.table, title: LOOT_TABLES[l.table || l.type].name, pos: new THREE.Vector3(l.x, l.y + h * 0.6, l.z),
-        grid: null, revealed: null, searchTime: l.type === 'safe' ? 1.6 : 1,
+        grid: null, revealed: null, searchTime: l.type === 'safe' ? 1.6 : 1, model: g,
       });
     }
   }
 
-  reset() { for (const c of this.list) { c.grid = null; c.revealed = null; } }
+  reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.opened = false; setOpened(c.model, false, true); } }
 
   prepare(c) {
     if (!c.grid) { c.grid = generateLoot(c.table || c.type); c.revealed = new Set(); }
+    if (!c.opened) { c.opened = true; setOpened(c.model, true); }   // lid up / door open / drawers out once searched
     return c;
   }
 }

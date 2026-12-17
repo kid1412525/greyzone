@@ -769,7 +769,7 @@ export class InventoryUI {
     if (!el) return;
     const info = this.uidMap.get(el.dataset.uid);
     if (!info || info.hidden) return;
-    if (this.mode === 'raid' && def(info.item).type === 'med') this.useMed(info.item);
+    if (this.mode === 'raid' && def(info.item).type === 'med') this.useMed(info.item, true);
     else if (def(info.item).type === 'weapon') this.quickLoad(info.item);
     else if (openBoxTab(this, info.item)) { /* stash box → its tab (stash-tabs.js) */ }
     else if (canOpenInfo(info)) openContainer(this, info.item);   // key case / stored bag → floating window
@@ -1356,6 +1356,21 @@ export class InventoryUI {
         }
       }
       if (stowKeyInCase(this, it, from)) return true;   // keys / keycards → a carried key case first
+      if (d.stack) {   // ammo / stackables: top up stacks you already carry (rig, pockets, bag) before taking a new cell
+        let topped = 0;
+        for (const g of carried) {
+          if (g === from.grid || !this.allowedIn(g, it)) continue;
+          for (const o of g.items) {
+            if (o === it || o.id !== it.id) continue;
+            const n = Math.min(d.stack - o.count, it.count);
+            if (n > 0) { o.count += n; it.count -= n; topped += n; }
+            if (it.count <= 0) break;
+          }
+          if (it.count <= 0) break;
+        }
+        if (it.count <= 0) { this.detach(it, from); return true; }
+        if (topped) this.changed();
+      }
       for (const g of carried) if (g !== from.grid && this.moveTo(it, from, () => this.atomicAdd(g, it))) return true;
       return false;
     };
@@ -1414,11 +1429,11 @@ export class InventoryUI {
     return true;
   }
 
-  useMed(it) {
+  useMed(it, anyGrid = false) {
     const from = this.locate(it);
     if (!from) return;
     let handled = false;
-    try { handled = !!this.opts.onUse?.(it, from.grid || null); } catch (e) { console.error(e); }
+    try { handled = !!this.opts.onUse?.(it, from.grid || null, anyGrid); } catch (e) { console.error(e); }
     if (handled) this.refresh();
   }
 
@@ -1687,7 +1702,7 @@ export class InventoryUI {
     const loc = this.locate(it);
     const entries = [];
     const add = (jp, en, fn, { disabled = false, danger = false, value = '' } = {}) => entries.push({ jp, en, fn, disabled, danger, value });
-    if (d.type === 'med' && this.mode === 'raid') add('使用', 'USE', () => this.useMed(it), this.outsideRig(it, loc?.grid) ? { disabled: true, value: 'リグに移す' } : {});
+    if (d.type === 'med' && this.mode === 'raid') add('使用', 'USE', () => this.useMed(it, true), this.outsideRig(it, loc?.grid) ? { value: 'リグ外' } : {});   // right-click: usable from any bag (hotkeys stay rig-only)
     if (d.type === 'weapon') {
       add('改造', 'MODDING', () => this.openGunsmith(it), { value: `⚙ ${modCount(it)}` });
       const ammo = this.availableAmmo(d.caliber);

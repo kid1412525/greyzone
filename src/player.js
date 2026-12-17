@@ -139,11 +139,11 @@ export class Player {
   }
 
   // -------------------------------------------------- meds
-  useMed(item, grid) {
+  useMed(item, grid, anyGrid = false) {
     if (this.dead || this.med) return false;
     const d = wstats(item);
     if (d.type !== 'med') return false;
-    if (grid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグに入れた医薬品しか使えない — リグに移す', 'warn'); this.game.audio.sfx('empty_click'); return false; }
+    if (grid && !anyGrid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグに入れた医薬品しか使えない — リグに移す', 'warn'); this.game.audio.sfx('empty_click'); return false; }
     const H = this.health;
     const anyDamaged = H.total < H.max - 0.5;
     if (d.id === 'm_band' || item.id === 'm_band') { if (!H.bleeding) { this.toast('出血していない'); return false; } }
