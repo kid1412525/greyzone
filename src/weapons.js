@@ -555,7 +555,7 @@ function armHand(pose) {
 // left-hand rest [x, y, z] on the handguard per kind (gun space)
 const LHAND_AT = { smg: [0, 0.05, -0.27], pdw: [0, 0.05, -0.2], rifle: [0, 0.05, -0.33], battle: [0, 0.052, -0.38], lmg: [0, 0.05, -0.36],
   shotgun: [0, 0.035, -0.33], autoshot: [0, 0.05, -0.34], dmr: [0, 0.05, -0.4], sniper: [0, 0.045, -0.4] };
-const LFREE_AT = [-0.3, -0.17, 0.02];   // relaxed left fist for melee: low at the left screen edge (holder space)
+const LFREE_AT = [-0.36, -0.03, 0.0];   // relaxed left fist for melee: low at the left screen edge (holder space)
 /** Swap the box arms for GLB hands on the current gun (call after applyMods). Falls back silently if the GLBs are missing. */
 function dressArms(vm) {
   const A = vm.arms, G = vm.gun, k = vm.kind;
@@ -582,16 +582,16 @@ function dressArms(vm) {
   A.rightHand = rh;
   lh.position.set(0, 0, 0); A.left.add(lh); A.leftHand = lh;
   if (melee) {
-    A.leftBase.set(...LFREE_AT); A.left.position.copy(A.leftBase);
+    A.left.visible = true; A.leftBase.set(...LFREE_AT); A.left.position.copy(A.leftBase);
     return;
   }
   G.group.add(A.left);   // follows the gun (inspect, reload offsets are in gun space)
-  const b = pistol ? [0, -0.036, 0.022] : G.pump ? [0, LHAND_AT[k]?.[1] ?? 0.035, G.pump.position.z - 0.0] : G.gripHand ? G.gripHand.toArray()
+  const b = pistol ? [0, -0.036, 0.022] : G.pump ? [0, G.pump.position.y, G.pump.position.z] : G.gripHand ? G.gripHand.toArray()
     : (LHAND_AT[k] || [0, 0.05, -0.33]);
   if (k === 'battle' && ITEMS[vm.item?.id]?.glb !== 'battle_m7') b[2] = -0.34;
   A.leftBase.set(b[0], b[1], b[2]); A.left.position.copy(A.leftBase);
   // reload: left hand takes the magazine
-  if (!pistol || true) {
+  {
     const mh = armHand('l_mag');
     if (mh && G.mag?.children.length && k !== 'shotgun') {
       vm.root.updateMatrixWorld(true);
