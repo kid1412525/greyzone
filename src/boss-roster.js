@@ -626,7 +626,7 @@ Object.assign(LOOT, {
   hsm({ put, owned }) {
     if (!owned('w_tsurara')) put('w_tsurara');
     else { put('l_optic'); put('cash', { count: Math.round(rand(60000, 100000)) }); }
-    put('a_84ap', { count: Math.round(rand(10, 18)) }); put('a_84m', { count: Math.round(rand(6, 12)) });
+    put('a_84ap', { count: Math.round(rand(10, 18)) }); put('a_84tr', { count: Math.round(rand(6, 12)) });
     put(Math.random() < 0.5 ? 'md_12x' : 'md_supp84');
     put('m_kit');
   },

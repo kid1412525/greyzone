@@ -129,7 +129,7 @@ export function bindScavBox(wrap, game, { signal } = {}) {
 }
 
 // ------------------------------------------------------------ kit
-const AMMO_CHEAP = { '9x19': ['a_9fmj', 'a_9fmj', 'a_9hp'], '12g': ['a_12bird', 'a_12buck', 'a_12buck'], '7.62': ['a_762fmj'], '5.56': [] };
+const AMMO_CHEAP = { '9x19': ['a_9fmj', 'a_9fmj', 'a_9fmj'], '12g': ['a_12buck', 'a_12buck', 'a_12buck'], '7.62': ['a_762fmj'], '5.56': [] };
 function cheapAmmo(cal) {
   const l = (AMMO_CHEAP[cal] || []).filter((id) => ITEMS[id]);
   if (l.length) return pick(l);

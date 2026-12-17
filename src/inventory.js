@@ -2,7 +2,7 @@
 // Inventory data model: item instances, grids, profile & save.
 // Pure logic — no DOM, no three.js. Shared by raid + UI.
 // ============================================================
-import { ITEMS, LOOT_TABLES, def } from './items.js';
+import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';   // daily market swings for loot sell prices
 
@@ -15,6 +15,8 @@ const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2
  *   dur?, loaded?, ammoType?, uses?, grid? }  // per-type extras
  */
 export function newItem(id, opts = {}) {
+  id = normId(id);
+  if (opts.ammoType) opts = { ...opts, ammoType: normId(opts.ammoType) };
   const d = ITEMS[id];
   if (!d) throw new Error('unknown item ' + id);
   const it = { uid: nextUid(), id, count: 1, rot: false, x: 0, y: 0 };
@@ -244,6 +246,7 @@ export class Profile {
   }
 
   static fromJSON(o) {
+    migrateAmmoIds(o);   // retired ammo ids -> kept ids (stash, nested grids, weapons, loadouts, kits)
     const p = new Profile();
     p.money = o.money ?? 0;
     p.skins = Array.isArray(o.skins) ? o.skins : [];
