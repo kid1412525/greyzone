@@ -49,7 +49,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-ex { display: flex; justify-content: space-between; gap: 18px; font-size: 14px; padding: 2px 0; }
 .h-ex em { font-style: normal; color: #8fbf5f; font-variant-numeric: tabular-nums; }
 .h-ex.closed { opacity: 0.5; } .h-ex.closed em { color: #c9483b; }
-.h-dot { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: #fff; opacity: 0.6; }
+.h-dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; opacity: 0.9; box-shadow: 0 0 0 1px rgba(0,0,0,0.75), 0 0 3px rgba(0,0,0,0.6); }   /* dark rim: visible on bright sky / walls too */
 .h-hit { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0; }
 .h-hit::before, .h-hit::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background: #fff; transform: rotate(45deg); -webkit-mask: linear-gradient(#000 35%, transparent 35% 65%, #000 65%); mask: linear-gradient(#000 35%, transparent 35% 65%, #000 65%); }
 .h-hit::after { transform: rotate(-45deg); }

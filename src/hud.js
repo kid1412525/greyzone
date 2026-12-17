@@ -197,7 +197,7 @@ export class HUD {
     // scope
     const scoped = it && wstats(it).scope && P.adsK > 0.85;
     E.scope.style.display = scoped ? 'block' : 'none';
-    E.dot.style.opacity = P.adsK > 0.3 || !g.settings.crosshair ? 0 : 0.6;
+    E.dot.style.opacity = P.adsK > 0.3 || !g.settings.crosshair ? 0 : 0.9;
     this.hintT -= dt;
     E.hint.style.opacity = this.hintT > 0 ? Math.min(1, this.hintT) * 0.8 : 0;
     return scoped;
