@@ -195,7 +195,7 @@ export class Profile {
     this.money = 0;
     this.stash = new Grid(10, 18);
     this.equip = { primary: null, secondary: null, helmet: null, armor: null, rig: null, backpack: null };
-    this.pockets = new Grid(4, 1);
+    this.pockets = new Grid(5, 1);
     this.secure = new Grid(2, 2);
     this.keys = new Grid(4, 2);   // 鍵ポーチ: keys / keycards only, never lost on death
     this.stats = { raids: 0, survived: 0, kills: 0, deaths: 0, bestHaul: 0 };
@@ -251,6 +251,7 @@ export class Profile {
     p.stash = Grid.fromJSON(o.stash);
     for (const s of SLOTS) p.equip[s] = deserializeItem(o.equip?.[s]);
     p.pockets = Grid.fromJSON(o.pockets);
+    if (p.pockets.h === 1 && p.pockets.w < 5) p.pockets.w = 5;   // pockets grew to 5 cells (old saves: widen, items stay)
     p.secure = Grid.fromJSON(o.secure);
     p.keys = o.keys ? Grid.fromJSON(o.keys) : new Grid(4, 2);
     p.lastLoadout = o.lastLoadout && o.lastLoadout.equip ? o.lastLoadout : null;
@@ -311,7 +312,7 @@ export class Profile {
   /** Death: lose everything except secure container (melee weapons are unlocks and never lost). */
   loseGear() {
     for (const s of SLOTS) this.equip[s] = null;
-    this.pockets = new Grid(4, 1);
+    this.pockets = new Grid(5, 1);
   }
 }
 

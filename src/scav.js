@@ -144,7 +144,7 @@ export function makeScavKit(karma = 0) {
   const good = karma >= 4;
   const weapons = [['w_px9', 5], ['w_s12', 4], ['w_vk5', 2.5], ['w_rx9', 1], ['w_rv11', 0.6], ['w_kr556', good ? 1.2 : 0.2]].filter((e) => has(e[0]));
   const equip = {};
-  const pockets = new Grid(4, 1);
+  const pockets = new Grid(5, 1);
   const wid = wpick(weapons), wd = ITEMS[wid];
   const ammo = cheapAmmo(wd.caliber);
   const gun = newItem(wid, { loaded: Math.max(1, Math.round(wd.mag * rnd(0.4, 1))), ammoType: ammo });
