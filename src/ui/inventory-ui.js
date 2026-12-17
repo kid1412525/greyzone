@@ -1367,7 +1367,8 @@ export class InventoryUI {
       if (stowKeyInCase(this, it, from)) return true;   // keys / keycards → a carried key case first
       if (d.stack) {   // ammo / stackables: top up stacks you already carry (rig, pockets, bag) before taking a new cell
         let topped = 0;
-        for (const g of carried) {
+        const pool = [...carried, ...p.carryGrids().filter((g) => g !== p.keys && !carried.includes(g))];   // merge into any carried stack (rig / secure too)
+        for (const g of pool) {
           if (g === from.grid || !this.allowedIn(g, it)) continue;
           for (const o of g.items) {
             if (o === it || o.id !== it.id) continue;
