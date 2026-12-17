@@ -8,6 +8,8 @@
 import { ITEMS } from '../items.js';
 import { SLOT_LABEL } from '../inventory.js';
 import { MAX_LOADOUTS, ensureLoadouts, saveLoadout, renameLoadout, deleteLoadout, applyLoadout, loadoutMatches, loadoutSummary } from '../loadouts.js';
+import { KITS } from '../kits.js';
+import { playerLevel } from '../progress.js';
 import { toast, uiConfirm, fmt, esc } from './inventory-ui.js';
 
 const nm = (id) => ITEMS[id]?.short || ITEMS[id]?.name || id;
@@ -25,14 +27,37 @@ export function loadoutBarHTML(ui) {
       <button class="gz-lo-btn" data-lo-new ${list.length >= MAX_LOADOUTS ? 'disabled title="上限 — 管理から上書きできる"' : 'title="現在の装備をセットとして保存"'}>＋保存</button>
       <button class="gz-lo-btn" data-lo-manage title="名前変更・上書き・削除">管理</button></div>
     <div class="gz-lo-chips">${chips || '<span class="gz-lo-none">今の装備（武器・パーツ・弾・リグの中身・近接）を保存し、ワンクリックで揃え直せる</span>'}</div>
+    <div class="gz-lo-h gz-kit-h"><b>装備チケット</b><em>READY-MADE KITS ${KITS.length}</em>
+      <button class="gz-lo-btn${ui._kitOpen ? ' gz-on' : ''}" data-kit-toggle title="既製の装備一式をワンクリックで購入・装備">${ui._kitOpen ? '閉じる' : '開く'}</button></div>
+    ${ui._kitOpen ? kitListHTML(ui) : ''}
   </div>`;
+}
+
+function kitListHTML(ui) {
+  const p = ui.profile, lv = playerLevel(p);
+  const rows = KITS.map((k) => {
+    const sm = loadoutSummary(k), lock = lv < k.minLv, on = loadoutMatches(p, k);
+    let price = '', warn = '';
+    if (!lock && !on) {
+      const plan = applyLoadout(p, k, { dry: true });
+      price = `₵ ${fmt(plan.cost)}`;
+      if (plan.skipped.length) warn = `未入手 ${plan.skipped.length}件`;
+    }
+    const right = lock ? `Lv.${k.minLv} で解放` : on ? '装備中' : price;
+    return `<button class="gz-kit-row${lock ? ' gz-locked' : ''}${on ? ' gz-on' : ''}" ${lock ? 'disabled' : `data-kit-apply="${esc(k.id)}"`} title="${esc(`${k.name}\n${sm.gear}\n${sm.supplies}\n${k.blurb}\n倉庫にある物は無料。不足分のみ購入`)}">
+      <span class="gz-kit-m"><b>${esc(k.name)}</b><small>${esc(k.blurb)}</small><small>${esc(sm.gear)}</small></span>
+      <span class="gz-kit-r"><i>Lv.${k.minLv}</i><b>${esc(right)}</b>${warn ? `<small>${esc(warn)}</small>` : ''}</span></button>`;
+  }).join('');
+  return `<div class="gz-kit-list">${rows}<div class="gz-kit-note">倉庫にある物は無料。不足分のみ購入（取引所のレベル・信頼度の制限あり）</div></div>`;
 }
 
 /** Root click delegation. Returns true when handled. */
 export function handleLoadoutBarClick(e, ui) {
-  const t = e.target.closest('[data-lo-apply], [data-lo-new], [data-lo-manage]');
+  const t = e.target.closest('[data-lo-apply], [data-lo-new], [data-lo-manage], [data-kit-apply], [data-kit-toggle]');
   if (!t || t.disabled || !ui.root.contains(t)) return false;
-  if (t.dataset.loApply) applyPreset(ui, t.dataset.loApply);
+  if (t.dataset.kitApply) applyPreset(ui, t.dataset.kitApply);
+  else if (t.hasAttribute('data-kit-toggle')) { ui._kitOpen = !ui._kitOpen; ui.changed(); }
+  else if (t.dataset.loApply) applyPreset(ui, t.dataset.loApply);
   else if (t.hasAttribute('data-lo-new')) openManager(ui, true);
   else openManager(ui, false);
   return true;
@@ -40,14 +65,15 @@ export function handleLoadoutBarClick(e, ui) {
 
 /** Plan → (confirm if anything must be bought / can't be had) → apply. */
 export async function applyPreset(ui, id) {
-  const p = ui.profile, lo = ensureLoadouts(p).find((l) => l.id === id);
+  const p = ui.profile, lo = ensureLoadouts(p).find((l) => l.id === id) || KITS.find((k) => k.id === id);
   if (!lo || ui._loBusy) return false;
   if (loadoutMatches(p, lo)) { toast(`「${lo.name}」を装備済み`, 'info'); return true; }
   const plan = applyLoadout(p, lo, { dry: true });
   if (plan.bought.length || plan.skipped.length) {
     ui._loBusy = true;
+    const isKit = KITS.includes(lo);
     const ask = uiConfirm(`「${lo.name}」を装備しますか？`, {
-      title: '装備セットの適用', titleEn: 'APPLY LOADOUT',
+      title: isKit ? '装備チケットの使用' : '装備セットの適用', titleEn: isKit ? 'READY-MADE KIT' : 'APPLY LOADOUT',
       ok: plan.cost ? `購入して装備 ₵ ${fmt(plan.cost)}` : '装備する',
       sub: ' ',
     });

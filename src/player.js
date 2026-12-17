@@ -154,7 +154,7 @@ export class Player {
     this.reload = null;
     const sfx = { m_band: 'bandage', m_kit: 'medkit', m_surg: 'surgical', m_pain: 'pills' }[item.id] || d.sfx || 'pills';
     this.game.audio.sfx(sfx);
-    this.game.hud.progress(d.name + ' 使用中', this.med.dur);
+    this.game.hud.progress(d.name + ' 使用中（右クリックで中止）', this.med.dur);
     return true;
   }
 
@@ -622,7 +622,11 @@ export class Player {
     // ---- meds
     if (this.med) {
       this.med.t += dt;
-      if (this.med.t >= this.med.dur) this.finishMed();
+      if (controls && this.med.t > 0.12 && input.pressed('ads')) {   // right-click cancels healing (nothing is used up)
+        this.med = null;
+        g.hud.progT = null;
+        this.toast('治療をキャンセルした');
+      } else if (this.med.t >= this.med.dur) this.finishMed();
     }
 
     // ---- viewmodel
