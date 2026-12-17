@@ -384,7 +384,7 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
     const d = ITEMS[id];
     const opts = {};
     if (range) opts.count = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
-    if (d.type === 'armor' || d.type === 'helmet') opts.dur = Math.round(d.maxDur * (0.4 + rnd() * 0.6));
+    // armor / helmets found in containers are brand new (full durability)
     if (d.type === 'weapon') { opts.loaded = Math.floor(rnd() * d.mag); }
     grid.autoAdd(newItem(id, opts));
   }

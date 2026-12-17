@@ -1257,8 +1257,10 @@ export class ViewModel {
     this.drop = damp(this.drop, s.switching, 12, dt);
     const dropK = this.kind === 'karambit' && this.kDraw < 1 ? 0 : this.drop;
     pos.y -= dropK * 0.35; rx -= dropK * 0.6;
-    // lean
-    rz += s.lean * 0.12;
+    // lean: the gun cants INTO the lean with the head/body (it used to roll the other way and looked left behind);
+    // none while aiming so the sights stay on the screen centre
+    rz -= s.lean * 0.1 * (1 - this.ads);
+    pos.x += s.lean * 0.012 * (1 - this.ads);
     // prone (stance.js): crawling lowers + cants the weapon, dip while going down / getting up, calmer breathing
     if (s.stance && (s.stance.prone > 0.01 || s.stance.dip > 0)) {
       const c = s.stance.crawl * (1 - this.ads), dp = s.stance.dip;
