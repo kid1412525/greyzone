@@ -1413,7 +1413,17 @@ export class InventoryUI {
         ok = toCarried();
         if (!ok) toast('所持品に空きがない', 'warn');
       } else if (lg) {
+        // F a rig / backpack into the container → its contents spill out into the container too
+        let spilled = 0;
+        if (it.grid && ['rig', 'backpack'].includes(def(it).type)) {
+          for (const x of [...it.grid.items]) {
+            it.grid.remove(x);
+            if (this.allowedIn(lg, x) && this.atomicAdd(lg, x)) { spilled++; this.loot.revealed?.add(x.uid); }
+            else it.grid.items.push(x);   // no room: stays inside
+          }
+        }
         ok = this.moveTo(it, from, () => this.atomicAdd(lg, it));
+        if (spilled) toast(`中身 ${spilled} 点をコンテナに出した`, 'good');
         if (ok) this.loot.revealed?.add(it.uid);
         else toast('コンテナに空きがない', 'warn');
       } else {
