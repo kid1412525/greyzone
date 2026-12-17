@@ -1366,6 +1366,7 @@ export class InventoryUI {
       if (!ok) toast(fromStash ? '装備に空きがない' : '倉庫に空きがない', 'warn');
     } else {
       const lg = this.loot?.grid;
+      if (lg && from.grid === lg && this.upgradeSwap(it, from)) return;   // F on better gear → swap with what you wear
       if (lg && from.grid === lg) {
         ok = toCarried();
         if (!ok) toast('所持品に空きがない', 'warn');
@@ -1378,6 +1379,38 @@ export class InventoryUI {
       }
     }
     if (ok) { this.sfx('itemDrop'); this.changed(); }
+  }
+
+  /** Is `it` better than what is worn in `slot`? (armor / helmet: class then durability; bags / rigs: capacity) */
+  gearScore(it) {
+    const d = def(it);
+    if (d.type === 'armor' || d.type === 'helmet') return (d.armorClass || 0) * 1000 + (it.dur ?? d.maxDur ?? 0);
+    if (d.type === 'backpack') return capCells(d);
+    if (d.type === 'rig') return capCells(d) * 10 + (d.armorClass || 0) * 3 + (it.dur ?? 0) / 100;
+    return -1;
+  }
+
+  /** Raid loot: F on armor / helmet / backpack / rig better than the worn one → swap (bag contents move over). */
+  upgradeSwap(it, from) {
+    const p = this.profile, d = def(it);
+    const slot = ['armor', 'helmet', 'backpack', 'rig'].includes(d.type) ? d.type : null;
+    const old = slot && p.equip[slot];
+    if (!old || !slotAccepts(slot, it)) return false;
+    if (this.gearScore(it) <= this.gearScore(old) + (d.type === 'armor' || d.type === 'helmet' ? 1 : 0)) return false;
+    if (it.grid?.items.length && old.grid) { /* new bag already holds loot: keep it, old contents still try to fit */ }
+    if (!this.swapInto(it, from, slot)) { toast('入れ替える場所がない（コンテナに空きがない）', 'warn'); return true; }
+    let moved = 0, left = 0;
+    if (old.grid && it.grid) {
+      for (const x of [...old.grid.items]) {
+        old.grid.remove(x);
+        if (this.allowedIn(it.grid, x) && this.atomicAdd(it.grid, x)) moved++;
+        else { old.grid.items.push(x); left++; }
+      }
+    }
+    this.sfx('itemDrop');
+    toast(`${d.short || d.name} に交換した（${def(old).short || def(old).name} はコンテナへ）${moved ? `・中身 ${moved} 点を移した` : ''}${left ? `・入りきらない ${left} 点は古い方に残した` : ''}`, left ? 'warn' : 'good');
+    this.changed();
+    return true;
   }
 
   useMed(it) {
