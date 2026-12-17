@@ -137,9 +137,46 @@ export class Grid {
         if (it.count <= 0) return true;
       }
     }
-    const s = this.findSpot(it);
+    const s = this.findSpot(it) || this.repackFor(it);
     if (!s) return false;
     return this.place(it, s.x, s.y, s.rot);
+  }
+
+  /**
+   * Enough free cells but no gap big enough → tidy the grid (biggest items first) so `it` fits.
+   * Returns the spot for `it` with the other items already moved, or null (grid untouched).
+   * Small grids only (rig / pockets / bags / containers): the big stash keeps the player's own layout.
+   */
+  repackFor(it) {
+    const cap = this.parts ? this.parts.reduce((n, q) => n + q.w * q.h, 0) : this.w * this.h;
+    if (this.unit || cap > 120 || this.items.includes(it)) return null;
+    const area = (o) => { const f = footprint(o, this); return f.w * f.h; };
+    if (this.items.reduce((n, o) => n + area(o), 0) + area(it) > cap) return null;
+    const saved = this.items.map((o) => [o, o.x, o.y, o.rot]), it0 = [it.x, it.y, it.rot];
+    const all = [...this.items, it];
+    const dims = (o) => { const d = def(o); return [Math.max(d.w, d.h), Math.min(d.w, d.h)]; };
+    const orders = [
+      (a, b) => area(b) - area(a) || dims(b)[0] - dims(a)[0],
+      (a, b) => dims(b)[0] - dims(a)[0] || area(b) - area(a),
+      (a, b) => dims(b)[1] - dims(a)[1] || area(b) - area(a),
+    ];
+    for (const ord of orders) {
+      this.items.length = 0;
+      let ok = true;
+      for (const o of [...all].sort(ord)) {
+        const sp = this.findSpot(o);
+        if (!sp) { ok = false; break; }
+        o.x = sp.x; o.y = sp.y; o.rot = sp.rot; this.items.push(o);
+      }
+      if (ok) {
+        this.items.splice(this.items.indexOf(it), 1);   // caller places `it`
+        return { x: it.x, y: it.y, rot: it.rot };
+      }
+    }
+    for (const [o, x, y, r] of saved) { o.x = x; o.y = y; o.rot = r; }
+    this.items.length = 0; this.items.push(...saved.map((q) => q[0]));
+    [it.x, it.y, it.rot] = it0;
+    return null;
   }
 
   /** Try to merge `it` onto stack `target` (same id). Returns leftover count. */
