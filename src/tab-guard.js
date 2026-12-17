@@ -3,6 +3,10 @@
 //  - In full screen (button in 設定, or the game's own fullscreen): the Keyboard Lock API captures
 //    Ctrl+W / Ctrl+T / Ctrl+N etc. so they reach the game instead of the browser (Chrome / Edge).
 export function installTabGuard(game) {
+  // raid: right-click (with or without Ctrl) must never open the browser menu, wherever the cursor is
+  document.addEventListener('contextmenu', (e) => {
+    if ((game.state === 'raid' || game.state === 'dying') && !e.target.closest?.('.gz-inv, .gz-menu, .gz-layer, input, textarea')) e.preventDefault();
+  }, true);
   window.addEventListener('beforeunload', (e) => {
     if (game.state === 'raid' || game.state === 'dying') { e.preventDefault(); e.returnValue = ''; }
   });
