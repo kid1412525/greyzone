@@ -116,11 +116,11 @@ const idOfDef = (d) => {
   if (!_defId) { _defId = new Map(); for (const [id, x] of Object.entries(ITEMS)) { _defId.set(x, id); _defId.set('n:' + x.name, id); } }
   return _defId.get(d) || _defId.get('n:' + d.name);   // name fallback: def objects from another module instance (HMR)
 };
-/** Buy-price multiplier for an item def (trader catalog): half the swing, loot only. */
+/** Buy-price multiplier for an item def (trader catalog): 3/4 of the swing, loot only. */
 export function marketBuyMult(d) {
   const id = d && idOfDef(d);
   if (!id || d.type !== 'loot') return 1;
-  return 1 + (marketMult(id) - 1) * 0.5;
+  return 1 + (marketMult(id) - 1) * 0.75;   // 3/4 of the swing: keeps buy > sell even at LL4 + price spikes
 }
 
 // ---------------------------------------------------------- UI helpers

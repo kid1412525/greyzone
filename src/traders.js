@@ -21,6 +21,7 @@ const REQ_BM = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 8, rep: 400000, tasks: 
 export const MAX_LL = 4;
 const DISCOUNT = [0, 0, 0.03, 0.06, 0.1];     // buy-price discount by LL
 const SELL_BONUS = (ll) => (ll - 1) * 0.015;  // sell-rate bonus by LL
+const SELL_LIFT = 0.15;                       // flat lift on every trader's base sell rate (best LL1 ≈ 75–83% of value)
 
 const TRADEABLE = (d) => !!d && !d.noTrade && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
 const has = (arr, t) => arr.includes(t);
@@ -225,7 +226,7 @@ export function lockLabel(profile, id) { const o = bestOffer(id, profile); retur
 export const bestUnit = (id, profile = _last) => bestOffer(id, profile)?.unit ?? Infinity;
 
 // ------------------------------------------------------------ selling
-const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : t.rate(d) + SELL_BONUS(ll));
+const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : t.rate(d) + SELL_LIFT + SELL_BONUS(ll));
 function valueAt(it, t, ll) {
   const d = ITEMS[it?.id];
   if (!d) return 0;

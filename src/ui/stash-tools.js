@@ -8,6 +8,7 @@
 import { toast } from './inventory-ui.js';
 import { sortStash, undoSort, usedRows, matchState, FILTERS, SORT_MODES } from '../stash-sort.js';
 import { shownStashGrid } from './stash-tabs.js';   // main stash or the stash box shown via the tab rail
+import { sellToolsHTML, markSellUI, handleSellClick } from './sell-tools.js';   // 売値表示 / まとめて売る
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -26,6 +27,7 @@ export function stashToolsHTML(ui) {
       <label class="gz-sf-q${s.q ? ' gz-on' : ''}"><i>⌕</i><input type="text" data-sf-q placeholder="名前で検索" value="${esc(s.q)}" spellcheck="false" autocomplete="off"><b data-sf-clear title="クリア">✕</b></label>
     </div>
     <div class="gz-sf-chips">${chips}<span class="gz-sf-n" data-sf-n></span></div>
+    ${sellToolsHTML(ui)}
   </div>`;
 }
 
@@ -48,6 +50,7 @@ export function markStash(ui) {
   const n = root.querySelector('[data-sf-n]');
   if (n) n.textContent = active ? `一致 ${hits}${inner ? ` ＋中身 ${inner}` : ''}` : `${usedRows(shownStashGrid(ui))}/${shownStashGrid(ui).h}行`;
   root.querySelector('.gz-sf-q')?.classList.toggle('gz-on', !!s.q);
+  markSellUI(ui);
 }
 
 /** Post-render: bind the search box (recreated on each render) and re-apply the marks. */
@@ -72,6 +75,7 @@ export function applyStashView(ui) {
 
 /** Root click delegation. Returns true when the click was handled. */
 export function handleStashToolsClick(e, ui) {
+  if (handleSellClick(e, ui)) return true;
   const t = e.target.closest('[data-sf-sort], [data-sf-undo], [data-sf-cat], [data-sf-clear]');
   if (!t || t.disabled || !ui.root.contains(t)) return false;
   const s = stateOf(ui), p = ui.profile;

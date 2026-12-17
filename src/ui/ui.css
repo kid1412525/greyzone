@@ -2069,3 +2069,25 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 /* secure pouch + key pouch side by side (both survive death) */
 .gz-secure-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .gz-keypouch .gz-sub-l { margin-top: 0; }
+
+/* ---- sell tools (sell-tools.js) / 相場 view (market-view.js) ---- */
+.gz-sell-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.gz-sell-row .gz-sf-chip em, .gz-sell-bulk em { font-style: normal; font-size: 8px; letter-spacing: .12em; margin-left: 4px; opacity: .8; }
+.gz-sell-bulk { font: inherit; font-size: 10.5px; padding: 3px 9px; color: #f0edde; background: rgba(217, 164, 65, .14); border: 1px solid var(--gz-amber); cursor: pointer; }
+.gz-sell-bulk:hover:not(:disabled) { background: rgba(217, 164, 65, .3); }
+.gz-sell-bulk:disabled { color: var(--gz-faint); border-color: var(--gz-line-2); background: transparent; cursor: default; }
+.gz-sell-note { font-size: 9px; color: var(--gz-faint); }
+.gz-sellp { position: absolute; left: 3px; bottom: 2px; font-family: var(--gz-mono); font-size: 9px; font-weight: 600; color: #f1cf7a; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; line-height: 1; z-index: 2; }
+.gz-t-weapon .gz-sellp, .gz-t-armor .gz-sellp, .gz-t-helmet .gz-sellp { bottom: 4px; }
+.tr-sellto .tr-mkbtn { margin-left: 8px; color: #f0edde; border-color: var(--gz-amber); }
+.mkv { width: min(900px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+.mkv-body { overflow: auto; padding: 8px 14px; font-size: 11px; }
+.mkv-h { margin: 12px 0 4px; font-size: 12px; font-weight: 700; color: var(--gz-amber); }
+.mkv-h em { font-style: normal; font-weight: 400; font-size: 9.5px; color: var(--gz-faint); margin-left: 8px; }
+.mkv-t { width: 100%; border-collapse: collapse; font-family: var(--gz-mono); font-size: 11px; }
+.mkv-t th, .mkv-t td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--gz-line-2); white-space: nowrap; }
+.mkv-t thead th { font-size: 10px; color: var(--gz-dim); position: sticky; top: 0; background: #0e100f; }
+.mkv-t th.mk-rl, .mkv-t thead th:first-child { text-align: left; font-family: inherit; color: var(--gz-text); }
+.mkv-t th.mk-rl small { color: var(--gz-faint); margin-left: 5px; }
+.mkv-t td.mk-best { color: #8fe08a; font-weight: 700; background: rgba(120, 220, 120, .08); }
+.mkv-none, .mkv-dim { color: var(--gz-faint); }

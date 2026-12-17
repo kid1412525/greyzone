@@ -10,6 +10,7 @@ import { rarityColor } from '../rarity.js';
 import { itemIcon } from './icons.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { marketTagHTML, mountMarketPanel } from '../market.js';
+import { openMarketView } from './market-view.js';
 import { TRADERS, TRADER, MAX_LL, stockOf, offerFor, bestOffer, loyalty, loyaltyInfo, recordTrade, ensureTraders } from '../traders.js';
 import { keyStats, buyCount } from './hideout.js';
 
@@ -200,6 +201,7 @@ function renderSellTo(h) {
   el.innerHTML = `<span>売却先<em>SELL TO</em></span>
     <button class="${h.sellTo !== 'cur' ? 'gz-active' : ''}" data-tr-sellto-set="best">最高値の商人<em>BEST PRICE</em></button>
     <button class="${h.sellTo === 'cur' ? 'gz-active' : ''}" data-tr-sellto-set="cur">${esc(t.short)}に売る<em>THIS TRADER</em></button>
+    <button class="tr-mkbtn" data-tr-mk>相場<em>MARKET</em></button>
     <small>右クリックで商人ごとの買取額を比較</small>`;
 }
 
@@ -213,6 +215,7 @@ function onClick(h, e) {
   }
   const cat = t.closest('[data-tr-cat]');
   if (cat) { h.sfx('uiClick'); h.cat = cat.dataset.trCat; renderCatalog(h); return; }
+  if (t.closest('[data-tr-mk]')) { openMarketView(h.profile, (n) => h.sfx(n)); return; }
   const st = t.closest('[data-tr-sellto-set]');
   if (st) { h.sfx('uiClick'); h.sellTo = st.dataset.trSelltoSet; h.invTrader.sellTo = h.sellTo === 'cur' ? h.trader : null; renderSellTo(h); return; }
   const buy = t.closest('[data-tr-buy]');

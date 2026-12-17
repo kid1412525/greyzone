@@ -1422,7 +1422,15 @@ export class InventoryUI {
     if (this.gearScore(it) <= this.gearScore(old) + (d.type === 'armor' || d.type === 'helmet' ? 1 : 0)) return false;
     if (it.grid?.items.length && old.grid) { /* new bag already holds loot: keep it, old contents still try to fit */ }
     if (!this.swapInto(it, from, slot)) { toast('入れ替える場所がない（コンテナに空きがない）', 'warn'); return true; }
-    let moved = 0, left = 0;
+    let moved = 0, left = 0, dumped = 0;
+    const lg = this.loot?.grid;
+    if (it.grid?.items.length && lg) {   // the bag / rig you take is emptied into the container first (its loot isn't carried along)
+      for (const x of [...it.grid.items]) {
+        it.grid.remove(x);
+        if (this.allowedIn(lg, x) && this.atomicAdd(lg, x)) { dumped++; this.loot.revealed?.add(x.uid); }
+        else it.grid.items.push(x);
+      }
+    }
     if (old.grid && it.grid) {
       for (const x of [...old.grid.items]) {
         old.grid.remove(x);
@@ -1431,7 +1439,7 @@ export class InventoryUI {
       }
     }
     this.sfx('itemDrop');
-    toast(`${d.short || d.name} に交換した（${def(old).short || def(old).name} はコンテナへ）${moved ? `・中身 ${moved} 点を移した` : ''}${left ? `・入りきらない ${left} 点は古い方に残した` : ''}`, left ? 'warn' : 'good');
+    toast(`${d.short || d.name} に交換した（${def(old).short || def(old).name} はコンテナへ）${moved ? `・中身 ${moved} 点を移した` : ''}${left ? `・入りきらない ${left} 点は古い方に残した` : ''}${dumped ? `・元の中身 ${dumped} 点はコンテナに出した` : ''}`, left ? 'warn' : 'good');
     this.changed();
     return true;
   }
