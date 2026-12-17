@@ -964,7 +964,18 @@ export class InventoryUI {
     const px = unit ? cx : Math.round((x - this.drag.offX - ox) / cell);
     const py = unit ? cy : Math.round((y - this.drag.offY - oy) / cell);
     const valid = this.allowedIn(grid, it) && grid.fits(it, px, py, this.drag.rot, it);
-    if (!valid && under && under !== it && !this.uidMap.get(under.uid)?.hidden) {
+    // loose swap: no item right under the cursor → the single item overlapping the drop footprint
+    let swapWith = under && under !== it ? under : null;
+    if (!valid && !swapWith && this.allowedIn(grid, it)) {
+      const hit = new Set();
+      for (let yy = py; yy < py + h; yy++) for (let xx = px; xx < px + w; xx++) {
+        const o = xx >= 0 && yy >= 0 && xx < grid.w && yy < grid.h ? grid.at(xx, yy) : null;
+        if (o && o !== it) hit.add(o);
+      }
+      if (hit.size === 1) swapWith = [...hit][0];
+    }
+    if (!valid && swapWith && !this.uidMap.get(swapWith.uid)?.hidden) {
+      const under = swapWith;
       const us = footprint(under, grid);
       const urect = { left: ox + under.x * cell, top: oy + under.y * cell, width: us.w * cell, height: us.h * cell };
       if (this.gridSwap(it, from, under, grid, this.drag.rot, px, py, false)) return { kind: 'gswap', grid, key, under, x: px, y: py, valid: true, rect: urect, label: '入替 SWAP' };
@@ -1174,7 +1185,7 @@ export class InventoryUI {
     const sA = { x: it.x, y: it.y, rot: it.rot }, sB = { x: under.x, y: under.y, rot: under.rot };
     this.detach(it, from);
     grid.remove(under);
-    let placedA = false, ok = false;
+    let placedA = false, ok = false, underGrid = null;
     // 1) place `it` where `under` was
     const da = def(it);
     const tries = [[px, py, rot], [sB.x, sB.y, rot], [sB.x, sB.y, !rot]];
@@ -1191,7 +1202,12 @@ export class InventoryUI {
         let spot = null;
         for (const r of [sB.rot, !sB.rot]) if (!spot && g.fits(under, sA.x, sA.y, r)) spot = { x: sA.x, y: sA.y, rot: r };
         spot = spot || g.findSpot(under);
-        if (spot) { g.place(under, spot.x, spot.y, spot.rot); ok = true; }
+        if (spot) { g.place(under, spot.x, spot.y, spot.rot); ok = true; underGrid = g; }
+        else {   // no room where `it` came from → any other carried grid (or the stash at home)
+          const alt = [...this.profile.carryGrids(), this.mode === 'stash' ? this.profile.stash : null]
+            .filter((x) => x && x !== g && x !== grid && x !== under.grid && this.allowedIn(x, under));
+          for (const x of alt) { const sp = x.findSpot(under); if (sp) { x.place(under, sp.x, sp.y, sp.rot); ok = true; underGrid = x; break; } }
+        }
       }
     }
     if (ok && commit) {
@@ -1201,7 +1217,7 @@ export class InventoryUI {
     }
     // roll back (dry run or failure)
     if (from.slot) { if (this.profile.equip[from.slot] === under) this.profile.equip[from.slot] = null; }
-    else from.grid.remove(under);
+    else (underGrid || from.grid).remove(under);
     grid.remove(it);
     Object.assign(under, sB); grid.items.push(under);
     Object.assign(it, sA); this.reattach(it, from);
