@@ -23,6 +23,7 @@ export function loadoutBarHTML(ui) {
     return `<button class="gz-lo-chip${on ? ' gz-on' : ''}" data-lo-apply="${esc(lo.id)}" title="${esc(`${lo.name}\n${sm.gear}${sm.supplies ? `\n${sm.supplies}` : ''}\nクリックで装備（不足分は確認後に購入）`)}"><i>${i + 1}</i><span>${esc(lo.name)}</span></button>`;
   }).join('');
   return `<div class="gz-lo">
+    ${lastRowHTML(p)}
     <div class="gz-lo-h"><b>装備セット</b><em>LOADOUTS ${list.length}/${MAX_LOADOUTS}</em>
       <button class="gz-lo-btn" data-lo-new ${list.length >= MAX_LOADOUTS ? 'disabled title="上限 — 管理から上書きできる"' : 'title="現在の装備をセットとして保存"'}>＋保存</button>
       <button class="gz-lo-btn" data-lo-manage title="名前変更・上書き・削除">管理</button></div>
@@ -31,6 +32,21 @@ export function loadoutBarHTML(ui) {
       <button class="gz-lo-btn${ui._kitOpen ? ' gz-on' : ''}" data-kit-toggle title="既製の装備一式をワンクリックで購入・装備">${ui._kitOpen ? '閉じる' : '開く'}</button></div>
     ${ui._kitOpen ? kitListHTML(ui) : ''}
   </div>`;
+}
+
+function lastRowHTML(p) {
+  const lo = p.lastLoadout;
+  if (!lo || !lo.equip) return '';
+  const sm = loadoutSummary(lo), on = loadoutMatches(p, lo);
+  let right = '装備中', warn = '';
+  if (!on) {
+    const plan = applyLoadout(p, lo, { dry: true });
+    right = `₵ ${fmt(plan.cost)}`;
+    if (plan.skipped.length) warn = `未入手 ${plan.skipped.length}件`;
+  }
+  return `<button class="gz-kit-row gz-last-row${on ? ' gz-on' : ''}" data-lo-apply="last" title="${esc(`前回の出撃時の装備\n${sm.gear}\n${sm.supplies}\n倉庫にある物は無料。不足分のみ購入`)}">
+    <span class="gz-kit-m"><b>前回の装備</b><small>${esc(sm.gear || '—')}</small><small>${esc(sm.supplies)}</small></span>
+    <span class="gz-kit-r"><i>LAST RAID</i><b>${esc(right)}</b>${warn ? `<small>${esc(warn)}</small>` : ''}</span></button>`;
 }
 
 function kitListHTML(ui) {
@@ -65,7 +81,7 @@ export function handleLoadoutBarClick(e, ui) {
 
 /** Plan → (confirm if anything must be bought / can't be had) → apply. */
 export async function applyPreset(ui, id) {
-  const p = ui.profile, lo = ensureLoadouts(p).find((l) => l.id === id) || KITS.find((k) => k.id === id);
+  const p = ui.profile, lo = (id === 'last' ? p.lastLoadout : ensureLoadouts(p).find((l) => l.id === id)) || KITS.find((k) => k.id === id);
   if (!lo || ui._loBusy) return false;
   if (loadoutMatches(p, lo)) { toast(`「${lo.name}」を装備済み`, 'info'); return true; }
   const plan = applyLoadout(p, lo, { dry: true });
