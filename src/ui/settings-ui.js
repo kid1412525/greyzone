@@ -102,7 +102,9 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
   const el = wrap.firstElementChild;
   { const sv = document.createElement('div'); sv.innerHTML = saveTransferHTML(); el.append(...sv.childNodes); bindSaveTransfer(el, game); }   // セーブの書き出し / 読み込み
   if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
-  { const fs = document.createElement('div'); fs.className = 'gz-set-fs'; fs.innerHTML = fullscreenHTML(); root.prepend(fs); bindFullscreen(fs); }   // full screen (top of settings, easy to find) = Ctrl+W can't close the tab
+  { const fs = document.createElement('div'); fs.className = 'gz-set-fs'; fs.innerHTML = fullscreenHTML(); root.prepend(fs); bindFullscreen(fs); }
+  { const tu = document.createElement('div'); tu.className = 'gz-set-row'; tu.innerHTML = '<label><b>チュートリアル</b><em>TUTORIAL</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ロビーの説明と、最初のレイドのやることリストをもう一度表示する</small></label><div style="display:flex;gap:8px"><button class="gz-btn" data-tut-restart>最初から見る<em>RESTART</em></button><button class="gz-btn" data-tut-hide>リストを非表示<em>HIDE</em></button></div>'; root.querySelector('.gz-set-fs')?.after(tu);
+    tu.addEventListener('click', (e) => { if (e.target.closest('[data-tut-restart]')) { sfx('uiClick'); game.tutorial?.restart(); } else if (e.target.closest('[data-tut-hide]')) { sfx('uiClick'); game.tutorial?.dismissRaid(); } }); }   // src/tutorial.js   // full screen (top of settings, easy to find) = Ctrl+W can't close the tab
   const kb = el.querySelector('[data-kb]');
   // quality preset buttons live in hideout.js: refresh the effective 'auto' values after a preset change
   root.addEventListener('click', (e) => { if (e.target.closest?.('[data-q]')) setTimeout(() => el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); }), 0); });

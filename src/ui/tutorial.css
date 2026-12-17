@@ -1,0 +1,31 @@
+/* ---- tutorial: lobby spotlight tour ---- */
+.tut-layer { position: fixed; inset: 0; z-index: 9000; pointer-events: auto; }
+.tut-hole { position: fixed; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(4, 6, 8, 0.72); border: 2px solid #f0bf5c; transition: all .25s ease; pointer-events: none; }
+.tut-hole::after { content: ''; position: absolute; inset: -6px; border: 1px solid rgba(240, 191, 92, 0.45); border-radius: 6px; animation: tut-pulse 1.4s ease-in-out infinite; }
+@keyframes tut-pulse { 50% { inset: -11px; opacity: 0.2; } }
+.tut-card { position: fixed; width: min(420px, 90vw); padding: 16px 18px 14px; background: #15181b; border: 1px solid #5a4a26; border-top: 3px solid #f0bf5c; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); color: #e6e2d4; font-size: 13.5px; line-height: 1.7; transition: left .25s ease, top .25s ease; }
+.tut-card h3 { margin: 2px 0 6px; font-size: 18px; color: #f0bf5c; letter-spacing: .06em; }
+.tut-card p { margin: 0 0 12px; }
+.tut-card b { color: #fff3cf; }
+.tut-step { font-size: 10.5px; letter-spacing: .14em; color: #9a917a; }
+.tut-btns { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.tut-btns button { padding: 6px 14px; background: #23272b; color: #e6e2d4; border: 1px solid #444; cursor: pointer; font: inherit; font-size: 12.5px; }
+.tut-btns button:hover { border-color: #f0bf5c; }
+.tut-btns .tut-next { background: #f0bf5c; color: #1a1408; border-color: #f0bf5c; font-weight: 700; }
+.tut-btns .tut-skip { margin-right: auto; background: none; border-color: transparent; color: #8d877a; }
+.tut-card kbd, .tut-raid kbd { display: inline-block; min-width: 1.4em; padding: 0 5px; margin: 0 2px; border: 1px solid #6a6150; border-bottom-width: 2px; border-radius: 3px; background: #22252a; color: #f2e6c4; font: 600 11.5px/1.5 var(--gz-mono, monospace); text-align: center; }
+
+/* ---- tutorial: first-raid checklist (HUD) ---- */
+.tut-raid { position: fixed; left: 18px; top: 120px; z-index: 40; width: 300px; padding: 10px 12px 8px; background: rgba(10, 12, 14, 0.72); border-left: 3px solid #f0bf5c; color: #d8d4c6; font-size: 12px; line-height: 1.55; pointer-events: none; }
+.tut-raid-h { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #f0bf5c; margin-bottom: 4px; }
+.tut-raid-h em { font-style: normal; color: #9a917a; margin-left: 6px; }
+.tut-raid-now { padding: 6px 8px; margin: 4px 0 6px; background: rgba(240, 191, 92, 0.12); border: 1px solid rgba(240, 191, 92, 0.4); color: #fff3cf; font-size: 13.5px; }
+.tut-raid ul { list-style: none; margin: 0; padding: 0; }
+.tut-raid li { padding: 1px 0 1px 18px; position: relative; color: #8f8a7c; font-size: 11.5px; }
+.tut-raid li::before { content: '○'; position: absolute; left: 2px; }
+.tut-raid li.ok { color: #79b35e; text-decoration: line-through; text-decoration-color: rgba(121, 179, 94, .5); }
+.tut-raid li.ok::before { content: '✓'; }
+.tut-raid li.cur { color: #f0e2b8; }
+.tut-raid li.cur::before { content: '▶'; color: #f0bf5c; }
+.tut-raid-f { margin-top: 5px; font-size: 10px; color: #6d685c; }
+.tut-raid kbd { font-size: 10.5px; }

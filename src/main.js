@@ -1,4 +1,6 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import { Tutorial } from './tutorial.js';
+import { openRaidSettings } from './ui/raid-settings.js';
 import { Ground } from './ground.js';
 import * as THREE from 'three';
 import { buildComposer, Gfx } from './postfx.js';   // post chain, AO / DOF / grade, shadows, HDRI (src/postfx.js)
@@ -189,6 +191,7 @@ class Game {
     });
     setGoalsGame(this);   // achievements popup sfx / in-raid goal tracking (src/goals.js)
     this.hideout = new Hideout(document.getElementById('menu-root'), this);
+    this.tutorial = new Tutorial(this);   // lobby tour + first-raid checklist (src/tutorial.js)
 
     this.setupPost();
     this.weather = new Weather(this);
@@ -275,6 +278,7 @@ class Game {
     this.hud.show(false);
     document.getElementById('pause').classList.remove('show');
     this.hideout.show();
+    this.tutorial?.maybeLobby();
     this.audio.setAmbience('hideout');
     this.audio.setMusic(0);
     this.audio.setMuffle(0);
@@ -325,6 +329,7 @@ class Game {
     this.extracts = this.xrules.start(this.extracts, sp);   // paid / no-backpack / power / late extracts (src/extract-rules.js)
     this.airdrop.start();
     this.ground.clear();
+    this.tutorial?.onRaidStart();
     this.extracting = null;
     this.bots.populate(this.world, sp);
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
@@ -404,7 +409,7 @@ class Game {
     this.profile.save();
     this.bots.clear();
     this.throwables.clear();
-    this.airdrop.end(); this.xrules.end(); this.ground.clear();   // remove crate / markers / generator
+    this.airdrop.end(); this.xrules.end(); this.ground.clear(); this.tutorial?.onRaidEnd(status);   // remove crate / markers / generator
     this.vm.setWeapon(null, null);
     this.state = 'menu';
     this.hud.show(false);
@@ -433,6 +438,7 @@ class Game {
   bindPause() {
     const pause = document.getElementById('pause');
     pause.querySelector('[data-resume]').addEventListener('click', () => { this.input.requestLock(); pause.classList.remove('show'); });
+    pause.querySelector('[data-settings]')?.addEventListener('click', () => openRaidSettings(this));   // settings mid-raid (src/ui/raid-settings.js)
     pause.querySelector('[data-abandon]').addEventListener('click', () => { pause.classList.remove('show'); this.killedBy = '作戦放棄'; this.endRaid('mia'); });
     document.addEventListener('pointerlockerror', () => {
       if (this.state !== 'raid' || this.inv.isOpen || this.forceControls) return;
@@ -643,6 +649,7 @@ class Game {
     P.update(dt, I, controls && this.state === 'raid');
     tasksRaidTick(this, dt); updateRaidTasks(this);
     this.ground.update();
+    this.tutorial?.tick(dt);
     if (this.scavRun) scavTick(this, dt);
     // keep inside perimeter
     const lim = (this.world.half || HALF) + 2.6;

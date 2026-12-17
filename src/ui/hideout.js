@@ -371,7 +371,7 @@ export class Hideout {
     try { this.game.applySettings?.(this.game.settings); } catch (e) { console.error(e); }
   }
 
-  onInput(e) {
+  onInput(e, scope = this.root) {
     const el = e.target.closest('[data-set]');
     if (!el) return;
     const key = el.dataset.set;
@@ -380,7 +380,7 @@ export class Hideout {
     this.game.settings[key] = v;
     const min = +el.min, max = +el.max;
     el.style.setProperty('--p', `${((v - min) / (max - min)) * 100}%`);
-    const out = this.root.querySelector(`[data-out="${key}"]`);
+    const out = scope.querySelector(`[data-out="${key}"]`);
     if (out) out.textContent = key === 'vol' ? `${Math.round(v * 100)}%` : v.toFixed(2);
     this.applySettings();
   }
@@ -433,7 +433,7 @@ export class Hideout {
   }
 
   // ---------------------------------------------------------- events
-  async onClick(e) {
+  async onClick(e, scope = this.root) {
     const t = e.target;
     const tab = t.closest('[data-tab]');
     if (tab) { this.sfx('uiClick'); this.setTab(tab.dataset.tab); return; }
@@ -447,7 +447,7 @@ export class Hideout {
     if (q) {
       if (!this.game.settings) this.game.settings = {};
       this.game.settings.quality = q.dataset.q;
-      this.root.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('gz-active', b === q));
+      scope.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('gz-active', b === q));
       const out = q.closest('.gz-set-row').querySelector('output');
       if (out) out.textContent = q.dataset.q.toUpperCase();
       this.sfx('uiClick');
