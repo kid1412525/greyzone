@@ -303,7 +303,7 @@ export const ITEMS = {
 
   // ---------------- meds ----------------
   m_band: { name: '包帯', short: '包帯', type: 'med', w: 1, h: 1, uses: 1, price: 2500, heal: 0, stopBleed: true, useTime: 2.2, color: '#d8d2c0', desc: '出血を止める。[4]' },
-  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 220, price: 14000, heal: 220, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量220）。[5]' },
+  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 900, price: 14000, heal: 900, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量900）。[5]' },
   m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 2, price: 38000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '機能停止した部位を修復する。[6]' },
   m_pain: { name: '鎮痛剤', short: '鎮痛', type: 'med', w: 1, h: 1, uses: 4, price: 6000, painkiller: 90, useTime: 1.6, color: '#d0b040', desc: '90秒間、負傷による手ブレ・鈍足を抑える。[7]' },
   // stimulants / debuff clearing drugs (timed effects: src/med-fx.js). fxText = effect line for tooltip / trader.

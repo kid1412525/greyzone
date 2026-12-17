@@ -6,6 +6,7 @@
 //   brute     「鬼熊」 — never hides, charges with a shotgun and bashes at contact range
 // Escorts walk in formation around their boss, follow it into investigations, join its fights and avenge it.
 // Also: distinct looks on the bot model, voice barks + subtitles, HUD banner, intel hint, boss-only loot.
+import { corpseStow, finishCorpse } from './corpse-loot.js';
 import * as THREE from 'three';
 import { KINDS } from './bots.js';
 import { ITEMS } from './items.js';
@@ -556,9 +557,8 @@ class BossCtl {
   dropLoot(b) {
     if (!b.loot) return;
     const S = this.squad, g = b.game;
-    const grid = new Grid(10, 8);
-    for (const it of b.loot.grid.items) grid.autoAdd(it);
-    const put = (id, o) => { if (ITEMS[id]) grid.autoAdd(newItem(id, o)); };
+    const grid = b.loot.grid;   // gear grid (corpse-loot.js): weapons / armor show at once, the rest goes to rig / bag / pockets
+    const put = (id, o) => { if (ITEMS[id]) corpseStow(b.loot, newItem(id, o)); };
     const id = S.def.id;
     if (id === 'cmd') {
       put('l_cmdkey');
@@ -579,7 +579,7 @@ class BossCtl {
       put('l_chain'); if (Math.random() < 0.5) put('l_whiskey');
       put('m_pain');
     } else LOOT[id]?.({ put, grid, g, b, S, owned: (mid) => !!g.profile.melee?.owned?.includes(mid) });
-    b.loot.grid = grid;
+    finishCorpse(b.loot);
     b.loot.name = `${b.name}の死体`;
     b.loot.boss = id;
   }

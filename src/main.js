@@ -396,6 +396,7 @@ class Game {
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
       if (cashIn > 0) { P.money += cashIn; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
+    try { fixNesting(this.profile); } catch (e) { console.error(e); }   // bags / rigs packed inside a bag during the raid → unpacked to the stash
     this.profile.save();
     this.bots.clear();
     this.throwables.clear();

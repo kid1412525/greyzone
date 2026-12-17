@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js';
 import { rarityColor } from '../rarity.js';
 import './ui.css';
 import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
@@ -316,6 +317,12 @@ function panel(jp, en, body, { extra = '', cls = '', attrs = '' } = {}) {
 }
 
 // ============================================================
+/** Does container `it` hold `grid` somewhere inside (bag in bag in bag…)? */
+function holdsGrid(it, grid) {
+  for (const x of it.grid?.items || []) if (x.grid && (x.grid === grid || holdsGrid(x, grid))) return true;
+  return false;
+}
+
 export class InventoryUI {
   /**
    * @param {HTMLElement} root
@@ -359,6 +366,7 @@ export class InventoryUI {
     this._open = true;
     this._enter = true;
     this.lastPointer = { x: -9999, y: -9999 };   // stale cursor from the last session must not make F move an old item
+    this._openAt = performance.now(); this._p0 = null; this._fArmed = false;   // F quick-move needs a real mouse move after opening (mashing F to open must not grab items)
     this.search = null;
     this.healthT = 0;
 
@@ -440,8 +448,10 @@ export class InventoryUI {
     if (!L || !L.grid) return;
     if (!L.revealed) L.revealed = new Set();
     const s = this.search;
-    if (!s || !L.grid.has(s.item) || L.revealed.has(s.item.uid)) {
-      const next = L.grid.items.filter((i) => !L.revealed.has(i.uid)).sort((a, b) => a.y - b.y || a.x - b.x)[0];
+    const lgs = lootGrids(L).map((x) => x.grid);
+    if (!s || !lgs.some((g) => g.has(s.item)) || L.revealed.has(s.item.uid)) {
+      let next = null;   // corpse: gear first (already visible), then rig → bag → pockets, top-left first in each
+      for (const g of lgs) { next = g.items.filter((i) => !L.revealed.has(i.uid)).sort((a, b) => a.y - b.y || a.x - b.x)[0]; if (next) break; }
       if (!next) {
         if (s) { this.search = null; this.render(); }
         return;
@@ -485,7 +495,7 @@ export class InventoryUI {
     const midW = Math.max(5, eq.rig?.grid?.w || 0, eq.backpack?.grid?.w || 0, this.profile.pockets?.w || 0);
     let c;
     if (this.mode === 'raid') {
-      const lw = Math.max(5, this.loot?.grid?.w || 5);
+      const lw = Math.max(5, ...lootGrids(this.loot).map((x) => x.grid.w));
       const bpH = this.profile.equip.backpack?.grid.h || 3;
       const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
       c = Math.min((W - 170) / (8.2 + midW + lw), (H - 250) / (bpH + rgH + 3.4), (H - 430) / 6.7);
@@ -530,9 +540,14 @@ export class InventoryUI {
       const L = this.loot;
       let lootPanel;
       if (L && L.grid) {
-        const hidden = L.grid.items.filter((i) => !L.revealed?.has(i.uid)).length;
-        const status = hidden ? `<span class="gz-searching-lbl"><i class="gz-spin"></i>捜索中 SEARCHING · ${hidden}</span>` : (L.grid.items.length ? '捜索完了 SEARCHED' : '空 EMPTY');
-        lootPanel = panel(esc(L.title || 'コンテナ'), 'LOOT', this.gridHTML('loot', L.grid), { extra: status, cls: 'gz-panel-loot' });
+        const lgs = lootGrids(L);
+        const all = lgs.flatMap((x) => x.grid.items);
+        const hidden = all.filter((i) => !L.revealed?.has(i.uid)).length;
+        const status = hidden ? `<span class="gz-searching-lbl"><i class="gz-spin"></i>捜索中 SEARCHING · ${hidden}</span>` : (all.length ? '捜索完了 SEARCHED' : '空 EMPTY');
+        const body = isCorpse(L)
+          ? `<div class="gz-corpse" data-scroll="corpse">${lgs.map((x) => `<div class="gz-sub-l">${x.title}<em>${x.en}${x.owner ? ` · ${esc(def(x.owner).short || def(x.owner).name)}` : ''}</em></div>${this.gridHTML(x.key, x.grid)}`).join('')}</div>`
+          : this.gridHTML('loot', L.grid);
+        lootPanel = panel(esc(L.title || 'コンテナ'), 'LOOT', body, { extra: status, cls: 'gz-panel-loot' });
       } else {
         lootPanel = panel('周囲に物資なし', 'NO CONTAINER', `<div class="gz-empty-note gz-empty-big"><span>周囲に物資なし</span><em>NOTHING TO LOOT NEARBY</em></div>`, { cls: 'gz-panel-loot' });
       }
@@ -688,7 +703,7 @@ export class InventoryUI {
     const items = grid.items.map((it) => {
       const s = footprint(it, grid);   // key case: 1×1
       const d = def(it);
-      const hidden = key === 'loot' && L && !L.revealed?.has(it.uid);
+      const hidden = key.startsWith('loot') && L && !L.revealed?.has(it.uid);
       this.uidMap.set(it.uid, { item: it, grid, key, slot: null, hidden });
       const pos = `--x:${it.x};--y:${it.y};--w:${s.w};--h:${s.h}`;
       if (hidden) {
@@ -753,6 +768,7 @@ export class InventoryUI {
 
   onMove(e) {
     this.lastPointer.x = e.clientX; this.lastPointer.y = e.clientY;
+    if (!this._fArmed) { if (!this._p0) this._p0 = { x: e.clientX, y: e.clientY }; else if (Math.hypot(e.clientX - this._p0.x, e.clientY - this._p0.y) > 8) this._fArmed = true; }
     if (this.drag) { this.updateDrag(e.clientX, e.clientY); return; }
     this.placeTip(e.clientX, e.clientY);
     if (this.press && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > 4) this.startDrag(e);
@@ -800,6 +816,7 @@ export class InventoryUI {
     }
     // F: instantly move the item under the cursor (same as Shift+click)
     if (e.code === 'KeyF' && !e.repeat && !this.drag && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!this._fArmed || performance.now() - this._openAt < 400) { e.preventDefault?.(); return; }
       const el = document.elementFromPoint(this.lastPointer.x, this.lastPointer.y)?.closest?.('.gz-item');
       const info = el && this.root.contains(el) ? this.uidMap.get(el.dataset.uid) : null;
       if (info && !info.hidden) {
@@ -993,7 +1010,7 @@ export class InventoryUI {
       switch (t.kind) {
         case 'cell':
           changed = this.moveTo(it, from, () => t.grid.place(it, t.x, t.y, dr.rot));
-          if (changed && t.key === 'loot') this.loot?.revealed?.add(it.uid);
+          if (changed && t.key?.startsWith('loot')) this.loot?.revealed?.add(it.uid);
           break;
         case 'slot':
           changed = this.moveTo(it, from, () => { this.profile.equip[t.slot] = it; it.rot = false; return true; });
@@ -1066,6 +1083,21 @@ export class InventoryUI {
     return null;
   }
 
+  /** Is `g` one of the open container's / corpse's grids? */
+  isLoot(g) { return isLootGrid(this.loot, g); }
+
+  /** Put `it` into the open container / corpse (corpse: gear / rig / bag / pockets by type). `skip` = grids to avoid. */
+  lootAdd(it, skip = []) {
+    const L = this.loot;
+    if (!L?.grid) return false;
+    const gs = lootTargets(L, it).filter((g) => !skip.includes(g) && g !== it.grid);
+    for (const g of gs) if (this.allowedIn(g, it) && this.atomicAdd(g, it)) { L.revealed?.add(it.uid); return true; }
+    if (isCorpse(L) && !skip.includes(L.pockets)) {   // corpse pockets grow so nothing is ever lost
+      while (L.pockets.h < 12) { L.pockets.h++; if (this.atomicAdd(L.pockets, it)) { L.revealed?.add(it.uid); return true; } }
+    }
+    return false;
+  }
+
   allGrids() {
     const p = this.profile;
     const g = [];
@@ -1074,7 +1106,7 @@ export class InventoryUI {
     if (p.equip.backpack) g.push(p.equip.backpack.grid);
     g.push(p.secure);
     if (this.mode === 'stash') g.push(p.stash);
-    if (this.loot?.grid) g.push(this.loot.grid);
+    for (const x of lootGrids(this.loot)) g.push(x.grid);
     return g;
   }
 
@@ -1099,15 +1131,23 @@ export class InventoryUI {
 
   /** Non-empty backpacks may only live in the stash or a loot container; never inside their own grid. */
   allowedIn(grid, it) {
+    const kind = gridKind(this.profile, grid, this.loot?.grid);
+    const raidBag = this.raidBagNest(kind, it);
     if (it.grid) {
-      if (grid === it.grid) return false;
-      if (it.grid.items.length && !it.grid.unit && grid !== this.profile.stash && grid !== this.loot?.grid) return false;   // full key cases travel anywhere
+      if (grid === it.grid || holdsGrid(it, grid)) return false;   // never inside itself (or a bag it carries)
+      if (it.grid.items.length && !it.grid.unit && grid !== this.profile.stash && !this.isLoot(grid) && !raidBag) return false;   // full key cases travel anywhere
     }
-    return nestAllowed(gridKind(this.profile, grid, this.loot?.grid), it);   // no bag-in-bag (container-rules.js)
+    return raidBag || nestAllowed(kind, it);   // no bag-in-bag (container-rules.js) — except in a backpack during a raid
+  }
+
+  /** During a raid, bags and rigs (even full ones) may be packed into a backpack (unpacked to the stash after the raid). */
+  raidBagNest(kind, it) {
+    return this.mode === 'raid' && kind === 'backpack' && ['backpack', 'rig'].includes(def(it).type);
   }
 
   /** Why `it` may not go into `grid` (nesting rule), or null. */
   nestWhy(grid, it) {
+    if (grid && this.raidBagNest(gridKind(this.profile, grid, this.loot?.grid), it)) return null;
     return grid ? nestReason(gridKind(this.profile, grid, this.loot?.grid), it) : null;
   }
 
@@ -1166,7 +1206,7 @@ export class InventoryUI {
     g.place(occ, spot.x, spot.y, spot.rot);
     p.equip[slot] = it;
     it.rot = false;
-    if (g === this.loot?.grid) this.loot.revealed?.add(occ.uid);
+    if (this.isLoot(g)) this.loot.revealed?.add(occ.uid);
     return true;
   }
 
@@ -1211,8 +1251,8 @@ export class InventoryUI {
       }
     }
     if (ok && commit) {
-      if (grid === this.loot?.grid) this.loot.revealed?.add(it.uid);
-      if (from.grid && from.grid === this.loot?.grid) this.loot.revealed?.add(under.uid);
+      if (this.isLoot(grid)) this.loot.revealed?.add(it.uid);
+      if (from.grid && this.isLoot(from.grid)) this.loot.revealed?.add(under.uid);
       return true;
     }
     // roll back (dry run or failure)
@@ -1408,8 +1448,9 @@ export class InventoryUI {
       if (!ok) toast(fromStash ? '装備に空きがない' : '倉庫に空きがない', 'warn');
     } else {
       const lg = this.loot?.grid;
-      if (lg && from.grid === lg && this.upgradeSwap(it, from)) return;   // F on better gear → swap with what you wear
-      if (lg && from.grid === lg) {
+      const fromLoot = this.isLoot(from.grid);
+      if (lg && fromLoot && this.upgradeSwap(it, from)) return;   // F on better gear → swap with what you wear
+      if (lg && fromLoot) {
         ok = toCarried();
         if (!ok) toast('所持品に空きがない', 'warn');
       } else if (lg) {
@@ -1418,11 +1459,11 @@ export class InventoryUI {
         if (it.grid && ['rig', 'backpack'].includes(def(it).type)) {
           for (const x of [...it.grid.items]) {
             it.grid.remove(x);
-            if (this.allowedIn(lg, x) && this.atomicAdd(lg, x)) { spilled++; this.loot.revealed?.add(x.uid); }
+            if (this.lootAdd(x, [it.grid])) spilled++;
             else it.grid.items.push(x);   // no room: stays inside
           }
         }
-        ok = this.moveTo(it, from, () => this.atomicAdd(lg, it));
+        ok = this.moveTo(it, from, () => this.lootAdd(it));
         if (spilled) toast(`中身 ${spilled} 点をコンテナに出した`, 'good');
         if (ok) this.loot.revealed?.add(it.uid);
         else toast('コンテナに空きがない', 'warn');
@@ -1456,7 +1497,7 @@ export class InventoryUI {
     if (it.grid?.items.length && lg) {   // the bag / rig you take is emptied into the container first (its loot isn't carried along)
       for (const x of [...it.grid.items]) {
         it.grid.remove(x);
-        if (this.allowedIn(lg, x) && this.atomicAdd(lg, x)) { dumped++; this.loot.revealed?.add(x.uid); }
+        if (this.lootAdd(x, [it.grid, old.grid].filter(Boolean))) dumped++;
         else it.grid.items.push(x);
       }
     }
@@ -1529,14 +1570,14 @@ export class InventoryUI {
     const loc = this.locate(w);
     const p = this.profile;
     const order = [];
-    if (loc?.grid && loc.grid !== this.loot?.grid) order.push(loc.grid);
+    if (loc?.grid && !this.isLoot(loc.grid)) order.push(loc.grid);
     order.push(...p.carryGrids());
     if (this.mode === 'stash') order.push(p.stash);
     else if (loc?.grid) order.push(loc.grid);
     const ammo = newItem(w.ammoType, { count: n });
     for (const g of [...new Set(order)]) {
       if (this.atomicAdd(g, ammo)) {
-        if (g === this.loot?.grid && g.has(ammo)) this.loot.revealed?.add(ammo.uid);
+        if (this.isLoot(g) && g.has(ammo)) this.loot.revealed?.add(ammo.uid);
         w.loaded = 0;
         if (!quiet) { this.sfx('itemDrop'); this.changed(); }
         return true;
@@ -1636,9 +1677,9 @@ export class InventoryUI {
     if (prefer) order.push(prefer);
     order.push(...p.carryGrids());
     if (this.mode === 'stash') order.push(p.stash);
-    if (this.loot?.grid) order.push(this.loot.grid);
+    for (const x of lootGrids(this.loot)) order.push(x.grid);
     for (const g of [...new Set(order)]) {
-      if (this.atomicAdd(g, it)) { if (g === this.loot?.grid) this.loot.revealed?.add(it.uid); return true; }
+      if (this.atomicAdd(g, it)) { if (this.isLoot(g)) this.loot.revealed?.add(it.uid); return true; }
     }
     return false;
   }
@@ -1670,7 +1711,7 @@ export class InventoryUI {
     const loc = this.locate(w);
     const m = detachMod(w, slot);
     if (!m) return;
-    if (!this.stowItem(m, loc?.grid && loc.grid !== this.loot?.grid ? loc.grid : null)) {
+    if (!this.stowItem(m, loc?.grid && !this.isLoot(loc.grid) ? loc.grid : null)) {
       w.mods[slot] = m;
       if (m.excess) { w.loaded += m.excess; delete m.excess; }
       toast('外したパーツを置く空きがない', 'warn');
@@ -1694,7 +1735,7 @@ export class InventoryUI {
     if (!spot) { toast('分割する空きがない', 'warn'); return; }
     from.grid.place(part, spot.x, spot.y, spot.rot);
     it.count -= half;
-    if (from.grid === this.loot?.grid) this.loot.revealed?.add(part.uid);
+    if (this.isLoot(from.grid)) this.loot.revealed?.add(part.uid);
     this.sfx('itemDrop');
     this.changed();
   }

@@ -1,4 +1,5 @@
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
+import { makeCorpse } from './corpse-loot.js';
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL } from './combat.js';
@@ -301,22 +302,19 @@ export class Bot {
   }
 
   buildLoot() {
-    const g = new Grid(7, 6);
     const w = this.weapon;
     w.mode = undefined;
-    g.autoAdd(w);
-    if (this.armor) g.autoAdd(this.armor);
-    if (this.helmet) g.autoAdd(this.helmet);
-    if (this.rig) g.autoAdd(this.rig);
     const ammoId = w.ammoType;
-    const n = Math.round(ITEMS[ammoId].stack * rand(0.3, 0.8));
-    g.autoAdd(newItem(ammoId, { count: n }));
+    const items = [newItem(ammoId, { count: Math.round(ITEMS[ammoId].stack * rand(0.3, 0.8)) })];
     const extra = generateLoot('jacket', Math.random, this.K.boss ? 2 : this.faction === 'pmc' ? 1 : 0);
-    for (const it of extra.items) g.autoAdd(it);
-    if (this.K.boss) { g.autoAdd(newItem('l_docs')); g.autoAdd(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
-    if (this.faction === 'pmc' && Math.random() < 0.5) g.autoAdd(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
-    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) g.autoAdd(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_stim', 'm_clear', 'm_gel', 'm_stim2'] : ['m_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
-    this.loot = { kind: 'corpse', name: this.name + 'の死体', grid: g, pos: this.pos, bot: this };
+    items.push(...extra.items);
+    if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
+    if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
+    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_stim', 'm_clear', 'm_gel', 'm_stim2'] : ['m_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
+    // a bag on the back: PMC / bosses always, others sometimes (its contents are searched like the rig)
+    const bagChance = this.K.boss || this.faction === 'pmc' ? 1 : 0.5;
+    const bag = Math.random() < bagChance ? newItem(pick(this.K.boss ? ['bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll'] : ['bp_sling', 'bp_waist', 'bp_roll'])) : null;
+    this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, bag], items });
   }
 
   seekCover() {

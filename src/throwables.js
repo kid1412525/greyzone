@@ -8,6 +8,7 @@
 // Hooks: main.js (construct / update / clear / F-prompt), player.js (no fire / ADS while throwing),
 // bots.js (smokeBlocksLOS in perceive, blindness, botOverride movement hook).
 // ============================================================
+import { corpseStow } from './corpse-loot.js';
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
 import { resolveHit, rayHumanoid } from './combat.js';
@@ -663,7 +664,7 @@ export class Throwables {
       if (b.blindT > 0) b.blindT = Math.max(0, b.blindT - dt);
       if (!b.alive) {
         // grenades the bot never used end up in its loot
-        if (b.loot && b.twNades > 0) { for (let i = 0; i < b.twNades; i++) b.loot.grid.autoAdd(newItem('t_frag')); b.twNades = 0; }
+        if (b.loot && b.twNades > 0) { for (let i = 0; i < b.twNades; i++) corpseStow(b.loot, newItem('t_frag')); b.twNades = 0; }
         continue;
       }
       if (b.twNades === undefined) b.twNades = b.faction === 'pmc' ? 1 + (Math.random() < 0.5 ? 1 : 0) : b.K?.boss ? 2 : b.kind === 'guard' ? 1 : Math.random() < 0.25 ? 1 : 0;

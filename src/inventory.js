@@ -242,11 +242,15 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, kit900: true };
   }
 
   static fromJSON(o) {
     migrateAmmoIds(o);   // retired ammo ids -> kept ids (stash, nested grids, weapons, loadouts, kits)
+    if (!o.kit900) {   // 応急キット 220 → 900: scale saved charges once
+      const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.id === 'm_kit' && typeof v.uses === 'number') v.uses = Math.min(900, Math.round(v.uses * 900 / 220)); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
+      walk(o); o.kit900 = true;
+    }
     const p = new Profile();
     p.money = o.money ?? 0;
     p.skins = Array.isArray(o.skins) ? o.skins : [];

@@ -273,6 +273,8 @@ em { font-style: normal; }
 .gz-inv-raid .gz-col::-webkit-scrollbar { width: 4px; }
 .gz-inv-raid .gz-col::-webkit-scrollbar-thumb { background: var(--gz-amber-dim); }
 .gz-panel-loot { min-width: calc(var(--cell) * 5 + 22px); }
+.gz-corpse { max-height: calc(100vh - 230px); overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+.gz-corpse > .gz-sub-l:first-child { margin-top: 0; }
 .gz-panel-loot .gz-ph-jp { color: var(--gz-amber-2); }
 .gz-inv-foot {
   margin-top: 10px; padding-top: 8px; width: 100%; max-width: 1640px; text-align: center;
