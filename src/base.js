@@ -90,7 +90,7 @@ export const RECIPES = [
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
-const STASH_ROWS = [18, 30, 46, 68];   // doubled max (was 18/22/27/34); saves grow on load (stash-box-gift.js)
+const STASH_ROWS = [45, 75, 115, 170];   // ×2.5 (was 18/30/46/68); saves grow on load (stash-box-gift.js)
 const FUND = [null, { rate: 300, cap: 30000 }, { rate: 800, cap: 96000 }, { rate: 2000, cap: 240000 }];
 const MED_SUPPLY = [[], [['m_band', 1]], [['m_band', 1], ['m_pain', 1]], [['m_kit', 1], ['m_band', 1], ['m_pain', 1]]];
 const MAIL_CAP = 60;

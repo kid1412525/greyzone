@@ -309,6 +309,9 @@ const payTrader = (p, id, spent) => { const o = bestOffer(id, p); if (o && spent
 
 /** Price of the 3×3 secure container upgrade (deliberately absurd). */
 export const SECURE_UP_COST = 8500000;
+/** Secure container sizes you can buy in order (2×2 is the start). */
+export const SECURE_UP = [{ w: 2, h: 3, cost: 3500000 }, { w: 3, h: 3, cost: SECURE_UP_COST }];
+const secureNext = (p) => SECURE_UP.find((u) => u.w * u.h > p.secure.w * p.secure.h) || null;
 /** Key pouch sizes you can buy in order (4×2 is the start). */
 export const KEYS_UP = [{ w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 6, h: 4, cost: 4000000 }];
 const keysNext = (p) => p.keys ? KEYS_UP.find((u) => u.w * u.h > p.keys.w * p.keys.h) : null;
@@ -536,7 +539,8 @@ export class InventoryUI {
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
       return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグとポケットの弾薬・医薬品から</span>' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
-        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', `<div class="gz-secure-row"><div>${this.gridHTML('secure', p.secure)}</div><div class="gz-keypouch"><div class="gz-sub-l">鍵ポーチ<em>KEYS · 鍵・カード専用 · ${p.keys?.w || 4}×${p.keys?.h || 2}</em>${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}</div>${p.keys ? this.gridHTML('keys', p.keys) : ''}</div></div>`, { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && p.secure.w * p.secure.h < 9 ? ` <button class="gz-secure-up" data-secure-up ${p.money < SECURE_UP_COST ? 'disabled' : ''}>3×3へ ₵${fmt(SECURE_UP_COST / 1e6)}M</button>` : ''}`, cls: 'gz-panel-secure' });
+        + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure' })
+        + (p.keys ? panel('鍵ポーチ — 鍵・カード専用・死亡しても失われない', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys' }) : '');
     };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 
@@ -669,14 +673,14 @@ export class InventoryUI {
 
   /** Buy the 3×3 secure container (replaces the 2×2 pouch; items keep their cells). */
   async buySecureUpgrade() {
-    const p = this.profile;
-    if (p.secure.w * p.secure.h >= 9) return;
-    const ok = await uiConfirm('セキュアポーチを 3×3 の金庫に拡張しますか？', { title: '金庫の購入', titleEn: 'SECURE CONTAINER 3×3', ok: `購入 ₵ ${fmt(SECURE_UP_COST)}`, sub: '死亡しても失われない枠が 2×2 → 3×3 に広がる。中身はそのまま。' });
+    const p = this.profile, n = secureNext(p);
+    if (!n) return;
+    const ok = await uiConfirm(`セキュアポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '金庫の購入', titleEn: `SECURE CONTAINER ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない枠が ${p.secure.w}×${p.secure.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
     if (!ok) return;
-    if (p.money < SECURE_UP_COST) { toast('資金が足りない', 'bad'); return; }
-    p.money -= SECURE_UP_COST;
-    p.secure.w = Math.max(3, p.secure.w); p.secure.h = Math.max(3, p.secure.h);
-    this.sfx('buy'); toast(`3×3金庫を入手  −₵ ${fmt(SECURE_UP_COST)}`, 'good');
+    if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
+    p.money -= n.cost;
+    p.secure.w = Math.max(n.w, p.secure.w); p.secure.h = Math.max(n.h, p.secure.h);
+    this.sfx('buy'); toast(`${n.w}×${n.h}金庫を入手  −₵ ${fmt(n.cost)}`, 'good');
     this.changed();
   }
 
@@ -1462,7 +1466,7 @@ export class InventoryUI {
     const p = this.profile;
     // the rig is for ammo / meds / throwables only: everything else goes to the backpack first, then pockets
     const supply = ['ammo', 'med', 'throwable'].includes(def(it).type);
-    const carried = (supply ? [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid] : [p.equip.backpack?.grid, p.pockets]).filter(Boolean);
+    const carried = (supply ? [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid, p.secure] : [p.equip.backpack?.grid, p.pockets, p.equip.rig?.grid, p.secure]).filter(Boolean);   // bag full → pockets → rig → secure pouch
     let ok = false;
     const toCarried = () => {
       // empty matching equipment slot first

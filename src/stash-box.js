@@ -28,37 +28,37 @@ export const BOX_ACCEPT = {
 export const BOX_ITEMS = {
   sbox_throw: {
     name: '投擲物ケース「礫箱」', short: '礫箱', en: 'THROWABLE CRATE', type: 'box', accept: 'throw', vendor: 'haisagi',
-    w: 1, h: 2, gw: 4, gh: 4, price: 220000, minLv: 6, rarity: 1, keepSize: true, noSell: true,
+    w: 1, h: 2, gw: 4, gh: 10, price: 220000, minLv: 6, rarity: 1, keepSize: true, noSell: true,
     color: '#8a5a2a', look: 'throw',
     desc: '仕切り付きの樹脂ケース。手榴弾・発煙弾・投げナイフを16個分、信管を守ったまま整理できる。倉庫専用。',
   },
   sbox_ammo: {
     name: '弾薬保管箱「鉛蔵」', short: '鉛蔵', en: 'AMMO STORE', type: 'box', accept: 'ammo', vendor: 'haisagi',
-    w: 2, h: 2, gw: 5, gh: 6, price: 320000, minLv: 8, rarity: 2, keepSize: true, noSell: true,
+    w: 2, h: 2, gw: 5, gh: 15, price: 320000, minLv: 8, rarity: 2, keepSize: true, noSell: true,
     color: '#4c5a34', look: 'ammo',
     desc: 'ゴムパッキン付きの防湿スチール弾薬箱。2×2の場所に弾薬30スタック分（5×6マス）を収められる。倉庫専用。',
   },
   sbox_med: {
     name: '医療保管箱「薬匣」', short: '薬匣', en: 'MED LOCKER', type: 'box', accept: 'med', vendor: 'shirakaba',
-    w: 2, h: 2, gw: 5, gh: 5, price: 450000, minLv: 12, rarity: 2, keepSize: true, noSell: true,
+    w: 2, h: 2, gw: 5, gh: 13, price: 450000, minLv: 12, rarity: 2, keepSize: true, noSell: true,
     color: '#c9ccc4', look: 'med',
     desc: '保冷層を備えた白い医療用ハードケース。医薬品・刺激剤を5×5マス分、湿気と熱から守って保管する。倉庫専用。',
   },
   sbox_parts: {
     name: '部品ラック箱「鉄棚」', short: '鉄棚', en: 'PARTS RACK', type: 'box', accept: 'mod', vendor: 'haisagi',
-    w: 2, h: 3, gw: 6, gh: 7, price: 600000, minLv: 14, rarity: 2, keepSize: true, noSell: true,
+    w: 2, h: 3, gw: 6, gh: 18, price: 600000, minLv: 14, rarity: 2, keepSize: true, noSell: true,
     color: '#3c4248', look: 'parts',
     desc: '引き出し式の工具キャビネット。スコープ・マズル・ストックなどのアタッチメントを6×7マス分しまえる。倉庫専用。',
   },
   sbox_valu: {
     name: '貴重品金庫「黒鉄」', short: '黒鉄', en: 'VALUABLES SAFE', type: 'box', accept: 'loot', vendor: 'karasu',
-    w: 2, h: 2, gw: 5, gh: 5, price: 1200000, minLv: 18, rarity: 3, keepSize: true, noSell: true,
+    w: 2, h: 2, gw: 5, gh: 13, price: 1200000, minLv: 18, rarity: 3, keepSize: true, noSell: true,
     color: '#2c2f33', look: 'safe',
     desc: 'ダイヤル錠付きの耐火金庫。貴重品・素材・現金を5×5マス分（3×3の大物も入る）収納できる。倉庫専用。',
   },
   sbox_bulk: {
     name: '汎用大型コンテナ「大蔵」', short: '大蔵', en: 'BULK CONTAINER', type: 'box', accept: 'any', vendor: 'iwatsubame',
-    w: 4, h: 3, gw: 10, gh: 9, price: 4200000, minLv: 25, rarity: 4, keepSize: true, noSell: true,
+    w: 4, h: 3, gw: 10, gh: 23, price: 4200000, minLv: 25, rarity: 4, keepSize: true, noSell: true,
     color: '#5a4a2a', look: 'bulk',
     desc: '輸送用の大型コンテナを倉庫向けに改造したもの。4×3の場所に10×9マス。武器・防具・弾薬など何でも入るが、バッグ・リグ・他のボックスは入らない。倉庫専用。',
   },
