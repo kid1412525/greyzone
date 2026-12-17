@@ -1350,7 +1350,9 @@ export class InventoryUI {
     const from = this.locate(it);
     if (!from) return;
     const p = this.profile;
-    const carried = [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid].filter(Boolean);
+    // the rig is for ammo / meds / throwables only: everything else goes to the backpack first, then pockets
+    const supply = ['ammo', 'med', 'throwable'].includes(def(it).type);
+    const carried = (supply ? [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid] : [p.equip.backpack?.grid, p.pockets]).filter(Boolean);
     let ok = false;
     const toCarried = () => {
       // empty matching equipment slot first

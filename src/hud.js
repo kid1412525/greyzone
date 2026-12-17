@@ -58,13 +58,16 @@ export class HUD {
   show(v) { this.root.style.display = v ? 'block' : 'none'; if (!v) this.radialHide(); else if (this.el.hint) this.el.hint.textContent = hintHTML(); }
 
   // ---- ammo radial (hold R)
-  radialShow(opts, sel, loaded) {
+  radialShow(opts, sel, loaded, kind = 'ammo', key = 'R') {
     const el = this.el.radial, n = opts.length, R = 118;
-    el.innerHTML = `<div class="h-rad-c"><b>弾種選択</b><em>マウスで選択 ・ R を離して決定</em></div>` + opts.map((o, i) => {
+    const med = kind === 'med';
+    el.innerHTML = `<div class="h-rad-c"><b>${med ? '医薬品選択' : '弾種選択'}</b><em>マウスで選択 ・ ${key} を離して決定</em></div>` + opts.map((o, i) => {
       const a = ITEMS[o.id], ang = (i / n) * Math.PI * 2;
       const x = Math.sin(ang) * R, y = -Math.cos(ang) * R;
-      return `<div class="h-rad-o${o.id === loaded ? ' cur' : ''}" data-i="${i}" style="transform:translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px))">
-        <b>${a.short || a.name}</b><span>DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}${a.tag ? ` · ${a.tag}` : ''}</span><i>${o.n} 発${o.id === loaded ? ' · 装填中' : ''}</i></div>`;
+      const body = med
+        ? `<b>${a.short || a.name}</b><span>${(a.desc || '').slice(0, 18)}</span><i>${o.n}${a.uses > 1 ? ' 回分' : ' 個'}</i>`
+        : `<b>${a.short || a.name}</b><span>DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}${a.tag ? ` · ${a.tag}` : ''}</span><i>${o.n} 発${o.id === loaded ? ' · 装填中' : ''}</i>`;
+      return `<div class="h-rad-o${o.id === loaded ? ' cur' : ''}" data-i="${i}" style="transform:translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px))">${body}</div>`;
     }).join('');
     el.classList.add('on');
     this.radialSel(sel);

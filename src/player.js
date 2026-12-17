@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL } from './combat.js';
 import { carriedAmmoTypes, takeAmmo, newItem, findMed, countAmmo, meleeItem } from './inventory.js';
-import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg } from './rig-supply.js';   // raid: ammo / meds only from the rig
+import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
 import { wstats } from './mods.js';
 import { inWater } from './terrain.js';
@@ -11,7 +11,7 @@ import { clamp, damp, lerp, rand } from './utils.js';
 import { resolveHit, rayHumanoid } from './combat.js';
 import { updateInspect } from './inspect.js';
 import { meleeImpactFX } from './melee-fx.js';
-import { lookMul } from './settings.js';
+import { lookMul, bindKey } from './settings.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
@@ -55,7 +55,7 @@ export class Player {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0;
     this.health = new Health();
-    this.stamina = 100; this.dead = false; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.();
+    this.stamina = 100; this.dead = false; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
     this.crouch = false; this.kills = 0; resetStance(this);
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
@@ -313,6 +313,11 @@ export class Player {
     this.game.audio.sfx('firemode', { pitch: 0.7 });
   }
 
+  closeMedMenu() {
+    if (this.medMenu?.open) this.game.hud?.radialHide();
+    this.medMenu = null;
+  }
+
   closeAmmoMenu() {
     if (this.ammoMenu?.open) this.game.hud?.radialHide();
     this.ammoMenu = null;
@@ -402,8 +407,8 @@ export class Player {
 
     // ---- look
     const m = input.consumeMouse();
-    if (this.ammoMenu?.open) {
-      const A = this.ammoMenu;
+    if (this.ammoMenu?.open || this.medMenu?.open) {
+      const A = this.ammoMenu?.open ? this.ammoMenu : this.medMenu;
       A.vx += m.dx; A.vy += m.dy;
       const len = Math.hypot(A.vx, A.vy);
       if (len > 90) { A.vx *= 90 / len; A.vy *= 90 / len; }
@@ -536,11 +541,37 @@ export class Player {
       if (input.pressed('secondary')) this.switchTo('secondary');
       if (input.pressed('melee')) this.switchTo('melee');
       if (input.pressed('med1')) this.quickMed(['m_band', 'm_kit']);
-      if (input.pressed('med2')) this.autoMed();
+      if (input.pressed('med2') && !this.med && !this.medMenu) this.medMenu = { t: 0, open: false, types: [], sel: 0, vx: 0, vy: 0 };   // tap = auto heal, hold = med wheel
       if (input.pressed('med3')) this.quickMed(['m_surg']);
       if (input.pressed('med4')) this.quickMed(['m_pain']);
       if (input.pressed('med5')) quickStim(this);      // [8] stamina drug (med-fx.js)
       if (input.pressed('med6')) quickCleanse(this);   // [9] debuff clearing drug
+    }
+    // [5] med wheel: tap = auto heal, hold 0.25 s = pick a med with the mouse, release to use
+    if (this.medMenu) {
+      const M = this.medMenu;
+      if (!controls || this.med || this.dead) this.closeMedMenu();
+      else if (input.down('med2')) {
+        M.t += dt;
+        if (!M.open && M.t > 0.25) {
+          const tally = new Map();
+          for (const gr of supplyGrids(g.profile, g)) for (const x of gr.items) {
+            const dd = ITEMS[x.id];
+            if (dd?.type === 'med') tally.set(x.id, (tally.get(x.id) || 0) + (dd.uses > 1 ? Math.round(x.uses ?? dd.uses) : 1));
+          }
+          if (!tally.size) { this.toast(noMedMsg(g.profile, (dd) => dd.type === 'med', g) || 'リグ・ポケットに医薬品がない', 'warn'); this.closeMedMenu(); }
+          else {
+            M.types = [...tally.keys()]; M.open = true;
+            g.hud.radialShow(M.types.map((id) => ({ id, n: tally.get(id) })), 0, null, 'med', bindKey('med2'));
+            g.audio.sfx('uiClick', { volume: 0.5 });
+          }
+        }
+      } else {
+        const pick = M.open ? M.types[M.sel] : null;
+        this.closeMedMenu();
+        if (pick) { const f = findSupplyMed(g.profile, (dd, x) => x.id === pick, g); if (f) this.useMed(f.item, f.grid); }
+        else this.autoMed();
+      }
     }
     if (melee) this.updateMelee(dt, input, controls);
     else if (it && d) {

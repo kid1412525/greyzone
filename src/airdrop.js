@@ -153,7 +153,7 @@ function planeModel() {
   return G;
 }
 
-export class Airdrop {
+class AirdropOne {
   constructor(game) {
     this.game = game;
     this.state = 'none';
@@ -165,8 +165,9 @@ export class Airdrop {
   start() {
     this.end();
     const total = mapMeta(this.game.world.mapId).time || 1200;
-    this.state = Math.random() < CHANCE ? 'scheduled' : 'none';
-    this.at = total * rand(0.25, 0.7);
+    const w = this.window || [0.25, 0.7];
+    this.state = Math.random() < (this.chance ?? CHANCE) ? 'scheduled' : 'none';
+    this.at = total * rand(w[0], w[1]);
     this.fast = 1;
   }
 
@@ -423,4 +424,17 @@ export class Airdrop {
     mv.label(c, `空中補給（${st}）${d}m`, right ? x - 16 : x + 16, y - 10, '#f09070');
     c.textAlign = 'left';
   }
+}
+
+// Several drops per raid: guaranteed early + mid drops, a chance of a late third one.
+const WAVES = [{ window: [0.12, 0.3], chance: 1 }, { window: [0.42, 0.6], chance: 1 }, { window: [0.7, 0.85], chance: 0.45 }];
+export class Airdrop {
+  constructor(game) { this.game = game; this.list = WAVES.map((w) => Object.assign(new AirdropOne(game), w)); }
+  start() { for (const a of this.list) a.start(); }
+  end() { for (const a of this.list) a.end(); }
+  update(dt) { for (const a of this.list) a.update(dt); }
+  interact(press) { for (const a of this.list) { const r = a.interact(press); if (r) return r; } return ''; }
+  drawMap(c, mv) { for (const a of this.list) a.drawMap(c, mv); }
+  force(opts) { return this.list[0].force(opts); }
+  get state() { return this.list.map((a) => a.state).join(','); }
 }
