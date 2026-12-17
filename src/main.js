@@ -37,6 +37,7 @@ import { Weather } from './weather.js';
 import { repairProfileGrids } from './grid-fix.js';
 import { fixNesting } from './rig-supply.js';
 import { giveStarterBox } from './stash-box-gift.js';
+import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
@@ -380,6 +381,13 @@ class Game {
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
+    // cash brought home (carried, secure pouch, or moved to the stash by a scav run) goes straight into funds
+    let cashIn = 0;
+    {
+      const walk = (g) => { for (const it of [...g.items]) { if (ITEMS[it.id]?.type === 'cash') { cashIn += it.count || 0; g.remove(it); } else if (it.grid) walk(it.grid); } };
+      for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
+      if (cashIn > 0) { P.money += cashIn; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
+    }
     this.profile.save();
     this.bots.clear();
     this.throwables.clear();
