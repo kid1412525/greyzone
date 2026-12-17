@@ -979,6 +979,10 @@ const KR = {
     [0.7, { x: -0.12, y: -0.09, z: -0.2, rx: -0.9, ry: 0.45, rz: -0.8, spin: -1.15 }],
     [0.86, { x: -0.05, y: -0.03, z: -0.05, rx: -0.3, ry: 0.15, rz: -0.3, spin: -0.3 }], [1, {}]],
 };
+// combo: 2nd = mirrored backhand rip, 3rd = rising stab with a ring spin
+KR.light2 = KR.light.map(([t, o]) => [t, { ...o, x: o.x != null ? -o.x * 0.9 : undefined, ry: o.ry != null ? -o.ry : undefined, rz: o.rz != null ? -o.rz * 0.7 : undefined }]);
+KR.light3 = [[0, {}], [0.16, { x: 0.05, y: 0.04, z: 0.08, rx: 0.4, rz: 0.1, spin: 0.3 }], [0.34, { x: -0.03, y: 0.01, z: -0.24, rx: -0.4, spin: -0.2 }],
+  [0.55, { x: -0.06, y: -0.04, z: -0.14, rx: -0.6, rz: -0.4, spin: -0.9 }], [0.8, { x: -0.02, z: -0.03, rx: -0.15, spin: -0.2 }], [1, {}]];
 const _kss = (t) => t * t * (3 - 2 * t);
 const _kseg = (k, a, b) => _kss(clamp((k - a) / (b - a), 0, 1));
 function _ktrack(keys, k) {
@@ -1033,7 +1037,7 @@ function karambitMotion(vm, s, pos) {
   }
   // attacks: hooking reverse-grip slash / wind-up, stab and rip
   if (s.swing >= 0) {
-    const P = _ktrack(s.heavy ? KR.heavy : KR.light, clamp(s.swing, 0, 1));
+    const P = _ktrack(s.heavy ? KR.heavy : s.combo === 1 ? KR.light2 : s.combo === 2 ? KR.light3 : KR.light, clamp(s.swing, 0, 1));
     pos.x += P.x; pos.y += P.y; pos.z += P.z;
     o.rx += P.rx; o.ry += P.ry; o.rz += P.rz; o.spin += P.spin;
   }
@@ -1208,7 +1212,17 @@ export class ViewModel {
         _kspin(this.gun.group, this.kBaseP, this.kBaseQ, 0);   // base transform for inspect; spin applied after it
       } else if (s.swing >= 0) {
         const k = clamp(s.swing, 0, 1);
-        if (!s.heavy) {
+        if (!s.heavy && s.combo === 1) {          // 2nd: backhand slash, left → right
+          const a = Math.sin(k * Math.PI);
+          const p = k * k * (3 - 2 * k);
+          pos.x += (-0.22 + 0.4 * p) * a; pos.y += 0.04 * a; pos.z -= 0.07 * a;
+          ry += (0.95 - 1.9 * p) * a; rz += 0.75 * a; rx += 0.1 * a;
+        } else if (!s.heavy && s.combo === 2) {   // 3rd: short wind-up and a straight thrust
+          const wind = k < 0.3 ? Math.sin((k / 0.3) * Math.PI / 2) : 1 - clamp((k - 0.3) / 0.12, 0, 1);
+          const thrust = k < 0.3 ? 0 : Math.sin(clamp((k - 0.3) / 0.7, 0, 1) * Math.PI);
+          pos.z += 0.07 * wind - 0.28 * thrust; pos.x += 0.03 * wind - 0.06 * thrust; pos.y += 0.03 * wind + 0.01 * thrust;
+          rx += 0.3 * wind - 0.2 * thrust; ry += 0.18 * thrust; rz -= 0.25 * wind;
+        } else if (!s.heavy) {
           const a = Math.sin(k * Math.PI);
           const p = k * k * (3 - 2 * k);
           pos.x += (0.1 - 0.42 * p) * a; pos.y += 0.06 * a; pos.z -= 0.08 * a;

@@ -634,7 +634,7 @@ export class Player {
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
       mdx: m.dx, mdy: m.dy, reload: this.reload ? Math.min(1, this.reload.t / this.reload.dur) : (this.med ? 0.5 : -1), reloadPhase: this.reload?.phase,
-      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy,
+      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });
   }
@@ -689,7 +689,7 @@ export class Player {
       const S = this.swing;
       S.t += dt;
       if (!S.done && S.t >= S.hitAt) { S.done = true; this.meleeHit(S.heavy); }
-      if (S.t >= S.dur) this.swing = null;
+      if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0 }; this.swing = null; }
       return;
     }
     if (!controls || this.med || this.switchT > 0 || g.throwables?.busy) return;
@@ -697,7 +697,10 @@ export class Player {
     const heavy = input.pressed('ads');
     if ((light || heavy) && this.stamina > 4) {
       const md = this.meleeDef, k = 1 / (md.spd || 1);
-      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: 0.5 * k, hitAt: 0.17 * k, heavy: false };
+      // light combo: 1st slash → 2nd backhand → 3rd thrust (chained within 0.45 s of the previous light hit)
+      const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % 3 : 0;
+      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo === 2 ? 0.56 : 0.5) * k, hitAt: (combo === 2 ? 0.2 : 0.17) * k, heavy: false, combo };
+      if (heavy) this.lastLight = null;
       this.stamina = Math.max(0, this.stamina - (heavy ? 3 : 1.7) * (md.stam || 1)); this.staminaDelay = 0.8;
       this.fireCd = 0.15 * k;
       const weight = clamp(1.15 - (1 - (md.spd || 1)) * 0.9, 0.7, 1.3);   // slower, heavier blades swing with a lower whoosh
@@ -731,7 +734,7 @@ export class Player {
       const toMe = Math.atan2(this.pos.x - b.pos.x, this.pos.z - b.pos.z);
       const behind = Math.abs(((toMe - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 2.2;
       const unaware = b.target !== this || (b.state !== 'combat' && b.state !== 'cover');
-      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
+      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo === 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
       const [dmg, pen] = (heavy ? md.stab : md.slash) || (heavy ? [70, 16] : [38, 10]);
       const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
       const p = eye.clone().addScaledVector(best.dir, best.t);
