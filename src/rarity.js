@@ -14,6 +14,7 @@ export const RARITY = [
   { key: 'rare',      name: '希少',   en: 'RARE',      color: '#4f93d8', search: 1.6 },
   { key: 'epic',      name: '極希少', en: 'EPIC',      color: '#a873e0', search: 2.4 },
   { key: 'legendary', name: '伝説',   en: 'LEGENDARY', color: '#f0782e', search: 3.4 },
+  { key: 'mythic',    name: '至宝',   en: 'MYTHIC',    color: '#e8323c', search: 4.4 },   // explicit only (rarity: 5) — never derived from price
 ];
 
 // Price (₵, per unit) upper bounds for tiers 0..3; anything above → legendary.
@@ -32,7 +33,7 @@ export function rarityOf(x) {
   if (!d) return 0;
   if (d.rarity != null) {
     const i = typeof d.rarity === 'number' ? d.rarity : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
-    if (i >= 0) return Math.max(0, Math.min(4, i | 0));
+    if (i >= 0) return Math.max(0, Math.min(RARITY.length - 1, i | 0));
   }
   const price = +d.price || 0;
   if (d.type === 'cash' || d.type === 'meleehit') return 0;
@@ -58,7 +59,7 @@ export function searchDuration(it, size, containerMult = 1, skill = 1) {
 }
 
 /** Spinner period (s) for the searching cell: slower for rarer finds. */
-export const raritySpinPeriod = (x) => [0.7, 0.8, 1.05, 1.3, 1.6][rarityOf(x)];
+export const raritySpinPeriod = (x) => [0.7, 0.8, 1.05, 1.3, 1.6, 1.9][rarityOf(x)];
 
 /** Accent overlay for an item tile (empty for common). */
 export function rarityAccentHTML(x) {
@@ -78,6 +79,7 @@ export function rarityRevealSfx(x) {
     case 2: return ['itemPick', { pitch: 1.3, volume: 0.55 }];
     case 3: return ['buy', { pitch: 0.82, volume: 0.32 }];
     case 4: return ['buy', { pitch: 0.66, volume: 0.45 }];
+    case 5: return ['buy', { pitch: 0.55, volume: 0.6 }];
     default: return null;
   }
 }

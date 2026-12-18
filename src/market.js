@@ -21,7 +21,7 @@ export const MARKET_CATS = {
 const CAT_OF = {
   l_bolts: 'tools', l_tape: 'tools', l_tools: 'tools',
   l_wire: 'elec', l_fuse: 'elec', l_circuit: 'elec', l_lens: 'elec', l_gpu: 'elec', l_radio: 'elec',
-  l_chain: 'valu', l_watch: 'valu', l_whiskey: 'valu', l_cig: 'valu',
+  l_chain: 'valu', l_watch: 'valu', l_diamond: 'valu', l_whiskey: 'valu', l_cig: 'valu',
   l_docs: 'intel', l_hdd: 'intel', l_cmdkey: 'intel', l_optic: 'intel',
   l_battery: 'energy', l_fuel: 'energy',
   l_scanner: 'medtech',

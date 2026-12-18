@@ -2111,3 +2111,8 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-sbt-empty .gz-sbt-ico { font-size: 20px; color: var(--gz-dim, #8a8a80); display: grid; place-items: center; }
 .gz-sbt-lock { opacity: 0.32; cursor: default; filter: grayscale(1); }
 .gz-sbt-lock .gz-sbt-ico { font-size: 15px; display: grid; place-items: center; }
+/* 至宝 MYTHIC (rarity 5, red) — e.g. ダイヤモンド「紅涙」 */
+.gz-rar-5 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rar) 70%, transparent), inset 0 0 16px color-mix(in srgb, var(--rar) 32%, transparent); animation: gz-rar5 2.4s ease-in-out infinite; }
+.gz-rar-5::before { width: 10px; height: 10px; filter: drop-shadow(0 0 4px var(--rar)); }
+@keyframes gz-rar5 { 50% { box-shadow: inset 0 0 0 1px var(--rar), inset 0 0 22px color-mix(in srgb, var(--rar) 45%, transparent); } }
+.gz-item.gz-rar-reveal:has(.gz-rar-5) { animation-duration: 1.8s; --rv: #e8323c; }
