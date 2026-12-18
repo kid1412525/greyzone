@@ -1,7 +1,7 @@
 // ============================================================
 // GREYZONE — map registry (metadata only, no geometry).
 // Used by the deploy dialog (src/ui/map-select.js), Game.startRaid / loadMap (raid time)
-// and the tactical map. Geometry lives in world.js (outskirts) and src/maps/<id>.js.
+// and the tactical map. Geometry lives in src/maps/<id>.js (outskirts: outskirts.js + outskirts-b.js + outskirts-kit.js).
 // ============================================================
 
 export const MAPS = {
@@ -9,14 +9,14 @@ export const MAPS = {
     id: 'outskirts',
     name: '旧第七物流区画',
     en: 'LOGISTICS ZONE 7',
-    desc: '丘陵と涸れ沢に倉庫群・コンテナヤード・軍駐屯地が点在する旧物流拠点。見通しが良く、中〜遠距離の撃ち合いが中心。',
+    desc: '丘陵と涸れ沢に倉庫群・コンテナヤード・軍駐屯地・貨物駅が点在する旧物流拠点。屋上やクレーン、無線塔など高所も多く、中〜遠距離の撃ち合いが中心。',
     level: 1,
     time: 20 * 60,
     size: '330m 四方',
     style: '屋外中心・中〜遠距離',
     threat: 2,
     exfil: '4か所（うち3か所が開放）',
-    features: ['中央倉庫', '軍駐屯地', '無線塔', '貨物駅'],
+    features: ['中央倉庫', 'コンテナヤード', '軍駐屯地', '無線塔', '貨物駅'],
   },
   facility: {
     id: 'facility',

@@ -12,6 +12,17 @@ export const HILLS = [
   [-58, 20, 15, 2.8],
   [147, -22, 14, 3.0],
 ];
+// earth berms (low ridges that break the long sight lines of the open fields): [x0, z0, x1, z1, halfWidth, height]
+export const BERMS = [
+  [22, -88, 52, -108, 5.5, 1.9],     // NE field (between B棟 and the office)
+  [-70, -142, -40, -138, 5, 1.7],    // NW field
+  [50, 24, 78, 36, 5, 1.8],          // east of the central warehouse
+  [-48, 74, -14, 86, 5, 1.6],        // south-west field
+  [36, 146, 78, 150, 5, 1.7],        // south edge
+  [138, 72, 150, 90, 4.5, 1.6],      // east edge
+  [-150, -8, -146, -30, 4.5, 1.6],   // west edge
+  [60, -128, 95, -135, 5, 1.8],      // north of the office
+];
 // ravine polyline + half width + depth; water surface sits below 0
 export const RAVINE = { pts: [[128, -150], [138, -128], [134, -104], [142, -80]], w: 7, depth: 2.4 };
 export const WATER_Y = -1.65;
@@ -49,6 +60,14 @@ const RB = (() => {
   return { x0: x0 - m, x1: x1 + m, z0: z0 - m, z1: z1 + m };
 })();
 
+/** Distance from (x,z) to berm segment B. */
+function bermDist(B, x, z) {
+  const dx = B[2] - B[0], dz = B[3] - B[1], l2 = dx * dx + dz * dz;
+  const t = Math.max(0, Math.min(1, ((x - B[0]) * dx + (z - B[1]) * dz) / l2));
+  return Math.hypot(x - (B[0] + dx * t), z - (B[1] + dz * t));
+}
+const BB = BERMS.map((B) => [Math.min(B[0], B[2]) - B[4], Math.max(B[0], B[2]) + B[4], Math.min(B[1], B[3]) - B[4], Math.max(B[1], B[3]) + B[4]]);
+
 export const TERRAIN_MAX = Math.max(...HILLS.map((h) => h[3])) * 1.15;
 
 /** Ground height at (x, z). 0 = the flat base level the buildings stand on. */
@@ -62,6 +81,12 @@ export function terrainH(x, z) {
     if (d2 >= r2) continue;
     const k = smooth(1 - Math.sqrt(d2) / H[2]);
     h += H[3] * k * (0.9 + 0.2 * (N(x * 0.07 + i * 13, z * 0.07) * 0.5 + 0.5));
+  }
+  for (let i = 0; i < BERMS.length; i++) {
+    const b = BB[i];
+    if (x <= b[0] || x >= b[1] || z <= b[2] || z >= b[3]) continue;
+    const B = BERMS[i], d = bermDist(B, x, z);
+    if (d < B[4]) h += B[5] * smooth(1 - d / B[4]) * (0.85 + 0.3 * (N(x * 0.11 + i * 7, z * 0.11) * 0.5 + 0.5));
   }
   if (x > RB.x0 && x < RB.x1 && z > RB.z0 && z < RB.z1) {
     const { d, along } = ravineDist(x, z);
@@ -77,6 +102,10 @@ export function terrainH(x, z) {
 export function onTerrain(x, z, pad = 2) {
   if (PROFILE) return false;
   for (const H of HILLS) if (Math.hypot(x - H[0], z - H[1]) < H[2] + pad) return true;
+  for (let i = 0; i < BERMS.length; i++) {
+    const b = BB[i];
+    if (x > b[0] - pad && x < b[1] + pad && z > b[2] - pad && z < b[3] + pad && bermDist(BERMS[i], x, z) < BERMS[i][4] + pad) return true;
+  }
   if (x > RB.x0 - pad && x < RB.x1 + pad && z > RB.z0 - pad && z < RB.z1 + pad && ravineDist(x, z).d < RAVINE.w + pad) return true;
   return false;
 }

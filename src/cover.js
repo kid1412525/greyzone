@@ -26,9 +26,9 @@ const MAPDATA = {
     seed: 5381, budget: 150, fillSteps: [16, 13, 10.5],
     roads: [[-5, -165, 5, 165], [-165, 56, 165, 64], [-165, -48, -5, -40], [5, -64, 165, -56]],
     junctions: [[0, 60], [0, -44], [0, -60]],
-    avoid: [[-180, 108, -20, 124]],            // rail tracks + wagons
+    avoid: [[-180, 104, -20, 124], [78, -80, 107, -64], [90, 94, 121, 114]],   // rail tracks + wagons, office car park, fuel-station forecourt
     keep: [[-4, 15], [6, -4], [-18, 16], [-104, 22], [-96, 8], [-112, 34], [107.5, -98.5], [92, -74],   // boss / escort spots (src/bosses.js)
-      [160, -110, 8], [128, -160, 7], [-130, -161, 8], [60, 160, 9], [-100, -96, 5]],                      // conditional extracts + generator (src/extract-rules.js)
+      [160, -110, 8], [128, -160, 7], [-130, -161, 8], [60, 160, 9], [-100, -96, 5], [16, -26, 4]],                      // conditional extracts + generator (src/extract-rules.js)
     weights: { sandbag: 14, hesco: 10, crates: 11, pallets: 7, wreck: 11, container: 9, ruin: 12, spools: 8, drums: 8, blocks: 7, jersey: 6 },
   },
   facility: {
