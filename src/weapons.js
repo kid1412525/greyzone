@@ -1018,9 +1018,10 @@ function mountModMeshes(G, k, item) {
       box(s, 0.03, 0.012, holo ? 0.08 : 0.05, M.metal, 0, 0.006, 0);
       if (holo) {
         // open window hood: two side walls + roof, glass pane in front — nothing solid on the sight line
-        box(s, 0.004, 0.044, 0.07, M.metal, -0.017, 0.033, 0); box(s, 0.004, 0.044, 0.07, M.metal, 0.017, 0.033, 0);
-        box(s, 0.038, 0.005, 0.07, M.metal, 0, 0.056, 0);
-        box(s, 0.03, 0.03, 0.001, M.glass, 0, 0.032, -0.03);
+        // thin hood (1.6 mm walls) around a wide, tall window so the frame barely shows while aiming
+        box(s, 0.0016, 0.054, 0.056, M.metal, -0.0215, 0.037, 0); box(s, 0.0016, 0.054, 0.056, M.metal, 0.0215, 0.037, 0);
+        box(s, 0.0446, 0.0018, 0.056, M.metal, 0, 0.0645, 0);
+        box(s, 0.0414, 0.052, 0.0008, M.glass, 0, 0.0375, -0.026);   // pane fills the whole window (no inner edge)
       }
       else { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 16), M.metal); ring.position.set(0, 0.032, -0.02); s.add(ring); }
       const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 6, 4), M.dot); dot.position.set(0, 0.032, -0.02); s.add(dot);
