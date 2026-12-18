@@ -17,6 +17,7 @@ export const MARKET_CATS = {
   intel: ['機密・情報', 'INTEL'],
   energy: ['燃料・電源', 'ENERGY'],
   medtech: ['医療機器', 'MED-TECH'],
+  house: ['日用品', 'HOUSEHOLD'],
 };
 const CAT_OF = {
   l_bolts: 'tools', l_tape: 'tools', l_tools: 'tools',
@@ -25,6 +26,13 @@ const CAT_OF = {
   l_docs: 'intel', l_hdd: 'intel', l_cmdkey: 'intel', l_optic: 'intel',
   l_battery: 'energy', l_fuel: 'energy',
   l_scanner: 'medtech',
+  l_matches: 'house', l_candle: 'house', l_soap: 'house', l_coffee: 'house', l_tea: 'house',
+  l_pliers: 'tools', l_drill: 'tools',
+  l_plug: 'energy', l_powerbank: 'energy',
+  l_cord: 'elec', l_ram: 'elec', l_tube: 'elec', l_motor: 'elec', l_satphone: 'elec', l_thermal: 'elec',
+  l_ssd: 'intel', l_map: 'intel', l_laptop: 'intel', l_ledger: 'intel', l_chip: 'intel',
+  l_lighter: 'valu', l_sake: 'valu', l_ring: 'valu', l_rolex: 'valu', l_goldbar: 'valu', l_coins: 'valu', l_egg: 'valu',
+  l_ampoule: 'medtech', l_defib: 'medtech', l_vaccine: 'medtech',
 };
 const SWING = 0.3;        // normal daily range ±30%
 const DAY_MS = 86400000;

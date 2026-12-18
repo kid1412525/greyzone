@@ -633,6 +633,147 @@ const LOOT = {
     <path d="M22 48 h26" stroke="#9fd06a" stroke-width="2" stroke-dasharray="3 2"/>
     <circle cx="70" cy="48" r="9" fill="${SHADE}"/><circle cx="70" cy="48" r="3"/>
     <path d="M18 66 h64 M18 72 h64 M18 78 h64" stroke="${SHADE}" stroke-width="3"/>`),
+  // ---- valuables & materials added 2026-12
+  l_matches: () => svg(50, 50, `
+    <rect x="8" y="14" width="34" height="24" rx="2" fill="#c8402a"/>
+    <rect x="8" y="14" width="34" height="5" fill="#7a2a1a"/>
+    <path d="M14 26 h22" stroke="#f0e0b0" stroke-width="3"/>
+    <path d="M30 8 L40 18" stroke="#e8d0a0" stroke-width="2.4"/><circle cx="29" cy="7" r="2.6" fill="#a02a1a"/>`),
+  l_candle: () => svg(50, 50, `
+    <rect x="10" y="16" width="8" height="28" rx="1" fill="#efe8d2"/><rect x="21" y="12" width="8" height="32" rx="1" fill="#e8e0c8"/><rect x="32" y="18" width="8" height="26" rx="1" fill="#efe8d2"/>
+    <path d="M14 16 v-4 M25 12 v-4 M36 18 v-4" stroke="#333" stroke-width="1.4"/>
+    <path d="M8 34 h34" stroke="#8a6a3a" stroke-width="3"/>`),
+  l_soap: () => svg(50, 50, `
+    <rect x="8" y="16" width="34" height="20" rx="7" fill="#9ac8c0"/>
+    <rect x="12" y="20" width="26" height="12" rx="5" fill="#b8e0d8"/>
+    <circle cx="38" cy="12" r="3" fill="none" stroke="#cfeeea" stroke-width="1.3"/><circle cx="43" cy="18" r="2" fill="none" stroke="#cfeeea" stroke-width="1.2"/>`),
+  l_pliers: () => svg(50, 50, `
+    <path d="M22 26 L8 44 M28 26 L42 44" stroke="#b03a30" stroke-width="6" stroke-linecap="round"/>
+    <path d="M22 26 L20 6 L25 4 L27 24 M28 26 L30 6 L25 4" fill="#8a8e92" stroke="#6a6e72" stroke-width="1.5"/>
+    <circle cx="25" cy="25" r="3.2" fill="#555"/>`),
+  l_plug: () => svg(50, 50, `
+    <rect x="22" y="4" width="6" height="8" fill="#9a9a90"/>
+    <rect x="18" y="12" width="14" height="16" rx="2" fill="#efece0"/>
+    <path d="M18 16 h14 M18 20 h14 M18 24 h14" stroke="#c9c3b0" stroke-width="1.2"/>
+    <path d="M17 28 h16 l-2 5 h-12 z" fill="#8a8e92"/><rect x="22" y="33" width="6" height="9" fill="#9a9ea2"/><path d="M25 42 v4" stroke="#555" stroke-width="2"/>`),
+  l_cord: () => svg(100, 50, `
+    <rect x="58" y="14" width="34" height="18" rx="3" fill="#e0e0d8"/>
+    <rect x="64" y="20" width="6" height="6" rx="1" fill="#555"/><rect x="78" y="20" width="6" height="6" rx="1" fill="#555"/>
+    <path d="M58 23 C40 23 46 40 28 38 C14 36 18 16 30 16 C40 16 38 30 24 32 C14 33 10 28 8 24" fill="none" stroke="#d8d8d0" stroke-width="4"/>
+    <rect x="2" y="20" width="9" height="8" rx="1" fill="#bbb"/>`),
+  l_drill: () => svg(100, 50, `
+    <path d="M14 10 h44 q6 0 6 6 v8 q0 6 -6 6 h-44 z" fill="#d8a020"/>
+    <path d="M64 15 h12 v10 h-12 z" fill="#555"/><path d="M76 20 h20" stroke="#9a9ea2" stroke-width="3"/>
+    <path d="M24 30 l-4 14 h16 l2 -14 z" fill="#2a2a2a"/><rect x="16" y="40" width="24" height="7" rx="1" fill="#3a3a3a"/>`),
+  l_coffee: () => svg(50, 50, `
+    <rect x="14" y="6" width="22" height="7" rx="1" fill="#c8a050"/>
+    <path d="M12 13 h26 v28 q0 4 -4 4 h-18 q-4 0 -4 -4 z" fill="#5a3a24"/>
+    <rect x="12" y="22" width="26" height="12" fill="#e8d8b0"/><path d="M18 28 h14" stroke="#5a3a24" stroke-width="2"/>`),
+  l_ram: () => svg(50, 50, `
+    <rect x="4" y="14" width="42" height="18" rx="1" fill="#2f6a3a"/>
+    <rect x="8" y="17" width="7" height="9" fill="#1a1a1a"/><rect x="17" y="17" width="7" height="9" fill="#1a1a1a"/><rect x="26" y="17" width="7" height="9" fill="#1a1a1a"/><rect x="35" y="17" width="7" height="9" fill="#1a1a1a"/>
+    <path d="M6 32 v5 M10 32 v5 M14 32 v5 M18 32 v5 M22 32 v5 M28 32 v5 M32 32 v5 M36 32 v5 M40 32 v5 M44 32 v5" stroke="#d9b440" stroke-width="2"/>`),
+  l_powerbank: () => svg(50, 50, `
+    <rect x="13" y="6" width="24" height="38" rx="4" fill="#2a2e34"/>
+    <rect x="17" y="12" width="16" height="4" rx="1" fill="#4af08a"/><rect x="17" y="18" width="16" height="4" rx="1" fill="#4af08a"/><rect x="17" y="24" width="16" height="4" rx="1" fill="#4af08a" opacity="0.4"/>
+    <rect x="21" y="38" width="8" height="3" fill="#888"/>`),
+  l_tea: () => svg(50, 50, `
+    <rect x="13" y="6" width="24" height="6" rx="1" fill="#c9a23a"/>
+    <rect x="12" y="12" width="26" height="32" rx="2" fill="#3a6a4a"/>
+    <circle cx="25" cy="28" r="8" fill="#c9a23a"/><path d="M25 22 q-4 6 0 12 q4 -6 0 -12" fill="#3a6a4a"/>`),
+  l_tube: () => svg(50, 50, `
+    <path d="M17 36 v-18 q0 -12 8 -12 q8 0 8 12 v18 z" fill="#d8e0e4" opacity="0.75"/>
+    <rect x="20" y="16" width="10" height="16" fill="#8a8e92"/><path d="M22 20 h6 M22 24 h6 M22 28 h6" stroke="#e08a3a" stroke-width="1.5"/>
+    <rect x="15" y="36" width="20" height="6" fill="#2a2a2a"/><path d="M19 42 v4 M23 42 v4 M27 42 v4 M31 42 v4" stroke="#aaa" stroke-width="1.4"/>`),
+  l_ssd: () => svg(50, 50, `
+    <rect x="7" y="10" width="36" height="30" rx="2" fill="#30343a"/>
+    <rect x="11" y="14" width="28" height="12" fill="#4a5260"/>
+    <path d="M14 20 h12" stroke="#e0e6ea" stroke-width="2.5"/>
+    <path d="M11 34 h28" stroke="#d9b440" stroke-width="3" stroke-dasharray="2 1.5"/>`),
+  l_lighter: () => svg(50, 50, `
+    <rect x="13" y="16" width="24" height="28" rx="3" fill="#c8ccd0"/>
+    <path d="M13 16 h24 v-6 q0 -3 -3 -3 h-18 q-3 0 -3 3 z" fill="#aab0b6"/>
+    <path d="M17 24 q8 6 16 0 M17 32 q8 6 16 0" fill="none" stroke="#8a9096" stroke-width="1.3"/>
+    <path d="M29 10 q-5 -4 0 -9 q5 5 0 9 z" fill="#e08a3a"/>`),
+  l_sake: () => svg(50, 100, `
+    <rect x="20" y="4" width="10" height="10" fill="#c83a3a"/>
+    <path d="M20 14 h10 v14 q12 6 12 20 v40 q0 6 -6 6 h-22 q-6 0 -6 -6 v-40 q0 -14 12 -20 z" fill="#d8e6e0"/>
+    <rect x="13" y="50" width="24" height="32" fill="#f4f0e4"/>
+    <path d="M25 54 v24 M20 60 h10 M20 68 h10" stroke="#1a1a1a" stroke-width="2.4"/>`),
+  l_ampoule: () => svg(50, 50, `
+    <rect x="6" y="18" width="38" height="24" rx="2" fill="#e8f0f4"/>
+    <rect x="6" y="18" width="38" height="6" fill="#3a7ab0"/>
+    <path d="M14 10 v18 M22 10 v18 M30 10 v18 M38 10 v18" stroke="#d0e4ee" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 30 h24" stroke="#3a7ab0" stroke-width="2"/>`),
+  l_motor: () => svg(100, 50, `
+    <rect x="16" y="10" width="48" height="30" rx="4" fill="#7a6a5a"/>
+    <path d="M24 10 v30 M32 10 v30 M40 10 v30 M48 10 v30 M56 10 v30" stroke="${SHADE}" stroke-width="2"/>
+    <rect x="64" y="16" width="10" height="18" fill="#9a9ea2"/><path d="M74 25 h20" stroke="#ccc" stroke-width="3"/>
+    <path d="M16 18 h-8 M16 30 h-8" stroke="#c84a2a" stroke-width="2"/>`),
+  l_map: () => svg(50, 50, `
+    <path d="M5 10 l13 -4 l14 4 l13 -4 v34 l-13 4 l-14 -4 l-13 4 z" fill="#c8b888"/>
+    <path d="M18 6 v34 M32 10 v34" stroke="${SHADE}" stroke-width="1"/>
+    <path d="M9 30 q8 -14 18 -6 t14 -12" fill="none" stroke="#b03a3a" stroke-width="1.8" stroke-dasharray="3 2"/>
+    <path d="M36 14 l4 4 m0 -4 l-4 4" stroke="#b03a3a" stroke-width="2"/>`),
+  l_ring: () => svg(50, 50, `
+    <ellipse cx="25" cy="30" rx="14" ry="12" fill="none" stroke="#e0b840" stroke-width="5"/>
+    <path d="M19 15 l6 -8 l6 8 l-6 5 z" fill="#5ad0f0"/><path d="M19 15 h12" stroke="#2a90b0" stroke-width="1"/>`),
+  l_laptop: () => svg(100, 100, `
+    <rect x="14" y="14" width="72" height="46" rx="3" fill="#3a3e44"/>
+    <rect x="19" y="19" width="62" height="36" fill="#1a2430"/>
+    <rect x="38" y="30" width="24" height="16" rx="2" fill="none" stroke="#e05a4a" stroke-width="2.5"/><path d="M43 30 v-4 q7 -8 14 0 v4" fill="none" stroke="#e05a4a" stroke-width="2.5"/>
+    <path d="M6 64 h88 l-6 18 h-76 z" fill="#555a62"/><path d="M16 70 h68 M18 75 h64" stroke="#3a3e44" stroke-width="2.5" stroke-dasharray="4 2"/>`),
+  l_defib: () => svg(100, 100, `
+    <rect x="10" y="16" width="80" height="70" rx="8" fill="#e8c020"/>
+    <rect x="18" y="26" width="64" height="38" rx="4" fill="#f4f0e4"/>
+    <path d="M50 34 c-6 -8 -18 -2 -12 8 l12 12 l12 -12 c6 -10 -6 -16 -12 -8 z" fill="#3aa04a"/>
+    <path d="M50 38 l-4 8 h6 l-4 8" stroke="#fff" stroke-width="2" fill="none"/>
+    <rect x="38" y="8" width="24" height="10" rx="3" fill="#2a2a2a"/><path d="M22 74 h56" stroke="#a08010" stroke-width="3"/>`),
+  l_satphone: () => svg(50, 100, `
+    <rect x="30" y="4" width="8" height="30" rx="3" fill="#2a2e2a"/>
+    <rect x="10" y="22" width="30" height="72" rx="5" fill="#3a4a3a"/>
+    <rect x="15" y="30" width="20" height="16" fill="#9fd06a" opacity="0.8"/>
+    <path d="M17 54 h4 M23 54 h4 M29 54 h4 M17 62 h4 M23 62 h4 M29 62 h4 M17 70 h4 M23 70 h4 M29 70 h4 M17 78 h4 M23 78 h4 M29 78 h4" stroke="#1a1a1a" stroke-width="4"/>`),
+  l_ledger: () => svg(50, 50, `
+    <rect x="9" y="6" width="32" height="38" rx="2" fill="#5a2a20"/>
+    <rect x="9" y="6" width="5" height="38" fill="#3a1a12"/>
+    <rect x="18" y="14" width="18" height="8" fill="#d9b440"/>
+    <path d="M38 30 h6 v6 h-6" fill="#8a1f1a"/>`),
+  l_rolex: () => svg(50, 50, `
+    <rect x="17" y="2" width="16" height="12" fill="#c8b060"/><rect x="17" y="36" width="16" height="12" fill="#c8b060"/>
+    <circle cx="25" cy="25" r="14" fill="#d8c070"/><circle cx="25" cy="25" r="11" fill="#1a3a2a"/>
+    <path d="M25 25 V17 M25 25 L30 28" stroke="#f0e8c0" stroke-width="1.6"/><circle cx="25" cy="16" r="1.2" fill="#f0e8c0"/>
+    <rect x="38" y="23" width="3" height="4" fill="#c8b060"/>`),
+  l_goldbar: () => svg(50, 50, `
+    <path d="M10 18 h30 l6 18 h-42 z" fill="#f0c840"/>
+    <path d="M10 18 h30 l-3 6 h-24 z" fill="#ffe08a"/>
+    <path d="M15 30 h20" stroke="#b08a20" stroke-width="1.6"/><path d="M18 33 h14" stroke="#b08a20" stroke-width="1"/>
+    <path d="M40 10 l1.5 -3 1.5 3 -1.5 3z" fill="#fff" opacity="0.9"/>`),
+  l_chip: () => svg(50, 50, `
+    <rect x="12" y="12" width="26" height="26" rx="2" fill="#2a4a3a"/>
+    <rect x="18" y="18" width="14" height="14" fill="#c9b46a"/>
+    <path d="M16 12 v-5 M22 12 v-5 M28 12 v-5 M34 12 v-5 M16 38 v5 M22 38 v5 M28 38 v5 M34 38 v5 M12 16 h-5 M12 22 h-5 M12 28 h-5 M12 34 h-5 M38 16 h5 M38 22 h5 M38 28 h5 M38 34 h5" stroke="#c9b46a" stroke-width="2"/>
+    <path d="M21 25 h8 M25 21 v8" stroke="#2a4a3a" stroke-width="1.5"/>`),
+  l_thermal: () => svg(100, 50, `
+    <rect x="22" y="10" width="56" height="30" rx="4" fill="#2a2a30"/>
+    <circle cx="86" cy="25" r="11" fill="#1a1a1e"/><circle cx="86" cy="25" r="7" fill="#e86a2a"/><circle cx="86" cy="25" r="3.5" fill="#ffd04a"/>
+    <rect x="28" y="16" width="30" height="18" fill="#3a1a5a"/><circle cx="43" cy="25" r="6" fill="#e86a2a"/><circle cx="43" cy="24" r="3" fill="#ffe06a"/>
+    <path d="M8 18 h14 M8 32 h14" stroke="#555" stroke-width="3"/>`),
+  l_vaccine: () => svg(50, 50, `
+    <rect x="18" y="4" width="14" height="6" rx="1" fill="#2a6a9a"/>
+    <rect x="16" y="10" width="18" height="34" rx="3" fill="#e8f6fa"/>
+    <rect x="16" y="24" width="18" height="18" rx="2" fill="#6ad0e0" opacity="0.85"/>
+    <path d="M20 16 h10" stroke="#e83a3a" stroke-width="3"/>`),
+  l_coins: () => svg(50, 50, `
+    <path d="M10 22 q15 -16 30 0 v14 q-15 10 -30 0 z" fill="#8a5a2a"/>
+    <path d="M12 22 q13 -6 26 0" fill="none" stroke="#5a3a1a" stroke-width="2"/>
+    <circle cx="16" cy="38" r="7" fill="#d8a830" stroke="#a07a18" stroke-width="1.4"/><circle cx="30" cy="40" r="7" fill="#e8b840" stroke="#a07a18" stroke-width="1.4"/><circle cx="40" cy="32" r="6" fill="#d8a830" stroke="#a07a18" stroke-width="1.4"/>`),
+  l_egg: () => svg(100, 100, `
+    <ellipse cx="50" cy="54" rx="30" ry="38" fill="#c83a4a"/>
+    <path d="M22 44 q28 12 56 0 M20 62 q30 12 60 0" fill="none" stroke="#f0c840" stroke-width="4"/>
+    <circle cx="36" cy="54" r="4" fill="#5ad0f0"/><circle cx="50" cy="56" r="4.5" fill="#f4f4f4"/><circle cx="64" cy="54" r="4" fill="#5ad0f0"/>
+    <path d="M50 16 l4 6 h-8 z" fill="#f0c840"/><path d="M38 92 h24 l-4 -6 h-16 z" fill="#f0c840"/>
+    <path d="M30 30 q6 -10 14 -12" fill="none" stroke="#ffd0d8" stroke-width="3" opacity="0.6"/>`),
   // boss-only valuables (src/bosses.js)
   l_cmdkey: () => svg(50, 50, `
     <path d="M14 4 Q25 14 36 4" fill="none" stroke="#9a9a90" stroke-width="1.6" stroke-dasharray="2 1.2"/>

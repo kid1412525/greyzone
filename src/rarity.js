@@ -13,14 +13,15 @@ export const RARITY = [
   { key: 'uncommon',  name: '良品',   en: 'UNCOMMON',  color: '#79b35e', search: 1.0 },
   { key: 'rare',      name: '希少',   en: 'RARE',      color: '#4f93d8', search: 1.6 },
   { key: 'epic',      name: '極希少', en: 'EPIC',      color: '#a873e0', search: 2.4 },
-  { key: 'legendary', name: '伝説',   en: 'LEGENDARY', color: '#f0782e', search: 3.4 },
+  { key: 'legendary', name: '伝説',   en: 'LEGENDARY', color: '#e8c03a', search: 3.4 },   // gold: ₵50,000+
   { key: 'mythic',    name: '至宝',   en: 'MYTHIC',    color: '#e8323c', search: 4.4 },   // rarity: 5, or price ≥ MYTHIC_PRICE
 ];
 
 // Anything worth this much (per unit) is 至宝 / mythic.
 export const MYTHIC_PRICE = 1000000;
-// Price (₵, per unit) upper bounds for tiers 0..3; anything above → legendary.
-export const PRICE_TIERS = [12000, 30000, 70000, 150000];
+// Price (₵, per unit) upper bounds for tiers 0..3; ₵50,000+ → legendary (gold).
+// 灰 < 1万 · 緑 1〜2万 · 青 2〜3.5万 · 紫 3.5〜5万 · 金 5万〜 · 赤 100万〜
+export const PRICE_TIERS = [10000, 20000, 35000, 50000];
 // Ammo is priced per round: thresholds per round, capped at epic.
 export const AMMO_TIERS = [150, 400, 1000];
 
@@ -34,15 +35,13 @@ export function rarityOf(x) {
   const d = resolve(x);
   if (!d) return 0;
   if (d.type !== 'cash' && (+d.price || 0) >= MYTHIC_PRICE) return 5;   // ₵1M+ is always 至宝 (red), whatever its listed tier
-  if (d.rarity != null) {
-    const i = typeof d.rarity === 'number' ? d.rarity : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
-    if (i >= 0) return Math.max(0, Math.min(RARITY.length - 1, i | 0));
-  }
   const price = +d.price || 0;
   if (d.type === 'cash' || d.type === 'meleehit') return 0;
   if (d.bossOnly) return 4;                                // boss trophies / boss gear
-  if (d.type === 'ammo') return tierBy(price, AMMO_TIERS); // cheap stacks stay common
-  let t = tierBy(price, PRICE_TIERS);
+  const listed = d.rarity == null ? -1 : typeof d.rarity === 'number' ? d.rarity | 0 : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
+  if (d.type === 'ammo') return listed >= 0 ? Math.min(listed, RARITY.length - 1) : tierBy(price, AMMO_TIERS);   // ammo keeps its own (per-round) tiers
+  let t = tierBy(price, PRICE_TIERS);                      // the price decides; the rules below and an explicit `rarity` can only raise it
+  if (listed >= 0) t = Math.max(t, Math.min(RARITY.length - 1, listed));
   if (d.type === 'key') t = Math.max(t, d.card ? 3 : 2);   // keys rare+, keycards epic+
   if (d.armorClass >= 5) t = Math.max(t, 3);               // high-tier protection
   else if (d.armorClass >= 4) t = Math.max(t, 2);
