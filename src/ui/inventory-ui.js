@@ -1019,6 +1019,17 @@ export class InventoryUI {
     const px = unit ? cx : Math.round((x - this.drag.offX - ox) / cell);
     const py = unit ? cy : Math.round((y - this.drag.offY - oy) / cell);
     const valid = this.allowedIn(grid, it) && grid.fits(it, px, py, this.drag.rot, it);
+    // auto-rotate: doesn't fit this way round but does turned 90° over the cell under the cursor → drop it rotated
+    if (!valid && !unit && d.w !== d.h && this.allowedIn(grid, it)) {
+      const r2 = !this.drag.rot, w2 = r2 ? d.h : d.w, h2 = r2 ? d.w : d.h;
+      let best = null;
+      for (let yy = cy - h2 + 1; yy <= cy; yy++) for (let xx = cx - w2 + 1; xx <= cx; xx++) {
+        if (!grid.fits(it, xx, yy, r2, it)) continue;
+        const dd = Math.abs(xx - px) + Math.abs(yy - py);
+        if (!best || dd < best.dd) best = { xx, yy, dd };
+      }
+      if (best) return { kind: 'cell', grid, key, x: best.xx, y: best.yy, rot: r2, valid: true, label: '回転 ROTATE', rect: { left: ox + best.xx * cell, top: oy + best.yy * cell, width: w2 * cell, height: h2 * cell } };
+    }
     // loose swap: no item right under the cursor → the single item overlapping the drop footprint
     let swapWith = under && under !== it ? under : null;
     if (!valid && !swapWith && this.allowedIn(grid, it)) {
@@ -1048,7 +1059,7 @@ export class InventoryUI {
       switch (t.kind) {
         case 'cell':
           if (t.grid === this.profile.stash || isStashBoxGrid(this.profile, t.grid)) this.stashSpill(it, from);
-          changed = this.moveTo(it, from, () => t.grid.place(it, t.x, t.y, dr.rot));
+          changed = this.moveTo(it, from, () => t.grid.place(it, t.x, t.y, t.rot ?? dr.rot));   // t.rot: auto-rotated to fit
           if (changed && t.key?.startsWith('loot')) this.loot?.revealed?.add(it.uid);
           break;
         case 'slot':
