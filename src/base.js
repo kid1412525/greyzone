@@ -50,6 +50,8 @@ export const FACILITIES = [
       { money: 50000, items: [['l_tools', 1], ['l_bolts', 2]], req: { gen: 1 }, time: 40, eff: '基本弾薬・包帯を製作' },
       { money: 160000, items: [['l_tools', 2], ['l_wire', 2], ['l_circuit', 1]], req: { gen: 2 }, time: 240, eff: '徹甲弾・医薬品・サプレッサーを製作' },
       { money: 350000, items: [['l_tools', 3], ['l_hdd', 1], ['l_circuit', 2]], req: { gen: 2, med: 1 }, time: 480, eff: '光学機器・狙撃用徹甲弾を製作' },
+      { money: 750000, items: [['l_tools', 3], ['l_motor', 1], ['l_drill', 1], ['l_circuit', 3]], req: { gen: 3 }, time: 1200, eff: '紫（極希少）の弾薬を製作' },
+      { money: 1600000, items: [['l_tools', 4], ['l_ssd', 2], ['l_chip', 1], ['l_motor', 2]], req: { gen: 3 }, time: 2400, eff: '金（伝説）の弾薬を製作' },
     ],
   },
   {
@@ -107,6 +109,16 @@ export const RECIPES = [
   { id: 'r_4x', lv: 3, out: ['md_4x', 1], items: [['l_lens', 1], ['l_tools', 1], ['l_circuit', 1]], time: 12 },
   { id: 'r_supp556', lv: 3, out: ['md_supp556', 1], items: [['l_tools', 2], ['l_tape', 2], ['l_bolts', 2]], time: 15 },
   { id: 'r_8x', lv: 3, out: ['md_8x', 1], items: [['l_lens', 2], ['l_circuit', 2]], time: 15 },
+  // Lv4 — 紫（極希少）弾薬: long jobs (30–45 min)
+  { id: 'r_9ss', lv: 4, out: ['a_9ss', 40], items: [['l_bolts', 3], ['l_fuse', 2], ['l_tools', 1]], time: 30 },
+  { id: 'r_12sabot', lv: 4, out: ['a_12sabot', 40], items: [['l_bolts', 3], ['l_tube', 1], ['l_tools', 1]], time: 30 },
+  { id: 'r_11sc', lv: 4, out: ['a_11sc', 40], items: [['l_bolts', 3], ['l_wire', 2], ['l_tools', 1]], time: 35 },
+  { id: 'r_556m', lv: 4, out: ['a_556m', 40], items: [['l_bolts', 4], ['l_circuit', 1], ['l_tools', 1]], time: 40 },
+  { id: 'r_762m', lv: 4, out: ['a_762m', 40], items: [['l_bolts', 4], ['l_circuit', 2], ['l_tools', 1]], time: 45 },
+  { id: 'r_68fmj', lv: 4, out: ['a_68fmj', 40], items: [['l_bolts', 4], ['l_circuit', 2], ['l_fuse', 2]], time: 45 },
+  // Lv5 — 金（伝説）弾薬: about an hour or more
+  { id: 'r_68hyb', lv: 5, out: ['a_68hyb', 30], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
+  { id: 'r_84hyb', lv: 5, out: ['a_84hyb', 20], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ssd', 1], ['l_tools', 2]], time: 90 },
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 

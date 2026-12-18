@@ -251,7 +251,7 @@ function openRecipes(p, onDone, hideout) {
   const wrap = document.createElement('div');
   wrap.className = 'gz-modal-wrap';
   const benchLv = baseLevel(p, 'bench');
-  const rows = () => [1, 2, 3].map((lv) => {
+  const rows = () => FAC.bench.levels.map((_, i) => i + 1).map((lv) => {
     const list = RECIPES.filter((r) => r.lv === lv).map((r) => {
       const info = recipeInfo(p, r);
       const d = def(r.out[0]);
