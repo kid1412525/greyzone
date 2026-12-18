@@ -560,7 +560,7 @@ export class InventoryUI {
         const hidden = all.filter((i) => !L.revealed?.has(i.uid)).length;
         const status = hidden ? `<span class="gz-searching-lbl"><i class="gz-spin"></i>捜索中 SEARCHING · ${hidden}</span>` : (all.length ? '捜索完了 SEARCHED' : '空 EMPTY');
         const body = isCorpse(L)
-          ? `<div class="gz-corpse" data-scroll="corpse">${lgs.map((x) => `<div class="gz-sub-l">${x.title}<em>${x.en}${x.owner ? ` · ${esc(def(x.owner).short || def(x.owner).name)}` : ''}</em></div>${this.gridHTML(x.key, x.grid)}`).join('')}</div>`
+          ? `<div class="gz-corpse" data-scroll="corpse">${lgs.map((x) => x.key === 'loot' ? this.corpseGearHTML(L) : `<div class="gz-sub-l">${x.title}<em>${x.en}${x.owner ? ` · ${esc(def(x.owner).short || def(x.owner).name)}` : ''}</em></div>${this.gridHTML(x.key, x.grid)}`).join('')}</div>`
           : this.gridHTML('loot', L.grid);
         lootPanel = panel(esc(L.title || 'コンテナ'), 'LOOT', body, { extra: status, cls: 'gz-panel-loot' });
       } else {
@@ -723,6 +723,29 @@ export class InventoryUI {
     const note = this.armorNoteHTML(slot);
     return `<div class="gz-slot gz-slot-${slot}${it ? ' gz-filled' : ''}${note ? ' gz-has-note' : ''}${it && def(it).type === 'rig' && def(it).armorClass ? ' gz-slot-armrig' : ''}" data-slot="${slot}"${this.mode !== 'raid' ? ' title="クリックで倉庫から選ぶ／購入"' : ''}>
       <div class="gz-slot-label">${SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
+  }
+
+  /** Corpse gear laid out like the player's own equipment slots (data stays in L.grid). */
+  corpseGearHTML(L) {
+    this.grids.set('loot', L.grid);
+    const slotOf = (it) => {
+      const d = def(it);
+      if (d.type === 'weapon') return d.slot === 'secondary' ? 'secondary' : 'primary';
+      return ['helmet', 'armor', 'rig', 'backpack', 'melee'].includes(d.type) ? d.type : null;
+    };
+    const by = {}, extra = [];
+    for (const it of L.grid.items) { const s = slotOf(it); if (s && !by[s]) by[s] = it; else extra.push(it); }
+    const box = (slot, it) => {
+      if (it) this.uidMap.set(it.uid, { item: it, grid: L.grid, key: 'loot', slot: null, hidden: false });
+      const body = it
+        ? `<div class="gz-item gz-in-slot gz-t-${def(it).type}${this.sel?.has(it.uid) ? ' gz-sel' : ''}" data-uid="${it.uid}" style="--tint:${rarityColor(it)}">${itemInnerHTML(it, { rot: false })}</div>`
+        : `<div class="gz-slot-empty"><div class="gz-slot-glyph">${slotGlyph(slot)}</div><span>なし</span></div>`;
+      return `<div class="gz-slot gz-slot-${slot} gz-cslot${it ? ' gz-filled' : ''}"><div class="gz-slot-label">${SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
+    };
+    const order = ['primary', 'secondary', 'melee', 'helmet', 'armor', 'rig', 'backpack'];
+    const slots = order.filter((s) => s !== 'melee' || by.melee).map((s) => box(s, by[s]));
+    for (const it of extra) slots.push(box(slotOf(it) || 'primary', it));
+    return `<div class="gz-sub-l">装備<em>GEAR</em></div><div class="gz-equip gz-equip-corpse">${slots.join('')}</div>`;
   }
 
   gridHTML(key, grid) {

@@ -2119,3 +2119,6 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 /* loadout prep: ammo rank chip (inventory-ui.js resupplyHTML) */
 .gz-pk-lv { font-style: normal; font-weight: 700; font-size: 9.5px; padding: 0 4px; margin-right: 4px; line-height: 13px; display: inline-block;
   color: var(--rar); border: 1px solid color-mix(in srgb, var(--rar) 60%, transparent); background: color-mix(in srgb, var(--rar) 14%, transparent); }
+/* corpse gear shown as equipment slots (inventory-ui.js corpseGearHTML) */
+.gz-equip-corpse { margin-bottom: 10px; }
+.gz-equip-corpse .gz-slot-helmet, .gz-equip-corpse .gz-slot-melee { grid-column: span 6; }
