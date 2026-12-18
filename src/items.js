@@ -549,6 +549,17 @@ export const ITEMS = {
   cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 3000000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
 };
 
+// ---------------- 物価調整: gear follows the pricier loot (player request) ----------------
+// Weapons / armor / helmets / attachments / meds / repair kits ×1.5, backpacks / rigs ×1.2.
+// Ammo, throwables, melee, loot and keys keep their prices. The pre-raise price stays in
+// `price0` (traders.js baseLL uses it so shop loyalty locks don't move with the new colours).
+export const GEAR_PRICE_MUL = { weapon: 1.5, armor: 1.5, helmet: 1.5, mod: 1.5, med: 1.5, repairkit: 1.5, backpack: 1.2, rig: 1.2 };
+const nicePrice = (v) => (v < 10000 ? Math.round(v / 100) * 100 : v < 100000 ? Math.round(v / 500) * 500 : Math.round(v / 1000) * 1000);
+for (const d of Object.values(ITEMS)) {
+  const k = GEAR_PRICE_MUL[d.type];
+  if (k && d.price > 0 && d.price0 == null) { d.price0 = d.price; d.price = nicePrice(d.price * k); }
+}
+
 export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金', repairkit: '修理キット' };
 
 // Loot tables: [itemId, weight, [minCount, maxCount]?]

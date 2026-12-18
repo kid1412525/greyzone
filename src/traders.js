@@ -25,12 +25,14 @@ const SELL_LIFT = 0.15;                       // flat lift on every trader's bas
 
 const TRADEABLE = (d) => !!d && !d.noTrade && !d.retired && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
 const has = (arr, t) => arr.includes(t);
+/** Rarity from the pre-物価調整 price (items.js price0): shop locks / stock / rates stay as they were. */
+const baseRarity = (d) => rarityOf(d && d.price0 != null ? { ...d, price: d.price0 } : d);
 
 /** Base loyalty tier of an item: from its player-level lock and its price/rarity. */
 export function baseLL(d) {
   const m = d.minLv || 0;
   let ll = m >= 22 ? 4 : m >= 12 ? 3 : m >= 5 ? 2 : 1;
-  const r = rarityOf(d);
+  const r = baseRarity(d);
   if (d.type === 'ammo') { if (r >= 3) ll = Math.max(ll, 2); }
   else if (d.type === 'key') ll = Math.max(ll, d.price >= 500000 ? 2 : 1);   // (key prices ×5)
   else if (r >= 4) ll = Math.max(ll, 3);
@@ -40,7 +42,7 @@ export function baseLL(d) {
 /** Black-market premium goods: rare+ gear and level-locked stock (not loot / keys / melee). */
 /** Commander-grade intel trophies (boss-only loot in the market's INTEL category) — black market LL4 exclusives. */
 const bossIntel = (d) => d.type === 'loot' && !!d.bossOnly && !d.noTrade && marketCat(idOf(d)) === 'intel';
-const premium = (d) => !d.bossOnly && !has(['loot', 'key', 'case', 'melee', 'box'], d.type) && (rarityOf(d) >= 3 || (d.minLv || 0) >= 12);
+const premium = (d) => !d.bossOnly && !has(['loot', 'key', 'case', 'melee', 'box'], d.type) && (baseRarity(d) >= 3 || (d.minLv || 0) >= 12);
 
 // ------------------------------------------------------------ roster
 // sells(d) → bool · ll(d) → loyalty needed · rate(d) → sell rate (share of item value) at LL1
@@ -79,7 +81,7 @@ export const TRADERS = [
     color: '#8a6ad0', markup: 1.3, req: REQ_BM, markupFor: (d) => (d.type === 'key' || d.type === 'case' ? 1 : 1.3),   // keys at the usual price, premium goods marked up
     sells: (d) => d.type === 'key' || d.type === 'case' || premium(d) || bossIntel(d),   // case = key case (keycase.js)
     ll: (d) => (d.type === 'key' || d.type === 'case' ? baseLL(d) : d.bossOnly ? 4 : 3),
-    rate: (d) => (d.type !== 'loot' && rarityOf(d) >= 3 ? 0.66 : d.type === 'key' ? 0.62 : d.type === 'loot' && has(['intel', 'valu'], marketCat(idOf(d))) ? 0.6 : 0.45),
+    rate: (d) => (d.type !== 'loot' && baseRarity(d) >= 3 ? 0.66 : d.type === 'key' ? 0.62 : d.type === 'loot' && has(['intel', 'valu'], marketCat(idOf(d))) ? 0.6 : 0.45),
   },
 ];
 export const TRADER = Object.fromEntries(TRADERS.map((t) => [t.id, t]));
