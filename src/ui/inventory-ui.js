@@ -865,6 +865,21 @@ export class InventoryUI {
         return;
       }
     }
+    // G: drop the item under the cursor (raid → ground at your feet, lobby → discard with confirm)
+    if (e.code === 'KeyG' && !e.repeat && !this.drag && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const el = document.elementFromPoint(this.lastPointer.x, this.lastPointer.y)?.closest?.('.gz-item');
+      const info = el && this.root.contains(el) ? this.uidMap.get(el.dataset.uid) : null;
+      if (info && !info.hidden) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.hideMenu?.(); this.hideTip?.();
+        const from = this.locate(info.item);
+        if (!from || this.isLoot(from.grid)) { toast('コンテナ内の物は捨てられない', 'warn'); return; }
+        if (this.mode === 'raid' && this.opts.onDrop) this.dropItems(this.selHas(info.item) ? this.selItems() : [info.item]);
+        else if (this.mode === 'stash') this.discard(info.item);
+        return;
+      }
+    }
     if (e.key === 'Escape') {
       if (this.menu) { this.hideMenu(); e.preventDefault(); return; }
       if (this.sel?.size) { this.clearSel(); e.preventDefault(); e.stopImmediatePropagation(); return; }
