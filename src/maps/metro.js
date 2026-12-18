@@ -6,8 +6,12 @@
 //  • Underground (y −5 / track bed −5.5): ticket hall, staff rooms, two side platforms with an
 //    abandoned train, west tunnel (street collapse crater + cave-in), east tunnel with the
 //    substation room and a ventilation shaft.
-//  • Connections: two station stairways, a service stair inside the maintenance office, the
-//    crater ramp in the west and a rubble mound under a collapsed piece of the avenue.
+//  • Connections: three station stairways (plaza, avenue south side, market lane), the hotel link
+//    corridor with a stair into the hotel lobby, a service stair inside the maintenance office,
+//    the crater ramp in the west and a rubble mound under a collapsed piece of the avenue.
+//  • Files: this one = shared constants, ground, the underground, runtime and map data;
+//    metro-town.js = everything at street level; metro-props.js = prop / building kit;
+//    metro-kit.js = materials, decal atlas, merged + instanced helper meshes.
 // Bots: the regular NavGrid is one ground layer (street). The underground gets its own NavGrid
 // (built here from the same physics, shifted down to platform level) and its bots path on it
 // through a manager proxy (Object.create(game.bots) with a different `nav`), so they never try to
@@ -23,17 +27,18 @@ import { addLockedRoom } from '../doors.js';
 import { NavGrid } from '../physics.js';
 import { Bot } from '../bots.js';
 import { POSTS } from '../guard-posts.js';
+import { makeKit, FH, D, rectMinus, spans } from './metro-props.js';
+import { buildTown } from './metro-town.js';
 
 export const M_HALF = 90;
-const UG = -5.0;        // platform / concourse floor
-const TR = -5.5;        // track bed
-const CEIL = -0.5;      // underside of the street slab
-const FH = 3.4;         // storey height of the street buildings
-const SW = 1.4;         // stair lane width
+export const UG = -5.0;        // platform / concourse floor
+export const TR = -5.5;        // track bed
+export const CEIL = -0.5;      // underside of the street slab
 const PI = Math.PI;
+const LINE = '#2a8a6a';        // 環状線 line colour
 
 const R = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
-const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
+export const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
 
 // ---- underground footprint
 export const UGR = {
@@ -47,11 +52,14 @@ export const UGR = {
   SB: R(16, 10, 20, 18),        // south stairway
   SC: R(78, -28, 82, -20),      // service stair (maintenance office)
   AL: R(-80, -8, -74, -4),      // tunnel niche (hidden stash)
+  SD: R(-32, 10, -28, 18),      // south-west stairway (market lane)
+  HC: R(24, -26, 36, -22),      // link corridor ticket hall → hotel
+  SH: R(32, -34, 36, -26),      // stair up into the hotel lobby
 };
 const TRACK = [R(-40, -4, 40, 4), UGR.TW, UGR.TE, UGR.AL];
 export const RAMP = R(-66, -24, -56, -4);          // crater ramp (street z −24 → track bed z −4)
-const CRATER = R(-66, -24, -56, 4);                // open to the sky
-const COLLAPSE = R(28, -8, 36, -2);                // collapsed piece of the avenue (rubble mound)
+export const CRATER = R(-66, -24, -56, 4);         // open to the sky
+export const COLLAPSE = R(28, -8, 36, -2);         // collapsed piece of the avenue (rubble mound)
 const UG_LIST = Object.values(UGR);
 
 /** Ground height for this map (registered with terrain.js). */
@@ -122,67 +130,8 @@ function mats(w) {
     registerSurface(MATS.wtile, 'wall_tile', { tint: 0.65 });   // glazed tiles, tinted by vertex colours
     registerSurface(MATS.ground, 'asphalt', { uvm: 6, tint: 0.75 });   // shares the asphalt map (ground UVs x / 6)
   }
-  Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed });
+  Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed, mground: MATS.ground, mrail: MATS.rail });
   return MATS;
-}
-
-/** Rectangle minus axis-aligned holes → list of rectangles. */
-function rectMinus(r, holes) {
-  const xs = [...new Set([r.x0, r.x1, ...holes.flatMap((h) => [h.x0, h.x1]).filter((v) => v > r.x0 && v < r.x1)])].sort((a, b) => a - b);
-  const out = [];
-  for (let i = 0; i < xs.length - 1; i++) {
-    const a = xs[i], b = xs[i + 1], m = (a + b) / 2;
-    const hz = holes.filter((h) => h.x0 < m && h.x1 > m).map((h) => [Math.max(r.z0, h.z0), Math.min(r.z1, h.z1)]).sort((p, q) => p[0] - q[0]);
-    let z = r.z0;
-    for (const [h0, h1] of hz) { if (h0 > z) out.push({ x0: a, z0: z, x1: b, z1: h0 }); z = Math.max(z, h1); }
-    if (z < r.z1) out.push({ x0: a, z0: z, x1: b, z1: r.z1 });
-  }
-  return out;
-}
-
-// ------------------------------------------------------------ kit
-const D = (at, wd = 1.3, h = 2.25) => ({ at, w: wd, y0: 0, y1: h });
-const WIN = (at, wd = 1.5, y0 = 1.0, y1 = 2.3) => ({ at, w: wd, y0, y1 });
-function makeKit(w, rt) {
-  const K = {
-    /** Ceiling lamp. kind: 'on' (lit + point-light candidate), 'flk' (flickering), 'off', 'red'. */
-    lamp(x, y, z, alongZ = false, kind = 'off') {
-      const mat = { on: 'mlampOn', flk: 'mlampFlk', off: 'mlampOff', red: 'mlampRed' }[kind];
-      if (alongZ) w.B(x - 0.12, y - 0.07, z - 0.7, x + 0.12, y, z + 0.7, mat, { collide: false });
-      else w.B(x - 0.7, y - 0.07, z - 0.12, x + 0.7, y, z + 0.12, mat, { collide: false });
-      if (kind === 'on' || kind === 'flk') rt.lamps.push({ x, y: y - 0.3, z, flk: kind === 'flk' });
-    },
-    desk(x, y, z, rot = false) { if (rot) w.C(x, y, z, 0.8, 0.75, 1.6, 'wood'); else w.C(x, y, z, 1.6, 0.75, 0.8, 'wood'); },
-    counter(x0, z0, x1, z1, y = 0, color = '#6a5a48') { w.B(x0, y, z0, x1, y + 1.0, z1, 'paint', { color }); w.B(x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, 'paint', { color: '#2c2a28', collide: false }); },
-    shelf(x0, z, len, y = 0, h = 2.0, depth = 0.6, color = '#5a5e58') {
-      w.B(x0, y, z - depth / 2, x0 + len, y + h, z - depth / 2 + 0.05, 'paint', { color });
-      for (const sy of [0.1, 0.75, 1.4, h - 0.05]) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.04, z + depth / 2, 'paint', { color, collide: false });
-      w.B(x0, y, z - depth / 2, x0 + len, y + h, z + depth / 2, 'wood', { visible: false });
-      const Rn = w.rnd;
-      for (let i = 0.2; i < len - 0.4; i += 0.6) for (const sy of [0.14, 0.79, 1.44]) if (Rn() < 0.5) w.C(x0 + i + 0.25, y + sy, z, 0.35 + Rn() * 0.15, 0.2 + Rn() * 0.35, depth * 0.7, 'paint', { collide: false, color: ['#8a6a3a', '#6a7a8a', '#9a4a3a', '#c8c0a8'][Math.floor(Rn() * 4)] });
-    },
-    car(x, y, z, along = 'z', kind = 'car', color = null) {
-      const Rn = w.rnd;
-      const col = color || ['#5a6a5a', '#6a5a4a', '#3a4a5a', '#7a7a72', '#5a2a2a', '#9a9a92', '#2f3a2f', '#8a7a3a'][Math.floor(Rn() * 8)];
-      const P = (lx0, y0, lz0, lx1, y1, lz1, mat, o) => (along === 'z' ? w.B(x + lx0, y + y0, z + lz0, x + lx1, y + y1, z + lz1, mat, o) : w.B(x + lz0, y + y0, z + lx0, x + lz1, y + y1, z + lx1, mat, o));
-      if (kind === 'bus') {
-        P(-1.25, 0.4, -5.5, 1.25, 3.0, 5.5, 'paint', { color: color || '#c8b88a' });
-        P(-1.27, 1.6, -5.2, 1.27, 2.5, 5.2, 'paint', { color: '#23282a', collide: false });
-        P(-1.27, 0.9, -5.5, 1.27, 1.1, 5.5, 'paint', { color: '#4a6a5a', collide: false });
-      } else if (kind === 'van') {
-        P(-1.0, 0.35, -2.6, 1.0, 2.3, 2.6, 'paint', { color: color || '#c8c8c0' });
-        P(-0.95, 1.5, 2.6, 0.95, 2.1, 2.62, 'paint', { color: '#2a2e30', collide: false });
-      } else {
-        P(-0.9, 0.3, -2.2, 0.9, 1.0, 2.2, 'paint', { color: col });
-        P(-0.85, 1.0, -1.0, 0.85, 1.5, 1.1, 'paint', { color: '#2a2e30' });
-      }
-      const wz = kind === 'bus' ? [-3.8, 3.8] : [-1.5, 1.5];
-      for (const ww of wz) for (const wx of kind === 'bus' ? [-1.2, 1.2] : [-0.95, 0.95]) P(wx - 0.12, 0, ww - 0.36, wx + 0.12, 0.72, ww + 0.36, 'paint', { color: '#1a1a1a', collide: false });
-    },
-    barrier(x, z, along) { if (along) w.C(x, 0, z, 2.2, 0.85, 0.6, 'concrete'); else w.C(x, 0, z, 0.6, 0.85, 2.2, 'concrete'); },
-    rail(x0, z0, x1, z1, y, h = 1.0) { w.B(x0, y, z0, x1, y + h, z1, 'paint', { color: '#5a5d58' }); },
-  };
-  return K;
 }
 
 // ------------------------------------------------------------ rubble (visual stones)
@@ -196,7 +145,7 @@ function rubble(w, pts, M) {
     e.set(Rn() * 6, Rn() * 6, Rn() * 6); q.setFromEuler(e);
     s.set(sc * (0.8 + Rn() * 0.6), sc * (0.5 + Rn() * 0.4), sc * (0.8 + Rn() * 0.6)); v.set(x, y, z);
     m.compose(v, q, s); inst.setMatrixAt(i, m);
-    inst.setColorAt(i, new THREE.Color().setHSL(0.1, 0.05 + Rn() * 0.05, 0.32 + Rn() * 0.14));
+    inst.setColorAt(i, new THREE.Color().setHSL(0.1, 0.05 + Rn() * 0.05, 0.3 + Rn() * 0.16));
   });
   inst.castShadow = inst.receiveShadow = true;
   w.objects.add(inst);
@@ -212,15 +161,14 @@ export function buildMetro(w) {
   w.rt = rt;
   w.mapView = MAP_VIEW;
   rt.ensurePool();
-  rt.navMasks = [UGR.SA, UGR.SB, UGR.SC, CRATER, COLLAPSE].map((r) => ({ x0: r.x0 - 0.6, z0: r.z0 - 0.6, x1: r.x1 + 0.6, z1: r.z1 + 0.6 }));
+  rt.navMasks = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE].map((r) => ({ x0: r.x0 - 0.6, z0: r.z0 - 0.6, x1: r.x1 + 0.6, z1: r.z1 + 0.6 }));
+  const rocks = [];
 
-  ground(w, M);
-  streets(w, K);
-  underground(w, K, M, rt);
-  plaza(w, K);
-  buildings(w, K);
-  perimeter(w);
-  scatter(w, K);
+  ground(w, K, M);
+  underground(w, K, M, rt, rocks);
+  buildTown(w, K, rocks);
+  rubble(w, rocks, M);
+  K.g.finish();
 
   w.extracts = [
     { name: '北の路地', x: -20, z: -88.5, r: 3 },
@@ -240,22 +188,25 @@ export function buildMetro(w) {
     // street level
     { x: 0, z: -20 }, { x: -14, z: -38 }, { x: 16, z: -38 }, { x: -20, z: 0 }, { x: 20, z: 0 }, { x: 46, z: 0 }, { x: -40, z: 0 },
     { x: -51, z: -40 }, { x: -51, z: 30 }, { x: 53, z: -50 }, { x: 53, z: 30 }, { x: 0, z: -69 }, { x: -40, z: -69 }, { x: 40, z: -69 },
-    { x: 0, z: 53 }, { x: -40, z: 53 }, { x: 40, z: 53 }, { x: 38, z: -36 }, { x: -12, z: -55 }, { x: 12, z: -55 }, { x: -38, z: -50 },
-    { x: 74, z: -26 }, { x: 74, z: -52 }, { x: 72, z: 30 }, { x: -28, z: 32 }, { x: -74, z: 30 }, { x: -76, z: -54 }, { x: -78, z: -18 },
-    { x: 41, z: 28 }, { x: -4, z: 30 }, { x: -36, z: -36 },
+    { x: 0, z: 53 }, { x: -40, z: 53 }, { x: 40, z: 53 }, { x: 38, z: -37 }, { x: -12, z: -54 }, { x: 12, z: -55 }, { x: -38, z: -50 },
+    { x: 74, z: -26 }, { x: 74, z: -52 }, { x: 72, z: 27 }, { x: -29, z: 32 }, { x: -74, z: 30 }, { x: -77, z: -55 }, { x: -78, z: -18 },
+    { x: 41, z: 28 }, { x: -4, z: 33 }, { x: -36, z: -36 },
+    // alleys / lanes added with the remake
+    { x: 37, z: -50 }, { x: 38, z: -22 }, { x: -30, z: 17.5 }, { x: 4.5, z: 36 }, { x: -12.5, z: 36 }, { x: 0.5, z: 18.5 }, { x: 26, z: 22 },
   );
   // hotel lobby guards
-  w.botSpawns.push({ x: 36, z: -32, kind: 'guard' });
+  w.botSpawns.push({ x: 39, z: -36, kind: 'guard' });
   // underground patrol points (own nav grid, see MetroRuntime.start)
   rt.ugPois = [
     { x: -14, z: -20 }, { x: 14, z: -20 }, { x: 0, z: -14 }, { x: -30, z: -7 }, { x: -10, z: -7 }, { x: 10, z: -7 }, { x: 30, z: -7 },
     { x: -22, z: 7 }, { x: 0, z: 7 }, { x: 24, z: 7 }, { x: -52, z: 0 }, { x: -74, z: 0 }, { x: 52, z: 0 }, { x: 70, z: 0 },
-    { x: 73, z: -12 }, { x: -27, z: -17 }, { x: -35, z: -13 }, { x: 8, z: -2 }, { x: -20, z: 2 },
+    { x: 73, z: -12 }, { x: -27, z: -17 }, { x: -35, z: -13 }, { x: 8, z: -2 }, { x: -20, z: 2 }, { x: 29, z: -24 },
   ];
 }
 
 // ------------------------------------------------------------ ground (holes over the underground) + backdrop
-function ground(w, M) {
+function ground(w, K, M) {
+  const G = K.g;
   const E = M_HALF + 24, S = 2, n = (E * 2) / S;
   const nz = createNoise2D(919);
   const pos = [], col = [], uv = [], nor = [], idx = [];
@@ -282,152 +233,240 @@ function ground(w, M) {
   const g = new THREE.Mesh(geo, M.ground);
   g.receiveShadow = true;
   w.objects.add(g);
-  // crater ramp surface (sloped quad, rubble coloured)
-  const { x0, x1, z0, z1 } = RAMP;
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0, z0, x1, 0, z0, x1, TR, z1, x0, TR, z1], 3));
-  rg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 3, 0, 3], 2));
-  rg.setIndex([0, 2, 1, 0, 3, 2]);
-  rg.computeVertexNormals();
-  const ramp = new THREE.Mesh(rg, M.ramp);
-  ramp.receiveShadow = true;
-  w.objects.add(ramp);
-  // floors underground (visual)
-  for (const r of [UGR.TH, UGR.WR, UGR.MR, UGR.SA, UGR.SB, UGR.SC]) w.B(r.x0, UG - 0.1, r.z0, r.x1, UG, r.z1, 'mtile', { collide: false });
-  for (const r of TRACK) w.B(r.x0, TR - 0.1, r.z0, r.x1, TR, r.z1, 'concreteDark', { collide: false, uvs: 0.4 });
-}
-
-// ------------------------------------------------------------ streets (paint only, ground mesh is the asphalt)
-function streets(w, K) {
-  const side = (x0, z0, x1, z1) => w.B(x0, 0, z0, x1, 0.12, z1, 'concrete', { collide: false, color: '#a8a49a', uvs: 0.3 });
-  // sidewalks along the avenue (avenue z −8..8)
-  side(-90, -10, -66, -8); side(-56, -10, 90, -8); side(-90, 8, -66, 10); side(-56, 8, 90, 10);
-  // dashed centre line + crossings
-  for (let x = -88; x < 88; x += 7) if (x < -68 || x > -54) w.B(x, 0.005, -0.1, x + 3.5, 0.012, 0.1, 'paint', { collide: false, color: '#d0c890' });
-  for (let i = 0; i < 8; i++) w.B(-1 - 3.5 + i * 1.0, 0.005, -7.5, -1 - 3.0 + i * 1.0, 0.012, 7.5, 'paint', { collide: false, color: '#d8d8d0' });
-  for (let i = 0; i < 6; i++) w.B(42 + i * 1.0, 0.005, -7.5, 42.5 + i * 1.0, 0.012, 7.5, 'paint', { collide: false, color: '#d8d8d0' });
-  // side streets: kerb lines
-  for (const xx of [-54, -48, 50, 56]) w.B(xx - 0.1, 0, -90, xx + 0.1, 0.14, -10, 'concrete', { collide: false, color: '#9a968c' });
-  for (const xx of [-54, -48, 50, 56]) w.B(xx - 0.1, 0, 10, xx + 0.1, 0.14, 90, 'concrete', { collide: false, color: '#9a968c' });
-  for (const zz of [-72, -66, 50, 56]) w.B(-90, 0, zz - 0.1, 90, 0.14, zz + 0.1, 'concrete', { collide: false, color: '#9a968c' });
-  // overhead power lines (visual) along the side streets
-  for (let z = -86; z <= 86; z += 14) {
-    if (Math.abs(z) < 12) continue;
-    for (const xx of [-55, 57]) {
-      w.C(xx, 0, z, 0.3, 8.5, 0.3, 'concreteDark');
-      w.B(xx - 1.2, 7.6, z - 0.06, xx + 1.2, 7.72, z + 0.06, 'wood', { collide: false });
-    }
+  // crater ramp surface: broken, lumpy asphalt sliding down to the track bed (collision = metroHeight)
+  {
+    const { x0, x1, z0, z1 } = RAMP, nx = 5, nzz = 12, Rn = mulberry32(606);
+    const hgt = [];
+    for (let j = 0; j <= nzz; j++) { hgt.push([]); for (let i = 0; i <= nx; i++) hgt[j].push((i === 0 || i === nx || j === 0 || j === nzz ? 0 : (Rn() - 0.5) * 0.16)); }
+    const P = (i, j) => { const t = j / nzz; return [x0 + ((x1 - x0) * i) / nx, TR * t + hgt[j][i], z0 + (z1 - z0) * t]; };
+    for (let j = 0; j < nzz; j++) for (let i = 0; i < nx; i++) G.slope(P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), P(i, j), ['#5a5852', '#63605a', '#55534e', '#6a665e'][Math.floor(Rn() * 4)]);
   }
-  for (const xx of [-56.1, -53.9, 55.9, 58.1]) w.B(xx - 0.02, 7.7, -86, xx + 0.02, 7.74, 86, 'paint', { collide: false, color: '#111' });
+  // floors underground (visual)
+  for (const r of [UGR.TH, UGR.WR, UGR.MR, UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, UGR.HC]) w.B(r.x0, UG - 0.1, r.z0, r.x1, UG, r.z1, 'mtile', { collide: false });
+  for (const r of TRACK) w.B(r.x0, TR - 0.1, r.z0, r.x1, TR, r.z1, 'concreteDark', { collide: false, uvs: 0.4, color: '#8a8478' });
 }
 
 // ------------------------------------------------------------ underground (station + tunnels)
-function underground(w, K, M, rt) {
+function underground(w, K, M, rt, rocks) {
+  const G = K.g, NC = { collide: false };
   const H = UG, wh = CEIL - TR;      // walls run from the track bed to the slab
+  const Rn = mulberry32(5150);
   const uw = (axis, fixed, a0, a1, ops = [], mat = 'mwtile', y0 = TR, h = wh, o = {}) => w.wall(axis, fixed, a0, a1, y0, h, 0.4, mat, ops, o);
   const full = (at, wd) => ({ at, w: wd, y0: 0, y1: wh - 0.05 });
-  const dr = (at, wd = 1.3) => ({ at, w: wd, y0: 0.5, y1: 0.5 + 2.2 });   // door on the platform level (wall starts at the track bed)
-  // ---- the street slab (lid), minus the open holes
-  const lid = [UGR.PH, UGR.TW, UGR.TE, UGR.TH, UGR.WR, UGR.MR, UGR.AL];
-  const holes = [UGR.SA, UGR.SB, UGR.SC, CRATER, COLLAPSE];
+  const dr = (at, wd = 2.0) => ({ at, w: wd, y0: 0.5, y1: 0.5 + 2.25 });   // door on the platform level (wall starts at the track bed)
+  const hi = (at, wd) => ({ at, w: wd, y0: 0.5, y1: wh - 0.05 });
+  const TUN = { color: '#9a988e' };
+  // ---- the street slab (lid), minus the open holes; its top is the street surface
+  const lid = [UGR.PH, UGR.TW, UGR.TE, UGR.TH, UGR.WR, UGR.MR, UGR.AL, UGR.HC];
+  const holes = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE];
   for (const r of lid) for (const q of rectMinus(r, holes)) {
-    w.B(q.x0, CEIL, q.z0, q.x1, 0, q.z1, 'concreteDark', { uvs: 0.2 });
+    w.B(q.x0, CEIL, q.z0, q.x1, -0.05, q.z1, 'concreteDark', { uvs: 0.2 });
+    w.B(q.x0, -0.05, q.z0, q.x1, 0, q.z1, 'mground', { uvs: 1 / 6, color: '#56554f' });
   }
-  // stairway lids where only part is open: (SA/SB/SC are fully open)
+  /** Coloured line band + dark skirting along a tiled wall face (z = face plane, looking `side`). */
+  const band = (side, fixed, a0, a1, gaps = [], y = H) => {
+    for (const [a, b] of spans(a0, a1, gaps)) {
+      K.fb(side, fixed, a, b, y + 1.0, y + 1.16, 0, 0.012, 'paint', { collide: false, color: LINE });
+      K.fb(side, fixed, a, b, y + 1.2, y + 1.24, 0, 0.012, 'paint', { collide: false, color: '#e8e8e0' });
+      K.fb(side, fixed, a, b, y, y + 0.16, 0, 0.02, 'paint', { collide: false, color: '#2e3234' });
+    }
+  };
+  /** Framed poster / board on a wall, optionally back-lit. */
+  const board = (name, side, fixed, a, y, wd, glow = 0) => {
+    const h = wd / (G.A.uv[name]?.asp || 1);
+    K.fb(side, fixed, a - wd / 2 - 0.05, a + wd / 2 + 0.05, y - h / 2 - 0.05, y + h / 2 + 0.05, 0, 0.05, 'paint', { collide: false, color: '#2c3032' });
+    K.fd(name, side, fixed, a, y, wd, h, { out: 0.05, glow });
+  };
+  /** Sign hanging from the slab across a platform / hall (readable from both sides). */
+  const hang = (name, x, z, axis, wd, glow = 0, y = H + 2.75) => {
+    const h = wd / (G.A.uv[name]?.asp || 5);
+    if (axis === 'z') { w.B(x - 0.05, y - h / 2 - 0.04, z - wd / 2 - 0.04, x + 0.05, y + h / 2 + 0.04, z + wd / 2 + 0.04, 'paint', { collide: false, color: '#22262a' }); for (const dz of [-wd / 2 + 0.2, wd / 2 - 0.2]) w.B(x - 0.02, y + h / 2, z + dz - 0.02, x + 0.02, CEIL, z + dz + 0.02, 'metal', NC); }
+    else { w.B(x - wd / 2 - 0.04, y - h / 2 - 0.04, z - 0.05, x + wd / 2 + 0.04, y + h / 2 + 0.04, z + 0.05, 'paint', { collide: false, color: '#22262a' }); for (const dx of [-wd / 2 + 0.2, wd / 2 - 0.2]) w.B(x + dx - 0.02, y + h / 2, z - 0.02, x + dx + 0.02, CEIL, z + 0.02, 'metal', NC); }
+    G.dec2(name, x, y, z, axis === 'z' ? 'z' : 'x', wd, h, 0.1, glow ? { glow } : {});
+  };
+  /** Row of platform seats (step-over height, so not a nav obstacle). */
+  const seats = (x, z, n, back) => {
+    for (let i = 0; i < n; i++) { const sx = x + (i - (n - 1) / 2) * 0.56; w.C(sx, H + 0.34, z, 0.5, 0.1, 0.5, 'paint', { collide: false, color: i % 2 ? '#2a6a8a' : '#d8a020' }); w.B(sx - 0.25, H + 0.44, z + back * 0.2, sx + 0.25, H + 0.86, z + back * 0.26, 'paint', { collide: false, color: i % 2 ? '#2a6a8a' : '#d8a020' }); }
+    w.C(x, H, z, n * 0.56, 0.44, 0.52, 'metal', { visible: false, noNav: true });
+    w.C(x, H + 0.26, z, n * 0.56, 0.06, 0.1, 'metal', NC); for (const dx of [-n * 0.25, n * 0.25]) w.C(x + dx, H, z, 0.08, 0.28, 0.4, 'metal', NC);
+  };
 
   // ---- platform hall
   const P = UGR.PH;
-  uw('x', P.z0, P.x0 - 0.2, -24, [dr(-35), dr(-27)]);
-  uw('x', P.z0, -24, 24, [{ at: -14, w: 8, y0: 0.5, y1: wh - 0.6 }, { at: 14, w: 8, y0: 0.5, y1: wh - 0.6 }]);
+  const nGaps = [[-35.5, -33.5], [-28.5, -26.5], [-18, -10], [10, 18]], sGaps = [[-32, -28], [16, 20]];
+  uw('x', P.z0, P.x0 - 0.2, -24, [dr(-34.5), dr(-27.5)]);
+  uw('x', P.z0, -24, 24, [hi(-14, 8), hi(14, 8)]);
   uw('x', P.z0, 24, P.x1 + 0.2);
-  uw('x', P.z1, P.x0 - 0.2, P.x1 + 0.2, [{ at: 18, w: 4, y0: 0.5, y1: wh - 0.05 }]);
+  uw('x', P.z1, P.x0 - 0.2, P.x1 + 0.2, [hi(-30, 4), hi(18, 4)]);
   uw('z', P.x0, P.z0, P.z1, [full(0, 8)]);
   uw('z', P.x1, P.z0, P.z1, [full(0, 8)]);
-  // platforms (top at UG), edge stripes, columns
-  for (const [z0, z1, edge] of [[-10, -4, -4.35], [4, 10, 4.05]]) {
+  band('s', P.z0 + 0.2, P.x0, P.x1, nGaps); band('n', P.z1 - 0.2, P.x0, P.x1, sGaps);
+  // platforms (top at UG): edge nosing, white line, tactile strip
+  for (const [z0, z1, s] of [[-10, -4, 1], [4, 10, -1]]) {
+    const edge = s > 0 ? z1 : z0;
     w.B(P.x0, TR, z0, P.x1, H, z1, 'mtile', { uvs: 0.25 });
-    w.B(P.x0, H, edge, P.x1, H + 0.008, edge + 0.3, 'paint', { collide: false, color: '#d0b030' });
+    w.B(P.x0, H - 0.14, edge - s * 0.04, P.x1, H + 0.004, edge + s * 0.03, 'concrete', { collide: false, color: '#c8c4b8' });
+    w.B(P.x0, H, edge - s * 0.34, P.x1, H + 0.006, edge - s * 0.22, 'paint', { collide: false, color: '#e4e2d8' });
+    for (let x = P.x0 + 0.6; x < P.x1; x += 1.2) G.dec('st_tact', x, H + 0.002, edge - s * 0.72, 'u', 1.2, 0.4, { off: 0.005 });
+    w.B(P.x0, TR, edge - s * 0.02, P.x1, H - 0.14, edge + s * 0.02, 'paint', { collide: false, color: '#3a3a36' });   // dark recess under the nosing
   }
   for (let x = -34; x <= 34; x += 8) for (const z of [-7, 7]) {
     if (x === 30 && z === -7) continue;   // knocked down by the collapse
     w.C(x, H, z, 0.7, CEIL - H, 0.7, 'mwtile', { color: '#b9c4bc' });
+    w.C(x, H, z, 0.76, 0.18, 0.76, 'paint', { collide: false, color: '#2e3234' });
+    w.C(x, H + 1.0, z, 0.73, 0.16, 0.73, 'paint', { collide: false, color: LINE });
+    w.C(x, CEIL - 0.3, z, 0.9, 0.3, 0.9, 'concrete', NC);
   }
-  // track details (rails, sleepers)
+  // ceiling: beams, cable trays, conductor rails over the tracks
+  for (let x = -38; x <= 38; x += 8) w.B(x - 0.25, CEIL - 0.4, P.z0 + 0.2, x + 0.25, CEIL, P.z1 - 0.2, 'concrete', { collide: false, color: '#8a8880' });
+  for (const z of [-8.9, 8.9]) { w.B(P.x0, CEIL - 0.72, z - 0.22, P.x1, CEIL - 0.66, z + 0.22, 'metal', NC); for (const dz of [-0.12, 0.02, 0.13]) w.B(P.x0, CEIL - 0.66, z + dz - 0.035, P.x1, CEIL - 0.59, z + dz + 0.035, 'paint', { collide: false, color: dz > 0.1 ? '#8a3a2a' : '#1a1a1c' }); for (let x = -38; x <= 38; x += 4) w.B(x - 0.02, CEIL - 0.72, z - 0.22, x + 0.02, CEIL, z - 0.2, 'metal', NC); }
+  for (const z of [-2, 2]) { w.B(-88, CEIL - 0.34, z - 0.06, 88, CEIL - 0.26, z + 0.06, 'rust', NC); for (let x = -86; x <= 86; x += 6) if (!inR(CRATER, x, z) && !inR(COLLAPSE, x, z)) w.B(x - 0.04, CEIL - 0.26, z - 0.04, x + 0.04, CEIL, z + 0.04, 'metal', NC); }
+  // track details (ballast, rails, sleepers)
   const railsAt = (x0, x1, zc) => {
-    for (const dz of [-0.72, 0.72]) w.B(x0, TR, zc + dz - 0.04, x1, TR + 0.14, zc + dz + 0.04, 'rust', { collide: false });
-    for (let x = x0 + 0.3; x < x1; x += 1.6) w.B(x, TR, zc - 1.2, x + 0.25, TR + 0.06, zc + 1.2, 'wood', { collide: false });
+    w.B(x0, TR, zc - 1.5, x1, TR + 0.05, zc + 1.5, 'concreteDark', { collide: false, color: '#6a645a', uvs: 0.6 });
+    for (const dz of [-0.72, 0.72]) w.B(x0, TR + 0.05, zc + dz - 0.04, x1, TR + 0.19, zc + dz + 0.04, 'mrail', NC);
+    for (let x = x0 + 0.3; x < x1; x += 1.3) w.B(x, TR + 0.03, zc - 1.25, x + 0.24, TR + 0.09, zc + 1.25, 'wood', { collide: false, color: '#6a5a4a' });
   };
   railsAt(-88, 88, -2); railsAt(-88, 88, 2);
   // lamps (platforms + tunnels)
   let li = 0;
-  for (let x = -36; x <= 36; x += 6) for (const z of [-7, 7]) { if (inR(COLLAPSE, x, z)) continue; const k = (li++ * 7) % 11; K.lamp(x, CEIL, z, false, k === 3 ? 'flk' : k === 5 || k === 8 ? 'off' : 'on'); }
-  for (let x = -84; x < -40; x += 10) K.lamp(x, CEIL, 0, true, x === -64 ? 'off' : x < -70 ? 'red' : 'on');
-  for (let x = 46; x < 88; x += 10) K.lamp(x, CEIL, 0, true, x === 66 ? 'flk' : 'on');
-  // signs on the hall walls
-  rt.signAt(-8, H + 2.6, P.z1 - 0.21, PI); rt.signAt(-8, H + 2.6, P.z0 + 0.21, 0);
-  rt.signAt(26, H + 2.6, P.z1 - 0.21, PI);
-  // benches
-  for (const x of [-30, -14, 2, 22]) w.C(x, H, -9.2, 2.0, 0.45, 0.6, 'wood');
-  for (const x of [-26, -2, 30]) w.C(x, H, 9.2, 2.0, 0.45, 0.6, 'wood');
-  w.lootAt('jacket', -14, H + 0.45, -9.2, 0.3); w.lootAt('jacket', 30, H + 0.45, 9.2, 2.1);
-  w.lootAt('crate', 37.5, H, 9.0, 0.2); w.lootAt('toolbox', -38.6, H, -9.2, PI / 2);
+  for (let x = -36; x <= 36; x += 6) for (const z of [-7, 7]) { if (inR(COLLAPSE, x, z)) continue; const k = (li++ * 7) % 11; K.lamp(x, CEIL - 0.42, z, false, k === 3 ? 'flk' : k === 5 || k === 8 || k === 1 ? 'off' : 'on'); }
+  for (let x = -84; x < -40; x += 10) K.lamp(x, CEIL, 0, true, x === -64 ? 'off' : x < -70 ? 'red' : x === -54 ? 'flk' : 'on');
+  for (let x = 46; x < 88; x += 10) K.lamp(x, CEIL, 1.2, true, x === 66 ? 'flk' : x === 56 ? 'off' : 'on');
+  // signage: name boards, route map, timetable, notices, advertising
+  for (const x of [-22, 2, 30]) { board('st_name', 'n', P.z1 - 0.2, x, H + 2.15, 3.0, x === 2 ? 0.55 : 0); }
+  for (const x of [-22, 0, 30]) board('st_name', 's', P.z0 + 0.2, x, H + 2.15, 3.0, x === -22 ? 0.5 : 0);
+  board('st_route', 's', P.z0 + 0.2, -5, H + 1.95, 2.6); board('st_time', 's', P.z0 + 0.2, 4.4, H + 1.9, 1.0); board('st_notice', 's', P.z0 + 0.2, 6.2, H + 1.9, 1.0);
+  board('p_ad1', 's', P.z0 + 0.2, 27, H + 1.95, 2.0); board('p_ad2', 's', P.z0 + 0.2, -38, H + 1.95, 1.7); board('p_ad3', 's', P.z0 + 0.2, 35.5, H + 1.95, 1.9, 0.35);
+  board('p_ad2', 'n', P.z1 - 0.2, -12, H + 1.95, 2.0); board('p_ad1', 'n', P.z1 - 0.2, 10, H + 1.95, 2.0, 0.3); board('st_route', 'n', P.z1 - 0.2, 24.5, H + 1.95, 2.6); board('st_time', 'n', P.z1 - 0.2, -36.5, H + 1.9, 1.0);
+  board('p_evac', 'n', P.z1 - 0.2, -17, H + 1.75, 0.9); board('st_notice', 'n', P.z1 - 0.2, 13.2, H + 1.8, 0.9);
+  G.dec('g_graf2', -6, H + 1.6, P.z1 - 0.2, 'n', 2.6); G.dec('g_graf1', 33, H + 1.3, P.z1 - 0.2, 'n', 2.4); G.dec('g_graf1', -32, H + 1.5, P.z0 + 0.2, 's', 2.2);
+  for (const [x, z, f] of [[-39, -9.8, 's'], [8, 9.8, 'n'], [38, 9.8, 'n'], [22, -9.8, 's'], [-20, 9.8, 'n']]) G.dec('g_rust', x, H + 2.9, z, f, 1.1, 3.0);
+  hang('st_plat1', -22, -7, 'z', 2.6, 0.6); hang('st_plat1', 22, -7, 'z', 2.6); hang('st_plat2', -22, 7, 'z', 2.6); hang('st_plat2', 6, 7, 'z', 2.6, 0.6);
+  hang('st_exA', -14, -8.2, 'x', 2.8, 0.7); hang('st_exA', 14, -8.2, 'x', 2.8); hang('st_exB', 18, 8.4, 'x', 2.8, 0.7); hang('st_exD', -30, 8.4, 'x', 2.8, 0.45);
+  w.C(0, H + 2.7, -7, 0.14, 0.7, 0.7, 'paint', { collide: false, color: '#22262a' }); G.dec2('st_clock', 0, H + 2.72, -7, 'z', 0.6, 0.6, 0.14); w.C(0, H + 3.05, -7, 0.04, CEIL - H - 3.05, 0.04, 'metal', NC);
+  for (const [x, z, f] of [[-36.5, -9.78, 's'], [39.78, 6.5, 'w'], [-39.78, -6.5, 'e'], [20.6, 9.78, 'n'], [-27.4, 9.78, 'n']]) K.fd('st_green', f, f === 's' || f === 'n' ? z : x, f === 's' || f === 'n' ? x : z, H + 2.72, 0.9, undefined, { glow: 0.9 });
+  K.fd('st_hyd', 's', P.z0 + 0.2, -23, H + 1.0, 0.5); K.fd('st_hyd', 'n', P.z1 - 0.2, 34, H + 1.0, 0.5);
+  // furniture: seats, vending machines, bins, kiosk, luggage
+  for (const x of [-30.5, -6, 2.5, 22]) seats(x, -9.35, 4, -1);
+  for (const x of [-22, -2, 9, 30]) seats(x, 9.35, 4, 1);
+  K.vending(-24.6, -9.4, 's', 'vm_red', H); K.vending(-25.7, -9.4, 's', 'vm_blue', H); K.vending(26, 9.4, 'n', 'vm_blue', H);
+  for (const [x, z] of [[-20.6, -9.4], [7, -9.4], [-9, 9.4], [34.5, 9.4]]) { w.C(x, H, z, 0.5, 0.9, 0.5, 'paint', { color: '#6a7074', noNav: true }); w.C(x, H + 0.9, z, 0.54, 0.05, 0.54, 'paint', { collide: false, color: '#2a2e30' }); }
+  w.B(13, H, 8.3, 16, H + 2.3, 9.8, 'paint', { color: '#c8c2b0' }); w.B(12.9, H + 2.3, 8.2, 16.1, H + 2.42, 9.8, 'paint', { collide: false, color: '#2a6a5a' });   // platform kiosk (shuttered)
+  K.fb('n', 8.3, 13.2, 15.8, H + 0.9, H + 2.0, 0, 0.04, 'mshutter', { collide: false, color: '#a0a69e' }); K.fd('p_ad2', 'w', 13, 9.05, H + 1.5, 1.2);
+  K.fd('f_tabako', 'n', 8.3, 14.5, H + 2.14, 1.4, 0.3, { out: 0.02 });
+  w.lootAt('jacket', -30.5, H + 0.46, -9.3, 0.3); w.lootAt('jacket', 30, H + 0.46, 9.3, 2.1);
+  w.lootAt('crate', 37.5, H, 9.0, 0.2); w.lootAt('toolbox', -38.6, H, -9.2, PI / 2); w.lootAt('crate', 12.2, H, 9.1, 0.4);
+  for (const [x, z, s] of [[-12, -6.5, 1.5], [18, -8, 1.1], [-33, 6, 1.6], [3, 8, 1.2], [32, 6.2, 1.4], [-26, -8.4, 0.9]]) G.puddle(x, H, z, s, s * 0.7);
+  for (const [x, z, s] of [[-18, -2.2, 1.8], [10, 2.4, 1.5], [26, -1.6, 2.2], [-34, -1.8, 1.4]]) G.puddle(x, TR + 0.06, z, s, s * 0.45);
+  for (let i = 0; i < 16; i++) K.litter(-38 + Rn() * 76, (Rn() < 0.5 ? -1 : 1) * (5 + Rn() * 4), 1.2 + Rn() * 0.8, H, Rn() * 6);
+  for (let i = 0; i < 8; i++) K.stain(-38 + Rn() * 76, (Rn() < 0.5 ? -1 : 1) * (5 + Rn() * 4.5), 1.8 + Rn() * 1.6, H, Rn() * 6);
+  for (const [x, z] of [[-16, 6.2], [-15.2, 6.9], [28, -8.6]]) w.C(x, H, z, 0.7, 0.5, 0.45, 'paint', { color: ['#3a3a5a', '#6a3a2a', '#2a4a3a'][Math.abs(Math.round(x)) % 3], noNav: true });   // abandoned suitcases
 
-  // ---- abandoned train on the south track (two cars)
-  for (const [cx0, cx1] of [[-36, -15.5], [-15, 5.5]]) trainCar(w, K, cx0, cx1, 0.4, 3.8);
+  // ---- abandoned train on the south track (three cars, the east one half gutted)
+  trainCar(w, K, -36, -15.6, 0.4, 3.8, { cab: 'w', seed: 1, lamps: ['flk', 'off', 'on', 'off'], closedS: [1], closedN: [0, 2] });
+  trainCar(w, K, -15.4, 5.2, 0.4, 3.8, { seed: 2, lamps: ['off', 'flk', 'off', 'off'], closedS: [], closedN: [1] });
+  trainCar(w, K, 5.4, 26, 0.4, 3.8, { cab: 'e', seed: 3, lamps: ['off', 'off', 'off', 'on'], closedS: [0], closedN: [] });
   const tf = UG + 0.02;
-  w.lootAt('jacket', -28.2, tf + 0.45, 0.75, 0.2); w.lootAt('crate', -21, tf, 2.1, 0.1); w.lootAt('jacket', -7.2, tf + 0.45, 3.4, 2.0);
-  w.lootAt('medcase', -12.0, tf, 2.1); w.lootAt('filing', 4.9, tf, 2.1, -PI / 2);
+  w.lootAt('jacket', -28.2, tf + 0.47, 0.85, 0.2); w.lootAt('crate', -21, tf, 2.1, 0.1); w.lootAt('jacket', -7.2, tf + 0.47, 3.35, 2.0);
+  w.lootAt('medcase', -12.0, tf, 2.1); w.lootAt('filing', 4.4, tf, 1.2, -PI / 2); w.lootAt('toolbox', 14.2, tf, 2.4, 0.3); w.lootAt('jacket', 20.4, tf + 0.47, 0.85, 1.2);
   // maintenance trolley on the north track + debris
-  w.C(-6, TR, -2, 2.4, 0.9, 1.8, 'rust'); w.C(-6, TR + 0.9, -2, 1.0, 0.8, 1.0, 'metal');
+  w.C(-6, TR, -2, 2.4, 0.9, 1.8, 'rust'); w.C(-6, TR + 0.9, -2, 1.0, 0.8, 1.0, 'metal'); w.B(-7.3, TR + 0.9, -2.95, -4.7, TR + 0.96, -1.05, 'paint', { collide: false, color: '#c8a020' });
   w.lootAt('toolbox', -6.4, TR + 1.7, -2.1);
   w.C(16, TR, -1.6, 1.2, 1.2, 1.2, 'wood'); w.C(17.2, TR, -2.6, 1.2, 0.7, 1.0, 'wood');
+  for (const [x, z] of [[-13, -1.2], [-12.4, -2.6]]) K.drum(x, z, TR, '#6a2a2a');
 
-  // ---- collapsed piece of the avenue: rubble mound (walkable steps) up to the street
+  // ---- collapsed piece of the avenue: rubble mound up to the street (invisible steps under a lumpy slope)
   {
-    const C = COLLAPSE, n = 11, rise = -TR / n, run = (C.x1 - C.x0 - 0.4) / n;
-    for (let i = 0; i < n; i++) w.B(C.x0 + 0.2 + i * run, TR, C.z0 + 0.6, C.x1 - 0.2, TR + (i + 1) * rise, C.z1 - 0.6, 'concreteDark', { uvs: 0.3 });
-    const pts = [];
-    for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) pts.push([C.x0 + 0.2 + (i + 0.5) * run + rand(-0.3, 0.3), TR + (i + 1) * rise - 0.35, C.z0 + 1.2 + k * 1.2 + rand(-0.3, 0.3), 0.55 + Math.random() * 0.3]);
-    for (let k = 0; k < 14; k++) pts.push([C.x0 - 3 + Math.random() * 3, H + 0.2, -9 + Math.random() * 5, 0.4 + Math.random() * 0.6]);
-    rubble(w, pts, M);
-    w.B(C.x0 - 2.2, H, -9.0, C.x0, H + 0.6, -5.8, 'concreteDark');   // spill on the platform
-    // broken slab edges hanging down + rebar
-    w.B(C.x0 - 0.1, CEIL - 0.9, C.z0, C.x0 + 0.5, CEIL, C.z1, 'concreteDark', { collide: false });
-    for (let i = 0; i < 6; i++) w.B(C.x0 + i * 1.3, CEIL - 0.6 - Math.random(), C.z1 - 0.05, C.x0 + i * 1.3 + 0.04, CEIL, C.z1, 'rust', { collide: false });
-    w.lootAt('crate', 33.2, TR, -2.4, 0.5);
+    const C = COLLAPSE, n = 22, rise = -TR / n, run = (C.x1 - C.x0 - 0.4) / n;
+    for (let i = 0; i < n; i++) w.B(C.x0 + 0.2 + i * run, TR, C.z0 + 0.6, C.x1 - 0.2, TR + (i + 1) * rise, C.z1 - 0.6, 'concreteDark', { visible: false });
+    const nx = 11, nzz = 4, hg = [];
+    for (let j = 0; j <= nzz; j++) { hg.push([]); for (let i = 0; i <= nx; i++) hg[j].push(0.1 + Rn() * 0.16); }
+    const Pm = (i, j) => [C.x0 + 0.2 + ((C.x1 - C.x0 - 0.4) * i) / nx, TR + (-TR * i) / nx + hg[j][i] * (i === nx ? 0.2 : 1), C.z0 + 0.6 + ((C.z1 - C.z0 - 1.2) * j) / nzz];
+    for (let j = 0; j < nzz; j++) for (let i = 0; i < nx; i++) G.slope(Pm(i, j + 1), Pm(i + 1, j + 1), Pm(i + 1, j), Pm(i, j), ['#6a675f', '#5c5a54', '#737068', '#62605a'][Math.floor(Rn() * 4)]);
+    for (const z of [C.z0 + 0.6, C.z1 - 0.6]) G.slope([C.x0 + 0.2, TR, z], [C.x1 - 0.2, TR, z], [C.x1 - 0.2, 0, z], [C.x0 + 0.2, TR + 0.2, z], '#55534e');   // flanks of the mound
+    for (let i = 0; i < n; i += 2) for (let k = 0; k < 3; k++) rocks.push([C.x0 + 0.4 + (i + Rn()) * run, TR + (i + 1) * rise + 0.02, C.z0 + 1.0 + k * 1.9 + (Rn() - 0.5) * 0.9, 0.22 + Rn() * 0.26]);
+    for (let k = 0; k < 18; k++) rocks.push([C.x0 - 3 + Rn() * 3, H + 0.12, -9 + Rn() * 5, 0.25 + Rn() * 0.45]);
+    for (let k = 0; k < 10; k++) rocks.push([C.x0 - 1 + Rn() * 6, TR + 0.15, -3.5 + Rn() * 3, 0.3 + Rn() * 0.5]);
+    w.B(C.x0 - 2.2, H, -9.0, C.x0, H + 0.6, -5.8, 'concreteDark', { color: '#8a8880' });   // spill on the platform
+    // tilted slab pieces (asphalt on top) and rebar hanging from the broken edge
+    for (const [x, y, z, sx, sz, rx, rz, ry] of [[C.x0 + 1.6, TR + 1.2, C.z0 + 1.6, 2.6, 2.0, 0.5, 0.2, 0.3], [C.x0 + 4.6, TR + 3.2, C.z1 - 1.5, 2.2, 1.8, -0.35, 0.5, 1.2], [C.x0 - 0.8, H + 0.5, -7.2, 2.4, 1.6, 0.2, -0.3, 0.5], [C.x0 + 6.4, TR + 4.6, C.z0 + 1.9, 1.8, 1.5, 0.3, 0.45, 2.0]]) { G.inst('box', x, y, z, sx, 0.34, sz, '#b0aea4', ry, rx, rz); G.inst('box', x, y + 0.19, z, sx * 0.98, 0.06, sz * 0.98, '#4a4a48', ry, rx, rz); }
+    w.B(C.x0 - 0.1, CEIL - 0.9, C.z0, C.x0 + 0.5, CEIL, C.z1, 'concreteDark', NC);
+    for (let i = 0; i < 9; i++) { const x = C.x0 + 0.3 + i * 0.9; w.B(x, CEIL - 0.5 - Rn() * 1.1, C.z1 - 0.05, x + 0.035, CEIL, C.z1 - 0.015, 'rust', NC); w.B(x + 0.4, CEIL - 0.4 - Rn() * 0.9, C.z0 + 0.015, x + 0.435, CEIL, C.z0 + 0.05, 'rust', NC); }
+    w.lootAt('crate', 33.2, TR + 3.75, -2.6, 0.5);
   }
 
   // ---- ticket hall
   const T = UGR.TH;
-  uw('x', T.z0, T.x0 - 0.2, T.x1 + 0.2, [{ at: 0, w: 4, y0: 0.5, y1: wh - 0.05 }]);
-  uw('z', T.x0, T.z0, T.z1, [dr(-14)]);
-  uw('z', T.x1, T.z0, T.z1);
-  for (const x of [-14, -6, 6, 14]) w.C(x, H, -18, 0.6, CEIL - H, 0.6, 'mwtile', { color: '#b9c4bc' });
-  // ticket gates (gaps to walk through)
-  for (let x = -12; x <= 12; x += 1.6) if (Math.abs(x) > 0.1) w.C(x, H, -16, 0.3, 1.0, 1.4, 'paint', { color: '#8a9090' });
-  w.B(-23.8, H, -16.2, -12.6, H + 1.05, -15.8, 'paint', { color: '#7a7e7a' }); w.B(12.6, H, -16.2, 23.8, H + 1.05, -15.8, 'paint', { color: '#7a7e7a' });
-  // ticket machines + office counter + kiosk
-  for (let x = -20; x <= -8; x += 2.4) w.C(x, H, -25.4, 1.4, 1.8, 0.8, 'paint', { color: '#6a7480' });
+  uw('x', T.z0, T.x0 - 0.2, T.x1 + 0.2, [hi(0, 4)]);
+  uw('z', T.x0, T.z0, T.z1, [dr(-14.5)]);
+  uw('z', T.x1, T.z0, T.z1, [dr(-24.5, 2.2)]);
+  band('s', T.z0 + 0.2, T.x0, T.x1, [[-2, 2]]); band('e', T.x0 + 0.2, T.z0, T.z1, [[-15.5, -13.5]]); band('w', T.x1 - 0.2, T.z0, T.z1, [[-25.6, -23.4]]);
+  band('n', P.z0 - 0.2, T.x0, T.x1, [[-18, -10], [10, 18]]);
+  for (const x of [-14, -6, 6, 14]) { w.C(x, H, -18, 0.6, CEIL - H, 0.6, 'mwtile', { color: '#b9c4bc' }); w.C(x, H + 1.0, -18, 0.63, 0.16, 0.63, 'paint', { collide: false, color: LINE }); w.C(x, H, -18, 0.66, 0.18, 0.66, 'paint', { collide: false, color: '#2e3234' }); }
+  for (let x = -20; x <= 20; x += 8) w.B(x - 0.25, CEIL - 0.4, T.z0 + 0.2, x + 0.25, CEIL, T.z1 - 0.2, 'concrete', { collide: false, color: '#8a8880' });
+  // ticket gates: cabinets with a 3 m staffed lane in the middle (bots path through it)
+  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {
+    const x = s * (1.65 + k * 1.3);
+    w.C(x, H, -16, 0.3, 1.0, 1.7, 'paint', { color: '#aeb4b0', surface: 'metal' });
+    G.dec('st_gatetop', x, H + 1.0, -16, 'u', 0.28, 1.66, { off: 0.004 });
+    w.B(x - 0.15, H, -16.86, x + 0.15, H + 1.0, -16.85, 'paint', { collide: false, color: '#2a8a6a' });
+    if (k < 8 && (k + (s > 0 ? 1 : 0)) % 3 !== 0) w.B(x + s * 0.15, H + 0.55, -16.05, x + s * 0.72, H + 0.9, -15.95, 'paint', { color: '#c8201c' });   // closed paddle
+  }
+  w.B(-23.8, H, -16.2, -12.2, H + 1.05, -15.8, 'paint', { color: '#7a7e7a' }); w.B(12.2, H, -16.2, 23.8, H + 1.05, -15.8, 'paint', { color: '#7a7e7a' });
+  hang('st_gate', 0, -17.2, 'x', 3.6, 0.5); hang('st_exA', 0, -23.6, 'x', 2.8, 0.75); hang('st_exC', 20, -21.5, 'x', 2.8, 0.45, H + 2.7); hang('st_plat1', -14, -11.4, 'x', 2.6); hang('st_plat2', 14, -11.4, 'x', 2.6, 0.5);
+  // ticket machines + fare table + office window + kiosk
+  w.B(-21.4, H, -25.8, -6.6, H + 4.3, -25.3, 'paint', { color: '#8a9096' });
+  for (let x = -20; x <= -8; x += 2.4) { w.C(x, H, -25.0, 1.5, 1.9, 0.7, 'paint', { color: '#5f6b76', surface: 'metal' }); G.dec('st_tvm', x, H + 0.98, -24.65, 's', 1.2, 1.8); }
+  board('st_fare', 's', -25.3, -14, H + 2.95, 4.6, 0.4); board('st_kippu', 's', -25.3, -14, H + 3.75, 3.2); board('st_route', 's', T.z0 + 0.2, -3.9, H + 1.9, 2.4);
   K.counter(8, -25.8, 20, -24.6, H, '#5a6670');
-  w.B(8, H + 1.05, -25.8, 20, H + 2.4, -25.7, 'paint', { color: '#2a2e32', collide: false });
-  w.lootAt('computer', 12, H + 1.05, -25.3, 0); w.lootAt('filing', 21.4, H, -25.4); w.lootAt('jacket', 16, H + 1.05, -25.0, 1.1);
-  K.counter(-4, -12.6, 3, -11.4, H, '#7a5a3a');   // kiosk
-  w.lootAt('crate', -2.4, H, -13.4, 0.3); w.lootAt('crate', 22.8, H, -11.2, 0.4);
-  for (let x = -18; x <= 18; x += 6) for (const z of [-22, -13]) K.lamp(x, CEIL, z, false, (x + z) % 4 === 0 ? 'off' : 'on');
-  // stairways (north to the plaza, south to the avenue's south side)
-  stairway(w, K, UGR.SA, 'n');
-  stairway(w, K, UGR.SB, 's');
+  w.B(8, H + 1.05, -25.8, 8.15, H + 2.5, -24.6, 'paint', { color: '#3a4046' }); w.B(19.85, H + 1.05, -25.8, 20, H + 2.5, -24.6, 'paint', { color: '#3a4046' }); w.B(8, H + 2.5, -25.8, 20, H + 2.7, -24.6, 'paint', { color: '#3a4046' });
+  for (const x of [10, 13.9, 17.8]) G.glass(x - 1.7, H + 1.5, -24.68, x + 1.7, H + 2.5, -24.64);
+  K.fd('st_office', 's', -24.6, 14, H + 2.86, 2.2, undefined, { out: 0.01 });
+  w.lootAt('computer', 12, H + 1.05, -25.3, 0); w.lootAt('filing', 21.6, H, -20.4, -PI / 2); w.lootAt('jacket', 16, H + 1.05, -25.2, 1.1);
+  K.counter(-4, -11.8, 3, -10.6, H, '#7a5a3a'); w.B(-4.2, H + 2.2, -12.4, 3.2, H + 2.34, -10.2, 'paint', { collide: false, color: '#2a6a5a' });   // kiosk
+  for (const x of [-4.1, 3.1]) w.C(x, H, -12.3, 0.1, 2.2, 0.1, 'metal', NC);
+  K.fd('p_ad2', 'n', -10.2, -0.5, H + 1.7, 1.6, undefined, { out: 0.005 }); K.fb('n', -12.4, -4.2, 3.2, H + 2.0, H + 2.2, 0, 0.02, 'paint', { collide: false, color: '#e8e0c8' });
+  for (let i = 0; i < 5; i++) w.C(-3.4 + i * 1.4, H + 1.05, -11.2, 0.5, 0.22, 0.4, 'paint', { collide: false, color: ['#c8a040', '#b83a2a', '#e8e0d0', '#3a6a9a', '#8a5a2a'][i] });
+  w.lootAt('crate', 4.3, H, -11.0, 0.3); w.lootAt('crate', 22.8, H, -11.2, 0.4);
+  for (let x = -18; x <= 18; x += 6) for (const z of [-22, -13]) K.lamp(x, CEIL - 0.42, z, false, (x + z) % 4 === 0 ? 'off' : x === 6 && z === -22 ? 'flk' : 'on');
+  board('p_evac', 'w', T.x1 - 0.2, -18, H + 1.8, 0.9); board('st_notice', 'w', T.x1 - 0.2, -16.6, H + 1.8, 0.9); board('p_ad3', 'w', T.x1 - 0.2, -13, H + 1.9, 1.8); board('p_ad1', 'e', T.x0 + 0.2, -20, H + 1.9, 1.9, 0.3);
+  K.fd('st_staff', 'e', T.x0 + 0.2, -14.5, H + 2.98, 1.2); K.fd('st_green', 's', T.z0 + 0.2, 3.2, H + 2.9, 0.9, undefined, { glow: 0.9 });
+  K.vending(23.4, -14, 'w', 'vm_red', H); K.vending(23.4, -15.2, 'w', 'vm_tabako', H);
+  seats(-21.4, -10.75, 4, 1);
+  for (const [x, z, s] of [[5, -20.5, 1.4], [-9, -13.8, 1.1], [17, -12.5, 1.3]]) G.puddle(x, H, z, s, s * 0.8);
+  for (let i = 0; i < 9; i++) K.litter(-22 + Rn() * 44, -24 + Rn() * 13, 1.3 + Rn(), H, Rn() * 6);
+  // camp of the squatters behind the gates: bedrolls, drums, crates
+  for (const [x, z] of [[-9, -22.5], [-6.6, -23.2]]) { w.C(x, H, z, 1.9, 0.12, 0.8, 'paint', { collide: false, color: '#4a5a3a' }); w.C(x - 0.7, H + 0.12, z, 0.4, 0.12, 0.6, 'paint', { collide: false, color: '#8a8470' }); }
+  K.drum(-11.2, -23.6, H, '#3a3a3a'); w.C(-4.6, H, -23.8, 1.1, 0.7, 0.8, 'wood', { noNav: false });
+  // stairways (north to the plaza, south to the avenue's south side, south-west to the market lane)
+  stairway(w, K, UGR.SA, 'n'); stairway(w, K, UGR.SB, 's'); stairway(w, K, UGR.SD, 's');
+
+  // ---- link corridor to the hotel basement stair (exit B1)
+  const HCr = UGR.HC;
+  uw('x', HCr.z0, T.x1 + 0.2, HCr.x1 + 0.2, [{ at: 34, w: 3.6, y0: 0.5, y1: 3.4 }]);
+  uw('x', HCr.z1, T.x1, HCr.x1 + 0.2);
+  uw('z', HCr.x1, HCr.z0, HCr.z1);
+  band('n', HCr.z1 - 0.2, 24.2, 35.8); band('s', HCr.z0 + 0.2, 24.2, 35.8, [[32.2, 35.8]]);
+  board('p_ad1', 'n', HCr.z1 - 0.2, 27.5, H + 1.9, 1.9, 0.5); board('p_ad3', 'n', HCr.z1 - 0.2, 31, H + 1.9, 1.9); board('p_matsuri', 's', HCr.z0 + 0.2, 28, H + 1.8, 1.0);
+  K.fd('st_exC', 'w', HCr.x1 - 0.2, -24, H + 2.9, 2.4, undefined, { glow: 0.5 }); K.fd('f_hotel', 's', HCr.z0 + 0.2, 34, H + 3.3, 2.6);
+  K.lamp(28, CEIL - 0.05, -24, false, 'flk'); K.lamp(34, CEIL - 0.05, -24, false, 'on');
+  w.C(35.2, H, -22.7, 0.9, 1.1, 0.7, 'wood'); w.lootAt('jacket', 25.2, H, -22.7, 0.7); w.lootAt('crate', 35.2, H + 1.1, -22.7, 0.2);
+  G.puddle(30, H, -23.6, 1.3, 0.7);
+  stairway(w, K, UGR.SH, 'n');
 
   // ---- staff rooms (west) + locked signal room
   const S = UGR.WR;
   uw('x', S.z0, S.x0 - 0.2, S.x1 + 0.2, [], 'concrete');
   uw('z', S.x0, S.z0, S.z1, [], 'concrete');
-  w.wall('z', -30, -16, -10, H, CEIL - H, 0.2, 'paint', [D(-13, 1.2)], { color: '#9a9e96' });
-  w.wall('x', -16, -40, -30, H, CEIL - H, 0.2, 'paint', [], { color: '#9a9e96' });
-  for (const z of [-15.4, -14.6]) w.C(-39.5, H, z + 1.6, 0.6, 1.9, 0.7, 'paint', { color: '#4a5a6a' });   // lockers
-  for (let x = -39; x <= -33; x += 0.75) w.C(x, H, -15.6, 0.7, 1.9, 0.6, 'paint', { color: x < -36 ? '#4a5a6a' : '#5a6a4a' });
-  w.lootAt('jacket', -34.5, H, -11.0, 0.4); w.lootAt('medcase', -39.5, H, -11.5, PI / 2);
-  K.desk(-27, H, -21.5, true); w.lootAt('filing', -24.6, H, -23.4, -PI / 2); w.lootAt('toolbox', -29.4, H, -11.0);
+  w.wall('z', -30, -16, -10, H, CEIL - H, 0.2, 'mplaster', [D(-12.5, 2.0)], { color: '#9aa69c' });
+  w.wall('x', -16, -40, -30, H, CEIL - H, 0.2, 'mplaster', [], { color: '#9aa69c' });
+  K.lockers(-39.6, H, -15.55, 9, true); K.lockers(-39.55, H, -13.9, 3, false, '#5a6a4a');
+  w.C(-33.4, H, -15.3, 2.2, 0.44, 0.5, 'wood', { noNav: true });   // changing bench
+  w.lootAt('jacket', -34.5, H, -11.0, 0.4); w.lootAt('medcase', -39.5, H, -11.2, PI / 2);
+  K.desk(-25.6, H, -21.5, true); K.desk(-28.6, H, -22.6, true); w.lootAt('filing', -24.6, H, -23.4, -PI / 2); w.lootAt('toolbox', -29.4, H, -10.8);
+  w.C(-25.2, H, -17.4, 0.7, 1.9, 0.9, 'paint', { color: '#6a7074' }); K.fd('st_time', 'w', -24.2, -19.6, H + 1.7, 0.9); K.fd('st_route', 'e', -29.9, -22.5, H + 1.9, 1.6);
+  K.fd('st_staff', 's', P.z0 + 0.2, -27.5, H + 2.6, 1.2); K.fd('st_staff', 's', P.z0 + 0.2, -34.5, H + 2.6, 1.2);
   K.lamp(-35, CEIL, -13, false, 'flk'); K.lamp(-27, CEIL, -18, true, 'on');
   addLockedRoom(w, {
     id: 'met_signal', name: '信号制御室', key: 'kc_met_sig',
@@ -442,68 +481,112 @@ function underground(w, K, M, rt) {
       ww.B(-39.8, H, -23.9, -31.8, H + 0.75, -22.7, 'paint', { color: '#3a3f44' });   // control desk
       ww.B(-39.8, H + 0.75, -23.95, -31.8, H + 2.6, -23.85, 'paint', { color: '#1d2227' });
       for (let i = 0; i < 9; i++) ww.B(-39.4 + i * 0.85, H + 1.4 + (i % 3) * 0.3, -23.84, -39.0 + i * 0.85, H + 1.5 + (i % 3) * 0.3, -23.8, i % 4 ? 'mlampRed' : 'mlampOn', { collide: false });
+      G.dec('st_route', -35.8, H + 2.1, -23.85, 's', 3.4, 1.0, { glow: 0.35 });   // track diagram panel
+      for (const z of [-18.2, -17.2]) ww.C(-33.2, H, z, 0.8, 2.0, 0.8, 'paint', { color: '#4a5258' });   // relay cabinets
       K.lamp(-35, CEIL, -20, false, 'on');
     },
   });
 
   // ---- west tunnel: crater ramp, cave-in, niche
   const TW = UGR.TW;
-  uw('x', TW.z0, TW.x0 - 0.2, TW.x1, [{ at: -61, w: 10, y0: 0, y1: wh }, { at: -77, w: 6, y0: 0, y1: 3.2 }], 'concrete');
-  uw('x', TW.z1, TW.x0 - 0.2, TW.x1, [], 'concrete');
-  uw('z', TW.x0, TW.z0, TW.z1, [], 'concrete');
+  uw('x', TW.z0, TW.x0 - 0.2, TW.x1, [{ at: -61, w: 10, y0: 0, y1: wh }, { at: -77, w: 6, y0: 0, y1: 3.2 }], 'mtunnel', TR, wh, TUN);
+  uw('x', TW.z1, TW.x0 - 0.2, TW.x1, [], 'mtunnel', TR, wh, TUN);
+  uw('z', TW.x0, TW.z0, TW.z1, [], 'mtunnel', TR, wh, TUN);
   // retaining walls of the crater ramp (from the track bed up to a rim at street level)
   for (const x of [RAMP.x0, RAMP.x1]) w.wall('z', x, RAMP.z0, RAMP.z1 + 0.2, TR, -TR + 0.9, 0.5, 'concreteDark');
   w.wall('x', CRATER.z1, CRATER.x0 - 0.25, CRATER.x1 + 0.25, CEIL, 1.4, 0.5, 'concreteDark');   // south rim (street)
-  {
-    const pts = [];
-    for (let i = 0; i < 40; i++) { const x = rand(-65.5, -56.5), z = rand(0.5, 3.8); pts.push([x, TR + 0.05, z, 0.3 + Math.random() * 0.5]); }
-    for (let i = 0; i < 40; i++) { const x = rand(-65.5, -56.5), z = rand(-23, -4.5); pts.push([x, metroHeight(x, z) + 0.05, z, 0.25 + Math.random() * 0.5]); }
-    for (let i = 0; i < 30; i++) pts.push([rand(-88, -84), TR + rand(0, 4), rand(-3.8, 3.8), 0.7 + Math.random() * 0.9]);   // cave-in
-    rubble(w, pts, M);
-  }
+  for (let i = 0; i < 40; i++) { const x = -65.5 + Rn() * 9, z = 0.5 + Rn() * 3.3; rocks.push([x, TR + 0.05, z, 0.3 + Rn() * 0.5]); }
+  for (let i = 0; i < 46; i++) { const x = -65.5 + Rn() * 9, z = -23 + Rn() * 18.5; rocks.push([x, metroHeight(x, z) + 0.05, z, 0.22 + Rn() * 0.45]); }
+  for (let i = 0; i < 30; i++) rocks.push([-88 + Rn() * 4, TR + Rn() * 4, -3.8 + Rn() * 7.6, 0.7 + Rn() * 0.9]);   // cave-in
+  for (const [x, z, sx, sz, rx, rz, ry] of [[-62.5, -17, 3.0, 2.2, 0.32, 0.1, 0.4], [-58.5, -9, 2.4, 2.0, 0.3, -0.25, 1.9], [-63.5, -6.5, 2.2, 1.6, 0.42, 0.2, 2.6], [-59, 1.8, 2.6, 1.8, -0.2, 0.3, 0.8], [-60.5, -21, 2.0, 1.6, 0.2, -0.15, 1.1]]) { const y = metroHeight(x, z) + 0.3; G.inst('box', x, y, z, sx, 0.3, sz, '#a8a69c', ry, rx, rz); G.inst('box', x, y + 0.17, z, sx * 0.98, 0.05, sz * 0.98, '#454543', ry, rx, rz); }
   w.B(-88, TR, -4, -84.6, CEIL, -0.4, 'concreteDark'); w.B(-88, TR, 2.6, -84.2, CEIL, 4, 'concreteDark');   // cave-in (gap at z −0.4..2.6)
   w.B(-88, TR + 2.6, -0.4, -86.5, CEIL, 2.6, 'concreteDark');
   // niche (hidden stash)
   const A = UGR.AL;
-  uw('x', A.z0, A.x0 - 0.2, A.x1 + 0.2, [], 'concrete', TR, 3.2);
-  uw('z', A.x0, A.z0, A.z1, [], 'concrete', TR, 3.2);
-  uw('z', A.x1, A.z0, A.z1, [], 'concrete', TR, 3.2);
+  uw('x', A.z0, A.x0 - 0.2, A.x1 + 0.2, [], 'mtunnel', TR, 3.2, TUN);
+  uw('z', A.x0, A.z0, A.z1, [], 'mtunnel', TR, 3.2, TUN);
+  uw('z', A.x1, A.z0, A.z1, [], 'mtunnel', TR, 3.2, TUN);
   w.B(A.x0, TR + 3.2, A.z0, A.x1, CEIL, A.z1, 'concrete');
   w.lootAt('military', -77, TR, -7.4); w.lootAt('crate', -79.3, TR, -5.0, PI / 2); w.lootAt('medcase', -74.7, TR, -7.5);
   K.lamp(-77, TR + 3.2, -6, false, 'red');
   w.lootAt('crate', -46, TR, 3.3, 0.1); w.lootAt('toolbox', -70, TR, -3.5);
   // derailed maintenance car (cover in the tunnel)
-  w.B(-52, TR, -3.6, -46, TR + 2.4, -0.4, 'paint', { color: '#5a5a3a' });
-  w.B(-52.1, TR + 1.3, -3.62, -46.1, TR + 2.0, -0.38, 'paint', { color: '#222', collide: false });
+  w.B(-52, TR, -3.6, -46, TR + 0.7, -0.4, 'rust'); w.B(-52, TR + 0.7, -3.6, -46, TR + 2.4, -0.4, 'paint', { color: '#c8a020' });
+  w.B(-52.02, TR + 1.4, -3.62, -49.4, TR + 2.1, -0.38, 'paint', { color: '#1c2226', collide: false }); w.B(-52.02, TR + 0.75, -3.62, -45.98, TR + 0.95, -0.38, 'paint', { color: '#1a1a1a', collide: false });
+  G.dec('tr_line', -47.6, TR + 1.6, -0.4, 's', 1.6); G.dec('g_rust', -48.4, TR + 1.5, -0.4, 's', 1.0, 1.7);
+  tunnelDress(w, K, -88, -40, [[-66, -56], [-80, -74]], [[-66, -56]], Rn);
+  for (const [x, z, s] of [[-45, 1.5, 2.0], [-72, -1.5, 2.4], [-80, 2.4, 1.6], [-54, -2.4, 1.2]]) G.puddle(x, TR + 0.06, z, s, s * 0.5);
+  K.fd('st_km', 's', TW.z0 + 0.2, -43, TR + 1.9, 0.6); K.fd('p_danger', 'n', TW.z1 - 0.2, -70, TR + 1.9, 1.4); G.dec('g_graf2', -50, TR + 1.8, TW.z1 - 0.2, 'n', 2.6);
 
   // ---- east tunnel + substation + vent shaft
   const TE = UGR.TE;
-  uw('x', TE.z0, TE.x0, TE.x1 + 0.2, [{ at: 70, w: 4, y0: 0, y1: 3.2 }], 'concrete');
-  uw('x', TE.z1, TE.x0, TE.x1 + 0.2, [], 'concrete');
-  uw('z', TE.x1, TE.z0, TE.z1, [], 'concrete');
-  for (let x = 46; x < 86; x += 6) w.C(x, TR, 0, 0.5, CEIL - TR, 0.5, 'concrete');   // centre columns
+  uw('x', TE.z0, TE.x0, TE.x1 + 0.2, [{ at: 70, w: 4, y0: 0, y1: 3.2 }], 'mtunnel', TR, wh, TUN);
+  uw('x', TE.z1, TE.x0, TE.x1 + 0.2, [], 'mtunnel', TR, wh, TUN);
+  uw('z', TE.x1, TE.z0, TE.z1, [], 'mtunnel', TR, wh, TUN);
+  for (let x = 46; x < 86; x += 6) { w.C(x, TR, 0, 0.5, CEIL - TR, 0.5, 'concrete'); w.C(x, TR, 0, 0.56, 0.9, 0.56, 'paint', { collide: false, color: x % 12 === 4 ? '#c8a020' : '#2a2a2a' }); }
   w.C(58, TR, 2.2, 1.4, 1.0, 2.4, 'wood'); w.C(58, TR + 1.0, 2.2, 1.2, 0.7, 1.2, 'wood');
   w.lootAt('crate', 61, TR, 2.8, 0.2);
-  // vent shaft at the east end (ladder + grate glow)
-  w.B(83.5, CEIL, -1.8, 87.8, 0.2, 1.8, 'concreteDark', { collide: false });
-  for (let y = TR + 0.4; y < CEIL; y += 0.35) w.B(87.4, y, -0.4, 87.6, y + 0.05, 0.4, 'rust', { collide: false });
-  for (const z of [-0.45, 0.45]) w.B(87.4, TR, z - 0.03, 87.6, CEIL, z + 0.03, 'rust', { collide: false });
-  K.lamp(85, CEIL, 0, true, 'on');
+  tunnelDress(w, K, 40, 88, [[68, 72]], [], Rn);
+  for (const [x, z, s] of [[50, -2, 2.0], [64, 2.2, 1.6], [76, -1.6, 2.2]]) G.puddle(x, TR + 0.06, z, s, s * 0.5);
+  K.fd('st_km', 'n', TE.z1 - 0.2, 43, TR + 1.9, 0.6); K.fd('st_sub', 's', TE.z0 + 0.2, 66.6, TR + 2.4, 1.4);
+  // vent shaft at the east end (ladder up to the grating, daylight falling in)
+  w.B(83.5, CEIL, -1.8, 87.8, 0.2, 1.8, 'concreteDark', NC);
+  w.B(84, CEIL - 0.04, -1.3, 87.3, CEIL, 1.3, 'mlampOn', NC);
+  for (let x = 84.2; x < 87.3; x += 0.45) w.B(x, CEIL - 0.08, -1.3, x + 0.08, CEIL - 0.03, 1.3, 'rust', NC);
+  for (let y = TR + 0.4; y < CEIL; y += 0.35) w.B(87.4, y, -0.4, 87.6, y + 0.05, 0.4, 'rust', NC);
+  for (const z of [-0.45, 0.45]) w.B(87.4, TR, z - 0.03, 87.6, CEIL, z + 0.03, 'rust', NC);
+  K.lamp(85, CEIL - 0.3, 2.6, true, 'on'); K.fd('st_green', 'w', TE.x1 - 0.2, -2.6, TR + 2.6, 0.9, undefined, { glow: 0.9 });
   // substation room
   const Mr = UGR.MR;
-  uw('x', Mr.z0, Mr.x0 - 0.2, Mr.x1 + 0.2, [{ at: 80, w: 4, y0: 0.5, y1: wh - 0.05 }], 'concrete');
+  uw('x', Mr.z0, Mr.x0 - 0.2, Mr.x1 + 0.2, [hi(80, 3.6)], 'concrete');
   uw('z', Mr.x0, Mr.z0, Mr.z1, [], 'concrete');
   uw('z', Mr.x1, Mr.z0, Mr.z1, [], 'concrete');
-  for (const [cx, cz] of [[67, -16], [72, -16], [67, -9], [72, -9]]) { w.C(cx, H, cz, 3.0, 2.6, 2.2, 'metal'); w.C(cx, H + 2.6, cz, 0.4, 1.0, 0.4, 'rust', { collide: false }); }
+  for (const [cx, cz] of [[67, -16], [72, -16], [67, -9], [72, -9]]) {
+    w.C(cx, H, cz, 3.0, 2.6, 2.2, 'paint', { color: '#6a7a72', surface: 'metal' }); w.C(cx, H + 2.6, cz, 0.4, 1.0, 0.4, 'rust', NC);
+    for (const dx of [-0.9, 0, 0.9]) G.inst('cyl', cx + dx, H + 2.6, cz + 0.5, 0.22, 0.5, 0.22, '#c8c4b4');
+    G.dec('st_sub', cx, H + 1.7, cz + 1.1, 's', 1.2); G.dec('g_rust', cx - 0.8, H + 1.4, cz + 1.1, 's', 0.8, 2.2);
+    for (let i = 0; i < 6; i++) w.B(cx - 1.3 + i * 0.5, H + 0.3, cz + 1.1, cx - 1.0 + i * 0.5, H + 0.9, cz + 1.12, 'paint', { collide: false, color: '#3a4440' });
+  }
+  for (const z of [-12.5]) w.B(65, CEIL - 0.5, z - 0.25, 81.5, CEIL - 0.44, z + 0.25, 'metal', NC);
   w.B(76, H, -19.7, 77.6, H + 2.2, -18.9, 'paint', { color: '#5a5f55' });
+  for (let i = 0; i < 6; i++) w.B(76.12 + i * 0.24, H + 1.3 + (i % 2) * 0.3, -18.9, 76.24 + i * 0.24, H + 1.4 + (i % 2) * 0.3, -18.87, i % 3 ? 'mlampRed' : 'mlampOn', NC);
   w.lootAt('toolbox', 77.8, H, -6.0); w.lootAt('computer', 76.8, H + 0.75, -12.4, -PI / 2); K.desk(77.4, H, -12.5, true);
   w.lootAt('crate', 64.8, H, -5.2, 0.3); w.lootAt('safe', 81.2, H, -15.0, -PI / 2);
-  K.lamp(70, CEIL, -12.5, false, 'flk'); K.lamp(78, CEIL, -9, true, 'on');
+  K.lamp(70, CEIL, -12.5, false, 'flk'); K.lamp(78, CEIL, -9, true, 'on'); K.lamp(80.6, CEIL, -17, false, 'red');
+  K.drum(80.8, -5.2, H, '#6a5a2a'); K.drum(79.9, -5.0, H, '#2a4a6a'); G.puddle(75, H, -6.5, 1.4, 0.8);
   stairway(w, K, UGR.SC, 'n', 'concrete');
+}
+
+/** Tunnel lining details between x0..x1: ribs, cable trays (south wall), pipes (north wall), refuge marks. */
+function tunnelDress(w, K, x0, x1, nGaps, sGaps, Rn) {
+  const G = K.g, NC = { collide: false };
+  const inGap = (g, x) => g.some(([a, b]) => x > a - 0.6 && x < b + 0.6);
+  for (let x = x0 + 3; x < x1 - 1; x += 6) {
+    if (!inGap(nGaps, x)) w.B(x - 0.2, TR, -3.8, x + 0.2, CEIL, -3.62, 'concrete', { collide: false, color: '#77756c' });
+    if (!inGap(sGaps, x)) w.B(x - 0.2, TR, 3.62, x + 0.2, CEIL, 3.8, 'concrete', { collide: false, color: '#77756c' });
+    if (!inGap(sGaps, x) && !inGap(nGaps, x)) w.B(x - 0.2, CEIL - 0.22, -3.8, x + 0.2, CEIL, 3.8, 'concrete', { collide: false, color: '#77756c' });
+  }
+  for (const [a, b] of spans(x0, x1, sGaps)) {
+    for (const [y, c] of [[1.7, '#1a1a1c'], [2.3, '#2a2a2e'], [2.9, '#3a2a22']]) {
+      w.B(a, TR + y, 3.5, b, TR + y + 0.04, 3.8, 'metal', NC);
+      w.B(a, TR + y + 0.04, 3.56, b, TR + y + 0.12, 3.66, 'paint', { collide: false, color: c }); w.B(a, TR + y + 0.04, 3.68, b, TR + y + 0.1, 3.76, 'paint', { collide: false, color: '#16161a' });
+    }
+    for (let x = a + 1; x < b; x += 14) { K.fb('n', 3.8, x, x + 1.4, TR + 0.2, TR + 1.4, 0, 0.012, 'paint', { collide: false, color: '#c8a020' }); K.fb('n', 3.8, x + 0.3, x + 1.1, TR + 0.5, TR + 1.1, 0.012, 0.02, 'paint', { collide: false, color: '#16181a' }); }
+  }
+  for (const [a, b] of spans(x0, x1, nGaps)) {
+    w.B(a, TR + 3.3, -3.8, b, TR + 3.5, -3.6, 'rust', NC); w.B(a, TR + 3.0, -3.8, b, TR + 3.1, -3.7, 'paint', { collide: false, color: '#3a5a4a' });
+    for (let x = a + 2; x < b; x += 9) G.dec('g_rust', x + Rn() * 3, TR + 2.4, -3.8, 's', 1.2, 3.4);
+  }
+  for (const [a, b] of spans(x0, x1, sGaps)) for (let x = a + 4; x < b; x += 11) G.dec('g_rust', x + Rn() * 3, TR + 1.2, 3.8, 'n', 1.0, 2.4);
+  // signal heads at the station ends (one still showing red)
+  const sx = Math.abs(x0) < Math.abs(x1) ? x0 + 3 : x1 - 3;
+  w.C(sx, TR, -3.45, 0.12, 2.6, 0.12, 'metal', NC); w.C(sx, TR + 2.6, -3.45, 0.34, 0.8, 0.2, 'paint', { collide: false, color: '#16181a' });
+  w.C(sx, TR + 3.05, -3.34, 0.14, 0.14, 0.03, 'mlampRed', NC); w.C(sx, TR + 2.8, -3.34, 0.14, 0.14, 0.03, 'paint', { collide: false, color: '#1c2a1c' });
 }
 
 /** Straight stair from the underground floor (UG) up to the street (0), climbing towards `dir`. */
 function stairway(w, K, r, dir, mat = 'mwtile') {
+  const NC = { collide: false };
   const cx = (r.x0 + r.x1) / 2, wd = r.x1 - r.x0 - 0.4;
   const wh = CEIL - TR;
   const len = Math.ceil(-UG / 0.24) * 0.32;
@@ -518,417 +601,85 @@ function stairway(w, K, r, dir, mat = 'mwtile') {
   K.rail(r.x1 + 0.15, r.z0, r.x1 + 0.25, r.z1, 0);
   const far = dir === 'n' ? r.z1 : r.z0;
   K.rail(r.x0 - 0.25, far - 0.05, r.x1 + 0.25, far + 0.05, 0);
+  // line band on the stair walls, non-slip nosing stripe at the foot, lamp at the bottom
+  if (mat === 'mwtile') for (const [side, fx] of [['e', r.x0 + 0.2], ['w', r.x1 - 0.2]]) { K.fb(side, fx, r.z0 + 0.2, r.z1 - 0.2, -1.3, -1.14, 0, 0.012, 'paint', { collide: false, color: LINE }); }
+  const foot = dir === 'n' ? r.z0 + len : r.z1 - len;
+  w.B(r.x0 + 0.2, UG, foot - 0.08, r.x1 - 0.2, UG + 0.006, foot + 0.08, 'paint', { collide: false, color: '#d8b020' });
+  if (wd > 2.4) { const s = dir === 'n' ? -1 : 1; for (let i = 0; i < 5; i++) w.B(cx - 0.03, UG + 1.0 + i * 1.0, foot + s * (i * 1.33 + 0.5), cx + 0.03, UG + 1.06 + i * 1.0, foot + s * (i * 1.33 + 1.9), 'metal', NC); }
   K.lamp(cx, CEIL, dir === 'n' ? r.z1 + 1.2 : r.z0 - 1.2, false, 'on');
 }
 
-/** Train car between x0..x1 on the track at z0..z1 (floor at platform height, doors on both sides). */
-function trainCar(w, K, x0, x1, z0, z1) {
-  const fl = UG + 0.02, top = fl + 2.5, col = { color: '#8a8e86' }, band = { color: '#2a6a5a', collide: false };
-  w.B(x0, TR, z0, x1, fl, z1, 'metal');                       // underframe + floor
-  w.B(x0, fl, z0 + 0.05, x1, fl + 0.01, z1 - 0.05, 'floor', { collide: false });
-  w.B(x0 - 0.05, top, z0 - 0.05, x1 + 0.05, top + 0.18, z1 + 0.05, 'paint', col);   // roof
-  const L = x1 - x0, doorsS = [0.2, 0.5, 0.8].map((k) => x0 + L * k), doorsN = [0.35, 0.65].map((k) => x0 + L * k);
-  const side = (z, doors) => {
-    const segs = []; let cur = x0;
-    for (const d of doors) { segs.push([cur, d - 0.65]); cur = d + 0.65; }
-    segs.push([cur, x1]);
+/** Train car between x0..x1 on the track at z0..z1 (floor at platform height, 2 m doorways on both sides). */
+function trainCar(w, K, x0, x1, z0, z1, o = {}) {
+  const G = K.g, NC = { collide: false };
+  const R = mulberry32((o.seed || 1) * 7919);
+  const fl = UG + 0.02, top = fl + 2.45, zc = (z0 + z1) / 2;
+  const body = { color: '#b9bdb6', surface: 'metal' }, band = { color: LINE, collide: false };
+  w.B(x0 + 0.4, TR + 0.3, z0 + 0.3, x1 - 0.4, fl - 0.12, z1 - 0.3, 'paint', { color: '#2a2c2e', surface: 'metal' });   // underframe
+  for (const bx of [x0 + 3, x1 - 3]) w.B(bx - 1.6, TR, z0 + 0.15, bx + 1.6, TR + 0.75, z1 - 0.15, 'paint', { color: '#1e2022', surface: 'metal' });   // bogies
+  w.B(x0, fl - 0.12, z0, x1, fl, z1, 'paint', { color: '#3a3e40', surface: 'metal' });
+  w.B(x0 + 0.06, fl, z0 + 0.06, x1 - 0.06, fl + 0.01, z1 - 0.06, 'floor', { collide: false, color: '#9a9484' });
+  w.B(x0 - 0.05, top, z0 - 0.04, x1 + 0.05, top + 0.2, z1 + 0.04, 'paint', { color: '#8e928c', surface: 'metal' });   // roof
+  for (const k of [0.3, 0.7]) w.C(x0 + (x1 - x0) * k, top + 0.2, zc, 3.2, 0.32, 1.9, 'paint', { color: '#74787a', surface: 'metal' });
+  const L = x1 - x0, snap = (v) => Math.round(v - 0.5) + 0.5;
+  const doors = [0.17, 0.5, 0.83].map((k) => snap(x0 + L * k));
+  const side = (z, s, closed, sideName) => {    // s = outward sign
+    const segs = spans(x0, x1, doors.map((d) => [d - 1.0, d + 1.0]));
     for (const [a, b] of segs) {
-      w.B(a, fl, z - 0.06, b, fl + 0.95, z + 0.06, 'paint', col);                    // below the windows
-      w.B(a, fl + 1.85, z - 0.06, b, top, z + 0.06, 'paint', col);                   // above
-      for (let x = a; x < b - 0.3; x += 2.2) w.B(x, fl + 0.95, z - 0.06, Math.min(b, x + 0.25), fl + 1.85, z + 0.06, 'paint', col);   // window posts
-      w.B(a, fl + 0.5, z - 0.07, b, fl + 0.7, z + 0.07, 'paint', band);
+      w.B(a, fl, z - 0.06, b, fl + 0.92, z + 0.06, 'paint', body);
+      w.B(a, fl + 1.86, z - 0.06, b, top, z + 0.06, 'paint', body);
+      w.B(a, fl + 0.42, z + s * 0.06, b, fl + 0.64, z + s * 0.072, 'paint', band);
+      w.B(a, fl + 2.05, z + s * 0.06, b, fl + 2.13, z + s * 0.072, 'paint', band);
+      const n = Math.max(1, Math.round((b - a) / 1.5)), pw = (b - a) / n;
+      for (let i = 0; i <= n; i++) w.B(Math.max(a, a + i * pw - 0.07), fl + 0.92, z - 0.06, Math.min(b, a + i * pw + 0.07), fl + 1.86, z + 0.06, 'paint', body);
+      for (let i = 0; i < n; i++) if (R() < 0.6) {   // intact pane (solid), otherwise smashed out
+        G.glass(a + i * pw + 0.07, fl + 0.92, z - 0.02, a + (i + 1) * pw - 0.07, fl + 1.86, z + 0.02);
+        w.B(a + i * pw + 0.07, fl + 0.92, z - 0.03, a + (i + 1) * pw - 0.07, fl + 1.86, z + 0.03, 'paint', { visible: false, surface: 'glass' });
+      }
     }
-    for (const d of doors) w.B(d - 0.65, fl + 2.1, z - 0.06, d + 0.65, top, z + 0.06, 'paint', col);   // door header
+    doors.forEach((d, i) => {
+      w.B(d - 1.0, fl + 2.1, z - 0.06, d + 1.0, top, z + 0.06, 'paint', body);
+      G.dec('tr_strip', d, fl + 2.26, z - s * 0.06, sideName === 's' ? 'n' : 's', 1.8, 0.22);
+      if (closed.includes(i)) {
+        for (const k of [-1, 1]) { w.B(d + k * 0.02, fl, z - 0.04, d + k * 1.0, fl + 2.1, z + 0.04, 'paint', { color: '#a4a8a2', surface: 'metal' }); G.glass(d + k * 0.22, fl + 1.05, z - 0.05, d + k * 0.8, fl + 1.85, z + 0.05); w.B(d + k * 0.02, fl + 0.42, z + s * 0.04, d + k * 1.0, fl + 0.64, z + s * 0.05, 'paint', band); }
+      } else for (const k of [-1, 1]) w.B(d + k * 0.86, fl, z - 0.045, d + k * 1.0, fl + 2.1, z + 0.045, 'paint', { collide: false, color: '#a4a8a2' });   // retracted leaves
+    });
+    G.dec('tr_line', doors[0] + 2.4, fl + 0.53, z + s * 0.075, sideName, 1.5); G.dec('tr_num', x1 - 1.6, fl + 0.22, z + s * 0.062, sideName, 1.1);
+    if (R() < 0.7) G.dec(R() < 0.5 ? 'g_graf1' : 'g_graf2', x0 + L * (0.3 + R() * 0.4), fl + 0.5, z + s * 0.076, sideName, 2.4);
+    G.dec('g_rust', x0 + L * R(), fl + 1.2, z + s * 0.064, sideName, 0.9, 2.3);
   };
-  side(z1, doorsS); side(z0, doorsN);
-  for (const x of [x0, x1]) { w.B(x - 0.06, fl, z0, x + 0.06, top, z0 + 1.0, 'paint', col); w.B(x - 0.06, fl, z1 - 1.0, x + 0.06, top, z1, 'paint', col); w.B(x - 0.06, fl + 2.1, z0, x + 0.06, top, z1, 'paint', col); }
-  // bench seats along both sides (between doors)
-  for (let x = x0 + 1.2; x < x1 - 1.0; x += 3.3) {
-    if (doorsS.some((d) => Math.abs(d - x) < 1.4)) continue;
-    w.B(x - 1.0, fl, z1 - 0.65, x + 1.0, fl + 0.45, z1 - 0.1, 'paint', { color: '#4a5a6a' });
-    w.B(x - 1.0, fl, z0 + 0.1, x + 1.0, fl + 0.45, z0 + 0.65, 'paint', { color: '#4a5a6a' });
-  }
-  for (let x = x0 + 2; x < x1 - 1; x += 4) K.lamp(x, top, (z0 + z1) / 2, false, x > -5 ? 'off' : 'flk');
-}
-
-// ------------------------------------------------------------ station plaza (street, above the ticket hall)
-function plaza(w, K) {
-  for (const q of rectMinus(R(-26, -44, 26, -10), [UGR.SA])) w.B(q.x0, 0, q.z0, q.x1, 0.04, q.z1, 'mtile', { collide: false, uvs: 0.25 });
-  // north stairway canopy (open at the north end)
-  const r = UGR.SA;
-  for (const [x, z] of [[r.x0 - 0.4, r.z0 - 0.5], [r.x1 + 0.4, r.z0 - 0.5], [r.x0 - 0.4, r.z1], [r.x1 + 0.4, r.z1]]) w.C(x, 0, z, 0.2, 2.9, 0.2, 'metal');
-  w.B(r.x0 - 0.8, 2.9, r.z0 - 1.0, r.x1 + 0.8, 3.1, r.z1 + 0.4, 'paint', { color: '#3a5a6a' });
-  const s = UGR.SB;
-  w.B(s.x0 - 0.8, 2.9, s.z0 - 0.4, s.x1 + 0.8, 3.1, s.z1 + 1.0, 'paint', { color: '#3a5a6a' });
-  for (const [x, z] of [[s.x0 - 0.4, s.z0], [s.x1 + 0.4, s.z0], [s.x0 - 0.4, s.z1 + 0.5], [s.x1 + 0.4, s.z1 + 0.5]]) w.C(x, 0, z, 0.2, 2.9, 0.2, 'metal');
-  // planters, bus shelter, kiosk, clock post
-  for (const [x, z] of [[-16, -30], [16, -30], [-16, -40], [16, -40], [-8, -14], [8, -14]]) { w.C(x, 0, z, 3.2, 0.7, 1.4, 'concrete'); w.C(x, 0.7, z, 3.0, 0.08, 1.2, 'paint', { color: '#3a4a2a', collide: false }); }
-  w.B(-23, 0, -13.2, -15, 2.6, -12.9, 'paint', { color: '#4a5560' }); w.B(-23.3, 2.6, -14.6, -14.7, 2.75, -12.6, 'paint', { color: '#5a6a70' });
-  w.C(-19, 0, -13.6, 5, 0.45, 0.5, 'wood');
-  K.counter(18, -22, 22, -19, 0, '#7a3a2a'); w.B(17.8, 2.4, -22.2, 22.2, 2.6, -18.8, 'paint', { color: '#a84a3a' });
-  for (const [x, z] of [[18, -22], [22, -22], [18, -19], [22, -19]]) w.C(x, 0, z, 0.12, 2.4, 0.12, 'metal', { collide: false });
-  w.lootAt('crate', 20, 0, -23.0, 0.2);
-  w.C(-6, 0, -42, 0.25, 4.2, 0.25, 'metal'); w.C(-6, 4.2, -42, 0.9, 0.9, 0.25, 'paint', { color: '#e8e4d8' });
-  // street-level station sign over the north stairway
-  w.rt.bigSign(0, 3.75, r.z1 + 0.35);
-  // police box (over the staff rooms)
-  building(w, K, { x0: -41, z0: -25, x1: -31, z1: -16, floors: 1, mat: 'paint', color: '#c8c8bc', doors: [{ side: 'e', at: -20, w: 1.3 }], wins: { n: false }, inside: () => {
-    K.desk(-36, 0, -21, true); w.lootAt('weaponbox', -40.2, 0, -18.0, PI / 2); w.lootAt('filing', -37.0, 0, -24.4); w.lootAt('jacket', -33, 0, -17.2, 0.6);
-    w.C(-39.6, 0, -23.3, 1.4, 1.9, 0.6, 'paint', { color: '#3a4a5a' });
-  } });
-  w.B(-31.1, 2.4, -21.2, -30.9, 2.8, -18.8, 'mlampRed', { collide: false });
-  // convenience store
-  building(w, K, { x0: -46, z0: -42, x1: -30, z1: -30, floors: 1, fh: 3.6, mat: 'paint', color: '#d8d4c8', doors: [{ side: 'e', at: -36, w: 2.2 }, { side: 's', at: -34, w: 1.3 }], wins: { e: [WIN(-32, 2.8, 0.4, 2.6), WIN(-40, 2.8, 0.4, 2.6)] }, inside: () => {
-    for (const z of [-39.5, -36.5, -33.5]) K.shelf(-44.5, z, 7, 0, 1.6, 0.8);
-    K.counter(-34, -41.4, -31, -40.4, 0, '#6a6e72');
-    w.lootAt('crate', -45.0, 0, -31.0); w.lootAt('medcase', -32.0, 1.0, -40.9); w.lootAt('computer', -33.2, 1.0, -40.9);
-  } });
-}
-
-// ------------------------------------------------------------ generic multi-storey building
-/**
- * def: { x0,z0,x1,z1, floors, fh, mat, color, doors:[{side,at,w,h}], wins:{n,s,e,w: false|[ops]},
- *        stairs:{sx, sz, toRoof}, open (parking decks), roof:'flat', inside(level, y) }
- * Stairs: two lanes (x sx..sx+1.4 and sx+1.4..sx+2.8) running north (sz-run..sz); flights alternate lanes.
- */
-function building(w, K, d) {
-  const { x0, z0, x1, z1 } = d, n = d.floors || 1, fh = d.fh || FH, mat = d.mat || 'brick';
-  const o = d.color ? { color: d.color } : {};
-  const st = d.stairs;
-  const run = Math.ceil(fh / 0.24) * 0.32;
-  const top = st ? (st.toRoof ? n : n - 1) : 0;   // number of flights
-  const lane = (k) => (k % 2 === 0 ? { a: st.sx, b: st.sx + SW } : { a: st.sx + SW, b: st.sx + 2 * SW });
-  const hole = (L) => { const ln = lane(L - 1); return { x0: ln.a, x1: ln.b, z0: st.sz - run, z1: st.sz }; };
-  // ground floor (visual)
-  for (const q of rectMinus({ x0, z0, x1, z1 }, d.groundHoles || [])) w.B(q.x0, 0, q.z0, q.x1, 0.04, q.z1, d.floorMat || 'floor', { collide: false });
-  // walls / decks
-  for (let L = 0; L < n; L++) {
-    const y = L * fh;
-    if (d.open) {
-      for (let x = x0 + 0.3; x <= x1 - 0.2; x += 7.5) for (let z = z0 + 0.3; z <= z1 - 0.2; z += 7.5) w.C(x, y, z, 0.6, fh - 0.3, 0.6, 'concrete');
-      if (L > 0) for (const [ax, f, a0, a1] of [['x', z0, x0, x1], ['x', z1, x0, x1], ['z', x0, z0, z1], ['z', x1, z0, z1]]) w.wall(ax, f, a0, a1, y, 1.05, 0.25, 'concrete');
-      continue;
-    }
-    const ops = {};
-    for (const side of ['n', 's', 'e', 'w']) {
-      const horiz = side === 'n' || side === 's';
-      const a0 = horiz ? x0 : z0, a1 = horiz ? x1 : z1;
-      const list = [];
-      if (L === 0) for (const dd of d.doors || []) if (dd.side === side) list.push(D(dd.at, dd.w || 1.3, dd.h || 2.25));
-      const custom = d.wins?.[side];
-      if (custom === false) { /* blank wall */ } else if (Array.isArray(custom) && L === 0) list.push(...custom);
-      else {
-        for (let a = a0 + 2.2; a <= a1 - 2.2; a += 3.6) {
-          if (list.some((p) => Math.abs(p.at - a) < (p.w / 2 + 1.0))) continue;
-          if (st && L <= top && !horiz && Math.abs((side === 'w' ? x0 : x1) - (st.sx + SW)) < 2 && a > st.sz - run - 0.8 && a < st.sz + 0.8) continue;
-          list.push(WIN(a, 1.4, L === 0 ? 1.0 : 0.9, 2.3));
-        }
-      }
-      ops[side] = list;
-    }
-    w.wall('x', z0, x0 - 0.15, x1 + 0.15, y, fh, 0.3, mat, ops.n, o);
-    w.wall('x', z1, x0 - 0.15, x1 + 0.15, y, fh, 0.3, mat, ops.s, o);
-    w.wall('z', x0, z0 + 0.15, z1 - 0.15, y, fh, 0.3, mat, ops.w, o);
-    w.wall('z', x1, z0 + 0.15, z1 - 0.15, y, fh, 0.3, mat, ops.e, o);
-  }
-  // slabs (levels 1..n; level n = roof)
-  for (let L = 1; L <= n; L++) {
-    const holes = st && L <= top ? [hole(L)] : [];
-    for (const r of rectMinus({ x0, z0, x1, z1 }, holes)) {
-      w.B(r.x0, L * fh - 0.3, r.z0, r.x1, L * fh, r.z1, L === n ? 'concreteDark' : 'concrete', { uvs: 0.2 });
-      if (L < n) w.B(r.x0, L * fh, r.z0, r.x1, L * fh + 0.012, r.z1, d.floorMat || 'floor', { collide: false });
+  side(z1, 1, o.closedS || [], 's'); side(z0, -1, o.closedN || [], 'n');
+  for (const [x, cab, f] of [[x0, o.cab === 'w', 'w'], [x1, o.cab === 'e', 'e']]) {
+    const s = f === 'w' ? -1 : 1;
+    if (cab) {       // driver's end: solid front with windscreen, destination blind and lamps
+      w.B(x - 0.06, fl, z0, x + 0.06, fl + 1.0, z1, 'paint', body); w.B(x - 0.06, fl + 1.9, z0, x + 0.06, top, z1, 'paint', body);
+      for (const zz of [z0, zc - 0.08, z1 - 0.16]) w.B(x - 0.06, fl + 1.0, zz, x + 0.06, fl + 1.9, zz + 0.16, 'paint', body);
+      G.glass(x - 0.02, fl + 1.0, z0 + 0.16, x + 0.02, fl + 1.9, z1 - 0.16); w.B(x - 0.03, fl + 1.0, z0 + 0.16, x + 0.03, fl + 1.9, z1 - 0.16, 'paint', { visible: false, surface: 'glass' });
+      w.B(x + s * 0.06, fl + 0.42, z0, x + s * 0.072, fl + 0.64, z1, 'paint', band);
+      G.dec('tr_dest', x + s * 0.062, fl + 2.14, zc, f, 1.3, 0.32, { glow: 0.9 });
+      for (const zz of [z0 + 0.5, z1 - 0.5]) w.B(x + s * 0.06, fl + 0.12, zz - 0.14, x + s * 0.075, fl + 0.3, zz + 0.14, 'paint', { collide: false, color: '#d8d4b8' });
+      // cab partition with a door-width opening
+      const px = x - s * 1.5;
+      w.B(px - 0.04, fl, z0, px + 0.04, top, zc - 0.5, 'paint', body); w.B(px - 0.04, fl, zc + 0.5, px + 0.04, top, z1, 'paint', body); w.B(px - 0.04, fl + 2.05, zc - 0.5, px + 0.04, top, zc + 0.5, 'paint', body);
+      w.C(x - s * 0.55, fl, z0 + 0.9, 0.7, 0.95, 1.2, 'paint', { color: '#3a4046', noNav: true });   // driver's desk
+    } else {         // gangway end
+      w.B(x - 0.06, fl, z0, x + 0.06, top, z0 + 1.0, 'paint', body); w.B(x - 0.06, fl, z1 - 1.0, x + 0.06, top, z1, 'paint', body); w.B(x - 0.06, fl + 2.1, z0, x + 0.06, top, z1, 'paint', body);
     }
   }
-  // roof parapet
-  if (!d.open) {
-    const y = n * fh;
-    w.wall('x', z0, x0 - 0.15, x1 + 0.15, y, 1.0, 0.3, mat, [], o);
-    w.wall('x', z1, x0 - 0.15, x1 + 0.15, y, 1.0, 0.3, mat, [], o);
-    w.wall('z', x0, z0 + 0.15, z1 - 0.15, y, 1.0, 0.3, mat, [], o);
-    w.wall('z', x1, z0 + 0.15, z1 - 0.15, y, 1.0, 0.3, mat, [], o);
-    if (d.roofProps !== false) { w.C(x0 + (x1 - x0) * 0.7, y, z0 + (z1 - z0) * 0.3, 1.6, 1.4, 1.2, 'metal'); }
-  } else {
-    const y = n * fh;
-    for (const [ax, f, a0, a1] of [['x', z0, x0, x1], ['x', z1, x0, x1], ['z', x0, z0, z1], ['z', x1, z0, z1]]) w.wall(ax, f, a0, a1, y, 1.05, 0.25, 'concrete');
-  }
-  // stairs + rails
-  if (st) {
-    for (let k = 0; k < top; k++) {
-      const ln = lane(k), cx = (ln.a + ln.b) / 2;
-      if (k % 2 === 0) w.stairs(cx, st.sz, 'n', SW, fh, k * fh, 'concrete');
-      else w.stairs(cx, st.sz - run, 's', SW, fh, k * fh, 'concrete');
+  // bench seats along both sides (step-over height), grab rails, hanging adverts
+  const seatSegs = spans(x0 + (o.cab === 'w' ? 1.7 : 0.3), x1 - (o.cab === 'e' ? 1.7 : 0.3), doors.map((d) => [d - 1.25, d + 1.25]));
+  seatSegs.forEach(([a, b], i) => {
+    for (const [za, zb, zk] of [[z1 - 0.62, z1 - 0.08, z1 - 0.14], [z0 + 0.08, z0 + 0.62, z0 + 0.14]]) {
+      w.B(a, fl, za, b, fl + 0.45, zb, 'paint', { color: i % 2 ? '#3a5a6a' : '#2a6a5a', noNav: true });
+      w.B(a, fl + 0.45, zk - 0.04, b, fl + 0.9, zk + 0.04, 'paint', { collide: false, color: i % 2 ? '#34525f' : '#265f52' });
     }
-    for (let L = 0; L <= top; L++) {
-      const y = L * fh;
-      if (L > 0) K.rail(st.sx + SW - 0.03, st.sz - run, st.sx + SW + 0.03, st.sz, y);
-      K.rail(st.sx + 2 * SW, st.sz - run, st.sx + 2 * SW + 0.06, st.sz, y);
-      if (L === top && L > 0) {   // close the far end of the last hole
-        const ln = lane(L - 1), endZ = (L - 1) % 2 === 0 ? st.sz : st.sz - run;
-        K.rail(ln.a, endZ - 0.03, ln.b, endZ + 0.03, y);
-      }
-    }
-  }
-  // lamps (unpowered)
-  for (let L = 0; L < n; L++) K.lamp((x0 + x1) / 2, (L + 1) * fh - 0.3, (z0 + z1) / 2, false, 'off');
-  if (d.inside) for (let L = 0; L < n; L++) d.inside(L, L * fh);
-}
-
-// ------------------------------------------------------------ street buildings
-function buildings(w, K) {
-  // ---- N1 mixed-use block (3F + roof)
-  building(w, K, {
-    x0: -46, z0: -62, x1: -30, z1: -46, floors: 3, mat: 'concrete', color: '#b8b2a4',
-    doors: [{ side: 's', at: -38, w: 1.4 }, { side: 'e', at: -54, w: 1.3 }], stairs: { sx: -45.85, sz: -48.0, toRoof: true },
-    inside: (L, y) => {
-      w.wall('z', -38, -61.85, -52.6, y, FH - 0.3, 0.2, 'paint', [D(-55, 1.2)], { color: '#9a958a' });
-      if (L === 0) { K.counter(-36, -61.4, -31, -60.4, 0); w.lootAt('jacket', -33, 1.0, -61, 0.5); w.lootAt('crate', -31.2, 0, -50.0, 0.3); w.lootAt('filing', -37.6, 0, -61.3); }
-      if (L === 1) { K.desk(-34, y, -57); K.desk(-34, y, -50); w.lootAt('computer', -34.5, y + 0.75, -57.1); w.lootAt('filing', -30.8, y, -61.3, -PI / 2); w.lootAt('jacket', -42, y, -58, 1.4); }
-      if (L === 2) { K.desk(-34, y, -54, true); w.lootAt('safe', -31.0, y, -61.2, -PI / 2); w.lootAt('filing', -37.6, y, -61.3); w.lootAt('computer', -33.8, y + 0.75, -53.4, -PI / 2); w.lootAt('jacket', -42.5, y, -60.5, 0.2); }
-    },
+    if (i === 0) G.dec('tr_seat', (a + b) / 2, fl + 1.38, z1 - 0.065, 'n', 0.5);
   });
-  // ---- N2 row shops (2F): pawn shop (locked vault) + diner
-  building(w, K, {
-    x0: -24, z0: -62, x1: 0, z1: -48, floors: 2, mat: 'wood', doors: [{ side: 's', at: -14, w: 2.6 }, { side: 's', at: -6, w: 1.3 }],
-    wins: { s: [WIN(-20, 3, 0.6, 2.3), WIN(-9.5, 2.2, 0.6, 2.3)] }, stairs: { sx: -2.95, sz: -49.8 },
-    inside: (L, y) => {
-      if (L === 0) {
-        K.counter(-22, -52.6, -16, -51.8, 0, '#5a4a3a'); K.shelf(-23.5, -49, 6, 0, 1.8, 0.6, '#6a5a48');
-        w.lootAt('jacket', -18, 1.0, -52.2, 0.3); w.lootAt('filing', -13.0, 0, -55.4, PI); w.lootAt('crate', -8.0, 0, -61.0);
-      }
-      if (L === 1) { for (const x of [-20, -12]) { w.C(x, y, -52, 2.0, 0.5, 1.0, 'wood'); } w.lootAt('jacket', -20, y + 0.5, -52, 0.9); w.lootAt('crate', -23.0, y, -61.0); w.lootAt('medcase', -8.0, y, -61.2); }
-    },
-  });
-  addLockedRoom(w, {
-    id: 'met_pawn', name: '質屋 金庫室', key: 'key_met_pawn',
-    x0: -24, z0: -62, x1: -14, z1: -56, y0: 0, h: FH - 0.3, t: 0.2, walls: 'se', roof: false, floor: false, mat: 'brick',
-    door: { side: 's', at: -19, w: 1.1, h: 2.1, color: '#5a5048' },
-    loot: [
-      { type: 'safe', table: 'lk_safe', x: -23.2, z: -61.2, rot: PI / 2 }, { type: 'safe', x: -21.8, z: -61.3 },
-      { type: 'weaponbox', table: 'lk_weapons', x: -16.0, z: -61.3 }, { type: 'filing', x: -14.6, z: -59.0, rot: -PI / 2 },
-      { type: 'crate', table: 'lk_cache', x: -23.4, z: -57.4, rot: PI / 2 },
-    ],
-    props: () => { K.shelf(-20.6, -61.4, 3.6, 0, 1.8, 0.5, '#4a4642'); },
-  });
-  building(w, K, {
-    x0: 0.3, z0: -62, x1: 24, z1: -48, floors: 2, mat: 'wood', color: '#c8bca8', doors: [{ side: 's', at: 8, w: 2.2 }, { side: 'e', at: -52, w: 1.3 }],
-    wins: { s: [WIN(14, 3.2, 0.8, 2.3), WIN(20, 3.2, 0.8, 2.3)] }, stairs: { sx: 0.45, sz: -49.8 },
-    inside: (L, y) => {
-      if (L === 0) {
-        K.counter(10, -58, 22, -57, 0, '#7a6a52');
-        for (const [x, z] of [[8, -53], [13, -53], [18, -53]]) { w.C(x, 0, z, 1.6, 0.75, 1.0, 'wood'); }
-        w.lootAt('crate', 22.8, 0, -61.0); w.lootAt('jacket', 13, 0.75, -53, 2.2); w.lootAt('toolbox', 11.0, 0, -61.2);
-      }
-      if (L === 1) { w.wall('x', -55, 4, 23.85, y, FH - 0.3, 0.2, 'paint', [D(12, 1.2)], { color: '#a89c88' }); w.lootAt('jacket', 18, y, -59, 0.4); w.lootAt('filing', 23.3, y, -50.5, -PI / 2); w.lootAt('medcase', 6.0, y, -61.2); }
-    },
-  });
-  // ---- N3 hotel (4F + roof)
-  building(w, K, {
-    x0: 30, z0: -48, x1: 46, z1: -24, floors: 4, mat: 'brick', doors: [{ side: 'w', at: -36, w: 2.6 }, { side: 's', at: 34, w: 1.3 }],
-    stairs: { sx: 43.05, sz: -26.8, toRoof: true },
-    inside: (L, y) => {
-      if (L === 0) {
-        K.counter(32, -44, 38, -43, 0, '#5a3a2a'); w.C(36, 0, -30, 2.4, 0.45, 0.9, 'paint', { color: '#5a2a2a' }); w.C(32.5, 0, -27, 0.9, 0.45, 2.4, 'paint', { color: '#5a2a2a' });
-        w.lootAt('computer', 35, 1.0, -43.6, PI); w.lootAt('filing', 30.8, 0, -47.0, PI / 2); w.lootAt('jacket', 36, 0.45, -30, 0.3);
-        return;
-      }
-      w.wall('x', -38, 30.15, 42.6, y, FH - 0.3, 0.2, 'paint', [D(33, 1.1), D(39.5, 1.1)], { color: '#b8a888' });
-      w.wall('z', 36, -47.85, -38, y, FH - 0.3, 0.2, 'paint', [], { color: '#b8a888' });
-      w.C(33, y, -44.5, 2.0, 0.55, 2.2, 'paint', { color: '#d8d4c8' }); w.C(40.5, y, -44.5, 2.0, 0.55, 2.2, 'paint', { color: '#d8d4c8' });
-      const lt = [['jacket', 33, -42.4], ['crate', 44.6, -46.8], ['filing', 30.8, -46.8], ['medcase', 38.8, -47.2]];
-      const [t1, ax, az] = lt[L % 4];
-      w.lootAt(t1, ax, y, az, 0.4);
-      if (L === 3) w.lootAt('safe', 45.0, y, -39.4, -PI / 2);
-      if (L === 2) w.lootAt('weaponbox', 41.0, y, -36.5, 0.2);
-    },
-  });
-  // ---- E1 maintenance office (2F) with the service stair down to the substation
-  building(w, K, {
-    x0: 62, z0: -34, x1: 86, z1: -14, floors: 2, mat: 'concrete', color: '#a6aaa0', doors: [{ side: 'w', at: -26, w: 1.4 }, { side: 's', at: 72, w: 3.4, h: 3.0 }, { side: 'n', at: 70, w: 1.3 }],
-    stairs: { sx: 62.15, sz: -16.3 }, groundHoles: [UGR.SC],
-    inside: (L, y) => {
-      if (L === 0) {
-        w.C(72, 0, -24, 5, 0.9, 2.2, 'metal'); w.lootAt('toolbox', 70.5, 0.9, -24); w.lootAt('toolbox', 85.4, 0, -32.6, -PI / 2);
-        K.shelf(66, -33.4, 8, 0, 2.2, 0.8, '#3a4a5a'); w.lootAt('crate', 74.6, 0, -32.8); w.lootAt('jacket', 84.6, 0, -16.0, 0.4);
-        w.B(77.3, 0, -28.6, 82.7, 0.05, -27.6, 'paint', { collide: false, color: '#c8a020' });   // stripes at the stair head
-      }
-      if (L === 1) {
-        w.wall('z', 74, -33.85, -14.15, y, FH - 0.3, 0.2, 'paint', [D(-24, 1.2)], { color: '#9aa096' });
-        K.desk(68, y, -30); K.desk(68, y, -24); K.desk(80, y, -26, true);
-        w.lootAt('computer', 67.6, y + 0.75, -30.1); w.lootAt('filing', 85.4, y, -33.2, -PI / 2); w.lootAt('filing', 74.6, y, -33.4); w.lootAt('jacket', 80, y + 0.75, -25.5, 0.6);
-      }
-    },
-  });
-  // ---- NE open parking decks (2 decks + roof)
-  building(w, K, {
-    x0: 60, z0: -64, x1: 88, z1: -40, floors: 2, fh: 3.2, open: true, floorMat: 'asphalt', stairs: { sx: 61.0, sz: -41.2, toRoof: true },
-    inside: (L, y) => {
-      K.car(70, y, -58, 'z'); K.car(76, y, -58, 'z', 'van'); K.car(82, y, -48, 'z');
-      if (L === 0) { K.car(70, 0, -46, 'z'); w.lootAt('crate', 86.6, 0, -62.6); }
-      if (L === 1) { w.lootAt('jacket', 70.4, y + 1.0, -58.4, 0.2); w.lootAt('crate', 86.6, y, -62.4); w.lootAt('toolbox', 64.5, y, -62.8); }
-    },
-  });
-  K.car(74, 6.4, -50, 'x'); w.lootAt('military', 84, 6.4, -61.6);
-  // ---- NW temple + cemetery
-  building(w, K, {
-    x0: -84, z0: -62, x1: -70, z1: -50, floors: 1, fh: 4.2, mat: 'wood', color: '#8a6a4a', doors: [{ side: 's', at: -77, w: 3.0, h: 2.6 }], wins: { n: false, e: false, w: false }, roofProps: false,
-    inside: () => { w.C(-77, 0, -60, 4, 1.0, 1.4, 'wood'); w.lootAt('jacket', -77, 1.0, -60, 0.1); w.lootAt('crate', -83.2, 0, -51.0); w.lootAt('safe', -71.0, 0, -61.2, -PI / 2); },
-  });
-  w.B(-86, 4.2, -64, -68, 4.5, -48, 'paint', { color: '#3a3a36' });   // wide eaves
-  for (let x = -86; x <= -60; x += 2.6) for (let z = -44; z <= -32; z += 3) if ((x * 7 + z) % 5 !== 0) w.C(x, 0, z, 0.6, 1.0 + ((x + z) % 3) * 0.15, 0.3, 'concrete', { color: '#8a8a84' });
-  w.wall('x', -46, -88, -60, 0, 1.1, 0.4, 'concrete', [{ at: -77, w: 3, y0: 0, y1: 1.2 }], { color: '#7a786e' });
-  w.wall('z', -60, -46, -30, 0, 1.1, 0.4, 'concrete', [{ at: -38, w: 3, y0: 0, y1: 1.2 }], { color: '#7a786e' });
-  // ---- W two-storey house (by the crater)
-  building(w, K, {
-    x0: -86, z0: -26, x1: -72, z1: -12, floors: 2, mat: 'wood', color: '#9a8a72', doors: [{ side: 'e', at: -16, w: 1.2 }, { side: 's', at: -82, w: 1.2 }],
-    stairs: { sx: -85.85, sz: -13.8 },
-    inside: (L, y) => {
-      if (L === 0) { K.counter(-80, -25.6, -74, -24.8, 0); w.lootAt('jacket', -78, 0, -20, 0.4); w.lootAt('medcase', -72.6, 0, -25.2, -PI / 2); }
-      else { w.lootAt('filing', -72.6, y, -25.2, -PI / 2); w.lootAt('crate', -78, y, -25.0); }
-    },
-  });
-  // ---- S1 covered market (1F)
-  building(w, K, {
-    x0: -44, z0: 20, x1: -14, z1: 44, floors: 1, fh: 5.0, mat: 'metal', doors: [{ side: 'n', at: -36, w: 3.2, h: 3 }, { side: 'n', at: -22, w: 3.2, h: 3 }, { side: 's', at: -29, w: 3.2, h: 3 }, { side: 'e', at: 32, w: 2, h: 2.6 }],
-    inside: () => {
-      for (let x = -40; x <= -18; x += 7) for (const z of [26, 33, 39]) { w.C(x, 0, z, 4.0, 0.95, 1.6, 'wood'); w.B(x - 2.2, 2.2, z - 1.0, x + 2.2, 2.3, z + 1.0, 'tarp', { collide: false }); }
-      w.lootAt('crate', -40, 0.95, 26, 0.2); w.lootAt('jacket', -26, 0.95, 33, 1.0); w.lootAt('crate', -19, 0, 42.6, 0.3); w.lootAt('medcase', -43.2, 0, 42.6, PI / 2);
-      w.lootAt('toolbox', -33, 0.95, 39); w.lootAt('crate', -26, 0, 21.4, 0.2);
-    },
-  });
-  // ---- S2 apartments (3F + roof)
-  building(w, K, {
-    x0: 6, z0: 24, x1: 30, z1: 44, floors: 3, mat: 'concrete', color: '#c2bcae', doors: [{ side: 'n', at: 12, w: 1.4 }, { side: 'e', at: 28, w: 1.3 }],
-    stairs: { sx: 6.15, sz: 41.8, toRoof: true },
-    inside: (L, y) => {
-      w.wall('z', 18, 24.15, 43.85, y, FH - 0.3, 0.2, 'paint', [D(30, 1.1), D(39, 1.1)], { color: '#a8a090' });
-      w.wall('x', 34, 18, 29.85, y, FH - 0.3, 0.2, 'paint', [D(24, 1.1)], { color: '#a8a090' });
-      w.C(26, y, 27, 2.0, 0.5, 1.6, 'paint', { color: '#6a5a4a' }); w.C(26, y, 40, 1.6, 0.75, 0.9, 'wood');
-      const L2 = [['jacket', 26, 27.2], ['crate', 29.3, 42.6], ['medcase', 20, 42.8]][L];
-      w.lootAt(L2[0], L2[1], y + (L2[0] === 'jacket' ? 0.5 : 0), L2[2], 0.3);
-      w.lootAt(L % 2 ? 'filing' : 'crate', 16, y, 24.8, PI);
-      if (L === 2) w.lootAt('safe', 29.2, y, 35.0, -PI / 2);
-    },
-  });
-  // ---- arcade (1F)
-  building(w, K, {
-    x0: 34, z0: 18, x1: 48, z1: 40, floors: 1, fh: 4.4, mat: 'paint', color: '#6a5a7a', doors: [{ side: 'w', at: 26, w: 3.0 }, { side: 'n', at: 44, w: 1.3 }], wins: { w: [WIN(34, 3, 0.4, 2.6)] },
-    inside: () => {
-      for (let z = 21; z <= 37; z += 4) for (const x of [38, 43]) w.C(x, 0, z, 0.9, 1.8, 0.9, 'paint', { color: ['#3a2a5a', '#5a2a3a', '#2a4a5a'][(z / 4 | 0) % 3] });
-      K.counter(44, 38, 47.4, 39.4, 0, '#3a3a4a'); w.lootAt('computer', 46.4, 1.0, 38.6); w.lootAt('jacket', 40.5, 0, 33, 0.8); w.lootAt('crate', 47.2, 0, 18.8);
-    },
-  });
-  // ---- SE warehouse (1F, tall)
-  building(w, K, {
-    x0: 60, z0: 18, x1: 86, z1: 44, floors: 1, fh: 6.5, mat: 'metal', doors: [{ side: 'w', at: 31, w: 4.5, h: 4.2 }, { side: 'n', at: 74, w: 1.3 }], wins: { s: false, w: false },
-    inside: () => {
-      for (const z of [24, 30, 36]) K.shelf(64, z, 18, 0, 3.2, 1.2, '#2f5a8a');
-      for (const [x, z] of [[63, 41], [66, 41], [83, 21]]) { w.C(x, 0, z, 1.2, 0.14, 1.0, 'wood'); w.C(x, 0.14, z, 1.1, 1.0, 1.0, 'wood'); }
-      w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 0, 41.8); w.lootAt('crate', 79, 0, 33.2, 0.2); w.lootAt('toolbox', 62.0, 0, 19.0); w.lootAt('military', 75, 0, 41.8);
-    },
-  });
-  // ---- SW bathhouse (1F)
-  building(w, K, {
-    x0: -86, z0: 20, x1: -62, z1: 42, floors: 1, fh: 4.0, mat: 'paint', color: '#c8c0b0', doors: [{ side: 'n', at: -74, w: 2.0 }, { side: 'e', at: 36, w: 1.3 }],
-    inside: () => {
-      w.wall('z', -74, 26, 41.85, 0, 3.7, 0.2, 'paint', [D(28, 1.2)], { color: '#b8c4c8' });
-      for (const x0 of [-84, -72]) { w.B(x0, 0, 33, x0 + 10, 0.6, 33.3, 'mwtile'); w.B(x0, 0, 40.6, x0 + 10, 0.6, 40.9, 'mwtile'); w.B(x0, 0, 33, x0 + 0.3, 0.6, 40.9, 'mwtile'); w.B(x0 + 9.7, 0, 33, x0 + 10, 0.6, 40.9, 'mwtile'); w.B(x0 + 0.3, 0.05, 33.3, x0 + 9.7, 0.1, 40.6, 'paint', { collide: false, color: '#4a6a7a' }); }
-      K.counter(-70, 21, -64, 22, 0, '#6a5a48'); for (let x = -85; x <= -78; x += 0.8) w.C(x, 0, 27, 0.7, 1.9, 0.5, 'paint', { color: '#7a6a52' });
-      w.lootAt('jacket', -80, 0, 28.0, 0.4); w.lootAt('medcase', -63, 0, 41.2, -PI / 2); w.lootAt('filing', -62.6, 0, 24.5, -PI / 2); w.lootAt('crate', -85.2, 0, 21.2);
-    },
-  });
-  // ---- row houses (south + north strips): a few enterable, the rest solid
-  const house = (x0, z0, x1, z1, h, enter, doorSide, doorAt, loot) => {
-    if (enter) {
-      building(w, K, { x0, z0, x1, z1, floors: 1, fh: 3.2, mat: 'wood', color: ['#8a7a62', '#7a6a5a', '#9a8a70'][Math.abs(Math.round(x0 / 8)) % 3], doors: [{ side: doorSide, at: doorAt, w: 1.2 }], roofProps: false, inside: loot });
-      w.B(x0 - 0.6, 3.2, z0 - 0.6, x1 + 0.6, 3.45, z1 + 0.6, 'paint', { color: '#4a4440' });
-    } else {
-      w.B(x0, 0, z0, x1, h, z1, 'brick');
-      w.B(x0 - 0.3, h, z0 - 0.3, x1 + 0.3, h + 0.3, z1 + 0.3, 'concreteDark');
-      for (let x = x0 + 1.5; x < x1 - 1; x += 3) for (let y = 1.2; y < h - 1; y += 3.2) {
-        w.B(x, y, z0 - 0.02, x + 1.1, y + 1.3, z0, 'paint', { collide: false, color: '#1e2226' });
-        w.B(x, y, z1, x + 1.1, y + 1.3, z1 + 0.02, 'paint', { collide: false, color: '#1e2226' });
-      }
-    }
-  };
-  house(-86, 60, -70, 72, 7, true, 'n', -78, () => { w.lootAt('crate', -85, 0, 71); w.lootAt('jacket', -74, 0, 64, 0.5); });
-  house(-62, 60, -48, 74, 9.5, false);
-  house(-40, 60, -26, 72, 6.4, true, 'n', -33, () => { w.lootAt('filing', -26.6, 0, 70.8, -PI / 2); w.lootAt('toolbox', -39.2, 0, 61.0); });
-  house(-18, 60, -2, 74, 11, false);
-  house(6, 60, 20, 72, 6.4, true, 'n', 13, () => { w.lootAt('crate', 19, 0, 71); w.lootAt('medcase', 7, 0, 71, PI / 2); });
-  house(28, 60, 44, 76, 8, false);
-  house(52, 60, 66, 72, 6.4, true, 'w', 66, () => { w.lootAt('jacket', 60, 0, 64, 0.2); w.lootAt('crate', 65, 0, 71); });
-  house(72, 60, 88, 78, 12, false);
-  house(-86, -88, -66, -76, 10, false);
-  house(-58, -88, -44, -76, 6.4, true, 's', -51, () => { w.lootAt('crate', -57, 0, -87); w.lootAt('filing', -44.6, 0, -86.6, -PI / 2); });
-  house(-38, -88, -26, -76, 9, false);
-  house(-14, -88, 0, -76, 6.4, true, 's', -7, () => { w.lootAt('jacket', -4, 0, -84, 0.4); w.lootAt('toolbox', -13.2, 0, -87.2); });
-  house(8, -88, 26, -76, 12, false);
-  house(32, -88, 46, -76, 6.4, true, 's', 39, () => { w.lootAt('crate', 45, 0, -87); w.lootAt('medcase', 33, 0, -87, PI / 2); });
-}
-
-// ------------------------------------------------------------ perimeter: backdrop blocks + invisible walls
-function perimeter(w) {
-  const H = M_HALF, Rn = mulberry32(31337);
-  const gaps = { n: [[-24, -16]], e: [[-4, 4]], s: [[-48, -40]], w: [[-40, -32]] };
-  const row = (side) => {
-    let a = -H - 10;
-    while (a < H + 10) {
-      const len = 8 + Rn() * 10, b = Math.min(H + 10, a + len), h = 9 + Rn() * 14;
-      const g = gaps[side].find(([g0, g1]) => b > g0 && a < g1);
-      const segs = g ? [[a, g[0]], [g[1], b]] : [[a, b]];
-      for (const [s0, s1] of segs) {
-        if (s1 - s0 < 0.5) continue;
-        const col = ['#6a645a', '#7a7468', '#5a5650', '#8a8274'][Math.floor(Rn() * 4)];
-        if (side === 'n') w.B(s0, 0, -H - 14, s1, h, -H - 1, 'brick', { color: col });
-        if (side === 's') w.B(s0, 0, H + 1, s1, h, H + 14, 'brick', { color: col });
-        if (side === 'w') w.B(-H - 14, 0, s0, -H - 1, h, s1, 'brick', { color: col });
-        if (side === 'e') w.B(H + 1, 0, s0, H + 14, h, s1, 'brick', { color: col });
-      }
-      a = b + 0.02;
-    }
-    // gap: barricade + invisible blocker behind the extract
-    for (const [g0, g1] of gaps[side]) {
-      const blk = { visible: false, noBullet: true };
-      if (side === 'n') { w.B(g0, 0, -H - 8, g1, 6, -H - 7, 'concrete', blk); w.B(g0, 0, -H - 5, g0 + 2, 1.1, -H - 4, 'concrete'); }
-      if (side === 's') { w.B(g0, 0, H + 7, g1, 6, H + 8, 'concrete', blk); w.B(g1 - 2, 0, H + 4, g1, 1.1, H + 5, 'concrete'); }
-      if (side === 'w') { w.B(-H - 8, 0, g0, -H - 7, 6, g1, 'concrete', blk); }
-      if (side === 'e') { w.B(H + 7, 0, g0, H + 8, 6, g1, 'concrete', blk); for (const z of [-3, 3]) w.C(H + 4, 0, z, 0.6, 0.9, 2.2, 'concrete'); }
-    }
-  };
-  for (const s of ['n', 's', 'e', 'w']) row(s);
-}
-
-// ------------------------------------------------------------ street clutter
-function scatter(w, K) {
-  const Rn = mulberry32(2718);
-  // avenue: wrecks, bus, barricades
-  K.car(-30, 0, -3, 'x', 'bus'); K.car(-12, 0, 4.5, 'x'); K.car(10, 0, -4.5, 'x', 'van'); K.car(54, 0, 3, 'x'); K.car(74, 0, -4, 'x');
-  K.car(-80, 0, 5, 'x', 'van'); K.car(-44, 0, -5, 'x'); K.car(22, 0, 3.8, 'x');
-  for (const [x, z, a] of [[-40, 0, false], [44, -2, false], [44, 3, false], [64, 0, false], [-74, -2, false], [0, 0, true]]) K.barrier(x, z, a);
-  // side streets
-  K.car(-51, 0, -30, 'z'); K.car(-51, 0, 38, 'z', 'van'); K.car(53, 0, -20, 'z'); K.car(53, 0, 26, 'z'); K.car(-20, 0, -69, 'x'); K.car(30, 0, 53, 'x', 'van'); K.car(-60, 0, 53, 'x');
-  const free = (x, z, r) => { for (const b of w.phys.near(x, z, r)) if (b.y1 > 0.1 && b.y0 < 2) return false; return true; };
-  let placed = 0;
-  for (let i = 0; i < 600 && placed < 60; i++) {
-    const x = (Rn() * 2 - 1) * (M_HALF - 4), z = (Rn() * 2 - 1) * (M_HALF - 4);
-    if (metroHeight(x, z) !== 0 && !(Math.abs(z) < 8)) continue;
-    if ([...w.rt.navMasks, RAMP, CRATER].some((r) => inR({ x0: r.x0 - 2, z0: r.z0 - 2, x1: r.x1 + 2, z1: r.z1 + 2 }, x, z))) continue;
-    if (!free(x, z, 2.6)) continue;
-    const k = Rn();
-    if (k < 0.3) K.barrier(x, z, Rn() < 0.5);
-    else if (k < 0.5) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 12), new THREE.MeshStandardMaterial({ color: ['#2a4a6a', '#6a2a2a', '#3a4a2a', '#555'][Math.floor(Rn() * 4)], roughness: 0.6, metalness: 0.4 }));
-      m.position.set(x, 0.45, z); m.castShadow = m.receiveShadow = true; w.objects.add(m);
-      w.B(x - 0.3, 0, z - 0.3, x + 0.3, 0.9, z + 0.3, 'metal', { visible: false });
-    } else if (k < 0.66) { w.C(x, 0, z, 1.2, 1.1, 0.9, 'paint', { color: '#3a5a3a' }); }      // trash bins
-    else if (k < 0.82) { w.C(x, 0, z, 1.2, 1.2, 1.2, 'wood'); if (Rn() < 0.4) w.lootAt('crate', x + 0.95, 0, z); }
-    else { w.C(x, 0, z, 0.6, 1.9, 0.6, 'paint', { color: '#b03a2a' }); }                     // vending machine
-    placed++;
-  }
-  // collapsed avenue: barriers around the hole
-  const C = COLLAPSE;
-  for (let x = C.x0; x <= C.x1; x += 2.4) { w.C(x, 0, C.z0 - 0.5, 2.2, 0.9, 0.6, 'concrete'); w.C(x, 0, C.z1 + 0.5, 2.2, 0.9, 0.6, 'concrete'); }
-  w.C(C.x0 - 0.5, 0, (C.z0 + C.z1) / 2, 0.6, 0.9, 4.4, 'concrete');
+  for (const z of [z0 + 0.55, z1 - 0.55]) w.B(x0 + 0.2, fl + 1.9, z - 0.02, x1 - 0.2, fl + 1.94, z + 0.02, 'metal', NC);
+  for (let x = x0 + 2.6; x < x1 - 2; x += 3.4) G.dec2(['p_ad3', 'p_ad1', 'p_ad2'][Math.floor(R() * 3)], x, fl + 2.12, zc, 'z', 0.7, 0.5, 0.01);
+  for (let i = 0; i < 3; i++) K.litter(x0 + 2 + R() * (L - 4), zc + (R() - 0.5) * 1.2, 1.3, fl, R() * 6);
+  const lamps = o.lamps || [];
+  for (let i = 0, x = x0 + 2.6; x < x1 - 1; x += (L - 5.2) / 3, i++) K.lamp(x, top, zc, false, lamps[i] || 'off');
 }
 
 // ============================================================ runtime: underground light, nav, bots, extracts
@@ -941,32 +692,6 @@ export class MetroRuntime {
     this.ugNav = null;
     this.ugK = 0; this.t = 0; this.lightT = 0;
     this.pool = [];
-  }
-
-  signAt(x, y, z, rotY) {
-    const tex = canvasTexture(128, (c, W, H) => {
-      c.fillStyle = '#e6e8e2'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#2a6a5a'; c.fillRect(0, H - 22, W, 22);
-      c.fillStyle = '#1a1c1e'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = 'bold 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; c.fillText('霧ヶ崎', W / 2, H * 0.36, W - 30);
-      c.font = '24px "Bahnschrift", sans-serif'; c.fillStyle = '#4a4e50'; c.fillText('KIRIGASAKI — LOOP LINE', W / 2, H * 0.66, W - 30);
-    }, { w: 512, h: 160 });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.25 }));
-    m.position.set(x, y, z); m.rotation.y = rotY; this.w.objects.add(m);
-  }
-
-  bigSign(x, y, z) {
-    const tex = canvasTexture(128, (c, W, H) => {
-      c.fillStyle = '#1e2a30'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#2a8a6a'; c.beginPath(); c.arc(70, H / 2, 46, 0, 7); c.fill();
-      c.fillStyle = '#fff'; c.font = 'bold 56px "Bahnschrift", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M', 70, H / 2 + 2);
-      c.textAlign = 'left'; c.fillStyle = '#e6e2d6';
-      c.font = 'bold 50px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; c.fillText('霧ヶ崎駅', 136, H * 0.38, W - 150);
-      c.font = '22px "Bahnschrift", sans-serif'; c.fillStyle = '#9aa4a8'; c.fillText('KIRIGASAKI STA. — 環状線', 138, H * 0.74, W - 150);
-    }, { w: 512, h: 128 });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
-    m.position.set(x, y, z); m.rotation.y = PI; this.w.objects.add(m);
-    const b = m.clone(); b.rotation.y = 0; b.position.z -= 0.02; this.w.objects.add(b);
   }
 
   /** Underground nav grid: same rule as NavGrid, evaluated at platform level; street cells closed. */
@@ -1092,7 +817,9 @@ export class MetroRuntime {
     this.lightT -= dt;
     if (this.lightT <= 0) {
       this.lightT = 0.25;
-      const near = cam.y < 1.5 ? this.lamps.map((l) => ({ l, d: (l.x - cam.x) ** 2 + (l.z - cam.z) ** 2 + ((l.y - cam.y) * 2) ** 2 })).sort((a, b) => a.d - b.d).slice(0, this.pool.length) : [];
+      // underground lamps only count while the camera is below / at street level, lit rooms above ground while it is not deep down
+      const near = this.lamps.filter((l) => (l.y < -0.5 ? cam.y < 1.5 : cam.y > -2.5))
+        .map((l) => ({ l, d: (l.x - cam.x) ** 2 + (l.z - cam.z) ** 2 + ((l.y - cam.y) * 2) ** 2 })).sort((a, b) => a.d - b.d).slice(0, this.pool.length);
       this.pool.forEach((p, i) => {
         const e = near[i];
         if (e && e.d < 60 * 60) { p.position.set(e.l.x, e.l.y, e.l.z); p.userData.flk = e.l.flk; p.userData.on = true; } else { p.userData.on = false; p.position.y = -50; }
@@ -1108,13 +835,17 @@ export class MetroRuntime {
   POSTS.metro = [
     { x: 38, y: 4 * FH, z: -36, yaw: W, to: { x: 38, z: -44 }, kind: 'guard', p: 0.55, arc: 0.7 },   // hotel roof
     { x: 33, y: 3 * FH, z: -30, yaw: W, kind: 'drifter', p: 0.5 },                                  // hotel 4F
+    { x: 29.2, y: 2 * FH, z: -43, yaw: W, kind: 'drifter', p: 0.4, arc: 1.0 },                      // hotel 3F balcony (over the plaza)
     { x: -36, y: 3 * FH, z: -50, yaw: S, kind: 'drifter', p: 0.45, arc: 1.0 },                      // mixed-use block roof
     { x: -33, y: FH, z: -53.5, yaw: E, kind: 'drifter', p: 0.45 },                                   // mixed-use block 2F
     { x: 24, y: 3 * FH, z: 28, yaw: N, kind: 'drifter', p: 0.5, arc: 1.0 },                         // apartments roof
     { x: 22, y: 2 * FH, z: 30, yaw: N, kind: 'drifter', p: 0.4 },                                    // apartments 3F
     { x: 66, y: 3.2, z: -50, yaw: N, to: { x: 79, z: -50 }, kind: 'drifter', p: 0.6 },               // parking deck 2
-    { x: 70, y: 6.4, z: -44, yaw: S, kind: 'guard', p: 0.5, arc: 1.1 },                              // parking roof
+    { x: 66, y: 6.4, z: -48, yaw: S, kind: 'guard', p: 0.5, arc: 1.1 },                              // parking roof
     { x: 80, y: FH, z: -30, yaw: S, kind: 'drifter', p: 0.45 },                                      // maintenance office 2F
+    { x: 46.2, y: 4.6, z: -5, yaw: W, to: { x: 46.2, z: 5 }, kind: 'drifter', p: 0.45, arc: 1.2 },   // footbridge over the avenue
+    { x: 72, y: 3.2, z: 41.4, yaw: N, to: { x: 81, z: 41.4 }, kind: 'drifter', p: 0.45 },            // warehouse mezzanine
+    { x: 33, y: FH, z: -59, yaw: N, kind: 'drifter', p: 0.4 },                                       // izakaya 2F
   ];
 }
 
@@ -1126,7 +857,7 @@ export const MAP_VIEW = {
   areas: [
     ['駅前広場', 0, -38], ['大通り', -26, 0], ['雑居ビル', -38, -54], ['質屋・食堂', -6, -55], ['ホテル', 38, -36], ['整備事務所', 74, -24],
     ['立体駐車場', 74, -52], ['寺・墓地', -74, -44], ['崩落孔', -61, -14], ['市場', -29, 32], ['集合住宅', 18, 34], ['倉庫', 73, 31],
-    ['銭湯', -74, 31], ['ゲームセンター', 41, 29], ['交番', -36, -20],
+    ['銭湯', -74, 31], ['ゲームセンター', 41, 29], ['交番', -36, -20], ['飲み屋横丁', 37, -58], ['商店街', -4, 33], ['稲荷', 7.5, 17], ['歩道橋', 46, 3],
   ],
   roads: [[-90, -8, 90, 8], [-54, -90, -48, 90], [50, -90, 56, 90], [-90, -72, 90, -66], [-90, 50, 90, 56]],
   /** Underground outline (dashed) + access markers. mv = MapView. */
@@ -1139,7 +870,7 @@ export const MAP_VIEW = {
     c.fillStyle = 'rgba(200,160,32,0.28)';
     for (const r of [RAMP, COLLAPSE]) c.fillRect(rx(r.x0), rz(r.z0), rx(r.x1) - rx(r.x0), rz(r.z1) - rz(r.z0));
     c.font = '600 11px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-    const marks = [[0, -30, '地下鉄入口'], [18, 14, '地下鉄入口'], [80, -24, '保守階段'], [-61, -14, '崩落スロープ'], [32, -5, '瓦礫']];
+    const marks = [[0, -30, '地下鉄入口 A1'], [18, 14, '地下鉄入口 A2'], [-30, 14, '地下鉄入口 A3'], [34, -30, 'ホテル地下連絡口 B1'], [80, -24, '保守階段'], [-61, -14, '崩落スロープ'], [32, -5, '瓦礫']];
     for (const [x, z, t] of marks) {
       const px = rx(x), pz = rz(z);
       c.fillStyle = 'rgba(0,0,0,0.7)'; c.beginPath(); c.arc(px, pz, 7, 0, PI * 2); c.fill();
