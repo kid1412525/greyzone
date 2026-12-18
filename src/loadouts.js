@@ -150,7 +150,7 @@ function run(p, lo, dry = false) {
   limbo.push(...p.pockets.items); p.pockets.items = [];
 
   // sources for re-use: limbo first, then the stash (top level)
-  const pools = () => [limbo, p.stash.items, ...boxGridsIn(p.stash).map((g) => g.items)];   // + stash boxes (stash-box.js)
+  const pools = () => [limbo, p.stash.items, ...boxGridsIn(p).map((g) => g.items)];   // + stash boxes (stash-box.js)
   const takeOne = (pred, score) => {
     let best = null, bs = -Infinity, bl = null;
     for (const L of pools()) for (const it of L) {

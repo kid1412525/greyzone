@@ -7,6 +7,7 @@
 import { newItem } from './inventory.js';
 import { mailPush, MAIL_SRC, applyStash } from './base.js';
 import { ITEMS } from './items.js';
+import { autoInstallBoxes, installBox } from './stash-box.js';
 
 const FLAG = 'greyzone_gift_sbox1';
 const GIFT = 'sbox_ammo';
@@ -19,12 +20,16 @@ export function giveStarterBox(profile) {
     applyStash(profile);
     if (profile && profile.stash.h !== h0) profile.save();
   } catch (e) { /* ignore */ }
+  try {   // boxes moved from the stash grid to install slots: install the ones lying in the stash once
+    if (profile && !localStorage.getItem('greyzone_boxslot1')) { if (autoInstallBoxes(profile)) profile.save(); localStorage.setItem('greyzone_boxslot1', '1'); }
+  } catch (e) { /* ignore */ }
   try {
     if (!profile || localStorage.getItem(FLAG) || !ITEMS[GIFT]) return null;
     const box = newItem(GIFT);
     const name = ITEMS[GIFT].name;
     let msg;
-    if (profile.stash.autoAdd(box)) msg = `${name} を受け取った（倉庫に配置）`;
+    if (installBox(profile, box)) msg = `${name} を受け取った（設置スロットに設置）`;
+    else if (profile.stash.autoAdd(box)) msg = `${name} を受け取った（倉庫に配置）`;
     else { mailPush(profile, box, 'gift'); msg = `${name} を受け取った（倉庫に空きがないため郵便受けへ）`; }
     profile.save();
     localStorage.setItem(FLAG, '1');

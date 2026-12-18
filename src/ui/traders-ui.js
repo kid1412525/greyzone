@@ -13,6 +13,7 @@ import { marketTagHTML, mountMarketPanel } from '../market.js';
 import { openMarketView } from './market-view.js';
 import { TRADERS, TRADER, MAX_LL, stockOf, offerFor, bestOffer, loyalty, loyaltyInfo, recordTrade, ensureTraders } from '../traders.js';
 import { keyStats, buyCount } from './hideout.js';
+import { autoInstallBoxes } from '../stash-box.js';
 
 const CATS = [
   ['weapon', '武器', 'WEAPONS', (d) => d.type === 'weapon'],
@@ -255,7 +256,8 @@ export function traderBuy(h, id, tid = null) {
   p.money -= price;
   recordTrade(p, o.tid, price);
   h.sfx('buy');
-  toast(`${d.name}${n > 1 ? ` ×${n}` : ''} を購入  −₵ ${fmt(price)}（${TRADER[o.tid].short}）`, 'good');
+  const inst = d.type === 'box' && autoInstallBoxes(p) > 0;   // boxes go straight into a free install slot
+  toast(`${d.name}${n > 1 ? ` ×${n}` : ''} を購入  −₵ ${fmt(price)}（${TRADER[o.tid].short}）${d.type === 'box' ? (inst ? ' — 設置スロットに設置した' : ' — スロットが満杯のため倉庫へ') : ''}`, 'good');
   if (d.type === 'ammo') { h.invTrader.profile ??= p; h.invTrader.mode ??= 'stash'; h.invTrader.autoReloadFor(id); }   // bought ammo → reload equipped guns of that caliber
   h.invTrader.refresh();
   h.onInvChange();

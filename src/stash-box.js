@@ -101,10 +101,44 @@ export function usedCells(g) {
   return n;
 }
 
-/** Grids of the boxes stored directly in the stash. */
-export const boxGridsIn = (stash) => (stash?.items || []).filter((it) => isBox(it) && it.grid).map((it) => it.grid);
-/** The stash followed by every box grid inside it (stock lookups: loadout prep, quick load …). */
-export const stashGrids = (p) => (p?.stash ? [p.stash, ...boxGridsIn(p.stash)] : []);
+// ------------------------------------------------------------ install slots (設置スロット)
+// Boxes are no longer kept in the stash grid: they are installed in slots on the left rail
+// of the stash panel (profile.boxes). The slot count grows with the storage level (base.js stash).
+export const BOX_SLOTS = [2, 3, 4, 6];
+export const boxSlots = (p) => BOX_SLOTS[p?.base?.lv?.stash || 0] ?? BOX_SLOTS[0];
+export const slotsAt = (lv) => BOX_SLOTS[lv] ?? BOX_SLOTS[0];
+/** Installed boxes (profile.boxes), in slot order. */
+export const installedBoxes = (p) => (p?.boxes || []).filter((o) => o && o.grid);
+/** Install a box item (not in any grid) into a free slot. */
+export function installBox(p, it) {
+  if (!p || !isBox(it) || !it.grid) return false;
+  p.boxes ??= [];
+  if (installedBoxes(p).length >= boxSlots(p)) return false;
+  p.boxes.push(it);
+  return true;
+}
+/** Boxes lying loose in the stash → free slots (load / purchase / gift). Returns the number installed. */
+export function autoInstallBoxes(p) {
+  let n = 0;
+  for (const it of [...(p?.stash?.items || [])]) {
+    if (!isBox(it) || installedBoxes(p).length >= boxSlots(p)) continue;
+    p.stash.remove(it);
+    if (installBox(p, it)) n++; else p.stash.items.push(it);
+  }
+  return n;
+}
+/** Take an installed box out of its slot back into the stash (with its contents). */
+export function uninstallBox(p, box) {
+  const i = (p?.boxes || []).indexOf(box);
+  if (i < 0 || !p.stash.autoAdd(box)) return false;
+  p.boxes.splice(i, 1);
+  return true;
+}
+
+/** Grids of the installed boxes. */
+export const boxGridsIn = (p) => installedBoxes(p).map((it) => it.grid);
+/** The stash followed by every installed box grid (stock lookups: loadout prep, quick load …). */
+export const stashGrids = (p) => (p?.stash ? [p.stash, ...boxGridsIn(p)] : []);
 
 /** Tooltip rows [jp, en, valueHTML, cls] for a box instance. */
 export function boxTipRows(it) {
@@ -116,8 +150,8 @@ export function boxTipRows(it) {
     ['内部容量', 'INSIDE', `${d.gw}×${d.gh} <small>(${d.gw * d.gh}マス・中身は通常サイズ)</small>`, ''],
     ['使用中', 'USED', `${usedCells(g)} / ${d.gw * d.gh}マス`, ''],
     ['内容物', 'CONTENTS', inner.length ? esc(inner.slice(0, 5).map(nm).join('・') + (inner.length > 5 ? ` ほか${inner.length - 5}` : '')) : '空', inner.length ? 'gz-hi' : ''],
-    ['設置', 'PLACE', '倉庫専用・レイド持ち込み不可', 'gz-bad'],
-    ['開く', 'OPEN', 'ダブルクリック／右クリック ・ Alt+クリックで対応ボックスへ収納', ''],
+    ['設置', 'PLACE', '倉庫の左の設置スロット専用・レイド持ち込み不可', 'gz-bad'],
+    ['設置する', 'INSTALL', 'ダブルクリック／右クリック／左のスロットへドラッグ', ''],
   ];
 }
 
@@ -137,7 +171,7 @@ export function boxQuickMove(ui, it, toast) {
   if (!ui || ui.mode !== 'stash' || !it || isBox(it)) return false;
   const p = ui.profile, from = ui.locate(it);
   if (!from?.grid) return false;
-  const boxes = p.stash.items.filter((o) => isBox(o) && o.grid);
+  const boxes = installedBoxes(p);
   const inBox = boxes.find((o) => o.grid === from.grid);
   if (inBox) {
     if (ui.moveTo(it, from, () => ui.atomicAdd(p.stash, it))) { ui.sfx?.('itemDrop'); ui.changed(); }
@@ -166,7 +200,7 @@ export function boxMenuLabel(ui, it) {
   if (!ui || ui.mode !== 'stash' || !it || isBox(it)) return null;
   const p = ui.profile, from = ui.locate(it);
   if (!from?.grid) return null;
-  const boxes = p.stash.items.filter((o) => isBox(o) && o.grid);
+  const boxes = installedBoxes(p);
   const inBox = boxes.find((o) => o.grid === from.grid);
   if (inBox) return ['倉庫へ取り出す', 'TO STASH', 'Alt+クリック'];
   if (from.grid !== p.stash) return null;
@@ -259,9 +293,9 @@ export function boxIconSVG(d) {
 }
 
 /** Cells used / available inside all boxes stored in `stash` ({used, cap}). */
-export function boxCellsIn(stash) {
+export function boxCellsIn(p) {
   let used = 0, cap = 0;
-  for (const g of boxGridsIn(stash)) { used += usedCells(g); cap += g.w * g.h; }
+  for (const g of boxGridsIn(p)) { used += usedCells(g); cap += g.w * g.h; }
   return { used, cap };
 }
 
@@ -272,7 +306,7 @@ export function boxCellsIn(stash) {
 export function stowIntoBoxes(ui) {
   if (!ui || ui.mode !== 'stash') return 0;
   const p = ui.profile;
-  const boxes = p.stash.items.filter((o) => isBox(o) && o.grid && (ITEMS[o.id].accept || 'any') !== 'any');
+  const boxes = installedBoxes(p).filter((o) => (ITEMS[o.id].accept || 'any') !== 'any');
   if (!boxes.length) return 0;
   let n = 0;
   for (const it of [...p.stash.items]) {

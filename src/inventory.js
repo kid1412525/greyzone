@@ -252,6 +252,7 @@ export class Profile {
     this.mastery = null;     // weapon mastery XP per model (src/mastery.js ensureMastery; plain JSON)
     this.traders = null;     // trader loyalty: money traded / LL floors (src/traders.js ensureTraders; plain JSON)
     this.loadouts = [];      // saved loadout presets 装備セット (src/loadouts.js, plain JSON)
+    this.boxes = [];         // installed stash boxes 設置スロット (src/stash-box.js; items with grids)
   }
 
   static starter() {
@@ -280,7 +281,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, kit900: true };
   }
 
   static fromJSON(o) {
@@ -299,6 +300,7 @@ export class Profile {
     if (p.pockets.h === 1 && p.pockets.w < 5) p.pockets.w = 5;   // pockets grew to 5 cells (old saves: widen, items stay)
     p.secure = Grid.fromJSON(o.secure);
     p.keys = o.keys ? Grid.fromJSON(o.keys) : new Grid(4, 2);
+    p.boxes = Array.isArray(o.boxes) ? o.boxes.map((b) => deserializeItem(b)).filter(Boolean) : [];
     p.lastLoadout = o.lastLoadout && o.lastLoadout.equip ? o.lastLoadout : null;
     p.stats = { ...p.stats, ...(o.stats || {}) };
     // melee unlocks (+ migrate saves where knives were items in a slot or a grid)
