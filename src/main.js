@@ -48,6 +48,7 @@ import { giveStarterBox, retireKeyCases, retireArmoredRigs } from './stash-box-g
 import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
 import { installTabGuard, enterFullscreen } from './tab-guard.js';
+import { installHoverTip } from './ui/hover-tip.js';   // item details on hover on every screen
 import { recordRaid } from './raid-log.js';   // 持ち帰り履歴   // Ctrl+W protection
 import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
@@ -153,6 +154,7 @@ class Game {
     this.renderer = r;
     perfInit(this);
     installTabGuard(this);
+    installHoverTip();
     this.vcursor = new VCursor();
 
     this.scene = new THREE.Scene();
@@ -194,6 +196,8 @@ class Game {
       onDrop: (it) => { const pile = this.state === 'raid' ? this.ground.drop(it) : null; if (pile && !this.inv.loot) this.inv.loot = pile; return !!pile; },   // 地面に捨てる
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
       onClose: () => this.onInvClosed(),
+      onDragLoad: (w, ammo, grid) => this.dragLoad(w, ammo, grid),   // raid: ammo dragged onto a gun (any bag)
+      getReload: () => { const P = this.player, R = P?.reload; return R?.src && P.item ? { uid: P.item.uid, k: R.shotgun ? 0.5 : R.t / R.dur } : null; },
     });
     setGoalsGame(this);   // achievements popup sfx / in-raid goal tracking (src/goals.js)
     this.hideout = new Hideout(document.getElementById('menu-root'), this);
@@ -515,6 +519,18 @@ class Game {
       }
       this.onInvChange();
     }
+  }
+
+  /** Raid drag reload: the gun in hand reloads with its motion; any other gun waits the same reload time. */
+  dragLoad(w, ammo, grid) {
+    const P = this.player;
+    if (!P || P.dead) return false;
+    if (P.item === w) {
+      if (P.reload || P.med) { this.hud.toast?.('リロード中・治療中は装填できない', 'warn'); return false; }
+      if (!P.dragReload(ammo, grid)) this.hud.toast?.('装填済み', 'info');
+      return false;
+    }
+    return this.inv.queueLoad(w, ammo, grid, P.reloadTimeFor(w, ammo.id));
   }
 
   showResumeHint(v) { document.getElementById('resume-hint')?.classList.toggle('show', v); }

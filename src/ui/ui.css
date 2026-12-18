@@ -2240,3 +2240,7 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-res-route .rr-ok { border-radius: 50%; background: #8fbf5f; }
 .gz-res-route .rr-dead { background: #e04a3a; transform: rotate(45deg) scale(.8); }
 .gz-res-route img { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto 10px; border: 1px solid var(--gz-line-2); image-rendering: auto; }
+
+/* raid drag reload in progress (inventory-ui.js updateLoads) */
+.gz-sprog.gz-ldprog { height: 3px; z-index: 3; }
+.gz-sprog.gz-ldprog i { background: #6fd0ff; box-shadow: 0 0 6px #6fd0ff; }

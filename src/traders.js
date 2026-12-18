@@ -32,7 +32,7 @@ export function baseLL(d) {
   let ll = m >= 22 ? 4 : m >= 12 ? 3 : m >= 5 ? 2 : 1;
   const r = rarityOf(d);
   if (d.type === 'ammo') { if (r >= 3) ll = Math.max(ll, 2); }
-  else if (d.type === 'key') ll = Math.max(ll, d.price >= 100000 ? 2 : 1);
+  else if (d.type === 'key') ll = Math.max(ll, d.price >= 500000 ? 2 : 1);   // (key prices ×5)
   else if (r >= 4) ll = Math.max(ll, 3);
   else if (r >= 3) ll = Math.max(ll, 2);
   return ll;

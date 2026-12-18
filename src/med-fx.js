@@ -92,6 +92,7 @@ export function fxCanUse(p, d) {
   if (!f) return true;
   if (f.unburden && !f.stamina && gearPenalty(p) >= 0) { p.toast('装備による移動低下がない'); return false; }
   if (f.cleanse === 'sensory' && !f.stamina && !sensoryDebuffs(p)) { p.toast('解除できる感覚異常（閃光・耳鳴り・震え・倦怠）がない'); return false; }
+  if (d.sfx === 'injector') return true;   // auto-injectors can always be used (even at full stamina)
   if (f.stamina && !f.cleanse && p.stamina >= 99 && !((f.stim?.t || 0) >= 30)) { p.toast('スタミナは十分ある'); return false; }
   return true;
 }

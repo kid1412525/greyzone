@@ -327,7 +327,7 @@ export class Bot {
     items.push(...extra.items);
     if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
     if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
-    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_stim', 'm_clear', 'm_gel', 'm_stim2'] : ['m_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
+    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_stim'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
     this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
   }
 

@@ -335,13 +335,48 @@ export class Player {
     this.ammoMenu = null;
   }
 
+  /** Ammo stack dragged onto the gun in hand (inventory, any bag): reload with the normal motion and time from that stack. */
+  dragReload(ammo, grid) {
+    if (!ammo || !(ammo.count > 0) || !grid) return false;
+    this.closeAmmoMenu?.();
+    this.startReload(ammo.id, { ammo, grid });
+    return !!this.reload?.src;
+  }
+  /** Seconds a reload of gun `w` takes (same formula as startReload; tube shotguns: per shell × shells needed). */
+  reloadTimeFor(w, ammoId) {
+    const d = wstats(w);
+    const shotgun = d.cls === 'shotgun' && !d.magFed;
+    const k = (1 + this.health.armPenalty * 0.6) * masteryMult(this.game.profile, w.id, 'reload') * reloadMulOf(d);
+    if (shotgun) return RELOAD_TIME.shotgun * k * Math.max(1, d.mag - (w.ammoType === ammoId ? (w.loaded || 0) : 0));
+    return (d.reloadTime || RELOAD_TIME[d.cls] || 2.5) * k;
+  }
+  /** Take up to n rounds from a dragged stack — if it was merged / moved, from the same round anywhere in the carried bags. */
+  takeSrcAmmo(src, n) {
+    if (n <= 0) return 0;
+    const grids = [src.grid, ...this.game.profile.carryGrids()];
+    let got = 0;
+    for (const g of [...new Set(grids)]) {
+      const stacks = g.items.includes(src.ammo) ? [src.ammo, ...g.items.filter((x) => x !== src.ammo && x.id === src.ammo.id)] : g.items.filter((x) => x.id === src.ammo.id);
+      for (const a of stacks) {
+        if (got >= n) break;
+        const k = Math.min(a.count || 0, n - got);
+        if (k <= 0) continue;
+        a.count -= k; got += k;
+        if (a.count <= 0) g.remove(a);
+      }
+      if (got >= n) break;
+    }
+    if (got && this.game.inv?.isOpen) this.game.inv.refresh();
+    return got;
+  }
+
   /** forced = ammo id picked in the radial menu (null = keep the loaded type). */
-  startReload(forced = null) {
+  startReload(forced = null, src = null) {
     const it = this.item; if (!it || this.reload || this.med) return;
     const d = wstats(it);
     if (d.cls === 'melee') return;
     const prof = this.game.profile;
-    let types = supplyAmmoTypes(prof, d.caliber, this.game);
+    let types = src ? [src.ammo.id] : supplyAmmoTypes(prof, d.caliber, this.game);   // src: ammo stack dragged onto the gun (any bag)
     const wasEmpty = (it.loaded || 0) === 0;   // empty reload: bolt release / slide drop at the end (weapons.js)
     if (forced && !types.includes(forced)) forced = null;
     if (it.loaded >= d.mag && (!forced || forced === it.ammoType)) return;
@@ -356,7 +391,7 @@ export class Player {
     }
     it.ammoType = type;
     const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
-    this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty };
+    this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty, src };
     this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
     this.game.audio.sfx('reload_start');
   }
@@ -629,7 +664,7 @@ export class Player {
         if (R.shotgun) {
           R.phase = R.t / R.dur;
           if (R.t >= R.dur) {
-            const n = takeSupplyAmmo(g.profile, R.type, 1, g);
+            const n = R.src ? this.takeSrcAmmo(R.src, 1) : takeSupplyAmmo(g.profile, R.type, 1, g);
             if (n > 0) { it.loaded += 1; g.audio.sfx('shell_insert', { pitch: rand(0.95, 1.05) }); }
             R.t = 0;
             if (n === 0 || it.loaded >= d.mag) { this.reload = null; this.pumpT = 0; }
@@ -641,7 +676,7 @@ export class Player {
           if (R.sfx === 1 && k > 0.62) { R.sfx = 2; g.audio.sfx('mag_in'); }
           if (R.sfx === 2 && k > 0.85) { R.sfx = 3; if (R.empty || d.cls === 'pistol') g.audio.sfx('reload_end'); }
           if (R.t >= R.dur) {
-            const n = takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
+            const n = R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
             it.loaded += n;
             this.reload = null;
             g.hud.weaponChanged(it);

@@ -147,6 +147,9 @@ export function armorChipHTML(d) {
   return '';
 }
 
+/** Hover time (ms) before an item's details appear (inventory and every other screen: src/ui/hover-tip.js). */
+export const TIP_DELAY = 400;
+
 /** Full tooltip markup for an item instance. */
 export function tooltipHTML(it, { sell = false } = {}) {
   const d = def(it);
@@ -447,6 +450,7 @@ export class InventoryUI {
     closeQuickMod(this);
     if (!this._open) return;
     this._open = false;
+    if (this.pendingLoads?.size) { toast('インベントリを閉じたので装填を中断した', 'warn'); this.pendingLoads.clear(); }
     this.gunsmith?.close(true);
     this.cancelDrag();
     this.ac?.abort();
@@ -465,9 +469,47 @@ export class InventoryUI {
 
   refresh() { if (this._open) this.render(); }
 
+  /** Raid drag reload onto a gun that is not in hand: loads after `dur` seconds while the inventory stays open. */
+  queueLoad(w, ammo, grid, dur) {
+    this.pendingLoads ??= new Map();
+    if (this.pendingLoads.has(w.uid)) { toast('この武器は装填中', 'info'); return false; }
+    if ((w.loaded || 0) >= wstats(w).mag && w.ammoType === ammo.id) { toast('装填済み', 'info'); return false; }
+    this.pendingLoads.set(w.uid, { w, ammo, grid, t: 0, dur: Math.max(0.3, dur) });
+    this.sfx('mag_out');
+    toast(`${def(w).short || def(w).name} に装填中…（${dur.toFixed(1)}秒）`, 'info');
+    return false;
+  }
+
+  /** Per-frame: pending drag loads (other guns) and the in-hand drag reload's progress bars. */
+  updateLoads(dt) {
+    const bar = (uid, k) => {
+      const el = this.root.querySelector(`[data-uid="${uid}"]`);
+      if (!el) return;
+      let pr = el.querySelector('.gz-ldprog');
+      if (!pr) { pr = document.createElement('div'); pr.className = 'gz-sprog gz-ldprog'; pr.innerHTML = '<i></i>'; el.appendChild(pr); }
+      pr.firstChild.style.width = `${clamp(k, 0, 1) * 100}%`;
+    };
+    const held = this.opts.getReload?.();
+    if (held) bar(held.uid, held.k);
+    if (!this.pendingLoads?.size) return;
+    for (const [uid, L] of [...this.pendingLoads]) {
+      L.t += dt;
+      bar(uid, L.t / L.dur);
+      if (L.t < L.dur) continue;
+      this.pendingLoads.delete(uid);
+      if (!L.grid.items.includes(L.ammo) || !(L.ammo.count > 0)) { toast('装填する弾がなくなった', 'warn'); this.render(); continue; }
+      if (this.loadFromStack(L.w, L.ammo, { grid: L.grid }, true)) {
+        this.sfx('mag_in');
+        toast(`${def(L.w).short || def(L.w).name} に ${def(L.ammo).short || def(L.ammo).name} を装填 ${L.w.loaded}/${wstats(L.w).mag}`, 'good');
+        this.changed();
+      } else this.render();
+    }
+  }
+
   update(dt) {
     if (!this._open || this.mode !== 'raid') return;
     dt = clamp(dt || 0, 0, 0.25);
+    this.updateLoads(dt);
     this.healthT -= dt;
     if (this.healthT <= 0) { this.healthT = 0.25; this.renderHealth(); }
     const L = this.loot;
@@ -508,7 +550,7 @@ export class InventoryUI {
       const under = lp && document.elementFromPoint(lp.x, lp.y)?.closest?.('.gz-item');
       if (el && (this.hoverUid === s.item.uid || under === el)) {
         this.hoverUid = null;
-        this.onOver({ target: el, clientX: lp?.x ?? 0, clientY: lp?.y ?? 0 });
+        this.onOver({ target: el, clientX: lp?.x ?? 0, clientY: lp?.y ?? 0, now: true });
       }
     }
   }
@@ -585,7 +627,7 @@ export class InventoryUI {
       const rigBody = rig
         ? `<div class="gz-sub-l">リグ<em>RIG · ${esc(def(rig).short || def(rig).name)} · ${capCells(def(rig))}マス / ${rig.grid.parts?.length || 1}ポーチ</em></div>${this.gridHTML('rig', rig.grid)}`
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
-      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグとポケットの弾薬・医薬品から</span>' })
+      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">Rキーの装填・治療はリグとポケットから（弾は武器へドラッグすればどこからでも装填）</span>' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
         + (p.keys ? panel('鍵ポーチ — 鍵・カード専用・死亡しても失われない', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにあるカードキーを、種類ごとに1枚ずつ鍵ポーチへ入れる">カードキー一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys' }) : '')
         + '<div class="gz-pouch-dock">' + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure' }) + '</div>';
@@ -822,21 +864,29 @@ export class InventoryUI {
     if (!el || !this.root.contains(el)) { this.hideTip(); return; }
     const uid = el.dataset.uid;
     if (uid === this.hoverUid) return;
-    const info = this.uidMap.get(uid);
-    if (!info) return;
+    if (!this.uidMap.get(uid)) return;
     this.hoverUid = uid;
-    if (info.hidden) {
-      this.tt.innerHTML = `<div class="gz-tt-head"><div class="gz-tt-name">未確認のアイテム</div><div class="gz-tt-type">捜索中<em>UNSEARCHED</em></div></div>`;
-    } else {
-      this.tt.innerHTML = tooltipHTML(info.item, { sell: this.mode === 'stash' })
-        + (this.outsideRig(info.item, info.grid) ? `<div class="gz-tt-rigwarn">リグ外 — レイド中はリグに移さないと${def(info.item).type === 'ammo' ? '装填' : '使用'}できない<em>MOVE TO RIG TO USE</em></div>` : '');
-      this.sfx('uiHover');
-    }
-    this.tt.classList.add('gz-show');
-    this.placeTip(e.clientX, e.clientY);
+    this.tt.classList.remove('gz-show');
+    clearTimeout(this._tipT);
+    // details appear once the cursor has rested on the item for a moment (e.now: show right away)
+    const show = () => {
+      const info = this.uidMap.get(uid);
+      if (!this.tt || this.drag || this.hoverUid !== uid || !info) return;
+      if (info.hidden) {
+        this.tt.innerHTML = `<div class="gz-tt-head"><div class="gz-tt-name">未確認のアイテム</div><div class="gz-tt-type">捜索中<em>UNSEARCHED</em></div></div>`;
+      } else {
+        this.tt.innerHTML = tooltipHTML(info.item, { sell: this.mode === 'stash' })
+          + (this.outsideRig(info.item, info.grid) ? (def(info.item).type === 'ammo' ? `<div class="gz-tt-rigwarn">リグ外 — Rキーでは装填できない（武器へドラッグすれば装填できる）<em>DRAG ONTO A GUN TO LOAD</em></div>` : `<div class="gz-tt-rigwarn">リグ外 — レイド中はリグに移さないと使用できない<em>MOVE TO RIG TO USE</em></div>`) : '');
+        this.sfx('uiHover');
+      }
+      this.tt.classList.add('gz-show');
+      this.placeTip(this.lastPointer.x || e.clientX, this.lastPointer.y || e.clientY);
+    };
+    if (e.now) show(); else this._tipT = setTimeout(show, TIP_DELAY);
   }
 
   hideTip() {
+    clearTimeout(this._tipT);
     this.hoverUid = null;
     this.tt?.classList.remove('gz-show');
   }
@@ -1181,7 +1231,10 @@ export class InventoryUI {
           if (changed) sound = 'mag_in';
           break;
         case 'loadinto':
-          changed = this.loadFromStack(t.target, it, from);
+          // raid: any bag works for a drag reload — the gun in hand plays the reload motion, any other gun takes
+          // the same reload time (progress bar on the gun) before the rounds go in
+          if (this.mode === 'raid' && from.grid && this.opts.onDragLoad) changed = this.opts.onDragLoad(t.target, it, from.grid);
+          else changed = this.loadFromStack(t.target, it, from);
           break;
         case 'repairinto':
           changed = this.applyKit(it, t.target, from);
@@ -1911,9 +1964,9 @@ export class InventoryUI {
     return taken > 0;
   }
 
-  loadFromStack(w, ammo, from) {
+  loadFromStack(w, ammo, from, anyBag = false) {
     const d = wstats(w);
-    if (this.outsideRig(ammo, from.grid)) { toast('レイド中はリグ内の弾しか装填できない — 先にリグへ移す', 'warn'); return false; }
+    if (!anyBag && this.outsideRig(ammo, from.grid)) { toast('レイド中はリグ内の弾しか装填できない — 先にリグへ移す', 'warn'); return false; }
     if ((w.loaded || 0) > 0 && w.ammoType !== ammo.id && !this.unloadWeapon(w, true)) return false;
     const n = Math.min(ammo.count, d.mag - (w.loaded || 0));
     if (n <= 0) return false;

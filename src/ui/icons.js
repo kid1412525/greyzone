@@ -1180,8 +1180,19 @@ const LOOT_ID = {
 
 const ID_ICON = { ...ARMOR_ID, ...HELMET_ID, ...BAG_ID, ...RIG_ID, ...MOD_ID, ...MELEE_ID, ...LOOT_ID };
 
-/** SVG markup string for an item id / instance / def. */
+/** SVG markup string for an item id / instance / def — tagged with data-tip-item="<id>" so any screen shows
+ *  the item's details on hover (src/ui/hover-tip.js). */
+let REV_ID = null;
 export function itemIcon(item) {
+  const html = itemIconRaw(item);
+  let id = typeof item === 'string' ? item : item?.id && ITEMS[item.id] && !item.type ? item.id : '';
+  if (!id && item && typeof item === 'object') {
+    if (!REV_ID) { REV_ID = new Map(); for (const [k, v] of Object.entries(ITEMS)) REV_ID.set(v, k); }
+    id = REV_ID.get(item) || '';
+  }
+  return id && ITEMS[id] ? html.replace(/^(\s*<[a-zA-Z]+)/, `$1 data-tip-item="${id}"`) : html;
+}
+function itemIconRaw(item) {
   const d = typeof item === 'object' && item && !item.type ? def(item) : (typeof item === 'string' ? def(item) : item);
   if (!d) return genericIcon();
   if (d.type !== 'weapon') {

@@ -111,6 +111,7 @@ function swapIn(k) {
     const img = document.createElement('img');
     img.className = 'gz-svg gz-thumb'; img.src = url; img.alt = ''; img.draggable = false;
     img.setAttribute('data-gzt-done', '1');
+    if (el.hasAttribute('data-tip-item')) img.setAttribute('data-tip-item', el.getAttribute('data-tip-item'));   // hover details (src/ui/hover-tip.js)
     el.replaceWith(img);
   }
 }
