@@ -2116,3 +2116,6 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-rar-5::before { width: 10px; height: 10px; filter: drop-shadow(0 0 4px var(--rar)); }
 @keyframes gz-rar5 { 50% { box-shadow: inset 0 0 0 1px var(--rar), inset 0 0 22px color-mix(in srgb, var(--rar) 45%, transparent); } }
 .gz-item.gz-rar-reveal:has(.gz-rar-5) { animation-duration: 1.8s; --rv: #e8323c; }
+/* loadout prep: ammo rank chip (inventory-ui.js resupplyHTML) */
+.gz-pk-lv { font-style: normal; font-weight: 700; font-size: 9.5px; padding: 0 4px; margin-right: 4px; line-height: 13px; display: inline-block;
+  color: var(--rar); border: 1px solid color-mix(in srgb, var(--rar) 60%, transparent); background: color-mix(in srgb, var(--rar) 14%, transparent); }
