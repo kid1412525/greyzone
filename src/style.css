@@ -418,3 +418,16 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
   14%, 24% { filter: brightness(1.6); } 19% { filter: brightness(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 .h-timer-flash .h-timer-v { animation: h-timer-flash 0.5s steps(1) 6; }
 @keyframes h-timer-flash { 0% { color: #ff5a4a; } 50% { color: inherit; } }
+/* キル時の命中部位・距離 (hud.killInfo) */
+.h-killinfo { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; pointer-events: none; z-index: 20;
+  padding: 3px 12px; background: rgba(0, 0, 0, .45); border-left: 2px solid #d65a4a; animation: h-ki 2s ease-out forwards; white-space: nowrap; }
+.h-killinfo em { font-style: normal; font-size: 10px; letter-spacing: .25em; color: #e07a6a; }
+.h-killinfo b { font-size: 16px; color: #f0e6d6; letter-spacing: .06em; }
+.h-killinfo span { font-family: var(--hud-font); font-size: 14px; color: #c9c4b6; }
+.h-killinfo.h-ki-head { border-left-color: #f0bf5c; }
+.h-killinfo.h-ki-head em, .h-killinfo.h-ki-head b { color: #f5c860; text-shadow: 0 0 10px rgba(240, 190, 80, .5); }
+@keyframes h-ki { 0% { opacity: 0; transform: translate(-50%, 6px); } 10% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* マップピン (map.js) */
+#map.show canvas.m-dyn { pointer-events: auto; cursor: crosshair; }
+.m-legend .m-pin-note { color: #9fb7c4; }
+.m-legend .lg-pin { display: inline-block; width: 9px; height: 9px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #5ad1ff; margin-right: 5px; vertical-align: -1px; }

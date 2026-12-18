@@ -11,6 +11,8 @@ const AREAS = [
 ];
 const ROADS = [[-5, -HALF, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]];
 
+export const PIN_COL = ['#5ad1ff', '#ff8ad8', '#ffe066'];   // マップピン 1 / 2 / 3
+
 export class MapView {
   constructor(game) {
     this.game = game;
@@ -31,7 +33,12 @@ export class MapView {
     this.cd = this.el.querySelector('.m-dyn');
     this.size = 0;
     this.acc = 0;
+    this.pins = [];   // マップピン: { x, z, n } (max 3) — shown on the map and the compass
     window.addEventListener('resize', () => { if (this.open) this.layout(); });
+    this.cd.addEventListener('mousedown', (e) => this.onPinClick(e));
+    this.cd.addEventListener('contextmenu', (e) => e.preventDefault());
+    const lg = this.el.querySelector('.m-legend');
+    if (lg) lg.insertAdjacentHTML('beforeend', '<span class="m-pin-note"><i class="lg-pin"></i>クリック: ピンを置く／外す（3本まで）・右クリック: 全部消す</span>');
   }
 
   // world → canvas px (north = -Z at the top)
@@ -141,9 +148,76 @@ export class MapView {
   }
 
   toggle(v = !this.open) {
+    if (v === this.open) return;
     this.open = v;
     this.el.classList.toggle('show', v);
-    if (v) { this.layout(); this.drawDynamic(); this.game.audio.sfx('uiClick'); }
+    const g = this.game;
+    if (v) {
+      this.layout(); this.drawDynamic(); g.audio.sfx('uiClick');
+      if (g.state === 'raid' && !g.inv?.isOpen) { g.input?.clearMouseButtons?.(); this._vc = !!g.vcursor?.start(); }   // drawn cursor for placing pins (src/ui/vcursor.js)
+    } else if (this._vc) {
+      this._vc = false;
+      if (!g.inv?.isOpen) { g.vcursor?.stop(); g.input?.clearMouseButtons?.(); }
+    }
+  }
+
+  /** リザルトの移動経路: static map + the route walked, kills, spawn and where the raid ended → JPEG data URL. */
+  routeImage({ trail = [], kills = [], spawn = null, end = null, status = 'survived' } = {}, S = 560) {
+    const keep = { cs: this.cs, size: this.size, dpr: this.dpr, ext: this.ext, _srects: this._srects, _rects: this._rects };
+    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+    try {
+      this.cs = cv; this.size = S; this.dpr = 1; this.ext = (this.game.world.half || HALF) + 8;
+      this.drawStatic();
+      const c = cv.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (trail.length > 1) {   // route: dark outline + amber line
+        for (const [w, col] of [[5, 'rgba(0,0,0,0.6)'], [2.4, '#f0bf5c']]) {
+          c.strokeStyle = col; c.lineWidth = w; c.lineJoin = c.lineCap = 'round';
+          c.beginPath(); trail.forEach(([x, z], i) => (i ? c.lineTo(this.wx(x), this.wz(z)) : c.moveTo(this.wx(x), this.wz(z)))); c.stroke();
+        }
+      }
+      if (spawn) {   // drop-in point
+        const x = this.wx(spawn.x), y = this.wz(spawn.z);
+        c.fillStyle = '#8fb8d9'; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+      for (const k of kills) {   // kills: red X (gold for headshots)
+        const x = this.wx(k.x), y = this.wz(k.z);
+        c.strokeStyle = '#000'; c.lineWidth = 4.5; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke();
+        c.strokeStyle = k.head ? '#f5c860' : '#ff5a4a'; c.lineWidth = 2.4; c.stroke();
+      }
+      if (end) {   // extracted: green ring / died or MIA: red skull-ish marker
+        const x = this.wx(end.x), y = this.wz(end.z), ok = status === 'survived';
+        c.fillStyle = ok ? '#8fbf5f' : '#e04a3a'; c.strokeStyle = '#000'; c.lineWidth = 2;
+        if (ok) { c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        else { c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 9, y); c.lineTo(x, y + 9); c.lineTo(x - 9, y); c.closePath(); c.fill(); c.stroke(); }
+      }
+      return cv.toDataURL('image/jpeg', 0.86);
+    } catch (e) { console.warn('[routeImage]', e); return null; }
+    finally { Object.assign(this, keep); }
+  }
+
+  /** canvas px → world x/z */
+  px2w(px, py) { const E = this.ext || EXT; return [px / this.size * E * 2 - E, py / this.size * E * 2 - E]; }
+
+  /** Left click: add a pin (or remove the one under the cursor); right click: clear all. */
+  onPinClick(e) {
+    if (!this.open || !this.size) return;
+    e.preventDefault();
+    if (e.button === 2) { if (this.pins.length) { this.pins = []; this.game.audio.sfx('uiClick'); this.drawDynamic(); } return; }
+    if (e.button !== 0) return;
+    const r = this.cd.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (px < 0 || py < 0 || px > r.width || py > r.height) return;
+    const hit = this.pins.findIndex((p) => Math.hypot(this.wx(p.x) - px, this.wz(p.z) - py) < 12);
+    if (hit >= 0) this.pins.splice(hit, 1);
+    else {
+      const [x, z] = this.px2w(px, py);
+      if (this.pins.length >= 3) this.pins.shift();
+      const used = new Set(this.pins.map((p) => p.n));
+      this.pins.push({ x, z, n: [1, 2, 3].find((n) => !used.has(n)) });
+    }
+    this.game.audio.sfx('uiClick');
+    this.drawDynamic();
   }
 
   update(dt) {
@@ -207,6 +281,15 @@ export class MapView {
     g.doors?.drawMap(c, this);   // locked doors (src/doors.js)
     g.squad?.drawMap(c, this);   // squadmates + move-order point (src/squad.js)
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    // マップピン
+    for (const pin of this.pins) {
+      const x = this.wx(pin.x), y = this.wz(pin.z), col = PIN_COL[pin.n - 1];
+      c.fillStyle = col; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 7, y - 13); c.arc(x, y - 15, 7, Math.PI * 0.8, Math.PI * 0.2); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#000'; c.textAlign = 'center'; c.font = '700 10px sans-serif'; c.fillText(pin.n, x, y - 11.5);
+      c.textAlign = 'left'; c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+      this.label(c, `${Math.round(Math.hypot(pin.x - P.pos.x, pin.z - P.pos.z))}m`, x + 9, y - 10, col);
+    }
     // player
     const x = this.wx(P.pos.x), y = this.wz(P.pos.z);
     const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);

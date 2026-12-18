@@ -468,6 +468,10 @@ export class Hideout {
         <div class="${(r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}"><span>収支<em>PROFIT</em></span><b data-count="${Math.max(0, r.profit ?? 0)}" data-pre="${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ">${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
         <div class="gz-led-note"><span>うち発見物<em>FOUND</em></span><b>₵ ${fmt(r.foundValue || 0)}</b><small>収支には使った弾薬・医薬品の消費も含まれる</small></div>
       </div>
+      ${r.routeImg ? `<div class="gz-res-route">
+        <h4>移動経路<em>ROUTE</em><span><i class="rr-line"></i>移動経路 <i class="rr-sp"></i>降下地点 <i class="rr-kill"></i>撃破 <i class="rr-head"></i>ヘッドショット ${ok ? '<i class="rr-ok"></i>脱出地点' : '<i class="rr-dead"></i>死亡・消息不明地点'}</span></h4>
+        <img src="${r.routeImg}" alt="移動経路">
+      </div>` : ''}
       <div class="gz-res-found">
         <h4>発見した物資<em>FOUND IN RAID</em><span>${found.length ? `${found.length} 点 · ₵ ${fmt(foundVal)}` : ''}</span></h4>
         ${tiles ? `<div class="gz-res-items">${tiles}</div>` : `<div class="gz-res-none">${ok ? '持ち帰った発見物はない。' : '持ち帰れた発見物はない。'}</div>`}

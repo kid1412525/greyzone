@@ -8,7 +8,8 @@ import { countAmmo } from './inventory.js';
 import { supplyAmmoCount } from './rig-supply.js';
 import { wstats } from './mods.js';
 import { hintHTML } from './settings.js';
-import { SoundHud } from './sound-hud.js';   // sound direction indicator
+import { SoundHud } from './sound-hud.js';
+import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
 
 const MODE = { semi: '単発', auto: '連射', pump: 'ポンプ', bolt: 'ボルト', burst: '点射' };
 
@@ -135,6 +136,17 @@ export class HUD {
   suppress() { this.game.grade.uniforms.uDesat.value = Math.min(1, this.game.grade.uniforms.uDesat.value + 0.25); }
 
   showExtracts(t = 7) { this.extractShowT = t; }
+
+  /** キル時の命中部位・距離 (under the crosshair): headshots in gold. */
+  killInfo(partLabel, dist, head) {
+    const host = this.root || document.body;
+    host.querySelector('.h-killinfo')?.remove();
+    const el = document.createElement('div');
+    el.className = `h-killinfo${head ? ' h-ki-head' : ''}`;
+    el.innerHTML = `${head ? '<em>HEADSHOT</em>' : '<em>KILL</em>'}<b>${partLabel}</b><span>${Math.round(dist)}m</span>`;
+    host.appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+  }
 
   killFeed(text) {
     const el = document.createElement('div');
@@ -290,6 +302,23 @@ export class HUD {
       let tx = best.x; if (Math.abs(tx - W / 2) < tw / 2 + 10) tx = W / 2 + (tx < W / 2 ? -1 : 1) * (tw / 2 + 10);
       c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(tx - tw / 2 - 3, 34, tw + 6, 11);
       c.fillStyle = '#ff7a6a'; c.fillText(txt, tx, 40);
+    }
+    // マップピン (map.js): coloured pins with their number + distance
+    for (const pin of this.game.map?.pins || []) {
+      if (!P) break;
+      const dx = pin.x - P.pos.x, dz = pin.z - P.pos.z;
+      const bh = ((-Math.atan2(-dx, -dz) * 180 / Math.PI) % 360 + 360) % 360;
+      let dd = bh - hd; if (dd > 180) dd -= 360; if (dd < -180) dd += 360;
+      const edge = Math.abs(dd) > 80, x = W / 2 + Math.max(-80, Math.min(80, dd)) * pxPerDeg;
+      c.globalAlpha = edge ? 0.55 : 1;
+      c.fillStyle = PIN_COL[pin.n - 1]; c.strokeStyle = '#000'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(x - 5, 2); c.lineTo(x + 5, 2); c.lineTo(x, 11); c.closePath(); c.fill(); c.stroke();
+      if (!edge) {
+        c.font = '600 10px "Rajdhani", sans-serif';
+        const txt = `${pin.n}·${Math.round(Math.hypot(dx, dz))}m`, tw = c.measureText(txt).width;
+        c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x - tw / 2 - 2, 12, tw + 4, 10);
+        c.fillStyle = PIN_COL[pin.n - 1]; c.fillText(txt, x, 17);
+      }
     }
     c.globalAlpha = 1;
     c.fillStyle = '#e8b04a';

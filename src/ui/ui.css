@@ -2227,3 +2227,16 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-pouch-dock .gz-panel { flex: 1 1 0; min-width: 0; }
 .gz-pouch-dock .gz-panel .gz-ph-jp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gz-inv-stash .gz-pouch-dock { flex-direction: column; flex-wrap: nowrap; }
+/* リザルトの移動経路 (map.js routeImage) */
+.gz-res-route { padding: 14px 22px 4px; border-top: 1px solid var(--gz-line-2); }
+.gz-res-route h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 13px; color: var(--gz-text); }
+.gz-res-route h4 em { font-style: normal; font-size: 9.5px; letter-spacing: .25em; color: var(--gz-amber-2); }
+.gz-res-route h4 span { margin-left: auto; font-size: 10.5px; font-weight: 400; color: var(--gz-dim); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.gz-res-route h4 span i { display: inline-block; width: 10px; height: 10px; margin-left: 8px; }
+.gz-res-route .rr-line { height: 3px !important; background: #f0bf5c; }
+.gz-res-route .rr-sp { border-radius: 50%; background: #8fb8d9; }
+.gz-res-route .rr-kill { background: linear-gradient(45deg, transparent 40%, #ff5a4a 40%, #ff5a4a 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #ff5a4a 40%, #ff5a4a 60%, transparent 60%); }
+.gz-res-route .rr-head { background: linear-gradient(45deg, transparent 40%, #f5c860 40%, #f5c860 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #f5c860 40%, #f5c860 60%, transparent 60%); }
+.gz-res-route .rr-ok { border-radius: 50%; background: #8fbf5f; }
+.gz-res-route .rr-dead { background: #e04a3a; transform: rotate(45deg) scale(.8); }
+.gz-res-route img { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto 10px; border: 1px solid var(--gz-line-2); image-rendering: auto; }

@@ -354,6 +354,7 @@ class Game {
     this.startUids = new Set();
     for (const it of this.allCarried()) this.startUids.add(it.uid);
     this.startValue = P.carriedValue();
+    this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     tasksRaidStart(this);   // tasks / XP / skills tracking
     metaRaidStart(this);   // season stats + weapon mastery
@@ -387,6 +388,8 @@ class Game {
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
     const tierWas = raidTier();
+    let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
+    if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
     setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal');
     if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     const P = this.profile;
@@ -447,7 +450,7 @@ class Game {
     this.hideout.showResult({
       status, extractName: extra.extractName, killedBy: this.killedBy, foundItems: kept,
       startValue: this.startValue, endValue, profit, foundValue: gained,
-      kills: this.player.kills, time: this.raidT, carriedValue: status === 'survived' ? gained : this.startValue, xp: progress.xp, progress,
+      kills: this.player.kills, time: this.raidT, routeImg, carriedValue: status === 'survived' ? gained : this.startValue, xp: progress.xp, progress,
     });
     showAfterRaid(this.hideout.root, baseRes);
     if (scavRes) scavResultUI(this.hideout.root, scavRes);
@@ -553,7 +556,10 @@ class Game {
     if (attacker === this.player) {
       this.player.kills++;
       tasksRaidKill(this, bot, part);
-      this.hud.killFeed(`${bot.name} を倒した — ${PART_LABEL[part] || ''}`);
+      const dist = Math.hypot(bot.pos.x - this.player.pos.x, (bot.pos.y || 0) - (this.player.pos.y || 0), bot.pos.z - this.player.pos.z);
+      this.hud.killFeed(`${bot.name} を倒した — ${PART_LABEL[part] || ''} · ${Math.round(dist)}m`);
+      this.hud.killInfo?.(PART_LABEL[part] || '—', dist, part === 'head');   // 命中部位・距離 (hud.js)
+      (this.raidKills ||= []).push({ x: bot.pos.x, z: bot.pos.z, head: part === 'head' });   // route map on the result screen
     }
   }
 
@@ -660,6 +666,10 @@ class Game {
   updateRaid(dt) {
     const P = this.player, I = this.input;
     this.raidT += dt;
+    if (this.state === 'raid' && (this._trailT = (this._trailT || 0) + dt) >= 1) {   // リザルトの移動経路: one point a second (skip when standing still)
+      this._trailT = 0; const T = this.raidTrail || (this.raidTrail = []), p = this.player.pos, l = T[T.length - 1];
+      if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 1.5) T.push([p.x, p.z]);
+    }
     { const before = this.timeLeft; this.timeLeft -= dt;   // 残り時間の警告: 5分 / 3分 / 1分 (hud.timeWarn)
       if (this.state === 'raid' && !this.rangeMode) for (const m of [5, 3, 1]) if (before > m * 60 && this.timeLeft <= m * 60 && this.raidT > 2) {
         this.hud.timeWarn?.(m); this.audio.sfx('keycard_deny'); setTimeout(() => this.audio.sfx('keycard_deny'), 260);
