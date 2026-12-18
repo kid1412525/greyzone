@@ -109,7 +109,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
 /** Small status text shown bottom-right of an item tile. */
 export function itemBadge(it) {
   const d = def(it);
-  if (d.type === 'cash') return '₵' + (it.count >= 10000 ? Math.floor(it.count / 1000) + 'k' : fmt(it.count));
+  if (d.type === 'cash') return '₵' + (it.count >= 1e6 ? Math.floor(it.count / 1e5) / 10 + 'M' : it.count >= 10000 ? Math.floor(it.count / 1000) + 'k' : fmt(it.count));
   if (d.stack) return fmt(it.count);
   if (d.type === 'weapon') return `${it.loaded || 0}/${wstats(it).mag}`;
   if (d.type === 'armor' || d.type === 'helmet') return `${Math.round(it.dur)}/${capOf(it)}`;
@@ -174,7 +174,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('ダメージ', 'DAMAGE', d.pellets ? `${d.dmg} × ${d.pellets}` : d.dmg);
       R('貫通力', 'PENETRATION', d.pen);
       if (d.tag) R('特性', 'TRAIT', esc(d.tag), 'gz-hi');
-      R('数量', 'QUANTITY', `${fmt(it.count)} / ${d.stack}`);
+      R('数量', 'QUANTITY', `${fmt(it.count)} / ${fmt(d.stack)}`);
       break;
     case 'armor': case 'helmet':
       R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);

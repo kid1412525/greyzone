@@ -498,7 +498,7 @@ export const ITEMS = {
   hm_kongo: { name: '重装面頬「金剛面」', short: '金剛面', type: 'helmet', armorClass: 6, maxDur: 70, w: 2, h: 2, price: 230000, speed: -0.04, noTrade: true, bossOnly: true, color: '#3a3d33', desc: '重装兵「金剛」の一体型フェイスシールド付き重ヘルメット。顔面まで最高等級の防護。【ボス限定】' },
 
   // ---------------- cash ----------------
-  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 500000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
+  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 3000000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
 };
 
 export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金', repairkit: '修理キット' };
