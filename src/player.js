@@ -356,8 +356,8 @@ export class Player {
     this.sinceShot = 0;
     const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5;
     const stA = stanceAim(this);   // prone: steadier (stance.js)
-    // ADS: rounds go (almost) where the sight points — 35% of the stock cone, first shot after a pause tighter still
-    const adsCone = d.spread * 0.35 * (prevShot > 0.35 ? 0.5 : 1);
+    // ADS: rounds go exactly where the sight points (no cone); recoil still moves the sight itself. Hip fire keeps its cone.
+    const adsCone = 0;
     let spread = (a.spread || 1) * lerp(hipCone(d), adsCone, this.adsK) *   // 腰撃ち精度 → ADS accuracy
       (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stA.spread;
     const pellets = a.pellets || 1;
