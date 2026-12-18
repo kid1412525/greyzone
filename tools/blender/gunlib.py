@@ -84,7 +84,23 @@ PAL = {
     'rubber':  ((0.016, 0.016, 0.016), 0.90, 0.00, (0.03, 0.03, 0.03), 0.8, 0.0, 0.2, 0.15, 'stipple'),
     'brass':   ((0.50, 0.33, 0.11), 0.32, 1.00, (0.75, 0.6, 0.35), 0.2, 1.0, 0.5, 0.2, None),
     'wood':    None,
+    # item-variant finishes
+    'stainless': ((0.40, 0.40, 0.41), 0.30, 1.00, (0.62, 0.62, 0.63), 0.18, 1.0, 0.45, 0.10, 'fine'),
+    'gold':    ((0.60, 0.40, 0.12), 0.24, 1.00, (0.85, 0.66, 0.32), 0.16, 1.0, 0.35, 0.12, None),
+    'bronze':  ((0.105, 0.072, 0.040), 0.48, 0.55, (0.34, 0.27, 0.18), 0.36, 1.0, 0.8, 0.18, 'fine'),
+    'ral8000': ((0.165, 0.130, 0.062), 0.70, 0.00, (0.36, 0.31, 0.21), 0.55, 0.0, 0.9, 0.30, 'cast'),
+    'tgreen':  ((0.040, 0.075, 0.038), 0.74, 0.00, (0.12, 0.16, 0.10), 0.6, 0.0, 0.6, 0.28, 'stipple'),
+    'tungsten': ((0.058, 0.060, 0.060), 0.52, 0.30, (0.30, 0.30, 0.31), 0.36, 1.0, 0.8, 0.14, 'cast'),
+    'smoke':   ((0.060, 0.044, 0.026), 0.26, 0.00, (0.16, 0.12, 0.08), 0.3, 0.0, 0.5, 0.20, None),
+    'polygrey': ((0.050, 0.051, 0.053), 0.70, 0.00, (0.12, 0.12, 0.12), 0.5, 0.0, 0.7, 0.30, 'cast'),
+    'ralgrip': ((0.165, 0.130, 0.062), 0.80, 0.00, (0.30, 0.26, 0.17), 0.6, 0.0, 0.5, 0.25, 'stipple'),
+    'woodl':   None,     # light satin hardwood, grain along the stock (long guns)
+    'woodw':   None,     # walnut, grain along the stock (long guns)
 }
+# name: dark, light, breakup, wear colours, grain band direction (Blender axis), band scale, distortion
+WOOD = {'wood': ((0.055, 0.022, 0.009), (0.16, 0.075, 0.03), (0.26, 0.14, 0.06), (0.3, 0.17, 0.08), 'Y', 28, 9),
+        'woodl': ((0.13, 0.062, 0.024), (0.24, 0.125, 0.052), (0.3, 0.17, 0.08), (0.36, 0.22, 0.12), 'Z', 70, 5),
+        'woodw': ((0.05, 0.02, 0.008), (0.13, 0.058, 0.022), (0.2, 0.1, 0.045), (0.26, 0.14, 0.07), 'Z', 70, 5)}
 SPECIAL = {'lens', 'dot', 'glass'}
 MATS = {}
 
@@ -169,16 +185,17 @@ def get_mat(name):
     nz2 = _n(nt, 'ShaderNodeTexNoise', (-1200, 500)); nz2.inputs['Scale'].default_value = 22; nz2.inputs['Detail'].default_value = 4
     nt.links.new(obj, nz2.inputs['Vector'])
     big = nz2.outputs['Fac']
-    if name == 'wood':
+    if name in WOOD:
         # walnut: grain bands along the barrel axis, distorted
-        wave = _n(nt, 'ShaderNodeTexWave', (-900, 300)); wave.wave_type = 'BANDS'; wave.bands_direction = 'Y'
-        wave.inputs['Scale'].default_value = 28; wave.inputs['Distortion'].default_value = 9; wave.inputs['Detail'].default_value = 3
+        w0, w1, w2, w3, wdir, wsc, wdist = WOOD[name]
+        wave = _n(nt, 'ShaderNodeTexWave', (-900, 300)); wave.wave_type = 'BANDS'; wave.bands_direction = wdir
+        wave.inputs['Scale'].default_value = wsc; wave.inputs['Distortion'].default_value = wdist; wave.inputs['Detail'].default_value = 3
         nt.links.new(obj, wave.inputs['Vector'])
         g = _maprange(nt, wave.outputs['Fac'], 0.15, 0.95)
-        base = _mixc(nt, g, (0.055, 0.022, 0.009), (0.16, 0.075, 0.03))
-        base = _mixc(nt, _math(nt, 'MULTIPLY', breakup, 0.25), base, (0.26, 0.14, 0.06))
+        base = _mixc(nt, g, w0, w1)
+        base = _mixc(nt, _math(nt, 'MULTIPLY', breakup, 0.25), base, w2)
         wear = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', edge, convex), breakup, clamp=True)
-        col = _mixc(nt, _math(nt, 'MULTIPLY', wear, 0.6), base, (0.3, 0.17, 0.08))
+        col = _mixc(nt, _math(nt, 'MULTIPLY', wear, 0.6), base, w3)
         rough = _maprange(nt, wave.outputs['Fac'], 0, 1, 0.38, 0.55)
         metal = None
         bump_h = wave.outputs['Fac']; bump_s = 0.12; bump_d = 0.0003

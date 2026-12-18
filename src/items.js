@@ -31,7 +31,7 @@ export const ITEMS = {
     color: '#4b3a2a', desc: '6発装填の定番ポンプアクション散弾銃。至近距離で一撃必殺。',
   },
   w_mr762: {
-    name: 'M110 マークスマンライフル', short: 'M110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 82000,
+    name: 'M110 マークスマンライフル', short: 'M110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 82000,
     caliber: '7.62', mag: 10, rpm: 300, modes: ['semi'], recoil: 2.0, spread: 0.003, adsZoom: 3.2, ergo: 40, model: 'dmr', scope: true,
     color: '#3c4236', desc: '7.62x51mmの米軍制式セミオート狙撃銃。光学照準器付き。',
   },
@@ -65,7 +65,7 @@ export const ITEMS = {
     color: '#5a5240', desc: '米陸軍の次世代分隊ライフル。6.8x51mmの高圧弾を高レートで撃ち出し、威力・貫通力・精度・反動制御のすべてが最高水準。【伝説】',
   },
   w_lr84: {
-    name: 'AWM ボルトアクション狙撃銃', short: 'AWM', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 145000,
+    name: 'AWM ボルトアクション狙撃銃', short: 'AWM', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 145000,
     caliber: '8.4', mag: 5, rpm: 50, modes: ['bolt'], cycle: 1.15, recoil: 3.2, spread: 0.0015, adsZoom: 4.2, ergo: 32, model: 'sniper', scope: true,
     reloadTime: 3.4, sound: 'sniper',
     color: '#3a3f34', desc: '.338ラプアマグナムを使うボルトアクション狙撃銃。一射ごとにボルト操作が必要だが、一撃の威力は随一。',
@@ -140,13 +140,13 @@ export const ITEMS = {
   },
   // 7.62x51
   w_r700: {
-    glb: 'sniper_r700', name: 'R700 ボルト狩猟銃', short: 'R700', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 9000, rarity: 'common',
+    glb: 'sniper_r700', name: 'R700 ボルト狩猟銃', short: 'R700', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 9000, rarity: 'common',
     caliber: '7.62', mag: 4, rpm: 50, modes: ['bolt'], cycle: 1.2, recoil: 2.2, spread: 0.0025, adsZoom: 1.5, ergo: 44, model: 'sniper',
     reloadTime: 3.2, sound: 'sniper', noMods: ['mag'],
     color: '#6a4a2c', desc: '木製ストックの.308ボルトアクション狩猟銃。照準器は付いていないので、スコープを載せると化ける。',
   },
   w_m1a: {
-    glb: 'dmr_m1a', name: 'M1A セミオートライフル', short: 'M1A', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 27000, rarity: 'uncommon',
+    glb: 'dmr_m1a', name: 'M1A セミオートライフル', short: 'M1A', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 27000, rarity: 'uncommon',
     caliber: '7.62', mag: 10, rpm: 320, modes: ['semi'], recoil: 2.1, spread: 0.0035, adsZoom: 1.6, ergo: 42, model: 'dmr',
     reloadTime: 3.0,
     color: '#5e3f24', desc: 'M14の民間版。7.62mmを10発セミオートで撃てる。照準器は付いていない。',
@@ -158,7 +158,7 @@ export const ITEMS = {
     color: '#3a3833', desc: '「自由世界の右腕」と呼ばれた傑作バトルライフル。重い7.62mmをフルオートで撃てるが暴れやすい。',
   },
   w_mk20: {
-    glb: 'dmr_mk20', name: 'MK20 SSR「隼」', short: '隼', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 960000, rarity: 'legendary', minLv: 28,
+    glb: 'dmr_mk20', name: 'MK20 SSR「隼」', short: '隼', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 960000, rarity: 'legendary', minLv: 28,
     caliber: '7.62', mag: 20, rpm: 360, modes: ['semi'], recoil: 1.55, spread: 0.0018, adsZoom: 3.6, ergo: 46, model: 'dmr', scope: true,
     reloadTime: 2.8,
     color: '#8c7a58', desc: '特殊部隊向けの精密セミオート狙撃銃。20発の7.62mmを素早く正確に送り込む。【伝説】',
@@ -190,25 +190,25 @@ export const ITEMS = {
   },
   // .338 Lapua
   w_sav110: {
-    glb: 'sniper_sav110', name: '110 ハンター .338', short: '110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 11000, rarity: 'common',
+    glb: 'sniper_sav110', name: '110 ハンター .338', short: '110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 11000, rarity: 'common',
     caliber: '8.4', mag: 3, rpm: 40, modes: ['bolt'], cycle: 1.5, recoil: 3.5, spread: 0.0028, adsZoom: 3.6, ergo: 28, model: 'sniper', scope: true,
     reloadTime: 4.0, sound: 'sniper', noMods: ['mag'],
     color: '#3b3d36', desc: '安物の樹脂ストックに.338を詰め込んだ狩猟銃。3発しか入らず反動も強烈だが、当たれば一撃。',
   },
   w_t5000: {
-    glb: 'sniper_t5000', name: 'T-5000 狙撃銃', short: 'T-5000', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 29000, rarity: 'uncommon',
+    glb: 'sniper_t5000', name: 'T-5000 狙撃銃', short: 'T-5000', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 29000, rarity: 'uncommon',
     caliber: '8.4', mag: 5, rpm: 45, modes: ['bolt'], cycle: 1.3, recoil: 3.3, spread: 0.0022, adsZoom: 4.0, ergo: 30, model: 'sniper', scope: true,
     reloadTime: 3.6, sound: 'sniper',
     color: '#2e302c', desc: 'スケルトンストックの精密ボルトアクション。AWMより粗いが十分に実用的。',
   },
   w_trg42: {
-    glb: 'sniper_trg42', name: 'TRG-42 狙撃銃', short: 'TRG-42', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 66000, rarity: 'rare',
+    glb: 'sniper_trg42', name: 'TRG-42 狙撃銃', short: 'TRG-42', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 66000, rarity: 'rare',
     caliber: '8.4', mag: 5, rpm: 50, modes: ['bolt'], cycle: 1.15, recoil: 3.1, spread: 0.0017, adsZoom: 4.2, ergo: 34, model: 'sniper', scope: true,
     reloadTime: 3.3, sound: 'sniper',
     color: '#3c4a33', desc: '緑のストックが目印の北欧製狙撃銃。ボルト操作が滑らかで、AWMに迫る精度を持つ。',
   },
   w_mrad: {
-    glb: 'sniper_mrad', name: 'MRAD 狙撃銃「天穹」', short: '天穹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 1250000, rarity: 'legendary', minLv: 30,
+    glb: 'sniper_mrad', name: 'MRAD 狙撃銃「天穹」', short: '天穹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1250000, rarity: 'legendary', minLv: 30,
     caliber: '8.4', mag: 10, rpm: 70, modes: ['bolt'], cycle: 0.8, recoil: 2.6, spread: 0.0011, adsZoom: 4.6, ergo: 40, model: 'sniper', scope: true,
     reloadTime: 3.0, sound: 'sniper',
     color: '#4a4436', desc: 'モジュラー式シャーシの最高級ボルトアクション狙撃銃。10発マガジンと高速ボルトで、.338を立て続けに撃ち込める。【伝説】',
@@ -228,7 +228,7 @@ export const ITEMS = {
   },
   w_hisame: {
     glb: 'sniper_mk22',     // weapon-models.js variant (MK22 chassis on the sniper kind)
-    name: 'MK22「氷雨」狙撃銃', short: '氷雨', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 310000,
+    name: 'MK22「氷雨」狙撃銃', short: '氷雨', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 310000,
     caliber: '8.4', mag: 8, rpm: 110, modes: ['semi'], recoil: 2.9, spread: 0.0016, adsZoom: 4.4, ergo: 30, model: 'sniper', scope: true,
     reloadTime: 3.6, sound: 'sniper', noTrade: true, bossOnly: true,
     color: '#c8ccd0', desc: '狙撃手「氷雨」の白い半自動狙撃銃。改造により.338ラプアマグナムをボルト操作なしで連射できる。【ボス限定】',

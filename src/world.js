@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IndoorLights } from './indoor-lights.js';
 import { createNoise2D, mulberry32 } from './noise.js';
 import { terrainH, onTerrain, HILLS, RAVINE, WATER_Y, setTerrainProfile } from './terrain.js';
 import { buildFacility, facilityHeight } from './maps/facility.js';   // second map (src/maps/facility.js)
@@ -139,6 +140,7 @@ export class World {
     else this.buildLayout();
     addCover(this);   // jersey barriers, sandbags, wrecks... (src/cover.js)
     this.flush();
+    this.indoorLights = new IndoorLights(this);   // ceiling lamps in roofed rooms + a light pool near the camera
     this.sceneObjs = scene.children.filter((o) => !before.has(o));
   }
 
@@ -200,6 +202,7 @@ export class World {
     this.wall('z', x1, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops.e || []);
     if (floor) this.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, floorMat, { collide: y0 > 0.1 });
     if (roof) this.B(x0 - 0.3, y0 + h, z0 - 0.3, x1 + 0.3, y0 + h + roofT, z1 + 0.3, roofMat || mat);
+    if (roof && mat !== 'tarp') (this.rooms ||= []).push({ x0, z0, x1, z1, y0, h });   // ceiling lamps (indoor-lights.js)
   }
 
   /** Stairs climbing in +dir. dir: 'n','s','e','w'. Starts at (x,z) bottom, width w, total rise. */
@@ -837,5 +840,6 @@ export class World {
     sl.position.copy(focus).addScaledVector(this.sunDir, 100);
     if (this.beacon) this.beacon.material.opacity = (Math.sin(t * 3) > 0.3) ? 1 : 0.15;
     this.rt?.update(dt);   // map runtime (facility: power, shutter, heli)
+    this.indoorLights?.update(dt, focus);
   }
 }
