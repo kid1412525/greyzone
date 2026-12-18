@@ -24,6 +24,14 @@ export function installTabGuard(game) {
   window.addEventListener('beforeunload', (e) => {
     if (game.state === 'raid' || game.state === 'dying') { e.preventDefault(); e.returnValue = ''; }
   });
+  // Keyboard Lock also captures Esc, so in full screen a short Esc press reaches the page and no longer releases the
+  // pointer lock — the pause menu (shown on lock loss) never opened. Release the lock ourselves, like the browser does
+  // outside full screen. Handlers that consumed Esc (inventory, tutorial, dialogs…) run first and win.
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.defaultPrevented || e.repeat || !document.fullscreenElement || !document.pointerLockElement) return;
+    if (game.state !== 'raid' || game.inv?.isOpen) return;
+    document.exitPointerLock();
+  });
   document.addEventListener('fullscreenchange', () => {
     try {
       if (document.fullscreenElement) navigator.keyboard?.lock?.(LOCK_KEYS).catch(() => {});   // every key but the Windows / ⌘ key (Ctrl+1..9 tab switch, Ctrl+W/T/N…) goes to the game; Win+◯ stays with the OS; Esc → browser exits fullscreen only on a long press
