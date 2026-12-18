@@ -69,8 +69,28 @@ export const FACILITIES = [
       { money: 220000, items: [['l_docs', 1], ['l_circuit', 2], ['l_radio', 1]], req: { gen: 2 }, time: 300, eff: '返却率 90% · 保険料 6%' },
     ],
   },
+  {
+    id: 'repair', name: '修理台', en: 'REPAIR BENCH', glyph: 'repair',
+    desc: 'ボディアーマー・ヘルメットを拠点で修理する台。修理キットはマッチ中専用、拠点での修理はここで行う。',
+    levels: [
+      { money: 45000, items: [['l_tools', 1], ['l_bolts', 2]], req: { gen: 1 }, time: 40, eff: '倉庫で防具を修理できる（修理で最大耐久 −10%）' },
+      { money: 140000, items: [['l_tools', 2], ['l_tape', 2], ['l_wire', 1]], req: { gen: 2 }, time: 240, eff: '修理費 −30% · 最大耐久の減少 −6%' },
+      { money: 320000, items: [['l_tools', 3], ['l_circuit', 2]], req: { gen: 2, bench: 2 }, time: 480, eff: '修理費 −50% · 最大耐久の減少 −3%' },
+    ],
+  },
+  {
+    id: 'gym', name: 'トレーニング室', en: 'GYM', glyph: 'gym',
+    desc: '筋力を鍛える設備。重いアーマー・ヘルメット・バックパックによる移動速度低下を受けにくくなる。',
+    levels: [
+      { money: 60000, items: [['l_bolts', 3], ['l_tape', 1]], req: {}, time: 60, eff: '装備による移動速度低下 −20%' },
+      { money: 180000, items: [['l_bolts', 4], ['l_battery', 1], ['l_tape', 2]], req: { gen: 1 }, time: 300, eff: '装備による移動速度低下 −40%' },
+      { money: 420000, items: [['l_tools', 2], ['l_battery', 2], ['l_fuel', 1]], req: { gen: 2 }, time: 600, eff: '装備による移動速度低下 −60%' },
+    ],
+  },
 ];
 export const FAC = Object.fromEntries(FACILITIES.map((f) => [f.id, f]));
+/** トレーニング室: share of gear movement penalties that is ignored. */
+export const gymRelief = (p) => [0, 0.2, 0.4, 0.6][baseLevel(p, 'gym')] || 0;
 
 /** Workbench recipes. lv = workbench level required; req = extra facility requirements. time in minutes. */
 export const RECIPES = [

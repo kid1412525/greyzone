@@ -1,4 +1,5 @@
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
+import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL } from './combat.js';
@@ -52,6 +53,7 @@ export class Player {
   }
 
   spawn(x, z, yaw) {
+    this._gym = null;   // re-read the トレーニング室 level each raid
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0;
     this.health = new Health();
@@ -476,8 +478,10 @@ export class Player {
     if (melee) speed *= sprint ? 1.3 : 1.2;   // knife out: noticeably faster (sprint 5.7 → 7.4 m/s)
     speed *= stanceSpeed(this);   // prone crawl / stance transition (stance.js)
     const bp = g.profile.equip.backpack;   // heavy frame packs also slow you down
-    let armorSpeed = (this.armor ? (ITEMS[this.armor.id].speed || 0) : 0) + (bp ? (ITEMS[bp.id].speed || 0) : 0);
+    const hm = g.profile.equip.helmet;
+    let armorSpeed = (this.armor ? (ITEMS[this.armor.id].speed || 0) : 0) + (bp ? (ITEMS[bp.id].speed || 0) : 0) + (hm ? (ITEMS[hm.id].speed || 0) : 0);
     if (armorSpeed < 0 && fxUnburdened(this)) armorSpeed = 0;   // 軽身 drug: gear penalties suppressed (med-fx.js)
+    if (armorSpeed < 0) armorSpeed *= 1 - (this._gym ??= gymRelief(g.profile));   // トレーニング室 (base.js): gear penalties reduced
     speed *= (1 + armorSpeed) * (1 - legPen * 0.4);
     const tv = wish.multiplyScalar(speed);
     const accel = this.grounded ? 12 : 2;

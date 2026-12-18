@@ -22,6 +22,8 @@ const GLYPH = {
   bench: '<path d="M3 14h26M6 14v13M26 14v13M8 14l3-8 5 3M18 10l7-5 2 3-6 4"/>',
   fund: '<rect x="5" y="4" width="22" height="16"/><path d="M9 26h14M16 20v6M10 15l4-4 3 3 5-5"/>',
   intel: '<path d="M16 29V13M10 29l6-16 6 16M9 9a9 9 0 0 1 14 0M5 5a14 14 0 0 1 22 0"/><circle cx="16" cy="12" r="1.6"/>',
+  repair: '<path d="M20 4a6 6 0 0 0-5 8L5 22l5 5 10-10a6 6 0 0 0 8-5l-4 2-3-3 2-4z"/>',
+  gym: '<path d="M4 16h24M7 10v12M11 8v16M21 8v16M25 10v12"/>',
 };
 const glyph = (k) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${GLYPH[k] || ''}</svg>`;
 

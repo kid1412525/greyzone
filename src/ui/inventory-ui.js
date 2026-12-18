@@ -33,7 +33,7 @@ import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStas
 import { installBox } from '../stash-box.js';
 import { prefs } from '../settings.js';
 import { openQuickMod, closeQuickMod } from './quick-mod.js';   // 簡易改造   // stash tab rail (倉庫タブ)
-import { repairQuote, repairItem, capOf, kitFits, kitQuote, kitRepair } from '../repair.js';   // armor repair 修理
+import { repairQuote, repairItem, capOf, kitFits, kitQuote, kitRepair, benchLv } from '../repair.js';   // armor repair 修理
 import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
 
 // ------------------------------------------------------------
@@ -1022,7 +1022,7 @@ export class InventoryUI {
         return { kind: 'loadinto', target: occ, valid: (occ.loaded || 0) < wstats(occ).mag || occ.ammoType !== it.id, rect, label: '装填 LOAD' };
       }
       if (occ && def(it).type === 'mod' && def(occ).type === 'weapon') return { kind: 'modinto', target: occ, valid: modFits(occ, it), rect, label: '装着 ATTACH' };
-      if (occ && def(it).type === 'repairkit' && kitFits(it, occ)) return { kind: 'repairinto', target: occ, valid: !!kitQuote(it, occ), rect, label: '修理 REPAIR' };
+      if (occ && this.mode === 'raid' && def(it).type === 'repairkit' && kitFits(it, occ)) return { kind: 'repairinto', target: occ, valid: !!kitQuote(it, occ), rect, label: '修理 REPAIR' };
       if (slotAccepts(slot, it)) {
         if (!occ) return { kind: 'slot', slot, valid: true, rect };
         return { kind: 'swap', slot, valid: this.canSwap(occ, slot), rect, label: '交換 SWAP' };
@@ -1056,7 +1056,7 @@ export class InventoryUI {
         return { kind: 'into', target: under, valid: ok, rect: urect, label: ud.type === 'case' ? 'ケースへ INTO CASE' : ud.type === 'box' ? 'ボックスへ INTO BOX' : 'バッグへ INTO BAG' };
       }
       if (ud.type === 'weapon' && def(it).type === 'mod') return { kind: 'modinto', target: under, valid: modFits(under, it), rect: urect, label: '装着 ATTACH' };
-      if (def(it).type === 'repairkit' && kitFits(it, under)) return { kind: 'repairinto', target: under, valid: !!kitQuote(it, under), rect: urect, label: '修理 REPAIR' };
+      if (this.mode === 'raid' && def(it).type === 'repairkit' && kitFits(it, under)) return { kind: 'repairinto', target: under, valid: !!kitQuote(it, under), rect: urect, label: '修理 REPAIR' };
       if (ud.type === 'weapon' && def(it).type === 'ammo' && def(it).caliber === ud.caliber) {
         return { kind: 'loadinto', target: under, valid: (under.loaded || 0) < ud.mag || under.ammoType !== it.id, rect: urect, label: '装填 LOAD' };
       }
@@ -2171,10 +2171,11 @@ export class InventoryUI {
     if (d.stack && it.count > 1 && loc?.grid) add('分割', 'SPLIT', () => this.splitStack(it), { value: `${Math.floor(it.count / 2)}` });
     if (this.mode === 'stash' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(noLoad(it), this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
     if (this.mode === 'stash') {   // armor repair (src/repair.js): costs money, lowers the max durability a little
-      const q = repairQuote(it);
-      if (q) add(`修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
+      const bl = benchLv(this.profile), q = repairQuote(it, bl || 1);   // 修理台 (base.js) required
+      if (q && bl) add(`修理台で修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
+      else if (q) add('修理（拠点に修理台が必要）', 'REPAIR', null, { disabled: true });
     }
-    {   // field repair kit (carried; lobby: stash too)
+    if (this.mode === 'raid') {   // field repair kit: raid only
       const kit = loc && !this.isLoot(loc.grid) ? this.findKit(it) : null, kq = kit && kitQuote(kit, it);
       if (kq) add(`修理キットで修理 → ${Math.round(kq.to)}/${kq.cap - kq.loss}`, 'REPAIR KIT', () => this.applyKit(kit, it), { value: `残り ${Math.round(kit.uses)}` });
     }

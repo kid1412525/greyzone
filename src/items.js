@@ -215,8 +215,8 @@ export const ITEMS = {
   },
 
   // ---- repair kits (src/repair.js kitRepair): drag onto armor / helmet, or right-click the armor → 修理キットで修理. it.uses = points left
-  rk_armor: { name: 'アーマー修理キット', short: '修理A', type: 'repairkit', kit: 'armor', uses: 150, w: 2, h: 1, price: 52000, color: '#4a4a3a', desc: 'ボディアーマー（防弾リグ含む）用の修理キット。合計150ポイント分の耐久を直せる。マッチ中でも使えるが、トレーダーでの修理より最大耐久が少し多く減る。' },
-  rk_helmet: { name: 'ヘルメット修理キット', short: '修理H', type: 'repairkit', kit: 'helmet', uses: 80, w: 1, h: 1, price: 28000, color: '#3d4a5a', desc: 'ヘルメット用の修理キット。合計80ポイント分の耐久を直せる。マッチ中でも使えるが、トレーダーでの修理より最大耐久が少し多く減る。' },
+  rk_armor: { name: 'アーマー修理キット', short: '修理A', type: 'repairkit', kit: 'armor', uses: 150, w: 2, h: 1, price: 52000, color: '#4a4a3a', desc: 'ボディアーマー用の修理キット。合計150ポイント分の耐久を直せる。マッチ中専用（拠点での修理は修理台で行う）。修理台より最大耐久が多く減る。' },
+  rk_helmet: { name: 'ヘルメット修理キット', short: '修理H', type: 'repairkit', kit: 'helmet', uses: 80, w: 1, h: 1, price: 28000, color: '#3d4a5a', desc: 'ヘルメット用の修理キット。合計80ポイント分の耐久を直せる。マッチ中専用（拠点での修理は修理台で行う）。修理台より最大耐久が多く減る。' },
 
   // boss signature weapons (src/boss-roster.js): only carried by their boss, never sold by traders
   w_kongo: {
