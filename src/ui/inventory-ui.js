@@ -1241,9 +1241,11 @@ export class InventoryUI {
     return false;
   }
 
-  /** During a raid, bags and rigs (even full ones) may be packed into a backpack (unpacked to the stash after the raid). */
+  /** During a raid, bags and rigs (even full ones) may be packed into a backpack, and rigs into a rig (unpacked to the stash after the raid). */
   raidBagNest(kind, it) {
-    return this.mode === 'raid' && kind === 'backpack' && ['backpack', 'rig'].includes(def(it).type);
+    if (this.mode !== 'raid') return false;
+    const t = def(it).type;
+    return (kind === 'backpack' && (t === 'backpack' || t === 'rig')) || (kind === 'rig' && t === 'rig');   // raid: rig-in-rig too (stored rig = 2×1, needs a pouch that big)
   }
 
   /** Why `it` may not go into `grid` (nesting rule), or null. */
