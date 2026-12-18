@@ -97,10 +97,10 @@ export class HUD {
   progress(label, dur) { this.progT = { label, dur, t: 0 }; this.el.progL.textContent = label; }
 
   weaponChanged(it) {
-    if (!it) { this.el.wname.textContent = '素手'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; this.el.wmode.textContent = ''; return; }
+    if (!it) { this.el.wname.textContent = '素手'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; this.el.wmode.textContent = ''; this._wmodeH = null; return; }
     const d = wstats(it);
     this.el.wname.textContent = d.short || d.name;
-    if (d.cls === 'melee') { this.el.wmode.textContent = d.chop ? '左:斬撃 · 右:叩き割り' : '左:斬撃 · 右:刺突'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; return; }
+    if (d.cls === 'melee') { this.el.wmode.textContent = d.chop ? '左:斬撃 · 右:叩き割り' : '左:斬撃 · 右:刺突'; this._wmodeH = null; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; return; }
     { const am = ITEMS[it.ammoType]; const h = `${MODE[it.mode || d.modes[0]]} · ${am ? `<span class="h-lvname" style="--lv:${tierColor(it.ammoType)}"><i class="h-lvchip">Lv${ammoLv(it.ammoType)}</i>${am.short || am.name}</span>` : ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`; if (h !== this._wmodeH) { this._wmodeH = h; this.el.wmode.innerHTML = h; }; }   // ammo name in its level colour
   }
 
