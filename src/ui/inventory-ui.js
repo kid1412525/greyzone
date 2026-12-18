@@ -207,7 +207,8 @@ export function tooltipHTML(it, { sell = false } = {}) {
       if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
       break;
     case 'med':
-      if (d.heal) R('回復量', 'HP POOL', `${Math.round(it.uses)} / ${d.uses}`);
+      if (d.healPool) { R('修復回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`); R('回復量', 'HP POOL', `${Math.round(it.pool ?? d.healPool)} / ${d.healPool}`); }
+      else if (d.heal) R('回復量', 'HP POOL', `${Math.round(it.uses)} / ${d.uses}`);
       else if (d.uses > 1) R('使用回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`);
       R('効果', 'EFFECT', [d.heal && '体力回復', d.stopBleed && '止血', d.restore && '部位修復', d.painkiller && `鎮痛 ${d.painkiller}秒`, d.fxText].filter(Boolean).join('・'));
       R('使用時間', 'USE TIME', `${d.useTime}s`);

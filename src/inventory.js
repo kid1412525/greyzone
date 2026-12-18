@@ -24,6 +24,7 @@ export function newItem(id, opts = {}) {
   if (d.stack) it.count = Math.max(1, Math.min(d.stack, opts.count ?? 1));
   if (d.type === 'armor' || d.type === 'helmet' || (d.type === 'rig' && d.maxDur)) it.dur = opts.dur ?? d.maxDur;
   if (d.type === 'med' || d.type === 'key' || d.type === 'repairkit') it.uses = opts.uses ?? d.uses;
+  if (d.healPool) it.pool = opts.pool ?? d.healPool;   // m_surg2: HP pool separate from its restore uses
   if (d.type === 'weapon') { it.loaded = opts.loaded ?? 0; it.ammoType = opts.ammoType ?? defaultAmmo(d.caliber); }
   if (d.type === 'backpack' || d.type === 'rig' || d.type === 'case' || d.type === 'box') it.grid = containerGrid(d);   // case = key case (keycase.js), box = stash box (stash-box.js)
   return it;

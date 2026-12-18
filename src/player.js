@@ -149,10 +149,11 @@ export class Player {
     if (d.id === 'm_band' || item.id === 'm_band') { if (!H.bleeding) { this.toast('出血していない'); return false; } }
     if (item.id === 'm_kit' && !anyDamaged && !H.bleeding) { this.toast('治療の必要がない'); return false; }
     if (item.id === 'm_surg' && !Object.values(H.parts).some((p) => p.hp <= 0)) { this.toast('機能停止した部位がない'); return false; }
+    if (item.id === 'm_surg2' && !Object.values(H.parts).some((p) => p.hp <= 0) && !(anyDamaged && (item.pool ?? 0) >= 1) && !H.bleeding) { this.toast('治療の必要がない'); return false; }
     if (d.fx && !fxCanUse(this, d)) return false;
     this.med = { item, grid, d, t: 0, dur: d.useTime * skillMult(this.game.profile, 'medTime') };   // 応急処置 skill
     this.reload = null;
-    const sfx = { m_band: 'bandage', m_kit: 'medkit', m_surg: 'surgical', m_pain: 'pills' }[item.id] || d.sfx || 'pills';
+    const sfx = { m_band: 'bandage', m_kit: 'medkit', m_surg: 'surgical', m_surg2: 'surgical', m_pain: 'pills' }[item.id] || d.sfx || 'pills';
     this.game.audio.sfx(sfx);
     this.game.hud.progress(d.name + ' 使用中（右クリックで中止）', this.med.dur);
     return true;
@@ -172,6 +173,14 @@ export class Player {
       consume(Math.max(1, Math.round(used)));
       this.toast(`+${Math.round(used)} 回復`, 'good');
     } else if (item.id === 'm_surg') { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}を修復した`, 'good'); } }
+    else if (item.id === 'm_surg2') {   // restore one part + heal from its pool + stop bleeding
+      const msg = [];
+      const p = H.restoreOne(); if (p) msg.push(`${PART_LABEL[p]}を修復`);
+      if ((item.pool ?? 0) >= 1) { const used = H.heal(item.pool); if (used >= 1) { item.pool = Math.max(0, item.pool - used); msg.push(`+${Math.round(used)} 回復`); } }
+      if (H.bleeding) { H.bleeding = false; msg.push('止血'); }
+      if (p) consume(1);
+      this.toast(msg.join('・') || '処置した', 'good');
+    }
     else if (item.id === 'm_pain') { H.painkiller = d.painkiller; consume(1); this.toast('鎮痛剤が効いている', 'good'); }
     else if (d.fx) { const msg = applyMedFX(this, d); consume(1); this.toast(`${d.short || d.name}：${msg}`, 'good'); }
     trackMed(this.game.profile, item);
@@ -289,7 +298,8 @@ export class Player {
     if (H.bleeding) plan.push('m_band', 'm_kit');            // stop the bleeding first
     if (damaged) plan.push('m_kit');                         // then HP first (before painkillers / surgery)
     if (limbPain) plan.push('m_pain');                       // fast relief so you can move / aim
-    if (blacked) plan.push('m_surg');                        // restore destroyed parts
+    if (blacked) plan.push('m_surg', 'm_surg2');             // restore destroyed parts (cheap kit first)
+    if (H.bleeding || damaged) plan.push('m_surg2');          // last resort: the advanced kit also heals / stops bleeding
     plan.push(...fxAutoPlan(this));                          // med-fx.js: sensory debuffs / last-resort cleanse
     if (!plan.length) { this.toast('治療の必要がない'); return; }
     for (const id of plan) {
@@ -546,7 +556,7 @@ export class Player {
       if (input.pressed('melee')) this.switchTo('melee');
       if (input.pressed('med1')) this.quickMed(['m_band', 'm_kit']);
       if (input.pressed('med2') && !this.med && !this.medMenu) this.medMenu = { t: 0, open: false, types: [], sel: 0, vx: 0, vy: 0 };   // tap = auto heal, hold = med wheel
-      if (input.pressed('med3')) this.quickMed(['m_surg']);
+      if (input.pressed('med3')) this.quickMed(['m_surg', 'm_surg2']);
       if (input.pressed('med4')) this.quickMed(['m_pain']);
       if (input.pressed('med5')) quickStim(this);      // [8] stamina drug (med-fx.js)
       if (input.pressed('med6')) quickCleanse(this);   // [9] debuff clearing drug
