@@ -1101,6 +1101,7 @@ export class InventoryUI {
       }
     }
     this.endDrag();
+    if (!t && this.dropOnEmpty(it, x, y)) return;   // released over empty space → throw away (raid: on the ground / lobby: discard)
     if (changed) { this.sfx(sound); this.changed(); }
     else {
       this.sfx(t ? 'uiClick' : 'itemDrop');
@@ -1926,6 +1927,17 @@ export class InventoryUI {
     this.render();
   }
   /** Raid: drop items on the ground at your feet (they form a pile you can pick back up). */
+  /** Drag released outside every panel / window: raid → drop on the ground, lobby → discard (asks first). */
+  dropOnEmpty(it, x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (el && el.closest('.gz-panel, .gz-cwin, .gz-menu, .gz-modal-wrap, [data-grid], [data-slot], [data-sell], button, header, nav')) return false;
+    const from = this.locate(it);
+    if (!from || this.isLoot(from.grid)) return false;   // loot stays in its container
+    if (this.mode === 'raid') { this.dropItems(this.selHas(it) ? this.selItems() : [it]); return true; }
+    if (this.mode === 'stash') { this.discard(it); return true; }
+    return false;
+  }
+
   dropItems(items) {
     let n = 0;
     for (const it of items) {

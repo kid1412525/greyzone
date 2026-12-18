@@ -288,7 +288,7 @@ export class Bot {
       this.yaw = dampAngle(this.yaw, Math.atan2(p.x - this.pos.x, p.z - this.pos.z), 4, 0.25);
     }
     if (this.health.dead) this.die(attacker, part);
-    else if (this.health.total < this.health.max * (1 - this.K.courage * 0.5) && this.state === 'combat' && Math.random() < 0.6) this.seekCover();
+    else if (this.state === 'combat' && !(this.coverCd > 0) && (this.health.total < this.health.max * (1 - this.K.courage * 0.5) ? Math.random() < 0.6 : Math.random() < (this.K.boss ? 0.22 : 0.35))) this.seekCover();   // hit → break line of sight
   }
 
   die(attacker, part) {
@@ -325,18 +325,23 @@ export class Bot {
       const a = Math.random() * Math.PI * 2, r = rand(2, 10);
       const x = this.pos.x + Math.cos(a) * r, z = this.pos.z + Math.sin(a) * r;
       if (!nav.walkable(x, z)) continue;
-      if (phys.los(t.x, t.y, t.z, x, 1.0, z)) continue; // still exposed
-      const d = r + Math.hypot(x - t.x, z - t.z) * -0.15;
+      if (phys.los(t.x, t.y, t.z, x, 1.0, z) || phys.los(t.x, t.y, t.z, x, 0.75, z)) continue; // still exposed when crouched
+      const d = r + Math.hypot(x - t.x, z - t.z) * -0.15 - (phys.los(t.x, t.y, t.z, x, 1.55, z) ? 2 : 0);   // peekable when standing = real cover to fight from
       if (d < bestD) { bestD = d; best = { x, z }; }
     }
     // spots right behind placed cover props (src/cover.js), slightly preferred
     for (const c of coverCandidates(this.mgr.game.world, this.pos.x, this.pos.z, t.x, t.z, 14, this._cc || (this._cc = []))) {
       const r = Math.hypot(c.x - this.pos.x, c.z - this.pos.z);
-      if (r > 14 || !nav.walkable(c.x, c.z) || phys.los(t.x, t.y, t.z, c.x, 1.0, c.z)) continue;
-      const d = r * 0.8 + Math.hypot(c.x - t.x, c.z - t.z) * -0.15 - 1;
+      if (r > 14 || !nav.walkable(c.x, c.z) || phys.los(t.x, t.y, t.z, c.x, 1.0, c.z) || phys.los(t.x, t.y, t.z, c.x, 0.75, c.z)) continue;
+      const d = r * 0.8 + Math.hypot(c.x - t.x, c.z - t.z) * -0.15 - 1 - (phys.los(t.x, t.y, t.z, c.x, 1.55, c.z) ? 2 : 0);
       if (d < bestD) { bestD = d; best = { x: c.x, z: c.z }; }
     }
-    if (best) { this.setState('cover'); if (this.goTo(best.x, best.z)) return true; this.setState('combat'); }
+    if (best) {
+      this.setState('cover'); this.stateT = 0;
+      if (this.goTo(best.x, best.z)) { this.cov = { spot: best, phase: 'move', t: 0, until: rand(9, 15) }; this.coverCd = rand(5, 9); return true; }
+      this.setState('combat');
+    }
+    this.coverCd = 2;   // nothing found: don't search every frame
     return false;
   }
 
@@ -400,7 +405,7 @@ export class Bot {
     this.health.update(dt);
     if (this.health.dead) { this.die(null, this.health.killedPart); return; }
     this.stateT += dt;
-    this.shoutCd -= dt; this.hurtT -= dt; this.reactT -= dt;
+    this.shoutCd -= dt; this.hurtT -= dt; this.reactT -= dt; this.coverCd = (this.coverCd || 0) - dt;
     this.moveDir = null;
 
     // perception (throttled)
@@ -485,6 +490,7 @@ export class Bot {
             if (this.mgr.nav.lineWalkable(this.pos.x, this.pos.z, this.pos.x + Math.sin(a) * 2, this.pos.z + Math.cos(a) * 2)) this.moveDir = { x: Math.sin(a), z: Math.cos(a), speed: 2.6 };
           }
           this.tryShoot(dt, tgt);
+          if (!(this.coverCd > 0) && dist > 10 && Math.random() < dt * (this.K.boss ? 0.08 : 0.12)) this.seekCover();   // mid-range firefight: use cover now and then
         } else {
           // lost sight
           this.fireCd -= dt;
@@ -504,16 +510,34 @@ export class Bot {
         }
         break;
       }
-      case 'cover': {
-        if (this.followPath(dt, 4.2) || this.stateT > 6) {
-          this.wantCrouch = true;
-          if (this.reloadT > 0) this.tryShoot(dt, this.lastSeen || this.pos);
-          else if (this.weapon.loaded < this.wdef.mag) { this.weapon.loaded = 0; this.tryShoot(0, this.lastSeen || this.pos); }
-          // heal-ish breather then re-engage
-          if (this.stateT > rand(3, 6)) { this.wantCrouch = false; this.setState('combat'); }
-        }
+      case 'cover': {   // run to the spot, then hide (crouched, reload) ⇄ peek (stand up and shoot) until the timer ends
+        const C = this.cov || (this.cov = { spot: { x: this.pos.x, z: this.pos.z }, phase: 'move', t: 0, until: 10 });
+        C.t += dt;
         if (this.lastSeen) faceTarget = this.lastSeen;
-        if (this.visible && this.stateT > 1.2) { this.setState('combat'); }
+        if (C.phase === 'move') {
+          if (this.followPath(dt, 4.2) || this.stateT > 6) { C.phase = 'hide'; C.t = 0; C.dur = rand(1.0, 2.2); }
+          else if (tgt && this.stateT > 0.6) this.tryShoot(dt, tgt);   // suppressive fire on the way
+          break;
+        }
+        const L = this.lastSeen, phys = g.phys;
+        // flanked: the enemy can see us even crouched → find another spot (or fight)
+        if (L && this.stateT > 1 && phys.los(L.x, L.y, L.z, this.pos.x, 0.8, this.pos.z) && Math.hypot(L.x - this.pos.x, L.z - this.pos.z) > 4) {
+          this.cov = null; this.coverCd = 0;
+          if (!this.seekCover()) this.setState('combat');
+          break;
+        }
+        if (L && Math.hypot(L.x - this.pos.x, L.z - this.pos.z) < 4) { this.cov = null; this.setState('combat'); break; }   // enemy on top of us
+        if (C.phase === 'hide') {
+          this.wantCrouch = true;
+          if (this.reloadT > 0) this.tryShoot(dt, L || this.pos);
+          else if (this.weapon.loaded < this.wdef.mag * 0.6) { this.weapon.loaded = 0; this.tryShoot(0, L || this.pos); }   // top up while hidden
+          if (C.t > C.dur && this.reloadT <= 0) { C.phase = 'peek'; C.t = 0; C.dur = rand(1.1, 2.4); }
+        } else {   // peek: stand up over / beside the cover and shoot
+          this.wantCrouch = false;
+          if (tgt) this.tryShoot(dt, tgt);
+          if (C.t > C.dur || this.weapon.loaded <= 0) { C.phase = 'hide'; C.t = 0; C.dur = rand(0.9, 2.2); }
+        }
+        if (this.stateT > C.until) { this.wantCrouch = false; this.cov = null; this.setState('combat'); }
         break;
       }
       case 'search': {

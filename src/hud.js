@@ -21,7 +21,7 @@ export class HUD {
       <canvas class="h-compass" width="520" height="44"></canvas>
       <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div></div>
       <div class="h-extracts"></div>
-      <div class="h-dot"></div><div class="h-hit"></div>
+      <div class="h-dot"></div><div class="h-xh"><i></i><i></i><i></i><i></i></div><div class="h-hit"></div>
       <div class="h-dmg"></div>
       <div class="h-prompt"></div>
       <div class="h-radial"></div>
@@ -39,7 +39,7 @@ export class HUD {
     `;
     const q = (s) => root.querySelector(s);
     this.el = {
-      compass: q('.h-compass'), timer: q('.h-timer-v'), extracts: q('.h-extracts'), dot: q('.h-dot'), hit: q('.h-hit'), dmg: q('.h-dmg'),
+      compass: q('.h-compass'), timer: q('.h-timer-v'), extracts: q('.h-extracts'), dot: q('.h-dot'), xh: q('.h-xh'), hit: q('.h-hit'), dmg: q('.h-dmg'),
       prompt: q('.h-prompt'), xcd: q('.h-extract-cd'), prog: q('.h-progress'), progL: q('.h-progress-l'), progB: q('.h-progress-b i'),
       hpNum: q('.h-hp-num'), status: q('.h-status'), stam: q('.h-stam i'), stamWrap: q('.h-stam'),
       wname: q('.h-wname'), ammo: q('.h-ammo b'), reserve: q('.h-ammo span'), wmode: q('.h-wmode'),
@@ -203,6 +203,15 @@ export class HUD {
     const scoped = it && wstats(it).scope && P.adsK > 0.85;
     E.scope.style.display = scoped ? 'block' : 'none';
     E.dot.style.opacity = P.adsK > 0.3 || !g.settings.crosshair ? 0 : 0.9;
+    {   // hip-fire spread crosshair: four ticks at the cone radius (player.spreadNow), eased
+      const show = it && def(it)?.type === 'weapon' && P.adsK < 0.3 && g.settings.crosshair !== false && !P.swing;
+      let s = show ? P.spreadNow() : 0;
+      const pel = show && (ITEMS[it.ammoType]?.pellets || 1) > 1 ? 0.024 : 0;   // shotgun pattern
+      const cam = g.camera, px = (Math.tan(s + pel) / Math.tan((cam.fov * Math.PI / 180) / 2)) * (window.innerHeight / 2);
+      this.xhR = this.xhR == null ? px : this.xhR + (px - this.xhR) * Math.min(1, dt * 14);
+      E.xh.style.opacity = show ? 0.85 * (1 - P.adsK / 0.3) : 0;
+      E.xh.style.setProperty('--r', `${Math.max(6, this.xhR).toFixed(1)}px`);
+    }
     this.hintT -= dt;
     E.hint.style.opacity = this.hintT > 0 ? Math.min(1, this.hintT) * 0.8 : 0;
     return scoped;
