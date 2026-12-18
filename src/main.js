@@ -351,6 +351,7 @@ class Game {
     this.startUids = new Set();
     for (const it of this.allCarried()) this.startUids.add(it.uid);
     this.startValue = P.carriedValue();
+    cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     tasksRaidStart(this);   // tasks / XP / skills tracking
     metaRaidStart(this);   // season stats + weapon mastery
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby

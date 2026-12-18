@@ -528,6 +528,35 @@ export class InventoryUI {
     return Math.round(clamp(c, 34, 54));
   }
 
+
+  /** In-raid 今回の収支: a rise counts up (easing out, "+₵" pop) like the lobby funds (hideout.js tickMoney); a drop is instant. */
+  tickProfit() {
+    const target = this._profitTarget;
+    const el = () => this.root.querySelector('[data-profit]');
+    const set = (v) => { const b = el(); if (!b) return; const r = Math.round(v); b.textContent = `${r >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r))}`; b.className = r >= 0 ? 'gz-pos' : 'gz-neg'; };
+    if (target == null) { cancelAnimationFrame(this._profitRaf); this._profitRaf = 0; this._profitShown = null; this._profitTo = null; return; }
+    const from = this._profitShown;
+    if (from == null || target <= from) { cancelAnimationFrame(this._profitRaf); this._profitRaf = 0; this._profitTo = null; this._profitShown = target; set(target); return; }
+    if (this._profitTo === target && this._profitRaf) { set(this._profitShown); el()?.parentElement.classList.add('gz-counting'); return; }   // re-rendered mid count
+    cancelAnimationFrame(this._profitRaf);
+    const start = from, diff = target - start, t0 = performance.now();
+    const dur = Math.min(2200, 650 + Math.log10(1 + diff) * 230);
+    this._profitTo = target;
+    const box = el()?.parentElement;
+    if (box) {
+      box.classList.add('gz-counting');
+      const pop = document.createElement('i'); pop.className = 'gz-money-pop'; pop.textContent = `+₵ ${fmt(diff)}`;
+      box.appendChild(pop); setTimeout(() => pop.remove(), 1800);
+    }
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      this._profitShown = start + diff * e; set(this._profitShown);
+      if (k < 1) this._profitRaf = requestAnimationFrame(step);
+      else { this._profitShown = target; this._profitRaf = 0; this._profitTo = null; el()?.parentElement.classList.remove('gz-counting'); }
+    };
+    this._profitRaf = requestAnimationFrame(step);
+  }
+
   render() {
     if (!this._open) return;
     const p = this.profile;
@@ -575,7 +604,7 @@ export class InventoryUI {
       html = `<div class="gz-inv gz-inv-raid${this._enter ? ' gz-enter' : ''}" style="--cell:${this.cell}px">
         <div class="gz-inv-top">
           <div class="gz-inv-title"><b>インベントリ</b><em>INVENTORY</em></div>
-          <div class="gz-inv-metas">${(() => { const pr = this.opts.getRaidProfit?.(); return pr == null ? '' : `<div class="gz-inv-meta"><span>今回の収支<em>RAID PROFIT</em></span><b class="${pr >= 0 ? 'gz-pos' : 'gz-neg'}">${pr >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(pr))}</b></div>`; })()}
+          <div class="gz-inv-metas">${(() => { const pr = this.opts.getRaidProfit?.(); this._profitTarget = pr; if (pr == null) return ''; const v = this._profitShown ?? pr; return `<div class="gz-inv-meta gz-inv-profit" data-profit-box><span>今回の収支<em>RAID PROFIT</em></span><b data-profit class="${v >= 0 ? 'gz-pos' : 'gz-neg'}">${v >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(Math.round(v)))}</b></div>`; })()}
           <div class="gz-inv-meta"><span>所持品価値<em>CARRIED VALUE</em></span><b>₵ ${fmt(p.carriedValue())}</b></div></div>
         </div>
         <div class="gz-inv-cols">
@@ -605,6 +634,7 @@ export class InventoryUI {
       </div>`;
     }
     this.root.innerHTML = html;
+    this.tickProfit();   // 今回の収支: a rise counts up like the lobby funds
     renderCaseWin(this);   // opened case / bag window (case-view.js)
     applyStashView(this);   // stash filter / search marks (stash-tools.js)
     this._enter = false;

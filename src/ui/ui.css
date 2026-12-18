@@ -2211,3 +2211,5 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-rl-tier { font-style: normal; font-size: 10px; padding: 0 5px; margin-left: 4px; }
 .gz-rl-t-kimitsu { color: #f0e6ff; background: #7a45b8; } .gz-rl-t-gokuhi { color: #1a0606; background: #e0503a; }
 .gz-res-stat b.gz-counting, .gz-res-ledger b.gz-counting { color: #9fe07a; text-shadow: 0 0 12px rgba(143, 191, 95, .55); }
+.gz-inv-profit { position: relative; }
+.gz-inv-profit.gz-counting b { color: #9fe07a; text-shadow: 0 0 12px rgba(143, 191, 95, .55); }
