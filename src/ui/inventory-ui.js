@@ -889,6 +889,7 @@ export class InventoryUI {
     const info = this.uidMap.get(el.dataset.uid);
     if (!info || info.hidden) return;
     if (this.mode === 'raid' && def(info.item).type === 'med') this.useMed(info.item, true);
+    else if (this.mode === 'raid' && def(info.item).type === 'repairkit') this.useKit(info.item);   // 修理キット: fix the most worn fitting gear
     else if (def(info.item).type === 'weapon') this.quickLoad(info.item);
     else if (openBoxTab(this, info.item, toast)) { /* stash box → its tab (stash-tabs.js) */ }
     else if (canOpenInfo(info) && !this.lobbyBag(info.item)) openContainer(this, info.item);   // key case / stored bag → floating window (lobby: bags / rigs never open)
@@ -2151,6 +2152,23 @@ export class InventoryUI {
     this.changed();
     return true;
   }
+  /** Gear a kit can fix right now: equipped first, then carried; most worn first. */
+  kitTargets(kit) {
+    const p = this.profile, out = [], seen = new Set();
+    const push = (it) => { if (!it || seen.has(it.uid)) return; seen.add(it.uid); const q = kitQuote(kit, it); if (q) out.push({ it, q, eq: out.length }); };
+    for (const s of ['armor', 'helmet', 'rig']) push(p.equip[s]);
+    const n = out.length;
+    const walk = (g) => { if (!g) return; for (const it of g.items) { push(it); if (it.grid) walk(it.grid); } };
+    for (const g of p.carryGrids()) walk(g);
+    const worn = (o) => capOf(o.it) - o.it.dur;
+    return [...out.slice(0, n).sort((a, b) => worn(b) - worn(a)), ...out.slice(n).sort((a, b) => worn(b) - worn(a))];
+  }
+  /** Double-click / USE on a kit: repair the best target (equipped, most worn). */
+  useKit(kit) {
+    const t = this.kitTargets(kit)[0];
+    if (!t) { this.sfx('uiClick'); toast(def(kit).kit === 'helmet' ? '修理できるヘルメットがない' : '修理できるアーマー・リグがない', 'info'); return false; }
+    return this.applyKit(kit, t.it);
+  }
   /** A usable repair kit for `it` among what you can reach (carried; lobby: stash too). Smallest remainder first. */
   findKit(it) {
     const p = this.profile;
@@ -2209,6 +2227,11 @@ export class InventoryUI {
       const bl = benchLv(this.profile), q = repairQuote(it, bl || 1);   // 修理台 (base.js) required
       if (q && bl) add(`修理台で修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
       else if (q) add('修理（拠点に修理台が必要）', 'REPAIR', null, { disabled: true });
+    }
+    if (this.mode === 'raid' && d.type === 'repairkit') {   // right-click a kit: pick what to fix
+      const ts = this.kitTargets(it);
+      if (!ts.length) add(d.kit === 'helmet' ? '修理できるヘルメットがない' : '修理できるアーマー・リグがない', 'REPAIR', null, { disabled: true });
+      for (const t of ts.slice(0, 6)) add(`修理: ${def(t.it).short || def(t.it).name}${t.eq < 3 && Object.values(this.profile.equip).includes(t.it) ? '（装備中）' : ''} → ${Math.round(t.q.to)}/${t.q.cap - t.q.loss}`, 'REPAIR', () => this.applyKit(it, t.it), { value: `${Math.round(t.it.dur)}/${capOf(t.it)}` });
     }
     if (this.mode === 'raid') {   // field repair kit: raid only
       const kit = loc && !this.isLoot(loc.grid) ? this.findKit(it) : null, kq = kit && kitQuote(kit, it);
