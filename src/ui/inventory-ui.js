@@ -575,12 +575,12 @@ export class InventoryUI {
           <div class="gz-inv-meta"><span>所持品価値<em>CARRIED VALUE</em></span><b>₵ ${fmt(p.carriedValue())}</b></div></div>
         </div>
         <div class="gz-inv-cols">
-          <div class="gz-col gz-col-a">
+          <div class="gz-col gz-col-a" data-scroll="rcola">
             ${panel('身体状態', 'VITALS', `<div data-health>${healthHTML(this.getHealth())}</div>`, { cls: 'gz-panel-health' })}
             ${panel('装備', 'EQUIPMENT', equipHTML())}
           </div>
-          <div class="gz-col gz-col-b">${carryHTML()}</div>
-          <div class="gz-col gz-col-c">${lootPanel}</div>
+          <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
+          <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
         </div>
         <div class="gz-inv-foot">Tab / Esc で閉じる ・ F / Shift+クリックで素早く移動 ・ Ctrl+クリック／ドラッグで複数選択 ・ R で回転 ・ ダブルクリック: 医薬品を使用／武器に装填／ケースを開く ・ パーツや弾は武器へドラッグ</div>
       </div>`;
