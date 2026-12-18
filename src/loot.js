@@ -149,6 +149,41 @@ export class LootContainers {
 
   reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.opened = false; setOpened(c.model, false, true); } }
 
+  /** 機密 / 極秘: extra low containers on clear floor next to the map's own spots (buildings untouched, no collision). */
+  addExtras(phys, share, rnd = Math.random) {
+    this.clearExtras();
+    const base = this.list.filter((c) => !c.extra);
+    const want = Math.round(base.length * share);
+    const TYPES = [['jacket', 3], ['toolbox', 2], ['medcase', 1.5], ['weaponbox', 1]];
+    const tot = TYPES.reduce((s, t) => s + t[1], 0);
+    const pickType = () => { let r = rnd() * tot; for (const t of TYPES) if ((r -= t[1]) < 0) return t[0]; return 'jacket'; };
+    const taken = this.list.map((c) => c.pos);
+    let tries = 0;
+    while (this.list.length - base.length < want && tries++ < want * 25) {
+      const src = base[Math.floor(rnd() * base.length)];
+      const y = src.model.position.y;
+      const a = rnd() * Math.PI * 2, d = 0.9 + rnd() * 1.6;
+      const x = src.model.position.x + Math.cos(a) * d, z = src.model.position.z + Math.sin(a) * d;
+      if (!phys.free(x, z, 0.5, y + 0.05, y + 1.7)) continue;   // nothing in the way (walls, shelves, props)
+      if (Math.abs(phys.groundAt(x, z, 0.3, y + 0.3) - y) > 0.12) continue;   // same floor under it (no ledges / holes)
+      if (taken.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.1 * 1.1 && Math.abs(p.y - y) < 1.5)) continue;
+      const type = pickType(), rot = rnd() * Math.PI * 2;
+      const g = model(type);
+      g.position.set(x, y, z); g.rotation.y = rot;
+      this.group.add(g);
+      const h = SIZE[type][1];
+      const c = { kind: 'container', type, table: type, title: LOOT_TABLES[type].name, pos: new THREE.Vector3(x, y + h * 0.6, z),
+        grid: null, revealed: null, searchTime: 1, model: g, extra: true };
+      this.list.push(c); taken.push(c.pos);
+    }
+    return this.list.length - base.length;
+  }
+
+  clearExtras() {
+    for (const c of this.list) if (c.extra) this.group.remove(c.model);   // geometry / materials are shared (BOX, mats())
+    this.list = this.list.filter((c) => !c.extra);
+  }
+
   prepare(c) {
     if (!c.grid) { c.grid = generateLoot(c.table || c.type); c.revealed = new Set(); }
     if (!c.opened) { c.opened = true; setOpened(c.model, true); }   // lid up / door open / drawers out once searched

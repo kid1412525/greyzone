@@ -343,6 +343,7 @@ class Game {
     { const want = this.scavRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
       setRaidTier(P.carriedValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     this.hud.setRaidTier?.(raidTier());
+    { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
     if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
     this.bots.populate(this.world, sp);
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
