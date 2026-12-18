@@ -342,6 +342,7 @@ export class Player {
     if (d.cls === 'melee') return;
     const prof = this.game.profile;
     let types = supplyAmmoTypes(prof, d.caliber, this.game);
+    const wasEmpty = (it.loaded || 0) === 0;   // empty reload: bolt release / slide drop at the end (weapons.js)
     if (forced && !types.includes(forced)) forced = null;
     if (it.loaded >= d.mag && (!forced || forced === it.ammoType)) return;
     if (!types.length) { this.toast(noAmmoMsg(prof, d.caliber, this.game) || '対応する弾薬がない', 'warn'); this.game.audio.sfx('empty_click'); return; }
@@ -355,7 +356,7 @@ export class Player {
     }
     it.ammoType = type;
     const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
-    this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0 };
+    this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty };
     this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
     this.game.audio.sfx('reload_start');
   }
@@ -638,7 +639,7 @@ export class Player {
           const k = R.t / R.dur;
           if (R.sfx === 0 && k > 0.2) { R.sfx = 1; g.audio.sfx('mag_out'); }
           if (R.sfx === 1 && k > 0.62) { R.sfx = 2; g.audio.sfx('mag_in'); }
-          if (R.sfx === 2 && k > 0.85) { R.sfx = 3; if (it.loaded === 0 || d.cls === 'pistol') g.audio.sfx('reload_end'); }
+          if (R.sfx === 2 && k > 0.85) { R.sfx = 3; if (R.empty || d.cls === 'pistol') g.audio.sfx('reload_end'); }
           if (R.t >= R.dur) {
             const n = takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
             it.loaded += n;
@@ -682,7 +683,7 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, reload: this.reload ? Math.min(1, this.reload.t / this.reload.dur) : (this.med ? 0.5 : -1), reloadPhase: this.reload?.phase,
+      mdx: m.dx, mdy: m.dy, reload: this.reload ? Math.min(1, this.reload.t / this.reload.dur) : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med,
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });

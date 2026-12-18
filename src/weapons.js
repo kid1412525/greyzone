@@ -651,6 +651,125 @@ function dressArms(vm) {
   }
 }
 
+// ---- reload choreography ---------------------------------------------------------------------------
+// s.reload = 0..1 of the whole reload (tube shotguns: 0..1 per shell, s.reloadPhase set). Sound cues in
+// player.js: mag_out 0.20, mag_in 0.62, reload_end 0.85 (empty / pistols) — the key frames line up with them.
+const _sm = (t) => t * t * (3 - 2 * t);
+const seg = (m, a, b) => _sm(clamp((m - a) / (b - a), 0, 1));
+const outQ = (t) => 1 - (1 - t) * (1 - t);
+const _v3 = new THREE.Vector3();
+/** Short spring "jolts" (mag seated, slide dropped, shell pushed in): position y / pitch / roll. */
+function jolt(vm, y, p, r = 0) { vm.jyv = (vm.jyv || 0) + y; vm.jpv = (vm.jpv || 0) + p; vm.jrv = (vm.jrv || 0) + r; }
+function reloadPose(vm, s, pos, rx, ry, rz) {
+  const G = vm.gun, A = vm.arms, dt = s.dt, kind = vm.kind;
+  // springs
+  for (const [x, v, k, c] of [['jy', 'jyv', 420, 26], ['jp', 'jpv', 380, 22], ['jr', 'jrv', 300, 20]]) {
+    vm[v] = (vm[v] || 0) + (-(vm[x] || 0) * k - (vm[v] || 0) * c) * dt; vm[x] = (vm[x] || 0) + vm[v] * dt;
+  }
+  pos.y += vm.jy; rx += vm.jp; rz += vm.jr;
+  // using a med: gun lowered and rolled away (no magazine games)
+  vm.medK = damp(vm.medK || 0, s.med && s.reload < 0 ? 1 : 0, 9, dt);
+  if (vm.medK > 0.001) { const k = vm.medK; rz += k * 0.55; rx += k * 0.3; pos.y -= k * 0.09; pos.x -= k * 0.02; pos.z += k * 0.03; }
+  const pm = vm._rlPrev ?? -1, m = s.reload;
+  vm._rlPrev = m;
+  const tube = s.reloadPhase != null;
+  vm.tubeK = damp(vm.tubeK || 0, tube && m >= 0 ? 1 : 0, 10, dt);   // tube shotguns hold the loading pose between shells
+  if (m < 0) {
+    if (vm.tubeK > 0.001) { rz += vm.tubeK * 0.7; rx += vm.tubeK * 0.12; pos.x -= vm.tubeK * 0.05; pos.y += vm.tubeK * 0.01; }
+    G.mag.position.copy(vm.magBase); G.mag.rotation.x = vm.magRotX; G.mag.visible = true;
+    if (A.magHand) { A.magHand.visible = false; A.leftHand.visible = true; }
+    A.left.position.lerp(A.leftBase, 1 - Math.exp(-(s.med ? 6 : 20) * dt));
+    if (vm.medK > 0.01) A.left.position.y = A.leftBase.y - vm.medK * 0.18;
+    return [rx, ry, rz];
+  }
+  const cross = (a) => pm >= 0 && pm < a && m >= a;
+  const lh = _v3.set(0, 0, 0);   // left-arm offset from its rest
+  if (tube) {
+    // shell by shell: gun rolled to show the loading port, hand dips to the belt, thumbs the shell in
+    const k = vm.tubeK;
+    rz += k * 0.7; rx += k * 0.12; pos.x -= k * 0.05; pos.y += k * 0.01;
+    if (m < pm || (pm < 0 && m > 0)) jolt(vm, 0.05, 0.35, -0.25);   // shell went in (also the first frame)
+    const down = seg(m, 0, 0.35) - seg(m, 0.4, 0.75);
+    const push = seg(m, 0.78, 0.95);
+    lh.set(0.02 - 0.04 * down, -0.13 * down - 0.02 * (1 - down), 0.24 * seg(m, 0.0, 0.3) * (1 - seg(m, 0.95, 1)) + 0.05 - 0.06 * push);
+    A.left.position.copy(A.leftBase).addScaledVector(lh, k);
+    return [rx, ry, rz];
+  }
+  if (kind === 'revolver') {
+    // swing the cylinder out, muzzle up to dump the brass, muzzle down + speedloader, flick it shut
+    const swing = seg(m, 0.06, 0.16) - seg(m, 0.76, 0.8);
+    const up = seg(m, 0.16, 0.26) - seg(m, 0.32, 0.42);
+    const dn = seg(m, 0.34, 0.44) - seg(m, 0.78, 0.9);
+    const hold = seg(m, 0, 0.12) - seg(m, 0.86, 1);
+    pos.x -= 0.06 * hold; pos.y += 0.02 * hold + 0.05 * up; pos.z += 0.03 * hold;
+    rx += 1.0 * up - 0.45 * dn; rz += 0.35 * hold - 0.25 * swing; ry += 0.25 * hold;
+    G.mag.position.set(vm.magBase.x - 0.03 * swing, vm.magBase.y - 0.008 * swing, vm.magBase.z);
+    if (cross(0.2)) jolt(vm, 0.03, 0.5);       // ejector slap
+    if (cross(0.78)) jolt(vm, 0.02, 0.1, -0.6);   // flicked shut
+    if (A.magHand) { A.magHand.visible = false; A.leftHand.visible = true; }
+    const load = seg(m, 0.42, 0.55) - seg(m, 0.7, 0.82);
+    lh.set(-0.04 * load, -0.05 * load + 0.03 * up, -0.06 * load);
+    A.left.position.copy(A.leftBase).add(lh);
+    return [rx, ry, rz];
+  }
+  const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty;
+  // body of the move: roll the magwell toward the eye, a touch closer and lower
+  const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
+  const look = seg(m, 0.4, 0.52) - seg(m, 0.64, 0.74);   // glance into the magwell for the insert
+  // roll clockwise (top to the right) so the magwell turns toward the left hand and the camera, lifted into view
+  if (pistol) { pos.x -= 0.06 * hold; pos.y += 0.035 * hold; pos.z += 0.03 * hold; rz -= 0.32 * hold; rx += 0.12 * hold - 0.05 * look; ry += 0.1 * hold; }
+  else { pos.x -= 0.045 * hold; pos.y += 0.035 * hold; pos.z += 0.02 * hold; rz -= 0.42 * hold; rx += 0.1 * hold - 0.06 * look; ry += 0.08 * hold; }
+  // magazine path (gun space offsets from its seat)
+  let my = 0, mz = 0, mx = 0, mr = 0, vis = true;
+  if (m < 0.14) { /* seated */ }
+  else if (m < 0.22) { const t = outQ((m - 0.14) / 0.08); my = -0.09 * t; mz = 0.02 * t; }   // stripped out
+  else if (m < 0.38) {                                                                       // discarded: falls / carried away
+    const t = (m - 0.22) / 0.16;
+    my = -0.09 - 0.32 * t * t; mz = 0.02 + 0.04 * t; mx = -0.05 * t; mr = 0.7 * t;
+    vis = t < 0.85;
+  } else if (m < 0.4) vis = false;
+  else if (m < 0.54) {                                                                       // fresh one rises from the pouch
+    const t = _sm((m - 0.4) / 0.14);
+    my = -0.36 + 0.29 * t; mz = 0.06 - 0.04 * t; mx = -0.05 * (1 - t); mr = 0.5 * (1 - t) + 0.22 * t;
+  } else if (m < 0.6) { const t = _sm((m - 0.54) / 0.06); my = -0.07 + 0.05 * t; mz = 0.02 - 0.015 * t; mr = 0.22 * (1 - t); }   // nose in, rock it straight
+  else if (m < 0.62) { const t = (m - 0.6) / 0.02; my = -0.02 * (1 - t); mz = 0.005 * (1 - t); }   // slam
+  if (pistol && m >= 0.14 && m < 0.38) { const t = (m - 0.14) / 0.24; my = -0.45 * t * t - 0.03 * t; mx = -0.01 * t; mr = 0.25 * t; vis = t < 0.7; mz = 0.01 * t; }   // pistol mag just drops free
+  G.mag.position.set(vm.magBase.x + mx, vm.magBase.y + my, vm.magBase.z + mz);
+  G.mag.rotation.x = vm.magRotX + mr;
+  G.mag.visible = vis;
+  if (cross(0.15)) jolt(vm, -0.012, -0.08, 0.06);                   // mag release
+  if (cross(0.62)) jolt(vm, 0.045, 0.32, -0.12);                    // seated: palm slap
+  // left hand: grabs the mag, follows it, then back to the handguard (or the charging handle on an empty gun)
+  const handOn = pistol ? (m > 0.36 && m < 0.64) : (m > 0.1 && m < 0.64);
+  if (A.magHand) {
+    A.magHand.visible = handOn && vis; A.leftHand.visible = !A.magHand.visible;
+    A.magHand.position.copy(A.magCenter).add(G.mag.position).sub(vm.magBase);
+    A.magHand.rotation.x = mr;
+  }
+  if (handOn) {
+    const ref = A.magCenter || vm.magBase;
+    lh.set(ref.x - A.leftBase.x + mx, ref.y - A.leftBase.y + my - 0.03, ref.z - A.leftBase.z + mz);
+    if (!A.magHand && !vis) lh.y -= 0.2;
+  } else if (pistol && m >= 0.14 && m <= 0.36) {
+    lh.set(-0.03, -0.12 * seg(m, 0.14, 0.3), 0.03);   // support hand drops to the belt for a fresh one
+  } else if (m >= 0.64) {
+    const back = seg(m, 0.64, 0.74);
+    if (empty && !pistol) {                       // charging handle / bolt catch, then home
+      const ch = seg(m, 0.7, 0.8) * (1 - seg(m, 0.88, 0.98));
+      const ref = A.magCenter || vm.magBase;
+      lh.set((-0.045) * ch, (ref.y - A.leftBase.y + 0.07) * ch, (ref.z - A.leftBase.z + 0.02) * ch);
+      if (!ch) lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back));
+      rz += 0.35 * ch; rx += 0.04 * ch;   // roll back to show the charging side
+    } else lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back));
+  }
+  A.left.position.copy(A.leftBase).add(lh);
+  if (empty) {
+    if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.03, pistol ? 0.45 : 0.25, pistol ? 0.05 : -0.3);   // slide drops / bolt slams home
+    if (G.slide && pistol) vm.slideHold = m < 0.85 ? 0.035 : 0;
+  } else vm.slideHold = 0;
+  return [rx, ry, rz];
+}
+
 const RELOAD_TIME = { pistol: 1.9, smg: 2.4, rifle: 2.7, dmr: 2.9, shotgun: 0.55 };
 export { RELOAD_TIME };
 
@@ -1144,7 +1263,8 @@ export class ViewModel {
     this.root.add(this.holder);
     this.applyMods(item);
     dressArms(this);
-    this.magBase = this.gun.mag.position.clone();
+    this.magBase = this.gun.mag.position.clone(); this.magRotX = this.gun.mag.rotation.x;
+    this._rlPrev = -1; this.slideHold = 0;
     this.pumpBase = this.gun.pump ? this.gun.pump.position.clone() : null;
     this.drop = 1;
     if (this.kind === 'karambit') {   // karambitMotion(): draw twirl, idle ring flicks
@@ -1213,36 +1333,12 @@ export class ViewModel {
     const sp = this.sprint * (1 - this.ads);
     pos.x += sp * -0.02; pos.y += sp * -0.06; pos.z += sp * 0.04;
     rx += sp * -0.5; ry += sp * 0.75; rz += sp * 0.25;
-    // reload pose
-    if (s.reload >= 0) {
-      const k = Math.sin(Math.min(s.reload, 1) * Math.PI);
-      rz += k * 0.55; rx += k * 0.25; pos.y -= k * 0.04; pos.x -= k * 0.03;
-      if (this.kind !== 'shotgun') {
-        const m = s.reload;
-        const out = m < 0.25 ? m / 0.25 : m < 0.6 ? 1 : 1 - (m - 0.6) / 0.25;
-        const mo = clamp(out, 0, 1);
-        this.gun.mag.position.set(this.magBase.x - mo * 0.02, this.magBase.y - mo * 0.22, this.magBase.z + mo * 0.05);
-        this.gun.mag.visible = !(m > 0.3 && m < 0.5);
-        const A = this.arms;
-        if (A.magHand) {   // GLB hands: the left hand leaves the handguard and holds the magazine while it is out
-          const on = m > 0.08 && m < 0.92;
-          A.magHand.visible = on; A.leftHand.visible = !on;
-          A.magHand.position.copy(A.magCenter).add(this.gun.mag.position).sub(this.magBase);
-        }
-        this.arms.left.position.copy(this.arms.leftBase).add(new THREE.Vector3(0, -mo * 0.2, mo * 0.1 + (PISTOLS.has(this.kind) ? 0 : 0.2 * mo)));
-      } else {
-        const ph = (s.reloadPhase || 0);
-        this.arms.left.position.copy(this.arms.leftBase).add(new THREE.Vector3(0.02, -0.08 * Math.sin(ph * Math.PI), 0.15 * Math.sin(ph * Math.PI)));
-      }
-    } else {
-      this.gun.mag.position.copy(this.magBase); this.gun.mag.visible = true;
-      if (this.arms.magHand) { this.arms.magHand.visible = false; this.arms.leftHand.visible = true; }
-      this.arms.left.position.lerp(this.arms.leftBase, 1 - Math.exp(-20 * dt));
-    }
+    // reload pose (reloadPose below): staged mag swap / shell loading / revolver dump, with impact jolts
+    const R = reloadPose(this, s, pos, rx, ry, rz); rx = R[0]; ry = R[1]; rz = R[2];
     if (this.gun.pump) {
       const pk = s.pump >= 0 ? Math.sin(Math.min(s.pump, 1) * Math.PI) : 0;
       this.gun.pump.position.z = this.pumpBase.z + pk * 0.09;
-      if (s.reload < 0) this.arms.left.position.z = this.arms.leftBase.z + pk * 0.09;
+      if (s.reload < 0 && !s.med) this.arms.left.position.z = this.arms.leftBase.z + pk * 0.09;
       rx += pk * 0.06;
     }
     // melee swing: light = right-to-left slash, heavy = wind-up + thrust (axes: overhead chop)
@@ -1295,14 +1391,14 @@ export class ViewModel {
     }
     if (this.gun.bolt) {
       // bolt action: lift the handle, pull it back, push it forward, lock it down
-      const b = s.pump >= 0 ? clamp(s.pump, 0, 1) : 1;
+      const b = s.pump >= 0 ? clamp(s.pump, 0, 1) : s.reload >= 0 && s.reloadEmpty && s.reloadPhase == null ? clamp((s.reload - 0.7) / 0.2, 0, 1) || 1 : 1;   // empty mag reload: work the bolt at the end
       const lift = b < 0.2 ? b / 0.2 : b < 0.8 ? 1 : 1 - (b - 0.8) / 0.2;
       const pull = b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
       this.gun.bolt.position.z = 0.03 + pull * 0.07;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.12; rx += k * 0.05; pos.y -= k * 0.012; }
     }
-    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6;
+    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) : 0);   // empty pistol reload: slide locked back
     [rx, ry, rz] = inspectPose(this, s, pos, rx, ry, rz);   // weapon inspect (inspect.js)
     if (this.kind === 'karambit' && this.kSpin && !(s.inspect >= 0)) {   // ring spin on top of the base (inspect has its own)
       const g = this.gun.group, bp = g.position.clone(), bq = g.quaternion.clone();
