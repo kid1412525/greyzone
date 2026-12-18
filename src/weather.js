@@ -100,7 +100,7 @@ const NVGShader = {
       // slight blur = image-intensifier softness
       vec2 px = vec2(1.0/900.0, 1.0/520.0);
       vec3 b = (texture2D(tDiffuse, vUv+px).rgb + texture2D(tDiffuse, vUv-px).rgb + texture2D(tDiffuse, vUv+vec2(px.x,-px.y)).rgb + texture2D(tDiffuse, vUv+vec2(-px.x,px.y)).rgb) * 0.25;
-      vec3 c = mix(src, b, 0.45);
+      vec3 c = src + (src - b) * 0.6;   // unsharp mask: figures / edges pop out of the green haze
       float l = dot(c, vec3(0.30, 0.59, 0.11));
       // intensifier blooming: bright sources (lamps, flashlights, muzzle flashes) smear into a wide halo
       float halo = 0.0;
@@ -112,7 +112,7 @@ const NVGShader = {
       l += halo * 0.05;
       l = 1.0 - exp(-l * uGain * 2.2);
       float n = h(vUv * vec2(913.0, 517.0) + fract(uTime * 13.7)) - 0.5;
-      l += n * 0.16 * (1.15 - l);
+      l += n * 0.08 * (1.15 - l);
       l *= 0.93 + 0.07 * sin(vUv.y * 720.0 + uTime * 40.0);
       l *= 0.97 + 0.03 * sin(uTime * 61.0);
       vec3 g = vec3(0.16, 1.0, 0.32) * l + vec3(0.02, 0.05, 0.02);
@@ -120,7 +120,7 @@ const NVGShader = {
       // tube vignette
       vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
       float r = length(q);
-      g *= smoothstep(0.78, 0.38, r);
+      g *= smoothstep(0.86, 0.46, r);
       gl_FragColor = vec4(mix(src, g, uOn), 1.0);
     }`,
 };
@@ -547,6 +547,10 @@ export class Weather {
     const g = this.game;
     this.nvgPass = new ShaderPass(NVGShader);
     this.nvgPass.enabled = false;
+    // IR illuminator: lights the area in front of the goggles while NVG is on (always in the scene, intensity 0 when off → no shader recompiles)
+    this.irLight = new THREE.PointLight('#ffffff', 0, 22, 2);
+    this.irLight.castShadow = false;
+    g.scene.add(this.irLight);
     const comp = g.composer;
     if (comp) {
       // right after the colour grade, before the anti-aliasing passes (postfx.js: FXAA | SMAA)
@@ -578,7 +582,11 @@ export class Weather {
     if (this.nvgFlick > 0) this.nvgFlick -= dt;
     // intensifier gain: strong in the dark, low by day (washes out)
     const P = this.cur;
-    const base = this.isNight ? 2.4 : this.opts.time === 'dusk' ? 1.3 : 0.75;
+    const base = this.isNight ? 3.0 : this.opts.time === 'dusk' ? 1.5 : 0.75;
+    if (this.irLight) {   // IR illuminator rides just above the camera
+      this.irLight.position.copy(g.camera.position); this.irLight.position.y += 0.15;
+      this.irLight.intensity = (this.isNight ? 3 : this.opts.time === 'dusk' ? 1.2 : 0) * this.nvgK;
+    }
     u.uGain.value = base * (this.nvgFlick > 0 ? 2.5 : 1);
     // amplify the scene before tone mapping for a cleaner image
     const amp = this.isNight ? 3.2 : this.opts.time === 'dusk' ? 1.6 : 1;
