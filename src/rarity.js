@@ -30,10 +30,31 @@ const MAX_SEARCH_S = 7.5;   // cap on one item's reveal time (before container /
 const resolve = (x) => (typeof x === 'string' ? ITEMS[x] : x && !x.type && x.id ? ITEMS[x.id] : x);
 const tierBy = (v, bounds) => { let i = 0; while (i < bounds.length && v >= bounds[i]) i++; return i; };
 
-/** Rarity tier index 0..4 for an item def, instance or id. */
+// ---- gear keeps its ORIGINAL colours (player request): weapons / armor / helmets / backpacks / rigs use the
+// rule from before the price-based tiers — an explicit `rarity` wins, else the old price bands below —
+// on the pre-物価調整 price (price0). Their prices stay raised.
+const LEGACY_TYPES = new Set(['weapon', 'armor', 'helmet', 'backpack', 'rig']);
+const LEGACY_PRICE_TIERS = [12000, 30000, 70000, 150000];
+function legacyTier(d) {
+  const price = +(d.price0 != null ? d.price0 : d.price) || 0;
+  if (price >= MYTHIC_PRICE) return 5;
+  if (d.rarity != null) {
+    const i = typeof d.rarity === 'number' ? d.rarity : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
+    if (i >= 0) return Math.max(0, Math.min(RARITY.length - 1, i | 0));
+  }
+  if (d.bossOnly) return 4;
+  let t = tierBy(price, LEGACY_PRICE_TIERS);
+  if (d.armorClass >= 5) t = Math.max(t, 3);
+  else if (d.armorClass >= 4) t = Math.max(t, 2);
+  if (d.noTrade) t = Math.max(t, 2);
+  return t;
+}
+
+/** Rarity tier index 0..5 for an item def, instance or id. */
 export function rarityOf(x) {
   const d = resolve(x);
   if (!d) return 0;
+  if (LEGACY_TYPES.has(d.type)) return legacyTier(d);
   // 物価調整 raised gear prices only: the colour still comes from the pre-raise price (items.js price0)
   const price = +(d.price0 != null ? d.price0 : d.price) || 0;
   if (d.type !== 'cash' && price >= MYTHIC_PRICE) return 5;   // ₵1M+ is always 至宝 (red), whatever its listed tier
