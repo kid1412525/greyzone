@@ -30,6 +30,7 @@ import { footprint } from '../inventory.js';
 import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
 import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStashBoxGrid, railCells, stashBoxes, removeBoxFromSlot } from './stash-tabs.js';
 import { installBox } from '../stash-box.js';
+import { prefs } from '../settings.js';
 import { openQuickMod, closeQuickMod } from './quick-mod.js';   // 簡易改造   // stash tab rail (倉庫タブ)
 import { repairQuote, repairItem, capOf } from '../repair.js';   // armor repair 修理
 import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
@@ -1032,13 +1033,18 @@ export class InventoryUI {
     }
     // loose swap: no item right under the cursor → the single item overlapping the drop footprint
     let swapWith = under && under !== it ? under : null;
-    if (!valid && !swapWith && this.allowedIn(grid, it)) {
+    if (!valid && this.allowedIn(grid, it)) {
       const hit = new Set();
       for (let yy = py; yy < py + h; yy++) for (let xx = px; xx < px + w; xx++) {
         const o = xx >= 0 && yy >= 0 && xx < grid.w && yy < grid.h ? grid.at(xx, yy) : null;
         if (o && o !== it) hit.add(o);
       }
-      if (hit.size === 1) swapWith = [...hit][0];
+      if (!swapWith && hit.size === 1) swapWith = [...hit][0];
+      // several small items under the drop (e.g. two 1×1 under a 1×2) → swap them all into the space the dragged item leaves
+      if (hit.size > 1 && hit.size <= 6 && from?.grid && ![...hit].some((o) => this.uidMap.get(o.uid)?.hidden)) {
+        const list = [...hit];
+        if (this.gridSwapMany(it, from, list, grid, this.drag.rot, px, py, false)) return { kind: 'gswap', grid, key, unders: list, x: px, y: py, valid: true, label: '入替 SWAP', rect: { left: ox + px * cell, top: oy + py * cell, width: w * cell, height: h * cell } };
+      }
     }
     if (!valid && swapWith && !this.uidMap.get(swapWith.uid)?.hidden) {
       const under = swapWith;
@@ -1070,7 +1076,7 @@ export class InventoryUI {
           changed = this.swapInto(it, from, t.slot);
           break;
         case 'gswap':
-          changed = this.gridSwap(it, from, t.under, t.grid, dr.rot, t.x, t.y, true);
+          changed = t.unders ? this.gridSwapMany(it, from, t.unders, t.grid, dr.rot, t.x, t.y, true) : this.gridSwap(it, from, t.under, t.grid, dr.rot, t.x, t.y, true);
           break;
         case 'merge': {
           const left = Grid.mergeStack(it, t.target);
@@ -1321,6 +1327,40 @@ export class InventoryUI {
    * `under` goes where `it` was (its old cell / equipment slot, else any free spot in that grid).
    * commit=false: dry run (always rolled back) — returns whether the swap is possible.
    */
+  /** Swap `it` with several items under its drop footprint: `it` goes to (px,py), they go where `it` was (or anywhere in that grid). */
+  gridSwapMany(it, from, unders, grid, rot, px, py, commit) {
+    if (!from?.grid || unders.includes(it) || unders.some((u) => u.grid && (u.grid === from.grid || holdsGrid(u, from.grid)))) return false;
+    if (!this.allowedIn(grid, it) || unders.some((u) => !this.allowedIn(from.grid, u))) return false;
+    const g = from.grid, sA = { x: it.x, y: it.y, rot: it.rot };
+    const snap = unders.map((u) => ({ u, x: u.x, y: u.y, rot: u.rot }));
+    this.detach(it, from);
+    for (const u of unders) grid.remove(u);
+    let ok = grid.fits(it, px, py, rot);
+    if (ok) grid.place(it, px, py, rot);
+    const placed = [];
+    if (ok) {
+      const da = def(it), aw = sA.rot ? da.h : da.w, ah = sA.rot ? da.w : da.h;
+      // biggest first, into the vacated footprint first, then anywhere in that grid
+      for (const u of [...unders].sort((a, b) => def(b).w * def(b).h - def(a).w * def(a).h)) {
+        let spot = null;
+        for (let y = sA.y; y < sA.y + ah && !spot; y++) for (let x = sA.x; x < sA.x + aw && !spot; x++) for (const r of [u.rot, !u.rot]) if (!spot && g.fits(u, x, y, r)) spot = { x, y, rot: r };
+        spot = spot || g.findSpot(u);
+        if (!spot) { ok = false; break; }
+        g.place(u, spot.x, spot.y, spot.rot); placed.push(u);
+      }
+    }
+    if (ok && commit) {
+      if (this.isLoot(grid)) this.loot.revealed?.add(it.uid);
+      if (this.isLoot(g)) for (const u of unders) this.loot.revealed?.add(u.uid);
+      return true;
+    }
+    for (const u of placed) g.remove(u);
+    grid.remove(it);
+    for (const s of snap) { Object.assign(s.u, { x: s.x, y: s.y, rot: s.rot }); grid.items.push(s.u); }
+    Object.assign(it, sA); this.reattach(it, from);
+    return ok;
+  }
+
   gridSwap(it, from, under, grid, rot, px, py, commit) {
     if (!from || it === under) return false;
     if (under.grid && from.grid === under.grid) return false;   // bag into itself
@@ -1556,7 +1596,9 @@ export class InventoryUI {
       const fromLoot = this.isLoot(from.grid);
       if (lg && fromLoot && this.upgradeSwap(it, from)) return;   // F on better gear → swap with what you wear
       if (lg && fromLoot) {
-        ok = toCarried();
+        const min = prefs.secureMin ?? 50000;   // valuables → secure pouch first when it has room (設定「セキュアポーチ優先」)
+        if (min > 0 && p.secure && itemValue(it) >= min && this.allowedIn(p.secure, it) && this.moveTo(it, from, () => this.atomicAdd(p.secure, it))) { ok = true; toast(`${def(it).short || def(it).name} → セキュアポーチ（₵${fmt(itemValue(it))}）`, 'good'); }
+        else ok = toCarried();
         if (!ok) toast('所持品に空きがない', 'warn');
       } else if (lg) {
         // F a rig / backpack into the container → its contents spill out into the container too

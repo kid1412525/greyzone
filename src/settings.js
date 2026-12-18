@@ -10,7 +10,7 @@ import { BIND } from './input.js';
 
 export const SETTINGS_KEY = 'greyzone_settings_v1';
 export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, leanToggle: false, soundHud: true, soundHudOpacity: 0.85,
-  gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', audioQ: 'auto' };   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
+  gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', audioQ: 'auto', secureMin: 50000 };   // secureMin: raid F-pickup sends items worth ≥ this to the secure pouch first (0 = off)   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
 export const prefs = { ...PREF_DEFAULTS };
 let overrides = {};
 const DEFAULT_BIND = {};

@@ -62,6 +62,11 @@ function panelHTML(game) {
       <output>${prefs.invertY ? 'ON' : 'OFF'}</output></div>
     ${slider('fov', '視野角', 'FIELD OF VIEW')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
+    <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
+    <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>
+      <div class="gz-seg" data-secmin>${[[0, 'オフ', 'OFF'], [20000, '2万', '20K'], [50000, '5万', '50K'], [100000, '10万', '100K'], [200000, '20万', '200K']].map(([v, jp, en]) =>
+        `<button class="${(prefs.secureMin ?? 50000) === v ? 'gz-active' : ''}" data-secv="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
+      <output data-secmin-out>${(prefs.secureMin ?? 50000) ? '₵' + (prefs.secureMin ?? 50000).toLocaleString() + '〜' : 'OFF'}</output></div>
     <div class="gz-xs-sec">サウンド<em>AUDIO</em></div>
     ${slider('sfxVol', '効果音', 'SFX VOLUME')}
     ${slider('musicVol', 'BGM', 'MUSIC VOLUME')}
@@ -186,6 +191,15 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
       gseg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === gseg));
       try { game?.gfx?.apply(); } catch (err) { console.error(err); }
       el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); });
+      sfx('uiClick');
+      return;
+    }
+    const sv = e.target.closest('[data-secv]');
+    if (sv) {
+      const v = +sv.dataset.secv;
+      setPref('secureMin', v);
+      sv.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === sv));
+      const o = sv.closest('.gz-set-row').querySelector('[data-secmin-out]'); if (o) o.textContent = v ? `₵${v.toLocaleString()}〜` : 'OFF';
       sfx('uiClick');
       return;
     }
