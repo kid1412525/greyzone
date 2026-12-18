@@ -33,7 +33,7 @@ import { wstats } from './mods.js';
 import { InventoryUI } from './ui/inventory-ui.js';
 import { Hideout } from './ui/hideout.js';
 import { roomFrame } from './hideout3d.js';   // 3D hideout room behind the hideout UI
-import { fovBase, applyAudioPrefs, bindKey } from './settings.js';
+import { fovBase, applyAudioPrefs, bindKey, prefs } from './settings.js';
 import { afterRaid } from './insurance.js';
 import { showAfterRaid } from './ui/base-ui.js';
 import { raidStart as tasksRaidStart, raidKill as tasksRaidKill, raidTick as tasksRaidTick, raidEnd as tasksRaidEnd } from './tasks.js';
@@ -45,7 +45,7 @@ import { fixNesting } from './rig-supply.js';
 import { giveStarterBox, retireKeyCases, retireArmoredRigs } from './stash-box-gift.js';
 import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
-import { installTabGuard } from './tab-guard.js';   // Ctrl+W protection
+import { installTabGuard, enterFullscreen } from './tab-guard.js';   // Ctrl+W protection
 import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
@@ -305,6 +305,7 @@ class Game {
 
   startRaid(mapId = 'outskirts') {
     const P = this.profile;
+    if (prefs.autoFullscreen && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
     if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon

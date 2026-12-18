@@ -61,6 +61,7 @@ function panelHTML(game) {
         `<button class="${prefs.invertY === v ? 'gz-active' : ''}" data-pref-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
       <output>${prefs.invertY ? 'ON' : 'OFF'}</output></div>
     ${slider('fov', '視野角', 'FIELD OF VIEW')}
+    ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
     <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
     <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>

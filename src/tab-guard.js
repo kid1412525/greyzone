@@ -12,7 +12,7 @@ export function installTabGuard(game) {
   });
   document.addEventListener('fullscreenchange', () => {
     try {
-      if (document.fullscreenElement) navigator.keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN', 'KeyQ', 'KeyR', 'Tab', 'Escape']).catch(() => {});   // Escape locked → browser exits fullscreen only on a long Esc press
+      if (document.fullscreenElement) navigator.keyboard?.lock?.().catch(() => {});   // every key (Ctrl+1..9 tab switch, Ctrl+W/T/N…) goes to the game; Esc → browser exits fullscreen only on a long press
       else navigator.keyboard?.unlock?.();
     } catch (e) { /* unsupported */ }
   });
@@ -22,7 +22,7 @@ export async function enterFullscreen() {
   try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); return true; } catch (e) { return false; }
 }
 
-export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">全画面中は Ctrl+W などでタブが閉じない（Chrome / Edge）。Esc 長押しで解除</small></label>
+export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">全画面中は Ctrl+数字・Ctrl+W などでタブが切り替わったり閉じたりしない（Chrome / Edge）。Esc 長押しで解除</small></label>
   <div style="display:flex;gap:8px"><button class="gz-btn" data-fullscreen>全画面にする<em>FULLSCREEN</em></button></div></div>`;
 
 export function bindFullscreen(el) {
