@@ -94,6 +94,24 @@ PAL = {
     'smoke':   ((0.060, 0.044, 0.026), 0.26, 0.00, (0.16, 0.12, 0.08), 0.3, 0.0, 0.5, 0.20, None),
     'polygrey': ((0.050, 0.051, 0.053), 0.70, 0.00, (0.12, 0.12, 0.12), 0.5, 0.0, 0.7, 0.30, 'cast'),
     'ralgrip': ((0.165, 0.130, 0.062), 0.80, 0.00, (0.30, 0.26, 0.17), 0.6, 0.0, 0.5, 0.25, 'stipple'),
+    # HD remake finishes (guns_hd.py): lighter edge wear, clearer metal / polymer / rubber split
+    'anod':    ((0.030, 0.031, 0.034), 0.46, 0.55, (0.34, 0.34, 0.36), 0.32, 1.0, 0.50, 0.12, 'fine'),     # hard-coat anodised aluminium
+    'park':    ((0.040, 0.040, 0.039), 0.62, 0.70, (0.40, 0.40, 0.41), 0.34, 1.0, 0.55, 0.22, 'cast'),     # manganese-phosphate steel
+    'nitride': ((0.015, 0.015, 0.017), 0.34, 0.85, (0.42, 0.42, 0.44), 0.24, 1.0, 0.30, 0.10, 'fine'),     # black nitride slide / barrel
+    'bcg':     ((0.085, 0.085, 0.088), 0.34, 0.90, (0.55, 0.55, 0.56), 0.22, 1.0, 0.50, 0.15, 'fine'),     # bolt carrier / bare machined steel
+    'polyb':   ((0.021, 0.021, 0.022), 0.60, 0.00, (0.060, 0.060, 0.062), 0.42, 0.0, 0.45, 0.22, 'cast'),  # glass-filled black polymer
+    'polytex': ((0.019, 0.019, 0.020), 0.74, 0.00, (0.055, 0.055, 0.057), 0.50, 0.0, 0.35, 0.18, 'pyramid'),  # moulded pyramid grip texture
+    'polyrib': ((0.020, 0.020, 0.021), 0.66, 0.00, (0.058, 0.058, 0.060), 0.46, 0.0, 0.40, 0.20, 'cast'),
+    'rubberx': ((0.017, 0.017, 0.017), 0.88, 0.00, (0.035, 0.035, 0.035), 0.8, 0.0, 0.2, 0.15, 'pyramid'),
+    'magalu':  ((0.060, 0.061, 0.063), 0.52, 0.55, (0.36, 0.36, 0.37), 0.34, 1.0, 0.65, 0.16, 'fine'),     # grey dry-film aluminium magazine
+    'coyote':  ((0.200, 0.150, 0.092), 0.52, 0.38, (0.46, 0.40, 0.31), 0.36, 0.9, 0.45, 0.16, 'fine'),     # coyote anodised receiver
+    'coyote2': ((0.172, 0.130, 0.080), 0.56, 0.34, (0.44, 0.38, 0.29), 0.38, 0.9, 0.45, 0.16, 'fine'),
+    'coyotep': ((0.185, 0.140, 0.088), 0.70, 0.00, (0.36, 0.31, 0.23), 0.55, 0.0, 0.5, 0.24, 'cast'),      # coyote polymer furniture
+    'coyotex': ((0.180, 0.136, 0.085), 0.78, 0.00, (0.30, 0.25, 0.18), 0.60, 0.0, 0.4, 0.20, 'pyramid'),
+    'awgreen': ((0.058, 0.068, 0.040), 0.66, 0.00, (0.16, 0.17, 0.12), 0.52, 0.0, 0.5, 0.26, 'cast'),      # olive polymer stock sides
+    'awgrip':  ((0.054, 0.063, 0.037), 0.78, 0.00, (0.12, 0.13, 0.09), 0.60, 0.0, 0.35, 0.2, 'pyramid'),
+    'brassc':  ((0.52, 0.36, 0.13), 0.30, 1.00, (0.78, 0.62, 0.36), 0.2, 1.0, 0.3, 0.12, None),            # cartridge case
+    'copper':  ((0.45, 0.20, 0.10), 0.32, 1.00, (0.70, 0.40, 0.25), 0.22, 1.0, 0.3, 0.12, None),           # bullet jacket
     'woodl':   None,     # light satin hardwood, grain along the stock (long guns)
     'woodw':   None,     # walnut, grain along the stock (long guns)
 }
@@ -228,6 +246,23 @@ def get_mat(name):
             fn = _n(nt, 'ShaderNodeTexNoise', (-900, -600)); fn.inputs['Scale'].default_value = 900; fn.inputs['Detail'].default_value = 2
             nt.links.new(obj, fn.inputs['Vector'])
             bump_h = fn.outputs['Fac']; bump_s = 0.12; bump_d = 0.0002
+        elif bumpk == 'pyramid':
+            # moulded grip texture: small square pyramids (min of triangle waves along the two in-plane axes, max over the pairs)
+            ws = []
+            for d in ('X', 'Y', 'Z'):
+                wv = _n(nt, 'ShaderNodeTexWave', (-900, -600)); wv.wave_type = 'BANDS'; wv.bands_direction = d; wv.wave_profile = 'TRI'
+                wv.inputs['Scale'].default_value = 150; wv.inputs['Distortion'].default_value = 0.0
+                nt.links.new(obj, wv.inputs['Vector'])
+                ws.append(wv.outputs['Fac'])
+            sepn = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Normal'], sepn.inputs[0])
+            ax = _math(nt, 'ABSOLUTE', sepn.outputs[0]); ay = _math(nt, 'ABSOLUTE', sepn.outputs[1]); az = _math(nt, 'ABSOLUTE', sepn.outputs[2])
+            pyz = _math(nt, 'MINIMUM', ws[1], ws[2]); pxz = _math(nt, 'MINIMUM', ws[0], ws[2]); pxy = _math(nt, 'MINIMUM', ws[0], ws[1])
+            # pick the pair lying in the surface (largest normal component decides)
+            sx = _math(nt, 'MULTIPLY', _math(nt, 'GREATER_THAN', ax, ay), _math(nt, 'GREATER_THAN', ax, az))
+            sy = _math(nt, 'MULTIPLY', _math(nt, 'GREATER_THAN', ay, ax), _math(nt, 'GREATER_THAN', ay, az))
+            h1 = _math(nt, 'ADD', _math(nt, 'MULTIPLY', sx, pyz), _math(nt, 'MULTIPLY', sy, pxz))
+            sz = _math(nt, 'SUBTRACT', 1.0, _math(nt, 'ADD', sx, sy, clamp=True))
+            bump_h = _math(nt, 'ADD', h1, _math(nt, 'MULTIPLY', sz, pxy)); bump_s = 1.0; bump_d = 0.0007
         elif bumpk == 'fine':
             fn = _n(nt, 'ShaderNodeTexNoise', (-900, -600)); fn.inputs['Scale'].default_value = 1400; fn.inputs['Detail'].default_value = 2
             nt.links.new(obj, fn.inputs['Vector'])
@@ -380,6 +415,36 @@ class Gun:
         bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((x, y, z)))
         return self._finish_bm(bm, name, mat, part, 0.0, 1, sharp=80)
 
+    def loft(self, rings, mat='steel', part='body', bev=0.0, seg=1, name='loft', sharp=40, caps=True, loop=False):
+        """Skin a list of rings (each a list of (x, y, z) three-space points, same count) into a closed solid.
+        loop=True joins the last ring back to the first (swept closed loops, e.g. trigger guards)."""
+        bm = bmesh.new()
+        vs = [[bm.verts.new(p) for p in ring] for ring in rings]
+        n = len(rings[0])
+        pairs = list(zip(vs, vs[1:])) + ([(vs[-1], vs[0])] if loop else [])
+        for a, b in pairs:
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        if caps and not loop:
+            bm.faces.new(list(reversed(vs[0]))); bm.faces.new(vs[-1])
+        return self._finish_bm(bm, name, mat, part, bev, seg, sharp=sharp)
+
+    def loftz(self, secs, mat='steel', part='body', bev=0.0, seg=1, name='loftz', sharp=40):
+        """Loft of cross-sections along z: secs = [(z, [(x, y)...]), ...]."""
+        return self.loft([[(x, y, z) for x, y in pts] for z, pts in secs], mat, part, bev, seg, name, sharp)
+
+    def intersect(self, ob, cutter):
+        """Boolean intersection (exact), applied immediately; the cutter is removed."""
+        for p in self.parts.values():
+            if cutter in p:
+                p.remove(cutter)
+        md = ob.modifiers.new('isect', 'BOOLEAN'); md.operation = 'INTERSECT'; md.solver = 'EXACT'; md.object = cutter
+        _apply_mods(ob)
+        bpy.data.objects.remove(cutter, do_unlink=True)
+        _mark_sharp(ob.data, ob.get('sharp', 32))
+        return ob
+
     # -- composite helpers
     def cut(self, ob, *cutters, keep=False):
         """Boolean difference (exact), applied immediately."""
@@ -476,6 +541,9 @@ class Gun:
                 continue
             for ob in obs:
                 _bevel(ob)
+            if os.environ.get('GZ_TRIS'):      # debug: heaviest sub-objects per part
+                top = sorted(((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in obs), reverse=True)[:14]
+                print(f'[{self.kind}] {part}: ' + ', '.join(f'{n}={t}' for t, n in top), flush=True)
             _join(obs)
             ob = obs[0]
             ob.name = part; ob.data.name = part

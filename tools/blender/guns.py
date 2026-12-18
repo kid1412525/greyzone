@@ -2150,10 +2150,17 @@ BUILD = {
 }
 JPEG_Q = {'dmr': 70, 'lmg': 70, 'battle_m7': 75, 'dmr_mk20': 70, 'sniper_mrad': 72}   # keep every GLB under ~1.5 MB
 
+# HD remakes (guns_hd.py) replace the builders above for their kinds (the old ones stay as reference)
+import guns_hd
+importlib.reload(guns_hd)
+BUILD.update(guns_hd.BUILD_HD)
+JPEG_Q.update({k: q for k, q in guns_hd.HD_JPEG.items() if k in guns_hd.BUILD_HD})
+TEX = {k: t for k, t in guns_hd.HD_TEX.items() if k in guns_hd.BUILD_HD}
+
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     kinds = argv or list(BUILD)
     os.makedirs(OUT, exist_ok=True)
     for k in kinds:
         G = BUILD[k]()
-        G.build(OUT, quality=JPEG_Q.get(k, 80))
+        G.build(OUT, tex=TEX.get(k, 1024), quality=JPEG_Q.get(k, 80))
