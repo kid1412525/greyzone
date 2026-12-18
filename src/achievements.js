@@ -47,6 +47,7 @@ const V = {
   meds: (p, g) => g.s.meds,
   haul: (p) => Math.max(0, st(p).bestHaul || 0),
   money: (p) => p.money || 0,
+  diamonds: (p) => st(p).diamonds || 0,   // ダイヤモンド「紅涙」持ち帰り数 (src/raid-log.js)
   search: (p, g) => g.s.search,
   maps: (p, g) => MAP_ORDER.filter((id) => g.s.maps[id] > 0).length,
   level: (p) => playerLevel(p),
@@ -99,6 +100,8 @@ export const ACHIEVEMENTS = [
   A('haul1', 'economy', 1, '黒字', 'IN THE BLACK', '1 回の出撃で ₵100,000 の収益を上げる', 'haul', 100000, { money: 20000 }),
   A('haul2', 'economy', 2, '運び屋', 'SMUGGLER', '1 回の出撃で ₵500,000 の収益を上げる', 'haul', 500000, { title: ['運び屋', 'SMUGGLER'] }),
   A('haul3', 'economy', 3, '一攫千金', 'JACKPOT', '1 回の出撃で ₵2,000,000 の収益を上げる', 'haul', 2000000, { title: ['一攫千金', 'JACKPOT'] }),
+  A('dia1', 'economy', 2, '紅涙', 'RED TEAR', 'ダイヤモンド「紅涙」を持ち帰る', 'diamonds', 1, { title: ['紅涙の主', 'RED TEAR'], money: 300000 }),
+  A('dia2', 'economy', 3, '宝石王', 'GEM KING', 'ダイヤモンド「紅涙」を通算 5 個持ち帰る', 'diamonds', 5, { title: ['宝石王', 'GEM KING'], money: 1000000 }),
   A('rich', 'economy', 2, '資産家', 'TYCOON', '資金 ₵1,000,000 を保有する', 'money', 1000000, { title: ['資産家', 'TYCOON'] }),
   // exploration
   A('search1', 'explore', 1, '漁り屋', 'SCAVENGER', 'コンテナ・死体から物資を 100 点発見する', 'search', 100, { money: 20000 }),

@@ -129,7 +129,7 @@ export function itemInnerHTML(it, { rot = it.rot } = {}) {
   const d = def(it);
   const badge = itemBadge(it);
   let bar = '';
-  if (d.type === 'armor' || d.type === 'helmet' || (d.type === 'rig' && d.maxDur)) bar = `<div class="gz-ibar"><i style="width:${clamp(it.dur / d.maxDur, 0, 1) * 100}%"></i></div>`;
+  if (d.type === 'armor' || d.type === 'helmet' || (d.type === 'rig' && d.maxDur)) bar = `<div class="gz-ibar"><i style="width:${clamp(it.dur / (capOf(it) || d.maxDur), 0, 1) * 100}%"></i></div>`;
   else if (d.type === 'weapon') bar = `<div class="gz-ibar gz-ibar-ammo"><i style="width:${clamp((it.loaded || 0) / wstats(it).mag, 0, 1) * 100}%"></i></div>`;
   if (d.type === 'weapon' && modCount(it)) bar += `<div class="gz-imods" title="アタッチメント">⚙${modCount(it)}</div>`;
   const sk = d.type === 'weapon' && it.skin && SKINS[it.skin];

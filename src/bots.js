@@ -315,7 +315,7 @@ export class Bot {
     if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_stim', 'm_clear', 'm_gel', 'm_stim2'] : ['m_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
     // a bag on the back: PMC / bosses always, others sometimes (its contents are searched like the rig)
     const bagChance = this.K.boss || this.faction === 'pmc' ? 1 : 0.5;
-    const bag = Math.random() < bagChance ? newItem(pick(this.K.boss ? ['bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll'] : ['bp_sling', 'bp_waist', 'bp_roll'])) : null;
+    const bag = Math.random() < bagChance ? newItem(pick(this.K.boss ? ['bp_carbon', 'bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll'] : ['bp_sling', 'bp_waist', 'bp_roll'])) : null;
     this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, bag], items });
   }
 

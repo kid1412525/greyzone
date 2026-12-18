@@ -337,6 +337,15 @@ const BAG_LOOK = {
     <rect x="28" y="76" width="44" height="42" rx="3" fill="${SHADE}"/>
     <path d="M28 46 H72 M28 84 H72" stroke="${HI}" stroke-width="2"/>
     <path d="M18 72 H82" stroke="${SHADE}" stroke-width="3.5"/>`],
+  // carbon hard-shell pack: moulded shell, diagonal ribs, compression straps
+  carbon: () => [100, 150, `
+    <path d="M22 8 Q50 -2 78 8 L86 30 V132 Q86 146 72 146 H28 Q14 146 14 132 V30 Z"/>
+    <path d="M22 30 H78" stroke="${SHADE}" stroke-width="3"/>
+    <path d="M26 44 L74 70 M26 64 L74 90 M26 84 L74 110" stroke="${HI}" stroke-width="1.6" opacity=".7"/>
+    <rect x="30" y="112" width="40" height="24" rx="4" fill="${SHADE}"/>
+    <path d="M14 56 H86 M14 100 H86" stroke="${SHADE}" stroke-width="4"/>
+    <rect x="44" y="52" width="12" height="8" rx="1.5" fill="${HI}"/><rect x="44" y="96" width="12" height="8" rx="1.5" fill="${HI}"/>
+    <path d="M6 40 h8 v60 h-8 z M86 40 h8 v60 h-8 z"/>`],
   // external frame pack with a bedroll on top
   frame: (d) => [100, 100, `
     <path d="M14 10 V96 M86 10 V96 M14 10 H86 M14 94 H86" stroke="${C}" stroke-width="4" fill="none" stroke-linecap="round"/>

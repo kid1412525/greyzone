@@ -18,47 +18,7 @@ import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leader
 import { mountRaidConditions } from './raid-conditions.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
-import { ensureRaidLog } from '../raid-log.js';   // 持ち帰り履歴
-
-// ---- 持ち帰り履歴 (record tab): one collapsible row per raid, items with icons, newest first
-const RL_STATUS = { survived: ['生還', 'gz-rl-ok'], killed: ['死亡', 'gz-rl-ko'], mia: ['MIA', 'gz-rl-mia'] };
-function rlWhen(t) {
-  const d = new Date(t), now = new Date(), p2 = (n) => String(n).padStart(2, '0');
-  const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  if (d.toDateString() === now.toDateString()) return `今日 ${hm}`;
-  const y = new Date(now); y.setDate(now.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return `昨日 ${hm}`;
-  return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
-}
-function raidLogHTML(p) {
-  const log = ensureRaidLog(p);
-  const total = log.reduce((s, r) => s + (r.value || 0), 0);
-  const rows = log.map((r, i) => {
-    const st = RL_STATUS[r.status] || [r.status || '—', ''];
-    const items = (r.items || []).filter((x) => ITEMS[x.id]);
-    const where = r.status === 'survived' ? (r.extract ? `${esc(r.extract)} から脱出` : '脱出') : r.status === 'killed' ? `死因: ${esc(r.killedBy || '不明')}` : '時間切れ';
-    const chips = items.map((x) => {
-      const d = ITEMS[x.id];
-      return `<div class="gz-rl-item" style="--tint:${rarityColor(d)}" title="${esc(d.name)}"><i>${itemIcon(x.id)}</i><b>${esc(d.type === 'cash' ? '現金' : d.short || d.name)}</b>${x.n > 1 ? `<small>×${fmt(x.n)}</small>` : ''}<span>₵ ${fmt(x.v)}</span></div>`;
-    }).join('');
-    return `<details class="gz-rl-row"${i === 0 ? ' open' : ''}>
-      <summary>
-        <span class="gz-rl-when">${rlWhen(r.at)}</span>
-        <span class="gz-rl-st ${st[1]}">${st[0]}</span>
-        <span class="gz-rl-map">${esc(mapMeta(r.map).name)}${r.scav ? ' <em>略奪者</em>' : ''}<small>${where}</small></span>
-        <span class="gz-rl-k">撃破 ${fmt(r.kills || 0)}</span>
-        <span class="gz-rl-n">${items.length ? `${items.length} 種` : '—'}</span>
-        <span class="gz-rl-v">₵ ${fmt(r.value || 0)}</span>
-        <span class="gz-rl-p ${(r.profit || 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${(r.profit || 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit || 0))}</span>
-      </summary>
-      ${chips ? `<div class="gz-rl-items">${chips}</div>` : `<div class="gz-rl-none">${r.status === 'survived' ? '持ち帰った発見物はない。' : '持ち帰れた発見物はない（セキュアポーチも空）。'}</div>`}
-    </details>`;
-  }).join('');
-  return `<div class="gz-rlog">
-    <h4>持ち帰り履歴<em>EXTRACTION LOG</em><span>${log.length ? `直近 ${log.length} 回 · 合計 ₵ ${fmt(total)}` : ''}</span></h4>
-    ${rows || '<div class="gz-rl-none">まだ記録がない。出撃して持ち帰った物資がここに残る（直近50回）。</div>'}
-  </div>`;
-}
+import { raidLogHTML, openRaidDetail } from './raid-log-ui.js';   // 持ち帰り履歴 (record tab)
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -215,18 +175,39 @@ export class Hideout {
     roomEnter(this);   // 3D room behind the shell (src/hideout3d.js)
   }
 
+  /** Funds counter: a rise counts up (easing out, longer for bigger sums) with a "+₵" pop; a drop is instant. */
+  tickMoney(m, target, flash = false) {
+    const box = this.root.querySelector('[data-money-box]');
+    const from = this._moneyShown;
+    const set = (v) => { m.textContent = `₵ ${fmt(Math.round(v))}`; };
+    if (from == null || target <= from || !box || !box.isConnected) {
+      cancelAnimationFrame(this._moneyRaf); this._moneyShown = target; set(target);
+      if (flash && from != null && target !== from && box) { box.classList.remove('gz-flash'); void box.offsetWidth; box.classList.add('gz-flash'); }
+      return;
+    }
+    if (this._moneyTo === target && this._moneyRaf) return;   // already counting to this value
+    cancelAnimationFrame(this._moneyRaf);
+    const start = from, diff = target - start, t0 = performance.now();
+    const dur = Math.min(2200, 650 + Math.log10(1 + diff) * 230);   // ₵1k ≈ 1.3 s · ₵1M ≈ 2 s
+    this._moneyTo = target;
+    box.classList.add('gz-counting');
+    const pop = document.createElement('i');
+    pop.className = 'gz-money-pop'; pop.textContent = `+₵ ${fmt(diff)}`;
+    box.appendChild(pop); setTimeout(() => pop.remove(), 1800);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      this._moneyShown = start + diff * e; set(this._moneyShown);
+      if (k < 1) this._moneyRaf = requestAnimationFrame(step);
+      else { this._moneyShown = target; this._moneyRaf = 0; this._moneyTo = null; box.classList.remove('gz-counting'); this.sfx?.('uiClick'); }
+    };
+    this._moneyRaf = requestAnimationFrame(step);
+  }
+
   updateHeader(flash = false) {
     const p = this.profile;
     if (!p) return;
     const m = this.root.querySelector('[data-money]');
-    if (m) {
-      const txt = `₵ ${fmt(p.money)}`;
-      if (flash && m.textContent !== txt) {
-        const box = this.root.querySelector('[data-money-box]');
-        box.classList.remove('gz-flash'); void box.offsetWidth; box.classList.add('gz-flash');
-      }
-      m.textContent = txt;
-    }
+    if (m) this.tickMoney(m, p.money, flash);
     const g = this.root.querySelector('[data-gear]');
     if (g) g.textContent = `₵ ${fmt(p.carriedValue())}`;
     updateLevelBadge(this.root, p);
@@ -479,6 +460,7 @@ export class Hideout {
     const t = e.target;
     const tab = t.closest('[data-tab]');
     if (tab) { this.sfx('uiClick'); this.setTab(tab.dataset.tab); return; }
+    { const rl = t.closest('[data-rl]'); if (rl) { this.sfx?.('uiClick'); openRaidDetail(this.root, this.profile, +rl.dataset.rl); return; } }   // 持ち帰り履歴 → detail sheet
     if (t.closest('[data-deploy]')) { this.deploy(); return; }
     if (t.closest('[data-return]')) { this.sfx('uiClick'); this.tab = 'loadout'; this.show(); return; }
     const cat = t.closest('[data-cat]');

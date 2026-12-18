@@ -403,6 +403,7 @@ class Game {
     const profit = endValue - this.startValue;
     P.stats.bestHaul = Math.max(P.stats.bestHaul || 0, profit);
     P.stats.totalProfit = (P.stats.totalProfit || 0) + profit;
+    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js) — before cash is banked / scav haul moved
     const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
     const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
@@ -415,7 +416,6 @@ class Game {
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
       if (cashIn > 0) { P.money += cashIn; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
-    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js)
     try { fixNesting(this.profile); } catch (e) { console.error(e); }   // bags / rigs packed inside a bag during the raid → unpacked to the stash
     this.profile.save();
     this.bots.clear();
