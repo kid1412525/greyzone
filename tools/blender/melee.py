@@ -22,7 +22,11 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'publ
 # preview colours only (the game replaces these by name)
 LOOK = {'ring': ((0.03, 0.03, 0.033), 0.7, 0.45), 'blade': ((0.035, 0.036, 0.04), 0.75, 0.42), 'edge': ((0.7, 0.72, 0.74), 1.0, 0.12), 'tang': ((0.03, 0.03, 0.033), 0.7, 0.45),
         'scale': ((0.03, 0.035, 0.03), 0.1, 0.75), 'pin': ((0.5, 0.5, 0.52), 0.9, 0.3), 'socket': ((0.01, 0.01, 0.01), 0.6, 0.6),
-        'glow': ((1.0, 0.1, 0.15), 0.0, 0.5)}
+        'glow': ((1.0, 0.1, 0.15), 0.0, 0.5),
+        # sledge
+        'head': ((0.022, 0.022, 0.024), 0.78, 0.5), 'face': ((0.7, 0.72, 0.74), 1.0, 0.16), 'horn': ((0.03, 0.028, 0.027), 0.7, 0.45),
+        'strap': ((0.12, 0.02, 0.012), 0.55, 0.55), 'rivet': ((0.5, 0.5, 0.52), 0.92, 0.3), 'haft': ((0.02, 0.02, 0.022), 0.65, 0.5),
+        'wrap': ((0.05, 0.028, 0.018), 0.05, 0.85), 'groove': ((0.004, 0.004, 0.004), 0.2, 0.9)}
 
 
 def cubic(p0, p1, p2, p3, n):
@@ -161,6 +165,176 @@ def karambit():
     return G
 
 
+# ------------------------------------------------------------------ 破城槌「鬼砕き」 (boss breaching war-hammer)
+def _loop(bm, y, hx, hz, c, zc):
+    """Chamfered (octagonal) section in the x/z plane at height y."""
+    from gunlib import chamfer_rect
+    return [bm.verts.new((px, y, pz)) for px, pz in chamfer_rect(2 * hx, 2 * hz, c, 0.0, zc)]
+
+
+def loft_y(G, secs, zc, key, name, bev=0.0015, seg=2, sharp=30):
+    """Faceted block lofted along +Y through octagonal sections [(y, hx, hz, chamfer)...], capped."""
+    bm = bmesh.new()
+    L = [_loop(bm, *s, zc) for s in secs]
+    for a, b in zip(L, L[1:]):
+        for i in range(8):
+            j = (i + 1) % 8
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(list(reversed(L[0]))); bm.faces.new(L[-1])
+    return G._finish_bm(bm, name, 'steel', key, bev, seg, sharp=sharp)
+
+
+def loft_path(G, path, side, sizes, key, name, cf=0.3, bev=0.0008, sharp=30):
+    """Tapered faceted horn along a 3D path (three space). side = fixed unit axis across the path's plane;
+    sizes[i] = (half size along side, half size along the in-plane normal). Ends in a point."""
+    bm = bmesh.new()
+    side = Vector(side)
+    loops = []
+    n = len(path)
+    for i in range(n - 1):
+        p = Vector(path[i])
+        t = (Vector(path[min(i + 1, n - 1)]) - Vector(path[max(i - 1, 0)])).normalized()
+        nn = side.cross(t).normalized()
+        a, b = sizes[i]
+        c = min(a, b) * cf
+        loop = []
+        for u, v in ((-a + c, -b), (a - c, -b), (a, -b + c), (a, b - c), (a - c, b), (-a + c, b), (-a, b - c), (-a, -b + c)):
+            loop.append(bm.verts.new(p + side * u + nn * v))
+        loops.append(loop)
+    tip = bm.verts.new(Vector(path[-1]))
+    for A, B in zip(loops, loops[1:]):
+        for i in range(8):
+            j = (i + 1) % 8
+            bm.faces.new((A[i], A[j], B[j], B[i]))
+    for i in range(8):
+        bm.faces.new((loops[-1][i], loops[-1][(i + 1) % 8], tip))
+    bm.faces.new(list(reversed(loops[0])))
+    return G._finish_bm(bm, name, 'steel', key, bev, 2, sharp=sharp)
+
+
+def band_poly(pts, w):
+    """Closed outline of a stroke of width w around a (z, y) polyline (square ends)."""
+    top = offset_curve(pts, w / 2); bot = offset_curve(pts, -w / 2)
+    return top + list(reversed(bot))
+
+
+def dome(G, x, y, z, d, r=0.0028, h=0.0019, key='rivet'):
+    """Domed rivet head facing direction d ('+x', '-x', '+y', '-y', '+z', '-z')."""
+    ob = G.lathe([(r, -0.0004), (r, 0.0004), (r * 0.72, h * 0.8), (0.0, h)], 0, 0, 14, 'steel', key, bev=0.0)
+    rot = {'+z': None, '-z': (0, PI, 0), '+x': (0, PI / 2, 0), '-x': (0, -PI / 2, 0), '+y': (-PI / 2, 0, 0), '-y': (PI / 2, 0, 0)}[d]
+    if rot:
+        _xform_three(ob, rot=rot, pivot=(0, 0, 0))
+    _xform_three(ob, loc=(x, y, z))
+    return ob
+
+
+def sledge():
+    """破城槌「鬼砕き」: forged black-iron breaching head (faceted, flared polished striking face down, curved spike up,
+    short oni horns), crimson-lacquered riveted straps, glowing ember cracks on both cheeks, octagonal steel haft with
+    riveted langets, spiral leather wrap and a spiked pommel. Same envelope as the procedural sledge:
+    haft along -Z, grip at the origin, head centred at z -0.45 (face down to y -0.113, spike up to ~0.13)."""
+    G = Gun('sledge')
+    G.nodemap = {}                                   # every key -> the single 'sledge' node
+    HZ = -0.45
+    # ---------------- head body: flared striking bell, waist, eye block, shoulder
+    body = [(-0.105, 0.040, 0.044, 0.014), (-0.094, 0.043, 0.047, 0.015), (-0.082, 0.041, 0.045, 0.014),
+            (-0.060, 0.031, 0.037, 0.010), (-0.046, 0.033, 0.040, 0.011), (-0.036, 0.034, 0.041, 0.012),
+            (0.030, 0.034, 0.041, 0.012), (0.044, 0.026, 0.032, 0.009)]
+    loft_y(G, body, HZ, 'head', 'head', bev=0.0016)
+    # polished, slightly domed striking face
+    loft_y(G, [(-0.1055, 0.0395, 0.0435, 0.0138), (-0.11, 0.038, 0.042, 0.013), (-0.1135, 0.034, 0.038, 0.0115)], HZ, 'face', 'face', bev=0.0008)
+    # crimson straps around the waist and under the shoulder, riveted on every face
+    for y0, y1, hx, hz, c in ((-0.0575, -0.0475, 0.0352, 0.0422, 0.0118), (0.021, 0.031, 0.0365, 0.0435, 0.0128)):
+        loft_y(G, [(y0, hx, hz, c), (y1, hx, hz, c)], HZ, 'strap', 'strap', bev=0.0009)
+        ym = (y0 + y1) / 2
+        for sx in (-1, 1):
+            for dz in (-0.022, 0.022):
+                dome(G, sx * hx, ym, HZ + dz, '+x' if sx > 0 else '-x', r=0.0026)
+            dome(G, sx * 0.018, ym, HZ - hz, '-z', r=0.0026)
+            dome(G, sx * 0.018, ym, HZ + hz, '+z', r=0.0026)
+    # ---------------- curved breaching spike (sweeps forward like a horn)
+    sp = cubic((HZ, 0.034), (HZ, 0.08), (HZ - 0.004, 0.108), (HZ - 0.034, 0.13), 14)
+    path = [(0.0, y, z) for z, y in sp]
+    sizes = [(0.019 * (1 - i / 14) ** 0.85 + 0.0006, 0.027 * (1 - i / 14) ** 0.85 + 0.0008) for i in range(15)]
+    loft_path(G, path, (1, 0, 0), sizes, 'head', 'spike', cf=0.32)
+    # ---------------- short oni horns out of the upper corners
+    for sx in (-1, 1):
+        hp = cubic((0.026, 0.03), (0.056, 0.034), (0.07, 0.056), (0.061, 0.086), 9)
+        path = [(sx * x, y, HZ + 0.004) for x, y in hp]
+        sizes = [(0.012 * (1 - i / 9) ** 0.8 + 0.0005, 0.0108 * (1 - i / 9) ** 0.8 + 0.0005) for i in range(10)]
+        loft_path(G, path, (0, 0, 1), sizes, 'horn', 'horn', cf=0.3)
+    # ---------------- ember cracks on both cheeks: jagged, tapering fissures (black groove + glowing core)
+    import random
+    rnd = random.Random(11)
+
+    def jag(ctrl, n, amp):
+        out = []
+        for (z0, y0), (z1, y1) in zip(ctrl, ctrl[1:]):
+            for k in range(n):
+                t = k / n
+                j = 0.0 if k == 0 else rnd.uniform(-amp, amp)
+                dz, dy = z1 - z0, y1 - y0
+                L = math.hypot(dz, dy) or 1
+                out.append((z0 + dz * t - dy / L * j, y0 + dy * t + dz / L * j))
+        out.append(ctrl[-1])
+        return out
+
+    def stroke(pts, w0, w1):
+        """Closed outline of a stroke whose width runs w0 (start) -> w1 (end), pointed with a tiny end width."""
+        n = len(pts)
+        top, bot = [], []
+        for i, p in enumerate(pts):
+            a = pts[max(i - 1, 0)]; b = pts[min(i + 1, n - 1)]
+            tz, ty = b[0] - a[0], b[1] - a[1]
+            L = math.hypot(tz, ty) or 1.0
+            w = (w0 + (w1 - w0) * (i / (n - 1))) / 2
+            top.append((p[0] - ty / L * w, p[1] + tz / L * w)); bot.append((p[0] + ty / L * w, p[1] - tz / L * w))
+        return top + list(reversed(bot))
+
+    trunk = jag([(0.027, 0.019), (0.012, 0.006), (0.014, -0.006), (0.002, -0.016), (-0.008, -0.033)], 3, 0.0022)
+    cracks = [(trunk, 0.0012, 0.0002, 0.0030)]
+    for i0, ctrl, w in ((3, [(-0.008, 0.012), (-0.026, 0.017)], 0.0022), (6, [(0.024, -0.004)], 0.0018),
+                        (9, [(-0.012, -0.006), (-0.027, -0.004)], 0.002), (11, [(0.016, -0.026)], 0.0016)):
+        st = trunk[i0]
+        br = jag([st] + ctrl, 3, 0.0016)
+        cracks.append((br, w, 0.0002, 0.0))
+    for sx in (-1, 1):
+        for pts, w0, w1, wm in cracks:
+            P = [(HZ + dz * sx, y) for dz, y in pts]      # mirrored so the trunk runs front-top -> rear-bottom on both cheeks
+            if wm:                                        # trunk: thick in the middle (two halves)
+                m = len(P) // 2
+                parts = [(P[:m + 1][::-1], wm, w0), (P[m:], wm, w1)]
+            else:
+                parts = [(P, w0, w1)]
+            for q, a0, a1 in parts:
+                G.prism(stroke(q, a0 + 0.0022, a1 + 0.0012), 0.0008, sx * 0.0343, 'steel', 'groove', bev=0.0, name='groove')
+                G.prism(stroke(q, a0, a1), 0.0008, sx * 0.0349, 'steel', 'glow', bev=0.0, name='glow')
+    # ---------------- haft: octagonal steel bar, socket collar, riveted langets, band
+    G.lathe([(0.0, 0.062), (0.0145, 0.062), (0.0145, -0.43), (0.0, -0.43)], 0, 0, 8, 'steel', 'haft', bev=0.0006, phase=PI / 8)
+    G.lathe([(0.0172, -0.408), (0.0198, -0.402), (0.0198, -0.38), (0.0168, -0.372)], 0, 0, 8, 'steel', 'strap', bev=0.0006, phase=PI / 8)
+    for sy in (-1, 1):
+        G.box(0.011, 0.0026, 0.15, 0, sy * 0.0156, -0.33, 'steel', 'strap', bev=0.0006, chamfer=0.003)
+        for z in (-0.27, -0.3, -0.355):
+            dome(G, 0, sy * 0.0169, z, '+y' if sy > 0 else '-y', r=0.0022, h=0.0015)
+    G.lathe([(0.0168, -0.332), (0.0168, -0.318)], 0, 0, 8, 'steel', 'strap', bev=0.0005, phase=PI / 8)
+    for sx in (-1, 1):
+        dome(G, sx * 0.0156, 0, -0.325, '+x' if sx > 0 else '-x', r=0.0022, h=0.0015)
+    # ---------------- leather grip: sleeve + spiral wrap ridges, steel end rings
+    G.lathe([(0.0157, -0.056), (0.0157, 0.058)], 0, 0, 16, 'steel', 'wrap', bev=0.0)
+    for i in range(10):
+        z = -0.049 + i * 0.0114
+        t = G.torus(0.0158, 0.0026, 0, 0, z, 'z', 16, 6, 'steel', 'wrap')
+        _xform_three(t, rot=(0.24, 0, 0), pivot=(0, 0, z))
+    for z0, z1 in ((-0.066, -0.057), (0.057, 0.064)):
+        G.lathe([(0.0172, z0), (0.0182, z0 + 0.002), (0.0182, z1 - 0.002), (0.0172, z1)], 0, 0, 8, 'steel', 'strap', bev=0.0004, phase=PI / 8)
+    # ---------------- heavy faceted pommel with a short butt spike
+    G.lathe([(0.0, 0.063), (0.0178, 0.063), (0.0215, 0.07), (0.0215, 0.082), (0.017, 0.088), (0.0085, 0.091), (0.0, 0.106)],
+            0, 0, 8, 'steel', 'head', bev=0.0008, phase=PI / 8)
+    G.empty('muzzle', 0, -0.12, HZ)
+    G.empty('tip', 0, 0.13, HZ - 0.034)
+    return G
+
+
 # material key (G.parts key) -> exported node; every node keeps one material per key (named after it)
 NODE = {'blade': 'blade', 'edge': 'blade', 'glow': 'blade', 'tang': 'handle', 'scale': 'handle', 'pin': 'handle', 'socket': 'handle',
         'ring': 'ring'}
@@ -185,11 +359,12 @@ def _material(key):
 def export(G, outdir):
     os.makedirs(outdir, exist_ok=True)
     nodes = {}
+    single = getattr(G, 'nodemap', None) is not None          # e.g. the sledge: one rigid node named after the kind
     for key, obs in G.parts.items():
         for ob in obs:
             _bevel(ob)
             ob.data.materials.clear(); ob.data.materials.append(_material(key))
-            nodes.setdefault(NODE.get(key, key), []).append(ob)
+            nodes.setdefault(G.kind if single else NODE.get(key, key), []).append(ob)
     parts = []
     for name, obs in nodes.items():
         _join(obs)
@@ -212,7 +387,7 @@ def export(G, outdir):
           f'empties={list(G.empties)}', flush=True)
 
 
-BUILD = {'karambit': karambit}
+BUILD = {'karambit': karambit, 'sledge': sledge}
 
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []

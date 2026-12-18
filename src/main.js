@@ -1,4 +1,5 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import { setHighRate, highRate, HIGH_RATE_CHANCE } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { openRaidSettings } from './ui/raid-settings.js';
 import { Ground } from './ground.js';
@@ -333,6 +334,8 @@ class Game {
     this.ground.clear();
     this.tutorial?.onRaidStart();
     this.extracting = null;
+    setHighRate(!this.scavRun && !this.rangeMode && Math.random() < HIGH_RATE_CHANCE);   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
+    this.hud.setHighRate?.(highRate());
     this.bots.populate(this.world, sp);
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
@@ -348,6 +351,7 @@ class Game {
     this.hud.show(true);
     this.hud.hintT = 14;
     this.hud.showExtracts(9);
+    if (highRate()) setTimeout(() => this.state === 'raid' && this.hud.toast('ハイレートマッチ — このマッチはレアリティの高いアイテムが出やすい', 'good'), 1800);
     this.hud.weaponChanged(this.player.item);
     this.audio.init();
     this.audio.setAmbience('raid');
@@ -370,6 +374,7 @@ class Game {
 
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
+    setHighRate(false); this.hud.setHighRate?.(false);
     if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     const P = this.profile;
     this.inv.close();

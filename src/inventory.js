@@ -5,7 +5,8 @@
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
-import { rarityOf } from './rarity.js';   // daily market swings for loot sell prices
+import { rarityOf } from './rarity.js';
+import { rateWeight } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -421,9 +422,10 @@ export function findMed(profile, pred) {
 // ------------------------------------------------------------
 // Loot generation
 function weightedPick(list, rnd) {
-  const total = list.reduce((s, e) => s + e[1], 0);
+  const W = (e) => rateWeight(e[0], e[1]);
+  const total = list.reduce((s, e) => s + W(e), 0);
   let r = rnd() * total;
-  for (const e of list) { r -= e[1]; if (r <= 0) return e; }
+  for (const e of list) { r -= W(e); if (r <= 0) return e; }
   return list[list.length - 1];
 }
 

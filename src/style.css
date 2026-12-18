@@ -43,6 +43,10 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-timer { position: absolute; top: 16px; right: 22px; text-align: right; }
 .h-timer-label { font-size: 10px; letter-spacing: 0.3em; color: #8f9285; }
 .h-timer-v { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
+.h-hirate { display: none; margin-top: 3px; padding: 1px 6px; font-size: 11px; font-weight: 700; color: #1a1206; background: linear-gradient(90deg, #f0782e, #e8323c); letter-spacing: 0.08em; animation: h-hirate 2.4s ease-in-out infinite; }
+.h-hirate.on { display: inline-block; }
+.h-hirate em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
+@keyframes h-hirate { 50% { filter: brightness(1.25); } }
 .h-timer-v.low { color: #e05a4a; }
 .h-extracts { position: absolute; top: 70px; right: 22px; min-width: 230px; opacity: 0; transition: opacity 0.3s; background: linear-gradient(90deg, transparent, rgba(0,0,0,0.45)); padding: 8px 0 8px 18px; }
 .h-ex-title { font-size: 11px; color: #d9a441; letter-spacing: 0.2em; margin-bottom: 4px; text-align: right; }

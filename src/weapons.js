@@ -132,6 +132,51 @@ function karambitGLB(g, out, src) {
   out.glb = true;
 }
 
+// 破城槌「鬼砕き」 GLB materials (by Blender material name, tools/blender/melee.py sledge). Skins repaint the forged
+// iron / horns / haft / lacquered straps (metal 0.5-0.8) and keep the polished face, rivets, leather wrap, grooves and glow.
+let SGLB = null;
+function sledgeMats() {
+  if (SGLB) return SGLB;
+  const wash = karambitMats().blade.roughnessMap;
+  const leather = canvasTexture(128, (ctx, w, h) => {
+    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const v = 60 + Math.random() * 140; ctx.fillStyle = `rgba(${v},${v},${v},0.5)`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+  }, { repeat: 10, srgb: false });
+  SGLB = {
+    head: new THREE.MeshStandardMaterial({ color: '#1b1b1e', metalness: 0.78, roughness: 0.52, roughnessMap: wash }),
+    horn: new THREE.MeshStandardMaterial({ color: '#211f1e', metalness: 0.7, roughness: 0.42, roughnessMap: wash }),
+    haft: new THREE.MeshStandardMaterial({ color: '#17181b', metalness: 0.66, roughness: 0.5, roughnessMap: wash }),
+    strap: new THREE.MeshStandardMaterial({ color: '#5c1a10', metalness: 0.55, roughness: 0.5, roughnessMap: wash }),
+    face: new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.16 }),
+    rivet: new THREE.MeshStandardMaterial({ color: '#9a9ca0', metalness: 0.92, roughness: 0.3 }),
+    wrap: new THREE.MeshStandardMaterial({ color: '#3a2418', metalness: 0.05, roughness: 0.82, bumpMap: leather, bumpScale: 1.2 }),
+    groove: new THREE.MeshStandardMaterial({ color: '#060606', metalness: 0.2, roughness: 0.9 }),
+  };
+  return SGLB;
+}
+
+/** 破城槌 from tools/blender/melee.py: same envelope as the procedural sledge (head at z -0.45, face down, spike up). */
+function sledgeGLB(g, out, src) {
+  const S = sledgeMats(), ember = gm(out, '#ff3a1a', 1.4);
+  src.updateMatrixWorld(true);
+  src.traverse((n) => {
+    if (!n.isMesh) return;
+    const c = n.clone();
+    c.geometry = n.geometry.clone();
+    c.geometry.applyMatrix4(n.matrixWorld);
+    c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1);
+    const nm = n.material?.name || n.name;
+    c.material = nm === 'glow' ? ember : (S[nm] || S.head);
+    c.castShadow = false;
+    g.add(c);
+  });
+  out.muzzle.position.set(0, -0.12, -0.45);
+  out.glb = true;
+}
+
 /** Accent glow material for a melee weapon (MeshBasic → untouched by skins; pulsed by the viewmodel). */
 let MELEE_GLOW = true;   // set per item before building: only epic+ melee weapons get glowing accents
 const meleeGlowFor = (item) => { try { return rarityOf(item) >= 3; } catch (e) { return true; } };
@@ -226,6 +271,8 @@ function buildMelee(kind, g, out, M) {
     const L = new THREE.PointLight('#ff6a1a', MELEE_GLOW ? 0.5 : 0, 0.6, 2); L.position.set(0, 0.02, -0.16); g.add(L);
     out.glowLight = L;
     out.muzzle.position.set(0, 0.0, -0.3);
+  } else if (kind === 'sledge' && getMeleeGLB('sledge') && !window.__gzProceduralGuns) {
+    sledgeGLB(g, out, getMeleeGLB('sledge'));
   } else if (kind === 'sledge') {
     // boss trophy: long steel haft, blocky breaching head (striking face down, spike up), rust-red bands
     const rust = new THREE.MeshStandardMaterial({ color: '#6a2a1a', metalness: 0.35, roughness: 0.7 });

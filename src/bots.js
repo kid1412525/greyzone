@@ -1,4 +1,5 @@
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
+import { rateWeight } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
@@ -34,9 +35,10 @@ export const KINDS = {
 };
 
 const wpick = (list) => {
-  const tot = list.reduce((s, e) => s + e[1], 0);
+  const W = (e) => rateWeight(e[0], e[1]);   // ハイレートマッチ: rarer gear (high-rate.js)
+  const tot = list.reduce((s, e) => s + W(e), 0);
   let r = Math.random() * tot;
-  for (const e of list) { r -= e[1]; if (r <= 0) return e[0]; }
+  for (const e of list) { r -= W(e); if (r <= 0) return e[0]; }
   return list[0][0];
 };
 // non-default ammo for bots: weighted by def.botW (older AP/slug defs default 1.5); drifters never carry premium (minLv >= 15) rounds
