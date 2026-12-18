@@ -801,6 +801,7 @@ export class Player {
     const up = new THREE.Vector3().crossVectors(right, f).normalize();
     const wall = g.phys.raycast(eye.x, eye.y, eye.z, f.x, f.y, f.z, range);
     let best = null;
+    g.glass?.hitSegment(eye, f, wall ? wall.t : range, true);   // a swing breaks a window pane in front (src/glass.js)
     // a small fan of rays makes the knife forgiving to aim
     const offs = heavy ? [[0, 0], [0.06, 0], [-0.06, 0], [0, -0.08]] : [[0, 0], [0.14, 0], [-0.14, 0], [0.07, -0.08], [-0.07, -0.08], [0, -0.16]];
     for (const [ox, oy] of offs) {

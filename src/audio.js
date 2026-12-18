@@ -603,6 +603,16 @@ const SFX = {
       v.grains(t + 0.01, 0.16, { f: 2200, q: 0.9, g: 0.1, dmin: 0.004, dmax: 0.015, gap: 0.015 });
     },
   },
+  glass_break: {   // window pane shatters (src/glass.js): sharp crack, bright ring, a shower of tinkling shards
+    prio: 3, reverb: 0.14, gain: 0.85, vary: 0.1, ref: 4,
+    fn(v, t, p) {
+      v.click(t, 5200 * p, 0.6, 0.006);
+      v.nb(t, { type: 'highpass', f: 3500 * p, q: 0.7, a: 0.0005, d: 0.12, g: 0.55 });
+      v.ring(t, rand(2400, 3200) * p, [1, 1.47, 2.13, 2.9], 0.22, 0.18);
+      v.grains(t + 0.02, 0.55, { f: 5200, q: 3, g: 0.14, dmin: 0.002, dmax: 0.006, gap: 0.012, fvar: 0.5 });
+      v.grains(t + 0.18, 0.5, { f: 3800, q: 2.5, g: 0.08, dmin: 0.002, dmax: 0.008, gap: 0.03, fvar: 0.5 });
+    },
+  },
   impact_flesh: {
     prio: 3, reverb: 0.04, gain: 0.8, vary: 0.1, ref: 3,
     fn(v, t, p) {

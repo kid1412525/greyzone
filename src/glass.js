@@ -1,0 +1,150 @@
+// ============================================================
+// GREYZONE — breakable window glass.
+// Every window opening a map records (World.wall → world.windows: openings whose sill is above 0.3 m)
+// gets a thin pane. Intact panes block movement (and vaulting) but not sight or bullets: rounds pass
+// through and shatter the pane (shards + sound + noise), as do melee swings and grenade blasts.
+// Panes are restored at the start of every raid.
+// ============================================================
+import * as THREE from 'three';
+import { rand } from './utils.js';
+
+const THICK = 0.025;   // pane thickness (sits at the centre of the wall)
+const GONE = -999;     // broken pane's physics box is parked below the world
+
+export class Glass {
+  constructor(game) {
+    this.game = game;
+    this.world = null;
+    this.panes = [];
+    this.mesh = null;
+    this._m = new THREE.Matrix4();
+    this._q = new THREE.Quaternion();
+    this._p = new THREE.Vector3();
+    this._s = new THREE.Vector3();
+  }
+
+  /** New raid: build panes for the current world (first time) or restore every broken one. */
+  prepare(world) {
+    if (world !== this.world) this.build(world);
+    else this.reset();
+  }
+
+  clear() {
+    if (this.mesh) { this.game.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+    this.mesh = null;
+    this.panes = [];
+  }
+
+  build(world) {
+    this.clear();
+    this.world = world;
+    const phys = this.game.phys;
+    const seen = new Set();
+    for (const w of world.windows || []) {
+      const a0 = w.a + 0.01, a1 = w.b - 0.01, y0 = w.y0 + 0.01, y1 = w.y1 - 0.01;
+      if (a1 - a0 < 0.25 || y1 - y0 < 0.25) continue;
+      if (a1 - a0 > 3.2 || y1 - y0 > 2.8 || y0 < -0.2) continue;   // only real windows: not big structural gaps or underground openings
+      const key = `${w.axis}:${w.fixed.toFixed(2)}:${a0.toFixed(2)}:${y0.toFixed(2)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const c = w.axis === 'x'
+        ? [a0, y0, w.fixed - THICK / 2, a1, y1, w.fixed + THICK / 2]
+        : [w.fixed - THICK / 2, y0, a0, w.fixed + THICK / 2, y1, a1];
+      const pb = phys.addBox(c[0], c[1], c[2], c[3], c[4], c[5], 'glass', { noBullet: true, noNav: true });
+      this.panes.push({ c, pb, alive: true });
+    }
+    if (!this.panes.length) return;
+    const mat = new THREE.MeshStandardMaterial({ color: 0xa9c4cc, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, this.panes.length);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    this.panes.forEach((p, i) => this.place(i, true));
+    this.game.scene.add(this.mesh);
+  }
+
+  place(i, on) {
+    const p = this.panes[i], c = p.c;
+    this._p.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2);
+    if (on) this._s.set(c[3] - c[0], c[4] - c[1], c[5] - c[2]); else this._s.set(0, 0, 0);
+    this._m.compose(this._p, this._q, this._s);
+    this.mesh.setMatrixAt(i, this._m);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  reset() {
+    this.panes.forEach((p, i) => {
+      if (p.alive) return;
+      p.alive = true;
+      const b = p.pb, c = p.c;
+      b.x0 = c[0]; b.y0 = c[1]; b.z0 = c[2]; b.x1 = c[3]; b.y1 = c[4]; b.z1 = c[5];
+      if (this.mesh) this.place(i, true);
+    });
+  }
+
+  /** Shatter every intact pane the segment o → o + d·len crosses. Returns how many broke. */
+  hitSegment(o, d, len, noise = false) {
+    if (!this.panes.length || !(len > 0)) return 0;
+    const ex = o.x + d.x * len, ey = o.y + d.y * len, ez = o.z + d.z * len;
+    const bx0 = Math.min(o.x, ex), bx1 = Math.max(o.x, ex), by0 = Math.min(o.y, ey), by1 = Math.max(o.y, ey), bz0 = Math.min(o.z, ez), bz1 = Math.max(o.z, ez);
+    let n = 0;
+    for (let i = 0; i < this.panes.length; i++) {
+      const p = this.panes[i];
+      if (!p.alive) continue;
+      const c = p.c;
+      if (c[3] < bx0 || c[0] > bx1 || c[4] < by0 || c[1] > by1 || c[5] < bz0 || c[2] > bz1) continue;
+      const t = slab(o, d, c, len);
+      if (t === null) continue;
+      this.shatter(i, o.x + d.x * t, o.y + d.y * t, o.z + d.z * t, d, false, noise);
+      n++;
+    }
+    return n;
+  }
+
+  /** Grenade blast: panes within r metres of p. */
+  blast(p, r) {
+    for (let i = 0; i < this.panes.length; i++) {
+      const P = this.panes[i];
+      if (!P.alive) continue;
+      const c = P.c;
+      const qx = Math.max(c[0], Math.min(p.x, c[3])), qy = Math.max(c[1], Math.min(p.y, c[4])), qz = Math.max(c[2], Math.min(p.z, c[5]));
+      if ((qx - p.x) ** 2 + (qy - p.y) ** 2 + (qz - p.z) ** 2 > r * r) continue;
+      this.shatter(i, qx, qy, qz, { x: qx - p.x, y: 0, z: qz - p.z }, true);
+    }
+  }
+
+  shatter(i, x, y, z, dir, quiet = false, noise = false) {
+    const p = this.panes[i], g = this.game, c = p.c;
+    p.alive = false;
+    const b = p.pb;
+    b.y0 = b.y1 = GONE;   // no longer blocks anything
+    if (this.mesh) this.place(i, false);
+    // shards: a burst where it was hit + pieces falling from the whole frame
+    const E = g.effects?.norm;
+    if (E) {
+      const dl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / dl, fz = dir.z / dl;
+      for (let k = 0; k < 16; k++) E.spawn(x, y, z, fx * rand(1, 4) + rand(-1.5, 1.5), rand(-0.5, 2.5), fz * rand(1, 4) + rand(-1.5, 1.5), 0.78, 0.88, 0.92, 0.9, rand(0.6, 1.2), 0.025, 0.015, 12, 0.6);
+      const area = (c[3] - c[0] + c[5] - c[2]) * (c[4] - c[1]);
+      for (let k = 0, m = Math.min(40, 10 + area * 8); k < m; k++) {
+        E.spawn(rand(c[0], c[3]), rand(c[1], c[4]), rand(c[2], c[5]), rand(-0.6, 0.6), rand(-0.5, 0.8), rand(-0.6, 0.6), 0.72, 0.84, 0.9, 0.85, rand(0.7, 1.3), 0.03, 0.02, 12, 0.8);
+      }
+    }
+    if (!quiet || Math.random() < 0.5) g.audio?.sfx('glass_break', { pos: { x, y, z }, pitch: rand(0.9, 1.1) });
+    if (noise && g.state === 'raid' && g.player) g.onNoise?.(new THREE.Vector3(x, y, z), 14, g.player);   // a silent swing through a window still rings out
+  }
+}
+
+/** Ray (origin o, unit dir d) vs box c=[x0,y0,z0,x1,y1,z1] within [0, len] → entry t or null. */
+function slab(o, d, c, len) {
+  let t0 = 0, t1 = len;
+  for (let a = 0; a < 3; a++) {
+    const oo = a === 0 ? o.x : a === 1 ? o.y : o.z, dd = a === 0 ? d.x : a === 1 ? d.y : d.z;
+    const lo = c[a], hi = c[a + 3];
+    if (Math.abs(dd) < 1e-9) { if (oo < lo || oo > hi) return null; continue; }
+    let ta = (lo - oo) / dd, tb = (hi - oo) / dd;
+    if (ta > tb) { const s = ta; ta = tb; tb = s; }
+    if (ta > t0) t0 = ta;
+    if (tb < t1) t1 = tb;
+    if (t0 > t1) return null;
+  }
+  return t0;
+}

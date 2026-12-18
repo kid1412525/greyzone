@@ -48,7 +48,8 @@ import { giveStarterBox, retireKeyCases, retireArmoredRigs } from './stash-box-g
 import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
 import { installTabGuard, enterFullscreen } from './tab-guard.js';
-import { installHoverTip } from './ui/hover-tip.js';   // item details on hover on every screen
+import { installHoverTip } from './ui/hover-tip.js';
+import { Glass } from './glass.js';   // breakable window glass   // item details on hover on every screen
 import { recordRaid } from './raid-log.js';   // 持ち帰り履歴   // Ctrl+W protection
 import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
@@ -174,6 +175,7 @@ class Game {
     this.containers = new LootContainers(this.scene, this.phys, this.world);
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
+    this.glass = new Glass(this);
     this.vm = new ViewModel(this.viewScene);
     this.input = new Input(canvas);
     this.hud = new HUD(document.getElementById('hud'), this);
@@ -325,6 +327,7 @@ class Game {
     this.timeLeft = mapMeta(this.world.mapId).time || RAID_TIME;
     this.containers.reset();
     this.doors?.reset();
+    try { this.glass.prepare(this.world); } catch (e) { console.error('[glass]', e); }   // window panes (src/glass.js)
     this.bots.clear();
     this.effects.clear?.();
     this.throwables.clear();
@@ -612,6 +615,7 @@ class Game {
     }
     const end = segO.clone().addScaledVector(segD, segT);
     const maxT = origin.distanceTo(end);   // straight-line distance (falloff, near-miss checks below)
+    if (this.glass?.panes.length) { const gd = end.clone().sub(origin); const gl = gd.length(); if (gl > 0) this.glass.hitSegment(origin, gd.divideScalar(gl), gl); }   // rounds shatter window panes on the way (src/glass.js)
     if (hit) {
       const e = hit.ent;
       const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT));   // damage falloff with distance

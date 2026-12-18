@@ -411,6 +411,7 @@ export class Throwables {
     const o = new THREE.Vector3(pos.x, pos.y + 0.12, pos.z);
     this.fxExplosion(o);
     g.audio.sfx('explosion', { pos: o.clone() });
+    g.glass?.blast(o, 6);   // blast shatters nearby window panes (src/glass.js)
     const selfKill = { name: '自分の破片手榴弾', alive: false, pos: o.clone(), faction: 'none' };
     const targets = [];
     if (P.alive && (g.state === 'raid' || g.state === 'dying')) targets.push(P);
