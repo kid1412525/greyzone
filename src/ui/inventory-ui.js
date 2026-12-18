@@ -524,6 +524,7 @@ export class InventoryUI {
   render() {
     if (!this._open) return;
     const p = this.profile;
+    if (this.mode === 'stash') this.sweepStoredBags();   // bags / rigs that reached the stash by any route (unequip, loadouts, raid return, mail …) are emptied
     // preserve scroll positions
     const scrolls = {};
     this.root.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
@@ -1136,6 +1137,27 @@ export class InventoryUI {
       if (this.atomicAdd(p.stash, x)) n++; else { it.grid.items.push(x); left++; }
     }
     if (n) toast(`${def(it).short || def(it).name} の中身 ${n} 点を倉庫に出した${left ? `（入りきらない ${left} 点は中に残した）` : ''}`, left ? 'warn' : 'good');
+    return n;
+  }
+
+  /** Lobby: every backpack / rig lying in the stash (or a stash box) gets its contents put into the stash. Returns the number moved. */
+  sweepStoredBags() {
+    const p = this.profile;
+    if (this.mode !== 'stash' || !p?.stash) return 0;
+    let n = 0, left = 0;
+    for (let pass = 0; pass < 4; pass++) {   // a bag inside a bag lands in the stash first, then is emptied next pass
+      let moved = 0;
+      for (const g of [p.stash, ...stashGrids(p).slice(1)]) for (const bag of [...g.items]) {
+        if (!bag.grid?.items.length || !['backpack', 'rig'].includes(def(bag).type)) continue;
+        for (const x of [...bag.grid.items]) {
+          bag.grid.remove(x);
+          if (p.stash.autoAdd(x)) moved++; else { bag.grid.items.push(x); left++; }
+        }
+      }
+      n += moved;
+      if (!moved) break;
+    }
+    if (n) { toast(`倉庫のバッグ・リグの中身 ${n} 点を倉庫に出した${left ? `（入りきらない ${left} 点は中に残した）` : ''}`, left ? 'warn' : 'good'); p.save?.(); }
     return n;
   }
 
