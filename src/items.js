@@ -174,7 +174,7 @@ export const ITEMS = {
   a_84fmj: { name: '.338ラプア FMJ', short: '.338 FMJ', type: 'ammo', rarity: 'uncommon', caliber: '8.4', w: 1, h: 1, stack: 60, price: 420, dmg: 135, pen: 48, color: '#79b35e', desc: '狙撃銃用の大型ライフル弾。胴体への一撃で致命傷になり得る。' },
   a_84ap: { name: '.338ラプア AP', short: '.338 AP', type: 'ammo', rarity: 'epic', caliber: '8.4', w: 1, h: 1, stack: 60, price: 2100, dmg: 120, pen: 68, color: '#a873e0', desc: '重装甲すら撃ち抜く.338徹甲弾。' },
   a_12buck: { name: '12ゲージ バックショット', short: '12 Buck', type: 'ammo', rarity: 'common', caliber: '12g', w: 1, h: 1, stack: 60, price: 90, dmg: 34, pen: 4, pellets: 8, color: '#ecebe3', desc: '8粒の散弾。非装甲目標に絶大な威力。' },
-  a_12slug: { name: '12ゲージ スラッグ', short: '12 Slug', type: 'ammo', rarity: 'uncommon', caliber: '12g', w: 1, h: 1, stack: 60, price: 240, dmg: 150, pen: 24, color: '#79b35e', desc: '単発の重い弾頭。' },
+  a_12slug: { name: '12ゲージ スラッグ', short: '12 Slug', type: 'ammo', rarity: 'uncommon', caliber: '12g', w: 1, h: 1, stack: 60, price: 240, dmg: 150, pen: 34, color: '#79b35e', desc: '単発の重い弾頭。' },
   // ---- extended ammo line-up (appended after each calibre's default so defaultAmmo() keeps FMJ/Buck)
   // mark = icon variant (hp/sp/sub/tracer/ap2/match · shells: bird/fl/sabot); bleed = bleed chance on a penetrating hit (default 0.32)
   // spread = accuracy multiplier (match grade); tracer = always draws a visible tracer; subsonic = quieter report, smaller alert radius, less recoil (recoil multiplier)

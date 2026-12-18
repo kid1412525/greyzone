@@ -363,7 +363,7 @@ export class Player {
     const pellets = a.pellets || 1;
     const f = this.forward;
     for (let i = 0; i < pellets; i++) {
-      const s = spread + (pellets > 1 ? 0.04 : 0);
+      const s = spread + (pellets > 1 ? 0.024 : 0);   // pellet pattern: ~24 cm radius at 10 m
       const dir = f.clone();
       const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * s;
       const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));

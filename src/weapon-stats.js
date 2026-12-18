@@ -16,7 +16,7 @@ const CLS = {
   pistol: { range: 25, minK: 0.6, vel: 360, zero: 25, stability: 50, hipK: 0.9 },
   smg: { range: 32, minK: 0.6, vel: 400, zero: 50, stability: 60, hipK: 0.85 },
   rifle: { range: 70, minK: 0.7, vel: 880, zero: 100, stability: 56, hipK: 1 },
-  shotgun: { range: 18, minK: 0.5, vel: 400, zero: 25, stability: 46, hipK: 1 },
+  shotgun: { range: 22, minK: 0.5, vel: 400, zero: 25, stability: 46, hipK: 1 },
   dmr: { range: 120, minK: 0.75, vel: 820, zero: 100, stability: 66, hipK: 2.6 },
 };
 // per-weapon overrides (stock barrel). dmgMul stays 1 so default TTK is unchanged.
@@ -24,7 +24,7 @@ const BASE = {
   w_px9: { range: 25, vel: 360, stability: 50 },
   w_vk5: { range: 32, vel: 400, stability: 62 },
   w_kr556: { range: 70, vel: 880, stability: 58 },
-  w_s12: { range: 18, vel: 400, stability: 48 },
+  w_s12: { range: 22, vel: 400, stability: 48 },
   w_mr762: { range: 120, vel: 800, stability: 70 },
   w_rv11: { range: 35, vel: 440, stability: 40, hipK: 1 },
   w_rx9: { range: 20, vel: 360, stability: 40, hipK: 0.8 },

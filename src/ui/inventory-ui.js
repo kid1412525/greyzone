@@ -831,7 +831,7 @@ export class InventoryUI {
     if (this.mode === 'raid' && def(info.item).type === 'med') this.useMed(info.item, true);
     else if (def(info.item).type === 'weapon') this.quickLoad(info.item);
     else if (openBoxTab(this, info.item, toast)) { /* stash box → its tab (stash-tabs.js) */ }
-    else if (canOpenInfo(info)) openContainer(this, info.item);   // key case / stored bag → floating window
+    else if (canOpenInfo(info) && !this.lobbyBag(info.item)) openContainer(this, info.item);   // key case / stored bag → floating window (lobby: bags / rigs never open)
   }
 
   /** Fill a weapon with the ammo it already uses (or the most plentiful matching type). */
@@ -1139,6 +1139,9 @@ export class InventoryUI {
     if (n) toast(`${def(it).short || def(it).name} の中身 ${n} 点を倉庫に出した${left ? `（入りきらない ${left} 点は中に残した）` : ''}`, left ? 'warn' : 'good');
     return n;
   }
+
+  /** Lobby: bags / rigs are always empty there, so they are not opened. */
+  lobbyBag(it) { return this.mode === 'stash' && ['backpack', 'rig'].includes(def(it)?.type); }
 
   /** Lobby: every backpack / rig lying in the stash (or a stash box) gets its contents put into the stash. Returns the number moved. */
   sweepStoredBags() {
@@ -2009,7 +2012,7 @@ export class InventoryUI {
     if (isBox(it) && this.mode === 'stash') {   // install slots 設置スロット (stash-tabs.js)
       if (stashBoxes(this.profile).includes(it)) { add('開く', 'OPEN', () => openBoxTab(this, it, toast), { value: `${it.grid.items.length}点` }); add('取り外して倉庫へ', 'UNINSTALL', () => removeBoxFromSlot(this, it, toast)); }
       else if (loc?.grid) add('設置する', 'INSTALL', () => openBoxTab(this, it, toast), { value: `${it.grid.items.length}点` });
-    } else if (loc?.grid && it.grid && !this.uidMap.get(it.uid)?.hidden) add('開く', 'OPEN', () => openBoxTab(this, it, toast) || openContainer(this, it), { value: `${it.grid.items.length}点` });   // case-view.js
+    } else if (loc?.grid && it.grid && !this.lobbyBag(it) && !this.uidMap.get(it.uid)?.hidden) add('開く', 'OPEN', () => openBoxTab(this, it, toast) || openContainer(this, it), { value: `${it.grid.items.length}点` });   // case-view.js
     if (this.mode === 'stash' && loc?.grid) { const bl = boxMenuLabel(this, it); if (bl) add(bl[0], bl[1], () => boxQuickMove(this, it, toast), { value: bl[2] }); }   // stash boxes (Ctrl+click)
     if (d.stack && it.count > 1 && loc?.grid) add('分割', 'SPLIT', () => this.splitStack(it), { value: `${Math.floor(it.count / 2)}` });
     if (this.mode === 'stash' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(it, this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first

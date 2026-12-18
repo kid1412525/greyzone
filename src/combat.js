@@ -117,7 +117,7 @@ export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1) {
     prot.dur = Math.max(0, prot.dur - wear);
     // a penetrating round still loses a lot of energy in a helmet (class 1 −40% … class 4 −70%), body armour −3%/class
     const passMul = part === 'head' ? 0.7 - d.armorClass * 0.1 : 1 - d.armorClass * 0.03;
-    dmg = penetrated ? dmg * passMul : dmg * 0.16 + (a.pellets ? 0 : 2);
+    dmg = penetrated ? dmg * passMul : dmg * (a.pellets ? 0.32 : 0.16) + (a.pellets ? 0 : 2);   // stopped buckshot still hits hard (blunt trauma, 8 pellets stack)
   }
   const bleed = penetrated && dmg > 18 && Math.random() < (a.bleed ?? 0.32);
   return { dmg, protectedBy: prot ? (part === 'head' ? 'helmet' : 'armor') : null, penetrated, bleed };
