@@ -151,7 +151,7 @@ export function updateScopeZoom(P, ads, dt, controls) {
   if (ring) {
     ring.classList.toggle('gz-vz', !!src);
     ring.classList.toggle('gz-thermal', therm);
-    if (src) ring.style.setProperty('--vz-r', `${(33 + 15 * clamp((2.6 - liveZoom(it, src)) / 1.6, 0, 1)).toFixed(1)}vh`);
+    if (src) { const k = clamp((2.6 - liveZoom(it, src)) / 1.6, 0, 1); ring.style.setProperty('--vz-r', `${(33 + 57 * k * k).toFixed(1)}vh`); }   // 1× ≈ 90vh: only the screen corners darken
   }
   if (!scoped) return;
   const t = zoomTarget(it, src), [lo, hi] = src.d.zoomRange;
