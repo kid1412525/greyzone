@@ -19,6 +19,7 @@ import { Bots } from './bots.js';
 import { Throwables } from './throwables.js';
 import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
+import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
@@ -667,8 +668,9 @@ class Game {
       const doorPrompt = t ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || '');
       if (doorPrompt) prompt = doorPrompt;
       else if (t) {
-        const searched = t.grid && t.revealed && t.grid.items.every((i) => t.revealed.has(i.uid));
-        const empty = t.grid && t.grid.items.length === 0;
+        const all = lootGrids(t).flatMap((x) => x.grid?.items || []);   // corpses: gear + rig / bag / pocket contents
+        const searched = t.grid && t.revealed && all.every((i) => t.revealed.has(i.uid));
+        const empty = t.grid && all.length === 0;
         prompt = `<kbd>F</kbd> ${t.title || t.name}を調べる${empty ? '<em>（空）</em>' : searched ? '<em>（調査済）</em>' : ''}`;
         if (controls && I.pressed('interact')) this.openLoot(t);
       } else if (P.vaultHint && !P.vault) {
