@@ -89,3 +89,35 @@ export function giveStarterHolder(profile) {
     return msg;
   } catch (e) { return null; }
 }
+
+/**
+ * Armored rigs (rig_armored / rig_light / rig_bulwark) were removed: every one in the profile is taken out,
+ * its contents go to the stash (→ mailbox when full) and it is refunded at its price. Toast message or null.
+ */
+export function retireArmoredRigs(profile) {
+  if (!profile) return null;
+  const isAR = (it) => ITEMS[it?.id]?.type === 'rig' && ITEMS[it.id].retired;
+  let n = 0, refund = 0, moved = 0;
+  const home = (x) => { moved++; if (profile.stash.autoAdd(x)) return; mailPush(profile, x, 'gift'); };
+  const take = (r) => { n++; refund += ITEMS[r.id]?.price || 0; for (const x of [...(r.grid?.items || [])]) { r.grid.remove(x); home(x); } };
+  const walk = (g) => {
+    if (!g?.items) return;
+    for (const it of [...g.items]) {
+      if (isAR(it)) { g.remove(it); take(it); continue; }
+      if (it.grid) walk(it.grid);
+    }
+  };
+  try {
+    for (const g of [profile.stash, ...(profile.boxes || []).map((b) => b.grid), profile.pockets, profile.secure]) walk(g);
+    for (const s of Object.keys(profile.equip || {})) { const e = profile.equip[s]; if (isAR(e)) { profile.equip[s] = null; take(e); } else if (e?.grid) walk(e.grid); }
+    const mail = profile.base?.mail;
+    if (Array.isArray(mail)) for (let i = mail.length - 1; i >= 0; i--) {
+      const it0 = mail[i]?.item;
+      if (it0 && isAR(it0)) { const it = deserializeItem(it0); mail.splice(i, 1); if (it) take(it); }
+    }
+  } catch (e) { console.error(e); }
+  if (!n) return null;
+  profile.money += refund;
+  profile.save();
+  return `装甲リグは廃止になりました：${n} 個を ₵${refund.toLocaleString()} で買い取り${moved ? `、中身 ${moved} 点は倉庫へ移しました` : 'ました'}`;
+}

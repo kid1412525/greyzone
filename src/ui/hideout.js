@@ -250,7 +250,7 @@ export class Hideout {
     const scroll = listEl.scrollTop;
     const money = this.profile.money, lv = playerLevel(this.profile);
     listEl.innerHTML = CATS.filter(([k]) => this.cat === 'all' || this.cat === k).map(([k, jp, en, pred]) => {
-      const rows = Object.entries(ITEMS).filter(([, d]) => pred(d)).map(([id, d]) => {
+      const rows = Object.entries(ITEMS).filter(([, d]) => pred(d) && !d.retired).map(([id, d]) => {
         const n = buyCount(d);
         const price = buyPrice(d) * n;
         const locked = (d.minLv || 0) > lv;   // trader only sells to operators of a high enough level

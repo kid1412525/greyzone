@@ -19,7 +19,7 @@ function categoryTable(p) {
   const rows = FILTERS.filter((f) => f[3] && !['box', 'key'].includes(f[0])).map(([k, jp, , types]) => {
     const avg = TRADERS.map(() => ({ s: 0, n: 0 }));
     for (const [id, d] of Object.entries(ITEMS)) {
-      if (!types.includes(d.type) || d.noTrade || d.noSell || !(d.price > 0)) continue;
+      if (!types.includes(d.type) || d.noTrade || d.noSell || d.retired || !(d.price > 0)) continue;
       let it; try { it = newItem(id); } catch (e) { continue; }
       const base = itemValue(it);
       if (!base) continue;

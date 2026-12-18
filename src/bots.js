@@ -144,7 +144,7 @@ export class Bot {
     const rigChance = 1;   // every enemy wears a rig (its contents show as 「リグの中身」 on the corpse)
     this.rig = null;
     if (Math.random() < rigChance) {
-      const rid = this.kind === 'drifter' ? wpick([['rig_belt', 3], ['rig_chest', 1], ['rig_harness', 1.5], ['rig_panel', 0.7]]) : wpick([['rig_chest', 3], ['rig_tac', 2], ['rig_armored', 1], ['rig_assault', 1.2], ['rig_light', 0.8], ['rig_panel', 0.6], ['rig_bulwark', 0.3]]);
+      const rid = this.kind === 'drifter' ? wpick([['rig_belt', 3], ['rig_chest', 1], ['rig_harness', 1.5], ['rig_panel', 0.7]]) : wpick([['rig_chest', 3], ['rig_tac', 2], ['rig_assault', 1.2], ['rig_panel', 0.6]]);
       this.rig = newItem(rid, { dur: ITEMS[rid].maxDur ? Math.round(ITEMS[rid].maxDur * rand(0.5, 1)) : undefined });
       const am = this.weapon.ammoType;
       this.rig.grid.autoAdd(newItem(am, { count: Math.round(ITEMS[am].stack * rand(0.3, 0.7)) }));

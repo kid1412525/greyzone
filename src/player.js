@@ -295,10 +295,10 @@ export class Player {
     const limbPain = (H.blacked('legL') || H.blacked('legR') || H.blacked('armL') || H.blacked('armR')) && !(H.painkiller > 0);
     const damaged = Object.values(H.parts).some((p) => p.hp > 0 && p.hp < p.max - 0.5);   // HP a medkit can still restore
     const plan = [];
-    if (H.bleeding) plan.push('m_band', 'm_kit');            // stop the bleeding first
+    if (H.bleeding) plan.push(...(damaged ? ['m_kit', 'm_band'] : ['m_band', 'm_kit']));   // bleeding + hurt: medkit first (stops it and heals at once)
     if (damaged) plan.push('m_kit');                         // then HP first (before painkillers / surgery)
     if (limbPain) plan.push('m_pain');                       // fast relief so you can move / aim
-    if (blacked) plan.push('m_surg', 'm_surg2');             // restore destroyed parts (cheap kit first)
+    if (blacked) plan.push('m_surg2', 'm_surg');             // restore destroyed parts (advanced kit first: also heals / stops bleeding)
     if (H.bleeding || damaged) plan.push('m_surg2');          // last resort: the advanced kit also heals / stops bleeding
     plan.push(...fxAutoPlan(this));                          // med-fx.js: sensory debuffs / last-resort cleanse
     if (!plan.length) { this.toast('治療の必要がない'); return; }
@@ -556,7 +556,7 @@ export class Player {
       if (input.pressed('melee')) this.switchTo('melee');
       if (input.pressed('med1')) this.quickMed(['m_band', 'm_kit']);
       if (input.pressed('med2') && !this.med && !this.medMenu) this.medMenu = { t: 0, open: false, types: [], sel: 0, vx: 0, vy: 0 };   // tap = auto heal, hold = med wheel
-      if (input.pressed('med3')) this.quickMed(['m_surg', 'm_surg2']);
+      if (input.pressed('med3')) this.quickMed(['m_surg2', 'm_surg']);
       if (input.pressed('med4')) this.quickMed(['m_pain']);
       if (input.pressed('med5')) quickStim(this);      // [8] stamina drug (med-fx.js)
       if (input.pressed('med6')) quickCleanse(this);   // [9] debuff clearing drug

@@ -147,7 +147,7 @@ function spark(id, day) {
 
 /** 今日の相場 panel (top movers + events). */
 export function marketPanelHTML(day = marketDay()) {
-  const ids = Object.keys(ITEMS).filter((id) => marketCat(id) && !ITEMS[id].noTrade);
+  const ids = Object.keys(ITEMS).filter((id) => marketCat(id) && !ITEMS[id].noTrade && !ITEMS[id].retired);
   const infos = ids.map((id) => ({ id, ...marketInfo(id, day) }));
   const up = infos.filter((i) => i.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 4);
   const down = infos.filter((i) => i.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
