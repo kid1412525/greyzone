@@ -29,7 +29,8 @@ import { loadoutBarHTML, handleLoadoutBarClick } from './loadout-bar.js';
 import { footprint } from '../inventory.js';
 import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
 import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStashBoxGrid, railCells, stashBoxes, removeBoxFromSlot } from './stash-tabs.js';
-import { installBox } from '../stash-box.js';   // stash tab rail (倉庫タブ)
+import { installBox } from '../stash-box.js';
+import { openQuickMod, closeQuickMod } from './quick-mod.js';   // 簡易改造   // stash tab rail (倉庫タブ)
 import { repairQuote, repairItem, capOf } from '../repair.js';   // armor repair 修理
 import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
 
@@ -153,7 +154,8 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('装弾数', 'MAGAZINE', ws.mag !== d.mag ? `${ws.mag}発 <small>(+${ws.mag - d.mag})</small>` : `${d.mag}発`);
       { const st = stats5(ws), b5 = stats5(wstats({ id: it.id, mods: {} }));   // 5 stats with a mini bar, delta vs stock
         for (const S of STATS) { const dv = st[S.k] - b5[S.k]; R(S.jp, S.en.split(' / ')[0], `<span class="gz-tt-s5"><i style="width:${st[S.k]}%"></i></span>${st[S.k]}${dv ? ` <small class="${dv > 0 ? 'gz-up' : 'gz-dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}`); } }
-      for (const s of MOD_SLOTS) { const m = it.mods?.[s]; if (m) R(MOD_SLOT_LABEL[s], MOD_SLOT_EN[s], esc(def(m).name)); }
+      { const sl = MOD_SLOTS.filter((s) => !(d.noMods || []).includes(s));   // attachment block: every slot, fitted parts highlighted
+        rows.push(`<div class="gz-tt-modh">アタッチメント ATTACHMENTS ⚙${modCount(it)} / ${sl.length}</div><div class="gz-tt-mods">${sl.map((s) => { const m = it.mods?.[s]; return `<div class="gz-tt-mod ${m ? 'on' : 'off'}"><span>${m ? itemIcon(m) : ''}</span><b><small>${MOD_SLOT_LABEL[s]}</small>${m ? esc(def(m).short || def(m).name) : '—'}</b></div>`; }).join('')}</div>`); }
       if (ws.suppressed) R('消音', 'SUPPRESSED', '有効', 'gz-hi');
       R('発射速度', 'FIRE RATE', `${d.rpm} rpm`);
       R('射撃モード', 'MODES', d.modes.map((m) => MODE_LABEL[m] || m).join(' / '));
@@ -428,6 +430,7 @@ export class InventoryUI {
 
   close() {
     this.closeMeleePick?.();
+    closeQuickMod(this);
     if (!this._open) return;
     this._open = false;
     this.gunsmith?.close(true);
@@ -1959,7 +1962,8 @@ export class InventoryUI {
     const add = (jp, en, fn, { disabled = false, danger = false, value = '' } = {}) => entries.push({ jp, en, fn, disabled, danger, value });
     if (d.type === 'med' && this.mode === 'raid') add('使用', 'USE', () => this.useMed(it, true), this.outsideRig(it, loc?.grid) ? { value: 'リグ外' } : {});   // right-click: usable from any bag (hotkeys stay rig-only)
     if (d.type === 'weapon') {
-      add('改造', 'MODDING', () => this.openGunsmith(it), { value: `⚙ ${modCount(it)}` });
+      add('改造', 'MODDING', () => openQuickMod(this, it), { value: `⚙ ${modCount(it)}` });   // quick window (quick-mod.js); 詳細 → full gunsmith
+      add('改造（詳細）', 'GUNSMITH', () => this.openGunsmith(it));
       const ammo = this.availableAmmo(d.caliber);
       if (!ammo.length) add('装填', 'LOAD', null, { disabled: true, value: this.mode === 'raid' ? 'リグに弾なし' : '弾薬なし' });
       for (const [id, n] of ammo) add(`装填 — ${def(id).short || def(id).name}`, 'LOAD', () => this.loadWeapon(it, id), { value: fmt(n) });
