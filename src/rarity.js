@@ -34,8 +34,9 @@ const tierBy = (v, bounds) => { let i = 0; while (i < bounds.length && v >= boun
 export function rarityOf(x) {
   const d = resolve(x);
   if (!d) return 0;
-  if (d.type !== 'cash' && (+d.price || 0) >= MYTHIC_PRICE) return 5;   // ₵1M+ is always 至宝 (red), whatever its listed tier
-  const price = +d.price || 0;
+  // 物価調整 raised gear prices only: the colour still comes from the pre-raise price (items.js price0)
+  const price = +(d.price0 != null ? d.price0 : d.price) || 0;
+  if (d.type !== 'cash' && price >= MYTHIC_PRICE) return 5;   // ₵1M+ is always 至宝 (red), whatever its listed tier
   if (d.type === 'cash' || d.type === 'meleehit') return 0;
   if (d.bossOnly) return 4;                                // boss trophies / boss gear
   const listed = d.rarity == null ? -1 : typeof d.rarity === 'number' ? d.rarity | 0 : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);

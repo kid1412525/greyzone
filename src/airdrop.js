@@ -10,7 +10,10 @@
 // Debug: game.airdrop.force({ fast: true, near: true }) — starts the event immediately.
 // ============================================================
 import * as THREE from 'three';
-import { LOOT_TABLES } from './items.js';
+import { ITEMS, LOOT_TABLES } from './items.js';
+import { generateLoot, newItem } from './inventory.js';
+import { rarityOf } from './rarity.js';
+import { raidTier } from './high-rate.js';
 import { terrainH, WATER_Y } from './terrain.js';
 import { canvasTexture, glowTexture, clamp, lerp, rand } from './utils.js';
 import { registerSfx } from './audio.js';
@@ -388,6 +391,8 @@ class AirdropOne {
       kind: 'container', type: 'airdrop', table: 'airdrop', title: LOOT_TABLES.airdrop.name, name: LOOT_TABLES.airdrop.name,
       pos: this.cratePos.clone().setY(this.cratePos.y + 0.42), grid: null, revealed: null, searchTime: 1.8,
     };
+    const pick = this.bonus ? bonusPick(raidTier()) : null;   // 機密: 金武器 / 極秘: 赤武器 or M7専用パーツ（確定枠）
+    if (pick) { this.container.grid = withGuaranteed(generateLoot('airdrop'), pick); this.container.revealed = new Set(); }
     g.containers.list.push(this.container);
     g.audio.sfx('door', { pos: this.cratePos, pitch: 0.7 });
     g.bots.onNoise(this.cratePos, 40, g.player);
@@ -427,11 +432,28 @@ class AirdropOne {
   }
 }
 
+// ---- 作戦難度の確定枠: one of the two guaranteed drops carries a sure-fire prize.
+// 機密 → a gold (伝説) gun; 極秘 → a red (至宝) gun or an M7 exclusive attachment. Picked evenly.
+const tradeableGun = (d) => d && d.type === 'weapon' && !d.bossOnly && !d.noTrade && !d.retired && d.price > 0;
+function bonusPool(tier) {
+  if (tier === 'kimitsu') return Object.keys(ITEMS).filter((id) => tradeableGun(ITEMS[id]) && rarityOf(id) === 4);
+  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => (tradeableGun(ITEMS[id]) && rarityOf(id) === 5) || /^md_m7_/.test(id));
+  return [];
+}
+function bonusPick(tier) { const L = bonusPool(tier); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
+/** Put `id` into the rolled crate grid, dropping the last rolled items if it does not fit. */
+function withGuaranteed(grid, id) {
+  const d = ITEMS[id];
+  const it = newItem(id, d.type === 'weapon' ? { loaded: d.mag || 0 } : {});
+  for (let i = 0; i < 12 && !grid.autoAdd(it); i++) { const last = grid.items[grid.items.length - 1]; if (!last) break; grid.remove(last); }
+  return grid;
+}
+
 // Several drops per raid: guaranteed early + mid drops, a chance of a late third one.
 const WAVES = [{ window: [0.12, 0.3], chance: 1 }, { window: [0.42, 0.6], chance: 1 }, { window: [0.7, 0.85], chance: 0.45 }];
 export class Airdrop {
   constructor(game) { this.game = game; this.list = WAVES.map((w) => Object.assign(new AirdropOne(game), w)); }
-  start() { for (const a of this.list) a.start(); }
+  start() { const k = Math.random() < 0.5 ? 0 : 1; this.list.forEach((a, i) => { a.bonus = i === k; a.start(); }); }   // 確定枠 rides one of the two sure drops
   end() { for (const a of this.list) a.end(); }
   update(dt) { for (const a of this.list) a.update(dt); }
   interact(press) { for (const a of this.list) { const r = a.interact(press); if (r) return r; } return ''; }
@@ -439,3 +461,5 @@ export class Airdrop {
   force(opts) { return this.list[0].force(opts); }
   get state() { return this.list.map((a) => a.state).join(','); }
 }
+
+export { bonusPool, withGuaranteed };   // tests

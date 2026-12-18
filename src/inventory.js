@@ -6,7 +6,7 @@ import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
 import { rarityOf } from './rarity.js';
-import { rateWeight } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
+import { rateWeight, raidTier, highRate } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -423,28 +423,61 @@ export function findMed(profile, pred) {
 
 // ------------------------------------------------------------
 // Loot generation
-function weightedPick(list, rnd) {
-  const W = (e) => rateWeight(e[0], e[1]);
+/** Red (至宝) prize for the redBox target: red tier, but not keys / keycards (their own drop rates stay). */
+const isRedPrize = (id) => rarityOf(id) === 5 && ITEMS[id]?.type !== 'key';
+function weightedPick(list, rnd, redK = 1) {
+  const W = (e) => rateWeight(e[0], e[1]) * (redK !== 1 && isRedPrize(e[0]) ? redK : 1);
   const total = list.reduce((s, e) => s + W(e), 0);
   let r = rnd() * total;
   for (const e of list) { r -= W(e); if (r <= 0) return e; }
   return list[list.length - 1];
 }
 
+/**
+ * 赤（至宝）の目標確率 (keycards excluded): a table may set redBox = { kimitsu: 0.13, gokuhi: 0.19 } — the chance that ONE opened
+ * container holds at least one red item in that raid tier. The red entries' weight is scaled to hit it
+ * (solved from the table itself, so it stays right when entries change). Cached per table + tier.
+ */
+const _redK = new Map();
+function redBoost(tableName, t) {
+  const target = t.redBox?.[raidTier()];
+  if (!target) return 1;
+  const key = tableName + ':' + raidTier() + (highRate() ? ':hr' : '');
+  if (_redK.has(key)) return _redK.get(key);
+  let R = 0, N = 0;
+  for (const e of t.items) { const w = rateWeight(e[0], e[1]); if (isRedPrize(e[0])) R += w; else N += w; }
+  let k = 1;
+  if (R > 0 && N > 0) {
+    const [a, b] = t.rolls;
+    const box = (q) => { let s = 0; for (let n = a; n <= b; n++) s += 1 - Math.pow(1 - q, n); return s / (b - a + 1); };
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (box(m) < target) lo = m; else hi = m; }
+    const q = (lo + hi) / 2;   // per-pick red share
+    k = (q * N) / ((1 - q) * R);
+  }
+  _redK.set(key, k);
+  return k;
+}
+
 export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
   const t = LOOT_TABLES[tableName];
   const grid = new Grid(t.gw, t.gh);
   const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
+  const redK = redBoost(tableName, t);
+  const picked = [];
   for (let i = 0; i < rolls; i++) {
-    const e = weightedPick(t.items, rnd);
+    const e = weightedPick(t.items, rnd, redK);
     const [id, , range] = e;
     const d = ITEMS[id];
     const opts = {};
     if (range) opts.count = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
     // armor / helmets found in containers are brand new (full durability)
     if (d.type === 'weapon') { opts.loaded = Math.floor(rnd() * d.mag); }
-    grid.autoAdd(newItem(id, opts));
+    picked.push(newItem(id, opts));
   }
+  // red prizes go in first so a bulky one is never squeezed out by the rest of the roll
+  picked.sort((a, b) => isRedPrize(b.id) - isRedPrize(a.id));
+  for (const it of picked) grid.autoAdd(it);
   return grid;
 }
 
