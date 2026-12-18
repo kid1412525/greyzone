@@ -637,6 +637,17 @@ function cashIcon() {
     <text x="15" y="33" font-size="14" font-weight="700" fill="#1d2a14" font-family="sans-serif">₵</text>`);
 }
 
+/** 修理キット: hard case with a plate (armor) or a helmet shell (helmet) on the lid. */
+function repairKitIcon(d) {
+  const body = d.kit === 'helmet' ? '#3d4a5a' : '#4a4a3a';
+  const mark = d.kit === 'helmet'
+    ? '<path d="M17 30 q8 -14 16 0 z" fill="#c8ccd0"/>'
+    : '<path d="M19 21 h12 l2 4 v8 q-8 4 -16 0 v-8 z" fill="#c8ccd0"/>';
+  return svg(50, 50, `<rect x="7" y="13" width="36" height="28" rx="3" fill="${body}"/><rect x="7" y="13" width="36" height="5" fill="#2a2c2e"/>
+    <rect x="20" y="9" width="10" height="5" rx="1.5" fill="none" stroke="#2a2c2e" stroke-width="2"/>${mark}
+    <path d="M35 34 l5 -5 m-2 7 l5 -5" stroke="#d9a441" stroke-width="2"/>`);
+}
+
 function genericIcon() {
   return svg(50, 50, `<rect x="10" y="12" width="30" height="26" rx="2"/><path d="M10 20 h30" stroke="${SHADE}" stroke-width="3"/>`);
 }
@@ -857,6 +868,7 @@ export function itemIcon(item) {
     case 'case': return caseIconSVG(d);
     case 'box': return boxIconSVG(d);
     case 'throwable': return throwIcon(d);
+    case 'repairkit': return repairKitIcon(d);
     default: return genericIcon();
   }
 }

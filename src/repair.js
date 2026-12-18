@@ -39,3 +39,31 @@ export function equippedRepairs(profile) {
   const eq = profile.equip || {};
   return ['armor', 'helmet', 'rig'].map((s) => eq[s]).filter((it) => it && repairQuote(it));
 }
+
+// ---- field repair kits (items.js rk_armor / rk_helmet): it.uses = points left
+const KIT_CAP_LOSS = 0.18;   // worse than a trader repair (CAP_LOSS)
+/** Can this kit repair this item? (armor kit: body armor + armored rigs, helmet kit: helmets) */
+export function kitFits(kit, it) {
+  const k = def(kit).kit, t = def(it).type;
+  if (!k || !repairable(it)) return false;
+  return k === 'helmet' ? t === 'helmet' : (t === 'armor' || t === 'rig');
+}
+/** What a kit repair would do: { pts, to, loss } or null. */
+export function kitQuote(kit, it) {
+  if (!kitFits(kit, it)) return null;
+  const d = def(it), cap = capOf(it), missing = cap - it.dur, left = kit.uses ?? def(kit).uses ?? 0;
+  if (missing < 0.5 || left < 1) return null;
+  const pts = Math.min(missing, left);
+  const loss = Math.min(Math.ceil(pts * KIT_CAP_LOSS), Math.max(0, cap - Math.ceil(d.maxDur * MIN_CAP)));
+  const to = Math.min(cap - loss, it.dur + pts);
+  return { pts: Math.ceil(pts), to, loss, cap };
+}
+/** Apply a kit to an item. Returns the quote, or null. The caller removes the kit when kit.uses hits 0. */
+export function kitRepair(kit, it) {
+  const q = kitQuote(kit, it);
+  if (!q) return null;
+  kit.uses = Math.max(0, (kit.uses ?? def(kit).uses) - q.pts);
+  if (q.loss) it.cap = q.cap - q.loss;
+  it.dur = q.to;
+  return q;
+}

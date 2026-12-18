@@ -27,7 +27,7 @@ const PLANE_SPEED = 62;
 LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
   name: '空中補給コンテナ', gw: 6, gh: 5, rolls: [5, 8],
   items: [
-    ['w_lr84', 2], ['w_br762', 2.5], ['w_m7', 0.35], ['w_hk416', 0.3], ['w_mpx', 0.3], ['w_usas', 0.3], ['w_mk20', 0.25], ['w_raitei', 0.3], ['w_mrad', 0.2], ['w_fal', 2], ['w_trg42', 1.5], ['w_vector', 1.5], ['w_m1014', 1.5], ['w_lm556', 2], ['w_mr762', 2.5], ['w_sa12', 2],
+    ['w_lr84', 2], ['w_br762', 2.5], ['w_m7', 0.35], ['rk_armor', 2], ['rk_helmet', 2], ['w_hk416', 0.3], ['w_mpx', 0.3], ['w_usas', 0.3], ['w_mk20', 0.25], ['w_raitei', 0.3], ['w_mrad', 0.2], ['w_fal', 2], ['w_trg42', 1.5], ['w_vector', 1.5], ['w_m1014', 1.5], ['w_lm556', 2], ['w_mr762', 2.5], ['w_sa12', 2],
     ['ar_elite', 1.2], ['ar_fortress', 0.6], ['ar_bastion', 0.8], ['ar_assault', 2], ['hm_heavy', 1.5], ['hm_nv2', 1],
     ['rig_bulwark', 0.8], ['rig_armored', 1.5], ['bp_frame', 0.6], ['bp_raid', 1.2],
     ['a_84ap', 3, [10, 30]], ['a_84tr', 1.5, [6, 16]], ['a_762m', 2, [10, 30]], ['a_68fmj', 1.5, [10, 30]], ['a_68hyb', 0.4, [6, 16]], ['a_556m', 2.5, [20, 50]], ['a_762ap', 3, [20, 40]], ['a_556ap', 3, [30, 60]], ['a_12sabot', 2, [8, 16]], ['a_11sc', 1.5, [10, 24]],

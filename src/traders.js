@@ -53,11 +53,11 @@ export const TRADERS = [
     rate: (d) => (has(['weapon', 'ammo', 'mod', 'throwable'], d.type) ? 0.6 : 0.5),
   },
   {
-    id: 'iwatsubame', name: '装具屋「岩燕」', short: '岩燕', en: 'OUTFITTER', role: '防具・ヘルメット・リグ・バッグ',
+    id: 'iwatsubame', name: '装具屋「岩燕」', short: '岩燕', en: 'OUTFITTER', role: '防具・ヘルメット・リグ・バッグ・修理キット',
     blurb: '元は登山用品の職人。プレートの継ぎ目一つまで自分で検品する。手入れの良い装備には色を付けて買い取る。',
     color: '#b08a5a', markup: 1,
-    sells: (d) => has(['armor', 'helmet', 'rig', 'backpack'], d.type),
-    rate: (d) => (has(['armor', 'helmet', 'rig', 'backpack'], d.type) ? 0.6 : 0.5),
+    sells: (d) => has(['armor', 'helmet', 'rig', 'backpack', 'repairkit'], d.type),
+    rate: (d) => (has(['armor', 'helmet', 'rig', 'backpack', 'repairkit'], d.type) ? 0.6 : 0.5),
   },
   {
     id: 'shirakaba', name: '衛生兵「白樺」', short: '白樺', en: 'FIELD MEDIC', role: '医薬品・医療機器', giver: 'shirakaba',
