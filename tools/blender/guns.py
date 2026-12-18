@@ -2157,6 +2157,15 @@ BUILD.update(guns_hd.BUILD_HD)
 JPEG_Q.update({k: q for k, q in guns_hd.HD_JPEG.items() if k in guns_hd.BUILD_HD})
 TEX = {k: t for k, t in guns_hd.HD_TEX.items() if k in guns_hd.BUILD_HD}
 
+# further HD batches: every guns_hd_<group>.py next to this file (BUILD_HD / HD_TEX / HD_JPEG, same contract)
+import glob as _glob
+for _f in sorted(_glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'guns_hd_*.py'))):
+    _m = importlib.import_module(os.path.splitext(os.path.basename(_f))[0])
+    importlib.reload(_m)
+    BUILD.update(_m.BUILD_HD)
+    JPEG_Q.update({k: q for k, q in getattr(_m, 'HD_JPEG', {}).items() if k in _m.BUILD_HD})
+    TEX.update({k: t for k, t in getattr(_m, 'HD_TEX', {}).items() if k in _m.BUILD_HD})
+
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     kinds = argv or list(BUILD)
