@@ -1,6 +1,7 @@
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
 import { rateWeight } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
+import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL } from './combat.js';
@@ -102,18 +103,18 @@ function buildHumanoid(K, weaponModel) {
   // torso
   const torso = new THREE.Group(); hips.add(torso);
   torso.add(part('cap', cloth, 0.36, 0.3, 0.24, 0, 0.32, 0));
-  torso.add(part('box', gear, 0.38, 0.34, 0.27, 0, 0.36, 0.01)); // vest
+  const vest = part('box', gear, 0.38, 0.34, 0.27, 0, 0.36, 0.01); torso.add(vest); // generic vest (replaced by bot-gear-look.js)
   const head = new THREE.Group(); head.position.y = 0.72; torso.add(head);
   head.add(part('sph', skin, 0.22, 0.26, 0.24, 0, 0, 0));
-  if (K.hat === 'helmet') { head.add(part('sph', mat(0x2f3329, 0.7), 0.27, 0.2, 0.28, 0, 0.07, -0.01)); }
-  else head.add(part('sph', mat(0x3a2f2a), 0.24, 0.16, 0.25, 0, 0.07, -0.01));
+  const hat = K.hat === 'helmet' ? part('sph', mat(0x2f3329, 0.7), 0.27, 0.2, 0.28, 0, 0.07, -0.01) : part('sph', mat(0x3a2f2a), 0.24, 0.16, 0.25, 0, 0.07, -0.01);
+  head.add(hat);
   if (K.boss) head.add(part('box', mat(0x111111, 0.4, 0.5), 0.24, 0.1, 0.05, 0, 0.01, 0.12));
   // arms holding the gun
   const arms = new THREE.Group(); arms.position.set(0, 0.5, 0); torso.add(arms);
   const armR = part('cap', cloth, 0.11, 0.3, 0.11, -0.22, -0.05, 0.16); armR.rotation.x = 1.25; arms.add(armR);
   const armL = part('cap', cloth, 0.11, 0.34, 0.11, 0.12, -0.04, 0.3); armL.rotation.set(1.35, 0, -0.6); arms.add(armL);
   const gun = gunMesh(weaponModel); gun.position.set(-0.1, -0.02, 0.28); arms.add(gun);
-  return { root, body, hips, torso, head, arms, legs, gun };
+  return { root, body, hips, torso, head, arms, legs, gun, vest, hat };
 }
 
 // ---------------------------------------------------------------- Bot
@@ -152,8 +153,12 @@ export class Bot {
       this.rig.grid.autoAdd(newItem(am, { count: Math.round(ITEMS[am].stack * rand(0.3, 0.7)) }));
       if (Math.random() < 0.4) this.rig.grid.autoAdd(newItem(pick(['m_band', 'm_pain'])));
     }
+    // a bag on the back: PMC / bosses always, others sometimes (shown on the model, searched on the corpse)
+    const bagChance = this.K.boss || this.faction === 'pmc' ? 1 : 0.5;
+    this.bag = Math.random() < bagChance ? newItem(pick(this.K.boss ? ['bp_carbon', 'bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll'] : ['bp_sling', 'bp_waist', 'bp_roll'])) : null;
     // model
     this.m = buildHumanoid(this.K, wd.model);
+    if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K);   // looks follow the real gear (src/bot-gear-look.js)
     this.m.root.position.copy(this.pos);
     mgr.group.add(this.m.root);
     // AI state
@@ -303,6 +308,16 @@ export class Bot {
     this.mgr.game.onBotKilled(this, attacker, part);
   }
 
+  /** Rebuild the model so it matches the current armor / helmet / rig / bag (e.g. after gear was swapped). */
+  refreshLook() {
+    const old = this.m.root, parent = old.parent;
+    parent?.remove(old);
+    this.m = buildHumanoid(this.K, this.wdef.model);
+    if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K);
+    this.m.root.position.copy(this.pos);
+    (parent || this.mgr.group).add(this.m.root);
+  }
+
   buildLoot() {
     const w = this.weapon;
     w.mode = undefined;
@@ -313,10 +328,7 @@ export class Bot {
     if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
     if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
     if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_stim', 'm_clear', 'm_gel', 'm_stim2'] : ['m_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
-    // a bag on the back: PMC / bosses always, others sometimes (its contents are searched like the rig)
-    const bagChance = this.K.boss || this.faction === 'pmc' ? 1 : 0.5;
-    const bag = Math.random() < bagChance ? newItem(pick(this.K.boss ? ['bp_carbon', 'bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll'] : ['bp_sling', 'bp_waist', 'bp_roll'])) : null;
-    this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, bag], items });
+    this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
   }
 
   seekCover() {
