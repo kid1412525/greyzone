@@ -21,6 +21,7 @@ function when(t, long = false) {
   return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
 const mmss = (t) => `${p2(Math.floor((t || 0) / 60))}:${p2(Math.floor((t || 0) % 60))}`;
+const tierTag = (r) => (r.tier === 'kimitsu' ? ' <i class="gz-rl-tier gz-rl-t-kimitsu">機密</i>' : r.tier === 'gokuhi' ? ' <i class="gz-rl-tier gz-rl-t-gokuhi">極秘</i>' : '');
 const signed = (v) => `${(v || 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(v || 0))}`;
 const whereOf = (r) => (r.status === 'survived' ? (r.extract ? `${esc(r.extract)} から脱出` : '脱出') : r.status === 'killed' ? `死因: ${esc(r.killedBy || '不明')}` : '時間切れ');
 
@@ -35,7 +36,7 @@ export function raidLogHTML(p) {
     return `<button class="gz-rl-row" data-rl="${i}">
       <span class="gz-rl-when">${when(r.at)}</span>
       <span class="gz-rl-st ${st[2]}">${st[0]}</span>
-      <span class="gz-rl-map">${esc(mapMeta(r.map).name)}${r.scav ? ' <em>略奪者</em>' : ''}<small>${whereOf(r)}</small></span>
+      <span class="gz-rl-map">${esc(mapMeta(r.map).name)}${tierTag(r)}${r.scav ? ' <em>略奪者</em>' : ''}<small>${whereOf(r)}</small></span>
       <span class="gz-rl-top">${top}</span>
       <span class="gz-rl-k">撃破 ${fmt(r.kills || 0)}</span>
       <span class="gz-rl-v">₵ ${fmt(r.value || 0)}</span>
@@ -111,7 +112,7 @@ function detailHTML(r) {
   }
   return `<div class="gz-rd-card">
     <div class="gz-rd-head">
-      <div class="gz-rd-meta"><span>${esc(mapMeta(r.map).name)}${r.scav ? '・略奪者' : ''}</span><span>${when(r.at, true)}</span><span class="gz-rl-st ${st[2]}">${st[0]}</span><span>${whereOf(r)}</span></div>
+      <div class="gz-rd-meta"><span>${esc(mapMeta(r.map).name)}${tierTag(r)}${r.scav ? '・略奪者' : ''}</span><span>${when(r.at, true)}</span><span class="gz-rl-st ${st[2]}">${st[0]}</span><span>${whereOf(r)}</span></div>
       <div class="gz-rd-total">持ち帰り価値<b>₵ ${fmt(r.value || 0)}</b></div>
       <div class="gz-rd-stats">
         <div><span>収支<em>PROFIT</em></span><b class="${(r.profit || 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${signed(r.profit)}</b></div>

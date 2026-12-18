@@ -2191,3 +2191,22 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-rd-foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 26px; border-top: 1px solid var(--gz-line); font-size: 11.5px; color: var(--gz-dim); }
 .gz-rd-old { color: var(--gz-dim); font-size: 12px; margin-bottom: 8px; }
 .gz-rd-tip { z-index: 70; }
+
+/* ---- 作戦難度 (map select: ui/map-select.js tierHTML) ---- */
+.gz-ms-tier { margin: 8px 0 10px; padding: 10px 12px; border: 1px solid var(--gz-line); background: rgba(0, 0, 0, .3); }
+.gz-ms-tier-h { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--gz-text, #e8e4d8); margin-bottom: 8px; }
+.gz-ms-tier-h em { font-style: normal; font-size: 9px; letter-spacing: .25em; color: var(--gz-faint); }
+.gz-ms-tier-h span { margin-left: auto; font-size: 11px; color: var(--gz-dim); font-variant-numeric: tabular-nums; }
+.gz-ms-tier-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gz-ms-tbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; background: rgba(20, 21, 20, .9); border: 1px solid var(--gz-line-2); color: #ddd8c8; font: inherit; cursor: pointer; text-align: left; }
+.gz-ms-tbtn b { font-size: 15px; letter-spacing: .1em; } .gz-ms-tbtn em { font-style: normal; font-size: 9px; letter-spacing: .25em; opacity: .7; }
+.gz-ms-tbtn small { font-size: 10.5px; color: var(--gz-dim); }
+.gz-ms-tbtn:hover:not(.lock) { border-color: var(--gz-amber); }
+.gz-ms-tbtn.sel { border-color: var(--gz-amber); box-shadow: inset 0 0 0 1px var(--gz-amber); background: rgba(60, 48, 20, .55); }
+.gz-ms-t-kimitsu b { color: #c49bf0; } .gz-ms-t-kimitsu.sel { border-color: #9b59d0; box-shadow: inset 0 0 0 1px #9b59d0; background: rgba(70, 40, 100, .45); }
+.gz-ms-t-gokuhi b { color: #f06a52; } .gz-ms-t-gokuhi.sel { border-color: #e8323c; box-shadow: inset 0 0 0 1px #e8323c, 0 0 14px rgba(232, 50, 60, .3); background: rgba(100, 24, 20, .45); }
+.gz-ms-tbtn.lock { opacity: .45; cursor: not-allowed; }
+.gz-ms-tbtn.lock small { color: #d0533f; }
+.gz-ms-tier-note { margin-top: 7px; font-size: 11px; color: var(--gz-dim); }
+.gz-rl-tier { font-style: normal; font-size: 10px; padding: 0 5px; margin-left: 4px; }
+.gz-rl-t-kimitsu { color: #f0e6ff; background: #7a45b8; } .gz-rl-t-gokuhi { color: #1a0606; background: #e0503a; }

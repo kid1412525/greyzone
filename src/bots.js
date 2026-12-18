@@ -155,7 +155,7 @@ export class Bot {
     }
     // a bag on the back: PMC / bosses always, others sometimes (shown on the model, searched on the corpse)
     const bagChance = this.K.boss || this.faction === 'pmc' ? 1 : 0.5;
-    this.bag = Math.random() < bagChance ? newItem(pick(this.K.boss ? ['bp_carbon', 'bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll'] : ['bp_sling', 'bp_waist', 'bp_roll'])) : null;
+    this.bag = Math.random() < bagChance ? newItem(wpick((this.K.boss ? ['bp_carbon', 'bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll', 'bp_raid', 'bp_carbon'] : ['bp_sling', 'bp_waist', 'bp_roll', 'bp_tac']).map((id, i) => [id, i < 3 ? 1 : 0.12]))) : null;   // 機密/極秘 shift this toward the bigger bags (high-rate.js)
     // model
     this.m = buildHumanoid(this.K, wd.model);
     if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K);   // looks follow the real gear (src/bot-gear-look.js)

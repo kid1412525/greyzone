@@ -20,7 +20,7 @@ export function ensureRaidLog(P) {
  * Record one finished raid.
  * kept: the found-in-raid items the player actually brought out (flattened: bag contents included).
  */
-export function recordRaid(P, { status, map, extractName, killedBy, kills, time, profit, kept, scav = false }) {
+export function recordRaid(P, { status, map, extractName, killedBy, kills, time, profit, kept, scav = false, tier = 'normal' }) {
   // full layout as brought out (equipment + grids, positions kept) for the detail view; fir = found-in-raid uids
   let snap = null;
   try {
@@ -43,7 +43,7 @@ export function recordRaid(P, { status, map, extractName, killedBy, kills, time,
   }
   const items = [...by.values()].sort((a, b) => b.v - a.v).slice(0, MAX_ITEMS);
   log.unshift({
-    at: Date.now(), status, map, scav: !!scav,
+    at: Date.now(), status, map, scav: !!scav, tier: tier !== 'normal' ? tier : undefined,
     extract: extractName || null, killedBy: killedBy || null,
     kills: kills || 0, time: Math.round(time || 0), profit: Math.round(profit || 0),
     value: items.reduce((s, r) => s + r.v, 0), items, snap,

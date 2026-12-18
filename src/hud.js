@@ -19,7 +19,7 @@ export class HUD {
       <div class="h-vignette"></div><div class="h-flash"></div><div class="h-bleed"></div>
       <div class="h-scope"><div class="h-scope-ret"></div></div>
       <canvas class="h-compass" width="520" height="44"></canvas>
-      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div></div>
+      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div></div>
       <div class="h-extracts"></div>
       <div class="h-dot"></div><div class="h-xh"><i></i><i></i><i></i><i></i></div><div class="h-hit"></div>
       <div class="h-dmg"></div>
@@ -98,6 +98,12 @@ export class HUD {
 
   /** ハイレートマッチ tag under the raid timer (high-rate.js). */
   setHighRate(on) { this.root?.querySelector('.h-hirate')?.classList.toggle('on', !!on); }
+  /** 作戦難度 chip under the raid timer (機密 / 極秘; hidden for ノーマル). */
+  setRaidTier(t) {
+    const el = this.root?.querySelector('.h-tier'); if (!el) return;
+    const L = { kimitsu: ['機密', 'CLASSIFIED'], gokuhi: ['極秘', 'TOP SECRET'] }[t];
+    el.className = `h-tier${L ? ` on h-tier-${t}` : ''}`; el.innerHTML = L ? `${L[0]}<em>${L[1]}</em>` : '';
+  }
 
   weaponChanged(it) {
     if (!it) { this.el.wname.textContent = '素手'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; this.el.wmode.textContent = ''; this._wmodeH = null; return; }

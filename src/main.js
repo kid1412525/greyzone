@@ -1,6 +1,6 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
-import { setHighRate, highRate, HIGH_RATE_CHANCE } from './high-rate.js';
+import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { openRaidSettings } from './ui/raid-settings.js';
 import { Ground } from './ground.js';
@@ -339,6 +339,11 @@ class Game {
     this.extracting = null;
     setHighRate(!this.scavRun && !this.rangeMode && Math.random() < HIGH_RATE_CHANCE);   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
     this.hud.setHighRate?.(highRate());
+    // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range / boss raid runs are always ノーマル
+    { const want = this.scavRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
+      setRaidTier(P.carriedValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
+    this.hud.setRaidTier?.(raidTier());
+    if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
     this.bots.populate(this.world, sp);
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
@@ -377,7 +382,8 @@ class Game {
 
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
-    setHighRate(false); this.hud.setHighRate?.(false);
+    const tierWas = raidTier();
+    setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal');
     if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     const P = this.profile;
     this.inv.close();
@@ -404,7 +410,7 @@ class Game {
     const profit = endValue - this.startValue;
     P.stats.bestHaul = Math.max(P.stats.bestHaul || 0, profit);
     P.stats.totalProfit = (P.stats.totalProfit || 0) + profit;
-    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js) — before cash is banked / scav haul moved
+    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav, tier: tierWas }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js) — before cash is banked / scav haul moved
     const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
     const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner

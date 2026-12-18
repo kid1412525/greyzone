@@ -45,6 +45,11 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-timer-v { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
 .h-hirate { display: none; margin-top: 3px; padding: 1px 6px; font-size: 11px; font-weight: 700; color: #1a1206; background: linear-gradient(90deg, #f0782e, #e8323c); letter-spacing: 0.08em; animation: h-hirate 2.4s ease-in-out infinite; }
 .h-hirate.on { display: inline-block; }
+.h-tier { display: none; margin-top: 3px; margin-left: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.h-tier.on { display: inline-block; }
+.h-tier em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
+.h-tier-kimitsu { color: #f0e6ff; background: linear-gradient(90deg, #6a3aa8, #9b59d0); }
+.h-tier-gokuhi { color: #1a0606; background: linear-gradient(90deg, #d9a441, #e8323c); box-shadow: 0 0 10px rgba(232, 50, 60, 0.45); }
 .h-hirate em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
 @keyframes h-hirate { 50% { filter: brightness(1.25); } }
 .h-timer-v.low { color: #e05a4a; }

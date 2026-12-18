@@ -9,7 +9,9 @@ import { playerLevel } from '../progress.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き脱出 / 空中補給 rows
 import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
-import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';   // ボスレイド (boss raid deploy)
+import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';
+import { RAID_TIERS, RAID_TIER_ORDER } from '../high-rate.js';   // 作戦難度 ノーマル / 機密 / 極秘
+const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');   // ボスレイド (boss raid deploy)
 
 const KEY = 'greyzone_map';
 export function lastMap() {
@@ -78,6 +80,28 @@ function card(id, sel, lv) {
   </button>`;
 }
 
+// ---- 作戦難度 ノーマル / 機密 / 極秘 (high-rate.js RAID_TIERS): needs a minimum gear value (GEAR)
+const TIER_KEY = 'greyzone_raid_tier';
+let tierSel = (() => { try { return localStorage.getItem(TIER_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
+const gearValue = (game) => { try { return game.profile.carriedValue(); } catch (e) { return 0; } };
+const TIER_NOTE = {
+  normal: '通常の作戦。',
+  kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。敵の強さは同じ。',
+  gokuhi: 'さらに高レアの物資・敵装備（機密の約2倍）。紫〜伝説の装備を着た敵が当たり前に出る。敵の強さは同じ。',
+};
+function tierHTML(game) {
+  if (!game?.profile) return '';
+  const gv = gearValue(game);
+  if (RAID_TIERS[tierSel].min > gv) tierSel = 'normal';
+  return `<div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値 ₵ ${fmt(gv)}</span></div>
+    <div class="gz-ms-tier-row">${RAID_TIER_ORDER.map((id) => {
+      const T = RAID_TIERS[id], lock = T.min > gv;
+      return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === tierSel ? ' sel' : ''}${lock ? ' lock' : ''}" data-tier="${id}" ${lock ? 'disabled' : ''}>
+        <b>${T.jp}</b><em>${T.en}</em><small>${T.min ? `装備価値 ₵${fmt(T.min)} 以上${lock ? `（あと ₵${fmt(T.min - gv)}）` : ''}` : '条件なし'}</small></button>`;
+    }).join('')}</div>
+    <div class="gz-ms-tier-note">${TIER_NOTE[tierSel]}</div></div>`;
+}
+
 /** Show the dialog. Resolves with the chosen map id, or null when cancelled. */
 export function openMapSelect(game, { sfx } = {}) {
   return new Promise((resolve) => {
@@ -93,6 +117,7 @@ export function openMapSelect(game, { sfx } = {}) {
       <div class="gz-ms-foot">
         <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
         ${scavDeployHTML(game)}
+        ${tierHTML(game)}
         ${bossRaidDeployHTML(game, sel)}
         <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
       </div>
@@ -108,6 +133,7 @@ export function openMapSelect(game, { sfx } = {}) {
       ac.abort();
       wrap.remove();
       if (v) saveMap(v);
+      if (game) game.raidTierChoice = v && RAID_TIERS[tierSel].min <= gearValue(game) ? tierSel : 'normal';   // read by Game.startRaid
       // keep the header chips (time / weather) in sync with changes made here
       const box = document.querySelector('.gz-hideout [data-rc]');
       if (box && game?.raidOpts) { const t = document.createElement('div'); t.innerHTML = raidConditionsHTML(game.raidOpts); box.innerHTML = t.firstElementChild.innerHTML; }
@@ -117,6 +143,14 @@ export function openMapSelect(game, { sfx } = {}) {
     wrap.addEventListener('click', (e) => {
       const c = e.target.closest('[data-map]');
       if (c) { pick(c.dataset.map); return; }
+      const tb = e.target.closest('[data-tier]');
+      if (tb) {
+        if (tb.disabled) return;
+        tierSel = tb.dataset.tier; try { localStorage.setItem(TIER_KEY, tierSel); } catch (err) { /* */ }
+        wrap.querySelectorAll('[data-tier]').forEach((x) => x.classList.toggle('sel', x === tb));
+        const n = wrap.querySelector('.gz-ms-tier-note'); if (n) n.textContent = TIER_NOTE[tierSel];
+        sfx?.('uiClick'); return;
+      }
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a === 'bossraid') { sfx?.('uiClick'); if (bossBox?.action(sel)) done(sel); return; }
       if (a === 'scav' || a === 'scavskip') { sfx?.('uiClick'); if (scavBox?.action(a) === 'deploy') done(sel); return; }
