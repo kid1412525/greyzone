@@ -621,7 +621,7 @@ Object.assign(LOOT, {
     put('l_kongo');
     put('a_12fl', { count: Math.round(rand(14, 20)) }); put('a_12sabot', { count: Math.round(rand(8, 14)) });
     put('m_surg'); if (Math.random() < 0.5) put('m_stim2');
-    if (Math.random() < 0.35) put('l_gpu');
+    if (Math.random() < 0.175) put('l_gpu');
   },
   hsm({ put, owned }) {
     if (!owned('w_tsurara')) put('w_tsurara');

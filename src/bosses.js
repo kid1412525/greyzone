@@ -565,7 +565,7 @@ class BossCtl {
       put('a_556ap', { count: Math.round(rand(40, 60)) });
       put(pick(['md_drum556', 'md_supp556', 'md_mag556_40']));
       if (Math.random() < 0.5) put('m_surg');
-      if (Math.random() < 0.3) put('l_gpu');
+      if (Math.random() < 0.15) put('l_gpu');
     } else if (id === 'snp') {
       put('l_optic');
       put('a_84ap', { count: Math.round(rand(10, 20)) });
