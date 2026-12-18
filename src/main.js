@@ -1,4 +1,5 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { setHighRate, highRate, HIGH_RATE_CHANCE } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { openRaidSettings } from './ui/raid-settings.js';
@@ -572,7 +573,7 @@ class Game {
       for (const b of this.bots.bots) {
         if (!b.alive || b === shooter) continue;
         if (shooter !== P && shooter.faction === b.faction) continue;   // allies don't shoot through each other: rough check only
-        const h = rayHumanoid(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT, b.pos, b.yaw, b.crouch);
+        const h = rayBot(b, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT);   // against the visible model (src/bot-hit.js)
         if (h && h.t < mT) { h0 = { ...h, ent: b }; mT = h.t; }
       }
       if (h0 || w || i === BULLET_STEPS.length - 1) { hit = h0; wall = w; segO = sa.clone(); segD = sd.clone(); segT = mT; break; }

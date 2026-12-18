@@ -1,4 +1,5 @@
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
+import { rayBot } from './bot-hit.js';
 import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
@@ -774,7 +775,7 @@ export class Player {
       const maxT = w ? w.t : range;
       for (const b of g.bots.bots) {
         if (!b.alive || Math.abs(b.pos.x - eye.x) > range + 1 || Math.abs(b.pos.z - eye.z) > range + 1) continue;
-        const h = rayHumanoid(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, maxT, b.pos, b.yaw, b.crouch);
+        const h = rayBot(b, eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, maxT);   // visible model (src/bot-hit.js)
         if (!h) continue;
         const c = { ...h, bot: b, dir, center: ox === 0 && oy === 0 };
         // pick: a head hit by any ray > the centre ray's hit > the nearest (the thorax sphere sticks out further than the head, so "nearest" alone never chose the head)

@@ -8,6 +8,7 @@
 // Hooks: main.js (construct / update / clear / F-prompt), player.js (no fire / ADS while throwing),
 // bots.js (smokeBlocksLOS in perceive, blindness, botOverride movement hook).
 // ============================================================
+import { rayBot } from './bot-hit.js';
 import { corpseStow } from './corpse-loot.js';
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
@@ -360,7 +361,11 @@ export class Throwables {
       const h = rayHumanoid(P.x, P.y, P.z, dx, dy, dz, maxT, e.pos, yaw, crouch);
       if (h && (!best || h.t < best.t)) best = { ...h, e };
     };
-    for (const b of g.bots.bots) test(b, b.yaw, b.crouch);
+    for (const b of g.bots.bots) {   // enemies: visible model (src/bot-hit.js)
+      if (!b.alive || Math.abs(b.pos.x - P.x) > maxT + 2 || Math.abs(b.pos.z - P.z) > maxT + 2) continue;
+      const h = rayBot(b, P.x, P.y, P.z, dx, dy, dz, maxT);
+      if (h && (!best || h.t < best.t)) best = { ...h, e: b };
+    }
     if (g.state === 'raid' && p.thrower !== g.player) test(g.player, g.player.facing, g.player.hitStance ?? g.player.crouchK);
     if (!best) return false;
     const d = p.d, e = best.e, hp = P.clone().addScaledVector(_v.set(dx, dy, dz), best.t);
