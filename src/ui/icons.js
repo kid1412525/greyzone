@@ -1107,6 +1107,11 @@ const MOD_ID = {
   md_supp556: () => suppIcon({ len: 64, th: 16, baf: 3 }),
   md_supp762: () => suppIcon({ len: 76, th: 19, baf: 4 }),
   md_supp68: () => suppIcon({ len: 82, th: 22, baf: 4, band: GOLD }),
+  md_m7_supp: () => suppIcon({ len: 86, th: 22, baf: 5, band: GOLD }),
+  md_m7_optic: () => scopeIcon({ len: 80, tube: 10, obj: 16, mount: 6, turret: true, ring: true, ringCol: GOLD, lens: '#ffd88a' }),
+  md_m7_grip: () => svg(50, 50, `<rect x="7" y="10" width="36" height="9" rx="2"/><path d="M17 19 H33 L31 42 Q25 46 19 42 Z"/><path d="M19 26 h12 M19 32 h12" stroke="${GOLD}" stroke-width="2"/>`),
+  md_m7_pg: () => svg(50, 50, `<path d="M11 8 H39 L37 16 L32 44 H17 L19 16 Z"/><rect x="35" y="12" width="11" height="5" rx="1.5"/><path d="M21 22 q8 3 0 8 q8 3 0 8" stroke="${GOLD}" stroke-width="2" fill="none"/>`),
+  md_m7_stock: () => svg(100, 50, `<path d="M94 12 L16 12 L14 44 L28 44 L56 31 L94 31 Z"/><rect x="6" y="9" width="10" height="38" rx="4"/><rect x="20" y="4" width="34" height="7" rx="2" fill="${GOLD}"/><path d="M60 18 h28" stroke="${GOLD}" stroke-width="2"/>`),
   md_supp84: () => suppIcon({ len: 92, th: 26, baf: 5, cone: true, band: '#b8453a' }),
 };
 

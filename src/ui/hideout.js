@@ -131,6 +131,7 @@ export class Hideout {
     this.renderShell(true);
     const body = this.root.querySelector('[data-body]');
     body.innerHTML = this.resultHTML(result);
+    this.countUpResult(body);   // マッチ結果の数字もロビーの資金と同じく増えていく
     const st = result.status;
     this.sfx(st === 'survived' ? 'buy' : 'uiClick');
   }
@@ -173,6 +174,26 @@ export class Hideout {
     mountRaidConditions(this);   // time of day / weather picker next to DEPLOY (src/ui/raid-conditions.js)
     if (!resultMode) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
     roomEnter(this);   // 3D room behind the shell (src/hideout3d.js)
+  }
+
+  /** Result screen: numbers marked data-count roll up from 0 (same easing as the funds counter). */
+  countUpResult(body) {
+    const els = [...body.querySelectorAll('[data-count]')].filter((el) => +el.dataset.count > 0);
+    if (!els.length) return;
+    const t0 = performance.now() + 250;
+    const step = (now) => {
+      let live = false;
+      for (const el of els) {
+        if (!el.isConnected) continue;
+        const to = +el.dataset.count, dur = Math.min(2200, 650 + Math.log10(1 + to) * 230);
+        const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = `${el.dataset.pre || ''}${fmt(Math.round(to * e))}`;
+        el.classList.toggle('gz-counting', k < 1);
+        if (k < 1) live = true;
+      }
+      if (live) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /** Funds counter: a rise counts up (easing out, longer for bigger sums) with a "+₵" pop; a drop is instant. */
@@ -435,16 +456,16 @@ export class Hideout {
       <div class="gz-res-stats">
         <div class="gz-res-stat"><span>生存時間<em>TIME</em></span><b>${mmss(r.time)}</b></div>
         <div class="gz-res-stat"><span>撃破<em>KILLS</em></span><b>${fmt(r.kills || 0)}</b></div>
-        <div class="gz-res-stat ${(r.profit ?? 0) >= 0 ? 'gz-hi' : 'gz-neg'}"><span>今回の収支<em>RAID PROFIT</em></span><b>${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
-        <div class="gz-res-stat"><span>経験値<em>EXPERIENCE</em></span><b>${r.xp != null ? `+${fmt(r.xp)}` : '—'}</b></div>
+        <div class="gz-res-stat ${(r.profit ?? 0) >= 0 ? 'gz-hi' : 'gz-neg'}"><span>今回の収支<em>RAID PROFIT</em></span><b data-count="${Math.abs(r.profit ?? 0)}" data-pre="${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ">${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
+        <div class="gz-res-stat"><span>経験値<em>EXPERIENCE</em></span><b ${r.xp != null ? `data-count="${r.xp}" data-pre="+"` : ''}>${r.xp != null ? `+${fmt(r.xp)}` : '—'}</b></div>
       </div>
       ${resultProgressHTML(r.progress)}
       <div class="gz-res-ledger">
         <div><span>持ち込み価値<em>BROUGHT IN</em></span><b>₵ ${fmt(r.startValue || 0)}</b></div>
         <i>→</i>
-        <div><span>持ち帰り価値<em>BROUGHT OUT</em></span><b>₵ ${fmt(r.endValue || 0)}</b></div>
+        <div><span>持ち帰り価値<em>BROUGHT OUT</em></span><b data-count="${r.endValue || 0}" data-pre="₵ ">₵ ${fmt(r.endValue || 0)}</b></div>
         <i>=</i>
-        <div class="${(r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}"><span>収支<em>PROFIT</em></span><b>${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
+        <div class="${(r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}"><span>収支<em>PROFIT</em></span><b data-count="${Math.abs(r.profit ?? 0)}" data-pre="${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ">${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
         <div class="gz-led-note"><span>うち発見物<em>FOUND</em></span><b>₵ ${fmt(r.foundValue || 0)}</b><small>収支には使った弾薬・医薬品の消費も含まれる</small></div>
       </div>
       <div class="gz-res-found">
