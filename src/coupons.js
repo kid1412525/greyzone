@@ -4,7 +4,7 @@
 // Items go into the stash, or into the hideout mailbox when the stash is full.
 // ============================================================
 import { newItem } from './inventory.js';
-import { mailPush, MAIL_SRC } from './base.js';
+import { mailPush, MAIL_SRC, ensureBase, FACILITIES, fundPending, applyStash } from './base.js';
 import { ITEMS } from './items.js';
 import { ensureProgress, xpStep, MAX_LEVEL, SKILLS, SKILL_MAX_PTS } from './progress.js';
 import { ensureTraders, TRADERS, MAX_LL } from './traders.js';
@@ -19,7 +19,8 @@ export const COUPONS = {
   WELCOME: { items: [['m_kit', 2], ['m_band', 3], ['m_pain', 1]] },
   HAIIKI: { items: [['a_556ap', 120], ['a_9ap', 60]] },
   ESCAPE: { items: [['bp_raid', 1]] },
-  ZENKAI: { money: 1000000000, maxAll: true },   // 全レベルMAX + ₵10億 + 近接武器すべて
+  ZENKAI: { money: 1000000000, maxAll: true, maxBase: true },   // 全レベルMAX + 拠点MAX + ₵10億 + 近接武器すべて
+  KYOTEN: { maxBase: true },   // 拠点の全施設MAX
 };
 
 const norm = (s) => String(s || '').toUpperCase().replace(/[\s\-_]/g, '');
@@ -43,6 +44,17 @@ function maxAll(profile) {
   return [`Lv.${MAX_LEVEL}`, 'スキル・熟練度・商人信頼度MAX', '近接武器すべて'];
 }
 
+/** Every hideout facility to its top level (finishes any build in progress). */
+function maxBase(profile) {
+  const b = ensureBase(profile);
+  const t = Date.now();
+  b.fundBank = fundPending(profile); b.fundT = t;   // bank what the terminal made at its old level
+  b.build = null;
+  for (const f of FACILITIES) b.lv[f.id] = f.levels.length;
+  applyStash(profile);
+  return '拠点の全施設MAX';
+}
+
 /** Redeem a code. Returns { ok, msg }. */
 export function redeemCoupon(profile, raw) {
   const code = norm(raw);
@@ -54,6 +66,7 @@ export function redeemCoupon(profile, raw) {
   const got = []; let mailed = 0;
   if (c.money) { profile.money += c.money; got.push(`₵${c.money.toLocaleString()}`); }
   if (c.maxAll) got.push(...maxAll(profile));
+  if (c.maxBase) got.push(maxBase(profile));
   for (const [id, n] of c.items || []) {
     const d = ITEMS[id]; if (!d) continue;
     let left = n;
