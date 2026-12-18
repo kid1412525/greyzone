@@ -1598,7 +1598,8 @@ export class InventoryUI {
       if (lg && fromLoot && this.upgradeSwap(it, from)) return;   // F on better gear → swap with what you wear
       if (lg && fromLoot) {
         const min = prefs.secureMin ?? 50000;   // valuables → secure pouch first when it has room (設定「セキュアポーチ優先」)
-        if (min > 0 && p.secure && itemValue(it) >= min && this.allowedIn(p.secure, it) && this.moveTo(it, from, () => this.atomicAdd(p.secure, it))) { ok = true; toast(`${def(it).short || def(it).name} → セキュアポーチ（₵${fmt(itemValue(it))}）`, 'good'); }
+        if (p.keys && def(it).type !== 'case' && this.allowedIn(p.keys, it) && this.moveTo(it, from, () => this.atomicAdd(p.keys, it))) ok = true;   // keys / keycards → 鍵ポーチ first, even when valuable
+        else if (min > 0 && p.secure && itemValue(it) >= min && this.allowedIn(p.secure, it) && this.moveTo(it, from, () => this.atomicAdd(p.secure, it))) { ok = true; toast(`${def(it).short || def(it).name} → セキュアポーチ（₵${fmt(itemValue(it))}）`, 'good'); }
         else ok = toCarried();
         if (!ok) toast('所持品に空きがない', 'warn');
       } else if (lg) {
