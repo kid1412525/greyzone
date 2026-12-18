@@ -441,7 +441,7 @@ export const ITEMS = {
   m_band: { name: '包帯', short: '包帯', type: 'med', w: 1, h: 1, uses: 1, price: 2500, heal: 0, stopBleed: true, useTime: 2.2, color: '#d8d2c0', desc: '出血を止める。[4]' },
   m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 900, price: 14000, heal: 900, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量900）。[5]' },
   m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 2, price: 38000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '機能停止した部位を修復する。[6]' },
-  m_pain: { name: '鎮痛剤', short: '鎮痛', type: 'med', w: 1, h: 1, uses: 4, price: 6000, painkiller: 90, useTime: 1.6, color: '#d0b040', desc: '90秒間、負傷による手ブレ・鈍足を抑える。[7]' },
+  m_pain: { name: '鎮痛剤', short: '鎮痛', type: 'med', w: 1, h: 1, uses: 4, price: 6000, painkiller: 180, useTime: 1.6, color: '#d0b040', desc: '3分間（180秒）、負傷による手ブレ・鈍足を抑える。[7]' },
   // stimulants / debuff clearing drugs (timed effects: src/med-fx.js). fxText = effect line for tooltip / trader.
   m_gel: { name: '糖質ジェル「一息」', short: '一息', type: 'med', w: 1, h: 1, uses: 2, price: 3800, useTime: 1.2, sfx: 'gel', fx: { stamina: 50, stim: { t: 20, regen: 1.5, drain: 1 } }, fxText: 'スタミナ+50・20秒 回復速度×1.5', fxTag: 'STAM +50', color: '#e0a040', desc: '吸い口付きパウチの速効性糖質ジェル。息が上がった時に一口でスタミナを持ち直す（2回分）。[8]' },
   m_stim: { name: '持久注射「疾風」', short: '疾風', type: 'med', w: 1, h: 1, uses: 1, price: 11500, useTime: 1.0, sfx: 'injector', fx: { stamina: 100, stim: { t: 60, regen: 2, drain: 0.5 } }, fxText: 'スタミナ全快・60秒 回復速度×2／疾走消費−50%', fxTag: 'STAM 全快 · 60s', color: '#3fae6a', desc: '太腿に押し当てて打つ自動注射器。スタミナを即座に全快させ、1分間は息切れしにくくなる。[8]' },
