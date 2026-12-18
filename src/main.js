@@ -703,6 +703,8 @@ class Game {
       }
       if (!prompt) prompt = this.throwables.interactPrompt(controls) || '';   // pick thrown knives back up
       if (prompt) prompt = prompt.replace('<kbd>F</kbd>', `<kbd>${bindKey('interact')}</kbd>`).replace('<kbd>Space</kbd>', `<kbd>${bindKey('jump')}</kbd>`);   // rebinding (settings.js)
+    }
+    if (this.state === 'raid') {   // extraction + time-out run with the inventory open too
       // extraction
       let inZone = null;
       for (const e of this.extracts) if (e.open && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < e.r + 1.5 && (e.y == null || Math.abs(P.pos.y - e.y) < 2.5)) inZone = e;
@@ -712,6 +714,12 @@ class Game {
         if (this.extracting.left < this.extracting.tick - 1) { this.extracting.tick = Math.ceil(this.extracting.left); this.audio.sfx('extract_tick'); }
         if (this.extracting.left <= 0) { this.endRaid('survived', { extractName: inZone.name }); return; }
       } else this.extracting = null;
+      { const top = this.inv.isOpen ? this.inv.root.querySelector('.gz-inv-top') : null;   // countdown stays visible over the open inventory
+        let el = top?.querySelector('.gz-inv-xcd');
+        if (top && this.extracting && this.extracting.left > 0) {
+          if (!el) { el = document.createElement('div'); el.className = 'gz-inv-xcd'; top.appendChild(el); }
+          el.innerHTML = `<small>${this.extracting.name}</small>脱出まで <b>${this.extracting.left.toFixed(1)}</b>`;
+        } else el?.remove(); }
       if (this.timeLeft <= 0) { this.killedBy = null; this.endRaid('mia'); return; }
     }
 
