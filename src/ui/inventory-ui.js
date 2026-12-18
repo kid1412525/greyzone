@@ -890,7 +890,7 @@ export class InventoryUI {
         return;
       }
     }
-    // G: drop the item under the cursor (raid → ground at your feet, lobby → discard with confirm)
+    // G: drop the item under the cursor (raid → ground at your feet, lobby → sell to the best bidder)
     if (e.code === 'KeyG' && !e.repeat && !this.drag && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const el = document.elementFromPoint(this.lastPointer.x, this.lastPointer.y)?.closest?.('.gz-item');
       const info = el && this.root.contains(el) ? this.uidMap.get(el.dataset.uid) : null;
@@ -1951,17 +1951,21 @@ export class InventoryUI {
     }
   }
 
+  /** Lobby "throw away" (drag to empty space / G): sells to the best bidder instead of destroying it. Asks first when it is worth ₵100k+. */
   async discard(it) {
-    const d = def(it);
-    if (isBox(it) && it.grid?.items.length) { toast('中身の入ったボックスは捨てられない（先に中身を取り出す）', 'warn'); return; }
-    const ok = await uiConfirm(`「${d.name}」を捨てますか？`, { title: '破棄', titleEn: 'DISCARD', ok: '捨てる / DISCARD', danger: true, sub: 'この操作は取り消せません。' });
-    if (!ok || !this._open) return;
-    const from = this.locate(it);
-    if (!from) return;
-    this.detach(it, from);
-    this.sfx('itemDrop');
-    this.changed();
+    if (this.selHas(it) && this.selItems().length > 1) {
+      const items = this.selItems();
+      const total = items.reduce((t, x) => t + (unsellable(x) ? 0 : sellOffer(noLoad(x), this.profile, this.sellTo).price), 0);
+      if (total >= 100000 && !(await uiConfirm(`選択中の ${items.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` }))) return;
+      if (this._open) this.sellMany(items);
+      return;
+    }
+    if (unsellable(it)) { this.sellItem(it); return; }   // shows why it can't be sold
+    const so = sellOffer(noLoad(it), this.profile, this.sellTo);
+    if (so.price >= 100000 && !(await uiConfirm(`「${def(it).name}」を${TRADER[so.tid].short}に売却しますか？`, { title: '売却', titleEn: 'SELL', ok: `売却 +₵ ${fmt(so.price)}` }))) return;
+    if (this._open && this.locate(it)) this.sellItem(it);
   }
+
 
   // ---------------------------------------------------------- context menu
   onContext(e) {
@@ -2024,7 +2028,7 @@ export class InventoryUI {
     this.render();
   }
   /** Raid: drop items on the ground at your feet (they form a pile you can pick back up). */
-  /** Drag released outside every panel / window: raid → drop on the ground, lobby → discard (asks first). */
+  /** Drag released outside every panel / window: raid → drop on the ground, lobby → sell (asks first when ₵100k+). */
   dropOnEmpty(it, x, y) {
     const el = document.elementFromPoint(x, y);
     if (el && el.closest('.gz-panel, .gz-cwin, .gz-menu, .gz-modal-wrap, [data-grid], [data-slot], [data-sell], button, header, nav')) return false;
@@ -2143,7 +2147,6 @@ export class InventoryUI {
       const q = repairQuote(it);
       if (q) add(`修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
     }
-    if (this.mode === 'stash') add('捨てる', 'DISCARD', () => this.discard(it), { danger: true });
     if (this.mode === 'raid' && this.opts.onDrop && loc && !this.isLoot(loc.grid)) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true });
     if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
 
