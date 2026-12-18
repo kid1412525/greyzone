@@ -2,6 +2,20 @@
 //  - During a raid: closing / reloading the tab asks for confirmation (beforeunload).
 //  - In full screen (button in 設定, or the game's own fullscreen): the Keyboard Lock API captures
 //    Ctrl+W / Ctrl+T / Ctrl+N etc. so they reach the game instead of the browser (Chrome / Edge).
+// Keyboard Lock list: all keys except MetaLeft / MetaRight, so Windows-key shortcuts (Win+D, Win+Shift+S, Win+Tab…) still work.
+const LOCK_KEYS = [
+  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((c) => 'Key' + c),
+  ...'0123456789'.split('').map((d) => 'Digit' + d),
+  ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)),
+  ...'0123456789'.split('').map((d) => 'Numpad' + d),
+  'NumpadAdd', 'NumpadSubtract', 'NumpadMultiply', 'NumpadDivide', 'NumpadDecimal', 'NumpadEnter', 'NumpadEqual', 'NumLock',
+  'Escape', 'Tab', 'CapsLock', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ContextMenu',
+  'Space', 'Enter', 'Backspace', 'Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PrintScreen', 'ScrollLock', 'Pause',
+  'Backquote', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Backslash', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash', 'IntlBackslash', 'IntlRo', 'IntlYen',
+  'Convert', 'NonConvert', 'KanaMode', 'Lang1', 'Lang2',
+];
+
 export function installTabGuard(game) {
   // raid: right-click (with or without Ctrl) must never open the browser menu, wherever the cursor is
   document.addEventListener('contextmenu', (e) => {
@@ -12,7 +26,7 @@ export function installTabGuard(game) {
   });
   document.addEventListener('fullscreenchange', () => {
     try {
-      if (document.fullscreenElement) navigator.keyboard?.lock?.().catch(() => {});   // every key (Ctrl+1..9 tab switch, Ctrl+W/T/N…) goes to the game; Esc → browser exits fullscreen only on a long press
+      if (document.fullscreenElement) navigator.keyboard?.lock?.(LOCK_KEYS).catch(() => {});   // every key but the Windows / ⌘ key (Ctrl+1..9 tab switch, Ctrl+W/T/N…) goes to the game; Win+◯ stays with the OS; Esc → browser exits fullscreen only on a long press
       else navigator.keyboard?.unlock?.();
     } catch (e) { /* unsupported */ }
   });
