@@ -9,6 +9,7 @@ import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
 import { prefs, setPref, applyAudioPrefs, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
+import { redeemCoupon } from '../coupons.js';
 
 const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
 const SLIDERS = {
@@ -105,6 +106,16 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
   { const fs = document.createElement('div'); fs.className = 'gz-set-fs'; fs.innerHTML = fullscreenHTML(); root.prepend(fs); bindFullscreen(fs); }
   { const tu = document.createElement('div'); tu.className = 'gz-set-row'; tu.innerHTML = '<label><b>チュートリアル</b><em>TUTORIAL</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ロビーの説明と、最初のレイドのやることリストをもう一度表示する</small></label><div style="display:flex;gap:8px"><button class="gz-btn" data-tut-restart>最初から見る<em>RESTART</em></button><button class="gz-btn" data-tut-hide>リストを非表示<em>HIDE</em></button></div>'; root.querySelector('.gz-set-fs')?.after(tu);
     tu.addEventListener('click', (e) => { if (e.target.closest('[data-tut-restart]')) { sfx('uiClick'); game.tutorial?.restart(); } else if (e.target.closest('[data-tut-hide]')) { sfx('uiClick'); game.tutorial?.dismissRaid(); } }); }   // src/tutorial.js   // full screen (top of settings, easy to find) = Ctrl+W can't close the tab
+  { const cp = document.createElement('div'); cp.className = 'gz-set-row'; cp.innerHTML = '<label><b>クーポンコード</b><em>COUPON CODE</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">コードを入力すると報酬を受け取れる（各コード1回まで）</small></label><div style="display:flex;gap:8px;align-items:center"><input data-coupon type="text" maxlength="32" placeholder="コードを入力" autocomplete="off" spellcheck="false" style="width:170px;padding:7px 9px;background:#0d0f10;border:1px solid #3a3d3f;color:#e8e6df;font:13px/1 monospace;letter-spacing:1px;text-transform:uppercase"><button class="gz-btn" data-coupon-go>使う<em>REDEEM</em></button></div>';
+    (root.querySelector('[data-tut-restart]')?.closest('.gz-set-row') || root.querySelector('.gz-set-fs'))?.after(cp);
+    const inp = cp.querySelector('[data-coupon]');
+    const go = () => {
+      const r = redeemCoupon(game.profile, inp.value);
+      sfx(r.ok ? 'buy' : 'uiClick'); toast(r.msg, r.ok ? 'good' : 'warn');
+      if (r.ok) { inp.value = ''; try { game.hideout.updateHeader(true); game.hideout.refreshInventories(); } catch (e) { /* ignore */ } }
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') return; e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    cp.querySelector('[data-coupon-go]').addEventListener('click', go); }
   const kb = el.querySelector('[data-kb]');
   // quality preset buttons live in hideout.js: refresh the effective 'auto' values after a preset change
   root.addEventListener('click', (e) => { if (e.target.closest?.('[data-q]')) setTimeout(() => el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); }), 0); });
