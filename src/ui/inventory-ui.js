@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { armorCoversArms } from '../combat.js';
 import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js';
 import { rarityColor } from '../rarity.js';
 import './ui.css';
@@ -177,6 +178,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       break;
     case 'armor': case 'helmet':
       R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
+      R('防護部位', 'COVERAGE', d.type === 'helmet' ? '頭部' : armorCoversArms(d) ? '胸部・腹部・<b>両腕</b>' : '胸部・腹部', armorCoversArms(d) ? 'gz-hi' : '');
       R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${capOf(it)}${capOf(it) < d.maxDur ? ` <small>(新品 ${d.maxDur})</small>` : ''}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
       if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
       break;

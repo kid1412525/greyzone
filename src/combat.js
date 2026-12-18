@@ -1,4 +1,5 @@
 // Body-part health, armor penetration, hitboxes.
+import { rarityOf } from './rarity.js';
 import { ITEMS } from './items.js';
 import { clamp } from './utils.js';
 
@@ -105,6 +106,7 @@ export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1) {
   let dmg = a.dmg * dmgScale;
   let prot = null;
   if ((part === 'thorax' || part === 'stomach') && armor && armor.dur > 0) prot = armor;
+  else if ((part === 'armL' || part === 'armR') && armor && armor.dur > 0 && armorCoversArms(armor) && Math.random() < 0.85) prot = armor;   // purple+ armor: arm plates / sleeves (85% coverage)
   // helmet coverage: class 1 85% … class 4 100%
   else if (part === 'head' && helmet && helmet.dur > 0 && Math.random() < Math.min(1, 0.8 + ITEMS[helmet.id].armorClass * 0.05)) prot = helmet;
   let penetrated = true;
@@ -121,6 +123,12 @@ export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1) {
   }
   const bleed = penetrated && dmg > 18 && Math.random() < (a.bleed ?? 0.32);
   return { dmg, protectedBy: prot ? (part === 'head' ? 'helmet' : 'armor') : null, penetrated, bleed };
+}
+
+/** Body armor of purple (極希少) rarity or better also protects the arms. */
+export function armorCoversArms(x) {
+  const d = typeof x === 'string' ? ITEMS[x] : ITEMS[x?.id] || x;
+  return !!d && d.type === 'armor' && rarityOf(d) >= 3;
 }
 
 // ---------------- hitboxes ----------------
