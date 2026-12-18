@@ -36,6 +36,28 @@ const BASE = {
   w_kongo: { range: 18, vel: 380, stability: 44 },
   w_hisame: { range: 150, vel: 880, stability: 72, hipK: 2.8 },
   w_oboro: { range: 26, vel: 300, stability: 66 },
+  // caliber × rarity roster
+  w_g17: { range: 24, vel: 360, stability: 48 },
+  w_vector: { range: 28, vel: 380, stability: 70, hipK: 0.75 },
+  w_mpx: { range: 38, vel: 420, stability: 76, hipK: 0.75 },
+  w_mini14: { range: 60, vel: 850, stability: 54 },
+  w_g36c: { range: 58, vel: 840, stability: 54, hipK: 0.95 },
+  w_hk416: { range: 85, vel: 900, stability: 74, hipK: 0.9 },
+  w_dbl: { range: 20, vel: 400, stability: 44 },
+  w_m1014: { range: 24, vel: 410, stability: 52 },
+  w_usas: { range: 20, vel: 400, stability: 52 },
+  w_r700: { range: 110, vel: 820, stability: 62, hipK: 3 },
+  w_m1a: { range: 105, vel: 800, stability: 60, hipK: 2.4 },
+  w_fal: { range: 85, vel: 820, stability: 52, hipK: 1.2 },
+  w_mk20: { range: 140, vel: 870, stability: 80, hipK: 2.2 },
+  w_bhawk: { range: 30, vel: 420, stability: 36, hipK: 1.05 },
+  w_deagle: { range: 32, vel: 430, stability: 38, hipK: 1.1 },
+  w_44carb: { range: 50, vel: 560, stability: 62 },
+  w_raitei: { range: 42, vel: 470, stability: 62, hipK: 0.85 },
+  w_sav110: { range: 130, vel: 860, stability: 58, hipK: 3.4 },
+  w_t5000: { range: 145, vel: 880, stability: 66, hipK: 3.1 },
+  w_trg42: { range: 155, vel: 895, stability: 70, hipK: 3 },
+  w_mrad: { range: 175, vel: 930, stability: 82, hipK: 2.6 },
 };
 // reference round per caliber for the damage score (so a 9mm and a .338 read differently)
 const REF_DMG = { '9x19': 54, '5.56': 58, '7.62': 80, '6.8': 86, '12g': 120, '11m': 92, '8.4': 135 };

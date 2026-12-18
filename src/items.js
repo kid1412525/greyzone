@@ -82,6 +82,138 @@ export const ITEMS = {
     reloadTime: 3.0, noMods: ['mag'], sound: 'autoshot',
     color: '#2f3134', desc: '箱型マガジン式の半自動散弾銃。ポンプ操作なしで連射でき、リロードも速い。',
   },
+  // ---- caliber × rarity roster (一般〜伝説 per caliber; 6.8x51 excluded). glb = tools/blender/guns.py variant on the base `model` kind
+  // 9x19
+  w_g17: {
+    glb: 'pistol_g17', name: 'G17 自動拳銃', short: 'G17', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 7500, rarity: 'common',
+    caliber: '9x19', mag: 17, rpm: 400, modes: ['semi'], recoil: 0.95, spread: 0.012, adsZoom: 1.25, ergo: 88, model: 'pistol',
+    color: '#26282b', desc: '世界中に出回る樹脂フレームの9mm拳銃。安価で装弾数17発、癖がなく扱いやすい。',
+  },
+  w_vector: {
+    glb: 'smg_vector', name: 'Vector 短機関銃', short: 'Vector', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 98000, rarity: 'epic', minLv: 12,
+    caliber: '9x19', mag: 33, rpm: 1100, modes: ['auto', 'semi'], recoil: 0.55, spread: 0.010, adsZoom: 1.4, ergo: 84, model: 'smg',
+    reloadTime: 2.3, sound: 'pdw',
+    color: '#2a2c30', desc: '反動を下方へ逃がす独特の機構を持つ9mm短機関銃。超高レートなのに銃口がほとんど跳ねない。',
+  },
+  w_mpx: {
+    glb: 'smg_mpx', name: 'MPX 短機関銃「黒鷺」', short: '黒鷺', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 620000, rarity: 'legendary', minLv: 26,
+    caliber: '9x19', mag: 35, rpm: 950, modes: ['auto', 'semi'], recoil: 0.5, spread: 0.008, adsZoom: 1.45, ergo: 94, model: 'smg',
+    reloadTime: 2.0,
+    color: '#4a4232', desc: 'ガスピストン式の最上級9mmサブマシンガンを特注仕上げした一挺。反動・精度・取り回しすべてが短機関銃の頂点。【伝説】',
+  },
+  // 5.56
+  w_mini14: {
+    glb: 'rifle_mini14', name: 'Mini-14 ランチライフル', short: 'Mini-14', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 9500, rarity: 'common',
+    caliber: '5.56', mag: 20, rpm: 380, modes: ['semi'], recoil: 1.1, spread: 0.009, adsZoom: 1.5, ergo: 66, model: 'rifle',
+    reloadTime: 2.6,
+    color: '#6b4a2e', desc: '木製ストックの民間向けセミオート5.56mmライフル。連射はできないが安くて素直。',
+  },
+  w_g36c: {
+    glb: 'rifle_g36c', name: 'G36C カービン', short: 'G36C', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 26000, rarity: 'uncommon',
+    caliber: '5.56', mag: 30, rpm: 750, modes: ['auto', 'semi'], recoil: 1.2, spread: 0.009, adsZoom: 1.5, ergo: 68, model: 'rifle',
+    reloadTime: 2.5,
+    color: '#2c2e30', desc: '樹脂製の短いカービン。軽くて取り回しがよいが、精度はM4に一歩譲る。',
+  },
+  w_hk416: {
+    glb: 'rifle_hk416', name: 'HK416A5「白鷹」', short: '白鷹', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 880000, rarity: 'legendary', minLv: 28,
+    caliber: '5.56', mag: 30, rpm: 820, modes: ['auto', 'semi'], recoil: 0.85, spread: 0.0045, adsZoom: 1.7, ergo: 70, model: 'rifle',
+    reloadTime: 2.2,
+    color: '#8a7a5a', desc: 'ガスピストン式の最上級5.56mmライフル。高レートでも反動が素直で、遠距離まで弾がまとまる。【伝説】',
+  },
+  // 12g
+  w_dbl: {
+    glb: 'shotgun_db', name: '水平二連散弾銃', short: '二連', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 1, price: 6000, rarity: 'common',
+    caliber: '12g', mag: 2, rpm: 300, modes: ['semi'], recoil: 2.6, spread: 0.013, adsZoom: 1.2, ergo: 62, model: 'shotgun',
+    reloadTime: 2.2, noMods: ['mag'], casing: false,
+    color: '#5a3e26', desc: '2発だけの中折れ式散弾銃。素早く2連射できるが、撃ち切ると無防備になる。',
+  },
+  w_m1014: {
+    glb: 'shotgun_m1014', name: 'M1014 セミオート散弾銃', short: 'M1014', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 92000, rarity: 'epic', minLv: 12,
+    caliber: '12g', mag: 7, rpm: 300, modes: ['semi'], recoil: 1.9, spread: 0.011, adsZoom: 1.3, ergo: 58, model: 'shotgun',
+    color: '#2d2f31', desc: 'ガス圧作動の軍用セミオート散弾銃。ポンプ操作なしで素早く撃て、反動も抑えられている。',
+  },
+  w_usas: {
+    glb: 'autoshot_usas', name: 'USAS-12「轟」', short: '轟', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 540000, rarity: 'legendary', minLv: 24,
+    caliber: '12g', mag: 12, rpm: 360, modes: ['auto', 'semi'], magFed: true, recoil: 1.95, spread: 0.012, adsZoom: 1.3, ergo: 46, model: 'autoshot',
+    reloadTime: 2.9, noMods: ['mag'], sound: 'autoshot',
+    color: '#34362f', desc: '箱型マガジンのフルオート散弾銃。12発の散弾を一気に叩き込む近距離最強クラス。【伝説】',
+  },
+  // 7.62x51
+  w_r700: {
+    glb: 'sniper_r700', name: 'R700 ボルト狩猟銃', short: 'R700', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 9000, rarity: 'common',
+    caliber: '7.62', mag: 4, rpm: 50, modes: ['bolt'], cycle: 1.2, recoil: 2.2, spread: 0.0025, adsZoom: 1.5, ergo: 44, model: 'sniper',
+    reloadTime: 3.2, sound: 'sniper', noMods: ['mag'],
+    color: '#6a4a2c', desc: '木製ストックの.308ボルトアクション狩猟銃。照準器は付いていないので、スコープを載せると化ける。',
+  },
+  w_m1a: {
+    glb: 'dmr_m1a', name: 'M1A セミオートライフル', short: 'M1A', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 27000, rarity: 'uncommon',
+    caliber: '7.62', mag: 10, rpm: 320, modes: ['semi'], recoil: 2.1, spread: 0.0035, adsZoom: 1.6, ergo: 42, model: 'dmr',
+    reloadTime: 3.0,
+    color: '#5e3f24', desc: 'M14の民間版。7.62mmを10発セミオートで撃てる。照準器は付いていない。',
+  },
+  w_fal: {
+    glb: 'battle_fal', name: 'FAL バトルライフル', short: 'FAL', type: 'weapon', slot: 'primary', cls: 'rifle', w: 5, h: 2, price: 62000, rarity: 'rare',
+    caliber: '7.62', mag: 20, rpm: 650, modes: ['semi', 'auto'], recoil: 2.1, spread: 0.007, adsZoom: 1.55, ergo: 44, model: 'battle',
+    reloadTime: 3.0, sound: 'battle',
+    color: '#3a3833', desc: '「自由世界の右腕」と呼ばれた傑作バトルライフル。重い7.62mmをフルオートで撃てるが暴れやすい。',
+  },
+  w_mk20: {
+    glb: 'dmr_mk20', name: 'MK20 SSR「隼」', short: '隼', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 960000, rarity: 'legendary', minLv: 28,
+    caliber: '7.62', mag: 20, rpm: 360, modes: ['semi'], recoil: 1.55, spread: 0.0018, adsZoom: 3.6, ergo: 46, model: 'dmr', scope: true,
+    reloadTime: 2.8,
+    color: '#8c7a58', desc: '特殊部隊向けの精密セミオート狙撃銃。20発の7.62mmを素早く正確に送り込む。【伝説】',
+  },
+  // .44 Magnum
+  w_bhawk: {
+    glb: 'revolver_bhawk', name: 'ブラックホーク リボルバー', short: 'Blackhawk', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 9800, rarity: 'common',
+    caliber: '11m', mag: 6, rpm: 110, modes: ['semi'], recoil: 2.7, spread: 0.008, adsZoom: 1.3, ergo: 64, model: 'revolver',
+    reloadTime: 4.0, noMods: ['mag', 'stock'], sound: 'magnum', casing: false,
+    color: '#3f4246', desc: '西部劇さながらのシングルアクション・リボルバー。撃つたびに撃鉄を起こすので遅いが、.44の一撃は重い。',
+  },
+  w_deagle: {
+    glb: 'pistol_deagle', name: 'デザートイーグル .44', short: 'DE .44', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 26000, rarity: 'uncommon',
+    caliber: '11m', mag: 8, rpm: 200, modes: ['semi'], recoil: 2.8, spread: 0.009, adsZoom: 1.3, ergo: 60, model: 'pistol',
+    reloadTime: 2.4, sound: 'magnum',
+    color: '#8d8f92', desc: '.44マグナムを8発撃てる大型自動拳銃。反動は凄まじいがリロードはリボルバーより速い。',
+  },
+  w_44carb: {
+    glb: 'rifle_44carb', name: '.44 マグナムカービン「猟犬」', short: '猟犬', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 88000, rarity: 'epic', minLv: 12,
+    caliber: '11m', mag: 10, rpm: 360, modes: ['semi'], recoil: 1.5, spread: 0.006, adsZoom: 1.5, ergo: 74, model: 'rifle',
+    reloadTime: 2.4, sound: 'magnum',
+    color: '#5b3d26', desc: '.44マグナムを銃身の長さで加速するセミオート騎兵銃。拳銃弾とは思えない威力が中距離まで届く。',
+  },
+  w_raitei: {
+    glb: 'revolver_raitei', name: '.44 カスタムリボルバー「雷帝」', short: '雷帝', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 420000, rarity: 'legendary', minLv: 24,
+    caliber: '11m', mag: 6, rpm: 220, modes: ['semi'], recoil: 1.7, spread: 0.004, adsZoom: 1.35, ergo: 78, model: 'revolver',
+    reloadTime: 2.6, noMods: ['mag', 'stock'], sound: 'magnum', casing: false,
+    color: '#1e1f22', desc: '銃身にポートを刻み、黄金の装飾を施した特注リボルバー。マグナムとは思えないほど反動が小さく、正確。【伝説】',
+  },
+  // .338 Lapua
+  w_sav110: {
+    glb: 'sniper_sav110', name: '110 ハンター .338', short: '110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 11000, rarity: 'common',
+    caliber: '8.4', mag: 3, rpm: 40, modes: ['bolt'], cycle: 1.5, recoil: 3.5, spread: 0.0028, adsZoom: 3.6, ergo: 28, model: 'sniper', scope: true,
+    reloadTime: 4.0, sound: 'sniper', noMods: ['mag'],
+    color: '#3b3d36', desc: '安物の樹脂ストックに.338を詰め込んだ狩猟銃。3発しか入らず反動も強烈だが、当たれば一撃。',
+  },
+  w_t5000: {
+    glb: 'sniper_t5000', name: 'T-5000 狙撃銃', short: 'T-5000', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 29000, rarity: 'uncommon',
+    caliber: '8.4', mag: 5, rpm: 45, modes: ['bolt'], cycle: 1.3, recoil: 3.3, spread: 0.0022, adsZoom: 4.0, ergo: 30, model: 'sniper', scope: true,
+    reloadTime: 3.6, sound: 'sniper',
+    color: '#2e302c', desc: 'スケルトンストックの精密ボルトアクション。AWMより粗いが十分に実用的。',
+  },
+  w_trg42: {
+    glb: 'sniper_trg42', name: 'TRG-42 狙撃銃', short: 'TRG-42', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 66000, rarity: 'rare',
+    caliber: '8.4', mag: 5, rpm: 50, modes: ['bolt'], cycle: 1.15, recoil: 3.1, spread: 0.0017, adsZoom: 4.2, ergo: 34, model: 'sniper', scope: true,
+    reloadTime: 3.3, sound: 'sniper',
+    color: '#3c4a33', desc: '緑のストックが目印の北欧製狙撃銃。ボルト操作が滑らかで、AWMに迫る精度を持つ。',
+  },
+  w_mrad: {
+    glb: 'sniper_mrad', name: 'MRAD 狙撃銃「天穹」', short: '天穹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 2, price: 1250000, rarity: 'legendary', minLv: 30,
+    caliber: '8.4', mag: 10, rpm: 70, modes: ['bolt'], cycle: 0.8, recoil: 2.6, spread: 0.0011, adsZoom: 4.6, ergo: 40, model: 'sniper', scope: true,
+    reloadTime: 3.0, sound: 'sniper',
+    color: '#4a4436', desc: 'モジュラー式シャーシの最高級ボルトアクション狙撃銃。10発マガジンと高速ボルトで、.338を立て続けに撃ち込める。【伝説】',
+  },
+
   // boss signature weapons (src/boss-roster.js): only carried by their boss, never sold by traders
   w_kongo: {
     glb: 'autoshot_aa12',   // weapon-models.js variant (AA-12 look on the autoshot kind)

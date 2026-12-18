@@ -135,6 +135,7 @@ function fillCache(mapId) {
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo']));
   add('cash', { count: Math.round(((BR_FEE[mapId] || 150000) * rand(1.1, 1.5)) / 1000) * 1000 });
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
+  if (Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad']));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m']), { count: 30 });
   add(pick(['m_surg', 'm_stim2', 'm_clear2']));
   return grid;
