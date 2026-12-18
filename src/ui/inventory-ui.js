@@ -1576,13 +1576,16 @@ export class InventoryUI {
         .sort(([ia, a], [ib, b]) => rarityOf(ia) - rarityOf(ib) || a.pen - b.pen).map(([id, a]) => {   // low rank (Lv1 white) at the top
         const have = this.countIn(carried, id), loaded = w.ammoType === id && w.loaded > 0;
         const btn = `<button class="gz-pk-load" data-pk-load="${slot}:${id}" title="この弾を${esc(d.short || d.name)}に装填">${loaded ? (w.loaded >= st.mag ? '装填済' : '補充') : '装填'}</button>`;
-        return pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded);
+        return pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen} · <span class="gz-pk-unit">₵ ${fmt(unitBuy(id, p))}/発</span>`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded);
       }).join('');
       return `<div class="gz-pk-gun"><span>${esc(d.short || d.name)}</span><em>${esc(CALIBERS[d.caliber] || d.caliber)} · 装填 ${w.loaded || 0}/${st.mag}${w.loaded ? ` ${esc(def(w.ammoType).short)}` : ''}</em></div>${rows}`;
     }).join('');
-    const meds = Object.entries(ITEMS).filter(([, m]) => m.type === 'med').map(([id, m]) => {
+    // meds in three groups: HP回復 (heal) · 怪我の治療 (bleeding / broken parts / pain) · 体強化 (stims & drugs, fx)
+    const medKind = (m) => (m.fx ? 'boost' : m.heal > 0 ? 'heal' : 'treat');
+    const medWhat = (m) => [m.heal > 0 ? `HP ${fmt(m.healPool || m.heal)}` : '', m.stopBleed ? '止血' : '', m.restore ? `部位修復${m.uses > 1 ? ` ${m.uses}回` : ''}` : '', m.painkiller ? `鎮痛 ${m.painkiller}秒` : '', m.fx && m.fxText ? esc(m.fxText.split(/[・。]/)[0]) : ''].filter(Boolean).join('・');
+    const medRows = (kind) => Object.entries(ITEMS).filter(([, m]) => m.type === 'med' && !m.retired && medKind(m) === kind).map(([id, m]) => {
       const have = this.countIn(carried, id);
-      return pkRow(m.name, `₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '個', subBtn(id, 1, have) + addBtn(id, 1));
+      return pkRow(m.name, `<span class="gz-pk-what">${medWhat(m)}</span> · ₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '個', subBtn(id, 1, have) + addBtn(id, 1));
     }).join('');
     const kindJP = { frag: '破片', smoke: '発煙', flash: '閃光', knife: '投げナイフ' };
     const throws = Object.entries(ITEMS).filter(([, t]) => t.type === 'throwable' && !t.noTrade).map(([id, t]) => {
@@ -1593,7 +1596,9 @@ export class InventoryUI {
       <div class="gz-resup-h">持ち込み準備<em>LOADOUT PREP</em><small>押すたびに弾30発・医薬品1個をリグへ（レイド中はリグ内の弾薬・医薬品しか使えない）、投擲物はポケットへ。倉庫の在庫を優先し、足りない分は購入。買った弾は装備中の銃へ自動装填</small></div>
       <div class="gz-pk-sec">弾薬 AMMO</div>${guns || '<div class="gz-pk-none">銃を装備していない</div>'}
       <div class="gz-pk-sec">投擲物 GRENADES</div>${throws || '<div class="gz-pk-none">—</div>'}
-      <div class="gz-pk-sec">医薬品 MEDS</div>${meds}
+      <div class="gz-pk-sec">HP回復 HEALING</div>${medRows('heal') || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">怪我の治療 TREATMENT<small>止血・部位修復・鎮痛</small></div>${medRows('treat') || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">体強化・薬剤 BOOSTS<small>スタミナ・状態解除・軽量化など</small></div>${medRows('boost') || '<div class="gz-pk-none">—</div>'}
     </div>`;
   }
 

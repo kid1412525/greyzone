@@ -462,6 +462,13 @@ const MED = {
     <rect x="8" y="8" width="84" height="8" rx="3" fill="rgba(0,0,0,0.25)"/>
     <rect x="44" y="16" width="12" height="24" fill="#f2ede0"/><rect x="38" y="22" width="24" height="12" fill="#f2ede0"/>
     <path d="M16 14 v26 M84 14 v26" stroke="rgba(0,0,0,0.3)" stroke-width="2"/>`),
+  m_kit2: () => svg(100, 50, `
+    <path d="M40 7 v-3 h20 v3" fill="none" stroke="${C}" stroke-width="3"/>
+    <rect x="5" y="7" width="90" height="39" rx="5" fill="#8e2a2a"/>
+    <rect x="5" y="7" width="90" height="8" rx="4" fill="rgba(0,0,0,0.25)"/>
+    <rect x="44" y="16" width="12" height="26" fill="#f2ede0"/><rect x="37" y="23" width="26" height="12" fill="#f2ede0"/>
+    <path d="M13 14 v29 M87 14 v29 M24 14 v29 M76 14 v29" stroke="rgba(0,0,0,0.28)" stroke-width="2"/>
+    <rect x="64" y="38" width="10" height="4" rx="1.5" fill="rgba(255,255,255,0.3)"/>`),
   m_surg: () => svg(100, 50, `
     <path d="M38 8 v-3 h24 v3" fill="none" stroke="${C}" stroke-width="3"/>
     <rect x="6" y="8" width="88" height="36" rx="3" fill="#2d5f8a"/>
