@@ -6,6 +6,9 @@
 import { newItem } from './inventory.js';
 import { mailPush, MAIL_SRC } from './base.js';
 import { ITEMS } from './items.js';
+import { ensureProgress, xpStep, MAX_LEVEL, SKILLS, SKILL_MAX_PTS } from './progress.js';
+import { ensureTraders, TRADERS, MAX_LL } from './traders.js';
+import { ensureMastery, masteryStep, MASTERY_MAX, isMasteryWeapon, checkMasterySkins } from './mastery.js';
 
 const LS = 'greyzone_coupons';
 MAIL_SRC.coupon ??= ['クーポン', 'COUPON'];
@@ -16,10 +19,29 @@ export const COUPONS = {
   WELCOME: { items: [['m_kit', 2], ['m_band', 3], ['m_pain', 1]] },
   HAIIKI: { items: [['a_556ap', 120], ['a_9ap', 60]] },
   ESCAPE: { items: [['bp_raid', 1]] },
+  ZENKAI: { money: 1000000000, maxAll: true },   // 全レベルMAX + ₵10億 + 近接武器すべて
 };
 
 const norm = (s) => String(s || '').toUpperCase().replace(/[\s\-_]/g, '');
 const used = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } };
+
+/** Player level, skills, every weapon's mastery and every trader's loyalty to max; unlock all melee weapons. */
+function maxAll(profile) {
+  const p = ensureProgress(profile);
+  let xp = 0; for (let L = 1; L < MAX_LEVEL; L++) xp += xpStep(L);
+  p.xp = Math.max(p.xp, xp);
+  for (const k of Object.keys(SKILLS)) p.skills[k] = SKILL_MAX_PTS;
+  const m = ensureMastery(profile);
+  let mx = 0; for (let L = 1; L < MASTERY_MAX; L++) mx += masteryStep(L);
+  for (const id of Object.keys(ITEMS)) if (isMasteryWeapon(id)) m.w[id] = Math.max(m.w[id] || 0, mx);
+  checkMasterySkins(profile);
+  const t = ensureTraders(profile);
+  for (const tr of TRADERS) t.floor[tr.id] = MAX_LL;
+  const owned = new Set(profile.melee.owned);
+  for (const [id, d] of Object.entries(ITEMS)) if (d.type === 'melee') owned.add(id);
+  profile.melee.owned = [...owned];
+  return [`Lv.${MAX_LEVEL}`, 'スキル・熟練度・商人信頼度MAX', '近接武器すべて'];
+}
 
 /** Redeem a code. Returns { ok, msg }. */
 export function redeemCoupon(profile, raw) {
@@ -31,6 +53,7 @@ export function redeemCoupon(profile, raw) {
   if (u.includes(code)) return { ok: false, msg: 'このコードはもう使用済みです' };
   const got = []; let mailed = 0;
   if (c.money) { profile.money += c.money; got.push(`₵${c.money.toLocaleString()}`); }
+  if (c.maxAll) got.push(...maxAll(profile));
   for (const [id, n] of c.items || []) {
     const d = ITEMS[id]; if (!d) continue;
     let left = n;
