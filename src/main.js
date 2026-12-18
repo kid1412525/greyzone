@@ -1,4 +1,5 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
@@ -312,6 +313,7 @@ class Game {
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
+    if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
     if ((this.world.mapId || 'outskirts') !== mapId) this.loadMap(mapId);   // map select (src/maps/)
     this.hideout.hide();
     this.state = 'raid';

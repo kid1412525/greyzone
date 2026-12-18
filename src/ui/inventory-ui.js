@@ -33,6 +33,7 @@ import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStas
 import { installBox } from '../stash-box.js';
 import { prefs } from '../settings.js';
 import { openQuickMod, closeQuickMod } from './quick-mod.js';   // 簡易改造   // stash tab rail (倉庫タブ)
+import { fillCards, fillCardsMsg } from '../keycards.js';   // カードキー一括
 import { repairQuote, repairItem, capOf, kitFits, kitQuote, kitRepair, benchLv } from '../repair.js';   // armor repair 修理
 import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
 
@@ -413,6 +414,12 @@ export class InventoryUI {
       if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
       if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
       if (e.target.closest('[data-keys-up]')) { this.buyKeysUpgrade(); return; }
+      if (e.target.closest('[data-cards-fill]')) {   // カードキー一括 (src/keycards.js)
+        const r = fillCards(this.profile), msg = fillCardsMsg(r);
+        toast(msg || '入れるカードキーがない（倉庫にないか、すでに鍵ポーチにある）', r.moved.length ? 'good' : 'info');
+        if (r.moved.length) { this.sfx('zip'); this.changed(); } else this.sfx('uiClick');
+        return;
+      }
       { const es = e.target.closest('[data-slot]'); if (es && !e.target.closest('.gz-item') && SLOTS.includes(es.dataset.slot)) { this.openEquipPick(es.dataset.slot); return; } }
       const b = e.target.closest('[data-pk-add], [data-pk-sub], [data-pk-load]');
       if (!b || b.disabled) return;
@@ -581,7 +588,7 @@ export class InventoryUI {
       return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">レイド中の装填・治療はリグとポケットの弾薬・医薬品から</span>' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
         + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure' })
-        + (p.keys ? panel('鍵ポーチ — 鍵・カード専用・死亡しても失われない', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys' }) : '');
+        + (p.keys ? panel('鍵ポーチ — 鍵・カード専用・死亡しても失われない', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにあるカードキーを、種類ごとに1枚ずつ鍵ポーチへ入れる">カードキー一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys' }) : '');
     };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 

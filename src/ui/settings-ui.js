@@ -64,6 +64,7 @@ function panelHTML(game) {
     ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
     <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
+    ${onOff('autoCards', '出撃時に持っているカードキーを1枚ずつ鍵ポーチへ入れる', 'AUTO KEYCARDS ON DEPLOY')}
     <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>
       <div class="gz-seg" data-secmin>${[[0, 'オフ', 'OFF'], [20000, '2万', '20K'], [50000, '5万', '50K'], [100000, '10万', '100K'], [200000, '20万', '200K']].map(([v, jp, en]) =>
         `<button class="${(prefs.secureMin ?? 50000) === v ? 'gz-active' : ''}" data-secv="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
