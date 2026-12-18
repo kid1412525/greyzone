@@ -18,6 +18,47 @@ import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leader
 import { mountRaidConditions } from './raid-conditions.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
+import { ensureRaidLog } from '../raid-log.js';   // 持ち帰り履歴
+
+// ---- 持ち帰り履歴 (record tab): one collapsible row per raid, items with icons, newest first
+const RL_STATUS = { survived: ['生還', 'gz-rl-ok'], killed: ['死亡', 'gz-rl-ko'], mia: ['MIA', 'gz-rl-mia'] };
+function rlWhen(t) {
+  const d = new Date(t), now = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  if (d.toDateString() === now.toDateString()) return `今日 ${hm}`;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return `昨日 ${hm}`;
+  return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+function raidLogHTML(p) {
+  const log = ensureRaidLog(p);
+  const total = log.reduce((s, r) => s + (r.value || 0), 0);
+  const rows = log.map((r, i) => {
+    const st = RL_STATUS[r.status] || [r.status || '—', ''];
+    const items = (r.items || []).filter((x) => ITEMS[x.id]);
+    const where = r.status === 'survived' ? (r.extract ? `${esc(r.extract)} から脱出` : '脱出') : r.status === 'killed' ? `死因: ${esc(r.killedBy || '不明')}` : '時間切れ';
+    const chips = items.map((x) => {
+      const d = ITEMS[x.id];
+      return `<div class="gz-rl-item" style="--tint:${rarityColor(d)}" title="${esc(d.name)}"><i>${itemIcon(x.id)}</i><b>${esc(d.type === 'cash' ? '現金' : d.short || d.name)}</b>${x.n > 1 ? `<small>×${fmt(x.n)}</small>` : ''}<span>₵ ${fmt(x.v)}</span></div>`;
+    }).join('');
+    return `<details class="gz-rl-row"${i === 0 ? ' open' : ''}>
+      <summary>
+        <span class="gz-rl-when">${rlWhen(r.at)}</span>
+        <span class="gz-rl-st ${st[1]}">${st[0]}</span>
+        <span class="gz-rl-map">${esc(mapMeta(r.map).name)}${r.scav ? ' <em>略奪者</em>' : ''}<small>${where}</small></span>
+        <span class="gz-rl-k">撃破 ${fmt(r.kills || 0)}</span>
+        <span class="gz-rl-n">${items.length ? `${items.length} 種` : '—'}</span>
+        <span class="gz-rl-v">₵ ${fmt(r.value || 0)}</span>
+        <span class="gz-rl-p ${(r.profit || 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${(r.profit || 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit || 0))}</span>
+      </summary>
+      ${chips ? `<div class="gz-rl-items">${chips}</div>` : `<div class="gz-rl-none">${r.status === 'survived' ? '持ち帰った発見物はない。' : '持ち帰れた発見物はない（セキュアポーチも空）。'}</div>`}
+    </details>`;
+  }).join('');
+  return `<div class="gz-rlog">
+    <h4>持ち帰り履歴<em>EXTRACTION LOG</em><span>${log.length ? `直近 ${log.length} 回 · 合計 ₵ ${fmt(total)}` : ''}</span></h4>
+    ${rows || '<div class="gz-rl-none">まだ記録がない。出撃して持ち帰った物資がここに残る（直近50回）。</div>'}
+  </div>`;
+}
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -335,6 +376,7 @@ export class Hideout {
         ${card('資金', 'FUNDS', `₵ ${fmt(p.money)}`)}
         ${card('倉庫価値', 'STASH VALUE', `₵ ${fmt(p.stash.value())}`, { sub: `${p.stash.items.length} 点` })}
       </div>
+      ${raidLogHTML(p)}
       <div class="gz-rec-note">死亡すると装備・ポケット・バックパックの中身はすべて失われる。セキュアポーチの中身だけは持ち帰れる。<br>
       脱出地点に到達し、作戦区域ごとの制限時間内に脱出すること。時間切れは行方不明（MIA）扱いとなる。</div>
     </div>`;

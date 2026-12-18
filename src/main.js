@@ -45,7 +45,8 @@ import { fixNesting } from './rig-supply.js';
 import { giveStarterBox, retireKeyCases, retireArmoredRigs } from './stash-box-gift.js';
 import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
-import { installTabGuard, enterFullscreen } from './tab-guard.js';   // Ctrl+W protection
+import { installTabGuard, enterFullscreen } from './tab-guard.js';
+import { recordRaid } from './raid-log.js';   // 持ち帰り履歴   // Ctrl+W protection
 import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
@@ -382,6 +383,7 @@ class Game {
     this.map.toggle(false);
     this.input.exitLock();
     const found = this.allCarried().filter((it) => !this.startUids.has(it.uid));
+    const wasScav = !!this.scavRun;   // scavSettle() clears scavRun
     let kept = found;
     if (status !== 'survived') {
       const secure = new Set();
@@ -413,6 +415,7 @@ class Game {
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
       if (cashIn > 0) { P.money += cashIn; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
+    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js)
     try { fixNesting(this.profile); } catch (e) { console.error(e); }   // bags / rigs packed inside a bag during the raid → unpacked to the stash
     this.profile.save();
     this.bots.clear();

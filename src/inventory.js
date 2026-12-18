@@ -248,6 +248,7 @@ export class Profile {
     this.insurance = null;   // gear insurance (src/insurance.js, plain JSON)
     this.progress = null;    // XP / skills / tasks (src/progress.js, plain JSON; normalised lazily)
     this.goals = null;       // daily / weekly objectives, achievements, title (src/goals.js ensureGoals; plain JSON)
+    this.raidLog = [];       // 持ち帰り履歴 (src/raid-log.js; plain JSON)
     this.bossRaid = null;    // boss raid records: best clear times per map (src/boss-raid.js; plain JSON)
     this.scav = null;        // scavenger raid mode: cooldown / 略奪者評価 (src/scav.js, plain JSON)
     this.season = null;      // season stats / history / rewards (src/seasons.js ensureSeason; plain JSON)
@@ -283,7 +284,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, kit900: true };
   }
 
   static fromJSON(o) {
@@ -321,7 +322,8 @@ export class Profile {
     p.scav = o.scav && typeof o.scav === 'object' ? o.scav : null;
     p.season = o.season && typeof o.season === 'object' ? o.season : null;     // normalised by ensureSeason (src/seasons.js)
     p.mastery = o.mastery && typeof o.mastery === 'object' ? o.mastery : null;  // normalised by ensureMastery (src/mastery.js)
-    p.bossRaid = o.bossRaid && typeof o.bossRaid === 'object' ? o.bossRaid : null;   // boss raid records (src/boss-raid.js ensureBossRaid)
+    p.bossRaid = o.bossRaid && typeof o.bossRaid === 'object' ? o.bossRaid : null;
+    p.raidLog = Array.isArray(o.raidLog) ? o.raidLog : [];   // 持ち帰り履歴 (src/raid-log.js)   // boss raid records (src/boss-raid.js ensureBossRaid)
     p.traders = o.traders === undefined ? { legacy: true } : o.traders && typeof o.traders === 'object' ? o.traders : null;   // trader loyalty (src/traders.js; legacy → level-based grant)
     p.loadouts = Array.isArray(o.loadouts) ? o.loadouts.filter((l) => l && typeof l === 'object' && l.equip).slice(0, 8) : [];   // loadouts.js
     return p;
