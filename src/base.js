@@ -23,6 +23,8 @@ export const FACILITIES = [
       { money: 25000, items: [['l_wire', 1], ['l_fuse', 1]], req: {}, time: 20, eff: '電力供給開始 — 作業台・資金端末・通信室が建設可能に' },
       { money: 90000, items: [['l_fuse', 2], ['l_wire', 2], ['l_battery', 1]], req: {}, time: 120, eff: '高出力化 — 上位施設（Lv2）が建設可能に' },
       { money: 220000, items: [['l_fuel', 2], ['l_circuit', 2], ['l_battery', 1]], req: { bench: 1 }, time: 300, eff: '安定化電源 — 製作時間 −25%・資金端末の生産 +25%' },
+      { money: 450000, items: [['l_fuel', 3], ['l_circuit', 3], ['l_motor', 1]], req: { bench: 2 }, time: 900, eff: '大容量発電 — 製作時間 −35%・資金端末の生産 +40%' },
+      { money: 900000, items: [['l_powerbank', 2], ['l_circuit', 4], ['l_chip', 1]], req: { bench: 3 }, time: 1800, eff: '独立電源網 — 製作時間 −45%・資金端末の生産 +60%' },
     ],
   },
   {
@@ -32,6 +34,8 @@ export const FACILITIES = [
       { money: 40000, items: [['l_bolts', 2], ['l_tape', 1]], req: {}, time: 30, eff: '倉庫 10×30（+12行）' },
       { money: 150000, items: [['l_bolts', 4], ['l_tape', 2], ['l_tools', 1]], req: { gen: 1 }, time: 180, eff: '倉庫 10×46（+28行）' },
       { money: 400000, items: [['l_tools', 2], ['l_tape', 3], ['l_battery', 1]], req: { gen: 2 }, time: 480, eff: '倉庫 10×68（+50行）' },
+      { money: 800000, items: [['l_tools', 3], ['l_tape', 4], ['l_drill', 1]], req: { gen: 3 }, time: 900, eff: '倉庫 10×230（+60行）' },
+      { money: 1500000, items: [['l_tools', 4], ['l_motor', 2], ['l_cord', 2]], req: { gen: 4 }, time: 1800, eff: '倉庫 10×300（+70行）' },
     ],
   },
   {
@@ -41,6 +45,8 @@ export const FACILITIES = [
       { money: 35000, items: [['l_tape', 1], ['m_band', 2]], req: {}, time: 30, eff: '出撃ごとに 包帯×1 を支給' },
       { money: 120000, items: [['m_kit', 1], ['l_circuit', 1], ['l_tape', 2]], req: { gen: 1 }, time: 180, eff: '支給：包帯＋鎮痛剤 · 作業台で外科キットが製作可能に' },
       { money: 280000, items: [['l_scanner', 1], ['l_circuit', 2]], req: { gen: 2 }, time: 420, eff: '支給：応急キット＋包帯＋鎮痛剤' },
+      { money: 600000, items: [['l_scanner', 1], ['l_ampoule', 2], ['l_circuit', 2]], req: { gen: 3 }, time: 900, eff: '支給：応急キット＋包帯×2＋鎮痛剤＋糖質ジェル' },
+      { money: 1200000, items: [['l_defib', 1], ['l_ampoule', 2], ['l_scanner', 1]], req: { gen: 4 }, time: 1800, eff: '支給：外科キット＋応急キット＋包帯×2＋鎮痛剤' },
     ],
   },
   {
@@ -61,6 +67,8 @@ export const FACILITIES = [
       { money: 90000, items: [['l_circuit', 2], ['l_wire', 2], ['l_hdd', 1]], req: { gen: 1 }, time: 60, eff: '₵300/分 を生産（上限 ₵30,000）' },
       { money: 240000, items: [['l_hdd', 2], ['l_circuit', 3]], req: { gen: 2 }, time: 300, eff: '₵800/分 を生産（上限 ₵96,000）' },
       { money: 500000, items: [['l_gpu', 1], ['l_hdd', 2]], req: { gen: 3 }, time: 600, eff: '₵2,000/分 を生産（上限 ₵240,000）' },
+      { money: 1000000, items: [['l_gpu', 2], ['l_ssd', 2]], req: { gen: 4 }, time: 1200, eff: '₵3,500/分 を生産（上限 ₵420,000）' },
+      { money: 2000000, items: [['l_gpu', 3], ['l_chip', 1], ['l_ram', 2]], req: { gen: 5 }, time: 2400, eff: '₵6,000/分 を生産（上限 ₵720,000）' },
     ],
   },
   {
@@ -69,6 +77,9 @@ export const FACILITIES = [
     levels: [
       { money: 70000, items: [['l_radio', 1], ['l_wire', 2]], req: { gen: 1 }, time: 60, eff: '保険返却が即時に · 保険料 10%→8% · 返却率 75%' },
       { money: 220000, items: [['l_docs', 1], ['l_circuit', 2], ['l_radio', 1]], req: { gen: 2 }, time: 300, eff: '返却率 90% · 保険料 6%' },
+      { money: 350000, items: [['l_radio', 2], ['l_docs', 1], ['l_circuit', 2]], req: { gen: 2 }, time: 600, eff: '返却率 92% · 保険料 5%' },
+      { money: 700000, items: [['l_satphone', 1], ['l_circuit', 3]], req: { gen: 3 }, time: 1200, eff: '返却率 95% · 保険料 4%' },
+      { money: 1300000, items: [['l_satphone', 1], ['l_chip', 1], ['l_ledger', 2]], req: { gen: 4 }, time: 2400, eff: '返却率 97% · 保険料 3%' },
     ],
   },
   {
@@ -78,6 +89,8 @@ export const FACILITIES = [
       { money: 45000, items: [['l_tools', 1], ['l_bolts', 2]], req: { gen: 1 }, time: 40, eff: '倉庫で防具を修理できる（修理で最大耐久 −10%）' },
       { money: 140000, items: [['l_tools', 2], ['l_tape', 2], ['l_wire', 1]], req: { gen: 2 }, time: 240, eff: '修理費 −30% · 最大耐久の減少 −6%' },
       { money: 320000, items: [['l_tools', 3], ['l_circuit', 2]], req: { gen: 2, bench: 2 }, time: 480, eff: '修理費 −50% · 最大耐久の減少 −3%' },
+      { money: 600000, items: [['l_tools', 3], ['l_drill', 1], ['l_circuit', 2]], req: { gen: 3, bench: 3 }, time: 900, eff: '修理費 −60% · 最大耐久の減少 −1.5%' },
+      { money: 1100000, items: [['l_tools', 4], ['l_motor', 1], ['l_pliers', 2]], req: { gen: 3, bench: 4 }, time: 1800, eff: '修理費 −70% · 最大耐久が減らない' },
     ],
   },
   {
@@ -87,12 +100,14 @@ export const FACILITIES = [
       { money: 60000, items: [['l_bolts', 3], ['l_tape', 1]], req: {}, time: 60, eff: '装備による移動速度低下 −20%' },
       { money: 180000, items: [['l_bolts', 4], ['l_battery', 1], ['l_tape', 2]], req: { gen: 1 }, time: 300, eff: '装備による移動速度低下 −40%' },
       { money: 420000, items: [['l_tools', 2], ['l_battery', 2], ['l_fuel', 1]], req: { gen: 2 }, time: 600, eff: '装備による移動速度低下 −60%' },
+      { money: 600000, items: [['l_tools', 2], ['l_battery', 2], ['l_motor', 1]], req: { gen: 3 }, time: 900, eff: '装備による移動速度低下 −70%' },
+      { money: 1100000, items: [['l_tools', 3], ['l_motor', 2], ['l_powerbank', 2]], req: { gen: 4 }, time: 1800, eff: '装備による移動速度低下 −80%' },
     ],
   },
 ];
 export const FAC = Object.fromEntries(FACILITIES.map((f) => [f.id, f]));
 /** トレーニング室: share of gear movement penalties that is ignored. */
-export const gymRelief = (p) => [0, 0.2, 0.4, 0.6][baseLevel(p, 'gym')] || 0;
+export const gymRelief = (p) => [0, 0.2, 0.4, 0.6, 0.7, 0.8][baseLevel(p, 'gym')] || 0;
 
 /** Workbench recipes. lv = workbench level required; req = extra facility requirements. time in minutes. */
 export const RECIPES = [
@@ -122,9 +137,10 @@ export const RECIPES = [
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
-const STASH_ROWS = [45, 75, 115, 170];   // ×2.5 (was 18/30/46/68); saves grow on load (stash-box-gift.js)
-const FUND = [null, { rate: 300, cap: 30000 }, { rate: 800, cap: 96000 }, { rate: 2000, cap: 240000 }];
-const MED_SUPPLY = [[], [['m_band', 1]], [['m_band', 1], ['m_pain', 1]], [['m_kit', 1], ['m_band', 1], ['m_pain', 1]]];
+const STASH_ROWS = [45, 75, 115, 170, 230, 300];   // ×2.5 (was 18/30/46/68); saves grow on load (stash-box-gift.js)
+const FUND = [null, { rate: 300, cap: 30000 }, { rate: 800, cap: 96000 }, { rate: 2000, cap: 240000 }, { rate: 3500, cap: 420000 }, { rate: 6000, cap: 720000 }];
+const MED_SUPPLY = [[], [['m_band', 1]], [['m_band', 1], ['m_pain', 1]], [['m_kit', 1], ['m_band', 1], ['m_pain', 1]],
+  [['m_kit', 1], ['m_band', 2], ['m_pain', 1], ['m_gel', 1]], [['m_surg', 1], ['m_kit', 1], ['m_band', 2], ['m_pain', 1]]];
 const MAIL_CAP = 60;
 
 // ------------------------------------------------------------ state
@@ -249,7 +265,7 @@ export function startBuild(p, id) {
 }
 
 // ------------------------------------------------------------ workbench
-export function craftMult(p) { return baseLevel(p, 'gen') >= 3 ? 0.75 : 1; }
+export function craftMult(p) { return [1, 1, 1, 0.75, 0.65, 0.55][baseLevel(p, 'gen')] || 1; }
 export function recipeInfo(p, r) {
   const lvOk = baseLevel(p, 'bench') >= r.lv;
   const req = Object.entries(r.req || {}).map(([fid, lv]) => ({ id: fid, lv, ok: baseLevel(p, fid) >= lv }));
@@ -274,7 +290,7 @@ export function startCraft(p, rid) {
 export function fundSpec(p, lv = baseLevel(p, 'fund')) {
   const s = FUND[lv];
   if (!s) return null;
-  const k = baseLevel(p, 'gen') >= 3 ? 1.25 : 1;
+  const k = [1, 1, 1, 1.25, 1.4, 1.6][baseLevel(p, 'gen')] || 1;
   return { rate: s.rate * k, cap: s.cap };
 }
 /** Credits waiting in the terminal right now. */

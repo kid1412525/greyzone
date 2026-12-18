@@ -432,7 +432,7 @@ class Room {
     this.sig = this.signature();
     this.builds++;
     const b = ensureBase(p);
-    const lv = (id) => b.lv[id] || 0;
+    const lv = (id) => Math.min(3, b.lv[id] || 0);   // the 3D props top out at Lv3 (facilities go to Lv5)
     this.genLv = lv('gen');
     this.lv = { ...b.lv };
     const K = new Kit();

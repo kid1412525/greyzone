@@ -22,9 +22,9 @@ import { baseLevel, mailPush, medbayAfterRaid, syncBase } from './base.js';
 // (kept on globalThis so duplicate module instances — e.g. dev hot reload — agree on it)
 const SESSION = (globalThis.__gzInsSession ??= Math.random().toString(36).slice(2));
 
-const FEE = [0.10, 0.08, 0.06];
-const CHANCE = [0.70, 0.75, 0.90];
-const DELAY = [1, 0, 0];         // raids until the claim reaches the mailbox
+const FEE = [0.10, 0.08, 0.06, 0.05, 0.04, 0.03];
+const CHANCE = [0.70, 0.75, 0.90, 0.92, 0.95, 0.97];
+const DELAY = [1, 0, 0, 0, 0, 0];         // raids until the claim reaches the mailbox
 
 export function ensureIns(p) {
   let s = p.insurance;

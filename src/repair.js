@@ -14,7 +14,7 @@ export const repairable = (it) => { const d = def(it); return !!d.maxDur && (d.t
 export const capOf = (it) => Math.min(def(it).maxDur || 0, it?.cap ?? def(it).maxDur ?? 0);
 
 /** What a repair would do: { cost, to, loss } or null when nothing to repair. */
-const BENCH = [null, { cost: 1, loss: 0.10 }, { cost: 0.7, loss: 0.06 }, { cost: 0.5, loss: 0.03 }];   // 修理台 Lv1..3
+const BENCH = [null, { cost: 1, loss: 0.10 }, { cost: 0.7, loss: 0.06 }, { cost: 0.5, loss: 0.03 }, { cost: 0.4, loss: 0.015 }, { cost: 0.3, loss: 0 }];   // 修理台 Lv1..5
 /** 修理台 level of a profile (0 = not built: no lobby repair). */
 export const benchLv = (profile) => (profile ? baseLevel(profile, 'repair') : 1);
 export function repairQuote(it, lv = 1) {

@@ -11,7 +11,7 @@ import { GOALS_SEL, goalsListHTML, goalsBoardHTML, handleGoalsClick, startCountd
 import { bestOffer, recordTrade, TRADER } from '../traders.js';
 import { checkAchievements } from '../achievements.js';
 import { goalsChanged } from '../goals.js';
-import { ensureProgress, levelInfo, skillInfo, SKILLS, setNotify, MAX_LEVEL } from '../progress.js';
+import { ensureProgress, levelInfo, skillInfo, SKILLS, setNotify, MAX_LEVEL, SKILL_MAX_LV } from '../progress.js';
 import {
   GIVERS, TASKS, TASK, taskStatus, unmetReq, objLabel, objTag, objN, objProgress, objDone,
   accept, abandon, handOver, turnIn, firCount, activeTasks, newCount, markSeen, inRaid, raidChanged,
@@ -69,7 +69,7 @@ function skillsHTML(profile) {
     return `<div class="gz-sk" title="${esc(s.train)}">
       <div class="gz-sk-ic">${s.icon}</div>
       <div class="gz-sk-main">
-        <div class="gz-sk-top"><b>${s.jp}</b><em>${s.en}</em><span>Lv.${s.level}${s.level >= 10 ? ' MAX' : ''}</span></div>
+        <div class="gz-sk-top"><b>${s.jp}</b><em>${s.en}</em><span>Lv.${s.level}${s.level >= SKILL_MAX_LV ? ' MAX' : ''}</span></div>
         <div class="gz-sk-bar"><i style="width:${(s.frac * 100).toFixed(1)}%"></i><u style="width:${(s.sub * 100).toFixed(1)}%"></u></div>
         <div class="gz-sk-eff"><span>${s.effect(s.frac)}</span><small>${s.train}</small></div>
       </div>

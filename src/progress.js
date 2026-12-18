@@ -6,8 +6,10 @@
 // ============================================================
 
 export const MAX_LEVEL = 60;
-export const SKILL_MAX_PTS = 1000;   // points for a maxed skill (Lv.10)
-const SKILL_LV_PTS = 100;
+export const SKILL_MAX_PTS = 1000;   // points for a maxed skill (Lv.30) — same total as the old Lv.10 cap, so saves keep their progress
+export const SKILL_MAX_LV = 30;
+const SKILL_LV_PTS = SKILL_MAX_PTS / SKILL_MAX_LV;
+const skillLv = (pts) => Math.min(SKILL_MAX_LV, Math.floor(pts / SKILL_LV_PTS + 1e-9));
 
 /** Skill table: effect `max` is the bonus at full skill. */
 export const SKILLS = {
@@ -86,8 +88,8 @@ export function skillFrac(profile, key) {
 
 export function skillInfo(profile, key) {
   const pts = ensureProgress(profile)?.skills[key] || 0;
-  const level = Math.min(10, Math.floor(pts / SKILL_LV_PTS));
-  return { key, ...SKILLS[key], pts, level, frac: Math.min(1, pts / SKILL_MAX_PTS), sub: level >= 10 ? 1 : (pts % SKILL_LV_PTS) / SKILL_LV_PTS };
+  const level = skillLv(pts);
+  return { key, ...SKILLS[key], pts, level, frac: Math.min(1, pts / SKILL_MAX_PTS), sub: level >= SKILL_MAX_LV ? 1 : Math.max(0, (pts - level * SKILL_LV_PTS) / SKILL_LV_PTS) };
 }
 
 /** Train a skill by `amt` points (diminishing returns towards the cap). */
@@ -99,7 +101,7 @@ export function skillUse(profile, key, amt) {
   const f = v / SKILL_MAX_PTS;
   const nv = Math.min(SKILL_MAX_PTS, v + amt * (1 - 0.6 * f));
   p.skills[key] = nv;
-  const lv0 = Math.floor(v / SKILL_LV_PTS), lv1 = Math.floor(nv / SKILL_LV_PTS);
+  const lv0 = skillLv(v), lv1 = skillLv(nv);
   if (lv1 > lv0) notify(`スキル上昇：${SKILLS[key].jp} Lv.${lv1}`, 'level');
 }
 
