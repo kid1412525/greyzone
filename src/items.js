@@ -113,49 +113,49 @@ export const ITEMS = {
     color: '#3a3a3a', desc: '標準支給の近接武器。近接スロットが空のときは常にこれを使う。左クリックで斬撃、右クリックで刺突。',
   },
   w_karambit: {
-    name: 'カランビット「鴉爪」', short: '鴉爪', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 26000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
+    name: 'カランビット「鴉爪」', short: '鴉爪', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 80000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
     slash: [32, 9], stab: [56, 14], spd: 1.4, reach: -0.15, stam: 0.8, sneak: 3.2,
     color: '#2a2c30', desc: '鉤爪のように湾曲した刃とフィンガーリングを持つ。振りが非常に速く、気付かれていない敵への一撃が特に重い。',
   },
   w_tanto: {
-    name: 'タントー「黒鉄」', short: '黒鉄', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 34000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
+    name: 'タントー「黒鉄」', short: '黒鉄', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 100000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
     slash: [36, 16], stab: [84, 32], spd: 1.05, reach: 0, stam: 1, sneak: 2.6,
     color: '#1e2024', desc: '黒染めの直刃タントー。鋭角な切っ先で刺突の貫通力が高く、軽装甲なら抜ける。',
   },
   w_bowie: {
-    name: 'ボウイナイフ「荒鷲」', short: '荒鷲', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 30000, modes: [], mag: 0, adsZoom: 1, model: 'bowie',
+    name: 'ボウイナイフ「荒鷲」', short: '荒鷲', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 90000, modes: [], mag: 0, adsZoom: 1, model: 'bowie',
     slash: [48, 12], stab: [78, 18], spd: 0.95, reach: 0.15, stam: 1.1, sneak: 2.6,
     color: '#6b4428', desc: 'クリップポイントの大型ボウイ。真鍮ガードと木製ハンドル。斬撃が重く、リーチもやや長い。',
   },
   w_machete: {
-    name: 'マチェテ「野分」', short: '野分', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 40000, modes: [], mag: 0, adsZoom: 1, model: 'machete',
+    name: 'マチェテ「野分」', short: '野分', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 120000, modes: [], mag: 0, adsZoom: 1, model: 'machete',
     slash: [62, 11], stab: [74, 13], spd: 0.78, reach: 0.55, stam: 1.4, sneak: 2.4,
     color: '#4a4f3a', desc: '長い刃の山刀。振りは遅いがリーチが長く、斬撃は一撃で手足を奪う。',
   },
   w_tomahawk: {
-    name: 'トマホーク「戦斧」', short: '戦斧', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 56000, modes: [], mag: 0, adsZoom: 1, model: 'tomahawk', chop: true,
+    name: 'トマホーク「戦斧」', short: '戦斧', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 170000, modes: [], mag: 0, adsZoom: 1, model: 'tomahawk', chop: true,
     slash: [64, 24], stab: [108, 34], spd: 0.72, reach: 0.3, stam: 1.5, sneak: 2.4,
     color: '#3a2e26', desc: 'タクティカル・トマホーク。右クリックは振りかぶっての叩き割り。遅いが装甲ごと叩き切る。',
   },
   w_hotblade: {
-    name: '赫灼刃 HX-9', short: 'HX-9', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 148000, modes: [], mag: 0, adsZoom: 1, model: 'hotblade',
+    name: '赫灼刃 HX-9', short: 'HX-9', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 400000, modes: [], mag: 0, adsZoom: 1, model: 'hotblade',
     slash: [56, 26], stab: [96, 38], spd: 1.15, reach: 0.1, stam: 1, sneak: 2.8, bleed: 0.75, glow: '#ff6a1a',
     color: '#4a2416', desc: '刃縁を高温に保つ試作ブレード。赤熱した刃が装甲を焼き切り、高確率で出血させる。',
   },
   // boss trophy (src/bosses.js): only dropped by 処刑人「鬼熊」; extract with it to unlock. Never sold by traders.
   w_onikudaki: {
-    name: '破城槌「鬼砕き」', short: '鬼砕き', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 220000, modes: [], mag: 0, adsZoom: 1, model: 'sledge', chop: true,
+    name: '破城槌「鬼砕き」', short: '鬼砕き', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 550000, modes: [], mag: 0, adsZoom: 1, model: 'sledge', chop: true,
     slash: [74, 30], stab: [124, 44], spd: 0.64, reach: 0.45, stam: 1.7, sneak: 2.3, bleed: 0.2, noTrade: true, bossOnly: true,
     color: '#5a2e1e', desc: '処刑人「鬼熊」が振るっていた鋼鉄の破城槌。振りは極めて遅いが、右クリックの振り下ろしは重装甲ごと叩き潰す。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
   // boss trophies (src/boss-roster.js): 狙撃手「氷雨」/ 狩人「朧」; extract with them to unlock
   w_tsurara: {
-    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 205000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
+    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 500000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
     slash: [34, 22], stab: [104, 52], spd: 1.1, reach: 0.05, stam: 0.9, sneak: 2.9, noTrade: true, bossOnly: true,
     color: '#9fb8c8', desc: '狙撃手「氷雨」が最後の備えに隠し持っていた細身の刺突刃。刺突は重装甲すら貫く。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
   w_oborozuki: {
-    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 230000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
+    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 580000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
     slash: [44, 18], stab: [72, 26], spd: 1.45, reach: -0.1, stam: 0.75, sneak: 4.0, bleed: 0.6, noTrade: true, bossOnly: true,
     color: '#3a3550', desc: '狩人「朧」の黒い鉤爪。極めて速く、気付かれていない相手への一撃は致命的。斬撃は高確率で出血させる。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
