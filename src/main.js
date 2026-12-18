@@ -660,7 +660,11 @@ class Game {
   updateRaid(dt) {
     const P = this.player, I = this.input;
     this.raidT += dt;
-    this.timeLeft -= dt;
+    { const before = this.timeLeft; this.timeLeft -= dt;   // 残り時間の警告: 5分 / 3分 / 1分 (hud.timeWarn)
+      if (this.state === 'raid' && !this.rangeMode) for (const m of [5, 3, 1]) if (before > m * 60 && this.timeLeft <= m * 60 && this.raidT > 2) {
+        this.hud.timeWarn?.(m); this.audio.sfx('keycard_deny'); setTimeout(() => this.audio.sfx('keycard_deny'), 260);
+        if (m === 1) setTimeout(() => this.audio.sfx('keycard_deny'), 520);
+      } }
     const controls = this.controls;
     if (this.state === 'raid') {
       if (I.pressed('inventory') && !P.dead) this.toggleInventory();

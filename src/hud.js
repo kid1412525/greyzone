@@ -98,6 +98,18 @@ export class HUD {
 
   /** ハイレートマッチ tag under the raid timer (high-rate.js). */
   setHighRate(on) { this.root?.querySelector('.h-hirate')?.classList.toggle('on', !!on); }
+  /** 残り時間の警告 (5分 / 3分 / 1分): big banner in the upper middle + the timer flashes. */
+  timeWarn(min) {
+    const host = this.root || document.body;
+    host.querySelector('.h-timewarn')?.remove();
+    const el = document.createElement('div');
+    el.className = `h-timewarn${min <= 1 ? ' h-tw-last' : ''}`;
+    el.innerHTML = `<b>残り ${min}分</b><em>${min} MINUTE${min > 1 ? 'S' : ''} REMAINING</em><small>${min <= 1 ? '時間切れで脱出失敗（MIA）— すぐに脱出地点へ' : '脱出地点を確認 [O]'}</small>`;
+    host.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+    const t = host.querySelector('.h-timer');
+    if (t) { t.classList.remove('h-timer-flash'); void t.offsetWidth; t.classList.add('h-timer-flash'); }
+  }
   /** 作戦難度 chip under the raid timer (機密 / 極秘; hidden for ノーマル). */
   setRaidTier(t) {
     const el = this.root?.querySelector('.h-tier'); if (!el) return;
