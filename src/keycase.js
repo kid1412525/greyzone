@@ -39,11 +39,10 @@ const CASE_DROPS = {
 
 // ---- registration (idempotent) ----
 for (const [id, d] of Object.entries(CASE_ITEMS)) if (!ITEMS[id]) ITEMS[id] = d;
-for (const [table, list] of Object.entries(CASE_DROPS)) {
-  const t = LOOT_TABLES[table];
-  if (!t) continue;
-  for (const e of list) if (!t.items.some((x) => x[0] === e[0])) t.items.push(e);
-}
+// Key cases are retired (the key pouch replaced them): never sold, never found. The defs stay only so
+// old saves load; retireKeyCases() (stash-box-gift.js) empties and refunds them on load.
+for (const d of Object.values(CASE_ITEMS)) { d.retired = true; d.noTrade = true; }
+void CASE_DROPS; void LOOT_TABLES;
 if (!TYPE_LABEL.case) TYPE_LABEL.case = 'キーケース';
 // key-like loot (stored 1×1 in a case)
 if (ITEMS.l_cmdkey) ITEMS.l_cmdkey.keyLike = true;

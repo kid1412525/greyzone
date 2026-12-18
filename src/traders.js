@@ -23,7 +23,7 @@ const DISCOUNT = [0, 0, 0.03, 0.06, 0.1];     // buy-price discount by LL
 const SELL_BONUS = (ll) => (ll - 1) * 0.015;  // sell-rate bonus by LL
 const SELL_LIFT = 0.15;                       // flat lift on every trader's base sell rate (best LL1 ≈ 75–83% of value)
 
-const TRADEABLE = (d) => !!d && !d.noTrade && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
+const TRADEABLE = (d) => !!d && !d.noTrade && !d.retired && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
 const has = (arr, t) => arr.includes(t);
 
 /** Base loyalty tier of an item: from its player-level lock and its price/rarity. */

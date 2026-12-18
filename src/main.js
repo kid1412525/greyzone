@@ -40,7 +40,7 @@ import { setGoalsGame } from './goals.js';
 import { Weather } from './weather.js';
 import { repairProfileGrids } from './grid-fix.js';
 import { fixNesting } from './rig-supply.js';
-import { giveStarterBox, giveStarterHolder } from './stash-box-gift.js';
+import { giveStarterBox, retireKeyCases } from './stash-box-gift.js';
 import { stashGrids } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
 import { installTabGuard } from './tab-guard.js';   // Ctrl+W protection
@@ -90,7 +90,7 @@ class Game {
       const moved = fixNesting(this.profile) + repairProfileGrids(this.profile);   // no bag-in-bag, then re-place resized items / rig pouches
       if (moved) { this.profile.save(); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`サイズが変わったアイテム ${moved} 点を整理した`, 'info')), 4200); }
     } catch (e) { console.error(e); }
-    { const m = giveStarterHolder(this.profile); if (m) setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, 'good')), 4400); }   // starter key holder
+    { const m = retireKeyCases(this.profile); if (m) setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, 'info')), 4400); }   // key cases removed: refund + keys to the pouch
     { const m = giveStarterBox(this.profile); if (m) setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, 'good')), 3800); }   // one-time stash box gift (src/stash-box-gift.js)
     // dev-only cheats: gifts / max-out / unlock-all apply only on this PC's dev server (or with ?max).
     // The public build (GitHub Pages) starts every new player from a fresh default profile.
