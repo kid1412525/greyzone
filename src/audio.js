@@ -8,7 +8,8 @@
 //   slap echoes ──┘                       ui ───────────┤
 //                                         direct (hb) ──┘
 
-const MAX_VOICES = 56;
+const MAX_VOICES = 40;
+const LITE_VOICES = 20;
 const FOOTSTEP_CAP = 8;
 const SPEED_OF_SOUND = 343;
 const MAX_PROP_DELAY = 0.6;
@@ -1113,6 +1114,7 @@ export class AudioEngine {
     this._hbTimer = 0;
     this._hbNext = 0;
     this._voices = [];
+    this.lite = false;   // 軽量モード: fewer voices, no HRTF, short reverb, bigger output buffer (setLite)
     this._curves = new Map();
     this._last = Object.create(null);
     this._warned = new Set();
@@ -1127,7 +1129,7 @@ export class AudioEngine {
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!AC) return;
     try {
-      try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { this.ctx = new AC(); }
+      try { this.ctx = new AC({ latencyHint: this.lite ? 'playback' : 'interactive' }); } catch (e) { this.ctx = new AC(); }   // lite: larger buffer → fewer dropouts on slow PCs
       this._build();
     } catch (e) {
       this._err(e);
@@ -1145,6 +1147,15 @@ export class AudioEngine {
     this._safe(() => this._applyAmbience());
     this._safe(() => this._applyMusic(false));
     this._safe(() => this._applyHeartbeat());
+  }
+
+  /** 軽量モード on/off. Voice caps / panning / reverb apply at once; the output buffer size on the next page load. */
+  setLite(on) {
+    on = !!on;
+    if (this.lite === on) return;
+    this.lite = on;
+    if (this.ctx && this.conv) this._safe(() => { this.conv.buffer = this._makeIR(on ? 1.2 : 2.6); });
+    if (on) { const lim = LITE_VOICES; while (this._voices.length > lim) { const v = this._voices.reduce((a, b) => (b.prio < a.prio ? b : a)); v.kill(); if (this._voices.includes(v)) this._removeVoice(v); } }
   }
 
   get ready() { return !!this.ctx && this.ctx.state === 'running'; }
@@ -1183,7 +1194,7 @@ export class AudioEngine {
     // shared reverb
     this.reverbIn = c.createGain();
     this.conv = c.createConvolver();
-    this.conv.buffer = this._makeIR(2.6);
+    this.conv.buffer = this._makeIR(this.lite ? 1.2 : 2.6);
     this.reverbOut = c.createGain(); this.reverbOut.gain.value = 0.55;
     this.reverbIn.connect(this.conv); this.conv.connect(this.reverbOut); this.reverbOut.connect(this.world);
 
@@ -1246,7 +1257,7 @@ export class AudioEngine {
 
   _panner(pos, d) {
     const p = this.ctx.createPanner();
-    p.panningModel = d < 80 ? 'HRTF' : 'equalpower';
+    p.panningModel = !this.lite && d < 30 ? 'HRTF' : 'equalpower';   // HRTF is costly per voice: near sounds only, never in lite mode
     p.distanceModel = 'inverse';
     p.refDistance = 1;
     p.maxDistance = 10000;
@@ -1297,7 +1308,13 @@ export class AudioEngine {
       const fs = this._voices.filter((v) => v.prio === 0);
       if (fs.length >= FOOTSTEP_CAP) fs[0].kill();
     }
-    if (this._voices.length >= MAX_VOICES) {
+    // burst limiter: many sounds starting at once (firefights, explosions) spike the audio thread → drop the less important ones
+    if (this.ctx && prio < 6) {
+      const now = this.ctx.currentTime, cap = this.lite ? 5 : 10;
+      let n = 0; for (const v of this._voices) if (now - v.born < 0.06) n++;
+      if (n >= cap) return null;
+    }
+    if (this._voices.length >= (this.lite ? LITE_VOICES : MAX_VOICES)) {
       let victim = null;
       for (const v of this._voices) {
         if (v.prio > prio) continue;

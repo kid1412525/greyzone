@@ -10,7 +10,7 @@ import { BIND } from './input.js';
 
 export const SETTINGS_KEY = 'greyzone_settings_v1';
 export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, leanToggle: false, soundHud: true, soundHudOpacity: 0.85,
-  gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto' };   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
+  gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', audioQ: 'auto' };   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
 export const prefs = { ...PREF_DEFAULTS };
 let overrides = {};
 const DEFAULT_BIND = {};
@@ -142,8 +142,16 @@ export function lookMul(adsK = 0) {
 }
 export const fovBase = () => +prefs.fov || 72;
 /** Push SFX / music volumes into the audio engine (it stores them until its context exists). */
+/** 'auto' → lite on weaker machines (≤4 CPU threads or ≤4 GB memory). */
+export function audioLite() {
+  if (prefs.audioQ === 'lite') return true;
+  if (prefs.audioQ === 'high') return false;
+  const cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+  return cores <= 4 || mem <= 4;
+}
 export function applyAudioPrefs(audio) {
   if (!audio) return;
+  try { audio.setLite?.(audioLite()); } catch (e) { /* */ }
   try { audio.setSfxVolume?.(prefs.sfxVol); audio.setMusicVolume?.(prefs.musicVol); audio.setAmbVolume?.(prefs.ambVol ?? 0.35); } catch (e) { /* */ }
 }
 

@@ -6,7 +6,7 @@ import { fullscreenHTML, bindFullscreen } from '../tab-guard.js';
 // own settings HTML; everything here is self-contained (own listeners).
 // ============================================================
 import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
-import { prefs, setPref, applyAudioPrefs, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
+import { prefs, setPref, applyAudioPrefs, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { redeemCoupon } from '../coupons.js';
@@ -66,6 +66,10 @@ function panelHTML(game) {
     ${slider('sfxVol', '効果音', 'SFX VOLUME')}
     ${slider('musicVol', 'BGM', 'MUSIC VOLUME')}
     ${slider('ambVol', '環境音', 'AMBIENCE')}
+    <div class="gz-set-row"><label><b>音質</b><em>AUDIO QUALITY</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">音が一気に鳴ると重い・途切れる場合は「軽量」（同時発音数・立体音響・残響を抑える）</small></label>
+      <div class="gz-seg" data-audioq>${[['auto', '自動', 'AUTO'], ['high', '標準', 'HIGH'], ['lite', '軽量', 'LITE']].map(([v, jp, en]) =>
+        `<button class="${prefs.audioQ === v ? 'gz-active' : ''}" data-aq="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
+      <output data-aq-out>${audioLite() ? 'LITE' : 'HIGH'}</output></div>
     ${onOff('soundHud', '音の方向表示（足音・銃声）', 'SOUND DIRECTION HUD')}
     ${slider('soundHudOpacity', '音の方向表示の濃さ', 'SOUND HUD OPACITY')}
     <div class="gz-xs-sec">キー設定<em>KEY BINDINGS</em><span>行のキーをクリック → 割り当てたいキー / マウスボタンを押す　Esc：取消　Backspace：解除</span>
@@ -182,6 +186,15 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
       gseg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === gseg));
       try { game?.gfx?.apply(); } catch (err) { console.error(err); }
       el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); });
+      sfx('uiClick');
+      return;
+    }
+    const aq = e.target.closest('[data-aq]');
+    if (aq) {
+      setPref('audioQ', aq.dataset.aq);
+      applyAudioPrefs(game.audio);
+      aq.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === aq));
+      const o = aq.closest('.gz-set-row').querySelector('[data-aq-out]'); if (o) o.textContent = audioLite() ? 'LITE' : 'HIGH';
       sfx('uiClick');
       return;
     }
