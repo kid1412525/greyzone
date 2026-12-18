@@ -55,10 +55,13 @@ export function nestAllowed(where, it) {
   const bx = boxAcceptOf(where);
   if (bx) return boxAccepts(bx, it);                              // stash box: its category only, no boxes
   if (t === 'box') return where === 'stash';                      // boxes live in the stash only (never raid gear)
+  if (where === 'secure' && GEAR.has(t)) return false;           // secure pouch: no weapons / armor / helmets / rigs / bags
   if (t === 'backpack') return where === 'stash' || where === 'loot';
   if (t === 'rig') return where === 'stash' || where === 'loot' || (where === 'backpack' && !it.grid?.items.length);
   return true;
 }
+
+const GEAR = new Set(['weapon', 'armor', 'helmet', 'rig', 'backpack']);
 
 /** Player-facing reason for a refused nesting (null when allowed). */
 export function nestReason(where, it) {
@@ -67,6 +70,7 @@ export function nestReason(where, it) {
   if (where === 'case') return t === 'case' ? CASE_NEST : CASE_REFUSE;
   if (boxAcceptOf(where)) return boxRefuse(boxAcceptOf(where), it);
   if (t === 'box') return BOX_PLACE;
+  if (where === 'secure' && GEAR.has(t)) return 'セキュアポーチには武器・防具・リグ・バッグは入れられない';
   if (t === 'backpack') return 'バックパックは倉庫にしか収納できない（バッグの中にバッグは不可）';
   if (where === 'backpack') return '中身の入ったリグはバックパックに入れられない（空にしてから）';
   return 'リグは倉庫かバックパック（空の場合）にのみ収納できる';

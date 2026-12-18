@@ -2121,4 +2121,8 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
   color: var(--rar); border: 1px solid color-mix(in srgb, var(--rar) 60%, transparent); background: color-mix(in srgb, var(--rar) 14%, transparent); }
 /* corpse gear shown as equipment slots (inventory-ui.js corpseGearHTML) */
 .gz-equip-corpse { margin-bottom: 10px; }
-.gz-equip-corpse .gz-slot-helmet, .gz-equip-corpse .gz-slot-melee { grid-column: span 6; }
+/* corpse: helmet / armor / rig / bag (and melee) share one row of equal, compact boxes */
+.gz-equip-corpse { grid-template-columns: repeat(12, 1fr); }
+.gz-equip-corpse .gz-slot-primary, .gz-equip-corpse .gz-slot-secondary { grid-column: span 12; }
+.gz-equip-corpse .gz-slot-helmet, .gz-equip-corpse .gz-slot-melee, .gz-equip-corpse .gz-slot-armor, .gz-equip-corpse .gz-slot-rig, .gz-equip-corpse .gz-slot-backpack { grid-column: span 3; height: calc(var(--cell) * 1.9); min-height: 0; }
+.gz-equip-corpse .gz-slot-label em { display: none; }
