@@ -12,6 +12,9 @@ export function gpuName(renderer) {
   } catch (e) { return '?'; }
 }
 
+/** AMD integrated graphics (not a discrete Radeon RX / Pro). */
+export const isAmdIGPU = (g) => /radeon/i.test(g) && !/\b(rx|pro)\b/i.test(g) && /radeon\(tm\)\s*graphics|radeon graphics|\b\d{3}m\b|vega\s*\d*\s*graphics/i.test(g);
+
 const ORDER = ['low', 'medium', 'high'];
 const S = { acc: 0, n: 0, t: 0, warned: false, el: null, fps: 0, gpu: '' };
 
@@ -23,6 +26,8 @@ export function perfInit(game) {
     msg = 'グラボが使われていません（ソフトウェア描画）。ブラウザ設定の「グラフィック アクセラレーションを使用」をオンにして再起動してください';
   } else if (!isMac && /intel/i.test(g) && !/arc/i.test(g)) {
     msg = 'CPU内蔵GPU（Intel）で描画中です。Windows の設定 → ディスプレイ → グラフィック でブラウザを「高パフォーマンス」にするか、モニターをグラボ側の端子につないでください';
+  } else if (!isMac && isAmdIGPU(g)) {   // Ryzen laptops (780M / 680M / Vega …): the browser often stays on the iGPU instead of the GeForce / Radeon RX
+    msg = 'CPU内蔵GPU（AMD Radeon 内蔵）で描画中です。Windows の設定 → システム → ディスプレイ → グラフィック でブラウザを「高パフォーマンス」にしてブラウザを再起動してください';
   }
   if (msg) setTimeout(() => toast(`${msg}（使用中: ${g}）`, 'bad'), 2500);
   console.info('[GREYZONE] GPU:', g);
@@ -43,6 +48,7 @@ export function perfTick(game, rawDt, inRaid) {
   S.t = S.fps < 40 ? S.t + 1 : 0;
   if (S.t >= 5) {   // 5 straight seconds under 40 fps → step the preset down
     S.t = -10;     // give the new preset time to settle
+    if (!game.audio?.lite) import('./settings.js').then((m) => { if (m.prefs.audioQ === 'auto') game.audio?.setLite?.(true); }).catch(() => {});   // heavy frame → lighten the audio too (音質「自動」)
     const i = ORDER.indexOf(game.settings.quality);
     if (i > 0) {
       const q = ORDER[i - 1];
