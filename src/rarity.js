@@ -14,9 +14,11 @@ export const RARITY = [
   { key: 'rare',      name: '希少',   en: 'RARE',      color: '#4f93d8', search: 1.6 },
   { key: 'epic',      name: '極希少', en: 'EPIC',      color: '#a873e0', search: 2.4 },
   { key: 'legendary', name: '伝説',   en: 'LEGENDARY', color: '#f0782e', search: 3.4 },
-  { key: 'mythic',    name: '至宝',   en: 'MYTHIC',    color: '#e8323c', search: 4.4 },   // explicit only (rarity: 5) — never derived from price
+  { key: 'mythic',    name: '至宝',   en: 'MYTHIC',    color: '#e8323c', search: 4.4 },   // rarity: 5, or price ≥ MYTHIC_PRICE
 ];
 
+// Anything worth this much (per unit) is 至宝 / mythic.
+export const MYTHIC_PRICE = 1000000;
 // Price (₵, per unit) upper bounds for tiers 0..3; anything above → legendary.
 export const PRICE_TIERS = [12000, 30000, 70000, 150000];
 // Ammo is priced per round: thresholds per round, capped at epic.
@@ -31,6 +33,7 @@ const tierBy = (v, bounds) => { let i = 0; while (i < bounds.length && v >= boun
 export function rarityOf(x) {
   const d = resolve(x);
   if (!d) return 0;
+  if (d.type !== 'cash' && (+d.price || 0) >= MYTHIC_PRICE) return 5;   // ₵1M+ is always 至宝 (red), whatever its listed tier
   if (d.rarity != null) {
     const i = typeof d.rarity === 'number' ? d.rarity : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
     if (i >= 0) return Math.max(0, Math.min(RARITY.length - 1, i | 0));
