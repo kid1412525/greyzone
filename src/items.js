@@ -373,6 +373,13 @@ export const ITEMS = {
   bp_raid: { name: '大型強襲リュック「山猫」', short: '山猫', type: 'backpack', gw: 6, gh: 5, w: 2, h: 2, price: 54000, look: 'raid', color: '#3c4436', desc: '圧縮ストラップ付きの強襲用リュック。大型遠征リュックより少し小さいが、横幅が広く長物も収まる。' },
   bp_carbon: { name: 'カーボンシェルパック「鴉」', short: '鴉', type: 'backpack', gw: 6, gh: 7, w: 2, h: 3, price: 118000, minLv: 15, look: 'carbon', color: '#2c2a33', desc: 'カーボン製の硬質シェルに荷室を収めた特殊部隊用パック。大型遠征リュックを上回る容量で、移動速度は落ちない。' },
   bp_frame: { name: '背負子式フレームパック「大鷲」', short: '大鷲', type: 'backpack', gw: 7, gh: 8, w: 3, h: 3, price: 168000, speed: -0.06, minLv: 20, look: 'frame', color: '#5a4630', desc: '外骨格フレームに大容量の荷室を載せた最大級の背負子。圧倒的な容量と引き換えに、背負っている間は移動速度が落ちる。' },
+  // boss-only rare drops (bosses.js BOSS_BAG): one red-tier pack per boss — never sold by traders
+  bp_goutetsu: { name: '指揮官強襲リュック「轟鉄」', short: '轟鉄', type: 'backpack', gw: 7, gh: 6, w: 2, h: 3, price: 1400000, look: 'raid', color: '#5a2e2a', noTrade: true, bossOnly: true, desc: '指揮官「轟鉄」が背負っていた指揮官用の強襲リュック。山猫を一回り大きくした造りで、長物も楽に収まる。ボスからの稀少ドロップ。' },
+  bp_misago: { name: '狙撃手用ロングパック「鶚」', short: '鶚', type: 'backpack', gw: 4, gh: 9, w: 2, h: 3, price: 1200000, look: 'roll', color: '#4a5236', noTrade: true, bossOnly: true, desc: '狙撃手「鶚」の縦長ロングパック。分解した長物や弾薬を縦に詰め込める。軽く、動きを妨げない。ボスからの稀少ドロップ。' },
+  bp_onikuma: { name: '処刑人の背負子「鬼熊」', short: '鬼熊', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 2400000, speed: -0.04, look: 'frame', color: '#4a2e22', noTrade: true, bossOnly: true, desc: '処刑人「鬼熊」の巨大な背負子。大鷲をも上回る最大級の容量だが、そのぶん少し重い。ボスからの稀少ドロップ。' },
+  bp_kongo: { name: '重装外骨格パック「金剛」', short: '金剛', type: 'backpack', gw: 7, gh: 8, w: 3, h: 3, price: 2200000, look: 'carbon', color: '#8a6a2a', noTrade: true, bossOnly: true, desc: '重装兵「金剛」の外骨格に直結していた硬質シェルパック。大容量なのに重さを感じさせない。ボスからの稀少ドロップ。' },
+  bp_hisame: { name: '雪原迷彩パック「氷雨」', short: '氷雨', type: 'backpack', gw: 7, gh: 5, w: 3, h: 2, price: 1300000, look: 'assault', color: '#c8d0d6', noTrade: true, bossOnly: true, desc: '雪原の狙撃手「氷雨」の白い横長パック。幅が広く、長物を横にしたまま何丁も収まる。ボスからの稀少ドロップ。' },
+  bp_oboro: { name: '隠密行動パック「朧」', short: '朧', type: 'backpack', gw: 6, gh: 8, w: 2, h: 3, price: 1600000, look: 'carbon', color: '#2b2733', noTrade: true, bossOnly: true, desc: '狩人「朧」の黒い隠密行動用パック。擦れ音の出ない素材で、大容量ながら身軽に動ける。ボスからの稀少ドロップ。' },
 
   // ---------------- weapon attachments (type 'mod'; slot: sight | muzzle | grip | mag) ----------------
   md_prism: { name: '2倍プリズムサイト', short: 'Prism', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle', 'dmr'], adsZoom: 2.1, spread: 0.93, scope: false, model: 'prism', w: 1, h: 1, price: 19000, color: '#3a3e42', desc: '低倍率のプリズムサイト。近〜中距離で狙いやすい。' },

@@ -14,6 +14,10 @@ import { Grid, newItem } from './inventory.js';
 import { resolveHit, Health } from './combat.js';
 import { clamp, damp, rand, pick, shuffle, glowTexture } from './utils.js';
 
+/** Boss id → its own boss-only red-tier backpack (items.js bp_*), dropped at BOSS_BAG_CHANCE per kill. */
+export const BOSS_BAG = { cmd: 'bp_goutetsu', snp: 'bp_misago', brt: 'bp_onikuma', kng: 'bp_kongo', hsm: 'bp_hisame', obr: 'bp_oboro' };
+export const BOSS_BAG_CHANCE = 0.1;
+
 // ---------------------------------------------------------------- bot kinds (registered into bots.js KINDS)
 const BOSS_KINDS = {
   b_goutetsu: {
@@ -579,6 +583,7 @@ class BossCtl {
       put('l_chain'); if (Math.random() < 0.5) put('l_whiskey');
       put('m_pain');
     } else LOOT[id]?.({ put, grid, g, b, S, owned: (mid) => !!g.profile.melee?.owned?.includes(mid) });
+    if (BOSS_BAG[id] && Math.random() < BOSS_BAG_CHANCE) put(BOSS_BAG[id]);   // rare drop: this boss's own red-tier backpack
     finishCorpse(b.loot);
     b.loot.name = `${b.name}の死体`;
     b.loot.boss = id;

@@ -42,7 +42,7 @@ const CATS = [
   ['ammo', '弾薬', 'AMMUNITION', (d) => d.type === 'ammo'],
   ['armor', '防具', 'PROTECTION', (d) => (d.type === 'armor' || d.type === 'helmet') && !d.noTrade],
   ['armrig', '防弾リグ', 'ARMORED RIGS', (d) => d.type === 'rig' && !!d.armorClass],
-  ['backpack', 'バッグ・リグ', 'BAGS / RIGS', (d) => d.type === 'backpack' || (d.type === 'rig' && !d.armorClass)],
+  ['backpack', 'バッグ・リグ', 'BAGS / RIGS', (d) => (d.type === 'backpack' || (d.type === 'rig' && !d.armorClass)) && !d.noTrade],
   ['mod', 'アタッチメント', 'ATTACHMENTS', (d) => d.type === 'mod'],
   ['med', '医薬品', 'MEDICAL', (d) => d.type === 'med'],
   ['material', '素材', 'MATERIALS', (d) => d.type === 'loot' && !d.bossOnly && !d.noTrade],
