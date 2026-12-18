@@ -2244,3 +2244,14 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 /* raid drag reload in progress (inventory-ui.js updateLoads) */
 .gz-sprog.gz-ldprog { height: 3px; z-index: 3; }
 .gz-sprog.gz-ldprog i { background: #6fd0ff; box-shadow: 0 0 6px #6fd0ff; }
+
+/* volume rows: slider + per-item mute (settings-ui.js volSlider / muteBtn) */
+.gz-set-row.gz-vol-row { grid-template-columns: 240px 1fr 70px 92px; }
+.gz-set-row.gz-vol-sub { padding-top: 10px; padding-bottom: 10px; margin-left: 26px; }
+.gz-set-row.gz-vol-sub label b { font-size: 13px; color: var(--gz-dim, #9a9890); }
+.gz-mute { padding: 6px 8px; background: #16191a; border: 1px solid var(--gz-line-2, #3a3d3f); color: #d8d6cf; font-size: 12px; cursor: pointer; line-height: 1.15; }
+.gz-mute em { display: block; font-style: normal; font-size: 8.5px; letter-spacing: .2em; color: var(--gz-amber, #d9a441); }
+.gz-mute:hover { border-color: var(--gz-amber, #d9a441); }
+.gz-mute.gz-muted { background: #4a1c18; border-color: #b0443a; color: #ffd9d2; }
+.gz-mute.gz-muted em { color: #ff8a7a; }
+.gz-row-muted .gz-range, .gz-row-muted output { opacity: .35; }

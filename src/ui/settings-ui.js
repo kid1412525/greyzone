@@ -6,7 +6,7 @@ import { fullscreenHTML, bindFullscreen } from '../tab-guard.js';
 // own settings HTML; everything here is self-contained (own listeners).
 // ============================================================
 import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
-import { prefs, setPref, applyAudioPrefs, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
+import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { redeemCoupon } from '../coupons.js';
@@ -18,6 +18,10 @@ const SLIDERS = {
   sfxVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   musicVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   ambVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  gunVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  stepVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  voiceVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  uiVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   soundHudOpacity: { min: 0.2, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },   // sound-hud.js
 };
 const slider = (key, jp, en) => {
@@ -25,6 +29,15 @@ const slider = (key, jp, en) => {
   return `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>
     <input class="gz-range" type="range" min="${S.min}" max="${S.max}" step="${S.step}" value="${v}" data-pref="${key}" style="--p:${pct(v, S.min, S.max)}">
     <output data-pref-out="${key}">${S.fmt(v)}</output></div>`;
+};
+
+// volume slider + mute button (a muted row keeps its value, greyed out)
+export const muteBtn = (key) => { const m = !!prefs.mutes?.[key]; return `<button class="gz-mute${m ? ' gz-muted' : ''}" data-mute="${key}" title="${m ? 'ミュート解除' : 'この音を消す'}">${m ? '消音中' : 'ミュート'}<em>${m ? 'MUTED' : 'MUTE'}</em></button>`; };
+const volSlider = (key, jp, en, sub = false) => {
+  const S = SLIDERS[key], v = prefs[key];
+  return `<div class="gz-set-row gz-vol-row${sub ? ' gz-vol-sub' : ''}${prefs.mutes?.[key] ? ' gz-row-muted' : ''}"><label><b>${jp}</b><em>${en}</em></label>
+    <input class="gz-range" type="range" min="${S.min}" max="${S.max}" step="${S.step}" value="${v}" data-pref="${key}" style="--p:${pct(v, S.min, S.max)}">
+    <output data-pref-out="${key}">${S.fmt(v)}</output>${muteBtn(key)}</div>`;
 };
 
 // ON / OFF segmented toggle for a boolean pref (handled by the generic [data-pref-seg] click handler)
@@ -70,9 +83,13 @@ function panelHTML(game) {
         `<button class="${(prefs.secureMin ?? 50000) === v ? 'gz-active' : ''}" data-secv="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
       <output data-secmin-out>${(prefs.secureMin ?? 50000) ? '₵' + (prefs.secureMin ?? 50000).toLocaleString() + '〜' : 'OFF'}</output></div>
     <div class="gz-xs-sec">サウンド<em>AUDIO</em></div>
-    ${slider('sfxVol', '効果音', 'SFX VOLUME')}
-    ${slider('musicVol', 'BGM', 'MUSIC VOLUME')}
-    ${slider('ambVol', '環境音', 'AMBIENCE')}
+    ${volSlider('musicVol', 'BGM', 'MUSIC VOLUME')}
+    ${volSlider('sfxVol', '効果音（まとめて）', 'SFX VOLUME')}
+    ${volSlider('gunVol', '└ 銃声', 'GUNFIRE', true)}
+    ${volSlider('stepVol', '└ 足音', 'FOOTSTEPS', true)}
+    ${volSlider('voiceVol', '└ 声（敵の叫び・息切れ）', 'VOICES', true)}
+    ${volSlider('ambVol', '環境音（風・鳥など）', 'AMBIENCE')}
+    ${volSlider('uiVol', 'UI音（クリック・売買）', 'UI SOUNDS')}
     <div class="gz-set-row"><label><b>音質</b><em>AUDIO QUALITY</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">音が一気に鳴ると重い・途切れる場合は「軽量」（同時発音数・立体音響・残響を抑える）</small></label>
       <div class="gz-seg" data-audioq>${[['auto', '自動', 'AUTO'], ['high', '標準', 'HIGH'], ['lite', '軽量', 'LITE']].map(([v, jp, en]) =>
         `<button class="${prefs.audioQ === v ? 'gz-active' : ''}" data-aq="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
@@ -129,6 +146,14 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
     cp.querySelector('[data-coupon-go]').addEventListener('click', go); }
   const kb = el.querySelector('[data-kb]');
   // quality preset buttons live in hideout.js: refresh the effective 'auto' values after a preset change
+  root.addEventListener('click', (e) => {
+    const mb = e.target.closest?.('[data-mute]');
+    if (!mb) return;
+    const key = mb.dataset.mute, on = toggleMute(key, game.audio);
+    mb.outerHTML = muteBtn(key);
+    root.querySelectorAll(`[data-mute="${key}"]`).forEach((b) => b.closest('.gz-set-row')?.classList.toggle('gz-row-muted', on));
+    sfx('uiClick');
+  });
   root.addEventListener('click', (e) => { if (e.target.closest?.('[data-q]')) setTimeout(() => el.querySelectorAll('[data-gfx-out]').forEach((o) => { o.textContent = gfxNow(o.dataset.gfxOut, game); }), 0); });
   let capture = null;
   const render = () => { kb.innerHTML = bindsHTML(capture); };
@@ -230,7 +255,7 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
     setPref(key, v);
     r.style.setProperty('--p', pct(v, S.min, S.max));
     const out = el.querySelector(`[data-pref-out="${key}"]`); if (out) out.textContent = S.fmt(v);
-    if (key === 'sfxVol' || key === 'musicVol' || key === 'ambVol') applyAudioPrefs(game?.audio);
+    if (/Vol$/.test(key)) applyAudioPrefs(game?.audio);
   });
   return el;
 }

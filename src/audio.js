@@ -1104,6 +1104,12 @@ const SFX = {
   },
 };
 
+// settings categories for sfx() (gunshot() always goes to 'gun')
+const SFX_CAT = {
+  footstep_concrete: 'step', footstep_dirt: 'step', footstep_metal: 'step', jump: 'step', land: 'step',
+  shout: 'voice', boss_bark: 'voice', grenade_call: 'voice', death: 'voice', breath: 'voice',
+};
+
 // ---------------------------------------------------------------------------
 // AudioEngine
 // ---------------------------------------------------------------------------
@@ -1152,6 +1158,8 @@ export class AudioEngine {
     this.setVolume(this._vol);
     this.setMusicVolume(this._musicVol);
     this.setSfxVolume(this._sfxVol ?? 1);
+    this.setAmbVolume(this._ambVol ?? 0.35);
+    this._applyCats();
     this.setMuffle(this._muffle);
     this._applyListener();
     this._safe(() => this._applyAmbience());
@@ -1200,6 +1208,7 @@ export class AudioEngine {
     this.direct = c.createGain(); this.direct.connect(this.master);
     this.ambBus = c.createGain(); this.ambBus.gain.value = this._ambVol ?? 0.35; this.ambBus.connect(this.world);
     this.musicBus = c.createGain(); this.musicBus.gain.value = this._musicVol; this.musicBus.connect(this.muffleLP);   // bypasses world gain (= SFX volume)
+    this.musicRev = c.createGain();   // music's reverb send (follows the music volume / mute)
 
     // shared reverb
     this.reverbIn = c.createGain();
@@ -1207,6 +1216,7 @@ export class AudioEngine {
     this.conv.buffer = this._makeIR(this.lite ? 1.2 : 2.6);
     this.reverbOut = c.createGain(); this.reverbOut.gain.value = 0.55;
     this.reverbIn.connect(this.conv); this.conv.connect(this.reverbOut); this.reverbOut.connect(this.world);
+    this.musicRev.connect(this.reverbIn);
 
     // outdoor slap-back for the player's own gun (industrial walls at various distances)
     this.slapIn = c.createGain();
@@ -1218,6 +1228,15 @@ export class AudioEngine {
       const sp = this._stereo(pan);
       this.slapIn.connect(d); d.connect(lp); lp.connect(gg); gg.connect(sp); sp.connect(this.world);
       const rs = c.createGain(); rs.gain.value = 0.3; gg.connect(rs); rs.connect(this.reverbIn);
+    }
+
+    // per-category buses under the SFX volume (settings: 銃声 / 足音 / 声), each with its own reverb + slap sends
+    this.cat = {};
+    for (const k of ['gun', 'step', 'voice']) {
+      const out = c.createGain(); out.connect(this.world);
+      const rev = c.createGain(); rev.connect(this.reverbIn);
+      const slap = c.createGain(); slap.connect(this.slapIn);
+      this.cat[k] = { out, rev, slap };
     }
 
     const L = c.listener;
@@ -1293,11 +1312,11 @@ export class AudioEngine {
   }
 
   // Route a voice's output: dry → (distance LP → attenuation → panner) → bus, plus reverb send.
-  _route(v, { pos = null, bus = this.world, reverb = 0.1, ref = 2, lpBase = 18000, lpScale = 14, minLP = 200 } = {}) {
+  _route(v, { pos = null, bus = this.world, rev = this.reverbIn, reverb = 0.1, ref = 2, lpBase = 18000, lpScale = 14, minLP = 200 } = {}) {
     pos = this._validPos(pos);
     if (!pos) {
       v.out.connect(bus);
-      if (reverb > 0) { const s = v.gain(reverb); v.out.connect(s); s.connect(this.reverbIn); }
+      if (reverb > 0) { const s = v.gain(reverb); v.out.connect(s); s.connect(rev); }
       return { d: 0, att: 1, lp: null, post: v.out };
     }
     const d = this._dist(pos);
@@ -1308,7 +1327,7 @@ export class AudioEngine {
     v.chain(v.out, lp, ag, pn, bus);
     if (reverb > 0) {
       const s = v.gain(reverb * Math.sqrt(att) * (1 + Math.min(d / 40, 1.5)));
-      lp.connect(s); s.connect(this.reverbIn);
+      lp.connect(s); s.connect(rev);
     }
     return { d, att, lp, post: ag };
   }
@@ -1353,29 +1372,57 @@ export class AudioEngine {
   _safe(fn) { try { return fn(); } catch (e) { this._err(e); } }
 
   // ---- settings ----------------------------------------------------------------
+  // Every volume has a mute switch (settings: ミュート). Muted keys: vol (master), sfxVol, musicVol, ambVol, gunVol, stepVol, voiceVol, uiVol.
+  _eff(key, v) { return this._mutes?.[key] ? 0 : v; }
+  _set(node, v, tc = 0.04) { if (node) node.gain.setTargetAtTime(v, this.ctx.currentTime, tc); }
+
+  /** Which volumes are muted ({ key: true }); the slider values are kept. */
+  setMutes(m) {
+    this._mutes = { ...(m || {}) };
+    this.setVolume(this._vol); this.setMusicVolume(this._musicVol); this.setSfxVolume(this._sfxVol ?? 1); this.setAmbVolume(this._ambVol ?? 0.35); this._applyCats();
+  }
+
   setVolume(v) {
     this._vol = clamp(+v || 0, 0, 1);
     if (!this.ctx) return;
-    this._safe(() => this.master.gain.setTargetAtTime(this._vol, this.ctx.currentTime, 0.03));
+    this._safe(() => this._set(this.master, this._eff('vol', this._vol), 0.03));
   }
 
   setAmbVolume(v) {   // environment sounds (wind, birds, hideout hum)
     this._ambVol = clamp(+v || 0, 0, 1);
     if (!this.ctx || !this.ambBus) return;
-    this._safe(() => this.ambBus.gain.setTargetAtTime(this._ambVol, this.ctx.currentTime, 0.05));
+    this._safe(() => this._set(this.ambBus, this._eff('ambVol', this._ambVol), 0.05));
   }
 
   setMusicVolume(v) {
     this._musicVol = clamp(+v || 0, 0, 1);
     if (!this.ctx) return;
-    this._safe(() => this.musicBus.gain.setTargetAtTime(this._musicVol, this.ctx.currentTime, 0.05));
+    this._safe(() => { const g = this._eff('musicVol', this._musicVol); this._set(this.musicBus, g, 0.05); this._set(this.musicRev, g, 0.05); });
   }
 
   /** Effects volume (world sounds + ambience + heartbeat); UI clicks and music are separate. */
   setSfxVolume(v) {
     this._sfxVol = clamp(v == null ? 1 : +v || 0, 0, 1);
     if (!this.ctx) return;
-    this._safe(() => { this.world.gain.setTargetAtTime(this._sfxVol, this.ctx.currentTime, 0.03); this.direct.gain.setTargetAtTime(this._sfxVol, this.ctx.currentTime, 0.03); });
+    this._safe(() => { const g = this._eff('sfxVol', this._sfxVol); this._set(this.world, g, 0.03); this._set(this.direct, g, 0.03); });
+  }
+
+  /** Sub-volumes: gun (銃声), step (足音), voice (声) sit under the SFX volume; ui (UI音) is separate. */
+  setCatVolume(cat, v) {
+    (this._catVol ||= {})[cat] = clamp(v == null ? 1 : +v || 0, 0, 1);
+    this._applyCats();
+  }
+
+  _applyCats() {
+    if (!this.ctx || !this.cat) return;
+    this._safe(() => {
+      const cv = this._catVol || {};
+      for (const k in this.cat) {
+        const g = this._eff(k + 'Vol', cv[k] ?? 1), C = this.cat[k];
+        this._set(C.out, g); this._set(C.rev, g); this._set(C.slap, g);
+      }
+      this._set(this.ui, 0.9 * this._eff('uiVol', cv.ui ?? 1));
+    });
   }
 
   setListener(x, y, z, fx, fy, fz) {
@@ -1431,8 +1478,9 @@ export class AudioEngine {
       const v = this._newVoice(name, def.prio ?? 2);
       if (!v) return;
       v.out.gain.value = (def.gain ?? 1) * volume;
-      const bus = !pos && def.ui ? this.ui : this.world;
-      this._route(v, { pos, bus, reverb: def.ui && !pos ? 0 : (def.reverb ?? 0.08), ref: def.ref ?? 3 });
+      const C = this.cat?.[SFX_CAT[name]];
+      const bus = !pos && def.ui ? this.ui : C ? C.out : this.world;
+      this._route(v, { pos, bus, rev: C ? C.rev : this.reverbIn, reverb: def.ui && !pos ? 0 : (def.reverb ?? 0.08), ref: def.ref ?? 3 });
       const p = pitch * vary(def.vary ?? 0.05);
       def.fn(v, now + 0.005, p);
       v.finish();
@@ -1458,7 +1506,7 @@ export class AudioEngine {
       const far = clamp((d - 25) / 175, 0, 1); // 0 near … 1 at ≥200 m
       v.out.gain.value = G.gain * volume;
       const r = this._route(v, {
-        pos, bus: this.world, reverb: (own ? 0.16 : 0.22) * G.tail, ref: 12, lpBase: 20000, lpScale: 9, minLP: 160,
+        pos, bus: this.cat.gun.out, rev: this.cat.gun.rev, reverb: (own ? 0.16 : 0.22) * G.tail, ref: 12, lpBase: 20000, lpScale: 9, minLP: 160,
       });
       const t = now + 0.003 + delay;
       const pv = vary(0.035);
@@ -1514,7 +1562,7 @@ export class AudioEngine {
       // 7. echoes
       if (own) {
         const s = v.gain(0.55 * G.tail);
-        v.out.connect(s); s.connect(this.slapIn);
+        v.out.connect(s); s.connect(this.cat.gun.slap);
       } else {
         const n = d > 150 ? 4 : 3;
         const eg = Math.pow(r.att, 0.6) / Math.max(r.att, 1e-4); // echoes fall off slower than direct sound
@@ -1524,7 +1572,7 @@ export class AudioEngine {
           const lp = v.filter('lowpass', (2400 / (1 + i)) * (1 - far * 0.6), 0.5);
           const g = v.gain((0.4 / (1 + i * 0.7)) * eg * r.att);
           const sp = v.stereo(rand(-0.8, 0.8));
-          v.chain(r.lp, dl, lp, g, sp, this.world);
+          v.chain(r.lp, dl, lp, g, sp, this.cat.gun.out);
           v.extend(t + dt + rumDur * 0.6);
         }
       }
@@ -1812,7 +1860,7 @@ export class AudioEngine {
         v.tone(t, { type: 'sawtooth', f: mtof(BASS[s / 2]), a: 0.004, d: 0.18, g: 0.05, dest: lp });
       }
       if (s === 8 && bar % 2 === 1) {
-        const s2 = v.gain(0.6); s2.connect(this.reverbIn);
+        const s2 = v.gain(0.6); s2.connect(this.musicRev);
         v.ring(t, rand(300, 420), [1, 2.76, 5.4], 0.015, 0.8, s2);
         v.ring(t, rand(300, 420), [1, 2.76, 5.4], 0.015, 0.8);
       }
@@ -1829,7 +1877,7 @@ export class AudioEngine {
     const c = this.ctx;
     const v = new Voice(this, 9, 'sting', true);
     v.out.connect(this.musicBus);
-    const s = v.gain(0.5); v.out.connect(s); s.connect(this.reverbIn);
+    const s = v.gain(0.5); v.out.connect(s); s.connect(this.musicRev);
     const t = c.currentTime + 0.05;
     const lp = v.filter('lowpass', 500, 0.8);
     lp.frequency.setValueAtTime(500, t);

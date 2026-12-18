@@ -447,9 +447,9 @@ function office(w, K) {
   w.lootAt('filing', x0 + 0.7, 0, cz + 2, PI / 2);
   w.lootAt('medcase', cx + 10.5, 0, z1 - 1.2);
   w.B(cx - 12.6, 0, cz - 7.6, cx - 6.5, 1.9, cz - 7.2, 'paint', { color: '#5a5a55' });   // shelving
-  w.C(cx + 1.5, 0, z1 - 1.0, 2.6, 0.45, 0.8, 'paint', { color: '#4a3a34' }); w.C(cx + 1.5, 0.45, z1 - 0.72, 2.6, 0.45, 0.24, 'paint', { color: '#4a3a34', collide: false });   // lobby sofa
+  w.C(cx + 4.5, 0, z1 - 1.0, 2.6, 0.45, 0.8, 'paint', { color: '#4a3a34' }); w.C(cx + 4.5, 0.45, z1 - 0.72, 2.6, 0.45, 0.24, 'paint', { color: '#4a3a34', collide: false });   // lobby sofa
   w.C(cx + 3.6, 0, cz - 6.6, 0.9, 1.1, 0.6, 'paint', { color: '#8a2a22' });   // vending machine
-  w.C(cx - 10, 0, z1 - 2, 2.2, 0.75, 1.0, 'wood'); w.C(cx + 9, 0, cz + 1.5, 1.2, 1.2, 0.5, 'paint', { color: '#6a6a66' });
+  w.C(cx - 11.2, 0, z1 - 2, 2.2, 0.75, 1.0, 'wood'); w.C(cx + 9, 0, cz + 1.5, 1.2, 1.2, 0.5, 'paint', { color: '#6a6a66' });
   // second floor
   desk(cx + 7, y2, cz - 5); w.lootAt('computer', cx + 6.6, y2 + 0.75, cz - 5);
   w.lootAt('safe', x1 - 1, y2, z0 + 1, 0);
@@ -680,7 +680,7 @@ function gasStation(w, K) {
   for (const x of [-4.5, 4.5]) w.C(cx + x, 0, sz1 - 1.2, 3.5, 1.8, 0.6, 'paint', { color: '#5a5a55' });
   for (const x of [-4.2, 0.3, 4.2]) { w.C(cx + x, 0, sz0 + 6.3, 2.6, 1.35, 0.5, 'paint', { color: '#6a6a62' }); for (const sy of [0.45, 0.9]) w.C(cx + x, sy, sz0 + 6.3, 2.7, 0.04, 0.62, 'paint', { color: '#c8c4b4', collide: false }); }
   w.C(sx0 + 0.7, 0, sz0 + 2.2, 0.8, 1.9, 2.2, 'paint', { color: '#d8d8d0' });   // fridge
-  w.lootAt('jacket', cx + 1.5, 1.0, sz0 + 4); w.lootAt('medcase', cx - 5.5, 0, sz1 - 2.4); w.lootAt('filing', sx1 - 0.6, 0, sz1 - 2.5, PI / 2);
+  w.lootAt('jacket', cx + 1.5, 1.0, sz0 + 4); w.lootAt('medcase', cx - 5.5, 0, sz1 - 2.4); w.lootAt('filing', sx1 - 0.6, 0, sz0 + 3.4, PI / 2);   // clear of the east side door
   w.C(cx + 3, 3.7, sz0 + 5, 1.6, 0.8, 1.2, 'metal');
   K.streak('x', sz1 + 0.14, sx0 + 1, sx0 + 6, 0.8, 3.4, 1, 0.9); K.streak('z', sx1 + 0.14, sz0 + 1, sz0 + 4.5, 1.0, 3.4, 1, 0.8);
   // price totem

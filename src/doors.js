@@ -373,7 +373,7 @@ export const ZONE7_LOCKED_ROOMS = [
       { type: 'toolbox', x: 122.4, y: 0.9, z: 18.9 },
       { type: 'weaponbox', table: 'lk_weapons', x: 125.4, z: 18.6 },
       { type: 'military', table: 'lk_military', x: 122.1, z: 22.2, rot: PI / 2 },
-      { type: 'crate', x: 126.9, z: 24.9, rot: PI / 2 },
+      { type: 'crate', x: 126.9, z: 23.6, rot: PI / 2 },
       { type: 'jacket', x: 127.0, y: 1.8, z: 21.0, rot: 1.2 },
     ],
     props: (w) => { w.C(122.4, 0, 18.9, 1.6, 0.9, 0.6, 'wood'); w.C(127.1, 0, 21.0, 0.6, 1.8, 2.6, 'paint', { color: '#5a5a55' }); },

@@ -242,6 +242,12 @@ export class Bot {
         if (!mgr.game.phys.los(eye.x, eye.y, eye.z, hd.x, hd.y, hd.z)) continue;
         if (e.headPos) aim = { x: hd.x, y: hd.y - 0.08, z: hd.z };   // only the head shows: aim at it
       }
+      // window glass (src/glass.js): nobody is spotted through an intact pane
+      const G = mgr.game.glass;
+      if (G?.panes.length && G.blocks(eye.x, eye.y, eye.z, tp.x, tp.y, tp.z)) {
+        const hd = e.headPos ? e.headPos(this._hp || (this._hp = new THREE.Vector3())) : { x: tp.x, y: tp.y + 0.35, z: tp.z };
+        if (G.blocks(eye.x, eye.y, eye.z, hd.x, hd.y, hd.z)) continue;
+      }
       // smoke screens (src/throwables.js) hide chest and head alike
       if (smokeBlocksLOS(eye.x, eye.y, eye.z, tp.x, tp.y, tp.z) && smokeBlocksLOS(eye.x, eye.y, eye.z, tp.x, tp.y + 0.35, tp.z)) continue;
       const score = dist * (e === this.target ? 0.7 : 1);

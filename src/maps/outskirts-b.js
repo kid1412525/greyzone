@@ -284,11 +284,11 @@ export function railYard(w, K) {
   w.wall('z', cx + 3, bz0, bz1, y0, 3.4, 0.15, 'concrete', [{ at: cz + 17, w: 1.1, y1: 2.2 }]);
   w.stairs(cx, bz1 + 1.5 + 5 * 0.32, 'n', 2.4, y0, 0);   // 5 steps rising north onto the porch
   K.rail('x', bz1 + 1.46, bx0 - 1, cx - 1.2, y0, '#3f5a4a'); K.rail('x', bz1 + 1.46, cx + 1.2, bx1 + 1, y0, '#3f5a4a'); K.rail('z', bx0 - 0.96, bz0, bz1 + 1.5, y0, '#3f5a4a'); K.rail('z', bx1 + 0.96, bz0, bz1 + 1.5, y0, '#3f5a4a');
-  for (const bz of [bz0 + 0.6, bz1 - 0.6]) w.C(cx - 7.5, y0, bz, 3.2, 0.45, 0.5, 'wood');
+  for (const bz of [bz0 + 0.6, bz1 - 0.6]) w.C(cx - 9.2, y0, bz, 2.6, 0.45, 0.5, 'wood');   // benches clear of the north door
   w.C(cx - 1.5, y0, cz + 15, 0.8, 1.05, 3.0, 'paint', { color: '#5a4a3a' });   // ticket counter
   w.C(cx + 8, y0, bz0 + 0.8, 2.0, 0.75, 0.8, 'wood'); w.lootAt('computer', cx + 8.4, y0 + 0.75, bz0 + 0.8);
   w.C(cx + 10.4, y0, cz + 18.5, 0.6, 1.9, 2.4, 'paint', { color: '#5a5a55' });
-  w.lootAt('toolbox', cx + 9.5, y0, bz1 - 0.7); w.lootAt('filing', cx + 3.6, y0, cz + 19.5, PI / 2); w.lootAt('jacket', cx - 7.5, y0 + 0.45, bz1 - 0.6, 0.2);
+  w.lootAt('toolbox', cx + 9.5, y0, bz1 - 0.7); w.lootAt('filing', cx + 3.6, y0, cz + 19.5, PI / 2); w.lootAt('jacket', cx - 9.2, y0 + 0.45, bz1 - 0.6, 0.2);
   K.sign('待合室', cx - 6, y0 + 2.6, bz0 - 0.17, 'n', 1.2, 'white'); K.sign('貨物取扱所', cx + 6, y0 + 2.6, bz0 - 0.17, 'n', 1.6, 'white');
   K.streak('x', bz1 + 0.16, bx0 + 1, bx0 + 5, y0 + 0.6, y0 + 3.4, 1, 0.9); K.streak('x', bz1 + 0.16, cx + 3, cx + 9, y0 + 1.0, y0 + 3.4, 1, 0.8);
   // signal box (two storeys, west end) — overlooks the crossing

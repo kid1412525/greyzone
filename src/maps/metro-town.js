@@ -348,13 +348,13 @@ function buildings(w, K) {
     },
   };
   K.building(WH); dress(K, WH, 'nw', 10);
-  K.blockWall(-88, -10.9, -72.5, -10.9, 1.5); K.blockWall(-70.4, -27, -70.4, -18.2, 1.5); K.pots(-71.4, -14.4, 3, 'z', 7); K.bikes(-71, -21.4, 2, 'z', 12);
+  K.blockWall(-88, -10.9, -82.8, -10.9, 1.5); K.blockWall(-78.2, -10.9, -72.5, -10.9, 1.5);   // gap at the front door K.blockWall(-70.4, -27, -70.4, -18.2, 1.5); K.pots(-71.4, -14.4, 3, 'z', 7); K.bikes(-71, -21.4, 2, 'z', 12);
   K.fb('s', -11.85, -79, -74, 1.9, 1.94, 0.6, 0.64, 'metal', NC); K.fd('g_laundry', 's', -11.85, -76.5, 1.46, 2.2, 0.95, { out: 0.62 });
 
   // ---- S1 covered market (1F)
   const MARKET = {
     x0: -44, z0: 20, x1: -14, z1: 44, floors: 1, fh: 5.0, mat: 'mcorr', color: '#8a9a8a', trim: '#2a4a3a', roofProps: false,
-    doors: [{ side: 'n', at: -30, w: 3.6, h: 3 }, { side: 'n', at: -20.5, w: 3.0, h: 3 }, { side: 's', at: -29, w: 3.2, h: 3 }, { side: 'e', at: 32.5, w: 2.4, h: 2.6 }, { side: 'w', at: 32.5, w: 2.4, h: 2.6 }],
+    doors: [{ side: 'n', at: -30, w: 3.6, h: 3 }, { side: 'n', at: -20.5, w: 3.0, h: 3 }, { side: 's', at: -29, w: 3.2, h: 3 }, { side: 'e', at: 32.5, w: 2.4, h: 2.6 }, { side: 'w', at: 29.5, w: 2.4, h: 2.6 }],   // west door opens onto the aisle, not a stall
     wins: { n: [], s: [], e: [WIN(24, 2.4, 2.6, 4.2), WIN(40, 2.4, 2.6, 4.2)], w: [WIN(24, 2.4, 2.6, 4.2), WIN(40, 2.4, 2.6, 4.2)] }, lit: [0], flk: 0,
     inside: () => {
       const goods = [['#c85a2a', '#d8a020', '#6a8a3a'], ['#e8e8e0', '#9ab0c0', '#d8d8d0'], ['#8a3a2a', '#b85a4a', '#e0d0b0'], ['#6a4a2a', '#c8b080', '#3a3a3a']];
@@ -379,7 +379,7 @@ function buildings(w, K) {
   w.B(-40, 5.0, 28, -18, 5.9, 36, 'mcorr', { color: '#7a8a7a', surface: 'metal' }); w.B(-40.4, 5.9, 27.6, -17.6, 6.0, 36.4, 'mcorr', { color: '#6a7a6a', surface: 'metal' });   // roof monitor
   K.fascia('f_market', 'n', 19.85, -25.4, 4.0, 7.0); K.fascia('f_market', 's', 44.15, -29, 4.0, 8.0);
   K.awning('n', 19.85, -32.4, -18.6, 3.15, 1.2, '#2a5a4a'); K.awning('s', 44.15, -31.2, -26.8, 3.15, 1.2, '#2a5a4a');
-  K.crates(-41, 45, 4, 1); K.crates(-40.4, 45, 3, 2); K.trash(-17, 45.2, 5, 3); K.bin(-45.2, 30, '#3a5a3a'); K.bin(-45.2, 31, '#3a4a6a'); K.cardboard(-45.3, 36, 0, 6);
+  K.crates(-41, 45, 4, 1); K.crates(-40.4, 45, 3, 2); K.trash(-17, 45.2, 5, 3); K.bin(-45.2, 33.2, '#3a5a3a'); K.bin(-45.2, 34.2, '#3a4a6a'); K.cardboard(-45.3, 36, 0, 6);
   // ---- S2 apartments (3F + roof)
   const APT = {
     x0: 6, z0: 24, x1: 30, z1: 44, floors: 3, mat: 'mplaster', color: '#c2bcae', trim: '#5a5650',
@@ -395,7 +395,7 @@ function buildings(w, K) {
       w.lootAt(L2[0], L2[1], y + (L2[0] === 'jacket' ? 0.42 : 0), L2[2], 0.3);
       w.lootAt(L % 2 ? 'filing' : 'crate', 16, y, 24.8, PI);
       if (L === 2) w.lootAt('safe', 29.2, y, 35.0, -PI / 2);
-      if (L === 0) { K.lockers(9, 0, 24.5, 6, true, '#7a7e7a'); K.fd('p_evac', 'e', 6.15, 29, 1.6, 0.8); K.bikes(10.5, 35, 2, 'x', 13); }
+      if (L === 0) { K.lockers(9, 0, 24.5, 4, true, '#7a7e7a'); K.fd('p_evac', 'e', 6.15, 29, 1.6, 0.8); K.bikes(10.5, 35, 2, 'x', 13); }
     },
   };
   K.building(APT); dress(K, APT, 'nsew', 12);
@@ -442,7 +442,7 @@ function buildings(w, K) {
     doors: [{ side: 'n', at: -74.5, w: 2.0 }, { side: 'e', at: 36.5, w: 2.0 }], wins: { n: [WIN(-81, 1.6, 2.0, 2.8), WIN(-68, 1.6, 2.0, 2.8)], s: false, w: false, e: [] }, lit: [0],
     inside: () => {
       w.wall('z', -74, 26, 41.85, 0, 3.7, 0.2, 'mwtile', [D(28.5, 2.0)], { color: '#b8c4c8' });
-      for (const x0 of [-84, -72]) { w.B(x0, 0, 33, x0 + 10, 0.6, 33.3, 'mwtile'); w.B(x0, 0, 40.6, x0 + 10, 0.6, 40.9, 'mwtile'); w.B(x0, 0, 33, x0 + 0.3, 0.6, 40.9, 'mwtile'); w.B(x0 + 9.7, 0, 33, x0 + 10, 0.6, 40.9, 'mwtile'); w.B(x0 + 0.3, 0.05, 33.3, x0 + 9.7, 0.1, 40.6, 'paint', { collide: false, color: '#4a6a7a' }); G.puddle(x0 + 5, 0.1, 37, 3.6, 2.6); }
+      for (const [x0, W] of [[-84, 10], [-72, 8]]) { w.B(x0, 0, 33, x0 + W, 0.6, 33.3, 'mwtile'); w.B(x0, 0, 40.6, x0 + W, 0.6, 40.9, 'mwtile'); w.B(x0, 0, 33, x0 + 0.3, 0.6, 40.9, 'mwtile'); w.B(x0 + W - 0.3, 0, 33, x0 + W, 0.6, 40.9, 'mwtile'); w.B(x0 + 0.3, 0.05, 33.3, x0 + W - 0.3, 0.1, 40.6, 'paint', { collide: false, color: '#4a6a7a' }); G.puddle(x0 + W / 2, 0.1, 37, W * 0.36, 2.6); }   // east tub stops short of the side door
       K.counter(-70, 21, -64, 22, 0, '#6a5a48'); K.lockers(-85.4, 0, 27, 10, true, '#7a6a52'); K.lockers(-73.4, 0, 31.6, 6, true, '#7a6a52');
       for (const x of [-81, -78, -69, -66]) K.stool(x, 0, 31.6, '#c8b070');
       w.lootAt('jacket', -80, 0, 28.6, 0.4); w.lootAt('medcase', -63, 0, 41.2, -PI / 2); w.lootAt('filing', -62.6, 0, 24.5, -PI / 2); w.lootAt('crate', -85.2, 0, 21.2);
@@ -520,7 +520,7 @@ function infill(w, K) {
     inside: (L, y) => {
       if (L === 0) {
         K.counter(31.6, -60.5, 37.2, -59.7, 0, '#3a2a1e'); for (let x = 32.2; x <= 36.8; x += 1.15) K.stool(x, 0, -58.9);
-        K.shelf(31.6, -63.4, 5.8, 0, 2.0, 0.5, '#3a2a1e'); K.table(36.4, 0, -55, 1.2, 1.2); K.stool(35.4, 0, -55, '#3a3a3a'); K.stool(36.4, 0, -56, '#3a3a3a');
+        K.shelf(31.6, -63.4, 2.6, 0, 2.0, 0.5, '#3a2a1e'); K.table(36.4, 0, -55, 1.2, 1.2); K.stool(35.4, 0, -55, '#3a3a3a'); K.stool(36.4, 0, -56, '#3a3a3a');
         for (const x of [32.4, 34.6, 36.6]) K.lantern(x, 2.5, -59.3, 0.3);
         w.lootAt('jacket', 34.4, 1.0, -60.1, 0.4); w.lootAt('crate', 37.2, 0, -62.6, 0.2); K.fd('p_beer', 'w', 37.85, -57.4, 1.6, 0.8);
       } else { K.tatami(31.2, -63.6, 37.6, -53, y); K.table(34.5, y, -60, 1.4, 0.9, 0.36); K.table(34.5, y, -56, 1.4, 0.9, 0.36); w.lootAt('medcase', 37.2, y, -63.2); w.lootAt('jacket', 34.5, y + 0.36, -56, 1.2); }
@@ -802,7 +802,7 @@ function scatter(w, K, rocks) {
   K.crack(-70, -6, 5); K.crack(-52, -14, 4, 0, 2); K.crack(-61, 6.4, 4.4, 0, 4);
   // vending machines, bins and bikes against walls
   K.vending(-47.3, -58, 'w', 'vm_red'); K.vending(57.3, 24, 'w', 'vm_blue'); K.vending(-25.3, -47.3, 's', 'vm_blue'); K.vending(47.2, -34.4, 'e', 'vm_red'); K.vending(61.3, -37.4, 'n', 'vm_red');
-  K.bikes(-47.2, -34, 4, 'z', 31); K.bikes(57.2, -27, 3, 'z', 32); K.bikes(-56, 14.4, 4, 'x', 33); K.bikes(20.6, -47, 3, 'x', 34); K.bikes(57.3, 34, 4, 'z', 35);
+  K.bikes(-47.2, -34, 4, 'z', 31); K.bikes(57.2, -27, 3, 'z', 32); K.bikes(-56, 14.4, 4, 'x', 33); K.bikes(20.6, -47, 3, 'x', 34); K.bikes(57.3, 34.6, 4, 'z', 35);
   K.trash(-28.6, -52, 5, 21); K.trash(25.2, -60, 4, 22); K.trash(-47.2, -48, 4, 23); K.trash(57.2, -45, 5, 24); K.trash(-56.2, -28.4, 4, 25); K.trash(48.6, 44, 4, 26);
   K.crates(-25.2, -55, 3, 31); K.crates(25, -55.6, 4, 32); K.cardboard(-28.4, -34, 0, 11); K.cardboard(26.8, -40, 0, 12); K.bin(-27, -48.8, '#3a5a3a'); K.bin(27.2, -27.4, '#3a4a6a'); K.bin(49, 12, '#3a5a3a');
   // random small clutter in free spots (seeded: same every load)

@@ -1,36 +1,65 @@
 // ============================================================
 // GREYZONE — カードキー一括 (key pouch): one of each keycard you own goes into the key pouch.
-// Sources: the stash, stash boxes and any key case / bag stored in them. Cards already in the
-// pouch are skipped; the copy with the most uses left is taken. Costliest cards first, so a
-// small pouch gets the valuable ones.
+// Sources: the stash, stash boxes and any key case / bag stored in them. Costliest cards first,
+// so a small pouch gets the valuable ones.
+// Duplicates: the pouch keeps the copy with the most uses left (耐久). A worn card already in the
+// pouch is swapped out for a fresher copy from the stash, and extra copies of the same card in
+// the pouch are moved back to the stash.
 // ============================================================
 import { ITEMS } from './items.js';
 import { stashGrids } from './stash-box.js';
 
 const isCard = (it) => !!ITEMS[it?.id]?.card;
+const usesOf = (it) => it.uses ?? ITEMS[it.id]?.uses ?? 0;
 
-/** Move one of each owned keycard into profile.keys. → { moved: [names], full: bool } */
+/** Put `it` back where it was in grid g (or anywhere in g). */
+const putBack = (g, it, x, y, rot) => { if (!g.place(it, x, y, rot) && !g.autoAdd(it)) g.items.push(it); };
+
+/** Move one of each owned keycard into profile.keys. → { moved: [names], swapped: [names], kicked: n, full: bool } */
 export function fillCards(p) {
-  const res = { moved: [], full: false };
+  const res = { moved: [], swapped: [], kicked: 0, full: false };
   if (!p?.keys) return res;
-  const have = new Set(p.keys.items.filter(isCard).map((it) => it.id));
+  const K = p.keys, grids = stashGrids(p);
+  const name = (id) => ITEMS[id].short || ITEMS[id].name;
+
+  // 1) pouch duplicates: keep the card with the most uses, the rest go back to the stash
+  const inPouch = new Map();   // id → best card in the pouch
+  for (const it of [...K.items].filter(isCard).sort((a, b) => usesOf(b) - usesOf(a))) {
+    if (!inPouch.has(it.id)) { inPouch.set(it.id, it); continue; }
+    K.remove(it);
+    if (grids.some((g) => g.autoAdd(it))) res.kicked++;
+    else { putBack(K, it, it.x, it.y, it.rot); res.full = true; }
+  }
+
+  // 2) every copy in the stash / boxes / cases
   const found = new Map();   // id → [{ it, g }]
   const walk = (g) => {
     if (!g) return;
     for (const it of g.items) {
-      if (isCard(it) && !have.has(it.id)) { if (!found.has(it.id)) found.set(it.id, []); found.get(it.id).push({ it, g }); }
+      if (isCard(it)) { if (!found.has(it.id)) found.set(it.id, []); found.get(it.id).push({ it, g }); }
       if (it.grid) walk(it.grid);
     }
   };
-  for (const g of stashGrids(p)) walk(g);
+  for (const g of grids) walk(g);
+
   const ids = [...found.keys()].sort((a, b) => (ITEMS[b].price || 0) - (ITEMS[a].price || 0));
   for (const id of ids) {
-    const best = found.get(id).sort((a, b) => (b.it.uses ?? 0) - (a.it.uses ?? 0))[0];
+    const best = found.get(id).sort((a, b) => usesOf(b.it) - usesOf(a.it))[0];
     const { it, g } = best, sx = it.x, sy = it.y, srot = it.rot;
+    const cur = inPouch.get(id);
+    if (cur) {
+      // 3) swap: the fresher stash copy takes the worn pouch card's place, the worn one goes where it was
+      if (usesOf(it) <= usesOf(cur)) continue;
+      const px = cur.x, py = cur.y, prot = cur.rot;
+      K.remove(cur); g.remove(it);
+      if (!K.place(it, px, py, prot) && !K.autoAdd(it)) { putBack(K, cur, px, py, prot); putBack(g, it, sx, sy, srot); res.full = true; continue; }
+      putBack(g, cur, sx, sy, srot);
+      res.swapped.push(name(id));
+      continue;
+    }
     g.remove(it);
-    if (p.keys.autoAdd(it)) { res.moved.push(ITEMS[id].short || ITEMS[id].name); continue; }
-    Object.assign(it, { x: sx, y: sy, rot: srot });
-    if (!g.place(it, sx, sy, srot)) g.items.push(it);
+    if (K.autoAdd(it)) { res.moved.push(name(id)); continue; }
+    putBack(g, it, sx, sy, srot);
     res.full = true;
   }
   return res;
@@ -38,6 +67,10 @@ export function fillCards(p) {
 
 /** Toast text for a fillCards result (null when nothing happened). */
 export function fillCardsMsg(r, auto = false) {
-  if (!r.moved.length) return r.full ? '鍵ポーチに空きがない' : null;
-  return `${auto ? '出撃前に' : ''}カードキー ${r.moved.length}枚を鍵ポーチへ（${r.moved.join('・')}）${r.full ? ' ・ 空き不足で一部入らず' : ''}`;
+  const parts = [];
+  if (r.moved.length) parts.push(`カードキー ${r.moved.length}枚を鍵ポーチへ（${r.moved.join('・')}）`);
+  if (r.swapped.length) parts.push(`耐久の多いカードに入れ替え（${r.swapped.join('・')}）`);
+  if (r.kicked) parts.push(`重複カード ${r.kicked}枚を倉庫へ`);
+  if (!parts.length) return r.full ? '鍵ポーチに空きがない' : null;
+  return `${auto ? '出撃前に' : ''}${parts.join(' ・ ')}${r.full ? ' ・ 空き不足で一部入らず' : ''}`;
 }

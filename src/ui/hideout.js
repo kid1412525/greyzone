@@ -8,7 +8,8 @@ import { ITEMS, CALIBERS, def } from '../items.js';
 import { newItem, itemValue, sizeOf } from '../inventory.js';
 import { InventoryUI, fmt, esc, toast, uiConfirm, itemInnerHTML, tooltipHTML } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
-import { mountSettingsUI } from './settings-ui.js';
+import { mountSettingsUI, muteBtn } from './settings-ui.js';
+import { prefs as gzPrefs } from '../settings.js';
 import { mountBase } from './base-ui.js';
 import { FACILITIES, RECIPES } from '../base.js';
 import { insuranceDialog } from './insurance-ui.js';
@@ -394,9 +395,9 @@ export class Hideout {
       <div class="gz-set-row"><label><b>マウス感度</b><em>MOUSE SENSITIVITY</em></label>
         <input class="gz-range" type="range" min="0.2" max="3" step="0.05" value="${sens}" data-set="sens" style="--p:${pct(sens, 0.2, 3)}">
         <output data-out="sens">${(+sens).toFixed(2)}</output></div>
-      <div class="gz-set-row"><label><b>音量</b><em>MASTER VOLUME</em></label>
+      <div class="gz-set-row gz-vol-row${gzPrefs.mutes?.vol ? ' gz-row-muted' : ''}"><label><b>音量（全体）</b><em>MASTER VOLUME</em></label>
         <input class="gz-range" type="range" min="0" max="1" step="0.05" value="${vol}" data-set="vol" style="--p:${pct(vol, 0, 1)}">
-        <output data-out="vol">${Math.round(vol * 100)}%</output></div>
+        <output data-out="vol">${Math.round(vol * 100)}%</output>${muteBtn('vol')}</div>
       <div class="gz-set-row"><label><b>描画品質</b><em>GRAPHICS QUALITY</em></label>
         <div class="gz-seg" data-quality>${[['low', '低', 'LOW'], ['medium', '中', 'MEDIUM'], ['high', '高', 'HIGH']].map(([k, jp, en]) =>
           `<button class="${q === k ? 'gz-active' : ''}" data-q="${k}">${jp}<em>${en}</em></button>`).join('')}</div>

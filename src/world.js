@@ -125,6 +125,8 @@ export class World {
     setSurfaceQuality(quality);   // canvas (low) vs PBR (medium/high) surfaces — src/surfaces.js
     this.M = mats || makeMaterials();
     this.batches = new Map();
+    this.recs = [];          // World.B boxes (until flush)
+    this.doorways = [];      // walk-through wall openings (World.wall)
     this.loot = [];          // { type, x, y, z, rot, model? }
     this.extracts = [];      // { name, x, z, r }
     this.playerSpawns = [];  // { x, z, yaw }
@@ -138,6 +140,7 @@ export class World {
     if (MAP_BUILDERS[this.mapId]) MAP_BUILDERS[this.mapId][0](this);
     else this.buildLayout();
     addCover(this);   // jersey barriers, sandbags, wrecks... (src/cover.js)
+    if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
     this.flush();
     this.indoorLights = new IndoorLights(this);   // ceiling lamps in roofed rooms + a light pool near the camera
     this.sceneObjs = scene.children.filter((o) => !before.has(o));
@@ -168,9 +171,12 @@ export class World {
 
   B(x0, y0, z0, x1, y1, z1, mat = 'concrete', o = {}) {
     const col = o.color ? (Array.isArray(o.color) ? o.color : hexc(o.color)) : WHITE;
-    if (o.visible !== false) this.batch(mat, (x0 + x1) / 2, (z0 + z1) / 2).box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), col, o.uvs ?? 0.25);
-    if (o.collide !== false) return this.phys.addBox(x0, y0, z0, x1, y1, z1, o.surface || MAT_SURFACE[mat] || 'concrete', o);
-    return null;
+    let bt = null, start = 0;
+    if (o.visible !== false) { bt = this.batch(mat, (x0 + x1) / 2, (z0 + z1) / 2); start = bt.p.length; bt.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), col, o.uvs ?? 0.25); }
+    const pb = o.collide !== false ? this.phys.addBox(x0, y0, z0, x1, y1, z1, o.surface || MAT_SURFACE[mat] || 'concrete', o) : null;
+    // every box is remembered (until flush) so clearDoorways() can take a prop back out of a doorway
+    this.recs.push({ bt, start, pb, x0: Math.min(x0, x1), y0: Math.min(y0, y1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), z1: Math.max(z0, z1), tag: this._tag || (o.keep ? 'keep' : null), stk: globalThis.__gzDiag ? new Error().stack.split('\n').slice(2, 5).join(' | ') : null });
+    return pb;
   }
   C(cx, y0, cz, w, h, d, mat, o) { return this.B(cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2, mat, o); }
 
@@ -178,6 +184,8 @@ export class World {
   wall(axis, fixed, a0, a1, y0, h, t, mat, openings = [], o = {}) {
     const ops = openings.map((p) => ({ a: p.at - p.w / 2, b: p.at + p.w / 2, y0: y0 + (p.y0 ?? 0), y1: y0 + (p.y1 ?? 2.2) })).sort((p, q) => p.a - q.a);
     for (const p of ops) if (p.y0 - y0 > 0.3 && o.visible !== false) (this.windows ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1 });   // lit windows at night (src/weather.js)
+    for (const p of ops) if (p.y0 - y0 <= 0.3 && p.y1 - p.y0 >= 1.7 && p.b - p.a >= 0.7 && p.b - p.a <= 5 && o.collide !== false) (this.doorways ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1, t });   // walk-through openings (clearDoorways)
+    const prevTag = this._tag; this._tag = 'wall';
     const seg = (s0, s1, sy0, sy1) => {
       if (s1 - s0 < 0.01 || sy1 - sy0 < 0.01) return;
       if (axis === 'x') this.B(s0, sy0, fixed - t / 2, s1, sy1, fixed + t / 2, mat, o);
@@ -191,6 +199,7 @@ export class World {
       cur = p.b;
     }
     seg(cur, a1, y0, y0 + h);
+    this._tag = prevTag;
   }
 
   /** Rectangular room/building shell. ops: {n,s,e,w}: arrays of {at (world coord along wall), w, y0, y1} */
@@ -207,6 +216,7 @@ export class World {
   /** Stairs climbing in +dir. dir: 'n','s','e','w'. Starts at (x,z) bottom, width w, total rise. */
   stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete') {
     const steps = Math.ceil(rise / 0.24), sr = rise / steps, run = 0.32;
+    const prevTag = this._tag; this._tag = 'stairs';
     for (let i = 0; i < steps; i++) {
       const top = y0 + (i + 1) * sr;
       const d0 = i * run, d1 = (i + 1) * run;
@@ -215,10 +225,11 @@ export class World {
       if (dir === 'e') this.B(x + d0, y0, z - w / 2, x + d1, top, z + w / 2, mat);
       if (dir === 'w') this.B(x - d1, y0, z - w / 2, x - d0, top, z + w / 2, mat);
     }
+    this._tag = prevTag;
     return steps * run;
   }
 
-  lootAt(type, x, y, z, rot = 0) { this.loot.push({ type, x, y, z, rot }); }
+  lootAt(type, x, y, z, rot = 0) { this.loot.push({ type, x, y, z, rot, stk: globalThis.__gzDiag ? new Error().stack.split('\n').slice(2, 4).join(' | ') : undefined }); }
 
   // ---------------- environment ----------------
   buildEnvironment() {
@@ -364,6 +375,27 @@ export class World {
     }
   }
 
+  /** World.B boxes standing in the walking lane right in front of / behind a doorway (props, not walls/stairs/floors). */
+  doorBlockers(D = 2.0) {
+    const out = [];
+    for (const d of this.doorways) {
+      const h = d.t / 2 + D, a0 = d.a + 0.15, a1 = d.b - 0.15, y0 = d.y0 + 0.3, y1 = d.y0 + 1.8;
+      const Z = d.axis === 'x' ? [a0, d.fixed - h, a1, d.fixed + h] : [d.fixed - h, a0, d.fixed + h, a1];
+      for (const r of this.recs) {
+        if (r.dead || r.tag || r.y1 <= y0 || r.y0 >= y1) continue;
+        if (r.x1 <= Z[0] || r.x0 >= Z[2] || r.z1 <= Z[1] || r.z0 >= Z[3]) continue;
+        out.push({ r, d });
+      }
+      for (const l of this.loot) {
+        const y = l.y ?? 0;
+        if (y + 0.5 <= y0 || y >= y1) continue;
+        if (l.x + 0.4 <= Z[0] || l.x - 0.4 >= Z[2] || l.z + 0.4 <= Z[1] || l.z - 0.4 >= Z[3]) continue;
+        out.push({ r: { loot: l, x0: l.x, y0: y, z0: l.z, x1: l.x, y1: y, z1: l.z, stk: 'LOOT ' + l.type + ' ' + l.stk }, d });
+      }
+    }
+    return out;
+  }
+
   flush() {
     for (const { mat, batch } of this.batches.values()) {
       if (!batch.p.length) continue;
@@ -373,6 +405,7 @@ export class World {
       this.scene.add(mesh);
     }
     this.batches.clear();
+    this.recs = [];
   }
 
   update(dt, t, focus) {

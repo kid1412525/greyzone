@@ -9,7 +9,7 @@
 import { BIND } from './input.js';
 
 export const SETTINGS_KEY = 'greyzone_settings_v1';
-export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, leanToggle: false, soundHud: true, soundHudOpacity: 0.85,
+export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, gunVol: 1, stepVol: 1, voiceVol: 1, uiVol: 1, mutes: {}, leanToggle: false, soundHud: true, soundHudOpacity: 0.85,
   gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', audioQ: 'auto', secureMin: 50000, autoFullscreen: true, autoCards: false };   // autoCards: 出撃時にカードキーを1枚ずつ鍵ポーチへ (keycards.js)   // autoFullscreen: 出撃時に全画面 (tab-guard.js — keyboard lock so Ctrl+数字 / Ctrl+W stay in the game)   // secureMin: raid F-pickup sends items worth ≥ this to the secure pouch first (0 = off)   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
 export const prefs = { ...PREF_DEFAULTS };
 let overrides = {};
@@ -152,7 +152,19 @@ export function audioLite() {
 export function applyAudioPrefs(audio) {
   if (!audio) return;
   try { audio.setLite?.(audioLite()); } catch (e) { /* */ }
-  try { audio.setSfxVolume?.(prefs.sfxVol); audio.setMusicVolume?.(prefs.musicVol); audio.setAmbVolume?.(prefs.ambVol ?? 0.35); } catch (e) { /* */ }
+  try {
+    audio.setSfxVolume?.(prefs.sfxVol); audio.setMusicVolume?.(prefs.musicVol); audio.setAmbVolume?.(prefs.ambVol ?? 0.35);
+    for (const k of ['gun', 'step', 'voice', 'ui']) audio.setCatVolume?.(k, prefs[k + 'Vol'] ?? 1);
+    audio.setMutes?.(prefs.mutes || {});
+  } catch (e) { /* */ }
+}
+/** Mute / unmute one volume (vol = master, sfxVol, musicVol, ambVol, gunVol, stepVol, voiceVol, uiVol); the slider value is kept. */
+export function toggleMute(key, audio) {
+  const m = { ...(prefs.mutes || {}) };
+  if (m[key]) delete m[key]; else m[key] = true;
+  setPref('mutes', m);
+  applyAudioPrefs(audio);
+  return !!m[key];
 }
 
 /** In-raid help line using the current bindings. */

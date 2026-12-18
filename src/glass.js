@@ -1,7 +1,8 @@
 // ============================================================
 // GREYZONE — breakable window glass.
 // Every window opening a map records (World.wall → world.windows: openings whose sill is above 0.3 m)
-// gets a thin pane. Intact panes block movement (and vaulting) but not sight or bullets: rounds pass
+// gets a thin pane. Intact panes block movement (and vaulting) and bots' eyes (they can't spot anyone
+// through glass, see Bot.perceive) but not bullets: rounds pass
 // through and shatter the pane (shards + sound + noise), as do melee swings and grenade blasts.
 // Panes are restored at the start of every raid.
 // ============================================================
@@ -98,6 +99,22 @@ export class Glass {
       n++;
     }
     return n;
+  }
+
+  /** Does an intact pane stand between a and b? (bots can't spot anyone through glass) */
+  blocks(ax, ay, az, bx, by, bz) {
+    if (!this.panes.length) return false;
+    const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz);
+    if (!(len > 1e-4)) return false;
+    const o = { x: ax, y: ay, z: az }, d = { x: dx / len, y: dy / len, z: dz / len };
+    const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+    for (const p of this.panes) {
+      if (!p.alive) continue;
+      const c = p.c;
+      if (c[3] < x0 || c[0] > x1 || c[4] < y0 || c[1] > y1 || c[5] < z0 || c[2] > z1) continue;
+      if (slab(o, d, c, len) !== null) return true;
+    }
+    return false;
   }
 
   /** Grenade blast: panes within r metres of p. */
