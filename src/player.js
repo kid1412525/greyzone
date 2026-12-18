@@ -760,7 +760,11 @@ export class Player {
       for (const b of g.bots.bots) {
         if (!b.alive || Math.abs(b.pos.x - eye.x) > range + 1 || Math.abs(b.pos.z - eye.z) > range + 1) continue;
         const h = rayHumanoid(eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, maxT, b.pos, b.yaw, b.crouch);
-        if (h && (!best || h.t < best.t - (ox === 0 && oy === 0 ? 0.3 : 0))) best = { ...h, bot: b, dir };
+        if (!h) continue;
+        const c = { ...h, bot: b, dir, center: ox === 0 && oy === 0 };
+        // pick: a head hit by any ray > the centre ray's hit > the nearest (the thorax sphere sticks out further than the head, so "nearest" alone never chose the head)
+        const score = (x) => (x.part === 'head' ? 0 : x.center ? 1 : 2) * 10 + x.t;
+        if (!best || score(c) < score(best)) best = c;
       }
     }
     if (best) {
