@@ -48,6 +48,8 @@ TYPE_EN.case = 'KEY CASE';   // key cases (keycase.js)
 TYPE_EN.box = 'STORAGE BOX';   // stash boxes (stash-box.js)
 const SLOT_EN = { primary: 'PRIMARY', secondary: 'SIDEARM', melee: 'MELEE', helmet: 'HEAD', armor: 'ARMOR', rig: 'RIG', backpack: 'BACKPACK' };
 const SLOT_ACCEPT = { primary: '武器 / ANY WEAPON', secondary: '武器 / ANY WEAPON', melee: '近接 / MELEE', helmet: 'ヘルメット / HELMET', armor: 'アーマー / ARMOR', rig: 'リグ / RIG', backpack: 'バッグ / BACKPACK' };
+/** Sale price ignores rounds in the magazine: they are unloaded back into the stash first (sellUnload). */
+const noLoad = (it) => (it && it.loaded ? { ...it, loaded: 0 } : it);
 const MODE_LABEL = { semi: '単発', auto: '連射', pump: 'ポンプ', burst: '点射', bolt: 'ボルト' };
 const PART_LABEL = { head: ['頭部', 'HEAD'], thorax: ['胸部', 'THORAX'], stomach: ['腹部', 'STOMACH'], armL: ['左腕', 'L.ARM'], armR: ['右腕', 'R.ARM'], legL: ['左脚', 'L.LEG'], legR: ['右脚', 'R.LEG'] };
 const PARTS = ['head', 'thorax', 'stomach', 'armL', 'armR', 'legL', 'legR'];
@@ -254,13 +256,13 @@ export function tooltipHTML(it, { sell = false } = {}) {
     <div class="gz-tt-val"><span>価値<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>
     ${d.type !== 'cash' && d.w * d.h > 1 ? `<div class="gz-tt-val gz-tt-sub"><span>1マス当たり<em>PER SLOT</em></span><b>₵ ${fmt(perCell)}</b></div>` : ''}
     ${d.stack && d.type !== 'cash' && it.count > 0 ? (() => {   // stackables: price per round and per full stack
-      const per = itemValue(it) / it.count, so = sell && !unsellable(it) ? sellOffer(it) : null, sp = so ? so.price / it.count : 0;
+      const per = itemValue(it) / it.count, so = sell && !unsellable(it) ? sellOffer(noLoad(it)) : null, sp = so ? so.price / it.count : 0;
       const f1 = (v) => (v < 100 ? v.toFixed(v < 10 ? 1 : 0) : fmt(Math.round(v)));
       return `<div class="gz-tt-val gz-tt-sub"><span>1発あたり<em>PER ROUND</em></span><b>₵ ${f1(per)}${so ? ` <small>（売値 ₵${f1(sp)}）</small>` : ''}</b></div>
       <div class="gz-tt-val gz-tt-sub"><span>満タン ${d.stack}発<em>FULL STACK</em></span><b>₵ ${fmt(Math.round(per * d.stack))}${so ? ` <small>（売値 ₵${fmt(Math.round(sp * d.stack))}）</small>` : ''}</b></div>`;
     })() : ''}
     ${sell && unsellable(it) ? `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL</em></span><b>売却不可</b></div>` : ''}
-    ${sell && !unsellable(it) ? (() => { const so = sellOffer(it); return `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL · ${esc(TRADER[so.tid]?.short || '')}</em></span><b>${marketTagHTML(it)}₵ ${fmt(so.price)}</b></div>`; })() : ''}`;
+    ${sell && !unsellable(it) ? (() => { const so = sellOffer(noLoad(it)); return `<div class="gz-tt-val gz-tt-sell"><span>売却価格<em>SELL · ${esc(TRADER[so.tid]?.short || '')}</em></span><b>${marketTagHTML(it)}₵ ${fmt(so.price)}</b></div>`; })() : ''}`;
 }
 
 /** Health silhouette panel markup. */
@@ -974,7 +976,7 @@ export class InventoryUI {
     const sellEl = this.root.querySelector('[data-sell]');
     if (sellEl) {
       sellEl.classList.toggle('gz-sell-hot', t?.kind === 'sell');
-      sellEl.querySelector('.gz-sell-price').textContent = t?.kind === 'sell' ? unsellable(dr.item) ? '売却不可' : (() => { const so = sellOffer(dr.item, this.profile, this.sellTo); return `+₵ ${fmt(so.price)} · ${TRADER[so.tid].short}`; })() : '';
+      sellEl.querySelector('.gz-sell-price').textContent = t?.kind === 'sell' ? unsellable(dr.item) ? '売却不可' : (() => { const so = sellOffer(noLoad(dr.item), this.profile, this.sellTo); return `+₵ ${fmt(so.price)} · ${TRADER[so.tid].short}`; })() : '';
     }
     dr.ghost.classList.toggle('gz-bad', !!t && !t.valid);
     if (!t || !t.rect) { this.hl.className = 'gz-hl'; }
@@ -1714,14 +1716,27 @@ export class InventoryUI {
     if (unsellable(it)) { this.sfx('uiClick'); toast(def(it).type === 'case' ? `${def(it).name} は中身の鍵・カードを出してから売却できます` : `${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
     const from = this.locate(it);
     if (!from) return;
+    const back = this.sellUnload(it);   // rounds in the magazine go back to the stash, not to the trader
     const so = sellOffer(it, this.profile, tid || this.sellTo), v = so.price;   // chosen trader, else the best bid (src/traders.js)
     this.detach(it, from);
     this.profile.money += v;
     recordTrade(this.profile, so.tid, v, 'sell');
     this.sfx('sell');
-    toast(`${def(it).name} を${TRADER[so.tid].short}に売却  +₵ ${fmt(v)}`, 'good');
+    toast(`${def(it).name} を${TRADER[so.tid].short}に売却  +₵ ${fmt(v)}${back ? `（弾 ${back} 発は倉庫へ）` : ''}`, 'good');
     try { this.opts.onSell?.(it, v); } catch (e) { console.error(e); }
     this.changed();
+  }
+
+  /** Before selling a weapon: put its loaded rounds back into the stash (stash boxes / carried as fallback). Returns rounds returned. */
+  sellUnload(w) {
+    const n = w.loaded || 0;
+    if (def(w).type !== 'weapon' || !n || !w.ammoType || !ITEMS[w.ammoType]) return 0;
+    const p = this.profile, loc = this.locate(w);
+    const ammo = newItem(w.ammoType, { count: n });
+    for (const g of [...new Set([p.stash, ...stashGrids(p), ...(loc?.grid ? [loc.grid] : []), ...p.carryGrids()])]) {
+      if (g && g !== w.grid && this.allowedIn(g, ammo) && this.atomicAdd(g, ammo)) { w.loaded = 0; return n; }
+    }
+    return 0;   // no room anywhere: the rounds are sold with the gun
   }
 
   ammoSources() {
@@ -2042,6 +2057,7 @@ export class InventoryUI {
     for (const it of items) {
       const from = this.locate(it);
       if (!from || from.slot || unsellable(it) || (it.grid && it.grid.items.length)) { skip++; continue; }
+      this.sellUnload(it);
       const so = sellOffer(it, this.profile, this.sellTo);
       this.detach(it, from);
       this.profile.money += so.price; total += so.price; n++;
@@ -2057,7 +2073,7 @@ export class InventoryUI {
     const items = this.selItems();
     this.hideMenu(); this.hideTip();
     const sellable = this.mode === 'stash' ? items.filter((it) => { const l = this.locate(it); return l && !l.slot && !unsellable(it) && !(it.grid && it.grid.items.length); }) : [];
-    const total = sellable.reduce((s, it) => s + sellOffer(it, this.profile, this.sellTo).price, 0);
+    const total = sellable.reduce((s, it) => s + sellOffer(noLoad(it), this.profile, this.sellTo).price, 0);
     const entries = [
       { jp: `まとめて移動（${items.length}点）`, en: 'MOVE ALL · F', fn: () => this.quickMoveSel() },
       ...(this.mode === 'stash' ? [{ jp: `まとめて売却（${sellable.length}点）`, en: 'SELL ALL', fn: async () => { if (await uiConfirm(`選択中の ${sellable.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` })) this.sellMany(sellable); }, disabled: !sellable.length, value: `₵ ${fmt(total)}` }] : []),
@@ -2122,7 +2138,7 @@ export class InventoryUI {
     } else if (loc?.grid && it.grid && !this.lobbyBag(it) && !this.uidMap.get(it.uid)?.hidden) add('開く', 'OPEN', () => openBoxTab(this, it, toast) || openContainer(this, it), { value: `${it.grid.items.length}点` });   // case-view.js
     if (this.mode === 'stash' && loc?.grid) { const bl = boxMenuLabel(this, it); if (bl) add(bl[0], bl[1], () => boxQuickMove(this, it, toast), { value: bl[2] }); }   // stash boxes (Ctrl+click)
     if (d.stack && it.count > 1 && loc?.grid) add('分割', 'SPLIT', () => this.splitStack(it), { value: `${Math.floor(it.count / 2)}` });
-    if (this.mode === 'stash' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(it, this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
+    if (this.mode === 'stash' && (loc?.grid === this.profile.stash || isStashBoxGrid(this.profile, loc?.grid)) && !unsellable(it)) for (const [i, o] of sellOffers(noLoad(it), this.profile).entries()) add(i ? `　${TRADER[o.tid].short}に売却` : `売却 → ${TRADER[o.tid].short}`, i ? '' : 'SELL BEST', () => this.sellItem(it, o.tid), { value: `₵ ${fmt(o.price)}` });   // every trader's bid, best first
     if (this.mode === 'stash') {   // armor repair (src/repair.js): costs money, lowers the max durability a little
       const q = repairQuote(it);
       if (q) add(`修理 → ${q.to}/${q.to}${q.loss ? `（最大 -${q.loss}）` : ''}`, 'REPAIR', () => this.repair(it), { value: `₵ ${fmt(q.cost)}`, disabled: this.profile.money < q.cost });
