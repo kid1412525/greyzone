@@ -12,7 +12,7 @@ import { inWater } from './terrain.js';
 import { clamp, damp, lerp, rand } from './utils.js';
 import { resolveHit, rayHumanoid } from './combat.js';
 import { updateInspect } from './inspect.js';
-import { meleeImpactFX } from './melee-fx.js';
+import { meleeImpactFX, meleeFxKey } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
@@ -860,7 +860,7 @@ export class Player {
       if (res.protectedBy && !res.penetrated) { g.effects.armorSpark(p); g.audio.sfx('impact_armor', { pos: p }); }
       else { g.effects.blood(p, best.dir, heavy ? 1.6 : 1.1); g.audio.sfx('knife_hit', { pos: p, pitch: md.chop ? 0.75 : 1 }); }
       if (md.glow) g.effects.armorSpark(p);   // heated edge throws embers
-      { const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, p, best.dir, md.model, heavy) : 0; if (sh) g.camShake(sh); }   // signature impact (melee-fx.js)
+      { const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, p, best.dir, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh); }   // signature impact (melee-fx.js)
       b.hurt(best.part, res, this.pos, this);
       trackMeleeHit(g.profile, unaware || behind);
       g.hud.hitMarker?.(res.penetrated);
@@ -869,7 +869,7 @@ export class Player {
       g.onNoise(this.pos, 7);
     } else if (wall) {
       g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, true);
-      { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, md.model, heavy) : 0; if (sh) g.camShake(sh * 0.6); }
+      { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh * 0.6); }
       g.vm.kick(0.4);
       g.camShake(0.08);
       g.onNoise(this.pos, 6);

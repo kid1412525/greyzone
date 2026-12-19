@@ -107,8 +107,9 @@ R_OBJ = [0.017, 0.027]   # [object radius, contact radius for finger centres] (s
 INDEX_PTS = []   # last built index finger joints (canonical), for poses anchored on the finger
 
 
-def build_hand(G, R, trigger=False, thumb_fwd=False, fist=False, ring_index=False, spin=False):
-    fist = fist or spin
+def build_hand(G, R, trigger=False, thumb_fwd=False, fist=False, ring_index=False, spin=None):
+    """spin = finger name ('index' / 'pinky'): that finger points out through the karambit ring, the rest make a fist."""
+    fist = fist or bool(spin)
     R_OBJ[0] = R
     R_OBJ[1] = R + 0.0095
     # palm (rounded block, wrist end narrower)
@@ -129,8 +130,8 @@ def build_hand(G, R, trigger=False, thumb_fwd=False, fist=False, ring_index=Fals
         start = Vector((-0.002, ky, -0.084))
         if trigger and nm == 'index':
             pts = wrap_chain(start, Ls, R, ky, fixed=(0.32, 0.35, 0.2))
-        elif spin and nm == 'index':            # karambit spin: index pointed out through the ring, the rest a fist
-            pts = wrap_chain(start, Ls, R, ky, fixed=(0.22, 0.42, 0.3))
+        elif spin and nm == spin:               # karambit spin: this finger pointed out through the ring, the rest a fist
+            pts = wrap_chain(start, Ls, R, ky, fixed=(0.22, 0.42, 0.3) if nm == 'index' else (0.35, 0.45, 0.3))
             INDEX_PTS[:] = pts
         elif ring_index and nm == 'index':      # karambit: index curls through the ring (close round the axis)
             R_OBJ[1] = 0.006
@@ -236,14 +237,15 @@ POSES = {
     'l_free': (0.012, (0, 0.4, -0.9), (-0.45, -0.5, 0.8), True, dict(fist=True)),
     'l_mag': (0.019, (0, 1, 0.05), (-0.5, -0.45, 0.8), True, {}),
     'r_karambit_spin': None,   # build_spin()
+    'r_karambit_pinky': None,  # build_spin(finger='pinky')
 }
 
 
-def build_spin(name):
+def build_spin(name, finger='index'):
     """r_karambit_spin: origin = the ring centre on the index finger; the finger runs along the ring axis A (-X: pointing
     left, so the blade's spin plane x=0 sits clear of the fist / forearm on the +X side)."""
     G = Gun(name)
-    build_hand(G, 0.013, spin=True)
+    build_hand(G, 0.013, spin=finger)
     p0, p1 = INDEX_PTS[0], INDEX_PTS[1]
     fd = (p1 - p0).normalized()
     ring = p1 - fd * 0.011
@@ -272,6 +274,8 @@ def build_spin(name):
 def build(name):
     if name == 'r_karambit_spin':
         return build_spin(name)
+    if name == 'r_karambit_pinky':   # inspect: the ring on the little finger, spun under the fist
+        return build_spin(name, 'pinky')
     R, A, D, mirror, opt = POSES[name]
     G = Gun(name)
     build_hand(G, R, **opt)

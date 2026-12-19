@@ -4,7 +4,7 @@ import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
 import { applySkin } from './skins.js';
 import { inspectPose } from './inspect.js';
-import { MeleeViewFX } from './melee-fx.js';
+import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
 import { getWeaponGLB, getMeleeGLB, getModGLB, getArmGLB, WEAPON_MODELS_EVENT } from './weapon-models.js';
 
 // ---------------- materials ----------------
@@ -132,6 +132,134 @@ function karambitGLB(g, out, src) {
   out.glb = true;
 }
 
+// ---- boss trophy blades: own look on a shared model kind (item def `motion` → MELEE_VAR while building) ----
+let MELEE_VAR = null;   // 'tsurara' (刺突刃「氷柱」, tanto kind) / 'oboro' (鉤爪「朧月」, karambit kind)
+
+/** Crescent plate in the ring (YZ) plane: outer circle R minus a circle r shifted d toward the blade (-Z). */
+function crescentGeo(R, r, d, thick, bevel = true) {
+  const x = (R * R - r * r + d * d) / (2 * d), y = Math.sqrt(Math.max(0, R * R - x * x));   // horn tips (shape x → -Z, y → +Y)
+  const th = Math.atan2(y, x), ph = Math.atan2(y, x - d);
+  const sh = new THREE.Shape();
+  sh.absarc(0, 0, R, th, Math.PI * 2 - th, false);         // outer rim round the back (+Z)
+  sh.absarc(d, 0, r, Math.PI * 2 - ph, ph, true);          // inner hollow back to the top horn
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: thick, curveSegments: 28, bevelEnabled: bevel, bevelThickness: thick * 0.4, bevelSize: thick * 0.35, bevelSegments: 2 });
+  geo.translate(0, 0, -thick / 2); geo.rotateY(Math.PI / 2);
+  geo.userData.arc = th;   // outer rim spans [th, 2π - th]
+  return geo;
+}
+
+/** 鉤爪「朧月」: the karambit GLB (same ring / grip, so the hand poses still fit) re-dressed in moonlight. */
+function oborozuki(g, out, src) {
+  const O = oboroMats(), luna = gm(out, '#a98cff', 1.5);
+  if (src) {
+    src.traverse((n) => {
+      if (!n.isMesh) return;
+      const c = n.clone();
+      c.geometry = n.geometry.clone();
+      c.geometry.applyMatrix4(n.matrixWorld);
+      c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1);
+      const nm = n.material?.name || n.name;
+      c.material = nm === 'glow' ? luna : (O[nm] || O.blade);
+      c.castShadow = false;
+      g.add(c);
+    });
+    out.glb = true;
+  } else {   // procedural fallback (same envelope as the procedural karambit)
+    box(g, 0.024, 0.03, 0.085, O.scale, 0, 0, -0.005);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0042, 8, 24), O.tang);
+    ring.rotation.y = Math.PI / 2; ring.position.set(0, -0.004, 0.055); g.add(ring);
+    box(g, 0.0255, 0.003, 0.07, luna, 0, 0.0155, -0.005);
+    profile(g, [[0, 0.012], ['q', 0.075, 0.022, 0.112, -0.046], ['q', 0.07, -0.004, 0.0, -0.012]], 0.0035, O.blade, O.edge, 0, 0.002, -0.045);
+  }
+  // crescent-moon ring: a silver moon wrapped round the back of the finger ring (never inside the 12.8mm hole)
+  const C = new THREE.Vector3(0, -0.004, 0.055);
+  const moon = new THREE.Mesh(crescentGeo(0.0272, 0.0235, 0.009, 0.0026), O.moon);
+  moon.position.copy(C); g.add(moon);
+  const th = moon.geometry.userData.arc;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0283, 0.00085, 6, 48, Math.PI * 2 - th * 2 - 0.16), luna);   // glowing outer rim
+  rim.rotation.set(0, Math.PI / 2, th + 0.08, 'YXZ'); rim.position.copy(C); g.add(rim);
+  // little crescent moons inlaid on both blade flats near the ricasso
+  const emb = crescentGeo(0.0052, 0.0046, 0.0022, 0.0004, false);
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(emb, luna);
+    m.position.set(s * 0.00225, 0.0045, -0.062); m.rotation.x = -0.9; g.add(m);
+  }
+  out.muzzle.position.set(0, -0.03, -0.17);
+}
+
+/** 刺突刃「氷柱」: long diamond-section needle stiletto in ice-blue steel, frost-lit edges, tsuka-ito wrap, crystal pommel. */
+let TMAT = null;
+function tsuraraMats() {
+  if (TMAT) return TMAT;
+  TMAT = {
+    blade: new THREE.MeshStandardMaterial({ color: '#86a9c0', metalness: 0.88, roughness: 0.22 }),
+    steel: new THREE.MeshStandardMaterial({ color: '#cfdde6', metalness: 0.95, roughness: 0.22 }),
+    core: new THREE.MeshStandardMaterial({ color: '#141a24', metalness: 0.55, roughness: 0.55 }),
+    wrap: new THREE.MeshStandardMaterial({ color: '#b7c8d6', metalness: 0, roughness: 0.92 }),
+    ice: new THREE.MeshStandardMaterial({ color: '#cfeeff', metalness: 0.1, roughness: 0.06, transparent: true, opacity: 0.82, emissive: '#3f8fc0', emissiveIntensity: 0.55 }),
+    frost: new THREE.MeshBasicMaterial({ color: '#4fb8ff', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
+  };
+  return TMAT;
+}
+function tsurara(g, out) {
+  const T = tsuraraMats();
+  // grip: dark core under a pale crossed tsuka-ito wrap (diamonds of core showing through)
+  box(g, 0.019, 0.025, 0.104, T.core, 0, 0, 0.0);
+  for (let i = 0; i < 6; i++) {
+    const z = -0.043 + i * 0.0172;
+    box(g, 0.0215, 0.0275, 0.0042, T.wrap, 0, 0, z, 0.62);
+    box(g, 0.0215, 0.0275, 0.0042, T.wrap, 0, 0, z, -0.62);
+  }
+  cyl(g, 0.0148, 0.008, T.steel, 0, 0, -0.054, 'z', 6);          // hex ferrule
+  cyl(g, 0.0142, 0.007, T.steel, 0, 0, 0.054, 'z', 6);           // hex butt cap
+  // small swept guard: quillons reaching forward like icicles
+  profile(g, [[0, 0.01], [0.003, 0.019], [0.015, 0.026], [0.007, 0.016], [0.007, -0.016], [0.015, -0.026], [0.003, -0.019], [0, -0.01]], 0.009, T.steel, T.steel, 0, 0, -0.058);
+  // crystal pommel: hexagonal icicle pointing back
+  const pc = new THREE.Mesh(new THREE.ConeGeometry(0.0095, 0.026, 6), T.ice);
+  pc.rotation.x = Math.PI / 2; pc.position.set(0, 0, 0.0705); g.add(pc);
+  // needle blade: 4-sided lathe = diamond section (edges at ±Y, centre ridges at ±X), flat-faceted
+  const L = 0.25, z0 = -0.066;
+  const P = [[0, 0], [0.0102, 0], [0.0102, 0.012], [0.0094, 0.03], [0.0079, 0.1], [0.0058, 0.17], [0.0034, 0.215], [0.0012, 0.242], [0, L]];
+  const lathe = (pts, sx, grow = 0) => {
+    const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r > 0 ? r + grow : 0, y)), 4).toNonIndexed();
+    geo.rotateX(-Math.PI / 2); geo.scale(sx, 1, 1); geo.translate(0, 0, z0); geo.computeVertexNormals();
+    return geo;
+  };
+  g.add(new THREE.Mesh(lathe(P, 0.4), T.blade));
+  const ice = gm(out, '#9fe4ff', 1.4);
+  const edgeP = P.slice(2).map(([r, y]) => [r, y]); edgeP.unshift([0, 0.012]);
+  g.add(new THREE.Mesh(lathe(edgeP, 0.09, 0.0009), ice));       // frost-lit cutting edges (thin sheet proud of both ridges)
+  const ridge = new THREE.Mesh(lathe(edgeP.map(([r, y]) => [r * 0.4 + 0.0005, y]), 1, 0), ice);
+  ridge.scale.set(1, 0.07, 1); ridge.position.y = 0; g.add(ridge);  // glowing centre ridge line on both flats
+  if (MELEE_GLOW) {
+    const halo = new THREE.Mesh(lathe(edgeP, 0.55, 0.0022), T.frost);   // frosted translucent shell
+    halo.renderOrder = 2; g.add(halo);
+  }
+  // rime crystals clinging to the ricasso
+  for (const [x, y, z, s, r] of [[0.0035, 0.008, -0.07, 0.0034, 0.4], [-0.0035, -0.007, -0.072, 0.003, -0.6], [0.003, -0.009, -0.079, 0.0024, 1.1], [-0.003, 0.0095, -0.081, 0.0022, 2.2]]) {
+    const c = new THREE.Mesh(new THREE.OctahedronGeometry(s), T.ice);
+    c.position.set(x, y, z); c.rotation.set(r, r * 0.7, 0.3); c.scale.set(0.7, 1.5, 0.9); g.add(c);
+  }
+  out.muzzle.position.set(0, 0.0, z0 - L - 0.004);
+}
+
+// 鉤爪「朧月」: violet-black stonewashed steel, lavender-silver hone, indigo G10, silver crescent-moon ring.
+let OGLB = null;
+function oboroMats() {
+  if (OGLB) return OGLB;
+  const K = karambitMats();
+  OGLB = {
+    blade: new THREE.MeshStandardMaterial({ color: '#1d1628', metalness: 0.8, roughness: 0.4, roughnessMap: K.blade.roughnessMap }),
+    tang: new THREE.MeshStandardMaterial({ color: '#141019', metalness: 0.72, roughness: 0.5, roughnessMap: K.blade.roughnessMap }),
+    edge: new THREE.MeshStandardMaterial({ color: '#ece6ff', metalness: 1, roughness: 0.12 }),
+    scale: new THREE.MeshStandardMaterial({ color: '#29223f', metalness: 0.14, roughness: 0.74, bumpMap: K.scale.bumpMap, bumpScale: 1.6 }),
+    pin: new THREE.MeshStandardMaterial({ color: '#c9c2e6', metalness: 0.95, roughness: 0.28 }),
+    socket: new THREE.MeshStandardMaterial({ color: '#0b0a10', metalness: 0.2, roughness: 0.8 }),
+    moon: new THREE.MeshStandardMaterial({ color: '#aaa3c6', metalness: 0.92, roughness: 0.32 }),
+  };
+  return OGLB;
+}
+
 // 破城槌「鬼砕き」 GLB materials (by Blender material name, tools/blender/melee.py sledge). Skins repaint the forged
 // iron / horns / haft / lacquered straps (metal 0.5-0.8) and keep the polished face, rivets, leather wrap, grooves and glow.
 let SGLB = null;
@@ -200,6 +328,10 @@ function buildMelee(kind, g, out, M) {
     box(blade, 0.004, 0.021, 0.03, M.metal2, 0, -0.004, -0.158, 0.5);
     box(g, 0.03, 0.034, 0.012, M.metal, 0, 0, 0.058);                 // pommel
     out.muzzle.position.set(0, 0.02, -0.26);
+  } else if (kind === 'karambit' && MELEE_VAR === 'oboro') {          // boss 鉤爪「朧月」
+    oborozuki(g, out, window.__gzProceduralGuns ? null : getMeleeGLB('karambit'));
+  } else if (kind === 'tanto' && MELEE_VAR === 'tsurara') {           // boss 刺突刃「氷柱」
+    tsurara(g, out);
   } else if (kind === 'karambit' && getMeleeGLB('karambit') && !window.__gzProceduralGuns) {
     karambitGLB(g, out, getMeleeGLB('karambit'));
   } else if (kind === 'karambit') {
@@ -621,6 +753,9 @@ function dressArms(vm) {
     A.right.add(rh);
     const sh = armHand('r_karambit_spin');   // spins: index finger pointed through the ring, fist clear of the blade's plane
     if (sh) { sh.position.copy(KR.pivot).applyMatrix4(G.group.matrix); sh.quaternion.copy(G.group.quaternion); sh.visible = false; A.right.add(sh); A.spinHand = sh; }
+    const ph = armHand('r_karambit_pinky');   // inspect: the ring on the little finger, spun under the fist
+    if (ph) { ph.position.copy(KR.pivot).applyMatrix4(G.group.matrix); ph.quaternion.copy(G.group.quaternion); ph.visible = false; A.right.add(ph); A.pinkyHand = ph; }
+    A.spinQ = G.group.quaternion.clone();
   } else if (melee) {   // handle axis, follows the (tilted) blade
     rh.position.set(0, 0, k === 'sledge' ? 0.02 : 0); rh.rotation.z = 1.4; G.group.add(rh);   // roll: back of the hand up-right, forearm to the lower right
   } else {
@@ -1132,9 +1267,9 @@ function mountModMeshes(G, k, item) {
 /** Standalone weapon model with its attachments (for the gunsmith screen). */
 export function buildWeaponModel(item) {
   const d = ITEMS[item.id];
-  MELEE_GLOW = meleeGlowFor(item);
+  MELEE_GLOW = meleeGlowFor(item); MELEE_VAR = d.motion || null;
   const G = buildGun(d.model, d.glb);
-  MELEE_GLOW = true;   // d.glb: optional per-item model variant (e.g. AA-12 on the autoshot kind)
+  MELEE_GLOW = true; MELEE_VAR = null;   // d.glb: optional per-item model variant (e.g. AA-12 on the autoshot kind)
   applySkin(G.group, item.skin);
   const anchors = mountModMeshes(G, d.model, item);
   G.group.traverse((o) => { if (o.isMesh) { o.castShadow = false; } });
@@ -1179,6 +1314,7 @@ const KO = {
 };
 KO.light2 = KO.light.map(([t, o]) => [t, { ...o, x: o.x != null ? -o.x * 0.9 : undefined, ry: o.ry != null ? -o.ry : undefined, rz: o.rz != null ? -o.rz * 0.7 : undefined }]);
 const _kss = (t) => t * t * (3 - 2 * t);
+const _kq = new THREE.Quaternion(), _kx = new THREE.Vector3(1, 0, 0);
 const _kseg = (k, a, b) => _kss(clamp((k - a) / (b - a), 0, 1));
 function _ktrack(keys, k) {
   for (let i = 0; i < keys.length - 1; i++) {
@@ -1283,9 +1419,9 @@ export class ViewModel {
     if (!this.mfx) this.mfx = new MeleeViewFX(this.scene);
     if (!def) { this.gun = null; this.mfx.setWeapon(null); return; }
     this.holder = new THREE.Group();
-    MELEE_GLOW = item ? meleeGlowFor(item) : true;
+    MELEE_GLOW = item ? meleeGlowFor(item) : true; MELEE_VAR = def.motion || null;   // boss blades: own model variant
     this.gun = buildGun(def.model, ITEMS[item?.id]?.glb);
-    MELEE_GLOW = true;
+    MELEE_GLOW = true; MELEE_VAR = null;
     applySkin(this.gun.group, item?.skin);
     this.arms = buildArms(def.model);
     this.holder.add(this.gun.group, this.arms.group);
@@ -1301,7 +1437,7 @@ export class ViewModel {
       this.kDraw = 0; this.kFlick = -1; this.kFlickNext = 5 + Math.random() * 4;
       this.kBaseP = this.gun.group.position.clone(); this.kBaseQ = this.gun.group.quaternion.clone();
     }
-    this.mfx.setWeapon(MELEE.has(this.kind) && (!item || meleeGlowFor(item)) ? this.gun : null, this.kind);   // signature melee FX (melee-fx.js) — epic+ only   // signature melee FX (melee-fx.js)
+    this.mfx.setWeapon(MELEE.has(this.kind) && (!item || meleeGlowFor(item)) ? this.gun : null, meleeFxKey(def));   // signature melee FX (melee-fx.js) — epic+ only; boss blades key by motion
   }
 
   /** Add attachment meshes (sight / muzzle / grip / magazine) to the current gun model. */
@@ -1453,9 +1589,22 @@ export class ViewModel {
       const sa = Math.max(Math.abs(this.kSpin || 0), Math.abs(this._ispin || 0));
       const A = this.arms;
       if (A.spinHand) {   // swap to the finger-through-the-ring hand while the blade goes round (hysteresis so it doesn't flicker)
-        const on = A.spinHand.visible ? sa > 0.8 : sa > 1.3;   // swings (≤ 1.15 rad) keep the grip
-        A.spinHand.visible = on; if (A.rightHand) A.rightHand.visible = !on;
+        const wasOn = A.spinHand.visible || !!A.pinkyHand?.visible;
+        const on = wasOn ? sa > 0.8 : sa > 1.3;   // swings (≤ 1.15 rad) keep the grip
+        const insp = s.inspect >= 0 && !!A.pinkyHand;   // inspect: little finger in the ring; attacks / flicks: index finger
+        A.spinHand.visible = on && !insp; if (A.pinkyHand) A.pinkyHand.visible = on && insp; if (A.rightHand) A.rightHand.visible = !on;
         this.kHand = 0;
+        // the hand drives the spin: the wrist rocks about the ring axis (the finger stays on it) and the hand + blade
+        // trace a small circle in step with the blade
+        const ang = Math.abs(this._ispin || 0) > Math.abs(this.kSpin || 0) ? this._ispin : this.kSpin;
+        this.kRock = damp(this.kRock || 0, on ? 1 : 0, 10, dt);
+        const w = this.kRock;
+        if (A.spinQ) {
+          const rock = (0.32 * Math.sin(ang + 0.7) + 0.08 * Math.sin(s.t * 2.3)) * w;
+          _kq.setFromAxisAngle(_kx, rock);
+          for (const h of [A.spinHand, A.pinkyHand]) if (h) h.quaternion.copy(A.spinQ).multiply(_kq);
+        }
+        pos.x += 0.006 * Math.cos(ang) * w; pos.y += 0.009 * Math.sin(ang) * w + 0.004 * w;
       } else this.kHand = damp(this.kHand || 0, clamp((sa - 1.3) / 0.6, 0, 1), 18, dt);
       const rb = this.arms.rightBase;
       this.arms.right.position.set(rb ? rb.x : 0, (rb ? rb.y : -0.01) + 0.012 * this.kHand, (rb ? rb.z : 0) + 0.095 * this.kHand);

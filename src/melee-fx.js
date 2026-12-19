@@ -17,7 +17,13 @@ export const MELEE_FX = {
   tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake', life: 0.2 },
   hotblade: { name: '灼熱', trail: '#ff5a10', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn', life: 0.2 },
   sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake', life: 0.22 },
+  // boss trophies keyed by their item `motion` (they share a model kind with a buyable blade)
+  tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 9, hit: 'shatter', life: 0.13 },
+  oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 6, hit: 'crescent', life: 0.2 },
 };
+
+/** MELEE_FX key for an item def: boss blades use their own `motion` entry, everything else its model kind. */
+export const meleeFxKey = (def) => (def?.motion && MELEE_FX[def.motion] ? def.motion : def?.model);
 
 const SAMPLES = 26;
 const MAXP = 90;
@@ -126,6 +132,8 @@ export class MeleeViewFX {
     else if (type === 'spark') { P.v.set(rnd(-0.25, 0.25), rnd(-0.1, 0.25), rnd(-0.25, 0.25)); P.life = rnd(0.08, 0.22); P.drag = 6; P.flick = true; c.lerp(new THREE.Color('#ffffff'), Math.random() * 0.5).multiplyScalar(2.4); }
     else if (type === 'mote') { P.v.set(rnd(-0.02, 0.02), rnd(-0.015, 0.03), rnd(-0.02, 0.02)); P.life = rnd(0.7, 1.4); c.multiplyScalar(rnd(1.0, 1.8)); }
     else if (type === 'glint') { P.v.set(0, 0, 0); P.life = 0.22; c.lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(3); }
+    else if (type === 'frost') { P.v.set(rnd(-0.012, 0.012), rnd(-0.02, 0.004), rnd(-0.012, 0.012)); P.life = rnd(0.7, 1.3); P.g = -0.03; P.drag = 2; P.flick = Math.random() < 0.4; c.lerp(new THREE.Color('#ffffff'), rnd(0.25, 0.7)).multiplyScalar(rnd(1.2, 2.2)); }
+    else if (type === 'haze') { P.v.set(rnd(-0.03, 0.03), rnd(-0.004, 0.018), rnd(-0.03, 0.03)); P.life = rnd(1.0, 1.8); P.drag = 0.8; if (Math.random() < 0.25) c.lerp(new THREE.Color('#ffffff'), 0.6); c.multiplyScalar(rnd(0.7, 1.5)); }
     else if (type === 'wind') { P.v.set(rnd(-0.12, -0.04), rnd(-0.01, 0.03), rnd(0.02, 0.08)); P.life = rnd(0.35, 0.7); P.drag = 0.6; c.multiplyScalar(rnd(0.6, 1.2)); }
     this.parts.push(P);
   }
@@ -160,6 +168,20 @@ export function meleeImpactFX(effects, p, dir, kind, heavy) {
       for (let i = 0; i < n + 8; i++) { const a = (i / (n + 8)) * Math.PI * 2; A.spawn(p.x, p.y - 0.1, p.z, Math.cos(a) * (heavy ? 5 : 3), 0.2, Math.sin(a) * (heavy ? 5 : 3), R, G * 0.9, B * 0.8, 1, rnd(0.2, 0.35), 0.07, 0.02, 0, 5); }
       for (let i = 0; i < 10; i++) A.spawn(p.x, p.y, p.z, rnd(-1.5, 1.5), rnd(1, 3.5), rnd(-1.5, 1.5), R * 1.2, G, B * 0.5, 1, rnd(0.4, 0.8), 0.03, 0.01, 6, 1);
       break;
+    case 'shatter':   // 氷柱: ice shards bursting out and falling, plus a cold mist puff
+      for (let i = 0; i < n + 4; i++) { const w = Math.random() < 0.35 ? 1.3 : 1; A.spawn(p.x, p.y, p.z, dx * 1.5 + rnd(-3.5, 3.5), rnd(-1, 3.5), dz * 1.5 + rnd(-3.5, 3.5), R * 0.8 * w, G * 0.9 * w, B * w, 1, rnd(0.25, 0.55), 0.03, 0.006, 9, 2); }
+      for (let i = 0; i < 6; i++) A.spawn(p.x, p.y, p.z, rnd(-0.6, 0.6), rnd(-0.2, 0.5), rnd(-0.6, 0.6), R * 0.25, G * 0.3, B * 0.35, 0.6, rnd(0.35, 0.6), 0.05, 0.2, -0.3, 3);
+      break;
+    case 'crescent': { // 朧月: a tilted crescent of moonlight sparks across the cut, a few blood-dark motes
+      const sx = dz, sz = -dx, m = n + 10;
+      for (let i = 0; i < m; i++) {
+        const a = -1.25 + 2.5 * (i / (m - 1)), c = Math.cos(a), sn = Math.sin(a), r = 0.2 * (1 - 0.25 * Math.abs(a));
+        const ox = (sx * sn + dx * (c - 0.6)) * r, oy = sn * r * 0.7, oz = (sz * sn + dz * (c - 0.6)) * r;
+        A.spawn(p.x + ox, p.y + oy, p.z + oz, ox * 6 + dx, oy * 6 + 0.2, oz * 6 + dz, R, G, B, 1, rnd(0.14, 0.26), 0.04, 0.008, 0, 6);
+      }
+      for (let i = 0; i < 6; i++) A.spawn(p.x, p.y, p.z, rnd(-1.5, 1.5), rnd(-0.5, 1.5), rnd(-1.5, 1.5), 1.6, 0.15, 0.35, 1, rnd(0.2, 0.4), 0.03, 0.01, 5, 2);
+      break;
+    }
     case 'burn':      // molten splash: flame puff + rising embers
       for (let i = 0; i < n; i++) A.spawn(p.x, p.y, p.z, rnd(-1.2, 1.2), rnd(0.5, 2.5), rnd(-1.2, 1.2), 4, 1.6, 0.4, 1, rnd(0.2, 0.5), 0.08, 0.02, -1, 2);
       for (let i = 0; i < 12; i++) A.spawn(p.x, p.y, p.z, rnd(-2, 2), rnd(1, 4), rnd(-2, 2), 4, 2.2, 0.6, 1, rnd(0.5, 1.0), 0.025, 0.01, 4, 1);
