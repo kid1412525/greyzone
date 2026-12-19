@@ -17,8 +17,8 @@ import { clamp } from './utils.js';
 const KIND = {
   step: { range: 26, w: 3, life: 1.3 },
   voice: { range: 34, w: 3, life: 1.4 },
-  shot: { range: 260, w: 5, life: 1.6, tick: true },
-  shotS: { range: 60, w: 4, life: 1.4, tick: true },
+  shot: { range: 130, w: 5, life: 1.6, tick: true },
+  shotS: { range: 55, w: 4, life: 1.4, tick: true },
   boom: { range: 320, w: 7, life: 1.8, tick: true },
   door: { range: 30, w: 3, life: 1.4 },
   drop: { range: 420, w: 4, life: 1.8 },

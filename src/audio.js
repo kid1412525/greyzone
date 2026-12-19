@@ -1702,14 +1702,22 @@ export class AudioEngine {
       const G = { ...(GUNS[kind] || GUNS.rifle) };
       const sup = !!o.suppressed;
       if (sup) { G.crack *= 0.08; G.blastGain *= 0.28; G.rumble *= 0.15; G.tail *= 0.3; G.bodyGain *= 0.5; G.drive *= 0.5; }
-      const volume = (o.volume == null ? 1 : +o.volume || 0) * (sup ? 0.75 : 1);
-      if (volume <= 0) return;
+      let volume = (o.volume == null ? 1 : +o.volume || 0) * (sup ? 0.75 : 1);
       const pos = this._validPos(o.pos);
       const own = !pos;
+      const d = own ? 0 : this._dist(pos);
+      // audible range: full up to R0, fades out to silence at R1 (not the whole map). Loud long guns carry
+      // a bit farther, pistols / SMGs less; suppressed about half. Ambient distant bursts skip this.
+      if (!own && !o.ambient) {
+        const k = (/sniper|battle|dmr|lmg/.test(kind) ? 1.25 : /pistol|smg/.test(kind) ? 0.85 : 1) * (sup ? 0.5 : 1);
+        const R0 = 60 * k, R1 = 130 * k;
+        if (d >= R1) return;
+        if (d > R0) { const x = (d - R0) / (R1 - R0); volume *= 1 - x * x * (3 - 2 * x); }
+      }
+      if (volume <= 0.01) return;
       const v = this._newVoice('gun', own ? 6 : 4);
       if (!v) return;
       const now = this.ctx.currentTime;
-      const d = own ? 0 : this._dist(pos);
       const delay = own ? 0 : Math.min(d / SPEED_OF_SOUND, MAX_PROP_DELAY);
       const far = clamp((d - 25) / 175, 0, 1); // 0 near … 1 at ≥200 m
       v.out.gain.value = G.gain * volume;
@@ -1978,7 +1986,7 @@ export class AudioEngine {
     });
 
     // distant gunfire bursts
-    L.every(25, 70, () => {
+    L.every(45, 120, () => {   // rarer: a far-off firefight now and then, not constant map-wide gunfire
       const burst = (kind, pos) => {
         let n, gmin, gmax;
         if (kind === 'smg') { n = randi(3, 9); gmin = 0.07; gmax = 0.09; }
@@ -1988,7 +1996,7 @@ export class AudioEngine {
         else if (kind === 'sniper') { n = 1; gmin = 1; gmax = 1; }
         else { n = randi(1, 4); gmin = 0.35; gmax = 1.0; }
         let tt = 0;
-        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.9 })); tt += rand(gmin, gmax); }
+        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.45, ambient: true })); tt += rand(gmin, gmax); }
       };
       const kinds = ['rifle', 'rifle', 'smg', 'pistol', 'dmr', 'shotgun', 'battle', 'lmg', 'sniper'];
       const pos = this._around(180, 650, rand(0, 15));

@@ -665,7 +665,7 @@ class Game {
       if (d > 2.4) return;
       const dot = (dx * f.x + dy * f.y + dz * f.z) / Math.max(d, 1e-3);
       if (dot < 0.72 && d > 0.9) return;
-      const s = d * (2 - dot);
+      const s = d * (2 - dot) + (dot < 0.72 ? 2 : 0);   // not looked at (only reachable at < 0.9 m) → loses to anything in view
       if (s >= bestS) return;
       if (!this.phys.los(eye.x, eye.y, eye.z, pos.x, pos.y + 0.05, pos.z)) {
         // container itself may be a collider: check that hit is close to target
@@ -676,9 +676,17 @@ class Game {
     };
     for (const c of this.containers.list) if (Math.abs(c.pos.x - eye.x) < 3 && Math.abs(c.pos.z - eye.z) < 3) consider(c, c.pos);
     for (const q of this.ground.piles) if (q.grid.items.length && Math.abs(q.pos.x - eye.x) < 3 && Math.abs(q.pos.z - eye.z) < 3) consider(q, _tmp.set(q.pos.x, q.pos.y + 0.15, q.pos.z).clone());   // dropped items
+    // corpses: only the body under the crosshair — the body is a feet→head segment; take its point
+    // nearest the view ray and require the ray to pass within ~0.4 m of it
+    let tMax = -1;
     for (const b of this.bots.bots) if (!b.alive && b.loot) {
-      const p = _tmp.set(b.pos.x, b.pos.y + 0.3, b.pos.z);
-      if (Math.abs(p.x - eye.x) < 3 && Math.abs(p.z - eye.z) < 3) consider(b.loot, p.clone());
+      if (Math.abs(b.pos.x - eye.x) > 3 || Math.abs(b.pos.z - eye.z) > 3) continue;
+      const A = _ca.set(b.pos.x, b.pos.y + 0.15, b.pos.z);
+      const B = b.m?.head ? b.m.head.getWorldPosition(_cb) : _cb.set(b.pos.x, b.pos.y + 1.6, b.pos.z);
+      if (tMax < 0) { const h = this.phys.raycast(eye.x, eye.y, eye.z, f.x, f.y, f.z, 2.4); tMax = h ? h.t + 0.15 : 2.4; }   // the gaze stops at the floor / wall it hits
+      const p = rayNearSeg(eye, f, A, B, tMax);
+      if (!p || p.r > 0.3) continue;
+      consider(b.loot, p.pt.clone());
     }
     return best;
   }
@@ -884,6 +892,19 @@ class Game {
 }
 
 const _tmp = new THREE.Vector3();
+const _ca = new THREE.Vector3(), _cb = new THREE.Vector3(), _cp = new THREE.Vector3();
+/** Closest approach of the ray (o + t·f, 0 ≤ t ≤ tMax) to segment AB → { pt (on AB), r (gap) } or null. */
+function rayNearSeg(o, f, A, B, tMax = 2.4) {
+  const ux = B.x - A.x, uy = B.y - A.y, uz = B.z - A.z, wx = A.x - o.x, wy = A.y - o.y, wz = A.z - o.z;
+  const a = ux * ux + uy * uy + uz * uz, b = ux * f.x + uy * f.y + uz * f.z, c = f.x * f.x + f.y * f.y + f.z * f.z;
+  const d = ux * wx + uy * wy + uz * wz, e = f.x * wx + f.y * wy + f.z * wz, den = a * c - b * b;
+  let s = den > 1e-6 ? clamp((b * e - c * d) / den, 0, 1) : 0;
+  let t = clamp((e + b * s) / c, 0, tMax);
+  s = clamp((t * b - d) / a, 0, 1);   // re-project after clamping t
+  const px = A.x + ux * s, py = A.y + uy * s, pz = A.z + uz * s;
+  const r = Math.hypot(px - (o.x + f.x * t), py - (o.y + f.y * t), pz - (o.z + f.z * t));
+  return { pt: _cp.set(px, py, pz), r };
+}
 
 function boot() {
   try {
