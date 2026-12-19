@@ -625,7 +625,7 @@ export class BossDirector {
 
   /**
    * Spawn one squad (`id` = a BOSSES key). Optional `at` {x,z} overrides the spot.
-   * opts: { escortAdd, hpMul } (boss raid: stronger escorts).
+   * opts: { escortAdd, hpMul, tier } (boss raid: stronger escorts; tier = 討伐 difficulty → TIER_HP).
    */
   spawnSquad(id, spawn = null, at = null, opts = {}) {
     const d = BOSSES[id], mgr = this.game.bots;
@@ -647,7 +647,7 @@ export class BossDirector {
       if (!boss) return null;
     }
     boss.boss = d.id;
-    const TH = TIER_HP[raidTier()] || TIER_HP.normal;   // 機密 / 極秘: tougher bosses (and escorts)
+    const TH = TIER_HP[opts.tier || raidTier()] || TIER_HP.normal;   // opts.tier: boss raid difficulty   // 機密 / 極秘: tougher bosses (and escorts)
     if (TH.boss !== 1) boss.health = new Health(boss.K.hp * TH.boss);
     decorate(boss, d.look, true);
     const n = d.escorts[0] + Math.floor(Math.random() * (d.escorts[1] - d.escorts[0] + 1)) + (opts.escortAdd || 0);

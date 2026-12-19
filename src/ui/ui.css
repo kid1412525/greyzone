@@ -2265,3 +2265,12 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-gs-gp small { color: var(--gz-dim); font-size: 10px; text-align: right; }
 .gz-gs-gp .gz-gs-btn { padding: 4px 8px; font-size: 11px; }
 .gz-gs-gp-new { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 8px 0 22px; }
+/* ボスレイド難度 (ノーマル / 機密 / 極秘) */
+.gz-braid-tiers { grid-column: 2; display: flex; gap: 6px; margin: 3px 0; }
+.gz-braid-tiers .gz-ms-tbtn { flex-direction: row; align-items: baseline; gap: 6px; padding: 4px 10px; }
+.gz-braid-tiers .gz-ms-tbtn b { font-size: 12px; } .gz-braid-tiers .gz-ms-tbtn em { font-size: 8px; }
+.gz-braid-tiers .gz-ms-tbtn small { font-size: 10px; font-variant-numeric: tabular-nums; }
+.gz-braid-note { color: #d8cdb8 !important; }
+.gz-braid-n-kimitsu { color: #c49bf0 !important; } .gz-braid-n-gokuhi { color: #f06a52 !important; }
+.h-braid-t { font-size: 10px; padding: 0 5px; margin-left: 4px; border: 1px solid currentColor; }
+.h-braid-t-normal { color: #aaa; } .h-braid-t-kimitsu { color: #c49bf0; } .h-braid-t-gokuhi { color: #f06a52; }

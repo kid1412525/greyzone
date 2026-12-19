@@ -21,10 +21,23 @@ import { Grid, newItem, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
 import { MAPS } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
+import { RAID_TIERS, RAID_TIER_ORDER } from './high-rate.js';
 
 export const BR_LEVEL = 20;
 export const BR_TIME = 15 * 60;
-export const BR_FEE = { outskirts: 150000, facility: 180000, metro: 200000 };
+export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000 };   // ノーマル (was 150k / 180k / 200k)
+export const BR_TIER_FEE = { normal: 1, kimitsu: 2, gokuhi: 3.5 };            // 難度ごとの参加費倍率
+export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
+export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
+export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
+const RED_WEAPONS = ['w_m7', 'w_mrad'];   // rarityOf === 5 (至宝 / 赤) weapons
+const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'l_paint'];
+const TIER_NOTE = {
+  normal: '体力 ×1.0 · 通常報酬',
+  kimitsu: '体力 ボス×1.5 / 護衛×1.2 · 護衛+1 · 報酬：赤（至宝）アイテム確定 ＋ 赤武器 40%',
+  gokuhi: '体力 ボス×2.0 / 護衛×1.4 · 護衛+2 · 報酬：赤（至宝）武器 確定 ＋ 赤アイテム ×2',
+};
+let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'] };
 const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'] };
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
@@ -47,6 +60,8 @@ export function ensureBossRaid(P) {
   o.best = o.best && typeof o.best === 'object' ? o.best : {};
   o.cleared = o.cleared && typeof o.cleared === 'object' ? o.cleared : {};
   o.clears = o.clears | 0; o.runs = o.runs | 0;
+  o.bestBy = o.bestBy && typeof o.bestBy === 'object' ? o.bestBy : {};        // { kimitsu: {map: s}, gokuhi: {...} }
+  o.clearedBy = o.clearedBy && typeof o.clearedBy === 'object' ? o.clearedBy : {};  // { kimitsu: {map: n}, ... }
   P.bossRaid = o;
   return o;
 }
@@ -63,24 +78,35 @@ export function bossRaidDeployHTML(game, mapId) {
   if (!P) return '';
   let lv = 0;
   try { lv = playerLevel(P); } catch (e) { lv = 0; }
-  const rec = ensureBossRaid(P), fee = BR_FEE[mapId] || BR_FEE.outskirts, m = MAPS[mapId];
+  const rec = ensureBossRaid(P), fee = brFee(mapId, selTier), m = MAPS[mapId];
   const locked = lv < BR_LEVEL, poor = P.money < fee;
-  const best = rec.best[mapId];
+  const best = selTier === 'normal' ? rec.best[mapId] : rec.bestBy[selTier]?.[mapId];
+  const cl = selTier === 'normal' ? rec.cleared[mapId] || 0 : rec.clearedBy[selTier]?.[mapId] || 0;
+  const tabs = RAID_TIER_ORDER.map((id) => `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}" data-btier="${id}"><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}</small></button>`).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><small>${esc(m?.name || '')}</small></b>
       <span>区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 制限時間 ${mmss(BR_TIME)} · 全ボス撃破で報酬ケース解放</span>
       <span class="gz-braid-roster">出現：${esc(rosterText(mapId))}</span>
-      <span>自己ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${rec.cleared[mapId] || 0} 回 <small>通常の出撃と同じく、死亡すると装備を失う（保険適用）</small></span></div>
+      <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
+      <span class="gz-braid-note gz-braid-n-${selTier}">${TIER_NOTE[selTier]}</span>
+      <span>自己ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回 <small>通常の出撃と同じく、死亡すると装備を失う（保険適用）</small></span></div>
     ${locked
       ? `<div class="gz-braid-lock"><span>Lv.${BR_LEVEL} で解放</span><b>現在 Lv.${lv}</b></div>`
-      : `<button class="gz-btn gz-braid-go" data-a="bossraid" ${poor ? 'disabled' : ''}>₵${fmt(fee)} で挑む / BOSS RAID</button>`}
+      : `<button class="gz-btn gz-braid-go" data-a="bossraid" ${poor ? 'disabled' : ''}>${RAID_TIERS[selTier].jp} ₵${fmt(fee)} で挑む / BOSS RAID</button>`}
   </div>`;
 }
 
 /** Click + map-change handling inside the map-select dialog. */
 export function bindBossRaidBox(wrap, game) {
-  if (game) game.bossRaidPending = null;   // every deploy starts as a normal raid unless chosen here
-  return {
+  if (game) { game.bossRaidPending = null; game.bossRaidTier = null; }   // every deploy starts as a normal raid unless chosen here
+  wrap.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-btier]');
+    if (!b) return;
+    selTier = RAID_TIERS[b.dataset.btier] ? b.dataset.btier : 'normal';
+    const cur = wrap.querySelector('.gz-ms-card.sel')?.dataset.map;
+    if (cur) api.refresh(cur);
+  });
+  const api = {
     refresh(mapId) {
       const box = wrap.querySelector('[data-braid-box]');
       if (!box) return;
@@ -93,12 +119,14 @@ export function bindBossRaidBox(wrap, game) {
       if (!P) return false;
       let lv = 0; try { lv = playerLevel(P); } catch (e) { lv = 0; }
       if (lv < BR_LEVEL) { uiToast(`ボスレイドは Lv.${BR_LEVEL} から挑戦できる`, 'warn'); return false; }
-      const fee = BR_FEE[mapId] || BR_FEE.outskirts;
+      const fee = brFee(mapId, selTier);
       if (P.money < fee) { uiToast(`参加費 ₵${fmt(fee)} が足りない`, 'warn'); return false; }
       game.bossRaidPending = mapId;
+      game.bossRaidTier = selTier;
       return true;
     },
   };
+  return api;
 }
 
 // ------------------------------------------------------------ raid
@@ -128,14 +156,23 @@ function buildCache(g, x, z) {
   return { grp, lid, lamp, light, col, pos: new THREE.Vector3(x, y + 0.85, z), open: false, container: null };
 }
 
-function fillCache(mapId) {
+/** Red (至宝) rewards by difficulty: 機密 = 1 red item (+40% red weapon), 極秘 = red weapon + 2 red items. Exported for tests. */
+export function redRewards(tier, rnd = Math.random) {
+  const pk = (a) => a[Math.floor(rnd() * a.length)];
+  if (tier === 'gokuhi') return [pk(RED_WEAPONS), pk(RED_EXTRA), pk(RED_EXTRA)];
+  if (tier === 'kimitsu') return rnd() < 0.4 ? [pk(RED_WEAPONS), pk(RED_EXTRA)] : [pk(RED_EXTRA)];
+  return [];
+}
+
+function fillCache(mapId, tier = 'normal') {
   const grid = new Grid(8, 8);
   const add = (id, o) => { if (ITEMS[id]) grid.autoAdd(newItem(id, o)); };
+  for (const id of redRewards(tier)) add(id);
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo']));
-  add('cash', { count: Math.round(((BR_FEE[mapId] || 150000) * rand(1.1, 1.5)) / 1000) * 1000 });
+  add('cash', { count: Math.round((brFee(mapId, tier) * rand(1.1, 1.5)) / 1000) * 1000 });
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
-  if (Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad']));   // boss cache: rare legendary weapon
+  if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad']));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m']), { count: 30 });
   add(pick(['m_surg3', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
   return grid;
@@ -156,7 +193,7 @@ function unlockCache(g) {
   C.lamp.material.emissive.set('#6ad04a'); C.light.color.set('#6ad04a');
   C.container = {
     kind: 'container', type: 'bosscache', table: 'airdrop', title: 'ボスレイド報酬ケース', name: 'ボスレイド報酬ケース',
-    pos: C.pos.clone(), grid: fillCache(R.map), revealed: null, searchTime: 1.4,
+    pos: C.pos.clone(), grid: fillCache(R.map, R.tier), revealed: null, searchTime: 1.4,
   };
   g.containers.list.push(C.container);
   g.audio.sfx('door_unlock', { pos: C.pos.clone() });
@@ -198,7 +235,9 @@ function start(dir, spawn) {
   const pend = g.bossRaidPending;
   g.bossRaidPending = null;
   if (!pend || pend !== mapId || g.scavRun || g.rangeMode) return false;
-  const P = g.profile, fee = BR_FEE[mapId] || BR_FEE.outskirts;
+  const tier = RAID_TIERS[g.bossRaidTier] ? g.bossRaidTier : 'normal';
+  g.bossRaidTier = null;
+  const P = g.profile, fee = brFee(mapId, tier);
   if (P.money < fee) { g.hud.toast('参加費が足りないため通常の出撃になった', 'warn'); return false; }
   P.money -= fee;
   const rec = ensureBossRaid(P);
@@ -212,12 +251,12 @@ function start(dir, spawn) {
     const guest = (d.map || 'outskirts') !== mapId;
     const at = guest ? spots.shift() || null : null;
     if (guest && !at) continue;
-    dir.spawnSquad(id, spawn, at, { escortAdd: 1, hpMul: 1.25 });
+    dir.spawnSquad(id, spawn, at, { escortAdd: 1 + (BR_TIER_ESC[tier] || 0), hpMul: 1.25, tier });
   }
   const keep = new Set(dir.squads.flatMap((S) => S.members));
   const culled = cullBots(g, keep);
   g.timeLeft = Math.min(g.timeLeft || BR_TIME, BR_TIME);
-  R = { map: mapId, t0: g.raidT || 0, squads: dir.squads.slice(), cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best[mapId] || null, newBest: false };
+  R = { map: mapId, tier, t0: g.raidT || 0, squads: dir.squads.slice(), cleared: false, clearT: null, fee, culled, hudT: 0, best: (tier === 'normal' ? rec.best[mapId] : rec.bestBy[tier]?.[mapId]) || null, newBest: false };
   R.cache = placeCache(g, mapId);
   hud(true);
   const names = R.squads.map((S) => S.boss.name).join('、');
@@ -235,7 +274,8 @@ function update(dir, dt) {
     R.cleared = true;
     R.clearT = (g.raidT || 0) - R.t0;
     const rec = ensureBossRaid(g.profile);
-    R.newBest = !rec.best[R.map] || R.clearT < rec.best[R.map];
+    const pb = R.tier === 'normal' ? rec.best[R.map] : rec.bestBy[R.tier]?.[R.map];
+    R.newBest = !pb || R.clearT < pb;
     unlockCache(g);
     g.hud.toast(`全ボス撃破 — 討伐タイム ${mmss(R.clearT)}${R.newBest ? '（自己ベスト更新）' : ''}　報酬ケースが解放された`, 'good');
   }
@@ -255,11 +295,13 @@ function end(dir, status) {
   rosterReset(g);
   if (!R) return;
   const P = g.profile, rec = ensureBossRaid(P);
-  const res = { map: R.map, cleared: R.cleared, clearT: R.clearT, newBest: false, status, killed: R.squads.filter((S) => !S.boss.alive).length, total: R.squads.length };
+  const res = { map: R.map, tier: R.tier, cleared: R.cleared, clearT: R.clearT, newBest: false, status, killed: R.squads.filter((S) => !S.boss.alive).length, total: R.squads.length };
   if (R.cleared) {
     rec.clears++;
-    rec.cleared[R.map] = (rec.cleared[R.map] || 0) + 1;
-    if (!rec.best[R.map] || R.clearT < rec.best[R.map]) { rec.best[R.map] = Math.round(R.clearT * 10) / 10; res.newBest = true; }
+    const bt = R.tier === 'normal' ? rec.best : (rec.bestBy[R.tier] ??= {});
+    const ct = R.tier === 'normal' ? rec.cleared : (rec.clearedBy[R.tier] ??= {});
+    ct[R.map] = (ct[R.map] || 0) + 1;
+    if (!bt[R.map] || R.clearT < bt[R.map]) { bt[R.map] = Math.round(R.clearT * 10) / 10; res.newBest = true; }
   }
   removeCache(g);
   hud(false);
@@ -273,7 +315,7 @@ function resultUI(g, res) {
   const banner = root?.querySelector('.gz-res-banner');
   const m = MAPS[res.map];
   const html = `<b>ボスレイド<em>BOSS RAID</em></b>
-    <span>${esc(m?.name || '')} · 撃破 ${res.killed} / ${res.total}</span>
+    <span>${esc(m?.name || '')} · ${RAID_TIERS[res.tier || 'normal'].jp} · 撃破 ${res.killed} / ${res.total}</span>
     <span>${res.cleared ? `討伐タイム <i>${mmss(res.clearT)}</i>${res.newBest ? ' <small class="up">自己ベスト更新</small>' : ''}` : '<small class="down">未達成 — ボスが残っている</small>'}</span>`;
   if (banner) {
     const tag = document.createElement('div');
@@ -303,7 +345,7 @@ function renderHud(g) {
   }).join('');
   const C = R.cache;
   const dist = C && g.player ? Math.round(Math.hypot(C.pos.x - g.player.pos.x, C.pos.z - g.player.pos.z)) : 0;
-  el.innerHTML = `<div class="h-braid-head"><b>ボスレイド<em>BOSS RAID</em></b><span>${R.cleared ? '討伐完了' : '経過'} ${mmss(t)}</span></div>
+  el.innerHTML = `<div class="h-braid-head"><b>ボスレイド<em>BOSS RAID</em> <small class="h-braid-t h-braid-t-${R.tier}">${RAID_TIERS[R.tier].jp}</small></b><span>${R.cleared ? '討伐完了' : '経過'} ${mmss(t)}</span></div>
     ${rows}
     <div class="h-braid-foot ${R.cleared ? 'ok' : ''}">${R.cleared ? `報酬ケース 解放 — ${dist}m` : `報酬ケース 施錠中（残り ${left} 体）`}<small>自己ベスト ${R.best ? mmss(R.best) : '--:--'}</small></div>`;
 }
