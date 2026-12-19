@@ -5,7 +5,7 @@ import { ITEMS } from './items.js';
 import { baseLevel } from './base.js';   // 修理台 (repair bench) level
 
 const def = (it) => ITEMS[it?.id] || {};
-const COST_K = 0.45;       // ₵ per point = price / maxDur × this
+const COST_K = 0.585;      // ₵ per point = price / maxDur × this
 const CAP_LOSS = 0.1;      // share of the repaired points lost from the cap
 const MIN_CAP = 0.3;       // never below 30% of the original maximum
 

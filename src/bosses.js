@@ -13,6 +13,9 @@ import { ITEMS } from './items.js';
 import { Grid, newItem } from './inventory.js';
 import { resolveHit, Health } from './combat.js';
 import { clamp, damp, rand, pick, shuffle, glowTexture } from './utils.js';
+import { raidTier } from './high-rate.js';
+// 作戦難度: boss / escort HP multipliers (機密 / 極秘 bosses soak noticeably more)
+const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.5, escort: 1.2 }, gokuhi: { boss: 2.0, escort: 1.4 } };
 
 /** Boss id → its own boss-only red-tier backpack (items.js bp_*), dropped at BOSS_BAG_CHANCE per kill. */
 export const BOSS_BAG = { cmd: 'bp_goutetsu', snp: 'bp_misago', brt: 'bp_onikuma', kng: 'bp_kongo', hsm: 'bp_hisame', obr: 'bp_oboro' };
@@ -644,6 +647,8 @@ export class BossDirector {
       if (!boss) return null;
     }
     boss.boss = d.id;
+    const TH = TIER_HP[raidTier()] || TIER_HP.normal;   // 機密 / 極秘: tougher bosses (and escorts)
+    if (TH.boss !== 1) boss.health = new Health(boss.K.hp * TH.boss);
     decorate(boss, d.look, true);
     const n = d.escorts[0] + Math.floor(Math.random() * (d.escorts[1] - d.escorts[0] + 1)) + (opts.escortAdd || 0);
     const escorts = [];
@@ -659,7 +664,7 @@ export class BossDirector {
       }
       if (!e) continue;
       e.escortOf = d.id;
-      if (opts.hpMul) e.health = new Health(e.K.hp * opts.hpMul);
+      if (opts.hpMul || TH.escort !== 1) e.health = new Health(e.K.hp * (opts.hpMul || 1) * TH.escort);
       decorate(e, d.look, false);
       escorts.push(e);
     }

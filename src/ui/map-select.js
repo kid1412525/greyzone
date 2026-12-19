@@ -86,8 +86,8 @@ let tierSel = (() => { try { return localStorage.getItem(TIER_KEY) || 'normal'; 
 const gearValue = (game) => { try { return game.profile.gearValue(); } catch (e) { return 0; } };
 const TIER_NOTE = {
   normal: '通常の作戦。',
-  kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。敵の強さは同じ。',
-  gokuhi: 'さらに高レアの物資・敵装備（機密の約2倍）。紫〜伝説の装備を着た敵が当たり前に出る。敵の強さは同じ。',
+  kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。ボスの体力 ×1.5（護衛 ×1.2）。',
+  gokuhi: 'さらに高レアの物資・敵装備（機密の約2倍）。紫〜伝説の装備を着た敵が当たり前に出る。ボスの体力 ×2（護衛 ×1.4）。',
 };
 function tierHTML(game) {
   if (!game?.profile) return '';

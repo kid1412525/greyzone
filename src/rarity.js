@@ -6,7 +6,7 @@
 // Used by: loot search (reveal time scales by tier), item tiles (accent),
 // tooltips (tier label), reveal sfx.
 // ============================================================
-import { ITEMS } from './items.js';
+import { ITEMS, applyEconTune } from './items.js';
 
 export const RARITY = [
   { key: 'common',    name: '一般',   en: 'COMMON',    color: '#9a9d92', search: 0.7 },
@@ -73,6 +73,8 @@ export function rarityOf(x) {
   if (d.noTrade && d.type !== 'melee') t = Math.max(t, 2); // not sold by traders
   return t;
 }
+
+applyEconTune(rarityOf);   // 経済調整 price pass (after rarity is defined, before anything reads prices)
 
 export const rarityInfo = (x) => RARITY[rarityOf(x)];
 
