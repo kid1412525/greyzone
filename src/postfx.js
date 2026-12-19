@@ -202,7 +202,7 @@ const DOF_FS = `
       c = dd > 0.0 ? dd / uRange : -dd / uRange * uNearK;
     } else c = uFocus < 1e4 ? 1.0 : 0.0;   // sky / empty background
     vec2 q = (uv - 0.5) * vec2(uAspect, 1.0);
-    c = max(c, smoothstep(0.42, 0.95, length(q)) * uPeriph);
+    c = max(c, smoothstep(0.5, 1.0, length(q)) * uPeriph);
     return clamp(c, 0.0, 1.0);
   }
   void main(){
@@ -497,8 +497,9 @@ export class Gfx {
         Object.assign(D, { focus: 0.6, range: 7, nearK: 0, blur: 5, periph: 0 });
         want = 1;
       } else if ((pl.adsK || 0) > 0.05 && g.vm?.root?.visible && !pl.dead) {
-        Object.assign(D, { focus: 1e5, range: 5, nearK: 0, blur: 2.6, periph: 1 });
-        want = pl.adsK;
+        const lens = !!(g.hud?.el?.scope && g.hud.el.scope.style.display === 'block');   // looking through a scope overlay: the lens image must stay sharp
+        Object.assign(D, { focus: 1e5, range: 5, nearK: 0, blur: lens ? 0 : 2, periph: lens ? 0 : 1 });
+        want = lens ? 0 : pl.adsK;
       }
     }
     this.dofK += (want - this.dofK) * Math.min(1, dt * 8);

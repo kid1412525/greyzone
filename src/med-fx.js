@@ -230,7 +230,7 @@ function quickFirst(p, ids, none) {
 /** [8] stamina drug: weakest sensible first so the military stim is kept for emergencies. */
 export function quickStim(p) {
   if (p.dead || p.med) return;
-  quickFirst(p, ['m_stim', 'm_gel', 'm_stim2'], 'スタミナ回復剤を持っていない');
+  quickFirst(p, ['m_stim', 'm_gel', 'm_stim3', 'm_stim2'], 'スタミナ回復剤を持っていない');
 }
 
 /** [9] debuff clearing drug: the broad one when bleeding / limb penalties are present. */
@@ -239,14 +239,14 @@ export function quickCleanse(p) {
   const H = p.health;
   const heavy = H.bleeding || H.legPenalty > 0 || H.armPenalty > 0;
   if (!heavy && !sensoryDebuffs(p)) { p.toast('解除する状態異常がない'); return; }
-  quickFirst(p, heavy ? ['m_clear2', 'm_clear'] : ['m_clear', 'm_clear2'], 'デバフ解除薬を持っていない');
+  quickFirst(p, heavy ? ['m_clear2', 'm_clear3', 'm_clear'] : ['m_clear', 'm_clear3', 'm_clear2'], 'デバフ解除薬を持っていない');
 }
 
 /** [5] auto-heal additions: cheap sensory cleanse, broad cleanse as a last resort for bleeding. */
 export function fxAutoPlan(p) {
   const plan = [];
   const tw = p.game.throwables;
-  if (tw?.blind > 0.05 || tw?.deaf > 0.3 || active(p, 'tremor') || active(p, 'fatigue')) plan.push('m_clear');
+  if (tw?.blind > 0.05 || tw?.deaf > 0.3 || active(p, 'tremor') || active(p, 'fatigue')) plan.push('m_clear', 'm_clear3');
   if (p.health.bleeding) plan.push('m_clear2');
   return plan;
 }

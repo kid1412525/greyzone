@@ -35,7 +35,7 @@ LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
     ['bp_frame', 0.6], ['bp_carbon', 0.8], ['bp_raid', 1.2],
     ['a_84ap', 3, [10, 30]], ['a_84tr', 1.5, [6, 16]], ['a_762m', 2, [10, 30]], ['a_68fmj', 1.5, [10, 30]], ['a_68hyb', 0.4, [6, 16]], ['a_84hyb', 0.3, [5, 12]], ['a_556m', 2.5, [20, 50]], ['a_762ap', 3, [20, 40]], ['a_556ap', 3, [30, 60]], ['a_12sabot', 2, [8, 16]], ['a_11sc', 1.5, [10, 24]],
     ['l_goldbar', 1], ['l_thermal', 0.8], ['l_vaccine', 0.5], ['l_chip', 0.8],
-    ['m_surg', 3], ['m_surg2', 1], ['m_stim2', 1.5], ['m_clear2', 1], ['m_kit', 3],
+    ['m_surg', 3], ['m_surg2', 1], ['m_surg3', 1.2], ['m_kit3', 0.5], ['m_band3', 0.6], ['m_pain3', 0.6], ['m_stim3', 1], ['m_stim2', 1.5], ['m_clear2', 1], ['m_kit', 3],
     ['md_12x', 1], ['md_16x', 0.6], ['md_lpvo6', 1.5], ['md_m7_supp', 0.04], ['md_m7_optic', 0.04], ['md_m7_grip', 0.04], ['md_m7_pg', 0.04], ['md_m7_stock', 0.04], ['md_supp762', 1.5], ['md_supp84', 1.2], ['md_drum556', 1.5],
     ['l_gpu', 0.75], ['l_paint', 0.3], ['l_statue', 0.2], ['l_diamond', 0.08], ['l_optic', 1], ['l_cmdkey', 0.6], ['l_scanner', 1.5], ['l_docs', 2], ['l_radio', 2],
     ['t_frag', 2], ['cash', 2, [20000, 80000]],

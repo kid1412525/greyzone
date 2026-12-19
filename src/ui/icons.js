@@ -520,6 +520,20 @@ const MED = {
     <path d="M35 9 l6 -3 M35 12 l7 0 M35 15 l6 3" stroke="#8fd0e8" stroke-width="1.6" stroke-linecap="round"/>`),
 };
 
+// ---- 紫・金の上位版: 既存の描画を色替え（#hex の置換）して流用 ----
+const tint = (fn, map) => () => Object.entries(map).reduce((h, [a, b]) => h.split(a).join(b), fn());
+const PUR = '#a873e0', GLD = '#e8c03a';
+Object.assign(MED, {
+  m_band2: tint(() => MED.m_band(), { '#ece6d4': '#d9c4f2', '#e8e2d0': '#b58ae6', 'rgba(0,0,0,0.45)': PUR }),
+  m_band3: tint(() => MED.m_band(), { '#ece6d4': '#f7e7a3', '#e8e2d0': GLD, 'rgba(0,0,0,0.45)': '#b88a10' }),
+  m_kit3: tint(() => MED.m_kit2(), { '#8e2a2a': '#b8921c', '#f2ede0': '#fff6d0' }),
+  m_surg3: tint(() => MED.m_surg(), { '#2d5f8a': '#6a3fa8', '#e6eef4': '#efe4fb' }),
+  m_pain2: tint(() => MED.m_pain(), { '#c9a636': '#8a58c8', '#b0392e': '#4a2a80' }),
+  m_pain3: tint(() => MED.m_pain(), { '#c9a636': '#e8b422', '#f3eedc': '#fff8d8', '#b0392e': '#8a5a00' }),
+  m_stim3: () => injectorIcon({ body: '#e4dcef', cap: '#6b45a8', band: PUR, liquid: '#d0b0ff', bands: 2 }),
+  m_clear3: tint(() => MED.m_clear(), { '#2f86a8': '#6b45a8', '#4ab0d0': PUR, '#8fd0e8': '#c9a8ff' }),
+});
+
 /** Auto-injector pen, drawn diagonally: body + coloured cap / bands + drug window. */
 function injectorIcon(o) {
   const bands = Array.from({ length: o.bands || 1 }, (_, i) => `<rect x="${15 + i * 5}" y="19" width="3" height="12" fill="${o.band}"/>`).join('');

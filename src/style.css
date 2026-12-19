@@ -33,10 +33,13 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(60,0,0,0.85) 100%); opacity: 0; }
 .h-bleed { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px rgba(120,0,0,0.9); opacity: 0; }
 .h-flash { position: absolute; inset: 0; opacity: 0; }
-.h-scope { position: absolute; inset: 0; display: none; background: radial-gradient(circle at center, transparent 0, transparent 33vh, rgba(0,0,0,0.6) 33.5vh, #000 34.5vh); }
-.h-scope-ret { position: absolute; left: 50%; top: 50%; width: 68vh; height: 68vh; transform: translate(-50%, -50%);
-  background: linear-gradient(#000, #000) center / 1px 100% no-repeat, linear-gradient(#000, #000) center / 100% 1px no-repeat; opacity: 0.85; }
-.h-scope-ret::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #e03020; box-shadow: 0 0 4px #ff4020; }
+.h-scope { position: absolute; inset: 0; display: none; --vz-r: 41vh; background: radial-gradient(circle at center, transparent 0, transparent calc(var(--vz-r) - 1.2vh), rgba(6,7,7,0.55) calc(var(--vz-r) - 0.2vh), rgba(2,2,2,0.97) calc(var(--vz-r) + 0.6vh), #000 calc(var(--vz-r) + 1.4vh)); }
+/* lens clarity: lift contrast/brightness of the magnified image (haze + dull grade made it look murky) */
+.h-scope::before { content: ''; position: absolute; inset: 0; -webkit-backdrop-filter: contrast(1.16) brightness(1.1) saturate(1.12); backdrop-filter: contrast(1.16) brightness(1.1) saturate(1.12);
+  -webkit-mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.2vh), transparent calc(var(--vz-r) + 0.2vh)); mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.2vh), transparent calc(var(--vz-r) + 0.2vh)); }
+.h-scope-ret { position: absolute; left: 50%; top: 50%; width: 82vh; height: 82vh; transform: translate(-50%, -50%);
+  background: linear-gradient(#000, #000) center / 1px 100% no-repeat, linear-gradient(#000, #000) center / 100% 1px no-repeat; opacity: 0.9; filter: drop-shadow(0 0 1px rgba(255,255,255,0.55)); }
+.h-scope-ret::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff3a24; box-shadow: 0 0 5px 1px #ff4020, 0 0 1px 1px rgba(255,255,255,.35); }
 .h-scope-ret::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%,-50%);
   background: linear-gradient(#000, #000) center / 3px 100% no-repeat, linear-gradient(#000, #000) center / 100% 3px no-repeat; -webkit-mask: radial-gradient(circle, transparent 18%, #000 19%); mask: radial-gradient(circle, transparent 18%, #000 19%); }
 .h-compass { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 520px; height: 44px; }
@@ -224,7 +227,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-timer:has(.h-wx) ~ .h-extracts { top: 86px; }
 
 /* ---------------- variable-magnification scopes (src/optics.js): readout + wider eyebox at low power ---------------- */
-.h-scope.gz-vz { background: radial-gradient(circle at center, transparent 0, transparent var(--vz-r, 33vh), rgba(0,0,0,0.6) calc(var(--vz-r, 33vh) + 0.5vh), #000 calc(var(--vz-r, 33vh) + 1.5vh)); }
+.h-scope.gz-vz { /* radius comes from --vz-r (optics.js) */ }
 .h-vzoom { position: absolute; left: calc(50% + 9vh); top: calc(50% + 7vh); min-width: 64px; padding: 3px 8px 4px; opacity: 0; transition: opacity .2s, color .25s, border-color .25s, background .25s;
   border-left: 2px solid rgba(217,164,65,.55); background: rgba(8,9,8,.42); font-variant-numeric: tabular-nums; }
 .h-vzoom.on { opacity: .82; }
