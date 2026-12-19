@@ -812,8 +812,10 @@ export class Player {
     if (light || heavy) {   // melee costs no stamina (SP)
       const md = this.meleeDef, k = 1 / (md.spd || 1);
       // light combo: 1st slash → 2nd backhand → 3rd thrust (chained within 0.45 s of the previous light hit)
-      const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % 3 : 0;
-      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo === 2 ? 0.56 : 0.5) * k, hitAt: (combo === 2 ? 0.2 : 0.17) * k, heavy: false, combo };
+      // karambit: a 4th step — a rising uppercut stab from below
+      const steps = md.model === 'karambit' ? 4 : 3;
+      const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % steps : 0;
+      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo >= 2 ? 0.56 : 0.5) * k, hitAt: (combo >= 2 ? 0.2 : 0.17) * k, heavy: false, combo };
       if (heavy) this.lastLight = null;
       this.fireCd = 0.15 * k;
       const weight = clamp(1.15 - (1 - (md.spd || 1)) * 0.9, 0.7, 1.3);   // slower, heavier blades swing with a lower whoosh
@@ -852,7 +854,7 @@ export class Player {
       const toMe = Math.atan2(this.pos.x - b.pos.x, this.pos.z - b.pos.z);
       const behind = Math.abs(((toMe - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 2.2;
       const unaware = b.target !== this || (b.state !== 'combat' && b.state !== 'cover');
-      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo === 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
+      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo >= 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
       const [dmg, pen] = (heavy ? md.stab : md.slash) || (heavy ? [70, 16] : [38, 10]);
       const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
       if (best.part === 'head') { res.dmg = b.K?.boss ? res.dmg * 3 : 9999; res.penetrated = true; res.protectedBy = null; }   // knife to the head: one-hit kill (bosses take ×3)

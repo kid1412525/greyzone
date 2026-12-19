@@ -990,7 +990,7 @@ export class InventoryUI {
         e.stopImmediatePropagation();
         this.hideMenu?.(); this.hideTip?.();
         const from = this.locate(info.item);
-        if (!from || this.isLoot(from.grid)) { toast('コンテナ内の物は捨てられない', 'warn'); return; }
+        if (!from) return;   // container contents can be dropped too
         if (this.mode === 'raid' && this.opts.onDrop) this.dropItems(this.selHas(info.item) ? this.selItems() : [info.item]);
         else if (this.mode === 'stash') this.discard(info.item);
         return;
@@ -2137,7 +2137,7 @@ export class InventoryUI {
     const el = document.elementFromPoint(x, y);
     if (el && el.closest('.gz-panel, .gz-cwin, .gz-menu, .gz-modal-wrap, [data-grid], [data-slot], [data-sell], button, header, nav')) return false;
     const from = this.locate(it);
-    if (!from || this.isLoot(from.grid)) return false;   // loot stays in its container
+    if (!from) return false;
     if (this.mode === 'raid') { this.dropItems(this.selHas(it) ? this.selItems() : [it]); return true; }
     if (this.mode === 'stash') { this.discard(it); return true; }
     return false;
@@ -2147,7 +2147,7 @@ export class InventoryUI {
     let n = 0;
     for (const it of items) {
       const from = this.locate(it);
-      if (!from || this.isLoot(from.grid)) continue;
+      if (!from) continue;
       this.detach(it, from);
       let ok = false;
       try { ok = !!this.opts.onDrop?.(it); } catch (e) { console.error(e); }
@@ -2296,7 +2296,7 @@ export class InventoryUI {
       const kit = loc && !this.isLoot(loc.grid) ? this.findKit(it) : null, kq = kit && kitQuote(kit, it);
       if (kq) add(`修理キットで修理 → ${Math.round(kq.to)}/${kq.cap - kq.loss}`, 'REPAIR KIT', () => this.applyKit(kit, it), { value: `残り ${Math.round(kit.uses)}` });
     }
-    if (this.mode === 'raid' && this.opts.onDrop && loc && !this.isLoot(loc.grid)) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true });
+    if (this.mode === 'raid' && this.opts.onDrop && loc) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true });
     if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
 
     const m = document.createElement('div');

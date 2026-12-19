@@ -1344,6 +1344,15 @@ const KO = {
     [0.88, { x: -0.06, y: -0.02, z: -0.03, rx: -0.2, ry: 0.2, rz: -0.3, spin: 2 * TAU - 0.4 }], [1, { spin: 2 * TAU }]],
 };
 KO.light2 = KO.light.map(([t, o]) => [t, { ...o, x: o.x != null ? -o.x * 0.9 : undefined, ry: o.ry != null ? -o.ry : undefined, rz: o.rz != null ? -o.rz * 0.7 : undefined }]);
+// 4th light (karambit only): dip low with the claw pointing down, then drive it up and forward under the chin
+KR.upper = [[0, {}], [0.16, { x: 0.0, y: -0.045, z: 0.02, rx: -0.45, ry: 0.1, rz: 0.15, spin: 0.3 }],
+  [0.36, { x: -0.05, y: 0.05, z: -0.2, rx: 0.42, ry: -0.15, rz: -0.2, spin: -0.7 }],
+  [0.55, { x: -0.06, y: 0.07, z: -0.12, rx: 0.5, rz: -0.3, spin: -1.0 }],
+  [0.8, { x: -0.02, y: 0.03, z: -0.03, rx: 0.25, spin: -0.2 }], [1, {}]];
+KO.upper = [[0, {}], [0.16, { x: 0.0, y: -0.045, z: 0.02, rx: -0.45, ry: 0.1, rz: 0.15, spin: 0.4 }],
+  [0.36, { x: -0.05, y: 0.05, z: -0.2, rx: 0.42, ry: -0.15, rz: -0.2, spin: -0.8 }],
+  [0.58, { x: -0.06, y: 0.06, z: -0.1, rx: 0.45, rz: -0.3, spin: -3.2 }],
+  [0.84, { x: -0.02, y: 0.03, z: -0.02, rx: 0.2, spin: -5.9 }], [1, { spin: -TAU }]];
 const _kss = (t) => t * t * (3 - 2 * t);
 const _kq = new THREE.Quaternion(), _kx = new THREE.Vector3(1, 0, 0);
 const _kseg = (k, a, b) => _kss(clamp((k - a) / (b - a), 0, 1));
@@ -1400,7 +1409,7 @@ function karambitMotion(vm, s, pos) {
   // attacks: hooking reverse-grip slash / wind-up, stab and rip
   if (s.swing >= 0) {
     const S = vm.mdef?.motion === 'oboro' ? KO : KR;
-    const P = _ktrack(s.heavy ? S.heavy : s.combo === 1 ? S.light2 : s.combo === 2 ? S.light3 : S.light, clamp(s.swing, 0, 1));
+    const P = _ktrack(s.heavy ? S.heavy : s.combo === 1 ? S.light2 : s.combo === 2 ? S.light3 : s.combo === 3 ? S.upper : S.light, clamp(s.swing, 0, 1));
     pos.x += P.x; pos.y += P.y; pos.z += P.z;
     o.rx += P.rx; o.ry += P.ry; o.rz += P.rz; o.spin += P.spin;
   }
