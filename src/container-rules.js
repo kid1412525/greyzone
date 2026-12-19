@@ -61,7 +61,7 @@ export function nestAllowed(where, it) {
   return true;
 }
 
-const GEAR = new Set(['weapon', 'armor', 'helmet', 'rig', 'backpack']);
+const GEAR = new Set(['weapon', 'armor', 'helmet', 'rig', 'backpack', 'mod']);   // attachments (mod) can't be smuggled out either
 
 /** Player-facing reason for a refused nesting (null when allowed). */
 export function nestReason(where, it) {
@@ -70,7 +70,7 @@ export function nestReason(where, it) {
   if (where === 'case') return t === 'case' ? CASE_NEST : CASE_REFUSE;
   if (boxAcceptOf(where)) return boxRefuse(boxAcceptOf(where), it);
   if (t === 'box') return BOX_PLACE;
-  if (where === 'secure' && GEAR.has(t)) return 'セキュアポーチには武器・防具・リグ・バッグは入れられない';
+  if (where === 'secure' && GEAR.has(t)) return 'セキュアポーチには武器・アタッチメント・防具・リグ・バッグは入れられない';
   if (t === 'backpack') return 'バックパックは倉庫にしか収納できない（バッグの中にバッグは不可）';
   if (where === 'backpack') return '中身の入ったリグはバックパックに入れられない（空にしてから）';
   return 'リグは倉庫かバックパック（空の場合）にのみ収納できる';

@@ -101,6 +101,52 @@ export class Glass {
     return n;
   }
 
+  /** Vault planning: hide intact panes within r of (x,z) from physics. Returns a token for unhide(). */
+  hideNear(x, z, r) {
+    const out = [];
+    for (let i = 0; i < this.panes.length; i++) {
+      const P = this.panes[i];
+      if (!P.alive) continue;
+      const c = P.c;
+      const qx = Math.max(c[0], Math.min(x, c[3])), qz = Math.max(c[2], Math.min(z, c[5]));
+      if ((qx - x) ** 2 + (qz - z) ** 2 > r * r) continue;
+      P.pb.y0 = P.pb.y1 = GONE;
+      out.push(i);
+    }
+    return out;
+  }
+  unhide(list) { for (const i of list) { const P = this.panes[i], c = P.c; if (P.alive) { P.pb.y0 = c[1]; P.pb.y1 = c[4]; } } }
+
+  /** Indices (from `list`) of intact panes crossed by the polyline pts, with a body of radius r around it. */
+  crossed(list, pts, r = 0.3) {
+    const hit = [];
+    for (const i of list) {
+      const P = this.panes[i];
+      if (!P.alive) continue;
+      const c = P.c;
+      for (let k = 1; k < pts.length && !hit.includes(i); k++) {
+        const a = pts[k - 1], b = pts[k];
+        for (const hy of [0.3, 0.9]) {   // body: feet → chest while going through
+          const o = { x: a.x, y: a.y + hy, z: a.z }, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+          if (len < 1e-4) continue;
+          const g = [c[0] - r, c[1], c[2] - r, c[3] + r, c[4], c[5] + r];
+          if (slab(o, { x: dx / len, y: dy / len, z: dz / len }, g, len) !== null) { hit.push(i); break; }
+        }
+      }
+    }
+    return hit;
+  }
+
+  /** Climbing through a window: smash the panes in the way (with noise). */
+  smash(list, dir) {
+    for (const i of list) {
+      const P = this.panes[i];
+      if (!P.alive) continue;
+      const c = P.c;
+      this.shatter(i, (c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2, dir, false, true);
+    }
+  }
+
   /** Does an intact pane stand between a and b? (bots can't spot anyone through glass) */
   blocks(ax, ay, az, bx, by, bz) {
     if (!this.panes.length) return false;

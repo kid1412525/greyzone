@@ -196,8 +196,19 @@ export class Player {
    * (window / hole) to squeeze through. Returns a path plan or null.
    */
   planVault() {
-    const g = this.game, ph = g.phys, P = this.pos;
+    const g = this.game;
     if (this.dead || this.med || this.vault || g.state !== 'raid' || this.prone || this.proneT > 0) return null;   // no vaulting from prone (stance.js)
+    // window glass doesn't stop a climb: plan as if the panes ahead were gone, then smash the ones the path goes through
+    const G = g.glass, hid = G?.panes?.length ? G.hideNear(this.pos.x, this.pos.z, 1.8) : null;
+    if (!hid?.length) return this._planVault();
+    let plan = null;
+    try { plan = this._planVault(); if (plan) { const br = G.crossed(hid, plan.pts); if (br.length) plan.glass = br; } }
+    finally { G.unhide(hid); }
+    return plan;
+  }
+
+  _planVault() {
+    const g = this.game, ph = g.phys, P = this.pos;
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     let d = Infinity;
     for (const hy of [0.4, 0.75, 1.05]) {
@@ -250,6 +261,7 @@ export class Player {
     let len = 0;
     for (let i = 1; i < plan.pts.length; i++) len += plan.pts[i].distanceTo(plan.pts[i - 1]);
     this.vault = { ...plan, t: 0, len: Math.max(len, 0.01) };
+    if (plan.glass?.length) { try { g.glass.smash(plan.glass, { x: -Math.sin(this.yaw), y: 0, z: -Math.cos(this.yaw) }); } catch (e) { console.warn(e); } }   // climb through the window: the glass breaks
     this.vel.set(0, 0, 0);
     this.stamina = Math.max(0, this.stamina - 3); this.staminaDelay = 1;
     if (plan.kind === 'ledge' && plan.low) this.crouch = true;

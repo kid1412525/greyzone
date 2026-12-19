@@ -1,5 +1,5 @@
 // ============================================================
-// GREYZONE — カードキー一括 (key pouch): one of each keycard you own goes into the key pouch.
+// GREYZONE — 鍵・カード一括 (key pouch): one of each key / keycard you own goes into the key pouch.
 // Sources: the stash, stash boxes and any key case / bag stored in them. Costliest cards first,
 // so a small pouch gets the valuable ones.
 // Duplicates: the pouch keeps the copy with the most uses left (耐久). A worn card already in the
@@ -9,13 +9,13 @@
 import { ITEMS } from './items.js';
 import { stashGrids } from './stash-box.js';
 
-const isCard = (it) => !!ITEMS[it?.id]?.card;
+const isCard = (it) => ITEMS[it?.id]?.type === 'key';   // keys and keycards (cases are type 'case')
 const usesOf = (it) => it.uses ?? ITEMS[it.id]?.uses ?? 0;
 
 /** Put `it` back where it was in grid g (or anywhere in g). */
 const putBack = (g, it, x, y, rot) => { if (!g.place(it, x, y, rot) && !g.autoAdd(it)) g.items.push(it); };
 
-/** Move one of each owned keycard into profile.keys. → { moved: [names], swapped: [names], kicked: n, full: bool } */
+/** Move one of each owned key / keycard into profile.keys. → { moved: [names], swapped: [names], kicked: n, full: bool } */
 export function fillCards(p) {
   const res = { moved: [], swapped: [], kicked: 0, full: false };
   if (!p?.keys) return res;
@@ -68,9 +68,9 @@ export function fillCards(p) {
 /** Toast text for a fillCards result (null when nothing happened). */
 export function fillCardsMsg(r, auto = false) {
   const parts = [];
-  if (r.moved.length) parts.push(`カードキー ${r.moved.length}枚を鍵ポーチへ（${r.moved.join('・')}）`);
-  if (r.swapped.length) parts.push(`耐久の多いカードに入れ替え（${r.swapped.join('・')}）`);
-  if (r.kicked) parts.push(`重複カード ${r.kicked}枚を倉庫へ`);
+  if (r.moved.length) parts.push(`鍵・カード ${r.moved.length}個を鍵ポーチへ（${r.moved.join('・')}）`);
+  if (r.swapped.length) parts.push(`耐久の多いものに入れ替え（${r.swapped.join('・')}）`);
+  if (r.kicked) parts.push(`重複 ${r.kicked}個を倉庫へ`);
   if (!parts.length) return r.full ? '鍵ポーチに空きがない' : null;
   return `${auto ? '出撃前に' : ''}${parts.join(' ・ ')}${r.full ? ' ・ 空き不足で一部入らず' : ''}`;
 }
