@@ -61,10 +61,10 @@ const FAC_KEYS = {
   },
 };
 const FAC_KEY_DROPS = {
-  filing: [['key_fac_arc', 0.5], ['kc_fac_srv', 0.15]],
+  filing: [['key_fac_arc', 0.5], ['kc_fac_srv', 0.07]],
   jacket: [['key_fac_arc', 0.25]],
-  safe: [['kc_fac_srv', 0.5]],
-  computer: [['kc_fac_srv', 0.15]],
+  safe: [['kc_fac_srv', 0.25]],
+  computer: [['kc_fac_srv', 0.07]],
 };
 for (const [id, d] of Object.entries(FAC_KEYS)) if (!ITEMS[id]) ITEMS[id] = d;
 for (const [table, list] of Object.entries(FAC_KEY_DROPS)) {

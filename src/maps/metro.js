@@ -87,10 +87,10 @@ const MET_KEYS = {
 };
 const MET_KEY_DROPS = {
   jacket: [['key_met_pawn', 0.3]],
-  filing: [['key_met_pawn', 0.45], ['kc_met_sig', 0.12]],
-  safe: [['kc_met_sig', 0.45]],
-  computer: [['kc_met_sig', 0.15]],
-  toolbox: [['kc_met_sig', 0.06]],
+  filing: [['key_met_pawn', 0.45], ['kc_met_sig', 0.06]],
+  safe: [['kc_met_sig', 0.22]],
+  computer: [['kc_met_sig', 0.07]],
+  toolbox: [['kc_met_sig', 0.03]],
 };
 for (const [id, d] of Object.entries(MET_KEYS)) if (!ITEMS[id]) ITEMS[id] = d;
 for (const [table, list] of Object.entries(MET_KEY_DROPS)) {
