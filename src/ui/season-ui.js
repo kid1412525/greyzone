@@ -130,7 +130,7 @@ function seasonPanelHTML(p) {
 function masteryPanelHTML(p) {
   const list = masteryList(p);
   const have = new Set(list.map((m) => m.id));
-  const all = [...list, ...Object.keys(ITEMS).filter((id) => ITEMS[id].type === 'weapon' && !have.has(id)).map((id) => ({ ...masteryInfo(p, id), name: ITEMS[id].name, short: ITEMS[id].short || ITEMS[id].name, tier: 0 }))];
+  const all = [...list, ...Object.keys(ITEMS).filter((id) => ITEMS[id].type === 'weapon' && !ITEMS[id].retired && !have.has(id)).map((id) => ({ ...masteryInfo(p, id), name: ITEMS[id].name, short: ITEMS[id].short || ITEMS[id].name, tier: 0 }))];
   const cards = all.map((m) => `<div class="gz-ms-card${m.xp > 0 ? '' : ' zero'}">
       <div class="gz-ms-ic">${itemIcon(m.id)}</div>
       <div class="gz-ms-main"><div class="gz-ms-top"><b>${esc(m.short)}</b>${m.tier ? `<i class="gz-ms-badge gz-tier-${m.tier}" title="${BADGE[m.tier][0]} ${BADGE[m.tier][1]}">${BADGE[m.tier][0]}</i>` : ''}<span>Lv.${m.level}<small>/${MASTERY_MAX}</small></span></div>

@@ -85,7 +85,7 @@ export const ITEMS = {
   // ---- caliber × rarity roster (一般〜伝説 per caliber; 6.8x51 excluded). glb = tools/blender/guns.py variant on the base `model` kind
   // 9x19
   w_g17: {
-    glb: 'pistol_g17', name: 'G17 自動拳銃', short: 'G17', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 7500, rarity: 'common',
+    glb: 'pistol_g17', retired: true, name: 'G17 自動拳銃', short: 'G17', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 7500, rarity: 'common',
     caliber: '9x19', mag: 17, rpm: 400, modes: ['semi'], recoil: 0.95, spread: 0.012, adsZoom: 1.25, ergo: 88, model: 'pistol',
     color: '#26282b', desc: '世界中に出回る樹脂フレームの9mm拳銃。安価で装弾数17発、癖がなく扱いやすい。',
   },
@@ -103,7 +103,7 @@ export const ITEMS = {
   },
   // 5.56
   w_mini14: {
-    glb: 'rifle_mini14', name: 'Mini-14 ランチライフル', short: 'Mini-14', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 9500, rarity: 'common',
+    glb: 'rifle_mini14', retired: true, name: 'Mini-14 ランチライフル', short: 'Mini-14', type: 'weapon', slot: 'primary', cls: 'rifle', w: 4, h: 2, price: 9500, rarity: 'common',
     caliber: '5.56', mag: 20, rpm: 380, modes: ['semi'], recoil: 1.1, spread: 0.009, adsZoom: 1.5, ergo: 66, model: 'rifle',
     reloadTime: 2.6,
     color: '#6b4a2e', desc: '木製ストックの民間向けセミオート5.56mmライフル。連射はできないが安くて素直。',
@@ -122,7 +122,7 @@ export const ITEMS = {
   },
   // 12g
   w_dbl: {
-    glb: 'shotgun_db', name: '水平二連散弾銃', short: '二連', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 1, price: 6000, rarity: 'common',
+    glb: 'shotgun_db', retired: true, name: '水平二連散弾銃', short: '二連', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 1, price: 6000, rarity: 'common',
     caliber: '12g', mag: 2, rpm: 300, modes: ['semi'], recoil: 2.6, spread: 0.013, adsZoom: 1.2, ergo: 62, model: 'shotgun',
     reloadTime: 2.2, noMods: ['mag'], casing: false,
     color: '#5a3e26', desc: '2発だけの中折れ式散弾銃。素早く2連射できるが、撃ち切ると無防備になる。',
@@ -140,7 +140,7 @@ export const ITEMS = {
   },
   // 7.62x51
   w_r700: {
-    glb: 'sniper_r700', name: 'R700 ボルト狩猟銃', short: 'R700', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 9000, rarity: 'common',
+    glb: 'sniper_r700', retired: true, name: 'R700 ボルト狩猟銃', short: 'R700', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 9000, rarity: 'common',
     caliber: '7.62', mag: 4, rpm: 50, modes: ['bolt'], cycle: 1.2, recoil: 2.2, spread: 0.0025, adsZoom: 1.5, ergo: 44, model: 'sniper',
     reloadTime: 3.2, sound: 'sniper', noMods: ['mag'],
     color: '#6a4a2c', desc: '木製ストックの.308ボルトアクション狩猟銃。照準器は付いていないので、スコープを載せると化ける。',
@@ -165,7 +165,7 @@ export const ITEMS = {
   },
   // .44 Magnum
   w_bhawk: {
-    glb: 'revolver_bhawk', name: 'ブラックホーク リボルバー', short: 'Blackhawk', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 9800, rarity: 'common',
+    glb: 'revolver_bhawk', retired: true, name: 'ブラックホーク リボルバー', short: 'Blackhawk', type: 'weapon', slot: 'secondary', cls: 'pistol', w: 2, h: 1, price: 9800, rarity: 'common',
     caliber: '11m', mag: 6, rpm: 110, modes: ['semi'], recoil: 2.7, spread: 0.008, adsZoom: 1.3, ergo: 64, model: 'revolver',
     reloadTime: 4.0, noMods: ['mag', 'stock'], sound: 'magnum', casing: false,
     color: '#3f4246', desc: '西部劇さながらのシングルアクション・リボルバー。撃つたびに撃鉄を起こすので遅いが、.44の一撃は重い。',
@@ -328,7 +328,6 @@ export const ITEMS = {
   a_762m: { name: '7.62mm 鋼芯徹甲弾「金剛」', short: '762 M', type: 'ammo', rarity: 'epic', caliber: '7.62', w: 1, h: 1, stack: 60, price: 1600, dmg: 68, pen: 64, minLv: 25, mark: 'ap2', tag: '最高貫通', botW: 0.25, color: '#a873e0', desc: '超硬合金芯の7.62mm徹甲弾。最高クラスの防具にも有効。' },
   a_11hp: { name: '.44マグナム HP「牡丹」', short: '.44 HP', type: 'ammo', rarity: 'common', caliber: '11m', w: 1, h: 1, stack: 60, price: 110, dmg: 112, pen: 12, bleed: 0.65, mark: 'hp', tag: '出血↑', botW: 1, color: '#ecebe3', desc: '大きく開くマグナム用ホローポイント。素肌への一撃は致命的だが、装甲には弾かれる。' },
   a_11sc: { name: '.44マグナム 硬芯弾「鉄槌」', short: '.44 SC', type: 'ammo', rarity: 'epic', caliber: '11m', w: 1, h: 1, stack: 60, price: 1200, dmg: 74, pen: 50, minLv: 15, mark: 'ap2', tag: '高貫通', botW: 0.3, color: '#a873e0', desc: '硬芯を仕込んだマグナム弾。拳銃弾とは思えない貫通力を持つ。' },
-  a_84sp: { name: '.338ラプア SP「獅子」', short: '.338 SP', type: 'ammo', rarity: 'common', caliber: '8.4', w: 1, h: 1, stack: 60, price: 420, dmg: 168, pen: 30, bleed: 0.6, mark: 'sp', tag: '出血↑', botW: 1, color: '#ecebe3', desc: '大型獣用のソフトポイント弾。非装甲部位への一撃はほぼ確実に致命傷。' },
   a_84hyb: { name: '.338ラプア Hybrid「神威」', short: '.338 Hybrid', type: 'ammo', caliber: '8.4', w: 1, h: 1, stack: 60, price: 9800, dmg: 150, pen: 80, minLv: 30, rarity: 'legendary', mark: 'ap2', tag: '最高ランク', botW: 0.1, color: '#f0782e', desc: '6.8x51mm Hybridと同じ鋼・真鍮の複合薬莢を.338に採用した超高圧弾。.338ラプア最強の弾薬で、最高等級の防具も一撃で撃ち抜く。' },
   a_84tr: { name: '.338ラプア 曳光弾「彗星」', short: '.338 TR', type: 'ammo', rarity: 'rare', caliber: '8.4', w: 1, h: 1, stack: 60, price: 2000, dmg: 130, pen: 53, tracer: true, mark: 'tracer', tracerRGB: [0.45, 1.0, 0.3], tag: '曳光', botW: 0.8, color: '#4f93d8', desc: '緑色に光る狙撃用曳光弾。遠距離での着弾修正が容易になる。' },
   a_12fl: { name: '12ゲージ フレシェット「針雨」', short: '12 Flech', type: 'ammo', rarity: 'rare', caliber: '12g', w: 1, h: 1, stack: 60, price: 480, dmg: 22, pen: 26, pellets: 8, mark: 'fl', tag: '対軽装甲', botW: 0.7, color: '#4f93d8', desc: '8本の鋼鉄ダーツを撃ち出す。軽装甲を貫くが、1本あたりの威力は低い。' },
@@ -564,7 +563,7 @@ export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon:
 
 // Loot tables: [itemId, weight, [minCount, maxCount]?]
 /** Retired ammo ids -> kept id (same caliber, nearest tier). Applied on item creation and save load. */
-export const AMMO_ALIAS = { a_9hp: 'a_9fmj', a_556sp: 'a_556fmj', a_762sub: 'a_762fmj', a_84m: 'a_84tr', a_12bird: 'a_12buck' };
+export const AMMO_ALIAS = { a_9hp: 'a_9fmj', a_556sp: 'a_556fmj', a_762sub: 'a_762fmj', a_84m: 'a_84tr', a_12bird: 'a_12buck', a_84sp: 'a_84fmj' };
 export const normId = (id) => AMMO_ALIAS[id] || id;
 /** Deep-rewrite retired ammo ids found in string values of a loaded save (in place). */
 export function migrateAmmoIds(o) {
@@ -577,7 +576,7 @@ export const LOOT_TABLES = {
   crate: { name: '木箱', gw: 4, gh: 4, rolls: [2, 5], items: [['rig_belt', 2], ['l_bolts', 10], ['l_wire', 8], ['l_fuse', 8], ['l_tape', 6], ['l_tools', 4], ['l_fuel', 2], ['l_battery', 2], ['a_9fmj', 6, [15, 40]], ['a_556fmj', 5, [15, 40]], ['a_12buck', 4, [6, 14]], ['a_11jsp', 1, [6, 12]], ['m_band', 4], ['a_9fmj', 3, [10, 30]], ['a_12buck', 4, [6, 16]], ['a_556fmj', 2, [10, 30]], ['a_762sp', 1, [6, 20]], ['rig_harness', 1.5], ['bp_waist', 1.5], ['bp_roll', 0.8], ['ar_inner', 0.8], ['l_pliers', 4], ['l_plug', 4], ['l_cord', 4], ['l_drill', 2], ['l_motor', 1.5], ['l_tube', 1.5], ['l_candle', 3]] },
   toolbox: { name: '工具箱', gw: 3, gh: 3, rolls: [1, 4], items: [['rk_armor', 1.2], ['rk_helmet', 1.5], ['md_vgrip', 2], ['md_brake', 1], ['md_pg_std', 1], ['md_fg_basic', 1], ['md_flash', 1], ['md_hstop', 1], ['md_light', 1], ['l_bolts', 10], ['l_wire', 8], ['l_fuse', 8], ['l_tape', 8], ['l_tools', 5], ['l_circuit', 3], ['l_pliers', 4], ['l_plug', 3], ['l_drill', 2.5], ['l_motor', 1.5]] },
   medcase: { name: '医療ケース', gw: 3, gh: 3, rolls: [2, 5], items: [['m_surg2', 0.35], ['m_kit2', 1.2], ['m_band', 10], ['m_kit', 6], ['m_pain', 6], ['m_surg', 2], ['l_scanner', 1], ['m_gel', 5], ['m_stim', 2], ['m_clear', 4], ['m_stim2', 0.6], ['m_clear2', 0.4], ['m_light', 0.45], ['l_ampoule', 1.5], ['l_defib', 0.5], ['l_vaccine', 0.12], ['l_soap', 2]] },
-  weaponbox: { name: '武器ケース', gw: 5, gh: 3, rolls: [1, 4], items: [['md_reddot', 3], ['md_holo', 2], ['md_4x', 1], ['md_lpvo6', 0.25], ['md_prism', 2], ['md_comp', 2], ['md_flash', 3], ['md_stubby', 2], ['md_hstop', 2], ['md_fg_basic', 2], ['md_pg_std', 2], ['md_pg_ergo', 1], ['md_pg_cqb', 0.8], ['md_stk_fold', 0.8], ['md_stk_cqb', 0.8], ['md_stk_skel', 0.5], ['md_fg_half', 0.4], ['md_stk_adj', 2], ['md_stk_fixed', 1], ['md_stk_pistol', 1], ['md_laser', 2], ['md_light', 3], ['md_vgrip', 3], ['md_brake', 2], ['md_supp9', 1], ['md_mag9p', 2], ['md_mag9s', 1], ['md_tube', 2], ['br_kr556_s', 0.4], ['br_vk5_s', 0.4], ['br_px9_s', 0.4], ['br_s12_s', 0.3], ['br_kr556_l', 0.2], ['br_vk5_l', 0.2], ['br_mr762_s', 0.2], ['br_sa12_s', 0.2], ['br_rx9_s', 0.2], ['w_px9', 4], ['w_vk5', 3], ['w_s12', 3], ['w_kr556', 2], ['w_mr762', 1], ['w_rv11', 2], ['w_rx9', 2], ['w_sa12', 2], ['w_br762', 1], ['a_11jsp', 3, [6, 18]], ['a_9ap', 4, [10, 30]], ['a_556fmj', 5, [20, 50]], ['a_556ap', 2, [10, 30]], ['a_762fmj', 3, [10, 30]], ['a_762ap', 1, [5, 20]], ['a_12slug', 3, [5, 15]], ['t_frag', 3], ['t_flash', 2], ['t_smoke', 2], ['t_knife', 3, [2, 4]], ['a_9sub', 2, [10, 30]], ['a_9fmj', 2, [10, 30]], ['a_556tr', 2, [15, 40]], ['a_762fmj', 1.5, [10, 24]], ['a_11hp', 1.5, [6, 18]], ['a_12fl', 2, [5, 14]], ['a_12sabot', 0.8, [4, 10]], ['a_9ss', 0.8, [10, 30]], ['a_84sp', 0.6, [5, 12]], ['rig_panel', 1], ['rig_raider', 0.4], ['ar_patrol', 0.8]] },
+  weaponbox: { name: '武器ケース', gw: 5, gh: 3, rolls: [1, 4], items: [['md_reddot', 3], ['md_holo', 2], ['md_4x', 1], ['md_lpvo6', 0.25], ['md_prism', 2], ['md_comp', 2], ['md_flash', 3], ['md_stubby', 2], ['md_hstop', 2], ['md_fg_basic', 2], ['md_pg_std', 2], ['md_pg_ergo', 1], ['md_pg_cqb', 0.8], ['md_stk_fold', 0.8], ['md_stk_cqb', 0.8], ['md_stk_skel', 0.5], ['md_fg_half', 0.4], ['md_stk_adj', 2], ['md_stk_fixed', 1], ['md_stk_pistol', 1], ['md_laser', 2], ['md_light', 3], ['md_vgrip', 3], ['md_brake', 2], ['md_supp9', 1], ['md_mag9p', 2], ['md_mag9s', 1], ['md_tube', 2], ['br_kr556_s', 0.4], ['br_vk5_s', 0.4], ['br_px9_s', 0.4], ['br_s12_s', 0.3], ['br_kr556_l', 0.2], ['br_vk5_l', 0.2], ['br_mr762_s', 0.2], ['br_sa12_s', 0.2], ['br_rx9_s', 0.2], ['w_px9', 4], ['w_vk5', 3], ['w_s12', 3], ['w_kr556', 2], ['w_mr762', 1], ['w_rv11', 2], ['w_rx9', 2], ['w_sa12', 2], ['w_br762', 1], ['a_11jsp', 3, [6, 18]], ['a_9ap', 4, [10, 30]], ['a_556fmj', 5, [20, 50]], ['a_556ap', 2, [10, 30]], ['a_762fmj', 3, [10, 30]], ['a_762ap', 1, [5, 20]], ['a_12slug', 3, [5, 15]], ['t_frag', 3], ['t_flash', 2], ['t_smoke', 2], ['t_knife', 3, [2, 4]], ['a_9sub', 2, [10, 30]], ['a_9fmj', 2, [10, 30]], ['a_556tr', 2, [15, 40]], ['a_762fmj', 1.5, [10, 24]], ['a_11hp', 1.5, [6, 18]], ['a_12fl', 2, [5, 14]], ['a_12sabot', 0.8, [4, 10]], ['a_9ss', 0.8, [10, 30]], ['rig_panel', 1], ['rig_raider', 0.4], ['ar_patrol', 0.8]] },
   jacket: { name: '上着', gw: 2, gh: 2, rolls: [0, 3], items: [['cash', 6, [800, 9000]], ['l_cig', 2], ['m_band', 3], ['l_chain', 1], ['a_9fmj', 3, [5, 20]], ['m_pain', 2], ['a_9fmj', 1, [5, 15]], ['a_12buck', 1, [4, 10]], ['m_gel', 1.5], ['m_stim', 0.3], ['l_matches', 3], ['l_lighter', 0.8], ['l_powerbank', 1], ['l_ring', 0.3], ['l_rolex', 0.08]] },
   safe: { name: '金庫', gw: 3, gh: 3, rolls: [2, 5], redBox: { kimitsu: 0.13, gokuhi: 0.19 }, items: [['cash', 10, [8000, 60000]], ['l_watch', 3], ['l_chain', 4], ['l_docs', 3], ['l_hdd', 2], ['l_scroll', 0.35], ['l_gpu', 0.22], ['l_paint', 0.1], ['l_statue', 0.07], ['l_diamond', 0.05], ['l_ring', 2.5], ['l_rolex', 1.2], ['l_goldbar', 0.6], ['l_coins', 0.2], ['l_ledger', 1.5], ['l_lighter', 1.5], ['l_egg', 0.03]] },   // orange (legendary) ≈ 10% per safe
   computer: { name: 'PC本体', gw: 2, gh: 3, rolls: [1, 3], items: [['l_circuit', 10], ['l_hdd', 4], ['l_fuse', 6], ['l_gpu', 0.5], ['l_ram', 6], ['l_ssd', 3], ['l_tube', 2], ['l_chip', 0.25], ['l_laptop', 0.6]] },

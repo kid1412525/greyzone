@@ -15,7 +15,7 @@ import { scavNeutral, scavProvoke } from './scav.js';   // scavenger raid mode: 
 export const KINDS = {
   drifter: {
     name: '流民', faction: 'scav', hp: 1, aim: 0.055, react: [0.5, 1.0], view: 38, color: 0x5d5448, pants: 0x3b3a36, head: 0x8a6c55,
-    weapons: [['w_px9', 3], ['w_vk5', 3], ['w_s12', 3], ['w_kr556', 1], ['w_rv11', 2], ['w_rx9', 2], ['w_g17', 3], ['w_mini14', 2], ['w_dbl', 3], ['w_r700', 1.5], ['w_bhawk', 2], ['w_sav110', 0.6], ['w_g36c', 1], ['w_deagle', 0.8], ['w_m1a', 0.6], ['w_t5000', 0.3]], armor: [[null, 6], ['ar_soft', 3], ['ar_inner', 2], ['ar_patrol', 1], ['ar_plate', 1], ['ar_police', 0.5]], helmet: [[null, 6], ['hm_bump', 3], ['hm_cap', 2]],
+    weapons: [['w_px9', 6], ['w_vk5', 4], ['w_s12', 6], ['w_kr556', 1], ['w_rv11', 3.5], ['w_rx9', 3], ['w_sav110', 1.6], ['w_g36c', 2], ['w_deagle', 1.2], ['w_m1a', 1], ['w_t5000', 0.5]], armor: [[null, 6], ['ar_soft', 3], ['ar_inner', 2], ['ar_patrol', 1], ['ar_plate', 1], ['ar_police', 0.5]], helmet: [[null, 6], ['hm_bump', 3], ['hm_cap', 2]],
     hat: 'beanie', burst: [1, 3], courage: 0.4,
   },
   mercenary: {

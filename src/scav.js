@@ -142,7 +142,7 @@ const has = (id) => !!ITEMS[id];
 /** Random cheap kit. Returns { equip:{slot:item}, pockets: Grid }. */
 export function makeScavKit(karma = 0) {
   const good = karma >= 4;
-  const weapons = [['w_px9', 5], ['w_s12', 4], ['w_vk5', 2.5], ['w_rx9', 1], ['w_rv11', 0.6], ['w_kr556', good ? 1.2 : 0.2], ['w_g17', 4], ['w_dbl', 3], ['w_mini14', 2], ['w_bhawk', 1.5], ['w_r700', 1], ['w_sav110', 0.4], ['w_g36c', good ? 1 : 0.2]].filter((e) => has(e[0]));
+  const weapons = [['w_px9', 9], ['w_s12', 7], ['w_vk5', 3.5], ['w_rx9', 2], ['w_rv11', 1.5], ['w_kr556', good ? 1.2 : 0.2], ['w_sav110', 1.2], ['w_g36c', good ? 1 : 0.2]].filter((e) => has(e[0]));
   const equip = {};
   const pockets = new Grid(5, 1);
   const wid = wpick(weapons), wd = ITEMS[wid];

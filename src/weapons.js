@@ -803,8 +803,16 @@ function mountBarrel(G, k, mods, M, m0) {
     const dz = (p.z - root) * (f - 1);              // p.z < root: negative dz = longer
     if (glb && nat > 0) {                            // replace the built-in barrel + muzzle device with the mod barrel
       const L = Math.abs(p.z - root) * f;
-      const back = 0.1;                              // start inside the handguard / receiver so no gap shows where the built-in barrel's rear was
-      glb.position.copy(G.barrel.position); glb.position.z += back; glb.scale.z = (L + back) / nat;
+      // run the mod barrel over the built-in barrel's full length (its mesh reaches back into the handguard /
+      // receiver past the pivot) so nothing vanishes behind the handguard and its vents don't turn see-through;
+      // match the built-in barrel's thickness (mod GLB radius ≈ 0.0135) so thin / thick guns keep their look
+      g.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(G.barrel).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());
+      const rear = Math.max(root + 0.02, Math.min(bb.max.z, root + 0.5));
+      const r0 = Math.min(bb.max.y - bb.min.y, bb.max.x - bb.min.x) / 2;
+      const rs = r0 > 0.003 ? THREE.MathUtils.clamp(r0 / 0.0135 * (match ? 1.08 : 1), 0.5, 1.4) : 1;
+      glb.position.set(G.barrel.position.x, (bb.max.y + bb.min.y) / 2, rear);
+      glb.scale.set(rs, rs, (L + rear - root) / nat);
       g.add(glb);
       G.barrel.visible = false; if (G.mdev) G.mdev.visible = false;
       p.set(G.barrel.position.x, G.barrel.position.y, root - L);
@@ -1042,7 +1050,7 @@ function mountModMeshes(G, k, item) {
     anchors.sight.set(0, G.sightY, sz);
   }
   mountBarrel(G, k, mods, M, m0); anchors.muzzle.copy(m0);
-  anchors.barrel = G.barrelMod ? new THREE.Vector3(m0.x, m0.y, (G.barrelMod.position.z - (G.barrel ? 0.1 : 0) + m0.z) / 2) : G.barrel ? new THREE.Vector3(m0.x, m0.y, (G.barrel.position.z + (G.mdev ? G.mdev.position.z : m0.z)) / 2) : m0.clone().add(new THREE.Vector3(0, 0, 0.08));
+  anchors.barrel = G.barrelMod ? new THREE.Vector3(m0.x, m0.y, (Math.min(G.barrelMod.position.z, G.barrel ? G.barrel.position.z : G.barrelMod.position.z) + m0.z) / 2) : G.barrel ? new THREE.Vector3(m0.x, m0.y, (G.barrel.position.z + (G.mdev ? G.mdev.position.z : m0.z)) / 2) : m0.clone().add(new THREE.Vector3(0, 0, 0.08));
   const muz = mods.muzzle && ITEMS[mods.muzzle.id];
   if (muz) {
     const p = G.muzzle.position;
