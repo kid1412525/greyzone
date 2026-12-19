@@ -54,6 +54,7 @@ class Voice {
     this.killing = false;
     this.timer = 0;
     this.onDone = null;
+    this.nyq = Math.min(22000, this.ctx.sampleRate / 2 - 50);   // bakes run at 16–32 kHz: keep frequencies under Nyquist
     this.out = this.gain(1);
   }
   track(n) { this.nodes.push(n); return n; }
@@ -62,7 +63,7 @@ class Voice {
   gain(v = 1) { const g = this.ctx.createGain(); g.gain.value = v; return this.track(g); }
   filter(type, f, q = 0.707) {
     const b = this.ctx.createBiquadFilter();
-    b.type = type; b.frequency.value = clamp(f, 10, 22000); b.Q.value = q;
+    b.type = type; b.frequency.value = clamp(f, 10, this.nyq); b.Q.value = q;
     return this.track(b);
   }
   delay(sec) { const d = this.ctx.createDelay(2); d.delayTime.value = clamp(sec, 0, 1.99); return this.track(d); }
@@ -74,7 +75,7 @@ class Voice {
   stereo(p) { return this.track(this.e._stereo(p)); }
   osc(type, f, t0, t1) {
     const o = this.ctx.createOscillator();
-    o.type = type; o.frequency.value = clamp(f, 0.01, 20000);
+    o.type = type; o.frequency.value = clamp(f, 0.01, this.nyq);
     o.start(t0); o.stop(t1 + 0.02);
     this.srcs.push(o); this.extend(t1);
     return this.track(o);
@@ -99,8 +100,8 @@ class Voice {
     const src = this.noise(t, end, rate);
     const fl = this.filter(type, f, q);
     if (f2) {
-      fl.frequency.setValueAtTime(clamp(f, 10, 22000), t);
-      fl.frequency.exponentialRampToValueAtTime(clamp(f2, 10, 22000), t + (sweep || a + hold + d));
+      fl.frequency.setValueAtTime(clamp(f, 10, this.nyq), t);
+      fl.frequency.exponentialRampToValueAtTime(clamp(f2, 10, this.nyq), t + (sweep || a + hold + d));
     }
     this.chain(src, fl, this.envGain(t, g, a, d, hold), dest);
     return end;
@@ -112,8 +113,8 @@ class Voice {
     const osc = this.osc(type, f, t, end);
     if (detune) osc.detune.value = detune;
     if (f2) {
-      osc.frequency.setValueAtTime(clamp(f, 0.01, 20000), t);
-      osc.frequency.exponentialRampToValueAtTime(clamp(f2, 0.01, 20000), t + (sweep || a + hold + d));
+      osc.frequency.setValueAtTime(clamp(f, 0.01, this.nyq), t);
+      osc.frequency.exponentialRampToValueAtTime(clamp(f2, 0.01, this.nyq), t + (sweep || a + hold + d));
     }
     this.chain(osc, this.envGain(t, g, a, d, hold), dest);
     return end;
@@ -139,7 +140,7 @@ class Voice {
     let tt = t;
     while (tt < t + dur) {
       const d = rand(dmin, dmax);
-      F.setValueAtTime(clamp(f * (1 + (Math.random() * 2 - 1) * fvar), 40, 20000), tt);
+      F.setValueAtTime(clamp(f * (1 + (Math.random() * 2 - 1) * fvar), 40, this.nyq), tt);
       P.setValueAtTime(EPS, tt);
       P.linearRampToValueAtTime(Math.max(g * rand(0.3, 1), EPS * 2), tt + a);
       P.exponentialRampToValueAtTime(EPS, tt + a + d);
@@ -1104,6 +1105,193 @@ const SFX = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Builders for baked sounds (AudioEngine._render renders each once into a buffer; the same builder is the
+// live fallback while a bake is pending or when OfflineAudioContext is missing).
+// ---------------------------------------------------------------------------
+function lfoV(v, t, dur, f, depth, param, type = 'sine') {
+  const o = v.osc(type, f, t, t + dur), g = v.gain(depth);
+  o.connect(g); g.connect(param);
+}
+
+// Gunshot core (transient + body + blast + rumble + action + brass). far / d pick the distance band.
+function gunCore(v, t, G, sup, own, far, d) {
+  const pv = vary(0.035);
+  const pre = v.gain(1), sh = v.shaper(G.drive);
+  v.chain(pre, sh, v.out);
+  const crackW = G.crack * (own ? 1 : 1 - far * 0.85);
+  // 1. sharp transient
+  v.nb(t, { type: 'highpass', f: G.crackF * pv, q: 0.7, a: 0.0004, d: G.crackDur, g: crackW, dest: pre });
+  v.tone(t, { type: 'square', f: G.crackF * 0.45 * pv, f2: G.crackF * 0.2, a: 0.0003, d: 0.006, g: crackW * 0.35, dest: pre });
+  // 2. body thump with pitch drop
+  const bodyDur = G.bodyDur * (1 + far * 0.8);
+  v.tone(t, { f: G.body[0] * pv, f2: G.body[1] * pv, sweep: bodyDur * 0.7, a: 0.0015, d: bodyDur, g: G.bodyGain, dest: pre });
+  v.tone(t, { type: 'triangle', f: G.body[0] * 1.9 * pv, f2: G.body[1] * 1.5 * pv, sweep: bodyDur * 0.5, a: 0.001, d: bodyDur * 0.5, g: G.bodyGain * 0.35, dest: pre });
+  // 3. filtered noise blast
+  const blastDur = G.blastDur * (1 + far * 1.2);
+  v.nb(t, { type: 'lowpass', f: G.blastLP[0], f2: G.blastLP[1], sweep: blastDur, q: 0.9, a: 0.0008, d: blastDur, g: G.blastGain, dest: pre });
+  v.nb(t, { f: G.popF * pv, q: 1.2, a: 0.0005, d: blastDur * 0.4, g: G.blastGain * 0.6, dest: pre });
+  // suppressed: short gassy 'thwip' instead of the blast
+  if (sup) {
+    v.nb(t, { f: 1700 * pv, f2: 600, sweep: 0.05, q: 1.1, a: 0.001, d: 0.06, g: 0.55, dest: v.out });
+    v.nb(t, { type: 'highpass', f: 4200, a: 0.0005, d: 0.02, g: 0.18, dest: v.out });
+  }
+  // 4. low rumble / outdoor roll-off (clean)
+  const rumDur = G.tail * (own ? 1 : 1 + far * 1.5);
+  v.nb(t + 0.005, { type: 'lowpass', f: 420, f2: 90, sweep: rumDur, q: 0.6, a: 0.015, d: rumDur, g: G.rumble * (1 + far * 2), dest: v.out });
+  // 5. mechanical action (own gun or very close)
+  if (G.mech > 0 && (own || d < 12)) {
+    const mw = G.mech * (own ? 1 : 0.4 * (1 - d / 12));
+    const tm = t + G.mechDelay;
+    v.click(tm, G.mechF * pv, 0.28 * mw, 0.014);
+    v.click(tm + G.mechGap, G.mechF * 1.25 * pv, 0.18 * mw, 0.01);
+    v.tone(tm, { f: G.mechF * 1.71, a: 0.001, d: 0.05, g: 0.03 * mw });
+  }
+  // brass hitting the ground
+  if (own && G.brass && Math.random() < 0.8) {
+    const tb = t + rand(0.35, 0.6);
+    for (let k = 0; k < 2; k++) v.tone(tb + k * rand(0.04, 0.09), { f: rand(4800, 6500), a: 0.0005, d: 0.06, g: 0.02 / (k + 1) });
+  }
+}
+
+// Supersonic crack of a distant bullet (arrives before the muzzle report).
+function supCrack(v, t, cw) {
+  v.nb(t, { type: 'highpass', f: 2500, q: 0.7, a: 0.0003, d: 0.012, g: cw, dest: v.out });
+  v.tone(t, { type: 'square', f: 1400, f2: 700, a: 0.0003, d: 0.008, g: cw * 0.3, dest: v.out });
+}
+
+// One lub-dub at intensity i.
+function hbBeat(v, t, i) {
+  v.tone(t, { f: 58, f2: 38, a: 0.008, d: 0.16, g: 0.7 });
+  v.nb(t, { type: 'lowpass', f: 160, a: 0.005, d: 0.08, g: 0.25 });
+  const t2 = t + 0.24 - 0.06 * i;
+  v.tone(t2, { f: 50, f2: 34, a: 0.01, d: 0.2, g: 0.5 });
+  v.nb(t2, { type: 'lowpass', f: 140, a: 0.006, d: 0.09, g: 0.18 });
+}
+
+// Raid wind bed: two decorrelated stereo chains with slow gust LFOs, a whistle and a low rumble (stereo).
+function windBed(v, t, dur) {
+  const bus = v.gain(1); bus.connect(v.out);
+  [[-0.6, 0], [0.6, 1]].forEach(([pan, ph]) => {
+    const n = v.noise(t, t + dur, ph ? 0.83 : 1), bp = v.filter('bandpass', 450, 0.55), g = v.gain(0.11), sp = v.stereo(pan);
+    v.chain(n, bp, g, sp, bus);
+    lfoV(v, t, dur, 0.05 + ph * 0.013, 0.055, g.gain);
+    lfoV(v, t, dur, 0.13 + ph * 0.04, 0.03, g.gain);
+    lfoV(v, t, dur, 0.037 + ph * 0.011, 220, bp.frequency);
+  });
+  const nw = v.noise(t, t + dur, 1.17), bw = v.filter('bandpass', 1500, 6), gw = v.gain(0.014);
+  v.chain(nw, bw, gw, bus);
+  lfoV(v, t, dur, 0.08, 0.012, gw.gain);
+  lfoV(v, t, dur, 0.031, 400, bw.frequency);
+  const nr = v.noise(t, t + dur, 0.4), lr = v.filter('lowpass', 140, 0.7), gr = v.gain(0.12);
+  v.chain(nr, lr, gr, v.out);
+}
+
+// Hideout bed: room tone + generator hum / buzz / chug.
+function hideoutBed(v, t, dur) {
+  const n1 = v.noise(t, t + dur, 0.5), f1 = v.filter('lowpass', 220, 0.7), g1 = v.gain(0.07);
+  v.chain(n1, f1, g1, v.out);
+  const n2 = v.noise(t, t + dur, 1), f2 = v.filter('bandpass', 900, 0.4), g2 = v.gain(0.005);
+  v.chain(n2, f2, g2, v.out);
+  const hum = v.gain(1); hum.connect(v.out);
+  for (const [type, f, g] of [['sine', 50, 0.045], ['sine', 100, 0.03], ['sine', 150, 0.008]]) {
+    const o = v.osc(type, f, t, t + dur), og = v.gain(g);
+    o.connect(og); og.connect(hum);
+    lfoV(v, t, dur, 0.2 + Math.random() * 0.1, 0.12 * (f / 50), o.frequency);
+  }
+  const saw = v.osc('sawtooth', 50, t, t + dur), sl = v.filter('lowpass', 320, 3), sg = v.gain(0.012);
+  v.chain(saw, sl, sg, hum);
+  lfoV(v, t, dur, 0.6, 0.15, hum.gain);
+  const nc = v.noise(t, t + dur, 0.7), bc = v.filter('bandpass', 160, 2), chug = v.gain(0.025);
+  v.chain(nc, bc, chug, hum);
+  lfoV(v, t, dur, 12.5, 0.022, chug.gain);
+}
+
+// Combat drone bed (music level 1–2).
+function droneBed(v, t, dur) {
+  const lp = v.filter('lowpass', 180, 1), dg = v.gain(0.8);
+  v.chain(lp, dg, v.out);
+  for (const [type, f, g] of [['sine', 36.71, 0.09], ['sine', 36.71 * 1.004, 0.06], ['triangle', 55, 0.035], ['sawtooth', 73.42, 0.018]]) {
+    const o = v.osc(type, f, t, t + dur), og = v.gain(g);
+    o.connect(og); og.connect(lp);
+  }
+  lfoV(v, t, dur, 0.07, 0.25, dg.gain);
+  lfoV(v, t, dur, 0.03, 60, lp.frequency);
+  const n = v.noise(t, t + dur, 0.3), bp = v.filter('bandpass', 90, 1.5), ng = v.gain(0.04);
+  v.chain(n, bp, ng, v.out);
+}
+
+// Hideout music: one pad chord (11 s) / one melody note.
+function hmChord(v, t, notes, dur = 11) {
+  const lp = v.filter('lowpass', 400, 0.7);
+  lp.frequency.setValueAtTime(350, t);
+  lp.frequency.linearRampToValueAtTime(900, t + 4);
+  lp.frequency.linearRampToValueAtTime(400, t + dur);
+  lp.connect(v.out);
+  notes.forEach((m, k) => {
+    const g = k === 0 ? 0.045 : 0.026;
+    for (const det of [-7, 6]) {
+      const o = v.osc('sawtooth', mtof(m), t, t + dur);
+      o.detune.value = det + rand(-2, 2);
+      const eg = v.gain(0);
+      eg.gain.setValueAtTime(0, t);
+      eg.gain.linearRampToValueAtTime(g, t + 3.5);
+      eg.gain.setValueAtTime(g, t + dur - 4);
+      eg.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(eg); eg.connect(lp);
+    }
+  });
+  v.tone(t, { f: mtof(notes[0] - 12), a: 3, hold: 4, d: 3.5, g: 0.05 }); // sub
+}
+function hmNote(v, t, m) {
+  const lp = v.filter('lowpass', 2500, 0.7); lp.connect(v.out);
+  v.tone(t, { type: 'triangle', f: mtof(m), a: 0.004, d: 2.2, g: 0.045, dest: lp });
+  v.tone(t, { f: mtof(m + 12), a: 0.003, d: 0.8, g: 0.012, dest: lp });
+  if (Math.random() < 0.4) v.tone(t + 0.42, { type: 'triangle', f: mtof(m), a: 0.004, d: 1.5, g: 0.015, dest: lp });
+}
+
+// Combat percussion: one 16-step hit (`rev` = optional reverb send for the bell).
+const PERC = {
+  step: 60 / 98 / 4,
+  K: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+  T: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+  H: [2, 0, 1, 1, 2, 0, 1, 0, 2, 0, 1, 1, 2, 0, 1, 1],
+  BASS: [38, 38, 38, 41, 38, 38, 36, 38],
+};
+function percHit(v, s, bar, t, rev = null) {
+  const { K, T, H, BASS } = PERC;
+  const fill = bar % 4 === 3 && s >= 12;
+  if (K[s]) { v.tone(t, { f: 80, f2: 42, a: 0.002, d: 0.35, g: 0.22 }); v.nb(t, { type: 'lowpass', f: 300, a: 0.001, d: 0.05, g: 0.08 }); }
+  if (T[s] || fill) { const f = fill ? 150 - (s - 12) * 12 : 130; v.tone(t, { f, f2: f * 0.65, a: 0.002, d: 0.3, g: 0.1 }); }
+  if (H[s]) v.nb(t, { type: 'highpass', f: 7000, a: 0.001, d: 0.025, g: H[s] === 2 ? 0.04 : 0.022 });
+  if (s % 2 === 0 && bar % 4 !== 3) {
+    const lp = v.filter('lowpass', 220, 2); lp.connect(v.out);
+    v.tone(t, { type: 'sawtooth', f: mtof(BASS[s / 2]), a: 0.004, d: 0.18, g: 0.05, dest: lp });
+  }
+  if (s === 8 && bar % 2 === 1) {
+    if (rev) { const s2 = v.gain(0.6); s2.connect(rev); v.ring(t, rand(300, 420), [1, 2.76, 5.4], 0.015, 0.8, s2); }
+    v.ring(t, rand(300, 420), [1, 2.76, 5.4], 0.015, rev ? 0.8 : 1.4);
+  }
+}
+// Four bars (64 steps) of percussion: baked once and looped.
+function percBars(v, t) {
+  for (let n = 0; n < 64; n++) percHit(v, n % 16, Math.floor(n / 16), t + n * PERC.step);
+}
+
+function stingSynth(v, t) {
+  const lp = v.filter('lowpass', 500, 0.8);
+  lp.frequency.setValueAtTime(500, t);
+  lp.frequency.exponentialRampToValueAtTime(3000, t + 1.2);
+  lp.frequency.exponentialRampToValueAtTime(800, t + 4.5);
+  lp.connect(v.out);
+  for (const m of [50, 57, 62, 66, 76]) {
+    for (const det of [-8, 7]) v.tone(t, { type: 'sawtooth', f: mtof(m), detune: det, a: 0.9, hold: 1.2, d: 2.6, g: 0.035, dest: lp });
+  }
+  v.tone(t, { f: 70, f2: 36, a: 0.01, d: 1.2, g: 0.35 });
+  v.tone(t + 0.9, { f: mtof(86), a: 0.003, d: 2.2, g: 0.04 });
+  v.tone(t + 0.9, { f: mtof(86) * 2.76, a: 0.002, d: 0.8, g: 0.012 });
+}
+
 // settings categories for sfx() (gunshot() always goes to 'gun')
 const SFX_CAT = {
   footstep_concrete: 'step', footstep_dirt: 'step', footstep_metal: 'step', jump: 'step', land: 'step',
@@ -1134,6 +1322,10 @@ export class AudioEngine {
     this._curves = new Map();
     this._last = Object.create(null);
     this._warned = new Set();
+    this._bank = new Map();   // baked sounds: key -> { bufs, live, used, bytes, ready }
+    this._bakeQ = Promise.resolve();
+    this._bankBytes = 0;
+    this._useTick = 0;
   }
 
   // ---- lifecycle -------------------------------------------------------------
@@ -1165,6 +1357,7 @@ export class AudioEngine {
     this._safe(() => this._applyAmbience());
     this._safe(() => this._applyMusic(false));
     this._safe(() => this._applyHeartbeat());
+    setTimeout(() => this._safe(() => this._prewarm()), 400);
   }
 
   /** 軽量モード on/off. Voice caps / panning / reverb apply at once; the output buffer size on the next page load. */
@@ -1238,6 +1431,20 @@ export class AudioEngine {
       const slap = c.createGain(); slap.connect(this.slapIn);
       this.cat[k] = { out, rev, slap };
     }
+    // shared echo networks for other people's gunshots (near / far): one send per shot instead of 3–4 delay lines each
+    const mkEcho = (taps) => {
+      const inp = c.createGain();
+      for (const [dt, f, g, pan] of taps) {
+        const d = c.createDelay(3); d.delayTime.value = dt;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; lp.Q.value = 0.5;
+        const gg = c.createGain(); gg.gain.value = g;
+        const sp = this._stereo(pan);
+        inp.connect(d); d.connect(lp); lp.connect(gg); gg.connect(sp); sp.connect(this.cat.gun.out);
+      }
+      return inp;
+    };
+    this.echoNear = mkEcho([[0.2, 2400, 0.4, -0.6], [0.47, 1200, 0.235, 0.55], [0.73, 800, 0.167, -0.2]]);
+    this.echoFar = mkEcho([[0.37, 1000, 0.4, 0.5], [0.82, 500, 0.235, -0.6], [1.27, 330, 0.167, 0.3], [1.72, 250, 0.13, -0.3]]);
 
     const L = c.listener;
     if (L.upX) { L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
@@ -1481,8 +1688,9 @@ export class AudioEngine {
       const C = this.cat?.[SFX_CAT[name]];
       const bus = !pos && def.ui ? this.ui : C ? C.out : this.world;
       this._route(v, { pos, bus, rev: C ? C.rev : this.reverbIn, reverb: def.ui && !pos ? 0 : (def.reverb ?? 0.08), ref: def.ref ?? 3 });
-      const p = pitch * vary(def.vary ?? 0.05);
-      def.fn(v, now + 0.005, p);
+      const { e, bp } = this._sfxEntry(name, pitch);
+      if (e.bufs) this._playBuf(v, e.bufs[Math.floor(Math.random() * e.bufs.length)], now + 0.005, (pitch / bp) * vary((def.vary ?? 0.05) * 0.6));
+      else def.fn(v, now + 0.005, pitch * vary(def.vary ?? 0.05));
       v.finish();
     });
   }
@@ -1509,75 +1717,192 @@ export class AudioEngine {
         pos, bus: this.cat.gun.out, rev: this.cat.gun.rev, reverb: (own ? 0.16 : 0.22) * G.tail, ref: 12, lpBase: 20000, lpScale: 9, minLP: 160,
       });
       const t = now + 0.003 + delay;
-      const pv = vary(0.035);
+      // baked per (gun kind, suppressor, distance band): own / near (<12 m, action audible) / 0–3 by distance
+      const band = own ? 'o' : d < 12 ? 'n' : String(Math.round(far * 3));
+      const fq = own || d < 12 ? 0 : Math.round(far * 3) / 3, dq = own ? 0 : d < 12 ? 6 : 30;
+      const buf = this._sample(`g:${GUNS[kind] ? kind : 'rifle'}:${sup ? 1 : 0}:${band}`,
+        { n: 3, sr: fq > 0.3 ? 22050 : 32000, max: 6, build: (vv, tt) => gunCore(vv, tt, G, sup, own, fq, dq) });
+      if (buf) this._playBuf(v, buf, t, vary(0.03)); else gunCore(v, t, G, sup, own, far, d);
 
-      // core (distorted) layers: transient + body + blast
-      const pre = v.gain(1);
-      const sh = v.shaper(G.drive);
-      v.chain(pre, sh, v.out);
-      const crackW = G.crack * (own ? 1 : 1 - far * 0.85);
-      // 1. sharp transient
-      v.nb(t, { type: 'highpass', f: G.crackF * pv, q: 0.7, a: 0.0004, d: G.crackDur, g: crackW, dest: pre });
-      v.tone(t, { type: 'square', f: G.crackF * 0.45 * pv, f2: G.crackF * 0.2, a: 0.0003, d: 0.006, g: crackW * 0.35, dest: pre });
-      // 2. body thump with pitch drop
-      const bodyDur = G.bodyDur * (1 + far * 0.8);
-      v.tone(t, { f: G.body[0] * pv, f2: G.body[1] * pv, sweep: bodyDur * 0.7, a: 0.0015, d: bodyDur, g: G.bodyGain, dest: pre });
-      v.tone(t, { type: 'triangle', f: G.body[0] * 1.9 * pv, f2: G.body[1] * 1.5 * pv, sweep: bodyDur * 0.5, a: 0.001, d: bodyDur * 0.5, g: G.bodyGain * 0.35, dest: pre });
-      // 3. filtered noise blast
-      const blastDur = G.blastDur * (1 + far * 1.2);
-      v.nb(t, { type: 'lowpass', f: G.blastLP[0], f2: G.blastLP[1], sweep: blastDur, q: 0.9, a: 0.0008, d: blastDur, g: G.blastGain, dest: pre });
-      v.nb(t, { f: G.popF * pv, q: 1.2, a: 0.0005, d: blastDur * 0.4, g: G.blastGain * 0.6, dest: pre });
-
-      // suppressed: short gassy 'thwip' instead of the blast
-      if (sup) {
-        v.nb(t, { f: 1700 * pv, f2: 600, sweep: 0.05, q: 1.1, a: 0.001, d: 0.06, g: 0.55, dest: v.out });
-        v.nb(t, { type: 'highpass', f: 4200, a: 0.0005, d: 0.02, g: 0.18, dest: v.out });
-      }
-      // 4. low rumble / outdoor roll-off (clean)
-      const rumDur = G.tail * (own ? 1 : 1 + far * 1.5);
-      v.nb(t + 0.005, { type: 'lowpass', f: 420, f2: 90, sweep: rumDur, q: 0.6, a: 0.015, d: rumDur, g: G.rumble * (1 + far * 2), dest: v.out });
-
-      // 5. mechanical action (own gun or very close)
-      if (G.mech > 0 && (own || d < 12)) {
-        const mw = G.mech * (own ? 1 : 0.4 * (1 - d / 12));
-        const tm = t + G.mechDelay;
-        v.click(tm, G.mechF * pv, 0.28 * mw, 0.014);
-        v.click(tm + G.mechGap, G.mechF * 1.25 * pv, 0.18 * mw, 0.01);
-        v.tone(tm, { f: G.mechF * 1.71, a: 0.001, d: 0.05, g: 0.03 * mw });
-      }
-      // brass hitting the ground
-      if (own && G.brass && Math.random() < 0.8) {
-        const tb = t + rand(0.35, 0.6);
-        for (let k = 0; k < 2; k++) v.tone(tb + k * rand(0.04, 0.09), { f: rand(4800, 6500), a: 0.0005, d: 0.06, g: 0.02 / (k + 1) });
-      }
-
-      // 6. supersonic crack (arrives before the muzzle report at distance)
+      // supersonic crack (arrives before the muzzle report at distance)
       if (G.supersonic && !own && d > 20) {
         const tc = now + 0.003 + Math.min(d / 900, MAX_PROP_DELAY * 0.45);
         const cw = 0.6 * (1 - far * 0.5);
-        v.nb(tc, { type: 'highpass', f: 2500, q: 0.7, a: 0.0003, d: 0.012, g: cw, dest: v.out });
-        v.tone(tc, { type: 'square', f: 1400, f2: 700, a: 0.0003, d: 0.008, g: cw * 0.3, dest: v.out });
+        const cb = this._sample('g:crack', { n: 2, sr: 32000, build: (vv, tt) => supCrack(vv, tt, 1) });
+        if (cb) { const g = v.gain(cw); g.connect(v.out); this._playBuf(v, cb, tc, vary(0.04), g); } else supCrack(v, tc, cw);
       }
-
-      // 7. echoes
+      // echoes: own gun → slap-back bus; others → one shared echo network (near / far) instead of per-shot delay lines
       if (own) {
         const s = v.gain(0.55 * G.tail);
         v.out.connect(s); s.connect(this.cat.gun.slap);
-      } else {
-        const n = d > 150 ? 4 : 3;
+      } else if (r.lp) {
         const eg = Math.pow(r.att, 0.6) / Math.max(r.att, 1e-4); // echoes fall off slower than direct sound
-        for (let i = 0; i < n; i++) {
-          const dt = (0.1 + i * 0.17 + rand(0, 0.08)) * (1 + far * 2.2);
-          const dl = v.delay(dt);
-          const lp = v.filter('lowpass', (2400 / (1 + i)) * (1 - far * 0.6), 0.5);
-          const g = v.gain((0.4 / (1 + i * 0.7)) * eg * r.att);
-          const sp = v.stereo(rand(-0.8, 0.8));
-          v.chain(r.lp, dl, lp, g, sp, this.cat.gun.out);
-          v.extend(t + dt + rumDur * 0.6);
-        }
+        const s = v.gain(eg * r.att);
+        r.lp.connect(s); s.connect(far > 0.45 ? this.echoFar : this.echoNear);
       }
       v.finish(0.4);
     });
+  }
+
+  // ---- baked sample bank -------------------------------------------------------------
+  // 少ない音で工夫: every synthesized sound is rendered once (2–4 variants) by an OfflineAudioContext; later plays
+  // are a single buffer source with pitch / level jitter instead of a fresh graph of 10–40 oscillators, noise
+  // sources, filters and shapers. Until its bake lands a sound plays live (the same builder), so nothing is lost.
+  _fakeEng(off) {
+    return {
+      ctx: off, noiseBuf: this.noiseBuf, lite: this.lite, _curve: (k) => this._curve(k), _err: (e) => this._err(e), _removeVoice() {},
+      _stereo: (p) => { if (off.createStereoPanner) { const s = off.createStereoPanner(); s.pan.value = clamp(p, -1, 1); return s; } return off.createGain(); },
+    };
+  }
+
+  /** Render one variant. spec: { build(v, t, dur), sr, ch, max (one-shots: longer → null = stay live), loop (sec), wrap } */
+  async _render(spec) {
+    const OAC = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+    if (!OAC) return null;
+    const sr = spec.sr || 32000, ch = spec.ch || 1, T0 = 0.002;
+    let dur;
+    if (spec.loop) dur = spec.loop + (spec.wrap ? 1.5 : Math.min(3, spec.loop * 0.25));
+    else {
+      const probe = new Voice(this._fakeEng(new OAC(1, 128, sr)), 0, 'probe', true);
+      spec.build(probe, T0, 0);
+      if (probe.end > (spec.max || 4)) return null;
+      dur = Math.min(spec.max || 4, probe.end * 1.5 + 0.4);   // room for longer random variants; trimmed below
+    }
+    const off = new OAC(ch, Math.ceil(dur * sr), sr);
+    const v = new Voice(this._fakeEng(off), 0, 'bake', true);
+    v.out.connect(off.destination);
+    spec.build(v, T0, dur);
+    const buf = await off.startRendering();
+    return spec.loop ? this._loopify(buf, spec.loop, !!spec.wrap) : this._trim(buf);
+  }
+
+  // cut the silent tail (+ 5 ms fade)
+  _trim(buf) {
+    const ch = buf.numberOfChannels, sr = buf.sampleRate;
+    let last = 0;
+    for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = d.length - 1; i > last; i--) if (Math.abs(d[i]) > 2e-4) { last = i; break; } }
+    const n = Math.max(128, Math.min(buf.length, last + Math.ceil(sr * 0.01)));
+    const out = this.ctx.createBuffer(ch, n, sr), fade = Math.min(n, Math.ceil(sr * 0.005));
+    for (let c = 0; c < ch; c++) {
+      const o = out.getChannelData(c); o.set(buf.getChannelData(c).subarray(0, n));
+      for (let i = 0; i < fade; i++) o[n - 1 - i] *= i / fade;
+    }
+    return out;
+  }
+
+  // seamless loop of `sec`: the rendered overrun is cross-faded (beds) or added (wrap: rhythmic loops) into the head
+  _loopify(buf, sec, wrap) {
+    const ch = buf.numberOfChannels, sr = buf.sampleRate, L = Math.min(buf.length, Math.round(sec * sr)), X = Math.min(buf.length - L, L);
+    const out = this.ctx.createBuffer(ch, L, sr);
+    for (let c = 0; c < ch; c++) {
+      const s = buf.getChannelData(c), o = out.getChannelData(c);
+      o.set(s.subarray(0, L));
+      for (let i = 0; i < X; i++) {
+        if (wrap) o[i] += s[L + i];
+        else { const a = (i / X) * Math.PI / 2; o[i] = s[i] * Math.sin(a) + s[L + i] * Math.cos(a); }
+      }
+    }
+    return out;
+  }
+
+  _bankEntry(key, spec) {
+    let e = this._bank.get(key);
+    if (e) { e.used = ++this._useTick; return e; }
+    e = { bufs: null, live: false, used: ++this._useTick, bytes: 0, ready: null };
+    this._bank.set(key, e);
+    e.ready = this._bakeQ = this._bakeQ.then(async () => {
+      if (!this.ctx) { e.live = true; return; }
+      const out = [];
+      for (let i = 0; i < (spec.n || 3); i++) {
+        const b = await this._render(spec);
+        if (!b) { e.live = true; return; }
+        out.push(b);
+        await new Promise((res) => setTimeout(res, 2));   // let the main thread breathe between renders
+      }
+      e.bufs = out;
+      e.bytes = out.reduce((s, b) => s + b.length * b.numberOfChannels * 4, 0);
+      this._bankBytes += e.bytes;
+      this._evict(key);
+    }).catch((err) => { e.live = true; this._err(err); });
+    return e;
+  }
+
+  // keep the bank under ~48 MB: drop the least recently used sounds (they re-bake on demand)
+  _evict(keep) {
+    if (this._bankBytes <= 48e6) return;
+    const list = [...this._bank.entries()].filter(([k, e]) => e.bufs && k !== keep && !k.startsWith('bed:')).sort((a, b) => a[1].used - b[1].used);
+    for (const [k, e] of list) {
+      if (this._bankBytes <= 36e6) break;
+      this._bank.delete(k); this._bankBytes -= e.bytes;
+    }
+  }
+
+  /** A random baked variant of `key` (queues the bake on first use) or null → play the builder live. */
+  _sample(key, spec) {
+    const e = this._bankEntry(key, spec);
+    return e.bufs ? e.bufs[Math.floor(Math.random() * e.bufs.length)] : null;
+  }
+
+  _playBuf(v, buf, t, rate = 1, dest = v.out) {
+    const s = this.ctx.createBufferSource();
+    s.buffer = buf; s.playbackRate.value = clamp(rate, 0.25, 4);
+    s.connect(dest);
+    s.start(Math.max(t, this.ctx.currentTime));
+    v.srcs.push(s); v.track(s);
+    v.extend(t + buf.duration / s.playbackRate.value);
+    return s;
+  }
+
+  /** Play baked `key` into voice v at t (or build it live while the bake is pending). */
+  _baked(v, key, t, build, rate = 1, spec = {}) {
+    const b = this._sample(key, { n: 3, ...spec, build });
+    if (b) this._playBuf(v, b, t, rate); else build(v, t, 0);
+  }
+
+  /** Loop baked bed `key` into `dest` for layer L (live fallback: the builder runs for an hour). */
+  _loopInto(L, key, spec, dest = L.gain) {
+    const e = this._bankEntry(key, { n: 1, ...spec });
+    const go = () => {
+      if (!L.alive) return;
+      if (e.bufs) {
+        const s = this.ctx.createBufferSource();
+        s.buffer = e.bufs[0]; s.loop = true; s.connect(dest);
+        s.start(this.ctx.currentTime, Math.random() * e.bufs[0].duration);
+        L.srcs.push(s); L.track(s);
+      } else if (spec.fallback) spec.fallback();
+      else {
+        const v = new Voice(this, 1, 'bed', true);
+        v.out.connect(dest);
+        spec.build(v, this.ctx.currentTime + 0.02, 3600);
+        L.voices.add(v);
+      }
+    };
+    if (e.bufs || e.live) go(); else e.ready.then(() => this._safe(go));
+  }
+
+  /** Bake the steady sounds ahead of use (beds, music, every SFX at its normal pitch) in the background. */
+  _prewarm() {
+    this._bankEntry('bed:wind', this._bedSpec('wind'));
+    this._bankEntry('bed:hideout', this._bedSpec('hideout'));
+    this._bankEntry('bed:drone', this._bedSpec('drone'));
+    this._bankEntry('bed:perc', this._bedSpec('perc'));
+    for (const name of Object.keys(SFX).sort((a, b) => (SFX[a].prio ?? 2) - (SFX[b].prio ?? 2))) this._sfxEntry(name, 1);
+  }
+
+  _bedSpec(name) {
+    if (name === 'wind') return { n: 1, sr: 22050, ch: 2, loop: 24, build: (v, t, dur) => windBed(v, t, dur) };
+    if (name === 'hideout') return { n: 1, sr: 22050, loop: 12, build: (v, t, dur) => hideoutBed(v, t, dur) };
+    if (name === 'drone') return { n: 1, sr: 22050, loop: 30, build: (v, t, dur) => droneBed(v, t, dur) };
+    return { n: 1, sr: 32000, loop: 64 * PERC.step, wrap: true, build: (v, t) => percBars(v, t) };
+  }
+
+  // SFX bake slot: pitch quantized to 1/8 octave (the rest is playback rate)
+  _sfxEntry(name, pitch) {
+    const def = SFX[name], b = Math.round(Math.log2(pitch) * 8), bp = Math.pow(2, b / 8);
+    const e = this._bankEntry('s:' + name + ':' + b, {
+      n: def.prio === 0 ? 4 : 3, sr: def.sr || 32000, max: 4, build: (v, t) => def.fn(v, t, bp * vary(def.vary ?? 0.05)),
+    });
+    return { e, bp };
   }
 
   // ---- ambience ------------------------------------------------------------------
@@ -1622,45 +1947,33 @@ export class AudioEngine {
   _mkRaidAmb() {
     const c = this.ctx;
     const L = new Layer(this, this.ambBus, 3);
-    // wind: two decorrelated stereo chains, slow gust LFOs
+    // wind bed (baked 24 s stereo loop) under a live gust gain
     const windBus = L.gainNode(1);
     windBus.connect(L.gain);
-    [[-0.6, 0], [0.6, 1]].forEach(([pan, ph]) => {
-      const n = L.noise(ph ? 0.83 : 1);
-      const bp = L.filter('bandpass', 450, 0.55);
-      const g = L.gainNode(0.11);
-      const sp = L.stereo(pan);
-      n.connect(bp); bp.connect(g); g.connect(sp); sp.connect(windBus);
-      L.lfo(0.05 + ph * 0.013, 0.055, g.gain);
-      L.lfo(0.13 + ph * 0.04, 0.03, g.gain);
-      L.lfo(0.037 + ph * 0.011, 220, bp.frequency);
-    });
-    // whistle through gaps
-    const nw = L.noise(1.17), bw = L.filter('bandpass', 1500, 6), gw = L.gainNode(0.014);
-    nw.connect(bw); bw.connect(gw); gw.connect(windBus);
-    L.lfo(0.08, 0.012, gw.gain);
-    L.lfo(0.031, 400, bw.frequency);
-    // low rumble
-    const nr = L.noise(0.4), lr = L.filter('lowpass', 140, 0.7), gr = L.gainNode(0.12);
-    nr.connect(lr); lr.connect(gr); gr.connect(L.gain);
-    // gust swells
+    this._loopInto(L, 'bed:wind', this._bedSpec('wind'), windBus);
     L.every(6, 16, () => windBus.gain.setTargetAtTime(rand(0.6, 1.7), c.currentTime, rand(1, 3)), 4);
 
-    // crows / birds
+    // crows / birds (one baked caw, re-pitched per call)
     L.every(7, 22, () => {
       const v = L.voice({ pos: this._around(50, 140, rand(8, 20)), reverb: 0.3, ref: 15, gain: 0.8 });
       let t = c.currentTime + 0.05;
       const p = rand(0.85, 1.15);
-      for (let k = randi(1, 3); k > 0; k--) { this._caw(v, t, p * vary(0.03)); t += rand(0.35, 0.55); }
+      for (let k = randi(1, 3); k > 0; k--) {
+        const pk = p * vary(0.03);
+        this._baked(v, 'amb:caw', t, (vv, tt) => this._caw(vv, tt, 1), pk, { sr: 22050 });
+        t += rand(0.35, 0.55);
+      }
       v.finish();
     }, rand(3, 10));
 
     // metal creaks from structures
     L.every(10, 28, () => {
       const v = L.voice({ pos: this._around(15, 60, rand(2, 12)), reverb: 0.35, ref: 8, gain: 0.6 });
-      const t = c.currentTime + 0.05, dur = rand(0.8, 2.2);
-      creak(v, t, rand(0.6, 1.1), dur, true, 1.4);
-      if (Math.random() < 0.35) { v.click(t + dur, 1200, 0.12, 0.015); v.ring(t + dur, rand(150, 300), [1, 2.76, 5.4], 0.08, 0.9); }
+      this._baked(v, 'amb:creak', c.currentTime + 0.05, (vv, t) => {
+        const dur = rand(0.8, 2.2);
+        creak(vv, t, rand(0.6, 1.1), dur, true, 1.4);
+        if (Math.random() < 0.35) { vv.click(t + dur, 1200, 0.12, 0.015); vv.ring(t + dur, rand(150, 300), [1, 2.76, 5.4], 0.08, 0.9); }
+      }, vary(0.06), { n: 4, sr: 22050, max: 5 });
       v.finish();
     });
 
@@ -1691,26 +2004,9 @@ export class AudioEngine {
   _mkHideoutAmb() {
     const c = this.ctx;
     const L = new Layer(this, this.ambBus, 3);
-    // room tone
-    const n1 = L.noise(0.5), f1 = L.filter('lowpass', 220, 0.7), g1 = L.gainNode(0.07);
-    n1.connect(f1); f1.connect(g1); g1.connect(L.gain);
-    const n2 = L.noise(1), f2 = L.filter('bandpass', 900, 0.4), g2 = L.gainNode(0.005);
-    n2.connect(f2); f2.connect(g2); g2.connect(L.gain);
-    // generator hum 50/100/150 Hz + buzz + engine chug
-    const hum = L.gainNode(1), hp = L.stereo(0.35);
-    hum.connect(hp); hp.connect(L.gain);
-    for (const [type, f, g] of [['sine', 50, 0.045], ['sine', 100, 0.03], ['sine', 150, 0.008]]) {
-      const o = L.osc(type, f), og = L.gainNode(g);
-      o.connect(og); og.connect(hum);
-      L.lfo(0.2 + Math.random() * 0.1, 0.12 * (f / 50), o.frequency);
-    }
-    const saw = L.osc('sawtooth', 50), sl = L.filter('lowpass', 320, 3), sg = L.gainNode(0.012);
-    saw.connect(sl); sl.connect(sg); sg.connect(hum);
-    L.lfo(0.6, 0.15, hum.gain);
-    const nc = L.noise(0.7), bc = L.filter('bandpass', 160, 2), chug = L.gainNode(0.025);
-    nc.connect(bc); bc.connect(chug); chug.connect(hum);
-    L.lfo(12.5, 0.022, chug.gain);
-    // radio static
+    // room tone + generator (baked 12 s loop)
+    this._loopInto(L, 'bed:hideout', this._bedSpec('hideout'));
+    // radio static (live: its flicker is the point)
     const ns = L.noise(1.3), bs = L.filter('bandpass', 2300, 1), hs = L.filter('highpass', 800, 0.7), gs = L.gainNode(0.004), ps = L.stereo(-0.5);
     ns.connect(bs); bs.connect(hs); hs.connect(gs); gs.connect(ps); ps.connect(L.gain);
     L.interval(110, () => {
@@ -1720,18 +2016,21 @@ export class AudioEngine {
     // pipe clanks
     L.every(12, 35, () => {
       const v = L.voice({ pos: this._around(4, 14, rand(1, 3)), reverb: 0.4, ref: 4, gain: 0.7 });
-      const t = c.currentTime + 0.05, f0 = rand(180, 380);
-      v.click(t, 1500, 0.2, 0.01);
-      v.ring(t, f0, [1, 2.76, 5.4, 8.93], 0.12, 1.1);
-      if (Math.random() < 0.5) { v.click(t + 0.2, 1300, 0.12, 0.01); v.ring(t + 0.2, f0 * 1.05, [1, 2.76, 5.4], 0.06, 0.8); }
+      this._baked(v, 'amb:clank', c.currentTime + 0.05, (vv, t) => {
+        const f0 = rand(180, 380);
+        vv.click(t, 1500, 0.2, 0.01);
+        vv.ring(t, f0, [1, 2.76, 5.4, 8.93], 0.12, 1.1);
+        if (Math.random() < 0.5) { vv.click(t + 0.2, 1300, 0.12, 0.01); vv.ring(t + 0.2, f0 * 1.05, [1, 2.76, 5.4], 0.06, 0.8); }
+      }, vary(0.08), { n: 4 });
       v.finish();
     });
     // occasional radio squelch
     L.every(20, 50, () => {
       const v = L.voice({ reverb: 0.05, gain: 0.8 });
-      const t = c.currentTime + 0.05;
-      v.nb(t, { f: 1800, q: 1, a: 0.005, hold: 0.25, d: 0.05, g: 0.02 });
-      v.tone(t + 0.32, { f: 1050, a: 0.002, hold: 0.08, d: 0.02, g: 0.008 });
+      this._baked(v, 'amb:squelch', c.currentTime + 0.05, (vv, t) => {
+        vv.nb(t, { f: 1800, q: 1, a: 0.005, hold: 0.25, d: 0.05, g: 0.02 });
+        vv.tone(t + 0.32, { f: 1050, a: 0.002, hold: 0.08, d: 0.02, g: 0.008 });
+      }, 1, { n: 1 });
       v.finish();
     });
     return L;
@@ -1771,125 +2070,73 @@ export class AudioEngine {
     const scale = [62, 65, 67, 69, 72, 74, 77];
     let i = 0;
     const chord = () => {
-      const notes = prog[i++ % prog.length];
-      const t = c.currentTime + 0.05, dur = 11;
+      const k = i++ % prog.length, notes = prog[k];
       const v = L.voice({ reverb: 0.35 });
-      const lp = v.filter('lowpass', 400, 0.7);
-      lp.frequency.setValueAtTime(350, t);
-      lp.frequency.linearRampToValueAtTime(900, t + 4);
-      lp.frequency.linearRampToValueAtTime(400, t + dur);
-      lp.connect(v.out);
-      notes.forEach((m, k) => {
-        const g = k === 0 ? 0.045 : 0.026;
-        for (const det of [-7, 6]) {
-          const o = v.osc('sawtooth', mtof(m), t, t + dur);
-          o.detune.value = det + rand(-2, 2);
-          const eg = v.gain(0);
-          eg.gain.setValueAtTime(0, t);
-          eg.gain.linearRampToValueAtTime(g, t + 3.5);
-          eg.gain.setValueAtTime(g, t + dur - 4);
-          eg.gain.linearRampToValueAtTime(0, t + dur);
-          o.connect(eg); eg.connect(lp);
-        }
-      });
-      v.tone(t, { f: mtof(notes[0] - 12), a: 3, hold: 4, d: 3.5, g: 0.05 }); // sub
+      this._baked(v, 'mus:chord' + k, c.currentTime + 0.05, (vv, t) => hmChord(vv, t, notes), 1, { n: 1, sr: 22050, max: 12 });
       v.finish();
     };
     chord();
     L.every(8, 8, chord);
     L.every(1.4, 3.8, () => {
       if (Math.random() < 0.35) return;
-      const m = pick(scale), t = c.currentTime + 0.02;
+      const m = pick(scale);
       const v = L.voice({ reverb: 0.5 });
-      const lp = v.filter('lowpass', 2500, 0.7); lp.connect(v.out);
-      v.tone(t, { type: 'triangle', f: mtof(m), a: 0.004, d: 2.2, g: 0.045, dest: lp });
-      v.tone(t, { f: mtof(m + 12), a: 0.003, d: 0.8, g: 0.012, dest: lp });
-      if (Math.random() < 0.4) v.tone(t + 0.42, { type: 'triangle', f: mtof(m), a: 0.004, d: 1.5, g: 0.015, dest: lp });
+      this._baked(v, 'mus:note' + m, c.currentTime + 0.02, (vv, t) => hmNote(vv, t, m), 1, { n: 2, sr: 22050 });
       v.finish();
     }, 2);
   }
 
   _mkDrone(L) {
     const c = this.ctx;
-    const lp = L.filter('lowpass', 180, 1);
-    const dg = L.gainNode(0.8);
-    lp.connect(dg); dg.connect(L.gain);
-    for (const [type, f, g] of [['sine', 36.71, 0.09], ['sine', 36.71 * 1.004, 0.06], ['triangle', 55, 0.035], ['sawtooth', 73.42, 0.018]]) {
-      const o = L.osc(type, f), og = L.gainNode(g);
-      o.connect(og); og.connect(lp);
-    }
-    L.lfo(0.07, 0.25, dg.gain);
-    L.lfo(0.03, 60, lp.frequency);
-    const n = L.noise(0.3), bp = L.filter('bandpass', 90, 1.5), ng = L.gainNode(0.04);
-    n.connect(bp); bp.connect(ng); ng.connect(L.gain);
+    this._loopInto(L, 'bed:drone', this._bedSpec('drone'));
     // slow, irregular low pulses
     L.every(3.0, 3.4, () => {
       if (Math.random() < 0.2) return;
       const v = L.voice({ reverb: 0.2 });
-      const t = c.currentTime + 0.05;
-      v.tone(t, { f: 65, f2: 48, a: 0.02, d: 0.9, g: 0.09 });
-      v.nb(t, { type: 'lowpass', f: 180, a: 0.01, d: 0.3, g: 0.03 });
+      this._baked(v, 'mus:pulse', c.currentTime + 0.05, (vv, t) => {
+        vv.tone(t, { f: 65, f2: 48, a: 0.02, d: 0.9, g: 0.09 });
+        vv.nb(t, { type: 'lowpass', f: 180, a: 0.01, d: 0.3, g: 0.03 });
+      }, vary(0.03), { n: 2, sr: 16000 });
       v.finish();
     }, 1.5);
     // rare dissonant shimmer
     L.every(18, 35, () => {
       const v = L.voice({ reverb: 0.6 });
-      const t = c.currentTime + 0.05;
-      v.tone(t, { f: 1174.66, a: 3, hold: 1, d: 3, g: 0.006 });
-      v.tone(t + 0.5, { f: 1244.51, a: 3, hold: 0.5, d: 3, g: 0.005 });
+      this._baked(v, 'mus:shimmer', c.currentTime + 0.05, (vv, t) => {
+        vv.tone(t, { f: 1174.66, a: 3, hold: 1, d: 3, g: 0.006 });
+        vv.tone(t + 0.5, { f: 1244.51, a: 3, hold: 0.5, d: 3, g: 0.005 });
+      }, 1, { n: 1, sr: 22050, max: 9 });
       v.finish();
     });
   }
 
   _mkPerc(L) {
+    // four bars baked once and looped (was: a fresh voice every 16th note); reverb send follows the layer fade
+    const rs = L.gainNode(0.12); L.gain.connect(rs); rs.connect(this.musicRev);
+    this._loopInto(L, 'bed:perc', { ...this._bedSpec('perc'), fallback: () => this._percLive(L) });
+  }
+
+  // live percussion (no OfflineAudioContext)
+  _percLive(L) {
     const c = this.ctx;
-    const step = 60 / 98 / 4;
-    const K = [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0];
-    const T = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1];
-    const H = [2, 0, 1, 1, 2, 0, 1, 0, 2, 0, 1, 1, 2, 0, 1, 1];
-    const BASS = [38, 38, 38, 41, 38, 38, 36, 38];
     let next = c.currentTime + 0.1, n = 0;
-    const hit = (s, bar, t) => {
-      const fill = bar % 4 === 3 && s >= 12;
-      const v = L.voice({ reverb: 0.12 });
-      if (K[s]) { v.tone(t, { f: 80, f2: 42, a: 0.002, d: 0.35, g: 0.22 }); v.nb(t, { type: 'lowpass', f: 300, a: 0.001, d: 0.05, g: 0.08 }); }
-      if (T[s] || fill) { const f = fill ? 150 - (s - 12) * 12 : 130; v.tone(t, { f, f2: f * 0.65, a: 0.002, d: 0.3, g: 0.1 }); }
-      if (H[s]) v.nb(t, { type: 'highpass', f: 7000, a: 0.001, d: 0.025, g: H[s] === 2 ? 0.04 : 0.022 });
-      if (s % 2 === 0 && bar % 4 !== 3) {
-        const lp = v.filter('lowpass', 220, 2); lp.connect(v.out);
-        v.tone(t, { type: 'sawtooth', f: mtof(BASS[s / 2]), a: 0.004, d: 0.18, g: 0.05, dest: lp });
-      }
-      if (s === 8 && bar % 2 === 1) {
-        const s2 = v.gain(0.6); s2.connect(this.musicRev);
-        v.ring(t, rand(300, 420), [1, 2.76, 5.4], 0.015, 0.8, s2);
-        v.ring(t, rand(300, 420), [1, 2.76, 5.4], 0.015, 0.8);
-      }
-      v.finish();
-    };
     L.interval(50, () => {
       const now = c.currentTime;
       if (next < now - 0.2) next = now + 0.05;
-      while (next < now + 0.2) { hit(n % 16, Math.floor(n / 16), next); next += step; n++; }
+      while (next < now + 0.2) {
+        const v = L.voice({ reverb: 0.12 });
+        percHit(v, n % 16, Math.floor(n / 16), next, this.musicRev);
+        v.finish();
+        next += PERC.step; n++;
+      }
     });
   }
 
   _sting() {
-    const c = this.ctx;
     const v = new Voice(this, 9, 'sting', true);
     v.out.connect(this.musicBus);
     const s = v.gain(0.5); v.out.connect(s); s.connect(this.musicRev);
-    const t = c.currentTime + 0.05;
-    const lp = v.filter('lowpass', 500, 0.8);
-    lp.frequency.setValueAtTime(500, t);
-    lp.frequency.exponentialRampToValueAtTime(3000, t + 1.2);
-    lp.frequency.exponentialRampToValueAtTime(800, t + 4.5);
-    lp.connect(v.out);
-    for (const m of [50, 57, 62, 66, 76]) {
-      for (const det of [-8, 7]) v.tone(t, { type: 'sawtooth', f: mtof(m), detune: det, a: 0.9, hold: 1.2, d: 2.6, g: 0.035, dest: lp });
-    }
-    v.tone(t, { f: 70, f2: 36, a: 0.01, d: 1.2, g: 0.35 });
-    v.tone(t + 0.9, { f: mtof(86), a: 0.003, d: 2.2, g: 0.04 });
-    v.tone(t + 0.9, { f: mtof(86) * 2.76, a: 0.002, d: 0.8, g: 0.012 });
+    this._baked(v, 'mus:sting', this.ctx.currentTime + 0.05, (vv, t) => stingSynth(vv, t), 1, { n: 1, sr: 32000, max: 6 });
     v.finish();
   }
 
@@ -1920,11 +2167,8 @@ export class AudioEngine {
     const v = new Voice(this, 9, 'heartbeat', true);
     v.out.gain.value = 0.25 + 0.75 * i;
     v.out.connect(this.direct);
-    v.tone(t, { f: 58, f2: 38, a: 0.008, d: 0.16, g: 0.7 });
-    v.nb(t, { type: 'lowpass', f: 160, a: 0.005, d: 0.08, g: 0.25 });
-    const t2 = t + 0.24 - 0.06 * i;
-    v.tone(t2, { f: 50, f2: 34, a: 0.01, d: 0.2, g: 0.5 });
-    v.nb(t2, { type: 'lowpass', f: 140, a: 0.006, d: 0.09, g: 0.18 });
+    const ib = Math.round(i * 4) / 4;
+    this._baked(v, 'hb:' + ib, t, (vv, tt) => hbBeat(vv, tt, ib), vary(0.02), { n: 2, sr: 16000 });
     v.finish();
     this._hbNext = t + period;
   }
