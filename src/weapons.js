@@ -762,6 +762,7 @@ function dressArms(vm) {
     const pg = G.pgrip ? G.pgrip.position : new THREE.Vector3(0, PGRIP_AT[k]?.[0] ?? 0.012, PGRIP_AT[k]?.[1] ?? 0.035);
     if (pistol) rh.position.set(0, -0.028, k === 'revolver' ? 0.04 : 0.03); else rh.position.set(pg.x, pg.y - 0.0325, pg.z + 0.01);
     G.group.add(rh);
+    rh.userData.base = rh.position.clone();   // reload / bolt animation offsets from here
   }
   A.rightHand = rh;
   lh.position.set(0, 0, 0); A.left.add(lh); A.leftHand = lh;
@@ -816,6 +817,8 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     G.mag.position.copy(vm.magBase); G.mag.rotation.x = vm.magRotX; G.mag.visible = true;
     if (A.magHand) { A.magHand.visible = false; A.leftHand.visible = true; }
     A.left.position.lerp(A.leftBase, 1 - Math.exp(-(s.med ? 6 : 20) * dt));
+    { const f = Math.exp(-14 * dt); A.left.rotation.set(A.left.rotation.x * f, A.left.rotation.y * f, A.left.rotation.z * f); }
+    vm._rhRel = 0; vm._rhRack = 0;
     if (vm.medK > 0.01) A.left.position.y = A.leftBase.y - vm.medK * 0.18;
     return [rx, ry, rz];
   }
@@ -830,6 +833,8 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     const push = seg(m, 0.78, 0.95);
     lh.set(0.02 - 0.04 * down, -0.13 * down - 0.02 * (1 - down), 0.24 * seg(m, 0.0, 0.3) * (1 - seg(m, 0.95, 1)) + 0.05 - 0.06 * push);
     A.left.position.copy(A.leftBase).addScaledVector(lh, k);
+    // wrist: palm turns up to take a shell from the belt, then rolls over to thumb it into the port
+    A.left.rotation.set(-0.35 * down * k + 0.25 * push * k, 0, (-0.5 * down + 0.3 * push) * k);
     return [rx, ry, rz];
   }
   if (kind === 'revolver') {
@@ -838,6 +843,8 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     const up = seg(m, 0.16, 0.26) - seg(m, 0.32, 0.42);
     const dn = seg(m, 0.34, 0.44) - seg(m, 0.78, 0.9);
     const hold = seg(m, 0, 0.12) - seg(m, 0.86, 1);
+    const lift = seg(m, 0.08, 0.2) - seg(m, 0.8, 0.92);   // keep the cylinder + loading hand up in view
+    pos.y += 0.06 * lift; pos.x -= 0.03 * lift; pos.z += 0.02 * lift;
     pos.x -= 0.06 * hold; pos.y += 0.02 * hold + 0.05 * up; pos.z += 0.03 * hold;
     rx += 1.0 * up - 0.45 * dn; rz += 0.35 * hold - 0.25 * swing; ry += 0.25 * hold;
     G.mag.position.set(vm.magBase.x - 0.03 * swing, vm.magBase.y - 0.008 * swing, vm.magBase.z);
@@ -847,6 +854,8 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     const load = seg(m, 0.42, 0.55) - seg(m, 0.7, 0.82);
     lh.set(-0.04 * load, -0.05 * load + 0.03 * up, -0.06 * load);
     A.left.position.copy(A.leftBase).add(lh);
+    A.left.rotation.set(-0.4 * load + 0.5 * up, 0, -0.45 * load * (1 - seg(m, 0.6, 0.7)));   // speed-loader grip: wrist cocked, then rocked over the cylinder
+    vm._rhRel = seg(m, 0.04, 0.1) - seg(m, 0.1, 0.18); vm._rhRack = 0;
     return [rx, ry, rz];
   }
   const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty;
@@ -854,20 +863,20 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
   const look = seg(m, 0.4, 0.52) - seg(m, 0.64, 0.74);   // glance into the magwell for the insert
   // roll clockwise (top to the right) so the magwell turns toward the left hand and the camera, lifted into view
-  if (pistol) { pos.x -= 0.06 * hold; pos.y += 0.035 * hold; pos.z += 0.03 * hold; rz -= 0.32 * hold; rx += 0.12 * hold - 0.05 * look; ry += 0.1 * hold; }
-  else { pos.x -= 0.045 * hold; pos.y += 0.035 * hold; pos.z += 0.02 * hold; rz -= 0.42 * hold; rx += 0.1 * hold - 0.06 * look; ry += 0.08 * hold; }
+  if (pistol) { pos.x -= 0.07 * hold; pos.y += 0.07 * hold; pos.z += 0.035 * hold; rz -= 0.5 * hold; rx += 0.2 * hold - 0.06 * look; ry += 0.12 * hold; }
+  else { pos.x -= 0.065 * hold; pos.y += 0.115 * hold; pos.z += 0.035 * hold; rz -= 0.62 * hold; rx += 0.3 * hold - 0.08 * look; ry += 0.16 * hold; }
   // magazine path (gun space offsets from its seat)
   let my = 0, mz = 0, mx = 0, mr = 0, vis = true;
   if (m < 0.14) { /* seated */ }
   else if (m < 0.22) { const t = outQ((m - 0.14) / 0.08); my = -0.09 * t; mz = 0.02 * t; }   // stripped out
   else if (m < 0.38) {                                                                       // discarded: falls / carried away
     const t = (m - 0.22) / 0.16;
-    my = -0.09 - 0.32 * t * t; mz = 0.02 + 0.04 * t; mx = -0.05 * t; mr = 0.7 * t;
+    my = -0.09 - 0.14 * t * t; mz = 0.02 + 0.04 * t; mx = -0.05 * t; mr = 0.7 * t;
     vis = t < 0.85;
   } else if (m < 0.4) vis = false;
   else if (m < 0.54) {                                                                       // fresh one rises from the pouch
     const t = _sm((m - 0.4) / 0.14);
-    my = -0.36 + 0.29 * t; mz = 0.06 - 0.04 * t; mx = -0.05 * (1 - t); mr = 0.5 * (1 - t) + 0.22 * t;
+    my = -0.2 + 0.13 * t; mz = 0.06 - 0.04 * t; mx = -0.05 * (1 - t); mr = 0.5 * (1 - t) + 0.22 * t;
   } else if (m < 0.6) { const t = _sm((m - 0.54) / 0.06); my = -0.07 + 0.05 * t; mz = 0.02 - 0.015 * t; mr = 0.22 * (1 - t); }   // nose in, rock it straight
   else if (m < 0.62) { const t = (m - 0.6) / 0.02; my = -0.02 * (1 - t); mz = 0.005 * (1 - t); }   // slam
   if (pistol && m >= 0.14 && m < 0.38) { const t = (m - 0.14) / 0.24; my = -0.45 * t * t - 0.03 * t; mx = -0.01 * t; mr = 0.25 * t; vis = t < 0.7; mz = 0.01 * t; }   // pistol mag just drops free
@@ -883,22 +892,44 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     A.magHand.position.copy(A.magCenter).add(G.mag.position).sub(vm.magBase);
     A.magHand.rotation.x = mr;
   }
+  let wx = 0, wz = 0;   // left wrist rotation (gun space)
   if (handOn) {
     const ref = A.magCenter || vm.magBase;
     lh.set(ref.x - A.leftBase.x + mx, ref.y - A.leftBase.y + my - 0.03, ref.z - A.leftBase.z + mz);
     if (!A.magHand && !vis) lh.y -= 0.2;
+    const rise = clamp((m - 0.4) / 0.14, 0, 1), arc = Math.sin(Math.PI * rise);
+    lh.x -= 0.035 * arc; lh.z += 0.02 * arc;                    // the fresh mag comes up on an arc from the pouch, not a straight line
+    const slap = clamp((m - 0.58) / 0.06, 0, 1); lh.y += 0.014 * Math.sin(Math.PI * slap) * (1 - slap);   // palm slap overshoot
+    const grab = clamp((m - 0.1) / 0.1, 0, 1), pull = clamp((m - 0.14) / 0.08, 0, 1);
+    wx = -0.4 * Math.sin(Math.PI * grab) * (1 - pull) + mr * 0.6 - 0.3 * Math.sin(Math.PI * slap);   // reach down + grab, tip with the mag, rock in
+    wz = 0.3 * pull * (1 - rise) - 0.4 * arc + 0.12 * Math.sin(Math.PI * slap);
   } else if (pistol && m >= 0.14 && m <= 0.36) {
-    lh.set(-0.03, -0.12 * seg(m, 0.14, 0.3), 0.03);   // support hand drops to the belt for a fresh one
+    const d = seg(m, 0.14, 0.3);
+    lh.set(-0.03 * Math.sin(Math.PI * d * 0.5), -0.12 * d, 0.03);   // support hand drops to the belt for a fresh one
+    wx = -0.35 * d; wz = 0.3 * d;
   } else if (m >= 0.64) {
     const back = seg(m, 0.64, 0.74);
     if (empty && !pistol) {                       // charging handle / bolt catch, then home
       const ch = seg(m, 0.7, 0.8) * (1 - seg(m, 0.88, 0.98));
       const ref = A.magCenter || vm.magBase;
-      lh.set((-0.045) * ch, (ref.y - A.leftBase.y + 0.07) * ch, (ref.z - A.leftBase.z + 0.02) * ch);
+      const tug = seg(m, 0.78, 0.85) * (1 - seg(m, 0.85, 0.88));   // yank the handle back and let it go
+      lh.set((-0.045) * ch, (ref.y - A.leftBase.y + 0.07) * ch + 0.012 * Math.sin(Math.PI * seg(m, 0.7, 0.8)), (ref.z - A.leftBase.z + 0.02) * ch + 0.04 * tug);
       if (!ch) lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back));
       rz += 0.35 * ch; rx += 0.04 * ch;   // roll back to show the charging side
-    } else lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back));
+      wx = -0.3 * ch - 0.15 * tug; wz = 0.3 * ch;   // forearm stays low (a raised wrist swung the sleeve into the camera)
+    } else if (empty && pistol) {                 // rack the slide: support hand pinches the rear of the slide, pulls, lets go
+      const to = seg(m, 0.64, 0.74) * (1 - seg(m, 0.86, 0.94)), tug = seg(m, 0.76, 0.84) * (1 - seg(m, 0.84, 0.87));
+      lh.set(-0.02 * to, 0.05 * to - 0.06 * (1 - back) * (1 - to), (-0.02 + 0.03 * tug) * to + 0.08 * (1 - back) * (1 - to));
+      wx = -0.3 * to; wz = 0.3 * to;
+    } else { lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back)); wx = -0.2 * (1 - back); }
   }
+  {
+    if (!pistol) wz += 0.55 * hold;   // the rolled gun would lay the forearm flat across the screen: keep the elbow down
+    const f = 1 - Math.exp(-26 * dt);   // smooth the wrist so it never snaps between phases
+    A.left.rotation.x += (wx - A.left.rotation.x) * f; A.left.rotation.z += (wz - A.left.rotation.z) * f; A.left.rotation.y *= 1 - f;
+  }
+  vm._rhRel = seg(m, 0.08, 0.14) - seg(m, 0.14, 0.24);   // right thumb / hand nudges the mag release
+  vm._rhRack = pistol && empty ? seg(m, 0.72, 0.78) - seg(m, 0.84, 0.9) : 0;
   A.left.position.copy(A.leftBase).add(lh);
   if (empty) {
     if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.03, pistol ? 0.45 : 0.25, pistol ? 0.05 : -0.3);   // slide drops / bolt slams home
@@ -1460,6 +1491,15 @@ export class ViewModel {
   }
 
   /** s: { dt, t, ads, sprint, move (0..1), mdx, mdy, reload(0..1|-1), reloadKind, pump(0..1|-1), switching(0..1), crouch, lean, grounded, inspect } */
+  /** Right hand: leaves the grip for the bolt handle on bolt actions, thumbs the mag release, cups the pistol on a rack. */
+  _rightHand(s) {
+    const A = this.arms, h = A?.rightHand, b = h?.userData.base;
+    if (!A.glb || !h || !b || this.kind === 'karambit') return;
+    const nud = this._rhRel || 0, rack = this._rhRack || 0;
+    const br = this.gun.bolt ? this._boltReach || 0 : 0, bp = this._boltPull || 0;
+    h.position.set(b.x + 0.035 * br, b.y + 0.004 * nud + 0.1 * br, b.z + (0.07 * bp - 0.025) * br);
+    h.rotation.set(-0.12 * nud + 0.1 * rack - 0.35 * br, 0, -0.3 * br + 0.04 * nud);
+  }
   update(s) {
     if (this.ghost) {   // karambit holster (0.28 s): spin back around the ring, drop out of view
       const G = this.ghost;
@@ -1577,8 +1617,10 @@ export class ViewModel {
       const pull = b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
       this.gun.bolt.position.z = 0.03 + pull * 0.07;
-      if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.12; rx += k * 0.05; pos.y -= k * 0.012; }
+      this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
+      if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
+    this._rightHand(s);
     if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) : 0);   // empty pistol reload: slide locked back
     [rx, ry, rz] = inspectPose(this, s, pos, rx, ry, rz);   // weapon inspect (inspect.js)
     if (this.kind === 'karambit' && this.kSpin && !(s.inspect >= 0)) {   // ring spin on top of the base (inspect has its own)
