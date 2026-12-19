@@ -24,6 +24,9 @@ export const MYTHIC_PRICE = 1000000;
 export const PRICE_TIERS = [10000, 20000, 35000, 50000];
 // Ammo is priced per round: thresholds per round, capped at epic.
 export const AMMO_TIERS = [150, 400, 1000];
+// Keys / keycards are all expensive, so they get their own bands (≥ ₵1M is 至宝 as usual):
+// 緑 〜10万 · 青 10〜20万 · 紫 20〜60万 · 金 60万〜 · 赤 100万〜
+export const KEY_TIERS = [100000, 200000, 600000];
 
 const MAX_SEARCH_S = 7.5;   // cap on one item's reveal time (before container / skill multipliers)
 
@@ -61,10 +64,10 @@ export function rarityOf(x) {
   if (d.type === 'cash' || d.type === 'meleehit') return 0;
   if (d.bossOnly) return 4;                                // boss trophies / boss gear
   const listed = d.rarity == null ? -1 : typeof d.rarity === 'number' ? d.rarity | 0 : RARITY.findIndex((r) => r.key === d.rarity || r.name === d.rarity);
+  if (d.type === 'key') return 1 + tierBy(price, KEY_TIERS);   // price alone decides a key's colour
   if (d.type === 'ammo') return listed >= 0 ? Math.min(listed, RARITY.length - 1) : tierBy(price, AMMO_TIERS);   // ammo keeps its own (per-round) tiers
   let t = tierBy(price, PRICE_TIERS);                      // the price decides; the rules below and an explicit `rarity` can only raise it
   if (listed >= 0) t = Math.max(t, Math.min(RARITY.length - 1, listed));
-  if (d.type === 'key') t = Math.max(t, d.card ? 3 : 2);   // keys rare+, keycards epic+
   if (d.armorClass >= 5) t = Math.max(t, 3);               // high-tier protection
   else if (d.armorClass >= 4) t = Math.max(t, 2);
   if (d.noTrade && d.type !== 'melee') t = Math.max(t, 2); // not sold by traders
