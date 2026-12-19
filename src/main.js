@@ -350,7 +350,7 @@ class Game {
     this.hud.setHighRate?.(highRate());
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range / boss raid runs are always ノーマル
     { const want = this.scavRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
-      setRaidTier(P.carriedValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
+      setRaidTier(P.gearValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     this.hud.setRaidTier?.(raidTier());
     { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
     if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);

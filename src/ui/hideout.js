@@ -231,7 +231,7 @@ export class Hideout {
     const m = this.root.querySelector('[data-money]');
     if (m) this.tickMoney(m, p.money, flash);
     const g = this.root.querySelector('[data-gear]');
-    if (g) g.textContent = `₵ ${fmt(p.carriedValue())}`;
+    if (g) g.textContent = `₵ ${fmt(p.gearValue())}`;
     updateLevelBadge(this.root, p);
     const f = this.root.querySelector('[data-foot]');
     if (f) {

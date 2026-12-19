@@ -360,6 +360,13 @@ export class Profile {
     return v;
   }
 
+  /** Value of what is at risk in a raid (equipment + pockets); the secure pouch and key pouch are never lost, so they don't count. */
+  gearValue() {
+    let v = 0;
+    for (const s of SLOTS) if (this.equip[s]) v += itemValue(this.equip[s]);
+    return v + this.pockets.value();
+  }
+
   /** Death: lose everything except secure container (melee weapons are unlocks and never lost). */
   loseGear() {
     for (const s of SLOTS) this.equip[s] = null;

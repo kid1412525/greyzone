@@ -83,7 +83,7 @@ function card(id, sel, lv) {
 // ---- 作戦難度 ノーマル / 機密 / 極秘 (high-rate.js RAID_TIERS): needs a minimum gear value (GEAR)
 const TIER_KEY = 'greyzone_raid_tier';
 let tierSel = (() => { try { return localStorage.getItem(TIER_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
-const gearValue = (game) => { try { return game.profile.carriedValue(); } catch (e) { return 0; } };
+const gearValue = (game) => { try { return game.profile.gearValue(); } catch (e) { return 0; } };
 const TIER_NOTE = {
   normal: '通常の作戦。',
   kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。敵の強さは同じ。',

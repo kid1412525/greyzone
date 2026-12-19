@@ -674,7 +674,7 @@ export class InventoryUI {
     } else {
       html = `<div class="gz-inv gz-inv-stash" style="--cell:${this.cell}px">
         <div class="gz-inv-cols">
-          <div class="gz-col gz-col-a" data-scroll="cola">${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.carriedValue())}` })}
+          <div class="gz-col gz-col-a" data-scroll="cola">${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.gearValue())}` })}
             ${this.resupplyHTML()}
             <div class="gz-hint-box">F / Shift+クリック: 倉庫⇄装備 ・ R: 回転 ・ 右クリック: メニュー ・ 武器をダブルクリックで装填 ・ キーケースやバッグはダブルクリックで開く ・ 弾やパーツは武器へドラッグ</div></div>
           <div class="gz-col gz-col-b" data-scroll="colb">${carryHTML()}</div>
