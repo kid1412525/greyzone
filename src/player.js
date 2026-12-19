@@ -780,13 +780,12 @@ export class Player {
     if (!controls || this.med || this.switchT > 0 || g.throwables?.busy) return;
     const light = input.pressed('fire') || (input.down('fire') && this.fireCd <= 0);
     const heavy = input.pressed('ads');
-    if ((light || heavy) && this.stamina > 4) {
+    if (light || heavy) {   // melee costs no stamina (SP)
       const md = this.meleeDef, k = 1 / (md.spd || 1);
       // light combo: 1st slash → 2nd backhand → 3rd thrust (chained within 0.45 s of the previous light hit)
       const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % 3 : 0;
       this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo === 2 ? 0.56 : 0.5) * k, hitAt: (combo === 2 ? 0.2 : 0.17) * k, heavy: false, combo };
       if (heavy) this.lastLight = null;
-      this.stamina = Math.max(0, this.stamina - (heavy ? 3 : 1.7) * (md.stam || 1)); this.staminaDelay = 0.8;
       this.fireCd = 0.15 * k;
       const weight = clamp(1.15 - (1 - (md.spd || 1)) * 0.9, 0.7, 1.3);   // slower, heavier blades swing with a lower whoosh
       g.audio.sfx('knife_swing', { pitch: (heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: heavy ? 0.9 : 0.7 });

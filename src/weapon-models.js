@@ -16,7 +16,7 @@ export const MOD_GLB_NAMES = ['barrel_short', 'barrel_long', 'barrel_match',
   'stk_adj', 'stk_adj_skel', 'stk_adj_cqb', 'stk_adj_cheek', 'stk_fixed', 'stk_fixed_pad', 'stk_heavy', 'stk_heavy_mono', 'stk_fold', 'stk_pistol',
   'vgrip', 'vgrip_basic', 'vgrip_heavy', 'vgrip_bipod', 'stubby', 'agrip', 'agrip_half', 'hstop'];
 // first-person gloved hands / forearms (public/models/arms/<pose>.glb): mesh node 'hand' at the origin = the gripped axis centre
-export const ARM_POSES = ['r_rifle', 'r_pistol', 'r_knife', 'r_karambit', 'l_pistol_support', 'l_handguard', 'l_foregrip', 'l_pump', 'l_free', 'l_mag'];
+export const ARM_POSES = ['r_rifle', 'r_pistol', 'r_knife', 'r_karambit', 'r_karambit_spin', 'l_pistol_support', 'l_handguard', 'l_foregrip', 'l_pump', 'l_free', 'l_mag'];
 const ALIAS = { battle: 'battle_mk17' };   // kinds without their own file (items always name a variant)
 export const WEAPON_MODELS_EVENT = 'gz-weapon-models';
 

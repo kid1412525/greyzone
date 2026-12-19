@@ -286,12 +286,12 @@ export const ITEMS = {
   },
   // boss trophies (src/boss-roster.js): 狙撃手「氷雨」/ 狩人「朧」; extract with them to unlock
   w_tsurara: {
-    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 500000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
+    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 500000, modes: [], mag: 0, adsZoom: 1, model: 'tanto', motion: 'tsurara',
     slash: [34, 22], stab: [104, 52], spd: 1.1, reach: 0.05, stam: 0.9, sneak: 2.9, noTrade: true, bossOnly: true,
     color: '#9fb8c8', desc: '狙撃手「氷雨」が最後の備えに隠し持っていた細身の刺突刃。刺突は重装甲すら貫く。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
   w_oborozuki: {
-    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 580000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
+    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 580000, modes: [], mag: 0, adsZoom: 1, model: 'karambit', motion: 'oboro',
     slash: [44, 18], stab: [72, 26], spd: 1.45, reach: -0.1, stam: 0.75, sneak: 4.0, bleed: 0.6, noTrade: true, bossOnly: true,
     color: '#3a3550', desc: '狩人「朧」の黒い鉤爪。極めて速く、気付かれていない相手への一撃は致命的。斬撃は高確率で出血させる。【ボス限定 — 持ち帰ると近接武器として解放】',
   },

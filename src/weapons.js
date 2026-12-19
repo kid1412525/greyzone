@@ -619,6 +619,8 @@ function dressArms(vm) {
     G.group.updateMatrix();
     rh.position.set(0, -0.004, 0.03).applyMatrix4(G.group.matrix); rh.quaternion.copy(G.group.quaternion);
     A.right.add(rh);
+    const sh = armHand('r_karambit_spin');   // spins: index finger pointed through the ring, fist clear of the blade's plane
+    if (sh) { sh.position.copy(KR.pivot).applyMatrix4(G.group.matrix); sh.quaternion.copy(G.group.quaternion); sh.visible = false; A.right.add(sh); A.spinHand = sh; }
   } else if (melee) {   // handle axis, follows the (tilted) blade
     rh.position.set(0, 0, k === 'sledge' ? 0.02 : 0); rh.rotation.z = 1.4; G.group.add(rh);   // roll: back of the hand up-right, forearm to the lower right
   } else {
@@ -1158,6 +1160,24 @@ const KR = {
 KR.light2 = KR.light.map(([t, o]) => [t, { ...o, x: o.x != null ? -o.x * 0.9 : undefined, ry: o.ry != null ? -o.ry : undefined, rz: o.rz != null ? -o.rz * 0.7 : undefined }]);
 KR.light3 = [[0, {}], [0.16, { x: 0.05, y: 0.04, z: 0.08, rx: 0.4, rz: 0.1, spin: 0.3 }], [0.34, { x: -0.03, y: 0.01, z: -0.24, rx: -0.4, spin: -0.2 }],
   [0.55, { x: -0.06, y: -0.04, z: -0.14, rx: -0.6, rz: -0.4, spin: -0.9 }], [0.8, { x: -0.02, z: -0.03, rx: -0.15, spin: -0.2 }], [1, {}]];
+// 鉤爪「朧月」 (boss karambit, item motion 'oboro'): every cut follows through with full ring spins
+const TAU = Math.PI * 2;
+const KO = {
+  light: [[0, {}], [0.12, { x: 0.09, y: 0.06, z: 0.02, rx: 0.3, ry: -0.75, rz: -0.6, spin: 0.5 }],
+    [0.34, { x: -0.15, y: 0.01, z: -0.14, rx: 0.05, ry: 0.85, rz: -1.1, spin: -0.6 }],
+    [0.55, { x: -0.11, y: 0.03, z: -0.06, ry: 0.55, rz: -0.4, spin: -2.6 }],
+    [0.82, { x: -0.04, y: 0.02, z: -0.02, ry: 0.15, rz: -0.1, spin: -5.9 }], [1, { spin: -TAU }]],
+  light3: [[0, {}], [0.14, { x: 0.03, y: -0.06, z: 0.02, rx: -0.5, rz: 0.2, spin: 0.4 }],
+    [0.34, { x: -0.05, y: 0.08, z: -0.2, rx: 0.7, rz: -0.3, spin: -1.2 }],
+    [0.6, { x: -0.07, y: 0.06, z: -0.1, rx: 0.4, rz: -0.5, spin: -7.5 }],
+    [0.85, { x: -0.02, y: 0, z: -0.02, rx: 0.1, spin: -12.2 }], [1, { spin: -2 * TAU }]],
+  heavy: [[0, {}], [0.3, { x: 0.0, y: 0.06, z: 0.0, rx: 0.3, ry: -0.3, rz: 0.3, spin: TAU }],
+    [0.45, { x: 0.02, y: 0.07, z: 0.02, rx: 0.4, ry: -0.4, rz: 0.4, spin: 2 * TAU + 0.5 }],
+    [0.526, { x: -0.1, y: 0, z: -0.24, rx: -0.3, ry: 0.6, rz: -0.6, spin: 2 * TAU - 0.4 }],
+    [0.72, { x: -0.2, y: -0.06, z: -0.12, rx: -0.6, ry: 1.0, rz: -0.9, spin: 2 * TAU - 1.4 }],
+    [0.88, { x: -0.06, y: -0.02, z: -0.03, rx: -0.2, ry: 0.2, rz: -0.3, spin: 2 * TAU - 0.4 }], [1, { spin: 2 * TAU }]],
+};
+KO.light2 = KO.light.map(([t, o]) => [t, { ...o, x: o.x != null ? -o.x * 0.9 : undefined, ry: o.ry != null ? -o.ry : undefined, rz: o.rz != null ? -o.rz * 0.7 : undefined }]);
 const _kss = (t) => t * t * (3 - 2 * t);
 const _kseg = (k, a, b) => _kss(clamp((k - a) / (b - a), 0, 1));
 function _ktrack(keys, k) {
@@ -1193,7 +1213,7 @@ function karambitMotion(vm, s, pos) {
     const k = vm.kDraw, e = 1 - Math.pow(1 - k, 3), up = _kseg(k, 0, 0.45);
     pos.y -= 0.2 * (1 - up); pos.x += 0.06 * (1 - up); pos.z += 0.05 * (1 - up);
     o.rx -= 0.7 * (1 - up); o.rz += 0.5 * (1 - _kseg(k, 0, 0.6));
-    o.spin += -Math.PI * 4 * (1 - e) + 0.2 * Math.sin(_kseg(k, 0.78, 1) * Math.PI);
+    o.spin += -Math.PI * (vm.mdef?.motion === 'oboro' ? 6 : 4) * (1 - e) + 0.2 * Math.sin(_kseg(k, 0.78, 1) * Math.PI);
   }
   // idle: slow breathing sway + an occasional ring flick
   pos.y += Math.sin(s.t * 1.3) * 0.003; o.rz += Math.sin(s.t * 0.9) * 0.02; o.rx += Math.sin(s.t * 1.3 + 1) * 0.015;
@@ -1212,7 +1232,8 @@ function karambitMotion(vm, s, pos) {
   }
   // attacks: hooking reverse-grip slash / wind-up, stab and rip
   if (s.swing >= 0) {
-    const P = _ktrack(s.heavy ? KR.heavy : s.combo === 1 ? KR.light2 : s.combo === 2 ? KR.light3 : KR.light, clamp(s.swing, 0, 1));
+    const S = vm.mdef?.motion === 'oboro' ? KO : KR;
+    const P = _ktrack(s.heavy ? S.heavy : s.combo === 1 ? S.light2 : s.combo === 2 ? S.light3 : S.light, clamp(s.swing, 0, 1));
     pos.x += P.x; pos.y += P.y; pos.z += P.z;
     o.rx += P.rx; o.ry += P.ry; o.rz += P.rz; o.spin += P.spin;
   }
@@ -1362,6 +1383,21 @@ export class ViewModel {
         const o = karambitMotion(this, s, pos);
         rx += o.rx; ry += o.ry; rz += o.rz; this.kSpin = o.spin;
         _kspin(this.gun.group, this.kBaseP, this.kBaseQ, 0);   // base transform for inspect; spin applied after it
+      } else if (s.swing >= 0 && this.mdef?.motion === 'tsurara') {   // 刺突刃「氷柱」 (boss): fencing jabs, corkscrew lunge
+        const k = clamp(s.swing, 0, 1);
+        if (!s.heavy) {   // chamber, snap out to full reach at the hit (k 0.34), recover; the combo changes the line
+          const ch = Math.sin(clamp(k / 0.12, 0, 1) * Math.PI / 2) * (1 - _kss(clamp((k - 0.12) / 0.1, 0, 1)));
+          const th = k < 0.12 ? 0 : k < 0.36 ? _kss((k - 0.12) / 0.24) : 1 - _kss((k - 0.36) / 0.64);
+          const c = s.combo || 0;
+          pos.z += 0.05 * ch - 0.36 * th; pos.y += 0.02 * ch + (c === 2 ? 0.05 : c === 1 ? -0.03 : 0.01) * th;
+          pos.x += 0.02 * ch - (c === 1 ? 0.11 : 0.05) * th;
+          rx += 0.25 * ch - (c === 2 ? -0.25 : 0.32) * th; ry += (c === 1 ? -0.15 : 0.12) * th; rz += (c === 2 ? -0.7 : c === 1 ? -0.35 : 0.3) * th;   // 3rd: rising thrust with a wrist turn
+        } else {          // drawn back to the shoulder, then a deep lunge that twists into the target (hit k 0.526)
+          const wind = k < 0.4 ? Math.sin((k / 0.4) * Math.PI / 2) : 1 - _kss(clamp((k - 0.4) / 0.1, 0, 1));
+          const th = k < 0.4 ? 0 : k < 0.54 ? _kss((k - 0.4) / 0.14) : 1 - _kss((k - 0.54) / 0.46);
+          pos.z += 0.05 * wind - 0.44 * th; pos.x += 0.06 * wind - 0.09 * th; pos.y += 0.06 * wind + 0.01 * th;
+          rx += 0.35 * wind - 0.35 * th; ry += -0.25 * wind + 0.2 * th; rz += -0.45 * wind + 0.9 * th;   // screws the blade in as it lands
+        }
       } else if (s.swing >= 0) {
         const k = clamp(s.swing, 0, 1);
         if (!s.heavy && s.combo === 1) {          // 2nd: backhand slash, left → right
@@ -1415,7 +1451,12 @@ export class ViewModel {
     }
     if (this.kind === 'karambit') {   // full ring spins: the fingers stay in the ring (hand moves behind it) instead of the blade cutting through the fist
       const sa = Math.max(Math.abs(this.kSpin || 0), Math.abs(this._ispin || 0));
-      this.kHand = damp(this.kHand || 0, clamp((sa - 1.3) / 0.6, 0, 1), 18, dt);
+      const A = this.arms;
+      if (A.spinHand) {   // swap to the finger-through-the-ring hand while the blade goes round (hysteresis so it doesn't flicker)
+        const on = A.spinHand.visible ? sa > 0.8 : sa > 1.3;   // swings (≤ 1.15 rad) keep the grip
+        A.spinHand.visible = on; if (A.rightHand) A.rightHand.visible = !on;
+        this.kHand = 0;
+      } else this.kHand = damp(this.kHand || 0, clamp((sa - 1.3) / 0.6, 0, 1), 18, dt);
       const rb = this.arms.rightBase;
       this.arms.right.position.set(rb ? rb.x : 0, (rb ? rb.y : -0.01) + 0.012 * this.kHand, (rb ? rb.z : 0) + 0.095 * this.kHand);
     }

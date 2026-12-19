@@ -104,7 +104,11 @@ def wrap_chain(start, lengths, R, y, sign=1, fixed=None, head=Vector((0, 0, -1))
 R_OBJ = [0.017, 0.027]   # [object radius, contact radius for finger centres] (set per pose)
 
 
-def build_hand(G, R, trigger=False, thumb_fwd=False, fist=False, ring_index=False):
+INDEX_PTS = []   # last built index finger joints (canonical), for poses anchored on the finger
+
+
+def build_hand(G, R, trigger=False, thumb_fwd=False, fist=False, ring_index=False, spin=False):
+    fist = fist or spin
     R_OBJ[0] = R
     R_OBJ[1] = R + 0.0095
     # palm (rounded block, wrist end narrower)
@@ -125,6 +129,9 @@ def build_hand(G, R, trigger=False, thumb_fwd=False, fist=False, ring_index=Fals
         start = Vector((-0.002, ky, -0.084))
         if trigger and nm == 'index':
             pts = wrap_chain(start, Ls, R, ky, fixed=(0.32, 0.35, 0.2))
+        elif spin and nm == 'index':            # karambit spin: index pointed out through the ring, the rest a fist
+            pts = wrap_chain(start, Ls, R, ky, fixed=(0.22, 0.42, 0.3))
+            INDEX_PTS[:] = pts
         elif ring_index and nm == 'index':      # karambit: index curls through the ring (close round the axis)
             R_OBJ[1] = 0.006
             pts = wrap_chain(start, Ls, R, ky)
@@ -228,10 +235,43 @@ POSES = {
     'r_karambit': (0.013, (0, 0.3, 0.95), (0.25, -0.9, 0.35), False, dict(ring_index=True)),
     'l_free': (0.012, (0, 0.4, -0.9), (-0.45, -0.5, 0.8), True, dict(fist=True)),
     'l_mag': (0.019, (0, 1, 0.05), (-0.5, -0.45, 0.8), True, {}),
+    'r_karambit_spin': None,   # build_spin()
 }
 
 
+def build_spin(name):
+    """r_karambit_spin: origin = the ring centre on the index finger; the finger runs along the ring axis A (-X: pointing
+    left, so the blade's spin plane x=0 sits clear of the fist / forearm on the +X side)."""
+    G = Gun(name)
+    build_hand(G, 0.013, spin=True)
+    p0, p1 = INDEX_PTS[0], INDEX_PTS[1]
+    fd = (p1 - p0).normalized()
+    ring = p1 - fd * 0.011
+    A, D = Vector((-1, 0, 0)), Vector((0.55, -0.6, 0.55)).normalized()
+    can = frame(fd, Vector((0, 1, 0)))
+    best = None
+    ref = A.orthogonal().normalized()
+    for i in range(360):
+        t = i * 2 * PI / 360
+        n = ref * math.cos(t) + A.cross(ref) * math.sin(t)
+        Rr = frame(A, n) @ can.transposed()
+        sc = (Rr @ F_CANON).dot(D)
+        if best is None or sc > best[0]:
+            best = (sc, Rr)
+    M = best[1].to_4x4() @ Matrix.Translation(-ring)
+    for ob in [o for o in bpy.data.objects if o.type == 'MESH']:
+        xform(ob, M)
+    w = M @ WRIST
+    e = M @ (WRIST + F_CANON * 0.28)
+    G.empty('grip', 0, 0, 0)
+    G.empty('wrist', w.x, w.y, w.z)
+    G.empty('elbow', e.x, e.y, e.z)
+    return G
+
+
 def build(name):
+    if name == 'r_karambit_spin':
+        return build_spin(name)
     R, A, D, mirror, opt = POSES[name]
     G = Gun(name)
     build_hand(G, R, **opt)

@@ -247,7 +247,6 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('リーチ', 'REACH', `${(1.9 + (d.reach || 0)).toFixed(1)} m`, (d.reach || 0) > 0 ? 'gz-hi' : '');
       R('不意打ち', 'SNEAK ATTACK', `×${(d.sneak || 2.6).toFixed(1)}`, (d.sneak || 2.6) > 2.6 ? 'gz-hi' : '');
       R('出血率', 'BLEED', pct(d.bleed ?? 0.32), d.bleed > 0.32 ? 'gz-hi' : '');
-      R('スタミナ消費', 'STAMINA', pct(d.stam || 1), (d.stam || 1) > 1 ? 'gz-bad' : '');
       R('死亡時', 'ON DEATH', '失わない', 'gz-hi');
       break;
     }

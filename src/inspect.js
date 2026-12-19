@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { clamp, damp } from './utils.js';
 
-const DUR = { knife: 2.6, karambit: 3.0, tanto: 2.7, bowie: 2.8, machete: 3.1, tomahawk: 3.1, hotblade: 3.3 };
+const DUR = { oboro: 3.4, tsurara: 3.0, knife: 2.6, karambit: 3.0, tanto: 2.7, bowie: 2.8, machete: 3.1, tomahawk: 3.1, hotblade: 3.3 };
 const GUN_DUR = 3.6;
 const NO_MAG = new Set(['shotgun', 'revolver']);
 
@@ -24,6 +24,8 @@ const CUES = {
   machete: [[0.42, 'knife_swing', { volume: 0.25, pitch: 0.9 }], [0.6, 'firemode', { volume: 0.25, pitch: 0.6 }]],
   tomahawk: [[0.42, 'knife_swing', { volume: 0.25, pitch: 0.85 }], [0.6, 'firemode', { volume: 0.25, pitch: 0.55 }]],
   hotblade: [[0.1, 'knife_swing', { volume: 0.2, pitch: 0.7 }]],
+  oboro: [[0.08, 'knife_swing', { volume: 0.2, pitch: 2.1 }], [0.38, 'knife_swing', { volume: 0.2, pitch: 1.7 }], [0.72, 'knife_swing', { volume: 0.22, pitch: 2.2 }]],
+  tsurara: [[0.14, 'knife_swing', { volume: 0.18, pitch: 2.2 }], [0.66, 'knife_swing', { volume: 0.25, pitch: 1.9 }]],
 };
 
 /**
@@ -38,8 +40,9 @@ export function updateInspect(P, dt, input, controls, ctx = {}) {
   if (I && (busy || vm.kind !== I.kind || input.pressed('fire') || input.down('ads') || input.pressed('reload'))) I = P.inspect = null;
   if (!I && controls && !busy && input.pressed('inspect')) {
     const melee = !!vm.gun.group.userData.melee;
-    const ck = melee ? (CUES[vm.kind] ? vm.kind : vm.mdef?.chop ? 'machete' : 'bowie') : 'gun';
-    I = P.inspect = { t: 0, dur: melee ? DUR[vm.kind] || DUR[ck] : GUN_DUR, kind: vm.kind, cue: 0, cues: CUES[ck] };
+    const mk = vm.mdef?.motion || vm.kind;   // boss blades have their own flourish (oboro / tsurara)
+    const ck = melee ? (CUES[mk] ? mk : vm.mdef?.chop ? 'machete' : 'bowie') : 'gun';
+    I = P.inspect = { t: 0, dur: melee ? DUR[mk] || DUR[ck] : GUN_DUR, kind: vm.kind, cue: 0, cues: CUES[ck] };
   }
   if (!I) return -1;
   I.t += dt;
@@ -86,6 +89,10 @@ export const POSE = {   // exported for tuning: holder-space offsets per progres
     [0.66, { x: -0.01, y: 0.06, z: 0.04, rx: 0.95, ry: -0.2, rz: -0.55 }], [0.84, { x: -0.01, y: 0.06, z: 0.04, rx: 0.93, ry: -0.18, rz: -0.52 }], [1, Z]],
   hotblade: [[0, Z], [0.14, { x: -0.13, y: 0.05, z: 0.06, rx: 1.15, ry: -0.6, rz: 0.5 }], [0.8, { x: -0.13, y: 0.055, z: 0.06, rx: 1.2, ry: 0.6, rz: 0.5 }], [1, Z]],
 };
+POSE.oboro = [[0, Z], [0.08, { x: -0.1, y: 0.08, z: -0.03, rz: 0.2, rx: -0.1 }], [0.62, { x: -0.11, y: 0.085, z: -0.03, rz: 0.25, rx: -0.12 }],
+  [0.7, { x: -0.06, y: 0.06, z: -0.08, ry: 0.4, rz: 0.1 }], [0.9, { x: -0.06, y: 0.06, z: -0.07, ry: 0.35, rz: 0.1 }], [1, Z]];
+POSE.tsurara = [[0, Z], [0.12, { x: -0.11, y: 0.05, z: 0.04, rx: 1.1, ry: -0.3, rz: 0.3 }], [0.6, { x: -0.11, y: 0.055, z: 0.04, rx: 1.15, ry: 0.3, rz: 0.3 }],
+  [0.68, { x: -0.05, y: 0.02, z: -0.14, rx: 0.05, ry: 0.1 }], [0.76, { x: -0.05, y: 0.02, z: -0.13, rx: 0.05, ry: 0.1 }], [0.86, { x: -0.06, y: 0.03, z: -0.02, rx: 0.1 }], [1, Z]];
 POSE.tomahawk = POSE.machete.map(([t, p]) => [t, p.rx > 0.5 ? { ...p, rx: p.rx - 0.3, y: p.y - 0.02 } : p]);   // keep the axe head in view
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -97,9 +104,15 @@ function flourish(kind, k) {
     case 'karambit': {   // three ring spins, flip to show both faces, then a small toss off the finger and a catch
       const a = seg(k, 0.08, 0.4) * Math.PI * 6 + seg(k, 0.72, 0.9) * -Math.PI * 2;
       const f = clamp((k - 0.72) / 0.18, 0, 1), air = f > 0 && f < 1 ? 4 * f * (1 - f) : 0;
-      return { axis: 'x', a, pivot: [0, -0.004, 0.055], twist: seg(k, 0.46, 0.56) * Math.PI - seg(k, 0.6, 0.7) * Math.PI,
+      return { axis: 'x', a, pivot: [0, -0.004, 0.055],   // no twist: the index finger stays through the ring (r_karambit_spin)
         off: { x: -0.005 * air, y: 0.07 * air, z: -0.02 * air } };
     }
+    case 'oboro': {      // 朧月: two turns forward, two back, then a blurring triple spin presented toward the camera
+      const a = seg(k, 0.06, 0.3) * Math.PI * 4 - seg(k, 0.34, 0.58) * Math.PI * 4 - seg(k, 0.68, 0.9) * Math.PI * 6;
+      return { axis: 'x', a, pivot: [0, -0.004, 0.055] };
+    }
+    case 'tsurara':      // 氷柱: held point-up, the wrist rolls the needle blade edge to edge, then a snap thrust
+      return { axis: 'z', a: seg(k, 0.14, 0.26) * 1.4 - seg(k, 0.3, 0.44) * 2.8 + seg(k, 0.48, 0.6) * 1.4, pivot: [0, 0, -0.05] };
     case 'knife': {      // toss up, two end-over-end flips, catch
       const f = clamp((k - 0.18) / 0.34, 0, 1);
       const air = f > 0 && f < 1 ? 4 * f * (1 - f) : 0;
@@ -132,12 +145,13 @@ export function inspectPose(vm, s, pos, rx, ry, rz) {
   const k = vm._ik, w = vm._iw, kind = vm.kind;
   const melee = !!G.group.userData.melee;
   const heavy = melee && (kind === 'machete' || kind === 'tomahawk' || (!POSE[kind] && vm.mdef?.chop));   // shoulder rest
-  const P = track(melee ? POSE[kind] || (heavy ? POSE.machete : POSE.bowie) : POSE.gun, k);
+  const mk = vm.mdef?.motion || kind;
+  const P = track(melee ? POSE[mk] || POSE[kind] || (heavy ? POSE.machete : POSE.bowie) : POSE.gun, k);
   pos.x += P.x * w; pos.y += P.y * w; pos.z += P.z * w;
   rx += P.rx * w; ry += P.ry * w; rz += P.rz * w;
 
   // local flourish (spins / toss) on the weapon group only — the hand stays put
-  const F = melee && !heavy && kind !== 'hotblade' ? flourish(kind, k) : null;
+  const F = melee && !heavy && kind !== 'hotblade' ? flourish(mk, k) : null;
   vm._ispin = F ? F.a * w : 0;   // karambit: weapons.js moves the hand behind the ring while this is large
   G.group.position.copy(vm._igP); G.group.quaternion.copy(vm._igQ);
   if (F) {
