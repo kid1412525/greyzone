@@ -1099,6 +1099,14 @@ const ARMOR_ID = {
     <circle cx="50" cy="66" r="9" fill="#ff7a30"/><circle cx="50" cy="66" r="4.5" fill="#ffe0a0"/>
     <path d="M50 22 v36 M50 76 v34" stroke="#ff7a30" stroke-width="2.4"/>
     <path d="M28 120 h44 v8 q-22 8 -44 0 z"/>`),
+  ar_crimson: () => wrapArmor(`
+    <path d="M-10 26 Q-8 4 20 4 L18 40 L-4 44 Z M110 26 Q108 4 80 4 L82 40 L104 44 Z"/>
+    <path d="M-6 46 h22 v14 h-22 z M-4 62 h20 v14 h-20 z M84 46 h22 v14 h-22 z M84 62 h20 v14 h-20 z"/>
+    <path d="M18 2 L34 0 L50 18 L66 0 L82 2 L86 30 L92 104 Q92 112 84 112 L16 112 Q8 112 8 104 L14 30 Z"/>
+    <path d="M24 28 h22 v26 h-22 z M54 28 h22 v26 h-22 z M22 58 h56 v18 h-56 z M24 80 h22 v22 h-22 z M54 80 h22 v22 h-22 z" fill="${SHADE}"/>
+    <path d="M50 30 Q38 48 50 62 Q62 48 50 30 Z M50 44 Q44 54 50 62 Q56 54 50 44 Z" fill="#ff3a2a"/>
+    <path d="M50 22 v8 M50 76 v34 M-6 53 h22 M84 53 h22" stroke="#d8281e" stroke-width="2.6"/>
+    <path d="M28 120 h44 v8 q-22 8 -44 0 z"/>`),
 };
 
 // ---- helmets (100x100) ----
@@ -1149,6 +1157,14 @@ const HELMET_ID = {
     <path d="M50 14 V34" stroke="${GOLD}" stroke-width="4"/><circle cx="50" cy="24" r="4" fill="${GOLD}"/>
     <path d="M34 72 L50 80 L66 72 M38 84 L50 90 L62 84" stroke="${SHADE}" stroke-width="3" fill="none"/>
     <circle cx="20" cy="66" r="2.4" fill="${GOLD}"/><circle cx="80" cy="66" r="2.4" fill="${GOLD}"/>`),
+  hm_crimson: () => svg(100, 100, `
+    <path d="M20 22 Q8 6 22 2 M80 22 Q92 6 78 2" fill="none" stroke="#e0402a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M12 58 Q10 16 50 12 Q90 16 88 58 L86 76 Q80 92 50 98 Q20 92 14 76 Z"/>
+    <path d="M18 40 L50 34 L82 40 L78 56 L50 62 L22 56 Z" fill="${SHADE}"/>
+    <path d="M24 47 L44 44 M76 47 L56 44" stroke="#ff4a30" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 12 Q42 24 50 36 Q58 24 50 12 Z" fill="#ff3a2a"/>
+    <path d="M34 72 L50 80 L66 72 M38 84 L50 90 L62 84" stroke="${SHADE}" stroke-width="3" fill="none"/>
+    <circle cx="20" cy="66" r="2.4" fill="#e0402a"/><circle cx="80" cy="66" r="2.4" fill="#e0402a"/>`),
 };
 
 // ---- backpacks / rigs ----
@@ -1194,6 +1210,12 @@ const RIG_ID = {
     <path d="M50 14 V44 M38 20 L50 30 L62 20" stroke="${GOLD}" stroke-width="2.6" fill="none"/>
     <rect x="35" y="30" width="12" height="13" rx="2" fill="${SHADE}"/><rect x="53" y="30" width="12" height="13" rx="2" fill="${SHADE}"/>
     <circle cx="47" cy="8" r="1.6" fill="#ff3a2a"/><circle cx="53" cy="8" r="1.6" fill="#ff3a2a"/>`),
+  rig_crimson: (d) => fitIcon(d, 100, 50, `
+    <path d="M2 6 Q2 2 8 2 H92 Q98 2 98 6 V44 Q98 48 92 48 H8 Q2 48 2 44 Z"/>
+    <path d="M6 6 h28 v20 h-28 z M36 6 h28 v20 h-28 z M66 6 h28 v20 h-28 z" fill="${SHADE}"/>
+    <path d="M6 29 h12 v17 h-12 z M20 29 h12 v17 h-12 z M34 29 h12 v17 h-12 z M48 29 h12 v17 h-12 z M62 29 h12 v17 h-12 z M76 29 h12 v17 h-12 z" fill="${SHADE}"/>
+    <path d="M2 27 H98" stroke="#ff3a2a" stroke-width="2.4"/><path d="M35 4 V26 M65 4 V26" stroke="#d8281e" stroke-width="2"/>
+    <circle cx="50" cy="15" r="4" fill="#ff3a2a"/>`),
 };
 
 // ---- mods ----
@@ -1267,6 +1289,11 @@ const MOD_ID = {
   md_m7_grip: () => svg(50, 50, `<rect x="7" y="10" width="36" height="9" rx="2"/><path d="M17 19 H33 L31 42 Q25 46 19 42 Z"/><path d="M19 26 h12 M19 32 h12" stroke="${GOLD}" stroke-width="2"/>`),
   md_m7_pg: () => svg(50, 50, `<path d="M11 8 H39 L37 16 L32 44 H17 L19 16 Z"/><rect x="35" y="12" width="11" height="5" rx="1.5"/><path d="M21 22 q8 3 0 8 q8 3 0 8" stroke="${GOLD}" stroke-width="2" fill="none"/>`),
   md_m7_stock: () => svg(100, 50, `<path d="M94 12 L16 12 L14 44 L28 44 L56 31 L94 31 Z"/><rect x="6" y="9" width="10" height="38" rx="4"/><rect x="20" y="4" width="34" height="7" rx="2" fill="${GOLD}"/><path d="M60 18 h28" stroke="${GOLD}" stroke-width="2"/>`),
+  md_mrad_supp: () => suppIcon({ len: 90, th: 22, baf: 6, band: '#ff4a30' }),
+  md_mrad_optic: () => scopeIcon({ len: 88, tube: 11, obj: 18, mount: 6, turret: true, turret2: true, ring: true, ringCol: '#ff4a30', lens: '#ff9a7a' }),
+  md_mrad_grip: () => svg(50, 50, `<rect x="7" y="8" width="36" height="9" rx="2"/><path d="M17 17 H33 L31 36 H19 Z"/><path d="M19 36 L10 48 M31 36 L40 48" stroke="${C}" stroke-width="3" stroke-linecap="round"/><path d="M19 24 h12" stroke="#ff4a30" stroke-width="2"/>`),
+  md_mrad_pg: () => svg(50, 50, `<path d="M11 8 H39 L37 16 L32 44 H17 L19 16 Z"/><rect x="35" y="12" width="11" height="5" rx="1.5"/><path d="M21 22 q8 3 0 8 q8 3 0 8" stroke="#ff4a30" stroke-width="2" fill="none"/>`),
+  md_mrad_stock: () => svg(100, 50, `<path d="M94 12 L16 12 L14 44 L28 44 L56 31 L94 31 Z"/><rect x="6" y="9" width="10" height="38" rx="4"/><rect x="20" y="4" width="34" height="7" rx="2" fill="#ff4a30"/><path d="M60 18 h28" stroke="#ff4a30" stroke-width="2"/>`),
   md_supp84: () => suppIcon({ len: 92, th: 26, baf: 5, cone: true, band: '#b8453a' }),
 };
 

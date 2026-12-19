@@ -76,7 +76,7 @@ function dressRig(torso, it, heavyArmor) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     add(torso, 'box', pm, w * 0.9, 0.1, 0.06, -0.15 + w * (c + 0.5), 0.3 - r * 0.11, z);
   }
-  if (it.id === 'rig_spider' || it.id === 'rig_assault') for (const s of [1, -1]) add(torso, 'box', pm, 0.06, 0.12, 0.12, 0.22 * s, 0.26, 0.02);   // side pouches
+  if (it.id === 'rig_spider' || it.id === 'rig_assault' || it.id === 'rig_crimson') for (const s of [1, -1]) add(torso, 'box', pm, 0.06, 0.12, 0.12, 0.22 * s, 0.26, 0.02);   // side pouches
 }
 
 // ---------------------------------------------------------------- helmet / hat
@@ -106,9 +106,10 @@ function dressHead(head, it, K) {
   // face protection: heavy visor / 鉄面 mask / 金剛面
   const fm = id === 'hm_heavy' ? mat('#141a1e', 0.15, 0.6) : mat(shade(c, 0.8), 0.45, 0.3);
   add(head, 'sph', fm, 0.25, 0.2, 0.17, 0, -0.03, 0.065);
-  if (id === 'hm_maska' || id === 'hm_kongo') {
+  if (id === 'hm_maska' || id === 'hm_kongo' || id === 'hm_crimson') {
     add(head, 'box', mat('#0b0b0b', 0.6), 0.16, 0.014, 0.02, 0, 0.0, 0.15);   // eye slit
     if (id === 'hm_kongo') add(head, 'box', mat('#8a6a2a', 0.4, 0.6), 0.03, 0.08, 0.04, 0, 0.2, 0.0);   // crest
+    if (id === 'hm_crimson') add(head, 'box', mat('#ff4a30', 0.4, 0.3), 0.025, 0.09, 0.05, 0, 0.2, 0.0);   // 紅蓮 crest
   }
 }
 
