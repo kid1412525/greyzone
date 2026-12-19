@@ -33,11 +33,13 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(60,0,0,0.85) 100%); opacity: 0; }
 .h-bleed { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px rgba(120,0,0,0.9); opacity: 0; }
 .h-flash { position: absolute; inset: 0; opacity: 0; }
-.h-scope { position: absolute; inset: 0; display: none; --vz-r: 41vh; background: radial-gradient(circle at center, transparent 0, transparent calc(var(--vz-r) - 1.2vh), rgba(6,7,7,0.55) calc(var(--vz-r) - 0.2vh), rgba(2,2,2,0.97) calc(var(--vz-r) + 0.6vh), #000 calc(var(--vz-r) + 1.4vh)); }
+.h-scope { position: absolute; inset: 0; display: none; --vz-r: 48vh;
+  /* lens nearly fills the screen height; a thin dark rim, then a see-through dark tube instead of solid black (見やすく) */
+  background: radial-gradient(circle at center, transparent 0, transparent calc(var(--vz-r) - 0.9vh), rgba(4,5,5,0.6) calc(var(--vz-r) - 0.1vh), rgba(3,3,3,0.84) calc(var(--vz-r) + 0.5vh), rgba(3,3,3,0.72) calc(var(--vz-r) + 3vh), rgba(2,2,2,0.8) calc(var(--vz-r) + 30vh)); }
 /* lens clarity: lift contrast/brightness of the magnified image (haze + dull grade made it look murky) */
 .h-scope::before { content: ''; position: absolute; inset: 0; -webkit-backdrop-filter: contrast(1.16) brightness(1.1) saturate(1.12); backdrop-filter: contrast(1.16) brightness(1.1) saturate(1.12);
   -webkit-mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.2vh), transparent calc(var(--vz-r) + 0.2vh)); mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.2vh), transparent calc(var(--vz-r) + 0.2vh)); }
-.h-scope-ret { position: absolute; left: 50%; top: 50%; width: 82vh; height: 82vh; transform: translate(-50%, -50%);
+.h-scope-ret { position: absolute; left: 50%; top: 50%; width: calc(var(--vz-r) * 2); height: calc(var(--vz-r) * 2); transform: translate(-50%, -50%);
   background: linear-gradient(#000, #000) center / 1px 100% no-repeat, linear-gradient(#000, #000) center / 100% 1px no-repeat; opacity: 0.9; filter: drop-shadow(0 0 1px rgba(255,255,255,0.55)); }
 .h-scope-ret::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff3a24; box-shadow: 0 0 5px 1px #ff4020, 0 0 1px 1px rgba(255,255,255,.35); }
 .h-scope-ret::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%,-50%);
