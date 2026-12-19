@@ -1488,10 +1488,12 @@ export class ViewModel {
     this.kickRotV += 6 * strength;
     if (this.gun?.cyl) this.gun.cyl.rotation.z += Math.PI / 3;   // revolver: advance one chamber
     if (noFlash) { this.light.intensity = 0.6; return; }
-    this.flash.visible = true; this.flashT = 0.045;
+    // fast-firing guns strobe: smaller, dimmer, shorter flashes (MP5 860 rpm ≈ 14 flashes a second)
+    const rpm = this.mdef?.rpm || 600, f = rpm >= 750 ? 0.55 : rpm >= 600 ? 0.75 : 1;
+    this.flash.visible = true; this.flashT = f < 1 ? 0.03 : 0.045;
     this.flash.rotation.z = Math.random() * Math.PI;
-    this.flash.scale.setScalar(rand(0.8, 1.3));
-    this.light.intensity = 6;
+    this.flash.scale.setScalar(rand(0.8, 1.3) * (0.55 + 0.45 * f));
+    this.light.intensity = 6 * f * f;
   }
 
   muzzleWorld(cam) {
