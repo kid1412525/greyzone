@@ -2,9 +2,9 @@
 // GREYZONE — 鍵・カード一括 (key pouch): one of each key / keycard you own goes into the key pouch.
 // Sources: the stash, stash boxes and any key case / bag stored in them. Costliest cards first,
 // so a small pouch gets the valuable ones.
-// Duplicates: the pouch keeps the copy with the most uses left (耐久). A worn card already in the
-// pouch is swapped out for a fresher copy from the stash, and extra copies of the same card in
-// the pouch are moved back to the stash.
+// Duplicates: worn copies are used up first — the pouch keeps the copy with the FEWEST uses left (耐久).
+// A fresher card in the pouch is swapped for a more worn copy from the stash, and extra copies of the
+// same card in the pouch are moved back to the stash.
 // ============================================================
 import { ITEMS } from './items.js';
 import { stashGrids } from './stash-box.js';
@@ -22,9 +22,9 @@ export function fillCards(p) {
   const K = p.keys, grids = stashGrids(p);
   const name = (id) => ITEMS[id].short || ITEMS[id].name;
 
-  // 1) pouch duplicates: keep the card with the most uses, the rest go back to the stash
-  const inPouch = new Map();   // id → best card in the pouch
-  for (const it of [...K.items].filter(isCard).sort((a, b) => usesOf(b) - usesOf(a))) {
+  // 1) pouch duplicates: keep the most worn card (fewest uses left), the rest go back to the stash
+  const inPouch = new Map();   // id → kept card in the pouch
+  for (const it of [...K.items].filter(isCard).sort((a, b) => usesOf(a) - usesOf(b))) {
     if (!inPouch.has(it.id)) { inPouch.set(it.id, it); continue; }
     K.remove(it);
     if (grids.some((g) => g.autoAdd(it))) res.kicked++;
@@ -44,12 +44,12 @@ export function fillCards(p) {
 
   const ids = [...found.keys()].sort((a, b) => (ITEMS[b].price || 0) - (ITEMS[a].price || 0));
   for (const id of ids) {
-    const best = found.get(id).sort((a, b) => usesOf(b.it) - usesOf(a.it))[0];
+    const best = found.get(id).sort((a, b) => usesOf(a.it) - usesOf(b.it))[0];   // most worn copy first
     const { it, g } = best, sx = it.x, sy = it.y, srot = it.rot;
     const cur = inPouch.get(id);
     if (cur) {
-      // 3) swap: the fresher stash copy takes the worn pouch card's place, the worn one goes where it was
-      if (usesOf(it) <= usesOf(cur)) continue;
+      // 3) swap: the more worn stash copy takes the fresher pouch card's place, the fresher one goes where it was
+      if (usesOf(it) >= usesOf(cur)) continue;
       const px = cur.x, py = cur.y, prot = cur.rot;
       K.remove(cur); g.remove(it);
       if (!K.place(it, px, py, prot) && !K.autoAdd(it)) { putBack(K, cur, px, py, prot); putBack(g, it, sx, sy, srot); res.full = true; continue; }
@@ -69,7 +69,7 @@ export function fillCards(p) {
 export function fillCardsMsg(r, auto = false) {
   const parts = [];
   if (r.moved.length) parts.push(`鍵・カード ${r.moved.length}個を鍵ポーチへ（${r.moved.join('・')}）`);
-  if (r.swapped.length) parts.push(`耐久の多いものに入れ替え（${r.swapped.join('・')}）`);
+  if (r.swapped.length) parts.push(`耐久の減ったものに入れ替え（${r.swapped.join('・')}）`);
   if (r.kicked) parts.push(`重複 ${r.kicked}個を倉庫へ`);
   if (!parts.length) return r.full ? '鍵ポーチに空きがない' : null;
   return `${auto ? '出撃前に' : ''}${parts.join(' ・ ')}${r.full ? ' ・ 空き不足で一部入らず' : ''}`;
