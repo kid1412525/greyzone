@@ -110,19 +110,51 @@ function model(type) {
   return g;
 }
 
+const _pt = new THREE.Vector3(), _near = [];
+function pose(e, k) {
+  const o = e.o, b = o.userData.base;
+  o.rotation.set(b.r.x + (e.rx || 0) * k, b.r.y + (e.ry || 0) * k, b.r.z + (e.rz || 0) * k);
+  o.position.set(b.p.x + (e.dx || 0) * k, b.p.y + (e.dy || 0) * k, b.p.z + (e.dz || 0) * k);
+  o.scale.set(b.s.x, b.s.y * (e.sy ? 1 + (e.sy - 1) * k : 1), b.s.z);
+}
+/** Does any (slightly shrunk) box mesh under `o` poke into a wall / prop? Ignores the container's own collider and the floor. */
+function blocked(o, phys, skip, floorY, collect = null) {
+  let hit = false;
+  o.updateMatrixWorld(true);
+  o.traverse((me) => {
+    if (hit || !me.isMesh) return;
+    for (let i = 0; i < 8 && !hit; i++) {
+      _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42).applyMatrix4(me.matrixWorld);
+      for (const b of phys.near(_pt.x, _pt.z, 0.001, _near)) {
+        if (skip.has(b) || b.y1 <= floorY + 0.06) continue;
+        if (Math.min(_pt.y - b.y0, b.y1 - _pt.y, _pt.x - b.x0, b.x1 - _pt.x, _pt.z - b.z0, b.z1 - _pt.z) > 0.03) { if (collect) collect.add(b); else { hit = true; break; } }   // >3cm inside (a hinge grazing the wall is fine)
+      }
+    }
+  });
+  return hit;
+}
+/** How far each moving part may open before it would go through a wall (1 = fully). */
+function fitOpen(g, list, phys) {
+  g.updateMatrixWorld(true);
+  for (const e of list) {
+    e.kMax = 0;
+    const skip = new Set([g.userData.box]);
+    pose(e, 0); blocked(e.o, phys, skip, g.position.y, skip);   // props it already overlaps while closed don't count
+    for (const k of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) { pose(e, k); if (!blocked(e.o, phys, skip, g.position.y)) { e.kMax = k; break; } }
+    pose(e, 0);
+  }
+  g.userData.fitted = true;
+}
+
 /** Animate a container model to its searched (opened) look, or back (open=false). */
-function setOpened(g, open, instant = false) {
+function setOpened(g, open, instant = false, phys = null) {
   const list = g?.userData.opens; if (!list?.length) return;
   for (const e of list) { const o = e.o; o.userData.base ??= { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; }
+  if (open && phys && !g.userData.fitted) { try { fitOpen(g, list, phys); } catch (err) { console.warn(err); } }
   const t0 = performance.now(), dur = instant ? 0 : 380;
   const step = () => {
     const k0 = dur ? Math.min(1, (performance.now() - t0) / dur) : 1, k = open ? 1 - (1 - k0) ** 3 : 0;
-    for (const e of list) {
-      const o = e.o, b = o.userData.base;
-      o.rotation.set(b.r.x + (e.rx || 0) * k, b.r.y + (e.ry || 0) * k, b.r.z + (e.rz || 0) * k);
-      o.position.set(b.p.x + (e.dx || 0) * k, b.p.y + (e.dy || 0) * k, b.p.z + (e.dz || 0) * k);
-      o.scale.set(b.s.x, b.s.y * (e.sy ? 1 + (e.sy - 1) * k : 1), b.s.z);
-    }
+    for (const e of list) pose(e, k * (e.kMax ?? 1));
     if (k0 < 1) requestAnimationFrame(step);
   };
   step();
@@ -130,7 +162,7 @@ function setOpened(g, open, instant = false) {
 
 export class LootContainers {
   constructor(scene, phys, world) {
-    this.list = [];
+    this.list = []; this.phys = phys;
     const group = this.group = new THREE.Group(); scene.add(group);
     for (const l of world.loot) {
       const g = model(l.type);
@@ -139,7 +171,7 @@ export class LootContainers {
       const [w, h, d] = SIZE[l.type];
       const c = Math.abs(Math.cos(l.rot)), s = Math.abs(Math.sin(l.rot));
       const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2;
-      if (h > 0.25) phys.addBox(l.x - hx, l.y, l.z - hz, l.x + hx, l.y + h, l.z + hz, l.type === 'crate' || l.type === 'jacket' ? 'wood' : 'metal', { noNav: h < 0.4 });
+      if (h > 0.25) g.userData.box = phys.addBox(l.x - hx, l.y, l.z - hz, l.x + hx, l.y + h, l.z + hz, l.type === 'crate' || l.type === 'jacket' ? 'wood' : 'metal', { noNav: h < 0.4 });
       this.list.push({
         kind: 'container', type: l.type, table: l.table, title: LOOT_TABLES[l.table || l.type].name, pos: new THREE.Vector3(l.x, l.y + h * 0.6, l.z),
         grid: null, revealed: null, searchTime: l.type === 'safe' ? 1.6 : 1, model: g,
@@ -186,7 +218,7 @@ export class LootContainers {
 
   prepare(c) {
     if (!c.grid) { c.grid = generateLoot(c.table || c.type); c.revealed = new Set(); }
-    if (!c.opened) { c.opened = true; setOpened(c.model, true); }   // lid up / door open / drawers out once searched
+    if (!c.opened) { c.opened = true; setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
   }
 }
