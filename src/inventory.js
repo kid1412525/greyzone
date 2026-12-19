@@ -3,6 +3,7 @@
 // Pure logic — no DOM, no three.js. Shared by raid + UI.
 // ============================================================
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
+import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
 import { rarityOf } from './rarity.js';
@@ -255,6 +256,7 @@ export class Profile {
     this.mastery = null;     // weapon mastery XP per model (src/mastery.js ensureMastery; plain JSON)
     this.traders = null;     // trader loyalty: money traded / LL floors (src/traders.js ensureTraders; plain JSON)
     this.loadouts = [];      // saved loadout presets 装備セット (src/loadouts.js, plain JSON)
+    this.gunPresets = [];    // gunsmith build presets 銃のカスタム構成 (src/gun-presets.js)
     this.boxes = [];         // installed stash boxes 設置スロット (src/stash-box.js; items with grids)
   }
 
@@ -284,7 +286,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, kit900: true };
   }
 
   static fromJSON(o) {
@@ -325,6 +327,7 @@ export class Profile {
     p.bossRaid = o.bossRaid && typeof o.bossRaid === 'object' ? o.bossRaid : null;
     p.raidLog = Array.isArray(o.raidLog) ? o.raidLog : [];   // 持ち帰り履歴 (src/raid-log.js)   // boss raid records (src/boss-raid.js ensureBossRaid)
     p.traders = o.traders === undefined ? { legacy: true } : o.traders && typeof o.traders === 'object' ? o.traders : null;   // trader loyalty (src/traders.js; legacy → level-based grant)
+    p.gunPresets = cleanGunPresets(o.gunPresets);   // gunsmith build presets (gun-presets.js)
     p.loadouts = Array.isArray(o.loadouts) ? o.loadouts.filter((l) => l && typeof l === 'object' && l.equip).slice(0, 8) : [];   // loadouts.js
     return p;
   }

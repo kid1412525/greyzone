@@ -14,7 +14,8 @@ import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod } fr
 import { newItem } from '../inventory.js';
 import { itemIcon } from './icons.js';
 import { SKINS, skinSwatch, skinOf } from '../skins.js';
-import { toast } from './inventory-ui.js';
+import { toast, uiConfirm } from './inventory-ui.js';
+import { MAX_GUN_PRESETS, ensureGunPresets, presetsFor, saveGunPreset, renameGunPreset, deleteGunPreset, defaultName, planApply } from '../gun-presets.js';   // saved builds
 import { masteryPanelHTML } from '../mastery.js';   // weapon mastery block in the stats panel
 import { STATS, stats5, statDetail } from '../weapon-stats.js';   // five player-facing stats
 
@@ -101,7 +102,7 @@ export class Gunsmith {
       </div>
       <div class="gz-gs-body">
         <div class="gz-gs-stage"><div class="gz-gs-grid"></div><svg class="gz-gs-lines"></svg><div class="gz-gs-cards"></div><div class="gz-gs-hint">ドラッグで回転 ・ スロットをクリックでパーツを選択 ・ 未所持パーツは「保存」で購入</div></div>
-        <div class="gz-gs-side"><div class="gz-gs-stats"></div><div class="gz-gs-skins"></div></div>
+        <div class="gz-gs-side"><div class="gz-gs-stats"></div><div class="gz-gs-presets"></div><div class="gz-gs-skins"></div></div>
       </div>`;
     const R0 = renderer();
     el.querySelector('.gz-gs-stage').prepend(R0.r.domElement);
@@ -116,6 +117,7 @@ export class Gunsmith {
     const sig = { signal: this.ac.signal };
     window.addEventListener('keydown', (e) => this.onKey(e), { capture: true, signal: this.ac.signal });
     el.addEventListener('click', (e) => this.onClick(e), sig);
+    el.addEventListener('change', (e) => { const i = e.target.closest('[data-gp-rename]'); if (i) { if (renameGunPreset(this.inv.profile, i.dataset.gpRename, i.value)) { this.inv.profile.save?.(); toast('名前を変更', 'info'); } this.renderPresets(); } }, sig);
     el.addEventListener('contextmenu', (e) => e.preventDefault(), sig);
     let drag = null;
     this.stage.addEventListener('pointerdown', (e) => { if (e.target.closest('.gz-gs-card, .gz-gs-pick')) return; drag = { x: e.clientX, yaw: this.yawT }; this.closePick(); }, sig);
@@ -247,7 +249,80 @@ export class Gunsmith {
     this.renderCards();
     this.renderStats();
     this.renderSkins();
+    this.renderPresets();
     this.renderPending();
+  }
+
+  // ------------------------------------------------ saved builds (gun-presets.js)
+  renderPresets() {
+    const el = this.el.querySelector('.gz-gs-presets');
+    const p = this.inv.profile;
+    if (!el || !p) return;
+    const list = presetsFor(p, this.weapon), total = ensureGunPresets(p).length;
+    const rows = list.map((g) => {
+      const n = Object.keys(g.mods).length;
+      return `<div class="gz-gs-gp"><input type="text" maxlength="20" value="${esc(g.name)}" data-gp-rename="${g.id}" title="名前を変更"><small>${n} パーツ</small>
+        <button class="gz-gs-btn" data-gp="apply" data-id="${g.id}">適用<em>APPLY</em></button><button class="gz-gs-btn" data-gp="over" data-id="${g.id}" title="現在の構成で上書き">上書き</button><button class="gz-gs-btn" data-gp="del" data-id="${g.id}">削除</button></div>`;
+    }).join('');
+    el.innerHTML = `<div class="gz-gs-sec">保存した構成<em>BUILDS ${total}/${MAX_GUN_PRESETS}</em></div>`
+      + (rows || '<div class="gz-gs-none">この武器の保存済み構成はない</div>')
+      + `<div class="gz-gs-gp-new"><input type="text" maxlength="20" placeholder="${esc(defaultName(p, this.weapon))}" data-gp-name><button class="gz-gs-btn gz-gs-save" data-gp="save">構成を保存<em>SAVE BUILD</em></button></div>`;
+  }
+
+  presetAct(act, id) {
+    const p = this.inv.profile, inv = this.inv;
+    if (!p) return;
+    if (act === 'save') {
+      const inp = this.el.querySelector('[data-gp-name]');
+      const g = saveGunPreset(p, this.weapon, this.draft, inp?.value);
+      if (!g) { toast(`保存できる構成は ${MAX_GUN_PRESETS} 件まで`, 'warn'); return; }
+      p.save?.(); inv.sfx?.('itemDrop'); toast(`構成「${g.name}」を保存`, 'good'); this.renderPresets(); return;
+    }
+    const g = ensureGunPresets(p).find((x) => x.id === id);
+    if (!g) return;
+    if (act === 'over') {
+      uiConfirm(`「${g.name}」を現在の構成で上書きしますか？`, { title: '構成の上書き', titleEn: 'OVERWRITE' }).then((ok) => {
+        if (!ok || !this.el) return;
+        saveGunPreset(p, this.weapon, this.draft, g.name, g.id); p.save?.(); toast(`「${g.name}」を上書き`, 'good'); this.renderPresets();
+      });
+    } else if (act === 'del') {
+      uiConfirm(`「${g.name}」を削除しますか？`, { title: '構成の削除', titleEn: 'DELETE', danger: true, ok: '削除' }).then((ok) => {
+        if (!ok || !this.el) return;
+        deleteGunPreset(p, g.id); p.save?.(); toast(`「${g.name}」を削除`, 'info'); this.renderPresets();
+      });
+    } else if (act === 'apply') this.applyPreset(g);
+  }
+
+  /** Apply a saved build: owned parts (stash / boxes / carry) first, then trader purchase (hideout only). */
+  async applyPreset(g) {
+    const inv = this.inv, p = inv.profile, w = this.weapon;
+    this.closePick();
+    const pool = [];
+    for (const gr of inv.ammoSources()) for (const m of gr.items) if (def(m).type === 'mod' && !inv.uidMap?.get(m.uid)?.hidden) pool.push(m);
+    const plan = planApply(w, g, this.draft, pool);
+    const next = { ...this.draft }, buy = [], missing = [];
+    for (const r of plan) {
+      if (r.how === 'detach') next[r.slot] = null;
+      else if (r.how === 'keep' || r.how === 'owned') next[r.slot] = r.item;
+      else if (r.how === 'unfit') missing.push(`${ITEMS[r.id]?.name || r.id}（この銃に非対応）`);
+      else if (r.how === 'buy') {
+        const o = inv.mode === 'stash' ? bestOffer(r.id, p) : null;
+        if (!o || o.locked) missing.push(`${ITEMS[r.id].name}（${inv.mode !== 'stash' ? 'レイド中は購入不可' : o?.locked ? `${o.label} で解放` : '非売品'}）`);
+        else buy.push({ ...r, price: o.unit });
+      }
+    }
+    const cost = buy.reduce((a, b) => a + b.price, 0);
+    if (cost > (p.money || 0)) { toast(`資金が足りない（必要 ₵ ${fmt(cost)}）`, 'warn'); inv.sfx?.('uiClick'); return; }
+    if (buy.length) {
+      const lines = buy.map((b) => `${ITEMS[b.id].name}  ₵ ${fmt(b.price)}`).join(' / ');
+      const ok = await uiConfirm(`「${g.name}」に必要な未所持パーツを購入して適用しますか？`, { title: '構成の適用', titleEn: 'APPLY BUILD', ok: `購入して適用 ₵ ${fmt(cost)}`, sub: lines });
+      if (!ok || !this.el) return;
+    }
+    for (const b of buy) next[b.slot] = { id: b.id, uid: 'draft-' + b.id, count: 1, _buy: true };
+    this.draft = next;
+    if (!this.save()) { this.refresh(); return; }   // 保存: mounts owned parts, detaches the rest back to the stash, buys the new ones
+    if (missing.length) toast(`装着できなかったパーツ: ${missing.join('、')}`, 'warn');
+    else toast(`構成「${g.name}」を適用`, 'good');
   }
 
   // ------------------------------------------------ skins (cosmetic)
@@ -404,6 +479,8 @@ export class Gunsmith {
     if (act === 'confirm-save') { this.closeConfirm(); if (this.save()) this.close(true); return; }
     if (act === 'confirm-discard') { this.closeConfirm(); this.close(true); return; }
     if (act === 'confirm-cancel') { this.closeConfirm(); return; }
+    const gp = e.target.closest('[data-gp]');
+    if (gp) { this.presetAct(gp.dataset.gp, gp.dataset.id); return; }
     const sk = e.target.closest('[data-skin]');
     if (sk) { this.pickSkin(sk.dataset.skin || null); return; }
     const buy = e.target.closest('[data-buy]');
