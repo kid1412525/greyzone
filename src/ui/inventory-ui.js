@@ -418,8 +418,10 @@ export class InventoryUI {
       if (e.target.closest('[data-keys-up]')) { this.buyKeysUpgrade(); return; }
       if (e.target.closest('[data-cards-fill]')) {   // カードキー一括 (src/keycards.js)
         const r = fillCards(this.profile), msg = fillCardsMsg(r);
-        toast(msg || '入れる鍵・カードがない（倉庫にないか、すでに鍵ポーチにある）', r.moved.length ? 'good' : 'info');
-        if (r.moved.length) { this.sfx('zip'); this.changed(); } else this.sfx('uiClick');
+        const did = r.moved.length || r.swapped.length || r.kicked;   // swaps / duplicates sent back change the grids too
+        toast(msg || '入れる鍵・カードがない（倉庫にないか、すでに鍵ポーチにある）', did ? 'good' : 'info');
+        if (did) this.sfx('zip'); else this.sfx('uiClick');
+        this.changed();   // always redraw (also clears any stale grid view)
         return;
       }
       { const es = e.target.closest('[data-slot]'); if (es && !e.target.closest('.gz-item') && SLOTS.includes(es.dataset.slot)) { this.openEquipPick(es.dataset.slot); return; } }
