@@ -6,6 +6,7 @@ import { applySkin } from './skins.js';
 import { inspectPose } from './inspect.js';
 import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
 import { getWeaponGLB, getMeleeGLB, getModGLB, getArmGLB, WEAPON_MODELS_EVENT } from './weapon-models.js';
+import { buildSightModel } from './sight-models.js';
 
 // ---------------- materials ----------------
 const MAT = {};
@@ -1178,41 +1179,18 @@ function mountModMeshes(G, k, item) {
   if (sight && sight.model === 'prism') {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
-    box(s, 0.03, 0.012, 0.07, M.metal, 0, 0.006, 0);
-    box(s, 0.032, 0.03, 0.05, M.metal, 0, 0.026, 0.01);               // prism body (below the sight line)
-    box(s, 0.004, 0.026, 0.05, M.metal, -0.016, 0.054, 0.0); box(s, 0.004, 0.026, 0.05, M.metal, 0.016, 0.054, 0.0);
-    box(s, 0.036, 0.004, 0.05, M.metal, 0, 0.068, 0);
-    box(s, 0.028, 0.022, 0.001, M.glass, 0, 0.054, -0.025);
+    buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: housing below / around the 0.054 eye line
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0014, 6, 4), M.dot); dot.position.set(0, 0.054, -0.02); s.add(dot);
     G.sightY = rail + 0.054;
     anchors.sight.set(0, G.sightY, sz);
   } else if (sight) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
+    buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: detailed housings (eye lines unchanged)
     if (sight.model === 'reddot' || sight.model === 'holo') {
-      const holo = sight.model === 'holo';
-      box(s, 0.03, 0.012, holo ? 0.08 : 0.05, M.metal, 0, 0.006, 0);
-      if (holo) {
-        // open window hood: two side walls + roof, glass pane in front — nothing solid on the sight line
-        // thin hood (1.6 mm walls) around a wide, tall window so the frame barely shows while aiming
-        box(s, 0.0016, 0.054, 0.056, M.metal, -0.0215, 0.037, 0); box(s, 0.0016, 0.054, 0.056, M.metal, 0.0215, 0.037, 0);
-        box(s, 0.0446, 0.0018, 0.056, M.metal, 0, 0.0645, 0);
-        box(s, 0.0414, 0.052, 0.0008, M.glass, 0, 0.0375, -0.026);   // pane fills the whole window (no inner edge)
-      }
-      else { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 16), M.metal); ring.position.set(0, 0.032, -0.02); s.add(ring); }
       const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 6, 4), M.dot); dot.position.set(0, 0.032, -0.02); s.add(dot);
       G.sightY = rail + 0.032;
     } else {
-      const long = sight.model === 'scope8' || sight.model === 'scope6';
-      cyl(s, 0.02, long ? 0.3 : 0.2, M.metal, 0, 0.045, 0, 'z', 16);
-      cyl(s, long ? 0.032 : 0.026, 0.06, M.metal, 0, 0.045, long ? -0.17 : -0.12, 'z', 16);
-      cyl(s, 0.025, 0.05, M.metal, 0, 0.045, long ? 0.14 : 0.1, 'z', 16);
-      cyl(s, long ? 0.03 : 0.024, 0.002, M.lens, 0, 0.045, long ? -0.2 : -0.15, 'z', 16);
-      if (sight.zoomRange) {   // variable optic (optics.js): magnification ring + throw lever
-        cyl(s, 0.0235, 0.022, M.metal2, 0, 0.045, long ? 0.1 : 0.068, 'z', 16);
-        box(s, 0.004, 0.014, 0.006, M.metal2, 0.012, 0.068, long ? 0.1 : 0.068);
-      }
-      box(s, 0.01, 0.035, 0.02, M.metal, 0, 0.018, -0.05); box(s, 0.01, 0.035, 0.02, M.metal, 0, 0.018, 0.05);
       G.sightY = rail + 0.045;
     }
     anchors.sight.set(0, G.sightY, sz);
