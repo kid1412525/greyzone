@@ -403,7 +403,9 @@ function buildMelee(kind, g, out, M) {
     box(g, 0.028, 0.03, 0.02, K.graphite, 0, 0.0, 0.062, 0, 0, 0.785);   // pommel
     profile(g, [[0, 0.018], [0.095, 0.021], [0.198, 0.003], [0.206, 0.0], [0.135, -0.019], [0.03, -0.02], [0, -0.013]], 0.0045, K.graphite, glow, 0, 0.002, -0.088);
     box(g, 0.0068, 0.003, 0.13, glow, 0, 0.003, -0.15);               // glowing core channel
-    const L = new THREE.PointLight('#ff6a1a', MELEE_GLOW ? 0.5 : 0, 0.6, 2); L.position.set(0, 0.02, -0.16); g.add(L);
+    // glow light anchor only: the view model drives one persistent light from it (adding a real light to the
+    // view scene on weapon switch would recompile every view-model material)
+    const L = new THREE.Object3D(); L.intensity = MELEE_GLOW ? 0.5 : 0; L.position.set(0, 0.02, -0.16); g.add(L);
     out.glowLight = L;
     out.muzzle.position.set(0, 0.0, -0.3);
   } else if (kind === 'sledge' && getMeleeGLB('sledge') && !window.__gzProceduralGuns) {
@@ -1526,6 +1528,8 @@ export class ViewModel {
     this.flashT = 0;
     this.light = new THREE.PointLight('#ffb060', 0, 3, 2);
     scene.add(this.light);
+    this.glowL = new THREE.PointLight('#ff6a1a', 0, 0.6, 2);   // melee blade glow (follows gun.glowLight)
+    scene.add(this.glowL);
     // lights for view scene
     scene.add(new THREE.HemisphereLight('#c9d2d8', '#4a4640', 2.4));
     const d = new THREE.DirectionalLight('#ffe4c4', 2.6); d.position.set(0.5, 1, 0.3); scene.add(d);
@@ -1767,5 +1771,8 @@ export class ViewModel {
     if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.flash.visible = false; }
     this.light.intensity = damp(this.light.intensity, 0, 30, dt);
     if (this.gun) this.gun.muzzle.getWorldPosition(this.light.position);
+    const gl = this.gun?.glowLight;
+    this.glowL.intensity = gl ? gl.intensity : 0;
+    if (gl) gl.getWorldPosition(this.glowL.position);
   }
 }

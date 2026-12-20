@@ -190,7 +190,7 @@ class AirdropOne {
     if (this.group) { g.scene.remove(this.group); this.group.traverse((o) => o.geometry?.dispose?.()); this.group = null; }
     if (this.box) { this.box.y0 = this.box.y1 = -99; this.box = null; }
     if (this.container) { const L = g.containers?.list; const i = L ? L.indexOf(this.container) : -1; if (i >= 0) L.splice(i, 1); this.container = null; }
-    if (this.light) { this.light = null; }
+    if (this.light) { this.light.intensity = 0; if (this.pool?.owner === this) this.pool.owner = null; this.light = null; }
     this.state = 'none'; this.drawn = [];
   }
 
@@ -241,7 +241,10 @@ class AirdropOne {
     }
     this.flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#ff3a1a').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
     this.flare.position.set(p.x, y + 0.25, p.z); this.flare.scale.setScalar(1.6); this.group.add(this.flare);
-    this.light = new THREE.PointLight('#ff4020', 8, 22, 1.6); this.light.position.set(p.x, y + 0.8, p.z); this.group.add(this.light);
+    // the flare light is shared and never leaves the scene: adding a light mid-raid changes the light count and
+    // forces every material to recompile (a ~0.2s freeze). The newest flare borrows it.
+    const L = this.pool?.light;
+    if (L) { if (this.pool.owner && this.pool.owner !== this) this.pool.owner.light = null; this.pool.owner = this; this.light = L; L.intensity = 8; L.position.set(p.x, y + 0.8, p.z); }
     g.audio.sfx('airdrop_flare', { pos: this.lz });
     // aircraft path: straight line through the LZ from a random heading
     const a = Math.random() * Math.PI * 2;
@@ -454,7 +457,13 @@ function withGuaranteed(grid, id) {
 // Several drops per raid: guaranteed early + mid drops, a chance of a late third one.
 const WAVES = [{ window: [0.12, 0.3], chance: 1 }, { window: [0.42, 0.6], chance: 1 }, { window: [0.7, 0.85], chance: 0.45 }];
 export class Airdrop {
-  constructor(game) { this.game = game; this.list = WAVES.map((w) => Object.assign(new AirdropOne(game), w)); }
+  constructor(game) {
+    this.game = game;
+    const light = new THREE.PointLight('#ff4020', 0, 22, 1.6);   // persistent, intensity 0 when idle (see begin())
+    game.scene.add(light);
+    const pool = { light, owner: null };
+    this.list = WAVES.map((w) => Object.assign(new AirdropOne(game), w, { pool }));
+  }
   start() { const k = Math.random() < 0.5 ? 0 : 1; this.list.forEach((a, i) => { a.bonus = i === k; a.start(); }); }   // 確定枠 rides one of the two sure drops
   end() { for (const a of this.list) a.end(); }
   update(dt) { for (const a of this.list) a.update(dt); }
