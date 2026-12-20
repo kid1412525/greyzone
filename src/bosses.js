@@ -14,6 +14,7 @@ import { Grid, newItem } from './inventory.js';
 import { resolveHit, Health } from './combat.js';
 import { clamp, damp, rand, pick, shuffle, glowTexture } from './utils.js';
 import { raidTier } from './high-rate.js';
+import { bossCollectDrop } from './collectibles.js';   // コレクション品 rare corpse drop
 import { collectBossKill } from './collection.js';   // コレクション: kills per boss and difficulty
 // 作戦難度: boss / escort HP multipliers (機密 / 極秘 bosses soak noticeably more)
 const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.5, escort: 1.2 }, gokuhi: { boss: 2.0, escort: 1.4 } };
@@ -589,6 +590,7 @@ class BossCtl {
       put('m_pain');
     } else LOOT[id]?.({ put, grid, g, b, S, owned: (mid) => !!g.profile.melee?.owned?.includes(mid) });
     if (BOSS_BAG[id] && Math.random() < BOSS_BAG_CHANCE) put(BOSS_BAG[id]);   // rare drop: this boss's own red-tier backpack
+    bossCollectDrop((cid) => put(cid));   // rare: one collection trophy
     finishCorpse(b.loot);
     b.loot.name = `${b.name}の死体`;
     b.loot.boss = id;

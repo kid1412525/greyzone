@@ -6,6 +6,8 @@
 // ============================================================
 import { def, ITEMS } from '../items.js';
 import { keyIconSVG } from '../keys.js';
+import '../collectibles.js';   // register コレクション品 before any icon lookup
+import { COLLECT_ICON } from './collectible-icons.js';
 import { caseIconSVG } from '../keycase.js';   // key cases
 import { boxIconSVG } from '../stash-box.js';   // stash boxes
 import { throwIcon } from './throw-icons.js';
@@ -1360,7 +1362,7 @@ const LOOT_ID = {
     <path d="M70 24 h10" stroke="#fff3b0" stroke-width="2" opacity=".7"/>`),
 };
 
-const ID_ICON = { ...ARMOR_ID, ...HELMET_ID, ...BAG_ID, ...RIG_ID, ...MOD_ID, ...MELEE_ID, ...LOOT_ID };
+const ID_ICON = { ...ARMOR_ID, ...HELMET_ID, ...BAG_ID, ...RIG_ID, ...MOD_ID, ...MELEE_ID, ...LOOT_ID, ...COLLECT_ICON };
 
 /** SVG markup string for an item id / instance / def — tagged with data-tip-item="<id>" so any screen shows
  *  the item's details on hover (src/ui/hover-tip.js). */

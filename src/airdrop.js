@@ -14,6 +14,7 @@ import { ITEMS, LOOT_TABLES } from './items.js';
 import { generateLoot, newItem } from './inventory.js';
 import { rarityOf } from './rarity.js';
 import { raidTier } from './high-rate.js';
+import { ensureCollectDrops } from './collectibles.js';   // コレクション品 in the airdrop table
 import { terrainH, WATER_Y } from './terrain.js';
 import { canvasTexture, glowTexture, clamp, lerp, rand } from './utils.js';
 import { registerSfx } from './audio.js';
@@ -41,6 +42,7 @@ LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
     ['t_frag', 2], ['cash', 2, [20000, 80000]],
   ],
 };
+ensureCollectDrops();
 
 // ------------------------------------------------------------ sounds
 registerSfx('airdrop_plane', {   // distant turboprop drone, swells and fades (~16 s)

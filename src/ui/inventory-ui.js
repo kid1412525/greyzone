@@ -10,6 +10,7 @@ import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
 import { Grid, newItem, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
 import { itemIcon, slotGlyph } from './icons.js';
 import { keyOpensText } from '../keys.js';
+import { collectTipRow } from './collect-tip.js';   // コレクション品 row
 import { meleeSkinStripHTML, handleMeleeSkinClick } from './melee-skins-ui.js';
 import { openEquipPick, closeEquipPick } from './equip-pick.js';
 import { Gunsmith } from './gunsmith.js';
@@ -28,7 +29,7 @@ import { gridKind, noAmmoMsg } from '../rig-supply.js';
 import { stashToolsHTML, applyStashView, handleStashToolsClick } from './stash-tools.js';   // stash sort / filter / search
 import { loadoutBarHTML, handleLoadoutBarClick } from './loadout-bar.js';
 import { footprint } from '../inventory.js';
-import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
+import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids, installedBoxes, boxAccepts } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
 import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStashBoxGrid, railCells, stashBoxes, removeBoxFromSlot } from './stash-tabs.js';
 import { installBox } from '../stash-box.js';
 import { prefs } from '../settings.js';
@@ -255,6 +256,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
     default:
       R('サイズ', 'SIZE', `${d.w}×${d.h}`);
   }
+  { const ct = collectTipRow(it.id); if (ct) rows.push(ct); }
   const perCell = Math.round(itemValue(it) / (d.w * d.h));
   return `<div class="gz-tt-head" style="--tint:${rarityColor(d)}">
       <div class="gz-tt-name">${esc(d.name)}</div>
@@ -420,6 +422,7 @@ export class InventoryUI {
       if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
       if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
       if (e.target.closest('[data-keys-up]')) { this.buyKeysUpgrade(); return; }
+      { const sb = e.target.closest('[data-stash-all]'); if (sb) { if (!sb.disabled) this.stashAllCarried(); return; } }
       if (e.target.closest('[data-cards-fill]')) {   // カードキー一括 (src/keycards.js)
         const r = fillCards(this.profile), msg = fillCardsMsg(r);
         const did = r.moved.length || r.swapped.length || r.kicked;   // swaps / duplicates sent back change the grids too
@@ -633,7 +636,7 @@ export class InventoryUI {
       const rigBody = rig
         ? `<div class="gz-sub-l">リグ<em>RIG · ${esc(def(rig).short || def(rig).name)} · ${capCells(def(rig))}マス / ${rig.grid.parts?.length || 1}ポーチ</em></div>${this.gridHTML('rig', rig.grid)}`
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
-      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { tip: 'Rキーの装填・治療はリグとポケットから。弾は武器へドラッグすればどこからでも装填できる。' })
+      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: this.mode === 'stash' && !this.loot ? this.stashAllBtnHTML() : '', tip: 'Rキーの装填・治療はリグとポケットから。弾は武器へドラッグすればどこからでも装填できる。' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
         + (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。' }) : '')
         + '<div class="gz-pouch-dock">' + panel('セキュアポーチ', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure', tip: '中身は死亡しても失われない。' }) + '</div>';
@@ -682,7 +685,7 @@ export class InventoryUI {
         <div class="gz-inv-cols">
           <div class="gz-col gz-col-a" data-scroll="cola">${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.gearValue())}` })}
             ${this.resupplyHTML()}
-            <div class="gz-hint-box">F 倉庫⇄装備 ・ R 回転 ・ 右クリック メニュー${helpTip('F / Shift+クリックで倉庫⇄装備へ素早く移動。武器をダブルクリックで装填。キーケースやバッグはダブルクリックで開く。弾やパーツは武器へドラッグ。Ctrl+クリック／ドラッグで複数選択。')}</div></div>
+            <div class="gz-hint-box">F 倉庫⇄装備 ・ R 回転 ・ 右クリック メニュー${this.mode === 'stash' ? ' ・ B 持ち物を倉庫へ' : ''}${helpTip('F / Shift+クリックで倉庫⇄装備へ素早く移動。武器をダブルクリックで装填。キーケースやバッグはダブルクリックで開く。弾やパーツは武器へドラッグ。Ctrl+クリック／ドラッグで複数選択。')}</div></div>
           <div class="gz-col gz-col-b" data-scroll="colb">${carryHTML()}</div>
           <div class="gz-col gz-col-c">${stashHTML()}</div>
         </div>
@@ -985,6 +988,15 @@ export class InventoryUI {
         e.stopImmediatePropagation();
         this.hideMenu?.();
         if (this.selHas(info.item)) this.quickMoveSel(); else this.quickMove(info.item);
+        return;
+      }
+    }
+    // B: 持ち物を全部倉庫へ (lobby only)
+    if (e.code === 'KeyB' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && this.mode === 'stash' && !this.drag && !this.loot) {
+      const t = e.target;
+      if (!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        this.stashAllCarried();
         return;
       }
     }
@@ -1712,6 +1724,44 @@ export class InventoryUI {
       <div class="gz-pk-sec">怪我の治療 TREATMENT<small>止血・部位修復・鎮痛</small></div>${medSect('treat') || '<div class="gz-pk-none">—</div>'}
       <div class="gz-pk-sec">体強化・薬剤 BOOSTS<small>スタミナ・状態解除・軽量化など</small></div>${medSect('boost') || '<div class="gz-pk-none">—</div>'}
     </div>`;
+  }
+
+  /** Items carried in the rig / pockets / backpack grids (equipped gear, secure and key pouch are excluded). */
+  carriedLoose() {
+    const p = this.profile;
+    return [p.equip.rig?.grid, p.pockets, p.equip.backpack?.grid].filter(Boolean).flatMap((g) => g.items.map((it) => ({ it, g })));
+  }
+
+  stashAllBtnHTML() {
+    const n = this.carriedLoose().length;
+    return ` <button class="gz-secure-up gz-stashall" data-stash-all ${n ? '' : 'disabled'} title="リグ・ポケット・バックパックの中身をすべて倉庫へ移す（装備・セキュアポーチ・鍵ポーチはそのまま）">持ち物を倉庫へ <kbd>B</kbd></button>`;
+  }
+
+  /** Lobby: move everything carried (rig / pockets / backpack contents) into the stash (boxes first when they accept it). */
+  stashAllCarried() {
+    if (this.mode !== 'stash' || this.loot || this.drag) return 0;
+    const p = this.profile;
+    const list = this.carriedLoose();
+    if (!list.length) { this.sfx('uiClick'); toast('倉庫へ移す持ち物がない', 'info'); return 0; }
+    const boxes = installedBoxes(p).filter((o) => (o.grid && o.id && (ITEMS[o.id]?.accept || 'any') !== 'any'));
+    let n = 0, left = 0;
+    for (const { it } of list) {
+      const from = this.locate(it);
+      if (!from?.grid) { left++; continue; }
+      let ok = false;
+      if (!isBox(it)) for (const o of boxes) {
+        if (!boxAccepts(ITEMS[o.id].accept, it)) continue;
+        if (this.moveTo(it, from, () => this.atomicAdd(o.grid, it))) { ok = true; break; }
+      }
+      if (!ok) ok = this.moveTo(it, from, () => this.atomicAdd(p.stash, it));
+      if (!ok) for (const o of installedBoxes(p)) { if (this.moveTo(it, from, () => this.atomicAdd(o.grid, it))) { ok = true; break; } }
+      if (ok) n++; else left++;
+    }
+    if (n) { this.sfx('itemDrop'); try { p.save?.(); } catch (e) { console.error(e); } }
+    if (left) toast(`倉庫に空きがない — ${left}点が残った${n ? `（${n}点は移した）` : ''}`, 'warn');
+    else toast(`持ち物 ${n}点を倉庫へ移した`, 'good');
+    this.changed();
+    return n;
   }
 
   quickMove(it) {

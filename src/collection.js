@@ -199,7 +199,8 @@ export function extractRecords(P) {
 export const collectedAtLeast = (P, r) => collectionItems(P).filter((x) => x.got && x.r >= r).length;
 
 // ============================================================ コレクションルーム (display shelf)
-// Red (至宝, rarity 5) items — attachments excluded — can be put on display in the collection room.
+// Red (至宝, rarity 5) valuables and keycards can be put on display in the collection room (DISPLAY_TYPES:
+// red weapons / armor / bags / attachments are not displayable — user's choice).
 // Each display levels up Lv1 → Lv3 by depositing copies: Lv1 needs 1, Lv2 2 more, Lv3 3 more (6 in all).
 // The FIRST copy must be found in raid (it.fir, set by tasks.js when brought home); later copies may
 // be bought. Deposited items are consumed (never returned). Display only — no rewards.
@@ -208,18 +209,17 @@ export const SHELF_STEPS = [1, 2, 3];            // copies needed to reach Lv1 /
 export const SHELF_MAX = SHELF_STEPS.length;
 const SHELF_CUM = SHELF_STEPS.reduce((a, n) => [...a, a[a.length - 1] + n], [0]);   // [0, 1, 3, 6]
 const SHELF_GROUPS = [   // display order in the room (unknown types → 'other', last)
-  { key: 'weapon', jp: '武器', types: ['weapon'] },
-  { key: 'armor', jp: '防具', types: ['armor', 'helmet', 'rig'] },
-  { key: 'bag', jp: 'バッグ', types: ['backpack'] },
-  { key: 'key', jp: '鍵・カード', types: ['key'] },
   { key: 'loot', jp: '至宝', types: ['loot'] },
+  { key: 'key', jp: 'カード', types: ['key'] },
   { key: 'other', jp: 'その他', types: [] },
 ];
 const GROUP_OF_TYPE = Object.fromEntries(SHELF_GROUPS.flatMap((g) => g.types.map((t) => [t, g.key])));
 export { SHELF_GROUPS };
 
-/** Can this item go on display? Red (rarity 5), not an attachment, not retired. */
-export const isDisplayable = (id) => { const d = ITEMS[id]; return !!d && !d.retired && !NOT_ITEMS.has(d.type) && d.type !== 'mod' && rarityOf(id) === 5; };
+/** Item types that can go on display (red valuables incl. コレクション品 src/collectibles.js, red keycards). */
+export const DISPLAY_TYPES = new Set(['loot', 'key']);
+/** Can this item go on display? Red (rarity 5), a displayable type, not retired. */
+export const isDisplayable = (id) => { const d = ITEMS[id]; return !!d && !d.retired && DISPLAY_TYPES.has(d.type) && rarityOf(id) === 5; };
 export const shelfLevelOf = (n) => { let lv = 0; while (lv < SHELF_MAX && n >= SHELF_CUM[lv + 1]) lv++; return lv; };
 
 function shelfRec(P) { const c = ensureCollection(P); c.shelf = obj(c.shelf); return c.shelf; }

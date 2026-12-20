@@ -59,3 +59,7 @@
 .gz-pk-tag.poor { color: #e2b955; border-color: rgba(226,185,85,.4); background: rgba(226,185,85,.07); }
 .gz-pk-row.locked .gz-pk-n, .gz-pk-row.locked .gz-pk-st { opacity: .55; }
 .gz-pk-row.locked { background: repeating-linear-gradient(135deg, rgba(224,122,90,.035) 0 6px, transparent 6px 12px); }
+
+/* 持ち物を倉庫へ (B) */
+.gz-stashall kbd { font: inherit; font-size: 10px; padding: 0 4px; margin-left: 4px; border: 1px solid rgba(0,0,0,.45); background: rgba(0,0,0,.15); }
+.gz-stashall:disabled kbd { border-color: #444; background: transparent; }

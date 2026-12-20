@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { canvasTexture } from './utils.js';
 import { ITEMS } from './items.js';
 import './keys.js';
+import './collectibles.js';   // コレクション品 (red trophies) — must load before any profile
 
 const SIDES = {
   n: { axis: 'x', inward: [0, 1] }, s: { axis: 'x', inward: [0, -1] },
