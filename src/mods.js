@@ -16,6 +16,7 @@ export function modFits(weapon, mod) {
   if (w.ownMods && w.ownMods.includes(m.slot) && !m.only) return false;   // slots that only take this gun's dedicated parts
   if (m.fits && !m.fits.includes(w.cls)) return false;
   if (m.caliber && m.caliber !== w.caliber) return false;
+  if (m.calibers && !m.calibers.includes(w.caliber)) return false;   // multi-caliber suppressors
   if (m.only && !m.only.includes(weaponId(typeof weapon === 'string' ? weapon : weapon.type ? w : weapon.id))) return false;   // weapon-specific parts (barrels)
   return true;
 }
@@ -49,8 +50,8 @@ export function wstats(w) {
   if (!d || d.type !== 'weapon') return d;
   const mods = modsOf(w);
   const B = weaponBase(d);
-  const s = { ...d, _wid: weaponId(w), suppressed: false, sightModel: null, hip: 1, laser: false, light: false,
-    dmgMul: B.dmgMul, falloff: B.range, vel: B.vel, minK: B.minK, zero: B.zero, stability: B.stability, hipK: B.hipK, barrelModel: null,
+  const s = { ...d, _wid: weaponId(w), suppressed: false, sightModel: null, hip: 1, noiseMul: 1, laser: false, light: false,
+    dmgMul: B.dmgMul, falloff: B.range, vel: B.vel, minK: B.minK, zero: B.zero, stability: B.stability, hipK: B.hipK, balance: B.balance, barrelModel: null,
     recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread };   // コントロール = 縦反動 (V) + 横反動 (H)
   for (const slot of MOD_SLOTS) {
     const it = mods[slot];
@@ -64,6 +65,7 @@ export function wstats(w) {
     if (m.bipod) s.bipod = true;
     if (m.spread) { s.spread *= m.spread; s.stability += spreadToStab(m.spread); }   // accuracy parts also steady the aim
     if (m.stability) s.stability += m.stability;
+    if (m.balance) s.balance = Math.max(0, Math.min(100, s.balance + m.balance));
     if (m.dmgMul) s.dmgMul *= m.dmgMul;
     if (m.rangeMul) s.falloff *= m.rangeMul;
     if (m.velMul) s.vel *= m.velMul;
@@ -73,6 +75,7 @@ export function wstats(w) {
     if (m.adsZoom) s.adsZoom = m.adsZoom;
     if (m.scope !== undefined) s.scope = m.scope;
     if (m.suppressed) s.suppressed = true;
+    if (m.noiseMul) s.noiseMul *= m.noiseMul;   // suppressor variants: how far the shot carries
     if (m.hip) s.hip *= m.hip;
     if (m.laser) s.laser = true;
     if (m.light) s.light = true;

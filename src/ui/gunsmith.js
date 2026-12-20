@@ -17,7 +17,7 @@ import { SKINS, skinSwatch, skinOf } from '../skins.js';
 import { toast, uiConfirm } from './inventory-ui.js';
 import { MAX_GUN_PRESETS, ensureGunPresets, presetsFor, saveGunPreset, renameGunPreset, deleteGunPreset, defaultName, planApply } from '../gun-presets.js';   // saved builds
 import { masteryPanelHTML } from '../mastery.js';   // weapon mastery block in the stats panel
-import { STATS, stats5, statDetail } from '../weapon-stats.js';   // five player-facing stats
+import { STATS_ALL as STATS, stats5, statDetail } from '../weapon-stats.js';   // five player-facing stats
 
 import { bestOffer, recordTrade } from '../traders.js';
 const idOfDef = (d) => Object.keys(ITEMS).find((k) => ITEMS[k] === d);

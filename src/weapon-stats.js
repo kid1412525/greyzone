@@ -5,6 +5,8 @@
 //   操作速度         `ergo` (internal name kept for saves): ADS / sprint-to-fire / ADS move / reload
 //   安定性           aim sway + shake (idle figure-8, breathing, movement wobble, visual recoil)
 //   腰撃ち精度       hip-fire cone
+//   重心安定性       `balance` (0..100): weight balance — viewmodel look-inertia (aim lag when flicking / turning) and
+//                    how fast the aim settles back after a burst (recoil recovery). Separate from 安定性 (sway/shake).
 // Weapon defaults live here (keyed by item id, class fallback) so items.js weapon entries stay untouched.
 // ============================================================
 import { ITEMS } from './items.js';
@@ -12,6 +14,11 @@ import { ITEMS } from './items.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // per-class defaults: falloff start (m), damage at 3× range, velocity (m/s), zero (m), stability, hip factor
+const BAL = { pistol: 60, smg: 58, rifle: 50, shotgun: 44, dmr: 42 };   // class default 重心安定性
+// per-weapon 重心安定性: heavy / long guns low, bullpup / compact / well-balanced guns high
+const BAL_W = { w_lm556: 28, w_lr84: 34, w_hisame: 36, w_kongo: 34, w_usas: 34, w_rv11: 52, w_rx9: 52, w_deagle: 42, w_bhawk: 46,
+  w_m1a: 40, w_fal: 46, w_br762: 44, w_trg42: 38, w_t5000: 44, w_mrad: 48, w_r700: 44, w_sav110: 40, w_mk20: 52,
+  w_kr556: 52, w_g36c: 60, w_hk416: 58, w_m7: 62, w_mpx: 66, w_vector: 70, w_kb: 74, w_oboro: 62, w_vk5: 60, w_44carb: 54, w_raitei: 56, w_mr762: 46 };
 const CLS = {
   pistol: { range: 25, minK: 0.6, vel: 360, zero: 25, stability: 50, hipK: 0.9 },
   smg: { range: 32, minK: 0.6, vel: 400, zero: 50, stability: 60, hipK: 0.85 },
@@ -77,7 +84,7 @@ export function weaponId(w) {
 /** Stock-barrel ballistics/handling of a weapon def. */
 export function weaponBase(d) {
   const c = CLS[d?.cls] || CLS.rifle, o = BASE[weaponId(d)] || {};
-  return { dmgMul: o.dmgMul ?? 1, range: o.range ?? c.range, vel: o.vel ?? c.vel, minK: o.minK ?? c.minK, zero: o.zero ?? c.zero, stability: o.stability ?? c.stability, hipK: o.hipK ?? c.hipK };
+  return { dmgMul: o.dmgMul ?? 1, range: o.range ?? c.range, vel: o.vel ?? c.vel, minK: o.minK ?? c.minK, zero: o.zero ?? c.zero, stability: o.stability ?? c.stability, hipK: o.hipK ?? c.hipK, balance: BAL_W[weaponId(d)] ?? BAL[d?.cls] ?? 50 };
 }
 
 /** Ballistics of a wstats() result or a raw def (bots). */
@@ -102,6 +109,8 @@ export const STATS = [
   { k: 'stability', jp: '安定性', en: 'STABILITY' },
   { k: 'hip', jp: '腰撃ち精度', en: 'HIP-FIRE' },
 ];
+/** The five stats + 重心安定性 (balance) for panels that have room for a sixth row. */
+export const STATS_ALL = [...STATS, { k: 'balance', jp: '重心安定性', en: 'BALANCE' }];
 
 /** Hip-fire cone (rad): stock mechanical spread × class/weapon hip factor × hip mods (ADS accuracy parts don't help here). */
 export const hipCone = (s) => (s.spread0 ?? s.spread ?? 0.01) * 3.4 * (s.hipK || 1) * (s.hip || 1);
@@ -116,7 +125,7 @@ export function stats5(s) {
   const stability = s.stability ?? 55;
   const hip = 100 - 36 * Math.log(hipCone(s) / 0.006);
   const r = (v) => Math.round(clamp(v, 0, 100));
-  return { power: r(power), control: r(control), handling: r(handling), stability: r(stability), hip: r(hip) };
+  return { power: r(power), control: r(control), handling: r(handling), stability: r(stability), hip: r(hip), balance: r(s.balance ?? 50) };
 }
 
 /** Sub-label under a stat (raw numbers) for the gunsmith panel. */
@@ -126,6 +135,7 @@ export function statDetail(k, s) {
     case 'control': return `縦反動 ${((s.recoilV ?? s.recoil) || 0).toFixed(2)} · 横反動 ${((s.recoilH ?? s.recoil) || 0).toFixed(2)}`;
     case 'handling': return `構え ${Math.round(adsTimeOf(s) * 1000)}ms · 装填 ×${reloadMulOf(s).toFixed(2)}`;
     case 'stability': return `揺れ ×${swayMulOf(s).toFixed(2)} · 息止め ${breathHoldOf(s).toFixed(1)}s${s.bipod ? ' · 二脚' : ''}`;
+    case 'balance': return `視点慣性 ×${lookInertiaOf(s).toFixed(2)} · 反動回復 ×${recoverMulOf(s).toFixed(2)}`;
     case 'hip': return `拡散 ${(hipCone(s) * 1000).toFixed(1)}`;
   }
   return '';
@@ -155,3 +165,11 @@ export const kickMulOf = (s) => 1.35 - 0.7 * clamp((s?.stability ?? 55) / 100, 0
 
 /** Mod spread multiplier → 安定性 points. */
 export const spreadToStab = (m) => (m && m !== 1 ? (1 - m) * 80 : 0);
+
+// ---------------- 重心安定性 (balance) effects ----------------
+/** Viewmodel look-inertia multiplier (aim lag when turning / flicking): 100 → 0.45, 0 → 1.6. */
+export const lookInertiaOf = (s) => 1.6 - 1.15 * clamp((s?.balance ?? 50) / 100, 0, 1);
+/** Speed at which the viewmodel springs back to centre after a flick (1/s). */
+export const lookReturnOf = (s) => 6 + 6 * clamp((s?.balance ?? 50) / 100, 0, 1);
+/** Recoil recovery speed multiplier (aim returns to the pre-burst point): 100 → 1.7, 0 → 0.6. */
+export const recoverMulOf = (s) => 0.6 + 1.1 * clamp((s?.balance ?? 50) / 100, 0, 1);

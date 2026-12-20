@@ -1037,6 +1037,14 @@ const STOCK_AT = { pistol: [0.05, 0.02], smg: [0.05, 0.05], rifle: [0.055, 0.07]
 const TAC_AT = { pistol: [0, 0.006, -0.1], smg: [-0.03, 0.045, -0.2], rifle: [-0.034, 0.045, -0.36], shotgun: [0, 0.006, -0.47], dmr: [-0.033, 0.045, -0.44],
   revolver: [0, 0.026, -0.17], pdw: [-0.027, 0.045, -0.2], battle: [-0.035, 0.04, -0.4], sniper: [-0.032, 0.02, -0.42], lmg: [-0.037, 0.04, -0.3], autoshot: [-0.033, 0.03, -0.32] };
 
+const _suppMats = new Map();
+/** Tinted metal for suppressor variants (cached; built at weapon-mount time, not per frame). */
+function suppMat(col, base) {
+  let m = _suppMats.get(col);
+  if (!m) { m = base.clone(); m.color.set(col); _suppMats.set(col, m); }
+  return m;
+}
+
 // barrel mods (mods.js slot 'barrel'): length factor of the exposed barrel
 const BARREL_F = { barrel_short: 0.8, barrel_long: 1.3, barrel_match: 1.1 };
 
@@ -1270,7 +1278,7 @@ function mountModMeshes(G, k, item) {
     return c;
   };
   const sight = mods.sight && ITEMS[mods.sight.id];
-  if (sight && sight.model === 'prism') {
+  if (sight && (sight.model === 'prism' || sight.model === 'prism_slim')) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
     buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: housing below / around the 0.054 eye line
@@ -1281,7 +1289,7 @@ function mountModMeshes(G, k, item) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
     buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: detailed housings (eye lines unchanged)
-    if (sight.model === 'reddot' || sight.model === 'holo') {
+    if (sight.model === 'reddot' || sight.model === 'holo' || sight.model === 'opendot') {
       const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 6, 4), M.dot); dot.position.set(0, 0.032, -0.02); s.add(dot);
       G.sightY = rail + 0.032;
     } else {
@@ -1301,8 +1309,12 @@ function mountModMeshes(G, k, item) {
       xs.position.copy(p); g.add(xs);
       p.z += isFinite(bb.min.z) ? bb.min.z : -0.15;
     } else if (muz.model === 'supp') {
-      const len = pistol ? 0.13 : k === 'sniper' ? 0.22 : 0.17;
-      cyl(g, pistol ? 0.017 : k === 'sniper' ? 0.025 : 0.021, len, M.metal2, p.x, p.y, p.z - len / 2 + 0.01, 'z', 14);
+      const len = (pistol ? 0.13 : k === 'sniper' ? 0.22 : 0.17) * (muz.suppLen || 1);   // suppLen / suppR / suppFins / suppCol: suppressor variants (attach-extra.js)
+      const sr = (pistol ? 0.017 : k === 'sniper' ? 0.025 : 0.021) * (muz.suppR || 1);
+      const sm = muz.suppCol ? suppMat(muz.suppCol, M.metal2) : M.metal2;
+      cyl(g, sr, len, sm, p.x, p.y, p.z - len / 2 + 0.01, 'z', 14);
+      for (let i = 0; i < (muz.suppFins || 0); i++) cyl(g, sr * 1.06, 0.006, M.metal, p.x, p.y, p.z + 0.01 - len * (i + 1) / ((muz.suppFins || 0) + 1), 'z', 14);   // baffle-stack rings
+      if (muz.suppFins) cyl(g, sr * 0.55, 0.004, M.polymer, p.x, p.y, p.z + 0.01 - len - 0.001, 'z', 10);   // muzzle cap
       p.z -= len;
     } else if (muz.model === 'comp') {
       box(g, 0.03, 0.03, 0.07, M.metal2, p.x, p.y, p.z - 0.035);
@@ -1615,8 +1627,9 @@ export class ViewModel {
     const dt = s.dt;
     this.ads = damp(this.ads, s.ads, 14, dt);
     this.sprint = damp(this.sprint, s.sprint, 8, dt);
-    this.swayX = damp(this.swayX, clamp(-s.mdx * 0.0006, -0.04, 0.04), 8, dt);
-    this.swayY = damp(this.swayY, clamp(s.mdy * 0.0006, -0.04, 0.04), 8, dt);
+    const ine = s.inertia || { k: 1, back: 8 };   // 重心安定性 (weapon-stats.js): low balance = bigger, slower-settling look lag
+    this.swayX = damp(this.swayX, clamp(-s.mdx * 0.0006 * ine.k, -0.04 * ine.k, 0.04 * ine.k), ine.back, dt);
+    this.swayY = damp(this.swayY, clamp(s.mdy * 0.0006 * ine.k, -0.04 * ine.k, 0.04 * ine.k), ine.back, dt);
     // spring recoil
     this.kickV += (-this.kickZ * 220 - this.kickV * 22) * dt;
     this.kickZ += this.kickV * dt;

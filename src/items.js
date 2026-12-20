@@ -4,7 +4,8 @@
 // w,h = grid size (cells). price = base trader value (credits ₵).
 // ============================================================
 
-import { BARREL_ITEMS } from './barrels.js';   // weapon-specific barrels (mod slot 'barrel')
+import { BARREL_ITEMS, BARREL_LOOT } from './barrels.js';
+import { ATTACH_EXTRA, ATTACH_LOOT, applyAttachTweaks } from './attach-extra.js';   // foregrips / suppressor variants / thin-rim optics   // weapon-specific barrels (mod slot 'barrel')
 
 export const CALIBERS = { '9x19': '9x19mm', '5.56': '5.56x45mm', '7.62': '7.62x51mm', '6.8': '6.8x51mm', '12g': '12ゲージ', '11m': '.44マグナム', '8.4': '.338ラプア', '4.7': '4.7x30mm PDW' };
 
@@ -468,6 +469,7 @@ export const ITEMS = {
   md_supp84: { name: '.338サプレッサー', short: 'Supp84', type: 'mod', slot: 'muzzle', caliber: '8.4', suppressed: true, recoil: 0.86, model: 'supp', w: 2, h: 1, price: 68000, color: '#2b2d30', desc: '.338狙撃銃用の大型消音器。' },
   md_mag762_20: { name: '7.62mm 大容量マガジン', short: '+20', type: 'mod', slot: 'mag', fits: ['dmr', 'rifle'], caliber: '7.62', magAdd: 20, ergo: -3, model: 'extmag', w: 1, h: 2, price: 46000, minLv: 12, color: '#3a3f33', desc: '7.62mm武器（DMR・バトルライフル）の装弾数を+20。拡張マガジンより重く、取り回しがわずかに落ちる。' },
   md_tube: { name: '散弾銃用延長チューブ', short: '+3', type: 'mod', slot: 'mag', fits: ['shotgun'], magAdd: 3, model: 'tube', w: 2, h: 1, price: 9000, color: '#3a3c3f', desc: '散弾銃の装弾数を+3。' },
+  ...ATTACH_EXTRA,   // attach-extra.js
   ...BARREL_ITEMS,   // barrels.js: br_<weapon>_s / _l / _m|_f
 
   // ---------------- tactical rigs (container worn on the chest; searched first for ammo) ----------------
@@ -646,5 +648,9 @@ export const LOOT_TABLES = {
   filing: { name: '書類棚', gw: 4, gh: 2, rolls: [1, 4], items: [['cash', 6, [1000, 12000]], ['l_docs', 2], ['l_hdd', 2], ['l_cig', 3], ['l_whiskey', 2], ['l_tape', 3], ['l_coffee', 2], ['l_tea', 1.5], ['l_map', 1.5], ['l_ledger', 1], ['l_sake', 1], ['l_laptop', 0.6], ['l_matches', 2], ['l_candle', 2], ['l_soap', 1.5]] },
   military: { name: '軍用物資箱', gw: 5, gh: 4, rolls: [2, 6], items: [['bp_carbon', 0.25], ['ar_police', 1.5], ['ar_scout', 0.5], ['ar_samurai', 0.3], ['ar_asura', 0.05], ['hm_fast', 0.6], ['hm_maska', 0.2], ['rk_armor', 1.5], ['rk_helmet', 1.5], ['md_4x', 2], ['md_8x', 1], ['md_6x', 1], ['md_lpvo6', 0.6], ['md_12x', 0.35], ['md_16x', 0.15], ['md_th13', 0.08], ['md_th28', 0.05], ['md_stk_heavy', 1], ['md_combo', 1], ['md_fg_heavy', 0.4], ['md_fg_bipod', 0.3], ['md_pg_rubber', 0.6], ['md_pg_heavy', 0.5], ['md_pg_thumb', 0.25], ['md_stk_cheek', 0.4], ['md_stk_pad', 0.3], ['md_stk_sniper', 0.15], ['br_kr556_m', 0.15], ['br_mr762_l', 0.15], ['br_br762_l', 0.12], ['br_lr84_l', 0.08], ['br_lm556_l', 0.1], ['br_m7_s', 0.02], ['md_mag556_40', 2], ['md_supp556', 1], ['md_supp762', 1], ['md_agrip', 2], ['md_drum556', 1], ['md_mag762_20', 0.5], ['md_mag762', 1], ['rig_chest', 2], ['rig_tac', 1], ['a_556ap', 4, [20, 60]], ['a_762ap', 3, [10, 30]], ['a_762fmj', 4, [20, 40]], ['ar_plate', 2], ['hm_ball', 3], ['bp_tac', 2], ['l_radio', 3], ['m_kit', 3], ['m_surg', 1], ['m_stim', 0.75], ['m_stim2', 0.4], ['m_clear', 1], ['m_clear2', 0.2], ['m_surg3', 0.5], ['m_pain2', 0.6], ['m_stim3', 0.5], ['m_clear3', 0.5], ['m_band2', 0.6], ['m_kit3', 0.06], ['w_kr556', 1], ['w_mr762', 1], ['w_br762', 1], ['w_lm556', 1], ['w_lr84', 1], ['md_supp84', 1], ['t_frag', 4], ['t_smoke', 2], ['t_flash', 2], ['t_knife', 2, [2, 5]], ['a_84fmj', 2, [5, 15]], ['a_84ap', 1, [5, 10]], ['a_11ap', 1, [6, 18]], ['a_556tr', 2, [20, 50]], ['a_556m', 0.5, [10, 30]], ['a_762m', 0.4, [10, 20]], ['a_762fmj', 1, [10, 30]], ['a_84tr', 0.8, [5, 12]], ['a_84tr', 0.25, [3, 8]], ['a_11sc', 0.6, [6, 15]], ['a_12sabot', 1, [5, 12]], ['a_47fmj', 0.8, [20, 50]], ['a_47ap', 0.3, [15, 30]], ['rig_assault', 1], ['rig_raider', 1], ['rig_spider', 0.3], ['bp_assault', 1.5], ['bp_raid', 1], ['bp_frame', 0.25], ['ar_patrol', 2], ['ar_assault', 1], ['ar_elite', 0.3], ['ar_fortress', 0.15], ['l_satphone', 0.8], ['l_chip', 0.4], ['l_thermal', 0.25], ['l_map', 1.5], ['l_powerbank', 1.5]] },
 };
+
+// new attachments (attach-extra.js / barrels.js): 重心安定性 trims + loot-table entries (airdrop.js appends the airdrop ones)
+applyAttachTweaks(ITEMS);
+for (const src of [ATTACH_LOOT, BARREL_LOOT]) for (const t of ['weaponbox', 'military', 'toolbox']) if (LOOT_TABLES[t] && src[t]) LOOT_TABLES[t].items.push(...src[t]);
 
 export const def = (idOrInst) => ITEMS[typeof idOrInst === 'string' ? idOrInst : idOrInst.id];

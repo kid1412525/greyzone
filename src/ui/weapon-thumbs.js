@@ -186,3 +186,38 @@ export function weaponThumbIcon(item, d, svgFallback) {
   if (prev) return `<img class="gz-svg gz-thumb" src="${prev}" alt="" draggable="false" data-gzt="${k}">`;
   return svgFallback.replace('<svg ', `<svg data-gzt="${k}" `);
 }
+
+// ---------------- slot anchors in thumbnail space (簡易改造 quick-mod.js) ----------------
+const anchorCache = new Map();
+/**
+ * Where each mod slot sits on the weapon's thumbnail, as [u, v] fractions (0..1, left/top origin) of the picture
+ * box that `weaponThumbIcon` fills (same side view and fit as `draw`). null when the model is not ready.
+ */
+export function thumbAnchors(item) {
+  const d = item && ITEMS[item.id];
+  if (!d || d.type !== 'weapon') return null;
+  if (d.glb && !hasGLB(d) && !window.__gzProceduralGuns) return null;   // glb still loading: procedural fallback differs
+  const k = keyOf(item, item.id, d);
+  if (anchorCache.has(k)) return anchorCache.get(k);
+  const cw = Math.max(1, d.w || 2), ch = Math.max(1, d.h || 1);
+  let res = null;
+  try {
+    const { group, anchors } = buildWeaponModel({ id: item.id, mods: item.mods ? { ...item.mods } : undefined, skin: item.skin });
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(group);
+    const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+    const pad = 1.06;
+    let hw = (size.z * pad) / 2, hh = (size.y * pad) / 2;
+    if (hw / hh < cw / ch) hw = hh * (cw / ch); else hh = hw / (cw / ch);
+    res = {};
+    for (const [s, p] of Object.entries(anchors || {})) {
+      if (!p || !p.isVector3) continue;
+      const q = p.clone().applyMatrix4(group.matrixWorld);
+      res[s] = [Math.max(0, Math.min(1, 0.5 + (q.z - ctr.z) / (2 * hw))), Math.max(0, Math.min(1, 0.5 - (q.y - ctr.y) / (2 * hh)))];
+    }
+    disposeModel(group);
+  } catch (e) { console.warn('[weapon-thumbs] anchors', e?.message || e); return null; }
+  anchorCache.set(k, res);
+  if (anchorCache.size > 120) anchorCache.delete(anchorCache.keys().next().value);
+  return res;
+}

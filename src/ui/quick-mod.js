@@ -15,6 +15,7 @@ import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod, det
 import { rarityOf, rarityColor } from '../rarity.js';
 import { newItem } from '../inventory.js';
 import { itemIcon } from './icons.js';
+import { thumbAnchors } from './weapon-thumbs.js';
 import { toast } from './inventory-ui.js';
 import { STATS, stats5 } from '../weapon-stats.js';
 import { bestOffer, recordTrade } from '../traders.js';
@@ -23,15 +24,51 @@ import './quick-mod.css';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
 
-// slot positions around the weapon (percent of the stage)
-const POS = {
-  sight: [24, 9], muzzle: [86, 30], barrel: [62, 9], tactical: [86, 72],
-  grip: [62, 91], mag: [40, 91], pgrip: [18, 91], stock: [8, 50],
-};
-const W_BOX = { l: 24, t: 28, w: 54, h: 46 };   // weapon picture area (percent)
+// Slot cards sit around the picture, on the side where the part really is (the side view has the muzzle on the
+// left): stock / pistol grip right, foregrip / barrel / muzzle left, sight / tactical above, magazine below.
+// Each card's leader line ends on the slot's anchor point from the 3D model (thumbAnchors); DEF_A is the fallback.
+const SIDE = { stock: 'R', pgrip: 'R', muzzle: 'L', barrel: 'L', grip: 'L', sight: 'T', tactical: 'T', mag: 'B' };
+const ORDER = ['muzzle', 'barrel', 'grip', 'stock', 'pgrip', 'sight', 'tactical', 'mag'];   // tie-break inside a side
+const DEF_A = { sight: [0.4, 0.2], muzzle: [0.97, 0.38], barrel: [0.85, 0.4], tactical: [0.78, 0.5], grip: [0.7, 0.6], pgrip: [0.35, 0.65], mag: [0.5, 0.75], stock: [0.1, 0.45] };
+const CARD_W = 126, CARD_H = 46, GAP = 8, EDGE = 8;
 
 /** Slots this weapon can take (noMods excluded). */
 const slotsFor = (w) => MOD_SLOTS.filter((s) => !(def(w).noMods || []).includes(s));
+/** Does any part exist for this slot / weapon? (slots nothing can fit are hidden) */
+const anyFits = (w, s) => !!w.mods?.[s] || Object.values(ITEMS).some((md) => md.type === 'mod' && md.slot === s && !md.retired && modFits(w, md));
+
+/** Spread 1-D positions (sorted by ideal) so neighbours are `gap` apart, inside [lo, hi]. */
+function spread(items, gap, lo, hi) {
+  items.sort((a, b) => a.p - b.p);
+  const n = items.length;
+  for (let i = 0; i < n; i++) items[i].q = Math.max(items[i].p, i ? items[i - 1].q + gap : lo);
+  for (let i = n - 1; i >= 0; i--) items[i].q = Math.min(items[i].q, i < n - 1 ? items[i + 1].q - gap : hi);
+  for (let i = 0; i < n; i++) items[i].q = Math.max(items[i].q, i ? items[i - 1].q + gap : lo);
+}
+
+/** Pixel layout of the stage: picture rect + card centre / anchor point per slot. */
+function layout(w, slots, W, H) {
+  const d = def(w), cw = Math.max(1, d.w || 2), ch = Math.max(1, d.h || 1);
+  const bx0 = EDGE + CARD_W + 26, bx1 = W - EDGE - CARD_W - 26, by0 = CARD_H + 22, by1 = H - CARD_H - 22;
+  const bw = bx1 - bx0, bh = by1 - by0, k = Math.min(bw / cw, bh / ch);
+  const gw = cw * k, gh = ch * k, gx = bx0 + (bw - gw) / 2, gy = by0 + (bh - gh) / 2;
+  let A = null;
+  try { A = thumbAnchors(w); } catch { /* fallback table */ }
+  const pos = {};
+  const anchor = (s) => { const a = A?.[s] || DEF_A[s]; return [gx + a[0] * gw, gy + a[1] * gh]; };
+  for (const side of ['L', 'R']) {
+    const g = slots.filter((s) => SIDE[s] === side).map((s) => ({ s, p: anchor(s)[1] + ORDER.indexOf(s) * 0.01 }));
+    spread(g, CARD_H + GAP, CARD_H / 2 + EDGE, H - CARD_H / 2 - EDGE);
+    for (const o of g) pos[o.s] = { x: side === 'L' ? EDGE + CARD_W / 2 : W - EDGE - CARD_W / 2, y: o.q };
+  }
+  for (const side of ['T', 'B']) {
+    const g = slots.filter((s) => SIDE[s] === side).map((s) => ({ s, p: anchor(s)[0] }));
+    spread(g, CARD_W + GAP, bx0 - 10 + CARD_W / 2, bx1 + 10 - CARD_W / 2);
+    for (const o of g) pos[o.s] = { x: o.q, y: side === 'T' ? CARD_H / 2 + EDGE : H - CARD_H / 2 - EDGE };
+  }
+  for (const s of slots) { const [ax, ay] = anchor(s); pos[s].ax = ax; pos[s].ay = ay; }
+  return { gx, gy, gw, gh, pos };
+}
 
 /** opts: { sandbox, onBack(), onClose() } — sandbox = range armory (all parts free, see header). */
 export function openQuickMod(inv, w, opts = {}) {
@@ -84,27 +121,30 @@ function render(st) {
   const { w, el } = st, d = def(w);
   el.querySelector('[data-qm-name]').textContent = d.name;
   const stage = el.querySelector('[data-qm-stage]');
-  const cx = W_BOX.l + W_BOX.w / 2, cy = W_BOX.t + W_BOX.h / 2;
-  const slots = slotsFor(w);
+  const slots = slotsFor(w).filter((s) => anyFits(w, s));
   const have = Object.fromEntries(slots.map((s) => { const c = candidates(st, s); return [s, st.sandbox ? c.all.length : c.owned.reduce((n, o) => n + o.n, 0)]; }));
+  const W = stage.clientWidth || 770, H = stage.clientHeight || 396;
+  const L = layout(w, slots, W, H);
   const lines = slots.map((s) => {
-    const [x, y] = POS[s];
-    const on = !!w.mods?.[s];
-    // end the line at the weapon box edge
-    const ex = Math.max(W_BOX.l, Math.min(W_BOX.l + W_BOX.w, x)), ey = Math.max(W_BOX.t, Math.min(W_BOX.t + W_BOX.h, y));
-    return `<line x1="${x}" y1="${y}" x2="${(ex + cx) / 2}" y2="${(ey + cy) / 2}" class="${on ? 'on' : ''}${st.slot === s ? ' sel' : ''}"/>`;
+    const p = L.pos[s], on = !!w.mods?.[s];
+    const sx = p.x + (p.ax >= p.x ? 1 : -1) * 0, ex = p.ax, ey = p.ay;
+    // leave the card from the edge facing the anchor
+    const horiz = SIDE[s] === 'L' || SIDE[s] === 'R';
+    const x0 = horiz ? p.x + (SIDE[s] === 'L' ? CARD_W / 2 : -CARD_W / 2) : sx;
+    const y0 = horiz ? p.y : p.y + (SIDE[s] === 'T' ? CARD_H / 2 : -CARD_H / 2);
+    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="${on ? 'on' : ''}${st.slot === s ? ' sel' : ''}"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3" class="${on ? 'on' : ''}${st.slot === s ? ' sel' : ''}"/>`;
   }).join('');
   const cards = slots.map((s) => {
-    const m = w.mods?.[s], [x, y] = POS[s], n = have[s];
+    const m = w.mods?.[s], p = L.pos[s], n = have[s];
     const cls = `${m ? ' on' : n ? ' has' : ' none'}${st.slot === s ? ' sel' : ''}`;
     const tag = m ? `<span class="gz-qm-rm" data-qm-detach-slot="${s}" title="${esc(def(m).name)} を外す">×</span>` : '';
-    return `<button class="gz-qm-slot${cls}" data-qm-slot="${s}" style="left:${x}%;top:${y}%"${!m && n ? ` title="付けられるパーツを ${n} 個持っている"` : ''}>
+    return `<button class="gz-qm-slot${cls}" data-qm-slot="${s}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px"${!m && n ? ` title="付けられるパーツを ${n} 個持っている"` : ''}>
       <span class="gz-qm-ico">${m ? itemIcon(m) : '<i>＋</i>'}</span>
       <span class="gz-qm-sl">${MOD_SLOT_LABEL[s]}<em>${MOD_SLOT_EN[s]}</em></span>
       <b>${m ? esc(def(m).short || def(m).name) : n ? (st.sandbox ? `全${n}種` : `所持 ${n}個`) : '候補なし'}</b>${tag}</button>`;
   }).join('');
-  stage.innerHTML = `<svg class="gz-qm-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>
-    <div class="gz-qm-gun" style="left:${W_BOX.l}%;top:${W_BOX.t}%;width:${W_BOX.w}%;height:${W_BOX.h}%">${itemIcon(w)}</div>
+  stage.innerHTML = `<svg class="gz-qm-lines" viewBox="0 0 ${W} ${H}">${lines}</svg>
+    <div class="gz-qm-gun" style="left:${L.gx.toFixed(1)}px;top:${L.gy.toFixed(1)}px;width:${L.gw.toFixed(1)}px;height:${L.gh.toFixed(1)}px">${itemIcon(w)}</div>
     ${cards}`;
   const side = el.querySelector('[data-qm-side]');
   const top = side.scrollTop;
@@ -125,7 +165,7 @@ function candidates(st, slot = st.slot) {
   const owned = [], seen = new Set(cur ? [cur.id] : []);
   for (const g of inv.ammoSources()) for (const m of g.items) {
     const md = def(m);
-    if (md.type !== 'mod' || md.slot !== slot || !modFits(w, m) || inv.uidMap?.get(m.uid)?.hidden) continue;
+    if (md.type !== 'mod' || md.slot !== slot || !modFits(w, m) || (inv.uidMap?.get(m.uid)?.hidden && inv.mode === 'raid')) continue;
     const o = owned.find((x) => x.id === m.id);
     if (o) { o.n++; continue; }
     if (seen.has(m.id)) continue;
@@ -150,6 +190,11 @@ function deltaHTML(w, slot, id) {
   const a = stats5(wstats(w)), b = stats5(wstats(swap));
   const parts = STATS.map((S) => [S, b[S.k] - a[S.k]]).filter(([, v]) => v).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3)
     .map(([S, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${S.jp.split(' / ')[0]} ${v > 0 ? '+' : '−'}${Math.abs(v)}</i>`);
+  const bl0 = wstats(w).balance, bl1 = wstats(swap).balance;
+  if (typeof bl0 === 'number' && typeof bl1 === 'number' && Math.round(bl1) !== Math.round(bl0)) {
+    const v = Math.round(bl1) - Math.round(bl0);
+    parts.push(`<i class="${v > 0 ? 'up' : 'dn'}">重心安定性 ${v > 0 ? '+' : '−'}${Math.abs(v)}</i>`);
+  }
   const m0 = wstats(w).mag, m1 = wstats(swap).mag;
   if (m1 !== m0) parts.push(`<i class="${m1 > m0 ? 'up' : 'dn'}">装弾数 ${m1 > m0 ? '+' : '−'}${Math.abs(m1 - m0)}</i>`);
   return `<span class="gz-qm-dl">${parts.join('') || '<i>性能の変化なし</i>'}</span>`;
@@ -162,7 +207,7 @@ function overviewHTML(st) {
   const { w, inv } = st;
   if (st.sandbox) {   // range armory: pick a part slot first (lists are long)
     let h = '<div class="gz-qm-ph">部位を選ぶ<em>SELECT A SLOT</em></div>';
-    for (const s of slotsFor(w)) {
+    for (const s of slotsFor(w).filter((x) => anyFits(w, x))) {
       const { cur, all } = candidates(st, s);
       h += `<button class="gz-qm-opt" data-qm-slot="${s}"><span class="gz-qm-oi">${cur ? itemIcon(cur) : ''}</span><span class="gz-qm-on">${MOD_SLOT_LABEL[s]}<em>${cur ? `装着中：${esc(def(cur).name)}` : '空き'}</em></span><b>${all.length}種 ▸</b></button>`;
     }
@@ -170,7 +215,7 @@ function overviewHTML(st) {
   }
   let h = '<div class="gz-qm-ph">付けられるパーツ<em>PARTS YOU HAVE</em></div>';
   let any = false;
-  for (const s of slotsFor(w)) {
+  for (const s of slotsFor(w).filter((x) => anyFits(w, x))) {
     const { cur, owned } = candidates(st, s);
     if (!owned.length) continue;
     any = true;
@@ -221,7 +266,12 @@ function renderStats(st, pv = null) {
     return `<div class="gz-qm-st"><span>${S.jp}<em>${S.en.split(' / ')[0]}</em></span>
       <i class="gz-qm-bar"><i style="width:${Math.min(a, b)}%"></i>${dv ? `<i class="${dv > 0 ? 'up' : 'dn'}" style="left:${Math.min(a, b)}%;width:${Math.abs(dv)}%"></i>` : ''}</i>
       <b>${b}${dv ? ` <small class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}</b></div>`;
-  }).join('') + `<div class="gz-qm-st"><span>装弾数<em>MAG</em></span><i></i><b>${wn ? wn.mag : ws.mag}${wn && wn.mag !== ws.mag ? ` <small class="${wn.mag > ws.mag ? 'up' : 'dn'}">${wn.mag > ws.mag ? '▲+' : '▼−'}${Math.abs(wn.mag - ws.mag)}</small>` : ''}</b></div>`;
+  }).join('') + ((typeof ws.balance === 'number') ? (() => {
+    const a = Math.round(ws.balance), b = typeof wn?.balance === 'number' ? Math.round(wn.balance) : a, dv = b - a;
+    return `<div class="gz-qm-st"><span>重心安定性<em>BALANCE</em></span>
+      <i class="gz-qm-bar"><i style="width:${Math.min(a, b)}%"></i>${dv ? `<i class="${dv > 0 ? 'up' : 'dn'}" style="left:${Math.min(a, b)}%;width:${Math.abs(dv)}%"></i>` : ''}</i>
+      <b>${b}${dv ? ` <small class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}</b></div>`;
+  })() : '') + `<div class="gz-qm-st"><span>装弾数<em>MAG</em></span><i></i><b>${wn ? wn.mag : ws.mag}${wn && wn.mag !== ws.mag ? ` <small class="${wn.mag > ws.mag ? 'up' : 'dn'}">${wn.mag > ws.mag ? '▲+' : '▼−'}${Math.abs(wn.mag - ws.mag)}</small>` : ''}</b></div>`;
 }
 
 function onClick(st, e) {
@@ -248,7 +298,8 @@ function onClick(st, e) {
   const mt = t.closest('[data-qm-mount]');
   if (mt) {
     let m = null, from = null;
-    for (const g of inv.ammoSources()) { m = g.items.find((x) => x.uid === mt.dataset.qmMount); if (m) { from = inv.locate(m); break; } }
+    // take the grid we found it in (inv.locate() misses stash boxes / items on other stash tabs)
+    for (const g of inv.ammoSources()) { m = g.items.find((x) => x.uid === mt.dataset.qmMount); if (m) { from = { grid: g }; break; } }
     if (m && from && inv.mountMod(w, m, from)) { inv.sfx?.('mag_in'); done(st); }
     return;
   }

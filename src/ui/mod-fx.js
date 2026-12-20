@@ -4,7 +4,7 @@
 // ============================================================
 import { ITEMS } from '../items.js';
 import { modFits, wstats } from '../mods.js';
-import { STATS, stats5 } from '../weapon-stats.js';   // the five player-facing stats
+import { STATS_ALL as STATS, stats5 } from '../weapon-stats.js';   // the five player-facing stats
 
 const sgn = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n)}`;
 const REF_WEAPONS = ['w_kr556', 'w_vk5', 'w_px9', 'w_mr762', 'w_s12', 'w_lr84'];

@@ -20,7 +20,7 @@ import { masteryTipHTML } from '../mastery.js';   // weapon mastery row in weapo
 import { skillMult, trackSearch, playerLevel } from '../progress.js';
 import { rarityOf, RARITY, searchDuration, raritySpinPeriod, rarityAccentHTML, rarityTagHTML, rarityRevealSfx } from '../rarity.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, attachMod, detachMod, wstats, modCount } from '../mods.js';
-import { STATS, stats5 } from '../weapon-stats.js';   // five player-facing weapon stats
+import { STATS_ALL as STATS, stats5 } from '../weapon-stats.js';   // five player-facing weapon stats
 import { marketTagHTML } from '../market.js';   // daily market trend tag on sell price
 import { bestUnit, bestOffer, traderLocked, lockLabel, recordTrade, sellOffer, sellOffers, TRADER } from '../traders.js';   // multiple traders + loyalty
 import { unsellable } from '../keycase.js';

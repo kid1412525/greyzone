@@ -13,6 +13,8 @@ import * as THREE from 'three';
 import { ITEMS, LOOT_TABLES } from './items.js';
 import { generateLoot, newItem } from './inventory.js';
 import { rarityOf } from './rarity.js';
+import { ATTACH_LOOT } from './attach-extra.js';   // new premium attachments
+import { BARREL_LOOT } from './barrels.js';
 import { raidTier, setRaidTier } from './high-rate.js';
 import { bossRaidState } from './boss-raid.js';   // ボスレイド: 2 sure drops, loot rolled at the boss raid's own 難度
 import { ensureCollectDrops } from './collectibles.js';   // コレクション品 in the airdrop table
@@ -43,6 +45,7 @@ LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
     ['t_frag', 2], ['cash', 2, [20000, 80000]],
   ],
 };
+LOOT_TABLES.airdrop.items.push(...ATTACH_LOOT.airdrop.filter(([id]) => !LOOT_TABLES.airdrop.items.some((e) => e[0] === id)), ...BARREL_LOOT.airdrop);   // new red barrels / premium suppressors
 ensureCollectDrops();
 
 // ------------------------------------------------------------ sounds

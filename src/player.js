@@ -18,7 +18,7 @@ import { lookMul, bindKey } from './settings.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
-import { sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone } from './weapon-stats.js';   // 操作速度 / 安定性 effects
+import { sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
 import { recordPlayerHit } from './killcam.js';   // death recap hit log
 import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, quickStim, quickCleanse, fxUnburdened } from './med-fx.js';   // stimulants / debuff drugs + status icons
 import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
@@ -473,7 +473,7 @@ export class Player {
     const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
     const rec = d.recoil * recK, recV = (d.recoilV ?? d.recoil) * recK, recH = (d.recoilH ?? d.recoil) * recK;   // コントロール: 縦反動 / 横反動
     const kickP = recV * 0.0105 * rand(0.85, 1.15);
-    this.pitch += kickP; this.recoilDebt += kickP * 0.75;
+    this.pitch += kickP; this.recoilDebt += kickP * 0.75; this.recMul = recoverMulOf(d);   // 重心安定性: recovery speed
     // horizontal drift: a random walk that builds during sustained fire, plus per-shot jitter
     this.hDrift = prevShot < 0.3 ? clamp((this.hDrift || 0) * 0.85 + rand(-0.55, 0.55), -1, 1) : rand(-0.4, 0.4);
     const kickY = (this.hDrift * 0.8 + rand(-0.35, 0.35)) * recH * 0.0042;
@@ -481,7 +481,7 @@ export class Player {
     this.lastKick = { p: kickP, y: kickY };   // test hook
     const vk = kickMulOf(d);   // 安定性: visual recoil (viewmodel kick + camera shake)
     g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
-    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic ? 0.72 : undefined });   // subsonic rounds: quieter report
+    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.6, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
     g.camShake(0.05 * rec * vk);
     // casing
     if ((d.cls !== 'shotgun' || d.magFed) && d.casing !== false && !d.modes.includes('bolt')) {
@@ -491,7 +491,7 @@ export class Player {
       else g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5));
     }
     if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
-    g.onPlayerShot(this.eye, d.suppressed);
+    g.onPlayerShot(this.eye, d.suppressed, d.suppressed ? d.noiseMul : 1);
     trackShot(g.profile);
   }
 
@@ -526,7 +526,7 @@ export class Player {
     // recoil recovery
     this.sinceShot += dt;
     if (this.sinceShot > 0.12 && this.recoilDebt > 0) {
-      const r = Math.min(this.recoilDebt, dt * 0.9);
+      const r = Math.min(this.recoilDebt, dt * 0.9 * (this.recMul || 1));
       this.pitch -= r; this.recoilDebt -= r;
     }
     this.pitch = clamp(this.pitch, -1.45, 1.45);
@@ -770,7 +770,7 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
+      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });
@@ -782,6 +782,14 @@ export class Player {
    * with an exhale wobble. Applied as a per-frame delta to yaw / pitch so the camera and bullets move together
    * and the player can counter it with the mouse.
    */
+  /** 重心安定性: viewmodel look-inertia { k, back } of the held weapon (re-read twice a second, mods can change). */
+  _inertia(it) {
+    const c = this._inC || (this._inC = { it: null, t: 0, v: { k: 1, back: 8 } });
+    const now = performance.now();
+    if (c.it !== it || now - c.t > 500) { const d = wstats(it); c.it = it; c.t = now; c.v.k = lookInertiaOf(d); c.v.back = lookReturnOf(d); }
+    return c.v;
+  }
+
   updateSway(dt, ads, hs, d, input, controls) {
     const S = this.sway || (this.sway = { t: Math.random() * 20, x: 0, y: 0, hold: 0, holdT: 0, exhale: 0, lock: false, bob: 0, holding: false });
     const g = this.game;

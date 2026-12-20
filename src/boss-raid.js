@@ -36,7 +36,7 @@ const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / �
 export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [1.04, 1.3], gokuhi: [1.76, 2.2] };   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
 export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
 const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
-const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
+const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '通常 · 現金と物資',
   kimitsu: '体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
@@ -168,7 +168,7 @@ export const brGearMin = (tier) => RAID_TIERS[tier]?.min || 0;
 const gearOf = (P) => { try { return P.gearValue(); } catch (e) { return 0; } };
 
 /** Weighted pick from RED_EXTRA: the dedicated mods (md_m7_* / md_mrad_* / md_kb_*) weigh RED_MOD_W, everything else 1. */
-export const RED_EXTRA_WEIGHTS = RED_EXTRA.map((id) => [id, /^md_(m7|mrad|kb)_/.test(id) ? RED_MOD_W : 1]);
+export const RED_EXTRA_WEIGHTS = RED_EXTRA.map((id) => [id, /^md_(m7|mrad|kb)_|^br_\w+_x$/.test(id) ? RED_MOD_W : 1]);   // br_*_x: 赤の究極バレル (src/barrels.js)
 function pickRedExtra(rnd) {
   let r = rnd() * RED_EXTRA_WEIGHTS.reduce((a, e) => a + e[1], 0);
   for (const [id, w] of RED_EXTRA_WEIGHTS) { r -= w; if (r < 0) return id; }

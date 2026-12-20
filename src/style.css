@@ -35,7 +35,10 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-flash { position: absolute; inset: 0; opacity: 0; }
 .h-scope { position: absolute; inset: 0; display: none; --vz-r: 48vh;
   /* lens nearly fills the screen height; a thin dark rim, then a see-through dark tube instead of solid black (見やすく) */
-  background: radial-gradient(circle at center, transparent 0, transparent calc(var(--vz-r) - 0.9vh), rgba(4,5,5,0.6) calc(var(--vz-r) - 0.1vh), rgba(3,3,3,0.84) calc(var(--vz-r) + 0.5vh), rgba(3,3,3,0.72) calc(var(--vz-r) + 3vh), rgba(2,2,2,0.8) calc(var(--vz-r) + 30vh)); }
+  background: radial-gradient(circle at center, transparent 0, transparent calc(var(--vz-r) - 0.9vh), rgba(4,5,5,0.6) calc(var(--vz-r) - 0.1vh), rgba(3,3,3,0.8) calc(var(--vz-r) + 0.5vh), rgba(3,3,3,0.62) calc(var(--vz-r) + 3vh), rgba(2,2,2,0.74) calc(var(--vz-r) + 30vh)); }
+/* ---- thin-rim optics (thinRim items: 薄氷 / 薄暮 / 蜻蛉): larger lens, a hairline rim and a far lighter surround than the stock tube ---- */
+.h-scope.gz-thin { background: radial-gradient(circle at center, transparent 0, transparent calc(var(--vz-r) - 0.35vh), rgba(4,5,5,0.55) calc(var(--vz-r) - 0.05vh), rgba(3,3,3,0.62) calc(var(--vz-r) + 0.25vh), rgba(3,3,3,0.34) calc(var(--vz-r) + 3vh), rgba(2,2,2,0.5) calc(var(--vz-r) + 30vh)); }
+.h-scope.gz-thin::before { -webkit-mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.1vh), transparent calc(var(--vz-r) + 0.1vh)); mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.1vh), transparent calc(var(--vz-r) + 0.1vh)); }
 /* lens clarity: lift contrast/brightness of the magnified image (haze + dull grade made it look murky) */
 .h-scope::before { content: ''; position: absolute; inset: 0; -webkit-backdrop-filter: contrast(1.16) brightness(1.1) saturate(1.12); backdrop-filter: contrast(1.16) brightness(1.1) saturate(1.12);
   -webkit-mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.2vh), transparent calc(var(--vz-r) + 0.2vh)); mask: radial-gradient(circle at center, #000 calc(var(--vz-r) - 0.2vh), transparent calc(var(--vz-r) + 0.2vh)); }

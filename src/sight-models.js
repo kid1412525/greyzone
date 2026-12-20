@@ -243,10 +243,10 @@ function scopeRing(B, S, Y, tr, z, w = 0.012, acc, bm = S.body) {
 
 // ---------------- magnified scopes (model 'scope' / 'scope6' / 'scope8') ----------------
 function buildScope(B, S, o) {
-  const Y = 0.045, tr = 0.02;
+  const Y = 0.045, sl = o.slim ? 0.78 : 1, tr = 0.02 * sl;   // slim (thin-rim LPVO): narrower tube, eyepiece and saddle
   const long = o.long;
-  const objF = long ? -0.2 : -0.15, objR = long ? 0.032 : 0.026, bellEnd = objF + 0.06;
-  const eyeEnd = long ? 0.165 : 0.125, eyeR = 0.025, eyeS = long ? 0.115 : 0.075;
+  const objF = long ? -0.2 : -0.15, objR = (long ? 0.032 : 0.026) * (o.slim ? 0.85 : 1), bellEnd = objF + 0.06;
+  const eyeEnd = long ? 0.165 : 0.125, eyeR = 0.025 * sl, eyeS = long ? 0.115 : 0.075;
   const body = o.body, acc = o.acc, lensM = o.lens, kn = o.legend ? S.knurlDark : S.knurl;
   // main tube: objective bell → tube → eyepiece (hard edges between runs, smooth inside them)
   B.rev(body, [[objR - 0.0042, objF], [objR - 0.0004, objF]], Y);                                    // front face
@@ -271,7 +271,7 @@ function buildScope(B, S, o) {
   if (!acc) B.ribs(kn, 40, objR, 0.004, 0.0012, 0.0005, Y, objF + 0.016);
   else B.rev(acc, [[objR + 0.0002, objF + 0.0175], [objR + 0.0002, objF + 0.019]], Y);
   // turret saddle (fat centre section) with flats for the three turrets
-  const zt = long ? -0.012 : -0.014, sr = 0.0235;
+  const zt = long ? -0.012 : -0.014, sr = 0.0235 * sl;
   B.rev(body, [[tr, zt - 0.025], [sr, zt - 0.019], [sr, zt + 0.019], [tr, zt + 0.025]], Y, 32);
   B.box(body, 0.026, 0.006, 0.034, 0, Y + sr - 0.0012, zt);
   B.box(body, 0.006, 0.026, 0.034, sr - 0.0012, Y, zt);
@@ -299,13 +299,13 @@ function buildScope(B, S, o) {
   // magnification ring: ribbed grip, painted power numbers (ticks), throw lever
   if (o.variable) {
     const mz = long ? 0.098 : 0.066, ml = long ? 0.026 : 0.016;
-    B.rev(body, [[tr, mz - ml / 2 - 0.001], [0.0228, mz - ml / 2], [0.0228, mz + ml / 2], [tr, mz + ml / 2 + 0.001]], Y, 32);
-    B.ribs(kn, 26, 0.0228, ml * 0.55, 0.0016, 0.0008, Y, mz + ml * 0.18, -2.3, 2.3);
-    for (let i = 0; i < 6; i++) { const a = -1.6 + i * 0.32; B.box(S.paint, 0.0007, 0.0004, i % 2 ? 0.0018 : 0.0034, Math.sin(a) * 0.0229, Y + Math.cos(a) * 0.0229, mz - ml * 0.3, 0, 0, -a); }
+    B.rev(body, [[tr, mz - ml / 2 - 0.001], [0.0228 * sl, mz - ml / 2], [0.0228 * sl, mz + ml / 2], [tr, mz + ml / 2 + 0.001]], Y, 32);
+    B.ribs(kn, 26, 0.0228 * sl, ml * 0.55, 0.0016, 0.0008, Y, mz + ml * 0.18, -2.3, 2.3);
+    for (let i = 0; i < 6; i++) { const a = -1.6 + i * 0.32; B.box(S.paint, 0.0007, 0.0004, i % 2 ? 0.0018 : 0.0034, Math.sin(a) * 0.0229 * sl, Y + Math.cos(a) * 0.0229 * sl, mz - ml * 0.3, 0, 0, -a); }
     B.box(S.paint, 0.0008, 0.0004, 0.003, 0, Y + tr + 0.0001, mz - ml / 2 - 0.0035);                    // index dot on the tube
     const la = 0.75;                                                                                       // throw lever (upper right)
-    B.box(acc || body, 0.0034, 0.009, ml * 0.55, Math.sin(la) * 0.0265, Y + Math.cos(la) * 0.0265, mz + ml * 0.15, 0, 0, -la);
-    B.cyl(acc || body, 0.0022, ml * 0.55, Math.sin(la) * 0.031, Y + Math.cos(la) * 0.031, mz + ml * 0.15, 'z', 10);
+    B.box(acc || body, 0.0034, 0.009, ml * 0.55, Math.sin(la) * 0.0265 * sl, Y + Math.cos(la) * 0.0265 * sl, mz + ml * 0.15, 0, 0, -la);
+    B.cyl(acc || body, 0.0022, ml * 0.55, Math.sin(la) * 0.031 * sl, Y + Math.cos(la) * 0.031 * sl, mz + ml * 0.15, 'z', 10);
   }
   // rings + one-piece cantilever mount
   for (const z of [-0.05, 0.05]) scopeRing(B, S, Y, tr, z, 0.012, acc, body);
@@ -439,6 +439,19 @@ function buildRedDot(B, S) {
   qdLever(B, S, -0.024, 0.0045, -0.0135);
 }
 
+// ---------------- open dot (model 'opendot'): frameless reflex — open-top hairline posts around a thin glass pane ----------------
+function buildOpenDot(B, S) {
+  const Y = 0.032, hw = 0.0135;
+  B.side(S.body, [[-0.026, 0], [0.02, 0], [0.02, 0.0055], [0.016, 0.009], [-0.022, 0.009], [-0.026, 0.006]], 0.024);                  // low base
+  B.box(S.inner, 0.0246, 0.0004, 0.046, 0, 0.0062, -0.003);                                                                       // seam
+  for (const sx of [-1, 1]) B.box(S.body, 0.0016, 0.0215, 0.012, sx * hw, 0.0195, -0.006);                                       // hairline side posts
+  B.box(S.body, 0.0296, 0.0016, 0.008, 0, 0.0421, -0.008);                                                                         // open top bridge (thin)
+  B.box(S.glassDot, 0.0258, 0.0300, 0.0005, 0, 0.0265, -0.0115);                                                                   // pane, within the frame
+  B.cyl(S.tube2, 0.0042, 0.0014, hw + 0.0035, 0.0105, -0.012, 'x', 12);                                                            // windage cap
+  B.cyl(S.knurl, 0.0036, 0.0014, 0.004, 0.0425, 0.004, 'y', 12);                                                                   // brightness knob (top)
+  railBase(B, S, 0.05, -0.002, [0.22], 0.024);
+}
+
 // ---------------- holographic (model 'holo'): EOTech-style hooded window on a battery body ----------------
 function buildHolo(B, S) {
   // the window opening matches the old hood exactly (inner ±0.0207, y 0.0116–0.0636) — nothing new on the sight line
@@ -472,13 +485,16 @@ function buildHolo(B, S) {
 }
 
 // ---------------- 2x prism (model 'prism'): boxed window over a prism body ----------------
-function buildPrism(B, S, lensM) {
+function buildPrism(B, S, lensM, slim = false) {
   // see-through opening matches the old frame (±0.014 / 0.041–0.066) so the eye line at 0.054 stays clear
-  const inner = [-0.0145, 0.0145, 0.0412, 0.0668, 0.003];
-  const wide = [-0.0148, 0.0148, 0.0409, 0.0671, 0.003];
-  B.shape(S.body, frame([-0.0185, 0.0185, 0.037, 0.0712, 0.0055, 0], inner), -0.03, 0.024);
-  B.shape(S.body, frame([-0.0195, 0.0195, 0.037, 0.0722, 0.006, 0], wide), -0.0312, -0.026);                 // objective bezel
-  B.shape(S.rubber, frame([-0.0192, 0.0192, 0.037, 0.0718, 0.006, 0], wide), 0.0235, 0.0295);                // rubber eye guard
+  // slim: same (a little wider) opening but a hairline housing around it — the frame you see while aiming is thin
+  const inner = slim ? [-0.0158, 0.0158, 0.0405, 0.0675, 0.003] : [-0.0145, 0.0145, 0.0412, 0.0668, 0.003];
+  const wide = slim ? [-0.0160, 0.0160, 0.0403, 0.0677, 0.003] : [-0.0148, 0.0148, 0.0409, 0.0671, 0.003];
+  const o1 = slim ? 0.0172 : 0.0185, o2 = slim ? 0.0178 : 0.0195, o3 = slim ? 0.0176 : 0.0192;
+  const yb = slim ? 0.0395 : 0.037, yt = slim ? 0.0685 : 0.0712;
+  B.shape(S.body, frame([-o1, o1, yb, yt, 0.0055, 0], inner), -0.03, 0.024);
+  B.shape(S.body, frame([-o2, o2, yb, yt + 0.001, 0.006, 0], wide), -0.0312, -0.026);                 // objective bezel
+  B.shape(S.rubber, frame([-o3, o3, yb, yt, 0.006, 0], wide), 0.0235, 0.0295);                // rubber eye guard
   B.box(lensM === S.lensAmber ? S.glassDot : S.glassHolo, 0.029, 0.0256, 0.001, 0, 0.054, -0.025);           // front glass (old pane position)
   B.box(S.glassRear, 0.029, 0.0256, 0.0008, 0, 0.054, 0.02);
   for (const sx of [-1, 1]) {
@@ -486,11 +502,11 @@ function buildPrism(B, S, lensM) {
     for (const pz of [-0.017, 0.011]) B.cyl(S.tube2, 0.0012, 0.0008, sx * 0.0195, 0.0455, pz, 'x', 10);
   }
   // prism block body under the window
-  B.side(S.body, [[-0.034, 0.006], [0.034, 0.006], [0.034, 0.028], [0.027, 0.039], [-0.028, 0.039], [-0.034, 0.032]], 0.035);
+  B.side(S.body, [[-0.034, 0.006], [0.034, 0.006], [0.034, 0.028], [0.027, yb + 0.002], [-0.028, yb + 0.002], [-0.034, 0.032]], slim ? 0.026 : 0.035);
   for (const s of [-1, 1]) B.box(S.inner, 0.0004, 0.012, 0.04, s * 0.0177, 0.022, 0.002);                    // side panel seams
   // elevation (top) + windage (right) caps, illumination knob (left)
-  turret(B, S, { y: 0.0712, z: -0.004, axis: 'y', r: 0.0068, h: 0.0055, base: 0.0018, ticks: 12 });
-  turret(B, S, { x: 0.0185, y: 0.054, z: -0.004, axis: 'x', side: 1, r: 0.0068, h: 0.0055, base: 0.0018, ticks: 12 });
+  turret(B, S, { y: yt, z: -0.004, axis: 'y', r: 0.0068, h: 0.0055, base: 0.0018, ticks: 12 });
+  turret(B, S, { x: o1, y: 0.054, z: -0.004, axis: 'x', side: 1, r: 0.0068, h: 0.0055, base: 0.0018, ticks: 12 });
   const ix = -0.0175;
   B.cyl(S.body, 0.0075, 0.0025, ix - 0.0012, 0.023, 0.006, 'x', 24);
   B.cyl(S.knurl, 0.0088, 0.0058, ix - 0.0053, 0.023, 0.006, 'x', 26);
@@ -517,11 +533,13 @@ export function buildSightModel(s, d, id = '') {
   if (m === 'reddot') buildRedDot(B, S);
   else if (m === 'holo') buildHolo(B, S);
   else if (m === 'prism') buildPrism(B, S, S.lensAmber);
+  else if (m === 'prism_slim') buildPrism(B, S, S.lensAmber, true);
+  else if (m === 'opendot') buildOpenDot(B, S);
   else {
     const long = m === 'scope6' || m === 'scope8';
     if (d.thermal) buildThermal(B, S, { long });
     else {
-      buildScope(B, S, { long, variable: !!zr, big: !!(zr && zr[1] >= 12), legend, acc, lens, body: legend ? S.dark : S.body });
+      buildScope(B, S, { slim: m === 'scope_slim', long, variable: !!zr, big: !!(zr && zr[1] >= 12), legend, acc, lens, body: legend ? S.dark : S.body });
       if (legend === 'gold') fireControl(B, S, acc, lens);
     }
     const obj = d.thermal ? (long ? 'TI 50' : 'TI 25') : long ? (zr && zr[1] >= 20 ? '56' : zr && zr[1] >= 12 ? '50' : '40') : '24';
@@ -533,7 +551,7 @@ export function buildSightModel(s, d, id = '') {
   // engraved model marking on the left side (thin decal on the tube / housing)
   const col = legend === 'gold' ? '#d8b35a' : legend === 'red' ? '#d9434a' : '#bdbcb3';
   if (m === 'holo') sideLabel(s, 'GZ HWS  HOLOGRAPHIC', col, 0.028, 0.0036, -0.01702, 0.0066, -0.025);
-  else if (m === 'prism') sideLabel(s, 'GZ  2×32 PRISM', col, 0.026, 0.0036, -0.0179, 0.0145, -0.016);
+  else if (m === 'prism' || m === 'prism_slim') sideLabel(s, 'GZ  2×32 PRISM', col, 0.026, 0.0036, -0.0179, 0.0145, -0.016);
   else if (label?.thermal) sideLabel(s, label.text, col, label.long ? 0.08 : 0.068, 0.0062, -0.0207, 0.058, label.long ? -0.055 : -0.045);
   else if (label) {
     const zc = label.long ? -0.099 : -0.074, len = label.long ? 0.068 : 0.03, r = 0.02 + 0.00012, arc = 0.5;
