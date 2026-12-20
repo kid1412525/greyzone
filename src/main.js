@@ -25,6 +25,7 @@ import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
 import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
+import { Minimap } from './minimap.js';   // HUD minimap
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
 import { Profile, SLOTS, itemValue } from './inventory.js';
@@ -67,6 +68,7 @@ import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './ki
 import { metaRaidStart, metaKill, metaHit, metaRaidEnd } from './seasons.js';   // season score + weapon mastery (src/seasons.js, src/mastery.js)
 import { seasonResultUI } from './ui/season-ui.js';
 import { clamp, damp, lerp, rand, shuffle, glowTexture } from './utils.js';
+import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause menu)
 
 const QUALITY = {
   low: { pr: 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
@@ -214,6 +216,7 @@ class Game {
     window.addEventListener('resize', () => this.onResize());
     this.input.onLockChange = (locked) => this.onLockChange(locked);
     this.bindPause();
+    this.photo = new PhotoMode(this);   // src/photo-mode.js: loop returns early while photo.active
     // unlock audio on first gesture
     const unlock = () => { this.audio.init(); };
     window.addEventListener('pointerdown', unlock, { capture: true });
@@ -373,6 +376,7 @@ class Game {
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
     this.dyingT = 0; this.killedBy = null;
     this.deathRecap = null; this.killcam = null; this.slowMo = 1; this.player.hitLog = [];   // killcam.js
+    this.minimap?.destroy(); this.minimap = new Minimap(this);   // HUD minimap (src/minimap.js)
     this.hud.show(true);
     this.hud.hintT = 14;
     this.hud.showExtracts(9);
@@ -400,6 +404,7 @@ class Game {
 
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
+    this.minimap?.destroy(); this.minimap = null;
     const tierWas = raidTier();
     let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
@@ -477,20 +482,22 @@ class Game {
   bindPause() {
     const pause = document.getElementById('pause');
     pause.querySelector('[data-resume]').addEventListener('click', () => { this.input.requestLock(); pause.classList.remove('show'); });
+    pause.querySelector('[data-photo]')?.addEventListener('click', () => this.photo.enter());
     pause.querySelector('[data-settings]')?.addEventListener('click', () => openRaidSettings(this));   // settings mid-raid (src/ui/raid-settings.js)
     pause.querySelector('[data-abandon]').addEventListener('click', () => { pause.classList.remove('show'); this.killedBy = '作戦放棄'; this.endRaid('mia'); });
     document.addEventListener('pointerlockerror', () => {
-      if (this.state !== 'raid' || this.inv.isOpen || this.forceControls) return;
+      if (this.state !== 'raid' || this.inv.isOpen || this.forceControls || this.photo?.active) return;
       if (performance.now() < (this.lockGraceUntil || 0)) this.showResumeHint(true);
       else pause.classList.add('show');
     });
     document.getElementById('game').addEventListener('click', () => {
-      if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen) { this.input.requestLock(); pause.classList.remove('show'); this.showResumeHint(false); }
+      if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !this.photo?.active) { this.input.requestLock(); pause.classList.remove('show'); this.showResumeHint(false); }
     });
   }
 
   onLockChange(locked) {
     const pause = document.getElementById('pause');
+    if (this.photo?.active) return;   // フォトモード: pointer lock released on purpose
     if (locked) { pause.classList.remove('show'); this.showResumeHint(false); this.lockGraceUntil = 0; return; }
     if (this.state === 'raid' && !this.inv.isOpen && !this.forceControls) { this.showResumeHint(false); pause.classList.add('show'); }
   }
@@ -823,6 +830,7 @@ class Game {
     this.updateTactical(d, P, scoped);
     this.inv.update(dt);
     this.map.update(dt);
+    this.minimap?.update(dt);
   }
 
   /** Weapon light (spot light from the gun) and laser dot. */
@@ -880,6 +888,7 @@ class Game {
     requestAnimationFrame(this.loop);
     this.timer.update();
     const rawDt = this.timer.getDelta();
+    if (this.photo?.active) { this.photo.frame(rawDt); return; }   // フォトモード: whole game frozen
     perfTick(this, rawDt, this.state === 'raid');
     const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;

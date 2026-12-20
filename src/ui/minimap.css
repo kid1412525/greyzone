@@ -1,0 +1,7 @@
+/* HUD minimap (src/minimap.js) */
+#gz-minimap { position: absolute; left: 18px; top: 16px; width: var(--mm, 168px); height: var(--mm, 168px); border-radius: 50%; overflow: hidden;
+  background: rgba(10,12,14,0.7); border: 1px solid rgba(200,190,150,0.45); box-shadow: 0 0 0 2px rgba(0,0,0,0.45), inset 0 0 18px rgba(0,0,0,0.55); pointer-events: none; display: none; }
+#gz-minimap canvas { display: block; width: 100%; height: 100%; }
+/* the first-raid checklist sits in the same corner: slide it below the minimap */
+body.gz-mm-on .tut-raid { top: calc(var(--gz-mm-h, 168px) + 34px); }
+body.gz-photo-mode #gz-minimap { display: none !important; }

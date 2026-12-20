@@ -103,7 +103,7 @@ export class MapView {
     c.font = '10px "Bahnschrift", sans-serif'; c.fillStyle = 'rgba(220,215,190,0.35)';
     const cols = 'ABCDEFG';
     const GR = V?.grid || { start: -175, step: 50, count: 7 };
-    for (let i = 0; i <= GR.count; i++) {
+    for (let i = 0; !this.mini && i <= GR.count; i++) {   // this.mini: HUD minimap build (src/minimap.js) — no grid / compass / labels
       const v = GR.start + i * GR.step;
       const px = this.wx(v), pz = this.wz(v);
       c.beginPath(); c.moveTo(px, 0); c.lineTo(px, s); c.stroke();
@@ -115,11 +115,11 @@ export class MapView {
     c.strokeRect(...inside); c.setLineDash([]);
     // compass
     c.fillStyle = '#d9a441'; c.font = 'bold 15px "Bahnschrift", sans-serif'; c.textAlign = 'center';
-    c.fillText('N ▲', s - 30, 22);
+    if (!this.mini) c.fillText('N ▲', s - 30, 22);
     // area labels
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     this._rects = [];
-    for (const [name, x, z] of V ? V.areas : AREAS) {
+    for (const [name, x, z] of this.mini ? [] : V ? V.areas : AREAS) {
       const [px, pz] = this._place(c, name, this.wx(x), this.wz(z));
       c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(name, px, pz);
       c.fillStyle = '#e6e2d6'; c.fillText(name, px, pz);

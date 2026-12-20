@@ -23,6 +23,7 @@ const SLIDERS = {
   voiceVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   uiVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   soundHudOpacity: { min: 0.2, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },   // sound-hud.js
+  mmOpacity: { min: 0.3, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },   // minimap.js
 };
 const slider = (key, jp, en) => {
   const S = SLIDERS[key], v = prefs[key];
@@ -45,6 +46,10 @@ const onOff = (key, jp, en) => `<div class="gz-set-row"><label><b>${jp}</b><em>$
       <div class="gz-seg" data-pref-seg="${key}">${[[false, 'オフ', 'OFF'], [true, 'オン', 'ON']].map(([v, j, e]) =>
         `<button class="${prefs[key] === v ? 'gz-active' : ''}" data-pref-val="${v}">${j}<em>${e}</em></button>`).join('')}</div>
       <output>${prefs[key] ? 'ON' : 'OFF'}</output></div>`;
+
+// minimap option rows (string / boolean choices; own click handler [data-mm-val])
+const mmSeg = (key, jp, en, opts) => `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>
+      <div class="gz-seg" data-mm-seg="${key}">${opts.map(([v, j, e]) => `<button class="${prefs[key] === v ? 'gz-active' : ''}" data-mm-val="${v}">${j}<em>${e}</em></button>`).join('')}</div></div>`;
 
 // graphics detail overrides (postfx.js): 'auto' follows the quality preset chosen above
 const GFX_ROWS = [
@@ -76,6 +81,11 @@ function panelHTML(game) {
     ${slider('fov', '視野角', 'FIELD OF VIEW')}
     ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
+    <div class="gz-xs-sec">ミニマップ<em>MINIMAP</em><span>画面左上の周辺地図（敵は表示されない）</span></div>
+    ${onOff('mmOn', 'ミニマップを表示', 'SHOW MINIMAP')}
+    ${mmSeg('mmSize', 'サイズ', 'SIZE', [['s', '小', 'S'], ['m', '中', 'M'], ['l', '大', 'L']])}
+    ${mmSeg('mmRotate', '向き', 'ORIENTATION', [[true, '自分の向きが上', 'ROTATE'], [false, '北が上', 'NORTH UP']])}
+    ${slider('mmOpacity', 'ミニマップの濃さ', 'MINIMAP OPACITY')}
     <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
     ${onOff('autoCards', '出撃時に持っている鍵・カードキーを1つずつ鍵ポーチへ入れる', 'AUTO KEYCARDS ON DEPLOY')}
     <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>
@@ -209,6 +219,14 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
       const ok = await uiConfirm('キー設定を初期設定に戻しますか？', { title: 'キー設定のリセット', titleEn: 'RESET KEY BINDINGS', ok: '初期化 / RESET', sub: '変更したすべての割り当てが既定のキーに戻ります。' });
       if (!ok) return;
       resetBinds(); render(); toast('キー設定を初期化した', 'info');
+      return;
+    }
+    const mm = e.target.closest('[data-mm-val]');
+    if (mm) {
+      const key = mm.closest('[data-mm-seg]').dataset.mmSeg, raw = mm.dataset.mmVal;
+      setPref(key, raw === 'true' ? true : raw === 'false' ? false : raw);
+      mm.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === mm));
+      sfx('uiClick');
       return;
     }
     const gseg = e.target.closest('[data-gfx-val]');
