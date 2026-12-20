@@ -22,22 +22,24 @@ import { playerLevel } from './progress.js';
 import { MAPS } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
 import { RAID_TIERS, RAID_TIER_ORDER } from './high-rate.js';
+import { COLLECT_IDS } from './collectibles.js';
 
 export const BR_LEVEL = 20;
 export const BR_TIME = 15 * 60;
 export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000 };   // ノーマル (was 150k / 180k / 200k)
-export const BR_TIER_FEE = { normal: 1, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
+export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
 export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
 export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
 const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / 赤) weapons
-export const BR_CASH_MULT = [0.8, 1.0];   // 報酬ケースの現金 = 参加費 × この範囲
+export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [1.04, 1.3], gokuhi: [1.76, 2.2] };   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
+export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
 const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
-  normal: '体力 ×1.0 · 通常報酬',
-  kimitsu: '体力 ボス×1.5 / 護衛×1.2 · 護衛+1 · 報酬：赤（至宝）アイテム ×1 確定 ＋ 赤武器 20%',
-  gokuhi: '体力 ボス×2.0 / 護衛×1.4 · 護衛+2 · 報酬：赤（至宝）武器 確定 ＋ 赤アイテム ×1',
+  normal: '通常 · 現金と物資',
+  kimitsu: '体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
+  gokuhi: '体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'] };
@@ -171,10 +173,10 @@ function pickRedExtra(rnd) {
   return RED_EXTRA[RED_EXTRA.length - 1];
 }
 
-/** Red (至宝) rewards by difficulty: 機密 = 1 red item (+20% red weapon), 極秘 = red weapon + 1 red item. Exported for tests. */
+/** Red (至宝) rewards by difficulty: 機密 = 1 red item (+20% red weapon), 極秘 = red weapon + 2 red items. Exported for tests. */
 export function redRewards(tier, rnd = Math.random) {
   const pk = (a) => a[Math.floor(rnd() * a.length)];
-  if (tier === 'gokuhi') return [pk(RED_WEAPONS), pickRedExtra(rnd)];
+  if (tier === 'gokuhi') return [pk(RED_WEAPONS), pickRedExtra(rnd), pickRedExtra(rnd)];
   if (tier === 'kimitsu') return rnd() < 0.2 ? [pk(RED_WEAPONS), pickRedExtra(rnd)] : [pickRedExtra(rnd)];
   return [];
 }
@@ -183,9 +185,10 @@ function fillCache(mapId, tier = 'normal') {
   const grid = new Grid(8, 8);
   const add = (id, o) => { if (ITEMS[id]) grid.autoAdd(newItem(id, o)); };
   for (const id of redRewards(tier)) add(id);
+  if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo']));
-  add('cash', { count: Math.round((brFee(mapId, tier) * rand(BR_CASH_MULT[0], BR_CASH_MULT[1])) / 1000) * 1000 });
+  add('cash', { count: Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000 });
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });

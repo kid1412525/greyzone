@@ -6,7 +6,7 @@
 //   brute     「鬼熊」 — never hides, charges with a shotgun and bashes at contact range
 // Escorts walk in formation around their boss, follow it into investigations, join its fights and avenge it.
 // Also: distinct looks on the bot model, voice barks + subtitles, HUD banner, intel hint, boss-only loot.
-import { corpseStow, finishCorpse } from './corpse-loot.js';
+import { corpseStow, finishCorpse, lootGrids } from './corpse-loot.js';
 import * as THREE from 'three';
 import { KINDS, upgradeBotAmmo } from './bots.js';
 import { ITEMS } from './items.js';
@@ -22,6 +22,35 @@ const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.5, escort: 
 /** Boss id → its own boss-only red-tier backpack (items.js bp_*), dropped at BOSS_BAG_CHANCE per kill. */
 export const BOSS_BAG = { cmd: 'bp_goutetsu', snp: 'bp_misago', brt: 'bp_onikuma', kng: 'bp_kongo', hsm: 'bp_hisame', obr: 'bp_oboro' };
 export const BOSS_BAG_CHANCE = 0.1;
+
+/** 討伐 (boss raid, S.br) corpse loot by difficulty — natural boss spawns in normal raids are untouched.
+ *  wear = armor / helmet / rig durability range on the corpse (shot-up gear sells for less), misc = share of the
+ *  carried ammo / meds / valuables kept, cash = boss cash multiplier, bag = boss-bag chance. Expected corpse value ≈ ×0.6 / ×0.9 / ×1.1 of the old flat loot. */
+export const BR_LOOT = {
+  normal: { wear: [0.05, 0.3], misc: 0.3, cash: 0.4, bag: 0.05 },
+  kimitsu: { wear: [0.4, 0.85], misc: 0.8, cash: 0.9, bag: 0.1 },
+  gokuhi: { wear: [0.85, 1], misc: 1, cash: 1, bag: 0.2 },
+};
+const WEAR_TYPES = new Set(['armor', 'helmet', 'rig']);
+/** Boss-raid corpse: worn gear + thinner pockets at lower difficulty (call before the boss-specific loot is stowed). */
+export function brWear(L, S) {
+  const P = BR_LOOT[S.tier] || BR_LOOT.normal;
+  for (const o of L.grid.items) {
+    const d = ITEMS[o.id];
+    if (d && WEAR_TYPES.has(d.type) && d.maxDur && o.dur !== undefined) o.dur = Math.round(d.maxDur * rand(P.wear[0], P.wear[1]));
+  }
+  if (P.misc >= 1) return;
+  for (const { key, grid } of lootGrids(L)) {
+    if (key === 'loot') continue;
+    for (const it of grid.items.slice()) {
+      const d = ITEMS[it.id];
+      if (!d || WEAR_TYPES.has(d.type) || d.type === 'backpack' || d.type === 'weapon') continue;
+      if (d.type === 'cash') it.count = Math.max(1, Math.round(it.count * P.cash));
+      else if (d.stack && it.count > 1) it.count = Math.max(1, Math.round(it.count * P.misc));
+      else if (Math.random() > P.misc) grid.remove(it);
+    }
+  }
+}
 
 // ---------------------------------------------------------------- bot kinds (registered into bots.js KINDS)
 const BOSS_KINDS = {
@@ -371,6 +400,7 @@ class EscortCtl {
 
   onDeath(b, attacker) {
     const S = this.squad;
+    if (S.br && b.loot) { brWear(b.loot, S); finishCorpse(b.loot); }   // 討伐: difficulty-scaled escort loot
     if (S.boss.alive && attacker && attacker !== S.boss) S.bark('loss');
   }
 }
@@ -568,7 +598,9 @@ class BossCtl {
     if (!b.loot) return;
     const S = this.squad, g = b.game;
     const grid = b.loot.grid;   // gear grid (corpse-loot.js): weapons / armor show at once, the rest goes to rig / bag / pockets
-    const put = (id, o) => { if (ITEMS[id]) corpseStow(b.loot, newItem(id, o)); };
+    if (S.br) brWear(b.loot, S);
+    const cashK = S.br ? (BR_LOOT[S.tier] || BR_LOOT.normal).cash : 1;
+    const put = (id, o) => { if (ITEMS[id]) corpseStow(b.loot, newItem(id, id === 'cash' && o?.count ? { ...o, count: Math.round(o.count * cashK) } : o)); };
     const id = S.def.id;
     if (id === 'cmd') {
       put('l_cmdkey');
@@ -589,7 +621,7 @@ class BossCtl {
       put('l_chain'); if (Math.random() < 0.5) put('l_whiskey');
       put('m_pain');
     } else LOOT[id]?.({ put, grid, g, b, S, owned: (mid) => !!g.profile.melee?.owned?.includes(mid) });
-    if (BOSS_BAG[id] && Math.random() < BOSS_BAG_CHANCE) put(BOSS_BAG[id]);   // rare drop: this boss's own red-tier backpack
+    if (BOSS_BAG[id] && Math.random() < (S.br ? (BR_LOOT[S.tier] || BR_LOOT.normal).bag : BOSS_BAG_CHANCE)) put(BOSS_BAG[id]);   // rare drop: this boss's own red-tier backpack
     bossCollectDrop((cid) => put(cid), S.tier);   // rare: one collection trophy (by the squad's difficulty — 討伐 keeps raidTier normal)
     finishCorpse(b.loot);
     b.loot.name = `${b.name}の死体`;
@@ -675,6 +707,7 @@ export class BossDirector {
       escorts.push(e);
     }
     const S = new Squad(this, d, boss, escorts);
+    S.br = !!opts.tier;   // spawned by a boss raid (src/boss-raid.js): difficulty-scaled loot (BR_LOOT)
     S.tier = opts.tier || raidTier();   // difficulty it was spawned at (コレクション: src/collection.js)
     const R = opts.leash ?? d.leash ?? 18;   // territory radius (m) — kept tight so bosses stay in their area
     S.zone = { x: boss.pos.x, z: boss.pos.z, y: boss.pos.y, r: R };   // territory shown on the map / compass
