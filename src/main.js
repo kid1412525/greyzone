@@ -46,7 +46,7 @@ import { Weather } from './weather.js';
 import { repairProfileGrids } from './grid-fix.js';
 import { fixNesting } from './rig-supply.js';
 import { giveStarterBox, retireKeyCases, retireArmoredRigs } from './stash-box-gift.js';
-import { stashGrids } from './stash-box.js';
+import { stashGrids, autoInstallBoxes } from './stash-box.js';
 import { perfInit, perfTick } from './perf-guard.js';
 import { installTabGuard, enterFullscreen } from './tab-guard.js';
 import { installHoverTip } from './ui/hover-tip.js';
@@ -344,7 +344,6 @@ class Game {
     this.extracts = ex.slice(0, 3).map((e) => ({ ...e, open: true }));
     if (this.world.rt) this.extracts = this.world.rt.start(this, sp);   // map-specific (conditional extracts)
     this.extracts = this.xrules.start(this.extracts, sp);   // paid / no-backpack / power / late extracts (src/extract-rules.js)
-    this.airdrop.start();
     this.ground.clear();
     this.tutorial?.onRaidStart();
     this.extracting = null;
@@ -361,6 +360,7 @@ class Game {
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
     this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
+    this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();
     for (const it of this.allCarried()) this.startUids.add(it.uid);
     this.startValue = P.carriedValue();
@@ -442,7 +442,7 @@ class Game {
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
       if (cashIn > 0) { P.money += cashIn; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
-    try { fixNesting(this.profile); } catch (e) { console.error(e); }   // bags / rigs packed inside a bag during the raid → unpacked to the stash
+    try { fixNesting(this.profile); autoInstallBoxes(this.profile); } catch (e) { console.error(e); }   // bags / rigs / stash boxes packed during the raid → unpacked to the stash (boxes → free install slot)
     this.profile.save();
     this.bots.clear();
     this.throwables.clear();

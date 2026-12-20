@@ -150,7 +150,7 @@ export function boxTipRows(it) {
     ['内部容量', 'INSIDE', `${d.gw}×${d.gh} <small>(${d.gw * d.gh}マス・中身は通常サイズ)</small>`, ''],
     ['使用中', 'USED', `${usedCells(g)} / ${d.gw * d.gh}マス`, ''],
     ['内容物', 'CONTENTS', inner.length ? esc(inner.slice(0, 5).map(nm).join('・') + (inner.length > 5 ? ` ほか${inner.length - 5}` : '')) : '空', inner.length ? 'gz-hi' : ''],
-    ['設置', 'PLACE', '倉庫の左の設置スロット専用・レイド持ち込み不可', 'gz-bad'],
+    ['設置', 'PLACE', '倉庫の左の設置スロット専用・レイド持ち込み不可（レイドで拾った空箱は持ち帰れる）', 'gz-bad'],
     ['設置する', 'INSTALL', 'ダブルクリック／右クリック／左のスロットへドラッグ', ''],
   ];
 }

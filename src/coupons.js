@@ -10,6 +10,7 @@ import { ensureProgress, xpStep, MAX_LEVEL, SKILLS, SKILL_MAX_PTS } from './prog
 import { ensureTraders, TRADERS, MAX_LL } from './traders.js';
 import { ensureMastery, masteryStep, MASTERY_MAX, isMasteryWeapon, checkMasterySkins } from './mastery.js';
 import { completeAllTasks } from './tasks.js';
+import { autoInstallBoxes } from './stash-box.js';
 
 const LS = 'greyzone_coupons';
 MAIL_SRC.coupon ??= ['クーポン', 'COUPON'];
@@ -23,6 +24,7 @@ export const COUPONS = {
   ZENKAI: { money: 1000000000, maxAll: true, maxBase: true },   // 全レベルMAX + 拠点MAX + ₵10億 + 近接武器すべて
   KYOTEN: { maxBase: true },   // 拠点の全施設MAX
   KANSUI: { allTasks: true, repeat: true },   // 依頼をすべて完了（報酬も受け取る）。依頼は後から増えるので何度でも使える
+  KUROGANE: { items: [['sbox_valu', 1]] },   // 貴重品金庫「黒鉄」（ボスレイド報酬ケースの金庫が持ち帰れなかった不具合のお詫び）
 };
 
 const norm = (s) => String(s || '').toUpperCase().replace(/[\s\-_]/g, '');
@@ -85,8 +87,9 @@ export function redeemCoupon(profile, raw) {
     }
     got.push(`${d.name}${n > 1 ? ` ×${n}` : ''}`);
   }
+  const inst = autoInstallBoxes(profile);   // stash boxes go straight into a free install slot
   if (!u.includes(code)) u.push(code);
   try { localStorage.setItem(LS, JSON.stringify(u)); } catch { /* ignore */ }
   profile.save();
-  return { ok: true, msg: `${got.join('・')} を受け取った${mailed ? '（倉庫に入りきらない分は郵便受けへ）' : ''}` };
+  return { ok: true, msg: `${got.join('・')} を受け取った${inst ? '（設置スロットに設置）' : ''}${mailed ? '（倉庫に入りきらない分は郵便受けへ）' : ''}` };
 }

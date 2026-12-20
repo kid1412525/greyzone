@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import { ITEMS, LOOT_TABLES } from './items.js';
 import { generateLoot, newItem } from './inventory.js';
 import { rarityOf } from './rarity.js';
-import { raidTier } from './high-rate.js';
+import { raidTier, setRaidTier } from './high-rate.js';
+import { bossRaidState } from './boss-raid.js';   // ボスレイド: 2 sure drops, loot rolled at the boss raid's own 難度
 import { ensureCollectDrops } from './collectibles.js';   // コレクション品 in the airdrop table
 import { terrainH, WATER_Y } from './terrain.js';
 import { canvasTexture, glowTexture, clamp, lerp, rand } from './utils.js';
@@ -167,9 +168,10 @@ class AirdropOne {
     this.drawn = [];
   }
 
-  /** Raid start: roll whether (and when) this raid gets a drop. */
-  start() {
+  /** Raid start: roll whether (and when) this raid gets a drop. o = { at: [s0, s1] } fixes the time window (boss raid). */
+  start(o = null) {
     this.end();
+    if (o) { this.state = o.at ? 'scheduled' : 'none'; this.at = o.at ? rand(o.at[0], o.at[1]) : 0; this.fast = 1; return; }
     const total = mapMeta(this.game.world.mapId).time || 1200;
     const w = this.window || [0.25, 0.7];
     this.state = Math.random() < (this.chance ?? CHANCE) ? 'scheduled' : 'none';
@@ -396,8 +398,12 @@ class AirdropOne {
       kind: 'container', type: 'airdrop', table: 'airdrop', title: LOOT_TABLES.airdrop.name, name: LOOT_TABLES.airdrop.name,
       pos: this.cratePos.clone().setY(this.cratePos.y + 0.42), grid: null, revealed: null, searchTime: 1.8,
     };
-    const pick = this.bonus ? bonusPick(raidTier()) : null;   // 機密: 金武器 / 極秘: 赤武器 or M7専用パーツ（確定枠）
-    if (pick) { this.container.grid = withGuaranteed(generateLoot('airdrop'), pick); this.container.revealed = new Set(); }
+    const tier = dropTier();
+    const pick = this.bonus ? bonusPick(tier) : null;   // 機密: 金武器 / 極秘: 赤武器 or M7専用パーツ（確定枠）
+    if (pick || tier !== raidTier()) {   // boss raid: roll now at its 難度 (the raid itself runs as ノーマル)
+      const grid = atTier(tier, () => generateLoot('airdrop'));
+      this.container.grid = pick ? withGuaranteed(grid, pick) : grid; this.container.revealed = new Set();
+    }
     g.containers.list.push(this.container);
     g.audio.sfx('door', { pos: this.cratePos, pitch: 0.7 });
     g.bots.onNoise(this.cratePos, 40, g.player);
@@ -445,6 +451,10 @@ function bonusPool(tier) {
   if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => (tradeableGun(ITEMS[id]) && rarityOf(id) === 5) || /^md_(m7|mrad|kb)_/.test(id));
   return [];
 }
+/** 難度 the crate is rolled at: a boss raid's own tier (ノーマル / 機密 / 極秘), else the raid's 作戦難度. */
+const dropTier = () => bossRaidState()?.tier || raidTier();
+/** Run fn with the loot tier temporarily set to `tier` (generateLoot weighs rarities by raidTier()). */
+function atTier(tier, fn) { const prev = raidTier(); setRaidTier(tier); try { return fn(); } finally { setRaidTier(prev); } }
 function bonusPick(tier) { const L = bonusPool(tier); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
 /** Put `id` into the rolled crate grid, dropping the last rolled items if it does not fit. */
 function withGuaranteed(grid, id) {
@@ -456,6 +466,8 @@ function withGuaranteed(grid, id) {
 
 // Several drops per raid: guaranteed early + mid drops, a chance of a late third one.
 const WAVES = [{ window: [0.12, 0.3], chance: 1 }, { window: [0.42, 0.6], chance: 1 }, { window: [0.7, 0.85], chance: 0.45 }];
+// ボスレイド (15:00): exactly two drops, early enough to reach, loot and still extract (seconds from raid start).
+const BR_WAVES = [{ at: [90, 150] }, { at: [300, 390] }];
 export class Airdrop {
   constructor(game) {
     this.game = game;
@@ -464,7 +476,12 @@ export class Airdrop {
     const pool = { light, owner: null };
     this.list = WAVES.map((w) => Object.assign(new AirdropOne(game), w, { pool }));
   }
-  start() { const k = Math.random() < 0.5 ? 0 : 1; this.list.forEach((a, i) => { a.bonus = i === k; a.start(); }); }   // 確定枠 rides one of the two sure drops
+  /** Raid start — call after bosses.onRaidStart so a boss raid is known (bossRaidState). */
+  start() {
+    const br = !!bossRaidState();
+    const k = Math.random() < 0.5 ? 0 : 1;   // 確定枠 rides one of the two sure drops
+    this.list.forEach((a, i) => { a.bonus = i === k; a.start(br ? BR_WAVES[i] || {} : null); });
+  }
   end() { for (const a of this.list) a.end(); }
   update(dt) { for (const a of this.list) a.update(dt); }
   interact(press) { for (const a of this.list) { const r = a.interact(press); if (r) return r; } return ''; }

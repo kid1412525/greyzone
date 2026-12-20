@@ -1407,10 +1407,13 @@ export class InventoryUI {
     return false;
   }
 
-  /** During a raid, bags and rigs (even full ones) may be packed into a backpack, and rigs into a rig (unpacked to the stash after the raid). */
+  /** During a raid, bags and rigs (even full ones) may be packed into a backpack, and rigs into a rig (unpacked to the stash after the raid).
+   *  An empty stash box found in a raid (boss-raid reward case) rides in the backpack / rig / pockets too: fixNesting moves it to the stash
+   *  on extraction (main.js endRaid) and it is installed in a free slot. */
   raidBagNest(kind, it) {
     if (this.mode !== 'raid') return false;
     const t = def(it).type;
+    if (t === 'box') return !it.grid?.items?.length && (kind === 'backpack' || kind === 'rig' || kind === 'pockets');
     return (kind === 'backpack' && (t === 'backpack' || t === 'rig')) || (kind === 'rig' && t === 'rig');   // raid: rig-in-rig too (stored rig = 2×1, needs a pouch that big)
   }
 
