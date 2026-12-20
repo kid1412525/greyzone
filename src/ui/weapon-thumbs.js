@@ -12,6 +12,9 @@ import { getWeaponGLB, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
 const LRU_MAX = 200, PER_FRAME = 2, PX_PER_CELL = 128, MAX_W = 512, MAX_H = 256;
 const cache = new Map();        // key -> blob url (insertion order = LRU order)
+const lastUrl = new Map();      // item uid (else id|skin) -> its last shown thumbnail: kept on screen while a re-render
+                                // (new attachment / skin) is pending, instead of flashing the flat SVG for a frame
+const baseOf = (item, id) => item?.uid || `${id}|${item?.skin || ''}`;
 const queued = new Map();       // key -> item snapshot waiting for render
 const waitingModels = new Set(); // keys deferred until the GLBs have loaded
 let R = null, scene = null, cam = null, raf = 0, failed = false;
@@ -82,7 +85,9 @@ function renderOne(k, snap) {
   R.render(scene, cam);
   R.domElement.toBlob((blob) => {
     if (!blob) return;
-    cacheSet(k, URL.createObjectURL(blob));
+    const url = URL.createObjectURL(blob);
+    cacheSet(k, url);
+    if (snap.base) lastUrl.set(snap.base, url);
     swapIn(k);
   }, 'image/png');
   scene.remove(group);
@@ -123,7 +128,7 @@ function enqueue(k, item, d, id) {
   if (!raf) raf = requestAnimationFrame(pump);
 }
 const pendingSnap = new Map();
-const snapshot = (item, d, id) => ({ id, mods: item?.mods ? { ...item.mods } : undefined, skin: item?.skin });
+const snapshot = (item, d, id) => ({ id, mods: item?.mods ? { ...item.mods } : undefined, skin: item?.skin, base: baseOf(item, id) });
 
 window.addEventListener(WEAPON_MODELS_EVENT, () => {
   for (const k of waitingModels) { const s = pendingSnap.get(k); if (s && hasGLB(ITEMS[s.id])) { queued.set(k, s); pendingSnap.delete(k); } }
@@ -138,7 +143,10 @@ export function weaponThumbIcon(item, d, svgFallback) {
   if (!id) return svgFallback;
   const k = keyOf(item, id, d);
   const url = cache.get(k);
-  if (url) { cacheSet(k, url); return `<img class="gz-svg gz-thumb" src="${url}" alt="" draggable="false" data-gzt-done="1">`; }
+  const base = baseOf(item, id);
+  if (url) { cacheSet(k, url); lastUrl.set(base, url); if (lastUrl.size > LRU_MAX * 2) lastUrl.delete(lastUrl.keys().next().value); return `<img class="gz-svg gz-thumb" src="${url}" alt="" draggable="false" data-gzt-done="1">`; }
   enqueue(k, item, d, id);
+  const prev = lastUrl.get(base);   // same weapon, other attachments: keep its previous picture until the new one is ready
+  if (prev) return `<img class="gz-svg gz-thumb" src="${prev}" alt="" draggable="false" data-gzt="${k}">`;
   return svgFallback.replace('<svg ', `<svg data-gzt="${k}" `);
 }

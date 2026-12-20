@@ -674,7 +674,7 @@ export class InventoryUI {
           <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
           <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
         </div>
-        <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 使用・装填${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: 医薬品を使用／武器に装填／ケースを開く。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
+        <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 使用・装填 ・ 右クリック 武器の改造${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: 医薬品を使用／武器に装填／ケースを開く。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
       </div>`;
     } else if (this.view === 'trader') {
       html = `<div class="gz-inv gz-inv-trader" style="--cell:${this.cell}px">
