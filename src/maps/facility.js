@@ -21,6 +21,7 @@ import { canvasTexture, glowTexture, clamp, lerp, shuffle } from '../utils.js';
 import { registerSurface } from '../surfaces.js';   // PBR texture sets (medium/high quality)
 import { ITEMS, LOOT_TABLES } from '../items.js';
 import { addLockedRoom } from '../doors.js';
+import { deriveSafeTable } from '../keys.js';
 import { makeDress } from './facility-kit.js';   // merged / instanced dressing (pipes, drifts, rubble, signs, glows)
 
 export const F_HALF = 110;
@@ -48,25 +49,41 @@ const WELLS = [
 ];
 
 // ------------------------------------------------------------ keys for the locked rooms
+// Card ladder of this map (low → high): kc_fac_srv 青 (1F サーバー室) → kc_fac_bio 紫 (B1 検体保管庫) → kc_fac_dir 黒 (2F 所長室).
+// `map` = the map a key belongs to: full drop rate here, 1/3 on other maps (high-rate.js mapKeyFactor).
 const FAC_KEYS = {
   kc_fac_srv: {
-    name: '研究棟サーバー室カード〈青〉', short: '青カード', type: 'key', card: true, w: 1, h: 1, uses: 8, price: 185000, buyMul: 2.2,
+    name: '研究棟サーバー室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'facility', tier: 1, w: 1, h: 1, uses: 8, price: 185000, buyMul: 2.2,
     opens: 'fac_server', opensName: '研究棟1階 サーバー室', area: '北方研究施設', color: '#3a78c0',
     desc: '北方研究施設・研究棟1階のサーバー室に対応する認証カード。研究データとGPUが残されているという。',
   },
+  kc_fac_bio: {
+    name: '検体保管庫カード〈紫〉', short: '紫カード', type: 'key', card: true, map: 'facility', tier: 2, w: 1, h: 1, uses: 6, price: 880000, buyMul: 2.2,
+    opens: 'fac_specimen', opensName: '研究棟B1 検体保管庫', area: '北方研究施設', color: '#8a5ac8',
+    desc: '北方研究施設・地下駐車場の奥、西階段裏にある検体保管庫の認証カード。凍結された検体と研究班の金庫、警備隊の物資が封じられている。',
+  },
+  kc_fac_dir: {
+    name: '所長室カード〈黒〉', short: '黒カード', type: 'key', card: true, map: 'facility', tier: 3, w: 1, h: 1, uses: 5, price: 2900000, noTrade: true,
+    opens: 'fac_director', opensName: '研究棟2階 所長室', area: '北方研究施設', color: '#565b66',
+    desc: '北方研究施設・研究棟2階の所長室を開く最上級カード。取引不可。撤収の夜に所長が運び出せなかった最高機密金庫が二基、手付かずで残る。',
+  },
   key_fac_arc: {
-    name: '研究棟 資料室の鍵', short: '資料室', type: 'key', w: 1, h: 1, uses: 15, price: 64000, buyMul: 2.4,
+    name: '研究棟 資料室の鍵', short: '資料室', type: 'key', map: 'facility', w: 1, h: 1, uses: 15, price: 64000, buyMul: 2.4,
     opens: 'fac_archive', opensName: '研究棟2階 資料室', area: '北方研究施設', color: '#a08458',
     desc: '北方研究施設・研究棟2階の資料室の鍵。撤収時に持ち出せなかった機密資料と金庫が眠る。',
   },
 };
 const FAC_KEY_DROPS = {
-  filing: [['key_fac_arc', 0.5], ['kc_fac_srv', 0.07]],
-  jacket: [['key_fac_arc', 0.25]],
-  safe: [['kc_fac_srv', 0.25]],
-  computer: [['kc_fac_srv', 0.07]],
+  filing: [['key_fac_arc', 0.5], ['kc_fac_srv', 0.07], ['kc_fac_bio', 0.04]],
+  jacket: [['key_fac_arc', 0.25], ['kc_fac_bio', 0.012]],
+  safe: [['kc_fac_srv', 0.25], ['kc_fac_bio', 0.16], ['kc_fac_dir', 0.05]],
+  computer: [['kc_fac_srv', 0.07], ['kc_fac_bio', 0.05], ['kc_fac_dir', 0.025]],
+  medcase: [['kc_fac_bio', 0.03]],
 };
 for (const [id, d] of Object.entries(FAC_KEYS)) if (!ITEMS[id]) ITEMS[id] = d;
+// safes of the locked rooms: 高級金庫 with this map's cards — the lower room can hold the next card up
+deriveSafeTable('lk_fac_safe1', { cards: [['kc_fac_bio', 0.3], ['kc_fac_dir', 0.05]] });   // サーバー室 / 資料室
+deriveSafeTable('lk_fac_safe2', { cards: [['kc_fac_dir', 0.18], ['kc_fac_bio', 0.1]] });   // 検体保管庫
 for (const [table, list] of Object.entries(FAC_KEY_DROPS)) {
   const t = LOOT_TABLES[table];
   if (t) for (const e of list) if (!t.items.some((x) => x[0] === e[0])) t.items.push(e);
@@ -567,8 +584,29 @@ function researchBuilding(w, K, M, rt, Dr) {
   const B1 = L_B1, CM = 'concrete', cw = {};
   outer(B1, { s: [{ at: (RAMP.x0 + RAMP.x1) / 2, w: RAMP.x1 - RAMP.x0 - 0.4, y0: 0, y1: 3.4 }], n: [{ at: (TUN.x0 + TUN.x1) / 2, w: TUN.x1 - TUN.x0 - 0.4, y0: 0, y1: 3.4 }] }, FH, false);
   K.iw('x', -36, -36, -32.6, B1, [D(WELLS[0].door, 2.4)], cw, CM);
-  K.iw('z', -32.7, -51.8, -36.1, B1, [D(-47, 1.2)], cw, CM);
+  K.iw('z', -32.7, -42.38, -36.1, B1, [], cw, CM);              // (north of it: the 検体保管庫's own wall + card door)
   K.iw('x', -42.28, -35.8, -32.8, B1, [], cw, CM);
+  // specimen vault (locked, mid-tier keycard) — the storeroom behind the west stairwell, entered from the parking
+  addLockedRoom(w, {
+    id: 'fac_specimen', name: '検体保管庫', key: 'kc_fac_bio',
+    x0: -36, z0: -52, x1: -32.7, z1: -42.28, y0: B1, h: WH, t: 0.2, walls: 'e', roof: false, floor: false, mat: CM,
+    door: { side: 'e', at: -47, w: 1.2, h: 2.2, color: '#4a3f5c' },
+    loot: [
+      { type: 'safe', table: 'lk_fac_safe2', x: -35.4, z: -51.35 }, { type: 'safe', x: -35.4, z: -42.9, rot: PI },
+      { type: 'computer', table: 'lk_server', x: -35.45, y: B1 + 0.9, z: -49.4, rot: PI / 2 }, { type: 'medcase', x: -35.45, y: B1 + 0.9, z: -46.2, rot: PI / 2 },
+      { type: 'military', table: 'lk_military', x: -33.2, z: -44.4, rot: PI / 2 }, { type: 'weaponbox', table: 'lk_weapons', x: -33.15, z: -49.9, rot: PI / 2 },
+      { type: 'filing', table: 'lk_server', x: -35.45, z: -44.7, rot: PI / 2 }, { type: 'medcase', x: -33.9, z: -42.8 },
+    ],
+    props: (ww) => {
+      for (const fx of [-34.5, -33.4]) { ww.C(fx, B1, -51.35, 1.0, 2.0, 0.8, 'paint', { color: '#e4e6e0' }); ww.C(fx + 0.36, B1 + 0.9, -50.93, 0.04, 0.5, 0.03, 'metal', NC); }   // cold storage
+      ww.B(-35.8, B1, -50.3, -35.1, B1 + 0.9, -45.5, 'paint', { color: '#d0d3cc' });                                 // sample bench
+      for (const tz of [-48.4, -47.4]) { ww.C(-35.45, B1 + 0.9, tz, 0.36, 0.5, 0.36, 'tankGlow', NC); Dr.glow(-35.45, B1 + 1.2, tz, '#1fae90'); }   // sample jars
+      ww.B(-35.8, B1 + 0.013, -51.8, -32.8, B1 + 0.024, -42.4, 'lino', { collide: false, uvs: 0.25 });
+      ww.B(-32.82, B1 + 0.005, -47.9, -32.6, B1 + 0.012, -46.1, 'hazard', { collide: false, uvs: 1 });               // threshold
+      K.lamp(-34.3, B1 + WH, -47, true); K.light(-34.3, -47, B1, WH - 0.02);
+    },
+  });
+  S('検体保管庫', '要認証カード — BIOHAZARD', -32.585, B1 + 1.75, -44.6, 'e', 1.5, 'warn');
   // parking | generator room & storage: service hatch (crouch), corridor mouth, roll-up opening
   K.iw('z', 0, -51.8, -16.2, B1, [{ at: -43, w: 1.2, y0: 0, y1: 1.35 }, { at: -34, w: 3.8, y0: 0, y1: 3.0 }, { at: -22, w: 4, y0: 0, y1: 3.0 }], cw, CM);
   K.iw('x', -36, 0.1, 36, B1, [D(7, 1.6), { at: 22, w: 3.4, y0: 0, y1: 3.0 }, D(WELLS[1].door, 2.4)], cw, CM);
@@ -804,7 +842,7 @@ function researchBuilding(w, K, M, rt, Dr) {
     loot: [
       { type: 'computer', table: 'lk_server', x: -0.4, z: -48.3 }, { type: 'computer', table: 'lk_server', x: 0.4, z: -44.8 },
       { type: 'computer', x: -5.5, y: F + 0.75, z: -38.0, rot: PI }, { type: 'computer', x: 5.5, y: F + 0.75, z: -38.0, rot: PI },
-      { type: 'safe', table: 'lk_safe', x: 9.0, z: -51.2 }, { type: 'filing', x: -9.4, z: -50.6, rot: PI / 2 },
+      { type: 'safe', table: 'lk_fac_safe1', x: 9.0, z: -51.2 }, { type: 'filing', x: -9.4, z: -50.6, rot: PI / 2 },
       { type: 'military', table: 'lk_military', x: -9.1, z: -38.6, rot: PI / 2 },
     ],
     props: (ww) => {
@@ -831,7 +869,7 @@ function researchBuilding(w, K, M, rt, Dr) {
     e: [D(-33.8, 1.3, 2.2), WIN(-20)],                       // corridor end: door onto the fire escape
   });
   K.iw('x', -36, -36, -32.6, S2, [D(WELLS[0].door, 2.4)]);
-  K.iw('x', -36, -10, 36, S2, [D(0, 1.4), D(20, 1.6), D(WELLS[1].door, 2.4)]);
+  K.iw('x', -36, 10, 36, S2, [D(20, 1.6), D(WELLS[1].door, 2.4)]);   // (−10..10: the 所長室's front wall comes from addLockedRoom)
   K.iw('x', -32, -36, 36, S2, [D(-20, 1.4), D(-10, 1.4), D(0, 1.4), D(13, 1.4), D(28, 1.4)]);
   K.iw('z', -32.7, -51.8, -36.1, S2, [D(-47, 1.2)]);
   K.iw('x', -42.28, -35.8, -32.8, S2);
@@ -846,7 +884,7 @@ function researchBuilding(w, K, M, rt, Dr) {
   K.iw('z', 17, -35.9, -32.1, S2, [D(-34, 2.4, 2.4)], { color: '#8f9a92' });
   for (let x = -30; x <= 30; x += 6) K.lamp(x, S2 + WH, -34);
   for (const lx of [-26, -5, 12, 29]) K.light(lx, -34, S2);
-  S('資料室', '施錠 — 要鍵', -22, S2 + 2.6, -35.885, 's', 1.2, 'blue'); S('所長室', 'DIRECTOR', 0, S2 + 2.6, -35.885, 's'); S('医務室', 'INFIRMARY', 20, S2 + 2.6, -35.885, 's', 1.2, 'green');
+  S('資料室', '施錠 — 要鍵', -22, S2 + 2.6, -35.885, 's', 1.2, 'blue'); S('所長室', 'DIRECTOR — 要認証カード', 3.4, S2 + 1.9, -35.885, 's', 1.5, 'red'); S('医務室', 'INFIRMARY', 20, S2 + 2.6, -35.885, 's', 1.2, 'green');
   S('執務室', 'OFFICE', -20, S2 + 2.6, -32.115, 'n'); S('執務室', 'OFFICE', -10, S2 + 2.6, -32.115, 'n'); S('会議室', 'CONFERENCE', 0, S2 + 2.6, -32.115, 'n');
   S('仮眠室', '床崩落 注意', 13, S2 + 2.6, -32.115, 'n', 1.2, 'warn'); S('通信室', 'COMMS', 28, S2 + 2.6, -32.115, 'n');
   S('非常階段', 'FIRE ESCAPE — 屋上・地上', 35.765, S2 + 2.55, -33.8, 'w', 1.4, 'green');
@@ -859,7 +897,7 @@ function researchBuilding(w, K, M, rt, Dr) {
     door: { side: 's', at: -22, w: 1.2, h: 2.2, color: '#6a5a48' },
     loot: [
       { type: 'filing', x: -30.2, z: -51.45 }, { type: 'filing', x: -29.5, z: -51.45 }, { type: 'filing', table: 'lk_server', x: -14.2, z: -51.45 },
-      { type: 'safe', table: 'lk_safe', x: -11.0, z: -51.2 }, { type: 'crate', table: 'lk_cache', x: -11.2, z: -37.6, rot: PI / 2 },
+      { type: 'safe', table: 'lk_fac_safe1', x: -11.0, z: -51.2 }, { type: 'crate', table: 'lk_cache', x: -11.2, z: -37.6, rot: PI / 2 },
       { type: 'computer', x: -27.6, y: S2 + 0.75, z: -37.5, rot: PI },
     ],
     props: () => {
@@ -930,9 +968,20 @@ function researchBuilding(w, K, M, rt, Dr) {
   w.C(-6, S2, -38.8, 3, 0.45, 1.0, 'tarp'); w.C(-6, S2 + 0.45, -39.2, 3, 0.4, 0.2, 'tarp', NC); w.C(-6, S2, -41, 1.6, 0.4, 0.8, 'wood', { noNav: true });   // sofa + low table
   w.C(0, S2, -51.4, 6, 2.2, 0.5, 'wood'); for (const y of [0.5, 1.0, 1.5]) for (let bx = -2.7; bx < 2.6; bx += 0.6) if (R() < 0.75) w.C(bx + 0.3, S2 + y, -51.12, 0.5, 0.36, 0.06, 'paint', { collide: false, color: ['#5a2a22', '#2a3a5a', '#3a4a2a', '#6a5a3a'][Math.floor(R() * 4)] });
   K.chair(0, S2, -47.3, 0); K.chair(-1, S2, -44.6, PI, true); K.papers(-8, -50, 8, -38, S2, 18);
-  w.lootAt('safe', 9.0, S2, -51.2); w.lootAt('computer', -0.7, S2 + 0.78, -46.3); w.lootAt('filing', -9.4, S2, -46.0, PI / 2);
-  w.lootAt('jacket', 6.5, S2, -38.2, 0.6);
   K.lamp(0, S2 + WH, -44); K.light(0, -42.5, S2); Dr.drift(5, S2, -51.2, 1.3, 0.8, 0.2);
+  // …locked: the top-tier keycard room of this map (two 最高機密金庫, the guard detail's kit)
+  addLockedRoom(w, {
+    id: 'fac_director', name: '所長室', key: 'kc_fac_dir',
+    x0: -10, z0: -52, x1: 10, z1: -36, y0: S2, h: WH, t: 0.2, walls: 's', roof: false, floor: false, mat: 'wallp',
+    door: { side: 's', at: 0, w: 1.3, h: 2.2, color: '#3a2c26' },
+    loot: [
+      { type: 'safe', table: 'lk_vault', x: 9.0, z: -51.2 }, { type: 'safe', table: 'lk_vault', x: -9.0, z: -51.2 },
+      { type: 'computer', table: 'lk_server', x: -0.7, y: S2 + 0.78, z: -46.3 }, { type: 'filing', table: 'lk_server', x: -9.4, z: -46.0, rot: PI / 2 },
+      { type: 'filing', x: -9.4, z: -47.2, rot: PI / 2 }, { type: 'military', table: 'lk_military', x: 9.4, z: -44.0, rot: -PI / 2 },
+      { type: 'weaponbox', table: 'lk_weapons', x: 7.6, z: -37.0 }, { type: 'medcase', x: -9.3, z: -42.6, rot: PI / 2 },
+      { type: 'jacket', x: 4.6, z: -39.6, rot: 0.6 },
+    ],
+  });
 
   // =========================== roof
   outer(L_RF, { e: [{ at: -25.77, w: 1.5, y0: 0, y1: 1.0 }] }, 1.0, false);   // parapet (gap: fire-escape landing)

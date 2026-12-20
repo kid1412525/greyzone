@@ -13,35 +13,43 @@ import { ITEMS, LOOT_TABLES, TYPE_LABEL } from './items.js';
  *   opens     — locked-room id it opens (see doors.js room defs)
  *   opensName — player-facing room name, area — map area it is in
  *   buyMul    — trader markup (keys are expensive to buy)
+ *   map       — map id the key belongs to: full drop rate there, 1/3 on other maps (high-rate.js mapKeyFactor)
+ *   tier      — keycards only: 1 下位 / 2 中位 / 3 上位 of that map's card ladder
+ * Card ladder of 旧第七物流区画: kc_white (変電所 制御室) → kc_yellow (機密保管庫) → kc_red (サーバー室).
  */
 export const KEY_ITEMS = {
   key_whs: {
-    name: '倉庫管理室の鍵', short: '管理室', type: 'key', w: 1, h: 1, uses: 25, price: 210000, buyMul: 2.4,
+    name: '倉庫管理室の鍵', short: '管理室', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 25, price: 210000, buyMul: 2.4,
     opens: 'whs_office', opensName: '倉庫管理室', area: '中央倉庫', color: '#b8954a',
     desc: '中央倉庫の南西角にある管理室の鍵。金庫と武器ケースが残されているという。',
   },
   key_gas: {
-    name: '給油所 裏倉庫の鍵', short: '給油所', type: 'key', w: 1, h: 1, uses: 25, price: 140000, buyMul: 2.4,
+    name: '給油所 裏倉庫の鍵', short: '給油所', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 25, price: 140000, buyMul: 2.4,
     opens: 'gas_store', opensName: '給油所 裏倉庫', area: '給油所', color: '#9a9a8c',
     desc: '給油所の売店西側にある裏倉庫の鍵。店主が医薬品と物資を溜め込んでいた。',
   },
   key_gar: {
-    name: '第5ガレージのシャッター鍵', short: '車庫5', type: 'key', w: 1, h: 1, uses: 20, price: 180000, buyMul: 2.4,
+    name: '第5ガレージのシャッター鍵', short: '車庫5', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 20, price: 180000, buyMul: 2.4,
     opens: 'gar5', opensName: '第5ガレージ', area: 'ガレージ街', color: '#7d8a96',
     desc: 'ガレージ街の東端、閉ざされた第5ガレージのシャッターを開ける。密売人の隠し場所らしい。',
   },
   key_arm: {
-    name: '駐屯地 武器庫の鍵', short: '武器庫', type: 'key', w: 1, h: 1, uses: 12, price: 625000, buyMul: 2.2,
+    name: '駐屯地 武器庫の鍵', short: '武器庫', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 12, price: 625000, buyMul: 2.2,
     opens: 'armory', opensName: '駐屯地 武器庫', area: '軍駐屯地', color: '#6b7a4a',
     desc: '軍駐屯地の東側に建つ武器庫の重い扉の鍵。番兵がうろついている。',
   },
+  kc_white: {
+    name: '変電所制御室カード〈白〉', short: 'KC白', type: 'key', card: true, map: 'outskirts', tier: 1, w: 1, h: 1, uses: 10, price: 175000, buyMul: 2.2,
+    opens: 'sub_ctrl', opensName: '第七変電所 制御室', area: '変電所', color: '#d6d8d2',
+    desc: '東の第七変電所にある制御室の認証カード。保安員の金庫と制御盤の部品が残る。上位カードが紛れていることもあるという。',
+  },
   kc_yellow: {
-    name: '保管庫キーカード〈黄〉', short: 'KC黄', type: 'key', card: true, w: 1, h: 1, uses: 10, price: 1200000, buyMul: 2.2,
+    name: '保管庫キーカード〈黄〉', short: 'KC黄', type: 'key', card: true, map: 'outskirts', tier: 2, w: 1, h: 1, uses: 10, price: 1200000, buyMul: 2.2,
     opens: 'office_vault', opensName: '事務所別棟 機密保管庫', area: '事務所棟', color: '#d8b830',
     desc: '事務所棟の北にある別棟保管庫のカードリーダーに対応する。高級金庫と機密データが眠る。',
   },
   kc_red: {
-    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, w: 1, h: 1, uses: 5, price: 3100000, noTrade: true,
+    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 5, price: 3100000, noTrade: true,
     opens: 'server', opensName: '無線局 サーバー室', area: '無線塔', color: '#c03030',
     desc: '無線塔の東にある通信局サーバー室を開く最上級カード。取引不可。区域で最も価値ある物資が保管されている。',
   },
@@ -56,12 +64,32 @@ export const KEY_LOOT_TABLES = {
   lk_cache: { name: '隠し物資', gw: 4, gh: 4, rolls: [3, 5], items: [['m_kit', 3], ['m_surg', 1.5], ['m_surg2', 0.5], ['m_surg3', 0.8], ['m_pain2', 1], ['m_pain3', 0.2], ['m_band2', 1], ['m_band3', 0.2], ['m_kit3', 0.1], ['m_stim3', 0.6], ['m_clear3', 0.7], ['m_pain', 3], ['m_stim', 1], ['m_clear', 1.5], ['m_stim2', 0.5], ['m_clear2', 0.3], ['a_556ap', 2, [20, 40]], ['a_9ap', 2, [20, 40]], ['a_12slug', 2, [10, 20]], ['l_whiskey', 2], ['l_cig', 3], ['cash', 3, [5000, 30000]], ['l_fuel', 2], ['l_battery', 1.5], ['l_tools', 2]] },
 };
 
+/**
+ * Register a safe table derived from 高級金庫 (lk_safe) for a keycard room: same contents without lk_safe's own keycards,
+ * plus `cards` ([[id, weight]] — e.g. the next card up of that map's ladder). `redMul` scales the 至宝 entries,
+ * `over` overrides table fields (name, rolls, redBox, gw, gh). Call after collectibles.js has loaded (doors.js / map files).
+ */
+export function deriveSafeTable(id, { cards = [], redMul = 1, cash = null, ...over } = {}) {
+  if (LOOT_TABLES[id]) return LOOT_TABLES[id];
+  const base = LOOT_TABLES.lk_safe;
+  const items = base.items.filter((e) => ITEMS[e[0]]?.type !== 'key').map((e) => {
+    const d = ITEMS[e[0]], red = d && d.type !== 'cash' && (d.price >= 1000000 || d.rarity === 5);
+    if (e[0] === 'cash' && cash) return ['cash', e[1], cash];
+    return red && redMul !== 1 ? [e[0], e[1] * redMul, ...e.slice(2)] : e.slice();
+  });
+  for (const c of cards) if (ITEMS[c[0]]) items.push(c);
+  return (LOOT_TABLES[id] = { ...base, redBox: { ...base.redBox }, ...over, items });
+}
+/** 最高機密金庫 (lk_vault): the safes of the top-tier (赤カード) rooms — more rolls, more cash, twice the 至宝 share. */
+export const ensureVaultTable = () => deriveSafeTable('lk_vault', { name: '最高機密金庫', gw: 4, gh: 4, rolls: [3, 5], redMul: 2, cash: [80000, 300000], redBox: { kimitsu: 0.38, gokuhi: 0.5 } });
+
 // Where keys turn up in ordinary loot (bot bodies roll the jacket table too).
 const KEY_DROPS = {
-  jacket: [['key_gas', 0.5], ['key_whs', 0.4], ['key_gar', 0.4], ['key_arm', 0.12], ['kc_yellow', 0.015]],
-  filing: [['key_whs', 0.8], ['key_gas', 0.6], ['key_gar', 0.5], ['kc_yellow', 0.06]],
-  safe: [['kc_yellow', 0.2], ['key_arm', 0.6], ['kc_red', 0.05]],   // keycards are rare (₵1.2M / ₵3.1M)
-  computer: [['kc_red', 0.025], ['kc_yellow', 0.05]],
+  jacket: [['key_gas', 0.5], ['key_whs', 0.4], ['key_gar', 0.4], ['key_arm', 0.12], ['kc_yellow', 0.015], ['kc_white', 0.1]],
+  filing: [['key_whs', 0.8], ['key_gas', 0.6], ['key_gar', 0.5], ['kc_yellow', 0.06], ['kc_white', 0.25]],
+  safe: [['kc_yellow', 0.2], ['key_arm', 0.6], ['kc_red', 0.05], ['kc_white', 0.2]],   // keycards are rare (₵1.2M / ₵3.1M)
+  computer: [['kc_red', 0.025], ['kc_yellow', 0.05], ['kc_white', 0.07]],
+  toolbox: [['kc_white', 0.05]],
   military: [['key_arm', 0.5]],
 };
 

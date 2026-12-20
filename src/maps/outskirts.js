@@ -583,9 +583,7 @@ function substation(w, K) {
   for (const gx of [106, 110, 114]) { K.cable([gx, 5.3, -24], [gx, 5.3, -20.5], 0.25); K.cable([gx, 5.3, -24], [(gx > 110 ? 113 : 106) + (gx - 110) * 0.1, 3.5, -28.5], 0.3); }
   // switchgear cabinets (cover) + control hut
   for (const [sx, sz] of [[103, -14.5], [104.4, -14.5], [105.8, -14.5], [109.5, -16]]) { w.C(sx, 0, sz, 1.2, 1.9, 0.8, 'paint', { color: '#7d8580' }); w.C(sx, 1.9, sz, 1.3, 0.06, 0.9, 'paint', { color: '#2c2f30', collide: false }); }
-  K.shell(113, -18.5, 118.5, -13.5, 0, 2.8, { mat: 'concrete', t: 0.22, ops: { w: [D(-15.5, 2.0, 2.15)], n: [WIN(116, 1.6, 1.1, 2.0)] } });
-  w.C(117.6, 0, -14.3, 1.0, 0.75, 0.8, 'wood'); w.lootAt('toolbox', 117.6, 0.75, -14.3); w.lootAt('filing', 113.7, 0, -14.2);
-  w.C(115.5, 0, -18.1, 2.4, 1.8, 0.4, 'paint', { color: '#5a6068' });
+  // control hut = locked keycard room 'sub_ctrl' (kc_white, doors.js ZONE7_LOCKED_ROOMS): shell, door and loot come from there
   K.sign('高電圧 危険', x0 - 0.06, 1.7, -27, 'w', 1.8, 'warn', 'HIGH VOLTAGE'); K.sign('高電圧 危険', 110, 1.7, z1 + 0.06, 's', 1.8, 'warn', 'HIGH VOLTAGE'); K.sign('第七変電所', 113.5, 2.4, -18.64, 'n', 1.8, 'white');
   // feeder line to the road
   const p1 = K.pole(110, -36, 'x'), p2 = K.pole(110, -52, 'x');

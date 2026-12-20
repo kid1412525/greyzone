@@ -24,6 +24,7 @@ import { canvasTexture, clamp, damp, lerp, rand, shuffle } from '../utils.js';
 import { registerSurface } from '../surfaces.js';   // PBR texture sets (medium/high quality)
 import { ITEMS, LOOT_TABLES } from '../items.js';
 import { addLockedRoom } from '../doors.js';
+import { deriveSafeTable } from '../keys.js';
 import { NavGrid } from '../physics.js';
 import { Bot } from '../bots.js';
 import { POSTS } from '../guard-posts.js';
@@ -73,26 +74,41 @@ export function metroHeight(x, z) {
 export const isUnderground = (x, z, y) => y < -1.2 && metroHeight(x, z) < -1;
 
 // ------------------------------------------------------------ keys for the locked rooms
+// Card ladder of this map (low → high): kc_met_sig 緑 (地下 信号制御室) → kc_met_ops 橙 (保線区事務所2階 指令室)
+// → kc_met_suite 金 (ホテル4階 特別室). `map` = the map a key belongs to: full drop rate here, 1/3 on other maps (high-rate.js).
 const MET_KEYS = {
   key_met_pawn: {
-    name: '質屋「丸八」金庫室の鍵', short: '質屋', type: 'key', w: 1, h: 1, uses: 15, price: 58000, buyMul: 2.4,
+    name: '質屋「丸八」金庫室の鍵', short: '質屋', type: 'key', map: 'metro', w: 1, h: 1, uses: 15, price: 58000, buyMul: 2.4,
     opens: 'met_pawn', opensName: '質屋 金庫室', area: '霧ヶ崎旧市街', color: '#b0884a',
     desc: '霧ヶ崎旧市街・駅北の長屋にある質屋の金庫室の鍵。質流れの貴金属と金庫が残っているという。',
   },
   kc_met_sig: {
-    name: '信号制御室カード〈緑〉', short: '緑カード', type: 'key', card: true, w: 1, h: 1, uses: 8, price: 168000, buyMul: 2.2,
+    name: '信号制御室カード〈緑〉', short: '緑カード', type: 'key', card: true, map: 'metro', tier: 1, w: 1, h: 1, uses: 8, price: 168000, buyMul: 2.2,
     opens: 'met_signal', opensName: '地下駅 信号制御室', area: '霧ヶ崎旧市街', color: '#3a9a5a',
     desc: '霧ヶ崎駅の地下職員区画にある信号制御室の認証カード。制御盤の部品と職員の私物が手付かずのまま眠る。',
+  },
+  kc_met_ops: {
+    name: '保線指令室カード〈橙〉', short: '橙カード', type: 'key', card: true, map: 'metro', tier: 2, w: 1, h: 1, uses: 6, price: 820000, buyMul: 2.2,
+    opens: 'met_ops', opensName: '保線区事務所2階 指令室', area: '霧ヶ崎旧市街', color: '#d8782a',
+    desc: '霧ヶ崎旧市街・大通り東の保線区事務所2階にある指令室の認証カード。封鎖の日に運び込まれた金庫と警備の装備が置き去りになっている。',
+  },
+  kc_met_suite: {
+    name: 'ホテル特別室カード〈金〉', short: '金カード', type: 'key', card: true, map: 'metro', tier: 3, w: 1, h: 1, uses: 5, price: 2700000, noTrade: true,
+    opens: 'met_suite', opensName: 'ホテル霧ヶ崎4階 特別室', area: '霧ヶ崎旧市街', color: '#c9a23a',
+    desc: 'ホテル霧ヶ崎の最上階・特別室を開く最上級カード。取引不可。逃げ遅れた資産家が持ち込んだ最高機密金庫が二基、封を切られぬまま残る。',
   },
 };
 const MET_KEY_DROPS = {
   jacket: [['key_met_pawn', 0.3]],
-  filing: [['key_met_pawn', 0.45], ['kc_met_sig', 0.06]],
-  safe: [['kc_met_sig', 0.22]],
-  computer: [['kc_met_sig', 0.07]],
-  toolbox: [['kc_met_sig', 0.03]],
+  filing: [['key_met_pawn', 0.45], ['kc_met_sig', 0.06], ['kc_met_ops', 0.04]],
+  safe: [['kc_met_sig', 0.22], ['kc_met_ops', 0.16], ['kc_met_suite', 0.05]],
+  computer: [['kc_met_sig', 0.07], ['kc_met_ops', 0.05], ['kc_met_suite', 0.025]],
+  toolbox: [['kc_met_sig', 0.03], ['kc_met_ops', 0.012]],
 };
 for (const [id, d] of Object.entries(MET_KEYS)) if (!ITEMS[id]) ITEMS[id] = d;
+// safes of the locked rooms: 高級金庫 with this map's cards — the lower room can hold the next card up
+deriveSafeTable('lk_met_safe1', { cards: [['kc_met_ops', 0.3], ['kc_met_suite', 0.05]] });   // 信号制御室 / 質屋 金庫室
+deriveSafeTable('lk_met_safe2', { cards: [['kc_met_suite', 0.18], ['kc_met_ops', 0.1]] });   // 保線指令室
 for (const [table, list] of Object.entries(MET_KEY_DROPS)) {
   const t = LOOT_TABLES[table];
   if (t) for (const e of list) if (!t.items.some((x) => x[0] === e[0])) t.items.push(e);
@@ -473,7 +489,7 @@ function underground(w, K, M, rt, rocks) {
     x0: -40, z0: -24, x1: -30, z1: -16, y0: H, h: CEIL - H, t: 0.2, walls: 'e', roof: false, floor: false, mat: 'concrete',
     door: { side: 'e', at: -20, w: 1.2, h: 2.2, color: '#3a5a48' },
     loot: [
-      { type: 'computer', table: 'lk_server', x: -37.0, y: H + 0.75, z: -23.3 }, { type: 'safe', table: 'lk_safe', x: -39.3, z: -16.9, rot: PI / 2 },
+      { type: 'computer', table: 'lk_server', x: -37.0, y: H + 0.75, z: -23.3 }, { type: 'safe', table: 'lk_met_safe1', x: -39.3, z: -16.9, rot: PI / 2 },
       { type: 'military', table: 'lk_military', x: -31.0, z: -23.3 }, { type: 'filing', x: -39.3, z: -20.2, rot: PI / 2 },
       { type: 'toolbox', x: -33.6, y: H + 0.75, z: -23.2 },
     ],

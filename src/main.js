@@ -2,7 +2,7 @@ import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
-import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef } from './high-rate.js';
+import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { openRaidSettings } from './ui/raid-settings.js';
 import { Ground } from './ground.js';
@@ -353,6 +353,7 @@ class Game {
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range / boss raid runs are always ノーマル
     { const want = this.scavRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
       setRaidTier(P.gearValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
+    setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
     this.hud.setRaidTier?.(raidTier());
     { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
     if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
@@ -400,7 +401,7 @@ class Game {
     const tierWas = raidTier();
     let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
-    setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal');
+    setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal'); setRaidMap(null);
     if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     const P = this.profile;
     this.inv.close();

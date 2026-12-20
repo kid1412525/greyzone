@@ -212,7 +212,7 @@ function buildings(w, K) {
     x0: -24, z0: -62, x1: -14, z1: -56, y0: 0, h: FH - 0.3, t: 0.2, walls: 'se', roof: false, floor: false, mat: 'brick',
     door: { side: 's', at: -19, w: 1.1, h: 2.1, color: '#5a5048' },
     loot: [
-      { type: 'safe', table: 'lk_safe', x: -23.2, z: -61.2, rot: PI / 2 }, { type: 'safe', x: -21.8, z: -61.3 },
+      { type: 'safe', table: 'lk_met_safe1', x: -23.2, z: -61.2, rot: PI / 2 }, { type: 'safe', x: -21.8, z: -61.3 },
       { type: 'weaponbox', table: 'lk_weapons', x: -16.0, z: -61.3 }, { type: 'filing', x: -14.6, z: -59.0, rot: -PI / 2 },
       { type: 'crate', table: 'lk_cache', x: -23.4, z: -57.4, rot: PI / 2 },
     ],
@@ -258,13 +258,34 @@ function buildings(w, K) {
         K.fd('st_exC', 'e', 30.15, -31, 2.5, 2.2); K.fd('p_evac', 'w', 45.85, -38, 1.6, 0.8); K.pots(44.6, -45.6, 2, 'z', 4);
         return;
       }
+      if (L === 3) {
+        // 4F north half = 特別室 (locked, top-tier keycard of this map): one big suite behind a card door
+        addLockedRoom(w, {
+          id: 'met_suite', name: '特別室', key: 'kc_met_suite',
+          x0: 30.2, z0: -48, x1: 45.8, z1: -38, y0: y, h: FH - 0.3, t: 0.2, walls: 's', roof: false, floor: false, mat: 'mplaster',
+          door: { side: 's', at: 39.5, w: 1.2, h: 2.2, color: '#4a3020' },
+          loot: [
+            { type: 'safe', table: 'lk_vault', x: 45.1, z: -39.4, rot: -PI / 2 }, { type: 'safe', table: 'lk_vault', x: 45.1, z: -47.1, rot: -PI / 2 },
+            { type: 'military', table: 'lk_military', x: 37.6, z: -47.3 }, { type: 'weaponbox', table: 'lk_weapons', x: 41.0, z: -47.4 },
+            { type: 'computer', table: 'lk_server', x: 30.9, y: y + 0.75, z: -41.4, rot: PI / 2 }, { type: 'filing', table: 'lk_server', x: 30.8, z: -39.2, rot: PI / 2 },
+            { type: 'medcase', x: 43.2, z: -47.3 }, { type: 'jacket', x: 35.4, z: -43.4, rot: 0.4 },
+          ],
+          props: () => {
+            w.B(30.2, y + 0.012, -47.8, 45.8, y + 0.02, -38.1, 'paint', { collide: false, color: '#5a2228' });   // carpet
+            K.bed(33, y, -45.9, true, '#e8e0d0'); w.C(35.3, y, -47.3, 0.6, 0.55, 0.5, 'wood', { noNav: true }); w.C(44.9, y, -43, 0.6, 1.9, 1.6, 'wood');
+            K.desk(30.9, y, -41.4, true); K.sofa(38.4, y, -43.6, true, '#3a2a40'); K.table(38.4, y, -42.3, 1.2, 0.6, 0.4);
+            K.lamp(38, (L + 1) * FH - 0.3, -43, false, 'on');
+          },
+        });
+        K.fd('f_hotel', 's', -37.9, 35, y + 2.0, 2.4);
+        return;
+      }
       w.wall('x', -38, 30.15, 42.6, y, FH - 0.3, 0.2, 'mplaster', [D(33, 1.3), D(39.5, 1.3)], { color: '#b8a888' });
       w.wall('z', 36, -47.85, -38, y, FH - 0.3, 0.2, 'mplaster', [], { color: '#b8a888' });
       K.bed(33, y, -45.9, true); K.bed(40.5, y, -45.9, true); w.C(35.3, y, -47.3, 0.6, 0.55, 0.5, 'wood', { noNav: true }); w.C(44.9, y, -43, 0.6, 1.9, 1.6, 'wood');
       const lt = [['jacket', 33, -42.4], ['crate', 44.6, -46.8], ['filing', 30.8, -39.2], ['medcase', 38.8, -47.2]];
       const [t1, ax, az] = lt[L % 4];
       w.lootAt(t1, ax, y, az, 0.4);
-      if (L === 3) w.lootAt('safe', 45.0, y, -39.4, -PI / 2);
       if (L === 2) w.lootAt('weaponbox', 41.0, y, -36.5, 0.2);
     },
   };
@@ -288,10 +309,27 @@ function buildings(w, K) {
         w.B(63.9, 0, -19.9, 69.4, 0.9, -18.9, 'metal', { visible: false, noNav: true });
       }
       if (L === 1) {
-        w.wall('z', 74, -33.85, -14.15, y, FH - 0.3, 0.2, 'mplaster', [D(-24.5, 1.4)], { color: '#9aa096' });
         K.desk(68, y, -30); K.desk(68, y, -24.5); K.desk(80, y, -26, true); K.lockers(84.2, y, -15, 3, true);
-        w.lootAt('computer', 67.6, y + 0.75, -30.1); w.lootAt('filing', 85.4, y, -33.2, -PI / 2); w.lootAt('filing', 74.6, y, -33.4); w.lootAt('jacket', 80, y + 0.75, -25.5, 0.6);
+        w.lootAt('computer', 67.6, y + 0.75, -30.1); w.lootAt('filing', 73.4, y, -33.4); w.lootAt('jacket', 66.4, y, -27.2, 0.6);
         K.fd('st_route', 's', -33.85, 80, y + 1.8, 3.0);
+        // east half = 保線指令室 (locked, mid-tier keycard of this map): its west wall + card door come from addLockedRoom
+        addLockedRoom(w, {
+          id: 'met_ops', name: '保線指令室', key: 'kc_met_ops',
+          x0: 74, z0: -34, x1: 86, z1: -14, y0: y, h: FH - 0.3, t: 0.2, walls: 'w', roof: false, floor: false, mat: 'mplaster',
+          door: { side: 'w', at: -24.5, w: 1.2, h: 2.2, color: '#5a4a30' },
+          loot: [
+            { type: 'safe', table: 'lk_met_safe2', x: 85.3, z: -20.0, rot: -PI / 2 }, { type: 'safe', x: 85.3, z: -21.3, rot: -PI / 2 },
+            { type: 'computer', table: 'lk_server', x: 80.0, y: y + 0.75, z: -26.4, rot: PI / 2 }, { type: 'filing', table: 'lk_server', x: 85.4, z: -33.2, rot: -PI / 2 },
+            { type: 'filing', x: 74.6, z: -33.4 }, { type: 'military', table: 'lk_military', x: 77.4, z: -14.7, rot: PI },
+            { type: 'weaponbox', table: 'lk_weapons', x: 85.3, z: -28.4, rot: PI / 2 }, { type: 'crate', table: 'lk_cache', x: 74.6, z: -17.4, rot: PI / 2 },
+            { type: 'jacket', x: 80, y: y + 0.75, z: -25.4, rot: 0.6 },
+          ],
+          props: () => {
+            w.B(77, y, -33.75, 83, y + 0.9, -32.9, 'paint', { color: '#3a3f44' });   // dispatcher's console under the track diagram
+            for (let i = 0; i < 8; i++) w.B(77.3 + i * 0.7, y + 0.9, -33.5, 77.6 + i * 0.7, y + 0.96, -33.2, i % 3 ? 'mlampRed' : 'mlampOn', { collide: false });
+            K.lamp(80, y + FH - 0.3, -22, false, 'on');
+          },
+        });
       }
     },
   };

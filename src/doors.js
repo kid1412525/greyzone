@@ -10,9 +10,11 @@
 import * as THREE from 'three';
 import { canvasTexture } from './utils.js';
 import { ITEMS } from './items.js';
-import './keys.js';
+import { ensureVaultTable } from './keys.js';
 import './bounty.js';   // 賞金首の認識票 (bt_tag1-3) — register before any profile
 import './collectibles.js';   // コレクション品 (red trophies) — must load before any profile
+
+ensureVaultTable();   // lk_vault (最高機密金庫 of the 赤カード rooms) — derived from lk_safe once the collectibles are in it
 
 const SIDES = {
   n: { axis: 'x', inward: [0, 1] }, s: { axis: 'x', inward: [0, -1] },
@@ -175,6 +177,8 @@ function navRecalc(nav, phys, x0, z0, x1, z1, block = null) {
 }
 
 const ease = (k) => 1 - (1 - k) ** 3;
+/** The nav grid is one ground-level layer (y ≈ 0): only rooms standing on it may close / reopen its cells. */
+const onNavLayer = (r) => Math.abs(r.y0 || 0) < 1;
 
 // ------------------------------------------------------------
 export class Doors {
@@ -204,6 +208,7 @@ export class Doors {
     r.pose(0);
     r.led?.color.set('#ff2a1a').multiplyScalar(3);
     const R = r.rect;
+    if (!onNavLayer(r)) return;   // upper-floor / basement rooms: the ground nav grid under / over them is not theirs to close
     navRecalc(this.game.nav, r.phys, R.x0 - 1.5, R.z0 - 1.5, R.x1 + 1.5, R.z1 + 1.5, { x0: R.x0 - 0.2, z0: R.z0 - 0.2, x1: R.x1 + 0.2, z1: R.z1 + 0.2 });
   }
 
@@ -211,6 +216,7 @@ export class Doors {
   release(r) {
     if (r.box) { removeBox(r.phys, r.box); r.box = null; }
     const R = r.rect;
+    if (!onNavLayer(r)) return;
     navRecalc(this.game.nav, r.phys, R.x0 - 1.5, R.z0 - 1.5, R.x1 + 1.5, R.z1 + 1.5);
   }
 
@@ -410,6 +416,24 @@ export const ZONE7_LOCKED_ROOMS = [
     props: (w) => { w.B(-97.3, 1.35, -124.6, -96.5, 1.42, -120.6, 'paint', { color: '#3e4a34', collide: false }); },
   },
   {
+    // low-tier keycard room: control hut of the substation in the east field (the hut itself — no windows)
+    id: 'sub_ctrl', name: '変電所 制御室', key: 'kc_white',
+    x0: 113, z0: -18.5, x1: 118.5, z1: -13.5, h: 2.8, t: 0.22, mat: 'concrete', roofMat: 'concreteDark',
+    door: { side: 'w', at: -15.5, w: 1.2, h: 2.15, color: '#5f6f66' },
+    loot: [
+      { type: 'safe', table: 'lk_safe', x: 117.8, z: -17.7, rot: -PI / 2 },
+      { type: 'computer', table: 'lk_server', x: 117.5, y: 0.75, z: -14.3, rot: PI },
+      { type: 'filing', x: 113.75, z: -14.1 },
+      { type: 'toolbox', x: 116.2, y: 0.75, z: -14.3, rot: PI },
+      { type: 'crate', table: 'lk_cache', x: 113.9, z: -17.6, rot: PI / 2 },
+    ],
+    props: (w) => {
+      w.C(116.9, 0, -14.3, 2.4, 0.75, 0.8, 'wood');                                   // desk
+      w.C(115.6, 0, -18.1, 2.2, 1.8, 0.4, 'paint', { color: '#5a6068' });             // relay panel
+      for (const y of [0.7, 1.2]) w.C(115.6, y, -17.89, 1.8, 0.05, 0.02, 'paint', { color: '#30c060', collide: false });
+    },
+  },
+  {
     // keycard vault: annex north of the office block
     id: 'office_vault', name: '機密保管庫', key: 'kc_yellow',
     x0: 82, z0: -105, x1: 90, z1: -99, h: 3.0, t: 0.35, mat: 'concrete', roofMat: 'concreteDark',
@@ -433,6 +457,7 @@ export const ZONE7_LOCKED_ROOMS = [
     loot: [
       ...[136.0, 137.2, 138.4, 139.6].map((x) => ({ type: 'filing', table: 'lk_server', x, z: 131.55 })),
       { type: 'safe', table: 'lk_safe', x: 141.35, z: 138.4, rot: PI },
+      { type: 'safe', table: 'lk_vault', x: 141.35, z: 136.9, rot: -PI / 2 },   // 最高機密金庫 (top tier of this map's card ladder)
       { type: 'military', table: 'lk_military', x: 141.4, z: 134.0, rot: -PI / 2 },
       { type: 'weaponbox', table: 'lk_weapons', x: 138.0, z: 138.5, rot: PI },
       { type: 'computer', table: 'lk_server', x: 134.6, y: 0.75, z: 138.4, rot: PI },

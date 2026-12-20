@@ -5,6 +5,7 @@
 // each entry by its rarity tier, so rare+ items come up noticeably more often.
 // ============================================================
 import { rarityOf } from './rarity.js';
+import { ITEMS } from './items.js';
 
 export const HIGH_RATE_CHANCE = 0.15;              // share of normal raids that are high-rate
 const MULT = [0.55, 0.9, 1.7, 2.6, 3.2, 3.2];      // weight × per tier: 一般 / 良品 / 希少 / 極希少 / 伝説 / 至宝
@@ -27,10 +28,24 @@ export const raidTier = () => tier;
 export const raidTierDef = (t = tier) => RAID_TIERS[t] || RAID_TIERS.normal;
 export function setRaidTier(t) { tier = RAID_TIERS[t] ? t : 'normal'; }
 
+// ---- マップ別カードキー: a key / keycard (item def `map: '<mapId>'`) drops at its full rate on its own map and at
+// OFF_MAP_KEY of that rate on every other map. Set at raid start (main.js startRaid), cleared at raid end.
+export const OFF_MAP_KEY = 1 / 3;
+let curMap = null;
+export const raidMap = () => curMap;
+export function setRaidMap(id) { curMap = id || null; }
+/** Drop-weight factor of an item on the current raid map (1 unless it is another map's key). */
+export function mapKeyFactor(id) {
+  if (!curMap) return 1;
+  const d = ITEMS[id];
+  return d && d.type === 'key' && d.map && d.map !== curMap ? OFF_MAP_KEY : 1;
+}
+
 /** Weight of a loot / gear entry for the current raid (high-rate and raid tier multiply; null = "nothing" entries). */
 export function rateWeight(id, w) {
   const T = RAID_TIERS[tier];
   if (!id || typeof id !== 'string') return id == null ? w * T.nullK : w;
+  w *= mapKeyFactor(id);
   const r = rarityOf(id);
   if (T.mult) w *= T.mult[r];
   if (on) w *= MULT[r];

@@ -7,7 +7,7 @@ import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
 import { rarityOf } from './rarity.js';
-import { rateWeight, raidTier, highRate } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
+import { rateWeight, raidTier, highRate, raidMap } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -452,7 +452,7 @@ const _redK = new Map();
 function redBoost(tableName, t) {
   const target = t.redBox?.[raidTier()];
   if (!target) return 1;
-  const key = tableName + ':' + raidTier() + (highRate() ? ':hr' : '');
+  const key = tableName + ':' + raidTier() + (highRate() ? ':hr' : '') + ':' + (raidMap() || '');   // per map: other maps' keys weigh 1/3 (high-rate.js)
   if (_redK.has(key)) return _redK.get(key);
   let R = 0, N = 0;
   for (const e of t.items) { const w = rateWeight(e[0], e[1]); if (isRedPrize(e[0])) R += w; else N += w; }
