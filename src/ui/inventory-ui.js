@@ -1785,7 +1785,7 @@ export class InventoryUI {
           return this.moveTo(it, from, () => { p.equip[s] = it; it.rot = false; return true; });
         }
       }
-      if (p.keys && from.grid !== p.keys && this.allowedIn(p.keys, it) && def(it).type !== 'case' && this.moveTo(it, from, () => this.atomicAdd(p.keys, it))) return true;   // keys → key pouch (never lost)
+      if (p.keys && from.grid !== p.keys && def(it).type === 'key' && this.allowedIn(p.keys, it) && this.moveTo(it, from, () => this.atomicAdd(p.keys, it))) return true;   // keys → key pouch (never lost); key-like loot (認証キー) is not auto-stowed there
       if (stowKeyInCase(this, it, from)) return true;   // keys / keycards → a carried key case first
       if (d.stack) {   // ammo / stackables: top up stacks you already carry (rig, pockets, bag) before taking a new cell
         let topped = 0;
@@ -1818,7 +1818,7 @@ export class InventoryUI {
       if (lg && fromLoot && this.upgradeSwap(it, from)) return;   // F on better gear → swap with what you wear
       if (lg && fromLoot) {
         const min = prefs.secureMin ?? 50000;   // valuables → secure pouch first when it has room (設定「セキュアポーチ優先」)
-        if (p.keys && def(it).type !== 'case' && this.allowedIn(p.keys, it) && this.moveTo(it, from, () => this.atomicAdd(p.keys, it))) ok = true;   // keys / keycards → 鍵ポーチ first, even when valuable
+        if (p.keys && def(it).type === 'key' && this.allowedIn(p.keys, it) && this.moveTo(it, from, () => this.atomicAdd(p.keys, it))) ok = true;   // keys / keycards → 鍵ポーチ first, even when valuable (not key-like loot such as 認証キー)
         else if (min > 0 && p.secure && itemValue(it) >= min && this.allowedIn(p.secure, it) && this.moveTo(it, from, () => this.atomicAdd(p.secure, it))) { ok = true; toast(`${def(it).short || def(it).name} → セキュアポーチ（₵${fmt(itemValue(it))}）`, 'good'); }
         else ok = toCarried();
         if (!ok) toast('所持品に空きがない', 'warn');
