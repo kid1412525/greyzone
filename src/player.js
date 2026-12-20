@@ -7,6 +7,7 @@ import { Health, PART_LABEL } from './combat.js';
 import { carriedAmmoTypes, takeAmmo, newItem, findMed, countAmmo, meleeItem } from './inventory.js';
 import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
+const EMPTY_COCK = { rifle: 0.45, pistol: 0.3 };   // 空リロード: extra seconds for cocking the gun after the fresh mag is in
 import { wstats } from './mods.js';
 import { inWater } from './terrain.js';
 import { clamp, damp, lerp, rand } from './utils.js';
@@ -422,7 +423,22 @@ export class Player {
     const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
     this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty, src };
     this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
+    if (wasEmpty && !shotgun && d.model !== 'revolver') {   // 空リロード: the charging handle / slide / bolt gets its own beat after the mag is seated (reloadAnimK)
+      const raw = d.reloadTime || RELOAD_TIME[d.cls] || 2.5;
+      this.reload.base = this.reload.dur;
+      this.reload.cock = (d.cls === 'pistol' ? EMPTY_COCK.pistol : EMPTY_COCK.rifle) * (this.reload.dur / raw);   // same speed multipliers as the reload itself
+      this.reload.dur += this.reload.cock;
+    }
     this.game.audio.sfx('reload_start');
+  }
+
+  /** 0..1 progress of the reload choreography (weapons.js reloadPose). An empty reload keeps the mag swap at its normal
+   *  speed and stretches only the part after the mag is seated (0.64 →), where the gun is cocked. */
+  reloadAnimK(R = this.reload) {
+    if (!R) return -1;
+    if (!R.cock) return Math.min(1, R.t / R.dur);
+    const split = 0.64 * R.base;
+    return R.t < split ? R.t / R.base : Math.min(1, 0.64 + (0.36 * (R.t - split)) / (0.36 * R.base + R.cock));
   }
 
   /** Current shot cone (radians) — also drawn by the HUD crosshair (hud.js). ADS = 0: rounds go where the sight points. */
@@ -701,10 +717,15 @@ export class Player {
           }
           if (controls && input.pressed('fire') && it.loaded > 0) { this.reload = null; }
         } else {
-          const k = R.t / R.dur;
+          const k = this.reloadAnimK(R), pistol = d.cls === 'pistol';
           if (R.sfx === 0 && k > 0.2) { R.sfx = 1; g.audio.sfx('mag_out'); }
           if (R.sfx === 1 && k > 0.62) { R.sfx = 2; g.audio.sfx('mag_in'); }
-          if (R.sfx === 2 && k > 0.85) { R.sfx = 3; if (R.empty || d.cls === 'pistol') g.audio.sfx('reload_end'); }
+          if (R.sfx === 2) {
+            if (R.cock && d.modes.includes('bolt')) { if (k > 0.7) { R.sfx = 4; g.audio.sfx('bolt'); } }   // bolt action: work the bolt (weapons.js)
+            else if (R.cock) { if (k > (pistol ? 0.76 : 0.78)) { R.sfx = 3; g.audio.sfx('charge_pull', { pitch: pistol ? 1.3 : 1 }); } }   // コッキング: pull the handle / slide back
+            else if (k > 0.85) { R.sfx = 4; if (pistol) g.audio.sfx('reload_end'); }
+          }
+          if (R.sfx === 3 && k > 0.85) { R.sfx = 4; g.audio.sfx('charge_release', { pitch: pistol ? 1.25 : 1 }); }   // let it fly: the bolt slams home
           if (R.t >= R.dur) {
             const n = R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
             it.loaded += n;
@@ -748,7 +769,7 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, reload: this.reload ? Math.min(1, this.reload.t / this.reload.dur) : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med,
+      mdx: m.dx, mdy: m.dy, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });

@@ -516,6 +516,27 @@ const SFX = {
       v.ring(tf, 1600 * p, [1, 2.7, 4.1], 0.05, 0.15);
     },
   },
+  // 空リロードのコッキング (player.js): the handle / slide dragged back against the spring, then let go
+  charge_pull: {
+    prio: 2, reverb: 0.05, gain: 0.9,
+    fn(v, t, p) {
+      v.click(t, 2600 * p, 0.3, 0.01);                                                     // finger hooks the handle
+      v.nb(t + 0.01, { f: 1300 * p, f2: 3200 * p, q: 2.2, a: 0.03, d: 0.11, g: 0.22 });   // metal on metal, rising as it travels
+      v.grains(t + 0.02, 0.1, { f: 3600 * p, q: 3, g: 0.07, dmin: 0.003, dmax: 0.008, gap: 0.012 });
+      v.click(t + 0.13, 1800 * p, 0.5, 0.016);                                             // hits the stop
+      v.tone(t + 0.13, { f: 210 * p, f2: 140, a: 0.001, d: 0.05, g: 0.28 });
+    },
+  },
+  charge_release: {
+    prio: 2, reverb: 0.07, gain: 1,
+    fn(v, t, p) {
+      v.nb(t, { f: 3400 * p, f2: 1600 * p, q: 2, a: 0.004, d: 0.035, g: 0.2 });           // spring snaps it forward
+      v.click(t + 0.035, 2200 * p, 0.75, 0.018);                                           // bolt slams into battery
+      v.tone(t + 0.035, { f: 135 * p, f2: 80, a: 0.001, d: 0.09, g: 0.55 });
+      v.ring(t + 0.035, 1500 * p, [1, 2.6, 4.3], 0.06, 0.18);
+      v.click(t + 0.1, 3000 * p, 0.2, 0.008);                                              // handle clicks home
+    },
+  },
   pump: {
     prio: 2, reverb: 0.06, gain: 0.9,
     fn(v, t, p) {

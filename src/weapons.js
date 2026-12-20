@@ -925,17 +925,19 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     wx = -0.35 * d; wz = 0.3 * d;
   } else if (m >= 0.64) {
     const back = seg(m, 0.64, 0.74);
-    if (empty && !pistol) {                       // charging handle / bolt catch, then home
-      const ch = seg(m, 0.7, 0.8) * (1 - seg(m, 0.88, 0.98));
+    if (empty && !pistol) {                       // コッキング: reach the charging handle, yank it fully back, hold, let it fly, then home
+      const ch = seg(m, 0.67, 0.76) * (1 - seg(m, 0.9, 0.98));
       const ref = A.magCenter || vm.magBase;
-      const tug = seg(m, 0.78, 0.85) * (1 - seg(m, 0.85, 0.88));   // yank the handle back and let it go
-      lh.set((-0.045) * ch, (ref.y - A.leftBase.y + 0.07) * ch + 0.012 * Math.sin(Math.PI * seg(m, 0.7, 0.8)), (ref.z - A.leftBase.z + 0.02) * ch + 0.04 * tug);
-      if (!ch) lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back));
-      rz += 0.35 * ch; rx += 0.04 * ch;   // roll back to show the charging side
-      wx = -0.3 * ch - 0.15 * tug; wz = 0.3 * ch;   // forearm stays low (a raised wrist swung the sleeve into the camera)
+      const tug = seg(m, 0.775, 0.83) * (1 - seg(m, 0.85, 0.862));   // pulled to the stop at 0.83, released at 0.85 (charge_pull / charge_release in player.js)
+      const hx = -0.045, hy = ref.y - A.leftBase.y + 0.07 + 0.012 * Math.sin(Math.PI * seg(m, 0.67, 0.76)), hz = ref.z - A.leftBase.z + 0.02 + 0.09 * tug;
+      const ox = 0, oy = -0.06 * (1 - back), oz = 0.08 * (1 - back);   // on the way back to the handguard
+      lh.set(ox + (hx - ox) * ch, oy + (hy - oy) * ch, oz + (hz - oz) * ch);   // blended, so the hand never jumps between the two
+      rz += 0.42 * ch; rx += 0.05 * ch + 0.04 * tug; ry += 0.05 * ch;   // roll the charging side toward the eye; the yank tips the muzzle up a touch
+      pos.z += 0.012 * tug;
+      wx = -0.3 * ch - 0.24 * tug; wz = 0.3 * ch;   // forearm stays low (a raised wrist swung the sleeve into the camera)
     } else if (empty && pistol) {                 // rack the slide: support hand pinches the rear of the slide, pulls, lets go
-      const to = seg(m, 0.64, 0.74) * (1 - seg(m, 0.86, 0.94)), tug = seg(m, 0.76, 0.84) * (1 - seg(m, 0.84, 0.87));
-      lh.set(-0.02 * to, 0.05 * to - 0.06 * (1 - back) * (1 - to), (-0.02 + 0.03 * tug) * to + 0.08 * (1 - back) * (1 - to));
+      const to = seg(m, 0.64, 0.74) * (1 - seg(m, 0.88, 0.95)), tug = seg(m, 0.765, 0.83) * (1 - seg(m, 0.85, 0.862));
+      lh.set(-0.02 * to, 0.05 * to - 0.06 * (1 - back) * (1 - to), (-0.02 + 0.05 * tug) * to + 0.08 * (1 - back) * (1 - to));
       wx = -0.3 * to; wz = 0.3 * to;
     } else { lh.set(0, -0.06 * (1 - back), 0.08 * (1 - back)); wx = -0.2 * (1 - back); }
   }
@@ -948,7 +950,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   vm._rhRack = pistol && empty ? seg(m, 0.72, 0.78) - seg(m, 0.84, 0.9) : 0;
   A.left.position.copy(A.leftBase).add(lh);
   if (empty) {
-    if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.03, pistol ? 0.45 : 0.25, pistol ? 0.05 : -0.3);   // slide drops / bolt slams home
+    if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.036, pistol ? 0.45 : 0.32, pistol ? 0.05 : -0.34);   // slide drops / bolt slams home
     if (G.slide && pistol) vm.slideHold = m < 0.85 ? 0.035 : 0;
   } else vm.slideHold = 0;
   return [rx, ry, rz];
@@ -1004,9 +1006,10 @@ function topMagReload(vm, s, pos, rx, ry, rz, m, pm) {
   } else if (m >= 0.64) {
     const back = seg(m, 0.64, 0.74);
     if (empty) {                                   // ambidextrous charging knob above the support hand: hook it, yank back, release
-      const ch = seg(m, 0.68, 0.78) * (1 - seg(m, 0.88, 0.98)), tug = seg(m, 0.78, 0.85) * (1 - seg(m, 0.85, 0.88));
-      lh.set(-0.03 * ch, 0.018 * ch + 0.05 * (1 - back) * (1 - ch), 0.012 * ch + 0.035 * tug + 0.06 * (1 - back) * (1 - ch));
-      wx = -0.15 * ch; wz = 0.2 * ch;
+      const ch = seg(m, 0.67, 0.76) * (1 - seg(m, 0.9, 0.98)), tug = seg(m, 0.775, 0.83) * (1 - seg(m, 0.85, 0.862));   // same beats as reloadPose (charge_pull / charge_release)
+      lh.set(-0.03 * ch, 0.018 * ch + 0.05 * (1 - back) * (1 - ch), 0.012 * ch + 0.06 * tug + 0.06 * (1 - back) * (1 - ch));
+      rz += 0.2 * ch; rx += 0.04 * tug; pos.z += 0.01 * tug;
+      wx = -0.15 * ch - 0.12 * tug; wz = 0.2 * ch;
     } else lh.set(0, 0.05 * (1 - back), 0.06 * (1 - back));
   }
   {
@@ -1015,7 +1018,7 @@ function topMagReload(vm, s, pos, rx, ry, rz, m, pm) {
   }
   vm._rhRel = 0; vm._rhRack = 0; vm.slideHold = 0;
   A.left.position.copy(A.leftBase).add(lh);
-  if (empty && cross(0.85)) jolt(vm, 0.03, 0.25, -0.3);   // bolt slams home
+  if (empty && cross(0.85)) jolt(vm, 0.036, 0.32, -0.34);   // bolt slams home
   return [rx, ry, rz];
 }
 
@@ -1713,7 +1716,7 @@ export class ViewModel {
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
     this._rightHand(s);
-    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) : 0);   // empty pistol reload: slide locked back
+    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) : s.magEmpty && PISTOLS.has(this.kind) ? 0.035 : 0);   // slide locks back on the last round and stays there through an empty reload
     [rx, ry, rz] = inspectPose(this, s, pos, rx, ry, rz);   // weapon inspect (inspect.js)
     if (this.kind === 'karambit' && this.kSpin && !(s.inspect >= 0)) {   // ring spin on top of the base (inspect has its own)
       const g = this.gun.group, bp = g.position.clone(), bq = g.quaternion.clone();
