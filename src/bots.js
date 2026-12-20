@@ -16,12 +16,12 @@ export const KINDS = {
   drifter: {
     name: '流民', faction: 'scav', hp: 1, aim: 0.055, react: [0.5, 1.0], view: 38, color: 0x5d5448, pants: 0x3b3a36, head: 0x8a6c55,
     weapons: [['w_px9', 6], ['w_vk5', 4], ['w_s12', 6], ['w_kr556', 1], ['w_rv11', 3.5], ['w_rx9', 3], ['w_g36c', 2], ['w_deagle', 1.2], ['w_m1a', 1], ['w_t5000', 0.5]], armor: [[null, 6], ['ar_soft', 3], ['ar_inner', 2], ['ar_patrol', 1], ['ar_plate', 1], ['ar_police', 0.5]], helmet: [[null, 6], ['hm_bump', 3], ['hm_cap', 2]],
-    hat: 'beanie', burst: [1, 3], courage: 0.4,
+    hat: 'beanie', burst: [1, 3], courage: 0.4, look: 'drifter',   // look: faction look (src/bot-faction-look.js)
   },
   mercenary: {
     name: '傭兵', faction: 'pmc', hp: 1, aim: 0.032, react: [0.3, 0.6], view: 50, color: 0x3a4232, pants: 0x2e332a, head: 0x9a7a62,
     weapons: [['w_kr556', 5], ['w_vk5', 2], ['w_mr762', 0.29], ['w_br762', 0.58], ['w_sa12', 1], ['w_lr84', 0.29], ['w_rx9', 1], ['w_g36c', 2], ['w_m1a', 1], ['w_fal', 1.5], ['w_trg42', 0.6], ['w_t5000', 0.6], ['w_vector', 0.17], ['w_m1014', 0.17], ['w_44carb', 0.14], ['w_hk416', 0.06], ['w_mpx', 0.06], ['w_mk20', 0.04]], armor: [['ar_plate', 4], ['ar_soft', 2], ['ar_heavy', 0.37], ['ar_patrol', 2], ['ar_assault', 0.55], ['ar_elite', 0.3], ['ar_police', 2], ['ar_scout', 0.15], ['ar_samurai', 0.1]], helmet: [['hm_ball', 4], ['hm_bump', 1], ['hm_heavy', 0.43], ['hm_fast', 0.25], ['hm_cap', 0.5]],
-    hat: 'helmet', burst: [2, 5], courage: 0.75,
+    hat: 'helmet', burst: [2, 5], courage: 0.75, look: 'pmc',
   },
   boss: {
     name: '隊長「鉄壁」', faction: 'scav', hp: 1.7, aim: 0.024, react: [0.25, 0.45], view: 55, color: 0x2a2d2a, pants: 0x222420, head: 0x8a6650,
@@ -108,21 +108,22 @@ function buildHumanoid(K, weaponModel) {
   const hips = new THREE.Group(); hips.position.y = 0.92; body.add(hips);
   const cloth = mat(K.color), pants = mat(K.pants), skin = mat(K.head, 0.7), boots = mat(0x1d1b18), gear = mat(0x262823, 0.8);
   // legs
-  const legs = [];
+  const legs = [], pantsM = [];   // pantsM / cloth / skin: recoloured by the faction look (src/bot-faction-look.js)
   for (const s of [1, -1]) {
     const thigh = new THREE.Group(); thigh.position.set(0.12 * s, 0, 0); hips.add(thigh);
-    thigh.add(part('cap', pants, 0.16, 0.26, 0.16, 0, -0.22, 0));
+    const thighM = part('cap', pants, 0.16, 0.26, 0.16, 0, -0.22, 0); thigh.add(thighM);
     const shin = new THREE.Group(); shin.position.y = -0.45; thigh.add(shin);
-    shin.add(part('cap', pants, 0.14, 0.26, 0.14, 0, -0.2, 0));
+    const shinM = part('cap', pants, 0.14, 0.26, 0.14, 0, -0.2, 0); shin.add(shinM);
+    pantsM.push(thighM, shinM);
     shin.add(part('box', boots, 0.13, 0.1, 0.26, 0, -0.42, 0.05));
     legs.push({ thigh, shin });
   }
   // torso
   const torso = new THREE.Group(); hips.add(torso);
-  torso.add(part('cap', cloth, 0.36, 0.3, 0.24, 0, 0.32, 0));
+  const chest = part('cap', cloth, 0.36, 0.3, 0.24, 0, 0.32, 0); torso.add(chest);
   const vest = part('box', gear, 0.38, 0.34, 0.27, 0, 0.36, 0.01); torso.add(vest); // generic vest (replaced by bot-gear-look.js)
   const head = new THREE.Group(); head.position.y = 0.72; torso.add(head);
-  head.add(part('sph', skin, 0.22, 0.26, 0.24, 0, 0, 0));
+  const face = part('sph', skin, 0.22, 0.26, 0.24, 0, 0, 0); head.add(face);
   const hat = K.hat === 'helmet' ? part('sph', mat(0x2f3329, 0.7), 0.27, 0.2, 0.28, 0, 0.07, -0.01) : part('sph', mat(0x3a2f2a), 0.24, 0.16, 0.25, 0, 0.07, -0.01);
   head.add(hat);
   if (K.boss) head.add(part('box', mat(0x111111, 0.4, 0.5), 0.24, 0.1, 0.05, 0, 0.01, 0.12));
@@ -131,7 +132,7 @@ function buildHumanoid(K, weaponModel) {
   const armR = part('cap', cloth, 0.11, 0.3, 0.11, -0.22, -0.05, 0.16); armR.rotation.x = 1.25; arms.add(armR);
   const armL = part('cap', cloth, 0.11, 0.34, 0.11, 0.12, -0.04, 0.3); armL.rotation.set(1.35, 0, -0.6); arms.add(armL);
   const gun = gunMesh(weaponModel); gun.position.set(-0.1, -0.02, 0.28); arms.add(gun);
-  return { root, body, hips, torso, head, arms, legs, gun, vest, hat };
+  return { root, body, hips, torso, head, arms, legs, gun, vest, hat, skin: face, cloth: [chest, armR, armL], pantsM, armR, armL };
 }
 
 // ---------------------------------------------------------------- Bot
@@ -176,7 +177,7 @@ export class Bot {
     this.bag = Math.random() < bagChance ? newItem(wpick((this.K.boss ? ['bp_carbon', 'bp_raid', 'bp_assault', 'bp_tac'] : this.faction === 'pmc' ? ['bp_tac', 'bp_assault', 'bp_roll', 'bp_raid', 'bp_carbon'] : ['bp_sling', 'bp_waist', 'bp_roll', 'bp_tac']).map((id, i) => [id, i < 3 ? 1 : 0.12]))) : null;   // 機密/極秘 shift this toward the bigger bags (high-rate.js)
     // model
     this.m = buildHumanoid(this.K, wd.model);
-    if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K);   // looks follow the real gear (src/bot-gear-look.js)
+    if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K, this.id);   // looks follow the real gear (src/bot-gear-look.js)
     this.m.root.position.copy(this.pos);
     mgr.group.add(this.m.root);
     // AI state
@@ -337,7 +338,7 @@ export class Bot {
     const old = this.m.root, parent = old.parent;
     parent?.remove(old);
     this.m = buildHumanoid(this.K, this.wdef.model);
-    if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K);
+    if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K, this.id);
     this.m.root.position.copy(this.pos);
     (parent || this.mgr.group).add(this.m.root);
   }

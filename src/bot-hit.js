@@ -14,7 +14,7 @@ function hitList(m) {
   const out = [];
   const legOf = (o) => { for (let i = 0; i < m.legs.length; i++) { const L = m.legs[i]; for (let q = o; q; q = q.parent) if (q === L.thigh || q === L.shin) return i === 0 ? 'legL' : 'legR'; } return null; };
   m.root.traverse((o) => {
-    if (!o.isMesh || !o.geometry) return;
+    if (!o.isMesh || !o.geometry || o.userData.noHit) return;   // noHit: cloth / decoration (bot-faction-look.js)
     let part = null;
     for (let q = o; q && q !== m.root; q = q.parent) {
       if (q === m.gun) { part = null; break; }

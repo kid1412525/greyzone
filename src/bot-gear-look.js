@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';
+import { dressFaction } from './bot-faction-look.js';   // 傭兵 / 流民 faction looks
 
 const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -129,13 +130,18 @@ function dressBag(torso, it) {
   if (cells >= 30) add(torso, 'cyl', dark, 0.08, w * 0.9, 0.08, 0, y + h / 2 + 0.04, z, 0, 0, Math.PI / 2);   // bedroll
 }
 
-/** Replace the generic vest / hat built by buildHumanoid with meshes for the bot's actual gear. */
-export function dressBot(m, { armor, helmet, rig, bag }, K) {
+/**
+ * Replace the generic vest / hat built by buildHumanoid with meshes for the bot's actual gear.
+ * K.look ('pmc' | 'drifter') adds the faction look on top (bot-faction-look.js); `seed` keeps a drifter's
+ * random outfit stable when the model is rebuilt.
+ */
+export function dressBot(m, { armor, helmet, rig, bag }, K, seed = 1) {
   if (m.vest) { m.vest.parent?.remove(m.vest); m.vest = null; }
   if (m.hat) { m.hat.parent?.remove(m.hat); m.hat = null; }
   const ad = armor && ITEMS[armor.id];
   dressArmor(m.torso, armor);
   dressRig(m.torso, rig, (ad?.armorClass || 0) >= 3);
-  dressHead(m.head, helmet, K);
+  if (!(K?.look === 'drifter' && !(helmet && ITEMS[helmet.id]))) dressHead(m.head, helmet, K);   // bare-headed drifters: own hats (faction look)
   dressBag(m.torso, bag);
+  if (K?.look) dressFaction(m, K.look, { helmet }, seed);
 }
