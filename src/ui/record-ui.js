@@ -44,7 +44,7 @@ function overviewHTML(p) {
   const rec = (jp, en, val, at, map, color = '') => `<div class="gz-rc-rec"><span>${jp}<em>${en}</em></span><b${color ? ` style="color:${color}"` : ''}>${val}</b><small>${at ? `${day(at)}${map ? ` · ${esc(mapName(map))}` : ''}` : '—'}</small></div>`;
   return `
     <div class="gz-rc-strip">
-      ${cell('出撃', 'RAIDS', fmt(raids), `生還 ${fmt(surv)} · 死亡 ${fmt(deaths)}`)}
+      ${cell('出撃', 'RAIDS', fmt(raids), `生還 ${fmt(surv)} · 死亡 ${fmt(deaths)} · イベント遭遇 ${fmt(s.mapEvents || 0)} · 輸送車強奪 ${fmt(s.convoyLoot || 0)}`)}
       ${cell('生還率', 'SURVIVAL', pct(rate), '', 'gz-hi')}
       ${cell('撃破', 'KILLS', fmt(kills), `K/D ${(kills / Math.max(1, deaths)).toFixed(2)} · ボス ${fmt(s.bossKills || 0)}`)}
       ${cell('累計収支', 'PROFIT', `${profit >= 0 ? '+' : '−'}₵${fmt(Math.abs(profit))}`, '', profit >= 0 ? 'gz-hi' : '')}

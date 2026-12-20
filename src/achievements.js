@@ -46,6 +46,8 @@ const V = {
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
   picks: (p) => st(p).picks || 0,   // ピッキング成功回数 (src/lockpick.js)
+  convoy: (p) => st(p).convoyLoot || 0,   // 輸送車の積荷 (src/map-events.js)
+  mapEv: (p) => st(p).mapEvents || 0,     // マップ内イベントの遭遇回数 (src/map-events.js)
   bounty: (p) => st(p).bounties || 0,   // 賞金首 kills (src/bounty.js)
   decor: (p) => (Array.isArray(p.decor?.owned) ? p.decor.owned.filter((id) => DECOR_BY_ID[id]).length : 0),   // 模様替え owned (src/hideout-decor.js)
   survived: (p, g) => Math.max(st(p).survived || 0, g.s.extracts),
@@ -131,6 +133,12 @@ const BASE = [
   A('pick2', 'explore', 2, '錠前破り', 'LOCKSMITH', 'ピッキングで通算 10 回解錠する', 'picks', 10, { title: ['錠前破り', 'LOCKSMITH'] }),
   A('pick3', 'explore', 3, '音なき侵入者', 'SILENT ENTRY', 'ピッキングで通算 30 回解錠する', 'picks', 30, { title: ['音なき侵入者', 'SILENT ENTRY'], money: 150000 }),
   A('pick4', 'explore', 4, '開かずの扉の天敵', 'LOCK BANE', 'ピッキングで通算 100 回解錠する', 'picks', 100, { title: ['開かずの扉の天敵', 'LOCK BANE'] }),
+  // マップ内イベント (src/map-events.js)
+  A('cvy1', 'explore', 2, '積荷強奪', 'CONVOY RAID', '立ち往生した輸送車の積荷を奪う', 'convoy', 1, { title: ['輸送車襲撃者', 'CONVOY RAIDER'], money: 60000 }),
+  A('cvy2', 'explore', 3, '輸送路の影', 'ROAD PHANTOM', '輸送車の積荷を通算 5 回奪う', 'convoy', 5, { money: 150000 }),
+  A('cvy3', 'explore', 4, '輸送車泣かせ', 'CONVOY BANE', '輸送車の積荷を通算 15 回奪う', 'convoy', 15, { title: ['輸送車泣かせ', 'CONVOY BANE'] }),
+  A('evt1', 'explore', 1, '異変の気配', 'SOMETHING WRONG', 'マップ内イベント（輸送車・停電・吹雪）に 3 回遭遇する', 'mapEv', 3, { money: 20000 }),
+  A('evt2', 'explore', 3, '荒れ模様の常連', 'STORM CHASER', 'マップ内イベントに通算 25 回遭遇する', 'mapEv', 25, { title: ['荒れ模様の常連', 'STORM CHASER'] }),
   // survival
   A('surv1', 'survival', 1, '生還者', 'SURVIVOR', '作戦から 1 回生還する', 'survived', 1, { money: 10000 }),
   A('surv2', 'survival', 2, '帰還の常連', 'REGULAR', '作戦から通算 10 回生還する', 'survived', 10, { title: ['帰還者', 'RETURNER'] }),
@@ -237,6 +245,8 @@ const SERIES = [
   ['pick', 'ピッキング', 'LOCKPICKING', ['pick1', 'pick2', 'pick3', 'pick4']],
   ['wops', '特殊作戦', 'SPECIAL OPS', ['wops1', 'wops2', 'wops3']],
   ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
+  ['convoy', '輸送車襲撃', 'CONVOY RAIDS', ['cvy1', 'cvy2', 'cvy3']],
+  ['mapev', 'マップイベント遭遇', 'MAP EVENTS', ['evt1', 'evt2']],
   ['decor', '模様替え', 'DECOR', ['deco1', 'deco2', 'deco3', 'deco4']],
   ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],
   ['surv', '生還回数', 'EXTRACTIONS', ['surv1', 'surv2', 'surv3', 'surv4', 'surv5']],

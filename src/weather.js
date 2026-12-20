@@ -502,7 +502,7 @@ export class Weather {
   // -------------------------------------------------------------- indoor / per-map ambient
   /** Environment-light multiplier per map (postfx.js HDRI is outdoor light: dense streets / interiors get less). */
   mapEnv() { return MAP_ENV[this.game.world?.mapId] ?? 1; }
-  hemiIndoor() { return lerp(1, 0.74, this.indoorK); }
+  hemiIndoor() { return lerp(1, 0.74, this.indoorK) * (1 - 0.5 * (this.blackK || 0) * this.indoorK); }   // blackK: 停電 (src/map-events.js)
   /** Roof over the camera → interiors are lit by the sun/lamps, not by the whole sky dome. */
   updateIndoor(dt, cam) {
     const g = this.game;
@@ -513,7 +513,7 @@ export class Weather {
       this.indoor = !!(hit && hit.box && !hit.box.terrain);
     }
     this.indoorK = damp(this.indoorK, this.indoor ? 1 : 0, 4, dt);
-    g.scene.environmentIntensity = (this.envBase ?? 0.35) * this.mapEnv() * lerp(1, 0.42, this.indoorK);
+    g.scene.environmentIntensity = (this.envBase ?? 0.35) * this.mapEnv() * lerp(1, 0.42, this.indoorK) * (1 - 0.6 * (this.blackK || 0) * this.indoorK);
     if (!this.cur.rain) { const hemi = this.findHemi(); if (hemi) hemi.intensity = this.cur.hemi * this.hemiIndoor(); }
   }
 

@@ -276,7 +276,7 @@ export class MapView {
     }
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     g.world.mapView?.drawExtra?.(c, this, g);   // map-specific markers (src/maps/*.js)
-    g.xrules?.drawMap(c, this); g.airdrop?.drawMap(c, this);   // conditional extracts / airdrop (src/extract-rules.js, src/airdrop.js)
+    g.xrules?.drawMap(c, this); g.airdrop?.drawMap(c, this); g.mapEvents?.drawMap(c, this);   // conditional extracts / airdrop (src/extract-rules.js, src/airdrop.js)
     g.bosses?.drawMap?.(c, this);   // boss raid reward cache (src/boss-raid.js)
     g.doors?.drawMap(c, this);   // locked doors (src/doors.js)
     g.squad?.drawMap(c, this);   // squadmates + move-order point (src/squad.js)

@@ -63,6 +63,7 @@ import './boss-raid.js';   // more bosses (src/boss-roster.js) + ボスレイド
 import { SquadDirector } from './squad.js';   // hireable AI squadmates (src/squad.js)
 import { spawnGuardPosts } from './guard-posts.js';
 import { Airdrop } from './airdrop.js';
+import { MapEvents } from './map-events.js';   // convoy / blackout / blizzard events (src/map-events.js)
 import { ExtractRules } from './extract-rules.js';
 import { scavRecover, scavSpawn, scavRaidStart, scavTick, scavKill, scavSettle, scavResultUI } from './scav.js';   // scavenger raid mode
 import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './killcam.js';   // death recap + killcam
@@ -192,6 +193,7 @@ class Game {
     this.bosses = new BossDirector(this);   // boss squads (src/bosses.js)
     this.ground = new Ground(this);         // items dropped on the ground (src/ground.js)
     this.airdrop = new Airdrop(this);       // airdrop event (src/airdrop.js)
+    this.mapEvents = new MapEvents(this);   // 輸送車襲撃 / 停電 / 吹雪 (src/map-events.js)
     this.xrules = new ExtractRules(this);   // conditional extracts (src/extract-rules.js)
     this.squad = new SquadDirector(this);   // hired AI squadmates (src/squad.js)
 
@@ -367,6 +369,7 @@ class Game {
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
     this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
+    this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
     this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();
     for (const it of this.allCarried()) this.startUids.add(it.uid);
@@ -456,7 +459,7 @@ class Game {
     this.profile.save();
     this.bots.clear();
     this.throwables.clear();
-    this.airdrop.end(); this.xrules.end(); this.ground.clear(); this.tutorial?.onRaidEnd(status);   // remove crate / markers / generator
+    this.mapEvents.end(); this.airdrop.end(); this.xrules.end(); this.ground.clear(); this.tutorial?.onRaidEnd(status);   // remove crate / markers / generator
     this.vm.setWeapon(null, null);
     this.state = 'menu';
     this.hud.show(false);
@@ -742,7 +745,7 @@ class Game {
     this.bots.update(dt);
     this.throwables.update(dt, controls && this.state === 'raid');
     this.doors?.update(dt);
-    this.xrules.update(dt); this.airdrop.update(dt);   // src/extract-rules.js, src/airdrop.js
+    this.xrules.update(dt); this.airdrop.update(dt); this.mapEvents.update(dt);   // src/extract-rules.js, src/airdrop.js
     this.squad.update(dt, controls);   // squad orders / HUD (src/squad.js)
     this.bosses.update?.(dt);   // boss raid HUD / cache, boss music, laser warning (src/boss-raid.js)
 

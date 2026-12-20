@@ -16,6 +16,7 @@ const POWER = 14;        // PointLight intensity (decay 2)
 export class IndoorLights {
   constructor(world) {
     this.w = world;
+    this.power = 1;          // 0..1 grid power (map events: 停電, src/map-events.js)
     this.lamps = [];
     for (const r of world.rooms || []) this.addRoom(r);
     if (!this.lamps.length) return;
@@ -27,7 +28,7 @@ export class IndoorLights {
     this.lamps.forEach((l, i) => { m.makeTranslation(l.x, l.y + 0.03, l.z); mesh.setMatrixAt(i, m); });
     mesh.castShadow = false; mesh.receiveShadow = false;
     world.objects.add(mesh);
-    this.mesh = mesh;
+    this.mesh = mesh; this.mat = mat; this.matBase = mat.color.clone();
     // light pool
     const n = world.quality === 'low' ? 2 : 4;
     this.pool = [];
@@ -39,6 +40,12 @@ export class IndoorLights {
       this.pool.push({ L, lamp: null, k: 0 });
     }
     this.t = 0; this.pickT = 0;
+  }
+
+  /** Grid power 0..1 (blackout): dims the pooled lights and the lamp fixtures (colour only, no recompiles). */
+  setPower(k) {
+    this.power = k;
+    if (this.mat) this.mat.color.copy(this.matBase).multiplyScalar(0.04 + 0.96 * k);
   }
 
   addRoom({ x0, z0, x1, z1, y0, h }) {
@@ -78,7 +85,7 @@ export class IndoorLights {
       } else if (s.lamp) s.k = Math.min(1, s.k + dt * 3);
       let f = 1;
       if (s.lamp?.flk) { const x = this.t * 9 + s.lamp.ph; f = Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1; }
-      s.L.intensity = POWER * s.k * f;
+      s.L.intensity = POWER * s.k * f * this.power;
     }
   }
 }
