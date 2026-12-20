@@ -784,7 +784,7 @@ export class MetroRuntime {
     this.hemiTouched = this.ugTouched = this.envTouched = false;
     this.fixStreetNav(game);
     this.spawnUnderground(game, sp);
-    if (this.bossSpawned) setTimeout(() => { if (game.state === 'raid' && Math.random() < 0.5) game.hud?.toast('情報：地下駅の改札付近で武装集団の目撃情報あり', 'warn'); }, 5600);
+    if (this.bossSpawned && !game.storyRun) setTimeout(() => { if (game.state === 'raid' && Math.random() < 0.5) game.hud?.toast('情報：地下駅の改札付近で武装集団の目撃情報あり', 'warn'); }, 5600);
     const defs = this.w.extracts;
     const normal = defs.filter((e) => !e.cond);
     const farOf = (list) => shuffle(list.filter((e) => Math.hypot(e.x - sp.x, e.z - sp.z) > 50));

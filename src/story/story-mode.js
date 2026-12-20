@@ -190,7 +190,14 @@ export class StoryMode {
     const g = this.game, R = this.run, prop = R.props.get(d.id); if (!prop) return;
     let x = d.x, y = d.y, z = d.z;
     if (d.atKill) { const k = R.lastKill || { x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z }; x = k.x + 0.5; z = k.z; y = k.y + 0.02; }
-    const sy = this.snapY(x, y, z, d.atKill);
+    let sy = this.snapY(x, y, z, d.atKill);
+    if (d.atKill && !g.phys.free(x, z, 0.18, sy + 0.04, sy + 0.4)) {   // corpse next to a wall / crate: slide the paper to the nearest open spot
+      outer: for (const r of [0.6, 1.0, 1.5]) for (let a = 0; a < 8; a++) {
+        const nx = x + Math.cos(a * Math.PI / 4) * r, nz = z + Math.sin(a * Math.PI / 4) * r;
+        const ny = this.snapY(nx, sy, nz, false);
+        if (Math.abs(ny - sy) < 0.5 && g.phys.free(nx, nz, 0.18, ny + 0.04, ny + 0.4)) { x = nx; z = nz; sy = ny; break outer; }
+      }
+    }
     prop.group.position.set(x, sy, z);
     prop.group.rotation.y = prop.yaw;
     prop.group.visible = true;
@@ -231,6 +238,9 @@ export class StoryMode {
     const g = this.game, R = this.run; if (!R || R.done) return;
     const P = g.player;
     const o = this.obj;
+    // normal-raid population systems must stay quiet: scavenging-mercenary drop-ins (bot-raider.js) and scav waves (bots.js)
+    if (g.bots.raiders?.drops?.length) g.bots.raiders.drops.length = 0;
+    g.bots.waveT = 0;
     if (R.reading) { this.hud.update(dt, null); return; }
     if (g.state === 'raid' && o) {
       R.noteT -= dt;

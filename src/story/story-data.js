@@ -29,7 +29,7 @@ const KIT = {
   rifle: { primary: 'w_kr556', secondary: 'w_px9', armor: 'ar_plate', helmet: 'hm_ball', rig: 'rig_chest', backpack: 'bp_tac',
     bag: [['m_band', 3], ['m_pain', 1], ['m_kit', 1], ['t_smoke', 1], ['t_frag', 2]], mags: 5 },
   heavy: { primary: 'w_mr762', secondary: 'w_px9', armor: 'ar_plate', helmet: 'hm_ball', rig: 'rig_chest', backpack: 'bp_tac',
-    bag: [['m_band', 4], ['m_pain', 2], ['m_kit', 2], ['t_smoke', 2], ['t_frag', 3]], mags: 5 },
+    bag: [['m_band', 4], ['m_pain', 2], ['m_kit', 2], ['t_smoke', 2], ['t_frag', 3]], mags: 9 },
 };
 
 const D = (id, kind, title, text, extra = {}) => ({ id, kind, title, text, ...extra });
@@ -80,7 +80,7 @@ export const CHAPTERS = [
           ['yotaka', '轟鉄は部下を連れている。正面から行くな。……と言っても、行くんだろうが。'],
         ],
         objectives: [
-          { id: 'o1', type: 'goto', text: '中央倉庫へ向かえ', area: '中央物流倉庫', x: 6, z: 2, r: 20, boss: 'cmd' },
+          { id: 'o1', type: 'goto', text: '中央倉庫へ向かえ', area: '中央物流倉庫', x: 6, z: 2, r: 20, boss: 'cmd', cp: true },
           { id: 'o2', type: 'kill', text: '指揮官「轟鉄」を倒せ', boss: 'cmd', cp: true, done: [['yotaka', '倒したか。遺体のそばを調べろ。手帳があるはずだ。']] },
           { id: 'o3', type: 'read', text: '轟鉄の遺体を調べろ', area: '中央物流倉庫', docs: [
             D('d1_3', 'memo', '轟鉄の手帳', '荷台の女が言った。「灰は止められる。ただし停止コードが四つ要る」と。四つ？ 俺には何のことか分からん。上は彼女を「回収」しろと言う。回収。人間に使う言葉か。', { atKill: true, area: '旧第七物流区画 中央物流倉庫' }),
@@ -141,7 +141,7 @@ export const CHAPTERS = [
         ],
         objectives: [
           { id: 'o1', type: 'goto', text: '東壁の非常階段へ向かえ', area: '研究棟 東壁', x: 38, z: -44, r: 6, radio: [['yotaka', '東の外壁に非常階段がある。屋上まで続いているはずだ。']] },
-          { id: 'o2', type: 'goto', text: '屋上へ上がれ', area: '研究棟 屋上', x: 30, z: -26, y: 8.4, r: 8, boss: 'hsm', radio: [['yotaka', '屋上だ。赤い点が見えたら、遮蔽物の陰へ。']] },
+          { id: 'o2', type: 'goto', text: '屋上へ上がれ', area: '研究棟 屋上', x: 30, z: -26, y: 8.4, r: 8, boss: 'hsm', cp: true, radio: [['yotaka', '屋上だ。赤い点が見えたら、遮蔽物の陰へ。']] },
           { id: 'o3', type: 'kill', text: '狙撃手「氷雨」を倒せ', boss: 'hsm', cp: true, done: [['yotaka', '氷雨は倒れた。荷物を探れ。']] },
           { id: 'o4', type: 'read', text: '氷雨の遺体を調べろ', area: '研究棟 屋上', docs: [
             D('d2_4', 'memo', '氷雨の指令書', '標的は篠原澄の協力者。停止コードの断片を持つ者を見つけ次第、排除せよ。断片は回収し、焼却すること。——回収班への追加指示', { atKill: true, area: '北方研究施設 研究棟屋上' }),
@@ -184,7 +184,7 @@ export const CHAPTERS = [
           ['yotaka', '奴は音を聞く。派手に走るな。霧の中で背後を取られる。……こちらの息遣いまで聞こえているつもりで動け。'],
         ],
         objectives: [
-          { id: 'o1', type: 'goto', text: '寺・墓地へ向かえ', area: '寺・墓地', x: -72, z: -38, r: 16, boss: 'obr', radio: [['yotaka', '墓地は広い。気配を殺せ。']] },
+          { id: 'o1', type: 'goto', text: '寺・墓地へ向かえ', area: '寺・墓地', x: -72, z: -38, r: 16, boss: 'obr', cp: true, radio: [['yotaka', '墓地は広い。気配を殺せ。']] },
           { id: 'o2', type: 'kill', text: '狩人「朧」を倒せ', boss: 'obr', cp: true, done: [['yotaka', '……仕留めたか。何を持っている。']] },
           { id: 'o3', type: 'read', text: '朧の遺体を調べろ', area: '寺・墓地', docs: [
             D('d3_3', 'radio', '朧の携帯無線機', '（雑音）こちら朧。標的、駅を発った。行き先は港。船は第八灰浦丸、船長は黒潮。……こちらで押さえる。篠原は殺すな、まだ使い道がある。（雑音）', { atKill: true, area: '霧ヶ崎旧市街 寺・墓地' }),
@@ -213,7 +213,7 @@ export const CHAPTERS = [
           { id: 'o3', type: 'read', text: '魚市場の記録を調べろ', area: '魚市場', docs: [
             D('d4_1', 'memo', '荷揚げ帳', '九日目。夜明け前、黒潮船長の使いが氷を買い占めた。「寝かせておく荷がある」と言う。氷は冷凍庫ではなく、船の機関室へ運ばれた。誰も何も訊かなかった。', { x: -47.2, y: 0.79, z: -13.0, area: '灰浦港 魚市場' }),
           ] },
-          { id: 'o4', type: 'goto', text: '座礁した貨物船へ向かえ', area: '貨物船「第八灰浦丸」', x: 31, z: 17, r: 14, boss: 'kur', radio: [['yotaka', '船の甲板だ。汽笛を鳴らされる前に、船長を黙らせろ。']] },
+          { id: 'o4', type: 'goto', text: '座礁した貨物船へ向かえ', area: '貨物船「第八灰浦丸」', x: 31, z: 17, r: 14, boss: 'kur', cp: true, radio: [['yotaka', '船の甲板だ。汽笛を鳴らされる前に、船長を黙らせろ。']] },
           { id: 'o5', type: 'kill', text: '密輸船長「黒潮」を倒せ', boss: 'kur', cp: true, done: [['yotaka', '黒潮が沈んだ。航海日誌を探せ。']] },
           { id: 'o6', type: 'read', text: '黒潮の航海日誌を調べろ', area: '貨物船「第八灰浦丸」', docs: [
             D('d4_2', 'diary', '黒潮の航海日誌', '女は船倉で眠らず、紙に何かを書き続けていた。出港の朝、俺に六分儀を預けて言った。「これを、灯台の下に」。金はもう払い終わっている。それでも俺は、その約束だけは守る気になっていた。', { atKill: true, area: '灰浦港 貨物船「第八灰浦丸」' }),
@@ -230,14 +230,14 @@ export const CHAPTERS = [
           ['yotaka', 'ただし送信には時間がかかる。灯台の機材を使う。その間、回収班の残りが来る。……最後だ。生きて戻れ、渡り鳥。'],
         ],
         objectives: [
-          { id: 'o1', type: 'goto', text: '灯台へ向かえ', area: '防波堤の灯台', x: 66, z: 88, r: 8, spawn: [{ kind: 'mercenary', x: 60, z: 84, tag: 'lt' }, { kind: 'mercenary', x: 72, z: 94, tag: 'lt' }, { kind: 'guard', x: 66, z: 80, tag: 'lt' }] },
+          { id: 'o1', type: 'goto', text: '灯台へ向かえ', area: '防波堤の灯台', x: 66, z: 88, r: 8, spawn: [{ kind: 'mercenary', x: 60, z: 84, tag: 'lt' }, { kind: 'mercenary', x: 72, z: 94, tag: 'lt' }, { kind: 'guard', x: 62, z: 94, tag: 'lt' }] },
           { id: 'o2', type: 'kill', text: '灯台周辺の回収班を排除せよ', tag: 'lt', cp: true },
           { id: 'o3', type: 'read', text: '灯台の送信機と断片を調べろ', area: '防波堤の灯台', docs: [
             D('d4_3', 'radio', '篠原澄の遺言（録音）', '（雑音）これを聞いている人へ。停止コードは四つに分けました。揃えれば、灰は止まります。ただし発動には、山あいのダムの発電所が要る。止める装置は、そこの非常電源でしか動かない。……私はそこで待っています。（雑音）', { x: 67.8, y: 0.62, z: 87.9, area: '灰浦港 防波堤の灯台' }),
           ] },
           { id: 'o4', type: 'hold', text: '停止コードを送信中 — 灯台で耐えろ', area: '防波堤の灯台', x: 66, z: 90, r: 14, time: 60,
             radio: [['yotaka', '送信開始。六十秒だ。来るぞ。']],
-            waves: [{ at: 10, spawn: [{ kind: 'mercenary', x: 50, z: 96, n: 2 }] }, { at: 30, spawn: [{ kind: 'mercenary', x: 84, z: 84, n: 2 }] }, { at: 46, spawn: [{ kind: 'guard', x: 66, z: 104, n: 2 }] }],
+            waves: [{ at: 10, spawn: [{ kind: 'mercenary', x: 50, z: 96, n: 2 }] }, { at: 30, spawn: [{ kind: 'mercenary', x: 46, z: 94, n: 2 }] }, { at: 46, spawn: [{ kind: 'guard', x: 70, z: 96, n: 2 }] }],
             done: [['yotaka', '送信完了。……夜明けみたいだ。灰の向こうに、日が差している。']] },
           { id: 'o5', type: 'extract', text: '東突堤の作業艇から脱出せよ', area: '東突堤の作業艇', name: '東突堤の作業艇', x: 106, z: 97.5, r: 3 },
         ],
