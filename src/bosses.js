@@ -590,7 +590,7 @@ class BossCtl {
       put('m_pain');
     } else LOOT[id]?.({ put, grid, g, b, S, owned: (mid) => !!g.profile.melee?.owned?.includes(mid) });
     if (BOSS_BAG[id] && Math.random() < BOSS_BAG_CHANCE) put(BOSS_BAG[id]);   // rare drop: this boss's own red-tier backpack
-    bossCollectDrop((cid) => put(cid));   // rare: one collection trophy
+    bossCollectDrop((cid) => put(cid), S.tier);   // rare: one collection trophy (by the squad's difficulty — 討伐 keeps raidTier normal)
     finishCorpse(b.loot);
     b.loot.name = `${b.name}の死体`;
     b.loot.boss = id;

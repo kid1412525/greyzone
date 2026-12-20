@@ -58,7 +58,8 @@ export function ensureCollectDrops() {
 }
 
 const BOSS_CHANCE = { normal: 0.015, kimitsu: 0.05, gokuhi: 0.1 };
-/** Boss corpse hook (bosses.js dropLoot): a small chance of one random collectible. `put(id)` stows it. */
-export function bossCollectDrop(put) {
-  if (Math.random() < (BOSS_CHANCE[raidTier()] ?? BOSS_CHANCE.normal)) put(IDS[Math.floor(Math.random() * IDS.length)]);
+/** Boss corpse hook (bosses.js dropLoot): a small chance of one random collectible. `put(id)` stows it.
+ *  tier = the difficulty the boss was spawned at (squad S.tier — boss raids keep the raid tier at 'normal'). */
+export function bossCollectDrop(put, tier = raidTier()) {
+  if (Math.random() < (BOSS_CHANCE[tier] ?? BOSS_CHANCE.normal)) put(IDS[Math.floor(Math.random() * IDS.length)]);
 }
