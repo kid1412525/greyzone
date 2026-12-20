@@ -190,7 +190,7 @@ export const ITEMS = {
   },
   // .338 Lapua
   w_sav110: {
-    glb: 'sniper_sav110', name: '110 ハンター .338', short: '110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 11000, rarity: 'common',
+    glb: 'sniper_sav110', retired: true, name: '110 ハンター .338', short: '110', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 11000, rarity: 'common',
     caliber: '8.4', mag: 3, rpm: 40, modes: ['bolt'], cycle: 1.5, recoil: 3.5, spread: 0.0028, adsZoom: 3.6, ergo: 28, model: 'sniper', scope: true,
     reloadTime: 4.0, sound: 'sniper', noMods: ['mag'],
     color: '#3b3d36', desc: '安物の樹脂ストックに.338を詰め込んだ狩猟銃。3発しか入らず反動も強烈だが、当たれば一撃。',
