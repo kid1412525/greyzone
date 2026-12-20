@@ -1,0 +1,76 @@
+/* ============================================================
+   拠点タブ「模様替え」 (src/ui/decor-ui.js): the catalogue sits on the left,
+   the 3D room stays visible on the right (the camera eases to the item).
+   ============================================================ */
+.bz-subs { margin-left: auto; display: flex; gap: 4px; align-self: center; }
+.bz-subs + span { margin-left: 14px !important; }
+.bz-subs button {
+  font: inherit; font-size: 12px; letter-spacing: .1em; color: var(--gz-dim); cursor: pointer;
+  padding: 4px 14px; background: rgba(0, 0, 0, .35); border: 1px solid var(--gz-line-2);
+}
+.bz-subs button:hover { color: var(--gz-text); border-color: var(--gz-amber-dim); }
+.bz-subs button.on { color: #15120a; background: var(--gz-amber); border-color: var(--gz-amber); font-weight: 700; }
+
+.dc-host { flex: 1; min-height: 0; position: relative; display: flex; pointer-events: none; }
+.dc-host > * { pointer-events: auto; }
+/* the room is the preview: lift the shell's vignette while the shop is open */
+body.h3d-on .gz-hideout:has(.dc-shop) { background: linear-gradient(90deg, rgba(5, 6, 5, .55), rgba(5, 6, 5, .05) 46%, rgba(5, 6, 5, .0) 70%, rgba(5, 6, 5, .35)); }
+body.h3d-on .gz-hideout:has(.dc-shop)::before { opacity: .08; }
+
+.dc-shop { width: min(600px, 46vw); min-height: 0; display: flex; flex-direction: column; }
+.dc-shop .gz-ph-extra { font-family: inherit; letter-spacing: .04em; }
+.dc-cats { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px 6px; border-bottom: 1px solid var(--gz-line-2); }
+.dc-cats button {
+  font: inherit; font-size: 11.5px; letter-spacing: .08em; color: var(--gz-dim); cursor: pointer;
+  padding: 3px 11px; background: transparent; border: 1px solid var(--gz-line-2);
+}
+.dc-cats button:hover { color: var(--gz-text); }
+.dc-cats button.on { color: var(--gz-amber-2); border-color: var(--gz-amber); background: rgba(217, 164, 65, .1); }
+
+.dc-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 10px 10px; }
+.dc-list::-webkit-scrollbar { width: 6px; }
+.dc-list::-webkit-scrollbar-thumb { background: rgba(217, 164, 65, .35); }
+.dc-group h4 { margin: 10px 2px 5px; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #d8d5c4; }
+.dc-group h4 em { margin-left: 8px; font-size: 8.5px; font-style: normal; letter-spacing: .3em; color: var(--gz-amber); }
+.dc-empty { font-size: 11px; color: var(--gz-faint); padding: 6px 4px; }
+
+.dc-card {
+  position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; padding: 6px 8px 6px 9px;
+  background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .06); cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.dc-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: transparent; }
+.dc-card:hover { border-color: var(--gz-line-2); background: rgba(255, 255, 255, .03); }
+.dc-card.dc-own::before { background: var(--gz-olive); }
+.dc-card.dc-on::before { background: var(--gz-amber); }
+.dc-card.dc-sel { border-color: var(--gz-amber); background: rgba(217, 164, 65, .08); }
+.dc-card.dc-lock .dc-ico, .dc-card.dc-lock .dc-info { opacity: .5; }
+.dc-ico { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .07); }
+.dc-ico svg { width: 38px; height: 38px; }
+.dc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-info b { font-size: 13px; letter-spacing: .04em; color: #ecead9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-info span { font-size: 10.5px; color: var(--gz-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-act { flex: none; display: flex; align-items: center; gap: 8px; }
+.dc-act .gz-btn { min-width: 74px; padding: 4px 10px; font-size: 11.5px; }
+.dc-price { font-family: var(--gz-mono); font-size: 12px; color: var(--gz-amber-2); white-space: nowrap; }
+.dc-price.dc-poor { color: #c0574a; }
+.dc-tag { font-size: 10px; letter-spacing: .12em; color: #15120a; background: var(--gz-amber); padding: 1px 6px; }
+
+.dc-cap {
+  position: absolute; right: 8px; bottom: 6px; display: none; flex-direction: column; align-items: flex-end; gap: 2px;
+  padding: 8px 14px; background: rgba(8, 9, 8, .72); border-right: 2px solid var(--gz-amber); backdrop-filter: blur(4px);
+  pointer-events: none !important; text-align: right;
+}
+.dc-cap.on { display: flex; }
+.dc-cap b { font-size: 15px; letter-spacing: .08em; color: #ecead9; }
+.dc-cap em { font-size: 9px; font-style: normal; letter-spacing: .26em; color: var(--gz-amber); }
+.dc-cap span { font-size: 11px; color: var(--gz-dim); margin-top: 2px; }
+.dc-cap span.ok { color: var(--gz-amber-2); }
+.dc-cap small { font-size: 11px; color: var(--gz-dim); }
+body.h3d-on.h3d-lo .dc-cap { backdrop-filter: none; }
+
+@media (max-width: 1360px) {
+  .dc-shop { width: min(540px, 48vw); }
+  .dc-info span { font-size: 10px; }
+  .dc-act .gz-btn { min-width: 64px; }
+}

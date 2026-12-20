@@ -1,0 +1,28 @@
+/* ============================================================
+   Trader characters in the 3D hideout (src/hideout-npcs.js):
+   name tag when looked at + one-line greeting bubble (walking mode only).
+   ============================================================ */
+.h3d-npc-ui { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.h3d-walk .h3d-npc-ui { display: block; }
+body.h3d-coll .h3d-npc-ui { display: none; }
+.h3d-npc { position: absolute; left: 0; top: 0; display: none; flex-direction: column; align-items: center; gap: 6px; will-change: transform; }
+.h3d-npc.vis { display: flex; }
+.h3d-npc-tag, .h3d-npc-say { display: none; }
+.h3d-npc.tag .h3d-npc-tag { display: flex; }
+.h3d-npc.say .h3d-npc-say { display: block; animation: h3d-npc-pop .28s ease-out; }
+.h3d-npc-tag {
+  flex-direction: column; align-items: center; white-space: nowrap; padding: 3px 10px 4px;
+  background: rgba(10, 12, 10, 0.8); border: 1px solid var(--gz-line-2); border-bottom: 2px solid var(--gz-amber);
+}
+.h3d-npc-tag b { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: #f2efdc; }
+.h3d-npc-tag em { font-style: normal; font-size: 9.5px; letter-spacing: .14em; color: var(--gz-amber); margin-top: 1px; }
+.h3d-npc-say {
+  position: relative; max-width: 280px; padding: 6px 13px; white-space: nowrap;
+  font-size: 13px; letter-spacing: .04em; color: #1a1712; background: rgba(238, 233, 216, 0.95);
+  border-radius: 3px; box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+.h3d-npc-say::after {
+  content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px;
+  border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(238, 233, 216, 0.95);
+}
+@keyframes h3d-npc-pop { from { opacity: 0; transform: translateY(5px) scale(.96); } to { opacity: 1; transform: none; } }

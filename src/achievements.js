@@ -13,6 +13,7 @@ import { ITEMS } from './items.js';
 import { MAP_ORDER } from './maps/index.js';
 import { ensureGoals, goalsInRaid, goalsGame, BOSS_KINDS } from './goals.js';
 import { COLL_CATS, COLL_TIERS, isCollectible, collCatOf, itemCompletion, bossCompletion, collectedAtLeast, extractRecords } from './collection.js';
+import { DECOR, DECOR_BY_ID } from './hideout-decor.js';   // 模様替え (decor shop)
 
 export const CATS = {
   combat: ['戦闘', 'COMBAT'],
@@ -43,6 +44,7 @@ const V = {
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
   bounty: (p) => st(p).bounties || 0,   // 賞金首 kills (src/bounty.js)
+  decor: (p) => (Array.isArray(p.decor?.owned) ? p.decor.owned.filter((id) => DECOR_BY_ID[id]).length : 0),   // 模様替え owned (src/hideout-decor.js)
   survived: (p, g) => Math.max(st(p).survived || 0, g.s.extracts),
   streak: (p, g) => g.s.bestStreak,
   night: (p, g) => g.s.night,
@@ -144,6 +146,10 @@ const BASE = [
   A('base', 'hideout', 2, '拠点整備', 'ENGINEER', '拠点施設を合計 8 段階強化する', 'base', () => Math.min(8, FACILITIES.reduce((s, f) => s + f.levels.length, 0)), { title: ['工兵', 'ENGINEER'] }),
   A('daily', 'hideout', 1, '日課', 'ROUTINE', '日替わり依頼を 10 件達成する', 'daily', 10, { money: 30000 }),
   A('weekly', 'hideout', 2, '勤勉', 'DILIGENT', '週替わり依頼を 5 件達成する', 'weekly', 5, { title: ['勤勉', 'DILIGENT'] }),
+  A('deco1', 'hideout', 1, '住めば都', 'MOVING IN', '模様替えの品を 1 点買う', 'decor', 1, { money: 30000 }),
+  A('deco2', 'hideout', 2, '内装屋', 'DECORATOR', '模様替えの品を 5 点集める', 'decor', 5, { title: ['内装屋', 'DECORATOR'] }),
+  A('deco3', 'hideout', 3, '隠れ家の美学', 'TASTEMAKER', '模様替えの品を 12 点集める', 'decor', 12, { title: ['隠れ家の美学', 'TASTEMAKER'], money: 250000 }),
+  A('deco4', 'hideout', 4, '灰域の邸宅', 'GREY MANOR', '模様替えの品をすべて集める', 'decor', () => DECOR.length, { title: ['邸宅の主', 'LORD OF THE MANOR'], money: 1000000 }),
   // collection
   A('melcol', 'collect', 2, '刃物蒐集家', 'COLLECTOR', '近接武器を 4 種類所持する', 'meleeOwned', 4, { title: ['蒐集家', 'COLLECTOR'] }),
   A('skins', 'collect', 1, '着せ替え', 'FASHIONISTA', 'スキンを 3 種類所持する', 'skins', 3, { money: 30000 }),
@@ -217,6 +223,7 @@ const SERIES = [
   ['head', 'ヘッドショット', 'HEADSHOTS', ['head1', 'head2', 'head3', 'head4', 'head5']],
   ['melee', '近接撃破', 'MELEE KILLS', ['mel1', 'mel2', 'mel3', 'mel4']],
   ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
+  ['decor', '模様替え', 'DECOR', ['deco1', 'deco2', 'deco3', 'deco4']],
   ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],
   ['surv', '生還回数', 'EXTRACTIONS', ['surv1', 'surv2', 'surv3', 'surv4', 'surv5']],
   ['streak', '連続生還', 'STREAK', ['streak', 'streak2', 'streak3']],

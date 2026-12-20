@@ -14,6 +14,7 @@ import { ensureIns, insTerms } from '../insurance.js';
 import { fmt, esc, toast, itemInnerHTML } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { bestOffer, recordTrade, TRADER } from '../traders.js';   // material purchases go through the cheapest trader
+import { mountDecor, leaveDecor } from './decor-ui.js';   // 模様替え sub-tab (decor shop, src/hideout-decor.js)
 
 const GLYPH = {
   gen: '<path d="M18 3 8 18h7l-2 11 11-16h-7l3-10z"/>',
@@ -154,12 +155,20 @@ export function mountBase(body, hideout) {
       </section>`;
   }
 
+  const subs = () => `<div class="bz-subs"><button type="button" data-bz-sub="fac" class="${hideout.baseSub === 'decor' ? '' : 'on'}">施設</button><button type="button" data-bz-sub="decor" class="${hideout.baseSub === 'decor' ? 'on' : ''}">模様替え</button></div>`;
   function render() {
+    if (hideout.baseSub === 'decor') {   // 模様替え: the decor shop owns the view (src/ui/decor-ui.js)
+      if (!root.querySelector('.dc-host')) {
+        root.innerHTML = `<div class="gz-rec-head"><b>拠点</b><em>BASE</em>${subs()}<span>拠点を好きに飾る · 見た目だけ</span></div><div class="dc-host" data-dc-host></div>`;
+        mountDecor(root.querySelector('[data-dc-host]'), hideout);
+      }
+      return;
+    }
     const scroll = root.querySelector('.bz-cards')?.scrollTop || 0;
     const sscroll = root.querySelector('.bz-side')?.scrollTop || 0;
     const built = FACILITIES.reduce((s, f) => s + baseLevel(p, f.id), 0);
     const total = FACILITIES.reduce((s, f) => s + f.levels.length, 0);
-    root.innerHTML = `<div class="gz-rec-head"><b>拠点</b><em>BASE</em><span>施設を建設・強化して戦利品を力に変える · 施設レベル ${built} / ${total}</span></div>
+    root.innerHTML = `<div class="gz-rec-head"><b>拠点</b><em>BASE</em>${subs()}<span>施設を建設・強化して戦利品を力に変える · 施設レベル ${built} / ${total}</span></div>
       <div class="bz-main">
         <div class="bz-cards">${FACILITIES.map(cardHTML).join('')}</div>
         <aside class="bz-side">${sideHTML()}</aside>
@@ -192,6 +201,17 @@ export function mountBase(body, hideout) {
 
   root.addEventListener('click', (e) => {
     const t = e.target;
+    const sub = t.closest('[data-bz-sub]');
+    if (sub) {
+      const v = sub.dataset.bzSub === 'decor' ? 'decor' : 'fac';
+      if (v === (hideout.baseSub === 'decor' ? 'decor' : 'fac')) return;
+      hideout.sfx('uiClick');
+      if (v !== 'decor') leaveDecor(hideout);
+      hideout.baseSub = v;
+      render();
+      return;
+    }
+    if (root.querySelector('.dc-host')) return;   // the decor shop handles its own clicks
     const b1 = t.closest('[data-bz-buy1]');
     if (b1) {
       if (buyMats(p, [{ id: b1.dataset.bzBuy1, n: 1 }])) { hideout.sfx('buy'); toast(`${itemName(b1.dataset.bzBuy1)} を購入`, 'good'); changed(); }

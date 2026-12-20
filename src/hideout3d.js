@@ -26,6 +26,11 @@ import { playerLevel } from './progress.js';
 import { CollectionHall, HALL } from './collection3d.js';   // コレクションルーム (gallery hall behind the east wall)
 import { shelfState, shelfDeposit } from './collection.js';
 import { uiConfirm, toast } from './ui/inventory-ui.js';
+import { TRADERS } from './traders.js';
+import { openTrader } from './ui/traders-ui.js';   // trader characters open the 商人 tab with themselves selected
+import { RoomNPCs } from './hideout-npcs.js';       // the five traders standing at their stations
+import { RoomDecor } from './hideout-decor3d.js';   // 模様替え: decor bought in the 拠点 tab
+import { DECOR_SLOTS, DECOR_BY_ID } from './hideout-decor.js';
 
 const H = 3.6, X0 = -10, X1 = 10, Z0 = -6, Z1 = 6;
 const PI = Math.PI;
@@ -54,6 +59,7 @@ const WALK_IX = {
   trophy: ['戦利品棚', '記録を開く', 'record', 1.1], gen: [null, '拠点を開く', 'base', 2.2], med: [null, '拠点を開く', 'base', 2.0], bench: [null, '拠点を開く', 'base', 2.0],
 };
 const HOT_NAME = { rack: ['武器ラック', 'WEAPON RACK'], trophy: ['戦利品棚', 'TROPHY WALL'], collection: ['コレクションルーム', 'COLLECTION ROOM'] };
+for (const t of TRADERS) HOT_NAME[`tr_${t.id}`] = [t.name, `${t.en} ・ クリックで話す`];   // trader characters (src/hideout-npcs.js)
 
 /** Camera spots per hideout tab: position, look target, fov. */
 const SPOTS = {
@@ -189,7 +195,12 @@ class Room {
     this.buildShell();
     this.buildLights();
     this.buildHotspots();
+    this.npcs = new RoomNPCs(this);   // trader characters (static stations, idle animation)
+    try { this.npcs.build(); this.hot.push(...this.npcs.hot); } catch (e) { console.error('[hideout3d] traders', e); }
     this.rebuild();
+    this.decor = new RoomDecor(this);   // 模様替え (its lamp light exists from the start so shaders never recompile)
+    try { this.decor.build(); } catch (e) { console.error('[hideout3d] decor', e); }
+    this.decorCam = null;
     this.hall = new CollectionHall(this);   // gallery hall behind the east wall (src/collection3d.js)
     try { this.hall.build(); } catch (e) { console.error('[hideout3d] collection hall', e); }
     this.precompile();
@@ -458,6 +469,7 @@ class Room {
   buildHotspots() {
     this.hot = [];
     const mat = new THREE.MeshBasicMaterial({ visible: false }); this.mats.push(mat);
+    this.hotMat = mat;
     for (const [id, a] of Object.entries(ANCH)) {
       const [w, h, d] = a.hit;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -1037,8 +1049,9 @@ class Room {
   // ---------------------------------------------------------- per frame
   focus(tab) {
     this.tab = tab;
+    if (tab !== 'base' && (this.decorCam || this.decor?.preview)) { this.decorCam = null; this.setDecorPreview(null); }   // left the 模様替え shop
     if (this.coll) { this.setColl(false); return; }   // a hideout tab was picked while in the collection room
-    const s = SPOTS[this.view ? 'view' : tab] || SPOTS.overview;
+    const s = (!this.view && tab === 'base' && this.decorCam) || SPOTS[this.view ? 'view' : tab] || SPOTS.overview;
     this.want.p.set(...s.p); this.want.t.set(...s.t); this.want.fov = s.fov;
   }
 
@@ -1066,6 +1079,7 @@ class Room {
     for (const m of this.screens) m.color.setScalar(pw);
     this.accent.intensity = (this.lv?.intel || 0) && lv ? 2.2 + Math.sin(this.t * 3) * 0.3 : 0;
     this.hall?.setPower(k);
+    this.decor?.setPower(k); this.npcs?.setPower(k);
   }
 
   updateCamera(dt) {
@@ -1122,6 +1136,7 @@ class Room {
       this.sigT = 0.7;
       const s = this.signature();
       if (s !== this.sig) this.rebuild();
+      this.decorRefresh();
       if (this.hall && this.hall.signature() !== this.hall.sig) {   // deposits / new knives / new items
         try { this.hall.build(); this.precompile(); } catch (e) { console.error('[hideout3d] collection hall', e); }
         if (this.coll) { this.renderPanel(); this.collUI(); }
@@ -1140,6 +1155,8 @@ class Room {
     fg.near += ((inHall ? 14 : 10) - fg.near) * fk; fg.far += ((inHall ? 36 : 26) - fg.far) * fk;
     this.emergRot.rotation.y = this.t * 5;
     this.updateLights(step);
+    this.npcs?.frame(this.t, step);
+    this.decor?.frame(this.t, step);
     this.updateCamera(step);
     const R = this.R;
     const ex = R.toneMappingExposure;
@@ -1152,6 +1169,7 @@ class Room {
     this.renders++;
     this.calls = R.info.render.calls;
     if ((this.view && !this.walking) || this.hover) this.updateLabels();
+    this.npcs?.updateUI(this.walkTarget?.kind === 'trader' ? this.walkTarget.tid : null);
     return true;
   }
 
@@ -1216,6 +1234,7 @@ class Room {
     }
     this.collEl = U;
     this.labels = L;
+    this.npcs?.mountUI(L);
     this.labelText();
     document.body.classList.toggle('h3d-walkpose', !!this.wpose);
     this.setView(false);
@@ -1275,6 +1294,7 @@ class Room {
     if (!this.wpose) this.wpose = { x: 0, z: 4.3, yaw: 0, pitch: -0.04 };
     this.walking = true; this.keys.clear(); this.wSig = null;
     this.walkRefresh();
+    this.walkUnstick();
     document.body.classList.add('h3d-walk', 'h3d-walkpose');
     this.walkLock();
     this.walkClasses();
@@ -1314,8 +1334,9 @@ class Room {
   }
 
   /** Collision boxes ([x0, z0, x1, z1]) + interactables for the current room / hall. */
+  walkSigNow() { return `${this.hall?.sig || ''}|${this.decor?.sig || ''}`; }
   walkRefresh() {
-    this.wSig = this.hall?.sig || '';
+    this.wSig = this.walkSigNow();
     const obs = [], ix = [];
     const B = (a, w, dc, y1) => {   // facility footprint in world space (local x ∈ ±w/2, z ∈ 0..dc)
       const c = Math.cos(a.ry), s = Math.sin(a.ry), xs = [], zs = [];
@@ -1331,6 +1352,9 @@ class Room {
     obs.push([-1.4, 1.1, 1.4, 2.3]);                                   // briefing table + chairs
     for (const x of [-4.3, 1.85]) obs.push([x - 0.2, Z0, x + 0.2, Z0 + 0.3]);   // pilasters
     obs.push([X0, -0.45, X0 + 0.3, -0.05]);
+    for (const c of this.npcs?.colliders || []) obs.push(c);   // traders + their station props
+    ix.push(...(this.npcs?.ix || []));
+    for (const c of this.decor?.colliders || []) obs.push(c);   // big decor furniture
     ix.push({ id: 'deploy', kind: 'deploy', box: new THREE.Box3(new THREE.Vector3(-1.3, 0, Z1 - 1.5), new THREE.Vector3(1.3, 2.9, Z1)), name: '出撃ゲート', sub: 'DEPLOY ・ 出撃する' });
     ix.push({ id: 'range', kind: 'range', box: new THREE.Box3(new THREE.Vector3(RANGE_X - 0.8, 0, Z1 - 1.5), new THREE.Vector3(RANGE_X + 0.8, 2.9, Z1)), name: '射撃場', sub: 'RANGE ・ 射撃場へ' });
     for (const m of this.hall?.picks || []) {
@@ -1377,7 +1401,7 @@ class Room {
   walkTick(dt) {
     const p = this.wpose; if (!p) return;
     dt = Math.min(dt, 0.05);
-    if ((this.hall?.sig || '') !== this.wSig) this.walkRefresh();
+    if (this.walkSigNow() !== this.wSig) { this.walkRefresh(); this.walkUnstick(); }
     const k = this.keys;
     p.yaw += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * 1.8 * dt;
     p.pitch = clamp(p.pitch + ((k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0)) * 1.4 * dt, -1.45, 1.45);
@@ -1403,6 +1427,7 @@ class Room {
       } else {
         if (!this.ray.ray.intersectBox(it.box, hit)) continue;
         t = hit.distanceTo(o);
+        if (it.kind === 'trader') t -= 0.6;   // a trader under the crosshair wins over the facility volume you stand in
       }
       if (t < bt) { bt = t; best = it; }
     }
@@ -1428,6 +1453,8 @@ class Room {
     if (t.kind === 'range') { this.keepLock = true; this.setView(false); this.keepLock = false; H0.root.querySelector('[data-range]')?.click(); return true; }
     this.setView(false);
     if (t.kind === 'deploy') { H0.deploy?.(); return true; }
+    if (t.kind === 'trader') { openTrader(H0, t.tid); return true; }
+    if (t.tab === 'base') H0.baseSub = 'fac';   // facility cards (not the 模様替え shop)
     H0.setTab(t.tab);
     if (t.tab === 'base') {
       const card = H0.root.querySelector(`[data-fac="${t.id}"]`);
@@ -1464,6 +1491,40 @@ class Room {
     H0?.root.querySelector('.gz-hideout')?.classList.remove('h3d-pointer');
     if (this.collDirty && H0?.mode === 'menu' && H0.tab === 'record') { this.collDirty = false; try { H0.setTab('record', true); } catch (e) { console.error(e); } }
     this.setView(true);
+  }
+
+  /** New furniture appeared where the walker stands: step to the nearest free spot. */
+  walkUnstick() {
+    const p = this.wpose; if (!p || this.walkOK(p.x, p.z)) return;
+    for (let r = 0.15; r < 4; r += 0.15) for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+      if (this.walkOK(x, z)) { p.x = x; p.z = z; return; }
+    }
+  }
+
+  // ---------------------------------------------------------- 模様替え (decor shop hooks, src/ui/decor-ui.js)
+  /** Rebuild the decor if what should be on display changed (purchase / equip / preview). */
+  decorRefresh() {
+    if (!this.decor || this.decor.signature() === this.decor.sig) return;
+    try { this.decor.build(); } catch (e) { console.error('[hideout3d] decor', e); }
+  }
+  /** Shop selection: show `id` in its slot without saving (null → the equipped set). */
+  setDecorPreview(id) {
+    if (!this.decor) return;
+    this.decor.preview = id && DECOR_BY_ID[id] ? id : null;
+    this.decorRefresh();
+  }
+  /** Ease the camera to a decor slot; the item sits right of centre (ndcX) so the shop panel on the left doesn't hide it. null → the tab's spot. */
+  decorFocus(slot, ndcX = 0.42) {
+    const S = slot && DECOR_SLOTS[slot];
+    if (!S) { if (this.decorCam) { this.decorCam = null; this.focus(this.tab); } return; }
+    const fov = 58, asp = innerWidth / Math.max(1, innerHeight);
+    const P = new THREE.Vector3(...S.cam), F = new THREE.Vector3(...S.f);
+    const a = Math.atan(ndcX * Math.tan(Math.atan(Math.tan((fov * PI) / 360) * asp)));
+    const d = F.sub(P).applyAxisAngle(_up, a);
+    this.decorCam = { p: S.cam, t: P.clone().add(d).toArray(), fov };
+    if (this.view) this.setView(false);
+    this.focus(this.tab);
   }
 
   /** Test hook: teleport / look / fake the pointer lock. walkDebug({ pos: [x, z], yaw, pitch, lock, eye }) */
@@ -1554,7 +1615,9 @@ class Room {
     this.labels?.classList.remove('h3d-labels-hover');
     if (this.view) this.setView(false);
     if (id === 'collection') { H0.setTab('record'); this.setColl(true); return; }   // コレクションルーム lives under the 記録 tab
+    if (id.startsWith('tr_')) { openTrader(H0, id.slice(3)); return; }   // trader character → 商人 tab with them selected
     const tab = id === 'rack' ? 'loadout' : id === 'trophy' ? 'record' : 'base';
+    if (tab === 'base') H0.baseSub = 'fac';
     H0.setTab(tab);
     if (tab === 'base') {
       const card = H0.root.querySelector(`[data-fac="${id}"]`);
@@ -1731,7 +1794,7 @@ class Room {
     const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
     let drawn = 0;
     this.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material?.visible !== false && (!o.frustumCulled || fr.intersectsObject(o))) drawn++; });
-    return { renders: this.renders, calls: this.calls, drawn, builds: this.builds, meshes, geometries: geos.size, tris: Math.round(tris), lights: this.lamps.length + 4 + (this.hall?.lights.length || 0), tab: this.tab, view: this.view, walking: this.walking, wpose: this.wpose ? { x: +this.wpose.x.toFixed(2), z: +this.wpose.z.toFixed(2), yaw: +this.wpose.yaw.toFixed(2), pitch: +this.wpose.pitch.toFixed(2) } : null, walkTarget: this.walkTarget?.id || null, coll: this.coll, collStop: this.collStop, gen: this.genLv, fps: this.fps, fly: !!this.fly, cam: this.cur.p.toArray().map((v) => +v.toFixed(2)), ...(this.hall ? this.hall.stats() : {}) };
+    return { renders: this.renders, calls: this.calls, drawn, builds: this.builds, meshes, geometries: geos.size, tris: Math.round(tris), lights: this.lamps.length + 4 + (this.hall?.lights.length || 0) + (this.decor?.light ? 1 : 0), tab: this.tab, view: this.view, walking: this.walking, wpose: this.wpose ? { x: +this.wpose.x.toFixed(2), z: +this.wpose.z.toFixed(2), yaw: +this.wpose.yaw.toFixed(2), pitch: +this.wpose.pitch.toFixed(2) } : null, walkTarget: this.walkTarget?.id || null, coll: this.coll, collStop: this.collStop, gen: this.genLv, fps: this.fps, fly: !!this.fly, cam: this.cur.p.toArray().map((v) => +v.toFixed(2)), ...(this.hall ? this.hall.stats() : {}), ...(this.npcs ? this.npcs.stats() : {}), ...(this.decor ? this.decor.stats() : {}) };
   }
 
   dispose() {
@@ -1740,6 +1803,9 @@ class Room {
     this.dead = true;
     try { this.hall?.dispose(); } catch (e) { console.error('[hideout3d] collection hall', e); }
     this.hall = null;
+    try { this.npcs?.dispose(); } catch (e) { console.error('[hideout3d] traders', e); }
+    try { this.decor?.dispose(); } catch (e) { console.error('[hideout3d] decor', e); }
+    this.npcs = null; this.decor = null;
     this.clearDyn();
     disposeTree(this.scene);
     for (const m of this.mats) m.dispose();

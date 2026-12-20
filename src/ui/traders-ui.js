@@ -108,6 +108,16 @@ export function mountTraderTab(h, body) {
   h.invTrader.open({ profile: p, mode: 'stash', view: 'trader' });
 }
 
+/** Open the 商人 tab with trader `tid` selected (the 3D room's trader characters call this). */
+export function openTrader(h, tid) {
+  if (!h || h.mode !== 'menu' || !TRADER[tid]) return false;
+  h.trader = tid;
+  if (h.invTrader) h.invTrader.sellTo = h.sellTo === 'cur' ? tid : null;
+  h.setTab('trader', true);
+  const list = h.root.querySelector('[data-tr-list]'); if (list) list.scrollTop = 0;
+  return true;
+}
+
 function renderAll(h) {
   renderCards(h);
   renderDetail(h);

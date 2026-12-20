@@ -258,6 +258,7 @@ export class Profile {
     this.loadouts = [];      // saved loadout presets 装備セット (src/loadouts.js, plain JSON)
     this.gunPresets = [];    // gunsmith build presets 銃のカスタム構成 (src/gun-presets.js)
     this.boxes = [];         // installed stash boxes 設置スロット (src/stash-box.js; items with grids)
+    this.decor = null;       // 拠点の模様替え { owned: [id], on: { slot: id } } (src/hideout-decor.js ensureDecor; plain JSON)
   }
 
   static starter() {
@@ -286,7 +287,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, kit900: true };
   }
 
   static fromJSON(o) {
@@ -329,6 +330,10 @@ export class Profile {
     p.traders = o.traders === undefined ? { legacy: true } : o.traders && typeof o.traders === 'object' ? o.traders : null;   // trader loyalty (src/traders.js; legacy → level-based grant)
     p.gunPresets = cleanGunPresets(o.gunPresets);   // gunsmith build presets (gun-presets.js)
     p.loadouts = Array.isArray(o.loadouts) ? o.loadouts.filter((l) => l && typeof l === 'object' && l.equip).slice(0, 8) : [];   // loadouts.js
+    if (o.decor && typeof o.decor === 'object') {   // 模様替え (hideout-decor.js): keep string ids only (unknown ids stay owned but are never shown)
+      const on = o.decor.on && typeof o.decor.on === 'object' && !Array.isArray(o.decor.on) ? o.decor.on : {};
+      p.decor = { owned: Array.isArray(o.decor.owned) ? [...new Set(o.decor.owned.filter((x) => typeof x === 'string'))] : [], on: Object.fromEntries(Object.entries(on).filter(([k, v]) => typeof k === 'string' && typeof v === 'string')) };
+    }
     return p;
   }
 
