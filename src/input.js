@@ -16,6 +16,8 @@ const BIND = {
   prone: ['KeyZ'],
   // squad orders (src/squad.js): follow / hold position / move to the crosshair point
   squadFollow: ['KeyY'], squadHold: ['KeyU'], squadMove: ['KeyJ'],
+  // HUD: hold to show the full key list (src/hud.js)
+  help: ['KeyL'],
 };
 
 export class Input {

@@ -36,11 +36,11 @@ export class HUD {
       </div>
       <div class="h-weapon"><div class="h-wname"></div><div class="h-ammo"><b></b><span></span></div><div class="h-wmode"></div></div>
       <div class="h-killfeed"></div>
-      <div class="h-hint">[Tab] インベントリ　[O] 脱出地点　[F] 調べる　[M] マップ　[3] 近接武器　[5] 自動回復　[4/6/7] 医薬品　[T] ライト　[B] 射撃モード</div>
+      <div class="h-hint"></div>
     `;
     const q = (s) => root.querySelector(s);
     this.el = {
-      compass: q('.h-compass'), timer: q('.h-timer-v'), extracts: q('.h-extracts'), dot: q('.h-dot'), xh: q('.h-xh'), hit: q('.h-hit'), dmg: q('.h-dmg'),
+      compass: q('.h-compass'), timerBox: q('.h-timer'), timer: q('.h-timer-v'), extracts: q('.h-extracts'), dot: q('.h-dot'), xh: q('.h-xh'), hit: q('.h-hit'), dmg: q('.h-dmg'),
       prompt: q('.h-prompt'), xcd: q('.h-extract-cd'), prog: q('.h-progress'), progL: q('.h-progress-l'), progB: q('.h-progress-b i'),
       hpNum: q('.h-hp-num'), status: q('.h-status'), stam: q('.h-stam i'), stamWrap: q('.h-stam'),
       wname: q('.h-wname'), ammo: q('.h-ammo b'), reserve: q('.h-ammo span'), wmode: q('.h-wmode'),
@@ -57,7 +57,7 @@ export class HUD {
     this.sound = new SoundHud(root, game);   // sound-hud.js (wraps game.audio positioned sfx)
   }
 
-  show(v) { this.root.style.display = v ? 'block' : 'none'; if (!v) this.radialHide(); else if (this.el.hint) this.el.hint.textContent = hintHTML(); }
+  show(v) { this.root.style.display = v ? 'block' : 'none'; if (!v) this.radialHide(); else if (this.el.hint) { this.el.hint.textContent = hintHTML(false); this.hintT = 14; this._hintMode = 1; } }
 
   // ---- ammo radial (hold R)
   radialShow(opts, sel, loaded, kind = 'ammo', key = 'R') {
@@ -168,10 +168,15 @@ export class HUD {
     this.extractShowT -= dt;
     if (this.extractShowT > 0) {
       E.extracts.style.opacity = Math.min(1, this.extractShowT);
-      E.extracts.innerHTML = '<div class="h-ex-title">脱出地点 EXFIL</div>' + s.extracts.map((x) => {
+      const shortLock = (t) => String(t || '閉鎖').replace('バッグ装備で不可', 'バッグ不可').replace(/^要 /, '要');
+      const rows = s.extracts.map((x) => ({ x, open: x.open !== false })).sort((a, b) => b.open - a.open);
+      E.extracts.innerHTML = '<div class="h-ex-title">脱出地点</div>' + rows.map(({ x, open }) => {
         const d = Math.hypot(x.x - P.pos.x, x.z - P.pos.z);
-        return `<div class="h-ex ${x.open === false ? 'closed' : ''}"><span>${x.name}${x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span><em>${x.open === false ? (x.lockLabel || '閉鎖') : Math.round(d) + 'm'}</em></div>`;
+        return `<div class="h-ex ${open ? '' : 'closed'}"><span>${x.name}${open && x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span><em>${open ? Math.round(d) + 'm' : shortLock(x.lockLabel)}</em></div>`;
       }).join('');
+      // sit right under the timer block (badge / weather row may or may not be there)
+      const tb = E.timerBox.offsetTop + E.timerBox.offsetHeight + 8;
+      if (this._exTop !== tb) { this._exTop = tb; E.extracts.style.top = tb + 'px'; }
     } else E.extracts.style.opacity = 0;
     // health
     const H = P.health;
@@ -246,7 +251,14 @@ export class HUD {
       E.xh.style.setProperty('--r', `${Math.max(6, this.xhR).toFixed(1)}px`);
     }
     this.hintT -= dt;
-    E.hint.style.opacity = this.hintT > 0 ? Math.min(1, this.hintT) * 0.8 : 0;
+    // key hints: short essential set for the first ~14 s, then just a dim "[L] 操作一覧"; hold the help key for the full list
+    const full = !!g.input?.down('help');
+    const mode = full ? 2 : this.hintT > 0 ? 1 : 0;
+    if (mode !== this._hintMode || this._hintKey !== hintHTML(false).length) {
+      this._hintMode = mode; this._hintKey = hintHTML(false).length;
+      E.hint.textContent = mode === 2 ? hintHTML(true) : mode === 1 ? hintHTML(false) : (hintHTML(false).split('　').pop() || '');
+    }
+    E.hint.style.opacity = mode === 2 ? 0.95 : mode === 1 ? Math.min(1, this.hintT) * 0.8 : 0.4;
     return scoped;
   }
 

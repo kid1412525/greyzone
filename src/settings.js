@@ -32,7 +32,7 @@ const ACTION_INFO = {
   med5: ['gear', 'スタミナ回復剤', 'STIMULANT'], med6: ['gear', 'デバフ解除薬', 'DEBUFF CLEAR'],
   light: ['gear', 'ライト', 'FLASHLIGHT'], nvg: ['gear', '暗視ゴーグル', 'NIGHT VISION'],
   interact: ['other', '調べる / 拾う', 'INTERACT'], inventory: ['other', 'インベントリ', 'INVENTORY'], extracts: ['other', '脱出地点の表示', 'EXTRACTS'],
-  map: ['other', 'マップ', 'MAP'], pause: ['other', 'ポーズ（固定）', 'PAUSE'],
+  help: ['other', '操作一覧を表示（長押し）', 'SHOW KEYS'], map: ['other', 'マップ', 'MAP'], pause: ['other', 'ポーズ（固定）', 'PAUSE'],
   squadFollow: ['other', '部隊：追従', 'SQUAD FOLLOW'], squadHold: ['other', '部隊：その場で待機', 'SQUAD HOLD'], squadMove: ['other', '部隊：照準地点へ移動', 'SQUAD MOVE TO'],
 };
 export const BIND_GROUPS = [['move', '移動', 'MOVEMENT'], ['combat', '戦闘', 'COMBAT'], ['gear', '装備・回復', 'GEAR & MEDS'], ['other', 'その他', 'OTHER']];
@@ -168,8 +168,10 @@ export function toggleMute(key, audio) {
 }
 
 /** In-raid help line using the current bindings. */
-export function hintHTML() {
+export function hintHTML(full = false) {
   const k = (a, txt) => (a in BIND && (BIND[a] || []).length ? `[${bindKey(a)}] ${txt}` : '');
+  const more = k('help', '操作一覧');
+  if (!full) return [k('inventory', 'インベントリ'), k('interact', '調べる'), k('map', 'マップ'), k('extracts', '脱出地点'), more].filter(Boolean).join('　');
   return [k('inventory', 'インベントリ'), k('extracts', '脱出地点'), k('interact', '調べる'), k('map', 'マップ'), k('melee', '近接武器'),
     k('med2', '自動回復'), (BIND.med1?.length ? `[${[bindKey('med1'), bindKey('med3'), bindKey('med4')].join('/')}] 医薬品` : ''), (BIND.med5?.length && BIND.med6?.length ? `[${bindKey('med5')}/${bindKey('med6')}] 強化・解除薬` : ''),
     k('prone', '伏せ'), k('light', 'ライト'), k('mode', '射撃モード'), k('inspect', '武器を眺める'), k('throw', '投擲'), k('nvg', '暗視')].filter(Boolean).join('　');

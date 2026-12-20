@@ -45,12 +45,12 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-scope-ret::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%,-50%);
   background: linear-gradient(#000, #000) center / 3px 100% no-repeat, linear-gradient(#000, #000) center / 100% 3px no-repeat; -webkit-mask: radial-gradient(circle, transparent 18%, #000 19%); mask: radial-gradient(circle, transparent 18%, #000 19%); }
 .h-compass { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 520px; height: 44px; }
-.h-timer { position: absolute; top: 16px; right: 22px; text-align: right; }
+.h-timer { position: absolute; top: 16px; right: 22px; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .h-timer-label { font-size: 10px; letter-spacing: 0.3em; color: #8f9285; }
 .h-timer-v { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
-.h-hirate { display: none; margin-top: 3px; padding: 1px 6px; font-size: 11px; font-weight: 700; color: #1a1206; background: linear-gradient(90deg, #f0782e, #e8323c); letter-spacing: 0.08em; animation: h-hirate 2.4s ease-in-out infinite; }
+.h-hirate { display: none; margin-top: 0; padding: 1px 6px; font-size: 11px; font-weight: 700; color: #1a1206; background: linear-gradient(90deg, #f0782e, #e8323c); letter-spacing: 0.08em; animation: h-hirate 2.4s ease-in-out infinite; }
 .h-hirate.on { display: inline-block; }
-.h-tier { display: none; margin-top: 3px; margin-left: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.h-tier { display: none; margin-top: 0; margin-left: 0; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
 .h-tier.on { display: inline-block; }
 .h-tier em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
 .h-tier-kimitsu { color: #f0e6ff; background: linear-gradient(90deg, #6a3aa8, #9b59d0); }
@@ -62,7 +62,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-ex-title { font-size: 11px; color: #d9a441; letter-spacing: 0.2em; margin-bottom: 4px; text-align: right; }
 .h-ex { display: flex; justify-content: space-between; gap: 18px; font-size: 14px; padding: 2px 0; }
 .h-ex em { font-style: normal; color: #8fbf5f; font-variant-numeric: tabular-nums; }
-.h-ex.closed { opacity: 0.5; } .h-ex.closed em { color: #c9483b; }
+.h-ex.closed { opacity: 0.45; font-size: 12px; padding: 0; } .h-ex.closed em { color: #c98a7e; font-size: 11px; }
 /* hip-fire spread crosshair (hud.js): 4 ticks at --r from the centre */
 .h-xh { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --r: 20px; }
 .h-xh i { position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.7); }
@@ -226,7 +226,6 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 /* ---------------- integration QA: key-hint line grew (inspect / throw / NVG) — keep it between health and weapon panels ---------------- */
 .h-hint { max-width: calc(100vw - 560px); white-space: normal; text-align: center; line-height: 1.6; }
 /* the time/weather row under RAID TIME made the timer taller: push the extract list below it */
-.h-timer:has(.h-wx) ~ .h-extracts { top: 86px; }
 
 /* ---------------- variable-magnification scopes (src/optics.js): readout + wider eyebox at low power ---------------- */
 .h-scope.gz-vz { /* radius comes from --vz-r (optics.js) */ }
