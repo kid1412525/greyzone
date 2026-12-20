@@ -259,6 +259,18 @@ export function shelfState(P, id) {
   };
 }
 
+/** Displayable items among `items` (bag contents included) that are not on display yet (n = 0) — selling asks first. → [shelfState] */
+export function unshelvedIn(P, items) {
+  const out = [], seen = new Set(), shelf = shelfRec(P);
+  const walk = (it) => {
+    if (!it) return;
+    if (!seen.has(it.id) && isDisplayable(it.id) && !((shelf[it.id]?.n | 0) > 0)) { seen.add(it.id); out.push(shelfState(P, it.id)); }
+    for (const x of it.grid?.items || []) walk(x);
+  };
+  for (const it of items || []) walk(it);
+  return out;
+}
+
 /** Every displayable item with its state, in room order (group → price high → name). Derived live from ITEMS. */
 export function shelfList(P) {
   const order = Object.fromEntries(SHELF_GROUPS.map((g, i) => [g.key, i]));

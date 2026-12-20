@@ -11,6 +11,7 @@ import { unsellable } from '../keycase.js';
 import { itemMatches, FILTERS } from '../stash-sort.js';
 import { def } from '../items.js';
 import { shownStashGrid } from './stash-tabs.js';
+import { unshelvedIn } from '../collection.js';   // コレクション未登録の品は確認に明記
 
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
 /** 1234 → 1.2k · 35000 → 35k · 1200000 → 1.2M */
@@ -84,9 +85,11 @@ async function bulkSell(ui) {
   const rows = list.map((it) => ({ it, o: offerOf(ui, it) }));
   const total = rows.reduce((a, r) => a + r.o.price, 0);
   const top = rows.slice().sort((a, b) => b.o.price - a.o.price).slice(0, 3).map((r) => `${def(r.it).short || def(r.it).name}${r.it.count > 1 ? '×' + r.it.count : ''} ₵${fmt(r.o.price)}`).join(' / ');
+  const un = unshelvedIn(ui.profile, list);
+  const unTxt = un.length ? `【注意】まだコレクションに飾っていない品を含みます：${un.slice(0, 4).map((st) => st.d.short || st.d.name).join('・')}${un.length > 4 ? ` ほか${un.length - 4}種` : ''}。` : '';
   const ok = await uiConfirm(`${catName(s.cat)} ${list.length}点 を売却します（合計 ₵ ${fmt(total)}）`, {
-    title: 'まとめて売却', titleEn: 'BULK SELL', ok: `売却 +₵ ${fmt(total)}`, danger: true,
-    sub: `${ui.sellTo && TRADER[ui.sellTo] ? TRADER[ui.sellTo].short + 'に売却' : '各アイテム最高値の商人に売却'}。主な品: ${top}。この操作は取り消せません。`,
+    title: un.length ? 'まとめて売却 — コレクション未登録あり' : 'まとめて売却', titleEn: 'BULK SELL', ok: `売却 +₵ ${fmt(total)}`, danger: true,
+    sub: `${unTxt}${ui.sellTo && TRADER[ui.sellTo] ? TRADER[ui.sellTo].short + 'に売却' : '各アイテム最高値の商人に売却'}。主な品: ${top}。この操作は取り消せません。`,
   });
   if (!ok) return;
   const g = shownStashGrid(ui), per = {};
