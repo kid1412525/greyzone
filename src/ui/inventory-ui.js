@@ -11,7 +11,7 @@ import { Grid, newItem, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAcc
 import { itemIcon, slotGlyph } from './icons.js';
 import { keyOpensText } from '../keys.js';
 import { collectTipRow } from './collect-tip.js';   // コレクション品 row
-import { isDisplayable, shelfState, shelfItemCheck, shelfDepositItem, unshelvedIn } from '../collection.js';   // 「コレクションに飾る」
+import { isDisplayable, shelfState, shelfItemCheck, shelfDepositItem, sellWarnIn } from '../collection.js';   // 「コレクションに飾る」
 import { meleeSkinStripHTML, handleMeleeSkinClick } from './melee-skins-ui.js';
 import { openEquipPick, closeEquipPick } from './equip-pick.js';
 import { Gunsmith } from './gunsmith.js';
@@ -1891,18 +1891,27 @@ export class InventoryUI {
     if (handled) this.refresh();
   }
 
-  /** Selling something that can go on display but is not displayed yet (コレクション未登録) asks first. Resolves true to go on. */
+  /** Selling something not in the アイテム図鑑 yet, or displayable but not on display yet (コレクション未登録), asks first. Resolves true to go on. */
   async confirmCollection(items, price) {
-    const L = unshelvedIn(this.profile, items);
-    if (!L.length) return true;
-    const nm = (st) => st.d.short || st.d.name;
-    const msg = L.length === 1 && items.length === 1 && items[0].id === L[0].id
-      ? `「${L[0].d.name}」はまだコレクションに飾っていません。売却しますか？`
-      : `まだコレクションに飾っていない品が含まれています（${L.slice(0, 4).map(nm).join('・')}${L.length > 4 ? ` ほか${L.length - 4}種` : ''}）。売却しますか？`;
-    return uiConfirm(msg, {
-      title: 'コレクション未登録', titleEn: 'NOT IN COLLECTION', ok: `売却 +₵ ${fmt(price)}`, danger: true,
-      sub: 'コレクションルームの展示棚に飾れる品です。飾るには倉庫に残しておく必要があります（最初の1個はレイドで持ち帰った物）。',
-    });
+    const W = sellWarnIn(this.profile, items);
+    if (!W.any) return true;
+    const nm = (d) => d.short || d.name;
+    const list = (L) => `${L.slice(0, 4).map((x) => nm(x.d)).join('・')}${L.length > 4 ? ` ほか${L.length - 4}種` : ''}`;
+    let msg;
+    if (items.length === 1 && !items[0].grid?.items?.length) {
+      const d = def(items[0]), inDex = W.dex.length > 0, inShelf = W.shelf.length > 0;
+      msg = `「${d.name}」は${inDex && inShelf ? 'アイテム図鑑に未登録で、コレクションにも飾っていません' : inDex ? 'まだアイテム図鑑に登録されていません' : 'まだコレクションに飾っていません'}。売却しますか？`;
+    } else {
+      const parts = [];
+      if (W.dex.length) parts.push(`図鑑に未登録の品（${list(W.dex)}）`);
+      if (W.shelf.length) parts.push(`まだ飾っていない品（${list(W.shelf)}）`);
+      msg = `${parts.join('と')}が含まれています。売却しますか？`;
+    }
+    const sub = [
+      W.dex.length ? 'アイテム図鑑には、レイドで見つけて持ち帰った品が登録されます（買った物・報酬は未登録のまま）。' : '',
+      W.shelf.length ? 'コレクションルームの展示棚に飾れる品です。飾るには倉庫に残しておく必要があります（最初の1個はレイドで持ち帰った物）。' : '',
+    ].filter(Boolean).join(' ');
+    return uiConfirm(msg, { title: 'コレクション未登録', titleEn: 'NOT IN COLLECTION', ok: `売却 +₵ ${fmt(price)}`, danger: true, sub });
   }
 
   async sellItem(it, tid = null, asked = false) {
@@ -2152,14 +2161,14 @@ export class InventoryUI {
     if (this.selHas(it) && this.selItems().length > 1) {
       const items = this.selItems();
       const total = items.reduce((t, x) => t + (unsellable(x) ? 0 : sellOffer(noLoad(x), this.profile, this.sellTo).price), 0);
-      if (unshelvedIn(this.profile, items).length) { if (!(await this.confirmCollection(items, total))) return; }   // コレクション未登録 asks instead of the price check
+      if (sellWarnIn(this.profile, items).any) { if (!(await this.confirmCollection(items, total))) return; }   // コレクション未登録 asks instead of the price check
       else if (total >= 100000 && !(await uiConfirm(`選択中の ${items.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` }))) return;
       if (this._open) this.sellMany(items, true);
       return;
     }
     if (unsellable(it)) { this.sellItem(it); return; }   // shows why it can't be sold
     const so = sellOffer(noLoad(it), this.profile, this.sellTo);
-    if (unshelvedIn(this.profile, [it]).length) { if (!(await this.confirmCollection([it], so.price))) return; }
+    if (sellWarnIn(this.profile, [it]).any) { if (!(await this.confirmCollection([it], so.price))) return; }
     else if (so.price >= 100000 && !(await uiConfirm(`「${def(it).name}」を${TRADER[so.tid].short}に売却しますか？`, { title: '売却', titleEn: 'SELL', ok: `売却 +₵ ${fmt(so.price)}` }))) return;
     if (this._open && this.locate(it)) this.sellItem(it, null, true);
   }
@@ -2283,7 +2292,7 @@ export class InventoryUI {
     const total = sellable.reduce((s, it) => s + sellOffer(noLoad(it), this.profile, this.sellTo).price, 0);
     const entries = [
       { jp: `まとめて移動（${items.length}点）`, en: 'MOVE ALL · F', fn: () => this.quickMoveSel() },
-      ...(this.mode === 'stash' ? [{ jp: `まとめて売却（${sellable.length}点）`, en: 'SELL ALL', fn: async () => { if (unshelvedIn(this.profile, sellable).length ? await this.confirmCollection(sellable, total) : await uiConfirm(`選択中の ${sellable.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` })) this.sellMany(sellable, true); }, disabled: !sellable.length, value: `₵ ${fmt(total)}` }] : []),
+      ...(this.mode === 'stash' ? [{ jp: `まとめて売却（${sellable.length}点）`, en: 'SELL ALL', fn: async () => { if (sellWarnIn(this.profile, sellable).any ? await this.confirmCollection(sellable, total) : await uiConfirm(`選択中の ${sellable.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` })) this.sellMany(sellable, true); }, disabled: !sellable.length, value: `₵ ${fmt(total)}` }] : []),
       ...(this.mode === 'raid' && this.opts.onDrop ? [{ jp: `まとめて地面に捨てる（${items.length}点）`, en: 'DROP ALL', fn: () => this.dropItems(items), danger: true }] : []),
       { jp: '選択解除', en: 'CLEAR · Esc', fn: () => this.clearSel() },
     ];
