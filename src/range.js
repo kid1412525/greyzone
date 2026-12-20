@@ -31,8 +31,8 @@ const DUMMIES = [
 ];
 const ARMOR = [
   { label: 'なし', armor: null, helmet: null },
-  { label: 'クラス3（番犬・防弾ヘルメット）', armor: 'ar_patrol', helmet: 'hm_ball' },
-  { label: 'クラス5（重装甲・重装ヘルメット）', armor: 'ar_heavy', helmet: 'hm_heavy' },
+  { label: 'Lv3（番犬・防弾ヘルメット）', armor: 'ar_patrol', helmet: 'hm_ball' },
+  { label: 'Lv4（重装甲・重装ヘルメット）', armor: 'ar_heavy', helmet: 'hm_heavy' },
 ];
 
 // ------------------------------------------------------------ build

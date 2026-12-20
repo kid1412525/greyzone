@@ -1,10 +1,10 @@
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
-import { rateWeight } from './high-rate.js';
+import { rateWeight, raidTier } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
-import { Health, PART_LABEL } from './combat.js';
+import { Health, PART_LABEL, ammoLv } from './combat.js';
 import { newItem, Grid, generateLoot } from './inventory.js';
 import { clamp, damp, dampAngle, wrapAngle, rand, pick, lerp } from './utils.js';
 import { smokeBlocksLOS } from './throwables.js';
@@ -48,6 +48,23 @@ const altAmmo = (cal, base, pmc) => {
     .map((k) => [k, ITEMS[k].botW ?? 1.5]);
   return pool.length ? wpick(pool) : null;
 };
+
+/** 機密 / 極秘: enemies load ammo one level higher within the same caliber (capped at the caliber's best). Idempotent. */
+const _upCache = {};
+export function upgradeBotAmmo(bot, tier = raidTier()) {
+  if (tier !== 'kimitsu' && tier !== 'gokuhi') return;
+  const w = bot.weapon; if (!w?.ammoType || bot._ammoUp) return;
+  bot._ammoUp = true;
+  const cur = w.ammoType;
+  if (!(cur in _upCache)) {
+    const cal = ITEMS[cur].caliber, lv = ammoLv(cur);
+    const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) > lv);
+    const next = pool.length ? Math.min(...pool.map(ammoLv)) : 0;
+    _upCache[cur] = next ? pool.filter((k) => ammoLv(k) === next) : null;
+  }
+  const c = _upCache[cur];
+  if (c) w.ammoType = pick(c);
+}
 
 // ---------------------------------------------------------------- model
 const MAT_CACHE = new Map();
@@ -139,6 +156,7 @@ export class Bot {
       const alt = altAmmo(wd.caliber, this.weapon.ammoType, this.faction === 'pmc');
       if (alt) this.weapon.ammoType = alt;
     }
+    upgradeBotAmmo(this);   // 機密 / 極秘: +1 ammo level
     this.wdef = wd;
     const aid = wpick(this.K.armor), hid = wpick(this.K.helmet);
     this.armor = aid ? newItem(aid, { dur: Math.round(ITEMS[aid].maxDur * rand(0.6, 1)) }) : null;

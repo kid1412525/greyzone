@@ -75,6 +75,8 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-hit::before, .h-hit::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background: #fff; transform: rotate(45deg); -webkit-mask: linear-gradient(#000 35%, transparent 35% 65%, #000 65%); mask: linear-gradient(#000 35%, transparent 35% 65%, #000 65%); }
 .h-hit::after { transform: rotate(-45deg); }
 .h-hit.armor::before, .h-hit.armor::after { background: #8fc4ff; }
+.h-hit.block::before, .h-hit.block::after { background: #8a97a6; }   /* fully stopped by armor (level-based armor) */
+.h-hit.part::before, .h-hit.part::after { background: #cfe0f2; opacity: .7; }   /* same-level: partial */
 .h-dmg { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .h-dmg-arc { position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; border-radius: 50%; border-top: 5px solid rgba(220,40,30,0.85); -webkit-mask: linear-gradient(90deg, transparent 30%, #000 45% 55%, transparent 70%); mask: linear-gradient(90deg, transparent 30%, #000 45% 55%, transparent 70%); filter: drop-shadow(0 0 6px rgba(255,0,0,0.6)); }
 .h-prompt { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); font-size: 16px; opacity: 0; transition: opacity 0.15s; white-space: nowrap; background: rgba(0,0,0,0.35); padding: 4px 12px; }

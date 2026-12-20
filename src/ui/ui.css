@@ -2274,3 +2274,5 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-braid-n-kimitsu { color: #c49bf0 !important; } .gz-braid-n-gokuhi { color: #f06a52 !important; }
 .h-braid-t { font-size: 10px; padding: 0 5px; margin-left: 4px; border: 1px solid currentColor; }
 .h-braid-t-normal { color: #aaa; } .h-braid-t-kimitsu { color: #c49bf0; } .h-braid-t-gokuhi { color: #f06a52; }
+/* armor / helmet level badge (level-based armor: Lv = rarity tier + 1) */
+.gz-iarm-lv { color: var(--rar, #cfd6c8); border-color: var(--rar, rgba(255,255,255,.25)); }

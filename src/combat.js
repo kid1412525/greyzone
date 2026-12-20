@@ -96,33 +96,43 @@ export class Health {
   }
 }
 
+const _lv = {};
+/** Ammo level 1–5 (rarity tier + 1); cached per id. */
+export function ammoLv(id) { return _lv[id] ??= rarityOf(id) + 1; }
+/** Armor / helmet / armored-rig level 1–6 (rarity tier + 1); cached per id. */
+export function armorLv(id) { return _lv['a' + id] ??= rarityOf(id) + 1; }
+/** Level of an inline melee/explosive profile {dmg, pen, lv?}. */
+export function profileLv(a) { return a.lv ?? (a.pen < 20 ? 1 : a.pen < 30 ? 2 : a.pen < 40 ? 3 : a.pen < 55 ? 4 : 5); }
+
 /**
- * Resolve a bullet hitting `part` of someone wearing armor/helmet instances.
- * Returns { dmg, protectedBy: 'armor'|'helmet'|null, penetrated, bleed }
+ * Level-based armor model. ammo Lv > armor Lv → full damage; equal → 25–50% (rises as the armor wears);
+ * lower → fully blocked until the armor breaks (dur 0 = no protection).
+ * Armor wear = ammo dmg × 0.35 × M (M by level gap d = armorLv − ammoLv: ≤1 → 1, 2 → 0.55, ≥3 → 0.15).
+ * ammoId = ammo item id, or an inline { dmg, pen, lv?, bleed? } profile (melee / explosives).
+ * Returns { dmg, protectedBy: 'armor'|'helmet'|null, penetrated, blocked, partial, bleed }
  */
-/** ammoId = ammo item id, or an inline { dmg, pen, bleed? } profile (melee). */
 export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1) {
-  const a = typeof ammoId === 'string' ? ITEMS[ammoId] : ammoId;
-  let dmg = a.dmg * dmgScale;
+  const isId = typeof ammoId === 'string';
+  const a = isId ? ITEMS[ammoId] : ammoId;
+  const base = a.dmg * dmgScale;
   let prot = null;
   if ((part === 'thorax' || part === 'stomach') && armor && armor.dur > 0) prot = armor;
   else if ((part === 'armL' || part === 'armR') && armor && armor.dur > 0 && armorCoversArms(armor) && Math.random() < 0.85) prot = armor;   // purple+ armor: arm plates / sleeves (85% coverage)
   // helmet coverage: class 1 85% … class 4 100%
   else if (part === 'head' && helmet && helmet.dur > 0 && Math.random() < Math.min(1, 0.8 + ITEMS[helmet.id].armorClass * 0.05)) prot = helmet;
-  let penetrated = true;
+  let mul = 1, blocked = false, partial = false;
   if (prot) {
     const d = ITEMS[prot.id];
-    const eff = d.armorClass * 10 * (0.45 + 0.55 * (prot.dur / d.maxDur));
-    const chance = clamp(0.5 + (a.pen - eff) / 14, 0.03, 0.97);
-    penetrated = Math.random() < chance;
-    const wear = Math.max(0.6, (a.pen / 40) * (a.dmg / 10) * (penetrated ? 0.9 : 0.6));
-    prot.dur = Math.max(0, prot.dur - wear);
-    // a penetrating round still loses a lot of energy in a helmet (class 1 −40% … class 4 −70%), body armour −3%/class
-    const passMul = part === 'head' ? 0.7 - d.armorClass * 0.1 : 1 - d.armorClass * 0.03;
-    dmg = penetrated ? dmg * passMul : dmg * (a.pellets ? 0.32 : 0.16) + (a.pellets ? 0 : 2);   // stopped buckshot still hits hard (blunt trauma, 8 pellets stack)
+    const al = isId ? ammoLv(ammoId) : profileLv(a), rl = armorLv(prot.id);
+    if (al > rl) mul = 1;
+    else if (al === rl) { mul = 0.25 + 0.25 * (1 - prot.dur / d.maxDur); partial = true; }
+    else { mul = 0; blocked = true; }
+    const gap = rl - al, M = gap <= 1 ? 1 : gap === 2 ? 0.55 : 0.15;
+    prot.dur = Math.max(0, prot.dur - base * 0.35 * M);
   }
-  const bleed = penetrated && dmg > 18 && Math.random() < (a.bleed ?? 0.32);
-  return { dmg, protectedBy: prot ? (part === 'head' ? 'helmet' : 'armor') : null, penetrated, bleed };
+  const dmg = base * mul;
+  const bleed = dmg > 0 && dmg > 18 && Math.random() < (a.bleed ?? 0.32);
+  return { dmg, protectedBy: prot ? (part === 'head' ? 'helmet' : 'armor') : null, penetrated: mul > 0, blocked, partial, bleed };
 }
 
 /** Body armor of purple (極希少) rarity or better also protects the arms. */

@@ -5,6 +5,7 @@
 import { ROSTER, ROSTER_ORDER, TIER_LABEL, MAX_HIRE, hiredList, setHired, hireCost } from '../squad.js';
 import { KINDS } from '../bots.js';
 import { ITEMS } from '../items.js';
+import { rarityOf } from '../rarity.js';
 import { playerLevel } from '../progress.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('ja-JP');
@@ -12,7 +13,7 @@ const gearLine = (id) => {
   const K = KINDS['ally_' + id];
   const w = K.weapons.map(([w]) => ITEMS[w]?.short).filter(Boolean).slice(0, 2).join(' / ');
   const a = ITEMS[K.armor[0][0]], h = ITEMS[K.helmet[0][0]];
-  return `${w}${a ? ` ・ 防弾${a.armorClass}級` : ''}${h ? ` ・ 頭${h.armorClass}級` : ''}`;
+  return `${w}${a ? ` ・ 防弾Lv${rarityOf(a) + 1}` : ''}${h ? ` ・ 頭Lv${rarityOf(h) + 1}` : ''}`;
 };
 
 function html(game) {

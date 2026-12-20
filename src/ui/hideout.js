@@ -2,7 +2,7 @@
 // GREYZONE — hideout (main menu): loadout, trader, record,
 // settings, deploy and post-raid result screen.
 // ============================================================
-import { rarityColor } from '../rarity.js';
+import { rarityColor, rarityOf } from '../rarity.js';
 import './ui.css';
 import './hideout-polish.css';
 import { ITEMS, CALIBERS, def } from '../items.js';
@@ -64,10 +64,10 @@ export function keyStats(d) {
   switch (d.type) {
     case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/')].join(' · ');
     case 'melee': return [s('SLASH', d.slash[0]), s(d.chop ? 'CHOP' : 'STAB', `${d.stab[0]}/${d.stab[1]}`), s('SPD', `${Math.round((d.spd || 1) * 100)}%`), s('REACH', `${(1.9 + (d.reach || 0)).toFixed(1)}m`)].join(' · ');
-    case 'ammo': return [s('DMG', d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
-    case 'armor': case 'helmet': return [s('CLASS', d.armorClass), s('DUR', d.maxDur), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : (d.type === 'helmet' ? 'HEADWEAR' : 'BODY')].join(' · ');
+    case 'ammo': return [s('DMG', d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg), s('LV', 'Lv' + (rarityOf(d) + 1)), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
+    case 'armor': case 'helmet': return [s('LV', 'Lv' + (rarityOf(d) + 1)), s('DUR', d.maxDur), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : (d.type === 'helmet' ? 'HEADWEAR' : 'BODY')].join(' · ');
     case 'mod': return [s('SLOT', { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' }[d.slot]), d.ergo ? s('操作速度', `${d.ergo > 0 ? '+' : ''}${d.ergo}`) : '', d.hip ? s('HIP', `${Math.round((d.hip - 1) * 100)}%`) : '', d.light ? 'ライト' : '', d.laser ? 'レーザー' : '', d.recoil ? s('RECOIL', `${Math.round((d.recoil - 1) * 100)}%`) : '', d.magAdd ? s('MAG', `+${d.magAdd}`) : '', d.adsZoom ? s('ZOOM', `${(d.scope ? d.adsZoom * 1.6 : d.adsZoom).toFixed(1)}x`) : '', d.suppressed ? '消音' : ''].filter(Boolean).join(' · ');
-    case 'rig': return [d.pouches ? s('POUCH', `${d.pouches.length}`) : s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.pouches ? d.pouches.reduce((n, q) => n + q[2] * q[3], 0) : d.gw * d.gh}マス`), d.armorClass ? s('CLASS', d.armorClass) : 'RIG', d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
+    case 'rig': return [d.pouches ? s('POUCH', `${d.pouches.length}`) : s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.pouches ? d.pouches.reduce((n, q) => n + q[2] * q[3], 0) : d.gw * d.gh}マス`), d.armorClass ? s('LV', 'Lv' + (rarityOf(d) + 1)) : 'RIG', d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
     case 'backpack': return [s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.gw * d.gh}マス`), s('SIZE', `${d.w}×${d.h}`), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
     case 'throwable': return { frag: [s('BLAST', d.blast), s('RADIUS', `${d.blastR}m`), s('FUSE', `${d.fuse}s`)], smoke: [s('SMOKE', `${d.smokeDur}s`), s('RADIUS', `${d.smokeR}m`), '視線遮断'], flash: [s('BLIND', '〜5s'), s('RADIUS', `${d.flashR}m`), s('FUSE', `${d.fuse}s`)], knife: [s('DMG', d.dmg), s('PEN', d.pen), s('STACK', d.stack), '回収可'] }[d.kind].join(' · ');
     case 'case': return [s('SLOTS', `${d.gw * d.gh}枠`), s('SIZE', `${d.w}×${d.h}`), '鍵・カードは1枠'].join(' · ');

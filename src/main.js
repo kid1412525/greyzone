@@ -620,15 +620,17 @@ class Game {
       const e = hit.ent;
       const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT));   // damage falloff with distance
       if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
-      if (res.protectedBy && !res.penetrated) {
+      if (res.protectedBy && res.blocked) {
         this.effects.armorSpark(end);
         if (e !== P) this.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : 'impact_armor', { pos: end });
+        if (shooter === P && e !== P) this.audio.sfx('impact_block', { pos: end, volume: 0.55 });   // fully stopped: metallic clank
       } else {
+        if (res.protectedBy && res.partial) { this.effects.armorSpark(end); if (e !== P) this.audio.sfx('impact_armor', { pos: end, volume: 0.5 }); }   // same level: partly through
         this.effects.blood(end, dir, hit.part === 'head' ? 1.5 : 1);
         if (e !== P) this.audio.sfx('impact_flesh', { pos: end, volume: shooter === P ? 1 : 0.6 });
       }
       e.hurt(hit.part, res, shooter.pos, shooter);
-      if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated);
+      if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
       this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx);

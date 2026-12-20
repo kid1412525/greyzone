@@ -632,6 +632,14 @@ const SFX = {
       v.ring(t, 1500 * p, [1, 1.73, 2.9], 0.06, 0.16);
     },
   },
+  impact_block: {   // round fully stopped by armor of a higher level: bright metallic clank + short ricochet whine
+    prio: 3, reverb: 0.1, gain: 0.7, vary: 0.1, ref: 3,
+    fn(v, t, p) {
+      v.click(t, 3600 * p, 0.4, 0.005);
+      v.ring(t, 2300 * p, [1, 2.4, 3.9], 0.05, 0.22);
+      v.tone(t + 0.01, { f: 2800 * p, f2: 1500, a: 0.001, d: 0.11, g: 0.12 });
+    },
+  },
   impact_helmet: {
     prio: 3, reverb: 0.12, gain: 0.8, vary: 0.06, ref: 3,
     fn(v, t, p) {

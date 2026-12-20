@@ -4,7 +4,7 @@ import { ITEMS, def } from '../items.js';
 import { newItem, slotAccepts, SLOT_LABEL } from '../inventory.js';
 import { itemIcon } from './icons.js';
 import { playerLevel } from '../progress.js';
-import { rarityTagHTML } from '../rarity.js';
+import { rarityOf, rarityTagHTML } from '../rarity.js';
 import { wstats, modCount } from '../mods.js';
 import { stats5 } from '../weapon-stats.js';   // five player-facing weapon stats
 import { toast } from './inventory-ui.js';
@@ -30,10 +30,10 @@ function statLine(d, it) {
       break;
     }
     case 'armor': case 'helmet':
-      s.push(`クラス ${d.armorClass ?? '—'}`, `耐久 ${it ? `${Math.round(it.dur ?? d.maxDur)}/${it.cap ?? d.maxDur}` : (d.maxDur ?? '—')}`, spd(d.speed));
+      s.push(`Lv${rarityOf(d) + 1}`, `耐久 ${it ? `${Math.round(it.dur ?? d.maxDur)}/${it.cap ?? d.maxDur}` : (d.maxDur ?? '—')}`, spd(d.speed));
       break;
     case 'rig': case 'backpack':
-      s.push(d.armorClass ? `防弾リグ C${d.armorClass}（アーマー未装着時に胸・腹を防護）` : '', d.pouches ? `容量 ${d.pouches.reduce((n, q) => n + q[2] * q[3], 0)}マス（${d.pouches.length}ポーチ）` : `容量 ${d.gw}×${d.gh}`, spd(d.speed));
+      s.push(d.armorClass ? `防弾リグ Lv${rarityOf(d) + 1}（アーマー未装着時に胸・腹を防護）` : '', d.pouches ? `容量 ${d.pouches.reduce((n, q) => n + q[2] * q[3], 0)}マス（${d.pouches.length}ポーチ）` : `容量 ${d.gw}×${d.gh}`, spd(d.speed));
       if (it?.grid?.items?.length) s.push(`中身 ${it.grid.items.length}点`);
       break;
   }

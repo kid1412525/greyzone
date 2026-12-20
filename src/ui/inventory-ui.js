@@ -140,10 +140,12 @@ export function itemInnerHTML(it, { rot = it.rot } = {}) {
 }
 
 /** Armor class chip: prominent "防弾 N" shield for armored rigs, a small class tag for body armor / helmets. */
+const lvChip = (d) => `<i class="gz-pk-lv" style="--rar:${rarityColor(d)}">Lv${rarityOf(d) + 1}</i> <small>格上の弾は貫通・同Lvは一部貫通・格下の弾は防具を壊すまで無効</small>`;
 export function armorChipHTML(d) {
   if (!d.armorClass) return '';
-  if (d.type === 'rig') return `<div class="gz-iarm gz-iarm-rig" title="防弾リグ：ボディアーマー未装着時に胸部・腹部を防護"><i>防弾</i>${d.armorClass}</div>`;
-  if (d.type === 'armor' || d.type === 'helmet') return `<div class="gz-iarm">C${d.armorClass}</div>`;
+  const lv = rarityOf(d) + 1;
+  if (d.type === 'rig') return `<div class="gz-iarm gz-iarm-rig" title="防弾リグ：ボディアーマー未装着時に胸部・腹部を防護"><i>防弾</i>Lv${lv}</div>`;
+  if (d.type === 'armor' || d.type === 'helmet') return `<div class="gz-iarm gz-iarm-lv" style="--rar:${rarityColor(d)}">Lv${lv}</div>`;
   return '';
 }
 
@@ -176,12 +178,12 @@ export function tooltipHTML(it, { sell = false } = {}) {
     case 'ammo':
       R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
       R('ダメージ', 'DAMAGE', d.pellets ? `${d.dmg} × ${d.pellets}` : d.dmg);
-      R('貫通力', 'PENETRATION', d.pen);
+      R('弾Lv', 'AMMO LEVEL', `<i class="gz-pk-lv" style="--rar:${rarityColor(d)}">Lv${rarityOf(d) + 1}</i> <small>Lv${rarityOf(d) + 1} 弾: Lv${rarityOf(d)}以下の防具を貫通</small>`);
       if (d.tag) R('特性', 'TRAIT', esc(d.tag), 'gz-hi');
       R('数量', 'QUANTITY', `${fmt(it.count)} / ${fmt(d.stack)}`);
       break;
     case 'armor': case 'helmet':
-      R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
+      R('防具Lv', 'ARMOR LEVEL', lvChip(d));
       R('防護部位', 'COVERAGE', d.type === 'helmet' ? '頭部' : armorCoversArms(d) ? '胸部・腹部・<b>両腕</b>' : '胸部・腹部', armorCoversArms(d) ? 'gz-hi' : '');
       R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${capOf(it)}${capOf(it) < d.maxDur ? ` <small>(新品 ${d.maxDur})</small>` : ''}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
       if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
@@ -201,7 +203,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('内容物', 'CONTENTS', `${it.grid?.items.length || 0} 点`);
       if (d.armorClass) {
         R('防護範囲', 'COVERAGE', '胸部・腹部 <small>(ボディアーマー未装着時のみ)</small>', 'gz-hi');
-        R('防護クラス', 'CLASS', `${pips(d.armorClass)} ${d.armorClass}`);
+        R('防具Lv', 'ARMOR LEVEL', lvChip(d));
         R('耐久度', 'DURABILITY', `${Math.round(it.dur)} / ${capOf(it)}${capOf(it) < d.maxDur ? ` <small>(新品 ${d.maxDur})</small>` : ''}`, it.dur / d.maxDur < 0.4 ? 'gz-bad' : '');
         if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}% <small>(アーマー未装着時)</small>`, 'gz-bad');
       }
@@ -794,8 +796,8 @@ export class InventoryUI {
     if (!rd?.armorClass) return '';
     if (slot === 'rig') return eq.armor
       ? '<div class="gz-arm-note gz-off" title="ボディアーマーを着ている間、リグの装甲は働かない">装甲 無効<em>アーマー優先</em></div>'
-      : `<div class="gz-arm-note gz-on">防弾 C${rd.armorClass}<em>胸・腹を防護中</em></div>`;
-    if (slot === 'armor' && !eq.armor) return `<div class="gz-arm-note gz-on">リグが防護中<em>C${rd.armorClass}</em></div>`;
+      : `<div class="gz-arm-note gz-on">防弾 Lv${rarityOf(rd) + 1}<em>胸・腹を防護中</em></div>`;
+    if (slot === 'armor' && !eq.armor) return `<div class="gz-arm-note gz-on">リグが防護中<em>Lv${rarityOf(rd) + 1}</em></div>`;
     return '';
   }
 

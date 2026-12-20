@@ -126,9 +126,9 @@ export class HUD {
     { const am = ITEMS[it.ammoType]; const h = `${MODE[it.mode || d.modes[0]]} · ${am ? `<span class="h-lvname" style="--lv:${tierColor(it.ammoType)}"><i class="h-lvchip">Lv${ammoLv(it.ammoType)}</i>${am.short || am.name}</span>` : ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`; if (h !== this._wmodeH) { this._wmodeH = h; this.el.wmode.innerHTML = h; }; }   // ammo name in its level colour
   }
 
-  hitMarker(pen) {
+  hitMarker(pen, kind) {   // kind: 'block' (fully stopped, grey) | 'part' (same-level armor, dimmer)
     const h = this.el.hit;
-    h.className = 'h-hit' + (pen ? '' : ' armor');
+    h.className = 'h-hit' + (kind === 'block' ? ' block' : kind === 'part' ? ' part' : pen ? '' : ' armor');
     h.style.transition = 'none'; h.style.opacity = 1;
     requestAnimationFrame(() => { h.style.transition = 'opacity 0.35s'; h.style.opacity = 0; });
   }
