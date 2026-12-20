@@ -10,6 +10,7 @@ import { clamp, damp, dampAngle, wrapAngle, rand, pick, lerp } from './utils.js'
 import { smokeBlocksLOS } from './throwables.js';
 import { coverCandidates } from './cover.js';
 import { bountyOnPopulate } from './bounty.js';   // 傭兵の賞金首 (named bounty target)
+import { RaiderDirector, debugRaiders } from './bot-raider.js';   // 漁り屋の傭兵 (state 'raid')
 import { scavNeutral, scavProvoke } from './scav.js';   // scavenger raid mode: neutral drifters
 
 // faction: scav = drifters + boss + guards ; pmc = mercenaries
@@ -288,7 +289,7 @@ export class Bot {
     this.lastSeenT = this.mgr.game.time - 3;
     if (src && src.alive) this.target = src;
     this.awareness = Math.max(this.awareness, 0.6);
-    if (this.state === 'patrol' || this.state === 'idle') {
+    if (this.state === 'patrol' || this.state === 'idle' || this.state === 'raid') {
       this.setState('alert');
       this.shout();
     } else if (this.state === 'search') this.setState('alert');
@@ -478,6 +479,7 @@ export class Bot {
     if (this.visible) this.focus = Math.min(1, this.focus + dt * 0.7); else this.focus = Math.max(0, this.focus - dt * 0.5);
 
     // state machine
+    if (this.ctl?.raider && !this.ctl.retired && (this.state === 'patrol' || this.state === 'idle')) this.setState('raid');   // 漁り屋: rummage instead of patrolling (src/bot-raider.js)
     let speed = 0, faceTarget = null;
     const tgt = this.visible && this.lastSeen ? this.lastSeen : null;
     switch (this.state) {
@@ -630,7 +632,7 @@ export class Bot {
     this.vel.y -= 13 * dt;
     const res = g.phys.moveCharacter(this.pos, this.vel, dt, this.radius, 1.75 - this.crouch * 0.5);
     if (res.grounded) this.vel.y = 0;
-    this.crouch = damp(this.crouch, this.wantCrouch && (this.state === 'combat' || this.state === 'cover') ? 1 : 0, 6, dt);
+    this.crouch = damp(this.crouch, this.wantCrouch && (this.state === 'combat' || this.state === 'cover' || this.state === 'raid') ? 1 : 0, 6, dt);
     if (faceTarget) {
       const a = Math.atan2(faceTarget.x - this.pos.x, faceTarget.z - this.pos.z);
       this.yaw = dampAngle(this.yaw, a, this.state === 'combat' ? 7 : 4, dt);
@@ -669,7 +671,7 @@ export class Bot {
     m.legs[1].shin.rotation.x = Math.max(0, -sw) * 0.9 + cr * 0.9;
     m.torso.rotation.x = cr * 0.25;
     this.recoilK = damp(this.recoilK || 0, 0, 14, dt);
-    m.arms.rotation.x = -this.aimPitch - this.recoilK * 0.12 - cr * 0.25 + (this.state === 'patrol' || this.state === 'idle' ? 0.5 : 0);
+    m.arms.rotation.x = -this.aimPitch - this.recoilK * 0.12 - cr * 0.25 + (this.state === 'patrol' || this.state === 'idle' || this.state === 'raid' ? 0.5 : 0);
     m.head.rotation.x = -this.aimPitch * 0.6;
     if (this.hurtT > 0) m.torso.rotation.z = Math.sin(this.hurtT * 30) * 0.06; else m.torso.rotation.z = 0;
   }
@@ -705,7 +707,10 @@ export class Bots {
     game.scene.add(this.group);
     this.bots = [];
     this.waveT = 0;
+    this.raiders = new RaiderDirector(this);
   }
+
+  debugRaiders() { return debugRaiders(this); }
 
   clear() { for (const b of this.bots) b.dispose(); this.bots = []; }
 
@@ -739,6 +744,7 @@ export class Bots {
     const mp = world.playerSpawns.filter((p) => far(p, 120));
     const m = pick(mp.length ? mp : world.pois.filter((p) => far(p, 90)));
     if (m) { this.spawn('mercenary', m.x, m.z); this.spawn('mercenary', m.x + 2, m.z + 1.5); }
+    this.raiders.onPopulate(this.bots);   // one of the pair rummages; 2 more drop in later (src/bot-raider.js)
     try { bountyOnPopulate(this, world, playerSpawn, upgradeBotAmmo); } catch (e) { console.warn('[bounty]', e); }   // 賞金首 (src/bounty.js)
   }
 
@@ -754,6 +760,7 @@ export class Bots {
   /** Ray vs all bots (alive only). Returns {t, part, bot} */
   update(dt) {
     for (const b of this.bots) b.update(dt);
+    this.raiders.update(dt);
     // scav waves: occasional new drifters spawn far from the player
     this.waveT += dt;
     if (this.waveT > 150 && this.alive.length < 14) {
