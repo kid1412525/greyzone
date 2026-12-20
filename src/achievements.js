@@ -45,6 +45,7 @@ const V = {
   wops: (p) => p.stats?.wops?.clears | 0,   // 特殊作戦 clears (src/weekly-ops.js)
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
+  picks: (p) => st(p).picks || 0,   // ピッキング成功回数 (src/lockpick.js)
   bounty: (p) => st(p).bounties || 0,   // 賞金首 kills (src/bounty.js)
   decor: (p) => (Array.isArray(p.decor?.owned) ? p.decor.owned.filter((id) => DECOR_BY_ID[id]).length : 0),   // 模様替え owned (src/hideout-decor.js)
   survived: (p, g) => Math.max(st(p).survived || 0, g.s.extracts),
@@ -125,6 +126,11 @@ const BASE = [
   A('bnty2', 'combat', 2, '首狩り屋', 'HEAD COLLECTOR', '傭兵の賞金首を通算 5 人倒す', 'bounty', 5, { title: ['首狩り屋', 'HEAD COLLECTOR'] }),
   A('bnty3', 'combat', 3, '札付き殺し', 'WANTED KILLER', '傭兵の賞金首を通算 20 人倒す', 'bounty', 20, { title: ['札付き殺し', 'WANTED KILLER'] }),
   A('bnty4', 'combat', 4, '首の相場師', 'BOUNTY BARON', '傭兵の賞金首を通算 50 人倒す', 'bounty', 50, { title: ['首の相場師', 'BOUNTY BARON'] }),
+  // ピッキング (src/lockpick.js)
+  A('pick1', 'explore', 1, '指先の心得', 'FIRST PICK', 'ピッキングで鍵付きの扉を 1 回開ける', 'picks', 1, { money: 15000 }),
+  A('pick2', 'explore', 2, '錠前破り', 'LOCKSMITH', 'ピッキングで通算 10 回解錠する', 'picks', 10, { title: ['錠前破り', 'LOCKSMITH'] }),
+  A('pick3', 'explore', 3, '音なき侵入者', 'SILENT ENTRY', 'ピッキングで通算 30 回解錠する', 'picks', 30, { title: ['音なき侵入者', 'SILENT ENTRY'], money: 150000 }),
+  A('pick4', 'explore', 4, '開かずの扉の天敵', 'LOCK BANE', 'ピッキングで通算 100 回解錠する', 'picks', 100, { title: ['開かずの扉の天敵', 'LOCK BANE'] }),
   // survival
   A('surv1', 'survival', 1, '生還者', 'SURVIVOR', '作戦から 1 回生還する', 'survived', 1, { money: 10000 }),
   A('surv2', 'survival', 2, '帰還の常連', 'REGULAR', '作戦から通算 10 回生還する', 'survived', 10, { title: ['帰還者', 'RETURNER'] }),
@@ -228,6 +234,7 @@ const SERIES = [
   ['kills', '撃破数', 'KILLS', ['kill1', 'kill2', 'kill3', 'kill4', 'kill5']],
   ['head', 'ヘッドショット', 'HEADSHOTS', ['head1', 'head2', 'head3', 'head4', 'head5']],
   ['melee', '近接撃破', 'MELEE KILLS', ['mel1', 'mel2', 'mel3', 'mel4']],
+  ['pick', 'ピッキング', 'LOCKPICKING', ['pick1', 'pick2', 'pick3', 'pick4']],
   ['wops', '特殊作戦', 'SPECIAL OPS', ['wops1', 'wops2', 'wops3']],
   ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
   ['decor', '模様替え', 'DECOR', ['deco1', 'deco2', 'deco3', 'deco4']],

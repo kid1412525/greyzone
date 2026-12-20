@@ -120,7 +120,7 @@ export function itemBadge(it) {
   if (d.type === 'rig' && d.maxDur) return `${Math.round(it.dur)}/${capOf(it)}`;
   if (d.type === 'med' && d.uses > 1) return `${Math.round(it.uses)}/${d.uses}`;
   if (d.type === 'key') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
-  if (d.type === 'repairkit') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
+  if (d.type === 'repairkit' || d.type === 'tool') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
   if (d.type === 'backpack' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
   if (d.type === 'case') return `${it.grid?.items.length || 0}/${d.gw * d.gh}`;
   if (d.type === 'box') return `${usedCells(it.grid)}/${d.gw * d.gh}`;

@@ -12,6 +12,7 @@ import { canvasTexture } from './utils.js';
 import { ITEMS } from './items.js';
 import { ensureVaultTable } from './keys.js';
 import './bounty.js';   // 賞金首の認識票 (bt_tag1-3) — register before any profile
+import { pickInteract, pickUpdate, pickCancel } from './lockpick.js';   // ピッキング
 import './collectibles.js';   // コレクション品 (red trophies) — must load before any profile
 
 ensureVaultTable();   // lk_vault (最高機密金庫 of the 赤カード rooms) — derived from lk_safe once the collectibles are in it
@@ -200,7 +201,7 @@ export class Doors {
   }
 
   /** Called at raid start: every door is locked again. */
-  reset() { this.sync(); for (const r of this.list) this.lock(r); }
+  reset() { pickCancel(this.game); this.sync(); for (const r of this.list) this.lock(r); }
 
   lock(r) {
     if (!r.box) r.box = r.phys.addBox(...r.boxDims, 'metal');
@@ -266,6 +267,8 @@ export class Doors {
     const kd = ITEMS[r.key] || { name: '専用の鍵' };
     if (r.state === 'unlocking') return `<span class="dr-busy">${r.card ? 'カード認証中' : '解錠中'}…</span>`;
     const k = this.findKey(r.key);
+    const lp = pickInteract(this.game, r, !!k);   // lockpick.js
+    if (lp.busy) return lp.html;
     if (press) {
       if (!k) {
         r.rattle = 0.35;
@@ -277,7 +280,7 @@ export class Doors {
       const left = k.it.uses ?? kd.uses;
       return `<kbd>F</kbd> ${r.name}を${r.card ? 'カードで' : ''}開ける<em>（${kd.short || kd.name} 残り${left}回）</em>`;
     }
-    return `<kbd>F</kbd> ${r.name}<em>（施錠 — ${kd.name}が必要）</em>`;
+    return `<kbd>F</kbd> ${r.name}<em>（施錠 — ${kd.name}が必要）</em>${lp.html}`;
   }
 
   unlock(r, k) {
@@ -297,6 +300,7 @@ export class Doors {
   sfx(name, r, o = {}) { this.game.audio?.sfx(name, { pos: r.center, ...o }); }
 
   update(dt) {
+    pickUpdate(this.game, dt);   // lockpick.js
     for (const r of this.list) {
       if (r.state === 'unlocking') {
         r.t += dt;

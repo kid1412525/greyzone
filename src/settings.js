@@ -33,6 +33,7 @@ const ACTION_INFO = {
   light: ['gear', 'ライト', 'FLASHLIGHT'], nvg: ['gear', '暗視ゴーグル', 'NIGHT VISION'],
   interact: ['other', '調べる / 拾う', 'INTERACT'], inventory: ['other', 'インベントリ', 'INVENTORY'], extracts: ['other', '脱出地点の表示', 'EXTRACTS'],
   help: ['other', '操作一覧を表示（長押し）', 'SHOW KEYS'], map: ['other', 'マップ', 'MAP'], pause: ['other', 'ポーズ（固定）', 'PAUSE'],
+  pick: ['other', 'ピッキング（長押し）', 'LOCKPICK'],
   squadFollow: ['other', '部隊：追従', 'SQUAD FOLLOW'], squadHold: ['other', '部隊：その場で待機', 'SQUAD HOLD'], squadMove: ['other', '部隊：照準地点へ移動', 'SQUAD MOVE TO'],
 };
 export const BIND_GROUPS = [['move', '移動', 'MOVEMENT'], ['combat', '戦闘', 'COMBAT'], ['gear', '装備・回復', 'GEAR & MEDS'], ['other', 'その他', 'OTHER']];

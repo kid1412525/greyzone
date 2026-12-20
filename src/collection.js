@@ -35,6 +35,7 @@ export const COLL_CATS = [
   { key: 'med', jp: '医薬品', en: 'MEDICAL', types: ['med', 'repairkit'] },
   { key: 'throw', jp: '投擲物', en: 'THROWABLES', types: ['throwable'] },
   { key: 'key', jp: '鍵・カード', en: 'KEYS', types: ['key'] },
+  { key: 'tool', jp: '道具', en: 'TOOLS', types: ['tool'] },
   { key: 'loot', jp: '戦利品', en: 'VALUABLES', types: ['loot'] },
   { key: 'other', jp: 'その他', en: 'OTHER', types: [] },
 ];

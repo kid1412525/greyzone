@@ -18,6 +18,8 @@ const BIND = {
   squadFollow: ['KeyY'], squadHold: ['KeyU'], squadMove: ['KeyJ'],
   // HUD: hold to show the full key list (src/hud.js)
   help: ['KeyL'],
+  // lockpicking (src/lockpick.js): hold at a locked door
+  pick: ['KeyP'],
 };
 
 export class Input {

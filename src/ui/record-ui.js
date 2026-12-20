@@ -11,6 +11,7 @@ import { RARITY, rarityOf } from '../rarity.js';
 import { MAP_ORDER, mapMeta } from '../maps/index.js';
 import { itemCompletion, bossCompletion, bossCollection, extractRecords, COLL_TIERS } from '../collection.js';
 import { ensureGoals } from '../goals.js';
+import { pickMastery, MASTERY_CAP } from '../lockpick.js';   // ピッキング熟練
 import { ACHIEVEMENTS, achUnlocked, achNewCount } from '../achievements.js';
 import { raidLogHTML } from './raid-log-ui.js';
 import { fmt, esc, toast } from './inventory-ui.js';
@@ -55,6 +56,12 @@ function overviewHTML(p) {
         ${rec('最大持ち出し価値', 'MOST CARRIED', R.value ? `₵${fmt(R.value.v)}` : '—', R.value?.at, R.value?.map)}
         ${rec('最多撃破', 'MOST KILLS', R.kills ? `${fmt(R.kills.v)} 人` : '—', R.kills?.at, R.kills?.map)}
         ${rec('最レア品', 'RAREST FIND', rare ? esc(ITEMS[rare.id].name) : '—', rare?.at, rare?.map, rc?.color)}
+      </div>
+    </section>
+    <section class="gz-rc-sec"><h4>ピッキング<em>LOCKPICKING</em><span>成功するたびに所要時間が少し短くなる（最大−${Math.round(MASTERY_CAP * 100)}%）</span></h4>
+      <div class="gz-rc-recs">
+        <div class="gz-rc-rec"><span>解錠成功<em>PICKED</em></span><b>${fmt(s.picks || 0)} 回</b><small>失敗 ${fmt(s.pickFails || 0)} 回</small></div>
+        <div class="gz-rc-rec"><span>熟練度<em>MASTERY</em></span><b>−${Math.round(pickMastery(p) * 100)}%</b><small>所要時間の短縮</small></div>
       </div>
     </section>
     ${weeklyRecordHTML(p)}

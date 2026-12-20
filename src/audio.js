@@ -1008,6 +1008,15 @@ const SFX = {
       }
     },
   },
+  lockpick: {   // pick scratching in a keyway (src/lockpick.js)
+    prio: 2, reverb: 0.1, gain: 0.6, vary: 0.12, ref: 2.5, minGap: 0.2,
+    fn(v, t, p) {
+      for (const [dt, f, g] of [[0, 3400, 0.3], [0.07, 2600, 0.25], [0.19, 3900, 0.3], [0.26, 2200, 0.22]]) {
+        v.click(t + dt, f * p, g, 0.008);
+        v.ring(t + dt, 5200 * p, [1, 2.3], g * 0.12, 0.04);
+      }
+    },
+  },
   door_unlock: {   // key in, turn, bolt retracts
     prio: 2, reverb: 0.08, gain: 0.8, vary: 0.05, ref: 2.5,
     fn(v, t, p) {
