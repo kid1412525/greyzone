@@ -20,7 +20,8 @@ import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leader
 import { mountRaidConditions } from './raid-conditions.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
-import { raidLogHTML, openRaidDetail } from './raid-log-ui.js';   // 持ち帰り履歴 (record tab)
+import { openRaidDetail } from './raid-log-ui.js';
+import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -272,8 +273,9 @@ export class Hideout {
       renderTasksTab(this, body);
     } else if (tab === 'record') {
       body.innerHTML = this.recordHTML();
+      mountRecord(body, this);
       mountAchievements(body, this);
-      mountSeason(body, this);   // src/ui/season-ui.js
+      mountSeason(body.querySelector('[data-rec-season]') || body, this);   // src/ui/season-ui.js
     } else if (tab === 'settings') {
       body.innerHTML = this.settingsHTML();
       mountSettingsUI(body, this.game, (n) => this.sfx(n));   // aim / audio / key bindings (settings-ui.js)
@@ -356,35 +358,7 @@ export class Hideout {
   }
 
   // ---------------------------------------------------------- record
-  recordHTML() {
-    const p = this.profile;
-    const s = p.stats || {};
-    const raids = s.raids || 0, surv = s.survived || 0, kills = s.kills || 0, deaths = s.deaths || 0;
-    const rate = raids ? surv / raids : 0;
-    const kd = kills / Math.max(1, deaths);
-    const net = p.money + p.stash.value() + p.carriedValue();
-    const card = (jp, en, val, { hi = false, wide = false, sub = '', meter = null } = {}) => `<div class="gz-card${hi ? ' gz-hi' : ''}${wide ? ' gz-card-wide' : ''}">
-      <span>${jp}<em>${en}</em></span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}${meter != null ? `<div class="gz-meter"><i style="width:${Math.round(meter * 100)}%"></i></div>` : ''}</div>`;
-    return `<div class="gz-record">
-      <div class="gz-rec-head"><b>作戦記録</b><em>SERVICE RECORD</em><span>OPERATOR // GZ-07 · ${mapMeta(lastMap()).name}</span></div>
-      <div class="gz-cards">
-        ${card('出撃回数', 'RAIDS', fmt(raids))}
-        ${card('生還', 'SURVIVED', fmt(surv), { sub: `MIA / KIA ${fmt(Math.max(0, raids - surv))}` })}
-        ${card('死亡', 'DEATHS', fmt(deaths))}
-        ${card('生還率', 'SURVIVAL RATE', `${(rate * 100).toFixed(1)}%`, { hi: true, meter: rate })}
-        ${card('撃破数', 'KILLS', fmt(kills), { sub: `${raids ? `1出撃あたり ${(kills / raids).toFixed(2)}` : '—'} · ボス撃破 ${fmt(s.bossKills || 0)}` })}
-        ${card('K/D 比', 'K/D RATIO', kd.toFixed(2))}
-        ${card('最高収益', 'BEST HAUL', `₵ ${fmt(s.bestHaul || 0)}`, { hi: true, sub: '1回の出撃での最大収支' })}
-        ${card('累計収支', 'TOTAL PROFIT', `${(s.totalProfit || 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(s.totalProfit || 0))}`, { hi: (s.totalProfit || 0) >= 0, sub: '全出撃の収支合計' })}
-        ${card('総資産', 'NET WORTH', `₵ ${fmt(net)}`, { hi: true, wide: true, sub: '資金 + 倉庫 + 装備' })}
-        ${card('資金', 'FUNDS', `₵ ${fmt(p.money)}`)}
-        ${card('倉庫価値', 'STASH VALUE', `₵ ${fmt(p.stash.value())}`, { sub: `${p.stash.items.length} 点` })}
-      </div>
-      ${raidLogHTML(p)}
-      <div class="gz-rec-note">死亡すると装備・ポケット・バックパックの中身はすべて失われる。セキュアポーチの中身だけは持ち帰れる。<br>
-      脱出地点に到達し、作戦区域ごとの制限時間内に脱出すること。時間切れは行方不明（MIA）扱いとなる。</div>
-    </div>`;
-  }
+  recordHTML() { return recordPageHTML(this.profile); }   // src/ui/record-ui.js
 
   // ---------------------------------------------------------- settings
   settingsHTML() {
@@ -440,7 +414,7 @@ export class Hideout {
       mia: ['行方不明', 'MISSING IN ACTION', '#d9a441'],
     }[status] || ['作戦終了', 'RAID ENDED', '#d9a441'];
     let sub;
-    if (status === 'survived') sub = `脱出地点 <b>${esc(r.extractName || '不明')}</b> から帰還した。持ち帰った物資は倉庫へ送られる。`;
+    if (status === 'survived') sub = `脱出地点 <b>${esc(r.extractName || '不明')}</b> から帰還した。持ち帰った物資はバッグ・ポケットに入っている。`;
     else if (status === 'killed') sub = `死因: <b>${esc(r.killedBy || '不明')}</b> ・ 装備は失われた。セキュアポーチの中身のみ回収。`;
     else sub = '制限時間内に脱出できなかった。装備は失われた。セキュアポーチの中身のみ回収。';
     const found = Array.isArray(r.foundItems) ? r.foundItems : [];

@@ -11,7 +11,7 @@ import {
   ensureGoals, periodKeys, goalLabel, goalTag, goalDone, goalIsMoney, resetIn, claimGoal, rerollDaily, rerollCost, goalsReadyCount, goalsGame,
 } from '../goals.js';
 import {
-  ACHIEVEMENTS, ACH_BY, CATS, TIER, achValue, achNeed, achUnlocked, achCount, ownedTitles, currentTitle, equipTitle,
+  ACHIEVEMENTS, ACH_BY, ACH_TRACKS, CATS, TIER, TIER_MAX, trackLevel, achValue, achNeed, achUnlocked, achCount, ownedTitles, currentTitle, equipTitle,
   setAchievementPopup, checkAchievements, achNewCount, markAchSeen,
 } from '../achievements.js';
 
@@ -57,14 +57,15 @@ const rewardText = (a) => {
   return out.join(' · ');
 };
 setAchievementPopup((list, { retro }) => {
-  if (retro && list.length > 2) {
-    queue.push({ tier: 3, html: `<div class="gz-ap-ic">実</div><div class="gz-ap-body"><span>実績解除 <em>ACHIEVEMENTS UNLOCKED</em></span>
-      <b>過去の戦績から ${list.length} 件の実績を解除</b><small>報酬を受け取った — 記録タブの「実績」で確認できる</small></div>` });
+  if (list.length > 2) {   // many at once (old save, new series added) → one grouped popup instead of a spam
+    const top = Math.max(...list.map((a) => a.tier));
+    queue.push({ tier: top, html: `<div class="gz-ap-ic">実</div><div class="gz-ap-body"><span>実績解除 <em>ACHIEVEMENTS UNLOCKED</em></span>
+      <b>${retro ? '過去の戦績から ' : ''}${list.length} 件の実績を解除</b><small>記録タブの「実績」で確認できる</small></div>` });
   } else {
     for (const a of list) {
       const T = TIER[a.tier];
       queue.push({ tier: a.tier, html: `<div class="gz-ap-ic">${T[0]}</div><div class="gz-ap-body"><span>実績解除 <em>ACHIEVEMENT UNLOCKED · ${T[1]}</em></span>
-        <b>${esc(a.name)}<small> ${a.en}</small></b><small>${esc(a.desc)}${rewardText(a) ? ` — 報酬：${rewardText(a)}` : ''}</small></div>` });
+        <b>${a.lvMax > 1 ? `${esc(ACH_TRACKS.find((t) => t.id === a.series)?.name || '')} <i class="gz-ap-lv">Lv.${a.lv}</i> ` : ''}${esc(a.name)}<small> ${a.en}</small></b><small>${esc(a.desc)}${rewardText(a) ? ` — 報酬：${rewardText(a)}` : ''}</small></div>` });
     }
   }
   popNext();
@@ -187,29 +188,37 @@ export function resultGoalsHTML(pr) {
   return `<div class="gz-res-goals">
     ${pr.title ? `<div class="gz-rg-title"><span>称号<em>TITLE</em></span><b class="gz-tier-${pr.title.tier}">${esc(pr.title.jp)}</b></div>` : ''}
     ${goals.length ? `<div class="gz-rg-list"><span>定期依頼<em>DAILY / WEEKLY</em></span>${goals.map((o) => `<div class="${goalDone(o) ? 'gz-ok' : ''}"><i>${o.kind === 'daily' ? '日' : '週'}</i>${esc(goalLabel(o))}<b>${goalDone(o) ? '達成 ✓' : `${amount(o, o.p)} / ${amount(o, o.n)}`}</b></div>`).join('')}</div>` : ''}
-    ${achs.length ? `<div class="gz-rg-ach"><span>実績解除<em>ACHIEVEMENTS</em></span>${achs.map((a) => `<b class="gz-tier-${a.tier}">${TIER[a.tier][0]} ${esc(a.name)}</b>`).join('')}</div>` : ''}
+    ${achs.length ? `<div class="gz-rg-ach"><span>実績解除<em>ACHIEVEMENTS</em></span>${achs.map((a) => `<b class="gz-tier-${a.tier}">${TIER[a.tier][0]} ${esc(a.name)}${a.lvMax > 1 ? ` Lv.${a.lv}` : ''}</b>`).join('')}</div>` : ''}
   </div>`;
 }
 
 // ------------------------------------------------------------ 記録 tab: achievements + titles
 let achCat = 'all';
-function achCardHTML(profile, a) {
-  const un = achUnlocked(profile, a.id);
-  const need = achNeed(a), v = Math.min(need, achValue(profile, a));
+const rewardChips = (a) => {
   const r = a.reward, chips = [];
   if (r.title) chips.push(`<span class="gz-ac-rw gz-ac-rw-title">称号「${esc(r.title[0])}」</span>`);
   if (r.skin && skinDef(r.skin)) chips.push(`<span class="gz-ac-rw gz-ac-rw-skin"><i style="background-image:url(${skinSwatch(r.skin)})"></i>スキン「${esc(skinDef(r.skin).name)}」</span>`);
   if (r.money) chips.push(`<span class="gz-ac-rw">₵ ${fmt(r.money)}</span>`);
-  const big = need >= 10000;
-  const nfmt = (x) => (big ? `₵${fmt(x)}` : fmt(x));
-  const isNew = un && !ensureGoals(profile).seen.includes(a.id);
-  return `<div class="gz-ac gz-tier-${a.tier}${un ? ' gz-un' : ''}">
-    <div class="gz-ac-ic"><b>${TIER[a.tier][0]}</b></div>
+  return chips.join('');
+};
+/** One track: a series with Lv.1…N (or a single achievement). Shows the next level to reach. */
+function achCardHTML(profile, t) {
+  const g = ensureGoals(profile), lvl = trackLevel(profile, t), done = lvl >= t.levels.length;
+  const next = t.levels[Math.min(lvl, t.levels.length - 1)], cur = lvl ? t.levels[lvl - 1] : null;
+  const need = achNeed(next, profile), v = Math.min(need, achValue(profile, next));
+  const nfmt = (x) => (need >= 100000 && (next.v === 'haul') ? `₵${fmt(x)}` : fmt(x));
+  const multi = t.levels.length > 1;
+  const isNew = t.levels.some((a) => achUnlocked(profile, a.id) && !g.seen.includes(a.id));
+  const pips = multi ? `<div class="gz-ac-pips">${t.levels.map((a, i) => `<i class="gz-tier-${a.tier}${i < lvl ? ' gz-on' : ''}" title="Lv.${i + 1} ${esc(a.name)} — ${esc(a.desc)}"></i>`).join('')}</div>` : '';
+  const tierCls = (cur || next).tier;
+  return `<div class="gz-ac gz-tier-${tierCls}${lvl ? ' gz-un' : ''}${done ? ' gz-done' : ''}">
+    <div class="gz-ac-ic">${multi ? `<b>${lvl}</b><small>Lv</small>` : `<b>${TIER[next.tier][0]}</b>`}</div>
     <div class="gz-ac-main">
-      <div class="gz-ac-top"><b>${esc(a.name)}</b><em>${a.en}</em>${isNew ? '<span class="gz-tk-new">NEW</span>' : ''}</div>
-      <div class="gz-ac-desc">${esc(a.desc)}</div>
-      <div class="gz-ac-prog"><div class="gz-meter"><i style="width:${((v / need) * 100).toFixed(1)}%"></i></div><small>${un ? `解除 ${new Date(ensureGoals(profile).ach[a.id]).toLocaleDateString('ja-JP')}` : `${nfmt(v)} / ${nfmt(need)}`}</small></div>
-      <div class="gz-ac-rws">${chips.join('')}</div>
+      <div class="gz-ac-top"><b>${esc(multi ? t.name : next.name)}</b><em>${multi ? t.en : next.en}</em>${isNew ? '<span class="gz-tk-new">NEW</span>' : ''}${multi ? `<span class="gz-ac-lvtag">Lv.${lvl} / ${t.levels.length}</span>` : ''}</div>
+      <div class="gz-ac-desc">${done ? (multi ? `最高レベル到達 — ${esc(cur.name)}` : esc(next.desc)) : `${multi ? `<i class="gz-ac-nx">NEXT Lv.${next.lv}</i> ${esc(next.name)} — ` : ''}${esc(next.desc)}`}</div>
+      <div class="gz-ac-prog"><div class="gz-meter"><i style="width:${((done ? 1 : v / need) * 100).toFixed(1)}%"></i></div><small>${done ? `達成 ${new Date(g.ach[next.id]).toLocaleDateString('ja-JP')}` : `${nfmt(v)} / ${nfmt(need)}`}</small></div>
+      ${pips}
+      ${done ? '' : `<div class="gz-ac-rws">${rewardChips(next)}</div>`}
     </div>
   </div>`;
 }
@@ -217,18 +226,19 @@ function achCardHTML(profile, a) {
 function achPanelHTML(profile) {
   const n = achCount(profile), total = ACHIEVEMENTS.length;
   const titles = ownedTitles(profile), cur = currentTitle(profile);
-  const list = ACHIEVEMENTS.filter((a) => achCat === 'all' || a.cat === achCat)
-    .sort((x, y) => (achUnlocked(profile, y.id) - achUnlocked(profile, x.id)) || 0);
+  const isDone = (t) => trackLevel(profile, t) >= t.levels.length;
+  const list = ACH_TRACKS.filter((t) => achCat === 'all' || t.cat === achCat).sort((x, y) => isDone(x) - isDone(y));   // finished tracks sink
   const catBtn = (k, jp) => {
     const all = ACHIEVEMENTS.filter((a) => k === 'all' || a.cat === k);
     return `<button class="${achCat === k ? 'gz-active' : ''}" data-ac-cat="${k}">${jp}<em>${all.filter((a) => achUnlocked(profile, a.id)).length}/${all.length}</em></button>`;
   };
+  const tiers = Array.from({ length: TIER_MAX }, (_, i) => i + 1);
   return `<section class="gz-panel gz-ach-panel" data-ach>
     <header class="gz-ph"><span class="gz-ph-jp">実績</span><span class="gz-ph-en">ACHIEVEMENTS</span><span class="gz-ph-extra">${n} / ${total} 解除</span></header>
     <div class="gz-pb">
       <div class="gz-ac-head">
         <div class="gz-ac-sum"><b>${n}<small>/${total}</small></b><div class="gz-meter"><i style="width:${(n / total * 100).toFixed(1)}%"></i></div>
-          <span>${[1, 2, 3].map((t) => `<i class="gz-tier-${t}">${TIER[t][0]} ${ACHIEVEMENTS.filter((a) => a.tier === t && achUnlocked(profile, a.id)).length}/${ACHIEVEMENTS.filter((a) => a.tier === t).length}</i>`).join('')}</span></div>
+          <span>${tiers.map((t) => `<i class="gz-tier-${t}">${TIER[t][0]} ${ACHIEVEMENTS.filter((a) => a.tier === t && achUnlocked(profile, a.id)).length}/${ACHIEVEMENTS.filter((a) => a.tier === t).length}</i>`).join('')}</span></div>
         <div class="gz-ac-titles">
           <h5 class="gz-tk-h5">称号<em>TITLE</em><small>選んだ称号は拠点のレベル表示と作戦結果に表示される</small></h5>
           <div class="gz-ac-tlist">
@@ -238,7 +248,7 @@ function achPanelHTML(profile) {
         </div>
       </div>
       <div class="gz-seg gz-ac-cats">${catBtn('all', 'すべて')}${Object.entries(CATS).map(([k, [jp]]) => catBtn(k, jp)).join('')}</div>
-      <div class="gz-ac-grid">${list.map((a) => achCardHTML(profile, a)).join('')}</div>
+      <div class="gz-ac-grid">${list.map((t) => achCardHTML(profile, t)).join('')}</div>
     </div>
   </section>`;
 }
@@ -247,7 +257,7 @@ function achPanelHTML(profile) {
 export function mountAchievements(body, hideout) {
   const profile = hideout.profile;
   checkAchievements(profile);
-  const host = body.querySelector('.gz-record') || body;
+  const host = body.querySelector('[data-rec-ach]') || body.querySelector('.gz-record') || body;
   const wrap = document.createElement('div');
   wrap.className = 'gz-ach-wrap';
   host.appendChild(wrap);

@@ -14,6 +14,7 @@ import { Grid, newItem } from './inventory.js';
 import { resolveHit, Health } from './combat.js';
 import { clamp, damp, rand, pick, shuffle, glowTexture } from './utils.js';
 import { raidTier } from './high-rate.js';
+import { collectBossKill } from './collection.js';   // コレクション: kills per boss and difficulty
 // 作戦難度: boss / escort HP multipliers (機密 / 極秘 bosses soak noticeably more)
 const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.5, escort: 1.2 }, gokuhi: { boss: 2.0, escort: 1.4 } };
 
@@ -553,6 +554,7 @@ class BossCtl {
       st.bossKills = (st.bossKills || 0) + 1;
       st.bossKillsBy = { ...(st.bossKillsBy || {}) };
       st.bossKillsBy[S.def.id] = (st.bossKillsBy[S.def.id] || 0) + 1;
+      try { collectBossKill(g.profile, S.def.id, S.tier, g.raidT || 0); } catch (e) { console.error('[collection]', e); }
       g.hud.toast(`ボス撃破 — ${S.def.title}${b.name}`, 'good');
       g.audio.sfx('boss_down');
       this.squad.dir.banner(S, 'down');
@@ -671,6 +673,7 @@ export class BossDirector {
       escorts.push(e);
     }
     const S = new Squad(this, d, boss, escorts);
+    S.tier = opts.tier || raidTier();   // difficulty it was spawned at (コレクション: src/collection.js)
     const R = opts.leash ?? d.leash ?? 18;   // territory radius (m) — kept tight so bosses stay in their area
     S.zone = { x: boss.pos.x, z: boss.pos.z, y: boss.pos.y, r: R };   // territory shown on the map / compass
     boss.leash = { x: S.zone.x, z: S.zone.z, r: R };                    // bots.js: never leave the territory

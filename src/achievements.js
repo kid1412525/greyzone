@@ -12,6 +12,7 @@ import { FACILITIES } from './base.js';
 import { ITEMS } from './items.js';
 import { MAP_ORDER } from './maps/index.js';
 import { ensureGoals, goalsInRaid, goalsGame, BOSS_KINDS } from './goals.js';
+import { COLL_CATS, COLL_TIERS, isCollectible, collCatOf, itemCompletion, bossCompletion, collectedAtLeast, extractRecords } from './collection.js';
 
 export const CATS = {
   combat: ['戦闘', 'COMBAT'],
@@ -58,12 +59,34 @@ const V = {
   meleeOwned: (p) => (p.melee?.owned || []).filter((id) => ITEMS[id]).length,
   skins: (p) => (p.skins || []).length,
   achs: (p, g) => Object.keys(g.ach).filter((id) => ACH_BY[id] && id !== 'meta').length,
+  // コレクション (src/collection.js) — all derived live, so new items / bosses / maps / categories are picked up
+  collItems: (p) => cc(p).items.got,
+  red: (p) => cc(p).red,
+  bossFilled: (p) => cc(p).boss.filled,
+  mapMin: (p, g) => {   // fewest extractions across every map (MAP_ORDER)
+    const rec = extractRecords(p).maps;
+    return MAP_ORDER.length ? Math.min(...MAP_ORDER.map((id) => Math.max(g.s.maps[id] | 0, rec.find((m) => m.id === id)?.ext | 0))) : 0;
+  },
 };
 
+// collection numbers are expensive (sort over every item) → cached per profile until the collection changes
+let ccKey = '', ccVal = null, ccP = null;
+function cc(p) {
+  const c = p.coll || {};
+  const key = `${Object.keys(c.items || {}).length}|${JSON.stringify(c.boss || {})}|${(p.melee?.owned || []).length}`;
+  if (ccP !== p || key !== ccKey) {
+    ccP = p; ccKey = key;
+    ccVal = { items: itemCompletion(p), boss: bossCompletion(p), red: collectedAtLeast(p, 5) };
+  }
+  return ccVal;
+}
+
 // ------------------------------------------------------------ definitions
-// tier 1..3 (bronze / silver / gold); reward: { title:[jp,en], money, skin }
+// tier 1..5 (bronze / silver / gold / platinum / crimson); reward: { title:[jp,en], money, skin }
+// v: key of V above, or fn(profile, goals); need: number or fn(profile) (so it can scale with future content).
+// Levels of one series (レベル) are listed in SERIES below; everything else is a single-level track.
 const A = (id, cat, tier, name, en, desc, v, need, reward = {}) => ({ id, cat, tier, name, en, desc, v, need, reward });
-export const ACHIEVEMENTS = [
+const BASE = [
   // combat
   A('kill1', 'combat', 1, '初陣', 'FIRST BLOOD', '敵を通算 10 人倒す', 'kills', 10, { money: 20000 }),
   A('kill2', 'combat', 2, '灰域の狩人', 'HUNTER', '敵を通算 100 人倒す', 'kills', 100, { title: ['灰域の狩人', 'HUNTER'] }),
@@ -120,14 +143,107 @@ export const ACHIEVEMENTS = [
   A('skins', 'collect', 1, '着せ替え', 'FASHIONISTA', 'スキンを 3 種類所持する', 'skins', 3, { money: 30000 }),
   A('meta', 'collect', 3, '灰域の覇者', 'LORD OF THE GREYZONE', 'ほかの実績を 30 個解除する', 'achs', 30, { title: ['灰域の覇者', 'LORD OF THE GREYZONE'], skin: 'a_aurora' }),
 ];
+
+// ---- higher levels for existing series + collection series (rewards: titles only — the collection is display-only)
+const pctNeed = (x) => (p) => Math.max(1, Math.ceil(cc(p).items.total * x));
+const EXTRA = [
+  A('kill4', 'combat', 4, '殺戮の影', 'SHADOW OF CARNAGE', '敵を通算 1,500 人倒す', 'kills', 1500, { title: ['殺戮の影', 'SHADOW'] }),
+  A('kill5', 'combat', 5, '灰域の死神', 'GREYZONE REAPER', '敵を通算 5,000 人倒す', 'kills', 5000, { title: ['灰域の死神', 'GREY REAPER'] }),
+  A('head4', 'combat', 4, '百発百中', 'DEAD EYE', 'ヘッドショットで 500 人倒す', 'head', 500, { title: ['百発百中', 'DEAD EYE'] }),
+  A('head5', 'combat', 5, '神射手', 'SHARPSHOOTER', 'ヘッドショットで 1,000 人倒す', 'head', 1000, { title: ['神射手', 'SHARPSHOOTER'] }),
+  A('mel4', 'melee', 4, '刃の化身', 'BLADE INCARNATE', '近接武器で敵を 150 人倒す', 'melee', 150, { title: ['刃の化身', 'BLADE INCARNATE'] }),
+  A('bk25', 'boss', 3, '賞金稼ぎ', 'BOUNTY HUNTER', 'ボスを通算 25 体撃破する', 'boss', 25, { title: ['賞金稼ぎ', 'BOUNTY HUNTER'] }),
+  A('bk50', 'boss', 4, '怪物殺し', 'MONSTER SLAYER', 'ボスを通算 50 体撃破する', 'boss', 50, { title: ['怪物殺し', 'MONSTER SLAYER'] }),
+  A('bk100', 'boss', 5, '首領の天敵', 'BOSS BANE', 'ボスを通算 100 体撃破する', 'boss', 100, { title: ['首領の天敵', 'BOSS BANE'] }),
+  A('surv4', 'survival', 4, '百戦錬磨', 'BATTLE-HARDENED', '作戦から通算 150 回生還する', 'survived', 150, { title: ['百戦錬磨', 'BATTLE-HARDENED'] }),
+  A('surv5', 'survival', 5, '生ける伝説', 'LIVING LEGEND', '作戦から通算 300 回生還する', 'survived', 300, { title: ['生ける伝説', 'LIVING LEGEND'] }),
+  A('streak2', 'survival', 3, '不敗の足取り', 'UNBROKEN', '10 回連続で作戦から生還する', 'streak', 10, { title: ['不敗', 'UNBROKEN'] }),
+  A('streak3', 'survival', 4, '灰域の幽霊', 'GHOST', '20 回連続で作戦から生還する', 'streak', 20, { title: ['灰域の幽霊', 'GHOST'] }),
+  A('night3', 'survival', 3, '闇の王', 'LORD OF NIGHT', '夜間の作戦から 50 回脱出する', 'night', 50, { title: ['闇の王', 'LORD OF NIGHT'] }),
+  A('haul4', 'economy', 4, '大富豪', 'MAGNATE', '1 回の出撃で ₵5,000,000 の収益を上げる', 'haul', 5000000, { title: ['大富豪', 'MAGNATE'] }),
+  A('haul5', 'economy', 5, '王の身代金', "KING'S RANSOM", '1 回の出撃で ₵10,000,000 の収益を上げる', 'haul', 10000000, { title: ['王の身代金', "KING'S RANSOM"] }),
+  A('dia3', 'economy', 4, '宝石の主', 'GEMSTONE LORD', 'ダイヤモンド「紅涙」を通算 20 個持ち帰る', 'diamonds', 20, { title: ['宝石の主', 'GEMSTONE LORD'] }),
+  A('search3', 'explore', 3, '拾得の達人', 'MASTER SCAVENGER', 'コンテナ・死体から物資を 3,000 点発見する', 'search', 3000, { title: ['拾得の達人', 'MASTER SCAVENGER'] }),
+  A('search4', 'explore', 4, '灰域の掃除屋', 'SWEEPER', 'コンテナ・死体から物資を 10,000 点発見する', 'search', 10000, { title: ['灰域の掃除屋', 'SWEEPER'] }),
+  A('mapx1', 'explore', 2, '区域の常連', 'LOCAL', 'すべての作戦区域から 3 回ずつ脱出する', 'mapMin', 3, { title: ['区域の常連', 'LOCAL'] }),
+  A('mapx2', 'explore', 3, '区域の主', 'WARDEN', 'すべての作戦区域から 10 回ずつ脱出する', 'mapMin', 10, { title: ['区域の主', 'WARDEN'] }),
+  A('mapx3', 'explore', 4, '灰域の支配者', 'OVERLORD', 'すべての作戦区域から 25 回ずつ脱出する', 'mapMin', 25, { title: ['灰域の支配者', 'OVERLORD'] }),
+  A('lv3', 'hideout', 3, '灰域の古参', 'ELDER', 'レベル 50 に到達する', 'level', 50, { title: ['灰域の古参', 'ELDER'] }),
+  // ---- コレクション: item compendium completion (need scales with the number of items)
+  A('coll10', 'collect', 1, '図鑑の入口', 'FIRST PAGES', 'アイテム図鑑を 10% 埋める', 'collItems', pctNeed(0.1)),
+  A('coll25', 'collect', 2, '記録係', 'ARCHIVIST', 'アイテム図鑑を 25% 埋める', 'collItems', pctNeed(0.25), { title: ['記録係', 'ARCHIVIST'] }),
+  A('coll50', 'collect', 3, '図鑑の半ば', 'HALFWAY', 'アイテム図鑑を 50% 埋める', 'collItems', pctNeed(0.5), { title: ['蒐集の徒', 'COLLECTOR'] }),
+  A('coll75', 'collect', 4, '博物の士', 'CURATOR', 'アイテム図鑑を 75% 埋める', 'collItems', pctNeed(0.75), { title: ['博物の士', 'CURATOR'] }),
+  A('coll100', 'collect', 5, '全てを知る者', 'COMPLETIST', 'アイテム図鑑を 100% 埋める', 'collItems', pctNeed(1), { title: ['全てを知る者', 'COMPLETIST'] }),
+  // red (rarity 5) items brought home
+  A('red1', 'collect', 2, '赤を見た', 'SEEING RED', '赤（最高レア）のアイテムを 1 種類持ち帰る', 'red', 1),
+  A('red5', 'collect', 3, '赤の蒐集家', 'RED COLLECTOR', '赤（最高レア）のアイテムを 5 種類持ち帰る', 'red', (p) => Math.min(5, Math.max(1, cc(p).items.rar[5].total)), { title: ['赤の蒐集家', 'RED COLLECTOR'] }),
+  A('redall', 'collect', 5, '赤の全て', 'ALL THINGS RED', '赤（最高レア）のアイテムをすべて持ち帰る', 'red', (p) => Math.max(1, cc(p).items.rar[5].total), { title: ['赤の全て', 'ALL THINGS RED'] }),
+  // boss ledger: bosses downed at each difficulty above ノーマル (generated from COLL_TIERS), then all slots filled
+  ...COLL_TIERS.slice(1).flatMap((t, i) => {
+    const v = (p) => cc(p).boss.tiers[t.key] | 0, all = (p) => Math.max(1, cc(p).boss.total);
+    return [
+      A(`bt_${t.key}_1`, 'boss', Math.min(5, i + 2), `${t.jp}を暴く`, `${t.en} BREACH`, `ボスを「${t.jp}」難度で 1 種類撃破する`, v, 1),
+      A(`bt_${t.key}_2`, 'boss', Math.min(5, i + 3), `${t.jp}の猛者`, `${t.en} VETERAN`, `3 種類のボスを「${t.jp}」難度で撃破する`, v, (p) => Math.min(3, all(p)), { title: [`${t.jp}の猛者`, `${t.en} VETERAN`] }),
+      A(`bt_${t.key}_3`, 'boss', Math.min(5, i + 4), `${t.jp}の覇者`, `${t.en} CONQUEROR`, `すべてのボスを「${t.jp}」難度で撃破する`, v, all, { title: [`${t.jp}の覇者`, `${t.en} CONQUEROR`] }),
+    ];
+  }),
+  A('bf25', 'boss', 2, '討伐帳を開く', 'OPEN LEDGER', '討伐帳（ボス×難度）の 25% を埋める', 'bossFilled', (p) => Math.max(1, Math.ceil(cc(p).boss.slots * 0.25))),
+  A('bf50', 'boss', 3, '討伐帳の半ば', 'HALF THE LEDGER', '討伐帳（ボス×難度）の 50% を埋める', 'bossFilled', (p) => Math.max(1, Math.ceil(cc(p).boss.slots * 0.5)), { title: ['討伐帳の半ば', 'HALF LEDGER'] }),
+  A('bf100', 'boss', 5, '討伐帳 完成', 'LEDGER COMPLETE', '討伐帳（ボス×難度）をすべて埋める', 'bossFilled', (p) => Math.max(1, cc(p).boss.slots), { title: ['討伐帳の主', 'LEDGER LORD'] }),
+  // per-category compendium completion — one per COLL_CATS entry that has items (new categories appear automatically)
+  ...COLL_CATS.filter((c) => Object.keys(ITEMS).some((id) => isCollectible(id) && collCatOf(ITEMS[id]) === c.key)).map((c) => A(
+    `cc_${c.key}`, 'collect', 3, `${c.jp}図鑑 完成`, `${c.en} COMPLETE`, `${c.jp}をすべて図鑑に登録する`,
+    (p) => cc(p).items.cats.find((k) => k.key === c.key)?.got || 0,
+    (p) => Math.max(1, cc(p).items.cats.find((k) => k.key === c.key)?.total || 1),
+    { title: [`${c.jp}図鑑の主`, `${c.en} MASTER`] })),
+];
+export const ACHIEVEMENTS = [...BASE, ...EXTRA];
 export const ACH_BY = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
-export const TIER = { 1: ['銅', 'BRONZE', '#b0784a'], 2: ['銀', 'SILVER', '#b9c2c9'], 3: ['金', 'GOLD', '#e2b955'] };
+export const TIER = { 1: ['銅', 'BRONZE', '#b0784a'], 2: ['銀', 'SILVER', '#b9c2c9'], 3: ['金', 'GOLD', '#e2b955'], 4: ['白金', 'PLATINUM', '#8fd9e6'], 5: ['紅', 'CRIMSON', '#e0443c'] };
+export const TIER_MAX = 5;
+
+// ------------------------------------------------------------ series (levels)
+// A series is one track Lv.1 … Lv.N (ids in level order). Every other achievement is a single-level track.
+// Generated achievements (collection series) declare their series by the id prefix in SERIES_AUTO.
+const SERIES = [
+  ['kills', '撃破数', 'KILLS', ['kill1', 'kill2', 'kill3', 'kill4', 'kill5']],
+  ['head', 'ヘッドショット', 'HEADSHOTS', ['head1', 'head2', 'head3', 'head4', 'head5']],
+  ['melee', '近接撃破', 'MELEE KILLS', ['mel1', 'mel2', 'mel3', 'mel4']],
+  ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],
+  ['surv', '生還回数', 'EXTRACTIONS', ['surv1', 'surv2', 'surv3', 'surv4', 'surv5']],
+  ['streak', '連続生還', 'STREAK', ['streak', 'streak2', 'streak3']],
+  ['night', '夜間脱出', 'NIGHT RAIDS', ['night1', 'night2', 'night3']],
+  ['haul', '1回の収益', 'BEST HAUL', ['haul1', 'haul2', 'haul3', 'haul4', 'haul5']],
+  ['dia', 'ダイヤ持ち帰り', 'DIAMONDS', ['dia1', 'dia2', 'dia3']],
+  ['search', '物資の発見', 'SEARCHED', ['search1', 'search2', 'search3', 'search4']],
+  ['mapx', '全区域の常連', 'EVERY ZONE', ['mapx1', 'mapx2', 'mapx3']],
+  ['level', 'プレイヤーレベル', 'PLAYER LEVEL', ['lv1', 'lv2', 'lv3']],
+  ['coll', 'アイテム図鑑', 'COMPENDIUM', ['coll10', 'coll25', 'coll50', 'coll75', 'coll100']],
+  ['red', '赤の蒐集', 'RED ITEMS', ['red1', 'red5', 'redall']],
+  ['bledger', '討伐帳', 'BOSS LEDGER', ['bf25', 'bf50', 'bf100']],
+  ...COLL_TIERS.slice(1).map((t) => [`bt_${t.key}`, `${t.jp}の討伐`, `${t.en} KILLS`, [1, 2, 3].map((n) => `bt_${t.key}_${n}`)]),
+];
+/** tracks: [{ id, name, en, cat, levels: [achievement…] }] in display order (series sit at their first level's position). */
+export const ACH_TRACKS = [];
+{
+  const seen = new Set();
+  for (const [id, name, en, ids] of SERIES) {
+    const levels = ids.map((i) => ACH_BY[i]).filter(Boolean);
+    levels.forEach((a, i) => { a.series = id; a.lv = i + 1; a.lvMax = levels.length; });
+    if (levels.length) { ACH_TRACKS.push({ id, name, en, cat: levels[0].cat, levels, first: ACHIEVEMENTS.indexOf(levels[0]) }); levels.forEach((a) => seen.add(a.id)); }
+  }
+  for (const a of ACHIEVEMENTS) if (!seen.has(a.id)) { a.series = a.id; a.lv = 1; a.lvMax = 1; ACH_TRACKS.push({ id: a.id, name: a.name, en: a.en, cat: a.cat, levels: [a], first: ACHIEVEMENTS.indexOf(a) }); }
+  ACH_TRACKS.sort((x, y) => x.first - y.first);
+}
+/** Highest level reached in a track (0 = none). */
+export const trackLevel = (profile, t) => t.levels.filter((a) => achUnlocked(profile, a.id)).length;
 
 // ------------------------------------------------------------ queries
-export const achNeed = (a) => (typeof a.need === 'function' ? a.need() : a.need);
+export const achNeed = (a, profile) => (typeof a.need === 'function' ? a.need(profile) : a.need);
 export function achValue(profile, a) {
   const g = ensureGoals(profile);
-  try { return Math.max(0, V[a.v](profile, g) || 0); } catch (e) { return 0; }
+  try { return Math.max(0, (typeof a.v === 'function' ? a.v : V[a.v])(profile, g) || 0); } catch (e) { return 0; }
 }
 export const achUnlocked = (profile, id) => !!ensureGoals(profile).ach[id];
 export const achCount = (profile) => ACHIEVEMENTS.filter((a) => achUnlocked(profile, a.id)).length;
@@ -195,7 +311,7 @@ export function checkAchievements(profile, { silent = false } = {}) {
   for (let pass = 0; pass < 2; pass++) {
     for (const a of ACHIEVEMENTS) {
       if (g.ach[a.id]) continue;
-      if (achValue(profile, a) >= achNeed(a)) { grant(profile, a); got.push(a); }
+      if (achValue(profile, a) >= achNeed(a, profile)) { grant(profile, a); got.push(a); }
     }
   }
   if (retro) g.retro = true;

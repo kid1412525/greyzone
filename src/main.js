@@ -50,6 +50,7 @@ import { perfInit, perfTick } from './perf-guard.js';
 import { installTabGuard, enterFullscreen } from './tab-guard.js';
 import { installHoverTip } from './ui/hover-tip.js';
 import { Glass } from './glass.js';   // breakable window glass   // item details on hover on every screen
+import { collectRaid } from './collection.js';   // コレクション: item compendium / extraction records
 import { recordRaid } from './raid-log.js';   // 持ち帰り履歴   // Ctrl+W protection
 import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
@@ -425,6 +426,7 @@ class Game {
     P.stats.bestHaul = Math.max(P.stats.bestHaul || 0, profit);
     P.stats.totalProfit = (P.stats.totalProfit || 0) + profit;
     try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav, tier: tierWas }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js) — before cash is banked / scav haul moved
+    try { collectRaid(P, { status, map: this.world.mapId || 'outskirts', profit, kept, kills: this.player.kills }); } catch (e) { console.error('[collection]', e); }   // コレクション (src/collection.js)
     const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
     const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
