@@ -123,3 +123,32 @@ body.h3d-lo .h3d-coll-bar { backdrop-filter: none; }
 
 /* toasts above the stop navigator while the collection room is open */
 body.h3d-coll #gz-toasts { bottom: 132px; }
+
+/* ============================================================
+   First-person walking (部屋を見る, src/hideout3d.js): crosshair, interaction prompt, hint bar
+   ============================================================ */
+.h3d-walk-ui { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.h3d-walk .h3d-walk-ui { display: block; }
+body.h3d-coll .h3d-walk-ui { display: none; }
+body.h3d-walk .h3d-lab, body.h3d-walk .h3d-hint { display: none !important; }
+body.h3d-walk-lock .gz-hd-header, body.h3d-walk-lock .gz-hd-foot { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.h3d-walkbtn { display: none; }
+body.h3d-walkpose:not(.h3d-view):not(.h3d-coll) .h3d-walkbtn { display: inline-flex; background: rgba(217, 164, 65, 0.22); }
+.h3d-xhair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(240, 238, 222, .92); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+.h3d-prompt {
+  position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); display: none; align-items: center; gap: 12px;
+  padding: 7px 16px 7px 8px; background: rgba(8, 9, 8, 0.82); border: 1px solid var(--gz-amber-dim); border-left: 3px solid var(--gz-amber); white-space: nowrap;
+}
+.h3d-prompt.on { display: flex; }
+.h3d-prompt .k { display: grid; place-items: center; width: 26px; height: 26px; font: 700 14px var(--gz-mono, monospace); color: #15120a; background: var(--gz-amber); }
+.h3d-prompt b { display: block; font-size: 14px; letter-spacing: .08em; color: #f2efdc; }
+.h3d-prompt em { display: block; font-style: normal; font-size: 9.5px; letter-spacing: .18em; color: var(--gz-amber); margin-top: 1px; }
+.h3d-walk-bar {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 6px 16px; white-space: nowrap;
+  font-size: 12px; letter-spacing: .08em; color: var(--gz-dim); background: rgba(8, 9, 8, 0.72); border: 1px solid var(--gz-line);
+}
+.h3d-walk-bar kbd { font-family: var(--gz-mono, monospace); font-size: 10px; padding: 0 4px; border: 1px solid var(--gz-line-2); color: var(--gz-text); }
+.h3d-walk-paused { display: none; position: absolute; left: 50%; top: 38%; transform: translateX(-50%); padding: 12px 26px; text-align: center; background: rgba(8, 9, 8, 0.82); border: 1px solid var(--gz-amber-dim); }
+body.h3d-walk-pause .h3d-walk-paused { display: block; }
+.h3d-walk-paused b { display: block; font-size: 16px; letter-spacing: .1em; color: #f2efdc; }
+.h3d-walk-paused em { display: block; font-style: normal; font-size: 9.5px; letter-spacing: .22em; color: var(--gz-amber); margin-top: 3px; }

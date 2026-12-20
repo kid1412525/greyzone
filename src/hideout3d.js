@@ -29,6 +29,7 @@ import { uiConfirm, toast } from './ui/inventory-ui.js';
 
 const H = 3.6, X0 = -10, X1 = 10, Z0 = -6, Z1 = 6;
 const PI = Math.PI;
+const WALK_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FONT = '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif';
 
@@ -43,6 +44,14 @@ const ANCH = {
   bench: { p: [X1, 0, -3.2], ry: -PI / 2, hit: [3.6, 2.4, 2.8], label: [0, 2.3, 0.6] },
   intel: { p: [X1, 0, 2.6], ry: -PI / 2, hit: [4.6, 2.6, 2.2], label: [0, 2.5, 0.6] },
   collection: { p: [X1, 0, HALL.zc], ry: -PI / 2, hit: [1.5, 2.5, 1.0], label: [0, 3.05, 0.3] },   // doorway → コレクションルーム
+};
+const RANGE_X = -5.2;   // shooting-range door on the south wall
+const EYE = 1.65, WALK_R = 0.26, WALK_SPD = 1.6, WALK_FAST = 3.0, REACH = 2.2;
+/** Walk mode: facility → [prompt name, sub line, hideout tab]; obstacle depth / interaction depth (m from the wall). */
+const WALK_IX = {
+  rack: ['武器ラック', '装備・倉庫を開く', 'loadout', 0.9], stash: ['倉庫', '装備・倉庫を開く', 'loadout', 1.1],
+  fund: ['資金端末・商人', '商人を開く', 'trader', 1.2], intel: ['通信室・依頼ボード', '依頼を開く', 'tasks', 1.5],
+  trophy: ['戦利品棚', '記録を開く', 'record', 1.1], gen: [null, '拠点を開く', 'base', 2.2], med: [null, '拠点を開く', 'base', 2.0], bench: [null, '拠点を開く', 'base', 2.0],
 };
 const HOT_NAME = { rack: ['武器ラック', 'WEAPON RACK'], trophy: ['戦利品棚', 'TROPHY WALL'], collection: ['コレクションルーム', 'COLLECTION ROOM'] };
 
@@ -161,6 +170,7 @@ class Room {
     this.genLv = 0; this.flT = 0; this.flV = 1;
     this.tab = 'overview'; this.view = false; this.hover = null;
     this.coll = false; this.collStop = 0; this.collHover = null; this.panelId = null; this.fly = null;   // collection mode (コレクションルーム)
+    this.walking = false; this.locked = false; this.fakeLock = false; this.wpose = null; this.keys = new Set(); this.wObs = []; this.wIx = []; this.wSig = null; this.walkTarget = null; this.collFromWalk = false; this.lockT = 0; this.lockLostT = 0; this.promptKey = '';
     this.lib = { Kit, cvs, rng, FONT };   // shared with src/collection3d.js
     this.yaw = 0; this.yawWant = 0; this.drag = null;
     this.scene = new THREE.Scene();
@@ -277,6 +287,7 @@ class Room {
         c.fillStyle = '#d9a441'; c.font = '700 20px monospace'; c.fillText('COLLECTION ROOM  ▶', w / 2, 100);
       })),
       exit: this.tex(cvs(256, 96, (c, w, h) => { c.fillStyle = '#0d3a1c'; c.fillRect(0, 0, w, h); c.fillStyle = '#7dffa4'; c.font = `bold 44px ${FONT}`; c.textBaseline = 'middle'; c.fillText('出口', 18, h / 2); c.font = 'bold 34px monospace'; c.fillText('EXIT', 140, h / 2 + 2); })),
+      rangeSign: this.tex(cvs(256, 80, (c, w, h) => { c.fillStyle = '#3a1a10'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e0a040'; c.lineWidth = 3; c.strokeRect(3, 3, w - 6, h - 6); c.fillStyle = '#ffd890'; c.font = `bold 36px ${FONT}`; c.textBaseline = 'middle'; c.fillText('射撃場', 14, h / 2 + 1); c.font = 'bold 22px monospace'; c.fillText('RANGE', 140, h / 2 + 3); })),
     };
     this.T = T;
     const std = (o, uvs) => { const m = new THREE.MeshStandardMaterial(o); if (uvs) m.userData.uvs = uvs; this.mats.push(m); return m; };
@@ -331,6 +342,7 @@ class Room {
       scrEcg: basic({ map: T.scrEcg }),
       sweep: basic({ color: new THREE.Color(0x60ff9a).multiplyScalar(1.6), transparent: true, opacity: 0.8, depthWrite: false }),
       exit: basic({ map: T.exit }),
+      rangeSign: basic({ map: T.rangeSign, color: new THREE.Color(0xffffff).multiplyScalar(1.1) }),
       collSign: basic({ map: T.collSign, color: new THREE.Color(0xffffff).multiplyScalar(0.9) }),
     };
     this.screens = [this.M.scrMap, this.M.scrData, this.M.scrChart, this.M.scrEcg, this.M.sweep];
@@ -384,6 +396,13 @@ class Room {
     for (let i = 0; i < 4; i++) K.box(M.yellow, 0.06, 0.84, 0.05, 0, 1.25, Z1 - 0.34, 0, 0, i * PI / 4);
     K.cyl(M.steelD, 0.07, 0.2, 0, 1.25, Z1 - 0.38, { axis: 'z' });
     K.plane(M.exit, 0.7, 0.26, 0, 2.95, Z1 - 0.02, PI);
+    // shooting-range door (south wall, west of the blast door) — F opens the 射撃場 entry while walking
+    K.box(M.steelD, 1.5, 2.45, 0.1, RANGE_X, 1.225, Z1 - 0.05);
+    K.box(M.paint2, 1.2, 2.2, 0.06, RANGE_X, 1.1, Z1 - 0.13);
+    K.box(M.yellow, 1.5, 0.06, 0.12, RANGE_X, 2.46, Z1 - 0.06);
+    K.box(M.steel, 0.05, 0.32, 0.06, RANGE_X + 0.45, 1.1, Z1 - 0.19);
+    K.box(M.black, 1.1, 0.34, 0.04, RANGE_X, 2.78, Z1 - 0.03);
+    K.plane(M.rangeSign, 1.0, 0.31, RANGE_X, 2.78, Z1 - 0.055, PI);
     // briefing table in the middle of the room: map, lantern, mugs, folding chairs
     K.push(0, 0, 1.7, 0.08);
     for (const x of [-0.75, 0.75]) for (const z of [-0.4, 0.4]) K.box(M.steelD, 0.05, 0.76, 0.05, x, 0.38, z);
@@ -1051,6 +1070,16 @@ class Room {
 
   updateCamera(dt) {
     const c = this.cur, w = this.want;
+    if (this.walking && this.wpose) {   // first-person walking: the camera is the walker's head (cur follows so leaving eases out)
+      const p = this.wpose, cam = this.cam, eye = p.eye || EYE, cp = Math.cos(p.pitch);
+      cam.position.set(p.x, eye, p.z);
+      cam.rotation.order = 'YXZ'; cam.rotation.set(p.pitch, p.yaw, 0);
+      c.p.copy(cam.position); c.t.set(p.x - Math.sin(p.yaw) * cp * 5, eye + Math.sin(p.pitch) * 5, p.z - Math.cos(p.yaw) * cp * 5);
+      c.fov = w.fov = 72;
+      const asp = innerWidth / Math.max(1, innerHeight);
+      if (Math.abs(cam.fov - 72) > 0.01 || Math.abs(cam.aspect - asp) > 1e-3) { cam.fov = 72; cam.aspect = asp; cam.updateProjectionMatrix(); }
+      return;
+    }
     if (this.fly) {   // scripted path (through the collection-room doorway)
       const f = this.fly;
       f.u = Math.min(1, f.u + dt / f.dur);
@@ -1098,14 +1127,15 @@ class Room {
         if (this.coll) { this.renderPanel(); this.collUI(); }
       }
     }
-    if (now - this.lastR < 1000 / this.fps - 2) return false;
+    if (!this.walking && now - this.lastR < 1000 / this.fps - 2) return false;   // walking renders every frame
     this.lastR = now;
     const step = Math.min(this.acc, 0.25); this.acc = 0;
     this.t += step;
     for (const f of this.anims) f(this.t, step);
     this.hall?.frame(this.t, step);
+    if (this.walking) this.walkTick(step);
     // longer fog inside the collection hall (its far wall is ~10 m away)
-    const inHall = this.coll || (this.fly && this.cur.p.x > 8);
+    const inHall = this.coll || (this.fly && this.cur.p.x > 8) || (this.walking && this.cur.p.x > 9.5);
     const fg = this.scene.fog, fk = Math.min(1, step * 2.5);
     fg.near += ((inHall ? 14 : 10) - fg.near) * fk; fg.far += ((inHall ? 36 : 26) - fg.far) * fk;
     this.emergRot.rotation.y = this.t * 5;
@@ -1117,11 +1147,11 @@ class Room {
     R.setRenderTarget(null);
     // shallow depth of field on the spot the camera looks at (src/postfx.js; plain render when DOF is off)
     const fz = this.cam.position.distanceTo(this.cur.t);
-    if (!dofRender(R, this.scene, this.cam, { focus: fz, range: Math.max(1.2, fz * 0.55), nearK: 0.35, blur: 3.6 })) R.render(this.scene, this.cam);
+    if (this.walking || !dofRender(R, this.scene, this.cam, { focus: fz, range: Math.max(1.2, fz * 0.55), nearK: 0.35, blur: 3.6 })) R.render(this.scene, this.cam);
     R.toneMappingExposure = ex;
     this.renders++;
     this.calls = R.info.render.calls;
-    if (this.view || this.hover) this.updateLabels();
+    if ((this.view && !this.walking) || this.hover) this.updateLabels();
     return true;
   }
 
@@ -1134,9 +1164,13 @@ class Room {
       const sig = { signal: this.ac.signal };
       root.addEventListener('click', (e) => this.onClick(e), sig);
       root.addEventListener('pointermove', (e) => this.onMove(e), sig);
-      root.addEventListener('pointerdown', (e) => { if ((this.view || this.coll) && e.button === 0 && this.overRoom(e)) this.drag = { x: e.clientX, y0: this.yawWant, moved: 0 }; }, sig);
+      root.addEventListener('pointerdown', (e) => { if ((this.view || this.coll) && !this.walking && e.button === 0 && this.overRoom(e)) this.drag = { x: e.clientX, y0: this.yawWant, moved: 0 }; }, sig);
       window.addEventListener('pointerup', () => { if (this.drag) setTimeout(() => { this.drag = null; }, 0); }, sig);
       window.addEventListener('keydown', (e) => this.onKey(e), { ...sig, capture: true });
+      window.addEventListener('keyup', (e) => { this.keys.delete(e.code); }, sig);
+      window.addEventListener('blur', () => this.keys.clear(), sig);
+      window.addEventListener('mousemove', (e) => this.walkLook(e), sig);
+      document.addEventListener('pointerlockchange', () => this.onLockChange(), sig);
     }
     if (this.coll) this.setColl(false);   // shell re-rendered while in the collection room
     document.body.classList.add('h3d-on');
@@ -1149,6 +1183,10 @@ class Room {
       b.className = 'h3d-viewbtn'; b.dataset.h3dView = '1'; b.type = 'button';
       b.innerHTML = '<b>部屋を見る</b><em>VIEW ROOM</em>';
       foot.insertBefore(b, foot.lastElementChild);
+      const wb = document.createElement('button');
+      wb.className = 'h3d-viewbtn h3d-walkbtn'; wb.dataset.h3dWalk = '1'; wb.type = 'button';
+      wb.innerHTML = '<b>部屋に戻る</b><em>BACK TO ROOM</em>';
+      foot.insertBefore(wb, b.nextSibling);
     }
     let L = hd.querySelector('.h3d-labels');
     if (!L) {
@@ -1156,6 +1194,12 @@ class Room {
       L.innerHTML = this.hot.map((m) => `<div class="h3d-lab" data-h3d-lab="${m.userData.hot}"><b></b><em></em></div>`).join('')
         + '<div class="h3d-hint">ドラッグで見回す · 施設をクリックで詳細 · <kbd>Esc</kbd> で戻る<em>DRAG TO LOOK · CLICK A FACILITY · ESC TO RETURN</em></div>';
       hd.appendChild(L);
+    }
+    if (!L.querySelector('.h3d-walk-ui')) {   // first-person walking overlay: crosshair, interaction prompt, hint bar, paused notice
+      L.insertAdjacentHTML('beforeend', `<div class="h3d-walk-ui"><div class="h3d-xhair"></div>
+        <div class="h3d-prompt" data-h3d-prompt><span class="k">F</span><div><b></b><em></em></div></div>
+        <div class="h3d-walk-bar"><kbd>WASD</kbd> 移動 ・ <kbd>Shift</kbd> 速く ・ <kbd>F</kbd> 調べる ・ <kbd>Esc</kbd> 戻る</div>
+        <div class="h3d-walk-paused"><b>クリックで操作を再開</b><em>CLICK TO RESUME ・ Esc でパネルに戻る</em></div></div>`);
     }
     let U = L.querySelector('.h3d-coll-ui');
     if (!U) {   // collection-mode overlay (header, section nav, hover tooltip, deposit panel)
@@ -1173,6 +1217,7 @@ class Room {
     this.collEl = U;
     this.labels = L;
     this.labelText();
+    document.body.classList.toggle('h3d-walkpose', !!this.wpose);
     this.setView(false);
     this.focus(hideout.mode === 'result' ? 'result' : hideout.tab);
   }
@@ -1219,8 +1264,221 @@ class Room {
     const b = this.hideout?.root.querySelector('[data-h3d-view]');
     if (b) b.innerHTML = this.view ? '<b>パネルに戻る</b><em>BACK TO PANELS</em>' : '<b>部屋を見る</b><em>VIEW ROOM</em>';
     if (this.view) { this.labelText(); this.updateLabels(); }
+    if (this.view) this.walkStart(); else this.walkStop();
     this.focus(this.tab);
   }
+
+
+  // ---------------------------------------------------------- first-person walking (部屋を見る)
+  walkStart() {
+    if (this.walking) return;
+    if (!this.wpose) this.wpose = { x: 0, z: 4.3, yaw: 0, pitch: -0.04 };
+    this.walking = true; this.keys.clear(); this.wSig = null;
+    this.walkRefresh();
+    document.body.classList.add('h3d-walk', 'h3d-walkpose');
+    this.walkLock();
+    this.walkClasses();
+  }
+  /** Leave walking (pose is kept for the next resume). keepLock: the caller takes over the pointer lock (range / raid). */
+  walkStop(keepLock = false) {
+    if (!this.walking) return;
+    this.walking = false; this.keys.clear(); this.walkTarget = null; this.promptKey = '';
+    this.fakeLock = false;
+    document.body.classList.remove('h3d-walk', 'h3d-walk-lock', 'h3d-walk-pause');
+    this.labels?.querySelector('[data-h3d-prompt]')?.classList.remove('on');
+    if (!(keepLock || this.keepLock) && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { /* */ } }
+  }
+  walkLock() {
+    if (this.fakeLock || this.locked) return;
+    try { this.game.input?.requestLock?.(); } catch (e) { /* headless / denied: stays in the paused state */ }
+  }
+  onLockChange() {
+    const cv = this.game.input?.canvas || this.R.domElement;
+    const lk = document.pointerLockElement === cv;
+    if (lk === this.locked) return;
+    this.locked = lk;
+    if (lk) this.lockT = performance.now(); else this.lockLostT = performance.now();
+    this.walkClasses();
+  }
+  walkClasses() {
+    const on = this.walking, lk = this.locked || this.fakeLock;
+    document.body.classList.toggle('h3d-walk-lock', on && lk);
+    document.body.classList.toggle('h3d-walk-pause', on && !lk);
+  }
+  walkLook(e) {
+    if (!this.walking || !this.locked || !this.wpose) return;
+    const x = e.movementX, y = e.movementY;
+    if (Math.abs(x) > 300 || Math.abs(y) > 300 || performance.now() - this.lockT < 80) return;
+    const k = (this.game.settings?.sens ?? 1) * 0.0021;
+    this.wpose.yaw -= x * k; this.wpose.pitch = clamp(this.wpose.pitch - y * k, -1.45, 1.45);
+  }
+
+  /** Collision boxes ([x0, z0, x1, z1]) + interactables for the current room / hall. */
+  walkRefresh() {
+    this.wSig = this.hall?.sig || '';
+    const obs = [], ix = [];
+    const B = (a, w, dc, y1) => {   // facility footprint in world space (local x ∈ ±w/2, z ∈ 0..dc)
+      const c = Math.cos(a.ry), s = Math.sin(a.ry), xs = [], zs = [];
+      for (const [lx, lz] of [[-w / 2, 0], [w / 2, 0], [-w / 2, dc], [w / 2, dc]]) { xs.push(a.p[0] + lx * c + lz * s); zs.push(a.p[2] - lx * s + lz * c); }
+      return new THREE.Box3(new THREE.Vector3(Math.min(...xs), 0, Math.min(...zs)), new THREE.Vector3(Math.max(...xs), y1, Math.max(...zs)));
+    };
+    for (const [id, [nm, sub, tab, od]] of Object.entries(WALK_IX)) {
+      const a = ANCH[id], [w, h, d] = a.hit;
+      const ob = B(a, Math.min(w, 7), Math.min(od, d), h); obs.push([ob.min.x, ob.min.z, ob.max.x, ob.max.z]);
+      const f = FAC[id], name = nm || f?.name || id;
+      ix.push({ id, kind: 'hot', box: B(a, Math.min(w, 7), Math.min(od + 0.85, d), h), name, sub: f ? `${f.en} ・ ${sub}` : sub, tab });
+    }
+    obs.push([-1.4, 1.1, 1.4, 2.3]);                                   // briefing table + chairs
+    for (const x of [-4.3, 1.85]) obs.push([x - 0.2, Z0, x + 0.2, Z0 + 0.3]);   // pilasters
+    obs.push([X0, -0.45, X0 + 0.3, -0.05]);
+    ix.push({ id: 'deploy', kind: 'deploy', box: new THREE.Box3(new THREE.Vector3(-1.3, 0, Z1 - 1.5), new THREE.Vector3(1.3, 2.9, Z1)), name: '出撃ゲート', sub: 'DEPLOY ・ 出撃する' });
+    ix.push({ id: 'range', kind: 'range', box: new THREE.Box3(new THREE.Vector3(RANGE_X - 0.8, 0, Z1 - 1.5), new THREE.Vector3(RANGE_X + 0.8, 2.9, Z1)), name: '射撃場', sub: 'RANGE ・ 射撃場へ' });
+    for (const m of this.hall?.picks || []) {
+      const u = m.userData; m.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(m);
+      if (u.kind === 'slot') {
+        obs.push([box.min.x, box.min.z, box.max.x, box.max.z]);
+        const st = this.profile ? shelfState(this.profile, u.id) : null;
+        ix.push({ id: u.id, kind: 'slot', box, name: st?.d?.name || ITEMS[u.id]?.name || u.id, sub: `展示台 ・ ${st?.lv ? `Lv${st.lv}` : '未展示'} ・ 飾る`, pick: m });
+      } else if (u.kind === 'knife') {
+        ix.push({ id: u.id, kind: 'knife', box, name: ITEMS[u.id]?.name || u.id, sub: '近接武器 ・ 詳細', pick: m });
+      }
+    }
+    this.wObs = obs; this.wIx = ix;
+  }
+
+  walkOK(x, z) {
+    const r = WALK_R, L = this.hall?.L || 0, d = HALL.door, xE = HALL.x0 + L;
+    const inR = (a, b, c, e) => x >= a + r && x <= c - r && z >= b + r && z <= e - r;
+    const zn = HALL.zc - HALL.half, zs = HALL.zc + HALL.half;
+    const ok = inR(X0, Z0, X1, Z1)
+      || (x >= X1 - 0.6 && x <= HALL.x0 + 0.3 && z >= d[0] + r && z <= d[1] - r)
+      || (L > 0 && inR(HALL.x0, zn, xE, zs));
+    if (!ok) return false;
+    for (const o of this.wObs) {
+      const nx = clamp(x, o[0], o[2]), nz = clamp(z, o[1], o[3]);
+      if ((x - nx) * (x - nx) + (z - nz) * (z - nz) < r * r) return false;
+    }
+    return true;
+  }
+  /** Move the walker by (dx, dz) with axis-wise sliding; returns the new [x, z]. */
+  walkMove(dx, dz) {
+    const p = this.wpose; if (!p) return null;
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+    for (let i = 0; i < n; i++) {
+      const sx = dx / n, sz = dz / n;
+      if (this.walkOK(p.x + sx, p.z + sz)) { p.x += sx; p.z += sz; }
+      else if (this.walkOK(p.x + sx, p.z)) p.x += sx;
+      else if (this.walkOK(p.x, p.z + sz)) p.z += sz;
+    }
+    return [p.x, p.z];
+  }
+
+  walkTick(dt) {
+    const p = this.wpose; if (!p) return;
+    dt = Math.min(dt, 0.05);
+    if ((this.hall?.sig || '') !== this.wSig) this.walkRefresh();
+    const k = this.keys;
+    p.yaw += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * 1.8 * dt;
+    p.pitch = clamp(p.pitch + ((k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0)) * 1.4 * dt, -1.45, 1.45);
+    let f = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0), r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+    if (f || r) {
+      const n = Math.hypot(f, r), sp = (k.has('ShiftLeft') || k.has('ShiftRight') ? WALK_FAST : WALK_SPD) * dt, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+      f /= n; r /= n;
+      this.walkMove((-sy * f + cy * r) * sp, (-cy * f - sy * r) * sp);
+    }
+    // interaction target: eye ray against the interactable boxes
+    const cp = Math.cos(p.pitch), eye = p.eye || EYE;
+    const o = _v.set(p.x, eye, p.z), dir = _d0.set(-Math.sin(p.yaw) * cp, Math.sin(p.pitch), -Math.cos(p.yaw) * cp);
+    this.ray.set(o, dir);
+    let best = null, bt = REACH + 1e-3;
+    const hit = _d1;
+    const hz = Math.hypot(dir.x, dir.z) || 1;
+    for (const it of this.wIx) {
+      let t;
+      if (it.box.containsPoint(o)) {   // standing inside the (generous) interaction volume: must be facing it
+        const c = it.box.getCenter(_up.clone()), cx = c.x - o.x, cz = c.z - o.z, cl = Math.hypot(cx, cz) || 1;
+        if ((dir.x * cx + dir.z * cz) / (hz * cl) < 0.5) continue;
+        t = 0.9;
+      } else {
+        if (!this.ray.ray.intersectBox(it.box, hit)) continue;
+        t = hit.distanceTo(o);
+      }
+      if (t < bt) { bt = t; best = it; }
+    }
+    if (this.hideout?.mode !== 'menu') best = null;
+    this.walkTarget = best;
+    const key = best ? best.kind + best.id : '';
+    if (key !== this.promptKey) {
+      this.promptKey = key;
+      const el = this.labels?.querySelector('[data-h3d-prompt]');
+      if (el) {
+        el.classList.toggle('on', !!best);
+        if (best) { el.querySelector('b').textContent = best.name; el.querySelector('em').textContent = best.sub; }
+      }
+    }
+  }
+
+  /** F: open whatever the crosshair is on. Walking pauses (UI shown); the pose is kept for 「部屋に戻る」. */
+  walkInteract() {
+    const t = this.walkTarget, H0 = this.hideout;
+    if (!this.walking || !t || !H0 || H0.mode !== 'menu') return false;
+    if (t.kind === 'slot' || t.kind === 'knife') { this.walkToColl(t); return true; }
+    H0.sfx?.('uiClick');
+    if (t.kind === 'range') { this.keepLock = true; this.setView(false); this.keepLock = false; H0.root.querySelector('[data-range]')?.click(); return true; }
+    this.setView(false);
+    if (t.kind === 'deploy') { H0.deploy?.(); return true; }
+    H0.setTab(t.tab);
+    if (t.tab === 'base') {
+      const card = H0.root.querySelector(`[data-fac="${t.id}"]`);
+      if (card) { card.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); card.classList.remove('h3d-flash'); void card.offsetWidth; card.classList.add('h3d-flash'); }
+    }
+    return true;
+  }
+
+  /** Display slot / knife: open the deposit panel / info without leaving the hall (collection UI on top of the current pose). */
+  walkToColl(t) {
+    const H0 = this.hideout; if (!H0 || !this.hall) return;
+    H0.sfx?.('uiClick');
+    this.walkStop();
+    this.view = false; this.yawWant = 0;
+    document.body.classList.remove('h3d-view');
+    const b = H0.root.querySelector('[data-h3d-view]'); if (b) b.innerHTML = '<b>部屋を見る</b><em>VIEW ROOM</em>';
+    this.coll = true; this.collFromWalk = true; this.fly = null; this.panelId = null; this.collDirty = false;
+    document.body.classList.add('h3d-coll');
+    this.collPick(null);
+    if (t.kind === 'slot') this.openPanel(t.id);
+    else {
+      this.collStop = 0; this.renderPanel();
+      this.camTo(this.hall.closeup('knife', t.id));
+      const pk = t.pick; this.collPick(pk, { clientX: innerWidth * 0.5 + 30, clientY: innerHeight * 0.5 });
+    }
+    this.collUI();
+  }
+  /** Back from a walk-initiated collection panel: same pose, walking again. */
+  endCollWalk() {
+    const H0 = this.hideout;
+    this.collFromWalk = false; this.coll = false; this.panelId = null; this.fly = null;
+    document.body.classList.remove('h3d-coll');
+    this.renderPanel(); this.collPick(null);
+    H0?.root.querySelector('.gz-hideout')?.classList.remove('h3d-pointer');
+    if (this.collDirty && H0?.mode === 'menu' && H0.tab === 'record') { this.collDirty = false; try { H0.setTab('record', true); } catch (e) { console.error(e); } }
+    this.setView(true);
+  }
+
+  /** Test hook: teleport / look / fake the pointer lock. walkDebug({ pos: [x, z], yaw, pitch, lock, eye }) */
+  walkDebug(o = {}) {
+    if (!this.view) this.setView(true);
+    const p = this.wpose;
+    if (o.pos) { p.x = o.pos[0]; p.z = o.pos[1]; }
+    if (o.yaw != null) p.yaw = o.yaw;
+    if (o.pitch != null) p.pitch = o.pitch;
+    if (o.eye != null) p.eye = o.eye;
+    if (o.lock != null || !this.fakeLock) { this.fakeLock = o.lock !== false; this.walkClasses(); }
+    return { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, ok: this.walkOK(p.x, p.z), target: this.walkTarget?.id || null };
+  }
+  walkKey(code, down = true) { if (down) this.keys.add(code); else this.keys.delete(code); }
+  walkF() { return this.walkInteract(); }
 
   /** Pointer is over the room (view mode, or an empty gap of the hideout layout). */
   overRoom(e) {
@@ -1238,6 +1496,7 @@ class Room {
   }
 
   onMove(e) {
+    if (this.walking) return;
     if (this.drag && (e.buttons & 1)) {
       const dx = e.clientX - this.drag.x;
       this.drag.moved = Math.max(this.drag.moved, Math.abs(dx));
@@ -1258,6 +1517,11 @@ class Room {
 
   onClick(e) {
     if (e.target.closest?.('[data-h3d-view]')) { this.hideout?.sfx?.('uiClick'); this.setView(!this.view); return; }
+    if (e.target.closest?.('[data-h3d-walk]')) { this.hideout?.sfx?.('uiClick'); this.setView(true); return; }
+    if (this.walking) {   // clicking the room while walking re-captures the mouse
+      if (!e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap') && !this.locked && !this.fakeLock) this.walkLock();
+      return;
+    }
     const act = e.target.closest?.('[data-h3d-coll]')?.dataset.h3dColl;
     if (act) {
       if (act !== 'deposit') this.hideout?.sfx?.('uiClick');
@@ -1301,7 +1565,18 @@ class Room {
   // ---------------------------------------------------------- collection mode (コレクションルーム)
   onKey(e) {
     if (document.querySelector('.gz-modal-wrap')) return;   // a confirm dialog handles its own keys
+    if (this.walking && !this.coll) {
+      if (e.code === 'Escape') {
+        if (performance.now() - this.lockLostT < 150) { e.preventDefault(); e.stopPropagation(); return; }   // the Esc that just released the mouse
+        this.setView(false); e.stopPropagation(); return;
+      }
+      if (e.target?.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (WALK_KEYS.has(e.code)) { e.preventDefault(); this.keys.add(e.code); return; }
+      if (e.code === 'KeyF') { e.preventDefault(); if (!e.repeat) this.walkInteract(); return; }
+      return;
+    }
     if (this.coll) {
+      if (e.code === 'Escape' && this.collFromWalk) { e.preventDefault(); e.stopPropagation(); this.setColl(false); return; }
       if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); if (this.panelId) this.closePanel(); else this.setColl(false); return; }
       if (e.target?.closest?.('input, textarea, select') || e.repeat) return;
       const d = e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : 0;
@@ -1330,9 +1605,10 @@ class Room {
   setColl(on) {
     on = !!on;
     const H0 = this.hideout;
+    if (!on && this.coll && this.collFromWalk) { this.endCollWalk(); return; }
     if (on === this.coll) { if (on) this.collUI(); return; }
     if (on && (!H0 || H0.mode !== 'menu' || !this.hall)) return;
-    if (on && this.view) { this.view = false; document.body.classList.remove('h3d-view'); this.yawWant = 0; }
+    if (on && this.view) { this.walkStop(); this.view = false; document.body.classList.remove('h3d-view'); this.yawWant = 0; }
     this.coll = on;
     document.body.classList.toggle('h3d-coll', on);
     this.panelId = null; this.renderPanel(); this.collPick(null);
@@ -1455,10 +1731,11 @@ class Room {
     const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
     let drawn = 0;
     this.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material?.visible !== false && (!o.frustumCulled || fr.intersectsObject(o))) drawn++; });
-    return { renders: this.renders, calls: this.calls, drawn, builds: this.builds, meshes, geometries: geos.size, tris: Math.round(tris), lights: this.lamps.length + 4 + (this.hall?.lights.length || 0), tab: this.tab, view: this.view, coll: this.coll, collStop: this.collStop, gen: this.genLv, fps: this.fps, fly: !!this.fly, cam: this.cur.p.toArray().map((v) => +v.toFixed(2)), ...(this.hall ? this.hall.stats() : {}) };
+    return { renders: this.renders, calls: this.calls, drawn, builds: this.builds, meshes, geometries: geos.size, tris: Math.round(tris), lights: this.lamps.length + 4 + (this.hall?.lights.length || 0), tab: this.tab, view: this.view, walking: this.walking, wpose: this.wpose ? { x: +this.wpose.x.toFixed(2), z: +this.wpose.z.toFixed(2), yaw: +this.wpose.yaw.toFixed(2), pitch: +this.wpose.pitch.toFixed(2) } : null, walkTarget: this.walkTarget?.id || null, coll: this.coll, collStop: this.collStop, gen: this.genLv, fps: this.fps, fly: !!this.fly, cam: this.cur.p.toArray().map((v) => +v.toFixed(2)), ...(this.hall ? this.hall.stats() : {}) };
   }
 
   dispose() {
+    this.walkStop();
     this.ac?.abort(); this.ac = null;
     this.dead = true;
     try { this.hall?.dispose(); } catch (e) { console.error('[hideout3d] collection hall', e); }
@@ -1471,9 +1748,10 @@ class Room {
     this.pcRT?.dispose(); this.pcRT = null;
     this.scene.clear();
     this.mats = []; this.texs = [];
-    document.body.classList.remove('h3d-on', 'h3d-view', 'h3d-lo', 'h3d-coll');
+    document.body.classList.remove('h3d-on', 'h3d-view', 'h3d-lo', 'h3d-coll', 'h3d-walk', 'h3d-walk-lock', 'h3d-walk-pause', 'h3d-walkpose');
     this.labels?.remove(); this.labels = null;
     this.hideout?.root.querySelector('[data-h3d-view]')?.remove();
+    this.hideout?.root.querySelector('[data-h3d-walk]')?.remove();
     this.hideout = null;
   }
 }
