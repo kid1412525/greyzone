@@ -27,7 +27,7 @@ export function loadoutBarHTML(ui) {
     <div class="gz-lo-h"><b>装備セット</b><em>LOADOUTS ${list.length}/${MAX_LOADOUTS}</em>
       <button class="gz-lo-btn" data-lo-new ${list.length >= MAX_LOADOUTS ? 'disabled title="上限 — 管理から上書きできる"' : 'title="現在の装備をセットとして保存"'}>＋保存</button>
       <button class="gz-lo-btn" data-lo-manage title="名前変更・上書き・削除">管理</button></div>
-    <div class="gz-lo-chips">${chips || '<span class="gz-lo-none">今の装備（武器・パーツ・弾・リグの中身・近接）を保存し、ワンクリックで揃え直せる</span>'}</div>
+    <div class="gz-lo-chips">${chips || '<span class="gz-lo-none">今の装備を保存してワンクリックで再現</span>'}</div>
     <div class="gz-lo-h gz-kit-h"><b>装備チケット</b><em>READY-MADE KITS ${KITS.length}</em>
       <button class="gz-lo-btn${ui._kitOpen ? ' gz-on' : ''}" data-kit-toggle title="既製の装備一式をワンクリックで購入・装備">${ui._kitOpen ? '閉じる' : '開く'}</button></div>
     ${ui._kitOpen ? kitListHTML(ui) : ''}

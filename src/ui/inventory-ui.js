@@ -329,9 +329,11 @@ const secureNext = (p) => SECURE_UP.find((u) => u.w * u.h > p.secure.w * p.secur
 export const KEYS_UP = [{ w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 6, h: 4, cost: 4000000 }];
 const keysNext = (p) => p.keys ? KEYS_UP.find((u) => u.w * u.h > p.keys.w * p.keys.h) : null;
 
-function panel(jp, en, body, { extra = '', cls = '', attrs = '' } = {}) {
+/** small (?) badge carrying an explanation as a tooltip (keeps panel titles short) */
+export function helpTip(text) { return `<span class="gz-help" tabindex="0" title="${esc(text)}">?</span>`; }
+function panel(jp, en, body, { extra = '', cls = '', attrs = '', tip = '' } = {}) {
   return `<section class="gz-panel ${cls}" ${attrs}>
-    <header class="gz-ph"><span class="gz-ph-jp">${jp}</span><span class="gz-ph-en">${en}</span><span class="gz-ph-extra">${extra}</span></header>
+    <header class="gz-ph"><span class="gz-ph-jp">${jp}</span><span class="gz-ph-en">${en}</span>${tip ? helpTip(tip) : ''}<span class="gz-ph-extra">${extra}</span></header>
     <div class="gz-pb">${body}</div></section>`;
 }
 
@@ -628,10 +630,10 @@ export class InventoryUI {
       const rigBody = rig
         ? `<div class="gz-sub-l">リグ<em>RIG · ${esc(def(rig).short || def(rig).name)} · ${capCells(def(rig))}マス / ${rig.grid.parts?.length || 1}ポーチ</em></div>${this.gridHTML('rig', rig.grid)}`
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
-      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: '<span class="gz-rigrule">Rキーの装填・治療はリグとポケットから（弾は武器へドラッグすればどこからでも装填）</span>' })
+      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { tip: 'Rキーの装填・治療はリグとポケットから。弾は武器へドラッグすればどこからでも装填できる。' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
-        + (p.keys ? panel('鍵ポーチ — 鍵・カード専用・死亡しても失われない', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys' }) : '')
-        + '<div class="gz-pouch-dock">' + panel('セキュアポーチ — 死亡しても失われない', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure' }) + '</div>';
+        + (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。' }) : '')
+        + '<div class="gz-pouch-dock">' + panel('セキュアポーチ', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure', tip: '中身は死亡しても失われない。' }) + '</div>';
     };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 
@@ -665,7 +667,7 @@ export class InventoryUI {
           <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
           <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
         </div>
-        <div class="gz-inv-foot">Tab / Esc で閉じる ・ F / Shift+クリックで素早く移動 ・ Ctrl+クリック／ドラッグで複数選択 ・ R で回転 ・ ダブルクリック: 医薬品を使用／武器に装填／ケースを開く ・ パーツや弾は武器へドラッグ</div>
+        <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 使用・装填${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: 医薬品を使用／武器に装填／ケースを開く。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
       </div>`;
     } else if (this.view === 'trader') {
       html = `<div class="gz-inv gz-inv-trader" style="--cell:${this.cell}px">
@@ -1685,7 +1687,7 @@ export class InventoryUI {
       return pkRow(t.name, `${kindJP[t.kind] || ''} · ₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}`, have, n > 1 ? '本' : '個', subBtn(id, n, have) + addBtn(id, n));
     }).join('');
     return `<div class="gz-resup">
-      <div class="gz-resup-h">持ち込み準備<em>LOADOUT PREP</em><small>押すたびに弾30発・医薬品1個をリグへ（レイド中はリグ内の弾薬・医薬品しか使えない）、投擲物はポケットへ。倉庫の在庫を優先し、足りない分は購入。買った弾は装備中の銃へ自動装填</small></div>
+      <div class="gz-resup-h">持ち込み準備<em>LOADOUT PREP</em>${helpTip('押すたびに弾30発・医薬品1個をリグへ（レイド中はリグ内の弾薬・医薬品しか使えない）、投擲物はポケットへ。倉庫の在庫を優先し、足りない分は購入。買った弾は装備中の銃へ自動装填。')}<small>倉庫優先・不足分は購入</small></div>
       <div class="gz-pk-sec">弾薬 AMMO</div>${guns || '<div class="gz-pk-none">銃を装備していない</div>'}
       <div class="gz-pk-sec">投擲物 GRENADES</div>${throws || '<div class="gz-pk-none">—</div>'}
       <div class="gz-pk-sec">HP回復 HEALING</div>${medRows('heal') || '<div class="gz-pk-none">—</div>'}

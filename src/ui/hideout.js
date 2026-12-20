@@ -4,6 +4,7 @@
 // ============================================================
 import { rarityColor } from '../rarity.js';
 import './ui.css';
+import './hideout-polish.css';
 import { ITEMS, CALIBERS, def } from '../items.js';
 import { newItem, itemValue, sizeOf } from '../inventory.js';
 import { InventoryUI, fmt, esc, toast, uiConfirm, itemInnerHTML, tooltipHTML } from './inventory-ui.js';
