@@ -266,6 +266,25 @@ export function turnIn(profile, id) {
   return { ok: true, unlocked };
 }
 
+/** クーポン KANSUI: every unfinished task is marked done and its rewards are granted at once (money, xp, items, melee).
+ *  Items that don't fit in the stash go to overflow(it) (the hideout mailbox). Returns { n, money, xp }. */
+export function completeAllTasks(profile, overflow) {
+  const t = P(profile);
+  let n = 0, money = 0, xp = 0;
+  for (const task of TASKS) {
+    if (t.done.includes(task.id)) continue;
+    delete t.active[task.id];
+    t.done.push(task.id); n++;
+    for (const it of rewardItems(task)) if (!profile.stash.autoAdd(it)) overflow?.(it);
+    money += task.reward.money || 0; xp += task.reward.xp || 0;
+    if (task.reward.melee && profile.melee && !profile.melee.owned.includes(task.reward.melee)) profile.melee.owned.push(task.reward.melee);
+  }
+  profile.money += money;
+  if (xp) addXP(profile, xp, 'task');
+  if (n) checkAchievements(profile);
+  return { n, money, xp };
+}
+
 /** Tasks that became available and the player hasn't looked at yet. */
 export function newCount(profile) {
   const t = P(profile);

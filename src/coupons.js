@@ -9,6 +9,7 @@ import { ITEMS } from './items.js';
 import { ensureProgress, xpStep, MAX_LEVEL, SKILLS, SKILL_MAX_PTS } from './progress.js';
 import { ensureTraders, TRADERS, MAX_LL } from './traders.js';
 import { ensureMastery, masteryStep, MASTERY_MAX, isMasteryWeapon, checkMasterySkins } from './mastery.js';
+import { completeAllTasks } from './tasks.js';
 
 const LS = 'greyzone_coupons';
 MAIL_SRC.coupon ??= ['クーポン', 'COUPON'];
@@ -21,6 +22,7 @@ export const COUPONS = {
   ESCAPE: { items: [['bp_raid', 1]] },
   ZENKAI: { money: 1000000000, maxAll: true, maxBase: true },   // 全レベルMAX + 拠点MAX + ₵10億 + 近接武器すべて
   KYOTEN: { maxBase: true },   // 拠点の全施設MAX
+  KANSUI: { allTasks: true, repeat: true },   // 依頼をすべて完了（報酬も受け取る）。依頼は後から増えるので何度でも使える
 };
 
 const norm = (s) => String(s || '').toUpperCase().replace(/[\s\-_]/g, '');
@@ -62,11 +64,16 @@ export function redeemCoupon(profile, raw) {
   const c = COUPONS[code];
   if (!c) return { ok: false, msg: 'そのコードは無効です' };
   const u = used();
-  if (u.includes(code)) return { ok: false, msg: 'このコードはもう使用済みです' };
+  if (u.includes(code) && !c.repeat) return { ok: false, msg: 'このコードはもう使用済みです' };
   const got = []; let mailed = 0;
   if (c.money) { profile.money += c.money; got.push(`₵${c.money.toLocaleString()}`); }
   if (c.maxAll) got.push(...maxAll(profile));
   if (c.maxBase) got.push(maxBase(profile));
+  if (c.allTasks) {
+    const r = completeAllTasks(profile, (it) => { mailPush(profile, it, 'coupon'); mailed++; });
+    if (!r.n) return { ok: false, msg: '未完了の依頼はありません' };
+    got.push(`依頼 ${r.n}件を完了（報酬 ₵${r.money.toLocaleString()}・経験値 ${r.xp.toLocaleString()}）`);
+  }
   for (const [id, n] of c.items || []) {
     const d = ITEMS[id]; if (!d) continue;
     let left = n;
@@ -78,7 +85,7 @@ export function redeemCoupon(profile, raw) {
     }
     got.push(`${d.name}${n > 1 ? ` ×${n}` : ''}`);
   }
-  u.push(code);
+  if (!u.includes(code)) u.push(code);
   try { localStorage.setItem(LS, JSON.stringify(u)); } catch { /* ignore */ }
   profile.save();
   return { ok: true, msg: `${got.join('・')} を受け取った${mailed ? '（倉庫に入りきらない分は郵便受けへ）' : ''}` };

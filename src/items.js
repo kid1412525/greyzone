@@ -248,6 +248,7 @@ export const ITEMS = {
 
   // ---------------- melee ----------------
   // melee weapons are unlocks (bought once, chosen in the loadout), never grid items; the default knife is always owned.
+  // 値段は×20（2026-12 調整）。通常のナイフは price0 = 旧価格で色と商人の信頼度ロックを据え置き、ボス限定は ₵1M 超で赤（至宝）。
   // slash/stab = [damage, penetration]; spd = swing speed; reach = extra metres; stam = stamina cost; sneak = unaware-target multiplier
   w_knife: {
     name: '戦闘ナイフ', short: 'ナイフ', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 0, modes: [], mag: 0, adsZoom: 1, model: 'knife',
@@ -255,49 +256,49 @@ export const ITEMS = {
     color: '#3a3a3a', desc: '標準支給の近接武器。近接スロットが空のときは常にこれを使う。左クリックで斬撃、右クリックで刺突。',
   },
   w_karambit: {
-    name: 'カランビット「鴉爪」', short: '鴉爪', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 80000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
+    name: 'カランビット「鴉爪」', short: '鴉爪', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 1600000, price0: 80000, modes: [], mag: 0, adsZoom: 1, model: 'karambit',
     slash: [32, 9], stab: [56, 14], spd: 1.4, reach: -0.15, stam: 0.8, sneak: 3.2,
     color: '#2a2c30', desc: '鉤爪のように湾曲した刃とフィンガーリングを持つ。振りが非常に速く、気付かれていない敵への一撃が特に重い。',
   },
   w_tanto: {
-    name: 'タントー「黒鉄」', short: '黒鉄', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 100000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
+    name: 'タントー「黒鉄」', short: '黒鉄', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 2000000, price0: 100000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
     slash: [36, 16], stab: [84, 32], spd: 1.05, reach: 0, stam: 1, sneak: 2.6,
     color: '#1e2024', desc: '黒染めの直刃タントー。鋭角な切っ先で刺突の貫通力が高く、軽装甲なら抜ける。',
   },
   w_bowie: {
-    name: 'ボウイナイフ「荒鷲」', short: '荒鷲', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 90000, modes: [], mag: 0, adsZoom: 1, model: 'bowie',
+    name: 'ボウイナイフ「荒鷲」', short: '荒鷲', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 1800000, price0: 90000, modes: [], mag: 0, adsZoom: 1, model: 'bowie',
     slash: [48, 12], stab: [78, 18], spd: 0.95, reach: 0.15, stam: 1.1, sneak: 2.6,
     color: '#6b4428', desc: 'クリップポイントの大型ボウイ。真鍮ガードと木製ハンドル。斬撃が重く、リーチもやや長い。',
   },
   w_machete: {
-    name: 'マチェテ「野分」', short: '野分', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 120000, modes: [], mag: 0, adsZoom: 1, model: 'machete',
+    name: 'マチェテ「野分」', short: '野分', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 2400000, price0: 120000, modes: [], mag: 0, adsZoom: 1, model: 'machete',
     slash: [62, 11], stab: [74, 13], spd: 0.78, reach: 0.55, stam: 1.4, sneak: 2.4,
     color: '#4a4f3a', desc: '長い刃の山刀。振りは遅いがリーチが長く、斬撃は一撃で手足を奪う。',
   },
   w_tomahawk: {
-    name: 'トマホーク「戦斧」', short: '戦斧', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 170000, modes: [], mag: 0, adsZoom: 1, model: 'tomahawk', chop: true,
+    name: 'トマホーク「戦斧」', short: '戦斧', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 3400000, price0: 170000, modes: [], mag: 0, adsZoom: 1, model: 'tomahawk', chop: true,
     slash: [64, 24], stab: [108, 34], spd: 0.72, reach: 0.3, stam: 1.5, sneak: 2.4,
     color: '#3a2e26', desc: 'タクティカル・トマホーク。右クリックは振りかぶっての叩き割り。遅いが装甲ごと叩き切る。',
   },
   w_hotblade: {
-    name: '赫灼刃 HX-9', short: 'HX-9', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 400000, modes: [], mag: 0, adsZoom: 1, model: 'hotblade',
+    name: '赫灼刃 HX-9', short: 'HX-9', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 8000000, price0: 400000, modes: [], mag: 0, adsZoom: 1, model: 'hotblade',
     slash: [56, 26], stab: [96, 38], spd: 1.15, reach: 0.1, stam: 1, sneak: 2.8, bleed: 0.75, glow: '#ff6a1a',
     color: '#4a2416', desc: '刃縁を高温に保つ試作ブレード。赤熱した刃が装甲を焼き切り、高確率で出血させる。',
   },
   // boss trophy (src/bosses.js): only dropped by 処刑人「鬼熊」; extract with it to unlock. Never sold by traders.
   w_onikudaki: {
-    name: '破城槌「鬼砕き」', short: '鬼砕き', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 550000, modes: [], mag: 0, adsZoom: 1, model: 'sledge', chop: true,
+    name: '破城槌「鬼砕き」', short: '鬼砕き', type: 'melee', slot: 'melee', cls: 'melee', w: 3, h: 1, price: 11000000, modes: [], mag: 0, adsZoom: 1, model: 'sledge', chop: true,
     slash: [74, 30], stab: [124, 44], spd: 0.64, reach: 0.45, stam: 1.7, sneak: 2.3, bleed: 0.2, noTrade: true, bossOnly: true,
     color: '#5a2e1e', desc: '処刑人「鬼熊」が振るっていた鋼鉄の破城槌。振りは極めて遅いが、右クリックの振り下ろしは重装甲ごと叩き潰す。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
   // boss trophies (src/boss-roster.js): 狙撃手「氷雨」/ 狩人「朧」; extract with them to unlock
   w_tsurara: {
-    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 500000, modes: [], mag: 0, adsZoom: 1, model: 'tanto', motion: 'tsurara',
+    name: '刺突刃「氷柱」', short: '氷柱', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 10000000, modes: [], mag: 0, adsZoom: 1, model: 'tanto', motion: 'tsurara',
     slash: [34, 22], stab: [104, 52], spd: 1.1, reach: 0.05, stam: 0.9, sneak: 2.9, noTrade: true, bossOnly: true,
     color: '#9fb8c8', desc: '狙撃手「氷雨」が最後の備えに隠し持っていた細身の刺突刃。刺突は重装甲すら貫く。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
   w_oborozuki: {
-    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 580000, modes: [], mag: 0, adsZoom: 1, model: 'karambit', motion: 'oboro',
+    name: '鉤爪「朧月」', short: '朧月', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 11600000, modes: [], mag: 0, adsZoom: 1, model: 'karambit', motion: 'oboro',
     slash: [44, 18], stab: [72, 26], spd: 1.45, reach: -0.1, stam: 0.75, sneak: 4.0, bleed: 0.6, noTrade: true, bossOnly: true,
     color: '#3a3550', desc: '狩人「朧」の黒い鉤爪。極めて速く、気付かれていない相手への一撃は致命的。斬撃は高確率で出血させる。【ボス限定 — 持ち帰ると近接武器として解放】',
   },
@@ -448,22 +449,22 @@ export const ITEMS = {
   md_mag68_45: { name: 'M7 45連マガジン', short: '+20', type: 'mod', slot: 'mag', only: ['w_m7'], fits: ['rifle'], caliber: '6.8', magAdd: 20, ergo: -1, model: 'extmag', w: 1, h: 2, price: 120000, minLv: 25, color: '#4a4434', desc: 'M7専用の45連マガジン（標準25発→45発）。重さはほとんど変わらず、操作速度は−1だけ。' },
   md_mag762: { name: '7.62mm 拡張マガジン', short: '+10', type: 'mod', slot: 'mag', fits: ['dmr', 'rifle'], caliber: '7.62', magAdd: 10, model: 'extmag', w: 1, h: 2, price: 21000, color: '#3d4236', desc: '7.62mm武器（DMR・バトルライフル）の装弾数を+10。' },
   // ---- M7専用 最上級アタッチメント（至宝・各₵400万前後 / 商人 LL4・空中投下でまれに） ----
-  md_m7_supp: { name: 'M7専用 統合サプレッサー「無音」', short: '無音', type: 'mod', slot: 'muzzle', only: ['w_m7'], fits: ['rifle'], caliber: '6.8', suppressed: true, recoil: 0.74, spread: 0.88, ergo: -1, model: 'supp', w: 2, h: 1, price: 4200000, minLv: 30, rarity: 'legendary', color: '#3a3324', desc: 'M7専用に設計された最上級の消音器。発砲音を消しつつ反動と弾のばらつきを大きく抑える。取り回しもほぼ落ちない。【至宝】' },
-  md_m7_optic: { name: 'M7専用 1–8倍可変スコープ「天眼」', short: '天眼', type: 'mod', slot: 'sight', only: ['w_m7'], fits: ['rifle'], adsZoom: 5, zoomRange: [1, 8], zoomSteps: [1, 1.5, 2, 3, 4, 6, 8], zoomDefault: 1, spread: 0.86, stability: 6, scope: true, model: 'scope', w: 2, h: 1, price: 4000000, minLv: 30, rarity: 'legendary', color: '#2e2a20', desc: 'M7専用の射撃統制スコープ。等倍から8倍まで切り替えられ、照準の安定と精度が大きく向上する。照準中にホイールで倍率変更。【至宝】' },
-  md_m7_grip: { name: 'M7専用 制振フォアグリップ「鎮」', short: '鎮', type: 'mod', slot: 'grip', only: ['w_m7'], fits: ['rifle'], recoilV: 0.66, recoilH: 0.76, spread: 0.94, stability: 6, ergo: 4, model: 'vgrip', w: 1, h: 1, price: 3800000, minLv: 30, rarity: 'legendary', color: '#2e2a20', desc: 'M7専用の制振フォアグリップ。縦横どちらの反動も強く抑え、取り回しも軽い。【至宝】' },
-  md_m7_pg: { name: 'M7専用 精密グリップ「掌」', short: '掌', type: 'mod', slot: 'pgrip', only: ['w_m7'], fits: ['rifle'], stability: 10, recoilH: 0.86, hip: 0.88, ergo: 8, model: 'pg_thumb', w: 1, h: 1, price: 3600000, minLv: 30, rarity: 'legendary', color: '#3a3324', desc: 'M7専用の精密ピストルグリップ。照準の安定・横反動・腰撃ち・取り回しのすべてを底上げする。【至宝】' },
-  md_m7_stock: { name: 'M7専用 可変ストック「盤石」', short: '盤石', type: 'mod', slot: 'stock', only: ['w_m7'], fits: ['rifle'], recoil: 0.74, stability: 14, hip: 0.88, ergo: 4, model: 'stk_adj', w: 2, h: 1, price: 4000000, minLv: 30, rarity: 'legendary', color: '#3a3324', desc: 'M7専用の衝撃吸収ストック。反動を大きく吸収し照準も安定するのに、重さを感じさせない。【至宝】' },
-  md_mrad_supp: { name: 'MRAD専用 長銃身消音器「寂」', short: '寂', type: 'mod', slot: 'muzzle', only: ['w_mrad'], fits: ['dmr'], caliber: '8.4', suppressed: true, recoil: 0.7, spread: 0.86, ergo: -2, model: 'supp', w: 2, h: 1, price: 3900000, minLv: 30, rarity: 'legendary', color: '#3a2024', desc: 'MRAD専用に設計された最上級の.338消音器。発砲音を消しつつ反動と弾のばらつきを大きく抑える。【至宝】' },
-  md_mrad_optic: { name: 'MRAD専用 3–25倍精密スコープ「千里眼」', short: '千里眼', type: 'mod', slot: 'sight', only: ['w_mrad'], fits: ['dmr'], adsZoom: 12, zoomRange: [3, 25], zoomSteps: [3, 4, 6, 8, 10, 12, 16, 20, 25], zoomDefault: 8, spread: 0.8, stability: 6, ergo: -6, scope: true, model: 'scope8', w: 3, h: 1, price: 4200000, minLv: 30, rarity: 'legendary', color: '#2e1a1c', desc: 'MRAD専用の超長距離スコープ。3倍から25倍まで切り替えられ、照準の安定と精度が大きく向上する。照準中にホイールで倍率変更。【至宝】' },
-  md_mrad_grip: { name: 'MRAD専用 精密二脚グリップ「楔」', short: '楔', type: 'mod', slot: 'grip', only: ['w_mrad'], fits: ['dmr'], recoilV: 0.7, recoilH: 0.8, spread: 0.94, stability: 14, bipod: true, ergo: -2, model: 'vgrip', variant: 'bipod', w: 1, h: 2, price: 3700000, minLv: 30, rarity: 'legendary', color: '#2e1a1c', desc: 'MRAD専用の制振二脚グリップ。反動を強く抑え、伏せ撃ちでさらに安定する。【至宝】' },
-  md_mrad_pg: { name: 'MRAD専用 精密グリップ「掌握」', short: '掌握', type: 'mod', slot: 'pgrip', only: ['w_mrad'], fits: ['dmr'], stability: 10, recoilH: 0.86, hip: 0.9, ergo: 6, model: 'pg_thumb', w: 1, h: 1, price: 3500000, minLv: 30, rarity: 'legendary', color: '#3a2024', desc: 'MRAD専用の精密ピストルグリップ。照準の安定・横反動・取り回しを底上げする。【至宝】' },
-  md_mrad_stock: { name: 'MRAD専用 衝撃吸収ストック「岩」', short: '岩', type: 'mod', slot: 'stock', only: ['w_mrad'], fits: ['dmr'], recoil: 0.72, stability: 20, holdAdd: 2, hip: 0.95, ergo: -2, model: 'stk_heavy', variant: 'mono', w: 3, h: 1, price: 4000000, minLv: 30, rarity: 'legendary', color: '#3a2024', desc: 'MRAD専用の衝撃吸収ストック。.338の反動を大きく吸収し、照準も安定するのに重さを感じさせない。【至宝】' },
+  md_m7_supp: { name: 'M7専用 統合サプレッサー「無音」', short: '無音', type: 'mod', slot: 'muzzle', only: ['w_m7'], fits: ['rifle'], caliber: '6.8', suppressed: true, recoil: 0.74, spread: 0.88, ergo: -1, model: 'supp', w: 2, h: 1, price: 8400000, minLv: 30, rarity: 'legendary', color: '#3a3324', desc: 'M7専用に設計された最上級の消音器。発砲音を消しつつ反動と弾のばらつきを大きく抑える。取り回しもほぼ落ちない。【至宝】' },
+  md_m7_optic: { name: 'M7専用 1–8倍可変スコープ「天眼」', short: '天眼', type: 'mod', slot: 'sight', only: ['w_m7'], fits: ['rifle'], adsZoom: 5, zoomRange: [1, 8], zoomSteps: [1, 1.5, 2, 3, 4, 6, 8], zoomDefault: 1, spread: 0.86, stability: 6, scope: true, model: 'scope', w: 2, h: 1, price: 8000000, minLv: 30, rarity: 'legendary', color: '#2e2a20', desc: 'M7専用の射撃統制スコープ。等倍から8倍まで切り替えられ、照準の安定と精度が大きく向上する。照準中にホイールで倍率変更。【至宝】' },
+  md_m7_grip: { name: 'M7専用 制振フォアグリップ「鎮」', short: '鎮', type: 'mod', slot: 'grip', only: ['w_m7'], fits: ['rifle'], recoilV: 0.66, recoilH: 0.76, spread: 0.94, stability: 6, ergo: 4, model: 'vgrip', w: 1, h: 1, price: 7600000, minLv: 30, rarity: 'legendary', color: '#2e2a20', desc: 'M7専用の制振フォアグリップ。縦横どちらの反動も強く抑え、取り回しも軽い。【至宝】' },
+  md_m7_pg: { name: 'M7専用 精密グリップ「掌」', short: '掌', type: 'mod', slot: 'pgrip', only: ['w_m7'], fits: ['rifle'], stability: 10, recoilH: 0.86, hip: 0.88, ergo: 8, model: 'pg_thumb', w: 1, h: 1, price: 7200000, minLv: 30, rarity: 'legendary', color: '#3a3324', desc: 'M7専用の精密ピストルグリップ。照準の安定・横反動・腰撃ち・取り回しのすべてを底上げする。【至宝】' },
+  md_m7_stock: { name: 'M7専用 可変ストック「盤石」', short: '盤石', type: 'mod', slot: 'stock', only: ['w_m7'], fits: ['rifle'], recoil: 0.74, stability: 14, hip: 0.88, ergo: 4, model: 'stk_adj', w: 2, h: 1, price: 8000000, minLv: 30, rarity: 'legendary', color: '#3a3324', desc: 'M7専用の衝撃吸収ストック。反動を大きく吸収し照準も安定するのに、重さを感じさせない。【至宝】' },
+  md_mrad_supp: { name: 'MRAD専用 長銃身消音器「寂」', short: '寂', type: 'mod', slot: 'muzzle', only: ['w_mrad'], fits: ['dmr'], caliber: '8.4', suppressed: true, recoil: 0.7, spread: 0.86, ergo: -2, model: 'supp', w: 2, h: 1, price: 7800000, minLv: 30, rarity: 'legendary', color: '#3a2024', desc: 'MRAD専用に設計された最上級の.338消音器。発砲音を消しつつ反動と弾のばらつきを大きく抑える。【至宝】' },
+  md_mrad_optic: { name: 'MRAD専用 3–25倍精密スコープ「千里眼」', short: '千里眼', type: 'mod', slot: 'sight', only: ['w_mrad'], fits: ['dmr'], adsZoom: 12, zoomRange: [3, 25], zoomSteps: [3, 4, 6, 8, 10, 12, 16, 20, 25], zoomDefault: 8, spread: 0.8, stability: 6, ergo: -6, scope: true, model: 'scope8', w: 3, h: 1, price: 8400000, minLv: 30, rarity: 'legendary', color: '#2e1a1c', desc: 'MRAD専用の超長距離スコープ。3倍から25倍まで切り替えられ、照準の安定と精度が大きく向上する。照準中にホイールで倍率変更。【至宝】' },
+  md_mrad_grip: { name: 'MRAD専用 精密二脚グリップ「楔」', short: '楔', type: 'mod', slot: 'grip', only: ['w_mrad'], fits: ['dmr'], recoilV: 0.7, recoilH: 0.8, spread: 0.94, stability: 14, bipod: true, ergo: -2, model: 'vgrip', variant: 'bipod', w: 1, h: 2, price: 7400000, minLv: 30, rarity: 'legendary', color: '#2e1a1c', desc: 'MRAD専用の制振二脚グリップ。反動を強く抑え、伏せ撃ちでさらに安定する。【至宝】' },
+  md_mrad_pg: { name: 'MRAD専用 精密グリップ「掌握」', short: '掌握', type: 'mod', slot: 'pgrip', only: ['w_mrad'], fits: ['dmr'], stability: 10, recoilH: 0.86, hip: 0.9, ergo: 6, model: 'pg_thumb', w: 1, h: 1, price: 7000000, minLv: 30, rarity: 'legendary', color: '#3a2024', desc: 'MRAD専用の精密ピストルグリップ。照準の安定・横反動・取り回しを底上げする。【至宝】' },
+  md_mrad_stock: { name: 'MRAD専用 衝撃吸収ストック「岩」', short: '岩', type: 'mod', slot: 'stock', only: ['w_mrad'], fits: ['dmr'], recoil: 0.72, stability: 20, holdAdd: 2, hip: 0.95, ergo: -2, model: 'stk_heavy', variant: 'mono', w: 3, h: 1, price: 8000000, minLv: 30, rarity: 'legendary', color: '#3a2024', desc: 'MRAD専用の衝撃吸収ストック。.338の反動を大きく吸収し、照準も安定するのに重さを感じさせない。【至宝】' },
   // 紅蜂 (w_kb) dedicated parts: glbPart = mesh node inside smg_kb.glb (weapons.js mountModMeshes)
-  md_kb_supp: { name: '紅蜂専用 一体型サプレッサー「羽音」', short: '羽音', type: 'mod', slot: 'muzzle', only: ['w_kb'], fits: ['smg'], caliber: '4.7', suppressed: true, recoil: 0.78, spread: 0.9, ergo: -1, model: 'supp', glbPart: 'x_supp', w: 2, h: 1, price: 3600000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用に設計された一体型消音器。羽音ほどに発砲音を抑えつつ、反動と弾のばらつきも大きく減らす。【至宝】' },
-  md_kb_optic: { name: '紅蜂専用 1–3倍可変サイト「複眼」', short: '複眼', type: 'mod', slot: 'sight', only: ['w_kb'], fits: ['smg'], adsZoom: 1.875, zoomRange: [1, 3], zoomSteps: [1, 1.5, 2, 3], zoomDefault: 1, spread: 0.9, stability: 6, scope: true, model: 'scope', w: 2, h: 1, price: 3800000, minLv: 30, rarity: 'legendary', color: '#2e1a1c', desc: '紅蜂専用の可変倍率サイト。等倍の近接戦から3倍の中距離までを一本でこなし、照準の安定と精度が大きく向上する。照準中にホイールで倍率変更。【至宝】' },
-  md_kb_tac: { name: '紅蜂専用 レーザー＆ライト複合「毒針」', short: '毒針', type: 'mod', slot: 'tactical', only: ['w_kb'], fits: ['smg'], hip: 0.5, laser: true, light: true, stability: 4, ergo: 2, model: 'combo', glbPart: 'x_tac', w: 1, h: 1, price: 3400000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用のレーザー・ライト一体型ユニット。腰だめ撃ちの集弾性を大きく高め、軽量で取り回しも良くなる。[T]でライト点灯。【至宝】' },
-  md_kb_stock: { name: '紅蜂専用 衝撃吸収バットストック「腹節」', short: '腹節', type: 'mod', slot: 'stock', only: ['w_kb'], fits: ['smg'], recoil: 0.78, stability: 12, hip: 0.85, ergo: 3, model: 'stk_fixed', variant: 'pad', glbPart: 'x_stock', w: 2, h: 1, price: 3700000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用の延長バットストック。ゲルパッドが反動を吸い込み、照準も安定するのに重さを感じさせない。【至宝】' },
-  md_kb_mag: { name: '紅蜂専用 60連マガジン「蜂群」', short: '蜂群', type: 'mod', slot: 'mag', only: ['w_kb'], fits: ['smg'], caliber: '4.7', magAdd: 10, ergo: -1, model: 'extmag', glbPart: 'x_mag', w: 2, h: 1, price: 3500000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用の延長型トップマガジン。装弾数を+10して60発に。重さはほとんど変わらない。【至宝】' },
+  md_kb_supp: { name: '紅蜂専用 一体型サプレッサー「羽音」', short: '羽音', type: 'mod', slot: 'muzzle', only: ['w_kb'], fits: ['smg'], caliber: '4.7', suppressed: true, recoil: 0.78, spread: 0.9, ergo: -1, model: 'supp', glbPart: 'x_supp', w: 2, h: 1, price: 7200000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用に設計された一体型消音器。羽音ほどに発砲音を抑えつつ、反動と弾のばらつきも大きく減らす。【至宝】' },
+  md_kb_optic: { name: '紅蜂専用 1–3倍可変サイト「複眼」', short: '複眼', type: 'mod', slot: 'sight', only: ['w_kb'], fits: ['smg'], adsZoom: 1.875, zoomRange: [1, 3], zoomSteps: [1, 1.5, 2, 3], zoomDefault: 1, spread: 0.9, stability: 6, scope: true, model: 'scope', w: 2, h: 1, price: 7600000, minLv: 30, rarity: 'legendary', color: '#2e1a1c', desc: '紅蜂専用の可変倍率サイト。等倍の近接戦から3倍の中距離までを一本でこなし、照準の安定と精度が大きく向上する。照準中にホイールで倍率変更。【至宝】' },
+  md_kb_tac: { name: '紅蜂専用 レーザー＆ライト複合「毒針」', short: '毒針', type: 'mod', slot: 'tactical', only: ['w_kb'], fits: ['smg'], hip: 0.5, laser: true, light: true, stability: 4, ergo: 2, model: 'combo', glbPart: 'x_tac', w: 1, h: 1, price: 6800000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用のレーザー・ライト一体型ユニット。腰だめ撃ちの集弾性を大きく高め、軽量で取り回しも良くなる。[T]でライト点灯。【至宝】' },
+  md_kb_stock: { name: '紅蜂専用 衝撃吸収バットストック「腹節」', short: '腹節', type: 'mod', slot: 'stock', only: ['w_kb'], fits: ['smg'], recoil: 0.78, stability: 12, hip: 0.85, ergo: 3, model: 'stk_fixed', variant: 'pad', glbPart: 'x_stock', w: 2, h: 1, price: 7400000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用の延長バットストック。ゲルパッドが反動を吸い込み、照準も安定するのに重さを感じさせない。【至宝】' },
+  md_kb_mag: { name: '紅蜂専用 60連マガジン「蜂群」', short: '蜂群', type: 'mod', slot: 'mag', only: ['w_kb'], fits: ['smg'], caliber: '4.7', magAdd: 10, ergo: -1, model: 'extmag', glbPart: 'x_mag', w: 2, h: 1, price: 7000000, minLv: 30, rarity: 'legendary', color: '#3a2226', desc: '紅蜂専用の延長型トップマガジン。装弾数を+10して60発に。重さはほとんど変わらない。【至宝】' },
   md_supp84: { name: '.338サプレッサー', short: 'Supp84', type: 'mod', slot: 'muzzle', caliber: '8.4', suppressed: true, recoil: 0.86, model: 'supp', w: 2, h: 1, price: 68000, color: '#2b2d30', desc: '.338狙撃銃用の大型消音器。' },
   md_mag762_20: { name: '7.62mm 大容量マガジン', short: '+20', type: 'mod', slot: 'mag', fits: ['dmr', 'rifle'], caliber: '7.62', magAdd: 20, ergo: -3, model: 'extmag', w: 1, h: 2, price: 46000, minLv: 12, color: '#3a3f33', desc: '7.62mm武器（DMR・バトルライフル）の装弾数を+20。拡張マガジンより重く、取り回しがわずかに落ちる。' },
   md_tube: { name: '散弾銃用延長チューブ', short: '+3', type: 'mod', slot: 'mag', fits: ['shotgun'], magAdd: 3, model: 'tube', w: 2, h: 1, price: 9000, color: '#3a3c3f', desc: '散弾銃の装弾数を+3。' },
