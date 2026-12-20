@@ -34,3 +34,28 @@
   .gz-lvbadge .gz-lv-ttl { grid-column: 2; grid-row: 2; align-self: start; }
 }
 @media (max-width: 1700px) { .gz-panel-secure .gz-ph-en { display: none; } }
+
+/* ---- 持ち込み準備 LOADOUT PREP: no clipped text, locked rows folded ---- */
+/* meds / grenades: effects + price on their own line that wraps instead of being cut with "…" */
+.gz-pk-row.wide .gz-pk-top { flex-wrap: wrap; row-gap: 1px; }
+.gz-pk-row.wide .gz-pk-n { flex: 1 1 auto; min-width: 0; white-space: normal; }
+.gz-pk-row.wide .gz-pk-st { order: 3; flex: 1 0 100%; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.gz-pk-row .gz-pk-top { min-width: 0; }
+.gz-pk-row .gz-pk-bot { min-width: 0; }
+.gz-resup { box-sizing: border-box; max-width: 100%; flex: none; }
+/* 「未解放 N件」 toggle */
+.gz-pk-more { display: block; width: 100%; margin: 3px 0 2px; padding: 4px 6px; background: transparent; border: 1px dashed var(--gz-line-2, rgba(255,255,255,.14)); color: var(--gz-faint); font: inherit; font-size: 10.5px; letter-spacing: .04em; text-align: left; cursor: pointer; }
+.gz-pk-more:hover { color: var(--gz-amber-2); border-color: var(--gz-amber-dim); }
+/* ammo rows: keep stats on one line while they fit; on narrow screens the stats drop to a 2nd line instead of being cut */
+/* every row: line 1 = name · 購入可/不可 · carried count, line 2 = stats (wraps, never cut), line 3 = stock + buttons */
+.gz-pk-row .gz-pk-top { flex-wrap: wrap; row-gap: 1px; }
+.gz-pk-row .gz-pk-st { order: 3; flex: 1 0 100%; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.gz-pk-row .gz-pk-have { margin-left: auto; }
+/* 購入可 / 購入不可 / 資金不足 tags */
+.gz-pk-tag { flex: none; align-self: center; font-style: normal; font-size: 9.5px; line-height: 14px; padding: 0 5px; border: 1px solid; letter-spacing: .02em; white-space: nowrap; }
+.gz-pk-tag small { margin-left: 4px; font-size: 9px; opacity: .85; }
+.gz-pk-tag.ok { color: #8fd27a; border-color: rgba(143,210,122,.4); background: rgba(143,210,122,.07); }
+.gz-pk-tag.no { color: #e07a5a; border-color: rgba(224,122,90,.45); background: rgba(224,122,90,.08); }
+.gz-pk-tag.poor { color: #e2b955; border-color: rgba(226,185,85,.4); background: rgba(226,185,85,.07); }
+.gz-pk-row.locked .gz-pk-n, .gz-pk-row.locked .gz-pk-st { opacity: .55; }
+.gz-pk-row.locked { background: repeating-linear-gradient(135deg, rgba(224,122,90,.035) 0 6px, transparent 6px 12px); }
