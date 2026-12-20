@@ -1,0 +1,46 @@
+/* 特殊作戦 (src/weekly-ops.js) — deploy dialog section, in-raid tag, result card, rule-violation dialog */
+.gz-wops { border: 1px solid var(--gz-line); background: rgba(10, 12, 12, .55); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.gz-wops-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.gz-wops-h b { font-size: 15px; color: var(--gz-accent, #e0953a); letter-spacing: 1px; }
+.gz-wops-h b em { font-style: normal; font-size: 10px; margin-left: 8px; color: var(--gz-dim); letter-spacing: 2px; }
+.gz-wops-note { font-size: 11px; color: var(--gz-dim); flex: 1 1 200px; }
+.gz-wops-time { font-size: 11px; color: var(--gz-text); font-variant-numeric: tabular-nums; border: 1px solid var(--gz-line); padding: 2px 8px; }
+.gz-wops-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gz-wops-card { display: flex; gap: 8px; text-align: left; padding: 8px; min-width: 0; cursor: pointer; background: rgba(20, 22, 22, .8); border: 1px solid var(--gz-line); color: var(--gz-text); font: inherit; }
+.gz-wops-card:hover { border-color: #8a8a6a; }
+.gz-wops-card.sel { border-color: var(--gz-accent, #e0953a); box-shadow: inset 0 0 0 1px var(--gz-accent, #e0953a); background: rgba(60, 38, 14, .55); }
+.gz-wops-card.done { opacity: .78; }
+.gz-wops-ic { display: flex; flex-direction: column; gap: 3px; flex: none; }
+.gz-wops-ic i { font-style: normal; width: 30px; height: 30px; display: grid; place-items: center; font-size: 17px; font-weight: 700; color: #e8e2d4; background: #2a2d2a; border: 1px solid #5a5e52; }
+.gz-wops-bd { min-width: 0; flex: 1; }
+.gz-wops-nm { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.gz-wops-nm b { font-size: 13px; }
+.gz-wops-mult { font-size: 15px; font-weight: 700; color: #f0bf5c; font-variant-numeric: tabular-nums; }
+.gz-wops-bd p { margin: 3px 0 5px; font-size: 11px; line-height: 1.45; color: var(--gz-dim); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gz-wops-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--gz-dim); }
+.gz-wops-meta .warn { color: var(--gz-red, #d9534f); }
+.gz-wops-meta .ok { color: #8fbf5f; }
+.gz-wops-sel { font-size: 11px; color: #f0bf5c; min-height: 0; }
+.gz-wops-sel:empty { display: none; }
+
+/* in-raid tag: small, top-left corner under the compass area; hidden in photo mode */
+.gz-wops-hud { position: fixed; left: 12px; top: 64px; z-index: 20; pointer-events: none; font-size: 11px; line-height: 1.4; color: #e8e2d4; background: rgba(10, 12, 12, .55); border-left: 3px solid #e0953a; padding: 3px 8px; text-shadow: 0 1px 2px #000; }
+.gz-wops-hud b { display: block; color: #f0bf5c; font-size: 11px; letter-spacing: 1px; }
+.gz-wops-hud i { font-style: normal; display: inline-block; min-width: 16px; text-align: center; margin-right: 3px; background: #2a2d2a; border: 1px solid #5a5e52; font-size: 10px; }
+body.gz-photo-mode .gz-wops-hud { display: none !important; }
+
+/* result card */
+.gz-wops-res { margin-top: 12px; border: 1px solid #6a5028; background: rgba(40, 28, 12, .55); padding: 8px 12px; }
+.gz-wops-res h4 { margin: 0 0 6px; font-size: 13px; color: #f0bf5c; display: flex; gap: 10px; align-items: baseline; }
+.gz-wops-res h4 em { font-style: normal; font-size: 10px; color: var(--gz-dim); letter-spacing: 2px; }
+.gz-wops-res h4 span { margin-left: auto; font-size: 11px; color: var(--gz-dim); }
+.gz-wops-row { display: grid; grid-template-columns: minmax(150px, 1.4fr) 2fr minmax(90px, auto); gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); font-size: 12.5px; }
+.gz-wops-row span em { font-style: normal; font-size: 9px; margin-left: 6px; color: var(--gz-dim); letter-spacing: 1px; }
+.gz-wops-row small { color: var(--gz-dim); font-size: 11px; }
+.gz-wops-row b { text-align: right; color: #8fbf5f; font-variant-numeric: tabular-nums; }
+.gz-wops-first b { color: #f0bf5c; }
+.gz-wops-total { border-bottom: 0; font-weight: 700; }
+.gz-wops-dim b, .gz-wops-dim span { color: var(--gz-dim); }
+
+/* violation dialog */
+.gz-wops-viol { margin: 8px 18px 14px; padding: 8px 12px 8px 26px; font-size: 13px; line-height: 1.7; color: #f0b8a8; background: rgba(60, 20, 16, .35); border: 1px solid #6a2a22; }

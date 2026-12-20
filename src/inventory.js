@@ -222,7 +222,9 @@ export const SLOTS = ['primary', 'secondary', 'helmet', 'armor', 'rig', 'backpac
 export const SLOT_LABEL = { primary: 'メイン武器', secondary: 'サブ武器', melee: '近接武器', helmet: 'ヘルメット', armor: 'ボディアーマー', rig: 'リグ', backpack: 'バックパック' };
 
 /** Can item instance go into equipment slot? */
+export const slotRules = { fn: null };   // 特殊作戦 (src/weekly-ops.js): extra raid-time equip restrictions
 export function slotAccepts(slot, it) {
+  if (slotRules.fn && !slotRules.fn(slot, it)) return false;
   const d = def(it);
   if (slot === 'primary') return d.type === 'weapon';             // any weapon fits primary
   if (slot === 'secondary') return d.type === 'weapon';           // sidearm slot takes long guns too

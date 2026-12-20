@@ -5,6 +5,7 @@ import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { openRaidSettings } from './ui/raid-settings.js';
+import { weeklyRaidStart, weeklyWeather, weeklyRaidSettle, showWeeklyResult, weeklyRaidEnd } from './weekly-ops.js';   // 特殊ルール作戦 (週替わり)
 import { Ground } from './ground.js';
 import * as THREE from 'three';
 import { buildComposer, Gfx } from './postfx.js';   // post chain, AO / DOF / grade, shadows, HDRI (src/postfx.js)
@@ -361,6 +362,7 @@ class Game {
     this.hud.setRaidTier?.(raidTier());
     { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
     if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
+    weeklyRaidStart(this, this.world.mapId || 'outskirts');   // 特殊作戦: (before the bots spawn: enemy HP rule) activate the chosen weekly operation (src/weekly-ops.js)
     this.bots.populate(this.world, sp);
     spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
@@ -386,7 +388,7 @@ class Game {
     this.audio.setAmbience('raid');
     this.audio.setMusic(-1);
     this.audio.sfx('raid_start');
-    const wx = this.weather?.begin(plannedWeatherOpts(this));   // pre-rolled in the briefing (ui/raid-briefing.js)
+    const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
     this.input.requestLock();
@@ -409,7 +411,7 @@ class Game {
     let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
     setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal'); setRaidMap(null);
-    if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
+    if (this.rangeMode) { weeklyRaidEnd(); this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     const P = this.profile;
     this.inv.close();
     this.map.toggle(false);
@@ -442,6 +444,7 @@ class Game {
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
+    let wopsRes = null; try { wopsRes = weeklyRaidSettle(this, status, { foundValue: status === 'survived' ? gained : 0, kills: this.player.kills, xp: progress.xp }); } catch (e) { console.error('[weekly-ops]', e); }   // 特殊作戦ボーナス (src/weekly-ops.js)
     // cash brought home (carried, secure pouch, or moved to the stash by a scav run) goes straight into funds
     let cashIn = 0;
     {
@@ -472,6 +475,7 @@ class Game {
       kills: this.player.kills, time: this.raidT, routeImg, carriedValue: status === 'survived' ? gained : this.startValue, xp: progress.xp, progress,
     });
     showAfterRaid(this.hideout.root, baseRes);
+    if (wopsRes) showWeeklyResult(this.hideout.root, wopsRes);
     if (scavRes) scavResultUI(this.hideout.root, scavRes);
     seasonResultUI(this.hideout.root, seasonRes);
     this.slowMo = 1; if (this.killcam) this.killcam.on = false;

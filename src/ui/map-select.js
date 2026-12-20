@@ -10,6 +10,7 @@ import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き�
 import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
 import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';
+import { weeklyOpsHTML, bindWeeklyOps, commitWeeklyChoice } from '../weekly-ops.js';   // 特殊ルール作戦 (週替わり)
 import { briefingHTML } from './raid-briefing.js';   // 出撃前ブリーフィング (天候・推奨弾・ボス目撃情報)
 import './map-select-polish.css';   // compact 2-column layout (loaded after ui.css overrides)
 import { RAID_TIERS, RAID_TIER_ORDER } from '../high-rate.js';   // 作戦難度 ノーマル / 機密 / 極秘
@@ -120,6 +121,7 @@ export function openMapSelect(game, { sfx } = {}) {
       <div class="gz-ms-scroll">
         <div class="gz-ms-list">${MAP_ORDER.map((id) => card(id, sel, lv)).join('')}</div>
         <div data-bf-slot>${briefingHTML(game, sel, tierSel)}</div>
+        ${weeklyOpsHTML(game, lv)}
         <div class="gz-ms-cols">
           <div class="gz-ms-col gz-ms-col-l">
             <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
@@ -142,6 +144,7 @@ export function openMapSelect(game, { sfx } = {}) {
       sel = id;
       wrap.querySelectorAll('.gz-ms-card').forEach((c) => c.classList.toggle('sel', c.dataset.map === id));
       bossBox?.refresh(id);
+      wopsBox?.onMapChange(id);
       refreshBf();
       sfx?.('uiClick');
     };
@@ -149,6 +152,7 @@ export function openMapSelect(game, { sfx } = {}) {
       ac.abort();
       wrap.remove();
       if (v) saveMap(v);
+      commitWeeklyChoice(game, v ? wopsBox?.choice() : null);   // 特殊作戦 (src/weekly-ops.js); boss raid / scav runs clear it first
       if (game) game.raidTierChoice = v && RAID_TIERS[tierSel].min <= gearValue(game) ? tierSel : 'normal';   // read by Game.startRaid
       // keep the header chips (time / weather) in sync with changes made here
       const box = document.querySelector('.gz-hideout [data-rc]');
@@ -169,8 +173,8 @@ export function openMapSelect(game, { sfx } = {}) {
         sfx?.('uiClick'); return;
       }
       const a = e.target.closest('[data-a]')?.dataset.a;
-      if (a === 'bossraid') { sfx?.('uiClick'); if (bossBox?.action(sel)) done(sel); return; }
-      if (a === 'scav' || a === 'scavskip') { sfx?.('uiClick'); if (scavBox?.action(a) === 'deploy') done(sel); return; }
+      if (a === 'bossraid') { sfx?.('uiClick'); if (bossBox?.action(sel)) { wopsBox?.clear(); done(sel); } return; }
+      if (a === 'scav' || a === 'scavskip') { sfx?.('uiClick'); if (scavBox?.action(a) === 'deploy') { wopsBox?.clear(); done(sel); } return; }
       if (a === 'ok') { sfx?.('uiClick'); done(sel); } else if (a === 'cancel' || e.target === wrap) done(null);
     }, { signal: ac.signal });
     wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-map]'); if (c) { pick(c.dataset.map); done(sel); } }, { signal: ac.signal });
@@ -186,6 +190,7 @@ export function openMapSelect(game, { sfx } = {}) {
     document.body.appendChild(wrap);
     if (game?.raidOpts) bindRaidConditions(wrap, game, { signal: ac.signal, sfx, onChange: () => refreshBf() });
     const scavBox = game?.profile ? bindScavBox(wrap, game, { signal: ac.signal }) : null;
+    const wopsBox = game?.profile ? bindWeeklyOps(wrap, game, { pick, getMap: () => sel, signal: ac.signal, sfx }) : null;
     const bossBox = game?.profile ? bindBossRaidBox(wrap, game) : null;   // clears any stale boss-raid choice
     mountSquadPanel(wrap, game, { signal: ac.signal, sfx });   // 部隊編成: hire AI squadmates (src/ui/squad-ui.js)
     wrap.querySelector('[data-a="ok"]').focus();

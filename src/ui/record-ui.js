@@ -15,6 +15,7 @@ import { ACHIEVEMENTS, achUnlocked, achNewCount } from '../achievements.js';
 import { raidLogHTML } from './raid-log-ui.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { lastMap } from './map-select.js';
+import { weeklyRecordHTML } from '../weekly-ops.js';   // 特殊作戦の記録
 import { shelfListHTML, shelfOnly, setShelfOnly, shelfNowCount } from './shelf-list.js';
 import * as H3D from '../hideout3d.js';   // roomCollection(on) is optional → called defensively
 
@@ -56,6 +57,7 @@ function overviewHTML(p) {
         ${rec('最レア品', 'RAREST FIND', rare ? esc(ITEMS[rare.id].name) : '—', rare?.at, rare?.map, rc?.color)}
       </div>
     </section>
+    ${weeklyRecordHTML(p)}
     <section class="gz-rc-sec"><h4>マップ別<em>BY MAP</em><span>脱出・最高収益は累計 / 生還率は直近の出撃</span></h4>${mapTableHTML(p)}</section>`;
 }
 

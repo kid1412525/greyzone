@@ -42,6 +42,7 @@ const V = {
   bHisame: (p, g) => g.s.bossBy.b_hisame || 0,
   bOboro: (p, g) => g.s.bossBy.b_oboro || 0,
   bKuroshio: (p, g) => g.s.bossBy.b_kuroshio || 0,   // 灰浦港 (src/maps/harbor.js)
+  wops: (p) => p.stats?.wops?.clears | 0,   // 特殊作戦 clears (src/weekly-ops.js)
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
   bounty: (p) => st(p).bounties || 0,   // 賞金首 kills (src/bounty.js)
@@ -116,6 +117,9 @@ const BASE = [
   A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスをすべて撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 300000 }),
+  A('wops1', 'combat', 1, '縛りの流儀', 'HANDICAP RUN', '特殊作戦で脱出に成功する', 'wops', 1, { money: 30000 }),
+  A('wops2', 'combat', 2, '縛り上手', 'RULE BREAKER', '特殊作戦で通算 5 回脱出に成功する', 'wops', 5, { title: ['縛り上手', 'RULE BREAKER'], money: 100000 }),
+  A('wops3', 'combat', 4, '特務の鬼', 'SPECIAL OPERATOR', '特殊作戦で通算 20 回脱出に成功する', 'wops', 20, { title: ['特務の鬼', 'SPECIAL OPERATOR'], money: 300000 }),
   // 賞金首 (src/bounty.js) — titles only
   A('bnty1', 'combat', 1, '賞金稼ぎ', 'BOUNTY HUNTER', '傭兵の賞金首を 1 人倒す', 'bounty', 1, { title: ['賞金稼ぎ', 'BOUNTY HUNTER'] }),
   A('bnty2', 'combat', 2, '首狩り屋', 'HEAD COLLECTOR', '傭兵の賞金首を通算 5 人倒す', 'bounty', 5, { title: ['首狩り屋', 'HEAD COLLECTOR'] }),
@@ -224,6 +228,7 @@ const SERIES = [
   ['kills', '撃破数', 'KILLS', ['kill1', 'kill2', 'kill3', 'kill4', 'kill5']],
   ['head', 'ヘッドショット', 'HEADSHOTS', ['head1', 'head2', 'head3', 'head4', 'head5']],
   ['melee', '近接撃破', 'MELEE KILLS', ['mel1', 'mel2', 'mel3', 'mel4']],
+  ['wops', '特殊作戦', 'SPECIAL OPS', ['wops1', 'wops2', 'wops3']],
   ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
   ['decor', '模様替え', 'DECOR', ['deco1', 'deco2', 'deco3', 'deco4']],
   ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],

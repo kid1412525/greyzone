@@ -18,6 +18,7 @@ import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } 
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
 import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leaderboard / mastery panels + end-of-season dialog
 import { mountRaidConditions } from './raid-conditions.js';
+import { weeklyDeployGate } from '../weekly-ops.js';   // 特殊作戦: block deploy with rule-breaking gear
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
 import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新規登録 / 展示できる持ち帰り品
@@ -527,6 +528,8 @@ export class Hideout {
     if (scav) { startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
     const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();
     const mm = mapMeta(mapId);
+    this.busy = true; const wopsOk = await weeklyDeployGate(this.game, mapId); this.busy = false;
+    if (!wopsOk || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
     if (!p.equip.primary && !p.equip.secondary) {
       this.busy = true;
       const ok = await uiConfirm('銃を装備していません。ナイフのみで出撃しますか？（ナイファー）', { title: '出撃確認', titleEn: 'DEPLOY', ok: '出撃 / DEPLOY', sub: `${mm.name} / ${mm.en} ・ 制限時間 ${Math.round(mm.time / 60)}:00` });

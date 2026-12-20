@@ -148,7 +148,7 @@ export class Bot {
     this.name = this.K.name;
     this.pos = new THREE.Vector3(x, 0, z); this.vel = new THREE.Vector3();
     this.yaw = rand(-Math.PI, Math.PI); this.aimPitch = 0;
-    this.health = new Health(this.K.hp);
+    this.health = new Health(this.K.hp * (this.game.wopsHpMul || 1));   // 特殊作戦「敵が重装」(src/weekly-ops.js)
     this.home = home || { x, z };
     // equipment
     const wid = wpick(this.K.weapons);

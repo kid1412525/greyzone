@@ -151,6 +151,7 @@ export class Player {
     if (this.dead || this.med) return false;
     const d = wstats(item);
     if (d.type !== 'med') return false;
+    if (this.game.wops?.blockMed(item)) return false;   // 特殊作戦 (src/weekly-ops.js)
     if (grid && !anyGrid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグかポケットの医薬品しか使えない — 移すか、インベントリで右クリック→使用', 'warn'); this.game.audio.sfx('empty_click'); return false; }
     const H = this.health;
     const anyDamaged = H.total < H.max - 0.5;
@@ -677,7 +678,7 @@ export class Player {
     else if (it && d) {
       if (controls && input.pressed('mode') && d.modes.length > 1) {
         const i = d.modes.indexOf(it.mode || d.modes[0]);
-        it.mode = d.modes[(i + 1) % d.modes.length];
+        it.mode = d.modes[(i + 1) % d.modes.length]; g.wops?.clampMode(it);   // 特殊作戦: 単発のみ
         g.audio.sfx('firemode');
         this.toast(it.mode === 'auto' ? '射撃モード：フルオート' : '射撃モード：セミオート');
         g.hud.weaponChanged(it);
@@ -746,7 +747,7 @@ export class Player {
         if (this.pumpT >= 1) this.pumpT = -1;
       }
       // fire
-      const mode = it.mode || d.modes[0];
+      const mode = g.wops ? g.wops.fireMode(it.mode || d.modes[0]) : (it.mode || d.modes[0]);
       const canFire = !this.reload && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 0 && controls && !g.throwables?.busy;
       const trigger = mode === 'auto' ? (input.down('fire') || input.pressed('fire')) : input.pressed('fire');
       if (trigger && canFire) {
