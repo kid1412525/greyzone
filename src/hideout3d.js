@@ -25,6 +25,7 @@ import { applyRoomSurfaces } from './surfaces.js';   // PBR concrete / floor (me
 import { playerLevel } from './progress.js';
 import { CollectionHall, HALL } from './collection3d.js';   // コレクションルーム (gallery hall behind the east wall)
 import { shelfState, shelfDeposit } from './collection.js';
+import { shelfListHTML, shelfNowCount, setShelfOnly, shelfOnly } from './ui/shelf-list.js';
 import { uiConfirm, toast } from './ui/inventory-ui.js';
 import { TRADERS } from './traders.js';
 import { openTrader } from './ui/traders-ui.js';   // trader characters open the 商人 tab with themselves selected
@@ -51,7 +52,7 @@ const ANCH = {
   collection: { p: [X1, 0, HALL.zc], ry: -PI / 2, hit: [1.5, 2.5, 1.0], label: [0, 3.05, 0.3] },   // doorway → コレクションルーム
 };
 const RANGE_X = -5.2;   // shooting-range door on the south wall
-const EYE = 1.65, WALK_R = 0.26, WALK_SPD = 1.6, WALK_FAST = 3.0, REACH = 2.2;
+const EYE = 1.65, WALK_R = 0.26, WALK_SPD = 2.5, WALK_FAST = 5.2, REACH = 2.2;   // m/s (Shift = run)
 /** Walk mode: facility → [prompt name, sub line, hideout tab]; obstacle depth / interaction depth (m from the wall). */
 const WALK_IX = {
   rack: ['武器ラック', '装備・倉庫を開く', 'loadout', 0.9], stash: ['倉庫', '装備・倉庫を開く', 'loadout', 1.1],
@@ -1226,7 +1227,9 @@ class Room {
           <button class="h3d-coll-back" type="button" data-h3d-coll="back"><b>◀ 戻る</b><em>BACK · ESC</em></button>
           <div class="h3d-coll-title"><b>コレクションルーム</b><em>COLLECTION ROOM</em></div>
           <div class="h3d-coll-sum" data-h3d-coll-sum></div>
+          <button class="h3d-coll-listbtn" type="button" data-h3d-coll="list" title="展示一覧 (L)"><b>一覧</b><em>LIST · L</em><i data-h3d-coll-nowc hidden></i></button>
         </div>
+        <div class="h3d-coll-list" data-h3d-coll-list></div>
         <div class="h3d-coll-nav"><button type="button" data-h3d-coll="prev" title="前へ (A / ←)">◀</button><div class="h3d-coll-sec" data-h3d-coll-sec></div><button type="button" data-h3d-coll="next" title="次へ (D / →)">▶</button></div>
         <div class="h3d-coll-tip" data-h3d-coll-tip></div>
         <div data-h3d-coll-panel></div>`;
@@ -1590,6 +1593,14 @@ class Room {
       else if (act === 'prev' || act === 'next') this.collGo(this.collStop + (act === 'next' ? 1 : -1));
       else if (act === 'close') this.closePanel();
       else if (act === 'deposit') this.deposit();
+      else if (act === 'list') this.toggleList();
+      return;
+    }
+    if (this.coll && e.target.closest?.('[data-sl-only]')) { this.hideout?.sfx?.('uiClick'); setShelfOnly(!shelfOnly()); this.collUI(); return; }
+    if (this.coll && e.target.closest?.('[data-h3d-coll-list]')) {   // 展示一覧: 飾る button / row
+      const dep = e.target.closest('[data-sl-dep]')?.dataset.slDep, op = e.target.closest('[data-sl-open]')?.dataset.slOpen;
+      if (dep) this.deposit(dep);
+      else if (op) { this.hideout?.sfx?.('uiClick'); this.openPanel(op); }
       return;
     }
     if (e.target.closest?.('.h3d-lab-pin[data-h3d-lab="collection"]')) { this.openHot('collection'); return; }
@@ -1616,7 +1627,7 @@ class Room {
     if (this.view) this.setView(false);
     if (id === 'collection') { H0.setTab('record'); this.setColl(true); return; }   // コレクションルーム lives under the 記録 tab
     if (id.startsWith('tr_')) { openTrader(H0, id.slice(3)); return; }   // trader character → 商人 tab with them selected
-    const tab = id === 'rack' ? 'loadout' : id === 'trophy' ? 'record' : 'base';
+    const tab = id === 'rack' || id === 'stash' ? 'loadout' : id === 'trophy' ? 'record' : 'base';   // 倉庫 opens the stash itself (its upgrades stay under 拠点)
     if (tab === 'base') H0.baseSub = 'fac';
     H0.setTab(tab);
     if (tab === 'base') {
@@ -1642,6 +1653,7 @@ class Room {
       if (e.code === 'Escape' && this.collFromWalk) { e.preventDefault(); e.stopPropagation(); this.setColl(false); return; }
       if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); if (this.panelId) this.closePanel(); else this.setColl(false); return; }
       if (e.target?.closest?.('input, textarea, select') || e.repeat) return;
+      if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.hideout?.sfx?.('uiClick'); this.toggleList(); return; }
       const d = e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : 0;
       if (d) { e.preventDefault(); e.stopPropagation(); this.hideout?.sfx?.('uiHover'); this.collGo(this.collStop + d); }
       return;
@@ -1702,8 +1714,24 @@ class Room {
         <div><span>合計Lv LEVELS</span><b>${s.levels}<small>/${s.maxLevels}</small></b><div class="h3d-coll-lvbar">${bar}</div></div>
         <div><span>近接武器 KNIVES</span><b>${s.knives}<small>/${s.knivesTotal}</small></b></div>`;
     }
+    this.renderList();
     const sec = U.querySelector('[data-h3d-coll-sec]'), cur = st[this.collStop];
     if (sec && cur) sec.innerHTML = `<b>${cur.jp}</b><em>${this.collStop + 1} / ${n} · <kbd>A</kbd> <kbd>D</kbd> で移動 · <kbd>Esc</kbd> 戻る</em>`;
+  }
+
+  /** 展示一覧 side panel (L): every displayable item, 今すぐ飾れる ones first. Re-rendered with collUI. */
+  toggleList() { this.listOpen = !this.listOpen; this.renderList(); }
+  renderList() {
+    const U = this.collEl, host = U?.querySelector('[data-h3d-coll-list]'); if (!host) return;
+    if (this.listOpen == null) this.listOpen = true;
+    host.classList.toggle('on', !!this.listOpen);
+    U.querySelector('[data-h3d-coll="list"]')?.classList.toggle('on', !!this.listOpen);
+    const n = this.profile ? shelfNowCount(this.profile) : 0, b = U.querySelector('[data-h3d-coll-nowc]');
+    if (b) { b.hidden = !n; b.textContent = n; }
+    if (!this.listOpen || !this.profile) return;
+    const old = host.querySelector('.gz-sl-rows')?.scrollTop || 0;
+    host.innerHTML = shelfListHTML(this.profile, { deposit: true });
+    const rows = host.querySelector('.gz-sl-rows'); if (rows) rows.scrollTop = old;
   }
 
   /** Go to camera stop i (wraps around the hall). */
@@ -1735,15 +1763,15 @@ class Room {
   }
 
   /** 飾る: confirm (irreversible), consume from the stash via collection.js, save, rebuild the hall, celebrate. */
-  async deposit() {
-    const id = this.panelId, P = this.profile, H0 = this.hideout;
+  async deposit(fromList) {
+    const id = fromList || this.panelId, P = this.profile, H0 = this.hideout;
     if (!id || !P || this.busy || !this.hall) return;
     const st = shelfState(P, id), plan = this.hall.depositPlan(st);
     if (!plan.n) { toast(plan.why || '飾れない', 'warn'); return; }
     this.busy = true;
     let ok = false;
     try { ok = await uiConfirm(`倉庫から ${plan.n}個を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: `飾る（${plan.n}個使う）`, sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${plan.n >= st.toNext ? `Lv${st.lv + 1}` : `あと ${st.toNext - plan.n}個で Lv${st.lv + 1}`}` }); } finally { this.busy = false; }
-    if (!ok || this.dead || !this.coll || this.panelId !== id) return;
+    if (!ok || this.dead || !this.coll || (!fromList && this.panelId !== id)) return;
     const r = shelfDeposit(P, id);
     if (!r.ok) { toast(r.reason || '飾れなかった', 'warn'); this.renderPanel(); return; }
     this.collDirty = true;
@@ -1760,6 +1788,7 @@ class Room {
       this.collEl?.appendChild(b); setTimeout(() => b.remove(), 2300);
     } else H0?.sfx?.('buy');
     if (!r.lvUp) toast(`「${name}」を ${r.added}個 飾った（Lvアップまで残り ${shelfState(P, id).toNext}個）`, 'good');   // level-ups get the banner instead
+    if (fromList) { this.openPanel(id); return; }   // from the list: fly to the slot and show its panel
     this.camTo(this.hall.closeup('slot', id, true));   // the item sits higher on a better plinth
     this.renderPanel(); this.collUI();
   }
@@ -1865,6 +1894,12 @@ export function roomFrame(game, dt) {
 export function roomCollection(on = true) {
   if (!room) return false;
   try { room.setColl(on); } catch (e) { console.error('[hideout3d]', e); }
+  return room.coll;
+}
+/** コレクションルームを開いて、その展示台のパネルを開く (記録タブの一覧から). */
+export function roomCollectionOpen(id) {
+  if (!room) return false;
+  try { room.setColl(true); if (room.coll) room.openPanel(id); } catch (e) { console.error('[hideout3d]', e); }
   return room.coll;
 }
 /** Is the collection room open? */

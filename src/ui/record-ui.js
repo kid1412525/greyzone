@@ -15,6 +15,7 @@ import { ACHIEVEMENTS, achUnlocked, achNewCount } from '../achievements.js';
 import { raidLogHTML } from './raid-log-ui.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { lastMap } from './map-select.js';
+import { shelfListHTML, shelfOnly, setShelfOnly, shelfNowCount } from './shelf-list.js';
 import * as H3D from '../hideout3d.js';   // roomCollection(on) is optional → called defensively
 
 const SUBS = [['overview', '概要', 'OVERVIEW'], ['coll', 'コレクション', 'COLLECTION'], ['log', '履歴', 'LOG'], ['ach', '実績', 'ACHIEVEMENTS'], ['season', 'シーズン', 'SEASON']];
@@ -82,6 +83,7 @@ function collectionHTML(p) {
       <div class="gz-rc-herobar">${bar(C.pct, 'linear-gradient(90deg,#d9a441,#f0bf5c)')}<div class="gz-rc-rars">${rar}</div></div>
       <button class="gz-btn gz-btn-primary gz-rc-shelf" data-rec-coll>コレクションルームへ<em>COLLECTION ROOM</em></button>
     </section>
+    <section class="gz-rc-sec"><h4>展示一覧<em>DISPLAY LIST</em><span>緑の行 = 今すぐ飾れる ・ クリックでコレクションルームへ</span></h4><div data-rec-shelf>${shelfListHTML(p, { compact: true })}</div></section>
     <section class="gz-rc-sec"><h4>カテゴリ別<em>BY CATEGORY</em></h4><div class="gz-rc-cats">${cats}</div></section>
     <section class="gz-rc-sec"><h4>ボス討伐<em>BOSS LEDGER</em><span class="gz-rc-bts">${tiers}</span></h4>${bossTableHTML(p)}</section>`;
 }
@@ -103,7 +105,7 @@ function bossTableHTML(p) {
 // ---------------------------------------------------------------- shell
 export function recordHTML(p) {
   const total = ACHIEVEMENTS.length, n = ACHIEVEMENTS.filter((a) => achUnlocked(p, a.id)).length, nw = achNewCount(p);
-  const badge = { ach: `${n}/${total}` };
+  const nNow = shelfNowCount(p), badge = { ach: `${n}/${total}`, coll: nNow ? `飾れる ${nNow}` : '' };
   return `<div class="gz-record gz-rec2" data-rec>
     <div class="gz-rec-head"><b>作戦記録</b><em>SERVICE RECORD</em><span>OPERATOR // GZ-07 · ${esc(mapMeta(lastMap()).name)}</span></div>
     <div class="gz-seg gz-rc-subs">${SUBS.map(([k, jp, en]) => `<button class="${sub === k ? 'gz-active' : ''}" data-rec-sub="${k}">${jp}<em>${en}</em>${badge[k] ? `<i>${badge[k]}</i>` : ''}${k === 'ach' && nw ? `<span class="gz-rc-new">${nw}</span>` : ''}</button>`).join('')}</div>
@@ -126,6 +128,17 @@ export function mountRecord(body, hideout) {
       sub = b.dataset.recSub; hideout.sfx?.('uiClick');
       root.querySelectorAll('[data-rec-sub]').forEach((x) => x.classList.toggle('gz-active', x === b));
       root.querySelectorAll('[data-pane]').forEach((x) => { x.hidden = x.dataset.pane !== sub; });
+      return;
+    }
+    if (e.target.closest('[data-sl-only]')) {
+      hideout.sfx?.('uiClick'); setShelfOnly(!shelfOnly());
+      const h = root.querySelector('[data-rec-shelf]'); if (h) h.innerHTML = shelfListHTML(hideout.profile, { compact: true });
+      return;
+    }
+    const row = e.target.closest('[data-sl-open]');
+    if (row) {
+      hideout.sfx?.('uiClick');
+      if (!H3D.roomCollectionOpen?.(row.dataset.slOpen)) toast('コレクションルームは部屋の 3D 表示がオフのときは使えない（設定）', 'info');
       return;
     }
     if (e.target.closest('[data-rec-coll]')) {
