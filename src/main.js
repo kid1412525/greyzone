@@ -4,6 +4,7 @@ import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
+import { StoryMode } from './story/story-mode.js';   // ストーリーモード (別セーブ・別プロフィール: src/story/)
 import { openRaidSettings } from './ui/raid-settings.js';
 import { weeklyRaidStart, weeklyWeather, weeklyRaidSettle, showWeeklyResult, weeklyRaidEnd } from './weekly-ops.js';   // 特殊ルール作戦 (週替わり)
 import { Ground } from './ground.js';
@@ -213,6 +214,7 @@ class Game {
     setGoalsGame(this);   // achievements popup sfx / in-raid goal tracking (src/goals.js)
     this.hideout = new Hideout(document.getElementById('menu-root'), this);
     this.tutorial = new Tutorial(this);   // lobby tour + first-raid checklist (src/tutorial.js)
+    this.story = new StoryMode(this);     // ストーリーモード: game.storyRun が真の間は通常の精算・保険・タスク・記録を走らせない
 
     this.setupPost();
     this.weather = new Weather(this);
@@ -342,7 +344,7 @@ class Game {
     this.effects.clear?.();
     this.throwables.clear();
     // spawn
-    const sp = (this.scavRun && scavSpawn(this)) || this.world.playerSpawns[Math.floor(Math.random() * this.world.playerSpawns.length)];
+    const sp = (this.storyRun && this.story.spawnPoint()) || (this.scavRun && scavSpawn(this)) || this.world.playerSpawns[Math.floor(Math.random() * this.world.playerSpawns.length)];
     this.spawnPoint = sp;
     const k = this.nav.nearestWalkable(sp.x, sp.z, 12);
     const c = k >= 0 ? this.nav.center(k) : sp;
@@ -351,33 +353,33 @@ class Game {
     const ex = shuffle(this.world.extracts.filter((e) => Math.hypot(e.x - sp.x, e.z - sp.z) > 60).slice());
     this.extracts = ex.slice(0, 3).map((e) => ({ ...e, open: true }));
     if (this.world.rt) this.extracts = this.world.rt.start(this, sp);   // map-specific (conditional extracts)
-    this.extracts = this.xrules.start(this.extracts, sp);   // paid / no-backpack / power / late extracts (src/extract-rules.js)
+    this.extracts = this.storyRun ? this.story.extractsInit() : this.xrules.start(this.extracts, sp);   // paid / no-backpack / power / late extracts (src/extract-rules.js)
     this.ground.clear();
-    this.tutorial?.onRaidStart();
+    if (!this.storyRun) this.tutorial?.onRaidStart();
     this.extracting = null;
-    setHighRate(!this.scavRun && !this.rangeMode && Math.random() < HIGH_RATE_CHANCE);   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
+    setHighRate(!this.scavRun && !this.storyRun && !this.rangeMode && Math.random() < HIGH_RATE_CHANCE);   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
     this.hud.setHighRate?.(highRate());
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range / boss raid runs are always ノーマル
-    { const want = this.scavRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
+    { const want = this.scavRun || this.storyRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
       setRaidTier(P.gearValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
     this.hud.setRaidTier?.(raidTier());
     { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
     if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
-    weeklyRaidStart(this, this.world.mapId || 'outskirts');   // 特殊作戦: (before the bots spawn: enemy HP rule) activate the chosen weekly operation (src/weekly-ops.js)
-    this.bots.populate(this.world, sp);
-    spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
-    this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
-    this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
-    this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
-    this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
+    if (!this.storyRun) weeklyRaidStart(this, this.world.mapId || 'outskirts');   // 特殊作戦: (before the bots spawn: enemy HP rule) activate the chosen weekly operation (src/weekly-ops.js)
+    if (!this.storyRun) this.bots.populate(this.world, sp);   // story: enemies come from the mission objectives
+    if (!this.storyRun) spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
+    if (!this.storyRun) this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
+    if (!this.storyRun) this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
+    if (!this.storyRun) this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
+    if (!this.storyRun) this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();
     for (const it of this.allCarried()) this.startUids.add(it.uid);
     this.startValue = P.carriedValue();
     this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
-    tasksRaidStart(this);   // tasks / XP / skills tracking
-    metaRaidStart(this);   // season stats + weapon mastery
+    if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
+    if (!this.storyRun) metaRaidStart(this);   // season stats + weapon mastery
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
     this.dyingT = 0; this.killedBy = null;
     this.deathRecap = null; this.killcam = null; this.slowMo = 1; this.player.hitLog = [];   // killcam.js
@@ -395,7 +397,8 @@ class Game {
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
     this.input.requestLock();
-    this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
+    if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
+    else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -415,6 +418,7 @@ class Game {
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
     setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal'); setRaidMap(null);
     if (this.rangeMode) { weeklyRaidEnd(); this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
+    if (this.storyRun) { this.story.onRaidEnd(status, extra); return; }   // ストーリーモード: 精算・保険・タスク・記録・図鑑は一切走らせない (src/story/story-mode.js)
     const P = this.profile;
     this.inv.close();
     this.map.toggle(false);
@@ -593,10 +597,11 @@ class Game {
 
   onBotKilled(bot, attacker, part) {
     if (this.scavRun) scavKill(this, bot, attacker);   // scav run: 略奪者評価
-    metaKill(this, bot, attacker, part);   // weapon mastery / season (src/seasons.js)
+    if (this.storyRun) this.story.onKill(bot, attacker);
+    else metaKill(this, bot, attacker, part);   // weapon mastery / season (src/seasons.js)
     if (attacker === this.player) {
       this.player.kills++;
-      tasksRaidKill(this, bot, part);
+      if (!this.storyRun) tasksRaidKill(this, bot, part);
       const dist = Math.hypot(bot.pos.x - this.player.pos.x, (bot.pos.y || 0) - (this.player.pos.y || 0), bot.pos.z - this.player.pos.z);
       this.hud.killFeed(`${bot.name} を倒した — ${PART_LABEL[part] || ''} · ${Math.round(dist)}m`);
       this.hud.killInfo?.(PART_LABEL[part] || '—', dist, part === 'head');   // 命中部位・距離 (hud.js)
@@ -653,7 +658,7 @@ class Game {
       }
       e.hurt(hit.part, res, shooter.pos, shooter);
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
-      if (shooter === P) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
+      if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
       this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx);
     }
@@ -735,7 +740,7 @@ class Game {
       if (this.inv.isOpen && this.map.open) this.map.toggle(false);
     }
     P.update(dt, I, controls && this.state === 'raid');
-    tasksRaidTick(this, dt); updateRaidTasks(this);
+    if (!this.storyRun) { tasksRaidTick(this, dt); updateRaidTasks(this); }
     this.ground.update();
     this.tutorial?.tick(dt);
     if (this.scavRun) scavTick(this, dt);
@@ -747,12 +752,14 @@ class Game {
     this.doors?.update(dt);
     this.xrules.update(dt); this.airdrop.update(dt); this.mapEvents.update(dt);   // src/extract-rules.js, src/airdrop.js
     this.squad.update(dt, controls);   // squad orders / HUD (src/squad.js)
-    this.bosses.update?.(dt);   // boss raid HUD / cache, boss music, laser warning (src/boss-raid.js)
+    this.bosses.update?.(dt);
+    if (this.storyRun) this.story.update(dt);   // objectives / radio / doc props (src/story/story-mode.js)   // boss raid HUD / cache, boss music, laser warning (src/boss-raid.js)
 
     let prompt = '';
     if (this.state === 'raid' && !this.inv.isOpen) {
       const t = this.findInteract();
-      const doorPrompt = t ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || '');
+      const storyPrompt = this.storyRun ? this.story.interact(controls && I.pressed('interact')) : '';   // 資料 (src/story/story-mode.js)
+      const doorPrompt = storyPrompt || (t ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || ''));
       if (doorPrompt) prompt = doorPrompt;
       else if (t) {
         const all = lootGrids(t).flatMap((x) => x.grid?.items || []);   // corpses: gear + rig / bag / pocket contents

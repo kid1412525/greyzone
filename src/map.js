@@ -279,6 +279,7 @@ export class MapView {
     g.xrules?.drawMap(c, this); g.airdrop?.drawMap(c, this); g.mapEvents?.drawMap(c, this);   // conditional extracts / airdrop (src/extract-rules.js, src/airdrop.js)
     g.bosses?.drawMap?.(c, this);   // boss raid reward cache (src/boss-raid.js)
     g.doors?.drawMap(c, this);   // locked doors (src/doors.js)
+    g.story?.drawMap(c, this);   // ストーリーモードの目標 (src/story/story-mode.js)
     g.squad?.drawMap(c, this);   // squadmates + move-order point (src/squad.js)
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     // マップピン
