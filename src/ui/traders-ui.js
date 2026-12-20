@@ -6,7 +6,8 @@
 // ============================================================
 import { ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
-import { rarityColor, rarityOf, ammoLv } from '../rarity.js';
+import { rarityColor, rarityOf, ammoLv, RARITY } from '../rarity.js';
+import './traders-polish.css';
 import { itemIcon } from './icons.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { marketTagHTML, mountMarketPanel } from '../market.js';
@@ -131,7 +132,7 @@ function renderCards(h) {
     const I = loyaltyInfo(p, t.id);
     return `<button class="tr-card${h.trader === t.id ? ' gz-active' : ''}" data-tr-pick="${t.id}" style="--tc:${t.color}" title="${esc(t.name)} — ${esc(t.role)}">
       <div class="tr-card-pic">${portraitSVG(t.id)}<b class="tr-ll">LL${I.ll}</b></div>
-      <div class="tr-card-n"><b>${esc(t.short)}</b><em>${t.en}</em><span>${esc(t.role)}</span>
+      <div class="tr-card-n"><b>${esc(t.short)}</b><em>${t.en}</em>
       <div class="tr-bar"><i style="width:${Math.round((I.max ? 1 : I.frac) * 100)}%"></i></div></div>
     </button>`;
   }).join('');
@@ -153,7 +154,8 @@ function renderDetail(h) {
     <div class="tr-detail-main">
       <div class="tr-detail-h"><b>${esc(t.name)}</b><em class="gz-ph-en">${t.en}</em><span class="tr-badge">LL${I.ll}</span>${pips(I.ll)}</div>
       <span class="tr-blurb">${esc(t.blurb)}</span>
-      <div class="tr-perks"><span>取扱 <b>${esc(t.role)}</b></span><span>割引 <b>${I.discount ? `−${pct(I.discount)}` : '—'}</b></span><span>買取 <b>+${pct(I.sellBonus)}</b></span>${t.markup > 1 ? `<span class="tr-warn">闇市価格 ×${t.markup}</span>` : ''}<span>累計 <b>買 ₵ ${fmt(I.bought)} · 売 ₵ ${fmt(I.sold)}</b></span></div>
+      <span class="tr-role">取扱 <b>${esc(t.role)}</b></span>
+      <div class="tr-perks"><span title="${esc(t.role)}">割引 <b>${I.discount ? `−${pct(I.discount)}` : '—'}</b></span><span>買取 <b>+${pct(I.sellBonus)}</b></span>${t.markup > 1 ? `<span class="tr-warn">闇市 ×${t.markup}</span>` : ''}<span title="累計 買 ₵ ${fmt(I.bought)} / 売 ₵ ${fmt(I.sold)}">累計 <b>₵ ${fmt(I.bought + I.sold)}</b></span></div>
     </div>
     <div class="tr-loyal"><div class="tr-loyal-h">信頼度<em>LOYALTY</em>${I.max ? '' : `<small>→ LL${I.ll + 1}</small>`}</div>${reqs}${unlockHTML}</div>`;
 }
@@ -171,7 +173,7 @@ function renderCatalog(h) {
   const scroll = listEl.scrollTop;
   listEl.innerHTML = cats.filter(([k]) => h.cat === 'all' || h.cat === k).map(([k, jp, en]) => {
     const isA = (id) => ITEMS[id].type === 'ammo';
-    const rows = ids.filter((id) => catOf(ITEMS[id]) === k).sort((a, b) => (isA(a) && isA(b) ? String(ITEMS[a].caliber).localeCompare(String(ITEMS[b].caliber)) || rarityOf(a) - rarityOf(b) : 0)).map((id) => {   // ammo: per caliber, Lv1 → Lv5 top to bottom
+    const rowOf = (id) => {   // ammo: per caliber, Lv1 → Lv5 top to bottom
       const d = ITEMS[id], o = offerFor(tid, id, p), n = buyCount(d), price = o.unit * n;
       const best = bestOffer(id, p);
       const alt = best && !best.locked && best.tid !== tid && best.unit < o.unit ? `<small class="tr-alt" title="${esc(TRADER[best.tid].name)}の方が安い">最安 ${esc(TRADER[best.tid].short)} ₵ ${fmt(best.unit * n)}</small>` : '';
@@ -180,13 +182,24 @@ function renderCatalog(h) {
         : o.lockLL ? `<button class="gz-btn tr-llbtn" disabled title="${esc(TRADER[tid].short)}の信頼度 LL${o.needLL} で解放">LL${o.needLL} 解放</button>`
         : owned ? '<button class="gz-btn" disabled>所持済 OWNED</button>'
         : `<button class="gz-btn" data-tr-buy-btn="${id}">購入 BUY</button>`;
-      return `<div class="gz-cat-row tr-row${price > money ? ' gz-poor' : ''}${o.locked ? ' gz-cat-locked' : ''}" data-tr-buy="${id}" data-price="${price}" style="--tint:${rarityColor(d)}${d.type === 'ammo' ? `;border-left:4px solid ${rarityColor(d)}` : ''}">
+      return `<div class="gz-cat-row tr-row${price > money ? ' gz-poor' : ''}${o.locked ? ' gz-cat-locked' : ''}" data-tr-buy="${id}" data-price="${price}" style="--tint:${rarityColor(d)};border-left:4px solid ${rarityColor(d)}">
         <div class="gz-cat-icon">${itemIcon(d)}${o.needLL > 1 ? `<b class="tr-row-ll">LL${o.needLL}</b>` : ''}</div>
         <div class="gz-cat-name"><b>${d.type === 'ammo' ? `<i class="tr-lv" style="background:${rarityColor(d)}">Lv${ammoLv(d)}</i>` : ''}${esc(d.name)}${n > 1 ? ` <small style="color:var(--gz-dim)">×${n}</small>` : ''}</b><span>${keyStats(d)}</span></div>
         <div class="gz-cat-price">${marketTagHTML(id, { compact: true })}₵ ${fmt(price)}${n > 1 ? `<small>₵ ${fmt(o.unit)} / 発</small>` : `<small>${d.w}×${d.h}</small>`}${alt}</div>
         ${btn}
       </div>`;
-    }).join('');
+    };
+    const list = ids.filter((id) => catOf(ITEMS[id]) === k);
+    let rows;
+    if (k === 'ammo') rows = list.sort((a, b) => String(ITEMS[a].caliber).localeCompare(String(ITEMS[b].caliber)) || rarityOf(a) - rarityOf(b)).map(rowOf).join('');   // ammo: per caliber, Lv1 → Lv5
+    else {   // rarity groups, low → high; price-sorted inside a group (locked items stay in their tier)
+      const unitP = (id) => offerFor(tid, id, p).unit * buyCount(ITEMS[id]);
+      const tiers = [...new Set(list.map((id) => rarityOf(id)))].sort((x, y) => x - y);
+      rows = tiers.map((t) => {
+        const R = RARITY[t], g = list.filter((id) => rarityOf(id) === t).sort((x, y) => unitP(x) - unitP(y));
+        return `<div class="tr-rar" style="--rc:${R.color}"><i></i><b>${R.name}</b><em>${R.en}</em><span>${g.length}</span></div>${g.map(rowOf).join('')}`;
+      }).join('');
+    }
     return `<div class="gz-cat-group"><h4>${jp}<em>${en}</em></h4>${rows}</div>`;
   }).join('') || '<div class="tr-empty">取扱商品なし</div>';
   listEl.scrollTop = scroll;
@@ -200,11 +213,11 @@ function renderSellTo(h) {
   const el = h.root.querySelector('[data-tr-sellto]');
   if (!el) return;
   const t = TRADER[h.trader];
-  el.innerHTML = `<span>売却先<em>SELL TO</em></span>
-    <button class="${h.sellTo !== 'cur' ? 'gz-active' : ''}" data-tr-sellto-set="best">最高値の商人<em>BEST PRICE</em></button>
-    <button class="${h.sellTo === 'cur' ? 'gz-active' : ''}" data-tr-sellto-set="cur">${esc(t.short)}に売る<em>THIS TRADER</em></button>
+  el.innerHTML = `<span class="tr-st-l">売却先<em>SELL TO</em></span>
+    <button class="${h.sellTo !== 'cur' ? 'gz-active' : ''}" data-tr-sellto-set="best" title="最高値の商人に売る">最高値<em>BEST</em></button>
+    <button class="${h.sellTo === 'cur' ? 'gz-active' : ''}" data-tr-sellto-set="cur" title="${esc(t.short)}に売る">${esc(t.short)}<em>THIS</em></button>
     <button class="tr-mkbtn" data-tr-mk>相場<em>MARKET</em></button>
-    <small>右クリックで商人ごとの買取額を比較</small>`;
+    <small title="右クリックで商人ごとの買取額を比較">右クリックで比較</small>`;
 }
 
 // ------------------------------------------------------------ actions
