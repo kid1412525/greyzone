@@ -10,6 +10,7 @@ import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き�
 import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
 import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';
+import { briefingHTML } from './raid-briefing.js';   // 出撃前ブリーフィング (天候・推奨弾・ボス目撃情報)
 import './map-select-polish.css';   // compact 2-column layout (loaded after ui.css overrides)
 import { RAID_TIERS, RAID_TIER_ORDER } from '../high-rate.js';   // 作戦難度 ノーマル / 機密 / 極秘
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');   // ボスレイド (boss raid deploy)
@@ -118,6 +119,7 @@ export function openMapSelect(game, { sfx } = {}) {
       <div class="gz-modal-title">作戦区域の選択<em>SELECT AREA</em>${lv != null ? `<span class="gz-ms-lv">現在 Lv.${lv}</span>` : ''}</div>
       <div class="gz-ms-scroll">
         <div class="gz-ms-list">${MAP_ORDER.map((id) => card(id, sel, lv)).join('')}</div>
+        <div data-bf-slot>${briefingHTML(game, sel, tierSel)}</div>
         <div class="gz-ms-cols">
           <div class="gz-ms-col gz-ms-col-l">
             <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
@@ -134,11 +136,13 @@ export function openMapSelect(game, { sfx } = {}) {
         <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
       </div>
     </div>`;
+    const refreshBf = () => { const el = wrap.querySelector('[data-bf-slot]'); if (el) el.innerHTML = briefingHTML(game, sel, tierSel); };
     const pick = (id) => {
       if (!MAPS[id] || id === sel) return;
       sel = id;
       wrap.querySelectorAll('.gz-ms-card').forEach((c) => c.classList.toggle('sel', c.dataset.map === id));
       bossBox?.refresh(id);
+      refreshBf();
       sfx?.('uiClick');
     };
     const done = (v) => {
@@ -161,6 +165,7 @@ export function openMapSelect(game, { sfx } = {}) {
         tierSel = tb.dataset.tier; try { localStorage.setItem(TIER_KEY, tierSel); } catch (err) { /* */ }
         wrap.querySelectorAll('[data-tier]').forEach((x) => x.classList.toggle('sel', x === tb));
         const n = wrap.querySelector('.gz-ms-tier-note'); if (n) { n.textContent = TIER_NOTE[tierSel]; n.title = TIER_NOTE[tierSel]; }
+        refreshBf();
         sfx?.('uiClick'); return;
       }
       const a = e.target.closest('[data-a]')?.dataset.a;
@@ -179,7 +184,7 @@ export function openMapSelect(game, { sfx } = {}) {
       }
     }, { capture: true, signal: ac.signal });
     document.body.appendChild(wrap);
-    if (game?.raidOpts) bindRaidConditions(wrap, game, { signal: ac.signal, sfx });
+    if (game?.raidOpts) bindRaidConditions(wrap, game, { signal: ac.signal, sfx, onChange: () => refreshBf() });
     const scavBox = game?.profile ? bindScavBox(wrap, game, { signal: ac.signal }) : null;
     const bossBox = game?.profile ? bindBossRaidBox(wrap, game) : null;   // clears any stale boss-raid choice
     mountSquadPanel(wrap, game, { signal: ac.signal, sfx });   // 部隊編成: hire AI squadmates (src/ui/squad-ui.js)

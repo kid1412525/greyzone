@@ -9,6 +9,7 @@ import { newItem, Grid, generateLoot } from './inventory.js';
 import { clamp, damp, dampAngle, wrapAngle, rand, pick, lerp } from './utils.js';
 import { smokeBlocksLOS } from './throwables.js';
 import { coverCandidates } from './cover.js';
+import { bountyOnPopulate } from './bounty.js';   // 傭兵の賞金首 (named bounty target)
 import { scavNeutral, scavProvoke } from './scav.js';   // scavenger raid mode: neutral drifters
 
 // faction: scav = drifters + boss + guards ; pmc = mercenaries
@@ -339,6 +340,7 @@ export class Bot {
     parent?.remove(old);
     this.m = buildHumanoid(this.K, this.wdef.model);
     if (!this.K.boss) dressBot(this.m, { armor: this.armor, helmet: this.helmet, rig: this.rig, bag: this.bag }, this.K, this.id);
+    this.bountyDress?.(this);   // 賞金首 extras (src/bounty.js)
     this.m.root.position.copy(this.pos);
     (parent || this.mgr.group).add(this.m.root);
   }
@@ -408,7 +410,7 @@ export class Bot {
     // fire
     const dist = Math.hypot(dx, tgt.y - eye.y, dz);
     const mv = this.target?.vel ? Math.hypot(this.target.vel.x, this.target.vel.z) : 0;
-    let err = this.K.aim * (1 + dist / 45) * (1 + mv * 0.12) * lerp(2.2, 1, this.focus) * (this.hurtT > 0 ? 1.8 : 1) * (this.moveDir ? 1.4 : 1);
+    let err = this.K.aim * (this.aimMul || 1) * (1 + dist / 45) * (1 + mv * 0.12) * lerp(2.2, 1, this.focus) * (this.hurtT > 0 ? 1.8 : 1) * (this.moveDir ? 1.4 : 1);
     if (g.difficulty) err *= g.difficulty;
     if (this.blindT > 0) err *= 7;   // flashbanged: spraying blind
     const dir = new THREE.Vector3(dx, tgt.y - eye.y, dz).normalize();
@@ -737,6 +739,7 @@ export class Bots {
     const mp = world.playerSpawns.filter((p) => far(p, 120));
     const m = pick(mp.length ? mp : world.pois.filter((p) => far(p, 90)));
     if (m) { this.spawn('mercenary', m.x, m.z); this.spawn('mercenary', m.x + 2, m.z + 1.5); }
+    try { bountyOnPopulate(this, world, playerSpawn, upgradeBotAmmo); } catch (e) { console.warn('[bounty]', e); }   // 賞金首 (src/bounty.js)
   }
 
   patrolPoints(bot) {

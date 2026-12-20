@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { canvasTexture } from './utils.js';
 import { ITEMS } from './items.js';
 import './keys.js';
+import './bounty.js';   // 賞金首の認識票 (bt_tag1-3) — register before any profile
 import './collectibles.js';   // コレクション品 (red trophies) — must load before any profile
 
 const SIDES = {

@@ -1,4 +1,5 @@
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
+import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef } from './high-rate.js';
@@ -378,7 +379,8 @@ class Game {
     this.audio.setAmbience('raid');
     this.audio.setMusic(-1);
     this.audio.sfx('raid_start');
-    const wx = this.weather?.begin(this.raidOpts);   // time of day & weather (src/weather.js)
+    const wx = this.weather?.begin(plannedWeatherOpts(this));   // pre-rolled in the briefing (ui/raid-briefing.js)
+    this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
     this.input.requestLock();
     this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');

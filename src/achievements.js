@@ -42,6 +42,7 @@ const V = {
   bOboro: (p, g) => g.s.bossBy.b_oboro || 0,
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
+  bounty: (p) => st(p).bounties || 0,   // 賞金首 kills (src/bounty.js)
   survived: (p, g) => Math.max(st(p).survived || 0, g.s.extracts),
   streak: (p, g) => g.s.bestStreak,
   night: (p, g) => g.s.night,
@@ -111,6 +112,11 @@ const BASE = [
   A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスをすべて撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 300000 }),
+  // 賞金首 (src/bounty.js) — titles only
+  A('bnty1', 'combat', 1, '賞金稼ぎ', 'BOUNTY HUNTER', '傭兵の賞金首を 1 人倒す', 'bounty', 1, { title: ['賞金稼ぎ', 'BOUNTY HUNTER'] }),
+  A('bnty2', 'combat', 2, '首狩り屋', 'HEAD COLLECTOR', '傭兵の賞金首を通算 5 人倒す', 'bounty', 5, { title: ['首狩り屋', 'HEAD COLLECTOR'] }),
+  A('bnty3', 'combat', 3, '札付き殺し', 'WANTED KILLER', '傭兵の賞金首を通算 20 人倒す', 'bounty', 20, { title: ['札付き殺し', 'WANTED KILLER'] }),
+  A('bnty4', 'combat', 4, '首の相場師', 'BOUNTY BARON', '傭兵の賞金首を通算 50 人倒す', 'bounty', 50, { title: ['首の相場師', 'BOUNTY BARON'] }),
   // survival
   A('surv1', 'survival', 1, '生還者', 'SURVIVOR', '作戦から 1 回生還する', 'survived', 1, { money: 10000 }),
   A('surv2', 'survival', 2, '帰還の常連', 'REGULAR', '作戦から通算 10 回生還する', 'survived', 10, { title: ['帰還者', 'RETURNER'] }),
@@ -210,6 +216,7 @@ const SERIES = [
   ['kills', '撃破数', 'KILLS', ['kill1', 'kill2', 'kill3', 'kill4', 'kill5']],
   ['head', 'ヘッドショット', 'HEADSHOTS', ['head1', 'head2', 'head3', 'head4', 'head5']],
   ['melee', '近接撃破', 'MELEE KILLS', ['mel1', 'mel2', 'mel3', 'mel4']],
+  ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
   ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],
   ['surv', '生還回数', 'EXTRACTIONS', ['surv1', 'surv2', 'surv3', 'surv4', 'surv5']],
   ['streak', '連続生還', 'STREAK', ['streak', 'streak2', 'streak3']],

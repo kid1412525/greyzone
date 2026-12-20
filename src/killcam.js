@@ -30,7 +30,7 @@ function attackerInfo(g, attacker) {
     name: attacker.name || '不明',
     boss: !!K.boss,
     bossTitle: K.boss ? (S?.title || 'ボス') : '',
-    faction: FACTION[attacker.faction] && FACTION[attacker.faction] !== attacker.name ? FACTION[attacker.faction] : '',
+    faction: attacker.bounty ? '傭兵・賞金首' : FACTION[attacker.faction] && FACTION[attacker.faction] !== attacker.name ? FACTION[attacker.faction] : '',
     self: attacker.faction === 'none' && attacker.alive === false && /自分/.test(attacker.name || ''),
     weapon: nm(attacker.weapon?.id),
   };

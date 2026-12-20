@@ -11,6 +11,7 @@ import { Grid, newItem, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAcc
 import { itemIcon, slotGlyph } from './icons.js';
 import { keyOpensText } from '../keys.js';
 import { collectTipRow } from './collect-tip.js';   // コレクション品 row
+import { isDisplayable, shelfState, shelfItemCheck, shelfDepositItem } from '../collection.js';   // 「コレクションに飾る」
 import { meleeSkinStripHTML, handleMeleeSkinClick } from './melee-skins-ui.js';
 import { openEquipPick, closeEquipPick } from './equip-pick.js';
 import { Gunsmith } from './gunsmith.js';
@@ -2368,6 +2369,10 @@ export class InventoryUI {
       const kit = loc && !this.isLoot(loc.grid) ? this.findKit(it) : null, kq = kit && kitQuote(kit, it);
       if (kq) add(`修理キットで修理 → ${Math.round(kq.to)}/${kq.cap - kq.loss}`, 'REPAIR KIT', () => this.applyKit(kit, it), { value: `残り ${Math.round(kit.uses)}` });
     }
+    if (this.mode === 'stash' && loc?.grid && isDisplayable(it.id)) {   // コレクションルームに飾る（この1個）
+      const why = shelfItemCheck(this.profile, it), st = shelfState(this.profile, it.id);
+      add(`コレクションに飾る（Lv ${st.lv} → ${Math.min(3, st.lv + 1)}）`, 'DISPLAY', () => this.displayItem(it), why ? { disabled: true, value: why } : { value: st.toNext > 1 ? `あと${st.toNext}個` : '' });
+    }
     if (this.mode === 'raid' && this.opts.onDrop && loc) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true });
     if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
 
@@ -2383,6 +2388,19 @@ export class InventoryUI {
     const left = Math.min(x, window.innerWidth - r.width - 6), top = Math.min(y, window.innerHeight - r.height - 6);
     m.style.transform = `translate(${left}px, ${top}px)`;
     this.sfx('uiClick');
+  }
+
+  async displayItem(it) {
+    const P = this.profile, id = it.id, st = shelfState(P, id);
+    if (shelfItemCheck(P, it)) return;
+    const ok = await uiConfirm('倉庫から 1個を使います。元に戻せません。', { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: '飾る（1個使う）', sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${st.toNext <= 1 ? `Lv${st.lv + 1}` : `あと ${st.toNext - 1}個で Lv${st.lv + 1}`}` });
+    if (!ok) return;
+    const r = shelfDepositItem(P, it);
+    if (!r.ok) { toast(r.reason || '飾れなかった', 'warn'); return; }
+    this.sfx(r.lvUp ? 'achievement' : 'buy');
+    toast(r.lvUp ? `展示 Lv${r.lv} に上がった` : `展示に追加（Lv${r.lv + 1} まであと ${shelfState(P, id).toNext}個）`, 'good');
+    this.changed();
+    try { this.opts.onDisplayed?.(id); } catch (e) { console.error(e); }
   }
 
   onMenuClick(e) {

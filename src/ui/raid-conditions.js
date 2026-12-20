@@ -37,7 +37,7 @@ const groupHTML = (g, cur) => `<div class="gz-rc-grp"><div class="gz-rc-pop-h">$
   }).join('') + '</div>';
 
 /** Wire the picker inside `host`. signal: AbortSignal to drop listeners on re-render. */
-export function bindRaidConditions(host, game, { signal, sfx } = {}) {
+export function bindRaidConditions(host, game, { signal, sfx, onChange } = {}) {
   const box = host.querySelector('[data-rc]');
   if (!box) return;
   let pop = null;
@@ -73,6 +73,7 @@ export function bindRaidConditions(host, game, { signal, sfx } = {}) {
       sfx?.('uiClick');
       fill();
       rerender();
+      onChange?.(game.raidOpts);
       box.querySelector('.gz-rc-chip')?.classList.add('open');
     });
     document.body.appendChild(pop);

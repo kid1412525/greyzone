@@ -630,6 +630,12 @@ class BossCtl {
 }
 
 // ---------------------------------------------------------------- director (spawning, HUD)
+/** Roll which bosses spawn on a map (chance each, capped by MAX_BOSSES). Also used by the pre-raid briefing (ui/raid-briefing.js). */
+export function rollBossIds(mapId) {
+  const pool = Object.values(BOSSES).filter((d) => (d.map || 'outskirts') === mapId);
+  return shuffle(pool.filter((d) => Math.random() < d.chance)).slice(0, MAX_BOSSES[mapId] ?? 1).map((d) => d.id);
+}
+
 export class BossDirector {
   constructor(game) {
     this.game = game;
@@ -649,7 +655,8 @@ export class BossDirector {
     let list;
     if (q === 'none') list = [];
     else if (q) list = q === 'all' ? pool : q.split(',').map((k) => BOSSES[k]).filter((d) => d && pool.includes(d));
-    else list = shuffle(pool.filter((d) => Math.random() < d.chance)).slice(0, MAX_BOSSES[mapId] ?? 1);
+    else { const planned = this.game.raidPlan?.bosses?.[mapId]?.ids;   // pre-rolled in the deploy briefing (ui/raid-briefing.js)
+      list = (planned || rollBossIds(mapId)).map((k) => BOSSES[k]).filter((d) => d && pool.includes(d)); }
     for (const d of list) this.spawnSquad(d.id, spawn);
     // intel hint
     const known = this.squads.filter(() => Math.random() < INTEL_CHANCE);

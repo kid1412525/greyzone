@@ -63,3 +63,15 @@
 /* 持ち物を倉庫へ (B) */
 .gz-stashall kbd { font: inherit; font-size: 10px; padding: 0 4px; margin-left: 4px; border: 1px solid rgba(0,0,0,.45); background: rgba(0,0,0,.15); }
 .gz-stashall:disabled kbd { border-color: #444; background: transparent; }
+
+/* result: 図鑑の新規登録 / 展示できる持ち帰り品 */
+.gz-res-news { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 10px 22px; border-bottom: 1px solid var(--gz-line); font-size: 12px; background: rgba(217, 164, 65, 0.035); }
+.gz-res-news > b { color: var(--gz-amber-2, #e8b84f); letter-spacing: .04em; }
+.gz-res-news small { color: var(--gz-faint, #888); }
+.gz-rn-ico { display: inline-flex; gap: 4px; }
+.gz-rn-ico i, .gz-rn-row i { display: inline-flex; width: 28px; height: 28px; padding: 2px; border: 1px solid color-mix(in srgb, var(--tint, #888) 60%, transparent); background: rgba(0, 0, 0, .3); box-sizing: border-box; }
+.gz-rn-ico i svg, .gz-rn-row i svg, .gz-rn-ico i img, .gz-rn-row i img { width: 100%; height: 100%; }
+.gz-rn-list { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.gz-rn-row { display: inline-flex; align-items: center; gap: 6px; }
+.gz-rn-row em { font-style: normal; color: var(--gz-amber-2, #e8b84f); }
+.gz-rn-disp .gz-btn { margin-left: auto; }

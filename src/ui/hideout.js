@@ -20,6 +20,7 @@ import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leader
 import { mountRaidConditions } from './raid-conditions.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
+import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新規登録 / 展示できる持ち帰り品
 import { openRaidDetail } from './raid-log-ui.js';
 import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
@@ -27,6 +28,7 @@ import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者とし�
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
 import { marketBuyMult, marketTagHTML, mountMarketPanel } from '../market.js';   // daily market (相場の変動)
 import { mountTraderTab, refreshTraderTab, traderBuy } from './traders-ui.js';   // multiple traders + loyalty (src/traders.js)
+import * as H3D from '../hideout3d.js';
 import { roomEnter, roomLeave, roomFocus } from '../hideout3d.js';   // 3D hideout room behind the UI (src/hideout3d.js)
 import { boxKeyStats, boxCellsIn } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
 
@@ -406,6 +408,26 @@ export class Hideout {
   }
 
   // ---------------------------------------------------------- result
+  /** 図鑑に新規登録 / 展示できる赤アイテムを持ち帰った（何もなければ空） */
+  resultNewsHTML() {
+    let n; try { n = takeRaidNews(); } catch (e) { return ''; }
+    const ico = (id) => { try { return itemIcon(id); } catch (e) { return ''; } };
+    let out = '';
+    if (n.fresh.length) {
+      const shown = n.fresh.slice(0, 8), more = n.fresh.length - shown.length;
+      out += `<div class="gz-res-news"><b>図鑑に新規登録 ${n.fresh.length}件</b><span class="gz-rn-ico">${shown.map((id) => `<i title="${esc(ITEMS[id]?.name || id)}" style="--tint:${rarityColor(ITEMS[id] || {})}">${ico(id)}</i>`).join('')}</span>${more > 0 ? `<small>ほか ${more}件</small>` : ''}</div>`;
+    }
+    if (n.shown.length) {
+      const rows = n.shown.map((id) => {
+        const st = shelfState(this.profile, id);
+        const txt = st.max ? '展示 最大' : st.firNeeded ? '展示 Lv0 → 飾れる' : st.toNext <= 1 ? `展示 Lv${st.lv} → 飾れる` : `あと ${st.toNext}個で Lv${st.lv + 1}`;
+        return `<span class="gz-rn-row"><i style="--tint:${rarityColor(ITEMS[id] || {})}">${ico(id)}</i>${esc(ITEMS[id]?.name || id)} — <em>${txt}</em></span>`;
+      }).join('');
+      out += `<div class="gz-res-news gz-rn-disp"><b>展示できる赤アイテムを持ち帰った</b><div class="gz-rn-list">${rows}</div><button class="gz-btn" type="button" data-res-coll>コレクションルームへ</button></div>`;
+    }
+    return out;
+  }
+
   resultHTML(r) {
     const status = r.status || 'mia';
     const S = {
@@ -436,6 +458,7 @@ export class Hideout {
         <div class="gz-res-stat"><span>経験値<em>EXPERIENCE</em></span><b ${r.xp != null ? `data-count="${r.xp}" data-pre="+"` : ''}>${r.xp != null ? `+${fmt(r.xp)}` : '—'}</b></div>
       </div>
       ${resultProgressHTML(r.progress)}
+      ${this.resultNewsHTML()}
       <div class="gz-res-ledger">
         <div><span>持ち込み価値<em>BROUGHT IN</em></span><b>₵ ${fmt(r.startValue || 0)}</b></div>
         <i>→</i>
@@ -463,6 +486,11 @@ export class Hideout {
     if (tab) { this.sfx('uiClick'); this.setTab(tab.dataset.tab); return; }
     { const rl = t.closest('[data-rl]'); if (rl) { this.sfx?.('uiClick'); openRaidDetail(this.root, this.profile, +rl.dataset.rl); return; } }   // 持ち帰り履歴 → detail sheet
     if (t.closest('[data-deploy]')) { this.deploy(); return; }
+    if (t.closest('[data-res-coll]')) {
+      this.sfx('uiClick'); this.tab = 'record'; this.show();
+      if (!H3D.roomCollection?.(true)) toast('コレクションルームは部屋の 3D 表示がオフのときは使えない（設定）', 'info');
+      return;
+    }
     if (t.closest('[data-return]')) { this.sfx('uiClick'); this.tab = 'loadout'; this.show(); return; }
     const cat = t.closest('[data-cat]');
     if (cat) { this.sfx('uiClick'); this.cat = cat.dataset.cat; this.renderCatalog(); return; }

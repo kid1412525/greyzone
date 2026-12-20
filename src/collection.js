@@ -107,18 +107,23 @@ function rareBeats(a, b) {
  */
 export function collectRaid(P, { status, map, profit = 0, kept = [], kills = 0 } = {}) {
   const c = ensureCollection(P), now = Date.now();
-  const ids = [];
+  const ids = [], fresh = [];
   let value = 0;
   for (const it of kept || []) {
     const d = ITEMS[it?.id];
     if (!d) continue;
     ids.push(it.id);
-    if (!c.items[it.id]) c.items[it.id] = now;
+    if (!c.items[it.id]) { c.items[it.id] = now; fresh.push(it.id); }
     value += (+d.price || 0) * (d.stack ? it.count || 1 : 1);
   }
   noteRecords(c, { at: now, map, profit, value, kills, ids, status });
+  lastNews = { fresh, shown: [...new Set(ids)].filter(isDisplayable) };
   return c;
 }
+
+let lastNews = { fresh: [], shown: [] };
+/** 直近の帰還の通知: { fresh: 図鑑に新規登録した id, shown: 持ち帰った展示可能品 id }。読むと消える（結果画面用） */
+export function takeRaidNews() { const n = lastNews; lastNews = { fresh: [], shown: [] }; return n; }
 
 /** Mark items as collected outside a raid end (melee unlocks from boss trophies…). */
 export function collectItems(P, ids) {
@@ -316,4 +321,30 @@ function takeOne(P, c) {
   if (ITEMS[it.id]?.stack && (it.count || 0) > 1) { it.count--; c.units--; return true; }
   grid.remove(it); c.units = 0;
   return true;
+}
+
+/** 倉庫のこの1個を飾る（アイテムのコンテキストメニュー用）。can: 飾れない理由 or ''。 */
+export function shelfItemCheck(P, it) {
+  if (!it || !isDisplayable(it.id)) return 'このアイテムは飾れない';
+  const st = shelfState(P, it.id);
+  if (st.max) return '最大レベル';
+  const c = shelfCandidates(P, it.id).find((x) => x.it === it);
+  if (!c) return '倉庫にない';
+  if (c.why) return c.why;
+  if (st.firNeeded && !it.fir) return '1個目は出撃で持ち帰った物が必要';
+  return '';
+}
+export function shelfDepositItem(P, it) {
+  const why = shelfItemCheck(P, it);
+  if (why) return { ok: false, reason: why };
+  const id = it.id, shelf = shelfRec(P), r = (shelf[id] = obj(shelf[id]));
+  const before = shelfLevelOf(r.n | 0), now = Date.now();
+  const c = shelfCandidates(P, id).find((x) => x.it === it);
+  if (!takeOne(P, c)) { if (!r.n) delete shelf[id]; return { ok: false, reason: 'アタッチメントを倉庫に戻す空きがない' }; }
+  r.n = (r.n | 0) + 1;
+  if (!r.at) r.at = now;
+  const lv = shelfLevelOf(r.n);
+  r.lvAt = Array.isArray(r.lvAt) ? r.lvAt : [];
+  if (lv > 0 && !r.lvAt[lv - 1]) r.lvAt[lv - 1] = now;
+  return { ok: true, added: 1, lv, lvUp: lv > before, reason: '' };
 }
