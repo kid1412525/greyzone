@@ -26,7 +26,7 @@ import { COLLECT_IDS } from './collectibles.js';
 
 export const BR_LEVEL = 20;
 export const BR_TIME = 15 * 60;
-export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000 };   // ノーマル (was 150k / 180k / 200k)
+export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000 };   // ノーマル (was 150k / 180k / 200k)
 export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
 export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
@@ -42,13 +42,14 @@ const TIER_NOTE = {
   gokuhi: '体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 let selTier = 'normal';
-const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'] };
+const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'] };
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'], harbor: ['kng', 'brt', 'cmd'] };
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
+  harbor: [{ x: 88, z: -58 }, { x: -50, z: 6 }, { x: -84, z: -62 }, { x: 108, z: 62 }, { x: 0, z: 95 }, { x: 60, z: -20 }],   // quay level (maps/harbor.js)
 };
-const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 } };
+const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 } };
 const CULL = 0.65;          // share of drifters / mercenaries removed
 
 const mmss = (t) => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -187,7 +188,7 @@ function fillCache(mapId, tier = 'normal') {
   for (const id of redRewards(tier)) add(id);
   if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
   add('l_bossmedal');
-  add(pick(['l_cmdkey', 'l_optic', 'l_kongo']));
+  add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
   add('cash', { count: Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000 });
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon

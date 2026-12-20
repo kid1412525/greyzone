@@ -61,7 +61,7 @@ const PREVIEW = {
 
 function card(id, sel, lv) {
   const m = MAPS[id];
-  const stars = '<i class="on">■</i>'.repeat(m.threat) + '<i>■</i>'.repeat(Math.max(0, 4 - m.threat));
+  const stars = '<i class="on">■</i>'.repeat(m.threat) + '<i>■</i>'.repeat(Math.max(0, 5 - m.threat));
   const under = lv != null && lv < m.level;
   const full = `<dl>
         <dt>推奨レベル</dt><dd>Lv.${m.level} 以上</dd>

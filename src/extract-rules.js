@@ -36,6 +36,12 @@ const DEFS = {
     { cond: 'power', name: '駐輪場の電動ゲート', x: 30, z: 86, r: 3.5, gen: { x: 76, z: -20, name: '整備事務所の発電機' } },
     { cond: 'late', name: '駅前広場の最終回収便', x: 10, z: -38, r: 4.5, mins: 6 },
   ],
+  harbor: [   // 灰浦港 (src/maps/harbor.js)
+    { cond: 'paid', name: '灯台下の密航船', x: 71, z: 96, r: 3.2, cost: 18000 },
+    { cond: 'nobag', name: '冠水アンダーパス', x: -20, z: -116.5, r: 3 },
+    { cond: 'power', name: '東埠頭の電動通用門', x: 118, z: 40, r: 3.5, gen: { x: 41, z: -3, name: 'クレーン電源の発電機' } },
+    { cond: 'late', name: '漁協前の最終回収便', x: -52, z: -47, r: 4.5, mins: 6 },
+  ],
 };
 const GENERIC = ['paid', 'nobag', 'power', 'late'];
 

@@ -389,6 +389,7 @@ export const ITEMS = {
   bp_kongo: { name: '重装外骨格パック「金剛」', short: '金剛', type: 'backpack', gw: 7, gh: 8, w: 3, h: 3, price: 2200000, look: 'carbon', color: '#8a6a2a', noTrade: true, bossOnly: true, desc: '重装兵「金剛」の外骨格に直結していた硬質シェルパック。大容量なのに重さを感じさせない。ボスからの稀少ドロップ。' },
   bp_hisame: { name: '雪原迷彩パック「氷雨」', short: '氷雨', type: 'backpack', gw: 7, gh: 5, w: 3, h: 2, price: 1300000, look: 'assault', color: '#c8d0d6', noTrade: true, bossOnly: true, desc: '雪原の狙撃手「氷雨」の白い横長パック。幅が広く、長物を横にしたまま何丁も収まる。ボスからの稀少ドロップ。' },
   bp_oboro: { name: '隠密行動パック「朧」', short: '朧', type: 'backpack', gw: 6, gh: 8, w: 2, h: 3, price: 1600000, look: 'carbon', color: '#2b2733', noTrade: true, bossOnly: true, desc: '狩人「朧」の黒い隠密行動用パック。擦れ音の出ない素材で、大容量ながら身軽に動ける。ボスからの稀少ドロップ。' },
+  bp_kuroshio: { name: '防水航海パック「黒潮」', short: '黒潮', type: 'backpack', gw: 7, gh: 7, w: 3, h: 3, price: 1900000, look: 'carbon', color: '#1f4a6a', noTrade: true, bossOnly: true, desc: '密輸船長「黒潮」が積荷の上前を詰めていた溶着防水のダッフルパック。潮と油の匂いが染みついているが、容量は折り紙付き。ボスからの稀少ドロップ。' },
 
   // ---------------- weapon attachments (type 'mod'; slot: sight | muzzle | grip | mag) ----------------
   md_prism: { name: '2倍プリズムサイト', short: 'Prism', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle', 'dmr'], adsZoom: 2.1, spread: 0.93, scope: false, model: 'prism', w: 1, h: 1, price: 19000, color: '#3a3e42', desc: '低倍率のプリズムサイト。近〜中距離で狙いやすい。' },
@@ -578,6 +579,7 @@ export const ITEMS = {
   l_cmdkey: { name: '指揮官の暗号認証キー', short: '認証キー', type: 'loot', w: 1, h: 1, price: 245000, bossOnly: true, color: '#8a1f1a', desc: '指揮官「轟鉄」が首から下げていた暗号認証キー。区画の物流網を握る鍵として高値で取引される。【ボス限定】' },
   l_optic: { name: '試作照準コアユニット', short: '照準コア', type: 'loot', w: 2, h: 1, price: 186000, bossOnly: true, color: '#3c5a6a', desc: '狙撃手「鶚」のスコープから外した試作の光学演算コア。【ボス限定】' },
   l_kongo: { name: '「金剛」の外骨格動力核', short: '動力核', type: 'loot', w: 2, h: 2, price: 420000, bossOnly: true, color: '#c88a2a', desc: '重装兵「金剛」の重防護スーツを動かしていた試作動力核。まだ熱を帯びている。【ボス限定】' },
+  l_kuroshio: { name: '「黒潮」の真鍮六分儀', short: '六分儀', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#b08a3a', desc: '密輸船長「黒潮」が肌身離さず持っていた古い真鍮の六分儀。目盛りの裏に、沖の取引地点が細かく刻まれている。【ボス限定】' },
   l_bossmedal: { name: '灰域討伐章', short: '討伐章', type: 'loot', w: 1, h: 2, price: 380000, bossOnly: true, color: '#d9a441', desc: 'ボスレイドで区域の首領をすべて討ち取った者に与えられる記章。好事家が高値で買い取る。【ボスレイド報酬】' },
   hm_kongo: { name: '重装面頬「金剛面」', short: '金剛面', type: 'helmet', armorClass: 6, maxDur: 70, w: 2, h: 2, price: 230000, speed: -0.04, noTrade: true, bossOnly: true, color: '#3a3d33', desc: '重装兵「金剛」の一体型フェイスシールド付き重ヘルメット。顔面まで最高等級の防護。【ボス限定】' },
   // ---- 至宝 (赤) gear: boss-raid 機密/極秘 rewards + very rare cache drops. Not sold by traders / market. ----

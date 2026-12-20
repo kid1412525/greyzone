@@ -1,7 +1,7 @@
 // ============================================================
 // GREYZONE — map registry (metadata only, no geometry).
 // Used by the deploy dialog (src/ui/map-select.js), Game.startRaid / loadMap (raid time)
-// and the tactical map. Geometry lives in src/maps/<id>.js (outskirts: outskirts.js + outskirts-b.js + outskirts-kit.js).
+// and the tactical map. Geometry lives in src/maps/<id>.js (outskirts: outskirts.js + outskirts-b.js + outskirts-kit.js; harbor: harbor.js + harbor-port.js + harbor-ship.js + harbor-kit.js).
 // ============================================================
 
 export const MAPS = {
@@ -64,8 +64,78 @@ export const MAPS = {
     <circle cx="112.9" cy="60.0" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/><circle cx="7.1" cy="60.9" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
   </svg>`,
   },
+  harbor: {
+    id: 'harbor',
+    name: '灰浦港',
+    en: 'HAIURA HARBOR',
+    desc: '引き潮の漁港とコンテナ埠頭。岸壁の上は魚市場・冷凍倉庫・コンテナターミナル・漁村の路地、岸壁の下は水の引いた干潟で、スロープや石段、低い岸壁のよじ登りで行き来できる。岸壁に座礁した貨物船「第八灰浦丸」は甲板・船橋・船倉・機関室まで入れる近接戦の巣で、密輸船長「黒潮」が根城にしている。ガントリークレーンと防波堤の灯台からは港内を一望でき、遠距離の撃ち合いになる。カード室は青（冷凍室）・黄（保税庫）・赤（船長室）の三段階。',
+    level: 18,
+    time: 25 * 60,
+    size: '240m 四方（岸壁＋干潟＋船内3層）',
+    style: '港湾・船内 近〜遠距離',
+    threat: 5,
+    exfil: '8か所（通常4・うち3か所開放／条件付き4）',
+    features: ['座礁した貨物船', '干潟（引き潮）', 'ガントリークレーン', '灯台と防波堤', '魚市場', '冷凍倉庫', 'コンテナターミナル', '冠水アンダーパス'],
+    preview: `<svg viewBox="0 0 120 120" class="gz-ms-svg">
+    <rect x="4.0" y="4.0" width="112.0" height="112.0" fill="#2e2f2c"/>
+    <rect x="15.2" y="64.7" width="87.7" height="37.3" fill="#3a4a50"/>
+    <rect x="94.5" y="102.0" width="8.4" height="4.7" fill="#3a4a50"/>
+    <rect x="4.0" y="106.7" width="112.0" height="9.3" fill="#31434a"/>
+    <rect x="15.2" y="102.0" width="79.3" height="4.7" fill="#55574f"/>
+    <rect x="87.1" y="99.2" width="7.5" height="7.5" fill="#55574f"/>
+    <rect x="4.0" y="39.5" width="112.0" height="3.7" fill="#4a4a46"/>
+    <rect x="48.8" y="6.8" width="3.7" height="32.7" fill="#4a4a46"/>
+    <rect x="4.0" y="4.0" width="112.0" height="2.8" fill="#55574f"/>
+    <rect x="57.2" y="64.7" width="31.7" height="6.5" fill="#6b6658" stroke="#16171a" stroke-width="1"/>
+    <rect x="59.5" y="65.1" width="7.5" height="5.6" fill="#8a8676"/>
+    <rect x="69.8" y="66.5" width="5.6" height="2.8" fill="#16171a"/>
+    <rect x="79.1" y="66.5" width="5.6" height="2.8" fill="#16171a"/>
+    <rect x="27.3" y="46.9" width="19.6" height="14.0" fill="#5b5e55" stroke="#16171a" stroke-width="1"/>
+    <rect x="55.3" y="13.3" width="10.3" height="16.8" fill="#5b5e55"/>
+    <rect x="68.4" y="13.3" width="10.3" height="14.9" fill="#5b5e55" stroke="#78aac8" stroke-width="1"/>
+    <rect x="38.5" y="22.7" width="7.5" height="8.4" fill="#6c5040"/>
+    <rect x="94.5" y="46.0" width="7.5" height="7.5" fill="#5b5e55"/>
+    <rect x="90.8" y="46.0" width="3.7" height="3.7" fill="#6c5040"/>
+    <rect x="82.4" y="10.1" width="11.7" height="2.3" fill="#7a5a3a" opacity=".85"/>
+    <rect x="97.3" y="10.1" width="11.7" height="2.3" fill="#4a6a7a" opacity=".85"/>
+    <rect x="82.4" y="14.7" width="11.7" height="2.3" fill="#7a5a3a" opacity=".85"/>
+    <rect x="97.3" y="14.7" width="11.7" height="2.3" fill="#4a6a7a" opacity=".85"/>
+    <rect x="82.4" y="19.4" width="11.7" height="2.3" fill="#7a5a3a" opacity=".85"/>
+    <rect x="97.3" y="19.4" width="11.7" height="2.3" fill="#4a6a7a" opacity=".85"/>
+    <rect x="82.4" y="24.1" width="11.7" height="2.3" fill="#7a5a3a" opacity=".85"/>
+    <rect x="97.3" y="24.1" width="11.7" height="2.3" fill="#4a6a7a" opacity=".85"/>
+    <rect x="6.3" y="8.7" width="4.7" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="12.9" y="8.7" width="4.7" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="19.4" y="8.7" width="4.7" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="25.9" y="8.7" width="4.7" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="6.3" y="16.1" width="5.6" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="13.8" y="16.1" width="4.7" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="20.3" y="16.1" width="5.1" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="27.3" y="16.1" width="4.7" height="4.2" fill="#6c5040" opacity=".85"/>
+    <rect x="6.3" y="23.6" width="6.5" height="4.7" fill="#6c5040" opacity=".85"/>
+    <rect x="14.7" y="23.6" width="5.1" height="4.7" fill="#6c5040" opacity=".85"/>
+    <rect x="21.7" y="23.6" width="5.6" height="4.7" fill="#6c5040" opacity=".85"/>
+    <rect x="29.2" y="23.6" width="4.7" height="4.7" fill="#6c5040" opacity=".85"/>
+    <rect x="69.3" y="57.7" width="6.5" height="6.1" fill="none" stroke="#b0562a" stroke-width="1.2"/>
+    <rect x="78.7" y="57.7" width="6.5" height="6.1" fill="none" stroke="#b0562a" stroke-width="1.2"/>
+    <rect x="107.6" y="69.3" width="5.6" height="5.6" fill="#9aa0a0"/>
+    <rect x="107.6" y="77.7" width="5.6" height="5.6" fill="#9aa0a0"/>
+    <rect x="89.4" y="100.6" width="2.8" height="2.8" fill="#e4e2da"/>
+    <rect x="17.1" y="64.7" width="3.7" height="7.5" fill="rgba(200,160,32,.5)"/>
+    <rect x="50.7" y="64.7" width="1.9" height="1.9" fill="rgba(200,160,32,.5)"/>
+    <rect x="94.5" y="64.7" width="2.8" height="3.3" fill="rgba(200,160,32,.5)"/>
+    <rect x="41.3" y="98.7" width="2.8" height="3.3" fill="rgba(200,160,32,.5)"/>
+    <circle cx="4.7" cy="41.3" r="3" fill="#8fbf5f"/>
+    <circle cx="115.3" cy="41.3" r="3" fill="#8fbf5f"/>
+    <circle cx="109.5" cy="105.5" r="3" fill="#8fbf5f"/>
+    <circle cx="25.5" cy="65.7" r="3" fill="#8fbf5f"/>
+    <circle cx="93.1" cy="104.8" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+    <circle cx="50.7" cy="5.6" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+    <circle cx="115.1" cy="78.7" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+  </svg>`,
+  },
 };
 
-export const MAP_ORDER = ['outskirts', 'facility', 'metro'];
+export const MAP_ORDER = ['outskirts', 'facility', 'metro', 'harbor'];
 export const DEFAULT_MAP = 'outskirts';
 export const mapMeta = (id) => MAPS[id] || MAPS[DEFAULT_MAP];

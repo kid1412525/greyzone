@@ -840,6 +840,16 @@ const LOOT = {
     <path d="M17 3 L25 18 L33 3" fill="none" stroke="#8a1f1a" stroke-width="6"/>
     <circle cx="25" cy="30" r="13" fill="#d9a441"/><circle cx="25" cy="30" r="9.5" fill="none" stroke="#7a5418" stroke-width="1.5"/>
     <path d="M25 22 l2.4 5.2 5.6 .5 -4.2 3.7 1.3 5.5 -5.1 -3 -5.1 3 1.3 -5.5 -4.2 -3.7 5.6 -.5 z" fill="#7a5418"/>`),
+  // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
+  l_kuroshio: () => svg(50, 50, `
+    <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
+    <path d="M11.5 36 A 20 20 0 0 1 38.5 36" fill="none" stroke="#e8cf8a" stroke-width="1" stroke-dasharray="1.2 1.8"/>
+    <path d="M25 8 L12 37 M25 8 L38 37" stroke="#8a6a2a" stroke-width="2.6"/>
+    <circle cx="25" cy="8" r="3" fill="#d9b45a" stroke="#6a4e1a" stroke-width="1"/>
+    <path d="M25 8 L31 37" stroke="#3a3a36" stroke-width="1.6"/>
+    <rect x="13" y="17" width="16" height="4.4" rx="1.4" fill="#2c3036" transform="rotate(-14 21 19)"/>
+    <circle cx="13.4" cy="21" r="2.2" fill="#6ad0f0" opacity=".85"/>
+    <rect x="22" y="25" width="6" height="5" rx="1" fill="#4a5a6a"/>`),
 };
 
 function cashIcon() {

@@ -15,7 +15,9 @@
 // ============================================================
 import * as THREE from 'three';
 import { KINDS } from './bots.js';
-import { BOSSES, AI, LOOKS, LOOT, steer, COMBAT, CALM } from './bosses.js';
+import { BOSSES, AI, LOOKS, LOOT, BOSS_BAG, steer, COMBAT, CALM } from './bosses.js';
+import { BOSS_KINDS } from './goals.js';
+import { DECK, inShip } from './maps/harbor.js';   // 灰浦港: the stranded freighter's deck
 import { ITEMS } from './items.js';
 import { newItem } from './inventory.js';
 import { resolveHit } from './combat.js';
@@ -54,7 +56,19 @@ Object.assign(KINDS, {
     weapons: [['w_vk5', 3], ['w_rx9', 2]], armor: [['ar_patrol', 1], ['ar_plate', 1]], helmet: [[null, 2], ['hm_bump', 1]], ammo: 'a_9ap',
     hat: 'hood', burst: [3, 6], courage: 0.85,
   },
+  b_kuroshio: {
+    name: '密輸船長「黒潮」', faction: 'scav', hp: 2.1, aim: 0.02, react: [0.18, 0.35], view: 70, color: 0x1b2433, pants: 0x161b24, head: 0x8f6f58,
+    weapons: [['w_fal', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_762ap',
+    hat: 'cap', burst: [3, 5], courage: 1, boss: true,
+  },
+  e_kuroshio: {
+    name: '黒潮の甲板員', faction: 'scav', hp: 1.25, aim: 0.03, react: [0.25, 0.5], view: 52, color: 0xc9a227, pants: 0x2a2f36, head: 0x8a6c55,
+    weapons: [['w_m1014', 2], ['w_vector', 2], ['w_g36c', 2], ['w_br762', 1]], armor: [['ar_plate', 2], ['ar_assault', 1]], helmet: [['hm_bump', 2], [null, 1]],
+    hat: 'hood', burst: [3, 6], courage: 0.92,
+  },
 });
+BOSS_KINDS.b_kuroshio = '黒潮';     // goals / achievements / seasons count him as a boss kind
+BOSS_BAG.kur = 'bp_kuroshio';       // his own red-tier backpack (items.js)
 
 // ---------------------------------------------------------------- sounds
 registerSfx('boss_drum', {   // one bar of a taiko-like ostinato (UI bus) — boss music while a boss fights the player
@@ -74,6 +88,17 @@ registerSfx('laser_lock', {   // sniper laser acquisition chirp (UI bus)
   fn(v, t) {
     v.tone(t, { type: 'square', f: 2300, a: 0.002, d: 0.06, g: 0.18 });
     v.tone(t + 0.11, { type: 'square', f: 2900, a: 0.002, d: 0.09, g: 0.2 });
+  },
+});
+
+registerSfx('hb_horn', {   // 第八灰浦丸's steam whistle: two long blasts that carry over the whole port
+  prio: 4, reverb: 0.5, gain: 0.9, vary: 0, ref: 60,
+  fn(v, t) {
+    const lp = v.filter('lowpass', 900, 0.7); lp.connect(v.out);
+    for (const t0 of [0, 1.9]) {
+      for (const [f, det, g] of [[146.8, 0, 0.2], [185, 5, 0.16], [220, -6, 0.12], [73.4, 0, 0.14]]) v.tone(t + t0, { type: 'sawtooth', f, f2: f * 0.985, a: 0.12, hold: 1.1, d: 0.5, g, detune: det, dest: lp });
+      v.nb(t + t0, { type: 'bandpass', f: 1400, q: 0.6, a: 0.1, d: 1.5, g: 0.05 });
+    }
   },
 });
 
@@ -143,7 +168,39 @@ function lookStalker(b, isBoss, { m, add }) {
   }
   add(arms, 'cyl', red, 0.125, 0.05, 0.125, -0.22, -0.02, 0.06, 1.25);
 }
-Object.assign(LOOKS, { juggernaut: lookJuggernaut, snow: lookSnow, stalker: lookStalker });
+/** 黒潮: merchant-marine captain — peaked cap, long pea coat with gold braid; his deckhands wear yellow oilskins and life vests. */
+function lookCaptain(b, isBoss, { m, add }) {
+  const { torso, head, arms } = b.m;
+  const navy = m(0x1b2433, 0.9), white = m(0xe6e4dc, 0.7), black = m(0x0d0e10, 0.45, 0.2), gold = m(0xc9a54a, 0.35, 0.7, 0x2a1e00);
+  if (isBoss) {
+    b.m.root.scale.setScalar(1.08);
+    add(head, 'cyl', white, 0.31, 0.07, 0.31, 0, 0.17, -0.01, -0.12);             // cap crown (tilted back)
+    add(head, 'cyl', black, 0.26, 0.05, 0.26, 0, 0.12, 0);                         // cap band
+    add(head, 'box', black, 0.2, 0.015, 0.1, 0, 0.1, 0.16, 0.25);                  // visor
+    add(head, 'box', gold, 0.07, 0.045, 0.02, 0, 0.13, 0.132);                     // cap badge
+    add(head, 'box', m(0x8f8f8a, 0.95), 0.2, 0.1, 0.07, 0, -0.1, 0.1);             // grey beard
+    add(head, 'box', m(0x8f8f8a, 0.95), 0.24, 0.06, 0.16, 0, -0.07, 0.02);
+    add(torso, 'box', navy, 0.46, 0.84, 0.045, 0, -0.02, -0.165, 0.05);            // long coat (back)
+    for (const s of [1, -1]) {
+      add(torso, 'box', navy, 0.21, 0.76, 0.045, 0.125 * s, 0.0, 0.155, -0.03);    // coat front flaps
+      add(torso, 'box', gold, 0.13, 0.025, 0.09, 0.24 * s, 0.6, 0);                // shoulder boards
+      for (let i = 0; i < 3; i++) add(torso, 'sph', gold, 0.03, 0.03, 0.02, 0.07 * s, 0.46 - i * 0.14, 0.185);   // double row of brass buttons
+    }
+    add(torso, 'box', black, 0.16, 0.08, 0.07, 0, 0.3, 0.2);                       // binoculars on the chest
+    for (const dx of [-0.045, 0.045]) add(torso, 'cyl', black, 0.07, 0.05, 0.07, dx, 0.3, 0.245, Math.PI / 2);
+    for (let i = 0; i < 4; i++) add(arms, 'cyl', gold, 0.128, 0.014, 0.128, -0.22, -0.14 - i * 0.028, 0.06, 1.25);   // four gold cuff rings
+  } else {
+    const oil = m(0xc9a227, 0.55), vest = m(0xd2581e, 0.8), grey = m(0xb9b7ad, 0.5, 0.2);
+    add(head, 'sph', oil, 0.28, 0.27, 0.3, 0, 0.05, -0.03);                        // sou'wester hood
+    add(head, 'box', oil, 0.3, 0.02, 0.12, 0, 0.08, 0.14, 0.3);                    // brim
+    add(torso, 'box', vest, 0.44, 0.34, 0.07, 0, 0.36, 0.15);                      // life vest (front / back)
+    add(torso, 'box', vest, 0.42, 0.34, 0.06, 0, 0.36, -0.16);
+    add(torso, 'box', grey, 0.44, 0.03, 0.075, 0, 0.4, 0.152);                     // reflective tape
+    add(torso, 'box', vest, 0.12, 0.1, 0.34, 0, 0.56, 0);                          // collar
+  }
+  add(arms, 'cyl', m(0x1f5a8a, 0.6, 0.1, 0x04101c), 0.125, 0.05, 0.125, -0.22, -0.02, 0.06, 1.25);   // blue armband (the crew's mark)
+}
+Object.assign(LOOKS, { juggernaut: lookJuggernaut, snow: lookSnow, stalker: lookStalker, captain: lookCaptain });
 
 // ---------------------------------------------------------------- helpers
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -564,7 +621,109 @@ function knife(c, b, T) {
 }
 
 // ---------------------------------------------------------------- definitions
-Object.assign(AI, { juggernaut: aiJuggernaut, laser: aiLaser, stalker: aiStalker });
+// ---------------------------------------------------------------- 黒潮: the smuggler captain of the stranded freighter (maps/harbor.js)
+// Holds the weather deck with his deckhands. First contact → the ship's horn brings every scav in
+// earshot running to the ship; he orders flanks like 轟鉄, flushes a hidden target with flashbangs
+// ("信号弾") and, once badly hurt, pops smoke and falls back to the deckhouse door to make a last stand.
+const DECK_SPOTS = [{ x: 27, z: 12.1, look: Math.PI }, { x: 37, z: 13.3, look: Math.PI }, { x: 17, z: 13.6, look: Math.PI / 2 }];
+const DECK_HANDS = [{ x: 24, z: 12.1 }, { x: 30, z: 21.9 }, { x: 43, z: 12.3 }, { x: 37, z: 20.3 }, { x: 16.8, z: 18.6 }, { x: 50, z: 22 }, { x: 58, z: 21.6 }];
+const QUAY_HANDS = [{ x: 17.5, z: 4.5 }, { x: 36.5, z: 4.5 }, { x: 27, z: 2.5 }];
+const CAPT_FALLBACK = { x: 17, z: 16.5 };                               // in front of the deckhouse's forward door
+const onShipMap = (g) => g.world?.mapId === 'harbor';
+function putOnDeck(b, p) {
+  b.pos.set(p.x, DECK + 0.05, p.z); b.vel.set(0, 0, 0); b.m.root.position.copy(b.pos);
+  if (p.look != null) b.yaw = p.look;
+  b.onDeck = true;
+  return b;
+}
+function spawnCaptain(dir, d, at) {
+  const g = dir.game, mgr = g.bots;
+  if (!onShipMap(g) || (at && !inShip(at.x, at.z))) {                   // guest appearance elsewhere: a plain ground squad
+    const p = at || { x: 0, z: 0 };
+    return mgr.spawn(d.kind, p.x, p.z, { x: p.x, z: p.z, camp: true });
+  }
+  const p = at ? { x: at.x, z: at.z } : pick(DECK_SPOTS);
+  const boss = mgr.spawn(d.kind, p.x, p.z, { x: 30, z: 12.2, camp: true });
+  return boss ? putOnDeck(boss, p) : null;
+}
+function spawnDeckhand(dir, d, i, boss) {
+  const mgr = dir.game.bots;
+  if (!boss.onDeck) return mgr.spawn(d.escortKind, boss.pos.x + rand(-3, 3), boss.pos.z + rand(-3, 3), boss.home);
+  if (i >= 2 && i - 2 < QUAY_HANDS.length && i % 2 === 0) {             // every other extra hand watches the gangways from the quay
+    const q = QUAY_HANDS[(i - 2) >> 1];
+    return mgr.spawn(d.escortKind, q.x, q.z, { x: q.x, z: q.z, camp: true });
+  }
+  const free = DECK_HANDS.filter((s) => hdist(s, boss.pos) > 2.5 && !s._used);
+  const s = free.length ? pick(free) : pick(DECK_HANDS);
+  s._used = true;
+  const e = mgr.spawn(d.escortKind, s.x, s.z, { x: boss.pos.x, z: boss.pos.z, camp: true });
+  return e ? putOnDeck(e, s) : null;
+}
+function aiCaptain(c, b, dt, tgt, face, hurt) {
+  const S = c.squad, g = b.game;
+  c.flareCd = (c.flareCd ?? rand(7, 12)) - dt; c.flares = c.flares ?? 3;
+  if (!COMBAT.has(b.state) || !b.lastSeen) return undefined;
+  const T = b.target && b.target.alive !== false ? b.target : null, since = g.time - b.lastSeenT;
+  // ---- 汽笛: the first contact wakes the whole port
+  if (!c.horn) {
+    c.horn = true;
+    g.audio.sfx('hb_horn', { pos: new THREE.Vector3(b.pos.x, b.pos.y + 9, b.pos.z), volume: 1 });
+    S.bark('horn', true);
+    if (T) {
+      let n = 0;
+      for (const o of g.bots.bots) {
+        if (n >= 6) break;
+        if (!o.alive || o === b || o.boss || o.escortOf || o.bounty || o.K?.faction !== 'scav' || !CALM.has(o.state)) continue;
+        if (hdist(o.pos, b.pos) > 85 || !o.hostileTo(T)) continue;
+        o.hear({ x: b.lastSeen.x, y: b.lastSeen.y, z: b.lastSeen.z }, 999, T); n++;
+      }
+      if (isPlayer(g, T)) g.hud.toast?.('汽笛が鳴った — 港じゅうの敵が貨物船に集まってくる', 'warn');
+    }
+    c.orderT = rand(2, 3.5);
+  }
+  // ---- 退き際: smoke at his feet, then back to the deckhouse door (once)
+  if (!c.fellBack && b.health.total < b.health.max * 0.45) {
+    c.fellBack = true;
+    const nav = b.mgr.nav, k = b.onDeck ? nav.nearestWalkable(CAPT_FALLBACK.x, CAPT_FALLBACK.z, 4) : -1;
+    if (k >= 0) { const p = nav.center(k); c.fall = { x: p.x, z: p.z, t: 7 }; }
+    g.throwables?.spawn('t_smoke', b.chestPos(new THREE.Vector3()), new THREE.Vector3(0, 1, 0), b, 0.2);
+    for (const P of Object.values(b.health.parts)) P.hp = Math.min(P.max, P.hp + P.max * 0.2);   // a swig from the hip flask
+    b.health.bleeding = false;
+    for (const e of S.escorts) if (e.alive) e.K = { ...e.K, courage: 1 };
+    S.bark('retreat', true);
+  }
+  if (c.fall) {
+    c.fall.t -= dt;
+    b.reactT = Math.max(b.reactT, 0.2);
+    if (steer(b, c.st, c.fall.x, c.fall.z, 4.6, dt) || c.fall.t <= 0) c.fall = null;
+    return null;
+  }
+  // ---- orders: flank every so often (like 轟鉄), a little faster once he is cornered
+  c.orderT -= dt;
+  if (c.orderT <= 0) {
+    c.orderT = c.fellBack ? rand(9, 13) : rand(13, 18);
+    if (S.orderFlank(b.lastSeen, 2)) { S.suppressT = 4; S.bark('flank', true); }
+  }
+  // ---- 信号弾: flush a target that went to ground
+  if (!b.visible && since > 1.6 && since < 9 && c.flareCd <= 0 && c.flares > 0) {
+    const d = hdist(b.lastSeen, b.pos);
+    if (d > 6 && d < 26 && lob(g, b, 't_flash', b.lastSeen, 1.5)) { c.flares--; c.flareCd = rand(18, 26); S.bark('flare', true); S.suppressT = Math.max(S.suppressT, 3); return null; }
+    c.flareCd = 3;
+  }
+  // ---- hold the deck: aimed bursts at the last known position while the target hides
+  if (b.state === 'cover' && c.fellBack) b.setState('combat');          // last stand: no more hiding
+  if (b.state === 'combat' && !b.visible && since > 0.4 && since < 5 && b.reloadT <= 0 && b.weapon.loaded > 0 && T) {
+    b.moveDir = null;
+    const p = c.supPt;
+    p.x = b.lastSeen.x + rand(-1.1, 1.1); p.y = b.lastSeen.y + rand(-0.4, 0.6); p.z = b.lastSeen.z + rand(-1.1, 1.1);
+    b.tryShoot(0, p);
+    S.suppressT = Math.max(S.suppressT, 1.5);
+    return b.lastSeen;
+  }
+  return undefined;
+}
+
+Object.assign(AI, { juggernaut: aiJuggernaut, laser: aiLaser, stalker: aiStalker, captain: aiCaptain });
 
 Object.assign(BOSSES, {
   kng: {
@@ -612,6 +771,28 @@ Object.assign(BOSSES, {
       loss: ['影が一つ消えたか。', '……そうか。'],
     },
   },
+  kur: {
+    id: 'kur', map: 'harbor', kind: 'b_kuroshio', escortKind: 'e_kuroshio', escorts: [3, 4], chance: 0.5, ai: 'captain', look: 'captain', voice: 0.74,
+    title: '座礁船の密輸船長', en: 'STRANDED SMUGGLER CAPTAIN', area: '貨物船「第八灰浦丸」', music: 0.94, leash: 26,
+    spawn: spawnCaptain, escortSpawn: spawnDeckhand,
+    onSpawn(S) {
+      for (const s of DECK_HANDS) s._used = false;
+      if (!S.boss.onDeck) return;
+      // territory = the weather deck (and the gangway heads), not a circle around wherever he happened to stand
+      S.zone.x = 30; S.zone.z = 17; S.zone.r = 24;
+      S.boss.leash = { x: 30, z: 23, r: 20 };
+      for (const e of S.escorts) e.leash = { x: 30, z: 21, r: 24 };
+    },
+    lines: {
+      engage: ['俺の船に土足で上がるな。', '密航者か。……海に叩き込め！', '積荷に触れた奴は生かして帰さん。'],
+      horn: ['汽笛を鳴らせ！ 港じゅうの連中を呼べ！', '総員、甲板へ！ 汽笛だ！'],
+      flank: ['舷側から回れ！ 挟み撃ちだ！', '船首と船尾から詰めろ、逃がすな！', '甲板員、両舷に散れ！'],
+      flare: ['信号弾だ、目を焼け！', '隠れても無駄だ、炙り出せ！'],
+      retreat: ['……船橋まで下がる。持ち場を守れ！', '船は沈んでも、俺は沈まんぞ。'],
+      hurt: ['時化に比べりゃ、そよ風だ。', 'かすり傷だ。舵は離さん。'],
+      loss: ['甲板員が一人やられた！ 穴を埋めろ！', '海の男を舐めるなよ……！'],
+    },
+  },
 });
 
 // ---------------------------------------------------------------- loot
@@ -638,6 +819,16 @@ Object.assign(LOOT, {
     put('a_9ss', { count: Math.round(rand(30, 50)) });
     put('t_smoke'); put('t_flash');
     put('m_stim'); if (Math.random() < 0.4) put('l_docs');
+  },
+  kur({ put }) {
+    // his FAL and plate carrier are on the corpse → trophy sextant, AP rounds, the smuggler's takings
+    put('l_kuroshio');
+    put('a_762ap', { count: Math.round(rand(40, 60)) });
+    put('cash', { count: Math.round(rand(40000, 90000)) });
+    put('t_flash'); put('m_surg');
+    put(pick(['l_whiskey', 'l_watch', 'l_ledger']));
+    if (Math.random() < 0.3) put('kc_hb_bond');                          // 保税庫カード〈黄〉
+    if (Math.random() < 0.12) put('kc_hb_capt');                         // 船長室カード〈赤〉 — his own cabin
   },
 });
 
@@ -678,4 +869,4 @@ export function rosterReset() {
   musicT = 0;
 }
 
-export const NEW_BOSSES = ['kng', 'hsm', 'obr'];
+export const NEW_BOSSES = ['kng', 'hsm', 'obr', 'kur'];

@@ -30,9 +30,16 @@ const AREA = {
   tower: { name: '無線塔', x: 128, z: 142, r: 18 },
   towerZone: { name: '無線塔周辺', x: 128, z: 142, r: 45 },
   rail: { name: '貨物駅', x: -96, z: 120, r: 22 },
+  // 灰浦港 (maps/harbor.js) — `map` limits an area to one map (areas without it keep the old behaviour)
+  hbShip: { name: '灰浦港の貨物船', map: 'harbor', x: 31, z: 17, r: 13 },
+  hbShipZone: { name: '灰浦港の貨物船周辺', map: 'harbor', x: 31, z: 17, r: 42 },
+  hbLight: { name: '灰浦港の灯台', map: 'harbor', x: 66, z: 90, r: 7 },
+  hbMarket: { name: '灰浦港の魚市場', map: 'harbor', x: -49, z: -13, r: 16 },
+  hbCrane: { name: '灰浦港のガントリークレーン', map: 'harbor', x: 27, z: 1.5, r: 9 },
 };
+const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r;
 
-const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛' };
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
 const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
 
@@ -108,6 +115,23 @@ export const TASKS = [
     desc: '無線塔の周辺を掃除して、塔の下の抜け道から出ろ。そこが使えるかどうかで次の商売が決まる。',
     obj: [{ type: 'kill', n: 5, area: 'towerZone' }, { type: 'extract', n: 1, via: '無線塔下の抜け道' }],
     reward: { money: 200000, xp: 5000, items: [['w_lr84', 1]] } },
+  // ---- 灰浦港 (maps/harbor.js)
+  { id: 'hb1', giver: 'yotaka', title: '引き潮の港', en: 'LOW TIDE', req: { level: 15 },
+    desc: '灰浦港の潮が引いて、座礁した貨物船まで歩いて行けるようになった。貨物船、防波堤の灯台、魚市場——誰が居座っているのか見てこい。',
+    obj: [{ type: 'visit', area: 'hbShip' }, { type: 'visit', area: 'hbLight' }, { type: 'visit', area: 'hbMarket' }],
+    reward: { money: 60000, xp: 2500, items: [['a_762ap', 40]] } },
+  { id: 'hb2', giver: 'haisagi', title: '密航ルート', en: 'BACK CHANNELS', req: { tasks: ['hb1'] },
+    desc: '港の表門は見張られている。干潟の排水トンネルと、線路下の冠水アンダーパス——裏の出口が二つとも使えるか確かめてくれ。アンダーパスは背嚢を背負ったままでは潜れないぞ。',
+    obj: [{ type: 'extract', n: 1, via: '干潟の排水トンネル' }, { type: 'extract', n: 1, via: '冠水アンダーパス' }],
+    reward: { money: 90000, xp: 3000, items: [['kc_hb_cold', 1]] } },
+  { id: 'hb3', giver: 'shirakaba', title: '甲板掃除', en: 'CLEAR THE DECK', req: { tasks: ['hb1'], level: 17 },
+    desc: '貨物船の連中が、港に流れ着いた負傷者まで撃っている。船とその周りにいる奴らを減らしてくれ。クレーンの上からなら甲板がよく見える。',
+    obj: [{ type: 'visit', area: 'hbCrane' }, { type: 'kill', n: 6, area: 'hbShipZone' }],
+    reward: { money: 120000, xp: 4000, items: [['m_surg2', 1], ['m_kit2', 2]] } },
+  { id: 'hb4', giver: 'yotaka', title: '黒潮を沈めろ', en: 'SINK THE CAPTAIN', req: { tasks: ['hb3'], level: 20 },
+    desc: '第八灰浦丸の船長「黒潮」は、沖の取引地点を六分儀の裏に刻んでいる。奴を仕留めて、その六分儀を持ち帰れ。汽笛が鳴ったら港じゅうが敵になると思え。',
+    obj: [{ type: 'kill', n: 1, kind: 'b_kuroshio' }, { type: 'hand', item: 'l_kuroshio', n: 1 }],
+    reward: { money: 350000, xp: 8000, items: [['kc_hb_bond', 1], ['a_762m', 40]] } },
 ];
 export const TASK = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 
@@ -301,7 +325,7 @@ export function raidKill(game, bot, part) {
     if (o.melee && !melee) return false;
     if (o.cls && !o.cls.includes(cls)) return false;
     if (o.head && !head) return false;
-    if (o.area) { const a = AREA[o.area]; if (Math.hypot(bot.pos.x - a.x, bot.pos.z - a.z) > a.r) return false; }
+    if (o.area && !inArea(game, AREA[o.area], bot.pos)) return false;
     return true;
   });
   goalsKill(game, bot, part, { cls, melee, throw: thrown });
@@ -334,7 +358,7 @@ export function raidTick(game, dt) {
   R.visitT -= dt;
   if (R.visitT <= 0) {
     R.visitT = 0.5;
-    bump(profile, (o) => o.type === 'visit' && Math.hypot(pl.pos.x - AREA[o.area].x, pl.pos.z - AREA[o.area].z) < AREA[o.area].r);
+    bump(profile, (o) => o.type === 'visit' && inArea(game, AREA[o.area], pl.pos));
   }
 }
 

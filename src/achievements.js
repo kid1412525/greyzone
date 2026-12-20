@@ -41,6 +41,7 @@ const V = {
   bKongo: (p, g) => g.s.bossBy.b_kongo || 0,   // more bosses (src/boss-roster.js)
   bHisame: (p, g) => g.s.bossBy.b_hisame || 0,
   bOboro: (p, g) => g.s.bossBy.b_oboro || 0,
+  bKuroshio: (p, g) => g.s.bossBy.b_kuroshio || 0,   // 灰浦港 (src/maps/harbor.js)
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
   bounty: (p) => st(p).bounties || 0,   // 賞金首 kills (src/bounty.js)
@@ -111,6 +112,7 @@ const BASE = [
   A('bossKng', 'boss', 2, '不壊を砕く', 'JUGGERNAUT DOWN', '重装兵「金剛」を撃破する', 'bKongo', 1, { money: 120000 }),
   A('bossHsm', 'boss', 2, '雪原の赤い点', 'LASER SNUFFED', '狙撃手「氷雨」を撃破する', 'bHisame', 1, { money: 120000 }),
   A('bossObr', 'boss', 2, '狩人狩り', 'HUNT THE HUNTER', '狩人「朧」を撃破する', 'bOboro', 1, { title: ['狩人狩り', 'HUNTER HUNTER'], money: 120000 }),
+  A('bossKur', 'boss', 2, '黒潮を沈める', 'CAPTAIN OVERBOARD', '密輸船長「黒潮」を撃破する', 'bKuroshio', 1, { title: ['船長殺し', 'CAPTAIN OVERBOARD'], money: 120000 }),
   A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスをすべて撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 300000 }),
@@ -306,7 +308,7 @@ function retroSeed(profile, g) {
   const s = st(profile);
   g.s.extracts = Math.max(g.s.extracts, s.survived || 0);
   g.s.boss = Math.max(g.s.boss, s.bossKills || 0);
-  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro' };
+  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio' };
   for (const [k, n] of Object.entries(s.bossKillsBy || {})) if (BY[k]) g.s.bossBy[BY[k]] = Math.max(g.s.bossBy[BY[k]] || 0, n);
 }
 
