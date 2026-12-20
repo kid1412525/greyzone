@@ -38,6 +38,7 @@ const BULLET_STEPS = [0, 12, 30, 60, 100, 150, 210, 280, 350, 420];
 import { wstats } from './mods.js';
 import { InventoryUI } from './ui/inventory-ui.js';
 import { Hideout } from './ui/hideout.js';
+import { TitleMenu } from './ui/title-menu.js';   // title screen + main menu
 import { roomFrame } from './hideout3d.js';   // 3D hideout room behind the hideout UI
 import { fovBase, applyAudioPrefs, bindKey, prefs } from './settings.js';
 import { afterRaid } from './insurance.js';
@@ -224,6 +225,7 @@ class Game {
     this.photo = new PhotoMode(this);   // src/photo-mode.js: loop returns early while photo.active
     // unlock audio on first gesture
     const unlock = () => { this.audio.init(); };
+    this.titleMenu = new TitleMenu(this);
     window.addEventListener('pointerdown', unlock, { capture: true });
     window.addEventListener('keydown', unlock, { capture: true });
 
@@ -232,6 +234,7 @@ class Game {
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
     this.toMenu();
+    this.titleMenu.show('title');   // START → main menu → mode select
     document.getElementById('loading')?.classList.add('done');
   }
 
@@ -302,7 +305,7 @@ class Game {
     this.hud.show(false);
     document.getElementById('pause').classList.remove('show');
     this.hideout.show();
-    this.tutorial?.maybeLobby();
+    if (this.titleMenu?.enteredHideout) this.tutorial?.maybeLobby();   // first-run tour: only after 脱出 was picked in the main menu
     this.audio.setAmbience('hideout');
     this.audio.setMusic(0);
     this.audio.setMuffle(0);
@@ -333,6 +336,7 @@ class Game {
     }
     if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
     if ((this.world.mapId || 'outskirts') !== mapId) this.loadMap(mapId);   // map select (src/maps/)
+    this.titleMenu?.dismiss();
     this.hideout.hide();
     this.state = 'raid';
     this.raidT = 0;

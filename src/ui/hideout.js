@@ -24,7 +24,7 @@ import { mapMeta } from '../maps/index.js';
 import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新規登録 / 展示できる持ち帰り品
 import { openRaidDetail } from './raid-log-ui.js';
 import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
-import { mountStoryButton } from '../story/story-entry.js';   // ストーリーモード入口 (src/story/)
+import { mountMenuButton } from './title-menu.js';   // メインメニューへ戻るボタン
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -180,7 +180,7 @@ export class Hideout {
     this.updateHeader();
     mountRaidConditions(this);   // time of day / weather picker next to DEPLOY (src/ui/raid-conditions.js)
     if (!resultMode) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
-    if (!resultMode) mountStoryButton(this);   // ストーリーモード (src/story/story-entry.js)
+    if (!resultMode) mountMenuButton(this);   // メインメニュー (src/ui/title-menu.js)
     roomEnter(this);   // 3D room behind the shell (src/hideout3d.js)
   }
 

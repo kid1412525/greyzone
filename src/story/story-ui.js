@@ -68,11 +68,11 @@ export class StoryUI {
           <button data-tab="archive" class="${tab === 'archive' ? 'on' : ''}">灰域の記録<i>${this.story.docCount()} / ${ALL_DOCS.length}</i></button>
         </div>
         <div class="gz-st-sum"><span>ミッション <b>${done} / ${MISSIONS.length}</b></span><span>資料 <b>${this.story.docCount()} / ${ALL_DOCS.length}</b></span></div>
-        <div class="gz-st-actions"><button data-reset class="gz-st-ghost">進行を消去</button><button data-back class="gz-st-back">拠点へ戻る</button></div>
+        <div class="gz-st-actions"><button data-reset class="gz-st-ghost">進行を消去</button><button data-back class="gz-st-back">メインメニューへ戻る</button></div>
       </div>
       <div class="gz-st-body">${tab === 'archive' ? this.archiveHTML() : this.chaptersHTML()}</div>
       <div class="gz-st-foot">このモードの進行・所持品は通常のゲーム（倉庫・資金・レベル・図鑑・実績）とは完全に別です。</div>`;
-    el.querySelector('[data-back]').onclick = () => { this.sfx(); this.close(); };
+    el.querySelector('[data-back]').onclick = () => { this.sfx(); this.close(); this.game.titleMenu?.show('menu'); };   // back to the main menu (src/ui/title-menu.js)
     el.querySelector('[data-reset]').onclick = () => this.confirmReset();
     el.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { this.sfx(); this.openChapters(b.dataset.tab); }; });
     el.querySelectorAll('[data-brief]').forEach((b) => { b.onclick = () => { this.sfx(); this.openBriefing(b.dataset.brief, { fromCp: b.dataset.cp === '1' }); }; });

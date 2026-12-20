@@ -100,7 +100,13 @@ try {
   if (opt.start) {
     const btn = await page.$('#start-btn');
     if (btn) {
-      try { await btn.click({ timeout: 5000 }); console.log('[start] clicked #start-btn'); }
+      try {
+        await btn.click({ timeout: 5000 }); console.log('[start] clicked #start-btn');
+        // main menu: pick 脱出 (standard mode) to reach the hideout
+        await sleep(500);
+        const raid = await page.$('.gz-tm-item[data-id="raid"]');
+        if (raid) { await raid.click({ timeout: 5000 }); console.log('[start] clicked main menu: raid'); }
+      }
       catch (e) { logs.push({ t: stamp(), type: 'tool-warn', text: `click #start-btn failed: ${e.message}` }); }
     } else {
       console.log('[start] #start-btn not found (skipped)');

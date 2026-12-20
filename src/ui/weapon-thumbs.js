@@ -64,7 +64,8 @@ function disposeModel(group) {
   group.traverse((o) => { if (o.isMesh) o.geometry?.dispose(); });   // geometries are per-clone; materials are shared singletons -> keep
 }
 
-function renderOne(k, snap) {
+/** Draw the weapon into R's canvas (read it back in the same task). */
+function draw(snap) {
   const d = ITEMS[snap.id];
   const cw = Math.max(1, d.w || 2), ch = Math.max(1, d.h || 1);
   const sc = Math.min(1, MAX_W / (cw * PX_PER_CELL), MAX_H / (ch * PX_PER_CELL));
@@ -83,6 +84,12 @@ function renderOne(k, snap) {
   cam.updateProjectionMatrix();
   R.setSize(W, H, false);
   R.render(scene, cam);
+  scene.remove(group);
+  disposeModel(group);
+}
+
+function renderOne(k, snap) {
+  draw(snap);
   R.domElement.toBlob((blob) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
@@ -90,8 +97,32 @@ function renderOne(k, snap) {
     if (snap.base) lastUrl.set(snap.base, url);
     swapIn(k);
   }, 'image/png');
-  scene.remove(group);
-  disposeModel(group);
+}
+
+/**
+ * Re-render right now (same frame as the UI rebuild): a weapon that already had a picture got a new attachment / skin.
+ * Shown at once as a data URL (no frame of the old picture); swapped for a blob URL in the cache when encoded.
+ * At most SYNC_MAX per SYNC_WIN ms so opening a stash full of uncached weapons still goes through the queue.
+ */
+const SYNC_MAX = 2, SYNC_WIN = 250;
+let syncT = 0, syncN = 0;
+function renderNow(k, snap) {
+  const now = performance.now();
+  if (now - syncT > SYNC_WIN) { syncT = now; syncN = 0; }
+  if (syncN >= SYNC_MAX) return null;
+  syncN++;
+  draw(snap);
+  const data = R.domElement.toDataURL('image/png');
+  R.domElement.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    if (cache.get(k) === data) cacheSet(k, url);
+    if (snap.base && lastUrl.get(snap.base) === data) lastUrl.set(snap.base, url);
+  }, 'image/png');
+  cacheSet(k, data);
+  if (snap.base) lastUrl.set(snap.base, data);
+  queued.delete(k);
+  return data;
 }
 
 function pump() {
@@ -145,8 +176,13 @@ export function weaponThumbIcon(item, d, svgFallback) {
   const url = cache.get(k);
   const base = baseOf(item, id);
   if (url) { cacheSet(k, url); lastUrl.set(base, url); if (lastUrl.size > LRU_MAX * 2) lastUrl.delete(lastUrl.keys().next().value); return `<img class="gz-svg gz-thumb" src="${url}" alt="" draggable="false" data-gzt-done="1">`; }
+  const prev = lastUrl.get(base);   // same weapon, other attachments
+  if (prev && hasGLB(d) && init()) {   // draw the new picture now instead of showing the old one for a frame
+    let now = null;
+    try { now = renderNow(k, snapshot(item, d, id)); } catch (e) { console.warn('[weapon-thumbs]', k, e?.message || e); }
+    if (now) return `<img class="gz-svg gz-thumb" src="${now}" alt="" draggable="false" data-gzt-done="1">`;
+  }
   enqueue(k, item, d, id);
-  const prev = lastUrl.get(base);   // same weapon, other attachments: keep its previous picture until the new one is ready
   if (prev) return `<img class="gz-svg gz-thumb" src="${prev}" alt="" draggable="false" data-gzt="${k}">`;
   return svgFallback.replace('<svg ', `<svg data-gzt="${k}" `);
 }
