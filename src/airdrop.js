@@ -31,13 +31,13 @@ const PLANE_SPEED = 62;
 LOOT_TABLES.airdrop = LOOT_TABLES.airdrop || {
   name: '空中補給コンテナ', gw: 6, gh: 5, rolls: [5, 8],
   items: [
-    ['w_lr84', 2], ['w_br762', 2.5], ['w_m7', 0.35], ['ar_samurai', 0.8], ['ar_asura', 0.2], ['hm_maska', 0.5], ['hm_fast', 1], ['rk_armor', 2], ['rk_helmet', 2], ['w_hk416', 0.3], ['w_mpx', 0.3], ['w_usas', 0.3], ['w_mk20', 0.25], ['w_raitei', 0.3], ['w_mrad', 0.2], ['w_fal', 2], ['w_trg42', 1.5], ['w_vector', 1.5], ['w_m1014', 1.5], ['w_lm556', 2], ['w_mr762', 2.5], ['w_sa12', 2],
+    ['w_lr84', 2], ['w_br762', 2.5], ['w_m7', 0.35], ['ar_samurai', 0.8], ['ar_asura', 0.2], ['hm_maska', 0.5], ['hm_fast', 1], ['rk_armor', 2], ['rk_helmet', 2], ['w_hk416', 0.3], ['w_mpx', 0.3], ['w_usas', 0.3], ['w_mk20', 0.25], ['w_raitei', 0.3], ['w_mrad', 0.2], ['w_kb', 0.25], ['w_fal', 2], ['w_trg42', 1.5], ['w_vector', 1.5], ['w_m1014', 1.5], ['w_lm556', 2], ['w_mr762', 2.5], ['w_sa12', 2],
     ['ar_elite', 1.2], ['ar_fortress', 0.6], ['ar_bastion', 0.8], ['ar_assault', 2], ['hm_heavy', 1.5], ['hm_nv2', 1],
     ['bp_frame', 0.6], ['bp_carbon', 0.8], ['bp_raid', 1.2],
-    ['a_84ap', 3, [10, 30]], ['a_84tr', 1.5, [6, 16]], ['a_762m', 2, [10, 30]], ['a_68fmj', 1.5, [10, 30]], ['a_68hyb', 0.4, [6, 16]], ['a_84hyb', 0.3, [5, 12]], ['a_556m', 2.5, [20, 50]], ['a_762ap', 3, [20, 40]], ['a_556ap', 3, [30, 60]], ['a_12sabot', 2, [8, 16]], ['a_11sc', 1.5, [10, 24]],
+    ['a_84ap', 3, [10, 30]], ['a_84tr', 1.5, [6, 16]], ['a_762m', 2, [10, 30]], ['a_68fmj', 1.5, [10, 30]], ['a_68hyb', 0.4, [6, 16]], ['a_84hyb', 0.3, [5, 12]], ['a_47fmj', 1.5, [20, 50]], ['a_47ap', 1, [15, 40]], ['a_47hyb', 0.35, [10, 25]], ['a_556m', 2.5, [20, 50]], ['a_762ap', 3, [20, 40]], ['a_556ap', 3, [30, 60]], ['a_12sabot', 2, [8, 16]], ['a_11sc', 1.5, [10, 24]],
     ['l_goldbar', 1], ['l_thermal', 0.8], ['l_vaccine', 0.5], ['l_chip', 0.8],
     ['m_surg', 3], ['m_surg2', 1], ['m_surg3', 1.2], ['m_kit3', 0.5], ['m_band3', 0.6], ['m_pain3', 0.6], ['m_stim3', 1], ['m_stim2', 1.5], ['m_clear2', 1], ['m_kit', 3],
-    ['md_12x', 1], ['md_16x', 0.6], ['md_lpvo6', 1.5], ['md_m7_supp', 0.04], ['md_m7_optic', 0.04], ['md_m7_grip', 0.04], ['md_m7_pg', 0.04], ['md_m7_stock', 0.04], ['md_mrad_supp', 0.04], ['md_mrad_optic', 0.04], ['md_mrad_grip', 0.04], ['md_mrad_pg', 0.04], ['md_mrad_stock', 0.04], ['md_supp762', 1.5], ['md_supp84', 1.2], ['md_drum556', 1.5],
+    ['md_12x', 1], ['md_16x', 0.6], ['md_lpvo6', 1.5], ['md_m7_supp', 0.04], ['md_m7_optic', 0.04], ['md_m7_grip', 0.04], ['md_m7_pg', 0.04], ['md_m7_stock', 0.04], ['md_mrad_supp', 0.04], ['md_mrad_optic', 0.04], ['md_mrad_grip', 0.04], ['md_mrad_pg', 0.04], ['md_mrad_stock', 0.04], ['md_kb_supp', 0.04], ['md_kb_optic', 0.04], ['md_kb_tac', 0.04], ['md_kb_stock', 0.04], ['md_kb_mag', 0.04], ['md_supp762', 1.5], ['md_supp84', 1.2], ['md_drum556', 1.5],
     ['l_gpu', 0.75], ['l_paint', 0.3], ['l_statue', 0.2], ['l_diamond', 0.08], ['l_optic', 1], ['l_cmdkey', 0.6], ['l_scanner', 1.5], ['l_docs', 2], ['l_radio', 2],
     ['t_frag', 2], ['cash', 2, [20000, 80000]],
   ],
@@ -439,7 +439,7 @@ class AirdropOne {
 const tradeableGun = (d) => d && d.type === 'weapon' && !d.bossOnly && !d.noTrade && !d.retired && d.price > 0;
 function bonusPool(tier) {
   if (tier === 'kimitsu') return Object.keys(ITEMS).filter((id) => tradeableGun(ITEMS[id]) && rarityOf(id) === 4);
-  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => (tradeableGun(ITEMS[id]) && rarityOf(id) === 5) || /^md_(m7|mrad)_/.test(id));
+  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => (tradeableGun(ITEMS[id]) && rarityOf(id) === 5) || /^md_(m7|mrad|kb)_/.test(id));
   return [];
 }
 function bonusPick(tier) { const L = bonusPool(tier); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }

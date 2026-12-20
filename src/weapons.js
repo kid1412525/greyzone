@@ -24,6 +24,8 @@ function mats() {
   MAT.lens = new THREE.MeshStandardMaterial({ color: '#204050', metalness: 1, roughness: 0.05, emissive: '#081820' });
   MAT.dot = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a2a').multiplyScalar(3) });
   MAT.glass = new THREE.MeshStandardMaterial({ color: '#7fb4c8', metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.12, depthWrite: false });
+  // smoked translucent polymer (top-mounted magazine shells): rounds stay visible through it
+  MAT.tmag = new THREE.MeshStandardMaterial({ color: '#5a2a2e', metalness: 0.1, roughness: 0.18, transparent: true, opacity: 0.42, depthWrite: false, emissive: '#1a0507' });
   MAT.laser = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2020').multiplyScalar(3) });
   MAT.lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4d8').multiplyScalar(2) });
   MAT.brass = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.9, roughness: 0.3 });
@@ -440,6 +442,7 @@ function cloneGLBNode(n, M) {
     if (nm === 'lens') o.material = M.lens;           // keep the procedural FX materials (skins skip them)
     else if (nm === 'dot') o.material = M.dot;
     else if (nm === 'glass') o.material = M.glass;
+    else if (nm === 'tmag') { o.material = M.tmag; o.renderOrder = 1; }   // translucent magazine shell: after the rounds inside it
     o.castShadow = false;
   });
   return c;
@@ -471,6 +474,17 @@ function buildGunGLB(kind, src) {
   if (e('muzzle')) out.muzzle.position.copy(e('muzzle').position);
   if (e('sight_anchor')) { out.sightY = e('sight_anchor').position.y; out.sightZ = e('sight_anchor').position.z; }
   if (e('eject')) out.eject.copy(e('eject').position);
+  // optional per-model anchors (guns whose layout differs from their kind's tables, e.g. the bullpup PDW smg_kb)
+  if (e('rail')) { out.railY = e('rail').position.y; out.railZ = e('rail').position.z; }       // optic mount on the top rail
+  if (e('lhand')) out.lhand = e('lhand').position.clone();                                    // support-hand rest
+  if (e('grip_anchor')) out.gripAt = e('grip_anchor').position.clone();                       // foregrip rail contact
+  if (e('tac_anchor')) out.tacAt = e('tac_anchor').position.clone();                          // tactical device centre
+  if (e('mag_top')) out.topMag = true;                                                        // magazine rides on top (reload goes up)
+  if (e('eye')) out.eyeZ = e('eye').position.z;                                               // ADS eye distance behind the grip (default 0.24)
+  if (stock) out.stockAt = stock.position.clone();
+  // weapon-specific attachment meshes ship inside the gun GLB as x_<slot> nodes (origin = mount point);
+  // mountModMeshes clones them on demand (mods with glbPart), so they never sit hidden in the gun group
+  out.src = src;
   g.add(out.muzzle);
   return out;
 }
@@ -773,7 +787,7 @@ function dressArms(vm) {
   }
   G.group.add(A.left);   // follows the gun (inspect, reload offsets are in gun space)
   const b = pistol ? [0, -0.036, 0.022] : G.pump ? [0, G.pump.position.y, G.pump.position.z] : G.gripHand ? G.gripHand.toArray()
-    : (LHAND_AT[k] || [0, 0.05, -0.33]);
+    : G.lhand ? G.lhand.toArray() : (LHAND_AT[k] || [0, 0.05, -0.33]);
   if (k === 'battle' && ITEMS[vm.item?.id]?.glb !== 'battle_m7') b[2] = -0.34;
   A.leftBase.set(b[0], b[1], b[2]); A.left.position.copy(A.leftBase);
   // reload: left hand takes the magazine
@@ -859,6 +873,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     vm._rhRel = seg(m, 0.04, 0.1) - seg(m, 0.1, 0.18); vm._rhRack = 0;
     return [rx, ry, rz];
   }
+  if (G.topMag) return topMagReload(vm, s, pos, rx, ry, rz, m, pm);
   const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty;
   // body of the move: roll the magwell toward the eye, a touch closer and lower
   const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
@@ -936,6 +951,71 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.03, pistol ? 0.45 : 0.25, pistol ? 0.05 : -0.3);   // slide drops / bolt slams home
     if (G.slide && pistol) vm.slideHold = m < 0.85 ? 0.035 : 0;
   } else vm.slideHold = 0;
+  return [rx, ry, rz];
+}
+
+// Top-mounted magazine (bullpup PDW smg_kb, GLB empty 'mag_top'): the gun rolls its top toward the support hand,
+// the magazine's rear pops up about its front hook and is lifted off up and back; the fresh one comes in from
+// above, hooks in at the front and is pressed down at the rear. Same key frames / sound cues as the box-mag path.
+const _ax = new THREE.Vector3(1, 0, 0), _v4 = new THREE.Vector3(), _qx = new THREE.Quaternion();
+let TOPMAG_Q = null;
+function topMagQ() {   // l_mag hand (built for a vertical magazine) turned to hold a flat magazine from above
+  if (TOPMAG_Q) return TOPMAG_Q;
+  const fr = (a, d) => { const A = a.normalize(), N = d.clone().sub(A.clone().multiplyScalar(d.dot(A))).normalize(); return new THREE.Matrix4().makeBasis(A, N, A.clone().cross(N)); };
+  const m0 = fr(new THREE.Vector3(0, 1, 0.05), new THREE.Vector3(-0.5, -0.45, 0.8));   // arms.py POSES.l_mag: grip axis, forearm direction
+  const m1 = fr(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-0.85, -0.35, 0.35));   // grip axis along the magazine, forearm out to the lower left
+  TOPMAG_Q = new THREE.Quaternion().setFromRotationMatrix(m1.multiply(m0.transpose()));
+  return TOPMAG_Q;
+}
+function topMagReload(vm, s, pos, rx, ry, rz, m, pm) {
+  const G = vm.gun, A = vm.arms, dt = s.dt, empty = !!s.reloadEmpty;
+  const cross = (a) => pm >= 0 && pm < a && m >= a;
+  const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
+  // push the gun out a little, roll its top toward the left hand (counter-clockwise) and tip the muzzle up so the
+  // magazine on top faces the camera (it sits high and far back: left where it is, it fills the screen)
+  pos.x -= 0.04 * hold; pos.y += 0.01 * hold; pos.z -= 0.08 * hold; rz += 0.3 * hold; rx += 0.18 * hold; ry += 0.08 * hold;
+  let my = 0, mz = 0, mx = 0, mr = 0, vis = true;
+  if (m < 0.14) { /* seated */ }
+  else if (m < 0.22) { const t = outQ((m - 0.14) / 0.08); mr = -0.2 * t; my = 0.004 * t; }                                   // catch: the rear pops up
+  else if (m < 0.38) { const t = (m - 0.22) / 0.16; my = 0.004 + 0.05 * t; mz = 0.02 * t; mx = -0.09 * t * t; mr = -0.2 - 0.15 * t; vis = t < 0.85; }   // lifted off, carried away
+  else if (m < 0.4) vis = false;
+  else if (m < 0.54) { const t = _sm((m - 0.4) / 0.14); my = 0.06 - 0.04 * t; mz = 0.02 - 0.01 * t; mx = -0.09 * (1 - t); mr = -0.3 + 0.05 * t; }   // fresh one from above
+  else if (m < 0.6) { const t = _sm((m - 0.54) / 0.06); my = 0.02 * (1 - t); mz = 0.01 * (1 - t); mr = -0.25 + 0.17 * t; }   // front hooked in
+  else if (m < 0.62) { const t = (m - 0.6) / 0.02; mr = -0.08 * (1 - t); }                                                     // rear pressed down
+  G.mag.position.set(vm.magBase.x + mx, vm.magBase.y + my, vm.magBase.z + mz);
+  G.mag.rotation.x = vm.magRotX + mr;
+  G.mag.visible = vis;
+  if (cross(0.15)) jolt(vm, 0.01, 0.06, 0.05);     // catch released
+  if (cross(0.62)) jolt(vm, -0.035, -0.22, 0.1);   // pressed home: the gun dips under the palm
+  const handOn = m > 0.1 && m < 0.64;
+  const lh = _v3.set(0, 0, 0);
+  const ref = A.magCenter || vm.magBase;
+  // the palm sits on the rear half of the shell (the front runs under the sight bridge)
+  const off = _v4.copy(ref).sub(vm.magBase); off.y += 0.008; off.z += 0.02; off.applyAxisAngle(_ax, mr);
+  if (A.magHand) {
+    A.magHand.visible = handOn && vis; A.leftHand.visible = !A.magHand.visible;
+    A.magHand.position.copy(G.mag.position).add(off);
+    A.magHand.quaternion.copy(_qx.setFromAxisAngle(_ax, mr)).multiply(topMagQ());
+  }
+  let wx = 0, wz = 0;
+  if (handOn) {
+    lh.copy(G.mag.position).add(off).sub(A.leftBase);
+    if (!vis) { lh.x -= 0.07; lh.y -= 0.1; lh.z += 0.03; }   // between magazines: the hand dips out to the pouch
+  } else if (m >= 0.64) {
+    const back = seg(m, 0.64, 0.74);
+    if (empty) {                                   // ambidextrous charging knob above the support hand: hook it, yank back, release
+      const ch = seg(m, 0.68, 0.78) * (1 - seg(m, 0.88, 0.98)), tug = seg(m, 0.78, 0.85) * (1 - seg(m, 0.85, 0.88));
+      lh.set(-0.03 * ch, 0.018 * ch + 0.05 * (1 - back) * (1 - ch), 0.012 * ch + 0.035 * tug + 0.06 * (1 - back) * (1 - ch));
+      wx = -0.15 * ch; wz = 0.2 * ch;
+    } else lh.set(0, 0.05 * (1 - back), 0.06 * (1 - back));
+  }
+  {
+    const f = 1 - Math.exp(-26 * dt);
+    A.left.rotation.x += (wx - A.left.rotation.x) * f; A.left.rotation.z += (wz - A.left.rotation.z) * f; A.left.rotation.y *= 1 - f;
+  }
+  vm._rhRel = 0; vm._rhRack = 0; vm.slideHold = 0;
+  A.left.position.copy(A.leftBase).add(lh);
+  if (empty && cross(0.85)) jolt(vm, 0.03, 0.25, -0.3);   // bolt slams home
   return [rx, ry, rz];
 }
 
@@ -1161,19 +1241,28 @@ function pgripMesh(g, it, M, pos) {
 function mountModMeshes(G, k, item) {
   const mods = item?.mods || {};
   const M = mats(), g = G.group;
-  const rail = { pistol: 0.075, smg: 0.088, rifle: 0.094, shotgun: 0.078, dmr: 0.084, revolver: 0.08, pdw: 0.087, battle: 0.094, sniper: 0.075, lmg: 0.12, autoshot: 0.09 }[k] ?? 0.09;
-  const sz = { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06;
-  const gz = { smg: -0.2, rifle: -0.27, shotgun: -0.42, dmr: -0.36, pdw: -0.17, battle: -0.33, sniper: -0.38, lmg: -0.3, autoshot: -0.33 }[k] ?? -0.25;
+  // GLB anchors (rail / grip_anchor / tac_anchor empties) override the per-kind tables
+  const rail = G.railY ?? { pistol: 0.075, smg: 0.088, rifle: 0.094, shotgun: 0.078, dmr: 0.084, revolver: 0.08, pdw: 0.087, battle: 0.094, sniper: 0.075, lmg: 0.12, autoshot: 0.09 }[k] ?? 0.09;
+  const sz = G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06;
+  const gz = G.gripAt ? G.gripAt.z : { smg: -0.2, rifle: -0.27, shotgun: -0.42, dmr: -0.36, pdw: -0.17, battle: -0.33, sniper: -0.38, lmg: -0.3, autoshot: -0.33 }[k] ?? -0.25;
   const pistol = PISTOLS.has(k);
   const m0 = G.muzzle.position.clone();
   G.skinId = item?.skin;
   const anchors = {
-    sight: new THREE.Vector3(0, G.sight ? G.sightY : rail + 0.004, G.sight ? -0.07 : sz),
+    sight: new THREE.Vector3(0, G.sight ? G.sightY : rail + 0.004, G.sight ? (G.railZ != null ? G.sightZ : -0.07) : sz),
     muzzle: m0.clone(),
-    grip: new THREE.Vector3(0, { smg: 0.01, rifle: 0.015, shotgun: 0.01, dmr: 0.015, sniper: -0.005 }[k] ?? 0.01, gz),
-    mag: G.mag.position.clone().add(new THREE.Vector3(0, k === 'shotgun' ? 0.03 : -0.06, k === 'shotgun' ? -0.6 : 0)),
-    stock: new THREE.Vector3(0, STOCK_AT[k]?.[0] ?? 0.04, (STOCK_AT[k]?.[1] ?? 0.07) + 0.14),
-    tactical: new THREE.Vector3(...(TAC_AT[k] || [0.03, 0.045, -0.3])),
+    grip: new THREE.Vector3(0, G.gripAt ? G.gripAt.y - 0.012 : { smg: 0.01, rifle: 0.015, shotgun: 0.01, dmr: 0.015, sniper: -0.005 }[k] ?? 0.01, gz),
+    mag: G.mag.position.clone().add(G.topMag ? new THREE.Vector3(0, 0.03, 0.13) : new THREE.Vector3(0, k === 'shotgun' ? 0.03 : -0.06, k === 'shotgun' ? -0.6 : 0)),
+    stock: G.stockAt ? G.stockAt.clone().add(new THREE.Vector3(0, -0.03, 0.05)) : new THREE.Vector3(0, STOCK_AT[k]?.[0] ?? 0.04, (STOCK_AT[k]?.[1] ?? 0.07) + 0.14),
+    tactical: G.tacAt ? G.tacAt.clone() : new THREE.Vector3(...(TAC_AT[k] || [0.03, 0.045, -0.3])),
+  };
+  // weapon-specific parts modelled into the gun GLB (mod.glbPart = 'x_supp' / 'x_stock' / 'x_mag' / 'x_tac'): origin = mount point
+  const own = (it) => {
+    const n = it?.glbPart && G.src?.getObjectByName(it.glbPart);
+    if (!n) return null;
+    const c = cloneGLBNode(n, M); c.position.set(0, 0, 0);
+    if (item?.skin) applySkin(c, item.skin);
+    return c;
   };
   const sight = mods.sight && ITEMS[mods.sight.id];
   if (sight && sight.model === 'prism') {
@@ -1200,7 +1289,13 @@ function mountModMeshes(G, k, item) {
   const muz = mods.muzzle && ITEMS[mods.muzzle.id];
   if (muz) {
     const p = G.muzzle.position;
-    if (muz.model === 'supp') {
+    const xs = own(muz);
+    if (xs) {                                        // integral suppressor: slides over the muzzle device, muzzle moves to its cap
+      xs.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(xs);
+      xs.position.copy(p); g.add(xs);
+      p.z += isFinite(bb.min.z) ? bb.min.z : -0.15;
+    } else if (muz.model === 'supp') {
       const len = pistol ? 0.13 : k === 'sniper' ? 0.22 : 0.17;
       cyl(g, pistol ? 0.017 : k === 'sniper' ? 0.025 : 0.021, len, M.metal2, p.x, p.y, p.z - len / 2 + 0.01, 'z', 14);
       p.z -= len;
@@ -1221,7 +1316,7 @@ function mountModMeshes(G, k, item) {
   if (grip && !pistol) {
     const gg = modGLB(grip, M, item?.skin);          // mods/vgrip*.glb etc: origin = rail contact, hangs -Y
     if (gg) {
-      gg.position.set(0, anchors.grip.y + (G.glb ? 0.012 : 0), gz); g.add(gg);
+      gg.position.set(0, G.gripAt ? G.gripAt.y : anchors.grip.y + (G.glb ? 0.012 : 0), gz); g.add(gg);
       const hn = gg.getObjectByName('hand'); if (hn) G.gripHand = gg.position.clone().add(hn.position);   // where the left hand grips (viewmodel arms)
     } else foregripMesh(g, grip, M, gz);
     anchors.grip.set(0, -0.03, gz);
@@ -1236,13 +1331,19 @@ function mountModMeshes(G, k, item) {
     if (pn) { pn.position.copy(pgTop); g.add(pn); } else pgripMesh(g, pg, M, pgTop);
   }
   const mag = mods.mag && ITEMS[mods.mag.id];
-  if (mag) {
+  const xmag = mag && own(mag);
+  if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); }   // dedicated magazine replaces the stock one in the moving group
+  else if (mag) {
     if (mag.model === 'drum') { cyl(G.mag, 0.055, 0.05, M.metal2, 0, -0.13, 0, 'x', 18); anchors.mag.y -= 0.07; }
     else if (mag.model === 'tube') { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
     else { const f = mag.magAdd >= 20 || pistol ? 1.45 : 1.25; for (const c of G.mag.children) { c.scale.y *= f; c.position.y *= f; } anchors.mag.y -= 0.03; }
   }
   const stock = mods.stock && ITEMS[mods.stock.id];
-  if (stock) {
+  const xstock = stock && G.stockAt && own(stock);
+  if (xstock) {
+    G.stock.visible = false;
+    xstock.position.copy(G.stockAt); g.add(xstock);
+  } else if (stock) {
     G.stock.visible = false;
     let [y, z0] = STOCK_AT[k] || [0.04, 0.07];
     const sn = modGLB(stock, M, item?.skin);         // mods/stk_*.glb: origin on the buffer-tube axis at the receiver rear, extends +Z
@@ -1253,9 +1354,11 @@ function mountModMeshes(G, k, item) {
   }
   const tac = mods.tactical && ITEMS[mods.tactical.id];
   if (tac) {
-    const [x, y, z] = TAC_AT[k] || [0.03, 0.045, -0.3];
+    const [x, y, z] = G.tacAt ? G.tacAt.toArray() : TAC_AT[k] || [0.03, 0.045, -0.3];
     const s = new THREE.Group(); s.position.set(x, y, z); g.add(s);
-    if (tac.model === 'laser') {
+    const xt = own(tac);
+    if (xt) s.add(xt);
+    else if (tac.model === 'laser') {
       box(s, 0.018, 0.022, 0.05, M.polymer, 0, 0, 0);
       cyl(s, 0.004, 0.002, M.laser, 0, 0.004, -0.026, 'z', 8);
     } else if (tac.model === 'light') {
@@ -1519,7 +1622,7 @@ export class ViewModel {
     const breathe = Math.sin(s.t * 1.6) * 0.002 * (1 - this.ads * 0.7);
 
     const hip = new THREE.Vector3(0.15, -0.16, -0.34);
-    const ads = new THREE.Vector3(0, -this.gun.sightY, -0.24 - (this.kind === 'dmr' || this.kind === 'sniper' ? 0.02 : 0));
+    const ads = new THREE.Vector3(0, -this.gun.sightY, -(this.gun.eyeZ ?? 0.24 + (this.kind === 'dmr' || this.kind === 'sniper' ? 0.02 : 0)));
     const pos = hip.clone().lerp(ads, this.ads);
     pos.x += bx + this.swayX; pos.y += by + this.swayY + breathe;
     pos.z += this.kickZ * 0.06 * (1 - this.ads * 0.4);

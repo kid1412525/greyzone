@@ -509,7 +509,7 @@ function buildPrism(B, S, lensM) {
 export function buildSightModel(s, d, id = '') {
   const S = smats(), B = new Baker();
   const m = d.model;
-  const legend = id === 'md_m7_optic' ? 'gold' : id === 'md_mrad_optic' ? 'red' : d.rarity === 'legendary' ? 'gold' : null;
+  const legend = id === 'md_m7_optic' ? 'gold' : id === 'md_mrad_optic' || id === 'md_kb_optic' ? 'red' : d.rarity === 'legendary' ? 'gold' : null;
   const acc = legend === 'gold' ? S.gold : legend === 'red' ? S.red : null;
   const lens = legend === 'gold' ? S.lensAmber : legend === 'red' ? S.lensRuby : S.lensBlue;
   const zr = d.zoomRange || null;

@@ -469,8 +469,9 @@ export class Player {
     // casing
     if ((d.cls !== 'shotgun' || d.magFed) && d.casing !== false && !d.modes.includes('bolt')) {
       const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-      const cp = this.eye.clone().addScaledVector(right, 0.12).addScaledVector(f, 0.35); cp.y -= 0.12;
-      g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5));
+      const cp = this.eye.clone().addScaledVector(right, 0.12).addScaledVector(f, 0.35); cp.y -= d.ejectDown ? 0.2 : 0.12;
+      if (d.ejectDown) g.effects.casing(cp, right.clone().multiplyScalar(rand(0.2, 0.5)).add(new THREE.Vector3(0, -rand(0.6, 1.2), 0)).addScaledVector(f, rand(0.1, 0.4)));   // bottom ejector (紅蜂): brass drops under the gun
+      else g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5));
     }
     if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
     g.onPlayerShot(this.eye, d.suppressed);

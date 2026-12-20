@@ -8,7 +8,7 @@ export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver'
   'battle_mk17', 'battle_m7', 'sniper_mk22', 'autoshot_aa12',   // item variants (ITEMS[id].glb) share their base kind's anchors/animations
   'pistol_g17', 'pistol_deagle', 'smg_vector', 'smg_mpx', 'rifle_mini14', 'rifle_g36c', 'rifle_hk416', 'rifle_44carb',
   'shotgun_db', 'shotgun_m1014', 'autoshot_usas', 'sniper_r700', 'sniper_sav110', 'sniper_t5000', 'sniper_trg42', 'sniper_mrad',
-  'dmr_m1a', 'dmr_mk20', 'battle_fal', 'revolver_bhawk', 'revolver_raitei'];
+  'dmr_m1a', 'dmr_mk20', 'battle_fal', 'revolver_bhawk', 'revolver_raitei', 'smg_kb'];
 export const MELEE_GLB_KINDS = ['karambit', 'sledge'];   // tools/blender/melee.py -> public/models/melee/<kind>.glb (named materials, no bake)
 // attachment GLBs (tools/blender/mods.py -> public/models/mods/<model>[_<variant>].glb): one node whose origin is the mount point
 export const MOD_GLB_NAMES = ['barrel_short', 'barrel_long', 'barrel_match',

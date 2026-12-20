@@ -13,6 +13,7 @@ export function modFits(weapon, mod) {
   const m = typeof mod === 'string' ? ITEMS[mod] : (mod.type ? mod : def(mod));
   if (!w || !m || w.type !== 'weapon' || m.type !== 'mod') return false;
   if (w.noMods && w.noMods.includes(m.slot)) return false;
+  if (w.ownMods && w.ownMods.includes(m.slot) && !m.only) return false;   // slots that only take this gun's dedicated parts
   if (m.fits && !m.fits.includes(w.cls)) return false;
   if (m.caliber && m.caliber !== w.caliber) return false;
   if (m.only && !m.only.includes(weaponId(typeof weapon === 'string' ? weapon : weapon.type ? w : weapon.id))) return false;   // weapon-specific parts (barrels)

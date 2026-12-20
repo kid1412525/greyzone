@@ -42,6 +42,19 @@ const WEAPON = {
     <path d="M80 52 h11 l3 33 h-11 z"/>
     ${GUARD('M63 53 h11 v7 q0 3 -3 3 h-8')}
     <path d="M36 38 h20" stroke="${SHADE}" stroke-width="2"/>`),
+  // 紅蜂 (w_kb, glb smg_kb) bullpup PDW: translucent top magazine over the receiver, grip forward of the butt
+  smg_kb: () => svg(150, 100, `
+    <path d="M8 30 Q8 26 12 26 H34 V34 H116 Q124 34 124 42 V54 Q124 60 118 60 H104 L100 64 H44 L40 80 H14 Q8 80 8 74 Z"/>
+    <path d="M12 30 v46" stroke="${SHADE}" stroke-width="3"/>
+    <rect x="36" y="22" width="72" height="12" rx="2" fill="rgba(150,48,56,0.55)" stroke="${C}" stroke-width="2"/>
+    <path d="M42 28 h60" stroke="#c2a45c" stroke-width="5" stroke-dasharray="1.6 1.4"/>
+    <path d="M96 22 V12 Q96 10 98 10 H112 Q114 10 114 12 V34 H96 Z"/>
+    <rect x="99" y="13" width="12" height="8" rx="1" fill="rgba(255,110,110,0.35)"/>
+    <path d="M124 44 h12 v8 h-12 z"/><path d="M136 45 h8 v6 h-8 z"/>
+    <path d="M78 60 h13 l5 26 h-13 z"/>
+    ${GUARD('M62 62 v6 q0 4 4 4 h12')}
+    <path d="M46 46 h40" stroke="#e8323c" stroke-width="2.4"/>
+    <path d="M22 50 l2 -3.4 h4 l2 3.4 l-2 3.4 h-4 Z M28 56 l2 -3.4 h4 l2 3.4 l-2 3.4 h-4 Z" fill="#e8323c"/>`),
   rifle: () => svg(200, 100, `
     <path d="M2 41 L42 38 L42 57 L20 61 L7 68 L2 68 Z"/>
     <path d="M7 46 L34 44 L34 52 L14 56 Z" fill="${SHADE}"/>
@@ -183,6 +196,16 @@ function ammoIcon(d) {
       <path d="M1.4 20 v21" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
       <rect x="-1.6" y="40" width="11.2" height="3.6" fill="#7d6834"/><rect x="-1.6" y="24" width="11.2" height="1.4" fill="rgba(0,0,0,0.3)"/></g>`;
     return svg(50, 50, rc(9, 8) + rc(21, 5) + rc(33, 9));
+  }
+  if (d.caliber === '4.7') {   // small bottlenecked PDW cartridge: slim needle bullet on a short necked case
+    const hyb = d.rarity === 'legendary', ap = d.mark === 'ap2';
+    const pc = (x, y) => `<g transform="translate(${x} ${y})">
+      <path d="M2.1 12 Q2.1 2 4 -7 Q5.9 2 5.9 12 Z" fill="${tip}"/>${ap ? '<rect x="2.3" y="7" width="3.4" height="1.8" fill="#c8402e"/>' : ''}
+      <rect x="2.1" y="11" width="3.8" height="4" fill="#c2a45c"/>
+      <path d="M2.1 14.5 L0 18 V36 H8 V18 L5.9 14.5 Z" fill="#c2a45c"/>${hyb ? '<rect x="0" y="27" width="8" height="9" fill="#9aa0a6"/>' : ''}
+      <path d="M1.3 19 v15" stroke="rgba(255,255,255,0.28)" stroke-width="1.1"/>
+      <rect x="-0.4" y="35" width="8.8" height="2.6" fill="#7d6834"/><rect x="0" y="18" width="8" height="1.2" fill="rgba(0,0,0,0.3)"/></g>`;
+    return svg(50, 50, pc(10, 8) + pc(21, 5) + pc(32, 9));
   }
   const big = { '8.4': 1.24, '7.62': 1.12, '5.56': 1.0, '11m': 0.95 }[d.caliber] || 0.82;
   const head = (CART_TIP[d.mark] || CART_TIP.std)(tip);
@@ -923,8 +946,8 @@ const MELEE = {
 };
 
 function weaponIcon(d, mods) {
-  const base = (WEAPON[d.model] || WEAPON[d.cls] || WEAPON.rifle)();
-  const A = WEAPON[d.model] ? WANCH[d.model] : WANCH[d.cls];
+  const base = ((d.glb && WEAPON[d.glb]) || WEAPON[d.model] || WEAPON[d.cls] || WEAPON.rifle)();   // d.glb: own silhouette (bullpup 紅蜂)
+  const A = d.glb && WEAPON[d.glb] ? WANCH[d.glb] : WEAPON[d.model] ? WANCH[d.model] : WANCH[d.cls];
   const list = mods ? Object.entries(mods).filter(([, m]) => m) : [];
   if (!A || !list.length) return base;
   let body = base.slice(base.indexOf('>') + 1, base.lastIndexOf('</svg>'));
@@ -1297,6 +1320,16 @@ const MOD_ID = {
   md_mrad_pg: () => svg(50, 50, `<path d="M11 8 H39 L37 16 L32 44 H17 L19 16 Z"/><rect x="35" y="12" width="11" height="5" rx="1.5"/><path d="M21 22 q8 3 0 8 q8 3 0 8" stroke="#ff4a30" stroke-width="2" fill="none"/>`),
   md_mrad_stock: () => svg(100, 50, `<path d="M94 12 L16 12 L14 44 L28 44 L56 31 L94 31 Z"/><rect x="6" y="9" width="10" height="38" rx="4"/><rect x="20" y="4" width="34" height="7" rx="2" fill="#ff4a30"/><path d="M60 18 h28" stroke="#ff4a30" stroke-width="2"/>`),
   md_supp84: () => suppIcon({ len: 92, th: 26, baf: 5, cone: true, band: '#b8453a' }),
+  // 紅蜂 (w_kb) dedicated parts: crimson accents like the gun
+  md_kb_supp: () => suppIcon({ len: 72, th: 19, baf: 4, band: '#ff4a30' }),
+  md_kb_optic: () => scopeIcon({ len: 62, tube: 11, obj: 14, mount: 7, ring: true, ringCol: '#ff4a30', lens: '#ff9a7a' }),
+  md_kb_tac: () => svg(50, 50, `<rect x="5" y="13" width="30" height="20" rx="4"/><rect x="33" y="10" width="12" height="26" rx="3"/><circle cx="45" cy="23" r="6" fill="#fff4d8"/><circle cx="45" cy="23" r="6" fill="none" stroke="#ff4a30" stroke-width="2"/>`
+    + `<rect x="9" y="33" width="20" height="8" rx="2"/><circle cx="31" cy="37" r="2.4" fill="#ff3a2a"/><rect x="8" y="8" width="16" height="5" rx="1.5"/><path d="M12 19 h16 M12 25 h16" stroke="${SHADE}" stroke-width="2"/><rect x="5" y="28" width="30" height="2.4" fill="#ff4a30"/>`),
+  md_kb_stock: () => svg(100, 50, `<path d="M20 9 H84 Q90 9 90 15 V30 L62 42 H20 Z"/><rect x="8" y="6" width="13" height="40" rx="4" fill="${SHADE}"/><rect x="8" y="6" width="13" height="40" rx="4" fill="none" stroke="${C}" stroke-width="2"/>`
+    + `<rect x="22" y="9" width="4" height="33" fill="#ff4a30"/>${[[44, 20], [51, 16], [51, 24]].map(([x, y]) => `<path d="M${x - 3} ${y} l1.5 -2.6 h3 l1.5 2.6 l-1.5 2.6 h-3 Z" fill="#ff4a30"/>`).join('')}<path d="M64 18 h20" stroke="${SHADE}" stroke-width="2"/>`),
+  md_kb_mag: () => svg(100, 50, `<rect x="6" y="13" width="88" height="24" rx="3" fill="rgba(150,48,56,0.5)" stroke="${C}" stroke-width="2.6"/>`
+    + Array.from({ length: 17 }, (_, i) => `<path d="M${14 + i * 4.4} 17 v16" stroke="#c2a45c" stroke-width="2.2"/><path d="M${14 + i * 4.4} 17 v4" stroke="#b8743c" stroke-width="2.2"/>`).join('')
+    + `<rect x="4" y="11" width="10" height="28" rx="2"/><rect x="86" y="11" width="10" height="28" rx="2"/><rect x="88" y="16" width="6" height="4" fill="#ff4a30"/><rect x="18" y="37" width="64" height="3" fill="#ff4a30"/>`),
 };
 
 // ---- melee variants ----

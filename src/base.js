@@ -124,6 +124,7 @@ export const RECIPES = [
   { id: 'r_4x', lv: 3, out: ['md_4x', 1], items: [['l_lens', 1], ['l_tools', 1], ['l_circuit', 1]], time: 12 },
   { id: 'r_supp556', lv: 3, out: ['md_supp556', 1], items: [['l_tools', 2], ['l_tape', 2], ['l_bolts', 2]], time: 15 },
   { id: 'r_8x', lv: 3, out: ['md_8x', 1], items: [['l_lens', 2], ['l_circuit', 2]], time: 15 },
+  { id: 'r_47fmj', lv: 3, out: ['a_47fmj', 60], items: [['l_bolts', 3], ['l_fuse', 2], ['l_tools', 1]], time: 12 },
   // Lv4 — 紫（極希少）弾薬: long jobs (30–45 min)
   { id: 'r_9ss', lv: 4, out: ['a_9ss', 40], items: [['l_bolts', 3], ['l_fuse', 2], ['l_tools', 1]], time: 30 },
   { id: 'r_12sabot', lv: 4, out: ['a_12sabot', 40], items: [['l_bolts', 3], ['l_tube', 1], ['l_tools', 1]], time: 30 },
@@ -131,9 +132,11 @@ export const RECIPES = [
   { id: 'r_556m', lv: 4, out: ['a_556m', 40], items: [['l_bolts', 4], ['l_circuit', 1], ['l_tools', 1]], time: 40 },
   { id: 'r_762m', lv: 4, out: ['a_762m', 40], items: [['l_bolts', 4], ['l_circuit', 2], ['l_tools', 1]], time: 45 },
   { id: 'r_68fmj', lv: 4, out: ['a_68fmj', 40], items: [['l_bolts', 4], ['l_circuit', 2], ['l_fuse', 2]], time: 45 },
+  { id: 'r_47ap', lv: 4, out: ['a_47ap', 40], items: [['l_bolts', 4], ['l_circuit', 1], ['l_fuse', 2]], time: 35 },
   // Lv5 — 金（伝説）弾薬: about an hour or more
   { id: 'r_68hyb', lv: 5, out: ['a_68hyb', 30], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
   { id: 'r_84hyb', lv: 5, out: ['a_84hyb', 20], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ssd', 1], ['l_tools', 2]], time: 90 },
+  { id: 'r_47hyb', lv: 5, out: ['a_47hyb', 30], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 

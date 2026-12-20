@@ -30,10 +30,10 @@ export const BR_TIER_FEE = { normal: 1, kimitsu: 2.5, gokuhi: 5 };            //
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
 export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
 export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
-const RED_WEAPONS = ['w_m7', 'w_mrad'];   // rarityOf === 5 (至宝 / 赤) weapons
+const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / 赤) weapons
 export const BR_CASH_MULT = [0.8, 1.0];   // 報酬ケースの現金 = 参加費 × この範囲
-const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_*) の抽選重み（他の赤アイテム = 1）
-const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
+const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
+const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '体力 ×1.0 · 通常報酬',
   kimitsu: '体力 ボス×1.5 / 護衛×1.2 · 護衛+1 · 報酬：赤（至宝）アイテム ×1 確定 ＋ 赤武器 20%',
@@ -163,8 +163,8 @@ function buildCache(g, x, z) {
 export const brGearMin = (tier) => RAID_TIERS[tier]?.min || 0;
 const gearOf = (P) => { try { return P.gearValue(); } catch (e) { return 0; } };
 
-/** Weighted pick from RED_EXTRA: the dedicated mods (md_m7_* / md_mrad_*) weigh RED_MOD_W, everything else 1. */
-export const RED_EXTRA_WEIGHTS = RED_EXTRA.map((id) => [id, /^md_(m7|mrad)_/.test(id) ? RED_MOD_W : 1]);
+/** Weighted pick from RED_EXTRA: the dedicated mods (md_m7_* / md_mrad_* / md_kb_*) weigh RED_MOD_W, everything else 1. */
+export const RED_EXTRA_WEIGHTS = RED_EXTRA.map((id) => [id, /^md_(m7|mrad|kb)_/.test(id) ? RED_MOD_W : 1]);
 function pickRedExtra(rnd) {
   let r = rnd() * RED_EXTRA_WEIGHTS.reduce((a, e) => a + e[1], 0);
   for (const [id, w] of RED_EXTRA_WEIGHTS) { r -= w; if (r < 0) return id; }
@@ -187,8 +187,8 @@ function fillCache(mapId, tier = 'normal') {
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo']));
   add('cash', { count: Math.round((brFee(mapId, tier) * rand(BR_CASH_MULT[0], BR_CASH_MULT[1])) / 1000) * 1000 });
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
-  if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad']));   // boss cache: rare legendary weapon
-  add(pick(['a_84tr', 'a_762m', 'a_556m']), { count: 30 });
+  if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon
+  add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });
   add(pick(['m_surg3', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
   return grid;
 }

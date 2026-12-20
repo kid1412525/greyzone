@@ -58,9 +58,10 @@ const BASE = {
   w_t5000: { range: 145, vel: 880, stability: 66, hipK: 3.1 },
   w_trg42: { range: 155, vel: 895, stability: 70, hipK: 3 },
   w_mrad: { range: 175, vel: 930, stability: 82, hipK: 2.6 },
+  w_kb: { range: 48, vel: 715, stability: 78, hipK: 0.72 },   // 4.7x30mm PDW: flatter and longer-reaching than 9mm
 };
 // reference round per caliber for the damage score (so a 9mm and a .338 read differently)
-const REF_DMG = { '9x19': 54, '5.56': 58, '7.62': 80, '6.8': 86, '12g': 120, '11m': 92, '8.4': 135 };
+const REF_DMG = { '9x19': 54, '5.56': 58, '7.62': 80, '6.8': 86, '12g': 120, '11m': 92, '8.4': 135, '4.7': 44 };
 
 let _ids = null;
 /** id of a weapon def / wstats object / instance. */
