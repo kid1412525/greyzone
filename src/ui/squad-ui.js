@@ -20,30 +20,30 @@ function html(game) {
   const cards = ROSTER_ORDER.map((id) => {
     const r = ROSTER[id], on = hired.includes(id), locked = lv < r.lv, full = !on && hired.length >= MAX_HIRE;
     const poor = !on && P.money < cost + r.price;
-    return `<button class="sq-card${on ? ' on' : ''}${locked ? ' locked' : ''}${poor ? ' poor' : ''}" data-sq="${id}" ${locked || (full && !on) ? 'disabled' : ''} title="${r.desc}">
+    return `<button class="sq-card${on ? ' on' : ''}${locked ? ' locked' : ''}${poor ? ' poor' : ''}" data-sq="${id}" ${locked || (full && !on) ? 'disabled' : ''} title="${r.desc}\n装備：${gearLine(id)}">
       <div class="sq-c-top"><span class="sq-tier">${TIER_LABEL[r.tier]}</span><b>${r.callsign}</b><em>${r.en}</em></div>
       <div class="sq-c-role">${r.role}<em>${r.roleEn}</em></div>
-      <div class="sq-c-gear">${gearLine(id)}</div>
       <div class="sq-c-foot">${locked ? `<s>Lv.${r.lv} で解放</s>` : `<span>₵ ${fmt(r.price)}</span>`}<i>${on ? '雇用中' : '雇う'}</i></div>
     </button>`;
   }).join('');
   const short = cost > P.money;
   return `<div class="sq-head"><b>部隊編成<em>SQUAD</em></b><span>雇用 ${hired.length}/${MAX_HIRE}</span>
     <span class="sq-cost${short ? ' warn' : ''}">契約料 ₵ ${fmt(cost)}${short ? '（資金不足）' : ''}</span>
-    <small>出撃時に支払い・戦死しても返金なし</small></div><div class="sq-cards">${cards}</div>`;
+    <small title="出撃時に支払い・戦死しても返金なし">支払いは出撃時</small></div><div class="sq-cards">${cards}</div>`;
 }
 
 /** Mount the panel in the deploy dialog `wrap` (between the map list and the footer). */
 export function mountSquadPanel(wrap, game, { signal, sfx } = {}) {
   if (!game?.profile) return;
+  const slot = wrap.querySelector('[data-sq-slot]');
   const host = wrap.querySelector('.gz-ms');
   const foot = wrap.querySelector('.gz-ms-foot');
-  if (!host || !foot) return;
+  if (!slot && (!host || !foot)) return;
   const el = document.createElement('div');
   el.className = 'sq-panel';
   const render = () => { el.innerHTML = html(game); };
   render();
-  host.insertBefore(el, foot);
+  if (slot) slot.replaceWith(el); else host.insertBefore(el, foot);
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     const c = e.target.closest('[data-sq]');

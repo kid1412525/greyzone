@@ -10,6 +10,7 @@ import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き�
 import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
 import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';
+import './map-select-polish.css';   // compact 2-column layout (loaded after ui.css overrides)
 import { RAID_TIERS, RAID_TIER_ORDER } from '../high-rate.js';   // 作戦難度 ノーマル / 機密 / 極秘
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');   // ボスレイド (boss raid deploy)
 
@@ -61,21 +62,23 @@ function card(id, sel, lv) {
   const m = MAPS[id];
   const stars = '<i class="on">■</i>'.repeat(m.threat) + '<i>■</i>'.repeat(Math.max(0, 4 - m.threat));
   const under = lv != null && lv < m.level;
-  return `<button class="gz-ms-card${id === sel ? ' sel' : ''}" data-map="${id}">
-    <div class="gz-ms-prev">${PREVIEW[id] || m.preview || ''}<span class="gz-ms-check">選択中</span></div>
-    <div class="gz-ms-body">
-      <div class="gz-ms-name"><b>${esc(m.name)}</b><em>${esc(m.en)}</em></div>
-      <p>${esc(m.desc)}</p>
-      <dl>
-        <dt>推奨レベル</dt><dd class="${under ? 'warn' : ''}">Lv.${m.level} 以上${under ? '（未到達）' : ''}</dd>
+  const full = `<dl>
+        <dt>推奨レベル</dt><dd>Lv.${m.level} 以上</dd>
         <dt>制限時間</dt><dd>${mmss(m.time)}</dd>
         <dt>区域の広さ</dt><dd>${esc(m.size)}</dd>
         <dt>戦闘距離</dt><dd>${esc(m.style)}</dd>
         <dt>脱出地点</dt><dd>${esc(m.exfil)}</dd>
         ${specialExtractInfoHTML(id)}<dt>空中補給</dt><dd>作戦中盤に一定確率で投下（高価値物資・争奪戦）</dd>
-        <dt>危険度</dt><dd class="gz-ms-threat">${stars}</dd>
-      </dl>
-      <div class="gz-ms-tags">${m.features.map((f) => `<span>${esc(f)}</span>`).join('')}</div>
+      </dl>`;
+  const tmp = document.createElement('div'); tmp.innerHTML = full;
+  const tip = [m.desc, ...[...tmp.querySelectorAll('dt')].map((dt) => `${dt.textContent}：${dt.nextElementSibling?.textContent || ''}`), `特徴：${m.features.join(' / ')}`].join('\n');
+  return `<button class="gz-ms-card${id === sel ? ' sel' : ''}" data-map="${id}" title="${esc(tip)}">
+    <div class="gz-ms-prev">${PREVIEW[id] || m.preview || ''}<span class="gz-ms-check">選択中</span></div>
+    <div class="gz-ms-body">
+      <div class="gz-ms-name"><b>${esc(m.name)}</b><em>${esc(m.en)}</em></div>
+      <p>${esc(m.desc)}</p>
+      <div class="gz-ms-facts"><span class="${under ? 'warn' : ''}">Lv.${m.level}+${under ? ' 未到達' : ''}</span><span>${mmss(m.time)}</span><span class="gz-ms-threat" title="危険度">${stars}</span></div>
+      <div class="gz-ms-tags">${m.features.slice(0, 3).map((f) => `<span>${esc(f)}</span>`).join('')}</div>
     </div>
   </button>`;
 }
@@ -99,7 +102,7 @@ function tierHTML(game) {
       return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === tierSel ? ' sel' : ''}${lock ? ' lock' : ''}" data-tier="${id}" ${lock ? 'disabled' : ''}>
         <b>${T.jp}</b><em>${T.en}</em><small>${T.min ? `装備価値 ₵${fmt(T.min)} 以上${lock ? `（あと ₵${fmt(T.min - gv)}）` : ''}` : '条件なし'}</small></button>`;
     }).join('')}</div>
-    <div class="gz-ms-tier-note">${TIER_NOTE[tierSel]}</div></div>`;
+    <div class="gz-ms-tier-note" title="${TIER_NOTE[tierSel]}">${TIER_NOTE[tierSel]}</div></div>`;
 }
 
 /** Show the dialog. Resolves with the chosen map id, or null when cancelled. */
@@ -113,12 +116,21 @@ export function openMapSelect(game, { sfx } = {}) {
     wrap.className = 'gz-modal-wrap gz-ms-wrap';
     wrap.innerHTML = `<div class="gz-modal gz-ms" role="dialog" aria-label="作戦区域の選択">
       <div class="gz-modal-title">作戦区域の選択<em>SELECT AREA</em>${lv != null ? `<span class="gz-ms-lv">現在 Lv.${lv}</span>` : ''}</div>
-      <div class="gz-ms-list">${MAP_ORDER.map((id) => card(id, sel, lv)).join('')}</div>
+      <div class="gz-ms-scroll">
+        <div class="gz-ms-list">${MAP_ORDER.map((id) => card(id, sel, lv)).join('')}</div>
+        <div class="gz-ms-cols">
+          <div class="gz-ms-col gz-ms-col-l">
+            <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
+            ${tierHTML(game)}
+            ${scavDeployHTML(game)}
+          </div>
+          <div class="gz-ms-col gz-ms-col-r">
+            <div data-sq-slot></div>
+            ${bossRaidDeployHTML(game, sel)}
+          </div>
+        </div>
+      </div>
       <div class="gz-ms-foot">
-        <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
-        ${scavDeployHTML(game)}
-        ${tierHTML(game)}
-        ${bossRaidDeployHTML(game, sel)}
         <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
       </div>
     </div>`;
@@ -148,7 +160,7 @@ export function openMapSelect(game, { sfx } = {}) {
         if (tb.disabled) return;
         tierSel = tb.dataset.tier; try { localStorage.setItem(TIER_KEY, tierSel); } catch (err) { /* */ }
         wrap.querySelectorAll('[data-tier]').forEach((x) => x.classList.toggle('sel', x === tb));
-        const n = wrap.querySelector('.gz-ms-tier-note'); if (n) n.textContent = TIER_NOTE[tierSel];
+        const n = wrap.querySelector('.gz-ms-tier-note'); if (n) { n.textContent = TIER_NOTE[tierSel]; n.title = TIER_NOTE[tierSel]; }
         sfx?.('uiClick'); return;
       }
       const a = e.target.closest('[data-a]')?.dataset.a;

@@ -85,11 +85,9 @@ export function bossRaidDeployHTML(game, mapId) {
   const tabs = RAID_TIER_ORDER.map((id) => `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}" data-btier="${id}"><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}</small></button>`).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><small>${esc(m?.name || '')}</small></b>
-      <span>区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 制限時間 ${mmss(BR_TIME)} · 全ボス撃破で報酬ケース解放</span>
-      <span class="gz-braid-roster">出現：${esc(rosterText(mapId))}</span>
+      <span title="区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 全ボス撃破で報酬ケース解放\n出現：${esc(rosterText(mapId))}">首領3体が同時出現 · 制限 ${mmss(BR_TIME)} · 全撃破で報酬</span>
       <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
-      <span class="gz-braid-note gz-braid-n-${selTier}">${TIER_NOTE[selTier]}</span>
-      <span>自己ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回 <small>通常の出撃と同じく、死亡すると装備を失う（保険適用）</small></span></div>
+      <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回</span></div>
     ${locked
       ? `<div class="gz-braid-lock"><span>Lv.${BR_LEVEL} で解放</span><b>現在 Lv.${lv}</b></div>`
       : `<button class="gz-btn gz-braid-go" data-a="bossraid" ${poor ? 'disabled' : ''}>${RAID_TIERS[selTier].jp} ₵${fmt(fee)} で挑む / BOSS RAID</button>`}

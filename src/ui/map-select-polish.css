@@ -1,0 +1,83 @@
+/* 作戦区域の選択 — compact 2-column layout (map-select.js). Overrides ui.css via the .gz-modal.gz-ms prefix. */
+.gz-modal.gz-ms { width: min(1080px, 96vw); max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; }
+.gz-ms .gz-modal-title { flex: none; }
+.gz-ms .gz-ms-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 18px 6px; display: flex; flex-direction: column; gap: 12px; }
+.gz-ms .gz-ms-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; overflow: visible; flex: none; }
+.gz-ms .gz-ms-card { gap: 10px; padding: 8px; min-width: 0; }
+.gz-ms .gz-ms-prev { flex: 0 0 84px; height: 84px; }
+.gz-ms .gz-ms-svg, .gz-ms .gz-ms-prev svg { width: 84px; height: 84px; }
+.gz-ms .gz-ms-name b { font-size: 15px; }
+.gz-ms .gz-ms-body p { margin: 4px 0 6px; font-size: 11px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gz-ms .gz-ms-facts { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--gz-dim); font-variant-numeric: tabular-nums; }
+.gz-ms .gz-ms-facts .warn { color: var(--gz-red); }
+.gz-ms .gz-ms-facts .gz-ms-threat { margin-left: auto; font-size: 10px; letter-spacing: 1px; }
+.gz-ms .gz-ms-tags { margin-top: 5px; flex-wrap: nowrap; overflow: hidden; }
+.gz-ms .gz-ms-tags span { white-space: nowrap; }
+
+.gz-ms .gz-ms-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.gz-ms .gz-ms-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* time / weather chip: one slim row */
+.gz-ms .gz-ms-cond { display: flex; }
+.gz-ms .gz-ms-cond .gz-rc { margin: 0; flex: 1; }
+.gz-ms .gz-ms-cond .gz-rc-chip { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; height: 38px; }
+
+/* tier */
+.gz-ms .gz-ms-tier { margin: 0; padding: 8px 10px; }
+.gz-ms .gz-ms-tier-h { margin-bottom: 6px; }
+.gz-ms .gz-ms-tier-row { gap: 6px; }
+.gz-ms .gz-ms-tier .gz-ms-tbtn { padding: 6px 9px; min-width: 0; }
+.gz-ms .gz-ms-tier .gz-ms-tbtn b { font-size: 14px; }
+.gz-ms .gz-ms-tier .gz-ms-tbtn small { font-size: 10px; line-height: 1.3; }
+.gz-ms .gz-ms-tier-note { margin-top: 6px; font-size: 10.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* scav */
+.gz-ms .gz-scav-box { flex: none; min-width: 0; padding: 8px 10px; gap: 10px; flex-wrap: wrap; }
+.gz-ms .gz-scav-info { flex: 1 1 180px; }
+.gz-ms .gz-scav-box .gz-btn { padding: 6px 10px; font-size: 11.5px; }
+
+/* squad */
+.gz-ms .sq-panel { padding: 8px 10px; border: 1px solid var(--gz-line-2); background: rgba(0, 0, 0, .2); }
+.gz-ms .sq-head { flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; }
+.gz-ms .sq-cards { grid-template-columns: 1fr; gap: 4px; }
+.gz-ms .sq-card { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) auto; align-items: center; column-gap: 10px; padding: 4px 8px; }
+.gz-ms .sq-c-foot { margin: 0; gap: 10px; justify-content: flex-end; }
+.gz-ms .sq-c-foot i { min-width: 34px; text-align: right; }
+
+/* boss raid */
+.gz-ms .gz-braid-box { flex: none; min-width: 0; padding: 8px 10px; flex-direction: column; align-items: stretch; gap: 8px; }
+.gz-ms .gz-braid-info { display: flex; flex-direction: column; gap: 4px; }
+.gz-ms .gz-braid-info > b { display: flex; flex-direction: row; align-items: baseline; gap: 6px; }
+.gz-ms .gz-braid-info > b small { margin-left: auto; }
+.gz-ms .gz-braid-tiers { margin: 2px 0; gap: 6px; }
+.gz-ms .gz-braid-tiers .gz-ms-tbtn { flex: 1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; padding: 4px 8px; min-width: 0; }
+.gz-ms .gz-braid-tiers .gz-ms-tbtn b { font-size: 13px; }
+.gz-ms .gz-braid-tiers .gz-ms-tbtn em { font-size: 8px; letter-spacing: .12em; }
+.gz-ms .gz-braid-tiers .gz-ms-tbtn small { flex-basis: 100%; }
+.gz-ms .gz-braid-go { width: 100%; padding: 7px 10px; }
+
+/* footer: always visible */
+.gz-ms .gz-ms-foot { flex: none; display: flex; justify-content: flex-end; padding: 0 18px; border-top: 1px solid var(--gz-line); background: rgba(14, 16, 15, 1); }
+.gz-ms .gz-ms-foot .gz-modal-btns { padding: 10px 0; }
+
+@media (max-width: 1000px) {
+  .gz-ms .gz-ms-list { grid-template-columns: 1fr; }
+  .gz-ms .gz-ms-cols { grid-template-columns: 1fr; }
+}
+.gz-ms .sq-c-role { text-align: left; }
+.gz-ms .sq-c-top { min-width: 0; }
+.gz-ms .gz-braid-info > b { justify-content: flex-start; text-align: left; }
+.gz-ms .gz-braid-info > span, .gz-ms .gz-scav-info > span { text-align: left; }
+.gz-ms .gz-braid-info > b { align-self: flex-start; grid-row: auto; grid-column: auto; }
+@media (max-height: 800px) {
+  .gz-ms .gz-ms-scroll { gap: 8px; padding-top: 8px; }
+  .gz-ms .gz-ms-card { flex-direction: row; }
+  .gz-ms .gz-ms-prev { flex: 0 0 64px; height: 64px; }
+  .gz-ms .gz-ms-svg, .gz-ms .gz-ms-prev svg { width: 64px; height: 64px; }
+  .gz-ms .gz-ms-check { display: none !important; }
+  .gz-ms .gz-ms-tags { display: none; }
+  .gz-ms .gz-ms-col { gap: 8px; }
+  .gz-ms .gz-ms-tier-note { display: none; }
+  .gz-ms .gz-ms-cond .gz-rc-chip { height: 32px; }
+  .gz-ms .gz-ms-foot .gz-modal-btns { padding: 8px 0; }
+}

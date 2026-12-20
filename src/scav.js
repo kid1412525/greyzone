@@ -80,7 +80,7 @@ export function scavDeployHTML(game) {
   const cost = scavSkipCost(p);
   return `<div class="gz-scav-box${left ? ' cd' : ''}" data-scav-box>
     <div class="gz-scav-info"><b>略奪者として出撃<em>SCAV RUN</em></b>
-      <span>支給品で途中参加 · 自分の装備は持ち込まず失われない · 流民は撃たない限り中立</span>
+      <span title="支給品で途中参加 · 自分の装備は持ち込まず失われない · 流民は撃たない限り中立">支給品で参加・装備は失われない</span>
       <span>略奪者評価 <i class="gz-scav-k ${rkCls}">${rk} ${s.karma >= 0 ? '+' : ''}${s.karma.toFixed(1)}</i> <small>${rkEn}</small></span></div>
     ${left
       ? `<div class="gz-scav-cd"><span>待機 COOLDOWN</span><b data-scav-cd>${mmss(left)}</b></div>
