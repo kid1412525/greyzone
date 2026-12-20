@@ -1,0 +1,28 @@
+/* 射撃場の武器庫 RANGE ARMORY (range-armory.js) — sits over the raid inventory like the quick-modding window */
+.gz-ra-wrap { position: fixed; inset: 0; z-index: 95; background: rgba(6, 7, 8, 0.6); display: grid; place-items: center; }
+.gz-ra { width: min(1120px, 96vw); max-height: 90vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1d20, #121416); border: 1px solid rgba(120, 180, 230, 0.55); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); color: #d9d6c8; font-size: 12px; }
+.gz-ra-h { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.gz-ra-h b { font-size: 16px; color: #e6eef4; letter-spacing: 0.04em; }
+.gz-ra-h em { font-style: normal; font-size: 9px; letter-spacing: 0.18em; color: #8fc4ef; }
+.gz-ra-h span { font-size: 11px; color: #8c8a7e; }
+.gz-ra-h .gz-qm-x { margin-left: auto; }
+.gz-ra-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.gz-ra-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.gz-ra-tabs button { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.14); color: #bdb9a8; font: inherit; padding: 4px 12px; cursor: pointer; }
+.gz-ra-tabs button:hover { border-color: #8fc4ef; color: #e6eef4; }
+.gz-ra-tabs button.on { background: rgba(120, 180, 230, 0.18); border-color: #8fc4ef; color: #e6eef4; }
+.gz-ra-q { margin-left: auto; width: 220px; background: #0e1011; border: 1px solid rgba(255, 255, 255, 0.16); color: #e6e0c8; font: inherit; padding: 5px 8px; }
+.gz-ra-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 6px; padding: 4px 12px 10px; align-content: start; max-height: 62vh; }
+.gz-ra-w { display: grid; grid-template-columns: 108px 1fr; gap: 8px; align-items: center; text-align: left; padding: 6px 8px 6px 6px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid var(--rc); color: inherit; font: inherit; cursor: pointer; }
+.gz-ra-w:hover { background: rgba(120, 180, 230, 0.1); border-color: rgba(120, 180, 230, 0.5); border-left-color: var(--rc); }
+.gz-ra-ic { height: 46px; display: grid; place-items: center; }
+.gz-ra-ic > svg, .gz-ra-ic > .gz-svg { width: 100%; height: 100%; object-fit: contain; }
+.gz-ra-n { min-width: 0; }
+.gz-ra-n b { display: block; font-size: 12px; color: #f1ece0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gz-ra-n em { display: block; font-style: normal; font-size: 10px; color: #8c8a7e; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gz-ra-tags { display: flex; gap: 4px; margin-top: 3px; }
+.gz-ra-tags i { font-style: normal; font-size: 9.5px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, 0.18); color: #bdb9a8; }
+.gz-ra-tags i.boss { border-color: #e8323c; color: #f08a8e; }
+.gz-ra-tags i.eq { border-color: #8fd06a; color: #b8e69a; }
+.gz-ra-none { padding: 20px; color: #8c8a7e; }
+.gz-ra-f { padding: 6px 12px 9px; font-size: 10.5px; color: #77756b; border-top: 1px solid rgba(255, 255, 255, 0.06); }

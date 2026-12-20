@@ -55,6 +55,9 @@
 .gz-qm-on em { display: block; margin: 0; }
 .gz-qm-opt b { font-size: 11px; color: #e8d9a8; white-space: nowrap; }
 .gz-qm-none { padding: 12px 10px; color: #8c8a7e; line-height: 1.6; }
+.gz-qm-rar { display: inline-block; width: 8px; height: 22px; vertical-align: middle; }
+.gz-qm-sb .gz-qm { border-color: rgba(120, 180, 230, 0.55); }   /* range armory: blue frame = sandbox */
+.gz-qm-sb .gz-qm-h em { color: #8fc4ef; }
 .gz-qm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 18px; padding: 8px 14px 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .gz-qm-st { display: grid; grid-template-columns: 118px 1fr 70px; align-items: center; gap: 8px; }
 .gz-qm-st span { font-size: 11px; }

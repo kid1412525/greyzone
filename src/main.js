@@ -196,6 +196,8 @@ class Game {
       audio: this.audio,
       onUse: (it, grid, anyGrid) => this.player.useMed(it, grid, anyGrid),
       onChange: () => this.onInvChange(),
+      isRange: () => !!this.rangeMode,   // 射撃場: 改造 opens the free-parts sandbox (src/ui/range-armory.js)
+      onRangeGear: () => { this.startValue = this.profile.carriedValue(); },   // free range parts are not "profit"
       getHealth: () => this.player.health.toUI(),
       onDrop: (it) => { const pile = this.state === 'raid' ? this.ground.drop(it) : null; if (pile && !this.inv.loot) this.inv.loot = pile; return !!pile; },   // 地面に捨てる
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
@@ -547,7 +549,8 @@ class Game {
     if (this.state !== 'raid') return;
     const P = this.player;
     const cur = P.item;
-    if (!cur || cur.uid !== this.vmUid) { this.vmUid = cur?.uid; P.equipCurrent(); }
+    const sig = cur ? `${cur.uid}|${Object.entries(cur.mods || {}).map(([k, m]) => (m ? `${k}=${m.id}` : '')).join(',')}` : '';   // attachments changed → rebuild the gun in hand too
+    if (!cur || sig !== this.vmUid) { this.vmUid = sig; P.equipCurrent(); }
     this.hud.weaponChanged(P.item);
   }
   onInventoryChanged() { this.inv.refresh(); }

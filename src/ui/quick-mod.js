@@ -6,10 +6,13 @@
 // stat change — one click mounts / swaps; clicking a slot narrows the list to that slot (plus
 // buyable parts in the hideout). Hovering a row previews the change on the stat bars below.
 // 「詳細」 opens the full gunsmith.
+// Sandbox (射撃場の武器庫, src/ui/range-armory.js): every part that fits is offered for free and
+// detached parts simply vanish — the range restores the profile on exit.
 // Opened from the item context menu 「改造」 (inventory-ui.js).
 // ============================================================
 import { ITEMS, def } from '../items.js';
-import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod } from '../mods.js';
+import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod, detachMod } from '../mods.js';
+import { rarityOf, rarityColor } from '../rarity.js';
 import { newItem } from '../inventory.js';
 import { itemIcon } from './icons.js';
 import { toast } from './inventory-ui.js';
@@ -30,21 +33,23 @@ const W_BOX = { l: 24, t: 28, w: 54, h: 46 };   // weapon picture area (percent)
 /** Slots this weapon can take (noMods excluded). */
 const slotsFor = (w) => MOD_SLOTS.filter((s) => !(def(w).noMods || []).includes(s));
 
-export function openQuickMod(inv, w) {
+/** opts: { sandbox, onBack(), onClose() } — sandbox = range armory (all parts free, see header). */
+export function openQuickMod(inv, w, opts = {}) {
   closeQuickMod(inv);
   if (!w || def(w)?.type !== 'weapon') return;
   inv.hideTip?.(); inv.hideMenu?.();
+  const sb = !!opts.sandbox;
   const el = document.createElement('div');
-  el.className = 'gz-qm-wrap';
+  el.className = `gz-qm-wrap${sb ? ' gz-qm-sb' : ''}`;
   el.innerHTML = `<div class="gz-qm">
-    <div class="gz-qm-h"><b data-qm-name></b><em>QUICK MODDING</em>
-      <button class="gz-qm-btn" data-qm-full title="改造画面（3Dプレビュー・スキン）を開く">詳細<em>FULL</em> ▸</button>
+    <div class="gz-qm-h"><b data-qm-name></b><em>${sb ? 'RANGE ARMORY · 全パーツ自由' : 'QUICK MODDING'}</em>
+      ${sb ? (opts.onBack ? '<button class="gz-qm-btn" data-qm-reselect title="武器庫の一覧に戻る">◂ 武器を選び直す</button>' : '') : '<button class="gz-qm-btn" data-qm-full title="改造画面（3Dプレビュー・スキン）を開く">詳細<em>FULL</em> ▸</button>'}
       <button class="gz-qm-x" data-qm-close title="閉じる（Esc）">✕</button></div>
     <div class="gz-qm-body"><div class="gz-qm-stage" data-qm-stage></div><div class="gz-qm-side" data-qm-side></div></div>
     <div class="gz-qm-stats" data-qm-stats></div>
-    <div class="gz-qm-f">右の一覧をクリックで装着・交換 ・ 枠の × で取り外し ・ 枠をクリックでその部位だけ表示 ・ カーソルを合わせると下の性能に変化を表示 ・ Esc で閉じる</div>
+    <div class="gz-qm-f">${sb ? '部位を選んでパーツをクリックで装着（所持していなくても可・射撃場を出ると元に戻る） ・ 枠の × で取り外し ・ カーソルを合わせると下の性能に変化を表示 ・ Esc で閉じて試射' : '右の一覧をクリックで装着・交換 ・ 枠の × で取り外し ・ 枠をクリックでその部位だけ表示 ・ カーソルを合わせると下の性能に変化を表示 ・ Esc で閉じる'}</div>
   </div>`;
-  const st = { inv, w, el, slot: null };
+  const st = { inv, w, el, slot: null, sandbox: sb, onBack: opts.onBack || null, onClose: opts.onClose || null, onChange: opts.onChange || null };
   inv._qm = st;
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   el.addEventListener('click', (e) => onClick(st, e));
@@ -56,13 +61,16 @@ export function openQuickMod(inv, w) {
   st.onKey = (e) => {
     if (e.key !== 'Escape') return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (st.slot) { st.slot = null; render(st); } else closeQuickMod(inv);
+    if (st.slot) { st.slot = null; render(st); } else userClose(st);
   };
   window.addEventListener('keydown', st.onKey, true);
   document.body.appendChild(el);
   render(st);
   inv.sfx?.('uiClick');
 }
+
+/** Closed by the player (✕ / Esc): the sandbox also closes the inventory behind it (back to shooting). */
+function userClose(st) { closeQuickMod(st.inv); st.onClose?.(); }
 
 export function closeQuickMod(inv) {
   const st = inv?._qm;
@@ -78,7 +86,7 @@ function render(st) {
   const stage = el.querySelector('[data-qm-stage]');
   const cx = W_BOX.l + W_BOX.w / 2, cy = W_BOX.t + W_BOX.h / 2;
   const slots = slotsFor(w);
-  const have = Object.fromEntries(slots.map((s) => [s, candidates(st, s).owned.reduce((n, o) => n + o.n, 0)]));
+  const have = Object.fromEntries(slots.map((s) => { const c = candidates(st, s); return [s, st.sandbox ? c.all.length : c.owned.reduce((n, o) => n + o.n, 0)]; }));
   const lines = slots.map((s) => {
     const [x, y] = POS[s];
     const on = !!w.mods?.[s];
@@ -93,7 +101,7 @@ function render(st) {
     return `<button class="gz-qm-slot${cls}" data-qm-slot="${s}" style="left:${x}%;top:${y}%"${!m && n ? ` title="付けられるパーツを ${n} 個持っている"` : ''}>
       <span class="gz-qm-ico">${m ? itemIcon(m) : '<i>＋</i>'}</span>
       <span class="gz-qm-sl">${MOD_SLOT_LABEL[s]}<em>${MOD_SLOT_EN[s]}</em></span>
-      <b>${m ? esc(def(m).short || def(m).name) : n ? `所持 ${n}個` : '候補なし'}</b>${tag}</button>`;
+      <b>${m ? esc(def(m).short || def(m).name) : n ? (st.sandbox ? `全${n}種` : `所持 ${n}個`) : '候補なし'}</b>${tag}</button>`;
   }).join('');
   stage.innerHTML = `<svg class="gz-qm-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>
     <div class="gz-qm-gun" style="left:${W_BOX.l}%;top:${W_BOX.t}%;width:${W_BOX.w}%;height:${W_BOX.h}%">${itemIcon(w)}</div>
@@ -109,6 +117,11 @@ function render(st) {
 /** Parts for `slot`: the mounted one, carried / stashed ones that fit, buyable ones (hideout only). */
 function candidates(st, slot = st.slot) {
   const { inv, w } = st, cur = w.mods?.[slot] || null;
+  if (st.sandbox) {   // range armory: every part that fits, rarest first
+    const all = Object.keys(ITEMS).filter((id) => { const md = ITEMS[id]; return md.type === 'mod' && md.slot === slot && !md.retired && modFits(w, md); })
+      .sort((a, b) => rarityOf(b) - rarityOf(a) || (ITEMS[b].price || 0) - (ITEMS[a].price || 0));
+    return { cur, owned: [], buy: [], all };
+  }
   const owned = [], seen = new Set(cur ? [cur.id] : []);
   for (const g of inv.ammoSources()) for (const m of g.items) {
     const md = def(m);
@@ -147,6 +160,14 @@ const row = (attrs, id, name, sub, right = '', cls = '', delta = '') => `<button
 /** Side panel with no slot selected: every carried part that fits, by slot (one click mounts). */
 function overviewHTML(st) {
   const { w, inv } = st;
+  if (st.sandbox) {   // range armory: pick a part slot first (lists are long)
+    let h = '<div class="gz-qm-ph">部位を選ぶ<em>SELECT A SLOT</em></div>';
+    for (const s of slotsFor(w)) {
+      const { cur, all } = candidates(st, s);
+      h += `<button class="gz-qm-opt" data-qm-slot="${s}"><span class="gz-qm-oi">${cur ? itemIcon(cur) : ''}</span><span class="gz-qm-on">${MOD_SLOT_LABEL[s]}<em>${cur ? `装着中：${esc(def(cur).name)}` : '空き'}</em></span><b>${all.length}種 ▸</b></button>`;
+    }
+    return h;
+  }
   let h = '<div class="gz-qm-ph">付けられるパーツ<em>PARTS YOU HAVE</em></div>';
   let any = false;
   for (const s of slotsFor(w)) {
@@ -166,6 +187,15 @@ function slotHTML(st) {
   const money = inv.profile?.money || 0;
   let h = `<div class="gz-qm-ph">${MOD_SLOT_LABEL[slot]}<em>${MOD_SLOT_EN[slot]}</em><button class="gz-qm-back" data-qm-back>← 一覧</button></div>`;
   if (cur) h += row('data-qm-detach', cur.id, `${def(cur).name} を外す`, '取り外す DETACH', '', 'danger', deltaHTML(w, slot, null));
+  if (st.sandbox) {
+    const { all } = candidates(st);
+    for (const id of all) {
+      if (cur && cur.id === id) continue;
+      h += row(`data-qm-free="${id}"`, id, ITEMS[id].name, cur ? '交換 SWAP' : '装着 ATTACH', `<i class="gz-qm-rar" style="background:${rarityColor(id)}"></i>`, '', deltaHTML(w, slot, id));
+    }
+    if (!all.length) h += '<div class="gz-qm-none">この部位に付けられるパーツはない</div>';
+    return h;
+  }
   for (const o of owned) h += row(`data-qm-mount="${o.item.uid}"`, o.id, def(o.id).name, cur ? '交換（所持）SWAP' : '装着（所持）ATTACH', `×${o.n}`, '', deltaHTML(w, slot, o.id));
   if (!cur && !owned.length && !buy.length) h += '<div class="gz-qm-none">この部位に付けられるパーツを持っていない</div>';
   if (buy.length) {
@@ -196,16 +226,24 @@ function renderStats(st, pv = null) {
 
 function onClick(st, e) {
   const { inv, w } = st, t = e.target;
-  if (t.closest('[data-qm-close]') || t === st.el) { closeQuickMod(inv); return; }
+  if (t.closest('[data-qm-close]') || t === st.el) { userClose(st); return; }
   if (t.closest('[data-qm-full]')) { closeQuickMod(inv); inv.openGunsmith(w); return; }
+  if (t.closest('[data-qm-reselect]')) { closeQuickMod(inv); st.onBack?.(); return; }
   const rm = t.closest('[data-qm-detach-slot]');
-  if (rm) { inv.unmountMod(w, rm.dataset.qmDetachSlot); inv.sfx?.('mag_in'); done(st, st.slot); return; }
+  if (rm) { if (st.sandbox) detachMod(w, rm.dataset.qmDetachSlot); else inv.unmountMod(w, rm.dataset.qmDetachSlot); inv.sfx?.('mag_in'); done(st, st.slot); return; }
+  const fr = t.closest('[data-qm-free]');
+  if (fr && st.sandbox && st.slot) {   // range armory: mount a fresh copy, the old part just goes away
+    attachMod(w, newItem(fr.dataset.qmFree));
+    const cap = wstats(w).mag; if ((w.loaded || 0) > cap) w.loaded = cap;
+    inv.sfx?.('mag_in'); done(st, st.slot); return;
+  }
   if (t.closest('[data-qm-back]')) { st.slot = null; inv.sfx?.('uiClick'); render(st); return; }
   const sl = t.closest('[data-qm-slot]');
   if (sl) { st.slot = st.slot === sl.dataset.qmSlot ? null : sl.dataset.qmSlot; inv.sfx?.('uiClick'); render(st); return; }
   const slot = st.slot;
   if (slot && t.closest('[data-qm-detach]')) {
-    inv.unmountMod(w, slot); inv.sfx?.('mag_in'); done(st); return;
+    if (st.sandbox) detachMod(w, slot); else inv.unmountMod(w, slot);
+    inv.sfx?.('mag_in'); done(st, st.sandbox ? slot : null); return;
   }
   const mt = t.closest('[data-qm-mount]');
   if (mt) {
@@ -220,6 +258,7 @@ function onClick(st, e) {
 
 function done(st, keep = null) {
   st.slot = keep;
+  st.onChange?.();
   st.inv.changed?.();
   if (!document.body.contains(st.el)) return;
   render(st);

@@ -149,6 +149,7 @@ export class RangeRuntime {
       { id: 'inf', x: -4, title: '無限弾薬', en: 'INF AMMO' }, { id: 'ammo', x: -2, title: '弾種切替', en: 'AMMO TYPE' },
       { id: 'armor', x: 0, title: '標的の防具', en: 'TARGET ARMOR' }, { id: 'drill', x: 2, title: 'タイマードリル', en: 'TIMER DRILL' },
       { id: 'reset', x: 4, title: '記録リセット', en: 'RESET' },
+      { id: 'armory', x: -6.4, title: '武器庫', en: 'ARMORY' },   // all weapons / all parts (src/ui/range-armory.js)
     ];
     for (const t of T) {
       const tex = canvasTexture(64, (c, W, H) => {
@@ -299,6 +300,9 @@ export class RangeRuntime {
     if (!best) return '';
     const it = P.item, wd = it ? ITEMS[it.id] : null;
     switch (best.id) {
+      case 'armory':
+        if (press) game.openRangeArmory?.();
+        return '<kbd>F</kbd> 武器庫を開く<em>（未解放も含む全武器・全アタッチメントを自由に組んで試射）</em>';
       case 'exit':
         if (press) game.exitRange?.();
         return '<kbd>F</kbd> 拠点へ戻る<em>（装備・弾薬は入場前の状態に戻る）</em>';
@@ -443,7 +447,7 @@ export class RangeRuntime {
 
 const _v = new THREE.Vector3();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function ammoList(cal) {
+export function ammoList(cal) {
   return Object.entries(ITEMS).filter(([, d]) => d.type === 'ammo' && d.caliber === cal).sort((a, b) => (a[1].price || 0) - (b[1].price || 0)).map(([id]) => id);
 }
 function loadBest() { try { const v = parseFloat(localStorage.getItem(BEST_KEY)); return v > 0 ? v : null; } catch (e) { return null; } }

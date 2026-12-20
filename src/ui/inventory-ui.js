@@ -458,6 +458,7 @@ export class InventoryUI {
   close() {
     this.closeMeleePick?.();
     closeQuickMod(this);
+    this._ra?.close();   // 射撃場の武器庫 (range-armory.js)
     if (!this._open) return;
     this._open = false;
     if (this.pendingLoads?.size) { toast('インベントリを閉じたので装填を中断した', 'warn'); this.pendingLoads.clear(); }
@@ -2361,7 +2362,7 @@ export class InventoryUI {
     const add = (jp, en, fn, { disabled = false, danger = false, value = '' } = {}) => entries.push({ jp, en, fn, disabled, danger, value });
     if (d.type === 'med' && this.mode === 'raid') add('使用', 'USE', () => this.useMed(it, true), this.outsideRig(it, loc?.grid) ? { value: 'リグ外' } : {});   // right-click: usable from any bag (hotkeys stay rig-only)
     if (d.type === 'weapon') {
-      add('改造', 'MODDING', () => openQuickMod(this, it), { value: `⚙ ${modCount(it)}` });   // quick window (quick-mod.js); 詳細 → full gunsmith
+      add(this.opts.isRange?.() ? '改造（射撃場：全パーツ自由）' : '改造', 'MODDING', () => openQuickMod(this, it, this.opts.isRange?.() && this.mode === 'raid' ? { sandbox: true, onClose: () => this.close(), onChange: () => this.opts.onRangeGear?.() } : {}), { value: `⚙ ${modCount(it)}` });   // quick window (quick-mod.js); 詳細 → full gunsmith
       add('改造（詳細）', 'GUNSMITH', () => this.openGunsmith(it));
       const ammo = this.availableAmmo(d.caliber);
       if (!ammo.length) add('装填', 'LOAD', null, { disabled: true, value: this.mode === 'raid' ? 'リグに弾なし' : '弾薬なし' });

@@ -8,6 +8,7 @@
 // ============================================================
 import { Profile } from '../inventory.js';
 import { toast } from './inventory-ui.js';
+import { openRangeArmory } from './range-armory.js';   // 武器庫: all weapons / all parts
 
 const SAVE_KEY = 'greyzone_profile_v1';      // inventory.js save slot
 const SNAP_KEY = 'greyzone_range_snapshot';
@@ -28,6 +29,7 @@ export function enterRange(game) {
   try { localStorage.setItem(SNAP_KEY, snapshot); } catch (e) { /* */ }
   game.rangeMode = true;
   game.exitRange = () => exitRange(game);
+  game.openRangeArmory = () => openRangeArmory(game);
   savedScav = !!game.scavRun; game.scavRun = false;
   if ((game.world.mapId || 'outskirts') !== 'range') game.loadMap('range');
   game.hideout.hide();
@@ -58,7 +60,7 @@ export function enterRange(game) {
   const ab = document.querySelector('#pause [data-abandon]');
   if (ab) { abandonText = ab.innerHTML; ab.textContent = '射撃場を出る（拠点へ）'; }
   game.input.requestLock();
-  game.hud.toast('射撃場 — 弾薬・装備は消費されない。前方の端末 [F] で無限弾薬・弾種・ドリル、後方の出口 [F] で拠点へ', 'info');
+  game.hud.toast('射撃場 — 弾薬・装備は消費されない。前方の端末 [F] で無限弾薬・弾種・ドリル、左端の「武器庫」で全武器・全パーツを試せる。後方の出口 [F] で拠点へ', 'info');
   return true;
 }
 
@@ -85,6 +87,7 @@ export function exitRange(game) {
   snapshot = null;
   try { localStorage.removeItem(SNAP_KEY); } catch (e) { /* */ }
   game.rangeMode = false;
+  game.openRangeArmory = null;
   game.scavRun = savedScav;
   game.showResumeHint?.(false);
   game.toMenu();
