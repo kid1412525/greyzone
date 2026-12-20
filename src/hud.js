@@ -9,6 +9,7 @@ import { supplyAmmoCount } from './rig-supply.js';
 import { wstats } from './mods.js';
 import { hintHTML } from './settings.js';
 import { SoundHud } from './sound-hud.js';
+import { radialHTML, radialCenterHTML } from './hud-radial.js';   // 弾種 / 医薬品 radial menus
 import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
 
 const MODE = { semi: '単発', auto: '連射', pump: 'ポンプ', bolt: 'ボルト', burst: '点射' };
@@ -59,25 +60,27 @@ export class HUD {
 
   show(v) { this.root.style.display = v ? 'block' : 'none'; if (!v) this.radialHide(); else if (this.el.hint) { this.el.hint.textContent = hintHTML(false); this.hintT = 14; this._hintMode = 1; } }
 
-  // ---- ammo radial (hold R)
+  // ---- ammo / med radial (hold R / hold the med key) — src/hud-radial.js
   radialShow(opts, sel, loaded, kind = 'ammo', key = 'R') {
-    const el = this.el.radial, n = opts.length, R = 118;
     const med = kind === 'med';
-    el.innerHTML = `<div class="h-rad-c"><b>${med ? '医薬品選択' : '弾種選択'}</b><em>マウスで選択 ・ ${key} を離して決定</em></div>` + opts.map((o, i) => {
-      const a = ITEMS[o.id], ang = (i / n) * Math.PI * 2;
-      const x = Math.sin(ang) * R, y = -Math.cos(ang) * R;
-      const body = med
-        ? `<b>${a.short || a.name}</b><span>${(a.desc || '').slice(0, 18)}</span><i>${o.n}${a.uses > 1 ? ' 回分' : ' 個'}</i>`
-        : `<b><i class="h-lv" style="--lv:${tierColor(o.id)}">Lv${ammoLv(o.id)}</i>${a.short || a.name}</b><span>DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen}${a.tag ? ` · ${a.tag}` : ''}</span><i>${o.n} 発${o.id === loaded ? ' · 装填中' : ''}</i>`;
-      const lv = med ? '' : `;--lv:${tierColor(o.id)}`;
-      return `<div class="h-rad-o${o.id === loaded ? ' cur' : ''}" data-i="${i}" style="transform:translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px))${lv}">${body}</div>`;
-    }).join('');
-    el.classList.add('on');
+    this._rad = { opts, med, loaded, ang: 0 };
+    this.el.radial.innerHTML = radialHTML(opts, { med, loaded, key, vh: window.innerHeight });
+    this.el.radial.classList.add('on');
     this.radialSel(sel);
   }
 
   radialSel(i) {
-    for (const o of this.el.radial.querySelectorAll('.h-rad-o')) o.classList.toggle('sel', +o.dataset.i === i);
+    const el = this.el.radial, S = this._rad;
+    let ac = '#f0bf5c';
+    for (const o of el.querySelectorAll('.h-rad-o')) { const on = +o.dataset.i === i; o.classList.toggle('sel', on); if (on) ac = o.style.getPropertyValue('--ac') || ac; }
+    el.style.setProperty('--sac', ac);
+    if (!S) return;
+    const n = S.opts.length || 1, want = (i * 360) / n;
+    S.ang += ((((want - S.ang) % 360) + 540) % 360) - 180;   // shortest turn, so the sector never spins the long way round
+    const sec = el.querySelector('[data-rad-sec]');
+    if (sec) sec.style.transform = `translate(-50%, -50%) rotate(${S.ang}deg)`;
+    const c = el.querySelector('[data-rad-c]');
+    if (c) c.innerHTML = radialCenterHTML(S.opts[i], S);
   }
 
   radialHide() { this.el.radial.classList.remove('on'); }
