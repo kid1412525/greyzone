@@ -5,6 +5,8 @@
 // equipped guns (with skins / attachments), a trophy wall shows
 // unlocked melee weapons, boss trophies and achievement plaques.
 // The camera drifts slowly and eases to a spot per hideout tab.
+// A doorway in the east wall leads to the コレクションルーム (src/collection3d.js):
+// roomCollection(true) flies the camera through the door into the hall ("collection mode").
 // Lifecycle: roomEnter() when the hideout shell is shown,
 // roomLeave() when it hides (raid / range / scav) — the whole
 // scene is disposed so raids pay nothing for it.
@@ -21,6 +23,9 @@ import { ACHIEVEMENTS, TIER, achUnlocked, currentTitle } from './achievements.js
 import { BOSSES } from './bosses.js';
 import { applyRoomSurfaces } from './surfaces.js';   // PBR concrete / floor (medium/high quality)
 import { playerLevel } from './progress.js';
+import { CollectionHall, HALL } from './collection3d.js';   // コレクションルーム (gallery hall behind the east wall)
+import { shelfState, shelfDeposit } from './collection.js';
+import { uiConfirm, toast } from './ui/inventory-ui.js';
 
 const H = 3.6, X0 = -10, X1 = 10, Z0 = -6, Z1 = 6;
 const PI = Math.PI;
@@ -37,8 +42,9 @@ const ANCH = {
   trophy: { p: [5.75, 0, Z0], ry: 0, hit: [7.2, 3.1, 1.4], label: [-1.9, 3.25, 0.3] },
   bench: { p: [X1, 0, -3.2], ry: -PI / 2, hit: [3.6, 2.4, 2.8], label: [0, 2.3, 0.6] },
   intel: { p: [X1, 0, 2.6], ry: -PI / 2, hit: [4.6, 2.6, 2.2], label: [0, 2.5, 0.6] },
+  collection: { p: [X1, 0, HALL.zc], ry: -PI / 2, hit: [1.5, 2.5, 1.0], label: [0, 3.05, 0.3] },   // doorway → コレクションルーム
 };
-const HOT_NAME = { rack: ['武器ラック', 'WEAPON RACK'], trophy: ['戦利品棚', 'TROPHY WALL'] };
+const HOT_NAME = { rack: ['武器ラック', 'WEAPON RACK'], trophy: ['戦利品棚', 'TROPHY WALL'], collection: ['コレクションルーム', 'COLLECTION ROOM'] };
 
 /** Camera spots per hideout tab: position, look target, fov. */
 const SPOTS = {
@@ -51,6 +57,7 @@ const SPOTS = {
   settings: { p: [-5.4, 1.75, -0.2], t: [-10, 1.1, -2.6], fov: 58 },
   result: { p: [0, 1.9, 4.4], t: [0, 1.35, -6], fov: 56 },
   view: { p: [0, 2.4, 4.6], t: [0, 1.1, -3.4], fov: 68 },
+  collection: { p: [8.2, 1.74, HALL.zc], t: [13.5, 1.5, HALL.zc], fov: 62 },   // in front of the doorway (the fly path into the hall passes here)
 };
 
 // ------------------------------------------------------------ helpers
@@ -76,6 +83,7 @@ function boxUV(g, w, h, d, s) {
   }
 }
 const _up = new THREE.Vector3(0, 1, 0);
+const _d0 = new THREE.Vector3(), _d1 = new THREE.Vector3();
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4();
 
 /** Geometry batcher: transformed primitives grouped by material, merged into one mesh per material. */
@@ -152,6 +160,8 @@ class Room {
     this.sig = ''; this.sigT = 0;
     this.genLv = 0; this.flT = 0; this.flV = 1;
     this.tab = 'overview'; this.view = false; this.hover = null;
+    this.coll = false; this.collStop = 0; this.collHover = null; this.panelId = null; this.fly = null;   // collection mode (コレクションルーム)
+    this.lib = { Kit, cvs, rng, FONT };   // shared with src/collection3d.js
     this.yaw = 0; this.yawWant = 0; this.drag = null;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x050605);
@@ -170,6 +180,23 @@ class Room {
     this.buildLights();
     this.buildHotspots();
     this.rebuild();
+    this.hall = new CollectionHall(this);   // gallery hall behind the east wall (src/collection3d.js)
+    try { this.hall.build(); } catch (e) { console.error('[hideout3d] collection hall', e); }
+    this.precompile();
+  }
+
+  /** Compile the hall's shader variants in the background (parallel compile) so entering it doesn't stall. */
+  precompile() {
+    const R = this.R;
+    if (!R?.compileAsync || !R.extensions?.has?.('KHR_parallel_shader_compile')) return;
+    const prev = R.getRenderTarget();
+    try {
+      if (!this.pcRT) this.pcRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });   // same variant as the DOF colour pass
+      R.setRenderTarget(this.pcRT);
+      R.compileAsync(this.scene, this.cam)?.catch?.(() => {});
+      R.setRenderTarget(null);
+      R.compileAsync(this.scene, this.cam)?.catch?.(() => {});
+    } catch (e) { /* best effort */ } finally { R.setRenderTarget(prev); }
   }
 
   get profile() { return this.game.profile; }
@@ -241,6 +268,14 @@ class Room {
         c.globalCompositeOperation = 'destination-out';
         for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(0,0,0,${r() * 0.8})`; c.fillRect(r() * w, r() * h, 2 + r() * 4, 2 + r() * 3); }
       })),
+      collSign: this.tex(cvs(512, 128, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1813'); g.addColorStop(1, '#0c0b09');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#c8a050'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = '#f2e6c4'; c.font = `900 50px ${FONT}`; c.fillText('コレクションルーム', w / 2, 52);
+        c.fillStyle = '#d9a441'; c.font = '700 20px monospace'; c.fillText('COLLECTION ROOM  ▶', w / 2, 100);
+      })),
       exit: this.tex(cvs(256, 96, (c, w, h) => { c.fillStyle = '#0d3a1c'; c.fillRect(0, 0, w, h); c.fillStyle = '#7dffa4'; c.font = `bold 44px ${FONT}`; c.textBaseline = 'middle'; c.fillText('出口', 18, h / 2); c.font = 'bold 34px monospace'; c.fillText('EXIT', 140, h / 2 + 2); })),
     };
     this.T = T;
@@ -296,6 +331,7 @@ class Room {
       scrEcg: basic({ map: T.scrEcg }),
       sweep: basic({ color: new THREE.Color(0x60ff9a).multiplyScalar(1.6), transparent: true, opacity: 0.8, depthWrite: false }),
       exit: basic({ map: T.exit }),
+      collSign: basic({ map: T.collSign, color: new THREE.Color(0xffffff).multiplyScalar(0.9) }),
     };
     this.screens = [this.M.scrMap, this.M.scrData, this.M.scrChart, this.M.scrEcg, this.M.sweep];
     applyRoomSurfaces(this.M, this.game.quality);   // src/surfaces.js (low keeps the canvas look)
@@ -310,15 +346,25 @@ class Room {
     K.box(M.conc, W, H, 0.3, 0, H / 2, Z0 - 0.15);
     K.box(M.conc, W, H, 0.3, 0, H / 2, Z1 + 0.15);
     K.box(M.conc, 0.3, H, D, X0 - 0.15, H / 2, 0);
-    K.box(M.conc, 0.3, H, D, X1 + 0.15, H / 2, 0);
+    const [dz0, dz1] = HALL.door, dh = HALL.doorH, dzc = (dz0 + dz1) / 2;   // east wall: doorway into the collection room
+    K.box(M.conc, 0.3, H, dz0 - Z0, X1 + 0.15, H / 2, (Z0 + dz0) / 2);
+    K.box(M.conc, 0.3, H, Z1 - dz1, X1 + 0.15, H / 2, (dz1 + Z1) / 2);
+    K.box(M.conc, 0.3, H - dh, dz1 - dz0, X1 + 0.15, (dh + H) / 2, dzc);
     // painted lower band + amber pin-stripe
     K.box(M.paint, W, 1.15, 0.02, 0, 0.575, Z0 + 0.01); K.box(M.yellow, W, 0.04, 0.025, 0, 1.17, Z0 + 0.012);
     K.box(M.paint, W, 1.15, 0.02, 0, 0.575, Z1 - 0.01); K.box(M.yellow, W, 0.04, 0.025, 0, 1.17, Z1 - 0.012);
     K.box(M.paint, 0.02, 1.15, D, X0 + 0.01, 0.575, 0); K.box(M.yellow, 0.025, 0.04, D, X0 + 0.012, 1.17, 0);
-    K.box(M.paint, 0.02, 1.15, D, X1 - 0.01, 0.575, 0); K.box(M.yellow, 0.025, 0.04, D, X1 - 0.012, 1.17, 0);
+    for (const [a, b] of [[Z0, dz0], [dz1, Z1]]) { K.box(M.paint, 0.02, 1.15, b - a, X1 - 0.01, 0.575, (a + b) / 2); K.box(M.yellow, 0.025, 0.04, b - a, X1 - 0.012, 1.17, (a + b) / 2); }
     // pilasters between zones
     for (const x of [-4.3, 1.85]) K.box(M.concD, 0.36, H, 0.24, x, H / 2, Z0 + 0.12);
-    for (const z of [-0.25]) { K.box(M.concD, 0.24, H, 0.36, X0 + 0.12, H / 2, z); K.box(M.concD, 0.24, H, 0.36, X1 - 0.12, H / 2, z); }
+    for (const z of [-0.25]) K.box(M.concD, 0.24, H, 0.36, X0 + 0.12, H / 2, z);
+    // collection-room doorway: deep concrete jambs + lintel, brass trim, lit name plate
+    for (const z of [dz0 - 0.05, dz1 + 0.05]) K.box(M.concD, 0.22, H, 0.1, X1 - 0.11, H / 2, z);
+    K.box(M.concD, 0.22, H - dh, dz1 - dz0, X1 - 0.11, (dh + H) / 2, dzc);
+    for (const z of [dz0, dz1]) K.box(M.brass, 0.03, dh, 0.03, X1 - 0.225, dh / 2, z);
+    K.box(M.brass, 0.03, 0.03, dz1 - dz0 + 0.03, X1 - 0.225, dh, dzc);
+    K.box(M.black, 0.03, 0.34, 1.22, X1 - 0.235, dh + 0.33, dzc);
+    K.plane(M.collSign, 1.16, 0.29, X1 - 0.252, dh + 0.33, dzc, -PI / 2);
     // ceiling beams + pipes + duct
     for (const z of [-4.6, -1.6, 1.4, 4.4]) { K.box(M.steelD, W, 0.26, 0.2, 0, H - 0.13, z); K.box(M.steelD, W, 0.03, 0.34, 0, H - 0.27, z); }
     K.cyl(M.steel, 0.07, D, X0 + 1.1, H - 0.35, 0, { axis: 'z' });
@@ -972,6 +1018,7 @@ class Room {
   // ---------------------------------------------------------- per frame
   focus(tab) {
     this.tab = tab;
+    if (this.coll) { this.setColl(false); return; }   // a hideout tab was picked while in the collection room
     const s = SPOTS[this.view ? 'view' : tab] || SPOTS.overview;
     this.want.p.set(...s.p); this.want.t.set(...s.t); this.want.fov = s.fov;
   }
@@ -999,18 +1046,40 @@ class Room {
     const pw = lv ? 0.7 + 0.3 * Math.min(1, k + 0.3) : 0.03;
     for (const m of this.screens) m.color.setScalar(pw);
     this.accent.intensity = (this.lv?.intel || 0) && lv ? 2.2 + Math.sin(this.t * 3) * 0.3 : 0;
+    this.hall?.setPower(k);
   }
 
   updateCamera(dt) {
     const c = this.cur, w = this.want;
-    const a = 1 - Math.exp(-dt * 1.5);
-    c.p.lerp(w.p, a); c.t.lerp(w.t, a); c.fov += (w.fov - c.fov) * a;
+    if (this.fly) {   // scripted path (through the collection-room doorway)
+      const f = this.fly;
+      f.u = Math.min(1, f.u + dt / f.dur);
+      const e = f.u < 0.5 ? 4 * f.u * f.u * f.u : 1 - Math.pow(-2 * f.u + 2, 3) / 2;
+      f.pc.getPoint(e, c.p); f.tc.getPoint(e, c.t); c.fov = f.f0 + (f.f1 - f.f0) * e;
+      if (f.u >= 1) this.fly = null;
+    } else if (this.coll) {
+      // ease the position, and the view direction by angle (collection stops can face opposite walls)
+      const a = 1 - Math.exp(-dt * 2.4);
+      _d0.subVectors(c.t, c.p); _d1.subVectors(w.t, w.p);
+      const y0 = Math.atan2(_d0.x, -_d0.z), y1 = Math.atan2(_d1.x, -_d1.z);
+      const p0 = Math.atan2(_d0.y, Math.hypot(_d0.x, _d0.z)), p1 = Math.atan2(_d1.y, Math.hypot(_d1.x, _d1.z));
+      const l0 = _d0.length(), l1 = _d1.length();
+      const dy = (((y1 - y0 + PI) % (2 * PI)) + 2 * PI) % (2 * PI) - PI;
+      const yaw = y0 + dy * a, pit = p0 + (p1 - p0) * a, len = l0 + (l1 - l0) * a;
+      c.p.lerp(w.p, a);
+      c.t.set(c.p.x + Math.sin(yaw) * Math.cos(pit) * len, c.p.y + Math.sin(pit) * len, c.p.z - Math.cos(yaw) * Math.cos(pit) * len);
+      c.fov += (w.fov - c.fov) * a;
+    } else {
+      const a = 1 - Math.exp(-dt * 1.5);
+      c.p.lerp(w.p, a); c.t.lerp(w.t, a); c.fov += (w.fov - c.fov) * a;
+    }
     const t = this.t;
     const cam = this.cam;
-    cam.position.set(c.p.x + Math.sin(t * 0.13) * 0.32, c.p.y + Math.sin(t * 0.09 + 1) * 0.1, c.p.z + Math.cos(t * 0.11) * 0.22);
+    const dk = this.coll || this.fly ? 0.18 : 1;   // calmer drift inside the collection room / doorway
+    cam.position.set(c.p.x + Math.sin(t * 0.13) * 0.32 * dk, c.p.y + Math.sin(t * 0.09 + 1) * 0.1 * dk, c.p.z + Math.cos(t * 0.11) * 0.22 * dk);
     // view mode: drag to look around (yaw about the camera)
     this.yaw += (this.yawWant - this.yaw) * (1 - Math.exp(-dt * 6));
-    _v.set(c.t.x + Math.sin(t * 0.07) * 0.25 - c.p.x, c.t.y + Math.sin(t * 0.05) * 0.08, c.t.z - c.p.z).applyAxisAngle(_up, this.yaw);
+    _v.set(c.t.x + Math.sin(t * 0.07) * 0.25 * dk - c.p.x, c.t.y + Math.sin(t * 0.05) * 0.08 * dk, c.t.z - c.p.z).applyAxisAngle(_up, this.yaw);
     cam.lookAt(c.p.x + _v.x, _v.y, c.p.z + _v.z);
     const asp = innerWidth / Math.max(1, innerHeight);
     if (Math.abs(cam.fov - c.fov) > 0.01 || Math.abs(cam.aspect - asp) > 1e-3) { cam.fov = c.fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
@@ -1024,12 +1093,21 @@ class Room {
       this.sigT = 0.7;
       const s = this.signature();
       if (s !== this.sig) this.rebuild();
+      if (this.hall && this.hall.signature() !== this.hall.sig) {   // deposits / new knives / new items
+        try { this.hall.build(); this.precompile(); } catch (e) { console.error('[hideout3d] collection hall', e); }
+        if (this.coll) { this.renderPanel(); this.collUI(); }
+      }
     }
     if (now - this.lastR < 1000 / this.fps - 2) return false;
     this.lastR = now;
     const step = Math.min(this.acc, 0.25); this.acc = 0;
     this.t += step;
     for (const f of this.anims) f(this.t, step);
+    this.hall?.frame(this.t, step);
+    // longer fog inside the collection hall (its far wall is ~10 m away)
+    const inHall = this.coll || (this.fly && this.cur.p.x > 8);
+    const fg = this.scene.fog, fk = Math.min(1, step * 2.5);
+    fg.near += ((inHall ? 14 : 10) - fg.near) * fk; fg.far += ((inHall ? 36 : 26) - fg.far) * fk;
     this.emergRot.rotation.y = this.t * 5;
     this.updateLights(step);
     this.updateCamera(step);
@@ -1056,10 +1134,11 @@ class Room {
       const sig = { signal: this.ac.signal };
       root.addEventListener('click', (e) => this.onClick(e), sig);
       root.addEventListener('pointermove', (e) => this.onMove(e), sig);
-      root.addEventListener('pointerdown', (e) => { if (this.view && e.button === 0 && this.overRoom(e)) this.drag = { x: e.clientX, y0: this.yawWant, moved: 0 }; }, sig);
+      root.addEventListener('pointerdown', (e) => { if ((this.view || this.coll) && e.button === 0 && this.overRoom(e)) this.drag = { x: e.clientX, y0: this.yawWant, moved: 0 }; }, sig);
       window.addEventListener('pointerup', () => { if (this.drag) setTimeout(() => { this.drag = null; }, 0); }, sig);
-      window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.view) { this.setView(false); e.stopPropagation(); } }, { ...sig, capture: true });
+      window.addEventListener('keydown', (e) => this.onKey(e), { ...sig, capture: true });
     }
+    if (this.coll) this.setColl(false);   // shell re-rendered while in the collection room
     document.body.classList.add('h3d-on');
     document.body.classList.toggle('h3d-lo', this.lo);
     const hd = root.querySelector('.gz-hideout');
@@ -1078,6 +1157,20 @@ class Room {
         + '<div class="h3d-hint">ドラッグで見回す · 施設をクリックで詳細 · <kbd>Esc</kbd> で戻る<em>DRAG TO LOOK · CLICK A FACILITY · ESC TO RETURN</em></div>';
       hd.appendChild(L);
     }
+    let U = L.querySelector('.h3d-coll-ui');
+    if (!U) {   // collection-mode overlay (header, section nav, hover tooltip, deposit panel)
+      U = document.createElement('div'); U.className = 'h3d-coll-ui';
+      U.innerHTML = `<div class="h3d-coll-bar">
+          <button class="h3d-coll-back" type="button" data-h3d-coll="back"><b>◀ 戻る</b><em>BACK · ESC</em></button>
+          <div class="h3d-coll-title"><b>コレクションルーム</b><em>COLLECTION ROOM</em></div>
+          <div class="h3d-coll-sum" data-h3d-coll-sum></div>
+        </div>
+        <div class="h3d-coll-nav"><button type="button" data-h3d-coll="prev" title="前へ (A / ←)">◀</button><div class="h3d-coll-sec" data-h3d-coll-sec></div><button type="button" data-h3d-coll="next" title="次へ (D / →)">▶</button></div>
+        <div class="h3d-coll-tip" data-h3d-coll-tip></div>
+        <div data-h3d-coll-panel></div>`;
+      L.appendChild(U);
+    }
+    this.collEl = U;
     this.labels = L;
     this.labelText();
     this.setView(false);
@@ -1100,16 +1193,26 @@ class Room {
     if (!this.labels) return;
     const w = innerWidth, h = innerHeight;
     for (const m of this.hot) {
-      const el = this.labels.querySelector(`[data-h3d-lab="${m.userData.hot}"]`); if (!el) continue;
+      const id = m.userData.hot;
+      const el = this.labels.querySelector(`[data-h3d-lab="${id}"]`); if (!el) continue;
       _v.copy(m.userData.labelPos).project(this.cam);
       const vis = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1;
-      el.style.display = vis ? '' : 'none';
+      // the collection-room doorway stays reachable in view mode: when off screen its label sits on the screen edge (clickable)
+      const pin = !vis && this.view && id === 'collection';
+      el.classList.toggle('h3d-lab-pin', pin);
+      el.style.display = vis || pin ? '' : 'none';
       if (vis) el.style.transform = `translate(${((_v.x + 1) / 2 * w).toFixed(0)}px, ${((1 - _v.y) / 2 * h).toFixed(0)}px) translate(-50%, -100%)`;
-      el.classList.toggle('h3d-lab-hot', this.hover === m.userData.hot);
+      else if (pin) {
+        const sx = _v.z > 1 ? -_v.x : _v.x, right = sx >= 0;
+        el.dataset.pin = right ? 'r' : 'l';
+        el.style.transform = `translate(${right ? w - 24 : 24}px, ${(h * 0.5).toFixed(0)}px) translate(${right ? '-100%' : '0'}, -50%)`;
+      }
+      el.classList.toggle('h3d-lab-hot', this.hover === id);
     }
   }
 
   setView(on) {
+    if (on && this.coll) this.setColl(false);
     this.view = !!on;
     if (!this.view) this.yawWant = 0;
     document.body.classList.toggle('h3d-view', this.view);
@@ -1121,7 +1224,8 @@ class Room {
 
   /** Pointer is over the room (view mode, or an empty gap of the hideout layout). */
   overRoom(e) {
-    if (this.view) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap');
+    if (this.coll) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap, .h3d-cp, .h3d-coll-bar, .h3d-coll-nav, .h3d-lab');
+    if (this.view) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap, .h3d-lab');
     const t = e.target;
     return t?.classList && (t.classList.contains('gz-hd-body') || t.classList.contains('gz-hideout'));
   }
@@ -1138,8 +1242,9 @@ class Room {
       const dx = e.clientX - this.drag.x;
       this.drag.moved = Math.max(this.drag.moved, Math.abs(dx));
       this.yawWant = clamp(this.drag.y0 + dx * 0.0035, -1.15, 1.15);
-      if (this.drag.moved > 4) return;
+      if (this.drag.moved > 4) { if (this.coll) this.collPick(null, e); return; }
     }
+    if (this.coll) { this.collPick(this.overRoom(e) && !this.fly ? this.pickColl(e) : null, e); return; }
     const hd = this.hideout?.root.querySelector('.gz-hideout');
     const id = this.overRoom(e) ? this.pick(e) : null;
     if (id !== this.hover) {
@@ -1153,6 +1258,24 @@ class Room {
 
   onClick(e) {
     if (e.target.closest?.('[data-h3d-view]')) { this.hideout?.sfx?.('uiClick'); this.setView(!this.view); return; }
+    const act = e.target.closest?.('[data-h3d-coll]')?.dataset.h3dColl;
+    if (act) {
+      if (act !== 'deposit') this.hideout?.sfx?.('uiClick');
+      if (act === 'back') this.setColl(false);
+      else if (act === 'prev' || act === 'next') this.collGo(this.collStop + (act === 'next' ? 1 : -1));
+      else if (act === 'close') this.closePanel();
+      else if (act === 'deposit') this.deposit();
+      return;
+    }
+    if (e.target.closest?.('.h3d-lab-pin[data-h3d-lab="collection"]')) { this.openHot('collection'); return; }
+    if (this.coll) {
+      if (!this.overRoom(e) || (this.drag && this.drag.moved > 4) || this.fly) return;
+      const pk = this.pickColl(e), u = pk?.userData;
+      if (u?.kind === 'slot') { this.hideout?.sfx?.('uiClick'); this.openPanel(u.id); }
+      else if (u?.kind === 'knife') { this.hideout?.sfx?.('uiClick'); this.closePanel(true); this.camTo(this.hall.closeup('knife', u.id)); }
+      else if (this.panelId) this.closePanel();
+      return;
+    }
     if (!this.overRoom(e) || (this.drag && this.drag.moved > 4)) return;
     const id = this.pick(e);
     if (!id) return;
@@ -1166,6 +1289,7 @@ class Room {
     this.hideout.root.querySelector('.gz-hideout')?.classList.remove('h3d-pointer');
     this.labels?.classList.remove('h3d-labels-hover');
     if (this.view) this.setView(false);
+    if (id === 'collection') { H0.setTab('record'); this.setColl(true); return; }   // コレクションルーム lives under the 記録 tab
     const tab = id === 'rack' ? 'loadout' : id === 'trophy' ? 'record' : 'base';
     H0.setTab(tab);
     if (tab === 'base') {
@@ -1174,22 +1298,180 @@ class Room {
     }
   }
 
+  // ---------------------------------------------------------- collection mode (コレクションルーム)
+  onKey(e) {
+    if (document.querySelector('.gz-modal-wrap')) return;   // a confirm dialog handles its own keys
+    if (this.coll) {
+      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); if (this.panelId) this.closePanel(); else this.setColl(false); return; }
+      if (e.target?.closest?.('input, textarea, select') || e.repeat) return;
+      const d = e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : 0;
+      if (d) { e.preventDefault(); e.stopPropagation(); this.hideout?.sfx?.('uiHover'); this.collGo(this.collStop + d); }
+      return;
+    }
+    if (e.code === 'Escape' && this.view) { this.setView(false); e.stopPropagation(); }
+  }
+
+  /** Fly the camera along waypoints (Catmull-Rom through the doorway so it never cuts through a wall). */
+  flyPath(pts, tgts, fov) {
+    const c = this.cur, V = (a) => new THREE.Vector3(...a);
+    const P = [c.p.clone(), ...pts.map(V)], T = [c.t.clone(), ...tgts.map(V)];
+    const pc = new THREE.CatmullRomCurve3(P, false, 'centripetal'), tc = new THREE.CatmullRomCurve3(T, false, 'centripetal');
+    this.fly = { pc, tc, u: 0, dur: clamp(pc.getLength() / 4.6, 0.9, 2.8), f0: c.fov, f1: fov };
+    this.want.p.copy(P[P.length - 1]); this.want.t.copy(T[T.length - 1]); this.want.fov = fov;
+    this.yawWant = 0;
+  }
+  camTo(s) {
+    if (!s) return;
+    this.want.p.set(...s.p); this.want.t.set(...s.t); this.want.fov = s.fov; this.yawWant = 0;
+    if (this.collHover) this.collPick(null);   // the view moves away from the hovered display: drop its tooltip
+  }
+
+  /** Enter / leave the collection room. on: camera flies through the doorway, the hideout panels fade out. */
+  setColl(on) {
+    on = !!on;
+    const H0 = this.hideout;
+    if (on === this.coll) { if (on) this.collUI(); return; }
+    if (on && (!H0 || H0.mode !== 'menu' || !this.hall)) return;
+    if (on && this.view) { this.view = false; document.body.classList.remove('h3d-view'); this.yawWant = 0; }
+    this.coll = on;
+    document.body.classList.toggle('h3d-coll', on);
+    this.panelId = null; this.renderPanel(); this.collPick(null);
+    this.hover = null; this.labels?.classList.remove('h3d-labels-hover'); H0?.root.querySelector('.gz-hideout')?.classList.remove('h3d-pointer');
+    if (on) {
+      if (this.hall.signature() !== this.hall.sig) { try { this.hall.build(); } catch (e) { console.error('[hideout3d] collection hall', e); } }
+      this.collStop = 0; this.collDirty = false;
+      const s = this.hall.stops[0], O = SPOTS.collection, zc = HALL.zc;
+      if (this.cur.p.x > X1 - 0.3) this.flyPath([s.p], [s.t], s.fov);
+      else this.flyPath([O.p, [X1 - 0.3, 1.76, zc], s.p], [O.t, [HALL.x0 + 5, 1.45, zc], s.t], s.fov);
+      this.collUI();
+    } else {
+      const s = SPOTS[this.tab] || SPOTS.overview, zc = HALL.zc;
+      if (this.cur.p.x > X1 - 0.8) this.flyPath([[HALL.x0 + 0.5, 1.74, zc], [X1 - 1.6, 1.76, zc], s.p], [[HALL.x0 - 5, 1.5, zc], [2.5, 1.45, zc - 0.5], s.t], s.fov);
+      else { this.fly = null; this.focus(this.tab); }
+      if (this.collDirty && H0?.mode === 'menu' && H0.tab === 'record') { this.collDirty = false; try { H0.setTab('record', true); } catch (e) { console.error(e); } }   // refresh compendium numbers under the panels
+    }
+  }
+
+  /** Overlay: totals + current section. */
+  collUI() {
+    const U = this.collEl; if (!U || !this.hall) return;
+    const s = this.hall.summary(), st = this.hall.stops, n = st.length;
+    const sum = U.querySelector('[data-h3d-coll-sum]');
+    if (sum) {
+      const bar = Array.from({ length: Math.min(30, s.maxLevels) }, (_, i) => `<i class="${i < Math.round(s.levels / Math.max(1, s.maxLevels) * Math.min(30, s.maxLevels)) ? 'on' : ''}"></i>`).join('');
+      sum.innerHTML = `<div><span>展示 DISPLAYED</span><b>${s.shown}<small>/${s.total}</small></b></div>
+        <div><span>合計Lv LEVELS</span><b>${s.levels}<small>/${s.maxLevels}</small></b><div class="h3d-coll-lvbar">${bar}</div></div>
+        <div><span>近接武器 KNIVES</span><b>${s.knives}<small>/${s.knivesTotal}</small></b></div>`;
+    }
+    const sec = U.querySelector('[data-h3d-coll-sec]'), cur = st[this.collStop];
+    if (sec && cur) sec.innerHTML = `<b>${cur.jp}</b><em>${this.collStop + 1} / ${n} · <kbd>A</kbd> <kbd>D</kbd> で移動 · <kbd>Esc</kbd> 戻る</em>`;
+  }
+
+  /** Go to camera stop i (wraps around the hall). */
+  collGo(i) {
+    const n = this.hall?.stops.length || 0; if (!n || !this.coll) return;
+    this.collStop = ((i % n) + n) % n;
+    this.panelId = null; this.renderPanel();
+    this.camTo(this.hall.stops[this.collStop]);
+    this.collUI();
+  }
+
+  /** Deposit panel for a display slot (click a slot; phase 2 can call this from an interaction key too). */
+  openPanel(id) {
+    if (!this.coll || !this.hall?.slots.has(id)) return;
+    this.panelId = id;
+    this.collStop = this.hall.stopOf(id);
+    this.collPick(null);   // the panel replaces the hover tooltip
+    this.camTo(this.hall.closeup('slot', id, true));
+    this.renderPanel(); this.collUI();
+  }
+  renderPanel() {
+    const host = this.collEl?.querySelector('[data-h3d-coll-panel]'); if (!host) return;
+    host.innerHTML = this.panelId && this.hall ? this.hall.panelHTML(this.panelId) : '';
+  }
+  closePanel(keepCam = false) {
+    if (!this.panelId) return;
+    this.panelId = null; this.renderPanel();
+    if (!keepCam) this.collGo(this.collStop);
+  }
+
+  /** 飾る: confirm (irreversible), consume from the stash via collection.js, save, rebuild the hall, celebrate. */
+  async deposit() {
+    const id = this.panelId, P = this.profile, H0 = this.hideout;
+    if (!id || !P || this.busy || !this.hall) return;
+    const st = shelfState(P, id), plan = this.hall.depositPlan(st);
+    if (!plan.n) { toast(plan.why || '飾れない', 'warn'); return; }
+    this.busy = true;
+    let ok = false;
+    try { ok = await uiConfirm(`倉庫から ${plan.n}個を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: `飾る（${plan.n}個使う）`, sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${plan.n >= st.toNext ? `Lv${st.lv + 1}` : `あと ${st.toNext - plan.n}個で Lv${st.lv + 1}`}` }); } finally { this.busy = false; }
+    if (!ok || this.dead || !this.coll || this.panelId !== id) return;
+    const r = shelfDeposit(P, id);
+    if (!r.ok) { toast(r.reason || '飾れなかった', 'warn'); this.renderPanel(); return; }
+    this.collDirty = true;
+    try { H0?.onInvChange?.(); } catch (e) { console.error(e); }       // saves the profile + header numbers
+    try { H0?.refreshInventories?.(); } catch (e) { console.error(e); }
+    try { this.hall.build(); } catch (e) { console.error('[hideout3d] collection hall', e); }
+    this.hall.levelUpFx(id);
+    const name = ITEMS[id]?.name || id;
+    if (r.lvUp) {
+      H0?.audio?.sfx?.('achievement', { volume: 0.8 });
+      const fl = document.createElement('div'); fl.className = 'h3d-coll-flash'; this.collEl?.appendChild(fl); setTimeout(() => fl.remove(), 1100);
+      const b = document.createElement('div'); b.className = 'h3d-coll-lvup';
+      b.innerHTML = `${'★'.repeat(r.lv)} 展示 Lv${r.lv}<em>${r.lv >= 3 ? '豪華展示 — MAX' : 'DISPLAY LEVEL UP'}</em>`;
+      this.collEl?.appendChild(b); setTimeout(() => b.remove(), 2300);
+    } else H0?.sfx?.('buy');
+    if (!r.lvUp) toast(`「${name}」を ${r.added}個 飾った（Lvアップまで残り ${shelfState(P, id).toNext}個）`, 'good');   // level-ups get the banner instead
+    this.camTo(this.hall.closeup('slot', id, true));   // the item sits higher on a better plinth
+    this.renderPanel(); this.collUI();
+  }
+
+  pickColl(e) {
+    if (!this.hall?.picks.length) return null;
+    const v = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    this.ray.setFromCamera(v, this.cam);
+    return this.ray.intersectObjects(this.hall.picks, false)[0]?.object || null;
+  }
+  /** Hover: highlight box + tooltip at the cursor. */
+  collPick(pk, e) {
+    const tip = this.collEl?.querySelector('[data-h3d-coll-tip]');
+    if (pk !== this.collHover) {
+      this.collHover = pk;
+      this.hall?.highlight(pk);
+      this.hideout?.root.querySelector('.gz-hideout')?.classList.toggle('h3d-pointer', !!pk);
+      if (tip) { tip.innerHTML = pk ? this.hall.tipHTML(pk) : ''; tip.classList.toggle('on', !!pk); }
+    }
+    if (pk && tip && e) {
+      const w = tip.offsetWidth || 240, h = tip.offsetHeight || 90;
+      const x = e.clientX + 18 + w > innerWidth - 8 ? e.clientX - 18 - w : e.clientX + 18;
+      const y = clamp(e.clientY + 16, 8, innerHeight - h - 8);
+      tip.style.transform = `translate(${x}px, ${y}px)`;
+    }
+  }
+
   stats() {
     let tris = 0, meshes = 0, geos = new Set();
     this.scene.traverse((o) => { if (o.isMesh && o.visible) { meshes++; geos.add(o.geometry); const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-    return { renders: this.renders, calls: this.calls, builds: this.builds, meshes, geometries: geos.size, tris: Math.round(tris), lights: this.lamps.length + 4, tab: this.tab, view: this.view, gen: this.genLv, fps: this.fps };
+    // meshes inside the current view frustum ≈ draw calls of the colour pass (R.info only sees the last DOF pass)
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
+    let drawn = 0;
+    this.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material?.visible !== false && (!o.frustumCulled || fr.intersectsObject(o))) drawn++; });
+    return { renders: this.renders, calls: this.calls, drawn, builds: this.builds, meshes, geometries: geos.size, tris: Math.round(tris), lights: this.lamps.length + 4 + (this.hall?.lights.length || 0), tab: this.tab, view: this.view, coll: this.coll, collStop: this.collStop, gen: this.genLv, fps: this.fps, fly: !!this.fly, cam: this.cur.p.toArray().map((v) => +v.toFixed(2)), ...(this.hall ? this.hall.stats() : {}) };
   }
 
   dispose() {
     this.ac?.abort(); this.ac = null;
+    this.dead = true;
+    try { this.hall?.dispose(); } catch (e) { console.error('[hideout3d] collection hall', e); }
+    this.hall = null;
     this.clearDyn();
     disposeTree(this.scene);
     for (const m of this.mats) m.dispose();
     for (const t of this.texs) t.dispose();
     this.spot.shadow?.map?.dispose();
+    this.pcRT?.dispose(); this.pcRT = null;
     this.scene.clear();
     this.mats = []; this.texs = [];
-    document.body.classList.remove('h3d-on', 'h3d-view', 'h3d-lo');
+    document.body.classList.remove('h3d-on', 'h3d-view', 'h3d-lo', 'h3d-coll');
     this.labels?.remove(); this.labels = null;
     this.hideout?.root.querySelector('[data-h3d-view]')?.remove();
     this.hideout = null;
@@ -1233,6 +1515,16 @@ export function roomFrame(game, dt) {
   }
   try { return room.frame(dt); } catch (e) { console.error('[hideout3d]', e); roomLeave(); return false; }
 }
+
+/** コレクションルーム: true → the camera flies through the east-wall doorway into the gallery hall (hideout panels fade out);
+ *  false → back to the current tab's spot. Called by the 記録 tab button and the room's doorway hotspot. Returns the new state. */
+export function roomCollection(on = true) {
+  if (!room) return false;
+  try { room.setColl(on); } catch (e) { console.error('[hideout3d]', e); }
+  return room.coll;
+}
+/** Is the collection room open? */
+export function roomCollectionOn() { return !!room?.coll; }
 
 /** Debug / test info. */
 export function roomInfo() { return { active: !!room, ...counters, ...(room ? room.stats() : {}) }; }

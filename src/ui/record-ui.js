@@ -80,7 +80,7 @@ function collectionHTML(p) {
     <section class="gz-rc-sec gz-rc-collhero">
       <div class="gz-rc-big"><b>${pct(C.pct)}</b><span>アイテム図鑑<em>${C.got} / ${C.total}</em></span></div>
       <div class="gz-rc-herobar">${bar(C.pct, 'linear-gradient(90deg,#d9a441,#f0bf5c)')}<div class="gz-rc-rars">${rar}</div></div>
-      <button class="gz-btn gz-btn-primary gz-rc-shelf" data-rec-coll>コレクション棚を見る<em>VIEW SHELVES</em></button>
+      <button class="gz-btn gz-btn-primary gz-rc-shelf" data-rec-coll>コレクションルームへ<em>COLLECTION ROOM</em></button>
     </section>
     <section class="gz-rc-sec"><h4>カテゴリ別<em>BY CATEGORY</em></h4><div class="gz-rc-cats">${cats}</div></section>
     <section class="gz-rc-sec"><h4>ボス討伐<em>BOSS LEDGER</em><span class="gz-rc-bts">${tiers}</span></h4>${bossTableHTML(p)}</section>`;
@@ -130,7 +130,7 @@ export function mountRecord(body, hideout) {
     }
     if (e.target.closest('[data-rec-coll]')) {
       hideout.sfx?.('uiClick');
-      if (typeof H3D.roomCollection === 'function') H3D.roomCollection(true); else toast('コレクション棚は準備中', 'info');
+      if (!H3D.roomCollection?.(true)) toast('コレクションルームは部屋の 3D 表示がオフのときは使えない（設定）', 'info');
     }
   });
 }
