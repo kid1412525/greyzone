@@ -77,6 +77,8 @@ function panelHTML(game) {
       <div class="gz-seg" data-touch-seg>${[['auto', '自動', 'AUTO'], ['on', 'オン', 'ON'], ['off', 'オフ', 'OFF']].map(([v, jp, en]) =>
         `<button class="${(prefs.touchMode || 'auto') === v ? 'gz-active' : ''}" data-touch-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div></div>
     ${slider('touchSens', 'タッチ視点感度', 'TOUCH LOOK SENSITIVITY')}
+    <div class="gz-set-row"><label><b>ボタン配置</b><em>BUTTON LAYOUT</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ボタンの位置・大きさ・表示とボタンの濃さを変える${touchMode ? '' : '（タッチ操作オンの時だけ）'}</small></label>
+      <div class="gz-seg"><button data-touch-edit${touchMode ? '' : ' disabled'}>配置を編集<em>EDIT LAYOUT</em></button></div><output></output></div>
     <div class="gz-xs-sec">グラフィック詳細<em>GRAPHICS</em><span>「自動」は上の画質プリセットに従う</span></div>
     ${gfxRows(game)}
     <div class="gz-xs-sec">照準・視点<em>AIM & VIEW</em></div>
@@ -228,6 +230,7 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
       resetBinds(); render(); toast('キー設定を初期化した', 'info');
       return;
     }
+    if (e.target.closest('[data-touch-edit]')) { sfx('uiClick'); import('./touch-layout.js').then((m) => m.openEditor()); return; }
     const tm = e.target.closest('[data-touch-val]');
     if (tm) {
       const v = tm.dataset.touchVal;

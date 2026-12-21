@@ -11,6 +11,7 @@
 import './touch.css';
 import { BIND } from '../input.js';
 import { bindKey } from '../settings.js';
+import { registerButtons, applyPos, applyOpacity, resolve, openEditor } from './touch-layout.js';
 import { touchLookSens, touchSize, toggleFullscreen, canFullscreen } from '../touch-mode.js';
 
 const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
@@ -82,6 +83,7 @@ export function installTouchControls(game) {
   const BTN = [
     // 右側 (親指): 射撃を中心に
     { id: 'fire', label: '射撃', cls: 'gz-t-fire', pos: 'r:16;b:22;s:104', kind: 'look', code: () => 'Mouse0' },
+    { id: 'fireL', label: '射撃(左)', cls: 'gz-t-fire', pos: 'l:120;b:244;s:84', kind: 'look', code: () => 'Mouse0' },   // 左手で撃つ用 (編集で非表示にできる)
     { id: 'ads', label: '照準', pos: 'r:132;b:34;s:68', kind: 'fn', fn: () => setAds(!adsOn) },
     { id: 'reload', label: 'リロード', cls: 'gz-t-sm', pos: 'r:136;b:116;s:60', kind: 'look', code: () => code0('reload') },
     { id: 'jump', label: 'ジャンプ', cls: 'gz-t-sm', pos: 'r:30;b:140;s:60', kind: 'hold', code: () => code0('jump') },
@@ -103,23 +105,28 @@ export function installTouchControls(game) {
     { id: 'pause', label: '一時停止', cls: 'gz-t-menu', pos: 'top;i:4', kind: 'fn', fn: () => pauseNow() },
   ];
   const btnEl = {};
+  registerButtons(BTN);
+  // 配置 (prefs.touchLayout) と不透明度を反映。非表示のボタンは display:none
+  const placeBtn = (el, b) => { applyPos(el, b); el.style.display = resolve(b).off ? 'none' : ''; };
+  const relayout = () => { for (const b of BTN) if (btnEl[b.id]) placeBtn(btnEl[b.id], b); applyOpacity(); };
+  window.addEventListener('gz-touch-layout', relayout);
+  window.addEventListener('resize', relayout);
   let adsBtn = null;
+  // 同じキーを2つのボタンで押している時 (左右の射撃など): 最後の1つを離すまで押したまま
+  const heldN = new Map();
+  const holdKey = (c) => { const n = heldN.get(c) || 0; heldN.set(c, n + 1); if (!n) I.vdown(c); };
+  const unholdKey = (c) => { const n = (heldN.get(c) || 0) - 1; if (n > 0) { heldN.set(c, n); return; } heldN.delete(c); I.vup(c); };
   const mkBtn = (b) => {
     const el = $(`<button type="button" class="gz-t-btn ${b.cls || ''}" data-b="${b.id}"><span>${b.label}</span></button>`);
-    const p = Object.fromEntries(b.pos.split(';').map((s) => s.split(':')));
-    if (p.s) { el.style.width = el.style.height = `${p.s}px`; }
-    if (p.r != null) el.style.right = `calc(${p.r}px + var(--gz-sr))`;
-    if (p.l != null) el.style.left = `calc(${p.l}px + var(--gz-sl))`;
-    if (p.b != null) el.style.bottom = `calc(${p.b}px + var(--gz-sb))`;
-    if (p.i != null) { el.style.setProperty('--i', p.i); el.classList.add('gz-t-top'); }
+    placeBtn(el, b);
     let pid = null, lx = 0, ly = 0, down = false;
-    const release = () => { if (!down) return; down = false; pid = null; el.classList.remove('gz-down'); if (b.kind !== 'fn') I.vup(b.code()); };
+    const release = () => { if (!down) return; down = false; pid = null; el.classList.remove('gz-down'); if (b.kind !== 'fn') unholdKey(b.code()); };
     releasers.add(release);
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       if (down) return;
       down = true; pid = e.pointerId; lx = e.clientX; ly = e.clientY; el.setPointerCapture(pid); el.classList.add('gz-down');
-      if (b.kind === 'fn') b.fn(); else I.vdown(b.code());
+      if (b.kind === 'fn') b.fn(); else holdKey(b.code());
       navigator.vibrate?.(8);
     });
     el.addEventListener('pointermove', (e) => { if (e.pointerId !== pid || b.kind !== 'look') return; lookDelta(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; });
@@ -129,6 +136,14 @@ export function installTouchControls(game) {
     layer.appendChild(el); btnEl[b.id] = el; if (b.id === 'ads') adsBtn = el;
   };
   BTN.forEach(mkBtn);
+  applyOpacity();
+  // 一時停止メニューに「ボタン配置を編集」
+  { const box = document.querySelector('#pause .p-box'), anchor = box?.querySelector('[data-settings]');
+    if (anchor && !box.querySelector('[data-touchlayout]')) {
+      const eb = document.createElement('button'); eb.className = 'p-btn'; eb.dataset.touchlayout = '1'; eb.textContent = 'ボタン配置を編集 / EDIT TOUCH LAYOUT';
+      eb.addEventListener('click', () => openEditor());
+      anchor.after(eb);
+    } }
 
   // ---- 武器切替: 主武器 → 副武器 → 近接 を順に
   const SLOT_JP = { primary: '主武器', secondary: '副武器', melee: '近接' };
@@ -162,7 +177,7 @@ export function installTouchControls(game) {
   // ---- 一時停止
   function pauseNow() {
     if (game.state !== 'raid') return;
-    I.keys.clear(); releaseAll();
+    I.keys.clear(); heldN.clear(); releaseAll();
     document.getElementById('pause')?.classList.add('show');
   }
   const releaseAll = () => { for (const r of releasers) r(); setAds(false); morePanel.classList.remove('gz-show'); };
@@ -207,7 +222,7 @@ export function installTouchControls(game) {
 // ------------------------------------------------ メニュー系のタッチ変換
 function installTouchMenuUI(game, layer) {
   const I = game.input;
-  const NO_LP = 'input, textarea, select, #gz-touch, canvas, .gz-range, .gz-t-ui';
+  const NO_LP = 'input, textarea, select, #gz-t-edit, #gz-touch, canvas, .gz-range, .gz-t-ui';
   // ネイティブの contextmenu (Android の長押し) は合成版に統一する
   window.addEventListener('contextmenu', (e) => {
     if (e.__gzT) return;
@@ -256,7 +271,7 @@ function installTouchMenuUI(game, layer) {
   }, true);
   // ダブルタップ → dblclick
   window.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'touch' || e.target.closest?.('#gz-touch, input, textarea, select')) return;
+    if (e.pointerType !== 'touch' || e.target.closest?.('#gz-touch, #gz-t-edit, input, textarea, select')) return;
     const n = performance.now();
     if (n < swallowClickUntil) return;
     if (n - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
