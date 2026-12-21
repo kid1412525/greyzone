@@ -37,8 +37,8 @@ const slotsFor = (w) => MOD_SLOTS.filter((s) => !(def(w).noMods || []).includes(
 /** Does any part exist for this slot / weapon? (slots nothing can fit are hidden) */
 const anyFits = (w, s) => !!w.mods?.[s] || Object.values(ITEMS).some((md) => md.type === 'mod' && md.slot === s && !md.retired && modFits(w, md));
 
-/** Spread 1-D positions (sorted by ideal) so neighbours are `gap` apart, inside [lo, hi]. */
-function spread(items, gap, lo, hi) {
+/** Spread 1-D positions (sorted by ideal) so neighbours are `gap` apart, inside [lo, hi]. Also used by gunsmith.js. */
+export function spread(items, gap, lo, hi) {
   items.sort((a, b) => a.p - b.p);
   const n = items.length;
   for (let i = 0; i < n; i++) items[i].q = Math.max(items[i].p, i ? items[i - 1].q + gap : lo);

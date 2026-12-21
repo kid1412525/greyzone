@@ -13,6 +13,7 @@ import { buildWeaponModel } from '../weapons.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod } from '../mods.js';
 import { newItem } from '../inventory.js';
 import { itemIcon } from './icons.js';
+import { spread } from './quick-mod.js';   // non-overlapping 1-D card spread
 import { SKINS, skinSwatch, skinOf } from '../skins.js';
 import { toast, uiConfirm } from './inventory-ui.js';
 import { MAX_GUN_PRESETS, ensureGunPresets, presetsFor, saveGunPreset, renameGunPreset, deleteGunPreset, defaultName, planApply } from '../gun-presets.js';   // saved builds
@@ -26,17 +27,14 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// card placement (fractions of the stage) — muzzle on the left like the model
-const CARD_POS = {
-  sight: { x: 0.5, y: 0.1 },
-  tactical: { x: 0.24, y: 0.14 },
-  muzzle: { x: 0.09, y: 0.46 },
-  barrel: { x: 0.12, y: 0.76 },
-  pgrip: { x: 0.74, y: 0.9 },
-  grip: { x: 0.3, y: 0.86 },
-  mag: { x: 0.6, y: 0.88 },
-  stock: { x: 0.9, y: 0.72 },
-};
+// Card placement: every slot on the side of the gun where the part really is (the view has the muzzle on the
+// left, same arrangement as the quick-mod window): stock / pistol grip right, muzzle / barrel / foregrip left,
+// sight / tactical above, magazine below. Cards are spread so they never overlap, and the camera distance keeps
+// the gun inside the box the cards leave free (a drum or long magazine never hangs over the card below).
+const SIDE = { stock: 'R', pgrip: 'R', muzzle: 'L', barrel: 'L', grip: 'L', sight: 'T', tactical: 'T', mag: 'B' };
+const ORDER = ['muzzle', 'barrel', 'grip', 'stock', 'pgrip', 'sight', 'tactical', 'mag'];   // tie-break inside a side
+const FALLBACK = { sight: [0.45, 0.2], tactical: [0.3, 0.45], muzzle: [0.03, 0.4], barrel: [0.15, 0.45], grip: [0.32, 0.6], pgrip: [0.62, 0.66], mag: [0.5, 0.75], stock: [0.9, 0.45] };   // in the free box
+const EDGE = 14, GAP = 10, CLEAR = 20, HINT = 14;   // px: stage margin, card gap, card ↔ gun clearance, extra top/bottom band (hint line)
 
 /** 縦反動 / 横反動 sub-lines under コントロール (percent vs the stock weapon; lower = better). */
 function recoilLines(e, bs) {
@@ -359,45 +357,86 @@ export class Gunsmith {
   layout() {
     if (!this.el) return;
     const r = this.stage.getBoundingClientRect();
-    this.W = r.width; this.H = r.height;
-    R.r.setSize(r.width, r.height, false);
-    R.r.domElement.style.width = r.width + 'px';
-    R.r.domElement.style.height = r.height + 'px';
-    R.cam.aspect = r.width / r.height;
-    this.svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
-    for (const c of this.cards.children) {
-      const p = CARD_POS[c.dataset.slot];
-      c.style.left = p.x * this.W + 'px'; c.style.top = p.y * this.H + 'px';
+    const W = this.W = r.width, H = this.H = r.height;
+    R.r.setSize(W, H, false);
+    R.r.domElement.style.width = W + 'px';
+    R.r.domElement.style.height = H + 'px';
+    R.cam.aspect = W / Math.max(1, H);
+    this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const cards = [...this.cards.children];
+    const cw = Math.max(100, ...cards.map((c) => c.offsetWidth)), ch = Math.max(60, ...cards.map((c) => c.offsetHeight));
+    // free box between the card columns / rows (symmetric, so the gun at the origin sits in its centre)
+    const bx = Math.min(W * 0.32, EDGE + cw + CLEAR), by = Math.min(H * 0.32, EDGE + HINT + ch + CLEAR);
+    const fw = Math.max(0.3, (W - 2 * bx) / W), fh = Math.max(0.3, (H - 2 * by) / H);
+    const t = Math.tan(THREE.MathUtils.degToRad(R.cam.fov / 2));
+    const len = Math.max(this.size?.z || 0, 0.3), hgt = Math.max(this.size?.y || 0, 0.12) + (this.size?.x || 0) * 0.3;
+    this.fit = Math.max((len * 0.5) / (t * R.cam.aspect * fw), (hgt * 0.5) / (t * fh)) * 1.06;
+    // cards are laid out against the resting angle (yaw 0) so they stay put while the gun is turned
+    this.aim(0);
+    const at = (s) => {
+      const v = this.anchorPx(s);
+      if (v) return v;
+      const f = FALLBACK[s] || [0.5, 0.5];
+      return [bx + f[0] * (W - 2 * bx), by + f[1] * (H - 2 * by)];
+    };
+    const by_ = (side) => cards.filter((c) => SIDE[c.dataset.slot] === side);
+    for (const side of ['L', 'R']) {
+      const g = by_(side).map((c) => ({ c, p: at(c.dataset.slot)[1] + ORDER.indexOf(c.dataset.slot) * 0.01 }));
+      spread(g, ch + GAP, EDGE + ch / 2, H - EDGE - HINT - ch / 2);
+      for (const o of g) { o.c.style.left = (side === 'L' ? EDGE + cw / 2 : W - EDGE - cw / 2) + 'px'; o.c.style.top = o.q + 'px'; }
     }
+    for (const side of ['T', 'B']) {
+      const g = by_(side).map((c) => ({ c, p: at(c.dataset.slot)[0] }));
+      spread(g, cw + GAP, EDGE + cw * 1.5 + GAP, W - EDGE - cw * 1.5 - GAP);
+      for (const o of g) { o.c.style.left = o.q + 'px'; o.c.style.top = (side === 'T' ? EDGE + HINT + ch / 2 : H - EDGE - HINT - ch / 2) + 'px'; }
+    }
+    this.aim(this.yaw);
+  }
+
+  /** Camera on the -X side (muzzle to the left), turned by the drag yaw; distance from layout(). */
+  aim(yaw) {
+    const cam = R.cam, f = this.fit || 3, len = Math.max(this.size?.z || 0, 0.3);
+    cam.position.set(-Math.cos(yaw * 0.6) * f, len * 0.1, -Math.sin(yaw * 0.6) * f);
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  }
+
+  /** Model-space mount point of a slot (null = the model has none). */
+  anchorOf(s) {
+    const anchors = this.model?.anchors;
+    if (!anchors) return null;
+    let a = anchors[s];
+    if (!a && s === 'barrel' && anchors.muzzle) a = anchors.muzzle.clone().add(new THREE.Vector3(0, 0, 0.14));
+    if (!a && s === 'pgrip' && anchors.mag) a = anchors.mag.clone().add(new THREE.Vector3(0, -0.02, 0.11));   // until weapons.js gives a pistol-grip anchor
+    return a || null;
+  }
+
+  /** Stage pixel of a slot's mount point with the current camera. */
+  anchorPx(s) {
+    const a = this.anchorOf(s), inner = this.pivot?.children[0];
+    if (!a || !inner) return null;
+    inner.updateMatrixWorld(true);
+    const v = a.clone().applyMatrix4(inner.matrixWorld).project(R.cam);
+    return [(v.x * 0.5 + 0.5) * this.W, (-v.y * 0.5 + 0.5) * this.H];
   }
 
   frame() {
     const R0 = R;
     this.yaw += (this.yawT - this.yaw) * 0.12;
-    // side view from -X (muzzle to the left), slight 3/4 turn
+    this.aim(this.yaw);
     const len = Math.max(this.size.z, 0.3);
-    const fit = (len * 0.5) / Math.tan(THREE.MathUtils.degToRad(R0.cam.fov / 2)) / Math.min(R0.cam.aspect, 2.2) * 1.55;
-    R0.cam.position.set(-Math.cos(this.yaw * 0.6) * fit, len * 0.1, -Math.sin(this.yaw * 0.6) * fit);
-    R0.cam.lookAt(0, 0, 0);
-    R0.cam.updateProjectionMatrix();
     // shallow depth of field focused on the receiver (src/postfx.js; plain render when DOF is off)
     if (!dofRender(R0.r, R0.scene, R0.cam, { focus: R0.cam.position.length(), range: len * 0.3, nearK: 0.55, blur: 3.4, samples: 4 })) R0.r.render(R0.scene, R0.cam);
     this.drawLines();
   }
 
   drawLines() {
-    const anchors = this.model.anchors;
-    const inner = this.pivot.children[0];
-    inner.updateMatrixWorld(true);
     let out = '';
     for (const c of this.cards.children) {
-      const s = c.dataset.slot;
-      let a = anchors[s];
-      if (!a && s === 'barrel' && anchors.muzzle) a = anchors.muzzle.clone().add(new THREE.Vector3(0, 0, 0.14));
-      if (!a && s === 'pgrip' && anchors.mag) a = anchors.mag.clone().add(new THREE.Vector3(0, -0.02, 0.11));   // until weapons.js gives a pistol-grip anchor
-      if (!a) continue;
-      const v = a.clone().applyMatrix4(inner.matrixWorld).project(R.cam);
-      const ax = (v.x * 0.5 + 0.5) * this.W, ay = (-v.y * 0.5 + 0.5) * this.H;
+      const p = this.anchorPx(c.dataset.slot);
+      if (!p) continue;
+      const [ax, ay] = p;
       // nearest edge point of the card
       const cx = parseFloat(c.style.left), cy = parseFloat(c.style.top);
       const hw = c.offsetWidth / 2, hh = c.offsetHeight / 2;
