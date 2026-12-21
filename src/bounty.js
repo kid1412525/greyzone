@@ -5,7 +5,8 @@
 // bandolier, gold armbands, red crest). He camps at a far-away spot; an intel toast + banner announces him.
 // Item price ≈ bounty ÷ 0.79 (the fence 「鴉」 pays ~79% of an item's value at base loyalty → ≈ the posted 懸賞金).
 // Killing him drops a 認識票 (bt_tag1/2/3 by raid tier) on his corpse that a fence buys at the bounty value.
-// Never in scav runs, the shooting range or boss raids. Hooks: bots.js (populate / refreshLook / aim), doors.js (import).
+// Never in scav runs, the shooting range or boss raids; placed after the boss squads (main.js → bots.populateBounty) and
+// camps ≥ BOSS_CLEAR m away from every boss. Hooks: bots.js (populateBounty / refreshLook / aim), doors.js (import).
 // Debug: ?bounty=1 (always) / ?bounty=0 (never) / window.gzBounty.force = true.
 // ============================================================
 import * as THREE from 'three';
@@ -36,6 +37,7 @@ const genName = () => `“${NICK[Math.floor(Math.random() * NICK.length)]}” ${
 
 export const BOUNTY_CHANCE = { normal: 0.25, kimitsu: 0.4, gokuhi: 0.55 };
 const HP_MUL = { normal: [1.6, 1.75], kimitsu: [1.7, 1.9], gokuhi: [1.85, 2.0] };
+const BOSS_CLEAR = 60;   // m between the bounty's camp and any boss
 const AMMO_UP = { normal: 1, kimitsu: 2, gokuhi: 3 };
 const BEST_OF = { normal: 3, kimitsu: 4, gokuhi: 5 };
 const forced = () => { const q = new URLSearchParams(location.search).get('bounty'); return q === '1' ? true : q === '0' ? false : window.gzBounty?.force ?? null; };
@@ -150,8 +152,14 @@ export function bountyOnPopulate(mgr, world, playerSpawn, upgradeBotAmmo) {
   const tier = raidTier();
   if (!bountyRoll(tier)) return null;
   const far = (p, d) => Math.hypot(p.x - playerSpawn.x, p.z - playerSpawn.z) > d;
-  let cand = world.pois.filter((p) => far(p, 130));
-  if (!cand.length) cand = world.playerSpawns.filter((p) => far(p, 110));
+  // keep away from the bosses (rolled squads + map camp bosses): never camp next to one
+  const bosses = mgr.bots.filter((b) => b.alive && (b.boss || b.kind === 'boss')).map((b) => b.pos)
+    .concat((world.botSpawns || []).filter((s) => s.kind === 'boss'));
+  const bossD = (p) => bosses.reduce((m, q) => Math.min(m, Math.hypot(p.x - q.x, p.z - q.z)), Infinity);
+  const awayFromBosses = (list) => { for (const d of [BOSS_CLEAR, BOSS_CLEAR * 0.6]) { const l = list.filter((p) => bossD(p) > d); if (l.length) return l; } return []; };
+  let cand = awayFromBosses(world.pois.filter((p) => far(p, 130)));
+  if (!cand.length) cand = awayFromBosses(world.playerSpawns.filter((p) => far(p, 110)));
+  if (!cand.length) cand = awayFromBosses(world.pois.filter((p) => far(p, 80)));
   if (!cand.length) cand = world.pois.filter((p) => far(p, 80));
   if (!cand.length) return null;
   const at = cand[Math.floor(Math.random() * cand.length)];

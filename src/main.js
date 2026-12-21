@@ -375,6 +375,7 @@ class Game {
     if (!this.storyRun) spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     if (!this.storyRun) this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
     if (!this.storyRun) this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
+    if (!this.storyRun) this.bots.populateBounty(this.world, sp);   // 賞金首: after the bosses (keeps away from them, src/bounty.js)
     if (!this.storyRun) this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
     if (!this.storyRun) this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();

@@ -746,7 +746,11 @@ export class Bots {
     const m = pick(mp.length ? mp : world.pois.filter((p) => far(p, 90)));
     if (m) { this.spawn('mercenary', m.x, m.z); this.spawn('mercenary', m.x + 2, m.z + 1.5); }
     this.raiders.onPopulate(this.bots);   // one of the pair rummages; 2 more drop in later (src/bot-raider.js)
-    try { bountyOnPopulate(this, world, playerSpawn, upgradeBotAmmo); } catch (e) { console.warn('[bounty]', e); }   // 賞金首 (src/bounty.js)
+  }
+
+  /** 賞金首 (src/bounty.js): main.js calls this after the boss squads are placed, so the bounty camps away from them. */
+  populateBounty(world, playerSpawn) {
+    try { bountyOnPopulate(this, world, playerSpawn, upgradeBotAmmo); } catch (e) { console.warn('[bounty]', e); }
   }
 
   patrolPoints(bot) {
