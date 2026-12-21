@@ -737,7 +737,9 @@ export class BossDirector {
     for (const S of this.squads) {
       const Z = S.zone; if (!Z) continue;
       const alive = S.boss?.alive;
-      const x = mv.wx(Z.x), y = mv.wz(Z.z), r = Math.max(14, mv.wx(Z.r || 30) - mv.wx(0));
+      // killed: the cross goes where the body really lies (bosses move inside their zone — the roof sniper walks the whole roof ring)
+      const at = !alive && S.boss?.pos ? S.boss.pos : Z;
+      const x = mv.wx(at.x), y = mv.wz(at.z), r = Math.max(14, mv.wx(Z.r || 30) - mv.wx(0));
       c.save();
       if (alive) {
         const pulse = 0.5 + 0.5 * Math.sin(t * 3);
@@ -754,7 +756,7 @@ export class BossDirector {
       } else {
         c.strokeStyle = 'rgba(160,155,140,0.8)'; c.lineWidth = 2.5;
         c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 6, y + 6); c.stroke();
-        mv.label(c, `${S.boss?.name || 'ボス'} 撃破`, x + 9, y + 4, '#a8a496');
+        mv.label(c, `${S.boss?.name || 'ボス'} 撃破${S.boss?.pos ? '（死体）' : ''}`, x + 9, y + 4, '#a8a496');
       }
       c.restore();
     }

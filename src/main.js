@@ -531,6 +531,7 @@ class Game {
   openLoot(target) {
     if (target.kind === 'container') this.containers.prepare(target);
     if (!target.revealed) target.revealed = new Set();
+    target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)
     target.title = target.title || target.name;
     this.audio.sfx(target.type === 'safe' ? 'door' : 'search');
     this.toggleInventory(target);

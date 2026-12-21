@@ -298,25 +298,30 @@ export class HUD {
     c.globalAlpha = 1;
     const P = this.game.player, marks = [];
     for (const S of this.game.bosses?.squads || []) {
-      if (!S.zone || !S.boss?.alive || !P) continue;
-      const dx = S.zone.x - P.pos.x, dz = S.zone.z - P.pos.z;
+      if (!S.zone || !S.boss || !P) continue;
+      // alive: the territory; killed: the body (grey) until it has been searched — a boss shot on a roof is otherwise hard to find
+      const dead = !S.boss.alive;
+      if (dead && (!S.boss.pos || S.boss.loot?.opened)) continue;   // opened = the player searched it (main.js openLoot)
+      const at = dead ? S.boss.pos : S.zone;
+      const dx = at.x - P.pos.x, dz = at.z - P.pos.z;
+      if (dead && Math.hypot(dx, dz) < 2) continue;
       const bh = ((-Math.atan2(-dx, -dz) * 180 / Math.PI) % 360 + 360) % 360;
       let dd = bh - hd; if (dd > 180) dd -= 360; if (dd < -180) dd += 360;
-      marks.push({ S, dd, dist: Math.hypot(dx, dz), x: W / 2 + Math.max(-80, Math.min(80, dd)) * pxPerDeg, edge: Math.abs(dd) > 80 });
+      marks.push({ S, dead, dd, dist: Math.hypot(dx, dz), x: W / 2 + Math.max(-80, Math.min(80, dd)) * pxPerDeg, edge: Math.abs(dd) > 80 });
     }
     for (const m of marks) {
       c.globalAlpha = m.edge ? 0.6 : 1;
-      c.fillStyle = '#ff4a3a'; c.strokeStyle = '#000'; c.lineWidth = 1.2;
+      c.fillStyle = m.dead ? '#a8a496' : '#ff4a3a'; c.strokeStyle = '#000'; c.lineWidth = 1.2;
       c.beginPath(); c.moveTo(m.x, 1); c.lineTo(m.x + 5, 6); c.lineTo(m.x, 11); c.lineTo(m.x - 5, 6); c.closePath(); c.fill(); c.stroke();
     }
     const best = marks.filter((m) => !m.edge).sort((a, b) => Math.abs(a.dd) - Math.abs(b.dd))[0];
     if (best) {
       c.globalAlpha = 1;
       c.font = '600 11px "Rajdhani", "Noto Sans JP", sans-serif';
-      const txt = `${best.S.boss.name} ${Math.round(best.dist)}m`, tw = c.measureText(txt).width;
+      const txt = `${best.S.boss.name}${best.dead ? 'の死体' : ''} ${Math.round(best.dist)}m`, tw = c.measureText(txt).width;
       let tx = best.x; if (Math.abs(tx - W / 2) < tw / 2 + 10) tx = W / 2 + (tx < W / 2 ? -1 : 1) * (tw / 2 + 10);
       c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(tx - tw / 2 - 3, 34, tw + 6, 11);
-      c.fillStyle = '#ff7a6a'; c.fillText(txt, tx, 40);
+      c.fillStyle = best.dead ? '#cfcab8' : '#ff7a6a'; c.fillText(txt, tx, 40);
     }
     // マップピン (map.js): coloured pins with their number + distance
     for (const pin of this.game.map?.pins || []) {
