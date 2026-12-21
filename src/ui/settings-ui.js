@@ -10,10 +10,12 @@ import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, BIND_
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { redeemCoupon } from '../coupons.js';
+import { touchMode, touchForced } from '../touch-mode.js';
 
 const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
 const SLIDERS = {
   adsSens: { min: 0.2, max: 1.5, step: 0.05, fmt: (v) => `×${(+v).toFixed(2)}` },
+  touchSens: { min: 0.3, max: 2.5, step: 0.05, fmt: (v) => `×${(+v).toFixed(2)}` },   // タッチ視点感度 (src/touch-mode.js)
   fov: { min: 55, max: 100, step: 1, fmt: (v) => `${Math.round(v)}°` },
   sfxVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   musicVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
@@ -70,6 +72,11 @@ const gfxRows = (game) => GFX_ROWS.map(([key, jp, en, opts]) => `<div class="gz-
 
 function panelHTML(game) {
   return `<div class="gz-xs" data-xs>
+    <div class="gz-xs-sec">タッチ操作<em>TOUCH CONTROLS</em><span>スマホ・タブレット用の画面ボタン操作（変更するとページを再読み込みする）${touchForced ? ' ※URLの ?touch= で指定中' : ''}</span></div>
+    <div class="gz-set-row"><label><b>タッチ操作</b><em>TOUCH MODE</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">自動 = 指で操作する端末だけオン（現在: ${touchMode ? 'オン' : 'オフ'}）</small></label>
+      <div class="gz-seg" data-touch-seg>${[['auto', '自動', 'AUTO'], ['on', 'オン', 'ON'], ['off', 'オフ', 'OFF']].map(([v, jp, en]) =>
+        `<button class="${(prefs.touchMode || 'auto') === v ? 'gz-active' : ''}" data-touch-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div></div>
+    ${slider('touchSens', 'タッチ視点感度', 'TOUCH LOOK SENSITIVITY')}
     <div class="gz-xs-sec">グラフィック詳細<em>GRAPHICS</em><span>「自動」は上の画質プリセットに従う</span></div>
     ${gfxRows(game)}
     <div class="gz-xs-sec">照準・視点<em>AIM & VIEW</em></div>
@@ -219,6 +226,16 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
       const ok = await uiConfirm('キー設定を初期設定に戻しますか？', { title: 'キー設定のリセット', titleEn: 'RESET KEY BINDINGS', ok: '初期化 / RESET', sub: '変更したすべての割り当てが既定のキーに戻ります。' });
       if (!ok) return;
       resetBinds(); render(); toast('キー設定を初期化した', 'info');
+      return;
+    }
+    const tm = e.target.closest('[data-touch-val]');
+    if (tm) {
+      const v = tm.dataset.touchVal;
+      if ((prefs.touchMode || 'auto') === v) return;
+      setPref('touchMode', v);
+      tm.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === tm));
+      sfx('uiClick'); toast('タッチ操作の設定を変更した — 再読み込みする…', 'info');
+      setTimeout(() => location.reload(), 700);
       return;
     }
     const mm = e.target.closest('[data-mm-val]');

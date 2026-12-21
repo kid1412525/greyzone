@@ -1,0 +1,106 @@
+/* ============================================================
+   GREYZONE — タッチモード (html.gz-touch) 専用スタイル。PC では読み込まれても何も起きない
+   ============================================================ */
+:root { --gz-sl: env(safe-area-inset-left, 0px); --gz-sr: env(safe-area-inset-right, 0px); --gz-sb: env(safe-area-inset-bottom, 0px); --gz-st: env(safe-area-inset-top, 0px); }
+
+/* ---- 全体 ---- */
+html.gz-touch, html.gz-touch body { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+html.gz-touch canvas#game { touch-action: none; }
+html.gz-touch input, html.gz-touch textarea { -webkit-user-select: text; user-select: text; }
+html.gz-touch .gz-item, html.gz-touch .gz-ghost, html.gz-touch .gz-item * { touch-action: none; -webkit-touch-callout: none; }
+html.gz-touch .gz-range { touch-action: none; }
+
+/* ---- 縦向き警告 ---- */
+#gz-rotate { display: none; }
+html.gz-touch.gz-portrait #gz-rotate { display: flex; position: fixed; inset: 0; z-index: 2000000; background: #0a0b0a; align-items: center; justify-content: center; text-align: center; color: #d6d5c8; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+.gz-rot-box { display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 0 24px; }
+.gz-rot-ico { font-size: 64px; color: #d9a441; animation: gz-rot 2.4s ease-in-out infinite; }
+.gz-rot-box b { font-size: 22px; letter-spacing: 0.1em; }
+.gz-rot-box em { font-style: normal; font-size: 11px; letter-spacing: 0.3em; color: #8f9285; }
+.gz-rot-box small { font-size: 13px; color: #8f9285; }
+@keyframes gz-rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+
+/* ---- レイド中のタッチ層 ---- */
+#gz-touch { position: fixed; inset: 0; z-index: 35; pointer-events: none; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; touch-action: none; }
+#gz-touch[data-mode="off"] { display: none; }
+#gz-touch .gz-t-zone { position: absolute; top: 0; bottom: 0; pointer-events: auto; touch-action: none; }
+#gz-touch .gz-t-move { left: 0; width: 42%; }
+#gz-touch .gz-t-look { right: 0; width: 58%; }
+#gz-touch[data-mode="map"] .gz-t-zone, #gz-touch[data-mode="skip"] .gz-t-zone, #gz-touch[data-mode="map"] .gz-t-btn:not(.gz-t-menu), #gz-touch[data-mode="skip"] .gz-t-btn { display: none; }
+#gz-touch .gz-t-skip { display: none; position: absolute; inset: 0; pointer-events: auto; align-items: flex-end; justify-content: center; padding-bottom: 28px; color: #d6d5c8; }
+#gz-touch .gz-t-skip b { font-size: 16px; letter-spacing: 0.2em; background: rgba(0,0,0,0.5); padding: 6px 16px; border: 1px solid rgba(217,164,65,0.5); }
+#gz-touch[data-mode="skip"] .gz-t-skip { display: flex; }
+
+/* 休止中のスティックの目安 */
+#gz-touch .gz-t-hint { position: absolute; left: calc(188px + var(--gz-sl)); bottom: calc(112px + var(--gz-sb)); width: 112px; height: 112px; margin: 0; border-radius: 50%; border: 2px dashed rgba(230,226,214,0.22); pointer-events: none; }
+#gz-touch .gz-t-stick.gz-show ~ .gz-t-hint, #gz-touch[data-mode="map"] .gz-t-hint, #gz-touch[data-mode="skip"] .gz-t-hint { display: none; }
+#gz-touch .gz-t-stick { position: absolute; width: 0; height: 0; pointer-events: none; display: none; }
+#gz-touch .gz-t-stick.gz-show { display: block; }
+#gz-touch .gz-t-base { position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(230,226,214,0.45); }
+#gz-touch .gz-t-knob { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: rgba(240,191,92,0.55); border: 2px solid rgba(255,235,180,0.8); }
+
+/* ボタン共通 */
+#gz-touch .gz-t-btn { position: absolute; pointer-events: auto; touch-action: none; padding: 0; margin: 0; border-radius: 50%; border: 2px solid rgba(230,226,214,0.55); background: rgba(14,16,14,0.52); color: #f0ede2;
+  font: 700 14px/1.15 inherit; font-family: inherit; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; text-align: center; text-shadow: 0 1px 2px #000; -webkit-appearance: none; appearance: none; outline: none; }
+#gz-touch .gz-t-btn span { pointer-events: none; display: block; padding: 0 2px; word-break: keep-all; }
+#gz-touch .gz-t-btn.gz-down { background: rgba(240,191,92,0.62); border-color: #ffe9b0; color: #fff; transform: scale(0.94); }
+#gz-touch .gz-t-btn.gz-on { background: rgba(143,191,95,0.5); border-color: #b9e58a; }
+#gz-touch .gz-t-fire { font-size: 22px; background: rgba(201,72,59,0.5); border-color: rgba(255,160,150,0.8); }
+#gz-touch .gz-t-fire.gz-down { background: rgba(255,90,70,0.78); }
+#gz-touch .gz-t-sm { font-size: 13px; }
+#gz-touch .gz-t-use { font-size: 16px; }
+#gz-touch .gz-t-use.gz-hot, #gz-touch .gz-t-btn.gz-hot { background: rgba(240,191,92,0.7); border-color: #ffe9b0; color: #1a1206; text-shadow: none; animation: gz-t-pulse 0.9s ease-in-out infinite; }
+@keyframes gz-t-pulse { 50% { box-shadow: 0 0 0 9px rgba(240,191,92,0.28); } }
+#gz-touch .gz-t-pick { display: none; }
+#gz-touch .gz-t-pick.gz-vis { display: flex; }
+
+/* 上段メニュー (コンパスとタイマーの間) */
+#gz-touch .gz-t-menu { top: calc(8px + var(--gz-st)); bottom: auto; right: calc(138px + var(--gz-sr) + (4 - var(--i)) * 64px); width: 58px; height: 42px; border-radius: 9px; font-size: 13px; }
+
+/* その他パネル */
+#gz-touch .gz-t-more { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(620px, 78%); max-height: 86%; overflow: auto; pointer-events: auto; touch-action: pan-y; background: rgba(12,14,12,0.94); border: 1px solid rgba(217,164,65,0.55); padding: 10px 14px 14px; color: #d6d5c8; }
+#gz-touch .gz-t-more.gz-show { display: block; }
+#gz-touch .gz-t-more-h { display: flex; justify-content: space-between; align-items: center; font-size: 16px; letter-spacing: 0.15em; margin-bottom: 10px; }
+#gz-touch .gz-t-more-h button { font: 700 14px inherit; font-family: inherit; color: #f0bf5c; background: rgba(0,0,0,0.4); border: 1px solid rgba(217,164,65,0.6); padding: 8px 14px; }
+#gz-touch .gz-t-more-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#gz-touch .gz-t-mb { font: 600 14px inherit; font-family: inherit; color: #e6e2d6; background: rgba(40,44,38,0.9); border: 1px solid rgba(168,176,150,0.4); padding: 14px 4px; min-height: 48px; touch-action: none; }
+#gz-touch .gz-t-mb:active { background: rgba(240,191,92,0.6); color: #111; }
+
+/* ---- HUD の位置調整 (ボタンと重ならないように) ---- */
+html.gz-touch .h-hint { display: none; }
+html.gz-touch .h-compass { transform: translateX(-50%) scale(0.74); transform-origin: top center; top: calc(4px + var(--gz-st)); }
+html.gz-touch .h-timer { transform: scale(0.82); transform-origin: top right; right: calc(18px + var(--gz-sr)); top: calc(8px + var(--gz-st)); }
+html.gz-touch .h-extracts { right: calc(14px + var(--gz-sr)); top: 62px; transform: scale(0.85); transform-origin: top right; }
+html.gz-touch #gz-minimap { left: calc(14px + var(--gz-sl)); top: calc(10px + var(--gz-st)); transform: scale(0.8); transform-origin: top left; }
+html.gz-touch .h-health { transform: scale(0.72); transform-origin: left bottom; left: calc(12px + var(--gz-sl)); bottom: calc(8px + var(--gz-sb)); }
+html.gz-touch .h-weapon { right: auto; left: 50%; transform: translateX(-50%) scale(0.85); transform-origin: bottom center; bottom: calc(6px + var(--gz-sb)); text-align: center; }
+html.gz-touch .h-killfeed { top: 22%; right: calc(14px + var(--gz-sr)); transform: scale(0.85); transform-origin: top right; }
+html.gz-touch .h-prompt { top: calc(50% + 40px); }
+html.gz-touch .h-prompt kbd { display: none; }
+html.gz-touch .tut-raid { transform: scale(0.8); transform-origin: top right; }
+
+/* ---- 一時停止 / 各種メニューのキーボード案内を隠す ---- */
+html.gz-touch #pause .p-keys, html.gz-touch #pause [data-photo], html.gz-touch #resume-hint { display: none !important; }
+html.gz-touch .gz-inv-foot { font-size: 0; }
+html.gz-touch .gz-inv-foot > * { font-size: 12px; }
+
+/* ---- 戻る / 回転 / 全画面 ---- */
+.gz-t-ui { display: none; }
+html.gz-touch .gz-t-ui-btn, html.gz-touch .gz-t-fs { position: fixed; z-index: 1000000; font: 700 15px "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color: #f0bf5c; background: rgba(10,12,10,0.88); border: 1px solid rgba(217,164,65,0.75); padding: 10px 16px; border-radius: 8px; touch-action: none; }
+html.gz-touch .gz-t-ui { display: block; }
+html.gz-touch .gz-t-ui > .gz-t-ui-btn { display: none; }
+html.gz-touch .gz-t-back { left: calc(10px + var(--gz-sl)); bottom: calc(10px + var(--gz-sb)); }
+html.gz-touch .gz-t-rot { right: calc(16px + var(--gz-sr)); bottom: calc(120px + var(--gz-sb)); padding: 18px 24px; font-size: 18px; background: rgba(217,164,65,0.85); color: #151006; }
+html.gz-touch .gz-t-fs { right: calc(12px + var(--gz-sr)); bottom: calc(10px + var(--gz-sb)); font-size: 13px; padding: 7px 12px; z-index: 1000001; }
+body.gz-touch-raid .gz-t-fs { display: none !important; }
+
+/* 投擲物の表示は中央の弾数表示の左へ (右側はボタン) */
+html.gz-touch .tw-panel { right: calc(50% + 96px); bottom: calc(8px + var(--gz-sb)); transform: scale(0.85); transform-origin: bottom right; }
+html.gz-touch .tw-tx span { display: none; }
+/* キーボード前提のチェックリストは出さない */
+html.gz-touch .tut-raid { display: none !important; }
+
+/* トースト通知は左右のボタンの間に収める */
+html.gz-touch #gz-toasts { max-width: 600px; }
+/* 隠れ家の「部屋を見る」(マウスのポインターロックとキー歩行が前提) はタッチでは出さない */
+html.gz-touch .h3d-viewbtn, html.gz-touch .h3d-walkbtn, html.gz-touch .h3d-hint { display: none !important; }

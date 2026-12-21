@@ -1,0 +1,13 @@
+{
+  "name": "GREYZONE — 灰域脱出",
+  "short_name": "GREYZONE",
+  "description": "ブラウザ3D FPS 脱出シューター",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0a0b0a",
+  "theme_color": "#0a0b0a",
+  "lang": "ja"
+}

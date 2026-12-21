@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- スマホ (タッチモード) 用: ホーム画面に追加すると全画面・横向きで起動。viewport の幅は src/touch-mode.js が動的に設定 -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="GREYZONE" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a0b0a" />
+  <meta name="format-detection" content="telephone=no" />
   <title>GREYZONE — 灰域脱出</title>
 </head>
 <body>

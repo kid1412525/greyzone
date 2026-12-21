@@ -16,6 +16,7 @@
 //   weather.js  env intensity per map / indoors; NVG pass inserted before the AA pass
 //   gunsmith.js / hideout3d.js   renderer.render(...) → dofRender(...) (falls back to a plain render)
 // ============================================================
+import { touchMode } from './touch-mode.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -50,6 +51,12 @@ export const GFX_LABEL = { off: 'オフ', low: '低', medium: '中', high: '高'
 export function gfxConfig(quality) {
   const p = { ...(GFX_PRESETS[quality] || GFX_PRESETS.medium) };
   const ao = prefs.gfxAO, sh = prefs.gfxShadow, dof = prefs.gfxDOF, gr = prefs.gfxGrain;
+  if (touchMode) {   // タッチ端末: 「自動」は軽め (AO なし・影は低・被写界深度なし・グレインなし) — 個別に選べば上書きできる
+    if (ao === 'auto') p.ao = 0;
+    if (sh === 'auto') p.shadow = 'low';
+    if (dof === 'auto') p.dof = false;
+    if (gr === 'auto') p.grain = false;
+  }
   if (ao === 'off') p.ao = 0; else if (ao === 'on') p.ao = quality === 'high' ? 2 : 1;
   if (sh in SHADOW_Q) p.shadow = sh;
   if (dof === 'on' || dof === 'off') p.dof = dof === 'on';

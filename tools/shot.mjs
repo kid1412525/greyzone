@@ -2,6 +2,9 @@
 // Headless screenshot + console-error checker for the game.
 // Usage: node tools/shot.mjs [--url http://localhost:5174/] [--out DIR] [--wait 6000]
 //                            [--start] [--actions '<json array>'] [--headed]
+// Touch (GZ_TOUCH=1): {"tap":[x,y],"hold":ms?} {"drag":[x1,y1,x2,y2],"ms":600,"hold":ms?}  (1 finger, CDP touch events)
+//          {"tapsel":"css","text":"含む文字"}  (要素の中心をタップ)
+//          {"tstart":[[x,y],...]} {"tmove":[[x,y],...]} {"tend":1}  (multi-touch: finger i = index; tend lifts all)
 // Actions: {"key":"KeyW","down":1500} {"click":"left"|"right","hold":ms?} {"press":"KeyF"}
 //          {"wait":500} {"shot":"name"} {"eval":"js expression"} {"move":[dx,dy]}
 import { chromium } from 'playwright';
@@ -55,7 +58,12 @@ const browser = await chromium.launch({
     '--autoplay-policy=no-user-gesture-required',
   ],
 });
-const context = await browser.newContext({ viewport: { width: Number(process.env.GZ_W || 1280), height: Number(process.env.GZ_H || 720) }, deviceScaleFactor: 1 });
+// GZ_TOUCH=1 → スマホ相当 (844×390, DPR 2, isMobile + hasTouch)。GZ_PORTRAIT=1 で縦向き (390×844)
+const TOUCH = !!process.env.GZ_TOUCH;
+const context = await browser.newContext(TOUCH
+  ? { viewport: process.env.GZ_PORTRAIT ? { width: 390, height: 844 } : { width: Number(process.env.GZ_W || 844), height: Number(process.env.GZ_H || 390) }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }
+  : { viewport: { width: Number(process.env.GZ_W || 1280), height: Number(process.env.GZ_H || 720) }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 
 const NOISE = /GPU stall due to ReadPixels|GL Driver Message/;
@@ -86,6 +94,34 @@ async function shot(name) {
   }
 }
 
+let cdp = null;
+let touches = [];
+async function sendTouch(type) {
+  cdp ||= await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: touches.map((t, i) => ({ x: t[0], y: t[1], id: i + 1, radiusX: 8, radiusY: 8, force: 1 })) });
+}
+async function touchDo(step) {
+  if (step.tapsel) {   // CSS セレクタの要素の中心をタップ ("text" 指定で innerText が一致する要素を選ぶ)
+    const c = await page.evaluate(([sel, text]) => {
+      const els = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && (!text || e.innerText.includes(text)));
+      const e = els[0]; if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
+    }, [step.tapsel, step.text || '']);
+    if (!c) { logs.push({ t: stamp(), type: 'tool-warn', text: `tapsel not found: ${step.tapsel} ${step.text || ''}` }); return; }
+    step = { tap: c, hold: step.hold };
+  }
+  if (step.tap) {
+    touches = [step.tap]; await sendTouch('touchStart'); await sleep(step.hold ?? 70); touches = []; await sendTouch('touchEnd');
+  } else if (step.drag) {
+    const [x1, y1, x2, y2] = step.drag, ms = step.ms ?? 500, n = Math.max(4, Math.round(ms / 16));
+    touches = [[x1, y1]]; await sendTouch('touchStart');
+    for (let i = 1; i <= n; i++) { touches = [[x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n]]; await sendTouch('touchMove'); await sleep(ms / n); }
+    if (step.hold) await sleep(step.hold);
+    if (!step.keep) { touches = []; await sendTouch('touchEnd'); }
+  } else if (step.tstart) { touches = step.tstart.map((t) => [...t]); await sendTouch('touchStart');
+  } else if (step.tmove) { touches = step.tmove.map((t) => [...t]); await sendTouch('touchMove');
+  } else if (step.tend) { touches = []; await sendTouch('touchEnd'); }
+}
+
 let exitCode = 0;
 try {
   try {
@@ -101,11 +137,11 @@ try {
     const btn = await page.$('#start-btn');
     if (btn) {
       try {
-        await btn.click({ timeout: 5000 }); console.log('[start] clicked #start-btn');
+        if (TOUCH) await btn.tap({ timeout: 5000 }); else await btn.click({ timeout: 5000 }); console.log('[start] clicked #start-btn');
         // main menu: pick 脱出 (standard mode) to reach the hideout
         await sleep(500);
         const raid = await page.$('.gz-tm-item[data-id="raid"]');
-        if (raid) { await raid.click({ timeout: 5000 }); console.log('[start] clicked main menu: raid'); }
+        if (raid) { if (TOUCH) await raid.tap({ timeout: 5000 }); else await raid.click({ timeout: 5000 }); console.log('[start] clicked main menu: raid'); }
       }
       catch (e) { logs.push({ t: stamp(), type: 'tool-warn', text: `click #start-btn failed: ${e.message}` }); }
     } else {
@@ -118,7 +154,8 @@ try {
     const cx = 640, cy = 360;
     for (const step of actions) {
       try {
-        if (step.key) {
+        if (step.tapsel || step.tap || step.drag || step.tstart || step.tmove || step.tend) { await touchDo(step); }
+        else if (step.key) {
           await page.keyboard.down(step.key);
           await sleep(step.down ?? 500);
           await page.keyboard.up(step.key);

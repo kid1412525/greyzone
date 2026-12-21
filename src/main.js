@@ -72,10 +72,11 @@ import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './ki
 import { metaRaidStart, metaKill, metaHit, metaRaidEnd } from './seasons.js';   // season score + weapon mastery (src/seasons.js, src/mastery.js)
 import { seasonResultUI } from './ui/season-ui.js';
 import { clamp, damp, lerp, rand, shuffle, glowTexture } from './utils.js';
+import { touchMode, installTouchViewport, fullscreenBroken } from './touch-mode.js';   // スマホ対応 (タッチモード)
 import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause menu)
 
 const QUALITY = {
-  low: { pr: 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
+  low: { pr: touchMode ? 1.0 : 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
   medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true },
   high: { pr: Math.min(window.devicePixelRatio || 1, 1.5), shadow: 4096, bloom: true, pbr: true },
 };
@@ -86,7 +87,7 @@ const BASE_FOV = 72;
 // colour grade shader: src/postfx.js (GradeShader)
 
 function loadSettings() {
-  const d = { sens: 1, vol: 0.8, quality: 'medium', crosshair: true };
+  const d = { sens: 1, vol: 0.8, quality: touchMode ? 'low' : 'medium', crosshair: true };   // タッチ端末は初期値を軽く (画質プリセット「低」+ postfx.js の自動は軽量設定)
   try { return { ...d, ...JSON.parse(localStorage.getItem('greyzone_settings') || '{}') }; } catch (e) { return d; }
 }
 
@@ -165,6 +166,7 @@ class Game {
     installTabGuard(this);
     installHoverTip();
     this.vcursor = new VCursor();
+    if (touchMode) import('./ui/touch-controls.js').then((m) => m.installTouchControls(this)).catch((e) => console.error(e));   // 仮想スティック / ボタン / 長押し・ダブルタップ変換 (src/ui/touch-controls.js)
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 1200);
@@ -329,7 +331,7 @@ class Game {
 
   startRaid(mapId = 'outskirts') {
     const P = this.profile;
-    if (prefs.autoFullscreen && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
+    if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
     if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
@@ -948,6 +950,7 @@ function rayNearSeg(o, f, A, B, tMax = 2.4) {
 
 function boot() {
   try {
+    installTouchViewport();   // タッチモードの時だけ: 画面の縮小表示 + 縦向き警告 (src/touch-mode.js)
     window.game = new Game();
   } catch (e) {
     console.error(e);
