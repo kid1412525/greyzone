@@ -262,17 +262,18 @@ export class MapView {
       this.label(c, `${e.name}  ${d}m`, tx, y + (y < 20 ? 16 : 4), '#b8e08a');
       c.textAlign = 'left';
     }
-    // safes (金庫): always shown; dimmed once emptied
+    // safes (金庫): always shown; green once opened (開封済), dimmed once emptied
     c.font = '600 10px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     for (const k of g.containers?.list || []) {
       if (k.type !== 'safe') continue;
       const x = this.wx(k.pos.x), y = this.wz(k.pos.z);
-      const empty = k.grid && k.grid.items.length === 0;
-      const col = empty ? 'rgba(150,145,120,0.55)' : '#e8c048';
+      const empty = k.grid && k.grid.items.length === 0, opened = !!k.opened;
+      const col = empty ? 'rgba(150,145,120,0.55)' : opened ? '#7fd89a' : '#e8c048';
       c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(x - 6, y - 6, 12, 12);
       c.strokeStyle = col; c.lineWidth = 1.5; c.strokeRect(x - 5, y - 5, 10, 10);
-      c.fillStyle = col; c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill();
-      this.label(c, empty ? '金庫(空)' : '金庫', x + 8, y + 4, col);
+      if (opened) { c.fillStyle = col; c.fillRect(x + 3, y - 5, 4, 10); }   // door swung open
+      else { c.fillStyle = col; c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill(); }
+      this.label(c, empty ? '金庫(空)' : opened ? '金庫(開封済)' : '金庫', x + 8, y + 4, col);
     }
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     g.world.mapView?.drawExtra?.(c, this, g);   // map-specific markers (src/maps/*.js)

@@ -25,10 +25,18 @@ const SIDES = {
 };
 const OPEN_ANGLE = 1.72;
 
-function signTexture(name, card) {
+function signTexture(name, card, open = false) {
   return canvasTexture(128, (c, w, h) => {
     c.fillStyle = card ? '#2a2d31' : '#d9d4c4'; c.fillRect(0, 0, w, h);
-    c.fillStyle = card ? '#c8a020' : '#a8322a'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14);
+    c.fillStyle = open ? '#2f9a4a' : card ? '#c8a020' : '#a8322a'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14);
+    if (open) {   // unlocked: green bands + 解錠済 (the sign tells you from afar that this room is already open)
+      c.fillStyle = card ? '#e8e2cc' : '#1e1e1e'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = 'bold 40px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+      c.fillText(name, w / 2, h * 0.43, w - 30);
+      c.font = 'bold 24px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+      c.fillStyle = '#2f9a4a'; c.fillText('解錠済 — UNLOCKED', w / 2, h * 0.74, w - 30);
+      return;
+    }
     if (card) { c.fillStyle = '#1a1a1a'; for (let x = -20; x < w; x += 28) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 14, 0); c.lineTo(x + 4, 14); c.lineTo(x - 10, 14); c.fill(); c.beginPath(); c.moveTo(x, h - 14); c.lineTo(x + 14, h - 14); c.lineTo(x + 4, h); c.lineTo(x - 10, h); c.fill(); } }
     c.fillStyle = card ? '#e8e2cc' : '#1e1e1e'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = 'bold 40px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
@@ -127,8 +135,10 @@ export function addLockedRoom(world, def) {
     room.pose = (k) => { pivot.rotation.y = base + sgn * OPEN_ANGLE * k; };
   }
   // sign above the door (outside face)
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.5, Math.max(1.0, door.w * 0.6)), Math.min(1.5, Math.max(1.0, door.w * 0.6)) / 4),
-    new THREE.MeshStandardMaterial({ map: signTexture(def.name, card), roughness: 0.7 }));
+  room.signMat = new THREE.MeshStandardMaterial({ map: signTexture(def.name, card), roughness: 0.7 });
+  room.signTex = [room.signMat.map, null];   // [locked, unlocked (made on first unlock)]
+  room.signArgs = [def.name, card];
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.5, Math.max(1.0, door.w * 0.6)), Math.min(1.5, Math.max(1.0, door.w * 0.6)) / 4), room.signMat);
   if (door.kind === 'shutter') sign.position.copy(P(door.at, y0 + door.h + 0.16, t / 2 + 0.285));   // on the roll housing
   else sign.position.copy(P(door.at, y0 + door.h + 0.32, t / 2 + 0.012));
   sign.rotation.y = outYaw; g.add(sign);
@@ -140,6 +150,14 @@ export function addLockedRoom(world, def) {
     mk(new THREE.BoxGeometry(0.1, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: '#111' }), 0, -0.03, 0.027, rd);
     room.led = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a1a').multiplyScalar(3), toneMapped: false });
     mk(new THREE.BoxGeometry(0.03, 0.03, 0.01), room.led, 0, 0.07, 0.028, rd);
+  } else {
+    // key doors: a status lamp over the frame on the handle side (red = locked, green = unlocked), like the card readers
+    const lp = new THREE.Group();
+    lp.position.copy(door.kind === 'shutter' ? P(door.at + door.w * 0.5 + 0.18, y0 + 1.4, t / 2 + 0.03) : P(a1 - 0.12, y0 + door.h + 0.06, t / 2 + 0.03)); lp.rotation.y = outYaw; g.add(lp);
+    mk(new THREE.BoxGeometry(0.12, 0.08, 0.04), dark, 0, 0, 0, lp);
+    room.ledK = 1.3;   // dimmer than the card readers' LEDs so red / green read as colours, not white bloom
+    room.led = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a1a').multiplyScalar(room.ledK), toneMapped: false });
+    mk(new THREE.BoxGeometry(0.07, 0.04, 0.01), room.led, 0, 0, 0.022, lp);
   }
   world.objects.add(g);
   room.group = g;
@@ -209,7 +227,8 @@ export class Doors {
     if (!r.box) r.box = r.phys.addBox(...r.boxDims, 'metal');
     r.state = 'locked'; r.k = 0; r.t = 0; r.rattle = 0;
     r.pose(0);
-    r.led?.color.set('#ff2a1a').multiplyScalar(3);
+    r.led?.color.set('#ff2a1a').multiplyScalar(r.ledK ?? 3);
+    if (r.signMat && r.signMat.map !== r.signTex[0]) { r.signMat.map = r.signTex[0]; r.signMat.needsUpdate = true; }
     const R = r.rect;
     if (!onNavLayer(r)) return;   // upper-floor / basement rooms: the ground nav grid under / over them is not theirs to close
     navRecalc(this.game.nav, r.phys, R.x0 - 1.5, R.z0 - 1.5, R.x1 + 1.5, R.z1 + 1.5, { x0: R.x0 - 0.2, z0: R.z0 - 0.2, x1: R.x1 + 0.2, z1: R.z1 + 0.2 });
@@ -295,7 +314,7 @@ export class Doors {
     } else this.game.hud.toast(`${d.name}を使用 — 残り${k.it.uses}回`, 'info');
     r.state = 'unlocking'; r.t = 0;
     this.sfx(r.card ? 'keycard_ok' : 'door_unlock', r);
-    if (r.led) r.led.color.set('#ffb020').multiplyScalar(3);
+    if (r.led) r.led.color.set('#ffb020').multiplyScalar(r.ledK ?? 3);
     this.game.onInvChange?.();
   }
 
@@ -309,7 +328,9 @@ export class Doors {
         if (r.t > (r.card ? 0.55 : 0.8) / UNLOCK_SPEED) {
           r.state = 'opening'; r.k = 0;
           this.release(r);
-          if (r.led) r.led.color.set('#30ff60').multiplyScalar(3);
+          if (r.led) r.led.color.set('#30ff60').multiplyScalar(r.ledK ?? 3);
+          if (r.signMat) { r.signTex[1] ||= signTexture(...r.signArgs, true); r.signMat.map = r.signTex[1]; r.signMat.needsUpdate = true; }
+          this.game.hud?.toast?.(`${r.name || '扉'} を解錠した — 扉が開いた`, 'good');
           this.sfx(r.kind === 'shutter' ? 'shutter' : 'door', r, r.card ? { pitch: 0.75 } : {});
           this.game.onNoise?.(r.center, r.kind === 'shutter' ? 30 : 16, this.game.player);
         }

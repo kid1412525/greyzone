@@ -14,7 +14,7 @@ import { prefs } from './settings.js';
 import { PIN_COL } from './map.js';
 
 const RANGE = 60;                       // metres from the centre to the rim
-const SIZES = { s: 128, m: 168, l: 220 };   // css px
+const SIZES = { s: 156, m: 208, l: 268 };   // css px (raised: player asked for a bigger minimap)
 const TICK = 1 / 20;
 const UG_Y = -2;                        // player feet below this = underground layer
 const OFF_PPM = 3.5;                    // offscreen resolution (px per metre)

@@ -85,6 +85,9 @@ function model(type) {
       bx(p, m.steel, w, h, d * 0.1, w / 2, 0, -d * 0.05);
       bx(p, m.gold, 0.12, 0.12, 0.04, w / 2 + 0.15, h * 0.5, 0.02); bx(p, m.grey, 0.04, 0.2, 0.04, w / 2 - 0.2, h * 0.4, 0.02);
       opens.push({ o: p, ry: -1.7 });
+      // status lamp on the top front edge (own material per safe): red = unopened, green = already opened (setOpened)
+      g.userData.led = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3020').multiplyScalar(1.3), toneMapped: false });
+      bx(g, g.userData.led, 0.12, 0.014, 0.05, w * 0.28, h, d * 0.3);
       break;
     }
     case 'computer': {
@@ -148,6 +151,7 @@ function fitOpen(g, list, phys) {
 
 /** Animate a container model to its searched (opened) look, or back (open=false). */
 function setOpened(g, open, instant = false, phys = null) {
+  g?.userData.led?.color.set(open ? '#30ff60' : '#ff3020').multiplyScalar(1.3);   // safe status lamp
   const list = g?.userData.opens; if (!list?.length) return;
   for (const e of list) { const o = e.o; o.userData.base ??= { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; }
   if (open && phys && !g.userData.fitted) { try { fitOpen(g, list, phys); } catch (err) { console.warn(err); } }
