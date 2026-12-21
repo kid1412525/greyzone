@@ -373,6 +373,7 @@ export function buildFacility(w) {
   vehicleHall(w, K, Dr);
   warehouse(w, K, Dr);
   containerYard(w, Dr);
+  for (const [L, ...rows] of EXTRA_LOOT) for (const [type, x, z, rot = 0, dy = 0] of rows) w.lootAt(type, x, L + dy, z, rot);   // extra loot table
   dormitory(w, K, Dr);
   substation(w, K, M, Dr);
   quarantineCamp(w, K, Dr);
@@ -1258,6 +1259,41 @@ function warehouse(w, K, Dr) {
   Dr.drift(-80, 0, -28.6, 3.4, 1.8, 0.25, 0); Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.8, 0.5); Dr.driftLine('z', x0 - 0.9, z0, z1, 0, 1.6, 0.4);
   w.pois.push({ x: -78, z: -36 }, { x: -80, z: -24 });
 }
+
+// ---- extra loot (later pass): 金庫 + 書類棚 / PC / ロッカー / 医療ケース / 工具箱 / 箱, spread over every floor and the outbuildings.
+// [floor level y, ...[type, x, z, rot?, height above the floor (desk / bench top)?]] — positions checked against the collision boxes.
+const EXTRA_LOOT = [
+  [0, /* 1F警備 */ ['safe', -29.1, -16.6, PI], ['filing', -25.85, -16.6, PI], ['computer', -25.35, -20.2, 0, 0.75]],
+  [0, /* 1F事務 */ ['filing', -6.5, -18.95, -PI / 2], ['jacket', -6.45, -26.7, -PI / 2], ['computer', -10.1, -27.95, PI, 0.75]],
+  [0, /* 1F食堂 */ ['crate', 6.5, -28.45, PI / 2], ['crate', 19.5, -30.7, -PI / 2]],
+  [0, /* 1F備品 */ ['crate', 20.5, -26.7, PI / 2], ['toolbox', 29.65, -31.65]],
+  [0, /* 1F実験A */ ['filing', -18.15, -36.5, PI], ['crate', -26.65, -36.5, PI], ['medcase', -17.9, -44.35, PI, 0.91]],
+  [0, /* 1F実験B */ ['jacket', 13.9, -36.45, PI], ['medcase', 23.4, -43.6, PI, 0.91], ['toolbox', 14.15, -44.35, PI, 0.91]],
+  [0, /* 1F廊下 */ ['crate', 29.5, -35.5], ['jacket', -33.75, -32.45, PI]],
+  [L_B1, /* B1駐車 */ ['jacket', -32.25, -38.1, PI / 2], ['crate', -7.5, -51.4]],
+  [L_B1, /* B1駐車S */ ['crate', -35.4, -28.6, PI / 2]],
+  [L_B1, /* B1発電 */ ['toolbox', 10.1, -51.55]],
+  [L_B1, /* B1倉庫 */ ['crate', 10.85, -16.6, PI], ['medcase', 17.6, -21.6, -PI / 2]],
+  [L_B1, /* B1ボイラー */ ['safe', 33.15, -29.75], ['toolbox', 24.9, -16.45, PI]],
+  [L_2F, /* 2F執務 */ ['filing', -23.6, -31.5], ['filing', -8.1, -31.5], ['jacket', -18.1, -31.55], ['computer', -22.35, -27.45, -PI / 2, 0.75], ['computer', -26.85, -27.45, 0, 0.75]],
+  [L_2F, /* 2F会議 */ ['filing', 2.65, -31.5]],
+  [L_2F, /* 2F通信 */ ['safe', 35.4, -30.2, -PI / 2], ['filing', 25.65, -31.5], ['toolbox', 32.15, -31.65]],
+  [L_2F, /* 2F医務 */ ['medcase', -25.15, -36.4, PI], ['filing', -16.4, -36.5, PI], ['jacket', -19.65, -51.45]],
+  [L_2F, /* 2F廊下 */ ['crate', -5.25, -32.5, PI]],
+  [L_2F, /* 2F休憩 */ ['jacket', 19.55, -26.45, -PI / 2]],
+  [L_RF, /* 屋上W */ ['crate', -29, -50, 3.61], ['toolbox', -14.25, -49.25, 2.78]],
+  [L_RF, /* 屋上E */ ['military', 13.5, -33.25, 3.28], ['toolbox', 28, -30.5, 5.41]],
+  [0, /* 整備事務 */ ['safe', 46.9, 17.6, PI]],
+  [0, /* 整備棟 */ ['crate', 57.25, 35.45, PI], ['toolbox', 79.6, 26.5, -PI / 2], ['jacket', 79.5, 15, -PI / 2]],
+  [0, /* 倉庫 */ ['crate', -65.45, -28.55, PI], ['toolbox', -64.4, -39.95, -PI / 2], ['jacket', -74.95, -49.5]],
+  [0, /* 変電所 */ ['safe', 90.15, -41.5, PI], ['jacket', 92.9, -41.45, PI]],
+  [0, /* 宿舎 */ ['jacket', -67.5, -87.95, PI / 2], ['crate', -67.45, -92.2, PI / 2]],
+  [0, /* 検疫指揮 */ ['safe', -68.3, 84.1, PI], ['medcase', -62.8, 82.7, -PI / 2]],
+  [0, /* 検疫 */ ['medcase', -69.2, 64.75, PI / 2]],
+  [0, /* 北庭 */ ['crate', -24.25, -92.5, 4.98], ['crate', -31.25, -91, 1.45]],
+  [0, /* 南駐車 */ ['jacket', -58.5, 6.75, 0.54], ['toolbox', -48.25, -0.75, 5.08]],
+  [0, /* 資材庭 */ ['crate', 97.5, 86.25, 2.94]],
+];
 
 function containerYard(w, Dr) {
   const colors = ['#8a2d22', '#22508a', '#2f6b3a', '#b0641e', '#6b6b6b', '#7a2f5a', '#3a6b7a', '#9a8a3a'];
