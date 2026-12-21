@@ -5,7 +5,7 @@ import { newItem, slotAccepts, SLOT_LABEL } from '../inventory.js';
 import { itemIcon } from './icons.js';
 import { playerLevel } from '../progress.js';
 import { rarityOf, rarityTagHTML } from '../rarity.js';
-import { wstats, modCount } from '../mods.js';
+import { wstats, modCount, MOD_SLOTS, MOD_SLOT_LABEL } from '../mods.js';
 import { stats5 } from '../weapon-stats.js';   // five player-facing weapon stats
 import { toast } from './inventory-ui.js';
 import { rarityColor } from '../rarity.js';
@@ -26,7 +26,7 @@ function statLine(d, it) {
       const w = it ? wstats(it) : d;
       s.push(d.caliber ? `口径 ${d.caliber}` : '', w.rpm ? `${w.rpm} RPM` : '', w.mag ? `装弾 ${w.mag}` : '', '');
       { const st = stats5(wstats(it || { id: Object.keys(ITEMS).find((k) => ITEMS[k] === d), mods: {} })); if (st) s.push(`ダメージ/射程 ${st.power}`, `コントロール ${st.control}`, `操作速度 ${st.handling}`, `安定性 ${st.stability}`, `腰撃ち ${st.hip}`); }
-      if (it) s.push(`装填 ${it.loaded || 0}/${w.mag || 0}`, modCount(it) ? `MOD ${modCount(it)}` : '');
+      if (it) s.push(`装填 ${it.loaded || 0}/${w.mag || 0}`);   // attachments get their own chip row (modsHTML)
       break;
     }
     case 'armor': case 'helmet':
@@ -41,10 +41,22 @@ function statLine(d, it) {
   return s.filter(Boolean).join(' · ');
 }
 
+/** Attached parts of an owned weapon: count tag + one chip (icon + short name) per filled slot. */
+function modsHTML(it) {
+  const n = it && def(it)?.type === 'weapon' ? modCount(it) : 0;
+  if (!n) return '';
+  const chips = MOD_SLOTS.filter((s) => it.mods?.[s]).map((s) => {
+    const m = it.mods[s], md = def(m);
+    return `<span class="gz-ep-mod" title="${esc(MOD_SLOT_LABEL[s])}：${esc(md.name)}"><span class="gz-ep-mod-ico">${itemIcon(m)}</span>${esc(md.short || md.name)}</span>`;
+  }).join('');
+  return `<div class="gz-ep-mods"><span class="gz-ep-modn">⚙ アタッチメント ${n}</span>${chips}</div>`;
+}
+
 function row(d, it, btn, cls = '', id = null) {
-  return `<div class="gz-mp-row gz-ep-row${cls}" style="--tint:${rarityColor(d)}">
-    <div class="gz-mp-ico">${itemIcon(d)}</div>
-    <div class="gz-mp-name"><b>${esc(d.name)} ${it || id ? rarityTagHTML(it || { id }) : ''}</b><span>${esc(statLine(d, it))}</span>${d.desc ? `<small>${esc(d.desc)}</small>` : ''}</div>
+  const mods = modsHTML(it);
+  return `<div class="gz-mp-row gz-ep-row${cls}${mods ? ' gz-ep-modded' : ''}" style="--tint:${rarityColor(d)}">
+    <div class="gz-mp-ico">${itemIcon(it || d)}${mods ? `<span class="gz-ep-badge">⚙${modCount(it)}</span>` : ''}</div>
+    <div class="gz-mp-name"><b>${esc(d.name)} ${it || id ? rarityTagHTML(it || { id }) : ''}</b>${mods}<span>${esc(statLine(d, it))}</span>${d.desc ? `<small>${esc(d.desc)}</small>` : ''}</div>
     <div class="gz-mp-btn">${btn}</div></div>`;
 }
 

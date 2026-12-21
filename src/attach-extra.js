@@ -1,5 +1,5 @@
 // ============================================================
-// GREYZONE — extra attachments: foregrips (縦反動 / 重心安定性), suppressor variants, thin-rim optics.
+// GREYZONE — extra attachments: foregrips (縦反動 / 重心安定性 / 腰撃ち), suppressor variants, thin-rim optics.
 // Merged into ITEMS by items.js (ATTACH_EXTRA). Must not import items.js (circular).
 //  - suppressors: suppLen / suppR / suppFins / suppCol drive the 3D model (weapons.js mountModMeshes);
 //    noiseMul scales how far the shot is heard (mods.js wstats → audio volume + bot noise radius).
@@ -21,6 +21,8 @@ export const ATTACH_EXTRA = {
     desc: '銃口の跳ね上がりを強く抑え込む縦グリップ。縦反動が大きく減り、デメリットは操作速度がわずかに落ちるだけ。' }),
   md_fg_balance: MOD('grip', { name: 'バランスウェイト・フォアグリップ「重心」', short: '重心', fits: GUN, recoilV: 0.88, balance: 16, ergo: -3, model: 'vgrip', variant: 'heavy', w: 1, h: 1, price: 46000, minLv: 14, color: '#2b2a24',
     desc: '前方に重りを仕込み、銃の重心を手元に引き寄せるグリップ。縦反動が減り、視点を振ったときの銃のブレや連射後の照準の戻りが良くなる(重心安定性)。操作速度は少し落ちる。' }),
+  md_fg_hip: MOD('grip', { name: '腰撃ち用ポイントグリップ「即応」', short: '即応', fits: GUN, hip: 0.72, recoilH: 0.94, ergo: 3, stability: -6, balance: 3, model: 'stubby', w: 1, h: 1, price: 26000, minLv: 8, color: '#2c2a26',
+    desc: '腰だめで素早く狙いを付けるための短いグリップ。腰撃ち精度が大きく上がり、横反動も少し抑える。代わりにのぞき込んだときの照準の揺れが増える（安定性が下がる）。' }),
   // ---------------- suppressors ----------------
   md_supp_c9: SUP('9mm コンパクトサプレッサー', 'C-Supp9', '9x19', 14000, 0, { ...CPT, recoil: 0.95, ergo: 2, balance: 2 }, '短く軽い小型消音器。取り回しが良いが、消音は控えめで音が遠くまで届く。'),
   md_supp_h9: SUP('9mm ヘビーサプレッサー', 'H-Supp9', '9x19', 34000, 6, { ...HVY, recoil: 0.86, spread: 0.97, ergo: -5, balance: -4 }, '長く重い大型消音器。反動を大きく抑え発砲音もほぼ消えるが、銃口が重くなる。'),

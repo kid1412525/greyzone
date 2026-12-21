@@ -1281,6 +1281,14 @@ body > .gz-rc-pop { z-index: 30001; }
 .gz-ep-empty { padding: 18px; color: #8d8b7e; font-size: 12px; text-align: center; }
 .gz-ep-row .gz-mp-btn button small { font-size: 11px; color: #e8e4d0; }
 .gz-ep-row.gz-locked { opacity: .6; }
+.gz-ep-row .gz-mp-ico { position: relative; }
+.gz-ep-badge { position: absolute; top: 3px; right: 3px; padding: 0 5px; font-size: 10.5px; font-weight: 700; line-height: 16px; background: var(--gz-amber); color: #1b1508; pointer-events: none; }
+.gz-ep-row.gz-ep-modded .gz-mp-ico { box-shadow: inset 0 0 0 1px rgba(217,164,65,.55); }
+.gz-mp-name .gz-ep-mods { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; margin: 4px 0 3px; }
+.gz-mp-name .gz-ep-mods > span.gz-ep-modn { display: inline-block; margin: 0; padding: 1px 6px; font-size: 10.5px; font-weight: 700; color: #1b1508; background: var(--gz-amber); }
+.gz-mp-name .gz-ep-mods > span.gz-ep-mod { display: inline-flex; align-items: center; gap: 3px; margin: 0; height: 20px; padding: 0 6px 0 2px; font-size: 10.5px; color: #e8e4d0; background: rgba(217,164,65,.1); border: 1px solid rgba(217,164,65,.35); white-space: nowrap; }
+.gz-mp-name .gz-ep-mod-ico { display: grid; place-items: center; width: 24px; height: 16px; margin: 0; color: #cfcdbd; }
+.gz-ep-mod-ico > svg, .gz-ep-mod-ico > .gz-svg { width: 24px; height: 16px; }
 .gz-ep-row .gz-mp-name b .gz-rar-tag, .gz-mp-name b > .gz-rar-tag { display: inline-flex; vertical-align: middle; margin-left: 6px; font-size: 10px; padding: 1px 6px; width: auto; }
 
 /* ===== armored rig markers ===== */
