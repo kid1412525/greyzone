@@ -272,16 +272,12 @@ export function unshelvedIn(P, items) {
   return out;
 }
 
-/** What selling `items` would pass up: shelf = displayable but not on display yet, dex = not in the アイテム図鑑. → { shelf, dex: [{ id, d }], any } */
+/** What selling `items` would pass up: shelf = displayable (red コレクション品 / keycards) but not on display yet.
+ *  dex (アイテム図鑑 not registered yet) is always empty: selling no longer asks about the 図鑑 (user's choice —
+ *  only the red collection pieces are worth a warning). → { shelf, dex: [], any } */
 export function sellWarnIn(P, items) {
-  const shelf = unshelvedIn(P, items), dex = [], seen = new Set();
-  const walk = (it) => {
-    if (!it) return;
-    if (!seen.has(it.id) && isCollectible(it.id) && !hasItem(P, it.id)) { seen.add(it.id); dex.push({ id: it.id, d: ITEMS[it.id] }); }
-    for (const x of it.grid?.items || []) walk(x);
-  };
-  for (const it of items || []) walk(it);
-  return { shelf, dex, any: shelf.length + dex.length > 0 };
+  const shelf = unshelvedIn(P, items), dex = [];
+  return { shelf, dex, any: shelf.length > 0 };
 }
 
 /** Every displayable item with its state, in room order (group → price high → name). Derived live from ITEMS. */
