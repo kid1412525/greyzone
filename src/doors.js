@@ -15,6 +15,8 @@ import './bounty.js';   // 賞金首の認識票 (bt_tag1-3) — register before
 import { pickInteract, pickUpdate, pickCancel } from './lockpick.js';   // ピッキング
 import './collectibles.js';   // コレクション品 (red trophies) — must load before any profile
 
+const UNLOCK_SPEED = 1.5;   // key / card unlock + door swing 1.5× faster (player request)
+
 ensureVaultTable();   // lk_vault (最高機密金庫 of the 赤カード rooms) — derived from lk_safe once the collectibles are in it
 
 const SIDES = {
@@ -304,7 +306,7 @@ export class Doors {
     for (const r of this.list) {
       if (r.state === 'unlocking') {
         r.t += dt;
-        if (r.t > (r.card ? 0.55 : 0.8)) {
+        if (r.t > (r.card ? 0.55 : 0.8) / UNLOCK_SPEED) {
           r.state = 'opening'; r.k = 0;
           this.release(r);
           if (r.led) r.led.color.set('#30ff60').multiplyScalar(3);
@@ -312,7 +314,7 @@ export class Doors {
           this.game.onNoise?.(r.center, r.kind === 'shutter' ? 30 : 16, this.game.player);
         }
       } else if (r.state === 'opening') {
-        r.k = Math.min(1, r.k + dt / (r.kind === 'shutter' ? 1.6 : 1.1));
+        r.k = Math.min(1, r.k + dt * UNLOCK_SPEED / (r.kind === 'shutter' ? 1.6 : 1.1));
         r.pose(ease(r.k));
         if (r.k >= 1) r.state = 'open';
       } else if (r.rattle > 0) {

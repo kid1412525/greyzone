@@ -38,6 +38,7 @@ const TIERS = [
   [1000000, '重厚', 24, 0.35],
 ];
 const PRO = { time: 0.7, chance: 0.15 };
+const PICK_SPEED = 1.5;   // all pick times ÷1.5 (player request: 簡素 8s → 5.3s … 重厚 24s → 16s)
 const MASTERY_STEP = 0.01, MASTERY_MAX = 0.25;   // −1% time per success, up to −25%
 const MOVE_EPS = 0.35, TICK = 0.85, TICK_NOISE = 9, FAIL_NOISE = 16;
 
@@ -51,7 +52,7 @@ export function pickGrade(door, tool) {
   const t = TIERS.find((x) => price < x[0]);
   if (!t) return null;
   const pro = tool && tool.id === 'lockpick_pro';
-  return { label: t[1], time: t[2] * (pro ? PRO.time : 1), chance: Math.min(0.95, t[3] + (pro ? PRO.chance : 0)) };
+  return { label: t[1], time: t[2] * (pro ? PRO.time : 1) / PICK_SPEED, chance: Math.min(0.95, t[3] + (pro ? PRO.chance : 0)) };
 }
 
 /** Best carried tool: 高級 first, then the most worn. */
