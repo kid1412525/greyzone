@@ -675,7 +675,7 @@ export class InventoryUI {
           <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
           <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
         </div>
-        <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 使用・装填 ・ 右クリック 武器の改造${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: 医薬品を使用／武器に装填／ケースを開く。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
+        <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 移動・使用 ・ 右クリック 武器の改造${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: コンテナ・死体の中身は持ち物へ移動、医薬品は使用、装備中の武器は装填、ケースは開く、それ以外は反対側へ移動。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
       </div>`;
     } else if (this.view === 'trader') {
       html = `<div class="gz-inv gz-inv-trader" style="--cell:${this.cell}px">
@@ -687,7 +687,7 @@ export class InventoryUI {
         <div class="gz-inv-cols">
           <div class="gz-col gz-col-a" data-scroll="cola">${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.gearValue())}` })}
             ${this.resupplyHTML()}
-            <div class="gz-hint-box">F 倉庫⇄装備 ・ R 回転 ・ 右クリック メニュー${this.mode === 'stash' ? ' ・ B 持ち物を倉庫へ' : ''}${helpTip('F / Shift+クリックで倉庫⇄装備へ素早く移動。武器をダブルクリックで装填。キーケースやバッグはダブルクリックで開く。弾やパーツは武器へドラッグ。Ctrl+クリック／ドラッグで複数選択。')}</div></div>
+            <div class="gz-hint-box">F 倉庫⇄装備 ・ R 回転 ・ 右クリック メニュー${this.mode === 'stash' ? ' ・ B 持ち物を倉庫へ' : ''}${helpTip('F / Shift+クリックで倉庫⇄装備へ素早く移動。ダブルクリックでも倉庫⇄装備へ移動（装備中の武器は装填、キーケースやバッグは開く）。弾やパーツは武器へドラッグ。Ctrl+クリック／ドラッグで複数選択。')}</div></div>
           <div class="gz-col gz-col-b" data-scroll="colb">${carryHTML()}</div>
           <div class="gz-col gz-col-c">${stashHTML()}</div>
         </div>
@@ -956,11 +956,15 @@ export class InventoryUI {
     if (!el) return;
     const info = this.uidMap.get(el.dataset.uid);
     if (!info || info.hidden) return;
-    if (this.mode === 'raid' && def(info.item).type === 'med') this.useMed(info.item, true);
-    else if (this.mode === 'raid' && def(info.item).type === 'repairkit') this.useKit(info.item);   // 修理キット: fix the most worn fitting gear
-    else if (def(info.item).type === 'weapon') this.quickLoad(info.item);
-    else if (openBoxTab(this, info.item, toast)) { /* stash box → its tab (stash-tabs.js) */ }
-    else if (canOpenInfo(info) && !this.lobbyBag(info.item)) openContainer(this, info.item);   // key case / stored bag → floating window (lobby: bags / rigs never open)
+    const it = info.item, from = this.locate(it);
+    const move = () => { if (this.selHas(it)) this.quickMoveSel(); else this.quickMove(it); };   // same as Shift+click / F
+    if (this.mode === 'raid' && from?.grid && this.isLoot(from.grid)) return move();   // 金庫・死体・箱の中身: double-click = take it
+    if (this.mode === 'raid' && def(it).type === 'med') this.useMed(it, true);
+    else if (this.mode === 'raid' && def(it).type === 'repairkit') this.useKit(it);   // 修理キット: fix the most worn fitting gear
+    else if (def(it).type === 'weapon' && from?.slot) this.quickLoad(it);   // equipped gun: top up its magazine
+    else if (openBoxTab(this, it, toast)) { /* stash box → its tab (stash-tabs.js) */ }
+    else if (canOpenInfo(info) && !this.lobbyBag(it)) openContainer(this, it);   // key case / stored bag → floating window (lobby: bags / rigs never open)
+    else if (this.mode === 'stash' || this.loot?.grid) move();   // everything else: to the other side (stash ⇄ gear / gear → open container)
   }
 
   /** Fill a weapon with the ammo it already uses (or the most plentiful matching type). */
