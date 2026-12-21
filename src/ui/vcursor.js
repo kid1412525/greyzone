@@ -99,7 +99,7 @@ export class VCursor {
         if (e.button === 0 && this.downEl && (this.downEl === t || this.downEl.contains(t) || t.contains(this.downEl))) {
           this.fire(t, 'click', 0, 0, 0);
           const now = performance.now(), L = this.lastClick;
-          if (now - L.t < 380 && Math.hypot(this.x - L.x, this.y - L.y) < 8) { this.fire(t, 'dblclick', 0, 0, 0); L.t = 0; }
+          if (now - L.t < 500 && Math.hypot(this.x - L.x, this.y - L.y) < 10) { this.fire(t, 'dblclick', 0, 0, 0); L.t = 0; }
           else { L.t = now; L.x = this.x; L.y = this.y; }
         } else if (e.button === 2) this.fire(t, 'contextmenu', 0, 0, 2);
         this.downEl = null;
