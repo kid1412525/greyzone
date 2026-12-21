@@ -237,7 +237,7 @@ export class Bot {
     const eye = this.eyePos(_v1);
     let best = null, bestScore = Infinity;
     for (const e of mgr.targets()) {
-      if (e === this || !e.alive || !this.hostileTo(e)) continue;
+      if (e === this || !e.alive || e.downed || !this.hostileTo(e)) continue;   // downed squadmates (src/squad.js) aren't targets
       const tp = e.chestPos(_v2);
       const dx = tp.x - eye.x, dy = tp.y - eye.y, dz = tp.z - eye.z;
       const dist = Math.hypot(dx, dy, dz);
@@ -444,6 +444,7 @@ export class Bot {
   update(dt) {
     const g = this.mgr.game;
     if (!this.alive) { this.updateDead(dt); return; }
+    if (this.downed) { this.ctl?.updateDowned?.(this, dt); return; }   // 瀕死の味方: 倒れたまま出血 (src/squad.js)
     this.health.update(dt);
     if (this.health.dead) { this.die(null, this.health.killedPart); return; }
     this.stateT += dt;

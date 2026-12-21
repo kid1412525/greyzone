@@ -300,6 +300,9 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-sq-m.crit .h-sq-hp i { background: #e0705f; }
 .h-sq-m.sq-fight { border-left-color: #e0a64f; } .h-sq-m.sq-fight .h-sq-st { color: #f0bf5c; }
 .h-sq-m.sq-heal .h-sq-st { color: #8fd36a; }
+.h-sq-m.sq-down { border-left-color: #e0452f; background: rgba(60,10,8,.6); animation: sqDown .8s steps(2) infinite; } .h-sq-m.sq-down .h-sq-st { color: #ff6a55; font-weight: 700; }
+.h-sq-tag.down b { color: #ff6a55; animation: sqDown .8s steps(2) infinite; }
+@keyframes sqDown { 50% { opacity: .55; } }
 .h-sq-m.sq-dead { opacity: .5; border-left-color: #6a6a62; } .h-sq-m.sq-dead .h-sq-st { color: #e0705f; }
 .h-sq-keys { font-size: 10.5px; color: #9a9c90; line-height: 1.5; }
 .h-sq-keys .on { color: #0c0e0c; background: #6fd3c8; padding: 0 5px; margin-right: 4px; font-weight: 600; }

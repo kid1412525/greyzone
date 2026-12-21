@@ -762,8 +762,9 @@ class Game {
 
     let prompt = '';
     if (this.state === 'raid' && !this.inv.isOpen) {
-      const t = this.findInteract();
-      const storyPrompt = this.storyRun ? this.story.interact(controls && I.pressed('interact')) : '';   // 資料 (src/story/story-mode.js)
+      const rvp = this.squad.revivePrompt(dt, controls);   // 瀕死の味方を長押しで蘇生 (src/squad.js)
+      const t = rvp ? null : this.findInteract();
+      const storyPrompt = rvp || (this.storyRun ? this.story.interact(controls && I.pressed('interact')) : '');   // 資料 (src/story/story-mode.js)
       const doorPrompt = storyPrompt || (t ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || ''));
       if (doorPrompt) prompt = doorPrompt;
       else if (t) {

@@ -6,6 +6,8 @@
 // an AllyCtl through the `bot.ctl` hook (same mechanism as the boss squads in src/bosses.js).
 // Orders: follow (追従) / hold (待機) / move to the crosshair point (指定地点). The medic patches you up when
 // it is quiet. Allies that are alive near you when you extract bring back a small share of loot.
+// 瀕死 (downed): at 0 HP an ally goes down for BLEED_T s instead of dying (max MAX_REVIVES revives per raid). Enemies ignore it,
+// any further hit kills it, hold [F] within 1.8 m for REVIVE_T s to get it up (the medic does it by itself when it's quiet).
 // Dead allies drop nothing (contract gear) and never count as player kills; their kills don't count for tasks.
 // ============================================================
 import * as THREE from 'three';
@@ -20,6 +22,7 @@ import { terrainH } from './terrain.js';
 const MAX_HIRE = 2;
 const STORE = 'greyzone_squad';
 const ALLY_COL = '#6fd3c8';
+const BLEED_T = 45, REVIVE_T = 4, MEDIC_REVIVE_T = 5, MAX_REVIVES = 2, REVIVE_R = 1.8;
 
 // ---------------------------------------------------------------- roster (original contractors)
 // K: bot kind definition registered into bots.js KINDS as `ally_<id>`.
@@ -102,7 +105,7 @@ const CALM = new Set(['patrol', 'idle', 'alert', 'search']);
 const FIGHT = new Set(['combat', 'cover']);
 // formation slots behind the player: side (+ = right), back
 const SLOTS = [{ s: -2.3, b: 2.4 }, { s: 2.3, b: 2.4 }];
-const STATE_LABEL = { follow: '追従', hold: '待機', move: '移動', fight: '交戦', heal: '治療中', dead: '戦死', out: '脱出' };
+const STATE_LABEL = { follow: '追従', hold: '待機', move: '移動', fight: '交戦', heal: '治療中', down: '瀕死', dead: '戦死', out: '脱出' };
 
 // ---------------------------------------------------------------- per-ally controller
 class AllyCtl {
@@ -148,6 +151,7 @@ class AllyCtl {
     }
     if (b.state !== 'squad') return undefined;
     // ---- calm: medic duty, formation, watch sounds
+    if (this.mem.medic != null && this.reviveDuty(b, dt)) return this.healFace;
     if (this.mem.medic != null && this.medic(b, dt)) return this.healFace;
     if (b.lastSeen && b.lastSeenT !== this.heardT && g.time - b.lastSeenT < 6) { this.heardT = b.lastSeenT; this.lookT = 3; this.look = { ...b.lastSeen }; }
     this.lookT = (this.lookT || 0) - dt;
@@ -196,10 +200,36 @@ class AllyCtl {
     return true;
   }
 
-  onDeath(b, attacker) {
+  /** Medic: when no enemy is around, walk to a downed teammate and get them up (MEDIC_REVIVE_T s). */
+  reviveDuty(b, dt) {
+    const D = this.dir, mem = this.mem;
+    let who = null;
+    if (D.hotT <= 0) for (const m of D.members) if (m.downed && m.bot !== b && m.bot.pos.distanceTo(b.pos) < 40 && (!who || m.bot.pos.distanceTo(b.pos) < who.bot.pos.distanceTo(b.pos))) who = m;
+    if (!who) { this.reviving = null; return false; }
+    if (this.reviving !== who) { this.reviving = who; this.reviveAcc = 0; D.radio(mem, `${who.bot.name}、今行く！ 持ちこたえろ。`); }
+    const d = Math.hypot(who.bot.pos.x - b.pos.x, who.bot.pos.z - b.pos.z);
+    this.healFace = { x: who.bot.pos.x, z: who.bot.pos.z, y: who.bot.pos.y + 0.3 };
+    if (d > 1.4) { steer(b, this.st, who.bot.pos.x, who.bot.pos.z, clamp(d, 1.5, 4.8), dt); return true; }
+    b.moveDir = null; mem.status = 'heal';
+    this.reviveAcc += dt;
+    if (this.reviveAcc >= MEDIC_REVIVE_T) { this.reviving = null; D.revive(who, b); }
+    return true;
+  }
+
+  /** Called by bots.js update() while `downed`: lie there, bleed out, then die for real. */
+  updateDowned(b, dt) {
+    const D = this.dir, mem = this.mem;
+    b.updateDead(dt);                       // reuse the fall pose (deathT stops at 1.2)
+    b.hurtT -= dt; b.moveDir = null; b.visible = false;
+    mem.downT -= dt;
+    if (mem.downT <= 0) D.realDie(mem, null, 'thorax', true);
+  }
+
+  onDeath(b, attacker, part, bled) {
     const D = this.dir, g = D.game, P = g.player, mem = this.mem;
     mem.status = 'dead'; mem.dead = true;
-    if (attacker === P) { g.hud.toast(`味方を殺害した — ${mem.r.role}${b.name}（契約料は返金されない）`, 'bad'); }
+    if (bled) g.hud.toast(`味方が失血死した — ${mem.r.role}${b.name}`, 'warn');
+    else if (attacker === P) { g.hud.toast(`味方を殺害した — ${mem.r.role}${b.name}（契約料は返金されない）`, 'bad'); }
     else g.hud.toast(`味方が倒れた — ${mem.r.role}${b.name}${attacker?.name ? `（${attacker.name}）` : ''}`, 'warn');
     g.hud.killFeed(`✚ ${b.name} 戦死`);
   }
@@ -229,7 +259,7 @@ export class SquadDirector {
     };
   }
 
-  get alive() { return this.members.filter((m) => m.bot?.alive); }
+  get alive() { return this.members.filter((m) => m.bot?.alive && !m.downed); }   // standing allies only (downed ones can't fight / follow / take orders)
 
   /** startRaid hook (after the map population): charge the contracts and spawn allies next to the player. */
   onRaidStart() {
@@ -250,7 +280,7 @@ export class SquadDirector {
       if (!b) continue;
       P.money -= r.price;
       i++;
-      const mem = { id, r, bot: b, status: 'follow', dead: false, kills: 0, medic: r.medic ?? null };
+      const mem = { id, r, bot: b, status: 'follow', dead: false, downed: false, downT: 0, revives: 0, kills: 0, medic: r.medic ?? null };
       this.setupBot(b, mem, slot);
       this.members.push(mem);
     }
@@ -281,17 +311,87 @@ export class SquadDirector {
         g.hud.toast(`味方に命中！ 撃つな — ${mem.r.role}${b.name}`, 'warn');
         this.radio(mem, pick(['撃つな、味方だ！', 'おい、こっちを撃つな！', '誤射だ！ 気をつけろ！']));
       }
+      if (mem.downed && b.alive) { this.realDie(mem, attacker, part); return; }   // another hit while downed → dead for real
       hurt(part, res, from, attacker);
     };
     // death: contract gear is not lootable and never reaches the kill/task hooks (main.js onBotKilled)
     b.die = (attacker, part) => {
       if (!b.alive) return;
-      b.alive = false; b.deathT = 0; b.vel.set(0, 0, 0);
-      b.fallDir = Math.random() < 0.5 ? 1 : -1;
-      g.audio.sfx('death', { pos: b.eyePos(new THREE.Vector3()) });
-      b.loot = null;
-      b.ctl.onDeath(b, attacker, part);
+      if (!mem.downed && (mem.revives || 0) < MAX_REVIVES && g.state === 'raid') { this.goDown(mem, attacker); return; }   // 瀕死 instead of dying
+      this.realDie(mem, attacker, part);
     };
+  }
+
+  /** The real death (also bleed-out / hit while downed). Contract gear is not lootable and never reaches the kill/task hooks. */
+  realDie(mem, attacker, part, bled = false) {
+    const b = mem.bot, g = this.game;
+    if (!b.alive) return;
+    const was = mem.downed;
+    mem.downed = false; b.downed = false;
+    b.alive = false; b.deathT = was ? 1.3 : 0; b.vel.set(0, 0, 0);   // already lying → no second fall
+    if (!was) b.fallDir = Math.random() < 0.5 ? 1 : -1;
+    g.audio.sfx('death', { pos: b.eyePos(new THREE.Vector3()) });
+    b.loot = null;
+    b.ctl.onDeath(b, attacker, part, bled);
+  }
+
+  /** 0 HP → 瀕死: lie down, bleed out for BLEED_T s. Enemies drop the target (bots.js perceive skips `downed`). */
+  goDown(mem, attacker) {
+    const b = mem.bot, g = this.game, H = b.health;
+    H.dead = false; H.killedPart = null; H.bleeding = false; H.bleedAcc = 0;
+    for (const p of Object.values(H.parts)) if (p.hp <= 0) p.hp = 1;   // so a second hit finishes it (hurt wrapper)
+    mem.downed = true; mem.downT = BLEED_T; mem.status = 'down'; mem.revives = mem.revives || 0;
+    b.downed = true; b.deathT = 0; b.vel.set(0, 0, 0); b.moveDir = null; b.path = null; b.visible = false; b.target = null; b.wantCrouch = false;
+    b.fallDir = Math.random() < 0.5 ? 1 : -1;
+    b.ctl.healing = null; b.ctl.reviving = null;
+    if (this.rv?.mem === mem) this.rv = null;
+    const left = MAX_REVIVES - mem.revives;
+    g.hud.toast(`味方が瀕死 — ${mem.r.role}「${mem.r.callsign}」（${BLEED_T}秒以内に蘇生を${left <= 1 ? '・最後の蘇生' : ''}）`, 'warn');
+    this.radio(mem, pick(['やられた…！ 動けない…', 'くそ、足が…誰か…！', '被弾、ダウン…助けてくれ…']));
+    this.renderPanel(true);
+  }
+
+  /** Get a downed ally back on its feet with ~35% HP on every part, bleeding stopped, previous order resumed. */
+  revive(mem, by) {
+    const b = mem.bot, g = this.game, H = b.health;
+    if (!mem.downed || !b.alive) return;
+    mem.downed = false; b.downed = false; mem.revives = (mem.revives || 0) + 1;
+    H.dead = false; H.killedPart = null; H.bleeding = false; H.bleedAcc = 0;
+    for (const p of Object.values(H.parts)) p.hp = Math.max(Math.round(p.max * 0.35), 3);
+    b.m.body.rotation.x = 0; b.m.body.rotation.z = 0;   // undo the fall pose (animate() rebuilds the rest)
+    b.deathT = 0; b.hurtT = 0; b.awareness = 0; b.target = null; b.visible = false; b.reactT = 0.5;
+    b.path = null; b.ctl.st.path = null; b.ctl.arrived = false;
+    if (b.ctl.holdPt) b.ctl.holdPt = { x: b.pos.x, z: b.pos.z };
+    b.setState('squad');
+    mem.status = this.order;
+    const callsign = `「${mem.r.callsign}」`;
+    g.hud.toast(by === g.player ? `${callsign}を蘇生した` : `${callsign}が${by?.name || '仲間'}に蘇生された`, 'good');
+    g.audio.sfx('bandage', { pos: b.pos, volume: 0.8 });
+    this.radio(mem, pick(['助かった、まだやれる。', '感謝する。戦線に復帰する。', '立てる…行こう。']));
+    this.renderPanel(true);
+  }
+
+  /** main.js prompt hook: hold [F] near a downed ally for REVIVE_T s. Returns prompt html ('' if nothing to revive). */
+  revivePrompt(dt, controls) {
+    const g = this.game, P = g.player, I = g.input;
+    let best = null, bd = REVIVE_R;
+    if (P.alive !== false && !P.dead && g.state === 'raid') for (const m of this.members) {
+      if (!m.downed || !m.bot.alive) continue;
+      const d = Math.hypot(m.bot.pos.x - P.pos.x, m.bot.pos.z - P.pos.z);
+      if (d < bd && Math.abs(m.bot.pos.y - P.pos.y) < 1.6) { bd = d; best = m; }
+    }
+    if (!best) { this.rv = null; return ''; }
+    const hp = P.health.total;
+    if (!this.rv || this.rv.mem !== best) this.rv = { mem: best, t: 0, hp };
+    const R = this.rv;
+    if (hp < R.hp - 0.01) R.t = 0;   // got hurt → progress lost
+    R.hp = hp;
+    if (controls && I.down('interact')) R.t += dt;
+    else R.t = Math.max(0, R.t - dt * 2);   // released → drains
+    if (R.t >= REVIVE_T) { this.rv = null; this.revive(best, P); return ''; }
+    const k = Math.round(R.t / REVIVE_T * 100), last = (best.revives || 0) >= MAX_REVIVES - 1;
+    const bar = R.t > 0 ? ` <span style="display:inline-block;vertical-align:middle;width:90px;height:6px;background:rgba(0,0,0,.6);border:1px solid #6fd3c8"><i style="display:block;height:100%;width:${k}%;background:#6fd3c8"></i></span>` : '';
+    return `<kbd>F</kbd> 長押しで「${best.r.callsign}」を蘇生（残り ${Math.max(0, Math.ceil(best.downT))}秒）${last ? ' <em style="color:#ff8a70">※最後の蘇生</em>' : ''}${bar}`;
   }
 
   teleport(b, A) {
@@ -426,7 +526,7 @@ export class SquadDirector {
       const b = m.bot;
       let fate = m.dead ? 'dead' : 'left';
       const share = [];
-      if (status === 'survived' && b.alive) {
+      if (status === 'survived' && b.alive && !m.downed) {   // downed at extraction = left behind
         const near = Math.hypot(b.pos.x - pl.pos.x, b.pos.z - pl.pos.z) < 18 || (ex && Math.hypot(b.pos.x - ex.x, b.pos.z - ex.z) < ex.r + 8);
         if (near) {
           fate = 'out';
@@ -504,21 +604,21 @@ export class SquadDirector {
       const b = m.bot, row = this.el.children[0].children[i];
       if (!row) return;
       const k = b.alive ? clamp(b.health.total / b.health.max, 0, 1) : 0;
-      const st = b.alive ? (m.status === 'fight' && !(b.state === 'combat' || b.state === 'cover') ? this.order : m.status) : 'dead';
+      const st = m.downed ? 'down' : b.alive ? (m.status === 'fight' && !(b.state === 'combat' || b.state === 'cover') ? this.order : m.status) : 'dead';
       const d = Math.round(Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z));
-      const sub = b.alive ? `${d}m${m.medic != null ? ` ・ 医療品 ${Math.max(0, Math.round(m.medic))}` : ''}${b.health.bleeding ? ' ・ 出血' : ''}` : '';
-      const key = `${st}|${Math.round(k * 50)}|${sub}`;
+      const sub = b.alive ? `${d}m${m.downed ? ` ・ 蘇生 ${MAX_REVIVES - m.revives}回残` : ''}${m.medic != null ? ` ・ 医療品 ${Math.max(0, Math.round(m.medic))}` : ''}${b.health.bleeding ? ' ・ 出血' : ''}` : '';
+      const key = `${st}${m.downed ? Math.ceil(m.downT) : ''}|${Math.round(k * 50)}|${sub}`;
       if (row._k !== key) {
         row._k = key;
         row.className = `h-sq-m sq-${st}${k < 0.35 ? ' crit' : ''}`;
-        row.querySelector('.h-sq-st').textContent = STATE_LABEL[st] || st;
+        row.querySelector('.h-sq-st').textContent = st === 'down' ? `瀕死 ${Math.ceil(m.downT)}秒` : STATE_LABEL[st] || st;
         row.querySelector('.h-sq-hp i').style.width = `${k * 100}%`;
         row.querySelector('.h-sq-sub').textContent = sub;
       }
       // name tag over the head
       const t = this.tags[i];
       if (!t) return;
-      const v = _v.set(b.pos.x, b.pos.y + 2.05 - b.crouch * 0.5, b.pos.z);
+      const v = _v.set(b.pos.x, b.pos.y + (m.downed ? 0.9 : 2.05 - b.crouch * 0.5), b.pos.z);
       const dist = v.distanceTo(cam.position);
       v.project(cam);
       if (!b.alive && b.deathT > 6) { t.style.display = 'none'; return; }
@@ -526,7 +626,7 @@ export class SquadDirector {
       t.style.display = '';
       t.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px, ${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%) scale(${clamp(14 / dist, 0.7, 1.1).toFixed(2)})`;
       t.style.opacity = clamp(1.25 - dist / 80, 0.35, 1);
-      t.classList.toggle('dead', !b.alive);
+      t.classList.toggle('dead', !b.alive); t.classList.toggle('down', !!m.downed);
       const s = t.lastChild.firstChild; s.style.width = `${k * 100}%`;
     });
   }
@@ -542,9 +642,10 @@ export class SquadDirector {
     for (const m of this.members) {
       const b = m.bot, x = mv.wx(b.pos.x), y = mv.wz(b.pos.z);
       if (b.alive) {
-        c.fillStyle = ALLY_COL; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+        const dn = m.downed;
+        c.fillStyle = dn ? '#e0452f' : ALLY_COL; c.strokeStyle = '#000'; c.lineWidth = 1.5;
         c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); c.stroke();
-        mv.label(c, m.r.callsign, x + 8, y + 4, ALLY_COL);
+        mv.label(c, dn ? `${m.r.callsign}（瀕死）` : m.r.callsign, x + 8, y + 4, dn ? '#e0452f' : ALLY_COL);
       } else {
         c.strokeStyle = 'rgba(160,160,150,.8)'; c.lineWidth = 2;
         c.beginPath(); c.moveTo(x - 4, y - 4); c.lineTo(x + 4, y + 4); c.moveTo(x + 4, y - 4); c.lineTo(x - 4, y + 4); c.stroke();
