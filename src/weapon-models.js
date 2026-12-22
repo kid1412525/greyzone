@@ -24,10 +24,14 @@ const cache = new Map();   // kind -> loaded glTF scene (never added to a scene;
 let pending = null;
 let gen = 0;               // bumps every time new models land (cheap "did anything change" signature)
 
+/** Geometry of the loaded GLBs: every gun clone uses the same one, so it is never freed with a single gun (weapons.js disposeModel). */
+export const sharedGeometry = new WeakSet();   // not userData: geometry.clone() hands userData on to the copies
+
 function prep(scene) {
   scene.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = false; o.receiveShadow = false;
+    sharedGeometry.add(o.geometry);
     const m = o.material;
     for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m?.[k]) m[k].anisotropy = 8;
   });

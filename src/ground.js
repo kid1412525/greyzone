@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Grid } from './inventory.js';
 import { def } from './items.js';
 import { tierColor } from './rarity.js';
-import { buildWeaponModel } from './weapons.js';
+import { buildWeaponModel, disposeModel } from './weapons.js';
 
 const MERGE_R = 1.2;
 const MAX_SHOWN = 9;
@@ -102,6 +102,8 @@ function pileMesh(items) {
   return root;
 }
 
+const removeMesh = (q) => { q.mesh?.removeFromParent(); disposeModel(q.mesh); };
+
 export class Ground {
   constructor(game) { this.game = game; this.piles = []; }
 
@@ -124,11 +126,11 @@ export class Ground {
     const open = this.game.inv?.isOpen ? this.game.inv.loot : null;
     for (let i = this.piles.length - 1; i >= 0; i--) {
       const q = this.piles[i];
-      if (!q.grid.items.length && q !== open) { q.mesh?.removeFromParent(); this.piles.splice(i, 1); continue; }
+      if (!q.grid.items.length && q !== open) { removeMesh(q); this.piles.splice(i, 1); continue; }
       const sig = q.grid.items.map((o) => o.uid).join(',');
       if (sig !== q.sig) {   // contents changed → rebuild the props
         q.sig = sig;
-        q.mesh?.removeFromParent();
+        removeMesh(q);
         q.mesh = pileMesh(q.grid.items);
         q.mesh.position.copy(q.pos);
         this.game.scene.add(q.mesh);
@@ -137,7 +139,7 @@ export class Ground {
   }
 
   clear() {
-    for (const q of this.piles) q.mesh?.removeFromParent();
+    for (const q of this.piles) removeMesh(q);
     this.piles = [];
   }
 }

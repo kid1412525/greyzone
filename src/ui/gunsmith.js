@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { dofRender } from '../postfx.js';   // menu depth of field
 import { ITEMS, def } from '../items.js';
-import { buildWeaponModel } from '../weapons.js';
+import { buildWeaponModel, disposeModel } from '../weapons.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod } from '../mods.js';
 import { newItem } from '../inventory.js';
 import { itemIcon } from './icons.js';
@@ -137,7 +137,7 @@ export class Gunsmith {
     if (!force && this.dirty()) { this.askSave(); return; }
     cancelAnimationFrame(this.raf);
     this.ac.abort();
-    if (this.model) R.scene.remove(this.model.group);
+    if (this.model) { R.scene.remove(this.model.group); disposeModel(this.model.group); }
     this.model = null;
     this.el.remove();
     this.el = null;
@@ -233,7 +233,7 @@ export class Gunsmith {
   // ------------------------------------------------ model
   rebuild() {
     const R0 = renderer();
-    if (this.model) R0.scene.remove(this.model.group);
+    if (this.model) { R0.scene.remove(this.model.group); disposeModel(this.model.group); }   // every build has its own copy of the geometry
     this.model = buildWeaponModel(this.view());
     const g = this.model.group;
     // centre on the bounding box

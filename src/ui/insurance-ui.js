@@ -20,7 +20,7 @@ export function insuranceDialog(p, { sfx = () => {}, sub = '' } = {}) {
     wrap.className = 'gz-modal-wrap';
     wrap.innerHTML = `<div class="gz-modal iz-modal">
       <div class="gz-modal-title">出撃準備 — 保険加入<em>INSURANCE</em></div>
-      <div class="iz-terms"><span>保険料 <b>${Math.round(T.fee * 100)}%</b></span><span>返却率 <b>${Math.round(T.chance * 100)}%</b></span><span>返却 <b>${T.delay ? `${T.delay}出撃後` : '即時'}</b></span>
+      <div class="iz-terms"><span>保険料 <b>${+(T.fee * 100).toFixed(1)}%</b></span><span>返却率 <b>${Math.round(T.chance * 100)}%</b></span><span>返却 <b>${T.delay ? `${T.delay}出撃後` : '即時'}</b></span>
         <button class="gz-btn iz-all" data-iz-all>全部保険 / ALL</button></div>
       <div class="iz-list">${rows.map((r) => {
         const d = def(r.item);

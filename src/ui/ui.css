@@ -339,13 +339,17 @@ em { font-style: normal; }
 .gz-tt-rows { padding: 6px 12px; border-bottom: 1px solid var(--gz-line); }
 .gz-tt-row { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 0; font-size: 11.5px; }
 .gz-tt-row span { color: var(--gz-dim); }
+.gz-tt-row { gap: 8px; }
+.gz-tt-row > span { flex: none; white-space: nowrap; }   /* 「防具Lv」 broke in the middle of the word next to a long value */
 .gz-tt-row em, .gz-tt-val em { margin-left: 6px; font-size: 8.5px; letter-spacing: .16em; color: var(--gz-faint); }
 .gz-tt-row b { font-family: var(--gz-mono); font-weight: 500; font-size: 11.5px; color: #e6e3d4; text-align: right; }
 .gz-tt-row b small { color: var(--gz-dim); font-size: 10px; margin-left: 3px; }
 .gz-tt-row.gz-hi b { color: var(--gz-amber-2); }
 .gz-tt-row.gz-bad b { color: #e07a6c; }
 .gz-tt-val { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px; font-size: 11.5px; color: var(--gz-dim); }
-.gz-tt-val b { font-family: var(--gz-mono); font-size: 14px; color: #ece8d2; }
+.gz-tt-val b { font-family: var(--gz-mono); font-size: 14px; color: #ece8d2; text-align: right; }
+.gz-tt-val { gap: 8px; }
+.gz-tt-val > span { flex: none; white-space: nowrap; }
 .gz-tt-sub { padding-top: 0; }
 .gz-tt-sub b { font-size: 11px; color: var(--gz-dim); }
 .gz-tt-sell { background: rgba(217, 164, 65, 0.1); border-top: 1px solid var(--gz-amber-dim); }
@@ -382,6 +386,7 @@ em { font-style: normal; }
 .gz-toast-warn, .gz-toast-bad { border-left-color: var(--gz-red); color: #f2c4bc; }
 .gz-toast-good { border-left-color: var(--gz-green); color: #d8ecc4; }
 .gz-toast.gz-out { opacity: 0; transform: translateY(6px); }
+body:has(#map.show) #gz-toasts { left: 20px; top: 20px; bottom: auto; transform: none; align-items: flex-start; max-width: max(240px, calc((100vw - 100vh) / 2 + 10px)); }   /* tactical map open: beside it, not over its legend */
 body.gz-radial-on #gz-toasts { opacity: .12; }   /* ammo / med wheel: the lower choices sit where the toasts are */
 @keyframes gz-toast-in { from { opacity: 0; transform: translateY(8px); } }
 
@@ -1490,6 +1495,7 @@ body > .gz-rc-pop { z-index: 30001; }
   font-family: var(--gz-font); color: #ece8d6; background: linear-gradient(100deg, rgba(20,19,15,.97), rgba(12,13,12,.95)); border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent); box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 14px 40px rgba(0,0,0,.6), 0 0 26px color-mix(in srgb, var(--tier) 30%, transparent); pointer-events: none; }
 .gz-ach-pop.gz-in { opacity: 1; transform: translate(-50%, 0); }
 .gz-ach-pop.gz-out { opacity: 0; transform: translate(-50%, -10px); }
+body:has(#inv-root .gz-inv-raid) .gz-ach-pop { top: 2px; }   /* raid inventory open: use the empty middle of its header, not the loot grid */
 .gz-ap-ic { flex: none; width: 58px; display: grid; place-items: center; font-size: 24px; font-weight: 800; color: #15120a; background: radial-gradient(circle at 40% 30%, #fff8, transparent 60%), var(--tier); clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
 .gz-ap-body { display: flex; flex-direction: column; gap: 2px; padding: 9px 16px 10px 10px; }
 .gz-ap-body span { font-size: 10px; letter-spacing: .2em; color: var(--tier); font-weight: 700; }
@@ -1856,6 +1862,7 @@ body.h3d-view .gz-hideout::before, body.h3d-view .gz-hideout::after { opacity: 0
 .h3d-viewbtn:hover { border-color: var(--gz-amber); color: var(--gz-amber-2); background: rgba(217, 164, 65, 0.14); }
 body.h3d-view .h3d-viewbtn { background: var(--gz-amber); color: #15120a; border-color: var(--gz-amber); }
 body.h3d-view .h3d-viewbtn em { color: #3a2a08; }
+.gz-hd-foot .h3d-viewbtn b { color: inherit; font-weight: 600; }   /* the footer's own olive <b> made the label unreadable on amber */
 .h3d-labels { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: none; }
 body.h3d-view .h3d-labels, .h3d-labels.h3d-labels-hover { display: block; }
 .h3d-labels.h3d-labels-hover .h3d-lab:not(.h3d-lab-hot), .h3d-labels.h3d-labels-hover .h3d-hint { display: none !important; }
@@ -2120,7 +2127,7 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-item.gz-sel { outline: 2px solid #f0c040; outline-offset: -2px; box-shadow: inset 0 0 0 999px rgba(240, 192, 64, 0.16); }
 .gz-marquee { position: fixed; border: 1px dashed #f0c040; background: rgba(240, 192, 64, 0.08); pointer-events: none; z-index: 60; }
 /* price label above the count / uses badge on small tiles (keys, ammo, meds) */
-.gz-sellp.gz-sellp-up { left: auto; right: 3px; bottom: 14px; }
+.gz-sellp.gz-sellp-up { left: auto; right: 2px; bottom: 14px; padding: 1px 2px; background: rgba(8, 9, 8, 0.68); }   /* over the icon: needs its own plate */
 /* ammo: the level colour (Lv1 white · Lv2 green · Lv3 blue · Lv4 purple · Lv5 orange) frames the whole tile */
 .gz-rar.gz-rar-ammo { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rar) 85%, transparent), inset 0 0 12px color-mix(in srgb, var(--rar) 22%, transparent); }
 .gz-rar.gz-rar-ammo::after { height: 3px; background: var(--rar); opacity: 0.9; }

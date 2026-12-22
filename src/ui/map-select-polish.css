@@ -12,7 +12,7 @@
 .gz-ms .gz-ms-facts .warn { color: var(--gz-red); }
 .gz-ms .gz-ms-facts .gz-ms-threat { margin-left: auto; font-size: 10px; letter-spacing: 1px; }
 .gz-ms .gz-ms-tags { margin-top: 5px; flex-wrap: nowrap; overflow: hidden; }
-.gz-ms .gz-ms-tags span { white-space: nowrap; }
+.gz-ms .gz-ms-tags span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 長い札は枠で切らずに … で省く */
 
 .gz-ms .gz-ms-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .gz-ms .gz-ms-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
