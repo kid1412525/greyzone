@@ -178,7 +178,9 @@ export class Weather {
   }
 
   // -------------------------------------------------------------- public API
-  get label() { return `${TIMES[this.opts.time].label}・${WEATHERS[this.opts.weather].label}`; }
+  /** Display names of the current [time, weather] (a map may rename them: world.wx, src/maps/space-env.js). */
+  names() { return this.game.world?.wx?.names?.(this.opts) || [TIMES[this.opts.time], WEATHERS[this.opts.weather]]; }
+  get label() { return this.names().map((n) => n.label).join('・'); }
   get isNight() { return this.opts.time === 'night'; }
 
   /** Called from startRaid. opts: {time, weather} with 'random' allowed. Returns the label. */
@@ -284,6 +286,7 @@ export class Weather {
     this.rain.material.uniforms.uColor.value.copy(rc);
     this.splash.material.uniforms.uColor.value.copy(rc);
     this.rain.material.uniforms.uOpacity.value = night ? 0.5 : 0.32;
+    world.wx?.apply(this, this.opts);   // maps without an atmosphere (宇宙基地) replace the whole look
     if (this.active) this.rainAudio(this.cur.rain);
   }
 
@@ -513,6 +516,7 @@ export class Weather {
       this.indoor = !!(hit && hit.box && !hit.box.terrain);
     }
     this.indoorK = damp(this.indoorK, this.indoor ? 1 : 0, 4, dt);
+    if (g.world.wx) { g.world.wx.ambient(this, dt); return; }
     g.scene.environmentIntensity = (this.envBase ?? 0.35) * this.mapEnv() * lerp(1, 0.42, this.indoorK) * (1 - 0.6 * (this.blackK || 0) * this.indoorK);
     if (!this.cur.rain) { const hemi = this.findHemi(); if (hemi) hemi.intensity = this.cur.hemi * this.hemiIndoor(); }
   }
@@ -625,8 +629,8 @@ export class Weather {
   updateHUD() {
     const el = this.game.hud?.root?.querySelector('.h-wx');
     if (!el) return;
-    const o = this.opts;
-    const html = `<span class="h-wx-i">${ICON[o.time]}</span><b>${TIMES[o.time].label}</b><span class="h-wx-i">${ICON[o.weather]}</span><b>${WEATHERS[o.weather].label}</b>${this.hasNVG() ? `<i class="h-wx-nvg${this.nvgOn ? ' on' : ''}">NVG ${this.nvgOn ? 'ON' : 'OFF'}</i>` : ''}`;
+    const o = this.opts, [tn, wn] = this.names();
+    const html = `<span class="h-wx-i">${ICON[o.time]}</span><b>${tn.label}</b><span class="h-wx-i">${ICON[o.weather]}</span><b>${wn.label}</b>${this.hasNVG() ? `<i class="h-wx-nvg${this.nvgOn ? ' on' : ''}">NVG ${this.nvgOn ? 'ON' : 'OFF'}</i>` : ''}`;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
   }
 

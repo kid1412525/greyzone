@@ -36,10 +36,17 @@ const AREA = {
   hbLight: { name: '灰浦港の灯台', map: 'harbor', x: 66, z: 90, r: 7 },
   hbMarket: { name: '灰浦港の魚市場', map: 'harbor', x: -49, z: -13, r: 16 },
   hbCrane: { name: '灰浦港のガントリークレーン', map: 'harbor', x: 27, z: 1.5, r: 9 },
+  // 宇宙基地「灰ノ海」 (maps/space.js)
+  spDome: { name: '宇宙基地の中央ドーム', map: 'space', x: 0, z: 0, r: 16 },
+  spCtrl: { name: '宇宙基地の管制棟', map: 'space', x: 0, z: -46, r: 16 },
+  spHab: { name: '宇宙基地の居住棟', map: 'space', x: -40, z: 0, r: 24 },
+  spMine: { name: '宇宙基地の採掘クレーター', map: 'space', x: 92, z: 56, r: 18 },
+  spHangar: { name: '宇宙基地の格納庫と着陸場', map: 'space', x: 36, z: -64, r: 34 },
+  spReactor: { name: '宇宙基地の原子炉ホール', map: 'space', x: 0, z: 52, r: 16 },
 };
 const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r;
 
-const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」' };
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_gesshoku: '船外重装兵「月蝕」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
 const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
 
@@ -132,6 +139,23 @@ export const TASKS = [
     desc: '第八灰浦丸の船長「黒潮」は、沖の取引地点を六分儀の裏に刻んでいる。奴を仕留めて、その六分儀を持ち帰れ。汽笛が鳴ったら港じゅうが敵になると思え。',
     obj: [{ type: 'kill', n: 1, kind: 'b_kuroshio' }, { type: 'hand', item: 'l_kuroshio', n: 1 }],
     reward: { money: 350000, xp: 8000, items: [['kc_hb_bond', 1], ['a_762m', 40]] } },
+  // ---- 宇宙基地「灰ノ海」 (maps/space.js)
+  { id: 'sp1', giver: 'yotaka', title: '応答のない基地', en: 'NO ANSWER', req: { level: 22 },
+    desc: '月の「灰ノ海」に建つ基地が、ひと月前から黙ったままだ。中央ドーム、管制棟、採掘クレーター——何が残っていて、誰が居座っているのか見てこい。外に出るときは酸素の残りから目を離すな。',
+    obj: [{ type: 'visit', area: 'spDome' }, { type: 'visit', area: 'spCtrl' }, { type: 'visit', area: 'spMine' }],
+    reward: { money: 90000, xp: 3500, items: [['a_556ap', 60]] } },
+  { id: 'sp2', giver: 'shirakaba', title: '月からの試料', en: 'LUNAR SAMPLES', req: { tasks: ['sp1'] },
+    desc: '月の氷には、地球では育たない薬の材料が閉じ込められているらしいの。氷の試料筒をひとつ、それと月の石をふたつ。溶かさずに持ち帰って。',
+    obj: [{ type: 'hand', item: 'l_moonice', n: 1 }, { type: 'hand', item: 'l_moonrock', n: 2 }],
+    reward: { money: 140000, xp: 4000, items: [['kc_sp_med', 1], ['m_surg2', 1]] } },
+  { id: 'sp3', giver: 'haisagi', title: '軌道への近道', en: 'SHORTCUT TO ORBIT', req: { tasks: ['sp1'], level: 25 },
+    desc: '基地の東に、荷物を軌道へ撃ち上げる磁気の大砲がある。止まった原子炉を起こせば、まだ動くはずだ。人間が乗っても平気かどうか——試してきてくれ。',
+    obj: [{ type: 'visit', area: 'spReactor' }, { type: 'extract', n: 1, via: 'マスドライバー射出カプセル' }],
+    reward: { money: 200000, xp: 5500, items: [['kc_sp_vault', 1]] } },
+  { id: 'sp4', giver: 'yotaka', title: '蝕を終わらせろ', en: 'END THE ECLIPSE', req: { tasks: ['sp3'], level: 28 },
+    desc: '基地を乗っ取ったのは、船外班を率いる重装兵「月蝕」だ。低い重力を使って、頭の上から降ってくる。奴の黒いバイザーを持ち帰れ。中に、通信が途絶えた日の記録が残っている。',
+    obj: [{ type: 'kill', n: 1, kind: 'b_gesshoku' }, { type: 'hand', item: 'l_gesshoku', n: 1 }],
+    reward: { money: 450000, xp: 10000, items: [['kc_sp_cmd', 1], ['l_he3', 1]] } },
 ];
 export const TASK = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 

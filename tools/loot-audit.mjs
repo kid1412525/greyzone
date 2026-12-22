@@ -4,6 +4,7 @@
 // nowhere to stand in front. For each problem it also searches the nearest good position / facing.
 //   node tools/loot-audit.mjs <mapId>[,<mapId>…] [--url http://localhost:5174]
 // Prints ready-made entries for src/maps/loot-fix.js (new maps: fix the builder's own coordinates instead).
+import { takeSlot } from "./slot.mjs";
 import { chromium } from 'playwright';
 const maps = (process.argv[2] || 'outskirts').split(',');
 const ui = process.argv.indexOf('--url'), url = ui > 0 ? process.argv[ui + 1] : 'http://localhost:5174';

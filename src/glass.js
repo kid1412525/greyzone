@@ -55,7 +55,7 @@ export class Glass {
       this.panes.push({ c, pb, alive: true });
     }
     if (!this.panes.length) return;
-    const mat = new THREE.MeshStandardMaterial({ color: 0xa9c4cc, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    const mat = world.paneMaterial?.() || new THREE.MeshStandardMaterial({ color: 0xa9c4cc, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, this.panes.length);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
