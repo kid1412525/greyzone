@@ -43,6 +43,11 @@ const DEFS = {
     { cond: 'late', name: '漁協前の最終回収便', x: -52, z: -47, r: 4.5, mins: 6 },
   ],
 };
+DEFS.dam = [   // 灰沢ダム (src/maps/dam.js) — its 4th condition (放流に乗る作業艇) is run by the map runtime
+  { cond: 'paid', name: '密漁師の渡し舟', x: -75, z: 86.4, r: 3.2, cost: 20000 },
+  { cond: 'nobag', name: '減勢工の排水暗渠', x: -17.6, z: 4, r: 2.6 },
+  { cond: 'late', name: '管理所の最終便', x: -90, z: 33.4, r: 4.5, mins: 6 },
+];
 const GENERIC = ['paid', 'nobag', 'power', 'late'];
 
 export const COND_INFO = {
@@ -85,6 +90,7 @@ export function specialExtractInfoHTML(mapId) {
   const chip = (tag, name, desc) => `<span class="gz-xr-chip" title="${esc(`${name ? name + '：' : ''}${desc}`)}">${esc(tag)}</span>`;
   const rows = defs.map((d) => chip(COND_INFO[d.cond].tag, d.name, COND_INFO[d.cond].desc(d)));
   if (mapId === 'facility') rows.unshift(chip('要電源', '地下搬出トンネル', 'B1の非常電源を復旧すると開く'), chip('有料', '屋上ヘリポート', '無線で回収ヘリを要請（所持現金）'));
+  if (mapId === 'dam') rows.unshift(chip('要放流', '放流に乗る作業艇', '洪水吐きの上の巻上機室で放流操作をすると開く（サイレンで全域の敵に気付かれる）'));
   return `<dt>条件付き脱出</dt><dd class="gz-xr-list">${rows.join('')}</dd>`;
 }
 

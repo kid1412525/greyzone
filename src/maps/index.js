@@ -1,7 +1,7 @@
 // ============================================================
 // GREYZONE — map registry (metadata only, no geometry).
 // Used by the deploy dialog (src/ui/map-select.js), Game.startRaid / loadMap (raid time)
-// and the tactical map. Geometry lives in src/maps/<id>.js (outskirts: outskirts.js + outskirts-b.js + outskirts-kit.js; harbor: harbor.js + harbor-port.js + harbor-ship.js + harbor-kit.js).
+// and the tactical map. Geometry lives in src/maps/<id>.js (outskirts: outskirts.js + outskirts-b.js + outskirts-kit.js; harbor: harbor.js + harbor-port.js + harbor-ship.js + harbor-kit.js; dam: dam.js + dam-terrain.js + dam-kit.js + dam-body.js + dam-power.js + dam-village.js).
 // ============================================================
 
 export const MAPS = {
@@ -134,8 +134,73 @@ export const MAPS = {
     <circle cx="115.1" cy="78.7" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
   </svg>`,
   },
+  dam: {
+    id: 'dam',
+    name: '灰沢ダム',
+    en: 'HAISAWA DAM',
+    desc: '山あいの重力式コンクリートダムと水力発電所。堤高36mの天端道路は端から端まで見通せる狙撃の回廊で、洪水吐きの上の巻上機デッキと両岸の袖部がにらみ合う。堤体の中には暗く湿った監査廊が上下2段に走り、東の階段塔と西の昇降機（発電所で所内電源を入れると動く）が天端と谷底をつなぐ。谷底には発電機2台の発電所と開閉所、川と橋、西岸の段丘には職員宿舎と旧小学校、北西の小山に神社。巻上機室で放流操作をするとサイレンが全域に鳴り響き、放流に乗って作業艇で下れる。カード室は青（継電器室）・黄（操作室）・赤（計測室）の三段階。',
+    level: 22,
+    time: 25 * 60,
+    size: '260m 四方（高低差36m＋堤体内2層）',
+    style: '山岳・巨大構造物 近〜超遠距離',
+    threat: 5,
+    exfil: '8か所（通常4・うち3か所開放／条件付き4）',
+    features: ['堤高36mのダム', '天端道路と巻上機デッキ', '監査廊（堤体内）', '昇降機（要電源）', '発電所と開閉所', '鉄管路の大階段', '貯水池と取水塔', '職員宿舎・神社'],
+    preview: `<svg viewBox="0 0 120 120" class="gz-ms-svg">
+    <rect x="4.0" y="4.0" width="112.0" height="112.0" fill="#2c3327"/>
+    <polygon points="4.0,4.0 34.2,4.0 35.9,34.2 42.8,60.0 29.8,79.0 29.0,116.0 4.0,116.0" fill="#232a20"/>
+    <polygon points="116.0,4.0 93.6,4.0 90.2,34.2 77.2,60.0 90.2,79.0 91.0,116.0 116.0,116.0" fill="#232a20"/>
+    <polygon points="29.8,79.0 90.2,79.0 91.9,94.5 91.0,116.0 29.0,116.0 28.1,94.5" fill="#2f4a56"/>
+    <polyline points="60.0,53.1 57.4,44.5 55.3,38.5 54.4,29.8 55.7,16.9 57.4,4.0" fill="none" stroke="#3a5a66" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="54.0" y="53.1" width="12.0" height="11.2" fill="#3a5a66"/>
+    <polygon points="29.8,75.5 90.2,75.5 74.6,64.3 45.4,64.3" fill="#8f8f86"/>
+    <rect x="54.0" y="64.3" width="12.0" height="11.2" fill="#6a7e86"/>
+    <rect x="29.8" y="75.5" width="60.4" height="3.5" fill="#d2cfc2"/>
+    <rect x="44.1" y="72.9" width="3.4" height="2.6" fill="#b9b6aa"/>
+    <rect x="72.5" y="72.9" width="3.4" height="2.6" fill="#b9b6aa"/>
+    <rect x="53.5" y="75.1" width="13.0" height="4.3" fill="none" stroke="#e8e4d6" stroke-width="0.8"/>
+    <polyline points="4.0,77.2 29.8,77.2" fill="none" stroke="#5a5a54" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="90.2,77.2 96.2,77.2 102.2,72.9 105.7,64.3 107.0,51.4 106.5,32.4 107.4,23.8 110.8,16.1 116.0,13.5" fill="none" stroke="#5a5a54" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="12.6,75.5 9.6,69.5 8.3,60.9 8.3,48.8 9.2,36.7 10.5,26.4 12.6,20.4 17.8,17.4 25.5,16.1 33.3,14.8 40.2,15.2 43.6,17.8 45.4,29.8 46.6,40.2 48.4,60.0" fill="none" stroke="#5a5a54" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="40.2,15.2 41.9,9.2 42.8,4.0" fill="none" stroke="#5a5a54" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="46.6,41.0 66.9,40.2 69.5,56.6" fill="none" stroke="#5a5a54" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="66.9,40.2 66.0,32.4 68.2,16.9" fill="none" stroke="#5a5a54" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="97.0,79.8 95.3,85.0 94.0,104.8 94.5,116.0" fill="none" stroke="#6a6458" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="20.4,85.8 24.7,96.2 25.5,104.8" fill="none" stroke="#6a6458" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="85.0,32.9 102.2,32.9" fill="none" stroke="#7d8f86" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="85.0,31.1 102.2,31.1" fill="none" stroke="#7d8f86" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="85.0,35.0 102.2,35.0" fill="none" stroke="#c8a020" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="70.3" y="26.4" width="13.8" height="11.2" fill="#a8a498"/>
+    <rect x="84.6" y="16.5" width="3.4" height="2.8" fill="#a8a498"/>
+    <rect x="102.5" y="29.8" width="2.3" height="4.4" fill="#a8a498"/>
+    <rect x="15.2" y="67.8" width="8.6" height="5.1" fill="#b8b4a6"/>
+    <rect x="9.2" y="80.2" width="5.1" height="3.5" fill="#8a887c"/>
+    <rect x="15.2" y="26.4" width="10.3" height="3.4" fill="#b0a890"/>
+    <rect x="15.2" y="33.3" width="10.3" height="3.4" fill="#b0a890"/>
+    <rect x="16.9" y="40.2" width="10.4" height="4.0" fill="#8a5a4a"/>
+    <rect x="19.1" y="6.4" width="2.1" height="1.9" fill="#4f6a5c"/>
+    <rect x="22.1" y="93.6" width="3.4" height="3.4" fill="#5c7a8a"/>
+    <rect x="96.2" y="72.9" width="2.6" height="1.7" fill="#a8a498"/>
+    <rect x="38.5" y="34.2" width="3.0" height="1.5" fill="#c9cdc6"/>
+    <rect x="38.0" y="37.6" width="2.6" height="2.2" fill="#7a4a3a"/>
+    <rect x="71.2" y="9.2" width="19.0" height="11.2" fill="none" stroke="#8a8f8c" stroke-width="0.6" stroke-dasharray="1.5 1"/>
+    <rect x="27.0" y="97.7" width="9.0" height="0.9" fill="#8a6a4a"/>
+    <circle cx="80.7" cy="83.0" r="2" fill="#a9a79b"/>
+    <rect x="84.7" y="16.3" width="3.2" height="3.2" fill="none" stroke="#3a78c0" stroke-width="1.2"/>
+    <rect x="16.2" y="69.2" width="3.2" height="3.2" fill="none" stroke="#d8b830" stroke-width="1.2"/>
+    <rect x="57.5" y="70.9" width="3.2" height="3.2" fill="none" stroke="#c03030" stroke-width="1.2"/>
+    <circle cx="5.5" cy="77.2" r="3" fill="#8fbf5f"/>
+    <circle cx="42.6" cy="5.5" r="3" fill="#8fbf5f"/>
+    <circle cx="114.7" cy="13.5" r="3" fill="#8fbf5f"/>
+    <circle cx="94.7" cy="114.5" r="3" fill="#8fbf5f"/>
+    <circle cx="58.7" cy="30.3" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+    <circle cx="27.7" cy="97.2" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+    <circle cx="52.4" cy="61.7" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+    <circle cx="21.2" cy="74.4" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
+  </svg>`,
+  },
 };
 
-export const MAP_ORDER = ['outskirts', 'facility', 'metro', 'harbor'];
+export const MAP_ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam'];
 export const DEFAULT_MAP = 'outskirts';
 export const mapMeta = (id) => MAPS[id] || MAPS[DEFAULT_MAP];

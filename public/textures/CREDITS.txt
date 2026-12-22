@@ -1,7 +1,7 @@
 GREYZONE - PBR surface textures (public/textures/<set>/color.jpg, normal.jpg, arm.jpg)
 All textures below are CC0 1.0 Universal (public domain dedication). No attribution required; credited here anyway.
 Processing: resized/re-encoded to 1024x1024 JPG (q85, normals q90). arm.jpg = R ambient occlusion, G roughness, B metalness.
-Some sets were desaturated / brightness-normalised so vertex colours can tint them (container, paint, wall_tile, ground, gravel).
+Some sets were desaturated / brightness-normalised so vertex colours can tint them (container, paint, wall_tile, ground, gravel, dam_concrete, steel_paint).
 
 
 concrete       <- Poly Haven "Concrete Layers 02" (concrete_layers_02) by Rob Tuytel - https://polyhaven.com/a/concrete_layers_02 - CC0
@@ -20,6 +20,13 @@ tile_station   <- Poly Haven "Floor Tiles 08" (floor_tiles_08) by Rob Tuytel - h
 wall_tile      <- Poly Haven "Long White Tiles" (long_white_tiles) by Jenelle van Heerden, Sergej Majboroda - https://polyhaven.com/a/long_white_tiles - CC0
 ground         <- Poly Haven "Grass Path 3" (grass_path_3) by Rob Tuytel - https://polyhaven.com/a/grass_path_3 - CC0
 gravel         <- Poly Haven "Gravel Floor" (gravel_floor) by Jenelle van Heerden, Matterfield - https://polyhaven.com/a/gravel_floor - CC0
+dam_concrete   <- Poly Haven "Wood Textured Concrete" (wood_textured_concrete) - https://polyhaven.com/a/wood_textured_concrete - CC0 (desaturated / brightened)
+mossy_wall     <- Poly Haven "Worn Mossy Plasterwall" (worn_mossy_plasterwall) - https://polyhaven.com/a/worn_mossy_plasterwall - CC0
+rock           <- Poly Haven "Rock Face 03" (rock_face_03) - https://polyhaven.com/a/rock_face_03 - CC0 (partly desaturated)
+forest         <- Poly Haven "Forest Ground 04" (forest_ground_04) - https://polyhaven.com/a/forest_ground_04 - CC0
+bark           <- Poly Haven "Japanese Cedar Bark" (japanese_cedar_bark) - https://polyhaven.com/a/japanese_cedar_bark - CC0
+riverbed       <- Poly Haven "River Small Rocks" (river_small_rocks) - https://polyhaven.com/a/river_small_rocks - CC0
+steel_paint    <- Poly Haven "Green Metal Rust" (green_metal_rust) - https://polyhaven.com/a/green_metal_rust - CC0 (greyscale so vertex colours set the paint colour)
 tarp           <- ambientCG "Fabric 063" (Fabric063) - https://ambientcg.com/view?id=Fabric063 - CC0 (normal/roughness/AO packed into arm.jpg)
 
 Licences: https://polyhaven.com/license  https://docs.ambientcg.com/license/  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)

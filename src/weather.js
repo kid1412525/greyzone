@@ -154,7 +154,7 @@ const SPLASH_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vK
 
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3();
 // environment (HDRI) intensity per map — the old town's narrow streets and the facility's snow glare differ
-const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8 };
+const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8, dam: 0.95 };
 const col = (h) => new THREE.Color(h);
 
 // ------------------------------------------------------------------ Weather

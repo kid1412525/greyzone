@@ -120,6 +120,7 @@ const BASE = [
   A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスをすべて撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 300000 }),
+  // 特殊作戦 (src/weekly-ops.js)
   A('wops1', 'combat', 1, '縛りの流儀', 'HANDICAP RUN', '特殊作戦で脱出に成功する', 'wops', 1, { money: 30000 }),
   A('wops2', 'combat', 2, '縛り上手', 'RULE BREAKER', '特殊作戦で通算 5 回脱出に成功する', 'wops', 5, { title: ['縛り上手', 'RULE BREAKER'], money: 100000 }),
   A('wops3', 'combat', 4, '特務の鬼', 'SPECIAL OPERATOR', '特殊作戦で通算 20 回脱出に成功する', 'wops', 20, { title: ['特務の鬼', 'SPECIAL OPERATOR'], money: 300000 }),

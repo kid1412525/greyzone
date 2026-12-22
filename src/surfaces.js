@@ -42,6 +42,8 @@ export const SURFACE_SETS = {
   wall_tile: { tile: 2.2 },     // real 1.27 m; enlarged so the small glazed tiles don't shimmer
   ground: { tile: 2.2 },
   gravel: { tile: 2.6 },
+  // 灰沢ダム (src/maps/dam-kit.js)
+  dam_concrete: { tile: 3.0 }, mossy_wall: { tile: 2.6 }, rock: { tile: 5.0 }, forest: { tile: 3.0 }, bark: { tile: 1.2 }, riverbed: { tile: 2.6 }, steel_paint: { tile: 2.2 },
 };
 
 let renderer = null, maxAniso = 8, scene = null;

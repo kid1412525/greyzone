@@ -85,6 +85,7 @@ export class MapView {
     // roads
     c.fillStyle = '#4a4a46';
     for (const [x0, z0, x1, z1] of V ? V.roads : ROADS) c.fillRect(this.wx(x0), this.wz(z0), this.wx(x1) - this.wx(x0), this.wz(z1) - this.wz(z0));
+    V?.drawBase?.(c, this);   // map-specific ground layer (relief, water…: src/maps/dam.js)
     // collision boxes: roofs / floors (high) first, then walls & props
     const ug = (b) => V?.underground && b.y1 <= 0.1;   // below-ground boxes: own faint layer
     if (V?.underground) { c.fillStyle = 'rgba(110,150,175,0.35)'; for (const b of this.game.phys.boxes) if (ug(b) && b.y1 - b.y0 > 1.6) c.fillRect(this.wx(b.x0), this.wz(b.z0), Math.max(1, this.wx(b.x1) - this.wx(b.x0)), Math.max(1, this.wz(b.z1) - this.wz(b.z0))); }

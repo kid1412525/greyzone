@@ -36,8 +36,16 @@ const AREA = {
   hbLight: { name: '灰浦港の灯台', map: 'harbor', x: 66, z: 90, r: 7 },
   hbMarket: { name: '灰浦港の魚市場', map: 'harbor', x: -49, z: -13, r: 16 },
   hbCrane: { name: '灰浦港のガントリークレーン', map: 'harbor', x: 27, z: 1.5, r: 9 },
+  // 灰沢ダム (maps/dam.js) — y0/y1 pick one level of the dam
+  dmCrest: { name: '灰沢ダムの天端', map: 'dam', x: 0, z: 40, r: 16, y0: 34, y1: 40 },
+  dmDeck: { name: '洪水吐きの巻上機デッキ', map: 'dam', x: 0, z: 40, r: 16, y0: 42, y1: 50 },
+  dmControl: { name: '発電所の中央制御室', map: 'dam', x: 52, z: -74, r: 5, y0: 4, y1: 8 },
+  dmGallery: { name: '下段監査廊', map: 'dam', x: 0, z: 33, r: 30, y0: 3, y1: 7.5 },
+  dmShrine: { name: '灰沢神社', map: 'dam', x: -92.5, z: -118, r: 8 },
+  dmDamZone: { name: '灰沢ダムの堤体と天端', map: 'dam', x: 0, z: 34, r: 78 },
+  dmPowerZone: { name: '灰沢発電所の周辺', map: 'dam', x: 40, z: -80, r: 48 },
 };
-const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r;
+const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r && (a.y0 == null || (pos.y >= a.y0 && pos.y <= a.y1));   // y0/y1: optional height band (multi-level maps)
 
 const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
@@ -115,6 +123,23 @@ export const TASKS = [
     desc: '無線塔の周辺を掃除して、塔の下の抜け道から出ろ。そこが使えるかどうかで次の商売が決まる。',
     obj: [{ type: 'kill', n: 5, area: 'towerZone' }, { type: 'extract', n: 1, via: '無線塔下の抜け道' }],
     reward: { money: 200000, xp: 5000, items: [['w_lr84', 1]] } },
+  // ---- 灰沢ダム (maps/dam.js)
+  { id: 'dm1', giver: 'yotaka', title: '水の引いた谷', en: 'DRAWDOWN', req: { level: 22 },
+    desc: '灰沢ダムの水位が下がって、沈んでいた旧道まで顔を出したらしい。天端道路、谷底の発電所の制御室、西の山の神社——誰がどこに陣取っているか、三か所とも自分の目で見てこい。',
+    obj: [{ type: 'visit', area: 'dmCrest' }, { type: 'visit', area: 'dmControl' }, { type: 'visit', area: 'dmShrine' }],
+    reward: { money: 110000, xp: 4000, items: [['kc_dm_relay', 1]] } },
+  { id: 'dm2', giver: 'haisagi', title: '堤体の底', en: 'THE DEEP GALLERY', req: { tasks: ['dm1'] },
+    desc: 'ダムの腹の中に監査廊という点検通路がある。いちばん下の段まで下りて、中の様子を見てきてくれ。西の塔の昇降機は、発電所で所内電源を入れないと動かない。東の塔なら階段で下りられるが、長いぞ。',
+    obj: [{ type: 'visit', area: 'dmGallery' }, { type: 'kill', n: 3, area: 'dmDamZone' }],
+    reward: { money: 140000, xp: 4500, items: [['key_dm_tool', 1], ['m_kit2', 2]] } },
+  { id: 'dm3', giver: 'shirakaba', title: '発電所の灯', en: 'KEEP THE LIGHTS', req: { tasks: ['dm1'], level: 23 },
+    desc: '発電所に居座った連中が、下流の集落へ送る電気を止めている。発電所と開閉所のまわりから追い出してほしい。',
+    obj: [{ type: 'kill', n: 7, area: 'dmPowerZone' }],
+    reward: { money: 160000, xp: 5000, items: [['m_surg2', 1], ['a_762ap', 60]] } },
+  { id: 'dm4', giver: 'yotaka', title: '放流', en: 'OPEN THE GATES', req: { tasks: ['dm2'], level: 24 },
+    desc: '洪水吐きの上、巻上機デッキの操作盤でゲートを開けろ。サイレンが鳴れば谷じゅうの敵が気付く。それでも放流が始まれば、発電所の放水口に乗り上げた作業艇が浮く——そいつで下れ。',
+    obj: [{ type: 'visit', area: 'dmDeck' }, { type: 'extract', n: 1, via: '放流に乗る作業艇' }],
+    reward: { money: 320000, xp: 7000, items: [['kc_dm_ops', 1]] } },
   // ---- 灰浦港 (maps/harbor.js)
   { id: 'hb1', giver: 'yotaka', title: '引き潮の港', en: 'LOW TIDE', req: { level: 15 },
     desc: '灰浦港の潮が引いて、座礁した貨物船まで歩いて行けるようになった。貨物船、防波堤の灯台、魚市場——誰が居座っているのか見てこい。',
