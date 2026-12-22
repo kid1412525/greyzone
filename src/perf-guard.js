@@ -12,6 +12,12 @@ export function gpuName(renderer) {
   } catch (e) { return '?'; }
 }
 
+/** Plain name for messages: "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, …)" → "Apple M2 Pro", "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x…) Direct3D11 …" → "NVIDIA GeForce RTX 3060". */
+export function gpuLabel(g) {
+  const m = /^ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?([^,]+)/.exec(g);
+  return (m ? m[1] : g).replace(/\s*\(0x[0-9a-f]+\)/i, '').replace(/\s+Direct3D.*$/i, '').trim();
+}
+
 /** AMD integrated graphics (not a discrete Radeon RX / Pro). */
 export const isAmdIGPU = (g) => /radeon/i.test(g) && !/\b(rx|pro)\b/i.test(g) && /radeon\(tm\)\s*graphics|radeon graphics|\b\d{3}m\b|vega\s*\d*\s*graphics/i.test(g);
 
@@ -29,7 +35,7 @@ export function perfInit(game) {
   } else if (!isMac && isAmdIGPU(g)) {   // Ryzen laptops (780M / 680M / Vega …): the browser often stays on the iGPU instead of the GeForce / Radeon RX
     msg = 'CPU内蔵GPU（AMD Radeon 内蔵）で描画中です。Windows の設定 → システム → ディスプレイ → グラフィック でブラウザを「高パフォーマンス」にしてブラウザを再起動してください';
   }
-  if (msg) setTimeout(() => toast(`${msg}（使用中: ${g}）`, 'bad'), 2500);
+  if (msg) setTimeout(() => toast(`${msg}（使用中: ${gpuLabel(g)}）`, 'bad'), 2500);
   console.info('[GREYZONE] GPU:', g);
   if (/[?&]fps\b/.test(location.search)) {
     const el = S.el = document.createElement('div');
@@ -56,7 +62,7 @@ export function perfTick(game, rawDt, inRaid) {
       toast(`動作が重いため画質を「${q === 'low' ? '低' : '中'}」に下げました（設定で変更可）`, 'info');
     } else if (!S.warned) {
       S.warned = true;
-      toast(`画質「低」でも重い状態です（使用中GPU: ${S.gpu}）`, 'bad');
+      toast(`画質「低」でも重い状態です（使用中のGPU: ${gpuLabel(S.gpu)}）`, 'bad');
     }
   }
 }

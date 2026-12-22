@@ -76,13 +76,14 @@ function ammoAdvice(game, mapId, tierId) {
   if (!pool.length) return { none: '—' };
   const maxLv = Math.max(...pool.map(ammoLv)), target = Math.min(th.rec, maxLv);
   const ok = pool.filter((k) => ammoLv(k) >= target).sort((a, b) => ammoLv(a) - ammoLv(b) || ITEMS[b].dmg - ITEMS[a].dmg);
-  const best = ok[0], nm = (k) => ITEMS[k].short || ITEMS[k].name;
+  const best = ok[0];
   const count = (grids, set) => { let n = 0; for (const g of grids) for (const it of g?.items || []) if (set.includes(it.id)) n += it.count || 0; return n; };
   const loaded = !!(w.ammoType && ammoLv(w.ammoType) >= target);
   const carried = count(P.carryGrids(), ok), stash = count(stashGrids(P), ok);
   let state = 'no', label = '未所持';
   if (loaded) { state = 'ok'; label = '装填中'; } else if (carried) { state = 'ok'; label = `所持 ${carried}`; } else if (stash) { state = 'mid'; label = `倉庫 ${stash}`; }
-  return { cal, target, best: nm(best), state, label, th, capped: target < th.rec, lvOf: ammoLv(best) };
+  return { target, best: ITEMS[best].name, state,   // the full name already says the calibre (「9x19: 9 SS」 read like a typo)
+    label, th, capped: target < th.rec, lvOf: ammoLv(best) };
 }
 
 // ------------------------------------------------------------ HTML
@@ -98,7 +99,7 @@ export function briefingHTML(game, mapId, tierId = 'normal') {
   if (A.none) ammo = `<div class="gz-bf-row"><span>${A.none}</span></div>`;
   else {
     const t = A.th;
-    ammo = `<div class="gz-bf-row" title="${esc(`敵の装甲 Lv${t.lo}〜${t.hi}（最多 Lv${t.mode}）。弾Lv＞装甲Lv=全ダメージ / 同Lv=部分 / 下回る=装甲が壊れるまで防がれる。${A.capped ? `この口径の最高弾は Lv${A.lvOf}。` : ''}`)}"><b class="gz-bf-lv">推奨 Lv${A.target}以上</b><span>${esc(A.cal)}: ${esc(A.best)}</span></div>
+    ammo = `<div class="gz-bf-row" title="${esc(`敵の装甲 Lv${t.lo}〜${t.hi}（最多 Lv${t.mode}）。弾Lv＞装甲Lv=全ダメージ / 同Lv=部分 / 下回る=装甲が壊れるまで防がれる。${A.capped ? `この口径の最高弾は Lv${A.lvOf}。` : ''}`)}"><b class="gz-bf-lv">推奨 Lv${A.target}以上</b><span title="${esc(A.best)}">${esc(A.best)}</span></div>
       <div class="gz-bf-row"><span class="gz-bf-chip ${A.state}">${A.label}</span><span class="gz-bf-dim">敵装甲 Lv${t.lo}–${t.hi}</span></div>`;
   }
   // ボス

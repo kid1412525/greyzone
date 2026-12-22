@@ -134,7 +134,7 @@ class RaidGuide {
     }
     s.last = { x: P.pos.x, z: P.pos.z };
     if (this.el) {   // the tactical map has its own list on this side; re-fit when the space above / below changed (minimap size, window)
-      this.el.style.visibility = g.map?.open ? 'hidden' : '';
+      this.el.style.visibility = g.map?.open || g.state !== 'raid' ? 'hidden' : '';   // not over the killcam either
       this.fitT = (this.fitT || 0) - dt;
       if (this.fitT <= 0) { this.fitT = 0.3; const k = window.innerHeight + ':' + this.el.offsetTop + ':' + this.floor(); if (k !== this.fitK) { this.fitK = k; this.fit(); } }
     }

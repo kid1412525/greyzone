@@ -79,7 +79,12 @@ function mats() {
   return MATS;
 }
 
+const PROTO = new Map();   // one model per kind; the thrown copies share its geometry (building a new set per throw was never freed)
 function buildProjectileMesh(kind) {
+  if (!PROTO.has(kind)) PROTO.set(kind, buildProjectileProto(kind));
+  return PROTO.get(kind).clone();
+}
+function buildProjectileProto(kind) {
   const M = mats(), g = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
   if (kind === 'frag') {
@@ -108,6 +113,19 @@ function buildProjectileMesh(kind) {
 }
 
 let SMOKE_TEX = null;
+/** Smoke sprite: fades out just above the ground (uGy) instead of ending in a straight cut line. */
+function softGround(m, gy) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGy = gy;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy;')
+      .replace('#include <logdepthbuf_vertex>', 'vWy = dot(mvPosition.xyz - viewMatrix[3].xyz, viewMatrix[1].xyz);\n#include <logdepthbuf_vertex>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWy; uniform float uGy;')
+      .replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.0, 0.8, vWy - uGy);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'soft-ground';
+  return m;
+}
+
 function smokeTexture() {
   if (SMOKE_TEX) return SMOKE_TEX;
   SMOKE_TEX = canvasTexture(128, (ctx, w) => {
@@ -143,6 +161,8 @@ export class Throwables {
     this.countT = 0; this.counts = {};
     this.buildArc();
     this.buildArm();
+    const w = new THREE.Sprite(softGround(new THREE.SpriteMaterial({ map: smokeTexture(), transparent: true, depthWrite: false, opacity: 0 }), { value: 0 }));   // compiles the smoke shader at load, not on the first grenade
+    w.position.y = -300; w.frustumCulled = false; this.group.add(w);
     this.buildHud();
   }
 
@@ -535,19 +555,20 @@ export class Throwables {
     g.audio.sfx('smoke_hiss', { pos: p.pos.clone() });
     const data = { x: p.pos.x, z: p.pos.z, y0: p.pos.y, cy: p.pos.y, r: 0, vs: 0.62, density: 0 };
     SMOKES.push(data);
-    const sprites = [];
+    const sprites = [], gy = { value: p.pos.y - 0.05 };
     const tex = smokeTexture();
     for (let i = 0; i < 30; i++) {
       // random point in the unit ball, flattened to the cloud shape and biased to the lower half
       let x, y, z;
       do { x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1); } while (x * x + y * y + z * z > 1);
-      const m = new THREE.SpriteMaterial({ map: tex, color: new THREE.Color().setHSL(0.12, 0.04, rand(0.52, 0.66)), transparent: true, depthWrite: false, opacity: 0, rotation: rand(0, 6.28) });
+      const tint = new THREE.Color().setHSL(0.12, 0.04, rand(0.52, 0.66));
+      const m = softGround(new THREE.SpriteMaterial({ map: tex, color: tint.clone(), transparent: true, depthWrite: false, opacity: 0, rotation: rand(0, 6.28) }), gy);
       const s = new THREE.Sprite(m);
-      s.userData = { ox: x * 0.82, oy: y * 0.75, oz: z * 0.82, size: rand(0.85, 1.25), rs: rand(-0.12, 0.12), a: rand(0.55, 0.85) };
+      s.userData = { ox: x * 0.82, oy: y * 0.75, oz: z * 0.82, size: rand(0.85, 1.25), rs: rand(-0.12, 0.12), a: rand(0.55, 0.85), tint };
       s.renderOrder = 2;
       this.group.add(s); sprites.push(s);
     }
-    this.clouds.push({ p, d, data, sprites, t: 0, dur: d.smokeDur, emitAcc: 0 });
+    this.clouds.push({ p, d, data, sprites, gy, t: 0, dur: d.smokeDur, emitAcc: 0 });
   }
 
   updateSmoke(c, dt) {
@@ -555,7 +576,7 @@ export class Throwables {
     c.t += dt;
     const D = c.data, T = c.t, dur = c.dur;
     // the cloud follows the canister while it still rolls
-    if (c.p.alive) { D.x = damp(D.x, c.p.pos.x, 2, dt); D.z = damp(D.z, c.p.pos.z, 2, dt); D.y0 = c.p.pos.y; }
+    if (c.p.alive) { D.x = damp(D.x, c.p.pos.x, 2, dt); D.z = damp(D.z, c.p.pos.z, 2, dt); D.y0 = c.p.pos.y; c.gy.value = c.p.pos.y - 0.05; }
     const grow = clamp(T / 5, 0, 1), ease = 1 - (1 - grow) ** 2;
     D.r = c.d.smokeR * (0.25 + 0.75 * ease) * (1 + Math.max(0, T - dur + 4) * 0.06);
     D.density = clamp(T / 1.4, 0, 1) * clamp((dur - T) / 4, 0, 1);
@@ -568,6 +589,7 @@ export class Throwables {
       s.scale.set(sz, sz, 1);
       s.material.rotation += u.rs * dt;
       s.material.opacity = u.a * D.density;
+      s.material.color.copy(u.tint).multiply(g.effects.light);
     }
     // hissing plume from the canister for the first seconds
     if (T < 7 && c.p.alive) {
@@ -575,7 +597,7 @@ export class Throwables {
       const P = c.p.pos;
       while (c.emitAcc > 1) {
         c.emitAcc -= 1;
-        g.effects.norm.spawn(P.x, P.y + 0.08, P.z, rand(-0.8, 0.8), rand(1.4, 3), rand(-0.8, 0.8), 0.62, 0.62, 0.6, 0.6, rand(1.2, 2.4), 0.3, 2.4, -0.15, 1.4);
+        g.effects.norm.spawn(P.x, P.y + 0.08, P.z, rand(-0.8, 0.8), rand(1.4, 3), rand(-0.8, 0.8), 0.62, 0.62, 0.6, 0.6, rand(1.2, 2.4), 0.3, 2.4, -0.15, 1.4, c.gy.value);
       }
     }
     if (T > dur) {
@@ -609,12 +631,13 @@ export class Throwables {
       const a = rand(0, 6.283), r = rand(2, 7);
       E.norm.spawn(o.x, o.y, o.z, Math.cos(a) * r, rand(3, 10), Math.sin(a) * r, 0.16, 0.14, 0.11, 1, rand(0.7, 1.6), rand(0.03, 0.07), 0.04, 9.8, 0.3);
     }
+    const fl = this.game.phys.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.5), gy = fl ? o.y + 0.3 - fl.t : o.y - 0.1;
     for (let i = 0; i < 34; i++) {     // ground dust ring
       const a = rand(0, 6.283), r = rand(5, 10);
-      E.norm.spawn(o.x, o.y + 0.1, o.z, Math.cos(a) * r, rand(0.1, 0.8), Math.sin(a) * r, 0.42, 0.38, 0.32, 0.7, rand(1.4, 2.6), 0.5, 3.2, 0, 2.4);
+      E.norm.spawn(o.x, o.y + 0.1, o.z, Math.cos(a) * r, rand(0.1, 0.8), Math.sin(a) * r, 0.42, 0.38, 0.32, 0.7, rand(1.4, 2.6), 0.5, 3.2, 0, 2.4, gy);
     }
     for (let i = 0; i < 32; i++) {     // dark smoke column
-      E.norm.spawn(o.x + rand(-0.4, 0.4), o.y + rand(0, 0.8), o.z + rand(-0.4, 0.4), rand(-1.6, 1.6), rand(1.2, 3.8), rand(-1.6, 1.6), 0.17, 0.165, 0.16, 0.8, rand(2.6, 5), 0.9, 4.8, -0.35, 0.9);
+      E.norm.spawn(o.x + rand(-0.4, 0.4), o.y + rand(0, 0.8), o.z + rand(-0.4, 0.4), rand(-1.6, 1.6), rand(1.2, 3.8), rand(-1.6, 1.6), 0.17, 0.165, 0.16, 0.8, rand(2.6, 5), 0.9, 4.8, -0.35, 0.9, gy);
     }
     this.scorch(o);
   }
@@ -622,16 +645,13 @@ export class Throwables {
   scorch(o) {
     const E = this.game.effects;
     const hit = this.game.phys.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.5);
-    if (!hit || !E.decals) return;
+    if (!hit || !E.scorches) return;
     const p = new THREE.Vector3(o.x, o.y + 0.3 - hit.t + 0.01, o.z);
     const n = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
     q.premultiply(new THREE.Quaternion().setFromAxisAngle(n, Math.random() * 6.28));
-    const m = new THREE.Matrix4().compose(p.addScaledVector(n, 0.006), q, new THREE.Vector3(14, 14, 1));
-    E.decals.setMatrixAt(E.decalI, m);
-    E.decalI = (E.decalI + 1) % E.decalMax;
-    E.decals.count = Math.min(E.decalMax, E.decals.count + 1);
-    E.decals.instanceMatrix.needsUpdate = true;
+    const m = new THREE.Matrix4().compose(p.addScaledVector(n, 0.006), q, new THREE.Vector3(1, 1, 1).multiplyScalar(rand(0.85, 1.15)));
+    E.scorch(m);
   }
 
   // ------------------------------------------------ bots

@@ -21,6 +21,7 @@ import { ensureCollectDrops } from './collectibles.js';   // コレクション�
 import { terrainH, WATER_Y } from './terrain.js';
 import { canvasTexture, glowTexture, clamp, lerp, rand } from './utils.js';
 import { registerSfx } from './audio.js';
+import { litSmoke } from './effects.js';
 import { mapMeta } from './maps/index.js';
 
 const CHANCE = 0.6;          // chance that a raid has an airdrop
@@ -374,6 +375,7 @@ class AirdropOne {
       s.position.set(lz.x + (s.userData.ox || 0) + h * wind * 0.5 + Math.sin(k * 9 + g.time * 0.3) * k * 2, lz.y + 0.6 + h, lz.z + (s.userData.oz || 0) + h * wind * 0.2);
       s.scale.setScalar(1 + k * 9);
       s.material.opacity = (k < 0.08 ? k / 0.08 : 1 - k) * 0.55 * life;
+      litSmoke(s.material, s.userData.base ||= s.material.color.clone(), g.effects?.light, (1 - k) ** 3 * 0.7);   // the flare lights the foot of the column
     }
   }
 

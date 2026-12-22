@@ -531,6 +531,7 @@ class Game {
   onLockChange(locked) {
     const pause = document.getElementById('pause');
     if (this.photo?.active) return;   // フォトモード: pointer lock released on purpose
+    if (locked && this.state === 'menu' && !document.body.classList.contains('h3d-walk')) { this.input.exitLock(); return; }   // a lock asked for just before the raid ended arrives late: the result screen needs the cursor
     if (locked) { pause.classList.remove('show'); this.showResumeHint(false); this.lockGraceUntil = 0; return; }
     if (this.state !== 'raid' || this.forceControls) return;
     if (this.inv.isOpen) {   // Chrome swallows the Esc that releases the mouse: pass it on, so one press closes the inventory (menu / selection first)

@@ -128,7 +128,7 @@ export function violations(P, op) {
     const it = P.equip[slot];
     if (!it) continue;
     for (const r of op.rules) {
-      if (!ruleAllows(r, slot, it)) { out.push({ slot, item: it, rule: r, text: `${SLOT_LABEL[slot]} ${ITEMS[it.id]?.short || ITEMS[it.id]?.name || it.id} は${RULES[r].name}作戦では持ち込めません` }); break; }
+      if (!ruleAllows(r, slot, it)) { out.push({ slot, item: it, rule: r, text: `${SLOT_LABEL[slot]}「${ITEMS[it.id]?.name || it.id}」は${RULES[r].name}作戦では持ち込めません` }); break; }
     }
   }
   return out;

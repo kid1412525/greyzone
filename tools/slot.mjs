@@ -1,18 +1,22 @@
-// Test browsers wait for a free place (GZ_SLOTS, default 2 per machine) so parallel runs never starve the PC.
+// Test browsers wait for a free place (GZ_SLOTS, default 2 per machine) so parallel runs never starve the PC. First come, first served.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const gone = (f) => { try { fs.unlinkSync(f); } catch { /* somebody else removed it */ } };
 
 export async function takeSlot(max = Number(process.env.GZ_SLOTS || 2), name = 'browser') {
-  const dir = path.join(os.tmpdir(), 'greyzone-slots'); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(os.tmpdir(), 'greyzone-slots'), line = path.join(dir, `${name}.q`); fs.mkdirSync(line, { recursive: true });
+  const mine = `${Date.now()}.${process.pid}`, ticket = path.join(line, mine); fs.writeFileSync(ticket, ''); let held = null;
+  process.on('exit', () => { gone(ticket); if (held) gone(held); }); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
+  const first = () => { for (const q of fs.readdirSync(line).sort((a, b) => Number(a.split('.')[0]) - Number(b.split('.')[0]))) { if (q === mine) return true; if (alive(Number(q.split('.')[1]))) return false; gone(path.join(line, q)); } return true; };
   for (let waited = 0; ; waited++) {
-    for (let i = 0; i < max; i++) {
+    if (first()) for (let i = 0; i < max; i++) {
       const f = path.join(dir, `${name}.${i}`);
-      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); const free = () => { try { fs.unlinkSync(f); } catch { /* already gone */ } }; process.on('exit', free); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1)); return free; } catch (e) {
+      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); held = f; gone(ticket); return () => { gone(f); held = null; }; } catch (e) {
         if (e.code !== 'EEXIST') throw e;
-        try { const pid = Number(fs.readFileSync(f, 'utf8')); if (pid && !alive(pid)) fs.unlinkSync(f); } catch { /* raced with the owner */ }
+        try { const pid = Number(fs.readFileSync(f, 'utf8')); if (pid && !alive(pid)) gone(f); } catch { /* raced with the owner */ }
       }
     }
     if (waited === 0) console.error('(waiting for a free test browser …)');
