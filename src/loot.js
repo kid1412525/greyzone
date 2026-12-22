@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
 import { generateLoot } from './inventory.js';
 import { canvasTexture } from './utils.js';
+import { placeLoot } from './maps/loot-fix.js';
 
 const M = {};
 function mats() {
@@ -164,11 +165,22 @@ function setOpened(g, open, instant = false, phys = null) {
   step();
 }
 
+/** Of eight directions (starting at `r0`) the one with the most free space in front: lids and doors never open into a wall. */
+function openSide(phys, x, y, z, r0) {
+  let best = r0, bd = -1;
+  for (let i = 0; i < 8; i++) {
+    const r = r0 + (i / 8) * Math.PI * 2, h = phys.raycast(x, y + 0.35, z, Math.sin(r), 0, Math.cos(r), 2.5), d = h ? h.t : 2.5;
+    if (d > bd + 0.05) { bd = d; best = r; }
+  }
+  return best;
+}
+
 export class LootContainers {
   constructor(scene, phys, world) {
     this.list = []; this.phys = phys;
     const group = this.group = new THREE.Group(); scene.add(group);
-    for (const l of world.loot) {
+    for (const l0 of world.loot) {
+      const l = placeLoot(world.mapId, l0);   // facing / clipping corrections (src/maps/loot-fix.js)
       const g = model(l.type);
       g.position.set(l.x, l.y, l.z); g.rotation.y = l.rot;
       group.add(g);
@@ -203,7 +215,7 @@ export class LootContainers {
       if (!phys.free(x, z, 0.5, y + 0.05, y + 1.7)) continue;   // nothing in the way (walls, shelves, props)
       if (Math.abs(phys.groundAt(x, z, 0.3, y + 0.3) - y) > 0.12) continue;   // same floor under it (no ledges / holes)
       if (taken.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.1 * 1.1 && Math.abs(p.y - y) < 1.5)) continue;
-      const type = pickType(), rot = rnd() * Math.PI * 2;
+      const type = pickType(), rot = openSide(phys, x, y, z, rnd() * Math.PI * 2);
       const g = model(type);
       g.position.set(x, y, z); g.rotation.y = rot;
       this.group.add(g);
