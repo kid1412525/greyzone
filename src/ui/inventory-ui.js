@@ -7,7 +7,7 @@ import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js'
 import { rarityColor } from '../rarity.js';
 import './ui.css';
 import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
-import { Grid, newItem, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
+import { Grid, newItem, newStacks, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
 import { itemIcon, slotGlyph } from './icons.js';
 import { keyOpensText } from '../keys.js';
 import { collectTipRow } from './collect-tip.js';   // コレクション品 row
@@ -95,7 +95,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(true); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(document.activeElement?.dataset?.a !== 'cancel'); }   // Tab to 取消 + Enter = cancel
     };
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
@@ -180,7 +180,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
     case 'ammo':
       R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
       R('ダメージ', 'DAMAGE', d.pellets ? `${d.dmg} × ${d.pellets}` : d.dmg);
-      R('弾Lv', 'AMMO LEVEL', `<i class="gz-pk-lv" style="--rar:${rarityColor(d)}">Lv${rarityOf(d) + 1}</i> <small>Lv${rarityOf(d) + 1} 弾: Lv${rarityOf(d)}以下の防具を貫通</small>`);
+      R('弾Lv', 'AMMO LEVEL', `<i class="gz-pk-lv" style="--rar:${rarityColor(d)}">Lv${rarityOf(d) + 1}</i> <small>${rarityOf(d) > 0 ? `Lv${rarityOf(d) + 1} 弾: Lv${rarityOf(d)}以下の防具を貫通` : 'Lv1 弾: Lv1の防具は一部だけ貫通'}</small>`);
       if (d.tag) R('特性', 'TRAIT', esc(d.tag), 'gz-hi');
       R('数量', 'QUANTITY', `${fmt(it.count)} / ${fmt(d.stack)}`);
       break;
@@ -758,6 +758,12 @@ export class InventoryUI {
     });
     document.body.appendChild(el);
     this.meleePick = el;
+    const onKey = (e) => {   // Esc closes it like every other dialog (a confirm on top of it goes first)
+      if (e.key !== 'Escape' || document.querySelector('.gz-modal-wrap')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); this.closeMeleePick();
+    };
+    window.addEventListener('keydown', onKey, true);
+    el._off = () => window.removeEventListener('keydown', onKey, true);
   }
 
   /** Enlarge the key pouch to the next size (items keep their cells). */
@@ -793,7 +799,7 @@ export class InventoryUI {
     openEquipPick(this, slot);
   }
 
-  closeMeleePick() { this.meleePick?.remove(); this.meleePick = null; }
+  closeMeleePick() { this.meleePick?._off?.(); this.meleePick?.remove(); this.meleePick = null; }
 
   /** Rig / armor slot status: which piece is actually protecting the torso. */
   armorNoteHTML(slot) {
@@ -1000,7 +1006,7 @@ export class InventoryUI {
     // B: 持ち物を全部倉庫へ (lobby only)
     if (e.code === 'KeyB' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && this.mode === 'stash' && !this.drag && !this.loot) {
       const t = e.target;
-      if (!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))) {
+      if (!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) && !document.querySelector('.gz-modal-wrap, .gz-mp-wrap, .gz-qm-wrap')) {   // not behind an open dialog
         e.preventDefault(); e.stopImmediatePropagation();
         this.stashAllCarried();
         return;
@@ -1170,7 +1176,7 @@ export class InventoryUI {
       if (ud.type === 'weapon' && def(it).type === 'mod') return { kind: 'modinto', target: under, valid: modFits(under, it), rect: urect, label: '装着 ATTACH' };
       if (this.mode === 'raid' && def(it).type === 'repairkit' && kitFits(it, under)) return { kind: 'repairinto', target: under, valid: !!kitQuote(it, under), rect: urect, label: '修理 REPAIR' };
       if (ud.type === 'weapon' && def(it).type === 'ammo' && def(it).caliber === ud.caliber) {
-        return { kind: 'loadinto', target: under, valid: (under.loaded || 0) < ud.mag || under.ammoType !== it.id, rect: urect, label: '装填 LOAD' };
+        return { kind: 'loadinto', target: under, valid: (under.loaded || 0) < wstats(under).mag || under.ammoType !== it.id, rect: urect, label: '装填 LOAD' };
       }
     }
     const d = def(it), unit = !!grid.unit;   // key case: everything is 1×1, dropped on the cell under the cursor
@@ -1215,6 +1221,7 @@ export class InventoryUI {
 
   finishDrag(x, y) {
     const dr = this.drag;
+    if (dr.from.grid ? !dr.from.grid.has(dr.item) : this.profile.equip[dr.from.slot] !== dr.item) { this.endDrag(); this.changed(); return; }   // used up while it was on the cursor (med finished, rounds loaded): dropping it would bring it back
     const t = this.computeTarget(x, y);
     const it = dr.item, from = dr.from;
     let changed = false;
@@ -1368,7 +1375,7 @@ export class InventoryUI {
     g.push(p.pockets);
     if (p.equip.backpack) g.push(p.equip.backpack.grid);
     g.push(p.secure);
-    if (this.mode === 'stash') g.push(p.stash);
+    if (this.mode === 'stash') g.push(...stashGrids(p));   // stash + installed boxes, also the ones not on screen (gunsmith parts from 鉄棚)
     for (const x of lootGrids(this.loot)) g.push(x.grid);
     return g;
   }
@@ -1652,7 +1659,7 @@ export class InventoryUI {
     if (!w) return;
     const st = wstats(w);
     if (w.loaded > 0 && w.ammoType !== id) {
-      if (!this.atomicAdd(p.stash, newItem(w.ammoType, { count: w.loaded }))) { toast('倉庫に空きがない', 'warn'); return; }
+      if (!this.stowRounds(w.ammoType, w.loaded, [p.stash])) { toast('倉庫に空きがない', 'warn'); return; }
       w.loaded = 0;
     }
     let need = st.mag - (w.loaded || 0);
@@ -1942,10 +1949,7 @@ export class InventoryUI {
     const n = w.loaded || 0;
     if (def(w).type !== 'weapon' || !n || !w.ammoType || !ITEMS[w.ammoType]) return 0;
     const p = this.profile, loc = this.locate(w);
-    const ammo = newItem(w.ammoType, { count: n });
-    for (const g of [...new Set([p.stash, ...stashGrids(p), ...(loc?.grid ? [loc.grid] : []), ...p.carryGrids()])]) {
-      if (g && g !== w.grid && this.allowedIn(g, ammo) && this.atomicAdd(g, ammo)) { w.loaded = 0; return n; }
-    }
+    if (this.stowRounds(w.ammoType, n, [p.stash, ...stashGrids(p), ...(loc?.grid ? [loc.grid] : []), ...p.carryGrids()])) { w.loaded = 0; return n; }
     return 0;   // no room anywhere: the rounds are sold with the gun
   }
 
@@ -1986,17 +1990,28 @@ export class InventoryUI {
     order.push(...p.carryGrids());
     if (this.mode === 'stash') order.push(p.stash);
     else if (loc?.grid) order.push(loc.grid);
-    const ammo = newItem(w.ammoType, { count: n });
-    for (const g of [...new Set(order)]) {
-      if (this.atomicAdd(g, ammo)) {
-        if (this.isLoot(g) && g.has(ammo)) this.loot.revealed?.add(ammo.uid);
-        w.loaded = 0;
-        if (!quiet) { this.sfx('itemDrop'); this.changed(); }
-        return true;
-      }
+    if (this.stowRounds(w.ammoType, n, order)) {
+      w.loaded = 0;
+      if (!quiet) { this.sfx('itemDrop'); this.changed(); }
+      return true;
     }
     toast('弾を置く空きがない', 'warn');
     return false;
+  }
+
+  /** Put `n` loose rounds into the given grids (in order), split into stacks. All or nothing: false = no room, nothing changed. */
+  stowRounds(id, n, grids) {
+    const gs = [...new Set(grids)].filter(Boolean);
+    const snap = gs.map((g) => [g, g.items.map((o) => [o, o.count, o.x, o.y, o.rot])]);
+    for (const pc of newStacks(id, n)) {
+      const g = gs.find((q) => this.atomicAdd(q, pc));
+      if (!g) {
+        for (const [q, items] of snap) { q.items.length = 0; for (const [o, count, x, y, rot] of items) { Object.assign(o, { count, x, y, rot }); q.items.push(o); } }
+        return false;
+      }
+      if (this.isLoot(g) && g.has(pc)) this.loot.revealed?.add(pc.uid);
+    }
+    return true;
   }
 
   loadWeapon(w, ammoId) {
@@ -2115,7 +2130,11 @@ export class InventoryUI {
       }
     }
     const cap = wstats(w).mag;
-    if ((w.loaded || 0) > cap) w.loaded = cap;
+    if ((w.loaded || 0) > cap) {   // a smaller magazine went in: the rounds that no longer fit go back to the bags
+      const loc = this.locate(w), p = this.profile;
+      if (!this.stowRounds(w.ammoType, w.loaded - cap, [loc?.grid, ...p.carryGrids(), this.mode === 'stash' ? p.stash : null, ...lootGrids(this.loot).map((x) => x.grid)])) toast('余った弾を置く空きがない（破棄）', 'warn');
+      w.loaded = cap;
+    }
     return true;
   }
 
@@ -2130,9 +2149,9 @@ export class InventoryUI {
       return;
     }
     if (m.excess) {
-      const ammo = newItem(w.ammoType, { count: m.excess });
+      const pieces = newStacks(w.ammoType, m.excess);
       delete m.excess;
-      if (!this.stowItem(ammo, loc?.grid)) toast('余った弾を置く空きがない（破棄）', 'warn');
+      if (pieces.filter((pc) => !this.stowItem(pc, loc?.grid)).length) toast('余った弾を置く空きがない（破棄）', 'warn');
     }
     this.sfx('mag_out');
     this.changed();

@@ -24,7 +24,7 @@
 .gz-wops-sel:empty { display: none; }
 
 /* in-raid tag: small, top-left corner under the compass area; hidden in photo mode */
-.gz-wops-hud { position: fixed; left: 12px; top: 64px; z-index: 20; pointer-events: none; font-size: 11px; line-height: 1.4; color: #e8e2d4; background: rgba(10, 12, 12, .55); border-left: 3px solid #e0953a; padding: 3px 8px; text-shadow: 0 1px 2px #000; }
+.gz-wops-hud { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; z-index: 20; pointer-events: none; font-size: 11px; line-height: 1.4; color: #e8e2d4; background: rgba(10, 12, 12, .55); border-left: 3px solid #e0953a; padding: 3px 8px; text-shadow: 0 1px 2px #000; }
 .gz-wops-hud b { display: block; color: #f0bf5c; font-size: 11px; letter-spacing: 1px; }
 .gz-wops-hud i { font-style: normal; display: inline-block; min-width: 16px; text-align: center; margin-right: 3px; background: #2a2d2a; border: 1px solid #5a5e52; font-size: 10px; }
 body.gz-photo-mode .gz-wops-hud { display: none !important; }

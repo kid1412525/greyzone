@@ -20,7 +20,7 @@ function itemAt(t) {
     if (el.hasAttribute?.('data-tip-item')) return { id: el.getAttribute('data-tip-item'), host: el };
     const tagged = el.querySelectorAll?.('[data-tip-item]');
     if (!tagged || tagged.length > 1) break;
-    if (tagged.length === 1) return { id: tagged[0].getAttribute('data-tip-item'), host: el };
+    if (tagged.length === 1) return tagged[0].closest(SKIP) || el.matches('.gz-panel, .gz-grid, section, main') ? { id: '', host: null } : { id: tagged[0].getAttribute('data-tip-item'), host: el };   // a whole panel / grid is not that item's card
   }
   return { id: '', host: null };
 }

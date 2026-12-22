@@ -4,7 +4,7 @@ import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL } from './combat.js';
-import { carriedAmmoTypes, takeAmmo, newItem, findMed, countAmmo, meleeItem } from './inventory.js';
+import { carriedAmmoTypes, takeAmmo, newItem, newStacks, findMed, countAmmo, meleeItem } from './inventory.js';
 import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
 const EMPTY_COCK = { rifle: 0.45, pistol: 0.3 };   // 空リロード: extra seconds for cocking the gun after the fresh mag is in
@@ -68,6 +68,7 @@ export class Player {
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
     this.swing = null;
+    this.grounded = true; this.fallV = 0; this.guardUntil = 0; this.flinch = 0; this.recoilDebt = 0; this.eyeY = 1.62; this.leanK = 0; this.crouchK = 0; this.adsK = 0; this.sprintK = 0;   // nothing carries over from the last raid (an unfinished fall used to break a leg at spawn)
     this.equipCurrent();
   }
 
@@ -171,8 +172,11 @@ export class Player {
     return true;
   }
 
+  /** Bag that holds the med in use right now (it can be moved between bags meanwhile); undefined = it left the player. */
+  medGrid() { const { item, grid } = this.med; return [grid, ...this.game.profile.carryGrids()].find((g) => g?.has(item)); }
+
   finishMed() {
-    const { item, grid, d } = this.med;
+    const { item, d } = this.med, grid = this.medGrid();
     const H = this.health;
     const consume = (n) => {
       if (item.uses !== undefined) { item.uses -= n; if (item.uses <= 0) grid.remove(item); }
@@ -416,8 +420,10 @@ export class Player {
     if (forced && forced !== it.ammoType) this.toast(`弾種変更：${ITEMS[forced].short || ITEMS[forced].name}`);
     if (type !== it.ammoType && it.loaded > 0) {
       // unload remaining rounds back to inventory
-      const back = newItem(it.ammoType, { count: it.loaded });
-      if (!prof.carryGrids().some((gr) => gr.autoAdd(back))) this.toast('弾を戻す空きがない（破棄）');
+      const bags = prof.carryGrids().filter((gr) => gr !== prof.keys);   // never into the key pouch
+      let lost = false;
+      for (const back of newStacks(it.ammoType, it.loaded)) if (!bags.some((gr) => gr.autoAdd(back))) lost = true;
+      if (lost) this.toast('弾を戻す空きがない（破棄）');
       it.loaded = 0;
     }
     it.ammoType = type;
@@ -763,6 +769,10 @@ export class Player {
         this.med = null;
         g.hud.progT = null;
         this.toast('治療をキャンセルした');
+      } else if (!this.medGrid()) {   // dropped / put into a container half way: it is not in hand any more
+        this.med = null;
+        g.hud.progT = null;
+        this.toast('使っている物を手放したので中止した', 'warn');
       } else if (this.med.t >= this.med.dur) this.finishMed();
     }
 

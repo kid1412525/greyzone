@@ -109,6 +109,18 @@ export class Effects {
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._n = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
   }
 
+  /** New raid / map switch: nothing from the last one stays in the air (called by Game.startRaid). */
+  clear() {
+    for (const p of [this.add, this.norm]) { p.n = 0; p.points.geometry.setDrawRange(0, 0); }
+    this.decals.count = 0; this.decalI = 0;
+    this.tracers.length = 0; this.tLines.geometry.setDrawRange(0, 0);
+    for (const l of this.lights) { l.userData.t = 0; l.intensity = 0; }
+    for (const s of this.sprites) { this.scene.remove(s.s); s.s.material.dispose(); }
+    this.sprites.length = 0;
+    for (const c of this.casings) this.scene.remove(c.m);
+    this.casings.length = 0;
+  }
+
   setScale(s) { this.add.mat.uniforms.uScale.value = s; this.norm.mat.uniforms.uScale.value = s; }
 
   flashLight(pos, intensity = 25, dur = 0.05, color = '#ffb060') {
@@ -172,7 +184,7 @@ export class Effects {
   casing(pos, vel) {
     let c;
     if (this.casings.length > 30) { c = this.casings.shift(); } else { c = { m: new THREE.Mesh(this.casingGeo, this.casingMat) }; this.scene.add(c.m); }
-    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
+    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.clinked = false; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
     c.m.visible = true;
     this.casings.push(c);
   }

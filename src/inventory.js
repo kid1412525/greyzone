@@ -42,6 +42,26 @@ export function containerGrid(d, g = new Grid(d.gw, d.gh)) {
   return g;
 }
 
+/** `n` units of a stackable item as stacks no bigger than its stack size (newItem clamps one stack, so a 100-round belt needs two). */
+export function newStacks(id, n) {
+  const max = ITEMS[normId(id)]?.stack || 1, out = [];
+  for (let left = Math.floor(n); left > 0; left -= max) out.push(newItem(id, { count: Math.min(max, left) }));
+  return out;
+}
+
+/** Put every item into `grid`, or none of them: autoAdd tops up existing stacks before it fails, so those counts are put back too. */
+export function addAllOrNone(grid, items) {
+  const snap = grid.items.map((o) => [o, o.count, o.x, o.y, o.rot]), counts = items.map((it) => it.count);
+  for (const it of items) {
+    if (grid.autoAdd(it)) continue;
+    grid.items.length = 0;
+    for (const [o, count, x, y, rot] of snap) { Object.assign(o, { count, x, y, rot }); grid.items.push(o); }
+    items.forEach((x, i) => { x.count = counts[i]; });
+    return false;
+  }
+  return true;
+}
+
 export function defaultAmmo(caliber) {
   for (const [id, d] of Object.entries(ITEMS)) if (d.type === 'ammo' && d.caliber === caliber) return id;
   return null;
@@ -197,7 +217,7 @@ export class Grid {
   toJSON() { return { w: this.w, h: this.h, items: this.items.map(serializeItem) }; }
   static fromJSON(o) {
     const g = new Grid(o.w, o.h);
-    for (const s of o.items) { const it = deserializeItem(s); if (it) g.items.push(it); }
+    for (const s of o.items || []) { const it = deserializeItem(s); if (it) g.items.push(it); }
     return g;
   }
 }
@@ -211,8 +231,10 @@ export function serializeItem(it) {
 export function deserializeItem(o) {
   if (!o || !ITEMS[o.id]) return null;
   const it = { ...o, uid: nextUid() };
+  if (ITEMS[o.id].stack && !((it.count ??= 1) > 0)) return null;                     // an empty stack / a used-up med is not an item any more
+  if (ITEMS[o.id].type === 'med' && it.uses !== undefined && !(it.uses > 0)) return null;
   if (o.grid) { it.grid = Grid.fromJSON(o.grid); const d = ITEMS[o.id]; if (d.type === 'backpack' || d.type === 'rig' || d.type === 'case' || d.type === 'box') containerGrid(d, it.grid); }
-  if (o.mods) { it.mods = {}; for (const [k, m] of Object.entries(o.mods)) it.mods[k] = deserializeItem(m); }
+  if (o.mods) { it.mods = {}; for (const [k, m] of Object.entries(o.mods)) { const x = deserializeItem(m); if (x) it.mods[k] = x; } }
   return it;
 }
 
@@ -234,6 +256,7 @@ export function slotAccepts(slot, it) {
 // ------------------------------------------------------------
 // Profile (persistent between raids)
 const SAVE_KEY = 'greyzone_profile_v1';
+const BROKEN_KEY = 'greyzone_broken_save';   // copy of a save that could not be read (exported with the rest by save-transfer.js)
 
 export class Profile {
   constructor() {
@@ -261,6 +284,7 @@ export class Profile {
     this.gunPresets = [];    // gunsmith build presets 銃のカスタム構成 (src/gun-presets.js)
     this.boxes = [];         // installed stash boxes 設置スロット (src/stash-box.js; items with grids)
     this.decor = null;       // 拠点の模様替え { owned: [id], on: { slot: id } } (src/hideout-decor.js ensureDecor; plain JSON)
+    this.coll = null;        // コレクション: 図鑑・展示棚・ボス討伐帳・記録 (src/collection.js ensureCollection; plain JSON)
   }
 
   static starter() {
@@ -289,7 +313,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true };
   }
 
   static fromJSON(o) {
@@ -299,15 +323,15 @@ export class Profile {
       walk(o); o.kit900 = true;
     }
     const p = new Profile();
-    p.money = o.money ?? 0;
+    p.money = Number.isFinite(+o.money) ? +o.money : 0;
     p.skins = Array.isArray(o.skins) ? o.skins : [];
     p.kit = o.kit && typeof o.kit === 'object' ? o.kit : null;
-    p.stash = Grid.fromJSON(o.stash);
+    if (o.stash?.w) p.stash = Grid.fromJSON(o.stash);   // a part that is missing from the save starts empty; the rest is kept
     for (const s of SLOTS) p.equip[s] = deserializeItem(o.equip?.[s]);
-    p.pockets = Grid.fromJSON(o.pockets);
+    if (o.pockets?.w) p.pockets = Grid.fromJSON(o.pockets);
     if (p.pockets.h === 1 && p.pockets.w < 5) p.pockets.w = 5;   // pockets grew to 5 cells (old saves: widen, items stay)
-    p.secure = Grid.fromJSON(o.secure);
-    p.keys = o.keys ? Grid.fromJSON(o.keys) : new Grid(4, 2);
+    if (o.secure?.w) p.secure = Grid.fromJSON(o.secure);
+    p.keys = o.keys?.w ? Grid.fromJSON(o.keys) : new Grid(4, 2);
     p.boxes = Array.isArray(o.boxes) ? o.boxes.map((b) => deserializeItem(b)).filter(Boolean) : [];
     p.lastLoadout = o.lastLoadout && o.lastLoadout.equip ? o.lastLoadout : null;
     p.stats = { ...p.stats, ...(o.stats || {}) };
@@ -328,6 +352,7 @@ export class Profile {
     p.season = o.season && typeof o.season === 'object' ? o.season : null;     // normalised by ensureSeason (src/seasons.js)
     p.mastery = o.mastery && typeof o.mastery === 'object' ? o.mastery : null;  // normalised by ensureMastery (src/mastery.js)
     p.bossRaid = o.bossRaid && typeof o.bossRaid === 'object' ? o.bossRaid : null;
+    p.coll = o.coll && typeof o.coll === 'object' && !Array.isArray(o.coll) ? o.coll : null;   // was never written before: every reload emptied the 図鑑 and the display shelves
     p.raidLog = Array.isArray(o.raidLog) ? o.raidLog : [];   // 持ち帰り履歴 (src/raid-log.js)   // boss raid records (src/boss-raid.js ensureBossRaid)
     p.traders = o.traders === undefined ? { legacy: true } : o.traders && typeof o.traders === 'object' ? o.traders : null;   // trader loyalty (src/traders.js; legacy → level-based grant)
     p.gunPresets = cleanGunPresets(o.gunPresets);   // gunsmith build presets (gun-presets.js)
@@ -339,13 +364,25 @@ export class Profile {
     return p;
   }
 
-  save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON())); } catch (e) { /* ignore */ } }
+  /** Returns false when the browser refused to store it (Profile.onSaveFail tells the player, main.js). */
+  save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON())); return true; }
+    catch (e) { console.warn('save failed', e); try { Profile.onSaveFail?.(e); } catch (e2) { /* ui optional */ } return false; }
+  }
 
   static load() {
+    let s = null;
     try {
-      const s = localStorage.getItem(SAVE_KEY);
-      if (s) return Profile.fromJSON(JSON.parse(s));
-    } catch (e) { /* corrupted save → new */ }
+      s = localStorage.getItem(SAVE_KEY);
+      if (s) {
+        const o = JSON.parse(s);
+        if (!o?.stash && !o?.equip) throw new Error('not a profile');
+        return Profile.fromJSON(o);
+      }
+    } catch (e) {   // unreadable save → start fresh, but keep the original: the next save overwrites the slot
+      console.warn('save could not be read', e);
+      try { if (s) localStorage.setItem(BROKEN_KEY, s); } catch (e2) { /* storage unavailable */ }
+    }
     return Profile.starter();
   }
 
