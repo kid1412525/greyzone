@@ -409,7 +409,7 @@ function underground(w, K, M, rt, rocks) {
     for (const [x, y, z, sx, sz, rx, rz, ry] of [[C.x0 + 1.6, TR + 1.2, C.z0 + 1.6, 2.6, 2.0, 0.5, 0.2, 0.3], [C.x0 + 4.6, TR + 3.2, C.z1 - 1.5, 2.2, 1.8, -0.35, 0.5, 1.2], [C.x0 - 0.8, H + 0.5, -7.2, 2.4, 1.6, 0.2, -0.3, 0.5], [C.x0 + 6.4, TR + 4.6, C.z0 + 1.9, 1.8, 1.5, 0.3, 0.45, 2.0]]) { G.inst('box', x, y, z, sx, 0.34, sz, '#b0aea4', ry, rx, rz); G.inst('box', x, y + 0.19, z, sx * 0.98, 0.06, sz * 0.98, '#4a4a48', ry, rx, rz); }
     w.B(C.x0 - 0.1, CEIL - 0.9, C.z0, C.x0 + 0.5, CEIL, C.z1, 'concreteDark', NC);
     for (let i = 0; i < 9; i++) { const x = C.x0 + 0.3 + i * 0.9; w.B(x, CEIL - 0.5 - Rn() * 1.1, C.z1 - 0.05, x + 0.035, CEIL, C.z1 - 0.015, 'rust', NC); w.B(x + 0.4, CEIL - 0.4 - Rn() * 0.9, C.z0 + 0.015, x + 0.435, CEIL, C.z0 + 0.05, 'rust', NC); }
-    w.lootAt('crate', 33.2, TR + 3.75, -2.6, 0.5);
+    w.lootAt('crate', 36.9, -5, -5.0, -0.9);   // on the platform beside the hole (it used to be buried in the slabs)
   }
 
   // ---- ticket hall
