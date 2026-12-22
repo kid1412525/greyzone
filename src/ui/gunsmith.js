@@ -146,6 +146,7 @@ export class Gunsmith {
   }
 
   onKey(e) {
+    if (e.key !== 'Escape' && e.target.matches?.('input, textarea')) { e.stopImmediatePropagation(); return; }   // typing a build name: the letters go to the box (i / m / f used to be swallowed)
     // swallow keys so the inventory / game underneath doesn't react
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (this.confirm) this.closeConfirm(); else if (this.pick) this.closePick(); else this.close(); return; }
     if (['Tab', 'KeyI', 'KeyM', 'KeyF'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -356,8 +357,7 @@ export class Gunsmith {
 
   layout() {
     if (!this.el) return;
-    const r = this.stage.getBoundingClientRect();
-    const W = this.W = r.width, H = this.H = r.height;
+    const W = this.W = this.stage.clientWidth, H = this.H = this.stage.clientHeight;   // layout size: the bounding rect is still scaled by the opening animation
     R.r.setSize(W, H, false);
     R.r.domElement.style.width = W + 'px';
     R.r.domElement.style.height = H + 'px';

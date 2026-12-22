@@ -7,7 +7,8 @@
 // Pure logic (no DOM). All state lives in profile.base (plain JSON).
 // ============================================================
 import { ITEMS, def } from './items.js';
-import { newItem, serializeItem, deserializeItem } from './inventory.js';
+import { newStacks, serializeItem, deserializeItem } from './inventory.js';
+import { stashGrids } from './stash-box.js';
 
 const now = () => Date.now();
 const MIN = 60000;
@@ -31,9 +32,9 @@ export const FACILITIES = [
     id: 'stash', name: '倉庫拡張', en: 'STORAGE', glyph: 'stash',
     desc: '倉庫の棚を増設し、保管スペースを広げる。',
     levels: [
-      { money: 40000, items: [['l_bolts', 2], ['l_tape', 1]], req: {}, time: 30, eff: '倉庫 10×30（+12行）' },
-      { money: 150000, items: [['l_bolts', 4], ['l_tape', 2], ['l_tools', 1]], req: { gen: 1 }, time: 180, eff: '倉庫 10×46（+28行）' },
-      { money: 400000, items: [['l_tools', 2], ['l_tape', 3], ['l_battery', 1]], req: { gen: 2 }, time: 480, eff: '倉庫 10×68（+50行）' },
+      { money: 40000, items: [['l_bolts', 2], ['l_tape', 1]], req: {}, time: 30, eff: '倉庫 10×75（+30行）' },
+      { money: 150000, items: [['l_bolts', 4], ['l_tape', 2], ['l_tools', 1]], req: { gen: 1 }, time: 180, eff: '倉庫 10×115（+40行）' },
+      { money: 400000, items: [['l_tools', 2], ['l_tape', 3], ['l_battery', 1]], req: { gen: 2 }, time: 480, eff: '倉庫 10×170（+55行）' },
       { money: 800000, items: [['l_tools', 3], ['l_tape', 4], ['l_drill', 1]], req: { gen: 3 }, time: 900, eff: '倉庫 10×230（+60行）' },
       { money: 1500000, items: [['l_tools', 4], ['l_motor', 2], ['l_cord', 2]], req: { gen: 4 }, time: 1800, eff: '倉庫 10×300（+70行）' },
     ],
@@ -160,6 +161,9 @@ export function ensureBase(p) {
   if (!Array.isArray(b.mail)) b.mail = [];
   b.fundBank = +b.fundBank || 0;
   b.fundT = +b.fundT || 0;
+  const t = now();   // device clock set back: carry on from now instead of waiting for (or paying back) the difference
+  for (const j of [b.build, b.craft]) if (j && j.start > t + 5000) { j.until -= j.start - t; j.start = t; }
+  if (b.fundT > t) b.fundT = t;
   return b;
 }
 
@@ -179,7 +183,7 @@ export function syncBase(p) {
   if (b.craft && t >= b.craft.until) {
     const r = RECIPE[b.craft.rid];
     b.craft = null;
-    mailPush(p, newItem(r.out[0], { count: r.out[1] }), 'bench');
+    for (const it of newStacks(r.out[0], r.out[1])) mailPush(p, it, 'bench');   // ×2 of something that doesn't stack = two items
     changed = true;
   }
   applyStash(p);
@@ -201,10 +205,10 @@ export function applyStash(p) {
 export const stashRowsAt = (lv) => STASH_ROWS[lv] || 18;
 
 // ------------------------------------------------------------ stash materials
-/** Walk every item in the stash (including the contents of stored backpacks/rigs). */
+/** Walk every item in the stash and the installed storage boxes (including the contents of stored backpacks/rigs). */
 function stashItems(p, fn) {
   const walk = (g) => { for (const it of [...g.items]) { fn(it, g); if (it.grid) walk(it.grid); } };
-  walk(p.stash);
+  for (const g of stashGrids(p)) walk(g);
 }
 const usable = (it) => { const d = def(it); return !(d.type === 'med' && d.uses > 1 && it.uses < d.uses); };
 
@@ -317,10 +321,9 @@ export const MAIL_SRC = { ins: ['保険返却', 'INSURANCE'], bench: ['作業台
 export function mailPush(p, item, src) {
   const b = ensureBase(p);
   b.mail.push({ item: serializeItem(item), src, t: now() });
-  // keep the save bounded: drop the oldest non-insurance entries first
-  // keep the save bounded, but never drop insurance returns, save-repair moves ('fix') or scav loot ('scav')
+  // keep the save bounded: only the free medbay supplies pile up by themselves — nothing the player paid for or earned is dropped
   while (b.mail.length > MAIL_CAP) {
-    const i = b.mail.findIndex((m) => m.src !== 'ins' && m.src !== 'fix' && m.src !== 'scav');
+    const i = b.mail.findIndex((m) => m.src === 'med');
     if (i < 0) break;
     b.mail.splice(i, 1);
   }
@@ -349,7 +352,7 @@ export function claimAllMail(p) {
 export function medbayAfterRaid(p) {
   const lv = baseLevel(p, 'med');
   const out = [];
-  for (const [id, n] of MED_SUPPLY[lv] || []) { mailPush(p, newItem(id, { count: n }), 'med'); out.push(id); }
+  for (const [id, n] of MED_SUPPLY[lv] || []) { for (const it of newStacks(id, n)) mailPush(p, it, 'med'); out.push(id); }
   return out;
 }
 

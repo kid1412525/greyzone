@@ -111,7 +111,7 @@ export function briefingHTML(game, mapId, tierId = 'normal') {
   // 傾向
   const th = m.threat || 1;
   const trend = `<div class="gz-bf-row"><b>${esc(m.style)}</b></div>
-    <div class="gz-bf-row"><span class="gz-bf-bar" title="危険度 ${th}/4">${[1, 2, 3, 4].map((i) => `<i class="${i <= th ? 'on' : ''}"></i>`).join('')}</span><span class="gz-bf-dim">推奨 Lv.${m.level}</span></div>`;
+    <div class="gz-bf-row"><span class="gz-bf-bar" title="危険度 ${th}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= th ? 'on' : ''}"></i>`).join('')}</span><span class="gz-bf-dim">推奨 Lv.${m.level}</span></div>`;
   return `<div class="gz-bf" data-bf>
     <div class="gz-bf-c"><h4>天候・時間帯</h4>${cond}</div>
     <div class="gz-bf-c"><h4>推奨弾</h4>${ammo}</div>

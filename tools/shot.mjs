@@ -10,6 +10,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { takeSlot } from './slot.mjs';
 
 const args = process.argv.slice(2);
 const opt = {
@@ -46,6 +47,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const t0 = Date.now();
 const stamp = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + 's';
 
+await takeSlot();   // at most GZ_SLOTS (2) test browsers at a time on this machine
 const browser = await chromium.launch({
   headless: !opt.headed,
   // GPU (Metal) by default — far less CPU than SwiftShader. GZ_GL=swiftshader forces the software path.

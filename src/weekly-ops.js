@@ -77,7 +77,7 @@ export function weekKey(ms = nowMs()) {
 }
 export const nextResetMs = (ms = nowMs()) => (weekKey(ms) + 7) * DAY - JST;
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const BOX_ROT = ['sbox_med', 'sbox_ammo', 'sbox_mod', 'sbox_throw'];
+const BOX_ROT = ['sbox_med', 'sbox_ammo', 'sbox_parts', 'sbox_throw'];
 
 /** The three operations of a week: [{ id, idx, week, rules:[id], map:'any'|mapId, mult, reward:{cash,box} }] */
 export function opsForWeek(wk = weekKey()) {
@@ -264,6 +264,7 @@ function mountHud(op) {
 export function weeklyRaidSettle(game, status, { foundValue = 0, kills = 0, xp = 0 } = {}) {
   const A = ACTIVE;
   if (!A) return null;
+  weeklyRaidEnd();   // first: whatever happens below, the restrictions must not follow the player into the lobby
   const P = game.profile, op = A.op, m = op.mult;
   const res = { op, status, mult: m, ok: status === 'survived', rows: [], total: 0, xp: 0, first: null };
   if (res.ok) {
@@ -287,7 +288,6 @@ export function weeklyRaidSettle(game, status, { foundValue = 0, kills = 0, xp =
     P.money += res.cash;
     try { checkAchievements(P); } catch (e) { console.warn(e); }
   }
-  weeklyRaidEnd();
   return res;
 }
 
