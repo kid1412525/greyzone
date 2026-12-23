@@ -15,8 +15,8 @@ export const MOD_GLB_NAMES = ['barrel_short', 'barrel_long', 'barrel_match',
   'pg_std', 'pg_ergo', 'pg_cqb', 'pg_rubber', 'pg_heavy', 'pg_thumb',
   'stk_adj', 'stk_adj_skel', 'stk_adj_cqb', 'stk_adj_cheek', 'stk_fixed', 'stk_fixed_pad', 'stk_heavy', 'stk_heavy_mono', 'stk_fold', 'stk_pistol',
   'vgrip', 'vgrip_basic', 'vgrip_heavy', 'vgrip_bipod', 'stubby', 'agrip', 'agrip_half', 'hstop'];
-// first-person gloved hands / forearms (public/models/arms/<pose>.glb): mesh node 'hand' at the origin = the gripped axis centre
-export const ARM_POSES = ['r_rifle', 'r_pistol', 'r_knife', 'r_karambit', 'r_karambit_spin', 'r_karambit_pinky', 'l_pistol_support', 'l_handguard', 'l_foregrip', 'l_pump', 'l_free', 'l_mag'];
+// first-person arm (tools/blender/hand.py): one skinned right arm, posed and mirrored by arm-rig.js
+const ARM_FILE = 'arms/arm';
 const ALIAS = { battle: 'battle_mk17' };   // kinds without their own file (items always name a variant)
 export const WEAPON_MODELS_EVENT = 'gz-weapon-models';
 
@@ -24,12 +24,40 @@ const cache = new Map();   // kind -> loaded glTF scene (never added to a scene;
 let pending = null;
 let gen = 0;               // bumps every time new models land (cheap "did anything change" signature)
 
+/**
+ * Neck of the sporting stocks: the models run straight and deep from receiver to butt, no hand can close round that. Behind the
+ * receiver the wood dips (a thumb groove on top, the belly drawn up where there is no grip) and is full again where the butt is
+ * joined. kind: [z start, deepest, z end, top of the neck, belly of the neck (null: as it is), half width there] in gun space (m).
+ */
+const NECK = {
+  shotgun: [0.071, 0.104, 0.1375, 0.055, 0.003, 0.0160], shotgun_db: [0.079, 0.114, 0.1495, 0.049, null, 0.0150], rifle_44carb: [0.057, 0.094, 0.1395, 0.043, -0.010, 0.0160],
+  rifle_mini14: [0.057, 0.098, 0.1445, 0.041, null, 0.0160], dmr_m1a: [0.066, 0.104, 0.1495, 0.039, null, 0.0160],
+};
+function neck(scene, [z0, zc, z1, top, bot, hw]) {
+  const body = scene.getObjectByName('body'), p = body?.geometry?.attributes.position; if (!p) return;
+  // outline of the wood as built: highest / lowest / widest point per slice
+  const N = 14, hi = new Float32Array(N + 1).fill(-1), lo = new Float32Array(N + 1).fill(1), wd = new Float32Array(N + 1).fill(0.001), ix = body.geometry.index, dz = (z1 - z0) / N;
+  const hit = (z, y, x) => { const i = Math.round((z - z0) / dz); if (i < 0 || i > N) return; if (y > hi[i]) hi[i] = y; if (y < lo[i]) lo[i] = y; if (Math.abs(x) > wd[i]) wd[i] = Math.abs(x); };
+  for (let t = 0, n = ix ? ix.count : p.count; t < n; t += 3) for (let e = 0; e < 3; e++) {      // along the edges: long faces have no vertices in between
+    const a = ix ? ix.getX(t + e) : t + e, b = ix ? ix.getX(t + (e + 1) % 3) : t + (e + 1) % 3, za = p.getZ(a), zb = p.getZ(b); if (Math.max(za, zb) < z0 || Math.min(za, zb) > z1) continue;
+    for (let k = 0; k <= 8; k++) { const u = k / 8; hit(za + (zb - za) * u, p.getY(a) + (p.getY(b) - p.getY(a)) * u, p.getX(a) + (p.getX(b) - p.getX(a)) * u); }
+  }
+  const at = (A, z) => { const f = Math.min(N - 1e-4, Math.max(0, (z - z0) / dz)), i = f | 0; return A[i] + (A[i + 1] - A[i]) * (f - i); }, s = (t) => t * t * (3 - 2 * t);
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i); if (z <= z0 || z >= z1) continue;
+    const k = s(z < zc ? (z - z0) / (zc - z0) : (z1 - z) / (z1 - zc)), T = at(hi, z), B = at(lo, z), y = p.getY(i), T2 = T + (top - at(hi, zc)) * k, B2 = B + (bot == null ? 0 : bot - at(lo, zc)) * k;
+    p.setXYZ(i, p.getX(i) * (1 + (hw / at(wd, zc) - 1) * k), B2 + (y - B) / Math.max(1e-4, T - B) * (T2 - B2), z);
+  }
+  p.needsUpdate = true; body.geometry.computeBoundingBox(); body.geometry.computeBoundingSphere();
+}
+
 /** Geometry of the loaded GLBs: every gun clone uses the same one, so it is never freed with a single gun (weapons.js disposeModel). */
 export const sharedGeometry = new WeakSet();   // not userData: geometry.clone() hands userData on to the copies
 
 function prep(scene) {
   scene.traverse((o) => {
     if (!o.isMesh) return;
+    sharedGeometry.add(o.geometry);
     o.castShadow = false; o.receiveShadow = false;
     sharedGeometry.add(o.geometry);
     const m = o.material;
@@ -45,9 +73,9 @@ export function preloadWeaponModels() {
   const loader = new GLTFLoader();
   const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
   const files = [...GLB_KINDS.map((k) => [k, `weapons/${k}`]), ...MELEE_GLB_KINDS.map((k) => ['melee:' + k, `melee/${k}`]),
-    ...MOD_GLB_NAMES.map((k) => ['mod:' + k, `mods/${k}`]), ...ARM_POSES.map((k) => ['arm:' + k, `arms/${k}`])];
+    ...MOD_GLB_NAMES.map((k) => ['mod:' + k, `mods/${k}`]), ['arm', ARM_FILE]];
   pending = Promise.all(files.map(([k, f]) => loader.loadAsync(`${base}models/${f}.glb`)
-    .then((g) => { prep(g.scene); cache.set(k, g.scene); })
+    .then((g) => { prep(g.scene); if (NECK[k]) neck(g.scene, NECK[k]); cache.set(k, g.scene); })
     .catch((e) => console.warn('[weapon-models] fallback to procedural for', k, e?.message || e))))
     .then(() => {
       gen++;
@@ -70,5 +98,5 @@ preloadWeaponModels();
 /** Cached glTF scene for an attachment (item model + '_' + variant), null while loading / on failure. */
 export function getModGLB(name) { return cache.get('mod:' + name) || null; }
 
-/** Cached glTF scene for a first-person hand pose (null while loading / on failure → box arms). */
-export function getArmGLB(pose) { return cache.get('arm:' + pose) || null; }
+/** Cached first-person arm (glTF scene with the skeleton), null while loading / on failure → no arms are drawn. */
+export function getArmRig() { return cache.get('arm') || null; }

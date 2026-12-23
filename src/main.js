@@ -189,7 +189,7 @@ class Game {
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
-    this.vm = new ViewModel(this.viewScene);
+    this.vm = new ViewModel(this.viewScene); this.vm.sfx = (n, o) => { try { this.audio.sfx(n, o); } catch (e) { /* no sound is no reason to stop */ } };
     this.input = new Input(canvas);
     this.hud = new HUD(document.getElementById('hud'), this);
     this.player = new Player(this);
@@ -869,7 +869,8 @@ class Game {
       roll += e * 1.2; pitch = lerp(pitch, -0.2, e);
     }
     const sh = this.shake * this.shake;
-    cam.rotation.set(pitch + (Math.random() - 0.5) * sh * 0.05, P.yaw + (Math.random() - 0.5) * sh * 0.05, roll);
+    const vc = this.vm.cam;   // melee swings turn the picture a little (never the aim)
+    cam.rotation.set(pitch + vc.x + (Math.random() - 0.5) * sh * 0.05, P.yaw + vc.y + (Math.random() - 0.5) * sh * 0.05, roll + vc.z);
     const it = P.item, d = it ? wstats(it) : null;
     const scoped = this.hud.update(dt, { timeLeft: this.timeLeft, extracts: this.extracts, prompt, extracting: this.extracting && this.extracting.left > 0 ? this.extracting : null });
     const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x

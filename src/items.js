@@ -261,6 +261,11 @@ export const ITEMS = {
     slash: [32, 9], stab: [56, 14], spd: 1.4, reach: -0.15, stam: 0.8, sneak: 3.2,
     color: '#2a2c30', desc: '鉤爪のように湾曲した刃とフィンガーリングを持つ。振りが非常に速く、気付かれていない敵への一撃が特に重い。',
   },
+  w_balisong: {
+    name: 'バタフライナイフ「揚羽」', short: '揚羽', type: 'melee', slot: 'melee', cls: 'melee', w: 1, h: 1, price: 1200000, price0: 60000, modes: [], mag: 0, adsZoom: 1, model: 'balisong',
+    slash: [28, 8], stab: [47, 14], spd: 1.55, reach: -0.2, stam: 0.7, sneak: 3.0,
+    color: '#3f4468', desc: '2本の柄に刃をしまう折りたたみナイフ。熱で染めた青紫の柄が、開くたびに蝶の羽のように返る。間合いは最も短く一撃は軽いが、手数では他のどの刃にも負けない。たたむと1マスに収まる。',
+  },
   w_tanto: {
     name: 'タントー「黒鉄」', short: '黒鉄', type: 'melee', slot: 'melee', cls: 'melee', w: 2, h: 1, price: 2000000, price0: 100000, modes: [], mag: 0, adsZoom: 1, model: 'tanto',
     slash: [36, 16], stab: [84, 32], spd: 1.05, reach: 0, stam: 1, sneak: 2.6,
@@ -648,6 +653,9 @@ export const LOOT_TABLES = {
   filing: { name: '書類棚', gw: 4, gh: 2, rolls: [1, 4], items: [['cash', 6, [1000, 12000]], ['l_docs', 2], ['l_hdd', 2], ['l_cig', 3], ['l_whiskey', 2], ['l_tape', 3], ['l_coffee', 2], ['l_tea', 1.5], ['l_map', 1.5], ['l_ledger', 1], ['l_sake', 1], ['l_laptop', 0.6], ['l_matches', 2], ['l_candle', 2], ['l_soap', 1.5]] },
   military: { name: '軍用物資箱', gw: 5, gh: 4, rolls: [2, 6], items: [['bp_carbon', 0.25], ['ar_police', 1.5], ['ar_scout', 0.5], ['ar_samurai', 0.3], ['ar_asura', 0.05], ['hm_fast', 0.6], ['hm_maska', 0.2], ['rk_armor', 1.5], ['rk_helmet', 1.5], ['md_4x', 2], ['md_8x', 1], ['md_6x', 1], ['md_lpvo6', 0.6], ['md_12x', 0.35], ['md_16x', 0.15], ['md_th13', 0.08], ['md_th28', 0.05], ['md_stk_heavy', 1], ['md_combo', 1], ['md_fg_heavy', 0.4], ['md_fg_bipod', 0.3], ['md_pg_rubber', 0.6], ['md_pg_heavy', 0.5], ['md_pg_thumb', 0.25], ['md_stk_cheek', 0.4], ['md_stk_pad', 0.3], ['md_stk_sniper', 0.15], ['br_kr556_m', 0.15], ['br_mr762_l', 0.15], ['br_br762_l', 0.12], ['br_lr84_l', 0.08], ['br_lm556_l', 0.1], ['br_m7_s', 0.02], ['md_mag556_40', 2], ['md_supp556', 1], ['md_supp762', 1], ['md_agrip', 2], ['md_drum556', 1], ['md_mag762_20', 0.5], ['md_mag762', 1], ['rig_chest', 2], ['rig_tac', 1], ['a_556ap', 4, [20, 60]], ['a_762ap', 3, [10, 30]], ['a_762fmj', 4, [20, 40]], ['ar_plate', 2], ['hm_ball', 3], ['bp_tac', 2], ['l_radio', 3], ['m_kit', 3], ['m_surg', 1], ['m_stim', 0.75], ['m_stim2', 0.4], ['m_clear', 1], ['m_clear2', 0.2], ['m_surg3', 0.5], ['m_pain2', 0.6], ['m_stim3', 0.5], ['m_clear3', 0.5], ['m_band2', 0.6], ['m_kit3', 0.06], ['w_kr556', 1], ['w_mr762', 1], ['w_br762', 1], ['w_lm556', 1], ['w_lr84', 1], ['md_supp84', 1], ['t_frag', 4], ['t_smoke', 2], ['t_flash', 2], ['t_knife', 2, [2, 5]], ['a_84fmj', 2, [5, 15]], ['a_84ap', 1, [5, 10]], ['a_11ap', 1, [6, 18]], ['a_556tr', 2, [20, 50]], ['a_556m', 0.5, [10, 30]], ['a_762m', 0.4, [10, 20]], ['a_762fmj', 1, [10, 30]], ['a_84tr', 0.8, [5, 12]], ['a_84tr', 0.25, [3, 8]], ['a_11sc', 0.6, [6, 15]], ['a_12sabot', 1, [5, 12]], ['a_47fmj', 0.8, [20, 50]], ['a_47ap', 0.3, [15, 30]], ['rig_assault', 1], ['rig_raider', 1], ['rig_spider', 0.3], ['bp_assault', 1.5], ['bp_raid', 1], ['bp_frame', 0.25], ['ar_patrol', 2], ['ar_assault', 1], ['ar_elite', 0.3], ['ar_fortress', 0.15], ['l_satphone', 0.8], ['l_chip', 0.4], ['l_thermal', 0.25], ['l_map', 1.5], ['l_powerbank', 1.5]] },
 };
+
+// the one blade small enough to be left in a pocket or a drawer (揚羽): carried out, it is unlocked like a boss's (bosses.js onRaidEnd)
+for (const [t, w] of [['jacket', 0.05], ['toolbox', 0.10], ['filing', 0.08], ['weaponbox', 0.22], ['military', 0.12], ['safe', 0.10]]) LOOT_TABLES[t].items.push(['w_balisong', w]);
 
 // new attachments (attach-extra.js / barrels.js): 重心安定性 trims + loot-table entries (airdrop.js appends the airdrop ones)
 applyAttachTweaks(ITEMS);
