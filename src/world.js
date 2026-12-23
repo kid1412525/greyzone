@@ -173,6 +173,8 @@ export class World {
   }
 
   B(x0, y0, z0, x1, y1, z1, mat = 'concrete', o = {}) {
+    if (mat === 'asphalt' && o.collide === false && y1 - y0 < 0.2) (this.paved ||= []).push([x0, z0, x1, z1]);   // what a round digs out of the ground there (src/effects.js)
+    if (o.collide === false && o.visible !== false && Math.abs(y1 - y0) < 0.1 && Math.abs(x1 - x0) > 0.3 && Math.abs(z1 - z0) > 0.3) (this.sheets ||= []).push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), Math.min(y0, y1), Math.max(y0, y1)]);
     const col = o.color ? (Array.isArray(o.color) ? o.color : hexc(o.color)) : WHITE;
     let bt = null, start = 0;
     if (o.visible !== false) { bt = this.batch(mat, (x0 + x1) / 2, (z0 + z1) / 2); start = bt.p.length; bt.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), col, o.uvs ?? 0.25); }
@@ -181,7 +183,17 @@ export class World {
     this.recs.push({ bt, start, pb, x0: Math.min(x0, x1), y0: Math.min(y0, y1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), z1: Math.max(z0, z1), tag: this._tag || (o.keep ? 'keep' : null), stk: globalThis.__gzDiag ? new Error().stack.split('\n').slice(2, 5).join(' | ') : null });
     return pb;
   }
+  /** Height one sees at (x, z) where one walks at height y: roads, gravel and paint are thin sheets without collision lying on the ground. */
+  skin(x, z, y) {
+    if (!this.sheets) return this.mounds ? this.mound(x, z, y) ?? y : y; if (!this._skin || this._skinN !== this.sheets.length) { this._skin = new Map(); this._skinN = this.sheets.length; for (const s of this.sheets) for (let i = Math.floor(s[0] / 8); i <= Math.floor(s[2] / 8); i++) for (let j = Math.floor(s[1] / 8); j <= Math.floor(s[3] / 8); j++) { const k = i * 4096 + j; if (!this._skin.has(k)) this._skin.set(k, []); this._skin.get(k).push(s); } }
+    let r = y; for (const s of this._skin.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && s[4] < y + 0.05 && s[5] > r && s[5] < y + 0.12) r = s[5]; const m = this.mounds ? this.mound(x, z, y) : null; return m != null && m > r ? m : r;
+  }
   C(cx, y0, cz, w, h, d, mat, o) { return this.B(cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2, mat, o); }
+  /** Top of the snow mound at (x, z), or null: mounds are soft heaps without collision ([x, y, z, half width, height, half depth, cos, sin] in this.mounds). */
+  mound(x, z, y) {
+    const M = this.mounds; if (!M) return null; if (!this._mnd || this._mndN !== M.length) { this._mnd = new Map(); this._mndN = M.length; for (const m of M) { const r = Math.max(m[3], m[5]); for (let i = Math.floor((m[0] - r) / 8); i <= Math.floor((m[0] + r) / 8); i++) for (let j = Math.floor((m[2] - r) / 8); j <= Math.floor((m[2] + r) / 8); j++) { const k = i * 4096 + j; if (!this._mnd.has(k)) this._mnd.set(k, []); this._mnd.get(k).push(m); } } }
+    let r = null; for (const m of this._mnd.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) { const a = x - m[0], b = z - m[2], u = (a * m[6] - b * m[7]) / m[3], v = (a * m[7] + b * m[6]) / m[5], q = u * u + v * v; if (q < 0.92 && Math.abs(m[1] - y) < 0.6) { const h = m[1] + m[4] * Math.sqrt(1 - q); if (h > y - 0.01 && (r == null || h > r)) r = h; } } return r;
+  }
 
   /** Wall along an axis with rectangular openings. axis 'x': runs along x at z in [fixed-t/2, fixed+t/2]. */
   wall(axis, fixed, a0, a1, y0, h, t, mat, openings = [], o = {}) {

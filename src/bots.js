@@ -434,8 +434,8 @@ export class Bot {
     this.focus = Math.max(0, this.focus - 0.05);
     this.recoilK = 1;
     // muzzle fx
-    const mp = muzzle.clone().addScaledVector(dir, 0.6);
-    g.effects.muzzleWorld(mp, dir);
+    const G = this.m.gun, mp = G?.userData.muzzle ? G.localToWorld(new THREE.Vector3(0, 0.02, G.userData.muzzle)) : muzzle.clone().addScaledVector(dir, 0.6);   // the flash sits on the barrel that is drawn
+    g.effects.muzzleWorld(mp, dir, wd);
     g.audio.gunshot(wd.sound || wd.cls, { pos: mp });
     g.onNoise(this.pos, 80, this);
   }
@@ -678,7 +678,7 @@ export class Bot {
   }
 
   updateDead(dt) {
-    if (this.deathT > 1.2) return;
+    if (this.deathT > 1.2) { if (!this.pooled) { this.pooled = true; const c = this.m.torso.getWorldPosition(new THREE.Vector3()); this.mgr.game.effects.bloodPool?.(c.x, this.pos.y, c.z); } return; }
     this.deathT += dt;
     const k = clamp(this.deathT / 0.7, 0, 1);
     const e = 1 - (1 - k) * (1 - k);
