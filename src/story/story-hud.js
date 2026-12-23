@@ -26,7 +26,7 @@ export class StoryHud {
     const q = (s) => r.querySelector(s);
     this.el = { ch: q('.gz-st-ch'), ot: q('.gz-st-ot'), op: q('.gz-st-op'), bar: q('.gz-st-bar'), barI: q('.gz-st-bar i'), marker: q('.gz-st-marker'), mText: q('.gz-st-marker span'), sub: q('.gz-st-sub'), note: q('.gz-st-note'), obj: q('.gz-st-obj') };
   }
-  detach() { this.root?.remove(); this.root = null; this.queue = []; this.cur = null; }
+  detach() { this.root?.remove(); this.root = null; this.queue = []; this.cur = null; this.objTop = null; this.posT = 0; }
 
   mission(m, ch) { this.el.ch.textContent = `第${ch.no}章「${ch.title}」 ${m.title}`; }
   objective(o, prog) {
@@ -55,6 +55,12 @@ export class StoryHud {
   update(dt, o) {
     if (!this.root) return;
     const g = this.story.game, R = this.story.run;
+    this.posT = (this.posT || 0) - dt;
+    if (this.posT <= 0) {   // objective panel right under the minimap, whatever its size (設定 / スマホ)
+      this.posT = 0.4;
+      const mm = document.getElementById('gz-minimap')?.getBoundingClientRect(), top = mm?.height ? Math.round(mm.bottom + 10) : 22;
+      if (top !== this.objTop) { this.objTop = top; this.el.obj.style.top = `${top}px`; }
+    }
     // subtitles
     if (this.subT > 0) { this.subT -= dt; if (this.subT <= 0) { this.el.sub.classList.remove('show'); this.cur = null; } }
     if (!this.cur && this.queue.length && this.subT <= 0.0001) {

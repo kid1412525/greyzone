@@ -20,6 +20,7 @@ import { bossRaidState } from './boss-raid.js';
 import { terrainH, WATER_Y } from './terrain.js';
 import { canvasTexture, glowTexture, clamp, lerp, rand, shuffle } from './utils.js';
 import { registerSfx } from './audio.js';
+import { litSmoke } from './effects.js';
 import { mapMeta } from './maps/index.js';
 import './airdrop.js';   // defines LOOT_TABLES.airdrop (the convoy cargo table is derived from it)
 
@@ -329,6 +330,7 @@ class Convoy {
       else { lx = D.ox * 0.8; lz = 3.7 + D.oz * 0.6; h = 2.2 + k * 5; sc = 0.9 + k * 3.4; op = (k < 0.1 ? k / 0.1 : 1 - k) * 0.42; }
       sp.position.set(this.pos.x + lx * c + lz * s + k * 2.2, this.pos.y + h, this.pos.z - lx * s + lz * c + k * 0.8);
       sp.scale.setScalar(sc); sp.material.opacity = op;
+      litSmoke(sp.material, D.base ||= sp.material.color.clone(), this.game.effects?.light, D.flare ? (1 - k) ** 3 * 0.7 : 0);
     }
   }
 

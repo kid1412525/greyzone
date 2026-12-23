@@ -236,7 +236,7 @@ export class ExtractRules {
   }
 
   end() {
-    if (this.group) { this.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose(); }); this.group = null; }
+    if (this.group) { this.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose(); if (o.isMesh && o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); this.group = null; }   // + the sign textures drawn for this raid
     for (const b of this.boxes) { b.y0 = b.y1 = -99; }
     this.boxes = []; this.list = []; this.gen = null;
   }

@@ -5,7 +5,7 @@ import { rarityOf } from './rarity.js';   // glowing melee accents only for epic
 import { applySkin } from './skins.js';
 import { inspectPose } from './inspect.js';
 import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
-import { getWeaponGLB, getMeleeGLB, getModGLB, getArmGLB, WEAPON_MODELS_EVENT } from './weapon-models.js';
+import { getWeaponGLB, getMeleeGLB, getModGLB, getArmGLB, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { buildSightModel } from './sight-models.js';
 
 // ---------------- materials ----------------
@@ -704,6 +704,9 @@ function buildGun(kind, variant) {
 }
 
 const PISTOLS = new Set(['pistol', 'revolver']);
+
+/** Free the geometry a discarded gun / hand model built for itself (sights, box parts…). GLB geometry is shared and stays. */
+export function disposeModel(root) { root?.traverse((o) => { if (o.isMesh && !sharedGeometry.has(o.geometry)) o.geometry.dispose(); }); }
 
 function buildArms(kind) {
   const M = mats();
@@ -1603,11 +1606,12 @@ export class ViewModel {
   }
 
   setWeapon(item, def) {
-    if (this.ghost) { this.root.remove(this.ghost.holder); this.ghost = null; }
+    this.flash.removeFromParent();   // kept: moves on to the next gun
+    if (this.ghost) { this.root.remove(this.ghost.holder); disposeModel(this.ghost.holder); this.ghost = null; }
     if (this.gun && this.kind === 'karambit' && def?.model !== 'karambit') {   // holster: quick spin back while dropping out
       this.ghost = { holder: this.holder, grp: this.gun.group, t: 0, p0: this.holder.position.clone(), r0: this.holder.rotation.clone(),
         gp: this.kBaseP.clone(), gq: this.kBaseQ.clone() };
-    } else if (this.gun) { this.root.remove(this.holder); }
+    } else if (this.gun) { this.root.remove(this.holder); disposeModel(this.holder); }
     this.kind = def ? def.model : null;
     this.mdef = def;
     this.item = item;
@@ -1670,7 +1674,7 @@ export class ViewModel {
     if (this.ghost) {   // karambit holster (0.28 s): spin back around the ring, drop out of view
       const G = this.ghost;
       G.t += s.dt / 0.28;
-      if (G.t >= 1) { this.root.remove(G.holder); this.ghost = null; }
+      if (G.t >= 1) { this.root.remove(G.holder); disposeModel(G.holder); this.ghost = null; }
       else {
         const k = _kss(G.t);
         G.holder.position.set(G.p0.x + 0.04 * k, G.p0.y - 0.32 * k, G.p0.z + 0.06 * k);

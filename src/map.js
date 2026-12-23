@@ -118,19 +118,35 @@ export class MapView {
     if (!this.mini) c.fillText('N ▲', s - 30, 22);
     // area labels
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-    this._rects = [];
+    this._rects = this.mini ? [] : this._iconRects();   // names step aside for the locks / safes / extracts drawn on top
+    const icons = this._rects.length, names = [];
     for (const [name, x, z] of this.mini ? [] : V ? V.areas : AREAS) {
       const [px, pz] = this._place(c, name, this.wx(x), this.wz(z));
       c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(name, px, pz);
       c.fillStyle = '#e6e2d6'; c.fillText(name, px, pz);
+      names.push([name, px, pz]);
     }
     c.textAlign = 'left';
-    this._srects = this._rects.slice();   // area names: dynamic labels avoid them
+    this._srects = this._rects.slice(icons);   // area names: dynamic labels avoid them
+    this._names = names;
+  }
+
+  /** Boxes of the fixed icons (extracts, locks, safes, generator): every label is placed around them. */
+  _iconRects() {
+    const g = this.game, out = [];
+    if (g.state !== 'raid') return out;
+    const add = (x, z, r) => out.push({ x: this.wx(x) - r, y: this.wz(z) - r, w: r * 2, h: r * 2 });
+    for (const e of g.extracts || []) add(e.x, e.z, 8);
+    for (const d of g.doors?.list || []) if (d.center) add(d.center.x, d.center.z, 9);
+    for (const k of g.containers?.list || []) if (k.type === 'safe') add(k.pos.x, k.pos.z, 6);
+    if (g.xrules?.gen) add(g.xrules.gen.x, g.xrules.gen.z, 8);
+    return out;
   }
 
   /**
    * Label de-collision: keep the text inside the map and, if it would overlap a label already
-   * drawn this frame (or a static area name), nudge it up/down to the nearest free row.
+   * drawn this frame (or a static area name / icon), nudge it up/down to the nearest free row
+   * (nothing free: the row with the least overlap).
    * Draw order = priority (extracts first, then markers).
    */
   _place(c, t, x, y) {
@@ -141,8 +157,10 @@ export class MapView {
     if (x0 + w > s - 2) { x -= x0 + w - (s - 2); x0 = s - 2 - w; }
     const R = this._rects || (this._rects = []);
     const top = (yy) => yy - h + 4;
-    const hit = (yy) => top(yy) < 0 || yy > s || R.some((r) => x0 < r.x + r.w && x0 + w > r.x && top(yy) < r.y + r.h && top(yy) + h > r.y);
-    for (const dy of [0, -h, h, -2 * h, 2 * h, -3 * h, 3 * h]) { if (!hit(y + dy)) { y += dy; break; } }
+    const over = (yy) => (top(yy) < 0 || yy > s ? 1e9 : R.reduce((a, r) => a + Math.max(0, Math.min(x0 + w, r.x + r.w) - Math.max(x0, r.x)) * Math.max(0, Math.min(top(yy) + h, r.y + r.h) - Math.max(top(yy), r.y)), 0));
+    let best = 0, least = Infinity;
+    for (const dy of [0, -h, h, -2 * h, 2 * h, -3 * h, 3 * h]) { const o = over(y + dy); if (o < least) { least = o; best = dy; if (!o) break; } }
+    y += best;
     R.push({ x: x0 - 1, y: top(y), w: w + 2, h });
     return [x, y];
   }
@@ -230,7 +248,8 @@ export class MapView {
     const g = this.game, P = g.player, c = this.cd.getContext('2d'), s = this.size;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.clearRect(0, 0, s, s);
-    this._rects = (this._srects || []).slice();
+    this._rects = [...(this._srects || []), ...this._iconRects()];
+    this._queue = [];   // labels are drawn after every icon, so no icon covers a name
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     // spawn point
     if (g.spawnPoint) {
@@ -273,7 +292,7 @@ export class MapView {
       c.strokeStyle = col; c.lineWidth = 1.5; c.strokeRect(x - 5, y - 5, 10, 10);
       if (opened) { c.fillStyle = col; c.fillRect(x + 3, y - 5, 4, 10); }   // door swung open
       else { c.fillStyle = col; c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill(); }
-      this.label(c, empty ? '金庫(空)' : opened ? '金庫(開封済)' : '金庫', x + 8, y + 4, col);
+      if (s >= 640) this.label(c, empty ? '金庫(空)' : opened ? '金庫(開封済)' : '金庫', x + 8, y + 4, col);   // small map: the icon (in the legend) is enough
     }
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     g.world.mapView?.drawExtra?.(c, this, g);   // map-specific markers (src/maps/*.js)
@@ -292,6 +311,12 @@ export class MapView {
       c.textAlign = 'left'; c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
       this.label(c, `${Math.round(Math.hypot(pin.x - P.pos.x, pin.z - P.pos.z))}m`, x + 9, y - 10, col);
     }
+    // area names once more, over the moving / map-specific icons (boss skull, station entrances)
+    c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.fillStyle = '#e6e2d6';
+    for (const [n, nx, nz] of this._names || []) { c.strokeText(n, nx, nz); c.fillText(n, nx, nz); }
+    const queue = this._queue; this._queue = null;
+    for (const [t, lx, ly, col, font, align] of queue) { c.font = font; c.textAlign = align; this.label(c, t, lx, ly, col); }
+    c.textAlign = 'left';
     // player
     const x = this.wx(P.pos.x), y = this.wz(P.pos.z);
     const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
@@ -304,6 +329,7 @@ export class MapView {
   }
 
   label(c, t, x, y, col) {
+    if (this._queue) { this._queue.push([t, x, y, col, c.font, c.textAlign]); return; }
     [x, y] = this._place(c, t, x, y);
     c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.strokeText(t, x, y);
     c.fillStyle = col; c.fillText(t, x, y);

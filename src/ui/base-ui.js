@@ -146,7 +146,7 @@ export function mountBase(body, hideout) {
       <section class="gz-panel bz-side-p bz-ins">
         <header class="gz-ph"><span class="gz-ph-jp">保険</span><span class="gz-ph-en">INSURANCE</span><span class="gz-ph-extra">通信室 Lv${baseLevel(p, 'intel')}</span></header>
         <div class="bz-terms">
-          <div><span>保険料<em>FEE</em></span><b>${Math.round(T.fee * 100)}%</b></div>
+          <div><span>保険料<em>FEE</em></span><b>${+(T.fee * 100).toFixed(1)}%</b></div>
           <div><span>返却率<em>RETURN</em></span><b>${Math.round(T.chance * 100)}%</b></div>
           <div><span>返却まで<em>DELAY</em></span><b>${T.delay ? `${T.delay} 出撃後` : '即時'}</b></div>
         </div>
