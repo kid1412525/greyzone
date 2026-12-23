@@ -181,16 +181,7 @@ export class Glass {
     const b = p.pb;
     b.y0 = b.y1 = GONE;   // no longer blocks anything
     if (this.mesh) this.place(i, false);
-    // shards: a burst where it was hit + pieces falling from the whole frame
-    const E = g.effects?.norm;
-    if (E) {
-      const dl = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / dl, fz = dir.z / dl;
-      for (let k = 0; k < 16; k++) E.spawn(x, y, z, fx * rand(1, 4) + rand(-1.5, 1.5), rand(-0.5, 2.5), fz * rand(1, 4) + rand(-1.5, 1.5), 0.78, 0.88, 0.92, 0.9, rand(0.6, 1.2), 0.025, 0.015, 12, 0.6);
-      const area = (c[3] - c[0] + c[5] - c[2]) * (c[4] - c[1]);
-      for (let k = 0, m = Math.min(40, 10 + area * 8); k < m; k++) {
-        E.spawn(rand(c[0], c[3]), rand(c[1], c[4]), rand(c[2], c[5]), rand(-0.6, 0.6), rand(-0.5, 0.8), rand(-0.6, 0.6), 0.72, 0.84, 0.9, 0.85, rand(0.7, 1.3), 0.03, 0.02, 12, 0.8);
-      }
-    }
+    g.effects?.glassBreak?.(c, { x, y, z }, dir);   // pieces along the cracks, remains in the frame (src/fx/shards.js)
     if (!quiet || Math.random() < 0.5) g.audio?.sfx('glass_break', { pos: { x, y, z }, pitch: rand(0.9, 1.1) });
     if (noise && g.state === 'raid' && g.player) g.onNoise?.(new THREE.Vector3(x, y, z), 14, g.player);   // a silent swing through a window still rings out
   }

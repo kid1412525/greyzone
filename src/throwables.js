@@ -17,7 +17,7 @@ import { newItem } from './inventory.js';
 import { terrainH } from './terrain.js';
 import { bindKey } from './settings.js';
 import { throwIcon } from './ui/throw-icons.js';
-import { clamp, damp, lerp, rand, wrapAngle, glowTexture, canvasTexture } from './utils.js';
+import { clamp, damp, lerp, rand, wrapAngle, glowTexture } from './utils.js';
 
 export const THROW_ORDER = ['t_frag', 't_smoke', 't_flash', 't_knife'];
 const GRAV = 9.8;
@@ -27,11 +27,11 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3
 
 // ---------------------------------------------------------------- smoke volumes
 // Module level so AI line-of-sight checks can query it without a game reference.
-const SMOKES = [];   // { x, z, cy, r, vs, density }
+const SMOKES = [];   // { x, z, cy, r, ax, ay, az, density }: centre and half-axes (shapeSmoke)
 
 /**
  * True if the segment A→B passes through enough smoke to hide what is behind it.
- * Clouds are ellipsoids (horizontal radius r, vertical r*vs); a short chord near the edge or two people
+ * Clouds are ellipsoids lying between the walls (shapeSmoke); a short chord near the edge or two people
  * standing close together inside the cloud still see each other.
  */
 export function smokeBlocksLOS(ax, ay, az, bx, by, bz) {
@@ -40,9 +40,8 @@ export function smokeBlocksLOS(ax, ay, az, bx, by, bz) {
   if (seg < 1e-4) return false;
   for (const s of SMOKES) {
     if (s.r < 0.4 || s.density < 0.15) continue;
-    const ky = 1 / s.vs;
-    const ox = (ax - s.x) / s.r, oy = (ay - s.cy) * ky / s.r, oz = (az - s.z) / s.r;
-    const dx = (bx - ax) / s.r, dy = (by - ay) * ky / s.r, dz = (bz - az) / s.r;
+    const ox = (ax - s.x) / s.ax, oy = (ay - s.cy) / s.ay, oz = (az - s.z) / s.az;
+    const dx = (bx - ax) / s.ax, dy = (by - ay) / s.ay, dz = (bz - az) / s.az;
     const a = dx * dx + dy * dy + dz * dz;
     const b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - 1;
     const disc = b * b - a * c;
@@ -112,38 +111,6 @@ function buildProjectileProto(kind) {
   return g;
 }
 
-let SMOKE_TEX = null;
-/** Smoke sprite: fades out just above the ground (uGy) instead of ending in a straight cut line. */
-function softGround(m, gy) {
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uGy = gy;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy;')
-      .replace('#include <logdepthbuf_vertex>', 'vWy = dot(mvPosition.xyz - viewMatrix[3].xyz, viewMatrix[1].xyz);\n#include <logdepthbuf_vertex>');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWy; uniform float uGy;')
-      .replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.0, 0.8, vWy - uGy);\n#include <opaque_fragment>');
-  };
-  m.customProgramCacheKey = () => 'soft-ground';
-  return m;
-}
-
-function smokeTexture() {
-  if (SMOKE_TEX) return SMOKE_TEX;
-  SMOKE_TEX = canvasTexture(128, (ctx, w) => {
-    const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.45, 'rgba(255,255,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
-    // lumpy billows
-    ctx.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 60; i++) {
-      const x = Math.random() * w, y = Math.random() * w, r = rand(4, 16);
-      const gg = ctx.createRadialGradient(x, y, 0, x, y, r);
-      gg.addColorStop(0, `rgba(0,0,0,${rand(0.08, 0.3)})`); gg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = gg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  });
-  return SMOKE_TEX;
-}
-
 // ---------------------------------------------------------------- manager
 export class Throwables {
   constructor(game) {
@@ -153,7 +120,6 @@ export class Throwables {
     this.live = [];          // projectiles in the air / on the ground
     this.pickups = [];       // knives lying in the world
     this.clouds = [];        // smoke clouds (visual + SMOKES entry)
-    this.fx = [];            // short-lived fireball sprites
     this.hold = null; this.anim = null; this.cool = 0; this.lowerK = 0;
     this.sel = 't_frag';
     this.blind = 0; this.blindDur = 0; this.deaf = 0; this.muffleSet = 0;
@@ -161,8 +127,6 @@ export class Throwables {
     this.countT = 0; this.counts = {};
     this.buildArc();
     this.buildArm();
-    const w = new THREE.Sprite(softGround(new THREE.SpriteMaterial({ map: smokeTexture(), transparent: true, depthWrite: false, opacity: 0 }), { value: 0 }));   // compiles the smoke shader at load, not on the first grenade
-    w.position.y = -300; w.frustumCulled = false; this.group.add(w);
     this.buildHud();
   }
 
@@ -205,9 +169,8 @@ export class Throwables {
   clear() {
     for (const p of this.live) this.group.remove(p.mesh);
     for (const k of this.pickups) this.group.remove(k.mesh);
-    for (const c of this.clouds) for (const s of c.sprites) { this.group.remove(s); s.material.dispose(); }
-    for (const f of this.fx) { this.group.remove(f.s); f.s.material.dispose(); }
-    this.live = []; this.pickups = []; this.clouds = []; this.fx = [];
+    for (const c of this.clouds) this.game.effects.endCloud(c.puffs);
+    this.live = []; this.pickups = []; this.clouds = [];
     SMOKES.length = 0;
     this.hold = null; this.anim = null; this.cool = 0; this.lowerK = 0;
     this.blind = 0; this.deaf = 0; this.muffleSet = 0;
@@ -494,10 +457,7 @@ export class Throwables {
     const g = this.game, ph = g.phys, P = g.player;
     const o = new THREE.Vector3(pos.x, pos.y + 0.15, pos.z);
     g.audio.sfx('flashbang', { pos: o.clone() });
-    g.effects.flashLight(o, 600, 0.22, '#ffffff');
-    this.addFx(o, '#ffffff', 2.5, 9, 0.16);
-    for (let i = 0; i < 30; i++) g.effects.add.spawn(o.x, o.y, o.z, rand(-5, 5), rand(0, 6), rand(-5, 5), 4, 4, 3.6, 1, rand(0.1, 0.35), 0.05, 0.01, 6, 1);
-    for (let i = 0; i < 14; i++) g.effects.norm.spawn(o.x, o.y, o.z, rand(-1.2, 1.2), rand(0.3, 1.5), rand(-1.2, 1.2), 0.7, 0.7, 0.68, 0.5, rand(1.2, 2.4), 0.3, 1.6, -0.2, 1.2);
+    g.effects.flashbang(o);
     // bots: blinded when looking towards it with a clear view
     for (const b of g.bots.bots) {
       if (!b.alive) continue;
@@ -553,22 +513,10 @@ export class Throwables {
   startSmoke(p) {
     const d = p.d, g = this.game;
     g.audio.sfx('smoke_hiss', { pos: p.pos.clone() });
-    const data = { x: p.pos.x, z: p.pos.z, y0: p.pos.y, cy: p.pos.y, r: 0, vs: 0.62, density: 0 };
+    const data = { x: p.pos.x, z: p.pos.z, sx: p.pos.x, sz: p.pos.z, y0: p.pos.y, cy: p.pos.y, r: 0, vs: 0.62, ax: 0.01, ay: 0.01, az: 0.01, density: 0, room: null, look: 0 };
     SMOKES.push(data);
-    const sprites = [], gy = { value: p.pos.y - 0.05 };
-    const tex = smokeTexture();
-    for (let i = 0; i < 30; i++) {
-      // random point in the unit ball, flattened to the cloud shape and biased to the lower half
-      let x, y, z;
-      do { x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1); } while (x * x + y * y + z * z > 1);
-      const tint = new THREE.Color().setHSL(0.12, 0.04, rand(0.52, 0.66));
-      const m = softGround(new THREE.SpriteMaterial({ map: tex, color: tint.clone(), transparent: true, depthWrite: false, opacity: 0, rotation: rand(0, 6.28) }), gy);
-      const s = new THREE.Sprite(m);
-      s.userData = { ox: x * 0.82, oy: y * 0.75, oz: z * 0.82, size: rand(0.85, 1.25), rs: rand(-0.12, 0.12), a: rand(0.55, 0.85), tint };
-      s.renderOrder = 2;
-      this.group.add(s); sprites.push(s);
-    }
-    this.clouds.push({ p, d, data, sprites, gy, t: 0, dur: d.smokeDur, emitAcc: 0 });
+    const puffs = g.effects.smokeCloud(g.effects.low ? 44 : 66);
+    this.clouds.push({ p, d, data, puffs, t: 0, dur: d.smokeDur, emitAcc: 0 });
   }
 
   updateSmoke(c, dt) {
@@ -576,83 +524,42 @@ export class Throwables {
     c.t += dt;
     const D = c.data, T = c.t, dur = c.dur;
     // the cloud follows the canister while it still rolls
-    if (c.p.alive) { D.x = damp(D.x, c.p.pos.x, 2, dt); D.z = damp(D.z, c.p.pos.z, 2, dt); D.y0 = c.p.pos.y; c.gy.value = c.p.pos.y - 0.05; }
+    if (c.p.alive) { D.sx = damp(D.sx, c.p.pos.x, 2, dt); D.sz = damp(D.sz, c.p.pos.z, 2, dt); D.y0 = c.p.pos.y; }
     const grow = clamp(T / 5, 0, 1), ease = 1 - (1 - grow) ** 2;
     D.r = c.d.smokeR * (0.25 + 0.75 * ease) * (1 + Math.max(0, T - dur + 4) * 0.06);
     D.density = clamp(T / 1.4, 0, 1) * clamp((dur - T) / 4, 0, 1);
-    D.cy = D.y0 + D.r * 0.5;
-    D.x += 0.05 * dt;   // gentle drift
-    for (const s of c.sprites) {
-      const u = s.userData;
-      s.position.set(D.x + u.ox * D.r, D.cy + u.oy * D.r * D.vs + T * 0.015, D.z + u.oz * D.r);
-      const sz = D.r * 1.15 * u.size;
-      s.scale.set(sz, sz, 1);
-      s.material.rotation += u.rs * dt;
-      s.material.opacity = u.a * D.density;
-      s.material.color.copy(u.tint).multiply(g.effects.light);
-    }
+    D.sx += 0.05 * dt;   // gentle drift
+    this.shapeSmoke(D, dt);
+    g.effects.moveCloud(c.puffs, D, T, dt);
     // hissing plume from the canister for the first seconds
     if (T < 7 && c.p.alive) {
       c.emitAcc += dt * 30;
       const P = c.p.pos;
       while (c.emitAcc > 1) {
         c.emitAcc -= 1;
-        g.effects.norm.spawn(P.x, P.y + 0.08, P.z, rand(-0.8, 0.8), rand(1.4, 3), rand(-0.8, 0.8), 0.62, 0.62, 0.6, 0.6, rand(1.2, 2.4), 0.3, 2.4, -0.15, 1.4, c.gy.value);
+        g.effects.plume(P);
       }
     }
     if (T > dur) {
-      for (const s of c.sprites) { this.group.remove(s); s.material.dispose(); }
+      g.effects.endCloud(c.puffs);
       const i = SMOKES.indexOf(D); if (i >= 0) SMOKES.splice(i, 1);
       c.done = true;
       if (c.p.alive) { c.p.alive = false; c.p.spent = true; }
     }
   }
 
+  /** The cloud keeps its volume but not its shape: walls push it away, in a passage it runs along it, under a low ceiling it spreads. */
+  shapeSmoke(D, dt) {
+    const R = D.r, L = R * 1.8 + 0.5; D.look -= dt; const first = !D.room; if (first || D.look <= 0) { D.look = 0.5; D.room = this.game.effects.room(D.sx, D.y0 + 0.9, D.sz, 9); }
+    const W = D.room, half = (a, b) => (Math.min(a, L) + Math.min(b, L)) / 2 + 0.35, hx = half(W.x0, W.x1), hz = half(W.z0, W.z1), H = W.h < 8.9 ? W.h + 0.9 : 99;
+    let ax = Math.min(R, hx), az = Math.min(R, hz); const cy = Math.min(R * 0.5, H * 0.5), ay = Math.min(R * D.vs, H - cy + 0.4), k = (R * R * R * D.vs) / Math.max(1e-6, ax * ay * az);
+    if (k > 1.02) { const fx = hx > ax + 0.2, fz = hz > az + 0.2, q = fx && fz ? Math.sqrt(k) : k; if (fx) ax = Math.min(hx, R * 1.7, ax * q); if (fz) az = Math.min(hz, R * 1.7, az * q); }
+    const off = (a, b, m) => clamp((Math.min(b, L) - Math.min(a, L)) / 2, -0.4 * R, 0.4 * R) * (m < R * 1.7 ? 1 : 0), e = first ? 1 : 1 - Math.exp(-3 * dt), to = (key, v) => { D[key] += (v - D[key]) * e; };
+    to('x', D.sx + off(W.x0, W.x1, hx)); to('z', D.sz + off(W.z0, W.z1, hz)); D.cy = D.y0 + cy; to('ax', Math.max(0.05, ax)); to('ay', Math.max(0.05, ay)); to('az', Math.max(0.05, az));
+  }
+
   // ------------------------------------------------ VFX
-  addFx(pos, color, s0, s1, dur) {
-    const m = new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(color).multiplyScalar(3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
-    const s = new THREE.Sprite(m);
-    s.position.copy(pos); s.scale.setScalar(s0);
-    this.group.add(s);
-    this.fx.push({ s, t: 0, dur, s0, s1 });
-  }
-
-  fxExplosion(o) {
-    const E = this.game.effects;
-    E.flashLight(_v.copy(o).setY(o.y + 0.8), 220, 0.35, '#ffa040');
-    this.addFx(o, '#fff0c0', 1.5, 4.5, 0.12);
-    this.addFx(_v.copy(o).setY(o.y + 0.4), '#ff7a20', 2.5, 7, 0.28);
-    for (let i = 0; i < 80; i++) {     // sparks / hot fragments
-      const a = rand(0, 6.283), up = rand(-0.1, 1), sp = rand(8, 24), h = Math.sqrt(1 - up * up);
-      E.add.spawn(o.x, o.y, o.z, Math.cos(a) * h * sp, up * sp, Math.sin(a) * h * sp, 4, 2.4, 1, 1, rand(0.12, 0.45), 0.06, 0.02, 9, 0.6);
-    }
-    for (let i = 0; i < 26; i++) E.add.spawn(o.x, o.y + 0.2, o.z, rand(-4, 4), rand(0.5, 4), rand(-4, 4), 3, 1.3, 0.35, 1, rand(0.12, 0.3), 0.6, 1.8, -1, 3);  // fireball puffs
-    for (let i = 0; i < 50; i++) {     // dirt & debris chunks
-      const a = rand(0, 6.283), r = rand(2, 7);
-      E.norm.spawn(o.x, o.y, o.z, Math.cos(a) * r, rand(3, 10), Math.sin(a) * r, 0.16, 0.14, 0.11, 1, rand(0.7, 1.6), rand(0.03, 0.07), 0.04, 9.8, 0.3);
-    }
-    const fl = this.game.phys.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.5), gy = fl ? o.y + 0.3 - fl.t : o.y - 0.1;
-    for (let i = 0; i < 34; i++) {     // ground dust ring
-      const a = rand(0, 6.283), r = rand(5, 10);
-      E.norm.spawn(o.x, o.y + 0.1, o.z, Math.cos(a) * r, rand(0.1, 0.8), Math.sin(a) * r, 0.42, 0.38, 0.32, 0.7, rand(1.4, 2.6), 0.5, 3.2, 0, 2.4, gy);
-    }
-    for (let i = 0; i < 32; i++) {     // dark smoke column
-      E.norm.spawn(o.x + rand(-0.4, 0.4), o.y + rand(0, 0.8), o.z + rand(-0.4, 0.4), rand(-1.6, 1.6), rand(1.2, 3.8), rand(-1.6, 1.6), 0.17, 0.165, 0.16, 0.8, rand(2.6, 5), 0.9, 4.8, -0.35, 0.9, gy);
-    }
-    this.scorch(o);
-  }
-
-  scorch(o) {
-    const E = this.game.effects;
-    const hit = this.game.phys.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.5);
-    if (!hit || !E.scorches) return;
-    const p = new THREE.Vector3(o.x, o.y + 0.3 - hit.t + 0.01, o.z);
-    const n = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-    q.premultiply(new THREE.Quaternion().setFromAxisAngle(n, Math.random() * 6.28));
-    const m = new THREE.Matrix4().compose(p.addScaledVector(n, 0.006), q, new THREE.Vector3(1, 1, 1).multiplyScalar(rand(0.85, 1.15)));
-    E.scorch(m);
-  }
+  fxExplosion(o) { this.game.effects.explosion(o); }
 
   // ------------------------------------------------ bots
   /** Called by Bot.update after its state machine: override movement / facing (flee a grenade, blinded). */
@@ -1013,12 +920,12 @@ export class Throwables {
         if (p.ground) { if (Math.hypot(p.vel.x, p.vel.z) > 0.02) p.mesh.rotateOnWorldAxis(_v.set(p.vel.z, 0, -p.vel.x).normalize(), Math.hypot(p.vel.x, p.vel.z) * dt / RAD * 0.5); }
         else p.mesh.rotateOnAxis(p.spinAxis, p.spin * dt);
       } else if (!p.laid) { p.laid = true; if (p.kind !== 'frag') { p.mesh.rotation.set(Math.PI / 2, rand(0, 6.28), 0, 'YXZ'); } }
-      if (!p.stuck) p.mesh.position.copy(p.pos);
+      if (!p.stuck) { p.mesh.position.copy(p.pos); if (p.ground && this.game.world?.skin) { const y0 = p.pos.y - RAD; p.mesh.position.y += this.game.world.skin(p.pos.x, p.pos.z, y0) - y0; } }
       if (p.kind === 'knife') {
         if (p.rest) {
           // becomes a pickup
           p.alive = false;
-          if (!p.stuck) p.mesh.position.y = p.pos.y - RAD + 0.006;
+          if (!p.stuck) p.mesh.position.y = (this.game.world?.skin ? this.game.world.skin(p.pos.x, p.pos.z, p.pos.y - RAD) : p.pos.y - RAD) + 0.006;
           this.pickups.push({ id: p.id, mesh: p.mesh, pos: p.mesh.position.clone() });
           if (this.pickups.length > 40) { const old = this.pickups.shift(); this.group.remove(old.mesh); }
         }
@@ -1031,13 +938,6 @@ export class Throwables {
       if (p.spent) { p.alive = false; }   // smoke canister burnt out: leave it lying there briefly
     }
     for (let i = this.clouds.length - 1; i >= 0; i--) { this.updateSmoke(this.clouds[i], dt); if (this.clouds[i].done) { this.group.remove(this.clouds[i].p.mesh); this.clouds.splice(i, 1); } }
-    for (let i = this.fx.length - 1; i >= 0; i--) {
-      const f = this.fx[i]; f.t += dt;
-      const k = f.t / f.dur;
-      f.s.scale.setScalar(lerp(f.s0, f.s1, Math.min(1, k)));
-      f.s.material.opacity = 1 - k;
-      if (k >= 1) { this.group.remove(f.s); f.s.material.dispose(); this.fx.splice(i, 1); }
-    }
     this.updateBots(dt);
 
     // player status: flash blindness & ringing

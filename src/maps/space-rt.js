@@ -26,6 +26,7 @@ export class SpaceRuntime {
     this.navMasks = []; this.lowPois = []; this.lowNav = null;
     this.zone = 0; this.inside = false; this.zoneLight = 0.6; this.o2 = O2_MAX; this.airK = 1;
     this.pow = { main: 1, aux: 0 }; this.powT = { main: 99, aux: -1 };
+    w.airless = (x, y, z) => { const i = this.zoneAt(x, y + 0.3, z); return !i || (this.zAir ? this.zAir[i] : this.K?.zones[i].air ? 1 : 0) < 0.3; };      // smoke and dust fly like stones there (src/effects.js)
     w.gravityAt = (p) => { const z = this.zoneAt(p.x, p.y + 0.5, p.z); return z && this.K.zones[z].g ? G_BASE : G_MOON; };
   }
 

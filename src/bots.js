@@ -471,7 +471,7 @@ export class Bot {
     this.focus = Math.max(0, this.focus - 0.05);
     this.recoilK = 1; this.shotT = g.time; this.v?.pose.shot(wd.cls === 'pistol' || wd.cls === 'smg' ? 0.7 : wd.cls === 'rifle' ? 1 : 1.7);
     // muzzle fx
-    const mp = this.v?.gunPoint('muzzle') || muzzle.clone().addScaledVector(dir, 0.6);   // on the barrel that is drawn
+    const G = this.m.gun, mp = this.v?.gunPoint('muzzle') || (G?.userData.muzzle ? G.localToWorld(new THREE.Vector3(0, 0.02, G.userData.muzzle)) : muzzle.clone().addScaledVector(dir, 0.6));   // on the barrel that is drawn
     g.effects.muzzleWorld(mp, dir, wd);
     if (this.v?.gun && this.rank < 6 && !this.v.gun.pump && !this.v.gun.bolt && wd.model !== 'revolver') { const c = this.v.gunPoint('eject'); if (c && c.distanceToSquared(g.camera.position) < 400) g.effects.casing(c, right.multiplyScalar(rand(1.5, 2.6)).add(up.set(0, rand(1.2, 2.2), 0)), wd.caliber); }
     g.audio.gunshot(wd.sound || wd.cls, { pos: mp });
@@ -721,7 +721,7 @@ export class Bot {
   updateDead(dt) {
     if (!this.v) this.body();
     if (this.v) { if (!this.v.rag) this.fall('thorax'); const R = this.v.rag, { dist, low } = this.sight(); if (R.done) { this.v.detail(dist, low, this.rank); if (!this.alive && !this.pooled) { this.pooled = true; if (!this.suit) { const c = this.v.world(3); this.mgr.game.effects.bloodPool?.(c.x, this.mgr.game.phys.groundAt(c.x, c.z, 0.1, c.y + 0.2), c.z); } } if (this.suit && !this.alive && !this.lampOff) { this.lampOff = true; this.v.dress(suitParts(suitKind(this), false), this.weapon); } return; } this.v.step(dt, null, dist, low, this.rank); followBones(this.m, this.v.rig); const P = this.v.rig.P[0], w = this.fell, cy = Math.cos(w.yaw), sy = Math.sin(w.yaw); this.pos.x = w.x + w.scale * (P.x * cy + P.z * sy); this.pos.z = w.z + w.scale * (-P.x * sy + P.z * cy); this.pos.y = this.mgr.game.phys.groundAt(this.pos.x, this.pos.z, 0.1, w.y + Math.max(0, P.y)); return; }
-    if (this.deathT > 1.2) return;
+    if (this.deathT > 1.2) { if (!this.pooled) { this.pooled = true; const c = this.m.torso.getWorldPosition(new THREE.Vector3()); this.mgr.game.effects.bloodPool?.(c.x, this.pos.y, c.z); } return; }
     this.deathT += dt;
     const k = clamp(this.deathT / 0.7, 0, 1);
     const e = 1 - (1 - k) * (1 - k);

@@ -35,3 +35,14 @@ export function glowTexture() {
   });
   return _glow;
 }
+let _halo = null;
+/** Light around a lamp: a small core and a long faint skirt (stays round and soft when it is multiplied far above white). Black background: only for additive blending. */
+export function haloTexture() {
+  if (_halo) return _halo;
+  _halo = canvasTexture(128, (ctx, w) => {
+    const d = ctx.createImageData(w, w);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const r = Math.min(1, Math.hypot(x + 0.5 - w / 2, y + 0.5 - w / 2) / (w / 2)), f = 1 / (1 + (r / 0.045) ** 2) * (1 - r) * (1 - r), v = Math.round(255 * Math.pow(f, 1 / 2.2)), i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    ctx.putImageData(d, 0, 0);
+  });
+  return _halo;
+}

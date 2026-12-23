@@ -1,266 +1,290 @@
+// ============================================================
+// GREYZONE — battle effects: what each hit, shot and explosion throws into the air and leaves behind.
+//   src/fx/puffs.js   smoke, dust, fire, sparks, tracers (one sorted, lit draw + the composer pass)
+//   src/fx/marks.js   bullet holes, burns, blood, cuts (projected onto whatever surface is there)
+//   src/fx/bits.js    chips, splinters, shards and spent cases
+// This file only holds the recipes. Lengths in metres, colours linear (light comes from weather.js → setAir).
+// ============================================================
 import * as THREE from 'three';
-import { rand, glowTexture, canvasTexture } from './utils.js';
+import { rand, clamp } from './utils.js';
+import { prefs } from './settings.js';
+import { Puffs, PUFF, BOOM, FLASH, DOT, STREAK, FOG, CLOUD, WISPY, RAGGED, BURST, loadFxTextures } from './fx/puffs.js';
+import { Marks } from './fx/marks.js';
+import { Bits } from './fx/bits.js';
+import { Shards } from './fx/shards.js';
 
-class Pool {
-  constructor(scene, max, additive) {
-    this.max = max; this.n = 0;
-    this.pos = new Float32Array(max * 3); this.vel = new Float32Array(max * 3);
-    this.col = new Float32Array(max * 4); this.base = new Float32Array(max * 4);
-    this.size = new Float32Array(max); this.s0 = new Float32Array(max); this.s1 = new Float32Array(max);
-    this.life = new Float32Array(max); this.ml = new Float32Array(max); this.grav = new Float32Array(max); this.drag = new Float32Array(max);
-    this.gy = new Float32Array(max);   // ground height under a puff: it fades out just above it instead of being cut by the floor
-    const g = new THREE.BufferGeometry();
-    this.aP = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.aC = new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage);
-    this.aS = new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage);
-    this.aG = new THREE.BufferAttribute(this.gy, 1).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', this.aP); g.setAttribute('pcolor', this.aC); g.setAttribute('psize', this.aS); g.setAttribute('pgy', this.aG);
-    this.mat = new THREE.ShaderMaterial({
-      vertexShader: `attribute vec4 pcolor; attribute float psize; attribute float pgy; uniform float uScale; varying vec4 vC; varying vec2 vG;
-        #include <fog_pars_vertex>
-        void main(){ vC = pcolor; vec4 mvPosition = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mvPosition; gl_PointSize = max(1.0, psize*uScale/-mvPosition.z);
-          vG = vec2((modelMatrix*vec4(position,1.0)).y - pgy, psize*viewMatrix[1].y);
-        #include <fog_vertex>
-        }`,
-      fragmentShader: additive
-        ? `varying vec4 vC; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); gl_FragColor=vec4(vC.rgb*a*a*vC.a,1.0); }`
-        : `varying vec4 vC; varying vec2 vG; uniform vec3 uLight;
-          #include <fog_pars_fragment>
-          void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.15,d)*smoothstep(0.0,0.35,vG.x+(0.5-gl_PointCoord.y)*vG.y); gl_FragColor=vec4(vC.rgb*uLight, a*vC.a);
-          #include <fog_fragment>
-          }`,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 600 }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
-      fog: !additive, transparent: true, depthWrite: false,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    });
-    this.points = new THREE.Points(g, this.mat);
-    this.points.frustumCulled = false;
-    g.setDrawRange(0, 0);
-    scene.add(this.points);
-  }
-  spawn(x, y, z, vx, vy, vz, r, g, b, a, life, s0, s1, grav = 0, drag = 1, gy = -1e4) {
-    let i = this.n < this.max ? this.n++ : Math.floor(Math.random() * this.max);
-    this.pos.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3); this.base.set([r, g, b, a], i * 4);
-    this.life[i] = this.ml[i] = life; this.s0[i] = s0; this.s1[i] = s1; this.grav[i] = grav; this.drag[i] = drag; this.gy[i] = gy;
-  }
-  cp(d, s) {
-    for (let k = 0; k < 3; k++) { this.pos[d * 3 + k] = this.pos[s * 3 + k]; this.vel[d * 3 + k] = this.vel[s * 3 + k]; }
-    for (let k = 0; k < 4; k++) this.base[d * 4 + k] = this.base[s * 4 + k];
-    this.life[d] = this.life[s]; this.ml[d] = this.ml[s]; this.s0[d] = this.s0[s]; this.s1[d] = this.s1[s]; this.grav[d] = this.grav[s]; this.drag[d] = this.drag[s]; this.gy[d] = this.gy[s];
-  }
-  update(dt) {
-    let i = 0;
-    while (i < this.n) {
-      this.life[i] -= dt;
-      if (this.life[i] <= 0) { this.n--; if (i !== this.n) this.cp(i, this.n); continue; }
-      const dr = Math.exp(-this.drag[i] * dt);
-      this.vel[i * 3] *= dr; this.vel[i * 3 + 2] *= dr; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * dr - this.grav[i] * dt;
-      this.pos[i * 3] += this.vel[i * 3] * dt; this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt; this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
-      const t = 1 - this.life[i] / this.ml[i];
-      const f = t < 0.08 ? t / 0.08 : 1 - (t - 0.08) / 0.92;
-      this.col[i * 4] = this.base[i * 4]; this.col[i * 4 + 1] = this.base[i * 4 + 1]; this.col[i * 4 + 2] = this.base[i * 4 + 2]; this.col[i * 4 + 3] = this.base[i * 4 + 3] * f;
-      this.size[i] = this.s0[i] + (this.s1[i] - this.s0[i]) * t;
-      i++;
-    }
-    this.points.geometry.setDrawRange(0, this.n);
-    this.aP.needsUpdate = this.aC.needsUpdate = this.aS.needsUpdate = this.aG.needsUpdate = true;
-  }
-}
+const TAU = Math.PI * 2, ri = (a, b) => Math.floor(rand(a, b + 1)), pickRow = (...r) => r[Math.floor(Math.random() * r.length)];
+const _t = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _n = new THREE.Vector3();
 
+// How surfaces answer a bullet. dust: colour of the powder · jet: how hard it comes out · haze: how much stays in the air ·
+// ref: usual colour of the surface (the mark is stored as an absolute colour and divided by it) · bits: [shape, min, max, size0, size1].
 const SURF = {
-  concrete: { dust: [0.55, 0.53, 0.5], spark: false, sfx: 'impact_concrete' },
-  metal: { dust: [0.45, 0.45, 0.45], spark: true, sfx: 'impact_metal' },
-  wood: { dust: [0.5, 0.4, 0.28], spark: false, sfx: 'impact_wood' },
-  dirt: { dust: [0.45, 0.4, 0.32], spark: false, sfx: 'impact_dirt' },
+  concrete: { mark: 'concrete', ms: [0.20, 0.31], ref: [0.36, 0.35, 0.33], dust: [0.50, 0.48, 0.45], jet: 1, haze: 1, bits: ['chip', 8, 14, 0.007, 0.026], bitC: [0.42, 0.41, 0.38], grains: 14, hot: 0.2, sfx: 'impact_concrete' },
+  brick: { mark: 'plaster', ms: [0.20, 0.30], ref: [0.36, 0.33, 0.30], dust: [0.48, 0.33, 0.26], jet: 1, haze: 1.1, bits: ['chip', 9, 15, 0.007, 0.028], bitC: [0.36, 0.17, 0.11], grains: 14, hot: 0.08, sfx: 'impact_concrete' },
+  metal: { mark: 'painted', ms: [0.088, 0.135], ref: [0.30, 0.31, 0.32], dust: [0.34, 0.34, 0.35], jet: 0.35, haze: 0.35, bits: ['flake', 1, 3, 0.004, 0.011], bitC: [0.4, 0.4, 0.42], grains: 0, sparks: [18, 34], hot: 1, sfx: 'impact_metal' },
+  wood: { mark: 'wood', ms: [0.14, 0.21], ref: [0.30, 0.22, 0.14], dust: [0.47, 0.36, 0.23], jet: 0.75, haze: 0.7, bits: ['sliver', 9, 16, 0.02, 0.085], bitC: [0.50, 0.35, 0.19], grains: 9, hot: 0, sfx: 'impact_wood' },
+  dirt: { mark: 'earth', ms: [0.20, 0.32], ref: [0.20, 0.175, 0.14], dust: [0.33, 0.28, 0.215], jet: 1.45, haze: 1.3, bits: ['chip', 7, 12, 0.007, 0.026], bitC: [0.15, 0.12, 0.085], grains: 14, up: 0.55, hot: 0, sfx: 'impact_dirt' },
+  snow: { mark: 'snow', ms: [0.20, 0.32], ref: [0.72, 0.74, 0.78], dust: [0.79, 0.87, 0.98], jet: 1.35, haze: 1.2, bits: ['chip', 5, 9, 0.007, 0.022], bitC: [0.8, 0.83, 0.88], grains: 18, up: 0.5, hot: 0, sfx: 'impact_dirt' },
+  asphalt: { mark: 'concrete', ms: [0.17, 0.26], ref: [0.22, 0.215, 0.21], dust: [0.47, 0.455, 0.435], jet: 1.25, haze: 1.15, bits: ['chip', 7, 12, 0.006, 0.02], bitC: [0.11, 0.108, 0.105], grains: 12, up: 0.3, hot: 0.15, sfx: 'impact_concrete' },
+  gravel: { mark: 'earth', ms: [0.22, 0.34], ref: [0.22, 0.20, 0.17], dust: [0.44, 0.415, 0.375], jet: 1.3, haze: 1.2, bits: ['chip', 11, 18, 0.008, 0.032], bitC: [0.30, 0.285, 0.26], grains: 14, up: 0.6, hot: 0.05, sfx: 'impact_dirt' },
+  regolith: { mark: 'snow', ms: [0.24, 0.36], ref: [0.80, 0.86, 0.98], dust: [0.30, 0.292, 0.276], jet: 1.5, haze: 1, bits: ['chip', 7, 12, 0.007, 0.024], bitC: [0.20, 0.195, 0.185], grains: 18, up: 0.6, hot: 0, sfx: 'impact_dirt' },
+  glass: { mark: 'glass', ms: [0.20, 0.30], ref: [0.4, 0.42, 0.43], dust: [0.7, 0.74, 0.76], jet: 0.3, haze: 0.25, bits: ['glass', 9, 16, 0.008, 0.035], bitC: [0.62, 0.72, 0.72], grains: 12, hot: 0, sfx: 'impact_concrete' },
 };
+/** Open ground per map (roads: World.paved). */
+const GROUND = { facility: 'snow', metro: 'asphalt', harbor: 'asphalt', space: 'regolith' };
+// Muzzle flames: cells of flash.webp (side views, front views), length of the flame, brightness, smoke.
+export const FLAME = { rifle: [[0, 3], [4, 7], 0.44, 1, 1], pistol: [[8, 9], [10, 11], 0.36, 0.6, 0.8], shotgun: [[12, 13], [14, 15], 0.61, 0.95, 2] };
+export const flameOf = (cls) => FLAME[cls === 'shotgun' ? 'shotgun' : cls === 'pistol' || cls === 'smg' || cls === 'revolver' ? 'pistol' : 'rifle'];
+const POWER = { '9x19': 0.8, '11m': 1, '5.56': 1, '6.8': 1.15, '7.62': 1.2, '8.4': 1.55, '12g': 0.62 };
+/** Strength of one round's hit from its calibre (main.js fireBullet). */
+export const hitPower = (cal) => POWER[cal] || 1;
 
-/** Smoke sprite in the light of the raid (Effects.light). glow 0..1 = share lit by its own flare. */
-export function litSmoke(mat, base, air, glow = 0) {
-  if (air) mat.color.setRGB(base.r * (air.r + (1 - air.r) * glow), base.g * (air.g + (1 - air.g) * glow), base.b * (air.b + (1 - air.b) * glow));
-}
+/** Light of a burning flare: stays until the column ends; soft where it meets the ground. */
+const P0 = (E, c, s, k) => E.puffs.emit({ hold: true, kind: DOT, x: c.x, y: c.y + 0.03, z: c.z, a: 0, er: c.flare[0] * k, eg: c.flare[1] * k, eb: c.flare[2] * k, s0: s, soft: s * 0.6, near: 0.2 });
 
 export class Effects {
   constructor(scene, audio) {
-    this.scene = scene;
-    this.audio = audio;
-    this.add = new Pool(scene, 3000, true);
-    this.norm = new Pool(scene, 3000, false);
-    this.light = this.norm.mat.uniforms.uLight.value;   // shared with the smoke grenade clouds (throwables.js)
-    // bullet hole decals
-    const holeTex = canvasTexture(64, (ctx, w) => {
-      const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-      g.addColorStop(0, 'rgba(10,10,10,1)'); g.addColorStop(0.25, 'rgba(20,18,16,0.95)'); g.addColorStop(0.45, 'rgba(60,55,50,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
-    });
-    this.decalMax = 400; this.decalI = 0;
-    this.decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.12),
-      new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), this.decalMax);
-    this.decals.count = 0; this.decals.frustumCulled = false;
-    scene.add(this.decals);
-    // burn marks of explosions: soft irregular soot, own texture (a bullet hole scaled up looked like a hole in the ground)
-    const scorchTex = canvasTexture(256, (ctx, w) => {
-      const c = w / 2, blob = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(12,10,8,${a})`); g.addColorStop(1, 'rgba(12,10,8,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
-      blob(c, c, w * 0.4, 0.5);
-      for (let i = 0; i < 70; i++) { const a = rand(0, 6.283), d = Math.random() ** 0.7 * w * 0.3; blob(c + Math.cos(a) * d, c + Math.sin(a) * d, rand(w * 0.03, w * 0.11), rand(0.06, 0.2)); }
-      for (let i = 0; i < 46; i++) { const a = rand(0, 6.283), n = 6; for (let k = 0; k < n; k++) { const d = w * (0.16 + (0.32 * k) / n * rand(0.6, 1)); blob(c + Math.cos(a) * d, c + Math.sin(a) * d, w * 0.02 * (1.5 - k / n), 0.16 * (1 - k / n)); } }   // rays thrown outwards
-    });
-    this.scorchMax = 24; this.scorchI = 0;
-    this.scorches = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 3),
-      new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), this.scorchMax);
-    this.scorches.count = 0; this.scorches.frustumCulled = false;
-    scene.add(this.scorches);
-    // tracers
-    this.tracers = [];
-    this.tMax = 64;
-    this.tPos = new Float32Array(this.tMax * 6);
-    this.tCol = new Float32Array(this.tMax * 6);
-    const tg = new THREE.BufferGeometry();
-    tg.setAttribute('position', new THREE.BufferAttribute(this.tPos, 3).setUsage(THREE.DynamicDrawUsage));
-    tg.setAttribute('color', new THREE.BufferAttribute(this.tCol, 3).setUsage(THREE.DynamicDrawUsage));
-    this.tLines = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.tLines.frustumCulled = false;
-    scene.add(this.tLines);
-    // flash lights pool
-    this.lights = [];
-    for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#ffb060', 0, 14, 2); l.userData.t = 0; scene.add(l); this.lights.push(l); }
-    this.sprites = [];
-    this.casings = [];
-    this.casingGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.03, 5);
-    this.casingMat = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.9, roughness: 0.3 });
-    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._n = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
+    this.scene = scene; this.audio = audio; this.puffs = new Puffs(1500); this.marks = new Marks(420); this.bits = new Bits(scene, audio); this.bits.skin = (x, z, y) => this.skin(x, z, y); this.shards = new Shards(scene);
+    this.light = new THREE.Color(1, 1, 1); this.eye = new THREE.Vector3(); this.hot = false; this.low = false; this.vacuum = false; this.airless = null; this.lamp = new THREE.Color(0, 0, 0); this.lampT = 0; this.lampL = null; this.phys = null; this.recent = []; this.trails = []; this.tracers = []; this.columns = []; this.drip = [];
+    this.lights = []; for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#ffb060', 0, 14, 2); l.userData.t = 0; scene.add(l); this.lights.push(l); }
+    // older callers (melee-fx, space map …) add single particles in this form
+    const P = this.puffs, old = (glow) => ({ n: 0, spawn: (x, y, z, vx, vy, vz, r, g, b, a, life, s0, s1, grav = 0, drag = 1, gy = -1e4) => {
+      const big = Math.max(s0, s1); if (glow) P.emit(big < 0.12 ? { kind: STREAK, x, y, z, vx, vy, vz, er: r * a, eg: g * a, eb: b * a, a: 0, life, s0: Math.max(0.006, s0 * 0.35), s1: Math.max(0.004, s1 * 0.35), stretch: 0.5, grow: 0.02, grav, drag, soft: 0.03, near: 0.1 } : { kind: DOT, x, y, z, vx, vy, vz, er: r * a, eg: g * a, eb: b * a, a: 0, life, s0, s1, grav, drag, soft: 0.2 });
+      else P.emit(big < 0.09 ? { kind: DOT, x, y, z, vx, vy, vz, r, g, b, a, life, s0: s0 * 0.8, s1: s1 * 0.8, grav, drag, soft: 0.02, gy, bounce: 0.2 } : { kind: PUFF, f0: pickRow(CLOUD, WISPY, RAGGED), f1: rand(0, 16), rot: rand(0, TAU), rotV: rand(-0.5, 0.5), x, y, z, vx, vy, vz, r, g, b, a: a * 0.85, life, s0: s0 * 1.4, s1: s1 * 1.4, grav, drag, soft: Math.max(0.08, big * 0.3), wind: 0.3 });
+    } });
+    this.add = old(true); this.norm = old(false);
   }
 
+  /** Fetch the pictures (main.js, when the first raid is being prepared). */
+  load(low) { loadFxTextures(low); }
   /** New raid / map switch: nothing from the last one stays in the air (called by Game.startRaid). */
-  clear() {
-    for (const p of [this.add, this.norm]) { p.n = 0; p.points.geometry.setDrawRange(0, 0); }
-    this.decals.count = 0; this.decalI = 0; this.scorches.count = 0; this.scorchI = 0;
-    this.tracers.length = 0; this.tLines.geometry.setDrawRange(0, 0);
-    for (const l of this.lights) { l.userData.t = 0; l.intensity = 0; }
-    for (const s of this.sprites) { this.scene.remove(s.s); s.s.material.dispose(); }
-    this.sprites.length = 0;
-    for (const c of this.casings) this.scene.remove(c.m);
-    this.casings.length = 0;
+  clear() { this.load(this.low); this.puffs.clear(); this.marks.clear(); this.bits.clear(); this.shards.clear(); this.trails.length = this.tracers.length = this.drip.length = this.recent.length = 0; this.columns.length = 0; this.barrel = null; this.warm = 4; for (const l of this.lights) { l.userData.t = 0; l.intensity = 0; } }
+
+  /** Brightness of the surroundings, one colour (menus, range). */
+  setLight(c) { this.light.copy(c); const U = this.puffs.U; U.uAmb.value.copy(c).multiplyScalar(0.62); U.uSun.value.copy(c).multiplyScalar(0.5); }
+  /** Light on smoke: sky, sun (colour × strength) and the direction towards the sun (weather.js, every frame). */
+  setAir(amb, sun, dir) { const P = this.puffs; P.U.uAmb.value.copy(amb); P.U.uSun.value.copy(sun); P.sunDir.copy(dir); }
+  /** No air here (space map: Effects.airless(x, y, z))? Dust then flies like stones and nothing billows. */
+  vac(p) { this.vacuum = !!this.airless && this.airless(p.x, p.y, p.z); this.bits.grav = this.vacuum ? 1.62 : 9.8; return this.vacuum; }
+  /** What the open ground is made of at p. */
+  soil(p) { const w = this.world, own = w?.surfaceKind?.(p.x, p.y, p.z) || this.audio?.surfaceAt?.(p); if (w?.mapId === 'space') return 'regolith'; if (w?.mounds && w.mound(p.x, p.z, p.y) != null) return 'snow'; for (const r of w?.paved || []) if (p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3]) return 'asphalt'; return own && own !== 'concrete' && SURF[own] ? own : GROUND[w?.mapId] || 'dirt'; }
+  /** SURF entry of whatever a ray hit. */
+  surf(h, p) { return SURF[h?.box?.terrain ? this.soil(p) : h?.box?.mat] || SURF.concrete; }
+  /** Rain falls on this spot: wet ground gives little dust, but it splashes. */
+  wetAt(p, n) { return !!this.rain && !this.vacuum && !this.phys?.raycast(p.x + n.x * 0.15, p.y + n.y * 0.15 + 0.05, p.z + n.z * 0.15, 0, 1, 0, 14); }
+  /** 0 = daylight or a room, 1 = night under the open sky: how much further a burst is seen to light things up. */
+  openDark(p) { const U = this.puffs.U, a = U.uAmb.value, s = U.uSun.value, L = (a.r + a.g + a.b + s.r + s.g + s.b) / 3, d = 1 - clamp((L - 0.06) / 0.34, 0, 1); return d > 0 && !this.phys?.raycast(p.x, p.y + 0.4, p.z, 0, 1, 0, 9) ? d : 0; }
+  setWind(x, z) { this.puffs.wind.x = x; this.puffs.wind.z = z; }
+  setScale() {}
+
+  flashLight(pos, intensity = 25, dur = 0.05, color = '#ffb060', range = 14) {
+    const l = this.lights.reduce((a, b) => (a.userData.t < b.userData.t ? a : b)); l.position.copy(pos); l.color.set(color); l.distance = range; l.userData.t = l.userData.dur = dur; l.userData.peak = intensity; l.intensity = intensity; return l;
   }
 
-  /** Brightness of the surroundings (weather.js, every frame). Smoke and dust are unlit sprites: without it they glow white at night. */
-  setLight(c) { this.light.copy(c); }
-
-  setScale(s) { this.add.mat.uniforms.uScale.value = s; this.norm.mat.uniforms.uScale.value = s; }
-
-  flashLight(pos, intensity = 25, dur = 0.05, color = '#ffb060') {
-    const l = this.lights.reduce((a, b) => (a.userData.t < b.userData.t ? a : b));
-    l.position.copy(pos); l.color.set(color); l.userData.t = dur; l.userData.dur = dur; l.userData.peak = intensity;
+  /** Muzzle or ejection port of the gun in the player's hands, as the place in the world that covers the same spot of the picture (the gun has its own camera). */
+  gunPoint(g, what = 'muzzle') { const G = g.vm?.gun, v = g.viewCam, c = g.camera; if (!G || !v) return null; const p = new THREE.Vector3(); if (what === 'eject' && G.eject) G.group.localToWorld(p.copy(G.eject)); else G.muzzle.getWorldPosition(p); v.worldToLocal(p); const k = Math.tan(c.fov * Math.PI / 360) / Math.tan(v.fov * Math.PI / 360); p.x *= k; p.y *= k; return c.localToWorld(p); }
+  /** Lamps near the camera, so smoke in a lit room is not darker than its walls (weather.js). */
+  lampAt(scene, at) {
+    const T = this.time || 0; if (!this.lampL || T > this.lampT + 3) { this.lampT = T; this.lampL = []; scene.traverse((o) => { if ((o.isPointLight || o.isSpotLight) && !this.lights.includes(o)) this.lampL.push(o); }); this.lampN = -1; }
+    const U = this.puffs.U; if (T < (this.lampN || 0)) return this.lamp; this.lampN = T + 0.15; const c = this.lamp.setRGB(0, 0, 0), best = [];
+    for (const l of this.lampL) { if (!l.visible || !l.parent || l.intensity <= 0) continue; l.getWorldPosition(_p); const d2 = _p.distanceToSquared(at); if (d2 > 2500) continue; const k = l.intensity / (6 + d2), q = l.intensity * 0.05 / (1.5 + d2); best.push({ k, l, x: _p.x, y: _p.y, z: _p.z }); c.r += l.color.r * q; c.g += l.color.g * q; c.b += l.color.b * q; }
+    best.sort((a, b) => b.k - a.k); const cut = best[3]?.k || 0; for (let i = 0; i < 3; i++) { const b = best[i]; if (!b) { U.uLc.value[3 + i].setRGB(0, 0, 0); continue; } U.uLp.value[3 + i].set(b.x, b.y, b.z); U.uLc.value[3 + i].copy(b.l.color).multiplyScalar(Math.min(5, b.l.intensity * 0.13) * Math.min(1, (b.k - cut) / (b.k * 0.35 + 1e-6))); }      // the 4th strongest sets the zero point: a lamp fades in and out of the list
+    const m = Math.max(c.r, c.g, c.b); if (m > 0.5) c.multiplyScalar(0.5 / m); return c;
   }
 
-  muzzleWorld(pos, dir) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: '#ffc070', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-    s.position.copy(pos); s.scale.setScalar(0.7);
-    this.scene.add(s); this.sprites.push({ s, t: 0, dur: 0.05 });
-    this.flashLight(pos, 18, 0.05);
-    for (let i = 0; i < 4; i++) this.norm.spawn(pos.x, pos.y, pos.z, dir.x * 2 + rand(-0.4, 0.4), dir.y * 2 + rand(0, 0.6), dir.z * 2 + rand(-0.4, 0.4), 0.6, 0.6, 0.6, 0.25, rand(0.4, 0.8), 0.15, 0.6, -0.2, 2);
-  }
+  // ------------------------------------------------------------ helpers
+  frame(n) { if (Math.abs(n.y) > 0.9) _t.set(1, 0, 0); else _t.set(0, 1, 0); _t.addScaledVector(n, -_t.dot(n)).normalize(); _b.crossVectors(n, _t); }
+  /** Random direction around n (after frame(n)); s = 0 straight, 1 = the whole half space. */
+  cone(n, s, out = _d) { const a = rand(0, TAU), r = Math.sqrt(Math.random()) * s, h = Math.sqrt(Math.max(0, 1 - r * r)), c = Math.cos(a) * r, e = Math.sin(a) * r; return out.set(n.x * h + _t.x * c + _b.x * e, n.y * h + _t.y * c + _b.y * e, n.z * h + _t.z * c + _b.z * e); }
+  /** Free space around a point: distance to the walls (-x, +x, -z, +z) and to the ceiling, each up to R. */
+  room(x, y, z, R) { const f = (a, b, c) => { const h = this.phys?.raycast(x, y, z, a, b, c, R); return h ? h.t : R; }; return { x0: f(-1, 0, 0), x1: f(1, 0, 0), z0: f(0, 0, -1), z1: f(0, 0, 1), h: f(0, 1, 0) }; }
+  floorAt(x, y, z, max = 6) { const h = this.phys?.raycast(x, y, z, 0, -1, 0, max); return h ? this.skin(x, z, y - h.t) : y - max; }
+  /** Floor as one sees it (roads and gravel lie a little above the ground one walks on). */
+  skin(x, z, y) { return this.world?.skin ? this.world.skin(x, z, y) : y; }
+  spark(p, d, v, o = {}) { const k = o.k ?? 1; this.puffs.emit({ kind: STREAK, x: p.x, y: p.y, z: p.z, vx: d.x * v, vy: d.y * v, vz: d.z * v, er: 13 * k, eg: (o.g ?? 7.2) * k, eb: (o.b ?? 2.4) * k, a: 0, life: o.life ?? rand(0.12, 0.42), s0: o.s ?? rand(0.007, 0.013), s1: 0.004, stretch: 0.45, grow: 0.014, grav: this.vacuum ? 1.6 : 9.8, drag: this.vacuum ? 0 : 1.2, fin: 0, fout: 0.5, soft: 0.02, near: 0.1, gy: o.gy ?? -1e4, bounce: 0.35 }); }
 
-  impact(hit, ox, oy, oz, dx, dy, dz, surface = 'concrete', withSound = true) {
-    const S = SURF[surface] || SURF.concrete;
-    const p = this._v.set(ox + dx * hit.t, oy + dy * hit.t, oz + dz * hit.t);
-    const n = this._n.set(hit.nx, hit.ny, hit.nz);
-    // dust puff
-    for (let i = 0; i < 8; i++) {
-      this.norm.spawn(p.x, p.y, p.z, n.x * rand(0.5, 2.5) + rand(-0.6, 0.6), n.y * rand(0.5, 2.5) + rand(0, 0.8), n.z * rand(0.5, 2.5) + rand(-0.6, 0.6),
-        S.dust[0], S.dust[1], S.dust[2], 0.6, rand(0.4, 0.9), 0.05, 0.35, 1.5, 3);
+  // ------------------------------------------------------------ bullets
+  impact(hit, ox, oy, oz, dx, dy, dz, surface = 'concrete', withSound = true, power = 1) {
+    const P = this.puffs, p = _p.set(ox + dx * hit.t, oy + dy * hit.t, oz + dz * hit.t); if (hit.box?.terrain && surface === hit.box.mat) surface = this.soil(p); const S = SURF[surface] || SURF.concrete, n = _n.set(hit.nx, hit.ny, hit.nz), dist = p.distanceTo(this.eye), near = dist < 40, k = Math.pow(power, 0.7), D = S.dust, vac = this.vac(p), wet = this.wetAt(p, n), dry = wet ? 0.45 : 1; let crowd = 0; const T = this.time || 0; for (let i = this.recent.length - 1; i >= 0; i--) { const q = this.recent[i]; if (T - q.t > 0.8 || q.t > T) { this.recent.splice(i, 1); continue; } if (Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + Math.abs(q.z - p.z) < 1.3) crowd++; } this.recent.push({ x: p.x, y: p.y, z: p.z, t: T }); const thin = Math.max(0.34, 1 / (1 + 0.42 * crowd)), wide = 1 + Math.min(0.5, crowd * 0.09); this.frame(n);
+    // the powder leaves along the normal, tilted a little towards where the round came from
+    const dn = dx * n.x + dy * n.y + dz * n.z, ax = n.x * 1.6 + (dx - 2 * dn * n.x) * 0.5, ay = n.y * 1.6 + (dy - 2 * dn * n.y) * 0.5 + (S.up || 0), az = n.z * 1.6 + (dz - 2 * dn * n.z) * 0.5, al = Math.hypot(ax, ay, az) || 1, X = ax / al, Y = ay / al, Z = az / al, sh = rand(0.88, 1.12);
+    const dk = wet && S.mark !== 'snow' ? 0.72 : 1, col = { r: D[0] * sh * dk, g: D[1] * sh * dk, b: D[2] * sh * dk }, soft = 0.1; const far = dist > 40 ? 1.5 : 1;
+    if (vac) {
+      // no air: every grain flies its own long arc; together they are a thin crown that widens, tears open and comes down. Nothing billows, nothing hangs
+      const m = Math.round((near ? 1 : 0.4) * 30 * Math.min(1.2, 0.4 + 0.55 * S.jet)), gy = near ? this.floorAt(p.x + n.x * 0.2, p.y + n.y * 0.1 + 0.02, p.z + n.z * 0.2) : -1e4; this.frame(n);
+      for (let i = 0; i < 60 * S.jet; i++) { this.cone(n, 0.85); const v = rand(0.8, 4.4) * S.jet, g = rand(0.9, 1.6); P.emit({ kind: DOT, x: p.x, y: p.y, z: p.z, vx: _d.x * v, vy: _d.y * v, vz: _d.z * v, r: col.r * g, g: col.g * g, b: col.b * g, a: 0.95, life: rand(1, 3.4), s0: rand(0.005, 0.016), s1: 0.005, grav: 1.62, gy, bounce: 0.08, soft: 0.02, near: 0.2, fout: 0.7 }); }
+      for (let i = 0; i < m; i++) { const a = (i / m) * TAU + rand(-0.25, 0.25), h = rand(0.42, 0.88), q = Math.sqrt(1 - h * h), v = rand(0.35, 1.3) * S.jet * k, L = rand(0.7, 2.2) * S.jet * k, ca = Math.cos(a) * q, sa = Math.sin(a) * q, dx1 = n.x * h + _t.x * ca + _b.x * sa, dy1 = n.y * h + _t.y * ca + _b.y * sa, dz1 = n.z * h + _t.z * ca + _b.z * sa; P.emit({ kind: PUFF, arc: true, f0: WISPY, f1: rand(0, 16), fps: 2, x: p.x, y: p.y, z: p.z, vx: dx1 * v, vy: dy1 * v, vz: dz1 * v, nx: dx1, ny: dy1, nz: dz1, stretch: L, s0: 0.02, s1: L * rand(0.24, 0.42), ease: 1.35, r: col.r * 1.35, g: col.g * 1.35, b: col.b * 1.35, a: rand(0.34, 0.6), life: rand(0.9, 2.3), grav: 1.62, soft: 0.06, fin: 0, fout: 0, near: 0.5 }); }
+      _n.set(X, Y, Z); this.frame(_n); for (let i = 0; i < 5; i++) { this.cone(_n, i ? 0.55 : 0.12); const L = rand(0.5, 1.1) * S.jet * k; P.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), fps: 9, x: p.x, y: p.y, z: p.z, vx: _d.x * 1.8, vy: _d.y * 1.8, vz: _d.z * 1.8, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.03, s1: L * rand(0.36, 0.55), ease: 3, ...col, a: 0.6, life: rand(0.16, 0.4), grav: 1.62, soft: 0.05, fin: 0, fout: 0.05, near: 0.4 }); } _n.set(hit.nx, hit.ny, hit.nz);
     }
-    for (let i = 0; i < 5; i++) this.norm.spawn(p.x, p.y, p.z, n.x * rand(2, 5) + rand(-2, 2), n.y * rand(2, 5) + rand(0, 3), n.z * rand(2, 5) + rand(-2, 2), S.dust[0] * 0.6, S.dust[1] * 0.6, S.dust[2] * 0.6, 1, rand(0.3, 0.6), 0.025, 0.02, 12, 0.5);
-    if (S.spark) for (let i = 0; i < 10; i++) this.add.spawn(p.x, p.y, p.z, n.x * rand(1, 6) + rand(-3, 3), n.y * rand(1, 6) + rand(-1, 3), n.z * rand(1, 6) + rand(-3, 3), 4, 2.6, 1.2, 1, rand(0.1, 0.3), 0.03, 0.01, 10, 1);
-    // decal
-    this._q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-    const rq = new THREE.Quaternion().setFromAxisAngle(n, Math.random() * 6.28);
-    this._q.premultiply(rq);
-    const dp = p.clone().addScaledVector(n, 0.005);
-    this._s.setScalar(rand(0.7, 1.2));
-    this._m.compose(dp, this._q, this._s);
-    this.decals.setMatrixAt(this.decalI, this._m);
-    this.decalI = (this.decalI + 1) % this.decalMax;
-    this.decals.count = Math.min(this.decalMax, this.decals.count + 1);
-    this.decals.instanceMatrix.needsUpdate = true;
+    else {
+      // the spout: a fan standing on the surface for a quarter of a second …
+      _n.set(X, Y, Z); this.frame(_n); for (let i = 0, m = near ? 4 : 2; i < m; i++) { this.cone(_n, i ? 0.42 : 0.12); const L = rand(0.5, 0.95) * S.jet * k * far * (i ? 0.8 : 1.15); P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), fps: 22, x: p.x, y: p.y, z: p.z, vx: _d.x * 0.7, vy: _d.y * 0.7, vz: _d.z * 0.7, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.03, s1: L * rand(0.5, 0.7), ease: 5, ...col, a: 0.8, life: rand(0.24, 0.42), drag: 3, grav: S.up ? 2 : 0, soft: 0.05, fin: 0, fout: 0.18, near: 0.4 }); } _n.set(hit.nx, hit.ny, hit.nz);
+      // … a crown of powder thrown sideways along the surface: what one sees of a hit straight in front …
+      if (dist < 70) { this.frame(n); const m = Math.round((near ? rand(13, 18) : 5) * Math.min(1.25, 0.45 + 0.6 * S.jet)), a0 = rand(0, TAU); if (near) for (let i = 0; i < 16 * Math.min(1.3, S.jet); i++) { this.cone(n, 0.98); const v = rand(4, 13) * (0.5 + 0.5 * S.jet); P.emit({ kind: STREAK, x: p.x + n.x * 0.01, y: p.y + n.y * 0.01, z: p.z + n.z * 0.01, vx: _d.x * v, vy: _d.y * v, vz: _d.z * v, ...col, a: rand(0.45, 0.8), life: rand(0.05, 0.12), s0: rand(0.006, 0.014), s1: 0.005, stretch: rand(0.12, 0.34), grow: 0.026, drag: 6, fin: 0, fout: 0.25, soft: 0.02, near: 0.2 }); } for (let i = 0; i < m; i++) { const a = a0 + (i / m) * TAU + rand(-0.3, 0.3), e = rand(0.10, 0.6), q = Math.sqrt(1 - e * e), ca = Math.cos(a) * q, sa = Math.sin(a) * q; _d.set(_t.x * ca + _b.x * sa + n.x * e, _t.y * ca + _b.y * sa + n.y * e, _t.z * ca + _b.z * sa + n.z * e); const L = (0.10 + 0.40 * Math.pow(Math.random(), 1.6)) * (0.35 + 0.65 * S.jet) * k * far * (wet ? 0.7 : 1); P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), fps: 26, x: p.x + n.x * 0.012, y: p.y + n.y * 0.012, z: p.z + n.z * 0.012, vx: _d.x * 1.1, vy: _d.y * 1.1, vz: _d.z * 1.1, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.02, s1: L * rand(0.26, 0.44), ease: 5, ...col, a: rand(0.45, 0.75), life: rand(0.1, 0.26), drag: 4, grav: S.up ? 2 : 0.5, soft: 0.03, fin: 0, fout: 0.1, near: 0.3 }); } }
+      // … the powder it carries out, and what stays in the air
+      for (let i = 0, m = Math.round((near ? 3 : 2) * Math.min(1.5, S.jet + 0.2)); i < m; i++) { const v = rand(2.2, 5.6) * S.jet * k, j = 0.2; P.emit({ kind: PUFF, f0: i % 2 ? RAGGED : BURST, f1: i % 2 ? rand(0, 16) : rand(10.5, 12.5), fps: 14, fpow: 0.6, rot: rand(0, TAU), rotV: rand(-1.2, 1.2), x: p.x + n.x * 0.04, y: p.y + n.y * 0.04, z: p.z + n.z * 0.04, vx: X * v + rand(-j, j) * v, vy: Y * v + rand(-j, j) * v, vz: Z * v + rand(-j, j) * v, ...col, a: rand(0.32, 0.46) * thin, life: rand(0.4, 0.8) * (0.8 + 0.4 * S.jet), s0: 0.08 * k, s1: rand(0.5, 0.95) * k * far * wide * (0.65 + 0.35 * S.jet), ease: 3.8, drag: 6.5, grav: S.up ? 3 : 0.6, soft, nx: X * 0.4, ny: Y * 0.4, nz: Z * 0.4, fin: 0.08, fout: 0.2 }); }
+      for (let i = 0, m = Math.round((near ? 2.6 : 1.4) * S.haze * dry); i < m; i++) { const v = rand(0.4, 1.3); P.emit({ kind: PUFF, f0: pickRow(RAGGED, WISPY), f1: rand(0, 16), fps: 7, rot: rand(0, TAU), rotV: rand(-0.4, 0.4), x: p.x + n.x * 0.1, y: p.y + n.y * 0.1, z: p.z + n.z * 0.1, vx: X * v + rand(-0.25, 0.25), vy: Y * v + rand(-0.1, 0.3), vz: Z * v + rand(-0.25, 0.25), ...col, a: rand(0.17, 0.29) * Math.min(1.2, S.haze) * thin, life: rand(1.1, 2.6), s0: 0.2 * k, s1: rand(1, 1.8) * k * far * wide, drag: 2.6, grav: 0.12, wind: 0.8, soft: 0.2, fin: 0.1, fout: 0.2, nx: X * 0.3, ny: Y * 0.3, nz: Z * 0.3 }); }
+      if (near && Math.abs(n.y) < 0.5 && S.jet > 0.6) for (let i = 0; i < 2; i++) { const L = rand(0.35, 0.8) * k; P.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), fps: 9, x: p.x + n.x * 0.05 + rand(-0.05, 0.05), y: p.y - 0.02, z: p.z + n.z * 0.05 + rand(-0.05, 0.05), vx: n.x * 0.12, vy: -0.25, vz: n.z * 0.12, nx: rand(-0.12, 0.12), ny: -1, nz: rand(-0.12, 0.12), stretch: L, s0: 0.05, s1: L * rand(0.34, 0.5), ease: 1.6, ...col, a: rand(0.2, 0.34) * thin * dry, life: rand(0.6, 1.3), drag: 1.5, grav: 0.7, wind: 0.2, soft: 0.05, delay: rand(0.06, 0.22), fin: 0.15, fout: 0.1, near: 0.3 }); }
+      if (near) for (let i = 0; i < S.grains * k; i++) { this.cone(n, 0.8); const v = rand(1.2, 5) * S.jet; P.emit({ kind: DOT, x: p.x, y: p.y, z: p.z, vx: _d.x * v, vy: _d.y * v + (S.up ? rand(0.5, 3) : rand(0, 1)), vz: _d.z * v, r: D[0] * 0.5, g: D[1] * 0.5, b: D[2] * 0.5, a: 0.95, life: rand(0.3, 0.8), s0: rand(0.003, 0.009), s1: 0.003, grav: 9.8, drag: 0.8, soft: 0.02, near: 0.2 }); }
+    }
+    if (wet && near) { const up = n.y > 0.6; for (let i = 0; i < (up ? 34 : 14); i++) { this.cone(n, up ? 0.55 : 0.85); const v = rand(1.2, up ? 5.5 : 3.6); P.emit({ kind: STREAK, x: p.x, y: p.y, z: p.z, vx: _d.x * v, vy: _d.y * v + (up ? 0.8 : 0), vz: _d.z * v, r: 0.62, g: 0.66, b: 0.70, a: rand(0.3, 0.6), life: rand(0.2, 0.55), s0: rand(0.004, 0.011), s1: 0.004, stretch: 0.10, grow: 0.02, grav: 9.8, drag: 0.7, fin: 0, fout: 0.5, soft: 0.02, near: 0.2 }); } if (up) for (let i = 0; i < 2; i++) P.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), fps: 22, x: p.x, y: p.y, z: p.z, vx: rand(-0.2, 0.2), vy: 0.7, vz: rand(-0.2, 0.2), nx: rand(-0.2, 0.2), ny: 1, nz: rand(-0.2, 0.2), stretch: rand(0.45, 0.8) * k, s0: 0.05, s1: rand(0.22, 0.34) * k, ease: 3.4, r: 0.60, g: 0.63, b: 0.66, a: 0.6, life: rand(0.22, 0.36), drag: 3, grav: 3, soft: 0.05, fin: 0, fout: 0.2, near: 0.3 }); }
+    if (S.sparks && dist < 90) { const m = ri(S.sparks[0], S.sparks[1]) * (near ? 1 : 0.5) * k; const gy = near ? this.floorAt(p.x + n.x * 0.3, p.y, p.z + n.z * 0.3) : -1e4; this.frame(n); for (let i = 0; i < m; i++) { this.cone(n, i % 4 ? 0.97 : 0.6); const v = rand(3, 9) + (Math.random() < 0.4 ? rand(4, 14) : 0); this.spark(p, _d, v * k, { k: rand(0.6, 1.5), s: rand(0.005, 0.011), life: rand(0.1, 0.36) + (i % 5 ? 0 : 0.25), gy }); } if (near && !this.lights.every((l) => l.userData.t > 0)) this.flashLight(_t.copy(p).addScaledVector(n, 0.22), 2.6 * k, 0.07, '#ffb060', 6); P.emit({ kind: DOT, x: p.x + n.x * 0.02, y: p.y + n.y * 0.02, z: p.z + n.z * 0.02, er: 9, eg: 6, eb: 2.6, a: 0, life: 0.05, s0: 0.18 * k, s1: 0.3 * k, fin: 0, fout: 0.1, soft: 0.05, near: 0.1 }); }
+    else if (S.hot && Math.random() < S.hot && dist < 60) for (let i = 0; i < 4; i++) { this.cone(n, 0.8); this.spark(p, _d, rand(3, 9), { k: 0.5, life: rand(0.06, 0.18) }); }
+    if (near) { const B = S.bits, m = Math.round(ri(B[1], B[2]) * Math.min(1.4, k)), gy = this.floorAt(p.x + n.x * 0.15, p.y + n.y * 0.05 + 0.02, p.z + n.z * 0.15); this.frame(n); for (let i = 0; i < m; i++) { this.cone(n, 0.9); const v = rand(1.2, 5.2) * (0.6 + 0.4 * S.jet), g = rand(0.75, 1.2); this.bits.toss(B[0], p.x + n.x * 0.015, p.y + n.y * 0.015, p.z + n.z * 0.015, _d.x * v, _d.y * v + rand(0.2, 1.6), _d.z * v, rand(B[3], B[4]), [S.bitC[0] * g, S.bitC[1] * g, S.bitC[2] * g], gy, rand(3, 8)); } }
+    this.marks.add({ x: p.x, y: p.y, z: p.z, nx: hit.nx, ny: hit.ny, nz: hit.nz, kind: S.mark === 'painted' && Math.random() < 0.25 ? 'metal' : S.mark, size: rand(S.ms[0], S.ms[1]) * (0.75 + 0.25 * k), depth: 0.07, ref: S.ref });
     if (withSound) this.audio?.sfx(S.sfx, { pos: { x: p.x, y: p.y, z: p.z }, volume: 0.7, pitch: rand(0.9, 1.1) });
   }
 
-  /** Burn mark lying on a surface (matrix = position + orientation, scale 1 = 3 m wide). */
-  scorch(m) {
-    this.scorches.setMatrixAt(this.scorchI, m);
-    this.scorchI = (this.scorchI + 1) % this.scorchMax;
-    this.scorches.count = Math.min(this.scorchMax, this.scorches.count + 1);
-    this.scorches.instanceMatrix.needsUpdate = true;
+  /** A window pane gives way (glass.js). c: its box, h: where it was hit, dir: way of the round. */
+  glassBreak(c, h, dir) {
+    this.vac(h); this.shards.break(c, h, dir, this, this.low); const n = new THREE.Vector3(dir.x, 0, dir.z); if (n.lengthSq() < 1e-6) n.set(c[3] - c[0] > c[5] - c[2] ? 0 : 1, 0, c[3] - c[0] > c[5] - c[2] ? 1 : 0); n.normalize(); this.frame(n); const X = h.x, Y = h.y, Z = h.z, gy = this.floorAt(X + n.x * 0.5, Y, Z + n.z * 0.5), gb = this.floorAt(X - n.x * 0.5, Y, Z - n.z * 0.5), near = Math.hypot(X - this.eye.x, Z - this.eye.z) < 45; if (!near) return;
+    for (let i = 0; i < 46; i++) { const back = i % 3 === 0; this.cone(n, 0.8); const v = rand(0.8, 6.5) * (back ? -0.45 : 1); this.bits.toss('glass', X, Y, Z, _d.x * v, _d.y * Math.abs(v) + rand(0, 1.3), _d.z * v, rand(0.004, 0.018), [0.70, 0.80, 0.79], back ? gb : gy, rand(9, 22)); }
+    for (let i = 0; i < 26; i++) { this.cone(n, 0.7); const v = rand(1, 7) * (i % 5 ? 1 : -0.5); this.puffs.emit({ kind: DOT, x: X, y: Y, z: Z, vx: _d.x * v, vy: _d.y * v + rand(0, 1), vz: _d.z * v, r: 0.8, g: 0.86, b: 0.86, a: 0.9, life: rand(0.25, 0.7), s0: rand(0.002, 0.006), s1: 0.002, grav: 9.8, drag: 0.8, soft: 0.02, near: 0.2 }); }
+    if (!this.vacuum) for (let i = 0; i < 3; i++) this.puffs.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), rot: rand(0, TAU), rotV: rand(-1, 1), x: X, y: Y, z: Z, vx: n.x * rand(0.5, 2), vy: rand(-0.2, 0.4), vz: n.z * rand(0.5, 2), r: 0.62, g: 0.65, b: 0.65, a: 0.10, life: rand(0.25, 0.5), s0: 0.1, s1: rand(0.5, 0.9), ease: 3, drag: 4, soft: 0.15, fin: 0.05, fout: 0.1 });
   }
 
-  blood(p, dir, amount = 1) {
-    for (let i = 0; i < 14 * amount; i++) {
-      this.norm.spawn(p.x, p.y, p.z, dir.x * rand(0.5, 3) + rand(-1, 1), rand(-0.5, 1.5), dir.z * rand(0.5, 3) + rand(-1, 1), 0.35, 0.02, 0.02, 0.9, rand(0.3, 0.7), 0.04, 0.12, 9, 1);
-    }
-    for (let i = 0; i < 4; i++) this.norm.spawn(p.x, p.y, p.z, dir.x * 0.6 + rand(-0.3, 0.3), rand(0, 0.4), dir.z * 0.6 + rand(-0.3, 0.3), 0.3, 0.02, 0.02, 0.5, rand(0.4, 0.8), 0.1, 0.4, 0.5, 3);
-  }
-
+  /** Blade marks (player.js / melee): long side of the cut along dir. */
+  cut(p, n, dir, deep = false, surface = 'concrete') { const S = SURF[surface] || SURF.concrete; this.marks.add({ x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, kind: deep ? 'gouge' : 'cut', dir, rot: 0, size: rand(0.2, 0.3), depth: 0.08, ref: S.ref }); }
   armorSpark(p) {
-    for (let i = 0; i < 12; i++) this.add.spawn(p.x, p.y, p.z, rand(-3, 3), rand(-1, 3), rand(-3, 3), 4, 3, 1.6, 1, rand(0.08, 0.2), 0.03, 0.01, 6, 1);
+    _n.copy(this.eye).sub(p).normalize(); this.frame(_n); const q = p.clone(), n = _n.clone(), near = q.distanceTo(this.eye) < 40, gy = near ? this.floorAt(q.x, q.y, q.z, 3) : -1e4; for (let i = 0; i < 24; i++) { this.cone(n, i % 3 ? 0.98 : 0.6); this.spark(q, _d, rand(2.5, 8) + (i % 4 ? 0 : rand(3, 8)), { k: rand(0.8, 1.7), life: rand(0.09, 0.3) + (i % 6 ? 0 : 0.2), s: rand(0.006, 0.012), gy }); }
+    this.puffs.emit({ kind: DOT, x: q.x + n.x * 0.05, y: q.y, z: q.z + n.z * 0.05, er: 11, eg: 7.6, eb: 3.6, a: 0, life: 0.05, s0: 0.2, s1: 0.34, fin: 0, fout: 0.1, near: 0.1 }); if (near && !this.lights.every((l) => l.userData.t > 0)) this.flashLight(_t.copy(q).addScaledVector(n, 0.3), 2.2, 0.06, '#ffb060', 5); this.frame(n);
+    if (!this.vac(q)) for (let i = 0; i < 4; i++) { this.cone(n, 0.9); const v = rand(0.8, 2.6); this.puffs.emit({ kind: PUFF, f0: i % 2 ? RAGGED : BURST, f1: i % 2 ? rand(0, 16) : rand(9, 12), rot: rand(0, TAU), rotV: rand(-1, 1), x: q.x, y: q.y, z: q.z, vx: _d.x * v, vy: _d.y * v + 0.2, vz: _d.z * v, r: 0.36, g: 0.345, b: 0.32, a: rand(0.35, 0.55), life: rand(0.35, 0.8), s0: 0.07, s1: rand(0.35, 0.6), ease: 3, drag: 4.5, wind: 0.5, soft: 0.1, fin: 0.03, fout: 0.15 }); }
+    if (near) for (let i = 0; i < 4; i++) { this.cone(n, 0.9); const v = rand(1.5, 4.5), g = rand(0.7, 1.1); this.bits.toss('flake', q.x, q.y, q.z, _d.x * v, _d.y * v + 1, _d.z * v, rand(0.004, 0.012), [0.12 * g, 0.12 * g, 0.11 * g], gy, rand(3, 7)); }
   }
 
-  tracer(from, to, color = [1.0, 0.75, 0.4]) {
-    const dir = to.clone().sub(from);
-    const dist = dir.length();
-    if (dist < 2) return;
-    dir.divideScalar(dist);
-    if (this.tracers.length >= this.tMax) this.tracers.shift();
-    this.tracers.push({ from: from.clone(), dir, dist, t: 0, color, speed: 380, len: Math.min(7, dist * 0.4) });
+  // ------------------------------------------------------------ blood
+  blood(p, dir, amount = 1) {
+    if (prefs.gfxBlood === 'off') {   // dust and lint knocked out of the clothing: the hit stays readable
+      const n = _n.set(dir.x, dir.y, dir.z).normalize(); this.frame(n);
+      for (let i = 0; i < 7; i++) { this.cone(n, i < 2 ? 0.25 : 0.7); const w = i % 2 ? -1 : 1, v = (i < 2 ? rand(2.2, 3.8) : rand(0.8, 2.2)) * (w < 0 ? -0.55 : 1), o = w < 0 ? -0.05 : 0.22; this.puffs.emit({ kind: PUFF, f0: i % 2 ? BURST : RAGGED, f1: i % 2 ? rand(8, 12) : rand(0, 16), rot: rand(0, TAU), rotV: rand(-1, 1), x: p.x + n.x * o, y: p.y + n.y * o, z: p.z + n.z * o, vx: _d.x * v, vy: _d.y * v + 0.2, vz: _d.z * v, r: 0.40, g: 0.385, b: 0.36, a: rand(0.55, 0.75), life: rand(0.45, 0.9), s0: 0.08, s1: rand(0.42, 0.7), ease: 4, drag: 5, grav: 0.3, wind: 0.4, soft: 0.08, fin: 0.01, fout: 0.2 }); }
+      for (let i = 0; i < 9 * amount; i++) { this.cone(n, 0.8); const v = rand(1, 5); this.puffs.emit({ kind: STREAK, x: p.x, y: p.y, z: p.z, vx: _d.x * v, vy: _d.y * v + rand(0, 1), vz: _d.z * v, r: 0.26, g: 0.25, b: 0.23, a: 0.9, life: rand(0.25, 0.5), s0: rand(0.006, 0.013), s1: 0.005, stretch: 0.08, grow: 0.02, grav: 9.8, drag: 1.2, fin: 0, fout: 0.6, soft: 0.02, near: 0.15 }); }
+      return;
+    }
+    const P = this.puffs, q = p.clone(), n = _n.set(dir.x, dir.y, dir.z).normalize().clone(); this.frame(n); const grav = this.vac(q) ? 1.6 : 9.8;
+    // out of the far side: a fan of spray for a tenth of a second, then a mist that sinks
+    for (let i = 0; i < 3 + amount * 1.6; i++) { this.cone(n, i ? 0.5 : 0.1); const L = rand(0.5, 1.15) * (0.75 + 0.25 * amount); P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), fps: 26, x: q.x + n.x * 0.2, y: q.y + n.y * 0.2, z: q.z + n.z * 0.2, vx: _d.x * 1.4, vy: _d.y * 1.4, vz: _d.z * 1.4, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.08, s1: L * rand(0.34, 0.5), ease: 5, r: 0.24, g: 0.012, b: 0.009, a: 0.9, life: rand(0.15, 0.32), drag: 4, grav, soft: 0.05, fin: 0, fout: 0.25, near: 0.3 }); }
+    q.copy(p).addScaledVector(n, 0.08); for (let i = 0; i < 3 + amount * 1.6; i++) { this.cone(n, 0.55); const v = rand(1.2, 4.6), f = i % 2; P.emit({ kind: PUFF, f0: f ? RAGGED : BURST, f1: f ? rand(0, 16) : rand(9, 12), fps: 12, rot: rand(0, TAU), rotV: rand(-1, 1), x: q.x + n.x * 0.08, y: q.y + n.y * 0.08, z: q.z + n.z * 0.08, vx: _d.x * v, vy: _d.y * v, vz: _d.z * v, r: 0.19, g: 0.012, b: 0.010, a: rand(0.42, 0.66), life: rand(0.4, 0.85), s0: 0.06, s1: rand(0.36, 0.68) * (0.8 + 0.2 * amount), ease: 3.4, drag: 5.5, grav: 0.9, wind: 0.4, soft: 0.08, fin: 0.02, fout: 0.12 }); }
+    // the side it went in, which is what the shooter sees: a short dark-red burst back along the round, a few drops
+    q.copy(p).addScaledVector(n, -0.05); for (let i = 0; i < 2 + amount; i++) { this.cone(n, i ? 0.8 : 0.2); const v = rand(0.7, 2.2); P.emit({ kind: PUFF, f0: i % 2 ? RAGGED : BURST, f1: i % 2 ? rand(0, 16) : rand(8, 12), fps: 16, rot: rand(0, TAU), rotV: rand(-1, 1), x: q.x, y: q.y, z: q.z, vx: -_d.x * v, vy: -_d.y * v + 0.25, vz: -_d.z * v, r: 0.30, g: 0.014, b: 0.011, a: rand(0.55, 0.8), life: rand(0.26, 0.5), s0: 0.05, s1: rand(0.24, 0.42) * (0.8 + 0.2 * amount), ease: 3.4, drag: 5, grav: 1.2, soft: 0.05, fin: 0, fout: 0.15, near: 0.3 }); }
+    for (let i = 0; i < 7 * amount; i++) { this.cone(n, 0.85); const v = rand(1, 4); P.emit({ kind: STREAK, x: q.x, y: q.y, z: q.z, vx: -_d.x * v, vy: -_d.y * v + rand(0.2, 1.4), vz: -_d.z * v, r: 0.19, g: 0.008, b: 0.006, a: 0.95, life: rand(0.25, 0.55), s0: rand(0.007, 0.016), s1: 0.005, stretch: 0.12, grow: 0.02, grav, drag: 0.8, fin: 0, fout: 0.6, soft: 0.02, near: 0.15 }); }
+    q.copy(p).addScaledVector(n, 0.1);
+    for (let i = 0; i < 24 * amount; i++) { this.cone(n, 0.66); const v = rand(1.2, 7.5); P.emit({ kind: STREAK, x: q.x, y: q.y, z: q.z, vx: _d.x * v, vy: _d.y * v + rand(0, 1.4), vz: _d.z * v, r: 0.15, g: 0.006, b: 0.005, a: 0.95, life: rand(0.3, 0.7), s0: rand(0.009, 0.022), s1: 0.006, stretch: 0.16, grow: 0.02, grav, drag: 0.6, fin: 0, fout: 0.6, soft: 0.02, near: 0.15 }); }
+    if (prefs.gfxBlood === 'low' || !this.phys) return;
+    const h = this.phys.raycast(q.x, q.y, q.z, n.x, n.y - 0.05, n.z, 3.4); if (h && Math.random() < 0.7 + 0.25 * amount) { const s = rand(0.75, 1.3) * (0.8 + 0.22 * amount) * (0.7 + 0.3 * Math.min(1, h.t / 1.2)), flat = Math.abs(h.ny) > 0.7, sx = h.nz, sz = -h.nx, side = n.x * sx + n.z * sz + rand(-0.12, 0.12) < 0 ? -1 : 1; this.marks.add({ x: q.x + n.x * h.t + (flat ? 0 : sx * side * s * 0.2), y: q.y + (n.y - 0.05) * h.t, z: q.z + n.z * h.t + (flat ? 0 : sz * side * s * 0.2), nx: h.nx, ny: h.ny, nz: h.nz, kind: flat ? 'drops' : 'spray', size: s, ...(flat ? {} : { dir: { x: sx * side, y: 0, z: sz * side }, flip: side < 0, rot: rand(-0.22, 0.22) }), depth: 0.16, ref: this.surf(h, q).ref, wet: this.soaks(h, q) ? 0.1 : 0.9, delay: h.t / 16, grow: 0.12 }); }
+    if (Math.random() < 0.6 * amount) { const d = rand(0.1, 0.9), x = q.x + n.x * d + rand(-0.2, 0.2), z = q.z + n.z * d + rand(-0.2, 0.2), g = this.phys.raycast(x, q.y, z, 0, -1, 0, 3); if (g && g.ny > 0.7) this.marks.add({ x, y: q.y - g.t, z, nx: g.nx, ny: g.ny, nz: g.nz, kind: 'drops', size: rand(0.4, 0.8), depth: 0.1, ref: this.surf(g, _p.set(x, q.y, z)).ref, wet: this.soaks(g, _p) ? 0.1 : 0.9, delay: 0.35, grow: 0.1 }); }
+  }
+  /** Pool spreading under a body (bots.js, once it lies still). */
+  bloodPool(x, y, z, size = 1) { if ((prefs.gfxBlood || 'on') !== 'on') return; const g = this.phys?.raycast(x, y + 0.4, z, 0, -1, 0, 2.5); if (g && g.ny > 0.7) { const in_ = this.soaks(g, _p.set(x, y, z)); this.marks.add({ x, y: y + 0.4 - g.t, z, nx: g.nx, ny: g.ny, nz: g.nz, kind: 'pool', size: rand(1.55, 2.1) * size * (in_ ? 0.8 : 1), depth: 0.12, ref: this.surf(g, _p).ref, wet: in_ ? 0.1 : 0.9, grow: rand(11, 19) }); } }
+  /** Earth, snow and dust drink it: no shine there. */
+  soaks(h, p) { return !!h.box?.terrain && this.soil(p) !== 'asphalt'; }
+
+  // ------------------------------------------------------------ guns
+  /** Muzzle flash of someone else's gun. */
+  muzzleWorld(pos, dir, wd) {
+    const F = flameOf(wd?.cls), sup = wd?.suppressed, P = this.puffs; _d.copy(this.eye).sub(pos).normalize(); const f = Math.abs(_d.dot(dir)), side = Math.sqrt(1 - f * f), k = F[3];
+    if (!sup) {
+      const L = F[2] * rand(0.85, 1.25), e = 9 * k; for (let i = 0; i < 2; i++) P.emit({ kind: FLASH, f0: ri(F[0][0], F[0][1]), x: pos.x, y: pos.y, z: pos.z, vx: 0, vy: 0, vz: 0, nx: dir.x, ny: dir.y, nz: dir.z, stretch: L * (i ? 0.7 : 1), s0: L * 0.92, s1: L, er: e * side, eg: e * 0.86 * side, eb: e * 0.66 * side, a: 0, life: 0.042, fin: 0, fout: 0.35, soft: 0.05, near: 0.2 });
+      const w = 0.3 + 0.7 * f * f; P.emit({ kind: FLASH, f0: ri(F[1][0], F[1][1]), rot: rand(0, TAU), x: pos.x + dir.x * 0.06, y: pos.y + dir.y * 0.06, z: pos.z + dir.z * 0.06, s0: L * 0.8, s1: L * 1.05, er: e * w, eg: e * 0.86 * w, eb: e * 0.66 * w, a: 0, life: 0.042, fin: 0, fout: 0.35, soft: 0.05, near: 0.2 }); this.flashLight(_t.copy(pos).addScaledVector(dir, 1.1).setY(pos.y + dir.y * 1.1 + 0.25), 17 * k, 0.05, '#ffb469', 20);   // ahead of the barrel: lights the ground and the walls more than the shooter
+    }
+    if (this.vac(pos)) return; for (let i = 0; i < (sup ? 1 : 2) + (F[4] > 1.5 ? 1 : 0); i++) P.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), rot: rand(0, TAU), rotV: rand(-0.8, 0.8), x: pos.x, y: pos.y, z: pos.z, vx: dir.x * rand(1, 3) + rand(-0.3, 0.3), vy: dir.y * 2 + rand(0, 0.4), vz: dir.z * rand(1, 3) + rand(-0.3, 0.3), r: 0.55, g: 0.54, b: 0.52, a: rand(0.14, 0.24) * Math.min(1.3, F[4]), life: rand(0.5, 1), s0: 0.08, s1: rand(0.4, 0.75), drag: 3.6, grav: -0.15, wind: 0.8, soft: 0.15 });
+  }
+  /** World side of the player's own shot: light on the surroundings, smoke in front of the barrel (the flame itself: src/fx/gunflame.js). */
+  ownShot(pos, dir, wd) {
+    const F = flameOf(wd?.cls), sup = wd?.suppressed; if (!sup) this.flashLight(pos, 30 * F[3] * (wd?.rpm >= 750 ? 0.6 : 1), 0.05, '#ffb469', 22); if (this.vac(pos)) return;
+    const B = (this.barrel ||= { heat: 0, t: 0, acc: 0 }); B.heat = Math.min(13, B.heat + (sup ? 1.7 : 1) * (F[4] > 1.5 ? 2.5 : 1)); B.t = 0;
+    for (let i = 0; i < 2; i++) this.puffs.emit({ kind: PUFF, f0: i ? WISPY : RAGGED, f1: rand(0, 16), fps: 16, rot: rand(0, TAU), rotV: rand(-1, 1), x: pos.x + dir.x * 0.08, y: pos.y + dir.y * 0.08, z: pos.z + dir.z * 0.08, vx: dir.x * rand(1.6, 4) + rand(-0.3, 0.3), vy: dir.y * 3 + rand(0.05, 0.45), vz: dir.z * rand(1.6, 4) + rand(-0.3, 0.3), r: 0.62, g: 0.61, b: 0.59, a: rand(0.2, 0.34) * Math.min(1.6, F[4]), life: rand(0.35, 0.8), s0: 0.05, s1: rand(0.28, 0.5) * (F[4] > 1.5 ? 1.5 : 1), drag: 5, grav: -0.2, wind: 0.9, soft: 0.12, near: 0.45, fin: 0.04, fout: 0.15 });
+  }
+  /** Thread of smoke curling out of a hot barrel once the shooting stops (main.js, every frame). */
+  barrelSmoke(dt, g) {
+    const B = this.barrel; if (!B || B.heat <= 0) return; B.t += dt; if (B.t < 0.14) return; B.heat -= dt * 4; const k = Math.min(1, B.heat / 6); if (k <= 0 || g.vm?.root?.visible === false) return; B.acc += dt * 34; if (B.acc < 1) return; const p = this.gunPoint(g); if (!p || this.vac(p)) { B.heat = B.acc = 0; return; }
+    while (B.acc > 1) { B.acc -= 1; this.puffs.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), fps: 9, rot: rand(0, TAU), rotV: rand(-0.8, 0.8), x: p.x + rand(-0.004, 0.004), y: p.y + rand(0, 0.01), z: p.z + rand(-0.004, 0.004), vx: rand(-0.04, 0.04), vy: rand(0.22, 0.42), vz: rand(-0.04, 0.04), r: 0.64, g: 0.63, b: 0.62, a: (0.15 + 0.30 * k) * (1 - 0.6 * (g.player?.adsK || 0)), life: rand(0.8, 1.7), s0: 0.022, s1: rand(0.11, 0.25), ease: 1.4, drag: 0.5, grav: -0.12, wind: 0.35, soft: 0.02, near: 0.3, fin: 0.12, fout: 0.25 }); }
+  }
+  tracer(from, to, color) {
+    const d = to.clone().sub(from), dist = d.length(); if (dist < 2) return; d.divideScalar(dist); const c = color || [1, 0.75, 0.4], k = color ? 7 : 1.6, v = 380, L = Math.min(color ? 6.5 : 4, dist * 0.45);
+    this.puffs.emit({ kind: STREAK, x: from.x, y: from.y, z: from.z, vx: d.x * v, vy: d.y * v, vz: d.z * v, er: c[0] * k, eg: c[1] * k, eb: c[2] * k, a: 0, life: dist / v, fin: 0, fout: 1.1, s0: color ? 0.03 : 0.014, s1: color ? 0.03 : 0.014, stretch: L, soft: 0.05, near: 0.3 });
+  }
+  casing(pos, vel, caliber) { this.bits.casing(pos, vel, caliber); }
+
+  // ------------------------------------------------------------ explosions
+  /** Fragmentation grenade and similar. size 1 = grenade. */
+  explosion(o, size = 1) {
+    const P = this.puffs, k = size * 1.16, vac = this.vac(o), fl = this.phys?.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.6), gy = fl ? this.skin(o.x, o.z, o.y + 0.3 - fl.t) : -1e4, ground = !!fl, up = new THREE.Vector3(0, 1, 0), c = new THREE.Vector3(o.x, o.y, o.z), far = this.openDark(o), l = this.flashLight(_n.copy(c).setY(c.y + 0.7), (220 + 620 * far) * k, 0.34, '#ffb45c', 30 + 25 * far), E = (ground ? this.surf(fl, o) : SURF.concrete).dust; l.userData.fire = true;
+    const dirt = (m, d = 0) => { const g = rand(0.86, 1.16) * m; return { r: (E[0] * 0.92 * (1 - d) + 0.13 * d) * g, g: (E[1] * 0.92 * (1 - d) + 0.124 * d) * g, b: (E[2] * 0.92 * (1 - d) + 0.116 * d) * g }; };   // d: 0 dust of the ground … 1 soot
+    // the flash: two frames
+    P.emit({ kind: DOT, x: c.x, y: c.y + 0.3, z: c.z, er: 27, eg: 20, eb: 11.5, a: 0, life: 0.05, s0: 1.7 * k, s1: 3 * k, fin: 0, fout: 0.2, soft: 0.9, near: 0.2 });
+    for (let i = 0; i < 2; i++) P.emit({ kind: FLASH, f0: ri(14, 15), rot: rand(0, TAU), x: c.x, y: c.y + 0.35, z: c.z, er: 15, eg: 11.5, eb: 7, a: 0, life: 0.055, s0: 1.8 * k, s1: 3.2 * k, fin: 0, fout: 0.3, soft: 0.4, near: 0.2 });
+    // a little fire, gone in a fifth of a second
+    for (let i = 0; i < 3; i++) P.emit({ kind: BOOM, fpow: 0.5, f1: rand(1, 3), rot: rand(0, TAU), rotV: rand(-0.6, 0.6), x: c.x + rand(-0.25, 0.25) * k, y: c.y + rand(0.2, 0.6) * k, z: c.z + rand(-0.25, 0.25) * k, vx: rand(-1.4, 1.4), vy: rand(0.8, 2.4), vz: rand(-1.4, 1.4), drag: 2.4, r: 0.22, g: 0.205, b: 0.19, a: 0.9, er: 5.5, eg: 4.6, eb: 3.4, eFade: 0.24, life: rand(0.5, 0.8), s0: 0.8 * k, s1: rand(2, 2.9) * k, ease: 3.4, soft: 0.5, near: 0.8, fin: 0, fout: 0.35 });
+    this.frame(up); if (vac) {
+      // no air: jets for half a second, then a crown of dust that keeps widening on long arcs and comes down many metres away; nothing hangs in the sky
+      for (let i = 0; i < 44; i++) { const a = rand(0, TAU), h = i < 28 ? rand(0.12, 0.75) : rand(0.6, 0.98), q = Math.sqrt(1 - h * h), d = i % 4 ? rand(0, 0.3) : rand(0.5, 0.9), L = rand(2.4, 6) * k; _d.set(Math.cos(a) * q, h, Math.sin(a) * q); const v = rand(2.5, 6) * k; P.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), fps: rand(5, 10), x: c.x, y: c.y + 0.05, z: c.z, vx: _d.x * v, vy: _d.y * v, vz: _d.z * v, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.15 * k, s1: L * rand(0.26, 0.46), ease: rand(1.8, 3), ...dirt(1.05, d), a: rand(0.5, 0.85), life: rand(0.35, 1.0), grav: 1.62, soft: 0.25, fin: 0, fout: 0.05, near: 0.6, delay: rand(0, 0.03) }); }
+      for (let i = 0; i < 84; i++) { const a = (i / 84) * TAU * 3 + rand(-0.2, 0.2), h = rand(0.30, 0.92), q = Math.sqrt(1 - h * h), v = rand(0.8, 3.6) * Math.sqrt(k), L = (3.5 + 9 * Math.pow(Math.random(), 1.4)) * k, ca = Math.cos(a) * q, sa = Math.sin(a) * q; P.emit({ kind: PUFF, arc: true, f0: i % 3 ? WISPY : RAGGED, f1: rand(0, 16), fps: 2, x: c.x, y: c.y + 0.1, z: c.z, vx: ca * v, vy: h * v, vz: sa * v, nx: ca, ny: h, nz: sa, stretch: L, s0: 0.12 * k, s1: L * rand(0.2, 0.36), ease: 1.35, ...dirt(1.3, rand(0, 0.2)), a: rand(0.26, 0.5), life: rand(1.4, 4.6), grav: 1.62, soft: 0.3, fin: 0, fout: 0, near: 1 }); }
+      for (let i = 0; i < 190; i++) { this.cone(up, 1); const v = rand(3, 17) * Math.sqrt(k); _d.y = Math.abs(_d.y) + 0.05; P.emit({ kind: DOT, x: c.x, y: c.y + 0.1, z: c.z, vx: _d.x * v, vy: _d.y * v, vz: _d.z * v, ...dirt(rand(0.9, 1.5)), a: 0.95, life: rand(2, 6.5), s0: rand(0.012, 0.045), s1: 0.012, grav: 1.62, gy, bounce: 0.05, soft: 0.02, near: 0.2, fin: 0, fout: 0.7 }); }
+    } else {
+      // soot and earth shot outwards in straight jets
+      this.frame(up); for (let i = 0; i < 22; i++) { this.cone(up, 1); const d = Math.random() < 0.55 ? rand(0.6, 1) : rand(0, 0.35), L = rand(2.2, 4.8) * k * (0.65 + 0.35 * _d.y); P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), fps: 24, x: c.x, y: c.y + 0.05, z: c.z, vx: _d.x * 1.6, vy: _d.y * 1.6, vz: _d.z * 1.6, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.2 * k, s1: L * rand(0.26, 0.42), ease: 5, ...dirt(1, d), a: 0.95, life: rand(0.35, 0.75), drag: 2, grav: 2.4, soft: 0.2, fin: 0, fout: 0.22, near: 0.5, delay: rand(0, 0.02) }); }
+      // the body of the burst
+      for (let i = 0; i < 20; i++) { this.cone(up, 1); const v = rand(3.5, 11) * k, d = i % 3 ? rand(0.6, 1) : rand(0.1, 0.4); P.emit({ kind: PUFF, f0: i % 2 ? RAGGED : BURST, f1: i % 2 ? rand(0, 16) : rand(10, 12.5), fps: 16, fpow: 0.7, rot: rand(0, TAU), rotV: rand(-1, 1), x: c.x + _d.x * 0.3, y: c.y + 0.15 + _d.y * 0.3, z: c.z + _d.z * 0.3, vx: _d.x * v, vy: _d.y * v * 0.9 + 0.6, vz: _d.z * v, ...dirt(1, d), a: 0.8, life: rand(0.9, 2), s0: 0.5 * k, s1: rand(1.7, 3) * k, ease: 3, drag: 5, grav: 0.5, wind: 0.3, soft: 0.45, near: 0.9, fin: 0.02, fout: 0.15, nx: _d.x * 0.5, ny: _d.y * 0.5, nz: _d.z * 0.5 }); }
+      // the shock wave sweeps the ground: flat tongues, then one low bank of dust rolling outwards (never through a wall)
+      const W = this.room(c.x, c.y + 0.7, c.z, 7 * k), tight = W.h < 5 && Math.min(W.x0 + W.x1, W.z0 + W.z1) < 9, reach = (ca, sa) => Math.min(ca > 0 ? W.x1 / Math.max(1e-3, ca) : W.x0 / Math.max(1e-3, -ca), sa > 0 ? W.z1 / Math.max(1e-3, sa) : W.z0 / Math.max(1e-3, -sa));
+      if (ground) for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU + rand(-0.14, 0.14), L = Math.min(rand(2.2, 4.8) * k, reach(Math.cos(a), Math.sin(a)) + 0.4); _d.set(Math.cos(a), rand(0.02, 0.2), Math.sin(a)).normalize(); P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), fps: 14, x: c.x, y: gy + 0.08, z: c.z, vx: _d.x * 2.2, vy: _d.y * 2.2, vz: _d.z * 2.2, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.3 * k, s1: L * rand(0.3, 0.5), ease: 3.2, ...dirt(1.12), a: rand(0.36, 0.56), life: rand(0.5, 1.15), drag: 2, soft: 0.3, fin: 0.02, fout: 0.14, near: 0.5 }); }
+      if (ground) for (let i = 0; i < 46; i++) { const a = (i / 46) * TAU * 2 + rand(-0.16, 0.16), ca = Math.cos(a), sa = Math.sin(a), R = reach(ca, sa), r0 = Math.min(rand(0.7, 2.2) * k, R * 0.6), v = Math.min(rand(2.5, 9.5) * k, Math.max(0.4, R + 0.3 - r0) * 2.9); P.emit({ kind: PUFF, f0: pickRow(RAGGED, WISPY, CLOUD), f1: rand(0, 16), fps: 8, rot: rand(0, TAU), rotV: rand(-0.5, 0.5), delay: rand(0.02, 0.10), x: c.x + ca * r0, y: gy + rand(0.12, 0.45), z: c.z + sa * r0, vx: ca * v, vy: rand(0.05, 0.5), vz: sa * v, ...dirt(1.12), a: rand(0.22, 0.38), life: rand(1.8, 4.6), s0: 1.1 * k, s1: rand(2.6, 4.4) * k, ease: 2.2, drag: 2.9, wind: 0.4, soft: 0.6, near: 0.9, fin: 0.07, fout: 0.1, nx: ca * 0.4, ny: 0.7, nz: sa * 0.4 }); }
+      // what stays: in the open a ragged column that drifts off; between walls the blast drives it into every corner and it hangs there
+      if (tight) for (let i = 0; i < 54; i++) { const m = 5 * k, dx = Math.random() < 0.5 ? -Math.min(W.x0, m) * Math.random() : Math.min(W.x1, m) * Math.random(), dz = Math.random() < 0.5 ? -Math.min(W.z0, m) * Math.random() : Math.min(W.z1, m) * Math.random(), y = rand(0.1, Math.min(3.4, W.h + 0.5)), D = 2.2; P.emit({ kind: PUFF, f0: pickRow(RAGGED, RAGGED, WISPY), f1: rand(0, 16), fps: 5, rot: rand(0, TAU), rotV: rand(-0.2, 0.2), delay: rand(0.03, 0.2), x: c.x + dx * 0.12, y: c.y + 0.2 + y * 0.3, z: c.z + dz * 0.12, vx: dx * 0.88 * D, vy: y * 0.7 * D, vz: dz * 0.88 * D, ...dirt(1.05, rand(0.1, 0.75)), a: rand(0.34, 0.56), life: rand(7, 14), s0: 0.8 * k, s1: Math.min(rand(2, 3.4), 0.75 * Math.min(W.x0 + W.x1, W.z0 + W.z1, W.h + 1.2)) * k, ease: 2.2, drag: D, soft: 0.5, near: 1.3, fin: 0.05, fout: 0.2, nx: rand(-0.4, 0.4), ny: rand(-0.2, 0.5), nz: rand(-0.4, 0.4) }); }
+      else for (let i = 0; i < 28; i++) { const h = i / 28, a = rand(0, TAU), r = rand(0.2, 1.4) * k; P.emit({ kind: PUFF, f0: pickRow(RAGGED, RAGGED, WISPY), f1: rand(0, 16), fps: 7, rot: rand(0, TAU), rotV: rand(-0.3, 0.3), delay: rand(0.05, 0.3), x: c.x + Math.cos(a) * r, y: c.y + 0.3 + h * 1.4 * k, z: c.z + Math.sin(a) * r, vx: Math.cos(a) * rand(0.4, 1.6), vy: 0.6 + h * 2.5 * k, vz: Math.sin(a) * rand(0.4, 1.6), ...dirt(1.05, rand(0.1, 0.75)), a: rand(0.42, 0.66), life: rand(4.5, 9.5), s0: 0.9 * k, s1: rand(3, 5.2) * k, ease: 2, drag: 1.4, grav: -0.1, wind: 0.32, soft: 0.8, near: 1.4, fin: 0.06, fout: 0.18, nx: Math.cos(a) * 0.6, ny: h * 0.6 - 0.1, nz: Math.sin(a) * 0.6 }); }
+    }
+    for (let i = 0; i < 40; i++) { this.cone(up, 1); _d.y = Math.abs(_d.y) * 0.9 + 0.05; this.spark(c, _d, rand(8, 30), { k: rand(0.5, 1.3), life: rand(0.12, 0.55), s: rand(0.01, 0.02), gy }); }
+    for (let i = 0; i < 12; i++) { this.cone(up, 0.95); const v = rand(2, 8); P.emit({ kind: DOT, x: c.x, y: c.y + 0.3, z: c.z, vx: _d.x * v, vy: _d.y * v + 1.5, vz: _d.z * v, er: 22, eg: 9, eb: 2, a: 0, life: rand(0.6, 1.6), s0: rand(0.016, 0.035), s1: 0.01, grav: 5, drag: 1, gy, bounce: 0.3, fin: 0, fout: 0.3, soft: 0.02 }); }
+    for (let i = 0; i < 28; i++) { this.cone(up, 0.85); const v = rand(4, 13) * Math.sqrt(k), s = rand(0.012, 0.055), g = rand(0.7, 1.2), b = this.bits.toss('chip', c.x, c.y + 0.1, c.z, _d.x * v, _d.y * v + 1.5, _d.z * v, s, [0.20 * g, 0.175 * g, 0.14 * g], ground ? gy : c.y - 3, rand(4, 9)); if (i < 7 && !vac) this.trails.push({ b, t: 0, acc: 0 }); }
+    if (ground) this.marks.add({ x: c.x, y: gy, z: c.z, nx: fl.nx, ny: fl.ny, nz: fl.nz, kind: 'burn', size: rand(2.8, 3.6) * k, depth: 0.5, ref: [0.34, 0.33, 0.31] });
+  }
+  /** Something heavy comes down on the floor (hammer): dust squeezed out sideways, crumbs that hop, a bruise. */
+  slam(x, y, z, k = 1) {
+    const h = this.phys?.raycast(x, y + 0.5, z, 0, -1, 0, 1.6); if (!h || h.ny < 0.6) return; const gy = this.skin(x, z, y + 0.5 - h.t), p = new THREE.Vector3(x, gy, z), S = this.surf(h, p), D = S.dust, lt = S.mark === 'snow' ? 1.12 : 1.3, P = this.puffs, vac = this.vac(p), n = _n.set(h.nx, h.ny, h.nz).clone(); this.frame(n);
+    if (!vac) { for (let i = 0; i < 9; i++) { this.cone(n, 0.85); const L = rand(0.45, 0.95) * k; P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), fps: 22, x: x + _d.x * 0.1, y: gy + 0.03, z: z + _d.z * 0.1, vx: _d.x * 1.2, vy: _d.y * 0.9, vz: _d.z * 1.2, nx: _d.x, ny: _d.y, nz: _d.z, stretch: L, s0: 0.05, s1: L * rand(0.45, 0.65), ease: 5, r: D[0] * lt, g: D[1] * lt, b: D[2] * lt, a: rand(0.65, 0.9), life: rand(0.22, 0.42), drag: 3, grav: 2, soft: 0.06, fin: 0, fout: 0.2, near: 0.3 }); } for (let i = 0; i < 7; i++) { const v = rand(0.5, 1.8) * k; P.emit({ kind: PUFF, f0: i % 2 ? RAGGED : BURST, f1: i % 2 ? rand(0, 16) : rand(9.5, 12), fps: 9, rot: rand(0, TAU), rotV: rand(-0.6, 0.6), x: x + rand(-0.25, 0.25), y: gy + 0.12, z: z + rand(-0.25, 0.25), vx: rand(-1, 1) * v, vy: rand(0.3, 1.1), vz: rand(-1, 1) * v, r: D[0] * lt, g: D[1] * lt, b: D[2] * lt, a: rand(0.3, 0.5), life: rand(0.9, 1.9), s0: 0.2, s1: rand(0.8, 1.4) * k, ease: 2.4, drag: 3, wind: 0.5, soft: 0.16, fin: 0.03, fout: 0.12, nx: rand(-0.4, 0.4), ny: 0.6, nz: rand(-0.4, 0.4) }); } this.frame(n); }
+    if (!vac) for (let i = 0, m = Math.round(22 * k * Math.min(1.3, S.haze + 0.2)); i < m; i++) { const a = (i / m) * TAU + rand(-0.2, 0.2), v = rand(2.6, 7.4) * k, g = rand(0.92, 1.08) * lt; P.emit({ kind: PUFF, f0: pickRow(RAGGED, WISPY), f1: rand(0, 16), fps: 14, nx: Math.cos(a) * 0.4, ny: 0.75, nz: Math.sin(a) * 0.4, rot: rand(0, TAU), rotV: rand(-1, 1), x: x + Math.cos(a) * 0.12, y: gy + 0.05, z: z + Math.sin(a) * 0.12, vx: Math.cos(a) * v, vy: rand(0.15, 1), vz: Math.sin(a) * v, r: D[0] * g, g: D[1] * g, b: D[2] * g, a: rand(0.6, 0.9), life: rand(0.6, 1.5), s0: 0.16, s1: rand(0.6, 1.15) * k, ease: 2.6, drag: 4, wind: 0.5, soft: 0.14, near: 0.4, fin: 0, fout: 0.12 }); }
+    for (let i = 0; i < 26 * k; i++) { this.cone(n, 0.96); const v = rand(1.2, 4.2) * k; P.emit({ kind: DOT, x: x + _d.x * 0.08, y: gy + 0.02, z: z + _d.z * 0.08, vx: _d.x * v, vy: _d.y * v + 0.5, vz: _d.z * v, r: D[0] * 0.7, g: D[1] * 0.7, b: D[2] * 0.7, a: 0.95, life: rand(0.3, 0.9), s0: rand(0.004, 0.012), s1: 0.004, grav: vac ? 1.62 : 9.8, drag: vac ? 0 : 0.6, gy, bounce: 0.2, soft: 0.02, near: 0.2 }); }
+    this.frame(n); for (let i = 0; i < 11 * k; i++) { this.cone(n, 0.9); const v = rand(1, 3.6) * k, g = rand(0.75, 1.2); this.bits.toss(S.bits[0], x + _d.x * 0.1, gy + 0.03, z + _d.z * 0.1, _d.x * v, _d.y * v + 0.6, _d.z * v, rand(S.bits[3], S.bits[4]) * 1.3, [S.bitC[0] * g, S.bitC[1] * g, S.bitC[2] * g], gy, rand(3, 8)); }
+    if (S.sparks) for (let i = 0; i < 16; i++) { this.cone(n, 0.98); this.spark(p, _d, rand(3, 9), { gy }); } this.marks.add({ x, y: gy, z, nx: h.nx, ny: h.ny, nz: h.nz, kind: S.mark === 'painted' ? 'metal' : S.mark, size: rand(0.9, 1.15) * k, depth: 0.16, ref: S.mark === 'snow' ? S.ref.map((v) => v * 1.25) : S.ref });
+  }
+  flashbang(o) {
+    const P = this.puffs; this.flashLight(_n.set(o.x, o.y + 0.2, o.z), 700, 0.2, '#ffffff', 30); P.emit({ kind: DOT, x: o.x, y: o.y, z: o.z, er: 150, eg: 150, eb: 142, a: 0, life: 0.12, s0: 3, s1: 8, fin: 0, fout: 0.2, soft: 0.8, near: 0.2 }); for (let i = 0; i < 2; i++) P.emit({ kind: FLASH, f0: ri(14, 15), rot: rand(0, TAU), x: o.x, y: o.y, z: o.z, er: 26, eg: 26, eb: 25, a: 0, life: 0.08, s0: 1.6, s1: 3.4, fin: 0, fout: 0.3, soft: 0.4, near: 0.2 }); _n.set(0, 1, 0); this.frame(_n);
+    for (let i = 0; i < 30; i++) { this.cone(_n, 1); this.spark(o, _d, rand(4, 16), { k: rand(0.7, 1.3), g: 11.5, b: 9, life: rand(0.1, 0.4) }); } if (this.vac(o)) return;
+    for (let i = 0; i < 12; i++) { const a = rand(0, TAU), v = rand(1.2, 4); P.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), rot: rand(0, TAU), rotV: rand(-0.5, 0.5), x: o.x, y: o.y, z: o.z, vx: Math.cos(a) * v * 1.7, vy: rand(0.4, 3), vz: Math.sin(a) * v * 1.7, r: 0.62, g: 0.61, b: 0.59, a: 0.55, life: rand(1.4, 3.4), s0: 0.6, s1: rand(1.8, 3), drag: 2.8, wind: 0.5, soft: 0.35, fin: 0.03, fout: 0.2 }); }
   }
 
-  casing(pos, vel) {
-    let c;
-    if (this.casings.length > 30) { c = this.casings.shift(); } else { c = { m: new THREE.Mesh(this.casingGeo, this.casingMat) }; this.scene.add(c.m); }
-    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.clinked = false; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
-    c.m.visible = true;
-    this.casings.push(c);
+  // ------------------------------------------------------------ smoke that stays
+  /** Smoke grenade: a cloud of slowly turning puffs; throwables.js owns its size and density (moveCloud every frame). */
+  smokeCloud(n = 66, col = [0.63, 0.625, 0.60]) {
+    const L = [], N = Math.round(n * 0.34), w = [rand(0, TAU), rand(0, TAU), rand(0, TAU)]; L.fog = this.puffs.emit({ hold: true, kind: FOG, r: col[0], g: col[1], b: col[2], a: 0, s0: 1, stretch: 0.8 });
+    for (let i = 0; i < n; i++) {
+      const low = i < N, g = rand(0.9, 1.08); let x, y, z;
+      if (low) { const a = i * 2.39996, t = 1.06 + 0.20 * Math.sin(a * 2 + w[0]) + 0.17 * Math.sin(a * 3 + w[1]) + 0.13 * Math.sin(a * 5 + w[2]), q = t * (0.45 + 0.55 * Math.sqrt((i + 0.5) / N)); x = Math.cos(a) * q; z = Math.sin(a) * q; y = 0; }      // the foot: cool smoke is heavier than air and creeps ahead of the cloud in tongues
+      else { do { x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1); } while (x * x + y * y + z * z > 1); const r = Math.hypot(x, y, z) || 1, q = 0.35 + 0.65 * Math.sqrt(r); x = (x / r) * q; y = (y / r) * q; z = (z / r) * q; }
+      L.push({ low, c: [col[0] * g, col[1] * g, col[2] * g], p: this.puffs.emit({ hold: true, kind: PUFF, f0: low ? pickRow(CLOUD, RAGGED, WISPY) : pickRow(CLOUD, CLOUD, RAGGED), f1: rand(0, 16), fps: rand(3, 6), rot: rand(0, TAU), rotV: rand(-0.12, 0.12), a: 0, soft: low ? 0.45 : 0.9, near: 1.5, nx: x * (low ? 0.5 : 0.9), ny: low ? 0.35 : y * 0.9 + 0.15, nz: z * (low ? 0.5 : 0.9) }), x, y: y * 0.8, z, s: low ? rand(0.34, 0.66) : rand(0.62, 0.92), ph: rand(0, TAU), a: low ? rand(0.5, 0.85) : rand(0.72, 0.95) });
+    } return L;
   }
+  moveCloud(L, D, T, dt) {
+    const f = L.fog, e = this.eye, X = D.ax, Y = D.ay, Z = D.az, q = Math.hypot((e.x - D.x) / X, (e.y - D.cy) / (Y * 1.1), (e.z - D.z) / Z), k = clamp((1.02 - q) * 2.6, 0, 1), dim = 1 - 0.8 * k, S = Math.min(D.r, 1.3 * Math.min(X, Z, Y * 1.7));      // k: 1 = the eye is well inside. Outlines of single puffs would look like cut paper from there, so they give way to one thick haze
+    f.x = D.x; f.y = D.cy - Y * 0.12; f.z = D.z; f.s0 = Math.max(X, Z) * 0.98; f.stretch = Y * 1.18 / f.s0; f.nx = f.s0 / (X * 0.98); f.nz = f.s0 / (Z * 0.98); f.a = (0.95 + 0.85 * k) * D.density * D.density * (4.6 / Math.max(2.2, Math.min(X, Z)) * 0.35 + 0.65);
+    const c = Math.cos(T * 0.045), s = Math.sin(T * 0.045), W = D.room, roof = W && W.h < 6, sh = roof ? 0.42 : 0.2, crawl = 0.92 + 0.24 * (1 - Math.exp(-T / 8)); for (const o of L) { const w = Math.sin(T * 0.35 + o.ph) * 0.05, q = o.low ? crawl : 0.92; let x = D.x + (o.x * c - o.z * s) * X * q, z = D.z + (o.x * s + o.z * c) * Z * q; if (o.low && W) { x = clamp(x, D.sx - W.x0 + 0.1, D.sx + W.x1 - 0.1); z = clamp(z, D.sz - W.z0 + 0.1, D.sz + W.z1 - 0.1); } const p = o.p, d = S * o.s * (1 + w), y = o.low ? D.y0 + d * 0.26 : D.cy + (o.y + w) * Y + T * 0.012, m = 1 - sh * (1 - clamp((y - D.y0) / (Y * 1.5), 0, 1)); p.x = x; p.y = y; p.z = z; p.s0 = d; p.a = o.a * D.density * dim; p.near = 1.5 + 1.5 * k; p.r = o.c[0] * m; p.g = o.c[1] * m; p.b = o.c[2] * m; }      // m: light from above is eaten on its way down
+  }
+  /** The jet hissing out of the canister in the first seconds. */
+  plume(p) { this.puffs.emit({ kind: PUFF, f0: pickRow(CLOUD, RAGGED), f1: rand(0, 16), fps: 12, rot: rand(0, TAU), rotV: rand(-1, 1), x: p.x, y: p.y + 0.06, z: p.z, vx: rand(-0.7, 0.7), vy: rand(1.4, 3), vz: rand(-0.7, 0.7), r: 0.63, g: 0.625, b: 0.6, a: 0.6, life: rand(1.1, 2.2), s0: 0.16, s1: rand(1.5, 2.4), drag: 1.5, grav: -0.1, wind: 0.3, soft: 0.4, near: 0.9, fin: 0.03, fout: 0.25 }); }
+  endCloud(L) { if (L.fog) L.fog.dead = true; for (const o of L) o.p.dead = true; L.length = 0; }
+  /** Column of smoke that keeps rising (airdrop, flares, wrecks). Returns the handle: set .on = false to let it die out. */
+  column(o) { const c = { x: 0, y: 0, z: 0, col: [0.4, 0.4, 0.4], rate: 6, s0: 0.35, s1: 3.2, life: 7, rise: 1.6, a: 0.6, wind: 0.3, glow: null, flare: null, jet: 0, on: true, acc: 0, jac: 0, spread: 0.12, ...o }; if (c.flare) c.fl = [P0(this, c, 1.1, 1), P0(this, c, 0.22, 5)]; this.columns.push(c); return c; }
 
+  // ------------------------------------------------------------ frame
   update(dt, phys) {
-    this.add.update(dt); this.norm.update(dt);
-    for (const l of this.lights) {
-      if (l.userData.t > 0) { l.userData.t -= dt; l.intensity = l.userData.peak * Math.max(0, l.userData.t / l.userData.dur); } else l.intensity = 0;
-    }
-    for (let i = this.sprites.length - 1; i >= 0; i--) {
-      const s = this.sprites[i]; s.t += dt;
-      s.s.material.opacity = 1 - s.t / s.dur;
-      if (s.t >= s.dur) { this.scene.remove(s.s); s.s.material.dispose(); this.sprites.splice(i, 1); }
-    }
-    // tracers
-    let k = 0;
-    for (let i = this.tracers.length - 1; i >= 0; i--) {
-      const tr = this.tracers[i];
-      tr.t += dt;
-      const head = tr.t * tr.speed;
-      const tail = head - tr.len;
-      if (tail > tr.dist) { this.tracers.splice(i, 1); continue; }
-      const a = Math.max(0, tail), b = Math.min(tr.dist, head);
-      if (b <= a) continue;
-      const f = tr.from, d = tr.dir;
-      this.tPos.set([f.x + d.x * a, f.y + d.y * a, f.z + d.z * a, f.x + d.x * b, f.y + d.y * b, f.z + d.z * b], k * 6);
-      this.tCol.set([0, 0, 0, tr.color[0] * 3, tr.color[1] * 3, tr.color[2] * 3], k * 6);
-      k++;
-    }
-    this.tLines.geometry.setDrawRange(0, k * 2);
-    this.tLines.geometry.attributes.position.needsUpdate = true;
-    this.tLines.geometry.attributes.color.needsUpdate = true;
-    for (const c of this.casings) {
-      if (c.t > 4) { c.m.visible = false; continue; }
-      c.t += dt;
-      c.v.y -= 9.8 * dt;
-      c.m.position.addScaledVector(c.v, dt);
-      c.m.rotation.x += c.w.x * dt; c.m.rotation.z += c.w.z * dt;
-      const g = phys ? phys.groundAt(c.m.position.x, c.m.position.z, 0.01, c.m.position.y + 0.05, 0.1) : 0;
-      if (c.m.position.y < g + 0.01) {
-        c.m.position.y = g + 0.01;
-        if (c.v.y < -1 && !c.clinked) { c.clinked = true; this.audio?.sfx('impact_metal', { pos: c.m.position, volume: 0.12, pitch: 2.2 }); }
-        c.v.y = Math.abs(c.v.y) * 0.3; c.v.x *= 0.5; c.v.z *= 0.5; c.w.multiplyScalar(0.5);
-      }
-    }
+    this.phys = phys || this.phys; this.time = (this.time || 0) + dt; this.puffs.update(dt); this.marks.t += dt; this.bits.update(dt, phys); this.shards.update(dt, this);
+    if (this.warm > 0) { this.shards.warm(this.warm > 1); const e = this.eye, o = { x: e.x, y: e.y, z: e.z, a: 0, life: 0.05, s0: 0.1, s1: 0.1 }; if (--this.warm) { for (const kind of [PUFF, BOOM, FLASH, DOT, STREAK]) this.puffs.emit({ ...o, kind }); this.marks.clear(); this.marks.add({ ...o, nx: 0, ny: 1, nz: 0, kind: 'pool', size: 0.1, wet: 1, warm: true }); } else this.marks.clear(); }   // a few invisible ones: shaders are built now, not at the first shot
+    // explosions (fire): the white crack of the charge, then the glow of what burns
+    const U = this.puffs.U; this.lights.forEach((l, i) => { const u = l.userData; if (u.t > 0) { u.t -= dt; const q = Math.max(0, u.t / u.dur); l.intensity = u.peak * (u.fire ? 0.76 * Math.exp((u.t - u.dur) / 0.028) + 0.24 * q * q : q * q); if (u.fire) l.color.setRGB(1, 0.34 + 0.4 * q * q, 0.10 + 0.36 * q * q); } else { l.intensity = 0; u.fire = false; } U.uLp.value[i].copy(l.position); U.uLc.value[i].copy(l.color).multiplyScalar(Math.min(9, l.intensity * 0.26)); });
+    for (let i = this.trails.length - 1; i >= 0; i--) { const t = this.trails[i], b = t.b; t.t += dt; t.acc += dt * 34; if (t.t > 0.8 || b.rest || b.gone) { this.trails.splice(i, 1); continue; } while (t.acc > 1) { t.acc -= 1; this.puffs.emit({ kind: PUFF, f0: pickRow(WISPY, RAGGED), f1: rand(0, 16), rot: rand(0, TAU), rotV: rand(-1, 1), x: b.x, y: b.y, z: b.z, vx: b.vx * 0.12, vy: b.vy * 0.12, vz: b.vz * 0.12, r: 0.24, g: 0.22, b: 0.19, a: 0.42 * (1 - t.t), life: rand(0.6, 1.3), s0: 0.10, s1: rand(0.35, 0.6), drag: 2, wind: 0.4, soft: 0.15, fin: 0.02, fout: 0.2 }); } }
+    for (let i = this.columns.length - 1; i >= 0; i--) { const c = this.columns[i]; if (!c.on) { for (const p of c.fl || []) p.dead = true; this.columns.splice(i, 1); continue; }
+      if (c.fl && c.rate > 0) { const near = Math.hypot(c.x - this.eye.x, c.z - this.eye.z) < 45; c.fl.forEach((p, j) => { const u = (j ? 5 : 1) * rand(0.6, 1.25); p.er = c.flare[0] * u; p.eg = c.flare[1] * u; p.eb = c.flare[2] * u; }); if (near && Math.random() < dt * 26) { this.frame(_n.set(0, 1, 0)); this.cone(_n, 0.7); this.spark(c, _d, rand(1.2, 4.2), { k: rand(0.3, 0.8), g: 4, b: 1.4, life: rand(0.2, 0.55), s: 0.006, gy: c.y }); } } else if (c.fl) for (const p of c.fl) p.er = p.eg = p.eb = 0;
+      if (c.jet && c.rate > 0) { c.jac += dt * 15; while (c.jac > 1) { c.jac -= 1; const g = rand(0.9, 1.1), G = c.glow; this.puffs.emit({ kind: PUFF, f0: pickRow(RAGGED, CLOUD, WISPY), f1: rand(0, 16), fps: 14, rot: rand(0, TAU), rotV: rand(-1, 1), x: c.x, y: c.y, z: c.z, vx: rand(-0.35, 0.35), vy: c.rise * rand(1.1, 1.7), vz: rand(-0.35, 0.35), r: c.col[0] * g, g: c.col[1] * g, b: c.col[2] * g, a: c.a * 0.9, er: G ? G[0] * 1.3 : 0, eg: G ? G[1] * 1.3 : 0, eb: G ? G[2] * 1.3 : 0, eFade: G ? 0.6 : 0, life: rand(0.9, 1.5), s0: c.s0 * 0.35, s1: c.s0 * rand(2, 3), ease: 1.6, drag: 0.5, wind: c.wind, soft: 0.2, near: 0.8, fin: 0.02, fout: 0.3 }); } }
+      c.acc += dt * c.rate; while (c.acc > 1) { c.acc -= 1; const g = rand(0.9, 1.1), G = c.glow; this.puffs.emit({ kind: PUFF, f0: pickRow(CLOUD, CLOUD, RAGGED), f1: rand(0, 16), fps: 8, rot: rand(0, TAU), rotV: rand(-0.3, 0.3), x: c.x + rand(-c.spread, c.spread), y: c.y, z: c.z + rand(-c.spread, c.spread), vx: rand(-0.25, 0.25), vy: c.rise * rand(0.8, 1.2), vz: rand(-0.25, 0.25), r: c.col[0] * g, g: c.col[1] * g, b: c.col[2] * g, a: c.a, er: G ? G[0] : 0, eg: G ? G[1] : 0, eb: G ? G[2] : 0, eFade: G ? 0.7 : 0, life: c.life * rand(0.8, 1.2), s0: c.s0, s1: c.s1 * rand(0.85, 1.15), ease: 1.3, drag: 0.12, wind: c.wind, soft: 0.6, near: 1.2, fin: 0.05, fout: 0.35 }); } }
   }
 }

@@ -17,7 +17,7 @@ import { captureLoadout } from './loadouts.js';
 import { Physics, NavGrid } from './physics.js';
 import { World, HALF } from './world.js';
 import { mapMeta } from './maps/index.js';
-import { Effects } from './effects.js';
+import { Effects, hitPower } from './effects.js';
 import { ViewModel } from './weapons.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
@@ -700,7 +700,7 @@ class Game {
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
-      this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx);
+      this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx, hitPower(ITEMS[ammoId]?.caliber));
     }
     if (withFx && (ITEMS[ammoId]?.tracer || Math.random() < (shooter === P ? 0.3 : 0.5))) this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB);
     // near-miss on player & bots (suppression, alerting)
@@ -959,6 +959,7 @@ class Game {
     }
     this.weather?.update(dt);
     this.world.update(dt, this.time, this.camera.position);
+    if (this.state === 'raid') this.effects.barrelSmoke(dt, this);
     this.effects.update(dt * (this.slowMo || 1), this.phys);
     this.grade.uniforms.uTime.value = this.time % 100;
     this.gfx?.update(dt);   // sun shadow fit, AO / DOF toggles (src/postfx.js)

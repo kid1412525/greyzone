@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ITEMS, LOOT_TABLES } from './items.js';
 import { terrainH } from './terrain.js';
-import { clamp, lerp, damp, rand, glowTexture } from './utils.js';
+import { clamp, lerp, damp, rand, glowTexture, haloTexture } from './utils.js';
 
 // ------------------------------------------------------------------ presets
 export const TIMES = {
@@ -60,6 +60,8 @@ const W = {
   fog: { sun: 0.45, hemi: 0.95, dens: 1, exp: 1, vis: 0.55, stars: 0 },
 };
 
+const WIND = { clear: 0.9, overcast: 0.8, rain: 2.1, fog: 0.25 };   // m/s
+
 const ICON = {
   day: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></g></svg>',
   dusk: '<svg viewBox="0 0 16 16"><path d="M3.5 11a4.5 4.5 0 0 1 9 0z" fill="currentColor"/><path d="M1 13h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><g stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 2.5v2M2.8 5.2l1.3 1.3M13.2 5.2l-1.3 1.3"/></g></svg>',
@@ -89,39 +91,26 @@ export function resolveOpts(o = {}) {
 try { const mi = LOOT_TABLES.military?.items; if (ITEMS.hm_nv2 && mi && !mi.some((e) => e[0] === 'hm_nv2')) mi.push(['hm_nv2', 1]); } catch (e) { /* */ }
 
 // ------------------------------------------------------------------ shaders
+// Image intensifier: green phosphor, gain that follows the brightness of the whole picture (as the tube's own supply does), round
+// halos of fixed size around lamps and muzzle flashes, sparkling noise in the dark, the edge of the eyepiece.
 const NVGShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uOn: { value: 0 }, uGain: { value: 1.6 }, uAspect: { value: 1.7 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uOn: { value: 0 }, uGain: { value: 1.6 }, uAspect: { value: 1.7 }, uPx: { value: new THREE.Vector2(1 / 1280, 1 / 720) } },
+  vertexShader: `uniform sampler2D tDiffuse; varying vec2 vUv; varying float vAvg;
+    void main(){ vUv = uv; float s = 0.0; for (int i = 0; i < 9; i++) for (int j = 0; j < 7; j++) { vec3 c = texture2D(tDiffuse, vec2(0.12 + 0.095 * float(i), 0.10 + 0.13 * float(j))).rgb; s += min(0.55, dot(c * c, vec3(0.30, 0.59, 0.11))); } vAvg = s / 63.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float uTime, uOn, uGain, uAspect; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    uniform sampler2D tDiffuse; uniform float uTime, uOn, uGain, uAspect; uniform vec2 uPx; varying vec2 vUv; varying float vAvg;
+    float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float L(vec2 u){ vec3 c = texture2D(tDiffuse, u).rgb; return dot(c * c, vec3(0.30, 0.59, 0.11)); }
     void main(){
-      vec3 src = texture2D(tDiffuse, vUv).rgb;
-      // slight blur = image-intensifier softness
-      vec2 px = vec2(1.0/900.0, 1.0/520.0);
-      vec3 b = (texture2D(tDiffuse, vUv+px).rgb + texture2D(tDiffuse, vUv-px).rgb + texture2D(tDiffuse, vUv+vec2(px.x,-px.y)).rgb + texture2D(tDiffuse, vUv+vec2(-px.x,px.y)).rgb) * 0.25;
-      vec3 c = src + (src - b) * 0.6;   // unsharp mask: figures / edges pop out of the green haze
-      float l = dot(c, vec3(0.30, 0.59, 0.11));
-      // intensifier blooming: bright sources (lamps, flashlights, muzzle flashes) smear into a wide halo
-      float halo = 0.0;
-      for (int i = 0; i < 12; i++) {
-        float a = float(i) * 0.5236, r = mod(float(i), 2.0) < 0.5 ? 9.0 : 22.0;
-        vec3 hs = texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * px * r).rgb;
-        halo += max(dot(hs, vec3(0.30, 0.59, 0.11)) * uGain - 0.55, 0.0);
-      }
-      l += halo * 0.05;
-      l = 1.0 - exp(-l * uGain * 2.2);
-      float n = h(vUv * vec2(913.0, 517.0) + fract(uTime * 13.7)) - 0.5;
-      l += n * 0.08 * (1.15 - l);
-      l *= 0.93 + 0.07 * sin(vUv.y * 720.0 + uTime * 40.0);
-      l *= 0.97 + 0.03 * sin(uTime * 61.0);
-      vec3 g = vec3(0.16, 1.0, 0.32) * l + vec3(0.02, 0.05, 0.02);
-      g = mix(g, vec3(0.85, 1.0, 0.85), smoothstep(0.82, 1.0, l) * 0.5);
-      // tube vignette
-      vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
-      float r = length(q);
-      g *= smoothstep(0.86, 0.46, r);
-      gl_FragColor = vec4(mix(src, g, uOn), 1.0);
+      vec3 src = texture2D(tDiffuse, vUv).rgb; vec2 f = gl_FragCoord.xy, px = uPx * max(1.0, 1.0 / (720.0 * uPx.y));
+      // the tube resolves a little less than the eye
+      float l = L(vUv) * 0.46 + (L(vUv + px * vec2(0.9, 0.5)) + L(vUv + px * vec2(-0.5, 0.9)) + L(vUv + px * vec2(-0.9, -0.5)) + L(vUv + px * vec2(0.5, -0.9))) * 0.135;
+      float halo = 0.0, rot = h(f + fract(uTime) * 61.0) * 6.283; for (int i = 0; i < 22; i++) { float a = float(i) * 2.39996 + rot, r = sqrt((float(i) + 0.5) / 22.0) * 21.0; halo += clamp(L(vUv + vec2(cos(a), sin(a)) * px * r) - 0.36, 0.0, 0.5); }
+      float g = clamp(0.045 / (0.014 + vAvg), 0.3, 2.4); l = log(1.0 + (l * g + halo / 22.0 * 0.12) * uGain) / log(1.0 + uGain); l = min(l, 1.0); l *= 0.80 + 0.20 * l * l * l * l; l = mix(l, smoothstep(0.0, 1.0, l), 0.35);      // wide range squeezed into the phosphor's; only lamps reach its limit, lit smoke and walls keep their relief
+      float n = h(f * 0.71 + fract(uTime * 7.13) * 917.0) + h(f * 0.37 + fract(uTime * 5.31) * 613.0) - 1.0; l += n * (0.035 + 0.075 * sqrt(max(l, 0.0))) * (1.1 - l); l += step(0.99955, h(floor(f * 0.5) + fract(uTime * 3.7) * 377.0)) * 0.35;
+      l = clamp(l, 0.0, 1.0); vec3 c = mix(vec3(0.004, 0.016, 0.006), vec3(0.13, 0.56, 0.17), smoothstep(0.0, 0.52, l)); c = mix(c, vec3(0.52, 1.0, 0.50), smoothstep(0.42, 0.92, l)); c = mix(c, vec3(0.86, 1.0, 0.84), smoothstep(0.88, 1.0, l) * 0.8);
+      float r = length((vUv - 0.5) * vec2(uAspect, 1.0)); c *= smoothstep(0.835, 0.775, r) * (1.0 - 0.42 * r * r); c += vec3(0.02, 0.07, 0.025) * smoothstep(0.03, 0.0, abs(r - 0.80)) * 0.35;
+      gl_FragColor = vec4(mix(src, c, uOn), 1.0);
     }`,
 };
 
@@ -152,7 +141,7 @@ const SPLASH_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vK
     float ring = smoothstep(0.5, 0.38, r) * smoothstep(0.18, 0.34, r);
     float a = (ring * 0.8 + smoothstep(0.5, 0.2, r) * 0.35) * (1.0 - vK) * uOpacity; if (a < 0.01) discard; gl_FragColor = vec4(uColor, a); }`;
 
-const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _air = new THREE.Color();
+const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _air = new THREE.Color(), _amb = new THREE.Color(), _sunC = new THREE.Color(), _sunD = new THREE.Vector3(), _zero = new THREE.Vector3();
 // environment (HDRI) intensity per map — the old town's narrow streets and the facility's snow glare differ
 const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8 };
 const col = (h) => new THREE.Color(h);
@@ -376,7 +365,7 @@ export class Weather {
     const headMat = new THREE.MeshStandardMaterial({ color: '#222', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0, roughness: 0.4 });
     this.lampHeadMat = headMat;
     const poleGeo = new THREE.CylinderGeometry(0.07, 0.1, 5.2, 6), armGeo = new THREE.BoxGeometry(0.08, 0.08, 1.1), headGeo = new THREE.BoxGeometry(0.42, 0.14, 0.6);
-    const glowMat = new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#ffcf90').multiplyScalar(3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    const glowMat = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ffcf90').multiplyScalar(3.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
     this.lampGlowMat = glowMat;
     for (const s of spots) {
       const y = terrainH(s.x, s.z);
@@ -387,7 +376,7 @@ export class Weather {
       const pole = new THREE.Mesh(poleGeo, poleMat); pole.position.y = 2.6; pole.castShadow = true;
       const arm = new THREE.Mesh(armGeo, poleMat); arm.position.set(0, 5.1, 0.5);
       const head = new THREE.Mesh(headGeo, headMat); head.position.set(0, 5.0, 1.0);
-      const glow = new THREE.Sprite(glowMat); glow.position.set(0, 4.85, 1.0); glow.scale.setScalar(2.2);
+      const glow = new THREE.Sprite(glowMat); glow.position.set(0, 4.85, 1.0); glow.scale.setScalar(3.6);
       g.add(pole, arm, head, glow);
       scene.add(g); this._decor.push(g);
       try { world.phys?.addBox(s.x - 0.12, y, s.z - 0.12, s.x + 0.12, y + 5.2, s.z + 0.12, 'metal'); } catch (e) { /* */ }
@@ -531,6 +520,10 @@ export class Weather {
     const r = f(hemi.color.r, sun.color.r, 1.27), g = f(hemi.color.g, sun.color.g, 1.2), b = f(hemi.color.b, sun.color.b, 1.12), m = (r + g + b) / 3;
     const o = (v) => Math.min(1.15, Math.max(0.02, (0.5 * v + 0.5 * m) ** 1.35));   // half the tint, a little darker than linear: night smoke stays a dim shape
     fx.setLight(_air.setRGB(o(r), o(g), o(b)));
+    // battle effects (src/fx): what a white surface would send back from the sky and from the sun
+    const sc = this.game.scene, env = sc.environment ? 0.55 * (sc.environmentIntensity ?? 1) : 0, L = fx.lampAt?.(sc, this.game.camera.position), hi = hemi.intensity / Math.PI, gc = hemi.groundColor || hemi.color, si = (sun.intensity / Math.PI) * (1 - this.indoorK * 0.94), am = (a, c) => (a * 0.65 + c * 0.35) * hi + env;
+    const wx = this.opts?.weather, T0 = performance.now() * 0.001, gale = this.game.mapEvents?.blizzard?.k || 0, wd = (WIND[wx] ?? 0.8) * (1 + 0.3 * Math.sin(T0 * 0.37) + 0.18 * Math.sin(T0 * 1.31 + 1)) * (1 - this.indoorK * 0.94) * (this.game.world?.airless ? 0 : 1) + gale * 6; fx.rain = !!this.cur?.rain; fx.setWind(wd * 0.94, wd * 0.34); fx.world = this.game.world; fx.airless = fx.world?.airless || null;   // smoke drifts with the weather
+    fx.setAir?.(_amb.setRGB(am(hemi.color.r, gc.r) + (L?.r || 0), am(hemi.color.g, gc.g) + (L?.g || 0), am(hemi.color.b, gc.b) + (L?.b || 0)), _sunC.copy(sun.color).multiplyScalar(si), _sunD.copy(sun.position).sub(sun.target?.position || _zero).normalize());
   }
 
   // -------------------------------------------------------------- lightning
@@ -564,7 +557,7 @@ export class Weather {
     this.nvgPass = new ShaderPass(NVGShader);
     this.nvgPass.enabled = false;
     // IR illuminator: lights the area in front of the goggles while NVG is on (always in the scene, intensity 0 when off → no shader recompiles)
-    this.irLight = new THREE.PointLight('#ffffff', 0, 22, 2);
+    this.irLight = new THREE.PointLight('#ffffff', 0, 30, 1.25);
     this.irLight.castShadow = false;
     g.scene.add(this.irLight);
     const comp = g.composer;
@@ -598,12 +591,13 @@ export class Weather {
     if (this.nvgFlick > 0) this.nvgFlick -= dt;
     // intensifier gain: strong in the dark, low by day (washes out)
     const P = this.cur;
-    const base = this.isNight ? 3.0 : this.opts.time === 'dusk' ? 1.5 : 0.75;
+    const base = this.isNight ? 1900 : this.opts.time === 'dusk' ? 420 : 110;      // gain of the tube (NVGShader)
+    if (g.composer) u.uPx.value.set(1 / g.composer.renderTarget1.width, 1 / g.composer.renderTarget1.height);
     if (this.irLight) {   // IR illuminator rides just above the camera
       this.irLight.position.copy(g.camera.position); this.irLight.position.y += 0.15;
-      this.irLight.intensity = (this.isNight ? 3 : this.opts.time === 'dusk' ? 1.2 : 0) * this.nvgK;
+      this.irLight.intensity = (this.isNight ? 1.5 : this.opts.time === 'dusk' ? 0.7 : 0) * this.nvgK;
     }
-    u.uGain.value = base * (this.nvgFlick > 0 ? 2.5 : 1);
+    u.uGain.value = base * (this.nvgFlick > 0 ? 8 : 1);
     // amplify the scene before tone mapping for a cleaner image
     const amp = this.isNight ? 3.2 : this.opts.time === 'dusk' ? 1.6 : 1;
     g.renderer.toneMappingExposure = P.exposure * lerp(1, amp, this.nvgK);
