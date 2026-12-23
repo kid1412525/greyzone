@@ -3,7 +3,7 @@
 //
 // Owns:
 //   - the in-raid EffectComposer chain (buildComposer) :
-//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → battle effects (fx/puffs.js) → world DOF
+//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → wet floors (fx/wet.js) → battle effects (fx/puffs.js) → world DOF
 //       → viewmodel RenderPass → bloom → OutputPass → grade → [NVG (weather.js)] → FXAA | SMAA
 //     AO and DOF only ever see the world: the viewmodel is drawn after them with a cleared depth.
 //   - graphics presets + per-option overrides (settings.js prefs gfxAO / gfxShadow / gfxDOF / gfxGrain)
@@ -25,14 +25,15 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { AOPass } from './fx/ao.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { prefs } from './settings.js';
 import { FXPass } from './fx/puffs.js';
+import { WetPass } from './fx/wet.js';
 
 // ------------------------------------------------------------------ presets
-// ao: 0 off / 1 half-res (8 samples) / 2 full-res (16 samples)
+// ao: 0 off / 1 short steps / 2 long steps (both at half size, src/fx/ao.js)
 // shadow: off | low | medium | high ; aa: fxaa | smaa
 export const GFX_PRESETS = {
   low: { ao: 0, shadow: 'low', dof: false, grain: true, aa: 'fxaa' },
@@ -82,7 +83,7 @@ export const GradeShader = {
       vec2 q = c * vec2(uAspect, 1.0);
       float d = length(q) / length(vec2(uAspect, 1.0) * 0.5);     // 0 centre .. 1 corner
       // chromatic aberration: only towards the edges (and stronger when hurt)
-      float ca = (0.0022 * uCA * smoothstep(0.35, 1.0, d) + 0.004 * uHurt * d) ;
+      float ca = (0.0013 * uCA * smoothstep(0.35, 1.0, d) + 0.004 * uHurt * d) ;
       vec3 col;
       col.r = texture2D(tDiffuse, vUv - c * ca).r;
       col.g = texture2D(tDiffuse, vUv).g;
@@ -127,70 +128,6 @@ class ViewRenderPass extends RenderPass {
     renderer.clearDepth();
     renderer.render(this.scene, this.camera);
     renderer.autoClear = ac;
-  }
-}
-
-const AOBlendShader = {
-  uniforms: { tDiffuse: { value: null }, intensity: { value: 1 }, tDepth: { value: null }, cameraNear: { value: 0.05 }, cameraFar: { value: 1200 }, uFade: { value: new THREE.Vector2(24, 70) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `
-    #include <packing>
-    uniform float intensity, cameraNear, cameraFar; uniform sampler2D tDiffuse; uniform highp sampler2D tDepth; uniform vec2 uFade; varying vec2 vUv;
-    void main(){
-      float ao = texture2D(tDiffuse, vUv).r;
-      float z = -perspectiveDepthToViewZ(texture2D(tDepth, vUv).r, cameraNear, cameraFar);
-      float k = intensity * (1.0 - smoothstep(uFade.x, uFade.y, z));   // fade out where fog takes over
-      ao = mix(1.0, ao, k);
-      gl_FragColor = vec4(vec3(ao), 1.0);
-    }`,
-};
-
-/** GTAO on the world depth only (normals reconstructed from depth, no extra scene render). */
-class WorldAOPass extends GTAOPass {
-  constructor(scene, camera, w, h, worldPass, depthTexture) {
-    super(scene, camera, w, h, { depthTexture });
-    this.worldPass = worldPass;
-    this.res = 1;
-    this.fullW = w; this.fullH = h;
-    const m = this.blendMaterial;
-    this.blendMaterial = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.clone(AOBlendShader.uniforms), vertexShader: AOBlendShader.vertexShader, fragmentShader: AOBlendShader.fragmentShader,
-      transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
-      blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation,
-      blendSrcAlpha: THREE.DstAlphaFactor, blendDstAlpha: THREE.ZeroFactor, blendEquationAlpha: THREE.AddEquation,
-    });
-    m.dispose();
-    this.copyQuad = new FullScreenQuad(new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tDiffuse, vUv); }',
-    }));
-  }
-  setResolution(res) { if (res !== this.res) { this.res = res; this.setSize(this.fullW, this.fullH); } }
-  setSize(w, h) {
-    this.fullW = w; this.fullH = h;
-    super.setSize(Math.max(1, Math.round(w * this.res)), Math.max(1, Math.round(h * this.res)));
-  }
-  useDepth(dt) {
-    if (this.depthTexture === dt) return;
-    this.depthTexture = dt;
-    this.gtaoMaterial.uniforms.tDepth.value = dt;
-    this.pdMaterial.uniforms.tDepth.value = dt;
-    this.depthRenderMaterial.uniforms.tDepth.value = dt;
-  }
-  render(renderer, writeBuffer, readBuffer, dt, mask) {
-    const tgt = this.worldPass.target;
-    // no world depth, or writing into the target that owns it (feedback loop) → pass through
-    if (!tgt || !tgt.depthTexture || writeBuffer === tgt) {
-      this.copyQuad.material.uniforms.tDiffuse.value = readBuffer.texture;
-      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-      this.copyQuad.render(renderer);
-      return;
-    }
-    this.useDepth(tgt.depthTexture);
-    const u = this.blendMaterial.uniforms;
-    u.tDepth.value = tgt.depthTexture; u.cameraNear.value = this.camera.near; u.cameraFar.value = this.camera.far;
-    super.render(renderer, writeBuffer, readBuffer, dt, mask);
   }
 }
 
@@ -281,7 +218,7 @@ class WorldDOFPass extends Pass {
 // ------------------------------------------------------------------ composer
 /**
  * Build the in-raid composer. Sets game.composer / bloom / grade / viewPass (names other modules use)
- * plus game.post = { world, ao, dof, view, bloom, output, grade, fxaa, smaa }.
+ * plus game.post = { world, ao, wet, fx, dof, view, bloom, output, grade, fxaa, smaa }.
  */
 export function buildComposer(game) {
   const r = game.renderer;
@@ -294,14 +231,11 @@ export function buildComposer(game) {
   }
   const world = new WorldRenderPass(game.scene, game.camera);
   comp.addPass(world);
-  const sz = r.getDrawingBufferSize(new THREE.Vector2());
-  const ao = new WorldAOPass(game.scene, game.camera, sz.x, sz.y, world, comp.renderTarget2.depthTexture);
-  ao.output = GTAOPass.OUTPUT.Default;
-  ao.blendIntensity = 0.72;
-  ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.6, thickness: 1.2, scale: 1.0, distanceFallOff: 1.0, samples: 16 });
-  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  const ao = new AOPass(game.camera, world);   // shade in creases and corners (src/fx/ao.js)
   ao.enabled = false;
   comp.addPass(ao);
+  const wet = new WetPass(game, world);   // what wet floors mirror (src/fx/wet.js)
+  comp.addPass(wet);
   const fx = new FXPass(game, world);   // smoke, fire, sparks, marks (src/fx/puffs.js)
   comp.addPass(fx);
   const dof = new WorldDOFPass(world);
@@ -314,7 +248,7 @@ export function buildComposer(game) {
   const hp = bloom.materialHighPassFilter;
   hp.fragmentShader = hp.fragmentShader.replace(
     'gl_FragColor = mix( outputColor, texel, alpha );',
-    'vec4 cl = mix( outputColor, texel, alpha ); float m = max(max(cl.r, cl.g), cl.b); gl_FragColor = vec4(cl.rgb * min(1.0, 5.0 / max(m, 1e-4)), cl.a);');
+    'vec4 cl = mix( outputColor, texel, alpha ); float m = max(max(cl.r, cl.g), cl.b); gl_FragColor = vec4(cl.rgb * min(1.0, 5.0 / max(m, 1e-4)), cl.a); if (any(equal(floatBitsToUint(cl) & uvec4(0x7f800000u), uvec4(0x7f800000u)))) gl_FragColor = vec4(0.0);');   // (a single NaN or Inf would spread over the whole picture)
   hp.needsUpdate = true;
   bloom.enabled = !!game.quality?.bloom;
   comp.addPass(bloom);
@@ -331,7 +265,7 @@ export function buildComposer(game) {
   game.bloom = bloom;
   game.grade = grade;
   game.viewPass = vp;
-  game.post = { world, ao, fx, dof, view: vp, bloom, output, grade, fxaa, smaa };
+  game.post = { world, ao, wet, fx, dof, view: vp, bloom, output, grade, fxaa, smaa };
   return comp;
 }
 
@@ -424,15 +358,12 @@ export class Gfx {
     menuDofOn = cfg.dof;
     if (P) {
       P.ao.enabled = cfg.ao > 0;
-      if (cfg.ao) {
-        P.ao.setResolution(cfg.ao === 2 ? 1 : 0.5);
-        P.ao.updateGtaoMaterial({ samples: cfg.ao === 2 ? 16 : 8 });
-        P.ao.updatePdMaterial({ samples: cfg.ao === 2 ? 12 : 8 });
-      }
+      P.ao.setLevel(cfg.ao);
       P.fxaa.enabled = cfg.aa !== 'smaa';
       P.smaa.enabled = cfg.aa === 'smaa';
       if (!cfg.dof) P.dof.enabled = false;
-      P.fx.half = g.settings?.quality !== 'high'; if (g.effects) g.effects.low = g.settings?.quality === 'low' || !!touchMode;
+      P.wet.setLevel(touchMode || g.settings?.quality === 'low' ? 1 : g.settings?.quality === 'high' ? 3 : 2);
+      P.fx.half = g.settings?.quality !== 'high'; P.fx.haze.on = g.settings?.quality !== 'low' && !touchMode; if (g.effects) g.effects.low = g.settings?.quality === 'low' || !!touchMode;
       const u = P.grade.uniforms;
       u.uGrain.value = cfg.grain ? 0.03 : 0;
     }
@@ -491,7 +422,7 @@ export class Gfx {
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
-    P.ao.enabled = this.cfg.ao > 0 && !thermal; if (g.effects) g.effects.hot = thermal;
+    P.ao.enabled = this.cfg.ao > 0 && !thermal; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;
@@ -521,7 +452,7 @@ export class Gfx {
 
   /** Enabled composer passes (for the report / debug). */
   describe() {
-    const names = new Map([['world', 'RenderPass(world)'], ['ao', 'GTAO'], ['dof', 'WorldDOF'], ['view', 'RenderPass(viewmodel)'], ['bloom', 'UnrealBloom'], ['output', 'OutputPass'], ['grade', 'Grade'], ['fxaa', 'FXAA'], ['smaa', 'SMAA']]);
+    const names = new Map([['world', 'RenderPass(world)'], ['ao', 'AO'], ['wet', 'Wet'], ['fx', 'FX'], ['dof', 'WorldDOF'], ['view', 'RenderPass(viewmodel)'], ['bloom', 'UnrealBloom'], ['output', 'OutputPass'], ['grade', 'Grade'], ['fxaa', 'FXAA'], ['smaa', 'SMAA']]);
     const P = this.game.post, rev = new Map(Object.entries(P).map(([k, v]) => [v, k]));
     return this.game.composer.passes.map((p) => {
       const k = rev.get(p);

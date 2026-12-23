@@ -11,9 +11,10 @@
 import * as THREE from 'three';
 import { canvasTexture, clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
+import { hullShell } from './space-hull.js';
 import { TILE, ZONES } from './space-mat.js';
 
-const PI = Math.PI, RAW = new Set(['glow', 'glowE', 'beacon', 'blink', 'pulse', 'd:lamp', 'algae']);   // self-lit: no baked light, no shadows
+const PI = Math.PI, RAW = new Set(['glow', 'glowE', 'beacon', 'blink', 'pulse', 'd:lamp', 'algae', 'pool']);   // self-lit: no baked light, no shadows
 export const GO = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
 const EN = '"Helvetica Neue","Bahnschrift","Arial Narrow",Arial,sans-serif';
 const _c = new THREE.Color();
@@ -25,11 +26,13 @@ const WHITE = [1, 1, 1];
 
 /** Growing typed arrays: position, normal (i8), uv, colour (linear), zone, optional slide, index. */
 class Geo {
-  constructor(mat) { this.mat = mat; this.n = 0; this.m = 0; this.cap = 2048; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.U = new Float32Array(this.cap * 2); this.C = new Float32Array(this.cap * 3); this.Z = new Uint8Array(this.cap); this.S = null; this.I = new Uint32Array(4096); }
-  grow() { this.cap *= 2; for (const [k, s] of [['P', 3], ['N', 4], ['U', 2], ['C', 3], ['Z', 1], ['S', 4]]) { if (!this[k]) continue; const a = new this[k].constructor(this.cap * s); a.set(this[k]); this[k] = a; } }
+  constructor(mat) { this.mat = mat; this.n = 0; this.m = 0; this.cap = 2048; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.U = new Float32Array(this.cap * 2); this.C = new Float32Array(this.cap * 3); this.Z = new Uint8Array(this.cap); this.Q = new Uint8Array(this.cap); this.S = null; this.I = new Uint32Array(4096); }
+  grow() { this.cap *= 2; for (const [k, s] of [['P', 3], ['N', 4], ['U', 2], ['C', 3], ['Z', 1], ['Q', 1], ['S', 4]]) { if (!this[k]) continue; const a = new this[k].constructor(this.cap * s); a.set(this[k]); this[k] = a; } }
   idx(a, b, c) { if (this.m + 3 > this.I.length) { const q = new Uint32Array(this.I.length * 2); q.set(this.I); this.I = q; } this.I[this.m++] = a; this.I[this.m++] = b; this.I[this.m++] = c; }
 }
 
+/** Regions with a layer of fine parts (K.fine = 1: bolts, cables, drawn within 24 m · 2: things behind windows, within 46 m). */
+const FINE = /^(x?hangar|veh|land|shuttle|xhab|xops|xsci|xlock)/;
 export class SpaceKit {
   constructor(w, M) {
     this.w = w; this.M = M; this.geos = new Map(); this.reg = 'x'; this.zone = 0; this.T = null; this.stack = [];
@@ -43,17 +46,19 @@ export class SpaceKit {
   use(id) { this.zone = this.zones.findIndex((z) => z.id === id); if (this.zone < 0) { console.warn('[space] zone?', id); this.zone = 0; } return this; }
   out() { this.zone = 0; return this; }
   region(r) { this.reg = r; return this; }
+  /** Build fn(far) twice under its own region: in detail (seen within 46 m) and coarse (beyond that, without collision, lamps, signs, fine parts). */
+  lod(reg, fn) { const r = this.reg; this.reg = reg; if (this.low) { fn(false); this.reg = r; return this; } this.tag = 'n'; fn(false); this.tag = 'l'; this.mute = this.low = true; fn(true); this.tag = null; this.mute = this.low = false; this.reg = r; return this; }
   /** Run fn with everything placed at (x, y, z), turned by yaw (and optionally pitch / roll). */
   at(x, y, z, yaw, fn, pitch = 0, roll = 0) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ')), new THREE.Vector3(1, 1, 1));
     this.stack.push(this.T); this.T = this.T ? this.T.clone().multiply(m) : m; fn(this); this.T = this.stack.pop(); return this;
   }
-  _g(mat) { if (this.slide && !mat.startsWith('d:')) mat = 'd:' + mat; const k = mat + '|' + (this.slide ? 'parts' : this.reg); let g = this.geos.get(k); if (!g) { g = new Geo(mat); this.geos.set(k, g); } return g; }
+  _g(mat) { if (this.slide && !mat.startsWith('d:')) mat = 'd:' + mat; if (this.tag === 'l' && this.fine) return new Geo(mat); const k = mat + '|' + (this.slide ? 'parts' : this.tag === 'l' ? this.reg + '|l' : this.fine && FINE.test(this.reg) ? this.reg + '|' + this.fine : this.tag ? this.reg + '|n' : this.reg); let g = this.geos.get(k); if (!g) { g = new Geo(mat); this.geos.set(k, g); } return g; }
   _xf(p) { const e = this.T.elements; return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]; }
   _xn(n) { const e = this.T.elements; return [e[0] * n[0] + e[4] * n[1] + e[8] * n[2], e[1] * n[0] + e[5] * n[1] + e[9] * n[2], e[2] * n[0] + e[6] * n[1] + e[10] * n[2]]; }
   /** Append a vertex, returns its index. */
   _v(g, p, n, u, v, c) {
-    if (this.T) { p = this._xf(p); n = this._xn(n); } if (g.n === g.cap) g.grow(); const i = g.n++, a = i * 3, b = i * 4; g.P[a] = p[0]; g.P[a + 1] = p[1]; g.P[a + 2] = p[2]; g.N[b] = Math.round(n[0] * 127); g.N[b + 1] = Math.round(n[1] * 127); g.N[b + 2] = Math.round(n[2] * 127); g.U[i * 2] = u; g.U[i * 2 + 1] = v; g.C[a] = c[0]; g.C[a + 1] = c[1]; g.C[a + 2] = c[2]; g.Z[i] = this.zone;
+    if (this.T) { p = this._xf(p); n = this._xn(n); } if (g.n === g.cap) g.grow(); const i = g.n++, a = i * 3, b = i * 4; g.P[a] = p[0]; g.P[a + 1] = p[1]; g.P[a + 2] = p[2]; g.N[b] = Math.round(n[0] * 127); g.N[b + 1] = Math.round(n[1] * 127); g.N[b + 2] = Math.round(n[2] * 127); g.U[i * 2] = u; g.U[i * 2 + 1] = v; g.C[a] = c[0]; g.C[a + 1] = c[1]; g.C[a + 2] = c[2]; g.Z[i] = this.zone; g.Q[i] = this._sm ? 1 : 0;
     if (this.slide) { g.S ||= new Float32Array(g.cap * 4); g.S.set(this.slide, b); } return i;
   }
 
@@ -77,6 +82,7 @@ export class SpaceKit {
   }
   /** Box with chamfered edges (bev, m). skip: faces to leave out: n s e w t b. */
   box(mat, x0, y0, z0, x1, y1, z1, { bev = 0.02, col = WHITE, skip = '', step = 1.6 } = {}) {
+    if (mat === 'grate' && !skip) { if (Math.abs(y1 - y0) > 0.012) this.box('steel', x0, y0, z0, x1, y1, z1, { bev: 0, col, skip: 'tb', step }); skip = 'nsew'; }   // banding bar round the open field
     if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0];
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; if (this.low || Math.min(dx, dy, dz) < 0.022 || Math.max(dx, dy, dz) < 0.11) bev = 0; col = rgb(col); const b = Math.min(bev, (x1 - x0) * 0.49, (y1 - y0) * 0.49, (z1 - z0) * 0.49), F = (o, ex, ey) => this.face(mat, o, ex, ey, { col, step });
     const X0 = x0 + b, X1 = x1 - b, Y0 = y0 + b, Y1 = y1 - b, Z0 = z0 + b, Z1 = z1 - b, has = (f) => !skip.includes(f);
@@ -102,7 +108,7 @@ export class SpaceKit {
   cbox(mat, cx, y0, cz, w, h, d, o) { this.box(mat, cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2, o); }
   /** Surface of revolution. prof: [[r, t]…] along the axis from (x, y, z); smooth normals except at creases (> `crease` rad). a0..a1: sweep. */
   lathe(mat, prof, x, y, z, { seg = 16, axis = 'y', col = WHITE, a0 = 0, a1 = PI * 2, crease = 0.6, flip = false, uvs = null } = {}) {
-    col = rgb(col); const S = [], tl = TILE[mat] || 1; for (let i = 1; i < prof.length; i++) { const dr = prof[i][0] - prof[i - 1][0], dt = prof[i][1] - prof[i - 1][1], l = Math.hypot(dr, dt) || 1; S.push([dt / l, -dr / l, l]); }
+    if (this.low && seg > 8) seg = Math.max(8, Math.round(seg * (this.tag ? 0.42 : 0.6))); col = rgb(col); const S = [], tl = TILE[mat] || 1; for (let i = 1; i < prof.length; i++) { const dr = prof[i][0] - prof[i - 1][0], dt = prof[i][1] - prof[i - 1][1], l = Math.hypot(dr, dt) || 1; S.push([dt / l, -dr / l, l]); }
     const P = (r, t, a) => { const c = Math.cos(a) * r, s = Math.sin(a) * r; return axis === 'y' ? [x + c, y + t, z - s] : axis === 'x' ? [x + t, y + c, z + s] : [x + c, y + s, z + t]; }, N = (q, a) => { const c = Math.cos(a) * q[0], s = Math.sin(a) * q[0], k = flip ? -1 : 1; return axis === 'y' ? [c * k, q[1] * k, -s * k] : axis === 'x' ? [q[1] * k, c * k, s * k] : [c * k, s * k, q[1] * k]; };
     const R = Math.max(...prof.map((p) => p[0])); seg = this._seg(seg, R); let v0 = 0;
     for (let i = 0; i < S.length; i++) {
@@ -139,11 +145,12 @@ export class SpaceKit {
     for (let i = 0; i < 4; i++) { const [p, q] = S[i], [r, s] = S[(i + 1) % 4]; this.quad(mat, c(a, p, q), c(b, p, q), c(b, r, s), c(a, r, s), col); } this.quad(mat, c(a, -1, -1), c(a, 1, -1), c(a, 1, 1), c(a, -1, 1), col); this.quad(mat, c(b, -1, 1), c(b, 1, 1), c(b, 1, -1), c(b, -1, -1), col);
   }
   /** Extruded polygon (convex, points counter-clockwise in the x/y plane of the local frame), thickness along +z. */
-  prism(mat, poly, z0, z1, col = WHITE) { const n = poly.length; for (let i = 1; i < n - 1; i++) { this.tri(mat, [...poly[0], z1], [...poly[i], z1], [...poly[i + 1], z1], col); this.tri(mat, [...poly[0], z0], [...poly[i + 1], z0], [...poly[i], z0], col); } for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; this.quad(mat, [...a, z0], [...b, z0], [...b, z1], [...a, z1], col); } }
+  /** Convex polygon [[x, y]…] (counter-clockwise) extruded along z; axis 'x': polygon [[z, y]…] extruded along x from z0 to z1. */
+  prism(mat, poly, z0, z1, col = WHITE, axis = 'z') { if (axis === 'x') return this.at(0, 0, 0, -PI / 2, () => this.prism(mat, poly, -z1, -z0, col)); const n = poly.length; for (let i = 1; i < n - 1; i++) { this.tri(mat, [...poly[0], z1], [...poly[i], z1], [...poly[i + 1], z1], col); this.tri(mat, [...poly[0], z0], [...poly[i + 1], z0], [...poly[i], z0], col); } for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; this.quad(mat, [...a, z0], [...b, z0], [...b, z1], [...a, z1], col); } }
 
   // ---------------------------------------------------------------- stains
   /** Picture from the stain atlas (space-mat.js STAIN) on a floor: size w × l, turned by rot; or on a wall: o.wall = yaw of its normal. */
-  stain(id, x, y, z, w, l, rot = 0, o = {}) {
+  stain(id, x, y, z, w, l, rot = 0, o = {}) { if (this.mute) return this;
     const u0 = (id % 4) / 4, v0 = 1 - (Math.floor(id / 4) + 1) / 4, e = 0.003, uv = [[u0 + e, v0 + e], [u0 + 0.25 - e, v0 + e], [u0 + 0.25 - e, v0 + 0.25 - e], [u0 + e, v0 + 0.25 - e]], c = o.a === undefined ? 1 : o.a, col = [1, 1, 1];
     const f = () => { const n = Math.max(1, Math.ceil(Math.max(w, l) / 1.6)); void n; this.quad('stain', [-w / 2, -l / 2, 0], [w / 2, -l / 2, 0], [w / 2, l / 2, 0], [-w / 2, l / 2, 0], col, uv, [0, 0, 1]); }; void c;
     if (o.wall !== undefined) this.at(x, y, z, o.wall, () => this.at(0, 0, 0.006, 0, f, 0, rot)); else this.at(x, y + 0.017, z, rot, f, -PI / 2); return this;
@@ -151,19 +158,20 @@ export class SpaceKit {
 
   // ---------------------------------------------------------------- lamps
   /** Light source for the bake. dir: emission direction (null = all round), size: [w, l] for soft light. I ≈ brightness of a white wall 1 m away. */
-  lamp(x, y, z, I, col = '#fff4e4', o = {}) { let p = [x, y, z], d = o.dir || null; if (this.T) { p = this._xf(p); if (d) d = this._xn(d); } this.lamps.push({ p, I, c: rgb(col), d, zone: this.zone, em: !!o.em, r: o.r ?? 12, len: o.len || null }); }
+  lamp(x, y, z, I, col = '#fff4e4', o = {}) { if (this.mute) return; let p = [x, y, z], d = o.dir || null; if (this.T) { p = this._xf(p); if (d) d = this._xn(d); } const L = { p, I, c: rgb(col), d, zone: this.zone, em: !!o.em, r: o.r ?? 12, len: o.len || null }; this.lamps.push(L); if (o.day && !this.zone) this.lamps.push({ ...L, em: true, I: I * 1.6 }); }   // o.day: outdoor lamp that burns by day too
   /** Glowing slab (fixture). k: brightness multiplier. em: emergency (on when the zone has no power). on: independent of the grid. */
   glow(x0, y0, z0, x1, y1, z1, col, { k = 2.2, em = false, on = false, bev = 0 } = {}) { const c = rgb(col); this.box(on ? 'beacon' : em ? 'glowE' : 'glow', x0, y0, z0, x1, y1, z1, { bev, col: [c[0] * k, c[1] * k, c[2] * k], step: 99 }); }
 
   // ---------------------------------------------------------------- signs & screens
   /** Lettered plate. style: { bg, fg, sub, icon }. Placed at the local origin facing +z when inside at(); otherwise pass x, y, z, yaw. */
-  sign(text, x, y, z, yaw, w, h, { sub = '', bg = '#e9e7e0', fg = '#1a1c1f', accent = null, lit = 0, plain = false } = {}) {
+  sign(text, x, y, z, yaw, w, h, { sub = '', bg = '#e9e7e0', fg = '#1a1c1f', accent = null, lit = 0, plain = false } = {}) { if (this.mute) return this;
+    if (!(w > 0.01 && h > 0.01)) { (this.badSigns ||= []).push(text); return; }   // one empty plate would spoil the whole atlas
     const key = [text, sub, bg, fg, accent, plain, Math.round(w / h * 4)].join('|'); let i = this.signs.findIndex((s) => s.key === key); if (i < 0) { i = this.signs.length; this.signs.push({ key, text, sub, bg, fg, accent, plain, ar: w / h }); }
     const S = this.sg, c = Math.cos(yaw), s = Math.sin(yaw), P = (a, b) => [x + a * c, y + b, z - a * s], q = [P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2), P(-w / 2, h / 2)], n = [s, 0, c];
     for (const [k, u, v] of [[0, 0, 0], [1, 1, 0], [2, 1, 1], [0, 0, 0], [2, 1, 1], [3, 0, 1]]) { const p = this.T ? this._xf(q[k]) : q[k], nn = this.T ? this._xn(n) : n; S.p.push(...p); S.n.push(...nn); S.u.push(i + u * 0.5 + (v ? 0.25 : 0), v, i); S.z.push(this.zone); }
   }
   /** Screen from the atlas (id 0..15), facing yaw. */
-  screen(id, x, y, z, yaw, w, h, { tilt = 0, frame = 0.03, col = '#24272b' } = {}) {
+  screen(id, x, y, z, yaw, w, h, { tilt = 0, frame = 0.03, col = '#24272b' } = {}) { if (this.mute) return this;
     this.at(x, y, z, yaw, () => { if (frame) this.box('paint', -w / 2 - frame, -h / 2 - frame, -0.05, w / 2 + frame, h / 2 + frame, 0, { bev: 0.008, col }); const S = this.sc, q = [[-w / 2, -h / 2, 0.004], [w / 2, -h / 2, 0.004], [w / 2, h / 2, 0.004], [-w / 2, h / 2, 0.004]], u0 = (id % 4) / 4, v0 = 1 - (Math.floor(id / 4) + 1) / 4, e = 0.004;
       for (const [k, u, v] of [[0, e, e], [1, 0.25 - e, e], [2, 0.25 - e, 0.25 - e], [0, e, e], [2, 0.25 - e, 0.25 - e], [3, e, 0.25 - e]]) { S.p.push(...this._xf(q[k])); S.n.push(...this._xn([0, 0, 1])); S.u.push(u0 + u, v0 + v); S.z.push(this.zone); } }, tilt);
   }
@@ -187,8 +195,9 @@ export class SpaceKit {
       if (d.roof !== false) W.B(x0 - t, y0 + h, z0 - t, x1 + t, y0 + h + (d.roofT ?? 0.3), z1 + t, 'metal', { visible: false });
       for (const s of 'nsew') for (const o of ops[s] || []) if (o.kind === 'win') (W.windows ||= []).push(s === 'n' || s === 's' ? { axis: 'x', fixed: s === 'n' ? z0 - t / 2 : z1 + t / 2, a: o.at - o.w / 2, b: o.at + o.w / 2, y0: y0 + o.y, y1: y0 + o.y + o.h, zone: this.zone, side: s, ext: !o.inner } : { axis: 'z', fixed: s === 'w' ? x0 - t / 2 : x1 + t / 2, a: o.at - o.w / 2, b: o.at + o.w / 2, y0: y0 + o.y, y1: y0 + o.y + o.h, zone: this.zone, side: s, ext: !o.inner });
     }
+    const F = S.sec ? this.section(d, S, sides) : null;      // vaulted, tubular, flat or open roof: space-sect.js
     // walls
-    for (const s of 'nsew') {
+    if (!F) for (const s of 'nsew') {
       if ((d.noFace || '').includes(s)) continue; const D = sides[s], dirn = Math.sign(D.a1 - D.a0), L = Math.abs(D.a1 - D.a0), O = (ops[s] || []).map((o) => { const c = (o.at - D.a0) * dirn; return { ...o, u0: c - o.w / 2, u1: c + o.w / 2, y: o.y || 0, h: o.h || 2.4 }; }).sort((a, b) => a.u0 - b.u0), A = (u) => D.a0 + dirn * u;
       const panel = (u0, u1, yb, yt, mod) => { if (u1 - u0 < 0.02 || yt - yb < 0.02) return; const o = D.p(A(u0), y0 + yb), e = D.p(A(u1), y0 + yb), up = [0, yt - yb, 0], m = mod / 8, k = 0.002; const full = u1 - u0 > 0.9 ? 1 : (u1 - u0) / 1.2; const sh = 0.93 + R() * 0.1; this.face(S.wall, o, sub(e, o), up, { uv: S.wall === 'wall' ? [m + k, yb / hv, m + full / 8 - k, yt / hv] : null, col: [S.tint[0] * sh, S.tint[1] * sh, S.tint[2] * sh], step: S.step }); };
       const run = (u0, u1) => { const l = u1 - u0; if (l < 0.02) return; const n = Math.max(1, Math.round(l / 1.2)); for (let i = 0; i < n; i++) panel(u0 + l * i / n, u0 + l * (i + 1) / n, 0, hv, l / n < 0.75 ? 0 : S.mods[Math.floor(R() * S.mods.length)]); };
@@ -205,12 +214,12 @@ export class SpaceKit {
       }
     }
     // battery-fed guide lights near the floor (rooms that start without power)
-    if (this.zone && this.zones[this.zone].power === 'aux' && d.guide !== false) for (const s of 'nsew') { const D = sides[s], dirn = Math.sign(D.a1 - D.a0), L = Math.abs(D.a1 - D.a0), n = Math.max(1, Math.round(L / 3.8)), yaw = { n: 0, s: PI, w: PI / 2, e: -PI / 2 }[s]; for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n, at = D.a0 + dirn * u; if ((ops[s] || []).some((o) => Math.abs(o.at - at) < o.w / 2 + 0.4 && (o.y || 0) < 0.4)) continue; const p = D.p(at, y0 + 0.22, 0); this.at(p[0], p[1], p[2], yaw, () => { this.box('paint', -0.34, -0.035, 0, 0.34, 0.035, 0.055, { col: '#33383d', bev: 0.01 }); this.glow(-0.3, -0.016, 0.055, 0.3, 0.016, 0.059, '#cfe6ff', { em: true, k: 1.7 }); this.lamp(0, 0.12, 0.35, 0.85, '#cfe2ff', { em: true, r: 8 }); }); } }
+    if (this.zone && this.zones[this.zone].power === 'aux' && d.guide !== false) for (const s of 'nsew') { const D = sides[s], dirn = Math.sign(D.a1 - D.a0), L = Math.abs(D.a1 - D.a0), n = Math.max(1, Math.round(L / 3.8)), yaw = { n: 0, s: PI, w: PI / 2, e: -PI / 2 }[s]; for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n, at = D.a0 + dirn * u; if ((ops[s] || []).some((o) => Math.abs(o.at - at) < o.w / 2 + 0.4 && (o.y || 0) < 0.4)) continue; const p = D.p(at, y0 + 0.22, 0); this.at(p[0], p[1], p[2], yaw, () => { this.box('paint', -0.34, -0.035, 0, 0.34, 0.035, 0.055, { col: '#33383d', bev: 0.01 }); this.glow(-0.3, -0.016, 0.055, 0.3, 0.016, 0.059, '#cfe6ff', { em: true, k: 1.7 }); this.lamp(0, 0.12, 0.35, d.guide ?? 0.85, '#cfe2ff', { em: true, r: d.guide ? 5 : 8 }); }); } }
     // ceiling, floor
-    if (d.ceiling !== false) { const cx = ch > 0.02 ? ch : 0; this.face(S.ceil, [x1 - cx, y0 + h, z1 - cx].map((v, i) => (i === 0 ? x0 + cx : i === 2 ? z0 + cx : v)), [x1 - x0 - 2 * cx, 0, 0], [0, 0, z1 - z0 - 2 * cx], { col: S.ceilTint, step: S.step }); }
+    if (d.ceiling !== false && !F) { const cx = ch > 0.02 ? ch : 0; this.face(S.ceil, [x1 - cx, y0 + h, z1 - cx].map((v, i) => (i === 0 ? x0 + cx : i === 2 ? z0 + cx : v)), [x1 - x0 - 2 * cx, 0, 0], [0, 0, z1 - z0 - 2 * cx], { col: S.ceilTint, step: S.step }); }
     if (d.floorFace !== false) this.face(S.floor, [x0, y0 + 0.012, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { col: S.floorTint, step: S.step });
     // ribs: frames across the room every ~2.4 m (long axis)
-    if (S.ribs) {
+    if (S.ribs && !F) {
       const alongX = x1 - x0 >= z1 - z0, L = alongX ? x1 - x0 : z1 - z0, B = alongX ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(L / (S.ribStep || 2.4))), hitOp = (s, a) => (ops[s] || []).some((o) => Math.abs(o.at - a) < o.w / 2 + 0.16 && (o.y || 0) < hv);
       for (let i = 0; i <= n; i++) { const a = (alongX ? x0 : z0) + L * i / n, w2 = 0.07, dp = 0.07, edge = i === 0 || i === n; if (edge) continue;
         const F = (q, y, k) => (alongX ? [a + k, y, q] : [q, y, a + k]), lo = alongX ? z0 : x0, hi = alongX ? z1 : x1, prof = [[lo, y0 + 0.12], [lo, y0 + hv], [lo + ch, y0 + h], [hi - ch, y0 + h], [hi, y0 + hv], [hi, y0 + 0.12]], inn = [[lo + dp, y0 + 0.12], [lo + dp, y0 + hv - dp * 0.4], [lo + ch + dp * 0.4, y0 + h - dp], [hi - ch - dp * 0.4, y0 + h - dp], [hi - dp, y0 + hv - dp * 0.4], [hi - dp, y0 + 0.12]];
@@ -220,33 +229,14 @@ export class SpaceKit {
             else { Q(F(a0[0], a0[1], w2 - bv), F(a0[0], a0[1], -w2 + bv), F(a1[0], a1[1], -w2 + bv), F(a1[0], a1[1], w2 - bv)); Q(F(b0[0], b0[1], w2), F(a0[0], a0[1], w2 - bv), F(a1[0], a1[1], w2 - bv), F(b1[0], b1[1], w2)); Q(F(a0[0], a0[1], -w2 + bv), F(b0[0], b0[1], -w2), F(b1[0], b1[1], -w2), F(a1[0], a1[1], -w2 + bv)); } }
         } }
     }
-    return this;
+    return F || this;
   }
 
   /**
    * Outer shell of a box module, faces outwards. x0..z1 = inner faces of the walls (as in room()), y1 = top.
    * ops as in room(); sides: which sides to build; ch: chamfer to the roof; mat; bands: [y, height, colour]… stripes.
    */
-  hull(d) {
-    const sides = d.sides || 'nsew', on = (s) => sides.includes(s), off = d.off ?? 0.34, X0 = d.x0 - (on('w') ? off : 0.15), X1 = d.x1 + (on('e') ? off : 0.15), Z0 = d.z0 - (on('n') ? off : 0.15), Z1 = d.z1 + (on('s') ? off : 0.15), y0 = d.y0 ?? -0.35, y1 = d.y1, ch = d.ch ?? 0.45, hv = y1 - ch, mat = d.mat || 'hull', col = d.col || WHITE, step = d.step || 4, ops = d.ops || {}, fy = d.floor ?? 0;
-    const D = { n: { p: (u, y) => [X1 - u, y, Z0], L: X1 - X0, u: (at) => X1 - at, n: [0, 0, -1], a: 'e', b: 'w' }, s: { p: (u, y) => [X0 + u, y, Z1], L: X1 - X0, u: (at) => at - X0, n: [0, 0, 1], a: 'w', b: 'e' }, w: { p: (u, y) => [X0, y, Z0 + u], L: Z1 - Z0, u: (at) => at - Z0, n: [-1, 0, 0], a: 'n', b: 's' }, e: { p: (u, y) => [X1, y, Z1 - u], L: Z1 - Z0, u: (at) => Z1 - at, n: [1, 0, 0], a: 's', b: 'n' } };
-    const F = (S, u0, u1, a, b) => { if (u1 - u0 > 0.01 && b - a > 0.01) this.face(mat, S.p(u0, a), sub(S.p(u1, a), S.p(u0, a)), [0, b - a, 0], { col, step }); };
-    for (const s of 'nsew') {
-      if (!on(s)) continue; const S = D[s], O = (ops[s] || []).filter((o) => o.kind !== 'none' && !o.inner).map((o) => ({ ...o, u0: S.u(o.at) - o.w / 2, u1: S.u(o.at) + o.w / 2, y: fy + (o.y || 0), h: o.h || 2.35 }));
-      // openings may sit above each other: strips between all left / right edges, each with its free height ranges
-      const free = (a, b, lo, hi, m = 0) => { let R = [[lo, hi]]; for (const o of O) if (o.u0 - m < b - 1e-4 && o.u1 + m > a + 1e-4) { const n = [], y0o = o.y > fy + 0.05 ? o.y - m : -9; for (const [p, q] of R) { if (y0o > p) n.push([p, Math.min(q, y0o)]); if (o.y + o.h + m < q) n.push([Math.max(p, o.y + o.h + m), q]); if (y0o >= q || o.y + o.h + m <= p) { n.length = n.length - (y0o > p ? 1 : 0) - (o.y + o.h + m < q ? 1 : 0); n.push([p, q]); } } R = n; } return R.filter(([p, q]) => q - p > 0.01); };
-      const cuts = [0, S.L, ...O.flatMap((o) => [o.u0, o.u1])].map((v) => clamp(v, 0, S.L)).sort((a, b) => a - b);
-      for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > 0.01) for (const [a, b] of free(cuts[i - 1], cuts[i], y0, hv)) F(S, cuts[i - 1], cuts[i], a, b);
-      for (const o of O) if (o.kind !== 'gap') this._outFrame(S, o, d);
-      if (ch > 0.01) { const a = S.p(0, hv), nn = S.n, el = norm(sub(S.p(S.L, hv), a)), P = (u, j) => { const k = j * ch, q = clamp(u, on(S.a) ? k : 0, S.L - (on(S.b) ? k : 0)); return [a[0] + el[0] * q - nn[0] * k, hv + k, a[2] + el[2] * q - nn[2] * k]; }; this.quad(mat, P(0, 0), P(S.L, 0), P(S.L, 1), P(0, 1), col); }
-      for (const [y, h, c] of d.bands || []) { const q = (u, yy, k) => add(S.p(u, yy), S.n, k), cb = [0, S.L, ...O.flatMap((o) => [o.u0 - 0.15, o.u1 + 0.15])].map((v) => clamp(v, 0, S.L)).sort((a, b) => a - b); for (let i = 1; i < cb.length; i++) if (cb[i] - cb[i - 1] > 0.02 && free(cb[i - 1], cb[i], y, y + h, 0.14).some(([a, b]) => b - a > h - 0.01)) this.quad('paint', q(cb[i - 1], y, 0.006), q(cb[i], y, 0.006), q(cb[i], y + h, 0.006), q(cb[i - 1], y + h, 0.006), c); }
-      // frames: shallow ribs every ~2.4 m
-      if (d.ribs !== false) { const n = Math.max(1, Math.round(S.L / (d.ribStep || 2.4))); for (let i = 0; i <= n; i++) { const u = clamp(S.L * i / n, 0.09, S.L - 0.09); for (const [a, b] of free(u - 0.08, u + 0.08, y0, hv, 0.2)) this._rib(S, u, a, b, d.ribCol); } }
-    }
-    if (d.roof !== false) { const a = X0 + (on('w') ? ch : 0), b = X1 - (on('e') ? ch : 0), c = Z0 + (on('n') ? ch : 0), e = Z1 - (on('s') ? ch : 0); this.face(mat, [a, y1, e], [b - a, 0, 0], [0, 0, c - e], { col: d.roofCol || col, step }); }
-    return this;
-  }
-  _rib(S, u, a, b, col = '#b9bdc0') { if (b - a < 0.05) return; const w = 0.06, q = (du, y, k) => add(S.p(u + du, y), S.n, k), t = 0.05; this.quad('paint', q(-w + 0.015, a, t), q(w - 0.015, a, t), q(w - 0.015, b, t), q(-w + 0.015, b, t), col); this.quad('paint', q(-w, a, 0), q(-w + 0.015, a, t), q(-w + 0.015, b, t), q(-w, b, 0), col); this.quad('paint', q(w - 0.015, a, t), q(w, a, 0), q(w, b, 0), q(w - 0.015, b, t), col); this.quad('paint', q(-w + 0.015, b, t), q(w - 0.015, b, t), q(w, b, 0), q(-w, b, 0), col); }
+  hull(d) { return hullShell(this, d); }   // space-hull.js
   /** Frame of an opening seen from outside: raised collar + reveal back to the wall centre. */
   _outFrame(S, o, d) {
     const win = o.kind === 'win', col = o.ocol || (win ? '#c9cdd0' : '#8a9097'), M = 'paint', f = win ? 0.13 : 0.2, out = win ? 0.09 : 0.14, dep = o.odep ?? 0.2, q = (u, y, k) => add(S.p(u, y), S.n, k), a = o.u0, b = o.u1, y0 = o.y, y1 = o.y + o.h, low = o.y > (d.floor ?? 0) + 0.05, yb = low ? y0 - f : y0;
@@ -272,7 +262,7 @@ export class SpaceKit {
   }
 
   /** Straight ceiling light strips of a room: n lines, with lamps for the bake. */
-  strips(x0, z0, x1, z1, y, { along = 'x', lines = [0.5], every = 2.4, I = 3.0, col = '#fff3e2', w = 0.14, em = true, k = 2.4, gap = 0.5, emI = 0.5 } = {}) {
+  strips(x0, z0, x1, z1, y, { along = 'x', lines = [0.5], every = 2.4, I = 3.0, col = '#fff3e2', w = 0.14, em = true, k = 2.4, gap = 0.5, emI = 0.5 } = {}) { if (this.mute) return this;
     const L = along === 'x' ? x1 - x0 : z1 - z0, B = along === 'x' ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(L / every)), rd = mulberry32(Math.round(Math.abs(x0 * 13 + z0 * 7)) + 5), many = n * lines.length >= 6;
     lines.forEach((f, li) => { for (let i = 0; i < n; i++) { const dead = many && rd() < 0.19, a0 = L * i / n + gap / 2, a1 = L * (i + 1) / n - gap / 2, b = B * f, c = (a0 + a1) / 2, P = (a, q) => (along === 'x' ? [x0 + a, z0 + q] : [x0 + q, z0 + a]), [ax, az] = P(a0, b - w / 2), [bx, bz] = P(a1, b + w / 2); this.box('paint', Math.min(ax, bx) - 0.03, y - 0.03, Math.min(az, bz) - 0.03, Math.max(ax, bx) + 0.03, y + 0.02, Math.max(az, bz) + 0.03, { col: '#6b7076', bev: 0.012 }); this.glow(Math.min(ax, bx), y - 0.045, Math.min(az, bz), Math.max(ax, bx), y - 0.028, Math.max(az, bz), dead ? '#8f9499' : col, { k: dead ? 0.12 : k }); const [lx, lz] = P(c, b); if (!dead) this.lamp(lx, y - 0.08, lz, I * 1.14, col, { dir: [0, -1, 0], len: along === 'x' ? [(a1 - a0) * 0.8, 0] : [0, (a1 - a0) * 0.8] });
       if (em && (i + li) % 2 === 0 && li === 0) { const [ex, ez] = P(a1 + gap / 2, b); this.glow(ex - 0.09, y - 0.09, ez - 0.05, ex + 0.09, y - 0.02, ez + 0.05, '#ff3418', { em: true, k: 2.6, bev: 0.01 }); this.lamp(ex, y - 0.16, ez, emI, '#ff3a1c', { em: true, r: 9 }); } } });
@@ -280,17 +270,21 @@ export class SpaceKit {
 
   // ---------------------------------------------------------------- bake
   /** Fill aL0 (powered) / aL1 (emergency) of every indoor vertex from the lamps. occ: physics for shadow rays (null = none). */
-  bake(occ = null, { samples = 2, amb = 0.075 } = {}) {
+  bake(occ = null, { samples = 2, amb = 0.045 } = {}) {
     // first bounce: what the lamps of a zone throw on its floor comes back from below (ceilings most, floors least)
-    this.bounce = this.zones.map((zn, z) => { if (!z || zn.open) return null; const A = zn.id === 'dome' ? 950 : Math.max(12, zn.rects.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0)), s = [0, 0, 0, 0, 0, 0]; for (const l of this.lamps) if (l.zone === z) { const k = l.I * (l.em ? 0.45 : 0.62) / A, q = l.em ? 3 : 0; for (let c = 0; c < 3; c++) s[q + c] += k * l.c[c]; } const m = Math.max(s[0], s[1], s[2]); if (m > 0.40) for (let c = 0; c < 3; c++) s[c] *= 0.40 / m; return s; });
-    const byZone = this.zones.map((zn, z) => this.lamps.filter((l) => l.zone === z || (zn.links || []).includes(l.zone))); let rays = 0;
+    this.bounce = this.zones.map((zn, z) => { if (!z || zn.open) return null; const A = zn.id === 'dome' ? 950 : Math.max(12, zn.rects.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0)), s = [0, 0, 0, 0, 0, 0]; for (const l of this.lamps) if (l.zone === z) { const k = l.I * (l.em ? 0.24 : 0.32) / A, q = l.em ? 3 : 0; for (let c = 0; c < 3; c++) s[q + c] += k * l.c[c]; } const m = Math.max(s[0], s[1], s[2]); if (m > 0.30) for (let c = 0; c < 3; c++) s[c] *= 0.30 / m; return s; });
+    // … and right under each lamp the lit floor shines back: a soft second lamp lying there
+    const second = []; if (occ) for (const l of this.lamps) { if (!l.zone || this.zones[l.zone].open || l.r < 4 || (l.d && l.d[1] > -0.5)) continue; const h = occ.raycast(l.p[0], l.p[1] - 0.15, l.p[2], 0, -1, 0, 10), t = h ? h.t + 0.15 : 0; if (t < 1.2) continue; second.push({ p: [l.p[0], l.p[1] - t + 0.12, l.p[2]], I: l.I * 0.30, c: [l.c[0] * 0.98, l.c[1] * 0.95, l.c[2] * 0.88], d: [0, 1, 0], zone: l.zone, em: l.em, r: Math.min(l.r, 4 + t * 1.6), len: null, soft: t * t * 0.22 }); }
+    const byZone = this.zones.map((zn, z) => [...this.lamps.filter((l) => l.zone === z || (zn.links || []).includes(l.zone)), ...second.filter((l) => l.zone === z)]); let rays = 0;
+    // lamps that matter in a cell of 3 m, and what they see from a cell of 0.375 m: small things (bolts, pipes, rails) share their shadow rays
+    const NEAR = new Map(), VIS = new Map(), cell = (z, px, py, pz) => { const cx = Math.floor((px + 160) / 3), cy = Math.floor((py + 12) / 3), cz = Math.floor((pz + 160) / 3), k = ((z * 128 + cx) * 64 + cy) * 128 + cz; let L = NEAR.get(k); if (!L) { L = []; const x = cx * 3 - 158.5, y = cy * 3 - 10.5, q = cz * 3 - 158.5; for (const l of byZone[z]) { const d = Math.max(0, Math.hypot(l.p[0] - x, l.p[1] - y, l.p[2] - q) - 2.6 - (l.len ? (Math.abs(l.len[0]) + Math.abs(l.len[1])) / 2 : 0)); if (d < l.r && l.I / (d * d + 0.35) * (1 - d * d / (l.r * l.r)) ** 2 > 0.0035) L.push(l); } NEAR.set(k, L); } return L; };
     for (const g of this.geos.values()) {
       const n = g.n, L0 = new Uint8Array(n * 4), L1 = new Uint8Array(n * 4), seen = new Map(), lit = !RAW.has(g.mat);
       for (let i = 0; i < n; i++) {
         const z = g.Z[i], px = g.P[i * 3], py = g.P[i * 3 + 1], pz = g.P[i * 3 + 2], nx = g.N[i * 4] / 127, ny = g.N[i * 4 + 1] / 127, nz = g.N[i * 4 + 2] / 127; L0[i * 4 + 3] = z; if (!z || this.zones[z].open) L1[i * 4 + 3] = 255; else if (this.zones[z].id === 'dome') L1[i * 4 + 3] = 105; if (!lit) continue; let r;
         if (!z) { let near = null; for (const l of byZone[0]) { const dx = l.p[0] - px, dy = l.p[1] - py, dz = l.p[2] - pz; if (dx * dx + dy * dy + dz * dz < l.r * l.r) (near ||= []).push(l); } if (!near) continue; r = this._light(near, px, py, pz, nx, ny, nz, near.length < 9 ? occ : null, 1, 0); rays++; }
-        else { const key = ((((Math.round((px + 160) * 40) * 4096 + Math.round((py + 12) * 40)) * 32768 + Math.round((pz + 160) * 40)) * 11 + Math.round(nx * 5) + 5) * 11 + Math.round(ny * 5) + 5) * 11 + Math.round(nz * 5) + 5; r = seen.get(key); if (r === undefined) { r = this._light(byZone[z], px, py, pz, nx, ny, nz, occ, samples, this.zones[z].open ? 0 : amb * this.zones[z].light, this.bounce[z]); rays++; seen.set(key, r = [r[0], r[1], r[2], r[3], r[4], r[5]]); } }
-        const q = i * 4; L0[q] = r[0]; L0[q + 1] = r[1]; L0[q + 2] = r[2]; if (z && !this.zones[z].open) { L1[q] = r[3]; L1[q + 1] = r[4]; L1[q + 2] = r[5]; }
+        else { const key = ((((Math.round((px + 160) * 40) * 4096 + Math.round((py + 12) * 40)) * 32768 + Math.round((pz + 160) * 40)) * 11 + Math.round(nx * 5) + 5) * 11 + Math.round(ny * 5) + 5) * 11 + Math.round(nz * 5) + 5; r = seen.get(key); if (r === undefined) { const L = cell(z, px, py, pz); let v = null; if (g.Q[i]) { const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), dir = ay >= ax && ay >= az ? (ny > 0 ? 0 : 1) : ax >= az ? (nx > 0 ? 2 : 3) : nz > 0 ? 4 : 5, vk = (((Math.floor((px + 160) / 0.375) * 256 + Math.floor((py + 12) / 0.375)) * 1024 + Math.floor((pz + 160) / 0.375)) * 6 + dir) * 64 + z; v = VIS.get(vk); if (!v) VIS.set(vk, v = new Uint8Array(L.length)); } r = this._light(L, px, py, pz, nx, ny, nz, occ, samples, this.zones[z].open ? 0 : amb * this.zones[z].light, this.bounce[z], v); rays++; seen.set(key, r = [r[0], r[1], r[2], r[3], r[4], r[5]]); } }
+        const q = i * 4; L0[q] = r[0]; L0[q + 1] = r[1]; L0[q + 2] = r[2]; if (!z || !this.zones[z].open) { L1[q] = r[3]; L1[q + 1] = r[4]; L1[q + 2] = r[5]; }   // outdoors: the lamps that also burn by day
       }
       g.L0 = L0; g.L1 = L1;
     }
@@ -299,19 +293,19 @@ export class SpaceKit {
   /** Light pools of the outdoor lamps on the terrain meshes. */
   bakeGround(root, occ) {
     const L = this.lamps.filter((l) => !l.zone), b = new THREE.Box3(), c = new THREE.Vector3(); let n = 0;
-    for (const m of root.children) { if (m.name !== 'sp-ground') continue; m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox); const N = L.filter((l) => b.distanceToPoint(c.set(...l.p)) < l.r); if (!N.length) continue; const P = m.geometry.attributes.position, Q = m.geometry.attributes.normal, A = m.geometry.attributes.aL0;
-      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), near = N.filter((l) => (l.p[0] - x) ** 2 + (l.p[1] - y) ** 2 + (l.p[2] - z) ** 2 < l.r * l.r); if (!near.length) continue; const r = this._light(near, x, y, z, Q.getX(i), Q.getY(i), Q.getZ(i), occ, 1, 0); A.array.set([r[0], r[1], r[2]], i * 4); n++; } A.needsUpdate = true; }
+    for (const m of root.children) { if (m.name !== 'sp-ground') continue; m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox); const N = L.filter((l) => b.distanceToPoint(c.set(...l.p)) < l.r); if (!N.length) continue; const P = m.geometry.attributes.position, Q = m.geometry.attributes.normal, A = m.geometry.attributes.aL0, E = m.geometry.attributes.aL1;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), near = N.filter((l) => (l.p[0] - x) ** 2 + (l.p[1] - y) ** 2 + (l.p[2] - z) ** 2 < l.r * l.r); if (!near.length) continue; const r = this._light(near, x, y, z, Q.getX(i), Q.getY(i), Q.getZ(i), occ, 1, 0); A.array.set([r[0], r[1], r[2]], i * 4); if (E) E.array.set([r[3], r[4], r[5]], i * 4); n++; } A.needsUpdate = true; if (E) E.needsUpdate = true; }
     return n;
   }
-  _light(L, px, py, pz, nx, ny, nz, occ, ns, amb, bn = null) {
+  _light(L, px, py, pz, nx, ny, nz, occ, ns, amb, bn = null, vis = null) {
     const up = 0.78 + 0.22 * ny; let a0 = amb * 1.6 * up, a1 = a0, a2 = a0, b0 = amb * 1.35 * up, b1 = amb * 1.46 * up, b2 = amb * 1.66 * up; if (bn) { const k = 0.64 - 0.36 * ny; a0 += bn[0] * k; a1 += bn[1] * k; a2 += bn[2] * k; b0 += bn[3] * k; b1 += bn[4] * k; b2 += bn[5] * k; } const ox = px + nx * 0.07, oy = py + ny * 0.07, oz = pz + nz * 0.07;
-    for (const l of L) {
-      const lp = l.p, ex = lp[0] - ox, ey = lp[1] - oy, ez = lp[2] - oz, dc = ex * ex + ey * ey + ez * ez, reach = l.r + (l.len ? Math.abs(l.len[0]) + Math.abs(l.len[1]) : 0); if (dc > reach * reach) continue;
+    for (let j = 0; j < L.length; j++) {
+      const l = L[j], lp = l.p, ex = lp[0] - ox, ey = lp[1] - oy, ez = lp[2] - oz, dc = ex * ex + ey * ey + ez * ez, reach = l.r + (l.len ? Math.abs(l.len[0]) + Math.abs(l.len[1]) : 0); if (dc > reach * reach) continue;
       const S = l.len && dc < 20 ? Math.max(1, ns) : 1, gain = l.I * (l.em ? 0.55 : 0.74), r2 = l.r * l.r; let e = 0;
       for (let s = 0; s < S; s++) {
         const f = l.len && S > 1 ? (s + 0.5) / S - 0.5 : 0; let dx = ex + (l.len ? l.len[0] * f : 0), dy = ey, dz = ez + (l.len ? l.len[1] * f : 0); const d2 = dx * dx + dy * dy + dz * dz; if (d2 > r2) continue; const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d;
-        let c = (dx * nx + dy * ny + dz * nz) * 0.86 + 0.14; if (c <= 0) continue; if (l.d) { const q = -(dx * l.d[0] + dy * l.d[1] + dz * l.d[2]); if (q <= -0.15) continue; c *= Math.min(1, (q + 0.15) * 0.95 + 0.1); } const w = 1 - d2 / r2, k = c * w * w / (d2 + 0.35);
-        if (occ && d > 0.4) { if (k * gain < 0.006) { e += k * 0.5; continue; } if (occ.raycast(ox, oy, oz, dx, dy, dz, d - 0.25)) continue; }   // faint lamps: no shadow ray
+        let c = (dx * nx + dy * ny + dz * nz) * 0.86 + 0.14; if (c <= 0) continue; if (l.d) { const q = -(dx * l.d[0] + dy * l.d[1] + dz * l.d[2]); if (q <= -0.15) continue; c *= Math.min(1, (q + 0.15) * 0.95 + 0.1); } const w = 1 - d2 / r2, k = c * w * w / (d2 + 0.35 + (l.soft || 0));
+        if (occ && d > 0.4 && !l.soft) { if (k * gain < 0.006) { e += k * 0.5; continue; } if (vis) { if (!vis[j]) vis[j] = occ.raycast(ox, oy, oz, dx, dy, dz, d - 0.25) ? 2 : 1; if (vis[j] === 2) continue; } else if (occ.raycast(ox, oy, oz, dx, dy, dz, d - 0.25)) continue; }   // faint lamps: no shadow ray
         e += k;
       }
       if (!e) continue; e = e / S * gain; if (l.em) { b0 += e * l.c[0]; b1 += e * l.c[1]; b2 += e * l.c[2]; } else { a0 += e * l.c[0]; a1 += e * l.c[1]; a2 += e * l.c[2]; }
@@ -323,11 +317,11 @@ export class SpaceKit {
   finish() {
     const w = this.w; if (!this.baked) this.bake(null);
     let tris = 0, verts = 0; for (const [k, g] of this.geos) {
-      if (!g.m) continue; const n = g.n, b = new THREE.BufferGeometry(), raw = RAW.has(g.mat) || g.mat === 'stain', A = (a, s, norm) => new THREE.BufferAttribute(a.slice(0, n * s), s, norm); tris += g.m / 3; verts += n;
+      if (!g.m) continue; const n = g.n, b = new THREE.BufferGeometry(), raw = RAW.has(g.mat) || g.mat === 'stain' || g.mat === 'blood' || g.mat === 'mark', A = (a, s, norm) => new THREE.BufferAttribute(a.slice(0, n * s), s, norm); tris += g.m / 3; verts += n;
       b.setAttribute('position', A(g.P, 3)); b.setAttribute('normal', A(g.N, 4, true)); b.setAttribute('uv', A(g.U, 2)); b.setAttribute('aL0', new THREE.BufferAttribute(g.L0, 4, true)); b.setAttribute('aL1', new THREE.BufferAttribute(g.L1, 4, true)); if (g.S) b.setAttribute('aSlide', A(g.S, 4));
       if (raw) b.setAttribute('color', A(g.C, 3)); else { const c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) c[i * 4 + q] = Math.min(255, Math.round(Math.sqrt(g.C[i * 3 + q] * 0.5) * 255)); c[i * 4 + 3] = 255; } b.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); }   // sqrt(colour / 2), decoded in the shader (space-mat.js patchLit)
       b.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(g.I.subarray(0, g.m)) : g.I.slice(0, g.m), 1)); b.computeBoundingSphere();
-      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain') { m.castShadow = false; m.renderOrder = 2; } if (g.S) m.castShadow = k.includes('hull'); this.sortOut(m, g.mat, k.split('|')[1]); w.objects.add(m);
+      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf' && g.mat !== 'salad'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain' || g.mat === 'blood' || g.mat === 'mark') { m.castShadow = false; m.renderOrder = g.mat === 'mark' ? 1.5 : 2; } if (g.mat === 'grate') { m.renderOrder = 2.5; m.customDepthMaterial = this.M._grateDepth; } if (g.S) m.castShadow = k.includes('hull'); { const [, rg, fl] = k.split('|'); if (fl) { const lod = fl === 'n' || fl === 'l', d = fl === '1' ? 24 : 46; if (!lod) m.castShadow = false; b.computeBoundingBox(); let bx = b.boundingBox.clone(); if (lod) { this.lodBox ||= {}; bx = this.lodBox[rg] ? this.lodBox[rg].union(bx) : (this.lodBox[rg] = bx); } (this.furn ||= []).push({ m, b: bx, reg: rg, near: d, far: d, min: fl === 'l' }); } else this.sortOut(m, g.mat, rg); } w.objects.add(m);
     }
     this.geos = new Map();   // the builder arrays are not needed any more
     this._signs(); this._screens(); this.stats = { meshes: w.objects.children.filter((o) => o.name.startsWith('sp:')).length, tris: Math.round(tris), verts };
@@ -350,14 +344,32 @@ export class SpaceKit {
     if (!this.M.screen) { this.M.screen = this.M._glow(); this.M.screen.map = screenAtlas(); this.M.screen.color.setScalar(1.35); } const m = new THREE.Mesh(b, this.M.screen); m.name = 'sp:screens'; this.w.objects.add(m);
   }
 }
+/** What the lamps of a zone send to a point in the air (fx/gun-light.js), in the units of bake(). pw: power of the zone 0…1, phys: for shadow rays, out: airLight(). */
+SpaceKit.prototype.lightAt = function lightAt(x, y, z, zone, pw, phys, out) {
+  const by = this.byZone ||= this.zones.map((zn, i) => this.lamps.filter((l) => l.zone === i || (zn.links || []).includes(l.zone))), Z = this.zones[zone], B = this.bounce?.[zone], kE = 1 - pw * 0.85, am = zone && !Z.open ? 0.035 * Z.light : 0, S = [];
+  out.d.set(0, 0, 0); out.c.setRGB(0, 0, 0); out.a.setRGB(am * (1.6 * pw + 1.35 * kE), am * (1.6 * pw + 1.46 * kE), am * (1.6 * pw + 1.66 * kE)); if (B) { out.a.r += 0.64 * (B[0] * pw + B[3] * kE); out.a.g += 0.64 * (B[1] * pw + B[4] * kE); out.a.b += 0.64 * (B[2] * pw + B[5] * kE); }
+  for (const l of by[zone]) { const q = l.day ? 1 : l.em ? kE : pw; if (q < 0.03) continue; const dx = l.p[0] - x, dy = l.p[1] - y, dz = l.p[2] - z, d2 = dx * dx + dy * dy + dz * dz, r2 = l.r * l.r; if (d2 >= r2) continue; const d = Math.sqrt(d2) || 1e-3; let c = 1; if (l.d) { const s = -(dx * l.d[0] + dy * l.d[1] + dz * l.d[2]) / d; if (s <= -0.15) continue; c = Math.min(1, (s + 0.15) * 0.95 + 0.1); } const w = 1 - d2 / r2, e = q * l.I * (l.em ? 0.55 : 0.74) * c * w * w / (d2 + 0.35); if (e > 0.004) S.push([e, dx / d, dy / d, dz / d, d, l.c]); }
+  S.sort((p, q) => q[0] - p[0]); let sum = 0, rays = 0; for (const [e, dx, dy, dz, d, c] of S) { if (rays >= 7) break; rays++; if (d > 0.5 && phys?.raycast(x, y, z, dx, dy, dz, d - 0.3)) continue; out.d.x += dx * e; out.d.y += dy * e; out.d.z += dz * e; out.c.r += c[0] * e; out.c.g += c[1] * e; out.c.b += c[2] * e; sum += e; }
+  if (sum > 0) { out.d.multiplyScalar(1 / sum); const k = Math.min(1, out.d.length()); out.a.r += out.c.r * (1 - k) * 0.5; out.a.g += out.c.g * (1 - k) * 0.5; out.a.b += out.c.b * (1 - k) * 0.5; out.c.multiplyScalar(k); } return out;
+};
+/** The lamps of a zone spread over its floor, walls and ceiling: what falls on a thing somewhere in that room. */
+SpaceKit.prototype.meanLight = function meanLight(zone, pw, out) {
+  const Z = this.zones[zone], kE = 1 - pw * 0.85, A = Math.max(20, Z.rects.reduce((a, r) => { const w = r[2] - r[0], d = r[3] - r[1], h = Math.max(2.4, (r[5] ?? 3) - (r[4] ?? 0)); return a + 1.4 * w * d + (w + d) * h; }, 0)); out.setRGB(0, 0, 0); if (!zone || Z.open) return out;
+  for (const l of this.lamps) if (l.zone === zone && l.I > 0.9) { const k = l.I * (l.em ? 0.55 * kE : 0.74 * pw) * (l.d ? 2.6 : 4.2) / A; out.r += l.c[0] * k; out.g += l.c[1] * k; out.b += l.c[2] * k; } const m = Math.max(out.r, out.g, out.b); if (m > 1.1) out.multiplyScalar(1.1 / m); return out;
+};
+const THIN = { tube: (a) => a[2] <= 0.0125, torus: (a) => a[5] <= 0.0095, bar: (a) => a[3] <= 0.014 };
+// ---- small things are marked while they are built: their vertices share shadow rays in bake()
+for (const [m, small] of [['lathe', (a) => a[1].reduce((q, p) => Math.max(q, p[0]), 0) < 0.34], ['torus', (a) => a[5] < 0.1], ['tube', (a) => a[2] < 0.13], ['bar', (a) => a[3] < 0.25], ['box', (a) => { const d = [Math.abs(a[4] - a[1]), Math.abs(a[5] - a[2]), Math.abs(a[6] - a[3])].sort((p, q) => q - p); return d[0] < 0.7 || d[1] < 0.16; }]]) {
+  const f = SpaceKit.prototype[m]; SpaceKit.prototype[m] = function (...a) { const thin = !this.fine && THIN[m]?.(a), old = this.fine; if (thin) this.fine = 1; if (this._sm || !small(a)) f.apply(this, a); else { this._sm = 1; f.apply(this, a); this._sm = 0; } this.fine = old; return undefined; };
+}
 // ---- what is not worth drawing: furniture of wings behind closed doors or far away (walls, floors and lamps always stay: windows never look through a building)
-const INNER = { hab: 1, ops: 1, sci: 1, b1: 1, pow: 1, locks: 1, core: 1 }, FAR = { dome: 85, domelow: 30, hangar: 75 }, IN = { dome: 26, domelow: 22, hangar: 12 }, FURN = new Set(['paint', 'steel', 'dark', 'fabric', 'leaf', 'foil', 'grate', 'algae', 'screens']), _bx = new THREE.Box3();
+const INNER = { hab: 1, ops: 1, sci: 1, b1: 1, pow: 1, locks: 1, core: 1 }, FAR = { dome: 85, domelow: 30, hangar: 75 }, IN = { dome: 26, domelow: 22, hangar: 12 }, FURN = new Set(['paint', 'steel', 'dark', 'fabric', 'leaf', 'salad', 'foil', 'grate', 'algae', 'screens', 'pic', 'moonmap', 'panel', 'pool']), _bx = new THREE.Box3();
 SpaceKit.prototype.sortOut = function sortOut(m, mat, reg) {
   const inn = INNER[reg], far = FAR[reg]; if ((!inn && !far) || !(FURN.has(mat) || mat === 'props')) return; if (inn) m.castShadow = false;   // no sun in there
   m.geometry.computeBoundingBox(); (this.furn ||= []).push({ m, b: m.geometry.boundingBox.clone(), reg, near: inn ? 13 : IN[reg], far: far || 34 });
 };
 SpaceKit.prototype.cull = function cull(p, inside, boxes, here) {
-  for (const f of this.furn || []) { const d = f.b.distanceToPoint(p), v = d < (inside && here !== f.reg && !(here === 'dome' && f.reg === 'domelow') ? f.near : f.far); if (f.m.visible !== v) f.m.visible = v; }
+  for (const f of this.furn || []) { if (f.m.userData.hold) continue; const d = f.b.distanceToPoint(p), v = f.min ? d >= f.far : d < (inside && here !== f.reg && !(here === 'dome' && f.reg === 'domelow') ? f.near : f.far); if (f.m.visible !== v) f.m.visible = v; }
   for (const c of boxes || []) if (c.model) { const q = c.model.position, v = Math.hypot(q.x - p.x, q.z - p.z) < (inside ? 34 : 62) && Math.abs(q.y - p.y) < (inside ? 9 : 40); if (c.model.visible !== v) c.model.visible = v; }
 }; void _bx;
 const _R6 = [0, 0, 0, 0, 0, 0], q8 = (v) => Math.min(255, Math.round(Math.sqrt(v >= 4 ? 1 : v * 0.25) * 255));

@@ -287,7 +287,7 @@ export class Weather {
   }
 
   setVMLight(k) {
-    const vs = this.game.viewScene; if (!vs) return;
+    const vs = this.game.viewScene; if (!vs || this.game.world?.wx?.gun?.on) return;      // (that map lights the gun by its own lamps: fx/gun-light.js)
     if (!this._vmBase) {
       this._vmBase = [];
       for (const o of vs.children) if (o.isHemisphereLight || o.isDirectionalLight) this._vmBase.push([o, o.intensity]);
@@ -521,7 +521,7 @@ export class Weather {
     const o = (v) => Math.min(1.15, Math.max(0.02, (0.5 * v + 0.5 * m) ** 1.35));   // half the tint, a little darker than linear: night smoke stays a dim shape
     fx.setLight(_air.setRGB(o(r), o(g), o(b)));
     // battle effects (src/fx): what a white surface would send back from the sky and from the sun
-    const sc = this.game.scene, env = sc.environment ? 0.55 * (sc.environmentIntensity ?? 1) : 0, L = fx.lampAt?.(sc, this.game.camera.position), hi = hemi.intensity / Math.PI, gc = hemi.groundColor || hemi.color, si = (sun.intensity / Math.PI) * (1 - this.indoorK * 0.94), am = (a, c) => (a * 0.65 + c * 0.35) * hi + env;
+    const sc = this.game.scene, env = this.game.world?.wx?.airEven ?? (sc.environment ? 0.55 * (sc.environmentIntensity ?? 1) : 0), L = fx.lampAt?.(sc, this.game.camera.position), hi = hemi.intensity / Math.PI, gc = hemi.groundColor || hemi.color, si = (sun.intensity / Math.PI) * (1 - this.indoorK * 0.94), am = (a, c) => (a * 0.65 + c * 0.35) * hi + env;
     const wx = this.opts?.weather, T0 = performance.now() * 0.001, gale = this.game.mapEvents?.blizzard?.k || 0, wd = (WIND[wx] ?? 0.8) * (1 + 0.3 * Math.sin(T0 * 0.37) + 0.18 * Math.sin(T0 * 1.31 + 1)) * (1 - this.indoorK * 0.94) * (this.game.world?.airless ? 0 : 1) + gale * 6; fx.rain = !!this.cur?.rain; fx.setWind(wd * 0.94, wd * 0.34); fx.world = this.game.world; fx.airless = fx.world?.airless || null;   // smoke drifts with the weather
     fx.setAir?.(_amb.setRGB(am(hemi.color.r, gc.r) + (L?.r || 0), am(hemi.color.g, gc.g) + (L?.g || 0), am(hemi.color.b, gc.b) + (L?.b || 0)), _sunC.copy(sun.color).multiplyScalar(si), _sunD.copy(sun.position).sub(sun.target?.position || _zero).normalize());
   }

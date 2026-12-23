@@ -6,6 +6,10 @@ import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
 import { B1Y, B1, TRENCH, groundH } from './space-terrain.js';
 import { buildShell } from './space-shell.js';
+import { habStructure } from './space-hab.js';
+import { opsStructure, opsCorridors } from './space-ops.js';
+import { sciStructure } from './space-sci.js';
+import { powStructure } from './space-pow.js';
 
 const PI = Math.PI;
 export const DOME = { r: 17.0, base: 2.7, cy: -6.2, R: 19.4 };       // geodesic cap: sphere centre height, radius
@@ -27,62 +31,22 @@ function structure(w, K, rt) {
   const Z = (id, name, o) => K.defZone(id, name, o), D = (axis, fixed, at, wd = 1.8, h = 2.35, o = {}) => rt.addDoor({ axis, fixed, at, w: wd, h, ...o });
   // ---- corridors around the dome
   K.region('core');
-  Z('ncor', '北連絡通路'); corridor(K, -2, -34, 2, -17, { band: [1.36, 0.10, '#2f5688'], noWall: 'ns', noFace: 'ns', noCh: 'ns', ops: { w: [win(-22, 1.6), win(-29, 1.6)], e: [win(-22, 1.6), win(-29, 1.6)] } });
-  Z('scor', '南連絡通路'); corridor(K, -2, 17, 2, 30, { band: [1.36, 0.10, '#c39a26'], noWall: 'ns', noFace: 'ns', noCh: 'ns', ops: { w: [win(22, 1.6)], e: [win(22, 1.6)] } });
-  Z('ecor', '東連絡通路'); corridor(K, 17, -2, 24, 2, { noWall: 'we', noFace: 'we', noCh: 'we' });
+  opsCorridors(w, K);
 
-  // ---- habitat
-  K.region('hab');
-  Z('spine', '居住棟 中央通路'); corridor(K, -66, -2, -17, 2, { band: [1.36, 0.10, '#b9622c'], noWall: 'we', noFace: 'we', noCh: 'we', ops: { n: [door(-26), door(-38), door(-50), win(-60, 1.8)], s: [door(-27, 3, 2.45), door(-42.5, 2), door(-56.5, 2)] } });
-  Z('crewA', '乗員区画 A'); K.room({ x0: -30, z0: -16, x1: -22, z1: -2.3, h: 3.1, noWall: 's', ops: { s: [door(-26)], n: [win(-26, 2.2, 1.1, 1.1)] }, style: { band: [1.36, 0.10, '#b9622c'], mods: [6, 0, 5, 6, 0], floor: 'vinyl', floorTint: [0.60, 0.55, 0.47], tint: WARM, ribs: false } }); K.strips(-30, -16, -22, -2.3, 3.1, { along: 'z', lines: [0.5], I: 2.5, col: '#ffe9cc' });
-  Z('crewB', '乗員区画 B'); K.room({ x0: -42, z0: -16, x1: -34, z1: -2.3, h: 3.1, noWall: 's', ops: { s: [door(-38)], n: [win(-38, 2.2, 1.1, 1.1)] }, style: { band: [1.36, 0.10, '#b9622c'], mods: [6, 0, 5, 6, 0], floor: 'vinyl', floorTint: [0.60, 0.55, 0.47], tint: WARM, ribs: false } }); K.strips(-42, -16, -34, -2.3, 3.1, { along: 'z', lines: [0.5], I: 2.5, col: '#ffe9cc' });
-  Z('gym', '運動室'); K.room({ x0: -54, z0: -16, x1: -46, z1: -2.3, h: 3.1, noWall: 's', ops: { s: [door(-50)], n: [win(-50, 2.2, 1.1, 1.1)] }, style: { band: [1.36, 0.10, '#b9622c'], mods: [0, 3, 6, 0, 2], floor: 'vinyl', floorTint: [0.20, 0.23, 0.26], tint: COOL, ribs: false } }); K.strips(-54, -16, -46, -2.3, 3.1, { along: 'z', lines: [0.3, 0.7], I: 2.0 });
-  Z('galley', '食堂'); K.room({ x0: -34, z0: 2.3, x1: -20, z1: 15, h: 3.5, noWall: 'n', ops: { n: [door(-27, 3, 2.45)], s: [door(-27, 2.2)], e: [win(9, 3.0, 0.9, 1.5)], w: [] }, style: { band: [1.36, 0.10, '#b9622c'], mods: [0, 5, 0, 2, 5], floor: 'vinyl', floorTint: [0.60, 0.55, 0.46], tint: WARM } }); K.strips(-34, 2.3, -20, 15, 3.5, { along: 'x', lines: [0.28, 0.72], I: 2.9, col: '#ffe6c4' });
-  Z('med', '医務室'); K.room({ x0: -48, z0: 2.3, x1: -37, z1: 13, h: 3.2, noWall: 'n', ops: { n: [door(-42.5, 2)], s: [door(-42.5, 1.3, 2.2)] }, style: { band: [1.36, 0.10, '#3f8f93'], mods: [0, 5, 3, 1, 0], floor: 'vinyl', floorTint: [0.50, 0.61, 0.62], tint: [0.98, 1.0, 1.01] } }); K.strips(-48, 2.3, -37, 13, 3.2, { along: 'x', lines: [0.3, 0.7], I: 3.0, col: '#eef6ff' });
-  K.room({ x0: -47, z0: 13.3, x1: -38, z1: 18, h: 2.9, noWall: 'n', ops: { n: [door(-42.5, 1.3, 2.2)] }, style: { band: [1.36, 0.10, '#3f8f93'], mods: [5, 1, 5, 3], floor: 'vinyl', floorTint: [0.50, 0.61, 0.62], tint: [0.98, 1.0, 1.01], ribs: false } }); K.strips(-47, 13.3, -38, 18, 2.9, { along: 'x', lines: [0.5], I: 2.4, col: '#eef6ff', em: false });
-  Z('shop', '整備室'); K.room({ x0: -62, z0: 2.3, x1: -51, z1: 13, h: 3.4, noWall: 'n', ops: { n: [door(-56.5, 2)] }, style: { band: [1.36, 0.10, '#c39a26'], mods: [1, 7, 3, 4, 1], tint: GREYW } }); K.strips(-62, 2.3, -51, 13, 3.4, { along: 'x', lines: [0.3, 0.7], I: 2.6, col: '#fff0da' });
+  // ---- habitat (space-hab.js)
+  habStructure(w, K); K.region('hab');
   Z('link', '南西連絡路', { light: 0.6 }); corridor(K, -29, 15.3, -25, 44, { band: [1.36, 0.10, '#b9622c'], noWall: 'n', ops: { n: [door(-27, 2.2)], e: [{ at: 42, w: 3.4, h: 2.45, kind: 'open', half: true }], w: [win(24, 1.8), win(34, 1.8)] }, I: 1.9 });
   corridor(K, -24.7, 40, -20.3, 44, { noWall: 'we', ops: { w: [{ at: 42, w: 3.4, h: 2.45, kind: 'open', half: true }], e: [door(42)] }, I: 1.9 });
 
-  // ---- science wing (aux grid: dark until the reactor runs)
-  K.region('sci');
-  Z('sci', '研究棟 通路', { power: 'aux' }); corridor(K, 24.3, -2, 58, 2, { band: [1.36, 0.10, '#4a7f55'], h: 3.4, ops: { w: [door(0, 3, 2.45)], n: [door(33, 3, 2.45), door(47, 2)], s: [door(33, 2), door(49.5, 2)], e: [door(0, 2)] } });
-  Z('hydro', '水耕農場', { power: 'aux' }); K.room({ x0: 24.3, z0: -17, x1: 41, z1: -2.3, h: 4.2, noWall: 's', ops: { s: [door(33, 3, 2.45)], w: [win(-10, 3.0, 1.0, 1.7)] }, style: { band: [1.36, 0.10, '#4a7f55'], mods: [0, 2, 4, 0], tint: WARM } });
-  w.wall('x', -2.15, 24, 41.3, 3.6, 0.95, 0.3, 'metal', [], { visible: false });   // the hydroponics hall is taller than the corridor it shares this wall with
-  Z('lab', '試料分析室', { power: 'aux' }); K.room({ x0: 41.3, z0: -17, x1: 58, z1: -2.3, h: 3.4, noWall: 's', ops: { s: [door(47, 2)], n: [door(45, 2)], e: [door(-13.5, 1.3, 2.2)] }, style: { band: [1.36, 0.10, '#4a7f55'], mods: [1, 7, 5, 0, 1], floor: 'vinyl', floorTint: [0.52, 0.56, 0.60], tint: COOL } }); K.strips(41.3, -17, 58, -2.3, 3.4, { along: 'x', lines: [0.25, 0.75], I: 3.0, col: '#eef6ff' });
-  K.room({ x0: 58.3, z0: -17, x1: 64, z1: -10, h: 2.9, noWall: 'w', ops: { w: [door(-13.5, 1.3, 2.2)] }, style: { mods: [5, 1, 3], tint: GREYW, ribs: false } }); K.strips(58.3, -17, 64, -10, 2.9, { along: 'z', lines: [0.5], I: 2.2, col: '#eef6ff', em: false });
-  Z('clean', '電子工作室', { power: 'aux' }); K.room({ x0: 24.3, z0: 2.3, x1: 41, z1: 17, h: 3.4, noWall: 'n', ops: { n: [door(33, 2)], w: [win(10, 3.0, 1.0, 1.4)] }, style: { band: [1.36, 0.10, '#4a7f55'], mods: [1, 7, 0, 5, 7], floor: 'vinyl', floorTint: [0.58, 0.60, 0.62], tint: COOL } }); K.strips(24.3, 2.3, 41, 17, 3.4, { along: 'x', lines: [0.25, 0.75], I: 3.0, col: '#f3f7ff' });
-  Z('nlink', '格納庫連絡路', { power: 'aux' }); corridor(K, 43, -28.7, 47, -17.3, { band: [1.36, 0.10, '#4a7f55'], noWall: 's', ops: { s: [door(45, 2)], n: [door(45, 2)] } });
+  // ---- science wing (space-sci.js; aux grid: dark until the reactor runs)
+  sciStructure(w, K);
 
-  // ---- operations
-  K.region('ops');
-  Z('ops1', '管制棟 1階'); const o1 = { h: 4.0, roof: false };
-  K.room({ x0: -6, z0: -58, x1: 6, z1: -34.3, ...o1, ops: { s: [door(0, 3, 2.5)], n: [door(0, 2)], w: [door(-40, 1.8), door(-52, 1.8)], e: [door(-40, 1.8), { at: -52, w: 4.0, h: 2.7, kind: 'open', half: true }] }, style: { band: [1.36, 0.10, '#2f5688'], mods: [0, 0, 3, 2], tint: WARM } }); K.strips(-6, -58, 6, -34.3, 4.0, { along: 'z', lines: [0.25, 0.75], I: 3.4 });
-  K.room({ x0: -16, z0: -46, x1: -6.3, z1: -34.3, ...o1, noWall: 'e', ops: { e: [door(-40, 1.8)] }, style: { band: [1.36, 0.10, '#2f5688'], mods: [5, 1, 5, 3], floor: 'vinyl', floorTint: [0.46, 0.50, 0.55], tint: GREYW } }); K.strips(-16, -46, -6.3, -34.3, 4.0, { along: 'x', lines: [0.3, 0.7], I: 2.8 });
-  K.room({ x0: -16, z0: -58, x1: -6.3, z1: -46.3, ...o1, noWall: 'es', ops: { e: [door(-52, 1.8)], w: [win(-52, 3, 1.0, 1.6)] }, style: { band: [1.36, 0.10, '#2f5688'], mods: [0, 6, 0, 6], floor: 'fabric', floorTint: [0.085, 0.115, 0.165], tint: WARM } }); K.strips(-16, -58, -6.3, -46.3, 4.0, { along: 'x', lines: [0.3, 0.7], I: 2.8, col: '#ffeacb' });
-  K.room({ x0: 6.3, z0: -46, x1: 16, z1: -34.3, ...o1, noWall: 'w', ops: { w: [door(-40, 1.8)] }, style: { band: [1.36, 0.10, '#2f5688'], mods: [7, 4, 1, 7], tint: COOL } }); K.strips(6.3, -46, 16, -34.3, 4.0, { along: 'x', lines: [0.5], I: 2.4, col: '#dfeeff' });
-  K.room({ x0: 6.3, z0: -58, x1: 16, z1: -46.3, ...o1, noWall: 'ws', ceiling: false, ops: { w: [{ at: -52, w: 4.0, h: 2.7, kind: 'open', half: true }], e: [door(-48.3, 2)] }, style: { mods: [0, 2, 3], tint: GREYW, ch: 0.001, ribs: false } });
-  Z('ops2', '管制棟 2階'); const o2 = { y0: F2, h: 4.0, t: 0.3 };
-  K.room({ x0: -16, z0: -58, x1: 16, z1: -44, ...o2, floorFace: false, ops: { n: [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5].map((x) => win(x, 3.1, 0.95, 2.1)), w: [win(-54, 3.1, 0.95, 2.1), win(-48.5, 3.1, 0.95, 2.1)], e: [win(-54, 3.1, 0.95, 2.1)], s: [door(-9, 1.3, 2.2), door(2, 2)] }, style: { mods: [0, 7, 0, 4], tint: GREYW, ribStep: 5 } });
-  K.strips(-16, -58, 16, -44, F2 + 4.0, { along: 'x', lines: [0.35, 0.78], I: 3.6, col: '#e9f2ff', every: 3.2 });
-  K.room({ x0: -16, z0: -43.7, x1: -4, z1: -34.3, ...o2, noWall: 'n', ops: { n: [door(-9, 1.3, 2.2)], w: [win(-39, 3.0, 0.95, 1.7)] }, style: { mods: [0, 5, 6, 0], floor: 'fabric', floorTint: [0.085, 0.10, 0.125], tint: WARM } }); K.strips(-16, -43.7, -4, -34.3, F2 + 4.0, { along: 'x', lines: [0.5], I: 3.0, col: '#ffe9cc', em: false });
-  K.room({ x0: -3.7, z0: -43.7, x1: 16, z1: -34.3, ...o2, noWall: 'nw', ops: { n: [door(2, 2)], s: [win(3, 3.1, 0.95, 1.7), win(8, 3.1, 0.95, 1.7)] }, style: { mods: [5, 0, 6, 2], floor: 'fabric', floorTint: [0.085, 0.115, 0.165], tint: WARM } }); K.strips(-3.7, -43.7, 16, -34.3, F2 + 4.0, { along: 'x', lines: [0.3, 0.7], I: 2.6, col: '#ffe9cc' });
-  // 2F slab with the stairwell cut out (flight along the north wall, climbing east)
-  { const y = F2, S = { visible: false }, H = { x0: 9.6, x1: 13.72, z0: -58, z1: -55.4 }; for (const [a, b, c, d] of [[-16.3, -58.3, H.x0, -34], [H.x0, H.z1, H.x1, -34], [H.x1, -58.3, 16.3, -34]]) w.B(a, y - 0.4, b, c, y, d, 'metal', S);
-    const F = (a, b, c, d) => K.face('floor', [a, y + 0.012, d], [c - a, 0, 0], [0, 0, b - d], { col: '#aeb4ba' }); F(-16, -58, H.x0, -44); F(H.x0, H.z1, H.x1, -44); F(H.x1, -58, 16, -44);
-    K.use('ops1'); const U = (a, b, c, d) => K.face('ceil', [a, 4.0, b], [c - a, 0, 0], [0, 0, d - b], {}); U(6.3, -58, H.x0, -46.3); U(H.x0, H.z1, H.x1, -46.3); U(H.x1, -58, 16, -46.3); const e = '#5c6b7a'; K.quad('paint', [H.x1, 4.0, H.z1], [H.x0, 4.0, H.z1], [H.x0, y, H.z1], [H.x1, y, H.z1], e, null, [0, 0, -1]); K.quad('paint', [H.x0, 4.0, H.z1], [H.x0, 4.0, H.z0], [H.x0, y, H.z0], [H.x0, y, H.z1], e, null, [1, 0, 0]); K.quad('paint', [H.x1, 4.0, H.z0], [H.x1, 4.0, H.z1], [H.x1, y, H.z1], [H.x1, y, H.z0], e, null, [-1, 0, 0]);
-    stairs(w, K, 7.6, -56.72, 'e', 2.4, 0, y); for (const [x, z] of [[8, -53], [12, -53], [8, -49], [12.6, -49]]) { K.glow(x - 0.9, 3.95, z - 0.07, x + 0.9, 3.97, z + 0.07, '#fff3e2'); K.lamp(x, 3.88, z, 2.6, '#fff3e2', { dir: [0, -1, 0], len: [1.5, 0] }); } K.lamp(9, 3.6, -52, 0.5, '#ff3a1c', { em: true });
-    K.use('ops2'); railing(w, K, [[H.x1 - 0.05, H.z1], [H.x0, H.z1], [H.x0, H.z0]], y); }
+  // ---- operations (space-ops.js)
+  opsStructure(w, K);
   w.B(-16.3, RF - 0.4, -58.3, 16.3, RF, -34, 'metal', { visible: false });
 
-  // ---- power building
-  K.region('pow');
-  Z('rctl', '動力制御室', { power: 'aux' }); K.room({ x0: -20, z0: 30.3, x1: 20, z1: 37.7, h: 4.2, ops: { n: [door(0, 3, 2.45)], s: [door(-15, 2), door(15, 2), win(-8, 3.1, 0.9, 2.0), win(-4, 3.1, 0.9, 2.0), win(0, 3.1, 0.9, 2.0), win(4, 3.1, 0.9, 2.0), win(8, 3.1, 0.9, 2.0)] }, style: { band: [1.36, 0.10, '#c39a26'], mods: [7, 4, 3, 7, 1], tint: GREYW } }); K.strips(-20, 30.3, 20, 37.7, 4.2, { along: 'x', lines: [0.5], I: 3.2 });
-  Z('hall', '原子炉ホール', { power: 'aux', light: 0.7 }); reactorHall(w, K, rt);
-  Z('life', '生命維持区画', { power: 'aux', light: 0.6 });
-  K.room({ x0: -46, z0: 41, x1: -18.3, z1: 61, y0: B1Y, h: 4.9, noWall: 'e', ops: { e: [{ at: 50, w: 4, h: 3.0, kind: 'open', half: true }] }, roof: false, ceiling: false, style: { mods: [4, 2, 4, 3, 7], tint: [0.70, 0.72, 0.74], ch: 0.001, ribStep: 4.6, floorTint: [0.85, 0.85, 0.86] } });
-  Z('tunnel', '地下搬送路', { power: 'aux', light: 0.6 });
-  K.room({ x0: 18.3, z0: 50, x1: 47.7, z1: 55, y0: B1Y, h: 4.2, noWall: 'we', ops: { w: [{ at: 52.5, w: 4.2, h: 3.0, kind: 'open', half: true }], e: [door(52.5, 3.6, 2.9)] }, style: { wall: 'conc', floor: 'slab', ceil: 'conc', tint: [0.92, 0.92, 0.93], ch: 0.9, ribStep: 3, floorTint: [0.95, 0.95, 0.95] } }); K.strips(18.3, 50, 47.7, 55, B1Y + 4.2, { along: 'x', lines: [0.5], I: 6.5, every: 6, w: 0.22, gap: 3.4 });
+  // ---- power building and its basement (space-pow.js)
+  powStructure(w, K);
 
   // ---- airlocks: [id, name, rect, inner door, outer door]
   K.region('locks');
@@ -125,45 +89,22 @@ export function railing(w, K, P, y, o = {}) {
     for (let k = 0; k <= n; k++) { const x = lerp(ax, bx, k / n), z = lerp(az, bz, k / n); K.cyl('paint', x, y, z, 0.022, 1.04, { col: '#5a6068', seg: 8, bev: 0 }); K.cyl('steel', x, y, z, 0.05, 0.02, { seg: 8, bev: 0 }); } for (const [h, r, c] of [[1.05, 0.024, o.col || '#d6a51e'], [0.72, 0.014, '#6a7078'], [0.40, 0.014, '#6a7078']]) K.tube('paint', [[ax, y + h, az], [bx, y + h, bz]], r, { col: c, seg: 8 }); K.box('paint', Math.min(ax, bx) - 0.01, y, Math.min(az, bz) - 0.01, Math.max(ax, bx) + 0.01, y + 0.12, Math.max(az, bz) + 0.01, { bev: 0, col: '#5a6068' }); }
 }
 
-// ------------------------------------------------------------ reactor hall (pit + ring + hall above) — props in space-props.js
-function reactorHall(w, K, rt) {
-  const X0 = -20, X1 = 20, Z0 = 38, Z1 = 66, H = 10, S = { visible: false }, P = { x0: -11, x1: 11, z0: 42, z1: 62 };
-  K.room({ x0: X0, z0: Z0, x1: X1, z1: Z1, h: H, noWall: 'n', floorFace: false, ops: { n: [door(-15, 2), door(15, 2), ...[-8, -4, 0, 4, 8].map((x) => win(x, 3.1, 0.9, 2.0, { kind: 'open', y: 0.9 }))], w: [door(42)], s: [door(0, 2)] }, style: { wall: 'conc', tint: [1.0, 1.0, 1.01], ch: 1.8, ribStep: 5, ribCol: '#7a828a', skirt: true } });
-  w.wall('x', 37.85, X0 - 0.3, X1 + 0.3, 4.3, H - 4.0, 0.3, 'metal', [], S);   // above the control room's roof
-  // ring floor at level 0 around the pit, two stairwells
-  const W1 = { x0: -18, x1: -15.4, z0: 46, z1: 54.4 }, W2 = { x0: 15.4, x1: 18, z0: 49.6, z1: 58 };
-  const slabs = [[X0 - 0.3, Z0 - 0.3, X1 + 0.3, P.z0], [X0 - 0.3, P.z1, X1 + 0.3, Z1 + 0.3], [X0 - 0.3, P.z0, W1.x0, P.z1], [W1.x0, P.z0, W1.x1, W1.z0], [W1.x0, W1.z1, W1.x1, P.z1], [W1.x1, P.z0, P.x0, P.z1], [P.x1, P.z0, W2.x0, P.z1], [W2.x0, P.z0, W2.x1, W2.z0], [W2.x0, W2.z1, W2.x1, P.z1], [W2.x1, P.z0, X1 + 0.3, P.z1]];
-  for (const [a, b, c, d] of slabs) { w.B(a, -0.4, b, c, 0, d, 'metal', S); const x0 = Math.max(a, X0), x1 = Math.min(c, X1), z0 = Math.max(b, Z0), z1 = Math.min(d, Z1); K.face('floor', [x0, 0.012, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { col: '#aab0b6' }); K.face('ceil', [x0, -0.4, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], { col: '#8d939a' }); }
-  const lip = (x0, z0, x1, z1, inside) => { for (const [a, b, n] of [[[x0, z0], [x1, z0], [0, 0, 1]], [[x1, z0], [x1, z1], [-1, 0, 0]], [[x1, z1], [x0, z1], [0, 0, -1]], [[x0, z1], [x0, z0], [1, 0, 0]]]) K.quad('paint', [a[0], -0.4, a[1]], [b[0], -0.4, b[1]], [b[0], 0.012, b[1]], [a[0], 0.012, a[1]], '#d6a51e', null, n); void inside; };
-  lip(P.x0, P.z0, P.x1, P.z1); lip(W1.x0, W1.z0, W1.x1, W1.z1); lip(W2.x0, W2.z0, W2.x1, W2.z1);
-  railing(w, K, [[P.x0, P.z0], [P.x1, P.z0], [P.x1, P.z1], [P.x0, P.z1], [P.x0, P.z0]], 0); railing(w, K, [[W1.x0, W1.z0], [W1.x0, W1.z1], [W1.x1, W1.z1], [W1.x1, W1.z0]], 0); railing(w, K, [[W2.x0, W2.z0], [W2.x0, W2.z1], [W2.x1, W2.z1], [W2.x1, W2.z0]], 0);
-  // basement level
-  K.room({ x0: -18, z0: 38, x1: 18, z1: 66, y0: B1Y, h: 5.6, roof: false, ceiling: false, ops: { w: [{ at: 50, w: 4, h: 3.0, kind: 'open', half: true }], e: [{ at: 52.5, w: 4.2, h: 3.0, kind: 'open', half: true }] }, style: { wall: 'conc', floor: 'slab', tint: [0.94, 0.94, 0.95], ch: 0.001, ribs: false, floorTint: [1.0, 1.0, 1.0] } });
-  stairs(w, K, -16.7, 54.2, 'n', 2.4, B1Y, 0); stairs(w, K, 16.7, 57.8, 'n', 2.4, B1Y, 0);
-  for (const [x, z] of [[-12, 46], [-12, 58], [12, 46], [12, 58], [0, 41], [0, 63.6]]) { K.glow(x - 0.9, 9.62, z - 0.16, x + 0.9, 9.66, z + 0.16, '#f4f7ff', { k: 2.6 }); K.box('paint', x - 1.0, 9.66, z - 0.24, x + 1.0, 9.8, z + 0.24, { col: '#555b62' }); K.lamp(x, 9.5, z, 78, '#f4f7ff', { dir: [0, -1, 0], r: 34 }); }
-  for (const [x, z] of [[-12.5, 41], [12.5, 41], [-12.5, 63.4], [12.5, 63.4]]) { K.box('paint', x - 0.25, 4.4, z - 0.2, x + 0.25, 4.75, z + 0.2, { col: '#d9a21c', bev: 0.03 }); K.glow(x - 0.2, 4.385, z - 0.15, x + 0.2, 4.4, z + 0.15, '#dfeaff', { em: true, k: 2.4 }); K.bar('paint', [x, 4.75, z], [x, 9.4, z], 0.03, '#4a5057'); K.lamp(x, 4.2, z, 7, '#cfe0ff', { em: true, dir: [0, -1, 0], r: 18 }); }
-  for (const [x, z] of [[-9.5, 44], [9.5, 60]]) { K.glow(x - 0.3, -0.9, z - 0.05, x + 0.3, -0.86, z + 0.05, '#dfeaff', { em: true, k: 2.0 }); K.lamp(x, -1.0, z, 3.4, '#cfe0ff', { em: true, r: 13 }); }
-  for (const x of [-19.8, 19.8]) for (const z of [44, 52, 60]) { K.glow(x - 0.06, 2.6, z - 0.14, x + 0.06, 2.72, z + 0.14, '#ff3418', { em: true }); K.lamp(x * 0.97, 2.6, z, 1.5, '#ff3a1c', { em: true, r: 14 }); }
-  for (const [x, z] of [[-16.5, 42], [16.5, 62], [-15, 62], [15, 42], [-5, 40], [5, 64]]) { K.glow(x - 0.5, -0.46, z - 0.06, x + 0.5, -0.43, z + 0.06, '#fff0d8'); K.lamp(x, -0.55, z, 9, '#fff0d8', { dir: [0, -1, 0], r: 15 }); }
-  void rt;
-}
-
 // ------------------------------------------------------------ basement ceilings, earth cover, open cutting to the mine
 function basement(w, K, rt) {
   const S = { visible: false }; K.region('b1');
   // life-support hall: beams + ceiling
   K.use('life'); const Y = B1Y + 4.9; K.face('conc', [-46, Y, 41], [27.7, 0, 0], [0, 0, 20], { col: '#ffffff', step: 1.6 }); for (let i = 0; i < 6; i++) { const x = -44 + i * 5; K.box('conc', x - 0.28, Y - 0.55, 41, x + 0.28, Y + 0.02, 61, { bev: 0.04, col: '#f2f2f2', step: 1.6 }); }
-  for (let i = 0; i < 5; i++) for (const z of [45.5, 51, 56.5]) { const x = -41.5 + i * 5; K.box('paint', x - 0.75, Y - 0.32, z - 0.17, x + 0.75, Y - 0.2, z + 0.17, { col: '#565c63', bev: 0.015 }); K.glow(x - 0.68, Y - 0.335, z - 0.11, x + 0.68, Y - 0.318, z + 0.11, '#f2f6ff', { k: 2.6 }); for (const e of [-0.6, 0.6]) K.bar('paint', [x + e, Y - 0.2, z], [x + e, Y, z], 0.02, '#565c63'); K.lamp(x, Y - 0.4, z, 8.5, '#f2f6ff', { dir: [0, -1, 0], len: [1.2, 0], r: 13 }); if ((i + (z === 51 ? 1 : 0)) % 2 === 0 && z !== 51) { K.glow(x - 0.1, Y - 0.62, 41.02, x + 0.1, Y - 0.46, 41.1, '#ff3418', { em: true, k: 2.6 }); K.lamp(x, Y - 0.7, z, 0.9, '#ff3a1c', { em: true, r: 10 }); } if (z === 51 && i % 2 === 0) K.lamp(x, Y - 0.5, z, 2.6, '#cfe0ff', { em: true, r: 12 }); }
+  const LIT = ['1,45.5', '3,45.5', '0,51', '2,51', '4,51', '4,56.5']; for (let i = 0; i < 5; i++) for (const z of [45.5, 51, 56.5]) { const x = -41.5 + i * 5, on = LIT.includes(i + ',' + z); K.box('paint', x - 0.75, Y - 0.32, z - 0.17, x + 0.75, Y - 0.2, z + 0.17, { col: '#565c63', bev: 0.015 }); K.glow(x - 0.68, Y - 0.335, z - 0.11, x + 0.68, Y - 0.318, z + 0.11, on ? '#fff4e0' : '#8f9499', { k: on ? 2.6 : 0.12 }); for (const e of [-0.6, 0.6]) K.bar('paint', [x + e, Y - 0.2, z], [x + e, Y, z], 0.02, '#565c63'); if (on) K.lamp(x, Y - 0.4, z, 15, '#ffefd6', { dir: [0, -1, 0], len: [1.2, 0], r: 13 }); if ((i + (z === 51 ? 1 : 0)) % 2 === 0 && z !== 51) { K.glow(x - 0.1, Y - 0.62, 41.02, x + 0.1, Y - 0.46, 41.1, '#ff3418', { em: true, k: 2.6 }); K.lamp(x, Y - 0.7, z, 0.9, '#ff3a1c', { em: true, r: 10 }); } if (z === 51 && i % 2 === 0) K.lamp(x, Y - 0.5, z, 2.6, '#cfe0ff', { em: true, r: 12 }); }
   w.B(-46.4, Y, 40.6, -18, 0, 61.4, 'concrete', S); w.B(17.9, B1Y + 4.2, 48.9, 54, 0, 56.1, 'concrete', S);
   // cutting: floor, retaining walls, coping, portal
   K.out(); K.region('xcut'); const T = TRENCH, floorY = (x) => Math.min(B1Y, Math.max(groundH(x, T.z0 + 0.5), groundH(x, T.z1 - 0.5), groundH(x, (T.z0 + T.z1) / 2)));
-  for (let x = T.x0; x < T.x1 + 1.5; x += 1) for (let z = T.z0 - 0.6; z < T.z1 + 0.6; z += 1.64) { const h = (a, b) => Math.min(B1Y, groundH(a, b)) + 0.015; K.quad('pad', [x, h(x, z + 1.64), z + 1.64], [x + 1, h(x + 1, z + 1.64), z + 1.64], [x + 1, h(x + 1, z), z], [x, h(x, z), z], '#7d7a74'); }
+  for (let x = T.x0; x < T.x1 + 1.5; x += 1) for (let z = T.z0 - 0.6; z < T.z1 + 0.6; z += 1.64) { const h = (a, b) => Math.min(B1Y, groundH(a, b)) + 0.015; K.quad('pad', [x, h(x, z + 1.64), z + 1.64], [x + 1, h(x + 1, z + 1.64), z + 1.64], [x + 1, h(x + 1, z), z], [x, h(x, z), z], [0.92, 0.92, 0.92]); }
   for (const [z, s] of [[T.z0, 1], [T.z1, -1]]) for (let x = T.x0; x < T.x1 + 0.5; x += 1) { const top = (q) => groundH(q, z - s * 0.9) + 0.28, a = top(x), b = top(x + 1), y0 = B1Y - 0.3, P = (q, y, k) => [q, y, z + s * k]; if (Math.max(a, b) < B1Y + 0.5) continue;
-    const f = s > 0 ? [P(x, y0, 0), P(x + 1, y0, 0), P(x + 1, b, 0), P(x, a, 0)] : [P(x + 1, y0, 0), P(x, y0, 0), P(x, a, 0), P(x + 1, b, 0)]; K.quad('printed', ...f, '#e2e0da'); const c = [P(x, a, 0.06), P(x + 1, b, 0.06), P(x + 1, b, -1.35), P(x, a, -1.35)]; if (s > 0) K.quad('pad', ...c, '#8f8c86'); else K.quad('pad', c[1], c[0], c[3], c[2], '#8f8c86'); const g = [P(x, a - 0.22, 0.06), P(x + 1, b - 0.22, 0.06), P(x + 1, b, 0.06), P(x, a, 0.06)]; if (s > 0) K.quad('pad', ...g, '#8f8c86'); else K.quad('pad', g[1], g[0], g[3], g[2], '#8f8c86'); const o = [P(x + 1, b - 0.6, -1.35), P(x, a - 0.6, -1.35), P(x, a, -1.35), P(x + 1, b, -1.35)]; if (s > 0) K.quad('pad', ...o, '#8f8c86'); else K.quad('pad', o[1], o[0], o[3], o[2], '#8f8c86');
+    const f = s > 0 ? [P(x, y0, 0), P(x + 1, y0, 0), P(x + 1, b, 0), P(x, a, 0)] : [P(x + 1, y0, 0), P(x, y0, 0), P(x, a, 0), P(x + 1, b, 0)]; K.quad('printed', ...f, '#e2e0da'); const c = [P(x, a, 0.06), P(x + 1, b, 0.06), P(x + 1, b, -1.35), P(x, a, -1.35)]; if (s > 0) K.quad('pad', ...c, [0.99, 0.99, 0.98]); else K.quad('pad', c[1], c[0], c[3], c[2], [0.99, 0.99, 0.98]); const g = [P(x, a - 0.22, 0.06), P(x + 1, b - 0.22, 0.06), P(x + 1, b, 0.06), P(x, a, 0.06)]; if (s > 0) K.quad('pad', ...g, [0.99, 0.99, 0.98]); else K.quad('pad', g[1], g[0], g[3], g[2], [0.99, 0.99, 0.98]); const o = [P(x + 1, b - 0.6, -1.35), P(x, a - 0.6, -1.35), P(x, a, -1.35), P(x + 1, b, -1.35)]; if (s > 0) K.quad('pad', ...o, [0.99, 0.99, 0.98]); else K.quad('pad', o[1], o[0], o[3], o[2], [0.99, 0.99, 0.98]);
     w.B(x, B1Y - 1, z - s * 0.02, x + 1, Math.max(a, b), z - s * 1.35, 'concrete', S); if (x % 3 === 0) { K.box('printed', x - 0.18, y0, z - 0.02 * s, x + 0.18, a - 0.24, z + s * 0.22, { bev: 0.03, col: '#cfcdc7', step: 3 }); } }
   for (const [z, s] of [[T.z0, 1], [T.z1, -1]]) { const P = []; for (let x = T.x0; x <= T.x1 - 3; x += 2) P.push([x, z - s * 0.3]); railRun(w, K, P, (x) => groundH(x, z - s * 0.9) + 0.28); }
   // portal
-  { const x = T.x0, z0 = T.z0, z1 = T.z1, zc = 52.5, y0 = B1Y, dw = 3.6, dh = 2.9, F = (a, b, c, d) => K.face('printed', [x, b, c === undefined ? 0 : d], [0, 0, c - d], [0, a - b, 0], { col: '#e2e0da', step: 3 }); F(0.7, y0 - 0.3, z0, zc - dw / 2); F(0.7, y0 - 0.3, zc + dw / 2, z1); F(0.7, y0 + dh, zc - dw / 2, zc + dw / 2); K.face('pad', [x - 1.4, 0.7, z1 + 0.2], [1.46, 0, 0], [0, 0, z0 - z1 - 0.4], { col: '#8f8c86' }); K.box('pad', x - 1.4, -0.3, z0 - 0.2, x + 0.08, 0.7, z1 + 0.2, { col: '#8f8c86', bev: 0.03, step: 3 }); w.B(x - 1.4, -0.3, z0 - 0.2, x, 0.7, z1 + 0.2, 'concrete', S); w.wall('z', x - 0.15, z0, z1, y0, 6, 0.3, 'concrete', [{ at: zc, w: dw, y0: 0, y1: dh }], S);
+  { const x = T.x0, z0 = T.z0, z1 = T.z1, zc = 52.5, y0 = B1Y, dw = 3.6, dh = 2.9, F = (a, b, c, d) => K.face('printed', [x, b, c === undefined ? 0 : d], [0, 0, c - d], [0, a - b, 0], { col: '#e2e0da', step: 3 }); F(0.7, y0 - 0.3, z0, zc - dw / 2); F(0.7, y0 - 0.3, zc + dw / 2, z1); F(0.7, y0 + dh, zc - dw / 2, zc + dw / 2); K.face('pad', [x - 1.4, 0.7, z1 + 0.2], [1.46, 0, 0], [0, 0, z0 - z1 - 0.4], { col: [0.99, 0.99, 0.98] }); K.box('pad', x - 1.4, -0.3, z0 - 0.2, x + 0.08, 0.7, z1 + 0.2, { col: [0.99, 0.99, 0.98], bev: 0.03, step: 3 }); w.B(x - 1.4, -0.3, z0 - 0.2, x, 0.7, z1 + 0.2, 'concrete', S); w.wall('z', x - 0.15, z0, z1, y0, 6, 0.3, 'concrete', [{ at: zc, w: dw, y0: 0, y1: dh }], S);
     for (const s of [-1, 1]) K.box('paint', x - 0.02, y0, zc + s * (dw / 2 + 0.16) - 0.16, x + 0.22, y0 + dh + 0.32, zc + s * (dw / 2 + 0.16) + 0.16, { col: '#d9a21c', bev: 0.03 }); K.box('paint', x - 0.02, y0 + dh, zc - dw / 2 - 0.3, x + 0.22, y0 + dh + 0.32, zc + dw / 2 + 0.3, { col: '#d9a21c', bev: 0.03 }); for (const s of [-1, 1]) { K.box('paint', x, y0 + dh + 0.55, zc + s * 1.4 - 0.22, x + 0.3, y0 + dh + 0.8, zc + s * 1.4 + 0.22, { col: '#4a5057', bev: 0.02 }); K.box('beacon', x + 0.3, y0 + dh + 0.59, zc + s * 1.4 - 0.17, x + 0.31, y0 + dh + 0.76, zc + s * 1.4 + 0.17, { col: [3.2, 3.0, 2.5], bev: 0 }); K.lamp(x + 0.6, y0 + dh + 0.6, zc + s * 1.4, 12, '#fff2dc', { dir: [0.8, -0.6, 0], r: 15 }); } K.sign('地下搬送路', x + 0.012, y0 + dh + 1.35, zc, Math.PI / 2, 3.4, 0.72, { sub: 'HAULAGE TUNNEL', bg: '#d9b32c', fg: '#17181a' }); }
   void rt; void floorY;
 }

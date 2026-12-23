@@ -29,16 +29,16 @@ export const inB1 = (x, z) => B1.some((r) => inR(r, x, z));
 export const ROADS = [
   [3.2, [0, -62], [0, -74], [-20, -84], [-31, -88]], [3.2, [0, -74], [2, -86]], [3.2, [0, -74], [26, -80], [42, -92]],
   [3.0, [43, -66], [43, -78], [44, -86]], [2.6, [-31, -88], [-60, -80], [-80, -74]],
-  [2.6, [-71, 0], [-90, 6], [-112, 16], [-134, 20]], [2.6, [-90, 6], [-92, 30], [-82, 56]],
+  [2.6, [-71, 0], [-85, 6.5], [-94, 18.6], [-104, 21.4], [-114, 18.8], [-134, 18.6]], [2.6, [-94, 18.6], [-93, 32], [-82, 56]],
   [3.0, [0, 72], [0, 82]], [3.0, [0, 78], [-14, 104], [-20, 134]], [3.0, [0, 76], [30, 84], [58, 96], [92, 98], [104, 88], [100, 74]],
   [2.6, [84, 10], [104, 10], [122, 16]], [2.6, [62, -50], [80, -46], [92, -40]],
 ];
 /** Flattened ground: rect / circle → target height, margin, strength. */
 const FLAT = [
-  { r: R(-76, -21, 86, 21), h: 0, m: 9 }, { r: R(-26, -66, 70, -18), h: 0, m: 8 }, { r: R(-52, 18, 56, 72), h: 0, m: 7 },
+  { r: R(-76, -21, 86, 21), h: 0, m: 9 }, { r: R(-26, -66, 70, -18), h: 0, m: 8 }, { r: R(31, -78.4, 55.4, -66), h: 0, m: 4 }, { r: R(-52, 18, 56, 72), h: 0, m: 7 },
   ...PADS.map((p) => ({ c: [p.x, p.z, p.r + 2.5], h: 0.0, m: 10 })), { c: [0, 97, 19], h: 0, m: 8 },
   { r: R(-114, 58, -50, 116), h: 0, m: 10, k: 0.72 }, { c: [HILL.x, HILL.z, HILL.top], h: HILL.h, m: 5 }, { r: R(84, -92, 112, -44), h: 0.0, m: 8, k: 0.7 },
-  { c: [-104, 10, 9], h: 0, m: 6, k: 0.6 },
+  { c: [-104, 10, 9], h: 0, m: 6, k: 0.6 }, { c: [-121, 18.6, 11.5], h: 0.2, m: 8 }, { c: [-17.6, 121.1, 11.5], h: -0.8, m: 8 },
 ];
 
 const nz = createNoise2D(1969), nz2 = createNoise2D(4711);
@@ -133,11 +133,11 @@ export function buildGround(w, M, cut) {
       const dx = groundH(x + ee, z) - groundH(x - ee, z), dz = groundH(x, z + ee) - groundH(x, z - ee), l = Math.hypot(dx, 2 * ee, dz); nor.set([-dx / l, 2 * ee / l, -dz / l], k * 3);
       const far = Math.hypot(x, z), hi = smooth((far - 250) / 260) * smooth((h - 6) / 26), gr = Math.abs(x) < 149 && Math.abs(z) < 149 ? sample(GRADED, x, z) : 0;
       // albedo: dark mare, bright highlands, fresh ejecta around young craters, rolled roads slightly darker
-      let a = 0.165 + nz(x * 0.008 + 3, z * 0.008) * 0.014, ej = 0;
+      let a = 0.205 + nz(x * 0.008 + 3, z * 0.008) * 0.017, ej = 0;
       const cs = cgrid.get(Math.floor(x / CC) * 1000 + Math.floor(z / CC)); if (cs) for (const q of cs) if (q.age < 0.4) { const t = Math.hypot(x - q.x, z - q.z) / q.r; ej = Math.max(ej, Math.exp(-(((t - 0.9) / 0.6) ** 2)) * (1 - q.age / 0.4)); }
       const m = Math.hypot(x - MINE.x, z - MINE.z); if (m < MINE.R + 3) ej = Math.max(ej, 0.55 * (1 - smooth((m - MINE.R + 4) / 7)));
       a += ej * 0.05 - gr * 0.018; for (const p of PADS) { const q = Math.hypot(x - p.x, z - p.z) - p.r; if (q > -1 && q < 16) { const an = Math.atan2(z - p.z, x - p.x); a += 0.05 * Math.exp(-q / 6) * (0.6 + 0.4 * Math.sin(an * 11 + nz(an * 2, 1) * 4)); } }
-      c.setRGB(lerp(a, 0.205, hi), lerp(a * 0.972, 0.196, hi), lerp(a * 0.915, 0.180, hi)); const pt = 0.9 + 0.12 * nz2(x * 0.02, z * 0.02); col.set([c.r * pt, c.g * pt, c.b * pt], k * 3);
+      c.setRGB(lerp(a, 0.25, hi), lerp(a * 0.972, 0.24, hi), lerp(a * 0.915, 0.22, hi)); const pt = 0.9 + 0.12 * nz2(x * 0.02, z * 0.02); col.set([c.r * pt, c.g * pt, c.b * pt], k * 3);
       mix.set([w._foot ? w._foot(x, z) : 0, gr, ej], k * 3); l1[k * 4 + 3] = 255;
     }
     for (let j = 0; j < nzn; j++) for (let i = 0; i < nx; i++) { const [x, z] = at(i + 0.5, j + 0.5); if (skip(x, z)) continue; const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, q = d + 1; if ((i + j) & 1) idx.push(a, d, b, b, d, q); else idx.push(a, d, q, a, q, b); }
@@ -294,7 +294,7 @@ export class SpaceSky {
   }
   /** o: { sunDir, sun (0/1 disc visible), stars, milky } */
   set(o) {
-    this.sunDir = o.sunDir.clone().normalize(); for (const s of [this.sunCore, this.sunHalo, this.sunFlare]) { s.position.copy(this.sunDir).multiplyScalar(940); s.visible = !!o.sun; }
+    this.sunHidden = false; this.sunDir = o.sunDir.clone().normalize(); for (const s of [this.sunCore, this.sunHalo, this.sunFlare]) { s.position.copy(this.sunDir).multiplyScalar(940); s.visible = !!o.sun; }
     this.stars.material.uniforms.uK.value = o.stars; this.milky.material.color.setScalar(o.milky); this.earth.material.uniforms.uK.value = o.earth ?? 1.5;
     // sun direction in the disc's own frame (x right, y up, z towards us)
     const z = this.earthDir.clone().negate(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), l = o.earthSun || this.sunDir; this.earth.material.uniforms.uS.value.set(l.dot(x), l.dot(y), l.dot(z)).normalize();
@@ -303,7 +303,7 @@ export class SpaceSky {
   update(dt, g) {
     const cam = g.camera; this.group.position.copy(cam.position); this.stars.material.uniforms.uPx.value = g.renderer.getPixelRatio() * Math.max(1, window.innerHeight / 900);
     if (!this.sunFlare.visible && !this.sunCore.visible) return;
-    this.visT -= dt; if (this.visT <= 0) { this.visT = 0.08; const d = this.sunDir, h = g.phys.raycast(cam.position.x, cam.position.y, cam.position.z, d.x, d.y, d.z, 160); this.want = h && !(h.box?.mat === 'glass') ? 0 : 1; }
+    this.visT -= dt; if (this.visT <= 0) { this.visT = 0.08; const d = this.sunDir, h = g.phys.raycast(cam.position.x, cam.position.y, cam.position.z, d.x, d.y, d.z, 160); this.want = h && !(h.box?.mat === 'glass') ? 0 : 1; this.sunHidden = !this.want; }
     this.vis += ((this.want ?? 0) - this.vis) * Math.min(1, dt * 9); cam.getWorldDirection(_p); const f = Math.max(0, _p.dot(this.sunDir)); this.sunFlare.material.opacity = this.vis * (0.25 + 0.75 * Math.pow(f, 6)); this.sunHalo.material.opacity = 0.62 * this.vis;
   }
 }
