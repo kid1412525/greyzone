@@ -8,25 +8,28 @@ class Pool {
     this.col = new Float32Array(max * 4); this.base = new Float32Array(max * 4);
     this.size = new Float32Array(max); this.s0 = new Float32Array(max); this.s1 = new Float32Array(max);
     this.life = new Float32Array(max); this.ml = new Float32Array(max); this.grav = new Float32Array(max); this.drag = new Float32Array(max);
+    this.gy = new Float32Array(max);   // ground height under a puff: it fades out just above it instead of being cut by the floor
     const g = new THREE.BufferGeometry();
     this.aP = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
     this.aC = new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage);
     this.aS = new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', this.aP); g.setAttribute('pcolor', this.aC); g.setAttribute('psize', this.aS);
+    this.aG = new THREE.BufferAttribute(this.gy, 1).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', this.aP); g.setAttribute('pcolor', this.aC); g.setAttribute('psize', this.aS); g.setAttribute('pgy', this.aG);
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: `attribute vec4 pcolor; attribute float psize; uniform float uScale; varying vec4 vC;
+      vertexShader: `attribute vec4 pcolor; attribute float psize; attribute float pgy; uniform float uScale; varying vec4 vC; varying vec2 vG;
         #include <fog_pars_vertex>
         void main(){ vC = pcolor; vec4 mvPosition = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mvPosition; gl_PointSize = max(1.0, psize*uScale/-mvPosition.z);
+          vG = vec2((modelMatrix*vec4(position,1.0)).y - pgy, psize*viewMatrix[1].y);
         #include <fog_vertex>
         }`,
       fragmentShader: additive
         ? `varying vec4 vC; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); gl_FragColor=vec4(vC.rgb*a*a*vC.a,1.0); }`
-        : `varying vec4 vC;
+        : `varying vec4 vC; varying vec2 vG; uniform vec3 uLight;
           #include <fog_pars_fragment>
-          void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.15,d); gl_FragColor=vec4(vC.rgb, a*vC.a);
+          void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.15,d)*smoothstep(0.0,0.35,vG.x+(0.5-gl_PointCoord.y)*vG.y); gl_FragColor=vec4(vC.rgb*uLight, a*vC.a);
           #include <fog_fragment>
           }`,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 600 } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 600 }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
       fog: !additive, transparent: true, depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
@@ -35,15 +38,15 @@ class Pool {
     g.setDrawRange(0, 0);
     scene.add(this.points);
   }
-  spawn(x, y, z, vx, vy, vz, r, g, b, a, life, s0, s1, grav = 0, drag = 1) {
+  spawn(x, y, z, vx, vy, vz, r, g, b, a, life, s0, s1, grav = 0, drag = 1, gy = -1e4) {
     let i = this.n < this.max ? this.n++ : Math.floor(Math.random() * this.max);
     this.pos.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3); this.base.set([r, g, b, a], i * 4);
-    this.life[i] = this.ml[i] = life; this.s0[i] = s0; this.s1[i] = s1; this.grav[i] = grav; this.drag[i] = drag;
+    this.life[i] = this.ml[i] = life; this.s0[i] = s0; this.s1[i] = s1; this.grav[i] = grav; this.drag[i] = drag; this.gy[i] = gy;
   }
   cp(d, s) {
     for (let k = 0; k < 3; k++) { this.pos[d * 3 + k] = this.pos[s * 3 + k]; this.vel[d * 3 + k] = this.vel[s * 3 + k]; }
     for (let k = 0; k < 4; k++) this.base[d * 4 + k] = this.base[s * 4 + k];
-    this.life[d] = this.life[s]; this.ml[d] = this.ml[s]; this.s0[d] = this.s0[s]; this.s1[d] = this.s1[s]; this.grav[d] = this.grav[s]; this.drag[d] = this.drag[s];
+    this.life[d] = this.life[s]; this.ml[d] = this.ml[s]; this.s0[d] = this.s0[s]; this.s1[d] = this.s1[s]; this.grav[d] = this.grav[s]; this.drag[d] = this.drag[s]; this.gy[d] = this.gy[s];
   }
   update(dt) {
     let i = 0;
@@ -60,7 +63,7 @@ class Pool {
       i++;
     }
     this.points.geometry.setDrawRange(0, this.n);
-    this.aP.needsUpdate = this.aC.needsUpdate = this.aS.needsUpdate = true;
+    this.aP.needsUpdate = this.aC.needsUpdate = this.aS.needsUpdate = this.aG.needsUpdate = true;
   }
 }
 
@@ -71,12 +74,18 @@ const SURF = {
   dirt: { dust: [0.45, 0.4, 0.32], spark: false, sfx: 'impact_dirt' },
 };
 
+/** Smoke sprite in the light of the raid (Effects.light). glow 0..1 = share lit by its own flare. */
+export function litSmoke(mat, base, air, glow = 0) {
+  if (air) mat.color.setRGB(base.r * (air.r + (1 - air.r) * glow), base.g * (air.g + (1 - air.g) * glow), base.b * (air.b + (1 - air.b) * glow));
+}
+
 export class Effects {
   constructor(scene, audio) {
     this.scene = scene;
     this.audio = audio;
     this.add = new Pool(scene, 3000, true);
     this.norm = new Pool(scene, 3000, false);
+    this.light = this.norm.mat.uniforms.uLight.value;   // shared with the smoke grenade clouds (throwables.js)
     // bullet hole decals
     const holeTex = canvasTexture(64, (ctx, w) => {
       const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -88,6 +97,18 @@ export class Effects {
       new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), this.decalMax);
     this.decals.count = 0; this.decals.frustumCulled = false;
     scene.add(this.decals);
+    // burn marks of explosions: soft irregular soot, own texture (a bullet hole scaled up looked like a hole in the ground)
+    const scorchTex = canvasTexture(256, (ctx, w) => {
+      const c = w / 2, blob = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(12,10,8,${a})`); g.addColorStop(1, 'rgba(12,10,8,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+      blob(c, c, w * 0.4, 0.5);
+      for (let i = 0; i < 70; i++) { const a = rand(0, 6.283), d = Math.random() ** 0.7 * w * 0.3; blob(c + Math.cos(a) * d, c + Math.sin(a) * d, rand(w * 0.03, w * 0.11), rand(0.06, 0.2)); }
+      for (let i = 0; i < 46; i++) { const a = rand(0, 6.283), n = 6; for (let k = 0; k < n; k++) { const d = w * (0.16 + (0.32 * k) / n * rand(0.6, 1)); blob(c + Math.cos(a) * d, c + Math.sin(a) * d, w * 0.02 * (1.5 - k / n), 0.16 * (1 - k / n)); } }   // rays thrown outwards
+    });
+    this.scorchMax = 24; this.scorchI = 0;
+    this.scorches = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 3),
+      new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), this.scorchMax);
+    this.scorches.count = 0; this.scorches.frustumCulled = false;
+    scene.add(this.scorches);
     // tracers
     this.tracers = [];
     this.tMax = 64;
@@ -108,6 +129,21 @@ export class Effects {
     this.casingMat = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.9, roughness: 0.3 });
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._n = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
   }
+
+  /** New raid / map switch: nothing from the last one stays in the air (called by Game.startRaid). */
+  clear() {
+    for (const p of [this.add, this.norm]) { p.n = 0; p.points.geometry.setDrawRange(0, 0); }
+    this.decals.count = 0; this.decalI = 0; this.scorches.count = 0; this.scorchI = 0;
+    this.tracers.length = 0; this.tLines.geometry.setDrawRange(0, 0);
+    for (const l of this.lights) { l.userData.t = 0; l.intensity = 0; }
+    for (const s of this.sprites) { this.scene.remove(s.s); s.s.material.dispose(); }
+    this.sprites.length = 0;
+    for (const c of this.casings) this.scene.remove(c.m);
+    this.casings.length = 0;
+  }
+
+  /** Brightness of the surroundings (weather.js, every frame). Smoke and dust are unlit sprites: without it they glow white at night. */
+  setLight(c) { this.light.copy(c); }
 
   setScale(s) { this.add.mat.uniforms.uScale.value = s; this.norm.mat.uniforms.uScale.value = s; }
 
@@ -149,6 +185,14 @@ export class Effects {
     if (withSound) this.audio?.sfx(S.sfx, { pos: { x: p.x, y: p.y, z: p.z }, volume: 0.7, pitch: rand(0.9, 1.1) });
   }
 
+  /** Burn mark lying on a surface (matrix = position + orientation, scale 1 = 3 m wide). */
+  scorch(m) {
+    this.scorches.setMatrixAt(this.scorchI, m);
+    this.scorchI = (this.scorchI + 1) % this.scorchMax;
+    this.scorches.count = Math.min(this.scorchMax, this.scorches.count + 1);
+    this.scorches.instanceMatrix.needsUpdate = true;
+  }
+
   blood(p, dir, amount = 1) {
     for (let i = 0; i < 14 * amount; i++) {
       this.norm.spawn(p.x, p.y, p.z, dir.x * rand(0.5, 3) + rand(-1, 1), rand(-0.5, 1.5), dir.z * rand(0.5, 3) + rand(-1, 1), 0.35, 0.02, 0.02, 0.9, rand(0.3, 0.7), 0.04, 0.12, 9, 1);
@@ -172,7 +216,7 @@ export class Effects {
   casing(pos, vel) {
     let c;
     if (this.casings.length > 30) { c = this.casings.shift(); } else { c = { m: new THREE.Mesh(this.casingGeo, this.casingMat) }; this.scene.add(c.m); }
-    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
+    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.clinked = false; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
     c.m.visible = true;
     this.casings.push(c);
   }

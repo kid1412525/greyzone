@@ -61,7 +61,7 @@ export const isCase = (x) => defOf(x)?.type === 'case';
 /** Items traders refuse to buy (key cases: their contents would be sold with them). */
 export const unsellable = (x) => { const d = defOf(x); return !!d && (!!d.noSell || (d.type === 'case' && !!x?.grid?.items?.length)); };   // key cases sell once emptied
 
-export const CASE_REFUSE = 'キーケースには鍵・キーカードしか入らない';
+export const CASE_REFUSE = '鍵ポーチには鍵・キーカードしか入らない';   // the key pouch uses the same rule (key cases are retired)
 export const CASE_NEST = 'キーケースの中にキーケースは入れられない';
 
 /** SVG icon (viewBox matches the outside footprint) for a key case. */

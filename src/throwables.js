@@ -18,6 +18,9 @@ import { terrainH } from './terrain.js';
 import { bindKey } from './settings.js';
 import { throwIcon } from './ui/throw-icons.js';
 import { clamp, damp, lerp, rand, wrapAngle, glowTexture, canvasTexture } from './utils.js';
+import { Arm, armReady, holdOf, newHold } from './arm-rig.js';
+import { POSES } from './arm-poses.js';
+import { Carry, at, compile } from './melee-motion.js';
 
 export const THROW_ORDER = ['t_frag', 't_smoke', 't_flash', 't_knife'];
 const GRAV = 9.8;
@@ -74,19 +77,43 @@ function mats() {
   MATS = {
     olive: M('#4d5636', 0.7, 0.1), metal: M('#8e908c', 0.35, 0.85), dark: M('#202224', 0.55, 0.4), smoke: M('#6f776a', 0.7, 0.15),
     band: M('#c9b24a', 0.6, 0.1), blade: M('#c7cbd0', 0.25, 0.95), handle: M('#1d1f22', 0.8, 0.1),
-    sleeve: M('#3d4232', 0.9, 0), glove: M('#1c1d1f', 0.85, 0),
   };
   return MATS;
 }
 
+// throwing: [t, palm x, y, z, finger direction, palm direction] in view space. Getting ready: t in seconds since the key went
+// down (off hand pulls the pin on the way past). Throwing: 0..1 of the throw, the hand opens at 0.2.
+let TRK = null;
+const _tq = new THREE.Quaternion(), _tp = new THREE.Vector3();
+function throwTracks() {
+  if (TRK) return TRK;
+  const pin = [[0, -0.10, -0.42, -0.30, 0.6, 0.5, -0.6, 0.5, 0.1, -0.9], [0.09, 0.105, -0.100, -0.430, 0.90, 0.25, -0.35, 0.30, -0.20, 0.93], [0.15, 0.100, -0.100, -0.430, 0.90, 0.25, -0.35, 0.30, -0.20, 0.93], [0.25, -0.070, -0.150, -0.370, 0.80, 0.35, -0.45, 0.50, -0.20, 0.80], [0.48, -0.220, -0.560, -0.260, 0.5, 0.3, -0.8, 0.8, -0.4, 0.2]];
+  const over = [0.215, 0.010, -0.350, 0.12, 0.88, 0.45, -0.35, 0.45, -0.82], und = [0.185, -0.192, -0.440, -0.10, -0.22, -0.97, -0.34, 0.92, -0.18], kn = [0.205, -0.010, -0.360, 0.05, 0.80, 0.60, -0.50, 0.40, -0.75];
+  const R = (k) => compile(k, 'r');
+  return (TRK = {
+    away: compile([[0, -0.25, -0.70, -0.25, 0.3, 0.2, -0.9, 0.85, -0.45, 0.1], [1, -0.25, -0.70, -0.25, 0.3, 0.2, -0.9, 0.85, -0.45, 0.1]], 'l'),
+    over: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.160, -0.130, -0.430, -0.15, 0.80, -0.58, -0.75, 0.05, -0.65], [0.17, 0.165, -0.115, -0.425, -0.12, 0.84, -0.52, -0.72, 0.08, -0.68], [0.36, ...over], [9, ...over]]), l: compile(pin, 'l') },
+    under: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.13, 0.160, -0.150, -0.430, -0.15, 0.70, -0.68, -0.75, 0.15, -0.55], [0.18, 0.165, -0.150, -0.425, -0.14, 0.60, -0.75, -0.72, 0.25, -0.55], [0.36, ...und], [9, ...und]]), l: compile(pin, 'l') },
+    knife: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.190, -0.110, -0.420, -0.05, 0.75, -0.65, -0.90, 0.05, -0.40], [0.24, ...kn], [9, ...kn]]) },
+    overGo: { r: R([[0, ...over], [0.08, 0.205, 0.045, -0.440, 0.08, 0.95, 0.20, -0.25, 0.20, -0.95], [0.20, 0.115, 0.050, -0.660, -0.05, 0.62, -0.78, -0.12, -0.75, -0.62], [0.36, -0.015, -0.090, -0.670, -0.30, -0.35, -0.90, 0.10, -0.92, 0.35], [0.60, -0.130, -0.330, -0.500, -0.45, -0.80, -0.40, 0.45, -0.60, 0.65], [1, -0.100, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
+    underGo: { r: R([[0, ...und], [0.20, 0.090, -0.130, -0.650, -0.05, 0.25, -0.97, -0.10, 0.96, 0.25], [0.40, 0.060, 0.010, -0.640, -0.05, 0.85, -0.52, -0.10, 0.52, 0.85], [0.65, 0.110, -0.220, -0.500, 0, 0.55, -0.83, -0.50, 0.70, 0.45], [1, 0.200, -0.620, -0.360, 0, 0.30, -0.95, -0.90, 0.30, 0.10]]) },
+    knifeGo: { r: R([[0, ...kn], [0.20, 0.085, 0.015, -0.650, 0, 0.35, -0.94, -0.30, -0.90, -0.33], [0.40, -0.010, -0.080, -0.680, -0.15, -0.30, -0.95, -0.20, -0.93, 0.32], [0.68, -0.100, -0.330, -0.500, -0.40, -0.75, -0.50, 0.30, -0.65, 0.70], [1, -0.080, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
+  });
+}
+
+const PROTO = new Map();   // one model per kind; the thrown copies share its geometry (building a new set per throw was never freed)
 function buildProjectileMesh(kind) {
+  if (!PROTO.has(kind)) PROTO.set(kind, buildProjectileProto(kind));
+  return PROTO.get(kind).clone();
+}
+function buildProjectileProto(kind) {
   const M = mats(), g = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
   if (kind === 'frag') {
     add(new THREE.SphereGeometry(0.042, 12, 10), M.olive).scale.set(1, 1.18, 1);
     add(new THREE.CylinderGeometry(0.014, 0.017, 0.032, 8), M.metal, 0, 0.058, 0);
     add(new THREE.BoxGeometry(0.009, 0.075, 0.014), M.metal, 0.028, 0.03, 0, 0, 0, -0.18);   // spoon
-    add(new THREE.TorusGeometry(0.012, 0.0025, 5, 12), M.metal, -0.02, 0.07, 0, 0, Math.PI / 2, 0);
+    add(new THREE.TorusGeometry(0.012, 0.0025, 5, 12), M.metal, -0.02, 0.07, 0, 0, Math.PI / 2, 0).name = 'pin';
   } else if (kind === 'smoke') {
     add(new THREE.CylinderGeometry(0.032, 0.032, 0.13, 12), M.smoke);
     add(new THREE.CylinderGeometry(0.0325, 0.0325, 0.018, 12), M.band, 0, 0.03, 0);
@@ -108,6 +135,19 @@ function buildProjectileMesh(kind) {
 }
 
 let SMOKE_TEX = null;
+/** Smoke sprite: fades out just above the ground (uGy) instead of ending in a straight cut line. */
+function softGround(m, gy) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGy = gy;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy;')
+      .replace('#include <logdepthbuf_vertex>', 'vWy = dot(mvPosition.xyz - viewMatrix[3].xyz, viewMatrix[1].xyz);\n#include <logdepthbuf_vertex>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWy; uniform float uGy;')
+      .replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.0, 0.8, vWy - uGy);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'soft-ground';
+  return m;
+}
+
 function smokeTexture() {
   if (SMOKE_TEX) return SMOKE_TEX;
   SMOKE_TEX = canvasTexture(128, (ctx, w) => {
@@ -143,6 +183,8 @@ export class Throwables {
     this.countT = 0; this.counts = {};
     this.buildArc();
     this.buildArm();
+    const w = new THREE.Sprite(softGround(new THREE.SpriteMaterial({ map: smokeTexture(), transparent: true, depthWrite: false, opacity: 0 }), { value: 0 }));   // compiles the smoke shader at load, not on the first grenade
+    w.position.y = -300; w.frustumCulled = false; this.group.add(w);
     this.buildHud();
   }
 
@@ -535,19 +577,20 @@ export class Throwables {
     g.audio.sfx('smoke_hiss', { pos: p.pos.clone() });
     const data = { x: p.pos.x, z: p.pos.z, y0: p.pos.y, cy: p.pos.y, r: 0, vs: 0.62, density: 0 };
     SMOKES.push(data);
-    const sprites = [];
+    const sprites = [], gy = { value: p.pos.y - 0.05 };
     const tex = smokeTexture();
     for (let i = 0; i < 30; i++) {
       // random point in the unit ball, flattened to the cloud shape and biased to the lower half
       let x, y, z;
       do { x = rand(-1, 1); y = rand(-1, 1); z = rand(-1, 1); } while (x * x + y * y + z * z > 1);
-      const m = new THREE.SpriteMaterial({ map: tex, color: new THREE.Color().setHSL(0.12, 0.04, rand(0.52, 0.66)), transparent: true, depthWrite: false, opacity: 0, rotation: rand(0, 6.28) });
+      const tint = new THREE.Color().setHSL(0.12, 0.04, rand(0.52, 0.66));
+      const m = softGround(new THREE.SpriteMaterial({ map: tex, color: tint.clone(), transparent: true, depthWrite: false, opacity: 0, rotation: rand(0, 6.28) }), gy);
       const s = new THREE.Sprite(m);
-      s.userData = { ox: x * 0.82, oy: y * 0.75, oz: z * 0.82, size: rand(0.85, 1.25), rs: rand(-0.12, 0.12), a: rand(0.55, 0.85) };
+      s.userData = { ox: x * 0.82, oy: y * 0.75, oz: z * 0.82, size: rand(0.85, 1.25), rs: rand(-0.12, 0.12), a: rand(0.55, 0.85), tint };
       s.renderOrder = 2;
       this.group.add(s); sprites.push(s);
     }
-    this.clouds.push({ p, d, data, sprites, t: 0, dur: d.smokeDur, emitAcc: 0 });
+    this.clouds.push({ p, d, data, sprites, gy, t: 0, dur: d.smokeDur, emitAcc: 0 });
   }
 
   updateSmoke(c, dt) {
@@ -555,7 +598,7 @@ export class Throwables {
     c.t += dt;
     const D = c.data, T = c.t, dur = c.dur;
     // the cloud follows the canister while it still rolls
-    if (c.p.alive) { D.x = damp(D.x, c.p.pos.x, 2, dt); D.z = damp(D.z, c.p.pos.z, 2, dt); D.y0 = c.p.pos.y; }
+    if (c.p.alive) { D.x = damp(D.x, c.p.pos.x, 2, dt); D.z = damp(D.z, c.p.pos.z, 2, dt); D.y0 = c.p.pos.y; c.gy.value = c.p.pos.y - 0.05; }
     const grow = clamp(T / 5, 0, 1), ease = 1 - (1 - grow) ** 2;
     D.r = c.d.smokeR * (0.25 + 0.75 * ease) * (1 + Math.max(0, T - dur + 4) * 0.06);
     D.density = clamp(T / 1.4, 0, 1) * clamp((dur - T) / 4, 0, 1);
@@ -568,6 +611,7 @@ export class Throwables {
       s.scale.set(sz, sz, 1);
       s.material.rotation += u.rs * dt;
       s.material.opacity = u.a * D.density;
+      s.material.color.copy(u.tint).multiply(g.effects.light);
     }
     // hissing plume from the canister for the first seconds
     if (T < 7 && c.p.alive) {
@@ -575,7 +619,7 @@ export class Throwables {
       const P = c.p.pos;
       while (c.emitAcc > 1) {
         c.emitAcc -= 1;
-        g.effects.norm.spawn(P.x, P.y + 0.08, P.z, rand(-0.8, 0.8), rand(1.4, 3), rand(-0.8, 0.8), 0.62, 0.62, 0.6, 0.6, rand(1.2, 2.4), 0.3, 2.4, -0.15, 1.4);
+        g.effects.norm.spawn(P.x, P.y + 0.08, P.z, rand(-0.8, 0.8), rand(1.4, 3), rand(-0.8, 0.8), 0.62, 0.62, 0.6, 0.6, rand(1.2, 2.4), 0.3, 2.4, -0.15, 1.4, c.gy.value);
       }
     }
     if (T > dur) {
@@ -609,12 +653,13 @@ export class Throwables {
       const a = rand(0, 6.283), r = rand(2, 7);
       E.norm.spawn(o.x, o.y, o.z, Math.cos(a) * r, rand(3, 10), Math.sin(a) * r, 0.16, 0.14, 0.11, 1, rand(0.7, 1.6), rand(0.03, 0.07), 0.04, 9.8, 0.3);
     }
+    const fl = this.game.phys.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.5), gy = fl ? o.y + 0.3 - fl.t : o.y - 0.1;
     for (let i = 0; i < 34; i++) {     // ground dust ring
       const a = rand(0, 6.283), r = rand(5, 10);
-      E.norm.spawn(o.x, o.y + 0.1, o.z, Math.cos(a) * r, rand(0.1, 0.8), Math.sin(a) * r, 0.42, 0.38, 0.32, 0.7, rand(1.4, 2.6), 0.5, 3.2, 0, 2.4);
+      E.norm.spawn(o.x, o.y + 0.1, o.z, Math.cos(a) * r, rand(0.1, 0.8), Math.sin(a) * r, 0.42, 0.38, 0.32, 0.7, rand(1.4, 2.6), 0.5, 3.2, 0, 2.4, gy);
     }
     for (let i = 0; i < 32; i++) {     // dark smoke column
-      E.norm.spawn(o.x + rand(-0.4, 0.4), o.y + rand(0, 0.8), o.z + rand(-0.4, 0.4), rand(-1.6, 1.6), rand(1.2, 3.8), rand(-1.6, 1.6), 0.17, 0.165, 0.16, 0.8, rand(2.6, 5), 0.9, 4.8, -0.35, 0.9);
+      E.norm.spawn(o.x + rand(-0.4, 0.4), o.y + rand(0, 0.8), o.z + rand(-0.4, 0.4), rand(-1.6, 1.6), rand(1.2, 3.8), rand(-1.6, 1.6), 0.17, 0.165, 0.16, 0.8, rand(2.6, 5), 0.9, 4.8, -0.35, 0.9, gy);
     }
     this.scorch(o);
   }
@@ -622,16 +667,13 @@ export class Throwables {
   scorch(o) {
     const E = this.game.effects;
     const hit = this.game.phys.raycast(o.x, o.y + 0.3, o.z, 0, -1, 0, 1.5);
-    if (!hit || !E.decals) return;
+    if (!hit || !E.scorches) return;
     const p = new THREE.Vector3(o.x, o.y + 0.3 - hit.t + 0.01, o.z);
     const n = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
     q.premultiply(new THREE.Quaternion().setFromAxisAngle(n, Math.random() * 6.28));
-    const m = new THREE.Matrix4().compose(p.addScaledVector(n, 0.006), q, new THREE.Vector3(14, 14, 1));
-    E.decals.setMatrixAt(E.decalI, m);
-    E.decalI = (E.decalI + 1) % E.decalMax;
-    E.decals.count = Math.min(E.decalMax, E.decals.count + 1);
-    E.decals.instanceMatrix.needsUpdate = true;
+    const m = new THREE.Matrix4().compose(p.addScaledVector(n, 0.006), q, new THREE.Vector3(1, 1, 1).multiplyScalar(rand(0.85, 1.15)));
+    E.scorch(m);
   }
 
   // ------------------------------------------------ bots
@@ -804,72 +846,56 @@ export class Throwables {
     if (this.markR.visible) this.markR.scale.setScalar(H.d.blastR);
   }
 
+  // ------------------------------------------------ hands (view space; the gun drops out of the way meanwhile)
   buildArm() {
-    const M = mats();
-    const arm = new THREE.Group();
-    const hand = new THREE.Group(); arm.add(hand);
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.05, 0.09), M.glove); palm.position.set(0, -0.02, 0.01); hand.add(palm);
-    const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.05), M.glove); fingers.position.set(-0.01, 0.01, -0.04); fingers.rotation.x = 0.5; hand.add(fingers);
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.047, 0.42, 10), M.sleeve);
-    arm.add(fore);
-    this.armHand = hand; this.armFore = fore; this.armItem = null;
-    arm.visible = false;
-    this.arm = arm;
-    this.game.vm.scene.add(arm);
+    this.arm = new THREE.Group(); this.arm.visible = false; this.armItem = null;
+    this.game.vm.scene.add(this.arm);
   }
 
   setArmItem(kind) {
-    if (this.armItem) this.armHand.remove(this.armItem);
-    this.armItem = buildProjectileMesh(kind);
+    if (this.armItem) this.arm.remove(this.armItem);
+    this.armItem = new THREE.Group(); this.armItem.add(buildProjectileMesh(kind));
     this.armItem.traverse((o) => { o.castShadow = false; });
-    if (kind === 'knife') { this.armItem.rotation.set(-0.3, 0, 0); this.armItem.position.set(0, 0.01, -0.06); }
-    else this.armItem.position.set(-0.005, 0.03, -0.035);
-    this.armHand.add(this.armItem);
+    if (kind === 'knife') this.armItem.children[0].rotation.y = Math.PI;      // held by the blade, handle out
+    this.arm.add(this.armItem);
+    this.armKnife = kind === 'knife'; this.armGrip = holdOf(POSES[kind === 'knife' ? 'r_pinch' : 'r_throw']);
   }
 
   updateArm(dt) {
     const H = this.hold, A = this.anim;
     const vr = this.game.vm.root;
-    const want = H || A ? 1 : 0;
+    const want = H || (A && A.t / A.dur < (A.under ? 0.62 : 0.5)) ? 1 : 0;      // the weapon starts back up as the throwing arm drops out of the picture
     this.lowerK = damp(this.lowerK, want, want ? 16 : 9, dt);
-    if (this.lowerK > 0.002) { vr.position.set(0.04 * this.lowerK, -0.32 * this.lowerK, 0.05 * this.lowerK); vr.rotation.set(-0.55 * this.lowerK, 0, 0); }
+    if (this.lowerK > 0.002) { vr.position.set(0.04 * this.lowerK, -0.40 * this.lowerK, 0.05 * this.lowerK); vr.rotation.set(-0.55 * this.lowerK, 0, 0); }
     else if (vr.position.y !== 0) { vr.position.set(0, 0, 0); vr.rotation.set(0, 0, 0); }
     const show = (H || A) && this.game.state === 'raid';
     this.arm.visible = !!show;
-    if (!show) return;
-    const low = new THREE.Vector3(0.24, -0.6, -0.45);
-    const cocked = new THREE.Vector3(0.17, -0.05, -0.47), underP = new THREE.Vector3(0.13, -0.27, -0.5), knifeP = new THREE.Vector3(0.16, -0.1, -0.46);
-    let hp, rx = 0, rz = 0;
-    if (H) {
-      const k = clamp(H.t / 0.18, 0, 1), e = 1 - (1 - k) ** 3;
-      const pose = H.d.kind === 'knife' ? knifeP : H.under ? underP : cocked;
-      hp = low.clone().lerp(pose, e);
-      if (H.d.kind !== 'knife' && !H.under) { rx = -0.5 * e; rz = 0.25 * e; }
-      if (H.d.kind === 'knife') { rx = 0.35 * e; rz = -0.3 * e; }
-      // tremble when the fuse is about to run out
-      if (H.fuse < 1.2) hp.x += Math.sin(H.t * 60) * 0.003;
-      this.armItem.visible = true;
-    } else {
-      const k = clamp(A.t / A.dur, 0, 1);
-      if (A.under) {
-        const fwd = new THREE.Vector3(0.05, -0.1, -0.72), end = new THREE.Vector3(0.1, -0.6, -0.6);
-        hp = k < 0.4 ? underP.clone().lerp(fwd, Math.sin((k / 0.4) * Math.PI / 2)) : fwd.clone().lerp(end, (k - 0.4) / 0.6);
-        rx = -0.6 * Math.sin(k * Math.PI);
-      } else {
-        const fwd = new THREE.Vector3(0.04, 0.0, -0.78), end = new THREE.Vector3(-0.04, -0.6, -0.6);
-        const from = A.knife ? knifeP : cocked;
-        hp = k < 0.35 ? from.clone().lerp(fwd, Math.sin((k / 0.35) * Math.PI / 2)) : fwd.clone().lerp(end, (k - 0.35) / 0.65);
-        rx = 0.9 * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2);
-      }
-      this.armItem.visible = k < 0.25;
+    if (!show) { this.armClip = null; return; }
+    if (!this.armR) {
+      if (!armReady()) return;
+      this.armR = new Arm('r'); this.armL = new Arm('l'); this.arm.add(this.armR, this.armL);
+      this.armC = [new Carry(), new Carry()]; this.armH = [newHold(), newHold()];
     }
-    this.armHand.position.copy(hp);
-    this.armHand.rotation.set(rx, 0.2, rz);
-    // forearm runs from the wrist down/back to an elbow off-screen bottom right
-    const elbow = new THREE.Vector3(hp.x + 0.14, hp.y - 0.34, hp.z + 0.1);
-    const mid = hp.clone().add(elbow).multiplyScalar(0.5);
-    this.armFore.position.copy(mid);
-    this.armFore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hp.clone().sub(elbow).normalize());
+    const T = throwTracks(), [R, L] = [this.armR, this.armL], [h, l] = this.armH, knife = H ? H.d.kind === 'knife' : A.knife, under = !knife && (H ? H.under : A.under);
+    const clip = H ? (knife ? T.knife : under ? T.under : T.over) : knife ? T.knifeGo : under ? T.underGo : T.overGo, t = H ? H.t : A.t / A.dur;
+    at(clip.r, t, h); at(clip.l || T.away, t, l);
+    if (this.armClip !== clip) {
+      if (this.armClip) { this.armC[0].start(h, H ? 0.22 : 0.10); this.armC[1].start(l, 0.2); }
+      else { this.armC[0].on = this.armC[1].on = false; R.fresh = L.fresh = true; R.swivel = L.swivel = null; }      // up from below the screen
+      this.armClip = clip;
+    }
+    this.armC[0].apply(h, dt); this.armC[1].apply(l, dt);
+    if (H && H.fuse < 1.2) h.p.x += Math.sin(H.t * 60) * 0.003;            // trembles when the fuse is about to run out
+    const out = !H && t > 0.2;                                               // let go
+    R.begin(h, knife ? 'pinch' : 'ball').mix(null, 0, 'open', out ? 1 : 0).end(dt, { rate: 34 });
+    L.begin(l, 'pinch').end(dt, { rate: 30 });
+    L.visible = !!clip.l && l.p.y > -0.6;
+    this.armItem.visible = !out;
+    const pin = this.armItem.getObjectByName('pin'); if (pin) pin.visible = !!H && t < 0.16;      // the off hand has it
+    // the thing sits in the hand: undo the hold
+    _tq.copy(this.armGrip.q).invert(); _tp.copy(this.armGrip.p).negate().applyQuaternion(_tq);
+    this.armItem.quaternion.copy(h.q).multiply(_tq); this.armItem.position.copy(_tp).applyQuaternion(h.q).add(h.p);
+    R.solve(this.arm, { swivel: true, dt }); L.solve(this.arm, { swivel: true, dt });
   }
 
   // ------------------------------------------------ HUD

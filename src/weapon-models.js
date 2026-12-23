@@ -15,8 +15,8 @@ export const MOD_GLB_NAMES = ['barrel_short', 'barrel_long', 'barrel_match',
   'pg_std', 'pg_ergo', 'pg_cqb', 'pg_rubber', 'pg_heavy', 'pg_thumb',
   'stk_adj', 'stk_adj_skel', 'stk_adj_cqb', 'stk_adj_cheek', 'stk_fixed', 'stk_fixed_pad', 'stk_heavy', 'stk_heavy_mono', 'stk_fold', 'stk_pistol',
   'vgrip', 'vgrip_basic', 'vgrip_heavy', 'vgrip_bipod', 'stubby', 'agrip', 'agrip_half', 'hstop'];
-// first-person gloved hands / forearms (public/models/arms/<pose>.glb): mesh node 'hand' at the origin = the gripped axis centre
-export const ARM_POSES = ['r_rifle', 'r_pistol', 'r_knife', 'r_karambit', 'r_karambit_spin', 'r_karambit_pinky', 'l_pistol_support', 'l_handguard', 'l_foregrip', 'l_pump', 'l_free', 'l_mag'];
+// first-person arm (tools/blender/hand.py): one skinned right arm, posed and mirrored by arm-rig.js
+const ARM_FILE = 'arms/arm';
 const ALIAS = { battle: 'battle_mk17' };   // kinds without their own file (items always name a variant)
 export const WEAPON_MODELS_EVENT = 'gz-weapon-models';
 
@@ -24,10 +24,15 @@ const cache = new Map();   // kind -> loaded glTF scene (never added to a scene;
 let pending = null;
 let gen = 0;               // bumps every time new models land (cheap "did anything change" signature)
 
+/** Geometry of the loaded GLBs: every gun clone uses the same one, so it is never freed with a single gun (weapons.js disposeModel). */
+export const sharedGeometry = new WeakSet();   // not userData: geometry.clone() hands userData on to the copies
+
 function prep(scene) {
   scene.traverse((o) => {
     if (!o.isMesh) return;
+    sharedGeometry.add(o.geometry);
     o.castShadow = false; o.receiveShadow = false;
+    sharedGeometry.add(o.geometry);
     const m = o.material;
     for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m?.[k]) m[k].anisotropy = 8;
   });
@@ -41,7 +46,7 @@ export function preloadWeaponModels() {
   const loader = new GLTFLoader();
   const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
   const files = [...GLB_KINDS.map((k) => [k, `weapons/${k}`]), ...MELEE_GLB_KINDS.map((k) => ['melee:' + k, `melee/${k}`]),
-    ...MOD_GLB_NAMES.map((k) => ['mod:' + k, `mods/${k}`]), ...ARM_POSES.map((k) => ['arm:' + k, `arms/${k}`])];
+    ...MOD_GLB_NAMES.map((k) => ['mod:' + k, `mods/${k}`]), ['arm', ARM_FILE]];
   pending = Promise.all(files.map(([k, f]) => loader.loadAsync(`${base}models/${f}.glb`)
     .then((g) => { prep(g.scene); cache.set(k, g.scene); })
     .catch((e) => console.warn('[weapon-models] fallback to procedural for', k, e?.message || e))))
@@ -66,5 +71,5 @@ preloadWeaponModels();
 /** Cached glTF scene for an attachment (item model + '_' + variant), null while loading / on failure. */
 export function getModGLB(name) { return cache.get('mod:' + name) || null; }
 
-/** Cached glTF scene for a first-person hand pose (null while loading / on failure → box arms). */
-export function getArmGLB(pose) { return cache.get('arm:' + pose) || null; }
+/** Cached first-person arm (glTF scene with the skeleton), null while loading / on failure → no arms are drawn. */
+export function getArmRig() { return cache.get('arm') || null; }

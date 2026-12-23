@@ -152,7 +152,7 @@ const SPLASH_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vK
     float ring = smoothstep(0.5, 0.38, r) * smoothstep(0.18, 0.34, r);
     float a = (ring * 0.8 + smoothstep(0.5, 0.2, r) * 0.35) * (1.0 - vK) * uOpacity; if (a < 0.01) discard; gl_FragColor = vec4(uColor, a); }`;
 
-const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3();
+const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _air = new THREE.Color();
 // environment (HDRI) intensity per map — the old town's narrow streets and the facility's snow glare differ
 const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8 };
 const col = (h) => new THREE.Color(h);
@@ -203,6 +203,7 @@ export class Weather {
     this.apply(DEFAULT_OPTS);
     this.rainAudio(false);
     this.updateHUD();
+    this.game.effects?.setLight(_air.set(1, 1, 1));   // shooting range / hideout
   }
 
   /** Bot vision range multiplier for spotting `target`. */
@@ -300,9 +301,10 @@ export class Weather {
       for (const o of vs.children) if (o.isHemisphereLight || o.isDirectionalLight) this._vmBase.push([o, o.intensity]);
       this._vmEnv = vs.environmentIntensity ?? 0.55;
     }
-    vs.environmentIntensity = this._vmEnv * Math.min(1, k);
+    const dim = this.game.world?.wx ? 0 : (this.indoorK || 0) * clamp((k - 0.16) / 0.5, 0, 1);   // under a roof by day the hands and the gun lose the sky and most of the sun, like the room around them (宇宙基地 has its own light, world.wx)
+    vs.environmentIntensity = this._vmEnv * Math.min(1, k) * lerp(1, 0.5, dim);
     this._vmK = k;
-    for (const [o, i] of this._vmBase) o.intensity = i * k;
+    for (const [o, i] of this._vmBase) o.intensity = i * k * lerp(1, o.isDirectionalLight ? 0.3 : 0.55, dim);
   }
 
   setWet(on) {
@@ -517,6 +519,17 @@ export class Weather {
     if (!this.cur.rain) { const hemi = this.findHemi(); if (hemi) hemi.intensity = this.cur.hemi * this.hemiIndoor(); }
   }
 
+  /** Light on smoke and dust: sky + scattered sun, 1 = day / overcast (the look the effect colours were made for). */
+  updateAirLight() {
+    const hemi = this.findHemi(), sun = this.game.world?.sun, fx = this.game.effects;
+    if (!hemi || !sun || !fx?.setLight) return;
+    const k = sun.intensity * 0.35 * (1 - this.indoorK * 0.9);
+    const f = (h, s, day) => (h * hemi.intensity + s * k) / day;
+    const r = f(hemi.color.r, sun.color.r, 1.27), g = f(hemi.color.g, sun.color.g, 1.2), b = f(hemi.color.b, sun.color.b, 1.12), m = (r + g + b) / 3;
+    const o = (v) => Math.min(1.15, Math.max(0.02, (0.5 * v + 0.5 * m) ** 1.35));   // half the tint, a little darker than linear: night smoke stays a dim shape
+    fx.setLight(_air.setRGB(o(r), o(g), o(b)));
+  }
+
   // -------------------------------------------------------------- lightning
   updateLightning(dt) {
     const g = this.game;
@@ -603,6 +616,7 @@ export class Weather {
     this.stars.material.uniforms.uTime.value = g.time;
     if (this.moon.visible) this.moon.position.copy(cam.position).addScaledVector(_v.set(-0.35, 0.55, 0.45).normalize(), 700);
     this.updateIndoor(dt, cam);
+    this.updateAirLight();
     if (this.cur.rain) { this.updateRain(dt, cam); this.updateLightning(dt); }
     if (g.state === 'raid' && g.controls && g.input.pressed('nvg')) {
       if (this.hasNVG()) this.toggleNVG(); else g.hud.toast('暗視装置がない — 暗視ヘルメットを装備すること', 'warn');

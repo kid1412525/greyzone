@@ -4,7 +4,7 @@ import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL } from './combat.js';
-import { carriedAmmoTypes, takeAmmo, newItem, findMed, countAmmo, meleeItem } from './inventory.js';
+import { carriedAmmoTypes, takeAmmo, newItem, newStacks, findMed, countAmmo, meleeItem } from './inventory.js';
 import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
 const EMPTY_COCK = { rifle: 0.45, pistol: 0.3 };   // 空リロード: extra seconds for cocking the gun after the fresh mag is in
@@ -12,6 +12,7 @@ import { wstats } from './mods.js';
 import { inWater } from './terrain.js';
 import { clamp, damp, lerp, rand } from './utils.js';
 import { resolveHit, rayHumanoid } from './combat.js';
+import { motionSet } from './melee-motion.js';
 import { updateInspect } from './inspect.js';
 import { meleeImpactFX, meleeFxKey } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
@@ -68,6 +69,7 @@ export class Player {
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
     this.swing = null;
+    this.grounded = true; this.fallV = 0; this.guardUntil = 0; this.flinch = 0; this.recoilDebt = 0; this.eyeY = 1.62; this.leanK = 0; this.crouchK = 0; this.adsK = 0; this.sprintK = 0;   // nothing carries over from the last raid (an unfinished fall used to break a leg at spawn)
     this.equipCurrent();
   }
 
@@ -171,8 +173,11 @@ export class Player {
     return true;
   }
 
+  /** Bag that holds the med in use right now (it can be moved between bags meanwhile); undefined = it left the player. */
+  medGrid() { const { item, grid } = this.med; return [grid, ...this.game.profile.carryGrids()].find((g) => g?.has(item)); }
+
   finishMed() {
-    const { item, grid, d } = this.med;
+    const { item, d } = this.med, grid = this.medGrid();
     const H = this.health;
     const consume = (n) => {
       if (item.uses !== undefined) { item.uses -= n; if (item.uses <= 0) grid.remove(item); }
@@ -416,8 +421,10 @@ export class Player {
     if (forced && forced !== it.ammoType) this.toast(`弾種変更：${ITEMS[forced].short || ITEMS[forced].name}`);
     if (type !== it.ammoType && it.loaded > 0) {
       // unload remaining rounds back to inventory
-      const back = newItem(it.ammoType, { count: it.loaded });
-      if (!prof.carryGrids().some((gr) => gr.autoAdd(back))) this.toast('弾を戻す空きがない（破棄）');
+      const bags = prof.carryGrids().filter((gr) => gr !== prof.keys);   // never into the key pouch
+      let lost = false;
+      for (const back of newStacks(it.ammoType, it.loaded)) if (!bags.some((gr) => gr.autoAdd(back))) lost = true;
+      if (lost) this.toast('弾を戻す空きがない（破棄）');
       it.loaded = 0;
     }
     it.ammoType = type;
@@ -763,6 +770,10 @@ export class Player {
         this.med = null;
         g.hud.progT = null;
         this.toast('治療をキャンセルした');
+      } else if (!this.medGrid()) {   // dropped / put into a container half way: it is not in hand any more
+        this.med = null;
+        g.hud.progT = null;
+        this.toast('使っている物を手放したので中止した', 'warn');
       } else if (this.med.t >= this.med.dur) this.finishMed();
     }
 
@@ -770,8 +781,8 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
-      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0,
+      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: this.med ? { t: this.med.t, dur: this.med.dur, kind: medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
+      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });
   }
@@ -833,8 +844,15 @@ export class Player {
     if (this.swing) {
       const S = this.swing;
       S.t += dt;
+      if (!S.whoosh && S.t >= S.hitAt - 0.085) {   // the whoosh peaks as the blade comes through, however long the wind-up
+        S.whoosh = true; const md = this.meleeDef, k = 1 / (md.spd || 1), weight = clamp(1.15 - (1 - 1 / k) * 0.9, 0.7, 1.3);      // slower, heavier blades swing with a lower whoosh
+        g.audio.sfx('knife_swing', { pitch: (S.heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: S.heavy ? 0.9 : 0.7 });
+      }
+      if (S.thud && S.t >= S.thud * S.dur) {   // hammer: down through the target into the floor
+        S.thud = 0; g.camShake(S.heavy ? 0.22 : 0.1); g.audio.sfx('impact_' + (this.surface() === 'metal' ? 'metal' : 'concrete'), { pitch: 0.45, volume: S.heavy ? 0.9 : 0.5 });
+      }
       if (!S.done && S.t >= S.hitAt) { S.done = true; this.meleeHit(S.heavy); }
-      if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0 }; this.swing = null; }
+      if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0, round: S.round || 0 }; this.swing = null; }
       return;
     }
     if (!controls || this.med || this.switchT > 0 || g.throwables?.busy) return;
@@ -846,11 +864,11 @@ export class Player {
       // karambit: a 4th step — a rising uppercut stab from below
       const steps = md.model === 'karambit' ? 4 : 3;
       const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % steps : 0;
-      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo >= 2 ? 0.56 : 0.5) * k, hitAt: (combo >= 2 ? 0.2 : 0.17) * k, heavy: false, combo };
+      const round = heavy || !this.lastLight || g.time - this.lastLight.end >= 0.45 ? 0 : (this.lastLight.round || 0) + (combo ? 0 : 1);   // times round the combo: varies the opener (look only)
+      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo >= 2 ? 0.56 : 0.5) * k, hitAt: (combo >= 2 ? 0.2 : 0.17) * k, heavy: false, combo, round };
       if (heavy) this.lastLight = null;
       this.fireCd = 0.15 * k;
-      const weight = clamp(1.15 - (1 - (md.spd || 1)) * 0.9, 0.7, 1.3);   // slower, heavier blades swing with a lower whoosh
-      g.audio.sfx('knife_swing', { pitch: (heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: heavy ? 0.9 : 0.7 });
+      { const c = motionSet(md.motion || md.model); this.swing.thud = (heavy ? c.heavy : c.light[combo % c.light.length]).thud || 0; }
     }
   }
 
@@ -898,12 +916,12 @@ export class Player {
       trackMeleeHit(g.profile, unaware || behind);
       g.hud.hitMarker?.(res.penetrated);
       if (unaware && !b.alive) g.hud.toast(heavy ? (md.chop ? '暗殺 — 叩き割り' : '暗殺 — 背後からの刺突') : '暗殺', 'good');
-      g.vm.kick(0.25);
+      g.vm.meleeContact(res.protectedBy && !res.penetrated ? 'armor' : 'flesh', heavy);
       g.onNoise(this.pos, 7);
     } else if (wall) {
       g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, true);
       { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh * 0.6); }
-      g.vm.kick(0.4);
+      g.vm.meleeContact('wall', heavy);
       g.camShake(0.08);
       g.onNoise(this.pos, 6);
     }

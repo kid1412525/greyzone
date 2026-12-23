@@ -441,7 +441,7 @@ export class Hideout {
     let sub;
     if (status === 'survived') sub = `脱出地点 <b>${esc(r.extractName || '不明')}</b> から帰還した。持ち帰った物資はバッグ・ポケットに入っている。`;
     else if (status === 'killed') sub = `死因: <b>${esc(r.killedBy || '不明')}</b> ・ 装備は失われた。セキュアポーチの中身のみ回収。`;
-    else sub = '制限時間内に脱出できなかった。装備は失われた。セキュアポーチの中身のみ回収。';
+    else sub = `${r.killedBy === '作戦放棄' ? '作戦を放棄した。' : '制限時間内に脱出できなかった。'}装備は失われた。セキュアポーチの中身のみ回収。`;
     const found = Array.isArray(r.foundItems) ? r.foundItems : [];
     const foundVal = found.reduce((s, it) => s + (it && def(it) ? itemValue(it) : 0), 0);
     const ok = status === 'survived';

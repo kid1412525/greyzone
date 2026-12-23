@@ -10,34 +10,36 @@ const rnd = (a, b) => a + Math.random() * (b - a);
  * idle = particle style around the blade, hit = world impact style.
  */
 export const MELEE_FX = {
-  karambit: { name: '紅爪', trail: '#ff1e3c', glow: '#ff2a44', glowK: 1.5, idle: 'mote', rate: 7, hit: 'crimson', life: 0.16 },
-  tanto: { name: '紫電', trail: '#a46bff', glow: '#9b5cff', glowK: 1.6, idle: 'spark', rate: 9, hit: 'arc', life: 0.14 },
-  bowie: { name: '金鷲', trail: '#ffc24a', glow: '#ffbe40', glowK: 1.5, idle: 'glint', rate: 4, hit: 'gold', life: 0.18 },
-  machete: { name: '旋風', trail: '#9cf4ff', glow: '#7ff0ff', glowK: 1.35, idle: 'wind', rate: 6, hit: 'gust', life: 0.24 },
-  tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake', life: 0.2 },
-  hotblade: { name: '灼熱', trail: '#ff5a10', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn', life: 0.2 },
-  sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake', life: 0.22 },
+  karambit: { name: '紅爪', trail: '#ff1e3c', glow: '#ff2a44', glowK: 1.5, idle: 'mote', rate: 7, hit: 'crimson' },
+  tanto: { name: '紫電', trail: '#a46bff', glow: '#9b5cff', glowK: 1.6, idle: 'spark', rate: 9, hit: 'arc' },
+  bowie: { name: '金鷲', trail: '#ffc24a', glow: '#ffbe40', glowK: 1.5, idle: 'glint', rate: 4, hit: 'gold' },
+  machete: { name: '旋風', trail: '#9cf4ff', glow: '#7ff0ff', glowK: 1.35, idle: 'wind', rate: 6, hit: 'gust' },
+  tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake' },
+  hotblade: { name: '灼熱', trail: '#ff5a10', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn' },
+  sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake' },
   // boss trophies keyed by their item `motion` (they share a model kind with a buyable blade)
-  tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 9, hit: 'shatter', life: 0.13 },
-  oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 6, hit: 'crescent', life: 0.2 },
+  tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 9, hit: 'shatter' },
+  oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 6, hit: 'crescent' },
 };
 
 /** MELEE_FX key for an item def: boss blades use their own `motion` entry, everything else its model kind. */
 export const meleeFxKey = (def) => (def?.motion && MELEE_FX[def.motion] ? def.motion : def?.model);
 
-const SAMPLES = 26;
+const SAMPLES = 40, FINE = 3;            // poses kept, and points drawn between two of them
+// across the ribbon, from the tip inwards: [share of the drawn width, core, veil]
+const ACROSS = [[0, 0, 0.10], [0.05, 0.85, 0.34], [0.12, 1, 0.40], [0.22, 0.18, 0.32], [0.55, 0, 0.13], [1, 0, 0]];
+const WIDTH = 0.40, WIDEST = 0.075, LIFE = 0.115, MAXTURN = Math.PI;   // of the blade's length, but no more than so many metres; seconds; never more than half a turn
 const MAXP = 90;
 
 /** Viewmodel-space trail ribbon + idle particles for the held melee weapon. */
 export class MeleeViewFX {
   constructor(scene) {
     this.scene = scene;
-    // trail: a strip of quads between the blade tip and a point down the blade
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SAMPLES * 2 * 3), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SAMPLES * 2 * 3), 3));
-    const idx = [];
-    for (let i = 0; i < SAMPLES - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    // trail: a ribbon behind the outer part of the blade
+    const n = SAMPLES * FINE, m = ACROSS.length, g = new THREE.BufferGeometry(), idx = [];
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * m * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * m * 3), 3));
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < m - 1; k++) { const a = i * m + k; idx.push(a, a + 1, a + m, a + 1, a + m + 1, a + m); }
     g.setIndex(idx);
     this.trailGeo = g;
     this.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
@@ -65,11 +67,12 @@ export class MeleeViewFX {
     this.samples.length = 0; this.parts.length = 0;
     if (gun && this.cfg && !gun.tipBase) {
       gun.tipBase = new THREE.Object3D();
-      gun.tipBase.position.copy(gun.muzzle.position).multiplyScalar(0.42);
+      gun.tipBase.position.copy(gun.muzzle.position).multiplyScalar(0.25);
       gun.group.add(gun.tipBase);
     }
     this.trail.visible = this.points.visible = !!this.cfg;
     this.color = this.cfg ? new THREE.Color(this.cfg.trail) : null;
+    if (this.color) { const c = this.color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; c.lerp(new THREE.Color(l, l, l), 0.55); }      // a hint of the weapon's colour, no neon
     this.flush();
   }
 
@@ -78,30 +81,26 @@ export class MeleeViewFX {
     this.pGeo.setDrawRange(0, 0);
   }
 
-  update(dt, s) {
+  /** cutting: the fast part of a swing (melee-motion.js) — only that draws the ribbon. path: poses of the weapon since the last
+   *  frame, newest last (blades turning on a finger ring cover more than a right angle per frame). */
+  update(dt, s, cutting = 0, path = null) {
     const C = this.cfg;
     if (!C || !this.gun) return;
     this.gun.group.updateWorldMatrix(true, true);
     const tip = this.gun.muzzle.getWorldPosition(this._a), base = this.gun.tipBase.getWorldPosition(this._b);
     const swinging = s.swing >= 0, inspecting = s.inspect >= 0;
     // ---- trail
-    for (const q of this.samples) q.age += dt;
-    if (swinging) this.samples.unshift({ a: tip.clone(), b: base.clone(), age: 0 });
-    while (this.samples.length > SAMPLES || (this.samples.length && this.samples[this.samples.length - 1].age > C.life)) this.samples.pop();
-    const n = this.samples.length;
-    if (n >= 2) {
-      const P = this.trailGeo.attributes.position.array, K = this.trailGeo.attributes.color.array;
-      for (let i = 0; i < n; i++) {
-        const q = this.samples[i];
-        const f = Math.max(0, 1 - q.age / C.life) * (1 - i / n);
-        const hot = 1.6 * f * f;
-        P.set([q.a.x, q.a.y, q.a.z], i * 6); P.set([q.b.x, q.b.y, q.b.z], i * 6 + 3);
-        K.set([this.color.r * hot + 0.25 * f * f, this.color.g * hot + 0.25 * f * f, this.color.b * hot + 0.25 * f * f], i * 6);   // white-hot tip edge
-        K.set([this.color.r * hot * 0.15, this.color.g * hot * 0.15, this.color.b * hot * 0.15], i * 6 + 3);
-      }
-      this.trailGeo.attributes.position.needsUpdate = true; this.trailGeo.attributes.color.needsUpdate = true;
-      this.trailGeo.setDrawRange(0, (n - 1) * 6);
-    } else this.trailGeo.setDrawRange(0, 0);
+    const Q = this.samples; for (const q of Q) q.age += dt;
+    // the jolt of a hit bends the path: older points settle into a clean arc
+    for (const f of ['a', 'b']) { let p = Q[0]?.[f].clone(); for (let i = 1; i < Q.length - 1; i++) { const c = Q[i][f], o = c.clone(), n = Q[i + 1][f]; c.set(o.x * 0.5 + (p.x + n.x) * 0.25, o.y * 0.5 + (p.y + n.y) * 0.25, o.z * 0.5 + (p.z + n.z) * 0.25); p = o; } }
+    if (cutting) {
+      const add = (a, b, age) => { const d = a.clone().sub(b).normalize(), o = Q[0]; Q.unshift({ a, b, d, age, turn: o ? o.turn + o.d.angleTo(d) : 0 }); };
+      const n = path?.length || 0, M = this.gun.group.parent?.matrixWorld;
+      for (let i = 0; i < n - 1; i++) { const P = path[i], at = (v) => v.clone().applyQuaternion(P.q).add(P.p).applyMatrix4(M); add(at(this.gun.muzzle.position), at(this.gun.tipBase.position), dt * (1 - (i + 1) / n)); }
+      add(tip.clone(), base.clone(), 0);
+    }
+    while (Q.length > SAMPLES || (Q.length && (Q[Q.length - 1].age > LIFE || Q[0].turn - Q[Q.length - 1].turn > MAXTURN))) Q.pop();
+    this.ribbon(Q);
     // ---- idle particles
     this.acc += dt * C.rate * (swinging ? 3 : inspecting ? 2.5 : 1);
     while (this.acc >= 1) { this.acc -= 1; this.spawn(C.idle, tip, base); }
@@ -120,6 +119,25 @@ export class MeleeViewFX {
     }
     this.pGeo.attributes.position.needsUpdate = true; this.pGeo.attributes.color.needsUpdate = true;
     this.pGeo.setDrawRange(0, w);
+  }
+
+  /** The kept poses as a smooth band: it starts just behind the blade, fades toward its end and toward the hand. */
+  ribbon(Q) {
+    const n = Q.length, m = ACROSS.length; if (n < 3) { this.trailGeo.setDrawRange(0, 0); return; }
+    const P = this.trailGeo.attributes.position.array, K = this.trailGeo.attributes.color.array, c = this.color, rows = (n - 1) * FINE;
+    const cr = (f, i, t) => { const p0 = Q[Math.max(i - 1, 0)][f], p1 = Q[i][f], p2 = Q[Math.min(i + 1, n - 1)][f], p3 = Q[Math.min(i + 2, n - 1)][f], t2 = t * t, t3 = t2 * t, v = f === 'a' ? this._a : this._b; return v.set(0, 0, 0).addScaledVector(p0, -0.5 * t + t2 - 0.5 * t3).addScaledVector(p1, 1 - 2.5 * t2 + 1.5 * t3).addScaledVector(p2, 0.5 * t + 2 * t2 - 1.5 * t3).addScaledVector(p3, -0.5 * t2 + 0.5 * t3); };
+    const near = Math.min(1, Math.max(0.3, -(Q[0].a.z + Q[0].b.z) / 2 / 0.72));      // a blade that passes close to the eye keeps a thin line on the screen
+    const wide = Math.min(WIDTH, WIDEST * near / Math.max(0.05, Q[0].a.distanceTo(Q[0].b)));
+    for (let r = 0; r < rows; r++) {
+      const i = Math.floor(r / FINE), t = r / FINE - i, a = cr('a', i, t), b = cr('b', i, t), age = Q[i].age + (Q[i + 1].age - Q[i].age) * t, u = r / (rows - 1);
+      const f = Math.max(0, 1 - age / LIFE) ** 1.4 * (1 - u) ** 0.8 * Math.min(1, r / (FINE * 0.8));      // nothing over the blade itself
+      for (let k = 0; k < m; k++) {
+        const [w, core, veil] = ACROSS[k], o = (r * m + k) * 3, x = w * wide * (1 - 0.82 * u); P[o] = a.x + (b.x - a.x) * x; P[o + 1] = a.y + (b.y - a.y) * x; P[o + 2] = a.z + (b.z - a.z) * x;
+        const e = f * core * 0.72, v = f * veil * 0.45; K[o] = c.r * v + (0.55 + 0.45 * c.r) * e; K[o + 1] = c.g * v + (0.55 + 0.45 * c.g) * e; K[o + 2] = c.b * v + (0.55 + 0.45 * c.b) * e;
+      }
+    }
+    this.trailGeo.attributes.position.needsUpdate = this.trailGeo.attributes.color.needsUpdate = true;
+    this.trailGeo.setDrawRange(0, (rows - 1) * (m - 1) * 6);
   }
 
   spawn(type, tip, base) {

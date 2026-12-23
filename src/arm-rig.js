@@ -1,0 +1,242 @@
+// ============================================================
+// GREYZONE — first-person arms (一人称の腕).
+// One skinned arm (public/models/arms/arm.glb + webp textures, built by tools/blender/hand.py) used for both hands: the
+// left one is its mirror image. 18 bones: hand, forearm, upper arm, three per digit.
+//
+// A hand is placed by a HOLD {p, q}: where the canonical hand (fingers -Z, palm facing -X, thumb +Y, wrist at the origin;
+// the mirror image for a left hand) sits in the space of the thing it holds. Holds come from POSES (rules: object axis,
+// side of the palm…) or from GRIPS (arm-grips.js: the same rules seated on the real model by tools/grip-fit.mjs).
+// Per frame, for each arm:
+//   arm.begin(hold, fingers)      where the hand rests
+//   arm.mix(hold2, k, fingers2)   … moved toward something else (magazine, pouch, bolt)
+//   arm.end(dt, {trigger, squeeze})   fingers → bones, with a little life in them
+//   arm.solve(root)               last: aims forearm + upper arm from a shoulder (two-bone IK), so the wrist bends like one
+// Finger angles are absolute flexion in radians (0 = straight): [spread, knuckle, middle, end] per finger and
+// [spread, twist, base, knuckle, end] for the thumb.
+// ============================================================
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { damp, clamp } from './utils.js';
+import { touchMode } from './touch-mode.js';
+import { getArmRig } from './weapon-models.js';
+import { POSES, FINGERS } from './arm-poses.js';
+
+// ---- rest skeleton of the model (tools/blender/hand_sdf.py: keep in step)
+const REST = { index: [0.17, 0.36, 0.44, 0.26], middle: [0.02, 0.38, 0.48, 0.28], ring: [-0.13, 0.42, 0.50, 0.30], pinky: [-0.30, 0.46, 0.50, 0.30], thumb: [0, 0, 0, 0.26, 0.20] };
+export const WRIST = new THREE.Vector3(0, -0.002, 0.006), FORE = new THREE.Vector3(0, -0.10, 1).normalize();
+const PALM_X = -0.0165, GRIP_Z = -0.058;      // palm surface / where the axis of a held bar crosses it
+export const DIGITS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+// shoulders in view space (camera at the origin, -Z forward; further back than a real body: guns are held far out) and arm lengths
+export const SHOULDER = { r: new THREE.Vector3(0.24, -0.36, 0.20), l: new THREE.Vector3(-0.22, -0.38, 0.16) };
+export const UPPER = 0.31, LOWER = 0.285;
+const FLEX = 1.08, SIDE = 0.60;               // wrist limits (rad): bent toward palm / back, toward thumb / little finger
+
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1), MIRROR = new THREE.Vector3(-1, 1, 1);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _f = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4();
+
+let MATS = null;
+/** Shared arm materials (textures: public/models/arms/*.webp). Called once at start-up so the images are ready with the model. */
+export function armMaterials() {
+  if (MATS) return MATS;
+  const base = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/arms/', L = new THREE.ImageLoader();
+  const tex = (f, srgb) => {
+    const t = new THREE.Texture(); t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    L.load(base + f + '.webp', (im) => {
+      if (touchMode && im.width > 1024) { const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(im, 0, 0, 1024, 1024); im = c; }      // phones: a quarter of the memory
+      t.image = im; t.needsUpdate = true;
+    });
+    return t;
+  };
+  const mk = (n, o = {}) => {
+    const orm = tex(n + '_orm');
+    const m = new THREE.MeshStandardMaterial({ map: tex(n + '_color', true), normalMap: tex(n + '_normal'), aoMap: orm, roughnessMap: orm, roughness: 1, metalness: 0, ...o });
+    m.name = n; return m;
+  };
+  return (MATS = { glove: mk('glove'), sleeve: mk('sleeve', { side: THREE.DoubleSide }) });
+}
+export const armReady = () => !!getArmRig();
+
+const v3 = (a) => (a.isVector3 ? a : new THREE.Vector3(a[0], a[1], a[2]));
+/** Orthonormal frame (columns a, n, a×n) from an axis and an approximate normal. */
+function frame(a, n) {
+  const A = _a.copy(a).normalize(), N = _b.copy(n).addScaledVector(A, -n.dot(A)).normalize();
+  return new THREE.Matrix4().makeBasis(A.clone(), N.clone(), _c.crossVectors(A, N).clone());
+}
+
+/**
+ * Hold from a pose rule: { axis: object axis toward the index finger, palm: direction from that axis to the palm, r: radius
+ * of the thing, tilt: how diagonally it crosses the palm, up / deep / lift: slide along the palm }. For a left hand the
+ * rule is still written in object space; the hand is the mirror image.
+ */
+export function holdOf(P, left = false) {
+  if (P.p && P.q) return P;
+  const ax = v3(P.axis).clone(), pn = v3(P.palm).clone(), t = P.tilt ?? 0.42;
+  if (left) { ax.x *= -1; pn.x *= -1; }
+  const R = frame(ax, pn).multiply(frame(new THREE.Vector3(0, Math.cos(t), -Math.sin(t)), X).transpose());
+  const g = new THREE.Vector3(PALM_X - (P.r ?? 0.015) - (P.lift ?? 0), P.up ?? 0, (P.deep ?? 0) + GRIP_Z);
+  const p = g.applyMatrix4(R).negate(), q = new THREE.Quaternion().setFromRotationMatrix(R);
+  if (left) { p.x *= -1; q.y *= -1; q.z *= -1; }      // conjugated by the x mirror
+  return { p, q };
+}
+export const newHold = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() });
+/** Hold on an object that itself sits at pos / quat (both in the arm's parent space). */
+export function onto(H, pos, quat, out = newHold()) {
+  out.p.copy(H.p); out.q.copy(H.q);
+  if (quat) { out.p.applyQuaternion(quat); out.q.premultiply(quat); }
+  out.p.add(pos);
+  return out;
+}
+
+const zero = () => ({ thumb: [0, 0, 0, 0, 0], index: [0, 0, 0, 0], middle: [0, 0, 0, 0], ring: [0, 0, 0, 0], pinky: [0, 0, 0, 0] });
+export const fingerSet = (f) => (typeof f === 'string' ? FINGERS[f] || FINGERS.relaxed : f || FINGERS.relaxed);
+
+const _hm = new THREE.Matrix4(), _hx = new THREE.Vector3(), _hy = new THREE.Vector3(), _hz = new THREE.Vector3();
+/** Orientation of a free hand from the direction its fingers point and the way its palm faces. */
+export function handQ(fx, fy, fz, px, py, pz, left, out = new THREE.Quaternion()) {
+  _hz.set(-fx, -fy, -fz).normalize(); _hx.set(px, py, pz).multiplyScalar(left ? 1 : -1); _hx.addScaledVector(_hz, -_hx.dot(_hz)).normalize(); _hy.crossVectors(_hz, _hx);
+  return out.setFromRotationMatrix(_hm.makeBasis(_hx, _hy, _hz));
+}
+
+export class Arm extends THREE.Group {
+  /** side: 'r' | 'l'. Add it to the space its holds are given in (the gun, or the view-model root). */
+  constructor(side = 'r') {
+    super();
+    this.side = side; this.left = side === 'l'; this.name = 'arm-' + side;
+    const M = armMaterials();
+    this.hand = cloneSkinned(getArmRig());                  // canonical hand space (bones + skinned meshes)
+    this.hand.matrixAutoUpdate = false;
+    this.add(this.hand);
+    this.bone = {}; this.rest = {}; this.straight = {};
+    this.hand.traverse((o) => {
+      if (o.isBone) { this.bone[o.name] = o; this.rest[o.name] = o.quaternion.clone(); }
+      if (o.isSkinnedMesh) { o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; }
+    });
+    // joints with their rest bend taken out: straight · Ry(spread) · Rx(-flex)
+    for (const d of DIGITS) {
+      const r = REST[d], th = d === 'thumb', f = th ? r.slice(2) : r.slice(1);
+      for (let k = 0; k < 3; k++) {
+        const q = this.rest[d + (k + 1)].clone().multiply(_q.setFromAxisAngle(X, f[k]));
+        if (k === 0) q.multiply(_q.setFromAxisAngle(Y, -r[0]));
+        this.straight[d + (k + 1)] = q;
+      }
+    }
+    this.at = newHold();
+    this.cur = zero(); this.tgt = zero(); this.fresh = true;
+    this.live = { trigger: 0, squeeze: 0, t: Math.random() * 50 };
+    this.shoulder = SHOULDER[side].clone(); this.pole = new THREE.Vector3(this.left ? -0.45 : 0.55, -1, 0.15).normalize();
+    this.elbow = new THREE.Vector3(); this.wrist = new THREE.Vector3(); this.strain = 0; this.swivel = null;
+    this._foreRest = this.bone.hand.quaternion.clone().multiply(this.rest.forearm);   // forearm axes at rest, canonical space
+  }
+
+  /** Rest placement for this frame: hold (or pose name) and finger set. */
+  begin(hold, fingers) {
+    const H = typeof hold === 'string' ? holdOf(POSES[hold], this.left) : hold;
+    this.at.p.copy(H.p); this.at.q.copy(H.q);
+    this._mixF(FINGERS.relaxed, 1); this._mixF(fingerSet(fingers), 1);
+    return this;
+  }
+  /** Move the hand (k 0..1) toward another hold; fingers follow with kf (default k). */
+  mix(hold, k, fingers = null, kf = k) {
+    if (k > 0 && hold) {
+      const H = typeof hold === 'string' ? holdOf(POSES[hold], this.left) : hold;
+      this.at.p.lerp(H.p, k); this.at.q.slerp(H.q, k);      // (the wrist joint is the hand's origin)
+    }
+    if (fingers && kf > 0) this._mixF(fingerSet(fingers), kf);
+    return this;
+  }
+  _mixF(F, k) {
+    for (const d of DIGITS) { const S = F[d], t = this.tgt[d]; if (S) for (let i = 0; i < t.length; i++) t[i] += (S[i] - t[i]) * k; }
+  }
+  /** Shift / turn the placed hand in its parent's space. */
+  nudge(x, y, z) { this.at.p.x += x; this.at.p.y += y; this.at.p.z += z; return this; }
+  turn(q) { this.at.q.premultiply(q); return this; }
+
+  _write(F) {
+    for (const d of DIGITS) {
+      const a = F[d], th = d === 'thumb';
+      for (let k = 0; k < 3; k++) {
+        const n = d + (k + 1), q = this.bone[n].quaternion.copy(this.straight[n]);
+        if (k === 0) { q.multiply(_q.setFromAxisAngle(Y, a[0])); if (th) q.multiply(_q.setFromAxisAngle(Z, a[1])); }
+        q.multiply(_q.setFromAxisAngle(X, -(th ? a[2 + k] : a[1 + k])));
+      }
+    }
+  }
+
+  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s) } */
+  end(dt, o = {}) {
+    const L = this.live; L.t += dt;
+    L.trigger = damp(L.trigger, o.trigger || 0, (o.trigger || 0) > L.trigger ? 60 : 18, dt);
+    L.squeeze = damp(L.squeeze, o.squeeze || 0, 16, dt);
+    const r = this.fresh ? 1 : 1 - Math.exp(-(o.rate ?? 24) * dt), F = this._out || (this._out = zero());
+    this.fresh = false;
+    let i = 0;
+    for (const d of DIGITS) {
+      const t = this.tgt[d], c = this.cur[d], f = F[d];
+      for (let k = 0; k < c.length; k++) { c[k] += (t[k] - c[k]) * r; f[k] = c[k]; }
+      const w = 0.008 * Math.sin(L.t * 0.9 + i * 1.7) + 0.004 * Math.sin(L.t * 2.3 + i * 0.9), s = L.squeeze;      // hands are never perfectly still
+      if (d === 'thumb') { f[2] += w * 0.4 + s * 0.03; f[4] += s * 0.05; }
+      else { f[1] += w * 0.3 + s * 0.02; f[2] += w + s * 0.05; f[3] += w * 0.5 + s * 0.05; }
+      if (d === 'index') { f[2] += L.trigger * 0.26; f[3] += L.trigger * 0.14; }
+      i++;
+    }
+    this._write(F);
+    this.hand.matrix.compose(this.at.p, this.at.q, this.left ? MIRROR : ONE); this.hand.matrixWorldNeedsUpdate = true;
+    return this;
+  }
+
+  /**
+   * Aim forearm and upper arm. `root` = the view-model root (camera space). Call once every transform of the frame is set.
+   * o.shift   Vector3 added to the shoulder (the body leaning in)
+   * o.pole    elbow direction (default: down and out)
+   * o.free    0..1: the elbow may come up in front of the body (a forearm held out to look at)
+   * o.swivel  let the elbow swing round to where the wrist is most comfortable (big arm movements)
+   * o.give    Quaternion: receives the turn (about the wrist, hand space) that would bring the wrist inside its limits
+   */
+  solve(root, o = {}) {
+    if (!this.visible) return;
+    this.updateWorldMatrix(true, false);
+    const H = _m.multiplyMatrices(this.matrixWorld, this.hand.matrix);             // canonical → world (= view scene)
+    const toView = _m2.copy(root.matrixWorld).invert().multiply(H);                // canonical → view space
+    const W = this.wrist.copy(WRIST).applyMatrix4(toView), S = _d.copy(this.shoulder);
+    if (o.shift) S.add(o.shift);
+    // two-bone IK: elbow on the circle between shoulder and wrist, toward the pole
+    const dir = _a.copy(W).sub(S), full = dir.length(); dir.multiplyScalar(1 / Math.max(full, 1e-5));
+    const dist = clamp(full, 0.08, UPPER + LOWER - 0.004), reach = Math.max(0, full - (UPPER + LOWER - 0.004));      // too far: the shoulder comes along
+    const x = (UPPER * UPPER - LOWER * LOWER + dist * dist) / (2 * dist), hh = Math.sqrt(Math.max(0, UPPER * UPPER - x * x));
+    const pole = _b.copy(o.pole || this.pole); pole.addScaledVector(dir, -pole.dot(dir)); if (pole.lengthSq() < 1e-6) pole.set(0, -1, 0); pole.normalize();
+    S.addScaledVector(dir, reach);
+    const inv = _m3.copy(toView).invert(), side = _e.crossVectors(dir, pole), E = this.elbow, v = _c;
+    const aim = (f) => { E.copy(S).addScaledVector(dir, x).addScaledVector(pole, hh * Math.cos(f)).addScaledVector(side, hh * Math.sin(f)); return v.copy(E).sub(W).normalize().transformDirection(inv); };
+    if (o.swivel) {
+      // comfort of the wrist, against how far the elbow swings out — and it must not come up in front of the eyes
+      const cost = (f) => { this._strain(aim(f)); const up = Math.max(0, E.y + 0.24) * (1 - (o.free || 0)), near = Math.max(0, E.z + 0.46); return this.strain * this.strain + 0.10 * f * f + 0.6 * Math.max(0, this.strain - 0.8) + 60 * up * near + 10 * up * up; };
+      let best = 1e9, bf = 0;
+      for (let i = -7; i <= 7; i++) { const c = cost(i * 0.2); if (c < best) { best = c; bf = i * 0.2; } }
+      // between the samples, then no faster than an arm can turn
+      let st = 0.1; for (let k = 0; k < 4; k++, st *= 0.5) for (const f of [bf - st, bf + st]) { const c = cost(f); if (c < best) { best = c; bf = f; } }
+      this.swivel = this.swivel == null || !o.dt ? bf : this.swivel + (bf - this.swivel) * (1 - Math.exp(-22 * o.dt));
+      aim(this.swivel);
+    } else { this.swivel = null; aim(0); }
+    // the wrist only bends so far (soft stop)
+    this._strain(v);
+    const want = _f.copy(v);
+    if (this.strain > 0.75) {
+      const r = 0.75 + 0.25 * Math.tanh((this.strain - 0.75) / 0.25), k = r / this.strain, b0 = Math.asin(FORE.y), a = this.flex * k, b = this.dev * k + b0;
+      v.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).normalize();
+    }
+    if (o.give) o.give.setFromUnitVectors(v, want);
+    const Q = _q.setFromUnitVectors(FORE, v).multiply(this._foreRest);              // forearm axes, canonical
+    this.bone.forearm.quaternion.copy(_q2.copy(this.bone.hand.quaternion).invert()).multiply(Q);
+    // upper arm: from the elbow to the shoulder (as seen from the hand once it has given way)
+    const s = S.applyMatrix4(inv).sub(WRIST); if (o.give) s.applyQuaternion(_q3.copy(o.give).invert());
+    s.addScaledVector(v, -LOWER).normalize();
+    this.bone.upper.quaternion.copy(Q).invert().multiply(_q2.setFromUnitVectors(v, s)).multiply(Q);
+    this.bone.upper.scale.z = 1.12 + reach / UPPER;      // the sleeve always runs back to the real shoulder, behind the eye
+  }
+  /** Bend of the wrist for a forearm direction (canonical): flex (+ = back of the hand), dev (+ = toward the thumb), strain 1 = the limit. */
+  _strain(v) {
+    this.flex = Math.atan2(v.x, v.z); this.dev = Math.asin(clamp(v.y, -1, 1)) - Math.asin(FORE.y);
+    this.strain = Math.hypot(this.flex / FLEX, this.dev / SIDE);
+  }
+}

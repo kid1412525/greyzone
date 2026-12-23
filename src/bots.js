@@ -713,7 +713,7 @@ export class Bots {
 
   debugRaiders() { return debugRaiders(this); }
 
-  clear() { for (const b of this.bots) b.dispose(); this.bots = []; }
+  clear() { for (const b of this.bots) b.dispose(); this.bots = []; this.waveT = 0; }
 
   targets() { return [this.game.player, ...this.bots]; }
   get alive() { return this.bots.filter((b) => b.alive); }

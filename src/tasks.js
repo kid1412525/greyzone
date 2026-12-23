@@ -4,7 +4,8 @@
 // State: profile.progress.tasks = { active: { id: { p:[counts] } }, done:[ids], seen:[ids] }
 // ============================================================
 import { ITEMS } from './items.js';
-import { newItem } from './inventory.js';
+import { newItem, addAllOrNone } from './inventory.js';
+import { stashGrids } from './stash-box.js';
 import { goalsRaidStart, goalsKill, goalsRaidEnd } from './goals.js';   // daily / weekly objectives
 import { checkAchievements, currentTitle } from './achievements.js';   // achievements / titles
 import {
@@ -191,7 +192,7 @@ export const activeTasks = (profile) => TASKS.filter((t) => P(profile).active[t.
 // ------------------------------------------------------------ FIR items in stash
 function walkStash(profile, fn) {
   const walk = (grid) => { for (const it of [...grid.items]) { fn(it, grid); if (it.grid) walk(it.grid); } };
-  walk(profile.stash);
+  for (const g of stashGrids(profile)) walk(g);   // stash + installed storage boxes (整理 puts loot into them by itself)
   for (const g of profile.carryGrids?.() || []) walk(g);   // gear still on the operator after a raid
 }
 /** Found-in-raid items of an id available in the stash / carried gear (count). */
@@ -248,12 +249,7 @@ function rewardItems(task) {
 export function turnIn(profile, id) {
   const task = TASK[id];
   if (!task || taskStatus(profile, task) !== 'ready') return { ok: false, reason: '目標が未達成' };
-  const items = rewardItems(task);
-  const added = [];
-  for (const it of items) {
-    if (profile.stash.autoAdd(it)) added.push(it);
-    else { for (const a of added) profile.stash.remove(a); return { ok: false, reason: '倉庫に空きがない' }; }
-  }
+  if (!addAllOrNone(profile.stash, rewardItems(task))) return { ok: false, reason: '倉庫に空きがない' };
   const before = new Set(TASKS.filter((t) => taskStatus(profile, t) === 'available').map((t) => t.id));
   const t = P(profile);
   delete t.active[id];

@@ -180,7 +180,7 @@ export function openMapSelect(game, { sfx } = {}) {
     wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-map]'); if (c) { pick(c.dataset.map); done(sel); } }, { signal: ac.signal });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(sel); }
+      else if (e.key === 'Enter') { const a = document.activeElement?.dataset?.a; if (a && a !== 'ok' && wrap.contains(document.activeElement)) return; e.preventDefault(); e.stopImmediatePropagation(); done(sel); }   // another button has the keyboard focus (取消 …) → that one
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const i = MAP_ORDER.indexOf(sel), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;

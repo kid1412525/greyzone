@@ -1,0 +1,66 @@
+// ============================================================
+// GREYZONE — how the first-person hands hold things (see arm-rig.js).
+// POSES: rules for seating a hand on an object, written in the object's space (guns / blades: -Z forward, +Y up).
+//   axis  the held bar's direction toward the INDEX finger · palm  direction from the bar to the palm · r  its radius
+//   tilt  how diagonally it crosses the palm (rad; 0.3 = fist, 0.9 = lying along the hand) · f  finger set
+//   thumb  which way the end of the thumb lies (fitting tool only)
+// FINGERS: named finger sets, absolute flexion in rad: [spread, knuckle, middle, end], thumb [spread, twist, base, knuckle, end].
+// arm-grips.js holds the same poses seated on the real models (tools/grip-fit.mjs).
+// ============================================================
+
+export const FINGERS = {
+  relaxed: { thumb: [0, 0, 0, 0.22, 0.18], index: [0.06, 0.38, 0.46, 0.26], middle: [0.01, 0.50, 0.58, 0.32], ring: [-0.05, 0.60, 0.64, 0.36], pinky: [-0.12, 0.66, 0.62, 0.36] },
+  open: { thumb: [-0.18, 0, -0.18, 0.10, 0.08], index: [0.16, 0.10, 0.22, 0.14], middle: [0.02, 0.14, 0.26, 0.16], ring: [-0.12, 0.20, 0.30, 0.18], pinky: [-0.26, 0.24, 0.30, 0.20] },
+  // about to close round something
+  reach: { thumb: [-0.10, 0, -0.10, 0.18, 0.14], index: [0.10, 0.36, 0.52, 0.26], middle: [0.02, 0.42, 0.58, 0.30], ring: [-0.08, 0.48, 0.60, 0.32], pinky: [-0.18, 0.52, 0.58, 0.32] },
+  fist: { thumb: [0.25, 0.45, 0.42, 0.55, 0.50], index: [0.02, 1.38, 1.55, 0.95], middle: [0.0, 1.42, 1.58, 0.95], ring: [-0.02, 1.46, 1.55, 0.95], pinky: [-0.05, 1.50, 1.50, 0.90] },
+  // a guard fist: loose, ready to parry
+  guard: { thumb: [0.18, 0.35, 0.30, 0.50, 0.40], index: [0.03, 0.95, 1.15, 0.62], middle: [0.0, 1.06, 1.25, 0.68], ring: [-0.03, 1.14, 1.28, 0.70], pinky: [-0.08, 1.20, 1.22, 0.66] },
+  // thumb and index pads together (bolt knob, charging handle, pin, shell)
+  pinch: { thumb: [0.10, 0.30, 0.28, 0.34, 0.26], index: [0.02, 0.72, 0.82, 0.36], middle: [0.0, 0.80, 0.92, 0.42], ring: [-0.03, 0.92, 1.0, 0.5], pinky: [-0.08, 1.0, 1.0, 0.5] },
+  // hooked over an edge (slide, charging handle)
+  hook: { thumb: [0.05, 0.1, 0.10, 0.25, 0.20], index: [0.02, 0.55, 1.05, 0.62], middle: [0.0, 0.60, 1.12, 0.66], ring: [-0.03, 0.72, 1.12, 0.66], pinky: [-0.08, 0.82, 1.08, 0.62] },
+  // right index laid along the frame, off the trigger
+  indexed: { index: [0.10, 0.16, 0.22, 0.10] },
+  // right thumb on the magazine release
+  release: { thumb: [-0.12, 0.25, 0.05, 0.10, 0.05] },
+  // flat hand: palm on a spine or a pommel
+  press: { thumb: [-0.10, 0, -0.05, 0.12, 0.10], index: [0.05, 0.16, 0.20, 0.10], middle: [0.0, 0.18, 0.20, 0.10], ring: [-0.05, 0.20, 0.22, 0.12], pinky: [-0.12, 0.24, 0.24, 0.14] },
+  // index finger through a karambit's ring, the rest open while the blade runs round it
+  ring: { thumb: [-0.10, 0, -0.05, 0.15, 0.10], index: [0.02, 0.62, 0.95, 0.50], middle: [0.02, 0.42, 0.55, 0.30], ring: [-0.04, 0.40, 0.50, 0.28], pinky: [-0.12, 0.38, 0.46, 0.26] },
+  // handle spinning on the index finger
+  twirl: { thumb: [-0.05, 0.1, 0.0, 0.25, 0.20], index: [0.02, 0.70, 1.05, 0.60], middle: [0.02, 0.62, 0.70, 0.36], ring: [-0.04, 0.60, 0.62, 0.32], pinky: [-0.12, 0.56, 0.56, 0.30] },
+  // round a grenade
+  ball: { thumb: [-0.02, 0.35, 0.05, 0.35, 0.30], index: [0.10, 0.62, 0.72, 0.40], middle: [0.01, 0.68, 0.78, 0.44], ring: [-0.08, 0.78, 0.82, 0.46], pinky: [-0.18, 0.86, 0.80, 0.44] },
+  hammer: { thumb: [0.12, 0.35, 0.30, 0.55, 0.45], index: [0.02, 1.05, 1.25, 0.80], middle: [0.0, 1.08, 1.32, 0.85], ring: [-0.02, 1.12, 1.35, 0.85], pinky: [-0.06, 1.18, 1.32, 0.82] },
+};
+
+const R = Math.PI / 180;
+export const POSES = {
+  // ---- guns, right hand: pistol grips lean back (top forward), the web of the hand high on the back strap
+  r_rifle: { axis: [0, Math.cos(18 * R), -Math.sin(18 * R)], palm: [1, 0, 0.30], r: 0.016, tilt: 0.46, thumb: [-0.10, -0.25, -0.96], f: 'hammer' },
+  r_pistol: { axis: [0, Math.cos(16 * R), -Math.sin(16 * R)], palm: [1, 0, 0.34], r: 0.015, tilt: 0.34, thumb: [0, 0.10, -1], f: 'hammer' },
+  r_stock: { axis: [0, 0.35, -1], palm: [0.93, 0.36, 0], r: 0.017, tilt: 0.92, thumb: [-0.75, -0.20, -0.60], f: 'hammer' },   // wrist of a sporting stock
+  r_bolt: { axis: [0.2, 0.1, 1], palm: [0.4, 1, 0.1], r: 0.010, tilt: 0.7, deep: -0.045, f: 'pinch' },
+  // ---- guns, left hand
+  l_handguard: { axis: [0, 0, -1], palm: [-0.62, -0.80, 0], r: 0.026, tilt: 0.86, thumb: [0.12, 0.30, -0.95], f: 'reach' },
+  l_pump: { axis: [0, 0, -1], palm: [-0.55, -0.85, 0], r: 0.025, tilt: 0.80, thumb: [0.12, 0.30, -0.95], f: 'reach' },
+  l_foregrip: { axis: [0, 1, 0], palm: [-0.92, 0, 0.42], r: 0.016, tilt: 0.52, f: 'hammer' },
+  l_pistol_support: { axis: [0, Math.cos(16 * R), -Math.sin(16 * R)], palm: [-1, 0, 0.20], r: 0.024, tilt: 0.62, thumb: [0.05, 0.12, -1], f: 'hammer' },
+  l_mag: { axis: [0, 1, -0.05], palm: [-0.85, -0.10, 0.45], r: 0.016, tilt: 0.55, f: 'reach' },
+  l_mag_top: { axis: [0, 0, 1], palm: [-0.35, 1, 0], r: 0.018, tilt: -0.30, f: 'reach' },
+  l_cylinder: { axis: [0, 0, -1], palm: [-0.75, -0.65, 0], r: 0.018, tilt: 0.7, f: 'reach' },
+  l_charge: { axis: [0, 0, 1], palm: [-1, -0.10, 0], r: 0.012, tilt: -0.40, deep: -0.040, f: 'hook' },
+  l_rack: { axis: [0, 0, 1], palm: [-0.45, 1, 0], r: 0.016, tilt: -0.40, deep: -0.024, f: 'hook' },
+  l_shell: { axis: [0, 0, -1], palm: [-0.30, -1, 0], r: 0.012, tilt: 1.05, deep: -0.050, f: 'pinch' },
+  // ---- blades: -Z tip, -Y edge. Forward grips have the index next to the guard, reverse grips the little finger
+  r_hammer: { axis: [0, 0, -1], palm: [1, 0.10, 0], r: 0.0145, tilt: 0.50, f: 'hammer' },
+  r_saber: { axis: [0, 0, -1], palm: [1, 0.05, 0], r: 0.0145, tilt: 0.80, f: 'hammer' },
+  r_reverse: { axis: [0, 0, 1], palm: [-1, 0.05, 0], r: 0.0145, tilt: 0.34, f: 'hammer' },
+  r_haft: { axis: [0, 0, -1], palm: [1, 0.05, 0], r: 0.0150, tilt: 0.46, f: 'hammer' },
+  l_haft: { axis: [0, 0, -1], palm: [-1, 0.05, 0], r: 0.0160, tilt: 0.46, f: 'hammer' },
+  r_ring: { axis: [0, 0, 1], palm: [-1, 0, 0], r: 0.0140, tilt: 0.30, f: 'hammer' },
+  // ---- throwables: a grenade in the palm (its axis up), a throwing knife between thumb and finger (blade back, along +Z)
+  r_throw: { axis: [0, 1, 0], palm: [1, 0, 0.2], r: 0.036, tilt: 0.45, f: 'ball' },
+  r_pinch: { axis: [0, 0, 1], palm: [1, 0, 0], r: 0.004, lift: 0.030, tilt: 1.2, deep: -0.050, f: 'pinch' },
+};
