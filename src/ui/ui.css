@@ -2054,6 +2054,20 @@ body.h3d-view .h3d-labels, .h3d-labels.h3d-labels-hover { display: block; }
 .gz-gs-mini .gz-gs-stat-h { padding: 3px 0; font-size: 11px; } .gz-gs-mini .gz-gs-stat-h b { font-size: 12px; }
 .gz-tt-s5 { display: inline-block; width: 54px; height: 5px; margin-right: 6px; vertical-align: middle; background: rgba(255,255,255,.08); position: relative; }
 .gz-tt-s5 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gz-amber); }
+/* past 100 (至宝の専用パーツ): a second, glowing layer that starts again at the left; the number burns in the same colour */
+.gz-gs-bar i.over, .gz-qm-bar > i.over, .gz-tt-s5 i.over { background: linear-gradient(90deg, #ff5a2e, #ffd98a); box-shadow: 0 0 7px rgba(255,120,60,.75); }
+.gz-gs-bar i.gain.top, .gz-qm-bar > i.up.top { background: #d8ff9e; box-shadow: 0 0 8px rgba(170,255,120,.8); }
+u.gz-over { text-decoration: none; color: #ffb26b; text-shadow: 0 0 9px rgba(255,110,50,.6); }
+.gz-set { margin: 7px 0 5px; padding: 6px 8px; border: 1px solid rgba(255,140,80,.25); border-left: 2px solid rgba(255,140,80,.55); background: rgba(60,26,14,.28); font-size: 11px; }
+.gz-set-h { display: flex; align-items: center; gap: 8px; }
+.gz-set-h b { color: #f0b58c; font-weight: 700; } .gz-set-h em { margin-left: auto; font-style: normal; color: #c79b7a; font-family: var(--gz-mono); }
+.gz-set-h span { display: inline-flex; gap: 3px; }
+.gz-set-h span i { width: 9px; height: 5px; background: rgba(255,255,255,.12); }
+.gz-set-h span i.on { background: #ff8a4a; box-shadow: 0 0 5px rgba(255,120,60,.7); } .gz-set-h span i.gain { background: #b6f07e; } .gz-set-h span i.loss { background: #d0603e; }
+.gz-set-s { margin-top: 3px; color: #8f8778; line-height: 1.45; } .gz-set-s b { display: inline-block; width: 30px; color: #a3957f; }
+.gz-set-s.on { color: #ffe3c2; } .gz-set-s.on b { color: #ffb26b; }
+.gz-set.tip .gz-set-s { color: #d6c4ae; }
+.gz-qm-stats > .gz-set { grid-column: 1 / -1; margin: 2px 0 0; }
 small.gz-up { color: #8fe08f; } small.gz-dn { color: #ff8a7a; }
 .gz-mfx-ref { font-size: 10px; color: var(--gz-faint); margin-top: 2px; }
 
