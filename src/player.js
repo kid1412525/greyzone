@@ -586,7 +586,7 @@ export class Player {
     }
     if (this.vault) this.updateVault(dt);
     else {
-      this.vel.y -= 13 * dt;
+      this.vel.y -= (g.world.gravityAt?.(this.pos) ?? 13) * dt;   // maps with low gravity (宇宙基地)
       const wasGrounded = this.grounded;
       const height = stanceHeight(this, lerp(1.78, 1.25, this.crouchK));
       const res = g.phys.moveCharacter(this.pos, this.vel, dt, this.radius, height);

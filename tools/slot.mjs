@@ -14,7 +14,7 @@ export async function takeSlot(max = Number(process.env.GZ_SLOTS || 2), name = '
   for (let waited = 0; ; waited++) {
     if (first()) for (let i = 0; i < max; i++) {
       const f = path.join(dir, `${name}.${i}`);
-      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); held = f; gone(ticket); return () => { gone(f); held = null; }; } catch (e) {
+      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); held = f; gone(ticket); const late = setTimeout(() => { console.error('(test browser held for too long: giving the place back)'); process.exit(3); }, Number(process.env.GZ_SLOT_MIN || 15) * 60000); late.unref(); return () => { clearTimeout(late); gone(f); held = null; }; } catch (e) {
         if (e.code !== 'EEXIST') throw e;
         try { const pid = Number(fs.readFileSync(f, 'utf8')); if (pid && !alive(pid)) gone(f); } catch { /* raced with the owner */ }
       }
