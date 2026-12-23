@@ -13,9 +13,9 @@ export const SPACE_TIMES = { day: { label: '太陽高度 高', en: 'HIGH SUN' },
 export const SPACE_WEATHERS = { clear: { label: '快晴', en: 'CLEAR' }, overcast: { label: '静穏', en: 'CALM' }, rain: { label: '微小隕石群', en: 'METEOROIDS' }, fog: { label: '帯電ダスト', en: 'CHARGED DUST' } };
 
 const LOOK = {
-  day: { dir: [0.60, 0.43, -0.67], sun: '#fff4e6', sunI: 6.2, gnd: [0.20, 0.19, 0.172], sky: [0.016, 0.019, 0.026], stars: 0.30, milky: 0.045, exposure: 1.0, vm: 1, light: 1, vis: 1.1, hemi: 0.95, env: 0.75 },
-  dusk: { dir: [-0.84, 0.155, -0.52], sun: '#fff0dc', sunI: 4.4, gnd: [0.085, 0.080, 0.072], sky: [0.012, 0.015, 0.022], stars: 0.55, milky: 0.10, exposure: 1.08, vm: 0.85, light: 0.85, vis: 0.95, hemi: 0.6, env: 0.45 },
-  night: { dir: null, sun: '#b4cdff', sunI: 1.25, gnd: [0.034, 0.040, 0.054], sky: [0.014, 0.019, 0.032], stars: 1.25, milky: 0.17, exposure: 1.18, vm: 0.34, light: 0.55, vis: 0.62, hemi: 0.34, env: 0.12 },
+  day: { dir: [0.60, 0.43, -0.67], sun: '#fff4e6', sunI: 6.2, gnd: [0.27, 0.256, 0.232], sky: [0.030, 0.034, 0.042], stars: 0.30, milky: 0.045, exposure: 1.0, vm: 1, light: 1, vis: 1.1, hemi: 0.95, env: 0.75 },
+  dusk: { dir: [-0.84, 0.155, -0.52], sun: '#fff0dc', sunI: 4.4, gnd: [0.135, 0.127, 0.114], sky: [0.024, 0.028, 0.036], stars: 0.55, milky: 0.10, exposure: 1.08, vm: 0.85, light: 0.85, vis: 0.95, hemi: 0.6, env: 0.45 },
+  night: { dir: null, sun: '#b4cdff', sunI: 1.75, gnd: [0.046, 0.055, 0.076], sky: [0.020, 0.027, 0.045], stars: 1.25, milky: 0.10, exposure: 1.18, vm: 0.34, light: 0.55, vis: 0.62, hemi: 0.34, env: 0.12 },
 };
 
 export class SpaceWx {

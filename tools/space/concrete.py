@@ -34,7 +34,7 @@ def vinyl():
     """Sheet floor of the living and working rooms (tinted per room): chips, scuffs, a welded seam every 1.8 m."""
     import random
     R = random.Random(5); c = base('garage_floor', 0.0, 206, 0.32); n = Image.effect_noise((N, N), 90).filter(ImageFilter.GaussianBlur(1.15)); k = lambda f: n.point(f)
-    c = Image.composite(Image.new('RGB', (N, N), (118, 120, 124)), c, k(lambda v: 105 if v < 104 else 0)); c = Image.composite(Image.new('RGB', (N, N), (238, 238, 236)), c, k(lambda v: 120 if v > 151 else 0))
+    c = Image.composite(Image.new('RGB', (N, N), (118, 120, 124)), c, k(lambda v: 62 if v < 104 else 0)); c = Image.composite(Image.new('RGB', (N, N), (238, 238, 236)), c, k(lambda v: 70 if v > 151 else 0))
     sc = Image.new('L', (N, N), 0); d = ImageDraw.Draw(sc)
     for _ in range(230): x, y, r, a = R.random() * N, R.random() * N, R.uniform(20, 190), R.uniform(0, 360); d.arc([x - r, y - r * 0.6, x + r, y + r * 0.6], a, a + R.uniform(6, 34), fill=R.randint(14, 46), width=R.choice((1, 1, 2, 3)))
     sc = sc.filter(ImageFilter.GaussianBlur(0.8)); c = Image.composite(Image.new('RGB', (N, N), (62, 60, 58)), c, sc); w = Image.new('L', (N, N), 255); dw = ImageDraw.Draw(w); r, g, _ = load('garage_floor', 'nor_gl').split(); r, g = [q.point(lambda v: int(128 + (v - 128) * 0.28)) for q in (r, g)]; dr, dg = ImageDraw.Draw(r), ImageDraw.Draw(g)

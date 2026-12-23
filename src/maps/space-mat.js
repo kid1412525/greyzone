@@ -235,7 +235,8 @@ function groundExtra(low) {
       diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb);`)
       .replace('#include <normal_fragment_maps>', `
       { vec3 Nw = normalize(vWN);
-        vec2 g = spN(uCratN, P / 26.0) * mix(0.78, 0.14, graded) * uRelief;
+        float tz = texture2D(uCratT, P / 61.0 + 0.37).r; float br = 0.45 + 1.1 * smoothstep(0.32, 0.68, mix(tb, tz, 0.5));
+        vec2 g = (spN(uCratN, P / 26.0) * br + spN(uCratN, Q / 17.0 + 0.61) * (1.25 - br) * 0.8) * mix(0.78, 0.14, graded) * uRelief;
         g += spN(uCratN, Q / 83.0 + 0.17) * mix(0.55, 0.10, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
         g += spN(uRegN, Q / 3.1) * mix(0.62, 0.40, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
         ${low ? '' : `float nr = 1.0 - smoothstep(3.0, 11.0, gd);
@@ -257,6 +258,14 @@ const rockExtra = (sh) => {
       vec2 a = texture2D(uMacN, vWP.zy / 0.75).xy * 2.0 - 1.0, b = texture2D(uMacN, vWP.xz / 0.75).xy * 2.0 - 1.0, c = texture2D(uMacN, vWP.xy / 0.75).xy * 2.0 - 1.0;
       vec3 d = vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z; normal = normalize(normal + (viewMatrix * vec4(d, 0.0)).xyz * 0.75 * nr); } }`)
     .replace('#include <common>', '#include <common>\nuniform sampler2D uMacN, uCratT;'); sh.uniforms.uMacN = U.uMacN; sh.uniforms.uCratT = U.uCratT;
+};
+
+/** Dirty ice: the scanned rock surface, bluish and glossy where it is freshly broken, regolith on top and in the hollows. */
+const iceExtra = (sh) => {
+  sh.uniforms.uCratT = U.uCratT; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uCratT; float iceD;').replace('#include <map_fragment>', `
+    float iao = texture2D(normalMap, vNormalMapUv).a, up = smoothstep(0.30, 0.85, vWN.y), mo = texture2D(uCratT, vWP.xz / 1.9 + vWP.y * 0.31).r * 0.55 + texture2D(uCratT, vWP.zy / 0.8).r * 0.45;
+    iceD = clamp(up * 0.75 + (1.0 - iao) * 0.8 + (mo - 0.5) * 2.2, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb * (0.72 + 0.5 * mo), vec3(0.175, 0.168, 0.155), iceD) * mix(0.5, 1.0, iao);`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.97, iceD);');
 };
 
 // ------------------------------------------------------------------ the material set (built once, kept for rebuilds)
@@ -310,6 +319,7 @@ export function spaceMats(quality) {
         k = mix(1.0, k, vA * exp(-uHaze * uHaze * d * d) * (1.0 - smoothstep(70.0, 130.0, d))); gl_FragColor = vec4(vec3(k * 0.5), 1.0); }` });
   M.track = decal('track'); M.walk = decal('walk');
   M.rocks = [0, 1, 2, 3, 4].map((i) => patchLit(std({ normalMap: normalTex(`rock${i}_n`, 3, 1), roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.3, 1.3), vertexColors: false, color: new THREE.Color(0.235, 0.229, 0.215) }), '_rock', rockExtra));
+  M.iceRocks = [0, 1, 2, 3, 4].map((i) => patchLit(std({ normalMap: normalTex(`rock${i}_n`, 3, 1), roughness: 0.42, metalness: 0, normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: false, color: new THREE.Color(0.46, 0.56, 0.63) }), '_ice', iceExtra));
   M.pebble = patchLit(std({ roughness: 1, metalness: 0, vertexColors: false, color: new THREE.Color(0.25, 0.243, 0.23) }), '_peb', moonBRDF);
   // self-lit parts: colour = vertex colour, scaled by the power of their zone (emergency parts light up when it is off)
   const glow = (emerg) => { const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
@@ -369,13 +379,13 @@ function stainTex() {
 function bubbles(m) {
   const old = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uT = U.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vBu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBu = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBu; uniform float uT; float bh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
-      .replace('{ float pw = uPow', '{ float a = 0.0; for (int k = 0; k < 2; k++) { float fk = float(k); vec2 q = vec2(vBu.x * (15.0 + 7.0 * fk), vBu.y * (15.0 + 9.0 * fk)); float col = floor(q.x), h0 = bh(vec2(col, fk)); q.y -= uT * (1.1 + 1.5 * h0) + h0 * 40.0; vec2 c = floor(q), f = fract(q) - 0.5; float h = bh(c + fk * 7.0), rd = 0.05 + 0.12 * fract(h * 57.0) * fract(h * 57.0); f.x += 0.22 * sin(uT * 2.3 + h * 40.0) * 0.6; if (h < 0.34) a += smoothstep(rd, rd * 0.45, length(f)) * (0.35 + 0.65 * smoothstep(0.02, 0.10, vBu.y)); } outgoingLight += vec3(0.30, 0.55, 0.27) * a; }\n{ float pw = uPow').replace('mix(0.012, 1.0, pw)', 'mix(0.10, 1.0, pw)'); };
+      .replace('{ float pw = uPow', '{ float a = 0.0; for (int k = 0; k < 2; k++) { float fk = float(k); vec2 q = vec2(vBu.x * (15.0 + 7.0 * fk), vBu.y * (15.0 + 9.0 * fk)); float col = floor(q.x), h0 = bh(vec2(col, fk)); q.y -= uT * (1.1 + 1.5 * h0) + h0 * 40.0; vec2 c = floor(q), f = fract(q) - 0.5; float h = bh(c + fk * 7.0), rd = 0.05 + 0.12 * fract(h * 57.0) * fract(h * 57.0); f.x += 0.22 * sin(uT * 2.3 + h * 40.0) * 0.6; if (h < 0.34) a += smoothstep(rd, rd * 0.45, length(f)) * (0.35 + 0.65 * smoothstep(0.02, 0.10, vBu.y)); } outgoingLight += vec3(0.20, 0.32, 0.17) * a; }\n{ float pw = uPow').replace('mix(0.012, 1.0, pw)', 'mix(0.10, 1.0, pw)'); };
   m.customProgramCacheKey = () => 'sp_algae';
 }
 /** Lit algae culture, one picture per tube: bright under the lamp at the top, murky at the bottom, streams of bubbles, a froth line. */
 function algaeTex() {
   let sd = 41; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), t = canvasTexture(256, (c, W, H) => {
-    const g = c.createLinearGradient(0, 0, 0, H); for (const [k, q] of [[0, '#b9f2a8'], [0.025, '#7fe07a'], [0.05, '#43b84a'], [0.4, '#2b9237'], [0.78, '#1b6a29'], [1, '#0e3f18']]) g.addColorStop(k, q); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const g = c.createLinearGradient(0, 0, 0, H); for (const [k, q] of [[0, '#a9cf8e'], [0.025, '#7fb067'], [0.05, '#548f45'], [0.4, '#386f33'], [0.78, '#244f26'], [1, '#132e16']]) g.addColorStop(k, q); c.fillStyle = g; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 70; i++) { const x = R() * W, y = R() * H, r = 18 + R() * 46, q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, R() < 0.5 ? 'rgba(12,60,20,0.16)' : 'rgba(130,230,120,0.10)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; for (const o of [0, -W, W]) { c.save(); c.translate(o, 0); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } }
     for (let s = 0; s < 9; s++) { const x0 = R() * W; for (let i = 0; i < 60; i++) { const y = R() * H, x = (x0 + Math.sin(y * 0.035 + s) * 5 + (R() - 0.5) * 9 + W) % W, r = 0.7 + R() * 1.9 * (1.3 - y / H); c.fillStyle = `rgba(205,255,196,${0.14 + R() * 0.34})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = 'rgba(6,40,12,0.22)'; c.beginPath(); c.arc(x + r * 0.5, y + r * 0.6, r * 0.7, 0, 7); c.fill(); } }
     for (let i = 0; i < 420; i++) { c.fillStyle = `rgba(225,255,215,${0.25 + R() * 0.4})`; c.beginPath(); c.arc(R() * W, Math.pow(R(), 2) * 16, 0.8 + R() * 2.4, 0, 7); c.fill(); }
