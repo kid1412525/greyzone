@@ -5,6 +5,8 @@
 //   w   grip frame in view space: [t, x, y, z, blade dir, edge dir]          l   off hand: [t, x, y, z, finger dir, palm dir]
 //   la  how firmly the off hand is on the weapon (0..1), on = which hold      rs / ls  hands sliding along the haft (m)
 //   sp  weapon turning in the hand: [t, about x, about z, dx, dy, dz]          rf / lf  finger sets from a time on
+//   fold  butterfly knife: [t, blade on the held handle, loose handle on the blade] (0 open … π shut; past the ends = against the stop, hard)
+//   air / airK  the weapon let go of: its own path [t, x, y, z, blade dir, edge dir], and how far it is out of the hand (0..1)
 //   cam camera turn (pitch, yaw, roll; picture only)                          body  shoulder shift       trail [from, to]
 // Changing clip never jumps: what the pose was minus what it should be is carried over and bled off by a critically damped
 // spring, so combos, cancels and button mashing flow. The wrist has limits; when a pose asks for more the hand gives.
@@ -13,7 +15,7 @@
 import { GLOW } from './blade-finish.js';
 import * as THREE from 'three';
 import { clamp, damp } from './utils.js';
-import { sample, seg, smooth } from './motion.js';
+import { sample, seg, smooth, runStep } from './motion.js';
 import { WRIST, SHOULDER, holdOf, onto, newHold, handQ } from './arm-rig.js';
 import { POSES } from './arm-poses.js';
 import { fitted } from './gun-hands.js';
@@ -57,7 +59,7 @@ const _done = new Map();
 export function motionSet(name) {
   if (_done.has(name)) return _done.get(name);
   const S = SETS[name] || SETS.knife, C = { ...S };
-  const clip = (c) => c && { ...c, w: compile(c.w), l: compile(c.l, 'l') };
+  const clip = (c) => c && { ...c, w: compile(c.w), l: compile(c.l, 'l'), air: compile(c.air) };
   for (const n of ['idle', 'run', 'draw', 'heavy', 'inspect', 'fidget']) C[n] = clip(S[n]);
   C.light = S.light.map(clip); C.alt = clip(S.alt);
   _done.set(name, C);
@@ -113,6 +115,7 @@ export class MeleeRig {
       else if (o.pose) { const h = holdOf({ ...POSES[o.pose], ...o }, true); h.p.add(_v.set(...(o.at || [0, 0, 0]))); this.offs[n] = { p: h.p, q: h.q, f: o.f || POSES[o.pose].f }; }
       else { const q = handQ(...o.hand.slice(3), true); this.offs[n] = { p: new V3(...o.hand.slice(0, 3)).sub(_v.copy(PALM.l).applyQuaternion(q)), q, f: o.f || 'press' }; }
     }
+    this.fold = vm.gun.fold || null; this.fo = [0, 0]; this.foOff = [0, 0]; this.foV = [0, 0]; this.foAt = [0, 0]; this.foB = [null, null]; this.airK = 0; this.A = newHold(); this.A2 = newHold(); this.lt = { a: 0.6, v: 0, p: new V3(), u: new V3(), g: new V3(0, -9.8, 0), on: false };
     this.pivot = new V3(...(this.set.pivot || [0, 0, 0]));
     if (this.R) { this.holder.add(this.R, this.L); this.R.visible = this.L.visible = true; this.R.fresh = this.L.fresh = true; this.R.swivel = this.L.swivel = null; }
   }
@@ -120,13 +123,14 @@ export class MeleeRig {
 
   /** The swing met something: freeze for a few hundredths, then catch up; hard things throw the blade back. */
   contact(what, heavy) {
-    const w = this.set.weight || 1;
-    this.hitT = 0; this.hitStop = (heavy ? 0.060 : 0.038) * (what === 'flesh' ? 1 : 1.15) * w; this.hitBack = what === 'wall' ? 0.05 : what === 'armor' ? 0.028 : 0;
-    this.jolt = (heavy ? 1 : 0.55) * (what === 'flesh' ? 0.7 : 1);
+    const S = this.set, h = heavy ? 1.35 : 1, hard = what === 'flesh' ? 1 : 1.15;
+    this.hitT = 0; this.hitStop = (S.stop || 0.035) * h * hard; this.hitBack = what === 'wall' ? 0.05 : what === 'armor' ? 0.028 : 0;
+    this.jolt = (heavy ? 1 : 0.55) * (what === 'flesh' ? 0.7 : 1); this.punch = (S.punch || 1) * Math.PI / 180 * (heavy ? 1.3 : 1) * hard;
   }
 
-  /** Progress at which the blow lands (player.js). */
-  _hit(s) { return s.heavy ? (this.def.chop ? 0.589 : 0.526) : (s.combo || 0) >= 2 ? 0.357 : 0.34; }
+  /** The clip of the blow (alt: the opener of every second time round the combo) and the progress at which it lands (player.js). */
+  _clip(s) { const S = this.set; return s.heavy ? S.heavy : !s.combo && (s.round || 0) % 2 && S.alt ? S.alt : S.light[(s.combo || 0) % S.light.length]; }
+  _hit(s) { return this._clip(s).k || (s.heavy ? (this.def.chop ? 0.589 : 0.526) : (s.combo || 0) >= 2 ? 0.357 : 0.34); }
 
   /** Which clip runs, and how far (0..1). */
   _state(s) {
@@ -134,7 +138,7 @@ export class MeleeRig {
     if (s.swing >= 0) {
       if (this.k0 < 0 || s.swing < this.k0 - 0.02) { this.swings++; this.hitT = -1; this.t = 9; }      // (an attack out of the draw ends the draw)
       const dur = this.k0 >= 0 && s.swing > this.k0 && dt > 0 ? dt / (s.swing - this.k0) : this.dur || 0.5; this.dur = clamp(dur, 0.2, 2); this.k0 = s.swing;
-      const c = s.heavy ? S.heavy : !s.combo && (s.round || 0) % 2 && S.alt ? S.alt : S.light[(s.combo || 0) % S.light.length]; let k = clamp(s.swing, 0, 1);      // alt: the opener of every second time round the combo
+      const c = this._clip(s); let k = clamp(s.swing, 0, 1);
       if (this.hitT >= 0) {                              // it met something: held where it struck (told from the clock of the blow, not from the frame rate), then it catches up
         const at = this._hit(s), D = this.dur, h = this.hitStop, t = this.hitT = Math.max(0, (k - at) * D), soft = !this.hitBack, held = (u) => (soft ? 0.008 + 0.28 * u : 0.003) / D - this.hitBack * smooth(u / h);      // flesh gives way slowly, hard things throw it back
         k = t < h ? at + held(t) : k - (h / D - held(h)) * (1 - smooth(clamp((t - h) / 0.17, 0, 1)));
@@ -165,9 +169,12 @@ export class MeleeRig {
       const h = this._hit(s), d = 0.036 * seg(k, h - 0.24, h - 0.11) * (1 - seg(k, h - 0.075, h - 0.004)) - 0.022 * seg(k, h + 0.03, h + 0.09) * (1 - seg(k, h + 0.16, h + 0.30));
       if (d > 0.0005 || d < -0.0005) { sample(clip.w, clamp(k - d, 0, 1), _s); G.q.set(_s[3], _s[4], _s[5], _s[6]).normalize(); }
     }
+    if (swing && clip.miss) {      // nothing stopped it: the weight carries on down past where it would have bitten
+      const h = this._hit(s); this.missK = this.hitT >= 0 ? 0 : k > h + 0.004 ? 1 : 0; if (this.missK) { sample(clip.miss, k, _s); G.p.x += _s[0]; G.p.y += _s[1]; G.p.z += _s[2]; G.q.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), _s[3])); }
+    }
     // ---- guard → run
     this.runK = damp(this.runK, still ? clamp(vm.sprint, 0, 1) : 0, 9, dt);
-    if (this.runK > 0.001 && S.run) { const r = smooth(this.runK); lerpH(G, at(S.run.w, 0, this.tmp), r); lerpH(F, at(S.run.l || idle.l, 0, this.tmp), r); }
+    if (this.runK > 0.001 && S.run) { const r = smooth(this.runK); const h = at(S.run.w, 0, this.tmp); h.p.y += 0.014; lerpH(G, h, r); lerpH(F, at(S.run.l || idle.l, 0, this.tmp), r); }
     const tr = clip.trail; this.trail = tr && k >= tr[0] && k <= tr[1] ? 1 : 0;
     // ---- carry over from the clip before
     if (id !== this.id) {
@@ -178,14 +185,15 @@ export class MeleeRig {
     }
     this.cG.apply(G, dt); this.cL.apply(F, dt);
     // ---- breath, steps, look lag, lean, crawl, weapon lowered (vault)
-    const b = S.breathe || {}, q = swing ? 0.35 : 1, br = b.rate || 1.35, run = smooth(this.runK), mv = s.move * (s.grounded ? 1 : 0.2), ph = vm.bob, st = b.steps || 1;
+    const b = S.breathe || {}, q = swing ? 0.35 : 1, br = b.rate || 1.35, run = smooth(this.runK), mv = s.move * (s.grounded ? 1 : 0.2) * (1 - run * (1 - (S.runBob || 1))), ph = vm.bob, st = b.steps || 1;
     this.lower = damp(this.lower, (s.switching && id !== 'draw') || medOn(s.med) ? 1 : 0, 12, dt);
     this.medK = damp(this.medK || 0, medOn(s.med) ? 1 : 0, 9, dt); if (s.med && s.med.dur) this.med = s.med; const mh = this.medK > 0.02 && this.med ? medHands(this.med, this.vm.armL, s, vm.bob) : null; this.mh = mh;
     const c = s.stance ? s.stance.crawl : 0, dp = s.stance ? s.stance.dip : 0, low = this.lower;
+    const stp = runStep(ph);
     const ox = vm.swayX * 1.1 + Math.sin(s.t * br * 0.5) * 0.0050 * q + Math.sin(ph) * (0.017 + 0.013 * run) * mv * st * q + s.lean * 0.012 + c * 0.03;
-    const oy = vm.swayY * 1.1 + Math.sin(s.t * br) * 0.0074 * (b.amp || 1) * q - Math.abs(Math.cos(ph)) * (0.016 + 0.014 * run) * mv * st * q - low * 0.36 - c * 0.05 - dp * 0.12;
+    const oy = vm.swayY * 1.1 + Math.sin(s.t * br) * 0.0074 * (b.amp || 1) * q - (Math.abs(Math.cos(ph)) * 0.016 * (1 - run) - (0.016 * stp.arc - 0.026 * stp.land) * run) * mv * st * q - low * 0.36 - c * 0.05 - dp * 0.12;
     const oz = Math.sin(s.t * br + 0.8) * 0.0016 * q + Math.sin(ph) * 0.030 * run * mv + low * 0.05 + c * 0.04;
-    _e.set(Math.sin(s.t * br + 0.6) * 0.022 * q - low * 0.6 - c * 0.12 - dp * 0.25 + Math.cos(ph * 2) * 0.022 * mv * q, vm.swayX * 1.6 + Math.sin(ph) * 0.05 * run * mv + c * 0.2, -vm.swayX * 1.8 + Math.sin(ph) * 0.040 * mv * q - s.lean * 0.1 + c * 0.35 + dp * 0.15);
+    _e.set(Math.sin(s.t * br + 0.6) * 0.022 * q - low * 0.6 - c * 0.12 - dp * 0.25 + (Math.cos(ph * 2) * 0.022 * (1 - run) - (0.085 * stp.land - 0.03 * stp.arc) * run) * mv * q, vm.swayX * 1.6 + Math.sin(ph) * 0.05 * run * mv + c * 0.2, -vm.swayX * 1.8 + Math.sin(ph + 0.35 * run) * (0.040 + 0.042 * run) * mv * q - s.lean * 0.1 + c * 0.35 + dp * 0.15);
     _q2.setFromEuler(_e); G.q.premultiply(_q2); G.p.x += ox; G.p.y += oy; G.p.z += oz;
     F.p.x += ox * 0.8 - Math.sin(ph) * 0.008 * mv; F.p.y += oy * 0.9; F.p.z += oz * 0.6 - Math.sin(ph) * 0.05 * run * mv; F.p.y += Math.max(0, -Math.sin(ph - 0.35)) * 0.105 * run * mv; F.p.x += Math.max(0, -Math.sin(ph - 0.35)) * 0.03 * run * mv; F.q.premultiply(_q.set(0, 0, 0, 1).slerp(_q2, 0.7));
     if (this.snapT < 0.4) {                              // the wrist folds back as the weight arrives, then lets go
@@ -195,18 +203,21 @@ export class MeleeRig {
     // ---- weapon turning in the hand, hands sliding on the haft
     const P = clip.sp ? sample(clip.sp, k, this.sp) : this.sp.fill(0), f = Math.exp(-(swing ? 26 : 14) * dt);
     for (let i = 0; i < 5; i++) { this.spOff[i] *= f; P[i] += this.spOff[i]; }
+    if (this.fold) this._fold(clip, k, id, dt, swing);
+    if (clip.air) { at(clip.air, k, this.A); this.airK = clamp(sample(clip.airK, k, _s)[0], 0, 1); } else this.airK = 0;
     const slide = (key, now) => (clip[key] ? sample(clip[key], k, _s)[0] : idle[key] ? sample(idle[key], 0, _s)[0] : 0);
     this.rs = damp(this.rs, slide('rs'), swing ? 60 : 16, dt); this.ls = damp(this.ls, slide('ls'), swing ? 60 : 16, dt);
     const on = clip.la ? sample(clip.la, k, _s)[0] : still || !clip.l ? (idle.la ? idle.la[0][1] : 0) : 0;
     this.la = this.la + clamp(on - this.la, -dt * 9, dt * 11);
     if (clip.body) { sample(clip.body, k, _s); _v.set(_s[0], _s[1], _s[2]); } else _v.set(0, 0, 0);
     this.shift.lerp(_v, 1 - Math.exp(-(clip.own ? 60 : 18) * dt));
+    if (clip.bodyL) { sample(clip.bodyL, k, _s); this.shiftL.lerp(_v.set(_s[0], _s[1], _s[2]), 1 - Math.exp(-60 * dt)); } else this.shiftL.set(this.shift.x, this.shift.y, this.shift.z * -0.5);      // the body turns: one shoulder forward, the other back — unless a two-handed blow says otherwise
     this._pose(s, G, F, P, clip, k, still && this.runK > 0.4 && S.run?.lf ? S.run : still || !clip.l ? idle : clip);
     // ---- camera, trail, glow
     if (clip.cam) sample(clip.cam, k, this.camT); else this.camT.fill(0);
     if (this.mh) { const c = medCam(this.med, this.mc ||= [0, 0, 0]); for (let i = 0; i < 3; i++) this.camT[i] += c[i] * this.medK; }
-    const cr = 1 - Math.exp(-24 * dt), J = this.hitT >= 0 && this.hitT < 0.25 ? this.jolt * Math.exp(-this.hitT * 14) * 0.010 : 0;
-    vm.cam.x += (this.camT[0] - J - vm.cam.x) * cr; vm.cam.y += (this.camT[1] - vm.cam.y) * cr; vm.cam.z += (this.camT[2] + J * 0.6 - vm.cam.z) * cr;
+    const cr = 1 - Math.exp(-24 * dt), J = this.hitT >= 0 && this.hitT < 0.4 ? this.punch * smooth(clamp(this.hitT / 0.022, 0, 1)) * Math.exp(-Math.max(0, this.hitT - 0.022) * 11) : 0, C = this.camS ||= vm.cam.clone();      // the blow is felt in the neck: sharp, then it swims back
+    C.x += (this.camT[0] - C.x) * cr; C.y += (this.camT[1] - C.y) * cr; C.z += (this.camT[2] - C.z) * cr; vm.cam.set(C.x - J, C.y + J * 0.25, C.z + J * 0.55);
     this._glow(s, id, k, clip);
   }
 
@@ -239,6 +250,7 @@ export class MeleeRig {
     }
     L0.p.copy(G.p); L0.q.copy(G.q); for (let i = 0; i < 5; i++) L0.sp[i] = P[i]; L0.on = true;
     gun.group.position.copy(W.p); gun.group.quaternion.copy(W.q);
+    if (this.fold) this._latch(dt);
     if (L) {
       const idle = this.set.idle, name = clip.on || idle.on, o = name && this.offs[name];
       L.begin(F, named(offClip.lf, k, idle.lf ? idle.lf[0][1] : 'guard'));
@@ -247,18 +259,44 @@ export class MeleeRig {
         const w = smooth(this.la); L.mix(h, w, o.f, seg(this.la, 0.55, 1));
       }
       if (this.mh) { const mk = smooth(this.medK); L.mix(this.mh.L, mk, this.mh.lf, mk); }
-      L.end(dt, { rate: 26, squeeze: s.swing >= 0 && this.la > 0.5 ? 1 : 0 });
-      L.visible = L.at.p.y > -0.62; if (L.visible) if (this.mh) medSolve(L, this.vm.root, dt, smooth(this.medK), this.med.kind); else L.solve(this.vm.root, { swivel: true, dt, shift: clip.own ? this.shiftL.set(this.shift.x, this.shift.y, this.shift.z * -0.5) : this.shift });      // the body turns: one shoulder forward, the other back
+      L.end(dt, { rate: 26, squeeze: s.swing >= 0 && this.la > 0.5 ? 1 : 0, loose: (1 - this.la) * (1 - this.medK) * (s.swing >= 0 ? 0.3 : 1) });
+      L.visible = L.at.p.y > -0.62; if (L.visible) if (this.mh) medSolve(L, this.vm.root, dt, smooth(this.medK), this.med.kind); else L.solve(this.vm.root, { swivel: true, dt, shift: clip.own ? this.shiftL : this.shift });
       medProps(this.mh ? this.med : null, R, L, smooth(this.medK));
     }
   }
 
   /** Weapon in the grip frame G with its own turn P about the pivot (ring, guard) → W. */
   _held(G, P, W) {
+    if (this.airK > 0) { this.A2.p.copy(G.p); this.A2.q.copy(G.q); G = lerpH(this.A2, this.A, this.airK); }
     _q.setFromAxisAngle(_v.set(1, 0, 0), P[0]).multiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), P[1]));
     _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q)); _v.x += P[2]; _v.y += P[3]; _v.z += P[4];
     W.p.copy(G.p).add(_v.applyQuaternion(G.q)); W.q.copy(G.q).multiply(_q);
     return W;
+  }
+
+  /** Butterfly knife: blade and loose handle on their pins — what the clip says, what is left over from the clip before, and the rattle when one of them runs against its stop. */
+  _fold(clip, k, id, dt, swing) {
+    const T = clip.fold ? sample(clip.fold, k, this.ft ||= []) : (this.ft = [0, 0]), O = this.foOff, S = this.fo, J = [this.fold.blade, this.fold.bite], f = Math.exp(-(swing ? 24 : 15) * dt);
+    if (id !== this.foId) { if (this.foId !== undefined) for (let i = 0; i < 2; i++) O[i] = S[i] - clamp(T[i], 0, Math.PI); this.foId = id; }
+    for (let i = 0; i < 2; i++) {
+      O[i] = Math.abs(O[i] * f) < 0.02 ? 0 : O[i] * f - Math.sign(O[i]) * Math.min(Math.abs(O[i] * f), 1.6 * dt); let a = clamp(T[i] + O[i], 0, Math.PI); const v = dt > 0 ? (a - S[i]) / dt : 0, stop = a <= 0.004 ? 0 : a >= Math.PI - 0.004 ? 1 : -1;
+      if (stop >= 0 && this.foAt[i] !== stop) { const u = Math.min(60, Math.max(Math.abs(v), Math.abs(this.foV[i]))); if (u > 3) { this.foB[i] = [0, Math.min(0.26, 0.05 + u * 0.005)]; this._clack(i, stop, u); } this.foAt[i] = stop; }
+      else if (stop < 0 && Math.min(a, Math.PI - a) > 0.10) this.foAt[i] = -1;
+      S[i] = a; this.foV[i] = v; const B = this.foB[i]; if (B && stop >= 0) { B[0] += dt; const b = B[1] * Math.exp(-13 * B[0]) * Math.abs(Math.sin(31 * B[0])); a += stop ? -b : b; if (B[0] > 0.4) this.foB[i] = null; }
+      J[i].rotation.x = a;
+    }
+  }
+  /** Steel on steel: the sound comes from the picture, so it is always on time. */
+  _clack(i, stop, u) { this.vm.sfx?.(i ? (stop && this.fo[0] > 3 ? 'balisong_close' : 'balisong_flip') : stop ? 'balisong_close' : 'balisong_open', { volume: Math.min(0.75, 0.25 + u * 0.012), pitch: 0.96 + Math.random() * 0.08 }); }
+  /** The latch swings from the tail of the loose handle by its own weight. */
+  _latch(dt) {
+    const L = this.lt, J = this.fold.latch, h = J.parent; h.updateWorldMatrix(true, false); _v.copy(J.position).applyMatrix4(h.matrixWorld);
+    if (L.on && dt > 0) {
+      const inv = 1 / dt; _v2.copy(_v).sub(L.p).multiplyScalar(inv); L.p.copy(_v); const ax = (_v2.x - L.u.x) * inv, ay = (_v2.y - L.u.y) * inv, az = (_v2.z - L.u.z) * inv; L.u.copy(_v2);
+      L.g.lerp(_v2.set(-ax * 0.5, -9.8 - ay * 0.5, -az * 0.5).clampLength(0, 55), 0.55); _v2.copy(L.g).applyQuaternion(h.getWorldQuaternion(_q).invert()); const g = Math.hypot(_v2.y, _v2.z), to = Math.atan2(-_v2.y, _v2.z), n = 3, d = Math.min(dt, 0.034) / n;
+      for (let i = 0; i < n; i++) { L.v += (g / 0.016 * Math.sin(to - L.a) - 9 * L.v) * d; L.a += L.v * d; if (Math.abs(L.a) > 1.85) { L.a = Math.sign(L.a) * 1.85; L.v *= -0.3; } }
+    } else { L.p.copy(_v); L.u.set(0, 0, 0); L.on = true; }
+    J.rotation.x = L.a;
   }
 
   /** Glowing accents breathe, flare on the swing and in the inspect. */
@@ -267,20 +305,20 @@ export class MeleeRig {
     const k0 = g.glowK || 1.9; let f = k0 + 0.3 * k0 * Math.sin(s.t * 3.1) + (s.swing >= 0 ? 0.45 * k0 : 0);
     if (clip.glow) f *= sample(clip.glow, k, _s)[0];
     g.glow.color.set(g.glowHex || '#ff6a1a').multiplyScalar(f); GLOW.value.copy(g.glow.color).multiplyScalar(0.5);      // and what it throws on the steel beside it (blade-finish.js)
-    if (g.glowLight) g.glowLight.intensity = (g.glowLight.k ?? 1) * (0.18 + 0.10 * f) * (1 - 0.7 * Math.min(1, (this.vm.root.parent?.environmentIntensity ?? 0) / 0.55));      // full in the dark, drowned by daylight
+    if (g.glowLight) g.glowLight.intensity = (g.glowLight.k ?? 1) * (0.18 + 0.10 * f) * (1 - 0.90 * Math.min(1, (this.vm.root.parent?.environmentIntensity ?? 0) / 0.40));      // full in the dark, drowned by daylight
   }
 
   /** Weapon switched: this one drops out of sight with its own arms (0.24 s). Returns the ghost the view model keeps for that time. */
   stow() {
     const G0 = newHold(), F0 = newHold(); G0.p.copy(this.cG.lastP); G0.q.copy(this.cG.lastQ); F0.p.copy(this.cL.lastP); F0.q.copy(this.cL.lastQ);
-    let t = 0; const zero = [0, 0, 0, 0, 0], tw = this.set.stowSpin || 0;
+    let t = 0; const zero = [0, 0, 0, 0, 0], tw = this.set.stowSpin || 0, shut = this.fold && { fold: this.set.stowFold };
     return {
       holder: this.holder,
       away: (s) => {
         t += s.dt / 0.24; if (t >= 1) return false;
         const e = t * t * (1.6 - 0.6 * t); this.G.p.copy(G0.p); this.G.q.copy(G0.q); this.F.p.copy(F0.p); this.F.q.copy(F0.q);
         this.G.p.y -= 0.42 * e; this.G.p.x += 0.05 * e; this.G.p.z += 0.08 * e; this.F.p.y -= 0.34 * e; this.G.q.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -0.7 * e));
-        zero[0] = tw * smooth(t);
+        zero[0] = tw * smooth(t); if (shut?.fold) this._fold(shut, t, 'stow', s.dt, false);
         this._pose({ ...s, swing: -1 }, this.G, this.F, zero, this.set.idle, 0, this.set.idle);
         return true;
       },

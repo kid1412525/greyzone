@@ -45,6 +45,17 @@ const F = {
       col = uCol * (.93 + .10 * g * aa(.0009) + .10 * g2 + .10 * b); ro = .30 + .10 * g * aa(.0009) + .10 * g2 + .16 * smoothstep(.45, .8, b) * uAge; me = 1.;
       col *= mix(vec3(1.), vec3(.80, .74, .66), smoothstep(.56, .80, fb(p * 21. + 3.)) * .55 * uAge); float e = worn(p, 1.); col = mix(col, vec3(.86, .87, .88), max(e * .8, s * .30)); ro = mix(ro, .20, e); ro += s * .12;
       float k = nook(.0016); col *= 1. - .60 * k; ro = mix(ro, .72, .7 * k);` },
+  // a bevel fresh off the belt: bare metal, fine lines straight across it, a clearer band down by the edge
+  ground: { h: 'return (vn(vec3(p.z * 1900., p.y * 34., p.x * 60.)) * 5e-6) * aa(.0008) + vn(vec3(p.z * 610., p.y * 16., 3.)) * 4e-6 * aa(.0022);',
+    c: `float g = vn(vec3(p.z * 1900., p.y * 34., p.x * 60.)) - .5, g2 = vn(vec3(p.z * 520., p.y * 14., 3.)) - .5, b = fb(p * 30.), s = scr(p.zy, 1.30, .0052, .016, .0001) + scr(p.zy, .10, .0074, .030, .0001), lo = 1. - smoothstep(.0010, .0052, q.y);
+      col = uCol * (.90 + .12 * g * aa(.0008) + .14 * g2 + .10 * b); ro = .19 + .08 * g * aa(.0008) + .08 * g2 + .10 * smoothstep(.50, .82, b) * uAge - .05 * lo; me = .60; col = mix(col, vec3(.90, .91, .92), .22 * lo);      // the lines of the belt fan the reflection out across the blade: part of it has to come from all over the sky, whatever way the bevel faces
+      col *= mix(vec3(1.), vec3(.82, .77, .70), smoothstep(.60, .84, fb(p * 19. + 7.)) * .40 * uAge);
+      float e = worn(p, 1.); col = mix(col, vec3(.88, .89, .90), max(e * .8, s * .25)); ro = mix(ro, .16, e); ro += s * .10; float k = nook(.0015); col *= 1. - .55 * k; ro = mix(ro, .70, .7 * k);` },
+  // titanium coloured by heat: bronze at the pins, violet, then the blue-black of a swallowtail's wing; grey metal where hands and pockets have rubbed it, soot along the borders
+  tint: { h: 'return vn(p * 1150.) * 7e-6 * aa(.0010) + vn(p * 420.) * 5e-6 * aa(.0026);',
+    c: `float b = fb(p * 38.), f = vn(p * 1150.), e = worn(p, 1.15), t = clamp((p.z + .052) / .118 + .20 * (b - .5), 0., 1.), s = max(scr(p.zy, .30, .0044, .017, .0001), scr(p.zy, -.62, .0066, .013, .0001));
+      vec3 c1 = mix(vec3(.300, .205, .120), vec3(.170, .088, .165), smoothstep(.04, .24, t)), c2 = mix(vec3(.080, .080, .160), vec3(.066, .108, .152), smoothstep(.55, 1., t)); col = mix(c1, c2, smoothstep(.20, .50, t)); col = mix(vec3(dot(col, vec3(.3, .5, .2))), col, .74) * uCol * 6.0 * (.80 + .36 * b);
+      float bd = 1. - smoothstep(.0002, .0021, dEdge); col *= 1. - .58 * bd; ro = .33 + .10 * (f - .5) * aa(.0010) + .12 * b; me = .94; float k = max(e * .85, s * .42); col = mix(col, vec3(.50, .50, .51), k); ro = mix(ro, .26, k); float d = nook(.0016); col *= 1. - .60 * d; ro = mix(ro, .80, .7 * d);` },
   // black oxide over steel: grey where it is thin, steel where it is gone
   coat: { h: 'return fb(p * 620.) * 1.1e-5 * aa(.0016);',
     c: `float b = fb(p * 36.), f = vn(p * 520.), e = worn(p, 1.), s = max(scr(p.zy, .22, .0038, .021, .00011), max(scr(p.zy, -.48, .0060, .015, .0001), scr(p.zy, 1.20, .0080, .010, .0001))), halo = 1. - smoothstep(0., uWear * 6., dEdge);
@@ -58,16 +69,16 @@ const F = {
       col = mix(col, vec3(.48, .48, .48), k); ro = mix(ro, .30, k); me = mix(me, 1., k); float d = nook(.0022); col *= 1. - .55 * d;` },
   // polished steel with a temper line (刃文): grey body, a misty white band at the edge
   hamon: { h: 'return vn(vec3(p.z * 210., p.y * 460., 1.)) * 3e-6 * aa(.003);',
-    c: `float s = q.x, w = .0064 + .0016 * sin(s * 260.) + .0011 * sin(s * 610. + 1.3) + .0011 * (vn(vec3(s * 190., 2., 0.)) - .5), d = q.y - w, gr = fb(vec3(p.z * 330., p.y * 900., p.x * 300.));
+    c: `float s = q.x, w = .0056 + .0064 * (vn(vec3(s * 74., 2., 0.)) - .5) + .0036 * (vn(vec3(s * 205., 5., 0.)) - .5) + .0013 * (vn(vec3(s * 560., 9., 0.)) - .5), d = q.y - w, gr = fb(vec3(p.z * 330., p.y * 900., p.x * 300.));
       float band = 1. - smoothstep(-.0010, .0007, d), dl = d / .00034, dm = (d - .0007) / .0013, line = exp(-dl * dl), mist = exp(-dm * dm) * vn(vec3(p.z * 700., p.y * 700., 1.));
-      col = vec3(.50, .52, .55) * (.86 + .24 * gr); ro = .17 + .06 * gr; me = 1.; col = mix(col, vec3(.88, .90, .93), band * .80); ro = mix(ro, .38, band); col = mix(col, vec3(1.), line * .85); col += mist * .22; ro += .10 * line;
+      col = vec3(.50, .52, .55) * (.86 + .24 * gr); ro = .17 + .06 * gr; me = 1.; col = mix(col, vec3(.80, .82, .85), band * .46); ro = mix(ro, .40 + .10 * vn(vec3(p.z * 900., p.y * 900., 4.)), band); col = mix(col, vec3(.95), line * .34 * (.35 + vn(vec3(s * 330., 1., 6.)))); col += mist * .13; ro += .05 * line;      // seen by how it takes the light, not as a drawn line
       float e = 1. - smoothstep(.00016, .0005, q.y); ro = mix(ro, .10, e); col = mix(col, vec3(.97), e); float sc = scr(p.zy, .16, .007, .03, .0001); col *= 1. - .10 * sc; ro += .12 * sc;` },
   // the sharpening bevel: stones leave lines square to the edge
   hone: { h: 'return vn(vec3(p.z * 2100., p.y * 60., 1.)) * 5e-6 * aa(.0008);',
     c: `float g = vn(vec3(p.z * 1300., p.y * 70., 1.)), n = vn(vec3(p.z * 60., 3., 1.)); col = uCol * (.86 + .16 * g); ro = .11 + .10 * g * aa(.0011) + .05 * n; me = 1.; float nick = smoothstep(.80, .90, vn(vec3(p.z * 240., 9., 2.))) * (1. - smoothstep(.0002, .0009, q.y)); col *= 1. - .55 * nick; ro += .3 * nick;` },
   // folded steel (打ち重ね): bands of two steels, etched
-  damask: { h: 'vec3 w = p * 1.0; w.y += .0085 * (fb(p * 44.) - .5) + .0032 * (vn(p * 130.) - .5); float l = sin((w.y + p.z * .10) * 3900.); return l * 9e-6 * aa(.0018);',
-    c: `vec3 w = p; w.y += .0085 * (fb(p * 44.) - .5) + .0032 * (vn(p * 130.) - .5); float l = smoothstep(-.35, .35, sin((w.y + p.z * .10) * 3900.)); l = mix(.5, l, aa(.0020)); float e = worn(p, 1.), b = fb(p * 30.);
+  damask: { h: 'vec3 w = p * 1.0; w.y += .0150 * (fb(vec3(p.x * 40., p.y * 40., p.z * 27.) + 3.) - .5) + .0050 * (vn(p * 96.) - .5) + .0017 * (vn(p * 270.) - .5); float l = sin((w.y + p.z * .10) * 3900.); return l * 9e-6 * aa(.0018);',
+    c: `vec3 w = p; w.y += .0150 * (fb(vec3(p.x * 40., p.y * 40., p.z * 27.) + 3.) - .5) + .0050 * (vn(p * 96.) - .5) + .0017 * (vn(p * 270.) - .5); float l = smoothstep(-.35, .35, sin((w.y + p.z * .10) * 3900.)); l = mix(.5, l, aa(.0020) * (.30 + .70 * smoothstep(.32, .66, fb(p * 52. + 8.)))); float e = worn(p, 1.), b = fb(p * 30.);
       col = mix(uCol, uCol * 2.6 + vec3(.030, .026, .040), l) * (.85 + .3 * b); ro = mix(.52, .30, l); me = .85; float s = scr(p.zy, .3, .005, .03, .0001); float k = max(e, s * .4); col = mix(col, vec3(.72, .71, .78), k); ro = mix(ro, .22, k); me = mix(me, 1., k);` },
   // hammered iron
   iron: { h: 'vec3 c = cel(vec2(p.z, p.y + p.x) * 118.); float d = min(.62, c.x); return d * d * 7.5e-4 + fb(p * 330.) * 5e-5;',

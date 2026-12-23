@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GRIPS } from '../src/arm-grips.js';
+import { sample } from '../src/motion.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, D = Math.PI / 180;
 // ---- the arm (src/arm-rig.js: keep in step)
@@ -65,11 +66,11 @@ export function curve(K) {
 
 /** Cost of a frame on its own. */
 function local(o, F, q) {
-  const b = bladeOf(q), w = wristOf(o.grip, F.p, q, F.shift, 'r', F.slide, F.free), a = b.angleTo(F.b); let c = F.wb * a * a + 1.0 * w.s * w.s + 60 * Math.max(0, w.s - 0.70) ** 2 + 5 * Math.max(0, Math.abs(w.roll) - 1.45) ** 2;
+  const b = bladeOf(q), w = wristOf(o.grip, F.p, q, F.shift, 'r', F.slide, F.free), a = b.angleTo(F.b); let c = F.wb * a * a + 1.0 * w.s * w.s + 60 * Math.max(0, w.s - (F.lim || 0.70)) ** 2 + 5 * Math.max(0, Math.abs(w.roll) - 1.45) ** 2;
   if (o.gripL && F.hold > 0) { const l = wristOf(o.gripL, F.p, q, F.shiftL || F.shift, 'l'); c += F.hold * (0.12 * l.s * l.s + 6 * Math.max(0, l.s - 1.15) ** 2 + 0.6 * Math.max(0, Math.abs(l.roll) - 1.7) ** 2); }      // the lower hand holds loosely, out of the picture for most of the blow
   if (F.lead && F.go) { const e = edgeOf(q), g = _g.copy(F.go).addScaledVector(b, -F.go.dot(b)), l = g.length(); if (l > 0.05) c += Math.abs(F.lead) * (1 - Math.sign(F.lead) * e.dot(g) / l); }
   if (F.edge) c += F.we * (1 - edgeOf(q).dot(F.edge));
-  if (F.flat) { const n = Math.abs(new V3(1, 0, 0).applyQuaternion(q).dot(_g.copy(F.p).normalize())); c += F.flat * Math.max(0, 0.34 - n) ** 2; }
+  if (F.flat) { const n = Math.abs(new V3(1, 0, 0).applyQuaternion(q).dot(_g.copy(F.p).normalize())); c += F.flat * Math.max(0, (F.fl || 0.34) - n) ** 2; }      // fl: how far the flat of the blade is turned to the eye (sine): 0.5 = 30 degrees, so that it is seen as a blade and catches the light
   return c;
 }
 const AX = [new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1)], _q = new Q4();
@@ -85,10 +86,10 @@ function search(o, F, near) {
 export function rest(o, P, near) {
   if (P.q) return P; const p = new V3(P[0], P[1], P[2]);
   if (P.length === 9) {      // given in full: only brought inside what the wrist can do
-    const b = new V3(...P.slice(3, 6)).normalize(), e = new V3(...P.slice(6, 9)).normalize(), F = { p, b, wb: 5, edge: e, we: 0.8, lead: 0, slide: o.slideRest || 0, hold: o.gripL ? 1 : 0 };
+    const b = new V3(...P.slice(3, 6)).normalize(), e = new V3(...P.slice(6, 9)).normalize(), F = { p, b, wb: 5, edge: e, we: 0.8, lead: 0, slide: o.slideRest || 0, hold: o.gripL ? 1 : 0, flat: o.flat ?? 14, fl: o.show || 0.54 };
     return { p, q: refine((q) => local(o, F, q), bladeQ(b, e))[0] };
   }
-  const b = dir(P[3], P[4]), F = { p, b, wb: 14, lead: 0, slide: o.slideRest || 0, hold: o.gripL ? 1 : 0, flat: o.flat ?? 1.5 }; if (P.length >= 7) { F.edge = dir(P[5], P[6]); F.we = 2; }
+  const b = dir(P[3], P[4]), F = { p, b, wb: 14, lead: 0, slide: o.slideRest || 0, hold: o.gripL ? 1 : 0, flat: o.flat ?? 6, fl: o.show || 0.50 }; if (P.length >= 7) { F.edge = dir(P[5], P[6]); F.we = 2; }
   return { p, q: search(o, F, near)[0] };
 }
 
@@ -98,9 +99,9 @@ export function rest(o, P, near) {
  */
 export function plan(o, B) {
   const f0 = -B.k * B.n, f1 = (1 - B.k) * B.n, A = rest(o, B.from), Z = rest(o, B.to), K = [[f0, ...A.p.toArray(), ...bladeOf(A.q).toArray()], ...B.keys.map((k) => [k[0], k[1], k[2], k[3], ...dir(k[4], k[5]).toArray()]), [f1, ...Z.p.toArray(), ...bladeOf(Z.q).toArray()]];
-  const C = curve(K), sh = B.shift ? curve([[f0, 0, 0, 0], ...B.shift, [f1, 0, 0, 0]]) : null, sl = B.rs ? curve(B.rs.map(([f, v]) => [f === 'start' ? f0 : f === 'end' ? f1 : f, v])) : null, ho = B.hold ? curve(B.hold) : null, [l0, l1, lw] = B.lead || [-6, 1.5, 2.2];
+  const shL = B.shiftL ? curve([[f0, 0, 0, 0], ...B.shiftL, [f1, 0, 0, 0]]) : null, C = curve(K), sh = B.shift ? curve([[f0, 0, 0, 0], ...B.shift, [f1, 0, 0, 0]]) : null, sl = B.rs ? curve(B.rs.map(([f, v]) => [f === 'start' ? f0 : f === 'end' ? f1 : f, v])) : null, ho = B.hold ? curve(B.hold) : null, [l0, l1, lw] = B.lead || [-6, 1.5, 2.2];
   const N = Math.round(B.n), T = Array.from({ length: N + 1 }, (_, i) => f0 + (f1 - f0) * i / N); { let i = 0; T.forEach((t, j) => { if (Math.abs(t) < Math.abs(T[i])) i = j; }); T[i] = 0; }
-  const FR = T.map((t) => { const c = C(t), b = new V3(c[3], c[4], c[5]).normalize(), F = { t, p: new V3(c[0], c[1], c[2]), b, wb: 9 + 14 * Math.exp(-((t / 3) ** 2)), slide: sl ? sl(t)[0] : 0, hold: o.gripL ? (ho ? clamp(ho(t)[0], 0, 1) : 1) : 0, flat: o.flat ?? 14 }; if (sh) { F.shift = new V3(...sh(t)); F.shiftL = new V3(F.shift.x, F.shift.y, F.shift.z * -0.5); } F.free = (B.free || 0) * sm(clamp((t - f0) / 5, 0, 1)) * sm(clamp((f1 - t) / 6, 0, 1)); F.lead = lw * sm(clamp((t - l0) / 2, 0, 1)) * sm(clamp((l1 - t) / 2 + 0.5, 0, 1)); return F; });
+  const FR = T.map((t) => { const c = C(t), b = new V3(c[3], c[4], c[5]).normalize(), F = { t, p: new V3(c[0], c[1], c[2]), b, wb: (9 + 14 * Math.exp(-((t / 3) ** 2))) * (B.stab === true && t > -3.5 && t < 5 ? 5 : B.wb && Math.abs(t) < 5 ? B.wb : 1), slide: sl ? sl(t)[0] : 0, hold: o.gripL ? (ho ? clamp(ho(t)[0], 0, 1) : 1) : 0, flat: o.flat ?? 14, fl: 0.34 + 0.15 * (1 - Math.exp(-((t / 7) ** 2))) }; if (B.stab === true) F.lim = 0.70 + 0.12 * Math.exp(-(((t - 1) / 3.5) ** 2)); if (sh) { F.shift = new V3(...sh(t)); F.shiftL = shL ? new V3(...shL(t)) : new V3(F.shift.x, F.shift.y, F.shift.z * -0.5); } F.free = (B.free || 0) * sm(clamp((t - f0) / 5, 0, 1)) * sm(clamp((f1 - t) / 6, 0, 1)); F.lead = lw * sm(clamp((t - l0) / 2, 0, 1)) * sm(clamp((l1 - t) / 2 + 0.5, 0, 1)); return F; });
   const tip = o.tip || 0.2; for (let i = 0; i < FR.length; i++) { const a = FR[Math.max(0, i - 1)], c = FR[Math.min(FR.length - 1, i + 1)]; FR[i].go = c.p.clone().addScaledVector(c.b, tip * 0.7).sub(a.p).addScaledVector(a.b, -tip * 0.7); if (FR[i].go.length() < 0.012) FR[i].lead = 0; }
   const ih = FR.findIndex((F) => F.t === 0), Q = []; let tot = 0;
   Q[ih] = search(o, FR[ih])[0];
@@ -115,10 +116,48 @@ export function plan(o, B) {
   const w = FR.map((F, i) => { const g = wristOf(o.grip, F.p, Q[i], F.shift, 'r', F.slide, F.free), a = bladeOf(Q[i]).angleTo(F.b) / D; if (g.s > rep.strain) { rep.strain = g.s; rep.sAt = F.t; } if (i) { const t = Q[i].angleTo(Q[i - 1]) / D; if (t > rep.turn) { rep.turn = t; rep.at = F.t; } } if (Math.abs(F.t) < 8 && a > rep.off) { rep.off = a; rep.oAt = F.t; } rep.roll = Math.max(rep.roll, Math.abs(g.roll) / D); if (o.gripL) { const l = wristOf(o.gripL, F.p, Q[i], F.shiftL, 'l').s; if (l > (rep.left || 0)) { rep.left = l; rep.lAt = F.t; } } tot += a; return { t: i / N + (F.t === 0 ? B.k - i / N : 0), F, q: Q[i] }; });
   return { w, rep, frames: FR, A, Z };
 }
+// ---- does it hit? The ray of the game goes straight ahead: at the contact the striking part has to be in the middle of the picture
+const LX = 0.868, LY = 0.488;      // half width / height of the 52 degree picture at 1 m
+const ndc = (p) => [p.x / (-p.z * LX), p.y / (-p.z * LY)];
+/** Where the striking part of the weapon is (st: [along the blade, along the edge], m). */
+export const strikeOf = (p, q, st) => p.clone().addScaledVector(bladeOf(q), st[0]).addScaledVector(edgeOf(q), st[1]);
+/** The weapon's own turn in the hand (sp: ring spins, let-outs) at frame f: { q, d } in the weapon frame, about its pivot. */
+export function spinOf(o, B, f) {
+  if (!B.sp) return null; const f0 = -B.k * B.n, f1 = (1 - B.k) * B.n, s = sample(B.spC ||= B.sp.map((x) => [x[0] === 'start' ? f0 : x[0] === 'end' ? f1 : x[0], ...x.slice(1)]), f, []);
+  return { q: new Q4().setFromAxisAngle(new V3(1, 0, 0), s[0]).multiply(new Q4().setFromAxisAngle(new V3(0, 0, 1), s[1])), d: new V3(s[2], s[3], s[4]) };
+}
+/** The striking part as [along, across] of the grip frame, wherever the weapon has turned to at frame f. */
+function struck(o, B, f = 0) {
+  const st = B.strike || o.strike; if (!st) return null; const S = spinOf(o, B, f); if (!S) return st;
+  const pv = new V3(...(o.pivot || [0, 0, 0])), P = new V3(0, -st[1], -st[0]).sub(pv).applyQuaternion(S.q).add(pv).add(S.d); return [-P.z, -P.y];
+}
+/** Plan a blow, then move the hand round the contact until the striking part really passes through B.hit (screen units, default just under the middle). */
+export function aimed(o, B) {
+  const st = struck(o, B); let P = plan(o, B); if (!st || B.hit === null) return P; const [hx, hy] = B.hit || [0, -0.05]; let K = B;
+  for (let it = 0; it < 5; it++) {
+    const i = P.w.findIndex((x) => x.F.t === 0), S = strikeOf(P.w[i].F.p, P.w[i].q, st), dx = hx * -S.z * LX - S.x, dy = hy * -S.z * LY - S.y; if (Math.hypot(dx, dy) < 0.004) break;
+    const a = B.aim || 5; K = { ...K, keys: K.keys.map((k) => { const w = Math.exp(-((k[0] / a) ** 2)); return [k[0], k[1] + dx * w, k[2] + dy * w, ...k.slice(3)]; }) }; P = plan(o, K);
+  }
+  return P;
+}
+/** The three things a blow has to do (the marks printed below): the striking part on the target at the contact, a stab along the line of sight /
+    a cut that turns through the target, and nothing standing still or jumping. */
+export function check(o, B, P) {
+  if (!(B.strike || o.strike)) return ''; const i = P.w.findIndex((x) => x.F.t === 0), at = (r) => P.w[clamp(i + r, 0, P.w.length - 1)], pt = (r) => strikeOf(at(r).F.p, at(r).q, struck(o, B, at(r).F.t)), S = ndc(pt(0)), h = ndc(at(0).F.p), out = [];
+  const bl = (r) => { const s = spinOf(o, B, at(r).F.t); return bladeOf(s ? at(r).q.clone().multiply(s.q) : at(r).q); }, view = (r) => bl(r).angleTo(pt(r).normalize()) / D; let turn = 0; for (let r = -7; r < 7; r++) turn += bl(r).angleTo(bl(r + 1)) / D;
+  const stab = B.stab === true, on = Math.abs(S[0]) < 0.10 && S[1] > -0.22 && S[1] < 0.14, v = [view(-2), view(-1), view(0)], f2 = (a) => a.map((x) => x.toFixed(2)).join(','), top = B.max || 18.5;
+  out.push(`${on ? '○' : '✗'}刃(${f2(S)}) 手(${f2(h)})`, stab ? `${Math.max(v[1], v[2]) <= top ? '○' : '✗'}視線角 ${v.map((x) => x.toFixed(0)).join('/')}°` : B.stab ? `突き下ろし (視線角 ${v[2].toFixed(0)}°)` : `${turn >= 60 ? '○' : '✗'}回り ${turn.toFixed(0)}° (視線角 ${v[2].toFixed(0)}°)`);
+  if (B.cam) {      // the picture swims after the camera track (melee-motion.js): where is it when the blow lands? The target must not have moved away from under the blade
+    const f0 = -B.k * B.n, f1 = (1 - B.k) * B.n, K = B.cam.map((x) => [x[0] === 'start' ? f0 : x[0] === 'end' ? f1 : clamp(x[0], f0, f1), ...x.slice(1)]).filter((x, j, a) => !j || x[0] > a[j - 1][0]), C = [0, 0, 0], v = [];
+    for (let f = f0; f <= 0.01; f++) { sample(K, f, v); for (let j = 0; j < 3; j++) C[j] += (v[j] - C[j]) * (1 - Math.exp(-24 / 60)); }
+    if (Math.abs(C[0]) > 0.9 * D || Math.abs(C[1]) > 1.1 * D) out.push(`✗視点 上下${(C[0] / D).toFixed(1)}° 左右${(C[1] / D).toFixed(1)}°`);
+  }
+  return out.join(' ');
+}
 /** Fewest keys from which the game's spline gives the planned frames back. */
 export function thin(w, tolP = 0.0006, tolA = 0.010, must = []) {
   const arr = w.map(({ t, F, q }) => [t, ...F.p.toArray(), ...bladeOf(q).toArray(), ...edgeOf(q).toArray()]), n = arr.length; let keep = [0, n - 1, ...must].filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a - b);
-  for (;;) { const c = curve(keep.map((i) => arr[i])); let worst = 0, wi = -1; for (let i = 0; i < n; i++) { if (keep.includes(i)) continue; const s = c(arr[i][0]), e = Math.max(Math.hypot(s[0] - arr[i][1], s[1] - arr[i][2], s[2] - arr[i][3]) / tolP, Math.hypot(s[3] - arr[i][4], s[4] - arr[i][5], s[5] - arr[i][6]) / tolA, Math.hypot(s[6] - arr[i][7], s[7] - arr[i][8], s[8] - arr[i][9]) / tolA); if (e > worst) { worst = e; wi = i; } } if (worst <= 1 || wi < 0) break; keep.push(wi); keep.sort((a, b) => a - b); }
+  for (;;) { const KK = keep.map((i) => arr[i].slice()), c = (t) => sample(KK, t, []); let worst = 0, wi = -1; for (let i = 0; i < n; i++) { if (keep.includes(i)) continue; const s = c(arr[i][0]), e = Math.max(Math.hypot(s[0] - arr[i][1], s[1] - arr[i][2], s[2] - arr[i][3]) / tolP, Math.hypot(s[3] - arr[i][4], s[4] - arr[i][5], s[5] - arr[i][6]) / tolA, Math.hypot(s[6] - arr[i][7], s[7] - arr[i][8], s[8] - arr[i][9]) / tolA); if (e > worst) { worst = e; wi = i; } } if (worst <= 1 || wi < 0) break; keep.push(wi); keep.sort((a, b) => a - b); }
   return keep.map((i) => arr[i]);
 }
 const r3 = (x) => { const s = (Math.round(x * 1000) / 1000).toString().replace(/^(-?)0\./, '$1.'); return s === '-0' ? '0' : s; };
@@ -127,21 +166,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { WEAPONS } = await import('./melee-blows.mjs'), only = process.argv[2] ? process.argv[2].split(',') : null, OUT = new URL('../src/melee-blows.js', import.meta.url), cache = new URL('./.melee-blows.json', import.meta.url);
   const all = only && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : {};
   for (const [name, W] of Object.entries(WEAPONS)) {
-    if (only && !only.includes(name)) continue; const o = { grip: gripOf('b:' + name), gripL: W.left ? gripOf(W.left) : null, tip: W.tip || 0.2, slideRest: W.slideRest || 0, flat: W.flat }, out = {}; let line = name.padEnd(9);
+    if (only && !only.includes(name)) continue; const o = { grip: gripOf('b:' + name), gripL: W.left ? gripOf(W.left) : null, tip: W.tip || 0.2, slideRest: W.slideRest || 0, flat: W.flat, show: W.show, strike: W.strike, pivot: W.pivot }, out = {}; let line = name.padEnd(9);
     { const I = rest(o, W.guard), f = wristOf(o.grip, I.p, I.q, null, 'r', o.slideRest); out.guard = [...I.p.toArray(), ...bladeOf(I.q).toArray(), ...edgeOf(I.q).toArray()]; line += `| guard ${f.s.toFixed(2)} roll ${(f.roll / D).toFixed(0)} `; }
     for (const [id, B0] of Object.entries(W.blows)) {
-      const heavy = id === 'H', third = !heavy && /^L[34]/.test(id), k = B0.k || (heavy ? (W.chop ? 0.589 : 0.526) : third ? 0.357 : 0.34), n = (heavy ? 57 : third ? 33.6 : 30) / W.spd, B = { ...B0, k, n };
-      const P = plan(o, B), keys = thin(P.w, 0.0006, 0.010, [P.w.findIndex((x) => x.F.t === 0)]), fr = (f) => +(k + f / n).toFixed(3), c = { w: keys };
+      const heavy = id === 'H', third = !heavy && /^L[34]/.test(id), k = B0.k || (heavy ? (W.chop ? 0.589 : 0.526) : third ? 0.357 : 0.34), n = (heavy ? 57 : third ? 33.6 : 30) / W.spd * (B0.len || 1), B = { ...B0, k, n };
+      const P = aimed(o, B), keys = thin(P.w, 0.0006, 0.010, [P.w.findIndex((x) => x.F.t === 0)]), fr = (f) => +(k + f / n).toFixed(3), c = { w: keys };
       for (const tr of ['trail']) if (B[tr]) c[tr] = B[tr].map(fr);
-      for (const tr of ['cam', 'body', 'rs', 'ls', 'la', 'sp', 'l', 'glow']) if (B[tr]) c[tr] = B[tr].map((x) => [x[0] === 'start' ? 0 : x[0] === 'end' ? 1 : clamp(fr(x[0]), 0, 1), ...x.slice(1)]);
+      for (const tr of ['cam', 'body', 'rs', 'ls', 'la', 'sp', 'fold', 'l', 'glow']) if (B[tr]) c[tr] = B[tr].map((x) => [x[0] === 'start' ? 0 : x[0] === 'end' ? 1 : clamp(fr(x[0]), 0, 1), ...x.slice(1)]);
       if (B.shift) c.body = [[0, 0, 0, 0], ...B.shift.map((x) => [fr(x[0]), ...x.slice(1)]), [1, 0, 0, 0]];
+      if (B.shiftL) c.bodyL = [[0, 0, 0, 0], ...B.shiftL.map((x) => [fr(x[0]), ...x.slice(1)]), [1, 0, 0, 0]];
       if (B.rf) c.rf = B.rf.map((x) => [x[0] === 'start' ? 0 : fr(x[0]), x[1]]); if (B.lf) c.lf = B.lf.map((x) => [x[0] === 'start' ? 0 : fr(x[0]), x[1]]);
-      for (const m of ['thud', 'slam', 'rip']) if (B[m] != null) c[m] = fr(B[m]); if (B.on) c.on = B.on; if (B.free) c.free = [[0, 0], [5 / n, B.free], [1 - 6 / n, B.free], [1, 0]];
+      for (const m of ['thud', 'slam', 'rip']) if (B[m] != null) c[m] = fr(B[m]); if (B.on) c.on = B.on; for (const m of ['k', 'len', 'dmg']) if (B0[m] != null) c[m] = B0[m]; if (B.miss) c.miss = B.miss.map((x) => [x[0] === 'end' ? 1 : fr(x[0]), ...x.slice(1)]); if (B.free) c.free = [[0, 0], [5 / n, B.free], [1 - 6 / n, B.free], [1, 0]];
       if (process.env.SHOW === `${name}:${id}`) for (const x of P.w) if (Math.abs(x.F.t) < 26) {      // SHOW=machete:L1 — frame by frame: where the forearm points, where the blade was asked to point and where it does
         const g = wristOf(o.grip, x.F.p, x.q, x.F.shift, 'r', x.F.slide, x.F.free), W1 = new V3(...x.F.p.toArray()), hq = x.q.clone().multiply(o.grip.q), wr = WRIST.clone().applyQuaternion(hq).add(o.grip.p.clone().applyQuaternion(x.q)).add(W1), fa = azel(wr.sub(g.elbow).normalize()), a = azel(x.F.b), b = azel(bladeOf(x.q)), r = azel(W1.normalize()), n = (v) => v.map((y) => y.toFixed(0).padStart(4)).join(' ');
         console.log(`${x.F.t.toFixed(1).padStart(6)}  forearm ${n(fa)}  asked ${n(a)}  blade ${n(b)}  eye ${n(r)}  flat ${Math.abs(new V3(1, 0, 0).applyQuaternion(x.q).dot(x.F.p.clone().normalize())).toFixed(2)}  strain ${g.s.toFixed(2)} (flex ${(g.flex / D).toFixed(0)} dev ${(g.dev / D).toFixed(0)}) roll ${(g.roll / D).toFixed(0)}`);
       }
-      out[id] = c; line += `| ${id} ${keys.length}k strain ${P.rep.strain.toFixed(2)}@${P.rep.sAt.toFixed(0)} turn ${P.rep.turn.toFixed(0)}°@${P.rep.at.toFixed(0)} off ${P.rep.off.toFixed(0)}°@${(P.rep.oAt ?? 0).toFixed(0)} roll ${P.rep.roll.toFixed(0)} ${P.rep.left ? `left ${P.rep.left.toFixed(2)}@${P.rep.lAt.toFixed(0)} ` : ''}`;
+      out[id] = c; line += `\n   ${id.padEnd(4)}手首 ${P.rep.strain.toFixed(2)}@${P.rep.sAt.toFixed(0)} 速さ ${P.rep.turn.toFixed(0)}°@${P.rep.at.toFixed(0)} ずれ ${P.rep.off.toFixed(0)}°@${(P.rep.oAt ?? 0).toFixed(0)} ${check(o, B, P)} ${P.rep.left ? `左 ${P.rep.left.toFixed(2)}@${P.rep.lAt.toFixed(0)} ` : ''}`;
     }
     all[name] = out; console.log(line);
   }

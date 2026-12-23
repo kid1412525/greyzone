@@ -148,6 +148,7 @@ export function updateGunHands(vm, s) {
   R.end(dt, { trigger: vm.trigK || 0, squeeze: vm.kickZ > 0.01 ? 1 : MH ? MH.squeeze : 0 });
   // ---- left hand
   const rest = H.lAnchor ? onto(H.l, H.lAnchor.position, null, _h) : _h.p.copy(H.l.p) && _h.q.copy(H.l.q) && _h;
+  if (m < 0 && vm.recoil) { rest.p.z += vm.recoil.handZ; rest.p.y += vm.recoil.handY; }      // the fore-end jumps in the support hand, the hand follows
   L.begin(rest, H.l.f);
   const on = (hold, grp, out = _h2) => onto(hold, grp.position, grp.quaternion, out);
   const pouch = () => { _m.copy(G.group.matrixWorld).invert().multiply(vm.root.matrixWorld); _h2.p.copy(POUCH).applyMatrix4(_m); _h2.q.setFromRotationMatrix(_m).multiply(POUCH_Q); return _h2; };

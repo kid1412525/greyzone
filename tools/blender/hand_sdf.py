@@ -4,7 +4,8 @@
 # Rest pose = relaxed half-open hand (every joint bent ~20-30 deg, fingers spread so nothing touches): the pose the
 # mesh is built, unwrapped, baked and skinned in. hand.py meshes it, hand_tex.py paints it, src/arm-rig.js poses it.
 #
-# Proportions: adult male hand (phalanx lengths 45/26/23 … mm, PIP breadth ~20 mm) plus ~1 mm of glove.
+# Proportions: adult male hand (Buryanov & Kotiuk's phalanx lengths for a large hand; the little finger ends level with the ring
+# finger's last joint) plus ~1 mm of glove. Joints are the wide places, the phalanges between them are waisted.
 import math
 import numpy as np
 
@@ -33,9 +34,9 @@ ELBOW_L = 0.28
 NAMES = ('index', 'middle', 'ring', 'pinky')
 MCP = {'index': V(0.0045, 0.0285, -0.0865), 'middle': V(0.0076, 0.0072, -0.0905), 'ring': V(0.0056, -0.0146, -0.0862), 'pinky': V(0.0004, -0.0346, -0.0775)}
 CARP = {'index': V(0.0020, 0.0165, -0.0100), 'middle': V(0.0034, 0.0048, -0.0080), 'ring': V(0.0022, -0.0080, -0.0080), 'pinky': V(-0.0004, -0.0195, -0.0100)}
-LEN = {'index': (0.0455, 0.0262, 0.0236), 'middle': (0.0500, 0.0302, 0.0246), 'ring': (0.0465, 0.0288, 0.0244), 'pinky': (0.0365, 0.0215, 0.0222)}
+LEN = {'index': (0.0432, 0.0246, 0.0222), 'middle': (0.0480, 0.0288, 0.0232), 'ring': (0.0442, 0.0274, 0.0230), 'pinky': (0.0342, 0.0194, 0.0200)}
 # glove-on radii at: MCP, PIP, DIP, fingertip centre
-RAD = {'index': (0.0122, 0.0111, 0.0101, 0.0088), 'middle': (0.0124, 0.0113, 0.0103, 0.0090), 'ring': (0.0117, 0.0107, 0.0097, 0.0085), 'pinky': (0.0104, 0.0094, 0.0085, 0.0076)}
+RAD = {'index': (0.0121, 0.0109, 0.0098, 0.0084), 'middle': (0.0124, 0.0112, 0.0101, 0.0087), 'ring': (0.0117, 0.0104, 0.0093, 0.0080), 'pinky': (0.0101, 0.0088, 0.0079, 0.0069)}
 REST = {'index': (0.36, 0.44, 0.26), 'middle': (0.38, 0.48, 0.28), 'ring': (0.42, 0.50, 0.30), 'pinky': (0.46, 0.50, 0.30)}
 SPREAD = {'index': 0.17, 'middle': 0.02, 'ring': -0.13, 'pinky': -0.30}   # + = toward the thumb side
 
@@ -66,8 +67,8 @@ def finger_frames():
 
 # thumb: carpometacarpal, then proximal and distal phalanx. n = nail side.
 T_CMC = V(-0.0050, 0.0225, -0.0150)
-T_LEN = (0.0455, 0.0350, 0.0290)
-T_RAD = (0.0150, 0.0130, 0.0122, 0.0100)     # CMC, MCP, IP, tip centre
+T_LEN = (0.0455, 0.0325, 0.0268)
+T_RAD = (0.0150, 0.0121, 0.0110, 0.0089)     # CMC, MCP, IP, tip centre
 
 
 def thumb_frames():
@@ -164,7 +165,7 @@ def finger_sdf(P, name):
         t, h, sd = local(P, f)
         L = f[4]; u = t / L
         w = np.clip(u * (1 - u) * 4, 0, 1) * ((u > 0) & (u < 1))
-        waist = (0.0004 if i == 0 else 0.0002 if i == 1 else 0.0) * w
+        waist = (0.0011 if i == 0 else 0.0010 if i == 1 else 0.0002) * w
         side_w = np.clip(np.abs(sd) / np.maximum(np.sqrt(sd * sd + h * h), 1e-5), 0, 1)
         d = d + waist * (0.35 + 0.65 * side_w) * smoothstep(0.018, 0.012, np.sqrt(sd * sd + h * h))
         # palmar pads (the flesh / padding bulges between the flexion creases)
@@ -177,7 +178,7 @@ def finger_sdf(P, name):
     for k in ((1, 2) if not thumb else (1, 2)):
         o, dr, n, s, L = fr[k]
         r = R[k]
-        d = smin(d, ellipsoid(P, o + n * (r * 0.10), (r * 1.25, r * 0.92, r * 0.985), np.stack([dr, n, s])), 0.0050)
+        d = smin(d, ellipsoid(P, o + n * (r * 0.12), (r * 1.10, r * 0.97, r * 1.035), np.stack([dr, n, s])), 0.0042)
     return d
 
 
@@ -187,6 +188,10 @@ def palm_sdf(P):
         m = MCP[n]; r1 = RAD[n][0]
         c = round_cone(P + DORSAL[None, :] * ((P[:, 0] - m[0]) * 0.02)[:, None], CARP[n], m, 0.0128, r1 * 0.985)
         d = c if d is None else smin(d, c, 0.0125)
+    # heads of the metacarpals: four rounded mounds with valleys between them, what the eye reads as a fist
+    for n in NAMES:
+        m, r = MCP[n], RAD[n][0]
+        d = smin(d, ellipsoid(P, m + V(r * 0.40, 0, 0.0016), (r * 0.80, r * 0.72, r * 1.10)), 0.0042)
     # carpal block / heel of the hand
     d = smin(d, ellipsoid(P, V(-0.0068, -0.0015, -0.0110), (0.0150, 0.0285, 0.0320)), 0.012)
     # thenar eminence (muscle belly at the base of the thumb) and hypothenar (outer edge)
@@ -303,43 +308,33 @@ def box2(u, v, hu, hv, r):
 
 
 def guard_blocks():
-    """The moulded rubber guard: columns of chevron blocks down the fingers and over the knuckles.
+    """The moulded guard: a low cap on every knuckle and one or two thin pads down the fingers. Kept low and small so that the
+    knuckles themselves are what stands out.
     Each: (origin, along, side, dorsal, half length, half width, height, chevron, bevel, digit)."""
     out = []
     for n in NAMES:
         fr = FR[n]; R = RAD[n]
-        wmul = {'index': 0.86, 'middle': 1.0, 'ring': 1.0, 'pinky': 0.96}[n]
-        # phalanx blocks (index: only the first phalanx, the trigger finger stays slim)
-        plan = {0: [0.30, 0.47, 0.64, 0.80], 1: [0.24, 0.47, 0.70], 2: [0.26, 0.50]}
-        if n == 'index':
-            plan = {0: [0.34, 0.53, 0.72]}
+        plan = {0: ((0.42, 0.0040, 0.58, 0.0010), (0.64, 0.0032, 0.52, 0.0009)), 1: ((0.47, 0.0036, 0.52, 0.0008),)}
+        if n == 'index':          # the trigger finger stays slim
+            plan = {0: ((0.50, 0.0040, 0.54, 0.0009),)}
         if n == 'pinky':
-            plan = {0: [0.34, 0.56, 0.77], 1: [0.30, 0.62], 2: [0.36]}
-        for i, us in plan.items():
-            o, d, nn, s, L = fr[i]
-            r = 0.5 * (R[i] + R[i + 1])
-            step = (us[1] - us[0]) * L if len(us) > 1 else 0.0062
-            for k, u in enumerate(us):
-                hl = step * 0.40
-                h = (0.0021, 0.0019, 0.0016)[i] * (0.82 if (k == 0 and i == 0) else 1.0)
-                out.append((o + d * (u * L), d, s, nn, hl, r * (0.74 - 0.05 * i) * wmul, h, 0.30, 0.0007, n))
-        # knuckle cap + two shrinking blocks running back over the hand
+            plan = {0: ((0.50, 0.0036, 0.54, 0.0009),)}
+        for i, pads in plan.items():
+            o, d, nn, s, L = fr[i]; r = 0.5 * (R[i] + R[i + 1])
+            for u, hl, w, h in pads:
+                out.append((o + d * (u * L), d, s, nn, hl, r * w, h, 0.24, 0.0009, n))
+        # knuckle cap + one small block behind it
         m = MCP[n]
         back = nrm(CARP[n] - m); back = nrm(back - DORSAL * float(np.dot(back, DORSAL)))
         sd = nrm(np.cross(back, DORSAL))
         # tilt the cap's axis half way between the hand and the finger so it sits square on the bent knuckle
         fd = -fr[0][1]
         ax = nrm(back + fd); nn = nrm(DORSAL + fr[0][2]); s2 = nrm(np.cross(ax, nn)); nn = nrm(np.cross(s2, ax))
-        cw = {'index': 0.0088, 'middle': 0.0092, 'ring': 0.0088, 'pinky': 0.0080}[n]
-        out.append((m + ax * 0.0006, ax, s2, nn, 0.0068, cw, 0.0031, 0.10, 0.0014, n))
-        for k, (dist, hl, w, h) in enumerate(((0.0118, 0.0033, 0.92, 0.0024), (0.0200, 0.0031, 0.80, 0.0020), (0.0277, 0.0028, 0.64, 0.0016))):
-            out.append((m + back * dist, back, sd, DORSAL, hl, cw * w, h, -0.32, 0.0008, n))
-    # thumb: three blocks on the first phalanx, one on the metacarpal
-    fr = FR['thumb']
-    for i, us in ((1, (0.24, 0.46, 0.68)), (0, (0.80,))):
-        o, d, nn, s, L = fr[i]
-        for u in us:
-            out.append((o + d * (u * L), d, s, nn, 0.0031, 0.0080 if i else 0.0086, 0.0019, 0.28, 0.0007, 'thumb'))
+        cw = {'index': 0.0076, 'middle': 0.0080, 'ring': 0.0074, 'pinky': 0.0066}[n]
+        out.append((m + ax * 0.0004, ax, s2, nn, 0.0064, cw, 0.0016, 0.08, 0.0015, n))
+        out.append((m + back * 0.0122, back, sd, DORSAL, 0.0030, cw * 0.80, 0.0009, -0.28, 0.0008, n))
+    o, d, nn, s, L = FR['thumb'][1]
+    out.append((o + d * (0.44 * L), d, s, nn, 0.0040, 0.0066, 0.0009, 0.22, 0.0008, 'thumb'))
     return out
 
 
@@ -380,16 +375,16 @@ def full_sdf(P, parts=False):
         g = np.where(near & ok, g, 1.0)
         guard = np.minimum(guard, g)
         # low carrier strip under the blocks so they read as one moulded part
-        reg2 = box2(u, v, hl + 0.0022, hw + 0.0007, 0.0022); reg2 = np.maximum(reg2, -(w + 0.002))
-        p2 = smax(base - 0.0008, reg2, 0.0005)
+        reg2 = box2(u, v, hl + 0.0014, hw + 0.0008, 0.0020); reg2 = np.maximum(reg2, -(w + 0.002))
+        p2 = smax(base - 0.0004, reg2, 0.0004)
         plate = np.minimum(plate, np.where(near & ok, p2, 1.0))
     # bridge plate linking the four knuckle columns
     m0, m1, m2, m3 = (MCP[n] for n in NAMES)
     yy = np.array([m3[1], m2[1], m1[1], m0[1]], F); zz = np.array([m3[2], m2[2], m1[2], m0[2]], F)
     arc = np.interp(P[:, 1], yy, zz).astype(F)
     v = P[:, 2] - arc
-    br = box2(v - 0.0095, P[:, 1] + 0.0030, 0.0088, 0.0372, 0.0060); br = np.maximum(br, -(P[:, 0] - 0.006))
-    plate = np.minimum(plate, smax(base - 0.0010, br, 0.0006))
+    br = box2(v - 0.0080, P[:, 1] + 0.0030, 0.0066, 0.0345, 0.0050); br = np.maximum(br, -(P[:, 0] - 0.006))
+    plate = np.minimum(plate, smax(base - 0.0005, br, 0.0005))
     d = np.minimum(d, plate); d = smin(d, guard, 0.0004)
     # wrist strap (hook-and-loop band) + its rounded end lying on the back of the wrist + moulded pull tab
     t, ang, x, y = strap_coords(P)

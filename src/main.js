@@ -188,7 +188,7 @@ class Game {
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
-    this.vm = new ViewModel(this.viewScene);
+    this.vm = new ViewModel(this.viewScene); this.vm.sfx = (n, o) => { try { this.audio.sfx(n, o); } catch (e) { /* no sound is no reason to stop */ } };
     this.input = new Input(canvas);
     this.hud = new HUD(document.getElementById('hud'), this);
     this.player = new Player(this);

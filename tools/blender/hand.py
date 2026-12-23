@@ -421,6 +421,19 @@ def scan(name, key, u, v, size):
     return (I[j % n, i % n] * (1 - a) + I[j % n, (i + 1) % n] * a) * (1 - b) + (I[(j + 1) % n, i % n] * (1 - a) + I[(j + 1) % n, (i + 1) % n] * a) * b
 
 
+def scan_on(name, key, P, C, size, shift=0.03, swap=False):
+    """The photograph laid on: digits by their own length / arc, the hand itself projected from three sides (no smears in the
+    crook of the thumb or along the edges)."""
+    u, v, o = C['u'] + shift * C['own'], C['v'], C['own']; r = scan(name, key, v, u, size) if swap else scan(name, key, u, v, size); h = o == 5; n = C.get('n')
+    if n is None or not h.any():
+        return r
+    p, w = P[h], np.abs(n[h]) ** 5; w = w / w.sum(1, keepdims=True); k = 0
+    for i, (a, b) in enumerate(((2, 1), (2, 0), (0, 1))):
+        A, B = p[:, a] + 0.017 * i, p[:, b] + 0.041 * i; k = k + w[:, i] * (scan(name, key, B, A, size) if swap else scan(name, key, A, B, size))
+    r = r.copy(); r[h] = k
+    return r
+
+
 def surf_coords(P, own_all):
     """Per point: which digit (0-4) or 5 = hand; u along, v = arc length around, phi = angle from the dorsal line, r."""
     names = list(NAMES) + ['thumb']
@@ -522,7 +535,7 @@ def creases(P, C):
     hand = (o == 5) & (C['lea'] > 0); y, z = P[:, 1], P[:, 2]
     w = 0.0009 * np.sin(y * 260) + 0.0005 * np.sin(y * 610 + 1)
     lines = ((z + 0.0725 - 0.16 * (y + 0.01) - 5.5 * (y + 0.006) ** 2 + w, 1.0, 0.00075), (z + 0.0585 + 0.24 * (y - 0.02) + w, 0.72, 0.00070),
-             (np.hypot(y - 0.0400, (z + 0.0200) * 0.92) - 0.0385 + w, 0.9, 0.00080), (np.hypot(y - 0.0400, (z + 0.0200) * 0.92) - 0.0310 - w, 0.35, 0.00060))
+             (np.hypot(y - 0.0400, (z + 0.0200) * 0.92) - 0.0385 + w, 0.9, 0.00080), (np.hypot(y - 0.0400, (z + 0.0200) * 0.92) - 0.0322 - w, 0.62, 0.00066), (np.hypot(y - 0.0400, (z + 0.0200) * 0.92) - 0.0268 + 0.7 * w, 0.52, 0.00060), (np.hypot(y - 0.0400, (z + 0.0200) * 0.92) - 0.0216 - 0.6 * w, 0.40, 0.00056))
     for d, k, wd in lines:
         c = np.maximum(c, hand * k * np.exp(-(d / wd) ** 2) * smoothstep(0.036, 0.028, np.abs(y)))
     return c
@@ -534,25 +547,23 @@ def detail_height(P, zone, C):
     u, v, seam, st = C['u'], C['v'], C['seam'], C['st']
     z0 = zone == 0
     if z0.any():
-        # stretch knit: fine vertical ribs crossed by a ripstop grid
-        a, b = u[z0], v[z0]
-        rib = np.sin(2 * math.pi * b / 0.00066 + 1.1 * np.sin(2 * math.pi * a / 0.0013)) * 0.5 + 0.5
-        cross = np.sin(2 * math.pi * a / 0.00066) * 0.5 + 0.5
-        w = 0.000036 * rib + 0.000022 * cross * (1 - rib)
-        gx = np.abs((a / 0.0029) % 1 - 0.5) * 0.0029; gy = np.abs((b / 0.0029) % 1 - 0.5) * 0.0029
-        w += 0.000020 * np.exp(-(np.minimum(0.00145 - gx, 0.00145 - gy) / 0.00018) ** 2)
-        w += 0.000009 * np.clip(scan('Fabric063', 'disp', b, a, 0.105), -2.5, 2.5)
+        # stretch cloth: an uneven basket weave (no regular ribs: at arm's length those are finer than a pixel and beat into rings)
+        Q = P[z0]; ph = 2.6 * (fbm(Q, 1 / 0.0042, 2, 51) - 0.5); a, b = u[z0], v[z0]
+        a, b = np.where(C['own'][z0] == 5, 0.94 * Q[:, 2] + 0.34 * Q[:, 1], a), np.where(C['own'][z0] == 5, 0.94 * Q[:, 1] - 0.34 * Q[:, 2], b)
+        w = 0.000030 * np.sin(2 * math.pi * b / 0.00132 + ph) * np.sin(2 * math.pi * a / 0.00142 - ph)
+        w += 0.000026 * (fbm(Q, 1 / 0.0019, 2, 52) - 0.5) * 2 + 0.000016 * np.clip(scan_on('Fabric063', 'disp', P, C, 0.105, swap=True)[z0], -2.5, 2.5)
         h[z0] = w
     z1 = zone == 1
     if z1.any():
         Q = P[z1]; f1, f2 = cells(Q, 1 / 0.00078, 5); g, g2 = cells(Q, 1 / 0.0021, 9)
         w = 0.000015 * np.clip((f2 - f1) * 2.2, 0, 1) + 0.000012 * np.clip((g2 - g) * 2.5, 0, 1)
-        w += 0.000022 * np.clip(scan('Leather028', 'disp', u[z1] + 0.03 * C['own'][z1], v[z1], 0.115), -2.5, 2.5)
+        w += 0.000024 * np.clip(scan_on('Leather028', 'disp', P, C, 0.115)[z1], -2.5, 2.5)
         # perforated panels on the sides of the first two phalanges
         o = C['own'][z1]; s = (o < 4) & (C['lea'][z1] > 0.0022) & (C['lea'][z1] < 0.0095) & (C['seg'][z1] < 2)
         a, b = u[z1] / 0.0030, C['lea'][z1] / 0.0026; b2 = np.floor(b); a = a + 0.5 * (b2 % 2)
         dd = np.hypot((a % 1 - 0.5) * 0.0030, (b % 1 - 0.5) * 0.0026)
         w = np.where(s, w - 0.00022 * smoothstep(0.00062, 0.00042, dd), w)
+        w = w + 0.00026 * dots(P, C)[z1]
         h[z1] = w
     z2 = (zone == 2) | (zone == 5)
     if z2.any():
@@ -563,13 +574,13 @@ def detail_height(P, zone, C):
         rib = np.abs(np.sin(math.pi * t / 0.00155)); tw = np.sin(2 * math.pi * (a / 0.00115 + 0.5 * np.floor(t / 0.00155)))
         w = 0.00011 * rib * (0.75 + 0.25 * tw)
         e = np.abs(np.abs(t - STRAP_T) - (STRAP_W - 0.0022))
-        w += stitch(e, a, 0.0026) * 0.00018 - 0.00012 * np.exp(-(e / 0.0006) ** 2)
+        w += stitch(e, a, 0.0027, 0.00037) * 0.00022 - 0.00014 * np.exp(-(e / 0.0008) ** 2)
         h[z3] = w
     z4 = zone == 4
     if z4.any():
         t, a = C['t'][z4], C['ang'][z4] * 0.028
         w = 0.00009 * (np.sin(2 * math.pi * a / 0.0021) * 0.5 + 0.5) * smoothstep(0.044, 0.042, t)          # ribbed elastic
-        e = np.abs(t - 0.0452); w += stitch(e, a, 0.0028) * 0.00018 - 0.0001 * np.exp(-(e / 0.0006) ** 2)
+        e = np.abs(t - 0.0452); w += stitch(e, a, 0.0027, 0.00037) * 0.00022 - 0.00012 * np.exp(-(e / 0.0008) ** 2)
         h[z4] = w
     f = zone < 2; h[f] -= 0.00042 * creases(P, C)[f]
     # panel seams: a sunk line where knit meets leather, a double row of stitches beside it
@@ -578,9 +589,17 @@ def detail_height(P, zone, C):
         s = seam[ok]; q = st[ok]
         w = -0.00034 * np.exp(-(s / 0.00042) ** 2) + 0.00010 * np.exp(-((s - 0.0011) / 0.0008) ** 2)
         lea = C['lea'][ok]
-        r = C['ring'][ok]; w += stitch(np.minimum(np.abs(np.abs(lea) - 0.00155), np.abs(r - 0.00155)), q, 0.0026) * 0.00020
+        r = C['ring'][ok]; w += stitch(np.minimum(np.abs(np.abs(lea) - 0.00155), np.abs(r - 0.00155)), q, 0.0027, 0.00036) * 0.00022
         h[ok] += w
     return h
+
+
+def dots(P, C):
+    """0..1 height of the silicone grip dots on the palm side: staggered, pin-heads by the seam, twice as wide toward the middle of the palm."""
+    o = C['own']; on = (C['lea'] > 0.0034) & (C['ring'] > 0.0030) & ((o == 5) | ((o == 4) & (C['seg'] < 2)))
+    a = np.where(o == 5, P[:, 2] * 0.94 + P[:, 1] * 0.34, C['u']) / 0.0034; b = np.where(o == 5, P[:, 1] * 0.94 - P[:, 2] * 0.34, C['v']) / 0.0030; i = np.floor(b); a = a + 0.5 * (i % 2)
+    d = np.hypot((a % 1 - 0.5) * 0.0034, (b % 1 - 0.5) * 0.0030); r = 0.00042 + 0.00060 * smoothstep(0.004, 0.020, C['lea'])
+    return np.where(on, smoothstep(r, r * 0.55, d), 0)
 
 
 def stitch(e, q, period, wd=0.00036):
@@ -590,8 +609,8 @@ def stitch(e, q, period, wd=0.00036):
 
 
 PALETTE = {   # linear albedo
-    'knit': (0.050, 0.054, 0.047), 'knit2': (0.084, 0.088, 0.076), 'leather': (0.090, 0.079, 0.061), 'leather2': (0.047, 0.041, 0.032), 'rubber': (0.0185, 0.0190, 0.0205),
-    'strap': (0.036, 0.038, 0.034), 'cuff': (0.040, 0.043, 0.037), 'thread': (0.215, 0.165, 0.105), 'dust': (0.215, 0.180, 0.135), 'touch': (0.060, 0.062, 0.064),
+    'knit': (0.0370, 0.0452, 0.0490), 'knit2': (0.0660, 0.0790, 0.0845), 'leather': (0.0490, 0.0465, 0.0385), 'leather2': (0.0335, 0.0315, 0.0260), 'rubber': (0.0290, 0.0325, 0.0345),      # cool cloth against warm leather
+    'strap': (0.0340, 0.0400, 0.0445), 'cuff': (0.0365, 0.0430, 0.0460), 'thread': (0.215, 0.185, 0.138), 'thread2': (0.200, 0.222, 0.230), 'dot': (0.0260, 0.0265, 0.0255), 'dust': (0.215, 0.180, 0.135), 'touch': (0.060, 0.062, 0.064),
 }
 
 
@@ -601,30 +620,35 @@ def paint(P, N, zone, C, ao, conv, h):
     n = len(P); col = np.zeros((n, 3), F); rough = np.full(n, 0.8, F); metal = np.zeros(n, F)
     big = fbm(P, 1 / 0.028, 4, 3); mid = fbm(P, 1 / 0.0065, 4, 17); fine = fbm(P, 1 / 0.0011, 3, 29)
     m = zone == 0
-    k = np.clip(h[m] / 0.000060, 0, 1)[:, None] * 0.75
-    col[m] = c['knit'] * (1 - k) + c['knit2'] * k; col[m] *= ((0.80 + 0.45 * big[m]) * (0.55 + 0.45 * scan('Fabric063', 'lum', C['v'][m], C['u'][m], 0.105)))[:, None]; rough[m] = 0.92 - 0.06 * mid[m]
+    k = np.clip(0.5 + h[m] / 0.000120, 0, 1)[:, None] * 0.85
+    col[m] = c['knit'] * (1 - k) + c['knit2'] * k; col[m] *= ((0.80 + 0.45 * big[m]) * (0.52 + 0.48 * scan_on('Fabric063', 'lum', P, C, 0.105, swap=True)[m]))[:, None]; rough[m] = 0.92 - 0.06 * mid[m]
     m = zone == 1
     w = smoothstep(0.40, 0.75, mid[m] * 0.6 + big[m] * 0.55)[:, None]
-    col[m] = c['leather'] * (1 - 0.55 * w) + c['leather2'] * 0.55 * w; col[m] *= ((0.86 + 0.28 * fine[m]) * scan('Leather028', 'lum', C['u'][m] + 0.03 * C['own'][m], C['v'][m], 0.115) ** 1.15)[:, None]
+    col[m] = c['leather'] * (1 - 0.55 * w) + c['leather2'] * 0.55 * w; col[m] *= ((0.92 + 0.16 * fine[m]) * scan_on('Leather028', 'lum', P, C, 0.115)[m] ** 0.60)[:, None]
     rough[m] = 0.74 - 0.16 * smoothstep(0.0, 0.8, conv[m]) + 0.10 * (fine[m] - 0.5)
+    d = dots(P, C) * m; col = col * (1 - 0.86 * d[:, None]) + c['dot'] * (0.86 * d)[:, None]; rough = rough * (1 - d) + 0.50 * d
+    ends = m & (C['own'] < 5) & (C['seg'] == 2); rough[ends] -= 0.13 * smoothstep(0.30, 0.75, mid[ends])      # finger ends polished by use
     # touch-screen patches: grey pads on thumb / index tips
     tip = (zone == 1) & ((C['own'] == 0) | (C['own'] == 4)) & (C['seg'] == 2) & (np.abs(C['phi']) > 1.9)
     col[tip] = c['touch'] * (0.8 + 0.4 * fine[tip])[:, None]; rough[tip] = 0.62
     m = (zone == 2) | (zone == 5)
     col[m] = c['rubber'] * (0.85 + 0.35 * fine[m])[:, None]; rough[m] = 0.56 + 0.14 * mid[m]
     wear = np.clip(conv, 0, 1) * smoothstep(0.35, 0.62, mid) * m
-    col = col * (1 - 0.75 * wear[:, None]) + np.array((0.082, 0.083, 0.085), F) * (0.75 * wear)[:, None]; rough = rough - 0.10 * wear
+    col = col * (1 - 0.75 * wear[:, None]) + np.array((0.090, 0.092, 0.084), F) * (0.75 * wear)[:, None]; rough = rough - 0.10 * wear
     m = zone == 3
     col[m] = c['strap'] * (0.70 + 0.75 * np.clip(h[m] / 0.00011, 0, 1))[:, None]; rough[m] = 0.90
     m = zone == 4
     col[m] = c['cuff'] * (0.72 + 0.6 * np.clip(h[m] / 0.0001, 0, 1))[:, None]; rough[m] = 0.93
     # threads
     ok = C['seamok'] & (zone < 2)
-    s = np.zeros(n, F); s[ok] = stitch(np.minimum(np.abs(np.abs(C['lea'][ok]) - 0.00155), np.abs(C['ring'][ok] - 0.00155)), st[ok], 0.0026, 0.00034)
-    s3 = zone == 3; e = np.abs(np.abs(C['t'] - STRAP_T) - (STRAP_W - 0.0022)); s[s3] = stitch(e[s3], C['ang'][s3] * 0.027, 0.0026, 0.00034)
-    s4 = zone == 4; s[s4] = stitch(np.abs(C['t'][s4] - 0.0452), C['ang'][s4] * 0.028, 0.0028, 0.00034)
-    s = np.clip(s * 1.2, 0, 1)[:, None]
-    col = col * (1 - s) + c['thread'] * s * (0.8 + 0.4 * fine)[:, None]; rough = rough * (1 - s[:, 0]) + 0.75 * s[:, 0]
+    s = np.zeros(n, F); s[ok] = stitch(np.minimum(np.abs(np.abs(C['lea'][ok]) - 0.00155), np.abs(C['ring'][ok] - 0.00155)), st[ok], 0.0027, 0.00036)
+    s3 = zone == 3; e = np.abs(np.abs(C['t'] - STRAP_T) - (STRAP_W - 0.0022)); s[s3] = stitch(e[s3], C['ang'][s3] * 0.027, 0.0027, 0.00037)
+    s4 = zone == 4; s[s4] = stitch(np.abs(C['t'][s4] - 0.0452), C['ang'][s4] * 0.028, 0.0027, 0.00037)
+    # the thread pulls the cloth in: a dark furrow under the row, so that every stitch stands out of it
+    er = np.full(n, 9.0, F); er[ok] = np.minimum(np.abs(np.abs(C['lea'][ok]) - 0.00155), np.abs(C['ring'][ok] - 0.00155)); er[s3] = e[s3]; er[s4] = np.abs(C['t'][s4] - 0.0452)
+    col = col * (1 - 0.55 * np.exp(-(er / 0.00085) ** 2))[:, None]
+    s = np.clip(s * 1.25, 0, 1)[:, None]
+    col = col * (1 - s) + np.where((zone == 1)[:, None], c['thread'], c['thread2']) * s * (0.8 + 0.4 * fine)[:, None]; rough = rough * (1 - s[:, 0]) + 0.75 * s[:, 0]
     # grime: pale dust in the grooves of the rubber and on the knuckles, dark sweat / oil on the leather pads
     groove = np.clip(1 - ao, 0, 1)
     dust = np.clip(groove * 1.3, 0, 1) * smoothstep(0.42, 0.72, big) * 0.30 + 0.07 * smoothstep(0.55, 0.85, big) * (zone != 1)
@@ -683,7 +707,7 @@ def stage_tex(S=2048):
         p = np.einsum('ij,ijk->ik', bb, P[T[tr]]).astype(F); n0 = np.einsum('ij,ijk->ik', bb, N[T[tr]]); n0 = (n0 / np.linalg.norm(n0, axis=1, keepdims=True)).astype(F)
         q, n = project(p, 3)
         dd, parts = full_sdf(q, parts=True)
-        zone, C = material_fields(q, parts)
+        zone, C = material_fields(q, parts); C['n'] = n
         # cavity (ambient occlusion from the SDF at rising distances) and convexity
         ao = np.ones(len(q), F)
         for e, k in ((0.0007, 0.42), (0.0016, 0.34), (0.0034, 0.24)):
@@ -697,13 +721,15 @@ def stage_tex(S=2048):
             hp = []
             for sg in (1, -1):
                 q2 = (q + ax * (eps * sg)).astype(F)
-                C2 = pattern(q2, digits(q2)); C2['seamok'] = C['seamok']
+                C2 = pattern(q2, digits(q2)); C2['seamok'] = C['seamok']; C2['n'] = n
                 hp.append(detail_height(q2, zone, C2))
             g += ax * ((hp[0] - hp[1]) / (2 * eps))[:, None]
         nn = n - np.clip(g, -1.2, 1.2); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
         nt = to_tangent(nn, n0, P, T, uv, tr)
         col, ro, me = paint(q, n, zone, C, ao, conv, h)
         ao2 = np.clip(ao, 0, 1) ** 1.15
+        # the hollow of the palm and the inside of the bent fingers hardly see the sky
+        ao2 = ao2 * (1 - 0.42 * smoothstep(0.036, 0.012, np.linalg.norm((q - V(-0.022, -0.002, -0.050)) * V(0.8, 1.0, 0.8), axis=1)) * smoothstep(0.1, -0.5, n[:, 0])) * (1 - 0.24 * smoothstep(1.7, 2.5, np.abs(C['phi'])) * (C['own'] < 5) * (C['seg'] < 2))
         # seams / stitches also occlude a little
         ao2 = ao2 * (1 - 0.35 * np.exp(-(C['seam'] / 0.0005) ** 2) * (C['seamok'] & (zone < 2)))
         yy, xx = y[s], x[s]
@@ -804,11 +830,11 @@ def slim_fingers(P, W):
             here = ~done & ((q @ nrm(d + FR[n][k - 1][1])) > 0 if k else np.ones(len(q0), bool)); done |= here
             x = np.clip(a / L, 0, 1.6); h, g = q @ nn, q @ sd
             if k == 2:
-                f = smoothstep(0.10, 0.80, x); up = 1 - (0.17 if th else 0.23) * f; dn = 1 - 0.10 * f; wd = 1 + 0.045 * f; al = np.where(a > 0, a * (0.92 if n == 'pinky' else 1.0), a)
+                f = smoothstep(0.10, 0.80, x); up = 1 - (0.17 if th else 0.23) * f; dn = 1 - 0.10 * f; wd = 1 + 0.045 * f; al = a
             else:
                 f = np.sin(math.pi * np.clip(x, 0, 1)) ** 2; amt = 0.030 if (k == 0 or th) else 0.075; up = 1 - amt * 0.6 * f; dn = 1 - amt * 1.2 * f; wd = 1 - amt * f; al = a
             if n == 'pinky':
-                t = 0.93 if k else 1 - 0.07 * smoothstep(0.1, 0.9, x); up, dn, wd = up * t, dn * t, wd * t
+                t = 0.97 if k else 1 - 0.03 * smoothstep(0.1, 0.9, x); up, dn, wd = up * t, dn * t, wd * t
             r = o + np.outer(al, d) + np.outer(np.where(h > 0, h * up, h * dn), nn) + np.outer(g * wd, sd)
             out = np.where(here[:, None], r, out)
         Q[s] = q0 + (out - q0) * smoothstep(0.1, 0.9, w[s])[:, None]

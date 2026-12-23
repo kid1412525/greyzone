@@ -40,6 +40,20 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
  *  (bright specks along the knuckle pads), and cloth loses colour in the dark (HAND.sat, hand-light.js). */
 function armShader(s) {
   s.uniforms.uSat = HAND.sat;
+  if (this.name === 'sleeve') {      // cloth: the folds deepen where the elbow bends and the forearm turns, and go slack when the arm is straight
+    s.uniforms.uDent = HAND.dent;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFold; uniform vec4 uDent;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (uDent.w > 0. && determinant(mat3(modelMatrix)) < 0.) { float d = distance(position, uDent.xyz); transformed -= normal * uDent.w * (exp(-d * d / 1.9e-4) + .34 * exp(-d * d / 1.1e-3) - .42 * exp(-pow((d - .034) / .010, 2.))); }`)
+      .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+{ mat4 F = getBoneMatrix(${BONE.forearm}.), U = getBoneMatrix(${BONE.upper}.), H = getBoneMatrix(${BONE.hand}.); vec3 ax = vec3(0., ${FORE.y.toFixed(4)}, ${FORE.z.toFixed(4)}), f = normalize((F * vec4(ax, 0.)).xyz), u = normalize((U * vec4(ax, 0.)).xyz);
+  float along = dot(position, ax), bend = 1. - dot(f, u), turn = 1. - dot(normalize((F * vec4(1., 0., 0., 0.)).xyz), normalize((H * vec4(1., 0., 0., 0.)).xyz)), el = exp(-pow((along - ${(LOWER).toFixed(3)}) / .085, 2.)), wr = 1. - smoothstep(.05, .20, along);
+  vec3 w = (bindMatrix * vec4(position, 1.)).xyz; float inner = .5 + .5 * dot(normalize((F * vec4(normal, 0.)).xyz), normalize(u - f + vec3(1e-4)));
+  vFold = clamp(.62 + el * (.30 + 1.9 * bend * (.35 + inner)) + wr * min(.8, 2.4 * turn) + .10 * sin(along * 47. + w.x * 60.), .45, 1.9); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFold;')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * vFold;'))
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float d = clamp((vFold - .9) * .55, 0., .5) * (1. - texture2D(aoMap, vAoMapUv).r) * 2.2; reflectedLight.indirectDiffuse *= 1. - min(d, .5); reflectedLight.directDiffuse *= 1. - .5 * min(d, .5); }');
+  }
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uSat; vec3 gFace;')
     .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, uSat);')
@@ -49,6 +63,7 @@ void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, c
 #define RE_Direct RE_Direct_Arm`)
     .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>');
 }
+const BONE = { hand: 0, forearm: 1, upper: 2 };      // their places in the skeleton (checked when the first arm is built)
 let MATS = null;
 /** Glove and sleeve material of an outfit (textures: public/models/arms/<pre>glove_*.webp, <pre>sleeve_*.webp). */
 export function armMats(pre = '') {
@@ -64,7 +79,7 @@ export function armMats(pre = '') {
   const mk = (n, o = {}) => {
     const orm = tex(n + '_orm');
     const m = new THREE.MeshStandardMaterial({ map: tex(n + '_color', true), normalMap: tex(n + '_normal'), aoMap: orm, roughnessMap: orm, roughness: 1, metalness: 0, ...o });
-    m.name = n; m.onBeforeCompile = armShader; m.customProgramCacheKey = () => 'arm'; return m;
+    m.name = n; m.onBeforeCompile = armShader; m.customProgramCacheKey = () => 'arm:' + n; return m;
   };
   return { glove: mk('glove'), sleeve: mk('sleeve', { side: THREE.DoubleSide }) };
 }
@@ -147,7 +162,7 @@ export class Arm extends THREE.Group {
     this.bone = {}; this.rest = {}; this.straight = {};
     this.hand.traverse((o) => {
       if (o.isBone) { this.bone[o.name] = o; this.rest[o.name] = o.quaternion.clone(); }
-      if (o.isSkinnedMesh) { if (o.name === 'sleeve') slim(o.geometry); else reach(o.geometry); o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; }
+      if (o.isSkinnedMesh) { if (o.name === 'sleeve') slim(o.geometry); else reach(o.geometry); o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; if (o.name === 'sleeve') for (const n in BONE) BONE[n] = Math.max(0, o.skeleton.bones.findIndex((b) => b.name === n)); }
     });
     // joints with their rest bend taken out: straight · Ry(spread) · Rx(-flex)
     for (const d of DIGITS) {
@@ -207,14 +222,14 @@ export class Arm extends THREE.Group {
     }
   }
 
-  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s) } */
+  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s), loose 0..1 (an empty hand: the fingers open and close a little with the breath) } */
   end(dt, o = {}) {
     const L = this.live; L.t += dt;
     L.trigger = damp(L.trigger, o.trigger || 0, (o.trigger || 0) > L.trigger ? 60 : 18, dt);
     L.squeeze = damp(L.squeeze, o.squeeze || 0, 16, dt);
     const r = this.fresh ? 1 : 1 - Math.exp(-(o.rate ?? 24) * dt), F = this._out || (this._out = zero());
     this.fresh = false;
-    let i = 0;
+    let i = 0; const lo = L.loose = damp(L.loose || 0, o.loose || 0, 5, dt);
     for (const d of DIGITS) {
       const t = this.tgt[d], c = this.cur[d], f = F[d];
       for (let k = 0; k < c.length; k++) { c[k] += (t[k] - c[k]) * r; f[k] = c[k]; }
@@ -222,6 +237,7 @@ export class Arm extends THREE.Group {
       if (d === 'thumb') { f[2] += w * 0.4 + s * 0.03; f[4] += s * 0.05; }
       else { f[1] += w * 0.3 + s * 0.02; f[2] += w + s * 0.05; f[3] += w * 0.5 + s * 0.05; }
       if (d === 'index') { f[2] += L.trigger * 0.26; f[3] += L.trigger * 0.14; }
+      if (lo > 0.01) { const b = lo * (0.055 * Math.sin(L.t * 1.35 - i * 0.42) + 0.030 * Math.sin(L.t * 0.53 + i * 1.9)); if (d === 'thumb') { f[2] += b * 0.5; f[3] += b * 0.6; } else { f[1] += b * 0.8; f[2] += b * 1.3; f[3] += b * 0.7; } }
       i++;
     }
     this._write(F);

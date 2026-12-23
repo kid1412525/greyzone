@@ -8,7 +8,7 @@ import { POSES, FINGERS } from '/src/arm-poses.js';
 
 const V = THREE.Vector3;
 const GIVE = { thumb: [0.0085, 0.0034, 0.0014], finger: [0.0050, 0.0022, 0.0015] };      // how far leather and flesh give, per phalanx
-const RAD = { index: [0.0116, 0.0102, 0.0088], middle: [0.0118, 0.0104, 0.0090], ring: [0.0114, 0.0101, 0.0087], pinky: [0.0098, 0.0087, 0.0076] };      // half widths, for neighbours lying side by side
+const RAD = { index: [0.0113, 0.0101, 0.0089], middle: [0.0115, 0.0104, 0.0091], ring: [0.0109, 0.0097, 0.0085], pinky: [0.0093, 0.0083, 0.0073] };      // half widths, for neighbours lying side by side
 
 // ------------------------------------------------------------------ triangles → signed distance grid
 /** World-space triangles of `obj` (visible meshes) expressed in `space`'s local coordinates, within r of c. */
@@ -61,7 +61,7 @@ export class Grid {
       }
     }
     // inside test: signed crossings along each axis, majority of three
-    const W = new Int8Array(n * n * n);
+    const W = new Int8Array(n * n * n), Hx = new Int8Array(n * n * n);      // Hx: between the first and the last wall, sideways and upward
     for (let ax = 0; ax < 3; ax++) {
       const u = (ax + 1) % 3, v = (ax + 2) % 3, hits = new Map();
       for (let i = 0; i < T.length; i += 9) {
@@ -77,6 +77,7 @@ export class Grid {
       }
       for (const [key, L] of hits) {
         L.sort((a, b) => a[0] - b[0]); const p = key % n, q = (key - p) / n; let w = 0, k = 0;
+        if (ax < 2 && L.length > 1) for (let i = Math.max(0, Math.ceil((L[0][0] - o.getComponent(ax)) / h)), e = Math.min(n - 1, Math.floor((L[L.length - 1][0] - o.getComponent(ax)) / h)); i <= e; i++) { const c3 = [0, 0, 0]; c3[ax] = i; c3[u] = p; c3[v] = q; Hx[c3[0] + n * (c3[1] + n * c3[2])]++; }
         for (let i = 0; i < n; i++) {
           const t = o.getComponent(ax) + i * h; while (k < L.length && L[k][0] <= t) w -= L[k++][1];
           if (w > 0) { const c3 = [0, 0, 0]; c3[ax] = i; c3[u] = p; c3[v] = q; W[c3[0] + n * (c3[1] + n * c3[2])]++; }
@@ -91,7 +92,15 @@ export class Grid {
       for (const [a, b, e, w] of nb) { const X2 = x + a * sg, Y2 = y + b * sg, Z2 = z + e * sg; if (X2 < 0 || Y2 < 0 || Z2 < 0 || X2 >= n || Y2 >= n || Z2 >= n) continue; const q = D[X2 + n * (Y2 + n * Z2)] + w; if (q < d) d = q; }
       D[i] = d;
     }
-    for (let i = 0; i < D.length; i++) if (W[i] >= 2) D[i] = -D[i];
+    // a vented forend is a tube: to a finger it is as solid as a bar. Depth counts from the outside, through the wall and the hollow behind it
+    const inn = (i) => W[i] >= 2 || Hx[i] >= 2, far = 0.05, E = new Float32Array(D.length).fill(far), n2 = n * n;
+    for (let z = 1; z < n - 1; z++) for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = x + n * (y + n * z); if (inn(i) && !(inn(i - 1) && inn(i + 1) && inn(i - n) && inn(i + n) && inn(i - n2) && inn(i + n2))) E[i] = Math.min(D[i], h); }
+    for (const sg of [1, -1]) for (let zz = 0; zz < n; zz++) for (let yy = 0; yy < n; yy++) for (let xx = 0; xx < n; xx++) {
+      const x = sg > 0 ? xx : n - 1 - xx, y = sg > 0 ? yy : n - 1 - yy, z = sg > 0 ? zz : n - 1 - zz, i = x + n * (y + n * z); if (!inn(i)) continue; let d = E[i];
+      for (const [a, b, e, w] of nb) { const X2 = x + a * sg, Y2 = y + b * sg, Z2 = z + e * sg; if (X2 < 0 || Y2 < 0 || Z2 < 0 || X2 >= n || Y2 >= n || Z2 >= n) continue; const q = E[X2 + n * (Y2 + n * Z2)] + w; if (q < d) d = q; }
+      E[i] = d;
+    }
+    for (let i = 0; i < D.length; i++) if (inn(i)) D[i] = -(W[i] >= 2 ? Math.max(D[i] < band ? D[i] : 0, Math.min(E[i], 0.045)) : Math.min(E[i], 0.045));
   }
   at(x, y, z) {
     const n = this.n, h = this.h; let fx = (x - this.o.x) / h, fy = (y - this.o.y) / h, fz = (z - this.o.z) / h;
@@ -161,7 +170,7 @@ function skin(r, M, out) {
   return out;
 }
 
-const LIM = { thumb: [[-0.35, 1.05], [-1.1, 0.8], [-0.35, 0.75], [-0.1, 1.05], [-0.15, 1.2]], f: [[-0.25, 0.25], [-0.35, 1.6], [0, 1.9], [0, 1.25]] };
+const LIM = { thumb: [[-0.35, 1.15], [-1.35, 0.8], [-0.40, 0.75], [-0.1, 1.10], [-0.15, 1.25]], f: [[-0.25, 0.25], [-0.35, 1.6], [0, 1.9], [0, 1.25]] };
 
 /** One fitting job. o: { grid, hold0 (rule), left, prefer: finger set, trigger: V3|null, wrapThumb } */
 export class Fit {
@@ -215,7 +224,7 @@ export class Fit {
       for (let k = 0; k < 2; k++) t = Math.min(t, segDist(this.thread, J[k], J[k + 1]));
       c += (t * 1000) ** 2 * 0.9 + 0.05 * Math.max(0, gap[2] * 1000 - 2) ** 2; gap[1] = t;
     } else {
-      const W = th ? (this.pad ? [0, 0.012, 0.02] : [0, 0.03, 0.08]) : [0.030, 0.06, 0.10];
+      const W = th ? (this.pad ? [0.006, 0.055, 0.05] : [0.006, 0.05, 0.08]) : [0.030, 0.06, 0.10];      // the thumb hugs what it lies on along its whole length (no ring of light)
       for (let k = 0; k < 3; k++) { const g = gap[k] * 1000; c += W[k] * (g < 8 ? g * g : 64 + (g - 8) * 10); }
     }
     if (th && this.pad) {      // the ball of the thumb: on the back of a finger, or on a spot of the thing itself
@@ -234,6 +243,7 @@ export class Fit {
     }
     for (let i = 0; i < a.length; i++) c += (th ? (this.pad ? [0.5, 0.7, 0.8, 0.8, 0.8][i] : 1.6) : i === 0 ? 7 : 0.5) * (this.stiff || 1) * (a[i] - pref[i]) ** 2;
     if (!th) c += 0.8 * Math.max(0, a[3] - a[2] * 0.95 - 0.1) ** 2 + 1.5 * Math.max(0, a[2] * 0.35 - a[3]) ** 2;      // the end joint follows the middle one
+    if (this.bend && !th && !(d === 'index' && (this.trigger || this.thread))) c += this.bend * (4 * Math.max(0, 0.80 - a[2]) ** 2 + 3 * Math.max(0, 0.40 - a[3]) ** 2 + 2 * Math.max(0, 0.40 - a[1]) ** 2 + 3 * Math.max(0, a[2] - 1.45) ** 2);      // a hand that takes hold bends at every joint: fingers laid out straight along a gun carry nothing
     return detail ? { c, gap, deep } : c;
   }
   digit(d) {
@@ -284,15 +294,21 @@ export class Fit {
   }
   /** Search small variations of the rule (roll about the bar, depth in the hand, tilt) for the best overall contact. */
   run(rule, { roll = [0], deep = [0], tilt = [0], up = [0], cant = [0], press = rule.press ?? 0.0085, share = rule.share ?? 0.20 } = {}) {
-    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null;
+    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null; this.bend = rule.bend || 0; const C = [];
     const ax = new V(...rule.axis).normalize();
     for (const r of roll) for (const t of tilt) for (const dp of deep) for (const u of up) for (const cn of cant) {
       const palm = new V(...rule.palm).applyAxisAngle(ax, r), h0 = holdOf({ ...rule, palm: palm.toArray(), tilt: (rule.tilt ?? 0.42) + t, deep: (rule.deep ?? 0) + dp, up: (rule.up ?? 0) + u, cant: (rule.cant ?? 0) + cn }, this.left);
       h0.p.add(this.at);
-      const h = this.seat(h0, X, press, share), ps = this.palmStats(), R = this.fingers();
-      let c = R.c + ps.gap * 900 + (r * 180 / Math.PI) ** 2 * 0.004 + (t * 57) ** 2 * 0.004 + (dp * 1000) ** 2 * 0.008 + (u * 1000) ** 2 * 0.008;
-      const w = this.strain ? this.strain(h) : 0; c += 14 * Math.max(0, w - 0.70) ** 2 + 2 * w * w;
-      if (!best || c < best.c) best = { w, c, hold: h, f: R.F, info: R.info, palm: ps, var: [r, dp, t, u, cn] };
+      const h = this.seat(h0, X, press, share), ps = this.palmStats(), w = this.strain ? this.strain(h) : 0;
+      this.setHold(h); this.caps = this.pad = null; this.next = {};
+      const c0 = ps.gap * 900 + (r * 180 / Math.PI) ** 2 * 0.003 + (t * 57) ** 2 * 0.003 + (dp * 1000) ** 2 * 0.006 + (u * 1000) ** 2 * 0.006 + (rule.wrist ?? 1) * (14 * Math.max(0, w - 0.70) ** 2 + 2 * w * w);
+      C.push({ h, ps, w, c0, q: c0 + 2.5 * this.digit('middle').c + this.digit('pinky').c, var: [r, dp, t, u, cn] });
+    }
+    // the first and the last finger that close say which seats are worth the whole hand
+    C.sort((a, b) => a.q - b.q);
+    for (const s of C.slice(0, 10)) {
+      this.setHold(s.h); const R = this.fingers(), c = R.c + s.c0;
+      if (!best || c < best.c) best = { w: s.w, c, hold: s.h, f: R.F, info: R.info, palm: s.ps, var: s.var };
     }
     this.setHold(best.hold);
     return best;
@@ -344,7 +360,7 @@ export { POSES, FINGERS };
 const TRIG = { rifle: [0.001, -0.046], battle_m7: [0, -0.0455], rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], battle_mk17: [-0.002, -0.0518], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
 const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb']);      // no pistol grip: held by the wrist of the stock
 const AT = { sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
-const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber']];
+const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
 export function fitAll(lab, only = null) {
@@ -363,20 +379,20 @@ export function fitAll(lab, only = null) {
     if (AT[v]) rc = c.clone().add(vec(...AT[v])); if (AXIS[v]) rule.axis = AXIS[v];
     if (st) { rule = { ...POSES.r_stock, axis: st.axis, r: st.r }; rc = st.at; }
     const strain = (side, off = null) => (h) => { vm.hold[side] = { p: off ? h.p.clone().sub(off) : h.p, q: h.q, f: FINGERS.hammer }; const A = vm[side === 'r' ? 'armR' : 'armL']; A.swivel = null; step({}, 1); return A.strain; };
-    const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS.hammer, trigger: trig, at: rc });
-    const br = f.run(rule, st ? { roll: [-0.3, 0, 0.3], deep: [-0.010, 0.006], tilt: [-0.15, 0.1, 0.3], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.014, -0.007, 0] : [-0.008, 0], cant: [0, 0.12] });
+    const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS[st ? 'wrap' : 'hammer'], trigger: trig, at: rc });
+    const br = f.run(rule, st ? { roll: [-0.35, 0, 0.35], deep: [-0.012, 0, 0.012], tilt: [-0.18, 0, 0.18], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
     OUT['r:' + v] = pack(br); if (!pistol) OUT['r:' + v].i = offTrigger(f, br); log('r:' + v, br);
     // ---- left hand (pistols: round the right one)
     const L = GH.leftRest(vm), rel = G.pump ? G.pump.position.clone() : vec(0, 0, 0); let extra = null;
     if (pistol) { vm.hold.r = { ...br.hold, f: br.f }; step({}, 3); extra = triangles(vm.armR, gg, L.at, 0.10); }
     const fl = new Fit({ strain: strain('l', rel), grid: gridOf(gg, gg, L.at, 0.10, extra), left: true, prefer: FINGERS[POSES[L.pose].f], at: L.at });
-    const bl = fl.run(POSES[L.pose], pistol ? { roll: [-0.3, 0, 0.3], deep: [-0.012, 0, 0.012], tilt: [-0.15, 0.1], up: [-0.012, 0] } : { roll: [-0.25, 0, 0.25], deep: [-0.012, 0.004], tilt: [-0.12, 0.08], cant: [0, 0.12] });
+    const bl = fl.run(POSES[L.pose], pistol ? { roll: [-0.55, -0.3, 0], deep: [0, 0.012, 0.024], tilt: [-0.08, 0.12, 0.32], up: [-0.012, 0] } : { roll: [-0.45, -0.15, 0.15, 0.45], deep: [-0.022, -0.010, 0.002], tilt: [-0.2, 0, 0.2], cant: [0, 0.14] });
     bl.hold.p.sub(rel); OUT['l:' + v] = pack(bl); log('l:' + v, bl);
     // ---- magazine (in its own group)
     if (G.mag?.children.length && d.model !== 'shotgun' && d.model !== 'revolver') {
       const bb = vm.hold.magBox, cc = bb.getCenter(vec(0, 0, 0)), sz = bb.getSize(vec(0, 0, 0));
       const at = G.topMag ? vec(cc.x, bb.max.y - 0.018, cc.z + sz.z * 0.22) : vec(cc.x, pistol ? bb.min.y + 0.030 : Math.min(cc.y, bb.min.y + 0.075), cc.z);
-      const bm = new Fit({ grid: gridOf(G.mag, G.mag, at), left: true, prefer: FINGERS.reach, at }).run(POSES[G.topMag ? 'l_mag_top' : 'l_mag'], { roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
+      const bm = new Fit({ grid: gridOf(G.mag, G.mag, at), left: true, prefer: FINGERS[POSES[G.topMag ? 'l_mag_top' : 'l_mag'].f], at }).run(POSES[G.topMag ? 'l_mag_top' : 'l_mag'], { roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
       OUT['m:' + v] = pack(bm); log('m:' + v, bm);
     }
   }
@@ -392,7 +408,7 @@ export function fitAll(lab, only = null) {
       const i = offTrigger(f, b); b.hold.p.sub(G.pgTop); OUT['r:' + name] = { ...pack(b), i }; log('r:' + name, b);
     } else {
       if (G.gripModel !== name) continue; seen.add(name);
-      const at = G.gripHand.clone(), flat = /agrip|hstop|bipod/.test(name), f = new Fit({ grid: gridOf(gg, gg, at), left: true, prefer: FINGERS[flat ? 'reach' : 'hammer'], at });
+      const at = G.gripHand.clone(), flat = /agrip|hstop|bipod/.test(name), f = new Fit({ grid: gridOf(gg, gg, at), left: true, prefer: FINGERS[flat ? 'wrap' : 'hammer'], at });
       const b = f.run(POSES[flat ? 'l_handguard' : 'l_foregrip'], { roll: [-0.35, 0, 0.35], deep: [-0.01, 0, 0.01], tilt: [-0.15, 0.1] });
       b.hold.p.sub(G.gripHand); OUT['l:' + name] = pack(b); log('l:' + name, b);
     }

@@ -115,17 +115,34 @@ def tab_fields(u, t):
     return a, b, e
 
 
+# The folds of a worn sleeve, placed one by one; no two alike and nothing repeats: cloth gathered behind the cuff, two or three long
+# shallow pulls of the twist along the forearm (which is otherwise flat), and the fan in the crook of the elbow (u ~ 0, the palm side).
+# (u, t of the middle, half length in turns, slant m / turn, bow m / turn^2, depth mm, half width mm)
+FOLDS = ((0.93, 0.066, 0.30, 0.030, 0.10, 2.2, 3.2), (0.15, 0.079, 0.23, -0.055, -0.12, 1.8, 3.6), (0.62, 0.071, 0.25, -0.040, 0.08, 1.6, 3.0), (0.83, 0.093, 0.16, 0.085, 0.0, 1.4, 3.9),
+         (0.40, 0.091, 0.21, 0.050, -0.10, 1.6, 4.0), (0.05, 0.110, 0.12, 0.11, 0.0, 0.9, 4.6),
+         (0.90, 0.146, 0.25, 0.27, 0.0, 0.9, 7.6), (0.30, 0.170, 0.24, -0.24, 0.0, 0.9, 7.0), (0.52, 0.212, 0.15, 0.20, 0.0, 0.7, 6.5),
+         (0.98, 0.284, 0.24, 0.010, 0.25, 3.5, 4.6), (0.95, 0.261, 0.19, -0.060, 0.15, 2.7, 4.2), (0.03, 0.305, 0.21, 0.075, 0.20, 2.7, 4.7), (0.89, 0.240, 0.14, -0.13, 0.05, 1.6, 4.7),
+         (0.10, 0.243, 0.12, 0.12, 0.10, 1.4, 4.0), (0.06, 0.330, 0.17, 0.13, 0.0, 1.7, 5.3), (0.86, 0.323, 0.16, -0.10, 0.0, 1.5, 5.0), (0.50, 0.292, 0.13, 0.05, 0.0, 0.8, 6.0))
+
+
 def folds(u, t):
-    """Cloth folds the simulation is too coarse for: rolls pushed up behind the cuff, creases running round the arm on a slant
-    where it twists, a fan of folds at the elbow. Sharp valleys between soft rolls (m)."""
-    a = 2 * math.pi * u
-    def roll(p, k=0.62):
-        s = np.abs(np.sin(math.pi * p)); return s ** k
-    w = 0.35 * np.sin(a + 0.6) + 0.22 * np.sin(2 * a + 1.9 + t * 21) + 0.10 * np.sin(5 * a - t * 60)
-    m1 = smoothstep(CUFF + 0.004, CUFF + 0.018, t) * smoothstep(0.125, 0.070, t); m2 = smoothstep(0.075, 0.115, t) * smoothstep(0.235, 0.185, t); m3 = smoothstep(0.185, 0.235, t) * smoothstep(0.345, 0.300, t)
-    side = 0.55 + 0.45 * np.sin(a + 2.4 + 14 * t); s2 = 0.45 + 0.55 * np.sin(a * 1.0 - 0.8 + 9 * t) ** 2; inner = 0.5 - 0.5 * np.cos(a)
-    h = 0.0019 * m1 * side * roll(t / 0.0165 + w) + 0.0016 * m2 * s2 * roll(t / 0.036 + 1.15 * np.sin(a + 0.4) + 0.5 * w) + 0.0026 * m3 * (0.35 + 0.65 * inner) * roll(t / 0.0215 + 0.9 * w * np.cos(a))
+    """Sharp valleys with a soft roll on either side (m)."""
+    h = np.zeros(np.broadcast(u, t).shape); wob = 0.0016 * np.sin(2 * math.pi * u * 3 + 40 * t) + 0.0010 * np.sin(2 * math.pi * u * 7 - 23 * t + 1.0)
+    for u0, t0, hl, sl, bow, dp, wd in FOLDS:
+        d = ((u - u0 + 0.5) % 1.0) - 0.5; env = smoothstep(1.0, 0.30, np.abs(d) / hl)
+        s = (t - t0 - sl * d - bow * d * d - wob) / (wd * 0.001 * (0.75 + 0.5 * env))
+        h = h + 0.001 * dp * env * (0.62 * np.exp(-((s - 1.75) / 1.30) ** 2) + 0.42 * np.exp(-((s + 1.85) / 1.40) ** 2) - np.exp(-s * s))
     return h
+
+
+def pocket_fields(u, t):
+    """A flat pen pocket on the outside of the forearm and its flap: rounded boxes (signed distances)."""
+    a = (((u - 0.69 + 0.5) % 1.0) - 0.5) * CIRC; b = t - 0.176
+
+    def box(a_, b_, ha, hb, r):
+        x, y = np.abs(a_) - ha + r, np.abs(b_) - hb + r
+        return np.hypot(np.maximum(x, 0), np.maximum(y, 0)) + np.minimum(np.maximum(x, y), 0) - r
+    return a, b, box(a, b, 0.0270, 0.0440, 0.0050), box(a, b + 0.0330, 0.0282, 0.0125, 0.0045)
 
 
 def relief(u, t):
@@ -135,7 +152,8 @@ def relief(u, t):
     h = h + 0.0006 * np.exp(-((t - 0.0022) / 0.0017) ** 2)                                     # rolled edge
     s = np.abs(((u - 0.02 + 0.5) % 1.0) - 0.5) * CIRC                                             # felled seam along the underside
     h = h + 0.0007 * smoothstep(0.0052, 0.0044, s) * smoothstep(CUFF - 0.002, CUFF + 0.004, t)
-    return h + folds(u, t) * (1 - 0.6 * smoothstep(0.012, 0.004, s))
+    _a, _b, e1, e2 = pocket_fields(u, t); h = h + 0.0010 * smoothstep(0.0006, -0.0006, e1) + 0.0010 * smoothstep(0.0006, -0.0006, e2)
+    return h + folds(u, t) * (1 - 0.6 * smoothstep(0.012, 0.004, s)) * (1 - 0.55 * smoothstep(0.004, -0.004, e1))
 
 
 def build(S=1024):
@@ -146,6 +164,11 @@ def build(S=1024):
     for _ in range(2):
         s = (np.roll(G, 1, 1) + np.roll(G, -1, 1)) * 0.25 + G * 0.5; q = s.copy(); q[1:-1] = s[:-2] * 0.25 + s[1:-1] * 0.5 + s[2:] * 0.25
         G[int(d['ncuff']):] = q[int(d['ncuff']):]
+    # the solver gathers the tube into even rings: keep a hint of them behind the cuff and at the elbow, none along the forearm
+    n0 = int(d['ncuff']); L0 = G.copy()
+    for _ in range(60):
+        L0[n0 + 1:-1] = L0[n0:-2] * 0.25 + L0[n0 + 1:-1] * 0.5 + L0[n0 + 2:] * 0.25
+    tz = G[..., 2].mean(1); k = (0.10 + 0.22 * smoothstep(0.115, 0.085, tz) + 0.30 * smoothstep(0.215, 0.265, tz))[:, None, None]; k[:n0] = 1; G = L0 + (G - L0) * k
     seg = np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1); cum = np.concatenate([[0], np.cumsum(seg)]); vv = np.linspace(0, 1, len(cum))
 
     def arcs(v):
@@ -224,6 +247,9 @@ def build(S=1024):
             e_ = np.minimum(np.abs(s_ - 0.0035), 9); h = h + m_ * (stitch(e_, L_, 0.0032, 0.00045) * 0.00026 - 0.00014 * np.exp(-(e_ / 0.0009) ** 2))
             pk = 0.00035 * np.sin(2 * math.pi * L_ / 0.0145 + 3 * np.sin(L_ * 90)) * np.exp(-((s_ - 0.008) / 0.004) ** 2) * m_; h = h + pk      # puckers beside the seam
             a_, b_, e2 = tab_fields(U_, L_); q_ = np.abs(e2 + 0.0024); h = h + (e2 < 0.0004) * (stitch(q_, np.where(np.abs(b_) > 0.0085, a_, b_), 0.0032, 0.00045) * 0.00026 - 0.00012 * np.exp(-(q_ / 0.0008) ** 2))
+            _, _, p1, p2 = pocket_fields(U_, L_)
+            for q_, along in ((np.where(p2 > 0.0008, np.abs(p1 + 0.0022), 9), A + L_), (np.abs(p2 + 0.0022), A + L_)):
+                h = h + stitch(q_, along, 0.0032, 0.00045) * 0.00024 - 0.00012 * np.exp(-(q_ / 0.0008) ** 2)
             return h
         hf = fine(arc, tl); e = 0.00018
         gu = (fine(arc + e, tl) - fine(arc - e, tl)) / (2 * e); gv = (fine(arc, tl + e) - fine(arc, tl - e)) / (2 * e)
@@ -249,6 +275,10 @@ def build(S=1024):
             st_ = np.maximum(st_, stitch(np.abs(tl - r0), arc, 0.0032, 0.00042))
         s_ = np.abs(((uu_ - 0.02 + 0.5) % 1.0) - 0.5) * CIRC; st_ = np.maximum(st_, stitch(np.abs(s_ - 0.0035), tl, 0.0032, 0.00042) * (tl > CUFF + 0.004))
         q_ = np.abs(e2 + 0.0024); st_ = np.maximum(st_, stitch(q_, np.where(np.abs(b_) > 0.0085, a_, b_), 0.0032, 0.00042) * intab)
+        _, _, p1, p2 = pocket_fields(uu_, tl)
+        for q_ in (np.where(p2 > 0.0008, np.abs(p1 + 0.0022), 9), np.abs(p2 + 0.0022)):
+            st_ = np.maximum(st_, stitch(q_, arc + tl, 0.0032, 0.00042))
+        ao = ao * (1 - 0.40 * np.exp(-(np.clip(p1, 0, 1) / 0.0014) ** 2) * (p1 > 0) * (p2 > 0)) * (1 - 0.45 * np.exp(-(np.clip(p2, 0, 1) / 0.0014) ** 2) * (p2 > 0))
         col = col * (1 - 0.8 * st_[:, None]) + np.array((0.125, 0.128, 0.080), F)[None] * (0.8 * st_)[:, None]
         dirt = smoothstep(0.50, 0.80, big * 0.6 + mid * 0.45) * 0.35 + (1 - ao) * 0.12; col = col * (1 - dirt[:, None] * 0.6) + np.array((0.105, 0.085, 0.060), F)[None] * (dirt * 0.45)[:, None]
         lin = vimg[s] < 0.045; col[lin] = np.array((0.020, 0.021, 0.018), F); ao = np.where(lin, 0.45, ao)          # lining

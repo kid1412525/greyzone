@@ -31,3 +31,5 @@ export function sample(K, t, out = []) {
   for (let c = 1; c < w; c++) out[c - 1] = a * K[i][c] + b * h * M[i][c] + (1 - a) * K[i + 1][c] + d * h * M[i + 1][c];
   return out;
 }
+/** One stride of a run from the bob phase (a foot lands every half turn): arc = the flight between two steps, land = the sink right after. */
+export function runStep(b) { const u = ((b / Math.PI) % 1 + 1) % 1; return { arc: 4 * u * (1 - u) - 0.5, land: Math.sin(Math.min(1, u * 8) * Math.PI / 2) * Math.exp(-Math.max(0, u - 0.125) * 5.2) }; }

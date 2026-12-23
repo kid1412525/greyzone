@@ -934,6 +934,12 @@ const MELEE = {
     <path d="M25 31 q2.5 -3 5 0 M32 31 q2.5 -3 5 0 M39 31 q2.5 -3 5 0" stroke="${SHADE}" stroke-width="1.4" fill="none"/>
     <path d="M47 19 Q78 13 94 43 Q74 27 47 30 Z"/>
     <path d="M49 28.5 Q74 26 92 41" stroke="#ff2a44" stroke-width="1.8" fill="none"/><path d="M22 21 H45" stroke="#ff2a44" stroke-width="1.2"/>`),
+  // butterfly knife: open, the two handles a little apart like wings, cells cut through them
+  balisong: () => svg(100, 50, `
+    <path d="M44 19.5 L10 11.5 Q4 11 3 15.5 L3.5 19.5 L43 26 Z" fill="#5b6390"/><path d="M44 30.5 L10 38.5 Q4 39 3 34.5 L3.5 30.5 L43 24 Z" fill="#5b6390"/>
+    <path d="M36 21.6 l-6.5 -2.6 q-1.6 2.6 1 3.5 Z M27.5 19.8 l-7 -2.8 q-1.8 2.8 1 3.8 Z M18 17.8 l-7.5 -3 q-2 3 1.2 4.1 Z M36 28.4 l-6.5 2.6 q-1.6 -2.6 1 -3.5 Z M27.5 30.2 l-7 2.8 q-1.8 -2.8 1 -3.8 Z M18 32.2 l-7.5 3 q-2 -3 1.2 -4.1 Z" fill="${SHADE}"/>
+    <path d="M42 18.5 H72 Q86 19.5 97 25.5 Q87 32 74 32 H42 Z"/><path d="M50 30.2 H74 Q85 30 94 26" stroke="${STEEL}" stroke-width="1.3" fill="none" opacity=".8"/><path d="M73 20.4 Q85 21.2 93 25" stroke="${SHADE}" stroke-width="1" fill="none"/>
+    <circle cx="44" cy="21" r="2.3" fill="${STEEL}"/><circle cx="44" cy="29" r="2.3" fill="${STEEL}"/>`),
   tanto: () => svg(100, 50, `
     <rect x="5" y="19" width="34" height="12" rx="2"/>
     <path d="M9 19 l5 12 M15 19 l5 12 M21 19 l5 12 M27 19 l5 12 M33 19 l5 12" stroke="${SHADE}" stroke-width="1.6"/>

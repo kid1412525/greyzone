@@ -2,6 +2,12 @@
 // first-person viewmodel, and themed impact bursts in the world.
 import * as THREE from 'three';
 import { glowTexture } from './utils.js';
+import { PUFF, WISPY } from './fx/puffs.js';
+import { registerSfx } from './audio.js';
+
+// 揚羽: steel against its stops. Stand-ins under the final names; recordings registered before this (audio.js) win.
+const clink = (f, d, g, n = 1) => ({ prio: 3, reverb: 0.05, gain: 0.8, vary: 0.07, fn(v, t, p) { for (let i = 0; i < n; i++) { const s = t + i * 0.038, k = i ? 0.55 : 1; v.nb(s, { type: 'highpass', f: 5200 * p, a: 0.0004, d: 0.010, g: 0.40 * g * k }); v.tone(s, { type: 'triangle', f: f * p, f2: f * 0.985 * p, a: 0.0004, d, g: 0.20 * g * k }); v.tone(s, { f: f * 2.76 * p, f2: f * 2.72 * p, a: 0.0003, d: d * 0.6, g: 0.11 * g * k }); v.tone(s, { f: f * 5.40 * p, f2: f * 5.3 * p, a: 0.0002, d: d * 0.3, g: 0.05 * g * k }); } } });
+registerSfx('balisong_open', clink(2350, 0.075, 1, 2)); registerSfx('balisong_flip', clink(2900, 0.050, 0.8)); registerSfx('balisong_close', clink(1750, 0.060, 1.1, 2));
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -17,6 +23,7 @@ export const MELEE_FX = {
   tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake', root: 0.62 },
   hotblade: { name: '灼熱', trail: '#ff6a14', cool: '#4a0602', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn' },
   sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake', root: 0.72 },
+  balisong: { name: '鱗粉', trail: '#9aa6ff', glow: '#8f9cff', glowK: 1.2, rate: 0, hit: 'scales' },      // 揚羽: no glow of its own; a pinch of dust off a wing where it bites
   // boss trophies keyed by their item `motion` (they share a model kind with a buyable blade)
   tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 9, hit: 'shatter' },
   oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 6, hit: 'crescent' },
@@ -30,8 +37,9 @@ export const meleeFxKey = (def) => (def?.motion && MELEE_FX[def.motion] ? def.mo
 
 const SAMPLES = 40, FINE = 3;            // poses kept, and points drawn between two of them
 // across the surface the blade sweeps, from the point (0) to the root (1): [place, how much light]. The point runs fastest, so it is brightest there.
-const ACROSS = [[0, 0], [0.012, 0.80], [0.035, 1], [0.075, 0.58], [0.20, 0.40], [0.45, 0.24], [0.75, 0.12], [1, 0.03]];
-const LIFE = 0.070, MAXTURN = Math.PI * 1.25;   // seconds (four pictures); never more than so far round
+// a thin line drawn by the point, not a sheet: a third of the way in there is nothing left
+const ACROSS = [[0, 0], [0.010, 0.70], [0.028, 1], [0.060, 0.48], [0.11, 0.22], [0.18, 0.09], [0.28, 0.03], [0.40, 0]];
+const LIFE = 0.058, MAXTURN = Math.PI * 1.25;   // seconds (four pictures); never more than so far round
 const MAXP = 90;
 
 /** Viewmodel-space trail ribbon + idle particles for the held melee weapon. */
@@ -171,56 +179,36 @@ export function groundSlamFX(effects, x, y, z, k, surface = 'concrete') {
   for (let i = 0; i < n * 0.6; i++) N.spawn(x, y + 0.02, z, rnd(-1.6, 1.6), rnd(1.2, 3.6) * (0.5 + 0.6 * k), rnd(-1.6, 1.6), c[0] * 0.55, c[1] * 0.55, c[2] * 0.55, 1, rnd(0.35, 0.75), 0.028, 0.02, 11, 0.5);
 }
 
-const _lp = new THREE.Vector3();
+const _lp = new THREE.Vector3(), _bk = new THREE.Vector3(), _sd = new THREE.Vector3();
+const ink = { crimson: [0.42, 1.3, 1.6], arc: [0.34, 6, 25], gold: [0.62, 8.2, 2.6], quake: [0.70, 5.4, 1.2], crescent: [0.26, 9, 27], burn: [0.95, 6.4, 1.5], scales: [0.22, 11.5, 22] };      // [strength, green, blue] of the sparks (red = 13)
 /**
- * Themed world impact burst. effects = Effects instance (additive particle system `add.spawn`,
- * flashLight). Returns a camera-shake amount the caller may apply.
+ * What the special blades throw where they bite: a handful of thin, fast sparks that fall and are gone within a quarter of a second (effects.spark),
+ * chips of ice, a breath of cold or smoke. p = the point, dir = the way the blow went. Returns a camera-shake amount the caller may apply.
  */
 export function meleeImpactFX(effects, p, dir, kind, heavy) {
-  const C = MELEE_FX[kind];
-  if (!C || !effects?.add) return 0;
-  const A = { spawn: (x, y, z, ...v) => effects.add.spawn(x + rnd(-0.05, 0.05), y + rnd(-0.05, 0.05), z + rnd(-0.05, 0.05), ...v) };      // (all born on one point they add up to a glaring ball)
-  const col = new THREE.Color(C.glow);
-  const R = col.r * 3, G = col.g * 3, B = col.b * 3;
-  const n = heavy ? 26 : 16;
-  const dx = -(dir?.x || 0), dz = -(dir?.z || 0);
+  const C = MELEE_FX[kind]; if (!C || !effects?.spark) return 0;
+  const n = heavy ? 11 : 6, back = _bk.set(-(dir?.x || 0), 0, -(dir?.z || 0)); if (back.lengthSq() < 1e-6) back.z = 1; back.normalize(); const side = _sd.set(back.z, 0, -back.x), P = effects.puffs;
+  const fly = (count, wide, v0, v1, life0, life1, o = {}) => {      // out of the wound, round the way back; o.lean = the way the edge tore
+    const [k, g, b] = ink[C.hit]; effects.frame(back);
+    for (let i = 0; i < count; i++) { const d = effects.cone(back, wide); if (o.lean) d.addScaledVector(side, o.lean * rnd(0.3, 1.1)); d.y += o.up || 0; d.normalize(); effects.spark(p, d, rnd(v0, v1), { k: k * rnd(0.6, 1.3), g, b, s: rnd(0.0025, 0.0050), life: rnd(life0, life1) }); }
+  };
+  const wisp = (count, c, a, s1, life, up) => { for (let i = 0; i < count; i++) P?.emit({ kind: PUFF, f0: WISPY, f1: rnd(0, 16), fps: 18, x: p.x + rnd(-0.03, 0.03), y: p.y + rnd(-0.03, 0.03), z: p.z + rnd(-0.03, 0.03), vx: back.x * 0.3 + rnd(-0.25, 0.25), vy: up + rnd(-0.1, 0.1), vz: back.z * 0.3 + rnd(-0.25, 0.25), s0: 0.03, s1: s1 * rnd(0.7, 1.2), ease: 3, r: c[0], g: c[1], b: c[2], a, life: life * rnd(0.8, 1.2), drag: 2.5, soft: 0.05, fin: 0, fout: 0.1, near: 0.25 }); };
   switch (C.hit) {
-    case 'crimson':   // claw: two diagonal crimson slashes of sparks
-      for (let i = 0; i < n; i++) { const k = rnd(-1, 1); A.spawn(p.x, p.y + k * 0.15, p.z, dx * 2 + k * 2.5, k * 2.5 + 0.5, dz * 2 - k * 1.5, R, G, B, 1, rnd(0.12, 0.3), 0.05, 0.01, 2, 3); }
-      break;
-    case 'arc':       // violet electric crackle
-      for (let i = 0; i < n + 6; i++) A.spawn(p.x, p.y, p.z, rnd(-5, 5), rnd(-3, 5), rnd(-5, 5), R * 1.2, G * 1.2, B * 1.4, 1, rnd(0.05, 0.16), 0.04, 0.005, 0, 8);
-      break;
-    case 'gold':      // bright gold spark fountain
-      for (let i = 0; i < n; i++) A.spawn(p.x, p.y, p.z, dx * 2 + rnd(-2.5, 2.5), rnd(1, 4), dz * 2 + rnd(-2.5, 2.5), R, G, B, 1, rnd(0.25, 0.55), 0.035, 0.01, 9, 1.5);
-      break;
-    case 'gust':      // pale swirling wind ring
-      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; A.spawn(p.x, p.y, p.z, Math.cos(a) * 3, rnd(-0.3, 0.6), Math.sin(a) * 3, R * 0.7, G * 0.7, B * 0.7, 0.8, rnd(0.25, 0.45), 0.06, 0.16, 0, 4); }
-      break;
-    case 'quake':     // axe chop: horizontal shockwave + embers
-      for (let i = 0; i < n + 8; i++) { const a = (i / (n + 8)) * Math.PI * 2; A.spawn(p.x, p.y - 0.1, p.z, Math.cos(a) * (heavy ? 5 : 3), 0.2, Math.sin(a) * (heavy ? 5 : 3), R, G * 0.9, B * 0.8, 1, rnd(0.2, 0.35), 0.07, 0.02, 0, 5); }
-      for (let i = 0; i < 10; i++) A.spawn(p.x, p.y, p.z, rnd(-1.5, 1.5), rnd(1, 3.5), rnd(-1.5, 1.5), R * 1.2, G, B * 0.5, 1, rnd(0.4, 0.8), 0.03, 0.01, 6, 1);
-      break;
-    case 'shatter':   // 氷柱: ice shards bursting out and falling, plus a cold mist puff
-      for (let i = 0; i < n + 4; i++) { const w = Math.random() < 0.35 ? 1.3 : 1; A.spawn(p.x, p.y, p.z, dx * 1.5 + rnd(-3.5, 3.5), rnd(-1, 3.5), dz * 1.5 + rnd(-3.5, 3.5), R * 0.8 * w, G * 0.9 * w, B * w, 1, rnd(0.25, 0.55), 0.03, 0.006, 9, 2); }
-      for (let i = 0; i < 6; i++) A.spawn(p.x, p.y, p.z, rnd(-0.6, 0.6), rnd(-0.2, 0.5), rnd(-0.6, 0.6), R * 0.25, G * 0.3, B * 0.35, 0.6, rnd(0.35, 0.6), 0.05, 0.2, -0.3, 3);
-      break;
-    case 'crescent': { // 朧月: a tilted crescent of moonlight sparks across the cut, a few blood-dark motes
-      const sx = dz, sz = -dx, m = n + 10;
-      for (let i = 0; i < m; i++) {
-        const a = -1.25 + 2.5 * (i / (m - 1)), c = Math.cos(a), sn = Math.sin(a), r = 0.2 * (1 - 0.25 * Math.abs(a));
-        const ox = (sx * sn + dx * (c - 0.6)) * r, oy = sn * r * 0.7, oz = (sz * sn + dz * (c - 0.6)) * r;
-        A.spawn(p.x + ox, p.y + oy, p.z + oz, ox * 6 + dx, oy * 6 + 0.2, oz * 6 + dz, R, G, B, 1, rnd(0.14, 0.26), 0.04, 0.008, 0, 6);
-      }
-      for (let i = 0; i < 6; i++) A.spawn(p.x, p.y, p.z, rnd(-1.5, 1.5), rnd(-0.5, 1.5), rnd(-1.5, 1.5), 1.6, 0.15, 0.35, 1, rnd(0.2, 0.4), 0.03, 0.01, 5, 2);
-      break;
+    case 'crimson': fly(n, 0.55, 2.5, 6, 0.08, 0.18, { lean: 0.9 }); break;                                    // claw: torn out to the right
+    case 'scales': fly(4, 0.62, 1.2, 3.2, 0.14, 0.30, { up: 0.5 }); break;
+    case 'arc': fly(n, 0.95, 2, 6.5, 0.04, 0.12); break;                                                       // a crackle, over at once
+    case 'gold': fly(n, 0.75, 2, 5.5, 0.12, 0.25, { up: 0.35 }); break;
+    case 'gust': wisp(heavy ? 3 : 2, [0.62, 0.64, 0.62], 0.12, 0.34, 0.20, 0.1); break;                        // only the air it moved
+    case 'quake': fly(n + 2, 0.98, 2.5, 7, 0.10, 0.25, { up: 0.15 }); if (heavy) wisp(3, [0.44, 0.40, 0.36], 0.22, 0.42, 0.34, 0.15); break;
+    case 'shatter': {                                                                                          // chips of ice and a thin breath of cold
+      effects.frame(back); const gy = effects.floorAt ? effects.floorAt(p.x + back.x * 0.3, p.y, p.z + back.z * 0.3) : -1e4;
+      for (let i = 0; i < n + 3; i++) { const d = effects.cone(back, 0.9), v = rnd(1.2, 4.6), g = rnd(0.8, 1.15); effects.bits?.toss('glass', p.x, p.y, p.z, d.x * v, d.y * v + rnd(0.2, 1.4), d.z * v, rnd(0.003, 0.011), [0.70 * g, 0.86 * g, 0.98 * g], gy, rnd(8, 20)); }
+      wisp(2, [0.70, 0.80, 0.86], 0.20, 0.26, 0.34, -0.15); break;
     }
-    case 'burn':      // molten splash: flame puff + rising embers
-      for (let i = 0; i < n; i++) A.spawn(p.x, p.y, p.z, rnd(-1.2, 1.2), rnd(0.5, 2.5), rnd(-1.2, 1.2), 4, 1.6, 0.4, 1, rnd(0.2, 0.5), 0.08, 0.02, -1, 2);
-      for (let i = 0; i < 12; i++) A.spawn(p.x, p.y, p.z, rnd(-2, 2), rnd(1, 4), rnd(-2, 2), 4, 2.2, 0.6, 1, rnd(0.5, 1.0), 0.025, 0.01, 4, 1);
-      break;
+    case 'crescent': fly(n, 0.45, 2, 5, 0.08, 0.16, { lean: -0.8, up: 0.2 }); break;
+    case 'burn': fly(n + 5, 0.85, 1.6, 5.5, 0.12, 0.30, { up: 0.30 }); fly(3, 0.8, 1.5, 3.2, 0.35, 0.55, { up: 0.6 }); wisp(2, [0.30, 0.28, 0.27], 0.22, 0.30, 0.45, 0.55); break;      // molten spatter and a curl of smoke
   }
   // a touch of its colour on whatever is close; held off the surface, or the light would paint the whole body
-  effects.flashLight?.(_lp.set(p.x + dx * 0.30, p.y + 0.10, p.z + dz * 0.30), heavy ? 1.7 : 1.0, 0.09, C.glow);
+  if (C.hit !== 'gust' && C.hit !== 'shatter') effects.flashLight?.(_lp.copy(p).addScaledVector(back, 0.30).setY(p.y + 0.10), heavy ? 1.1 : 0.55, 0.06, C.glow);
   return C.hit === 'quake' ? (heavy ? 0.28 : 0.1) : heavy ? 0.06 : 0;
 }

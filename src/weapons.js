@@ -1,3 +1,4 @@
+import { Recoil } from './gun-recoil.js';
 import * as THREE from 'three';
 import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js';
 import { GunFlame } from './fx/gunflame.js';
@@ -13,7 +14,7 @@ import { dressGun, updateGunHands } from './gun-hands.js';
 import { MeleeRig } from './melee-motion.js';
 import { medOn } from './med-hands.js';
 import { buildBlade } from './melee-models.js';
-import { sample, seg, smooth as _sm } from './motion.js';
+import { runStep, sample, seg, smooth as _sm } from './motion.js';
 import { buildSightModel } from './sight-models.js';
 import { HandLight } from './hand-light.js';
 import { meleeMats } from './melee-mats.js';
@@ -53,7 +54,7 @@ const cyl = (g, r, len, m, x, y, z, axis = 'z', seg = 12) => {
 };
 
 // ---------------- melee weapons ----------------
-export const MELEE = new Set(['knife', 'karambit', 'tanto', 'bowie', 'machete', 'tomahawk', 'hotblade']);
+export const MELEE = new Set(['knife', 'karambit', 'tanto', 'bowie', 'machete', 'tomahawk', 'hotblade', 'balisong']);
 MELEE.add('sledge');   // boss trophy 破城槌「鬼砕き」 (src/bosses.js)
 const KMAT = {};
 function kmats() {
@@ -176,12 +177,16 @@ function sledgeGLB(g, out, src) {
 }
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
-const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4] };
+const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], balisong: null };
 function bladeModel(kind, g, out) {
   const B = BLADES[kind], K = meleeMats(kind), glow = B ? gm(out, ...B, kind === 'machete' ? 0.0009 : 0.0006) : K.socket, m = buildBlade(kind); let hot = null;
-  for (const [nm, geo] of Object.entries(m.parts)) {
+  const put = (parts, g) => { for (const [nm, geo] of Object.entries(parts)) {
     const mat = nm === 'glow' ? glow : nm === 'molten' ? (hot ||= molten(glow)) : K[nm] || K.flat, o = new THREE.Mesh(geo.clone(), mat);      // own geometry: skins remap its UVs
     if (nm === 'ice') o.renderOrder = 2; g.add(o);
+  } };
+  put(m.parts, g);
+  if (m.sub) {      // 揚羽: each part hangs on the pin of the one before it
+    let on = g; out.fold = {}; for (const [nm, s] of Object.entries(m.sub)) { const J = new THREE.Group(), I = new THREE.Group(); J.name = nm; J.position.set(0, s.at[0], s.at[1]); I.position.set(0, -s.at[0], -s.at[1]); J.add(I); on.add(J); put(s.parts, I); out.fold[nm] = J; on = I; }
   }
   out.muzzle.position.set(0, m.tip[1], m.tip[0]);
   out.glb = true;
@@ -610,12 +615,13 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     if (cross(0.15)) jolt(vm, 0.01, 0.06, 0.05);     // catch released
     if (cross(0.62)) jolt(vm, -0.035, -0.22, 0.1);   // pressed home: the gun dips under the palm
   } else {
-    if (cross(0.15)) jolt(vm, -0.012, -0.08, 0.06);  // mag release
-    if (cross(0.62)) jolt(vm, 0.045, 0.32, -0.12);   // seated: palm slap
+    if (cross(0.15)) jolt(vm, -0.06, -0.22, 0.14);  // mag release: it comes away with a tug
+    if (cross(0.60)) jolt(vm, 0.20, 0.55, -0.30);      // seated: the heel of the hand drives it home and the whole gun jumps
+    if (cross(0.655)) jolt(vm, 0.05, 0.20, 0.10);
   }
   if (empty) {                                       // work the action: pulled to the stop at 0.83, released at 0.85 (charge_pull / charge_release in player.js)
     const ch = seg(m, 0.67, 0.76) * (1 - seg(m, 0.9, 0.98)), tug = seg(m, 0.775, 0.83) * (1 - seg(m, 0.85, 0.862));
-    if (pistol) { pos.x -= 0.015 * ch; pos.y -= 0.045 * ch; pos.z += 0.015 * ch + 0.010 * tug; rz += 0.92 * ch; rx -= 0.10 * ch - 0.05 * tug; ry += 0.42 * ch; }      // drawn in to the chest, top of the slide turned toward the other hand
+    if (pistol) { pos.x += 0.012 * ch; pos.y -= 0.050 * ch; pos.z += 0.004 * ch + 0.012 * tug; rz += 0.80 * ch; rx -= 0.06 * ch - 0.06 * tug; ry += 0.70 * ch; }      // drawn in to the chest, top of the slide turned toward the other hand
     else if (top) { pos.z -= 0.02 * ch - 0.012 * tug; rz += 0.2 * ch; rx += 0.05 * ch + 0.04 * tug; ry += 0.05 * ch; }
     else { pos.x += 0.010 * ch; pos.y -= 0.020 * ch; pos.z -= 0.010 * ch - 0.014 * tug; rz += 0.20 * ch; rx += 0.02 * ch + 0.05 * tug; ry += 0.10 * ch; }      // butt under the arm; the yank tips the muzzle up a touch
     if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.036, pistol ? 0.45 : 0.32, pistol ? 0.05 : -0.34);   // slide drops / bolt slams home
@@ -1074,7 +1080,7 @@ export class ViewModel {
     this.kind = null;
     this.ads = 0; this.sprint = 0;
     this.swayX = 0; this.swayY = 0;
-    this.kickZ = 0; this.kickX = 0; this.kickV = 0; this.kickRotV = 0;
+    this.kickZ = 0; this.recoil = new Recoil(); this.camB = new THREE.Vector3(); this.flashT = 0; this.flashI = 0;
     this.trigK = 0;
     this.bob = 0;
     this.drop = 1; // weapon switch
@@ -1086,7 +1092,7 @@ export class ViewModel {
     });
     // muzzle flash
     this.flame = new GunFlame(); this.flash = this.flame.group;   // src/fx/gunflame.js
-    this.light = new THREE.PointLight('#ffb060', 0, 3, 2);
+    this.light = new THREE.PointLight('#ffb060', 0, 0.36, 2);      // burning powder AHEAD of the muzzle: it touches the front of the gun and never reaches the grip
     scene.add(this.light);
     this.glowL = new THREE.PointLight('#ff6a1a', 0, 0.45, 2);   // melee blade glow (follows gun.glowLight)
     scene.add(this.glowL);
@@ -1125,7 +1131,7 @@ export class ViewModel {
     this.gun.muzzle.add(this.flash);
     this.root.add(this.holder);
     this.applyMods(item);
-    this._takeArms();
+    this._takeArms(); this.recoil.reset(); this.camB.copy(this.cam); this.flashT = 0;
     this.magBase = this.gun.mag.position.clone(); this.magRotX = this.gun.mag.rotation.x;
     this._rlPrev = -1; this.slideHold = 0; this.inspMag = 0;
     this.pumpBase = this.gun.pump ? this.gun.pump.position.clone() : null;
@@ -1144,15 +1150,14 @@ export class ViewModel {
 
   kick(strength = 1, noFlash = false) {
     if (this.melee) return;                             // blades answer through meleeContact()
-    this.kickV += 0.9 * strength;
-    this.kickRotV += 6 * strength;
+    this.recoil.fire(this.kind, this.mdef?.recoil || 1, strength);
     this.trigK = 1;
     if (this.gun?.cyl) this.gun.cyl.rotation.z += Math.PI / 3;   // revolver: advance one chamber
-    if (noFlash || MELEE.has(this.kind)) { this.light.intensity = noFlash ? 0.6 : 0; return; }
+    if (noFlash || MELEE.has(this.kind)) { this.flashI = noFlash ? 0.03 : 0; this.flashT = 0.03; return; }
     // fast-firing guns strobe: smaller, dimmer, shorter flashes (MP5 860 rpm ≈ 14 flashes a second)
     const rpm = this.mdef?.rpm || 600, f = rpm >= 750 ? 0.55 : rpm >= 600 ? 0.75 : 1;
     this.flame.fire(this.mdef?.cls, f);
-    this.light.intensity = 1.7 * f;
+    this.flashI = 0.20 * f; this.flashT = 0.034;
   }
 
   muzzleWorld(cam) {
@@ -1179,29 +1184,27 @@ export class ViewModel {
       if (gl) { gl.getWorldPosition(this.glowL.position); this.glowL.color.copy(gl.color); }
       return;
     }
-    this.cam.multiplyScalar(Math.exp(-14 * dt));
-    if (this.medK > 0.02 && this._med) { const c = medCam(this._med, this._mc ||= [0, 0, 0]), k = 1 - Math.exp(-14 * dt), w = this.medK; this.cam.x += c[0] * w * k; this.cam.y += c[1] * w * k; this.cam.z += c[2] * w * k; }
-    // spring recoil
-    this.kickV += (-this.kickZ * 220 - this.kickV * 22) * dt;
-    this.kickZ += this.kickV * dt;
-    this.kickRotV += (-this.kickX * 260 - this.kickRotV * 24) * dt;
-    this.kickX += this.kickRotV * dt;
+    const cb = this.camB, rc = this.recoil; cb.multiplyScalar(Math.exp(-14 * dt));
+    if (this.medK > 0.02 && this._med) { const c = medCam(this._med, this._mc ||= [0, 0, 0]), k = 1 - Math.exp(-14 * dt), w = this.medK; cb.x += c[0] * w * k; cb.y += c[1] * w * k; cb.z += c[2] * w * k; }
+    rc.step(dt); this.kickZ = rc.k; this.cam.set(cb.x + rc.viewP, cb.y, cb.z + rc.viewR);      // recoil: gun-recoil.js
     this.trigK = Math.max(0, this.trigK - dt / 0.09);
     const bobA = s.move * (1 - this.ads * 0.85) * (s.grounded ? 1 : 0.2);
     const bx = Math.sin(this.bob) * 0.012 * bobA * (1 + this.sprint);
-    const by = -Math.abs(Math.cos(this.bob)) * 0.01 * bobA * (1 + this.sprint);
+    const stp = runStep(this.bob), by = (-Math.abs(Math.cos(this.bob)) * 0.01 * (1 - this.sprint) + (0.013 * stp.arc - 0.021 * stp.land) * this.sprint) * bobA;      // running: up through the stride, a short hard sink as the foot lands
     const breathe = Math.sin(s.t * 1.6) * 0.002 * (1 - this.ads * 0.7);
 
     const hip = PISTOLS.has(this.kind) ? new THREE.Vector3(0.135, -0.138, -0.385) : new THREE.Vector3(0.15, -0.16, -0.34);   // handguns are held further out: both hands show
     const ads = new THREE.Vector3(0, -this.gun.sightY, -(this.gun.eyeZ ?? 0.24 + (this.kind === 'dmr' || this.kind === 'sniper' ? 0.02 : 0)));
     const pos = hip.clone().lerp(ads, this.ads);
     pos.x += bx + this.swayX; pos.y += by + this.swayY + breathe;
-    pos.z += this.kickZ * 0.06 * (1 - this.ads * 0.4);
-    let rx = this.kickX * 0.05, ry = this.swayX * 1.5, rz = -this.swayX * 2 + Math.sin(this.bob) * 0.02 * bobA;
+    const rk = 1.12 - 0.12 * this.ads, [py, pz] = rc.R.pivot;
+    let rx = rc.rise * rk, ry = this.swayX * 1.5 + rc.yaw * rk, rz = -this.swayX * 2 + Math.sin(this.bob) * 0.02 * bobA + rc.roll * rk;
+    pos.z += rc.back * rk - py * rx; pos.y += pz * rx; pos.x += pz * rc.yaw * rk;      // turned about the shoulder (long guns) or the wrist, not about the grip
     // sprint pose
     const sp = this.sprint * (1 - this.ads);
     pos.x += sp * -0.02; pos.y += sp * (this.mdef?.slot === 'secondary' ? 0.02 : -0.005); pos.z += sp * -0.01;      // low ready across the body: both hands and the receiver stay in the picture
     rx += sp * -0.36; ry += sp * 0.78; rz += sp * 0.30;
+    { const r = sp * Math.min(1, s.move) * (s.grounded ? 1 : 0.2); rz += Math.sin(this.bob + 0.35) * 0.066 * r; ry += Math.sin(this.bob + 0.1) * 0.045 * r; rx += (0.020 * stp.arc - 0.050 * stp.land) * r; pos.x += Math.sin(this.bob) * 0.006 * r; }      // a figure of eight, the gun rolling 3-5 degrees with the shoulders
     // reload pose (reloadPose below): staged mag swap / shell loading / revolver dump, with impact jolts
     const o0 = [pos.x, pos.y, pos.z, rx, ry, rz], R = reloadPose(this, s, pos, rx, ry, rz); rx = R[0]; ry = R[1]; rz = R[2];
     if (s.reloadPhase != null) this._rlOff = null;      // tube guns ease out by themselves (tubeK)
@@ -1225,7 +1228,7 @@ export class ViewModel {
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
-    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) + (this.slideTug || 0) : s.magEmpty && PISTOLS.has(this.kind) ? 0.035 : 0);   // slide locks back on the last round and stays there through an empty reload
+    if (this.gun.slide) this.gun.slide.position.z = -0.07 + rc.slide * 0.036 * (s.magEmpty ? 0 : 1) + (s.reload >= 0 ? (this.slideHold || 0) + (this.slideTug || 0) : s.magEmpty && PISTOLS.has(this.kind) ? 0.035 : 0);   // slide locks back on the last round and stays there through an empty reload
     [rx, ry, rz] = inspectPose(this, s, pos, rx, ry, rz);   // weapon inspect (inspect.js)
     // weapon switch
     this.drop = damp(this.drop, s.switching, 12, dt);
@@ -1245,8 +1248,8 @@ export class ViewModel {
     if (this.armR) updateGunHands(this, s);
     // flash
     this.flame.update(dt);
-    this.light.intensity = damp(this.light.intensity, 0, 30, dt);
-    this.gun.muzzle.getWorldPosition(this.light.position);
+    this.flashT -= dt; this.light.intensity = this.flashT > 0 ? this.flashI : 0; this.lit?.burst(this.light.intensity);
+    this.gun.muzzle.updateWorldMatrix(true, false); this.light.position.set(0, 0, -0.12).applyMatrix4(this.gun.muzzle.matrixWorld);
     this.glowL.intensity = 0;
   }
 }

@@ -869,16 +869,18 @@ export class Player {
       const steps = md.model === 'karambit' ? 4 : 3;
       const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % steps : 0;
       const round = heavy || !this.lastLight || g.time - this.lastLight.end >= 0.45 ? 0 : (this.lastLight.round || 0) + (combo ? 0 : 1);   // times round the combo: varies the opener (look only)
-      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo >= 2 ? 0.56 : 0.5) * k, hitAt: (combo >= 2 ? 0.2 : 0.17) * k, heavy: false, combo, round };
+      const set = motionSet(md.motion || md.model), clip = heavy ? set.heavy : set.light[combo % set.light.length], dur = (heavy ? 0.95 : combo >= 2 ? 0.56 : 0.5) * k * (clip.len || 1);      // len, k, dmg: a blow with a clock of its own (melee-blows.js)
+      const hitAt = clip.k ? clip.k * dur : (heavy ? (md.chop ? 0.56 : 0.5) : combo >= 2 ? 0.2 : 0.17) * k;
+      this.swing = heavy ? { t: 0, dur, hitAt, heavy: true } : { t: 0, dur, hitAt, heavy: false, combo, round, dmg: clip.dmg || 1 };
       if (heavy) this.lastLight = null;
       this.fireCd = 0.15 * k;
-      { const c = motionSet(md.motion || md.model), clip = heavy ? c.heavy : c.light[combo % c.light.length]; this.swing.thud = clip.thud || 0; this.swing.slam = clip.slam || 0; this.swing.rip = clip.rip || 0; }
+      this.swing.thud = clip.thud || 0; this.swing.slam = clip.slam || 0; this.swing.rip = clip.rip || 0;
     }
   }
 
   /** The hammer's head reaches the ground in front of the feet: dust, noise, a jolt. */
   meleeSlam(S) {
-    const g = this.game, eye = this.eye, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), wall = g.phys.raycast(eye.x, eye.y - 0.9, eye.z, fx, 0, fz, 1.9), d = Math.max(0.5, Math.min(S.slam ? 1.7 : 1.4, wall ? wall.t - 0.15 : 9));
+    const g = this.game, eye = this.eye, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), far = S.slam ? 2.0 : 1.6, wall = g.phys.raycast(eye.x, eye.y - 0.9, eye.z, fx, 0, fz, far + 0.2), d = Math.max(0.5, Math.min(far, wall ? wall.t - 0.15 : 9));      // where the head is seen to land
     const x = eye.x + fx * d, z = eye.z + fz * d, hit = g.phys.raycast(x, eye.y - 0.4, z, 0, -1, 0, 2.6), power = S.slam ? 1 : 0.45, mat = hit?.box?.mat || this.surface();
     if (hit) { if (g.effects.slam) g.effects.slam(x, eye.y - 0.4 - hit.t, z, power); else { g.effects.impact(hit, x, eye.y - 0.4, z, 0, -1, 0, mat, false); groundSlamFX(g.effects, x, eye.y - 0.4 - hit.t, z, power, mat); } }
     g.camShake(S.slam ? 0.26 : 0.12); g.audio.sfx('impact_' + (mat === 'metal' ? 'metal' : 'concrete'), { pitch: S.slam ? 0.42 : 0.5, volume: S.slam ? 0.95 : 0.5 });
@@ -915,7 +917,7 @@ export class Player {
       const toMe = Math.atan2(this.pos.x - b.pos.x, this.pos.z - b.pos.z);
       const behind = Math.abs(((toMe - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 2.2;
       const unaware = b.target !== this || (b.state !== 'combat' && b.state !== 'cover');
-      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo >= 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
+      const mult = (this.swing?.dmg || 1) * (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo >= 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
       const [dmg, pen] = (heavy ? md.stab : md.slash) || (heavy ? [70, 16] : [38, 10]);
       const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
       if (best.part === 'head') { res.dmg = b.K?.boss ? res.dmg * 3 : 9999; res.penetrated = true; res.protectedBy = null; }   // knife to the head: one-hit kill (bosses take ×3)

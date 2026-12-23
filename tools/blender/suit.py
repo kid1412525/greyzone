@@ -37,7 +37,8 @@ from hand import (F, V, nrm, FR, NAMES, MCP, WRIST, FORE, DORSAL, BUILD, OUT, BO
 
 SIDE = nrm(np.cross(FORE, DORSAL)); UP = nrm(np.cross(SIDE, FORE))
 RING_T, RING_R = 0.0545, 0.0405              # wrist ring: distance from the wrist, inner radius (src/suit-arm.js uses the same)
-WHITE, WHITE2 = np.array((0.500, 0.503, 0.490), F), np.array((0.545, 0.548, 0.536), F)
+WHITE, WHITE2 = np.array((0.400, 0.404, 0.396), F), np.array((0.445, 0.449, 0.441), F)
+BAR = np.array((0.215, 0.222, 0.228), F)      # the bar across the palm that keeps the pressurised glove from ballooning
 RUBBER, STRAP_C, MINT = np.array((0.205, 0.222, 0.232), F), np.array((0.300, 0.312, 0.318), F), np.array((0.135, 0.500, 0.420), F)
 DUST, THREAD = np.array((0.155, 0.150, 0.143), F), np.array((0.420, 0.425, 0.420), F)
 
@@ -76,11 +77,12 @@ def palm_lines(P):
 def suit_fields(P):
     C = pattern(P, digits(P)); o = C['own']; dg = o < 5; q = np.minimum(o, 4); u = C['u']
     a1, a2 = np.abs(u - J1[q]) - 0.0024, np.abs(u - J2[q]) - 0.0021
-    cap = u - (TOT[q] - np.where(o == 4, 0.0150, 0.0125))
+    cap = u - (TOT[q] - np.where(o == 4, 0.0200, 0.0182))      # silicone over the whole last joint
     f = np.minimum(np.minimum(C['lea'] - 0.0026, a1), a2); f = np.maximum(f, np.minimum(cap, a2))
     h = np.minimum(np.minimum(C['lea'] - 0.0060, palm_lines(P) - 0.0017), -C['t'] - 0.0070)
     C['pad'] = np.where(dg, f, h); C['cap'] = np.where(dg, cap, -0.05)
     C['strap'] = np.where(o == 5, np.minimum(0.0085 - np.abs(-P[:, 2] - 0.0500 - 0.10 * P[:, 1]), -C['lea'] - 0.0040), -0.02)
+    C['bar'] = np.where(o == 5, np.minimum(0.0043 - np.abs(-P[:, 2] - 0.0600 + 0.06 * P[:, 1]), C['lea'] - 0.0030), -0.02)
     C['mcp'] = np.where(o == 5, -P[:, 2] + np.interp(P[:, 1], _my, _mz), -0.05)              # > 0 beyond the row of knuckles
     return C
 
@@ -108,12 +110,14 @@ def suit_height(P, C):
     wv = wv + 0.000055 * np.exp(-(np.minimum(0.0028 - ga, 0.0028 - gb) / 0.00032) ** 2) + 0.000016 * np.clip(scan('Fabric066', 'disp', a, b, 0.1075), -2.5, 2.5)
     wr = 1 - np.abs(2 * fbm(P * np.array([1, 1, 0.6], F), 1 / 0.0085, 3, 61) - 1); wv = wv + 0.00042 * (wr - 0.7) * smoothstep(0.5, 0.0, on)
     h = wv * (1 - on) + rub
-    h = h + 0.00080 * pleats(P, C) * (0.75 + 0.5 * noise3(P, 1 / 0.011, 91)) * (1 - on)
+    h = h + 0.00115 * pleats(P, C) * (0.75 + 0.5 * noise3(P, 1 / 0.011, 91)) * (1 - on)
     # seams between back and palm pieces: a groove with stitches on both sides
     s = np.where(C['cap'] > -0.003, 0.02, C['seam']); h = h - 0.00040 * np.exp(-(s / 0.00055) ** 2) * (1 - on) + stitch(np.abs(s - 0.0018), C['st'], 0.0030, 0.00042) * 0.00024 * (1 - on)
     # strap across the back of the hand
     k = smoothstep(0.0, 0.0007, C['strap']); y = P[:, 1]; web = 0.00012 * np.abs(np.sin(math.pi * C['strap'] / 0.0026)) + 0.00005 * np.sin(2 * math.pi * y / 0.0024)
-    return h * (1 - k) + k * (0.0011 + web + stitch(np.abs(C['strap'] - 0.0022), y, 0.0030, 0.00042) * 0.00024)
+    h = h * (1 - k) + k * (0.0011 + web + stitch(np.abs(C['strap'] - 0.0022), y, 0.0030, 0.00042) * 0.00024)
+    b = smoothstep(0.0, 0.0008, C['bar'])      # palm bar: a flat strip with rolled edges and a rivet at every end
+    return h * (1 - b) + b * (0.0017 + 0.0004 * smoothstep(0.0016, 0.0004, C['bar']) + 0.0006 * smoothstep(0.0024, 0.0016, np.hypot(np.abs(P[:, 1] - 0.004) - 0.026, P[:, 2] + 0.0600 - 0.06 * P[:, 1])))
 
 
 def suit_paint(P, C, h, ao):
@@ -124,9 +128,11 @@ def suit_paint(P, C, h, ao):
     k = smoothstep(-0.0001, 0.0004, C['strap'])[:, None]; col = col * (1 - k) + STRAP_C[None] * (0.82 + 0.3 * fine)[:, None] * k
     s = np.where(C['cap'] > -0.003, 0.02, C['seam']); st = stitch(np.abs(s - 0.0018), C['st'], 0.0030, 0.00040) * (1 - on[:, 0]) * (1 - k[:, 0]) + stitch(np.abs(C['strap'] - 0.0022), P[:, 1], 0.0030, 0.00040) * k[:, 0]
     st = np.clip(st, 0, 1)[:, None] * 0.85; col = col * (1 - st) + THREAD[None] * st
+    b = smoothstep(-0.0001, 0.0004, C['bar'])[:, None]; col = col * (1 - b) + BAR[None] * (0.80 + 0.35 * mid)[:, None] * b; ro = ro * (1 - b[:, 0]) + 0.46 * b[:, 0]
+    fl = pleats(P, C) * (pad < 0); col = col * (1 - 0.34 * np.clip(1 - fl, 0, 1) * smoothstep(0.02, 0.20, fl))[:, None]      # the bottoms of the folds
     # moon dust: ground into the finger ends and the palm, sitting in every fold, thin over the rest
     tip = (o < 5) * smoothstep(-0.030, 0.006, C['u'] - TOT[np.minimum(o, 4)]); pl = pleats(P, C) * (pad < 0)
-    d = 0.10 + 0.34 * tip + 0.22 * smoothstep(-0.004, 0.010, C['lea']) + 0.55 * np.clip(1 - ao, 0, 1) + 0.05 * (1 - pl) * (pl > 0.02); d = np.clip(d * (0.45 + 1.15 * smoothstep(0.30, 0.75, 0.6 * big + 0.5 * mid)), 0, 0.72)[:, None]
+    d = 0.15 + 0.46 * tip + 0.30 * smoothstep(-0.004, 0.010, C['lea']) + 0.55 * np.clip(1 - ao, 0, 1) + 0.05 * (1 - pl) * (pl > 0.02); d = np.clip(d * (0.45 + 1.15 * smoothstep(0.30, 0.75, 0.6 * big + 0.5 * mid)), 0, 0.80)[:, None]
     d = np.where(on > 0.5, d * 0.62, d)
     col = col * (1 - d) + DUST[None] * d; ro = ro * (1 - 0.6 * d[:, 0]) + 0.97 * 0.6 * d[:, 0]
     rubd = smoothstep(0.45, 0.70, mid) * smoothstep(0.00045, 0.00075, h) * on[:, 0]; col = col * (1 - 0.35 * rubd[:, None]) + np.array((0.33, 0.35, 0.36), F)[None] * (0.35 * rubd)[:, None]     # pips rubbed pale
@@ -143,7 +149,7 @@ def glove_mesh():
     C = suit_fields(P1); o = C['own']; dg = o < 5; q = np.minimum(o, 4); c = np.cos(C['phi'])
     wf = smoothstep(-0.55, 0.45, c) * (1 - 0.55 * smoothstep(TOT[q] - 0.012, TOT[q] + 0.003, C['u'])); wh = smoothstep(0.004, -0.012, C['lea'])
     pl = pleats(P1, C); capped = smoothstep(-0.0010, 0.0010, C['cap'])
-    h = np.where(dg, wf * (0.0023 + 0.0008 * pl + 0.0006 * capped), wh * (0.0030 + 0.0009 * pl))
+    h = np.where(dg, wf * (0.0029 + 0.0011 * pl + 0.0006 * capped), wh * (0.0036 + 0.0012 * pl))
     e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); deg = np.maximum(np.bincount(e[:, 0], minlength=len(P1)), 1)
     for _ in range(2):
         s = np.zeros(len(P1)); np.add.at(s, e[:, 0], h[e[:, 1]]); h = 0.5 * h + 0.5 * s / deg

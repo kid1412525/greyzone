@@ -1,5 +1,5 @@
 // ============================================================
-// GREYZONE — blade models built in code: 戦闘ナイフ, 黒鉄, 荒鷲, 野分, 戦斧, HX-9, 氷柱 (the karambit and the hammer are GLBs, tools/blender/melee.py).
+// GREYZONE — blade models built in code: 戦闘ナイフ, 黒鉄, 荒鷲, 野分, 戦斧, HX-9, 氷柱, 揚羽 (the karambit and the hammer are GLBs, tools/blender/melee.py).
 // Every blade is a real section swept along its length — spine chamfer, flats, fuller, primary bevel running in at the ricasso,
 // a narrow sharpening bevel, a false edge on the back — and every grip is made of what it would be made of: leather washers,
 // silk over ray skin, bolted scales on a tang. Tip toward -Z, edge down (-Y), grip centred on the origin.
@@ -175,6 +175,8 @@ function etch(K, mat, pts, w, X, t = 0.0004, warp = null) {
   for (const sx of [-1, 1]) K.skin(pts.map((_, i) => { const a = off(i, wid(i)), b = off(i, -wid(i)), x = X(pts[i][0]); return [[sx * (x - 0.0003), a[1], a[0]], [sx * (x + t), a[1], a[0]], [sx * (x + t), b[1], b[0]], [sx * (x - 0.0003), b[1], b[0]]]; }), mat, { crease: 20, warp });
 }
 /** Closed outline through points [a, b] rounded by Catmull-Rom. */
+/** Open curve through points [a, b]. */
+const smoothOpen = (pts, n = 24) => { const c = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0))); return Array.from({ length: n + 1 }, (_, i) => { const p = c.getPoint(i / n); return [p.x, p.y]; }); };
 const smoothLoop = (pts, n = 48) => { const c = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), true); return Array.from({ length: n }, (_, i) => { const p = c.getPoint(i / n); return [p.x, p.y]; }); };
 
 // ------------------------------------------------------------------ the blades
@@ -301,6 +303,35 @@ const MAKE = {
     grip(K, 'steel', [[0.0482, 0.0100, 0.0134, 0], [0.0494, 0.0110, 0.0145, 0], [0.0556, 0.0109, 0.0143, 0], [0.0576, 0.0094, 0.0124, 0]], { e: 2.6, step: 1, n: 40 });
     shard([0, 0, 0.0560], [0, -0.05, 1], 0.0088, 0.0240, 0.5); shard([0.0050, 0.0050, 0.0560], [0.42, 0.40, 0.80], 0.0036, 0.0110, 1.7); shard([-0.0040, -0.0062, 0.0560], [-0.30, -0.55, 0.78], 0.0034, 0.0100, 2.9);
     return K.done([Z0 - L, 0], -0.0640);
+  },
+  // 揚羽 — butterfly knife. Two channel handles, 13 cm, cut through like the cells of a wing; each turns on its own pin through the tang, so the 10 cm clip point folds away
+  // between them. Built in the open position; `sub` = what turns on what: blade on the held handle, the other handle on the blade, the latch on that one (melee-motion.js _fold)
+  balisong() {
+    const ZP = -0.0500, A = 0.0066, SL = 0.0021, WL = 0.00365, K = new Kit(), B = new Kit(), H = new Kit(), T = new Kit(), tip = [-0.1610, 0.0010];
+    const drop = (z, y, L, W, a) => Array.from({ length: 28 }, (_, i) => { const t = TAU * (i + 0.5) / 28, u = -(L / 2) * cos(t), v = W * 0.65 * sin(t) * sin(t / 2), c = cos(a), s = sin(a); return [z + u * c - v * s, y + u * s + v * c]; });
+    const back = smoothOpen([[-0.0500, 0.0131], [-0.0400, 0.0126], [-0.0200, 0.0120], [0.0020, 0.0122], [0.0240, 0.0129], [0.0440, 0.0136], [0.0590, 0.0145], [0.0680, 0.0148]], 26);
+    const nose = Array.from({ length: 13 }, (_, i) => { const a = PI * i / 12; return [ZP - 0.0064 * sin(a), A - 0.0062 * cos(a) + (a > PI / 2 ? 0.0003 * -cos(a) : 0)]; });      // round over the pin
+    const side = [...nose, ...back.slice(1), [0.0722, 0.0140], [0.0744, 0.0118], [0.0748, 0.0086], [0.0728, 0.0056], [0.0722, 0.0026], [0.0700, 0.0005]];
+    const cells = [[-0.0315, 0.0069, 0.0094, 0.0054], [-0.0166, 0.0066, 0.0108, 0.0058], [0.0000, 0.0067, 0.0122, 0.0062], [0.0182, 0.0070, 0.0134, 0.0067], [0.0376, 0.0074, 0.0142, 0.0072], [0.0560, 0.0079, 0.0110, 0.0068]].map(([z, y, l, w]) => drop(z, y, l, w, 0.36));
+    const handle = (Q, s) => {
+      const m = (P) => P.map(([z, y]) => [z, s * y]);
+      for (const x of [-1, 1]) Q.plate('ti', m(side), WL, x * (SL + WL / 2), 0.0007, 30, { holes: cells.map(m) });      // the two walls
+      Q.plate('ti', m([[ZP + 0.0100, 0.0007], [0.0690, 0.0007], [0.0690, 0.0033], [ZP + 0.0100, 0.0033]]), 2 * SL + 0.0004, 0, 0.0002);      // and the floor of the channel
+      for (const x of [-1, 1]) { Q.turn('washer', [[0, 0], [0.0052, 0], [0.0052, 0.0005], [0, 0.0005]], 'x', [x * SL - (x > 0 ? 0.0005 : 0), s * A, ZP], 24); }
+      Q.pin('screw', 0.0037, 0.0126, s * A, ZP, 0.0005); Q.pin('socket', 0.00155, 0.0141, s * A, ZP, 0.0001);      // pivot screw, its star socket
+      for (const x of [-1, 1]) for (let i = 0; i < 6; i++) { const a = TAU * i / 6; Q.turn('socket', [[0, 0], [0.00052, 0], [0.00052, 0.0002], [0, 0.0002]], 'x', [x > 0 ? 0.00688 : -0.00708, s * A + 0.00160 * sin(a), ZP + 0.00160 * cos(a)], 8); }
+      Q.pin('screw', 0.0017, 0.0122, s * 0.0040, 0.0668, 0.0003);
+    };
+    handle(K, 1); handle(H, -1);
+    const L = { spine: [[-0.0580, 0.0090], [-0.1120, 0.0094], ...qb([-0.1120, 0.0094], [-0.1420, 0.0074], tip, 16).slice(1)], edge: [[-0.0580, -0.0088], [-0.1240, -0.0094], ...qb([-0.1240, -0.0094], [-0.1490, -0.0088], tip, 16).slice(1)], h: 0.00155, taper: 0.30, grind: 0.60, hollow: 0.00010, band: 0.0011, lip: 0.00034, ricasso: 0.0095, plunge: 0.0036, swedge: [-0.1130, -0.1570, 0.40], n: 58 };
+    blade(B, L);
+    const ear = (s) => Array.from({ length: 14 }, (_, i) => { const a = lerp(0.50, 4.05, i / 13); return [ZP - 0.0054 * cos(a), s * (A + 0.0054 * sin(a))]; });
+    B.plate('flat', [[-0.0588, 0.0089], ...ear(1), [ZP + 0.0012, 0], ...ear(-1).reverse(), [-0.0588, -0.0087]], 0.0030, 0, 0.0002, 30);      // the tang and its two eyes
+    B.pin('screw', 0.0017, 0.0080, 0, ZP - 0.0080, 0.0003); B.pin('screw', 0.0015, 0.0074, 0, ZP + 0.0072, 0.0002);      // stop pins
+    // T latch on the tail of the loose handle
+    const tz = 0.0706, arm = [[tz - 0.0026, -A - 0.0010], [tz - 0.0010, -A - 0.0027], [tz + 0.0012, -A - 0.0026], [tz + 0.0040, -A - 0.0018], [tz + 0.0125, -A - 0.0016], [tz + 0.0140, -A - 0.0006], [tz + 0.0140, -A + 0.0006], [tz + 0.0125, -A + 0.0016], [tz + 0.0040, -A + 0.0018], [tz + 0.0012, -A + 0.0026], [tz - 0.0010, -A + 0.0027], [tz - 0.0026, -A + 0.0010]];
+    T.plate('fit', arm, 0.0034, 0, 0.0004); T.turn('fit', [[0, -0.0053], [0.0014, -0.0053], [0.0021, -0.0046], [0.0021, 0.0046], [0.0014, 0.0053], [0, 0.0053]], 'x', [0, -A, tz + 0.0134], 16); T.pin('screw', 0.0013, 0.0122, -A, tz, 0.0002);
+    const R = K.done(tip, -0.0700); R.sub = { blade: { parts: B.done().parts, at: [A, ZP] }, bite: { parts: H.done().parts, at: [-A, ZP] }, latch: { parts: T.done().parts, at: [-A, tz] } }; return R;
   },
 };
 const cache = new Map();

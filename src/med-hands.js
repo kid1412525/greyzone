@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { clamp, canvasTexture } from './utils.js';
 import { sample, seg, smooth } from './motion.js';
 import { newHold, handQ } from './arm-rig.js';
+import { HAND } from './hand-light.js';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, _s = [];
 const at = (T, t, H) => { sample(T, t, _s); H.p.set(_s[0], _s[1], _s[2]); H.q.set(_s[3], _s[4], _s[5], _s[6]).normalize(); return H; };
@@ -44,6 +45,7 @@ const CUP = { index: [-0.03, 0.46, 0.44, 0.26], middle: [0, 0.48, 0.48, 0.28], r
 // middle between the two pads in the hand's own space.
 const FULL = [0.57, 0.36, -0.02, 0.03, 0, 0.60, 0.78, 0.27], CORE = [0.55, 0.29, 0.04, 0, 0, 0.75, 0.75, 0.32], ROLL_C = new V3(-0.066, 0.031, -0.100);
 const ROLLF = { thumb: [0, 0, 0, 0, 0], index: [0.02, 0, 0, 0], middle: [0.03, 0.46, 0.52, 0.30], ring: [-0.05, 0.40, 0.46, 0.28], pinky: [-0.15, 0.36, 0.42, 0.26] };
+const PAT = { thumb: [0.02, 0.05, 0.02, 0.16, 0.12], index: [0.05, 0.30, 0.34, 0.18], middle: [0.01, 0.34, 0.36, 0.20], ring: [-0.04, 0.38, 0.38, 0.22], pinky: [-0.10, 0.44, 0.38, 0.22] }, PATF = JSON.parse(JSON.stringify(PAT));      // palm and fingers laid round the forearm
 const thinness = (W) => 1 - 0.42 * W.p * Math.min(1, W.n / 4);
 
 /** The head goes along: up as the tablets go down, a nod over the arm, a twitch as the needle goes in. [pitch, yaw, roll] added to the picture only. */
@@ -51,7 +53,7 @@ export function medCam(m, out) {
   out[0] = out[1] = out[2] = 0; if (!m || !m.dur) return out; const q = clock(m);
   if (m.kind === 'pain') { const a = seg(q, 0.60, 0.76) - seg(q, 0.84, 0.97); out[0] = 0.105 * a; out[2] = -0.012 * a; }
   else if (m.kind === 'stim') { const hit = q - 0.325, j = hit > 0 ? Math.exp(-hit * 34) * Math.sin(Math.min(hit * 60, Math.PI)) : 0; out[0] = -0.030 * (seg(q, 0.08, 0.28) - seg(q, 0.80, 0.96)) - 0.016 * j; out[2] = 0.012 * j; }
-  else if (m.kind !== 'face') { const a = seg(q, 0.05, 0.18) - seg(q, 0.88, 0.99); out[0] = -0.028 * a + 0.012 * (seg(q, 0.785, 0.83) - seg(q, 0.845, 0.875)); out[2] = 0.010 * a; }
+  else if (m.kind !== 'face') { const a = seg(q, 0.05, 0.18) - seg(q, 0.88, 0.99); out[0] = -0.028 * a + 0.014 * (seg(q, 0.742, 0.782) - seg(q, 0.795, 0.82)) - 0.012 * (seg(q, 0.83, 0.855) - seg(q, 0.90, 0.93)); out[2] = 0.010 * a; }
   else out[0] = 0.05 * (seg(q, 0.24, 0.36) - seg(q, 0.74, 0.90));
   return out;
 }
@@ -67,7 +69,7 @@ function forearm(L, z) {
 /** How the winding goes: { p: 0..1 wound, th: angle of the roll, n: turns } */
 const wind = { p: 0, th: 0, n: 1 };
 function winding(m, q) {
-  const T = m.dur * 0.62, n = Math.max(1, Math.min(7, Math.round(T * 1.6))), p = clamp((q - 0.17) / 0.61, 0, 1), e = p < 0.9 ? p : 0.9 + 0.1 * smooth((p - 0.9) / 0.1), th = -0.95 + (TAU * n + 0.55) * e;
+  const T = m.dur * 0.585, n = Math.max(1, Math.min(7, Math.round(T * 1.6))), p = clamp((q - 0.16) / 0.575, 0, 1), e = p < 0.9 ? p : 0.9 + 0.1 * smooth((p - 0.9) / 0.1), th = -0.95 + (TAU * n + 0.55) * e;
   wind.p = p; wind.n = n; wind.th = th + 0.28 * Math.sin(th + 0.4); return wind;      // slower where it can be seen, quick underneath
 }
 
@@ -88,12 +90,12 @@ export function medHands(med, L = null, s = null, bob = 0) {
     O.L.p.y -= 0.006 * (seg(q, 0.315, 0.345) - seg(q, 0.36, 0.46)); O.L.p.z -= 0.003 * hit * (1 - out);
     forearm(L, SPOT); _p.copy(_u).multiplyScalar(0.88).addScaledVector(_w, -0.38).addScaledVector(_v, -0.12).normalize();      // axis of the injector: from the skin up through the fist
     const kick = q > 0.350 && q < 0.42 ? Math.sin((q - 0.350) / 0.07 * Math.PI) * 0.0045 : 0;      // the spring goes off a moment after the thumb
-    let r = 0.036; if (P && L) { _a.copy(_p).transformDirection(_m.copy(L.bone.forearm.matrixWorld).invert()); r = P.rad(Math.atan2(_a.y, _a.x), SPOT); }      // the sleeve right there
+    let r = 0.036; if (P && L) { _a.copy(_p).transformDirection(_m.copy(L.bone.forearm.matrixWorld).invert()); r = P.rad(P.ang = Math.atan2(_a.y, _a.x), SPOT); }      // the sleeve right there
     _c.addScaledVector(_p, r + PEN.tip + 0.052 * (1 - on) * (1 - 0.35 * seg(q, 0.22, 0.28)) - 0.0165 * on + kick); clasp(_c, _p, _f.set(-0.62, 0.12, -0.75), O.R);
     const lo = at(K.low, 0, LO); O.R.p.lerp(lo.p, 1 - m); O.R.q.slerp(lo.q, 1 - m); O.rf = penFist(seg(q, 0.12, 0.24), seg(q, 0.335, 0.352) - seg(q, 0.72, 0.76)); O.squeeze = 1; return O;
   }
   // bandage: over the top, away, underneath and back, drifting toward the elbow; then pulled tight and pressed down
-  const W = winding(med, q), pull = seg(q, 0.785, 0.83) - seg(q, 0.845, 0.875), press = seg(q, 0.845, 0.875), m = seg(q, 0.03, 0.15) - seg(q, 0.91, 1);
+  const W = winding(med, q), pull = seg(q, 0.742, 0.782) - seg(q, 0.795, 0.82), press = seg(q, 0.795, 0.82), m = seg(q, 0.03, 0.15) - seg(q, 0.93, 1);
   O.L.p.addScaledVector(UP, 0.0035 * Math.sin(W.th) * (W.p > 0 && W.p < 1 ? 1 : 0) + 0.010 * pull);
   forearm(L, BAND.z0 + 0.5 * BAND.w + BAND.pitch * W.n * W.p);
   const r = 0.070 + 0.042 * pull - 0.016 * press, co = Math.cos(W.th), si = Math.sin(W.th);
@@ -102,7 +104,16 @@ export function medHands(med, L = null, s = null, bob = 0) {
   _a.copy(_p).multiplyScalar(-0.75).add(_u.set(-0.32, -0.42, 0.10)); handQ(_f.x, _f.y, _f.z, _a.x, _a.y, _a.z, false, O.R.q);
   O.R.p.copy(_c).sub(_a.copy(ROLL_C).applyQuaternion(O.R.q));
   const g = clamp((1 - thinness(W)) / 0.42, 0, 1); for (let i = 0; i < 8; i++) (i < 5 ? ROLLF.thumb : ROLLF.index)[i < 5 ? i : i - 4] = FULL[i] + (CORE[i] - FULL[i]) * g;
-  const lo = at(K.low, 0, LO); O.R.p.lerp(lo.p, 1 - m); O.R.q.slerp(lo.q, 1 - m); O.rf = ROLLF;
+  O.rf = ROLLF;
+  const flat = seg(q, 0.812, 0.848);      // the core is dropped, the palm comes down on the end and rubs it fast along the arm
+  if (flat > 0) {
+    forearm(L, BAND.z0 + 0.5 * BAND.w + BAND.pitch * W.n * 0.86 + 0.013 * Math.sin((q - 0.848) / 0.085 * TAU) * (seg(q, 0.848, 0.86) - seg(q, 0.918, 0.933)));
+    _p.copy(_u).multiplyScalar(0.94).addScaledVector(_w, -0.34).normalize(); _c.addScaledVector(_p, 0.049 + 0.055 * (1 - seg(q, 0.822, 0.850)) + 0.05 * seg(q, 0.925, 0.95));
+    _f.set(-0.50, 0.02, -0.86).addScaledVector(_p, 0.10); handQ(_f.x, _f.y, _f.z, -_p.x, -_p.y, -_p.z, false, LO.q); LO.p.copy(_c).sub(_a.set(-0.0185, 0.004, -0.070).applyQuaternion(LO.q));
+    O.R.p.lerp(LO.p, flat); O.R.q.slerp(LO.q, flat); for (const d in PAT) for (let i = 0; i < PAT[d].length; i++) PATF[d][i] = ROLLF[d][i] + (PAT[d][i] - ROLLF[d][i]) * flat; O.rf = PATF; O.squeeze = 0;
+    O.L.p.addScaledVector(_p, -0.007 * (seg(q, 0.835, 0.855) - seg(q, 0.915, 0.935)));
+  }
+  const lo = at(K.low, 0, LO); O.R.p.lerp(lo.p, 1 - m); O.R.q.slerp(lo.q, 1 - m);
   return O;
 }
 
@@ -148,7 +159,7 @@ function bandGeometry(L) {
   return g;
 }
 function build(L) {
-  const cloth = Object.assign(std('#d9d4c8', 0.97), gauze()), core = std('#a59d8b', 1), olive = std('#4b573f', 0.55), amber = std('#c47f22', 0.45), steel = std('#c3c7cb', 0.3, 0.8), white = std('#cbc8bf', 0.62), chalk = std('#a9a7a0', 0.9), brown = std('#a8561c', 0.3), dark = std('#23272a', 0.6);
+  const cloth = Object.assign(std('#d9d4c8', 0.97), gauze()), core = std('#a59d8b', 1), olive = std('#4b573f', 0.55), amber = std('#c47f22', 0.45), steel = std('#c3c7cb', 0.3, 0.8), white = std('#cbc8bf', 0.62), chalk = std('#d6d2c6', 0.62), brown = std('#a8561c', 0.3), dark = std('#23272a', 0.6);
   const roll = new THREE.Group(), rb = lathe([[0.003, -0.0205], [0.0175, -0.0205], [0.0182, -0.019], [0.0182, 0.019], [0.0175, 0.0205], [0.003, 0.0205]], cloth), rc = lathe([[0, -0.0212], [0.0042, -0.0212], [0.0042, 0.0212], [0, 0.0212]], core, 12); roll.add(rb, rc);
   const pen = new THREE.Group(); pen.add(lathe([[0, -0.066], [0.0085, -0.066], [0.0105, -0.060], [0.0126, -0.050], [0.0126, 0.046], [0.0118, 0.049], [0, 0.049]], olive), lathe([[0.0128, -0.030], [0.0131, -0.029], [0.0131, 0.018], [0.0128, 0.019]], white), lathe([[0, -0.078], [0.0009, -0.076], [0.0009, -0.066]], steel, 8), lathe([[0.0127, -0.050], [0.0134, -0.049], [0.0134, -0.046], [0.0127, -0.045]], dark), lathe([[0.0127, 0.036], [0.0132, 0.037], [0.0132, 0.044], [0.0127, 0.045]], dark));
   const button = lathe([[0, 0.049], [0.0094, 0.049], [0.0094, 0.0595], [0.0088, 0.0615], [0.0060, 0.0625], [0, 0.0620]], amber); pen.add(button);
@@ -156,24 +167,27 @@ function build(L) {
   dent.rotation.x = -Math.PI / 2; dent.position.y = -0.0600; dent.renderOrder = 3; pen.add(dent); pen.userData = { button, dent };
   const jar = new THREE.Group(); jar.add(lathe([[0, -0.036], [0.0180, -0.036], [0.0198, -0.033], [0.0198, 0.046], [0.0188, 0.051], [0.0140, 0.057], [0.0140, 0.068], [0.0120, 0.068], [0.0120, 0.054]], brown), lathe([[0.0200, -0.026], [0.0201, -0.025], [0.0201, 0.040], [0.0200, 0.041]], white));
   const spray = new THREE.Group(); spray.add(lathe([[0, -0.036], [0.0165, -0.036], [0.0180, -0.033], [0.0180, 0.034], [0.0150, 0.042], [0.0135, 0.045]], white), lathe([[0.0135, 0.045], [0.0135, 0.052], [0.0070, 0.057], [0.0045, 0.080], [0, 0.082]], dark));
-  const pills = new THREE.Group(); for (const [x, z] of [[0.004, -0.006], [-0.006, 0.004]]) { const o = new THREE.Mesh(new THREE.CapsuleGeometry(0.0033, 0.006, 4, 10), chalk); o.position.set(0, x, z); o.rotation.x = x * 200; pills.add(o); }
+  const pills = new THREE.Group(); for (const [x, z] of [[0.005, -0.008], [-0.007, 0.003], [0.004, 0.012]]) { const o = new THREE.Mesh(new THREE.CapsuleGeometry(0.0041, 0.0072, 5, 12), chalk); o.position.set(0, x, z); o.rotation.x = x * 200; pills.add(o); }
   const band = new THREE.Mesh(bandGeometry(L), cloth), tail = new THREE.Mesh(new THREE.BufferGeometry(), cloth);      // tail: the stretch between arm and roll, seen from both sides
   const g = tail.geometry, n = 5, I = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3));
   { const uv = []; for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) uv.push(i * 0.35, 0.02, i * 0.35, 0.98); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
   for (let i = 0; i < n - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); const b = n * 2 + a; I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } g.setIndex(I);
-  P = { roll, pen, jar, spray, pills, band, tail, s: null, s0: 0, t: 0, rad: band.geometry.userData.rad, all: [roll, pen, jar, spray, pills, band, tail] };
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 8, 4), std('#e4dfd2', 0.55)); strip.material.side = THREE.DoubleSide;
+  P = { roll, pen, jar, spray, pills, band, tail, strip, s: null, s0: 0, t: 0, rad: band.geometry.userData.rad, all: [roll, pen, jar, spray, pills, band, tail, strip] };
   for (const o of P.all) { o.visible = false; o.traverse((m) => { m.frustumCulled = false; }); }
 }
 const put = (o, to, p, y = 1) => { if (o.parent !== to) to.add(o); o.visible = true; o.position.set(p.x, 0, p.z); o.scale.y = y; };
 
 /** Show what is in the hands. Call after both arms are solved. k < 0.3 or no med = everything put away. */
 export function medProps(med, R, L, k = 1) {
-  if (!med || k < 0.3) { if (P) { for (const o of P.all) o.visible = false; P.s = null; } return; }
+  HAND.dent.value.w = 0; if (!med || k < 0.3) { if (P) { for (const o of P.all) o.visible = false; P.s = null; } return; }
   if (!P) build(L);
   if (med.t < P.t - 0.05) P.s = null; P.t = med.t;
   for (const o of P.all) o.visible = false;
   const q = clock(med);
-  if (med.kind === 'stim') { put(P.pen, R.hand, PEN); P.pen.position.y = PEN.up; const u = P.pen.userData, on = seg(q, 0.315, 0.345) - seg(q, 0.74, 0.79); u.button.position.y = -0.0062 * (seg(q, 0.335, 0.352) - seg(q, 0.72, 0.78) * 0.3); u.dent.material.opacity = 0.62 * on; u.dent.visible = on > 0.01; return; }
+  if (med.kind === 'stim') { put(P.pen, R.hand, PEN); P.pen.position.y = PEN.up; const u = P.pen.userData, on = seg(q, 0.315, 0.345) - seg(q, 0.74, 0.79); u.button.position.y = -0.0062 * (seg(q, 0.335, 0.352) - seg(q, 0.72, 0.78) * 0.3); u.dent.material.opacity = 0.62 * on; u.dent.visible = on > 0.01;
+    if (on > 0.01 && P.ang != null) { const S = L.sleeve, r = P.rad(P.ang, SPOT); _m.multiplyMatrices(S.skeleton.boneInverses[S.skeleton.bones.indexOf(L.bone.forearm)], S.bindMatrix).invert(); _p.set(Math.cos(P.ang) * r, Math.sin(P.ang) * r, SPOT).applyMatrix4(_m); HAND.dent.value.set(_p.x, _p.y, _p.z, 0.0105 * on); }      // the cloth goes in with it
+    return; }
   if (med.kind === 'face') { put(P.spray, R.hand, PEN); return; }
   if (med.kind === 'pain') {
     if (q < 0.62) put(P.jar, R.hand, PEN);
@@ -185,7 +199,7 @@ export function medProps(med, R, L, k = 1) {
   }
   const W = winding(med, q); if (q < 0.10) { P.s = null; }
   const fb = L.bone.forearm; for (const o of [P.band, P.tail]) if (o.parent !== fb) fb.add(o);
-  if (q < 0.875) {      // the roll sits between thumb and finger, getting thinner
+  if (q < 0.835) {      // the roll sits between thumb and finger, getting thinner
     if (P.roll.parent !== R.hand) R.hand.add(P.roll); P.roll.visible = true; R.updateWorldMatrix(true, true);
     const a = R.bone.thumb3.localToWorld(_a.set(0, -0.009, -0.016)), b = R.bone.index3.localToWorld(_p.set(0, -0.009, -0.014)); R.hand.worldToLocal(a.add(b).multiplyScalar(0.5)); P.roll.position.copy(a);
     const thin = thinness(W); P.roll.scale.set(thin, 1, thin);
@@ -196,11 +210,12 @@ export function medProps(med, R, L, k = 1) {
   const c = fb.worldToLocal(R.hand.localToWorld(_c.copy(P.roll.position))), rr = Math.hypot(c.x, c.y), ph = Math.atan2(c.y, c.x), G = P.band.geometry.userData, zs = (s) => BAND.z0 + BAND.w / 2 + BAND.pitch * s / TAU;
   const lay = Math.acos(clamp(P.rad(ph, c.z) / Math.max(rr, 0.05), 0, 0.98)), raw = -ph - lay;
   if (P.s == null) { P.s0 = P.s = ((raw % TAU) + TAU) % TAU; }
-  else if (q < 0.845) { let d = (raw - P.s) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; P.s = Math.max(P.s, P.s + d); }
+  else if (q < 0.80) { let d = (raw - P.s) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; P.s = Math.max(P.s, P.s + d); }
   const i0 = Math.floor(P.s0 / TAU * BAND.seg), i1 = Math.min(G.n, Math.max(i0 + 1, Math.ceil(P.s / TAU * BAND.seg)));
   P.band.visible = true; P.band.geometry.setDrawRange(i0 * G.per, (i1 - i0) * G.per);
-  if (q < 0.86) {
-    P.tail.visible = true; const B = P.band.geometry.attributes.position, T = P.tail.geometry.attributes.position, N = P.tail.geometry.attributes.normal, e = i1 * G.row, r2 = 0.0165 * P.roll.scale.x, sag = 0.004 * (1 - seg(q, 0.78, 0.82));
+  if (q > 0.835) tape(zs);
+  if (q < 0.825) {
+    P.tail.visible = true; const B = P.band.geometry.attributes.position, T = P.tail.geometry.attributes.position, N = P.tail.geometry.attributes.normal, e = i1 * G.row, r2 = 0.0165 * P.roll.scale.x, sag = 0.004 * (1 - seg(q, 0.74, 0.78));
     _f.fromBufferAttribute(B, e + 2); _w.set(_f.x, _f.y, 0).normalize();      // the band is tangent to the arm where it leaves it: that radius is its outer side. It runs to the outer side of the roll, over the tip of the index finger
     _v.copy(c).addScaledVector(_w, r2 * 0.9).sub(_f); fb.worldToLocal(R.bone.index3.localToWorld(_a.set(0, 0, -0.018))).sub(_f);      // where that finger is along the band, and how far it stands out of it
     const fi = clamp(_a.dot(_v) / _v.lengthSq(), 0, 1), out = clamp(_a.addScaledVector(_v, -fi).dot(_w) + 0.0120, 0, 0.024);
@@ -209,3 +224,9 @@ export function medProps(med, R, L, k = 1) {
   }
 }
 const _m = new THREE.Matrix4();
+/** The strip of tape that holds the end of the bandage: laid over the last edge, following the arm. */
+function tape(zs) {
+  const o = P.strip, a = o.geometry.attributes.position, uv = o.geometry.attributes.uv, s = P.s, z0 = zs(s); if (o.parent !== P.band.parent) P.band.parent.add(o); o.visible = true; if (o.userData.s === s) return; o.userData.s = s;
+  for (let i = 0; i < a.count; i++) { const u = uv.getX(i) - 0.5, v = uv.getY(i) - 0.5, ph = -(s + 0.10) - u * 0.86, z = z0 + v * 0.019 + u * 0.004, r = P.rad(ph, z) + 0.0014 + 0.0010 * Math.min(5, s / TAU + 1) + 0.0022; a.setXYZ(i, r * Math.cos(ph), r * Math.sin(ph), z); }
+  a.needsUpdate = true; o.geometry.computeVertexNormals();
+}

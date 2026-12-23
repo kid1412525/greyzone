@@ -75,18 +75,22 @@ const BLAST_SPLIT = [['thorax', 0.2], ['stomach', 0.2], ['legL', 0.18], ['legR',
 // down (off hand pulls the pin on the way past). Throwing: 0..1 of the throw, the hand opens at 0.2.
 let TRK = null;
 const _tq = new THREE.Quaternion(), _tp = new THREE.Vector3();
-function throwTracks() {
+export function throwTracks() {
   if (TRK) return TRK;
   const pin = [[0, -0.10, -0.42, -0.30, 0.6, 0.5, -0.6, 0.5, 0.1, -0.9], [0.09, 0.105, -0.100, -0.430, 0.90, 0.25, -0.35, 0.30, -0.20, 0.93], [0.15, 0.100, -0.100, -0.430, 0.90, 0.25, -0.35, 0.30, -0.20, 0.93], [0.25, -0.070, -0.150, -0.370, 0.80, 0.35, -0.45, 0.50, -0.20, 0.80], [0.48, -0.220, -0.560, -0.260, 0.5, 0.3, -0.8, 0.8, -0.4, 0.2]];
-  const over = [0.215, 0.010, -0.350, 0.12, 0.88, 0.45, -0.35, 0.45, -0.82], und = [0.185, -0.192, -0.440, -0.10, -0.22, -0.97, -0.34, 0.92, -0.18], kn = [0.205, -0.010, -0.360, 0.05, 0.80, 0.60, -0.50, 0.40, -0.75];
+  const over = [0.210, -0.015, -0.375, 0.02, 0.98, -0.06, -0.52, 0.05, -0.85], und = [0.185, -0.192, -0.440, -0.10, -0.22, -0.97, -0.34, 0.92, -0.18], kn = [0.205, -0.010, -0.360, 0.05, 0.80, 0.60, -0.50, 0.40, -0.75];
   const R = (k) => compile(k, 'r');
   return (TRK = {
     away: compile([[0, -0.25, -0.70, -0.25, 0.3, 0.2, -0.9, 0.85, -0.45, 0.1], [1, -0.25, -0.70, -0.25, 0.3, 0.2, -0.9, 0.85, -0.45, 0.1]], 'l'),
     over: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.160, -0.130, -0.430, -0.15, 0.80, -0.58, -0.75, 0.05, -0.65], [0.17, 0.165, -0.115, -0.425, -0.12, 0.84, -0.52, -0.72, 0.08, -0.68], [0.36, ...over], [9, ...over]]), l: compile(pin, 'l') },
     under: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.13, 0.160, -0.150, -0.430, -0.15, 0.70, -0.68, -0.75, 0.15, -0.55], [0.18, 0.165, -0.150, -0.425, -0.14, 0.60, -0.75, -0.72, 0.25, -0.55], [0.36, ...und], [9, ...und]]), l: compile(pin, 'l') },
     knife: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.190, -0.110, -0.420, -0.05, 0.75, -0.65, -0.90, 0.05, -0.40], [0.24, ...kn], [9, ...kn]]) },
-    overGo: { r: R([[0, ...over], [0.08, 0.205, 0.045, -0.440, 0.08, 0.95, 0.20, -0.25, 0.20, -0.95], [0.20, 0.115, 0.050, -0.660, -0.05, 0.62, -0.78, -0.12, -0.75, -0.62], [0.33, 0.005, -0.075, -0.680, -0.28, -0.35, -0.90, 0.10, -0.92, 0.35], [0.52, -0.120, -0.330, -0.520, -0.45, -0.80, -0.40, 0.45, -0.60, 0.65], [0.78, -0.100, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75], [1, -0.100, -0.660, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
-    underGo: { r: R([[0, ...und], [0.20, 0.090, -0.130, -0.650, -0.05, 0.25, -0.97, -0.10, 0.96, 0.25], [0.28, 0.076, -0.070, -0.660, -0.10, 0.30, -0.95, -0.62, 0.72, 0.30], [0.40, 0.084, -0.110, -0.600, -0.12, 0.02, -0.99, -0.98, 0.14, 0.12], [0.58, 0.130, -0.340, -0.480, -0.05, -0.20, -0.98, -0.99, 0.05, 0.05], [0.78, 0.200, -0.620, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10], [1, 0.200, -0.640, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10]]) },
+    // over the shoulder: the hand is still turning over when the fingers open, then points along the throw, below the line the thing flies
+    overGo: { r: R([[0, ...over], [0.08, 0.198, 0.035, -0.460, 0.03, 0.95, -0.12, -0.36, 0.08, -0.93], [0.15, 0.163, 0.050, -0.585, 0.00, 0.84, -0.54, -0.20, -0.42, -0.88], [0.20, 0.130, 0.010, -0.660, -0.04, 0.50, -0.86, -0.12, -0.84, -0.52],
+      [0.26, 0.100, -0.060, -0.690, -0.10, 0.12, -0.99, -0.06, -0.99, -0.10], [0.36, 0.035, -0.165, -0.660, -0.24, -0.12, -0.96, 0.06, -0.97, 0.14], [0.54, -0.095, -0.355, -0.535, -0.44, -0.44, -0.78, 0.38, -0.86, 0.32], [0.78, -0.100, -0.640, -0.380, -0.38, -0.70, -0.55, 0.45, -0.60, 0.60], [1, -0.100, -0.660, -0.380, -0.38, -0.70, -0.55, 0.45, -0.60, 0.60]]) },
+    // from below: the palm stays up under the can, which leaves over the finger ends; the arm swings on low and forward
+    underGo: { r: R([[0, ...und], [0.12, 0.120, -0.205, -0.560, -0.06, 0.00, -1.00, -0.14, 0.98, 0.02], [0.20, 0.094, -0.178, -0.655, -0.05, 0.16, -0.98, -0.12, 0.97, 0.18], [0.29, 0.086, -0.196, -0.690, -0.08, 0.04, -0.99, -0.26, 0.96, 0.06],
+      [0.42, 0.092, -0.228, -0.655, -0.12, -0.10, -0.98, -0.56, 0.82, -0.02], [0.60, 0.130, -0.370, -0.500, -0.05, -0.20, -0.98, -0.95, 0.30, 0.00], [0.80, 0.200, -0.620, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10], [1, 0.200, -0.640, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10]]) },
     knifeGo: { r: R([[0, ...kn], [0.20, 0.085, 0.015, -0.650, 0, 0.35, -0.94, -0.30, -0.90, -0.33], [0.40, -0.010, -0.080, -0.680, -0.15, -0.30, -0.95, -0.20, -0.93, 0.32], [0.68, -0.100, -0.330, -0.500, -0.40, -0.75, -0.50, 0.30, -0.65, 0.70], [1, -0.080, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
   });
 }
@@ -223,9 +227,18 @@ export class Throwables {
     const st = this.launchState(F.kind, A.under), p = this.spawn(F.id, st.pos, st.vel, g.player, isFinite(F.fuse) ? Math.max(0.02, F.fuse - A.t) : F.fuse);
     if (!this.armR || !this.arm.visible || !g.camera) return;
     const cam = g.camera, o = this.armItem.position.clone(); o.z *= Math.tan(26 * Math.PI / 180) / Math.tan(cam.fov * Math.PI / 360);      // the hands are drawn with a 52° lens: same place, same size through this one
-    p.from = o.applyQuaternion(cam.quaternion).add(cam.position).sub(p.pos); p.join = 0;
+    p.from = o.applyQuaternion(cam.quaternion).add(cam.position).sub(p.pos); p.join = 0; p.joinT = A.under ? 0.28 : 0.20;
     if (F.kind !== 'knife') p.mesh.quaternion.copy(cam.quaternion).multiply(this.armItem.quaternion);
-    p.mesh.position.copy(p.pos).add(p.from); p.mesh.scale.setScalar(1);
+    p.mesh.position.copy(p.pos).add(p.from); p.mesh.scale.setScalar(1); p.near = 0;
+  }
+
+  /** The first moments of the flight are drawn together with the hands (same lens, same depth), so that the open hand can neither
+      cover nor cut what is just leaving it. Same place and same size on the screen as the real one, which takes over further out. */
+  drawNear(p, dt) {
+    const cam = this.game.camera, o = this.armItem; p.near += dt;
+    if (p.near > 0.13 || !this.arm.visible || !o || p.stuck || p.rest) { p.near = null; p.mesh.visible = true; if (o) o.visible = false; return; }
+    _tq.copy(cam.quaternion).invert(); o.position.copy(p.mesh.position).sub(cam.position).applyQuaternion(_tq); o.position.z *= Math.tan(cam.fov * Math.PI / 360) / Math.tan(26 * Math.PI / 180);
+    o.quaternion.copy(p.mesh.quaternion).premultiply(_tq); o.scale.copy(p.mesh.scale); o.visible = true; p.mesh.visible = false;
   }
 
   /** Launch any throwable into the world (also used by bots and tests). fuse = seconds left (frag/flash). */
@@ -771,11 +784,12 @@ export class Throwables {
     const shut = this.armGrip.f || (knife ? 'pinch' : 'ball'); R.begin(h, shut).mix(null, 0, H || t < OPEN - 0.05 ? shut : t < (under ? 0.27 : 0.34) ? 'open' : 'relaxed', 1).end(dt, { rate: out && t < 0.34 ? 60 : 30 });      // the fingers fly open, then fall half shut: the arm has nothing more to say
     L.begin(l, 'pinch').end(dt, { rate: 30 });
     L.visible = !!clip.l && l.p.y > -0.6;
-    this.armItem.visible = !out;
+    this.armItem.visible = !out; this.armItem.scale.setScalar(1);
     const pin = this.armItem.getObjectByName('pin'); if (pin) pin.visible = !!H && H.t < 0.16;      // the off hand has it
     // the thing sits in the hand: undo the hold
     _tq.copy(this.armGrip.q).invert(); _tp.copy(this.armGrip.p).negate().applyQuaternion(_tq);
     this.armItem.quaternion.copy(h.q).multiply(_tq); this.armItem.position.copy(_tp).applyQuaternion(h.q).add(h.p);
+    if (A && !knife && t > OPEN - 0.10) { const k = clamp((t - OPEN + 0.10) / 0.10, 0, 1) ** 2; this.armItem.position.add(_tp.set(-0.016 * k, 0, -0.058 * k).applyQuaternion(h.q)); }      // it rolls out over the finger ends as the hand opens
     R.solve(this.arm, { swivel: true, dt }); L.solve(this.arm, { swivel: true, dt });
   }
 
@@ -903,9 +917,10 @@ export class Throwables {
       } else if (!p.laid) { p.laid = true; if (p.kind !== 'frag') { p.mesh.rotation.set(Math.PI / 2, rand(0, 6.28), 0, 'YXZ'); } }
       if (!p.stuck) { p.mesh.position.copy(p.pos); if (p.ground && this.game.world?.skin) { const y0 = p.pos.y - RAD; p.mesh.position.y += this.game.world.skin(p.pos.x, p.pos.z, y0) - y0; } }
       if (p.from) {
-        p.join += dt / 0.13; if (p.join >= 1 || p.stuck || p.rest) p.from = null; else p.mesh.position.addScaledVector(p.from, (1 - p.join) ** 2);
+        p.join += dt / (p.joinT || 0.13); if (p.join >= 1 || p.stuck || p.rest) p.from = null; else p.mesh.position.addScaledVector(p.from, (1 - p.join) ** 2);
         if (p.kind !== 'knife') p.mesh.scale.setScalar(p.from ? 1 + 0.15 * p.join : 1.15);
       }
+      if (p.near != null) this.drawNear(p, dt);
       if (p.kind === 'knife') {
         if (p.rest) {
           // becomes a pickup
