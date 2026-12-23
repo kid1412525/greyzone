@@ -73,7 +73,7 @@ export function addLockedRoom(world, def) {
   const y0 = def.y0 ?? 0, h = def.h ?? 3.2, t = def.t ?? 0.25, mat = def.mat || 'concrete';
   const door = { w: 1.2, h: 2.2, kind: 'hinged', color: '#5a6068', ...def.door };
   const side = SIDES[door.side];
-  const walls = def.walls || 'nsew';
+  const walls = def.walls ?? 'nsew';   // '' = the map builds its own
   const keyDef = ITEMS[def.key] || {};
   const card = !!keyDef.card;
   const op = { at: door.at, w: door.w, y0: 0, y1: door.h };

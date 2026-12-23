@@ -630,7 +630,7 @@ export class Bot {
     }
     this.vel.x = damp(this.vel.x, tvx, 8, dt);
     this.vel.z = damp(this.vel.z, tvz, 8, dt);
-    this.vel.y -= 13 * dt;
+    this.vel.y -= (g.world.gravityAt?.(this.pos) ?? 13) * dt;   // maps with low gravity (宇宙基地)
     const res = g.phys.moveCharacter(this.pos, this.vel, dt, this.radius, 1.75 - this.crouch * 0.5);
     if (res.grounded) this.vel.y = 0;
     this.crouch = damp(this.crouch, this.wantCrouch && (this.state === 'combat' || this.state === 'cover' || this.state === 'raid') ? 1 : 0, 6, dt);
@@ -690,7 +690,7 @@ export class Bot {
     m.arms.rotation.x = damp(m.arms.rotation.x, 1.2, 4, dt);
     m.root.position.y = this.pos.y + 0.12 * e;
     // settle on ground
-    this.vel.y -= 13 * dt;
+    this.vel.y -= (this.mgr.game.world.gravityAt?.(this.pos) ?? 13) * dt;
     this.mgr.game.phys.moveCharacter(this.pos, this.vel, dt, 0.2, 0.5);
   }
 

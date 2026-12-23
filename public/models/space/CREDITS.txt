@@ -1,0 +1,85 @@
+GREYZONE - 宇宙基地「灰ノ海」: 3D model sources
+
+Poly Haven models (CC0 1.0, https://polyhaven.com/license), reduced and merged into models.bin / props_* / plants_* by tools/space/models.py:
+  "Metal Office Desk" (metal_office_desk) by Ulan Cabanilla - https://polyhaven.com/a/metal_office_desk
+  "Metal Stool 02" (metal_stool_02) by Ulan Cabanilla - https://polyhaven.com/a/metal_stool_02
+  "Bar Chair Round 01" (bar_chair_round_01) by Dairon Sanchez - https://polyhaven.com/a/bar_chair_round_01
+  "Steel Frame Shelves 02" (steel_frame_shelves_02) by James Ray Cock - https://polyhaven.com/a/steel_frame_shelves_02
+  "Steel Frame Shelves 03" (steel_frame_shelves_03) by Ulan Cabanilla - https://polyhaven.com/a/steel_frame_shelves_03
+  "Worn Metal Rack" (worn_metal_rack) by Luca B - https://polyhaven.com/a/worn_metal_rack
+  "Wheelchair 01" (wheelchair_01) by Garreth Dean - https://polyhaven.com/a/wheelchair_01
+  "Throw Pillows 01" (throw_pillows_01) by Serhii Khromov - https://polyhaven.com/a/throw_pillows_01
+  "Metal Tool Chest" (metal_tool_chest) by Yann Kervran, John Hutcheson - https://polyhaven.com/a/metal_tool_chest
+  "Tool Cart" (tool_cart) by Savva Zakharov - https://polyhaven.com/a/tool_cart
+  "Metal Toolbox" (metal_toolbox) by Mateusz Sadek - https://polyhaven.com/a/metal_toolbox
+  "Drill Press 01" (drill_press_01) by Viktor - https://polyhaven.com/a/drill_press_01
+  "Bench Vice 01" (bench_vice_01) by Yann Kervran, Antanas Kep - https://polyhaven.com/a/bench_vice_01
+  "Portable Welding Cart" (portable_welding_cart) by Georgii Gorbunov - https://polyhaven.com/a/portable_welding_cart
+  "Hand Truck" (hand_truck) by Mutanzom3D - https://polyhaven.com/a/hand_truck
+  "Industrial Storage Cart" (industrial_storage_cart) by Jule Bielitz - https://polyhaven.com/a/industrial_storage_cart
+  "Combination Wrench" (combination_wrench) by BKS - https://polyhaven.com/a/combination_wrench
+  "Adjustable Wrench" (adjustable_wrench) by Mateusz Sadek - https://polyhaven.com/a/adjustable_wrench
+  "Screwdriver" (screwdriver) by PierreB3D - https://polyhaven.com/a/screwdriver
+  "Retro Multimeter" (retro_multimeter) by elli moeller - https://polyhaven.com/a/retro_multimeter
+  "Circuit Board" (circuit_board) by Benny Weimer - https://polyhaven.com/a/circuit_board
+  "Plastic Crate 01" (plastic_crate_01) by PierreB3D - https://polyhaven.com/a/plastic_crate_01
+  "Plastic Crate 02" (plastic_crate_02) by Fabi_G - https://polyhaven.com/a/plastic_crate_02
+  "Plastic Crate 03" (plastic_crate_03) by Pacific Penguin - https://polyhaven.com/a/plastic_crate_03
+  "Industrial Plastic Container" (industrial_pastic_container) by Galo Benivegna - https://polyhaven.com/a/industrial_pastic_container
+  "Plastic Container" (plastic_container) by PierreB3D - https://polyhaven.com/a/plastic_container
+  "Cardboard Box 01" (cardboard_box_01) by Rahul Chaudhary - https://polyhaven.com/a/cardboard_box_01
+  "Medical Box" (medical_box) by Ulan Cabanilla - https://polyhaven.com/a/medical_box
+  "Long Life Food" (long_life_food) by Mia Pecina Zorko - https://polyhaven.com/a/long_life_food
+  "Propane Tank" (propane_tank) by Slinc - https://polyhaven.com/a/propane_tank
+  "Small Lpg Tank" (small_lpg_tank) by Ulan Cabanilla - https://polyhaven.com/a/small_lpg_tank
+  "Metal Jerrycan" (metal_jerrycan) by Sean Buckley - https://polyhaven.com/a/metal_jerrycan
+  "Barrel 03" (barrel_03) by Serhii Khromov - https://polyhaven.com/a/barrel_03
+  "Metal Trash Can" (metal_trash_can) by GurJas Studios - https://polyhaven.com/a/metal_trash_can
+  "Trashbag" (trashbag) by Benny Weimer - https://polyhaven.com/a/trashbag
+  "Power Box 01" (power_box_01) by Rico Cilliers, Yann Kervran - https://polyhaven.com/a/power_box_01
+  "Utility Box 01" (utility_box_01) by James Ray Cock - https://polyhaven.com/a/utility_box_01
+  "Utility Box 02" (utility_box_02) by James Ray Cock - https://polyhaven.com/a/utility_box_02
+  "Security Camera 01" (security_camera_01) by Alexander Otterbeck, Yann Kervran - https://polyhaven.com/a/security_camera_01
+  "Portable Searchlight" (portable_searchlight) by Elijah Cragg - https://polyhaven.com/a/portable_searchlight
+  "Fire Alarm" (fire_alarm) by Slinc - https://polyhaven.com/a/fire_alarm
+  "Classic Laptop" (classic_laptop) by Arrangemonk - https://polyhaven.com/a/classic_laptop
+  "Clipboard" (clipboard) by ProgrammerOnCoffee - https://polyhaven.com/a/clipboard
+  "Binder Notebook" (binder_notebook) by DaDrood - https://polyhaven.com/a/binder_notebook
+  "Office Notepads" (office_notepads) by Ulan Cabanilla - https://polyhaven.com/a/office_notepads
+  "Gamepad" (gamepad) by Josh Dean - https://polyhaven.com/a/gamepad
+  "Dartboard" (dartboard) by Satyaki Mandal - https://polyhaven.com/a/dartboard
+  "Vintage Microwave" (vintage_microwave) by Adam Nekola - https://polyhaven.com/a/vintage_microwave
+  "Industrial Microscope" (industrial_microscope) by Lukas Walzer - https://polyhaven.com/a/industrial_microscope
+  "Chemistry Set" (chemistry_set) by Jiří Ptáček - https://polyhaven.com/a/chemistry_set
+  "Seedling Tray 01" (seeding_tray_01) by Satyaki Mandal - https://polyhaven.com/a/seeding_tray_01
+  "Watering Can Metal 01" (watering_can_metal_01) by Charles Nderitu - https://polyhaven.com/a/watering_can_metal_01
+  "Compost Bag 02" (compost_bag_02) by Satyaki Mandal - https://polyhaven.com/a/compost_bag_02
+  "Fern 02" (fern_02) by Rob Tuytel, Rico Cilliers - https://polyhaven.com/a/fern_02
+  "Calathea Orbifolia 01" (calathea_orbifolia_01) by Rob Tuytel, Rico Cilliers - https://polyhaven.com/a/calathea_orbifolia_01
+  "Anthurium Botany 01" (anthurium_botany_01) by Rob Tuytel, Rico Cilliers - https://polyhaven.com/a/anthurium_botany_01
+  "Pachira Aquatica 01" (pachira_aquatica_01) by Rob Tuytel, Rico Cilliers - https://polyhaven.com/a/pachira_aquatica_01
+  "Crystalline Iceplant" (crystalline_iceplant) by James Ray Cock, Jenelle van Heerden - https://polyhaven.com/a/crystalline_iceplant
+  "Nettle Plant" (nettle_plant) by Rob Tuytel, Rico Cilliers - https://polyhaven.com/a/nettle_plant
+  "Periwinkle Plant" (periwinkle_plant) by Amal Kumar - https://polyhaven.com/a/periwinkle_plant
+  "Shrub 03" (shrub_03) by Rico Cilliers - https://polyhaven.com/a/shrub_03
+  "Shrub Sorrel 01" (shrub_sorrel_01) by Rico Cilliers - https://polyhaven.com/a/shrub_sorrel_01
+  "Potted Plant 04" (potted_plant_04) by James Ray Cock - https://polyhaven.com/a/potted_plant_04
+  "Quiver Tree 02" (quiver_tree_02) by Dario Barresi, Rico Cilliers - https://polyhaven.com/a/quiver_tree_02
+
+rocks.glb: moon rocks, re-meshed by tools/space/rocks.py
+  "Moon Rock 01" (moon_rock_01) by Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi - https://polyhaven.com/a/moon_rock_01
+  "Moon Rock 02" (moon_rock_02) by Rico Cilliers, Greg Zaal, Jenelle van Heerden - https://polyhaven.com/a/moon_rock_02
+  "Moon Rock 03" (moon_rock_03) by Greg Zaal, Rico Cilliers, Jenelle van Heerden - https://polyhaven.com/a/moon_rock_03
+  "Moon Rock 04" (moon_rock_04) by Greg Zaal, Rico Cilliers, Jenelle van Heerden - https://polyhaven.com/a/moon_rock_04
+  "Moon Rock 06" (moon_rock_06) by Greg Zaal, Jenelle van Heerden, Rico Cilliers - https://polyhaven.com/a/moon_rock_06
+
+NASA 3D Resources (public domain, "free and without copyright", https://github.com/nasa/NASA-3D-Resources), insignia removed, colours and shading baked:
+  Space Exploration Vehicle (NASA)
+  Z2 Spacesuit (NASA)
+  Mark III Spacesuit (NASA)
+  Deep Space Network 34-meter (NASA)
+  InSight Cruise Lander (panels deployed) (NASA)
+  Robonaut 2 (NASA)
+  Space Shuttle Remote Manipulator System (Canadarm) (NASA)
+
+NASA does not endorse this game.

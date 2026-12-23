@@ -153,6 +153,20 @@ function chuteModel() {
   return G;
 }
 
+/** 宇宙基地: no air, so no parachute — an orbital tug overhead and a rocket sled that lowers the crate and flies off (sky crane). */
+const lunar = (g) => g.world?.mapId === 'space';
+function skyCrane() {
+  const m = mats(), G = new THREE.Group(), body = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: '#d4d8da', roughness: 0.5, metalness: 0.1 }), gold = new THREE.MeshStandardMaterial({ color: '#c8902e', roughness: 0.3, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ color: '#26292c', roughness: 0.6, metalness: 0.4 });
+  const add = (geo, mt, x, y, z, rx = 0, rz = 0) => { const me = new THREE.Mesh(geo, mt); me.position.set(x, y, z); me.rotation.set(rx, 0, rz); me.castShadow = true; body.add(me); return me; };
+  add(new THREE.CylinderGeometry(1.25, 1.25, 0.34, 8), white, 0, 0, 0); add(new THREE.CylinderGeometry(0.7, 0.9, 0.4, 8), gold, 0, 0.36, 0); add(new THREE.BoxGeometry(0.5, 0.3, 0.5), dark, 0, 0.7, 0); G.userData.flames = [];
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a); add(new THREE.SphereGeometry(0.34, 14, 10), gold, c * 0.95, 0.3, s * 0.95); add(new THREE.CylinderGeometry(0.11, 0.24, 0.42, 12), dark, c * 1.45, -0.28, s * 1.45, s * 0.35, -c * 0.35); add(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), dark, c * 1.2, 0, s * 1.2, 0, Math.PI / 2); const f = new THREE.Mesh(new THREE.ConeGeometry(0.2, 2.6, 10, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.8), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); f.position.set(c * 1.45 + c * 0.55, -1.75, s * 1.45 + s * 0.55); f.rotation.set(Math.PI + s * 0.35, 0, c * 0.35); body.add(f); G.userData.flames.push(f); }
+  body.position.y = 6.2; G.add(body); const pts = []; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(a * 0.7, 6.1, b * 0.7, a * 0.6, 1.05, b * 0.6); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); G.userData.lines = new THREE.LineSegments(lg, m.line); G.add(G.userData.lines); G.userData.canopy = body; G.userData.sky = true; return G;
+}
+function tugModel() {
+  const G = new THREE.Group(), w = new THREE.MeshStandardMaterial({ color: '#e4e7e8', roughness: 0.5, metalness: 0.2 }), s = new THREE.MeshStandardMaterial({ color: '#16263f', roughness: 0.25, metalness: 0.5 }); const add = (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); G.add(me); };
+  add(new THREE.CylinderGeometry(1.7, 1.7, 8, 18).rotateX(Math.PI / 2), w, 0, 0, 0); add(new THREE.ConeGeometry(1.7, 2, 18).rotateX(-Math.PI / 2), w, 0, 0, -5); add(new THREE.CylinderGeometry(0.6, 1.3, 1.8, 16).rotateX(Math.PI / 2), w, 0, 0, 5); for (const x of [-7, 7]) add(new THREE.BoxGeometry(9, 0.12, 3), s, x, 0, 0.6); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(2.4, 2.0, 1.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); gl.position.z = 7; gl.scale.setScalar(6); G.add(gl); return G;
+}
+
 function planeModel() {
   const m = mats(), G = new THREE.Group();
   const add = (geo, x, y, z) => { const me = new THREE.Mesh(geo, m.plane); me.position.set(x, y, z); G.add(me); return me; };
@@ -255,11 +269,12 @@ class AirdropOne {
     // aircraft path: straight line through the LZ from a random heading
     const a = Math.random() * Math.PI * 2;
     this.dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-    this.plane = planeModel(); this.plane.rotation.y = Math.atan2(-this.dir.x, -this.dir.z); this.plane.visible = false; this.group.add(this.plane);
+    this.lunar = lunar(g); if (this.lunar) { for (const s of this.puffs) s.visible = false; const b = this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.05, 60, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.35, 0.18), transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.position.set(p.x, y + 30, p.z); this.group.add(b); }
+    this.plane = this.lunar ? tugModel() : planeModel(); this.plane.rotation.y = Math.atan2(-this.dir.x, -this.dir.z); this.plane.visible = false; this.group.add(this.plane);
     this.state = 'inbound'; this.t = 0; this.planeSnd = false; this.crate = this.chute = null; this.chuteT = null;
     this.lead = PLANE_LEAD / this.fast;
     this.drawBots();
-    g.hud.toast('空中補給の投下予告 — 赤い発煙が投下地点の目印 [M] 地図に表示', 'warn');
+    g.hud.toast(this.lunar ? '軌道補給の投下予告 — 赤い光の柱が投下地点の目印 [M] 地図に表示' : '空中補給の投下予告 — 赤い発煙が投下地点の目印 [M] 地図に表示', 'warn');
     return true;
   }
 
@@ -315,13 +330,13 @@ class AirdropOne {
       const tt = (this.t - this.lead) * PLANE_SPEED * this.fast;
       this.plane.visible = Math.abs(tt) < 900;
       this.plane.position.set(lz.x + this.dir.x * tt, lz.y + DROP_H + 25, lz.z + this.dir.z * tt);
-      if (!this.planeSnd && this.t > this.lead - 9 / this.fast) { this.planeSnd = true; g.audio.sfx('airdrop_plane'); }
+      if (!this.planeSnd && this.t > this.lead - 9 / this.fast) { this.planeSnd = true; if (!this.lunar) g.audio.sfx('airdrop_plane'); }
       if (this.t >= this.lead) {
         this.state = 'falling'; this.fallY = lz.y + DROP_H;
-        this.crate = crateModel(); this.chute = chuteModel(); this.chute.scale.setScalar(0.15);
+        this.crate = crateModel(); this.chute = this.lunar ? skyCrane() : chuteModel(); this.chute.scale.setScalar(this.lunar ? 1 : 0.15);
         this.crate.position.set(lz.x, this.fallY, lz.z); this.chute.position.copy(this.crate.position);
         this.group.add(this.crate, this.chute);
-        g.hud.toast('補給コンテナが投下された — パラシュートで降下中', 'info');
+        g.hud.toast(this.lunar ? '補給コンテナが切り離された — スカイクレーンで降下中' : '補給コンテナが投下された — パラシュートで降下中', 'info');
       }
     }
     if (this.plane?.visible && this.state !== 'inbound') {
@@ -337,8 +352,10 @@ class AirdropOne {
       const sway = clamp((this.fallY - ground) / 20, 0, 1);
       C.position.set(lz.x + Math.sin(this.t * 0.7) * 1.2 * sway, Math.max(ground, this.fallY), lz.z + Math.cos(this.t * 0.55) * 1.2 * sway);
       C.rotation.z = Math.sin(this.t * 1.3) * 0.08 * sway; C.rotation.x = Math.cos(this.t * 1.1) * 0.06 * sway;
-      ch.position.copy(C.position); ch.rotation.copy(C.rotation);
+      ch.position.copy(C.position); ch.rotation.copy(C.rotation); if (ch.userData.flames) for (const f of ch.userData.flames) f.scale.y = 0.75 + Math.random() * 0.4;
       if (this.fallY <= ground) this.land(ground);
+    } else if (this.chute?.userData.sky && this.chuteT != null) {   // sled: ropes off, throttle up, away
+      this.chuteT += dt; this.chute.userData.lines.visible = this.chuteT < 0.6; const q = Math.max(0, this.chuteT - 0.6); this.chute.position.y = this.crate.position.y + q * q * 3.2; this.chute.position.x = this.crate.position.x + q * q * 1.4; for (const f of this.chute.userData.flames) f.scale.y = 1.3 + Math.random() * 0.5; if (this.chuteT > 9) { this.group.remove(this.chute); this.chute = null; }
     } else if (this.chute && this.chuteT != null) {
       // canopy collapses and drifts down beside the crate
       this.chuteT += dt;
@@ -364,7 +381,7 @@ class AirdropOne {
 
   animSmoke(dt) {
     const lz = this.lz, g = this.game;
-    const life = this.state === 'opened' ? Math.max(0, 1 - (this.t - this.openedT) / 60) : 1;
+    const life = this.state === 'opened' ? Math.max(0, 1 - (this.t - this.openedT) / 60) : 1; if (this.beam) this.beam.material.opacity = 0.34 * life * (0.8 + 0.2 * Math.sin(g.time * 3));
     this.flare.visible = life > 0; if (this.light) this.light.intensity = life > 0 ? 6 + Math.random() * 5 : 0;
     this.flare.material.opacity = 0.7 + Math.random() * 0.3;
     const wind = 0.6;

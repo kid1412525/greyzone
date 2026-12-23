@@ -551,7 +551,7 @@ export class MapEvents {
 
   eligibleKinds() {
     const g = this.game, out = [];
-    if (bossRaidState() || g.rangeMode) return out;   // boss raid / shooting range: no events
+    if (bossRaidState() || g.rangeMode || g.world?.rt?.ownEvents) return out;   // boss raid / shooting range: no events; 宇宙基地 has its own (src/maps/space-events.js)
     out.push('convoy');
     if (this.blackout.eligible()) out.push('blackout');
     if (this.blizzard.eligible()) out.push('blizzard');
