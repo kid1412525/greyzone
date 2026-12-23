@@ -127,7 +127,7 @@ export class SpaceRuntime {
   update(dt) {
     const g = this.game; if (!g) return; this.t += dt; const P = g.player, z = this.zoneAt(P.pos.x, P.pos.y + 0.6, P.pos.z), Zn = this.K.zones[z];
     this.w.wx.update(dt, g); this.w.rocks.update(g.camera.position, this.blocked);
-    this.zone = z; this.inside = z > 0; this.zoneLight = z ? Zn.light * lerp(0.2, 1, U.uPow.value[z]) : 0.5;
+    this.zone = z; this.inside = z > 0; this.cullT = (this.cullT || 0) - dt; if (this.cullT <= 0) { this.cullT = 0.2; this.K.cull(g.camera.position, z > 0, g.containers?.list, Zn.id); } this.zoneLight = z ? Zn.light * lerp(0.2, 1, U.uPow.value[z]) : 0.5;
     if (g.state !== 'raid' && g.state !== 'dying') return;
     const A = this.actors = []; for (const e of g.bots.targets()) if (e.alive !== false && !e.dead) { A.push(e.pos); if (!e._suit && e.m) this.suitUp?.(e); }
     this._locks(dt, P.pos); for (const D of this.doors) this._door(D, dt, A); this._pressure(dt, g); this._power(dt); this._oxygen(dt, g, z); this.tick?.(dt, g);

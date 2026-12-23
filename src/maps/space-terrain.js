@@ -182,6 +182,12 @@ export function loadRocks() {
   }).catch((e) => { console.warn('[space] rocks', e?.message || e); return null; }));
 }
 
+/** A plain lump of 80 triangles, sitting on y = 0, height h: pebbles, and small rocks too far away to tell apart. */
+function lump(h, seed) {
+  const G = new THREE.IcosahedronGeometry(1, 1), P = G.attributes.position, g = mulberry32(seed), at = new Map(), pos = [], idx = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map((v) => Math.round(v * 500)).join(); if (!at.has(k)) { at.set(k, pos.length / 3); const f = 0.74 + g() * 0.40; pos.push(P.getX(i) * f, (P.getY(i) * f * 0.5 + 0.5) * h, P.getZ(i) * f); } idx.push(at.get(k)); }
+  const q = new THREE.BufferGeometry(), n = pos.length / 3, b = new Uint8Array(n * 4); for (let i = 0; i < n; i++) b[i * 4 + 3] = 255; q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).fill(0.5), 2)); q.setAttribute('aL0', new THREE.BufferAttribute(new Uint8Array(n * 4), 4, true)); q.setAttribute('aL1', new THREE.BufferAttribute(b, 4, true)); G.dispose(); return q;
+}
+
 /** Boulders + pebbles. LOD a within 30 m of the camera; pebbles only exist around the camera. */
 export class RockField {
   constructor(w, list, M, low) {
@@ -190,15 +196,15 @@ export class RockField {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
     for (const r of list) { q.setFromEuler(e.set(r.tx, r.ry, r.tz)); r.m = new THREE.Matrix4().compose(p.set(r.x, r.y, r.z), q, s.set(r.s, r.s * r.sy, r.s)); }
     loadRocks().then((G) => { if (!G) return; this.meshes = [];
-      for (let k = 0; k < 5; k++) { const own = list.filter((r) => r.k === k); this.meshes[k] = ['a', 'b'].map((l) => { const im = new THREE.InstancedMesh(G[`rock${k}_${l}`], M.rocks[k], Math.max(1, own.length)); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-rocks'; this.group.add(im); return im; }); this.meshes[k].own = own; }
+      for (let k = 0; k < 5; k++) { const own = list.filter((r) => r.k === k); this.meshes[k] = ['a', 'b', 'c'].map((l) => { const im = new THREE.InstancedMesh(l === 'c' ? lump(ROCK_H[k], k + 3) : G[`rock${k}_${l}`], M.rocks[k], Math.max(1, own.length)); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-rocks'; this.group.add(im); return im; }); this.meshes[k].own = own; }
       this.peb = []; const n = low ? 260 : 900;
-      for (let k = 0; k < 2; k++) { const im = new THREE.InstancedMesh(G[`rock${k ? 1 : 3}_b`], M.pebble, n); im.count = 0; im.castShadow = !low; im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-pebbles'; this.group.add(im); this.peb.push(im); }
+      for (let k = 0; k < 2; k++) { const im = new THREE.InstancedMesh(lump(k ? 0.9 : 1.2, 40 + k), M.pebble, n); im.count = 0; im.castShadow = !low; im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-pebbles'; this.group.add(im); this.peb.push(im); }
       this.last.set(1e9, 0, 0); this.fill(null); });
   }
   /** cam null: everything in the low LOD (static shadow pass / first frame). */
   fill(cam) {
     const R2 = 30 * 30;
-    for (const S of this.meshes) { let a = 0, b = 0; for (const r of S.own) { const near = cam && (r.x - cam.x) ** 2 + (r.z - cam.z) ** 2 < R2 * (1 + r.s); if (near) S[0].setMatrixAt(a++, r.m); else S[1].setMatrixAt(b++, r.m); } S[0].count = a; S[1].count = b; S[0].instanceMatrix.needsUpdate = S[1].instanceMatrix.needsUpdate = true; }
+    for (const S of this.meshes) { let a = 0, b = 0, c = 0; for (const r of S.own) { const d = cam ? (r.x - cam.x) ** 2 + (r.z - cam.z) ** 2 : 1e4; if (d < R2 * (1 + r.s)) S[0].setMatrixAt(a++, r.m); else if (d < 1700 + 9000 * r.s * r.s) S[1].setMatrixAt(b++, r.m); else S[2].setMatrixAt(c++, r.m); } S[0].count = a; S[1].count = b; S[2].count = c; for (const m of S) m.instanceMatrix.needsUpdate = true; }
   }
   update(cam, blocked) {
     if (!this.meshes) return;

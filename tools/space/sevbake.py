@@ -5,7 +5,7 @@ from the original, because collapsing its scan-like UV islands smears the window
 """
 import bpy, sys, os, math
 import numpy as np
-NASA, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; N, TARGET = 2048, 26000
+NASA, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; N, TARGET = 2048, 30000
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{NASA}/Space Exploration Vehicle.glb'); sc = bpy.context.scene
 ms = [o for o in sc.objects if o.type == 'MESH' and not o.name.lower().startswith('icosphere')]; bpy.ops.object.select_all(action='DESELECT')
 for o in ms: o.select_set(True)
@@ -13,9 +13,20 @@ bpy.context.view_layer.objects.active = ms[0]
 if len(ms) > 1: bpy.ops.object.join()
 hi = bpy.context.view_layer.objects.active; hi.name = 'hi'; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 print('high', len(hi.data.polygons), [m.name for m in hi.data.materials], [i.name for i in bpy.data.images], tuple(round(v, 2) for v in hi.dimensions), flush=True)
+def keep_big():
+    """Weight 1 on small loose parts, little on the cabin shell and other large ones: the collapse eats bolts first, silhouettes last."""
+    me = lo.data; par = list(range(len(me.vertices)))
+    def f(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    for e in me.edges: a, b = f(e.vertices[0]), f(e.vertices[1]); par[a] = b
+    r = np.array([f(i) for i in range(len(par))]); co = np.empty(len(par) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); g = lo.vertex_groups.new(name='small'); u, inv = np.unique(r, return_inverse=True); mn = np.full((len(u), 3), 1e9); mx = -mn; np.minimum.at(mn, inv, co); np.maximum.at(mx, inv, co); size = np.linalg.norm(mx - mn, axis=1)
+    for q, w in ((size > 1.4, 0.12), ((size <= 1.4) & (size > 0.6), 0.55), (size <= 0.6, 1.0)): g.add([int(i) for i in np.nonzero(q[inv])[0]], w, 'REPLACE')
+    print('parts', len(u), 'large', int((size > 1.4).sum()), flush=True)
 bpy.ops.object.duplicate(); lo = bpy.context.view_layer.objects.active; lo.name = 'lo'
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=0.0015); bpy.ops.mesh.dissolve_degenerate(threshold=0.0005); bpy.ops.object.mode_set(mode='OBJECT')
-n = sum(len(p.vertices) - 2 for p in lo.data.polygons); d = lo.modifiers.new('d', 'DECIMATE'); d.ratio = TARGET / n; d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
+n = sum(len(p.vertices) - 2 for p in lo.data.polygons); keep_big()
+d = lo.modifiers.new('d', 'DECIMATE'); d.ratio = TARGET / n; d.use_collapse_triangulate = True; d.vertex_group = 'small'; d.vertex_group_factor = 2.5; bpy.ops.object.modifier_apply(modifier='d')
 while lo.data.uv_layers: lo.data.uv_layers.remove(lo.data.uv_layers[0])
 lo.data.uv_layers.new(name='UVMap'); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(78), island_margin=0.0005, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin_method='ADD', margin=0.0006); bpy.ops.object.mode_set(mode='OBJECT'); print('low', len(lo.data.polygons), flush=True)
 # ---- high: textures as emission

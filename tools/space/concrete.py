@@ -42,3 +42,9 @@ def vinyl():
     c = ImageChops.multiply(c, Image.merge('RGB', (w, w, w))); ro = ImageOps.grayscale(load('garage_floor', 'rough')); m = ImageStat.Stat(ro).mean[0]; ro = ImageChops.add(ro.point(lambda v: max(0, min(255, int((v - m) * 0.9 + 126)))), sc)
     o = Image.new('L', (N * 2, N)); o.paste(r, (0, 0)); o.paste(g, (N, 0)); sv(c, 'vinyl_c', 74); sv(o, 'vinyl_n', 78); sv(Image.merge('RGB', (w, ro, Image.new('L', (N, N), 0))).resize((N // 2, N // 2), Image.LANCZOS), 'vinyl_o', 76)
 vinyl()
+
+
+def soil():
+    c = Image.open(f'{SRC}/mud_forest_diff.jpg').convert('RGB').resize((N, N), Image.LANCZOS).point(lambda v: min(255, int(v * 1.25))); r, g, _ = Image.open(f'{SRC}/mud_forest_nor_gl.jpg').convert('RGB').resize((N, N), Image.LANCZOS).split()
+    o = Image.new('L', (N * 2, N)); o.paste(r, (0, 0)); o.paste(g, (N, 0)); sv(c, 'soil_c', 76); sv(o.resize((N, N // 2), Image.LANCZOS), 'soil_n', 76)
+soil()

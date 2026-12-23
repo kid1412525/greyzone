@@ -262,7 +262,7 @@ const rockExtra = (sh) => {
 // ------------------------------------------------------------------ the material set (built once, kept for rebuilds)
 let M = null;
 /** tile: metres per texture repeat (kit geometry divides its UVs by it). */
-export const TILE = { wall: 9.6, floor: 2.4, ceil: 2.4, hull: 4.8, printed: 3.0, conc: 4.8, slab: 6, vinyl: 3.6, quilt: 1.8, foil: 1.2, solar: 1.2, paint: 2.4, steel: 1.2, dark: 1.2, fabric: 0.8, ground: 1, rock: 1, pad: 4, ice: 1.4, algae: 2.63, leaf: 1 };
+export const TILE = { wall: 9.6, floor: 2.4, ceil: 2.4, hull: 4.8, printed: 3.0, conc: 4.8, slab: 6, vinyl: 3.6, soil: 1.5, quilt: 1.8, foil: 1.2, solar: 1.2, paint: 2.4, steel: 1.2, dark: 1.2, fabric: 0.8, ground: 1, rock: 1, pad: 4, ice: 1.4, algae: 2.63, leaf: 1 };
 
 export function spaceMats(quality) {
   if (M) return M;
@@ -288,6 +288,7 @@ export function spaceMats(quality) {
     steel: std({ roughness: 0.36, metalness: 0.88 }),
     dark: std({ roughness: 0.72, metalness: 0.05 }),
     fabric: std({ roughness: 0.95, metalness: 0, normalMap: normalTex('mac_n', 2), normalScale: new THREE.Vector2(0.5, 0.5) }),
+    soil: std({ map: tex('soil_c', 'c', {}), normalMap: normalTex('soil_n', 2, 1, {}), roughness: 0.96, metalness: 0 }),
     ground: std({ roughness: 1, metalness: 0, vertexColors: true }),
     pad: std({ roughness: 0.92, metalness: 0, map: tex('reg_c', 'c', {}), normalMap: normalTex('mac_n', 2), normalScale: new THREE.Vector2(0.35, 0.35) }),
     ice: std({ roughness: 0.16, metalness: 0, normalMap: normalTex('mac_n', 2), normalScale: new THREE.Vector2(0.4, 0.4) }),

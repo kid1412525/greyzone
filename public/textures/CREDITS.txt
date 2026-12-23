@@ -31,6 +31,9 @@ space/walk_*     <- Poly Haven "Moon Footprints 02" (moon_footprints_02) by Greg
 space/track_*    <- Poly Haven "Moon Track 02" (moon_track_02) by Greg Zaal, Rico Cilliers, Jenelle van Heerden - https://polyhaven.com/a/moon_track_02 - CC0
 space/earth      <- NASA EPIC / DSCOVR natural colour image, 2017-05-20 - https://epic.gsfc.nasa.gov/ - public domain (NASA)
 space/milky      <- NASA/Goddard Space Flight Center Scientific Visualization Studio, "Deep Star Maps 2020" - https://svs.gsfc.nasa.gov/4851 - public domain (NASA; star data: Gaia/ESA)
+space/conc_*     <- Poly Haven "Concrete Layers 02" (concrete_layers_02) by Rob Tuytel - https://polyhaven.com/a/concrete_layers_02 - CC0 (formwork joints added by tools/space/concrete.py)
+space/slab_*, space/vinyl_* <- Poly Haven "Garage Floor" (garage_floor) by Jenelle van Heerden - https://polyhaven.com/a/garage_floor - CC0 (joints, chips, scuffs added by tools/space/concrete.py)
+space/soil_*     <- Poly Haven "Mud Forest" (mud_forest) by eye-candy.xyz - https://polyhaven.com/a/mud_forest - CC0
 space/props_*, space/plants_*  <- atlases of the models listed in ../models/space/CREDITS.txt
 
 Licences: https://polyhaven.com/license  https://docs.ambientcg.com/license/  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)

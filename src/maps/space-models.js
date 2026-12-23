@@ -53,7 +53,7 @@ export async function loadModels(w, K, M) {
       for (let a = 0; a < m.i; a++) X[i++] = base + mi[a];
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aL0', new THREE.BufferAttribute(L0, 4, true)); g.setAttribute('aL1', new THREE.BufferAttribute(L1, 4, true)); g.setIndex(new THREE.BufferAttribute(X, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
-    const me = new THREE.Mesh(g, plant ? M.plants : M.props); me.name = 'sp:props:' + key; me.castShadow = me.receiveShadow = true; if (plant) me.customDepthMaterial = M._plantDepth; w.objects.add(me); K.propMeshes.push(me); await frame(); if (w.disposed) return; t = performance.now();
+    const me = new THREE.Mesh(g, plant ? M.plants : M.props); me.name = 'sp:props:' + key; me.castShadow = me.receiveShadow = true; if (plant) me.customDepthMaterial = M._plantDepth; K.sortOut(me, 'props', key.split('|')[0]); w.objects.add(me); K.propMeshes.push(me); await frame(); if (w.disposed) return; t = performance.now();
   }
   if (w.wx) w.wx.dirty = true;
 }

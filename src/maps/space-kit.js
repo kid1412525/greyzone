@@ -326,7 +326,7 @@ export class SpaceKit {
       b.setAttribute('position', A(g.P, 3)); b.setAttribute('normal', A(g.N, 4, true)); b.setAttribute('uv', A(g.U, 2)); b.setAttribute('aL0', new THREE.BufferAttribute(g.L0, 4, true)); b.setAttribute('aL1', new THREE.BufferAttribute(g.L1, 4, true)); if (g.S) b.setAttribute('aSlide', A(g.S, 4));
       if (raw) b.setAttribute('color', A(g.C, 3)); else { const c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) c[i * 4 + q] = Math.min(255, Math.round(Math.sqrt(g.C[i * 3 + q] * 0.5) * 255)); c[i * 4 + 3] = 255; } b.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); }   // sqrt(colour / 2), decoded in the shader (space-mat.js patchLit)
       b.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(g.I.subarray(0, g.m)) : g.I.slice(0, g.m), 1)); b.computeBoundingSphere();
-      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain') { m.castShadow = false; m.renderOrder = 2; } w.objects.add(m);
+      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain') { m.castShadow = false; m.renderOrder = 2; } if (g.S) m.castShadow = k.includes('hull'); this.sortOut(m, g.mat, k.split('|')[1]); w.objects.add(m);
     }
     this.geos = new Map();   // the builder arrays are not needed any more
     this._signs(); this._screens(); this.stats = { meshes: w.objects.children.filter((o) => o.name.startsWith('sp:')).length, tris: Math.round(tris), verts };
@@ -349,6 +349,16 @@ export class SpaceKit {
     if (!this.M.screen) { this.M.screen = this.M._glow(); this.M.screen.map = screenAtlas(); this.M.screen.color.setScalar(1.35); } const m = new THREE.Mesh(b, this.M.screen); m.name = 'sp:screens'; this.w.objects.add(m);
   }
 }
+// ---- what is not worth drawing: furniture of wings behind closed doors or far away (walls, floors and lamps always stay: windows never look through a building)
+const INNER = { hab: 1, ops: 1, sci: 1, b1: 1, pow: 1, locks: 1, core: 1 }, FAR = { dome: 85, domelow: 30, hangar: 75 }, IN = { dome: 26, domelow: 22, hangar: 12 }, FURN = new Set(['paint', 'steel', 'dark', 'fabric', 'leaf', 'foil', 'grate', 'algae', 'screens']), _bx = new THREE.Box3();
+SpaceKit.prototype.sortOut = function sortOut(m, mat, reg) {
+  const inn = INNER[reg], far = FAR[reg]; if ((!inn && !far) || !(FURN.has(mat) || mat === 'props')) return; if (inn) m.castShadow = false;   // no sun in there
+  m.geometry.computeBoundingBox(); (this.furn ||= []).push({ m, b: m.geometry.boundingBox.clone(), reg, near: inn ? 13 : IN[reg], far: far || 34 });
+};
+SpaceKit.prototype.cull = function cull(p, inside, boxes, here) {
+  for (const f of this.furn || []) { const d = f.b.distanceToPoint(p), v = d < (inside && here !== f.reg && !(here === 'dome' && f.reg === 'domelow') ? f.near : f.far); if (f.m.visible !== v) f.m.visible = v; }
+  for (const c of boxes || []) if (c.model) { const q = c.model.position, v = Math.hypot(q.x - p.x, q.z - p.z) < (inside ? 34 : 62) && Math.abs(q.y - p.y) < (inside ? 9 : 40); if (c.model.visible !== v) c.model.visible = v; }
+}; void _bx;
 const _R6 = [0, 0, 0, 0, 0, 0], q8 = (v) => Math.min(255, Math.round(Math.sqrt(v >= 4 ? 1 : v * 0.25) * 255));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 

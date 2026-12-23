@@ -77,11 +77,12 @@ def joined(objs):
 def arms_down(bm):
     """Robonaut comes with its arms stretched out sideways: bend the elbows, lower the arms (rigid parts, x sideways, y forward, z up)."""
     r = lambda a, b, t: (a * math.cos(t) - b * math.sin(t), a * math.sin(t) + b * math.cos(t))
+    lo, hi = [Vector([f(v.co[i] for v in bm.verts) for i in range(3)]) for f in (min, max)]; o = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
     for v in bm.verts:
-        x, y, z = v.co; s = 1 if x > 0 else -1; x = abs(x)
+        x, y, z = v.co - o; s = 1 if x > 0 else -1; x = abs(x)
         if x < 0.36 or z < 1.8: continue
         if x > 0.74: dx, dy = r(x - 0.74, y - 0.15, math.radians(62 if s > 0 else 38)); x, y = 0.74 + dx, 0.15 + dy
-        dx, dz = r(x - 0.36, z - 2.10, math.radians(-76 if s > 0 else -70)); v.co = (s * (0.38 + dx), y, 2.10 + dz)
+        dx, dz = r(x - 0.36, z - 2.10, math.radians(-76 if s > 0 else -70)); v.co = o + Vector((s * (0.38 + dx), y, 2.10 + dz))
     bm.normal_update()
 
 
