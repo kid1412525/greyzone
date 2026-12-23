@@ -490,12 +490,13 @@ export class Player {
     g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
     g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.6, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
     g.camShake(0.05 * rec * vk);
+    g.effects.ownShot?.(g.effects.gunPoint(g) || this.eye.clone().addScaledVector(f, 0.8), f, d);   // light on the surroundings, smoke at the muzzle
     // casing
     if ((d.cls !== 'shotgun' || d.magFed) && d.casing !== false && !d.modes.includes('bolt')) {
       const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-      const cp = this.eye.clone().addScaledVector(right, 0.12).addScaledVector(f, 0.35); cp.y -= d.ejectDown ? 0.2 : 0.12;
-      if (d.ejectDown) g.effects.casing(cp, right.clone().multiplyScalar(rand(0.2, 0.5)).add(new THREE.Vector3(0, -rand(0.6, 1.2), 0)).addScaledVector(f, rand(0.1, 0.4)));   // bottom ejector (紅蜂): brass drops under the gun
-      else g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5));
+      const port = g.effects.gunPoint?.(g, 'eject'), cp = port || this.eye.clone().addScaledVector(right, 0.12).addScaledVector(f, 0.35); if (!port) cp.y -= d.ejectDown ? 0.2 : 0.12;
+      if (d.ejectDown) g.effects.casing(cp, right.clone().multiplyScalar(rand(0.2, 0.5)).add(new THREE.Vector3(0, -rand(0.6, 1.2), 0)).addScaledVector(f, rand(0.1, 0.4)), d.caliber);   // bottom ejector (紅蜂): brass drops under the gun
+      else g.effects.casing(cp, right.clone().multiplyScalar(rand(1.4, 3)).add(new THREE.Vector3(0, rand(1.3, 2.6), 0)).addScaledVector(f, rand(-1.4, 0.3)), d.caliber);
     }
     if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
     g.onPlayerShot(this.eye, d.suppressed, d.suppressed ? d.noiseMul : 1);
@@ -748,7 +749,7 @@ export class Player {
           const bolt = d.modes.includes('bolt');
           setTimeout(() => g.audio.sfx(bolt ? 'bolt' : 'pump'), bolt ? 180 : 120);
           // bolt action ejects the spent case while cycling
-          if (bolt) setTimeout(() => { if (this.dead || g.state !== 'raid') return; const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const cp = this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); cp.y -= 0.1; g.effects.casing(cp, r.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0))); }, 450);
+          if (bolt) setTimeout(() => { if (this.dead || g.state !== 'raid') return; const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const cp = this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); cp.y -= 0.1; g.effects.casing(cp, r.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)), d.caliber); }, 450);
         }
         this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
         if (this.pumpT >= 1) this.pumpT = -1;

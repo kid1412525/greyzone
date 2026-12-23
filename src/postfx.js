@@ -3,7 +3,7 @@
 //
 // Owns:
 //   - the in-raid EffectComposer chain (buildComposer) :
-//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → world DOF
+//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → battle effects (fx/puffs.js) → world DOF
 //       → viewmodel RenderPass → bloom → OutputPass → grade → [NVG (weather.js)] → FXAA | SMAA
 //     AO and DOF only ever see the world: the viewmodel is drawn after them with a cleared depth.
 //   - graphics presets + per-option overrides (settings.js prefs gfxAO / gfxShadow / gfxDOF / gfxGrain)
@@ -29,6 +29,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { prefs } from './settings.js';
+import { FXPass } from './fx/puffs.js';
 
 // ------------------------------------------------------------------ presets
 // ao: 0 off / 1 half-res (8 samples) / 2 full-res (16 samples)
@@ -301,6 +302,8 @@ export function buildComposer(game) {
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   ao.enabled = false;
   comp.addPass(ao);
+  const fx = new FXPass(game, world);   // smoke, fire, sparks, marks (src/fx/puffs.js)
+  comp.addPass(fx);
   const dof = new WorldDOFPass(world);
   dof.cam = game.camera;
   comp.addPass(dof);
@@ -328,7 +331,7 @@ export function buildComposer(game) {
   game.bloom = bloom;
   game.grade = grade;
   game.viewPass = vp;
-  game.post = { world, ao, dof, view: vp, bloom, output, grade, fxaa, smaa };
+  game.post = { world, ao, fx, dof, view: vp, bloom, output, grade, fxaa, smaa };
   return comp;
 }
 
@@ -429,6 +432,7 @@ export class Gfx {
       P.fxaa.enabled = cfg.aa !== 'smaa';
       P.smaa.enabled = cfg.aa === 'smaa';
       if (!cfg.dof) P.dof.enabled = false;
+      P.fx.half = g.settings?.quality !== 'high'; if (g.effects) g.effects.low = g.settings?.quality === 'low' || !!touchMode;
       const u = P.grade.uniforms;
       u.uGrain.value = cfg.grain ? 0.03 : 0;
     }
@@ -488,7 +492,7 @@ export class Gfx {
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
-    P.ao.enabled = this.cfg.ao > 0 && !thermal;
+    P.ao.enabled = this.cfg.ao > 0 && !thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;

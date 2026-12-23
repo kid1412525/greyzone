@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { clamp, damp, rand, glowTexture, canvasTexture } from './utils.js';
+import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js';
+import { GunFlame } from './fx/gunflame.js';
 import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
 import { applySkin } from './skins.js';
@@ -1084,14 +1085,7 @@ export class ViewModel {
       if (this.gun && this.mdef && (!this.armR || (!this.gun.glb && (getWeaponGLB(this.kind) || getMeleeGLB(this.kind))))) this.setWeapon(this.item, this.mdef);
     });
     // muzzle flash
-    const ft = glowTexture();
-    this.flash = new THREE.Group();
-    const fm = new THREE.SpriteMaterial({ map: ft, color: '#ffcf80', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
-    const s1 = new THREE.Sprite(fm); s1.scale.set(0.16, 0.16, 1); this.flash.add(s1);
-    const starMat = new THREE.MeshBasicMaterial({ map: ft, color: new THREE.Color('#ffb050').multiplyScalar(2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.32), starMat); p.rotation.set(Math.PI / 2, (i / 3) * Math.PI, 0); p.position.z = -0.12; this.flash.add(p); }
-    this.flash.visible = false;
-    this.flashT = 0;
+    this.flame = new GunFlame(); this.flash = this.flame.group;   // src/fx/gunflame.js
     this.light = new THREE.PointLight('#ffb060', 0, 3, 2);
     scene.add(this.light);
     this.glowL = new THREE.PointLight('#ff6a1a', 0, 0.45, 2);   // melee blade glow (follows gun.glowLight)
@@ -1154,13 +1148,11 @@ export class ViewModel {
     this.kickRotV += 6 * strength;
     this.trigK = 1;
     if (this.gun?.cyl) this.gun.cyl.rotation.z += Math.PI / 3;   // revolver: advance one chamber
-    if (noFlash) { this.light.intensity = 0.6; return; }
+    if (noFlash || MELEE.has(this.kind)) { this.light.intensity = noFlash ? 0.6 : 0; return; }
     // fast-firing guns strobe: smaller, dimmer, shorter flashes (MP5 860 rpm ≈ 14 flashes a second)
     const rpm = this.mdef?.rpm || 600, f = rpm >= 750 ? 0.55 : rpm >= 600 ? 0.75 : 1;
-    this.flash.visible = true; this.flashT = f < 1 ? 0.03 : 0.045;
-    this.flash.rotation.z = Math.random() * Math.PI;
-    this.flash.scale.setScalar(rand(0.8, 1.3) * (0.55 + 0.45 * f));
-    this.light.intensity = 6 * f * f;
+    this.flame.fire(this.mdef?.cls, f);
+    this.light.intensity = 1.7 * f;
   }
 
   muzzleWorld(cam) {
@@ -1252,7 +1244,7 @@ export class ViewModel {
     this.holder.rotation.set(rx, ry, rz);
     if (this.armR) updateGunHands(this, s);
     // flash
-    if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.flash.visible = false; }
+    this.flame.update(dt);
     this.light.intensity = damp(this.light.intensity, 0, 30, dt);
     this.gun.muzzle.getWorldPosition(this.light.position);
     this.glowL.intensity = 0;
