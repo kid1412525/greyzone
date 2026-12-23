@@ -19,7 +19,7 @@ import { lookMul, bindKey } from './settings.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
-import { sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
+import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
 import { recordPlayerHit } from './killcam.js';   // death recap hit log
 import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, quickStim, quickCleanse, fxUnburdened } from './med-fx.js';   // stimulants / debuff drugs + status icons
 import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
@@ -488,7 +488,7 @@ export class Player {
     this.lastKick = { p: kickP, y: kickY };   // test hook
     const vk = kickMulOf(d);   // 安定性: visual recoil (viewmodel kick + camera shake)
     g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
-    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.6, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
+    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.45, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
     g.camShake(0.05 * rec * vk);
     g.effects.ownShot?.(g.effects.gunPoint(g) || this.eye.clone().addScaledVector(f, 0.8), f, d);   // light on the surroundings, smoke at the muzzle
     // casing
@@ -606,7 +606,7 @@ export class Player {
     if (sprint && hs > 3) this.sprintOutT = d && !melee ? sprintFireDelay(d) : 0;   // 操作速度: sprint-to-fire delay
     else this.sprintOutT = Math.max(0, (this.sprintOutT || 0) - dt);
     // ergonomics: higher ergo = faster to aim down sights
-    const ergoK = clamp((d?.ergo ?? 60) / 60, 0.55, 1.5) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
+    const ergoK = ergoOf(d) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
     this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
     updateScopeZoom(this, ads, dt, controls);
     this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)

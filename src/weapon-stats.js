@@ -12,6 +12,9 @@
 import { ITEMS } from './items.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 100 is the ceiling of what ordinary parts can reach. 至宝の専用パーツ (mods.js isSignature) count on top of it: `s.sig` holds their share
+// (multipliers: recoilV / recoilH / hip / dmg / range / vel, points: ergo / stability / balance), so every one of them always takes full effect.
+const sigOf = (s, k) => s?.sig?.[k] || 0;
 
 // per-class defaults: falloff start (m), damage at 3× range, velocity (m/s), zero (m), stability, hip factor
 const BAL = { pistol: 60, smg: 58, rifle: 50, shotgun: 44, dmr: 42 };   // class default 重心安定性
@@ -115,17 +118,24 @@ export const STATS_ALL = [...STATS, { k: 'balance', jp: '重心安定性', en: '
 /** Hip-fire cone (rad): stock mechanical spread × class/weapon hip factor × hip mods (ADS accuracy parts don't help here). */
 export const hipCone = (s) => (s.spread0 ?? s.spread ?? 0.01) * 3.4 * (s.hipK || 1) * (s.hip || 1);
 
-/** 0..100 stats of a wstats() result. */
+/** Stats of a wstats() result: 0..100 for anything ordinary, past 100 with 至宝の専用パーツ (their gain is added to the capped value). */
 export function stats5(s) {
   if (!s || s.type !== 'weapon') return null;
-  const ref = (REF_DMG[s.caliber] || 60) * (s.dmgMul || 1);
-  const power = 60 * clamp(ref / 140, 0, 1) + 40 * clamp((s.falloff || 60) / 170, 0, 1) + 6 * clamp(((s.vel || 800) - 800) / 300, -1, 1);
-  const control = 100 - 55 * Math.log((s.recoil || 1) / 0.5);   // −18% recoil ≈ +11
-  const handling = s.ergo ?? 50;
-  const stability = s.stability ?? 55;
-  const hip = 100 - 36 * Math.log(hipCone(s) / 0.006);
-  const r = (v) => Math.round(clamp(v, 0, 100));
-  return { power: r(power), control: r(control), handling: r(handling), stability: r(stability), hip: r(hip), balance: r(s.balance ?? 50) };
+  const X = s.sig, ref = REF_DMG[s.caliber] || 60;
+  const pow = (dmg, rng, vel, top) => 60 * clamp(ref * dmg / 140, 0, top) + 40 * clamp(rng / 170, 0, top) + 6 * clamp((vel - 800) / 300, -1, top);
+  const dmg = s.dmgMul || 1, rng = s.falloff || 60, vel = s.vel || 800;
+  const ctl = (r) => 100 - 55 * Math.log(r / 0.5), aim = (c) => 100 - 36 * Math.log(c / 0.006);   // −18% recoil ≈ +11
+  const r = (v, over = 0) => Math.round(clamp(v, 0, 100) + over);
+  if (!X) return { power: r(pow(dmg, rng, vel, 1)), control: r(ctl(s.recoil || 1)), handling: r(s.ergo ?? 50), stability: r(s.stability ?? 55), hip: r(aim(hipCone(s))), balance: r(s.balance ?? 50) };
+  const p0 = [dmg / X.dmg, rng / X.range, vel / X.vel], c0 = (s.recoilV / X.recoilV) * 0.6 + (s.recoilH / X.recoilH) * 0.4;
+  return {
+    power: r(pow(...p0, 1), pow(dmg, rng, vel, 9) - pow(...p0, 9)),
+    control: r(ctl(c0), ctl(s.recoil) - ctl(c0)),
+    handling: r((s.ergo ?? 50) - X.ergo, X.ergo),
+    stability: r((s.stability ?? 55) - X.stability, X.stability),
+    hip: r(aim(hipCone(s) / X.hip), -36 * Math.log(X.hip)),
+    balance: r((s.balance ?? 50) - X.balance, X.balance),
+  };
 }
 
 /** Sub-label under a stat (raw numbers) for the gunsmith panel. */
@@ -142,34 +152,34 @@ export function statDetail(k, s) {
 }
 
 // ---------------- 操作速度 (ergo) effects ----------------
-export const ergoK = (s) => clamp((s?.ergo ?? 60) / 60, 0.55, 1.5);
+export const ergoK = (s) => clamp((s?.ergo ?? 60) / 60, 0.55, 1.5 + sigOf(s, 'ergo') / 60);
 /** Rough time to reach ~95% ADS (for display). */
 export const adsTimeOf = (s) => 3 / (12 * ergoK(s));
 /** Delay before you can fire after sprinting (s). */
-export const sprintFireDelay = (s) => 0.42 - 0.3 * clamp((s?.ergo ?? 60) / 100, 0, 1);
+export const sprintFireDelay = (s) => Math.max(0.04, 0.42 - 0.3 * clamp((s?.ergo ?? 60) / 100, 0, 1 + sigOf(s, 'ergo') / 100));
 /** Movement speed multiplier while aiming (was a flat 0.6). */
-export const adsMoveMul = (s) => 0.48 + 0.24 * clamp((s?.ergo ?? 60) / 100, 0, 1);
+export const adsMoveMul = (s) => Math.min(0.86, 0.48 + 0.24 * clamp((s?.ergo ?? 60) / 100, 0, 1 + sigOf(s, 'ergo') / 100));
 /** Reload time multiplier relative to the stock weapon (stock = 1). */
 export function reloadMulOf(s) {
   const b = ITEMS[weaponId(s)];
-  return clamp(1 - ((s?.ergo ?? 60) - (b?.ergo ?? s?.ergo ?? 60)) * 0.005, 0.8, 1.25);
+  return clamp(1 - ((s?.ergo ?? 60) - (b?.ergo ?? s?.ergo ?? 60)) * 0.005, 0.8, 1.25) * (s?.reloadMul || 1);
 }
 
 // ---------------- 安定性 effects ----------------
-/** Sway amplitude multiplier from stability (100 → 0.4, 0 → 1.7). */
-export const swayMulOf = (s) => 1.7 - 1.3 * clamp((s?.stability ?? 55) / 100, 0, 1);
+/** Sway amplitude multiplier from stability (0 → 1.7, 100 → 0.4, 150 → 0.21, 200 → 0.13). */
+export const swayMulOf = (s) => { const v = s?.stability ?? 55; return v > 100 ? 0.4 * (100 / v) ** 1.6 : 1.7 - 1.3 * clamp(v / 100, 0, 1); };
 /** Hold-breath duration (s). */
-export const breathHoldOf = (s) => 2.5 + 5.5 * clamp((s?.stability ?? 55) / 100, 0, 1) + (s?.holdAdd || 0);
+export const breathHoldOf = (s) => 2.5 + 5.5 * clamp((s?.stability ?? 55) / 100, 0, 2) + (s?.holdAdd || 0);
 /** Visual recoil (viewmodel kick / camera shake) multiplier. */
-export const kickMulOf = (s) => 1.35 - 0.7 * clamp((s?.stability ?? 55) / 100, 0, 1);
+export const kickMulOf = (s) => { const v = s?.stability ?? 55; return v > 100 ? 0.65 * (100 / v) ** 0.8 : 1.35 - 0.7 * clamp(v / 100, 0, 1); };
 
 /** Mod spread multiplier → 安定性 points. */
 export const spreadToStab = (m) => (m && m !== 1 ? (1 - m) * 80 : 0);
 
 // ---------------- 重心安定性 (balance) effects ----------------
 /** Viewmodel look-inertia multiplier (aim lag when turning / flicking): 100 → 0.45, 0 → 1.6. */
-export const lookInertiaOf = (s) => 1.6 - 1.15 * clamp((s?.balance ?? 50) / 100, 0, 1);
+export const lookInertiaOf = (s) => { const v = s?.balance ?? 50; return v > 100 ? 0.45 * (100 / v) ** 1.5 : 1.6 - 1.15 * clamp(v / 100, 0, 1); };
 /** Speed at which the viewmodel springs back to centre after a flick (1/s). */
-export const lookReturnOf = (s) => 6 + 6 * clamp((s?.balance ?? 50) / 100, 0, 1);
+export const lookReturnOf = (s) => 6 + 6 * clamp((s?.balance ?? 50) / 100, 0, 1.6);
 /** Recoil recovery speed multiplier (aim returns to the pre-burst point): 100 → 1.7, 0 → 0.6. */
-export const recoverMulOf = (s) => 0.6 + 1.1 * clamp((s?.balance ?? 50) / 100, 0, 1);
+export const recoverMulOf = (s) => 0.6 + 1.1 * clamp((s?.balance ?? 50) / 100, 0, 1.6);

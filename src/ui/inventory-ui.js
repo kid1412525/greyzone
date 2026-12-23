@@ -24,6 +24,7 @@ import { STATS_ALL as STATS, stats5 } from '../weapon-stats.js';   // five playe
 import { marketTagHTML } from '../market.js';   // daily market trend tag on sell price
 import { bestUnit, bestOffer, traderLocked, lockLabel, recordTrade, sellOffer, sellOffers, TRADER } from '../traders.js';   // multiple traders + loyalty
 import { unsellable } from '../keycase.js';
+import { barHTML, setHTML } from './stat-bar.js';
 import { modFxRowsHTML } from './mod-fx.js';   // attachment buff/debuff display   // key cases can't be sold
 import { capCells, pouchSummary, nestAllowed, nestReason } from '../container-rules.js';   // rig pouches / bag footprint / no bag-in-bag
 import { gridKind, noAmmoMsg } from '../rig-supply.js';
@@ -166,11 +167,12 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
       R('装弾数', 'MAGAZINE', ws.mag !== d.mag ? `${ws.mag}発 <small>(+${ws.mag - d.mag})</small>` : `${d.mag}発`);
       { const st = stats5(ws), b5 = stats5(wstats({ id: it.id, mods: {} }));   // 5 stats with a mini bar, delta vs stock
-        for (const S of STATS) { const dv = st[S.k] - b5[S.k]; R(S.jp, S.en.split(' / ')[0], `<span class="gz-tt-s5"><i style="width:${st[S.k]}%"></i></span>${st[S.k]}${dv ? ` <small class="${dv > 0 ? 'gz-up' : 'gz-dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}`); } }
+        for (const S of STATS) { const dv = st[S.k] - b5[S.k]; R(S.jp, S.en.split(' / ')[0], `<span class="gz-tt-s5">${barHTML(st[S.k], st[S.k])}</span>${st[S.k] > 100 ? `<u class="gz-over">${st[S.k]}</u>` : st[S.k]}${dv ? ` <small class="${dv > 0 ? 'gz-up' : 'gz-dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}`); } }
       { const sl = MOD_SLOTS.filter((s) => !(d.noMods || []).includes(s));   // attachment block: every slot, fitted parts highlighted
         rows.push(`<div class="gz-tt-modh">アタッチメント ATTACHMENTS ⚙${modCount(it)} / ${sl.length}</div><div class="gz-tt-mods">${sl.map((s) => { const m = it.mods?.[s]; return `<div class="gz-tt-mod ${m ? 'on' : 'off'}"><span>${m ? itemIcon(m) : ''}</span><b><small>${MOD_SLOT_LABEL[s]}</small>${m ? esc(def(m).short || def(m).name) : '—'}</b></div>`; }).join('')}</div>`); }
       if (ws.suppressed) R('消音', 'SUPPRESSED', '有効', 'gz-hi');
-      R('発射速度', 'FIRE RATE', `${d.rpm} rpm`);
+      R('発射速度', 'FIRE RATE', `${ws.rpm} rpm${ws.rpm !== d.rpm ? ` <small class="gz-up">▲+${ws.rpm - d.rpm}</small>` : ''}`);
+      { const sh = ws.sig ? setHTML(it) : ''; if (sh) rows.push(sh); }
       R('射撃モード', 'MODES', d.modes.map((m) => MODE_LABEL[m] || m).join(' / '));
       { const ms = masteryTipHTML(it.id); if (ms) R('熟練度', 'MASTERY', ms, 'gz-hi'); }
       const a = it.ammoType ? def(it.ammoType) : null;
@@ -194,7 +196,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('部位', 'SLOT', `${MOD_SLOT_LABEL[d.slot]} <small>${MOD_SLOT_EN[d.slot]}</small>`);
       { const fxh = modFxRowsHTML(d); if (fxh) rows.push(fxh); }   // buffs / debuffs (mod-fx.js)
       const W = { pistol: '拳銃', smg: 'SMG', rifle: 'ライフル', shotgun: '散弾銃', dmr: 'DMR' };
-      R('対応', 'FITS', d.caliber ? `${esc(CALIBERS[d.caliber])}の${d.fits ? d.fits.map((c) => W[c] || c).join(' / ') : '武器'}` : (d.fits || []).map((c) => W[c] || c).join(' / '));
+      R('対応', 'FITS', d.only?.length ? d.only.map((g) => esc(ITEMS[g]?.short || g)).join(' / ') + '専用' : d.caliber ? `${esc(CALIBERS[d.caliber])}の${d.fits ? d.fits.map((c) => W[c] || c).join(' / ') : '武器'}` : (d.fits || []).map((c) => W[c] || c).join(' / '));
       R('装着方法', 'HOW', '武器にドラッグ');
       break;
     }

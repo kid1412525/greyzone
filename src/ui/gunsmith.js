@@ -5,6 +5,7 @@
 // Click a card to attach / swap / remove a part.
 // ============================================================
 import { modChipsHTML } from './mod-fx.js';
+import { barHTML, setHTML } from './stat-bar.js';   // bars past 100, 専用一式
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { dofRender } from '../postfx.js';   // menu depth of field
@@ -44,6 +45,8 @@ function recoilLines(e, bs) {
 
 /** Effect chips for a mod part (green ▲ = buff, red ▼ = debuff) — mod-fx.js */
 const modChips = (d, w = null) => modChipsHTML(d, w);
+/** Highest magnification a wstats() result gives when aiming (scoped views show adsZoom × 1.6, optics.js SCOPE_K). */
+const magOf = (s) => (s.zoomRange ? s.zoomRange[1] : (s.adsZoom || 1) * (s.scope ? 1.6 : 1));
 
 let R = null; // shared renderer (one WebGL context for the whole session)
 function renderer() {
@@ -482,17 +485,17 @@ export class Gunsmith {
     const html = STATS.map(({ k, jp, en }) => {
       const b0 = base[k], n = cur0[k], v = cur[k];
       const chg = pv ? v - n : 0, vsBase = v - b0;
-      const lo = Math.min(n, v), hi = Math.max(n, v);
       const delta = chg ? `<span class="gz-gs-arrow ${chg > 0 ? 'up' : 'down'}">${chg > 0 ? '▲' : '▼'}${chg > 0 ? '+' : '−'}${Math.abs(chg)}</span>`
         : vsBase ? `<i class="${vsBase > 0 ? 'up' : 'down'}">${vsBase > 0 ? '+' : '−'}${Math.abs(vsBase)}</i>` : '';
       return `<div class="gz-gs-stat gz-gs-s5${chg ? ' pv' : ''}">
-        <div class="gz-gs-stat-h"><span>${jp}<em>${en}</em></span><b class="${chg > 0 || (!pv && vsBase > 0) ? 'up' : chg < 0 || (!pv && vsBase < 0) ? 'down' : ''}">${chg ? `<s>${n}</s>` : ''}${v}${delta}</b></div>
-        <div class="gz-gs-bar"><i class="fill" style="width:${lo}%"></i>${chg > 0 ? `<i class="gain" style="left:${lo}%;width:${hi - lo}%"></i>` : chg < 0 ? `<i class="loss" style="left:${lo}%;width:${hi - lo}%"></i>` : ''}<i class="base" style="left:${b0}%" title="標準 ${b0}"></i></div>
+        <div class="gz-gs-stat-h"><span>${jp}<em>${en}</em></span><b class="${chg > 0 || (!pv && vsBase > 0) ? 'up' : chg < 0 || (!pv && vsBase < 0) ? 'down' : ''}">${chg ? `<s>${n}</s>` : ''}${v > 100 ? `<u class="gz-over">${v}</u>` : v}${delta}</b></div>
+        <div class="gz-gs-bar">${barHTML(n, v)}<i class="base" style="left:${Math.min(100, b0)}%" title="標準 ${b0}"></i></div>
         ${k === 'control' ? recoilLines(e, bs) : `<div class="gz-gs-sub">${esc(statDetail(k, e))}</div>`}
       </div>`;
     }).join('') + [
       ['装弾数', 'MAGAZINE', now.mag, e.mag, (v) => Math.round(v) + '発'],
-      ['照準倍率', 'ADS ZOOM', now.adsZoom || 1, e.adsZoom || 1, (v) => v.toFixed(1) + 'x'],
+      ['照準倍率', 'ADS ZOOM', magOf(now), magOf(e), (v) => (v === magOf(e) && e.zoomRange ? `${e.zoomRange[0]}–${v}×` : v === magOf(now) && now.zoomRange ? `${now.zoomRange[0]}–${v}×` : v.toFixed(1) + '×')],
+      ...(b.modes?.includes('bolt') || (now.rpm === b.rpm && e.rpm === b.rpm) ? [] : [['発射速度', 'FIRE RATE', now.rpm, e.rpm, (v) => `${v}/分`]]),
     ].map(([jp, en, a, c, f]) => {
       const chg = pv ? Math.sign(c - a) : 0;
       return `<div class="gz-gs-stat gz-gs-mini${chg ? ' pv' : ''}"><div class="gz-gs-stat-h"><span>${jp}<em>${en}</em></span><b>${chg ? `<s>${f(a)}</s>` : ''}${f(c)}${chg ? `<span class="gz-gs-arrow ${chg > 0 ? 'up' : 'down'}">${chg > 0 ? '▲' : '▼'}</span>` : ''}</b></div></div>`;
@@ -503,7 +506,7 @@ export class Gunsmith {
       + (w0.mods?.sight && def(w0.mods.sight).thermal ? ' <div class="gz-gs-tag on">サーマル THERMAL</div>' : '');
     const list = MOD_SLOTS.map((s) => { const m = w0.mods?.[s]; return m ? `<div class="gz-gs-mline"><span>${MOD_SLOT_LABEL[s]}</span><b>${esc(def(m).name)}</b></div>` : ''; }).join('');
     this.el.querySelector('.gz-gs-stats').innerHTML = `
-      <div class="gz-gs-sec">性能<em>${pv ? `PREVIEW — ${pv.id ? esc(def(pv.id).name) : '取り外した場合'}` : 'PERFORMANCE'}</em></div>${html}${sup}
+      <div class="gz-gs-sec">性能<em>${pv ? `PREVIEW — ${pv.id ? esc(def(pv.id).name) : '取り外した場合'}` : 'PERFORMANCE'}</em></div>${html}${sup}${setHTML(w0, pv ? w : null)}
       <div class="gz-gs-sec">装着中<em>INSTALLED</em></div>${list || '<div class="gz-gs-none">なし</div>'}
       <div class="gz-gs-sec">口径<em>CALIBER</em></div><div class="gz-gs-mline"><span>${esc(b.caliber || '-')}</span><b>${(w0.loaded || 0)}/${now.mag} 発</b></div>${masteryPanelHTML(w0.id, this.inv.profile)}`;
   }

@@ -2,6 +2,7 @@ import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
+import { aimRange } from './optics.js';   // range finder of the signature optics
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { StoryMode } from './story/story-mode.js';   // ストーリーモード (別セーブ・別プロフィール: src/story/)
@@ -657,6 +658,7 @@ class Game {
     const BL = ballisticsOf(wdef);
     let zero = BL.zero;
     if (shooter !== P && shooter.target?.pos) zero = clamp(Math.hypot(shooter.target.pos.x - origin.x, shooter.target.pos.z - origin.z), 5, range);
+    else if (shooter === P && wdef?.autoZero && P.adsK > 0.6) zero = clamp(aimRange(this, origin, dir, range) || range, 5, range);   // 弾道補正 of the signature optics: zeroed to whatever the reticle is on
     const kG = 4.905 / (BL.vel * BL.vel);
     let hit = null, wall = null, segO = origin, segD = dir, segT = range;
     const sa = new THREE.Vector3(), sb = new THREE.Vector3(), sd = new THREE.Vector3();
@@ -684,7 +686,7 @@ class Game {
     if (this.glass?.panes.length) { const gd = end.clone().sub(origin); const gl = gd.length(); if (gl > 0) this.glass.hitSegment(origin, gd.divideScalar(gl), gl); }   // rounds shatter window panes on the way (src/glass.js)
     if (hit) {
       const e = hit.ent;
-      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT));   // damage falloff with distance
+      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance
       if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
       if (res.protectedBy && res.blocked) {
         this.effects.armorSpark(end);

@@ -228,6 +228,10 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-vzoom em { font-style: normal; margin-left: 6px; font-size: 9px; letter-spacing: .3em; color: #8f9285; }
 .h-vzoom-bar { height: 2px; margin-top: 3px; background: rgba(255,255,255,.14); }
 .h-vzoom-bar i { display: block; height: 100%; background: #d9a441; transition: width .18s; }
+.h-vzoom-rng { display: none; margin-top: 4px; white-space: nowrap; }
+.h-vzoom.rng .h-vzoom-rng { display: block; }
+.h-vzoom-rng b { font-size: 15px; color: #ffcf7a; }
+.h-vzoom-rng em { letter-spacing: .06em; color: #c79b52; }
 .h-vzoom.hot { opacity: 1; border-left-color: #f0bf5c; background: rgba(40,30,10,.55); }
 .h-vzoom.hot b { color: #f0bf5c; text-shadow: 0 0 10px rgba(240,191,92,.55); }
 
