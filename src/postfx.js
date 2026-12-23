@@ -18,6 +18,7 @@
 // ============================================================
 import { touchMode } from './touch-mode.js';
 import * as THREE from 'three';
+import './fx/shadow-filter.js';   // how shadow edges are filtered: must run before the first material is compiled
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -122,7 +123,7 @@ class WorldRenderPass extends RenderPass {
 /** Viewmodel pass: binds its target first, then clears depth (RenderPass clears whatever was bound before). */
 class ViewRenderPass extends RenderPass {
   render(renderer, writeBuffer, readBuffer) {
-    const ac = renderer.autoClear;
+    const ac = renderer.autoClear; this.target = this.renderToScreen ? null : readBuffer;
     renderer.autoClear = false;
     renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
     renderer.clearDepth();
@@ -218,7 +219,7 @@ class WorldDOFPass extends Pass {
 // ------------------------------------------------------------------ composer
 /**
  * Build the in-raid composer. Sets game.composer / bloom / grade / viewPass (names other modules use)
- * plus game.post = { world, ao, wet, fx, dof, view, bloom, output, grade, fxaa, smaa }.
+ * plus game.post = { world, ao, wet, fx, dof, view, vao, bloom, output, grade, fxaa, smaa }.
  */
 export function buildComposer(game) {
   const r = game.renderer;
@@ -244,6 +245,9 @@ export function buildComposer(game) {
   const vp = new ViewRenderPass(game.viewScene, game.viewCam);
   vp.clear = false; vp.clearDepth = true;
   comp.addPass(vp);
+  const vao = new AOPass(game.viewCam, vp, { reach: [0.030, 0.110], near: 1.0, wide: 0.7, tol: [0.006, 0.0012] });   // the same for the hands: where fingers, grip and gun meet
+  vao.enabled = false;
+  comp.addPass(vao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.4, 1.0);
   const hp = bloom.materialHighPassFilter;
   hp.fragmentShader = hp.fragmentShader.replace(
@@ -265,7 +269,7 @@ export function buildComposer(game) {
   game.bloom = bloom;
   game.grade = grade;
   game.viewPass = vp;
-  game.post = { world, ao, wet, fx, dof, view: vp, bloom, output, grade, fxaa, smaa };
+  game.post = { world, ao, wet, fx, dof, view: vp, vao, bloom, output, grade, fxaa, smaa };
   return comp;
 }
 
@@ -358,7 +362,7 @@ export class Gfx {
     menuDofOn = cfg.dof;
     if (P) {
       P.ao.enabled = cfg.ao > 0;
-      P.ao.setLevel(cfg.ao);
+      P.ao.setLevel(cfg.ao); P.vao.setLevel(cfg.ao);
       P.fxaa.enabled = cfg.aa !== 'smaa';
       P.smaa.enabled = cfg.aa === 'smaa';
       if (!cfg.dof) P.dof.enabled = false;
@@ -422,7 +426,7 @@ export class Gfx {
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
-    P.ao.enabled = this.cfg.ao > 0 && !thermal; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
+    P.ao.enabled = this.cfg.ao > 0 && !thermal; P.vao.enabled = this.cfg.ao > 0 && P.view.enabled && !!g.vm?.root.visible; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;

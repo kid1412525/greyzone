@@ -47,7 +47,7 @@ export const BERM = { r: 2.9, h: 1.75 };
 export const BERMS = PADS.flatMap((p, i) => [[0.35, 1.35], [2.35, 3.45], [4.3, 5.3]].map(([a, b]) => ({ p, a: a + i * 0.7, b: b + i * 0.7 })));
 export const bermTop = (B, a) => BERM.h * Math.min(1, Math.min(a - B.a, B.b - a) * 5 + 0.3);
 function bermH(x, z) {
-  let h = 0; for (const B of BERMS) { const dx = x - B.p.x, dz = z - B.p.z, r = Math.hypot(dx, dz) - B.p.r - BERM.r; if (r < -0.6 || r > 5.5) continue; let a = Math.atan2(dz, dx); while (a < B.a - 0.4) a += Math.PI * 2; if (a > B.b + 0.35) continue; const e = a < B.a ? 1 - (B.a - a) / 0.3 : a > B.b ? 1 - (a - B.b) / 0.3 : 1; if (e <= 0) continue; const t = bermTop(B, Math.min(B.b, Math.max(B.a, a))); h = Math.max(h, t * smooth(e) * (r < 0.35 ? 1 : 1 - smooth((r - 0.35) / 4.4)) + nz2(x * 0.6, z * 0.6) * 0.07 * (r > 0.5 ? 1 : 0)); } return h; }
+  let h = 0; for (const B of BERMS) { const dx = x - B.p.x, dz = z - B.p.z, r = Math.hypot(dx, dz) - B.p.r - BERM.r; if (r < 0.55 || r > 5.5) continue; let a = Math.atan2(dz, dx); while (a < B.a - 0.4) a += Math.PI * 2; if (a > B.b + 0.35) continue; const e = a < B.a ? 1 - (B.a - a) / 0.3 : a > B.b ? 1 - (a - B.b) / 0.3 : 1; if (e <= 0) continue; const t = bermTop(B, Math.min(B.b, Math.max(B.a, a))); h = Math.max(h, t * smooth(e) * (r < 0.35 ? 1 : 1 - smooth((r - 0.35) / 4.4)) + nz2(x * 0.6, z * 0.6) * 0.07 * (r > 0.5 ? 1 : 0)); } return h; }
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const flatDist = (f, x, z) => (f.c ? Math.hypot(x - f.c[0], z - f.c[1]) - f.c[2] : Math.hypot(Math.max(f.r.x0 - x, 0, x - f.r.x1), Math.max(f.r.z0 - z, 0, z - f.r.z1)));
 

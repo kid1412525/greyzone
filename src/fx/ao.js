@@ -45,12 +45,12 @@ const SHADE = `uniform highp sampler2D tZ; uniform vec2 uFull, uInv, uR; uniform
     gl_FragColor = vec4(a, 0.0, 1.0);
   }`;
 // the 4×4 pattern of directions averages out exactly; neighbours count as far as they lie in the same plane
-const SMOOTH = `uniform highp sampler2D tZ; uniform sampler2D tA; uniform float uFar;
+const SMOOTH = `uniform highp sampler2D tZ; uniform sampler2D tA; uniform float uFar; uniform vec2 uTol;
   void main() {
     ivec2 p = ivec2(gl_FragCoord.xy), mx = textureSize(tZ, 0) - 1; float z = texelFetch(tZ, p, 0).r; if (z > uFar) { gl_FragColor = vec4(1.0); return; }
     float l = texelFetch(tZ, clamp(p - ivec2(1, 0), ivec2(0), mx), 0).r, r = texelFetch(tZ, clamp(p + ivec2(1, 0), ivec2(0), mx), 0).r, b = texelFetch(tZ, clamp(p - ivec2(0, 1), ivec2(0), mx), 0).r, t = texelFetch(tZ, clamp(p + ivec2(0, 1), ivec2(0), mx), 0).r;
     vec2 g = vec2(abs(z - l) < abs(r - z) ? z - l : r - z, abs(z - b) < abs(t - z) ? z - b : t - z); vec3 S = vec3(0.0);
-    for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { ivec2 q = clamp(p + ivec2(x, y), ivec2(0), mx); float e = abs(texelFetch(tZ, q, 0).r - z - g.x * float(x) - g.y * float(y)), w = exp(-e / (0.008 * z + 0.012)) + 1.0e-4; S += vec3(texelFetch(tA, q, 0).rg, 1.0) * w; }
+    for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { ivec2 q = clamp(p + ivec2(x, y), ivec2(0), mx); float e = abs(texelFetch(tZ, q, 0).r - z - g.x * float(x) - g.y * float(y)), w = exp(-e / (uTol.x * z + uTol.y)) + 1.0e-4; S += vec3(texelFetch(tA, q, 0).rg, 1.0) * w; }
     gl_FragColor = vec4(S.xy / S.z, 0.0, 1.0);
   }`;
 const APPLY = `uniform sampler2D tC, tA; uniform highp sampler2D tD, tZ; uniform vec2 uK; uniform vec4 uFade; ${LIN}
@@ -64,12 +64,13 @@ const APPLY = `uniform sampler2D tC, tA; uniform highp sampler2D tD, tZ; uniform
 const mat = (uniforms, fragmentShader, defines = {}) => new FullScreenQuad(new THREE.ShaderMaterial({ uniforms, defines, vertexShader: VSQ, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }));
 const target = (o) => new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false, ...o });
 
-/** level: 1 medium (short steps) · 2 high. near / wide = strength of the two reaches. */
+/** level: 1 medium (short steps) · 2 high. near / wide = strength of the two reaches (reach = [m, m]). worldPass.target = the picture and depth to read.
+ *  A second one with a reach of a few centimetres works on the hands and what they hold (postfx.js): dark where the fingers close round the grip. */
 export class AOPass extends Pass {
-  constructor(camera, worldPass) {
-    super(); this.camera = camera; this.worldPass = worldPass; this.level = 2; this.near = 1.0; this.wide = 0.85;
+  constructor(camera, worldPass, { reach = [0.55, 2.4], near = 1.0, wide = 0.85, tol = [0.008, 0.012] } = {}) {
+    super(); this.camera = camera; this.worldPass = worldPass; this.level = 2; this.near = near; this.wide = wide;
     this.Z = target({ format: THREE.RedFormat, type: THREE.FloatType }); this.A = target({ format: THREE.RGFormat, type: THREE.HalfFloatType }); this.B = target({ format: THREE.RGFormat, type: THREE.HalfFloatType });
-    const U = this.U = { tD: { value: null }, tC: { value: null }, tZ: { value: this.Z.texture }, tA: { value: this.A.texture }, uNF: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2(4, 4) }, uInv: { value: new THREE.Vector2(1, 1) }, uR: { value: new THREE.Vector2(0.55, 2.4) }, uFocal: { value: 500 }, uFar: { value: 160 }, uK: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector4(30, 80, 50, 150) } };
+    const U = this.U = { tD: { value: null }, tC: { value: null }, tZ: { value: this.Z.texture }, tA: { value: this.A.texture }, uNF: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2(4, 4) }, uInv: { value: new THREE.Vector2(1, 1) }, uR: { value: new THREE.Vector2(...reach) }, uTol: { value: new THREE.Vector2(...tol) }, uFocal: { value: 500 }, uFar: { value: 160 }, uK: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector4(30, 80, 50, 150) } };
     this.depth = mat(U, DEPTH); this.shade = [[2, 4, 1, 3], [2, 6, 2, 4]].map(([a, b, c, d]) => mat(U, SHADE, { NEAR: a, NEAR_STEPS: b, WIDE: c, WIDE_STEPS: d })); this.smooth = mat(U, SMOOTH); this.apply = mat({ ...U, tA: { value: this.B.texture } }, APPLY); this.copy = mat(U, 'uniform sampler2D tC; void main(){ gl_FragColor = texelFetch(tC, ivec2(gl_FragCoord.xy), 0); }');
   }
   setLevel(l) { this.level = l; }

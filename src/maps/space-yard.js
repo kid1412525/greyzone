@@ -6,14 +6,15 @@
 // ============================================================
 import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
-import { PADS, MINE, HILL, B1Y, groundH, BERMS, BERM, bermTop } from './space-terrain.js';
+import { PADS, MINE, HILL, B1Y, groundH, BERMS } from './space-terrain.js';
 import { stairs, railing, railRun } from './space-base.js';
 import { tank, pipe, hvac, mast, bags } from './space-shell.js';
 import { oreCart } from './space-props.js';
 import { lander, landerBody } from './space-lander.js';
 import { landingPad, fuelPost, mast2 } from './space-pads.js';
+import { SITE, printedDome, blastWall } from './space-dome.js';
 import { DRV, trackY, massDriver } from './space-rail.js';
-export { DRV, trackY };
+export { DRV, trackY, SITE };
 import { roadGate, waySign, blocks, pipeStack, barrier } from './space-gate.js';
 export { lander, landerBody };
 
@@ -25,7 +26,7 @@ export function buildYard(w, K, rt) {
   K.region('pads'); pads(w, K, rt);
   K.region('driver'); massDriver(w, K, rt);
   K.region('solar'); solarFarm(w, K);
-  K.region('site'); construction(w, K);
+  K.region('site'); printedDome(w, K);
   K.region('plant'); refinery(w, K);
   K.region('mine'); mine(w, K);
   K.region('wreck'); wreck(w, K);
@@ -43,10 +44,7 @@ const wallRun = (w, x0, z0, x1, z1, y0, y1, t, mat = 'concrete') => { const L = 
 function pads(w, K, rt) {
   PADS.forEach((P, i) => {
     landingPad(w, K, P, i);
-    // blast berms: printed face and coping in front of the banked terrain
-    for (const B of BERMS) { if (B.p !== P) continue; const c = [B.a, B.b], n = Math.round((c[1] - c[0]) * (P.r + 3) / 1.3), R0 = P.r + BERM.r - 0.5, p = (q, r, h) => [P.x + Math.cos(q) * r, h, P.z + Math.sin(q) * r], e = (q) => bermTop(B, q) + 0.06; for (let k = 0; k < n; k++) { const a = lerp(c[0], c[1], k / n), b = lerp(c[0], c[1], (k + 1) / n);
-      K.quad('printed', p(a, R0, -0.3), p(b, R0, -0.3), p(b, R0 + 0.14, e(b)), p(a, R0 + 0.14, e(a)), '#f2f0ea'); K.quad('printed', p(a, R0 + 0.14, e(a)), p(b, R0 + 0.14, e(b)), p(b, R0 + 0.78, e(b)), p(a, R0 + 0.78, e(a)), '#e6e4de'); K.quad('printed', p(a, R0 + 0.78, e(a)), p(b, R0 + 0.78, e(b)), p(b, R0 + 0.78, e(b) - 0.6), p(a, R0 + 0.78, e(a) - 0.6), '#e6e4de');
-      const m = (a + b) / 2, x = P.x + Math.cos(m) * (R0 + 0.42), z = P.z + Math.sin(m) * (R0 + 0.42); w.B(x - 0.5, -0.3, z - 0.5, x + 0.5, e(m), z + 0.5, 'concrete', HID); } for (const q of c) { const f = [p(q, R0, -0.3), p(q, R0 + 0.78, -0.3), p(q, R0 + 0.78, e(q)), p(q, R0 + 0.14, e(q))]; if (q === c[0]) K.quad('printed', f[1], f[0], f[3], f[2], '#e6e4de'); else K.quad('printed', ...f, '#e6e4de'); } }
+    for (const B of BERMS) if (B.p === P) blastWall(w, K, B);   // printed wall in front of the bank (space-dome.js)
     const a = 5.9 + i * 0.7, fx = P.x + Math.cos(a) * (P.r + 2.2), fz = P.z + Math.sin(a) * (P.r + 2.2); fuelPost(w, K, fx, gy(fx, fz), fz, Math.atan2(P.x - fx, P.z - fz)); });
   K.lod('land1', (far) => lander(w, K, PADS[1].x, 0.03, PADS[1].z, 0.5, { lit: true, solid: !far })); K.lod('land2', (far) => lander(w, K, PADS[2].x + 2.2, -0.35, PADS[2].z - 0.8, 2.4, { pitch: 0.17, roll: -0.15, wrecked: true, solid: !far })); void rt;
 }
@@ -70,34 +68,6 @@ function solarFarm(w, K) {
 /** 6 m equipment container with corner castings, doors towards local +x. */
 export function container(w, K, x, y, z, yaw, col = '#c9cdd0', label = '') { K.at(x, y, z, yaw, () => { const L = 6, W = 2.44, H = 2.6; K.box('hull', -L / 2, 0.14, -W / 2, L / 2, H, W / 2, { col, bev: 0.03, step: 3 }); for (const a of [-1, 1]) for (const b of [-1, 1]) { K.box('paint', a * L / 2 - 0.09, 0, b * W / 2 - 0.09, a * L / 2 + 0.09, H + 0.04, b * W / 2 + 0.09, { col: '#6d7479', bev: 0.015 }); } for (const h of [0.1, H - 0.02]) { for (const b of [-1, 1]) K.box('paint', -L / 2, h - 0.08, b * W / 2 - 0.06, L / 2, h + 0.08, b * W / 2 + 0.06, { col: '#6d7479', bev: 0.012 }); for (const a of [-1, 1]) K.box('paint', a * L / 2 - 0.06, h - 0.08, -W / 2, a * L / 2 + 0.06, h + 0.08, W / 2, { col: '#6d7479', bev: 0.012 }); } for (const b of [-0.35, 0.35]) K.cyl('steel', L / 2 + 0.05, 0.2, b, 0.03, H - 0.4, { col: '#aeb4b8', seg: 8 }); if (label) { K.sign(label, 0, 1.7, W / 2 + 0.012, 0, 2.2, 0.55, { bg: '#e9e7e0' }); K.sign(label, 0, 1.7, -W / 2 - 0.012, PI, 2.2, 0.55, { bg: '#e9e7e0' }); } }); solid(w, x, y, z, yaw, 6, 2.62, 2.44); }
 
-
-// ------------------------------------------------------------ printed dome under construction, round (0, 97)
-export const SITE = { x: 0, z: 97, r: 14, h: 11.4 };
-function construction(w, K) {
-  const { x: CX, z: CZ, r: R, h: HT } = SITE, NS = 72, CO = 28, hc = HT / CO, g = mulberry32(97), gate = (a, y) => { const d = Math.min(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), Math.abs(Math.atan2(Math.sin(a - PI), Math.cos(a - PI)))); return d < 0.165 && y < 3.5; };
-  const top = (a) => clamp(0.40 + 0.34 * Math.sin(a + 2.4) + 0.10 * Math.sin(a * 2 + 1) + 0.045 * Math.sin(a * 5) + 0.02 * Math.sin(a * 17), 0.13, 0.86) * HT, rad = (y) => R * Math.sqrt(Math.max(0, 1 - (y / HT) ** 2)), P = (a, r, y) => [CX + Math.sin(a) * r, y, CZ - Math.cos(a) * r], T = 0.62, tone = Array.from({ length: CO + 1 }, () => 0.93 + g() * 0.12);
-  for (let k = 0; k < NS; k++) { const a = k / NS * PI * 2, b = (k + 1) / NS * PI * 2, m = (a + b) / 2, lim = top(m); for (let c = 0; c < CO; c++) { const y0 = c * hc, y1 = y0 + hc; if (y0 >= lim) break; if (gate(m, y0 + hc / 2)) continue; const r0 = rad(y0), r1 = rad(y1), t = tone[c], col = [t, t * 0.995, t * 0.98]; K.quad('printed', P(b, r0, y0 - (c ? 0 : 0.3)), P(a, r0, y0 - (c ? 0 : 0.3)), P(a, r1, y1), P(b, r1, y1), col); K.quad('printed', P(a, r0 - T, y0), P(b, r0 - T, y0), P(b, r1 - T, y1), P(a, r1 - T, y1), col); if (y1 >= lim) K.quad('printed', P(b, r1, y1), P(a, r1, y1), P(a, r1 - T, y1), P(b, r1 - T, y1), '#ffffff', null, [0, 1, 0]); else { /* covered by the next course */ }
-        for (const [q, s] of [[a, -1], [b, 1]]) { const n = m + s * PI * 2 / NS; if (y1 > top(n) + 0.01 && y0 < lim || gate(n, y0 + hc / 2)) { const f = [P(q, r0 - T, y0), P(q, r0, y0), P(q, r1, y1), P(q, r1 - T, y1)]; if (s > 0) K.quad('printed', f[1], f[0], f[3], f[2], '#f0eee8'); else K.quad('printed', ...f, '#f0eee8'); } } }
-      // collision: three tiers per segment
-      for (const [ya, yb] of [[0, 3.6], [3.6, 6.4], [6.4, 9.4]]) { if (lim <= ya + 0.2 || k % 1) continue; const lo = gate(m, 1) && ya === 0 ? 3.5 : ya, hi = Math.min(yb, lim); if (hi - lo < 0.15) continue; const r = rad((ya + yb) / 2) - T / 2, q = P(m, r, 0); w.B(q[0] - 0.66, lo - (lo ? 0 : 0.3), q[2] - 0.66, q[0] + 0.66, hi, q[2] + 0.66, 'concrete', HID); } }
-  // steel gate frames
-  for (const s of [1, -1]) K.at(CX, 0, CZ + s * (R - 0.35), s > 0 ? 0 : PI, () => { const W = 2.35, A = [[-W, 0], [-W, 2.6], [-1.6, 3.5], [1.6, 3.5], [W, 2.6], [W, 0]]; for (let i = 1; i < A.length; i++) for (const z of [-0.42, 0.42]) K.bar('paint', [...A[i - 1], z], [...A[i], z], 0.2, YEL); for (const [a, b] of A.slice(1, -1)) K.bar('paint', [a, b, -0.42], [a, b, 0.42], 0.12, YEL); });
-  // floor slab, cured tiles, survey marks
-  for (let k = 0; k < 48; k++) { const a = k / 48 * PI * 2, b = (k + 1) / 48 * PI * 2; for (let j = 0; j < 4; j++) { const r0 = j * 3.35, r1 = (j + 1) * 3.35, sh = 0.62 + ((k * 7 + j * 5) % 5) * 0.035; if (j) K.quad('pad', P(a, r0, 0.03), P(b, r0, 0.03), P(b, r1, 0.03), P(a, r1, 0.03), [0.32 * sh, 0.315 * sh, 0.30 * sh]); else K.tri('pad', [CX, 0.03, CZ], P(b, r1, 0.03), P(a, r1, 0.03), [0.32 * sh, 0.315 * sh, 0.30 * sh]); } }
-  // printing robot: turntable, lattice mast, luffing boom with the nozzle, hoses
-  K.cyl('paint', CX, 0, CZ, 1.7, 0.6, { col: ST, seg: 28, bev: 0.05 }); K.cyl('steel', CX, 0.6, CZ, 1.35, 0.25, { col: '#aeb4b8', seg: 28 }); w.B(CX - 1.5, 0, CZ - 1.5, CX + 1.5, 0.85, CZ + 1.5, 'metal', HID); w.B(CX - 0.8, 0.85, CZ - 0.8, CX + 0.8, 11, CZ + 0.8, 'metal', HID);
-  const yaw = 2.15; K.at(CX, 0.85, CZ, yaw, () => { const S = 0.72, H = 11.6; for (let i = 0; i < 12; i++) { const y0 = i * H / 12, y1 = (i + 1) * H / 12, C = [[-S, -S], [S, -S], [S, S], [-S, S]]; for (let k = 0; k < 4; k++) { const [a, b] = C[k], [c, d] = C[(k + 1) % 4]; K.bar('paint', [a, y0, b], [a, y1, b], 0.12, ORANGE); K.bar('paint', [a, y1, b], [c, y1, d], 0.07, ORANGE); K.bar('paint', i % 2 ? [a, y0, b] : [c, y0, d], i % 2 ? [c, y1, d] : [a, y1, b], 0.06, ORANGE); } }
-    K.box('paint', -1.0, 7.2, -1.0, 1.0, 8.5, 1.0, { col: '#d4d8da', bev: 0.06 }); K.box('dark', -0.8, 7.5, 1.0, 0.8, 8.2, 1.03, { col: '#11151a', bev: 0.02 }); const B0 = [0, 8.0, 1.0], B1 = [0, 10.2, 13.0]; const Bp = (t, dx, dy) => [dx * lerp(1, 0.45, t), lerp(B0[1], B1[1], t) + dy * lerp(1, 0.45, t), lerp(B0[2], B1[2], t)]; for (let i = 0; i < 11; i++) { const a = i / 11, b = (i + 1) / 11; for (const [dx, dy] of [[-0.5, 0], [0.5, 0], [0, 0.75]]) K.bar('paint', Bp(a, dx, dy), Bp(b, dx, dy), 0.1, '#d4d8da'); K.bar('paint', Bp(b, -0.5, 0), Bp(b, 0.5, 0), 0.05, GR); K.bar('paint', Bp(a, -0.5, 0), Bp(b, 0, 0.75), 0.05, GR); K.bar('paint', Bp(a, 0.5, 0), Bp(b, 0, 0.75), 0.05, GR); K.bar('paint', Bp(a, 0, 0.75), Bp(b, 0.5, 0), 0.05, GR); }
-    K.tube('dark', [[0.2, 11.4, 0.3], [0.25, 11.9, 6], [0.2, 10.6, 12.6]], 0.03, { col: '#1d2023', seg: 5 }); K.tube('dark', [[0.5, 6.8, 0.9], [0.8, 7.4, 3.6], [0.5, 8.6, 7.4], [0.3, 9.4, 11.2], [0.05, 9.3, 12.7]], 0.09, { col: '#2a2d30', seg: 7 }); K.box('paint', -0.35, 9.0, 12.4, 0.35, 10.3, 13.2, { col: YEL, bev: 0.05 }); K.cyl('steel', 0, 8.2, 12.8, 0.09, 0.85, { col: '#c3c8cb', seg: 12 }); K.lathe('steel', [[0.05, 0], [0.13, 0.28]], 0, 7.95, 12.8, { seg: 12, col: '#8a5a30' }); K.box('paint', -0.7, 7.9, -3.2, 0.7, 9.0, -1.0, { col: '#7d8389', bev: 0.05 }); });
-  // scaffold with two decks on the inside (south-west), climbable
-  const sx = CX - 9.2, sz = CZ + 3.5; for (let i = 0; i <= 3; i++) for (const e of [0, 1.7]) { K.cyl('paint', sx + e, 0, sz - 4.5 + i * 3, 0.045, 5.6, { col: '#b9bec2', seg: 8, bev: 0 }); } for (const [y, hs] of [[2.35, 1], [4.6, 1]]) { K.box('grate', sx - 0.1, y - 0.05, sz - 4.6, sx + 1.8, y, sz + 4.6, { bev: 0, col: '#b0b4b8' }); w.B(sx - 0.1, y - 0.08, sz - 4.6, sx + 1.8, y, sz + 4.6, 'metal', { visible: false, noNav: true }); for (const e of [0, 1.7]) for (const h of [y - 0.07, y + 0.95]) K.bar('paint', [sx + e, h, sz - 4.6], [sx + e, h, sz + 4.6], 0.05, YEL); for (let i = 0; i < 3; i++) K.bar('paint', [sx, y - 2.2, sz - 4.5 + i * 3], [sx, y - 0.1, sz - 1.5 + i * 3], 0.035, '#b9bec2'); void hs; }
-  stairs(w, K, sx + 2.6, sz + 3.6, 'n', 1.0, 0, 2.35); K.box('grate', sx + 1.8, 2.30, sz - 1.6, sx + 3.1, 2.35, sz + 0.45, { bev: 0, col: '#b0b4b8' }); w.B(sx + 1.8, 2.27, sz - 1.6, sx + 3.1, 2.35, sz + 0.45, 'metal', { visible: false, noNav: true });
-  // material: hopper, sieve, feed pile, pallets of blocks, bags
-  K.at(CX + 6.8, 0, CZ + 5.6, 0.6, () => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.bar('paint', [a * 1.15, 0, b * 1.15], [a * 0.95, 2.0, b * 0.95], 0.12, YEL); const q = (r, y) => [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]], A = q(0.35, 1.3), B = q(1.35, 3.0); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; K.quad('paint', A[j], A[i], B[i], B[j], '#c3c8cb'); K.quad('paint', A[i], A[j], B[j], B[i], '#7d8389'); K.bar('paint', B[i], B[j], 0.09, '#8b9197'); } K.quad('fabric', B[3], B[2], B[1], B[0], [0.16, 0.155, 0.145]); K.cyl('dark', 0, 0.75, 0, 0.3, 0.6, { col: DK, seg: 14 }); }); w.B(CX + 5.4, 0, CZ + 4.2, CX + 8.2, 3.0, CZ + 7.0, 'metal', HID);
-  for (const [px, pz, q, n] of [[5.2, -5.4, 0.1, 3], [7.4, -3.4, 0.25, 2], [-4.2, -7.2, -0.3, 3], [-5.6, 8.2, 0.4, 2], [3.6, 8.9, 0, 3]]) { K.at(CX + px, 0, CZ + pz, q, () => { K.box('paint', -0.75, 0, -0.55, 0.75, 0.13, 0.55, { col: GR, bev: 0.01 }); for (let l = 0; l < n; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) K.box('printed', -0.72 + a * 0.49, 0.14 + l * 0.33, -0.52 + b * 0.53, -0.26 + a * 0.49, 0.45 + l * 0.33, -0.02 + b * 0.53, { col: '#f0eee8', bev: 0.02 }); }); solid(w, CX + px, 0, CZ + pz, q, 1.5, 0.14 + n * 0.33, 1.1, 'concrete'); }
-  bags(w, K, [[CX + 9.5, CZ - 1.5, CX + 9.5, CZ + 2.5, 3]]);
-  // outside: material silo, control trailer, tile stacks
-  tank(K, CX + 18.5, 0.4, CZ - 6, PI / 2, 5.2, 1.0, '#c9cdd0'); w.B(CX + 17.4, 0, CZ - 8.8, CX + 19.6, 2.6, CZ - 3.4, 'metal', HID); container(w, K, CX - 19.5, gy(CX - 19.5, CZ - 6), CZ - 6, 0.0, '#c8601c', '造形制御'); }
 
 // ------------------------------------------------------------ refinery (ice → water → oxygen / hydrogen), x 28..53, z 22..45
 function refinery(w, K) {
