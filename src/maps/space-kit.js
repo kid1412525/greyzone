@@ -13,7 +13,7 @@ import { canvasTexture, clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
 import { TILE, ZONES } from './space-mat.js';
 
-const PI = Math.PI;
+const PI = Math.PI, RAW = new Set(['glow', 'glowE', 'beacon', 'blink', 'pulse', 'd:lamp', 'algae']);   // self-lit: no baked light, no shadows
 export const GO = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
 const EN = '"Helvetica Neue","Bahnschrift","Arial Narrow",Arial,sans-serif';
 const _c = new THREE.Color();
@@ -140,6 +140,14 @@ export class SpaceKit {
   }
   /** Extruded polygon (convex, points counter-clockwise in the x/y plane of the local frame), thickness along +z. */
   prism(mat, poly, z0, z1, col = WHITE) { const n = poly.length; for (let i = 1; i < n - 1; i++) { this.tri(mat, [...poly[0], z1], [...poly[i], z1], [...poly[i + 1], z1], col); this.tri(mat, [...poly[0], z0], [...poly[i + 1], z0], [...poly[i], z0], col); } for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; this.quad(mat, [...a, z0], [...b, z0], [...b, z1], [...a, z1], col); } }
+
+  // ---------------------------------------------------------------- stains
+  /** Picture from the stain atlas (space-mat.js STAIN) on a floor: size w × l, turned by rot; or on a wall: o.wall = yaw of its normal. */
+  stain(id, x, y, z, w, l, rot = 0, o = {}) {
+    const u0 = (id % 4) / 4, v0 = 1 - (Math.floor(id / 4) + 1) / 4, e = 0.003, uv = [[u0 + e, v0 + e], [u0 + 0.25 - e, v0 + e], [u0 + 0.25 - e, v0 + 0.25 - e], [u0 + e, v0 + 0.25 - e]], c = o.a === undefined ? 1 : o.a, col = [1, 1, 1];
+    const f = () => { const n = Math.max(1, Math.ceil(Math.max(w, l) / 1.6)); void n; this.quad('stain', [-w / 2, -l / 2, 0], [w / 2, -l / 2, 0], [w / 2, l / 2, 0], [-w / 2, l / 2, 0], col, uv, [0, 0, 1]); }; void c;
+    if (o.wall !== undefined) this.at(x, y, z, o.wall, () => this.at(0, 0, 0.006, 0, f, 0, rot)); else this.at(x, y + 0.017, z, rot, f, -PI / 2); return this;
+  }
 
   // ---------------------------------------------------------------- lamps
   /** Light source for the bake. dir: emission direction (null = all round), size: [w, l] for soft light. I ≈ brightness of a white wall 1 m away. */
@@ -271,14 +279,16 @@ export class SpaceKit {
 
   // ---------------------------------------------------------------- bake
   /** Fill aL0 (powered) / aL1 (emergency) of every indoor vertex from the lamps. occ: physics for shadow rays (null = none). */
-  bake(occ = null, { samples = 2, amb = 0.10 } = {}) {
+  bake(occ = null, { samples = 2, amb = 0.075 } = {}) {
+    // first bounce: what the lamps of a zone throw on its floor comes back from below (ceilings most, floors least)
+    this.bounce = this.zones.map((zn, z) => { if (!z || zn.open) return null; const A = zn.id === 'dome' ? 950 : Math.max(12, zn.rects.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0)), s = [0, 0, 0, 0, 0, 0]; for (const l of this.lamps) if (l.zone === z) { const k = l.I * (l.em ? 0.45 : 0.62) / A, q = l.em ? 3 : 0; for (let c = 0; c < 3; c++) s[q + c] += k * l.c[c]; } const m = Math.max(s[0], s[1], s[2]); if (m > 0.40) for (let c = 0; c < 3; c++) s[c] *= 0.40 / m; return s; });
     const byZone = this.zones.map((zn, z) => this.lamps.filter((l) => l.zone === z || (zn.links || []).includes(l.zone))); let rays = 0;
     for (const g of this.geos.values()) {
-      const n = g.n, L0 = new Uint8Array(n * 4), L1 = new Uint8Array(n * 4), seen = new Map(), lit = !['glow', 'glowE', 'beacon', 'd:lamp', 'algae'].includes(g.mat);
+      const n = g.n, L0 = new Uint8Array(n * 4), L1 = new Uint8Array(n * 4), seen = new Map(), lit = !RAW.has(g.mat);
       for (let i = 0; i < n; i++) {
-        const z = g.Z[i], px = g.P[i * 3], py = g.P[i * 3 + 1], pz = g.P[i * 3 + 2], nx = g.N[i * 4] / 127, ny = g.N[i * 4 + 1] / 127, nz = g.N[i * 4 + 2] / 127; L0[i * 4 + 3] = z; if (!z || this.zones[z].open) L1[i * 4 + 3] = 255; if (!lit) continue; let r;
+        const z = g.Z[i], px = g.P[i * 3], py = g.P[i * 3 + 1], pz = g.P[i * 3 + 2], nx = g.N[i * 4] / 127, ny = g.N[i * 4 + 1] / 127, nz = g.N[i * 4 + 2] / 127; L0[i * 4 + 3] = z; if (!z || this.zones[z].open) L1[i * 4 + 3] = 255; else if (this.zones[z].id === 'dome') L1[i * 4 + 3] = 105; if (!lit) continue; let r;
         if (!z) { let near = null; for (const l of byZone[0]) { const dx = l.p[0] - px, dy = l.p[1] - py, dz = l.p[2] - pz; if (dx * dx + dy * dy + dz * dz < l.r * l.r) (near ||= []).push(l); } if (!near) continue; r = this._light(near, px, py, pz, nx, ny, nz, near.length < 9 ? occ : null, 1, 0); rays++; }
-        else { const key = ((((Math.round((px + 160) * 40) * 4096 + Math.round((py + 12) * 40)) * 32768 + Math.round((pz + 160) * 40)) * 11 + Math.round(nx * 5) + 5) * 11 + Math.round(ny * 5) + 5) * 11 + Math.round(nz * 5) + 5; r = seen.get(key); if (r === undefined) { r = this._light(byZone[z], px, py, pz, nx, ny, nz, occ, samples, this.zones[z].open ? 0 : amb * this.zones[z].light); rays++; seen.set(key, r = [r[0], r[1], r[2], r[3], r[4], r[5]]); } }
+        else { const key = ((((Math.round((px + 160) * 40) * 4096 + Math.round((py + 12) * 40)) * 32768 + Math.round((pz + 160) * 40)) * 11 + Math.round(nx * 5) + 5) * 11 + Math.round(ny * 5) + 5) * 11 + Math.round(nz * 5) + 5; r = seen.get(key); if (r === undefined) { r = this._light(byZone[z], px, py, pz, nx, ny, nz, occ, samples, this.zones[z].open ? 0 : amb * this.zones[z].light, this.bounce[z]); rays++; seen.set(key, r = [r[0], r[1], r[2], r[3], r[4], r[5]]); } }
         const q = i * 4; L0[q] = r[0]; L0[q + 1] = r[1]; L0[q + 2] = r[2]; if (z && !this.zones[z].open) { L1[q] = r[3]; L1[q + 1] = r[4]; L1[q + 2] = r[5]; }
       }
       g.L0 = L0; g.L1 = L1;
@@ -292,8 +302,8 @@ export class SpaceKit {
       for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), near = N.filter((l) => (l.p[0] - x) ** 2 + (l.p[1] - y) ** 2 + (l.p[2] - z) ** 2 < l.r * l.r); if (!near.length) continue; const r = this._light(near, x, y, z, Q.getX(i), Q.getY(i), Q.getZ(i), occ, 1, 0); A.array.set([r[0], r[1], r[2]], i * 4); n++; } A.needsUpdate = true; }
     return n;
   }
-  _light(L, px, py, pz, nx, ny, nz, occ, ns, amb) {
-    const up = 0.78 + 0.22 * ny; let a0 = amb * 1.6 * up, a1 = a0, a2 = a0, b0 = amb * 1.35 * up, b1 = amb * 1.46 * up, b2 = amb * 1.66 * up; const ox = px + nx * 0.07, oy = py + ny * 0.07, oz = pz + nz * 0.07;
+  _light(L, px, py, pz, nx, ny, nz, occ, ns, amb, bn = null) {
+    const up = 0.78 + 0.22 * ny; let a0 = amb * 1.6 * up, a1 = a0, a2 = a0, b0 = amb * 1.35 * up, b1 = amb * 1.46 * up, b2 = amb * 1.66 * up; if (bn) { const k = 0.64 - 0.36 * ny; a0 += bn[0] * k; a1 += bn[1] * k; a2 += bn[2] * k; b0 += bn[3] * k; b1 += bn[4] * k; b2 += bn[5] * k; } const ox = px + nx * 0.07, oy = py + ny * 0.07, oz = pz + nz * 0.07;
     for (const l of L) {
       const lp = l.p, ex = lp[0] - ox, ey = lp[1] - oy, ez = lp[2] - oz, dc = ex * ex + ey * ey + ez * ez, reach = l.r + (l.len ? Math.abs(l.len[0]) + Math.abs(l.len[1]) : 0); if (dc > reach * reach) continue;
       const S = l.len && dc < 20 ? Math.max(1, ns) : 1, gain = l.I * (l.em ? 0.55 : 0.74), r2 = l.r * l.r; let e = 0;
@@ -312,17 +322,17 @@ export class SpaceKit {
   finish() {
     const w = this.w; if (!this.baked) this.bake(null);
     let tris = 0, verts = 0; for (const [k, g] of this.geos) {
-      if (!g.m) continue; const n = g.n, b = new THREE.BufferGeometry(), raw = ['glow', 'glowE', 'beacon', 'd:lamp', 'algae'].includes(g.mat), A = (a, s, norm) => new THREE.BufferAttribute(a.slice(0, n * s), s, norm); tris += g.m / 3; verts += n;
+      if (!g.m) continue; const n = g.n, b = new THREE.BufferGeometry(), raw = RAW.has(g.mat) || g.mat === 'stain', A = (a, s, norm) => new THREE.BufferAttribute(a.slice(0, n * s), s, norm); tris += g.m / 3; verts += n;
       b.setAttribute('position', A(g.P, 3)); b.setAttribute('normal', A(g.N, 4, true)); b.setAttribute('uv', A(g.U, 2)); b.setAttribute('aL0', new THREE.BufferAttribute(g.L0, 4, true)); b.setAttribute('aL1', new THREE.BufferAttribute(g.L1, 4, true)); if (g.S) b.setAttribute('aSlide', A(g.S, 4));
       if (raw) b.setAttribute('color', A(g.C, 3)); else { const c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) c[i * 4 + q] = Math.min(255, Math.round(Math.sqrt(g.C[i * 3 + q] * 0.5) * 255)); c[i * 4 + 3] = 255; } b.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); }   // sqrt(colour / 2), decoded in the shader (space-mat.js patchLit)
       b.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(g.I.subarray(0, g.m)) : g.I.slice(0, g.m), 1)); b.computeBoundingSphere();
-      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !['glow', 'glowE', 'beacon', 'glass', 'd:lamp', 'algae'].includes(g.mat); m.castShadow = lit && g.mat !== 'leaf'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; w.objects.add(m);
+      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain') { m.castShadow = false; m.renderOrder = 2; } w.objects.add(m);
     }
     this.geos = new Map();   // the builder arrays are not needed any more
     this._signs(); this._screens(); this.stats = { meshes: w.objects.children.filter((o) => o.name.startsWith('sp:')).length, tris: Math.round(tris), verts };
     return this;
   }
-  _attrs(b, S) { const n = S.z.length, a = new Uint8Array(n * 4), c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4 + 3] = S.z[i]; c[i * 4 + 3] = S.z[i] ? 0 : 255; if (S.z[i]) { const l = this._light(this.lamps.filter((q) => q.zone === S.z[i]), S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2], S.n[i * 3], S.n[i * 3 + 1], S.n[i * 3 + 2], null, 1, 0.06); for (let k = 0; k < 3; k++) { a[i * 4 + k] = l[k]; c[i * 4 + k] = l[k + 3]; } } } b.setAttribute('aL0', new THREE.BufferAttribute(a, 4, true)); b.setAttribute('aL1', new THREE.BufferAttribute(c, 4, true)); }
+  _attrs(b, S) { const n = S.z.length, a = new Uint8Array(n * 4), c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4 + 3] = S.z[i]; c[i * 4 + 3] = S.z[i] ? 0 : 255; if (S.z[i]) { const l = this._light(this.lamps.filter((q) => q.zone === S.z[i]), S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2], S.n[i * 3], S.n[i * 3 + 1], S.n[i * 3 + 2], null, 1, 0.06, this.bounce?.[S.z[i]]); for (let k = 0; k < 3; k++) { a[i * 4 + k] = l[k]; c[i * 4 + k] = l[k + 3]; } } } b.setAttribute('aL0', new THREE.BufferAttribute(a, 4, true)); b.setAttribute('aL1', new THREE.BufferAttribute(c, 4, true)); }
   _signs() {
     const S = this.sg; if (!S.p.length) return; const N = this.signs.length, CW = 512, W = 2048, cols = W / CW; let x = 0, y = 0, rowH = 0; const place = this.signs.map((s) => { const h = clamp(Math.round(CW / s.ar / 16) * 16, 48, 512); if (x + CW > W) { x = 0; y += rowH; rowH = 0; } const r = { x, y, w: CW, h }; x += CW; rowH = Math.max(rowH, h); return r; }); const H = Math.pow(2, Math.ceil(Math.log2(Math.max(256, y + rowH)))); void N; void cols;
     const tx = canvasTexture(W, (c) => { c.fillStyle = '#888'; c.fillRect(0, 0, W, H); const Rr = mulberry32(9);

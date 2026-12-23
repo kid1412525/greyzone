@@ -17,6 +17,7 @@ import { SpaceRuntime } from './space-rt.js';
 import { buildBase } from './space-base.js';
 import { buildYard } from './space-yard.js';
 import { furnish } from './space-rooms.js';
+import { dress } from './space-dress.js';
 import { loadModels } from './space-models.js';
 import { buildPlay, O2_STATIONS } from './space-play.js';
 import './space-events.js';   // 太陽フレア / 微小隕石群
@@ -41,7 +42,7 @@ export function buildSpace(w) {
   const rocks = placeRocks(w, blocked);
   w.rocks = new RockField(w, rocks, M, low); rt.blocked = blocked;
   buildTracks(w, M); w.wx = new SpaceWx(w, new SpaceSky(w));
-  const K = new SpaceKit(w, M); buildBase(w, K, rt); buildYard(w, K, rt); furnish(w, K, rt); buildPlay(w, K, rt); rt.buildParts(K); const t0 = performance.now(); K.bake(globalThis.__spOcc === false ? null : w.phys); K.bakeGround(w.objects, w.phys); const t1 = performance.now(); K.finish(); w.kit = K; loadModels(w, K, M).catch((e) => console.warn('[space] models', e)); if (K.missing) console.warn('[space] models missing:', [...K.missing].join(' '));
+  const K = new SpaceKit(w, M); K.low = low; buildBase(w, K, rt); buildYard(w, K, rt); furnish(w, K, rt); buildPlay(w, K, rt); dress(w, K); rt.buildParts(K); const t0 = performance.now(); K.bake(globalThis.__spOcc === false ? null : w.phys); K.bakeGround(w.objects, w.phys); const t1 = performance.now(); K.finish(); w.kit = K; loadModels(w, K, M).catch((e) => console.warn('[space] models', e)); if (K.missing) console.warn('[space] models missing:', [...K.missing].join(' '));
   console.info('[space] kit', K.stats, 'bake', K.baked, Math.round(t1 - t0), 'ms; finish', Math.round(performance.now() - t1), 'ms; parts', rt.parts, 'zones', K.zones.length);
   lunarTables(); for (const l of w.loot) if (!l.table && LOOT_TABLES['sp_' + l.type]) l.table = 'sp_' + l.type;   // ordinary contents + lunar goods
   w.playerSpawns = [{ name: '西の月面車ルート', x: -112, z: 16, yaw: -1.57 }, { name: '南の輸送路', x: -18, z: 118, yaw: 0 }];

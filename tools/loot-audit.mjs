@@ -4,7 +4,7 @@
 // nowhere to stand in front. For each problem it also searches the nearest good position / facing.
 //   node tools/loot-audit.mjs <mapId>[,<mapId>…] [--url http://localhost:5174]
 // Prints ready-made entries for src/maps/loot-fix.js (new maps: fix the builder's own coordinates instead).
-import { takeSlot } from "./slot.mjs";
+import { takeSlot } from './slot.mjs';
 import { chromium } from 'playwright';
 const maps = (process.argv[2] || 'outskirts').split(',');
 const ui = process.argv.indexOf('--url'), url = ui > 0 ? process.argv[ui + 1] : 'http://localhost:5174';
@@ -127,6 +127,7 @@ const PAGE = String.raw`(async () => {
   }
   return JSON.stringify({ map, n: list.length, fixed: out, left });
 })()`;
+await takeSlot();   // at most GZ_SLOTS (2) test browsers at a time on this machine
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl', '--enable-gpu'] });
 for (const m of maps) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });

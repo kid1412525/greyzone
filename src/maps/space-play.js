@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, rand } from '../utils.js';
 import { SpaceRuntime, O2_MAX } from './space-rt.js';
-import { DRV, trackY } from './space-yard.js';
-import { B1Y, groundH } from './space-terrain.js';
+import { DRV, trackY, landerBody } from './space-yard.js';
+import { B1Y, PADS, groundH } from './space-terrain.js';
 import { C, solid } from './space-props.js';
 import './space-sfx.js';
 
@@ -28,7 +28,7 @@ export function buildPlay(w, K, rt) {
 
 // ------------------------------------------------------------------ runtime
 const P = SpaceRuntime.prototype;
-P.resetPlay = function resetPlay(g) { this.reactor = { pumps: [false, false], t: 0, on: false }; this.filling = 0; this.launch = null; this.breathT = 1; this.warned = 0; this.pumpT = 0; this.hud(g, true); };
+P.resetPlay = function resetPlay(g) { this.reactor = { pumps: [false, false], t: 0, on: false }; this.filling = 0; this.launch = null; if (this.shut) this.shut.st = 0; this.breathT = 1; this.warned = 0; this.pumpT = 0; this.hud(g, true); };
 
 P.startPump = function startPump(i, x, z) { const g = this.game, R = this.reactor; if (R.pumps[i]) return; R.pumps[i] = true; this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, 1, 60); const n = R.pumps.filter(Boolean).length; g.hud.toast(n < 2 ? `冷却ポンプ ${i + 1}号が動き出した（${n}/2）` : '冷却ポンプが2台とも動いた — 1階の制御卓で原子炉を起動できる', n < 2 ? 'info' : 'good'); g.onNoise?.(new THREE.Vector3(x, B1Y + 1, z), 22, g.player); };
 P.startReactor = function startReactor() { const g = this.game, R = this.reactor; if (R.on || R.t > 0 || R.pumps.some((p) => !p)) return; R.t = 0.001; this.sfx2('sp_reactor'); g.hud.toast('原子炉を起動した — 臨界まで 8 秒', 'warn'); g.onNoise?.(new THREE.Vector3(0, 1, 40), 70, g.player); };
@@ -53,9 +53,17 @@ P.tick = function tick(dt, g) {
   if (this.filling > 0) { this.filling -= dt; this.o2 = Math.min(O2_MAX, this.o2 + O2_MAX / 1.6 * dt); }
   // suit: breathing gets louder when the tank runs low
   if (this.airK < 0.5 && !p.dead) { this.breathT -= dt; if (this.breathT <= 0) { const low = this.o2 < 60; this.breathT = low ? 2.1 : Math.hypot(p.vel.x, p.vel.z) > 4 ? 2.4 : 3.4; this.sfx2('sp_breath', { volume: low ? 1.4 : 0.8, pitch: low ? 1.12 : 1 }); } for (const [q, m] of [[120, '酸素の残りが 2 分を切った'], [45, '酸素がなくなる — 基地の中か酸素ステーションへ']]) if (this.o2 <= q && !(this.warned & (q === 120 ? 1 : 2))) { this.warned |= q === 120 ? 1 : 2; this.sfx2('sp_o2low'); g.hud.toast(m, q === 120 ? 'warn' : 'bad'); } } if (this.o2 > 150) this.warned = 0;
-  g.audio.setVacuum?.(1 - this.airK); this.gas(dt, g); this.hud(g);
+  this.shuttle(dt, g); g.audio.setVacuum?.(1 - this.airK); this.gas(dt, g); this.hud(g);
 };
 
+// ---- the last shuttle: comes down on pad 1 so that it stands when its extract opens
+P.shuttle = function shuttle(dt, g) {
+  const S = this.shut ||= { m: this.w.objects.children.filter((o) => o.name?.endsWith('|shuttle')), st: 0, t: 0 }; if (S.st === 0) { for (const m of S.m) m.visible = false; for (const b of S.b || []) b.y0 = b.y1 = -999; S.b = null; S.st = 1; } const e = g.xrules?.list?.find((x) => x.cond === 'late'); if (!e || S.st === 3) return;
+  if (S.st === 1) { if (g.timeLeft > e.openAt + 15) return; S.st = 2; S.t = 0; if (!S.fl) { const f = S.fl = new THREE.Mesh(new THREE.ConeGeometry(1.0, 7, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.2, 0.85), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); f.rotation.x = PI; this.w.objects.add(f); } for (const m of S.m) m.visible = true; }
+  S.t += dt; const k = clamp(S.t / 14.5, 0, 1), h = 95 * Math.pow(1 - k, 2.1), x = PADS[0].x, z = PADS[0].z; for (const m of S.m) { m.position.set((1 - k) * 16, h, (1 - k) * -26); m.updateMatrix(); } const fx = x + (1 - k) * 16, fz = z - (1 - k) * 26; S.fl.visible = k < 0.985; S.fl.position.set(fx, h - 2.9, fz); S.fl.scale.set(1, 0.9 + Math.random() * 0.35, 1);
+  if (h < 26 && k < 0.99 && g.effects?.norm) for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, v = rand(7, 17) * (1 - h / 34); g.effects.norm.spawn(x + Math.cos(a) * 1.5, 0.12, z + Math.sin(a) * 1.5, Math.cos(a) * v, rand(0.1, 0.9), Math.sin(a) * v, 0.6, 0.58, 0.54, 0.2, rand(0.8, 1.7), 0.35, 1.6, 0.4, 0.5); }
+  if (k >= 1) { S.st = 3; for (const m of S.m) m.position.set(0, 0, 0); S.fl.visible = false; S.b = landerBody(this.w, x, 0.03, z); this.sfx('sp_slam', { x, y0: 0, z, h: 1 }, 0.8, 120); }
+};
 // ---- escaping air: white vapour out of locks being vented and through broken windows
 P.vent = function vent(L) { L.puff = 1.6; };
 P.breach = function breach(S) { S.puff = 3.4; const g = this.game; if (this.zone === S.v.zone) { g.camShake?.(0.6); g.hud.toast('窓が破れた — 空気が抜ける！ 非常シャッターが下りるまで離れろ', 'bad'); } };

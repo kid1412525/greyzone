@@ -177,7 +177,7 @@ export class SpaceRuntime {
   // ---- oxygen
   _oxygen(dt, g, z) {
     const P = g.player, air = z ? this.zAir[z] : 0; this.airK = damp(this.airK, air, 4, dt);
-    if (air > 0.5) this.o2 = Math.min(O2_MAX, this.o2 + dt * 26); else if (!P.dead) { const run = Math.hypot(P.vel.x, P.vel.z) > 4 ? 1.5 : 1; this.o2 = Math.max(0, this.o2 - dt * run); if (this.o2 <= 0) { this.chokeT = (this.chokeT || 0) - dt; if (this.chokeT <= 0) { this.chokeT = 1.6; P.health.damage('chest', 7); P.health.damage('head', 2); g.killedBy = g.killedBy || null; this.sfx2('sp_gasp'); } } }
+    if (air > 0.5) this.o2 = Math.min(O2_MAX, this.o2 + dt * 26); else if (!P.dead) { const run = Math.hypot(P.vel.x, P.vel.z) > 4 ? 1.5 : 1; this.o2 = Math.max(0, this.o2 - dt * run); if (this.o2 <= 0) { this.chokeT = (this.chokeT || 0) - dt; if (this.chokeT <= 0) { this.chokeT = 1.6; P.health.damage('thorax', 7); P.health.damage('head', 2); g.killedBy = g.killedBy || null; this.sfx2('sp_gasp'); } } }
   }
 
   sfx(name, o, pitch, r) { const g = this.game, p = g.player.pos; if (Math.hypot(o.x - p.x, o.z - p.z) > r) return; g.audio.sfx(name, { pos: new THREE.Vector3(o.x, (o.y0 || 0) + (o.h || 2) * 0.6, o.z), pitch }); }

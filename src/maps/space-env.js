@@ -14,7 +14,7 @@ export const SPACE_WEATHERS = { clear: { label: '快晴', en: 'CLEAR' }, overcas
 
 const LOOK = {
   day: { dir: [0.60, 0.43, -0.67], sun: '#fff4e6', sunI: 6.2, gnd: [0.20, 0.19, 0.172], sky: [0.016, 0.019, 0.026], stars: 0.30, milky: 0.045, exposure: 1.0, vm: 1, light: 1, vis: 1.1, hemi: 0.95, env: 0.75 },
-  dusk: { dir: [-0.84, 0.155, -0.52], sun: '#fff0dc', sunI: 6.0, gnd: [0.075, 0.071, 0.064], sky: [0.012, 0.015, 0.022], stars: 0.55, milky: 0.10, exposure: 1.08, vm: 0.85, light: 0.85, vis: 0.95, hemi: 0.6, env: 0.45 },
+  dusk: { dir: [-0.84, 0.155, -0.52], sun: '#fff0dc', sunI: 4.4, gnd: [0.085, 0.080, 0.072], sky: [0.012, 0.015, 0.022], stars: 0.55, milky: 0.10, exposure: 1.08, vm: 0.85, light: 0.85, vis: 0.95, hemi: 0.6, env: 0.45 },
   night: { dir: null, sun: '#b4cdff', sunI: 1.25, gnd: [0.034, 0.040, 0.054], sky: [0.014, 0.019, 0.032], stars: 1.25, milky: 0.17, exposure: 1.18, vm: 0.34, light: 0.55, vis: 0.62, hemi: 0.34, env: 0.12 },
 };
 
@@ -32,6 +32,7 @@ export class SpaceWx {
     sc.background = new THREE.Color(0x000000);
     if (sc.fog) { sc.fog.color.setRGB(...(dust > 0.5 ? (night ? [0.02, 0.024, 0.034] : o.time === 'dusk' ? [0.13, 0.12, 0.105] : [0.20, 0.19, 0.17]) : [0, 0, 0])); sc.fog.density = dust > 0.5 ? 0.0105 : 0; }
     this.w.sun.color.set(L.sun); this.w.sun.intensity = L.sunI * (dust > 0.5 ? 0.72 : 1); this.w.sunDir.copy(dir);
+    U.uRelief.value = o.time === 'dusk' ? 0.58 : 1; U.uHaze.value = dust > 0.5 ? 0.0105 : 0; if (g.bloom) { g.bloom.threshold = 2.0; g.bloom.strength = 0.27; }   // sunlit white hulls stay crisp, only lamps glow
     U.uSunD.value.copy(dir); U.uOutGnd.value.setRGB(...L.gnd); U.uOutSky.value.setRGB(...L.sky); if (dust > 0.5) { U.uOutSky.value.multiplyScalar(5); }
     this.skyObj.set({ sunDir: dir, sun: !night, stars: L.stars * (1 - dust * 0.8), milky: L.milky * (1 - dust * 0.85), earth: night ? 1.25 : 1.25, earthSun: night ? new THREE.Vector3(0.35, 0.2, -1).normalize() : null });
     g.renderer.toneMappingExposure = L.exposure;
@@ -64,14 +65,15 @@ export class SpaceWx {
 
   /** Per frame, before the scene is drawn. */
   update(dt, g) {
+    U.uT.value = g.time % 3000;
     pumpTextures(g.renderer); this.skyObj.update(dt, g);
     if (this.dirty && (this.w.rocks?.meshes || (this.waitT = (this.waitT || 0) + dt) > 2.5)) {
       this.dirty = false; const rk = this.w.rocks; if (rk?.meshes) { rk.fill(null); for (const p of rk.peb) p.visible = false; }
-      const hide = [this.skyObj.group, g.containers?.group, ...g.bots.bots.map((b) => b.m.root)];
+      const hide = [...this.w.objects.children.filter((o) => o.name?.endsWith('|shuttle')), this.skyObj.group, g.containers?.group, ...g.bots.bots.map((b) => b.m.root)];
       this.sun.render(g.renderer, g.scene, this.w.sunDir, 146, this.w.quality?.pbr === false ? 2048 : 4096, hide);
       if (rk?.meshes) { for (const p of rk.peb) p.visible = true; rk.last.set(1e9, 0, 0); }
     }
   }
   /** Leaving the map: give the scene its own reflections back. */
-  dispose(g) { this.sun.dispose(); if (this.prev && g) { if (this.prev.s) g.scene.environment = g.envHDRI || this.prev.s; if (g.viewScene) g.viewScene.environment = g.envHDRI || this.prev.v; } this.envOut?.dispose(); this.envIn?.dispose(); this.envOut = null; }
+  dispose(g) { this.sun.dispose(); if (g?.bloom) { g.bloom.threshold = 1.0; g.bloom.strength = 0.35; } if (this.prev && g) { if (this.prev.s) g.scene.environment = g.envHDRI || this.prev.s; if (g.viewScene) g.viewScene.environment = g.envHDRI || this.prev.v; } this.envOut?.dispose(); this.envIn?.dispose(); this.envOut = null; }
 }

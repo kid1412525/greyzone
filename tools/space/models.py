@@ -74,6 +74,17 @@ def joined(objs):
     return bm, mats
 
 
+def arms_down(bm):
+    """Robonaut comes with its arms stretched out sideways: bend the elbows, lower the arms (rigid parts, x sideways, y forward, z up)."""
+    r = lambda a, b, t: (a * math.cos(t) - b * math.sin(t), a * math.sin(t) + b * math.cos(t))
+    for v in bm.verts:
+        x, y, z = v.co; s = 1 if x > 0 else -1; x = abs(x)
+        if x < 0.36 or z < 1.8: continue
+        if x > 0.74: dx, dy = r(x - 0.74, y - 0.15, math.radians(62 if s > 0 else 38)); x, y = 0.74 + dx, 0.15 + dy
+        dx, dz = r(x - 0.36, z - 2.10, math.radians(-76 if s > 0 else -70)); v.co = (s * (0.38 + dx), y, 2.10 + dz)
+    bm.normal_update()
+
+
 def reduce(bm, target, size):
     bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 2e-5)
     n = len(bm.faces); me = bpy.data.meshes.new('m'); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(ob)
@@ -105,7 +116,7 @@ for n, e in P.items():
     if ONLY and n not in ONLY: continue
     bysrc.setdefault(e[0], []).append(n)
 for src, names in bysrc.items():
-    kind0, asset = src.split(':'); f = f'{PH}/{asset}/{asset}.gltf' if kind0 == 'ph' else f'{NASA}/{asset}.glb'
+    kind0, asset = src.split(':'); f = f'{PH}/{asset}/{asset}.gltf' if kind0 == 'ph' else f'{OUT}/{asset}.glb' if kind0 == 'own' else f'{NASA}/{asset}.glb'
     if not os.path.exists(f): print('MISSING', f, flush=True); continue
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f); bpy.context.view_layer.update()
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not base(o.name).lower().startswith('icosphere')]
@@ -113,7 +124,9 @@ for src, names in bysrc.items():
         _, flt, target, px, kind, opt = P[n]
         objs = [o for o in meshes if not flt or any((base(o.name) == q[1:]) if q[0] == '=' else (q in base(o.name)) for q in flt)]
         if not objs: print('EMPTY', n, [base(o.name) for o in meshes][:12], flush=True); continue
-        bm, mats = joined(objs); co = np.array([v.co for v in bm.verts]); size = float(np.linalg.norm(co.max(0) - co.min(0)))
+        bm, mats = joined(objs)
+        if opt.get('pose') == 'arms': arms_down(bm)
+        co = np.array([v.co for v in bm.verts]); size = float(np.linalg.norm(co.max(0) - co.min(0)))
         ob, me, n0 = reduce(bm, target, size); me.calc_loop_triangles(); T = len(me.loop_triangles); L = np.empty(T * 3, np.int32); me.loop_triangles.foreach_get('loops', L); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi)
         co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); nr = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); tm = np.empty(T, np.int32); me.loop_triangles.foreach_get('material_index', tm)
         pos, nor, tuv = co[vi[L]], nr[L], uv[L].copy(); col = np.ones((T * 3, 3), np.float32); tile = np.zeros(T * 3, np.int32); keys = []

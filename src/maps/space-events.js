@@ -28,7 +28,7 @@ export class SpaceEvents {
     // solar flare
     const storm = C.t > 45, out = !rt.zone || rt.zone && !rt.K.zones[rt.zone].g; if (!storm && C.t > C.a) { C.a += 15; rt.sfx2('sp_alarm'); if (C.t < 40) g.hud.toast(`太陽フレア到達まで ${Math.round(45 - C.t)} 秒 — 基地の中へ`, 'warn'); }
     if (storm && !C.said) { C.said = 1; g.hud.toast('太陽フレア到達 — 屋外は強い放射線。屋内で通り過ぎるのを待て', 'bad'); } rt.flareK = clamp((rt.flareK || 0) + (storm ? dt * 0.5 : 0), 0, storm ? 1 : 0.12);
-    if (storm) { C.g -= dt; if (C.g <= 0) { C.g = out ? 0.35 : 1.4; rt.sfx2('sp_geiger', { volume: out ? 1.2 : 0.4 }); } if (out && !g.player.dead && !rt.launch) { C.d -= dt; if (C.d <= 0) { C.d = 1; for (const [p, d] of [['chest', 3.2], ['stomach', 2.2], ['head', 0.7]]) if (g.player.health.parts[p]) g.player.health.damage(p, d); } } }
+    if (storm) { C.g -= dt; if (C.g <= 0) { C.g = out ? 0.35 : 1.4; rt.sfx2('sp_geiger', { volume: out ? 1.2 : 0.4 }); } if (out && !g.player.dead && !rt.launch) { C.d -= dt; if (C.d <= 0) { C.d = 1; for (const [p, d] of [['thorax', 3.2], ['stomach', 2.2], ['head', 0.7]]) if (g.player.health.parts[p]) g.player.health.damage(p, d); } } }
     this.specks(g, out ? rt.flareK : rt.flareK * 0.12); if (C.t > 108) { this.cur = null; g.hud.toast('太陽フレアが収まった — 屋外に出られる', 'good'); }
   }
   begin(k, g) { this.cur = { k, t: 0, a: 0, n: 0, w: 9, g: 0, d: 0 }; if (k === 'flare') { g.hud.toast('太陽フレアを観測 — 45 秒で放射線が届く。屋内へ避難しろ', 'warn'); this.rt.sfx2('sp_alarm'); this.cur.a = 15; } else { g.hud.toast('微小隕石群が接近 — 屋根の下に入れ。窓から離れろ', 'warn'); this.rt.sfx2('sp_alarm'); } }
@@ -36,7 +36,7 @@ export class SpaceEvents {
   impact(g, r0, r1, hurt) {
     const P = g.player.pos, a = Math.random() * 6.283, r = rand(r0, r1), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, H = 38, h = g.phys.raycast(x, H, z, 0.12, -0.985, 0.12, 70); if (!h) return; const y = H - h.t * 0.985, px = x + h.t * 0.12, pz = z + h.t * 0.12, E = g.effects; if (!E) return;
     for (let i = 0; i < 16; i++) { const q = Math.random() * 6.283, v = rand(1.2, 4.6); E.norm?.spawn(px, y + 0.05, pz, Math.cos(q) * v, rand(1.5, 5), Math.sin(q) * v, 0.6, 0.58, 0.54, 0.5, rand(0.9, 1.9), 0.06, 0.22, 1.62, 0.2); } for (let i = 0; i < 9; i++) E.add?.spawn(px, y + 0.06, pz, rand(-4, 4), rand(1, 6), rand(-4, 4), 3, 2, 0.9, 1, rand(0.12, 0.35), 0.05, 0.01, 3, 0.3);
-    E.flash?.(px, y + 0.3, pz); this.rt.sfx('sp_impact', { x: px, y0: y, z: pz, h: 0.2 }, 1, 70); const d = Math.hypot(px - P.x, y - P.y, pz - P.z); if (hurt && d < 1.7 && !g.player.dead) { g.player.health.damage('chest', 26 * (1 - d / 2.6)); g.camShake?.(0.6); } else if (d < 9) g.camShake?.(0.16);
+    E.flash?.(px, y + 0.3, pz); this.rt.sfx('sp_impact', { x: px, y0: y, z: pz, h: 0.2 }, 1, 70); const d = Math.hypot(px - P.x, y - P.y, pz - P.z); if (hurt && d < 1.7 && !g.player.dead) { g.player.health.damage('thorax', 26 * (1 - d / 2.6)); g.camShake?.(0.6); } else if (d < 9) g.camShake?.(0.16);
   }
   /** Punch a window of an occupied module (not the one right in front of the player's face). */
   hole(g) { const rt = this.rt, P = g.player.pos, L = rt.shutters.filter((s) => s.pane >= 0 && g.glass.panes[s.pane]?.alive && !s.close).map((s) => { const c = rt._sc(s); return [Math.hypot(c.x - P.x, c.z - P.z), s, c]; }).filter((e) => e[0] > 3 && e[0] < 42).sort((a, b) => a[0] - b[0]).slice(0, 5); if (!L.length) return; const [, s, c] = L[Math.floor(Math.random() * L.length)], o = s.v.side === 'n' || s.v.side === 'w' ? 1 : -1; g.glass.shatter(s.pane, c.x, c.y, c.z, s.v.axis === 'x' ? { x: 0, y: 0, z: o } : { x: o, y: 0, z: 0 }); }

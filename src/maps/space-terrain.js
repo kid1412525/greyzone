@@ -235,7 +235,7 @@ export function trackStrip(w, M, kind, pts, wd, opt = {}) {
 function finishStrips(w, M) {
   for (const [kind, { pos, uv, nor, col, idx, l1 }] of Object.entries(w._strips || {})) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('aL0', new THREE.BufferAttribute(new Uint8Array(l1.length), 4, true)); g.setAttribute('aL1', new THREE.BufferAttribute(new Uint8Array(l1), 4, true)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, M[kind]); m.receiveShadow = true; m.renderOrder = 1; m.name = 'sp-track'; w.objects.add(m); }
+  const m = new THREE.Mesh(g, M[kind]); m.renderOrder = 1; m.name = 'sp-track'; w.objects.add(m); }
   w._strips = null;
 }
 

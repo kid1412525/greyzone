@@ -9,12 +9,10 @@ P = {
     'desk': ('ph:metal_office_desk', None, 3000, 512, 'solid', {}),
     'stool': ('ph:metal_stool_02', None, 1100, 256, 'solid', {}),
     'barchair': ('ph:bar_chair_round_01', None, 2200, 256, 'solid', {}),
-    'shelf': ('ph:steel_frame_shelves_02', None, 1500, 256, 'solid', {}),
     'shelfwide': ('ph:steel_frame_shelves_03', None, 3000, 512, 'solid', {}),
     'rack': ('ph:worn_metal_rack', None, 2200, 512, 'solid', {}),
     'wheelchair': ('ph:wheelchair_01', None, 5000, 512, 'solid', {}),
     'pillow_a': ('ph:throw_pillows_01', ['pillow01'], 700, 256, 'solid', {}),
-    'pillow_b': ('ph:throw_pillows_01', ['pillow02'], 700, 256, 'solid', {}),
     # ---- workshop
     'toolchest': ('ph:metal_tool_chest', None, 2200, 512, 'solid', {}),
     'toolcart': ('ph:tool_cart', None, 5000, 512, 'solid', {}),
@@ -33,7 +31,6 @@ P = {
     'crate_a': ('ph:plastic_crate_01', None, 1800, 256, 'solid', {}),
     'crate_b': ('ph:plastic_crate_02', None, 1500, 256, 'solid', {}),
     'crate_c': ('ph:plastic_crate_03', None, 1800, 256, 'solid', {}),
-    'bin': ('ph:industrial_pastic_container', None, 1800, 256, 'solid', {}),
     'tub': ('ph:plastic_container', None, 1200, 256, 'solid', {}),
     'carton': ('ph:cardboard_box_01', None, 1200, 256, 'solid', {}),
     'medbox': ('ph:medical_box', None, 1300, 256, 'solid', {}),
@@ -50,19 +47,14 @@ P = {
     # ---- electrics
     'powerbox': ('ph:power_box_01', None, 2200, 512, 'solid', {}),
     'utilbox': ('ph:utility_box_01', None, 2000, 512, 'solid', {}),
-    'utilbox_b': ('ph:utility_box_02', None, 2200, 512, 'solid', {}),
     'camera': ('ph:security_camera_01', None, 1600, 256, 'solid', {}),
     'searchlight': ('ph:portable_searchlight', None, 1900, 256, 'solid', {}),
-    'firealarm': ('ph:fire_alarm', None, 700, 128, 'solid', {}),
     # ---- desk top
     'laptop': ('ph:classic_laptop', ['=classic_laptop', 'classic_laptop_screen'], 2200, 512, 'solid', {}),
     'clipboard': ('ph:clipboard', None, 600, 256, 'solid', {}),
     'binder': ('ph:binder_notebook', ['=binder_notebook'], 1300, 256, 'solid', {'tex': 'binder'}),
-    'binder_shut': ('ph:binder_notebook', ['binder_notebook_closed'], 700, 256, 'solid', {'tex': 'binder'}),
     'papers': ('ph:office_notepads', ['a4_stack'], 100, 256, 'solid', {'tex': 'notes'}),
     'paper_a': ('ph:office_notepads', ['a4_a'], 80, 256, 'solid', {'tex': 'notes'}),
-    'paper_b': ('ph:office_notepads', ['a4_c'], 80, 256, 'solid', {'tex': 'notes'}),
-    'notepad': ('ph:office_notepads', ['yellow_pad'], 100, 256, 'solid', {'tex': 'notes'}),
     'gamepad': ('ph:gamepad', None, 1300, 256, 'solid', {}),
     'dartboard': ('ph:dartboard', None, 900, 256, 'solid', {}),
     'microwave': ('ph:vintage_microwave', None, 1800, 512, 'solid', {}),
@@ -93,13 +85,11 @@ P = {
     'pottedplant': ('ph:potted_plant_04', ['dirt', 'plant', 'pot'], 2600, 512, 'plant', {}),
     'quiver': ('ph:quiver_tree_02', None, 16000, 1024, 'plant', {'keep': True}),
     # ---- NASA (public domain)
-    'sev': ('nasa:Space Exploration Vehicle', None, 26000, 2048, 'solid', {'bump': 0.02}),
+    'sev': ('own:sev_baked', None, 27000, 2048, 'solid', {}),   # tools/space/sevbake.py
     'suit_z2': ('nasa:Z2 Spacesuit', None, 9000, 1024, 'solid', {'bump': 0.01}),
-    'suit_mk3': ('nasa:Mark III Spacesuit', None, 9000, 0, 'flat', {}),
     'dsn': ('nasa:Deep Space Network 34-meter', None, 24000, 0, 'flat', {}),
     'insight': ('nasa:InSight Cruise Lander (panels deployed)', None, 22000, 0, 'flat', {}),
-    'robonaut': ('nasa:Robonaut 2', None, 9000, 0, 'flat', {}),
-    'canadarm': ('nasa:Space Shuttle Remote Manipulator System (Canadarm)', None, 6000, 0, 'flat', {}),
+    'robonaut': ('nasa:Robonaut 2', None, 9000, 0, 'flat', {'pose': 'arms'}),
 }
 
 
