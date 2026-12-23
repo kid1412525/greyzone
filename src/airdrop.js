@@ -21,7 +21,6 @@ import { ensureCollectDrops } from './collectibles.js';   // コレクション�
 import { terrainH, WATER_Y } from './terrain.js';
 import { canvasTexture, glowTexture, clamp, lerp, rand } from './utils.js';
 import { registerSfx } from './audio.js';
-import { litSmoke } from './effects.js';
 import { mapMeta } from './maps/index.js';
 
 const CHANCE = 0.6;          // chance that a raid has an airdrop
@@ -110,15 +109,7 @@ function mats() {
   M.chute2 = new THREE.MeshStandardMaterial({ color: '#e8e2d2', roughness: 0.95, side: THREE.DoubleSide });
   M.line = new THREE.LineBasicMaterial({ color: '#cfc8b0' });
   M.plane = new THREE.MeshStandardMaterial({ color: '#4e5450', roughness: 0.7, metalness: 0.3 });
-  M.puff = new THREE.SpriteMaterial({ map: puffTexture(), color: '#c4523e', transparent: true, depthWrite: false, opacity: 0.6 });
   return M;
-}
-function puffTexture() {
-  return canvasTexture(64, (c, W, H) => {
-    const g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
-    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-  });
 }
 
 function crateModel() {
@@ -207,6 +198,7 @@ class AirdropOne {
 
   end() {
     const g = this.game;
+    if (this.smoke) { this.smoke.on = false; this.smoke = null; }
     if (this.group) { g.scene.remove(this.group); this.group.traverse((o) => o.geometry?.dispose?.()); this.group = null; }
     if (this.box) { this.box.y0 = this.box.y1 = -99; this.box = null; }
     if (this.container) { const L = g.containers?.list; const i = L ? L.indexOf(this.container) : -1; if (i >= 0) L.splice(i, 1); this.container = null; }
@@ -254,13 +246,7 @@ class AirdropOne {
     this.group = new THREE.Group(); g.scene.add(this.group);
     // smoke column + flare at the landing zone
     const m = mats();
-    this.puffs = [];
-    for (let i = 0; i < 26; i++) {
-      const s = new THREE.Sprite(m.puff.clone());
-      s.userData.t = i / 26; this.puffs.push(s); this.group.add(s);
-    }
-    this.flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#ff3a1a').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-    this.flare.position.set(p.x, y + 0.25, p.z); this.flare.scale.setScalar(1.6); this.group.add(this.flare);
+    this.smoke = lunar(g) ? null : g.effects.column({ x: p.x, y: y + 0.35, z: p.z, col: [0.60, 0.105, 0.06], rate: 7.5, s0: 0.6, s1: 8.5, life: 13, rise: 3, a: 0.62, wind: 0.5, glow: [1.5, 0.22, 0.08], spread: 0.15, jet: 1, flare: [3.4, 0.55, 0.22] });   // red smoke (src/effects.js); no air on the moon: a beam of light instead
     // the flare light is shared and never leaves the scene: adding a light mid-raid changes the light count and
     // forces every material to recompile (a ~0.2s freeze). The newest flare borrows it.
     const L = this.pool?.light;
@@ -269,7 +255,7 @@ class AirdropOne {
     // aircraft path: straight line through the LZ from a random heading
     const a = Math.random() * Math.PI * 2;
     this.dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-    this.lunar = lunar(g); if (this.lunar) { for (const s of this.puffs) s.visible = false; const b = this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.05, 60, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.35, 0.18), transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.position.set(p.x, y + 30, p.z); this.group.add(b); }
+    this.lunar = lunar(g); if (this.lunar) { const b = this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.05, 60, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.35, 0.18), transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.position.set(p.x, y + 30, p.z); this.group.add(b); }
     this.plane = this.lunar ? tugModel() : planeModel(); this.plane.rotation.y = Math.atan2(-this.dir.x, -this.dir.z); this.plane.visible = false; this.group.add(this.plane);
     this.state = 'inbound'; this.t = 0; this.planeSnd = false; this.crate = this.chute = null; this.chuteT = null;
     this.lead = PLANE_LEAD / this.fast;
@@ -382,18 +368,8 @@ class AirdropOne {
   animSmoke(dt) {
     const lz = this.lz, g = this.game;
     const life = this.state === 'opened' ? Math.max(0, 1 - (this.t - this.openedT) / 60) : 1; if (this.beam) this.beam.material.opacity = 0.34 * life * (0.8 + 0.2 * Math.sin(g.time * 3));
-    this.flare.visible = life > 0; if (this.light) this.light.intensity = life > 0 ? 6 + Math.random() * 5 : 0;
-    this.flare.material.opacity = 0.7 + Math.random() * 0.3;
-    const wind = 0.6;
-    for (const s of this.puffs) {
-      s.userData.t += dt / 14;
-      if (s.userData.t > 1) { s.userData.t -= 1; s.userData.ox = rand(-0.4, 0.4); s.userData.oz = rand(-0.4, 0.4); }
-      const k = s.userData.t, h = k * 38;
-      s.position.set(lz.x + (s.userData.ox || 0) + h * wind * 0.5 + Math.sin(k * 9 + g.time * 0.3) * k * 2, lz.y + 0.6 + h, lz.z + (s.userData.oz || 0) + h * wind * 0.2);
-      s.scale.setScalar(1 + k * 9);
-      s.material.opacity = (k < 0.08 ? k / 0.08 : 1 - k) * 0.55 * life;
-      litSmoke(s.material, s.userData.base ||= s.material.color.clone(), g.effects?.light, (1 - k) ** 3 * 0.7);   // the flare lights the foot of the column
-    }
+    if (this.light) this.light.intensity = life > 0 ? 6 + Math.random() * 5 : 0;
+    if (this.smoke) { this.smoke.a = 0.62 * life; this.smoke.rate = life > 0 ? 7.5 : 0; this.smoke.glow[0] = 1.5 * life; }
   }
 
   land(ground) {
@@ -403,8 +379,7 @@ class AirdropOne {
     this.box = g.phys.addBox(lz.x - 0.65, ground, lz.z - 0.65, lz.x + 0.65, ground + 1.05, lz.z + 0.65, 'metal', { noNav: true });
     this.state = 'landed'; this.chuteT = 0;
     g.audio.sfx('airdrop_land', { pos: this.cratePos });
-    const pool = g.effects?.norm;   // dust ring
-    if (pool) for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; pool.spawn(lz.x + Math.cos(a) * 0.8, ground + 0.15, lz.z + Math.sin(a) * 0.8, Math.cos(a) * rand(2, 4.5), rand(0.2, 1), Math.sin(a) * rand(2, 4.5), 0.42, 0.38, 0.32, 0.55, rand(0.8, 1.6), 0.25, 1.1, 0.5, 2); }
+    g.effects?.slam?.(lz.x, ground, lz.z, 2);   // dust driven out from under it (src/effects.js)
     g.camShake?.(clamp(0.5 - g.player.pos.distanceTo(this.cratePos) / 60, 0, 0.4));
     g.bots.onNoise(this.cratePos, 110, null);
     this.sendMercs();
