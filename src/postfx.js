@@ -311,7 +311,7 @@ export function buildComposer(game) {
   const hp = bloom.materialHighPassFilter;
   hp.fragmentShader = hp.fragmentShader.replace(
     'gl_FragColor = mix( outputColor, texel, alpha );',
-    'vec4 cl = mix( outputColor, texel, alpha ); float m = max(max(cl.r, cl.g), cl.b); gl_FragColor = vec4(cl.rgb * min(1.0, 5.0 / max(m, 1e-4)), cl.a);');
+    'vec4 cl = mix( outputColor, texel, alpha ); float m = max(max(cl.r, cl.g), cl.b); if (isnan(cl.r + cl.g + cl.b + cl.a) || isinf(m)) cl = vec4(0.0); gl_FragColor = vec4(cl.rgb * min(1.0, 5.0 / max(m, 1e-4)), cl.a);');
   hp.needsUpdate = true;
   bloom.enabled = !!game.quality?.bloom;
   comp.addPass(bloom);
@@ -443,6 +443,7 @@ export class Gfx {
     if (sun === this.sunRef && key === this.sunKey) return;
     this.sunRef = sun; this.sunKey = key;
     const Q = SHADOW_Q[key];
+    g.vm?.lit?.quality(!Q || touchMode ? 0 : Q.size >= 4096 ? 2048 : Q.size >= 2048 ? 1024 : 0);   // hands and weapon: a small shadow map of their own
     if (!Q) { sun.castShadow = false; return; }
     sun.castShadow = true;
     const sh = sun.shadow;

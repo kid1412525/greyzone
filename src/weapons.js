@@ -4,6 +4,7 @@ import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
 import { applySkin } from './skins.js';
 import { inspectPose } from './inspect.js';
+import { medCam } from './med-hands.js';
 import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
 import { getWeaponGLB, getMeleeGLB, getModGLB, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { Arm, armReady, armMaterials } from './arm-rig.js';
@@ -13,6 +14,9 @@ import { medOn } from './med-hands.js';
 import { buildBlade } from './melee-models.js';
 import { sample, seg, smooth as _sm } from './motion.js';
 import { buildSightModel } from './sight-models.js';
+import { HandLight } from './hand-light.js';
+import { meleeMats } from './melee-mats.js';
+import { accent, dress, GLOW } from './blade-finish.js';
 
 // ---------------- materials ----------------
 const MAT = {};
@@ -78,52 +82,9 @@ function profile(g, pts, thick, faces, edge, x = 0, y = 0, z = 0) {
   m.rotation.y = Math.PI / 2; m.position.set(x, y, z); g.add(m); return m;
 }
 
-// karambit GLB materials (by Blender material name). Skins (skins.js applyMeleeSkin) repaint 'blade'/'tang'
-// (metal 0.5-0.9) and keep the honed edge (metal 1 / rough 0.12), G10 scales, pins and the glow inlay.
-let KGLB = null;
-function karambitMats() {
-  if (KGLB) return KGLB;
-  const noise = (ctx, w, h, base, amp, n, sz) => {
-    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < n; i++) {
-      const v = Math.floor(128 + (Math.random() - 0.5) * amp);
-      ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
-      const r = sz * (0.4 + Math.random());
-      ctx.fillRect(Math.random() * w, Math.random() * h, r, r * (0.3 + Math.random()));
-    }
-  };
-  // stonewash: random tumbled scratches in the roughness channel (G)
-  const wash = canvasTexture(256, (ctx, w, h) => {
-    noise(ctx, w, h, '#7a7a7a', 160, 2600, 3);
-    ctx.lineWidth = 0.6;
-    for (let i = 0; i < 500; i++) {
-      const v = 70 + Math.random() * 120; ctx.strokeStyle = `rgba(${v},${v},${v},0.5)`;
-      const x = Math.random() * w, y = Math.random() * h, a = Math.random() * Math.PI, l = 2 + Math.random() * 9;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
-    }
-  }, { repeat: 6, srgb: false });
-  // G10: layered glass-fibre weave bumps (normal-ish via bumpMap)
-  const g10 = canvasTexture(128, (ctx, w, h) => {
-    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) {
-      const v = 90 + ((x / 4 + y / 4) % 2) * 60 + Math.random() * 50;
-      ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.beginPath(); ctx.arc(x + 2, y + 2, 1.5, 0, Math.PI * 2); ctx.fill();
-    }
-  }, { repeat: 14, srgb: false });
-  KGLB = {
-    blade: new THREE.MeshStandardMaterial({ color: '#202226', metalness: 0.78, roughness: 0.5, roughnessMap: wash }),
-    tang: new THREE.MeshStandardMaterial({ color: '#17181b', metalness: 0.7, roughness: 0.55, roughnessMap: wash }),
-    edge: new THREE.MeshStandardMaterial({ color: '#e2e6ea', metalness: 1, roughness: 0.12 }),
-    scale: new THREE.MeshStandardMaterial({ color: '#2b3029', metalness: 0.12, roughness: 0.78, bumpMap: g10, bumpScale: 1.6 }),
-    pin: new THREE.MeshStandardMaterial({ color: '#a6abb0', metalness: 0.95, roughness: 0.3 }),
-    socket: new THREE.MeshStandardMaterial({ color: '#0b0b0c', metalness: 0.2, roughness: 0.8 }),
-  };
-  return KGLB;
-}
-
 /** Karambit from tools/blender/melee.py: same envelope as the procedural one (ring pivot (0,-0.004,0.055)). */
 function karambitGLB(g, out, src) {
-  const K = karambitMats(), crimson = gm(out, '#ff2a44', 1.5);
+  const K = meleeMats('karambit'), crimson = gm(out, '#ff2a44', 1.5);
   src.traverse((n) => {
     if (!n.isMesh) return;
     const c = n.clone();
@@ -157,7 +118,7 @@ function crescentGeo(R, r, d, thick, bevel = true) {
 
 /** 鉤爪「朧月」: the karambit GLB (same ring / grip, so the hand poses still fit) re-dressed in moonlight. */
 function oborozuki(g, out, src) {
-  const O = oboroMats(), luna = gm(out, '#a98cff', 1.5);
+  const O = meleeMats('oboro'), luna = gm(out, '#a98cff', 1.5);
   if (src) {
     src.traverse((n) => {
       if (!n.isMesh) return;
@@ -194,108 +155,9 @@ function oborozuki(g, out, src) {
   out.muzzle.position.set(0, -0.03, -0.17);
 }
 
-/** 刺突刃「氷柱」: long diamond-section needle stiletto in ice-blue steel, frost-lit edges, tsuka-ito wrap, crystal pommel. */
-let TMAT = null;
-function tsuraraMats() {
-  if (TMAT) return TMAT;
-  TMAT = {
-    blade: new THREE.MeshStandardMaterial({ color: '#86a9c0', metalness: 0.88, roughness: 0.22 }),
-    steel: new THREE.MeshStandardMaterial({ color: '#cfdde6', metalness: 0.95, roughness: 0.22 }),
-    core: new THREE.MeshStandardMaterial({ color: '#141a24', metalness: 0.55, roughness: 0.55 }),
-    wrap: new THREE.MeshStandardMaterial({ color: '#b7c8d6', metalness: 0, roughness: 0.92 }),
-    ice: new THREE.MeshStandardMaterial({ color: '#cfeeff', metalness: 0.1, roughness: 0.06, transparent: true, opacity: 0.82, emissive: '#3f8fc0', emissiveIntensity: 0.55 }),
-    frost: new THREE.MeshBasicMaterial({ color: '#4fb8ff', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
-  };
-  return TMAT;
-}
-function tsurara(g, out) {
-  const T = tsuraraMats();
-  // grip: dark core under a pale crossed tsuka-ito wrap (diamonds of core showing through)
-  box(g, 0.019, 0.025, 0.104, T.core, 0, 0, 0.0);
-  for (let i = 0; i < 6; i++) {
-    const z = -0.043 + i * 0.0172;
-    box(g, 0.0215, 0.0275, 0.0042, T.wrap, 0, 0, z, 0.62);
-    box(g, 0.0215, 0.0275, 0.0042, T.wrap, 0, 0, z, -0.62);
-  }
-  cyl(g, 0.0148, 0.008, T.steel, 0, 0, -0.054, 'z', 6);          // hex ferrule
-  cyl(g, 0.0142, 0.007, T.steel, 0, 0, 0.054, 'z', 6);           // hex butt cap
-  // small swept guard: quillons reaching forward like icicles
-  profile(g, [[0, 0.01], [0.003, 0.019], [0.015, 0.026], [0.007, 0.016], [0.007, -0.016], [0.015, -0.026], [0.003, -0.019], [0, -0.01]], 0.009, T.steel, T.steel, 0, 0, -0.058);
-  // crystal pommel: hexagonal icicle pointing back
-  const pc = new THREE.Mesh(new THREE.ConeGeometry(0.0095, 0.026, 6), T.ice);
-  pc.rotation.x = Math.PI / 2; pc.position.set(0, 0, 0.0705); g.add(pc);
-  // needle blade: 4-sided lathe = diamond section (edges at ±Y, centre ridges at ±X), flat-faceted
-  const L = 0.25, z0 = -0.066;
-  const P = [[0, 0], [0.0102, 0], [0.0102, 0.012], [0.0094, 0.03], [0.0079, 0.1], [0.0058, 0.17], [0.0034, 0.215], [0.0012, 0.242], [0, L]];
-  const lathe = (pts, sx, grow = 0) => {
-    const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r > 0 ? r + grow : 0, y)), 4).toNonIndexed();
-    geo.rotateX(-Math.PI / 2); geo.scale(sx, 1, 1); geo.translate(0, 0, z0); geo.computeVertexNormals();
-    return geo;
-  };
-  g.add(new THREE.Mesh(lathe(P, 0.4), T.blade));
-  const ice = gm(out, '#9fe4ff', 1.4);
-  const edgeP = P.slice(2).map(([r, y]) => [r, y]); edgeP.unshift([0, 0.012]);
-  g.add(new THREE.Mesh(lathe(edgeP, 0.09, 0.0009), ice));       // frost-lit cutting edges (thin sheet proud of both ridges)
-  const ridge = new THREE.Mesh(lathe(edgeP.map(([r, y]) => [r * 0.4 + 0.0005, y]), 1, 0), ice);
-  ridge.scale.set(1, 0.07, 1); ridge.position.y = 0; g.add(ridge);  // glowing centre ridge line on both flats
-  if (MELEE_GLOW) {
-    const halo = new THREE.Mesh(lathe(edgeP, 0.55, 0.0022), T.frost);   // frosted translucent shell
-    halo.renderOrder = 2; g.add(halo);
-  }
-  // rime crystals clinging to the ricasso
-  for (const [x, y, z, s, r] of [[0.0035, 0.008, -0.07, 0.0034, 0.4], [-0.0035, -0.007, -0.072, 0.003, -0.6], [0.003, -0.009, -0.079, 0.0024, 1.1], [-0.003, 0.0095, -0.081, 0.0022, 2.2]]) {
-    const c = new THREE.Mesh(new THREE.OctahedronGeometry(s), T.ice);
-    c.position.set(x, y, z); c.rotation.set(r, r * 0.7, 0.3); c.scale.set(0.7, 1.5, 0.9); g.add(c);
-  }
-  out.muzzle.position.set(0, 0.0, z0 - L - 0.004);
-}
-
-// 鉤爪「朧月」: violet-black stonewashed steel, lavender-silver hone, indigo G10, silver crescent-moon ring.
-let OGLB = null;
-function oboroMats() {
-  if (OGLB) return OGLB;
-  const K = karambitMats();
-  OGLB = {
-    blade: new THREE.MeshStandardMaterial({ color: '#1d1628', metalness: 0.8, roughness: 0.4, roughnessMap: K.blade.roughnessMap }),
-    tang: new THREE.MeshStandardMaterial({ color: '#141019', metalness: 0.72, roughness: 0.5, roughnessMap: K.blade.roughnessMap }),
-    edge: new THREE.MeshStandardMaterial({ color: '#ece6ff', metalness: 1, roughness: 0.12 }),
-    scale: new THREE.MeshStandardMaterial({ color: '#29223f', metalness: 0.14, roughness: 0.74, bumpMap: K.scale.bumpMap, bumpScale: 1.6 }),
-    pin: new THREE.MeshStandardMaterial({ color: '#c9c2e6', metalness: 0.95, roughness: 0.28 }),
-    socket: new THREE.MeshStandardMaterial({ color: '#0b0a10', metalness: 0.2, roughness: 0.8 }),
-    moon: new THREE.MeshStandardMaterial({ color: '#aaa3c6', metalness: 0.92, roughness: 0.32 }),
-  };
-  return OGLB;
-}
-
-// 破城槌「鬼砕き」 GLB materials (by Blender material name, tools/blender/melee.py sledge). Skins repaint the forged
-// iron / horns / haft / lacquered straps (metal 0.5-0.8) and keep the polished face, rivets, leather wrap, grooves and glow.
-let SGLB = null;
-function sledgeMats() {
-  if (SGLB) return SGLB;
-  const wash = karambitMats().blade.roughnessMap;
-  const leather = canvasTexture(128, (ctx, w, h) => {
-    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 900; i++) {
-      const v = 60 + Math.random() * 140; ctx.fillStyle = `rgba(${v},${v},${v},0.5)`;
-      ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2);
-    }
-  }, { repeat: 10, srgb: false });
-  SGLB = {
-    head: new THREE.MeshStandardMaterial({ color: '#1b1b1e', metalness: 0.78, roughness: 0.52, roughnessMap: wash }),
-    horn: new THREE.MeshStandardMaterial({ color: '#211f1e', metalness: 0.7, roughness: 0.42, roughnessMap: wash }),
-    haft: new THREE.MeshStandardMaterial({ color: '#17181b', metalness: 0.66, roughness: 0.5, roughnessMap: wash }),
-    strap: new THREE.MeshStandardMaterial({ color: '#5c1a10', metalness: 0.55, roughness: 0.5, roughnessMap: wash }),
-    face: new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.16 }),
-    rivet: new THREE.MeshStandardMaterial({ color: '#9a9ca0', metalness: 0.92, roughness: 0.3 }),
-    wrap: new THREE.MeshStandardMaterial({ color: '#3a2418', metalness: 0.05, roughness: 0.82, bumpMap: leather, bumpScale: 1.2 }),
-    groove: new THREE.MeshStandardMaterial({ color: '#060606', metalness: 0.2, roughness: 0.9 }),
-  };
-  return SGLB;
-}
-
 /** 破城槌 from tools/blender/melee.py: same envelope as the procedural sledge (head at z -0.45, face down, spike up). */
 function sledgeGLB(g, out, src) {
-  const S = sledgeMats(), ember = gm(out, '#ff3a1a', 1.4);
+  const S = meleeMats('sledge'), ember = gm(out, '#ff3a1a', 1.4);
   src.updateMatrixWorld(true);
   src.traverse((n) => {
     if (!n.isMesh) return;
@@ -312,62 +174,45 @@ function sledgeGLB(g, out, src) {
   out.glb = true;
 }
 
-// ---- the other blades (melee-models.js): which material each part gets, and the accent's colour
-const BLADES = {
-  knife: { blade: 'steelGrey', glow: null },
-  tanto: { blade: 'steelBlack', tang: 'steelBlack', cord: 'cordBlack', scale: 'g10', brass: 'copper', glow: ['#9b5cff', 1.6] },
-  bowie: { blade: 'steelBright', wood: 'rosewood', brass: 'brass', glow: ['#ffbe40', 1.5] },
-  machete: { blade: 'steelDark', wood: 'walnut', cord: 'cordTan', glow: ['#7ff0ff', 1.35] },
-  tomahawk: { head: 'steelBlack', tang: 'steelBlack', scale: 'g10', glow: ['#ff6a1a', 1.7] },
-  hotblade: { blade: 'ceramic', tang: 'gunmetal', rubber: 'rubber', glow: ['#ff6a1a', 2.2] },
-};
-let BMAT = null;
-function bladeMats() {
-  if (BMAT) return BMAT;
-  const lines = (w, h, n, a, b, lw, along) => canvasTexture(256, (c) => {      // ground steel: fine scratches across (or along) the blade
-    c.fillStyle = `rgb(${a},${a},${a})`; c.fillRect(0, 0, w, h); c.lineWidth = lw;
-    for (let i = 0; i < n; i++) { const v = a + (Math.random() - 0.5) * b; c.strokeStyle = `rgba(${v},${v},${v},.45)`; const x = Math.random() * w, y = Math.random() * h, l = 20 + Math.random() * 120, k = (Math.random() - 0.5) * 6; c.beginPath(); if (along) { c.moveTo(x, y); c.lineTo(x + l, y + k); } else { c.moveTo(x, y); c.lineTo(x + k, y + l); } c.stroke(); }
-  }, { repeat: 1, srgb: false });
-  const wood = (f) => { const t = new THREE.TextureLoader().load(((import.meta.env && import.meta.env.BASE_URL) || '/') + `models/melee/${f}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; };      // photographed veneers (CC0, models/melee/CREDITS.txt)
-  const ground = lines(256, 256, 900, 150, 110, 0.7, false), fine = lines(256, 256, 700, 128, 90, 0.6, true), K = karambitMats(), M = (o) => new THREE.MeshStandardMaterial(o);
-  return (BMAT = {
-    steelGrey: M({ color: '#767b80', metalness: 0.84, roughness: 0.66, roughnessMap: ground }), steelBright: M({ color: '#a3a8ad', metalness: 0.94, roughness: 0.46, roughnessMap: ground }),
-    steelDark: M({ color: '#54595d', metalness: 0.82, roughness: 0.72, roughnessMap: ground }), steelBlack: M({ color: '#1b1c1f', metalness: 0.74, roughness: 0.72, roughnessMap: fine }),
-    gunmetal: M({ color: '#24262a', metalness: 0.80, roughness: 0.55, roughnessMap: fine }), ceramic: M({ color: '#17181b', metalness: 0.55, roughness: 0.60, roughnessMap: ground }),
-    edge: K.edge, scale: K.scale, g10: K.scale, pin: K.pin, socket: K.socket, tang: M({ color: '#26282b', metalness: 0.76, roughness: 0.60, roughnessMap: fine }),
-    rubber: M({ color: '#18191a', metalness: 0, roughness: 0.82 }), cordBlack: M({ color: '#22241f', metalness: 0, roughness: 0.96 }), cordTan: M({ color: '#7d6c4c', metalness: 0, roughness: 0.96 }),
-    rosewood: M({ map: wood('wood_rose'), metalness: 0, roughness: 0.38 }), walnut: M({ map: wood('wood_walnut'), color: '#a88462', metalness: 0, roughness: 0.58 }),
-    brass: M({ color: '#b8893c', metalness: 0.92, roughness: 0.34, roughnessMap: fine }), copper: M({ color: '#9a6238', metalness: 0.92, roughness: 0.36, roughnessMap: fine }),
-  });
-}
-/** Blade built in code (melee-models.js): one mesh per material. */
+// ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
+const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4] };
 function bladeModel(kind, g, out) {
-  const B = BLADES[kind], K = bladeMats(), glow = B.glow ? gm(out, ...B.glow) : K.socket, m = buildBlade(kind);
-  for (const [nm, geo] of Object.entries(m.parts)) g.add(new THREE.Mesh(geo.clone(), nm === 'glow' ? glow : K[B[nm] || nm] || K.steelBlack));      // own geometry: skins remap its UVs
+  const B = BLADES[kind], K = meleeMats(kind), glow = B ? gm(out, ...B, kind === 'machete' ? 0.0009 : 0.0006) : K.socket, m = buildBlade(kind); let hot = null;
+  for (const [nm, geo] of Object.entries(m.parts)) {
+    const mat = nm === 'glow' ? glow : nm === 'molten' ? (hot ||= molten(glow)) : K[nm] || K.flat, o = new THREE.Mesh(geo.clone(), mat);      // own geometry: skins remap its UVs
+    if (nm === 'ice') o.renderOrder = 2; g.add(o);
+  }
   out.muzzle.position.set(0, m.tip[1], m.tip[0]);
-  if (kind === 'hotblade') { const L = new THREE.Object3D(); L.intensity = MELEE_GLOW ? 0.24 : 0; L.position.set(0, 0.02, -0.18); g.add(L); out.glowLight = L; }   // light anchor only: the view model drives one persistent light from it (adding a real light on weapon switch would recompile every view-model material)
   out.glb = true;
+}
+/** Light of the accents on the glove and the fittings: an anchor only (weapons.js drives one persistent light from it; a real light per weapon would recompile every view-model material). */
+const CAST = { hotblade: [0, 0.02, -0.18, 1], bowie: [0, 0.016, -0.115, 0.42], tanto: [0, 0.012, -0.105, 0.20], machete: [0, 0.010, -0.130, 0.24], tomahawk: [0, -0.02, -0.275, 0.55], karambit: [0, 0.012, -0.080, 0.16], oboro: [0, 0.006, 0.075, 0.22], sledge: [0, -0.01, -0.420, 0.70], tsurara: [0, 0.004, -0.120, 0.45] };
+function castLight(kind, g, out) {
+  const c = CAST[kind]; if (!c || !out.glow || !MELEE_GLOW) return;
+  const L = new THREE.Object3D(); L.intensity = 0.24 * c[3]; L.k = c[3]; L.color = new THREE.Color(out.glowHex); L.position.set(c[0], c[1], c[2]); g.add(L); out.glowLight = L;
 }
 
 /** Accent glow material for a melee weapon (MeshBasic → untouched by skins; pulsed by the viewmodel). */
 let MELEE_GLOW = true;   // set per item before building: only epic+ melee weapons get glowing accents
 const meleeGlowFor = (item) => { try { return rarityOf(item) >= 3; } catch (e) { return true; } };
-function gm(out, hex, k) {
+function gm(out, hex, k, w = 0.0006) {
   if (!MELEE_GLOW) {   // low rarity: plain dark-tinted metal accent, no glow / pulse
     return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).lerp(new THREE.Color('#2a2b2e'), 0.78), metalness: 0.7, roughness: 0.4 });
   }
-  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
-  out.glow = m; out.glowHex = hex; out.glowK = k;
+  const m = accent(new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) }), 'line', w);
+  out.glow = m; out.glowHex = hex; out.glowK = k; GLOW.value.copy(m.color).multiplyScalar(0.5);
   return m;
 }
+/** The cutting edge of HX-9: pulses with the accent (same colour object). */
+function molten(glow) { if (!glow.isMeshBasicMaterial) return glow; const m = accent(new THREE.MeshBasicMaterial(), 'molten'); m.color = glow.color; return m; }
 
 function buildMelee(kind, g, out, M) {
   const K = kmats();
-  if (BLADES[kind] && !MELEE_VAR) bladeModel(kind, g, out);
+  if (kind in BLADES && !MELEE_VAR) bladeModel(kind, g, out);
   else if (kind === 'karambit' && MELEE_VAR === 'oboro') {          // boss 鉤爪「朧月」
     oborozuki(g, out, window.__gzProceduralGuns ? null : getMeleeGLB('karambit'));
   } else if (kind === 'tanto' && MELEE_VAR === 'tsurara') {           // boss 刺突刃「氷柱」
-    tsurara(g, out);
+    bladeModel('tsurara', g, out);
   } else if (kind === 'karambit' && getMeleeGLB('karambit') && !window.__gzProceduralGuns) {
     karambitGLB(g, out, getMeleeGLB('karambit'));
   } else if (kind === 'karambit') {
@@ -399,6 +244,7 @@ function buildMelee(kind, g, out, M) {
     profile(head, [[-0.035, 0.05], [0.035, 0.05], [0.0, 0.14]], 0.03, K.black, K.edge);   // breaching spike (up)
     out.muzzle.position.set(0, -0.12, -0.45);
   }
+  castLight(MELEE_VAR || kind, g, out); dress(g);
   g.userData.melee = true;   // skins.js: blade-aware skin application
   g.rotation.set(-0.15, 0.35, -0.5);
   if (kind === 'tomahawk') g.rotation.set(0.25, 0.3, -0.2);
@@ -768,10 +614,11 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   }
   if (empty) {                                       // work the action: pulled to the stop at 0.83, released at 0.85 (charge_pull / charge_release in player.js)
     const ch = seg(m, 0.67, 0.76) * (1 - seg(m, 0.9, 0.98)), tug = seg(m, 0.775, 0.83) * (1 - seg(m, 0.85, 0.862));
-    pos.z -= (pistol ? 0.10 : top ? 0.02 : 0.13) * ch; pos.y -= (pistol ? 0.015 : top ? 0 : 0.045) * ch; pos.x -= (pistol || top ? 0 : 0.02) * ch;      // pushed out so the arm reaching over it stays small
-    if (!pistol) { rz += (top ? 0.2 : 0.42) * ch; rx += 0.05 * ch + 0.04 * tug; ry += 0.05 * ch; pos.z += 0.012 * tug; }   // the yank tips the muzzle up a touch
+    if (pistol) { pos.x -= 0.015 * ch; pos.y -= 0.045 * ch; pos.z += 0.015 * ch + 0.010 * tug; rz += 0.92 * ch; rx -= 0.10 * ch - 0.05 * tug; ry += 0.42 * ch; }      // drawn in to the chest, top of the slide turned toward the other hand
+    else if (top) { pos.z -= 0.02 * ch - 0.012 * tug; rz += 0.2 * ch; rx += 0.05 * ch + 0.04 * tug; ry += 0.05 * ch; }
+    else { pos.x += 0.010 * ch; pos.y -= 0.020 * ch; pos.z -= 0.010 * ch - 0.014 * tug; rz += 0.20 * ch; rx += 0.02 * ch + 0.05 * tug; ry += 0.10 * ch; }      // butt under the arm; the yank tips the muzzle up a touch
     if (cross(0.85)) jolt(vm, pistol ? 0.035 : 0.036, pistol ? 0.45 : 0.32, pistol ? 0.05 : -0.34);   // slide drops / bolt slams home
-    if (G.slide && pistol) vm.slideHold = m < 0.85 ? 0.035 : 0;
+    if (G.slide && pistol) vm.slideHold = 0.035 * (1 - clamp((m - 0.85) / 0.018, 0, 1));      // home in two or three pictures
   } else vm.slideHold = 0;
   vm._rhRel = seg(m, 0.08, 0.14) - seg(m, 0.14, 0.24);   // right thumb nudges the mag release
   return [rx, ry, rz];
@@ -1230,7 +1077,7 @@ export class ViewModel {
     this.trigK = 0;
     this.bob = 0;
     this.drop = 1; // weapon switch
-    armMaterials(); bladeMats();   // start loading the glove, sleeve and handle textures now
+    armMaterials(); meleeMats('bowie'); meleeMats('machete');   // start loading the glove, sleeve and handle textures now
     this.cam = new THREE.Vector3();   // small camera turn (pitch, yaw, roll) of melee swings: added to the picture only, never to the aim (main.js)
     // baked models finished loading after this gun was built procedurally -> rebuild it once
     window.addEventListener(WEAPON_MODELS_EVENT, () => {
@@ -1250,8 +1097,7 @@ export class ViewModel {
     this.glowL = new THREE.PointLight('#ff6a1a', 0, 0.45, 2);   // melee blade glow (follows gun.glowLight)
     scene.add(this.glowL);
     // lights for view scene
-    scene.add(new THREE.HemisphereLight('#c9d2d8', '#4a4640', 2.4));
-    const d = new THREE.DirectionalLight('#ffe4c4', 2.6); d.position.set(0.5, 1, 0.3); scene.add(d);
+    this.lit = new HandLight(scene, this.root);   // sun / sky / lamp measured around the player (hand-light.js)
   }
 
   /** The two arms, handed from weapon to weapon (two pairs: a blade being put away keeps its own for a moment). */
@@ -1293,7 +1139,7 @@ export class ViewModel {
     const melee = MELEE.has(this.kind);
     if (melee) this.melee = new MeleeRig(this, def);
     else if (this.armR) dressGun(this);
-    this.mfx.setWeapon(melee && (!item || meleeGlowFor(item)) ? this.gun : null, meleeFxKey(def));   // signature melee FX (melee-fx.js) — epic+ only; boss blades key by motion
+    this.mfx.setWeapon(melee ? this.gun : null, !item || meleeGlowFor(item) ? meleeFxKey(def) : null);   // signature melee FX (melee-fx.js) — epic+ only, the others just cut the air; boss blades key by motion
   }
 
   /** Add attachment meshes (sight / muzzle / grip / magazine) to the current gun model. */
@@ -1338,10 +1184,11 @@ export class ViewModel {
       this.mfx?.update(dt, s, this.melee.trail, this.melee.path);
       const gl = this.gun.glowLight;
       this.light.intensity = 0; this.glowL.intensity = gl ? gl.intensity : 0;
-      if (gl) gl.getWorldPosition(this.glowL.position);
+      if (gl) { gl.getWorldPosition(this.glowL.position); this.glowL.color.copy(gl.color); }
       return;
     }
     this.cam.multiplyScalar(Math.exp(-14 * dt));
+    if (this.medK > 0.02 && this._med) { const c = medCam(this._med, this._mc ||= [0, 0, 0]), k = 1 - Math.exp(-14 * dt), w = this.medK; this.cam.x += c[0] * w * k; this.cam.y += c[1] * w * k; this.cam.z += c[2] * w * k; }
     // spring recoil
     this.kickV += (-this.kickZ * 220 - this.kickV * 22) * dt;
     this.kickZ += this.kickV * dt;
@@ -1386,7 +1233,7 @@ export class ViewModel {
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
-    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) : s.magEmpty && PISTOLS.has(this.kind) ? 0.035 : 0);   // slide locks back on the last round and stays there through an empty reload
+    if (this.gun.slide) this.gun.slide.position.z = -0.07 + Math.max(0, this.kickZ) * 0.6 + (s.reload >= 0 ? (this.slideHold || 0) + (this.slideTug || 0) : s.magEmpty && PISTOLS.has(this.kind) ? 0.035 : 0);   // slide locks back on the last round and stays there through an empty reload
     [rx, ry, rz] = inspectPose(this, s, pos, rx, ry, rz);   // weapon inspect (inspect.js)
     // weapon switch
     this.drop = damp(this.drop, s.switching, 12, dt);

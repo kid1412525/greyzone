@@ -14,7 +14,7 @@ import { clamp, damp, lerp, rand } from './utils.js';
 import { resolveHit, rayHumanoid } from './combat.js';
 import { motionSet } from './melee-motion.js';
 import { updateInspect } from './inspect.js';
-import { meleeImpactFX, meleeFxKey } from './melee-fx.js';
+import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
@@ -848,8 +848,11 @@ export class Player {
         S.whoosh = true; const md = this.meleeDef, k = 1 / (md.spd || 1), weight = clamp(1.15 - (1 - 1 / k) * 0.9, 0.7, 1.3);      // slower, heavier blades swing with a lower whoosh
         g.audio.sfx('knife_swing', { pitch: (S.heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: S.heavy ? 0.9 : 0.7 });
       }
-      if (S.thud && S.t >= S.thud * S.dur) {   // hammer: down through the target into the floor
-        S.thud = 0; g.camShake(S.heavy ? 0.22 : 0.1); g.audio.sfx('impact_' + (this.surface() === 'metal' ? 'metal' : 'concrete'), { pitch: 0.45, volume: S.heavy ? 0.9 : 0.5 });
+      // the picture runs a little behind the clock after a hit (melee-motion.js), so these wait for what is on the screen
+      const seen = g.vm.melee?.seen >= 0 ? g.vm.melee.seen : S.t / S.dur;
+      if (S.thud && S.t >= S.thud * S.dur && seen >= S.thud) { this.meleeSlam(S); S.thud = 0; }   // hammer: down through the target into the floor
+      if (S.rip && S.t >= S.rip * S.dur && seen >= S.rip) {   // hot blade torn out of what it has melted into
+        S.rip = 0; g.audio.sfx('knife_swing', { pitch: 0.72, volume: 0.8 }); if (S.at) { g.effects.armorSpark(S.at); meleeImpactFX(g.effects, S.at, this.forward, 'hotblade', false); }
       }
       if (!S.done && S.t >= S.hitAt) { S.done = true; this.meleeHit(S.heavy); }
       if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0, round: S.round || 0 }; this.swing = null; }
@@ -868,8 +871,16 @@ export class Player {
       this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo >= 2 ? 0.56 : 0.5) * k, hitAt: (combo >= 2 ? 0.2 : 0.17) * k, heavy: false, combo, round };
       if (heavy) this.lastLight = null;
       this.fireCd = 0.15 * k;
-      { const c = motionSet(md.motion || md.model); this.swing.thud = (heavy ? c.heavy : c.light[combo % c.light.length]).thud || 0; }
+      { const c = motionSet(md.motion || md.model), clip = heavy ? c.heavy : c.light[combo % c.light.length]; this.swing.thud = clip.thud || 0; this.swing.slam = clip.slam || 0; this.swing.rip = clip.rip || 0; }
     }
+  }
+
+  /** The hammer's head reaches the ground in front of the feet: dust, noise, a jolt. */
+  meleeSlam(S) {
+    const g = this.game, eye = this.eye, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), wall = g.phys.raycast(eye.x, eye.y - 0.9, eye.z, fx, 0, fz, 1.9), d = Math.max(0.5, Math.min(S.slam ? 1.7 : 1.4, wall ? wall.t - 0.15 : 9));
+    const x = eye.x + fx * d, z = eye.z + fz * d, hit = g.phys.raycast(x, eye.y - 0.4, z, 0, -1, 0, 2.6), power = S.slam ? 1 : 0.45, mat = hit?.box?.mat || this.surface();
+    if (hit) { if (g.effects.slam) g.effects.slam(x, eye.y - 0.4 - hit.t, z, power); else { g.effects.impact(hit, x, eye.y - 0.4, z, 0, -1, 0, mat, false); groundSlamFX(g.effects, x, eye.y - 0.4 - hit.t, z, power, mat); } }
+    g.camShake(S.slam ? 0.26 : 0.12); g.audio.sfx('impact_' + (mat === 'metal' ? 'metal' : 'concrete'), { pitch: S.slam ? 0.42 : 0.5, volume: S.slam ? 0.95 : 0.5 });
   }
 
   meleeHit(heavy) {
@@ -908,9 +919,10 @@ export class Player {
       const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
       if (best.part === 'head') { res.dmg = b.K?.boss ? res.dmg * 3 : 9999; res.penetrated = true; res.protectedBy = null; }   // knife to the head: one-hit kill (bosses take ×3)
       const p = eye.clone().addScaledVector(best.dir, best.t);
+      if (this.swing) this.swing.at = p.clone();
       if (res.protectedBy && !res.penetrated) { g.effects.armorSpark(p); g.audio.sfx('impact_armor', { pos: p }); }
       else { g.effects.blood(p, best.dir, heavy ? 1.6 : 1.1); g.audio.sfx('knife_hit', { pos: p, pitch: md.chop ? 0.75 : 1 }); }
-      if (md.glow) g.effects.armorSpark(p);   // heated edge throws embers
+      if (meleeFxKey(md) === 'hotblade') g.effects.armorSpark(p);   // heated edge throws embers
       { const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, p, best.dir, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh); }   // signature impact (melee-fx.js)
       b.hurt(best.part, res, this.pos, this);
       trackMeleeHit(g.profile, unaware || behind);

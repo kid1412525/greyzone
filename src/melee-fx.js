@@ -14,21 +14,24 @@ export const MELEE_FX = {
   tanto: { name: '紫電', trail: '#a46bff', glow: '#9b5cff', glowK: 1.6, idle: 'spark', rate: 9, hit: 'arc' },
   bowie: { name: '金鷲', trail: '#ffc24a', glow: '#ffbe40', glowK: 1.5, idle: 'glint', rate: 4, hit: 'gold' },
   machete: { name: '旋風', trail: '#9cf4ff', glow: '#7ff0ff', glowK: 1.35, idle: 'wind', rate: 6, hit: 'gust' },
-  tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake' },
-  hotblade: { name: '灼熱', trail: '#ff5a10', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn' },
-  sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake' },
+  tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake', root: 0.62 },
+  hotblade: { name: '灼熱', trail: '#ff6a14', cool: '#4a0602', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn' },
+  sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake', root: 0.72 },
   // boss trophies keyed by their item `motion` (they share a model kind with a buyable blade)
   tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 9, hit: 'shatter' },
   oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 6, hit: 'crescent' },
 };
 
+/** Blades without a signature: only the air they cut. */
+const PLAIN = { trail: '#dfe7ea', rate: 0, soft: 0.6 };
+
 /** MELEE_FX key for an item def: boss blades use their own `motion` entry, everything else its model kind. */
 export const meleeFxKey = (def) => (def?.motion && MELEE_FX[def.motion] ? def.motion : def?.model);
 
 const SAMPLES = 40, FINE = 3;            // poses kept, and points drawn between two of them
-// across the ribbon, from the tip inwards: [share of the drawn width, core, veil]
-const ACROSS = [[0, 0, 0.10], [0.05, 0.85, 0.34], [0.12, 1, 0.40], [0.22, 0.18, 0.32], [0.55, 0, 0.13], [1, 0, 0]];
-const WIDTH = 0.40, WIDEST = 0.075, LIFE = 0.115, MAXTURN = Math.PI;   // of the blade's length, but no more than so many metres; seconds; never more than half a turn
+// across the surface the blade sweeps, from the point (0) to the root (1): [place, how much light]. The point runs fastest, so it is brightest there.
+const ACROSS = [[0, 0], [0.012, 0.80], [0.035, 1], [0.075, 0.58], [0.20, 0.40], [0.45, 0.24], [0.75, 0.12], [1, 0.03]];
+const LIFE = 0.070, MAXTURN = Math.PI * 1.25;   // seconds (four pictures); never more than so far round
 const MAXP = 90;
 
 /** Viewmodel-space trail ribbon + idle particles for the held melee weapon. */
@@ -62,17 +65,20 @@ export class MeleeViewFX {
 
   /** gun = built model (with .muzzle at the blade tip) or null. */
   setWeapon(gun, kind) {
-    this.cfg = gun ? MELEE_FX[kind] || null : null;
+    this.cfg = gun ? MELEE_FX[kind] || PLAIN : null;
     this.gun = gun;
-    this.samples.length = 0; this.parts.length = 0;
+    this.samples.length = 0; this.parts.length = 0; this.cutK = 0;
     if (gun && this.cfg && !gun.tipBase) {
       gun.tipBase = new THREE.Object3D();
-      gun.tipBase.position.copy(gun.muzzle.position).multiplyScalar(0.25);
+      gun.tipBase.position.copy(gun.muzzle.position).multiplyScalar(this.cfg.root || 0.22);
       gun.group.add(gun.tipBase);
     }
     this.trail.visible = this.points.visible = !!this.cfg;
     this.color = this.cfg ? new THREE.Color(this.cfg.trail) : null;
-    if (this.color) { const c = this.color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; c.lerp(new THREE.Color(l, l, l), 0.55); }      // a hint of the weapon's colour, no neon
+    if (this.color) {                                    // a hint of the weapon's colour, no neon; red-hot steel keeps its own and cools along the way
+      const c = this.color, C = this.cfg; this.tail = C.cool ? new THREE.Color(C.cool) : c.clone();
+      if (!C.cool) for (const x of [c, this.tail]) { const l = 0.3 * x.r + 0.59 * x.g + 0.11 * x.b; x.lerp(new THREE.Color(l, l, l), x === c ? 0.72 : 0.45); }
+    }
     this.flush();
   }
 
@@ -93,8 +99,9 @@ export class MeleeViewFX {
     const Q = this.samples; for (const q of Q) q.age += dt;
     // the jolt of a hit bends the path: older points settle into a clean arc
     for (const f of ['a', 'b']) { let p = Q[0]?.[f].clone(); for (let i = 1; i < Q.length - 1; i++) { const c = Q[i][f], o = c.clone(), n = Q[i + 1][f]; c.set(o.x * 0.5 + (p.x + n.x) * 0.25, o.y * 0.5 + (p.y + n.y) * 0.25, o.z * 0.5 + (p.z + n.z) * 0.25); p = o; } }
-    if (cutting) {
-      const add = (a, b, age) => { const d = a.clone().sub(b).normalize(), o = Q[0]; Q.unshift({ a, b, d, age, turn: o ? o.turn + o.d.angleTo(d) : 0 }); };
+    this.cutK = cutting ? 1 : (this.cutK || 0) * Math.exp(-dt * 50);      // past the cut it thins out over two or three pictures, still tied to the blade
+    if (this.cutK > 0.05) {
+      const s = this.cutK, add = (a, b, age) => { const d = a.clone().sub(b).normalize(), o = Q[0]; Q.unshift({ a, b, d, age, s, turn: o ? o.turn + o.d.angleTo(d) : 0 }); };
       const n = path?.length || 0, M = this.gun.group.parent?.matrixWorld;
       for (let i = 0; i < n - 1; i++) { const P = path[i], at = (v) => v.clone().applyQuaternion(P.q).add(P.p).applyMatrix4(M); add(at(this.gun.muzzle.position), at(this.gun.tipBase.position), dt * (1 - (i + 1) / n)); }
       add(tip.clone(), base.clone(), 0);
@@ -121,19 +128,18 @@ export class MeleeViewFX {
     this.pGeo.setDrawRange(0, w);
   }
 
-  /** The kept poses as a smooth band: it starts just behind the blade, fades toward its end and toward the hand. */
+  /** The surface the blade has just swept: full width from the root to the point, dense at the blade, gone four pictures behind it. */
   ribbon(Q) {
-    const n = Q.length, m = ACROSS.length; if (n < 3) { this.trailGeo.setDrawRange(0, 0); return; }
-    const P = this.trailGeo.attributes.position.array, K = this.trailGeo.attributes.color.array, c = this.color, rows = (n - 1) * FINE;
+    const n = Q.length, m = ACROSS.length; if (n < 2) { this.trailGeo.setDrawRange(0, 0); return; }
+    const P = this.trailGeo.attributes.position.array, K = this.trailGeo.attributes.color.array, c = this.color, d = this.tail, rows = (n - 1) * FINE + 1;
     const cr = (f, i, t) => { const p0 = Q[Math.max(i - 1, 0)][f], p1 = Q[i][f], p2 = Q[Math.min(i + 1, n - 1)][f], p3 = Q[Math.min(i + 2, n - 1)][f], t2 = t * t, t3 = t2 * t, v = f === 'a' ? this._a : this._b; return v.set(0, 0, 0).addScaledVector(p0, -0.5 * t + t2 - 0.5 * t3).addScaledVector(p1, 1 - 2.5 * t2 + 1.5 * t3).addScaledVector(p2, 0.5 * t + 2 * t2 - 1.5 * t3).addScaledVector(p3, -0.5 * t2 + 0.5 * t3); };
-    const near = Math.min(1, Math.max(0.3, -(Q[0].a.z + Q[0].b.z) / 2 / 0.72));      // a blade that passes close to the eye keeps a thin line on the screen
-    const wide = Math.min(WIDTH, WIDEST * near / Math.max(0.05, Q[0].a.distanceTo(Q[0].b)));
+    const env = Math.min(1, (this.scene.environmentIntensity ?? 0.55) / 0.55), power = (this.cfg.soft || 1) * (this.cfg.cool ? 0.62 : 0.16 + 0.22 * env);      // steel only shows what light there is
     for (let r = 0; r < rows; r++) {
-      const i = Math.floor(r / FINE), t = r / FINE - i, a = cr('a', i, t), b = cr('b', i, t), age = Q[i].age + (Q[i + 1].age - Q[i].age) * t, u = r / (rows - 1);
-      const f = Math.max(0, 1 - age / LIFE) ** 1.4 * (1 - u) ** 0.8 * Math.min(1, r / (FINE * 0.8));      // nothing over the blade itself
+      const i = Math.min(n - 1, Math.floor(r / FINE)), t = r / FINE - i, i2 = Math.min(i + 1, n - 1), a = cr('a', i, t), b = cr('b', i, t), age = Q[i].age + (Q[i2].age - Q[i].age) * t, u = r / (rows - 1);
+      const f = power * (Q[i].s + (Q[i2].s - Q[i].s) * t) * Math.max(0, 1 - age / LIFE) ** 1.3 * (1 - u) ** 0.7 * (r ? 1 : 0.35), h = Math.min(1, u * 1.5);
       for (let k = 0; k < m; k++) {
-        const [w, core, veil] = ACROSS[k], o = (r * m + k) * 3, x = w * wide * (1 - 0.82 * u); P[o] = a.x + (b.x - a.x) * x; P[o + 1] = a.y + (b.y - a.y) * x; P[o + 2] = a.z + (b.z - a.z) * x;
-        const e = f * core * 0.72, v = f * veil * 0.45; K[o] = c.r * v + (0.55 + 0.45 * c.r) * e; K[o + 1] = c.g * v + (0.55 + 0.45 * c.g) * e; K[o + 2] = c.b * v + (0.55 + 0.45 * c.b) * e;
+        const [w, light] = ACROSS[k], o = (r * m + k) * 3, x = w * (1 - 0.25 * u); P[o] = a.x + (b.x - a.x) * x; P[o + 1] = a.y + (b.y - a.y) * x; P[o + 2] = a.z + (b.z - a.z) * x;
+        const e = f * light; K[o] = (c.r + (d.r - c.r) * h) * e; K[o + 1] = (c.g + (d.g - c.g) * h) * e; K[o + 2] = (c.b + (d.b - c.b) * h) * e;
       }
     }
     this.trailGeo.attributes.position.needsUpdate = this.trailGeo.attributes.color.needsUpdate = true;
@@ -157,6 +163,15 @@ export class MeleeViewFX {
   }
 }
 
+/** The hammer's head on the ground: a ring of dust running outward, chips thrown up. k = 0..1 */
+export function groundSlamFX(effects, x, y, z, k, surface = 'concrete') {
+  const N = effects?.norm; if (!N) return;
+  const c = surface === 'metal' ? [0.40, 0.40, 0.41] : surface === 'concrete' ? [0.52, 0.50, 0.47] : [0.42, 0.35, 0.27], n = Math.round(14 + 22 * k);
+  for (let i = 0; i < n; i++) { const a = (i / n + rnd(-0.02, 0.02)) * Math.PI * 2, v = rnd(1.6, 3.2) * (0.6 + 0.6 * k); N.spawn(x + Math.cos(a) * 0.08, y + 0.03, z + Math.sin(a) * 0.08, Math.cos(a) * v, rnd(0.10, 0.55), Math.sin(a) * v, ...c, 0.55, rnd(0.45, 0.95), 0.07, 0.42, 0.2, 3.4); }
+  for (let i = 0; i < n * 0.6; i++) N.spawn(x, y + 0.02, z, rnd(-1.6, 1.6), rnd(1.2, 3.6) * (0.5 + 0.6 * k), rnd(-1.6, 1.6), c[0] * 0.55, c[1] * 0.55, c[2] * 0.55, 1, rnd(0.35, 0.75), 0.028, 0.02, 11, 0.5);
+}
+
+const _lp = new THREE.Vector3();
 /**
  * Themed world impact burst. effects = Effects instance (additive particle system `add.spawn`,
  * flashLight). Returns a camera-shake amount the caller may apply.
@@ -164,7 +179,7 @@ export class MeleeViewFX {
 export function meleeImpactFX(effects, p, dir, kind, heavy) {
   const C = MELEE_FX[kind];
   if (!C || !effects?.add) return 0;
-  const A = effects.add;
+  const A = { spawn: (x, y, z, ...v) => effects.add.spawn(x + rnd(-0.05, 0.05), y + rnd(-0.05, 0.05), z + rnd(-0.05, 0.05), ...v) };      // (all born on one point they add up to a glaring ball)
   const col = new THREE.Color(C.glow);
   const R = col.r * 3, G = col.g * 3, B = col.b * 3;
   const n = heavy ? 26 : 16;
@@ -205,6 +220,7 @@ export function meleeImpactFX(effects, p, dir, kind, heavy) {
       for (let i = 0; i < 12; i++) A.spawn(p.x, p.y, p.z, rnd(-2, 2), rnd(1, 4), rnd(-2, 2), 4, 2.2, 0.6, 1, rnd(0.5, 1.0), 0.025, 0.01, 4, 1);
       break;
   }
-  effects.flashLight?.(p, heavy ? 14 : 8, 0.08, C.glow);
+  // a touch of its colour on whatever is close; held off the surface, or the light would paint the whole body
+  effects.flashLight?.(_lp.set(p.x + dx * 0.30, p.y + 0.10, p.z + dz * 0.30), heavy ? 1.7 : 1.0, 0.09, C.glow);
   return C.hit === 'quake' ? (heavy ? 0.28 : 0.1) : heavy ? 0.06 : 0;
 }

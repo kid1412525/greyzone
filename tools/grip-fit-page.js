@@ -1,12 +1,14 @@
 // Seats the first-person hands on the real weapon models (runs in the page, driven by tools/grip-fit.mjs).
 // The held object becomes a signed distance grid; the glove's own skinned vertices are pushed against it: the palm is
 // seated first, then each finger closes until every phalanx touches without sinking in.
+import { buildThrowable } from '/src/throw-models.js';
 import * as THREE from 'three';
 import { Arm, holdOf, DIGITS } from '/src/arm-rig.js';
 import { POSES, FINGERS } from '/src/arm-poses.js';
 
 const V = THREE.Vector3;
-const TOL = 0.0009;                       // leather gives a little
+const GIVE = { thumb: [0.0085, 0.0034, 0.0014], finger: [0.0050, 0.0022, 0.0015] };      // how far leather and flesh give, per phalanx
+const RAD = { index: [0.0116, 0.0102, 0.0088], middle: [0.0118, 0.0104, 0.0090], ring: [0.0114, 0.0101, 0.0087], pinky: [0.0098, 0.0087, 0.0076] };      // half widths, for neighbours lying side by side
 
 // ------------------------------------------------------------------ triangles → signed distance grid
 /** World-space triangles of `obj` (visible meshes) expressed in `space`'s local coordinates, within r of c. */
@@ -125,7 +127,14 @@ function handData() {
     for (const r of digit[d]) { const b = d + (Math.min(r.k, 2) + 1), l = r.n.clone().transformDirection(inv[b]); r.pal = l.y < -0.35; }
     digit[d] = thin(digit[d], 420);
   }
-  return (HAND = { arm, digit, palm: thin(palm, 500), rest: arm.rest, straight: arm.straight, bone: arm.bone, inv, G });
+  // length of each last phalanx, middle of the inner / outer face of every phalanx
+  const tip = {}, pal = {}, dor = {};
+  for (const d of DIGITS) {
+    tip[d] = Math.max(...digit[d].filter((r) => r.k === 2).map((r) => -v.copy(r.p).applyMatrix4(inv[d + '3']).z)); dor[d] = [];
+    const mean = (f) => { const L = digit[d].filter(f), o = new V(); for (const r of L) o.add(r.p); return o.multiplyScalar(1 / Math.max(1, L.length)); };
+    pal[d] = mean((r) => r.k === 2 && r.pal); for (let k = 0; k < 3; k++) dor[d].push(mean((r) => r.k === k && v.copy(r.n).transformDirection(inv[d + (k + 1)]).y > 0.75));
+  }
+  return (HAND = { arm, digit, palm: thin(palm, 500), rest: arm.rest, straight: arm.straight, bone: arm.bone, inv, G, tip, pal, dor });
 }
 function thin(a, n) { if (a.length <= n) return a; const s = a.length / n, o = []; for (let i = 0; i < n; i++) o.push(a[Math.floor(i * s)]); return o; }
 
@@ -144,7 +153,7 @@ function digitMats(d, a) {
   return out;
 }
 
-const _p = new V(), _s = new V();
+const _p = new V(), _s = new V(), _a = new V(), _b = new V();
 function skin(r, M, out) {
   out.set(0, 0, 0);
   for (let k = 0; k < 3; k++) if (r.w[k] > 0.004) out.addScaledVector(_s.copy(r.p).applyMatrix4(M[k]), r.w[k]);
@@ -152,7 +161,7 @@ function skin(r, M, out) {
   return out;
 }
 
-const LIM = { thumb: [[-0.35, 0.55], [-0.5, 1.0], [-0.35, 0.75], [-0.1, 1.0], [-0.15, 1.2]], f: [[-0.25, 0.25], [-0.35, 1.6], [0, 1.9], [0, 1.25]] };
+const LIM = { thumb: [[-0.35, 1.05], [-1.1, 0.8], [-0.35, 0.75], [-0.1, 1.05], [-0.15, 1.2]], f: [[-0.25, 0.25], [-0.35, 1.6], [0, 1.9], [0, 1.25]] };
 
 /** One fitting job. o: { grid, hold0 (rule), left, prefer: finger set, trigger: V3|null, wrapThumb } */
 export class Fit {
@@ -164,25 +173,36 @@ export class Fit {
     return d;
   }
   palmStats() {
-    let min = 1, near = 0, pen = 0, sum = 0, deep = 0; const P = this.H.palm;
-    for (const r of P) { const d = this.sd(_p.copy(r.p)); if (d < min) min = d; if (Math.abs(d) < 0.0022) near++; if (d < -TOL) { pen += (d + TOL) ** 2; deep++; } sum += Math.min(Math.abs(d), 0.012); }
-    return { min, near: near / P.length, pen: pen / P.length, gap: sum / P.length, deep: deep / P.length };
+    // depth is measured along the palm's normal: on a thin handle the distance to the nearest face says nothing
+    let min = 1, near = 0, sum = 0, deep = 0; const P = this.H.palm;
+    for (const r of P) {
+      let d = this.sd(_p.copy(r.p));
+      if (d < 0) { let t = 0.001; while (t < 0.026 && this.sd(_p.set(r.p.x + t, r.p.y, r.p.z)) < 0) t += 0.001; d = -t; }
+      if (d < min) min = d; if (d < 0.0022) near++; if (d < -0.0024) deep++; sum += Math.min(Math.max(d, 0), 0.012);
+    }
+    return { min, near: near / P.length, gap: sum / P.length, deep: deep / P.length };
   }
-  /** Slide the hand along canonical `dir` until the palm just presses in. */
-  seat(h, dir = X, press = 0.0042) {
+  /** Bring the hand up along canonical `dir` until the palm is pressed on: flesh and leather give `press` at the deepest point. */
+  seat(h, dir = X, press = 0.0085, share = 0.20) {
     const step = (t) => { const p = dir.clone().multiplyScalar(t); if (this.left) p.x *= -1; return { p: h.p.clone().add(p.applyQuaternion(h.q)), q: h.q }; };
-    let lo = -0.03, hi = 0.05;      // canonical +x = away from the thing
-    const ok = (t) => { this.setHold(step(t)); const s = this.palmStats(); return s.min > -press && s.deep < 0.045; };
-    if (!ok(hi)) return h;
-    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
+    const ok = (t) => { this.setHold(step(t)); const s = this.palmStats(); return s.min > -press && s.deep < share; };
+    let hi = 0.045, lo = null;      // canonical +x = away from the thing
+    for (let t = hi; t > -0.03; t -= 0.003) { if (ok(t)) hi = t; else { lo = t; break; } }
+    if (lo == null || lo > hi) return h;
+    for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
     const r = step(hi); this.setHold(r); return r;
   }
+  /** Where a digit's joints and tip lie (canonical) for its skin matrices. */
+  joints(d, M) {
+    const G = this.H.G, o = [0, 1, 2].map((k) => new V().setFromMatrixPosition(M[k].clone().multiply(G[d + (k + 1)])));
+    o.push(new V(0, 0, -(this.H.tip[d] - 0.006)).applyMatrix4(M[2].clone().multiply(G[d + '3']))); return o;
+  }
   cost(d, a, pref, detail = false) {
-    const M = digitMats(d, a), R = this.H.digit[d], gap = [0.07, 0.07, 0.07, 0.07]; let pen = 0, deep = 0;
+    const M = digitMats(d, a), R = this.H.digit[d], gap = [0.07, 0.07, 0.07, 0.07], th = d === 'thumb', give = GIVE[th ? 'thumb' : 'finger']; let pen = 0, deep = 0;
     for (const r of R) {
-      const v = this.sd(skin(r, M, _p));
-      if (v < -TOL) { pen += (v + TOL) ** 2; if (v < deep) deep = v; }
-      if (r.pal && r.k < 3 && v < gap[r.k]) gap[r.k] = Math.max(v, -TOL);
+      const v = this.sd(skin(r, M, _p)), t = give[Math.min(r.k, 2)];
+      if (v < -t) { pen += (v + t) ** 2; if (v < deep) deep = v; }
+      if (r.pal && r.k < 3 && v < gap[r.k]) gap[r.k] = Math.max(v, 0);
     }
     let c = pen / R.length * 9e6;
     if (d === 'index' && this.trigger) {
@@ -193,21 +213,32 @@ export class Fit {
       // through a finger ring: the bone line of the first two phalanges passes the ring's centre
       let t = 1; const J = [0, 1, 2].map((k) => new V().setFromMatrixPosition(M[k].clone().multiply(this.H.G[d + (k + 1)])).applyMatrix4(this.m));
       for (let k = 0; k < 2; k++) t = Math.min(t, segDist(this.thread, J[k], J[k + 1]));
-      c += (t * 1000) ** 2 * 0.6 + 0.05 * Math.max(0, gap[2] * 1000 - 2) ** 2; gap[1] = t;
+      c += (t * 1000) ** 2 * 0.9 + 0.05 * Math.max(0, gap[2] * 1000 - 2) ** 2; gap[1] = t;
     } else {
-      const W = d === 'thumb' ? [0, 0.03, 0.08] : [0.012, 0.05, 0.07];
+      const W = th ? (this.pad ? [0, 0.012, 0.02] : [0, 0.03, 0.08]) : [0.030, 0.06, 0.10];
       for (let k = 0; k < 3; k++) { const g = gap[k] * 1000; c += W[k] * (g < 8 ? g * g : 64 + (g - 8) * 10); }
     }
-    if (d === 'thumb' && this.thumbDir) {   // which way the last phalanx should lie (object space)
+    if (th && this.pad) {      // the ball of the thumb: on the back of a finger, or on a spot of the thing itself
+      const q = _s.copy(this.H.pal.thumb).applyMatrix4(M[2]); if (this.padObj) q.applyMatrix4(this.m); const e = q.distanceTo(this.pad) * 1000; c += this.padW * (e < 14 ? e * e : 196 + (e - 14) * 28); gap[3] = e / 1000;
+    }
+    if (th && this.thumbDir) {   // which way the last phalanx should lie (object space)
       const v = _s.set(0, 0, -1).transformDirection(M[2].clone().multiply(this.H.G.thumb3)).transformDirection(this.m); c += 9 * (1 - v.dot(this.thumbDir));
     }
-    for (let i = 0; i < a.length; i++) c += (d === 'thumb' ? 1.6 : i === 0 ? 30 : 0.5) * (a[i] - pref[i]) ** 2;
-    if (d !== 'thumb') c += 0.8 * Math.max(0, a[3] - a[2] * 0.95 - 0.1) ** 2 + 1.5 * Math.max(0, a[2] * 0.25 - a[3]) ** 2;      // the end joint follows the middle one
+    const nb = this.next?.[d];
+    if (nb && !(d === 'index' && (this.trigger || this.thread))) {      // fingers lie side by side: no light between them
+      const J = this.joints(d, M), ra = RAD[d], rb = nb.r;
+      for (const [p, k] of [[J[1], 0], [_a.copy(J[1]).add(J[2]).multiplyScalar(0.5), 1], [J[2], 1], [_b.copy(J[2]).add(J[3]).multiplyScalar(0.5), 2], [J[3], 2]]) {
+        let e = 1, w = 0; for (let j = 0; j < 3; j++) { const q = segDist(p, nb.J[j], nb.J[j + 1]) - ra[k] - rb[j]; if (q < e) { e = q; w = j; } }
+        e = e * 1000 + 0.9; c += 0.035 * (e > 0 ? e * e : 0.7 * e * e) * (w ? 1 : 0.6);
+      }
+    }
+    for (let i = 0; i < a.length; i++) c += (th ? (this.pad ? [0.5, 0.7, 0.8, 0.8, 0.8][i] : 1.6) : i === 0 ? 7 : 0.5) * (this.stiff || 1) * (a[i] - pref[i]) ** 2;
+    if (!th) c += 0.8 * Math.max(0, a[3] - a[2] * 0.95 - 0.1) ** 2 + 1.5 * Math.max(0, a[2] * 0.35 - a[3]) ** 2;      // the end joint follows the middle one
     return detail ? { c, gap, deep } : c;
   }
   digit(d) {
     const pref = (this.prefer[d] || FINGERS.hammer[d]).slice(), L = d === 'thumb' ? LIM.thumb : LIM.f; let best = null;
-    const starts = d === 'thumb' ? [pref, FINGERS.open.thumb, FINGERS.relaxed.thumb, [0.3, 0.6, 0.4, 0.5, 0.5], [0, 0.2, 0.0, 0.2, 0.2]] : [pref, FINGERS.reach[d], FINGERS.open[d], [pref[0], 0.7, 0.9, 0.5], [pref[0], 1.2, 1.0, 0.6]];
+    const starts = d === 'thumb' ? [pref, FINGERS.open.thumb, FINGERS.relaxed.thumb, [0.7, -0.6, 0.2, 0.5, 0.5], [0.3, 0.1, 0.0, 0.3, 0.3], [0.9, -0.2, 0.4, 0.4, 0.3]] : [pref, FINGERS.reach[d], FINGERS.open[d], [pref[0], 0.7, 0.9, 0.5], [pref[0], 1.2, 1.0, 0.6]];
     for (const s of starts) {
       const a = s.slice(); let c = this.cost(d, a, pref);
       for (let st = 0.22; st > 0.006; st *= 0.55) {
@@ -234,27 +265,34 @@ export class Fit {
         const R = H.digit[d].filter((r) => r.k === k); if (R.length < 4) continue;
         const o = new V().setFromMatrixPosition(M[k].clone().multiply(H.inv[d + (k + 1)].clone().invert())), end = k < 2 ? new V().setFromMatrixPosition(M[k + 1].clone().multiply(H.inv[d + (k + 2)].clone().invert())) : null;
         const e = end || o.clone().add(new V(0, 0, -0.015).transformDirection(M[k].clone().multiply(H.inv[d + (k + 1)].clone().invert())).multiplyScalar(0.015));
-        out.push([o.applyMatrix4(this.m), e.applyMatrix4(this.m), k === 0 ? 0.0112 : k === 1 ? 0.0103 : 0.0092]);
+        out.push([o.applyMatrix4(this.m), e.applyMatrix4(this.m), RAD[d][k] * 0.97]);
       }
     }
     return out;
   }
   fingers() {
-    const F = {}, info = {}; let c = 0; this.caps = null;
-    for (const d of ['index', 'middle', 'ring', 'pinky']) { const b = this.digit(d); F[d] = b.a; c += b.c; info[d] = this.cost(d, b.a, this.prefer[d] || FINGERS.hammer[d], true); }
-    this.caps = this.capsules(F); const b = this.digit('thumb'); F.thumb = b.a; c += b.c * 0.8; info.thumb = this.cost('thumb', b.a, this.prefer.thumb || FINGERS.hammer.thumb, true); this.caps = null;
+    const F = {}, info = {}, H = this.H; let c = 0; this.caps = null; this.next = {};
+    const put = (d) => { const pr = this.prefer[d] || FINGERS.hammer[d], b = this.digit(d); F[d] = b.a; c += b.c * (d === 'thumb' ? 0.8 : 1); info[d] = this.cost(d, b.a, pr, true); return { J: this.joints(d, digitMats(d, b.a)), r: RAD[d] || RAD.index }; };
+    const mid = put('middle'); this.next.index = this.next.ring = mid; put('index'); this.next.pinky = put('ring'); put('pinky');
+    this.caps = this.capsules(F); this.pad = null; const on = this.thumbOn;
+    if (on) {
+      this.padObj = !!on.at; this.padW = on.w ?? 0.05;
+      if (on.at) this.pad = new V(...on.at).add(this.at); else { const M = digitMats(on.on, F[on.on]), k = on.k ?? 1; this.pad = H.dor[on.on][k].clone(); if (on.along) this.pad.z -= 0; this.pad.applyMatrix4(M[k]); }
+    }
+    put('thumb'); this.caps = null; this.pad = null;
     return { F, c, info };
   }
   /** Search small variations of the rule (roll about the bar, depth in the hand, tilt) for the best overall contact. */
-  run(rule, { roll = [0], deep = [0], tilt = [0], press = 0.0042 } = {}) {
-    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null;
+  run(rule, { roll = [0], deep = [0], tilt = [0], up = [0], cant = [0], press = rule.press ?? 0.0085, share = rule.share ?? 0.20 } = {}) {
+    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null;
     const ax = new V(...rule.axis).normalize();
-    for (const r of roll) for (const t of tilt) for (const dp of deep) {
-      const palm = new V(...rule.palm).applyAxisAngle(ax, r), h0 = holdOf({ ...rule, palm: palm.toArray(), tilt: (rule.tilt ?? 0.42) + t, deep: (rule.deep ?? 0) + dp }, this.left);
+    for (const r of roll) for (const t of tilt) for (const dp of deep) for (const u of up) for (const cn of cant) {
+      const palm = new V(...rule.palm).applyAxisAngle(ax, r), h0 = holdOf({ ...rule, palm: palm.toArray(), tilt: (rule.tilt ?? 0.42) + t, deep: (rule.deep ?? 0) + dp, up: (rule.up ?? 0) + u, cant: (rule.cant ?? 0) + cn }, this.left);
       h0.p.add(this.at);
-      const h = this.seat(h0, X, press), ps = this.palmStats(), R = this.fingers();
-      const c = R.c + ps.gap * 900 + (r * 180 / Math.PI) ** 2 * 0.004 + (t * 57) ** 2 * 0.004 + (dp * 1000) ** 2 * 0.012;
-      if (!best || c < best.c) best = { c, hold: h, f: R.F, info: R.info, palm: ps, var: [r, dp, t] };
+      const h = this.seat(h0, X, press, share), ps = this.palmStats(), R = this.fingers();
+      let c = R.c + ps.gap * 900 + (r * 180 / Math.PI) ** 2 * 0.004 + (t * 57) ** 2 * 0.004 + (dp * 1000) ** 2 * 0.008 + (u * 1000) ** 2 * 0.008;
+      const w = this.strain ? this.strain(h) : 0; c += 14 * Math.max(0, w - 0.70) ** 2 + 2 * w * w;
+      if (!best || c < best.c) best = { w, c, hold: h, f: R.F, info: R.info, palm: ps, var: [r, dp, t, u, cn] };
     }
     this.setHold(best.hold);
     return best;
@@ -290,16 +328,22 @@ export function stockWrist(T, trig, near = false) {
   return { at: new V(0, c[0], trig.z + o), axis: [0, (p[0] - q[0]) / 0.05, -1], r: Math.min(0.022, c[1]) };
 }
 
+/** Index finger off the trigger: laid straight along the frame, over the guard, without going into the gun. */
+export function offTrigger(f, b) {
+  const t = f.trigger, pr = f.prefer; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = 12; f.prefer = { ...pr, index: [0.12, -0.22, 0.10, 0.06] };
+  const r = f.digit('index').a.map((x) => Math.round(x * 1000) / 1000); f.trigger = t; f.prefer = pr; f.stiff = 1; return r;
+}
+
 const rd = (x) => Math.round(x * 1e4) / 1e4;
 export const pack = (b) => ({ p: b.hold.p.toArray().map(rd), q: [b.hold.q.x, b.hold.q.y, b.hold.q.z, b.hold.q.w].map(rd), f: Object.fromEntries(DIGITS.map((d) => [d, b.f[d].map((x) => Math.round(x * 1000) / 1000)])) });
-export const report = (b) => `cost ${b.c.toFixed(1)} palm ${(b.palm.near * 100).toFixed(0)}% min ${(b.palm.min * 1000).toFixed(1)} | ` + DIGITS.map((d) => { const i = b.info[d]; return `${d[0]}:${i.gap.slice(0, 3).map((g) => (g * 1000).toFixed(1)).join('/')}(${(i.deep * 1000).toFixed(1)})`; }).join(' ') + ` var ${b.var.map((x) => x.toFixed(3))}`;
+export const report = (b) => `cost ${b.c.toFixed(1)} palm ${(b.palm.near * 100).toFixed(0)}% min ${(b.palm.min * 1000).toFixed(1)} | ` + DIGITS.map((d) => { const i = b.info[d]; return `${d[0]}:${i.gap.slice(0, 3).map((g) => (g * 1000).toFixed(1)).join('/')}(${(i.deep * 1000).toFixed(1)})`; }).join(' ') + ` pad ${(b.info.thumb.gap[3] * 1000).toFixed(0)}` + ` var ${b.var.map((x) => x.toFixed(3))} wrist ${(b.w || 0).toFixed(2)}`;
 export { POSES, FINGERS };
 
 // ------------------------------------------------------------------ every gun, grip mod and blade
 // trigger blades the scan cannot see (thin, or hidden in the guard's inlet): y, z of the front face, from tools/blender/guns*.py
 const TRIG = { rifle: [0.001, -0.046], battle_m7: [0, -0.0455], rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], battle_mk17: [-0.002, -0.0518], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
-const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'sniper_r700', 'dmr_m1a', 'rifle_44carb', 'sniper_sav110']);      // no pistol grip: held by the wrist of the stock
-const FAR = new Set(['sniper_r700', 'sniper_sav110']), AT = { sniper_trg42: [0, -0.022, 0.009] };      // FAR: hand close behind the bolt · AT: shift of the grip centre (trigger far ahead of the grip, right under the stock)
+const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb']);      // no pistol grip: held by the wrist of the stock
+const AT = { sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
@@ -315,17 +359,18 @@ export function fitAll(lab, only = null) {
     // ---- right hand
     const c = GH.gripCentre(vm), g = gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), trig = TRIG[v] ? vec(0, ...TRIG[v]) : findTrigger(g, c);
     let rule = { ...POSES[pistol ? 'r_pistol' : 'r_rifle'] }, rc = c;
-    const st = STOCKS.has(v) && trig && stockWrist(triangles(gg, gg, trig.clone().add(vec(0, 0.02, 0.095)), 0.09, skipArms), trig, FAR.has(v));
-    if (AT[v]) rc = c.clone().add(vec(...AT[v]));
+    const st = STOCKS.has(v) && trig && stockWrist(triangles(gg, gg, trig.clone().add(vec(0, 0.02, 0.095)), 0.09, skipArms), trig);
+    if (AT[v]) rc = c.clone().add(vec(...AT[v])); if (AXIS[v]) rule.axis = AXIS[v];
     if (st) { rule = { ...POSES.r_stock, axis: st.axis, r: st.r }; rc = st.at; }
-    const f = new Fit({ grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS.hammer, trigger: trig, at: rc });
-    const br = f.run(rule, st ? { roll: [-0.4, -0.2, 0, 0.2], deep: FAR.has(v) ? [0.004, 0.016, 0.028] : [-0.010, 0.004, 0.018], tilt: [-0.15, 0.1] } : { roll: AT[v] ? [0, 0.15, 0.3, 0.45] : [-0.25, 0, 0.25], deep: [-0.008, 0, 0.008], tilt: AT[v] ? [-0.2, -0.1, 0] : [-0.12, 0.05] });
-    OUT['r:' + v] = pack(br); log('r:' + v, br);
+    const strain = (side, off = null) => (h) => { vm.hold[side] = { p: off ? h.p.clone().sub(off) : h.p, q: h.q, f: FINGERS.hammer }; const A = vm[side === 'r' ? 'armR' : 'armL']; A.swivel = null; step({}, 1); return A.strain; };
+    const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS.hammer, trigger: trig, at: rc });
+    const br = f.run(rule, st ? { roll: [-0.3, 0, 0.3], deep: [-0.010, 0.006], tilt: [-0.15, 0.1, 0.3], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.014, -0.007, 0] : [-0.008, 0], cant: [0, 0.12] });
+    OUT['r:' + v] = pack(br); if (!pistol) OUT['r:' + v].i = offTrigger(f, br); log('r:' + v, br);
     // ---- left hand (pistols: round the right one)
     const L = GH.leftRest(vm), rel = G.pump ? G.pump.position.clone() : vec(0, 0, 0); let extra = null;
     if (pistol) { vm.hold.r = { ...br.hold, f: br.f }; step({}, 3); extra = triangles(vm.armR, gg, L.at, 0.10); }
-    const fl = new Fit({ grid: gridOf(gg, gg, L.at, 0.10, extra), left: true, prefer: FINGERS[POSES[L.pose].f], at: L.at });
-    const bl = fl.run(POSES[L.pose], pistol ? { roll: [-0.3, 0, 0.3], deep: [-0.012, 0, 0.012], tilt: [-0.15, 0, 0.15] } : { roll: [-0.3, 0, 0.25], deep: [-0.01, 0, 0.01], tilt: [0] });
+    const fl = new Fit({ strain: strain('l', rel), grid: gridOf(gg, gg, L.at, 0.10, extra), left: true, prefer: FINGERS[POSES[L.pose].f], at: L.at });
+    const bl = fl.run(POSES[L.pose], pistol ? { roll: [-0.3, 0, 0.3], deep: [-0.012, 0, 0.012], tilt: [-0.15, 0.1], up: [-0.012, 0] } : { roll: [-0.25, 0, 0.25], deep: [-0.012, 0.004], tilt: [-0.12, 0.08], cant: [0, 0.12] });
     bl.hold.p.sub(rel); OUT['l:' + v] = pack(bl); log('l:' + v, bl);
     // ---- magazine (in its own group)
     if (G.mag?.children.length && d.model !== 'shotgun' && d.model !== 'revolver') {
@@ -344,7 +389,7 @@ export function fitAll(lab, only = null) {
       if (G.pgModel !== name) continue; seen.add(name);
       const c = GH.gripCentre(vm), hv = ITEMS[host].glb || ITEMS[host].model, f = new Fit({ grid: gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), left: false, prefer: FINGERS.hammer, trigger: TRIG[hv] ? vec(0, ...TRIG[hv]) : null, at: c });
       const b = f.run(POSES.r_rifle, { roll: [-0.25, 0, 0.25], deep: [-0.008, 0, 0.008], tilt: [-0.12, 0.05] });
-      b.hold.p.sub(G.pgTop); OUT['r:' + name] = pack(b); log('r:' + name, b);
+      const i = offTrigger(f, b); b.hold.p.sub(G.pgTop); OUT['r:' + name] = { ...pack(b), i }; log('r:' + name, b);
     } else {
       if (G.gripModel !== name) continue; seen.add(name);
       const at = G.gripHand.clone(), flat = /agrip|hstop|bipod/.test(name), f = new Fit({ grid: gridOf(gg, gg, at), left: true, prefer: FINGERS[flat ? 'reach' : 'hammer'], at });
@@ -358,11 +403,18 @@ export function fitAll(lab, only = null) {
     const id = Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name && ITEMS[i].dmg == null) || Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name); if (!id) continue;
     give(id, {}, {}, 2); const gg = vm.gun.group, S = MM.motionSet(name), rule = { ...POSES[pose], ...(S.gripRule || {}) }, ring = pose === 'r_ring', at = vec(0, 0, ring ? 0.029 : 0);
     const f = new Fit({ grid: gridOf(gg, gg, at, 0.095), left: false, prefer: FINGERS.hammer, at, thread: ring ? vec(0, -0.004, 0.055) : null });
-    const b = f.run(rule, { roll: [-0.25, 0, 0.25], deep: ring ? [-0.012, -0.006, 0, 0.006] : [-0.006, 0, 0.006], tilt: [-0.08, 0.08] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
+    const b = f.run(rule, { roll: ring ? [0, 0.2] : [-0.1, 0.15], deep: ring ? [-0.026, -0.020, -0.014, -0.008] : [-0.008, -0.002], tilt: [-0.12, 0], cant: [0, 0.14] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
     for (const [n, o] of Object.entries(S.off || {})) if (o.pose) {
-      const a = vec(...o.at), fl = new Fit({ grid: gridOf(gg, gg, a, 0.095), left: true, prefer: FINGERS.hammer, at: a }), bl = fl.run({ ...POSES[o.pose], ...o }, { roll: [-0.25, 0, 0.25], deep: [-0.006, 0, 0.006], tilt: [-0.08, 0.08] });
+      const a = vec(...o.at), fl = new Fit({ grid: gridOf(gg, gg, a, 0.095), left: true, prefer: FINGERS.hammer, at: a }), bl = fl.run({ ...POSES[o.pose], ...o }, { roll: [-0.1, 0.2], deep: [-0.006, 0, 0.006], tilt: [-0.08, 0.08], cant: [0, 0.14] });
       OUT[`b:${name}:${n}`] = pack(bl); log(`b:${name}:${n}`, bl);
     }
+  }
+  // ---- what is thrown: the lever lies in the palm, the fingers close round the body
+  for (const kind of ['frag', 'smoke', 'flash']) {
+    if (!want(kind)) continue;
+    const o = buildThrowable(kind), at = vec(0, kind === 'frag' ? 0.002 : -0.004, 0); o.updateMatrixWorld(true); const pin = o.getObjectByName('pin'); pin?.parent.remove(pin);
+    const b = new Fit({ grid: gridOf(o, o, at, 0.098), left: false, prefer: FINGERS.ball, at }).run(POSES.r_throw, { roll: [-0.25, 0, 0.25], deep: [-0.014, -0.006, 0.002], tilt: [-0.15, 0.1], cant: [0, 0.14] });
+    OUT['t:' + kind] = pack(b); log('t:' + kind, b);
   }
   return OUT;
 }

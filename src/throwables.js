@@ -20,12 +20,15 @@ import { throwIcon } from './ui/throw-icons.js';
 import { clamp, damp, lerp, rand, wrapAngle, glowTexture, canvasTexture } from './utils.js';
 import { Arm, armReady, holdOf, newHold } from './arm-rig.js';
 import { POSES } from './arm-poses.js';
+import { fitted } from './gun-hands.js';
 import { Carry, at, compile } from './melee-motion.js';
+import { buildThrowable } from './throw-models.js';
 
 export const THROW_ORDER = ['t_frag', 't_smoke', 't_flash', 't_knife'];
 const GRAV = 9.8;
 const RAD = 0.045;            // collision radius of a projectile
 const SIM_DT = 1 / 60;
+const OPEN = 0.2;             // of the throwing movement: arm out, the fingers let go
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
 
 // ---------------------------------------------------------------- smoke volumes
@@ -69,18 +72,6 @@ const HB = [
 // how blast overpressure spreads over the body (legs / lower body take most when standing next to it)
 const BLAST_SPLIT = [['thorax', 0.2], ['stomach', 0.2], ['legL', 0.18], ['legR', 0.18], ['armL', 0.1], ['armR', 0.1], ['head', 0.04]];
 
-// ---------------------------------------------------------------- meshes
-let MATS = null;
-function mats() {
-  if (MATS) return MATS;
-  const M = (color, rough = 0.6, metal = 0.2) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-  MATS = {
-    olive: M('#4d5636', 0.7, 0.1), metal: M('#8e908c', 0.35, 0.85), dark: M('#202224', 0.55, 0.4), smoke: M('#6f776a', 0.7, 0.15),
-    band: M('#c9b24a', 0.6, 0.1), blade: M('#c7cbd0', 0.25, 0.95), handle: M('#1d1f22', 0.8, 0.1),
-  };
-  return MATS;
-}
-
 // throwing: [t, palm x, y, z, finger direction, palm direction] in view space. Getting ready: t in seconds since the key went
 // down (off hand pulls the pin on the way past). Throwing: 0..1 of the throw, the hand opens at 0.2.
 let TRK = null;
@@ -95,45 +86,17 @@ function throwTracks() {
     over: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.160, -0.130, -0.430, -0.15, 0.80, -0.58, -0.75, 0.05, -0.65], [0.17, 0.165, -0.115, -0.425, -0.12, 0.84, -0.52, -0.72, 0.08, -0.68], [0.36, ...over], [9, ...over]]), l: compile(pin, 'l') },
     under: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.13, 0.160, -0.150, -0.430, -0.15, 0.70, -0.68, -0.75, 0.15, -0.55], [0.18, 0.165, -0.150, -0.425, -0.14, 0.60, -0.75, -0.72, 0.25, -0.55], [0.36, ...und], [9, ...und]]), l: compile(pin, 'l') },
     knife: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.190, -0.110, -0.420, -0.05, 0.75, -0.65, -0.90, 0.05, -0.40], [0.24, ...kn], [9, ...kn]]) },
-    overGo: { r: R([[0, ...over], [0.08, 0.205, 0.045, -0.440, 0.08, 0.95, 0.20, -0.25, 0.20, -0.95], [0.20, 0.115, 0.050, -0.660, -0.05, 0.62, -0.78, -0.12, -0.75, -0.62], [0.36, -0.015, -0.090, -0.670, -0.30, -0.35, -0.90, 0.10, -0.92, 0.35], [0.60, -0.130, -0.330, -0.500, -0.45, -0.80, -0.40, 0.45, -0.60, 0.65], [1, -0.100, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
-    underGo: { r: R([[0, ...und], [0.20, 0.090, -0.130, -0.650, -0.05, 0.25, -0.97, -0.10, 0.96, 0.25], [0.40, 0.060, 0.010, -0.640, -0.05, 0.85, -0.52, -0.10, 0.52, 0.85], [0.65, 0.110, -0.220, -0.500, 0, 0.55, -0.83, -0.50, 0.70, 0.45], [1, 0.200, -0.620, -0.360, 0, 0.30, -0.95, -0.90, 0.30, 0.10]]) },
+    overGo: { r: R([[0, ...over], [0.08, 0.205, 0.045, -0.440, 0.08, 0.95, 0.20, -0.25, 0.20, -0.95], [0.20, 0.115, 0.050, -0.660, -0.05, 0.62, -0.78, -0.12, -0.75, -0.62], [0.33, 0.005, -0.075, -0.680, -0.28, -0.35, -0.90, 0.10, -0.92, 0.35], [0.52, -0.120, -0.330, -0.520, -0.45, -0.80, -0.40, 0.45, -0.60, 0.65], [0.78, -0.100, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75], [1, -0.100, -0.660, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
+    underGo: { r: R([[0, ...und], [0.20, 0.090, -0.130, -0.650, -0.05, 0.25, -0.97, -0.10, 0.96, 0.25], [0.28, 0.076, -0.070, -0.660, -0.10, 0.30, -0.95, -0.62, 0.72, 0.30], [0.40, 0.084, -0.110, -0.600, -0.12, 0.02, -0.99, -0.98, 0.14, 0.12], [0.58, 0.130, -0.340, -0.480, -0.05, -0.20, -0.98, -0.99, 0.05, 0.05], [0.78, 0.200, -0.620, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10], [1, 0.200, -0.640, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10]]) },
     knifeGo: { r: R([[0, ...kn], [0.20, 0.085, 0.015, -0.650, 0, 0.35, -0.94, -0.30, -0.90, -0.33], [0.40, -0.010, -0.080, -0.680, -0.15, -0.30, -0.95, -0.20, -0.93, 0.32], [0.68, -0.100, -0.330, -0.500, -0.40, -0.75, -0.50, 0.30, -0.65, 0.70], [1, -0.080, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
   });
 }
 
 const PROTO = new Map();   // one model per kind; the thrown copies share its geometry (building a new set per throw was never freed)
 function buildProjectileMesh(kind) {
-  if (!PROTO.has(kind)) PROTO.set(kind, buildProjectileProto(kind));
+  if (!PROTO.has(kind)) PROTO.set(kind, buildThrowable(kind));
   return PROTO.get(kind).clone();
 }
-function buildProjectileProto(kind) {
-  const M = mats(), g = new THREE.Group();
-  const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
-  if (kind === 'frag') {
-    add(new THREE.SphereGeometry(0.042, 12, 10), M.olive).scale.set(1, 1.18, 1);
-    add(new THREE.CylinderGeometry(0.014, 0.017, 0.032, 8), M.metal, 0, 0.058, 0);
-    add(new THREE.BoxGeometry(0.009, 0.075, 0.014), M.metal, 0.028, 0.03, 0, 0, 0, -0.18);   // spoon
-    add(new THREE.TorusGeometry(0.012, 0.0025, 5, 12), M.metal, -0.02, 0.07, 0, 0, Math.PI / 2, 0).name = 'pin';
-  } else if (kind === 'smoke') {
-    add(new THREE.CylinderGeometry(0.032, 0.032, 0.13, 12), M.smoke);
-    add(new THREE.CylinderGeometry(0.0325, 0.0325, 0.018, 12), M.band, 0, 0.03, 0);
-    add(new THREE.CylinderGeometry(0.016, 0.02, 0.028, 8), M.metal, 0, 0.078, 0);
-  } else if (kind === 'flash') {
-    add(new THREE.CylinderGeometry(0.029, 0.029, 0.12, 10), M.dark);
-    add(new THREE.CylinderGeometry(0.0295, 0.0295, 0.012, 10), M.metal, 0, -0.03, 0);
-    add(new THREE.CylinderGeometry(0.0295, 0.0295, 0.012, 10), M.metal, 0, 0.025, 0);
-    add(new THREE.CylinderGeometry(0.016, 0.02, 0.028, 8), M.metal, 0, 0.073, 0);
-  } else {
-    // throwing knife: long axis = +Z (tip forward)
-    const blade = add(new THREE.BoxGeometry(0.024, 0.004, 0.12), M.blade, 0, 0, 0.055);
-    blade.scale.set(1, 1, 1);
-    add(new THREE.BoxGeometry(0.012, 0.0045, 0.03), M.blade, 0, 0, 0.125, 0, Math.PI / 4, 0).scale.set(0.7, 1, 0.7);
-    add(new THREE.BoxGeometry(0.04, 0.009, 0.012), M.metal, 0, 0, -0.008);
-    add(new THREE.BoxGeometry(0.02, 0.012, 0.08), M.handle, 0, 0, -0.054);
-  }
-  return g;
-}
-
 let SMOKE_TEX = null;
 /** Smoke sprite: fades out just above the ground (uGy) instead of ending in a straight cut line. */
 function softGround(m, gy) {
@@ -282,14 +245,23 @@ export class Throwables {
   release() {
     const g = this.game, H = this.hold;
     this.hold = null;
-    const st = this.launchState(H.d.kind, H.under && H.d.kind !== 'knife');
-    this.spawn(H.id, st.pos, st.vel, g.player, H.fuse);
     g.audio.sfx(H.d.kind === 'knife' ? 'knife_throw' : 'grenade_throw', { pitch: H.under ? 0.85 : 1 });
     g.onNoise(g.player.pos, 4);
-    this.anim = { t: 0, dur: H.d.kind === 'knife' ? 0.3 : 0.42, under: H.under && H.d.kind !== 'knife', knife: H.d.kind === 'knife' };
+    this.anim = { t: 0, dur: H.d.kind === 'knife' ? 0.3 : 0.42, under: H.under && H.d.kind !== 'knife', knife: H.d.kind === 'knife', fly: { id: H.id, kind: H.d.kind, fuse: H.fuse } };      // it leaves the hand at OPEN of the way (launch)
     this.cool = H.d.kind === 'knife' ? 0.32 : 0.6;
     this.arc.visible = false; this.mark.visible = false; this.markR.visible = false;
     this.hudDirty = true;
+  }
+
+  /** The fingers are open and the arm is out: the thing itself leaves the hand, from where it is on the screen, and joins its real path within a few pictures. */
+  launch(A) {
+    const g = this.game, F = A.fly; A.fly = null;
+    const st = this.launchState(F.kind, A.under), p = this.spawn(F.id, st.pos, st.vel, g.player, isFinite(F.fuse) ? Math.max(0.02, F.fuse - A.t) : F.fuse);
+    if (!this.armR || !this.arm.visible || !g.camera) return;
+    const cam = g.camera, o = this.armItem.position.clone(); o.z *= Math.tan(26 * Math.PI / 180) / Math.tan(cam.fov * Math.PI / 360);      // the hands are drawn with a 52° lens: same place, same size through this one
+    p.from = o.applyQuaternion(cam.quaternion).add(cam.position).sub(p.pos); p.join = 0;
+    if (F.kind !== 'knife') p.mesh.quaternion.copy(cam.quaternion).multiply(this.armItem.quaternion);
+    p.mesh.position.copy(p.pos).add(p.from); p.mesh.scale.setScalar(1);
   }
 
   /** Launch any throwable into the world (also used by bots and tests). fuse = seconds left (frag/flash). */
@@ -297,6 +269,7 @@ export class Throwables {
     const d = ITEMS[id];
     const mesh = buildProjectileMesh(d.kind);
     if (d.kind !== 'knife') mesh.scale.setScalar(1.15);
+    for (const n of ['pin', 'lever']) { const o = mesh.getObjectByName(n); if (o) o.visible = false; }      // both are off by now
     mesh.position.copy(pos);
     this.group.add(mesh);
     const p = {
@@ -858,7 +831,7 @@ export class Throwables {
     this.armItem.traverse((o) => { o.castShadow = false; });
     if (kind === 'knife') this.armItem.children[0].rotation.y = Math.PI;      // held by the blade, handle out
     this.arm.add(this.armItem);
-    this.armKnife = kind === 'knife'; this.armGrip = holdOf(POSES[kind === 'knife' ? 'r_pinch' : 'r_throw']);
+    this.armKnife = kind === 'knife'; this.armGrip = fitted('t:' + kind) || holdOf(POSES[kind === 'knife' ? 'r_pinch' : 'r_throw']);
   }
 
   updateArm(dt) {
@@ -886,12 +859,12 @@ export class Throwables {
     }
     this.armC[0].apply(h, dt); this.armC[1].apply(l, dt);
     if (H && H.fuse < 1.2) h.p.x += Math.sin(H.t * 60) * 0.003;            // trembles when the fuse is about to run out
-    const out = !H && t > 0.2;                                               // let go
-    R.begin(h, knife ? 'pinch' : 'ball').mix(null, 0, 'open', out ? 1 : 0).end(dt, { rate: 34 });
+    const out = !H && t >= OPEN;                                             // let go: from this picture on it is in the air (launch), never in both places
+    const shut = this.armGrip.f || (knife ? 'pinch' : 'ball'); R.begin(h, shut).mix(null, 0, H || t < OPEN - 0.05 ? shut : t < (under ? 0.27 : 0.34) ? 'open' : 'relaxed', 1).end(dt, { rate: out && t < 0.34 ? 60 : 30 });      // the fingers fly open, then fall half shut: the arm has nothing more to say
     L.begin(l, 'pinch').end(dt, { rate: 30 });
     L.visible = !!clip.l && l.p.y > -0.6;
     this.armItem.visible = !out;
-    const pin = this.armItem.getObjectByName('pin'); if (pin) pin.visible = !!H && t < 0.16;      // the off hand has it
+    const pin = this.armItem.getObjectByName('pin'); if (pin) pin.visible = !!H && H.t < 0.16;      // the off hand has it
     // the thing sits in the hand: undo the hold
     _tq.copy(this.armGrip.q).invert(); _tp.copy(this.armGrip.p).negate().applyQuaternion(_tq);
     this.armItem.quaternion.copy(h.q).multiply(_tq); this.armItem.position.copy(_tp).applyQuaternion(h.q).add(h.p);
@@ -996,9 +969,10 @@ export class Throwables {
         if (H.d.kind === 'frag') this.explodeFrag(hand, H.d, P); else this.explodeFlash(hand, H.d, P);
       } else if ((!I.down('throw') || !controls) && H.t > 0.06) this.release();
     }
-    if (this.anim) { this.anim.t += dt; if (this.anim.t >= this.anim.dur) this.anim = null; }
+    if (this.anim) { this.anim.t += dt; if (this.anim.t >= this.anim.dur) { if (this.anim.fly) this.launch(this.anim); this.anim = null; } }
     this.updateArc();
     this.updateArm(dt);
+    { const A = this.anim; if (A?.fly && (A.t >= A.dur * OPEN || !P.alive || g.state !== 'raid')) this.launch(A); }
 
     // projectiles
     const sub = Math.max(1, Math.ceil(dt / (1 / 120)));
@@ -1020,6 +994,10 @@ export class Throwables {
         else p.mesh.rotateOnAxis(p.spinAxis, p.spin * dt);
       } else if (!p.laid) { p.laid = true; if (p.kind !== 'frag') { p.mesh.rotation.set(Math.PI / 2, rand(0, 6.28), 0, 'YXZ'); } }
       if (!p.stuck) p.mesh.position.copy(p.pos);
+      if (p.from) {
+        p.join += dt / 0.13; if (p.join >= 1 || p.stuck || p.rest) p.from = null; else p.mesh.position.addScaledVector(p.from, (1 - p.join) ** 2);
+        if (p.kind !== 'knife') p.mesh.scale.setScalar(p.from ? 1 + 0.15 * p.join : 1.15);
+      }
       if (p.kind === 'knife') {
         if (p.rest) {
           // becomes a pickup

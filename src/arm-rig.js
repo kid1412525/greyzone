@@ -20,6 +20,7 @@ import { damp, clamp } from './utils.js';
 import { touchMode } from './touch-mode.js';
 import { getArmRig } from './weapon-models.js';
 import { POSES, FINGERS } from './arm-poses.js';
+import { HAND } from './hand-light.js';
 
 // ---- rest skeleton of the model (tools/blender/hand_sdf.py: keep in step)
 const REST = { index: [0.17, 0.36, 0.44, 0.26], middle: [0.02, 0.38, 0.48, 0.28], ring: [-0.13, 0.42, 0.50, 0.30], pinky: [-0.30, 0.46, 0.50, 0.30], thumb: [0, 0, 0, 0.26, 0.20] };
@@ -35,11 +36,23 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _f = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4();
 
+/** Two things the stock shader does not do: a direct light behind a surface must not be caught by the relief of the normal map
+ *  (bright specks along the knuckle pads), and cloth loses colour in the dark (HAND.sat, hand-light.js). */
+function armShader(s) {
+  s.uniforms.uSat = HAND.sat;
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uSat; vec3 gFace;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, uSat);')
+    .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial mt, inout ReflectedLight r) { IncidentLight l = L; l.color *= smoothstep(-0.04, 0.26, dot(gFace, L.direction)); RE_Direct_Physical(l, p, n, v, cn, mt, r); }
+#undef RE_Direct
+#define RE_Direct RE_Direct_Arm`)
+    .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>');
+}
 let MATS = null;
-/** Shared arm materials (textures: public/models/arms/*.webp). Called once at start-up so the images are ready with the model. */
-export function armMaterials() {
-  if (MATS) return MATS;
-  const base = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/arms/', L = new THREE.ImageLoader();
+/** Glove and sleeve material of an outfit (textures: public/models/arms/<pre>glove_*.webp, <pre>sleeve_*.webp). */
+export function armMats(pre = '') {
+  const base = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/arms/' + pre, L = new THREE.ImageLoader();
   const tex = (f, srgb) => {
     const t = new THREE.Texture(); t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     L.load(base + f + '.webp', (im) => {
@@ -51,11 +64,34 @@ export function armMaterials() {
   const mk = (n, o = {}) => {
     const orm = tex(n + '_orm');
     const m = new THREE.MeshStandardMaterial({ map: tex(n + '_color', true), normalMap: tex(n + '_normal'), aoMap: orm, roughnessMap: orm, roughness: 1, metalness: 0, ...o });
-    m.name = n; return m;
+    m.name = n; m.onBeforeCompile = armShader; m.customProgramCacheKey = () => 'arm'; return m;
   };
-  return (MATS = { glove: mk('glove'), sleeve: mk('sleeve', { side: THREE.DoubleSide }) });
+  return { glove: mk('glove'), sleeve: mk('sleeve', { side: THREE.DoubleSide }) };
 }
+/** Work clothes, shared by all arms. Called once at start-up so the images are ready with the model. */
+export const armMaterials = () => (MATS ||= armMats());
+const ARMS = new Set(); let OUTFIT = null;
+/** Dress every arm there is and will be: { glove, sleeve: geometries on the same skeleton, mats, fit(arm) → extra objects } (suit-arm.js), or null for the work clothes. */
+export function wear(o) { OUTFIT = o; for (const a of ARMS) a.wear(o); }
 export const armReady = () => !!getArmRig();
+const CUFF = 0.040, _w = new THREE.Vector3();
+/** The sleeve rides up the forearm and its cuff lies closer to the wrist: more hand, less hose in the picture. Once per geometry. */
+function slim(g) {
+  if (g.userData.slim) return; g.userData.slim = true;
+  const p = g.attributes.position, v = new THREE.Vector3(), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(WRIST); const s = v.dot(FORE), k = 0.885 + 0.115 * sm((s - 0.035) / 0.19), up = CUFF * (1 - sm((s - 0.03) / 0.24));
+    v.addScaledVector(FORE, -s).multiplyScalar(k).addScaledVector(FORE, s + up).add(WRIST); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  p.needsUpdate = true;
+}
+// …and the knitted cuff of the glove reaches up under it, so that a narrow wrist shows between the hand and the sleeve
+function reach(g) {
+  if (g.userData.slim) return; g.userData.slim = true;
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const s = _w.copy(v).sub(WRIST).dot(FORE); if (s > 0.026) { v.addScaledVector(FORE, (s - 0.026) * CUFF / 0.026); p.setXYZ(i, v.x, v.y, v.z); } }
+  p.needsUpdate = true;
+}
 
 const v3 = (a) => (a.isVector3 ? a : new THREE.Vector3(a[0], a[1], a[2]));
 /** Orthonormal frame (columns a, n, a×n) from an axis and an approximate normal. */
@@ -66,14 +102,15 @@ function frame(a, n) {
 
 /**
  * Hold from a pose rule: { axis: object axis toward the index finger, palm: direction from that axis to the palm, r: radius
- * of the thing, tilt: how diagonally it crosses the palm, up / deep / lift: slide along the palm }. For a left hand the
+ * of the thing, tilt: how diagonally it crosses the palm, cant: its index end lies deeper in the palm than its heel end,
+ * up / deep / lift: slide along the palm }. For a left hand the
  * rule is still written in object space; the hand is the mirror image.
  */
 export function holdOf(P, left = false) {
   if (P.p && P.q) return P;
-  const ax = v3(P.axis).clone(), pn = v3(P.palm).clone(), t = P.tilt ?? 0.42;
+  const ax = v3(P.axis).clone(), pn = v3(P.palm).clone(), t = P.tilt ?? 0.42, c = P.cant ?? 0;
   if (left) { ax.x *= -1; pn.x *= -1; }
-  const R = frame(ax, pn).multiply(frame(new THREE.Vector3(0, Math.cos(t), -Math.sin(t)), X).transpose());
+  const R = frame(ax, pn).multiply(frame(new THREE.Vector3(Math.sin(c), Math.cos(t) * Math.cos(c), -Math.sin(t) * Math.cos(c)), X).transpose());
   const g = new THREE.Vector3(PALM_X - (P.r ?? 0.015) - (P.lift ?? 0), P.up ?? 0, (P.deep ?? 0) + GRIP_Z);
   const p = g.applyMatrix4(R).negate(), q = new THREE.Quaternion().setFromRotationMatrix(R);
   if (left) { p.x *= -1; q.y *= -1; q.z *= -1; }      // conjugated by the x mirror
@@ -110,7 +147,7 @@ export class Arm extends THREE.Group {
     this.bone = {}; this.rest = {}; this.straight = {};
     this.hand.traverse((o) => {
       if (o.isBone) { this.bone[o.name] = o; this.rest[o.name] = o.quaternion.clone(); }
-      if (o.isSkinnedMesh) { o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; }
+      if (o.isSkinnedMesh) { if (o.name === 'sleeve') slim(o.geometry); else reach(o.geometry); o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; }
     });
     // joints with their rest bend taken out: straight · Ry(spread) · Rx(-flex)
     for (const d of DIGITS) {
@@ -127,6 +164,13 @@ export class Arm extends THREE.Group {
     this.shoulder = SHOULDER[side].clone(); this.pole = new THREE.Vector3(this.left ? -0.45 : 0.55, -1, 0.15).normalize();
     this.elbow = new THREE.Vector3(); this.wrist = new THREE.Vector3(); this.strain = 0; this.swivel = null;
     this._foreRest = this.bone.hand.quaternion.clone().multiply(this.rest.forearm);   // forearm axes at rest, canonical space
+    this.own = { glove: this.glove.geometry, sleeve: this.sleeve?.geometry, mats: M }; ARMS.add(this); if (OUTFIT) this.wear(OUTFIT);
+  }
+
+  wear(o) {
+    for (const x of this.extra || []) x.removeFromParent(); const w = o || this.own;
+    for (const n of ['glove', 'sleeve']) if (this[n]) { this[n].geometry = w[n]; this[n].material = w.mats[n]; }
+    this.extra = o?.fit ? o.fit(this) : [];
   }
 
   /** Rest placement for this frame: hold (or pose name) and finger set. */

@@ -10,14 +10,15 @@
 // spring, so combos, cancels and button mashing flow. The wrist has limits; when a pose asks for more the hand gives.
 // Contact is at the frame player.js deals the damage: progress 0.34 (light), 0.357 (third hit on), 0.526 (heavy), 0.589 (chop).
 // ============================================================
+import { GLOW } from './blade-finish.js';
 import * as THREE from 'three';
 import { clamp, damp } from './utils.js';
 import { sample, seg, smooth } from './motion.js';
-import { SHOULDER, WRIST, holdOf, onto, newHold, handQ } from './arm-rig.js';
+import { WRIST, SHOULDER, holdOf, onto, newHold, handQ } from './arm-rig.js';
 import { POSES } from './arm-poses.js';
 import { fitted } from './gun-hands.js';
 import { SETS } from './melee-sets.js';
-import { medHands, medProps, medSolve, medOn } from './med-hands.js';
+import { medHands, medProps, medSolve, medOn, medCam } from './med-hands.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
 const _x = new V3(), _y = new V3(), _z = new V3(), _m = new THREE.Matrix4(), _v = new V3(), _v2 = new V3(), _q = new Q4(), _q2 = new Q4(), _e = new THREE.Euler(), _s = [];
@@ -29,15 +30,15 @@ export function bladeQ(bx, by, bz, ex, ey, ez, out = new Q4()) {
   return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
 }
 
-/** Edge direction that leaves the wrist relaxed for a hand at (x, y, z) with the blade along b: away from the forearm. */
-function easyEdge(x, y, z, b) {
-  const S = SHOULDER.r, w = new V3(x, y, z).sub(S), d = Math.min(w.length(), 0.59), dir = w.normalize(), a = (0.0149 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, 0.0961 - a * a));
+/** Edge direction that leaves the wrist relaxed for a hand at p with the blade along b: away from the forearm. */
+export function easyEdge(p, b) {
+  const S = SHOULDER.r, w = p.clone().sub(S), d = Math.min(w.length(), 0.59), dir = w.normalize(), a = (0.0149 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, 0.0961 - a * a));
   const pole = new V3(0.55, -1, 0.15).normalize(); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
-  const f = dir.clone().multiplyScalar(a - d).addScaledVector(pole, h).normalize(), n = new V3(...b).normalize();
-  return f.addScaledVector(n, -f.dot(n)).negate().toArray();
+  const f = dir.clone().multiplyScalar(a - d).addScaledVector(pole, h).normalize();
+  return f.addScaledVector(b, -f.dot(b)).negate().normalize();
 }
 /** Orientation of one w key. */
-export const compileKey = (k) => bladeQ(...k.slice(4, 7), ...(k.length < 10 ? easyEdge(k[1], k[2], k[3], k.slice(4, 7)) : k.slice(7, 10)));
+export const compileKey = (k) => bladeQ(...k.slice(4, 7), ...(k.length < 10 ? easyEdge(new V3(k[1], k[2], k[3]), new V3(k[4], k[5], k[6]).normalize()).toArray() : k.slice(7, 10)));
 export const sampleAt = (K, t) => sample(K, t, []);
 /** Direction keys → [t, x, y, z, qx, qy, qz, qw], neighbouring quaternions on the same side. Edge left out = relaxed wrist. */
 export function compile(keys, hand) {
@@ -101,7 +102,7 @@ export class MeleeRig {
     this.set = motionSet(def.motion || def.model);
     this.t = 0; this.id = 'draw'; this.swings = 0; this.k0 = -1; this.trail = 0; this.lower = 0; this.fidgetIn = this._next(); this.la = 0; this.rs = 0; this.ls = 0; this.hitT = -1;
     this.G = newHold(); this.H = newHold(); this.F = newHold(); this.tmp = newHold(); this.W = newHold();
-    this.cG = new Carry(); this.cL = new Carry(); this.give = new Q4(); this.shift = new V3(); this.camT = [0, 0, 0]; this.runK = 0;
+    this.cG = new Carry(); this.cL = new Carry(); this.give = new Q4(); this.shift = new V3(); this.shiftL = new V3(); this.camT = [0, 0, 0]; this.runK = 0;
     this.sp = [0, 0, 0, 0, 0]; this.spOff = [0, 0, 0, 0, 0];
     const key = 'b:' + (def.motion || def.model);
     this.grip = fitted(key) || fitted('b:' + def.model) || { ...holdOf({ ...POSES[this.set.grip || 'r_hammer'], ...(this.set.gripRule || {}) }), f: POSES[this.set.grip || 'r_hammer'].f };
@@ -120,7 +121,7 @@ export class MeleeRig {
   /** The swing met something: freeze for a few hundredths, then catch up; hard things throw the blade back. */
   contact(what, heavy) {
     const w = this.set.weight || 1;
-    this.hitT = 0; this.hitStop = (heavy ? 0.055 : 0.032) * (what === 'flesh' ? 1 : 1.15) * w; this.hitBack = what === 'wall' ? 0.05 : what === 'armor' ? 0.028 : 0;
+    this.hitT = 0; this.hitStop = (heavy ? 0.060 : 0.038) * (what === 'flesh' ? 1 : 1.15) * w; this.hitBack = what === 'wall' ? 0.05 : what === 'armor' ? 0.028 : 0;
     this.jolt = (heavy ? 1 : 0.55) * (what === 'flesh' ? 0.7 : 1);
   }
 
@@ -134,7 +135,10 @@ export class MeleeRig {
       if (this.k0 < 0 || s.swing < this.k0 - 0.02) { this.swings++; this.hitT = -1; this.t = 9; }      // (an attack out of the draw ends the draw)
       const dur = this.k0 >= 0 && s.swing > this.k0 && dt > 0 ? dt / (s.swing - this.k0) : this.dur || 0.5; this.dur = clamp(dur, 0.2, 2); this.k0 = s.swing;
       const c = s.heavy ? S.heavy : !s.combo && (s.round || 0) % 2 && S.alt ? S.alt : S.light[(s.combo || 0) % S.light.length]; let k = clamp(s.swing, 0, 1);      // alt: the opener of every second time round the combo
-      if (this.hitT >= 0) { this.hitT += dt; const h = this.hitStop, t = this.hitT; k -= t < h ? (t + this.hitBack * smooth(t / h) * this.dur) / this.dur : ((h / this.dur) + this.hitBack) * (1 - smooth(clamp((t - h) / 0.17, 0, 1))); }
+      if (this.hitT >= 0) {                              // it met something: held where it struck (told from the clock of the blow, not from the frame rate), then it catches up
+        const at = this._hit(s), D = this.dur, h = this.hitStop, t = this.hitT = Math.max(0, (k - at) * D), soft = !this.hitBack, held = (u) => (soft ? 0.008 + 0.28 * u : 0.003) / D - this.hitBack * smooth(u / h);      // flesh gives way slowly, hard things throw it back
+        k = t < h ? at + held(t) : k - (h / D - held(h)) * (1 - smooth(clamp((t - h) / 0.17, 0, 1)));
+      }
       else {                                             // every blow stands still for about a frame as it lands, hit or miss
         const at = this._hit(s), h = 0.020 / this.dur, d = k - at; if (d > 0) k -= Math.min(d, h) * 0.85 * (1 - smooth(clamp((d - h) / (0.11 / this.dur), 0, 1)));
         if (d >= 0 && this.landed !== this.swings) { this.landed = this.swings; this.snapT = 0; this.snapAx.copy(this.cG.vr); const w = this.snapAx.length(); if (w > 0.5) this.snapAx.multiplyScalar(-1 / w); else this.snapAx.set(1, 0, 0); }
@@ -155,8 +159,9 @@ export class MeleeRig {
   update(s) {
     const vm = this.vm, S = this.set, dt = s.dt, [id, clip, k] = this._state(s), idle = S.idle, G = at(clip.w, k, this.G), F = this.F;
     const swing = s.swing >= 0, still = id === 'idle';
+    this.seen = swing ? k : -1;                          // how far the blow on the screen is (it stands still for a moment as it lands)
     at(clip.l || idle.l, clip.l ? k : 0, F);
-    if (swing) {      // the elbow leads: hand first, the blade a moment behind it, whipping up to it by the hit and running on past it
+    if (swing && !clip.own) {      // the elbow leads: hand first, the blade a moment behind it, whipping up to it by the hit and running on past it
       const h = this._hit(s), d = 0.036 * seg(k, h - 0.24, h - 0.11) * (1 - seg(k, h - 0.075, h - 0.004)) - 0.022 * seg(k, h + 0.03, h + 0.09) * (1 - seg(k, h + 0.16, h + 0.30));
       if (d > 0.0005 || d < -0.0005) { sample(clip.w, clamp(k - d, 0, 1), _s); G.q.set(_s[3], _s[4], _s[5], _s[6]).normalize(); }
     }
@@ -182,7 +187,7 @@ export class MeleeRig {
     const oz = Math.sin(s.t * br + 0.8) * 0.0016 * q + Math.sin(ph) * 0.030 * run * mv + low * 0.05 + c * 0.04;
     _e.set(Math.sin(s.t * br + 0.6) * 0.022 * q - low * 0.6 - c * 0.12 - dp * 0.25 + Math.cos(ph * 2) * 0.022 * mv * q, vm.swayX * 1.6 + Math.sin(ph) * 0.05 * run * mv + c * 0.2, -vm.swayX * 1.8 + Math.sin(ph) * 0.040 * mv * q - s.lean * 0.1 + c * 0.35 + dp * 0.15);
     _q2.setFromEuler(_e); G.q.premultiply(_q2); G.p.x += ox; G.p.y += oy; G.p.z += oz;
-    F.p.x += ox * 0.8 - Math.sin(ph) * 0.008 * mv; F.p.y += oy * 0.9; F.p.z += oz * 0.6 - Math.sin(ph) * 0.05 * run * mv; F.q.premultiply(_q.set(0, 0, 0, 1).slerp(_q2, 0.7));
+    F.p.x += ox * 0.8 - Math.sin(ph) * 0.008 * mv; F.p.y += oy * 0.9; F.p.z += oz * 0.6 - Math.sin(ph) * 0.05 * run * mv; F.p.y += Math.max(0, -Math.sin(ph - 0.35)) * 0.105 * run * mv; F.p.x += Math.max(0, -Math.sin(ph - 0.35)) * 0.03 * run * mv; F.q.premultiply(_q.set(0, 0, 0, 1).slerp(_q2, 0.7));
     if (this.snapT < 0.4) {                              // the wrist folds back as the weight arrives, then lets go
       this.snapT += dt; const a = (this.hitT >= 0 ? 0.20 : 0.11) * (s.heavy ? 1.2 : 1) * (this.set.weight || 1) * smooth(clamp(this.snapT / 0.035, 0, 1)) * Math.exp(-Math.max(0, this.snapT - 0.035) * 13); G.q.premultiply(_q.setFromAxisAngle(this.snapAx, a));
     }
@@ -195,10 +200,11 @@ export class MeleeRig {
     const on = clip.la ? sample(clip.la, k, _s)[0] : still || !clip.l ? (idle.la ? idle.la[0][1] : 0) : 0;
     this.la = this.la + clamp(on - this.la, -dt * 9, dt * 11);
     if (clip.body) { sample(clip.body, k, _s); _v.set(_s[0], _s[1], _s[2]); } else _v.set(0, 0, 0);
-    this.shift.lerp(_v, 1 - Math.exp(-18 * dt));
-    this._pose(s, G, F, P, clip, k, still || !clip.l ? idle : clip);
+    this.shift.lerp(_v, 1 - Math.exp(-(clip.own ? 60 : 18) * dt));
+    this._pose(s, G, F, P, clip, k, still && this.runK > 0.4 && S.run?.lf ? S.run : still || !clip.l ? idle : clip);
     // ---- camera, trail, glow
     if (clip.cam) sample(clip.cam, k, this.camT); else this.camT.fill(0);
+    if (this.mh) { const c = medCam(this.med, this.mc ||= [0, 0, 0]); for (let i = 0; i < 3; i++) this.camT[i] += c[i] * this.medK; }
     const cr = 1 - Math.exp(-24 * dt), J = this.hitT >= 0 && this.hitT < 0.25 ? this.jolt * Math.exp(-this.hitT * 14) * 0.010 : 0;
     vm.cam.x += (this.camT[0] - J - vm.cam.x) * cr; vm.cam.y += (this.camT[1] - vm.cam.y) * cr; vm.cam.z += (this.camT[2] + J * 0.6 - vm.cam.z) * cr;
     this._glow(s, id, k, clip);
@@ -213,7 +219,7 @@ export class MeleeRig {
       R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1);
       const swinging = s.swing >= 0; R.end(dt, { squeeze: swinging ? 1 : 0, rate: 30 });
       if (this.mh) { const mk = smooth(this.medK); R.mix(this.mh.R, mk, this.mh.rf, mk).end(0, { squeeze: this.mh.squeeze }); medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
-      else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift });
+      else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift, free: clip.free ? sample(clip.free, k, _s)[0] : 0 });
       if (this.give.w < 0.99999) {                    // the wrist gives: hand and weapon turn about it
         _v.copy(WRIST).applyQuaternion(H.q).add(H.p);
         _q.copy(H.q).invert(); H.q.multiply(this.give); H.p.copy(_v).sub(_v2.copy(WRIST).applyQuaternion(H.q));
@@ -224,9 +230,10 @@ export class MeleeRig {
     }
     this._held(G, P, W);
     // in-between poses for the ribbon while the blade runs round (the sub-frame arc)
-    const L0 = this.last || (this.last = { p: new V3(), q: new Q4(), sp: [0, 0, 0, 0, 0], on: false }), turn = Math.abs(P[0] - L0.sp[0]);
+    const L0 = this.last || (this.last = { p: new V3(), q: new Q4(), sp: [0, 0, 0, 0, 0], on: false }), turn = Math.max(Math.abs(P[0] - L0.sp[0]), L0.q.angleTo(G.q) * 1.5);
     this.path = null;
-    if (this.trail && L0.on && turn > 0.3 && turn < 9) {
+    this.trailN = this.trail ? 3 : Math.max(0, (this.trailN || 0) - 1);
+    if (this.trailN && L0.on && turn > 0.3 && turn < 9) {
       const n = Math.min(12, Math.ceil(turn / 0.3)); this.path = [];
       for (let i = 1; i <= n; i++) { const t = i / n, g = this.tmp; g.p.lerpVectors(L0.p, G.p, t); g.q.slerpQuaternions(L0.q, G.q, t); this.path.push(this._held(g, P.map((x, j) => L0.sp[j] + (x - L0.sp[j]) * t), newHold())); }
     }
@@ -241,7 +248,7 @@ export class MeleeRig {
       }
       if (this.mh) { const mk = smooth(this.medK); L.mix(this.mh.L, mk, this.mh.lf, mk); }
       L.end(dt, { rate: 26, squeeze: s.swing >= 0 && this.la > 0.5 ? 1 : 0 });
-      L.visible = L.at.p.y > -0.62; if (L.visible) if (this.mh) medSolve(L, this.vm.root, dt, smooth(this.medK), this.med.kind); else L.solve(this.vm.root, { swivel: true, dt, shift: this.shift });
+      L.visible = L.at.p.y > -0.62; if (L.visible) if (this.mh) medSolve(L, this.vm.root, dt, smooth(this.medK), this.med.kind); else L.solve(this.vm.root, { swivel: true, dt, shift: clip.own ? this.shiftL.set(this.shift.x, this.shift.y, this.shift.z * -0.5) : this.shift });      // the body turns: one shoulder forward, the other back
       medProps(this.mh ? this.med : null, R, L, smooth(this.medK));
     }
   }
@@ -259,8 +266,8 @@ export class MeleeRig {
     const g = this.gun; if (!g.glow) return;
     const k0 = g.glowK || 1.9; let f = k0 + 0.3 * k0 * Math.sin(s.t * 3.1) + (s.swing >= 0 ? 0.45 * k0 : 0);
     if (clip.glow) f *= sample(clip.glow, k, _s)[0];
-    g.glow.color.set(g.glowHex || '#ff6a1a').multiplyScalar(f);
-    if (g.glowLight) g.glowLight.intensity = (0.18 + 0.10 * f) * (1 - 0.7 * Math.min(1, (this.vm.root.parent?.environmentIntensity ?? 0) / 0.55));      // full in the dark, drowned by daylight
+    g.glow.color.set(g.glowHex || '#ff6a1a').multiplyScalar(f); GLOW.value.copy(g.glow.color).multiplyScalar(0.5);      // and what it throws on the steel beside it (blade-finish.js)
+    if (g.glowLight) g.glowLight.intensity = (g.glowLight.k ?? 1) * (0.18 + 0.10 * f) * (1 - 0.7 * Math.min(1, (this.vm.root.parent?.environmentIntensity ?? 0) / 0.55));      // full in the dark, drowned by daylight
   }
 
   /** Weapon switched: this one drops out of sight with its own arms (0.24 s). Returns the ghost the view model keeps for that time. */

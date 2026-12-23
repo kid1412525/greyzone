@@ -115,6 +115,19 @@ def tab_fields(u, t):
     return a, b, e
 
 
+def folds(u, t):
+    """Cloth folds the simulation is too coarse for: rolls pushed up behind the cuff, creases running round the arm on a slant
+    where it twists, a fan of folds at the elbow. Sharp valleys between soft rolls (m)."""
+    a = 2 * math.pi * u
+    def roll(p, k=0.62):
+        s = np.abs(np.sin(math.pi * p)); return s ** k
+    w = 0.35 * np.sin(a + 0.6) + 0.22 * np.sin(2 * a + 1.9 + t * 21) + 0.10 * np.sin(5 * a - t * 60)
+    m1 = smoothstep(CUFF + 0.004, CUFF + 0.018, t) * smoothstep(0.125, 0.070, t); m2 = smoothstep(0.075, 0.115, t) * smoothstep(0.235, 0.185, t); m3 = smoothstep(0.185, 0.235, t) * smoothstep(0.345, 0.300, t)
+    side = 0.55 + 0.45 * np.sin(a + 2.4 + 14 * t); s2 = 0.45 + 0.55 * np.sin(a * 1.0 - 0.8 + 9 * t) ** 2; inner = 0.5 - 0.5 * np.cos(a)
+    h = 0.0019 * m1 * side * roll(t / 0.0165 + w) + 0.0016 * m2 * s2 * roll(t / 0.036 + 1.15 * np.sin(a + 0.4) + 0.5 * w) + 0.0026 * m3 * (0.35 + 0.65 * inner) * roll(t / 0.0215 + 0.9 * w * np.cos(a))
+    return h
+
+
 def relief(u, t):
     h = 0.0011 * smoothstep(CUFF + 0.0010, CUFF - 0.0006, t)                                   # doubled cuff band
     a, b, e = tab_fields(u, t)
@@ -122,7 +135,7 @@ def relief(u, t):
     h = h + 0.0006 * np.exp(-((t - 0.0022) / 0.0017) ** 2)                                     # rolled edge
     s = np.abs(((u - 0.02 + 0.5) % 1.0) - 0.5) * CIRC                                             # felled seam along the underside
     h = h + 0.0007 * smoothstep(0.0052, 0.0044, s) * smoothstep(CUFF - 0.002, CUFF + 0.004, t)
-    return h
+    return h + folds(u, t) * (1 - 0.6 * smoothstep(0.012, 0.004, s))
 
 
 def build(S=1024):
@@ -201,10 +214,10 @@ def build(S=1024):
         arc = uu_ * CIRC
 
         def fine(A, L_):
-            U_ = A / CIRC; h = 0.000034 * (np.sin(2 * math.pi * (A + L_) / 0.00135) * 0.5 + 0.5)                 # twill
-            h = h + 0.000040 * np.clip(scan('Fabric066', 'disp', A, L_, 0.215), -2.5, 2.5)                       # photographed weave (one tile round the arm)
-            ga = np.abs((A / 0.0060) % 1 - 0.5) * 0.0060; gl = np.abs((L_ / 0.0060) % 1 - 0.5) * 0.0060
-            h = h + 0.000060 * np.exp(-(np.minimum(0.003 - ga, 0.003 - gl) / 0.00035) ** 2)                      # ripstop
+            U_ = A / CIRC; h = 0.000024 * (np.sin(2 * math.pi * (A + L_) / 0.00094) * 0.5 + 0.5)                 # twill
+            h = h + 0.000028 * np.clip(scan('Fabric066', 'disp', A, L_, 0.1075), -2.5, 2.5)                      # photographed weave (two tiles round the arm)
+            ga = np.abs((A / 0.0043) % 1 - 0.5) * 0.0043; gl = np.abs((L_ / 0.0043) % 1 - 0.5) * 0.0043
+            h = h + 0.000042 * np.exp(-(np.minimum(0.00215 - ga, 0.00215 - gl) / 0.00026) ** 2)                      # ripstop
             for r0 in (0.0052, CUFF - 0.0032, CUFF + 0.0040):
                 e_ = np.abs(L_ - r0); h = h + stitch(e_, A, 0.0032, 0.00045) * 0.00026 - 0.00016 * np.exp(-(e_ / 0.0009) ** 2)
             s_ = np.abs(((U_ - 0.02 + 0.5) % 1.0) - 0.5) * CIRC; m_ = smoothstep(CUFF, CUFF + 0.006, L_)
@@ -227,8 +240,8 @@ def build(S=1024):
         a_, b_, e2 = tab_fields(uu_, tl); intab = e2 < 0; ao = ao * (1 - 0.45 * np.exp(-(np.clip(e2, 0, 1) / 0.0014) ** 2) * (e2 > 0)) * (1 - 0.35 * np.exp(-(np.abs(tl - CUFF - 0.0012) / 0.0014) ** 2))
         # colour: washed olive-drab, paler on the ridges and edges, darker and dustier in the folds
         pf = p.astype(F); big = fbm(pf, 1 / 0.045, 4, 41); mid = fbm(pf, 1 / 0.010, 4, 43); fineN = fbm(pf, 1 / 0.0016, 2, 47)
-        col = np.array((0.078, 0.086, 0.050), F)[None] * (0.74 + 0.42 * big + 0.16 * (mid - 0.5) + 0.12 * (fineN - 0.5))[:, None]
-        col = col * ((0.88 + 0.20 * np.clip(hf / 0.00010, 0, 1)) * (0.42 + 0.58 * scan('Fabric066', 'lum', arc, tl, 0.215)))[:, None]
+        col = np.array((0.066, 0.071, 0.048), F)[None] * (0.74 + 0.42 * big + 0.16 * (mid - 0.5) + 0.12 * (fineN - 0.5))[:, None]
+        col = col * ((0.88 + 0.20 * np.clip(hf / 0.00007, 0, 1)) * (0.42 + 0.58 * scan('Fabric066', 'lum', arc, tl, 0.1075)))[:, None]
         col = col + np.array((0.050, 0.052, 0.034), F)[None] * (ridge * 0.55 + smoothstep(0.004, 0.0, np.abs(tl - 0.0015)) * 0.5)[:, None] * (0.4 + 0.8 * mid)[:, None]
         col = np.where(intab[:, None], col * 0.80, col)
         st_ = np.zeros(len(col), F)
