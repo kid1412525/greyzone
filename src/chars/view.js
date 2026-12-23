@@ -1,0 +1,84 @@
+// ============================================================
+// GREYZONE — people: one person on the map. Ties a bot (src/bots.js) to a body: outfit, distance levels, pose, death.
+// The simple shapes the hit test works with (bot-hit.js) keep their sizes; they follow the bones and are never drawn.
+// ============================================================
+import * as THREE from 'three';
+import { DATA, CharAtlas, loadMore, mergeParts } from './assets.js';
+import { Rig, B, clamp } from './rig.js';
+import { Pose, GUN } from './pose.js';
+import { Ragdoll } from './ragdoll.js';
+import { outfit } from './wardrobe.js';
+import { ITEMS } from '../items.js';
+
+const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
+let atlas = null;
+/** The picture atlas of the page (one renderer draws the maps and the hideout). */
+export function charAtlas(renderer, low = false) { const size = low ? 2048 : 4096; if (!low && fine < 0) { fine = 0; loadMore('guns0').then(() => { fine = 1; }).catch(() => { fine = -1; }); } if (!atlas || atlas.r !== renderer) { atlas?.dispose(); atlas = new CharAtlas(renderer, size); for (const f of waiting.splice(0)) f(); } return atlas; }
+const waiting = []; let fine = -1;   // weapons for close up come in a file of their own: -1 not asked for (「低」 never does), 0 on the way, 1 there
+
+// merged geometry of an outfit, shared by everybody who wears it
+const wear = new Map();
+class Wear {
+  constructor(list, key) { this.list = list; this.key = key; this.g = []; this.refs = 0; this.cells = [...new Set(list.map((o) => o.tex || DATA.J.parts[o.part]?.tex).filter(Boolean))]; }
+  level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); if (this.refs) this.hold(1); } return this.g[l]; }
+  hold(n) { for (const c of this.cells) { const q = atlas.cells.get(c); if (q) { q.refs = Math.max(0, q.refs + (n > 0 && !this.held?.has(c) ? 1 : n < 0 && this.held?.has(c) ? -1 : 0)); (this.held ||= new Set())[n > 0 ? 'add' : 'delete'](c); } } }
+  use() { this.refs++; return this; }
+  drop() { if (--this.refs <= 0) { this.hold(-1); for (const g of this.g) g?.dispose(); wear.delete(this.key); } }
+}
+const wearOf = (list) => { const k = JSON.stringify(list); let w = wear.get(k); if (!w) wear.set(k, w = new Wear(list, k)); return w.use(); };
+
+const holds = new Map();
+/** Where the hands and the shoulder go on a weapon (guns.mjs), plus its light model. */
+export function gunOf(item) {
+  const d = ITEMS[item?.id] || item || {}, H = DATA.J.holds; let k = d.glb && H[d.glb] ? d.glb : d.model; if (k === 'battle') k = 'battle_mk17'; if (!H[k]) k = { pistol: 'pistol', revolver: 'revolver' }[d.model] || 'rifle';
+  let h = holds.get(k); if (!h) { const o = H[k], v = (a) => (a ? new V3(...a) : null); holds.set(k, h = { ...GUN, ...o, grip: v(o.grip), fore: v(o.fore) || GUN.fore, butt: v(o.butt), sight: v(o.sight), muzzle: v(o.muzzle), mag: v(o.mag), kind: k, part: 'g_' + k }); } return h;
+}
+
+export class CharView {
+  /** o: { root, list (outfit without the weapon), gun (weapon item or null), bind } */
+  constructor(o) {
+    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined); this.pose = new Pose(this.rig); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
+    const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
+  }
+  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? (atlas.size > 2048 ? 0 : 2) : this.lod; this.lod = -1; this.level(l); }
+  level(l) { const g = this.wear.level(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; }
+  freeOwn() { for (const g of this.own) g?.dispose(); this.own = []; }
+  /** Copy of a geometry with its own colours (blood); everything else stays shared. */
+  stain(g) { const n = new THREE.BufferGeometry(); n.from = g; for (const k in g.attributes) n.setAttribute(k, k === 'tint' ? g.attributes.tint.clone() : g.attributes[k]); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; for (const s of this.spots) paint(n, s); return n; }
+  /** Bullet wound: p in the world, next to the body. */
+  wound(p, r = 0.085) {
+    const { P, D, b } = this.rig; this.root.updateWorldMatrix(true, false); _v.copy(p).applyMatrix4(_m.copy(this.root.matrixWorld).invert()); let best = 0, bd = 9; for (const [i, j] of [[0, 3], [3, 4], [4, 5], [5, 5], [7, 8], [8, 9], [11, 12], [12, 13], [14, 15], [15, 16], [18, 19], [19, 20]]) { _w.copy(P[j]).sub(P[i]); const l = _w.lengthSq() || 1, t = clamp(_v.clone().sub(P[i]).dot(_w) / l, 0, 1), d = _w.multiplyScalar(t).add(P[i]).distanceTo(_v) - (i === 0 ? 0.07 : i === 5 ? 0.06 : 0); if (d < bd) { bd = d; best = i === 0 ? (t < 0.3 ? 0 : t < 0.6 ? 1 : t < 0.85 ? 2 : 3) : i; } }
+    const s = { p: _v.sub(P[best]).applyQuaternion(_q.copy(D[best]).invert()).add(b[best]).toArray(), r: r * (0.8 + Math.random() * 0.5) }; this.spots.push(s); if (this.spots.length > 24) return; if (this.spots.length === 1) { const l = this.lod; this.lod = -1; this.level(l); } else for (const g of this.own) if (g) { paint(g, s); g.attributes.tint.needsUpdate = true; }
+  }
+  /** Level for this distance. Bodies on the ground need it too: they are walked up to and searched. */
+  detail(dist, low, rank = 0) { this.level(low ? (dist < 15 && rank < 8 ? 1 : 2) : dist < 12 && rank < 5 ? 0 : dist < 36 && rank < 14 ? 1 : 2); this.mesh.castShadow = dist < 60; }
+  /** s: see Pose.step. dist: metres to the camera, already corrected for the zoom. rank: place in the order of distance (only the nearest few get the full figure). */
+  step(dt, s, dist, low = false, rank = 0) {
+    this.detail(dist, low, rank); if (this.rag) { this.rag.step(dt); return; } s.gun = this.gun; if (!this.gun) s.free = true;
+    // far away people are posed every second or third frame
+    this.acc = (this.acc || 0) + dt; const every = dist > 80 ? 3 : dist > 45 ? 2 : 1; if (++this.skip % every) return; const h = Math.min(0.1, this.acc); this.acc = 0; if (this.act) { this.act.t += h; if (this.act.t >= this.act.dur) this.act = null; } s.act = this.act; const n = h > 0.034 ? Math.ceil(h / 0.034) : 1; for (let i = 0; i < n; i++) this.pose.step(h / n, s);
+    if (this.rise) { const r = this.rise, k = (r.t += h) / 0.9; if (k >= 1) this.rise = null; else { const e = k * k * (3 - 2 * k), R = this.rig; for (let i = 0; i < 36; i++) { R.P[i].lerpVectors(r.P[i], _v.copy(R.P[i]), e); R.D[i].copy(_q.copy(r.D[i]).slerp(R.D[i], e)); } R.matrices(); } }
+  }
+  /** Falls down. world as in Ragdoll; push / vel in the world. */
+  fall(world, push, part, vel = { x: 0, y: 0, z: 0 }) { if (this.rag) return; const cy = Math.cos(world.yaw), sy = Math.sin(world.yaw), k = 1 / (world.scale || 1), L = (v) => ({ x: (v.x * cy - v.z * sy) * k, y: v.y * k, z: (v.x * sy + v.z * cy) * k }); if (this.pose.fresh) this.pose.step(1 / 60, { ...world, vx: 0, vz: 0, gun: this.gun, free: !this.gun }); this.rag = new Ragdoll(this.pose, world, L(push), part, L(vel)); this.mesh.boundingSphere.radius = 2.6; }
+  /** Back on the feet: from where the body lies to the standing pose. dx, dz, dyaw: how far the root moved (model space of the old root). */
+  getUp(old, now) { const R = this.rig; if (!this.rag) return; const q = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), old.yaw - now.yaw), d = new V3(old.x - now.x, old.y - now.y, old.z - now.z).applyAxisAngle(new V3(0, 1, 0), -now.yaw); this.rise = { t: 0, P: R.P.map((p) => p.clone().applyQuaternion(q).add(d)), D: R.D.map((e) => q.clone().multiply(e)) }; this.rag = null; this.pose.fresh = true; this.pose.foreZ = null; }
+  /** World position of a bone. */
+  world(b, o = new V3()) { this.root.updateWorldMatrix(true, false); return o.copy(this.rig.P[b]).applyMatrix4(this.root.matrixWorld); }
+  /** World position of a point of the weapon that is drawn: muzzle | eject. null without a weapon. */
+  gunPoint(k, o = new V3()) { const G = this.gun; if (!G) return null; if (k === 'eject') o.set(0.022, (G.grip?.y ?? 0) + 0.075, (G.grip?.z ?? 0) - (G.long ? 0.085 : 0.03)); else if (G.muzzle) o.copy(G.muzzle); else return null; this.root.updateWorldMatrix(true, false); return o.applyQuaternion(this.rig.D[B.gun]).add(this.rig.P[B.gun]).applyMatrix4(this.root.matrixWorld); }
+  play(type, dur) { this.act = { type, t: 0, dur }; }
+  dispose() { this.wear?.drop(); this.wear = null; this.freeOwn(); this.rig.skeleton.dispose(); this.mesh.removeFromParent(); }
+}
+/** A figure that does not move (things of the map: empty suits). points: joints as in ragdoll.js, model space. Returns a THREE.LOD that fills itself once the atlas exists; dispose() gives the pictures back. */
+export function stillFigure({ list, bind, points, far = [5, 16] }) {
+  const L = new THREE.LOD(); let w = null, gone = false; L.dispose = () => { gone = true; w?.drop(); for (const e of L.levels) e.object.geometry.dispose(); L.removeFromParent(); };
+  const make = () => {
+    if (gone) return; const rig = new Rig(DATA.J['bind_' + bind] || undefined), pose = new Pose(rig); pose.bulk = bind === 'eva' ? 1 : 0; pose.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, free: true }); const r = new Ragdoll(pose, { x: 0, y: 0, z: 0, yaw: 0, ground: () => 0 }, { x: 0, y: 0, z: 0 }, 'thorax', { x: 0, y: 0, z: 0 }); points.p.forEach((p, i) => { r.p[i].set(...p); r.g[i] = points.hang ? -0.5 : 0; }); for (let n = 0; n < 12; n++) for (const [a, b, d, k] of r.links) { _v.copy(r.p[b]).sub(r.p[a]); const l = _v.length(), e = (l - d) / l * k * 0.5; r.p[a].addScaledVector(_v, e); r.p[b].addScaledVector(_v, -e); } r.ft = points.feet || [0.3, 0.3]; r.write(0);
+    w = wearOf(list); const m = rig.m; for (let l = 0; l < 3; l++) { const g = w.level(l), n = g.attributes.position.count, P = g.attributes.position.array, N = g.attributes.normal, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, p = new Float32Array(n * 3), q = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N.getX(i), b = N.getY(i), c = N.getZ(i); let u = 0, v = 0, t = 0, d = 0, e = 0, f = 0; for (let j = 0; j < 4; j++) { const k = W[i * 4 + j] / 255, o = I[i * 4 + j] * 16; if (!k) continue; u += k * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]); v += k * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]); t += k * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]); d += k * (m[o] * a + m[o + 4] * b + m[o + 8] * c); e += k * (m[o + 1] * a + m[o + 5] * b + m[o + 9] * c); f += k * (m[o + 2] * a + m[o + 6] * b + m[o + 10] * c); } p[i * 3] = u; p[i * 3 + 1] = v; p[i * 3 + 2] = t; const h = 127 / (Math.hypot(d, e, f) || 1); q[i * 4] = d * h; q[i * 4 + 1] = e * h; q[i * 4 + 2] = f * h; }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); G.setAttribute('uv', g.attributes.uv.clone()); G.setAttribute('tint', g.attributes.tint.clone()); G.setIndex(g.index.clone()); G.computeBoundingSphere(); const M = new THREE.Mesh(G, atlas.mat); M.name = 'suit'; M.castShadow = l < 2; M.receiveShadow = true; L.addLevel(M, l ? far[l - 1] : 0); } rig.skeleton.dispose();
+  }; if (atlas) make(); else waiting.push(make); return L;
+}
+/** Blood on the vertices around a point of the rest pose. */
+function paint(g, s) { const p = g.attributes.position.array, t = g.attributes.tint.array, [x, y, z] = s.p, R = s.r * 1.5; for (let i = 0, n = p.length / 3; i < n; i++) { const a = p[i * 3] - x, b = p[i * 3 + 1] - y, c = p[i * 3 + 2] - z, d = Math.sqrt(a * a + b * b * 0.7 + c * c); if (d < R) t[i * 4 + 3] = Math.max(t[i * 4 + 3], 255 * (1 - d / R)); } }
+export const makeOutfit = outfit;

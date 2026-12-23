@@ -21,7 +21,7 @@ import { dress } from './space-dress.js';
 import { loadModels } from './space-models.js';
 import { buildPlay, O2_STATIONS } from './space-play.js';
 import './space-events.js';   // 太陽フレア / 微小隕石群
-import { lunarTables, suitUp } from './space-game.js';   // items, keycards, guard posts, boss 「月蝕」 (registered on import)
+import { lunarTables } from './space-game.js'; import { suitUp } from '../chars/suit.js';   // items, keycards, guard posts, boss 「月蝕」 (registered on import)
 import { LOOT_TABLES } from '../items.js';
 
 export { spaceHeight, SP_HALF };

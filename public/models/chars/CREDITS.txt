@@ -1,0 +1,35 @@
+GREYZONE — 人物（敵・味方・ボス・拠点の人・宇宙服）の素材
+
+1) Microsoft Rocketbox Avatar Library — 体、顔、服、ヘルメット、ポーチ、歩き・走り・しぐさの動き
+   https://github.com/microsoft/Microsoft-Rocketbox
+   変更点: 装備ごとに分けて組み合わせ直し、布を灰色にして色を付けられるようにし、国旗・部隊章・社名・名札を消し、
+   指を銃の握りに合わせて曲げ、三角形を減らした3段階にした。
+
+   MIT License
+   Copyright (c) 2020 Microsoft
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2) NASA 3D Resources "Z2 Spacesuit" — 宇宙服の形と布の絵（suit.bin, eva_a / eva_b）
+   https://github.com/nasa/NASA-3D-Resources ("free and without copyright")
+   変更点: 徽章と文字を消し、部品ごとに切り分けて骨を入れ、銃を握れる指にし、陣営の色で塗り分けられるようにした。
+   布のしわ・関節の蛇腹・管・制御箱・点検口・灯・壁掛けの台は足した物。NASA はこのゲームと関係なく、推奨もしていない。
+
+3) 自作 — 防弾ベスト、背負い袋、ベルト、面、頭巾、外套、前掛け、ギリースーツ、汎用の布・金具の絵（tools/chars/gear.mjs, trim.py）。
+   銃は public/models/weapons の自作モデルを軽くした物（tools/chars/guns.mjs）。

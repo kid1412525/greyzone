@@ -15,6 +15,9 @@
 // ============================================================
 import * as THREE from 'three';
 import { TRADER, loyalty } from './traders.js';
+import { DATA, loadChars } from './chars/assets.js';   // real people (src/chars); the simple figures below stand in until they have loaded
+import { CharView, charAtlas } from './chars/view.js';
+import { traderOutfit } from './chars/wardrobe.js';
 import './hideout-npcs.css';
 
 const PI = Math.PI;
@@ -435,7 +438,13 @@ export class RoomNPCs {
       this.ix.push({ id: `tr_${id}`, tid: id, kind: 'trader', box: ib, name: `話す — ${T.name}`, sub: `${T.en} ・ ${T.role}` });
       this.colliders.push([sp.x - 0.3, sp.z - 0.3, sp.x + 0.3, sp.z + 0.3]);
     }
-    this.buildStations();
+    this.buildStations(); loadChars().then(() => this.people());
+  }
+
+  /** Puts the real people on the stations. */
+  people() {
+    const R = this.room, r = R.R || R.game?.renderer; if (this.dead || !DATA.ready || !r) return; charAtlas(r, this.lo);
+    for (const n of this.list) { try { const o = traderOutfit(n.id), g = new THREE.Group(); g.position.set(n.x, 0, n.z); g.rotation.y = n.ry; g.scale.setScalar(n.s * 1.0); this.g.add(g); n.v = new CharView({ root: g, list: o.list, bind: o.bind, gun: null }); n.v.pose.idleT = n.x * 3 + 20; n.idle = o.idle; n.gests = o.gest; n.greetClip = o.wave; n.root.visible = false; } catch (e) { console.warn('[chars] trader', n.id, e); } }
   }
 
   /** Station props (world space): ammo cans, a backpack, a medic bag, 鴉's junk counter, 夜鷹's terminal. */
@@ -558,12 +567,16 @@ export class RoomNPCs {
       let ax = L.rest?.rx || 0, az = L.rest?.rz || 0, gp = 0;
       if (n.g) {
         const G = n.g, u = (t - G.t0) / G.dur;
-        if (u >= 1) { n.g = null; n.nextG = t + 6 + Math.random() * 8; }
+        if (u >= 1 && !n.v) { n.g = null; n.nextG = t + 6 + Math.random() * 8; }
         else {
           const e = u < 0.25 ? smooth(u / 0.25) : u > 0.75 ? smooth((1 - u) / 0.25) : 1;
           ax += G.rx * e; az += G.rz * e; gp = G.hp * e;
           if (G.osc) { const o = Math.sin((t - G.t0) * G.osc[1]) * G.osc[0] * e; if (G.osc[2] === 'z') az += o; else ax += o; }
         }
+      }
+      if (n.v) {   // real person: idle clip, gesture on top, the head follows the visitor
+        n.hy += (wh - n.hy) * kh; n.hp += (wp - n.hp) * kh; if (n.g && !n.ov) n.ov = { name: n.g.osc?.[2] === 'z' ? n.greetClip : n.gests[Math.floor(Math.random() * n.gests.length)], t: 0 }; if (n.ov) { n.ov.t += dt; if (n.ov.t >= (DATA.J.clips[n.ov.name]?.dur || 1)) { n.ov = null; n.g = null; n.nextG = t + 5 + Math.random() * 9; } }
+        n.v.step(Math.min(dt, 0.05), { x: n.x, y: 0, z: n.z, yaw: n.ry, scale: n.s, vx: 0, vz: 0, crouch: 0, aim: 0, pitch: 0, free: true, pose: n.idle, over: n.ov, lookYaw: n.ov ? n.hy * 0.4 : n.hy, lookPitch: -n.hp * 0.7 }, 5, this.lo); continue;
       }
       n.arm.rotation.x += (ax - n.arm.rotation.x) * Math.min(1, dt * 14);
       n.arm.rotation.z += (az - n.arm.rotation.z) * Math.min(1, dt * 14);
@@ -614,6 +627,7 @@ export class RoomNPCs {
   stats() { return { traders: this.list.length }; }
 
   dispose() {
+    this.dead = true; for (const n of this.list) { n.v?.dispose(); n.v = null; }
     this.room.scene.remove(this.g);
     this.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     for (const m of this.mats) m.dispose();

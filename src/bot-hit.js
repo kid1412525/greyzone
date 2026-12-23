@@ -10,13 +10,14 @@ const _inv = new THREE.Matrix4(), _o = new THREE.Vector3(), _e = new THREE.Vecto
 
 /** Meshes that can be hit, with their body part. Built once per model (after bosses.js decorations). */
 function hitList(m) {
-  if (m._hit && m._hitN === countMeshes(m.root)) return m._hit;
+  const root = m.px || m.root;   // the simple shapes; what is drawn is src/chars
+  if (m._hit && m._hitN === countMeshes(root)) return m._hit;
   const out = [];
   const legOf = (o) => { for (let i = 0; i < m.legs.length; i++) { const L = m.legs[i]; for (let q = o; q; q = q.parent) if (q === L.thigh || q === L.shin) return i === 0 ? 'legL' : 'legR'; } return null; };
-  m.root.traverse((o) => {
+  root.traverse((o) => {
     if (!o.isMesh || !o.geometry || o.userData.noHit) return;   // noHit: cloth / decoration (bot-faction-look.js)
-    let part = null;
-    for (let q = o; q && q !== m.root; q = q.parent) {
+    let part = o.userData.arm || null;
+    if (!part) for (let q = o; q && q !== root; q = q.parent) {
       if (q === m.gun) { part = null; break; }
       if (q === m.head) { part = 'head'; break; }
       if (q === m.arms) { part = o.position.x >= 0 ? 'armL' : 'armR'; break; }
@@ -25,7 +26,7 @@ function hitList(m) {
     }
     if (part) out.push({ mesh: o, part });
   });
-  m._hit = out; m._hitN = countMeshes(m.root);
+  m._hit = out; m._hitN = countMeshes(root);
   return out;
 }
 function countMeshes(root) { let n = 0; root.traverse((o) => { if (o.isMesh) n++; }); return n; }
@@ -112,7 +113,7 @@ export function rayBot(b, ox, oy, oz, dx, dy, dz, maxT) {
   const tc = cx * dx + cy * dy + cz * dz;
   if (tc < -1.5 || tc > maxT + 1.5) return null;
   if (cx * cx + cy * cy + cz * cz - tc * tc > 1.4 * 1.4) return null;
-  m.root.updateMatrixWorld(true);
+  (m.px || m.root).updateWorldMatrix(true, true);
   let best = null;
   for (const { mesh, part } of hitList(m)) {
     if (!mesh.visible) continue;

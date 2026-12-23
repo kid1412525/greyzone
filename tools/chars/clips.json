@@ -1,0 +1,124 @@
+{
+ "_": "Animations of the Rocketbox library (MIT, motion capture). loop: gait = walking / running cycle (forward movement taken out, starts with the left foot ahead)",
+ "walk1": {
+  "f": "m_walk_neutral_01",
+  "loop": "gait"
+ },
+ "walk2": {
+  "f": "m_walk_neutral_02",
+  "loop": "gait"
+ },
+ "walk3": {
+  "f": "m_walk_fast_02",
+  "loop": "gait"
+ },
+ "run1": {
+  "f": "m_run_slow_02",
+  "loop": "gait"
+ },
+ "run2": {
+  "f": "m_run_neutral_02",
+  "loop": "gait"
+ },
+ "run3": {
+  "f": "m_run_fast_02",
+  "loop": "gait"
+ },
+ "limp": {
+  "f": "m_walk_bruised",
+  "loop": "gait"
+ },
+ "idle1": {
+  "f": "m_idle_neutral_01",
+  "loop": "1"
+ },
+ "idle2": {
+  "f": "m_idle_neutral_02",
+  "loop": "1"
+ },
+ "breathe": {
+  "f": "m_idle_breathe_02",
+  "loop": "1"
+ },
+ "look1": {
+  "f": "m_idle_look_around_01"
+ },
+ "look2": {
+  "f": "m_idle_look_around_03"
+ },
+ "nervous": {
+  "f": "m_idle_nervous_01",
+  "loop": "1",
+  "to": 420
+ },
+ "crouch": {
+  "f": "m_crouch_idle",
+  "loop": "1"
+ },
+ "crouchGest": {
+  "f": "m_crouch_gestic",
+  "loop": "1"
+ },
+ "work": {
+  "f": "m_work_mid",
+  "loop": "1"
+ },
+ "table": {
+  "f": "m_work_table",
+  "loop": "1"
+ },
+ "docs": {
+  "f": "m_documents_idle",
+  "loop": "1",
+  "to": 400
+ },
+ "note": {
+  "f": "m_documents_note"
+ },
+ "wave": {
+  "f": "m_wave_01"
+ },
+ "talk": {
+  "f": "m_gestic_talk_neutral_01",
+  "to": 420
+ },
+ "talk2": {
+  "f": "m_gestic_talk_relaxed_01",
+  "to": 420
+ },
+ "think": {
+  "f": "m_gestic_thoughtful_01"
+ },
+ "shrug": {
+  "f": "m_gestic_shrug_01"
+ },
+ "scratch": {
+  "f": "m_idle_scratch_head_01"
+ },
+ "wait": {
+  "f": "m_idle_waiting_01",
+  "to": 420
+ },
+ "door": {
+  "f": "m_try_door_inwards"
+ },
+ "fIdle": {
+  "f": "f_idle_neutral_01",
+  "loop": "1"
+ },
+ "fTalk": {
+  "f": "f_gestic_talk_neutral_01",
+  "to": 420
+ },
+ "fWave": {
+  "f": "f_wave_01"
+ },
+ "fDocs": {
+  "f": "f_documents_idle",
+  "loop": "1",
+  "to": 400
+ },
+ "fThink": {
+  "f": "f_gestic_thoughtful_01"
+ }
+}

@@ -1,0 +1,284 @@
+{
+ "_": "Faces. keep: extra pieces (index in the avatar's piece list) that belong to the head, n: cloth in the head picture turned into neutral grey.",
+ "face_a": {
+  "src": "Male_Adult_09",
+  "tex": "m017_head",
+  "skin": [
+   0.8,
+   0.63,
+   0.45
+  ]
+ },
+ "face_b": {
+  "src": "Military_Male_05",
+  "tex": "sm022_head",
+  "skin": [
+   0.79,
+   0.56,
+   0.42
+  ],
+  "drop": [
+   2
+  ]
+ },
+ "face_c": {
+  "src": "Military_Male_02",
+  "tex": "sm024_head",
+  "skin": [
+   0.72,
+   0.47,
+   0.28
+  ],
+  "drop": [
+   2
+  ]
+ },
+ "face_d": {
+  "src": "Delivery_Male_01",
+  "tex": "m112_head",
+  "skin": [
+   0.76,
+   0.53,
+   0.42
+  ]
+ },
+ "face_e": {
+  "src": "Male_Adult_05",
+  "tex": "m009_head",
+  "skin": [
+   0.8,
+   0.55,
+   0.42
+  ]
+ },
+ "face_f": {
+  "src": "Male_Adult_07",
+  "tex": "m013_head",
+  "skin": [
+   0.78,
+   0.55,
+   0.4
+  ]
+ },
+ "face_g": {
+  "src": "Police_Male_05",
+  "tex": "m169_head",
+  "skin": [
+   0.8,
+   0.62,
+   0.47
+  ],
+  "drop": [
+   2,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "face_h": {
+  "src": "Business_Male_04",
+  "tex": "m015_head",
+  "skin": [
+   0.82,
+   0.58,
+   0.44
+  ]
+ },
+ "face_i": {
+  "src": "Male_Adult_04",
+  "tex": "m006_head",
+  "skin": [
+   0.62,
+   0.43,
+   0.27
+  ]
+ },
+ "face_j": {
+  "src": "Male_Adult_18",
+  "tex": "m023_head",
+  "skin": [
+   0.3,
+   0.17,
+   0.11
+  ]
+ },
+ "face_k": {
+  "src": "Military_Male_03",
+  "tex": "sm004_head",
+  "skin": [
+   0.78,
+   0.55,
+   0.42
+  ],
+  "drop": [
+   4,
+   27,
+   28
+  ]
+ },
+ "face_l": {
+  "src": "Male_Adult_03",
+  "tex": "m004_head",
+  "skin": [
+   0.82,
+   0.5,
+   0.4
+  ]
+ },
+ "face_cap": {
+  "src": "Pilot_Male_02",
+  "tex": "m151_head",
+  "skin": [
+   0.78,
+   0.5,
+   0.38
+  ],
+  "keep": [
+   5
+  ]
+ },
+ "face_med": {
+  "src": "Medical_Female_02",
+  "tex": "f153_head",
+  "skin": [
+   0.8,
+   0.58,
+   0.46
+  ]
+ },
+ "balaclava": {
+  "src": "Police_Male_02",
+  "tex": "m158_head",
+  "skin": [
+   0.75,
+   0.52,
+   0.42
+  ],
+  "n": [
+   [
+    0,
+    0,
+    0.35,
+    1
+   ],
+   [
+    0.65,
+    0,
+    1,
+    1
+   ],
+   [
+    0.35,
+    0.2,
+    0.65,
+    1
+   ]
+  ]
+ },
+ "hat_ach": { "soft": 0.35, "blank": [[0.606, 0.560, 0.672, 0.602]],
+  "src": "Military_Male_04",
+  "tex": "sm005_helmet",
+  "gear": 1,
+  "n": [
+   [
+    0,
+    0.25,
+    1,
+    0.66
+   ]
+  ]
+ },
+ "hat_cap": { "soft": 0.32, "blank": [[0.855, 0.577, 0.927, 0.606]],
+  "src": "Military_Male_05",
+  "tex": "sm022_head",
+  "gear": 1,
+  "n": [
+   [
+    0,
+    0.55,
+    1,
+    1
+   ]
+  ]
+ },
+ "hat_gog": {
+  "src": "Military_Male_01",
+  "tex": "sm002_head",
+  "gear": 1
+ },
+ "hat_swat": {
+  "src": "Police_Male_02",
+  "tex": "m158_helmet",
+  "gear": 1
+ },
+ "hat_mask": {
+  "src": "Fire_Male_04",
+  "tex": "m135_mask",
+  "gear": 1
+ },
+ "hat_white": {
+  "src": "Police_Male_05",
+  "tex": "m169_head",
+  "gear": 1,
+  "badge": [0.125, 0.618, 0.232, 0.730]
+ },
+ "hat_fire": {
+  "src": "Fire_Male_02",
+  "tex": "m132_helmet",
+  "gear": 1
+ },
+ "eq_a": { "soft": 0.4,
+  "src": "Military_Male_04",
+  "tex": "sm005_equipment",
+  "gear": 1,
+  "n": [
+   [
+    0,
+    0,
+    1,
+    1
+   ]
+  ]
+ },
+ "eq_b": { "soft": 0.4,
+  "src": "Military_Male_03",
+  "tex": "sm004_equipment",
+  "gear": 1,
+  "n": [
+   [
+    0.47,
+    0,
+    1,
+    1
+   ]
+  ]
+ },
+ "eq_c": {
+  "src": "Military_Male_01",
+  "tex": "sm002_equipment",
+  "gear": 1,
+  "n": [
+   [
+    0.42,
+    0,
+    1,
+    1
+   ]
+  ]
+ },
+ "vest": { "blank": [[0.480, 0.3635, 0.520, 0.3725]],
+  "src": "Military_Male_04",
+  "tex": "sm005_body",
+  "gear": 1,
+  "size": 1024,
+  "n": [
+   [
+    0,
+    0,
+    1,
+    1
+   ]
+  ]
+ }
+}
