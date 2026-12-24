@@ -3,7 +3,7 @@
 //
 // Owns:
 //   - the in-raid EffectComposer chain (buildComposer) :
-//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → battle effects (fx/puffs.js) → world DOF
+//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → wet floors (fx/wet.js) → battle effects (fx/puffs.js) → world DOF
 //       → viewmodel RenderPass → bloom → OutputPass → grade → [NVG (weather.js)] → FXAA | SMAA
 //     AO and DOF only ever see the world: the viewmodel is drawn after them with a cleared depth.
 //   - graphics presets + per-option overrides (settings.js prefs gfxAO / gfxShadow / gfxDOF / gfxGrain)
@@ -31,6 +31,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { prefs } from './settings.js';
 import { FXPass } from './fx/puffs.js';
+import { WetPass } from './fx/wet.js';
 
 // ------------------------------------------------------------------ presets
 // ao: 0 off / 1 half-res (8 samples) / 2 full-res (16 samples)
@@ -282,7 +283,7 @@ class WorldDOFPass extends Pass {
 // ------------------------------------------------------------------ composer
 /**
  * Build the in-raid composer. Sets game.composer / bloom / grade / viewPass (names other modules use)
- * plus game.post = { world, ao, dof, view, bloom, output, grade, fxaa, smaa }.
+ * plus game.post = { world, ao, wet, fx, dof, view, bloom, output, grade, fxaa, smaa }.
  */
 export function buildComposer(game) {
   const r = game.renderer;
@@ -303,6 +304,8 @@ export function buildComposer(game) {
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   ao.enabled = false;
   comp.addPass(ao);
+  const wet = new WetPass(game, world);   // what wet floors mirror (src/fx/wet.js)
+  comp.addPass(wet);
   const fx = new FXPass(game, world);   // smoke, fire, sparks, marks (src/fx/puffs.js)
   comp.addPass(fx);
   const dof = new WorldDOFPass(world);
@@ -332,7 +335,7 @@ export function buildComposer(game) {
   game.bloom = bloom;
   game.grade = grade;
   game.viewPass = vp;
-  game.post = { world, ao, fx, dof, view: vp, bloom, output, grade, fxaa, smaa };
+  game.post = { world, ao, wet, fx, dof, view: vp, bloom, output, grade, fxaa, smaa };
   return comp;
 }
 
@@ -433,7 +436,8 @@ export class Gfx {
       P.fxaa.enabled = cfg.aa !== 'smaa';
       P.smaa.enabled = cfg.aa === 'smaa';
       if (!cfg.dof) P.dof.enabled = false;
-      P.fx.half = g.settings?.quality !== 'high'; if (g.effects) g.effects.low = g.settings?.quality === 'low' || !!touchMode;
+      P.wet.setLevel(touchMode || g.settings?.quality === 'low' ? 1 : g.settings?.quality === 'high' ? 3 : 2);
+      P.fx.half = g.settings?.quality !== 'high'; P.fx.haze.on = g.settings?.quality !== 'low' && !touchMode; if (g.effects) g.effects.low = g.settings?.quality === 'low' || !!touchMode;
       const u = P.grade.uniforms;
       u.uGrain.value = cfg.grain ? 0.03 : 0;
     }
@@ -493,7 +497,7 @@ export class Gfx {
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
-    P.ao.enabled = this.cfg.ao > 0 && !thermal; if (g.effects) g.effects.hot = thermal;
+    P.ao.enabled = this.cfg.ao > 0 && !thermal; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;
@@ -523,7 +527,7 @@ export class Gfx {
 
   /** Enabled composer passes (for the report / debug). */
   describe() {
-    const names = new Map([['world', 'RenderPass(world)'], ['ao', 'GTAO'], ['dof', 'WorldDOF'], ['view', 'RenderPass(viewmodel)'], ['bloom', 'UnrealBloom'], ['output', 'OutputPass'], ['grade', 'Grade'], ['fxaa', 'FXAA'], ['smaa', 'SMAA']]);
+    const names = new Map([['world', 'RenderPass(world)'], ['ao', 'GTAO'], ['wet', 'Wet'], ['fx', 'FX'], ['dof', 'WorldDOF'], ['view', 'RenderPass(viewmodel)'], ['bloom', 'UnrealBloom'], ['output', 'OutputPass'], ['grade', 'Grade'], ['fxaa', 'FXAA'], ['smaa', 'SMAA']]);
     const P = this.game.post, rev = new Map(Object.entries(P).map(([k, v]) => [v, k]));
     return this.game.composer.passes.map((p) => {
       const k = rev.get(p);

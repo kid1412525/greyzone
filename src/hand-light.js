@@ -79,6 +79,7 @@ export class HandLight {
     this.open = damp(this.open, sum / RSUM, 9, dt); this.sunV = damp(this.sunV ?? 1, (this.sv[0] + this.sv[1] + this.sv[2]) / 3, 16, dt);
     D.sun.copy(W.sunDir);
     let lamp = 0; for (const s of W.indoorLights?.pool || []) { if (!(s.L.intensity > 0.01)) continue; const x = s.L.position.x - eye.x, y = s.L.position.y - eye.y + 0.15, z = s.L.position.z - eye.z, d2 = x * x + y * y + z * z, e = s.L.intensity / (d2 + 0.5); if (e > lamp) { lamp = e; _d.set(x, y, z); _c.copy(s.L.color); } }
+    for (const s of W.handLamps?.() || []) { const x = s.x - eye.x, y = s.y - eye.y, z = s.z - eye.z, d2 = x * x + y * y + z * z, e = (s.now || 0) / (d2 + 0.5); if (e > lamp) { const d = Math.sqrt(d2), h = P.raycast(eye.x, eye.y, eye.z, x / d, y / d, z / d, Math.max(0.1, d - 0.5)); if (!h) { lamp = e; _d.set(x, y, z); _c.copy(s.c); } } }      // lamps a map works out itself (dam: far more than there are real lights)
     if (lamp > 0) this.lampC.lerp(_c, 1 - Math.exp(-7 * dt));      // the lamp's own colour
     if (lamp > 0) D.lamp.lerp(_d.normalize(), 1 - Math.exp(-7 * dt)).normalize();
     // --- how strong each of them is

@@ -24,10 +24,10 @@ function pipe(S, x0, x1, y, z, r, c, { st = 2.4, L = 4.8333, wall = 1, foot = fa
   for (let x = x0 + 0.4; x < x1; x += st) { const L2 = []; for (let i = 0; i <= 10; i++) { const a = -PI / 2 + (i / 10) * PI; L2.push([x, y + Math.sin(a) * (r + 0.006), z - wall * Math.cos(a) * (r + 0.006)]); } S.tube(L2, 0.009, '#9aa09a', 4); if (foot) S.box(x - 0.06, y - r - 0.13, z - 0.09, x + 0.06, y - r, z + 0.09, '#8f8d82'); else S.box(x - 0.02, y - r - 0.03, Math.min(z, z + wall * 0.1), x + 0.02, y + r + 0.03, Math.max(z, z + wall * 0.1) - 0.004, '#6d746f'); }
 }
 /** Bulkhead lamp with a wire guard on a wall (frame: z out of the wall). Returns the entry for indoor-lights.js. */
-function bulkhead(A, on, R, pow = 0.5) {
+function bulkhead(A, on, R, pow = 0.5, warm = true) {
   A.tube('galst', [[0, 0, 0], [0, 0, 0.05]], 0.12, '#59645d', 16); if (!on) A.tube('glass', [[0, 0, 0.05], [0, 0, 0.15]], 0.07, '#5d625c', 12);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * PI; A.tube('galst', [[Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.05], [Math.cos(a) * 0.085, Math.sin(a) * 0.085, 0.15], [0, 0, 0.185], [-Math.cos(a) * 0.085, -Math.sin(a) * 0.085, 0.15], [-Math.cos(a) * 0.1, -Math.sin(a) * 0.1, 0.05]], 0.0045, '#7f867f', 4); }
-  const p = A.p(0, 0, 0.1), q = A.p(0, 0, 0.52); return { out: [q[0] - p[0], q[2] - p[2]], x: p[0], y: p[1], z: p[2], yaw: A.yaw, s: on ? [0.2, 2.3, 0.16] : [0, 0, 0], glow: '#fff0d4', col: '#fff3dc', pow: on ? pow : 0, drop: 0.12, decay: 1.45, flk: on && R() < 0.12 };
+  const p = A.p(0, 0, 0.1), q = A.p(0, 0, 0.52); return { out: [q[0] - p[0], q[2] - p[2]], x: p[0], y: p[1], z: p[2], yaw: A.yaw, s: on ? [0.2, 2.3, 0.16] : [0, 0, 0], glow: warm ? '#ffe8cc' : '#eef6ee', col: warm ? '#ffe4c6' : '#e6f0ea', pow: on ? pow : 0, drop: 0.12, decay: 1.45, flk: on && R() < 0.12 };
 }
 
 export function dressGallery(w, K, y, G, open, R) {
@@ -61,7 +61,7 @@ export function dressGallery(w, K, y, G, open, R) {
   for (let i = 0; i < n; i++) {
     const x = x0 + (i + 0.5) * L, lit = !!on[i], a = x0 + i * L; let l;
     if (up) { const A = new At(K, x, y, 32.86, 0); for (const s of [-0.24, 0.24]) A.box('galst', s - 0.012, 2.47, -0.012, s + 0.012, 2.6, 0.012, GREY); A.box('galst', -0.34, 2.435, -0.05, 0.34, 2.475, 0.05, '#c6cac0'); for (const s of [-0.335, 0.315]) A.box('galst', s, 2.395, -0.03, s + 0.02, 2.44, 0.03, '#9da29a'); if (!lit) A.tube('galso', [[-0.31, 2.415, 0], [0.31, 2.415, 0]], 0.016, '#aeb2a8', 8); l = { x, y: y + 2.415, z: 32.86, yaw: 0, s: lit ? [1.12, 0.62, 0.058] : [0, 0, 0], glow: '#eef6ea', col: '#eff4e6', pow: lit ? 0.42 : 0, drop: 0.28, decay: 1.45, flk: lit && i === 5 }; }
-    else { l = bulkhead(N(x, 1.98), lit, R, 0.43); }
+    else { l = bulkhead(N(x, 1.98), lit, R, 0.43, i % 6 !== 3); }
     (w.rooms ||= []).push({ x0: a, z0, x1: a + L, z1, y0: y, h, lamps: [l] });
   }
   if (up) So.tube([[x0, y + 2.565, 32.72], [x1, y + 2.565, 32.72]], 0.012, '#6d716c', 6); else So.tube([[x0, y + 2.14, z0 + 0.1], [x1, y + 2.14, z0 + 0.1]], 0.012, '#4b4f4b', 6);
@@ -99,7 +99,7 @@ export function dressAdit(w, K, cx, y, zp, z1, h, R) {
   { const e = z1 + 0.4, YL = '#8c7a3c'; for (const s of [-1, 1]) { const a = cx + s; S.box(Math.min(a, a - s * 0.007), y + 0.004, e - 0.07, Math.max(a, a - s * 0.007), y + 2.15, e + 0.007, YL); S.box(Math.min(a, a + s * 0.07), y + 0.004, e, Math.max(a, a + s * 0.07), y + 2.22, e + 0.007, YL); } S.box(cx - 1, y + 2.15, e, cx + 1, y + 2.22, e + 0.007, YL); S.box(cx - 1, y + 2.143, e - 0.07, cx + 1, y + 2.15, e + 0.007, YL); }
   // haunches: the roof is not a flat lid
   for (const s of [-1, 1]) { const a = [cx + s, y + h - 0.42, zp + 2.6], b = [cx + s, y + h - 0.42, z1], c = [cx + s * 0.56, y + h - 0.004, z1], d = [cx + s * 0.56, y + h - 0.004, zp + 2.6]; if (s < 0) g.quad(b, a, d, c, col); else g.quad(a, b, c, d, col); }
-  for (let z = zp + 3.4; z < z1 - 0.6; z += 4.6) { const lit = !(cx > 0 && z > 24 && z < 27); L.push(bulkhead(new At(K, cx + 1, y + 1.86, z, -PI / 2), lit, R, 0.26)); }
+  for (let z = zp + 3.4; z < z1 - 0.6; z += 4.6) { const lit = !(cx > 0 && z > 24 && z < 27); L.push(bulkhead(new At(K, cx + 1, y + 1.86, z, -PI / 2), lit, R, 0.3, z > zp + 13)); }
   So.tube([[cx + 0.95, y + 1.98, zp + 2.7], [cx + 0.95, y + 1.98, z1]], 0.011, '#4b4f4b', 6);
   S.tube([[cx - 0.86, y + 0.3, zp], [cx - 0.86, y + 0.3, z1 + 0.3]], 0.08, '#7a4f3a', 14); for (let z = zp + 1.4; z < z1; z += 2.4) { S.box(cx - 0.99, y + 0.05, z - 0.05, cx - 0.77, y + 0.22, z + 0.05, '#8f8d82'); S.box(cx - 0.97, y + 0.3, z - 0.02, cx - 0.76, y + 0.392, z + 0.02, '#8c928b'); } for (const z of [zp + 5, zp + 12]) { S.cyl(cx - 0.86, y + 0.3, z, 0.125, 0.06, DK, { seg: 16, axis: 'z' }); boltRing(S, cx - 0.86, y + 0.3, z - 0.02, 0.105, 8, { axis: 'z', s: 0.009, h: 0.1 }); }
   { const q = (t, z, w) => print(K, t, cx - 1, y + 1.5, z, PI / 2, w, { off: 0.006, col: '#c9c7bb' }); q('wAdit', zp + 6.2, 0.44); stencil(K, cx < 0 ? '1' : '2', cx - 1, y + 1.5, zp + 5.8, PI / 2, 0.22); q('wOut', z1 - 3.2, 0.44); stencil(K, '→', cx - 1, y + 1.5, z1 - 3.66, PI / 2, 0.29); plate(K, 'eFlood', cx - 1, y + 0.952, zp + 9.1, PI / 2, 0.62, -0.015); }

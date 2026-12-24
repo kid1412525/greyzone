@@ -7,6 +7,7 @@
 //  Boulders use the same array (rock below, moss on top), so they belong to the ground they lie on.
 // ============================================================
 import * as THREE from 'three';
+import { SHADE_GLSL } from './dam-lampshade.js';
 import { mulberry32 } from '../noise.js';
 
 const TEX = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'textures/dam_ground/';
@@ -58,17 +59,18 @@ export const AIR = { uHzT: { value: new THREE.Color() }, uHzH: { value: new THRE
  * around a lamp throw back (falls off with the distance, unlike a hemisphere light), and the glow of the damp air between the eye and the surface.
  * uLm = position, candela; uLc = colour; uLd = (direct part, decay, reach); uLmK = (scatter, bounce, how fast the air swallows light)
  */
-export const LAMPS = { uLm: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLc: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uLd: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 2, 9)) }, uLmN: { value: 0 }, uLmK: { value: new THREE.Vector3(0.0018, 0.17, 0.009) }, uBnS: { value: new THREE.Color(0, 0, 0) }, uBnG: { value: new THREE.Color(0, 0, 0) } };
-const LAMP_PARS = 'uniform vec4 uLm[8]; uniform vec3 uLc[8], uLd[8], uLmK, uBnS, uBnG; uniform int uLmN;', LAMP_LIT = `
+export const LAMPS = { uLm: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLc: { value: Array.from({ length: 8 }, () => new THREE.Color(1, 1, 1)) }, uLd: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 2, 9)) }, uLmN: { value: 0 }, uLmK: { value: new THREE.Vector3(0.0018, 0.17, 0.009) }, uBnS: { value: new THREE.Color(0, 0, 0) }, uBnG: { value: new THREE.Color(0, 0, 0) }, uLs: { value: new Array(8).fill(-1) }, uPtK: { value: 1 }, tLs: { value: null } };
+const LAMP_PARS = 'uniform vec4 uLm[8]; uniform vec3 uLc[8], uLd[8], uLmK, uBnS, uBnG; uniform float uLs[8]; uniform int uLmN;' + SHADE_GLSL, LAMP_LIT = `
     #ifdef STANDARD
       if (uLmN > 0) {
-        vec3 dW = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, lN = inverseTransformDirection(normal, viewMatrix), lS = vec3(0.0), lB = vec3(0.0); float T = length(dW); dW /= T;
+        vec3 dW = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, lN = inverseTransformDirection(normal, viewMatrix), lG = inverseTransformDirection(nonPerturbedNormal, viewMatrix), lS = vec3(0.0), lB = vec3(0.0), lG2 = vec3(0.0); float T = length(dW); dW /= T; float dry = 1.0 - smoothstep(0.75, 0.92, lG.y), ga = max(material.roughness * material.roughness, 0.03); ga *= ga;
         for (int i = 0; i < uLmN; i++) {
-          vec3 q = uLm[i].xyz - cameraPosition, I = uLc[i] * uLm[i].w; float b = dot(q, dW), h = sqrt(max(dot(q, q) - b * b, 0.0) + (uLd[i].z > 39.0 ? 1.1 : 0.05)); lS += I * ((atan((T - b) / h) + atan(b / h)) / h);
-          vec3 l = q - dW * T; float r2 = dot(l, l), r = sqrt(r2 + 1e-4), nl = dot(lN, l) / r; lB += I * ((0.62 + 0.38 * nl) * (1.0 / (2.4 + r2) + 0.125 * exp(-r * 0.1)) * uLmK.y);
-          if (uLd[i].x > 0.0) { float c = r / uLd[i].z; c = clamp(1.0 - c * c * c * c, 0.0, 1.0); lB += I * (uLd[i].x * max(nl, 0.0) * 0.3183 * c * c * pow(max(r, 0.1), -uLd[i].y)); }
+          vec3 q = uLm[i].xyz - cameraPosition, I = uLc[i] * uLm[i].w; if (uLmK.x > 0.0) { float b = dot(q, dW), h = sqrt(max(dot(q, q) - b * b, 0.0) + (uLd[i].z > 39.0 ? 1.1 : 0.05)); lS += I * ((atan((T - b) / h) + atan(b / h)) / h); }
+          vec3 l = q - dW * T; float r2 = dot(l, l), r = sqrt(r2 + 1e-4), nl = dot(lN, l) / r, vs = uLs[i] < 0.0 ? 1.0 : lampVis(l + lG * -0.03, r, uLs[i]);
+          lB += I * ((0.62 + 0.38 * nl) * (1.0 / (2.4 + r2) + 0.062 * exp(-r * 0.11)) * uLmK.y * (0.4 + 0.6 * vs));
+          if (uLd[i].x > 0.0 && nl > 0.0) { float c = r / uLd[i].z; c = clamp(1.0 - c * c * c * c, 0.0, 1.0); vec3 E = I * (uLd[i].x * vs * nl * c * c * pow(max(r, 0.1), -uLd[i].y)); lB += E * 0.3183; vec3 H = normalize(l / r - dW); float nh = max(dot(lN, H), 0.0), k = nh * nh * (ga - 1.0) + 1.0; lG2 += E * min(ga / (k * k) * 0.0032, 0.5) * dry; }
         }
-        gl_FragColor.rgb = (gl_FragColor.rgb + diffuseColor.rgb * lB) * exp(-T * uLmK.z) + lS * uLmK.x;
+        gl_FragColor.rgb = (gl_FragColor.rgb + diffuseColor.rgb * lB + lG2) * exp(-T * uLmK.z) + lS * uLmK.x;
       }
     #endif`;
 export const AIR_GLSL = `uniform vec3 uHzT, uHzH, uHzF, uHzS, uHzW, uBnc; uniform vec2 uHzK;
@@ -86,9 +88,11 @@ export const AIR_GLSL = `uniform vec3 uHzT, uHzH, uHzF, uHzS, uHzW, uBnc; unifor
     float k = 0.3 * smoothstep(h1 + e, h1 - e, y) ; k = mix(k, 0.52, smoothstep(h2 + e, h2 - e, y)); k = mix(k, 0.78, smoothstep(h3 + e, h3 - e, y));
     return mix(vec3(1.0), vec3(0.61, 0.72, 0.81), k * m);
   }`;
+// a pooled lamp (its distance ends in .0625) lights people, doors and things put down later; what is built in works its lamps out itself, with their shadows (LAMP_LIT)
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
 const airFog = (sh, lamps) => {
-  Object.assign(sh.uniforms, AIR); if (lamps) { Object.assign(sh.uniforms, LAMPS); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n #if defined(RE_IndirectDiffuse)\n irradiance = max(irradiance - mix(uBnG, uBnS, 0.5 + 0.5 * dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), vec3(0.0));\n #endif'); }
-  sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${AIR_GLSL}${lamps ? LAMP_PARS : ''}`).replace('#include <fog_fragment>', `${lamps ? LAMP_LIT : ''}
+  Object.assign(sh.uniforms, AIR); if (lamps) { Object.assign(sh.uniforms, LAMPS); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS + '\n #if defined(RE_IndirectDiffuse)\n irradiance = max(irradiance - mix(uBnG, uBnS, 0.5 + 0.5 * dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), vec3(0.0));\n #endif'); }
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${lamps ? 'uniform float uPtK;' : ''}`).replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${AIR_GLSL}${lamps ? LAMP_PARS : ''}`).replace('#include <fog_fragment>', `${lamps ? LAMP_LIT : ''}
     #ifdef STANDARD
       { float dn = -inverseTransformDirection(normal, viewMatrix).y; if (dn > 0.1) gl_FragColor.rgb += diffuseColor.rgb * uBnc * smoothstep(0.1, 1.0, dn); }      // daylight thrown back by the ground onto everything that faces down (soffits, bridges, balconies)
     #endif

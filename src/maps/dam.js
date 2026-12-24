@@ -43,6 +43,9 @@ import { STORIES } from './dam-stories.js';
 import { decorate } from './dam-decor.js';
 import { dressBox } from './dam-boxes.js';
 import { loadProps, propsReady, buildProps, buildRocks, propShades } from './dam-props.js';
+import { LampShade, blankShade } from './dam-lampshade.js';
+import { addWet, Probes } from '../fx/wet.js';
+import { wetFloors, wetRooms } from './dam-wet.js';
 import { GU, AIR, LAMPS, loadGround, setGroundLow } from './dam-ground.js';
 import { surfacesPBR } from '../surfaces.js';
 import { Under, plantUnder, loadUnder, underReady } from './dam-under.js';
@@ -195,7 +198,7 @@ export function buildDam(w) {
   rt.water = new Water(w, K);
   rt.buildLift();
   rt.buildDynamic();
-  K.finish();
+  K.finish(); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
 
   w.extracts = [
     { name: '西の県道', x: -126.5, z: 40, r: 3.5, noLamp: true },
@@ -224,7 +227,7 @@ export function buildDam(w) {
 }
 
 // ============================================================ runtime
-const _S = { x: 0, z: 0, s: 0 }, _v = new THREE.Vector3(), _z0 = new THREE.Vector3();
+const _S = { x: 0, z: 0, s: 0 }, _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _z0 = new THREE.Vector3();
 const EMPTY = [];
 
 /** Doors of the goods lift: four sliding leaves, wired-glass slits, kick plates, scrapes from the trolleys, a taped note about the power. */
@@ -556,11 +559,11 @@ export class DamRuntime {
       this.placeLift();
     }
 
-    if (!this.hung && this.w.indoorLights) { this.hung = true; this.K.hangLamps(); }
+    if (!this.hung && this.w.indoorLights) { this.hung = true; this.K.hangLamps(); for (const s of this.w.indoorLights.pool || []) s.L.distance = 9.0625; }
     // ---- darkness inside the dam / the powerhouse basement
     const inside = (inDamBody(cam.x, cam.z) && cam.y < faceY(cam.z) + 0.3) || this.inTower(cam) || (cam.x > PH.x0 && cam.x < PH.x1 && cam.z > PH.z0 && cam.z < PH.z1 && cam.y < -0.4);
     this.lowK = damp(this.lowK, inside ? 1 : 0, 3.5, dt);
-    this.openK = damp(this.openK || 0, cam.y < 8 && cam.z > 9 && cam.z < 32.2 && Math.abs(Math.abs(cam.x) - ADIT_X) < 1.3 ? 1 : 0, 3, dt); const dk = this.lowK * (1 - this.openK); GU.uEnc.value = 0.0416 / lerp(1, 0.26, dk); if (this.veilM) this.veilM.color.copy(AIR.uHzH.value).multiplyScalar(1.3 * this.lowK * clamp((cam.z - 15) / 13, 0, 1));      // in an adit one looks out into the light: only the walls stay dark
+    this.openK = damp(this.openK || 0, cam.y < 8 && cam.z > 9 && cam.z < 32.2 && Math.abs(Math.abs(cam.x) - ADIT_X) < 1.3 ? 1 : 0, 3, dt); const dk = this.lowK * (1 - this.openK); GU.uEnc.value = 0.0416 / lerp(1, 0.26, dk); if (this.veilM) this.veilM.color.copy(AIR.uHzH.value).multiplyScalar(0.22 * this.lowK * clamp((cam.z - 15) / 13, 0, 1));      // in an adit one looks out into the light: only the walls stay dark
     const hemi = g.weather?.findHemi?.();
     if (hemi && W) { const base = W.rain ? hemi.intensity : W.hemi; const moon = g.night ? (W.rain ? 2.7 : 4.2) : 1; if (this.lowK > 0.005 || moon > 1 || this.hemiTouched) { hemi.intensity = base * lerp(1, 0.3, dk) * moon; this.hemiTouched = this.lowK > 0.005 || moon > 1; } }
     if (hemi && W && this.duskOf !== W) { this.duskOf = W; if (g.weather?.opts?.time === 'dusk') hemi.color.lerp(_bg2, 0.6); }      // the shade at dusk is lit by a blue sky, not by the pink one
@@ -576,7 +579,7 @@ export class DamRuntime {
     // ---- lamps: glow strength follows the daylight, three real lights follow the camera at dusk / night
     const wo = g.weather?.opts, dark = wo?.time === 'day' ? { clear: 0, rain: 0.6, fog: 0.55 }[wo.weather] ?? 0.12 : clamp(1.3 - (W?.hemi ?? 1.2), 0, 1);      // by day the lamps only burn in rain and fog
     if (M.lampGlow) M.lampGlow.color.setScalar(lerp(0.05, 1, dark));
-    if (M.pool) M.pool.opacity = dark * 0.5; if (M.puddleIn) M.puddleIn.envMapIntensity = 0.2 + 5.8 * (g.world.indoorLights?.power ?? 1);
+    if (M.pool) M.pool.opacity = dark * 0.5;
     if (M.skylight) M.skylight.color.copy(AIR.uHzH.value).lerp(AIR.uHzF.value, 0.4).multiplyScalar(0.85);      // translucent sheets in the roof of the hall
     if (this.lampPool && (this.lampT = (this.lampT || 0) - dt) <= 0) {
       this.lampT = 0.3; const low = this.low = g.settings?.quality === 'low' || touchMode; if (this.thinLow !== low) { this.thinLow = low; for (const m of this.K.thin || []) m.castShadow = !low; }      // rails and brackets throw no shadows on phones
@@ -593,7 +596,7 @@ export class DamRuntime {
     if (this.lampPool) for (const s of this.lampPool) {
       if (s.want !== s.lamp) { s.k = Math.max(0, s.k - dt * 5); if (s.k <= 0) { s.lamp = s.want; if (s.lamp) { const [x, y, z,,,, o] = s.lamp; s.L.position.set(x + (o ? o[0] * 1.3 : 0), y - (s.lamp[9] ?? (o ? 0.6 : 0.3)), z + (o ? o[1] * 1.3 : 0)); } else s.L.position.set(0, -60, 0); } }
       else if (s.lamp) s.k = Math.min(1, s.k + dt * 3);
-      s.L.intensity = s.k * (s.lamp?.[3] ? s.lamp[3] * (s.lamp[10] ? (0.22 + 0.78 * dark) * (0.88 + 0.08 * Math.sin(this.t * 8.7) + 0.06 * Math.sin(this.t * 21.3 + 1)) : 1) : (s.lamp?.[6] ? 24 : 60) * (s.lamp?.[8] ?? 1) * dark); if (s.lamp) { s.L.distance = s.lamp[7] || (s.lamp[3] ? 26 : 22); s.L.color.set(s.lamp[4] || '#ffdcae'); }
+      s.L.intensity = s.k * (s.lamp?.[3] ? s.lamp[3] * (s.lamp[10] ? (0.22 + 0.78 * dark) * (0.88 + 0.08 * Math.sin(this.t * 8.7) + 0.06 * Math.sin(this.t * 21.3 + 1)) : 1) : (s.lamp?.[6] ? 24 : 60) * (s.lamp?.[8] ?? 1) * dark); if (s.lamp) { s.L.distance = (s.lamp[7] || (s.lamp[3] ? 26 : 22)) + 0.0625; s.L.color.set(s.lamp[4] || '#ffdcae'); }
     }
 
     // ---- water: river flow, lake ripples, spillway veil, mist
@@ -634,22 +637,54 @@ export class DamRuntime {
    */
   lampAir(dt, cam, inside) {
     const I = this.w.indoorLights, U = LAMPS, A = this.air ||= { at: -1, k: 0, t: 0, L: null, near: [] }; if (!I) return;
+    if (!this.w.haze) {
+      this.w.haze = (e, out) => { if (A.at < 0) return 0; for (const l of A.near) if (l.now > 0.05 && !l.day) out.push({ key: l, p: [l.x, l.y, l.z], c: [l.c.r, l.c.g, l.c.b], I: l.now, d: null, r: A.at ? 13 : 9 }); return (A.at ? 0.0008 : 0.0014) * A.k; };
+      this.w.handLamps = () => (A.at >= 0 && A.k > 0.5 ? A.near : null);
+    }
     if (!A.L) {      // 0 = inside the dam, 1 = turbine floor
       const at = (x, y, z) => (x > PH.x0 && x < PH.x1 && z > PH.z0 && z < PH.z1 && y < 0 ? 1 : x > TOWER_W.x0 && x < TOWER_E.x1 && z > 13 && z < 36.2 && y < CREST ? 0 : -1);
-      A.L = [...I.lamps.filter((l) => l.pow !== 0).map((l) => ({ l, x: l.x, y: l.y - (l.drop ?? 0.15), z: l.z, p: (l.pow ?? 1) * 14, c: new THREE.Color(l.col || '#ffd9a8'), d: l.decay ?? 2, r: 9 })), ...(this.w.dmLamps || []).filter((l) => l[3]).map((l) => ({ l, x: l[0], y: l[1] - (l[9] ?? 0.3), z: l[2], p: l[3] * (l[0] > TOWER_E.x0 && l[0] < TOWER_E.x1 && l[2] > TOWER_E.z0 - 1 ? 0.55 : 1), c: new THREE.Color(l[4] || '#ffdcae'), d: 1.7, r: l[7] || 26, dm: true }))].filter((e) => (e.at = at(e.x, e.y, e.z)) >= 0); for (const s of [-1, 1]) A.L.push({ l: { own: true }, x: s * ADIT_X, y: GAL_LO + 1.3, z: 12.7, p: 0, c: new THREE.Color('#cfe0f2'), d: 2, r: 40, at: 0, day: true });      // the two portals: daylight, seen as one large soft lamp
+      A.L = [...I.lamps.filter((l) => l.pow !== 0).map((l) => ({ l, x: l.x, y: l.y - (l.drop ?? 0.15), z: l.z, p: (l.pow ?? 1) * 22, c: new THREE.Color(l.col || '#ffd9a8'), d: l.decay ?? 2, r: 9 })), ...(this.w.dmLamps || []).filter((l) => l[3]).map((l) => ({ l, x: l[0], y: l[1] - (l[9] ?? 0.3), z: l[2], p: l[3] * (l[0] > TOWER_E.x0 && l[0] < TOWER_E.x1 && l[2] > TOWER_E.z0 - 1 ? 0.55 : 1), c: new THREE.Color(l[4] || '#ffdcae'), d: 1.7, r: l[7] || 26, dm: true }))].filter((e) => (e.at = at(e.x, e.y, e.z)) >= 0); for (const s of [-1, 1]) A.L.push({ l: { own: true }, x: s * ADIT_X, y: GAL_LO + 1.3, z: 12.7, p: 0, c: new THREE.Color('#cfe0f2'), d: 1.35, r: 40, at: 0, day: true });      // the two portals: daylight, seen as one large soft lamp
     }
     const want = !inside ? -1 : cam.z < 0 ? 1 : 0; if (want !== A.at) { A.k = Math.max(0, A.k - dt * 5); if (A.k <= 0) { A.at = want; A.t = 0; } } else if (want >= 0) A.k = Math.min(1, A.k + dt * 4);
-    this.airB = 0; if (A.at < 0) { U.uLmN.value = 0; return; }
+    this.shadeLamps(A, cam); U.uPtK.value = 1 - A.k; this.airB = 0; if (A.at < 0) { U.uLmN.value = 0; U.uPtK.value = 1; return; }
     if ((A.t -= dt) <= 0) {
-      A.t = 0.2; const n = this.low ? 4 : 8, D = A.L.filter((e) => e.at === A.at).map((e) => { e.q = Math.hypot(e.x - cam.x, (e.y - cam.y) * 2.6, e.z - cam.z); return e; }).sort((a, b) => a.q - b.q); A.edge = D[n]?.q ?? 1e3; A.near = D.slice(0, n);
+      A.t = 0.2; const n = this.low ? 4 : 8, D = A.L.filter((e) => e.at === A.at).map((e) => { e.q = Math.hypot(e.x - cam.x, (e.y - cam.y) * 2.6, e.z - cam.z) + (A.at === 0 && (Math.abs(e.x) > 29) !== (Math.abs(cam.x) > 29) ? 22 : 0); return e; }).sort((a, b) => a.q - b.q); A.edge = D[n]?.q ?? 1e3; A.near = D.slice(0, n);
     }
-    const on = I.power, hz = AIR.uHzH.value, sky = Math.min(1, (hz.r + hz.g + hz.b) / 1.6); this.sky = sky; let bn = 0; _bc.setRGB(0, 0, 0); U.uLmN.value = A.near.length; U.uLmK.value.set((A.at ? 0.0011 : 0.0024) * A.k, (A.at ? 0.27 : 0.25) * A.k, 0.009 * A.k);
+    const on = I.power, hz = AIR.uHzH.value, sky = Math.min(1, (hz.r + hz.g + hz.b) / 1.6); this.sky = sky; let bn = 0; _bc.setRGB(0, 0, 0); U.uLmN.value = A.near.length; U.uLmK.value.set(this.game.post?.fx?.haze?.on ? 0 : (A.at ? 0.0008 : 0.0014) * A.k, (A.at ? 0.27 : 0.25) * A.k, 0.009 * A.k);
     A.near.forEach((e, i) => {
-      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, s = (e.dm ? this.lampPool : I.pool).find((q) => q.lamp === e.l);
-      const p = (e.day ? 30 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1), r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
-      U.uLm.value[i].set(e.x, e.y, e.z, p); U.uLc.value[i].copy(e.c); U.uLd.value[i].set((1 - (s ? s.k : 0)) * A.k, e.d, e.r);
+      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade ? 1 : 0, 6, dt); U.uLs.value[i] = ly;
+      const p = (e.day ? 30 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1) * e.sk, r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
+      U.uLm.value[i].set(e.x, e.y, e.z, p); U.uLc.value[i].copy(e.c); e.now = p; U.uLd.value[i].set(A.k, e.d, e.r);
     });
+    this.roomPictures(A);
     if (bn > 0) { this.airB = bn * U.uLmK.value.y * PI; _bc.multiplyScalar(1 / bn); }
+  }
+
+  /** Pictures of the rooms under ground for what the wet floors mirror outside the screen (fx/wet.js). Taken while one is there, when its lamps have their shadows. */
+  roomPictures(A) {
+    const g = this.game, P = this.w.probes, U = LAMPS; if (!P || A.at < 0 || A.k < 0.99 || this.lowK < 0.97) return; const pw = this.w.indoorLights.power;
+    if (this.prW === undefined || Math.abs(pw - this.prW) > 0.2) { this.prW = pw; P.list.forEach((q) => { q.ask = false; }); }
+    if (!P.queue.length) { const e = g.camera.position, near = P.list.filter((q) => q.at === A.at && !q.ask && Math.hypot(q.p[0] - e.x, (q.p[1] - e.y) * 2, q.p[2] - e.z) < 32), q = near.find((s) => this.lampsAt(A, s.p).every((l) => l.day || !this.shade || this.shade.layer(l) >= 0)); if (q) { q.ask = true; P.refresh((s) => s === q); } }
+    let old = null; const hide = []; P.update(g.renderer, g.scene, g.camera.position, (q) => {
+      old = { n: U.uLmN.value, m: U.uLm.value.map((v) => v.clone()), c: U.uLc.value.map((v) => v.clone()), d: U.uLd.value.map((v) => v.clone()), s: [...U.uLs.value], k: U.uLmK.value.x }; const L = this.lampsAt(A, q.p); U.uLmN.value = L.length; U.uLmK.value.x = A.at ? 0.0008 : 0.0014;
+      L.forEach((e, i) => { U.uLm.value[i].set(e.x, e.y, e.z, e.day ? 30 * this.sky : e.p * (e.dm || e.l.own ? 1 : pw)); U.uLc.value[i].copy(e.c); U.uLd.value[i].set(1, e.d, e.r); U.uLs.value[i] = this.shade ? this.shade.layer(e) : -1; });
+      for (const b of g.bots?.bots || []) if (b.m?.root?.visible) { b.m.root.visible = false; hide.push(b.m.root); } this.prB = this.water.busy; this.water.busy = true; for (const m of this.K.near) { const v = m.userData.vol; if (v) { const s = q.p[0] > v[0] && q.p[1] > v[1] && q.p[2] > v[2] && q.p[0] < v[3] && q.p[1] < v[4] && q.p[2] < v[5]; if (s && !m.visible) { m.visible = true; (this.prV ||= []).push(m); } } }
+    }, () => { for (const o of hide) o.visible = true; for (const m of this.prV || []) m.visible = false; this.prV = null; this.water.busy = this.prB; U.uLmN.value = old.n; U.uLmK.value.x = old.k; old.m.forEach((v, i) => { U.uLm.value[i].copy(v); U.uLc.value[i].copy(old.c[i]); U.uLd.value[i].copy(old.d[i]); U.uLs.value[i] = old.s[i]; }); });
+  }
+  lampsAt(A, p) { return A.L.filter((e) => e.at === A.at && (e.day || e.p > 0)).map((e) => [Math.hypot(e.x - p[0], (e.y - p[1]) * 2.6, e.z - p[2]), e]).sort((a, b) => a[0] - b[0]).slice(0, this.low ? 4 : 8).map((e) => e[1]); }
+
+  /** Shadow pictures of the lamps near the player (dam-lampshade.js): drawn before one gets there, one face a frame. */
+  shadeLamps(A, cam) {
+    const g = this.game, r = g.renderer; if (this.low || !r) { this.shade?.dispose(); this.shade = null; LAMPS.tLs.value = blankShade(); return; }
+    if (!this.shade) { this.shade = new LampShade(28); LAMPS.tLs.value = this.shade.texture; } const S = this.shade;
+    if ((this.shT = (this.shT || 0) - 1) <= 0) { this.shT = 12; const d = (e) => Math.hypot(e.x - cam.x, (e.y - cam.y) * 1.6, e.z - cam.z); this.shWant = A.L.filter((e) => (e.day || e.p > 0) && d(e) < 42).map((e) => [d(e) - (A.near.includes(e) ? 100 : 0), e]).sort((a, b) => a[0] - b[0]).slice(0, 24).map((e) => e[1]); }
+    S.update(r, g.scene, this.shWant, (e) => this.onlyBuilt(e), A.at >= 0 && A.near.some((e) => S.layer(e) < 0 && !e.day) ? 3 : 1);
+  }
+  /** Leaves only what is built in near this lamp in the picture; returns the way back. */
+  onlyBuilt(e) {
+    const w = this.w, sc = this.game.scene, was = []; if (this.occN !== w.objects.children.length) { this.occN = w.objects.children.length; const b = new THREE.Box3(); this.occ = []; w.objects.children.forEach((o) => { const m = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material; if (!m || m.transparent || m.isMeshBasicMaterial || m.isShaderMaterial || o.renderOrder > 0 || o === w.sky || o.userData.noShade) return; o.geometry.boundingBox || o.geometry.computeBoundingBox(); this.occ.push([o, b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).clone()]); }); }
+    const set = (o, v) => { if (o.visible !== v) { was.push([o, o.visible]); o.visible = v; } }, p = _v2.set(e.x, e.y, e.z); for (const o of sc.children) set(o, o === w.objects); for (const o of w.objects.children) set(o, false); for (const [o, b] of this.occ) if (o.parent === w.objects && b.distanceToPoint(p) < 24) set(o, true);
+    const wb = this.water.busy; this.water.busy = true; return () => { this.water.busy = wb; for (let i = was.length - 1; i >= 0; i--) was[i][0].visible = was[i][1]; };
   }
 
   inTower(p) { return (p.z > TOWER_E.z0 && p.z < TOWER_E.z1 && p.y < CREST + 3.6 && ((p.x > TOWER_E.x0 && p.x < TOWER_E.x1) || (p.x > TOWER_W.x0 && p.x < TOWER_W.x1))); }
