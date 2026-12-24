@@ -96,6 +96,7 @@ function toRot(q, out) {
   const s = q.w < 0 ? -1 : 1, w = clamp(q.w * s, -1, 1), a = 2 * Math.acos(w), k = Math.sqrt(Math.max(0, 1 - w * w));
   return k < 1e-6 ? out.set(0, 0, 0) : out.set(q.x, q.y, q.z).multiplyScalar(s * a / k);
 }
+const FEEL = { push: 0.006, freq: 62, die: 16 };
 const lerpH = (A, B, k) => { A.p.lerp(B.p, k); A.q.slerp(B.q, k); return A; };
 
 export class MeleeRig {
@@ -124,6 +125,7 @@ export class MeleeRig {
   /** The swing met something: freeze for a few hundredths, then catch up; hard things throw the blade back. */
   contact(what, heavy) {
     const S = this.set, h = heavy ? 1.35 : 1, hard = what === 'flesh' ? 1 : 1.15;
+    this.hitDir ||= new V3(); this.hitDir.copy(this.cG.vp); const hv = this.hitDir.length(); if (hv > 0.2) this.hitDir.multiplyScalar(1 / hv); else this.hitDir.set(0, 0, -1); this.hitHard = what === 'flesh' ? 0 : 1; this.hitQ = heavy ? 1.35 : 1;
     this.hitT = 0; this.hitStop = (S.stop || 0.035) * h * hard; this.hitBack = what === 'wall' ? 0.05 : what === 'armor' ? 0.028 : 0;
     this.jolt = (heavy ? 1 : 0.55) * (what === 'flesh' ? 0.7 : 1); this.punch = (S.punch || 1) * Math.PI / 180 * (heavy ? 1.3 : 1) * hard;
   }
@@ -179,6 +181,10 @@ export class MeleeRig {
     // ---- guard → run
     this.runK = damp(this.runK, still ? clamp(vm.sprint, 0, 1) : 0, 9, dt);
     if (this.runK > 0.001 && S.run) { const r = smooth(this.runK); const h = at(S.run.w, 0, this.tmp); h.p.y += 0.014; lerpH(G, h, r); lerpH(F, at(S.run.l || idle.l, 0, this.tmp), r); }
+    if (swing && S.coil && s.heavy) {      // the wind-up never stands still: it creeps on, further from where it will land, until it is let go
+      const h = this._hit(s), c = S.coil * smooth(clamp(k / (h * 0.74), 0, 1)) * (1 - smooth(clamp((k - h * 0.74) / (h * 0.16), 0, 1)));
+      if (c > 0.0005) { const T = at(clip.w, h, this.tmp); _q.copy(G.q).multiply(_q2.copy(T.q).invert()); toRot(_q, _v); const a = _v.length(); if (a > 0.05) G.q.premultiply(_q.setFromAxisAngle(_v.multiplyScalar(1 / a), a * c)); G.p.addScaledVector(_v2.copy(G.p).sub(T.p), c); }
+    }
     const tr = clip.trail; this.trail = tr && k >= tr[0] && k <= tr[1] ? 1 : 0;
     // ---- carry over from the clip before
     if (id !== this.id) {
@@ -203,7 +209,8 @@ export class MeleeRig {
     if (this.snapT < 0.4) {                              // the wrist folds back as the weight arrives, then lets go
       this.snapT += dt; const a = (this.hitT >= 0 ? 0.20 : 0.11) * (s.heavy ? 1.2 : 1) * (this.set.weight || 1) * smooth(clamp(this.snapT / 0.035, 0, 1)) * Math.exp(-Math.max(0, this.snapT - 0.035) * 13); G.q.premultiply(_q.setFromAxisAngle(this.snapAx, a));
     }
-    if (this.hitT >= 0 && this.hitT < 0.3) { const j = this.jolt * Math.exp(-this.hitT * 16) * Math.sin(this.hitT * 62); G.p.x += j * 0.004; G.p.y += j * 0.005; G.p.z += j * 0.006; G.q.premultiply(_q.setFromAxisAngle(_v.set(0.6, 0.3, 1).normalize(), j * 0.03)); }
+    if (this.hitT >= 0 && this.hitT < 0.7) this._feel(G);
+    if (this.fold) this._recoil(G, dt);
     // ---- weapon turning in the hand, hands sliding on the haft
     const P = clip.sp ? sample(clip.sp, k, this.sp) : this.sp.fill(0), f = Math.exp(-(swing ? 26 : 14) * dt);
     for (let i = 0; i < 5; i++) { this.spOff[i] *= f; P[i] += this.spOff[i]; }
@@ -225,6 +232,39 @@ export class MeleeRig {
     this._glow(s, id, k, clip);
   }
 
+  /** Which way the edge runs across the picture as it lands (x right, y up; a thrust: next to nothing) — what it flings goes the same way. */
+  stroke(s) {
+    const c = this._clip(s), h = this._hit(s), L = 0.20, a = at(c.w, Math.max(0, h - 0.03), this.tmp); _v.set(0, 0, -L).applyQuaternion(a.q).add(a.p); const x = _v.x, y = _v.y, z = _v.z;
+    const b = at(c.w, h, this.tmp); _v.set(0, 0, -L).applyQuaternion(b.q).add(b.p); const dx = _v.x - x, dy = _v.y - y, n = Math.hypot(dx, dy, _v.z - z) || 1, k = (this.set.feel?.fling ?? 1) / n;
+    return [dx * k, dy * k];
+  }
+
+  /** What the weapon does in the thing it struck (melee-sets.js: feel): it is carried on a little, stands there, comes loose in its own way — and every weight has its own tremble. */
+  _feel(G) {
+    const B = this.set.feel || FEEL, t = this.hitT, h = this.hitStop, q = this.hitQ, soft = this.hitHard ? 0.25 : 1, off = h * (B.stay || 1);
+    const hold = smooth(clamp(t / Math.max(0.018, h * 0.7), 0, 1)) * (1 - smooth(clamp((t - off) / 0.11, 0, 1))), free = smooth(clamp((t - off * 0.85) / 0.05, 0, 1)) * Math.exp(-Math.max(0, t - off * 0.85 - 0.05) * (B.back || 11));
+    G.p.addScaledVector(this.hitDir, (B.push || 0) * hold * q * soft); G.p.y -= (B.sink || 0) * hold * q * soft;
+    if (B.pull) G.p.addScaledVector(_v.set(0, 0, 1).applyQuaternion(G.q), B.pull * free * q);      // drawn out along its own length
+    const lever = (B.lever || 0) * free * q, twist = (B.twist || 0) * (0.35 * hold + free) * q;
+    if (lever || twist) G.q.multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), lever)).multiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), twist));
+    const j = this.jolt * (B.amp ?? 1) * Math.exp(-t * (B.die || 16)) * Math.sin(t * (B.freq || 62)), J = B.dir || [0.4, 0.5, 0.6];
+    G.p.x += j * 0.010 * J[0]; G.p.y += j * 0.010 * J[1]; G.p.z += j * 0.010 * J[2]; G.q.premultiply(_q.setFromAxisAngle(_v.set(0.6, 0.3, 1).normalize(), j * (B.rock ?? 0.03)));
+  }
+
+  /** Butterfly knife: the hand feels the loose handle. The wrist runs against its swing, dips as it comes home, and gives under a knife caught out of the air. */
+  _recoil(G, dt) {
+    const R = this.rc ||= { a: 0, v: 0, y: 0, vy: 0, air: 0 }; if (dt <= 0) return;
+    const caught = R.air > 0.5 && this.airK <= 0.5; R.air = this.airK; if (caught) R.vy -= 0.62;
+    if (this.clk) { R.v += clamp(this.clk, -60, 60) * 0.030; this.clk = 0; }
+    const want = -clamp(this.foV[1] * 0.0042, -0.085, 0.085) * (1 - this.airK), n = 3, d = Math.min(dt, 0.034) / n;
+    for (let i = 0; i < n; i++) { R.v += ((want - R.a) * 900 - 26 * R.v) * d; R.a += R.v * d; R.vy += (-R.y * 420 - 24 * R.vy) * d; R.y += R.vy * d; }
+    G.p.y += R.y;
+    if (Math.abs(R.a) > 1e-4) {      // about the wrist joint, hand and knife together
+      onto(this.grip, G.p, G.q, this.tmp); _v.copy(WRIST).applyQuaternion(this.tmp.q).add(this.tmp.p); _v2.set(1, 0, 0).applyQuaternion(G.q); _q2.setFromAxisAngle(_v2, clamp(R.a, -0.16, 0.16));
+      G.p.sub(_v).applyQuaternion(_q2).add(_v); G.q.premultiply(_q2);
+    }
+  }
+
   /** Hands on the frame G (view space), weapon in the hand. */
   _pose(s, G, F, P, clip, k, offClip) {
     const gun = this.gun, R = this.R, L = this.L, H = this.H, dt = s.dt, W = this.W;
@@ -232,7 +272,8 @@ export class MeleeRig {
       onto(this.grip, G.p, G.q, H);
       if (this.rs) H.p.add(_v.set(0, 0, this.rs).applyQuaternion(G.q));
       R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1);
-      const swinging = s.swing >= 0; R.end(dt, { squeeze: swinging && !rf ? 1 : 0, rate: rf ? 44 : 30 });      // (a hand that lets the knife play does not clench)
+      const swinging = s.swing >= 0; const w0 = this.handQ0 ||= new Q4().copy(H.q), wx = dt > 0 ? toRot(_q.copy(w0).invert().multiply(H.q), _v).x / dt : 0; w0.copy(H.q);
+      R.end(dt, { squeeze: swinging && !rf ? 1 : 0, rate: rf ? 48 : 30, ripple: this.fold ? 0.3 : 1, drag: rf && rf !== 'flipIn' ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
       if (this.mh) { const mk = smooth(this.medK); R.mix(this.mh.R, mk, this.mh.rf, mk).end(0, { squeeze: this.mh.squeeze }); medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
       else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift, free: clip.free ? sample(clip.free, k, _s)[0] : 0 });
       if (this.give.w < 0.99999) {                    // the wrist gives: hand and weapon turn about it
@@ -292,7 +333,7 @@ export class MeleeRig {
     }
   }
   /** Steel on steel: the sound comes from the picture, so it is always on time. */
-  _clack(i, stop, u) { this.vm.sfx?.(i ? (stop && this.fo[0] > 3 ? 'balisong_close' : 'balisong_flip') : stop ? 'balisong_close' : 'balisong_open', { volume: Math.min(0.75, 0.25 + u * 0.012), pitch: 0.96 + Math.random() * 0.08 }); }
+  _clack(i, stop, u) { if (i) this.clk = (stop ? 1 : -1) * u; this.vm.sfx?.(i ? (stop && this.fo[0] > 3 ? 'balisong_close' : 'balisong_flip') : stop ? 'balisong_close' : 'balisong_open', { volume: Math.min(0.75, 0.25 + u * 0.012), pitch: 0.96 + Math.random() * 0.08 }); }
   /** The latch swings from the tail of the loose handle by its own weight. */
   _latch(dt) {
     const L = this.lt, J = this.fold.latch, h = J.parent; h.updateWorldMatrix(true, false); _v.copy(J.position).applyMatrix4(h.matrixWorld);

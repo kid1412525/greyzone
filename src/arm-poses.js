@@ -50,7 +50,7 @@ export const POSES = {
   // ---- guns, right hand: pistol grips lean back (top forward), the web of the hand high on the back strap
   r_rifle: { axis: [0, Math.cos(20 * R), -Math.sin(20 * R)], palm: [1, 0, -0.20], r: 0.016, tilt: 0.54, deep: 0.006, thumbOn: { at: [-0.0155, 0.024, -0.030] }, f: 'hammer' },
   r_pistol: { axis: [0, Math.cos(22 * R), -Math.sin(22 * R)], palm: [1, 0, 0.42], r: 0.015, tilt: 0.50, deep: 0.012, thumbOn: { at: [-0.0150, 0.047, -0.050], w: 0.10 }, f: 'hammer' },
-  r_stock: { axis: [0, 0.35, -1], palm: [0.98, 0.15, 0], r: 0.017, tilt: 0.45, wrist: 0.35, thumbOn: { at: [-0.017, 0.008, -0.022], w: 0.06 }, bend: 1, f: 'wrap' },   // wrist of a sporting stock
+  r_stock: { axis: [0, 0.35, -1], palm: [0.98, 0.15, 0], r: 0.017, tilt: 0.80, wrist: 0.7, thumbOn: { at: [-0.017, 0.008, -0.022], w: 0.06 }, bend: 1, f: 'wrap' },   // wrist of a sporting stock
   r_bolt: { axis: [0.2, 0.1, 1], palm: [0.4, 1, 0.1], r: 0.010, tilt: 0.7, deep: -0.045, f: 'pinch' },
   // ---- guns, left hand
   // the gun rests in the palm: hand right under it and a little to the far side, fingers up the right flank, thumb forward along the left one. The forend runs

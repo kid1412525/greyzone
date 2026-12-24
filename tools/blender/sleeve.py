@@ -120,7 +120,8 @@ CIRC = 0.300
 TURN = 0.0340                     # the cuff is turned back once: this much of the sleeve lies double
 # the fan of folds in the crook of the elbow (u ~ 0, the palm side), placed one by one
 # (u, t of the middle, half length in turns, slant m / turn, bow m / turn^2, depth mm, half width mm)
-FOLDS = ((0.98, 0.262, 0.26, 0.010, 0.25, 4.2, 7.0), (0.94, 0.232, 0.21, -0.060, 0.15, 3.2, 6.5), (0.03, 0.296, 0.23, 0.075, 0.20, 3.2, 7.2), (0.50, 0.270, 0.14, 0.05, 0.0, 1.1, 9.0))
+FOLDS = ((0.60, 0.049, 0.23, 0.052, 0.10, 2.9, 4.6), (0.30, 0.064, 0.19, -0.034, 0.16, 2.3, 4.2), (0.86, 0.083, 0.24, 0.070, -0.08, 2.0, 5.6), (0.47, 0.128, 0.30, 0.135, 0.0, 1.3, 8.5),
+         (0.98, 0.262, 0.26, 0.010, 0.25, 4.2, 7.0), (0.94, 0.232, 0.21, -0.060, 0.15, 3.2, 6.5), (0.03, 0.296, 0.23, 0.075, 0.20, 3.2, 7.2), (0.50, 0.270, 0.14, 0.05, 0.0, 1.1, 9.0))
 
 
 def drag(u, t, turn, seed, f=0.0125):
@@ -134,9 +135,9 @@ def folds(u, t):
     """Relief of the worn cloth (m): slanting pulls bunched behind the cuff, long taut stretches along the forearm, a fan in the elbow."""
     u, t = np.broadcast_arrays(np.asarray(u, float), np.asarray(t, float)); h = np.zeros(u.shape)
     q = np.stack([np.cos(2 * math.pi * u) * 0.045, np.sin(2 * math.pi * u) * 0.045, t], -1).reshape(-1, 3).astype(F); loose = smoothstep(0.38, 0.62, noise3(q, 1 / 0.040, 311)).reshape(u.shape)
-    k1 = smoothstep(TURN - 0.002, TURN + 0.008, t) * smoothstep(0.120, 0.050, t); k2 = 0.25 + 0.75 * loose; k3 = smoothstep(0.170, 0.225, t) * smoothstep(0.36, 0.31, t)
+    k1 = smoothstep(TURN - 0.002, TURN + 0.008, t) * smoothstep(0.120, 0.050, t); k2 = 0.10 + 0.42 * loose * (1 - 0.8 * smoothstep(0.095, 0.130, t) * smoothstep(0.225, 0.185, t)); k3 = smoothstep(0.170, 0.225, t) * smoothstep(0.36, 0.31, t)
     A = drag(u, t, 17.0, 301, 0.0160) - 0.5; B = drag(u, t, 7.0, 302, 0.0240) - 0.5; m = 0.15 + 0.85 * smoothstep(0.35, 0.62, noise3(q, 1 / 0.034, 317)).reshape(u.shape)      # one pull, all the same way round, dying out here and there into the slack of a slower one
-    s = A * m + 0.8 * B * (1 - 0.6 * m); h += s * (0.0056 * k1 + 0.0034 * k2 * smoothstep(TURN, TURN + 0.03, t) + 0.0016 * k3)
+    s = A * m + 0.8 * B * (1 - 0.6 * m); h += s * (0.0034 * k1 + 0.0034 * k2 * smoothstep(TURN, TURN + 0.03, t) + 0.0016 * k3)
     h += 0.0007 * (drag(u, t, 9.0, 303, 0.020) - 0.55) * smoothstep(TURN + 0.001, TURN - 0.008, t)      # the turned cuff is stiffer
     for u0, t0, hl, sl, bow, dp, wd in FOLDS:
         d = ((u - u0 + 0.5) % 1.0) - 0.5; env = smoothstep(1.0, 0.30, np.abs(d) / hl); wob = 0.0016 * np.sin(2 * math.pi * u * 3 + 40 * t)
@@ -241,7 +242,7 @@ def build(S=1024):
 
         def fine(A, L_):
             U_ = A / CIRC; h = 0.000062 * hand.weave_twill(A, L_ * 1.0) + 0.000012 * np.clip(scan('Fabric066', 'disp', A, L_, 0.060), -2.5, 2.5)
-            ga = np.abs((A / 0.0075) % 1 - 0.5) * 0.0075; gl = np.abs((L_ / 0.0075) % 1 - 0.5) * 0.0075; h = h + 0.000020 * np.exp(-(np.minimum(0.00375 - ga, 0.00375 - gl) / 0.00042) ** 2)      # ripstop
+            ga = np.abs((A / 0.0075) % 1 - 0.5) * 0.0075; gl = np.abs((L_ / 0.0075) % 1 - 0.5) * 0.0075; h = h + 0.000011 * np.exp(-(np.minimum(0.00375 - ga, 0.00375 - gl) / 0.00042) ** 2)      # ripstop
             te_ = turn_edge(U_)
             for o_ in (0.0050, 0.0074):
                 e_ = np.abs(L_ - te_ + o_); h = h + stitch(e_, A, 0.0030, 0.00024) * 0.00019 - 0.00020 * np.exp(-(e_ / 0.00066) ** 2)

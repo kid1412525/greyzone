@@ -714,8 +714,8 @@ def label(C):
 
 
 PALETTE = {   # linear albedo: slate blue cloth, darker pads, a palm that leans to olive
-    'cloth': (0.0475, 0.0570, 0.0635), 'cloth2': (0.0575, 0.0680, 0.0745), 'mesh': (0.0360, 0.0455, 0.0525), 'leather': (0.0410, 0.0398, 0.0312), 'leather2': (0.0290, 0.0288, 0.0236),
-    'pad': (0.0225, 0.0265, 0.0295), 'band': (0.0350, 0.0425, 0.0480), 'end': (0.0285, 0.0345, 0.0385), 'tab': (0.0330, 0.0325, 0.0262), 'tag': (0.105, 0.112, 0.104), 'bar': (0.018, 0.021, 0.022),
+    'cloth': (0.0510, 0.0572, 0.0605), 'cloth2': (0.0610, 0.0680, 0.0712), 'mesh': (0.0395, 0.0456, 0.0492), 'leather': (0.0410, 0.0398, 0.0312), 'leather2': (0.0290, 0.0288, 0.0236),
+    'pad': (0.0285, 0.0318, 0.0335), 'band': (0.0350, 0.0425, 0.0480), 'end': (0.0285, 0.0345, 0.0385), 'tab': (0.0330, 0.0325, 0.0262), 'tag': (0.105, 0.112, 0.104), 'bar': (0.018, 0.021, 0.022),
     'lining': (0.0150, 0.0175, 0.0190), 'thread': (0.125, 0.140, 0.145), 'dot': (0.0200, 0.0205, 0.0190), 'dust': (0.130, 0.120, 0.100),
 }
 
@@ -733,8 +733,9 @@ def paint(P, N, zone, C, ao, conv, h):
     w = smoothstep(0.42, 0.78, mid[m] * 0.55 + big[m] * 0.55)[:, None]
     col[m] = c['leather'] * (1 - 0.6 * w) + c['leather2'] * 0.6 * w; col[m] *= ((0.92 + 0.16 * fine[m]) * scan_on('Leather028', 'lum', P, C, 0.080)[m] ** 0.6)[:, None]
     rough[m] = 0.70 - 0.10 * smoothstep(0.0, 0.8, conv[m]) + 0.10 * (fine[m] - 0.5) - 0.05 * w[:, 0]
-    d = dots(P, C) * m; col = col * (1 - 0.8 * d[:, None]) + c['dot'] * (0.8 * d)[:, None]; rough = rough * (1 - d) + 0.54 * d
-    ends = m & (C['own'] < 5) & (C['seg'] == 2); rough[ends] -= 0.08 * smoothstep(0.30, 0.75, mid[ends])      # finger ends polished by use
+    ends = m & (C['own'] < 5) & (C['seg'] == 2)      # the finger ends keep the colour of the leather: rubbed, not dipped in black
+    d = dots(P, C) * m; f = 0.8 - 0.55 * ends - 0.40 * (m & (C['own'] < 5) & (C['seg'] == 1)); col[ends] *= 1.22; col = col * (1 - (f * d)[:, None]) + c['dot'] * (f * d)[:, None]; rough = rough * (1 - d) + 0.60 * d
+    rough[ends] -= 0.03 * smoothstep(0.30, 0.75, mid[ends])      # finger ends polished by use
     m = zone == 2
     col[m] = c['pad'] * (0.82 + 0.30 * fine[m] + 0.24 * (mid[m] - 0.5))[:, None]; rough[m] = 0.72 - 0.14 * smoothstep(0.2, 0.9, conv[m]) + 0.08 * (fine[m] - 0.5)
     m = zone == 3

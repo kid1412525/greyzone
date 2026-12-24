@@ -68,9 +68,9 @@ void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, c
 #ifdef USE_ENVMAP
   around += iblIrradiance;
 #endif
-  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * diffuseColor.rgb * 2.6 * e * e * e * smoothstep(.68, .80, roughnessFactor);      // in step with the cloth's own colour, so it can never go white
   // in the shade the hand still falls into three tones: what faces up is lifted, what faces down is let go (dark cloth and leather only, not the white suit)
   float up = clamp(normal.y * .85 + .25, 0., 1.), dk = 1. - smoothstep(.10, .22, dot(diffuseColor.rgb, vec3(.333)));
+  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * diffuseColor.rgb * mix(.35, 2.6, dk) * e * e * e * smoothstep(.68, .80, roughnessFactor);      // in step with the cloth's own colour, so it can never go white
   reflectedLight.indirectDiffuse *= mix(1., mix(.80, 1.9, up * up), dk);
   // worn leather never flashes white: its shine stays under the light it sends back anyway
   vec3 cap = reflectedLight.directDiffuse * 1.1; reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, cap), dk);
@@ -217,20 +217,23 @@ export class Arm extends THREE.Group {
     }
   }
 
-  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s), loose 0..1 (an empty hand: the fingers open and close a little with the breath) } */
+  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s), loose 0..1 (an empty hand: the fingers open and close a little with the breath),
+   *  ripple 0..1 (the fingers go one after another, the little one last), drag (rad/s, how fast the hand itself turns about the knuckles: free fingers trail behind it) } */
   end(dt, o = {}) {
     const L = this.live; L.t += dt;
     L.trigger = damp(L.trigger, o.trigger || 0, (o.trigger || 0) > L.trigger ? 60 : 18, dt);
     L.squeeze = damp(L.squeeze, o.squeeze || 0, 16, dt);
-    const r = this.fresh ? 1 : 1 - Math.exp(-(o.rate ?? 24) * dt), F = this._out || (this._out = zero());
+    const r0 = o.rate ?? 24, rip = o.ripple || 0, fresh = this.fresh, F = this._out || (this._out = zero());
     this.fresh = false;
-    let i = 0; const lo = L.loose = damp(L.loose || 0, o.loose || 0, 5, dt);
+    let i = 0; const lo = L.loose = damp(L.loose || 0, o.loose || 0, 5, dt), D = L.drag ||= [0, 0, 0, 0, 0];
     for (const d of DIGITS) {
-      const t = this.tgt[d], c = this.cur[d], f = F[d];
+      const t = this.tgt[d], c = this.cur[d], f = F[d], r = fresh ? 1 : 1 - Math.exp(-r0 * (1 - rip * [0, 0, 0.18, 0.34, 0.48][i]) * dt);
+      D[i] = damp(D[i], clamp((o.drag || 0) * 0.013, -0.20, 0.26) * [0, 0, 0.7, 1, 1.25][i], [30, 30, 34, 26, 20][i], dt);
       for (let k = 0; k < c.length; k++) { c[k] += (t[k] - c[k]) * r; f[k] = c[k]; }
       const w = 0.008 * Math.sin(L.t * 0.9 + i * 1.7) + 0.004 * Math.sin(L.t * 2.3 + i * 0.9), s = L.squeeze;      // hands are never perfectly still
       if (d === 'thumb') { f[2] += w * 0.4 + s * 0.03; f[4] += s * 0.05; }
       else { f[1] += w * 0.3 + s * 0.02; f[2] += w + s * 0.05; f[3] += w * 0.5 + s * 0.05; }
+      if (Math.abs(D[i]) > 0.001) { f[1] += D[i] * 0.55; f[2] = Math.max(0, f[2] + D[i]); f[3] = Math.max(0, f[3] + D[i] * 0.5); }
       if (d === 'index') { f[2] += L.trigger * 0.26; f[3] += L.trigger * 0.14; }
       if (lo > 0.01) { const b = lo * (0.055 * Math.sin(L.t * 1.35 - i * 0.42) + 0.030 * Math.sin(L.t * 0.53 + i * 1.9)); if (d === 'thumb') { f[2] += b * 0.5; f[3] += b * 0.6; } else { f[1] += b * 0.8; f[2] += b * 1.3; f[3] += b * 0.7; } }
       i++;

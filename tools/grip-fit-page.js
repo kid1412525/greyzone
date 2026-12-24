@@ -245,6 +245,8 @@ export class Fit {
     for (let i = 0; i < a.length; i++) c += (th ? (this.pad ? [0.5, 0.7, 0.8, 0.8, 0.8][i] : 1.6) : i === 0 ? 7 : 0.5) * (this.stiff || 1) * (a[i] - pref[i]) ** 2;
     if (!th) c += 0.8 * Math.max(0, a[3] - a[2] * 0.95 - 0.1) ** 2 + 1.5 * Math.max(0, a[2] * 0.35 - a[3]) ** 2;      // the end joint follows the middle one
     if (this.bend && !th && !(d === 'index' && (this.trigger || this.thread))) c += this.bend * (4 * Math.max(0, 0.80 - a[2]) ** 2 + 3 * Math.max(0, 0.40 - a[3]) ** 2 + 2 * Math.max(0, 0.40 - a[1]) ** 2 + 3 * Math.max(0, a[2] - 1.45) ** 2);      // a hand that takes hold bends at every joint: fingers laid out straight along a gun carry nothing
+    // a thumb that holds is bent at both of its joints, the end one a little less: never a straight cone
+    if (th && this.bendT) c += this.bendT * (5 * Math.max(0, 0.34 - a[3]) ** 2 + 4 * Math.max(0, 0.24 - a[4]) ** 2 + 2 * Math.max(0, a[4] - a[3] - 0.25) ** 2);
     return detail ? { c, gap, deep } : c;
   }
   digit(d) {
@@ -287,7 +289,7 @@ export class Fit {
     const mid = put('middle'); this.next.index = this.next.ring = mid; put('index'); this.next.pinky = put('ring'); put('pinky');
     this.caps = this.capsules(F); this.pad = null; const on = this.thumbOn;
     if (on) {
-      this.padObj = !!on.at; this.padW = on.w ?? 0.05;
+      this.padObj = !!on.at; this.padW = on.w ?? 0.10;
       if (on.at) this.pad = new V(...on.at).add(this.at); else { const M = digitMats(on.on, F[on.on]), k = on.k ?? 1; this.pad = H.dor[on.on][k].clone(); if (on.along) this.pad.z -= 0; this.pad.applyMatrix4(M[k]); }
     }
     put('thumb'); this.caps = null; this.pad = null;
@@ -295,7 +297,7 @@ export class Fit {
   }
   /** Search small variations of the rule (roll about the bar, depth in the hand, tilt) for the best overall contact. */
   run(rule, { roll = [0], deep = [0], tilt = [0], up = [0], cant = [0], press = rule.press ?? 0.0085, share = rule.share ?? 0.20 } = {}) {
-    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null; this.bend = rule.bend || 0; const C = [];
+    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null; this.bend = rule.bend || 0; this.bendT = rule.bendT ?? 4; const C = [];
     const ax = new V(...rule.axis).normalize();
     for (const r of roll) for (const t of tilt) for (const dp of deep) for (const u of up) for (const cn of cant) {
       const palm = new V(...rule.palm).applyAxisAngle(ax, r), h0 = holdOf({ ...rule, palm: palm.toArray(), tilt: (rule.tilt ?? 0.42) + t, deep: (rule.deep ?? 0) + dp, up: (rule.up ?? 0) + u, cant: (rule.cant ?? 0) + cn }, this.left);
@@ -353,7 +355,7 @@ export function stockWrist(T, trig, near = false) {
 
 /** Index finger off the trigger: laid straight along the frame, over the guard, without going into the gun. */
 export function offTrigger(f, b) {
-  const t = f.trigger, pr = f.prefer; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = 12; f.prefer = { ...pr, index: [0.12, -0.22, 0.10, 0.06] };
+  const t = f.trigger, pr = f.prefer; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = 12; f.prefer = { ...pr, index: [0.12, -0.20, 0.26, 0.17] };
   const r = f.digit('index').a.map((x) => Math.round(x * 1000) / 1000); f.trigger = t; f.prefer = pr; f.stiff = 1; return r;
 }
 
@@ -387,7 +389,7 @@ export function fitAll(lab, only = null, parts = null) {
     if (st) { rule = { ...POSES.r_stock, axis: st.axis, r: st.r }; rc = st.at; }
     const strain = (side, off = null) => (h) => { vm.hold[side] = { p: off ? h.p.clone().sub(off) : h.p, q: h.q, f: FINGERS.hammer }; const A = vm[side === 'r' ? 'armR' : 'armL']; A.swivel = null; step({}, 1); return A.strain; };
     const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS[st ? 'wrap' : 'hammer'], trigger: trig, at: rc });
-    const RH = !parts || parts.includes('r') || pistol, br = !RH ? null : f.run(rule, st ? { roll: [-0.35, 0, 0.35], deep: [-0.012, 0, 0.012], tilt: [-0.18, 0, 0.18], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
+    const RH = !parts || parts.includes('r') || pistol, br = !RH ? null : f.run(rule, st ? { roll: [-0.2, 0.05, 0.3], deep: [-0.020, -0.008, 0.004], tilt: [-0.25, 0, 0.2], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
     if (RH) { OUT['r:' + v] = pack(br); if (!pistol) OUT['r:' + v].i = offTrigger(f, br); log('r:' + v, br); }
     // ---- left hand (pistols: round the right one)
     if (parts && !parts.includes('l')) { /* only the right hand */ } else {
@@ -433,7 +435,7 @@ export function fitAll(lab, only = null, parts = null) {
   for (const [name, pose] of BLADES) {
     if (!want(name)) continue;
     const id = Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name && ITEMS[i].dmg == null) || Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name); if (!id) continue;
-    give(id, {}, {}, 2); const gg = vm.gun.group, S = MM.motionSet(name), rule = { ...POSES[pose], ...(S.gripRule || {}) }, ring = pose === 'r_ring', at = vec(0, 0, ring ? 0.029 : 0);
+    give(id, {}, {}, 2); const gg = vm.gun.group, S = MM.motionSet(name), rule = { bend: 0.6, bendT: 6, ...POSES[pose], ...(S.gripRule || {}) }, ring = pose === 'r_ring', at = vec(0, 0, ring ? 0.029 : 0);
     const f = new Fit({ grid: gridOf(gg, gg, at, 0.095), left: false, prefer: FINGERS.hammer, at, thread: ring ? vec(0, -0.004, 0.055) : null });
     const b = f.run(rule, { roll: ring ? [0, 0.2] : [-0.1, 0.15], deep: ring ? [-0.026, -0.020, -0.014, -0.008] : [-0.008, -0.002], tilt: [-0.12, 0], cant: [0, 0.14] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
     for (const [n, o] of Object.entries(S.off || {})) if (o.pose) {
