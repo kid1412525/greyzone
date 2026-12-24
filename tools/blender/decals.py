@@ -533,6 +533,34 @@ def rm_frame(im, d):
     for i, t in enumerate(('第七物流区画 殿', '貴区画は災害時の物資輸送において', '多大なる貢献をされました', 'よってここに深く感謝の意を表します')): text(d, (450, 240 + i * 68), t, font('min', 40), (40, 36, 32, 255))
     text(d, (770, 560), '灰域復興協会', font('min', 36), (40, 36, 32, 255), 'rm'); d.rectangle([790, 520, 850, 584], outline=(170, 30, 26, 230), width=6)
 
+# ---- the research station (props_lab.py)
+def _vend(im, d, bg, brand, sub, seed):
+    R = random.Random(seed); d.rectangle([0, 0, 699, 1399], fill=bg + (255,)); d.rectangle([36, 36, 663, 850], fill=(206, 210, 204, 255)); C = [(150, 34, 30), (30, 70, 120), (214, 208, 190), (52, 104, 62), (190, 140, 40), (60, 44, 34)]
+    for r in range(3):
+        d.rectangle([36, 296 + r * 272, 663, 312 + r * 272], fill=(150, 154, 150, 255))
+        for c in range(8):
+            x, y, a = 54 + c * 76, 84 + r * 272, C[R.randrange(6)]
+            if R.random() > 0.14: d.rounded_rectangle([x, y, x + 56, y + 200], 12, fill=a + (255,)); d.rectangle([x, y + 66, x + 56, y + 128], fill=C[R.randrange(6)] + (255,)); d.rectangle([x + 8, y - 6, x + 48, y + 6], fill=(190, 192, 190, 255))
+            sold = R.random() < 0.6; d.rounded_rectangle([x, y + 236, x + 56, y + 260], 5, fill=(170, 40, 30, 255) if sold else (44, 48, 48, 255)); text(d, (x + 28, y + 222), '130', font('dina', 20), (30, 30, 30, 255))
+    text(d, (350, 960), brand, font('jp', 120), (236, 232, 220, 255)); text(d, (350, 1056), sub, font('dina', 52), (236, 232, 220, 255)); erode(im, seed, 0.05)
+@reg(700, 1400)
+def lb_vend_a(im, d): _vend(im, d, (128, 30, 26), '白峰珈琲', 'SHIRAMINE COFFEE', 401)
+@reg(700, 1400)
+def lb_vend_b(im, d): _vend(im, d, (36, 70, 104), '北水', 'KITAMIZU  SOFT DRINKS', 402)
+@reg(700, 300)
+def lb_gen(im, d): d.rectangle([0, 0, 699, 299], fill=(224, 222, 208, 255)); d.rectangle([10, 10, 689, 289], outline=(30, 32, 30, 255), width=6); text(d, (350, 82), '非常用発電機', font('jp', 92), (30, 32, 30, 255)); text(d, (350, 176), '500 kVA   6.6 kV   50 Hz', font('dina', 52), (30, 32, 30, 255)); text(d, (350, 244), '軽油  月例運転 毎月十五日', font('jp6', 40), (150, 30, 24, 255)); erode(im, 403, 0.05)
+@reg(500, 260)
+def lb_hood(im, d): d.rectangle([0, 0, 499, 259], fill=(228, 230, 224, 255)); text(d, (250, 60), '局所排気装置', font('jp', 62), (24, 90, 70, 255)); text(d, (250, 134), '前面扉は作業時 20cm 以下', font('jp6', 34), (40, 40, 40, 255)); text(d, (250, 200), '排気停止中 使用禁止', font('jp', 42), (170, 30, 24, 255))
+@reg(500, 220)
+def lb_spec(im, d): d.rectangle([0, 0, 499, 219], fill=(232, 230, 214, 255)); text(d, (250, 58), '検体 K-07', font('jp', 72), (30, 34, 34, 255)); text(d, (250, 130), 'KEEP BELOW  4\u00b0C', font('dina', 46), (30, 34, 34, 255)); text(d, (250, 184), '開封厳禁', font('jp', 40), (170, 30, 24, 255))
+@reg(900, 420)
+def lb_radio(im, d):
+    d.rectangle([0, 0, 899, 419], fill=(28, 34, 32, 255)); R = random.Random(404)
+    for i in range(3): d.ellipse([40 + i * 170, 40, 180 + i * 170, 180], fill=(214, 208, 184, 255)); [d.line([(110 + i * 170 + 62 * math.cos(a), 118 - 62 * math.sin(a)), (110 + i * 170 + 50 * math.cos(a), 118 - 50 * math.sin(a))], fill=(30, 30, 30, 255), width=3) for a in [0.5 + k * 0.27 for k in range(9)]]; d.line([(110 + i * 170, 128), (110 + i * 170 - 30 + i * 22, 72)], fill=(160, 30, 24, 255), width=4); text(d, (110 + i * 170, 154), ('出力', '反射', '電圧')[i], font('jp6', 22), (30, 30, 30, 255))
+    d.rectangle([560, 40, 860, 180], fill=(16, 20, 18, 255), outline=(120, 124, 116, 255), width=4); [text(d, (580 + i * 33, 110), str(130 + i * 2), font('dina', 22), (190, 170, 110, 255)) for i in range(8)]; d.line([(690, 56), (690, 164)], fill=(200, 50, 40, 255), width=3)
+    for i in range(12): text(d, (60 + i * 71, 236), ('受信', '送信', '音量', '同調', '帯域', '利得')[i % 6], font('jp6', 22), (190, 190, 176, 255))
+    for i in range(9): d.rectangle([40 + i * 94, 340, 118 + i * 94, 400], fill=(206, 202, 184, 255)); text(d, (79 + i * 94, 370), ('正門', '本部', '塔一', '塔二', '塔三', '塔四', '検疫', '屋上', '地下')[i], font('jp', 28), (30, 30, 30, 255))
+
 
 if __name__ == '__main__':
     if not sys.argv[1:] or 'jacket' in sys.argv: [f(k, *a) for k in 'ch' for f, a in ((_jacket, ()), (_jacket, (True,)), (_tubes, ()))]

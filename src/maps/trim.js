@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { interior } from './interior.js';   // what a room looks like inside
 
 const CFG = {
-  outskirts: { inside: true }, harbor: { inside: true }, facility: { inside: false }, metro: { inside: false },
+  outskirts: { inside: true }, harbor: { inside: true }, facility: { inside: true }, metro: { inside: false },
 };
 const SASH = ['#8d908e', '#3a342e', '#b9b8b0', '#6d7476'];
 const DOOR = ['#71807a', '#7f8386', '#8a7663', '#6f7d8a'];
@@ -80,14 +80,14 @@ export function addTrims(w) {
 
   // ---------------------------------------------------------------- wall faces
   for (const W of w.walls) {
-    const L = W.a1 - W.a0; if (L < 0.8 || W.h < 1.8 || !['concrete', 'concreteDark', 'brick', 'metal', 'container', 'paint'].includes(W.mat)) continue;
+    const L = W.a1 - W.a0; if (L < 0.8 || W.h < 1.8 || !['concrete', 'concreteDark', 'brick', 'metal', 'container', 'paint', 'wallp'].includes(W.mat)) continue;
     const T = W.t / 2, F = [];
     for (const out of [-1, 1]) {
       const c = W.fixed + out * (T + 0.3), X = W.axis === 'x', ins = rooms.filter((r) => !r.shell && c > (X ? r.z0 : r.x0) && c < (X ? r.z1 : r.x1) && Math.min(W.a1, X ? r.x1 : r.z1) - Math.max(W.a0, X ? r.x0 : r.z0) > 0.4 && W.y0 + 0.6 > r.y0 - 0.1 && W.y0 + 0.6 < r.y0 + r.h); let open = 0;
       if (!ins.length) for (const k of [0.15, 0.5, 0.85]) { const [x, z] = at(W, out, W.a0 + L * k, T + 0.45); if (!phys.raycast(x, W.y0 + 0.6, z, 0, 1, 0, 40)) open++; }
       F.push({ out, ins, open });
     }
-    for (const [i, f] of F.entries()) { if (f.ins.length && cfg.inside) for (const r of f.ins) I.inside(W, f.out, r); else if (!f.ins.length && f.open >= 2 && W.mat !== 'container' && W.mat !== 'paint') outside(W, f.out, !!F[1 - i].ins.length); if (!f.ins.length && f.open >= 2 && F[1 - i].ins.length) weather(W, f.out); }
+    for (const [i, f] of F.entries()) { if (f.ins.length && cfg.inside) for (const r of f.ins) I.inside(W, f.out, r); else if (!f.ins.length && f.open >= 2 && W.mat !== 'container' && W.mat !== 'paint' && W.mat !== 'wallp') outside(W, f.out, !!F[1 - i].ins.length); if (!f.ins.length && f.open >= 2 && F[1 - i].ins.length) weather(W, f.out); }
   }
   w.furnish = () => I.finish();                                          // after the cover pass and the story props: wall pieces keep clear of them (world.js)
   /** Rectangles of the wall that are really there: fn(a0, a1, y0, y1). */

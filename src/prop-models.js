@@ -21,7 +21,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { touchMode } from './touch-mode.js';
 import { lightVolumeShader } from './light-volume.js';
 
-export const PACKS = ['loot', 'yard', 'goods', 'cars', 'trucks', 'plants', 'rail', 'indoor', 'site', 'dress', 'rooms', 'loot_sp'];
+export const PACKS = ['loot', 'yard', 'goods', 'cars', 'trucks', 'plants', 'rail', 'indoor', 'site', 'dress', 'rooms', 'lab', 'loot_sp'];
 const LODS = [[/^(fir|snag|pine|tree)/, 22, 58], [/^bush/, 15, 40], [/^hesco/, 7, 20], [/^container/, 15, 52]];   // metres at which levels 1 / 2 take over (others: by size)
 const ROOT = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/props/';
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _v4 = new THREE.Vector4();
@@ -71,7 +71,7 @@ export const propNoise = () => (PROP_UNIFORMS.uPropNoise.value ||= noiseTexture(
 const COARSE = { rail: 0.45, yard: 0.75, trucks: 0.7, goods: 0.7, cars: 0.45, site: 0.35, loot: 0.12, loot_sp: 0.12, indoor: 0.10, dress: 0.10 };
 /** How much of the soft edge between paint and rust is broken up into crisp chips and scabs (steel things; the bake is too coarse for them). */
 /** Eleven years on: [how much of the colour is left, how much ash lies on top] (maps with world.ash). What can be searched stays clean and coloured: it reads against the rest. */
-const AGE = { loot: [1, 0.30], loot_sp: [1, 0], plants: [0.95, 0.10], goods: [0.62, 1], dress: [0.66, 0.9], rooms: [0.85, 0.8], indoor: [0.68, 1], cars: [0.80, 1], trucks: [0.82, 1], rail: [0.9, 1], yard: [0.80, 1], site: [0.80, 1] };
+const AGE = { loot: [1, 0.30], loot_sp: [1, 0], plants: [0.95, 0.10], goods: [0.62, 1], dress: [0.66, 0.9], rooms: [0.85, 0.8], lab: [0.88, 0.7], indoor: [0.68, 1], cars: [0.80, 1], trucks: [0.82, 1], rail: [0.9, 1], yard: [0.80, 1], site: [0.80, 1] };
 const SCAB = { rail: 1, yard: 0.9, trucks: 0.7, cars: 0.5, site: 0.5, goods: 0.3 };
 export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0, age = [1, 1] } = {}) {   // sway = plants: wind, tint everywhere, soft two-sided normals
   propNoise(); PROP_UNIFORMS.uPropDetail.value ||= detailTexture();
@@ -143,7 +143,7 @@ export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0, a
           pWet = uPropWet * ( 1.0 - pSnow ); diffuseColor.rgb *= 1.0 - 0.34 * pWet;
           float g_; vec2 k_ = ashAt( vPropP, normalize( vPropN ).y, g_ ) * uPropAge.y * ( 1.0 - pSnow );
           if ( uAshA.w > 0.0 ) diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ) ), diffuseColor.rgb, uPropAge.x );                      // sun and dust took the colour out
-          if ( k_.x + k_.y > 0.0 ) { vec3 c_ = uAshC * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.45 * uPropWet ); diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.72 ), c_, k_.x ); pSnow = max( pSnow, max( k_.x, k_.y * 0.6 ) ); } }`)
+          if ( k_.x + k_.y > 0.0 ) { vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.45 * uPropWet ); diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.72 ), c_, k_.x ); pSnow = max( pSnow, max( k_.x, k_.y * 0.6 ) ); } }`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp( mix( roughnessFactor, 0.90, pRust * 0.8 ) + pDk * ( 0.5 - pDt.r ) * 0.22, 0.05, 1.0 ); roughnessFactor = mix( roughnessFactor, 0.94, pSnow ); roughnessFactor *= 1.0 - 0.45 * pWet;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= ( 1.0 - pSnow ) * ( 1.0 - pRust );')

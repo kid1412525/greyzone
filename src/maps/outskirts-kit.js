@@ -25,10 +25,8 @@ export const D = (at, w = 1.4, h = 2.3) => ({ at, w, y0: 0, y1: h });
 export const WIN = (at, w = 1.8, y0 = 1.0, y1 = 2.3) => ({ at, w, y0, y1 });
 
 // ------------------------------------------------------------ materials (stored on world.M, shared across rebuilds)
-function mats(w) {
-  const M = w.M;
-  if (M.ofence) return M;
-  // chain link: 56 mm mesh, 8 x 8 diamonds per 0.45 m tile
+// chain link: 56 mm mesh, 8 x 8 diamonds per 0.45 m tile (boxes with uvs 0.5)
+export function chainMat() {
   const chain = canvasTexture(512, (c, W, H) => {
     c.clearRect(0, 0, W, H); const st = W / 8;
     for (const [lw, col] of [[6.5, 'rgb(62,66,64)'], [3.2, 'rgb(142,149,146)'], [1.2, 'rgb(186,192,188)']]) {
@@ -40,6 +38,11 @@ function mats(w) {
     c.globalCompositeOperation = 'source-over';
   }, { repeat: 1 });
   chain.repeat.set(2 / 0.45, 2 / 0.45); chain.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map: chain, transparent: true, alphaTest: 0.03, depthWrite: false, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });   // blended, so distant mesh thins out instead of vanishing or flickering
+}
+function mats(w) {
+  const M = w.M;
+  if (M.ofence) return M;
   const gravel = canvasTexture(256, (c, W, H) => {
     c.fillStyle = '#c4c2bb'; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 3200; i++) { const v = 105 + Math.random() * 140; c.fillStyle = `rgba(${v},${v - 2},${v - 8},${0.25 + Math.random() * 0.45})`; c.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1 + Math.random() * 3); }
@@ -96,7 +99,7 @@ function mats(w) {
   }, { repeat: 1 });
   grime.wrapS = grime.wrapT = THREE.ClampToEdgeWrapping;
 
-  M.ofence = new THREE.MeshStandardMaterial({ map: chain, transparent: true, alphaTest: 0.03, depthWrite: false, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });   // blended, so distant mesh thins out instead of vanishing or flickering
+  M.ofence = chainMat();
   M.ogravel = new THREE.MeshStandardMaterial({ vertexColors: true, map: gravel, roughness: 1 });
   registerSurface(M.ogravel, 'gravel', { uvm: 4 }); weatherSurface(M.ogravel, 'ground');
   M.ometal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.45 });

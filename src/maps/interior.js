@@ -39,6 +39,16 @@ export const STYLES = {
   garage_a: { wall: ['wbrick', '#cfcabb'], floor: ['slab'], soffit: ['paint', '#9b9a90'], lamp: 'batten', hang: ['brooms', 'hose', 'dboard', 'calendar', 'poster_a'] }, garage_b: { wall: ['raw'], floor: ['slab'], lamp: 'cage', hang: ['wallshelf', 'keybox', 'cartonflat', 'dboard'], run: ['pipes', 3.0] },
   garage_c: { wall: ['dado', '#7f8a70', '#bdb8a6', '#4c5442'], floor: ['slab'], lamp: 'batten', hang: ['hooks', 'brooms', 'dboard', 'poster_d', 'clock'] }, garage_d: { wall: ['lime', '#b9c0bd'], floor: ['slab'], soffit: ['paint', '#a3a8a4'], lamp: 'cage', hang: ['hose', 'wallshelf', 'calendar', 'dboard'] },
   pumphouse: { wall: ['tile', '#9fb3a8', '#c4c6b6', '#3d5347'], floor: ['floor'], soffit: ['paint', '#9aa198'], lamp: 'cage', hang: ['dboard', 'hose', 'boots', 'poster_d'], run: ['pipes', 2.55] },
+  // research station: washable walls, institutional colours, bare plant rooms
+  ward: { wall: ['dado', '#7f9a90', '#cfd0c6', '#3e5650'], floor: ['vinyl', '#93998c'], ceil: 1, lamp: 'panel', hang: ['hydrant', 'poster_d', 'board', 'cartonflat', 'clock', 'poster_c', 'brooms', 'flyer', 'poster_a'] },
+  guard: { wall: ['dado', '#6d7c8a', '#c9c9bf', '#38434e'], floor: ['vinyl', '#858880'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['keybox', 'mapboard', 'wboard', 'hooks', 'clock', 'dboard', 'bookshelf*2', 'boots', 'calendar', 'poster_c'] },
+  foyer: { wall: ['board', '#7d6244', '#cfc8b6'], floor: ['vinylcheck', '#a19f94'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'board', 'clock', 'poster_c', 'hydrant', 'cooler', 'deadplant', 'flyer', 'flyer'] },
+  canteen: { wall: ['tile', '#cdcfc4', '#d2c7a8', '#8a5a34'], floor: ['vinylcheck', '#a89f88'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['kitchen', 'cooler', 'board', 'clock', 'poster_a', 'calendar', 'brooms', 'poster_e', 'cartonflat', 'flyer'] },
+  lab: { wall: ['tile', '#c6d0cc', '#d3d5cc', '#4b6f6a'], floor: ['vinyl', '#9da39b'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'wallshelf*2', 'poster_d', 'clock', 'hooks', 'bookshelf*2', 'hydrant', 'wallshelf*2', 'board', 'dboard', 'calendar'] },
+  clinic: { wall: ['tile', '#bccfc6', '#d6d5c8', '#54786a'], floor: ['vinyl', '#a3a899'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['wallshelf*2', 'poster_d', 'clock', 'board', 'hooks', 'poster_c', 'calendar', 'cartonflat', 'bookshelf'] },
+  stock: { wall: ['raw'], floor: ['slab'], lamp: 'cage', hang: ['dboard', 'cartonflat', 'brooms', 'wallshelf', 'hooks', 'cartonflat', 'poster_a'], run: ['pipes', 3.2] },
+  bunk: { wall: ['lime', '#8b957c'], floor: ['vinyl', '#8c8673'], ceil: 1, lamp: 'batten', blind: 'curtain', hang: ['hooks', 'boots', 'wallshelf', 'poster_e', 'clock', 'calendar', 'hooks', 'poster_a', 'flyer'] },
+  carpark: { wall: ['raw'], lamp: 'strip', hang: ['hydrant', 'dboard', 'hose', 'poster_d'], run: ['pipes', 3.25], duct: 3.0 }, plant: { wall: ['lime', '#8d958c'], lamp: 'cage', hang: ['dboard', 'hose', 'poster_d', 'boots', 'dboard', 'keybox', 'hydrant'], run: ['pipes', 3.0], duct: 2.9 }, cellar: { wall: ['raw'], lamp: 'cage', hang: ['dboard', 'cartonflat', 'brooms', 'hydrant'], run: ['cabletray', 3.2] },
   // guard posts, army, technical
   booth: { wall: ['dado', '#5a7288', '#cdccc2', '#2f3f4e'], floor: ['vinyl', '#80827c'], ceil: 1, lamp: 'batten', hang: ['wallshelf', 'poster_c', 'mapboard', 'calendar', 'keybox'] },
   bunker: { wall: ['lime', '#7c8468'], floor: ['slab'], soffit: ['paint', '#8c8d7c'], lamp: 'cage', hang: ['mapboard', 'wboard', 'dboard', 'clock'], run: ['cabletray', 2.34] },
@@ -100,7 +110,7 @@ export function interior(w, rooms, T) {
       for (let a = a0 + 0.1; a < a1; a += 4.2) if (!W.ops.some((q) => a > q.a - 0.2 && a < q.b + 0.2)) on(W, out, a, a + 0.12, W.y0, W.y0 + W.h, T2, T2 + 0.10, 'paint', g);
       return;
     }
-    if (W.mat === 'paint' && !S) return;
+    if ((W.mat === 'paint' || W.mat === 'wallp') && !S) return;
     const F = S?.wall || (S ? null : ['dado', ...DADO[Math.floor(w.hash(r.x0 * 1.7 + r.y0 * 9.1, r.z0) * DADO.length)]]); if (!F) return;
     const [kind, c0, c1, c2] = F, u = { uvs: 0.33 }, Y = W.y0, rail = { dado: 1.12, board: 1.18, tile: 1.5, lime: 1.55 }[kind] ?? 0;
     pieces(W, a0, a1, (p, q, ya, yb) => {

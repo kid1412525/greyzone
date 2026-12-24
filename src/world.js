@@ -281,7 +281,7 @@ export class World {
       if (r.tent || px < r.x0 || px > r.x1 || pz < r.z0 || pz > r.z1 || (up ? Math.abs(y - r.y0 - (r.base || 0)) > 0.16 : y < r.y0 || y > r.y0 + r.h)) continue;
       const q = this.props.on ? styleOf(r) : null; if (!R || (q && !S) || (!!q === !!S && (r.x1 - r.x0) * (r.z1 - r.z0) < (R.x1 - R.x0) * (R.z1 - R.z0))) { R = r; S = q; }
     }
-    if (R && up) return S?.floor?.[0] === 'board' ? 'wood' : 'concrete';
+    if (R && up) return S?.floor?.[0] === 'board' ? 'wood' : S?.floor?.[0] === 'carpet' ? 'dirt' : 'concrete';   // (carpet: a dark hole and a dull step, no chips)
     if (R) return ny > -0.3 && S?.wall ? (S.wall[0] === 'board' && y < R.y0 + 1.22 ? 'wood' : S.wall[0] === 'wbrick' ? 'brick' : S.wall[0] === 'raw' ? null : 'concrete') : null;
     if (up) for (const s of this.slabs || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && y < s[4] + 0.05 && y > s[4] - 0.25) return s[5];
     return null;

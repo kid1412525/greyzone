@@ -10,6 +10,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { canvasTexture, glowTexture } from '../utils.js';
+import { driftMesh } from './facility-dress.js';
 import { mulberry32 } from '../noise.js';
 
 const FONT_JP = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif';
@@ -48,6 +49,7 @@ export function makeDress(w, M) {
     rnd: R,
     /** Cylinder with its base centre at (x,y,z), extending `len` along axis ('y' up, 'x' east, 'z' south). */
     cyl(x, y, z, r, len, color = '#7a7f80', axis = 'y', seg = 10) {
+      if (w._ghost) return;   // a Blender model stands in (World.look)
       let g = unit.get(seg);
       if (!g) { g = new THREE.CylinderGeometry(1, 1, 1, seg).toNonIndexed(); g.translate(0, 0.5, 0); unit.set(seg, g); }
       e.set(axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? -Math.PI / 2 : 0);
@@ -91,7 +93,7 @@ export function makeDress(w, M) {
         g.setAttribute('color', new THREE.Float32BufferAttribute(cyls.c, 3));
         const mesh = new THREE.Mesh(g, S.cylMat); mesh.castShadow = mesh.receiveShadow = true; w.objects.add(mesh);
       }
-      if (drifts.length) {
+      if (drifts.length && w.props.on) w.objects.add(driftMesh(w, drifts, M.snowI.map)); else if (drifts.length) {
         const g = new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
         const im = new THREE.InstancedMesh(g, M.snowI, drifts.length);
         drifts.forEach(([x, y, z, sx, h, sz, rot], i) => { q.setFromEuler(e.set(0, rot, 0)); m4.compose(v.set(x, y - 0.02, z), q, s.set(sx, h, sz)); im.setMatrixAt(i, m4); });
