@@ -366,9 +366,9 @@ export { POSES, FINGERS };
 
 // ------------------------------------------------------------------ every gun, grip mod and blade
 // trigger blades the scan cannot see (thin, or hidden in the guard's inlet): y, z of the front face, from tools/blender/guns*.py
-const TRIG = { pistol_deagle: [0.0125, -0.0315], revolver_bhawk: [-0.006, 0.0012], rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
+const TRIG = { pistol_deagle: [0.0125, -0.0315], revolver_bhawk: [-0.006, 0.0012], dmr: [0.001, -0.046], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
 const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb']);      // no pistol grip: held by the wrist of the stock
-const AT = { smg_vector: [0, 0.020, -0.002], smg_mpx: [0, 0.008, 0], sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
+const AT = { smg_vector: [0, 0.020, -0.002], smg_mpx: [0, 0.008, 0], sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], rifle_hk416: [0, -0.012, 0.004], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
@@ -407,15 +407,14 @@ export function fitAll(lab, only = null, parts = null) {
   }
   /** The support hand on a magazine, in the magazine's own group. */
   function magazine(key, G, pistol) {
-      const bb = vm.hold.magBox, cc = bb.getCenter(vec(0, 0, 0)), sz = bb.getSize(vec(0, 0, 0));
-      const at = G.topMag ? vec(cc.x, bb.max.y - 0.018, cc.z + sz.z * 0.22) : vec(cc.x, pistol ? bb.min.y + 0.030 : Math.min(cc.y, bb.min.y + 0.075), cc.z);
-      const bm = new Fit({ grid: gridOf(G.mag, G.mag, at), left: true, prefer: FINGERS[POSES[G.topMag ? 'l_mag_top' : 'l_mag'].f], at }).run(POSES[G.topMag ? 'l_mag_top' : 'l_mag'], { roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
+      const { pose, at } = GH.magRest(vm.hold.magBox, G.topMag, pistol, G.magMod), drum = pose === 'l_drum';
+      const bm = new Fit({ grid: gridOf(G.mag, G.mag, at), left: true, prefer: FINGERS[POSES[pose].f], at }).run(POSES[pose], drum ? { roll: [-0.2, 0, 0.2], deep: [-0.024, -0.012, 0, 0.012], tilt: [-0.16, 0, 0.16], cant: [0, 0.14] } : { roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
       OUT['m:' + key] = pack(bm); log('m:' + key, bm);
   }
   // ---- magazines of their own shape
   for (const [mid, m] of Object.entries(ITEMS)) {
-    if (m.type !== 'mod' || m.slot !== 'mag' || !m.mesh || !m.only || (parts && !parts.includes('m')) || seen.has(m.mesh) || (only && !only.test(m.mesh))) continue;
-    seen.add(m.mesh); give(m.only[0], { mag: mid }, {}, 2); if (vm.gun.mag.children.length) magazine(m.mesh, vm.gun, false);
+    if (m.type !== 'mod' || m.slot !== 'mag' || !m.mesh || !(m.only || m.model === 'drum') || (parts && !parts.includes('m')) || seen.has(m.mesh) || (only && !only.test(m.mesh))) continue;
+    seen.add(m.mesh); give(m.only ? m.only[0] : Object.keys(m.magTo || { w_kr556: 1 })[0], { mag: mid }, {}, 2); if (vm.gun.mag.children.length) magazine(m.mesh, vm.gun, false);
   }
   // ---- grip mods, on a reference gun: from the pistol-grip mount / the foregrip's own centre
   for (const [mid, m] of Object.entries(ITEMS)) {

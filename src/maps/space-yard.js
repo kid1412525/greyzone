@@ -11,7 +11,6 @@ import { mulberry32 } from '../noise.js';
 import { PADS, MINE, HILL, B1Y, groundH, BERMS } from './space-terrain.js';
 import { stairs, railing, railRun } from './space-base.js';
 import { tank, pipe, hvac, mast, bags } from './space-shell.js';
-import { oreCart } from './space-props.js';
 import { lander, landerBody } from './space-lander.js';
 import { WRECK, wreck } from './space-wreck.js';
 import { landingPad, fuelPost, mast2 } from './space-pads.js';
@@ -59,8 +58,9 @@ export function console3(w, K, x, y, z, yaw, ids = [0, 1, 2], o = {}) {
     for (const s of [-1, 1]) K.box('paint', s * W / 2 - 0.03, 0, -0.44, s * W / 2 + 0.03, 1.46, 0.45, { col: '#6d7479', bev: 0.012 }); }); solid(w, x, y, z, yaw, W, 1.42, 0.86); }
 
 // ------------------------------------------------------------ solar farm
+const SUN_YAW = Math.atan2(0.60, -0.67);   // (sin, cos): the panels face the sun of the day
 function solarFarm(w, K) {
-  const g = mulberry32(5); for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const x = -107 + c * 8.4 + (r % 2) * 1.6, z = 64 + r * 11.2; if (g() < 0.10) continue; const y = gy(x, z), dead = g() < 0.14, L = 6.4, H = 3.1, tilt = dead ? 0.15 + g() * 0.2 : 0.86, yaw = PI + 0.62 + (dead ? (g() - 0.5) * 0.9 : 0);
+  const g = mulberry32(5); for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const x = -107 + c * 8.4 + (r % 2) * 1.6, z = 64 + r * 11.2; if (g() < 0.10) continue; const y = gy(x, z), dead = g() < 0.12, L = 6.4, H = 3.1, tilt = dead ? 0.15 + g() * 0.2 : 0.86, yaw = SUN_YAW + (dead ? (g() - 0.5) * 0.9 : 0);
     K.cyl('paint', x, y - 0.3, z, 0.16, 2.35, { col: GR, seg: 14 }); K.box('printed', x - 0.7, y - 0.3, z - 0.7, x + 0.7, y + 0.28, z + 0.7, { col: '#e6e4de', bev: 0.05 }); K.box('paint', x - 0.35, y + 0.28, z + 0.32, x + 0.35, y + 0.95, z + 0.62, { col: '#aeb4b8', bev: 0.03 }); w.B(x - 0.7, y - 0.3, z - 0.7, x + 0.7, y + 0.3, z + 0.7, 'concrete', HID); w.B(x - 0.17, y, z - 0.17, x + 0.17, y + 2.1, z + 0.17, 'metal', HID);
     K.at(x, y + 2.05, z, yaw, () => { for (let k = 0; k < 4; k++) { const a = -L / 2 + k * L / 4 + 0.03, b = a + L / 4 - 0.06; K.face('solar', [a, -H / 2, 0.05], [b - a, 0, 0], [0, H, 0], { step: 4, col: dead && k === 2 ? '#777777' : '#ffffff' }); K.quad('paint', [b, -H / 2, 0.01], [a, -H / 2, 0.01], [a, H / 2, 0.01], [b, H / 2, 0.01], '#b8bcbf'); for (const [p, q] of [[[a, -H / 2, 0.03], [b, -H / 2, 0.03]], [[a, H / 2, 0.03], [b, H / 2, 0.03]], [[a, -H / 2, 0.03], [a, H / 2, 0.03]], [[b, -H / 2, 0.03], [b, H / 2, 0.03]]]) K.bar('paint', p, q, 0.06, '#c9cdd0'); } K.bar('paint', [-L / 2, 0, -0.1], [L / 2, 0, -0.1], 0.14, GR); for (const s of [-1.9, 1.9]) K.bar('paint', [s, -H / 2 + 0.2, -0.06], [s, H / 2 - 0.2, -0.06], 0.09, GR); K.cyl('paint', 0, -0.25, -0.16, 0.2, 0.5, { col: ST, seg: 14 }); }, -(PI / 2 - tilt) * 0.55);
     const cx = Math.abs(Math.cos(yaw)), sx = Math.abs(Math.sin(yaw)); for (let k = 0; k < 6; k++) { const u = (k + 0.5) / 6 * L - L / 2, px = x + Math.cos(yaw) * u, pz = z - Math.sin(yaw) * u; w.B(px - 0.55, y + (dead ? 1.5 : 0.95), pz - 0.55, px + 0.55, y + (dead ? 2.6 : 3.2), pz + 0.55, 'metal', HID); } void cx; void sx; }

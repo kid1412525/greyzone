@@ -56,6 +56,13 @@ export function leftRest(vm) {
   const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) b[2] = LHAND_Z[m];
   return { pose: 'l_handguard', at: V(...b) };
 }
+/** Where and how the left hand takes the magazine whose bounds (own space) are bb: rule fallback and the fitting tool. */
+export function magRest(bb, top, pistol, mod) {
+  const c = bb.getCenter(V(0, 0, 0)), sz = bb.getSize(V(0, 0, 0)), R = sz.x / 2;
+  if (top) return { pose: 'l_mag_top', at: V(c.x, bb.max.y - 0.018, c.z + sz.z * 0.22) };
+  if (mod && sz.x > 0.085) return { pose: 'l_drum', at: V(c.x - 0.60 * (R - 0.030), bb.min.y + R - 0.80 * (R - 0.030), c.z) };
+  return { pose: 'l_mag', at: V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z) };
+}
 /** Middle of the pistol grip (gun space). */
 export function gripCentre(vm) {
   const G = vm.gun, k = vm.kind;
@@ -90,10 +97,9 @@ export function dressGun(vm) {
     const bb = new THREE.Box3(), b1 = new THREE.Box3(), inv = G.mag.matrixWorld.clone().invert();
     G.mag.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, o.matrixWorld)); bb.union(b1); } });
     if (isFinite(bb.min.x)) {
-      const c = bb.getCenter(V(0, 0, 0)), sz = bb.getSize(V(0, 0, 0)); H.magBox = bb;
-      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant));
-      if (G.topMag) H.mag = f ? { ...f } : ruleHold('l_mag_top', V(c.x, bb.max.y - 0.018, c.z + sz.z * 0.22), true);
-      else H.mag = f ? { ...f } : ruleHold('l_mag', V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z), true);
+      H.magBox = bb;
+      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant)), M = magRest(bb, G.topMag, pistol, G.magMod);
+      H.mag = f ? { ...f } : ruleHold(M.pose, M.at, true);
     }
   }
   // bolt knob: the farthest point of the bolt from its axis
