@@ -985,7 +985,7 @@ function mountModMeshes(G, k, item) {
   const M = mats(), g = G.group;
   // GLB anchors (rail / grip_anchor / tac_anchor empties) override the per-kind tables
   const rail = G.railY ?? { pistol: 0.075, smg: 0.088, rifle: 0.094, shotgun: 0.078, dmr: 0.084, revolver: 0.08, pdw: 0.087, battle: 0.094, sniper: 0.075, lmg: 0.12, autoshot: 0.09 }[k] ?? 0.09;
-  const sz = (mods.sight?.id === 'md_mrad_optic' ? -0.065 : 0) + (G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06);      // the 37 cm scope 千里眼 sits further out, clear of the corner of the screen
+  const sz = (mods.sight?.id === 'md_mrad_optic' || (mods.sight?.id === 'md_8x' && k === 'sniper' && G.railZ != null) ? -0.065 : 0) + (G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06);      // the long scopes sit further out, clear of the corner of the screen
   const gz = G.gripAt ? G.gripAt.z : { smg: -0.2, rifle: -0.27, shotgun: -0.42, dmr: -0.36, pdw: -0.17, battle: -0.33, sniper: -0.38, lmg: -0.3, autoshot: -0.33 }[k] ?? -0.25;
   const pistol = PISTOLS.has(k);
   const m0 = G.muzzle.position.clone();
@@ -1321,6 +1321,7 @@ export class ViewModel {
       const pull = b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
       this.gun.bolt.position.z = (this.gun.bolt.userData.z ?? 0.03) + pull * (this.gun.sightDn && !this.gun.ironsDn ? 0.105 : 0.07);      // the remade rifles have the travel of a long cartridge
+      if (this.item && !ITEMS[this.item.id].modes?.includes('bolt')) this.gun.bolt.position.z += rc.slide * 0.09;      // 氷雨: self-loading, the bolt runs back with every shot
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
