@@ -240,7 +240,7 @@ export class Fit {
         let e = 1, w = 0; for (let j = 0; j < 3; j++) { const q = segDist(p, nb.J[j], nb.J[j + 1]) - ra[k] - rb[j]; if (q < e) { e = q; w = j; } }
         e = e * 1000 + 0.9; c += 0.035 * (e > 0 ? e * e : 0.7 * e * e) * (w ? 1 : 0.6);
       }
-      if (this.bend && nb.a) c += 7 * (a[1] - nb.a[1]) ** 2 + 5 * (a[2] - nb.a[2]) ** 2;      // …and bend much like each other: no finger goes its own way
+      if (this.bend && nb.a) { const m = this.more ? (d === 'index' ? -this.more : this.more) : 0; c += 7 * (a[1] - nb.a[1] - m) ** 2 + 5 * (a[2] - nb.a[2] - m * 0.4) ** 2; }      // …and bend much like each other: no finger goes its own way
     }
     for (let i = 0; i < a.length; i++) c += (th ? (this.pad ? [0.5, 0.7, 0.8, 0.8, 0.8][i] : 1.6) : i === 0 ? 7 : 0.5) * (this.stiff || 1) * (a[i] - pref[i]) ** 2;
     if (!th) c += 0.8 * Math.max(0, a[3] - a[2] * 0.95 - 0.1) ** 2 + 1.5 * Math.max(0, a[2] * 0.35 - a[3]) ** 2;      // the end joint follows the middle one
@@ -297,7 +297,7 @@ export class Fit {
   }
   /** Search small variations of the rule (roll about the bar, depth in the hand, tilt) for the best overall contact. */
   run(rule, { roll = [0], deep = [0], tilt = [0], up = [0], cant = [0], press = rule.press ?? 0.0085, share = rule.share ?? 0.20 } = {}) {
-    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null; this.bend = rule.bend || 0; this.bendT = rule.bendT ?? 4; const C = [];
+    let best = null; this.thumbDir = rule.thumb ? new V(...rule.thumb).normalize() : null; this.thumbOn = rule.thumbOn || null; this.bend = rule.bend || 0; this.more = rule.more || 0; this.bendT = rule.bendT ?? 4; const C = [];
     const ax = new V(...rule.axis).normalize();
     for (const r of roll) for (const t of tilt) for (const dp of deep) for (const u of up) for (const cn of cant) {
       const palm = new V(...rule.palm).applyAxisAngle(ax, r), h0 = holdOf({ ...rule, palm: palm.toArray(), tilt: (rule.tilt ?? 0.42) + t, deep: (rule.deep ?? 0) + dp, up: (rule.up ?? 0) + u, cant: (rule.cant ?? 0) + cn }, this.left);
@@ -439,9 +439,9 @@ export function fitAll(lab, only = null, parts = null) {
   for (const [name, pose] of BLADES) {
     if (!want(name)) continue;
     const id = Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name && ITEMS[i].dmg == null) || Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name); if (!id) continue;
-    give(id, {}, {}, 2); const gg = vm.gun.group, S = MM.motionSet(name), rule = { bend: 0.6, bendT: 6, ...POSES[pose], ...(S.gripRule || {}) }, ring = pose === 'r_ring', at = vec(0, 0, ring ? 0.029 : 0);
+    give(id, {}, {}, 2); const gg = vm.gun.group, S = MM.motionSet(name), rule = { bend: 0.6, bendT: 6, more: 0.10, press: 0.0100, share: 0.26, ...POSES[pose], ...(S.gripRule || {}) }, ring = pose === 'r_ring', at = vec(0, 0, ring ? 0.029 : 0);
     const f = new Fit({ grid: gridOf(gg, gg, at, 0.095), left: false, prefer: FINGERS.hammer, at, thread: ring ? vec(0, -0.004, 0.055) : null });
-    const b = f.run(rule, { roll: ring ? [0, 0.2] : [-0.1, 0.15], deep: ring ? [-0.026, -0.020, -0.014, -0.008] : [-0.008, -0.002], tilt: [-0.12, 0], cant: [0, 0.14] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
+    const b = f.run(rule, { roll: ring ? [0, 0.2] : [-0.1, 0.15], deep: ring ? [-0.026, -0.020, -0.014, -0.008] : S.gripDeep || [0.004, 0.011, 0.018], tilt: [-0.24, -0.12, 0], cant: [0, 0.14] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
     for (const [n, o] of Object.entries(S.off || {})) if (o.pose) {
       const a = vec(...o.at), fl = new Fit({ grid: gridOf(gg, gg, a, 0.095), left: true, prefer: FINGERS.hammer, at: a }), bl = fl.run({ ...POSES[o.pose], ...o }, { roll: [-0.1, 0.2], deep: [-0.006, 0, 0.006], tilt: [-0.08, 0.08], cant: [0, 0.14] });
       OUT[`b:${name}:${n}`] = pack(bl); log(`b:${name}:${n}`, bl);
