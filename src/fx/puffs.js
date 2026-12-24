@@ -11,6 +11,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { Haze } from './haze.js';
 
 const ROOT = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'textures/fx/';
 /** Kinds of quads. PUFF: smoke / dust (f0 = first frame of a row of 16) · BOOM: fireball → smoke · FLASH: muzzle flame (additive, f0 = cell) · DOT: round speck · STREAK: spark, tracer (drawn along its velocity). */
@@ -140,7 +141,7 @@ const OVER = { transparent: true, blending: THREE.CustomBlending, blendSrc: THRE
 /** Composer pass (postfx.js buildComposer): after AO, before depth of field and the gun. */
 export class FXPass extends Pass {
   constructor(game, worldPass) {
-    super(); this.game = game; this.worldPass = worldPass; this.needsSwap = false; this.half = true; this.busy = false; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); this._c = new THREE.Color();
+    super(); this.game = game; this.worldPass = worldPass; this.needsSwap = false; this.half = true; this.busy = false; this.haze = new Haze(); this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); this._c = new THREE.Color();
     this.copy = quad({ t: { value: null } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }');
     this.over = quad({ t: { value: this.rt.texture }, tDepth: { value: null }, uLow: { value: new THREE.Vector2(1, 1) }, uNearZ: { value: 0.05 }, uFarZ: { value: 1200 } }, `
       #include <packing>
@@ -155,19 +156,19 @@ export class FXPass extends Pass {
   render(renderer, writeBuffer, readBuffer) {
     const E = this.game.effects, P = E?.puffs, tgt = this.worldPass.target, cam = this.game.camera; this.needsSwap = false; if (!P || !tgt?.depthTexture) return;
     const M = E.marks, fog = this.game.scene.fog, ac = renderer.autoClear, W = readBuffer.width, H = readBuffer.height; E.eye.setFromMatrixPosition(cam.matrixWorld);
-    const nM = !E.hot && M.L.length ? M.prepare(cam, H) : 0, nP = P.L.length ? P.prepare(cam, E.hot) : 0; if (!nM && !nP) return; renderer.autoClear = false;
+    const nM = !E.hot && M.L.length ? M.prepare(cam, H) : 0, nP = P.L.length ? P.prepare(cam, E.hot) : 0, nH = !E.hot && this.haze.prepare(this.game, cam, tgt.depthTexture); if (!nM && !nP && !nH) return; renderer.autoClear = false;
     let out = this.renderToScreen ? null : readBuffer; if (out === tgt) { this.copy.material.uniforms.t.value = readBuffer.texture; renderer.setRenderTarget(writeBuffer); this.copy.render(renderer); out = writeBuffer; this.needsSwap = true; }   // AO off: never draw into the target whose depth is being read
     const common = (U, w, h) => { U.tDepth.value = tgt.depthTexture; U.uInv.value.set(1 / w, 1 / h); U.uNearZ.value = cam.near; U.uFarZ.value = cam.far; const th = Math.tan(cam.fov * Math.PI / 360); U.uPxK.value = 2 * th / h; if (U.uTan) U.uTan.value.set(th * cam.aspect, th); U.uSunV.value.copy(P.sunDir).transformDirection(cam.matrixWorldInverse); U.uFogD.value = fog?.density || 0; };
     if (nM) { common(M.U, W, H); M.U.uSun.value.copy(P.U.uSun.value); M.U.uAmb.value.copy(P.U.uAmb.value); M.U.tScene.value = tgt.texture; renderer.setRenderTarget(out); renderer.render(M.scene, cam); }
-    if (nP) {
-      const U = P.U; U.uUpV.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); U.uXV.value.set(1, 0, 0).transformDirection(cam.matrixWorldInverse); if (fog) U.uFogC.value.copy(fog.color); this.busy = P.cover > (this.busy ? 7 : 12); const small = P.soft.n && (this.half || this.busy);
-      if (small) {
-        common(U, this.rt.width, this.rt.height); P.soft.m.visible = true; P.sharp.m.visible = false; const ca = renderer.getClearAlpha(); renderer.getClearColor(this._c); renderer.setRenderTarget(this.rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); renderer.render(P.scene, cam); renderer.setClearColor(this._c, ca);
+    if (nP || nH) {
+      const U = P.U; U.uUpV.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); U.uXV.value.set(1, 0, 0).transformDirection(cam.matrixWorldInverse); if (fog) U.uFogC.value.copy(fog.color); this.busy = P.cover > (this.busy ? 7 : 12); const small = nP && P.soft.n && (this.half || this.busy);
+      if (small || nH) {
+        common(U, this.rt.width, this.rt.height); P.soft.m.visible = true; P.sharp.m.visible = false; const ca = renderer.getClearAlpha(); renderer.getClearColor(this._c); renderer.setRenderTarget(this.rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); if (nH) this.haze.render(renderer); if (small) renderer.render(P.scene, cam); renderer.setClearColor(this._c, ca);
         const o = this.over.material.uniforms; o.tDepth.value = tgt.depthTexture; o.uNearZ.value = cam.near; o.uFarZ.value = cam.far; o.uLow.value.set(this.rt.width, this.rt.height); renderer.setRenderTarget(out); this.over.render(renderer);
       }
-      P.soft.m.visible = !small && P.soft.n > 0; P.sharp.m.visible = P.sharp.n > 0; if (P.soft.m.visible || P.sharp.m.visible) { common(U, W, H); renderer.setRenderTarget(out); renderer.render(P.scene, cam); }
+      P.soft.m.visible = nP > 0 && !small && P.soft.n > 0; P.sharp.m.visible = nP > 0 && P.sharp.n > 0; if (P.soft.m.visible || P.sharp.m.visible) { common(U, W, H); renderer.setRenderTarget(out); renderer.render(P.scene, cam); }
     }
     renderer.autoClear = ac;
   }
-  dispose() { this.rt.dispose(); this.over.dispose(); this.copy.dispose(); }
+  dispose() { this.rt.dispose(); this.over.dispose(); this.copy.dispose(); this.haze.dispose(); }
 }
