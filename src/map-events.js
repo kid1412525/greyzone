@@ -394,7 +394,7 @@ void main() {
 class Blizzard {
   constructor(game) {
     this.game = game; this.state = 'none'; this.k = 0;
-    const N = game.world?.quality === 'low' ? 5000 : 12000;
+    const N = game.world?.quality?.pbr === false ? 5000 : 12000;
     const seed = new Float32Array(N * 3);
     for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     const geo = new THREE.BufferGeometry();
