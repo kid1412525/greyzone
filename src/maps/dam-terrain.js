@@ -222,7 +222,12 @@ export function damHeight(x, z) { if (!P) ensureGrids(); return sample(P, x, z);
 damHeight.maxH = 150;
 /** Visible ground far outside the 1 m grids (backdrop mountains): the 8 m lattice of the far mesh, ±528 m. */
 const FN = 133, FO = 528; let FG = null;
-const farGrid = () => { if (!FG) { ensureGrids(); FG = new Float32Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = i * 8 - FO, z = j * 8 - FO; FG[j * FN + i] = Math.abs(x) <= EXT - 4 && Math.abs(z) <= EXT - 4 ? sample(V, x, z) : stamped(x, z); } } return FG; };
+const farGrid = () => { if (!FG) { ensureGrids(); FG = new Float32Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = i * 8 - FO, z = j * 8 - FO; FG[j * FN + i] = Math.abs(x) <= EXT - 4 && Math.abs(z) <= EXT - 4 ? sample(V, x, z) : spurs(x, z, stamped(x, z)); } } return FG; };
+/** Two wooded spurs, one from each shore, that overlap seen from the dam. */
+function spurs(x, z, h) {
+  if (z < 190) return h; const q = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, n = Math.sin(x * 0.043 + z * 0.021) * 0.5 + Math.sin(x * 0.017 - z * 0.05 + 1.7) * 0.5, f = (top, dz, w) => top * Math.max(0, 1 - (dz / w) ** 2);
+  const a = LAKE - 6 + f(78 * q((66 + n * 16 - x) / 190), z - 285 - x * 0.22 + n * 8, 76), b = LAKE - 6 + f(104 * q((x + 74 + n * 18) / 210), z - 388 + x * 0.18 + n * 9, 92); return Math.max(h, a, b);
+}
 export function farY(x, z) {
   if (Math.abs(x) <= 136 && Math.abs(z) <= 136) return sample(V, x, z);
   const G = farGrid(), fx = clamp((x + FO) / 8, 0, FN - 1.001), fz = clamp((z + FO) / 8, 0, FN - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * FN + i; return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + FN] * (1 - u) + G[k + FN + 1] * u) * v;

@@ -52,7 +52,7 @@ export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null
  * against (in fog it looks cut out of paper); here haze and sky are the same function of the direction, so ridges dissolve.
  * uHzK = how fast the haze thins out with the elevation, how thick it is at the horizon.
  */
-export const AIR = { uHzT: { value: new THREE.Color() }, uHzH: { value: new THREE.Color() }, uHzF: { value: new THREE.Color() }, uHzS: { value: new THREE.Vector3(0, 1, 0) }, uHzK: { value: new THREE.Vector2(8, 0.7) }, uHzW: { value: new THREE.Color(0, 0, 0) }, uBnc: { value: new THREE.Color(0, 0, 0) } };
+export const AIR = { uHzT: { value: new THREE.Color() }, uHzH: { value: new THREE.Color() }, uHzF: { value: new THREE.Color() }, uHzS: { value: new THREE.Vector3(0, 1, 0) }, uHzK: { value: new THREE.Vector2(8, 0.7) }, uHzW: { value: new THREE.Color(0, 0, 0) }, uBnc: { value: new THREE.Color(0, 0, 0) }, uSkC: { value: new THREE.Vector2(0, 0) }, uSkM: { value: new THREE.Vector3(0, 1, 0) } };      // uSkC: fair-weather cloud, moon; uSkM: where the moon stands (the shadows come from there)
 /**
  * Lamps underground (DamRuntime.lampAir picks the nearest 8 of the space the camera is in). A real light is only on the few lamps next to the player and
  * nothing would come back from the walls, so every surface works out for itself: direct light of the lamps without a real light (uLd.x), what the walls
@@ -107,8 +107,15 @@ export function patchAir(m, lamps = true) {
 }
 /** The sky dome of this visit gets the same haze. */
 export function patchSky(sky) {
-  const m = sky?.material; if (!m?.uniforms || m.uniforms.uHzF) return; Object.assign(m.uniforms, AIR);
-  m.fragmentShader = m.fragmentShader.replace('void main(){', `${AIR_GLSL}\n        void main(){`).replace('float s = max(dot(vD, uSun), 0.0);', 'col = mix(col, uHzF, airHaze(y)) + airW(vD); float s = max(dot(vD, uSun), 0.0);'); m.fragmentShader = m.fragmentShader.replace('gl_FragColor = vec4(col, 1.0);', 'gl_FragColor = vec4(col * ranges(vD), 1.0);'); m.needsUpdate = true;
+  const m = sky?.material; if (!m?.uniforms || m.uniforms.uHzF) return; Object.assign(m.uniforms, AIR, { tNz: GU.tNz });
+  m.fragmentShader = m.fragmentShader.replace('void main(){', `${AIR_GLSL}\n uniform sampler2D tNz; uniform vec2 uSkC; uniform vec3 uSkM;\n        void main(){`).replace('float s = max(dot(vD, uSun), 0.0);', 'col = mix(col, uHzF, airHaze(y)) + airW(vD); float s = max(dot(vD, uSun), 0.0);'); m.fragmentShader = m.fragmentShader.replace('gl_FragColor = vec4(col, 1.0);', `
+          if (uSkC.x > 0.0 && vD.y > 0.02) {      // cirrus high up and a few flat cumulus, lit from the sun's side
+            vec2 p = vD.xz / (vD.y + 0.16); float w1 = texture2D(tNz, p * vec2(0.05, 0.16) + 0.3).y * 0.55 + texture2D(tNz, p * vec2(0.17, 0.52) + 0.1).z * 0.45, hz = smoothstep(0.02, 0.2, vD.y);
+            vec2 q = p * 0.075 + vec2(0.13, 0.52) + uTime * 0.00006, l = normalize(uSun.xz + 1e-4) * 0.012; float n = texture2D(tNz, q).x * 0.58 + texture2D(tNz, q * 3.1).y * 0.27 + texture2D(tNz, q * 9.7).z * 0.15, n2 = texture2D(tNz, q + l).x * 0.58 + texture2D(tNz, (q + l) * 3.1).y * 0.27 + texture2D(tNz, (q + l) * 9.7).z * 0.15;
+            float c = smoothstep(0.53, 0.66, n), lit = clamp(0.62 + (n - n2) * 7.0, 0.25, 1.1); vec3 wh = mix(vec3(dot(uHorizon, vec3(0.33))), uHorizon, 0.45) * 1.28; col = mix(col, wh, smoothstep(0.5, 0.78, w1) * 0.34 * hz * uSkC.x); col = mix(col, wh * mix(0.66, 1.22, lit), c * 0.86 * hz * uSkC.x);
+          }
+          if (uSkC.y > 0.0) { float d = dot(vD, uSkM), a = acos(clamp(d, -1.0, 1.0)); vec2 e = (vD - uSkM * d).xy; float disc = smoothstep(0.0125, 0.0112, a); col += uSkC.y * (vec3(0.8, 0.84, 0.92) * disc * (0.62 + 0.5 * texture2D(tNz, e * 9.0 + 0.4).y) + vec3(0.03, 0.036, 0.05) * exp(-a * 9.0) + vec3(0.09, 0.1, 0.13) * exp(-a * 46.0)); }
+          gl_FragColor = vec4(col * ranges(vD), 1.0);`); m.needsUpdate = true;
 }
 /** Dusk: the shared colours are a brown pink all round. Here the air away from the sun is blue-grey (more so in rain and fog) and the glow stays on the side where the sun went down. */
 function wetDusk(c, k) { if (c.dmOut && c.equals(c.dmOut)) return; const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; (c.dmOut ||= new THREE.Color()).setRGB(c.r + (l * 0.84 - c.r) * k, c.g + (l * 1.0 - c.g) * k, c.b + (l * 1.16 - c.b) * k); c.copy(c.dmOut); }
@@ -116,7 +123,7 @@ function wetDusk(c, k) { if (c.dmOut && c.equals(c.dmOut)) return; const l = c.r
 export function setAir(sky, fog, k = 1) {      // k < 1: inside the dam the air is dark (58 m of gallery would fade to white otherwise)
   const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0);
   if (fog && u) { const s = u.uSun.value; if (s.y > 0 && s.y < 0.12) {      // dusk; t: how wet the air is
-    const t = Math.max(0, Math.min(1, (fog.density - 0.0102) / 0.004)); wetDusk(fog.color, 0.7 + 0.1 * t); wetDusk(u.uHorizon.value, 0.74 + 0.06 * t); if (t > 0) wetDusk(u.uTop.value, 0.8 * t); const c = fog.color, l = (c.r + c.g + c.b) / 3, k = 2.1 - 1.15 * t; AIR.uHzW.value.setRGB(l * k, l * k * 0.46, l * k * 0.12); } }
+    const t = Math.max(0, Math.min(1, (fog.density - 0.0102) / 0.004)); wetDusk(fog.color, 0.9); wetDusk(u.uHorizon.value, 0.86); if (t > 0) wetDusk(u.uTop.value, 0.8 * t); const c = fog.color, l = (c.r + c.g + c.b) / 3, k = 2.1 - 1.15 * t; AIR.uHzW.value.setRGB(l * k, l * k * 0.46, l * k * 0.12); } }
   if (u) { AIR.uHzT.value.copy(u.uTop.value); AIR.uHzH.value.copy(u.uHorizon.value); AIR.uHzS.value.copy(u.uSun.value); }
   if (fog) { const t = Math.max(0, Math.min(1, (fog.density - 0.0085) / 0.02)); AIR.uHzF.value.copy(fog.color); AIR.uHzK.value.set(8 - 6.4 * Math.sqrt(t), 0.72 + 0.28 * t);
     // night: moonlit haze lies in the valley, so ridges, water and the dam keep their outlines away from the lamps
@@ -197,8 +204,10 @@ const WALLS = `
     vec4 c, c2; vec3 n, n2; gSmp(4.0, 0.62, c, n); gSmp(6.0, 0.1, c2, n2); vec3 t = vec3(dot(c.rgb, vec3(0.33))) * vec3(1.8, 1.75, 1.6), nd = n * 0.55; float k = abs(N.x) > abs(N.z) ? 1.0 : 0.0; vec2 p = k > 0.5 ? vec2(vWp.z, vWp.y) : vec2(vWp.x, vWp.y); float m = max(s, b) * (1.0 - smoothstep(0.66, 0.8, N.y));
     if (s >= b) {
       sprayed(p, t, nd); nd += n2 * 0.6;      // age: joints every 9.6 m, cracks here and there with lime below them, pieces that have come off and show the rock
-      vec4 u = texture2D(tNz, p / vec2(31.0, 23.0) + 0.37), v = texture2D(tNz, p / 5.3 + 0.11); float j = abs(abs(fract(p.x / 9.6 + 0.31) - 0.5) * 9.6 + (v.w - 0.5) * 0.02), jw = fwidth(p.x) + 0.012; t *= 1.0 - 0.7 * (1.0 - smoothstep(jw * 0.5, jw * 1.4, j)) * min(1.0, 0.03 / jw);
-      float q = abs(u.y + (v.y - 0.5) * 0.26 + (v.w - 0.5) * 0.09 - 0.5), fw = fwidth(q) + 0.0035, seen = smoothstep(0.46, 0.66, u.x); t = mix(t, t * vec3(1.42, 1.4, 1.34), 0.8 * smoothstep(0.075, 0.015, q) * seen * smoothstep(0.45, 0.8, v.z)); t *= 1.0 - 0.8 * (1.0 - smoothstep(fw * 0.4, fw * 1.5, q)) * seen * min(1.0, 0.012 / fw);
+      vec4 u = texture2D(tNz, p / vec2(31.0, 23.0) + 0.37), v = texture2D(tNz, p / 5.3 + 0.11); float j = abs(abs(fract(p.x / 9.6 + 0.31) - 0.5) * 9.6 + (v.w - 0.5) * 0.02), jw = fwidth(p.x) + 0.012; t *= 1.0 - 0.42 * (1.0 - smoothstep(jw * 0.4, jw * 1.2, j)) * min(1.0, 0.02 / jw);
+      for (int e = 0; e < 2; e++) { vec2 w = e == 0 ? vec2(p.x * 0.94 + p.y * 0.34, p.y * 0.94 - p.x * 0.34) : vec2(p.y * 0.97 + p.x * 0.24, p.x * 0.97 - p.y * 0.24), sz = vec2(7.3, 6.1), kc = floor(w / sz), f = w - kc * sz; float id = wh(kc + float(e) * 17.0); if (id > 0.5) continue;
+        vec4 z = texture2D(tNz, vec2(w.x / 11.0, id * 3.7)), z2 = texture2D(tNz, vec2(w.x / 2.3, id * 7.1)); float y = 3.0 + (z.y - 0.5) * 3.4 + (z2.w - 0.5) * 0.34, q = abs(f.y - y), fw = fwidth(w.y) + 0.002, on = smoothstep(0.3, 1.6, f.x) * smoothstep(sz.x - 0.2, sz.x - 2.4 - id * 3.0, f.x), wd = 0.004 + 0.009 * z2.z;
+        t *= 1.0 + 0.32 * smoothstep(0.16, 0.0, q) * on * smoothstep(0.4, 0.75, z.z); t *= 1.0 - 0.72 * on * (1.0 - smoothstep(wd, wd + fw * 1.4, q)) * min(1.0, 0.012 / fw); }
       float h = u.z + (v.y - 0.5) * 0.3 + (v.w - 0.5) * 0.14, hl = smoothstep(0.9, 0.915, h) * smoothstep(0.2, 0.5, u.x + 0.25); t *= 1.0 - 0.45 * smoothstep(0.85, 0.9, h) * (1.0 - hl); C *= 1.0 - 0.4 * hl * smoothstep(0.98, 0.9, h); m *= 1.0 - hl;
     } else { vec2 q = vec2(0.0); blocks(p, t, q); nd += k > 0.5 ? vec3(0.0, q.y, q.x) : vec3(q.x, q.y, 0.0); }
     m = smoothstep(0.35, 0.65, m + (c2.a - 0.5) * 0.25); C = mix(C, t, m); Nd = mix(Nd, nd, m); R = mix(R, 0.9, m); H = mix(H, 0.5, m);
@@ -240,6 +249,20 @@ export function groundMat() {
   };
   m.customProgramCacheKey = () => 'dm_ground4' + (m.defines?.LOWQ ? 'L' : '');
   return patchAir(m, false);
+}
+
+/**
+ * Is the ground really on the picture? Once (2026-12-24) a session showed everything but the terrain: no error, the draw calls went out, nothing arrived.
+ * So the first frames of a raid ask the card whether any sample of the terrain passed (occlusion queries, read a few frames later, no waiting). If not one
+ * did although the camera is outdoors, the program is built anew. After the first yes the hooks are gone.
+ */
+export function watchGround(meshes, mat, game, outdoors) {
+  const gl = game.renderer.getContext(), Q = []; if (!gl.beginQuery) return; let no = 0, tries = 0, done = false, open = null, t0 = performance.now();
+  const stop = () => { done = true; for (const m of meshes) { delete m.onBeforeRender; delete m.onAfterRender; } for (const q of Q) gl.deleteQuery(q); Q.length = 0; };
+  const read = () => { while (Q.length && gl.getQueryParameter(Q[0], gl.QUERY_RESULT_AVAILABLE)) { const q = Q.shift(), yes = gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); if (yes) return stop(); no++; }
+    if (no > 240 && performance.now() - t0 > 1500) { no = 0; t0 = performance.now(); if (++tries > 3) return stop(); const key = mat.customProgramCacheKey; mat.customProgramCacheKey = () => key.call(mat) + '#' + tries; mat.needsUpdate = true; console.warn('[dam] the ground did not arrive on the picture: program built anew'); } };
+  const before = (r, s, cam, g, m) => { if (done || open || m !== mat || cam !== game.camera || !outdoors() || Q.length > 40 || gl.getQuery(gl.ANY_SAMPLES_PASSED, gl.CURRENT_QUERY)) return; open = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED, open); }, after = () => { if (open) { gl.endQuery(gl.ANY_SAMPLES_PASSED); Q.push(open); open = null; } if (!done && Q.length) read(); };
+  for (const m of meshes) { m.onBeforeRender = before; m.onAfterRender = after; } return { get done() { return done; }, get tries() { return tries; } };
 }
 
 /** Boulders and outcrops: instanced or merged meshes with world-space projection. `aO` = baked occlusion (optional). */

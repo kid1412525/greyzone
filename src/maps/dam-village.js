@@ -8,7 +8,7 @@
 //  • 艇庫 (key) + floating pier on the reservoir, the drowned old road
 //  • scatterNature: cedars (collision), undergrowth, boulders, the far forest
 // ============================================================
-import { torii, stoneSteps, stoneLantern } from './dam-shrine.js';
+import { torii, stoneSteps, stoneLantern, komainu, shrineHall, emaRack, namePost } from './dam-shrine.js';
 import { buildRuts } from './dam-ruts.js';
 import { danchiFace } from './dam-danchi.js';
 import { At, ITEMS, consoleTop, deskFront, vendor } from './dam-items.js';
@@ -461,31 +461,27 @@ function shrine(w, K) {
   const [a, b] = st.pts, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = uz, nz = -ux;
   const gate = (x, y, z, s, name) => { torii(K, x, y, z, nx, nz, s, R, name); for (const k of [-1, 1]) w.C(x + nx * k * 1.55 * s, y, z + nz * k * 1.55 * s, 0.34, 3, 0.34, 'wood', { visible: false, noNav: true }); };
   gate(a[0] - ux * 0.8, a[2], a[1] - uz * 0.8, 1.06, '灰沢神社'); gate(b[0] + ux * 1.2, Y, b[1] + uz * 1.2, 0.92);
-  K.sign('灰沢神社', a[0] - ux * 0.8 - nx * 2.6, a[2] + 1.2, a[1] - uz * 0.8 - nz * 2.6, yaw + PI, 0.5, 1.5, { bg: '#8a8578', fg: '#22241f' });
+  namePost(K, a[0] - ux * 0.8 - nx * 2.6, a[2], a[1] - uz * 0.8 - nz * 2.6, yaw + PI, '灰沢神社', R);
   for (const s of [-1, 1]) K.rail([[a[0] + nx * s * (st.w + 0.1), a[2], a[1] + nz * s * (st.w + 0.1)], [b[0] + nx * s * (st.w + 0.1), b[2], b[1] + nz * s * (st.w + 0.1)]], { collide: false, step: 2.4, color: '#7d7a70', h: 0.9, rails: [0.9] });
   // stone lanterns + guardian dogs along the approach
   const lantern = (x, z) => { stoneLantern(K, x, Y, z, R); w.C(x, Y, z, 0.6, 1.9, 0.6, 'concrete', { visible: false }); K.lamp(x, Y + 1.56, z, 0.12, '#ffcf8a', null); Object.assign(w.dmLamps[w.dmLamps.length - 1], { 7: 9, 8: 0.32, 9: -0.03 }); };
   lantern(-95.4, -114.6); lantern(-89.6, -114.6);
-  for (const x of [-95.2, -89.8]) { C.box(x - 0.4, Y, -117.9, x + 0.4, Y + 0.7, -117.1, '#9a998c'); K.inst.rock.push([x, Y + 1.0, -117.5, 0.36, 0.5, 0.5, x]); w.C(x, Y, -117.5, 0.8, 1.4, 0.8, 'concrete', { visible: false }); }
-  // worship hall: raised floor, open front (south), bell rope, offering box
-  const hx0 = -95, hx1 = -90, hz0 = -124.4, hz1 = -120, F = Y + 0.7;
-  w.B(hx0 - 0.5, Y, hz0 - 0.5, hx1 + 0.5, F, hz1 + 0.9, 'wood'); for (let i = 0; i < 3; i++) w.B(hx0 + 0.8, Y, hz1 + 0.9 + i * 0.3, hx1 - 0.8, F - 0.23 * (i + 1), hz1 + 1.2 + i * 0.3, 'dm_mossy');
-  w.wall('x', hz0, hx0, hx1, F, 2.6, 0.16, 'dm_cedar'); w.wall('z', hx0, hz0, hz1, F, 2.6, 0.16, 'dm_cedar'); w.wall('z', hx1, hz0, hz1, F, 2.6, 0.16, 'dm_cedar');
-  w.wall('x', hz1, hx0, hx1, F, 2.6, 0.16, 'dm_cedar', [{ at: -92.5, w: 2.4, y0: 0, y1: 2.2 }]);
-  w.B(hx0 - 0.2, F + 2.6, hz0 - 0.2, hx1 + 0.2, F + 2.75, hz1 + 0.2, 'wood');
-  K.gable(hx0 - 0.5, hz0 - 0.5, hx1 + 0.5, hz1 + 1.6, F + 2.75, 2.0, 'x', '#c9cdc8', '#8a6a4a', 0.9, 'kawara');
-  for (const x of [hx0 - 0.3, hx1 + 0.3]) { W.cyl(x, Y, hz1 + 1.3, 0.12, 3.4, WOOD, { seg: 8 }); w.C(x, Y, hz1 + 1.3, 0.3, 3, 0.3, 'wood', { visible: false, noNav: true }); }
-  w.C(-92.5, F, hz1 + 0.45, 1.3, 0.6, 0.55, 'wood'); K.sign('奉納', -92.5, F + 0.35, hz1 + 0.74, 's', 0.6, 0.26, { bg: '#6a5238', fg: '#f0e8d0', off: 0.01 });
-  W.tube([[-92.5, F + 2.6, hz1 + 0.7], [-92.5, F + 1.2, hz1 + 0.75]], 0.04, '#c8a23a', 5); St.cyl(-92.5, F + 2.45, hz1 + 0.7, 0.14, 0.2, '#c8a23a', { seg: 8 });
-  (w.rooms ||= []).push({ x0: hx0, z0: hz0, x1: hx1, z1: hz1, y0: F, h: 2.6 });
+  komainu(K, -95.2, Y, -117.5, 0.22, R, false); komainu(K, -89.8, Y, -117.5, -0.22, R, true); for (const x of [-95.2, -89.8]) w.C(x, Y, -117.5, 0.9, 1.4, 1, 'concrete', { visible: false });
+  // worship hall (dam-shrine.js); the boxes here are what you walk on and what stops a bullet
+  const hx0 = -95, hx1 = -90, hz0 = -124.4, hz1 = -120, F = Y + 0.7, inv = { visible: false };
+  shrineHall(K, -92.5, Y, -122.2, 0.7, 2.5, 2.2, R);
+  w.B(hx0 - 0.5, Y, hz0 - 0.5, hx1 + 0.5, F, hz1 + 0.9, 'wood', inv); for (let i = 0; i < 3; i++) w.B(hx0 + 0.8, Y, hz1 + 0.9 + i * 0.3, hx1 - 0.8, F - 0.23 * (i + 1), hz1 + 1.2 + i * 0.3, 'wood', inv);
+  w.B(hx0 - 0.08, F, hz0 - 0.08, hx1 + 0.08, F + 2.6, hz0 + 0.08, 'wood', inv); w.B(hx0 - 0.08, F, hz0, hx0 + 0.08, F + 2.6, hz1, 'wood', inv); w.B(hx1 - 0.08, F, hz0, hx1 + 0.08, F + 2.6, hz1, 'wood', inv);
+  w.B(hx0, F, hz1 - 0.08, -93.7, F + 2.6, hz1 + 0.08, 'wood', inv); w.B(-91.3, F, hz1 - 0.08, hx1, F + 2.6, hz1 + 0.08, 'wood', inv); w.B(-93.7, F + 2.2, hz1 - 0.08, -91.3, F + 2.6, hz1 + 0.08, 'wood', inv);
+  w.B(hx0 - 0.9, F + 2.62, hz0 - 0.6, hx1 + 0.9, F + 3.3, hz1 + 1.4, 'wood', inv); for (const x of [-94.45, -90.55]) w.C(x, Y, hz1 + 1.55, 0.24, 3, 0.24, 'wood', { visible: false, noNav: true }); w.B(-93.2, F, hz1 + 0.2, -91.8, F + 0.56, hz1 + 0.74, 'wood', inv);
+  (w.rooms ||= []).push({ x0: hx0, z0: hz0, x1: hx1, z1: hz1, y0: F, h: 2.6, lantern: true });
   w.C(-92.5, F, hz0 + 0.6, 1.6, 0.9, 0.7, 'wood', { as: 'altar' }); w.lootAt('safe', -94.2, F, hz0 + 0.7); w.lootAt('jacket', hx1 - 0.6, F, hz1 - 0.8, -PI / 2); w.lootAt('crate', -90.8, F, hz0 + 1.6, 0.4); w.lootAt('medcase', -94.3, F, hz1 - 0.7, PI);
   K.cov(hx0 - 0.5, hz0 - 0.5, hx1 + 0.5, hz1 + 0.9, false);
   // the sacred cedar with its rope, the ema rack, a hand-washing basin
   K.inst.cedar.push({ x: -85.6, y: Y - 0.15, z: -111.2, h: 35, w: 1, yaw: 1.1, kind: 3 }); w.C(-85.6, Y - 1, -111.2, 1.3, 12, 1.3, 'wood', { visible: false });
   for (const ph of [0, PI]) { const L = []; for (let i = 0; i <= 96; i++) { const t = (i / 96) * PI * 2, th = i * 0.55 + ph; L.push([-85.6 + Math.cos(t) * (0.84 + Math.cos(th) * 0.03), Y + 1.56 + Math.sin(th) * 0.03 - 0.05 * Math.cos(t), -111.2 + Math.sin(t) * (0.84 + Math.cos(th) * 0.03)]); } W.tube(L, 0.036, ph ? '#c4b27e' : '#ab9862', 5); } for (let i = 0; i < 6; i++) { const an = i * 1.05; K.b('solid').box(-85.6 + Math.cos(an) * 0.9 - 0.06, Y + 1.15, -111.2 + Math.sin(an) * 0.9 - 0.02, -85.6 + Math.cos(an) * 0.9 + 0.06, Y + 1.5, -111.2 + Math.sin(an) * 0.9 + 0.02, '#f2f0e6'); }
   K.sign('御神木', -86.9, Y + 0.9, -110, 0.6 + PI, 0.3, 0.8, { bg: '#8a6a4a', fg: '#f0e8d0' });
-  for (const x of [-99.4, -97.4]) W.bar([x, Y, -119], [x, Y + 1.7, -119], 0.09, WOOD); W.bar([-99.6, Y + 1.6, -119], [-97.2, Y + 1.6, -119], 0.07, WOOD); W.bar([-99.6, Y + 1.0, -119], [-97.2, Y + 1.0, -119], 0.05, WOOD);
-  for (let i = 0; i < 8; i++) K.b('solid').box(-99.3 + i * 0.25, Y + 1.1 + (i % 2) * 0.24, -118.97, -99.12 + i * 0.25, Y + 1.25 + (i % 2) * 0.24, -118.95, '#d8b88a');
+  emaRack(K, -98.4, Y, -119, 0.12, R); w.B(-99.6, Y, -119.1, -97.2, Y + 1.9, -118.9, 'wood', inv);
   C.box(-87.6, Y, -118.6, -86.2, Y + 0.6, -117.6, '#8a897c'); K.b('solid').box(-87.45, Y + 0.56, -118.45, -86.35, Y + 0.58, -117.75, '#27302c', 'b'); w.B(-87.6, Y, -118.6, -86.2, Y + 0.6, -117.6, 'concrete', { visible: false });
   K.rail([[-83.4, Y, -108], [-83.4, Y, -124.6], [-100.6, Y, -124.6]], { color: '#7d7a70', h: 0.9, rails: [0.9, 0.45] });
   w.lootAt('jacket', -98.4, Y, -118.4); w.lootAt('crate', -86, Y, -122.6, 0.5);
@@ -668,7 +664,7 @@ export function plantTrees(w, K) {
   for (let i = first; i < T.length; i++) {
     const t = T[i]; let c = 0, sx = 0, sz = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of cell.get(key(t.x + a * 8, t.z + b * 8)) || []) { const dx = o.x - t.x, dz = o.z - t.z, d = Math.hypot(dx, dz); if (d > 0.01 && d < 8) { c++; sx += dx / d; sz += dz / d; } }
-    if (t.kind < 2 && (c < 7 || Math.hypot(sx, sz) / c > 0.42)) { t.kind = 2; t.h *= 0.9; }
+    if (t.kind < 2 && (c < 7 || Math.hypot(sx, sz) / c > 0.42)) { t.kind = 2; t.h *= 0.82 + ((t.yaw * 7.3) % 1) * 0.24; const q = (t.yaw * 31.7) % 1, near = t.y < 9 || c < 3; if (q < (near ? 0.42 : 0.2)) { t.kind = q < 0.2 && !near ? 4 : (t.yaw * 53.1) % 1 < 0.55 ? 4 : 5; t.h = t.kind === 4 ? 8.5 + ((t.yaw * 11.9) % 1) * 5 : 5.5 + ((t.yaw * 11.9) % 1) * 3.4; t.w = 0.85 + ((t.yaw * 23.3) % 1) * 0.35; } }      // where light comes in, oaks, cherries and maples have seeded themselves
     if (Math.abs(t.x) < HALF + 3 && Math.abs(t.z) < HALF + 3) { const r = 0.13 + t.h * 0.0035, b = w.B(t.x - r, t.y - 1, t.z - r, t.x + r, t.y + 7, t.z + r, 'wood', { visible: false, noNav: true }); void b; K.trees.push(t.x, t.z); }   // nav: DamRuntime.fixNav blocks the cell under each stem
   }
   const trees = T.length;
@@ -689,7 +685,7 @@ export function plantTrees(w, K) {
     const Z = wild(x, z); if (Z.bare > 0.5 && u2 < 0.4 + Z.bare * 0.75) continue; const young = Z.cut > 0.5, leaf = !young && Z.leaf > 0.42 + u2 * 0.16;
     let ht = lerp(14, 25, n2(x * 0.03, z * 0.03) * 0.5 + 0.5) * (0.74 + u3 * 0.42 + (u3 > 0.93 ? 0.35 : 0)) * hs; if (young) { if (u > 0.55) continue; ht = 2.6 + u3 * 2.4; } if (leaf) ht *= 0.62;
     if (!seen(x, h + ht, z)) continue;
-    K.inst.lod.push({ x, y: h - 0.3, z, h: ht, w: leaf ? 2.0 + u2 * 0.7 : (1 + u2 * 0.4) * hs, yaw: u * 6.7, kind: leaf || young ? 2 : u3 < 0.5 ? 0 : 1, leaf });
+    K.inst.lod.push({ x, y: h - 0.3, z, h: ht, w: leaf ? 0.95 + u2 * 0.35 : (1 + u2 * 0.4) * hs, yaw: u * 6.7, kind: leaf ? 4 : young ? 2 : u3 < 0.5 ? 0 : 1 });
   }
   w.dmStats = { trees, far: K.inst.lod.length };
 }

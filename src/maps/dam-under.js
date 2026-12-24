@@ -136,13 +136,14 @@ export function plantUnder(w, K) {
   lattice(0.44, (x, z, h, u, c, rd) => {
     const verge = rd < 1.7; if (rd < 0.04 || (c > 0.6 && !verge)) return; slopeAt(x, z, S); if (S.s > 1.5) return; const yard = gravelPad(x, z), t = thick(x, z), dens = ease((t + n3(x * 0.9, z * 0.9 + 17) * 0.12 - 0.49) / 0.11);
     const seam = yard && Math.abs(n2(x * 0.11 + 50, z * 0.11)) < 0.035; let p = yard ? (t > 0.76 ? 0.42 : seam ? 0.34 : t > 0.7 ? 0.05 : 0.0008) : lerp(0.17, 0.96, dens) * (1 - c); if (verge && !yard) p = Math.max(p, (rd < 0.8 ? 0.95 : 0.62) * (1 - 0.45 * c) * (0.45 + 0.75 * t)); else if (verge) p = Math.max(p, t > 0.5 ? 0.16 : 0.03); if (!yard && S.s > 0.5) p = Math.max(p, 0.5 * ease((S.s - 0.5) / 0.35) * (1 - c)); if (z > 44 && h < HWL + 0.6) p *= 0.4;
-    const wall = u < 0.86 && footing(x, z, h); if (wall) p = Math.max(p, (yard ? 0.42 : 0.86) * (0.4 + t)); if (u > p || !free(x, z, h, 0.12)) return;
+    const wall = u < 0.86 && footing(x, z, h); if (wall) p = Math.max(p, (yard ? 0.42 : 0.86) * (0.4 + t)); const cl = ease((n1(x * 0.62 + 31, z * 0.62) + n3(x * 1.7, z * 1.7 + 8) * 0.45 + 0.2) / 0.42); p *= wall ? 0.55 + 0.6 * cl : 0.1 + 1.2 * cl; if (u > p || !free(x, z, h, 0.12)) return;
     const v = R(), dry = n2(x * 0.03 + 40, z * 0.03) * 0.5 + 0.5, wet = Math.abs(x - riverX(z)) < 26 || (wall && c > 0.15), k = big() * lerp(0.6, 1.12, wall || verge ? Math.max(0.55, dens) : dens), low = !wall && !yard && R() < (verge ? 0.35 : lerp(0.8, 0.42, dens));
     let what = v < 0.1 ? 'weeds' : R() < dry * 0.8 ? 'grassd' : 'grass';
     if (yard && !wall) what = v < 0.5 ? 'weeds' : v < 0.68 ? 'sugina' : what;
     else if (n3(x * 0.11 + 9, z * 0.11) > 0.3 && v < 0.6) what = wet || c > 0.12 ? 'dokudami' : 'sugina';
     else if (v > 0.88 && rd > 0.35) what = 'yomogi'; else if (c > 0.35 && v > 0.55) what = 'suge';
     put('cross', what, x, h - 0.04, z, k * (what === 'yomogi' ? 0.85 : what === 'suge' ? 0.6 : 0.88) + (wall && !yard ? 0.12 : 0), { sy: low && (what === 'grass' || what === 'grassd') ? k * (0.32 + R() * 0.2) : undefined, warm: 0.25, slope: true });
+    if (cl > 0.55 && !low && R() < 0.45) { const a = R() * TAU, q = 0.16 + R() * 0.3, x2 = x + Math.cos(a) * q, z2 = z + Math.sin(a) * q; if (free(x2, z2, h, 0.12)) put('cross', what, x2, groundY(x2, z2) - 0.05, z2, k * (0.3 + R() * 0.35), { warm: 0.3, slope: true }); }
   });
   // ---- sedge under the trees where nothing else closes the ground; butterbur in damp hollows and ditches
   lattice(1.5, (x, z, h, u, c, rd) => {
@@ -160,7 +161,7 @@ export function plantUnder(w, K) {
   // ---- evergreen shrubs and self-sown cedars under and beside the trees
   lattice(2.6, (x, z, h, u, c, rd) => {
     if (rd < 1.4 || c < 0.1 || gravelPad(x, z) || pad(x, z, 'housing')) return; slopeAt(x, z, S); if (S.s > 1.2 || u > (c < 0.6 ? 0.5 : 0.24) * (0.35 + thick(x - 40, z)) * 1.2 || !free(x, z, h, 0.55)) return;
-    const v = R(); put('cross', v < 0.2 && c < 0.75 ? 'naegi' : v < 0.55 ? 'aoki' : 'shrub', x, h - 0.06, z, big() * (v < 0.2 ? 0.8 : 0.95), { slope: v >= 0.2 });
+    const v = R(); put('cross', v < 0.2 && c < 0.75 ? 'naegi' : v < 0.4 && c > 0.35 ? 'aoki' : 'shrub', x, h - 0.06, z, big() * (v < 0.2 ? 0.8 : 0.95), { slope: v >= 0.2 });
   });
   // ---- ivy on retaining walls and old concrete: the builders leave [x0, z0, x1, z1, foot y, height, nx, nz] strips in K.ivy
   for (const [x0, z0, x1, z1, y, h, nx, nz, dens = 1] of K.ivy || []) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 0.75); for (let i = 0; i < n; i++) { const f = (i + R()) / n, q = n1((x0 + f * (x1 - x0)) * 0.13, (z0 + f * (z1 - z0)) * 0.13 + 30); if (q * 0.6 + 0.45 > dens || R() > 0.8) continue; const s = 0.8 + R() * 0.7, sy = Math.min(h, (0.7 + R() * 1.3)); out.wall.push([lerp(x0, x1, f) + nx * (0.03 + R() * 0.05), y - 0.05, lerp(z0, z1, f) + nz * (0.03 + R() * 0.05), s, sy, Math.atan2(nx, nz), 2, 2, 50, 0.9, 0.9 + R() * 0.2, 0.85, 0, 0]); } }

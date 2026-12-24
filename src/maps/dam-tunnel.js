@@ -10,6 +10,7 @@ import { mulberry32 } from '../noise.js';
 import { lerp } from '../utils.js';
 import { CREST, TUNNEL } from './dam-terrain.js';
 import { parkVehicle } from './dam-cars.js';
+import { At } from './dam-items.js';
 
 const PI = Math.PI, _c = new THREE.Color(), rgb = (h) => { _c.set(h); return [_c.r, _c.g, _c.b]; }, mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
@@ -80,6 +81,8 @@ export function tunnel(w, K) {
 
   // ---- the lift out: a small truck with its nose towards the light, a lamp on the kerb
   parkVehicle(w, K, X - 4.6, Y + 0.05, Z + 0.75, 3, 'kei', '#5d665f', { old: false });
+  { const x = X - 4.6 + 1.64, z = Z + 0.75; for (const s of [-1, 1]) { K.glow(x, Y + 0.6, z + s * 0.655 - 0.045, x + 0.014, Y + 0.655, z + s * 0.655 + 0.035, '#ff9a1e', 6); K.glow(x, Y + 0.69, z + s * 0.62 - 0.085, x + 0.014, Y + 0.835, z + s * 0.62 + 0.085, '#ffdca0', 2.6); }
+    const fx = X + 2.6, fz = Z - 1.55; St.cyl(fx - 0.16, Y + 0.07, fz, 0.016, 0.26, '#a8281e', { axis: 'x', seg: 8 }); K.glow(fx + 0.1, Y + 0.05, fz - 0.02, fx + 0.16, Y + 0.095, fz + 0.02, '#ff5a3a', 9); const F = new At(K, fx + 0.2, Y, fz, 0); F.pool(0, 0.075, 0, 2.6, '#ff3a1e', 0.55); F.halo(0, 0.1, 0, 0.42, '#ff5a34', 0.9); }
   (w.dmLamps ||= []).push([X - 4.1, Y + 1.0, Z - 2.0, 22, '#ffb46a', null, null, 6.2]); K.glow(X - 4.22, Y + 0.33, Z - 2.88, X - 4.1, Y + 0.52, Z - 2.76, '#ffc27a', 3.2); St.box(X - 4.25, Y + 0.27, Z - 2.91, X - 4.07, Y + 0.33, Z - 2.73, '#2c302e'); St.box(X - 4.25, Y + 0.52, Z - 2.91, X - 4.07, Y + 0.56, Z - 2.73, '#2c302e');
 }
 

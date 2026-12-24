@@ -23,6 +23,7 @@
 //  • Ground nav: every cell is evaluated at its own ground level; steep cells, the river and the
 //    lake are closed, stair strips forced open. The galleries have their own two NavGrids and crews.
 // ============================================================
+import { layCover } from './dam-cover.js';
 import * as THREE from 'three';
 import { clamp, damp, lerp, rand, shuffle, glowTexture } from '../utils.js';
 import { mulberry32 } from '../noise.js';
@@ -46,7 +47,7 @@ import { loadProps, propsReady, buildProps, buildRocks, propShades } from './dam
 import { LampShade, blankShade } from './dam-lampshade.js';
 import { addWet, Probes } from '../fx/wet.js';
 import { wetFloors, wetRooms } from './dam-wet.js';
-import { GU, AIR, LAMPS, loadGround, setGroundLow } from './dam-ground.js';
+import { GU, AIR, LAMPS, loadGround, setGroundLow, watchGround } from './dam-ground.js';
 import { surfacesPBR } from '../surfaces.js';
 import { Under, plantUnder, loadUnder, underReady } from './dam-under.js';
 import { roadDistG, HWL,
@@ -194,6 +195,7 @@ export function buildDam(w) {
   dressWalls(K, (x, z) => school(x, z) || shrineAt(x, z));
   for (const l of w.loot) { const f = LOOT_FIX[[l.type, ...[l.x, l.y, l.z].map((v) => Math.round(v * 100) / 100)].join('|')]; if (f) [l.x, l.z, l.rot] = f; }
   dressRooms(w, K, STORIES);
+  layCover(w, K);
   scatterNature(w, K);
   rt.water = new Water(w, K);
   rt.buildLift();
@@ -228,7 +230,7 @@ export function buildDam(w) {
 
 // ============================================================ runtime
 const _S = { x: 0, z: 0, s: 0 }, _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _z0 = new THREE.Vector3();
-const EMPTY = [];
+const EMPTY = [], _wh = new THREE.Color('#f2f4f6');
 
 /** Doors of the goods lift: four sliding leaves, wired-glass slits, kick plates, scrapes from the trolleys, a taped note about the power. */
 function liftDoorTex(width) {
@@ -562,11 +564,15 @@ export class DamRuntime {
     if (!this.hung && this.w.indoorLights) { this.hung = true; this.K.hangLamps(); for (const s of this.w.indoorLights.pool || []) s.L.distance = 9.0625; }
     // ---- darkness inside the dam / the powerhouse basement
     const inside = (inDamBody(cam.x, cam.z) && cam.y < faceY(cam.z) + 0.3) || this.inTower(cam) || (cam.x > PH.x0 && cam.x < PH.x1 && cam.z > PH.z0 && cam.z < PH.z1 && cam.y < -0.4);
-    this.lowK = damp(this.lowK, inside ? 1 : 0, 3.5, dt);
+    if (!this.gWatch) { const gm = this.K.M.ground; for (const o of this.w.objects.children) if (o.material === gm) o.renderOrder = 0.5;      // the ground comes after everything that hides parts of it
+      this.still = this.w.objects.children.filter((o) => o.isMesh && !o.children.length && o.matrixAutoUpdate && o.position.lengthSq() === 0 && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1); for (const o of this.still) { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }
+      this.gWatch = watchGround(this.w.objects.children.filter((o) => o.isMesh && o.material === gm), gm, g, () => this.lowK < 0.05 && !this.inRoom) || {}; } this.lowK = damp(this.lowK, inside ? 1 : 0, 3.5, dt);
     this.openK = damp(this.openK || 0, cam.y < 8 && cam.z > 9 && cam.z < 32.2 && Math.abs(Math.abs(cam.x) - ADIT_X) < 1.3 ? 1 : 0, 3, dt); const dk = this.lowK * (1 - this.openK); GU.uEnc.value = 0.0416 / lerp(1, 0.26, dk); if (this.veilM) this.veilM.color.copy(AIR.uHzH.value).multiplyScalar(0.22 * this.lowK * clamp((cam.z - 15) / 13, 0, 1));      // in an adit one looks out into the light: only the walls stay dark
     const hemi = g.weather?.findHemi?.();
     if (hemi && W) { const base = W.rain ? hemi.intensity : W.hemi; const moon = g.night ? (W.rain ? 2.7 : 4.2) : 1; if (this.lowK > 0.005 || moon > 1 || this.hemiTouched) { hemi.intensity = base * lerp(1, 0.3, dk) * moon; this.hemiTouched = this.lowK > 0.005 || moon > 1; } }
     if (hemi && W && this.duskOf !== W) { this.duskOf = W; if (g.weather?.opts?.time === 'dusk') hemi.color.lerp(_bg2, 0.6); }      // the shade at dusk is lit by a blue sky, not by the pink one
+    // one sky, four lights: clear = a hard warm sun against blue shade; cloud and fog = almost no direct light, soft faint shadows; dusk = orange where the last sun strikes, blue everywhere else
+    { const s = g.world?.sun, o = g.weather?.opts; if (s && W && hemi && o && !g.night && this.sunOf !== W) { this.sunOf = W; const dusk = o.time === 'dusk', [k, h, sh] = { clear: dusk ? [1.75, 0.86, 1] : [1.62, 0.8, 1], overcast: dusk ? [0.6, 1.12, 0.6] : [0.5, 1.3, 0.55], fog: [0.22, 1.32, 0.25], rain: [0.6, 1.12, 0.45] }[o.weather] || [1, 1, 1]; s.intensity *= k; if (!W.rain) W.hemi *= h; hemi.intensity *= h; if (s.shadow) s.shadow.intensity = sh; if (o.weather === 'clear') { s.color.set(dusk ? '#ff8f46' : '#fff0da'); if (!dusk) { hemi.color.lerp(_bg2, 0.55); this.hemiTouched = true; } } else if (!dusk) s.color.lerp(_wh, 0.6); } else if (s?.shadow && g.night) s.shadow.intensity = 1; AIR.uSkC.value.set(o?.weather === 'clear' ? (g.night ? 0.12 : 1) : 0, g.night && o?.weather === 'clear' ? 1 : g.night && o?.weather === 'overcast' ? 0.25 : 0); if (s) AIR.uSkM.value.copy(s.position).sub(s.target?.position || _z0).normalize(); }
     { const s = g.world?.sun, o = g.weather?.opts; if (s && W && g.night && this.moonOf !== W) { this.moonOf = W; s.intensity *= W.rain ? 2.7 : { clear: 4.9, overcast: 3.9 }[o?.weather] ?? 2.75; s.color.set('#a8b5d6'); } }      // the valley by moonlight: shore, roads and roofs can be read without a lamp. Once per weather change (apply() resets it). Not through world.wx: that marks a map without air (space suit, light on the hands)
     if (g.scene && (this.lowK > 0.005 || this.envTouched)) { if (!this.envTouched) this.envBase = g.scene.environmentIntensity ?? 1; g.scene.environmentIntensity = (this.envTouched ? g.scene.environmentIntensity : this.envBase) * lerp(1, 0.26, dk); this.envTouched = this.lowK > 0.005; }
 
@@ -582,7 +588,8 @@ export class DamRuntime {
     if (M.pool) M.pool.opacity = dark * 0.5;
     if (M.skylight) M.skylight.color.copy(AIR.uHzH.value).lerp(AIR.uHzF.value, 0.4).multiplyScalar(0.85);      // translucent sheets in the roof of the hall
     if (this.lampPool && (this.lampT = (this.lampT || 0) - dt) <= 0) {
-      this.lampT = 0.3; const low = this.low = g.settings?.quality === 'low' || touchMode; if (this.thinLow !== low) { this.thinLow = low; for (const m of this.K.thin || []) m.castShadow = !low; }      // rails and brackets throw no shadows on phones
+      this.lampT = 0.3; if (this.still) this.still = this.still.filter((o) => { const p = o.position; if (p.x || p.y || p.z || o.quaternion.w !== 1 || o.scale.x !== 1 || o.scale.y !== 1) { o.matrixAutoUpdate = true; return false; } return true; });      // whatever does move after all gets its matrix back
+      const low = this.low = g.settings?.quality === 'low' || touchMode; if (this.thinLow !== low) { this.thinLow = low; for (const m of this.K.thin || []) m.castShadow = !low; }      // rails and brackets throw no shadows on phones
       if (this.pbrWas !== surfacesPBR()) { this.pbrWas = surfacesPBR(); setGroundLow([M.ground, M.boulder, M.deadwood], !this.pbrWas); } { const z = Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)), r = (low ? 0.75 : 1) * z; for (const m of this.K.near || []) { const v = m.userData.vol; m.visible = v ? cam.x > v[0] && cam.y > v[1] && cam.z > v[2] && cam.x < v[3] && cam.y < v[4] && cam.z < v[5] : m.geometry.boundingBox.distanceToPoint(cam) < r * (m.userData.far || 44); } if (M.roomGlow) M.roomGlow.color.setScalar(0.03 + 0.97 * (this.w.indoorLights?.power ?? 1)); }
       { const z = Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)), r = (low ? 46 : 66) * z; for (const c of g.containers?.list || []) if (c.model) { if (!c.model.userData.dm) dressBox(this.K, c); const d = Math.hypot(c.pos.x - cam.x, (c.pos.y - cam.y) * 1.6, c.pos.z - cam.z), v = d < r, s = d < 17; if (c.model.visible !== v) c.model.visible = v; if (v && c.model.userData.sh !== s) { c.model.userData.sh = s; c.model.traverse((o) => { if (o.isMesh) o.castShadow = s && o.renderOrder !== 2; }); for (const m of c.model.userData.near || []) m.visible = s; } } }
       for (const m of this.props || []) { const d = m.geometry.boundingSphere.center.distanceTo(cam) - m.geometry.boundingSphere.radius; m.visible = d < m.userData.range * Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)); m.castShadow = d < (low ? 16 : 60); }
@@ -682,7 +689,7 @@ export class DamRuntime {
   }
   /** Leaves only what is built in near this lamp in the picture; returns the way back. */
   onlyBuilt(e) {
-    const w = this.w, sc = this.game.scene, was = []; if (this.occN !== w.objects.children.length) { this.occN = w.objects.children.length; const b = new THREE.Box3(); this.occ = []; w.objects.children.forEach((o) => { const m = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material; if (!m || m.transparent || m.isMeshBasicMaterial || m.isShaderMaterial || o.renderOrder > 0 || o === w.sky || o.userData.noShade) return; o.geometry.boundingBox || o.geometry.computeBoundingBox(); this.occ.push([o, b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).clone()]); }); }
+    const w = this.w, sc = this.game.scene, was = []; if (this.occN !== w.objects.children.length) { this.occN = w.objects.children.length; const b = new THREE.Box3(); this.occ = []; w.objects.children.forEach((o) => { const m = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material; if (!m || m.transparent || m.isMeshBasicMaterial || m.isShaderMaterial || o.renderOrder >= 1 || o === w.sky || o.userData.noShade) return; o.geometry.boundingBox || o.geometry.computeBoundingBox(); this.occ.push([o, b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).clone()]); }); }
     const set = (o, v) => { if (o.visible !== v) { was.push([o, o.visible]); o.visible = v; } }, p = _v2.set(e.x, e.y, e.z); for (const o of sc.children) set(o, o === w.objects); for (const o of w.objects.children) set(o, false); for (const [o, b] of this.occ) if (o.parent === w.objects && b.distanceToPoint(p) < 24) set(o, true);
     const wb = this.water.busy; this.water.busy = true; return () => { this.water.busy = wb; for (let i = was.length - 1; i >= 0; i--) was[i][0].visible = was[i][1]; };
   }
@@ -728,17 +735,15 @@ function reliefCanvas(mv) {
   const key = `${mv.size}|${mv.wx(0).toFixed(2)}|${mv.wx(1).toFixed(3)}|${mv.dpr || 1}`;
   if (_mapCache?.key === key) return _mapCache.cv;
   const S = mv.size, cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(S);
-  const c = cv.getContext('2d'), rx = (x) => mv.wx(x), rz = (z) => mv.wz(z), E = HALF + 8, st = 2;
-  for (let z = -E; z < E; z += st) for (let x = -E; x < E; x += st) {
-    const h = groundY(x + 1, z + 1), px = rx(x), pz = rz(z), ws = rx(x + st) - px + 0.6, hs = rz(z + st) - pz + 0.6;
-    if (z > DAM.z1 && h < LAKE) { c.fillStyle = 'rgba(52,92,112,0.62)'; c.fillRect(px, pz, ws, hs); continue; }
-    if (z < -17 && h < -0.75) { c.fillStyle = 'rgba(60,104,124,0.6)'; c.fillRect(px, pz, ws, hs); continue; }
-    // hypsometric tint + hill shading (light from the north-east)
-    const sx = groundY(x + 3, z + 1) - groundY(x - 1, z + 1), sz = groundY(x + 1, z + 3) - groundY(x + 1, z - 1), sh = clamp(0.5 + (sx - sz) * -0.07, 0, 1);
-    const t = clamp(h / 60, 0, 1), g0 = 40 + t * 46 + sh * 34;
-    c.fillStyle = `rgba(${g0 * 0.86 | 0},${g0 | 0},${g0 * 0.7 | 0},0.78)`; c.fillRect(px, pz, ws, hs);
-    if (Math.floor(h / 6) !== Math.floor(groundY(x + 3, z + 1) / 6) || Math.floor(h / 6) !== Math.floor(groundY(x + 1, z + 3) / 6)) { c.fillStyle = 'rgba(20,24,16,0.3)'; c.fillRect(px, pz, ws, hs); }
-  }
+  const c = cv.getContext('2d'), rx = (x) => mv.wx(x), rz = (z) => mv.wz(z), E = HALF + 8;
+  { const n = Math.min(1024, cv.width), im = document.createElement('canvas'); im.width = im.height = n; const q = im.getContext('2d'), I = q.createImageData(n, n), D = I.data, step = 2, N = Math.ceil((2 * E) / step) + 3, G = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) G[j * N + i] = groundY(-E + i * step, -E + j * step);
+    const hs = (x, z) => { const u = clamp((x + E) / step, 0, N - 2.001), v = clamp((z + E) / step, 0, N - 2.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i; return (G[k] * (1 - f) + G[k + 1] * f) * (1 - g) + (G[k + N] * (1 - f) + G[k + N + 1] * f) * g; };      // the height grid read smoothly: contour lines are lines, not steps
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = -E + ((i + 0.5) / n) * 2 * E, z = -E + ((j + 0.5) / n) * 2 * E, h = hs(x, z), o = (j * n + i) * 4; let r, g, b, a = 0.8;
+      const lake = z > DAM.z1 && h < LAKE, riv = z < -17 && h < -0.75; if (lake || riv) { const deep = clamp(((lake ? LAKE : -0.75) - h) / (lake ? 14 : 2), 0, 1), rim = deep < 0.05 ? 22 : 0; r = 60 - deep * 16 + rim; g = 104 - deep * 20 + rim; b = 126 - deep * 20 + rim; a = 0.7; }
+      else { const sx = hs(x + 2, z) - hs(x - 2, z), sz = hs(x, z + 2) - hs(x, z - 2), sh = clamp(0.5 + (sx - sz) * -0.07, 0, 1), t = clamp(h / 60, 0, 1), g0 = 40 + t * 46 + sh * 36, m = Math.hypot(sx, sz) / 4 + 0.02, d = Math.abs(((h / 6) % 1 + 1.5) % 1 - 0.5) * 6 / m, major = Math.abs(((h / 30) % 1 + 1.5) % 1 - 0.5) * 30 / m, ln = Math.max(clamp(1 - d / 0.42, 0, 1) * 0.42, clamp(1 - major / 0.75, 0, 1) * 0.7) * clamp(m * 14, 0, 1) * clamp((h - 2.5) / 2, 0, 1); r = g0 * 0.86 * (1 - ln); g = g0 * (1 - ln); b = g0 * 0.7 * (1 - ln); }
+      D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = a * 255; }
+    q.putImageData(I, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(im, rx(-E), rz(-E), rx(E) - rx(-E), rz(E) - rz(-E)); }
   // stilling basin
   c.fillStyle = 'rgba(60,104,124,0.75)'; c.fillRect(rx(BASIN.x0), rz(BASIN.z0), rx(BASIN.x1) - rx(BASIN.x0), rz(BASIN.z1) - rz(BASIN.z0));
   // dam: face (lighter towards the crest), crest road, spillway
@@ -764,8 +769,8 @@ export const MAP_VIEW = {
   title: 'HAISAWA DAM — TACTICAL MAP',
   grid: { start: -130, step: 52, count: 5 },
   areas: [
-    ['天端道路 EL36', 0, 47], ['減勢工', 0, -4], ['管理事務所', -98, 30], ['東の広場', 82, 34], ['取水塔', 50, 58], ['貯水池', 0, 92],
-    ['艇庫', -84, 80], ['西道路', -122, -20], ['職員宿舎', -90, -70], ['旧小学校', -86, -40], ['神社', -92, -118], ['資材置き場', -40, -44],
+    ['天端道路 EL36', 24, 47], ['減勢工', 0, -4], ['管理事務所', -98, 30], ['東の広場', 82, 34], ['取水塔', 50, 58], ['貯水池', 0, 92],
+    ['艇庫', -84, 80], ['西の県道・灰沢隧道', -112, 52], ['西道路', -122, -20], ['職員宿舎', -90, -70], ['旧小学校', -86, -40], ['神社', -92, -118], ['資材置き場', -40, -44],
     ['発電所', 40, -64], ['開閉所', 48, -106], ['鉄管路', 78, -66], ['バルブ室', 106, -64], ['上の東道路', 110, -24], ['覆道', 122, -100],
   ],
   roads: [],
@@ -781,14 +786,18 @@ export const MAP_VIEW = {
       const px = rx(x), pz = rz(z);
       c.fillStyle = 'rgba(0,0,0,0.7)'; c.beginPath(); c.arc(px, pz, 4.5, 0, PI * 2); c.fill();
       c.strokeStyle = '#d8b040'; c.lineWidth = 1.3; c.beginPath(); c.arc(px, pz, 4.5, 0, PI * 2); c.stroke();
-      const left = x < 0 && x > -40; c.textAlign = left ? 'right' : 'left'; mv.label(c, t, px + (left ? -7 : 7), pz + 4, '#e0c070');      // west of the river: text away from the crowded middle
+      const left = x < 0 && x > -30; c.textAlign = left ? 'right' : 'left'; mv.label(c, t, px + (left ? -7 : 7), pz + 4, '#e0c070');      // west of the river: text away from the crowded middle
     }
     c.textAlign = 'left';
-    mv.label(c, '監査廊（上段 EL20・下段 EL4）', rx(-28), rz(27), '#8fc8e8');
+    mv.label(c, '監査廊', rx(9), rz(15), '#8fc8e8'); mv.label(c, '上段 EL20（階段塔・昇降機）', rx(9), rz(15) + 13, '#8fc8e8'); mv.label(c, '下段 EL4（横坑から）', rx(9), rz(15) + 26, '#8fc8e8');
     mv.label(c, '谷底 EL0', rx(-6), rz(-90), '#b8c8a0'); mv.label(c, '湖面 EL31', rx(-20), rz(110), '#8fb8d0');
     const rt = g?.world?.rt;
-    if (rt && g.world.dmGatePanel) { const p = g.world.dmGatePanel; mv.label(c, rt.flood === 'on' ? '放流中' : rt.flood === 'siren' ? '放流警報' : '放流操作盤', rx(p.x) - 10, rz(p.z) - 8, rt.flood === 'idle' ? '#e0c890' : '#ffb060'); }
+    if (rt && g.world.dmGatePanel) { const p = g.world.dmGatePanel; mv.label(c, rt.flood === 'on' ? '放流中' : rt.flood === 'siren' ? '放流警報' : '放流操作盤', rx(p.x) + 9, rz(p.z) + 12, rt.flood === 'idle' ? '#e0c890' : '#ffb060'); }
     if (rt && g.world.dmPower) { const p = g.world.dmPower; mv.label(c, rt.power ? '所内電源：投入済み' : '所内電源', rx(p.x) + 6, rz(p.z) - 6, rt.power ? '#b8e08a' : '#e0c890'); }
+    if (mv.size >= 640) {      // key to the signs that only this map has
+      const L = [['ring', '条件つき脱出'], ['dot', '階段・昇降機・横坑'], ['dash', '堤体の中の通路']], w = 132, h = 14 + L.length * 16, x0 = 34, y0 = mv.size - h - 34; c.fillStyle = 'rgba(10,14,12,0.78)'; c.fillRect(x0, y0, w, h); c.strokeStyle = 'rgba(200,190,150,0.35)'; c.lineWidth = 1; c.strokeRect(x0, y0, w, h); c.font = '600 10.5px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+      L.forEach(([k, t], i) => { const y = y0 + 15 + i * 16, x = x0 + 14; c.setLineDash(k === 'ring' ? [3, 3] : k === 'dash' ? [4, 3] : []); c.strokeStyle = k === 'ring' ? 'rgba(190,190,180,0.95)' : k === 'dot' ? '#d8b040' : 'rgba(120,190,230,0.95)'; c.lineWidth = 1.4; c.beginPath(); if (k === 'dash') { c.moveTo(x - 8, y); c.lineTo(x + 8, y); } else c.arc(x, y, k === 'ring' ? 6 : 4, 0, PI * 2); c.stroke(); c.setLineDash([]); c.fillStyle = '#c9c6b8'; c.fillText(t, x + 14, y + 4); });
+    }
     c.restore();
   },
 };

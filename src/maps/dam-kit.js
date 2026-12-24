@@ -178,6 +178,7 @@ function kitMats(w) {
   Rg(M.wood, 'wood', { tint: 1.6 });
   Rg(M.road, 'asphalt', { uvm: 6, tint: [3.2, 3.14, 3.04] });
   patchDirt(M.car); patchDirt(M.carold, 1.5, 1, true); patchDirt(M.glass); patchDirt(M.cglass, 0.3); { const f = M.cglass.onBeforeCompile; M.cglass.onBeforeCompile = (sh, r) => { f(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.07);').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { vec3 wR = reflect(-inverseTransformDirection(geometryViewDir, viewMatrix), inverseTransformDirection(normal, viewMatrix)); float az = atan(wR.z, wR.x), ln = 0.34 + 0.08 * sin(az * 5.0 + 0.6) + 0.045 * sin(az * 17.0 + 1.7) + 0.03 * sin(az * 41.0) + 0.02 * sin(az * 97.0); float tr = 0.62 + 0.2 * sin(az * 61.0 + 2.0) * sin(az * 23.0) + 0.18 * sin(wR.y * 26.0 + az * 9.0); vec3 low = (iblIrradiance + irradiance * 0.25) * RECIPROCAL_PI * mix(vec3(1.05, 1.0, 0.9), vec3(0.5, 0.58, 0.46) * tr, smoothstep(-0.2, 0.02, wR.y)); radiance = mix(low * 1.5 + radiance * 0.2, radiance * 1.75, smoothstep(ln - 0.05, ln + 0.05, wR.y)); }'); }; M.cglass.customProgramCacheKey = () => 'dm_cglass'; } patchDirt(M.epoxy, 0.22, 4.3);
+  M.cglassT = M.cglass.clone(); M.cglassT.onBeforeCompile = M.cglass.onBeforeCompile; { const k = M.cglass.customProgramCacheKey; M.cglassT.customProgramCacheKey = () => k.call(M.cglass) + 'T'; } Object.assign(M.cglassT, { transparent: true, opacity: 0.6, depthWrite: false });
   patchWeather(M.mossy); patchGallery(M.gal); patchTubes(M.galst); patchTubes(M.galso);
   patchSlab(M.conc); patchRoad(M.road); patchRoad(M.mark, true);
   // dam face: weathering atlas multiplied over the tiling concrete
@@ -188,7 +189,7 @@ function kitMats(w) {
     m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 q = diffuseColor.rgb; float hi = max(q.r, max(q.g, q.b)), lo = min(q.r, min(q.g, q.b)), sa = (hi - lo) / max(hi, 1e-4); diffuseColor.rgb = mix(q, dot(q, vec3(0.3, 0.55, 0.15)) * vec3(1.0, 1.0, 0.985), 0.58 * (1.0 - smoothstep(0.45, 0.72, sa))); }'); }; m.customProgramCacheKey = () => key.call(m) + '+grey';
   }
   for (const m of [M.steel, M.solid, M.plaster, M.wood, M.card]) patchSilt(m, GU.tNi, VWP);
-  { const out = new Set(['siding', 'cedar', 'tatami', 'slate', 'kawara', 'roof', 'stone', 'far', 'rut', 'bark', 'car', 'carold', 'cglass', 'puddle'].map((k) => M[k])); for (const m of Object.values(M)) if (m.isMeshStandardMaterial) patchAir(m, !out.has(m)); }
+  { const out = new Set(['siding', 'cedar', 'tatami', 'slate', 'kawara', 'roof', 'stone', 'far', 'rut', 'bark', 'car', 'carold', 'cglass', 'cglassT', 'puddle'].map((k) => M[k])); for (const m of Object.values(M)) if (m.isMeshStandardMaterial) patchAir(m, !out.has(m)); }
   // ground, boulders: layered texture arrays (dam-ground.js)
   M.ground = groundMat(); M.boulder = rockMat(); M.deadwood = rockMat(true); loadGround(w.quality?.pbr === false);
   Object.assign(M, { fin: finishMats().fin, print: finishMats().print }); patchSilt(M.fin, GU.tNi, VWP);   // indoor finishes and printed matter (dam-finish.js)
@@ -644,7 +645,7 @@ export class DamKit {
   /** Fluorescent battens for the ceiling lamps of indoor-lights.js (same spacing): they hang a hand below the ceiling, hangLamps() moves the light there. */
   battens() {
     const St = this.b('steel'); for (const r of this.w.rooms || []) {
-      const W = r.x1 - r.x0, D = r.z1 - r.z0; if (r.lamps || W * D < 6 || r.h < 2) continue; const nx = Math.max(1, Math.round(W / 7)), nz = Math.max(1, Math.round(D / 7)), a = W >= D, hang = Math.min(0.42, 0.12 + (r.h - 2) * 0.27); let k = 0;
+      const W = r.x1 - r.x0, D = r.z1 - r.z0; if (r.lamps || W * D < 6 || r.h < 2) continue; if (r.lantern) { const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, y = r.y0 + r.h - 0.72; St.cyl(x, y - 0.18, z, 0.09, 0.03, '#2a2521', { seg: 12 }); St.cyl(x, y + 0.2, z, 0.09, 0.03, '#2a2521', { seg: 12 }); St.bar([x, y + 0.2, z], [x, r.y0 + r.h, z], 0.012, '#3a342c'); continue; } const nx = Math.max(1, Math.round(W / 7)), nz = Math.max(1, Math.round(D / 7)), a = W >= D, hang = Math.min(0.42, 0.12 + (r.h - 2) * 0.27); let k = 0;
       for (let i = 0; i < nx && k < 6; i++) for (let j = 0; j < nz && k < 6; j++, k++) { const x = r.x0 + (i + 0.5) * (W / nx), z = r.z0 + (j + 0.5) * (D / nz), y = r.y0 + r.h - 0.1 - hang, u = a ? 0.66 : 0.1, v = a ? 0.1 : 0.66; St.box(x - u, y + 0.055, z - v, x + u, y + 0.12, z + v, '#d6d8d0'); for (const s of [-0.45, 0.45]) St.box(x + (a ? s : 0) - 0.012, y + 0.12, z + (a ? 0 : s) - 0.012, x + (a ? s : 0) + 0.012, r.y0 + r.h, z + (a ? 0 : s) + 0.012, '#8a8f8c'); }
     }
   }
@@ -652,7 +653,7 @@ export class DamKit {
   hangLamps() {
     const I = this.w.indoorLights; if (!I?.mesh) return; for (const l of I.lamps) if (l.out) { l.x += l.out[0]; l.z += l.out[1]; l.out = null; }      // wall lamps: the light stands clear of the wall, or it burns a white hole into it
     const m = new THREE.Matrix4(); let k = 0;
-    for (const r of this.w.rooms || []) { if (r.lamps) { k += r.lamps.length; continue; } const W = r.x1 - r.x0, D = r.z1 - r.z0; if (W * D < 6 || r.h < 2) continue; const n = Math.min(6, Math.max(1, Math.round(W / 7)) * Math.max(1, Math.round(D / 7))), a = W >= D, hang = Math.min(0.42, 0.12 + (r.h - 2) * 0.27); for (let i = 0; i < n; i++, k++) { const l = I.lamps[k]; if (!l) return; l.y -= hang; m.makeScale(a ? 2.2 : 0.24, 0.9, a ? 0.24 : 2.2).setPosition(l.x, l.y + 0.03, l.z); I.mesh.setMatrixAt(k, m); } }
+    for (const r of this.w.rooms || []) { if (r.lamps) { k += r.lamps.length; continue; } const W = r.x1 - r.x0, D = r.z1 - r.z0; if (W * D < 6 || r.h < 2) continue; const n = Math.min(6, Math.max(1, Math.round(W / 7)) * Math.max(1, Math.round(D / 7))), a = W >= D, hang = Math.min(0.42, 0.12 + (r.h - 2) * 0.27); for (let i = 0; i < n; i++, k++) { const l = I.lamps[k]; if (!l) return; l.y -= hang; m.makeScale(a ? 2.2 : 0.24, 0.9, a ? 0.24 : 2.2).setPosition(l.x, l.y + 0.03, l.z); if (r.lantern) { l.x = (r.x0 + r.x1) / 2; l.z = (r.z0 + r.z1) / 2; l.y = r.y0 + r.h - 0.71; m.makeScale(0.28, 6.5, 0.28).setPosition(l.x, l.y, l.z); l.col = '#ffbf78'; } I.mesh.setMatrixAt(k, m); } }
     I.mesh.instanceMatrix.needsUpdate = true;
   }
 

@@ -17,7 +17,7 @@ import { addLockedRoom } from '../doors.js';
 import { CREST, BASE, PH, BRIDGE, RIVER_Y, groundY, riverX } from './dam-terrain.js';
 import { mulberry32 } from '../noise.js';
 import { At, consoleTop, mimicBoard, deskFront, sandbags } from './dam-items.js';
-import { generator, turbine, inletValve, oilUnit, boltRing, wheel, runner, pumpSet, oilTanks, shaft, coils, mainTransformer, switchBay } from './dam-machines.js';
+import { generator, turbine, inletValve, oilUnit, boltRing, wheel, runner, pumpSet, oilTanks, shaft, coils, lathe, mainTransformer, switchBay } from './dam-machines.js';
 import { Builder } from './dam-kit.js';
 import { steelStock } from './dam-yard.js';
 
@@ -193,6 +193,12 @@ function powerhouse(w, K, rt) {
 
   // overhaul in progress: the shaft on its cradles, new stator coils; a firing position behind the shutter
   shaft(new At(K, 31.5, 0, -54.0, 0)); w.C(31.5, 0, -54.0, 3.4, 0.9, 0.9, 'metal', { visible: false }); K.cov(29.8, -54.5, 33.2, -53.5, true);
+  { const A = new At(K, 38.3, 0, -55.6, 0.06), R = mulberry32(431), wav = (u, v) => 0.012 + 0.014 * Math.max(0, Math.sin(u * 5.1 + v * 2.3)) * (0.4 + 0.6 * R()), n = 10, m = 7, G = []; for (let i = 0; i <= n; i++) { G.push([]); for (let j = 0; j <= m; j++) { const u = (i / n - 0.5) * 2.7, v = (j / m - 0.5) * 1.7; G[i].push([u + (R() - 0.5) * 0.04, i % n && j % m ? wav(u, v) : 0.006, v + (R() - 0.5) * 0.04]); } }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const t = 0.8 + R() * 0.35; A.quad('cloth', [G[i][j + 1], G[i + 1][j + 1], G[i + 1][j], G[i][j]], [0.035 * t, 0.085 * t, 0.2 * t]); }
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) { if (i === 5 && j) continue; const x = -1.1 + i * 0.17, z = -0.55 + j * 0.24; A.cyl('steel', x, 0.02, z, 0.042, 0.05, '#8d8f86', { seg: 6 }); A.cyl('steel', x, 0.07, z, 0.026, 0.2, i % 4 ? '#a3a59b' : '#8a6a4c', { seg: 9 }); } for (let i = 0; i < 9; i++) { const x = -1.1 + i * 0.17; A.cyl('steel', x, 0.02, 0.0, 0.05, 0.034, '#9a9c92', { seg: 6 }); A.cyl('solid', x, 0.055, 0.0, 0.026, 0.001, '#15150f', { seg: 9 }); }
+    for (let i = 0; i < 5; i++) { const z = 0.2 + i * 0.11, l = 0.6 - i * 0.075; A.bar('steel', [-1.1, 0.03, z], [-1.1 + l, 0.03, z], 0.034 - i * 0.003, '#a6a9a2', 0.014); for (const x of [-1.1, -1.1 + l]) A.cyl('steel', x, 0.022, z, 0.045 - i * 0.004, 0.018, '#a6a9a2', { seg: 10 }); } A.bar('steel', [-0.1, 0.05, 0.3], [0.5, 0.05, 0.42], 0.03, '#7a5c3a'); A.box('steel', 0.46, 0.0, 0.32, 0.62, 0.1, 0.54, '#4a4e4c');
+    lathe(A.sub(0.85, 0.02, -0.25), 'steel', [[0.2, 0], [0.31, 0], [0.31, 0.12], [0.2, 0.12], [0.2, 0]], '#b3a27a', 28); lathe(A.sub(0.85, 0.02, 0.4), 'steel', [[0.17, 0], [0.24, 0], [0.24, 0.07], [0.17, 0.07], [0.17, 0]], '#9a9c92', 28); A.flat('formB', 0.35, 0.03, -0.1, 0.22, 0.4); A.flat('formA', 0.2, 0.032, 0.0, 0.22, -0.2); A.shade(0, 0, 2.7, 1.7, 0.4);
+    for (const s of [-1, 1]) St.tube([[40.5, 4.7, CZ], [40.5 + s * 0.35, 3.75, CZ + 0.1], [40.5 + s * 0.42, 2.9, CZ + 0.12]], 0.016, '#8a7a3a', 6); St.tube([[40.08, 2.92, CZ + 0.12], [40.2, 2.8, CZ + 0.12], [40.8, 2.8, CZ + 0.12], [40.92, 2.92, CZ + 0.12]], 0.022, '#6a6e6a', 7); }
   coils(new At(K, 42.7, 0, -54.9, 0.12)); w.C(42.7, 0, -54.9, 1.9, 0.6, 1.1, 'wood', { visible: false });
   { const R = mulberry32(5172); sandbags(new At(K, 29.4, 0, -57.4, PI / 2), 3.0, 6, R, { gapAt: 0.2 }); w.B(29.1, 0, -58.9, 29.75, 0.9, -55.9, 'cloth', { visible: false, surface: 'dirt' }); K.cov(29.1, -58.9, 29.75, -55.9, true); sandbags(new At(K, 43.2, 0, -59.6, 0), 2.3, 5, R); w.B(42.05, 0, -59.6, 44.35, 0.76, -59.2, 'cloth', { visible: false, surface: 'dirt' }); K.cov(42.05, -59.6, 44.35, -59.2, true);
     new At(K, 30.4, 0, -57.0, 0).flat('casings', 0, 0.004, 0, 1.2, 1); new At(K, 43.0, 0, -58.6, 0).flat('casings', 0, 0.004, 0, 1.0, 2.2); }
