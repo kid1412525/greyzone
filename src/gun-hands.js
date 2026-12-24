@@ -50,6 +50,7 @@ export function leftRest(vm) {
   if (PISTOLS.has(k)) return { pose: 'l_pistol_support', at: V(0, -0.040, k === 'revolver' ? 0.036 : 0.028) };
   if (G.pump) return { pose: 'l_pump', at: G.pump.position.clone() };
   if (G.gripHand) return { pose: 'l_foregrip', at: G.gripHand.clone() };
+  if (k === 'pdw') return { pose: 'l_pistol_support', at: V(0, G.pgTop.y - 0.046, G.pgTop.z + 0.004) };      // no room in front: both hands round the grip, like a pistol
   const b = G.lhand ? G.lhand.toArray() : (LHAND_AT[k] || [0, 0.05, -0.33]).slice();
   const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) b[2] = LHAND_Z[m];
   return { pose: 'l_handguard', at: V(...b) };

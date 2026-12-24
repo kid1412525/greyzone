@@ -393,9 +393,9 @@ export function fitAll(lab, only = null, parts = null) {
     // ---- left hand (pistols: round the right one)
     if (parts && !parts.includes('l')) { /* only the right hand */ } else {
     const L = GH.leftRest(vm), rel = G.pump ? G.pump.position.clone() : vec(0, 0, 0); let extra = null;
-    if (pistol) { vm.hold.r = { ...br.hold, f: br.f }; step({}, 3); extra = triangles(vm.armR, gg, L.at, 0.10); }
-    const gl = gridOf(gg, gg, L.at, 0.10, extra), fl = new Fit({ strain: strain('l', rel), grid: gl, left: true, prefer: FINGERS[POSES[L.pose].f], at: L.at, top: pistol ? null : topOf(gl, L.at) - 0.004 });
-    const bl = fl.run(POSES[L.pose], pistol ? { roll: [-0.55, -0.3, 0], deep: [0, 0.012, 0.024], tilt: [-0.08, 0.12, 0.32], up: [-0.012, 0] } : { roll: [-0.12, 0, 0.12], deep: [-0.022, -0.012, -0.002], tilt: [-0.15, 0, 0.12], cant: [0, 0.14] });
+    const two = pistol || L.pose === 'l_pistol_support'; if (two && br) { vm.hold.r = { ...br.hold, f: br.f }; step({}, 3); } if (two) { extra = triangles(vm.armR, gg, L.at, 0.10); }
+    const gl = gridOf(gg, gg, L.at, 0.10, extra), fl = new Fit({ strain: strain('l', rel), grid: gl, left: true, prefer: FINGERS[POSES[L.pose].f], at: L.at, top: two ? null : topOf(gl, L.at) - 0.004 });
+    const bl = fl.run(POSES[L.pose], two ? { roll: [-0.55, -0.3, 0], deep: [0, 0.012, 0.024], tilt: [-0.08, 0.12, 0.32], up: [-0.012, 0] } : { roll: [-0.12, 0, 0.12], deep: [-0.022, -0.012, -0.002], tilt: [-0.15, 0, 0.12], cant: [0, 0.14] });
     bl.hold.p.sub(rel); OUT['l:' + v] = pack(bl); log('l:' + v, bl); }
     // ---- magazine (in its own group)
     if (!(parts && !parts.includes('m')) && G.mag?.children.length && d.model !== 'shotgun' && d.model !== 'revolver') magazine(v, G, pistol);
