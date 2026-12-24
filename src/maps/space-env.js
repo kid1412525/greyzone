@@ -110,6 +110,8 @@ export class SpaceWx {
     if (!this.texOk || !this.w.rt?.K) return; const pw = U.uPow.value;
     if (!this.pw0) { this.pw0 = Float32Array.from(pw); this.pwT = 0; P.refresh(); } this.pwT += dt;
     if (this.pwT > 1.2) { this.pwT = 0; let any = false; for (let i = 0; i < pw.length; i++) if (Math.abs(pw[i] - this.pw0[i]) > 0.12) { this.pw0[i] = pw[i]; any = true; P.refresh((q) => q.zone === i); } void any; }
+    // a picture costs as much as a frame: at once for the room we stand in, the others now and then
+    if (P.queue.length) { const e = g.camera.position, here = P.list.some((q, i) => !q.ok && P.queue.includes(i) && e.x > q.b0[0] && e.y > q.b0[1] && e.z > q.b0[2] && e.x < q.b1[0] && e.y < q.b1[1] && e.z < q.b1[2]); this.prN = (this.prN || 0) + 1; if (this.prN % (here ? 2 : 4)) return; }
     const hide = []; if (P.update(g.renderer, g.scene, g.camera.position, (q) => { for (const b of g.bots?.bots || []) if (b.m?.root?.visible) { b.m.root.visible = false; hide.push(b.m.root); } K.cull({ x: q.p[0], y: q.p[1], z: q.p[2], set: 1 }, true, g.containers?.list, K.zones[q.zone].id); }, () => { for (const o of hide) o.visible = true; const rt = this.w.rt; K.cull(g.camera.position, rt.inside, g.containers?.list, K.zones[rt.zone || 0].id); }))
       P.list.forEach((q, i) => { if (!q.ok || q.set) return; q.set = true; const v = U.uPrbZ.value[q.zone]; if (q.below) v.y = i; else v.x = i; if (q.split !== undefined) v.z = q.split; U.uPrb.value = P.texture; U.uPrbB.value = P.box; });
   }
