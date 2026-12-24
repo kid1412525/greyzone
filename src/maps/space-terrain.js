@@ -51,7 +51,7 @@ export const BERM = { r: 2.9, h: 1.75 };
 export const BERMS = PADS.flatMap((p, i) => [[0.35, 1.35], [2.35, 3.45], [4.3, 5.3]].map(([a, b]) => ({ p, a: a + i * 0.7, b: b + i * 0.7 })));
 export const bermTop = (B, a) => BERM.h * Math.min(1, Math.min(a - B.a, B.b - a) * 5 + 0.3);
 function bermH(x, z) {
-  let h = 0; for (const B of BERMS) { const dx = x - B.p.x, dz = z - B.p.z, r = Math.hypot(dx, dz) - B.p.r - BERM.r; if (r < 0.55 || r > 5.5) continue; let a = Math.atan2(dz, dx); while (a < B.a - 0.4) a += Math.PI * 2; if (a > B.b + 0.35) continue; const e = a < B.a ? 1 - (B.a - a) / 0.3 : a > B.b ? 1 - (a - B.b) / 0.3 : 1; if (e <= 0) continue; const t = bermTop(B, Math.min(B.b, Math.max(B.a, a))); h = Math.max(h, t * smooth(e) * (r < 0.35 ? 1 : 1 - smooth((r - 0.35) / 4.4)) + nz2(x * 0.6, z * 0.6) * 0.07 * (r > 0.5 ? 1 : 0)); } return h; }
+  let h = 0; for (const B of BERMS) { const dx = x - B.p.x, dz = z - B.p.z, r = Math.hypot(dx, dz) - B.p.r - BERM.r; if (r < 0.55 || r > 5.5) continue; let a = Math.atan2(dz, dx); while (a < B.a - 0.4) a += Math.PI * 2; if (a > B.b + 0.35) continue; const e = a < B.a ? 1 - (B.a - a) / 0.3 : a > B.b ? 1 - (a - B.b) / 0.3 : 1; if (e <= 0) continue; const t = Math.max(0, bermTop(B, Math.min(B.b, Math.max(B.a, a))) - 0.20); h = Math.max(h, t * smooth(e) * (r < 0.35 ? 1 : 1 - smooth((r - 0.35) / 4.4)) + nz2(x * 0.6, z * 0.6) * 0.07 * (r > 0.5 ? 1 : 0)); } return h; }
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const flatDist = (f, x, z) => (f.c ? Math.hypot(x - f.c[0], z - f.c[1]) - f.c[2] : Math.hypot(Math.max(f.r.x0 - x, 0, x - f.r.x1), Math.max(f.r.z0 - z, 0, z - f.r.z1)));
 
@@ -129,6 +129,8 @@ function buildGrid() {
 const sample = (A, x, z) => { const u = clamp(x - G0, 0, GN - 1.001), v = clamp(z - G0, 0, GN - 1.001), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * GN + i; return (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + GN] * (1 - fu) + A[k + GN + 1] * fu) * fv; };
 /** Visible ground surface (no basement / cutting). */
 export function groundH(x, z) { if (!GRID) buildGrid(); return Math.abs(x) < 150 && Math.abs(z) < 150 ? sample(GRID, x, z) : surf(x, z); }
+/** How levelled / rolled the ground is (0 … 1). */
+export const gradedAt = (x, z) => { if (!GRID) buildGrid(); return Math.abs(x) < 149 && Math.abs(z) < 149 ? sample(GRADED, x, z) : 0; };
 /** Physics height (terrain.js profile). */
 export function spaceHeight(x, z) {
   if (inB1(x, z)) return B1Y;
@@ -163,7 +165,7 @@ export function buildGround(w, M, cut) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aMix', new THREE.BufferAttribute(mix, 3)); g.setAttribute('aL0', new THREE.BufferAttribute(l0, 4, true)); g.setAttribute('aL1', new THREE.BufferAttribute(l1, 4, true)); g.setIndex(idx);
     const me = new THREE.Mesh(g, M.ground); me.receiveShadow = true; me.castShadow = holder.cast; me.name = 'sp-ground'; w.objects.add(me); return me;
   };
-  for (let cj = 0; cj * CH < N; cj++) for (let ci = 0; ci * CH < N; ci++) make(CH, CH, (i, j) => [-E + (ci * CH + i) * STEP, -E + (cj * CH + j) * STEP, e], cut, { cast: true });
+  for (let cj = 0; cj * CH < N; cj++) for (let ci = 0; ci * CH < N; ci++) make(CH, CH, (i, j) => { const x = -E + (ci * CH + i) * STEP, z = -E + (cj * CH + j) * STEP; return [x, z, lerp(e, 2.6, smooth((Math.max(Math.abs(x), Math.abs(z)) - 104) / 28))]; }, cut, { cast: true });
   // beyond the site: rings of growing cells out to the massifs
   const A = 128, RR = 34, rad = (j) => 144 * Math.pow(1080 / 144, j / RR);
   for (let s = 0; s < 4; s++) make(A / 4, RR, (i, j) => { const a = ((s * A / 4 + i) / A) * Math.PI * 2, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), k = smooth(j / 8), r = rad(j) * lerp(sq, 1, k); return [Math.sin(a) * r, -Math.cos(a) * r, 1 + j * 0.45]; }, () => false, { cast: false });
@@ -246,6 +248,8 @@ export class RockField {
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
+/** Footpaths between doors, stations and places of work. */
+export const WALKS = [[[0, -65], [2, -68], [3.4, -72], [1, -80], [2, -88]], [[3.6, -66.4], [1.4, -66], [-6, -70], [-7.4, -71.4]], [[-73.6, 0], [-76, 2.4], [-84, 9], [-97, 11.2]], [[-73.4, 1.4], [-73.8, 3.0]], [[0, 73], [0.6, 80], [-0.2, 84.5]], [[1.4, 73.2], [3.6, 73.0]], [[65, 0], [66, 1.5], [68.4, 1.6], [71, 1.7]], [[-91, -78], [-88, -81], [-87, -84]], [[-90, -90], [-94, -93], [-99, -91]], [[88, -58], [92, -61], [96.5, -62.5], [101, -60.4]], [[92, -61], [90, -66], [93, -71]], [[-100.6, 13.2], [-104, 15.4], [-107.6, 13], [-108, 8.6], [-105, 5.8], [-101, 7]], [[-101, 7], [-99.4, 8.2]], [[14.4, 97], [18, 96], [21, 92]], [[90, 55.5], [93, 50], [97, 49.8]], [[88, 60], [86, 65.4]], [[-44, -76], [-44, -80]], [[36, -68], [30, -72], [31, -75]], [[-22, 24], [-14, 24.4], [-9, 27]], [[-60, 72], [-66, 76], [-62, 80]]];
 /** Strip of tracks draped on the ground. kind 'track' (wheel plates) | 'walk' (boot prints). */
 export function trackStrip(w, M, kind, pts, wd, opt = {}) {
   const tile = opt.tile ?? (kind === 'track' ? 0.62 : 2.6), P = [], step = 0.45;
@@ -273,7 +277,7 @@ export function buildTracks(w, M) {
   const wheels = (P, o, gauge = 1.12, wd = 0.40) => { for (const s of [-1, 1]) trackStrip(w, M, 'track', side(P, o + s * gauge), wd); };
   for (const [, ...P] of ROADS) { wheels(P, 0.55); wheels(P, -0.75, 1.12, 0.38); }
   for (const P of [[[-90, 6], [-97, 12], [-103, 19], [-112, 23]], [[-92, 30], [-97, 38], [-99, 41]], [[44, -72], [62, -74], [78, -66], [88, -58]], [[42, -92], [40, -78], [43, -67], [44, -54]], [[-60, -80], [-66, -90], [-62, -99], [-52, -104]], [[100, 74], [98, 64], [95, 58], [88, 60], [84, 54], [88, 47], [96, 50]], [[71, 52.5], [78, 52], [85, 50]], [[58, 40], [66, 37], [70, 33], [66.5, 26], [64, 16]], [[-82, 56], [-84, 66], [-98, 70], [-110, 72]], [[-82, 56], [-78, 76], [-86, 81], [-108, 84]], [[-78, 76], [-74, 98], [-90, 104], [-109, 106]], [[27, 84], [27, 78]], [[0, -78], [8.6, -78.5], [14, -76]]]) wheels(P, 0);
-  for (const P of [[[0, -65], [2, -68], [3.4, -72], [1, -80], [2, -88]], [[3.6, -66.4], [1.4, -66], [-6, -70], [-7.4, -71.4]], [[-73.6, 0], [-76, 2.4], [-84, 9], [-97, 11.2]], [[-73.4, 1.4], [-73.8, 3.0]], [[0, 73], [0.6, 80], [-0.2, 84.5]], [[1.4, 73.2], [3.6, 73.0]], [[65, 0], [66, 1.5], [68.4, 1.6], [71, 1.7]], [[-91, -78], [-88, -81], [-87, -84]], [[-90, -90], [-94, -93], [-99, -91]], [[88, -58], [92, -61], [96.5, -62.5], [101, -60.4]], [[92, -61], [90, -66], [93, -71]], [[-100.6, 13.2], [-104, 15.4], [-107.6, 13], [-108, 8.6], [-105, 5.8], [-101, 7]], [[-101, 7], [-99.4, 8.2]], [[14.4, 97], [18, 96], [21, 92]], [[90, 55.5], [93, 50], [97, 49.8]], [[88, 60], [86, 65.4]], [[-44, -76], [-44, -80]], [[36, -68], [30, -72], [31, -75]], [[-22, 24], [-14, 24.4], [-9, 27]], [[-60, 72], [-66, 76], [-62, 80]]]) trackStrip(w, M, 'walk', P, 0.62);
+  for (const P of WALKS) trackStrip(w, M, 'walk', P, 0.62);
   finishStrips(w, M);
 }
 

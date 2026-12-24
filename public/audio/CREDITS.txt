@@ -998,7 +998,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Michael Klier
     source: https://freesound.org/s/264653/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: search_bag, search_body
+    used in: search_bag, search_body, search_case
 - Factory_Crane_Bang.wav
     author: mickyman5000
     source: https://freesound.org/s/340632/
@@ -1908,7 +1908,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: uwesoundboiz
     source: https://freesound.org/s/60380/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: medkit, search_bag, search_cloth
+    used in: medkit, search_bag, search_case, search_cloth
 - metal-hammer-hit-01.wav
     author: Vehicle
     source: https://freesound.org/s/319529/

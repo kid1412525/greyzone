@@ -931,11 +931,13 @@ function pgripMesh(g, it, M, pos) {
 }
 
 // 60-round drum (md_drum556): replaces the stick magazine with a short feed tower that sits in the magazine well
-// and a thick polymer drum hanging under it, its flat faces to the sides like a real AR drum. The tower follows
+// and a thick polymer drum hanging under it, its flat faces to the front and the rear: the rounds lie
+// along the barrel and wind round an axis parallel to it. With its own file (mods/drum*.glb, origin = top round) that is used. The tower follows
 // the footprint / forward cant of the stock magazine's top, so it fits every rifle's well.
 // Returns the drum centre in the magazine group's space (null = no stick magazine to measure: keep the old disc).
 const DRUM_MAT = {};
-function drumMag(G) {
+const WELL_LEAN = { smg_vector: -0.30, smg: 0.10, smg_sd: 0.10, smg_mpx: 0.14 };      // magazine wells that lean (foot of the magazine to the rear: negative); all others are square to the bore
+function drumMag(G, file = null, kind = '') {
   if (G.topMag || !G.mag.children.length) return null;
   G.mag.updateMatrixWorld(true);
   const inv = G.mag.matrixWorld.clone().invert(), v = new THREE.Vector3(), pts = [];
@@ -951,6 +953,11 @@ function drumMag(G) {
   const a = slab(top, top - 0.025), b = slab(top - 0.045, top - 0.07) || a;
   if (!a) return null;
   for (const c of [...G.mag.children]) G.mag.remove(c);
+  if (file) {
+    const cx = (a.x0 + a.x1) / 2, m = slab(top - 0.02, top - 0.034) || a, cant = WELL_LEAN[kind] || 0, za = (m.z0 + m.z1) / 2 - Math.tan(cant) * 0.027;
+    file.position.set(cx, top, za); file.rotation.x = cant; G.mag.add(file); findRounds(G, file);
+    const n = file.getObjectByName('drum'); return (n ? n.position.clone() : new THREE.Vector3(0, -0.13, 0)).applyEuler(file.rotation).add(file.position);
+  }
   if (!DRUM_MAT.body) {
     DRUM_MAT.body = new THREE.MeshStandardMaterial({ color: '#2a2c2f', metalness: 0.08, roughness: 0.62 });
     DRUM_MAT.face = new THREE.MeshStandardMaterial({ color: '#323539', metalness: 0.08, roughness: 0.5 });
@@ -966,10 +973,10 @@ function drumMag(G) {
   for (const y of [-0.028, -0.04]) box(tw, w + 0.002, 0.003, d + 0.002, D.face, 0, y, 0);   // grip ribs
   box(tw, w + 0.012, 0.016, d + 0.012, D.body, 0, -TH + 0.004, 0);
   const bot = new THREE.Vector3(0, -TH, 0).applyEuler(tw.rotation).add(tw.position);
-  // drum: flat faces left / right (axis along X), the tower runs into its upper rim
-  const R = 0.064, T = 0.066;
+  // drum: flat faces front / rear (modelled along X, turned), the tower runs into its upper rim
+  const R = 0.054, T = 0.068;
   const dc = new THREE.Vector3(cx, bot.y - R * 0.78, bot.z + 0.004);
-  const dr = new THREE.Group(); dr.position.copy(dc); grp.add(dr);
+  const dr = new THREE.Group(); dr.position.copy(dc); dr.rotation.y = Math.PI / 2; grp.add(dr);
   cyl(dr, R, T, D.body, 0, 0, 0, 'x', 40);
   for (const sx of [-1, 1]) {
     cyl(dr, R + 0.0015, 0.008, D.face, sx * (T / 2 - 0.0032), 0, 0, 'x', 40);      // rim lip (face sits just proud of the body: no z-fighting)
@@ -980,7 +987,7 @@ function drumMag(G) {
       box(dr, 0.0034, 0.004, R * 0.3, D.face, sx * (T / 2 + 0.0019), Math.sin(t) * rr, Math.cos(t) * rr, -t, 0, 0);
     }
   }
-  box(dr, 0.004, 0.006, 0.03, D.metal, -(T / 2 + 0.008), 0, 0);                     // winding key on the left face
+  box(dr, 0.004, 0.006, 0.03, D.metal, -(T / 2 + 0.008), 0, 0);                     // winding key on the rear face
   G.mag.add(grp);
   return dc;
 }
@@ -1092,11 +1099,11 @@ function mountModMeshes(G, k, item) {
     if (pn) { pn.position.copy(pgTop); g.add(pn); G.pgModel = modName(pg); } else pgripMesh(g, pg, M, pgTop);
   }
   const mag = mods.mag && ITEMS[mods.mag.id];
-  const xmag = mag && own(mag);
+  const drum = mag?.model === 'drum', xmag = mag && !drum && own(mag);
   G.magMod = mag || null;
   if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); findRounds(G, xmag); }   // dedicated magazine replaces the stock one in the moving group
   else if (mag) {
-    if (mag.model === 'drum') { const c = drumMag(G); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.055, 0.05, M.metal2, 0, -0.13, 0, 'x', 18); anchors.mag.y -= 0.07; } }
+    if (drum) { const c = drumMag(G, modGLB(mag, M, item?.skin), ITEMS[item?.id]?.glb || k); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.052, 0.066, M.metal2, 0, -0.13, 0, 'z', 18); anchors.mag.y -= 0.07; } }
     else if (mag.model === 'tube') { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
     else { const f = mag.magAdd >= 20 || pistol ? 1.45 : 1.25; for (const c of G.mag.children) { c.scale.y *= f; c.position.y *= f; } anchors.mag.y -= 0.03; }
   }

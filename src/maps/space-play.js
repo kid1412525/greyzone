@@ -8,7 +8,8 @@ import { clamp, damp, lerp, rand } from '../utils.js';
 import { SpaceRuntime, O2_MAX } from './space-rt.js';
 import { DRV, trackY, landerBody } from './space-yard.js';
 import { B1Y, PADS, groundH } from './space-terrain.js';
-import { C, solid } from './space-props.js';
+import { solid } from './space-props.js';
+import { o2Post } from './space-o2.js';
 import './space-sfx.js';
 
 const PI = Math.PI, Q = PI / 2;
@@ -18,8 +19,8 @@ const mmss = (t) => { t = Math.max(0, Math.ceil(t)); return `${String(Math.floor
 export const O2_STATIONS = [[4.4, -65.6, 0], [-73.2, 3.6, -Q], [4.4, 73.4, PI], [66.2, -5.6, Q], [-34, -76, 0.6], [-86, 20, -0.9], [60, 76, 0.5], [84, -52, -0.6], [55.6, 22, 0]];
 export function buildPlay(w, K, rt) {
   K.out(); K.region('masts');
-  for (const [x, z, yaw] of O2_STATIONS) { const y = groundH(x, z); K.at(x, y, z, yaw, () => { K.box('printed', -0.5, -0.25, -0.35, 0.5, 0.14, 0.35, { col: '#e6e4de', bev: 0.03 }); K.box('paint', -0.34, 0.14, -0.2, 0.34, 1.75, 0.14, { col: C.white, bev: 0.04, step: 1.2 }); K.box('paint', -0.35, 1.45, -0.21, 0.35, 1.62, 0.15, { col: C.teal, bev: 0.02 }); K.box('beacon', -0.2, 1.80, -0.06, 0.2, 1.86, 0.02, { col: [0.25, 2.6, 1.6], bev: 0 }); K.box('paint', -0.24, 1.75, -0.12, 0.24, 1.80, 0.08, { col: C.dark, bev: 0.01 }); K.sign('酸素', 0, 1.535, 0.153, 0, 0.5, 0.13, { bg: '#2f7f86', fg: '#f2f6f6' }); K.box('dark', -0.2, 1.05, 0.14, 0.2, 1.33, 0.155, { col: '#0c1014', bev: 0.01 }); K.glow(-0.16, 1.2, 0.155, 0.1, 1.23, 0.158, '#5fffd0', { on: true, k: 1.6 }); K.torus('dark', 0, 0.68, 0.17, 0.16, 0.025, { axis: 'z', seg: 22, rs: 7, col: '#20262a' }); K.torus('dark', 0, 0.68, 0.21, 0.13, 0.025, { axis: 'z', seg: 22, rs: 7, col: '#20262a' }); K.cyl('steel', 0.2, 0.44, 0.17, 0.03, 0.16, { col: '#c9a14a', seg: 10 }); for (const s of [-1, 1]) K.lathe('paint', [[0, 0], [0.12, 0.03], [0.13, 0.1], [0.13, 1.0], [0.1, 1.1], [0, 1.13]], s * 0.5, 0.14, -0.05, { seg: 16, col: C.teal, crease: 0.6 }); }); solid(w, x, y, z, yaw, 1.3, 1.8, 0.5); const s = Math.sin(yaw), c = Math.cos(yaw); K.lamp(x + s * 0.6, y + 1.9, z + c * 0.6, 2.2, '#7dffd8', { r: 6 });
-    rt.addUse({ x: x + s * 0.2, y: y + 1.2, z: z + c * 0.2, r: 1.9, label: (r) => (r.o2 >= O2_MAX - 3 ? '!酸素ステーション（満タン）' : r.filling > 0 ? '!酸素を補給中…' : `酸素を補給する <small>残り ${mmss(r.o2)}</small>`), run: (g, r) => { if (r.o2 < O2_MAX - 3 && !(r.filling > 0)) { r.filling = 1.6; r.sfx2('sp_o2fill'); } } }); }
+  for (const [x, z, yaw] of O2_STATIONS) { const y = groundH(x, z); o2Post(K, x, y, z, yaw, O2_STATIONS.findIndex((q) => q[0] === x) + 1); solid(w, x, y, z, yaw, 2.0, 1.9, 0.95); const s = Math.sin(yaw), c = Math.cos(yaw);
+    rt.addUse({ x: x + s * 0.4, y: y + 1.2, z: z + c * 0.4, r: 2.0, label: (r) => (r.o2 >= O2_MAX - 3 ? '!酸素ステーション（満タン）' : r.filling > 0 ? '!酸素を補給中…' : `酸素を補給する <small>残り ${mmss(r.o2)}</small>`), run: (g, r) => { if (r.o2 < O2_MAX - 3 && !(r.filling > 0)) { r.filling = 1.6; r.sfx2('sp_o2fill'); } } }); }
   // reactor: two coolant pumps in the pit, the desk upstairs
   [[-14.2, 40.6], [9.4, 40.6]].forEach(([x, z], i) => rt.addUse({ x, y: B1Y + 1.0, z: z + 0.5, r: 2.0, label: (r) => (r.reactor.pumps[i] ? `!冷却ポンプ ${i + 1}号（運転中）` : `冷却ポンプ ${i + 1}号を起動する`), run: (g, r) => r.startPump(i, x, z) }));
   rt.addUse({ x: 0, y: 1.0, z: 36.6, r: 2.0, label: (r) => { const R = r.reactor, n = R.pumps.filter(Boolean).length; return R.on ? '!原子炉 制御卓（運転中）' : R.t > 0 ? `!原子炉 起動中… ${Math.round(R.t / 8 * 100)} %` : n < 2 ? `!原子炉 制御卓 — 冷却ポンプが止まっている（地下 ${n}/2）` : '原子炉を起動する <small>大きな音が出る</small>'; }, run: (g, r) => r.startReactor() });
@@ -28,7 +29,7 @@ export function buildPlay(w, K, rt) {
 
 // ------------------------------------------------------------------ runtime
 const P = SpaceRuntime.prototype;
-P.resetPlay = function resetPlay(g) { this.reactor = { pumps: [false, false], t: 0, on: false }; this.filling = 0; this.launch = null; if (this.shut) this.shut.st = 0; this.breathT = 1; this.warned = 0; this.pumpT = 0; this.hud(g, true); };
+P.resetPlay = function resetPlay(g) { this.reactor = { pumps: [false, false], t: 0, on: false }; this.filling = 0; this.launch = null; if (this.shut) this.shut.st = 0; this.breathT = 1; this.warned = 0; this.pumpT = 0; this.coreT = 0; this.hud(g, true); };
 
 P.startPump = function startPump(i, x, z) { const g = this.game, R = this.reactor; if (R.pumps[i]) return; R.pumps[i] = true; this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, 1, 60); const n = R.pumps.filter(Boolean).length; g.hud.toast(n < 2 ? `冷却ポンプ ${i + 1}号が動き出した（${n}/2）` : '冷却ポンプが2台とも動いた — 1階の制御卓で原子炉を起動できる', n < 2 ? 'info' : 'good'); g.onNoise?.(new THREE.Vector3(x, B1Y + 1, z), 22, g.player); };
 P.startReactor = function startReactor() { const g = this.game, R = this.reactor; if (R.on || R.t > 0 || R.pumps.some((p) => !p)) return; R.t = 0.001; this.sfx2('sp_reactor'); g.hud.toast('原子炉を起動した — 臨界まで 8 秒', 'warn'); g.onNoise?.(new THREE.Vector3(0, 1, 40), 70, g.player); };
@@ -49,7 +50,8 @@ P.ride = function ride(dt, g) {
 P.tick = function tick(dt, g) {
   const p = g.player, R = this.reactor; if (this.launch) { this.ride(dt, g); return; }
   if (R.t > 0 && !R.on) { R.t += dt; if (R.t >= 8) { R.on = true; this.powerOn(); this.sfx2('sp_power'); g.hud.toast('主電源が復旧した — 東側と地下の照明、マスドライバーが使える', 'good'); g.rtEvent?.('reactor'); } }
-  if (R.pumps.some(Boolean)) { this.pumpT -= dt; if (this.pumpT <= 0) { this.pumpT = 2.2; [[-14.2, 40.6], [9.4, 40.6]].forEach(([x, z], i) => R.pumps[i] && this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, rand(0.97, 1.03), 26)); } }
+  if (R.pumps.some(Boolean)) { this.pumpT -= dt; if (this.pumpT <= 0) { this.pumpT = 4.4; [[-14.2, 40.6], [9.4, 40.6]].forEach(([x, z], i) => R.pumps[i] && this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, 1, 22)); } }
+  if (R.on && (this.coreT = (this.coreT ?? 0) - dt) <= 0) { this.coreT = 4.4; this.sfx('sp_core', { x: 0, y0: B1Y, z: 52, h: 4 }, 1, 32); }      // the reactor runs: one even piece of its hum overlaps the next by a second
   if (this.filling > 0) { this.filling -= dt; this.o2 = Math.min(O2_MAX, this.o2 + O2_MAX / 1.6 * dt); }
   // suit: breathing gets louder when the tank runs low
   if (this.airK < 0.5 && !p.dead) { this.breathT -= dt; if (this.breathT <= 0) { const low = this.o2 < 60; this.breathT = low ? 2.1 : Math.hypot(p.vel.x, p.vel.z) > 4 ? 2.4 : 3.4; this.sfx2('sp_breath', { volume: low ? 1.4 : 0.8, pitch: low ? 1.12 : 1 }); } for (const [q, m] of [[120, '酸素の残りが 2 分を切った'], [45, '酸素がなくなる — 基地の中か酸素ステーションへ']]) if (this.o2 <= q && !(this.warned & (q === 120 ? 1 : 2))) { this.warned |= q === 120 ? 1 : 2; this.sfx2('sp_o2low'); g.hud.toast(m, q === 120 ? 'warn' : 'bad'); } } if (this.o2 > 150) this.warned = 0;
