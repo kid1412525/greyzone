@@ -161,6 +161,9 @@ export function buildOutskirts(w) {
   utilities(w, K);
   scatter(w, K);
   nature(w, K);
+  w.ash = { roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
+    lanes: [...LANES.map((p) => ({ pts: smoothPath(p), w: 1.7, k: 0.6 })), { pts: [[-2, 34], [-2, 17], [-1.6, 6], [-0.6, -10], [0, -26]], w: 1.5, k: 0.72 }, { pts: [[-31, -1.6], [28, -1.6]], w: 1.0, k: 0.5 }, { pts: [[-31, 11.4], [14, 11.4]], w: 1.0, k: 0.5 },
+      { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }] };   // ash everywhere but where people went (src/ash.js)
   w.dressing = () => outskirtsStory(w, K);   // what people left behind (after the cover pass)
   K.finalize();
 
@@ -494,6 +497,7 @@ function office(w, K) {
   w.B(x0, sy, z0, hx0, sy + st, z1, 'concrete'); w.B(hx1, sy, z0, x1, sy + st, z1, 'concrete');
   w.B(hx0, sy, z0, hx1, sy + st, hz0, 'concrete'); w.B(hx0, sy, hz1, hx1, sy + st, z1, 'concrete');
   w.stairs((hx0 + hx1) / 2, hz1 + 0.05, 'n', hx1 - hx0, sy + st);
+  for (const rx of [hx0 + 0.07, hx1 - 0.07]) { const a = [hz1 - 0.05, 0.92], b = [hz1 - 5.1, sy + st + 0.92], P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; K.beam('ometal', rx, a[1], a[0], rx, b[1], b[0], 0.045, '#5a3a26', 0.055); for (let i = 0; i < 5; i++) { const [z, y] = P((i + 0.3) / 4.6); K.beam('ometal', rx, y - 0.02, z, rx, y - 0.86, z, 0.026, '#4c504e'); } }   // hand rails
   (w.rooms ||= []).push(   // lobby along the front, stair hall behind it, a room on either side
     { x0, z0: z1 - 4.5, x1, z1, y0: 0, h: h1, style: 'lobby' }, { x0: cx - 5, z0, x1: cx + 5, z1: z1 - 4.5, y0: 0, h: h1, style: 'lobby' },
     { x0, z0, x1: cx - 5, z1: z1 - 4.5, y0: 0, h: h1, style: 'files', base: 0.04, sheet: [[x0 + 0.17, z0 + 0.17, cx - 5.07, z1 - 4.57]] }, { x0: cx + 5, z0, x1, z1: z1 - 4.5, y0: 0, h: h1, style: 'office' });

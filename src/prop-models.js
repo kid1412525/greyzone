@@ -15,6 +15,7 @@
 // Per object: tint colour (only where the mask says "paint") and snow cover (up-facing sides).
 // ============================================================
 import * as THREE from 'three';
+import { ASH, ASH_GLSL } from './ash.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { touchMode } from './touch-mode.js';
@@ -69,12 +70,14 @@ export const propNoise = () => (PROP_UNIFORMS.uPropNoise.value ||= noiseTexture(
 /** How rough each pack may look up close (the detail below suits weathered steel, concrete and boards, not desks and lockers). */
 const COARSE = { rail: 0.45, yard: 0.75, trucks: 0.7, goods: 0.7, cars: 0.45, site: 0.35, loot: 0.12, loot_sp: 0.12, indoor: 0.10, dress: 0.10 };
 /** How much of the soft edge between paint and rust is broken up into crisp chips and scabs (steel things; the bake is too coarse for them). */
+/** Eleven years on: [how much of the colour is left, how much ash lies on top] (maps with world.ash). What can be searched stays clean and coloured: it reads against the rest. */
+const AGE = { loot: [1, 0.30], loot_sp: [1, 0], plants: [0.92, 0.35], goods: [0.62, 1], dress: [0.66, 0.9], indoor: [0.68, 1], cars: [0.80, 1], trucks: [0.82, 1], rail: [0.9, 1], yard: [0.80, 1], site: [0.80, 1] };
 const SCAB = { rail: 1, yard: 0.9, trucks: 0.7, cars: 0.5, site: 0.5, goods: 0.3 };
-export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0 } = {}) {   // sway = plants: wind, tint everywhere, soft two-sided normals
+export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0, age = [1, 1] } = {}) {   // sway = plants: wind, tint everywhere, soft two-sided normals
   propNoise(); PROP_UNIFORMS.uPropDetail.value ||= detailTexture();
   mat.onBeforeCompile = (sh) => {
     lightVolumeShader(sh);
-    Object.assign(sh.uniforms, PROP_UNIFORMS, { uPropCoarse: { value: coarse }, uPropScab: { value: scab } });
+    Object.assign(sh.uniforms, PROP_UNIFORMS, { uPropCoarse: { value: coarse }, uPropScab: { value: scab }, uPropAge: { value: new THREE.Vector2(...age) } }, ASH);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         uniform float uPropTime; varying vec4 vProp; varying vec3 vPropN; varying vec3 vPropP;`)
@@ -105,7 +108,7 @@ export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0 } 
           #endif
           vPropP = ( modelMatrix * q_ ).xyz; }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uPropNoise, uPropDetail; uniform float uPropWet, uPropCoarse, uPropScab; varying vec4 vProp; varying vec3 vPropN; varying vec3 vPropP; float pSnow = 0.0; float pWet = 0.0; float pDk = 0.0; float pRust = 0.0; vec4 pDt = vec4( 0.5 );')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uPropNoise, uPropDetail; uniform float uPropWet, uPropCoarse, uPropScab; varying vec4 vProp; varying vec3 vPropN; varying vec3 vPropP; float pSnow = 0.0; float pWet = 0.0; float pDk = 0.0; float pRust = 0.0; vec4 pDt = vec4( 0.5 ); uniform vec2 uPropAge;' + ASH_GLSL)
       .replace('#include <map_fragment>', `${sway ? '#include <map_fragment>' : `
         #ifdef USE_MAP
         { // metres per baked texel → how much help the surface needs up close
@@ -137,7 +140,10 @@ export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0 } 
             pSnow = vProp.a * smoothstep( 0.42, 0.74, wn_.y + ( ns_ - 0.5 ) * 0.9 );
             diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.84, 0.89 ) * ( 0.94 + 0.12 * gr_.g ), pSnow );
           }
-          pWet = uPropWet * ( 1.0 - pSnow ); diffuseColor.rgb *= 1.0 - 0.34 * pWet; }`)
+          pWet = uPropWet * ( 1.0 - pSnow ); diffuseColor.rgb *= 1.0 - 0.34 * pWet;
+          float g_; vec2 k_ = ashAt( vPropP, normalize( vPropN ).y, g_ ) * uPropAge.y * ( 1.0 - pSnow );
+          if ( uAshA.w > 0.0 ) diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ) ), diffuseColor.rgb, uPropAge.x );                      // sun and dust took the colour out
+          if ( k_.x + k_.y > 0.0 ) { vec3 c_ = uAshC * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.45 * uPropWet ); diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.72 ), c_, k_.x ); pSnow = max( pSnow, max( k_.x, k_.y * 0.6 ) ); } }`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp( mix( roughnessFactor, 0.90, pRust * 0.8 ) + pDk * ( 0.5 - pDt.r ) * 0.22, 0.05, 1.0 ); roughnessFactor = mix( roughnessFactor, 0.94, pSnow ); roughnessFactor *= 1.0 - 0.45 * pWet;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= ( 1.0 - pSnow ) * ( 1.0 - pRust );')
@@ -162,7 +168,7 @@ function register(name, scene) {
       for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (s[k]) s[k].anisotropy = 8;
       s.side = THREE.FrontSide;
       if (name === 'plants') { s.alphaTest = 0.42; s.transparent = false; s.side = THREE.DoubleSide; s.metalness = 0; s.roughness = 0.9; s.normalScale.set(0.6, 0.6); }
-      s.name = 'prop-' + name; patchPropMaterial(s, { sway: name === 'plants', coarse: COARSE[name], scab: SCAB[name] || 0 });
+      s.name = 'prop-' + name; patchPropMaterial(s, { sway: name === 'plants', coarse: COARSE[name], scab: SCAB[name] || 0, age: AGE[name] || AGE.goods });
     }
     // packed files (tools/blender/pack-props.mjs) store quantised positions and the hinge in extras.pivot: back to metres, relative to the hinge
     const pv = o.userData.pivot, piv = pv ? new THREE.Vector3(...pv) : o.position.clone(), src = o.geometry.attributes.position, P3 = new Float32Array(src.count * 3);

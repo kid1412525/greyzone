@@ -10,6 +10,7 @@
 // detached parts simply vanish — the range restores the profile on exit.
 // Opened from the item context menu 「改造」 (inventory-ui.js).
 // ============================================================
+import { takeTop } from '../mag-mix.js';
 import { ITEMS, def } from '../items.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod, detachMod } from '../mods.js';
 import { rarityOf, rarityColor } from '../rarity.js';
@@ -18,6 +19,7 @@ import { itemIcon } from './icons.js';
 import { thumbAnchors } from './weapon-thumbs.js';
 import { toast } from './inventory-ui.js';
 import { STATS, stats5 } from '../weapon-stats.js';
+import { barHTML, setHTML } from './stat-bar.js';
 import { bestOffer, recordTrade } from '../traders.js';
 import './quick-mod.css';
 
@@ -254,6 +256,7 @@ function slotHTML(st) {
   return h;
 }
 
+const QM = { fill: '', gain: 'up', loss: 'dn' };   // class names of this screen's bars
 /** 5 stats with bars; `pv` = { slot, id } previews a part (id null = detached). */
 function renderStats(st, pv = null) {
   const { w, el } = st;
@@ -264,14 +267,14 @@ function renderStats(st, pv = null) {
   el.querySelector('[data-qm-stats]').innerHTML = STATS.map((S) => {
     const a = now[S.k], b = nx ? nx[S.k] : a, dv = b - a;
     return `<div class="gz-qm-st"><span>${S.jp}<em>${S.en.split(' / ')[0]}</em></span>
-      <i class="gz-qm-bar"><i style="width:${Math.min(a, b)}%"></i>${dv ? `<i class="${dv > 0 ? 'up' : 'dn'}" style="left:${Math.min(a, b)}%;width:${Math.abs(dv)}%"></i>` : ''}</i>
-      <b>${b}${dv ? ` <small class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}</b></div>`;
+      <i class="gz-qm-bar">${barHTML(a, b, QM)}</i>
+      <b>${b > 100 ? `<u class="gz-over">${b}</u>` : b}${dv ? ` <small class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}</b></div>`;
   }).join('') + ((typeof ws.balance === 'number') ? (() => {
     const a = Math.round(ws.balance), b = typeof wn?.balance === 'number' ? Math.round(wn.balance) : a, dv = b - a;
     return `<div class="gz-qm-st"><span>重心安定性<em>BALANCE</em></span>
-      <i class="gz-qm-bar"><i style="width:${Math.min(a, b)}%"></i>${dv ? `<i class="${dv > 0 ? 'up' : 'dn'}" style="left:${Math.min(a, b)}%;width:${Math.abs(dv)}%"></i>` : ''}</i>
-      <b>${b}${dv ? ` <small class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}</b></div>`;
-  })() : '') + `<div class="gz-qm-st"><span>装弾数<em>MAG</em></span><i></i><b>${wn ? wn.mag : ws.mag}${wn && wn.mag !== ws.mag ? ` <small class="${wn.mag > ws.mag ? 'up' : 'dn'}">${wn.mag > ws.mag ? '▲+' : '▼−'}${Math.abs(wn.mag - ws.mag)}</small>` : ''}</b></div>`;
+      <i class="gz-qm-bar">${barHTML(a, b, QM)}</i>
+      <b>${b > 100 ? `<u class="gz-over">${b}</u>` : b}${dv ? ` <small class="${dv > 0 ? 'up' : 'dn'}">${dv > 0 ? '▲+' : '▼−'}${Math.abs(dv)}</small>` : ''}</b></div>`;
+  })() : '') + `<div class="gz-qm-st"><span>装弾数<em>MAG</em></span><i></i><b>${wn ? wn.mag : ws.mag}${wn && wn.mag !== ws.mag ? ` <small class="${wn.mag > ws.mag ? 'up' : 'dn'}">${wn.mag > ws.mag ? '▲+' : '▼−'}${Math.abs(wn.mag - ws.mag)}</small>` : ''}</b></div>` + setHTML(w, wn && { ...w, mods: { ...(w.mods || {}), [pv.slot]: pv.id ? { id: pv.id } : null } });
 }
 
 function onClick(st, e) {
@@ -284,7 +287,7 @@ function onClick(st, e) {
   const fr = t.closest('[data-qm-free]');
   if (fr && st.sandbox && st.slot) {   // range armory: mount a fresh copy, the old part just goes away
     attachMod(w, newItem(fr.dataset.qmFree));
-    const cap = wstats(w).mag; if ((w.loaded || 0) > cap) w.loaded = cap;
+    const cap = wstats(w).mag; if ((w.loaded || 0) > cap) takeTop(w, w.loaded - cap);
     inv.sfx?.('mag_in'); done(st, st.slot); return;
   }
   if (t.closest('[data-qm-back]')) { st.slot = null; inv.sfx?.('uiClick'); render(st); return; }

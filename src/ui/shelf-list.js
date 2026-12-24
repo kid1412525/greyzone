@@ -54,7 +54,7 @@ function rowHTML({ st, s }, withBtn) {
       <div class="gz-sl-sub"><span class="gz-sl-pips" title="展示 Lv${st.lv}/${SHELF_MAX}">${pips}</span><span class="gz-sl-lv">Lv${st.lv}/${SHELF_MAX}</span><span class="gz-sl-grp">${esc(grp)}</span></div>
       <div class="gz-sl-need">${esc(need)}</div></div>
     <div class="gz-sl-side"><span class="gz-sl-badge">${s.key === 'now' ? `<u></u>${s.label}<small>${s.n}個</small>` : s.label}</span>
-      <span class="gz-sl-have">倉庫 ${st.have}個${st.haveFir ? `（持ち帰り ${st.haveFir}）` : ''}</span>
+      <span class="gz-sl-have">所持 ${st.have}個${st.haveFir ? `（持ち帰り ${st.haveFir}）` : ''}</span>
       ${withBtn && s.key === 'now' ? `<button type="button" class="gz-sl-dep" data-sl-dep="${esc(st.id)}">飾る</button>` : ''}</div>
   </div>`;
 }

@@ -12,6 +12,17 @@ K = Pack('loot', size=2048)
 F, B, L, Rr = (0, 0, 1), (0, 0, -1), (-1, 0, 0), (1, 0, 0)
 
 
+# What can be searched shows it from afar the same way on every container: the salvage crews' yellow tag on a wire, two strips of reflective tape.
+def marks(P, w, z, ytag, ytape, part='body', xt=None, th=0.15):
+    tag = mat('lt_tag', None, base=(0.78, 0.43, 0.015), rough=0.6, noisec=0.12, grime=0.22, wear=0.2, wearc=(0.62, 0.52, 0.30), wearm=0); tape = mat('lt_tape', None, base=(0.80, 0.80, 0.74), rough=0.28, noisec=0.06, grime=0.25, wear=0.35, wearc=(0.35, 0.33, 0.28), wearm=0); red = mat('lt_red', None, base=(0.52, 0.035, 0.018), rough=0.32, grime=0.25); ink = mat('lt_ink', None, base=(0.03, 0.028, 0.025), rough=0.7); wire = mat('lt_wire', None, base=(0.30, 0.29, 0.27), metal=0.8, rough=0.4)
+    x = xt if xt is not None else w * 0.27
+    P.box(x - 0.040, ytag - 0.115, z + 0.004, x + 0.040, ytag - 0.020, z + 0.0065, tag, bev=0.001, seg=1, part=part)
+    for i, l in enumerate((0.052, 0.040, 0.048)): P.box(x - 0.030, ytag - 0.060 - i * 0.017, z + 0.0064, x - 0.030 + l, ytag - 0.053 - i * 0.017, z + 0.0070, ink, bev=0, part=part)
+    P.tube([(x, ytag + 0.004, z + 0.001), (x - 0.006, ytag - 0.010, z + 0.010), (x, ytag - 0.030, z + 0.0068)], 0.0014, wire, seg=5, part=part)
+    for sx in (-1, 1):
+        for i in range(3): P.box(sx * (w / 2 - 0.030) - 0.020, ytape + i * th / 3, z + 0.0006, sx * (w / 2 - 0.030) + 0.020, ytape + (i + 1) * th / 3, z + 0.0020, tape if i != 1 else red, bev=0, part=part)
+
+
 # ------------------------------------------------------------------ 木箱: plank shipping crate, battens, steel corner angles
 def crate():
     P = K.prop('crate', tile=640, lods=(0.4, 0.12), seed=3); w, h, d = 0.90, 0.62, 0.62; lt = 0.06
@@ -46,6 +57,9 @@ def crate():
         for sz in (1, -1):
             for ya, yb in ((y0 + 0.0, y0 + 0.09), (h - lt - 0.09, h - lt)):
                 P.box(sx * (w / 2 - 0.045), ya, sz * (d / 2 + 0.0018), sx * (w / 2 + 0.0018), yb, sz * (d / 2 - 0.001), steel, bev=0.0008, seg=1); P.box(sx * (w / 2 + 0.0018), ya, sz * (d / 2 - 0.045), sx * (w / 2 - 0.001), yb, sz * (d / 2 + 0.0018), steel, bev=0.0008, seg=1)
+    card = mat('crate_card', None, base=(0.30, 0.205, 0.115), rough=0.9, noisec=0.18, grime=0.6); cin = mat('crate_cin', None, base=(0.13, 0.085, 0.05), rough=0.95, grime=0.7); pw_ = mat('crate_wrap', None, base=(0.50, 0.47, 0.39), rough=0.85, noisec=0.2, grime=0.5)
+    bx_ = P.box(-0.15, -0.09, -0.10, 0.15, 0.09, 0.10, card, bev=0.002); P.cut(bx_, P.box(-0.145, -0.085, -0.095, 0.145, 0.085, 0.2, cin, bev=0, part='')); P.xform(bx_, rot=(-0.35, 0.5, 0.06)); P.xform(bx_, loc=(-0.20, y0 + 0.20, -0.06))
+    for q in range(7): o_ = P.box(-0.07, -0.001, -0.05, 0.07 - 0.02 * (q % 3), 0.001, 0.05, pw_ if q % 3 else card, bev=0); P.xform(o_, rot=(R.uniform(-0.6, 0.6), R.uniform(0, 3), R.uniform(-0.6, 0.6))); P.xform(o_, loc=(R.uniform(0.0, 0.32), y0 + 0.125 + 0.02 * (q % 3), R.uniform(-0.18, 0.18)))
     # lid (hinged on the back top edge)
     P.cur = 'lid'; P.pivots['lid'] = (0, h - lt, -d / 2); m = 5; pw = (d + 0.012) / m
     for i in range(m): P.box(-w / 2 - 0.004, h - lt + 0.001 + 0.004 * (R.random() - 0.5), -d / 2 - 0.006 + i * pw + 0.0025, w / 2 + 0.004, h - 0.022, -d / 2 - 0.006 + (i + 1) * pw - 0.0025, wood[(i * 2) % 3], bev=0.004, grain='x')
@@ -54,6 +68,7 @@ def crate():
         for i in range(m):
             for q in (-0.022, 0.022): P.cyl((x + q, h - 0.001, -d / 2 + (i + 0.5) * pw), (x + q, h + 0.0016, -d / 2 + (i + 0.5) * pw), 0.0045, nail, seg=6)
     for x in (-0.24, 0.24): P.box(x - 0.022, h - lt - 0.055, -d / 2 - 0.004, x + 0.022, h - lt + 0.03, -d / 2 + 0.0005, steel, bev=0.001, seg=1, part='body')
+    marks(P, w - 0.02, d / 2 + 0.002, h - lt - 0.02, y0 + 0.20, xt=0.12)
 
 
 # ------------------------------------------------------------------ 工具箱: pressed-steel trunk toolbox
@@ -117,10 +132,11 @@ def medcase():
     # contents: bottles, bandage rolls, blister boxes, a kidney tray
     P.box(-w / 2 + 0.012, 0.03, -d / 2 + 0.012, w / 2 - 0.012, top - 0.075, d / 2 - 0.012, foam, bev=0.004)
     y = top - 0.075; wh = mat('mc_gauze', 'rough_linen', 0.12, base=(0.62, 0.60, 0.54), rough=0.95, grime=0.35); brown = mat('mc_amber', None, base=(0.11, 0.035, 0.008), rough=0.12, grime=0.3, noisec=0.05); paper = mat('mc_box', None, base=(0.55, 0.57, 0.58), rough=0.7, grime=0.3); blue = mat('mc_boxb', None, base=(0.05, 0.16, 0.33), rough=0.6, grime=0.3); red = mat('mc_boxr', None, base=(0.42, 0.05, 0.04), rough=0.6, grime=0.3)
-    for i in range(4): P.lathe([(0.0, 0), (0.021, 0), (0.021, 0.055), (0.011, 0.066), (0.011, 0.070)], (-0.235 + i * 0.052, y, -0.13), 'y', brown, seg=12, cap=False); P.lathe([(0.013, 0.070), (0.013, 0.084), (0, 0.085)], (-0.235 + i * 0.052, y, -0.13), 'y', blk, seg=10)
-    for i in range(5): P.lathe([(0.010, 0), (0.030, 0), (0.032, 0.004), (0.032, 0.050), (0.030, 0.054), (0.010, 0.054)], (-0.23 + i * 0.068, y, -0.055), 'y', wh, seg=16, cap=False)
-    P.box(-0.25, y, 0.0, -0.10, y + 0.045, 0.085, paper, bev=0.002); P.box(-0.08, y, 0.01, 0.05, y + 0.032, 0.09, blue, bev=0.002); P.box(-0.23, y, 0.10, -0.03, y + 0.026, 0.17, red, bev=0.002)
-    P.box(0.09, y, -0.02, 0.26, y + 0.058, 0.10, paper, bev=0.002); P.box(0.02, y, 0.11, 0.25, y + 0.022, 0.175, alu, bev=0.008, seg=3); P.box(0.03, y, -0.17, 0.25, y + 0.036, -0.10, wh, bev=0.012, seg=3)
+    def bot(x, z, a): o_ = P.lathe([(0.0, 0), (0.021, 0), (0.021, 0.055), (0.011, 0.066), (0.011, 0.070), (0.013, 0.070), (0.013, 0.084), (0, 0.085)], (0, 0, 0), 'x', brown, seg=12, cap=False); P.xform(o_, rot=(0, a, 0)); P.xform(o_, loc=(x, y + 0.021, z))
+    bot(-0.20, -0.12, 0.5); bot(0.12, 0.05, 2.2)
+    P.lathe([(0.010, 0), (0.030, 0), (0.032, 0.004), (0.032, 0.050), (0.030, 0.054), (0.010, 0.054)], (-0.02, y, -0.10), 'y', wh, seg=16, cap=False)
+    for q, (x, z, r) in enumerate(((0.03, -0.085, 0.2), (0.09, -0.06, 0.5), (0.15, -0.045, 0.1), (0.205, -0.05, -0.3))): o_ = P.box(-0.036, -0.001, -0.026, 0.036, 0.001, 0.026, wh, bev=0); P.xform(o_, rot=(0.10 * (q % 2), r, 0.12 * (1 - q % 2))); P.xform(o_, loc=(x, y + 0.006 + 0.002 * q, z))      # a bandage run out
+    o_ = P.box(-0.075, 0, -0.043, 0.075, 0.045, 0.043, paper, bev=0.002); P.cut(o_, P.box(-0.071, 0.004, -0.039, 0.2, 0.041, 0.039, foam, bev=0, part='')); P.xform(o_, rot=(0, 0.6, 0)); P.xform(o_, loc=(-0.15, y, 0.10)); o_ = P.box(-0.06, 0, -0.04, 0.06, 0.0015, 0.04, blue, bev=0); P.xform(o_, rot=(0, 1.2, 0.05)); P.xform(o_, loc=(0.02, y + 0.002, 0.13)); P.box(0.09, y, 0.10, 0.25, y + 0.022, 0.17, alu, bev=0.008, seg=3)
     P.cur = 'lid'; P.pivots['lid'] = (0, top, -d / 2)
     lid = P.box(-w / 2 + 0.002, top, -d / 2 + 0.002, w / 2 - 0.002, h, d / 2 - 0.002, shell, bev=0.014, seg=3); P.cut(lid, P.box(-w / 2 + t, top - 0.1, -d / 2 + t, w / 2 - t, h - t, d / 2 - t, foam, bev=0, part=''))
     P.tube([(-w / 2, top + 0.006, -d / 2), (w / 2, top + 0.006, -d / 2), (w / 2, top + 0.006, d / 2), (-w / 2, top + 0.006, d / 2)], 0.0055, alu, seg=6, bend=0.016, closed=True)
@@ -129,6 +145,7 @@ def medcase():
     for x in (-0.18, 0.18):
         P.box(x - 0.022, top - 0.034, d / 2 - 0.001, x + 0.022, top + 0.022, d / 2 + 0.006, alu, bev=0.002); P.box(x - 0.017, top - 0.026, d / 2 + 0.005, x + 0.017, top + 0.006, d / 2 + 0.012, alu, bev=0.003); P.tube([(x - 0.014, top + 0.012, d / 2 + 0.008), (x + 0.014, top + 0.012, d / 2 + 0.008)], 0.004, alu, seg=6)
     P.box(-0.075, top - 0.03, d / 2 - 0.001, 0.075, top - 0.008, d / 2 + 0.004, blk, bev=0.002, part='body'); P.tube([(-0.06, top - 0.020, d / 2 + 0.003), (-0.055, top - 0.040, d / 2 + 0.030), (0.055, top - 0.040, d / 2 + 0.030), (0.06, top - 0.020, d / 2 + 0.003)], 0.007, blk, seg=8, bend=0.012, part='body')
+    marks(P, w, d / 2 + 0.001, top - 0.005, 0.028, xt=0.225, th=0.105)
 
 
 # ------------------------------------------------------------------ 武器ケース: ribbed olive transit case
@@ -157,9 +174,7 @@ def weaponbox():
     for z in (-0.105, 0.075): cu += [P.box(-0.50, fy - 0.06, z - 0.030, 0.42, fy + 0.1, z + 0.030, foam, bev=0, part=''), P.box(-0.10, fy - 0.06, z - 0.02, -0.03, fy + 0.1, z + 0.085, foam, bev=0, part='')]
     cu += [P.box(0.45, fy - 0.05, -0.17 + i * 0.09, 0.58, fy + 0.1, -0.105 + i * 0.09, foam, bev=0, part='') for i in range(4)]; P.cut(fo, *cu)
     gun = mat('wb_gun', None, base=(0.026, 0.026, 0.028), rough=0.42, metal=0.55, wear=0.7, grime=0.3)
-    for z in (-0.105, 0.075):
-        P.box(-0.17, fy - 0.045, z - 0.016, 0.06, fy - 0.004, z + 0.016, gun, bev=0.004); P.box(-0.47, fy - 0.042, z - 0.015, -0.20, fy - 0.008, z + 0.017, gun, bev=0.008, seg=3); P.box(0.06, fy - 0.040, z - 0.018, 0.24, fy - 0.006, z + 0.018, gun, bev=0.008, seg=3); P.cyl((0.24, fy - 0.020, z), (0.41, fy - 0.020, z), 0.0085, gun, seg=8); P.box(-0.085, fy - 0.036, z + 0.012, -0.045, fy - 0.010, z + 0.075, gun, bev=0.005)
-    for i in range(4): P.box(0.465, fy - 0.040, -0.163 + i * 0.09, 0.565, fy - 0.006, -0.113 + i * 0.09, gun, bev=0.006)
+    o_ = P.box(-0.05, -0.017, -0.025, 0.05, 0.017, 0.025, gun, bev=0.006); P.xform(o_, rot=(0.1, 0.7, 0.05)); P.xform(o_, loc=(0.30, fy + 0.014, 0.02))
     P.cur = 'lid'; P.pivots['lid'] = (0, top, -d / 2)
     lid = P.box(-w / 2 + 0.004, top, -d / 2 + 0.004, w / 2 - 0.004, h, d / 2 - 0.004, pol, bev=0.024, seg=4, taper=(0.988, 0.972)); P.cut(lid, P.box(-w / 2 + 0.03, top - 0.1, -d / 2 + 0.03, w / 2 - 0.03, h - 0.018, d / 2 - 0.03, foam, bev=0, part=''))
     P.box(-w / 2 + 0.031, top + 0.012, -d / 2 + 0.031, w / 2 - 0.031, h - 0.016, d / 2 - 0.031, foam, bev=0.002); ribs(top + 0.020, h - 0.024, 'lid')
@@ -170,6 +185,7 @@ def weaponbox():
     for x in (-0.46, -0.16, 0.16, 0.46):
         P.box(x - 0.034, top - 0.040, d / 2 - 0.004, x + 0.034, top + 0.036, d / 2 + 0.010, blk, bev=0.005, seg=3); P.box(x - 0.026, top - 0.030, d / 2 + 0.008, x + 0.026, top + 0.012, d / 2 + 0.018, blk, bev=0.005, seg=3); P.tube([(x - 0.03, top + 0.026, d / 2 + 0.006), (x + 0.03, top + 0.026, d / 2 + 0.006)], 0.0045, st, seg=6)
     P.lathe([(0.016, 0), (0.016, 0.006), (0.012, 0.010), (0, 0.010)], (0.0, top - 0.05, d / 2 - 0.004), 'z', blk, seg=12, part='body')
+    marks(P, w, d / 2 + 0.003, top - 0.004, 0.030, xt=0.31, th=0.12)
 
 
 # ------------------------------------------------------------------ 軍用物資箱: olive wooden ammunition crate, rope handles, hasps
@@ -192,19 +208,22 @@ def military():
         P.box(x - 0.05, 0, -d / 2 + 0.02, x + 0.05, y0, d / 2 - 0.02, ol[0], bev=0.005, grain='z')
     P.box(-w / 2 + 0.03, y0 - 0.006, -d / 2 + 0.02, w / 2 - 0.03, y0 + 0.012, d / 2 - 0.02, raw, bev=0)
     pap = mat('ml_box', None, base=(0.30, 0.235, 0.15), rough=0.85, noisec=0.2, grime=0.5, wear=0.3, wearc=(0.42, 0.35, 0.25), wearm=0); can = mat('ml_can', None, base=(0.050, 0.058, 0.032), rough=0.5, metal=0.1, wear=0.8, grime=0.4)
-    for i in range(4):
+    for i in (0,):
         x = -w / 2 + 0.075 + i * 0.165
         P.box(x, y0 + 0.012, -0.23, x + 0.155, top - 0.10, 0.03, can, bev=0.010, seg=2); P.box(x + 0.02, top - 0.10, -0.20, x + 0.135, top - 0.088, 0.0, can, bev=0.004); P.tube([(x + 0.04, top - 0.088, -0.10), (x + 0.045, top - 0.066, -0.10), (x + 0.11, top - 0.066, -0.10), (x + 0.115, top - 0.088, -0.10)], 0.004, st, seg=6, bend=0.01)
     for i in range(5):
-        for j in range(2): P.box(-w / 2 + 0.075 + i * 0.132, y0 + 0.012, 0.045 + j * 0.105, -w / 2 + 0.198 + i * 0.132, top - 0.115 - 0.035 * ((i + j) % 2), 0.143 + j * 0.105, pap, bev=0.003)
-    P.box(w / 2 - 0.36, y0 + 0.012, -0.22, w / 2 - 0.06, top - 0.16, 0.24, mat('ml_cloth', 'rough_linen', 0.35, base=(0.095, 0.10, 0.062), rough=0.95, bump=0.014, bumpsc=17, grime=0.6), bev=0.04, seg=4)
+        for j in range(2 if i in (1, 4) else 0): P.box(-w / 2 + 0.075 + i * 0.132, y0 + 0.012, 0.045 + j * 0.105, -w / 2 + 0.198 + i * 0.132, top - 0.115 - 0.035 * ((i + j) % 2), 0.143 + j * 0.105, pap, bev=0.003)
+    o_ = P.box(-0.0775, -0.16, -0.13, 0.0775, 0.16, 0.13, can, bev=0.010, seg=2); P.xform(o_, rot=(1.45, 0, 0)); P.xform(o_, rot=(0, 0.35, 0)); P.xform(o_, loc=(-0.10, y0 + 0.15, -0.08))
+    P.box(w / 2 - 0.36, y0 + 0.012, -0.22, w / 2 - 0.06, y0 + 0.09, 0.24, mat('ml_cloth', 'rough_linen', 0.35, base=(0.095, 0.10, 0.062), rough=0.95, bump=0.014, bumpsc=17, grime=0.6), bev=0.04, seg=4)
     P.cur = 'lid'; P.pivots['lid'] = (0, top, -d / 2); m = 4; pw = (d + 0.03) / m
     for i in range(m): P.box(-w / 2 - 0.018, top + 0.002, -d / 2 - 0.015 + i * pw + 0.0018, w / 2 + 0.018, h - 0.030, -d / 2 - 0.015 + (i + 1) * pw - 0.0018, ol[i % 3], bev=0.005, grain='x')
-    P.box(-w / 2 + 0.06, top - 0.020, -d / 2 + 0.05, w / 2 - 0.06, top + 0.003, d / 2 - 0.05, raw, bev=0.003, grain='x')
+    P.box(-w / 2 + 0.06, top - 0.020, -d / 2 + 0.05, w / 2 - 0.06, top + 0.003, d / 2 - 0.05, mat('ml_lin', None, base=(0.115, 0.112, 0.082), rough=0.85, noisec=0.12, grime=0.7, wear=0.25, wearc=(0.20, 0.16, 0.10), wearm=0), bev=0.003)
+    for x in (-0.22, 0.22): P.box(x - 0.03, top - 0.034, -d / 2 + 0.06, x + 0.03, top - 0.019, d / 2 - 0.06, ol[1], bev=0.004, grain='z')
     for x in (-w / 2 + 0.13, w / 2 - 0.13): P.box(x - 0.045, h - 0.032, -d / 2 - 0.008, x + 0.045, h - 0.002, d / 2 + 0.008, ol[1], bev=0.006, grain='z')
     for x in (-0.24, 0.24):
         P.box(x - 0.024, top - 0.07, d / 2 + 0.002, x + 0.024, top - 0.006, d / 2 + 0.007, st, bev=0.0015, part='body'); P.box(x - 0.020, top - 0.055, d / 2 + 0.006, x + 0.020, top + 0.020, d / 2 + 0.018, st, bev=0.003); P.tube([(x - 0.017, top - 0.045, d / 2 + 0.014), (x + 0.017, top - 0.045, d / 2 + 0.014)], 0.0055, st, seg=6)
         P.box(x - 0.028, top - 0.075, -d / 2 - 0.004, x + 0.028, top - 0.003, -d / 2 + 0.001, st, bev=0.0015, part='body'); P.cyl((x - 0.03, top, -d / 2 - 0.006), (x + 0.03, top, -d / 2 - 0.006), 0.007, st, seg=8, part='body')
+    marks(P, w, d / 2 + 0.005, top - 0.10, y0 + 0.17, xt=0.34)
 
 
 # ------------------------------------------------------------------ 金庫: fire-resistant office safe (dial + lever)
@@ -286,8 +305,9 @@ def filing():
         for s in (-1, 1): P.box(s * (w / 2 - 0.022), y0 + 0.030, -d / 2 + 0.05, s * (w / 2 - 0.026), y0 + 0.165, zf - 0.020, ins, bev=0)       # tray sides
         P.box(-w / 2 + 0.026, y0 + 0.028, -d / 2 + 0.05, w / 2 - 0.026, y0 + 0.032, zf - 0.020, ins, bev=0); P.box(-w / 2 + 0.026, y0 + 0.030, -d / 2 + 0.05, w / 2 - 0.026, y0 + 0.165, -d / 2 + 0.054, ins, bev=0)
         z = -d / 2 + 0.07; R = P.R
-        while z < zf - 0.05:
+        while z < zf - (0.05 if i not in (0, 2) else 0.40):
             t = R.uniform(0.008, 0.028); hh = R.uniform(0.185, 0.225); P.box(-0.20 + R.uniform(-0.01, 0.01), y0 + 0.033, z, 0.195 + R.uniform(-0.01, 0.01), y0 + 0.030 + hh, z + t, paper[R.randrange(3)], bev=0.001, seg=1, rot=(R.uniform(-0.05, 0.05), 0, 0)); z += t + R.uniform(0.002, 0.012)
+    marks(P, w - 0.02, zf - 0.001, 1.235, 1.02, part='d3', xt=0.17)
 
 
 # ------------------------------------------------------------------ 上着: work jacket dropped on the floor (cloth simulation), second state = searched through

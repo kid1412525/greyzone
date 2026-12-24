@@ -491,6 +491,49 @@ def dr_rack(im, d):
     erode(im, 95, 0.04)
 
 
+# ---- rooms of the old logistics zone (props_rooms.py)
+@reg(1400, 640)
+def rm_rail(im, d):
+    d.rectangle([0, 0, 1399, 639], fill=(74, 84, 76, 255)); text(d, (700, 46), '第七貨物駅 線路表示盤', font('jp', 52), (226, 224, 208, 255)); W = (214, 214, 200, 255); Y = [170, 270, 370, 470]
+    for i, y in enumerate(Y):
+        d.line([(90 + i * 60, y), (1310 - i * 40, y)], fill=W, width=10); text(d, (60 + i * 60, y), str(i + 1), font('din', 58), (236, 200, 70, 255))
+        if i: d.line([(150 + i * 60, y), (90 + i * 60, y - 100)], fill=W, width=10); d.line([(1240 - i * 40, y), (1310 - i * 40, y - 100)], fill=W, width=10)
+        for k in range(5): x = 330 + k * 180; d.rectangle([x - 26, y - 13, x + 26, y + 13], fill=(30, 32, 30, 255), outline=(150, 152, 140, 255)); text(d, (x, y + 32), f'{i + 1}{k + 1}T', font('dina', 22), (200, 200, 186, 255))
+    for x, t in ((130, '上り場内'), (1250, '下り場内'), (690, '入換信号')): d.rounded_rectangle([x - 74, 540, x + 74, 592], 6, fill=(28, 32, 30, 255)); text(d, (x, 566), t, font('jp6', 28), (230, 228, 214, 255))
+@reg(900, 1100)
+def rm_time(im, d):
+    d.rectangle([0, 0, 899, 1099], fill=(232, 230, 218, 255)); d.rectangle([0, 0, 899, 130], fill=(30, 66, 104, 255)); text(d, (450, 66), '貨物列車 発着時刻表', font('jp', 62), (240, 240, 232, 255)); R = random.Random(5); names = ['灰浦港', '霧ヶ崎', '北山操車場', '中央倉庫', '東埠頭', '第二物流']
+    for j, t in enumerate(('番線', '列車番号', '行先', '到着', '発車')): text(d, ((90, 260, 470, 660, 810)[j], 172), t, font('jp6', 34), (30, 30, 30, 255))
+    for i in range(14):
+        y = 228 + i * 58; d.line([(30, y - 29), (870, y - 29)], fill=(150, 148, 138, 255), width=2); h = 5 + i
+        for x, t in ((90, str(1 + i % 4)), (260, str(R.randrange(3051, 5990))), (470, names[R.randrange(6)]), (660, f'{h}:{R.randrange(0, 59):02d}'), (810, f'{h}:{R.randrange(30, 59):02d}' if i % 5 else '運休')): text(d, (x, y), t, font('jp3', 34), (170, 30, 26, 255) if t == '運休' else (36, 36, 38, 255))
+    d.line([(40, 1060), (860, 240)], fill=(176, 30, 24, 235), width=12); d.rectangle([250, 560, 650, 690], fill=(236, 234, 224, 255), outline=(176, 30, 24, 255), width=10); text(d, (450, 626), '全列車 運休', font('jp', 60), (176, 30, 24, 255))
+@reg(1100, 1300)
+def rm_notice(im, d):
+    d.rectangle([0, 0, 1099, 1299], fill=(228, 226, 214, 255)); d.rectangle([0, 0, 1099, 190], fill=(150, 26, 22, 255)); text(d, (550, 96), '告  示', font('jp', 130), (240, 238, 228, 255))
+    for i, t in enumerate(('この先 封鎖区域につき', '許可証のない者の通行を禁ずる', '', '一 検問所で停車し 灯火を消すこと', '一 身分証と許可証を提示すること', '一 荷物はすべて検査する', '一 係員の指示に従わない者は', '    拘束することがある')): text(d, (90, 290 + i * 92), t, font('jp' if i < 2 else 'jp6', 62 if i < 2 else 52), (34, 34, 36, 255), 'lm')
+    text(d, (1010, 1120), '第七区封鎖隊 本部', font('jp', 58), (34, 34, 36, 255), 'rm'); d.ellipse([880, 1020, 1060, 1200], outline=(170, 30, 26, 220), width=9); text(d, (970, 1110), '封鎖隊印', font('min', 40), (170, 30, 26, 220))
+@reg(600, 420)
+def rm_hv(im, d): d.rectangle([0, 0, 599, 419], fill=(232, 230, 220, 255)); d.polygon([(130, 60), (240, 250), (20, 250)], fill=(228, 184, 30, 255), outline=(20, 20, 20, 255)); d.polygon([(140, 104), (106, 178), (130, 178), (116, 232), (162, 156), (136, 156), (152, 104)], fill=(20, 20, 20, 255)); text(d, (410, 110), '高電圧', font('jp', 104), (178, 28, 22, 255)); text(d, (410, 220), '危 険', font('jp', 104), (178, 28, 22, 255)); text(d, (300, 340), '6,600V 関係者以外 立入禁止', font('jp6', 40), (30, 30, 30, 255))
+@reg(500, 700)
+def rm_log(im, d):
+    d.rectangle([0, 0, 499, 699], fill=(34, 58, 50, 255)); d.rectangle([70, 90, 430, 260], fill=(226, 222, 204, 255)); text(d, (250, 146), '運転日誌', font('jp', 70), (30, 30, 30, 255)); text(d, (250, 222), '第七貨物駅 信号所', font('jp3', 32), (30, 30, 30, 255))
+@reg(420, 900)
+def rm_smoke(im, d):
+    R = random.Random(8); C = [(150, 34, 30), (226, 224, 214), (30, 58, 104), (40, 88, 60), (196, 160, 70), (70, 66, 62)]
+    d.rectangle([0, 0, 419, 899], fill=(52, 50, 46, 255))
+    for r in range(6):
+        for c in range(7):
+            if R.random() < 0.55: continue
+            a = C[R.randrange(6)]; b = C[R.randrange(6)]; x, y = 10 + c * 58, 20 + r * 148; d.rectangle([x, y, x + 50, y + 104], fill=a + (255,)); d.rectangle([x, y + 34, x + 50, y + 62], fill=b + (255,)); text(d, (x + 25, y + 48), 'NAGI' if a[0] > 100 else 'SORA', font('dina', 17), (20, 20, 20, 255) if sum(b) > 380 else (230, 230, 220, 255))
+        text(d, (210, 20 + r * 148 + 120), ' '.join(str(560 + R.randrange(0, 6) * 20) for _ in range(5)), font('dina', 20), (230, 220, 170, 255))
+@reg(900, 640)
+def rm_frame(im, d):
+    d.rectangle([0, 0, 899, 639], fill=(222, 214, 192, 255)); d.rectangle([24, 24, 875, 615], outline=(120, 92, 40, 255), width=6); text(d, (450, 120), '感 謝 状', font('min', 92), (30, 28, 26, 255))
+    for i, t in enumerate(('第七物流区画 殿', '貴区画は災害時の物資輸送において', '多大なる貢献をされました', 'よってここに深く感謝の意を表します')): text(d, (450, 240 + i * 68), t, font('min', 40), (40, 36, 32, 255))
+    text(d, (770, 560), '灰域復興協会', font('min', 36), (40, 36, 32, 255), 'rm'); d.rectangle([790, 520, 850, 584], outline=(170, 30, 26, 230), width=6)
+
+
 if __name__ == '__main__':
     if not sys.argv[1:] or 'jacket' in sys.argv: [f(k, *a) for k in 'ch' for f, a in ((_jacket, ()), (_jacket, (True,)), (_tubes, ()))]
     sys.argv = [a for a in sys.argv if a != 'jacket'] or sys.argv[:1]

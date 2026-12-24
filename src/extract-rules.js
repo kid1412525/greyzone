@@ -42,6 +42,11 @@ const DEFS = {
     { cond: 'power', name: '東埠頭の電動通用門', x: 118, z: 40, r: 3.5, gen: { x: 41, z: -3, name: 'クレーン電源の発電機' } },
     { cond: 'late', name: '漁協前の最終回収便', x: -52, z: -47, r: 4.5, mins: 6 },
   ],
+  space: [   // 宇宙基地 (src/maps/space.js) — 要電源 = マスドライバー, handled by the map runtime (space-play.js)
+    { cond: 'paid', name: '密輸業者の小型艇', x: 113, z: -84, r: 3.6, cost: 20000 },
+    { cond: 'nobag', name: '旧坑道の換気口', x: 116, z: 30, r: 2.8 },
+    { cond: 'late', name: '第1着陸場の最終シャトル', x: -44, z: -92, r: 5, mins: 6 },
+  ],
 };
 const GENERIC = ['paid', 'nobag', 'power', 'late'];
 
@@ -85,6 +90,7 @@ export function specialExtractInfoHTML(mapId) {
   const chip = (tag, name, desc) => `<span class="gz-xr-chip" title="${esc(`${name ? name + '：' : ''}${desc}`)}">${esc(tag)}</span>`;
   const rows = defs.map((d) => chip(COND_INFO[d.cond].tag, d.name, COND_INFO[d.cond].desc(d)));
   if (mapId === 'facility') rows.unshift(chip('要電源', '地下搬出トンネル', 'B1の非常電源を復旧すると開く'), chip('有料', '屋上ヘリポート', '無線で回収ヘリを要請（所持現金）'));
+  if (mapId === 'space') rows.unshift(chip('要電源', 'マスドライバー射出カプセル', '地下のポンプ2台と原子炉を起動すると乗れる'));
   return `<dt>条件付き脱出</dt><dd class="gz-xr-list">${rows.join('')}</dd>`;
 }
 
@@ -230,7 +236,7 @@ export class ExtractRules {
   }
 
   end() {
-    if (this.group) { this.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose(); }); this.group = null; }
+    if (this.group) { this.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose(); if (o.isMesh && o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); this.group = null; }   // + the sign textures drawn for this raid
     for (const b of this.boxes) { b.y0 = b.y1 = -99; }
     this.boxes = []; this.list = []; this.gen = null;
   }

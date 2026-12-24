@@ -28,7 +28,7 @@ function markings(w) {
   S('A棟', -27.5, 5.0, -10.155, 'n', 1.7, { ...rib, wear: 0.8 });
   L.push({ t: '安全第一', at: [-2.4, 7.2, -9.70], f: 's', h: 0.62, board: ['#dcdccf', '#1f6b40', '#1f6b40'], cross: 1, wear: 0.7 });
   for (const [a, x] of [['A', -8.5], ['B', 4.5]]) [15, 6, -3].forEach((z, i) => {
-    for (const [f, fx, fz] of [['s', 0, 0.172], ['n', 0, -0.172], ['e', 0.172, 0], ['w', -0.172, 0]]) { L.push({ stripes: 0.34, h: 1.0, at: [x + fx, 0.80, z + fz], f, wear: 0.8 }); if (f === 's' || f === 'n') S(a + (i + 1), x + fx, 1.95, z + fz, f, 0.23, { wear: 0.6, off: 0.006 }); }
+    for (const [f, fx, fz] of [['s', 0, 0.172], ['n', 0, -0.172], ['e', 0.172, 0], ['w', -0.172, 0]]) { L.push({ stripes: 0.34, h: 1.0, at: [x + fx, 0.80, z + fz], f, wear: 0.8 }); if (f === 's' || f === 'n') S(a + (i + 1), x + fx, 1.95, z + fz, f, 0.165, { wear: 0.6, off: 0.006 }); }
   });
   // B棟, C棟
   S('B棟', 14.5, 3.0, -37.87, 's', 1.4, { ...rib, wear: 0.8 }); S('B棟', 20.2, 2.8, -52.13, 'n', 1.4, { ...rib, wear: 0.8 });
@@ -162,7 +162,7 @@ export function outskirtsStory(w, K) {
   /** A panel of the suspended ceiling that came loose, and what fell down with it. */
   const fallen = (x, z, yaw, y = 0) => { const q = (w.rooms || []).find((m) => m.ceilY && !m.shell && x > m.x0 && x < m.x1 && z > m.z0 && z < m.z1 && Math.abs(m.y0 - y) < 0.6);
     if (q) { const [lx, lz] = lampSpots(q).sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0], d = Math.hypot(x - lx, z - lz); if (d < 1.5) { const a = d > 0.2 ? Math.atan2(z - lz, x - lx) : yaw; x = Math.min(q.x1 - 0.8, Math.max(q.x0 + 0.8, lx + Math.cos(a) * 1.5)); z = Math.min(q.z1 - 0.8, Math.max(q.z0 + 0.8, lz + Math.sin(a) * 1.5)); } }   // not in front of a lamp
-    if (q && w.props.has('ceilhang')) w.props.add('ceilhang', x, q.ceilY, z, yaw); low('ceildebris', x + 0.3 * Math.sin(yaw), z + 0.3 * Math.cos(yaw), yaw + 1, y > 1 ? { y } : {}); };
+    if (q && w.props.has('ceilhang')) w.props.add(w.hash(x, z, 3) < 0.5 && w.props.has('ceilhang_b') ? 'ceilhang_b' : 'ceilhang', x, q.ceilY, z, yaw); low(['ceildebris', 'ceildebris_b', 'ceildebris_c'].filter((n) => w.props.has(n))[Math.floor(w.hash(z, x, 5) * 2.99)] || 'ceildebris', x + 0.3 * Math.sin(yaw), z + 0.3 * Math.cos(yaw), yaw + 1, y > 1 ? { y } : {}); };
   if (w.props.has('futon')) {
     // 中央倉庫: people slept in the break room; the store office was half cleared
     low('futon', 18.35, 20.75, PI); low('futon', 19.75, 20.7, PI + 0.06); low('futon', 21.3, 20.8, PI - 0.05); low('papers', 18.0, 16.0, 0.5); low('archive', 20.9, 15.6, 0.1); put('tableset', 25.0, 18.5, 0.05, { y: 0.755 });
@@ -196,6 +196,10 @@ export function outskirtsStory(w, K) {
 
   for (const [x, z, r, c, l] of [[-102.6, 138.93, PI / 2, '#7f3a30', 1], [-100.7, 138.95, PI / 2 + 0.05, '#8b8d88', 1], [96.3, -79.38, PI / 2 + 0.03, '#4c6a52', 1]]) put('bicycle', x, z, r, { tint: c, rz: -0.13 * l, y: T.ground(x, z) });   // …or left against a wall
 
+  // ---- roads: the edge breaks away
+  { const R = [[-5, -165, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, 165], [-165, 56, 165, 64], [-165, -48, -5, -40], [5, -64, 165, -56]], road = (x, z) => R.some((r) => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
+    for (const [x0, z0, x1, z1] of R) { const X = x1 - x0 > z1 - z0, a0 = X ? x0 : z0, a1 = X ? x1 : z1;
+      for (const s of [-1, 1]) { const e = X ? (s > 0 ? z1 : z0) : (s > 0 ? x1 : x0); for (let a = a0 + 2; a < a1 - 1.9; a += 4) { const x = X ? a : e, z = X ? e : a; if (road(X ? a : e + s * 0.6, X ? e + s * 0.6 : a)) continue; F('edge', x + (X ? 0 : s * 0.10), z + (X ? s * 0.10 : 0), 4.02, 1.05 + 0.5 * hh(x, z), X ? (s > 0 ? 0 : PI) : s * PI / 2, { y: 0.028, flip: hh(z, x) < 0.5 }); } } } }
   // ---- roads: covers, holes, leaves along the edges
   for (const [x, z] of [[-100, 61.5], [-50, 58.6], [30, 61.4], [80, 58.5], [121, 61.6], [1.6, -80], [-1.7, -118], [1.5, 92], [-1.5, 131], [-60, -45.2], [-120, -43], [70, -61.4], [-1.4, 44]]) F('manhole', x, z, 0.78, 0.78, hh(x, z) * 6, { tint: [0.46, 0.45, 0.43] });
   for (const [x, z, s] of [[4.1, -70, 1.6], [-4.0, -92, 1.9], [4.2, 78, 1.7], [-38, 62.9, 1.8], [57, 57.0, 2.0], [-84, -46.9, 1.7], [103, -57.3, 1.8], [-4.1, 112, 1.6], [140, 62.8, 2.0], [22, -62.7, 1.7]]) F('hole_' + 'abcd'[Math.floor(hh(x, z) * 4)], x, z, s, s, hh(z, x) * 6);

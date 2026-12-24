@@ -106,7 +106,7 @@ export class Traces {
   leak(axis, fixed, a0, a1, y0, y1, out, a = 1) {
     if (!this.on) return;
     const L = a1 - a0, n = Math.max(1, Math.round(L / 3)), h = this.w.hash;
-    for (let i = 0; i < n; i++) { const k = h(a0 + i * 1.7, fixed), t = h(fixed, a0 + i); this.wall('leak_' + 'abcd'[Math.floor(k * 4)], axis, fixed, a0 + L * i / n, a0 + L * (i + 1) / n, y0 + (y1 - y0) * 0.35 * t, y1, out, a, { flip: t < 0.5 }); }
+    for (let i = 0; i < n; i++) { const k = h(a0 + i * 1.7, fixed), t = h(fixed, a0 + i), e = h(a0 + i, fixed + 3.1); if (e < 0.42) continue; const wd = L / n * (0.35 + 0.65 * k), s = a0 + L * i / n + (L / n - wd) * t; this.wall('leak_' + 'abcd'[Math.floor(k * 4)], axis, fixed, s, s + wd, y0 + (y1 - y0) * 0.6 * t * e, y1, out, a * (0.45 + 0.55 * e), { flip: t < 0.5 }); }   // it runs where the gutter leaks, not everywhere
   }
 
   build(parent) {

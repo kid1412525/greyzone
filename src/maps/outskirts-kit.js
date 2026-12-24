@@ -11,7 +11,7 @@
 import { weatherPlate } from './lettering.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTexture } from '../utils.js';
+import { canvasTexture, glowTexture } from '../utils.js';
 import { registerSurface } from '../surfaces.js';
 import { weatherSurface } from '../surface-fx.js';
 import { grassWanted } from '../grass-field.js';

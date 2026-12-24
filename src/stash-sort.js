@@ -128,10 +128,10 @@ export const FILTERS = [
   ['all', '全て', 'ALL', null],
   ['weapon', '武器', 'WPN', ['weapon']],
   ['ammo', '弾薬', 'AMMO', ['ammo']],
-  ['gear', '装具', 'GEAR', ['armor', 'helmet', 'rig', 'backpack']],
+  ['gear', '装具', 'GEAR', ['armor', 'helmet', 'rig', 'backpack', 'repairkit']],
   ['med', '医薬', 'MED', ['med']],
   ['loot', '戦利品', 'LOOT', ['loot', 'cash']],
-  ['key', '鍵', 'KEY', ['key', 'case']],
+  ['key', '鍵', 'KEY', ['key', 'case', 'tool']],   // tool = lockpicks
   ['mod', 'パーツ', 'MOD', ['mod']],
   ['throw', '投擲', 'THR', ['throwable']],
   ['box', '収納箱', 'BOX', ['box']],   // stash boxes (stash-box.js)

@@ -10,7 +10,7 @@
 // progress.js 'search' / 'med' events.
 // ============================================================
 import { ITEMS } from './items.js';
-import { newItem, itemValue } from './inventory.js';
+import { newItem, itemValue, addAllOrNone } from './inventory.js';
 import { addXP, playerLevel, notify, on, emit } from './progress.js';
 import { MAPS, MAP_ORDER } from './maps/index.js';
 
@@ -220,11 +220,7 @@ export function claimGoal(profile, kind, id) {
   const o = g[kind]?.list.find((x) => x.id === id);
   if (!o || o.claimed) return { ok: false, reason: '受け取れない' };
   if (!goalDone(o)) return { ok: false, reason: '目標が未達成' };
-  const added = [];
-  for (const it of rewardItems(o)) {
-    if (profile.stash.autoAdd(it)) added.push(it);
-    else { for (const a of added) profile.stash.remove(a); return { ok: false, reason: '倉庫に空きがない' }; }
-  }
+  if (!addAllOrNone(profile.stash, rewardItems(o))) return { ok: false, reason: '倉庫に空きがない' };
   o.claimed = true;
   profile.money += o.rw.money || 0;
   addXP(profile, o.rw.xp || 0, 'goal');

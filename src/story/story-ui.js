@@ -4,6 +4,7 @@
 // ============================================================
 import './story.css';
 import { mapMeta } from '../maps/index.js';
+import { ITEMS } from '../items.js';
 import { STORY_MODE_NAME, STORY_MODE_EN, CHAPTERS, MISSIONS, MISSION_BY_ID, CHAPTER_BY_ID, ALL_DOCS, DOC_BY_ID, DOC_KIND, CHARACTERS, PROLOGUE, FINALE } from './story-data.js';
 import { chapterUnlocked, missionUnlocked, chapterCleared, allCleared, resetStory } from './story-save.js';
 
@@ -217,10 +218,10 @@ export class StoryUI {
 }
 
 function kitText(k) {
-  const names = { w_vk5: 'VK-5', w_px9: 'PX-9', w_kr556: 'KR-556', w_mr762: 'MR-762', w_s12: 'S12', ar_soft: 'ソフトアーマー', ar_plate: 'プレートキャリア', hm_bump: 'バンプヘルメット', hm_ball: '防弾ヘルメット' };
-  const w = [k.primary, k.secondary].filter(Boolean).map((id) => names[id] || id).join(' / ');
-  const a = [k.armor, k.helmet].filter(Boolean).map((id) => names[id] || id).join(' / ');
-  const b = (k.bag || []).map(([id, n]) => ({ m_band: '包帯', m_pain: '鎮痛剤', m_kit: '応急キット', t_smoke: '発煙弾', t_frag: '破片手榴弾' }[id] || id) + ` ×${n}`).join('　');
+  const nm = (id) => ITEMS[id]?.name || id;   // the names the player sees in the inventory
+  const w = [k.primary && nm(k.primary) + Object.values(k.mods || {}).map((m) => `（${nm(m)}付き）`).join(''), k.secondary && nm(k.secondary)].filter(Boolean).join(' / ');
+  const a = [k.armor, k.helmet].filter(Boolean).map(nm).join(' / ');
+  const b = (k.bag || []).map(([id, n]) => `${nm(id)} ×${n}`).join('　');
   return `<span>武器 ${esc(w)}</span><span>防具 ${esc(a)}</span><span>${esc(b)}</span>`;
 }
 

@@ -1,0 +1,24 @@
+// ============================================================
+// GREYZONE — 宇宙基地「灰ノ海」: synthesised sounds (stand-ins: registerSfx keeps an existing sample of the same name).
+// ============================================================
+import { registerSfx } from '../audio.js';
+
+const S = (name, o, fn) => registerSfx(name, { prio: 2, reverb: 0.12, gain: 0.8, vary: 0.04, ref: 6, ...o, fn });
+
+S('sp_door', { gain: 0.5 }, (v, t, p) => { v.nb(t, { f: 700 * p, f2: 2100 * p, q: 0.9, a: 0.02, d: 0.24, g: 0.32 }); v.nb(t + 0.02, { type: 'lowpass', f: 260, a: 0.02, d: 0.22, g: 0.3 }); v.nb(t + 0.27, { type: 'lowpass', f: 900, a: 0.001, d: 0.05, g: 0.35 }); });
+S('sp_lockdoor', { gain: 0.8, ref: 8 }, (v, t, p) => { v.tone(t, { type: 'sawtooth', f: 58 * p, f2: 74 * p, a: 0.05, d: 0.5, g: 0.16 }); v.nb(t, { type: 'lowpass', f: 420, a: 0.04, d: 0.5, g: 0.35 }); v.tone(t + 0.5, { f: 92 * p, f2: 48, a: 0.001, d: 0.22, g: 0.5 }); v.nb(t + 0.5, { f: 1500 * p, q: 3, a: 0.001, d: 0.09, g: 0.3 }); });
+S('sp_vent', { gain: 0.9, ref: 7 }, (v, t, p) => { v.nb(t, { type: 'highpass', f: 1400 * p, a: 0.03, d: 2.4, g: 0.30 }); v.nb(t, { f: 3200 * p, f2: 700 * p, sweep: 2.4, q: 1.2, a: 0.02, d: 2.4, g: 0.34 }); v.nb(t, { type: 'lowpass', f: 300, a: 0.02, d: 0.5, g: 0.4 }); });
+S('sp_fill', { gain: 0.9, ref: 7 }, (v, t, p) => { v.nb(t, { f: 600 * p, f2: 2600 * p, sweep: 2.3, q: 1.1, a: 0.5, hold: 1.0, d: 1.0, g: 0.32 }); v.nb(t, { type: 'highpass', f: 2200, a: 0.8, hold: 0.6, d: 1.1, g: 0.18 }); });
+S('sp_lockready', { gain: 0.45, reverb: 0.2 }, (v, t) => { v.tone(t, { f: 880, a: 0.004, d: 0.16, g: 0.3 }); v.tone(t + 0.16, { f: 1175, a: 0.004, d: 0.3, g: 0.3 }); });
+S('sp_breach', { gain: 1.4, ref: 14, prio: 4 }, (v, t, p) => { v.nb(t, { type: 'lowpass', f: 2400, f2: 500, sweep: 3, q: 0.8, a: 0.01, d: 3.4, g: 0.9 }); v.nb(t + 0.05, { f: 1900 * p, f2: 900 * p, sweep: 3, q: 7, a: 0.1, d: 3.0, g: 0.35 }); v.tone(t, { f: 70, f2: 38, a: 0.002, d: 0.6, g: 0.7 }); });
+S('sp_shutter', { gain: 1.1, ref: 10 }, (v, t, p) => { for (let i = 0; i < 7; i++) v.nb(t + i * 0.12, { f: 1300 * p, q: 3, a: 0.001, d: 0.06, g: 0.22 }); v.tone(t + 0.9, { f: 110, f2: 46, a: 0.001, d: 0.35, g: 0.7 }); v.nb(t + 0.9, { type: 'lowpass', f: 1400, a: 0.001, d: 0.16, g: 0.6 }); });
+S('sp_power', { gain: 1.0, ref: 12, reverb: 0.3 }, (v, t, p) => { for (let i = 0; i < 6; i++) { v.nb(t + 0.2 + i * 0.55, { type: 'lowpass', f: 1500, a: 0.001, d: 0.09, g: 0.5 }); v.tone(t + 0.2 + i * 0.55, { f: 130 * p, f2: 60, a: 0.001, d: 0.2, g: 0.4 }); } v.tone(t + 0.6, { type: 'sawtooth', f: 30, f2: 60, sweep: 4, a: 2.0, hold: 1.4, d: 2.0, g: 0.14 }); v.tone(t + 0.6, { f: 60, f2: 120, sweep: 4, a: 2.4, hold: 1.0, d: 2.0, g: 0.2 }); });
+S('sp_reactor', { gain: 1.0, ref: 14, reverb: 0.35 }, (v, t) => { v.tone(t, { f: 34, f2: 68, sweep: 6, a: 2.5, hold: 3, d: 2.5, g: 0.5 }); v.tone(t, { type: 'triangle', f: 136, f2: 272, sweep: 6, a: 3, hold: 2.4, d: 2.4, g: 0.12 }); v.nb(t, { type: 'lowpass', f: 160, f2: 420, sweep: 6, a: 2, hold: 3, d: 2.6, g: 0.4 }); });
+S('sp_launch', { gain: 1.2, ref: 20, prio: 5 }, (v, t) => { v.tone(t, { type: 'sawtooth', f: 40, f2: 240, sweep: 5, a: 2, hold: 2.6, d: 2.4, g: 0.16 }); v.tone(t, { f: 80, f2: 960, sweep: 7, a: 2.5, hold: 3, d: 2, g: 0.2 }); for (let i = 0; i < 26; i++) v.tone(t + 4 + 3.6 * (1 - Math.pow(1 - i / 26, 1.8)), { f: 180 + i * 18, f2: 60, a: 0.001, d: 0.12, g: 0.32 }); v.nb(t + 4, { type: 'lowpass', f: 200, f2: 1400, sweep: 4, a: 0.6, hold: 2.6, d: 1.6, g: 0.5 }); });
+S('sp_pump', { gain: 0.4, ref: 5 }, (v, t, p) => { v.tone(t, { type: 'sawtooth', f: 49 * p, a: 0.3, hold: 1.6, d: 0.4, g: 0.1 }); v.nb(t, { type: 'lowpass', f: 300, a: 0.3, hold: 1.6, d: 0.4, g: 0.24 }); });
+S('sp_scan', { gain: 0.4 }, (v, t) => { for (let i = 0; i < 4; i++) v.tone(t + i * 0.22, { f: 1400 + (i % 2) * 300, a: 0.004, d: 0.09, g: 0.16 }); v.nb(t, { f: 2600, q: 6, a: 0.2, d: 0.8, g: 0.1 }); });
+S('sp_gasp', { gain: 0.9, reverb: 0 }, (v, t, p) => { v.nb(t, { f: 900 * p, f2: 1900 * p, q: 1.6, a: 0.16, d: 0.34, g: 0.5 }); v.nb(t + 0.62, { f: 1300 * p, f2: 600 * p, q: 1.4, a: 0.05, d: 0.4, g: 0.35 }); });
+S('sp_o2low', { gain: 0.6, reverb: 0 }, (v, t) => { for (let i = 0; i < 3; i++) v.tone(t + i * 0.24, { type: 'square', f: 1046, a: 0.004, d: 0.12, g: 0.12 }); });
+S('sp_o2fill', { gain: 0.5, reverb: 0 }, (v, t) => { v.nb(t, { f: 1500, f2: 3600, sweep: 0.7, q: 1, a: 0.05, d: 0.7, g: 0.3 }); v.tone(t + 0.6, { f: 1318, a: 0.004, d: 0.22, g: 0.18 }); });
+S('sp_radio', { gain: 0.4, reverb: 0 }, (v, t) => { v.nb(t, { f: 2400, q: 1.5, a: 0.002, d: 0.09, g: 0.4 }); v.tone(t + 0.07, { f: 1700, a: 0.002, d: 0.05, g: 0.14 }); });
+S('sp_breath', { gain: 0.32, reverb: 0 }, (v, t, p) => { v.nb(t, { f: 1500 * p, f2: 2300 * p, q: 1.1, a: 0.5, d: 0.6, g: 0.22 }); v.nb(t + 1.35, { f: 1250 * p, f2: 700 * p, q: 1.0, a: 0.25, d: 0.95, g: 0.28 }); });

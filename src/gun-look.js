@@ -1,0 +1,304 @@
+// ============================================================
+// GREYZONE — surface of the guns (銃の質感).
+// The remade guns (tools/guns) carry a baked colour, roughness and normal map of about half a millimetre per texel. This file adds
+// what is finer than that and what a picture cannot hold:
+//   skin     grain of blasted metal, moulded polymer and rubber, mapped in millimetres on the gun itself (attribute _micro says
+//            how much of each a part has), so a close stock or rear sight never looks smooth like plastic toys
+//   water    rain stands on the gun in drops and leaves again under a roof (GunPass is told how wet the place is)
+//   glass    coated lenses, and a red dot that is really collimated: it stands on the line of the bore at infinity, wherever the
+//            eye is behind the sight
+//   paint    skins.js patterns laid under the baked wear: bare edges, dirt and engraving stay
+//   GunPass  the pass that draws hands and gun: smooth edges, and parts right before the aiming eye out of focus
+// weapon-models.js calls dressGunScene() once per loaded model; skins.js asks paintedGun() for a painted copy.
+// ============================================================
+import * as THREE from 'three';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+// key: the sun, a lamp, the muzzle flash as a whole · direct: gloss under them (black metal, polymer; at a flat angle) · lamp: beside a lamp in the dark, how much of `low` goes and how far the rest takes its colour · env: the surroundings seen straight on (black metal, polymer, bare metal) ·
+// graze: the same at a flat angle, where even a black finish shines (black metal, polymer) · grey: colour taken out of what is reflected ·
+// top: how much of the light around falls on faces that look sideways and on those that look up (lamps and sky are above) ·
+// lift: brightness of the finish itself · low: a faint sky above the gun when everything around is dark, so that its edges can be read at night.
+// hand: first-person scene, whose sky light has no reflection of its own, so the surroundings stand in for it (set by GunPass) · world: everywhere else
+export const GUN_LOOK = { grain: { value: 1.2 }, fine: { value: 1.8 }, dot: { value: 1 }, sheen: { value: new THREE.Vector3(0.20, 0.75, 1.6) }, head: 0.5, near: 1,      // sheen: brightest gloss of flat black, of flat bare metal, of thin edges; 1 = a white card in the same light · head: shadow of the shooter on them when aiming · near: softness of the parts right before the eye then
+  hand: { key: 1, direct: [0.5, 0.44, 0.5], lamp: [0.65, 0.3], env: [1.4, 0.8, 1.5], graze: [3.0, 1.5], grey: 0.9, top: [0.62, 1.35], lift: 1, low: 0.5 }, world: { key: 1, direct: [0.8, 0.55, 0.8], lamp: [0, 0], env: [1.1, 0.7, 1.0], graze: [0.9, 0.6], grey: 0.4, top: [0.8, 1.5], lift: 1, low: 0 } };
+const LEVEL = { direct: { value: new THREE.Vector3() }, lamp: { value: new THREE.Vector2() }, env: { value: new THREE.Vector3() }, graze: { value: new THREE.Vector2() }, mood: { value: new THREE.Vector3() }, top: { value: new THREE.Vector2() }, wet: { value: 0 }, face: { value: new THREE.Vector3(1, 0, 0) } };      // shared by every gun material
+const level = (o) => { LEVEL.direct.value.set(...o.direct); LEVEL.lamp.value.set(...o.lamp); LEVEL.env.value.set(...o.env); LEVEL.graze.value.set(...o.graze); LEVEL.mood.value.set(o.grey, o.lift, o.low); LEVEL.top.value.set(...o.top); LEVEL.face.value.x = o.key; };
+level(GUN_LOOK.world);
+
+// ---------------- grain texture: rg = slope of blasted metal, ba = slope of moulded polymer ----------------
+const N = 256, TILE = 0.022;      // texels, metres
+let GRAIN = null;
+function grainMap() {
+  if (GRAIN) return GRAIN;
+  let s = 20261223; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const noise = () => { const a = new Float32Array(N * N); for (let i = 0; i < a.length; i++) a[i] = rnd() - 0.5; return a; };
+  const blur = (a, r) => {      // three box passes ≈ a round bell, wrapping at the edges
+    let b = a; for (let p = 0; p < 3; p++) for (const dx of [1, 0]) {
+      const o = new Float32Array(N * N), k = 1 / (2 * r + 1);
+      for (let j = 0; j < N; j++) { const at = (i) => { i &= N - 1; return dx ? b[j * N + i] : b[i * N + j]; }; let q = 0; for (let i = -r; i <= r; i++) q += at(i); for (let i = 0; i < N; i++) { o[dx ? j * N + i : i * N + j] = q * k; q += at(i + r + 1) - at(i - r); } }
+      b = o;
+    }
+    return b;
+  };
+  const unit = (a) => { let v = 0; for (const x of a) v += x * x; v = 1 / Math.sqrt(v / a.length); return a.map((x) => x * v); };
+  const w1 = noise(), w2 = noise(), a1 = unit(blur(w1, 1)), a2 = unit(blur(w1, 2)), p1 = unit(blur(w2, 1)), p2 = unit(blur(w2, 4));
+  const metal = a1.map((x, i) => 0.7 * x + 0.7 * a2[i]), poly = p1.map((x, i) => Math.tanh((x - 0.4 * p2[i]) * 1.2));      // polymer: rounded islands with narrow valleys
+  const d = new Uint8Array(N * N * 4), put = (h, o) => {      // slopes, scaled so that their mean size is a third of the range
+    const X = new Float32Array(N * N), Y = new Float32Array(N * N), f = (i, j) => h[(j & (N - 1)) * N + (i & (N - 1))]; let v = 0;
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { X[i] = f(x - 1, y) - f(x + 1, y); Y[i] = f(x, y - 1) - f(x, y + 1); v += X[i] * X[i] + Y[i] * Y[i]; }
+    const k = 42.5 / Math.sqrt(v / (2 * N * N)); for (let i = 0; i < N * N; i++) { d[i * 4 + o] = Math.max(0, Math.min(255, 127.5 + X[i] * k)); d[i * 4 + o + 1] = Math.max(0, Math.min(255, 127.5 + Y[i] * k)); }
+  };
+  put(metal, 0); put(poly, 2);
+  const t = GRAIN = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+// ---------------- drops of rain: rg = slope, b = drop or not, a = when it appears as the gun gets wetter ----------------
+const DN = 512, DTILE = 0.05; let DROPS = null;
+function dropMap() {
+  if (DROPS) return DROPS;
+  let s = 77; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const D = [], k = DN / (DTILE * 1000), wrap = (d) => d - DN * Math.round(d / DN);      // texels per millimetre
+  const G = 12, cell = Array.from({ length: G * G }, () => []), hit = (x, y, r) => {      // only drops in the fields around it can be in the way
+    const cx = Math.floor(x / DN * G), cy = Math.floor(y / DN * G); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const d of cell[((cy + j + G) % G) * G + (cx + i + G) % G]) { const u = wrap(d.x - x), v = wrap(d.y - y), m = d.r * 1.15 + r * 1.15 + 0.2 * k; if (u * u + v * v < m * m) return true; } return false; };
+  for (let i = 0; i < 9000 && D.length < 620; i++) { const r = (0.26 + 1.25 * Math.pow(1 - i / 9000, 2.2) * (0.35 + 0.65 * rnd())) * k, x = rnd() * DN, y = rnd() * DN; if (hit(x, y, r)) continue; const d = { x, y, r, id: rnd(), a: rnd() * 6.283, b: rnd() * 6.283, e: 0.06 + 0.12 * rnd() }; D.push(d); cell[Math.floor(y / DN * G) * G + Math.floor(x / DN * G)].push(d); }
+  const o = new Uint8Array(DN * DN * 4), near = new Float32Array(DN * DN).fill(1e9);
+  for (const d of D) {
+    const R = Math.ceil(d.r * 1.3 + 9 * k * 0.35), rm = d.r * (1 + 1.6 * d.e);
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const px = Math.floor(d.x) + i, py = Math.floor(d.y) + j, dx = px + 0.5 - d.x, dy = py + 0.5 - d.y, l = Math.sqrt(dx * dx + dy * dy), n = (py & (DN - 1)) * DN + (px & (DN - 1)); if (l - rm >= near[n]) continue;
+      const t = Math.atan2(dy, dx), r = d.r * (1 + d.e * Math.cos(2 * t + d.a) + d.e * 0.6 * Math.cos(3 * t + d.b)), q = l / r; if (l - r >= near[n]) continue; near[n] = l - r; const m = q < 1 ? Math.min(0.92, 0.95 * q) / Math.max(l, 1e-3) : 0;      // slope of a flat dome, steep at the rim
+      o[n * 4] = 127.5 + 127.5 * m * dx; o[n * 4 + 1] = 127.5 + 127.5 * m * dy; o[n * 4 + 2] = 255 * Math.max(0, Math.min(1, (r - l) + 0.5)); o[n * 4 + 3] = 255 * d.id;
+    }
+  }
+  const t = DROPS = new THREE.DataTexture(o, DN, DN, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+// ---------------- metal and polymer ----------------
+const V_PARS = 'attribute vec4 _micro;\nvarying vec4 vMicro;\nvarying vec3 vGunP, vGunN;\n';
+const F_PARS = `uniform sampler2D uGrain; uniform float uGrainK, uFine; uniform vec2 uGraze, uTop, uLamp; uniform vec3 uSpec, uEnvL, uMood; uniform mat3 normalMatrix; uniform sampler2D uDrops; uniform float uWet; uniform vec3 uFace, uSheen;
+varying vec4 vMicro; varying vec3 vGunP, vGunN; float gAo = 1.0, gDrop = 0.0, gHead = 1.0, gEdge = 0.0;
+float gunLee(vec3 l, vec3 n) { return clamp(dot(n, l) + 3.0 * gAo * gAo - 1.0, 0.0, 1.0); }      // sun and muzzle flash only reach the bottom of a groove or the inside of a tube when they shine straight in
+vec3 gunGrain(float ph) {      // slope of the grain in gun space, taken on the plane the surface faces most. ph: phosphated steel, its crystals are coarse; anodised aluminium looks nearly smooth
+  vec3 a = abs(vGunN), q = vGunP * ${(1 / TILE).toFixed(3)} * uFine; bool x = a.x > a.y && a.x > a.z, y = !x && a.y > a.z;
+  vec2 u = x ? q.zy : y ? q.xz : q.xy, s = (texture2D(uGrain, u * mix(3.0, 1.3, ph)).xy * 2.0 - 1.0) * vMicro.x * mix(0.055, 0.12, ph) + (texture2D(uGrain, u).zw * 2.0 - 1.0) * (vMicro.y * 0.17 + vMicro.z * 0.24);      // ×3 = tangent of the mean slope
+  return (x ? vec3(0.0, s.y, s.x) : y ? vec3(s.x, 0.0, s.y) : vec3(s, 0.0)) * uGrainK; }
+vec3 gunDrops(out float film) {      // slope of the drops in gun space; gDrop: there is one here. Fewer where the rain does not reach; on upright faces they hang longer and are drawn out
+  vec3 a = abs(vGunN); bool x = a.x > a.y && a.x > a.z, y = !x && a.y > a.z; vec2 u = (x ? vGunP.zy : y ? vGunP.xz : vGunP.xy) * ${(1 / DTILE).toFixed(1)}, st = y ? vec2(1.0) : vec2(1.0, 0.72);
+  float up = smoothstep(-0.2, 0.75, vGunN.y), open = smoothstep(0.22, 0.7, gAo) * mix(0.62, 1.0, up) * (y && vGunN.y < 0.0 ? 0.2 : 1.0), w = uWet * open, patchy = texture2D(uDrops, u * 0.09 + 0.31, 3.0).a - 0.5; film = w;
+  vec4 d = texture2D(uDrops, u * st * 1.25), e = texture2D(uDrops, (u * st).yx * 0.72 + vec2(0.37, 0.71)); e.xy = e.yx;
+  float kd = d.b * smoothstep(0.0, 0.06, w * 0.50 + patchy * 0.60 - d.a), ke = e.b * smoothstep(0.0, 0.06, w * 0.24 + patchy * 0.55 - e.a); gDrop = max(kd, ke);
+  vec2 s = (ke > kd ? (e.xy * 2.0 - 1.0) * ke : (d.xy * 2.0 - 1.0) * kd) * st;
+  if (!y) { vec2 rs = vec2(1.15, 0.085); vec4 r = texture2D(uDrops, u * rs + vec2(0.13, 0.57)); float kr = r.b * smoothstep(0.0, 0.05, w * 0.16 + patchy * 0.35 - r.a); if (kr > gDrop) { gDrop = 0.8 * kr; s = (r.xy * 2.0 - 1.0) * kr * vec2(0.7, 0.085); } }      // a drop that got too heavy ran down and left its track
+  s *= 0.62; return x ? vec3(0.0, s.y, s.x) : y ? vec3(s.x, 0.0, s.y) : vec3(s, 0.0); }
+`;
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', 'directLight.color *= gunLee( directLight.direction, geometryNormal ) * uFace.x * gHead;\n\t\tRE_Direct( directLight,');
+function skinShader(sh) {
+  sh.uniforms.uGrain = { value: grainMap() }; sh.uniforms.uGrainK = GUN_LOOK.grain; sh.uniforms.uEnvL = LEVEL.env; sh.uniforms.uSpec = LEVEL.direct; sh.uniforms.uLamp = LEVEL.lamp; sh.uniforms.uGraze = LEVEL.graze; sh.uniforms.uMood = LEVEL.mood; sh.uniforms.uTop = LEVEL.top; sh.uniforms.uFine = GUN_LOOK.fine; sh.uniforms.uDrops = { value: dropMap() }; sh.uniforms.uWet = LEVEL.wet; sh.uniforms.uFace = LEVEL.face; sh.uniforms.uSheen = GUN_LOOK.sheen;
+  sh.vertexShader = V_PARS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMicro = _micro; vGunP = position; vGunN = normal;');
+  sh.fragmentShader = F_PARS + sh.fragmentShader
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  #ifdef USE_AOMAP
+  gAo = texture2D(aoMap, vAoMapUv).r;
+  #endif
+  gHead = 1.0 - uFace.y * smoothstep(0.34, 0.07, vViewPosition.z - uFace.z);      // head and shoulder of the aiming shooter keep the light off what is right before the eye
+  vec3 gFlat = normal; gEdge = smoothstep(0.05, 0.30, length(fwidth(gFlat))); { vec3 gg = gunGrain(smoothstep(0.55, 0.70, roughnessFactor)); normal = normalize(normal + normalMatrix * gg * (1.0 - 0.6 * metalnessFactor)); }
+  if (uWet > 0.004) { float film; vec3 ds = gunDrops(film); diffuseColor.rgb *= 1.0 - 0.20 * film; roughnessFactor *= 1.0 - 0.30 * film;
+    normal = normalize(mix(normal, gFlat * sqrt(max(0.05, 1.0 - dot(ds, ds))) + normalMatrix * ds, gDrop)); roughnessFactor = mix(roughnessFactor, 0.13, gDrop); metalnessFactor *= 1.0 - gDrop; diffuseColor.rgb *= 1.0 - 0.22 * gDrop; }`)
+    .replace('#include <lights_fragment_begin>', LIGHTS)
+    .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  float gPoly = min(1.0, vMicro.y + vMicro.z), gEnv = mix(mix(mix(uEnvL.x, uEnvL.y, gPoly), uEnvL.z, metalnessFactor), 1.2, gDrop), gGraze = mix(mix(uGraze.x, uGraze.y, gPoly), 1.0, metalnessFactor);
+  { float pk = mix(mix(uSpec.x, uSpec.y, gPoly), 0.5, gDrop), up = mix(uMood.y, 1.0, metalnessFactor); material.diffuseColor *= up; material.diffuseContribution *= up; material.specularColor *= pk; material.specularF90 *= pk * mix(uSpec.z, 1.0, gDrop); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); }`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { vec3 lm = vec3(0.2126, 0.7152, 0.0722); float white = dot(irradiance + iblIrradiance, lm);      // a black finish never shines brighter than a set share of white paper beside it, except along thin edges: a flat top seen against the light would turn white
+  #if NUM_DIR_LIGHTS > 0
+  white += 0.7 * dot(directionalLights[0].color, lm);
+  #endif
+  float cap = max(white, 1e-4) * RECIPROCAL_PI * mix(mix(uSheen.x, uSheen.y, metalnessFactor * smoothstep(0.55, 0.30, roughnessFactor)), uSheen.z, max(gEdge, 0.4 * gDrop)), sp = dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, lm) / cap, k = inversesqrt(1.0 + sp * sp); reflectedLight.directSpecular *= k; reflectedLight.indirectSpecular *= k; }`)
+    .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  float gDark = uMood.z * smoothstep(0.42, 0.10, envMapIntensity); vec3 gKey = vec3(1.0);
+  #if NUM_DIR_LIGHTS > 0
+  { vec3 kc = directionalLights[0].color; float ki = dot(kc, vec3(0.2126, 0.7152, 0.0722)), q = smoothstep(0.25, 1.2, ki) * smoothstep(0.42, 0.10, envMapIntensity); gDark *= 1.0 - uLamp.x * q; gKey = mix(gKey, kc / max(ki, 1e-3), uLamp.y * q); }      // beside a lamp there is enough to see by, and what the walls throw back has the colour of the lamp
+  #endif
+  irradiance *= (1.0 + 0.7 * gDark) * gHead; radiance *= (1.0 + 1.1 * gDark) * gHead;      // the eye gets used to a dark room: black things keep their shape
+  { vec3 gr = reflect(-geometryViewDir, geometryNormal); radiance += gHead * gDark * (vec3(0.60, 0.65, 0.72) * smoothstep(-0.10, 0.38, gr.y) * (0.72 - 0.60 * smoothstep(0.38, 0.92, gr.y)) + vec3(0.31, 0.33, 0.36) * smoothstep(-0.35, -0.95, gr.x) * smoothstep(-0.6, 0.4, gr.y) + vec3(0.20, 0.205, 0.21) * smoothstep(0.1, 0.8, gr.z) * smoothstep(-0.8, 0.2, gr.y)); }
+  #if NUM_HEMI_LIGHTS > 0
+  { vec3 sk = hemisphereLights[0].skyColor, gd = hemisphereLights[0].groundColor; float a = sk.x + sk.y + sk.z, b = gd.x + gd.y + gd.z, up = dot(geometryNormal, hemisphereLights[0].direction) * clamp((a - b) / max(a + b, 1e-4) * 1.25, -1.0, 1.0), k = mix(uTop.x * (1.0 + 1.3 * gDark), uTop.y, smoothstep(-0.15, 0.95, up));      // on the moon the light comes back from the ground
+    irradiance = mix(irradiance, vec3(dot(irradiance, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.95), uMood.x) * k * gKey; radiance *= mix(k, 1.0, 0.25 + 0.75 * gDrop); }
+  #endif
+  radiance = mix(radiance, vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.95), uMood.x) * gEnv * gKey; material.specularF90 = gGraze / max(gEnv, 1e-3); material.specularColor = mix(material.specularColor, vec3(0.04), step(metalnessFactor, 0.999));`);
+  if (this?.userData.paint) paintShader(sh, this.userData.paint);
+}
+
+/** The material of a baked gun, with the grain added. */
+function gunMaterial(m) {
+  m.userData.gun = true; m.onBeforeCompile = skinShader; m.customProgramCacheKey = () => (m.userData.paint ? 'gun-paint' + (m.userData.paint.emissiveMap ? 'g' : '') : 'gun'); return m;
+}
+
+// ---------------- skins: the pattern lies under the wear ----------------
+// _micro.w: brightness of the bare finish (sqrt, ×2) of parts that take paint, 0 = keeps its own finish (brass, rubber, glass, polished steel)
+function paintShader(sh, P) {
+  Object.assign(sh.uniforms, { uPaint: { value: P.map }, uPaintR: { value: P.roughness }, uPaintM: { value: P.metalness } }); if (P.emissiveMap) Object.assign(sh.uniforms, { uGlow: { value: P.emissiveMap }, uGlowC: { value: P.emissive.clone().multiplyScalar(P.emissiveIntensity) } });
+  sh.fragmentShader = ('uniform sampler2D uPaint; uniform float uPaintR, uPaintM;\n' + (P.emissiveMap ? 'uniform sampler2D uGlow; uniform vec3 uGlowC;\n' : '') + 'vec2 gPaintUV; float gPaint;\n' + sh.fragmentShader)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+  { vec3 a = abs(vGunN); gPaintUV = (a.x > a.y && a.x > a.z ? vGunP.zy : a.y > a.z ? vGunP.xz : vGunP.xy) * 4.5; float b = vMicro.w * vMicro.w * 0.25; gPaint = 0.0;
+    if (b > 0.0005) { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), bare = smoothstep(0.35, 0.75, metalnessFactor) * smoothstep(b * 2.2, b * 5.0, l); gPaint = 1.0 - bare;
+      vec3 c = texture2D(uPaint, gPaintUV).rgb * clamp(mix(1.0, l / b, 0.75), 0.25, 1.5); diffuseColor.rgb = mix(c, diffuseColor.rgb, bare); roughnessFactor = mix(clamp(uPaintR + (roughnessFactor - 0.5) * 0.7, 0.08, 1.0), roughnessFactor, bare); metalnessFactor = mix(uPaintM, metalnessFactor, bare); } }`);
+  if (P.emissiveMap) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += texture2D(uGlow, gPaintUV).rgb * uGlowC * gPaint;');
+}
+const PAINTED = new WeakMap();
+/** A painted copy of a baked gun material, or null when this material is not one (skins.js then paints it the old way). main: the skin's own material. */
+export function paintedGun(m, id, main) {
+  if (!m.userData.gun || m.userData.paint) return null;
+  let by = PAINTED.get(m); if (!by) PAINTED.set(m, by = {}); if (by[id]) return by[id];
+  const c = m.clone(); c.userData = { ...m.userData, paint: main }; gunMaterial(c); c.name = m.name; return by[id] = c;
+}
+
+// ---------------- glass ----------------
+// Both lenses write light (reflection, dot) and let the scene behind through by the amount in alpha.
+const TUBE = { transparent: true, forceSinglePass: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+// The aiming marks. a: direction of the eye's ray across the bore (tangent), px: one pixel in the same measure. rgb: light, a: how much of what lies behind is hidden, so that red stays red before a bright sky
+const RETICLE = `
+vec4 gunDot(vec2 a, float px) { float r = max(0.0012, 1.7 * px), q = length(a), k = 1.0 - smoothstep(r - 0.7 * px, r + 0.7 * px, q); return vec4(vec3(1.0, 0.05, 0.03) * (k * 2.4 + 0.10 * exp(-q / (1.6 * r))), 0.8 * k); }
+vec4 gunRing(vec2 a, float px) {      // as in a real holographic sight: ring of 65 minutes, a point in its middle, three short marks
+  float R = 0.0107, w = max(0.00034, 0.85 * px), h = 0.65 * px, q = length(a), k = 1.0 - smoothstep(w - h, w + h, abs(q - R)); vec2 b = abs(a);
+  k = max(k, (1.0 - smoothstep(w - h, w + h, min(b.x, b.y))) * step(R, q) * step(q, R * 1.32) * step(a.y, 0.004)); float r = max(0.0006, 1.35 * px); k = max(k, 1.0 - smoothstep(r - h, r + h, q));
+  float sp = fract(sin(dot(floor(a / max(px, 0.0003)), vec2(12.9898, 78.233))) * 43758.5453); return vec4(vec3(1.0, 0.030, 0.022) * (k * (1.8 + 1.1 * sp) + 0.05 * exp(-abs(q - R) / (2.2 * w))), 0.75 * k); }
+`;
+function glassMaterial(kind) {
+  const front = kind !== 'rear' && kind !== 'pane', flat = kind === 'holo' || kind === 'pane', ret = kind === 'holo' ? 2 : kind === 'front' ? 1 : 0, m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, ...TUBE }); m.name = 'optic_' + kind; m.userData.glass = true; m.userData.ret = ret;
+  m.userData.outlineParameters = { visible: false };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uDot = GUN_LOOK.dot; sh.uniforms.uFace = LEVEL.face;
+    sh.vertexShader = 'varying vec2 vRim;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRim = uv;');
+    sh.fragmentShader = ('uniform float uDot; uniform vec3 uFace; uniform mat4 modelViewMatrix; varying vec2 vRim;\n' + (ret ? RETICLE : '') + sh.fragmentShader).replace('#include <opaque_fragment>', `
+  mat3 mv = mat3(modelViewMatrix), ax = mat3(normalize(mv[0]), normalize(mv[1]), normalize(mv[2])); vec3 ray = normalize(-vViewPosition) * ax; float rim = ${flat ? 'max(abs(vRim.x * 2.0 - 1.0), abs(vRim.y * 2.0 - 1.0))' : 'length(vRim * 2.0 - 1.0)'}, away = step(ray.z, 0.0);      // away: looked through from behind
+  float nv = saturate(abs(dot(normal, normalize(vViewPosition)))), fr = pow(1.0 - nv, 4.0);
+  vec3 coat = ${flat ? 'mix(vec3(0.80, 1.0, 0.91), vec3(1.0, 0.93, 1.0), fr)' : front ? 'mix(mix(vec3(2.5, 0.52, 0.27), vec3(0.9, 0.5, 2.2), fr), vec3(0.9, 1.1, 1.3), 0.35 * away)' : 'mix(vec3(0.75, 1.15, 1.5), vec3(1.5, 1.0, 0.8), fr)'};
+  vec3 bk = reflect(-normalize(vViewPosition), normal * (dot(normal, vViewPosition) < 0.0 ? -1.0 : 1.0)); float me = smoothstep(0.42, 0.90, bk.z);      // seen from behind, a pane mirrors the dark shape of the shooter
+  vec3 refl = totalSpecular * coat * ${flat ? '1.5 * (1.0 - 0.93 * me)' : front ? 'mix(2.6, 0.5 * (1.0 - 0.8 * me), away)' : '0.8 * (1.0 - 0.8 * me)'};
+  ${flat ? '' : `{ vec3 v = normalize(vViewPosition), r1 = reflect(-v, normal) * ax; float open = 1.0 - smoothstep(0.78, 1.12, length(vRim * 2.0 - 1.0 + r1.xy / max(abs(r1.z), 0.05) * ${front ? '0.55' : '0.35'})); refl *= mix(0.10, 1.0, open);      // the lens sits back in its hood: near the rim it reflects the dark wall
+  #ifdef USE_ENVMAP
+  vec3 a2 = ax[2] * (dot(ax[2], normal) < 0.0 ? -1.0 : 1.0), n2 = normalize(a2 * 3.0 - normal * 2.0); r1 = reflect(-v, n2) * ax; open = 1.0 - smoothstep(0.66, 1.0, length(vRim * 2.0 - 1.0 + r1.xy / max(abs(r1.z), 0.05) * ${front ? '0.7' : '0.45'}));
+  refl += getIBLRadiance(v, n2, 0.08) * (0.05 + 0.4 * fr) * vec3(0.30, 0.95, 1.30) * open * (1.0 - 0.7 * away);      // the glass behind it, hollow the other way: a second, cooler picture upside down
+  #endif
+  }`}
+  float pass = ${front ? '0.89' : '0.90'} * (1.0 - ${flat ? '0.5 * smoothstep(0.95, 1.0, rim)' : '0.35 * smoothstep(0.86, 1.0, rim)'}) * (1.0 - 0.5 * fr);
+  vec3 light = refl;
+  ${ret ? `if (uDot > 0.0 && ray.z < -0.2) { vec2 a = ray.xy / -ray.z; vec4 mark = ${ret > 1 ? 'gunRing' : 'gunDot'}(a, max(0.7 * length(fwidth(a)), 1e-5)); pass *= 1.0 - mark.a * uDot; light += mark.rgb * uDot; }` : ''}
+  gl_FragColor = vec4(light, pass);`);
+  };
+  m.customProgramCacheKey = () => 'optic_' + kind; return m;
+}
+const GLASS = {};
+/** holo: flat pane with the ring of a holographic sight · pane: flat pane · front: objective with the red dot · window: the same without a dot (magnifiers, scopes) · rear: eyepiece */
+export const opticGlass = (kind) => GLASS[kind] ||= glassMaterial(kind);
+/** While GunPass softens near parts, panes with a reticle leave out the mark itself and write their own alpha instead: the mark is then drawn there, sharp over whatever is out of focus. */
+const stencil = (on) => { GUN_LOOK.dot.value = on ? 0 : 1; for (const k of ['front', 'holo']) if (GLASS[k]) { GLASS[k].blendSrcAlpha = on ? THREE.OneFactor : THREE.ZeroFactor; GLASS[k].blendDstAlpha = on ? THREE.ZeroFactor : THREE.OneFactor; } };
+
+/** Looking down a tube with one eye that never moves leaves a keyhole: the far mouth of a true-length tube is small. While the gun comes up, the optic is
+ *  pushed together along the line of sight and its eyepiece stays where it is; from behind this shows only as a wider view. k: 0 hip … 1 aiming.
+ *  userData.tube of a node (from the model file): [z of the eyepiece in m, share of the length that is left] */
+export function aimTubes(gun, k) {
+  if (!gun.tubes) { gun.tubes = []; gun.group.traverse((o) => { if (o.userData.tube) { o.userData.tubeZ = o.position.z; gun.tubes.push(o); } }); }
+  for (const o of gun.tubes) { const [z, q] = o.userData.tube, f = 1 + (q - 1) * THREE.MathUtils.smoothstep(k, 0.45, 0.98); if (o.scale.z !== f) { o.scale.z = f; o.position.z = o.userData.tubeZ + z * (1 - f); } }
+}
+
+/** Once per loaded model: hang the right material on every part. */
+export function dressGunScene(scene) {
+  const seen = new Set();
+  scene.traverse((o) => {
+    if (!o.isMesh) return; const m = o.material, n = m?.name || '';
+    if (n.startsWith('optic_')) { o.material = opticGlass(n.slice(6)); return; }
+    if (n === 'casing' && o.geometry.attributes._micro) {      // see-through magazine: the plastic hides what lies behind it by the alpha of its colour picture, its shine comes on top in full
+      if (!seen.has(m)) { seen.add(m); gunMaterial(m); Object.assign(m, { transparent: true, forceSinglePass: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); }
+      o.renderOrder = -1; return;
+    }
+    if (n !== 'gun' || !o.geometry.attributes._micro) return;
+    if (!seen.has(m)) { seen.add(m); gunMaterial(m); }
+  });
+}
+
+// ---------------- smooth edges, soft near parts ----------------
+const FULL = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const flat = (frag, uniforms, o) => new THREE.ShaderMaterial({ uniforms, vertexShader: FULL, fragmentShader: frag, depthTest: false, depthWrite: false, blending: THREE.NoBlending, ...o });
+const copy = () => flat('uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(t, u).rgb, 1.0); }', { t: { value: null } });
+// An eye that looks at the target sees the parts right in front of it out of focus, and the front sight behind the glass of an optic as a faint blur. Every texel of the gun is
+// spread over a disc; what the disc of an edge leaves free shows the world picture this is blended onto. t: gun over world, d: its depth (1 = no gun there).
+// C: blur per 1/m · 1/distance of what is sharp · radius of parts beyond the optic · where those begin. The aiming mark is drawn last and stays sharp (uKind 1 point, 2 ring; uB: axes of the optic, uT: tangents of half the field of view).
+const SOFT = RETICLE + `uniform sampler2D t, d; uniform vec2 px, uT; uniform vec4 C; uniform float Rm, n, f, uKind; uniform mat3 uB; varying vec2 u;
+float coc(vec2 q) { float z = texture2D(d, q).x; if (z >= 1.0) return -1.0; float i = (f - z * (f - n)) / (n * f); return min(Rm, C.x * max(0.0, i - C.y) + C.z * smoothstep(C.w, C.w + 0.25, 1.0 / i)); }
+vec4 mark = vec4(0.0);
+void put(vec3 c, float world) { gl_FragColor = vec4(c * (1.0 - mark.a) + mark.rgb, world * (1.0 - mark.a)); }
+void main() {
+  vec4 g0 = texture2D(t, u); vec3 c0 = g0.rgb; if (uKind > 0.5 && g0.a < 0.995) { vec3 r = vec3((u * 2.0 - 1.0) * uT, -1.0) * uB; if (r.z < -0.2) { r.xy /= -r.z; float p = 2.0 * uT.y * px.y; mark = (uKind > 1.5 ? gunRing(r.xy, p) : gunDot(r.xy, p)) * smoothstep(0.995, 0.965, g0.a); } }
+  float r0 = coc(u), R = r0; for (int i = 0; i < 18; i++) { float a = float(i) * 0.5236 + (i > 11 ? float(i) * 0.5236 : 0.0); R = max(R, coc(u + vec2(cos(a), sin(a)) * px * (i > 11 ? min(Rm, 2.4 * Rm / 15.0) : Rm * (i % 2 == 0 ? 0.95 : 0.5)))); }
+  if (R < 0.75) { put(c0, 0.0); return; }
+  R = min(R + 1.0, Rm); float a = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), A = 0.0, ng = 0.0, nw = 0.0; vec3 F = vec3(0.0), G = vec3(0.0);
+  for (int i = 0; i < TAPS; i++) {
+    float r = R * sqrt((float(i) + 0.5) / float(TAPS)); vec2 q = u + vec2(cos(a), sin(a)) * r * px; a += 2.39996; float rs = coc(q); vec3 c = texture2D(t, q).rgb;
+    if (rs > 0.75) { float w = clamp(rs - r + 1.0, 0.0, 1.0) / (rs * rs); F += w * c; A += w; }
+    if (rs < r0 - 1.0) { if (rs < 0.0) nw += 1.0; else { G += c; ng += 1.0; } }      // what lies behind the edge: world, or a farther part of the gun
+  }
+  float s = R * R / float(TAPS), far = ng + nw; F *= s; A *= s; if (A > 1.0) { F /= A; A = 1.0; }
+  if (r0 > 0.75 && A > 0.0) { float m = max(A, 1.0 - 2.0 * far / float(TAPS)); F *= m / A; A = m; }      // no world shining through the middle of a part
+  float k = 1.0 - smoothstep(0.75, 2.0, r0), b = ng / max(1.0, far);
+  put(F + (1.0 - A) * (k * c0 + (1.0 - k) * b * G / max(1.0, ng)), (1.0 - A) * (1.0 - k) * (1.0 - b));
+}`;
+/** Draws the first-person scene (hands, guns) with several samples per pixel over the finished picture of the world: rails, vents and knurls
+ *  are finer than a pixel and would break up into dots. samples(): 0 = straight into the picture as before. near(): 0..1, how far the eye is on the
+ *  sights (what is not in focus goes soft). wet(): 0..1, how hard it rains on the hands. aim(): 0..1, the gun is at the eye. frame(): gun-frame.js, how far back the camera stands and what is in focus. Only the part of the picture that hands and gun cover is worked on. */
+export class GunPass extends RenderPass {
+  constructor(scene, camera, samples = () => 4, near = () => 0, wet = () => 0, aim = () => 0, frame = () => null) {
+    super(scene, camera); this.samples = samples; this.near = near; this.wet = wet; this.aim = aim; this.frame = frame; this.t = 0; this.rt = null; this.needsSwap = false; this.cut = true; this.copy = copy();
+    this.soft = flat(SOFT, { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2() }, C: { value: new THREE.Vector4() }, uKind: { value: 0 }, uB: { value: new THREE.Matrix3() }, Rm: { value: 1 }, n: { value: 0.01 }, f: { value: 10 } }, { defines: { TAPS: 40 }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    this.quad = new FullScreenQuad(this.copy); this.back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy()); this.back.frustumCulled = false; this.back.renderOrder = -1e9;      // the world, laid under the gun in the same go
+  }
+  free() { this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.rt = null; }
+  setSize(w, h) { this.rt?.setSize(w, h); }
+  dispose() { this.free(); this.copy.dispose(); this.soft.dispose(); this.quad.dispose(); this.back.geometry.dispose(); this.back.material.dispose(); }
+  render(renderer, write, read) { this.soak(); level(GUN_LOOK.hand); LEVEL.face.value.y = GUN_LOOK.head * this.aim(); LEVEL.face.value.z = this.camera.position.z; this.draw(renderer, read); level(GUN_LOOK.world); LEVEL.face.value.y = LEVEL.face.value.z = 0; }
+  soak() { const t = performance.now() / 1000, dt = this.t ? Math.min(1, t - this.t) : 1e3, w = GUN_LOOK.wet ?? this.wet(), v = LEVEL.wet; this.t = t; v.value += (w - v.value) * (1 - Math.exp(-dt / (w > v.value ? 5 : 40))); if (v.value < 0.004) v.value = 0; }      // wet in a few seconds, dry again in a minute or two
+  draw(renderer, read) {
+    const S = this.scene, cam = this.camera, auto = renderer.autoClear, n = this.renderToScreen ? 0 : this.samples(); let near = this.renderToScreen ? 0 : this.near() * GUN_LOOK.near; if (near < 0.02) near = 0; renderer.autoClear = false;
+    if (!n && !near) { this.free(); renderer.setRenderTarget(this.renderToScreen ? null : read); renderer.clearDepth(); renderer.render(S, cam); renderer.autoClear = auto; return; }
+    const W = read.width, H = read.height; if (this.rt && this.rt.samples !== n) this.free();
+    if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: n, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.rt.texture.name = 'gun'; }
+    const rt = this.rt, own = S.matrixWorldAutoUpdate; if (rt.width !== W || rt.height !== H) rt.setSize(W, H);
+    if (cam.parent === null) cam.updateMatrixWorld(); S.updateMatrixWorld(); const c = this.cut ? this.cover(W, H) : null; if (c === 0) { renderer.autoClear = auto; return; }
+    for (const t of [rt, read]) { t.scissorTest = !!c; if (c) t.scissor.set(...c); else t.scissor.set(0, 0, t.width, t.height); }
+    rt.resolveDepthBuffer = near > 0; this.back.material.uniforms.t.value = read.texture; S.children.unshift(this.back); S.matrixWorldAutoUpdate = false; renderer.setRenderTarget(rt); renderer.clearDepth();
+    if (near) stencil(true); try { renderer.render(S, cam); } finally { if (near) stencil(false); S.children.splice(S.children.indexOf(this.back), 1); S.matrixWorldAutoUpdate = own; }
+    if (near) {
+      const U = this.soft.uniforms, k = H / 1080, P = cam.projectionMatrix.elements, F = this.frame(), q = P[5] * 0.488 * k * near; let o = null; S.traverseVisible((x) => { if (x.material?.userData?.ret) o = x; }); _m.copy(cam.matrixWorld).invert(); U.t.value = rt.texture; U.d.value = rt.depthTexture; U.px.value.set(1 / W, 1 / H); U.uT.value.set(1 / P[0], 1 / P[5]); U.Rm.value = 15 * k; U.n.value = cam.near; U.f.value = cam.far;
+      if (F?.focus) U.C.value.set(1.15 * q, 1 / F.focus, F.beyond ? 2.6 * k * near : 0, F.beyond || 9); else U.C.value.set(1.28 * q, 3.33, 0, 9);
+      U.uKind.value = o ? o.material.userData.ret : 0; if (o) { _w.multiplyMatrices(_m, o.matrixWorld).extractBasis(_a, _b, _s); U.uB.value.set(..._a.normalize().toArray(), ..._b.normalize().toArray(), ..._s.normalize().toArray()).transpose(); }
+    } else this.copy.uniforms.t.value = rt.texture;
+    this.quad.material = near ? this.soft : this.copy; renderer.setRenderTarget(read); this.quad.render(renderer); read.scissorTest = rt.scissorTest = false; read.scissor.set(0, 0, W, H); renderer.autoClear = auto;
+  }
+  /** The box of pixels hands and gun lie in: [x, y, w, h] from the lower left, null = everywhere, 0 = nothing to draw. */
+  cover(W, H) {
+    const cam = this.camera, near = -cam.near, P = cam.projectionMatrix.elements; let x0 = 9, y0 = 9, x1 = -9, y1 = -9, any = 0, all = 0; _m.copy(cam.matrixWorld).invert();
+    const see = (a, b, r) => {      // a stretch of arm or an edge of a box, r thick, cut at the near plane
+      if (a.z > near && b.z > near) return; for (let s = 0; s < (a === b ? 1 : 2); s++) { const p = s ? b : a, q = s ? a : b;
+        let x = p.x, y = p.y, z = p.z; if (z > near) { const k = (near - q.z) / (z - q.z); x = q.x + (x - q.x) * k; y = q.y + (y - q.y) * k; z = near; }
+        const w = -z, u = (P[0] * x + P[8] * z) / w, v = (P[5] * y + P[9] * z) / w, ru = P[0] * r / w, rv = P[5] * r / w; x0 = Math.min(x0, u - ru); x1 = Math.max(x1, u + ru); y0 = Math.min(y0, v - rv); y1 = Math.max(y1, v + rv); any = 1; } };
+    const walk = (o) => {
+      if (!o.visible || all) return;
+      if (o.isSkinnedMesh) { const B = o.skeleton.bones; for (const b of B) { _a.setFromMatrixPosition(b.matrixWorld).applyMatrix4(_m); if (b.parent?.isBone) _b.setFromMatrixPosition(b.parent.matrixWorld).applyMatrix4(_m); else _b.copy(_a); see(_a, _b, 0.11); } }
+      else if (o.isSprite) { _a.setFromMatrixPosition(o.matrixWorld).applyMatrix4(_m); _s.setFromMatrixScale(o.matrixWorld); see(_a, _a, Math.max(_s.x, _s.y)); }
+      else if (o.isMesh || o.isPoints || o.isLine) {
+        const g = o.geometry; if (g.drawRange.count === 0) return; if (!g.boundingBox) g.computeBoundingBox(); const k = g.boundingBox;
+        if (o.isPoints || o.isInstancedMesh || (o.frustumCulled === false && !o.parent?.isBone) || !isFinite(k.min.x)) { all = 1; return; }      // trails and sparks change shape all the time
+        _w.multiplyMatrices(_m, o.matrixWorld);
+        for (let i = 0; i < 8; i++) _c[i].set(i & 1 ? k.max.x : k.min.x, i & 2 ? k.max.y : k.min.y, i & 4 ? k.max.z : k.min.z).applyMatrix4(_w); let front = true; for (const q of _c) if (q.z > near) front = false;
+        if (front) for (const q of _c) see(q, q, 0.002); else for (let i = 0; i < 8; i++) for (const e of [1, 2, 4]) if (!(i & e)) see(_c[i], _c[i | e], 0.002);
+      }
+      for (const h of o.children) walk(h);
+    };
+    walk(this.scene); if (all) return null; if (!any) return 0;
+    const m = 0.02, X0 = Math.max(0, Math.floor((x0 * 0.5 + 0.5 - m) * W)), Y0 = Math.max(0, Math.floor((y0 * 0.5 + 0.5 - m) * H)), X1 = Math.min(W, Math.ceil((x1 * 0.5 + 0.5 + m) * W)), Y1 = Math.min(H, Math.ceil((y1 * 0.5 + 0.5 + m) * H));
+    return X1 <= X0 || Y1 <= Y0 ? 0 : [X0, Y0, X1 - X0, Y1 - Y0];
+  }
+}
+const _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _c = Array.from({ length: 8 }, () => new THREE.Vector3());

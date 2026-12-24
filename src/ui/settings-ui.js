@@ -11,6 +11,7 @@ import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { redeemCoupon } from '../coupons.js';
 import { touchMode, touchForced } from '../touch-mode.js';
+import { AUDIO_CC_BY } from '../audio-credits.js';
 
 const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
 const SLIDERS = {
@@ -59,11 +60,13 @@ const GFX_ROWS = [
   ['gfxShadow', '影の品質', 'SHADOW QUALITY', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['low', '低', 'LOW'], ['medium', '中', 'MED'], ['high', '高', 'HIGH']]],
   ['gfxDOF', '被写界深度（ADS・観察・改造画面）', 'DEPTH OF FIELD', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
   ['gfxGrain', 'フィルムグレイン', 'FILM GRAIN', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
+  ['gfxBlood', '血の表現（「少なめ」は壁や床に残さない）', 'BLOOD', [['off', 'なし', 'OFF'], ['low', '少なめ', 'LOW'], ['on', '通常', 'ON']]],
 ];
 function gfxNow(key, game) {
   const c = gfxConfig(game?.settings?.quality || 'medium');
   if (key === 'gfxAO') return c.ao === 2 ? 'FULL' : c.ao ? 'HALF' : 'OFF';
   if (key === 'gfxShadow') return String(c.shadow).toUpperCase();
+  if (key === 'gfxBlood') return String(prefs.gfxBlood || 'on').toUpperCase();
   return (key === 'gfxDOF' ? c.dof : c.grain) ? 'ON' : 'OFF';
 }
 const gfxRows = (game) => GFX_ROWS.map(([key, jp, en, opts]) => `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>
@@ -115,6 +118,9 @@ function panelHTML(game) {
       <output data-aq-out>${audioLite() ? 'LITE' : 'HIGH'}</output></div>
     ${onOff('soundHud', '音の方向表示（足音・銃声）', 'SOUND DIRECTION HUD')}
     ${slider('soundHudOpacity', '音の方向表示の濃さ', 'SOUND HUD OPACITY')}
+    <details class="gz-acr"><summary><b>音の素材の作者</b><em>SOUND CREDITS (CC BY)</em></summary>
+      <p>次の録音を切り出し・加工して使っています。銃声や曲などの CC0 素材を含む全ての出典は <a href="${import.meta.env.BASE_URL}audio/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a></p>
+      <ul>${AUDIO_CC_BY.map(([who, title, url, lic]) => `<li><a href="${url}" target="_blank" rel="noopener">${esc(title)}</a> — ${esc(who)}（${lic}）</li>`).join('')}</ul></details>
     <div class="gz-xs-sec">キー設定<em>KEY BINDINGS</em><span>行のキーをクリック → 割り当てたいキー / マウスボタンを押す　Esc：取消　Backspace：解除</span>
       <button class="gz-btn" data-kb-reset>初期設定に戻す<em>RESET</em></button></div>
     <div class="gz-kb" data-kb></div>

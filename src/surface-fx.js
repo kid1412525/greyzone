@@ -20,10 +20,12 @@ import * as THREE from 'three';
 import { LV, lightVolumeShader } from './light-volume.js';
 import { PROP_UNIFORMS, propNoise } from './prop-models.js';
 import { touchMode } from './touch-mode.js';
+import { ASH, ASH_GLSL } from './ash.js';
 
 export const FX = { uFX: { value: 1 }, uDamp: { value: 0 } };   // uFX 0 = off (low quality) · uDamp 0…1: how wet the ground still is without rain falling (src/light-volume.js)
 
-const HEAD = `uniform sampler2D uPropNoise; uniform float uPropWet, uFX, uDamp; float fxPud = 0.0, fxWet = 0.0, fxDull = 0.0, fxGloss = 0.0, fxRef = 1.0;
+const HEAD = `uniform sampler2D uPropNoise; uniform float uPropWet, uFX, uDamp; float fxPud = 0.0, fxWet = 0.0, fxDull = 0.0, fxGloss = 0.0, fxRef = 1.0, fxAsh = 0.0;
+  ${ASH_GLSL}
   float fxLn( float d, float hw, float fw ) { fw = max( fw, 1e-4 ); return clamp( ( hw - d ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * hw / fw ); }   // a line of half width hw (m) at distance d: one pixel wide at least, fading with its true width
   float fxH( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 `;
@@ -52,7 +54,7 @@ const WALL = `
     diffuseColor.rgb *= 1.0 + tone * uFX * FX_TONE;
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.06, 1.0, 0.90 ), clamp( ( fx1.g - 0.45 ) * 2.4, 0.0, 1.0 ) * uFX );
     if ( fxUp < 0.4 ) {
-      float gy = fract( fxP.y / 64.0 + 0.5 ) * 64.0 - 32.0, open_ = 0.30 + 0.70 * fxSky;                 // height above the zero level · under the open sky?
+      float gy = fract( fxP.y / 64.0 + 0.5 ) * 64.0 - 32.0, open_ = 0.12 + 0.88 * fxSky;                 // height above the zero level · under the open sky?
       vec4 wz = texture2D( uPropNoise, vec2( fxAl * 0.029 + fxN.x * 0.31 + 0.71, fxP.y * 0.011 + fxN.z * 0.23 ) );
       float s1 = texture2D( uPropNoise, vec2( fxAl * 0.23, fxP.y * 0.012 + 0.13 ) ).r;
       vec4 q2 = texture2D( uPropNoise, vec2( fxAl * 0.9 + 0.31, fxP.y * 0.034 ) ), q3 = texture2D( uPropNoise, vec2( fxAl * 2.7 + 0.17, fxP.y * 0.090 + 0.4 ) );
@@ -175,9 +177,14 @@ const CEIL = `
   { vec2 q = fxP.xz / 0.6, i = floor( q ), f = q - i, w = fwidth( fxP.xz ) / 0.6; float fr = ( 1.0 - smoothstep( 0.3, 1.0, max( w.x, w.y ) ) ) * uFX;
     float h1 = fxH( i ), h2 = fract( h1 * 57.31 + 0.17 ), h3 = fract( h1 * 91.7 + h2 * 13.3 ), in_ = step( 0.035, min( min( f.x, 1.0 - f.x ), min( f.y, 1.0 - f.y ) ) );
     diffuseColor.rgb *= 1.0 + ( h1 - 0.5 ) * 0.10 * fr; diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.80, 0.68 ), smoothstep( 0.35, 0.75, fx1.g ) * uFX );
-    float dp = smoothstep( 0.585, 0.60, fx1.r * 0.62 + fx2.r * 0.38 ), rm = dp * ( 1.0 - smoothstep( 0.60, 0.635, fx1.r * 0.62 + fx2.r * 0.38 ) );                        // damp patches with a darker rim
-    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.80, 0.68, 0.50 ), dp * 0.75 * uFX ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.47, 0.30 ), rm * 0.8 * uFX );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.012, 0.012, 0.013 ), step( 0.965, h3 ) * in_ * fr * smoothstep( 0.42, 0.50, fx1.r ) ); }                               // fallen panels
+    float wv = fx1.r * 0.62 + fx2.r * 0.38 + ( h2 - 0.5 ) * 0.045 * fr, dp = smoothstep( 0.575, 0.590, wv ), rm = dp * ( 1.0 - smoothstep( 0.590, 0.612, wv ) ) + 0.6 * exp( - pow( ( wv - 0.632 ) * 190.0, 2.0 ) ) + 0.45 * exp( - pow( ( wv - 0.668 ) * 160.0, 2.0 ) );   // rings where water stood: every panel soaked it up on its own, so they break at the joints
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.84, 0.73, 0.56 ), dp * 0.7 * uFX ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.55, 0.40, 0.25 ), min( 1.0, rm ) * 0.8 * uFX );
+    float gone = step( 0.965, h3 ) * in_ * fr * smoothstep( 0.42, 0.50, fx1.r );                                                                                            // fallen panels: one looks past the grid at the slab above
+    if ( gone > 0.0 ) { vec3 d = normalize( fxP - cameraPosition ); d.y = max( d.y, 0.05 ); vec2 fr2 = ( step( 0.0, d.xz ) - f ) * 0.6, tt = fr2 / ( abs( d.xz ) + 1e-4 ) * sign( d.xz ); float te = min( abs( tt.x ), abs( tt.y ) ) * d.y, D_ = 0.34; vec2 s = fxP.xz + d.xz / d.y * D_;
+      float pp = abs( fract( s.x / 1.3 + 0.21 ) - 0.5 ) * 1.3, hg = abs( fract( s.y / 1.5 + 0.4 ) - 0.5 ) * 1.5; vec3 c = vec3( 0.052, 0.049, 0.044 ) * ( 0.55 + 0.9 * texture2D( uPropNoise, s * 0.9 ).r );
+      c *= 1.0 - 0.55 * exp( - max( 0.0, pp - 0.055 ) * 22.0 ); c = mix( c, vec3( 0.105, 0.099, 0.088 ) * ( 0.35 + 0.65 * sqrt( max( 0.0, 1.0 - pow( pp / 0.055, 2.0 ) ) ) ), step( pp, 0.055 ) ); c = mix( c, vec3( 0.075, 0.046, 0.030 ), step( hg, 0.012 ) * 0.8 );
+      c *= 0.30 + 0.70 * exp( - te * 2.0 ); c = mix( c, vec3( 0.20, 0.185, 0.155 ), step( te, 0.016 ) ); c = mix( c, vec3( 0.12, 0.12, 0.118 ), step( 0.016, te ) * step( te, 0.040 ) );   // cut edge of the next panel, web of the grid
+      diffuseColor.rgb = mix( diffuseColor.rgb, c, gone ); fxDull = gone; } }
 `;
 const WBRICK = `
   { vec3 t = texture2D( map, vMapUv ).rgb, pc = diffuse
@@ -208,18 +215,23 @@ const BOARDS = `
     if ( fxUp > 0.6 ) { float j = ( 0.5 - abs( fract( ( fxP.x + h * 7.0 ) / 1.8 ) - 0.5 ) ) * 1.8; c *= 1.0 - 0.6 * fxLn( j, 0.0016, fwidth( fxP.x ) ); }
     diffuseColor.rgb = mix( diffuseColor.rgb, c, uFX ); }
 `;
+// what settled on everything that looks up (src/ash.js); standing water swallows it, rain darkens it
+const ASHES = `
+  { float g_; vec2 k_ = ashAt( fxP, fxN.y, g_ ) * ( 1.0 - fxPud ) * uFX * FX_ASH; if ( k_.x + k_.y > 0.0 ) { vec3 c_ = uAshC * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
+      diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.62 ), c_, k_.x ); fxAsh = k_.x; fxDull = max( fxDull, max( k_.x, k_.y * 0.8 ) * ( 1.0 - fxWet ) ); fxGloss *= 1.0 - max( k_.x, k_.y ); } }
+`;
 const ROUGH = `
   roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.52, fxWet ); roughnessFactor = mix( roughnessFactor, 0.035, fxPud ); roughnessFactor = mix( roughnessFactor, 0.92, fxDull ); roughnessFactor *= 1.0 - 0.45 * fxGloss;`;
 const NORMAL = `
-  normal = normalize( mix( normal, nonPerturbedNormal, clamp( fxPud * 0.96 + fxWet * 0.25, 0.0, 1.0 ) ) );`;
+  normal = normalize( mix( normal, nonPerturbedNormal, clamp( fxPud * 0.96 + fxWet * 0.25 + fxAsh * 0.75 + FX_FLAT, 0.0, 1.0 ) ) );`;
 
 const W_ = WALL + WATER;
 const KIND = {
   wall: { code: W_, tone: 1, streak: 1, foot: 1, rust: 0.5, lime: 0.8 }, brick: { code: BRICK + W_, tone: 1, streak: 1, foot: 1, rust: 0.35, lime: 1.2 }, conc: { pre: FORM_UV, code: W_ + FORM, def: '#define FX_TIES\n', tone: 0.9, streak: 1, foot: 1, rust: 0.7, lime: 1, maps: 'panel' }, concd: { pre: FORM_UV, code: W_ + FORM, tone: 0.9, streak: 1, foot: 1, rust: 0.6, lime: 1, maps: 'panel' },
   paint: { code: W_, tone: 0.75, streak: 0.75, foot: 0.75, rust: 0.30, lime: 0.25, pud: 0 }, sheet: { code: W_, tone: 0.8, streak: 1.05, foot: 0.9, rust: 1, pud: 0 }, siding: { code: SHEETS + W_, tone: 0.8, streak: 0.95, foot: 0.95, rust: 0.9, pud: 0 },
   slab: { code: FLOOR + WATER + JOINTS, tone: 0.8, brk: 0.35, pud: 0.7 }, vinyl: { code: TILES, def: '#define FX_TILE 0.303\n' }, check: { code: TILES, def: '#define FX_TILE 0.303\n#define FX_CHECK\n' }, carpet: { code: TILES, def: '#define FX_TILE 0.5\n#define FX_CARPET\n#define FX_PILE 9.0\n' },
-  ceil: { code: CEIL }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
-  floor: { code: FLOOR + WATER, tone: 0.8, brk: 0.35, pud: 0.7 }, asphalt: { code: FLOOR + TRENCH + WATER, tone: 0.9, brk: 0.8, pud: 1, copy: 0.87 }, ground: { code: FLOOR + WATER, tone: 1.1, brk: 1, pud: 0.75 },
+  ceil: { code: CEIL, flat: 0.72 }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
+  floor: { code: FLOOR + WATER, tone: 0.8, brk: 0.35, pud: 0.7 }, asphalt: { code: FLOOR + TRENCH + WATER, tone: 0.9, brk: 0.8, pud: 1, copy: 0.87 }, ground: { code: FLOOR + WATER, ash: 0.7, tone: 1.1, brk: 1, pud: 0.75 },
 };
 
 // kinds that read their photos at other coordinates — board: relief and gloss with those of BOARDS · panel: all three shifted per form panel
@@ -238,14 +250,14 @@ export function weatherSurface(mat, kind) {
   const K = KIND[kind]; mat.userData.fx = kind; const D = (n, v) => `#define FX_${n} ${(v ?? 1).toFixed(3)}\n`;
   mat.onBeforeCompile = (sh) => {
     lightVolumeShader(sh); propNoise();
-    Object.assign(sh.uniforms, FX, { uPropNoise: PROP_UNIFORMS.uPropNoise, uPropWet: PROP_UNIFORMS.uPropWet });
+    Object.assign(sh.uniforms, FX, ASH, { uPropNoise: PROP_UNIFORMS.uPropNoise, uPropWet: PROP_UNIFORMS.uPropWet });
     const lv = sh.fragmentShader.includes('uLVOn') ? '#define FX_LV\n' : '', inc = (k) => MAPS[K.maps]?.[k] || `#include <${k}>`;
-    const defs = lv + (K.code.includes('open_') ? '' : '#define FX_DRYSKY\n') + (K.def || '') + D('TONE', K.tone) + D('STREAK', K.streak) + D('FOOT', K.foot) + D('RUST', K.rust ?? 0) + D('LIME', K.lime ?? 0) + D('BREAK', K.brk) + D('PUDDLE', K.pud) + D('COPY', K.copy ?? 0.43);
+    const defs = lv + (K.code.includes('open_') ? '' : '#define FX_DRYSKY\n') + (K.def || '') + D('TONE', K.tone) + D('STREAK', K.streak) + D('FOOT', K.foot) + D('RUST', K.rust ?? 0) + D('LIME', K.lime ?? 0) + D('BREAK', K.brk) + D('PUDDLE', K.pud) + D('COPY', K.copy ?? 0.43) + D('FLAT', K.flat ?? 0) + D('ASH', K.ash ?? 1);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_begin>', inc('normal_fragment_begin'))
       .replace('#include <common>', defs + '#include <common>\n' + HEAD)
       .replace('#include <map_fragment>', POS + (K.pre || '') + inc('map_fragment'))
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + COMMON + K.code)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + COMMON + K.code + ASHES)
       .replace('#include <roughnessmap_fragment>', inc('roughnessmap_fragment') + ROUGH)
       .replace('#include <normal_fragment_maps>', inc('normal_fragment_maps') + NORMAL);
   };

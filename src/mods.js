@@ -1,4 +1,5 @@
 // Weapon attachments: compatibility, attach/detach, and effective weapon stats.
+import { takeTop } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magnification optics
 import { weaponBase, weaponId, spreadToStab } from './weapon-stats.js';   // 5 player-facing stats + ballistics
@@ -21,6 +22,36 @@ export function modFits(weapon, mod) {
   return true;
 }
 
+// ---------------- 至宝の専用パーツ (signature parts) ----------------
+/** A top-tier part made for one gun only (M7 / 天穹 / 紅蜂 / 隼). Beats every ordinary part in its slot and counts past the usual ceiling of 100. */
+export const isSignature = (m) => !!(m && m.only && (m.rarity === 'legendary' || m.rarity === 'mythic'));
+
+/** 専用一式: bonuses that wake up when several signature parts of the same gun are mounted together (fields as on a part). */
+export const SIGNATURE_SETS = {
+  w_m7: { name: '六根', steps: [{ n: 3, rpmMul: 1.06, reloadMul: 0.9 }, { n: 5, dmgMul: 1.1, pierce: 0.1 }] },
+  w_mrad: { name: '天網', steps: [{ n: 3, rpmMul: 1.15, reloadMul: 0.9 }, { n: 5, dmgMul: 1.1, pierce: 0.1 }] },
+  w_kb: { name: '女王', steps: [{ n: 3, rpmMul: 1.08, reloadMul: 0.9 }, { n: 5, dmgMul: 1.18, pierce: 0.2 }] },
+};
+/** { name, n, max, steps: [{ …, on }] } for weapon instance / id w, or null when the gun has no set. */
+export function signatureSet(w) {
+  const id = weaponId(typeof w === 'string' ? w : w?.id), S = SIGNATURE_SETS[id];
+  if (!S) return null;
+  const n = Object.values(modsOf(typeof w === 'string' ? null : w)).filter((it) => it && isSignature(def(it))).length;
+  const max = Object.values(ITEMS).filter((m) => m.type === 'mod' && isSignature(m) && m.only.includes(id)).length;
+  return { name: S.name, n, max, steps: S.steps.map((s) => ({ ...s, on: n >= s.n })) };
+}
+/** Wording of the special fields of a part or a set step: [text, …]. bolt = the gun is a bolt action. */
+export function specialText(m, bolt = false) {
+  const out = [], pc = (k) => `${k > 1 ? '+' : '−'}${Math.round(Math.abs(k - 1) * 100)}%`;
+  if (m.dmgMul && m.dmgMul !== 1) out.push(`威力 ${pc(m.dmgMul)}`);
+  if (m.rangeMul && m.rangeMul !== 1) out.push(`射程 ${pc(m.rangeMul)}`);
+  if (m.rpmMul) out.push(bolt ? `ボルト操作 ${pc(m.rpmMul)}` : `連射速度 ${pc(m.rpmMul)}`);
+  if (m.reloadMul) out.push(`装填時間 ${pc(m.reloadMul)}`);
+  if (m.pierce) out.push(`同レベル防具への貫通 +${Math.round(m.pierce * 100)}%`);
+  if (m.autoZero) out.push('弾道補正（狙った所に着弾）');
+  return out;
+}
+
 export const modsOf = (w) => (w && w.mods) || {};
 export const modCount = (w) => Object.values(modsOf(w)).filter(Boolean).length;
 
@@ -34,13 +65,13 @@ export function attachMod(w, mod) {
   return old;
 }
 
-/** Remove the mod in slot. Returns it (or null). Excess rounds above the new capacity are reported in .excess */
+/** Remove the mod in slot. Returns it (or null). Excess rounds above the new capacity are reported in .excess: [{ id, n }] (mag-mix.js) */
 export function detachMod(w, slot) {
   const old = w.mods?.[slot] || null;
   if (!old) return null;
   w.mods[slot] = null;
   const cap = wstats(w).mag;
-  if ((w.loaded || 0) > cap) { old.excess = w.loaded - cap; w.loaded = cap; }
+  if ((w.loaded || 0) > cap) old.excess = takeTop(w, w.loaded - cap);
   return old;
 }
 
@@ -52,12 +83,20 @@ export function wstats(w) {
   const B = weaponBase(d);
   const s = { ...d, _wid: weaponId(w), suppressed: false, sightModel: null, hip: 1, noiseMul: 1, laser: false, light: false,
     dmgMul: B.dmgMul, falloff: B.range, vel: B.vel, minK: B.minK, zero: B.zero, stability: B.stability, hipK: B.hipK, balance: B.balance, barrelModel: null,
-    recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread };   // コントロール = 縦反動 (V) + 横反動 (H)
+    recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread, reloadMul: 1, pierce: 0, autoZero: false, sig: null };   // コントロール = 縦反動 (V) + 横反動 (H)
+  let rpmMul = 1, X = null;   // X: share of the signature parts (weapon-stats.js sigOf)
+  const sig = (m) => (isSignature(m) ? (X ||= { n: 0, recoilV: 1, recoilH: 1, hip: 1, dmg: 1, range: 1, vel: 1, ergo: 0, stability: 0, balance: 0 }) : null);
   for (const slot of MOD_SLOTS) {
     const it = mods[slot];
     if (!it) continue;
     const m = def(it);
     if (!m) continue;
+    const G = sig(m);
+    if (G) {   // counted apart, added on top of the capped values below
+      G.n++;
+      G.recoilV *= (m.recoil || 1) * (m.recoilV || 1); G.recoilH *= (m.recoil || 1) * (m.recoilH || 1); G.hip *= m.hip || 1; G.range *= m.rangeMul || 1; G.vel *= m.velMul || 1;
+      G.dmg *= m.dmgMul || 1; G.ergo += m.ergo || 0; G.stability += (m.stability || 0) + spreadToStab(m.spread); G.balance += m.balance || 0;
+    }
     if (m.recoil) { s.recoilV *= m.recoil; s.recoilH *= m.recoil; }
     if (m.recoilV) s.recoilV *= m.recoilV;
     if (m.recoilH) s.recoilH *= m.recoilH;
@@ -65,8 +104,12 @@ export function wstats(w) {
     if (m.bipod) s.bipod = true;
     if (m.spread) { s.spread *= m.spread; s.stability += spreadToStab(m.spread); }   // accuracy parts also steady the aim
     if (m.stability) s.stability += m.stability;
-    if (m.balance) s.balance = Math.max(0, Math.min(100, s.balance + m.balance));
+    if (m.balance && !G) s.balance = Math.max(0, Math.min(100, s.balance + m.balance));
     if (m.dmgMul) s.dmgMul *= m.dmgMul;
+    if (m.rpmMul) rpmMul *= m.rpmMul;
+    if (m.reloadMul) s.reloadMul *= m.reloadMul;
+    if (m.pierce) s.pierce += m.pierce;
+    if (m.autoZero) s.autoZero = true;
     if (m.rangeMul) s.falloff *= m.rangeMul;
     if (m.velMul) s.vel *= m.velMul;
     if (slot === 'barrel') s.barrelModel = m.model;
@@ -81,7 +124,17 @@ export function wstats(w) {
     if (m.light) s.light = true;
     if (slot === 'sight') s.sightModel = m.model;
   }
-  s.stability = Math.max(0, Math.min(100, s.stability));
+  if (X) {
+    const set = SIGNATURE_SETS[s._wid];
+    for (const b of set?.steps || []) if (X.n >= b.n) {
+      if (b.dmgMul) { s.dmgMul *= b.dmgMul; X.dmg *= b.dmgMul; }
+      rpmMul *= b.rpmMul || 1; s.reloadMul *= b.reloadMul || 1; s.pierce += b.pierce || 0;
+    }
+    s.sig = X;
+  }
+  if (rpmMul !== 1) { s.rpm = Math.round(d.rpm * rpmMul); if (d.cycle) s.cycle = d.cycle / rpmMul; }
+  s.stability = Math.max(0, Math.min(100, s.stability - (X?.stability || 0))) + (X?.stability || 0);
+  s.balance += X?.balance || 0;
   s.recoil = s.recoilV * 0.6 + s.recoilH * 0.4;   // combined (legacy readers)
   const vz = zoomSource(w);   // variable optic: live magnification drives ADS zoom (optics.js)
   if (vz) { s.zoomRange = vz.d.zoomRange; s.zoom = liveZoom(w, vz); s.adsZoom = s.scope ? s.zoom / SCOPE_K : s.zoom; }

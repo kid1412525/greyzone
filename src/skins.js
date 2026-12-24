@@ -4,6 +4,8 @@
 // ============================================================
 import * as THREE from 'three';
 import { mulberry32 } from './noise.js';
+import { finish } from './blade-finish.js';
+import { paintedGun } from './gun-look.js';
 
 export const SKINS = {
   berserker: { name: '狂戦士', en: 'BERSERKER', price: 150000, pattern: 'engrave', base: '#1b1b1e', accent: '#b01818', icon: '#b8423a', rough: 0.5, metal: 0.65, glow: 0.9,
@@ -366,8 +368,9 @@ function skinMats(id) {
 /** World-scale planar UVs so the pattern has the same size on every part. */
 function remapUV(mesh, scale = 4.5) {
   const geo = mesh.geometry.clone();
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  const p = geo.attributes.position, n = geo.attributes.normal; let uv = geo.attributes.uv;
   if (!p || !n || !uv) return;
+  if (!(uv.array instanceof Float32Array)) geo.setAttribute('uv', uv = new THREE.Float32BufferAttribute(new Float32Array(p.count * 2), 2));      // the remade guns keep theirs as whole numbers from 0 to 1
   const o = mesh.position, q = mesh.quaternion;
   const v = new THREE.Vector3(), nn = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
@@ -383,6 +386,7 @@ function remapUV(mesh, scale = 4.5) {
 }
 
 /** Melee weapons: paint blade faces + metal fittings; handles, honed edges and glowing parts keep their finish. */
+const ICE = {};
 function applyMeleeSkin(group, id) {
   const { main, dark } = skinMats(id);
   const keep = (m) => !m || !m.isMeshStandardMaterial || m.transparent || (m.metalness >= 0.95 && m.roughness <= 0.16) ||
@@ -395,6 +399,7 @@ function applyMeleeSkin(group, id) {
       return;
     }
     const m = o.material;
+    if (m.userData.fin === 'ice') { o.material = ICE[id] ||= finish(new THREE.MeshStandardMaterial({ color: new THREE.Color(skinDef(id).icon).multiplyScalar(1.5), metalness: 0, roughness: 0.10, transparent: true }), 'ice'); return; }      // 氷柱: the ice itself takes the colour
     if (keep(m) || m.metalness < 0.5) return;                                    // grips / cord / wood / glow
     if (m.metalness >= 0.9 && m.roughness <= 0.35) return;                       // brass / satin accents
     const l = m.color.r * 0.3 + m.color.g * 0.59 + m.color.b * 0.11;
@@ -412,6 +417,7 @@ export function applySkin(group, id) {
     if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return;
     const m = o.material;
     if (m.transparent) return;                                                   // glass
+    const pg = paintedGun(m, id, main); if (pg) { o.material = pg; return; }     // baked guns: the pattern goes under their wear
     if (m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.001) return; // lenses
     if (m.metalness >= 0.9 && m.roughness <= 0.35) return;                       // brass etc.
     const l = m.color.r * 0.3 + m.color.g * 0.59 + m.color.b * 0.11;

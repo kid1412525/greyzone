@@ -49,7 +49,7 @@ export function bulkCandidates(ui) {
   });
 }
 
-const offerOf = (ui, it) => sellOffer(it, ui.profile, ui.sellTo);
+const offerOf = (ui, it) => sellOffer(it.loaded ? { ...it, loaded: 0 } : it, ui.profile, ui.sellTo);   // loaded rounds are not sold: they go back to the stash (same as a single sale)
 
 /** After every stash mark: price labels on tiles + bulk button text. */
 export function markSellUI(ui) {
@@ -95,8 +95,10 @@ async function bulkSell(ui) {
   if (!ok) return;
   const g = shownStashGrid(ui), per = {};
   let sold = 0, gain = 0;
-  for (const { it, o } of rows) {
+  for (const { it } of rows) {
     if (!g.has(it)) continue;   // moved meanwhile
+    ui.sellUnload(it);
+    const o = sellOffer(it, ui.profile, ui.sellTo);   // no room for the rounds → they are sold with the gun
     g.remove(it);
     ui.profile.money += o.price; gain += o.price; sold++;
     per[o.tid] = (per[o.tid] || 0) + o.price;

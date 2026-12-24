@@ -2,6 +2,7 @@ import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
+import { aimRange } from './optics.js';   // range finder of the signature optics
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { StoryMode } from './story/story-mode.js';   // ストーリーモード (別セーブ・別プロフィール: src/story/)
@@ -17,8 +18,9 @@ import { captureLoadout } from './loadouts.js';
 import { Physics, NavGrid } from './physics.js';
 import { World, HALF } from './world.js';
 import { mapMeta } from './maps/index.js';
-import { Effects } from './effects.js';
-import { ViewModel } from './weapons.js';
+import { Effects, hitPower } from './effects.js';
+import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
+import { uploader, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
 import { Bots } from './bots.js';
@@ -32,13 +34,14 @@ import { MapView } from './map.js';
 import { Minimap } from './minimap.js';   // HUD minimap
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
+import { SEARCH_SOUND } from './audio-defs.js';
 import { Profile, SLOTS, itemValue } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
 import { ballisticsOf, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
 const BULLET_STEPS = [0, 12, 30, 60, 100, 150, 210, 280, 350, 420];
 import { wstats } from './mods.js';
-import { InventoryUI } from './ui/inventory-ui.js';
+import { InventoryUI, uiConfirm } from './ui/inventory-ui.js';
 import { Hideout } from './ui/hideout.js';
 import { TitleMenu } from './ui/title-menu.js';   // title screen + main menu
 import { roomFrame } from './hideout3d.js';   // 3D hideout room behind the hideout UI
@@ -63,7 +66,7 @@ import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that start
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
 import { BossDirector } from './bosses.js';
-import './boss-raid.js';   // more bosses (src/boss-roster.js) + ボスレイド mode, registered into BossDirector
+import { bossRaidState } from './boss-raid.js';   // more bosses (src/boss-roster.js) + ボスレイド mode, registered into BossDirector
 import { SquadDirector } from './squad.js';   // hireable AI squadmates (src/squad.js)
 import { spawnGuardPosts } from './guard-posts.js';
 import { Airdrop } from './airdrop.js';
@@ -103,6 +106,8 @@ class Game {
     this.maxDt = 0.05;
     this.forceControls = /[?&]test/.test(location.search);
     this.shake = 0;
+    let warned = -1e9;   // storage full / blocked: say so instead of losing the progress in silence
+    Profile.onSaveFail = () => { const t = performance.now(); if (t - warned < 60000) return; warned = t; import('./ui/inventory-ui.js').then((m) => m.toast('セーブできなかった — ブラウザの保存領域が一杯か、保存が禁止されている。設定の「セーブの引っ越し」で書き出しておくと安全', 'bad')); };
     this.profile = scavRecover(Profile.load());   // a reload mid scav run gives the real loadout back (src/scav.js)
     try {   // item sizes can change between versions → re-place anything that no longer fits
       const moved = fixNesting(this.profile) + repairProfileGrids(this.profile);   // no bag-in-bag, then re-place resized items / rig pouches
@@ -164,6 +169,8 @@ class Game {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
     this.renderer = r;
+    uploader.texture = (t) => r.initTexture(t); uploader.ready = (s) => this.warmGuns(false, s);      // weapon-models.js: full gun models
+    addEventListener(WEAPON_MODELS_EVENT, (e) => { if (e.detail.length > 1) { this.fetchGear(); this.warmGuns(); } });
     perfInit(this);
     installTabGuard(this);
     installHoverTip();
@@ -190,7 +197,7 @@ class Game {
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
-    this.vm = new ViewModel(this.viewScene);
+    this.vm = new ViewModel(this.viewScene); this.vm.lens = this.viewCam; this.vm.sfx = (n, o) => { try { this.audio.sfx(n, o); } catch (e) { /* no sound is no reason to stop */ } };
     this.input = new Input(canvas);
     this.hud = new HUD(document.getElementById('hud'), this);
     this.player = new Player(this);
@@ -312,6 +319,7 @@ class Game {
     document.getElementById('pause').classList.remove('show');
     this.hideout.show();
     if (this.titleMenu?.enteredHideout) this.tutorial?.maybeLobby();   // first-run tour: only after 脱出 was picked in the main menu
+    this.audio.setWorld(null);
     this.audio.setAmbience('hideout');
     this.audio.setMusic(0);
     this.audio.setMuffle(0);
@@ -334,7 +342,7 @@ class Game {
   }
 
   startRaid(mapId = 'outskirts') {
-    const P = this.profile;
+    const P = this.profile; this.fetchGear();
     if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
     if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
@@ -382,7 +390,7 @@ class Game {
     if (!this.storyRun) spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     if (!this.storyRun) this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
     if (!this.storyRun) this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
-    if (!this.storyRun) this.bots.populateBounty(this.world, sp);   // 賞金首: after the bosses (keeps away from them, src/bounty.js)
+    if (!this.storyRun && !bossRaidState()) this.bots.populateBounty(this.world, sp);   // 賞金首: not in a boss raid; after the bosses (keeps away from them, src/bounty.js)
     if (!this.storyRun) this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
     if (!this.storyRun) this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();
@@ -402,12 +410,14 @@ class Game {
     if (highRate()) setTimeout(() => this.state === 'raid' && this.hud.toast('ハイレートマッチ — このマッチはレアリティの高いアイテムが出やすい', 'good'), 1800);
     this.hud.weaponChanged(this.player.item);
     this.audio.init();
+    this.audio.setWorld(this);   // surroundings for reverb / ambience / floor materials (audio-scene.js)
     this.audio.setAmbience('raid');
     this.audio.setMusic(-1);
     this.audio.sfx('raid_start');
     const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
+    this.warmGuns(); this.warmGuns(true);
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
@@ -418,13 +428,14 @@ class Game {
     const out = [];
     const walk = (it) => { if (!it) return; out.push(it); if (it.grid) for (const c of it.grid.items) walk(c); };
     for (const s of SLOTS) walk(this.profile.equip[s]);
-    for (const g of [this.profile.pockets, this.profile.secure]) for (const it of g.items) walk(it);
+    for (const g of [this.profile.pockets, this.profile.secure, this.profile.keys]) for (const it of g?.items || []) walk(it);   // key pouch too: a key found in the raid goes straight there and must still count as found (図鑑・持ち帰り品)
     return out;
   }
 
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
     this.minimap?.destroy(); this.minimap = null;
+    if (this.world.mapId === 'space') this.world.rt?.hud?.(this, false, true);   // 酸素の表示を片付ける (src/maps/space-play.js)
     const tierWas = raidTier();
     let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
@@ -483,6 +494,7 @@ class Game {
     document.getElementById('pause').classList.remove('show');
     this.grade.uniforms.uDark.value = 0;
     this.weather?.end();
+    this.audio.setWorld(null);
     this.audio.setAmbience('hideout');
     this.audio.setMusic(0);
     this.audio.setMuffle(0);
@@ -504,25 +516,52 @@ class Game {
   // ------------------------------------------------ pause / pointer lock
   bindPause() {
     const pause = document.getElementById('pause');
-    pause.querySelector('[data-resume]').addEventListener('click', () => { this.input.requestLock(); pause.classList.remove('show'); });
+    pause.querySelector('[data-resume]').addEventListener('click', () => { pause.classList.remove('show'); this.resumeLock(); });
     pause.querySelector('[data-photo]')?.addEventListener('click', () => this.photo.enter());
     pause.querySelector('[data-settings]')?.addEventListener('click', () => openRaidSettings(this));   // settings mid-raid (src/ui/raid-settings.js)
-    pause.querySelector('[data-abandon]').addEventListener('click', () => { pause.classList.remove('show'); this.killedBy = '作戦放棄'; this.endRaid('mia'); });
+    pause.querySelector('[data-abandon]').addEventListener('click', async () => {
+      if (!this.rangeMode && !this.storyRun) {   // it sits right under 設定: one slip must not cost the whole kit
+        const ok = await uiConfirm('作戦を放棄しますか？', { title: '作戦放棄', titleEn: 'ABANDON', ok: '放棄する', cancel: '戻る', danger: true, sub: 'レイド失敗の扱いになり、装備中の物と持ち物をすべて失います（セキュアポーチと鍵ポーチの中身は残り、保険をかけた物は確率で戻ります）。' });
+        if (!ok || this.state !== 'raid') return;
+      }
+      pause.classList.remove('show'); this.killedBy = '作戦放棄'; this.endRaid('mia');
+    });
     document.addEventListener('pointerlockerror', () => {
       if (this.state !== 'raid' || this.inv.isOpen || this.forceControls || this.photo?.active) return;
-      if (performance.now() < (this.lockGraceUntil || 0)) this.showResumeHint(true);
+      const now = performance.now();
+      if (now < (this._lockRetry || 0)) {   // refused right after Esc (~1.25 s in Chrome): stay frozen on the hint and ask again
+        this.showResumeHint(true);
+        setTimeout(() => { if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !pause.classList.contains('show')) this.input.requestLock(); }, 200);
+      } else if (now < (this.lockGraceUntil || 0)) this.showResumeHint(true);
       else pause.classList.add('show');
     });
     document.getElementById('game').addEventListener('click', () => {
-      if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !this.photo?.active) { this.input.requestLock(); pause.classList.remove('show'); this.showResumeHint(false); }
+      if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !this.photo?.active) { pause.classList.remove('show'); this.showResumeHint(false); this.resumeLock(); }
     });
   }
+
+  /** The player asked to get back in: take the mouse, retrying while the browser still refuses. */
+  resumeLock() { this._lockRetry = performance.now() + 2500; this.input.requestLock(); }
 
   onLockChange(locked) {
     const pause = document.getElementById('pause');
     if (this.photo?.active) return;   // フォトモード: pointer lock released on purpose
+    if (locked && this.state === 'menu' && !document.body.classList.contains('h3d-walk')) { this.input.exitLock(); return; }   // a lock asked for just before the raid ended arrives late: the result screen needs the cursor
     if (locked) { pause.classList.remove('show'); this.showResumeHint(false); this.lockGraceUntil = 0; return; }
-    if (this.state === 'raid' && !this.inv.isOpen && !this.forceControls) { this.showResumeHint(false); pause.classList.add('show'); }
+    if (this.state !== 'raid' || this.forceControls) return;
+    if (this.inv.isOpen) {   // Chrome swallows the Esc that releases the mouse: pass it on, so one press closes the inventory (menu / selection first)
+      if (document.hasFocus() && this._invLocked) this.inv.onKey({ key: 'Escape', code: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
+      return;
+    }
+    if (this.map.open) { this.map.toggle(false); this.showResumeHint(true); this.resumeLock(); return; }   // Esc on the map closes the map
+    if (this.storyRun && this.story.run?.reading) { this.story.ui.closeDoc(); this.showResumeHint(true); this.resumeLock(); return; }   // … and on a story document closes the document
+    this.showResumeHint(false); pause.classList.add('show');
+  }
+
+  /** Raid frozen: pause menu open, or waiting for the click that takes the mouse back (「クリックでゲームに戻る」). */
+  get paused() {
+    if (this.state !== 'raid') return false;
+    return document.getElementById('pause').classList.contains('show') || (!this.inv.isOpen && !this.input.locked && !this.forceControls && document.getElementById('resume-hint').classList.contains('show'));
   }
 
   get controls() { return this.state === 'raid' && !this.inv.isOpen && (this.input.locked || this.forceControls) && !document.getElementById('pause').classList.contains('show'); }
@@ -531,7 +570,8 @@ class Game {
   toggleInventory(loot = null) {
     if (this.inv.isOpen) { this.inv.close(); return; }
     this.input.clearMouseButtons();
-    if (!this.vcursor.start()) this.input.exitLock();   // keep the lock: drawn cursor from the centre (src/ui/vcursor.js)
+    this._invLocked = this.vcursor.start();   // keep the lock: drawn cursor from the centre (src/ui/vcursor.js)
+    if (!this._invLocked) this.input.exitLock();
     this.inv.open({ profile: this.profile, mode: 'raid', loot });
     this.audio.setMuffle(0.55);
   }
@@ -541,7 +581,7 @@ class Game {
     if (!target.revealed) target.revealed = new Set();
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)
     target.title = target.title || target.name;
-    this.audio.sfx(target.type === 'safe' ? 'door' : 'search');
+    this.audio.sfx(target.type === 'safe' ? 'safe_open' : 'search', { kind: SEARCH_SOUND[target.type] || (target.kind === 'corpse' ? 'body' : 'bag') });
     this.toggleInventory(target);
   }
 
@@ -553,7 +593,7 @@ class Game {
         // Closing with Esc gives no user activation, so the browser may refuse to re-lock.
         // In that case show a light "click to return" hint instead of the pause menu.
         this.lockGraceUntil = performance.now() + 1500;
-        this.input.requestLock();
+        this.resumeLock();
         setTimeout(() => {
           if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !document.getElementById('pause').classList.contains('show')) this.showResumeHint(true);
         }, 350);
@@ -585,6 +625,10 @@ class Game {
     this.hud.weaponChanged(P.item);
   }
   onInventoryChanged() { this.inv.refresh(); }
+  /** Have the card ready for guns in the hand (menus, change of quality, a new model) or on the ground (raid start). */
+  warmGuns(ground = false, scene = null) { return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
+  /** The full models of both carried guns, before they are drawn. */
+  fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); }
 
   // ------------------------------------------------ combat hooks
   camShake(a) { this.shake = Math.min(1, this.shake + a); }
@@ -599,6 +643,7 @@ class Game {
     this.map.toggle(false);
     this.state = 'dying';
     this.dyingT = 0;
+    document.getElementById('pause').classList.remove('show'); this.showResumeHint(false);
     this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の損傷（出血・負傷）`;
     try { killcamStart(this, attacker, part, bled); } catch (e) { console.warn(e); }   // death recap + killcam (src/killcam.js)
     this.inv.close();
@@ -631,6 +676,7 @@ class Game {
     const BL = ballisticsOf(wdef);
     let zero = BL.zero;
     if (shooter !== P && shooter.target?.pos) zero = clamp(Math.hypot(shooter.target.pos.x - origin.x, shooter.target.pos.z - origin.z), 5, range);
+    else if (shooter === P && wdef?.autoZero && P.adsK > 0.6) zero = clamp(aimRange(this, origin, dir, range) || range, 5, range);   // 弾道補正 of the signature optics: zeroed to whatever the reticle is on
     const kG = 4.905 / (BL.vel * BL.vel);
     let hit = null, wall = null, segO = origin, segD = dir, segT = range;
     const sa = new THREE.Vector3(), sb = new THREE.Vector3(), sd = new THREE.Vector3();
@@ -658,7 +704,7 @@ class Game {
     if (this.glass?.panes.length) { const gd = end.clone().sub(origin); const gl = gd.length(); if (gl > 0) this.glass.hitSegment(origin, gd.divideScalar(gl), gl); }   // rounds shatter window panes on the way (src/glass.js)
     if (hit) {
       const e = hit.ent;
-      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT));   // damage falloff with distance
+      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance
       if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
       if (res.protectedBy && res.blocked) {
         this.effects.armorSpark(end);
@@ -673,7 +719,7 @@ class Game {
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
-      this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx);
+      this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx, hitPower(ITEMS[ammoId]?.caliber));
     }
     if (withFx && (ITEMS[ammoId]?.tracer || Math.random() < (shooter === P ? 0.3 : 0.5))) this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB);
     // near-miss on player & bots (suppression, alerting)
@@ -841,7 +887,8 @@ class Game {
       roll += e * 1.2; pitch = lerp(pitch, -0.2, e);
     }
     const sh = this.shake * this.shake;
-    cam.rotation.set(pitch + (Math.random() - 0.5) * sh * 0.05, P.yaw + (Math.random() - 0.5) * sh * 0.05, roll);
+    const vc = this.vm.cam;   // melee swings turn the picture a little (never the aim)
+    cam.rotation.set(pitch + vc.x + (Math.random() - 0.5) * sh * 0.05, P.yaw + vc.y + (Math.random() - 0.5) * sh * 0.05, roll + vc.z);
     const it = P.item, d = it ? wstats(it) : null;
     const scoped = this.hud.update(dt, { timeLeft: this.timeLeft, extracts: this.extracts, prompt, extracting: this.extracting && this.extracting.left > 0 ? this.extracting : null });
     const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x
@@ -917,6 +964,7 @@ class Game {
     this.timer.update();
     const rawDt = this.timer.getDelta();
     if (this.photo?.active) { this.photo.frame(rawDt); return; }   // フォトモード: whole game frozen
+    if (this.paused) { if ((this._pauseN = (this._pauseN || 0) + 1) % 4 === 1) this.composer.render(); this.input.endFrame(); return; }   // 一時停止: the world stands still, the picture stays
     perfTick(this, rawDt, this.state === 'raid');
     const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;
@@ -930,6 +978,7 @@ class Game {
     }
     this.weather?.update(dt);
     this.world.update(dt, this.time, this.camera.position);
+    if (this.state === 'raid') this.effects.barrelSmoke(dt, this);
     this.effects.update(dt * (this.slowMo || 1), this.phys);
     this.grade.uniforms.uTime.value = this.time % 100;
     this.lightVol.update(dt);   // src/light-volume.js
