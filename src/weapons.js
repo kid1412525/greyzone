@@ -362,16 +362,18 @@ export function fetchWeapon(item) {
 // Older models that still carry a scope in their `sight` node. No gun has glass of its own any more (scopes are attachments), so theirs is taken off
 // and flip-up sights are put on the rail: [top of the rail, rear sight, front sight, true: the cheek rest would stand before the eye, so the stock is left out while aiming (gun-frame.js)]. A remade model brings its own (`sight_dn`) and is left alone.
 const OLD_SCOPE = { dmr: [0.084, 0.05, -0.56], dmr_mk20: [0.081, 0.05, -0.56, true], sniper: [0.075, 0.03, -0.15], sniper_sav110: [0.075, 0.04, -0.13], sniper_t5000: [0.075, 0.04, -0.52, true], sniper_trg42: [0.075, 0.04, -0.14], sniper_mk22: [0.075, 0.05, -0.55, true], sniper_mrad: [0.075, 0.05, -0.55] };
-function irons(G, [y, zr, zf, comb]) {
-  const set = modGLB({ model: 'x', mesh: 'x_irons' }, mats()); if (!set || !G.sight) return;
+// the maker's own pattern: 灰沢造兵廠 (plain x_irons; _sp: its special models), 霧ヶ崎銃砲 _ka, 大隅猟銃 _os
+const IRONS_OF = { dmr_mk20: '_sp', sniper_trg42: '_ka', sniper_t5000: '_ka', sniper_sav110: '_os' };
+function irons(G, [y, zr, zf, comb], kind) {
+  const set = modGLB({ model: 'x', mesh: 'x_irons' + (IRONS_OF[kind] || '') }, mats()) || modGLB({ model: 'x', mesh: 'x_irons' }, mats()); if (!set || !G.sight) return;
   G.sight.clear(); const dn = set.getObjectByName('rear_dn') && new THREE.Group(); if (dn) { dn.visible = false; G.group.add(dn); G.sightDn = dn; G.ironsDn = true; }
   for (const [n, z] of [['rear', zr], ['front', zf]]) { const o = set.getObjectByName(n); o.position.set(0, y, z); G.sight.add(o); const f = dn && set.getObjectByName(n + '_dn'); if (f) { f.position.set(0, y, z); dn.add(f); } }
-  G.sightY = y + 0.036; G.sightZ = zr + 0.0066; G.comb = !!comb;
+  { const a = set.getObjectByName('sight_anchor')?.position; G.sightY = y + (a?.y ?? 0.036); G.sightZ = zr + (a?.z ?? 0.0066); } G.comb = !!comb;
 }
 
 function buildGun(kind, variant) {
   const glb = window.__gzProceduralGuns ? null : ((variant && seen(getWeaponGLB(variant, !!NEAR), variant)) || seen(getWeaponGLB(kind, !!NEAR), kind));   // flag: debug/compare the fallback
-  if (glb) { const G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; if (at && !G.sightDn) irons(G, at); return G; }
+  if (glb) { const G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; if (at && !G.sightDn) irons(G, at, variant || kind); return G; }
   const M = mats();
   const g = new THREE.Group();
   const out = { group: g, muzzle: new THREE.Object3D(), mag: new THREE.Group(), stock: new THREE.Group(), pump: null, sightY: 0.07, sightZ: -0.1, eject: new THREE.Vector3(0.03, 0.05, -0.05) };
