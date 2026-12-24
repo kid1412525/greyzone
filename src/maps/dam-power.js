@@ -273,7 +273,7 @@ function powerhouse(w, K, rt) {
     x0: XA + 0.25, z0: -60, x1: x1 - 0.2, z1: z1 - 0.25, y0: 0, h: FG - 0.3, t: 0.25, mat: MAT, walls: 'n', roof: false, floor: false,
     door: { side: 'n', at: 50.6, w: 1.2, h: 2.1, color: '#b4c4b6' },
     loot: [
-      { type: 'toolbox', x: 49.2, y: 0.9, z: -53.1, rot: PI }, { type: 'toolbox', x: 51, y: 0.9, z: -53.1, rot: PI }, { type: 'weaponbox', x: 54.6, z: -57.6, rot: PI / 2 },
+      { type: 'toolbox', x: 49.2, y: 0.9, z: -53.1, rot: PI }, { type: 'toolbox', x: 50.94, y: 0.9, z: -53.04, rot: PI }, { type: 'weaponbox', x: 54.6, z: -57.6, rot: PI / 2 },
       { type: 'crate', table: 'lk_cache', x: 54.4, z: -54 }, { type: 'jacket', x: 52.8, z: -55.4, rot: 0 }, { type: 'crate', x: 52.6, z: -58.6, rot: 0.2 },
     ],
     props: () => {
