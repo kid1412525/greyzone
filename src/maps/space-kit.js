@@ -271,6 +271,7 @@ export class SpaceKit {
   // ---------------------------------------------------------------- bake
   /** Fill aL0 (powered) / aL1 (emergency) of every indoor vertex from the lamps. occ: physics for shadow rays (null = none). */
   bake(occ = null, { samples = 2, amb = 0.045 } = {}) {
+    this.occl = occ?.occlusion?.() || null;
     // first bounce: what the lamps of a zone throw on its floor comes back from below (ceilings most, floors least)
     this.bounce = this.zones.map((zn, z) => { if (!z || zn.open) return null; const A = zn.id === 'dome' ? 950 : Math.max(12, zn.rects.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0)), s = [0, 0, 0, 0, 0, 0]; for (const l of this.lamps) if (l.zone === z) { const k = l.I * (l.em ? 0.24 : 0.32) / A, q = l.em ? 3 : 0; for (let c = 0; c < 3; c++) s[q + c] += k * l.c[c]; } const m = Math.max(s[0], s[1], s[2]); if (m > 0.30) for (let c = 0; c < 3; c++) s[c] *= 0.30 / m; return s; });
     // … and right under each lamp the lit floor shines back: a soft second lamp lying there
@@ -298,6 +299,7 @@ export class SpaceKit {
     return n;
   }
   _light(L, px, py, pz, nx, ny, nz, occ, ns, amb, bn = null, vis = null) {
+    const sees = this.occl || (occ && ((...r) => !!occ.raycast(...r.slice(0, 7))));
     const up = 0.78 + 0.22 * ny; let a0 = amb * 1.6 * up, a1 = a0, a2 = a0, b0 = amb * 1.35 * up, b1 = amb * 1.46 * up, b2 = amb * 1.66 * up; if (bn) { const k = 0.64 - 0.36 * ny; a0 += bn[0] * k; a1 += bn[1] * k; a2 += bn[2] * k; b0 += bn[3] * k; b1 += bn[4] * k; b2 += bn[5] * k; } const ox = px + nx * 0.07, oy = py + ny * 0.07, oz = pz + nz * 0.07;
     for (let j = 0; j < L.length; j++) {
       const l = L[j], lp = l.p, ex = lp[0] - ox, ey = lp[1] - oy, ez = lp[2] - oz, dc = ex * ex + ey * ey + ez * ez, reach = l.r + (l.len ? Math.abs(l.len[0]) + Math.abs(l.len[1]) : 0); if (dc > reach * reach) continue;
@@ -305,7 +307,7 @@ export class SpaceKit {
       for (let s = 0; s < S; s++) {
         const f = l.len && S > 1 ? (s + 0.5) / S - 0.5 : 0; let dx = ex + (l.len ? l.len[0] * f : 0), dy = ey, dz = ez + (l.len ? l.len[1] * f : 0); const d2 = dx * dx + dy * dy + dz * dz; if (d2 > r2) continue; const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d;
         let c = (dx * nx + dy * ny + dz * nz) * 0.86 + 0.14; if (c <= 0) continue; if (l.d) { const q = -(dx * l.d[0] + dy * l.d[1] + dz * l.d[2]); if (q <= -0.15) continue; c *= Math.min(1, (q + 0.15) * 0.95 + 0.1); } const w = 1 - d2 / r2, k = c * w * w / (d2 + 0.35 + (l.soft || 0));
-        if (occ && d > 0.4 && !l.soft) { if (k * gain < 0.006) { e += k * 0.5; continue; } if (vis) { if (!vis[j]) vis[j] = occ.raycast(ox, oy, oz, dx, dy, dz, d - 0.25) ? 2 : 1; if (vis[j] === 2) continue; } else if (occ.raycast(ox, oy, oz, dx, dy, dz, d - 0.25)) continue; }   // faint lamps: no shadow ray
+        if (occ && d > 0.4 && !l.soft) { if (k * gain < 0.006) { e += k * 0.5; continue; } if (vis) { if (!vis[j]) vis[j] = sees(ox, oy, oz, dx, dy, dz, d - 0.25, !l.zone) ? 2 : 1; if (vis[j] === 2) continue; } else if (sees(ox, oy, oz, dx, dy, dz, d - 0.25, !l.zone)) continue; }   // faint lamps: no shadow ray
         e += k;
       }
       if (!e) continue; e = e / S * gain; if (l.em) { b0 += e * l.c[0]; b1 += e * l.c[1]; b2 += e * l.c[2]; } else { a0 += e * l.c[0]; a1 += e * l.c[1]; a2 += e * l.c[2]; }
