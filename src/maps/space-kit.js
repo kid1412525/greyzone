@@ -307,7 +307,7 @@ export class SpaceKit {
       for (let s = 0; s < S; s++) {
         const f = l.len && S > 1 ? (s + 0.5) / S - 0.5 : 0; let dx = ex + (l.len ? l.len[0] * f : 0), dy = ey, dz = ez + (l.len ? l.len[1] * f : 0); const d2 = dx * dx + dy * dy + dz * dz; if (d2 > r2) continue; const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d;
         let c = (dx * nx + dy * ny + dz * nz) * 0.86 + 0.14; if (c <= 0) continue; if (l.d) { const q = -(dx * l.d[0] + dy * l.d[1] + dz * l.d[2]); if (q <= -0.15) continue; c *= Math.min(1, (q + 0.15) * 0.95 + 0.1); } const w = 1 - d2 / r2, k = c * w * w / (d2 + 0.35 + (l.soft || 0));
-        if (occ && d > 0.4 && !l.soft) { if (k * gain < 0.006) { e += k * 0.5; continue; } if (vis) { if (!vis[j]) vis[j] = sees(ox, oy, oz, dx, dy, dz, d - 0.25, !l.zone) ? 2 : 1; if (vis[j] === 2) continue; } else if (sees(ox, oy, oz, dx, dy, dz, d - 0.25, !l.zone)) continue; }   // faint lamps: no shadow ray
+        if (occ && d > 0.4 && !l.soft) { if (k * gain < 0.006) { e += k * 0.5; continue; } if (vis) { if (!vis[j]) vis[j] = sees(ox, oy, oz, dx, dy, dz, d - 0.25) ? 2 : 1; if (vis[j] === 2) continue; } else if (sees(ox, oy, oz, dx, dy, dz, d - 0.25)) continue; }   // faint lamps: no shadow ray
         e += k;
       }
       if (!e) continue; e = e / S * gain; if (l.em) { b0 += e * l.c[0]; b1 += e * l.c[1]; b2 += e * l.c[2]; } else { a0 += e * l.c[0]; a1 += e * l.c[1]; a2 += e * l.c[2]; }
