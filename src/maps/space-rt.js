@@ -170,7 +170,7 @@ export class SpaceRuntime {
   // ---- power groups with a flickering start
   _power(dt, now = false) {
     const Z = this.K.zones, u = U.uPow.value; if (this.powT.aux >= 0) this.powT.aux += dt;
-    for (let i = 0; i < Z.length; i++) { const p = Z[i].power; let v = !p ? 1 : p === 'main' ? this.pow.main : 0; if (p === 'aux' && this.powT.aux >= 0) { const q = this.powT.aux - (Z[i].delay ?? i % 7 * 0.5); v = q <= 0 ? 0 : q > 1.5 ? 1 : (Math.sin(q * 47 + i) + Math.sin(q * 23 + i * 2) > 0.7 - q ? 0.95 : 0.06); } u[i] = now ? v : v; }
+    for (let i = 0; i < Z.length; i++) { const p = Z[i].power; let v = !i ? this.outPow ?? 1 : !p ? 1 : p === 'main' ? this.pow.main : 0; if (p === 'aux' && this.powT.aux >= 0) { const q = this.powT.aux - (Z[i].delay ?? i % 7 * 0.5); v = q <= 0 ? 0 : q > 1.5 ? 1 : (Math.sin(q * 47 + i) + Math.sin(q * 23 + i * 2) > 0.7 - q ? 0.95 : 0.06); } u[i] = now ? v : v; }
   }
   powerOn() { if (this.powT.aux < 0) { this.pow.aux = 1; this.powT.aux = 0; } }
   get powered() { return this.powT.aux >= 0; }
