@@ -1,0 +1,38 @@
+// Indexed triangle soup with the attributes of a character part, and the operations the build needs on it.
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
+await MeshoptSimplifier.ready;
+export class Part {
+  constructor() { this.p = []; this.n = []; this.u = []; this.si = []; this.sw = []; this.z = []; this.i = []; }
+  get V() { return this.p.length / 3; } get T() { return this.i.length / 3; }
+  vert(p, n, u, si, sw, z = 0) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u[0], u[1]); this.si.push(si[0], si[1] || 0, si[2] || 0, si[3] || 0); this.sw.push(sw[0], sw[1] || 0, sw[2] || 0, sw[3] || 0); this.z.push(z); return this.V - 1; }
+  add(o, zone = null) { const b = this.V; for (const k of ['p', 'n', 'u', 'si', 'sw']) for (const v of o[k]) this[k].push(v); for (const v of o.z) this.z.push(zone ?? v); for (const v of o.i) this.i.push(b + v); return this; }
+  /** Keep the triangles for which keep(a, b, c) (vertex indices) is true, drop unused vertices. */
+  filter(keep) { const o = new Part(), m = new Map(), g = (v) => { let q = m.get(v); if (q === undefined) { q = o.vert(this.p.slice(v * 3, v * 3 + 3), this.n.slice(v * 3, v * 3 + 3), this.u.slice(v * 2, v * 2 + 2), this.si.slice(v * 4, v * 4 + 4), this.sw.slice(v * 4, v * 4 + 4), this.z[v]); m.set(v, q); } return q; }; for (let t = 0; t < this.i.length; t += 3) { const [a, b, c] = [this.i[t], this.i[t + 1], this.i[t + 2]]; if (keep(a, b, c)) o.i.push(g(a), g(b), g(c)); } return o; }
+  /** Both windings (hair cards, cloth edges). */
+  doubleSided() { const b = this.V, n = this.i.length; for (let v = 0; v < b; v++) this.vert(this.p.slice(v * 3, v * 3 + 3), this.n.slice(v * 3, v * 3 + 3).map((q) => -q), this.u.slice(v * 2, v * 2 + 2), this.si.slice(v * 4, v * 4 + 4), this.sw.slice(v * 4, v * 4 + 4), this.z[v]); for (let t = 0; t < n; t += 3) this.i.push(b + this.i[t], b + this.i[t + 2], b + this.i[t + 1]); return this; }
+  inflate(d) { for (let k = 0; k < this.p.length; k++) this.p[k] += this.n[k] * d; return this; }
+  bounds() { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let k = 0; k < this.p.length; k++) { lo[k % 3] = Math.min(lo[k % 3], this.p[k]); hi[k % 3] = Math.max(hi[k % 3], this.p[k]); } return { lo, hi }; }
+  /** Fewer triangles: keeps silhouettes, uv islands and skin weights. */
+  simplify(ratio, err = 0.02, lock = null, rough = false) {
+    const V = this.V, P = new Float32Array(this.p), A = new Float32Array(V * 9); for (let v = 0; v < V; v++) { A.set([this.n[v * 3], this.n[v * 3 + 1], this.n[v * 3 + 2], this.u[v * 2], this.u[v * 2 + 1]], v * 9); for (let k = 0; k < 4; k++) A[v * 9 + 5 + k] = this.sw[v * 4 + k] * (1 + this.si[v * 4 + k] * 0.01); }
+    const target = Math.max(3, Math.floor(this.i.length * ratio / 3) * 3), [idx] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(this.i), P, 3, A, 9, rough ? [0.08, 0.08, 0.08, 0.35, 0.35, 0, 0, 0, 0] : [0.5, 0.5, 0.5, 0.8, 0.8, 0.15, 0.15, 0.15, 0.15], lock, target, err, rough ? ['Prune', 'Permissive'] : ['Prune']);
+    const o = new Part(), m = new Map(); for (const v of idx) { let q = m.get(v); if (q === undefined) { q = o.vert(this.p.slice(v * 3, v * 3 + 3), this.n.slice(v * 3, v * 3 + 3), this.u.slice(v * 2, v * 2 + 2), this.si.slice(v * 4, v * 4 + 4), this.sw.slice(v * 4, v * 4 + 4), this.z[v]); m.set(v, q); } o.i.push(q); } return o;
+  }
+}
+/** Simplified cloth with two sides (hoods, capes, coat tails) shares vertices between them, simplified weapons between opposite faces: triangles that look away from their vertex normals get vertices of their own. */
+export function facing(g) {
+  const S = new Map(), bad = [], p = g.p, n = g.n; for (let t = 0; t < g.i.length; t += 3) { const I = [g.i[t], g.i[t + 1], g.i[t + 2]], [a, b, c] = I.map((v) => v * 3), u = [0, 1, 2].map((k) => p[b + k] - p[a + k]), w = [0, 1, 2].map((k) => p[c + k] - p[a + k]), G = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; let d = 0; for (const v of [a, b, c]) for (let k = 0; k < 3; k++) d += G[k] * n[v + k]; if (d >= 0) continue; bad.push(t); for (const v of I) { const s = S.get(v) || [0, 0, 0, 0]; for (let k = 0; k < 3; k++) s[k] += G[k]; s[3] += Math.hypot(...G); S.set(v, s); } }
+  if (!bad.length) return g; const o = new Part().add(g), m = new Map(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = g.i[t + k]; let q = m.get(v); if (q === undefined) { const s = S.get(v), l = Math.hypot(s[0], s[1], s[2]); q = o.vert(p.slice(v * 3, v * 3 + 3), l > s[3] * 0.05 && l > 0 ? [s[0] / l, s[1] / l, s[2] / l] : [0, 1, 2].map((e) => -n[v * 3 + e]), g.u.slice(v * 2, v * 2 + 2), g.si.slice(v * 4, v * 4 + 4), g.sw.slice(v * 4, v * 4 + 4), g.z[v]); m.set(v, q); } o.i[t + k] = q; } return o;
+}
+/** Writes parts into one binary: pos u16x3, normal i8x3 + zone u8, uv u16x2, skin index u8x4, weight u8x4, index u16. */
+export class Pack {
+  constructor() { this.b = []; this.n = 0; }
+  put(a) { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o = this.n; this.b.push(Buffer.from(u)); this.n += u.length; const pad = (4 - this.n % 4) % 4; if (pad) { this.b.push(Buffer.alloc(pad)); this.n += pad; } return o; }
+  part(g) {
+    g = facing(g);
+    const V = g.V; if (V > 65535) throw new Error('too many vertices'); const { lo, hi } = g.bounds(), sz = hi.map((v, k) => Math.max(1e-5, v - lo[k])), p = new Uint16Array(V * 3), n = new Int8Array(V * 4), u = new Uint16Array(V * 2), si = new Uint8Array(V * 4), sw = new Uint8Array(V * 4);
+    for (let v = 0; v < V; v++) { for (let k = 0; k < 3; k++) { p[v * 3 + k] = Math.round((g.p[v * 3 + k] - lo[k]) / sz[k] * 65535); n[v * 4 + k] = Math.round(Math.max(-1, Math.min(1, g.n[v * 3 + k])) * 127); } n[v * 4 + 3] = g.z[v]; for (let k = 0; k < 2; k++) u[v * 2 + k] = Math.round(Math.max(0, Math.min(1, g.u[v * 2 + k])) * 65535); let s = 0, big = 0; for (let k = 0; k < 4; k++) { si[v * 4 + k] = g.si[v * 4 + k]; const w = Math.round(g.sw[v * 4 + k] * 255); sw[v * 4 + k] = w; s += w; if (sw[v * 4 + k] > sw[v * 4 + big]) big = k; } sw[v * 4 + big] += 255 - s; }
+    return { v: V, i: g.i.length, lo: lo.map((x) => +x.toFixed(5)), sz: sz.map((x) => +x.toFixed(5)), o: [this.put(p), this.put(n), this.put(u), this.put(si), this.put(sw), this.put(new Uint16Array(g.i))] };
+  }
+  buffer() { return Buffer.concat(this.b); }
+}
