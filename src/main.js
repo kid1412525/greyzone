@@ -430,6 +430,7 @@ class Game {
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
     this.minimap?.destroy(); this.minimap = null;
+    if (this.world.mapId === 'space') this.world.rt?.hud?.(this, false, true);   // 酸素の表示を片付ける (src/maps/space-play.js)
     const tierWas = raidTier();
     let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
