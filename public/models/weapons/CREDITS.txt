@@ -23,22 +23,30 @@ M7（battle_m7.glb、mods/x_m7_…）と専用照準（x_m7_sight, x_mrad_sight,
         "MK22 ASR and PSR comparison.jpg"  Jasonkwe、CC BY-SA 4.0
   KA-84 "AWM-338-white.jpg"  Vitaly V. Kuzmin（背景を白くした人: MathKnight）、CC BY-SA 4.0
 
-KA-42（sniper_trg42.glb）、KA-50（sniper_t5000.glb）、OS-70（sniper_r700.glb）、OS-110（sniper_sav110.glb）、OS-12（shotgun.glb）と、その _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」と「大隅猟銃 OSUMI」は架空です。
+KA-42（sniper_trg42.glb）、KA-5（sniper_t5000.glb）、OS-7（sniper_r700.glb）、OS-33（sniper_sav110.glb）、OS-87（shotgun.glb）、OS-10（shotgun_m1014.glb）、OS-12（autoshot.glb）、OS-12T「轟」（autoshot_usas.glb）、OS-20T「金剛」（autoshot_aa12.glb）、OS-2（shotgun_db.glb）と、その _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」と「大隅猟銃 OSUMI」は架空です。
 寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
   KA-42 "8.6mm Scharfschützengewehr 04.jpg"  TheBernFiles、パブリックドメイン
         "8,6 TKIV 2000 Helsinki 2012.JPG" "8,6 TKIV 2000, 7,62 PKM Kokonaisturvallisuus 2015 01.JPG"  MKFI、パブリックドメイン
         "Sako TRG-42.jpg"  Francis Flinch、パブリックドメイン　"Sako TRG-42 2.jpg"  Francis Flinch、CC BY-SA 3.0
         "Sako TRG-42 .338 LM 4thNovSniperCompetition03.jpg" "Sako TRG-42 .338 LM 4thNovSniperCompetition08.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
         "Sako TRG 86 TKIV 2000 20180604.jpg"  Santeri Viinamäki、CC BY-SA 4.0
-  KA-50 "ORSIS T-5000 .338LM Sniping competition for The Armourers Day 01.jpg" "ORSIS T-5000 .338LM Sniping competition for The Armourers Day 04.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
+  KA-5 "ORSIS T-5000 .338LM Sniping competition for The Armourers Day 01.jpg" "ORSIS T-5000 .338LM Sniping competition for The Armourers Day 04.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
         "ORSIS T-5000 .308Win Sniping competition for The Armourers Day 01.jpg" "ORSIS T-5000 .308Win Sniping competition for The Armourers Day 05.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
         "ORSIS T-5000 338 Engineering technologies international forum - 2012.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
-  OS-70 "Hunting rifle 01.jpg" "Hunting rifle greyBG 01.jpg"  Ragnhild Kjeldsen、CC BY-SA 4.0
+  OS-7 "Hunting rifle 01.jpg" "Hunting rifle greyBG 01.jpg"  Ragnhild Kjeldsen、CC BY-SA 4.0
         "Remington-700-SPS.jpg" "Remington-700-SPS-Tactical.jpg"  Picanox、CC BY-SA 4.0
         "Rem700 action lefthand standard right.jpg" "Rem700 action lefthand standard left.jpg"  Arthurrh、CC BY-SA 3.0
-  OS-110 "Savage 110 .30-06 Bolt.JPG"  Clay Garland、パブリックドメイン　"Savage 110 BA.jpg"  FrankWilliams、パブリックドメイン
-  OS-12 "870bad.jpg"  Everett Walker、"0028228352 Remington Model 870 P in Wehrtechnische Studiensammlung.jpg"  Verein der Freunde und Förderer der Wehrtechnischen Studiensammlung Koblenz、"Remington 870 Police (55284788188).jpg"  Mitch Barrie、CC BY-SA 4.0
+  OS-33 "Savage 110 .30-06 Bolt.JPG"  Clay Garland、パブリックドメイン　"Savage 110 BA.jpg"  FrankWilliams、パブリックドメイン
+  OS-87 "870bad.jpg"  Everett Walker、"0028228352 Remington Model 870 P in Wehrtechnische Studiensammlung.jpg"  Verein der Freunde und Förderer der Wehrtechnischen Studiensammlung Koblenz、"Remington 870 Police (55284788188).jpg"  Mitch Barrie、CC BY-SA 4.0
         "12 Remington 870 Police Magnum Lippujuhlan päivä 2013.JPG"  MKFI、パブリックドメイン　"Dlask870.jpg"  OneNationUnderThor、CC BY-SA 3.0　"Flickr - ~Steve Z~ - 870.jpg"  Stephen Z、CC BY-SA 2.0
+  OS-10 "L128A1 Combat Shotgun (Benelli M4) R004D172.jpg" "L128A1 Combat Shotgun, (Bernelli M4) N144D036.jpg"  Steve Dock、"Benelli M4 Combat Shotgun LAND-2010-104 DSC 5656.jpg"  Richard Watt（イギリス国防省）、Open Government Licence v3.0
+        "M-1014 Benelli.jpg"  R. Drew Hendricks、"Armorers maintain weapons, support Marine Corps readiness 130422-M-CU214-084.jpg"  Elizabeth Case（アメリカ海兵隊）、パブリックドメイン　"Crosse du fusil semi-automatique de combat M4.jpg"  Mesa Tactical、CC BY 2.0
+  OS-12 "Сайга 12К исп.030.jpg"  Sinodov、"Saiga-12K-040-02-disassembled.jpg"  Serguei S. Dukachev、CC BY-SA 3.0　"Saiga 12K.JPG"  Hrd10、CC0
+        "Saiga-12K 2013.jpg" "Saiga-12 2013.jpg"（CC BY-SA 3.0）、"Saiga 12 black stock.jpg"（CC BY-SA 4.0）  Vitaly V. Kuzmin / Markscheide
+  OS-12T「轟」 "USAS12shotgun4104.jpg"  Olegvolk、CC BY 2.5
+  OS-20T「金剛」 "AA-12.jpg"  Mulhollant、CC BY-SA 3.0　"A soldier shoots a AA-12.jpg"  アメリカ陸軍、パブリックドメイン
+  OS-2  "CoachGun.JPG"  Commander Zulu、表示のみ（Attribution）　"Chapuis Progress, 12ga.jpg"  Cjp24、CC BY-SA 4.0
+  銃床  "Magpul CTR Stock.jpg"  NobuttoO、"M16A2 noBG.jpg"  Armémuseum（スウェーデン軍事博物館）、CC BY-SA 4.0
 
 MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vector.glb）、黒鷺（smg_mpx.glb）、マイクロ UZI（pdw.glb）、G17（pistol_g17.glb）、デザートイーグル（pistol_deagle.glb）、M29（revolver.glb）、ブラックホーク（revolver_bhawk.glb）、雷帝（revolver_raitei.glb）、汎用の付け替え部品（コンペンセイター、マズルブレーキ、フラッシュハイダー、レーザー、ライト）と、それぞれの _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「北辰精機工業」と記号は架空です。
 寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
@@ -79,6 +87,16 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
         "Smith & Wesson 629 Comparison.jpg" "Umarex Smith & Wesson 629 Cylinder.jpg"  IrrationalBeing、CC BY-SA 4.0
   ブラックホーク "Ruger Blackhawk 45-NMAH-AHB2015q024315, 24317, 24377, 24378, 24379, 24381.jpg"  スミソニアン協会、パブリックドメイン
         "Flickr - Steve Z - Ruger Blackhawk Anniversary 1, 4.jpg"  Stephen Z、CC BY-SA 2.0
+  白鷹  "M27 IAR.jpg"  Sgt. James Stanfield（アメリカ海兵隊）、パブリックドメイン　"HK416N.jpg"  Dybdal、CC BY-SA 3.0　"M4 MR556 Lower.jpg"  作者の記載は配布元のページ、CC BY-SA 4.0
+  M110  "191004-Z-XK920-1023, 1029, 1031, 1032 - M110 … (12 枚組).jpg"  Thomas Alvarez、パブリックドメイン
+        "M110 ECP Left.jpg" "M110 ECP Right Bipod.jpg"  Knight's Armament Company、CC BY-SA 3.0　"SR-25 pic02.jpg"  Zachi Evenor、MathKnight、CC BY 2.0
+  M249  "M249 FN MINIMI DA-SC-85-11586 c1.jpg"  アメリカ軍、パブリックドメイン　"FN MINIMI Standard.jpg"  koalora、CC BY 2.0
+        "FN MINIMI Standard Right.jpg"  CC BY 2.5、"FN Minimi Para 5.56 mm Light Machine Gun Right Side.jpg"  CC BY 2.0、"FN Minimi Para Left.jpg"  CC BY-SA 2.0、いずれも FN Herstal
+  G36C  "Derangedtaco-g36c.jpg"  Derangedtaco、"H&K G36C standard issue.jpg"  vlastiti rad、"HK G36 2, 3.jpg"  Pistoufinaire、CC BY-SA 3.0
+        "Heckler & Koch G36C.jpg"  HobbyAstronaut、CC BY 3.0　"H&K G36 Compact Carbine of Royal Malaysian Navy.JPG"  Rizuan、"Fusil HK G36.jpg"  CarlosVdeHabsburgo、"BWEHR HK G36 mit Modifikationen.jpg"  Rüdiger Müller、CC BY-SA 4.0
+  FAL   "FN FAL Standard Model Left Side.jpg"  FN Herstal、CC BY-SA 2.0　"FN-FAL belgian noBG.png"  Esquerroa、CC BY-SA 4.0　"FN FAL rifle.JPG"  Atirador、CC BY-SA 3.0
+  M1A   "M1A Kafziel.jpg"  Kafziel、CC BY-SA 3.0　"SA M1A NM.jpg"  Michael Sullivan、"Socom16.JPG"  Ithinkihadeight、パブリックドメイン　"GA SOCOM 16.jpg"  RoyKabanlit、CC BY-SA 4.0
+  猟犬  "Ruger Deerstalker44.JPG" "Ruger Deerstalker44 r.JPG" "Ruger Deestalker44 l.JPG"  Bo Basil、CC BY-SA 3.0
 
 輪郭と寸法の参考（写真そのものは収録していません）:
   Photo reference: "L115A3 sniper rifle" by Andrew Linnett / Defence Imagery (UK). Contains public sector information licensed under the Open Government Licence v1.0. https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/

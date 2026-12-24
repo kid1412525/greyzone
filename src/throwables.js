@@ -661,7 +661,7 @@ export class Throwables {
       if (Math.hypot(pr.end.x - target.x, pr.end.z - target.z) > 4.5) continue;
       b.twNades--;
       b.yaw = Math.atan2(dirx, dirz);
-      b.recoilK = -2.5;                                 // arm swing reads as a throw
+      b.recoilK = -2.5; b.v?.play('throw', 0.95); if (b.v?.act) b.v.act.t = 0.42;   // arm swing: the grenade leaves the hand now
       const fuse = ITEMS.t_frag.fuse - rand(0.3, 0.8);  // cooked a little, never long enough to be unfair
       this.spawn('t_frag', from, vel, b, fuse);
       g.audio.sfx('grenade_call', { pos: from.clone(), pitch: b.K?.boss ? 0.8 : rand(0.95, 1.1) });

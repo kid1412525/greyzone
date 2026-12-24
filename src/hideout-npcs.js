@@ -7,14 +7,18 @@
 //   白樺 in the medbay (birch-white coat with red crosses, mask, vial)
 //   鴉   behind a junk counter by the exits (black coat, hat, gold trinkets)
 //   夜鷹 in the dim corner with a terminal (hood, glowing eyes and tablet)
-// Cheap: one vertex-coloured material (+ one unlit glow material) shared by
-// every trader, each body part merged into one mesh (≈4 draws per trader).
-// Idle: breathing, head turns toward the player, an occasional gesture, a
-// wave + one-line greeting (speech bubble) when the walker comes close.
+// Real people (src/chars: one mesh each) do some work with both hands
+// (src/chars/work.js), look up at a visitor, stop working when he comes close,
+// greet in their own way (work.js GREET) with one line (speech bubble). A lamp hangs in front of each.
+// The figures from primitives stand in until the models have loaded.
 // Interaction (walk F / click) is wired in hideout3d.js → traders-ui.js openTrader().
 // ============================================================
 import * as THREE from 'three';
 import { TRADER, loyalty } from './traders.js';
+import { DATA, loadChars, place } from './chars/assets.js';   // real people (src/chars); the simple figures below stand in until they have loaded
+import { CharView, charAtlas } from './chars/view.js';
+import { traderOutfit } from './chars/wardrobe.js';
+import { WORK, GREET, greetBody } from './chars/work.js';
 import './hideout-npcs.css';
 
 const PI = Math.PI;
@@ -31,6 +35,8 @@ export const NPC_SPOTS = {
   karasu: { x: -3.3, z: 5.6, ry: PI - 0.35, s: 1.0 },
   yotaka: { x: -6.85, z: 5.28, ry: PI - 0.8, s: 1.0 },
 };
+/** Lamps: angle from the way the trader looks, distance, height, colour, strength. */
+const LAMP = { haisagi: [0.55, 0.78, 2.06, 0xffc98a, 3.4], iwatsubame: [-0.55, 0.74, 2.02, 0xffc98a, 3.4], shirakaba: [0.50, 0.76, 2.02, 0xffe2bd, 3.2], karasu: [-0.45, 0.72, 1.98, 0xffbd74, 3.0], yotaka: [0.55, 0.74, 1.98, 0xcdb8ff, 3.2] };
 /** One-line greetings when the walker comes close. */
 const LINES = {
   haisagi: ['弾は足りてるか？', '銃の手入れを怠るなよ。', '補給なら任せとけ。', '生きて帰ったな。上出来だ。'],
@@ -435,7 +441,27 @@ export class RoomNPCs {
       this.ix.push({ id: `tr_${id}`, tid: id, kind: 'trader', box: ib, name: `話す — ${T.name}`, sub: `${T.en} ・ ${T.role}` });
       this.colliders.push([sp.x - 0.3, sp.z - 0.3, sp.x + 0.3, sp.z + 0.3]);
     }
-    this.buildStations();
+    this.buildStations(); this.buildLamps(); loadChars().then(() => this.people());
+  }
+
+  /** A lamp with a shade in front of every trader, a little to the side: warm light on the face and on the hands. 「低」: one light that goes to the nearest trader. */
+  buildLamps() {
+    const V = new VK(this.room.lib.Kit, this.mat, this.glow, this.lo), CEIL = 3.6; this.lamps = [];
+    for (const n of this.list) {
+      const [a, d, y, c, k] = LAMP[n.id], x = n.x + Math.sin(n.ry + a) * d, z = n.z + Math.cos(n.ry + a) * d, top = y + 0.115;
+      V.cyl(0x141516, 0.0045, 0.0045, CEIL - top, x, (CEIL + top) / 2, z); V.cyl(0x141516, 0.020, 0.028, 0.05, x, top - 0.005, z); V.cyl(n.id === 'yotaka' ? 0x2c2838 : 0x2e3a33, 0.040, 0.165, 0.10, x, y + 0.055, z, 0, 0, 0, 1, 16);
+      V.add(new THREE.CylinderGeometry(0.150, 0.150, 0.003, 16), c, x, y + 0.004, z, 0, 0, 0, 0.75); V.gell(c, 2.6, 0.034, 0.036, 0.034, x, y - 0.004, z); n.lamp = { x, y: y - 0.06, z, c, k };
+      if (!this.lo) this.lamps.push(this.light(n.lamp));
+    }
+    if (this.lo) { this.lamps.push(this.light(this.list[0].lamp)); this.lit = this.list[0]; this.fade = 1; }
+    V.bake(this.g, false);
+  }
+  light(l) { const L = new THREE.PointLight(l.c, l.k, 3.6, 1.7); L.position.set(l.x, l.y, l.z); L.userData.base = l.k; this.g.add(L); return L; }
+
+  /** Puts the real people on the stations. */
+  people() {
+    const R = this.room, r = R.R || R.game?.renderer; if (this.dead || !DATA.ready || !r) return; charAtlas(r, this.lo); place('');
+    for (const n of this.list) { try { const o = traderOutfit(n.id), g = new THREE.Group(); g.position.set(n.x, 0, n.z); g.rotation.y = n.ry; g.scale.setScalar(n.s * 1.0); this.g.add(g); n.v = new CharView({ root: g, list: o.list, bind: o.bind, gun: null }); n.v.pose.idleT = n.x * 3 + 20; n.idle = o.idle; n.work = { name: o.work, look: 0 }; n.att = 0; n.gests = o.gest; n.root.visible = false; } catch (e) { console.warn('[chars] trader', n.id, e); } }
   }
 
   /** Station props (world space): ammo cans, a backpack, a medic bag, 鴉's junk counter, 夜鷹's terminal. */
@@ -554,16 +580,23 @@ export class RoomNPCs {
         if ((-dx * fx - dz * fz) / Math.max(0.01, dist) > 0.4) this.greet(n, t);
       }
       // gesture of the right arm
+      const seen = dist < (walk ? 4.6 : 6.5) && Math.abs(rel) < 2.1, near = walk && dist < 2.7 && Math.abs(rel) < 2.1; if (n.v && !near && t > n.nextG) n.nextG = t + 2;   // nobody there: goes on working
       if (!n.g && t > n.nextG) n.g = { t0: t, ...GEST[L.gest] };
       let ax = L.rest?.rx || 0, az = L.rest?.rz || 0, gp = 0;
       if (n.g) {
         const G = n.g, u = (t - G.t0) / G.dur;
-        if (u >= 1) { n.g = null; n.nextG = t + 6 + Math.random() * 8; }
+        if (u >= 1 && !n.v) { n.g = null; n.nextG = t + 6 + Math.random() * 8; }
         else {
           const e = u < 0.25 ? smooth(u / 0.25) : u > 0.75 ? smooth((1 - u) / 0.25) : 1;
           ax += G.rx * e; az += G.rz * e; gp = G.hp * e;
           if (G.osc) { const o = Math.sin((t - G.t0) * G.osc[1]) * G.osc[0] * e; if (G.osc[2] === 'z') az += o; else ax += o; }
         }
+      }
+      if (n.v) {   // real person: idle clip, gesture on top, the head follows the visitor
+        n.hy += (wh - n.hy) * kh; n.hp += (wp - n.hp) * kh; const G = GREET[n.work.name]; if (n.ask && n.ov) { n.ov.f = Math.max(0, (n.ov.f ?? 1) - dt * 3.5); if (!n.ov.f) n.ov = null; } if (n.ask && !n.ov) { n.ask = false; n.ov = { greet: true, t: 0 }; } if (n.g && !n.ov) n.ov = { name: n.gests[Math.floor(Math.random() * n.gests.length)], t: 0 }; if (n.ov) { n.ov.t += dt; if (n.ov.t >= (n.ov.greet ? G.dur : DATA.J.clips[n.ov.name]?.dur || 1)) { n.ov = null; n.g = null; n.nextG = t + 5 + Math.random() * 9; } } const hi = n.ov?.greet;   // a gesture that is running ends first
+        // head over the work; a visitor gets a glance now and then, close by all attention
+        const W = WORK[n.work.name], want = hi && n.ov.t < (G.wait || 0) ? 0 : near || n.ov ? 1 : seen && Math.sin(t * 0.62 + n.ph * 3) > 0.52 ? 1 : 0, u = (n.att += (want - n.att) * (1 - Math.exp(-dt * (want ? 5 : 2.4)))); n.work.look = near ? u : 0;
+        n.v.step(Math.min(dt, 0.05), greetBody(n.work.name, hi ? n.ov.t : undefined, { x: n.x, y: 0, z: n.z, yaw: n.ry, scale: n.s, vx: 0, vz: 0, crouch: 0, aim: 0, pitch: 0, free: true, pose: n.idle, over: n.ov, work: n.work, lookYaw: (W.turn + 0.04 * Math.sin(t * 0.5 + n.ph)) * (1 - u) + n.hy * u * (n.ov && !hi ? 0.6 : 1), lookPitch: -(W.look + 0.03 * Math.sin(t * 0.37 + n.ph)) * (1 - u) - n.hp * 0.7 * u }), 5, this.lo); continue;
       }
       n.arm.rotation.x += (ax - n.arm.rotation.x) * Math.min(1, dt * 14);
       n.arm.rotation.z += (az - n.arm.rotation.z) * Math.min(1, dt * 14);
@@ -573,10 +606,13 @@ export class RoomNPCs {
       n.hp += (wp + gp - n.hp) * kh;
       n.head.rotation.set(n.hp, n.hy, Math.sin(t * 0.4 + n.ph) * 0.03);
     }
+    if (this.lo && this.lit) {   // the one light goes where the visitor is
+      let b = this.lit, bd = Math.hypot(px - b.x, pz - b.z) - 0.6; for (const n of this.list) { const d = Math.hypot(px - n.x, pz - n.z); if (d < bd) { bd = d; b = n; } } const q = this.lamps[0]; if (b !== this.lit) { this.fade -= dt * 3; if (this.fade <= 0) { this.lit = b; this.fade = 0; q.position.set(b.lamp.x, b.lamp.y, b.lamp.z); q.color.setHex(b.lamp.c); q.userData.base = b.lamp.k; } } else this.fade = Math.min(1, this.fade + dt * 3); q.intensity = q.userData.base * this.pow * this.fade;
+    }
     if (this.scrM) { const f = 1.15 + Math.sin(t * 9.3) * 0.06 + (Math.sin(t * 1.7) > 0.96 ? -0.4 : 0); this.scrM.color.setScalar(f * this.pow); }
   }
   pow = 1;
-  setPower(k) { this.pow = 0.15 + 0.85 * Math.min(1, k + 0.25); this.glow.color.setScalar(this.pow); }
+  setPower(k) { this.pow = 0.15 + 0.85 * Math.min(1, k + 0.25); this.glow.color.setScalar(this.pow); for (const L of this.lamps || []) L.intensity = L.userData.base * this.pow; }
 
   greet(n, t) {
     const lines = LINES[n.id] || [];
@@ -584,7 +620,7 @@ export class RoomNPCs {
     let i = Math.floor(Math.random() * lines.length);
     if (i === n.lastLine) i = (i + 1) % lines.length;
     n.lastLine = i; n.say = lines[i]; n.sayT = t + 3.8; n.cool = t + 28;
-    if (!n.g) n.g = { t0: t, ...GEST.wave };
+    if (n.v) { n.ask = true; n.g = null; } else if (!n.g) n.g = { t0: t, ...GEST.wave };
     if (n.el) n.el.querySelector('.h3d-npc-say').textContent = n.say;
   }
 
@@ -614,6 +650,7 @@ export class RoomNPCs {
   stats() { return { traders: this.list.length }; }
 
   dispose() {
+    this.dead = true; for (const n of this.list) { n.v?.dispose(); n.v = null; }
     this.room.scene.remove(this.g);
     this.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     for (const m of this.mats) m.dispose();
