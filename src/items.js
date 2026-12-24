@@ -7,6 +7,8 @@
 import { BARREL_ITEMS, BARREL_LOOT } from './barrels.js';
 import { ATTACH_EXTRA, ATTACH_LOOT, applyAttachTweaks } from './attach-extra.js';   // foregrips / suppressor variants / thin-rim optics   // weapon-specific barrels (mod slot 'barrel')
 
+import { applyRealAttachments } from './real-attachments.js';   // real product names, magnification, capacity, suppressor size
+
 export const CALIBERS = { '9x19': '9x19mm', '5.56': '5.56x45mm', '7.62': '7.62x51mm', '6.8': '6.8x51mm', '12g': '12ゲージ', '11m': '.44マグナム', '8.4': '.338ラプア', '4.7': '4.7x30mm PDW' };
 
 export const ITEMS = {
@@ -660,6 +662,7 @@ for (const [t, w] of [['jacket', 0.05], ['toolbox', 0.10], ['filing', 0.08], ['w
 
 // new attachments (attach-extra.js / barrels.js): 重心安定性 trims + loot-table entries (airdrop.js appends the airdrop ones)
 applyAttachTweaks(ITEMS);
+applyRealAttachments(ITEMS);
 for (const src of [ATTACH_LOOT, BARREL_LOOT]) for (const t of ['weaponbox', 'military', 'toolbox']) if (LOOT_TABLES[t] && src[t]) LOOT_TABLES[t].items.push(...src[t]);
 
 export const def = (idOrInst) => ITEMS[typeof idOrInst === 'string' ? idOrInst : idOrInst.id];
