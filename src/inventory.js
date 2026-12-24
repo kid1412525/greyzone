@@ -2,6 +2,7 @@
 // Inventory data model: item instances, grids, profile & save.
 // Pure logic — no DOM, no three.js. Shared by raid + UI.
 // ============================================================
+import { roundsOf } from './mag-mix.js';
 import { loadKeys, saveKeys } from './key-pouch.js';
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
@@ -86,7 +87,7 @@ export function itemValue(it) {
   let v = d.price * (d.stack ? it.count : 1);
   if (it.dur !== undefined && d.maxDur) v *= 0.35 + 0.65 * (it.dur / d.maxDur);
   if ((d.type === 'med' || d.type === 'key') && d.uses > 1) v *= (it.uses ?? d.uses) / d.uses;
-  if (d.type === 'weapon' && it.loaded && it.ammoType) v += ITEMS[it.ammoType].price * it.loaded;
+  if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) v += (ITEMS[r.id]?.price || 0) * r.n;
   if (it.grid) v += it.grid.items.reduce((s, c) => s + itemValue(c), 0);
   if (it.mods) for (const m of Object.values(it.mods)) if (m) v += itemValue(m);
   return Math.round(v);

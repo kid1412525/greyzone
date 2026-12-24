@@ -1,4 +1,5 @@
 // Weapon attachments: compatibility, attach/detach, and effective weapon stats.
+import { takeTop } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magnification optics
 import { weaponBase, weaponId, spreadToStab } from './weapon-stats.js';   // 5 player-facing stats + ballistics
@@ -64,13 +65,13 @@ export function attachMod(w, mod) {
   return old;
 }
 
-/** Remove the mod in slot. Returns it (or null). Excess rounds above the new capacity are reported in .excess */
+/** Remove the mod in slot. Returns it (or null). Excess rounds above the new capacity are reported in .excess: [{ id, n }] (mag-mix.js) */
 export function detachMod(w, slot) {
   const old = w.mods?.[slot] || null;
   if (!old) return null;
   w.mods[slot] = null;
   const cap = wstats(w).mag;
-  if ((w.loaded || 0) > cap) { old.excess = w.loaded - cap; w.loaded = cap; }
+  if ((w.loaded || 0) > cap) old.excess = takeTop(w, w.loaded - cap);
   return old;
 }
 

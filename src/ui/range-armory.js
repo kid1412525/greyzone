@@ -97,7 +97,7 @@ function equip(st, id) {
   const slot = d.slot === 'secondary' ? 'secondary' : 'primary';
   const it = newItem(id);   // default ammo of its calibre (the 弾種切替 terminal cycles through the rest)
   if (!it.ammoType && d.caliber) it.ammoType = ammoList(d.caliber)[0] || null;
-  it.loaded = wstats(it).mag || d.mag || 0;
+  delete it.under; it.loaded = wstats(it).mag || d.mag || 0;
   P.equip[slot] = it;
   const rt = game.world?.rt;
   if (rt && !rt.inf) { rt.inf = true; rt.renderHUD?.(); }
