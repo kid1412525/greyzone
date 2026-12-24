@@ -10,7 +10,7 @@ import { Grid } from './inventory.js';
 /** Size of ONE section, in the order you buy them (the first is free). */
 export const KEY_SIZES = [{ w: 4, h: 2, cost: 0 }, { w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 6, h: 4, cost: 4000000 }, { w: 6, h: 6, cost: 12000000 }, { w: 6, h: 8, cost: 30000000 }];
 export const KEY_ANY = 'any';
-const ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'space'];
+const ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space'];
 
 /** Sections, top to bottom: the maps that have keys (a new map appears by itself), then 共通. */
 export function keySections() {
