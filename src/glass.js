@@ -182,7 +182,7 @@ export class Glass {
     b.y0 = b.y1 = GONE;   // no longer blocks anything
     if (this.mesh) this.place(i, false);
     g.effects?.glassBreak?.(c, { x, y, z }, dir);   // pieces along the cracks, remains in the frame (src/fx/shards.js)
-    if (!quiet || Math.random() < 0.5) g.audio?.sfx('glass_break', { pos: { x, y, z }, pitch: rand(0.9, 1.1) });
+    if (!quiet || Math.random() < 0.5) g.audio?.sfx('glass_break', { pos: { x, y, z }, size: (c[3] - c[0] + c[5] - c[2]) * (c[4] - c[1]), pitch: rand(0.9, 1.1) });
     if (noise && g.state === 'raid' && g.player) g.onNoise?.(new THREE.Vector3(x, y, z), 14, g.player);   // a silent swing through a window still rings out
   }
 }
