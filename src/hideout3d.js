@@ -24,7 +24,7 @@ import { BOSSES } from './bosses.js';
 import { applyRoomSurfaces } from './surfaces.js';   // PBR concrete / floor (medium/high quality)
 import { playerLevel } from './progress.js';
 import { CollectionHall, HALL } from './collection3d.js';   // コレクションルーム (gallery hall behind the east wall)
-import { shelfState, shelfDeposit } from './collection.js';
+import { shelfState, shelfDeposit, shelfSource } from './collection.js';
 import { shelfListHTML, shelfNowCount, setShelfOnly, shelfOnly } from './ui/shelf-list.js';
 import { uiConfirm, toast } from './ui/inventory-ui.js';
 import { TRADERS } from './traders.js';
@@ -1776,7 +1776,7 @@ class Room {
     if (!plan.n) { toast(plan.why || '飾れない', 'warn'); return; }
     this.busy = true;
     let ok = false;
-    try { ok = await uiConfirm(`倉庫から ${plan.n}個を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: `飾る（${plan.n}個使う）`, sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${plan.n >= st.toNext ? `Lv${st.lv + 1}` : `あと ${st.toNext - plan.n}個で Lv${st.lv + 1}`}` }); } finally { this.busy = false; }
+    try { ok = await uiConfirm(`${shelfSource(P, id, plan.n)}を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: `飾る（${plan.n}個使う）`, sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${plan.n >= st.toNext ? `Lv${st.lv + 1}` : `あと ${st.toNext - plan.n}個で Lv${st.lv + 1}`}` }); } finally { this.busy = false; }
     if (!ok || this.dead || !this.coll || (!fromList && this.panelId !== id)) return;
     const r = shelfDeposit(P, id);
     if (!r.ok) { toast(r.reason || '飾れなかった', 'warn'); this.renderPanel(); return; }
