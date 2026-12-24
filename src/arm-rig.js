@@ -89,24 +89,6 @@ const ARMS = new Set(); let OUTFIT = null;
 /** Dress every arm there is and will be: { glove, sleeve: geometries on the same skeleton, mats, fit(arm) → extra objects } (suit-arm.js), or null for the work clothes. */
 export function wear(o) { OUTFIT = o; for (const a of ARMS) a.wear(o); }
 export const armReady = () => !!getArmRig();
-const CUFF = 0.040, _w = new THREE.Vector3();
-/** The sleeve rides up the forearm and its cuff lies closer to the wrist: more hand, less hose in the picture. Once per geometry. */
-function slim(g) {
-  if (g.userData.slim) return; g.userData.slim = true;
-  const p = g.attributes.position, v = new THREE.Vector3(), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).sub(WRIST); const s = v.dot(FORE), k = 0.885 + 0.115 * sm((s - 0.035) / 0.19), up = CUFF * (1 - sm((s - 0.03) / 0.24));
-    v.addScaledVector(FORE, -s).multiplyScalar(k).addScaledVector(FORE, s + up).add(WRIST); p.setXYZ(i, v.x, v.y, v.z);
-  }
-  p.needsUpdate = true;
-}
-// …and the knitted cuff of the glove reaches up under it, so that a narrow wrist shows between the hand and the sleeve
-function reach(g) {
-  if (g.userData.slim) return; g.userData.slim = true;
-  const p = g.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const s = _w.copy(v).sub(WRIST).dot(FORE); if (s > 0.026) { v.addScaledVector(FORE, (s - 0.026) * CUFF / 0.026); p.setXYZ(i, v.x, v.y, v.z); } }
-  p.needsUpdate = true;
-}
 
 const v3 = (a) => (a.isVector3 ? a : new THREE.Vector3(a[0], a[1], a[2]));
 /** Orthonormal frame (columns a, n, a×n) from an axis and an approximate normal. */
@@ -162,7 +144,7 @@ export class Arm extends THREE.Group {
     this.bone = {}; this.rest = {}; this.straight = {};
     this.hand.traverse((o) => {
       if (o.isBone) { this.bone[o.name] = o; this.rest[o.name] = o.quaternion.clone(); }
-      if (o.isSkinnedMesh) { if (o.name === 'sleeve') slim(o.geometry); else reach(o.geometry); o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; if (o.name === 'sleeve') for (const n in BONE) BONE[n] = Math.max(0, o.skeleton.bones.findIndex((b) => b.name === n)); }
+      if (o.isSkinnedMesh) { o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; if (o.name === 'sleeve') for (const n in BONE) BONE[n] = Math.max(0, o.skeleton.bones.findIndex((b) => b.name === n)); }
     });
     // joints with their rest bend taken out: straight · Ry(spread) · Rx(-flex)
     for (const d of DIGITS) {

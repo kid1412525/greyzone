@@ -529,9 +529,9 @@ def seam_pattern(P, D):
     capd = u - (tot[own] - 0.0040)                                # the leather is turned over the very end of the finger
     sd = np.maximum(sd, capd)
     y, z = P[:, 1], P[:, 2]
-    xm = np.interp(z, [-0.100, -0.075, -0.045, -0.015, 0.012, 0.030], [-0.0060, -0.0045, -0.0015, 0.0010, 0.0030, 0.0040])
+    xm = np.interp(z, [-0.100, -0.075, -0.045, -0.015, 0.012, 0.030], [-0.0060, -0.0060, -0.0105, -0.0150, -0.0140, -0.0140])
     xu = np.interp(z, [-0.100, -0.075, -0.045, -0.015, 0.012, 0.030], [-0.0065, -0.0060, -0.0070, -0.0085, -0.0080, -0.0080])
-    xb = xu + (xm - xu) * smoothstep(-0.004, 0.016, y)            # thumb side: well round toward the back, little finger's side: in the palm
+    xb = xu + (xm - xu) * smoothstep(-0.004, 0.016, y)            # thumb side: the cloth reaches round onto the ball of the thumb, so the seam is what one sees looking down the arm
     inner = smoothstep(0.034, 0.020, np.abs(y + 0.004)) * smoothstep(0.004, -0.010, z)
     hd = xb + 0.0085 * inner - P[:, 0]
     lea = hd * (1 - b) + sd * b
@@ -648,7 +648,7 @@ def detail_height(P, zone, C):
         h[z4] = 0.000052 * k * (0.55 + 0.45 * np.sin(math.pi * ((t / 0.00125) % 1))) * smoothstep(-0.0042, -0.0050, e) + 0.000030 * (fbm(P[z4], 1 / 0.0050, 3, 61) - 0.5)
     z5 = zone == 5
     if z5.any():
-        h[z5] = 0.00007 * (0.5 + 0.5 * np.sin(2 * math.pi * C['ang'][z5] * 0.036 / 0.0019))
+        h[z5] = 0.00001 * (0.5 + 0.5 * np.sin(2 * math.pi * C['ang'][z5] * 0.036 / 0.0019))
     f = zone < 2; h[f] -= 0.00030 * creases(P, C)[f]
     # stitches: pulled into the cloth, a small hollow on either side, the thread no higher than the surface around it
     e, q, w = rows(P, C); h += w * (thread(e, q) * 0.00017 - 0.00015 * np.exp(-(e / 0.00062) ** 2))
@@ -656,7 +656,7 @@ def detail_height(P, zone, C):
 
 
 PALETTE = {   # linear albedo: one family, a dark blue grey; what tells the pieces apart is their gloss
-    'cloth': (0.0372, 0.0452, 0.0500), 'cloth2': (0.0470, 0.0560, 0.0610), 'leather': (0.0500, 0.0515, 0.0465), 'leather2': (0.0370, 0.0385, 0.0355), 'band': (0.0385, 0.0455, 0.0490), 'lining': (0.0130, 0.0150, 0.0160),
+    'cloth': (0.0372, 0.0452, 0.0500), 'cloth2': (0.0470, 0.0560, 0.0610), 'leather': (0.0500, 0.0515, 0.0465), 'leather2': (0.0370, 0.0385, 0.0355), 'band': (0.0385, 0.0455, 0.0490), 'lining': (0.0070, 0.0082, 0.0090),
     'thread': (0.112, 0.127, 0.131), 'dot': (0.0300, 0.0318, 0.0310), 'dust': (0.120, 0.112, 0.096),
 }
 

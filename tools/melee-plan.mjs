@@ -172,7 +172,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const heavy = id === 'H', third = !heavy && /^L[34]/.test(id), k = B0.k || (heavy ? (W.chop ? 0.589 : 0.526) : third ? 0.357 : 0.34), n = (heavy ? 57 : third ? 33.6 : 30) / W.spd * (B0.len || 1), B = { ...B0, k, n };
       const P = aimed(o, B), keys = thin(P.w, 0.0006, 0.010, [P.w.findIndex((x) => x.F.t === 0)]), fr = (f) => +(k + f / n).toFixed(3), c = { w: keys };
       for (const tr of ['trail']) if (B[tr]) c[tr] = B[tr].map(fr);
-      for (const tr of ['cam', 'body', 'rs', 'ls', 'la', 'sp', 'fold', 'l', 'glow']) if (B[tr]) c[tr] = B[tr].map((x) => [x[0] === 'start' ? 0 : x[0] === 'end' ? 1 : clamp(fr(x[0]), 0, 1), ...x.slice(1)]);
+      for (const tr of ['cam', 'body', 'rs', 'ls', 'la', 'sp', 'fold', 'tw', 'l', 'glow']) if (B[tr]) c[tr] = B[tr].map((x) => [x[0] === 'start' ? 0 : x[0] === 'end' ? 1 : clamp(fr(x[0]), 0, 1), ...x.slice(1)]);
       if (B.shift) c.body = [[0, 0, 0, 0], ...B.shift.map((x) => [fr(x[0]), ...x.slice(1)]), [1, 0, 0, 0]];
       if (B.shiftL) c.bodyL = [[0, 0, 0, 0], ...B.shiftL.map((x) => [fr(x[0]), ...x.slice(1)]), [1, 0, 0, 0]];
       if (B.rf) c.rf = B.rf.map((x) => [x[0] === 'start' ? 0 : fr(x[0]), x[1]]); if (B.lf) c.lf = B.lf.map((x) => [x[0] === 'start' ? 0 : fr(x[0]), x[1]]);

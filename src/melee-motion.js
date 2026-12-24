@@ -23,7 +23,7 @@ import { SETS } from './melee-sets.js';
 import { medHands, medProps, medSolve, medOn, medCam } from './med-hands.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
-const _x = new V3(), _y = new V3(), _z = new V3(), _m = new THREE.Matrix4(), _v = new V3(), _v2 = new V3(), _q = new Q4(), _q2 = new Q4(), _e = new THREE.Euler(), _s = [];
+const _x = new V3(), _y = new V3(), _z = new V3(), _m = new THREE.Matrix4(), _v = new V3(), _v2 = new V3(), _q = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _e = new THREE.Euler(), _s = [];
 const PALM = { l: new V3(0.018, 0, -0.062), r: new V3(-0.018, 0, -0.062) };
 
 /** Orientation from blade and edge directions (weapon -Z / -Y). */
@@ -172,6 +172,10 @@ export class MeleeRig {
     if (swing && clip.miss) {      // nothing stopped it: the weight carries on down past where it would have bitten
       const h = this._hit(s); this.missK = this.hitT >= 0 ? 0 : k > h + 0.004 ? 1 : 0; if (this.missK) { sample(clip.miss, k, _s); G.p.x += _s[0]; G.p.y += _s[1]; G.p.z += _s[2]; G.q.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), _s[3])); }
     }
+    if (clip.tw) {      // the wrist's own turn (rad, in the weapon's frame: x flick · y yaw · z roll): hand and weapon swing about the wrist joint
+      sample(clip.tw, k, _s); _q.setFromEuler(_e.set(_s[0], _s[1], _s[2])); onto(this.grip, G.p, G.q, this.tmp); _v.copy(WRIST).applyQuaternion(this.tmp.q).add(this.tmp.p);
+      _q2.copy(G.q).multiply(_q).multiply(_q3.copy(G.q).invert()); G.p.sub(_v).applyQuaternion(_q2).add(_v); G.q.premultiply(_q2).normalize();
+    }
     // ---- guard → run
     this.runK = damp(this.runK, still ? clamp(vm.sprint, 0, 1) : 0, 9, dt);
     if (this.runK > 0.001 && S.run) { const r = smooth(this.runK); const h = at(S.run.w, 0, this.tmp); h.p.y += 0.014; lerpH(G, h, r); lerpH(F, at(S.run.l || idle.l, 0, this.tmp), r); }
@@ -228,7 +232,7 @@ export class MeleeRig {
       onto(this.grip, G.p, G.q, H);
       if (this.rs) H.p.add(_v.set(0, 0, this.rs).applyQuaternion(G.q));
       R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1);
-      const swinging = s.swing >= 0; R.end(dt, { squeeze: swinging ? 1 : 0, rate: 30 });
+      const swinging = s.swing >= 0; R.end(dt, { squeeze: swinging && !rf ? 1 : 0, rate: rf ? 44 : 30 });      // (a hand that lets the knife play does not clench)
       if (this.mh) { const mk = smooth(this.medK); R.mix(this.mh.R, mk, this.mh.rf, mk).end(0, { squeeze: this.mh.squeeze }); medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
       else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift, free: clip.free ? sample(clip.free, k, _s)[0] : 0 });
       if (this.give.w < 0.99999) {                    // the wrist gives: hand and weapon turn about it
