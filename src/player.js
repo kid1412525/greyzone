@@ -1,3 +1,4 @@
+import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
 import { rayBot } from './bot-hit.js';
 import { gymRelief } from './base.js';   // トレーニング室
@@ -383,7 +384,7 @@ export class Player {
     const d = wstats(w);
     const shotgun = d.cls === 'shotgun' && !d.magFed;
     const k = (1 + this.health.armPenalty * 0.6) * masteryMult(this.game.profile, w.id, 'reload') * reloadMulOf(d);
-    if (shotgun) return RELOAD_TIME.shotgun * k * Math.max(1, d.mag - (w.ammoType === ammoId ? (w.loaded || 0) : 0));
+    if (shotgun) return RELOAD_TIME.shotgun * k * Math.max(1, d.mag - (mustEmpty(w, ammoId, d.mag) ? 0 : (w.loaded || 0)));
     return (d.reloadTime || RELOAD_TIME[d.cls] || 2.5) * k;
   }
   /** Take up to n rounds from a dragged stack — if it was merged / moved, from the same round anywhere in the carried bags. */
@@ -415,19 +416,19 @@ export class Player {
     let types = src ? [src.ammo.id] : supplyAmmoTypes(prof, d.caliber, this.game);   // src: ammo stack dragged onto the gun (any bag)
     const wasEmpty = (it.loaded || 0) === 0;   // empty reload: bolt release / slide drop at the end (weapons.js)
     if (forced && !types.includes(forced)) forced = null;
-    if (it.loaded >= d.mag && (!forced || forced === it.ammoType)) return;
+    if (it.loaded >= d.mag && (!forced || !canLoad(it, forced, d.mag))) return;
     if (!types.length) { this.toast(noAmmoMsg(prof, d.caliber, this.game) || '対応する弾薬がない', 'warn'); this.game.audio.sfx('empty_click'); return; }
     const type = forced || (types.includes(it.ammoType) ? it.ammoType : types[0]);
-    if (forced && forced !== it.ammoType) this.toast(`弾種変更：${ITEMS[forced].short || ITEMS[forced].name}`);
-    if (type !== it.ammoType && it.loaded > 0) {
+    const swap = it.loaded > 0 && mustEmpty(it, type, d.mag), top = !swap && it.loaded > 0 && type !== it.ammoType;      // a full magazine is changed for one of the other kind; into any other the new rounds go on top of what is left (mag-mix.js)
+    if (swap || top) this.toast(`${swap ? '弾種変更' : '上から装填'}：${ITEMS[type].short || ITEMS[type].name}`);
+    if (swap) {
       // unload remaining rounds back to inventory
       const bags = prof.carryGrids().filter((gr) => gr !== prof.keys);   // never into the key pouch
       let lost = false;
-      for (const back of newStacks(it.ammoType, it.loaded)) if (!bags.some((gr) => gr.autoAdd(back))) lost = true;
+      for (const r of takeTop(it, it.loaded)) for (const back of newStacks(r.id, r.n)) if (!bags.some((gr) => gr.autoAdd(back))) lost = true;
       if (lost) this.toast('弾を戻す空きがない（破棄）');
-      it.loaded = 0;
     }
-    it.ammoType = type;
+    if (!it.loaded) it.ammoType = type;
     const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
     this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty, src };
     this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
@@ -501,6 +502,7 @@ export class Player {
     if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
     g.onPlayerShot(this.eye, d.suppressed, d.suppressed ? d.noiseMul : 1);
     trackShot(g.profile);
+    if (settle(it)) g.hud.weaponChanged(it);      // the last round on top is gone: the kind below it is next
   }
 
   // -------------------------------------------------- main update
@@ -720,7 +722,7 @@ export class Player {
           R.phase = R.t / R.dur;
           if (R.t >= R.dur) {
             const n = R.src ? this.takeSrcAmmo(R.src, 1) : takeSupplyAmmo(g.profile, R.type, 1, g);
-            if (n > 0) { it.loaded += 1; g.audio.sfx('shell_insert', { pitch: rand(0.95, 1.05) }); }
+            if (n > 0) { const k0 = it.ammoType; addRounds(it, R.type, 1); if (k0 !== it.ammoType || it.under) g.hud.weaponChanged(it); g.audio.sfx('shell_insert', { pitch: rand(0.95, 1.05) }); }
             R.t = 0;
             if (n === 0 || it.loaded >= d.mag) { this.reload = null; this.pumpT = 0; }
           }
@@ -737,7 +739,7 @@ export class Player {
           if (R.sfx === 3 && k > 0.85) { R.sfx = 4; g.audio.sfx('charge_release', { pitch: pistol ? 1.25 : 1 }); }   // let it fly: the bolt slams home
           if (R.t >= R.dur) {
             const n = R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
-            it.loaded += n;
+            addRounds(it, R.type, n);
             this.reload = null;
             g.hud.weaponChanged(it);
           }

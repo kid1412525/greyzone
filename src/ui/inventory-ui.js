@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { roundsOf, addRounds, takeTop, isMixed, canLoad, mustEmpty } from '../mag-mix.js';
 import { armorCoversArms } from '../combat.js';
 import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js';
 import { rarityColor } from '../rarity.js';
@@ -179,7 +180,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('射撃モード', 'MODES', d.modes.map((m) => MODE_LABEL[m] || m).join(' / '));
       { const ms = masteryTipHTML(it.id); if (ms) R('熟練度', 'MASTERY', ms, 'gz-hi'); }
       const a = it.ammoType ? def(it.ammoType) : null;
-      R('装填中', 'LOADED', `${it.loaded || 0}/${ws.mag}${a && it.loaded ? ` <small>${esc(a.short || a.name)}</small>` : ''}`, 'gz-hi');
+      R('装填中', 'LOADED', `${it.loaded || 0}/${ws.mag}${a && it.loaded ? ` <small>${isMixed(it) ? roundsOf(it).reverse().map((r) => `${esc(def(r.id).short || def(r.id).name)}×${r.n}`).join(' → ') : esc(a.short || a.name)}</small>` : ''}`, 'gz-hi');
       break;
     }
     case 'ammo':
@@ -489,7 +490,7 @@ export class InventoryUI {
   queueLoad(w, ammo, grid, dur) {
     this.pendingLoads ??= new Map();
     if (this.pendingLoads.has(w.uid)) { toast('この武器は装填中', 'info'); return false; }
-    if ((w.loaded || 0) >= wstats(w).mag && w.ammoType === ammo.id) { toast('装填済み', 'info'); return false; }
+    if (!canLoad(w, ammo.id, wstats(w).mag)) { toast('装填済み', 'info'); return false; }
     this.pendingLoads.set(w.uid, { w, ammo, grid, t: 0, dur: Math.max(0.3, dur) });
     this.sfx('mag_out');
     toast(`${def(w).short || def(w).name} に装填中…（${dur.toFixed(1)}秒）`, 'info');
@@ -997,7 +998,7 @@ export class InventoryUI {
     const ammo = this.availableAmmo(d.caliber);
     if (!ammo.length) { toast((this.mode === 'raid' && noAmmoMsg(this.profile, d.caliber)) || '対応する弾薬がない', 'warn'); return; }
     const pick = ammo.find(([id]) => id === w.ammoType && (w.loaded || 0) > 0) || ammo.find(([id]) => id === w.ammoType) || ammo[0];
-    if ((w.loaded || 0) >= d.mag && pick[0] === w.ammoType) { toast('装填済み', 'info'); return; }
+    if (!canLoad(w, pick[0], d.mag)) { toast('装填済み', 'info'); return; }
     this.loadWeapon(w, pick[0]);
   }
 
@@ -1157,7 +1158,7 @@ export class InventoryUI {
       const occ = p.equip[slot];
       if (occ === it) return { kind: 'noop', valid: true, rect };
       if (occ && def(it).type === 'ammo' && def(occ).type === 'weapon' && def(it).caliber === def(occ).caliber) {
-        return { kind: 'loadinto', target: occ, valid: (occ.loaded || 0) < wstats(occ).mag || occ.ammoType !== it.id, rect, label: '装填 LOAD' };
+        return { kind: 'loadinto', target: occ, valid: canLoad(occ, it.id, wstats(occ).mag), rect, label: '装填 LOAD' };
       }
       if (occ && def(it).type === 'mod' && def(occ).type === 'weapon') return { kind: 'modinto', target: occ, valid: modFits(occ, it), rect, label: '装着 ATTACH' };
       if (occ && this.mode === 'raid' && def(it).type === 'repairkit' && kitFits(it, occ)) return { kind: 'repairinto', target: occ, valid: !!kitQuote(it, occ), rect, label: '修理 REPAIR' };
@@ -1196,7 +1197,7 @@ export class InventoryUI {
       if (ud.type === 'weapon' && def(it).type === 'mod') return { kind: 'modinto', target: under, valid: modFits(under, it), rect: urect, label: '装着 ATTACH' };
       if (this.mode === 'raid' && def(it).type === 'repairkit' && kitFits(it, under)) return { kind: 'repairinto', target: under, valid: !!kitQuote(it, under), rect: urect, label: '修理 REPAIR' };
       if (ud.type === 'weapon' && def(it).type === 'ammo' && def(it).caliber === ud.caliber) {
-        return { kind: 'loadinto', target: under, valid: (under.loaded || 0) < wstats(under).mag || under.ammoType !== it.id, rect: urect, label: '装填 LOAD' };
+        return { kind: 'loadinto', target: under, valid: canLoad(under, it.id, wstats(under).mag), rect: urect, label: '装填 LOAD' };
       }
     }
     const d = def(it), unit = !!grid.unit;   // key case: everything is 1×1, dropped on the cell under the cursor
@@ -1673,24 +1674,20 @@ export class InventoryUI {
     this.changed();
   }
 
-  /** Fill the weapon in `slot` with ammo `id` (other loaded ammo goes back to the stash). */
+  /** Fill the weapon in `slot` with ammo `id`: on top of what is in the magazine; a full one is emptied into the stash first. */
   pickLoad(slot, id) {
     const p = this.profile, w = p.equip[slot];
     if (!w) return;
     const st = wstats(w);
-    if (w.loaded > 0 && w.ammoType !== id) {
-      if (!this.stowRounds(w.ammoType, w.loaded, [p.stash])) { toast('倉庫に空きがない', 'warn'); return; }
-      w.loaded = 0;
-    }
+    if (mustEmpty(w, id, st.mag) && !this.emptyInto(w, [p.stash])) { toast('倉庫に空きがない', 'warn'); this.changed(); return; }
     let need = st.mag - (w.loaded || 0);
     if (need <= 0) { toast('装填済み', 'info'); return; }
     let spent = 0;
-    for (const pc of this.takeFrom([...stashGrids(p), ...p.carryGrids()], id, need)) { w.loaded = (w.loaded || 0) + pc.count; need -= pc.count; }
+    for (const pc of this.takeFrom([...stashGrids(p), ...p.carryGrids()], id, need)) { addRounds(w, id, pc.count); need -= pc.count; }
     if (need > 0) {
       const k = tradeLocked(p, id) ? 0 : Math.min(need, Math.floor((p.money || 0) / unitBuy(id, p)));
-      if (k > 0) { w.loaded += k; spent = k * unitBuy(id, p); p.money -= spent; payTrader(p, id, spent); need -= k; }
+      if (k > 0) { addRounds(w, id, k); spent = k * unitBuy(id, p); p.money -= spent; payTrader(p, id, spent); need -= k; }
     }
-    if ((w.loaded || 0) > 0) w.ammoType = id;
     this.sfx(spent ? 'buy' : 'mag_in');
     toast(`${def(w).short || def(w).name} に ${def(id).short} を装填${spent ? `（購入 −₵ ${fmt(spent)}）` : ''}`, 'good');
     if (need > 0) toast('弾が足りず満タンにできなかった', 'warn');
@@ -1733,10 +1730,10 @@ export class InventoryUI {
       const rows = Object.entries(ITEMS).filter(([, a]) => a.type === 'ammo' && a.caliber === d.caliber)
         .sort(([ia, a], [ib, b]) => rarityOf(ia) - rarityOf(ib) || a.pen - b.pen).map(([id, a]) => {   // low rank (Lv1 white) at the top
         const have = this.countIn(carried, id), loaded = w.ammoType === id && w.loaded > 0;
-        const btn = `<button class="gz-pk-load" data-pk-load="${slot}:${id}" title="この弾を${esc(d.short || d.name)}に装填">${loaded ? (w.loaded >= st.mag ? '装填済' : '補充') : '装填'}</button>`;
+        const btn = `<button class="gz-pk-load" data-pk-load="${slot}:${id}" title="この弾を${esc(d.short || d.name)}に装填">${loaded ? (w.loaded < st.mag ? '補充' : isMixed(w) ? '入替' : '装填済') : w.loaded > 0 && w.loaded < st.mag ? '上に足す' : '装填'}</button>`;
         return { hide: !loaded && hideRow(id, have), html: pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen} · <span class="gz-pk-unit">₵ ${fmt(unitBuy(id, p))}/発</span>`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded, false, id) };
       });
-      return `<div class="gz-pk-gun"><span>${esc(d.short || d.name)}</span><em>${esc(CALIBERS[d.caliber] || d.caliber)} · 装填 ${w.loaded || 0}/${st.mag}${w.loaded ? ` ${esc(def(w.ammoType).short)}` : ''}</em></div>${sect('ammo:' + slot, rows)}`;
+      return `<div class="gz-pk-gun"><span>${esc(d.short || d.name)}</span><em>${esc(CALIBERS[d.caliber] || d.caliber)} · 装填 ${w.loaded || 0}/${st.mag}${w.loaded ? ` ${roundsOf(w).reverse().map((r) => esc(def(r.id).short) + (isMixed(w) ? `×${r.n}` : '')).join(' → ')}` : ''}</em></div>${sect('ammo:' + slot, rows)}`;
     }).join('');
     // meds in three groups: HP回復 (heal) · 怪我の治療 (bleeding / broken parts / pain) · 体強化 (stims & drugs, fx)
     const medKind = (m) => (m.fx ? 'boost' : m.heal > 0 ? 'heal' : 'treat');
@@ -1969,8 +1966,8 @@ export class InventoryUI {
     const n = w.loaded || 0;
     if (def(w).type !== 'weapon' || !n || !w.ammoType || !ITEMS[w.ammoType]) return 0;
     const p = this.profile, loc = this.locate(w);
-    if (this.stowRounds(w.ammoType, n, [p.stash, ...stashGrids(p), ...(loc?.grid ? [loc.grid] : []), ...p.carryGrids()])) { w.loaded = 0; return n; }
-    return 0;   // no room anywhere: the rounds are sold with the gun
+    this.emptyInto(w, [p.stash, ...stashGrids(p), ...(loc?.grid ? [loc.grid] : []), ...p.carryGrids()]);
+    return n - (w.loaded || 0);   // no room anywhere: the rounds are sold with the gun
   }
 
   ammoSources() {
@@ -2002,7 +1999,7 @@ export class InventoryUI {
 
   unloadWeapon(w, quiet = false) {
     const n = w.loaded || 0;
-    if (!n || !w.ammoType) { w.loaded = 0; return true; }
+    if (!n || !w.ammoType) { w.loaded = 0; delete w.under; return true; }
     const loc = this.locate(w);
     const p = this.profile;
     const order = [];
@@ -2010,13 +2007,18 @@ export class InventoryUI {
     order.push(...p.carryGrids());
     if (this.mode === 'stash') order.push(p.stash);
     else if (loc?.grid) order.push(loc.grid);
-    if (this.stowRounds(w.ammoType, n, order)) {
-      w.loaded = 0;
+    if (this.emptyInto(w, order)) {
       if (!quiet) { this.sfx('itemDrop'); this.changed(); }
       return true;
     }
     toast('弾を置く空きがない', 'warn');
     return false;
+  }
+
+  /** Take the magazine apart, top kind first, into the grids. False = some did not fit and stay in the gun. */
+  emptyInto(w, grids) {
+    for (const r of roundsOf(w).reverse()) { if (!this.stowRounds(r.id, r.n, grids)) return false; takeTop(w, r.n); }
+    return true;
   }
 
   /** Put `n` loose rounds into the given grids (in order), split into stacks. All or nothing: false = no room, nothing changed. */
@@ -2036,7 +2038,7 @@ export class InventoryUI {
 
   loadWeapon(w, ammoId) {
     const d = wstats(w);
-    if ((w.loaded || 0) > 0 && w.ammoType !== ammoId && !this.unloadWeapon(w, true)) return;
+    if (mustEmpty(w, ammoId, d.mag) && !this.unloadWeapon(w, true)) return;
     const need = d.mag - (w.loaded || 0);
     if (need <= 0) { toast('装填済み', 'info'); return; }
     let taken = 0;
@@ -2048,14 +2050,14 @@ export class InventoryUI {
         if (a.count <= 0) g.remove(a);
       }
     }
-    if (taken > 0) { w.ammoType = ammoId; w.loaded = (w.loaded || 0) + taken; }
+    if (taken > 0) addRounds(w, ammoId, taken);
     this.sfx('itemDrop');
     this.changed();
   }
 
   /**
    * After ammo `ammoId` was bought: load it into the equipped weapons of that caliber
-   * (tops up the same round, switches rounds if loaded with another type, fills empty guns).
+   * (tops up the same round, goes on top of other rounds, changes a full magazine of another type, fills empty guns).
    * Quiet — the caller re-renders. Returns [{name, loaded, mag}] for a toast.
    */
   autoReloadFor(ammoId) {
@@ -2067,7 +2069,7 @@ export class InventoryUI {
       if (!w || def(w).type !== 'weapon') continue;
       const d = wstats(w);
       if (d.caliber !== ad.caliber || !d.mag) continue;
-      if ((w.loaded || 0) > 0 && w.ammoType !== ammoId && !this.unloadWeapon(w, true)) continue;
+      if (mustEmpty(w, ammoId, d.mag) && !this.unloadWeapon(w, true)) continue;
       const need = d.mag - (w.loaded || 0);
       if (need <= 0) continue;
       let taken = 0;
@@ -2077,7 +2079,7 @@ export class InventoryUI {
         a.count -= k; taken += k;
         if (a.count <= 0) g.remove(a);
       }
-      if (taken > 0) { w.ammoType = ammoId; w.loaded = (w.loaded || 0) + taken; done.push({ name: def(w).short || def(w).name, loaded: w.loaded, mag: d.mag }); }
+      if (taken > 0) { addRounds(w, ammoId, taken); done.push({ name: def(w).short || def(w).name, loaded: w.loaded, mag: d.mag }); }
     }
     if (done.length) {
       this.sfx('reload_end');
@@ -2100,19 +2102,18 @@ export class InventoryUI {
       a.count -= k; taken += k;
       if (a.count <= 0) g.remove(a);
     }
-    if (taken > 0) { w.ammoType = pick[0]; w.loaded = taken; }
+    if (taken > 0) addRounds(w, pick[0], taken);
     return taken > 0;
   }
 
   loadFromStack(w, ammo, from, anyBag = false) {
     const d = wstats(w);
     if (!anyBag && this.outsideRig(ammo, from.grid)) { toast('レイド中はリグ内の弾しか装填できない — 先にリグへ移す', 'warn'); return false; }
-    if ((w.loaded || 0) > 0 && w.ammoType !== ammo.id && !this.unloadWeapon(w, true)) return false;
+    if (mustEmpty(w, ammo.id, d.mag) && !this.unloadWeapon(w, true)) return false;
     const n = Math.min(ammo.count, d.mag - (w.loaded || 0));
     if (n <= 0) return false;
     ammo.count -= n;
-    w.loaded = (w.loaded || 0) + n;
-    w.ammoType = ammo.id;
+    addRounds(w, ammo.id, n);
     if (ammo.count <= 0) this.detach(ammo, from);
     return true;
   }
@@ -2152,8 +2153,7 @@ export class InventoryUI {
     const cap = wstats(w).mag;
     if ((w.loaded || 0) > cap) {   // a smaller magazine went in: the rounds that no longer fit go back to the bags
       const loc = this.locate(w), p = this.profile;
-      if (!this.stowRounds(w.ammoType, w.loaded - cap, [loc?.grid, ...p.carryGrids(), this.mode === 'stash' ? p.stash : null, ...lootGrids(this.loot).map((x) => x.grid)])) toast('余った弾を置く空きがない（破棄）', 'warn');
-      w.loaded = cap;
+      for (const r of takeTop(w, w.loaded - cap)) if (!this.stowRounds(r.id, r.n, [loc?.grid, ...p.carryGrids(), this.mode === 'stash' ? p.stash : null, ...lootGrids(this.loot).map((x) => x.grid)])) toast('余った弾を置く空きがない（破棄）', 'warn');
     }
     return true;
   }
@@ -2164,12 +2164,12 @@ export class InventoryUI {
     if (!m) return;
     if (!this.stowItem(m, loc?.grid && !this.isLoot(loc.grid) ? loc.grid : null)) {
       w.mods[slot] = m;
-      if (m.excess) { w.loaded += m.excess; delete m.excess; }
+      if (m.excess) { for (const r of m.excess) addRounds(w, r.id, r.n); delete m.excess; }
       toast('外したパーツを置く空きがない', 'warn');
       return;
     }
     if (m.excess) {
-      const pieces = newStacks(w.ammoType, m.excess);
+      const pieces = m.excess.flatMap((r) => newStacks(r.id, r.n));
       delete m.excess;
       if (pieces.filter((pc) => !this.stowItem(pc, loc?.grid)).length) toast('余った弾を置く空きがない（破棄）', 'warn');
     }
