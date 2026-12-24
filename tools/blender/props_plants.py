@@ -123,6 +123,8 @@ def clump(T, seed, fan=False, W=512):
             else: a = r.uniform(0, 2 * PI); q = math.sqrt(r.random()) * 0.20; x, y, g = W * (0.5 + math.sin(a) * q), W * (0.5 + math.cos(a) * q), a + r.uniform(-0.55, 0.55)
             L = W * k * r.uniform(0.80, 1.20); c_, s_ = abs(math.cos(g)), abs(math.sin(g)); L = min(L, (0.485 * W - abs(x - W / 2)) / (s_ + 0.32 * c_), (0.485 * W - abs(y - W / 2)) / (c_ + 0.32 * s_) if not fan or math.cos(g) * (y - W / 2) > 0 else 9e9)
             if L > 0.14 * W: stamp(D, r.choice(T), x, y, g, L, sh * r.uniform(0.80, 1.16), r.random() < 0.5)
+    if not fan:      # leaves over the middle, where the twigs meet: no wreath
+        for i in range(34): a = r.uniform(0, 2 * PI); q = math.sqrt(r.random()) * 0.17; stamp(D, r.choice(T), W * (0.5 + math.sin(a) * q), W * (0.5 + math.cos(a) * q), r.uniform(0, 2 * PI), W * r.uniform(0.20, 0.30), r.uniform(0.62, 1.05), r.random() < 0.5)
     if fan: n = int(W * 0.72); D[:n, W // 2 - 2:W // 2 + 2, :3] = np.where(D[:n, W // 2 - 2:W // 2 + 2, 3:4] > 0.4, D[:n, W // 2 - 2:W // 2 + 2, :3], (0.045, 0.034, 0.024)); D[:n, W // 2 - 2:W // 2 + 2, 3] = 1
     D[..., :3] *= np.array([0.80, 0.80, 0.70], np.float32); print('clump cover', round(float((D[..., 3] > 0.42).mean()), 2), flush=True); return D
 

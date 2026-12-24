@@ -16,6 +16,8 @@ import { addTrims } from './maps/trim.js';   // window sashes, jambs, plinths, c
 import { floorOf } from './maps/interior.js';   // room styles
 import { Traces } from './maps/traces.js';   // photo decals
 import { buildAsh } from './ash.js';
+import { Damp } from './maps/damp.js';
+import { FX as SFX } from './surface-fx.js';
 import { addContact } from './maps/contact.js';   // soft shadows where things touch the floor
 import { PropBatch, propGen, propBox } from './prop-models.js';   // Blender props: World.model()
 import { GrassField, grassWanted } from './grass-field.js';
@@ -171,6 +173,7 @@ export class World {
     this.indoorLights = new IndoorLights(this);   // ceiling lamps in roofed rooms + a light pool near the camera (before the props are built: it hangs bay lamps)
     this.props.build(this.objects);
     if (grassWanted(quality) && (this.grassAt || this.tufts)) this.grass = new GrassField(this, { at: this.grassAt, tufts: this.tufts });   // src/grass-field.js
+    SFX.uPudK.value = 1; this.dampRt = this.damp && this.props.on ? new Damp(this, this.damp) : null;   // water on the ground, mirrors, damp air (src/maps/damp.js)
     this.sceneObjs = scene.children.filter((o) => !before.has(o));
   }
 

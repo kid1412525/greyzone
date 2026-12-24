@@ -26,7 +26,7 @@ export const STYLES = {
   office: { wall: ['dado', '#8594a0', '#cfcdc4', '#4b5661'], floor: ['vinyl', '#8f9290'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['bookshelf*3', 'wboard', 'hooks', 'wallshelf', 'clock', 'calendar', 'board', 'deadplant', 'poster_b', 'poster_a'] },
   files: { wall: ['wbrick', '#c9c2ae'], floor: ['vinyl', '#8d8069'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['bookshelf*4', 'bookshelf*3', 'bookshelf*3', 'clock', 'board', 'cartonflat', 'poster_d', 'calendar'] },
   open: { wall: ['plain', '#c9cbc6', 0, '#3f464c'], floor: ['carpet', '#66737f'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'bookshelf*3', 'deadplant', 'wboard', 'bookshelf*2', 'cooler', 'clock', 'calendar', 'hooks', 'board', 'poster_b', 'mapboard', 'deadplant'] },
-  chief: { wall: ['board', '#8a5f3a', '#c9bc9c'], floor: ['carpet', '#4c4a3e'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['mapboard', 'bookshelf*2', 'deadplant', 'clock', 'calendar', 'hooks'] },
+  chief: { wall: ['board', '#8a5f3a', '#c9bc9c'], floor: ['carpet', '#676252'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['mapboard', 'bookshelf*2', 'deadplant', 'clock', 'calendar', 'hooks'] },
   meeting: { wall: ['plain', '#b9ad92', 0, '#4e4636'], floor: ['carpet', '#76705f'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'mapboard', 'deadplant', 'bookshelf', 'clock', 'poster_a'] },
   shop: { wall: ['tile', '#c3cbc6', '#d6d0bd', '#2f5d56'], floor: ['vinylcheck', '#a8a698'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'poster_a', 'calendar', 'clock', 'brooms', 'cartonflat', 'flyer', 'flyer'] },
   // station

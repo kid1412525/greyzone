@@ -200,7 +200,7 @@ def bedroll():
 @prop
 def pumpset():
     """Pipework for a pump room wall: two risers with flanges, valves, a header, brackets (2.4 x 2.2 x 0.30)."""
-    P = K.prop('pumpset', tile=448, lods=(0.4, 0.14), seed=21); g = steel('pg', (0.10, 0.20, 0.24), rust=0.35, streak=0.35, wear=0.6); r = steel('pr', (0.40, 0.045, 0.03)); k = dark(); a = alu(); z = 0.18
+    P = K.prop('pumpset', tile=448, lods=(0.4, 0.14), seed=21); g = steel('pumpg', (0.10, 0.20, 0.24), rust=0.35, streak=0.35, wear=0.6); r = steel('pumpr', (0.40, 0.045, 0.03)); k = dark(); a = alu(); z = 0.18
     P.cyl((-1.2, 1.85, z), (1.2, 1.85, z), 0.085, g, seg=20)
     for x in (-0.65, 0.65):
         P.cyl((x, 0.0, z), (x, 1.80, z), 0.065, g, seg=18); [P.lathe([(0.065, -0.014), (0.112, -0.014), (0.112, 0.014), (0.065, 0.014)], (x, y, z), 'y', g, seg=20) for y in (0.12, 0.72, 1.10, 1.66)]; P.box(x - 0.075, 0.80, z - 0.075, x + 0.075, 1.02, z + 0.075, g, bev=0.025, seg=3); P.cyl((x, 0.91, z + 0.07), (x, 0.91, z + 0.17), 0.012, a, seg=8); P.tube([(x + 0.10 * math.cos(t * PI / 8), 0.91 + 0.10 * math.sin(t * PI / 8), z + 0.165) for t in range(16)], 0.009, r, seg=8, closed=True); [P.tube([(x, 0.91, z + 0.165), (x + 0.10 * math.cos(t), 0.91 + 0.10 * math.sin(t), z + 0.165)], 0.006, r, seg=6) for t in (0.3, 2.4, 4.5)]

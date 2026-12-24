@@ -748,13 +748,13 @@ export function makeKit(w) {
   };
   /** Soft halo around a lamp, shown after dark only. */
   K.halo = (x, y, z, s = 1.6, col = '#ffd9a0') => {
-    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
+    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.20 })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
   };
   /** Street lamp on an arm from an existing pole at (x, z), reaching (dx, dz) out. Looks only. */
   K.lampArm = (x, z, dx, dz, h = 6.2, p = 7, r = 17) => {
     if (!w.props.on) return; const X = x + dx, Z = z + dz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux);
     K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); K.rbox('olampOff', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
-    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true]); K.halo(X, h - 0.05, Z);
+    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true]); K.halo(X, h - 0.05, Z, 1.1);
   };
   /** Red obstruction light; its glow shows after dark. */
   K.beacon = (x, y, z, s = 1.5, col = '#ff3020') => {
@@ -787,7 +787,7 @@ export function makeKit(w) {
   };
   /** Flood-light mast (unlit prop) — h metres. */
   K.mast = (x, z, h = 9, yaw = 0, lit = 0) => {
-    if (lit && w.props.on) { const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true]); for (const q of [-0.55, 0.55]) K.halo(x + c * q, h + 0.25, z + s * q, 1.9); }
+    if (lit && w.props.on) { const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true]); for (const q of [-0.55, 0.55]) K.halo(x + c * q, h + 0.25, z + s * q, 1.3); }
     w.model('mast', x, 0, z, yaw, () => {
     K.cyl('ometal', x, 0, z, x, h, z, 0.11, '#55595a', 6);
     K.rbox('ometal', x, h + 0.1, z, 1.6, 0.12, 0.12, yaw, '#3a3d3e');
@@ -807,7 +807,7 @@ export function makeKit(w) {
     if (!w._ghost && name && w.props.has(name)) {   // Blender vehicle; the boxes below still build the colliders (and draw the same random numbers)
       const col0 = o.box || o.tank || o.color || (kind === 'van' ? '#c8c8c0' : null); let tint = col0;
       return w.look(name, () => { const r0 = w.rnd; w.rnd = () => { const v = r0(); if (tint == null && !o.wreck) tint = VCOL[Math.floor(v * VCOL.length)]; return v; }; try { K.veh(x, z, q, kind, o); } finally { w.rnd = r0; } },
-        (place) => place(o.wreck && kind === 'car' && w.hash(x, z) < 0.5 ? 'car_wreck_b' : name, x, 0, z, -q * PI / 2, { tint: o.wreck && !/_wreck/.test(name) && kind !== 'truck' ? '#6b5a4a' : o.wreck || kind === 'truck' || kind === 'apc' || kind === 'forklift' ? null : tint || (kind === 'van' ? '#c8c8c0' : kind === 'trailer' ? '#b9b7ae' : kind === 'boxtruck' ? '#c9c7bc' : null) }));
+        (place) => place(o.wreck && kind === 'car' && w.hash(x, z) < 0.5 ? 'car_wreck_b' : name, x, 0, z, -q * PI / 2, { tint: o.wreck && !/_wreck/.test(name) && kind !== 'truck' ? '#6b5a4a' : o.wreck && kind !== 'truck' ? ['#ffffff', '#b9bdc0', '#8f8d8a', '#c9a58c'][Math.floor(w.hash(z, x) * 4)] : o.wreck || kind === 'truck' || kind === 'apc' || kind === 'forklift' ? null : tint || (kind === 'van' ? '#c8c8c0' : kind === 'trailer' ? '#b9b7ae' : kind === 'boxtruck' ? '#c9c7bc' : null) }));
     }
     const R = w.rnd;
     const tr = (lx, lz) => { const c = [[lx, lz], [-lz, lx], [-lx, -lz], [lz, -lx]][q]; return [x + c[0], z + c[1]]; };

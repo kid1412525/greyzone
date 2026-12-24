@@ -22,9 +22,9 @@ import { PROP_UNIFORMS, propNoise } from './prop-models.js';
 import { touchMode } from './touch-mode.js';
 import { ASH, ASH_GLSL } from './ash.js';
 
-export const FX = { uFX: { value: 1 }, uDamp: { value: 0 } };   // uFX 0 = off (low quality) · uDamp 0…1: how wet the ground still is without rain falling (src/light-volume.js)
+export const FX = { uFX: { value: 1 }, uDamp: { value: 0 }, uPudK: { value: 1 } };   // uFX 0 = off (low quality) · uDamp 0…1: how wet the ground still is without rain falling (src/light-volume.js)
 
-const HEAD = `uniform sampler2D uPropNoise; uniform float uPropWet, uFX, uDamp; float fxPud = 0.0, fxWet = 0.0, fxDull = 0.0, fxGloss = 0.0, fxRef = 1.0, fxAsh = 0.0;
+const HEAD = `uniform sampler2D uPropNoise; uniform float uPropWet, uFX, uDamp, uPudK; float fxPud = 0.0, fxWet = 0.0, fxDull = 0.0, fxGloss = 0.0, fxRef = 1.0, fxAsh = 0.0;
   ${ASH_GLSL}
   float fxLn( float d, float hw, float fw ) { fw = max( fw, 1e-4 ); return clamp( ( hw - d ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * hw / fw ); }   // a line of half width hw (m) at distance d: one pixel wide at least, fading with its true width
   float fxH( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
@@ -126,7 +126,7 @@ const FLOOR = `
 const WATER = `
   if ( fxN.y > 0.7 ) { float hol = fx1.r * 0.45 + fx2.r * 0.55, w = uPropWet * fxSky * uFX, t = mix( 0.665 - 0.045 * uDamp, 0.57, uPropWet );
     float left = max( w, step( 0.02, uDamp ) * fxSky * smoothstep( 0.990, 0.998, fxN.y ) * uFX );
-    fxPud = smoothstep( t, t + 0.035 + 0.055 * uPropWet, hol + ( texture2D( uPropNoise, fxP.xz * 0.61 ).r - 0.5 ) * 0.045 ) * left * FX_PUDDLE; fxWet = max( w * 0.85, smoothstep( t - 0.085, t + 0.005, hol ) * left * uDamp * FX_PUDDLE );
+    fxPud = smoothstep( t, t + 0.035 + 0.055 * uPropWet, hol + ( texture2D( uPropNoise, fxP.xz * 0.61 ).r - 0.5 ) * 0.045 ) * left * FX_PUDDLE * uPudK; fxWet = max( w * 0.85, smoothstep( t - 0.085, t + 0.005, hol ) * left * uDamp * FX_PUDDLE );
     diffuseColor.rgb *= 1.0 - 0.42 * fxWet - 0.20 * fxPud;
     #ifdef FX_LV
       if ( fxPud > 0.02 && uLVOn > 0.0 ) { vec3 r = reflect( normalize( fxP - cameraPosition ), vec3( 0.0, 1.0, 0.0 ) );                 // no bright sky in the water where a building stands behind it

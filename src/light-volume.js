@@ -60,7 +60,7 @@ const BODY = `
           if ( uLVCa.w > 0.5 ) {                                                                                     // the cone of the nearest shaded lamp
             vec3 cP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec4 lc = texelFetch( uLVC, clamp( ivec2( floor( ( cP.xz - uLVCa.xy ) * uLVCa.z ) ), ivec2( 0 ), textureSize( uLVC, 0 ) - 1 ), 0 );
             if ( lc.w != 0.0 ) { vec3 cD = lc.xyz - cP; float c2 = dot( cD, cD ), cc = cD.y / sqrt( c2 );
-              float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.18, 0.92, cc );
+              float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.38, 0.92, cc );
               if ( co > 0.0 ) { lvI.color = uLVLamp * ( abs( lc.w ) / ( c2 + 6.0 ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn ); lvI.direction = normalize( ( viewMatrix * vec4( cD, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
           }
           lvI.color = lvC * 1.05; lvI.direction = normalize( ( viewMatrix * vec4( lvL, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
@@ -246,6 +246,7 @@ export class LightVolume {
     const wx = this.g.weather, wet = wx?.active !== false && wx?.cur?.rain ? 1 : 0;                       // rain soaks in / dries slowly (props, walls, ground)
     PROP_UNIFORMS.uPropWet.value += (wet - PROP_UNIFORMS.uPropWet.value) * Math.min(1, dt * 0.5); PROP_UNIFORMS.uPropTime.value = this.g.time; FX.uFX.value = this.g.quality?.pbr === false ? 0 : 1;
     FX.uDamp.value = this.world?.wx || this.world?.dampGround === false ? 0 : { clear: 0, overcast: 0.6, fog: 0.8, rain: 1 }[wx?.opts?.weather] ?? 0;   // puddles left by the last rain (not on a map with its own sky: world.wx)
+    if (this.g.world?.dampRt) { this.g.world.dampRt.opts = wx?.opts; this.g.world.dampRt.update(this.g, dt); }
     if (!this.enabled) { if (LV.uLVOn.value) LV.uLVOn.value = 0; return; }
     if (this.world !== this.g.world) this.begin();
     const J = this.job;
