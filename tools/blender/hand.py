@@ -592,7 +592,7 @@ def dots(P, C):
     """0..1 height of the grip dots in the leather: dense in the middle of the palm and where the thumb presses, thinning out to nothing toward the seam and the heel of the hand."""
     o = C['own']; hand = o == 5
     a = np.where(hand, P[:, 2] * 0.94 + P[:, 1] * 0.34, C['u']) / 0.0027; b = np.where(hand, P[:, 1] * 0.94 - P[:, 2] * 0.34, C['v']) / 0.0024; i = np.floor(b); a = a + 0.5 * (i % 2)
-    d = np.hypot((a % 1 - 0.5) * 0.0027, (b % 1 - 0.5) * 0.0024); k = smoothstep(0.0030, 0.0150, C['lea']) * np.where(hand, smoothstep(-0.012, -0.030, P[:, 2]) * smoothstep(0.0310, 0.0240, P[:, 1]), np.where(o == 4, smoothstep(0.004, 0.014, C['u'] - FR['thumb'][0][4]), 1.0))      # none in the crook, where the leather folds
+    d = np.hypot((a % 1 - 0.5) * 0.0027, (b % 1 - 0.5) * 0.0024); k = smoothstep(0.0030, 0.0150, C['lea']) * np.where(hand, smoothstep(-0.012, -0.030, P[:, 2]) , 1.0) * smoothstep(0.0090, 0.0160, np.linalg.norm(P - np.array((-0.0010, 0.0350, -0.0560), F), axis=1))      # none in the crook, where the leather folds
     r = 0.00030 + 0.00052 * k
     return np.where((k > 0.02) & ((o != 4) | (C['seg'] < 3)), smoothstep(r, r * 0.5, d) * smoothstep(0.0, 0.25, k), 0)
 
@@ -714,7 +714,7 @@ def label(C):
 
 
 PALETTE = {   # linear albedo: slate blue cloth, darker pads, a palm that leans to olive
-    'cloth': (0.0460, 0.0580, 0.0665), 'cloth2': (0.0560, 0.0690, 0.0775), 'mesh': (0.0360, 0.0455, 0.0525), 'leather': (0.0410, 0.0398, 0.0312), 'leather2': (0.0290, 0.0288, 0.0236),
+    'cloth': (0.0475, 0.0570, 0.0635), 'cloth2': (0.0575, 0.0680, 0.0745), 'mesh': (0.0360, 0.0455, 0.0525), 'leather': (0.0410, 0.0398, 0.0312), 'leather2': (0.0290, 0.0288, 0.0236),
     'pad': (0.0225, 0.0265, 0.0295), 'band': (0.0350, 0.0425, 0.0480), 'end': (0.0285, 0.0345, 0.0385), 'tab': (0.0330, 0.0325, 0.0262), 'tag': (0.105, 0.112, 0.104), 'bar': (0.018, 0.021, 0.022),
     'lining': (0.0150, 0.0175, 0.0190), 'thread': (0.125, 0.140, 0.145), 'dot': (0.0200, 0.0205, 0.0190), 'dust': (0.130, 0.120, 0.100),
 }
