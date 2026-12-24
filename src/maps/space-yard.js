@@ -13,6 +13,7 @@ import { stairs, railing, railRun } from './space-base.js';
 import { tank, pipe, hvac, mast, bags } from './space-shell.js';
 import { oreCart } from './space-props.js';
 import { lander, landerBody } from './space-lander.js';
+import { WRECK, wreck } from './space-wreck.js';
 import { landingPad, fuelPost, mast2 } from './space-pads.js';
 import { SITE, printedDome, blastWall } from './space-dome.js';
 import { DRV, trackY, massDriver } from './space-rail.js';
@@ -31,7 +32,7 @@ export function buildYard(w, K, rt) {
   K.region('site'); printedDome(w, K);
   K.region('plant'); refinery(w, K);
   K.region('mine'); buildMine(w, K);
-  K.region('wreck'); wreck(w, K);
+  K.lod('wreck', (far) => wreck(w, K, far));
   K.region('old'); oldSite(w, K);
   K.region('masts'); masts(w, K);
   K.region('exits'); exits(w, K); K.lod('shuttle', () => lander(w, K, PADS[0].x, 0.03, PADS[0].z, 2.2, { lit: true, solid: false, name: '最終便' })); K.out();
@@ -89,25 +90,7 @@ function conveyor(w, K, x0, y0, z0, x1, y1, z1) { const L = Math.hypot(x1 - x0, 
 // ------------------------------------------------------------ ice mine
 /** Dirty ice breaking out of the wall and the floor of the crater, clear of everything that stands there (drawn by RockField). */
 // ------------------------------------------------------------ the wreck of cargo ship 「第三便」, broken in two
-export const WRECK = { x: 97, z: -67 };
-function wreck(w, K) {
-  const { x: X, z: Z } = WRECK, g = mulberry32(67), y = gy(X, Z);
-  const hullPart = (cx, cy, cz, yaw, pitch, roll, L, R, open) => K.at(cx, cy, cz, yaw, () => {
-    const N = 28, M = Math.round(L / 1.3), hole = (i, a) => open && (i > M - 3 && Math.sin(a * 5 + i) > -0.2 || i > M - 2 && Math.sin(a * 9) > -0.6), P = (i, a, r) => [i / M * L - L / 2, Math.cos(a) * r, Math.sin(a) * r];
-    for (let i = 0; i < M; i++) for (let k = 0; k < N; k++) { const a = k / N * PI * 2, b = (k + 1) / N * PI * 2, m = (a + b) / 2, door = Math.abs(i / M * L - L / 2 - L * 0.12) < 1.1 && Math.abs(Math.atan2(Math.sin(m - PI / 2 - 0.35), Math.cos(m - PI / 2 - 0.35))) < 0.42; if (hole(i, m) || door) continue; const sc = clamp(1 - i / M * 0.25 - (g() < 0.12 ? 0.3 : 0), 0.3, 1), c = [0.92 * sc, 0.91 * sc, 0.89 * sc]; K.quad('hull', P(i, a, R), P(i, b, R), P(i + 1, b, R), P(i + 1, a, R), c, [[a * R / 4.8, i / 4], [b * R / 4.8, i / 4], [b * R / 4.8, (i + 1) / 4], [a * R / 4.8, (i + 1) / 4]], [[0, Math.cos(a), Math.sin(a)], [0, Math.cos(b), Math.sin(b)], [0, Math.cos(b), Math.sin(b)], [0, Math.cos(a), Math.sin(a)]]); K.quad('paint', P(i, b, R - 0.12), P(i, a, R - 0.12), P(i + 1, a, R - 0.12), P(i + 1, b, R - 0.12), '#5b6167'); }
-    for (let i = 0; i <= M; i++) { const s = 24; for (let k = 0; k < s; k++) { const a = k / s * PI * 2, b = (k + 1) / s * PI * 2; if (i === M && g() < 0.4) continue; K.bar('paint', P(i, a, R - 0.2), P(i, b, R - 0.2), 0.12, '#9aa0a5', 0.16); } } for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; K.bar('paint', P(0, a, R - 0.28), P(M - (k % 3), a, R - 0.28), 0.09, '#8b9197'); }
-    // deck plate inside
-    K.box('grate', -L / 2 + 0.1, -R * 0.52, -R * 0.78, L / 2 - 1.2, -R * 0.52 + 0.05, R * 0.78, { bev: 0, col: '#9aa0a5', step: 3 }); }, pitch, roll);
-  const A = { x: X - 5, z: Z + 2, yaw: 0.42 }, B = { x: X + 8.5, z: Z - 5, yaw: 0.95 }; hullPart(A.x, gy(A.x, A.z) + 1.5, A.z, A.yaw, 0, 0.10, 11.5, 2.75, true); hullPart(B.x, gy(B.x, B.z) + 1.25, B.z, B.yaw + PI, 0, -0.16, 9, 2.75, true);
-  // nose / engine block
-  K.at(A.x - Math.cos(A.yaw) * 5.7, gy(A.x, A.z) + 0.95, A.z + Math.sin(A.yaw) * 5.7, A.yaw, () => { K.lathe('hull', [[0, -2.0], [0.7, -1.9], [1.6, -1.35], [2.35, -0.5], [2.75, 0.1]], 0, 0, 0, { axis: 'x', seg: 28, col: '#dfddd8', crease: 1 }); K.cyl('steel', -2.1, 0, 0, 0.6, 0.25, { axis: 'x', col: '#7d8389', seg: 20 }); }, 0, 0.10);
-  K.at(B.x + Math.cos(B.yaw) * 4.9, gy(B.x, B.z) + 0.75, B.z - Math.sin(B.yaw) * 4.9, B.yaw, () => { K.cyl('paint', 0, 0, 0, 2.7, 0.5, { axis: 'x', col: '#5b6167', seg: 28 }); for (const [a, b] of [[0, 1.25], [-1.1, -0.65], [1.1, -0.65]]) { K.lathe('steel', [[0.32, 0], [0.45, 0.35], [0.72, 1.0], [0.9, 1.7]], 0.5, b, a, { axis: 'x', seg: 24, col: '#6d6a66', crease: 2 }); K.lathe('dark', [[0.88, 1.7], [0.70, 1.0], [0.42, 0.35], [0.05, 0.2]], 0.5, b, a, { axis: 'x', seg: 24, col: '#141518', crease: 2 }); } for (const [a, b] of [[1.9, 1.2], [-1.9, 1.2]]) K.sphere('foil', -0.1, b, a, 0.62, { seg: 16, rings: 10, col: '#e0a340' }); }, 0, -0.16);
-  // collision: stepped boxes along both halves (walkable inside through the torn end and the side door)
-  for (const [P, L, sg] of [[A, 11.5, 1], [B, 9, 1]]) { const c = Math.cos(P.yaw), s = -Math.sin(P.yaw), h = gy(P.x, P.z), n = Math.ceil(L / 1.1); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * L - L / 2, px = P.x + c * u, pz = P.z + s * u; for (const e of [-1, 1]) { const qx = px - s * e * 2.45, qz = pz + c * e * 2.45; if (e > 0 && Math.abs(u - L * 0.12) < 1.2 && P === A) continue; w.B(qx - 0.55, h - 0.5, qz - 0.55, qx + 0.55, h + 2.7, qz + 0.55, 'metal', HID); } w.B(px - 1.7, h + 3.55, pz - 1.7, px + 1.7, h + 4.25, pz + 1.7, 'metal', { visible: false, noNav: true }); } void sg; }
-  // scattered debris + tank, truss, crates
-  for (let i = 0; i < 44; i++) { const a = g() * PI * 2, r = 4 + g() * 15, x = X + Math.cos(a) * r * 1.2, z = Z + Math.sin(a) * r, h = gy(x, z), s = 0.3 + g() * 1.3; K.at(x, h + 0.05, z, g() * 6, () => { const p = [[-s, 0, -s * 0.5], [s * 0.7, 0.03, -s * 0.7], [s, 0.06, s * 0.4], [-s * 0.4, 0, s * 0.8]]; const m = ['hull', 'paint', 'foil'][Math.floor(g() * 3)], c = ['#cfccc6', '#7d8389', '#d0953a'][Math.floor(g() * 3)]; K.quad(m, p[3], p[2], p[1], p[0], c); K.quad('paint', p[0], p[1], p[2], p[3], '#5b6167'); }, (g() - 0.5) * 0.9, (g() - 0.5) * 0.9); }
-  for (const [dx, dz, q, r] of [[-1, 9, 0.4, 0.75], [13, 5, 2.0, 0.6]]) { const x = X + dx, z = Z + dz; tank(K, x, gy(x, z) - 0.25, z, q, 2.8, r, '#c9b27a'); solid(w, x, gy(x, z) - 0.2, z, q, 2.8, r * 2, r * 2); }
-  K.at(X + 3, gy(X + 3, Z + 10) + 0.5, Z + 10, -0.5, () => { const L = 7, C = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]; for (let i = 0; i < 7; i++) for (let k = 0; k < 4; k++) { const [a, b] = C[k], [c, d] = C[(k + 1) % 4], x0 = i - L / 2, x1 = x0 + 1; K.bar('paint', [x0, a, b], [x1, a, b], 0.07, WHITE); K.bar('paint', [x1, a, b], [x1, c, d], 0.05, WHITE); K.bar('paint', [x0, a, b], [x1, c, d], 0.045, WHITE); } }, 0, 0.22); solid(w, X + 3, gy(X + 3, Z + 10), Z + 10, -0.5, 6.6, 1.0, 1.0); void y; }
+export { WRECK };
 
 // ------------------------------------------------------------ first landing site (the probe itself: space-models.js)
 export const OLD = { x: -104, z: 10 };

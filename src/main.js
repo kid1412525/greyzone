@@ -626,7 +626,7 @@ class Game {
   }
   onInventoryChanged() { this.inv.refresh(); }
   /** Have the card ready for guns in the hand (menus, change of quality, a new model) or on the ground (raid start). */
-  warmGuns(ground = false, scene = null) { return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
+  warmGuns(ground = false, scene = null) { if (!scene) this.bots?.warm?.(); return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
   /** The full models of both carried guns, before they are drawn. */
   fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); }
 
@@ -715,6 +715,7 @@ class Game {
         this.effects.blood(end, dir, hit.part === 'head' ? 1.5 : 1);
         if (e !== P) this.audio.sfx('impact_flesh', { pos: end, volume: shooter === P ? 1 : 0.6 });
       }
+      e.hitAt = { t: this.time, p: end, dx: segD.x, dz: segD.z, k: typeof ammoId === 'string' && ITEMS[ammoId]?.pellets ? 2.2 : 1.7 };   // falls and bleeds from here (src/chars)
       e.hurt(hit.part, res, shooter.pos, shooter);
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
@@ -772,9 +773,10 @@ class Game {
       const A = _ca.set(b.pos.x, b.pos.y + 0.15, b.pos.z);
       const B = b.m?.head ? b.m.head.getWorldPosition(_cb) : _cb.set(b.pos.x, b.pos.y + 1.6, b.pos.z);
       if (tMax < 0) { const h = this.phys.raycast(eye.x, eye.y, eye.z, f.x, f.y, f.z, 2.4); tMax = h ? h.t + 0.15 : 2.4; }   // the gaze stops at the floor / wall it hits
-      const p = rayNearSeg(eye, f, A, B, tMax);
-      if (!p || p.r > 0.3) continue;
-      consider(b.loot, p.pt.clone());
+      for (const [i, j] of b.v?.rag ? BODY_SEGS : [[-1]]) {   // people of src/chars: trunk, thighs and shins where they really lie
+        const p = rayNearSeg(eye, f, i < 0 ? A : b.v.world(i, _ca), i < 0 ? B : b.v.world(j, _cb), tMax);
+        if (p && p.r <= 0.3) consider(b.loot, p.pt.clone());
+      }
     }
     return best;
   }
@@ -990,6 +992,7 @@ class Game {
 
 const _tmp = new THREE.Vector3();
 const _ca = new THREE.Vector3(), _cb = new THREE.Vector3(), _cp = new THREE.Vector3();
+const BODY_SEGS = [[0, 5], [14, 15], [15, 16], [18, 19], [19, 20]];   // bones (src/chars/rig.js B): pelvis-head, thighs, shins
 /** Closest approach of the ray (o + t·f, 0 ≤ t ≤ tMax) to segment AB → { pt (on AB), r (gap) } or null. */
 function rayNearSeg(o, f, A, B, tMax = 2.4) {
   const ux = B.x - A.x, uy = B.y - A.y, uz = B.z - A.z, wx = A.x - o.x, wy = A.y - o.y, wz = A.z - o.z;
