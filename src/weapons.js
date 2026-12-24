@@ -313,7 +313,7 @@ function buildGunGLB(kind, src) {
   const wrap = (node, grp = new THREE.Group()) => { grp.position.copy(node.position); node.position.set(0, 0, 0); grp.add(node); return grp; };
   const mag = take('mag');
   if (mag) { wrap(mag, out.mag); if (kind === 'revolver') out.cyl = mag; }
-  out.magFollower = mag?.getObjectByName('mag_follower'); out.magRounds = mag?.getObjectByName('mag_rounds'); if (out.magFollower) out.magFollower.visible = false;      // an empty magazine shows its follower instead of the rounds
+  findRounds(out, mag);      // an empty magazine shows its follower instead of the rounds
   g.add(out.mag);
   const pump = take('pump'); if (pump) { out.pump = wrap(pump); g.add(out.pump); }
   const slide = take('slide'); if (slide) { g.add(slide); out.slide = slide; }
@@ -364,8 +364,8 @@ export function fetchWeapon(item) {
 const OLD_SCOPE = { dmr: [0.084, 0.05, -0.56], dmr_mk20: [0.081, 0.05, -0.56, true], sniper: [0.075, 0.03, -0.15], sniper_sav110: [0.075, 0.04, -0.13], sniper_t5000: [0.075, 0.04, -0.52, true], sniper_trg42: [0.075, 0.04, -0.14], sniper_mk22: [0.075, 0.05, -0.55, true], sniper_mrad: [0.075, 0.05, -0.55] };
 function irons(G, [y, zr, zf, comb]) {
   const set = modGLB({ model: 'x', mesh: 'x_irons' }, mats()); if (!set || !G.sight) return;
-  G.sight.clear();
-  for (const [n, z] of [['rear', zr], ['front', zf]]) { const o = set.getObjectByName(n); o.position.set(0, y, z); G.sight.add(o); }
+  G.sight.clear(); const dn = set.getObjectByName('rear_dn') && new THREE.Group(); if (dn) { dn.visible = false; G.group.add(dn); G.sightDn = dn; G.ironsDn = true; }
+  for (const [n, z] of [['rear', zr], ['front', zf]]) { const o = set.getObjectByName(n); o.position.set(0, y, z); G.sight.add(o); const f = dn && set.getObjectByName(n + '_dn'); if (f) { f.position.set(0, y, z); dn.add(f); } }
   G.sightY = y + 0.036; G.sightZ = zr + 0.0066; G.comb = !!comb;
 }
 
@@ -601,7 +601,18 @@ const MAG_TOP = [[0.13, 0, 0, 0, 0, 0], [0.20, 0, 0.004, 0, -0.2, 0], [0.29, -0.
 const _mg = [];
 const tubePose = (k, pos) => { pos.x -= k * 0.07; pos.y += k * 0.12; pos.z -= k * 0.02; };      // tube shotguns: belly turned to the left and up, so the hand feeding it shows
 /** An empty magazine shows its follower, a full one its top rounds. fresh: the new one is already in the hand. */
-function magFill(vm, fresh) { const G = vm.gun, on = fresh || !vm.item || (vm.item.loaded || 0) > 0; if (G.magRounds) G.magRounds.visible = on; if (G.magFollower) G.magFollower.visible = !on; }
+function magFill(vm, fresh) {
+  const G = vm.gun, on = fresh || !vm.item || (vm.item.loaded || 0) > 0, R = G.magRounds; if (R) R.visible = on; if (G.magFollower) G.magFollower.visible = !on;
+  const L = R?.userData.rounds; if (!L || !on) return;
+  const n = fresh || !vm.item ? L.length - 1 : Math.min(L.length - 1, vm.item.loaded | 0); if (R.userData.n === n) return; R.userData.n = n;
+  R.geometry.setDrawRange(0, L[n]); for (const c of R.children) { const { slide, span } = c.userData; if (span) c.position.z = slide * (span[0] - Math.min(span[0], Math.max(span[1], n))); }
+}
+/** What a magazine shows inside: `mag_rounds` (userData.rounds[n] = how much of its geometry is n rounds, for a see-through one) and `mag_follower`. */
+function findRounds(G, mag) {
+  G.magFollower = mag?.getObjectByName('mag_follower'); G.magRounds = mag?.getObjectByName('mag_rounds'); if (G.magFollower) G.magFollower.visible = false;
+  const R = G.magRounds; if (!R?.userData.rounds || !R.isMesh) return;
+  const a = R.geometry, b = new THREE.BufferGeometry(); b.setIndex(a.index); for (const k in a.attributes) b.setAttribute(k, a.attributes[k]); b.boundingBox = a.boundingBox; b.boundingSphere = a.boundingSphere; R.geometry = b;      // same buffers, a draw range of its own
+}
 function reloadPose(vm, s, pos, rx, ry, rz) {
   const G = vm.gun, dt = s.dt, kind = vm.kind;
   // springs
@@ -1072,7 +1083,7 @@ function mountModMeshes(G, k, item) {
   const mag = mods.mag && ITEMS[mods.mag.id];
   const xmag = mag && own(mag);
   G.magMod = mag || null;
-  if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); }   // dedicated magazine replaces the stock one in the moving group
+  if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); findRounds(G, xmag); }   // dedicated magazine replaces the stock one in the moving group
   else if (mag) {
     if (mag.model === 'drum') { const c = drumMag(G); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.055, 0.05, M.metal2, 0, -0.13, 0, 'x', 18); anchors.mag.y -= 0.07; } }
     else if (mag.model === 'tube') { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
@@ -1304,7 +1315,7 @@ export class ViewModel {
       const lift = b < 0.2 ? b / 0.2 : b < 0.8 ? 1 : 1 - (b - 0.8) / 0.2;
       const pull = b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
-      this.gun.bolt.position.z = (this.gun.bolt.userData.z ?? 0.03) + pull * (this.gun.sightDn ? 0.105 : 0.07);      // the remade rifles have the travel of a long cartridge
+      this.gun.bolt.position.z = (this.gun.bolt.userData.z ?? 0.03) + pull * (this.gun.sightDn && !this.gun.ironsDn ? 0.105 : 0.07);      // the remade rifles have the travel of a long cartridge
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }

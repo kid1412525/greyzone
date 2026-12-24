@@ -210,6 +210,10 @@ export function dressGunScene(scene) {
   scene.traverse((o) => {
     if (!o.isMesh) return; const m = o.material, n = m?.name || '';
     if (n.startsWith('optic_')) { o.material = opticGlass(n.slice(6)); return; }
+    if (n === 'casing' && o.geometry.attributes._micro) {      // see-through magazine: the plastic hides what lies behind it by the alpha of its colour picture, its shine comes on top in full
+      if (!seen.has(m)) { seen.add(m); gunMaterial(m); Object.assign(m, { transparent: true, forceSinglePass: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); }
+      o.renderOrder = -1; return;
+    }
     if (n !== 'gun' || !o.geometry.attributes._micro) return;
     if (!seen.has(m)) { seen.add(m); gunMaterial(m); }
   });
