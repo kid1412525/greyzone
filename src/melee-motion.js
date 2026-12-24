@@ -281,9 +281,10 @@ export class MeleeRig {
   /** Butterfly knife: blade and loose handle on their pins — what the clip says, what is left over from the clip before, and the rattle when one of them runs against its stop. */
   _fold(clip, k, id, dt, swing) {
     const T = clip.fold ? sample(clip.fold, k, this.ft ||= []) : (this.ft = [0, 0]), O = this.foOff, S = this.fo, J = [this.fold.blade, this.fold.bite], f = Math.exp(-(swing ? 24 : 15) * dt);
+    const fresh = this.foId === undefined;      // the first frame puts the folded knife in the hand: nothing has struck anything yet
     if (id !== this.foId) { if (this.foId !== undefined) for (let i = 0; i < 2; i++) O[i] = S[i] - clamp(T[i], 0, Math.PI); this.foId = id; }
     for (let i = 0; i < 2; i++) {
-      O[i] = Math.abs(O[i] * f) < 0.02 ? 0 : O[i] * f - Math.sign(O[i]) * Math.min(Math.abs(O[i] * f), 1.6 * dt); let a = clamp(T[i] + O[i], 0, Math.PI); const v = dt > 0 ? (a - S[i]) / dt : 0, stop = a <= 0.004 ? 0 : a >= Math.PI - 0.004 ? 1 : -1;
+      O[i] = Math.abs(O[i] * f) < 0.02 ? 0 : O[i] * f - Math.sign(O[i]) * Math.min(Math.abs(O[i] * f), 1.6 * dt); let a = clamp(T[i] + O[i], 0, Math.PI); const v = dt > 0 && !fresh ? (a - S[i]) / dt : 0, stop = a <= 0.004 ? 0 : a >= Math.PI - 0.004 ? 1 : -1;
       if (stop >= 0 && this.foAt[i] !== stop) { const u = Math.min(60, Math.max(Math.abs(v), Math.abs(this.foV[i]))); if (u > 3) { this.foB[i] = [0, Math.min(0.26, 0.05 + u * 0.005)]; this._clack(i, stop, u); } this.foAt[i] = stop; }
       else if (stop < 0 && Math.min(a, Math.PI - a) > 0.10) this.foAt[i] = -1;
       S[i] = a; this.foV[i] = v; const B = this.foB[i]; if (B && stop >= 0) { B[0] += dt; const b = B[1] * Math.exp(-13 * B[0]) * Math.abs(Math.sin(31 * B[0])); a += stop ? -b : b; if (B[0] > 0.4) this.foB[i] = null; }

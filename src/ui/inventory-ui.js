@@ -12,7 +12,7 @@ import { Grid, newItem, newStacks, sizeOf, itemValue, sellValue, SLOTS, SLOT_LAB
 import { itemIcon, slotGlyph } from './icons.js';
 import { keyOpensText } from '../keys.js';
 import { collectTipRow } from './collect-tip.js';   // コレクション品 row
-import { isDisplayable, shelfState, shelfItemCheck, shelfDepositItem, sellWarnIn } from '../collection.js';   // 「コレクションに飾る」
+import { isDisplayable, shelfState, shelfCandidates, shelfItemCheck, shelfDepositItem, sellWarnIn } from '../collection.js';   // 「コレクションに飾る」
 import { meleeSkinStripHTML, handleMeleeSkinClick } from './melee-skins-ui.js';
 import { openEquipPick, closeEquipPick } from './equip-pick.js';
 import { Gunsmith } from './gunsmith.js';
@@ -1938,7 +1938,7 @@ export class InventoryUI {
     }
     const sub = [
       W.dex.length ? 'アイテム図鑑には、レイドで見つけて持ち帰った品が登録されます（買った物・報酬は未登録のまま）。' : '',
-      W.shelf.length ? 'コレクションルームの展示棚に飾れる品です。飾るには倉庫に残しておく必要があります（最初の1個はレイドで持ち帰った物）。' : '',
+      W.shelf.length ? 'コレクションルームの展示棚に飾れる品です。飾るには手元に残しておく必要があります（最初の1個はレイドで持ち帰った物）。' : '',
     ].filter(Boolean).join(' ');
     return uiConfirm(msg, { title: 'コレクション未登録', titleEn: 'NOT IN COLLECTION', ok: `売却 +₵ ${fmt(price)}`, danger: true, sub });
   }
@@ -2472,7 +2472,7 @@ export class InventoryUI {
   async displayItem(it) {
     const P = this.profile, id = it.id, st = shelfState(P, id);
     if (shelfItemCheck(P, it)) return;
-    const ok = await uiConfirm('倉庫から 1個を使います。元に戻せません。', { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: '飾る（1個使う）', sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${st.toNext <= 1 ? `Lv${st.lv + 1}` : `あと ${st.toNext - 1}個で Lv${st.lv + 1}`}` });
+    const ok = await uiConfirm(`${shelfCandidates(P, id).find((c) => c.it === it)?.carry ? '持ち物' : '倉庫'}から 1個を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: '飾る（1個使う）', sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${st.toNext <= 1 ? `Lv${st.lv + 1}` : `あと ${st.toNext - 1}個で Lv${st.lv + 1}`}` });
     if (!ok) return;
     const r = shelfDepositItem(P, it);
     if (!r.ok) { toast(r.reason || '飾れなかった', 'warn'); return; }
