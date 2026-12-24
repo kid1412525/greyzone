@@ -64,16 +64,18 @@ void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, c
     .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>')
     // cloth has a nap: seen edge on, its fibres catch the light around and draw a soft bright line along the outline (not on the smooth leather)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-{ float e = 1. - saturate(dot(normal, normalize(vViewPosition))); vec3 around = irradiance;
+{ float nv = dot(normal, normalize(vViewPosition)), e = 1. - saturate(nv), seen = smoothstep(-.12, .16, nv);      // seen: a fold whose smoothed normal looks away from the eye gets none of what follows (it went white between thumb and forefinger)
+  vec3 around = irradiance;
 #ifdef USE_ENVMAP
   around += iblIrradiance;
 #endif
   // in the shade the hand still falls into three tones: what faces up is lifted, what faces down is let go (dark cloth and leather only, not the white suit)
-  float up = clamp(normal.y * .85 + .25, 0., 1.), dk = 1. - smoothstep(.10, .22, dot(diffuseColor.rgb, vec3(.333)));
-  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * diffuseColor.rgb * mix(.35, 2.6, dk) * e * e * e * smoothstep(.68, .80, roughnessFactor);      // in step with the cloth's own colour, so it can never go white
-  reflectedLight.indirectDiffuse *= mix(1., mix(.80, 1.9, up * up), dk);
+  float up = clamp(normal.y * .85 + .25, 0., 1.) * mix(.45, 1., seen), dk = 1. - smoothstep(.10, .22, dot(diffuseColor.rgb, vec3(.333)));
+  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * diffuseColor.rgb * mix(.35, 2.6, dk) * seen * e * e * e * smoothstep(.68, .80, roughnessFactor);      // in step with the cloth's own colour, so it can never go white
+  reflectedLight.indirectDiffuse *= mix(mix(.42, .68, up), mix(1.0, 1.9, up * up) + .40 * saturate(normal.z), dk);      // (and what faces the eye gets a little from the face and the shirt; a white suit in the shade must not glow)
   // worn leather never flashes white: its shine stays under the light it sends back anyway
-  vec3 cap = reflectedLight.directDiffuse * 1.1; reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, cap), dk);
+  { float s = max(reflectedLight.directDiffuse.r, max(reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b)); reflectedLight.directDiffuse *= 1. / (1. + 4.5 * dk * s); }      // a patch of sun between the fingers stays dark leather
+  vec3 cap = reflectedLight.directDiffuse * .7; reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, cap), dk);
   reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, min(reflectedLight.indirectSpecular, reflectedLight.indirectDiffuse * .9), dk); }`);
 }
 const BONE = { hand: 0, forearm: 1, upper: 2 };      // their places in the skeleton (checked when the first arm is built)
