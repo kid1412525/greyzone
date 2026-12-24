@@ -89,27 +89,27 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: duckduckpony
     source: https://freesound.org/s/204014/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_walk, step_wet_walk
+    used in: step_water_walk
 - Footsteps_Water_Light_002.wav
     author: duckduckpony
     source: https://freesound.org/s/204013/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_walk, step_wet_walk
+    used in: step_water_walk
 - Footsteps_Water_Light_003_9624.wav
     author: duckduckpony
     source: https://freesound.org/s/204018/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_walk, step_wet_walk
+    used in: step_water_walk
 - Footsteps_Water_Light_004.wav
     author: duckduckpony
     source: https://freesound.org/s/204017/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_walk, step_wet_walk
+    used in: step_water_walk
 - Footsteps_Water_Light_005.wav
     author: duckduckpony
     source: https://freesound.org/s/204032/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_walk, step_wet_walk
+    used in: step_water_walk
 - carabiner dangle.wav
     author: Huggy13ear
     source: https://freesound.org/s/138961/
@@ -119,7 +119,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: InspectorJ
     source: https://freesound.org/s/328168/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_run, step_wet_run
+    used in: step_water_run
 - Bump against metal plate 01 170704_1197.wav
     author: klankbeeld
     source: https://freesound.org/s/396940/
@@ -134,7 +134,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: LittleRobotSoundFactory
     source: https://freesound.org/s/270423/
     licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
-    used in: step_water_walk, step_wet_walk
+    used in: step_water_walk
 
 ================================================================================
 2. CC0 / public domain — no credit needed, listed with thanks
@@ -479,16 +479,6 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://freesound.org/s/367622/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: boom, drop_land
-- Footstep_Metal_1.wav
-    author: GiocoSound
-    source: https://freesound.org/s/421134/
-    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: land_metal, step_metal_run, step_metal_walk
-- Footstep_Metal_Crouch_1.wav
-    author: GiocoSound
-    source: https://freesound.org/s/421147/
-    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: land_metal, step_metal_run, step_metal_walk
 - SFX_Steps_Gravel_Run.wav
     author: GiocoSound
     source: https://freesound.org/s/401346/
@@ -574,16 +564,11 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: shout
-- 0129_Walking on Metal 1.wav
-    author: hello_flowers
-    source: https://freesound.org/s/39473/
-    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: step_metal_run, step_metal_walk
 - footsteps in a water puddle
     author: hintringer
     source: https://freesound.org/s/249911/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: step_water_run, step_wet_run
+    used in: step_water_run
 - I7_dripping ceiling.mp3
     author: Iamgiorgio
     source: https://freesound.org/s/371830/
@@ -843,7 +828,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_flip, balisong_open
 - bb - Toolbox Rummaging (Sept 2021) — Big Metal Brush 1.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
@@ -1054,11 +1039,6 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://freesound.org/s/369086/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: spot_pipe
-- footsteps on metal floor.wav
-    author: niamhd00145229
-    source: https://freesound.org/s/422687/
-    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: step_metal_run
 - jacket zipping and rustling
     author: Ownederd
     source: https://freesound.org/s/208689/
@@ -1724,16 +1704,6 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://archive.org/details/SSE_Library_BIRDS
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: spot_crow
-- BLLTImpt_Bullets flying overhead and hitting objects_CS_USC.wav
-    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
-    source: https://archive.org/details/SSE_Library_BULLETS
-    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: whiz
-- BLLTImpt_Heavy ammunition bullets flying overhead_CS_USC.wav
-    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
-    source: https://archive.org/details/SSE_Library_BULLETS
-    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: whiz
 - BLLTImpt_Shooting gallery; hitting metal targets_CS_USC.wav
     author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
     source: https://archive.org/details/SSE_Library_BULLETS

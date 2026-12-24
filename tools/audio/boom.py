@@ -63,24 +63,30 @@ def f(i):   # hand grenade / charge nearby: the strike stands alone for five mil
     a = lp(snap(n1(hp(a, 45, 1)), -10, .002), 9500, 2)
     ground = thump(1.1, 110 * r.uniform(.94, 1.06), 30, .07, .55, 2.0, .004)
     push = bp(noise(1.1, i + 60), 30, 170, 1) * expdec(1.1, .5, .005)
+    punch = thump(.5, 92 * r.uniform(.95, 1.05), 52, .06, .24, 2.2, .006)          # the blow in the chest: 90 falling to 50 Hz
     D = 4.6
-    x = lay((hp(sat(a * 3.0, 2.0), 90, 1), 1, 0), (ground, 5, -2), (push, 6, -2), (roar(i + 30, D - .1, 1.9), 3, -5), dur=D)
-    x = match(x, (-7.5, -5.5, -5.5, -7, -8.5, -10, -12, -15.5, -24), .4, 9, 3, .7)
+    x = lay((hp(sat(a * 3.0, 2.0), 90, 1), 1, 0), (ground, 5, -2), (push, 6, -2), (punch, 7, 1), (roar(i + 30, D - .1, 1.9), 3, -5), dur=D)
+    x = match(x, (-7.5, -3.6, -5, -6.8, -8.5, -10, -12, -15.5, -24), .4, 9, 3, .7)
     x = sat(n1(x) * 1.25, 1.2)
-    # the course of the blast (0 dB = the strike): hollow at 10-15 ms, at its fullest from 24 ms on, then straight down
-    x = lock(x, [(0, -13), (.007, -11.5), (.014, -11), (.024, -6), (.06, -7), (.12, -9.5), (.25, -14.5), (.5, -23), (1.0, -36), (1.8, -50), (2.8, -62), (4.6, -84)], 9, 16, 40, .004, (.03, .10))
-    x = x / rms(x, .024, .08) * amp(-16)                     # (the output of the game takes 8 dB off the strike and nothing off the push: this is what leaves the strike in front)
+    # the course of the blast (0 dB = the strike): a breath at 10-15 ms, at its fullest from 26 ms on for a tenth of a second (longer than any gun), then straight down
+    x = lock(x, [(0, -12), (.007, -9), (.014, -8.5), (.026, -5.5), (.07, -6), (.14, -7.5), (.28, -11.5), (.5, -18), (1.0, -31), (1.8, -46), (2.8, -60), (4.6, -84)], 9, 16, 40, .004, (.03, .10))
+    x = eq(x, ('peak', 68, 7, 1.1))                        # … and what one feels
+    x = x / rms(x, .024, .08) * amp(-16)                     # (the output of the game takes 8 dB off the strike and nothing off the push: this and a strike of moderate height leave the strike in front without squashing it)
     t = np.arange(len(x)) / SR
     k = np.exp(-np.maximum(0, t - .12) / .22)
     x = x * k + lp(x, 1100, 2) * (1 - k)                    # the fireball closes: what is bright after a quarter of a second is what comes down
     strike = lay((bp(noise(.05, i + 11), 1700, 9500, 1) * expdec(.05, .017, .0001), 0, 0), (bp(noise(.02, i + 12), 700, 5000, 1) * expdec(.02, .010, .00005), 0, 1), (n1(hp(a[:int(.008 * SR)], 900, 1)), .2, 0), (thump(.02, 260, 120, .004, .012, 1.6, .0002), 0, -2))
     strike = soft4(eq(strike, ('peak', 7200, 5, .6)), 3.6, .5)          # dense rather than spiky: the game's output keeps peaks below full scale, a spike would lose there what the push behind it keeps
-    x = mix([(x, 0, 0), (strike / rms(strike, 0, .004) * amp(-3.5), 0, 0)], D)
+    x = mix([(x, 0, 0), (strike / rms(strike, 0, .004) * amp(-7), 0, 0)], D)
+    n = int(.040 * SR)                                       # earth and air torn up between the strike and the push: a dip of 10-12 dB, not a hole that would split the blast into a click and a boom
+    q = np.arange(n) / SR
+    gap = bp(noise(.040, i + 13), 160, 2600, 1)[:n] * np.minimum(1, q / .003) * np.clip((.040 - q) / .018, 0, 1)
+    x[:n] += gap / rms(gap, .004, .018) * amp(-19)
     deb = eq(rubble(i + 50, D, .25, 2.75, 60, top=-3, fall=27, big=2), ('low', 500, -6), ('peak', 3800, 3, .6))
     grains = eq(grit(i + 55, D, .38, 1.62, 44), ('low', 900, -5), ('peak', 4200, 3, .6))
-    # the answer of the hills: one broad low wave after a second, a fainter one behind it
+    # the answer of the hills: it begins to roll while the blast is still dying and never stands out as a second bang; broad low waves on top of it, 0.2 s to swell each
     back = np.zeros(int(D * SR))
-    for at, g, att, tau, fc in ((r.uniform(1.02, 1.12), 0, .045, .20, 380), (r.uniform(1.60, 1.80), -8, .07, .30, 260), (r.uniform(2.35, 2.6), -11, .12, .42, 190), (.95, -9, .30, .62, 170)):      # (the last one: what rolls on under them)
+    for at, g, att, tau, fc in ((.24, 6.5, .10, .34, 400), (r.uniform(.98, 1.12), -5, .17, .30, 330), (r.uniform(1.60, 1.80), -10, .20, .36, 260), (r.uniform(2.35, 2.6), -13, .22, .45, 190), (.95, -7, .30, .62, 170)):      # (the last one: what rolls on under them)
         n = int(3.6 * SR)
         q = np.arange(n) / SR
         y = lp(bp(noise(3.6, int(i * 9 + at * 100), .8), 48, fc, 1), fc, 1)[:n] * (1 - np.exp(-q / att)) * np.exp(-q / tau)
@@ -88,7 +94,7 @@ def f(i):   # hand grenade / charge nearby: the strike stands alone for five mil
         m = min(n, len(back) - o)
         back[o:o + m] += y[:m] / rms(y, att, att + .15) * amp(g)
     top = np.sqrt(np.maximum(0, uniform_filter1d(x ** 2, int(.03 * SR))).max())
-    x = mix([(x, 0, 0), (n1(deb), 0, -17), (n1(grains), 0, -9), (back * top, 0, -27.5)], D)
+    x = mix([(x, 0, 0), (n1(deb), 0, -11), (n1(grains), 0, -3.5), (back * top, 0, -27.5)], D)
     return finish(x, 4.5, .0002, 1.2, hpf=26)
 
 
