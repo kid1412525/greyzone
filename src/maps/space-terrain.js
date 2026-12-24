@@ -105,6 +105,13 @@ function surf(x, z) {
 }
 const MASSIFS = [[0.15, 760, 330, 128, 1.7], [0.95, 640, 230, 70, 1.5], [1.75, 820, 350, 150, 1.3], [2.5, 700, 260, 62, 1.8], [3.35, 880, 300, 58, 1.9], [4.05, 900, 330, 46, 1.6], [4.75, 700, 270, 96, 1.6], [5.45, 780, 320, 140, 1.4], [5.95, 560, 170, 44, 1.5]];
 
+/** Furrow ploughed by the cargo ship (space-wreck.js): [x, z, depth, half width], from the first touch to the engine half; soil pushed up in front of the nose. */
+const GOUGE = [[136, -112, 0, 1.4], [128, -102, 0.75, 2.6], [120.5, -92, 0.35, 2.2], [114, -83.2, 1.0, 3.2], [109.8, -77.6, 0.75, 3.5], [104.5, -70.4, 0, 3.4]], PUSHED = [84.2, -61.6, 0.85, 3.4];
+function gouge(x, z) {
+  if (x < 78 || z > -54) return [0, 0]; let h = 0, k = 0, bd = 1e9;
+  for (let i = 1; i < GOUGE.length; i++) { const [ax, az, ad, aw] = GOUGE[i - 1], [bx, bz, b, bw] = GOUGE[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d >= bd) continue; bd = d; const D = lerp(ad, b, t), W = lerp(aw, bw, t) * (1 + 0.14 * nz2(x * 0.35, z * 0.35)), q = d / W; h = q < 1 ? -D * (1 - q * q) ** 1.3 : 0; h += D * 0.62 * Math.exp(-(((d - W - 0.55) / 0.95) ** 2)) * (0.75 + 0.5 * nz2(x * 0.42 + 5, z * 0.42)); k = Math.min(1, D * 1.6) * (1 - smooth((d - W - 1.2) / 3.5)); }
+  { const d = Math.hypot(x - PUSHED[0], z - PUSHED[1]) / PUSHED[3]; if (d < 1) { h += PUSHED[2] * smooth(1 - d) * (0.8 + 0.4 * nz2(x * 0.5, z * 0.5)); k = Math.max(k, smooth(1.4 - d * 1.4)); } } return [h, k];
+}
 // ---- 1 m grid
 const G0 = -150, GN = 301;
 let GRID = null, GRADED = null;
@@ -114,6 +121,7 @@ function buildGrid() {
     const x = G0 + i, z = G0 + j; let h = surf(x, z), gr = 0;
     const rd = roadDist(x, z); if (rd < 3.5) { const k = 1 - smooth(rd / 3.5); h = lerp(h, rolling(x, z) * 0.75 + (Math.hypot(x - HILL.x, z - HILL.z) < HILL.R ? h - rolling(x, z) * 0.75 : 0), Math.hypot(x - MINE.x, z - MINE.z) < MINE.R + 2 ? 0 : k * 0.9); gr = k; }
     for (const f of FLAT) { const d = flatDist(f, x, z); if (d < f.m) { const k = (1 - smooth(d / f.m)) * (f.k ?? 1); h = lerp(h, f.h, k); if (!f.k) gr = Math.max(gr, k); } }
+    { const [q, k] = gouge(x, z); h += q; gr *= 1 - k; }
     { const b = bermH(x, z); if (b > 0) { h = Math.max(h, h * 0.4 + b); gr = Math.min(gr, 0.25); } }
     GRID[j * GN + i] = h; GRADED[j * GN + i] = gr;
   }
@@ -145,6 +153,7 @@ export function buildGround(w, M, cut) {
       let a = 0.205 + nz(x * 0.008 + 3, z * 0.008) * 0.017, ej = 0;
       const cs = cgrid.get(Math.floor(x / CC) * 1000 + Math.floor(z / CC)); if (cs) for (const q of cs) if (q.age < 0.4) { const t = Math.hypot(x - q.x, z - q.z) / q.r; ej = Math.max(ej, Math.exp(-(((t - 0.9) / 0.6) ** 2)) * (1 - q.age / 0.4)); }
       const m = Math.hypot(x - MINE.x, z - MINE.z); if (m < MINE.R + 3) ej = Math.max(ej, 0.55 * (1 - smooth((m - MINE.R + 4) / 7)));
+      { const k = gouge(x, z)[1]; if (k > 0) ej = Math.max(ej, k * 0.6); }
       a += ej * 0.05 - gr * 0.018; for (const p of PADS) { const q = Math.hypot(x - p.x, z - p.z) - p.r; if (q > -1 && q < 16) { const an = Math.atan2(z - p.z, x - p.x); a += 0.05 * Math.exp(-q / 6) * (0.6 + 0.4 * Math.sin(an * 11 + nz(an * 2, 1) * 4)); } }
       c.setRGB(lerp(a, 0.25, hi), lerp(a * 0.972, 0.24, hi), lerp(a * 0.915, 0.22, hi)); const pt = 0.9 + 0.12 * nz2(x * 0.02, z * 0.02); col.set([c.r * pt, c.g * pt, c.b * pt], k * 3);
       mix.set([w._foot ? w._foot(x, z) : 0, gr, ej], k * 3); l1[k * 4 + 3] = 255;
