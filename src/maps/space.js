@@ -9,7 +9,8 @@
 //  space-base.js     the pressurised base        space-yard.js  everything outdoors
 // ============================================================
 import * as THREE from 'three';
-import { SP_HALF, spaceHeight, buildTracks, buildGround, placeRocks, RockField, SpaceSky, ROADS, PADS, MINE, HILL, B1, TRENCH, CRATERS, inR } from './space-terrain.js';
+import { footField, buildDrifts } from './space-drift.js';
+import { SP_HALF, spaceHeight, buildTracks, buildGround, placeRocks, RockField, SpaceSky, ROADS, PADS, MINE, HILL, B1, TRENCH, CRATERS, WALKS, inR } from './space-terrain.js';
 import { spaceMats, POOL, U } from './space-mat.js';
 import { SpaceWx, roomProbes } from './space-env.js';
 import { addWet } from '../fx/wet.js';
@@ -49,12 +50,12 @@ export function buildSpace(w) {
   const rt = new SpaceRuntime(w); w.rt = rt; rt.suitUp = suitUp;
   rt.lowPois = [[-14.5, 44.5], [9.5, 61.5], [12.5, 41.5], [-30.5, 50.5], [-40.5, 51.5], [-22.5, 46.5], [30.5, 53.7], [42.5, 51.5], [60.5, 52.5]].map(([x, z]) => ({ x, z }));
   const cut = (x, z) => inR(HALL, x, z) || inR(TRENCH, x, z);
-  buildGround(w, M, cut);
+  w._foot = footField(WALKS); buildGround(w, M, cut);
   const blocked = (x, z, s) => ROADS.some(([hw, ...P]) => P.some((p, i) => { if (!i) return false; const [ax, az] = P[i - 1], dx = p[0] - ax, dz = p[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + s; })) || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 2 + s) || FOOT.some((r) => inR(r, x, z, s + 0.6)) || x * x + z * z < (18.4 + s) ** 2 || Math.hypot(x, z - 97) < 15.2 + s || (Math.abs(z - 5) < 2.4 + s && x > 63);
   const rocks = placeRocks(w, blocked);
   w.rocks = new RockField(w, rocks, M, low); rt.blocked = blocked;
   buildTracks(w, M); w.wx = new SpaceWx(w, new SpaceSky(w));
-  const K = new SpaceKit(w, M); K.low = low; buildBase(w, K, rt); buildYard(w, K, rt); furnish(w, K, rt); buildPlay(w, K, rt); dress(w, K); rt.buildParts(K); const t0 = performance.now(), thin = (K.thin || []).filter((b) => b && !b.noBullet); for (const b of thin) b.noBullet = true; K.bake(globalThis.__spOcc === false ? null : w.phys); K.bakeGround(w.objects, w.phys); K.occl = null; for (const b of thin) b.noBullet = false; const t1 = performance.now();   // (K.thin: boxes round open frames, which would throw solid shadows)
+  const K = new SpaceKit(w, M); K.low = low; buildBase(w, K, rt); buildYard(w, K, rt); furnish(w, K, rt); buildPlay(w, K, rt); dress(w, K); rt.buildParts(K); w.drifts = buildDrifts(w, M, FOOT, [[0, 0, 24, 7.5], [0, 97, 21, 7.5]]); const t0 = performance.now(), thin = (K.thin || []).filter((b) => b && !b.noBullet); for (const b of thin) b.noBullet = true; K.bake(globalThis.__spOcc === false ? null : w.phys); K.bakeGround(w.objects, w.phys); K.occl = null; for (const b of thin) b.noBullet = false; const t1 = performance.now();   // (K.thin: boxes round open frames, which would throw solid shadows)
   K.finish(); w.kit = K; addWet(w, w.wet = wetFloors()); w.probes = roomProbes(w, K, low); w.drip = 0.35;
   { const HZ = { hall: 0.0068, life: 0.0058, tunnel: 0.0085 }, by = K.zones.map((Z, i) => K.lamps.filter((l) => l.zone === i && l.I > 0.9)); w.haze = (e, out) => { const z = rt.zone || 0, pw = U.uPow.value[z], k = (HZ[K.zones[z]?.id] || 0) * (0.45 + 0.55 * pw); if (!k) return 0; for (const l of by[z]) if (Math.abs(l.p[0] - e.x) + Math.abs(l.p[2] - e.z) < 34) { const q = l.em ? 1 - pw * 0.85 : pw; if (q > 0.03) out.push({ key: l, p: l.p, c: l.c, d: l.d, r: Math.min(9, l.r), I: l.I * q }); } return k; }; }
   K.zones.forEach((Z, i) => U.uGr.value[i].set(...(GRIME[Z.id] || [0, 0, 0.3, 0]))); loadModels(w, K, M).catch((e) => console.warn('[space] models', e)); if (K.missing) console.warn('[space] models missing:', [...K.missing].join(' '));

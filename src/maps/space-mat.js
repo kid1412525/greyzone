@@ -184,6 +184,12 @@ vec3 spBounce(vec3 n) {
   vec3 q = vWP + vWN * 0.9; vec4 s = texture(uVol, vec3((q.xz + 132.0) * 0.5 + 0.5, 4.5 + 2.0 * asinh((q.y - 0.5) * 0.5)) / vec3(133.0, 133.0, 11.0));
   return uVolC.rgb * s.a * s.a * 0.12 * max(0.14, 1.0 + dot(s.rgb * 4.0 - 2.0, n));
 }
+/** Regolith outdoors: kicked and blown up the foot of everything that stands on the ground, a film on ledges. */
+void spDust(inout vec3 c, inout float ro, inout float me) {
+  if (vL1.a < 0.08 || vWP.y > 3.4 || vWP.y < -1.0) return; float s = abs(vWN.x) > abs(vWN.z) ? vWP.z : vWP.x, a = texture2D(tGr, vec2(s / 7.3, 0.31)).r, b = texture2D(tGr, vec2(s / 1.9, vWP.y / 1.3)).g, d = texture2D(tGr, vWP.xz / 0.9 + vWP.y / 1.1).r;
+  float up = smoothstep(0.55, 0.95, vWN.y), h = 0.38 + 2.6 * a * a, k = (1.0 - smoothstep(0.0, h, vWP.y - (b - 0.5) * 0.55)) * (0.62 + 0.50 * d) * (1.0 - 0.5 * up); k = max(k, up * 0.55 * smoothstep(0.35, 0.65, d + 0.12) * step(vWP.y, 2.6)); k = clamp(k, 0.0, 0.90) * smoothstep(0.08, 0.28, vL1.a);
+  c = mix(c, vec3(0.226, 0.219, 0.205) * (0.85 + 0.3 * d), k); ro = mix(ro, 0.97, k); me *= 1.0 - k;
+}
 float spSun(float dist, vec3 wn) {
   if (uSSP.x <= 0.0) return 1.0;
   vec3 c = (uSSM * vec4(vWP + wn * uSSN, 1.0)).xyz;
@@ -224,13 +230,13 @@ const COL8 = `#include <color_vertex>
   vColor = vec4(2.0 * color.rgb * color.rgb, 1.0);   // 8-bit sqrt(colour / 2), see SpaceKit.finish()
 #endif`;
 export function patchLit(mat, key = '', extra = null) {
-  mat.defines = { ...mat.defines, GR_CONC: mat.userData.conc ? '1.0' : '0.0', ...(mat.userData.wear ? { GR_WEAR: Number(mat.userData.wear).toFixed(2) } : {}) };
+  mat.defines = { ...mat.defines, ...(mat.userData.dust ? { SP_DUST: 1 } : {}), GR_CONC: mat.userData.conc ? '1.0' : '0.0', ...(mat.userData.wear ? { GR_WEAR: Number(mat.userData.wear).toFixed(2) } : {}) };
   mat.onBeforeCompile = (sh) => {
     if (!mat.transparent || mat.userData.col8) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', COL8);   // (track decals carry a real alpha)
     for (const k of ['uPow', 'uOutSky', 'uOutGnd', 'uVol', 'uVolC', 'uVolR', 'uPrb', 'uPrbB', 'uPrbZ', 'tGr', 'uGr', 'uEnvK', 'uSS', 'uSSM', 'uSSP', 'uSSN', 'uSSB']) sh.uniforms[k] = U[k];
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PARS_V).replace('#include <begin_vertex>', '#include <begin_vertex>' + MAIN_V).replace('#include <project_vertex>', '#include <project_vertex>' + WP_V);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS_F).replace('#include <normal_fragment_begin>', '{ vec4 gF = uGr[int(vL0.a * 255.0 + 0.5)];\n#ifdef GR_WEAR\n if (gF.z > 0.01) grWear(tGr, vWP, vWN, gF, GR_WEAR, length(vViewPosition), diffuseColor.rgb, roughnessFactor, metalnessFactor);\n#endif\n if (gF.y > 0.0) grFlood(tGr, vWP, vWN, gF, GR_CONC, diffuseColor.rgb, roughnessFactor, metalnessFactor); }\n#include <normal_fragment_begin>').replace('#include <lights_fragment_begin>', LIT_F).replace('#include <lights_fragment_maps>', AMB_F);
-    extra?.(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS_F).replace('#include <normal_fragment_begin>', '{ vec4 gF = uGr[int(vL0.a * 255.0 + 0.5)];\n#ifdef GR_WEAR\n if (gF.z > 0.01) grWear(tGr, vWP, vWN, gF, GR_WEAR, length(vViewPosition), diffuseColor.rgb, roughnessFactor, metalnessFactor);\n#endif\n if (gF.y > 0.0) grFlood(tGr, vWP, vWN, gF, GR_CONC, diffuseColor.rgb, roughnessFactor, metalnessFactor); }\n#ifdef SP_DUST\n spDust(diffuseColor.rgb, roughnessFactor, metalnessFactor);\n#endif\n#include <normal_fragment_begin>').replace('#include <lights_fragment_begin>', LIT_F).replace('#include <lights_fragment_maps>', AMB_F);
+    extra?.(sh); if (!sh.fragmentShader.includes('spCap')) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float spCap = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g); if (spCap > 0.9) reflectedLight.directSpecular *= (0.9 + 1.5 * (1.0 - exp(-(spCap - 0.9) / 1.5))) / spCap; }');   // the sun mirrored in a waxed floor: bright, but not a white-out
   };
   mat.shadowSide = THREE.DoubleSide;   // thin shells: the sunlit side must cast too, or light leaks along the ceilings
   mat.customProgramCacheKey = () => 'sp_lit' + key;
@@ -381,6 +387,7 @@ export function spaceMats(quality) {
     ice: std({ roughness: 0.16, metalness: 0, normalMap: normalTex('mac_n', 2), normalScale: new THREE.Vector2(0.4, 0.4) }),
   };
   const matte = (lo) => (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, ${lo.toFixed(2)});`); }, MATTE = { panel: 0.30, hull: 0.40, ceil: 0.55, wall: 0.42, slab: 0.62, comp: 0.40, rub: 0.7, felt: 0.85 }, WAX = { floor: [0.24, 0.60], vinyl: [0.22, 0.52], ply: [0.28, 0.56] };
+  for (const k of ['paint', 'steel', 'dark', 'hull', 'printed', 'conc', 'panel', 'rub']) if (M[k]) M[k].userData.dust = true;
   U.tGr.value = wetNoise(); M.conc.userData.conc = M.slab.userData.conc = true; M.paint.userData.wear = M.steel.userData.wear = M.dark.userData.wear = true;
   for (const [k, m] of Object.entries(M)) if (k !== 'ground') { const q = MATTE[k], cx = k === 'conc' ? concExtra(4, 2, false, true) : k === 'slab' ? concExtra(1, 1, true, false) : WAX[k] ? floorExtra(...WAX[k]) : null; patchLit(m, (q ? '_m' + q : '') + (cx ? '_' + k : ''), cx ? (sh) => { if (q) matte(q)(sh); cx(sh); } : q ? matte(q) : null); }
   M.hull.metalness = 0.42;   // (dull anodised sheet: as bare metal it mirrored the black sky and every wall became a chessboard from afar)
