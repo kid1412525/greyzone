@@ -230,24 +230,35 @@ export const shelfLevelOf = (n) => { let lv = 0; while (lv < SHELF_MAX && n >= S
 
 function shelfRec(P) { const c = ensureCollection(P); c.shelf = obj(c.shelf); return c.shelf; }
 
-/** Copies of `id` in the stash (stash + storage boxes, bag contents included): [{ it, grid, fir, units, why }] (why = reason it can't be used) */
+/** Copies of `id` at hand, the stash first (stash + storage boxes), then what is carried (rig, pockets, backpack, secure pouch, key pouch); bag contents included:
+ *  [{ it, grid, fir, units, why, carry }] (why = reason it can't be used, carry = not in the stash) */
 export function shelfCandidates(P, id) {
   const out = [];
-  const walk = (g) => {
+  const walk = (g, carry) => {
     for (const it of g?.items || []) {
       if (it.id === id) {
         const d = ITEMS[id];
         const why = it.grid && it.grid.items.length ? '中身を空にしてから' : '';
-        out.push({ it, grid: g, fir: !!it.fir, units: d.stack ? it.count || 0 : 1, why });
+        out.push({ it, grid: g, fir: !!it.fir, units: d.stack ? it.count || 0 : 1, why, carry });
       }
-      if (it.grid) walk(it.grid);
+      if (it.grid) walk(it.grid, carry);
     }
   };
-  for (const g of stashGrids(P)) walk(g);
+  for (const g of stashGrids(P)) walk(g, false);
+  for (const g of P.carryGrids?.() || []) walk(g, true);
   return out;
 }
 
-/** State of one display: { id, d, group, n, lv, max, toNext, firNeeded, have, haveFir, at, lvAt } */
+/** Which copy goes on display next. The first must be found in raid; later ones use bought copies first, so found-in-raid items stay for task hand-ins. */
+const nextCopy = (pool, first) => (first ? pool.find((x) => x.fir && x.units > 0) : pool.find((x) => !x.fir && x.units > 0) || pool.find((x) => x.units > 0));
+/** Where the next n copies would come from, for the question before they are used up: 「倉庫から 2個、持ち物から 1個」 */
+export function shelfSource(P, id, n) {
+  const pool = shelfCandidates(P, id).filter((c) => !c.why), had = shelfRec(P)[id]?.n | 0; let s = 0, k = 0;
+  for (let i = 0; i < n; i++) { const c = nextCopy(pool, had + i === 0); if (!c) break; c.units--; if (c.carry) k++; else s++; }
+  return [s && `倉庫から ${s}個`, k && `持ち物から ${k}個`].filter(Boolean).join('、');
+}
+
+/** State of one display: { id, d, group, n, lv, max, toNext, firNeeded, have, haveFir, haveCarry, at, lvAt } */
 export function shelfState(P, id) {
   const r = shelfRec(P)[id] || {};
   const n = r.n | 0, lv = shelfLevelOf(n), cand = shelfCandidates(P, id).filter((c) => !c.why);
@@ -255,7 +266,7 @@ export function shelfState(P, id) {
     id, d: ITEMS[id], group: GROUP_OF_TYPE[ITEMS[id]?.type] || 'other', n, lv, max: lv >= SHELF_MAX,
     toNext: lv >= SHELF_MAX ? 0 : SHELF_CUM[lv + 1] - n,   // copies still needed for the next level
     firNeeded: n === 0,                                    // the first copy must be found in raid
-    have: cand.reduce((s, c) => s + c.units, 0), haveFir: cand.filter((c) => c.fir).reduce((s, c) => s + c.units, 0),
+    have: cand.reduce((s, c) => s + c.units, 0), haveFir: cand.filter((c) => c.fir).reduce((s, c) => s + c.units, 0), haveCarry: cand.filter((c) => c.carry).reduce((s, c) => s + c.units, 0),
     at: r.at || null, lvAt: Array.isArray(r.lvAt) ? r.lvAt : [],
   };
 }
@@ -295,7 +306,7 @@ export function shelfSummary(P) {
 }
 
 /**
- * Put copies of `id` on display (consumed from the stash). count = how many copies to deposit (default:
+ * Put copies of `id` on display (consumed from the stash, then from what is carried). count = how many copies to deposit (default:
  * as many as the next level needs). Returns { ok, added, lv, lvUp, reason }.
  * Rules: the first copy ever must be found in raid; weapons give their attachments back to the stash
  * (fails if they don't fit); bags/rigs must be empty.
@@ -310,9 +321,7 @@ export function shelfDeposit(P, id, count = 0) {
   const now = Date.now();
   const pool = shelfCandidates(P, id).filter((c) => !c.why);
   while (want > 0 && (r.n | 0) < SHELF_CUM[SHELF_MAX]) {
-    const first = (r.n | 0) === 0;
-    // first copy: must be found in raid; later copies: use bought ones first so found-in-raid items stay for task hand-ins
-    const c = first ? pool.find((x) => x.fir && x.units > 0) : pool.find((x) => !x.fir && x.units > 0) || pool.find((x) => x.units > 0);
+    const c = nextCopy(pool, (r.n | 0) === 0);
     if (!c) break;
     if (!takeOne(P, c)) return { ok: added > 0, added, lv: shelfLevelOf(r.n | 0), lvUp: shelfLevelOf(r.n | 0) > before, reason: 'アタッチメントを倉庫に戻す空きがない' };
     r.n = (r.n | 0) + 1; added++; want--;
@@ -325,12 +334,12 @@ export function shelfDeposit(P, id, count = 0) {
   if (!added) {
     if (!r.n) delete shelf[id];
     const any = pool.some((x) => x.units > 0);
-    return { ok: false, added: 0, lv, lvUp: false, reason: (r.n | 0) === 0 && any ? '1個目は出撃で持ち帰った物（未使用の持ち帰り品）が必要' : '倉庫にこのアイテムがない' };
+    return { ok: false, added: 0, lv, lvUp: false, reason: (r.n | 0) === 0 && any ? '1個目は出撃で持ち帰った物（未使用の持ち帰り品）が必要' : '倉庫にも持ち物にもこのアイテムがない' };
   }
   return { ok: true, added, lv, lvUp: lv > before, reason: '' };
 }
 
-/** Remove one unit of a candidate from the stash. Weapons hand their attachments back to the stash first. */
+/** Remove one unit of a candidate from where it lies. Weapons hand their attachments back to the stash first. */
 function takeOne(P, c) {
   const { it, grid } = c;
   if (it.mods && Object.values(it.mods).some(Boolean)) {
@@ -344,13 +353,13 @@ function takeOne(P, c) {
   return true;
 }
 
-/** 倉庫のこの1個を飾る（アイテムのコンテキストメニュー用）。can: 飾れない理由 or ''。 */
+/** 倉庫か持ち物のこの1個を飾る（アイテムのコンテキストメニュー用）。can: 飾れない理由 or ''。 */
 export function shelfItemCheck(P, it) {
   if (!it || !isDisplayable(it.id)) return 'このアイテムは飾れない';
   const st = shelfState(P, it.id);
   if (st.max) return '最大レベル';
   const c = shelfCandidates(P, it.id).find((x) => x.it === it);
-  if (!c) return '倉庫にない';
+  if (!c) return '倉庫にも持ち物にもない';
   if (c.why) return c.why;
   if (st.firNeeded && !it.fir) return '1個目は出撃で持ち帰った物が必要';
   return '';

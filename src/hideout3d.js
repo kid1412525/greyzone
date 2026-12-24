@@ -24,7 +24,7 @@ import { BOSSES } from './bosses.js';
 import { applyRoomSurfaces } from './surfaces.js';   // PBR concrete / floor (medium/high quality)
 import { playerLevel } from './progress.js';
 import { CollectionHall, HALL } from './collection3d.js';   // コレクションルーム (gallery hall behind the east wall)
-import { shelfState, shelfDeposit } from './collection.js';
+import { shelfState, shelfDeposit, shelfSource } from './collection.js';
 import { shelfListHTML, shelfNowCount, setShelfOnly, shelfOnly } from './ui/shelf-list.js';
 import { uiConfirm, toast } from './ui/inventory-ui.js';
 import { TRADERS } from './traders.js';
@@ -843,7 +843,8 @@ class Room {
   }
 
   /** Weapon model, centred, scaled to fit `fit` metres, barrel/blade toward local +x of the anchor. */
-  showWeapon(parent, item, x, y, z, fit, maxS = 2.4) {
+  /** rest: [[x0, x1], …] (parent space) → hold.userData.rest = [{ x, y }, …], the highest underside in each range: where a hook carries the gun. */
+  showWeapon(parent, item, x, y, z, fit, maxS = 2.4, rest = null) {
     if (!item || !ITEMS[item.id]) return null;
     let m;
     try { m = buildWeaponModel(item); } catch (e) { console.warn('[hideout3d] weapon model', item.id, e); return null; }
@@ -859,11 +860,12 @@ class Room {
     hold.rotation.y = -PI / 2;
     hold.position.set(x, y, z);
     parent.add(hold);
+    if (rest) hold.userData.rest = rest.map(([a, b]) => undersideOf(hold, parent, a, b));
     // fold single-material, opaque parts into the batched kit (one draw per material instead of ~30 per gun)
     if (this.K) {
       hold.updateWorldMatrix(true, true);
       const seen = new Set(), move = [];
-      hold.traverse((o) => { if (o.isMesh && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.normal) move.push(o); });
+      hold.traverseVisible((o) => { if (o.isMesh && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.normal) move.push(o); });
       for (const o of move) {
         let geo = o.geometry;
         if (seen.has(geo)) geo = geo.clone(); else seen.add(geo);
@@ -890,9 +892,13 @@ class Room {
     const slots = [[p.equip?.primary, 2.15, 1.3], [p.equip?.secondary, 1.6, 0.85], [p.melee ? meleeItem(p) : null, 1.08, 0.7]];
     const holder = this.local('rack', 0, 0, 0);
     for (const [it, y, fit] of slots) {
-      // hooks (always there, even when the slot is empty)
-      for (const dx of [-0.3, 0.3]) { K.box(M.alu, 0.025, 0.025, 0.12, dx * fit, y - 0.07, 0.12); K.box(M.alu, 0.025, 0.05, 0.025, dx * fit, y - 0.04, 0.17); }
-      if (it) this.showWeapon(holder, it, 0, y, 0.17, fit + (it === p.equip?.secondary && ITEMS[it.id]?.model === 'pistol' ? 0.1 : 0));
+      const w = fit + (it && it === p.equip?.secondary && ITEMS[it.id]?.model === 'pistol' ? 0.1 : 0), m = it && this.showWeapon(holder, it, 0, y, 0.17, w, 2.4, [[-0.43 * w, -0.2 * w], [0.2 * w, 0.43 * w]]);
+      // hooks (always there, even when the slot is empty): a padded arm right under the gun, a lip in front of it, a plate on the pegboard
+      for (const i of [0, 1]) {
+        const at = m?.userData.rest[i] || { x: (i ? 0.3 : -0.3) * fit, y: y - 0.05 }, hy = at.y - 0.0135;
+        K.box(M.steelD, 0.05, 0.075, 0.006, at.x, hy - 0.012, 0.078); K.box(M.steelD, 0.018, 0.018, 0.145, at.x, hy - 0.003, 0.148);
+        K.box(M.black, 0.024, 0.009, 0.10, at.x, hy + 0.009, 0.165); K.box(M.steelD, 0.018, 0.042, 0.010, at.x, hy + 0.009, 0.2255);
+      }
     }
     K.pop();
   }
@@ -1770,7 +1776,7 @@ class Room {
     if (!plan.n) { toast(plan.why || '飾れない', 'warn'); return; }
     this.busy = true;
     let ok = false;
-    try { ok = await uiConfirm(`倉庫から ${plan.n}個を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: `飾る（${plan.n}個使う）`, sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${plan.n >= st.toNext ? `Lv${st.lv + 1}` : `あと ${st.toNext - plan.n}個で Lv${st.lv + 1}`}` }); } finally { this.busy = false; }
+    try { ok = await uiConfirm(`${shelfSource(P, id, plan.n)}を使います。元に戻せません。`, { title: '展示する', titleEn: 'PUT ON DISPLAY', ok: `飾る（${plan.n}個使う）`, sub: `${st.d?.name || id}　${st.lv ? `Lv${st.lv}` : '未展示'} → ${plan.n >= st.toNext ? `Lv${st.lv + 1}` : `あと ${st.toNext - plan.n}個で Lv${st.lv + 1}`}` }); } finally { this.busy = false; }
     if (!ok || this.dead || !this.coll || (!fromList && this.panelId !== id)) return;
     const r = shelfDeposit(P, id);
     if (!r.ok) { toast(r.reason || '飾れなかった', 'warn'); this.renderPanel(); return; }
@@ -1852,6 +1858,32 @@ class Room {
 }
 
 // ------------------------------------------------------------ public API (hooks)
+const _rv = new THREE.Vector3(), _rm = new THREE.Matrix4();
+/** Highest underside of a model between x = a and b (space of `parent`): columns of 1 cm, the lowest vertex of each, the best run of three. */
+function undersideOf(obj, parent, a, b) {
+  const n = Math.max(3, Math.ceil((b - a) / 0.01)), low = new Float32Array(n).fill(1e3);
+  parent.updateWorldMatrix(true, false); obj.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(parent.matrixWorld).invert();
+  obj.traverseVisible((o) => {
+    const P = o.isMesh && o.geometry.attributes.position; if (!P) return;
+    _rm.multiplyMatrices(inv, o.matrixWorld); const I = o.geometry.index, N = I ? I.count : P.count;
+    const X = [0, 0, 0], Y = [0, 0, 0], w = (b - a) / n;
+    for (let k = 0; k + 2 < N; k += 3) {
+      for (let j = 0; j < 3; j++) { _rv.fromBufferAttribute(P, I ? I.getX(k + j) : k + j).applyMatrix4(_rm); X[j] = _rv.x; Y[j] = _rv.y; }
+      // each edge, cut at the borders of the columns it crosses
+      for (let j = 0; j < 3; j++) {
+        const q = (j + 1) % 3, l = X[j] <= X[q] ? j : q, h = l === j ? q : j, x0 = X[l], x1 = X[h], m = x1 - x0 > 1e-6 ? (Y[h] - Y[l]) / (x1 - x0) : 0;
+        for (let c = Math.max(0, Math.floor((x0 - a) / w)), e = Math.min(n - 1, Math.floor((x1 - a) / w)); c <= e; c++) {
+          const y = m ? Math.min(Y[l] + m * (Math.max(x0, a + c * w) - x0), Y[l] + m * (Math.min(x1, a + (c + 1) * w) - x0)) : Math.min(Y[l], Y[h]);
+          if (y < low[c]) low[c] = y;
+        }
+      }
+    }
+  });
+  let best = -1, by = -1e3;
+  for (let c = 1; c < n - 1; c++) { const y = Math.min(low[c - 1], low[c], low[c + 1]), far = Math.max(low[c - 1], low[c], low[c + 1]); if (far < 900 && y > by + 0.002) { by = y; best = c; } }
+  return best < 0 ? null : { x: a + (best + 0.5) / n * (b - a), y: by };
+}
+
 let room = null;
 const counters = { created: 0, disposed: 0 };
 

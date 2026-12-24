@@ -1,0 +1,1956 @@
+GREYZONE — sources of the recorded sounds (public/audio)
+
+All files in this folder are mixes made for this game from the recordings below (cut, equalised, layered, levelled) plus
+synthesized layers. Only CC0 / public domain and CC BY recordings were used. Nothing was taken from another game.
+How they were built: tools/audio/*.py
+
+================================================================================
+1. CC BY — the author must be named (also shown in the game: 設定 → サウンド →「音の素材の作者」)
+================================================================================
+Changes were made to all of them (cut, equalised, mixed with other sounds).
+Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432, CC BY 4.0).
+
+- Air Ventilation Large Lp mono 01
+    author: 2imitk
+    source: https://freesound.org/s/279043/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: lab
+- Opening and closing metal filing cabinet drawer.flac
+    author: CGEffex
+    source: https://freesound.org/s/94173/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: search_drawer
+- Shell_.30-06_Winchester_01.wav
+    author: CGEffex
+    source: https://freesound.org/s/158993/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_rifle_concrete, case_rifle_metal, case_rifle_soft, case_rifle_tile, case_rifle_wood
+- Shell_.30-06_Winchester_03.wav
+    author: CGEffex
+    source: https://freesound.org/s/158997/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_rifle_concrete, case_rifle_metal, case_rifle_soft, case_rifle_tile, case_rifle_wood
+- Shell_9mm_luger_02.wav
+    author: CGEffex
+    source: https://freesound.org/s/159003/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_brass_concrete, case_brass_metal, case_brass_soft, case_brass_tile, case_brass_wood
+- Shell_9mm_luger_03.wav
+    author: CGEffex
+    source: https://freesound.org/s/159008/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_brass_concrete, case_brass_metal, case_brass_soft, case_brass_tile, case_brass_wood
+- Shell_9mm_luger_04.wav
+    author: CGEffex
+    source: https://freesound.org/s/159005/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_brass_concrete, case_brass_metal, case_brass_soft, case_brass_tile, case_brass_wood
+- Shell_9mm_luger_06.wav
+    author: CGEffex
+    source: https://freesound.org/s/159002/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_brass_concrete, case_brass_metal, case_brass_soft, case_brass_tile, case_brass_wood
+- Shell_9mm_luger_07.wav
+    author: CGEffex
+    source: https://freesound.org/s/159004/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_brass_concrete, case_brass_metal, case_brass_soft, case_brass_tile, case_brass_wood, case_shell_concrete, case_shell_metal, case_shell_soft, case_shell_tile, case_shell_wood
+- Shell_9mm_luger_09.wav
+    author: CGEffex
+    source: https://freesound.org/s/159007/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: case_shell_concrete, case_shell_metal, case_shell_soft, case_shell_tile, case_shell_wood
+- Desk-Drawer-Metal-Close-01.wav
+    author: D W
+    source: https://freesound.org/s/151572/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: sell
+- Desk-Drawer-Metal-Open-02.wav
+    author: D W
+    source: https://freesound.org/s/151574/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: search_drawer
+- Footsteps-Step_Ladder-Metal-02.wav
+    author: D W
+    source: https://freesound.org/s/152792/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_metal_run
+- Footsteps-Step_Ladder-Metal-06-Up.wav
+    author: D W
+    source: https://freesound.org/s/152796/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_metal_run
+- Footsteps-Step_Ladder-Metal-07-Down.wav
+    author: D W
+    source: https://freesound.org/s/152795/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_metal_run
+- Footsteps_Water_Light_001.wav
+    author: duckduckpony
+    source: https://freesound.org/s/204014/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_walk
+- Footsteps_Water_Light_002.wav
+    author: duckduckpony
+    source: https://freesound.org/s/204013/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_walk
+- Footsteps_Water_Light_003_9624.wav
+    author: duckduckpony
+    source: https://freesound.org/s/204018/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_walk
+- Footsteps_Water_Light_004.wav
+    author: duckduckpony
+    source: https://freesound.org/s/204017/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_walk
+- Footsteps_Water_Light_005.wav
+    author: duckduckpony
+    source: https://freesound.org/s/204032/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_walk
+- carabiner dangle.wav
+    author: Huggy13ear
+    source: https://freesound.org/s/138961/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: pin
+- Footsteps, Puddles, A.wav
+    author: InspectorJ
+    source: https://freesound.org/s/328168/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_run
+- Bump against metal plate 01 170704_1197.wav
+    author: klankbeeld
+    source: https://freesound.org/s/396940/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: hit_metal, spot_metal
+- Deep thunder clap 01.wav
+    author: klankbeeld
+    source: https://freesound.org/s/321164/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: thunder_near
+- Footstep_Water_00.wav
+    author: LittleRobotSoundFactory
+    source: https://freesound.org/s/270423/
+    licence: CC-BY 3.0  http://creativecommons.org/licenses/by/3.0/
+    used in: step_water_walk
+
+================================================================================
+2. CC0 / public domain — no credit needed, listed with thanks
+================================================================================
+- The Free Firearm Sound Effects Library (gunshots, magazines, slides, bolts; 724 takes)
+    author: Still North Media: Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney
+    source: https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: guns1, guns2, tails, hands
+- VSCO 2: Community Edition (all instruments of the music)
+    author: Versilian Studios LLC. / Sam Gossner, Ivy Audio / Simon Dalzell
+    source: https://github.com/sgossner/VSCO-2-CE
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: mus_lobby, mus_explore, mus_combat, stings
+- Walking in the snow
+    author: 13F_Panska_Petruzelova_Anna
+    source: https://freesound.org/s/379207/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_snow_walk
+- Rock drop (edited).wav
+    author: 16coreyn
+    source: https://freesound.org/s/381156/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+- Rock drop.wav
+    author: 16coreyn
+    source: https://freesound.org/s/381155/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+- Body fall_01.wav
+    author: Adam_N
+    source: https://freesound.org/s/346695/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: item_drop, prone
+- Body fall_02.wav
+    author: Adam_N
+    source: https://freesound.org/s/346694/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: buy, death_self, item_drop, prone, vault
+- Body fall_03.wav
+    author: Adam_N
+    source: https://freesound.org/s/346693/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: death_self, item_drop, prone, vault
+- Body fall_04.wav
+    author: Adam_N
+    source: https://freesound.org/s/346692/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bandage, death_self, item_drop, vault
+- Clang metallic 1.wav
+    author: Adam_N
+    source: https://freesound.org/s/164562/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- Lock rattle 1.wav
+    author: Adam_N
+    source: https://freesound.org/s/164649/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_locked
+- Water_drop_1.wav
+    author: Adam_N
+    source: https://freesound.org/s/166317/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- Water_drop_2.wav
+    author: Adam_N
+    source: https://freesound.org/s/166316/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- Water_drop_3.wav
+    author: Adam_N
+    source: https://freesound.org/s/166315/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- Water_drop_4.wav
+    author: Adam_N
+    source: https://freesound.org/s/166318/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- Water_drop_7.wav
+    author: Adam_N
+    source: https://freesound.org/s/166319/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- Fan_Ventilation_Mono 4.wav
+    author: addiofbaddi
+    source: https://freesound.org/s/241701/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hideout
+- Breaking Glass #1.wav
+    author: Agaxly
+    source: https://freesound.org/s/233607/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l, glass_s
+- Breaking Glass #2.wav
+    author: Agaxly
+    source: https://freesound.org/s/233606/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l, glass_s
+- duct tape tear rip
+    author: AlaskaRobotics
+    source: https://freesound.org/s/245198/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bandage
+- Zipper, fast  Small zip then slows down.wav
+    author: Alexbuk
+    source: https://freesound.org/s/391779/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_med, zip
+- Zipper, Small bag zip  fast.wav
+    author: Alexbuk
+    source: https://freesound.org/s/392062/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_med, zip
+- ZIPPER.wav
+    author: AndreaM84
+    source: https://freesound.org/s/250586/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_med, zip
+- bullet shells - linearly 01.wav
+    author: Anthousai
+    source: https://freesound.org/s/337235/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: case_rifle_concrete, case_rifle_metal, case_rifle_soft, case_rifle_tile, case_rifle_wood
+- footsteps - gravel 01.wav
+    author: Anthousai
+    source: https://freesound.org/s/398778/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_gravel_walk
+- thunder - thunder roll 01.wav
+    author: Anthousai
+    source: https://freesound.org/s/399327/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: thunder_far
+- Male_Medium_Breathing_01
+    author: Artmasterrich
+    source: https://freesound.org/s/345464/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: breath
+- Loud air condition/ventilator
+    author: askeseverin
+    source: https://freesound.org/s/372548/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: lab, space_in, space_low
+- mud of jungle footsteps by paul.wav
+    author: aust_paul
+    source: https://freesound.org/s/30934/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_walk
+- 33 metal clang sounds from cast iron pans — cast iron clangs - Marker #1.wav
+    author: bart
+    source: https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- heavy breathing.wav
+    author: BehanSean
+    source: https://freesound.org/s/422342/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: breath
+- Gasp Male
+    author: bertiehs
+    source: https://freesound.org/s/271245/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_gasp
+- water drop 1.aif
+    author: beskhu
+    source: https://freesound.org/s/273870/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- water drop 2.aif
+    author: beskhu
+    source: https://freesound.org/s/273869/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- water drop 3.aif
+    author: beskhu
+    source: https://freesound.org/s/273868/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_drip
+- Raven 2.mp3
+    author: Bidone
+    source: https://freesound.org/s/67356/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_crow
+- Raven.mp3
+    author: Bidone
+    source: https://freesound.org/s/66763/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_crow
+- Key In Door.mp3
+    author: bmusic92
+    source: https://freesound.org/s/232918/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_unlock
+- Opening Garage.mp3
+    author: bokal
+    source: https://freesound.org/s/414820/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shutter
+- Frequency Static Sound Effects — static1.wav
+    author: bretbernhoft
+    source: https://opengameart.org/content/frequency-static-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: radio
+- Frequency Static Sound Effects — static13.wav
+    author: bretbernhoft
+    source: https://opengameart.org/content/frequency-static-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: radio
+- Frequency Static Sound Effects — static5.wav
+    author: bretbernhoft
+    source: https://opengameart.org/content/frequency-static-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: radio
+- glass-shattering_01.ogg
+    author: C_Rogers
+    source: https://freesound.org/s/203375/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l, glass_s, sp_breach
+- glass-shattering_02.ogg
+    author: C_Rogers
+    source: https://freesound.org/s/203374/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l, glass_s
+- Marina Ambient.wav
+    author: Chernoby
+    source: https://freesound.org/s/275617/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: harbor
+- Explosion and Rubble/Debris
+    author: CkSned
+    source: https://freesound.org/s/132929/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom, drop_land
+- Man gasp of breath
+    author: ckvoiceover
+    source: https://freesound.org/s/401333/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_gasp
+- Bullet Hit Metal
+    author: coolguy244e
+    source: https://freesound.org/s/267893/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac
+    author: corkob
+    source: https://freesound.org/s/392668/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: tunnel
+- Wood Crack 1
+    author: corkscr3w
+    source: https://freesound.org/s/183453/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- Wood Crack 5
+    author: corkscr3w
+    source: https://freesound.org/s/183450/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- Door Lock Sounds — DoorOpen.wav
+    author: Cough-E
+    source: https://opengameart.org/content/door-lock-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door
+- Door Lock Sounds — LockedDoorHandleJiggle.wav
+    author: Cough-E
+    source: https://opengameart.org/content/door-lock-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_locked
+- Door Lock Sounds — UnlockDoor.wav
+    author: Cough-E
+    source: https://opengameart.org/content/door-lock-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_unlock
+- Spray Bottle.mp3
+    author: daymonjlong
+    source: https://freesound.org/s/344664/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: nasal
+- Opening Old Garage Door
+    author: deleted_user_7146007
+    source: https://freesound.org/s/383828/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shutter, sp_shutter
+- Breathless Panting_1
+    author: Drkvixn91
+    source: https://freesound.org/s/317477/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: breath
+- Breathless Panting_2
+    author: Drkvixn91
+    source: https://freesound.org/s/317478/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: breath
+- Echoing Laughter
+    author: Drkvixn91
+    source: https://freesound.org/s/317479/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_gasp
+- Gasp.wav
+    author: Dvideoguy
+    source: https://freesound.org/s/207779/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_gasp
+- Creaking Metal - With Metallic Reverb
+    author: EagleStealthTeam
+    source: https://freesound.org/s/172407/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_metal
+- masking tape_pull and tear_short.wav
+    author: ekfink
+    source: https://freesound.org/s/235501/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bandage
+- Hand-crank Generator (slow)
+    author: epichero
+    source: https://freesound.org/s/155390/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gen_pull
+- Cottage Door Handles - Assorted Opening, Rattling and Closing
+    author: EpicWizard
+    source: https://freesound.org/s/345312/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door, door_locked, door_unlock, drop_pry
+- running in grass
+    author: ETM654
+    source: https://freesound.org/s/411148/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_grass_run
+- Velcro.wav
+    author: EverydaySounds
+    source: https://freesound.org/s/125063/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit
+- Keys opening door
+    author: FillSoko
+    source: https://freesound.org/s/257746/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_unlock
+- Explosion with Debris.wav
+    author: FxKid2
+    source: https://freesound.org/s/367622/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom, drop_land
+- SFX_Steps_Gravel_Run.wav
+    author: GiocoSound
+    source: https://freesound.org/s/401346/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_gravel_run
+- Breaking Glass Stereo
+    author: GN2013
+    source: https://freesound.org/s/199906/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l, glass_s, sp_breach
+- Fumbling around in toolbox
+    author: GreekIrish
+    source: https://freesound.org/s/265311/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- Male Grunt/Yelling sounds — 1yell10.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: call
+- Male Grunt/Yelling sounds — 1yell12.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shout
+- Male Grunt/Yelling sounds — 1yell14.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boss
+- Male Grunt/Yelling sounds — 1yell4.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: call, shout
+- Male Grunt/Yelling sounds — 2yell1.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boss
+- Male Grunt/Yelling sounds — 2yell10.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shout
+- Male Grunt/Yelling sounds — 2yell2.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: call
+- Male Grunt/Yelling sounds — 2yell7.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shout
+- Male Grunt/Yelling sounds — 3grunt1.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boss
+- Male Grunt/Yelling sounds — 3grunt5.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shout
+- Male Grunt/Yelling sounds — 3yell14.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boss, shout
+- Male Grunt/Yelling sounds — 3yell6.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shout
+- Male Grunt/Yelling sounds — yell1.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boss
+- Male Grunt/Yelling sounds — yell12.wav
+    author: HaelDB
+    source: https://opengameart.org/content/male-gruntyelling-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-11)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shout
+- footsteps in a water puddle
+    author: hintringer
+    source: https://freesound.org/s/249911/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_water_run
+- I7_dripping ceiling.mp3
+    author: Iamgiorgio
+    source: https://freesound.org/s/371830/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gallery, spot_drop
+- Ship groans in harbour.wav
+    author: jakobhandersen
+    source: https://freesound.org/s/73257/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hull
+- Foley Snow Footsteps .wav
+    author: jamesrodavidson
+    source: https://freesound.org/s/187381/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_snow_walk
+- Walking_Grass.wav
+    author: jorgepotter
+    source: https://freesound.org/s/335176/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_grass_walk
+- Chips Bag Sounds — digging1_0.wav
+    author: JumboSizedFish
+    source: https://opengameart.org/content/chips-bag-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit, search_med
+- Chips Bag Sounds — digging2_0.wav
+    author: JumboSizedFish
+    source: https://opengameart.org/content/chips-bag-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit, search_med
+- Chips Bag Sounds — grabbing1_0.wav
+    author: JumboSizedFish
+    source: https://opengameart.org/content/chips-bag-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit, search_med
+- Chips Bag Sounds — grabbing2_0.wav
+    author: JumboSizedFish
+    source: https://opengameart.org/content/chips-bag-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit, search_med
+- kenney_casinoaudio — cardFan1.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: buy
+- kenney_casinoaudio — cardOpenPackage2.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: buy
+- kenney_casinoaudio — cardPlace3.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: buy
+- kenney_casinoaudio — chipLay1.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sell
+- kenney_impactsounds — impactMetal_medium_000.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactMetal_medium_001.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactMetal_medium_002.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactMetal_medium_003.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactPlate_heavy_000.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_armor
+- kenney_impactsounds — impactPlate_heavy_001.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_armor
+- kenney_impactsounds — impactPlate_heavy_002.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_armor
+- kenney_impactsounds — impactPlate_heavy_003.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_armor
+- kenney_impactsounds — impactPlate_heavy_004.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_armor
+- kenney_impactsounds — impactPlate_light_000.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_helmet
+- kenney_impactsounds — impactPlate_light_001.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_helmet
+- kenney_impactsounds — impactPlate_light_002.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_helmet
+- kenney_impactsounds — impactPlate_light_003.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_helmet
+- kenney_impactsounds — impactPlate_medium_000.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactPlate_medium_001.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactPlate_medium_002.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- kenney_impactsounds — impactPlate_medium_003.ogg
+    author: Kenney (www.kenney.nl)
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_block
+- Footsteps_Gravel_1.wav
+    author: KieranKeegan
+    source: https://freesound.org/s/422743/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_gravel_walk
+- Footsteps_Gravel_3.wav
+    author: KieranKeegan
+    source: https://freesound.org/s/422747/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_gravel_run
+- Thunder Clap And Rumble
+    author: Kinoton
+    source: https://freesound.org/s/397952/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: thunder_near
+- Mask Breathing Sound 
+    author: Kodack
+    source: https://freesound.org/s/256519/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_breath, space_out
+- door metal big heavy close kinda slam thud echo offmic.wav
+    author: kyles
+    source: https://freesound.org/s/406197/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door, drop_land, sp_lockdoor, sp_slam, spot_door
+- metal clips and climbing gear handling ext rattling strap dummy victim to gurney for air lift rescue.flac
+    author: kyles
+    source: https://freesound.org/s/405043/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ads, balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, bolt_cycle, charge_pull_battle, charge_pull_bolt, charge_pull_lmg, charge_pull_pistol, charge_pull_pump, charge_pull_revolver, charge_pull_rifle, charge_pull_smg, death_self, gear, item_drop, item_pick, jump, mag_in_battle, mag_in_bolt, mag_in_lmg, mag_in_pistol, mag_in_pump, mag_in_revolver, mag_in_rifle, mag_in_smg,
+- Drawer_Metallic_Open_Close.wav
+    author: LamaMakesMusic
+    source: https://freesound.org/s/403542/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_drawer
+- Wood_Bones_Break_Quick_Dry - 01.wav
+    author: LamaMakesMusic
+    source: https://freesound.org/s/403645/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- Wood_Bones_Break_Quick_Dry - 02.wav
+    author: LamaMakesMusic
+    source: https://freesound.org/s/403644/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- Wood_Bones_Break_Quick_Dry - 03.wav
+    author: LamaMakesMusic
+    source: https://freesound.org/s/403643/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- Wood_Bones_Break_Quick_Dry - 04.wav
+    author: LamaMakesMusic
+    source: https://freesound.org/s/403642/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- bb - Pill Bottles (Jun 2021) — Allergies - Shake 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: pills
+- bb - Pill Bottles (Jun 2021) — Glucosamine - Roll 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: pills
+- bb - Pill Bottles (Jun 2021) — Prescription - Roll 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: pills
+- bb - Pill Bottles (Jun 2021) — Vitamin B - Roll 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: pills
+- bb - Smol Mechanisms (May 2021) — Jagged Scissors 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard
+- bb - Smol Mechanisms (May 2021) — Jagged Scissors 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_open, balisong_swing, blade_hard
+- bb - Smol Mechanisms (May 2021) — Jagged Scissors 3.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard
+- bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard
+- bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_flip, balisong_hit, balisong_open, blade_metal
+- bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 3.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard, blade_metal
+- bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 4.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_open
+- bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 5.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_flip, balisong_open
+- bb - Toolbox Rummaging (Sept 2021) — Big Metal Brush 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- bb - Toolbox Rummaging (Sept 2021) — Big Metal Brush 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- bb - Toolbox Rummaging (Sept 2021) — Big Metal Brush 3.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- bb - Toolbox Rummaging (Sept 2021) — Big Thump.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- bb - Toolbox Rummaging (Sept 2021) — Click 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- bb - Toolbox Rummaging (Sept 2021) — Click 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_metal
+- bb - Toolbox Rummaging (Sept 2021) — Metal Hinge 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door
+- bb - Toolbox Rummaging (Sept 2021) — Metal Hinge 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door
+- Micro Pack - Kitchen Knives — Small Knife - Scrape 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, blade_hard, blade_metal, stab, surgical
+- Micro Pack - Kitchen Knives — Small Knife - Scrape 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, blade_hard, blade_metal, stab, surgical
+- Micro Pack - Kitchen Knives — Small Knife - Scrape 3.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, blade_hard, blade_metal, stab
+- Micro Pack - Kitchen Knives — Small Knife - Scrape 4.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, blade_hard, blade_metal, stab
+- Micro Pack - Kitchen Knives — Small Knife - Scrape 5.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, blade_hard, blade_metal, stab
+- Micro Pack - Organic Wooshes — Swish 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: swing
+- Micro Pack - Organic Wooshes — Swish 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_swing, swing
+- Micro Pack - Organic Wooshes — Swish 3.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: swing
+- Micro Pack - Organic Wooshes — Swish 4.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_swing, swing
+- Micro Pack - Organic Wooshes — Swish 5.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: swing
+- Micro Pack - Organic Wooshes — Swish 6.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_swing, swing
+- Micro Pack - Organic Wooshes — Twirl 1.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: throw
+- Micro Pack - Organic Wooshes — Twirl 2.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: throw
+- Micro Pack - Organic Wooshes — Twirl 3.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: throw
+- Micro Pack - Organic Wooshes — Twirl 4.wav
+    author: Lavender / BB CC0 packs
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: throw
+- Anvil - Lokomo 125 kg - Hammer on 16mm steel 1 times short
+    author: ldezem
+    source: https://freesound.org/s/386109/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_unlock
+- Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time
+    author: ldezem
+    source: https://freesound.org/s/386111/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal, land_metal, step_metal_run, step_metal_walk
+- Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short
+    author: ldezem
+    source: https://freesound.org/s/386113/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal, land_metal, step_metal_run, step_metal_walk
+- Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short v2
+    author: ldezem
+    source: https://freesound.org/s/386114/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal, land_metal, step_metal_run, step_metal_walk
+- Hose - Coupler remove
+    author: ldezem
+    source: https://freesound.org/s/386182/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_o2fill
+- Spring Loaded Metal Door Creak Open Close 02
+    author: leonelmail
+    source: https://freesound.org/s/429130/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door
+- Window breaking.MP3
+    author: m1a2t3z4
+    source: https://freesound.org/s/112213/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l
+- Heavy rain
+    author: macdaddyno1
+    source: https://freesound.org/s/320063/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rain_out
+- Heavy rain close up
+    author: macdaddyno1
+    source: https://freesound.org/s/382582/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rain_out
+- Walking on Snow 
+    author: mamos2
+    source: https://freesound.org/s/262699/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_snow_run
+- Bundeswehr Bag, Light, Heavy Movement, PROCESSED, 24bit96kHz_003.wav
+    author: Michael Klier
+    source: https://freesound.org/s/264653/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_bag, search_body
+- Factory_Crane_Bang.wav
+    author: mickyman5000
+    source: https://freesound.org/s/340632/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_metal
+- breaking_small_window.wav
+    author: MikaF
+    source: https://freesound.org/s/163364/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_s
+- Creak trickling into tiny forest cave (loopable)
+    author: Mjeno
+    source: https://freesound.org/s/405137/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gallery
+- Pocket Knife Opening
+    author: mmasonghi
+    source: https://freesound.org/s/321811/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_close, balisong_flip, balisong_open, blade_metal
+- January rain on a roof.aif
+    author: mmorgaine
+    source: https://freesound.org/s/333509/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rain_in
+- WoodType_1_Footstep_LeatherBoot.wav
+    author: monte32
+    source: https://freesound.org/s/405112/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_wood_walk
+- VSH-24-knuckle-thump-metal pipe-long.wav
+    author: newagesoup
+    source: https://freesound.org/s/369094/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_pipe
+- VSH-42-knuckle-thump-metal pipe-med.wav
+    author: newagesoup
+    source: https://freesound.org/s/369086/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_pipe
+- jacket zipping and rustling
+    author: Ownederd
+    source: https://freesound.org/s/208689/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bandage, cloth, search_cloth, surgical
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-01.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-03.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: death_self
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-04.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-07.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: death_self, hurt
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-10.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-11.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: death_self
+- 15 vocal male strain/hurt/pain/jump sounds — slightscream-13.flac
+    author: qubodup
+    source: https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 35 wooden cracks/hits/destructions — crack01.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/35-wooden-crackshitsdestructions (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 35 wooden cracks/hits/destructions — crack06.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/35-wooden-crackshitsdestructions (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 35 wooden cracks/hits/destructions — impactwood01.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/35-wooden-crackshitsdestructions (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 35 wooden cracks/hits/destructions — impactwood06.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/35-wooden-crackshitsdestructions (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 35 wooden cracks/hits/destructions — impactwood11.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/35-wooden-crackshitsdestructions (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 35 wooden cracks/hits/destructions — impactwood16.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/35-wooden-crackshitsdestructions (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 37 hits/punches — hit01.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 37 hits/punches — hit03.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 37 hits/punches — hit05.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 37 hits/punches — hit06.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 37 hits/punches — hit10.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 37 hits/punches — hit11.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 37 hits/punches — hit12.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 37 hits/punches — hit16.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 37 hits/punches — hit17.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 37 hits/punches — hit19.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 37 hits/punches — hit21.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 37 hits/punches — hit24.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 37 hits/punches — hit26.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh, hurt
+- 37 hits/punches — hit31.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 37 hits/punches — hit33.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hurt
+- 40 wet towel club/pound/hit/attack sounds — wet_towel_on_body-01.flac
+    author: qubodup
+    source: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 40 wet towel club/pound/hit/attack sounds — wet_towel_on_body-07.flac
+    author: qubodup
+    source: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 40 wet towel club/pound/hit/attack sounds — wet_towel_on_body-13.flac
+    author: qubodup
+    source: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 40 wet towel club/pound/hit/attack sounds — wet_towel_on_body-19.flac
+    author: qubodup
+    source: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 40 wet towel club/pound/hit/attack sounds — wet_towel_on_body-25.flac
+    author: qubodup
+    source: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 40 wet towel club/pound/hit/attack sounds — wet_towel_on_body-31.flac
+    author: qubodup
+    source: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_flesh
+- 8 wet squish, slurp impacts — impactsplat01.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 8 wet squish, slurp impacts — impactsplat02.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 8 wet squish, slurp impacts — impactsplat03.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 8 wet squish, slurp impacts — impactsplat04.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- 8 wet squish, slurp impacts — impactsplat05.mp3.flac
+    author: qubodup
+    source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: balisong_hit, stab
+- Door open, door close — door-01.flac
+    author: qubodup
+    source: https://opengameart.org/content/door-open-door-close (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door
+- Solo Seagull Sound Effects — Seaguall Hit 1.wav
+    author: Rango Mango
+    source: https://opengameart.org/content/solo-seagull-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gull
+- Solo Seagull Sound Effects — Seagull Ambient 3.wav
+    author: Rango Mango
+    source: https://opengameart.org/content/solo-seagull-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gull
+- Solo Seagull Sound Effects — Seagull Ambient 6.wav
+    author: Rango Mango
+    source: https://opengameart.org/content/solo-seagull-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gull
+- Solo Seagull Sound Effects — Seagull Big Ambient.wav
+    author: Rango Mango
+    source: https://opengameart.org/content/solo-seagull-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gull
+- Solo Seagull Sound Effects — Seagull Death 1.wav
+    author: Rango Mango
+    source: https://opengameart.org/content/solo-seagull-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gull
+- Solo Seagull Sound Effects — Seagull Death 4.wav
+    author: Rango Mango
+    source: https://opengameart.org/content/solo-seagull-sound-effects (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-10)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gull
+- velcro.wav
+    author: Reitanna
+    source: https://freesound.org/s/252263/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit
+- 100-CC0-SFX — tools_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: surgical
+- 100-CC0-SFX — tools_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: surgical
+- 100-CC0-wood-metal-SFX — lock_open_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_unlock, safe, sp_power
+- 100-CC0-wood-metal-SFX — metal_close_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: safe, sp_power
+- 100-CC0-wood-metal-SFX — metal_hit_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- 100-CC0-wood-metal-SFX — metal_hit_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_power, spot_rig
+- 100-CC0-wood-metal-SFX — metal_hit_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_rig
+- 100-CC0-wood-metal-SFX — metal_sheet_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_sheet
+- 100-CC0-wood-metal-SFX — metal_sheet_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_shutter, spot_sheet, spot_vent
+- 100-CC0-wood-metal-SFX — metal_sheet_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_shutter, spot_sheet, spot_vent
+- 100-CC0-wood-metal-SFX — metal_sheet_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_sheet
+- 100-CC0-wood-metal-SFX — metal_sheet_05.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_vent
+- 100-CC0-wood-metal-SFX — metal_slam_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: power, sp_shutter
+- 100-CC0-wood-metal-SFX — wood_close_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_close_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_falling_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_falling_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_falling_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_falling_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_falling_05.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_falling_06.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 100-CC0-wood-metal-SFX — wood_hit_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 100-CC0-wood-metal-SFX — wood_hit_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 100-CC0-wood-metal-SFX — wood_hit_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_wood
+- 100-CC0-wood-metal-SFX — wood_hit_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: stick
+- 100-CC0-wood-metal-SFX — wood_hit_05.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: stick
+- 100-CC0-wood-metal-SFX — wood_hit_06.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: stick
+- 25-CC0-mud-sfx — mud_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_05.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_06.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_07.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_08.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_09.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_10.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_11.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_12.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_13.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_14.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_15.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_16.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_17.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_18.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_19.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_20.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_21.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_22.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_23.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_24.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 25-CC0-mud-sfx — mud_25.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_mud_run
+- 40-cc0-water-splash-slime-sfx — slime_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gel
+- 40-cc0-water-splash-slime-sfx — slime_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gel
+- 40-cc0-water-splash-slime-sfx — splash_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_water
+- 40-cc0-water-splash-slime-sfx — splash_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_water
+- 40-cc0-water-splash-slime-sfx — splash_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_water
+- 40-cc0-water-splash-slime-sfx — splash_05.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_water
+- 75-cc0-breaking-falling-hit-sfx — bfh1_metal_falling_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bounce
+- 75-cc0-breaking-falling-hit-sfx — bfh1_metal_falling_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bounce
+- 75-cc0-breaking-falling-hit-sfx — bfh1_metal_falling_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bounce
+- 75-cc0-breaking-falling-hit-sfx — bfh1_metal_falling_04.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bounce
+- 75-cc0-breaking-falling-hit-sfx — bfh1_metal_falling_05.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bounce
+- 75-cc0-breaking-falling-hit-sfx — bfh1_metal_hit_03.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- 75-cc0-breaking-falling-hit-sfx — bfh1_rock_breaking_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+- 75-cc0-breaking-falling-hit-sfx — bfh1_rock_hit_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+- 75-cc0-breaking-falling-hit-sfx — bfh1_wood_falling_01.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- 75-cc0-breaking-falling-hit-sfx — bfh1_wood_falling_02.ogg
+    author: rubberduck
+    source: https://github.com/Robj1925/free-sfx-library
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_crate
+- cave 02
+    author: rucisko
+    source: https://freesound.org/s/343741/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: tunnel
+- Metal Object Soft Hits.aif
+    author: RutgerMuller
+    source: https://freesound.org/s/104364/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_vent
+- Bang with big echo
+    author: SamsterBirdies
+    source: https://freesound.org/s/345042/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_deep
+- IMPACT_GLASS_BIG_WINDOW_PANE_SMASH_HAMMER_LOUD_NTG3_H4N_20120513.wav
+    author: samueljustice00
+    source: https://freesound.org/s/155620/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass_l
+- Hercules C130.WAV
+    author: Sandermotions
+    source: https://freesound.org/s/330816/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: drop_plane
+- Pneumatic door close 1.WAV
+    author: Sandermotions
+    source: https://freesound.org/s/275443/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
+- Opening the lock with keys
+    author: seenms
+    source: https://freesound.org/s/422262/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_unlock
+- Grass Running.aif
+    author: Shadowedhunter
+    source: https://freesound.org/s/155920/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_grass_run, step_grass_walk
+- lino_17c_boots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/272556/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_tile_run
+- lino_18c_trekkingboots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/272557/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_tile_run, step_tile_walk
+- paving_17c_boots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/273116/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_concrete_run, step_concrete_walk, step_metal_run, step_wet_run, step_wet_walk
+- paving_18c_trekkingboots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/273117/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_concrete_run, step_concrete_walk, step_metal_walk, step_wet_run, step_wet_walk
+- soil_17c_boots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/278930/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bounce_soft, hit_dirt, step_dirt_run, step_dirt_walk
+- soil_18c_trekkingboots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/278931/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_dirt, step_dirt_run, step_dirt_walk
+- wood_17c_boots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/273399/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_wood_run
+- wood_18c_trekkingboots_run.wav
+    author: sturmankin
+    source: https://freesound.org/s/273409/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: step_wood_run, step_wood_walk
+- BIRDMisc_Raven scolding_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BIRDS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_crow
+- BLLTImpt_Shooting gallery; hitting metal targets_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BULLETS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- BLLTRico_Machine gun ricochets_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BULLETS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ricochet
+- BLLTRico_Rifle ricochets_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BULLETS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ricochet
+- BOATMisc-CREAKS_Boat creaking; moving against dock_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BOATS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hull
+- BOATMisc-CREAKS_Boat creaking_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BOATS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hull
+- BOATMisc-CREAKS_Creak and roll of old sailing boat; closer;_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BOATS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hull
+- BOATSub_Submarine control room_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_BOATS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hull, space_in, space_low
+- DOORMetl_Elevator doors or large metal cabinet; latches_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_DOORS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door, door_locked, door_unlock, drop_land, safe, search_case
+- DOORPrisn_Shaking prison cell door; or other metal_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_DOORS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door_locked
+- ELECArc_Electrical arcing and sparking_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_ELECTRICITY
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: power, sp_power
+- EXPLReal_Explosion; good_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom
+- EXPLReal_Grenade explodes_CHS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom
+- EXPLReal_Hand grenade; 3 explosions_CHS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: flash, sp_breach
+- EXPLReal_Heavy explosion with reverberation_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom_far
+- EXPLReal_Heavy sharp explosion with reverb_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom, flash, sp_breach
+- EXPLReal_Land explosion_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom
+- EXPLReal_Medium distant explosions; cluster_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom_far
+- EXPLReal_Single heavy explosions 1_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_EXPLOSIONS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: boom_far
+- GLASBrk_Small & medium glass breaking; many takes_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_GLASS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: glass, glass_l, glass_s
+- HORNAir_Fog horn with echo_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_HORNS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ship_horn
+- HORNAir_Two tone fog horn_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_HORNS
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ship_horn
+- MACHHvac_Loud exhaust fan in large interior space_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_MACHINES
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: lab, tunnel
+- METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_METAL
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door, drop_pry, sp_lockdoor, spot_deep, spot_metal
+- METLMvmt_Metallic crank noise; distant & reverberant;_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_METAL
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_deep, spot_metal
+- RAINInt_Rain on a flat roof_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_RAIN
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rain_in
+- THUN_Rolling thunder rumble_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WEATHER
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: thunder_far
+- THUN_Thunder; long distant rolling sound_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WEATHER
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: thunder_far
+- THUN_Thunderclap; strong but dull; could be explo_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WEATHER
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: thunder_near
+- WATRFlow_Slow river; small water movement_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WATER
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: harbor, hull
+- WATRStm_Steam or air hissing_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WATER
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: drop_flare, smoke, sp_breach, sp_fill, sp_jet, sp_o2fill, sp_vent
+- WATRSurf_Close up surf_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WATER
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: harbor, wave
+- WIND_Cold Arctic wind_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blizzard_in, blizzard_out, snow
+- WIND_Gusty desert wind_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_gust, street, valley
+- WIND_Phoenix wind_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: street
+- WIND_Steady wind_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: shell
+- WIND_Whistling wind; good rumble_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blizzard_out, harbor, hull, shell, yard
+- WINDDsgn_Blizzard wind cold; canvas wind machine_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blizzard_out, snow
+- WINDDsgn_Light wind with metal squeaks; sign or porch_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: valley, yard
+- WINDTonl_Eerie wind; strong whistling; very tonal_CS_USC.wav
+    author: Sunset Editorial / USC Cinema sound effects library (uploaded by Craig Smith)
+    source: https://archive.org/details/SSE_Library_WIND
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: blizzard_in, spot_gust, street
+- Lockpicking Sound — lockpicking.wav
+    author: Tegurd
+    source: https://opengameart.org/content/lockpicking-sound (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-4)
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: lockpick
+- clothes into rucksack and zip up 001.WAV
+    author: uwesoundboiz
+    source: https://freesound.org/s/60380/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: medkit, search_bag, search_cloth
+- metal-hammer-hit-01.wav
+    author: Vehicle
+    source: https://freesound.org/s/319529/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_metal
+- Searching Folders in Metal Drawer.wav
+    author: VeronicaStratton
+    source: https://freesound.org/s/388497/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: search_drawer
+- Footsteps in snow.wav
+    author: XiiiSamples
+    source: https://freesound.org/s/382275/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: hit_snow, step_snow_run
+- Generator.wav
+    author: Yin_Yang_Jake007
+    source: https://freesound.org/s/406110/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gen_run, hideout
+- Metal Shed Door Close 1
+    author: Yoyodaman234
+    source: https://freesound.org/s/334683/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: door
+- Tilt Train Door Close 2A
+    author: Yoyodaman234
+    source: https://freesound.org/s/349138/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
+- Tilt Train Door Close 2B
+    author: Yoyodaman234
+    source: https://freesound.org/s/349137/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
+- Tilt Train Door Open 3A
+    author: Yoyodaman234
+    source: https://freesound.org/s/349139/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
+- Waterfall - Reflected from Cave Wall
+    author: Yoyodaman234
+    source: https://freesound.org/s/348826/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: gallery, spot_pour, tunnel, valley

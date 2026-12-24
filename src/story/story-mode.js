@@ -31,6 +31,7 @@ export function buildStoryProfile(kit) {
   for (const slot of ['primary', 'secondary']) {
     if (!kit[slot] || !ITEMS[kit[slot]]) continue;
     const w = newItem(kit[slot], { loaded: ITEMS[kit[slot]].mag || 0 });
+    if (slot === 'primary') for (const [s, id] of Object.entries(kit.mods || {})) if (ITEMS[id]) (w.mods ||= {})[s] = newItem(id);
     p.equip[slot] = w;
   }
   const put = (it) => { if (!it) return; if (!(p.equip.rig?.grid?.autoAdd(it) || p.equip.backpack?.grid?.autoAdd(it) || p.pockets.autoAdd(it))) p.pockets.autoAdd(it); };
@@ -391,7 +392,7 @@ export class StoryMode {
     this._abandonText = null;
     g.grade.uniforms.uDark.value = 0;
     g.weather?.end();
-    g.audio.setAmbience('hideout'); g.audio.setMusic(0); g.audio.setMuffle(0); g.audio.setHeartbeat(0);
+    g.audio.setWorld(null); g.audio.setAmbience('hideout'); g.audio.setMusic(0); g.audio.setMuffle(0); g.audio.setHeartbeat(0);
     g.slowMo = 1; if (g.killcam) g.killcam.on = false;
     g.extracts = []; g.extracting = null;
     for (const pr of R.props.values()) { g.scene.remove(pr.group); pr.group.traverse((o) => { o.geometry?.dispose?.(); }); }

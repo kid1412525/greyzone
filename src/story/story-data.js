@@ -21,14 +21,14 @@ export const CHARACTERS = {
 
 /**
  * 支給装備 (章ごと / ミッションごと)。通常の倉庫は使わない。
- * primary/secondary: 武器 id。armor/helmet/rig/backpack: 防具 id。bag: [[id, count], ...] リグ・バッグへ入れる物。
+ * primary/secondary: 武器 id。mods: 主武器の付け替え部品 { 枠: id }。armor/helmet/rig/backpack: 防具 id。bag: [[id, count], ...] リグ・バッグへ入れる物。
  */
 const KIT = {
   scout: { primary: 'w_vk5', secondary: 'w_px9', armor: 'ar_soft', helmet: 'hm_bump', rig: 'rig_chest', backpack: 'bp_sling',
     bag: [['m_band', 3], ['m_pain', 1], ['m_kit', 1]], mags: 4 },
-  rifle: { primary: 'w_kr556', secondary: 'w_px9', armor: 'ar_plate', helmet: 'hm_ball', rig: 'rig_chest', backpack: 'bp_tac',
+  rifle: { primary: 'w_kr556', mods: { sight: 'md_reddot' }, secondary: 'w_px9', armor: 'ar_plate', helmet: 'hm_ball', rig: 'rig_chest', backpack: 'bp_tac',
     bag: [['m_band', 3], ['m_pain', 1], ['m_kit', 1], ['t_smoke', 1], ['t_frag', 2]], mags: 5 },
-  heavy: { primary: 'w_mr762', secondary: 'w_px9', armor: 'ar_plate', helmet: 'hm_ball', rig: 'rig_chest', backpack: 'bp_tac',
+  heavy: { primary: 'w_mr762', mods: { sight: 'md_4x' }, secondary: 'w_px9', armor: 'ar_plate', helmet: 'hm_ball', rig: 'rig_chest', backpack: 'bp_tac',
     bag: [['m_band', 4], ['m_pain', 2], ['m_kit', 2], ['t_smoke', 2], ['t_frag', 3]], mags: 9 },
 };
 

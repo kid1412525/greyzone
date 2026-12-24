@@ -630,7 +630,7 @@ body.gz-radial-on #gz-toasts { opacity: .12; }   /* ammo / med wheel: the lower 
 .gz-gs-btn { background: rgba(255,255,255,.04); border: 1px solid var(--gz-line-2); color: var(--gz-text); padding: 8px 16px; font: inherit; font-size: 12px; cursor: pointer; }
 .gz-gs-btn:hover { border-color: var(--gz-amber); color: var(--gz-amber-2); }
 .gz-gs-body { flex: 1; display: flex; min-height: 0; }
-.gz-gs-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; }
+.gz-gs-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; background: radial-gradient(58% 46% at 50% 50%, rgba(150, 178, 186, .26), rgba(110, 138, 146, .10) 55%, transparent 78%); }
 .gz-gs-stage:active { cursor: grabbing; }
 .gz-gs-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(150,190,200,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(150,190,200,.05) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; }
 .gz-gs-canvas { position: absolute; inset: 0; }
@@ -649,6 +649,7 @@ body.gz-radial-on #gz-toasts { opacity: .12; }   /* ammo / med wheel: the lower 
 .gz-gs-card-l em { margin-left: 4px; font-size: 8px; }
 .gz-gs-card-ico { height: 40px; display: flex; align-items: center; justify-content: center; color: #b9bec2; margin: 3px 0; }
 .gz-gs-card-ico svg { max-width: 92px; max-height: 38px; }
+.gz-gs-card-ico img.gz-thumb { width: 100%; height: 46px; margin: -3px 0; }
 .gz-gs-empty { font-size: 22px; color: var(--gz-faint); }
 .gz-gs-card-n { font-size: 11px; font-family: var(--gz-mono); color: var(--gz-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gz-gs-card:not(.gz-on) .gz-gs-card-n { color: var(--gz-faint); }
@@ -677,6 +678,8 @@ body.gz-radial-on #gz-toasts { opacity: .12; }   /* ammo / med wheel: the lower 
 .gz-gs-opt.off { opacity: .45; cursor: default; }
 .gz-gs-opt-ico { width: 46px; height: 26px; display: flex; align-items: center; justify-content: center; color: #b9bec2; flex: none; }
 .gz-gs-opt-ico svg { max-width: 44px; max-height: 24px; }
+.gz-gs-opt-ico:has(img.gz-thumb) { width: 64px; height: 36px; }
+.gz-gs-opt-ico img.gz-thumb { width: 100%; height: 100%; }
 .gz-gs-opt-n { flex: 1; display: flex; flex-direction: column; }
 .gz-gs-opt-n em { margin: 0; font-size: 9px; letter-spacing: .1em; }
 .gz-gs-opt b { font-family: var(--gz-mono); font-size: 11px; color: var(--gz-dim); }
@@ -2054,6 +2057,20 @@ body.h3d-view .h3d-labels, .h3d-labels.h3d-labels-hover { display: block; }
 .gz-gs-mini .gz-gs-stat-h { padding: 3px 0; font-size: 11px; } .gz-gs-mini .gz-gs-stat-h b { font-size: 12px; }
 .gz-tt-s5 { display: inline-block; width: 54px; height: 5px; margin-right: 6px; vertical-align: middle; background: rgba(255,255,255,.08); position: relative; }
 .gz-tt-s5 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gz-amber); }
+/* past 100 (至宝の専用パーツ): a second, glowing layer that starts again at the left; the number burns in the same colour */
+.gz-gs-bar i.over, .gz-qm-bar > i.over, .gz-tt-s5 i.over { background: linear-gradient(90deg, #ff5a2e, #ffd98a); box-shadow: 0 0 7px rgba(255,120,60,.75); }
+.gz-gs-bar i.gain.top, .gz-qm-bar > i.up.top { background: #d8ff9e; box-shadow: 0 0 8px rgba(170,255,120,.8); }
+u.gz-over { text-decoration: none; color: #ffb26b; text-shadow: 0 0 9px rgba(255,110,50,.6); }
+.gz-set { margin: 7px 0 5px; padding: 6px 8px; border: 1px solid rgba(255,140,80,.25); border-left: 2px solid rgba(255,140,80,.55); background: rgba(60,26,14,.28); font-size: 11px; }
+.gz-set-h { display: flex; align-items: center; gap: 8px; }
+.gz-set-h b { color: #f0b58c; font-weight: 700; } .gz-set-h em { margin-left: auto; font-style: normal; color: #c79b7a; font-family: var(--gz-mono); }
+.gz-set-h span { display: inline-flex; gap: 3px; }
+.gz-set-h span i { width: 9px; height: 5px; background: rgba(255,255,255,.12); }
+.gz-set-h span i.on { background: #ff8a4a; box-shadow: 0 0 5px rgba(255,120,60,.7); } .gz-set-h span i.gain { background: #b6f07e; } .gz-set-h span i.loss { background: #d0603e; }
+.gz-set-s { margin-top: 3px; color: #8f8778; line-height: 1.45; } .gz-set-s b { display: inline-block; width: 30px; color: #a3957f; }
+.gz-set-s.on { color: #ffe3c2; } .gz-set-s.on b { color: #ffb26b; }
+.gz-set.tip .gz-set-s { color: #d6c4ae; }
+.gz-qm-stats > .gz-set { grid-column: 1 / -1; margin: 2px 0 0; }
 small.gz-up { color: #8fe08f; } small.gz-dn { color: #ff8a7a; }
 .gz-mfx-ref { font-size: 10px; color: var(--gz-faint); margin-top: 2px; }
 
@@ -2294,3 +2311,18 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .h-braid-t-normal { color: #aaa; } .h-braid-t-kimitsu { color: #c49bf0; } .h-braid-t-gokuhi { color: #f06a52; }
 /* armor / helmet level badge (level-based armor: Lv = rarity tier + 1) */
 .gz-iarm-lv { color: var(--rar, #cfd6c8); border-color: var(--rar, rgba(255,255,255,.25)); }
+
+/* 設定 → サウンド: authors of the CC BY recordings (src/audio-credits.js) */
+.gz-acr { margin-top: 10px; padding: 8px 12px; border: 1px solid var(--gz-line-2); font-size: 12px; color: var(--gz-dim); }
+.gz-acr > summary { cursor: pointer; color: #e8e4d0; } .gz-acr > summary em { margin-left: 8px; font-style: normal; font-size: 9px; letter-spacing: .2em; color: var(--gz-faint); }
+.gz-acr ul { margin: 6px 0 0; padding: 0 0 0 16px; max-height: 220px; overflow: auto; line-height: 1.7; } .gz-acr a { color: var(--gz-amber); }
+
+/* 鍵ポーチ: a tab per map, one section of the grid at a time behind a window */
+.gz-ktabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.gz-ktabs button { padding: 4px 8px; font: inherit; font-size: 11.5px; line-height: 1.3; color: var(--gz-dim); background: rgba(0, 0, 0, .3); border: 1px solid var(--gz-line-2); cursor: pointer; white-space: nowrap; }
+.gz-ktabs button:hover { color: var(--gz-text); border-color: rgba(217, 164, 65, .55); }
+.gz-ktabs button.on { color: var(--gz-amber-2); background: rgba(217, 164, 65, .14); border-color: rgba(217, 164, 65, .7); }
+.gz-ktabs b { margin-left: 5px; font-family: var(--gz-mono); font-size: 10.5px; }
+.gz-ktabs b:empty { display: none; }
+.gz-kwin { overflow: hidden; width: calc(6 * var(--cell) + 2px); max-width: 100%; height: calc(var(--kh) * var(--cell) + 2px); }
+.gz-kwin > .gz-grid { margin-top: calc(var(--ky) * var(--cell) * -1); }

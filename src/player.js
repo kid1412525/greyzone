@@ -1,3 +1,4 @@
+import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
 import { rayBot } from './bot-hit.js';
 import { gymRelief } from './base.js';   // トレーニング室
@@ -12,13 +13,14 @@ import { wstats } from './mods.js';
 import { inWater } from './terrain.js';
 import { clamp, damp, lerp, rand } from './utils.js';
 import { resolveHit, rayHumanoid } from './combat.js';
+import { motionSet } from './melee-motion.js';
 import { updateInspect } from './inspect.js';
-import { meleeImpactFX, meleeFxKey } from './melee-fx.js';
+import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
-import { sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
+import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
 import { recordPlayerHit } from './killcam.js';   // death recap hit log
 import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, quickStim, quickCleanse, fxUnburdened } from './med-fx.js';   // stimulants / debuff drugs + status icons
 import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
@@ -106,9 +108,10 @@ export class Player {
     }
     this.swing = null;
     const cur = this.item;
-    this.game.vm.setWeapon(cur, cur ? wstats(cur) : null);
+    this.game.vm.setWeapon(cur, cur ? wstats(cur) : null); this.game.fetchGear?.();
     this.closeAmmoMenu(); this.reload = null; this.pumpT = -1; this.switchT = 0.45;
     this.game.hud?.weaponChanged(cur);
+    const cd = cur && wstats(cur); if (cd && cd.cls) this.game.audio.setWeapon(cd.sound || GUNSHOT_KIND[cd.cls] || 'rifle');   // handling sounds of this gun
   }
 
   toast(t, cls) { this.game.hud.toast(t, cls); }
@@ -288,7 +291,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.stamina = Math.max(0, this.stamina - 3); this.staminaDelay = 1;
     if (plan.kind === 'ledge' && plan.low) this.crouch = true;
-    g.audio.sfx('jump', { volume: 0.7 });
+    g.audio.sfx('vault');
     g.onNoise(this.pos, 9);
     this.vaultHint = null;
   }
@@ -357,7 +360,7 @@ export class Player {
     if (slot === this.slot || (slot !== 'melee' && !this.game.profile.equip[slot]) || this.med) return;
     this.slot = slot;
     this.equipCurrent();
-    this.game.audio.sfx('firemode', { pitch: 0.7 });
+    this.game.audio.sfx('weapon_raise');
   }
 
   closeMedMenu() {
@@ -382,7 +385,7 @@ export class Player {
     const d = wstats(w);
     const shotgun = d.cls === 'shotgun' && !d.magFed;
     const k = (1 + this.health.armPenalty * 0.6) * masteryMult(this.game.profile, w.id, 'reload') * reloadMulOf(d);
-    if (shotgun) return RELOAD_TIME.shotgun * k * Math.max(1, d.mag - (w.ammoType === ammoId ? (w.loaded || 0) : 0));
+    if (shotgun) return RELOAD_TIME.shotgun * k * Math.max(1, d.mag - (mustEmpty(w, ammoId, d.mag) ? 0 : (w.loaded || 0)));
     return (d.reloadTime || RELOAD_TIME[d.cls] || 2.5) * k;
   }
   /** Take up to n rounds from a dragged stack — if it was merged / moved, from the same round anywhere in the carried bags. */
@@ -414,19 +417,19 @@ export class Player {
     let types = src ? [src.ammo.id] : supplyAmmoTypes(prof, d.caliber, this.game);   // src: ammo stack dragged onto the gun (any bag)
     const wasEmpty = (it.loaded || 0) === 0;   // empty reload: bolt release / slide drop at the end (weapons.js)
     if (forced && !types.includes(forced)) forced = null;
-    if (it.loaded >= d.mag && (!forced || forced === it.ammoType)) return;
+    if (it.loaded >= d.mag && (!forced || !canLoad(it, forced, d.mag))) return;
     if (!types.length) { this.toast(noAmmoMsg(prof, d.caliber, this.game) || '対応する弾薬がない', 'warn'); this.game.audio.sfx('empty_click'); return; }
     const type = forced || (types.includes(it.ammoType) ? it.ammoType : types[0]);
-    if (forced && forced !== it.ammoType) this.toast(`弾種変更：${ITEMS[forced].short || ITEMS[forced].name}`);
-    if (type !== it.ammoType && it.loaded > 0) {
+    const swap = it.loaded > 0 && mustEmpty(it, type, d.mag), top = !swap && it.loaded > 0 && type !== it.ammoType;      // a full magazine is changed for one of the other kind; into any other the new rounds go on top of what is left (mag-mix.js)
+    if (swap || top) this.toast(`${swap ? '弾種変更' : '上から装填'}：${ITEMS[type].short || ITEMS[type].name}`);
+    if (swap) {
       // unload remaining rounds back to inventory
       const bags = prof.carryGrids().filter((gr) => gr !== prof.keys);   // never into the key pouch
       let lost = false;
-      for (const back of newStacks(it.ammoType, it.loaded)) if (!bags.some((gr) => gr.autoAdd(back))) lost = true;
+      for (const r of takeTop(it, it.loaded)) for (const back of newStacks(r.id, r.n)) if (!bags.some((gr) => gr.autoAdd(back))) lost = true;
       if (lost) this.toast('弾を戻す空きがない（破棄）');
-      it.loaded = 0;
     }
-    it.ammoType = type;
+    if (!it.loaded) it.ammoType = type;
     const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
     this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty, src };
     this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
@@ -487,7 +490,7 @@ export class Player {
     this.lastKick = { p: kickP, y: kickY };   // test hook
     const vk = kickMulOf(d);   // 安定性: visual recoil (viewmodel kick + camera shake)
     g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
-    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.6, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
+    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.45, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
     g.camShake(0.05 * rec * vk);
     g.effects.ownShot?.(g.effects.gunPoint(g) || this.eye.clone().addScaledVector(f, 0.8), f, d);   // light on the surroundings, smoke at the muzzle
     // casing
@@ -500,6 +503,7 @@ export class Player {
     if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
     g.onPlayerShot(this.eye, d.suppressed, d.suppressed ? d.noiseMul : 1);
     trackShot(g.profile);
+    if (settle(it)) g.hud.weaponChanged(it);      // the last round on top is gone: the kind below it is next
   }
 
   // -------------------------------------------------- main update
@@ -541,7 +545,7 @@ export class Player {
 
     // ---- stance
     updateStance(this, dt, input, controls);   // prone [Z] (stance.js) — consumes the presses it handles
-    if (controls && input.pressed('crouch')) this.crouch = !this.crouch;
+    if (controls && input.pressed('crouch')) { this.crouch = !this.crouch; g.audio.sfx('cloth'); }
     const wantLean = leanInput(this, input, controls);   // hold / toggle lean, limited while prone
     this.leanK = damp(this.leanK, wantLean, 10, dt);
     this.crouchK = damp(this.crouchK, this.crouch || this.vault?.low ? 1 : 0, this.vault ? 14 : 10, dt);
@@ -605,9 +609,10 @@ export class Player {
     if (sprint && hs > 3) this.sprintOutT = d && !melee ? sprintFireDelay(d) : 0;   // 操作速度: sprint-to-fire delay
     else this.sprintOutT = Math.max(0, (this.sprintOutT || 0) - dt);
     // ergonomics: higher ergo = faster to aim down sights
-    const ergoK = clamp((d?.ergo ?? 60) / 60, 0.55, 1.5) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
+    const ergoK = ergoOf(d) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
     this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
     updateScopeZoom(this, ads, dt, controls);
+    if (ads !== !!this._adsWas) { this._adsWas = ads; if (d && it) g.audio.sfx('ads_in', { volume: ads ? 1 : 0.6, pitch: ads ? 1 : 0.92 }); }   // sling and sleeve
     this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
     if (controls && input.pressed('light')) {
       if (d?.light) { this.lightOn = !this.lightOn; g.audio.sfx('uiClick'); }
@@ -719,7 +724,7 @@ export class Player {
           R.phase = R.t / R.dur;
           if (R.t >= R.dur) {
             const n = R.src ? this.takeSrcAmmo(R.src, 1) : takeSupplyAmmo(g.profile, R.type, 1, g);
-            if (n > 0) { it.loaded += 1; g.audio.sfx('shell_insert', { pitch: rand(0.95, 1.05) }); }
+            if (n > 0) { const k0 = it.ammoType; addRounds(it, R.type, 1); if (k0 !== it.ammoType || it.under) g.hud.weaponChanged(it); g.audio.sfx('shell_insert', { pitch: rand(0.95, 1.05) }); }
             R.t = 0;
             if (n === 0 || it.loaded >= d.mag) { this.reload = null; this.pumpT = 0; }
           }
@@ -736,7 +741,7 @@ export class Player {
           if (R.sfx === 3 && k > 0.85) { R.sfx = 4; g.audio.sfx('charge_release', { pitch: pistol ? 1.25 : 1 }); }   // let it fly: the bolt slams home
           if (R.t >= R.dur) {
             const n = R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
-            it.loaded += n;
+            addRounds(it, R.type, n);
             this.reload = null;
             g.hud.weaponChanged(it);
           }
@@ -781,8 +786,8 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: !!this.med, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
-      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0,
+      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: this.med ? { t: this.med.t, dur: this.med.dur, kind: medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
+      swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });
   }
@@ -844,8 +849,18 @@ export class Player {
     if (this.swing) {
       const S = this.swing;
       S.t += dt;
+      if (!S.whoosh && S.t >= S.hitAt - 0.085) {   // the whoosh peaks as the blade comes through, however long the wind-up
+        S.whoosh = true; const md = this.meleeDef, k = 1 / (md.spd || 1), weight = clamp(1.15 - (1 - 1 / k) * 0.9, 0.7, 1.3);      // slower, heavier blades swing with a lower whoosh
+        g.audio.sfx('knife_swing', { pitch: (S.heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: S.heavy ? 0.9 : 0.7 });
+      }
+      // the picture runs a little behind the clock after a hit (melee-motion.js), so these wait for what is on the screen
+      const seen = g.vm.melee?.seen >= 0 ? g.vm.melee.seen : S.t / S.dur;
+      if (S.thud && S.t >= S.thud * S.dur && seen >= S.thud) { this.meleeSlam(S); S.thud = 0; }   // hammer: down through the target into the floor
+      if (S.rip && S.t >= S.rip * S.dur && seen >= S.rip) {   // hot blade torn out of what it has melted into
+        S.rip = 0; g.audio.sfx('knife_swing', { pitch: 0.72, volume: 0.8 }); if (S.at) { g.effects.armorSpark(S.at); meleeImpactFX(g.effects, S.at, this.forward, 'hotblade', false); }
+      }
       if (!S.done && S.t >= S.hitAt) { S.done = true; this.meleeHit(S.heavy); }
-      if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0 }; this.swing = null; }
+      if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0, round: S.round || 0 }; this.swing = null; }
       return;
     }
     if (!controls || this.med || this.switchT > 0 || g.throwables?.busy) return;
@@ -857,12 +872,22 @@ export class Player {
       // karambit: a 4th step — a rising uppercut stab from below
       const steps = md.model === 'karambit' ? 4 : 3;
       const combo = !heavy && this.lastLight && g.time - this.lastLight.end < 0.45 ? (this.lastLight.combo + 1) % steps : 0;
-      this.swing = heavy ? { t: 0, dur: 0.95 * k, hitAt: (md.chop ? 0.56 : 0.5) * k, heavy: true } : { t: 0, dur: (combo >= 2 ? 0.56 : 0.5) * k, hitAt: (combo >= 2 ? 0.2 : 0.17) * k, heavy: false, combo };
+      const round = heavy || !this.lastLight || g.time - this.lastLight.end >= 0.45 ? 0 : (this.lastLight.round || 0) + (combo ? 0 : 1);   // times round the combo: varies the opener (look only)
+      const set = motionSet(md.motion || md.model), clip = heavy ? set.heavy : set.light[combo % set.light.length], dur = (heavy ? 0.95 : combo >= 2 ? 0.56 : 0.5) * k * (clip.len || 1);      // len, k, dmg: a blow with a clock of its own (melee-blows.js)
+      const hitAt = clip.k ? clip.k * dur : (heavy ? (md.chop ? 0.56 : 0.5) : combo >= 2 ? 0.2 : 0.17) * k;
+      this.swing = heavy ? { t: 0, dur, hitAt, heavy: true } : { t: 0, dur, hitAt, heavy: false, combo, round, dmg: clip.dmg || 1 };
       if (heavy) this.lastLight = null;
       this.fireCd = 0.15 * k;
-      const weight = clamp(1.15 - (1 - (md.spd || 1)) * 0.9, 0.7, 1.3);   // slower, heavier blades swing with a lower whoosh
-      g.audio.sfx('knife_swing', { pitch: (heavy ? 0.8 : rand(0.95, 1.15)) * Math.min(1.15, weight), volume: heavy ? 0.9 : 0.7 });
+      this.swing.thud = clip.thud || 0; this.swing.slam = clip.slam || 0; this.swing.rip = clip.rip || 0;
     }
+  }
+
+  /** The hammer's head reaches the ground in front of the feet: dust, noise, a jolt. */
+  meleeSlam(S) {
+    const g = this.game, eye = this.eye, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), far = S.slam ? 2.0 : 1.6, wall = g.phys.raycast(eye.x, eye.y - 0.9, eye.z, fx, 0, fz, far + 0.2), d = Math.max(0.5, Math.min(far, wall ? wall.t - 0.15 : 9));      // where the head is seen to land
+    const x = eye.x + fx * d, z = eye.z + fz * d, hit = g.phys.raycast(x, eye.y - 0.4, z, 0, -1, 0, 2.6), power = S.slam ? 1 : 0.45, mat = hit?.box?.mat || this.surface();
+    if (hit) { if (g.effects.slam) g.effects.slam(x, eye.y - 0.4 - hit.t, z, power); else { g.effects.impact(hit, x, eye.y - 0.4, z, 0, -1, 0, mat, false); groundSlamFX(g.effects, x, eye.y - 0.4 - hit.t, z, power, mat); } }
+    g.camShake(S.slam ? 0.26 : 0.12); g.audio.sfx('impact_' + (mat === 'metal' ? 'metal' : 'concrete'), { pitch: S.slam ? 0.42 : 0.5, volume: S.slam ? 0.95 : 0.5 });
   }
 
   meleeHit(heavy) {
@@ -896,34 +921,31 @@ export class Player {
       const toMe = Math.atan2(this.pos.x - b.pos.x, this.pos.z - b.pos.z);
       const behind = Math.abs(((toMe - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 2.2;
       const unaware = b.target !== this || (b.state !== 'combat' && b.state !== 'cover');
-      const mult = (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo >= 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
+      const mult = (this.swing?.dmg || 1) * (unaware ? (md.sneak || 2.6) : behind ? 1.6 : 1) * (!heavy && this.swing?.combo >= 2 ? 1.25 : 1) * skillMult(g.profile, 'meleeDmg') * (unaware || behind ? skillMult(g.profile, 'sneakDmg') : 1);
       const [dmg, pen] = (heavy ? md.stab : md.slash) || (heavy ? [70, 16] : [38, 10]);
       const res = resolveHit({ dmg, pen, bleed: md.bleed }, best.part, b.armor, b.helmet, mult);
       if (best.part === 'head') { res.dmg = b.K?.boss ? res.dmg * 3 : 9999; res.penetrated = true; res.protectedBy = null; }   // knife to the head: one-hit kill (bosses take ×3)
       const p = eye.clone().addScaledVector(best.dir, best.t);
+      if (this.swing) this.swing.at = p.clone();
       if (res.protectedBy && !res.penetrated) { g.effects.armorSpark(p); g.audio.sfx('impact_armor', { pos: p }); }
       else { g.effects.blood(p, best.dir, heavy ? 1.6 : 1.1); g.audio.sfx('knife_hit', { pos: p, pitch: md.chop ? 0.75 : 1 }); }
-      if (md.glow) g.effects.armorSpark(p);   // heated edge throws embers
+      if (meleeFxKey(md) === 'hotblade') g.effects.armorSpark(p);   // heated edge throws embers
       { const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, p, best.dir, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh); }   // signature impact (melee-fx.js)
       b.hurt(best.part, res, this.pos, this);
       trackMeleeHit(g.profile, unaware || behind);
       g.hud.hitMarker?.(res.penetrated);
       if (unaware && !b.alive) g.hud.toast(heavy ? (md.chop ? '暗殺 — 叩き割り' : '暗殺 — 背後からの刺突') : '暗殺', 'good');
-      g.vm.kick(0.25);
+      g.vm.meleeContact(res.protectedBy && !res.penetrated ? 'armor' : 'flesh', heavy);
       g.onNoise(this.pos, 7);
     } else if (wall) {
-      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, true);
+      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, !!md.chop);      // (axe and hammer: the full blow)
+      if (!md.chop) g.audio.sfx('knife_wall', { pos: eye.clone().addScaledVector(f, wall.t), mat: wall.box.terrain ? 'dirt' : wall.box.mat, volume: heavy ? 1 : 0.8 });
       { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh * 0.6); }
-      g.vm.kick(0.4);
+      g.vm.meleeContact('wall', heavy);
       g.camShake(0.08);
       g.onNoise(this.pos, 6);
     }
   }
 
-  surface() {
-    const b = this.game.phys.near(this.pos.x, this.pos.z, 0.2).find((b) => Math.abs(b.y1 - this.pos.y) < 0.1);
-    if (b) return b.mat === 'metal' ? 'metal' : 'concrete';
-    if (Math.abs(this.pos.x) < 5 || (this.pos.z > 56 && this.pos.z < 64)) return 'concrete';
-    return 'dirt';
-  }
+  surface() { return this.game.audio.surfaceAt(this.pos); }   // floor material per map (audio-scene.js)
 }

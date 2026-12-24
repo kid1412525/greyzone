@@ -1,0 +1,79 @@
+銃と付け替え部品（public/models/weapons, public/models/mods）の出典
+
+作り直した版（tools/guns で作ったもの: rifle.glb, rifle_lo.glb, mods/holo, supp, vgrip, combo, riser と、それぞれの _lo）
+  形・絵（色、粗さ、金属、凹凸、陰）・刻印は、すべて tools/guns の計算で作っています。外の素材（モデル、写真、模様の絵）は入っていません。
+  文字は、パソコンに入っている書体で描いて焼いたものです。製造元の名前「灰沢造兵廠／灰沢光学／灰沢化成」と記号は架空です。
+
+寸法を測るために見た資料（中身は使っていません）
+  "PEO M4 Carbine RAS M68 CCO.png"  Wikimedia Commons、アメリカ陸軍 PEO Soldier、パブリックドメイン
+
+M7（battle_m7.glb、mods/x_m7_…）と専用照準（x_m7_sight, x_mrad_sight, x_kb_sight）も、形・絵・刻印はすべて tools/guns の計算で作っています。
+寸法と形を見るために見た資料（中身は使っていません）
+  "SIG Sauer XM5.png"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+  "Tropic Lightning Soldiers Qualify with M7 Next-Generation Rifle (Image 1 of 21).jpg" "(Image 12 of 21).jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+  "101st "Rakkasans" Soldiers Assault an Urban Training Village at JRTC 07.jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+
+天穹（sniper_mrad.glb、mods/x_mrad_…）、氷雨（sniper_mk22.glb）、KA-84（sniper.glb）と、それぞれの _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」は架空です。
+寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
+  天穹  "MRAD black-barrel-profile.jpg"  Barrett Firearms Company、CC BY-SA 1.0（許諾の記録 2012121910013405）
+        "MK22 ASR and PSR comparison.jpg"  Jasonkwe、CC BY-SA 4.0
+        "Barrett-MRAD-0017.jpg" "Barrett-MRAD-0018.jpg"  Michael Dorausch、CC BY-SA 2.0
+  氷雨  "U S Marines Participate in a Sniper Range on Rodriguez Live Fire Complex (9631213).jpg"  アメリカ海兵隊 Cpl. Joaquin Carlos Dela Torre、パブリックドメイン
+        "MK 22 Sniper rifle.jpg"  アメリカ陸軍、パブリックドメイン
+        "MK22 ASR and PSR comparison.jpg"  Jasonkwe、CC BY-SA 4.0
+  KA-84 "AWM-338-white.jpg"  Vitaly V. Kuzmin（背景を白くした人: MathKnight）、CC BY-SA 4.0
+
+KA-42（sniper_trg42.glb）、KA-50（sniper_t5000.glb）、OS-70（sniper_r700.glb）、OS-110（sniper_sav110.glb）と、その _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」と「大隅猟銃 OSUMI」は架空です。
+寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
+  KA-42 "8.6mm Scharfschützengewehr 04.jpg"  TheBernFiles、パブリックドメイン
+        "8,6 TKIV 2000 Helsinki 2012.JPG" "8,6 TKIV 2000, 7,62 PKM Kokonaisturvallisuus 2015 01.JPG"  MKFI、パブリックドメイン
+        "Sako TRG-42.jpg"  Francis Flinch、パブリックドメイン　"Sako TRG-42 2.jpg"  Francis Flinch、CC BY-SA 3.0
+        "Sako TRG-42 .338 LM 4thNovSniperCompetition03.jpg" "Sako TRG-42 .338 LM 4thNovSniperCompetition08.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
+        "Sako TRG 86 TKIV 2000 20180604.jpg"  Santeri Viinamäki、CC BY-SA 4.0
+  KA-50 "ORSIS T-5000 .338LM Sniping competition for The Armourers Day 01.jpg" "ORSIS T-5000 .338LM Sniping competition for The Armourers Day 04.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
+        "ORSIS T-5000 .308Win Sniping competition for The Armourers Day 01.jpg" "ORSIS T-5000 .308Win Sniping competition for The Armourers Day 05.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
+        "ORSIS T-5000 338 Engineering technologies international forum - 2012.jpg"  Vitaly V. Kuzmin、CC BY-SA 4.0
+  OS-70 "Hunting rifle 01.jpg" "Hunting rifle greyBG 01.jpg"  Ragnhild Kjeldsen、CC BY-SA 4.0
+        "Remington-700-SPS.jpg" "Remington-700-SPS-Tactical.jpg"  Picanox、CC BY-SA 4.0
+        "Rem700 action lefthand standard right.jpg" "Rem700 action lefthand standard left.jpg"  Arthurrh、CC BY-SA 3.0
+  OS-110 "Savage 110 .30-06 Bolt.JPG"  Clay Garland、パブリックドメイン　"Savage 110 BA.jpg"  FrankWilliams、パブリックドメイン
+
+MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vector.glb）、黒鷺（smg_mpx.glb）、マイクロ UZI（pdw.glb）、G17（pistol_g17.glb）、デザートイーグル（pistol_deagle.glb）、M29（revolver.glb）、ブラックホーク（revolver_bhawk.glb）、雷帝（revolver_raitei.glb）、汎用の付け替え部品（コンペンセイター、マズルブレーキ、フラッシュハイダー、レーザー、ライト）と、それぞれの _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「北辰精機工業」と記号は架空です。
+寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
+  MP5   "MP5.jpg"  Dybdal / Mattes、CC BY-SA 3.0
+        "Heckler & Koch MP5-1.jpg"  Samuli Silvennoinen（加工した版）、CC BY-SA 3.0
+        "MP5 GEI.jpg"  HacheSalva、CC BY-SA 4.0
+        "Visierlinie.jpg"  Mattes、パブリックドメイン
+        "Maschinenpistole.jpg"  Pujanak、パブリックドメイン
+  朧    "MP5SD.JPG"  作者の記載なし、パブリックドメイン
+        "MP5SD EP.jpg"  Bryan L. Castro、CC BY-SA 4.0
+  M17   "XM17-XM18 Modular Handgun.jpg"  アメリカ陸軍、パブリックドメイン
+        "Sig Sauer M17.jpg"  Andrew Smith（アメリカ軍 DVIDS）、パブリックドメイン
+        "180621-A-TC961-0098C.jpg"  Anthony Zendejas（アメリカ陸軍）、"190212-A-RD023-0044C.jpg"  Ismael Ortega（アメリカ陸軍）、パブリックドメイン
+        "210126-A-DO858-… - M17 pistol training (Image 1, 3, 4, 5, 6, 9 of 9).jpg"  Davide Dalla Massara（アメリカ陸軍）、パブリックドメイン
+        "191127-F-DX695-2005 - 2nd SFS switch to M18 (Image 6 of 6).jpg"  Tessa B. Corrick、"Defenders maintain readiness with new M18 pistol (6291079).jpg"  Eugene Oliver（アメリカ空軍）、パブリックドメイン
+        "Fire Control Unit with trigger.jpg"  Digitallymade、"SIG-P320-RX.jpg"  Picanox、"SIG Sauer P320 9mm Pistol.jpg"  TexasWarhawk、CC BY-SA 4.0
+  部品  "AN PEQ-15 large.jpg" "PEO PEQ-15A oblique.jpg"  アメリカ陸軍 PEO Soldier、パブリックドメイン
+        "Vortex Flash Hider made by Smith Enterprise.jpg"  Mike Searson、CC BY-SA 3.0
+        "RJK Firearms RJK-15 Side View.jpg"  Monkeybusiness1245、CC BY-SA 4.0
+        "Collection JW4 TTI Pit Viper July 20 2026 9mm automatic pistol 02.jpg"  P1898、CC BY 4.0
+  Vector "Kriss Vector SMG Realistic.png"  Gasteiz（Cristian Sánchez Reus）、CC BY-SA 3.0
+        "Kriss Vector Right.JPG" "Kriss Vector left.JPG" "Kriss Vector sights.jpg"  Michael E. Cumpston、"Kriss-Vector-CRB.jpg"  Picanox、CC BY-SA 4.0
+        "KRISS Vector SBR 9mm semi-automatic, bullet casings on the floor.jpg"  Alexis Jazz、CC BY 4.0
+  黒鷺  "SIG MPX.jpg"  gar2chan、CC BY 2.0
+        "Wilson Combat AR-9 Carbine Glock Receiver July 25 2026 The SIG SAUER MPX PCC 01〜04.jpg"  P1898、CC BY 4.0
+  マイクロ UZI "Uzimicro.jpg"  PeterSmarik、"UZI Submachine Gun (7414624230).jpg"  アメリカ空軍、パブリックドメイン
+        "Uzi-p1030098.jpg"  Rama、CC BY-SA 2.0 fr
+  G17   "GLOCK 17 Gen 4 Pistol MOD 45160305.jpg"  Steve Dock、"Glock 17 MOD 45154998.jpg"  Andrew Linnett（イギリス国防省）、Open Government Licence v1.0
+        "Glock 17 (transparent background).jpg"  アメリカ ATF、パブリックドメイン
+        "Glock 17 Gen4.JPG"  Rizuan、CC BY-SA 3.0　"Glock 17 Gen 3.jpg"  J-R Drahi / French Army、Licence Ouverte　"Glock 17 (6825676904).jpg"  Askild Antonsen、CC BY 2.0
+  デザートイーグル "Desert-Eagle-p1030134.jpg"  Rama、CC BY-SA 2.0 fr
+        "DesertEagle 50AE.jpg"  Bobbfwed、"Desert Eagle beside a box of Speer 325 Grain HP.jpg"  DeepThunder、CC BY-SA 3.0
+        "Desert Eagle culasse ouverte.jpg"  Hoggan、CC BY-SA 4.0　"Desert Eagle July 2026 Deagle White Tiger Stripe 02, 03.jpg"  P1898、CC BY 4.0
+        "US Patent 4563937 Gas actuated pistol - sheet 1.png"  Bernard C. White、パブリックドメイン
+  M29   "Smith & Wesson Model 29 retouched.jpg" "Smith wesson-m29.jpg"  Kaltduscher、CC BY-SA 3.0
+        "Flickr - Steve Z - Pre 29 6.5 Barrel (4, 7, 17).jpg" "Flickr - Steve Z - S W Model 29.jpg"  Stephen Z、CC BY-SA 2.0
+  雷帝  "Smith & Wesson Model 629 Stealth Hunter.jpg"  Oblivion Lost、パブリックドメイン　"Smith & Wesson Model 629-2.jpg"  Hmaag、CC0
+        "Smith & Wesson 629 Comparison.jpg" "Umarex Smith & Wesson 629 Cylinder.jpg"  IrrationalBeing、CC BY-SA 4.0
+  ブラックホーク "Ruger Blackhawk 45-NMAH-AHB2015q024315, 24317, 24377, 24378, 24379, 24381.jpg"  スミソニアン協会、パブリックドメイン
+        "Flickr - Steve Z - Ruger Blackhawk Anniversary 1, 4.jpg"  Stephen Z、CC BY-SA 2.0

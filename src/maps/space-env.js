@@ -64,7 +64,7 @@ export class SpaceWx {
     this.inK = damp(this.inK, rt?.inside ? 1 : 0, 5, dt); this.zoneL = damp(this.zoneL, rt?.zoneLight ?? 0.6, 4, dt);
     const k = this.inK, fl = rt?.flareK || 0; this.w.sun.intensity = L.sunI * (this.dust > 0.5 ? 0.72 : 1) * (1 + 0.45 * fl); this.skyObj.stars.material.uniforms.uK.value = L.stars * (1 - this.dust * 0.8) * (1 - 0.85 * fl);
     g.scene.environmentIntensity = lerp(L.env, 1, k); U.uEnvK.value.set(L.env, 0.9);
-    (this.gun ||= new GunLight(g)).update(dt, (o) => this.at(g, o), { env: lerp(L.env, 1.25, k), even: lerp(0.25, 0.55, k), k: 1.2 * lerp(1, wt.isNight ? 2.5 : 1, wt.nvgK || 0) });
+    (this.gun ||= new GunLight()).update(dt, (o) => this.at(g, o), { env: lerp(L.env, 1.25, k), even: lerp(0.25, 0.55, k), k: 1.2 * lerp(1, wt.isNight ? 2.5 : 1, wt.nvgK || 0) });
     // what moves, and the loot (the building carries its own baked light): the room lights it through its picture, the lamps come from their side — half as strong as where the player stands, half as the average of the room
     const N = this.gun.cur, A = this.avg ||= new THREE.Color(), D = this.hd ||= new THREE.Vector3(0, 1, 0), K = rt?.K; if (K && rt.inside && !((this.avgT = (this.avgT || 0) - dt) > 0)) { this.avgT = 0.4; K.meanLight(rt.zone, U.uPow.value[rt.zone], this.mean ||= new THREE.Color()); } if (this.mean) A.lerp(this.mean, 1 - Math.exp(-dt * 3));
     const f = 1 - Math.exp(-dt * 2.5); this.hc ||= new THREE.Color(0.3, 0.3, 0.3); _c.copy(N.c).lerp(A, 0.5); this.hc.lerp(_c, f); D.lerp(_v.copy(N.d).multiplyScalar(0.7).add(_up), f); hemi.position.copy(D).lerp(_up, 1 - k).normalize(); const p = this.hc, e = N.a, H = L.hemi;

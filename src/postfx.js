@@ -19,6 +19,7 @@
 import { touchMode } from './touch-mode.js';
 import * as THREE from 'three';
 import './fx/shadow-filter.js';   // how shadow edges are filtered: must run before the first material is compiled
+import { GunPass } from './gun-look.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -242,7 +243,7 @@ export function buildComposer(game) {
   const dof = new WorldDOFPass(world);
   dof.cam = game.camera;
   comp.addPass(dof);
-  const vp = new ViewRenderPass(game.viewScene, game.viewCam);
+  const vp = new GunPass(game.viewScene, game.viewCam, () => (smaa.enabled ? 4 : 0), () => (dof.enabled ? dof.params.periph : 0), () => (game.weather?.cur?.rain ? 1 - game.weather.indoorK : 0), () => game.player?.adsK || 0, () => game.vm?.frame);      // 「高」 draws the hands and guns with 4 samples per pixel
   vp.clear = false; vp.clearDepth = true;
   comp.addPass(vp);
   const vao = new AOPass(game.viewCam, vp, { reach: [0.030, 0.110], near: 1.0, wide: 0.7, tol: [0.006, 0.0012] });   // the same for the hands: where fingers, grip and gun meet
@@ -352,7 +353,7 @@ export class Gfx {
     this.focusZ = 20;
     game.gfx = this;
     this.apply();
-    loadHDRI(game);
+    loadHDRI(game).then(() => game.warmGuns?.());
   }
 
   /** Re-read preset + overrides and reconfigure passes, shadows and grade. Safe to call any time. */
@@ -372,7 +373,7 @@ export class Gfx {
       u.uGrain.value = cfg.grain ? 0.03 : 0;
     }
     this.sunKey = '';   // force shadow re-config
-    this.applyShadow();
+    this.applyShadow(); g.warmGuns?.();
   }
 
   applyShadow() {
@@ -382,6 +383,7 @@ export class Gfx {
     if (sun === this.sunRef && key === this.sunKey) return;
     this.sunRef = sun; this.sunKey = key;
     const Q = SHADOW_Q[key];
+    g.vm?.lit?.quality(!Q || touchMode ? 0 : Q.size >= 4096 ? 2048 : Q.size >= 2048 ? 1024 : 0);   // hands and weapon: a small shadow map of their own
     if (!Q) { sun.castShadow = false; return; }
     sun.castShadow = true;
     const sh = sun.shadow;

@@ -7,6 +7,7 @@
 //   main.js   game.weather = new Weather(game); begin(game.raidOpts) in startRaid; end() on menu; update(dt) per frame
 //   bots.js   perceive(): range *= game.weather.visionFactor(target, bot)
 //   main.js   onNoise(): radius *= game.weather.noiseFactor(radius, src)
+import { suitArms } from './suit-arm.js';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ITEMS, LOOT_TABLES } from './items.js';
@@ -192,6 +193,7 @@ export class Weather {
     this.nvgOn = false; this.nvgK = 0;
     this.nvgPass.enabled = false;
     this.apply(DEFAULT_OPTS);
+    this.game.vm?.lit?.neutral();
     this.rainAudio(false);
     this.updateHUD();
     this.game.effects?.setLight(_air.set(1, 1, 1));   // shooting range / hideout
@@ -251,7 +253,7 @@ export class Weather {
     this.envBase = t.env * (o.weather === 'rain' ? 0.8 : 1);
     scene.environmentIntensity = this.envBase * this.mapEnv();
     this.cur = {
-      exposure: t.exposure * w.exp, hemi: hemi ? hemi.intensity : 1, sky: top.clone(), hor: hor.clone(), light: t.light, vm: t.vm * (o.weather === 'rain' ? 0.75 : 1),
+      sunW: w.sun, exposure: t.exposure * w.exp, hemi: hemi ? hemi.intensity : 1, sky: top.clone(), hor: hor.clone(), light: t.light, vm: t.vm * (o.weather === 'rain' ? 0.75 : 1),
       vis: t.light * w.vis, rain: o.weather === 'rain', fog: o.weather === 'fog',
     };
     // view-model lights follow the ambient level
@@ -277,6 +279,7 @@ export class Weather {
     this.splash.material.uniforms.uColor.value.copy(rc);
     this.rain.material.uniforms.uOpacity.value = night ? 0.5 : 0.32;
     world.wx?.apply(this, this.opts);   // maps without an atmosphere (宇宙基地) replace the whole look
+    suitArms(this.active && !!world.wx);   // … and nobody works there in shirt sleeves
     if (this.active) this.rainAudio(this.cur.rain);
   }
 
@@ -286,17 +289,7 @@ export class Weather {
     return this._hemi;
   }
 
-  setVMLight(k) {
-    const vs = this.game.viewScene; if (!vs || this.game.world?.wx?.gun?.on) return;      // (that map lights the gun by its own lamps: fx/gun-light.js)
-    if (!this._vmBase) {
-      this._vmBase = [];
-      for (const o of vs.children) if (o.isHemisphereLight || o.isDirectionalLight) this._vmBase.push([o, o.intensity]);
-      this._vmEnv = vs.environmentIntensity ?? 0.55;
-    }
-    vs.environmentIntensity = this._vmEnv * Math.min(1, k);
-    this._vmK = k;
-    for (const [o, i] of this._vmBase) o.intensity = i * k;
-  }
+  setVMLight(k) { this._vmK = k; this.game.vm?.lit?.level(k); }   // the lights themselves: src/hand-light.js
 
   setWet(on) {
     const M = this.game.world.M; if (!M) return;
@@ -619,6 +612,7 @@ export class Weather {
       if (this.hasNVG()) this.toggleNVG(); else g.hud.toast('暗視装置がない — 暗視ヘルメットを装備すること', 'warn');
     }
     this.updateNVG(dt);
+    g.vm?.lit?.update(dt, g);
     this.hudT = (this.hudT || 0) - dt;
     if (this.hudT <= 0) { this.hudT = 0.5; this.updateHUD(); }
   }
@@ -644,6 +638,7 @@ export class Weather {
   // -------------------------------------------------------------- audio (synth, uses the engine's context & buses)
   rainAudio(on) {
     const A = this.game.audio;
+    if (!on && this._rainBed) { this._rainBed.stop(2.5); this._rainBed = null; }
     if (!on) {
       if (this._rain) {
         const r = this._rain, c = A.ctx;
@@ -653,7 +648,9 @@ export class Weather {
       }
       return;
     }
-    if (this._rain || !A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    if (this._rain || this._rainBed || !A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    this._rainBed = A.rec?.bed('rain') || null;   // recorded rain (audio-real.js); the synth below until the file is there
+    if (this._rainBed) return;
     try {
       const c = A.ctx, t = c.currentTime;
       const out = c.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(1, t, 1.2);
@@ -679,7 +676,9 @@ export class Weather {
   }
 
   rainAudioLevel(indoorK) {
-    if (!this._rain && this.active && this.cur?.rain) this.rainAudio(true);
+    if (!this._rain && !this._rainBed && this.active && this.cur?.rain) this.rainAudio(true);
+    if (this._rain && !this._rainBed && (this._rainChk = (this._rainChk || 0) + 1) % 60 === 0) { const b = this.game.audio.rec?.bed('rain'); if (b) { this.rainAudio(false); this._rainBed = b; } }   // recordings arrived: swap
+    if (this._rainBed) { if ((this._rainTk = (this._rainTk || 0) + 1) % 6 === 0) this._rainBed.set(1, indoorK); return; }
     const r = this._rain; if (!r) return;
     const c = this.game.audio.ctx;
     // indoors: rain drums on the roof (darker, a bit quieter)
@@ -690,6 +689,7 @@ export class Weather {
   thunder(dist) {
     const A = this.game.audio;
     if (!A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    if (A.rec?.thunder(dist)) return;
     try {
       const c = A.ctx, t = c.currentTime + 0.02;
       const near = clamp(1 - dist / 3.2, 0, 1);

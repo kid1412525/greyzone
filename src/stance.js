@@ -42,7 +42,7 @@ export function goProne(P, quiet = false) {
   P.prone = true; P.crouch = true; P.proneDir = 1;
   P.proneT = PRONE_TIME * (1 - (P.proneRaw || 0));   // reversing mid-way takes only the remaining part
   P.leanLatch = 0; P.landedProne = false;
-  g.audio.sfx('footstep_dirt', { volume: 0.35, pitch: 0.6 });
+  g.audio.sfx('prone');
   return true;
 }
 
@@ -54,7 +54,7 @@ export function leaveProne(P, to = 'stand', quiet = false) {
   if (to === 'crouch' && !headroom(P, CROUCH_H)) { if (!quiet) P.toast('頭上が低く起き上がれない', 'warn'); return false; }
   P.prone = false; P.crouch = to === 'crouch'; P.proneDir = -1;
   P.proneT = PRONE_TIME * (P.proneRaw || 0) * 0.9;
-  g.audio.sfx('footstep_dirt', { volume: 0.3, pitch: 0.75 });
+  g.audio.sfx('prone', { volume: 0.8, pitch: 1.1 });
   return true;
 }
 

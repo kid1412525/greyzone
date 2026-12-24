@@ -1,0 +1,8 @@
+GREYZONE - melee weapons (public/models/melee)
+Models are our own (tools/blender/melee.py). Handle woods are resized (512 px, webp) photographs from the sets below.
+All of them are CC0 1.0 Universal (public domain dedication). No attribution required; credited here anyway.
+
+wood_rose.webp    <- Poly Haven "Dark Wood" (dark_wood) by Rico Cilliers, Dimitrios Savva, Dario Barresi - https://polyhaven.com/a/dark_wood - CC0
+wood_walnut.webp  <- Poly Haven "Black Walnut Veneer 02" (black_walnut_veneer_02) by Jenelle van Heerden - https://polyhaven.com/a/black_walnut_veneer_02 - CC0
+
+Licence: https://polyhaven.com/license  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)
