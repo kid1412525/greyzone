@@ -412,8 +412,8 @@ export function fitAll(lab, only = null, parts = null) {
   }
   // ---- magazines of their own shape
   for (const [mid, m] of Object.entries(ITEMS)) {
-    if (m.type !== 'mod' || m.slot !== 'mag' || !m.mesh || !m.only || (parts && !parts.includes('m')) || seen.has(m.mesh) || (only && !only.test(m.mesh))) continue;
-    seen.add(m.mesh); give(m.only[0], { mag: mid }, {}, 2); if (vm.gun.mag.children.length) magazine(m.mesh, vm.gun, false);
+    if (m.type !== 'mod' || m.slot !== 'mag' || !m.mesh || !(m.only || m.model === 'drum') || (parts && !parts.includes('m')) || seen.has(m.mesh) || (only && !only.test(m.mesh))) continue;
+    seen.add(m.mesh); give(m.only ? m.only[0] : Object.keys(m.magTo || { w_kr556: 1 })[0], { mag: mid }, {}, 2); if (vm.gun.mag.children.length) magazine(m.mesh, vm.gun, false);
   }
   // ---- grip mods, on a reference gun: from the pistol-grip mount / the foregrip's own centre
   for (const [mid, m] of Object.entries(ITEMS)) {
