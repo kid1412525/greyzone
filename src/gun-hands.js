@@ -180,7 +180,7 @@ export function updateGunHands(vm, s) {
       const back = seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
       const work = pistol ? H.slide : H.charge;
       L.mix(null, 0, 'open', (seg(m, 0.622, 0.65) - seg(m, 0.70, 0.76)) * 0.8);
-      if (empty && work) {
+      if (empty && work && !G.bolt) {      // (a bolt is worked by the right hand: the left goes straight back to the fore-end)
         const go = seg(m, 0.65, 0.752), tug = seg(m, 0.77, 0.83) * (1 - seg(m, 0.85, 0.858)), pull = pistol ? 0.036 : 0.075, home = seg(m, 0.872, 0.975), b = Math.sin(Math.PI * go) * (go < 1 ? 1 : 0), c = Math.sin(Math.PI * home) * (home < 1 ? 1 : 0);
         _v.set(0, 0, pull * tug); pulled = pull * tug;
         if (pistol) _v.z = (vm.slideHold || 0) + (vm.slideTug || 0) + 0.010 * tug; L.mix(onto(work, _v, null, _h2), go, 'hook', seg(m, 0.72, 0.765)).nudge(-0.045 * b, -0.01 * b, 0);
