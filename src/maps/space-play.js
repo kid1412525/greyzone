@@ -28,7 +28,7 @@ export function buildPlay(w, K, rt) {
 
 // ------------------------------------------------------------------ runtime
 const P = SpaceRuntime.prototype;
-P.resetPlay = function resetPlay(g) { this.reactor = { pumps: [false, false], t: 0, on: false }; this.filling = 0; this.launch = null; if (this.shut) this.shut.st = 0; this.breathT = 1; this.warned = 0; this.pumpT = 0; this.hud(g, true); };
+P.resetPlay = function resetPlay(g) { this.reactor = { pumps: [false, false], t: 0, on: false }; this.filling = 0; this.launch = null; if (this.shut) this.shut.st = 0; this.breathT = 1; this.warned = 0; this.pumpT = 0; this.coreT = 0; this.hud(g, true); };
 
 P.startPump = function startPump(i, x, z) { const g = this.game, R = this.reactor; if (R.pumps[i]) return; R.pumps[i] = true; this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, 1, 60); const n = R.pumps.filter(Boolean).length; g.hud.toast(n < 2 ? `冷却ポンプ ${i + 1}号が動き出した（${n}/2）` : '冷却ポンプが2台とも動いた — 1階の制御卓で原子炉を起動できる', n < 2 ? 'info' : 'good'); g.onNoise?.(new THREE.Vector3(x, B1Y + 1, z), 22, g.player); };
 P.startReactor = function startReactor() { const g = this.game, R = this.reactor; if (R.on || R.t > 0 || R.pumps.some((p) => !p)) return; R.t = 0.001; this.sfx2('sp_reactor'); g.hud.toast('原子炉を起動した — 臨界まで 8 秒', 'warn'); g.onNoise?.(new THREE.Vector3(0, 1, 40), 70, g.player); };
@@ -49,7 +49,8 @@ P.ride = function ride(dt, g) {
 P.tick = function tick(dt, g) {
   const p = g.player, R = this.reactor; if (this.launch) { this.ride(dt, g); return; }
   if (R.t > 0 && !R.on) { R.t += dt; if (R.t >= 8) { R.on = true; this.powerOn(); this.sfx2('sp_power'); g.hud.toast('主電源が復旧した — 東側と地下の照明、マスドライバーが使える', 'good'); g.rtEvent?.('reactor'); } }
-  if (R.pumps.some(Boolean)) { this.pumpT -= dt; if (this.pumpT <= 0) { this.pumpT = 2.2; [[-14.2, 40.6], [9.4, 40.6]].forEach(([x, z], i) => R.pumps[i] && this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, rand(0.97, 1.03), 26)); } }
+  if (R.pumps.some(Boolean)) { this.pumpT -= dt; if (this.pumpT <= 0) { this.pumpT = 4.4; [[-14.2, 40.6], [9.4, 40.6]].forEach(([x, z], i) => R.pumps[i] && this.sfx('sp_pump', { x, y0: B1Y, z, h: 1.5 }, 1, 22)); } }
+  if (R.on && (this.coreT = (this.coreT ?? 0) - dt) <= 0) { this.coreT = 4.4; this.sfx('sp_core', { x: 0, y0: B1Y, z: 52, h: 4 }, 1, 32); }      // the reactor runs: one even piece of its hum overlaps the next by a second
   if (this.filling > 0) { this.filling -= dt; this.o2 = Math.min(O2_MAX, this.o2 + O2_MAX / 1.6 * dt); }
   // suit: breathing gets louder when the tank runs low
   if (this.airK < 0.5 && !p.dead) { this.breathT -= dt; if (this.breathT <= 0) { const low = this.o2 < 60; this.breathT = low ? 2.1 : Math.hypot(p.vel.x, p.vel.z) > 4 ? 2.4 : 3.4; this.sfx2('sp_breath', { volume: low ? 1.4 : 0.8, pitch: low ? 1.12 : 1 }); } for (const [q, m] of [[120, '酸素の残りが 2 分を切った'], [45, '酸素がなくなる — 基地の中か酸素ステーションへ']]) if (this.o2 <= q && !(this.warned & (q === 120 ? 1 : 2))) { this.warned |= q === 120 ? 1 : 2; this.sfx2('sp_o2low'); g.hud.toast(m, q === 120 ? 'warn' : 'bad'); } } if (this.o2 > 150) this.warned = 0;

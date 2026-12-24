@@ -209,8 +209,8 @@ def f(i):   # 地下鉄: a station hall with a high roof and its two tubes. Slow
     w = across(hp(bed(F(348826), D, 3, 120), 200, 1), 'tunnel', 1500)       # what falls at the far end, handed on by eighty metres of wall
     t = flow(D + 3, [(168, 5, 0), (246, 6, -4), (331, 6, -7)], 25) * swell(D + 3, 25, -9, 1, .10)      # the tube hums when air moves through it
     rm = np.stack([noise(D + 3, 21, 2.0), noise(D + 3, 22, 2.0)], 1) * .1
-    y = loop([(lp(a, 200, 2) * swell(D + 3, 23, -5, 2), 0), (b, -14), (across(k, 'vault'), -19), (hp(k, 1500, 1), -25), (w, -9), (t, -10), (rm, -5), (hum(D + 3, 50, [(1, -6), (2, -5), (3, -15), (4, -14)], 4), -17), (hum(D + 3, 74, [(1, -5), (2, -11)], 41) * swell(D + 3, 42, -8, 0, .10), -20)], D, lufs=-26)
-    return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
+    y = loop([(lp(a, 200, 2) * swell(D + 3, 23, -7, 3, .10), 1), (across(b, 'vault', 1500), -24), (across(k, 'vault', 3000), -24), (w, -19), (t, -5), (rm, -4), (hum(D + 3, 50, [(1, -6), (2, 0), (4, -7), (6, -12), (8, -19)], 4), -13)], D, lufs=-26)
+    return limit(eq(y, ('low', 120, -8), ('peak', 1150, 1.5, .6), ('high', 3000, -1.5)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
 @recipe('bed/gallery', 1)
@@ -221,7 +221,7 @@ def f(i):   # ダムの監査廊: a wet pipe of concrete, two metres wide, insid
     w = across(hp(bed(F(348826), D, 3, 100), 160, 1), 'gallery', 1900)
     r = lp(bed(F(348826), D, 9, 28), 95, 2)
     tube = flow(D + 3, [(74, 8, -2), (149, 9, 0), (224, 9, -5), (298, 10, -7)], 55) * swell(D + 3, 56, -6, 1, .10)      # wall to wall 2.3 m
-    y = loop([(g * swell(D + 3, 57, -3, 1.5, .12), -10), (across(g, 'gallery', 4500), -13), (across(n, 'gallery'), -22), (w * swell(D + 3, 58, -2, 1, .08), -4), (r / np.sqrt((r ** 2).mean()) * .1, -3), (tube, -8), (hum(D + 3, 50, [(1, -5), (2, -3), (3, -14), (4, -13)], 7), -19)], D, lufs=-26)
+    y = loop([(g * swell(D + 3, 57, -3, 1.5, .12) * np.array([[1.25, .6]]), -7), (across(g, 'gallery', 3600), -12), (across(n, 'gallery'), -22), (w * swell(D + 3, 58, -2, 1, .08), -4), (r / np.sqrt((r ** 2).mean()) * .1, -3), (tube, -8), (hum(D + 3, 50, [(1, -5), (2, -9)], 7), -26)], D, lufs=-26)
     return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
@@ -235,8 +235,8 @@ def f(i):   # 宇宙基地の地下: the reactor hall and the machines that keep
     pump = stereo(n1(lp(noise(D + 3, 62, 1.2), 150, 2) * beat))
     pump = pump + .8 * n1(across(pump, 'vault', 900))
     pipe = flow(D + 3, [(212, 5, -2), (318, 6, 0), (540, 5, -5), (905, 5, -11)], 63, .14)
-    y = loop([(across(lp(a, 900, 1), 'vault', 1600), -3), (lp(b, 300, 1), -5), (pump / np.sqrt((pump ** 2).mean()) * .1, -4), (across(pipe, 'vault', 2200), -10), (pipe, -17), (hum(D + 3, 50, [(1, -2), (2, -4), (3, -12), (4, -10), (6, -19)], 64), -11), (hum(D + 3, 41.2, [(1, -3), (2, -7), (3, -13)], 65) * swell(D + 3, 66, -7, 0, .10), -14)], D, lufs=-26)
-    return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
+    y = loop([(across(lp(a, 900, 1), 'vault', 1600), -3), (lp(b, 300, 1), -7), (pump / np.sqrt((pump ** 2).mean()) * .1, 0), (across(pipe, 'vault', 2200), -10), (pipe, -17), (hum(D + 3, 50, [(1, -2), (2, -4), (3, -12), (4, -10), (6, -19)], 64), -11), (hum(D + 3, 41.2, [(1, -3), (2, -7), (3, -13)], 65) * swell(D + 3, 66, -7, 0, .10), -14)], D, lufs=-26)
+    return limit(eq(y, ('low', 125, 5), ('peak', 380, -3.5, .8), ('high', 1300, -10)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
 @recipe('bed/valley', 1)
@@ -362,16 +362,30 @@ def spot(x, dur, hpf=80, wetg=-12, fin=.01, fout=.6, seed=0):
     return finish(lay((x, 0, 0), (mono(conv(x, ir)), 0, wetg)), dur, fin, fout, hpf=hpf * .8)
 
 
+def groan(p, a, d, i, speed=.5, dark=1300, dur=3.2):
+    """steel under load a long way off: the recording slowed down and its blows ironed out. Nothing in it is struck, it only gives way"""
+    x = hp(rate(src(p, a, d), speed), 55, 2)
+    e = env_ms(x, 90)
+    x = x / np.maximum(e, e.max() * .06) ** .85
+    x = x / np.maximum(1, env_ms(x, 5) / (np.sqrt((x ** 2).mean()) * 1.5))
+    x = lp(x, dark, 2)[:int(dur * SR)]
+    return spot(x * np.sin(np.linspace(0, np.pi, len(x))) ** .8, dur, 60, -6, .5, 1.4, i)
+
+
 @recipe('spot/spot_metal', 7)
-def f(i):   # structures under load: groans and knocks of steel
-    p, a, d = [(S(r'steel_girders'), 2, 2.6), (S(r'steel_girders'), 14, 3.0), (S(r'steel_girders'), 30, 2.6), (F(172407), 0, 2.6), (S(r'metallic_crank'), 5, 2.4), (F(396940), 0, 1.4), (F(340632), 0, 2.2)][i]
-    return spot(rate(src(p, a, d), .85), 3.0, 60, -9, .05, 1.1, i)
+def f(i):   # a frame, a girder that settles: a slow groan, never a blow of a tool
+    p, a, d = [(S(r'boat_creaking_moving'), 3, 2.4), (S(r'steel_girders'), 14, 2.4), (S(r'creak_and_roll.*closer'), 1, 2.4), (F(73257), 1, 2.4), (S(r'boat_creaking_cs|boat_creaking_moving'), 1, 2.4), (F(73257), 9, 2.4), (S(r'steel_girders'), 30, 2.4)][i]
+    return groan(p, a, d, i, [.62, .5, .7, .55, .6, .66, .55][i])
 
 
 @recipe('spot/spot_sheet', 4)
-def f(i):   # loose corrugated sheet
-    p = [P(r'metal_sheet_0*%d' % (1 + i)) for i in range(4)][i]
-    return spot(rate(ev(p, 0, gap=.8, maxd=1.4, thr=-26), .8), 1.8, 90, -10, .01, .7, i)
+def f(i):   # a loose sheet shivers when the wind gets under it: a low flutter that swells and goes, no bang
+    r = rng(500 + i)
+    D = 2.4 + .3 * i
+    w = noise(D, 510 + i, .6) * (1 + .5 * bp(noise(D, 520 + i), 5, 11, 1) / .3).clip(.4, 1.8)
+    m = modal(np.array([112, 176, 263, 391, 540, 760]) * r.uniform(.88, 1.12), [.10, .09, .07, .06, .05, .04], [1, .9, .7, .5, .35, .2], .3, 530 + i)
+    y = conv(w, m)[:int(D * SR)]
+    return spot(lp(y, 1500, 1) * np.sin(np.linspace(0, np.pi, len(y))) ** 1.3, D, 90, -8, .3, 1.0, i)
 
 
 @recipe('spot/spot_crow', 5)
@@ -390,7 +404,9 @@ def f(i):   # one drop. On concrete it ticks, on standing water it sings
         x = ev(F([166317, 166316, 166315, 166318, 166319][i]), 0, gap=.3, maxd=.45)
     else:
         x = ev(F([273868, 273869, 273870][i - 5]), 0, gap=.3, maxd=.45)
-    return spot(x, .55, 260, None, .001, .3, i)
+    x = snap(hp(n1(x), 260, 1), -9, .0015)
+    x = lay((x, 0, 0), (hp(noise(.004, 380 + i), 3500, 1) * expdec(.004, .002, .00005), 0, -7), (hp(rate(x, 1.7), 2500, 1), 0, -8))      # a drop is a point: the edge first, what follows is the place
+    return spot(x, .55, 260, None, .0004, .3, i)
 
 
 @recipe('spot/spot_drop', 7)
@@ -404,7 +420,8 @@ def f(i):   # from a high roof into standing water: the hit, the note of the bub
     y.append((np.sin(2 * np.pi * f * (t + 1.3 * t * t)) * np.exp(-t / .030) * np.minimum(1, t / .002), 9 + 5 * r.random(), -6))
     for k in range(r.integers(1, 4)):
         y.append((rate(E[(i * 2 + 1 + k) % len(E)], r.uniform(1.0, 1.4)), 90 + 70 * k + r.uniform(0, 45), -13 - 3 * k))
-    return spot(lay(*y), .6, 240, None, .001, .25, i)
+    y.append((hp(noise(.005, 390 + i), 3000, 1) * expdec(.005, .0025, .00005), 0, -9))
+    return spot(lay(*y), .6, 240, None, .0005, .25, i)
 
 
 @recipe('spot/spot_pour', 4)
@@ -419,15 +436,12 @@ def f(i):   # a gush: water that had gathered somewhere lets go and falls a long
 
 
 @recipe('spot/spot_pipe', 5)
-def f(i):   # a pipe that warms or cools: knocks that run away along it, one shorter than the other
+def f(i):   # a pipe that warms or cools: one soft, dull tick somewhere along it
     r = rng(340 + i)
-    a = [369094, 369086, 369094, 369086, 369094][i]
-    x = snap(ev(F(a), 0, gap=.3, maxd=.8), -9, .002)
-    n, t, y = r.integers(2, 5), 0, []
-    for k in range(n):
-        y.append((lp(rate(x, r.uniform(.62, .70) + .02 * i), 3800 - 500 * k, 1), t, -r.uniform(0, 5) - 1.5 * k))
-        t += r.uniform(70, 420)
-    return spot(lay(*y), 1.8, 110, None, .001, .5, i)
+    x = ev(F([369094, 369086][i % 2]), i // 2, gap=.3, maxd=.6)
+    x = lp(rate(x, r.uniform(.55, .75)), 1500, 2)
+    x = x / np.maximum(1, env_ms(x, 6) / (np.sqrt((x ** 2).mean()) * 2))
+    return spot(x, 1.5, 130, None, .02, .8, i)
 
 
 @recipe('spot/spot_gust', 4)
@@ -439,17 +453,12 @@ def f(i):   # snow driven past the ears
 
 
 @recipe('spot/spot_vent', 5)
-def f(i):   # a duct ticks as it cools, a flap falls shut
-    if i < 3:
-        x = [lambda: ev(P(r'metal_sheet_0*5'), 0, maxd=.8), lambda: ev(F(104364), 0, maxd=.7), lambda: ev(F(104364), 2, maxd=.7)][i]()
-        return spot(lp(rate(x, .75), 2600, 1), 1.4, 90, -5, .004, .6, i)
+def f(i):   # a duct breathes: air pushed through it for a second or two, the tin gives a little
     r = rng(360 + i)
-    q = snap(ev(P(r'metal_sheet_0*%d' % (2 + i % 3)), 0, gap=.8, maxd=.25, thr=-20), -9, .002)
-    y, t = [], 0
-    for k in range(4 if i == 3 else 6):                      # thin sheet metal snapping back: each tick a little later than the one before
-        y.append((lp(rate(fade(q[:int(.09 * SR)], 0, .05), r.uniform(.8, 1.25)), 5200, 1), t, -r.uniform(0, 7)))
-        t += r.uniform(60, 120) * (1.35 ** k)
-    return spot(lay(*y), 1.5, 160, -8, .001, .5, i)
+    D = 1.8 + .25 * i
+    n = int(D * SR)
+    y = conv(noise(D, 370 + i, .8), modal(np.array([210, 330, 470, 690]) * r.uniform(.85, 1.2), [.05, .05, .04, .03], [1, .8, .6, .4], .2, 380 + i))[:n]
+    return spot(lp(y, 1900, 1) * np.sin(np.linspace(0, np.pi, n)) ** 1.5, D, 120, -8, .25, .8, i)
 
 
 @recipe('spot/spot_door', 4)
@@ -462,19 +471,18 @@ def f(i):   # an iron door two floors away falls into its frame; the stairwell k
 
 
 @recipe('spot/spot_relay', 4)
-def f(i):
-    x = ev(R(['D_20', 'C_4', 'D_19', 'X_24'][i]), 0, maxd=.1)
-    h = np.sin(2 * np.pi * 100 * np.arange(int(.5 * SR)) / SR) * np.sin(np.linspace(0, np.pi, int(.5 * SR)))
-    return spot(lay((lp(rate(x, .72), 2600, 2), 0, 0), (sat(h * 2, 2), 12, -19)), .8, 90, -8, .002, .3, i)
+def f(i):   # a contactor pulls in inside its cabinet: a small dull tick and half a second of hum
+    x = ev(R(['D_20', 'C_4', 'D_19', 'X_24'][i]), 0, maxd=.08)
+    h = np.sin(2 * np.pi * 100 * np.arange(int(.7 * SR)) / SR) * np.sin(np.linspace(0, np.pi, int(.7 * SR))) ** 2
+    return spot(lay((fade(lp(rate(x, .6), 1300, 2), .006, .03), 0, -4), (sat(h * 2, 2), 12, -10)), .9, 90, -8, .006, .3, i)
 
 
 @recipe('spot/spot_deep', 4)
-def f(i):   # something in the far tunnel: a boom of air, iron on iron
+def f(i):   # something in the far tunnel: a boom of air, or iron that gives way. No blow in it
     if i < 2:
-        x = lp(src([F(345042), S(r'metallic_crank')][i], 0, 4.0), 900, 1)
-    else:
-        x = lay((thump(1.4, 62, 31, .12, 1.0, 1.4, .05), 0, 0), (lp(src(S(r'steel_girders'), 8 + 9 * i, 2.5), 700, 1), 120, -8))
-    return spot(x, 4.0, 32, -3, .04, 1.8, i)
+        y = lay((thump(1.8, 62 - 6 * i, 31, .12, 1.3, 1.4, .18), 0, 0), (lp(noise(2.6, 590 + i, 1), 260, 1) * np.sin(np.linspace(0, np.pi, int(2.6 * SR))) ** 2, 0, -4))
+        return spot(y, 4.0, 32, -3, .15, 1.8, i)
+    return groan(S(r'steel_girders'), 8 + 9 * i, 2.5, i, .42, 620, 4.0)
 
 
 @recipe('spot/gull', 6)
@@ -498,13 +506,10 @@ def f(i):   # plates and frames of the wreck
 
 
 @recipe('spot/spot_rig', 5)
-def f(i):   # halyard and shackles tapping a mast
-    r = rng(i + 3)
-    x = [ev(P(r'metal_hit_0*%d' % (1 + k)), 0, maxd=.4) for k in (1, 3)]
-    f0 = r.uniform(900, 1500)
-    ring = modal([f0, f0 * 2.4, f0 * 4.1], [.5, .3, .2], [1, .5, .3], .8, i)
-    y = lay((hp(n1(x[i % 2]), 700, 1), 0, -5), (ring, 0, -6), (rate(ring, 1.01), 210 + 60 * i, -11), (hp(n1(x[(i + 1) % 2]), 900, 1), 212 + 60 * i, -12))
-    return spot(y, 1.4, 400, -10, .002, .5, i)
+def f(i):   # a halyard brushes its mast: one soft, high ring far off
+    f0 = rng(i + 3).uniform(620, 980)
+    ring = fade(modal([f0, f0 * 2.4, f0 * 4.1], [.7, .35, .2], [1, .3, .1], 1.2, i), .02, .3)
+    return spot(lp(ring, 2200, 1), 1.6, 300, -5, .02, .7, i)
 
 
 @recipe('spot/buoy', 3)

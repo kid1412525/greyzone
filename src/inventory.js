@@ -9,7 +9,7 @@ import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
 import { rarityOf } from './rarity.js';
-import { rateWeight, raidTier, highRate, raidMap } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
+import { rateWeight, raidTier, highRate, raidMap, sawMelee } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -531,6 +531,7 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
     const e = weightedPick(t.items, rnd, redK);
     const [id, , range] = e;
     const d = ITEMS[id];
+    if (d.type === 'melee') sawMelee(id);
     const opts = {};
     if (range) opts.count = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
     // armor / helmets found in containers are brand new (full durability)
