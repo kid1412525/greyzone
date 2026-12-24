@@ -120,6 +120,28 @@ export class Physics {
     return { grounded, hitCeil };
   }
 
+  /** Many shadow rays over boxes that do not move meanwhile (baked light): fn(ox, oy, oz, dx, dy, dz, max, ground) → is anything in between? Same rules as raycast(), several times faster: flat arrays, stops at the first hit, tries the last blocker first. */
+  occlusion() {
+    const all = new Map(), D = [], at = new Int32Array(GN * GN + 1), L = [];
+    for (let c = 0; c < GN * GN; c++) { at[c] = L.length; for (const b of this.cells[c]) { if (b.noBullet) continue; let i = all.get(b); if (i === undefined) { all.set(b, i = all.size); D.push(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1); } L.push(i); } } at[GN * GN] = L.length;
+    const B = new Float64Array(D), list = new Int32Array(L), seen = new Int32Array(all.size), recent = [-1, -1, -1, -1]; let st = 0, ri = 0;
+    const hit = (i, ox, oy, oz, ix, iy, iz, max) => {
+      const k = i * 6; let lo = 0, hi = max, a = (B[k] - ox) * ix, b = (B[k + 3] - ox) * ix; if (a > b) { const t = a; a = b; b = t; } if (a > lo) lo = a; if (b < hi) hi = b; if (lo > hi) return false;
+      a = (B[k + 1] - oy) * iy; b = (B[k + 4] - oy) * iy; if (a > b) { const t = a; a = b; b = t; } if (a > lo) lo = a; if (b < hi) hi = b; if (lo > hi) return false;
+      a = (B[k + 2] - oz) * iz; b = (B[k + 5] - oz) * iz; if (a > b) { const t = a; a = b; b = t; } if (a > lo) lo = a; if (b < hi) hi = b; return lo <= hi && lo > 0;      // lo = 0: the ray starts inside this box
+    };
+    return (ox, oy, oz, dx, dy, dz, max, ground = true) => {
+      if (Math.abs(dx) < 1e-9) dx = 1e-9; if (Math.abs(dy) < 1e-9) dy = 1e-9; if (Math.abs(dz) < 1e-9) dz = 1e-9; const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; st++;
+      for (let r = 0; r < 4; r++) { const i = recent[r]; if (i >= 0 && seen[i] !== st) { seen[i] = st; if (hit(i, ox, oy, oz, ix, iy, iz, max)) return true; } }
+      let cx = this.ci(ox), cz = this.ci(oz); const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ddx = Math.abs(CELL * ix), ddz = Math.abs(CELL * iz); let tx = (ORIGIN + (cx + (dx > 0 ? 1 : 0)) * CELL - ox) * ix, tz = (ORIGIN + (cz + (dz > 0 ? 1 : 0)) * CELL - oz) * iz;
+      for (let g = 0; g < 200 && cx >= 0 && cz >= 0 && cx < GN && cz < GN; g++) {
+        const c = cz * GN + cx; for (let e = at[c]; e < at[c + 1]; e++) { const i = list[e]; if (seen[i] === st) continue; seen[i] = st; if (hit(i, ox, oy, oz, ix, iy, iz, max)) { recent[ri = (ri + 1) & 3] = i; return true; } }
+        if (tx < tz) { if (tx > max) break; tx += ddx; cx += sx; } else { if (tz > max) break; tz += ddz; cz += sz; }
+      }
+      return ground && rayTerrain(ox, oy, oz, dx, dy, dz, max) !== null;
+    };
+  }
+
   /** Ray vs boxes (DDA over grid). Returns { t, box, nx, ny, nz } or null. */
   raycast(ox, oy, oz, dx, dy, dz, maxDist, ignore = null) {
     const st = ++this.stamp;

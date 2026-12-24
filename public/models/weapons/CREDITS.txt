@@ -23,7 +23,7 @@ M7（battle_m7.glb、mods/x_m7_…）と専用照準（x_m7_sight, x_mrad_sight,
         "MK22 ASR and PSR comparison.jpg"  Jasonkwe、CC BY-SA 4.0
   KA-84 "AWM-338-white.jpg"  Vitaly V. Kuzmin（背景を白くした人: MathKnight）、CC BY-SA 4.0
 
-KA-42（sniper_trg42.glb）、KA-50（sniper_t5000.glb）、OS-70（sniper_r700.glb）、OS-110（sniper_sav110.glb）と、その _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」と「大隅猟銃 OSUMI」は架空です。
+KA-42（sniper_trg42.glb）、KA-50（sniper_t5000.glb）、OS-70（sniper_r700.glb）、OS-110（sniper_sav110.glb）、OS-12（shotgun.glb）と、その _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」と「大隅猟銃 OSUMI」は架空です。
 寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
   KA-42 "8.6mm Scharfschützengewehr 04.jpg"  TheBernFiles、パブリックドメイン
         "8,6 TKIV 2000 Helsinki 2012.JPG" "8,6 TKIV 2000, 7,62 PKM Kokonaisturvallisuus 2015 01.JPG"  MKFI、パブリックドメイン
@@ -37,6 +37,8 @@ KA-42（sniper_trg42.glb）、KA-50（sniper_t5000.glb）、OS-70（sniper_r700.
         "Remington-700-SPS.jpg" "Remington-700-SPS-Tactical.jpg"  Picanox、CC BY-SA 4.0
         "Rem700 action lefthand standard right.jpg" "Rem700 action lefthand standard left.jpg"  Arthurrh、CC BY-SA 3.0
   OS-110 "Savage 110 .30-06 Bolt.JPG"  Clay Garland、パブリックドメイン　"Savage 110 BA.jpg"  FrankWilliams、パブリックドメイン
+  OS-12 "870bad.jpg"  Everett Walker、"0028228352 Remington Model 870 P in Wehrtechnische Studiensammlung.jpg"  Verein der Freunde und Förderer der Wehrtechnischen Studiensammlung Koblenz、"Remington 870 Police (55284788188).jpg"  Mitch Barrie、CC BY-SA 4.0
+        "12 Remington 870 Police Magnum Lippujuhlan päivä 2013.JPG"  MKFI、パブリックドメイン　"Dlask870.jpg"  OneNationUnderThor、CC BY-SA 3.0　"Flickr - ~Steve Z~ - 870.jpg"  Stephen Z、CC BY-SA 2.0
 
 MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vector.glb）、黒鷺（smg_mpx.glb）、マイクロ UZI（pdw.glb）、G17（pistol_g17.glb）、デザートイーグル（pistol_deagle.glb）、M29（revolver.glb）、ブラックホーク（revolver_bhawk.glb）、雷帝（revolver_raitei.glb）、汎用の付け替え部品（コンペンセイター、マズルブレーキ、フラッシュハイダー、レーザー、ライト）と、それぞれの _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「北辰精機工業」と記号は架空です。
 寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
@@ -77,3 +79,7 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
         "Smith & Wesson 629 Comparison.jpg" "Umarex Smith & Wesson 629 Cylinder.jpg"  IrrationalBeing、CC BY-SA 4.0
   ブラックホーク "Ruger Blackhawk 45-NMAH-AHB2015q024315, 24317, 24377, 24378, 24379, 24381.jpg"  スミソニアン協会、パブリックドメイン
         "Flickr - Steve Z - Ruger Blackhawk Anniversary 1, 4.jpg"  Stephen Z、CC BY-SA 2.0
+
+輪郭と寸法の参考（写真そのものは収録していません）:
+  Photo reference: "L115A3 sniper rifle" by Andrew Linnett / Defence Imagery (UK). Contains public sector information licensed under the Open Government Licence v1.0. https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/
+  Photo reference: "SIG MPX" by gar2chan, CC BY 2.0. https://creativecommons.org/licenses/by/2.0/
