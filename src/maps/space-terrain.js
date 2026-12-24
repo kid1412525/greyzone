@@ -18,6 +18,10 @@ export const B1Y = -6;                                             // basement f
 const R = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
 export const inR = (r, x, z, m = 0) => x >= r.x0 - m && x < r.x1 + m && z >= r.z0 - m && z < r.z1 + m;
 export const MINE = { x: 92, z: 56, R: 34, floor: 17, depth: 7.5 };
+/** … its cut face in the north-east (angle of the middle, half width; x = cos, z = sin) and the haul road down the wall (angle and radius, top → floor). */
+export const FACE = { a: -0.84, w: 0.56, r: 20.35, bench: -4.12, top: -1.8 };
+export const RAMP = { a0: 1.217, a1: 2.86, r0: 34.4, r1: 18.2, w: 2.5 };
+export const rampXZ = (t) => { const a = lerp(RAMP.a0, RAMP.a1, t), r = lerp(RAMP.r0, RAMP.r1, t); return [MINE.x + Math.cos(a) * r, MINE.z + Math.sin(a) * r]; };
 export const HILL = { x: -96, z: -86, R: 36, top: 12, h: 9 };
 export const PADS = [{ x: -44, z: -92, r: 15 }, { x: 4, z: -98, r: 13 }, { x: 52, z: -98, r: 13 }];
 /** Basement footprint: reactor hall, life-support hall, haulage tunnel. */
@@ -29,16 +33,16 @@ export const inB1 = (x, z) => B1.some((r) => inR(r, x, z));
 export const ROADS = [
   [3.2, [0, -62], [0, -74], [-20, -84], [-31, -88]], [3.2, [0, -74], [2, -86]], [3.2, [0, -74], [26, -80], [42, -92]],
   [3.0, [43, -66], [43, -78], [44, -86]], [2.6, [-31, -88], [-60, -80], [-80, -74]],
-  [2.6, [-71, 0], [-90, 6], [-112, 16], [-134, 20]], [2.6, [-90, 6], [-92, 30], [-82, 56]],
-  [3.0, [0, 72], [0, 82]], [3.0, [0, 78], [-14, 104], [-20, 134]], [3.0, [0, 76], [30, 84], [58, 96], [92, 98], [104, 88], [100, 74]],
+  [2.6, [-71, 0], [-85, 6.5], [-94, 18.6], [-104, 21.4], [-114, 18.8], [-134, 18.6]], [2.6, [-94, 18.6], [-93, 32], [-82, 56]],
+  [3.0, [0, 72], [0, 82]], [3.0, [0, 78], [-14, 104], [-20, 134]], [3.0, [0, 76], [30, 84], [58, 96], [92, 98], ...[0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1].map(rampXZ), [77, 57]],
   [2.6, [84, 10], [104, 10], [122, 16]], [2.6, [62, -50], [80, -46], [92, -40]],
 ];
 /** Flattened ground: rect / circle → target height, margin, strength. */
 const FLAT = [
-  { r: R(-76, -21, 86, 21), h: 0, m: 9 }, { r: R(-26, -66, 70, -18), h: 0, m: 8 }, { r: R(-52, 18, 56, 72), h: 0, m: 7 },
+  { r: R(-76, -21, 86, 21), h: 0, m: 9 }, { r: R(-26, -66, 70, -18), h: 0, m: 8 }, { r: R(31, -78.4, 55.4, -66), h: 0, m: 4 }, { r: R(-52, 18, 56, 72), h: 0, m: 7 },
   ...PADS.map((p) => ({ c: [p.x, p.z, p.r + 2.5], h: 0.0, m: 10 })), { c: [0, 97, 19], h: 0, m: 8 },
   { r: R(-114, 58, -50, 116), h: 0, m: 10, k: 0.72 }, { c: [HILL.x, HILL.z, HILL.top], h: HILL.h, m: 5 }, { r: R(84, -92, 112, -44), h: 0.0, m: 8, k: 0.7 },
-  { c: [-104, 10, 9], h: 0, m: 6, k: 0.6 },
+  { c: [-104, 10, 9], h: 0, m: 6, k: 0.6 }, { c: [-121, 18.6, 11.5], h: 0.2, m: 8 }, { c: [-17.6, 121.1, 11.5], h: -0.8, m: 8 },
 ];
 
 const nz = createNoise2D(1969), nz2 = createNoise2D(4711);
@@ -47,7 +51,7 @@ export const BERM = { r: 2.9, h: 1.75 };
 export const BERMS = PADS.flatMap((p, i) => [[0.35, 1.35], [2.35, 3.45], [4.3, 5.3]].map(([a, b]) => ({ p, a: a + i * 0.7, b: b + i * 0.7 })));
 export const bermTop = (B, a) => BERM.h * Math.min(1, Math.min(a - B.a, B.b - a) * 5 + 0.3);
 function bermH(x, z) {
-  let h = 0; for (const B of BERMS) { const dx = x - B.p.x, dz = z - B.p.z, r = Math.hypot(dx, dz) - B.p.r - BERM.r; if (r < -0.6 || r > 5.5) continue; let a = Math.atan2(dz, dx); while (a < B.a - 0.4) a += Math.PI * 2; if (a > B.b + 0.35) continue; const e = a < B.a ? 1 - (B.a - a) / 0.3 : a > B.b ? 1 - (a - B.b) / 0.3 : 1; if (e <= 0) continue; const t = bermTop(B, Math.min(B.b, Math.max(B.a, a))); h = Math.max(h, t * smooth(e) * (r < 0.35 ? 1 : 1 - smooth((r - 0.35) / 4.4)) + nz2(x * 0.6, z * 0.6) * 0.07 * (r > 0.5 ? 1 : 0)); } return h; }
+  let h = 0; for (const B of BERMS) { const dx = x - B.p.x, dz = z - B.p.z, r = Math.hypot(dx, dz) - B.p.r - BERM.r; if (r < 0.55 || r > 5.5) continue; let a = Math.atan2(dz, dx); while (a < B.a - 0.4) a += Math.PI * 2; if (a > B.b + 0.35) continue; const e = a < B.a ? 1 - (B.a - a) / 0.3 : a > B.b ? 1 - (a - B.b) / 0.3 : 1; if (e <= 0) continue; const t = bermTop(B, Math.min(B.b, Math.max(B.a, a))); h = Math.max(h, t * smooth(e) * (r < 0.35 ? 1 : 1 - smooth((r - 0.35) / 4.4)) + nz2(x * 0.6, z * 0.6) * 0.07 * (r > 0.5 ? 1 : 0)); } return h; }
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const flatDist = (f, x, z) => (f.c ? Math.hypot(x - f.c[0], z - f.c[1]) - f.c[2] : Math.hypot(Math.max(f.r.x0 - x, 0, x - f.r.x1), Math.max(f.r.z0 - z, 0, z - f.r.z1)));
 
@@ -75,6 +79,9 @@ function roadDist(x, z) {
   return best;
 }
 const rolling = (x, z) => nz(x * 0.0105, z * 0.0105) * 1.3 + nz(x * 0.031 + 7, z * 0.031) * 0.5;
+/** Height on the haul road (t = 0 rim … 1 floor) and in the cut: floor, lower face, bench, upper face, old slope. */
+export const rampY = (t) => lerp(0.6, -MINE.depth, lerp(t, smooth(t), 0.35));
+const faceH = (r, w) => (r < 23 ? lerp(-MINE.depth, FACE.bench, smooth((r - FACE.r - 0.15) / 1.0)) : r < 25.8 ? lerp(FACE.bench + 0.04, FACE.top, smooth((r - 24.7) / 1.0)) : lerp(FACE.top, 0.9, smooth((r - 25.8) / (w - 25.8))));
 /** Natural surface everywhere (also far outside the site). */
 function surf(x, z) {
   let h = rolling(x, z) + nz2(x * 0.085, z * 0.085 + 3) * 0.13;
@@ -88,7 +95,9 @@ function surf(x, z) {
   { const t = Math.hypot(x - HILL.x, z - HILL.z) / HILL.R; if (t < 1) h = lerp(h, HILL.h + rolling(x, z) * 0.3, smooth((1 - t) / 0.62)); }
   // ice mine: flat floor, terraced wall, raised rim
   { const r = Math.hypot(x - MINE.x, z - MINE.z), w = MINE.R + nz(x * 0.05, z * 0.05 + 9) * 1.6;
-    if (r < w * 1.7) { const t = clamp((r - MINE.floor) / (w - MINE.floor), 0, 1), wall = smooth(t) + Math.sin(t * Math.PI * 4) * 0.028 * Math.sin(t * Math.PI); const inn = lerp(-MINE.depth + nz2(x * 0.12, z * 0.12) * 0.18, 0.9, wall); h = r < w ? lerp(inn, h * 0.3 + 0.9, smooth((r - w + 3) / 3)) : h + (0.9 - h * 0.7) * Math.exp(-(((r - w) / 6) ** 2)); } }
+    if (r < w * 1.7) { const t = clamp((r - MINE.floor) / (w - MINE.floor), 0, 1), wall = smooth(t) + Math.sin(t * Math.PI * 4) * 0.028 * Math.sin(t * Math.PI); const inn = lerp(-MINE.depth + nz2(x * 0.12, z * 0.12) * 0.18, 0.9, wall); const a = Math.atan2(z - MINE.z, x - MINE.x), S = smooth((FACE.w + 0.16 - Math.abs(Math.atan2(Math.sin(a - FACE.a), Math.cos(a - FACE.a)))) / 0.16), cut = S > 0 ? lerp(inn, faceH(r, w) + nz2(x * 0.3, z * 0.3) * 0.07, S) : inn;
+      h = r < w ? lerp(cut, h * 0.3 + 0.9, smooth((r - w + 3) / 3)) : h + (0.9 - h * 0.7) * Math.exp(-(((r - w) / 6) ** 2));
+      const q = (a - RAMP.a0) / (RAMP.a1 - RAMP.a0); if (q > -0.08 && q < 1.08) { const c = clamp(q, 0, 1), d = (r - lerp(RAMP.r0, RAMP.r1, c)) * 0.945; h = lerp(h, rampY(c), (1 - smooth((Math.abs(d) - RAMP.w) / 2.4)) * smooth((q + 0.08) / 0.08) * smooth((1.08 - q) / 0.08)); h += 0.5 * Math.exp(-(((d + RAMP.w + 0.9) / 0.7) ** 2)) * smooth(q / 0.06) * smooth((0.95 - q) / 0.07) * (0.8 + 0.3 * nz2(x * 0.5, z * 0.5)); } } }
   // distant massifs (smooth, rounded, a few hundred metres high once scaled by perspective)
   const far = Math.hypot(x, z);
   if (far > 240) for (const [a, dist, rad, ht, sq] of MASSIFS) { const mx = Math.sin(a) * dist, mz = -Math.cos(a) * dist, ca = Math.cos(a), sa = Math.sin(a), ux = (x - mx) * ca + (z - mz) * sa, uz = -(x - mx) * sa + (z - mz) * ca, q = Math.hypot(ux / sq, uz) / rad; if (q < 1) h += ht * smooth(1 - q) * (0.88 + 0.16 * nz(x * 0.006 + a, z * 0.006) + 0.05 * nz2(x * 0.021, z * 0.021)); }
@@ -96,6 +105,13 @@ function surf(x, z) {
 }
 const MASSIFS = [[0.15, 760, 330, 128, 1.7], [0.95, 640, 230, 70, 1.5], [1.75, 820, 350, 150, 1.3], [2.5, 700, 260, 62, 1.8], [3.35, 880, 300, 58, 1.9], [4.05, 900, 330, 46, 1.6], [4.75, 700, 270, 96, 1.6], [5.45, 780, 320, 140, 1.4], [5.95, 560, 170, 44, 1.5]];
 
+/** Furrow ploughed by the cargo ship (space-wreck.js): [x, z, depth, half width], from the first touch to the engine half; soil pushed up in front of the nose. */
+const GOUGE = [[136, -112, 0, 1.4], [128, -102, 0.75, 2.6], [120.5, -92, 0.35, 2.2], [114, -83.2, 1.0, 3.2], [109.8, -77.6, 0.75, 3.5], [104.5, -70.4, 0, 3.4]], PUSHED = [84.2, -61.6, 0.85, 3.4];
+function gouge(x, z) {
+  if (x < 78 || z > -54) return [0, 0]; let h = 0, k = 0, bd = 1e9;
+  for (let i = 1; i < GOUGE.length; i++) { const [ax, az, ad, aw] = GOUGE[i - 1], [bx, bz, b, bw] = GOUGE[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d >= bd) continue; bd = d; const D = lerp(ad, b, t), W = lerp(aw, bw, t) * (1 + 0.14 * nz2(x * 0.35, z * 0.35)), q = d / W; h = q < 1 ? -D * (1 - q * q) ** 1.3 : 0; h += D * 0.62 * Math.exp(-(((d - W - 0.55) / 0.95) ** 2)) * (0.75 + 0.5 * nz2(x * 0.42 + 5, z * 0.42)); k = Math.min(1, D * 1.6) * (1 - smooth((d - W - 1.2) / 3.5)); }
+  { const d = Math.hypot(x - PUSHED[0], z - PUSHED[1]) / PUSHED[3]; if (d < 1) { h += PUSHED[2] * smooth(1 - d) * (0.8 + 0.4 * nz2(x * 0.5, z * 0.5)); k = Math.max(k, smooth(1.4 - d * 1.4)); } } return [h, k];
+}
 // ---- 1 m grid
 const G0 = -150, GN = 301;
 let GRID = null, GRADED = null;
@@ -105,6 +121,7 @@ function buildGrid() {
     const x = G0 + i, z = G0 + j; let h = surf(x, z), gr = 0;
     const rd = roadDist(x, z); if (rd < 3.5) { const k = 1 - smooth(rd / 3.5); h = lerp(h, rolling(x, z) * 0.75 + (Math.hypot(x - HILL.x, z - HILL.z) < HILL.R ? h - rolling(x, z) * 0.75 : 0), Math.hypot(x - MINE.x, z - MINE.z) < MINE.R + 2 ? 0 : k * 0.9); gr = k; }
     for (const f of FLAT) { const d = flatDist(f, x, z); if (d < f.m) { const k = (1 - smooth(d / f.m)) * (f.k ?? 1); h = lerp(h, f.h, k); if (!f.k) gr = Math.max(gr, k); } }
+    { const [q, k] = gouge(x, z); h += q; gr *= 1 - k; }
     { const b = bermH(x, z); if (b > 0) { h = Math.max(h, h * 0.4 + b); gr = Math.min(gr, 0.25); } }
     GRID[j * GN + i] = h; GRADED[j * GN + i] = gr;
   }
@@ -133,11 +150,12 @@ export function buildGround(w, M, cut) {
       const dx = groundH(x + ee, z) - groundH(x - ee, z), dz = groundH(x, z + ee) - groundH(x, z - ee), l = Math.hypot(dx, 2 * ee, dz); nor.set([-dx / l, 2 * ee / l, -dz / l], k * 3);
       const far = Math.hypot(x, z), hi = smooth((far - 250) / 260) * smooth((h - 6) / 26), gr = Math.abs(x) < 149 && Math.abs(z) < 149 ? sample(GRADED, x, z) : 0;
       // albedo: dark mare, bright highlands, fresh ejecta around young craters, rolled roads slightly darker
-      let a = 0.165 + nz(x * 0.008 + 3, z * 0.008) * 0.014, ej = 0;
+      let a = 0.205 + nz(x * 0.008 + 3, z * 0.008) * 0.017, ej = 0;
       const cs = cgrid.get(Math.floor(x / CC) * 1000 + Math.floor(z / CC)); if (cs) for (const q of cs) if (q.age < 0.4) { const t = Math.hypot(x - q.x, z - q.z) / q.r; ej = Math.max(ej, Math.exp(-(((t - 0.9) / 0.6) ** 2)) * (1 - q.age / 0.4)); }
       const m = Math.hypot(x - MINE.x, z - MINE.z); if (m < MINE.R + 3) ej = Math.max(ej, 0.55 * (1 - smooth((m - MINE.R + 4) / 7)));
+      { const k = gouge(x, z)[1]; if (k > 0) ej = Math.max(ej, k * 0.6); }
       a += ej * 0.05 - gr * 0.018; for (const p of PADS) { const q = Math.hypot(x - p.x, z - p.z) - p.r; if (q > -1 && q < 16) { const an = Math.atan2(z - p.z, x - p.x); a += 0.05 * Math.exp(-q / 6) * (0.6 + 0.4 * Math.sin(an * 11 + nz(an * 2, 1) * 4)); } }
-      c.setRGB(lerp(a, 0.205, hi), lerp(a * 0.972, 0.196, hi), lerp(a * 0.915, 0.180, hi)); const pt = 0.9 + 0.12 * nz2(x * 0.02, z * 0.02); col.set([c.r * pt, c.g * pt, c.b * pt], k * 3);
+      c.setRGB(lerp(a, 0.25, hi), lerp(a * 0.972, 0.24, hi), lerp(a * 0.915, 0.22, hi)); const pt = 0.9 + 0.12 * nz2(x * 0.02, z * 0.02); col.set([c.r * pt, c.g * pt, c.b * pt], k * 3);
       mix.set([w._foot ? w._foot(x, z) : 0, gr, ej], k * 3); l1[k * 4 + 3] = 255;
     }
     for (let j = 0; j < nzn; j++) for (let i = 0; i < nx; i++) { const [x, z] = at(i + 0.5, j + 0.5); if (skip(x, z)) continue; const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, q = d + 1; if ((i + j) & 1) idx.push(a, d, b, b, d, q); else idx.push(a, d, q, a, q, b); }
@@ -152,11 +170,13 @@ export function buildGround(w, M, cut) {
 }
 
 // ------------------------------------------------------------------ rocks
+/** Swept ground in the mine: the haul road, the face and the working floor in front of it. */
+const inPit = (x, z, s) => { const dx = x - MINE.x, dz = z - MINE.z, r = Math.hypot(dx, dz); if (r > 38) return false; const a = Math.atan2(dz, dx), q = (a - RAMP.a0) / (RAMP.a1 - RAMP.a0); if (q > -0.12 && q < 1.1 && Math.abs(r - lerp(RAMP.r0, RAMP.r1, clamp(q, 0, 1))) < RAMP.w + 1.4 + s) return true; return s > 0.3 && (r < 17 || (Math.abs(Math.atan2(Math.sin(a - FACE.a), Math.cos(a - FACE.a))) < FACE.w + 0.1 && r < 28)); };
 const ROCK_H = [0.82, 0.68, 0.42, 1.2, 0.71];   // height of each model at unit half extent (rocks.py)
 export function placeRocks(w, blocked) {
   const g = mulberry32(88), out = [], big = [];
   const push = (x, z, s, k = Math.floor(g() * 5)) => {
-    if (blocked(x, z, s)) return false;
+    if (blocked(x, z, s) || inPit(x, z, s)) return false;
     const h = groundH(x, z), sink = s * lerp(0.10, 0.34, g()), r = { x, y: h - sink * ROCK_H[k], z, s, k, ry: g() * 6.283, tx: (g() - 0.5) * 0.5, tz: (g() - 0.5) * 0.5, sy: lerp(0.75, 1.15, g()) }; out.push(r); if (s > 0.42) big.push(r); return true;
   };
   for (const c of CRATERS) { if (c.r < 3 || c.age > 0.75) continue; const n = Math.round(c.r * (1.5 - c.age) * 1.7); for (let i = 0; i < n; i++) { const a = g() * 6.283, d = c.r * lerp(0.75, 1.9, Math.pow(g(), 1.5)); push(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, Math.min(2.6, 0.16 * Math.pow(1 - g(), -0.62) * (0.7 + c.r * 0.05))); } }
@@ -294,7 +314,7 @@ export class SpaceSky {
   }
   /** o: { sunDir, sun (0/1 disc visible), stars, milky } */
   set(o) {
-    this.sunDir = o.sunDir.clone().normalize(); for (const s of [this.sunCore, this.sunHalo, this.sunFlare]) { s.position.copy(this.sunDir).multiplyScalar(940); s.visible = !!o.sun; }
+    this.sunHidden = false; this.sunDir = o.sunDir.clone().normalize(); for (const s of [this.sunCore, this.sunHalo, this.sunFlare]) { s.position.copy(this.sunDir).multiplyScalar(940); s.visible = !!o.sun; }
     this.stars.material.uniforms.uK.value = o.stars; this.milky.material.color.setScalar(o.milky); this.earth.material.uniforms.uK.value = o.earth ?? 1.5;
     // sun direction in the disc's own frame (x right, y up, z towards us)
     const z = this.earthDir.clone().negate(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), l = o.earthSun || this.sunDir; this.earth.material.uniforms.uS.value.set(l.dot(x), l.dot(y), l.dot(z)).normalize();
@@ -303,7 +323,7 @@ export class SpaceSky {
   update(dt, g) {
     const cam = g.camera; this.group.position.copy(cam.position); this.stars.material.uniforms.uPx.value = g.renderer.getPixelRatio() * Math.max(1, window.innerHeight / 900);
     if (!this.sunFlare.visible && !this.sunCore.visible) return;
-    this.visT -= dt; if (this.visT <= 0) { this.visT = 0.08; const d = this.sunDir, h = g.phys.raycast(cam.position.x, cam.position.y, cam.position.z, d.x, d.y, d.z, 160); this.want = h && !(h.box?.mat === 'glass') ? 0 : 1; }
+    this.visT -= dt; if (this.visT <= 0) { this.visT = 0.08; const d = this.sunDir, h = g.phys.raycast(cam.position.x, cam.position.y, cam.position.z, d.x, d.y, d.z, 160); this.want = h && !(h.box?.mat === 'glass') ? 0 : 1; this.sunHidden = !this.want; }
     this.vis += ((this.want ?? 0) - this.vis) * Math.min(1, dt * 9); cam.getWorldDirection(_p); const f = Math.max(0, _p.dot(this.sunDir)); this.sunFlare.material.opacity = this.vis * (0.25 + 0.75 * Math.pow(f, 6)); this.sunHalo.material.opacity = 0.62 * this.vis;
   }
 }

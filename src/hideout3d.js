@@ -281,7 +281,7 @@ class Room {
         for (let x = 0; x < w; x += 4) { const k = x % 64; c.lineTo(x, h * 0.6 - (k === 24 ? 40 : k === 28 ? -18 : k === 20 ? 8 : 0)); } c.stroke();
         c.fillStyle = '#4dff8a'; c.font = 'bold 16px monospace'; c.fillText('HR 72  SpO2 98', 8, 20);
       })),
-      cross: this.tex(cvs(64, 64, (c, w, h) => { c.fillStyle = '#d9d6cb'; c.fillRect(0, 0, w, h); c.fillStyle = '#b3271e'; c.fillRect(24, 10, 16, 44); c.fillRect(10, 24, 44, 16); })),
+      cross: this.tex(cvs(64, 64, (c, w, h) => { c.fillStyle = '#d9d6cb'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f7a4d'; c.fillRect(24, 10, 16, 44); c.fillRect(10, 24, 44, 16); })),
       sign: this.tex(cvs(1024, 160, (c, w, h) => {
         c.clearRect(0, 0, w, h);
         c.fillStyle = 'rgba(214,206,180,.82)'; c.font = `900 92px ${FONT}`; c.textBaseline = 'middle';

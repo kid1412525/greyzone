@@ -21,7 +21,7 @@ function mats() {
   });
   const med = canvasTexture(64, (c, w, h) => {
     c.fillStyle = '#d8d8d2'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#b02a2a'; c.fillRect(w * 0.4, h * 0.2, w * 0.2, h * 0.6); c.fillRect(w * 0.2, h * 0.4, w * 0.6, h * 0.2);
+    c.fillStyle = '#1f7a4d'; c.fillRect(w * 0.4, h * 0.2, w * 0.2, h * 0.6); c.fillRect(w * 0.2, h * 0.4, w * 0.6, h * 0.2);
   });
   M.wood = new THREE.MeshStandardMaterial({ map: plank, roughness: 0.9 });
   M.mil = new THREE.MeshStandardMaterial({ map: mil, roughness: 0.8 });

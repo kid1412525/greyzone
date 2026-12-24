@@ -4,7 +4,7 @@
 // ============================================================
 import { ITEMS } from '../items.js';
 import { modFits, wstats, isSignature, specialText, signatureSet } from '../mods.js';
-import { STATS_ALL as STATS, stats5 } from '../weapon-stats.js';   // the five player-facing stats
+import { STATS_ALL as STATS, stats5, weaponId } from '../weapon-stats.js';   // the five player-facing stats
 
 const sgn = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n)}`;
 const REF_WEAPONS = ['w_kr556', 'w_vk5', 'w_px9', 'w_mr762', 'w_s12', 'w_lr84'];
@@ -41,7 +41,10 @@ export function modEffects(d, weapon = null) {
   if (Math.abs(rh - 1) > 0.004) add(`横反動 ${sgn(Math.round((rh - 1) * 100))}%`, rh < 1);
   if (d.holdAdd) add(`息止め ${sgn(d.holdAdd)}秒`, d.holdAdd > 0);
   if (d.bipod) add('二脚（しゃがみ・伏せで安定）', true);
-  if (d.magAdd) add(`装弾数 ${sgn(d.magAdd)}`, d.magAdd > 0);
+  if (d.magAdd) {
+    const n = d.magTo && (d.magTo[weaponId(weapon || '')] || [...new Set(Object.values(d.magTo))].join(' / '));   // real capacity per gun (real-attachments.js)
+    add(n ? `装弾数 ${n}発` : `装弾数 ${sgn(d.magAdd)}`, d.magAdd > 0);
+  }
   if (d.velMul && d.velMul !== 1) add(`弾速 ${sgn(Math.round((d.velMul - 1) * 100))}%`, isSignature(d) ? true : null);
   if (isSignature(d) || d.reloadMul || d.pierce || d.autoZero) for (const t of specialText(d)) add(t, true);
   if (d.zoomRange) add(`倍率 ${d.zoomRange.join('–')}×（可変）`, null);

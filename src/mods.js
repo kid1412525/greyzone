@@ -114,7 +114,7 @@ export function wstats(w) {
     if (m.velMul) s.vel *= m.velMul;
     if (slot === 'barrel') s.barrelModel = m.model;
     if (m.ergo) s.ergo = (s.ergo || 50) + m.ergo;
-    if (m.magAdd) s.mag += m.magAdd;
+    if (m.magAdd) s.mag = m.magTo?.[s._wid] ?? s.mag + m.magAdd;   // magTo: real capacity per gun (real-attachments.js)
     if (m.adsZoom) s.adsZoom = m.adsZoom;
     if (m.scope !== undefined) s.scope = m.scope;
     if (m.suppressed) s.suppressed = true;
