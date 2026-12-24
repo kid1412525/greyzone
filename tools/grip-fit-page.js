@@ -364,9 +364,9 @@ export { POSES, FINGERS };
 
 // ------------------------------------------------------------------ every gun, grip mod and blade
 // trigger blades the scan cannot see (thin, or hidden in the guard's inlet): y, z of the front face, from tools/blender/guns*.py
-const TRIG = { battle_m7: [0, -0.0455], rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], battle_mk17: [-0.002, -0.0518], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
+const TRIG = { rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], battle_mk17: [-0.002, -0.0518], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
 const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb']);      // no pistol grip: held by the wrist of the stock
-const AT = { rifle: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
+const AT = { rifle: [0, -0.010, 0.004], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */

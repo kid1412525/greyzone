@@ -985,7 +985,7 @@ function mountModMeshes(G, k, item) {
   const M = mats(), g = G.group;
   // GLB anchors (rail / grip_anchor / tac_anchor empties) override the per-kind tables
   const rail = G.railY ?? { pistol: 0.075, smg: 0.088, rifle: 0.094, shotgun: 0.078, dmr: 0.084, revolver: 0.08, pdw: 0.087, battle: 0.094, sniper: 0.075, lmg: 0.12, autoshot: 0.09 }[k] ?? 0.09;
-  const sz = G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06;
+  const sz = (mods.sight?.id === 'md_mrad_optic' ? -0.065 : 0) + (G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06);      // the 37 cm scope 千里眼 sits further out, clear of the corner of the screen
   const gz = G.gripAt ? G.gripAt.z : { smg: -0.2, rifle: -0.27, shotgun: -0.42, dmr: -0.36, pdw: -0.17, battle: -0.33, sniper: -0.38, lmg: -0.3, autoshot: -0.33 }[k] ?? -0.25;
   const pistol = PISTOLS.has(k);
   const m0 = G.muzzle.position.clone();
