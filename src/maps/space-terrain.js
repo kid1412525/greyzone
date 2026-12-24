@@ -148,7 +148,7 @@ export function buildGround(w, M, cut) {
   const make = (nx, nzn, at, skip, holder) => {
     const vc = (nx + 1) * (nzn + 1), pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), col = new Float32Array(vc * 3), mix = new Float32Array(vc * 3), l0 = new Uint8Array(vc * 4), l1 = new Uint8Array(vc * 4), idx = [];
     for (let j = 0; j <= nzn; j++) for (let i = 0; i <= nx; i++) {
-      const k = j * (nx + 1) + i, [x, z, ee] = at(i, j), h = groundH(x, z); pos.set([x, h, z], k * 3);
+      const k = j * (nx + 1) + i, [x, z, ee, dn = 0] = at(i, j), h = groundH(x, z) - dn; pos.set([x, h, z], k * 3);
       const dx = groundH(x + ee, z) - groundH(x - ee, z), dz = groundH(x, z + ee) - groundH(x, z - ee), l = Math.hypot(dx, 2 * ee, dz); nor.set([-dx / l, 2 * ee / l, -dz / l], k * 3);
       const far = Math.hypot(x, z), hi = smooth((far - 250) / 260) * smooth((h - 6) / 26), gr = Math.abs(x) < 149 && Math.abs(z) < 149 ? sample(GRADED, x, z) : 0;
       // albedo: dark mare, bright highlands, fresh ejecta around young craters, rolled roads slightly darker
@@ -166,9 +166,9 @@ export function buildGround(w, M, cut) {
     const me = new THREE.Mesh(g, M.ground); me.receiveShadow = true; me.castShadow = holder.cast; me.name = 'sp-ground'; w.objects.add(me); return me;
   };
   for (let cj = 0; cj * CH < N; cj++) for (let ci = 0; ci * CH < N; ci++) make(CH, CH, (i, j) => { const x = -E + (ci * CH + i) * STEP, z = -E + (cj * CH + j) * STEP; return [x, z, lerp(e, 2.6, smooth((Math.max(Math.abs(x), Math.abs(z)) - 104) / 28))]; }, cut, { cast: true });
-  // beyond the site: rings of growing cells out to the massifs
-  const A = 128, RR = 34, rad = (j) => 144 * Math.pow(1080 / 144, j / RR);
-  for (let s = 0; s < 4; s++) make(A / 4, RR, (i, j) => { const a = ((s * A / 4 + i) / A) * Math.PI * 2, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), k = smooth(j / 8), r = rad(j) * lerp(sq, 1, k); return [Math.sin(a) * r, -Math.cos(a) * r, 1 + j * 0.45]; }, () => false, { cast: false });
+  // beyond the site: rings of growing cells out to the massifs (square to round over 18 rings: any quicker and the rings fold back at the corners, which leaves holes)
+  const A = 192, RR = 35, rad = (j) => (j ? 147.6 * Math.pow(1080 / 147.6, (j - 1) / (RR - 1)) : 143.5);   // ring 0 is tucked under the fine grid (which ends at 146.25): its long chords used to hang above the dips there, and one looked out below them
+  for (let s = 0; s < 4; s++) make(A / 4, RR, (i, j) => { const a = -((s * A / 4 + i) / A) * Math.PI * 2,   /* counter-clockwise: the triangles have to face up like those of the grid */ sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), k = smooth((j - 1) / 18), r = rad(j) * lerp(sq, 1, k); return [Math.sin(a) * r, -Math.cos(a) * r, 1 + j * 0.45, j ? 0 : 4]; }, () => false, { cast: false });
 }
 
 // ------------------------------------------------------------------ rocks

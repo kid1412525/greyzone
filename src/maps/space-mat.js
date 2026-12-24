@@ -248,7 +248,9 @@ const MOON_PARS = `
 void RE_Direct_Moon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   float mu0 = saturate( dot( geometryNormal, directLight.direction ) ); float mu = saturate( dot( geometryNormal, geometryViewDir ) );
   float cg = dot( directLight.direction, geometryViewDir );
-  float ls = 2.0 * mu0 / ( mu0 + mu + 0.08 );
+  // far hills: one pixel covers slopes of every kind, so the edge of the light is a gradient there and not a cut
+  float farK = smoothstep( 90.0, 260.0, length( geometryPosition ) );
+  float ls = ( 2.0 + 0.6 * farK ) * mu0 / ( mu0 + mu + mix( 0.08, 0.34, farK ) );
   float phase = 0.74 + 0.40 * pow( 0.5 + 0.5 * cg, 3.0 ) + 0.42 * exp( ( cg - 1.0 ) * 26.0 );
   reflectedLight.directDiffuse += directLight.color * mix( mu0, ls, 0.5 ) * phase * BRDF_Lambert( material.diffuseContribution );
 }
