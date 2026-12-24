@@ -20,7 +20,7 @@ const C = (h) => new THREE.Color(h), SUN = C('#ffe4c4'), LAMP = C('#ffd2a0'), SK
 const EYES = [[0.10, -0.12, -0.26], [-0.10, -0.14, -0.30], [0.02, -0.04, -0.34]];      // where the hands are, near enough
 const RAYS = []; for (let i = 0; i < 12; i++) { const j = (i * 5) % 12, low = j < 8, a = low ? j * Math.PI / 4 + 0.2 : j * Math.PI / 2 + 0.6, e = low ? 0.14 : 0.85; RAYS.push([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), low ? 1 : 1.4]); }
 const RSUM = RAYS.reduce((s, r) => s + r[3], 0), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
+const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color(), _air = new THREE.Color();
 
 /** Shared by the arm materials (arm-rig.js): colour fades a little where there is hardly any light. */
 export const HAND = { sat: { value: 1 }, dent: { value: new THREE.Vector4(0, 0, 0, 0) } };      // dent: where something is pushed into the left sleeve (its own space) and how deep
@@ -36,7 +36,7 @@ export class HandLight {
     const s = key.shadow, r = 0.58, b = 0.34; Object.assign(s.camera, { left: -b, right: b, top: r, bottom: -r, near: 0.1, far: 2.3 }); s.camera.up.set(0, 0, -1);      // a gun is long and narrow, and so is its map: the long side lies along the barrel
     s.mapSize.set(1024, 1024); s.bias = -0.0005; s.normalBias = 0.0009; s.radius = 2.2; s.intensity = 0.9;
     this.v = RAYS.map(() => 1); this.sv = [1, 1, 1]; this.i = 0; this.k = 1; this.env = ENV0;
-    this.dirW = { sun: new THREE.Vector3(), sky: new THREE.Vector3(0, 1, 0), lamp: new THREE.Vector3(0, 1, 0) }; this.lampC = C('#ffd2a0'); this.rimX = -1; this.shot = 0; this.base = { i: 0.7, c: C('#c3d1df'), d: new THREE.Vector3(-0.80, 0.34, -0.56).normalize() };
+    this.air = C('#c9d2d8'); this.dirW = { sun: new THREE.Vector3(), sky: new THREE.Vector3(0, 1, 0), lamp: new THREE.Vector3(0, 1, 0) }; this.lampC = C('#ffd2a0'); this.rimX = -1; this.shot = 0; this.base = { i: 0.7, c: C('#c3d1df'), d: new THREE.Vector3(-0.80, 0.34, -0.56).normalize() };
     this.neutral();
   }
 
@@ -98,7 +98,9 @@ export class HandLight {
     { const x = this.key.position.x - CENTRE.x; if (Math.abs(x) > 0.12) this.rimX = damp(this.rimX, x > 0 ? -1 : 1, 5, dt); const B = this.base, room = roof * (1 - Math.min(1, lamp)), sky = wx && !inside ? 0.45 : lerp(0.95 + 0.55 * lit, 0.5, roof) * k;
       B.i = Math.max(0.14 + 0.10 * room, sky) + (inside || wx ? 0 : Math.min(0.5, lamp * 0.25)); B.c.copy(SKY); if (lamp > 0.3 && !wx) B.c.lerp(this.lampC, 0.45 * roof); if (lit) B.c.lerp(SUN, 0.35 * lit); B.d.set(0.80 * this.rimX, 0.36, -0.55).normalize(); this.edge(); }
     this.hemi.intensity = HEMI0 * k * lerp(1, 0.30, roof) * (1 - 0.45 * dark * roof) * (wx ? (inside ? 1 : 0.95) : lerp(0.74, 0.58, lit));
-    this.hemi.color.copy(H_SKY).lerp(SKY, 0.6 * lee); this.hemi.groundColor.copy(H_GND); if (wx && !inside) { this.hemi.color.setRGB(0.16, 0.18, 0.23); this.hemi.groundColor.setRGB(0.95, 0.91, 0.83); }
+    this.hemi.color.copy(H_SKY).lerp(SKY, 0.6 * lee); this.hemi.groundColor.copy(H_GND);
+    // the colour of the air: under a red evening sky the skylight on hands and gun is red as well
+    { const F = !wx && g.scene?.fog?.color, m = F ? Math.max(F.r, F.g, F.b) : 0; if (m > 0.004) { this.air.lerp(_air.copy(F).multiplyScalar(0.72 / m), 1 - Math.exp(-3 * dt)); const a = 0.5 * clamp((k - 0.10) / 0.3, 0, 1); this.hemi.color.lerp(this.air, a); this.hemi.groundColor.lerp(_air.copy(this.air).multiplyScalar(0.10), 0.7 * a); this.fill.color.copy(SKY).lerp(this.air, a); if (src === 'sky') K.color.lerp(this.air, a); this.base.c.lerp(this.air, 0.7 * a); } else this.fill.color.copy(SKY); } if (wx && !inside) { this.hemi.color.setRGB(0.16, 0.18, 0.23); this.hemi.groundColor.setRGB(0.95, 0.91, 0.83); }
     this.scene.environmentIntensity = this.env * Math.min(1, k) * lerp(1, 0.34, roof) * (1 - 0.45 * dark * roof);
     HAND.sat.value = damp(HAND.sat.value, 1 - 0.34 * Math.max(roof * (1 - Math.min(1, K.intensity / 1.6)), 0.7 * (1 - day)), 6, dt);
     this.scene.environmentRotation.setFromQuaternion(_q.copy(cam.quaternion).invert(), 'XYZ');      // the surroundings seen in the metal and the cloth stay where they are, whichever way the head turns (three.js takes the transpose of this)
