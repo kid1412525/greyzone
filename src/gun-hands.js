@@ -12,7 +12,8 @@ import { GRIPS } from './arm-grips.js';
 import { sharedGeometry } from './weapon-models.js';
 import { medHands, medProps, medSolve } from './med-hands.js';
 /** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
-const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20);
+const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10);      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
+const OUTER = new Set(['battle_m7', 'rifle']);
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _sm = (t) => t * t * (3 - 2 * t);
@@ -78,6 +79,7 @@ export function dressGun(vm) {
   // left hand: relative to the pump / foregrip it holds, else fixed on the gun
   const L = leftRest(vm);
   const fl = G.gripHand && !pistol && !G.pump ? fitted('l:' + G.gripModel) : fitted('l:' + variant);
+  H.wide = OUTER.has(variant) && !(G.gripHand && !pistol);
   H.lAnchor = G.pump ? G.pump : null; H.lAt = G.pump ? V(0, 0, 0) : G.gripHand && !pistol ? G.gripHand.clone() : V(0, 0, 0);
   if (fl) H.l = { ...onto(fl, H.lAt), f: fl.f };
   else { H.l = ruleHold(L.pose, G.pump ? V(0, 0, 0) : L.at, true); }
@@ -203,7 +205,7 @@ export function updateGunHands(vm, s) {
   carry(vm, L, round);
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
   vm.slideTug = pistol ? pulled * 0.14 : G.chg && G.slide ? pulled : 0;
-  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : SUPPORT }); }
+  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide ? WIDE : SUPPORT }); }
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();

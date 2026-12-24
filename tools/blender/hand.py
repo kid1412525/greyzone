@@ -518,16 +518,22 @@ def seam_pattern(P, D):
     st = arc length along it. Only smooth fields (used again at shifted points for the relief gradient)."""
     names = list(NAMES) + ['thumb']; own = D.argmin(1); n = len(P)
     u0 = np.zeros(n, F)
-    for i, nm in enumerate(names):
-        o, d, nn, s, L = FR[nm][0]; u0 = np.where(own == i, (P - o) @ d, u0)
-    dp = palm_sdf(P); dm = D.min(1); th = own == 4
-    near = smoothstep(0.0105, 0.0012, dm - np.minimum(dp, dm))
-    b = near * np.where(th, smoothstep(0.000, 0.034, u0), smoothstep(0.004, 0.022, u0))          # 0 = the hand's own rule, 1 = the digit's
-    u, v, phi, seg, rr = surf_coords(P, own)
-    tot = np.array([sum(FR[nm][k][4] for k in range(3)) for nm in names], F)
-    sd = (np.abs(phi) - np.where(th, 1.50, 1.74)) * np.maximum(rr, 0.004)
-    capd = u - (tot[own] - np.where(th, 0.0150, 0.0118))          # a leather cap over the end of the finger
-    sd = np.maximum(sd, capd)
+    dp = palm_sdf(P); f4 = D[:, :4].argmin(1); tot = np.array([sum(FR[nm][k][4] for k in range(3)) for nm in names], F)
+
+    def digit_rule(who):
+        # (0 = the hand's own rule, 1 = the digit's), distance to the digit's border, way along it — as if the point belonged to `who`
+        u0 = np.zeros(n, F); t = who == 4
+        for i, nm in enumerate(names):
+            o, d, nn, s, L = FR[nm][0]; u0 = np.where(who == i, (P - o) @ d, u0)
+        near = smoothstep(0.0105, 0.0012, np.take_along_axis(D, who[:, None], 1)[:, 0] - np.minimum(dp, D.min(1)))
+        b = near * np.where(t, smoothstep(0.000, 0.034, u0), smoothstep(0.004, 0.022, u0)); S = surf_coords(P, who); u, v, phi, seg, rr = S
+        sd = (np.abs(phi) - np.where(t, 1.50, 1.74)) * np.maximum(rr, 0.004)
+        capd = u - (tot[who] - np.where(t, 0.0165, 0.0140)) - 0.0040 * np.cos(phi) + 0.0026 * np.sin(phi)          # leather over the end of the finger: cut on a slant, high on the nail and running down one side
+        return b, hand_sdf.smax(sd, capd, 0.0030), capd, sd, S
+    th = own == 4
+    b, sd, capd, sd0, (u, v, phi, seg, rr) = digit_rule(own)
+    # in the crook, where thumb and hand run into each other, both rules are blended: the border is one smooth line there
+    alt = np.where(th, f4, 4); gap = np.abs(D[:, 4] - np.take_along_axis(D, f4[:, None], 1)[:, 0]); ba, sda = digit_rule(alt)[:2]; w = 0.5 * smoothstep(0.0070, 0.0, gap); sd = sd * (1 - w) + sda * w; b = b * (1 - w) + ba * w
     y, z = P[:, 1], P[:, 2]
     xm = np.interp(z, [-0.100, -0.075, -0.045, -0.015, 0.012, 0.030], [-0.0060, -0.0060, -0.0105, -0.0150, -0.0140, -0.0140])
     xu = np.interp(z, [-0.100, -0.075, -0.045, -0.015, 0.012, 0.030], [-0.0065, -0.0060, -0.0070, -0.0085, -0.0080, -0.0080])
@@ -535,7 +541,7 @@ def seam_pattern(P, D):
     inner = smoothstep(0.034, 0.020, np.abs(y + 0.004)) * smoothstep(0.004, -0.010, z)
     hd = xb + 0.0085 * inner - P[:, 0]
     lea = hd * (1 - b) + sd * b
-    st = (y * 0.55 - z * 0.95) * (1 - b) + np.where(capd >= np.abs(phi) * 0 + sd - 1e-6, v, u) * b
+    st = (y * 0.55 - z * 0.95) * (1 - b) + np.where(capd >= sd0, v, u) * b
     t, ang, x_, y_ = strap_coords(P)
     own2 = np.where((b > 0.5), own, 5)
     uu, vv, ph2, seg2, rr2 = surf_coords(P, own2)
@@ -714,9 +720,9 @@ def label(C):
 
 
 PALETTE = {   # linear albedo: slate blue cloth, darker pads, a palm that leans to olive
-    'cloth': (0.0510, 0.0572, 0.0605), 'cloth2': (0.0610, 0.0680, 0.0712), 'mesh': (0.0395, 0.0456, 0.0492), 'leather': (0.0410, 0.0398, 0.0312), 'leather2': (0.0290, 0.0288, 0.0236),
+    'cloth': (0.0510, 0.0572, 0.0605), 'cloth2': (0.0610, 0.0680, 0.0712), 'mesh': (0.0395, 0.0456, 0.0492), 'leather': (0.0540, 0.0522, 0.0418), 'leather2': (0.0400, 0.0394, 0.0326),
     'pad': (0.0285, 0.0318, 0.0335), 'band': (0.0350, 0.0425, 0.0480), 'end': (0.0285, 0.0345, 0.0385), 'tab': (0.0330, 0.0325, 0.0262), 'tag': (0.105, 0.112, 0.104), 'bar': (0.018, 0.021, 0.022),
-    'lining': (0.0150, 0.0175, 0.0190), 'thread': (0.125, 0.140, 0.145), 'dot': (0.0200, 0.0205, 0.0190), 'dust': (0.130, 0.120, 0.100),
+    'lining': (0.0150, 0.0175, 0.0190), 'thread': (0.078, 0.087, 0.091), 'dot': (0.0200, 0.0205, 0.0190), 'dust': (0.130, 0.120, 0.100),
 }
 
 
