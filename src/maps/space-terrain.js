@@ -18,6 +18,10 @@ export const B1Y = -6;                                             // basement f
 const R = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
 export const inR = (r, x, z, m = 0) => x >= r.x0 - m && x < r.x1 + m && z >= r.z0 - m && z < r.z1 + m;
 export const MINE = { x: 92, z: 56, R: 34, floor: 17, depth: 7.5 };
+/** … its cut face in the north-east (angle of the middle, half width; x = cos, z = sin) and the haul road down the wall (angle and radius, top → floor). */
+export const FACE = { a: -0.84, w: 0.56, r: 20.35, bench: -4.12, top: -1.8 };
+export const RAMP = { a0: 1.217, a1: 2.86, r0: 34.4, r1: 18.2, w: 2.5 };
+export const rampXZ = (t) => { const a = lerp(RAMP.a0, RAMP.a1, t), r = lerp(RAMP.r0, RAMP.r1, t); return [MINE.x + Math.cos(a) * r, MINE.z + Math.sin(a) * r]; };
 export const HILL = { x: -96, z: -86, R: 36, top: 12, h: 9 };
 export const PADS = [{ x: -44, z: -92, r: 15 }, { x: 4, z: -98, r: 13 }, { x: 52, z: -98, r: 13 }];
 /** Basement footprint: reactor hall, life-support hall, haulage tunnel. */
@@ -30,7 +34,7 @@ export const ROADS = [
   [3.2, [0, -62], [0, -74], [-20, -84], [-31, -88]], [3.2, [0, -74], [2, -86]], [3.2, [0, -74], [26, -80], [42, -92]],
   [3.0, [43, -66], [43, -78], [44, -86]], [2.6, [-31, -88], [-60, -80], [-80, -74]],
   [2.6, [-71, 0], [-85, 6.5], [-94, 18.6], [-104, 21.4], [-114, 18.8], [-134, 18.6]], [2.6, [-94, 18.6], [-93, 32], [-82, 56]],
-  [3.0, [0, 72], [0, 82]], [3.0, [0, 78], [-14, 104], [-20, 134]], [3.0, [0, 76], [30, 84], [58, 96], [92, 98], [104, 88], [100, 74]],
+  [3.0, [0, 72], [0, 82]], [3.0, [0, 78], [-14, 104], [-20, 134]], [3.0, [0, 76], [30, 84], [58, 96], [92, 98], ...[0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1].map(rampXZ), [77, 57]],
   [2.6, [84, 10], [104, 10], [122, 16]], [2.6, [62, -50], [80, -46], [92, -40]],
 ];
 /** Flattened ground: rect / circle → target height, margin, strength. */
@@ -75,6 +79,9 @@ function roadDist(x, z) {
   return best;
 }
 const rolling = (x, z) => nz(x * 0.0105, z * 0.0105) * 1.3 + nz(x * 0.031 + 7, z * 0.031) * 0.5;
+/** Height on the haul road (t = 0 rim … 1 floor) and in the cut: floor, lower face, bench, upper face, old slope. */
+export const rampY = (t) => lerp(0.6, -MINE.depth, lerp(t, smooth(t), 0.35));
+const faceH = (r, w) => (r < 23 ? lerp(-MINE.depth, FACE.bench, smooth((r - FACE.r - 0.15) / 1.0)) : r < 25.8 ? lerp(FACE.bench + 0.04, FACE.top, smooth((r - 24.7) / 1.0)) : lerp(FACE.top, 0.9, smooth((r - 25.8) / (w - 25.8))));
 /** Natural surface everywhere (also far outside the site). */
 function surf(x, z) {
   let h = rolling(x, z) + nz2(x * 0.085, z * 0.085 + 3) * 0.13;
@@ -88,7 +95,9 @@ function surf(x, z) {
   { const t = Math.hypot(x - HILL.x, z - HILL.z) / HILL.R; if (t < 1) h = lerp(h, HILL.h + rolling(x, z) * 0.3, smooth((1 - t) / 0.62)); }
   // ice mine: flat floor, terraced wall, raised rim
   { const r = Math.hypot(x - MINE.x, z - MINE.z), w = MINE.R + nz(x * 0.05, z * 0.05 + 9) * 1.6;
-    if (r < w * 1.7) { const t = clamp((r - MINE.floor) / (w - MINE.floor), 0, 1), wall = smooth(t) + Math.sin(t * Math.PI * 4) * 0.028 * Math.sin(t * Math.PI); const inn = lerp(-MINE.depth + nz2(x * 0.12, z * 0.12) * 0.18, 0.9, wall); h = r < w ? lerp(inn, h * 0.3 + 0.9, smooth((r - w + 3) / 3)) : h + (0.9 - h * 0.7) * Math.exp(-(((r - w) / 6) ** 2)); } }
+    if (r < w * 1.7) { const t = clamp((r - MINE.floor) / (w - MINE.floor), 0, 1), wall = smooth(t) + Math.sin(t * Math.PI * 4) * 0.028 * Math.sin(t * Math.PI); const inn = lerp(-MINE.depth + nz2(x * 0.12, z * 0.12) * 0.18, 0.9, wall); const a = Math.atan2(z - MINE.z, x - MINE.x), S = smooth((FACE.w + 0.16 - Math.abs(Math.atan2(Math.sin(a - FACE.a), Math.cos(a - FACE.a)))) / 0.16), cut = S > 0 ? lerp(inn, faceH(r, w) + nz2(x * 0.3, z * 0.3) * 0.07, S) : inn;
+      h = r < w ? lerp(cut, h * 0.3 + 0.9, smooth((r - w + 3) / 3)) : h + (0.9 - h * 0.7) * Math.exp(-(((r - w) / 6) ** 2));
+      const q = (a - RAMP.a0) / (RAMP.a1 - RAMP.a0); if (q > -0.08 && q < 1.08) { const c = clamp(q, 0, 1), d = (r - lerp(RAMP.r0, RAMP.r1, c)) * 0.945; h = lerp(h, rampY(c), (1 - smooth((Math.abs(d) - RAMP.w) / 2.4)) * smooth((q + 0.08) / 0.08) * smooth((1.08 - q) / 0.08)); h += 0.5 * Math.exp(-(((d + RAMP.w + 0.9) / 0.7) ** 2)) * smooth(q / 0.06) * smooth((0.95 - q) / 0.07) * (0.8 + 0.3 * nz2(x * 0.5, z * 0.5)); } } }
   // distant massifs (smooth, rounded, a few hundred metres high once scaled by perspective)
   const far = Math.hypot(x, z);
   if (far > 240) for (const [a, dist, rad, ht, sq] of MASSIFS) { const mx = Math.sin(a) * dist, mz = -Math.cos(a) * dist, ca = Math.cos(a), sa = Math.sin(a), ux = (x - mx) * ca + (z - mz) * sa, uz = -(x - mx) * sa + (z - mz) * ca, q = Math.hypot(ux / sq, uz) / rad; if (q < 1) h += ht * smooth(1 - q) * (0.88 + 0.16 * nz(x * 0.006 + a, z * 0.006) + 0.05 * nz2(x * 0.021, z * 0.021)); }
@@ -152,11 +161,13 @@ export function buildGround(w, M, cut) {
 }
 
 // ------------------------------------------------------------------ rocks
+/** Swept ground in the mine: the haul road, the face and the working floor in front of it. */
+const inPit = (x, z, s) => { const dx = x - MINE.x, dz = z - MINE.z, r = Math.hypot(dx, dz); if (r > 38) return false; const a = Math.atan2(dz, dx), q = (a - RAMP.a0) / (RAMP.a1 - RAMP.a0); if (q > -0.12 && q < 1.1 && Math.abs(r - lerp(RAMP.r0, RAMP.r1, clamp(q, 0, 1))) < RAMP.w + 1.4 + s) return true; return s > 0.3 && (r < 17 || (Math.abs(Math.atan2(Math.sin(a - FACE.a), Math.cos(a - FACE.a))) < FACE.w + 0.1 && r < 28)); };
 const ROCK_H = [0.82, 0.68, 0.42, 1.2, 0.71];   // height of each model at unit half extent (rocks.py)
 export function placeRocks(w, blocked) {
   const g = mulberry32(88), out = [], big = [];
   const push = (x, z, s, k = Math.floor(g() * 5)) => {
-    if (blocked(x, z, s)) return false;
+    if (blocked(x, z, s) || inPit(x, z, s)) return false;
     const h = groundH(x, z), sink = s * lerp(0.10, 0.34, g()), r = { x, y: h - sink * ROCK_H[k], z, s, k, ry: g() * 6.283, tx: (g() - 0.5) * 0.5, tz: (g() - 0.5) * 0.5, sy: lerp(0.75, 1.15, g()) }; out.push(r); if (s > 0.42) big.push(r); return true;
   };
   for (const c of CRATERS) { if (c.r < 3 || c.age > 0.75) continue; const n = Math.round(c.r * (1.5 - c.age) * 1.7); for (let i = 0; i < n; i++) { const a = g() * 6.283, d = c.r * lerp(0.75, 1.9, Math.pow(g(), 1.5)); push(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, Math.min(2.6, 0.16 * Math.pow(1 - g(), -0.62) * (0.7 + c.r * 0.05))); } }

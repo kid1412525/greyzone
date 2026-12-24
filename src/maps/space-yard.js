@@ -4,6 +4,8 @@
 //   墜落した輸送船 · 通信アンテナの丘 · 旧着陸地点「かささぎ」 · light masts, service lines
 // NASA models (dish, rovers, suits …) are placed by space-models.js.
 // ============================================================
+import { container } from './space-cont.js';
+import { buildMine } from './space-mine.js';
 import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
 import { PADS, MINE, HILL, B1Y, groundH, BERMS } from './space-terrain.js';
@@ -28,12 +30,11 @@ export function buildYard(w, K, rt) {
   K.region('solar'); solarFarm(w, K);
   K.region('site'); printedDome(w, K);
   K.region('plant'); refinery(w, K);
-  K.region('mine'); mine(w, K);
+  K.region('mine'); buildMine(w, K);
   K.region('wreck'); wreck(w, K);
   K.region('old'); oldSite(w, K);
   K.region('masts'); masts(w, K);
   K.region('exits'); exits(w, K); K.lod('shuttle', () => lander(w, K, PADS[0].x, 0.03, PADS[0].z, 2.2, { lit: true, solid: false, name: '最終便' })); K.out();
-  iceField(w);
 }
 /** Collision box around a local footprint turned by yaw (only right angles keep their shape; others use the bounds). */
 const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal') => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, mat, HID); };
@@ -65,10 +66,7 @@ function solarFarm(w, K) {
   // combiner cabinets, battery containers, cable runs
   for (const [x, z] of [[-58, 70], [-58, 92]]) { const y = gy(x, z); container(w, K, x, y, z, PI / 2, '#c9cdd0', '蓄電池'); }
   for (let r = 0; r < 5; r++) { const z = 66 + r * 11.2, P = []; for (let x = -108; x <= -60; x += 4) P.push([x, gy(x, z) + 0.05, z + Math.sin(x) * 0.12]); K.tube('dark', P, 0.045, { col: '#1f2225', seg: 5 }); K.tube('dark', P.map(([a, b, c]) => [a, b, c + 0.18]), 0.035, { col: '#7a3414', seg: 5 }); } }
-/** 6 m equipment container with corner castings, doors towards local +x. */
-export function container(w, K, x, y, z, yaw, col = '#c9cdd0', label = '') { K.at(x, y, z, yaw, () => { const L = 6, W = 2.44, H = 2.6; K.box('hull', -L / 2, 0.14, -W / 2, L / 2, H, W / 2, { col, bev: 0.03, step: 3 }); for (const a of [-1, 1]) for (const b of [-1, 1]) { K.box('paint', a * L / 2 - 0.09, 0, b * W / 2 - 0.09, a * L / 2 + 0.09, H + 0.04, b * W / 2 + 0.09, { col: '#6d7479', bev: 0.015 }); } for (const h of [0.1, H - 0.02]) { for (const b of [-1, 1]) K.box('paint', -L / 2, h - 0.08, b * W / 2 - 0.06, L / 2, h + 0.08, b * W / 2 + 0.06, { col: '#6d7479', bev: 0.012 }); for (const a of [-1, 1]) K.box('paint', a * L / 2 - 0.06, h - 0.08, -W / 2, a * L / 2 + 0.06, h + 0.08, W / 2, { col: '#6d7479', bev: 0.012 }); } for (const b of [-0.35, 0.35]) K.cyl('steel', L / 2 + 0.05, 0.2, b, 0.03, H - 0.4, { col: '#aeb4b8', seg: 8 }); if (label) { K.sign(label, 0, 1.7, W / 2 + 0.012, 0, 2.2, 0.55, { bg: '#e9e7e0' }); K.sign(label, 0, 1.7, -W / 2 - 0.012, PI, 2.2, 0.55, { bg: '#e9e7e0' }); } }); solid(w, x, y, z, yaw, 6, 2.62, 2.44); }
-
-
+export { container };
 // ------------------------------------------------------------ refinery (ice → water → oxygen / hydrogen), x 28..53, z 22..45
 function refinery(w, K) {
   const sph = (x, z, r, t) => { const y = 1.5 + r; K.sphere('paint', x, y, z, r, { seg: 32, rings: 18, col: '#dfe2e2' }); K.torus('paint', x, y, z, r + 0.03, 0.09, { seg: 40, rs: 6, col: GR }); for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2, c = Math.cos(a), s = Math.sin(a); K.bar('paint', [x + c * r * 0.98, y + 0.1, z + s * r * 0.98], [x + c * r * 1.1, -0.2, z + s * r * 1.1], 0.16, '#c3c8cb'); const b = (k + 1) / 8 * PI * 2; K.bar('paint', [x + c * r * 1.08, 0.5, z + s * r * 1.08], [x + Math.cos(b) * r * 1.02, y - 0.6, z + Math.sin(b) * r * 1.02], 0.05, GR); K.cyl('printed', x + c * r * 1.1, -0.3, z + s * r * 1.1, 0.32, 0.45, { col: '#e6e4de', seg: 10 }); } K.cyl('paint', x, y + r - 0.08, z, 0.45, 0.35, { col: '#aeb4b8', seg: 18 }); K.tube('paint', [[x, y + r + 0.2, z], [x, y + r + 0.6, z], [x + 1.2, y + r + 0.6, z], [x + r + 0.6, y + 0.6, z], [x + r + 0.6, 0.6, z]], 0.09, { col: '#a7adb2', seg: 8 }); K.sign(t, x, y + 0.55, z - r * 0.985, PI, 1.7, 0.75, { bg: '#27507e', fg: '#f2f4f4' }); K.sign(t, x, y + 0.55, z + r * 0.985, 0, 1.7, 0.75, { bg: '#27507e', fg: '#f2f4f4' }); w.B(x - r * 0.72, y - r, z - r * 0.72, x + r * 0.72, y + r, z + r * 0.72, 'metal', HID); w.B(x - r, y - r * 0.6, z - r * 0.5, x + r, y + r * 0.6, z + r * 0.5, 'metal', HID); w.B(x - r * 0.5, y - r * 0.6, z - r, x + r * 0.5, y + r * 0.6, z + r, 'metal', HID); for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; w.B(x + Math.cos(a) * r * 1.08 - 0.12, 0, z + Math.sin(a) * r * 1.08 - 0.12, x + Math.cos(a) * r * 1.08 + 0.12, 2.0, z + Math.sin(a) * r * 1.08 + 0.12, 'metal', HID); } };
@@ -90,21 +88,6 @@ function conveyor(w, K, x0, y0, z0, x1, y1, z1) { const L = Math.hypot(x1 - x0, 
 
 // ------------------------------------------------------------ ice mine
 /** Dirty ice breaking out of the wall and the floor of the crater, clear of everything that stands there (drawn by RockField). */
-function iceField(w) {
-  const { x: X, z: Z } = MINE, g = mulberry32(561);
-  const ice = w.iceSpots = [], put = (x, z, q, sy, sink) => ice.push({ x, y: gy(x, z) - q * sink, z, s: q, k: Math.floor(g() * 5), ry: g() * 6.28, tx: (g() - 0.5) * 0.5, tz: (g() - 0.5) * 0.5, sy });
-  for (let i = 0; i < 22; i++) { const a = g() * PI * 2, r = i < 15 ? 15.5 + g() * 5 : 5 + g() * 8.5, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r, q = 0.7 + g() * 1.5; if (w.phys.near(x, z, q + 0.8).some((b) => b.y1 > gy(x, z) + 0.25 && b.y0 < gy(x, z) + 2)) continue; put(x, z, q, 0.45 + g() * 0.35, 0.22); for (let n = 0; n < 6; n++) { const b = g() * PI * 2, d = q * (0.9 + g() * 0.9); put(x + Math.cos(b) * d, z + Math.sin(b) * d, q * (0.07 + g() * 0.17), 0.6 + g() * 0.4, 0.25); } }
-}
-function mine(w, K) {
-  const { x: X, z: Z } = MINE, g = mulberry32(56), y = gy(X, Z);
-  // drill derrick over the bore
-  K.at(X - 2, y, Z + 3, 0.35, () => { const H = 9.5, a = 1.7, b = 0.45, N = 9; for (let i = 0; i < N; i++) { const y0 = 0.8 + H * i / N, y1 = 0.8 + H * (i + 1) / N, r0 = lerp(a, b, i / N), r1 = lerp(a, b, (i + 1) / N), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let k = 0; k < 4; k++) { const [p, q] = C[k], [r, s] = C[(k + 1) % 4]; K.bar('paint', [p * r0, y0, q * r0], [p * r1, y1, q * r1], 0.13, YEL); K.bar('paint', [p * r1, y1, q * r1], [r * r1, y1, s * r1], 0.07, '#b08416'); K.bar('paint', [p * r0, y0, q * r0], [r * r1, y1, s * r1], 0.055, '#b08416'); } } K.box('paint', -2.3, 0.25, -2.3, 2.3, 0.8, 2.3, { col: ST, bev: 0.04, step: 2.5 }); for (const [p, q] of [[-2, -2], [2, -2], [2, 2], [-2, 2]]) K.cyl('steel', p, -0.4, q, 0.22, 0.8, { col: '#8a9095', seg: 12 }); K.cyl('steel', 0, -0.4, 0, 0.11, 10.4, { col: '#b9bec2', seg: 12 }); for (let i = 0; i < 9; i++) K.torus('steel', 0, 1.2 + i * 0.35, 0, 0.17, 0.035, { seg: 14, rs: 5, col: '#7d8389' }); K.box('paint', -0.5, 4.6, -0.5, 0.5, 5.8, 0.5, { col: ORANGE, bev: 0.05 }); K.cyl('steel', 0, 10.3, 0.3, 0.3, 0.12, { axis: 'z', col: '#9aa0a5', seg: 18 }); K.box('paint', 1.0, 0.8, -2.0, 2.2, 2.1, -0.6, { col: '#c3c8cb', bev: 0.04 }); K.screen(2, 1.6, 1.75, -0.58, 0, 0.7, 0.42); }); w.B(X - 4.4, y, Z + 0.6, X + 0.4, y + 0.8, Z + 5.4, 'metal', HID); w.B(X - 2.6, y + 0.8, Z + 2.4, X - 1.4, y + 9, Z + 3.6, 'metal', HID);
-  { const F = (q) => Math.min(B1Y, Math.max(gy(q, 50.4), gy(q, 51.4), gy(q, 52.4))) + 0.03, X1 = 70; for (let q = 53.4; q < X1; q += 1) for (const e of [50.8, 52.0]) K.bar('steel', [q, F(q) + 0.03, e], [q + 1, F(q + 1) + 0.03, e], 0.07, '#8a9095', 0.06); for (let q = 53.8; q < X1; q += 1.2) K.box('dark', q - 0.09, F(q) - 0.03, 50.5, q + 0.09, F(q) + 0.012, 52.3, { col: '#33363a', bev: 0 }); K.box('paint', X1 - 0.1, F(X1) - 0.1, 50.5, X1 + 0.25, F(X1) + 0.75, 52.3, { col: YEL, bev: 0.03 }); w.B(X1 - 0.1, F(X1), 50.5, X1 + 0.25, F(X1) + 0.75, 52.3, 'metal', HID); oreCart(w, K, 66.6, F(66.6) - 0.01, 51.4); }
-  // ore skips, cable reels, crates, generator, floodlight trailers
-  for (const [dx, dz, q] of [[7.5, -3.2, 0.5], [9.2, 1.0, 1.2], [-9.5, -5, -0.3], [3.8, 10.5, 0.1]]) { const x = X + dx, z = Z + dz, h = gy(x, z); K.at(x, h, z, q, () => { const A = [[-0.9, 0.35, -0.6], [0.9, 0.35, -0.6], [0.9, 0.35, 0.6], [-0.9, 0.35, 0.6]], B = [[-1.3, 1.35, -0.85], [1.3, 1.35, -0.85], [1.3, 1.35, 0.85], [-1.3, 1.35, 0.85]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; K.quad('paint', A[j], A[i], B[i], B[j], ORANGE); K.quad('paint', A[i], A[j], B[j], B[i], '#6a3412'); K.bar('paint', B[i], B[j], 0.08, '#8a4414'); } K.quad('fabric', [-1.2, 1.18, 0.78], [1.2, 1.18, 0.78], [1.2, 1.18, -0.78], [-1.2, 1.18, -0.78], [0.2, 0.2, 0.2]); for (const [a, b] of [[-0.7, -0.75], [0.7, -0.75], [-0.7, 0.75], [0.7, 0.75]]) K.cyl('dark', a, 0.32, b - 0.09, 0.32, 0.18, { axis: 'z', col: '#24272a', seg: 18, bev: 0.03 }); }); solid(w, x, h, z, q, 2.5, 1.35, 1.7); }
-  for (const [dx, dz] of [[-6, 9.5], [-7.3, 8.8]]) { const x = X + dx, z = Z + dz, h = gy(x, z); for (const e of [-0.42, 0.42]) K.cyl('paint', x, h + 0.75, z + e - 0.04, 0.75, 0.08, { axis: 'z', col: YEL, seg: 24 }); K.cyl('dark', x, h + 0.75, z - 0.4, 0.5, 0.8, { axis: 'z', col: '#1d2023', seg: 22 }); w.B(x - 0.7, h, z - 0.5, x + 0.7, h + 1.45, z + 0.5, 'metal', HID); }
-  container(w, K, X + 5, gy(X + 5, Z - 10), Z - 10, 0.35, '#d9a21c', '採掘管理'); container(w, K, X - 11, gy(X - 11, Z + 2), Z + 2, 1.25, '#8b9197', '資材'); }
-
 // ------------------------------------------------------------ the wreck of cargo ship 「第三便」, broken in two
 export const WRECK = { x: 97, z: -67 };
 function wreck(w, K) {

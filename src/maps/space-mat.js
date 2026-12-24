@@ -156,6 +156,7 @@ export class StaticSun {
   dispose() { this.off(); this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.rt = null; U.uSS.value = null; }
 }
 U.uSSB = { value: 0.05 };
+U.uIceL = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) };   // lamps that glint in the ice of the mine (position, strength): baked light has no highlights
 // local reflections: pictures of the rooms (src/fx/wet.js Probes). uPrbZ per zone: layer above / below a height, that height
 U.uPrb = { value: (() => { const t = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; })() }; U.uPrbB = { value: (() => { const t = new THREE.DataTexture(new Float32Array(16), 4, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; })() }; U.uPrbZ = { value: Array.from({ length: ZONES }, () => new THREE.Vector3(-1, -1, -1e4)) };
 // dirt per zone (src/fx/grime.js): floor height, flood line above it, soot, leaks
@@ -308,10 +309,43 @@ const iceExtra = (sh) => {
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.97, iceD);');
 };
 
+/** Dirty ice in regolith, laid out in the world: vertex colour = [how icy, weight of the bands, tone] (space-mine.js). */
+const iceFaceExtra = (sh) => {
+  sh.uniforms.uMacN = U.uMacN; sh.uniforms.uIceL = U.uIceL;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D uMacN; uniform vec4 uIceL[4]; float icK, icV;
+vec4 icTri(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }
+float icBand(float y, float c, float h) { return 1.0 - smoothstep(h - 0.05, h + 0.05, abs(y - c)); }`)
+    .replace('#include <color_fragment>', `
+    { vec3 w = abs(normalize(vWN)); w = w * w; w /= w.x + w.y + w.z; float al = dot(vWP.xz, vec2(0.745, 0.667)), y = vWP.y + 7.5;
+      float n1 = texture2D(tGr, vec2(al / 23.0, y / 19.0)).r, n2 = texture2D(tGr, vec2(al / 5.3 + 0.3, y / 4.1)).r; vec4 a = icTri(tGr, vWP / 1.25, w), b = icTri(tGr, vWP / 0.37 + 0.4, w);
+      float yy = y + (n1 - 0.5) * 1.7 + (n2 - 0.5) * 0.55, L1 = smoothstep(0.28, 0.52, texture2D(tGr, vec2(al / 14.0 + 0.7, 0.13)).r), L2 = smoothstep(0.36, 0.58, texture2D(tGr, vec2(al / 9.0 + 0.1, 0.57)).r);
+      float bands = max(max(icBand(yy, 0.95, 0.40) * L1, icBand(yy, 2.62, 0.24) * L2), max(icBand(yy, 1.86, 0.08), max(icBand(yy, 4.55, 0.17) * L1, icBand(yy, 5.25, 0.07))));
+      vec3 vc = vColor.rgb - 1.0; float k = vc.g * bands + vc.r;   // (stored one higher, so that it may be negative: SpaceKit.finish)
+      k = smoothstep(0.28, 0.72, k + (a.g - 0.5) * 0.85 + (b.r - 0.5) * 0.45); k *= 1.0 - 0.80 * smoothstep(0.55, 0.92, vWN.y) * smoothstep(0.30, 0.62, a.r + 0.12);
+      float cr = abs(a.r - 0.5), cr2 = abs(b.g - 0.5); icV = smoothstep(0.46, 0.80, a.g * 0.6 + n2 * 0.5); icK = k;
+      vec3 reg = vec3(0.118, 0.112, 0.102) * (0.66 + 0.68 * a.r) * (0.80 + 0.40 * b.g), ice = mix(vec3(0.150, 0.178, 0.196), vec3(0.36, 0.46, 0.52), icV) * mix(0.52, 1.0, smoothstep(0.0, 0.035, cr)) * mix(0.80, 1.0, smoothstep(0.0, 0.05, cr2));
+      ice += vec3(0.16, 0.18, 0.19) * (1.0 - smoothstep(0.0, 0.012, abs(a.g - 0.56))) * icV;
+      diffuseColor.rgb = mix(reg, ice, k) * vc.b; }`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.97, mix(0.52, 0.17, icV), icK);')
+    .replace('#include <normal_fragment_maps>', `
+    { vec3 w = abs(vWN); w /= w.x + w.y + w.z; float nr = 1.0 - smoothstep(9.0, 34.0, length(vViewPosition)); vec3 d = vec3(0.0);
+      for (int i = 0; i < 2; i++) { float s = i == 0 ? 0.62 : 2.3, m = i == 0 ? mix(0.80, 0.30, icK) * nr : mix(0.55, 0.42, icK); vec2 a = texture2D(uMacN, vWP.zy / s).xy * 2.0 - 1.0, b = texture2D(uMacN, vWP.xz / s).xy * 2.0 - 1.0, c = texture2D(uMacN, vWP.xy / s).xy * 2.0 - 1.0; d += (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * m; }
+      normal = normalize(normal + (viewMatrix * vec4(d, 0.0)).xyz); }`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    { vec3 N = inverseTransformDirection(normal, viewMatrix), V = normalize(cameraPosition - vWP); float a2 = max(0.0012, pow(material.roughness, 4.0));   // glints of the towers
+      for (int i = 0; i < 4; i++) if (uIceL[i].w > 0.0) { vec3 q = uIceL[i].xyz - vWP; float dd = dot(q, q); vec3 L = q / sqrt(dd), H = normalize(L + V); float nl = saturate(dot(N, L)), nh = saturate(dot(N, H)), f = nh * nh * (a2 - 1.0) + 1.0; reflectedLight.directSpecular += vec3(1.0, 0.96, 0.90) * min(6.0, nl * (0.04 + 0.5 * pow(1.0 - saturate(dot(V, H)), 5.0)) * a2 / (3.14159 * f * f * max(0.12, dot(N, V))) * uIceL[i].w / dd * 0.9) * icK * smoothstep(0.02, 0.12, max(vL1.r, vL0.r * uPow[0])); }
+      // light that gets into the ice comes out again round the edges
+      reflectedLight.indirectDiffuse += vec3(0.10, 0.17, 0.20) * icK * icV * (vL1.rgb + vL0.rgb * uPow[0]) * pow(1.0 - saturate(dot(N, V)), 2.0) * 2.2; }`);
+};
+/** Film (sun shade, tents): what falls on the far side shines through; straight against the sun its disc shows as a soft spot. */
+const filmExtra = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { vec3 L = directionalLights[0].direction; float t = saturate(-dot(geometryNormal, L)), f = saturate(-dot(geometryViewDir, L)); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * spSunK * t * (0.052 + 0.07 * pow(f, 5.0) + 0.55 * pow(f, 220.0)); }`); };
+
 // ------------------------------------------------------------------ the material set (built once, kept for rebuilds)
 let M = null;
 /** tile: metres per texture repeat (kit geometry divides its UVs by it). */
-export const TILE = { wall: 9.6, floor: 2.4, ceil: 2.4, hull: 4.8, printed: 3.0, conc: 3.6, slab: 4.5, vinyl: 3.6, soil: 1.5, quilt: 1.8, foil: 1.2, solar: 1.2, paint: 2.4, steel: 1.2, dark: 1.2, fabric: 0.8, ground: 1, rock: 1, pad: 4, ice: 1.4, algae: 2.63, leaf: 1, mark: 1.6, comp: 2.4, deck: 1.2, perf: 0.6, felt: 1.2, ply: 1.2, rub: 1.2, pave: 4.8, panel: 3.6 };
+export const TILE = { wall: 9.6, floor: 2.4, ceil: 2.4, hull: 4.8, printed: 3.0, conc: 3.6, slab: 4.5, vinyl: 3.6, soil: 1.5, quilt: 1.8, foil: 1.2, solar: 1.2, paint: 2.4, steel: 1.2, dark: 1.2, fabric: 0.8, ground: 1, rock: 1, pad: 4, ice: 1.4, algae: 2.63, leaf: 1, mark: 1.6, comp: 2.4, deck: 1.2, perf: 0.6, felt: 1.2, ply: 1.2, rub: 1.2, pave: 4.8, panel: 3.6, film: 1, iceface: 1 };
 
 export function spaceMats(quality) {
   if (M) return M;
@@ -366,6 +400,8 @@ export function spaceMats(quality) {
   M.track = decal('track'); M.walk = decal('walk');
   M.rocks = [0, 1, 2, 3, 4].map((i) => patchLit(std({ normalMap: normalTex(`rock${i}_n`, 3, 1), roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.3, 1.3), vertexColors: false, color: new THREE.Color(0.235, 0.229, 0.215) }), '_rock', rockExtra));
   M.iceRocks = [0, 1, 2, 3, 4].map((i) => patchLit(std({ normalMap: normalTex(`rock${i}_n`, 3, 1), roughness: 0.42, metalness: 0, normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: false, color: new THREE.Color(0.46, 0.56, 0.63) }), '_ice', iceExtra));
+  M.iceface = patchLit(std({ roughness: 1, metalness: 0 }), '_iceface', iceFaceExtra);
+  M.film = patchLit(std({ roughness: 0.46, metalness: 0, side: THREE.DoubleSide, normalMap: normalTex('foil_n', 2), normalScale: new THREE.Vector2(0.5, 0.5) }), '_film', filmExtra);
   M.pebble = patchLit(std({ roughness: 1, metalness: 0, vertexColors: false, color: new THREE.Color(0.25, 0.243, 0.23) }), '_peb', moonBRDF);
   // self-lit parts: colour = vertex colour, scaled by the power of their zone (emergency parts light up when it is off)
   const glow = (emerg) => { const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
