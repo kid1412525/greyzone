@@ -68,7 +68,13 @@ void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, c
 #ifdef USE_ENVMAP
   around += iblIrradiance;
 #endif
-  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * .10 * e * e * e * smoothstep(.62, .82, roughnessFactor); }`);
+  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * diffuseColor.rgb * 2.6 * e * e * e * smoothstep(.68, .80, roughnessFactor);      // in step with the cloth's own colour, so it can never go white
+  // in the shade the hand still falls into three tones: what faces up is lifted, what faces down is let go (dark cloth and leather only, not the white suit)
+  float up = clamp(normal.y * .85 + .25, 0., 1.), dk = 1. - smoothstep(.10, .22, dot(diffuseColor.rgb, vec3(.333)));
+  reflectedLight.indirectDiffuse *= mix(1., mix(.80, 1.9, up * up), dk);
+  // worn leather never flashes white: its shine stays under the light it sends back anyway
+  vec3 cap = reflectedLight.directDiffuse * 1.1; reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, cap), dk);
+  reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, min(reflectedLight.indirectSpecular, reflectedLight.indirectDiffuse * .9), dk); }`);
 }
 const BONE = { hand: 0, forearm: 1, upper: 2 };      // their places in the skeleton (checked when the first arm is built)
 let MATS = null;
