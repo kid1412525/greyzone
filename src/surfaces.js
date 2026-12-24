@@ -37,6 +37,8 @@ export const SURFACE_SETS = {
   sandbag: { tile: 0.55 },   // hessian weave (27 cm) shown at 2× so the weave still reads at range
   tarp: { tile: 0.8 },
   floor: { tile: 2.0 },
+  slab: { tile: 3.0 },
+  ceiling: { tile: 3.6 },       // 6 x 6 panels of 60 cm
   tile_light: { tile: 3.0 },
   tile_station: { tile: 1.5 },
   wall_tile: { tile: 2.2 },     // real 1.27 m; enlarged so the small glazed tiles don't shimmer

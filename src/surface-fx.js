@@ -1,0 +1,254 @@
+// ============================================================
+// GREYZONE — weathering for the shared world materials (壁・床・地面の汚れ、むら、濡れ).
+//
+// The PBR photo sets (src/surfaces.js) repeat every 2–3 m; on 60 m warehouses and 300 m fields that shows. This adds, in
+// the fragment shader and in world space (so neighbouring boxes match):
+//   every surface  broad patches of tone, a finer mottling                                     → no visible repeat
+//   walls          what a wall suffers from changes every 10–30 m: water run down from above, rust, lime, a line where the
+//                  damp climbed; mud thrown up along the foot
+//   cast concrete  form panels of 90 × 180 cm, each with another part of the photo, joints, plugged tie holes (FORM)
+//   siding         sheets of 91 cm, laps, rows of screws that rust and run (SHEETS) · bare brick: sooty (BRICK)
+//   floors         a second, turned copy of the photo mixed in by noise; worn / dusty patches; asphalt: patched trenches, oil
+//   room finishes  saw-cut joints of floor slabs, vinyl / carpet tiles, suspended ceilings with damp stains, boarded and
+//                  painted-brick walls (drawn from world position, so no texture has to be made per room)
+//   water          darker, glossier ground and puddles in the hollows — only where the sky is open (src/light-volume.js):
+//                  everywhere while it rains, what is left of it under an overcast sky (uDamp; a map without: world.dampGround = false).
+//                  It mirrors the sky only, darkened where a building stands behind (fxRef)
+// Costs one noise fetch per layer. 画質「低」 keeps the plain materials (uniform switch, no recompile).
+// ============================================================
+import * as THREE from 'three';
+import { LV, lightVolumeShader } from './light-volume.js';
+import { PROP_UNIFORMS, propNoise } from './prop-models.js';
+import { touchMode } from './touch-mode.js';
+
+export const FX = { uFX: { value: 1 }, uDamp: { value: 0 } };   // uFX 0 = off (low quality) · uDamp 0…1: how wet the ground still is without rain falling (src/light-volume.js)
+
+const HEAD = `uniform sampler2D uPropNoise; uniform float uPropWet, uFX, uDamp; float fxPud = 0.0, fxWet = 0.0, fxDull = 0.0, fxGloss = 0.0, fxRef = 1.0;
+  float fxLn( float d, float hw, float fw ) { fw = max( fw, 1e-4 ); return clamp( ( hw - d ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * hw / fw ); }   // a line of half width hw (m) at distance d: one pixel wide at least, fading with its true width
+  float fxH( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+`;
+
+const POS = `
+  vec3 fxP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
+  vec3 fxN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
+  float fxUp = abs( fxN.y ), fxAl = fxP.x * abs( fxN.z ) + fxP.z * abs( fxN.x );                      // fxAl: metres along a wall
+`;
+const COMMON = `
+  vec2 fxA = fxUp > 0.6 ? fxP.xz : vec2( fxAl + fxP.x * 0.13, fxP.y );
+  vec4 fx1 = texture2D( uPropNoise, fxA * 0.021 + fxP.y * 0.003 ), fx2 = texture2D( uPropNoise, fxA * 0.113 + 0.37 );
+  float fxSky = 1.0;
+  #if defined( FX_LV ) && defined( FX_DRYSKY )
+    if ( uPropWet > 0.0 || uDamp > 0.0 )
+  #endif
+  #ifdef FX_LV
+    fxSky = uLVOn > 0.0 ? smoothstep( 0.05, 0.45, texture( uLV, ( ( fxP + fxN * 0.9 + vec3( 0.0, 0.2, 0.0 ) - uLVa ) * uLVb ).xzy ).r ) : 1.0;
+  #endif
+`;
+
+// Walls. What a stretch of wall suffers from changes every 10–30 m (wz): here water runs down from the eaves, there damp climbs out of the ground and leaves
+// a tide line, elsewhere rust bleeds out of it or lime is washed from its joints. Each kind has parts of metres, decimetres and centimetres.
+const WALL = `
+  { float tone = ( fx1.r - 0.5 ) * 0.62 + ( fx2.g - 0.5 ) * 0.34;
+    diffuseColor.rgb *= 1.0 + tone * uFX * FX_TONE;
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.06, 1.0, 0.90 ), clamp( ( fx1.g - 0.45 ) * 2.4, 0.0, 1.0 ) * uFX );
+    if ( fxUp < 0.4 ) {
+      float gy = fract( fxP.y / 64.0 + 0.5 ) * 64.0 - 32.0, open_ = 0.30 + 0.70 * fxSky;                 // height above the zero level · under the open sky?
+      vec4 wz = texture2D( uPropNoise, vec2( fxAl * 0.029 + fxN.x * 0.31 + 0.71, fxP.y * 0.011 + fxN.z * 0.23 ) );
+      float s1 = texture2D( uPropNoise, vec2( fxAl * 0.23, fxP.y * 0.012 + 0.13 ) ).r;
+      vec4 q2 = texture2D( uPropNoise, vec2( fxAl * 0.9 + 0.31, fxP.y * 0.034 ) ), q3 = texture2D( uPropNoise, vec2( fxAl * 2.7 + 0.17, fxP.y * 0.090 + 0.4 ) );
+      float heavy = smoothstep( 0.40, 0.62, wz.r );
+      float run = smoothstep( 0.50, 0.76, s1 * 0.55 + q2.g * 0.50 ) * mix( 0.45, 1.25, heavy ) + smoothstep( 0.52, 0.68, q3.r ) * smoothstep( 0.44, 0.62, q2.r ) * ( 0.15 + 0.65 * heavy );
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.40, 0.39, 0.36 ), min( 1.0, run * open_ * FX_STREAK ) * uFX );
+      float rs = smoothstep( 0.56, 0.68, q2.r * 0.60 + q3.g * 0.40 ) * smoothstep( 0.50, 0.63, fx1.g ) * FX_RUST;                          // rust
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.200, 0.088, 0.036 ) * ( 0.55 + 0.9 * q3.r ), min( 1.0, rs ) * 0.80 * uFX );
+      float lm = smoothstep( 0.565, 0.66, q3.r * 0.45 + q2.g * 0.55 ) * smoothstep( 0.50, 0.62, wz.g ) * FX_LIME;                            // lime
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.47, 0.46, 0.42 ), min( 1.0, lm ) * 0.55 * uFX );
+      float in0 = step( -0.6, gy ), h0 = mix( 0.05, 1.20, smoothstep( 0.42, 0.66, wz.g ) ) + ( fx2.r - 0.5 ) * 0.9 + ( q2.r - 0.5 ) * 0.45;    // how high the damp climbed
+      float dm = smoothstep( h0 + 0.06, h0 - 0.16, gy ) * in0, rim = exp( - pow( ( gy - h0 ) * 12.0, 2.0 ) ) * in0;
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.61, 0.52 ), dm * uFX * FX_FOOT ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.70, 0.60, 0.46 ), rim * 0.8 * uFX * FX_FOOT );
+      float d = smoothstep( 0.62, 0.0, gy + ( fx2.r - 0.5 ) * 1.0 + ( q3.g - 0.5 ) * 0.35 ) * in0;                                        // mud thrown up by the rain
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.105, 0.088, 0.066 ) * ( 0.7 + 0.6 * fx2.g ), d * 0.66 * uFX * FX_FOOT );
+      fxDull = max( d * 0.8, rs * 0.6 ) * uFX;
+    }
+    if ( fxN.y <= 0.7 ) { fxWet = uPropWet * fxSky * 0.7 * uFX; diffuseColor.rgb *= 1.0 - 0.28 * fxWet; } }
+`;
+// Cast concrete: every form panel (90 × 180 cm) took the cement its own way and shows another part of the photo, fins at the joints, plugged holes of the form ties.
+const FORM_UV = `
+  vec2 fxQ = vec2( fxAl / 0.9, ( fxP.y + 0.03 ) / 1.8 ), fxI = floor( fxQ ) + floor( fxN.xz * 2.0 + 0.5 ) * 7.0; float fxK = fxH( fxI );
+  vec2 fxO = fxUp < 0.4 ? vec2( fxK, fract( fxK * 57.31 ) ) * uFX : vec2( 0.0 );
+`;
+const FORM = `
+  if ( fxUp < 0.4 ) {
+    vec2 p = vec2( fxAl, fxP.y + 0.03 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ), f = fract( fxQ ), e = min( f, 1.0 - f ) * vec2( 0.9, 1.8 ); float a = max( w.x, w.y );
+    diffuseColor.rgb *= 1.0 + ( fxK - 0.5 ) * 0.20 * uFX;
+    float j = max( fxLn( e.x, 0.0020, w.x ), fxLn( e.y, 0.0024, w.y ) ), sm = exp( - min( e.x, e.y ) * 38.0 );
+    diffuseColor.rgb *= 1.0 - ( 0.55 * j + 0.13 * sm ) * uFX;
+    #ifdef FX_TIES
+      vec2 c = ( fract( p / vec2( 0.45, 0.60 ) ) - 0.5 ) * vec2( 0.45, 0.60 ); float r = length( c ), hole = ( 1.0 - smoothstep( 0.0135 - a * 0.5, 0.0135 + a * 0.5, r ) ) * min( 1.0, 0.020 / a );
+      float hk = fxH( floor( p / vec2( 0.45, 0.60 ) ) + 3.1 ), tear = step( 0.55, hk ) * exp( - abs( c.x ) * 95.0 ) * smoothstep( 0.0, -0.03, c.y ) * smoothstep( -0.30, -0.02, c.y );
+      diffuseColor.rgb *= 1.0 - ( 0.62 * hole + 0.30 * tear * hk ) * uFX;
+    #endif
+  } else if ( fxN.y > 0.7 ) {                                                                             // bays of 3 m
+    vec2 q = abs( fract( fxP.xz / 3.0 + 0.5 ) - 0.5 ) * 3.0; float d = min( q.x, q.y ); diffuseColor.rgb *= 1.0 - ( 0.55 * fxLn( d, 0.005, max( fwidth( fxP.x ), fwidth( fxP.z ) ) ) + 0.16 * exp( - d * 22.0 ) ) * uFX;
+  }
+`;
+// Corrugated siding: sheets of 91 cm with a lap, rows of fixing screws on the girts; most of the screws rust and run.
+const SHEETS = `
+  if ( fxUp < 0.4 ) {
+    vec2 p = vec2( fxAl, fxP.y + 0.35 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ); float i = floor( p.x / 0.914 ), f = p.x / 0.914 - i, h = fxH( vec2( i, 3.7 ) + floor( fxN.xz * 2.0 + 0.5 ) * 5.0 ), a = max( w.x, w.y );
+    diffuseColor.rgb *= 1.0 + ( ( h - 0.5 ) * 0.22 - step( 0.93, h ) * 0.16 ) * uFX;
+    diffuseColor.rgb *= 1.0 - ( 0.50 * fxLn( min( f, 1.0 - f ) * 0.914, 0.0028, w.x ) + 0.40 * fxLn( abs( fract( p.y / 3.75 ) - 0.5 ) * 3.75, 0.004, w.y ) ) * uFX;
+    vec2 q = p / vec2( 0.2286, 1.25 ), c = ( fract( q ) - 0.5 ) * vec2( 0.2286, 1.25 ); float k = fxH( floor( q ) + 1.7 ), r = length( c );
+    float hd = ( 1.0 - smoothstep( 0.010 - a * 0.5, 0.010 + a * 0.5, r ) ) * min( 1.0, 0.018 / a );
+    float rn = step( 0.35, k ) * exp( - abs( c.x ) * mix( 150.0, 60.0, k ) ) * smoothstep( 0.012, -0.02, c.y ) * smoothstep( -0.75 * k, -0.02, c.y ) * min( 1.0, 0.05 / a );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.185, 0.078, 0.031 ), clamp( rn * ( 0.35 + 0.65 * k ) + hd * 0.7, 0.0, 1.0 ) * 0.78 * uFX );
+  }
+`;
+const FLOOR = `
+  { float k = smoothstep( 0.38, 0.62, fx2.r * 0.6 + fx1.g * 0.4 );
+    #ifdef USE_MAP
+      vec2 bu = mat2( 0.80, 0.60, -0.60, 0.80 ) * vMapUv * FX_COPY + 0.17, bx = dFdx( bu ), by = dFdy( bu );
+      if ( k > 0.01 ) { vec4 b = textureGrad( map, bu, bx, by );
+      diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * b.rgb
+        #ifdef USE_COLOR
+          * vColor.rgb
+        #endif
+        , ( k * 0.55 ) * uFX * FX_BREAK ); }
+    #endif
+    float tone = ( fx1.r - 0.5 ) * 0.70 + ( fx2.g - 0.5 ) * 0.42;
+    diffuseColor.rgb *= 1.0 + tone * uFX * FX_TONE;
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.08, 1.0, 0.86 ), clamp( ( fx1.g - 0.42 ) * 2.0, 0.0, 1.0 ) * uFX );
+  }
+`;
+// Water: everywhere while it rains; afterwards the hollows keep it, each with a dark damp margin.
+const WATER = `
+  if ( fxN.y > 0.7 ) { float hol = fx1.r * 0.45 + fx2.r * 0.55, w = uPropWet * fxSky * uFX, t = mix( 0.665 - 0.045 * uDamp, 0.57, uPropWet );
+    float left = max( w, step( 0.02, uDamp ) * fxSky * smoothstep( 0.990, 0.998, fxN.y ) * uFX );
+    fxPud = smoothstep( t, t + 0.035 + 0.055 * uPropWet, hol + ( texture2D( uPropNoise, fxP.xz * 0.61 ).r - 0.5 ) * 0.045 ) * left * FX_PUDDLE; fxWet = max( w * 0.85, smoothstep( t - 0.085, t + 0.005, hol ) * left * uDamp * FX_PUDDLE );
+    diffuseColor.rgb *= 1.0 - 0.42 * fxWet - 0.20 * fxPud;
+    #ifdef FX_LV
+      if ( fxPud > 0.02 && uLVOn > 0.0 ) { vec3 r = reflect( normalize( fxP - cameraPosition ), vec3( 0.0, 1.0, 0.0 ) );                 // no bright sky in the water where a building stands behind it
+        for ( int i = 0; i < 5; i ++ ) { float q = float( i ); fxRef = min( fxRef, 0.20 + 0.80 * smoothstep( 0.02, 0.24, texture( uLV, ( ( fxP + r * ( 2.0 + q * q * 1.9 ) - uLVa ) * uLVb ).xzy ).r ) ); } fxRef = mix( 1.0, fxRef, fxPud ); }
+    #endif
+  }
+`;
+// Asphalt that was dug up for a pipe and filled again, and oil where vehicles stood.
+const TRENCH = `{ vec2 g = fxP.xz / 17.0, i = floor( g ); float h = fxH( i ), h2 = fract( h * 57.31 + 0.17 ), h3 = fract( h * 91.7 + h2 * 13.3 );
+      if ( h < 0.46 ) { vec2 s = h3 > 0.5 ? vec2( 0.35 + h2 * 0.6, 2.0 + h3 * 3.2 ) : vec2( 2.0 + h2 * 4.2, 0.35 + h3 * 1.1 ), c = ( vec2( h2, h3 ) - 0.5 ) * 2.0 * ( 8.1 - s ), dd = abs( ( g - i - 0.5 ) * 17.0 - c ) - s;
+        float d = max( dd.x, dd.y ) + ( fx2.r - 0.5 ) * 0.06 + ( fx2.g - 0.5 ) * 0.05, pw = max( fwidth( fxP.x ), fwidth( fxP.z ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3333 ) ) ) * mix( 0.66, 0.90, h2 ), smoothstep( pw, - pw, d ) * uFX ); diffuseColor.rgb *= 1.0 - 0.62 * fxLn( abs( d ), 0.022, pw ) * uFX; }
+      vec2 g2 = fxP.xz / 2.9, i2 = floor( g2 ); float o = fxH( i2 + 7.7 ); if ( o > 0.70 ) { float R = 0.05 + 0.32 * fract( o * 33.3 ), q = length( g2 - i2 - 0.25 - 0.5 * vec2( fract( o * 57.3 ), fract( o * 91.7 ) ) ) * 2.9 + ( fx2.g - 0.5 ) * R * 1.6; o = smoothstep( R, R * 0.30, q ) * uFX; diffuseColor.rgb *= 1.0 - 0.50 * o; fxGloss = o * 0.5; } }`;
+// ---- room finishes
+const JOINTS = `
+  { vec2 q = abs( fract( fxP.xz / 5.0 + 0.5 ) - 0.5 ) * 5.0, w = fwidth( fxP.xz );
+    float j = max( fxLn( q.x, 0.005, w.x ), fxLn( q.y, 0.005, w.y ) ), g = exp( - min( q.x, q.y ) * 26.0 ) * ( 0.4 + 0.6 * fx2.r );
+    float gr = smoothstep( 0.42, 0.62, fx1.g * 0.45 + fx2.g * 0.55 ), sc = smoothstep( 0.60, 0.72, texture2D( uPropNoise, vec2( fxP.x * 0.42 + fxP.z * 0.05, fxP.z * 2.3 ) ).r * 0.55 + texture2D( uPropNoise, fxP.xz * vec2( 3.1, 0.35 ) ).g * 0.45 ), dr = smoothstep( 0.60, 0.70, texture2D( uPropNoise, fxP.xz * 1.35 + 0.2 ).r );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.585, 0.56 ), gr * uFX ); diffuseColor.rgb *= 1.0 - ( 0.22 * sc + 0.24 * dr * gr ) * uFX;                               // soot of the forklifts, scuffs, drips
+    diffuseColor.rgb *= 1.0 - ( 0.72 * j + 0.20 * g ) * uFX; fxGloss = max( fxGloss, smoothstep( 0.44, 0.60, fx1.g * 0.55 + fx2.r * 0.45 ) * 0.8 * ( 1.0 - g ) * uFX ); }
+`;
+const TILES = `
+  { vec2 q = fxP.xz / FX_TILE, i = floor( q ), f = q - i, w = fwidth( fxP.xz ); float fr = ( 1.0 - smoothstep( 0.3, 1.0, max( w.x, w.y ) / FX_TILE ) ) * uFX;
+    float h1 = fxH( i ), h2 = fract( h1 * 57.31 + 0.17 ), h3 = fract( h1 * 91.7 + h2 * 13.3 ), ck = mod( i.x + i.y, 2.0 );
+    diffuseColor.rgb *= 1.0 + ( h1 - 0.5 ) * 0.15 * fr;
+    #ifdef FX_CHECK
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.16, 0.19, 0.18 ), mix( 0.5, ck, fr ) );
+    #endif
+    vec2 e = min( f, 1.0 - f ) * FX_TILE; float j = max( fxLn( e.x, 0.0011, w.x ), fxLn( e.y, 0.0011, w.y ) );
+    #ifdef FX_CARPET
+      { vec3 pc = diffuse;                                                                  // loop pile: the weave of the photo, the colour of the room style
+        #ifdef USE_COLOR
+          pc *= vColor.rgb;
+        #endif
+        diffuseColor.rgb = pc * clamp( 0.45 + dot( texture2D( map, vMapUv * 3.0 ).rgb, vec3( 0.35, 0.5, 0.15 ) ) * FX_PILE, 0.5, 1.3 ) * ( 1.0 + ( h1 - 0.5 ) * 0.12 * fr ); }
+      diffuseColor.rgb *= 1.0 + ( ck - 0.5 ) * 0.09 * fr; diffuseColor.rgb *= 1.0 - 0.30 * j * uFX;
+      float dm = smoothstep( 0.60, 0.70, fx1.r * 0.6 + fx2.g * 0.4 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.50, 0.46, 0.40 ), dm * 0.7 * uFX );
+      float du = smoothstep( 0.36, 0.66, fx1.g * 0.50 + fx2.r * 0.35 + ( h1 - 0.5 ) * 0.10 + 0.05 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.135, 0.118, 0.096 ), du * 0.46 * uFX );                       // eleven years of dust, trodden into the pile unevenly
+    #else
+      diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.20, 1.12, 0.94 ), step( 0.972, h2 ) * fr );                       // replaced tiles
+      float ms = step( 0.991, h3 ) * fr; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.105, 0.088, 0.068 ) * ( 0.6 + 0.8 * fx2.g ), ms ); fxDull = ms;   // missing ones: old glue
+      diffuseColor.rgb *= 1.0 - ( 0.50 * j + 0.22 * exp( - min( e.x, e.y ) * 90.0 ) * fr ) * uFX;
+      float dust = smoothstep( 0.44, 0.66, fx1.g * 0.55 + fx2.r * 0.45 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.20, 0.18, 0.145 ), dust * 0.42 * uFX ); fxDull = max( fxDull, dust * 0.9 );
+    #endif
+  }
+`;
+const CEIL = `
+  { vec2 q = fxP.xz / 0.6, i = floor( q ), f = q - i, w = fwidth( fxP.xz ) / 0.6; float fr = ( 1.0 - smoothstep( 0.3, 1.0, max( w.x, w.y ) ) ) * uFX;
+    float h1 = fxH( i ), h2 = fract( h1 * 57.31 + 0.17 ), h3 = fract( h1 * 91.7 + h2 * 13.3 ), in_ = step( 0.035, min( min( f.x, 1.0 - f.x ), min( f.y, 1.0 - f.y ) ) );
+    diffuseColor.rgb *= 1.0 + ( h1 - 0.5 ) * 0.10 * fr; diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.80, 0.68 ), smoothstep( 0.35, 0.75, fx1.g ) * uFX );
+    float dp = smoothstep( 0.585, 0.60, fx1.r * 0.62 + fx2.r * 0.38 ), rm = dp * ( 1.0 - smoothstep( 0.60, 0.635, fx1.r * 0.62 + fx2.r * 0.38 ) );                        // damp patches with a darker rim
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.80, 0.68, 0.50 ), dp * 0.75 * uFX ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.47, 0.30 ), rm * 0.8 * uFX );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.012, 0.012, 0.013 ), step( 0.965, h3 ) * in_ * fr * smoothstep( 0.42, 0.50, fx1.r ) ); }                               // fallen panels
+`;
+const WBRICK = `
+  { vec3 t = texture2D( map, vMapUv ).rgb, pc = diffuse
+      #ifdef USE_COLOR
+        * vColor.rgb
+      #endif
+      ; float l = dot( t, vec3( 0.35, 0.5, 0.15 ) );
+    float rub = smoothstep( 0.60, 0.72, fx1.g * 0.45 + fx2.r * 0.40 + ( l - 0.10 ) * 0.9 );
+    diffuseColor.rgb = mix( pc * clamp( 0.70 + ( l - 0.11 ) * 1.5, 0.5, 1.02 ), t * vec3( 1.7, 1.9, 1.9 ), rub * 0.85 ); }
+`;
+// Bare brick: the photo is a fresh orange; decades of soot and rain take most of the colour out, more under the eaves and in patches.
+const BRICK = `
+  { float l = dot( diffuseColor.rgb, vec3( 0.32, 0.53, 0.15 ) ), g = clamp( 0.50 + ( fx1.b - 0.5 ) * 0.6 + ( fx2.r - 0.5 ) * 0.4, 0.32, 0.76 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( l ) * vec3( 1.08, 0.98, 0.90 ), g * uFX ) * ( 1.0 - 0.12 * uFX ); }
+`;
+// boards 9.5 cm wide: upright on walls (tongue-and-groove wainscot), along x on floors with staggered butt joints. The grain comes
+// from the plank photo (13 planks per repeat), the colour from the paint / stain, worn through in places.
+const BOARDS = `
+  vec2 fxB = fxUp > 0.6 ? vec2( fxP.x * 0.5, fxP.z / 1.235 ) : vec2( fxP.y * 0.5, ( fxP.x * abs( fxN.z ) + fxP.z * abs( fxN.x ) ) / 1.235 );
+  { vec3 t = texture2D( map, fxB ).rgb, pc = diffuse
+      #ifdef USE_COLOR
+        * vColor.rgb
+      #endif
+      ; float l = dot( t, vec3( 0.35, 0.5, 0.15 ) ), row = floor( fxB.y * 13.0 ), h = fxH( vec2( row, 2.3 ) ), w = fwidth( fxB.y ) * 1.235;
+    float cl = step( 0.6, - fxN.y );                                                      // ceilings: painted, never walked on
+    vec3 c = pc * mix( clamp( 0.40 + l * 7.0, 0.22, 1.35 ) * ( 0.90 + 0.20 * h ), 0.90 + 0.10 * h + ( l - 0.08 ) * 1.2, cl );
+    float rub = smoothstep( 0.60, 0.74, fx2.r * 0.55 + fx1.g * 0.35 + ( l - 0.08 ) * 0.8 ); c = mix( c, t * vec3( 2.1, 2.2, 2.3 ), rub * 0.75 * ( 1.0 - 0.85 * cl ) );
+    float s = abs( fract( fxB.y * 13.0 ) - 0.5 ); c *= 1.0 - 0.45 * fxLn( ( 0.5 - s ) * 0.095, 0.0022, w );
+    if ( fxUp > 0.6 ) { float j = ( 0.5 - abs( fract( ( fxP.x + h * 7.0 ) / 1.8 ) - 0.5 ) ) * 1.8; c *= 1.0 - 0.6 * fxLn( j, 0.0016, fwidth( fxP.x ) ); }
+    diffuseColor.rgb = mix( diffuseColor.rgb, c, uFX ); }
+`;
+const ROUGH = `
+  roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.52, fxWet ); roughnessFactor = mix( roughnessFactor, 0.035, fxPud ); roughnessFactor = mix( roughnessFactor, 0.92, fxDull ); roughnessFactor *= 1.0 - 0.45 * fxGloss;`;
+const NORMAL = `
+  normal = normalize( mix( normal, nonPerturbedNormal, clamp( fxPud * 0.96 + fxWet * 0.25, 0.0, 1.0 ) ) );`;
+
+const W_ = WALL + WATER;
+const KIND = {
+  wall: { code: W_, tone: 1, streak: 1, foot: 1, rust: 0.5, lime: 0.8 }, brick: { code: BRICK + W_, tone: 1, streak: 1, foot: 1, rust: 0.35, lime: 1.2 }, conc: { pre: FORM_UV, code: W_ + FORM, def: '#define FX_TIES\n', tone: 0.9, streak: 1, foot: 1, rust: 0.7, lime: 1, maps: 'panel' }, concd: { pre: FORM_UV, code: W_ + FORM, tone: 0.9, streak: 1, foot: 1, rust: 0.6, lime: 1, maps: 'panel' },
+  paint: { code: W_, tone: 0.75, streak: 0.75, foot: 0.75, rust: 0.30, lime: 0.25, pud: 0 }, sheet: { code: W_, tone: 0.8, streak: 1.05, foot: 0.9, rust: 1, pud: 0 }, siding: { code: SHEETS + W_, tone: 0.8, streak: 0.95, foot: 0.95, rust: 0.9, pud: 0 },
+  slab: { code: FLOOR + WATER + JOINTS, tone: 0.8, brk: 0.35, pud: 0.7 }, vinyl: { code: TILES, def: '#define FX_TILE 0.303\n' }, check: { code: TILES, def: '#define FX_TILE 0.303\n#define FX_CHECK\n' }, carpet: { code: TILES, def: '#define FX_TILE 0.5\n#define FX_CARPET\n#define FX_PILE 9.0\n' },
+  ceil: { code: CEIL }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
+  floor: { code: FLOOR + WATER, tone: 0.8, brk: 0.35, pud: 0.7 }, asphalt: { code: FLOOR + TRENCH + WATER, tone: 0.9, brk: 0.8, pud: 1, copy: 0.87 }, ground: { code: FLOOR + WATER, tone: 1.1, brk: 1, pud: 0.75 },
+};
+
+// kinds that read their photos at other coordinates — board: relief and gloss with those of BOARDS · panel: all three shifted per form panel
+const CH = THREE.ShaderChunk, grad = (tex, uv) => `textureGrad( ${tex}, ${uv} + fxO, dFdx( ${uv} ), dFdy( ${uv} ) )`;
+const MAPS = {
+  board: { normal_fragment_begin: CH.normal_fragment_begin.replaceAll('vNormalMapUv', 'fxB'), normal_fragment_maps: CH.normal_fragment_maps.replaceAll('vNormalMapUv', 'fxB'), roughnessmap_fragment: 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= texture2D( roughnessMap, fxB ).g;\n#endif' },
+  // level concrete was floated, not cast against boards: the mean colour of the photo, a grain of its own, hardly any relief
+  panel: { map_fragment: `#ifdef USE_MAP\n vec2 fxDx = dFdx( vMapUv ), fxDy = dFdy( vMapUv );
+    if ( fxN.y > 0.7 ) { vec3 g1 = texture2D( uPropNoise, fxP.xz * 0.83 ).rgb, g2 = texture2D( uPropNoise, fxP.xz * 6.1 + 0.3 ).rgb; diffuseColor.rgb *= mix( textureGrad( map, vMapUv, fxDx, fxDy ).rgb, textureLod( map, vMapUv, 6.5 ).rgb * ( 1.0 + ( g1.r - 0.5 ) * 0.55 + ( g2.g - 0.5 ) * 0.45 ), uFX ); }
+    else diffuseColor *= textureGrad( map, vMapUv + fxO, fxDx, fxDy );\n#endif`, normal_fragment_maps: CH.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', grad('normalMap', 'vNormalMapUv')).replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( fxN.y > 0.7 ? 1.0 - 0.8 * uFX : 1.0 );'), roughnessmap_fragment: `float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= ${grad('roughnessMap', 'vRoughnessMapUv')}.g;\n#endif` },
+};
+
+/** Weathering on a shared MeshStandardMaterial. kind: a key of KIND. */
+export function weatherSurface(mat, kind) {
+  if (!mat || touchMode || mat.userData.fx || /[?&]nofx\b/.test(globalThis.location?.search || '')) return mat;
+  const K = KIND[kind]; mat.userData.fx = kind; const D = (n, v) => `#define FX_${n} ${(v ?? 1).toFixed(3)}\n`;
+  mat.onBeforeCompile = (sh) => {
+    lightVolumeShader(sh); propNoise();
+    Object.assign(sh.uniforms, FX, { uPropNoise: PROP_UNIFORMS.uPropNoise, uPropWet: PROP_UNIFORMS.uPropWet });
+    const lv = sh.fragmentShader.includes('uLVOn') ? '#define FX_LV\n' : '', inc = (k) => MAPS[K.maps]?.[k] || `#include <${k}>`;
+    const defs = lv + (K.code.includes('open_') ? '' : '#define FX_DRYSKY\n') + (K.def || '') + D('TONE', K.tone) + D('STREAK', K.streak) + D('FOOT', K.foot) + D('RUST', K.rust ?? 0) + D('LIME', K.lime ?? 0) + D('BREAK', K.brk) + D('PUDDLE', K.pud) + D('COPY', K.copy ?? 0.43);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_begin>', inc('normal_fragment_begin'))
+      .replace('#include <common>', defs + '#include <common>\n' + HEAD)
+      .replace('#include <map_fragment>', POS + (K.pre || '') + inc('map_fragment'))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + COMMON + K.code)
+      .replace('#include <roughnessmap_fragment>', inc('roughnessmap_fragment') + ROUGH)
+      .replace('#include <normal_fragment_maps>', inc('normal_fragment_maps') + NORMAL);
+  };
+  mat.customProgramCacheKey = () => 'gzfx-' + kind;
+  return mat;
+}

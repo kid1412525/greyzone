@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
 import { generateLoot } from './inventory.js';
 import { canvasTexture } from './utils.js';
-import { placeLoot } from './maps/loot-fix.js';
+import { placeLoot, seatOf } from './maps/loot-fix.js';
+import { PropBatch, propParts, propMaterial } from './prop-models.js';   // Blender containers (public/models/props/loot.glb)
 
 const M = {};
 function mats() {
@@ -53,7 +54,36 @@ const SIZE = {
 function hinge(g, x, y, z) { const p = new THREE.Group(); p.position.set(x, y, z); g.add(p); return p; }
 const INSIDE = new THREE.MeshStandardMaterial({ color: '#141412', roughness: 1 });
 
-function model(type) {
+// Blender container: empty pivots (body, lid, door, drawers…) carry instances of the shared batch; same hinges and motion as the boxes below.
+const LOOT_LOOK = { space: '_sp' };   // maps with a container set of their own (public/models/props/loot_sp.glb); missing models fall back to the normal ones
+const PART_OPEN = { lid: { rx: -1.95 }, door: { ry: -1.7 }, side: { dx: 0.175, rz: 0.335 }, d0: { dz: 0.28 }, d2: { dz: 0.34 } };
+function glbModel(type, name = type) {   // name: the look ("crate", or "crate_sp" on the space base)
+  const g = new THREE.Group(), opens = [], [w, h, d] = SIZE[type], parts = propParts(name);
+  if (parts.has('open')) {   // jacket: two poses of one cloth, blended by a morph target
+    const a = parts.get('body').lods[0], b = parts.get('open').lods[0];
+    if (!a.morphAttributes.position && a.attributes.position.count === b.attributes.position.count) {
+      a.morphTargetsRelative = true;
+      for (const k of ['position', 'normal']) { const A = a.attributes[k], B = b.attributes[k], D = new Float32Array(A.count * 3); for (let i = 0; i < A.count; i++) { D[i * 3] = B.getX(i) - A.getX(i); D[i * 3 + 1] = B.getY(i) - A.getY(i); D[i * 3 + 2] = B.getZ(i) - A.getZ(i); } a.morphAttributes[k] = [new THREE.BufferAttribute(D, 3)]; }
+    }
+    const me = new THREE.Mesh(a, propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me);
+    if (a.morphAttributes.position) opens.push({ o: me, morph: 1 });
+  } else for (const [name, q] of parts) {
+    const o = hinge(g, q.pivot.x, q.pivot.y, q.pivot.z);
+    o.userData.part = name; o.userData.bb = q.lods[0].boundingBox;
+    if (PART_OPEN[name]) opens.push({ o, ...PART_OPEN[name] });
+  }
+  if (type === 'safe') {   // status lamp, see below
+    g.userData.led = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3020').multiplyScalar(1.3), toneMapped: false });
+    bx(g, g.userData.led, 0.12, 0.014, 0.05, w * 0.28, h, d * 0.3);
+  }
+  if (type === 'computer') bx(g, mats().led, 0.007, 0.007, 0.004, 0.045, 0.2415, d / 2 + 0.002);
+  g.userData.opens = opens; g.userData.type = name;
+  return g;
+}
+
+function model(type, batch = null) {
+  const alt = type + (batch?.suffix || ''); if (batch?.has(alt)) return glbModel(type, alt);
+  if (batch?.has(type)) return glbModel(type);
   const m = mats(), g = new THREE.Group();
   const [w, h, d] = SIZE[type];
   const opens = [];   // { o: Object3D, rx?, ry?, dz?, dy? } applied when the container is opened
@@ -95,7 +125,7 @@ function model(type) {
       bx(g, m.pc, w * 0.85, h, d, -w * 0.075, 0, 0);
       bx(g, INSIDE, 0.01, h * 0.9, d * 0.9, w * 0.35, h * 0.05, 0);
       const side = hinge(g, w / 2, 0, 0); bx(side, m.pc, w * 0.15, h, d, -w * 0.075, 0, 0);   // side panel pops off
-      opens.push({ o: side, dx: 0.22, rz: -0.35 });
+      opens.push({ o: side, dx: 0.175, rz: 0.335 });   // leaning against the case
       bx(g, m.led, 0.02, 0.02, 0.01, 0.05, h * 0.85, d / 2 + 0.001);
       break;
     }
@@ -120,15 +150,26 @@ function pose(e, k) {
   o.rotation.set(b.r.x + (e.rx || 0) * k, b.r.y + (e.ry || 0) * k, b.r.z + (e.rz || 0) * k);
   o.position.set(b.p.x + (e.dx || 0) * k, b.p.y + (e.dy || 0) * k, b.p.z + (e.dz || 0) * k);
   o.scale.set(b.s.x, b.s.y * (e.sy ? 1 + (e.sy - 1) * k : 1), b.s.z);
+  if (e.morph) o.morphTargetInfluences[0] = k;
+  const it = o.userData.item; if (it?.mesh) { o.updateWorldMatrix(true, false); it.m.copy(o.matrixWorld); it.mesh.setMatrixAt(it.id, it.m); }   // batched part
+}
+/** Hand the parts of a placed Blender container to the batch. */
+function batchParts(batch, g) {
+  if (!batch || !g.userData.type) return;
+  g.updateMatrixWorld(true);
+  g.traverse((o) => { if (o.userData.part) o.userData.item = batch.put(g.userData.type, o.userData.part, o.matrixWorld); });
 }
 /** Does any (slightly shrunk) box mesh under `o` poke into a wall / prop? Ignores the container's own collider and the floor. */
 function blocked(o, phys, skip, floorY, collect = null) {
   let hit = false;
   o.updateMatrixWorld(true);
   o.traverse((me) => {
-    if (hit || !me.isMesh) return;
+    const bb = me.userData.bb;   // Blender part: its own bounds instead of the unit box
+    if (hit || !(me.isMesh || bb)) return;
     for (let i = 0; i < 8 && !hit; i++) {
-      _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42).applyMatrix4(me.matrixWorld);
+      _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42);
+      if (bb) _pt.set((bb.min.x + bb.max.x) / 2 + _pt.x * (bb.max.x - bb.min.x), (bb.min.y + bb.max.y) / 2 + _pt.y * (bb.max.y - bb.min.y), (bb.min.z + bb.max.z) / 2 + _pt.z * (bb.max.z - bb.min.z));
+      _pt.applyMatrix4(me.matrixWorld);
       for (const b of phys.near(_pt.x, _pt.z, 0.001, _near)) {
         if (skip.has(b) || b.y1 <= floorY + 0.06) continue;
         if (Math.min(_pt.y - b.y0, b.y1 - _pt.y, _pt.x - b.x0, b.x1 - _pt.x, _pt.z - b.z0, b.z1 - _pt.z) > 0.03) { if (collect) collect.add(b); else { hit = true; break; } }   // >3cm inside (a hinge grazing the wall is fine)
@@ -142,6 +183,7 @@ function fitOpen(g, list, phys) {
   g.updateMatrixWorld(true);
   for (const e of list) {
     e.kMax = 0;
+    if (e.morph) { e.kMax = 1; continue; }
     const skip = new Set([g.userData.box]);
     pose(e, 0); blocked(e.o, phys, skip, g.position.y, skip);   // props it already overlaps while closed don't count
     for (const k of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) { pose(e, k); if (!blocked(e.o, phys, skip, g.position.y)) { e.kMax = k; break; } }
@@ -175,15 +217,22 @@ function openSide(phys, x, y, z, r0) {
   return best;
 }
 
+/** Stand the look of a container on the floor one sees (seatOf in src/maps/loot-fix.js). */
+function seat(world, g, y, type, fitted) {
+  const [x, z, lift] = seatOf(world, type, g.position.x, y, g.position.z, g.rotation.y, fitted);
+  g.position.set(x, y + lift, z); g.userData.lift = lift;
+}
+
 export class LootContainers {
   constructor(scene, phys, world) {
-    this.list = []; this.phys = phys;
+    this.list = []; this.phys = phys; this.world = world;
     const group = this.group = new THREE.Group(); scene.add(group);
+    const batch = this.batch = new PropBatch(world.quality); batch.suffix = LOOT_LOOK[world.mapId] || '';
     for (const l0 of world.loot) {
       const l = placeLoot(world.mapId, l0);   // facing / clipping corrections (src/maps/loot-fix.js)
-      const g = model(l.type);
-      g.position.set(l.x, l.y, l.z); g.rotation.y = l.rot;
-      group.add(g);
+      const g = model(l.type, batch);
+      g.position.set(l.x, l.y, l.z); g.rotation.y = l.rot; seat(world, g, l.y, l.type, l.fitted);
+      group.add(g); batchParts(batch, g);
       const [w, h, d] = SIZE[l.type];
       const c = Math.abs(Math.cos(l.rot)), s = Math.abs(Math.sin(l.rot));
       const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2;
@@ -193,6 +242,8 @@ export class LootContainers {
         grid: null, revealed: null, searchTime: l.type === 'safe' ? 1.6 : 1, model: g,
       });
     }
+    batch.build(group, Math.ceil(world.loot.length * 1.5));   // spare instances for addExtras()
+    world.propBatches?.push(batch);
   }
 
   reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.opened = false; setOpened(c.model, false, true); } }
@@ -209,16 +260,16 @@ export class LootContainers {
     let tries = 0;
     while (this.list.length - base.length < want && tries++ < want * 25) {
       const src = base[Math.floor(rnd() * base.length)];
-      const y = src.model.position.y;
+      const y = src.model.position.y - (src.model.userData.lift || 0);
       const a = rnd() * Math.PI * 2, d = 0.9 + rnd() * 1.6;
       const x = src.model.position.x + Math.cos(a) * d, z = src.model.position.z + Math.sin(a) * d;
       if (!phys.free(x, z, 0.5, y + 0.05, y + 1.7)) continue;   // nothing in the way (walls, shelves, props)
       if (Math.abs(phys.groundAt(x, z, 0.3, y + 0.3) - y) > 0.12) continue;   // same floor under it (no ledges / holes)
       if (taken.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.1 * 1.1 && Math.abs(p.y - y) < 1.5)) continue;
       const type = pickType(), rot = openSide(phys, x, y, z, rnd() * Math.PI * 2);
-      const g = model(type);
-      g.position.set(x, y, z); g.rotation.y = rot;
-      this.group.add(g);
+      const g = model(type, this.batch);
+      g.position.set(x, y, z); g.rotation.y = rot; seat(this.world, g, y, type);
+      this.group.add(g); batchParts(this.batch, g);
       const h = SIZE[type][1];
       const c = { kind: 'container', type, table: type, title: LOOT_TABLES[type].name, pos: new THREE.Vector3(x, y + h * 0.6, z),
         grid: null, revealed: null, searchTime: 1, model: g, extra: true };
@@ -228,7 +279,7 @@ export class LootContainers {
   }
 
   clearExtras() {
-    for (const c of this.list) if (c.extra) this.group.remove(c.model);   // geometry / materials are shared (BOX, mats())
+    for (const c of this.list) if (c.extra) { c.model.traverse((o) => { if (o.userData.item) this.batch.remove(o.userData.item); }); this.group.remove(c.model); }   // geometry / materials are shared (BOX, mats())
     this.list = this.list.filter((c) => !c.extra);
   }
 

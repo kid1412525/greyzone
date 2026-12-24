@@ -25,6 +25,8 @@ import { Bots } from './bots.js';
 import { Throwables } from './throwables.js';
 import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
+import { preloadProps, propGen } from './prop-models.js';   // Blender props
+import { LightVolume } from './light-volume.js';   // 光の体積 (sky visibility + lamp fill)
 import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
 import { Minimap } from './minimap.js';   // HUD minimap
@@ -180,9 +182,11 @@ class Game {
     this.scene.environment = envTex; this.scene.environmentIntensity = 0.35;
     this.viewScene.environment = envTex; this.viewScene.environmentIntensity = 0.55;
     this.phys = new Physics();
+    preloadProps(this.quality);   // public/models/props/*.glb (src/prop-models.js)
     this.world = new World(this.scene, this.phys, this.quality, 7);
     this.world.initSurfaces?.(r);   // PBR textures: anisotropy + pre-upload while the menu is up (src/surfaces.js)
     this.containers = new LootContainers(this.scene, this.phys, this.world);
+    this.lightVol = new LightVolume(this);
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
@@ -337,7 +341,8 @@ class Game {
       // allowed, but warn: no weapon
     }
     if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
-    if ((this.world.mapId || 'outskirts') !== mapId) this.loadMap(mapId);   // map select (src/maps/)
+    preloadProps(this.quality);
+    if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
     this.hideout.hide();
     this.state = 'raid';
@@ -927,6 +932,7 @@ class Game {
     this.world.update(dt, this.time, this.camera.position);
     this.effects.update(dt * (this.slowMo || 1), this.phys);
     this.grade.uniforms.uTime.value = this.time % 100;
+    this.lightVol.update(dt);   // src/light-volume.js
     this.gfx?.update(dt);   // sun shadow fit, AO / DOF toggles (src/postfx.js)
     this.composer.render();
     this.input.endFrame();

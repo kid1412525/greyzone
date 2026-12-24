@@ -8,6 +8,28 @@
 // ============================================================
 import * as THREE from 'three';
 import { rand } from './utils.js';
+import { EYE, lightVolumeShader } from './light-volume.js';
+import { PROP_UNIFORMS, propNoise } from './prop-models.js';
+
+// Dust on the panes (maps with the Blender props): blind towards the edges and the sill, rain has washed streaks into it. Seen from inside (EYE.in,
+// src/light-volume.js) the dust is lit by the sky behind it.
+function dusty(mat, game) {
+  const U = { uEyeIn: EYE.in, uSkyC: { value: new THREE.Color() }, uPropNoise: PROP_UNIFORMS.uPropNoise }; propNoise();
+  mat.onBeforeCompile = (sh) => {
+    lightVolumeShader(sh); Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl, vGs;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vGl = position; vGs = vec3( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ), length( instanceMatrix[ 2 ].xyz ) );`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl, vGs; uniform float uEyeIn; uniform vec3 uSkyC; uniform sampler2D uPropNoise; float gDust = 0.0;').replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 wP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec3 e = ( 0.5 - abs( vGl ) ) * vGs; float a = vGs.x > vGs.z ? wP.x : wP.z, edge = min( vGs.x > vGs.z ? e.x : e.z, e.y ), low = ( vGl.y + 0.5 ) * vGs.y;
+        float n1 = texture2D( uPropNoise, vec2( a, wP.y ) * 0.31 ).r, n2 = texture2D( uPropNoise, vec2( a * 1.9, wP.y * 0.12 ) ).g, n3 = texture2D( uPropNoise, vec2( a, wP.y ) * 2.3 ).r;
+        gDust = clamp( 0.30 + ( n1 - 0.5 ) * 0.9 + 0.55 * exp( - edge * 13.0 ) + 0.35 * exp( - low * 4.0 ) - 0.55 * smoothstep( 0.52, 0.66, n2 ) + ( n3 - 0.5 ) * 0.25, 0.04, 0.92 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.32, 0.29 ), gDust ); diffuseColor.a = mix( 0.12, 0.86, gDust * gDust * 0.55 + gDust * 0.30 ); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.85, smoothstep( 0.15, 0.6, gDust ) );')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uSkyC * ( gDust * 0.62 * uEyeIn );');
+  };
+  mat.customProgramCacheKey = () => 'gz-dustyglass';
+  mat.onBeforeRender = () => { const c = game.weather?.cur; if (c?.hor) U.uSkyC.value.copy(c.hor).lerp(c.sky, 0.35); };
+}
 
 const THICK = 0.025;   // pane thickness (sits at the centre of the wall)
 const GONE = -999;     // broken pane's physics box is parked below the world
@@ -56,6 +78,7 @@ export class Glass {
     }
     if (!this.panes.length) return;
     const mat = new THREE.MeshStandardMaterial({ color: 0xa9c4cc, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    if (world.props?.on) dusty(mat, this.game);
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, this.panes.length);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;

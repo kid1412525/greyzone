@@ -38,6 +38,10 @@ export const GFX_PRESETS = {
   medium: { ao: 1, shadow: 'medium', dof: true, grain: true, aa: 'fxaa' },
   high: { ao: 2, shadow: 'high', dof: true, grain: true, aa: 'smaa' },
 };
+// Wide soft shadows (overcast): the samples follow the plane of the receiver, or the ground would shade itself.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/, (m) => `vec3 sdx = dFdx( shadowCoord.xyz ), sdy = dFdy( shadowCoord.xyz ); float sdet = sdx.x * sdy.y - sdx.y * sdy.x;
+				vec2 sgr = abs( sdet ) > 1e-12 ? vec2( sdy.y * sdx.z - sdx.y * sdy.z, sdx.x * sdy.z - sdy.x * sdx.z ) / sdet : vec2( 0.0 ); sgr = clamp( sgr, vec2( - 1.2 ), vec2( 1.2 ) );
+				${m.replace(/vogelDiskSample\( (\d), 5, phi \) \* radius, shadowCoord\.z/g, 'vogelDiskSample( $1, 5, phi ) * radius, shadowCoord.z + min( 0.0, dot( sgr, vogelDiskSample( $1, 5, phi ) * radius ) )')}`);
 // extent = half size of the ortho shadow box (m); radius = PCF softness (texels)
 export const SHADOW_Q = {
   off: null,
@@ -346,6 +350,8 @@ export function loadHDRI(game) {
       const c = Math.cos((0.5 - (y + 0.5) / h) * Math.PI);
       for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * c; sw += c; }
     }
+    // azimuth of its bright side (src/weather.js turns it towards the sun of the map)
+    { let ax = 0, az = 0; for (let y = 0; y < h / 2; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, l = (d[i] + d[i + 1] + d[i + 2]) ** 2, a = ((x + 0.5) / w - 0.5) * 2 * Math.PI; ax += Math.cos(a) * l; az += Math.sin(a) * l; } game.envAz = Math.atan2(ax, az); }
     const k = HDRI_MEAN / Math.max(1e-4, s / sw);
     for (let i = 0; i < d.length; i += 4) { d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -357,7 +363,7 @@ export function loadHDRI(game) {
     game.envHDRI = env;
     if (game.scene.environment === game.envFallback) game.scene.environment = env;
     if (game.viewScene && game.viewScene.environment === game.envFallback) game.viewScene.environment = env;
-    game.scene.environmentRotation?.set(0, 1.1, 0);
+    game.scene.environmentRotation?.set(0, 1.1, 0); game.weather?.turnEnv?.();
     return env;
   }).catch((e) => { console.warn('[postfx] HDRI unavailable, keeping RoomEnvironment', e?.message || e); return null; });
 }
@@ -451,7 +457,7 @@ export class Gfx {
     Object.assign(sh.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 240 });
     sh.camera.updateProjectionMatrix();
     const texel = (2 * e) / Q.size;
-    sh.radius = Q.radius;
+    sh.radius = Q.radius; this.radius0 = Q.radius;
     sh.bias = -0.00012;              // ≈ 2.9 cm of the 240 m depth range
     sh.normalBias = texel * 1.6;     // world units: ~1.5 texels along the normal kills acne without peter-panning
     sh.needsUpdate = true;
@@ -483,6 +489,7 @@ export class Gfx {
     const g = this.game, P = g.post;
     if (!P) return;
     this.applyShadow();
+    if (g.world?.sun && this.radius0) g.world.sun.shadow.radius = this.radius0 * ({ overcast: 3.6, rain: 4, fog: 4 }[g.weather?.opts?.weather] ?? 1);   // clouds blur the edges
     this.fitSun();
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)

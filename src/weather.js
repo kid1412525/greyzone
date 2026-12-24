@@ -8,7 +8,9 @@
 //   bots.js   perceive(): range *= game.weather.visionFactor(target, bot)
 //   main.js   onNoise(): radius *= game.weather.noiseFactor(radius, src)
 import * as THREE from 'three';
+import { EYE } from './light-volume.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { propParts, propMaterial } from './prop-models.js';
 import { ITEMS, LOOT_TABLES } from './items.js';
 import { terrainH } from './terrain.js';
 import { clamp, lerp, damp, rand, glowTexture } from './utils.js';
@@ -55,9 +57,9 @@ const T = {
 // Weather modifiers on top of the time-of-day base.
 const W = {
   clear: { sun: 1.4, hemi: 0.9, dens: 0.6, exp: 1.0, vis: 1.05, stars: 1 },
-  overcast: { sun: 1, hemi: 1, dens: 1, exp: 1, vis: 1, stars: 0.3 },
-  rain: { sun: 0.35, hemi: 0.72, dens: 1.9, exp: 0.96, vis: 0.8, stars: 0, dark: 0.66 },
-  fog: { sun: 0.45, hemi: 0.95, dens: 1, exp: 1, vis: 0.55, stars: 0 },
+  overcast: { sun: 0.34, hemi: 1.22, env: 1.35, dens: 1, exp: 1.02, vis: 1, stars: 0.3 },   // a closed deck: next to no shadows, form comes from the sky and the dark where things touch
+  rain: { sun: 0.10, hemi: 0.84, env: 1.1, dens: 1.9, exp: 0.96, vis: 0.8, stars: 0, dark: 0.66 },
+  fog: { sun: 0.12, hemi: 1.12, env: 1.2, dens: 1, exp: 1, vis: 0.55, stars: 0 },
 };
 
 const ICON = {
@@ -239,7 +241,7 @@ export class Weather {
     const g = this.game, world = g.world, scene = g.scene;
     this.opts = { time: o.time, weather: o.weather };
     g.night = o.time === 'night';
-    const t = T[o.time], w = W[o.weather];
+    const t = T[o.time], w = W[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
     // colors
     let top = col(t.top), hor = col(t.horizon), fog = col(t.fog), bg = col(t.bg), dens = t.density * w.dens;
     if (o.weather === 'clear') { top = col(t.clearTop); hor = col(t.clearHorizon); fog = col(t.clearFog); bg = fog.clone(); }
@@ -248,15 +250,17 @@ export class Weather {
     scene.background = bg;
     if (scene.fog) { scene.fog.color.copy(fog); scene.fog.density = dens; }
     const su = world.sky?.material.uniforms;
-    if (su) { su.uTop.value.copy(top); su.uHorizon.value.copy(hor); su.uSun.value.set(...t.skySun).normalize(); }
+    if (su) { su.uTop.value.copy(top); su.uHorizon.value.copy(hor); su.uSun.value.set(...(so?.skySun || t.skySun)).normalize(); if (su.uCover) su.uCover.value = { clear: 0, overcast: 1, rain: 0.8, fog: 0.4 }[o.weather] ?? 1; }
     // lights
     const hemi = this.findHemi();
     if (hemi) { hemi.color.set(t.hemiSky); hemi.groundColor.set(t.hemiGround); hemi.intensity = t.hemi * w.hemi; }
     const sun = world.sun;
     sun.color.set(t.sun); sun.intensity = t.sunI * w.sun;
-    world.sunDir.set(...t.sunDir).normalize();
+    world.sunDir.set(...(so?.sunDir || t.sunDir)).normalize();
     g.renderer.toneMappingExposure = t.exposure * w.exp;
-    this.envBase = t.env * (o.weather === 'rain' ? 0.8 : 1);
+    this.envBase = t.env * (w.env ?? 1);
+    EYE.K = world.wx || !g.lightVol?.enabled ? 1 : { day: 2.1, dusk: 1.6, night: 1 }[o.time] ?? 1;   // a map with its own light model keeps its own exposure
+    this.skySun = so?.skySun || t.skySun; this.turnEnv();
     scene.environmentIntensity = this.envBase * this.mapEnv();
     this.cur = {
       exposure: t.exposure * w.exp, hemi: hemi ? hemi.intensity : 1, sky: top.clone(), hor: hor.clone(), light: t.light, vm: t.vm * (o.weather === 'rain' ? 0.75 : 1),
@@ -285,6 +289,22 @@ export class Weather {
     this.splash.material.uniforms.uColor.value.copy(rc);
     this.rain.material.uniforms.uOpacity.value = night ? 0.5 : 0.32;
     if (this.active) this.rainAudio(this.cur.rain);
+  }
+
+  /** The bright side of the outdoor environment map (src/postfx.js) stands where the sun is behind the clouds. */
+  turnEnv() {
+    const g = this.game, s = this.skySun, R = g.scene.environmentRotation; if (!s || !R || g.envAz == null || g.world?.wx || g.scene.environment !== g.envHDRI) return;
+    R.y = Math.atan2(s[0], s[2]) - g.envAz;
+  }
+
+  /** The eye opens indoors: 1 outside … EYE.K deep inside a building (src/light-volume.js holds the other half). */
+  updateEye(dt, cam) {
+    const lv = this.game.lightVol, K = lv?.on ? EYE.K : 1, p = cam.position; let r = 1;
+    if (K > 1) { cam.getWorldDirection(_v); const h = lv.skyAt(p.x, p.y, p.z), at = (s) => Math.min(h, lv.skyAt(p.x + _v.x * s, p.y, p.z + _v.z * s)); r = h * 0.25 + at(3) * 0.30 + at(8) * 0.45; }   // it takes in what lies ahead, too
+    const t = Math.max(0, Math.min(1, (r - 0.11) / 0.40)), want = 1 - t * t * (3 - 2 * t);
+    const jump = !this._eyeP || this._eyeK !== K || this._eyeP.distanceToSquared(p) > 9; this._eyeK = K; (this._eyeP ||= new THREE.Vector3()).copy(p);
+    EYE.in.value = jump ? want : damp(EYE.in.value, want, want > EYE.in.value ? 1.7 : 2.8, dt);
+    return this.eye = 1 + (K - 1) * EYE.in.value;
   }
 
   findHemi() {
@@ -385,6 +405,8 @@ export class Weather {
       const head = new THREE.Mesh(headGeo, headMat); head.position.set(0, 5.0, 1.0);
       const glow = new THREE.Sprite(glowMat); glow.position.set(0, 4.85, 1.0); glow.scale.setScalar(2.2);
       g.add(pole, arm, head, glow);
+      const parts = world.props?.has('slamp') && propParts('slamp');   // Blender lamp; the old head stays as the glowing lens
+      if (parts) { for (const q of parts.values()) { const m = new THREE.Mesh(q.lods[0], propMaterial('slamp')); m.castShadow = m.receiveShadow = true; g.add(m); } pole.visible = arm.visible = false; head.scale.set(0.62, 0.06, 0.86); head.position.set(0, 4.95, 1.0); }
       scene.add(g); this._decor.push(g);
       try { world.phys?.addBox(s.x - 0.12, y, s.z - 0.12, s.x + 0.12, y + 5.2, s.z + 0.12, 'metal'); } catch (e) { /* */ }
       const wp = new THREE.Vector3(0, 4.8, 1.0).applyEuler(g.rotation).add(g.position);
@@ -403,12 +425,15 @@ export class Weather {
       })();
       const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color('#ffc890').multiplyScalar(1.4), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
       const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, wins.length);
-      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tone = new THREE.Color();
       wins.forEach((w, i) => {
         const a = (w.a + w.b) / 2, yc = (w.y0 + w.y1) / 2;
         if (w.axis === 'x') { p.set(a, yc, w.fixed); q.identity(); } else { p.set(w.fixed, yc, a); q.setFromAxisAngle(up, Math.PI / 2); }
         sc.set(w.b - w.a - 0.05, w.y1 - w.y0 - 0.05, 1);
         m.compose(p, q, sc); mesh.setMatrixAt(i, m);
+        // a furnished room with working lamps shows through the glass by itself: only a breath of glow there
+        const inside = world.props?.on && (world.rooms || []).some((r) => !r.tent && yc > r.y0 && yc < r.y0 + r.h && [-0.7, 0.7].some((d) => { const wx = w.axis === 'x' ? a : w.fixed + d, wz = w.axis === 'x' ? w.fixed + d : a; return wx > r.x0 && wx < r.x1 && wz > r.z0 && wz < r.z1; }));
+        mesh.setColorAt(i, tone.setScalar(inside ? 0.22 : 1));
       });
       mesh.frustumCulled = false;
       mesh.visible = false;
@@ -422,6 +447,8 @@ export class Weather {
     const scene = this.game.scene;
     if (this.lampHeadMat) this.lampHeadMat.emissiveIntensity = k * 4;
     if (this.lampGlowMat) this.lampGlowMat.opacity = k;
+    for (const m of this._decorWorld?.nightMats || []) m.emissiveIntensity = (m.userData.lit ??= m.emissiveIntensity) * k;       // signs and beacons that only show after dark
+    for (const o of this._decorWorld?.nightGlows || []) { o.visible = k > 0; o.material.opacity = k; }
     for (const l of this.lamps) {
       l.group.children[3].visible = k > 0;
       if (k > 0 && !l.light) {
@@ -502,7 +529,7 @@ export class Weather {
   // -------------------------------------------------------------- indoor / per-map ambient
   /** Environment-light multiplier per map (postfx.js HDRI is outdoor light: dense streets / interiors get less). */
   mapEnv() { return MAP_ENV[this.game.world?.mapId] ?? 1; }
-  hemiIndoor() { return lerp(1, 0.74, this.indoorK) * (1 - 0.5 * (this.blackK || 0) * this.indoorK); }   // blackK: 停電 (src/map-events.js)
+  hemiIndoor() { return lerp(1, 0.74, this.indoorK * (1 - (this.game.lightVol?.on || 0))) * (1 - 0.5 * (this.blackK || 0) * this.indoorK); }   // blackK: 停電 (src/map-events.js)
   /** Roof over the camera → interiors are lit by the sun/lamps, not by the whole sky dome. */
   updateIndoor(dt, cam) {
     const g = this.game;
@@ -515,6 +542,7 @@ export class Weather {
     this.indoorK = damp(this.indoorK, this.indoor ? 1 : 0, 4, dt);
     g.scene.environmentIntensity = (this.envBase ?? 0.35) * this.mapEnv() * lerp(1, 0.42, this.indoorK) * (1 - 0.6 * (this.blackK || 0) * this.indoorK);
     if (!this.cur.rain) { const hemi = this.findHemi(); if (hemi) hemi.intensity = this.cur.hemi * this.hemiIndoor(); }
+    const lv = g.lightVol?.on || 0; if (lv) g.scene.environmentIntensity *= lerp(1, 0.42, this.indoorK * (1 - lv)) / lerp(1, 0.42, this.indoorK);   // the light volume knows what is indoors, point by point
   }
 
   // -------------------------------------------------------------- lightning
@@ -590,8 +618,9 @@ export class Weather {
     u.uGain.value = base * (this.nvgFlick > 0 ? 2.5 : 1);
     // amplify the scene before tone mapping for a cleaner image
     const amp = this.isNight ? 3.2 : this.opts.time === 'dusk' ? 1.6 : 1;
-    g.renderer.toneMappingExposure = P.exposure * lerp(1, amp, this.nvgK);
-    this.setVMLight(P.vm * lerp(1, this.isNight ? 2.5 : 1, this.nvgK) + (g.tac?.light && this.isNight ? 0.12 : 0));
+    const eye = this.updateEye(dt, g.camera);
+    g.renderer.toneMappingExposure = P.exposure * lerp(1, amp, this.nvgK) * eye;
+    this.setVMLight(P.vm / eye * lerp(1, this.isNight ? 2.5 : 1, this.nvgK) + (g.tac?.light && this.isNight ? 0.12 : 0));
   }
 
   // -------------------------------------------------------------- per-frame
