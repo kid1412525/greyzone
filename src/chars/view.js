@@ -4,7 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { DATA, CharAtlas, loadMore, mergeParts } from './assets.js';
-import { Rig, B, clamp } from './rig.js';
+import { Rig, B, N, clamp } from './rig.js';
 import { Pose, GUN } from './pose.js';
 import { Ragdoll } from './ragdoll.js';
 import { outfit } from './wardrobe.js';
@@ -21,6 +21,11 @@ const wear = new Map();
 class Wear {
   constructor(list, key) { this.list = list; this.key = key; this.g = []; this.refs = 0; this.cells = [...new Set(list.map((o) => o.tex || DATA.J.parts[o.part]?.tex).filter(Boolean))]; }
   level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); if (this.refs) this.hold(1); } return this.g[l]; }
+  /** How far the clothes stick out in the rest pose: hollow of the right shoulder (where a stock lies), chest and back (pack). */
+  depth(l) {
+    if (this.d) return this.d; const g = this.level(l).attributes, p = g.position.array, si = g.skinIndex.array, a = [], b = [], c = []; for (let i = 0, n = p.length / 3; i < n; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], k = si[i * 4]; if (z < -0.08 && y > 1.10 && y < 1.44 && x > -0.13 && x < 0.13 && (k < 4 || k === B.bag)) c.push(-z); if (z < 0.03 || y > 1.45 || y < 1.05 || (k > 11 && k !== B.rUpSw) || k === B.neck || k === B.head) continue; if (x > -0.150 && x < -0.080 && y > 1.340 && y < 1.420) a.push(z); else if (x > -0.13 && x < 0.13 && y < 1.32) b.push(z); }
+    const q = (v, k, d) => (v.length ? v.sort((x, y) => x - y)[Math.min(v.length - 1, Math.floor(v.length * k))] : d); return (this.d = { pocket: q(a, 0.85, 0.095), chest: q(b, 0.97, 0.13), back: q(c, 0.97, 0.14) });
+  }
   hold(n) { for (const c of this.cells) { const q = atlas.cells.get(c); if (q) { q.refs = Math.max(0, q.refs + (n > 0 && !this.held?.has(c) ? 1 : n < 0 && this.held?.has(c) ? -1 : 0)); (this.held ||= new Set())[n > 0 ? 'add' : 'delete'](c); } } }
   use() { this.refs++; return this; }
   drop() { if (--this.refs <= 0) { this.hold(-1); for (const g of this.g) g?.dispose(); wear.delete(this.key); } }
@@ -35,12 +40,13 @@ export function gunOf(item) {
 }
 
 export class CharView {
-  /** o: { root, list (outfit without the weapon), gun (weapon item or null), bind } */
+  /** o: { root, list (outfit without the weapon), gun (weapon item or null), bind, shape (build, see Rig.broad), style (habits, see pose.js) } */
   constructor(o) {
-    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined); this.pose = new Pose(this.rig); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
+    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
     const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
   }
-  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? (atlas.size > 2048 ? 0 : 2) : this.lod; this.lod = -1; this.level(l); }
+  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? (atlas.size > 2048 ? 0 : 2) : this.lod; this.lod = -1; this.level(l);
+    const d = w.depth(l), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
   level(l) { const g = this.wear.level(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; }
   freeOwn() { for (const g of this.own) g?.dispose(); this.own = []; }
   /** Copy of a geometry with its own colours (blood); everything else stays shared. */
@@ -57,10 +63,10 @@ export class CharView {
     this.detail(dist, low, rank); if (this.rag) { this.rag.step(dt); return; } s.gun = this.gun; if (!this.gun) s.free = true;
     // far away people are posed every second or third frame
     this.acc = (this.acc || 0) + dt; const every = dist > 80 ? 3 : dist > 45 ? 2 : 1; if (++this.skip % every) return; const h = Math.min(0.1, this.acc); this.acc = 0; if (this.act) { this.act.t += h; if (this.act.t >= this.act.dur) this.act = null; } s.act = this.act; const n = h > 0.034 ? Math.ceil(h / 0.034) : 1; for (let i = 0; i < n; i++) this.pose.step(h / n, s);
-    if (this.rise) { const r = this.rise, k = (r.t += h) / 0.9; if (k >= 1) this.rise = null; else { const e = k * k * (3 - 2 * k), R = this.rig; for (let i = 0; i < 36; i++) { R.P[i].lerpVectors(r.P[i], _v.copy(R.P[i]), e); R.D[i].copy(_q.copy(r.D[i]).slerp(R.D[i], e)); } R.matrices(); } }
+    if (this.rise) { const r = this.rise, k = (r.t += h) / 0.9; if (k >= 1) this.rise = null; else { const e = k * k * (3 - 2 * k), R = this.rig; for (let i = 0; i < N; i++) { R.P[i].lerpVectors(r.P[i], _v.copy(R.P[i]), e); R.D[i].copy(_q.copy(r.D[i]).slerp(R.D[i], e)); } R.matrices(); } }
   }
   /** Falls down. world as in Ragdoll; push / vel in the world. */
-  fall(world, push, part, vel = { x: 0, y: 0, z: 0 }) { if (this.rag) return; const cy = Math.cos(world.yaw), sy = Math.sin(world.yaw), k = 1 / (world.scale || 1), L = (v) => ({ x: (v.x * cy - v.z * sy) * k, y: v.y * k, z: (v.x * sy + v.z * cy) * k }); if (this.pose.fresh) this.pose.step(1 / 60, { ...world, vx: 0, vz: 0, gun: this.gun, free: !this.gun }); this.rag = new Ragdoll(this.pose, world, L(push), part, L(vel)); this.mesh.boundingSphere.radius = 2.6; }
+  fall(world, push, part, vel = { x: 0, y: 0, z: 0 }) { if (this.rag) return; const cy = Math.cos(world.yaw), sy = Math.sin(world.yaw), k = 1 / (world.scale || 1), L = (v) => ({ x: (v.x * cy - v.z * sy) * k, y: v.y * k, z: (v.x * sy + v.z * cy) * k }); if (this.pose.fresh) this.pose.step(1 / 60, { ...world, vx: 0, vz: 0, gun: this.gun, free: !this.gun }); this.pose.gun = this.gun; this.rag = new Ragdoll(this.pose, world, L(push), part, L(vel)); this.mesh.boundingSphere.radius = 2.6; }
   /** Back on the feet: from where the body lies to the standing pose. dx, dz, dyaw: how far the root moved (model space of the old root). */
   getUp(old, now) { const R = this.rig; if (!this.rag) return; const q = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), old.yaw - now.yaw), d = new V3(old.x - now.x, old.y - now.y, old.z - now.z).applyAxisAngle(new V3(0, 1, 0), -now.yaw); this.rise = { t: 0, P: R.P.map((p) => p.clone().applyQuaternion(q).add(d)), D: R.D.map((e) => q.clone().multiply(e)) }; this.rag = null; this.pose.fresh = true; this.pose.foreZ = null; }
   /** World position of a bone. */
@@ -74,9 +80,9 @@ export class CharView {
 export function stillFigure({ list, bind, points, far = [5, 16] }) {
   const L = new THREE.LOD(); let w = null, gone = false; L.dispose = () => { gone = true; w?.drop(); for (const e of L.levels) e.object.geometry.dispose(); L.removeFromParent(); };
   const make = () => {
-    if (gone) return; const rig = new Rig(DATA.J['bind_' + bind] || undefined), pose = new Pose(rig); pose.bulk = bind === 'eva' ? 1 : 0; pose.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, free: true }); const r = new Ragdoll(pose, { x: 0, y: 0, z: 0, yaw: 0, ground: () => 0 }, { x: 0, y: 0, z: 0 }, 'thorax', { x: 0, y: 0, z: 0 }); points.p.forEach((p, i) => { r.p[i].set(...p); r.g[i] = points.hang ? -0.5 : 0; }); for (let n = 0; n < 12; n++) for (const [a, b, d, k] of r.links) { _v.copy(r.p[b]).sub(r.p[a]); const l = _v.length(), e = (l - d) / l * k * 0.5; r.p[a].addScaledVector(_v, e); r.p[b].addScaledVector(_v, -e); } r.ft = points.feet || [0.3, 0.3]; r.write(0);
+    if (gone) return; const rig = new Rig(DATA.J['bind_' + bind] || undefined), pose = new Pose(rig); pose.bulk = bind === 'eva' ? 1 : 0; pose.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, free: true }); const r = new Ragdoll(pose, { x: 0, y: 0, z: 0, yaw: 0, ground: () => 0 }, { x: 0, y: 0, z: 0 }, 'thorax', { x: 0, y: 0, z: 0 }); r.put(points.p, points.hang ? -0.5 : 0, points.feet);
     w = wearOf(list); const m = rig.m; for (let l = 0; l < 3; l++) { const g = w.level(l), n = g.attributes.position.count, P = g.attributes.position.array, N = g.attributes.normal, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, p = new Float32Array(n * 3), q = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N.getX(i), b = N.getY(i), c = N.getZ(i); let u = 0, v = 0, t = 0, d = 0, e = 0, f = 0; for (let j = 0; j < 4; j++) { const k = W[i * 4 + j] / 255, o = I[i * 4 + j] * 16; if (!k) continue; u += k * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]); v += k * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]); t += k * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]); d += k * (m[o] * a + m[o + 4] * b + m[o + 8] * c); e += k * (m[o + 1] * a + m[o + 5] * b + m[o + 9] * c); f += k * (m[o + 2] * a + m[o + 6] * b + m[o + 10] * c); } p[i * 3] = u; p[i * 3 + 1] = v; p[i * 3 + 2] = t; const h = 127 / (Math.hypot(d, e, f) || 1); q[i * 4] = d * h; q[i * 4 + 1] = e * h; q[i * 4 + 2] = f * h; }
-      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); G.setAttribute('uv', g.attributes.uv.clone()); G.setAttribute('tint', g.attributes.tint.clone()); G.setIndex(g.index.clone()); G.computeBoundingSphere(); const M = new THREE.Mesh(G, atlas.mat); M.name = 'suit'; M.castShadow = l < 2; M.receiveShadow = true; L.addLevel(M, l ? far[l - 1] : 0); } rig.skeleton.dispose();
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); G.setAttribute('uv', g.attributes.uv.clone()); G.setAttribute('tint', g.attributes.tint.clone()); const life = g.attributes.wear.clone(); for (let i = 1; i < life.array.length; i += 4) life.array[i] = 0; G.setAttribute('wear', life); G.setIndex(g.index.clone()); G.computeBoundingSphere(); const M = new THREE.Mesh(G, atlas.mat); M.name = 'suit'; M.castShadow = l < 2; M.receiveShadow = true; L.addLevel(M, l ? far[l - 1] : 0); } rig.skeleton.dispose();
   }; if (atlas) make(); else waiting.push(make); return L;
 }
 /** Blood on the vertices around a point of the rest pose. */

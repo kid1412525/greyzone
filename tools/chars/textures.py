@@ -16,9 +16,39 @@ def neutral(c, mask, mean=0.25, keep=0.10, soft=0.75):
     """Grey cloth: the average of the masked part becomes `mean` (linear), contrast is softened a little."""
     g = ImageOps.grayscale(c); used = ImageChops.multiply(mask, g.point(lambda v: 255 if v > 9 else 0)); h = g.histogram(used); n = max(1, sum(h)); m = sum(lin(i / 255) * k for i, k in enumerate(h)) / n; m = max(m, 0.004)
     lut = [int(round(255 * min(1, srgb(min(1, mean * (lin(i / 255) / m) ** soft))))) for i in range(256)]; g2 = g.point(lut); o = Image.merge('RGB', (g2, g2, g2)); k = Image.merge('RGB', [ImageChops.multiply(q, g2) for q in c.split()]); return Image.composite(Image.blend(o, k, keep), c, mask), m
+def even(c, mask, r=10, k=0.92):
+    """Stains and burnt-in shadows go, folds and seams stay: the light and dark of larger areas is taken out (in logarithms)."""
+    L = [int(round(255 * (1 + math.log(max(i, 8) / 255) / 3.5))) for i in range(256)]; E = [int(round(255 * math.exp((i / 255 - 1) * 3.5))) for i in range(256)]; l = ImageOps.grayscale(c).point(L); m = ImageStat.Stat(l, mask).mean[0]; flat = Image.new('L', l.size, int(m)); f = Image.composite(l, flat, mask); b = Image.blend(flat, f.filter(ImageFilter.GaussianBlur(r)), k); q = ImageChops.subtract(f, b, 1, int(m)).point(E); return Image.composite(Image.merge('RGB', (q, q, q)), c, mask)
 def rough(spec, base): return ImageOps.grayscale(spec).point(lambda v: int(max(70, min(248, base - v * 0.62)))) if spec else None
 def nxyr(nor, rg, size):
     r, g, _ = nor.convert('RGB').resize((size, size), Image.LANCZOS).split(); o = Image.new('L', (size * 3, size)); o.paste(r, (0, 0)); o.paste(g, (size, 0)); o.paste(rg.resize((size, size), Image.LANCZOS) if rg else 218, (size * 2, 0) if rg else (size * 2, 0, size * 3, size)); return o
+def wool(c):
+    """Balaclava: wool instead of the black cut-out around the eyes, a hem around the opening, and what cloth does over a face: nose, mouth, folds to the ears and at the neck (light and dark painted in; places measured on the mesh, in 1024ths)."""
+    W = c.size[0]; r, g, b = c.split(); box = Image.new('L', c.size, 0); box.paste(255, (350, 0, 674, 212)); skin = ImageChops.multiply(ImageChops.subtract(r, g).point(lambda v: 255 if v > 7 else 0), box); ImageDraw.Draw(skin).ellipse([418, -64, 606, 129], fill=0); skin = skin.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(27)).filter(ImageFilter.MinFilter(27)); eye = Image.new('L', c.size, 0); ImageDraw.Draw(eye).ellipse([418, -64, 606, 129], fill=255)
+    out = ImageChops.subtract(box, ImageChops.lighter(skin, eye)); n = Image.effect_noise(c.size, 9).filter(ImageFilter.GaussianBlur(0.8)).point(lambda v: 58 + (v - 128) // 3); c.paste(Image.merge('RGB', (n, n, n)), (0, 0), ImageChops.multiply(out, ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v < 90 else 0).filter(ImageFilter.MaxFilter(5))))
+    a = Image.new('L', c.size, 128); wide = Image.new('L', c.size, 128); dw = ImageDraw.Draw(wide); m = lambda P: [(1024 - x, y) for x, y in P]
+    def pair(P, w, v, dr=None):
+        for Q in (P, m(P)): (dr or dw).line(Q, fill=v, width=w, joint='curve')
+    pair([(540, 190), (549, 222), (553, 250)], 20, 74); dw.line([(512, 186), (512, 244)], fill=182, width=22); dw.ellipse([494, 222, 530, 252], fill=190); dw.line([(484, 266), (540, 266)], fill=70, width=14)                    # nose
+    dw.line([(470, 301), (554, 301)], fill=84, width=12); dw.line([(478, 286), (546, 286)], fill=158, width=10); dw.line([(482, 317), (542, 317)], fill=160, width=11); dw.line([(484, 341), (540, 341)], fill=92, width=12); dw.ellipse([478, 352, 546, 398], fill=152)      # mouth and chin
+    pair([(562, 226), (600, 214), (650, 214)], 14, 150); pair([(560, 250), (576, 286), (584, 330)], 12, 88); wide = wide.filter(ImageFilter.GaussianBlur(8))
+    fine = Image.new('L', c.size, 128); df = ImageDraw.Draw(fine); rnd = random.Random(5)
+    def fold(P, w, v):   # runs out at both ends
+        n = len(P) - 1
+        for q in range(n * 6): k = math.sin(math.pi * (q + 0.5) / (n * 6)) ** 0.8; e, f = divmod(q, 6); A, B2 = P[e], P[e + 1]; f0, f1 = f / 6, (f + 1) / 6; df.line([(A[0] + (B2[0] - A[0]) * f0, A[1] + (B2[1] - A[1]) * f0), (A[0] + (B2[0] - A[0]) * f1, A[1] + (B2[1] - A[1]) * f1)], fill=int(128 + (v - 128) * k), width=max(2, int(w * (0.4 + 0.6 * k))))
+    for sd in (0, 1):
+        for y0, y1, x1, bow in ((244, 268, 770, -16), (258, 306, 740, 8), (276, 338, 700, 18), (300, 350, 760, 26), (330, 378, 690, 20)):   # drawn tight between nose, cheekbone and ear
+            y0 += rnd.uniform(-9, 9); y1 += rnd.uniform(-16, 16); x0 = 562 + rnd.uniform(0, 34); x1 += rnd.uniform(-50, 40); P = [(x0 + (x1 - x0) * t / 8, y0 + (y1 - y0) * (t / 8) ** 1.3 + bow * math.sin(math.pi * t / 8) + rnd.uniform(-2, 2)) for t in range(9)]; P = m(P) if sd else P
+            fold(P, 8, 84); fold([(x, y - 10) for x, y in P], 8, 160)
+    for k in range(15):   # bunched at the neck
+        x0 = rnd.uniform(90, 760); L = rnd.uniform(150, 330); y0 = rnd.uniform(405, 512); P = [(x0 + L * t / 8, y0 + 12 * math.sin(t * 0.55 + k) + rnd.uniform(-3, 3)) for t in range(9)]; fold(P, 11, 78); fold([(x, y - 13) for x, y in P], 10, 164)
+    fine = fine.filter(ImageFilter.GaussianBlur(2.6)); knit = Image.new('L', c.size, 128); dk = ImageDraw.Draw(knit)
+    for x in range(0, W, 8): dk.line([(x, 0), (x, W)], fill=112, width=2); dk.line([(x + 4, 0), (x + 4, W)], fill=140, width=2)
+    for y in range(0, W, 7): dk.line([(0, y), (W, y)], fill=122, width=1)
+    ring = lambda k0, k1: ImageChops.subtract(skin.filter(ImageFilter.MaxFilter(k1)), skin.filter(ImageFilter.MaxFilter(k0)) if k0 else skin)
+    hem = Image.new('L', c.size, 128); hem.paste(168, (0, 0), ring(5, 21)); hem.paste(74, (0, 0), ring(0, 5)); hem.paste(80, (0, 0), ring(21, 27)); hem = hem.filter(ImageFilter.GaussianBlur(1.6)); keep = ImageChops.lighter(skin.filter(ImageFilter.MinFilter(3)), eye)
+    for q in (wide, fine, knit, hem): a = ImageChops.multiply(a, q).point(lambda v: min(255, v * 2))
+    a.paste(128, (0, 0), keep); s = ImageChops.subtract(skin, skin.filter(ImageFilter.MinFilter(23))).filter(ImageFilter.GaussianBlur(5)).point(lambda v: 128 - v * 44 // 255); s.paste(128, (0, 0), eye); a = ImageChops.multiply(a, s).point(lambda v: min(255, v * 2)); return ImageChops.multiply(c, Image.merge('RGB', (a, a, a))).point(lambda v: min(255, v * 2))
 def body(n, d, S=1024):
     c = tga(d['src'], d['tex'], 'color').convert('RGB').resize((S, S), Image.LANCZOS)
     for x0, y0, x1, y1, sx, sy in d.get('fix', []):
@@ -27,13 +57,14 @@ def body(n, d, S=1024):
     for i, x0, y0, x1, y1 in reversed(d['z']): dr.rectangle([x0 * S, y0 * S, x1 * S - 1, y1 * S - 1], fill=i)
     zp = os.path.join(SRC, '..', '..', 'zones', n + '.pgm')
     if os.path.exists(zp): q = Image.open(zp).resize((S, S), Image.NEAREST); z = Image.composite(z, q, q.point(lambda v: 255 if v == 255 else 0))
-    for i in d['n']: c, m = neutral(c, z.point(lambda v, i=i: 255 if v == i else 0)); print('   zone', i, 'mean %.3f' % m)
+    if d.get('even'): c = even(c, z.point(lambda v: 255 if v in d['n'] else 0), d['even'], 0.90)   # shadows of the photo studio between the legs and under the arms
+    for i in d['n']: c, m = neutral(c, z.point(lambda v, i=i: 255 if v == i else 0), 0.25, 0.10, d.get('soft', 0.75)); print('   zone', i, 'mean %.3f' % m)
     for i, q in d.get('dull', {}).items(): c, m = neutral(c, z.point(lambda v, i=int(i): 255 if v == i else 0), q, 0.2, 0.55); print('   dull', i, 'mean %.3f -> %.3f' % (m, q))
     sv(c, n + '_c', 80); sv(nxyr(tga(d['src'], d['tex'], 'normal'), rough(tga(d['src'], d['tex'], 'specular'), 236), 512), n + '_n', 74)
     if d.get('plain'):   # the same uniform without its camouflage: large shading and folds stay, the pattern goes, weave and wear are added
-        g = ImageOps.grayscale(c); lo = g.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(9)); nx, ny, _ = tga(d['src'], d['tex'], 'normal').convert('RGB').resize((S, S), Image.LANCZOS).split(); fold = ny.filter(ImageFilter.GaussianBlur(1.2)); w = Image.effect_noise((S, S), 26).filter(ImageFilter.GaussianBlur(0.6)); rub = Image.effect_noise((S // 16, S // 16), 80).resize((S, S), Image.BICUBIC).filter(ImageFilter.GaussianBlur(5))
-        f = lambda im, k, m0: im.point(lambda v: int(max(0, min(255, 128 * (1 + k * (v - m0) / 128))))); mean = ImageStat.Stat(lo, z.point(lambda v: 255 if v in d['n'] else 0)).mean[0]; a = f(lo, 0.55, mean)
-        for q, k in ((fold, 0.42), (w, 0.16), (rub, 0.12)): a = ImageChops.multiply(a, f(q, k, 128)).point(lambda v: min(255, v * 2))
+        g = ImageOps.grayscale(c); lo = g.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(9)); nx, ny, _ = tga(d['src'], d['tex'], 'normal').convert('RGB').resize((S, S), Image.LANCZOS).split(); fold = ny.filter(ImageFilter.GaussianBlur(1.0)); wide = ny.filter(ImageFilter.GaussianBlur(5)); cross = nx.filter(ImageFilter.GaussianBlur(2)); w = Image.effect_noise((S, S), 26).filter(ImageFilter.GaussianBlur(0.6)); rub = Image.effect_noise((S // 16, S // 16), 80).resize((S, S), Image.BICUBIC).filter(ImageFilter.GaussianBlur(5))
+        f = lambda im, k, m0: im.point(lambda v: int(max(0, min(255, 128 * (1 + k * (v - m0) / 128))))); mean = ImageStat.Stat(lo, z.point(lambda v: 255 if v in d['n'] else 0)).mean[0]; a = f(lo, 0.10, mean)
+        for q, k in ((fold, 0.40), (wide, 0.42), (cross, 0.14), (w, 0.10), (rub, 0.05)): a = ImageChops.multiply(a, f(q, k, 128)).point(lambda v: min(255, v * 2))
         for i in d['n']: c, m = neutral(Image.composite(Image.merge('RGB', (a, a, a)), c, z.point(lambda v, i=i: 255 if v == i else 0)), z.point(lambda v, i=i: 255 if v == i else 0), 0.25, 0.0, 1.0)
         sv(c, n + '_p_c', 82); sv(Image.open(f'{OUT}/{n}_n.webp').convert('L'), n + '_p_n', 80)
 B = json.load(open(H + '/bodies.json'))
@@ -54,6 +85,9 @@ for n, d in HEADS.items():
         m = Image.new('L', c.size, 0); dr = ImageDraw.Draw(m)
         for x0, y0, x1, y1 in d['n']: dr.rectangle([x0 * 1024, y0 * 1024, x1 * 1024, y1 * 1024], fill=255)
         c, _ = neutral(c, m, *((0.045, 0.0, 0.35) if n == 'balaclava' else (0.25, 0.10, d.get('soft', 0.75))))
+    if n == 'balaclava':   # the stitches are nearly white, they would run over the head as a bright line: only a little lighter than the wool
+        r, g, b = c.split(); grey = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b), ImageChops.darker(ImageChops.darker(r, g), b)).point(lambda v: 255 if v < 22 else 0); ImageDraw.Draw(grey).ellipse([410, -60, 610, 128], fill=0); c.paste(c.point(lambda v: v if v < 58 else 58 + (v - 58) // 7), (0, 0), grey)
+    if n == 'balaclava': c = wool(c)
     s = d.get('size', 512); sv(c.resize((s, s), Image.LANCZOS), n + '_c', 82); sv(nxyr(tga(d['src'], d['tex'], 'normal'), rough(tga(d['src'], d['tex'], 'specular'), 225 if d.get('gear') else 190), 512 if s > 512 else 384), n + '_n', 76)
 # weapons (pictures written by guns.mjs into SRC/../../gunimg; for weapons alone SRC can be that folder itself): 512 px, occlusion multiplied into the colour, + metal
 G = SRC if glob.glob(SRC + '/*_o.*') else os.path.join(SRC, '..', '..', 'gunimg')
@@ -88,7 +122,9 @@ if (not ONLY or 'suit' in ONLY) and os.path.exists(G + '/eva_map.json'):
         r, g, b = c.split(); seam = ImageChops.subtract(r, b).point(lambda v: int(max(0, min(255, (v - 24) * 9)))); seam = ImageChops.multiply(seam, zone(1, 2, 3, 7)).filter(ImageFilter.GaussianBlur(0.8)); v6 = ImageChops.lighter(ImageChops.lighter(r, g), b); c.paste(Image.merge('RGB', (v6, v6, v6)), (0, 0), zone(6)); sh = pgm(at, 's')
         for q, soft in ((1, 0.52), (2, 0.56), (3, 0.46), (5, 0.6), (6, 0.4), (7, 0.55)):
             m = zone(q)
-            if m.getbbox(): c, _ = neutral(c, m, 0.25, 0.05, soft)
+            if m.getbbox():
+                if q in (1, 3, 7): c = even(c, ImageChops.subtract(m, ImageOps.grayscale(c).point(lambda v: 255 if v < 34 else 0).filter(ImageFilter.MaxFilter(9)) if at == 'a' else Image.new('L', (S, S), 0)))
+                c, _ = neutral(c, m, 0.25, 0.05, soft)
         rub = Image.blend(Image.new('L', (S, S), 132), cloud(S, 24, 90, 170), 0.22); rub = Image.blend(rub, noise(S, 60, 0.7), 0.12); c.paste(Image.merge('RGB', (rub, rub, rub)), (0, 0), zone(4))   # rubber boots under dust
         k = sh.point(lambda v: min(255, int(v * 255 / 180))); k = ImageChops.multiply(k, seam.point(lambda v: 255 - v // 6)); c = Image.composite(ImageChops.multiply(c, Image.merge('RGB', (k, k, k))).point(lambda v: min(255, int(v * 1.115))), c, zone(1, 2, 3, 4, 5, 6, 7))
         relief = ImageChops.subtract(noise(S, 9, 0.6), seam.point(lambda v: v // 7)); s = 1.6; K1 = [1, 0, -1, 2, 0, -2, 1, 0, -1]; K2 = [-1, -2, -1, 0, 0, 0, 1, 2, 1]
@@ -183,3 +219,13 @@ if not ONLY or 'masks' in ONLY:
 # straps, webbing, glass (pictures drawn by trim.py into SRC/../..)
 if (not ONLY or 'trim' in ONLY) and os.path.exists(os.path.join(SRC, '..', '..', 'trim_c.png')):
     c, n = (Image.open(os.path.join(SRC, '..', '..', f'trim_{k}.png')) for k in 'cn'); sv(c.convert('RGB'), 'trim_c', 82); sv(n.convert('L').resize((2048, 512), Image.LANCZOS), 'trim_n', 78)
+# second sheet: high-visibility vest, patches, torn cloth, fur, grass, scarred armour, canvas (kit.py). First `kittext` (the lettering), then kit.py, then `kit`
+KD = os.path.join(SRC, '..', '..')
+if 'kittext' in ONLY:
+    from PIL import ImageFont
+    f = [p for p in glob.glob('/System/Library/Fonts/*W7.ttc') + glob.glob('/System/Library/Fonts/*W8.ttc') + glob.glob('/System/Library/Fonts/STHeiti Medium.ttc')][0]; im = Image.new('L', (640, 520), 0); D = ImageDraw.Draw(im); F = ImageFont.truetype(f, 236)
+    for row in (0, 1):
+        for i, ch in enumerate('警備'): b = D.textbbox((0, 0), ch, font=F); D.text((170 + i * 300 - (b[0] + b[2]) / 2, 130 + row * 260 - (b[1] + b[3]) / 2), ch, font=F, fill=255)
+    im = im.filter(ImageFilter.GaussianBlur(0.8)); open(KD + '/kit_text.pgm', 'wb').write(b'P5\n640 520\n255\n' + im.tobytes())
+if (not ONLY or 'kit' in ONLY) and os.path.exists(KD + '/kit_c.png'):
+    c, n = (Image.open(KD + f'/kit_{k}.png') for k in 'cn'); p = f'{OUT}/kit_c.webp'; c.convert('RGBA').save(p, 'WEBP', quality=84, method=5, alpha_quality=90); print('kit_c', os.path.getsize(p) // 1024, 'KB'); sv(n.convert('L').resize((2048, 512), Image.LANCZOS), 'kit_n', 80)

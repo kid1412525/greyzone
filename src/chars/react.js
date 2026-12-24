@@ -1,0 +1,52 @@
+// ============================================================
+// GREYZONE — people: force running through a body. Every part answers through a damped spring of its own, later parts later:
+//   a shot        weapon -> shoulder -> chest -> head
+//   being hit     the part that was hit -> trunk -> head, weapon, hips, knees
+// kick(channel, a, delay): the part moves by a (metres / radians) at the peak and comes back; blows on top of each other add up.
+// ============================================================
+const E = Math.E;
+/** channel: [stiffness (rad/s; the peak comes after 1 / stiffness seconds, rest after about 4.5 times that), damping, most it can give] */
+const CH = {
+  px: [11, 1, 0.10], py: [9, 1, 0.20], pz: [11, 1, 0.10], pr: [10, 1, 0.22],                         // pelvis: left, up, forward, roll
+  cy: [12, 0.92, 0.42], cp: [15, 0.95, 0.34], cr: [12, 0.92, 0.34], curl: [9.5, 1, 0.62],            // chest: yaw, pitch (push), roll · folding forward
+  hy: [12, 0.8, 0.6], hp: [14, 0.75, 0.6], hr: [12, 0.8, 0.5], nod: [9, 1, 0.55],                      // head: whip · hanging forward
+  rs: [18, 0.9, 0.06], ls: [14, 0.9, 0.09],                                                           // right, left shoulder pushed back
+  gu: [22, 0.85, 0.16], gy: [18, 0.8, 0.20], gz: [24, 0.9, 0.05],                                     // weapon: muzzle up, sideways, back (a shot)
+  drop: [10.5, 1, 0.75], swing: [10, 1, 0.5], sink: [10, 1, 0.16],                                    // weapon: muzzle falls, swings sideways, comes down (a hit)
+  lh: [6.5, 1, 1.15],                                                                                // left hand off the weapon
+};
+const NAMES = Object.keys(CH);
+/** Exact movement of every spring over one frame: the same at 30 and at 144 pictures a second. */
+let last = 0, coef = null; const steps = (dt) => { if (dt === last) return coef; last = dt; return (coef = NAMES.map((n) => { const [w, z0] = CH[n], z = Math.min(0.999, z0), d = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(d * dt), s = Math.sin(d * dt); return [e * (c + z * w / d * s), e * s / d, -e * w * w / d * s, e * (c - z * w / d * s)]; })); };
+export class React {
+  constructor() { this.v = {}; for (const n of NAMES) { this[n] = 0; this.v[n] = 0; } this.wait = []; this.busy = 0; }
+  kick(ch, a, delay = 0) { if (delay > 0) this.wait.push([delay, ch, a]); else this.v[ch] += a * CH[ch][0] * E; this.busy = 1.2; }
+  step(dt) {
+    if (this.busy <= 0) return; this.busy -= dt; for (let i = this.wait.length - 1; i >= 0; i--) { const w = this.wait[i]; if ((w[0] -= dt) <= 0) { this.v[w[1]] += w[2] * CH[w[1]][0] * E; this.wait[i] = this.wait[this.wait.length - 1]; this.wait.pop(); } }
+    const K = steps(dt); for (let i = 0; i < NAMES.length; i++) { const n = NAMES[i]; let x = this[n], v = this.v[n]; if (!x && !v) continue; const q = K[i], y = q[0] * x + q[1] * v; v = q[2] * x + q[3] * v; x = y; const max = CH[n][2]; if (Math.abs(x) > max) { x = Math.sign(x) * max; if (v * x > 0) v = 0; } this[n] = x; this.v[n] = v; }
+    if (this.busy <= 0) { if (this.wait.length || NAMES.some((n) => Math.abs(this[n]) > 1e-3 || Math.abs(this.v[n]) > 0.02)) this.busy = 0.4; else for (const n of NAMES) this[n] = this.v[n] = 0; }
+  }
+  /** One shot: k = how hard the weapon kicks (1 = assault rifle), long = with a stock. Never twice the same. */
+  shot(k, long = true) {
+    const r = (a) => a * (0.75 + Math.random() * 0.5), s = Math.random() < 0.65 ? -1 : 1;
+    if (long) { this.kick('gz', r(0.022) * Math.min(1.6, k)); this.kick('gu', r(0.046) * k); this.kick('gy', s * r(0.018) * k); this.kick('rs', r(0.013) * Math.min(2.2, k), 0.018); this.kick('cp', -r(0.026) * k, 0.036); this.kick('cy', -r(0.022) * k, 0.036); this.kick('hp', -r(0.030) * k, 0.066); this.kick('pz', -r(0.007) * k, 0.06); if (k > 1.7) { this.kick('py', -r(0.012) * k, 0.07); this.kick('cr', s * 0.02 * k, 0.05); } }
+    else { this.kick('gz', r(0.020) * k); this.kick('gu', r(0.125) * k); this.kick('gy', s * r(0.030) * k); this.kick('rs', r(0.012) * k, 0.02); this.kick('ls', r(0.012) * k, 0.02); this.kick('cp', -r(0.022) * k, 0.045); this.kick('hp', -r(0.018) * k, 0.07); }
+  }
+  /**
+   * Hit by something that travels along (x, z) (unit, model space: +x left, +z forward). part: hit part · k: strength (1 = rifle) · side: metres to the left of the middle · blocked: stopped by the armour.
+   * Returns how far the body has to catch itself with a step (metres, 0 = stays where it is).
+   */
+  hit(part, x, z, k = 1, side = 0, blocked = false) {
+    const r = (a, q = 0.3) => a * (1 - q + Math.random() * q * 2), R = Math.random, off = Math.abs(side) < 0.02 ? (R() < 0.5 ? 0.5 : -0.5) : Math.sign(side) * clamp(0.42 + Math.abs(side) / 0.20, 0, 1), tw = -off * z + x * 0.25, s = (n, a, d) => this.kick(n, r(a) * k, d);
+    if (blocked) { k = Math.min(1.3, k); s('px', x * 0.036); s('pz', z * 0.036); s('cp', z * 0.075); s('cr', -x * 0.075); s('cy', tw * 0.09); s('hp', -z * 0.09, 0.035); s('hr', x * 0.06, 0.035); s('drop', 0.10, 0.03); s('sink', 0.012, 0.03); s('curl', 0.05, 0.06); return part === 'head' ? 0.10 : 0; }
+    switch (part) {
+      case 'head': s('hp', z * 0.42); s('hr', -x * 0.42); s('hy', (R() - 0.5) * 0.5); s('cp', z * 0.10, 0.045); s('cr', -x * 0.12, 0.045); s('px', x * 0.03, 0.06); s('pz', z * 0.04, 0.06); s('py', -0.05, 0.08); s('curl', 0.12, 0.09); s('nod', 0.20, 0.13); s('drop', 0.42, 0.05); s('sink', 0.05, 0.05); if (R() < 0.4) s('lh', 0.9, 0.05); return R() < 0.65 * k ? 0.24 : 0;
+      case 'stomach': s('pz', z * 0.06); s('px', x * 0.05); s('py', -0.075, 0.04); s('curl', z > 0.4 ? 0.16 : 0.36, 0.025); s('cy', tw * 0.12, 0.02); s('cr', -x * 0.12, 0.02); s('nod', 0.18, 0.06); s('drop', 0.42, 0.03); s('sink', 0.055, 0.03); s('swing', tw * 0.16, 0.03); if (R() < 0.45) s('lh', 1, 0.05); return R() < 0.45 * k ? 0.22 : 0;
+      case 'armL': s('ls', 0.075); s('cy', (z < 0.3 ? 0.27 : -0.12) + x * 0.1); s('cr', 0.07); s('cp', z * 0.05); s('hy', 0.16, 0.05); s('nod', 0.12, 0.06); s('lh', 1.15); s('drop', 0.40, 0.045); s('swing', -0.24, 0.045); s('sink', 0.03, 0.05); s('py', -0.03, 0.06); return 0;
+      case 'armR': s('rs', 0.05); s('cy', (z < 0.3 ? -0.27 : 0.12) + x * 0.1); s('cr', -0.07); s('cp', z * 0.05); s('hy', -0.14, 0.05); s('nod', 0.14, 0.06); s('gz', 0.045); s('drop', 0.52, 0.02); s('swing', -0.30, 0.02); s('sink', 0.075, 0.03); s('py', -0.03, 0.06); return 0;
+      case 'legL': case 'legR': { const l = part === 'legL' ? 1 : -1; s('py', -0.125); s('pr', l * -0.13); s('px', l * 0.035 + x * 0.03); s('pz', z * 0.03); s('curl', 0.22, 0.04); s('cr', l * 0.12, 0.05); s('nod', 0.16, 0.08); s('drop', 0.34, 0.05); s('sink', 0.04, 0.05); s('swing', (R() - 0.5) * 0.3, 0.05); if (R() < 0.3) s('lh', 0.8, 0.08); return R() < 0.7 * k ? 0.20 : 0; }
+      default: s('cp', z * 0.17); s('cy', tw * 0.32); s('cr', -x * 0.20); s('px', x * 0.05, 0.02); s('pz', z * 0.05, 0.02); s('py', -0.05, 0.06); s('curl', z > 0.4 ? 0.10 : 0.24, 0.05); s('hp', z * 0.16, 0.03); s('hr', -x * 0.14, 0.03); s('hy', tw * 0.16, 0.04); s('nod', 0.18, 0.10); s('drop', 0.36, 0.035); s('swing', tw * 0.20, 0.035); s('sink', 0.045, 0.04); if (R() < 0.3 * k) s('lh', 1, 0.06); return R() < 0.45 * k ? 0.24 : 0;
+    }
+  }
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

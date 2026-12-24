@@ -14,6 +14,12 @@ export const DATA = { J: null, bin: new Map(), ready: false, failed: false };
 const again = async (job) => { for (let n = 0; ; n++) try { return await job(); } catch (e) { if (n > 2) throw e; await new Promise((q) => setTimeout(q, 400 * 3 ** n)); } };
 const grab = (f, t) => again(() => fetch(MODELS + f).then((r) => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r[t](); }));
 export const DUST = { value: 0 };   // 1 on the moon: grey dust from the boots upwards
+/** What a map leaves on people: colour of the dirt; wetness (rain 0..1, height of the waterline in metres, damp all over 0..1); what settles on shoulders and packs (colour, amount). */
+const SOIL = { value: new THREE.Vector3(0.112, 0.094, 0.070) }, WET = { value: new THREE.Vector3() }, TOP = { value: new THREE.Vector4() };
+const PLACES = { outskirts: {}, facility: { soil: [0.118, 0.114, 0.106], wet: [0, 0.12, 0], top: [0.56, 0.60, 0.66, 0.72] }, metro: { soil: [0.074, 0.070, 0.063], wet: [0, 0.15, 0.10] }, harbor: { soil: [0.098, 0.078, 0.060], wet: [0, 0.13, 0.12] }, dam: { soil: [0.088, 0.084, 0.062], wet: [0, 0.20, 0.10] }, space: { soil: [0.105, 0.103, 0.098] } };
+let placed = '';
+/** Call with the id of the map (none: indoors, clean) and whether it rains. */
+export function place(map, rain = false) { const k = `${map || ''}|${!!rain}`; if (k === placed) return; placed = k; const P = PLACES[map] || {}, w = P.wet || [0, 0, 0]; SOIL.value.fromArray(P.soil || [0.112, 0.094, 0.070]); if (rain && map !== 'space' && map !== 'metro') WET.value.set(1, Math.max(0.20, w[1]), Math.max(0.35, w[2])); else WET.value.fromArray(w); TOP.value.fromArray(P.top || [0, 0, 0, 0]); }
 let pending = null; const LATER = new Set(['suit']);   // only fetched by the map that needs it
 /** An extra file of parts (space suits). */
 const more = new Map();
@@ -64,46 +70,145 @@ export class CharAtlas {
 const images = new Map();
 function image(f) { if (!images.has(f)) images.set(f, again(() => new Promise((res, no) => { const i = new Image(); i.onload = () => res(i); i.onerror = no; i.src = `${TEX}${f}.webp`; })).catch(() => { console.warn('[chars] picture missing', f); images.delete(f); return null; })); return images.get(f); }
 
-/** Cloth, skin and gear: tint and blood from the vertices, dirt and folds from the pictures. */
+/** Cloth, skin and gear. From the vertices: tint, blood (tint.a) and `wear` = cloth 0..1, dirt of the person, open sky 0..1, seed. Dirt lies where a person kneels, sits, wipes and leans; folds appear where a joint bends; threads up close. */
 function charMaterial(A) {
   const m = new THREE.MeshStandardMaterial({ map: A.c.texture, normalMap: A.n.texture, roughness: 1, metalness: 0, alphaTest: 0.4 }); m.name = 'char';
   m.onBeforeCompile = (s) => {
-    s.uniforms.uDust = DUST;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint; varying vec3 vBind; varying vec4 vTint;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vTint = vec4(tint.rgb * tint.rgb * 4.0, tint.a);')
-      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nobjectNormal += vec3(1e-5, 2e-5, 1e-5);');   // never without a direction: one impossible number would spread over the whole picture in the bloom
+    s.uniforms.uDust = DUST; s.uniforms.uSoil = SOIL; s.uniforms.uWet = WET; s.uniforms.uTop = TOP;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint, wear; varying vec3 vBind; varying vec4 vTint, vWear; varying float vFold;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vTint = vec4(tint.rgb * tint.rgb * 4.0, tint.a); vWear = wear; vFold = 0.0;')
+      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nobjectNormal += vec3(1e-5, 2e-5, 1e-5);')   // never without a direction: one impossible number would spread over the whole picture in the bloom
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      #ifdef USE_SKINNING
+      { vec3 ax = abs(position.x) > 0.215 && position.y > 0.8 ? vec3(sign(position.x) * 0.7212, -0.6925, 0.0215) : vec3(0.0, 1.0, 0.0), v = (skinMatrix * vec4(ax, 0.0)).xyz; vFold = clamp(1.0 - dot(v, v), 0.0, 1.0); }
+      #endif`);   // two bones that point in different directions shorten the mixed axis: that is how much the joint is bent here
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vBind; varying vec4 vTint; vec4 spN; uniform float uDust;
+      varying vec3 vBind; varying vec4 vTint, vWear; varying float vFold; vec4 spN; float bl, wrinkle, thread, wet, nylon, drop, settled; vec2 threadN; uniform float uDust; uniform vec3 uSoil, uWet; uniform vec4 uTop;
       float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-      float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      float sq(float v) { return v * v; }`)
       .replace('#include <color_fragment>', `
-      spN = texture2D(normalMap, vNormalMapUv); float blotch = n3(vBind * 9.0) * 0.6 + n3(vBind * 31.0) * 0.4; float low = smoothstep(0.75, 0.05, vBind.y);
-      diffuseColor.rgb *= vTint.rgb * (1.0 - 0.42 * smoothstep(0.45, 0.95, blotch + low * 0.28));
-      if (uDust > 0.0 && vBind.y < 2.0) { float du = uDust * smoothstep(0.80, 0.06, vBind.y + (blotch - 0.5) * 0.62); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150, 0.147, 0.140) * (0.75 + 0.5 * blotch), du * 0.86 * (1.0 - spN.a)); }
-      float bl = smoothstep(0.42, 0.62, vTint.a * 1.25 - 0.30 * n3(vBind * 46.0) + 0.02) * step(0.02, vTint.a);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.006, 0.005), bl * 0.94);`)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float E = dot(reflectedLight.directDiffuse, vec3(1.0)) * 3.14 / max(0.06, dot(diffuseColor.rgb, vec3(1.0))), sh = 1.0 - smoothstep(0.15, 1.6, E); reflectedLight.indirectDiffuse *= 1.15 + 0.95 * sh + (1.0 + 2.0 * sh) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6); }')   // people stand out a little from the scenery: a fill of sky light where no lamp or sun reaches, most at the outline (nothing in the dark)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(max(0.2, spN.b), 0.34, bl * 0.8);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = spN.a * (1.0 - bl);')
-      .replace('#include <normal_fragment_maps>', '{ if (spN.a > 0.9 && spN.b < 0.12) totalEmissiveRadiance += diffuseColor.rgb * 2.2; vec3 mapN = vec3(spN.xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }');
+      spN = texture2D(normalMap, vNormalMapUv); if (abs(vWear.x - 0.902) < 0.004 && vBind.y < 2.0) diffuseColor.rgb = vec3(0.442, 0.212, 0.125) * pow(max(0.02, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) / 0.2715), 0.62); diffuseColor.rgb *= vTint.rgb; bl = 0.0; wrinkle = 0.0; thread = 0.0; threadN = vec2(0.0); wet = 0.0; drop = 0.0; settled = 0.0;
+      float cl = vWear.x, upN = dot(normalize(vNormal), viewMatrix[1].xyz), pm = length(fwidth(vBind)), skin = (1.0 - smoothstep(0.02, 0.08, cl)) * step(vBind.y, 2.0) * (1.0 - spN.a); nylon = 1.0 - smoothstep(0.03, 0.09, abs(cl - 0.8)); diffuseColor.rgb += vec3(0.021, 0.0212, 0.0216) * exp(-diffuseColor.rgb / 0.021) * smoothstep(0.02, 0.10, cl) * (1.0 - spN.a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11))), 0.15 * skin);   // packs, webbing and vests are woven of smooth thread
+      if (vBind.y < 2.0) {
+        float seed = vWear.w * 37.0, f1 = n3(vBind * 26.0 + seed), f2 = n3(vBind * 84.0 + seed * 1.7), dirt, ax = abs(vBind.x); vec3 ar = vec3(ax, vBind.yz) - vec3(0.205, 1.392, -0.025); float along = dot(ar, vec3(0.7212, -0.6925, 0.0215)); bool arm = ax > 0.215 && vBind.y > 0.8;
+        if (arm) dirt = 0.60 * smoothstep(0.38, 0.53, along) + 0.60 * exp(-sq((along - 0.290) / 0.042)) * smoothstep(0.015, -0.045, ar.z);   // cuffs, elbows
+        else dirt = 0.95 * smoothstep(0.42, 0.02, vBind.y) + 0.85 * exp(-sq((vBind.y - 0.495) / 0.062)) * smoothstep(-0.01, 0.055, vBind.z)   // hems and boots, knees
+          + 0.45 * exp(-sq((vBind.y - 0.915) / 0.065) - sq((ax - 0.085) / 0.065)) * smoothstep(-0.03, -0.10, vBind.z) + 0.40 * exp(-sq((vBind.y - 0.80) / 0.08) - sq((ax - 0.175) / 0.030));   // seat, the pockets where hands go
+        dirt = (dirt + 0.30 * smoothstep(0.10, 0.34, length(spN.xy - 0.5))) * vWear.y * (0.30 + 1.15 * (0.6 * f1 + 0.4 * f2));
+        diffuseColor.rgb *= mix(1.0, mix(0.84, 1.09, smoothstep(0.70, 1.20, vBind.y)), step(0.05, cl));   // sun has bleached the upper half
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.70 + 0.55 * f2), min(0.78, dirt) * min(1.0, cl * 2.3));
+        if (uDust > 0.0) { float du = uDust * sq(smoothstep(1.05, 0.02, vBind.y)) * (0.72 + 0.45 * f1) + uDust * 0.35 * exp(-sq((vBind.y - 0.50) / 0.07)) * smoothstep(0.0, 0.06, vBind.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150, 0.147, 0.140) * (0.86 + 0.28 * f2), min(0.90, du) * (1.0 - spN.a)); }
+        vec2 w = vMapUv * vec2(4096.0, 5120.0); float px = max(length(dFdx(w)), length(dFdy(w))), nearby = cl * (1.0 - smoothstep(0.55, 1.9, px));
+        if (nearby > 0.01) { vec2 r = w * 1.32; float t = (w.x + w.y) * 2.05; thread = nearby * (0.55 * sin(t) + 0.9 * max(smoothstep(0.78, 1.0, cos(r.x)), smoothstep(0.78, 1.0, cos(r.y)))); threadN = nearby * (vec2(cos(t)) * 0.10 - vec2(sin(r.x) * step(0.6, cos(r.x)), sin(r.y) * step(0.6, cos(r.y))) * 0.16); diffuseColor.rgb *= 1.0 + 0.085 * thread; }   // twill with a rip stop grid
+        float fo = min(1.0, vFold * 2.6) * cl; if (fo > 0.03) { float wp = n3(vBind * 17.0 + seed), ph = (arm ? along : vBind.y + 0.25 * ax) * 205.0 + wp * 7.5, fd = 1.0 - smoothstep(0.6, 1.7, fwidth(ph)), h = sin(ph) + 0.5 * sin(ph * 1.83 + 1.3 + 5.0 * wp); fo *= fd; wrinkle = h * fo * 0.0019; diffuseColor.rgb *= 1.0 - 0.20 * fo * (1.0 - smoothstep(-1.3, 0.3, h)); }
+        wrinkle += smoothstep(0.3, 0.7, cl) * (1.0 - smoothstep(0.004, 0.012, pm)) * (f1 * mix(0.0011, 0.0019, nylon) + f2 * 0.00042);   // cloth is never flat: shallow dents, a few centimetres wide
+        if (uWet.x + uWet.y + uWet.z > 0.0) {   // rain from above in streaks that run down, water from the ground up to a line that is not straight
+          float run = n3(vec3(vBind.x * 52.0, vBind.y * 6.5, vBind.z * 52.0) + seed), line = uWet.y * (0.70 + 0.75 * f1 + 0.25 * f2);
+          wet = max(uWet.x * clamp(0.26 + 0.62 * smoothstep(-0.30, 0.60, upN) * mix(0.45, 1.0, vWear.z) + 0.55 * (run - 0.42), 0.0, 1.0), 1.0 - smoothstep(line * 0.72, line + 0.015, vBind.y)); wet = max(wet, uWet.z * smoothstep(0.35, 0.80, 0.5 * run + 0.5 * f1)); if (uWet.y <= 0.0 && uWet.x <= 0.0) wet = 0.0;
+          diffuseColor.rgb *= mix(1.0, mix(0.86, 0.50, cl), wet);
+        }
+        if (uTop.a > 0.0) {   // lies loosely on what looks up: patches with a grainy edge, more in dents, a little on the boots
+          float f3 = mix(0.5, n3(vBind * 260.0 + seed), 1.0 - smoothstep(0.0020, 0.0060, pm)), lie = smoothstep(0.40, 0.95, upN + 0.30 * (f1 - 0.5)) * vWear.z * vWear.z * step(0.30, vBind.y), shoe = 0.90 * (1.0 - smoothstep(0.015, 0.115, vBind.y + 0.09 * (f1 - 0.5)));
+          settled = uTop.a * smoothstep(0.38, 0.66, max(lie, shoe) * (0.30 + 0.48 * f1) + 0.34 * (f2 - 0.5) * lie + 0.24 * (f3 - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTop.rgb * (0.86 + 0.24 * f2), settled); wet *= 1.0 - settled; }
+        if (vTint.a > 0.02) { bl = smoothstep(0.42, 0.62, vTint.a * 1.25 - 0.30 * n3(vBind * 46.0) + 0.02); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.006, 0.005), bl * 0.94); }
+      } else if (uWet.x > 0.0) wet = uWet.x * clamp(0.35 + 0.5 * upN + 0.4 * n3(vBind * vec3(60.0, 20.0, 60.0)), 0.0, 0.9);
+      if (uWet.x > 0.0 && cl < 0.9 && pm < 0.0028) { vec3 q = vBind * 150.0, id = floor(q), f = fract(q) - 0.5; float rn = h3(id + 3.1), bead = max(skin, smoothstep(0.5, 0.78, cl)); if (rn > mix(0.42, 0.74, bead)) { float R = 0.14 + 0.30 * fract(rn * 7.31), d = length(f - (vec3(h3(id + 1.7), h3(id + 5.2), h3(id + 9.4)) - 0.5) * 0.55) / R; if (d < 1.0) { drop = sqrt(1.0 - d * d) * (1.0 - smoothstep(0.0012, 0.0028, pm)); wrinkle += drop * R * 0.0042; diffuseColor.rgb *= 1.0 - mix(0.22, 0.04, bead) * drop; } } }`)
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+      float fibre;   // cloth: light creeps a little around the edge into the shade, and the fuzz at the outline catches lamps that stand to the side, most of all those behind the person
+      void RE_Direct_Char(const in IncidentLight l, const in vec3 gp, const in vec3 N, const in vec3 V, const in vec3 cc, const in PhysicalMaterial m, inout ReflectedLight r) {
+        RE_Direct_Physical(l, gp, N, V, cc, m, r); float nl = dot(N, l.direction), e = 1.0 - saturate(dot(N, V)), back = -dot(l.direction, V); e *= e * sqrt(e);   // back: 1 = the lamp stands behind the person, -1 = the torch of the one who looks (the outline stays dark then: that makes the body round)
+        r.directDiffuse += l.color * m.diffuseContribution * RECIPROCAL_PI * fibre * (0.25 + 0.75 * smoothstep(-0.97, -0.30, back)) * max(0.0, 0.55 * saturate((nl + 0.30) / 1.30) - saturate(nl)); r.directSpecular += l.color * fibre * (0.016 + 0.10 * m.diffuseContribution) * (0.30 + 0.70 * smoothstep(-0.97, -0.20, back) + 2.4 * smoothstep(-0.10, 0.90, back)) * e * smoothstep(-0.30, 0.45, nl);
+      }
+      #undef RE_Direct
+      #define RE_Direct RE_Direct_Char`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nfibre = smoothstep(0.25, 0.7, vWear.x) * (1.0 - 0.7 * wet) * (1.0 - 0.4 * nylon) * (1.0 - bl);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float E = dot(reflectedLight.directDiffuse, vec3(1.0)) * 3.14 / max(0.06, dot(diffuseColor.rgb, vec3(1.0))), sh = 1.0 - smoothstep(0.15, 1.6, E), up = dot(normal, viewMatrix[1].xyz), op = vWear.z; reflectedLight.indirectDiffuse *= (1.20 + 1.00 * sh + 0.30 * max(0.0, up) + (1.0 + 2.0 * sh) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6)) * op * mix(op, 1.0, 0.35); reflectedLight.indirectSpecular += (irradiance + iblIrradiance) * RECIPROCAL_PI * fibre * (0.018 + 0.100 * sh) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.3); reflectedLight.directDiffuse *= mix(0.55, 1.0, op); reflectedLight.directSpecular *= op; reflectedLight.indirectSpecular *= op * op; }')   // people stand out a little from the scenery: a fill of sky light where no lamp or sun reaches, most at the outline and from above (nothing in the dark); less under brims, straps and arms
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(0.2, spN.b); roughnessFactor *= 1.0 - 0.24 * nylon; roughnessFactor = mix(roughnessFactor, mix(0.20, 0.44, vWear.x), wet * 0.88); roughnessFactor = max(roughnessFactor, 0.40 * smoothstep(0.25, 0.7, vWear.x) * (1.0 - spN.a)); roughnessFactor = mix(roughnessFactor, 0.07, drop); roughnessFactor = mix(roughnessFactor, 0.92, settled); roughnessFactor = mix(roughnessFactor, 0.34, bl * 0.8);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = spN.a * (1.0 - bl) * (1.0 - settled) * (1.0 - drop);')
+      .replace('#include <normal_fragment_maps>', `{ if (spN.a > 0.9 && spN.b < 0.12) totalEmissiveRadiance += diffuseColor.rgb * 2.2; vec3 mapN = vec3(spN.xy * 2.0 - 1.0 + threadN, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);
+        if (vWear.x > 0.3 || drop > 0.0) { vec3 a = dFdx(vViewPosition), b = dFdy(vViewPosition), r1 = cross(b, normal), r2 = cross(normal, a); float det = dot(a, r1); normal = normalize(abs(det) * normal + sign(det) * (dFdx(wrinkle) * r1 + dFdy(wrinkle) * r2)); } }`);
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lit = totalDiffuse + totalSpecular; float L = max(lit.r, max(lit.g, lit.b)); if (L > 0.6) outgoingLight -= lit * (1.0 - (0.6 + 0.6 * (1.0 - exp((0.6 - L) / 0.6))) / L); }
       #include <opaque_fragment>`);   // faces, masks and white cloth keep their drawing in the beam of a lamp or beside a muzzle flash (no glare, no bloom)
   };
-  m.customProgramCacheKey = () => 'gz-char'; return m;
+  m.customProgramCacheKey = () => 'gz-char9'; return m;
 }
 
 // ---------------------------------------------------------------- merging
 /** Hair under a hat: what sticks out of the average skull (gear.mjs ell) is pressed down, from the rim of a cap upwards. */
 function tuck(p, i0, n) { for (let i = i0, e = i0 + n * 3; i < e; i += 3) { const x = p[i], y = p[i + 1] - 1.655, z = p[i + 2] + 0.002, r = Math.hypot(x, y, z), L = 0.005 + 1 / Math.sqrt((x / r / 0.096) ** 2 + (y / r / 0.118) ** 2 + (z / r / 0.112) ** 2); if (r <= L) continue; const h = Math.hypot(x, z) || 1, q = Math.max(0, Math.min(1, 0.5 - z / h * 0.8)), rim = 0.30 - 0.42 * q * q * (3 - 2 * q), k = Math.max(0, Math.min(1, (Math.asin(y / r) - rim + 0.05) / 0.14)), s = 1 + (L / r - 1) * k; p[i] = x * s; p[i + 1] = 1.655 + y * s; p[i + 2] = z * s - 0.002; } }
-/** One geometry from a list of { part, tint: { zone: [r, g, b] | default }, tex? }. Colours are average albedo (linear); 0.25 = the neutral cloth as painted. */
+/** Smallest radius of a vest around the trunk (60 directions, rows of 2.5 cm), from its nearest level. */
+const COVER = new Map(), CA = 60, CY = 24;
+function cover(part) {
+  let c = COVER.get(part); if (c) return c; const g = partLevel(part, 0); if (!g) return null; c = new Float32Array(CA * CY).fill(9); const P = g.p;
+  for (let t = 0; t < g.i; t += 3) { const a = g.idx[t] * 3, b = g.idx[t + 1] * 3, d = g.idx[t + 2] * 3, n = Math.min(12, Math.ceil(Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[d], P[a + 1] - P[d + 1], P[a + 2] - P[d + 2]), Math.hypot(P[b] - P[d], P[b + 1] - P[d + 1], P[b + 2] - P[d + 2])) / 0.011) + 1);
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const u = i / n, v = j / n, w = 1 - u - v, x = P[a] * w + P[b] * u + P[d] * v, z = P[a + 2] * w + P[b + 2] * u + P[d + 2] * v + 0.015, y = Math.floor((P[a + 1] * w + P[b + 1] * u + P[d + 1] * v - 0.92) / 0.025); if (y < 0 || y >= CY) continue; const k = ((Math.round(Math.atan2(x, z) / (2 * Math.PI) * CA) + CA) % CA) + y * CA; c[k] = Math.min(c[k], Math.hypot(x, z)); } }
+  COVER.set(part, c); return c;
+}
+/** What is worn over the trunk presses the clothes flat: nothing sticks out through a carrier or a vest. Arms and what lies far outside stay. */
+function under(p, i0, g, part, push) {
+  const c = cover(part); if (!c) return;
+  for (let v = 0; v < g.v; v++) { const i = i0 + v * 3, y = (p[i + 1] - 0.92) / 0.025 - 0.5; if (y < 0 || y > CY - 1.01) continue; const x = p[i], z = p[i + 2] + 0.015, r = Math.hypot(x, z); if (r > 0.27 || r < 0.05) continue; let arm = 0; for (let k = 0; k < 4; k++) { const b = g.si[v * 4 + k]; if (b === 7 || b === 8 || b === 11 || b === 12 || (b > 21 && b < 26)) arm += g.sw[v * 4 + k]; } if (arm > 100) continue;
+    const a = (Math.atan2(x, z) / (2 * Math.PI) * CA + CA) % CA, a0 = Math.floor(a), y0 = Math.floor(y); let R = 9, n = 0; for (let e = 0; e < 4; e++) { const q = c[(a0 + (e & 1)) % CA + (y0 + (e >> 1)) * CA]; if (q < 9) { n++; R = Math.min(R, q); } } if (n < 3) continue; R += push - 0.0045; if (r > R && r < R + 0.05) { p[i] = x * R / r; p[i + 2] = z * R / r - 0.015; } }
+}
+/** The hand inside the sleeve gets thin, so that a bent wrist does not come out through the cloth. */
+function wrists(p, i0, g) {
+  const J = DATA.J; for (const [s, b] of [['l', 9], ['r', 13]]) { const [ax, ay, az] = J.hands[s].along, ox = J.bind[b * 3], oy = J.bind[b * 3 + 1], oz = J.bind[b * 3 + 2], L = [], c = [0, 0, 0]; let n = 0;
+    for (let v = 0; v < g.v; v++) { if ((g.zone[v] & 15) !== 5) continue; const i = i0 + v * 3, x = p[i] - ox, y = p[i + 1] - oy, z = p[i + 2] - oz; if (x * ox < -0.02 || Math.abs(p[i] - ox) > 0.2) continue; const l = x * ax + y * ay + z * az; if (l > 0.024) continue; L.push([i, l]); c[0] += x - ax * l; c[1] += y - ay * l; c[2] += z - az * l; n++; } if (!n) continue; c[0] = c[0] / n + ox; c[1] = c[1] / n + oy; c[2] = c[2] / n + oz;
+    for (const [i, l] of L) { const t = Math.max(0, Math.min(1, (l - 0.006) / 0.017)), k = 0.70 + 0.30 * t * t * (3 - 2 * t); p[i] = c[0] + ax * l + (p[i] - c[0] - ax * l) * k; p[i + 1] = c[1] + ay * l + (p[i + 1] - c[1] - ay * l) * k; p[i + 2] = c[2] + az * l + (p[i + 2] - c[2] - az * l) * k; } }
+}
+/** What a vertex is made of: 1 cloth (threads, folds, dirt) … 0 skin, glass, weapons. */
+function clothOf(name, tex, z, u, v) {
+  if (/^(h_face|g_)/.test(name) || /^(hat_mask|hat_menpo|eva_v)/.test(tex)) return 0; if (name === 'h_balaclava') return 0.8; if (tex === 'trim') return v < 0.5 || (v < 0.75 && u < 0.5) || (v >= 0.75 && u >= 0.5 && u < 0.75) ? 1 : v >= 0.75 && u >= 0.25 && u < 0.5 ? 0.35 : 0.14;
+  if (tex === 'kit') return v < 0.391 ? (u < 0.586 ? 0.6 : 1) : v < 0.605 ? (u < 0.332 ? 0.10 : u < 0.80 ? 0.4 : 0.14) : u < 0.5 ? 1 : v < 0.84 && u < 0.684 ? 0.35 : v < 0.88 && u < 0.684 ? 0.6 : u > 0.592 && u < 0.684 && v < 0.94 ? 1 : 0.14; if (name[0] === 'b') return z === 5 ? 0.3 : z === 4 ? 0.4 : /^eva/.test(tex) ? 0.55 : 1; return 0.8;
+}
+/** Open sky around every vertex: everything worn is marked in a coarse grid, then the grid is asked a few centimetres above each surface. Gives the shadow under brims, hoods, pouches, straps and packs. */
+const GX = 46, GY = 84, GZ = 38, GC = 0.025, GO = [-0.575, -0.05, -0.50], GRID = new Uint8Array(GX * GY * GZ);
+function mark(x, y, z) { const i = (x - GO[0]) / GC | 0, j = (y - GO[1]) / GC | 0, k = (z - GO[2]) / GC | 0; if (i >= 0 && j >= 0 && k >= 0 && i < GX && j < GY && k < GZ) GRID[(k * GY + j) * GX + i] = 1; }
+function full(x, y, z) {
+  const a = (x - GO[0]) / GC - 0.5, b = (y - GO[1]) / GC - 0.5, c = (z - GO[2]) / GC - 0.5, i = Math.floor(a), j = Math.floor(b), k = Math.floor(c); if (i < 0 || j < 0 || k < 0 || i > GX - 2 || j > GY - 2 || k > GZ - 2) return 0;
+  const u = a - i, v = b - j, w = c - k, o = (k * GY + j) * GX + i, G = GRID, d = o + GX, e = o + GX * GY, f = e + GX; return ((G[o] * (1 - u) + G[o + 1] * u) * (1 - v) + (G[d] * (1 - u) + G[d + 1] * u) * v) * (1 - w) + ((G[e] * (1 - u) + G[e + 1] * u) * (1 - v) + (G[f] * (1 - u) + G[f + 1] * u) * v) * w;
+}
+function sky(p, n, wear, idx, V) {
+  GRID.fill(0); for (let i = 0, m = V * 3; i < m; i += 3) if (p[i + 1] < 2) mark(p[i], p[i + 1], p[i + 2]);
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3; if (p[a + 1] > 2) continue; const l = Math.max(Math.abs(p[a] - p[b]) + Math.abs(p[a + 1] - p[b + 1]) + Math.abs(p[a + 2] - p[b + 2]), Math.abs(p[a] - p[c]) + Math.abs(p[a + 1] - p[c + 1]) + Math.abs(p[a + 2] - p[c + 2]), Math.abs(p[c] - p[b]) + Math.abs(p[c + 1] - p[b + 1]) + Math.abs(p[c + 2] - p[b + 2])); if (l < 0.045) continue; const q = Math.min(8, Math.ceil(l / 0.03)); for (let i = 0; i <= q; i++) for (let j = 0; j <= q - i; j++) { const u = i / q, v = j / q, w = 1 - u - v; mark(p[a] * w + p[b] * u + p[c] * v, p[a + 1] * w + p[b + 1] * u + p[c + 1] * v, p[a + 2] * w + p[b + 2] * u + p[c + 2] * v); } }
+  for (let i = 0; i < V; i++) {
+    const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; if (y > 2) { wear[i * 4 + 2] = 255; continue; } const a = n[i * 4] / 127, b = n[i * 4 + 1] / 127, c = n[i * 4 + 2] / 127;
+    const o = 0.55 * full(x + a * 0.045, y + b * 0.045, z + c * 0.045) + 0.65 * full(x + a * 0.042, y + b * 0.042 + 0.042, z + c * 0.042) + 0.60 * full(x + a * 0.062, y + b * 0.062 + 0.085, z + c * 0.062) + 0.40 * full(x + a * 0.10, y + b * 0.10 + 0.02, z + c * 0.10); wear[i * 4 + 2] = 255 * Math.max(y < 1.05 ? 0.24 + 0.34 * Math.min(1, (1.05 - y) / 0.12) : 0.24, Math.exp(-0.95 * o));
+  }
+}
+/** A cloth over the face stays inside the hood that is worn over it: sides and knot. */
+function inHood(p, i0, n, low) { const soft = (v, m) => (v < m - 0.010 ? v : m - 0.010 * Math.exp((m - 0.010 - v) / 0.010)); for (let i = i0, e = i0 + n * 3; i < e; i += 3) { const y = p[i + 1], z = p[i + 2]; if (y < (low ? 1.50 : 1.535) || z > 0.10) continue; const k = Math.min(1, low ? (y - 1.50) / 0.02 : (y - 1.535) / 0.03) * Math.min(1, (0.10 - z) / 0.015), q = low ? Math.max(0, Math.min(1, (1.585 - y) / 0.02)) : 0, m = (0.087 - 0.25 * Math.max(0, z - 0.02) - 0.55 * Math.max(0, -0.05 - z)) * (1 - q) + (0.078 - 0.42 * Math.max(0, z - 0.03)) * q, x = Math.abs(p[i]); p[i] += Math.sign(p[i]) * (soft(x, m) - x) * k; p[i + 2] += (-soft(-z, 0.080) - z) * k; } }
+/** The sleeve is drawn in where a cloth is tied or sewn around it, most under the cloth itself (from a to b along the arm): it never comes through when the arm bends. side: 1 left, -1 right. */
+function pinch(p, i0, n, side, a, b) {
+  const dx = side * 0.7212, dy = -0.6925, dz = 0.0215, R = (i) => { const x = p[i] - side * 0.205, y = p[i + 1] - 1.392, z = p[i + 2] + 0.025, t = x * dx + y * dy + z * dz; return [t, Math.hypot(x - dx * t, y - dy * t, z - dz * t)]; }, e = i0 + n * 3; let m = 0, c = 0;
+  for (let i = i0; i < e; i += 3) if (p[i] * side > 0.22 && p[i + 1] > 0.95) { const [t, r] = R(i); if (t > 0.105 && t < 0.225) { m += r; c++; } } if (!c) return; m = m / c * 0.915;
+  for (let i = i0; i < e; i += 3) { if (p[i] * side < 0.20 || p[i + 1] < 0.95) continue; const [t, r] = R(i); if (t < 0.082 || t > 0.250) continue; const q = Math.max(0, Math.min(1, Math.min(t - 0.082, 0.250 - t) / 0.030)), k = (1 + (Math.min(0.90, m / r) - 1) * q * q * (3 - 2 * q)) * (1 - 0.17 * Math.max(0, Math.min(1, 0.5 + Math.min(t - a, b - t) / 0.008))); p[i] = side * 0.205 + dx * t + (p[i] - side * 0.205 - dx * t) * k; p[i + 1] = 1.392 + dy * t + (p[i + 1] - 1.392 - dy * t) * k; p[i + 2] = -0.025 + dz * t + (p[i + 2] + 0.025 - dz * t) * k; }
+}
+/** Shoulder straps press down what lies under them: a hood that is folded back or a collar does not come out through a strap. b: first corner and number of corners of the clothes, s: the same of the strap, its first and last triangle corner, the height from which it counts. */
+function strapped(p, n, idx, b, s) {
+  const Q = [], add = (x, y, z, nx, ny, nz) => { const dx = x * 0.38, dy = Math.max(0, y - 1.30), dz = z + 0.015; if (y > s[4] && nx * dx + ny * dy + nz * dz > 0.6 * Math.hypot(dx, dy, dz)) Q.push(x, y, z, nx, ny, nz); };
+  for (let v = s[0]; v < s[0] + s[1]; v++) add(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], n[v * 4] / 127, n[v * 4 + 1] / 127, n[v * 4 + 2] / 127);
+  for (let t = s[2]; t < s[3]; t += 3) { const a = idx[t], e = idx[t + 1], f = idx[t + 2]; for (const [g, h] of [[a, e], [e, f], [f, a]]) { const d = Math.hypot(p[g * 3] - p[h * 3], p[g * 3 + 1] - p[h * 3 + 1], p[g * 3 + 2] - p[h * 3 + 2]); if (d < 0.024 || g > h) continue; const N = [0, 1, 2].map((c) => n[g * 4 + c] + n[h * 4 + c]), l = Math.hypot(...N) || 1; add((p[g * 3] + p[h * 3]) / 2, (p[g * 3 + 1] + p[h * 3 + 1]) / 2, (p[g * 3 + 2] + p[h * 3 + 2]) / 2, N[0] / l, N[1] / l, N[2] / l); } }   // long edges also in the middle
+  for (let v = b[0]; v < b[0] + b[1]; v++) { const i = v * 3, x = p[i], y = p[i + 1], z = p[i + 2]; if (y < s[4] - 0.01 || y > 1.60 || Math.abs(x) > 0.24) continue; let near = 0.028, h = 0, k = -1; for (let e = 0; e < Q.length; e += 6) { const dx = x - Q[e], dy = y - Q[e + 1], dz = z - Q[e + 2], d = dx * dx + dy * dy + dz * dz; if (d > 0.0034) continue; const up = dx * Q[e + 3] + dy * Q[e + 4] + dz * Q[e + 5]; if (up < -0.005 || up > 0.05) continue; const side = Math.sqrt(Math.max(0, d - up * up)); if (side < near) { near = side; h = up; k = e; } }
+    if (k < 0) continue; const w = 1 - Math.max(0, (near - 0.014) / 0.014), m = (h + 0.007) * w * w * (3 - 2 * w); p[i] -= Q[k + 3] * m; p[i + 1] -= Q[k + 4] * m; p[i + 2] -= Q[k + 5] * m; }
+}
+/** Trouser legs disappear in high boots and gaiters (gear3.mjs bt_*). */
+function intoBoots(p, i0, g, high) { const top = high ? 0.250 : 0.345, k1 = high ? 0.69 : 0.755; for (let k = 0; k < g.v; k++) { const i = i0 + k * 3, y = p[i + 1]; if (y > top + 0.045 || y < 0.04 || (g.zone[k] & 15) === 4 || Math.abs(p[i]) > 0.3) continue; const q = Math.min(1, (y - 0.04) / 0.03, (top + 0.045 - y) / 0.045), f = Math.max(0, Math.min(1, (y - 0.115) / 0.15)), d = 1 - k1 + 0.17 * (1 - f * f * (3 - 2 * f)), s = 1 - d * q * q * (3 - 2 * q), c = p[i] > 0 ? 0.117 : -0.117; p[i] = c + (p[i] - c) * s; p[i + 2] = -0.016 + (p[i + 2] + 0.016) * s; } }
+/** One geometry from a list of { part, tint: { zone: [r, g, b] | default }, tex? }. Colours are average albedo (linear); 0.25 = the neutral cloth as painted. list[0].life = [dirt 0..1, seed 0..1] of the person. */
 export function mergeParts(atlas, list, lod) {
-  const L = list.map((o) => ({ o, g: partLevel(o.part, lod) })).filter((e) => e.g), V = L.reduce((s, e) => s + e.g.v, 0), I = L.reduce((s, e) => s + e.g.i, 0), p = new Float32Array(V * 3), n = new Int8Array(V * 4), uv = new Float32Array(V * 2), t = new Uint8Array(V * 4), si = new Uint8Array(V * 4), sw = new Uint8Array(V * 4), idx = V > 65535 ? new Uint32Array(I) : new Uint16Array(I); let v = 0, i = 0;
+  const L = list.map((o) => ({ o, g: partLevel(o.part, lod) })).filter((e) => e.g), V = L.reduce((s, e) => s + e.g.v, 0), I = L.reduce((s, e) => s + e.g.i, 0), p = new Float32Array(V * 3), n = new Int8Array(V * 4), uv = new Float32Array(V * 2), t = new Uint8Array(V * 4), si = new Uint8Array(V * 4), sw = new Uint8Array(V * 4), wear = new Uint8Array(V * 4), [dirt, seed] = list[0]?.life || [0.5, 0], idx = V > 65535 ? new Uint32Array(I) : new Uint16Array(I); let v = 0, i = 0; const soft = [], straps = [];
   const enc = (x) => Math.max(0, Math.min(255, Math.round(Math.sqrt(x / 4) * 255)));
   for (const { o, g } of L) {
     const c = atlas.cell(o.tex || g.tex, o.units || (/^(face|bala|gun|eq|hat)/.test(g.tex) ? 1 : 2)), T = o.tint || {}, lut = []; for (let z = 0; z < 16; z++) { const q = T[z] || (z ? T.all : null); lut.push(q ? q.map((x) => enc(x / 0.25)) : [128, 128, 128]); }   // 128 -> 1.0
-    p.set(g.p, v * 3); if (o.push) for (let k = v * 3, e = k + g.v * 3; k < e; k += 3) { const x = p[k], z = p[k + 2] + 0.015, l = Math.hypot(x, z) || 1; p[k] += x / l * o.push; p[k + 2] += z / l * o.push; }   // pouches over thinner or thicker clothes
-    if (o.tuck) tuck(p, v * 3, g.v);
+    p.set(g.p, v * 3); if (o.part[0] === 'b' && o.part[1] === '_') for (const [q, d] of [['l', 1], ['r', -1]]) { const e = list.find((e) => e.part.startsWith('tie_' + q) || e.part.startsWith('band_' + q)); if (e) pinch(p, v * 3, g.v, d, ...(e.part[0] === 't' ? [0.136, 0.190] : [0.134, 0.196])); } if (o.part === 'b_uni') { const e = list.find((q) => q.part.startsWith('bt_')); if (e) intoBoots(p, v * 3, g, e.part === 'bt_hi'); } if (o.back) for (let k = v * 3 + 2, e = k + g.v * 3; k < e; k += 3) p[k] -= o.back;   // packs lie on whatever is worn
+    if (o.push) for (let k = v * 3, e = k + g.v * 3; k < e; k += 3) { const x = p[k], z = p[k + 2] + 0.015, l = Math.hypot(x, z) || 1; p[k] += x / l * o.push; p[k + 2] += z / l * o.push; }   // pouches over thinner or thicker clothes
+    if (o.tuck) tuck(p, v * 3, g.v); if (o.part === 'scarf' && /^b_(jacket|hoodie|hood)$/.test(list[0].part)) for (let k = v * 3, e = k + g.v * 3; k < e; k += 3) { const q = Math.max(0, Math.min(1, (0.045 - p[k + 2]) / 0.05)), s = 1 - 0.17 * q * q * (3 - 2 * q); p[k] *= s; p[k + 2] = (p[k + 2] + 0.012) * s - 0.012; } if (o.part.startsWith('facecloth') && list.some((e) => e.part === 'b_hood' || e.part.startsWith('hood'))) inHood(p, v * 3, g.v, list[0].part !== 'b_hood'); if (o.part[0] === 'b' && o.part[1] === '_') { if (o.part === 'b_uni' || o.part === 'b_guard') wrists(p, v * 3, g); for (const e of list) if (e.part === 'vest' || e.part.startsWith('sv_') || /^hv\d/.test(e.part)) under(p, v * 3, g, e.part, e.push || 0); }
     if (o.part[1] === '_' && o.part[0] === 'g') for (let k = 0; k < g.v; k++) p[(v + k) * 3 + 1] += 3;   // weapons rest far above the body (see rig.js): no dirt or blood of the person on them
+    const cl = (g.cl ||= g.zone.map((z, k) => 255 * clothOf(o.part, g.tex, z & 15, g.uv[k * 2], g.uv[k * 2 + 1]))); for (let k = 0; k < g.v; k++) { const q = (v + k) * 4; wear[q] = cl[k]; wear[q + 1] = dirt * 255; wear[q + 3] = seed * 255; if (o.weave && (g.zone[k] & 15) === 5) wear[q] = 230; }
     n.set(g.n, v * 4); si.set(g.si, v * 4); sw.set(g.sw, v * 4); const e = 0.0006; for (let k = 0; k < g.v; k++) { uv[(v + k) * 2] = c.x + (e + g.uv[k * 2] * (1 - 2 * e)) * c.sx; uv[(v + k) * 2 + 1] = c.y + (1 - e - g.uv[k * 2 + 1] * (1 - 2 * e)) * c.sy; const q = lut[g.zone[k] & 15]; t[(v + k) * 4] = q[0]; t[(v + k) * 4 + 1] = q[1]; t[(v + k) * 4 + 2] = q[2]; }
+    if ((o.part[1] === '_' && o.part[0] === 'b') || o.part.startsWith('a_collar')) soft.push([v, g.v]); if (/^(bs|bl|harness|sv)_/.test(o.part)) straps.push([v, g.v, i, i + g.i, o.part[0] === 's' ? 1.38 : 1.18]);
     for (let k = 0; k < g.i; k++) idx[i + k] = v + g.idx[k]; v += g.v; i += g.i;
   }
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setAttribute('tint', new THREE.BufferAttribute(t, 4, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6); return G;
+  for (const b of soft) for (const s of straps) strapped(p, n, idx, b, s);
+  sky(p, n, wear, idx, V);
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setAttribute('tint', new THREE.BufferAttribute(t, 4, true)); G.setAttribute('wear', new THREE.BufferAttribute(wear, 4, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6); return G;
 }

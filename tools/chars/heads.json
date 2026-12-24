@@ -176,7 +176,16 @@
    ]
   ]
  },
- "hat_ach": { "soft": 0.35, "blank": [[0.606, 0.560, 0.672, 0.602]],
+ "hat_ach": {
+  "soft": 0.35,
+  "blank": [
+   [
+    0.606,
+    0.56,
+    0.672,
+    0.602
+   ]
+  ],
   "src": "Military_Male_04",
   "tex": "sm005_helmet",
   "gear": 1,
@@ -189,7 +198,16 @@
    ]
   ]
  },
- "hat_cap": { "soft": 0.32, "blank": [[0.855, 0.577, 0.927, 0.606]],
+ "hat_cap": {
+  "soft": 0.32,
+  "blank": [
+   [
+    0.855,
+    0.577,
+    0.927,
+    0.606
+   ]
+  ],
   "src": "Military_Male_05",
   "tex": "sm022_head",
   "gear": 1,
@@ -221,14 +239,20 @@
   "src": "Police_Male_05",
   "tex": "m169_head",
   "gear": 1,
-  "badge": [0.125, 0.618, 0.232, 0.730]
+  "badge": [
+   0.125,
+   0.618,
+   0.232,
+   0.73
+  ]
  },
  "hat_fire": {
   "src": "Fire_Male_02",
   "tex": "m132_helmet",
   "gear": 1
  },
- "eq_a": { "soft": 0.4,
+ "eq_a": {
+  "soft": 0.4,
   "src": "Military_Male_04",
   "tex": "sm005_equipment",
   "gear": 1,
@@ -241,7 +265,8 @@
    ]
   ]
  },
- "eq_b": { "soft": 0.4,
+ "eq_b": {
+  "soft": 0.4,
   "src": "Military_Male_03",
   "tex": "sm004_equipment",
   "gear": 1,
@@ -267,7 +292,15 @@
    ]
   ]
  },
- "vest": { "blank": [[0.480, 0.3635, 0.520, 0.3725]],
+ "vest": {
+  "blank": [
+   [
+    0.48,
+    0.3635,
+    0.52,
+    0.3725
+   ]
+  ],
   "src": "Military_Male_04",
   "tex": "sm005_body",
   "gear": 1,
@@ -278,6 +311,32 @@
     0,
     1,
     1
+   ]
+  ]
+ },
+ "hat_guard": {
+  "src": "Security_Male_01",
+  "tex": "m171_head",
+  "gear": 1,
+  "n": [
+   [
+    0.35,
+    0.59,
+    1,
+    1
+   ]
+  ]
+ },
+ "eq_g": {
+  "src": "Security_Male_01",
+  "tex": "m171_equipment",
+  "gear": 1,
+  "blank": [
+   [
+    0.082,
+    0.118,
+    0.142,
+    0.158
    ]
   ]
  }
