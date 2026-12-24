@@ -33,6 +33,18 @@ export class At {
 }
 const hex = {}; const rgb = (c) => (hex[c] ||= [1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2));
 
+/** Old display and keyboard that belong to a PC tower: base on the table top, the user sits at +z. on = the tube still glows. */
+export function terminal(A, on = false) {
+  const C = '#b7b09b', C2 = '#a39c87', bz = 0.13; A.box('solid', -0.12, 0, -0.14, 0.12, 0.025, 0.1, C2); A.box('solid', -0.05, 0.025, -0.08, 0.05, 0.06, 0.05, C2);
+  const f = [[-0.185, 0.06], [0.185, 0.06], [0.185, 0.385], [-0.185, 0.385]], k = [[-0.11, 0.12], [0.11, 0.12], [0.11, 0.32], [-0.11, 0.32]], S = [[0, 1], [1, 2], [2, 3], [3, 0]], P = (p, z) => [p[0], p[1], z];
+  for (const [i, j] of S) { A.quad('solid', [P(f[j], bz), P(f[i], bz), P(f[i], -0.05), P(f[j], -0.05)].reverse(), C); A.quad('solid', [P(f[j], -0.05), P(f[i], -0.05), P(k[i], -0.27), P(k[j], -0.27)].reverse(), C2); }
+  A.quad('solid', k.map((p) => P(p, -0.27)).reverse(), C2);
+  const o = [[-0.15, 0.105], [0.15, 0.105], [0.15, 0.352], [-0.15, 0.352]], q = o.map(([x, y]) => [x * 0.93, 0.2285 + (y - 0.2285) * 0.93]); for (const [i, j] of S) { A.quad('solid', [P(f[i], bz), P(f[j], bz), P(o[j], bz), P(o[i], bz)], C); A.quad('solid', [P(o[i], bz), P(o[j], bz), P(q[j], bz - 0.018), P(q[i], bz - 0.018)], '#5c584c'); }
+  A.quad('solid', q.map((p) => P(p, bz - 0.018)), '#0d1411'); A.box('solid', 0.13, 0.074, bz, 0.15, 0.084, bz + 0.004, on ? '#5fae4a' : '#3c3a33');
+  if (on) { const z0 = bz - 0.0165; for (let i = 0; i < 9; i++) { const w = [0.1, 0.21, 0.17, 0.2, 0.05, 0.19, 0.22, 0.13, 0.03][i]; A.glow(-0.125, 0.318 - i * 0.022, z0 - 0.001, -0.125 + w, 0.324 - i * 0.022, z0, '#58c47a', 1.1); } A.halo(0, 0.23, bz + 0.03, 0.42, '#4fae70', 0.1); }
+  A.box('solid', -0.225, 0, 0.2, 0.225, 0.022, 0.37, C2); for (let r = 0; r < 5; r++) { const z = 0.215 + r * 0.029; if (r < 4) { for (let i = 0; i < 14; i++) A.box('solid', -0.21 + i * 0.0302, 0.022, z, -0.184 + i * 0.0302, 0.031, z + 0.024, i === 0 || i > 11 ? '#8d8672' : '#d0c9b4'); } else { A.box('solid', -0.13, 0.022, z, 0.11, 0.031, z + 0.024, '#d0c9b4'); } }
+  A.tube('solid', [[0, 0.1, -0.27], [0.06, 0.02, -0.33], [0.24, 0.008, -0.3], [0.36, 0.01, -0.22]], 0.006, '#26251f', 5); A.shade(0, 0.05, 0.5, 0.6, 0.5, 0.1, 0.002);
+}
 // ------------------------------------------------------------ parts
 /** Filled sack lying on its side: full in the middle, flat underneath, sewn shut at both ends. (x, y, z) = middle of its foot, k = how dark (dirt). */
 export function sack(K, x, y, z, w, h, d, yaw, color, R, k = 1) {

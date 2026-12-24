@@ -11,7 +11,7 @@
 import { torii, stoneSteps, stoneLantern, komainu, shrineHall, emaRack, namePost } from './dam-shrine.js';
 import { buildRuts } from './dam-ruts.js';
 import { danchiFace } from './dam-danchi.js';
-import { At, ITEMS, consoleTop, deskFront, vendor } from './dam-items.js';
+import { At, terminal, ITEMS, consoleTop, deskFront, vendor } from './dam-items.js';
 import { kerbStone, roadBlock, barricades, channels, phoneBox, utilityPole, gasBottles, airUnit, rainPipe, meter, oldPole, prefab, tetrapod, openPipe, containerTrim } from './dam-yard.js';
 import { damModel } from './dam-model.js';
 import { tunnel, trestle, floodlight } from './dam-tunnel.js';
@@ -71,16 +71,26 @@ function ribbon(K, r, { from = 0, to = 1e9, line = false, edge = false, color = 
     prev = cur; sp = sc; s0 = s1;
   }
 }
+const WB = [[0, -0.175], [0.012, -0.165], [0.062, -0.12], [0.075, -0.09], [0.062, -0.06], [0.012, -0.018], [0.004, 0], [0.012, 0.018], [0.062, 0.06], [0.075, 0.09], [0.062, 0.12], [0.012, 0.165], [0, 0.175]], GR0 = [0.6, 0.62, 0.59], GR1 = [0.5, 0.5, 0.46];      // W-beam: [out, up]
+/** Twelve mats on a 6 × 4 grid (no four corners meet), on a dark bed; each mat has its own cloth edges and its own age. */
+const MATS = [[0, 0, 1], [2, 0, 1], [4, 0, 0], [5, 0, 0], [0, 1, 0], [1, 1, 1], [3, 1, 0], [1, 2, 1], [4, 2, 1], [0, 3, 1], [2, 3, 1], [4, 3, 1]];
+function mats(K, x0, z0, x1, z1, y) {
+  const T = K.b('tatami'), cw = (x1 - x0) / 6, cd = (z1 - z0) / 4, g = 0.0025, R = mulberry32(Math.round(x0 * 13 + z0 * 7 + y * 29)); K.b('solid').quad([x0, y - 0.003, z1], [x1, y - 0.003, z1], [x1, y - 0.003, z0], [x0, y - 0.003, z0], '#1c1a12');
+  for (const [i, j, flat] of MATS) { const a = x0 + i * cw + g, b = x0 + (i + (flat ? 2 : 1)) * cw - g, c = z0 + j * cd + g, d = z0 + (j + (flat ? 1 : 2)) * cd - g, k = 0.86 + R() * 0.14, h = R() * 0.05; T.quad([a, y, d], [b, y, d], [b, y, c], [a, y, c], [k, k * (0.98 - h * 0.6), k * (0.94 - h * 2)], flat ? [[0, 0], [1, 0], [1, 0.5], [0, 0.5]] : [[0, 0], [0, 0.5], [1, 0.5], [1, 0]]); }
+}
 /** W-beam guard rail along a list of [x, z] points (posts every 2 m, collision every metre). */
 function guardrail(w, K, P, { collide = true } = {}) {
   const St = K.b('steel');
-  let prev = null;
+  let prev = null, vote = null;
   P.forEach((p, i) => {
     const y = groundY(p[0], p[1]);
-    if (i % 2 === 0) St.box(p[0] - 0.06, y - 0.2, p[1] - 0.06, p[0] + 0.06, y + 0.72, p[1] + 0.06, '#9aa09c');
-    if (prev) St.bar([prev[0], prev[2] + 0.58, prev[1]], [p[0], y + 0.58, p[1]], 0.07, '#d5d8d2', 0.3);
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / dl, nz = (b[0] - a[0]) / dl; let side = 1; { const h1 = groundY(p[0] + nx * 1.5, p[1] + nz * 1.5), h0 = groundY(p[0] - nx * 1.5, p[1] - nz * 1.5); side = Math.abs(h1 - y) <= Math.abs(h0 - y) ? 1 : -1; }
+    if (vote === null) vote = side;
+    const s = vote, row = WB.map(([o, h]) => [p[0] + nx * s * (0.085 + o), y + 0.58 + h, p[1] + nz * s * (0.085 + o)]), nn = WB.map((_, k) => { const u = WB[Math.max(0, k - 1)], v = WB[Math.min(WB.length - 1, k + 1)], l = Math.hypot(v[0] - u[0], v[1] - u[1]), o = (v[1] - u[1]) / l, h = -(v[0] - u[0]) / l; return [nx * s * o, h, nz * s * o]; });
+    if (i % 2 === 0) { St.cyl(p[0], y - 0.3, p[1], 0.057, 1.02, '#b4b8b2', { seg: 10 }); St.bar([p[0], y + 0.58, p[1]], [p[0] + nx * s * 0.1, y + 0.58, p[1] + nz * s * 0.1], 0.07, '#a4a8a2', 0.16); St.bar([p[0] + nx * s * 0.09, y + 0.58, p[1] + nz * s * 0.09], [p[0] + nx * s * 0.112, y + 0.58, p[1] + nz * s * 0.112], 0.04, '#6e5a46'); }
+    if (prev) for (let k = 0; k + 1 < WB.length; k++) { const q = [prev[3][k], row[k], row[k + 1], prev[3][k + 1]], m = [prev[4][k], nn[k], nn[k + 1], prev[4][k + 1]], c = k === 0 || k === WB.length - 2 ? GR1 : GR0, U = [[i - 1, k * 0.06], [i, k * 0.06], [i, k * 0.06 + 0.06], [i - 1, k * 0.06 + 0.06]]; const e = (o, inv) => { for (const g of o) St._v(q[g], m[g][0] * inv, m[g][1] * inv, m[g][2] * inv, c, U[g]); }; const ux = q[1][0] - q[0][0], uz = q[1][2] - q[0][2], up = q[2][1] - q[1][1], fx = -uz * up, fz = ux * up, front = fx * nx * s + fz * nz * s > 0; e(front ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], 1); e(front ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3], -1); }
     if (collide) w.B(p[0] - 0.3, y - 0.5, p[1] - 0.3, p[0] + 0.3, y + 0.8, p[1] + 0.3, 'metal', { visible: false, noBullet: true });
-    prev = [p[0], p[1], y];
+    prev = [p[0], p[1], y, row, nn];
   });
 }
 /** A flight of thin steps (open underneath, unlike World.stairs). Returns its run. */
@@ -228,7 +238,7 @@ function admin(w, K) {
   w.C(-88.4, Y, 28.9, 2.2, 0.45, 0.6, 'wood');
   for (const [x, z] of [[-102, 21.4], [-99.2, 21.4], [-102, 25.6], [-99.2, 25.6]]) { w.C(x, Y, z, 1.5, 0.74, 0.8, 'wood'); K.cov(x - 0.75, z - 0.4, x + 0.75, z + 0.4, true); }
   w.C(-103.4, Y, 28.6, 0.7, 1.9, 2.2, 'metal', { color: '#4d5a66' }); K.sign('業務予定表', -100.6, Y + 1.9, z0 + 0.17, 's', 2.4, 1.0, { bg: '#f2f0e6', fg: '#1d2a3a', sub: '放流時はサイレンを吹鳴すること' });
-  w.lootAt('computer', -102, Y + 0.74, 21.4); w.lootAt('filing', -97.2, Y, 19); w.lootAt('jacket', -99.2, Y + 0.74, 25.6); w.lootAt('filing', -103.3, Y, 24.4, PI / 2); w.lootAt('jacket', -88.4, Y + 0.45, 28.9, PI); w.lootAt('medcase', -86.4, Y, 22.4); w.lootAt('crate', -95.6, Y, 19.2, 0.2);
+  w.lootAt('computer', -102, Y + 0.74, 21.4); terminal(new At(K, -101.5, Y + 0.745, 21.35, -0.1)); w.lootAt('filing', -97.2, Y, 19); w.lootAt('jacket', -99.2, Y + 0.74, 25.6); w.lootAt('filing', -103.3, Y, 24.4, PI / 2); w.lootAt('jacket', -88.4, Y + 0.45, 28.9, PI); w.lootAt('medcase', -86.4, Y, 22.4); w.lootAt('crate', -95.6, Y, 19.2, 0.2);
   // ---- upper floor: corridor (north), 操作室 (yellow card, west), document room (east)
   w.wall('x', 20.4, -92, x1 - 0.15, F2, 3.35, 0.2, MAT, [{ at: -91.2, w: 1.0, y0: 0, y1: 2.1 }], o);
   (w.rooms ||= []).push({ x0: x0 + 0.2, z0: z0 + 0.2, x1: -90.5, z1: 20.3, y0: F2, h: 3.35 }, { x0: -91.9, z0: 20.5, x1: x1 - 0.2, z1: z1 - 0.2, y0: F2, h: 3.35 }, { x0: x0 + 0.2, z0: 20.5, x1: -92.1, z1: z1 - 0.2, y0: F2, h: 3.35 });
@@ -249,7 +259,7 @@ function admin(w, K) {
   });
   K.sign('操作室', -98, F2 + 2.4, 20.28, 'n', 0.9, 0.3, { bg: '#1d2a3a' }); K.sign('資料室', -91.2, F2 + 2.4, 20.28, 'n', 0.9, 0.3, { bg: '#1d2a3a' });
   for (let i = 0; i < 3; i++) w.C(-90.6 + i * 2.2, F2, 26.6, 0.6, 2.0, 4.2, 'metal', { color: '#59635c' });
-  w.C(-85, F2, 21.4, 1.4, 0.74, 0.8, 'wood'); w.lootAt('filing', -88.4, F2, 21); w.lootAt('filing', -84.8, F2, 28.6, -PI / 2); w.lootAt('computer', -85, F2 + 0.74, 21.4); w.lootAt('jacket', -102.86, F2, 19.01, 0);
+  w.C(-85, F2, 21.4, 1.4, 0.74, 0.8, 'wood'); w.lootAt('filing', -88.4, F2, 21); w.lootAt('filing', -84.8, F2, 28.6, -PI / 2); w.lootAt('computer', -85.45, F2 + 0.74, 21.4); terminal(new At(K, -84.9, F2 + 0.745, 21.35, 0.1), true); w.lootAt('jacket', -102.86, F2, 19.01, 0);
   w.C(-101.5, F2, 18.75, 2.0, 0.45, 0.5, 'wood');
   // ---- back wall: gas, meters, outdoor units, rain pipes
   { const E = (z) => new At(K, x1 + 0.09, Y, z, PI / 2); gasBottles(E(27.2)); w.B(x1, Y, 26.4, x1 + 0.55, Y + 1.2, 28, 'metal', { visible: false }); K.cov(x1, 26.4, x1 + 0.55, 28, true); meter(E(24.9), 7.0); for (const [z, h] of [[22.6, 2.5], [20.2, 6.0]]) { airUnit(E(z), h); w.B(x1, Y, z - 0.5, x1 + 0.6, Y + 0.85, z + 0.5, 'metal', { visible: false }); } for (const z of [z0 + 0.35, z1 - 0.35]) rainPipe(E(z), 7.0); }
@@ -354,7 +364,7 @@ function danchi(w, K, { x0, z0, name, open, locked, seed }) {
           x0: a + 0.1, z0, x1: b - 0.1, z1: z1 - 0.1, y0: y, h: WH, t: 0.2, mat: MAT, walls: 'n', roof: false, floor: false,
           door: { side: 'n', at: a + 1.3, w: 0.95, h: 2.05, color: '#a9c2b4' },
           loot: [{ type: 'safe', x: b - 0.8, z: z1 - 0.8, rot: -PI / 2 }, { type: 'jacket', x: a + 0.63, y: y + 0.42, z: z1 - 2.76, rot: 0 }, { type: 'filing', x: b - 0.7, z: z0 + 1.2, rot: -PI / 2 }, { type: 'crate', table: 'lk_cache', x: a + 3, z: z1 - 0.9, rot: PI }, { type: 'weaponbox', x: a + 3.2, z: z0 + 3.4 }, { type: 'medcase', x: a + 0.7, z: z0 + 0.7 }],
-          props: () => { { const T = K.b('tatami'), F = K.b('plank'), e = y + 0.006; T.uvs = 1 / 1.8; F.uvs = 0.5; T.quad([a + 0.1, e, z1 - 0.1], [b - 0.1, e, z1 - 0.1], [b - 0.1, e, z0 + 3.6], [a + 0.1, e, z0 + 3.6], '#ffffff'); F.quad([a + 0.1, e, z0 + 3.6], [b - 0.1, e, z0 + 3.6], [b - 0.1, e, z0 + 0.1], [a + 0.1, e, z0 + 0.1], '#b8a68c'); K.prop('Television_01', b - 0.6, y + 0.01, z1 - 2.1, -PI / 2 - 0.2, { s: 0.95 }); ITEMS.shelfWood.f(new At(K, a + 0.12, y, z0 + 3.2, PI / 2), mulberry32(Math.round(a * 7 + z0 * 3 + y * 11))); w.B(a + 0.12, y, z0 + 2.6, a + 0.7, y + 1.95, z0 + 3.85, 'wood', { visible: false }); K.prop('cardboard_box_01', a + 4.6, y, z0 + 0.8, 0.4, { s: 1.2 }); K.prop('cardboard_box_01', a + 4.62, y + 0.41, z0 + 0.82, 1.1, { s: 1.1 }); }
+          props: () => { { const T = K.b('tatami'), F = K.b('plank'), e = y + 0.006; void T; F.uvs = 0.5; mats(K, a + 0.1, z0 + 3.6, b - 0.1, z1 - 0.1, e); F.quad([a + 0.1, e, z0 + 3.6], [b - 0.1, e, z0 + 3.6], [b - 0.1, e, z0 + 0.1], [a + 0.1, e, z0 + 0.1], '#b8a68c'); K.prop('Television_01', b - 0.6, y + 0.01, z1 - 2.1, -PI / 2 - 0.2, { s: 0.95 }); ITEMS.shelfWood.f(new At(K, a + 0.12, y, z0 + 3.2, PI / 2), mulberry32(Math.round(a * 7 + z0 * 3 + y * 11))); w.B(a + 0.12, y, z0 + 2.6, a + 0.7, y + 1.95, z0 + 3.85, 'wood', { visible: false }); K.prop('cardboard_box_01', a + 4.6, y, z0 + 0.8, 0.4, { s: 1.2 }); K.prop('cardboard_box_01', a + 4.62, y + 0.41, z0 + 0.82, 1.1, { s: 1.1 }); }
           w.C(a + 0.9, y, z1 - 2.4, 1.2, 0.4, 2.0, 'tarp'); w.C(a + 4.4, y, z0 + 5.4, 1.6, 0.36, 0.9, 'wood'); w.C(b - 0.5, y, z0 + 4.4, 0.5, 1.8, 1.6, 'wood'); K.sign('所長', a + 1.3, y + 1.6, z0 - 0.12, 'n', 0.3, 0.14, { bg: '#f2f0e6', fg: '#1d2a3a', off: 0.012 }); },
         });
         (w.rooms ||= []).push({ x0: a + 0.1, z0: z0 + 0.1, x1: b - 0.1, z1: z1 - 0.1, y0: y, h: WH });
@@ -367,7 +377,7 @@ function danchi(w, K, { x0, z0, name, open, locked, seed }) {
         R(); continue;
       }
       // open flat: tatami in the rooms, boards in the kitchen; door ajar, a partition, what was left behind
-      { const T = K.b('tatami'), F = K.b('plank'), e = y + (f ? 0.006 : 0.046); T.uvs = 1 / 1.8; F.uvs = 0.5; T.quad([a + 0.1, e, z1 - 0.1], [b - 0.1, e, z1 - 0.1], [b - 0.1, e, z0 + 4], [a + 0.1, e, z0 + 4], '#ffffff'); F.quad([a + 0.1, e, z0 + 3.9], [b - 0.1, e, z0 + 3.9], [b - 0.1, e, z0 + 0.1], [a + 0.1, e, z0 + 0.1], '#b8a68c'); }
+      { const T = K.b('tatami'), F = K.b('plank'), e = y + (f ? 0.006 : 0.046); void T; F.uvs = 0.5; mats(K, a + 0.1, z0 + 4, b - 0.1, z1 - 0.1, e); F.quad([a + 0.1, e, z0 + 3.9], [b - 0.1, e, z0 + 3.9], [b - 0.1, e, z0 + 0.1], [a + 0.1, e, z0 + 0.1], '#b8a68c'); }
       St.box(a + 1.78, y, z0 - 0.9, a + 1.83, y + 2.05, z0, '#5d6a72');
       w.B(a + 2.6, y, z0 + 3.9, b - 0.1, y + WH, z0 + 4.0, MAT, o);
       w.C(a + 4.2, y, z0 + 0.4, 3.0, 0.85, 0.6, 'metal', { visible: false });
@@ -512,7 +522,8 @@ function yard(w, K) {
   K.sign('消波ブロック 仮置場', -28.4, Y + 1.3, -58, 'w', 1.5, 0.36, { bg: '#f2f0e6', fg: '#1d2a3a' }); St.bar([-28.4, Y, -58], [-28.4, Y + 1.6, -58], 0.06, RAILC);
   // excavator with its bucket in the big heap; it stands askew, so the collision is a row of small boxes (t = towards the boom, q = to the left)
   const ex = -41, ez = -34.4, ya = -0.806, sx = Math.sin(ya), cx = Math.cos(ya), dg = (t, q, h, y0, y1) => w.B(ex + sx * t + cx * q - h, Y + y0, ez + cx * t - sx * q - h, ex + sx * t + cx * q + h, Y + y1, ez + cx * t - sx * q + h, 'metal', { visible: false });
-  digger(K, ex, Y, ez, ya); for (const q of [-0.78, 0, 0.78]) { dg(-1.45, q, 0.56, 0, 1.9); dg(-0.55, q, 0.56, 0, 1.85); dg(0.35, q, 0.52, 0, q > 0.5 ? 2.8 : 1.65); dg(1.3, q, 0.5, 0, 0.82); } dg(5.3, -0.12, 0.5, 0.9, 2.15); K.cov(ex - 1.7, ez - 1.6, ex + 1.7, ez + 1.6, false);
+  { const Rp = mulberry32(77); for (let i = 0; i < 5; i++) for (const q of [-0.78, 0.78]) { const t = -4.6 + i * 1.56; if (t > 2.2) continue; const px = ex + sx * t + cx * q, pz = ez + cx * t - sx * q, k = 0.8 + Rp() * 0.35; K.b('steel').obox(px, Y - 0.01, pz, 1.52, 0.034 + Rp() * 0.008, 1.5, ya + (Rp() - 0.5) * 0.03, [0.2 * k, 0.15 * k, 0.12 * k]); } }
+  digger(K, ex, Y + 0.025, ez, ya); for (const q of [-0.78, 0, 0.78]) { dg(-1.45, q, 0.56, 0, 1.9); dg(-0.55, q, 0.56, 0, 1.85); dg(0.35, q, 0.52, 0, q > 0.5 ? 2.8 : 1.65); dg(1.3, q, 0.5, 0, 0.82); } dg(5.3, -0.12, 0.5, 0.9, 2.15); K.cov(ex - 1.7, ez - 1.6, ex + 1.7, ez + 1.6, false);
   // fence + gate along the valley road, lamps, drums, loot
   K.rail([[-36.8, Y, -70], [-36.8, Y, -48]], { h: 1.8, rails: [1.8, 0.9, 0.1], step: 2.75, mesh: true, color: RAILC }); K.rail([[-36.8, Y, -43], [-36.8, Y, -19]], { h: 1.8, rails: [1.8, 0.9, 0.1], step: 3, mesh: true, color: RAILC });
   K.sign('工事関係者以外 立入禁止', -36.76, Y + 1.3, -47, 'e', 1.6, 0.5, { bg: '#f2f0e6', fg: '#b02a1e', off: 0.06 });
@@ -577,7 +588,7 @@ function lakeSide(w, K) {
   for (let i = 0; i < 3; i++) w.B(-71.4 + i * 0.5, Y - 0.25 - (i + 1) * 0.2, pz0, -70.9 + i * 0.5, Y - (i + 1) * 0.2, pz1, 'wood');
   w._tag = prev;
   w.B(-69.9, PY - 0.4, pz0, -58, PY, pz1, 'wood'); w.B(-58, PY - 0.4, 84.6, -55.6, PY, 92.6, 'wood');
-  for (let x = -69; x < -57; x += 2.4) for (const z of [pz0 - 0.12, pz1 + 0.12]) St.cyl(x, PY - 0.42, z, 0.3, 0.34, '#3d5a7a', { seg: 8 });
+  for (let x = -69; x < -57; x += 2.4) for (const z of [pz0 - 0.12, pz1 + 0.12]) { const s = z < 88 ? 1 : -1, c = Math.round(x) % 3 ? '#2f4a63' : '#5a6468', B = K.b('solid'); B.cyl(x, PY - 0.42, z + s * 0.06, 0.25, 0.86, c, { seg: 16, axis: 'x' }); for (const u of [0.02, 0.28, 0.55, 0.81]) B.cyl(x + u, PY - 0.42, z + s * 0.06, 0.262, 0.03, '#26394b', { seg: 16, axis: 'x' }); for (const u of [0.18, 0.68]) St.bar([x + u, PY - 0.02, z - s * 0.02], [x + u, PY - 0.4, z - s * 0.21], 0.02, '#6a5a48', 0.05); }
   K.rail([[-76.5, Y, pz1], [-71.4, Y, pz1]], { color: RAILC }); K.rail([[-69.9, PY, pz1], [-58, PY, pz1]], { color: RAILC, h: 0.95, rails: [0.95, 0.5] });
   for (const [x, z] of [[-55.9, 85], [-55.9, 92.2], [-60, pz0 + 0.2]]) { St.cyl(x, PY, z, 0.09, 0.4, DARK, { seg: 6 }); }
   // a moored skiff at the head
@@ -588,7 +599,7 @@ function lakeSide(w, K) {
   w.C(-77.5, Y, 79, 1.4, 0.9, 1.4, 'wood'); K.cov(-78.2, 78.3, -76.8, 79.7, true); K.streetLamp(-78.6, Y, 86.6, 1, 0);
   // debris boom (網場): a string of weathered orange floats sagging towards the dam, driftwood caught behind it
   { const So = K.b('solid'), L = 74, P = (t) => [lerp(-66, 63, t), LAKE + 0.03, lerp(98, 86, t) - 27 * 4 * t * (1 - t)], Rn = mulberry32(515); let prev = null;
-    for (let i = 0; i <= L; i++) { const p = P(i / L), wet = groundY(p[0], p[2]) < LAKE - 0.25; if (prev && wet) { const ux = p[0] - prev[0], uz = p[2] - prev[2], l = Math.hypot(ux, uz), q = (k) => [prev[0] + ux * k, LAKE + 0.03 + Math.sin(i * 1.7 + k) * 0.015, prev[2] + uz * k]; So.tube([q(0.16), q(0.2), q(0.68), q(0.72)].map((v, j) => v), 0.17, Rn() < 0.12 ? '#8a6a52' : Rn() < 0.5 ? '#c25f1f' : '#a9521e', 7); So.tube([q(0), q(0.16)], 0.025, '#23211d', 4); So.tube([q(0.72), q(1)], 0.025, '#23211d', 4); void l; } prev = wet ? p : null; }
+    for (let i = 0; i <= L; i++) { const p = P(i / L), wet = groundY(p[0], p[2]) < LAKE - 0.25; if (prev && wet) { const ux = p[0] - prev[0], uz = p[2] - prev[2], l = Math.hypot(ux, uz), q = (k) => [prev[0] + ux * k, LAKE + 0.03 + Math.sin(i * 1.7 + k) * 0.015, prev[2] + uz * k]; { const c = Rn() < 0.12 ? '#8a6a52' : Rn() < 0.5 ? '#c25f1f' : '#a9521e'; So.tube([q(0.19), q(0.69)], 0.17, c, 12); for (const [f, g] of [[0.19, -1], [0.69, 1]]) { const ring = (o, r) => { const m = q(f + (g * o) / l), v = []; for (let k = 0; k < 12; k++) { const an = (k / 12) * PI * 2; v.push([m[0] - (uz / l) * Math.cos(an) * r, m[1] + Math.sin(an) * r, m[2] + (ux / l) * Math.cos(an) * r]); } return v; }, A = ring(0, 0.17), B2 = ring(0.045, 0.15), C2 = ring(0.075, 0.09), E2 = ring(0.08, 0.001); for (const [p0, p1] of [[A, B2], [B2, C2], [C2, E2]]) for (let k = 0; k < 12; k++) { const n = (k + 1) % 12; if (g > 0) So.quad(p0[k], p0[n], p1[n], p1[k], c); else So.quad(p0[n], p0[k], p1[k], p1[n], c); } } } So.tube([q(0), q(0.16)], 0.025, '#23211d', 4); So.tube([q(0.72), q(1)], 0.025, '#23211d', 4); void l; } prev = wet ? p : null; }
     for (let i = 0; i < 46; i++) { const p = P(0.08 + Rn() * 0.5), z = p[2] + 0.5 + Rn() * Rn() * 5, x = p[0] + (Rn() - 0.5) * 3, a = Rn() * 3.14, l = 0.4 + Rn() * 1.5, r = 0.03 + Rn() * 0.09; if (groundY(x, z) > LAKE - 0.3) continue; K.b('bark').tube([[x - Math.cos(a) * l, LAKE + 0.01, z - Math.sin(a) * l], [x, LAKE + 0.03 + Rn() * 0.03, z + (Rn() - 0.5) * 0.12], [x + Math.cos(a) * l, LAKE + 0.01, z + Math.sin(a) * l]], r, '#8d7f6c', 6); } }
   // level staff on the shore (量水標)
   for (let i = 0; i < 2; i++) { const x = -70.5 - i * 3.2, y = groundY(x, 76); St.box(x - 0.07, y - 0.5, 75.96, x + 0.07, y + 2.2, 76.04, '#e6e6de'); for (let k = 0; k < 8; k++) K.b('solid').box(x - 0.075, y + k * 0.3, 75.95, x + 0.075, y + k * 0.3 + 0.1, 76.05, k % 5 === 0 ? '#b02a1e' : '#1a1a1a'); }

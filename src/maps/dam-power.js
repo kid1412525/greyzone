@@ -16,7 +16,7 @@ import { lerp } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
 import { CREST, BASE, PH, BRIDGE, RIVER_Y, groundY, riverX } from './dam-terrain.js';
 import { mulberry32 } from '../noise.js';
-import { At, consoleTop, mimicBoard, deskFront, sandbags } from './dam-items.js';
+import { At, terminal, consoleTop, mimicBoard, deskFront, sandbags } from './dam-items.js';
 import { generator, turbine, inletValve, oilUnit, boltRing, wheel, runner, pumpSet, oilTanks, shaft, coils, lathe, mainTransformer, switchBay } from './dam-machines.js';
 import { Builder } from './dam-kit.js';
 import { steelStock } from './dam-yard.js';
@@ -301,7 +301,7 @@ function powerhouse(w, K, rt) {
   w.dmPower = { x: 52, y: FG + 1.0, z: -77.2, nz: 1, iz: -77.282 };
   w.C(53.4, FG, -72.4, 1.8, 0.75, 0.9, 'wood'); w.C(55.3, FG, -74.4, 0.5, 1.8, 1.6, 'metal', { color: '#4d5a66' });
   K.sign('中央制御室', 54.6, FG + 2.4, -69.88, 's', 1.2, 0.32, { bg: '#1d2a3a' }); K.sign('運転日誌', 55.02, FG + 1.5, -74.4, 'w', 0.6, 0.25, { bg: '#f2f0e6', fg: '#1d2a3a' });
-  w.lootAt('computer', 53.4, FG + 0.75, -72.4); w.lootAt('filing', 55.3, FG, -71, PI); w.lootAt('jacket', 49.08, FG + 1.0, -73.5); w.lootAt('safe', 55.2, FG, -76.4, -PI / 2);
+  w.lootAt('computer', 53.95, FG + 0.75, -72.45); terminal(new At(K, 53.4, FG + 0.755, -72.5, 0.12), true); w.lootAt('filing', 55.3, FG, -71, PI); w.lootAt('jacket', 49.08, FG + 1.0, -73.5); w.lootAt('safe', 55.2, FG, -76.4, -PI / 2);
   // gallery: bench, coat rack; break room: table, cot, fridge
   w.C(48.62, FG, -63.2, 0.5, 0.45, 2.4, 'wood'); w.lootAt('jacket', 48.62, FG + 0.45, -63.2, PI / 2);
   w.C(52, FG, -56, 1.8, 0.75, 1.0, 'wood'); w.C(55.2, FG, -53.4, 0.9, 0.5, 2.0, 'wood', { color: '#7a8a8a' }); w.C(48.8, FG, -52.8, 0.7, 1.7, 0.7, 'metal', { color: '#d8d8d0' });
