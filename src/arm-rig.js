@@ -49,7 +49,7 @@ function armShader(s) {
 { mat4 F = getBoneMatrix(${BONE.forearm}.), U = getBoneMatrix(${BONE.upper}.), H = getBoneMatrix(${BONE.hand}.); vec3 ax = vec3(0., ${FORE.y.toFixed(4)}, ${FORE.z.toFixed(4)}), f = normalize((F * vec4(ax, 0.)).xyz), u = normalize((U * vec4(ax, 0.)).xyz);
   float along = dot(position, ax), bend = 1. - dot(f, u), turn = 1. - dot(normalize((F * vec4(1., 0., 0., 0.)).xyz), normalize((H * vec4(1., 0., 0., 0.)).xyz)), el = exp(-pow((along - ${(LOWER).toFixed(3)}) / .085, 2.)), wr = 1. - smoothstep(.05, .20, along);
   vec3 w = (bindMatrix * vec4(position, 1.)).xyz; float inner = .5 + .5 * dot(normalize((F * vec4(normal, 0.)).xyz), normalize(u - f + vec3(1e-4)));
-  vFold = clamp(.62 + el * (.30 + 1.9 * bend * (.35 + inner)) + wr * min(.8, 2.4 * turn) + .10 * sin(along * 47. + w.x * 60.), .45, 1.9); }`);
+  vFold = clamp(.62 + el * (.12 + 1.0 * bend * (.35 + inner)) + wr * min(.35, 1.2 * turn) + .10 * sin(along * 47. + w.x * 60.), .45, 1.25); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFold;')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * vFold;'))
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float d = clamp((vFold - .9) * .55, 0., .5) * (1. - texture2D(aoMap, vAoMapUv).r) * 2.2; reflectedLight.indirectDiffuse *= 1. - min(d, .5); reflectedLight.directDiffuse *= 1. - .5 * min(d, .5); }');

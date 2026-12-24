@@ -241,7 +241,7 @@ def build(S=1024):
 
         def fine(A, L_):
             U_ = A / CIRC; h = 0.000062 * hand.weave_twill(A, L_ * 1.0) + 0.000012 * np.clip(scan('Fabric066', 'disp', A, L_, 0.060), -2.5, 2.5)
-            ga = np.abs((A / 0.0075) % 1 - 0.5) * 0.0075; gl = np.abs((L_ / 0.0075) % 1 - 0.5) * 0.0075; h = h + 0.000085 * np.exp(-(np.minimum(0.00375 - ga, 0.00375 - gl) / 0.00042) ** 2)      # ripstop
+            ga = np.abs((A / 0.0075) % 1 - 0.5) * 0.0075; gl = np.abs((L_ / 0.0075) % 1 - 0.5) * 0.0075; h = h + 0.000020 * np.exp(-(np.minimum(0.00375 - ga, 0.00375 - gl) / 0.00042) ** 2)      # ripstop
             te_ = turn_edge(U_)
             for o_ in (0.0050, 0.0074):
                 e_ = np.abs(L_ - te_ + o_); h = h + stitch(e_, A, 0.0030, 0.00024) * 0.00019 - 0.00020 * np.exp(-(e_ / 0.00066) ** 2)
