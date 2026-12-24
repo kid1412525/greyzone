@@ -126,7 +126,7 @@ function blocked(o, phys, skip, floorY, collect = null) {
   let hit = false;
   o.updateMatrixWorld(true);
   o.traverse((me) => {
-    if (hit || !me.isMesh) return;
+    if (hit || !me.isMesh || me.userData.deco) return;   // deco: a map's own look for the box (src/maps/dam-boxes.js)
     for (let i = 0; i < 8 && !hit; i++) {
       _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42).applyMatrix4(me.matrixWorld);
       for (const b of phys.near(_pt.x, _pt.z, 0.001, _near)) {

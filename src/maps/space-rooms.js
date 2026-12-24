@@ -18,7 +18,7 @@ import { sciFurnish } from './space-sci.js';
 import { powFurnish } from './space-pow.js';
 import { hangarFloor } from './space-hgr.js';
 import { hauler, rover } from './space-craft.js';
-import { C, solid, loc, lockers, bunk, table, stool, chair, counter, cupboards, medBed, server, growRack, bioTube, vtank, cargo, suitBay, bench, sofa, gasRack, valve, tray, grip, extinguisher, oreCart } from './space-props.js';
+import { C, solid, loc, lockers, bunk, table, stool, chair, counter, cupboards, medBed, server, growRack, bioTube, vtank, cargo, suitBay, bench, sofa, gasRack, valve, tray, grip, extinguisher } from './space-props.js';
 
 const PI = Math.PI, Q = PI / 2, HID = { visible: false };
 
