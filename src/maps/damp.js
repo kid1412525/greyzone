@@ -29,7 +29,7 @@ export class Damp {
   }
   update(g, dt) {
     const wx = g.weather?.opts?.weather || 'overcast', now = wx + (g.weather?.opts?.time || '');
-    if (now !== this.wx && this.mesh) { const K = this.mesh.geometry.attributes.aK; for (let i = 0; i < K.count; i++) { const r = this.list[this.of[i]]; K.setX(i, r.in ? r.k : r.k + (SKY[wx] ?? 0)); K.setZ(i, r.in || wx !== 'rain' ? r.dark : r.dark * 0.55); }   // (rain darkens the whole ground already: surface-fx.js) K.needsUpdate = true; }
+    if (now !== this.wx && this.mesh) { const K = this.mesh.geometry.attributes.aK; for (let i = 0; i < K.count; i++) { const r = this.list[this.of[i]]; K.setX(i, r.in ? r.k : r.k + (SKY[wx] ?? 0)); K.setZ(i, r.in || wx !== 'rain' ? r.dark : r.dark * 0.55); } K.needsUpdate = true; }   // (rain darkens the whole ground already: surface-fx.js)
     if (now !== this.wx) { this.wx = now; this.asked = false; this.t = 0; }
     const P = this.w.probes; if (!P) return; this.t += dt; if (!this.asked && this.t > 1.5 && g.lightVol && !g.lightVol.job) { this.asked = true; P.refresh(); }
     if (!P.queue.length) return;
