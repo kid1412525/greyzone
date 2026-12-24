@@ -24,7 +24,7 @@ const euler = (q, yaw, pitch, roll = 0) => q.setFromEuler(_e.set(pitch, yaw, rol
 const HALF = axisQ(Y, PI), ONE = new Q4();   // gun space (barrel -z) -> model space
 const yawOf = (q) => Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x));
 /** Generic long gun, replaced by the numbers of the real one (holds in chars.json). */
-export const GUN = { long: true, grip: new V3(0, -0.018, 0.049), fore: new V3(0, 0.055, -0.30), fr: [0.026, 0.032], near: -0.21, rear: [0.055, 0.026, 0.032], pad: 0.06, comb: 0.08, guard: [-0.17, -0.45], butt: new V3(0, 0.015, 0.34), sight: new V3(0, 0.12, -0.07), muzzle: new V3(0, 0.058, -0.67), tilt: 0.30 };
+export const GUN = { long: true, grip: new V3(0, -0.018, 0.049), fore: new V3(0, 0.055, -0.30), fr: [0.026, 0.032], near: -0.21, rear: [0.055, 0.026, 0.032], pad: 0.06, comb: 0.08, cheek: 0.017, guard: [-0.17, -0.45], butt: new V3(0, 0.015, 0.34), sight: new V3(0, 0.12, -0.07), muzzle: new V3(0, 0.058, -0.67), tilt: 0.30 };
 const EYE = new V3(-0.031, 0.0965, 0.084), POCKET = new V3(-0.112, 1.378, 0.10);
 
 /**
@@ -126,7 +126,7 @@ export class Pose {
       // hollow of the shoulder: carried half by the chest, half by the collar bone
       const k = this.pocket, a = _p.copy(k).sub(R.b[3]).applyQuaternion(D[3]).add(P[3]), b = _t.copy(k).sub(R.b[B.rClav]).applyQuaternion(D[B.rClav]).add(P[B.rClav]); a.lerp(b, 0.55).addScaledVector(f, -0.006); const c = G.butt.y - G.pad * 0.28; _t.set(0, c, G.butt.z).applyQuaternion(Aq); A.copy(a).sub(_t);
       // what the neck has to do so that the eye comes to the sights; what it cannot do, weapon and collar take over
-      const dx = A.x + 0.010 - base.x - eye.x, dy = _u.copy(A).sub(base).sub(eye).dot(up) + G.sight.y, nx = clamp(dx, -0.035, 0.02), ny = clamp(dy, ln * 0.32, ln), rx = dx - nx, ry = dy - ny, gx = clamp(-rx * 0.55, 0, 0.030), gy = clamp(-ry * 0.60, 0, 0.062 + 0.020 * (G.flat || 0)); A.x += gx; A.addScaledVector(up, gy); const N = this.need ||= new V3(), sx = clamp(rx + gx, -0.030, 0.026), s2 = clamp(ry + gy, -0.045, 0.012); N.set(nx, 0, 0).addScaledVector(up, ny).addScaledVector(f, Math.sqrt(Math.max(1e-6, ln * ln - nx * nx - ny * ny))); this.slide = (this.slide || new V3()).set(sx, 0, 0).addScaledVector(up, s2).addScaledVector(f, clamp(-(ry) * 0.25, 0, 0.018)); this.miss = [rx + gx - sx, ry + gy - s2, gx, gy];
+      const wide = clamp((G.cheek || 0) - 0.019, 0, 0.014), dx = A.x + 0.010 + wide - base.x - eye.x, dy = _u.copy(A).sub(base).sub(eye).dot(up) + G.sight.y, nx = clamp(dx, -0.035, 0.02 + wide), ny = clamp(dy, ln * 0.32, ln), rx = dx - nx, ry = dy - ny, gx = clamp(-rx * 0.55, 0, 0.030), gy = clamp(-ry * 0.60, 0, 0.062 + 0.020 * (G.flat || 0)); A.x += gx; A.addScaledVector(up, gy); const N = this.need ||= new V3(), sx = clamp(rx + gx, -0.030, 0.026), s2 = clamp(ry + gy, -0.045, 0.012); N.set(nx, 0, 0).addScaledVector(up, ny).addScaledVector(f, Math.sqrt(Math.max(1e-6, ln * ln - nx * nx - ny * ny))); this.slide = (this.slide || new V3()).set(sx, 0, 0).addScaledVector(up, s2).addScaledVector(f, clamp(-(ry) * 0.25, 0, 0.018)); this.miss = [rx + gx - sx, ry + gy - s2, gx, gy];
     }
     if (this.bulk) A.addScaledVector(up, (G.long ? -0.150 : -0.06) * this.bulk).addScaledVector(f, (G.long ? 0.115 : 0.05) * this.bulk).addScaledVector(X, (G.long ? -0.055 : 0) * this.bulk);   // space suit: the helmet leaves no room for the cheek, the weapon is held in front of the chest
     void E; return A;

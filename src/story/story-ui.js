@@ -219,7 +219,7 @@ export class StoryUI {
 
 function kitText(k) {
   const nm = (id) => ITEMS[id]?.name || id;   // the names the player sees in the inventory
-  const w = [k.primary, k.secondary].filter(Boolean).map(nm).join(' / ');
+  const w = [k.primary && nm(k.primary) + Object.values(k.mods || {}).map((m) => `（${nm(m)}付き）`).join(''), k.secondary && nm(k.secondary)].filter(Boolean).join(' / ');
   const a = [k.armor, k.helmet].filter(Boolean).map(nm).join(' / ');
   const b = (k.bag || []).map(([id, n]) => `${nm(id)} ×${n}`).join('　');
   return `<span>武器 ${esc(w)}</span><span>防具 ${esc(a)}</span><span>${esc(b)}</span>`;

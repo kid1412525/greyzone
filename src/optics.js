@@ -13,6 +13,7 @@
 import { def } from './items.js';
 import { clamp, damp } from './utils.js';
 import { updateThermal, isThermal } from './thermal.js';   // thermal sights (white-hot post pass)
+import { rayBot } from './bot-hit.js';
 
 export const SCOPE_K = 1.6;   // main.js: scoped camera zoom = adsZoom * 1.6
 
@@ -75,6 +76,23 @@ export function stepZoom(w, dir, src = zoomSource(w)) {
   return v;
 }
 
+// ---------------- range finder of the signature optics (autoZero) ----------------
+/** Distance (m) to what a line of sight meets — a living enemy or the world — or null when it meets nothing within max. */
+export function aimRange(g, o, d, max = 420) {
+  const w = g.phys?.raycast(o.x, o.y, o.z, d.x, d.y, d.z, max);
+  let t = w ? w.t : max, hit = !!w;
+  for (const b of g.bots?.bots || []) {
+    if (!b.alive) continue;
+    const h = rayBot(b, o.x, o.y, o.z, d.x, d.y, d.z, t);
+    if (h && h.t < t) { t = h.t; hit = true; }
+  }
+  for (const m of (g.rangeMode && g.world?.rt?.dummies) || []) if (m.up) {   // shooting range: man targets (upright cylinder)
+    const px = m.pos.x - o.x, pz = m.pos.z - o.z, k = px * d.x + pz * d.z, q = Math.hypot(d.x, d.z) ** 2;
+    if (k > 0 && q > 0) { const tt = k / q, y = o.y + d.y * tt - m.pos.y; if (tt < t && Math.hypot(d.x * tt - px, d.z * tt - pz) < 0.28 && y > 0 && y < 1.8) { t = tt; hit = true; } }
+  }
+  return hit ? t : null;
+}
+
 // ---------------- wheel input (capture phase: wheel never reaches other handlers while zooming) ----------------
 let wheelAcc = 0, wheelActive = false, activeAt = 0;
 /** True while the scroll wheel is reserved for scope magnification (ADS with a variable optic). */
@@ -89,14 +107,14 @@ if (typeof window !== 'undefined') {
 }
 
 // ---------------- per-frame controller (called from Player.update) ----------------
-let hudEl = null, flashT = 0, shownTxt = '';
+let hudEl = null, flashT = 0, shownTxt = '', rngT = 0;
 function hudNode(g) {
   const root = g.hud?.root;
   if (!root) return null;
   if (!hudEl || !hudEl.isConnected) {
     hudEl = document.createElement('div');
     hudEl.className = 'h-vzoom';
-    hudEl.innerHTML = '<b></b><em>MAG</em><div class="h-vzoom-bar"><i></i></div>';
+    hudEl.innerHTML = '<b></b><em>MAG</em><div class="h-vzoom-bar"><i></i></div><div class="h-vzoom-rng"><b></b><em>測距・弾道補正</em></div>';
     root.appendChild(hudEl);
     shownTxt = '';
   }
@@ -157,7 +175,14 @@ export function updateScopeZoom(P, ads, dt, controls) {
     else if (thin) ring.style.setProperty('--vz-r', '56vh');
     else ring.style.removeProperty('--vz-r');   // 48vh (lens ≈ full screen height) … 1× ≈ 90vh: only the screen corners darken
   }
+  const auto = scoped && !!src.d.autoZero;
+  el.classList.toggle('rng', auto);
   if (!scoped) return;
+  if (auto && (rngT -= dt) <= 0) {   // 測距: 8 readings a second
+    rngT = 0.12;
+    const m = aimRange(g, P.eye, P.forward);
+    el.querySelector('.h-vzoom-rng b').textContent = m == null ? '--- m' : `${m < 100 ? m.toFixed(1) : Math.round(m)} m`;
+  }
   const t = zoomTarget(it, src), [lo, hi] = src.d.zoomRange;
   const txt = `${t.toFixed(1)}×`, tag = therm ? 'THERMAL' : 'MAG';
   if (txt + tag !== shownTxt) {

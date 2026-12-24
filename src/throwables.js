@@ -18,11 +18,17 @@ import { terrainH } from './terrain.js';
 import { bindKey } from './settings.js';
 import { throwIcon } from './ui/throw-icons.js';
 import { clamp, damp, lerp, rand, wrapAngle, glowTexture } from './utils.js';
+import { Arm, armReady, holdOf, newHold } from './arm-rig.js';
+import { POSES } from './arm-poses.js';
+import { fitted } from './gun-hands.js';
+import { Carry, at, compile } from './melee-motion.js';
+import { buildThrowable } from './throw-models.js';
 
 export const THROW_ORDER = ['t_frag', 't_smoke', 't_flash', 't_knife'];
 const GRAV = 9.8;
 const RAD = 0.045;            // collision radius of a projectile
 const SIM_DT = 1 / 60;
+const OPEN = 0.2;             // of the throwing movement: arm out, the fingers let go
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
 
 // ---------------------------------------------------------------- smoke volumes
@@ -65,50 +71,34 @@ const HB = [
 // how blast overpressure spreads over the body (legs / lower body take most when standing next to it)
 const BLAST_SPLIT = [['thorax', 0.2], ['stomach', 0.2], ['legL', 0.18], ['legR', 0.18], ['armL', 0.1], ['armR', 0.1], ['head', 0.04]];
 
-// ---------------------------------------------------------------- meshes
-let MATS = null;
-function mats() {
-  if (MATS) return MATS;
-  const M = (color, rough = 0.6, metal = 0.2) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-  MATS = {
-    olive: M('#4d5636', 0.7, 0.1), metal: M('#8e908c', 0.35, 0.85), dark: M('#202224', 0.55, 0.4), smoke: M('#6f776a', 0.7, 0.15),
-    band: M('#c9b24a', 0.6, 0.1), blade: M('#c7cbd0', 0.25, 0.95), handle: M('#1d1f22', 0.8, 0.1),
-    sleeve: M('#3d4232', 0.9, 0), glove: M('#1c1d1f', 0.85, 0),
-  };
-  return MATS;
+// throwing: [t, palm x, y, z, finger direction, palm direction] in view space. Getting ready: t in seconds since the key went
+// down (off hand pulls the pin on the way past). Throwing: 0..1 of the throw, the hand opens at 0.2.
+let TRK = null;
+const _tq = new THREE.Quaternion(), _tp = new THREE.Vector3();
+export function throwTracks() {
+  if (TRK) return TRK;
+  const pin = [[0, -0.10, -0.42, -0.30, 0.6, 0.5, -0.6, 0.5, 0.1, -0.9], [0.09, 0.105, -0.100, -0.430, 0.90, 0.25, -0.35, 0.30, -0.20, 0.93], [0.15, 0.100, -0.100, -0.430, 0.90, 0.25, -0.35, 0.30, -0.20, 0.93], [0.25, -0.070, -0.150, -0.370, 0.80, 0.35, -0.45, 0.50, -0.20, 0.80], [0.48, -0.220, -0.560, -0.260, 0.5, 0.3, -0.8, 0.8, -0.4, 0.2]];
+  const over = [0.210, -0.015, -0.375, 0.02, 0.98, -0.06, -0.52, 0.05, -0.85], und = [0.185, -0.192, -0.440, -0.10, -0.22, -0.97, -0.34, 0.92, -0.18], kn = [0.205, -0.010, -0.360, 0.05, 0.80, 0.60, -0.50, 0.40, -0.75];
+  const R = (k) => compile(k, 'r');
+  return (TRK = {
+    away: compile([[0, -0.25, -0.70, -0.25, 0.3, 0.2, -0.9, 0.85, -0.45, 0.1], [1, -0.25, -0.70, -0.25, 0.3, 0.2, -0.9, 0.85, -0.45, 0.1]], 'l'),
+    over: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.160, -0.130, -0.430, -0.15, 0.80, -0.58, -0.75, 0.05, -0.65], [0.17, 0.165, -0.115, -0.425, -0.12, 0.84, -0.52, -0.72, 0.08, -0.68], [0.36, ...over], [9, ...over]]), l: compile(pin, 'l') },
+    under: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.13, 0.160, -0.150, -0.430, -0.15, 0.70, -0.68, -0.75, 0.15, -0.55], [0.18, 0.165, -0.150, -0.425, -0.14, 0.60, -0.75, -0.72, 0.25, -0.55], [0.36, ...und], [9, ...und]]), l: compile(pin, 'l') },
+    knife: { r: R([[0, 0.240, -0.460, -0.300, 0, 0.45, -0.90, -1, 0, 0], [0.12, 0.190, -0.110, -0.420, -0.05, 0.75, -0.65, -0.90, 0.05, -0.40], [0.24, ...kn], [9, ...kn]]) },
+    // over the shoulder: the hand is still turning over when the fingers open, then points along the throw, below the line the thing flies
+    overGo: { r: R([[0, ...over], [0.08, 0.198, 0.035, -0.460, 0.03, 0.95, -0.12, -0.36, 0.08, -0.93], [0.15, 0.163, 0.050, -0.585, 0.00, 0.84, -0.54, -0.20, -0.42, -0.88], [0.20, 0.130, 0.010, -0.660, -0.04, 0.50, -0.86, -0.12, -0.84, -0.52],
+      [0.26, 0.100, -0.060, -0.690, -0.10, 0.12, -0.99, -0.06, -0.99, -0.10], [0.36, 0.035, -0.165, -0.660, -0.24, -0.12, -0.96, 0.06, -0.97, 0.14], [0.54, -0.095, -0.355, -0.535, -0.44, -0.44, -0.78, 0.38, -0.86, 0.32], [0.78, -0.100, -0.640, -0.380, -0.38, -0.70, -0.55, 0.45, -0.60, 0.60], [1, -0.100, -0.660, -0.380, -0.38, -0.70, -0.55, 0.45, -0.60, 0.60]]) },
+    // from below: the palm stays up under the can, which leaves over the finger ends; the arm swings on low and forward
+    underGo: { r: R([[0, ...und], [0.12, 0.120, -0.205, -0.560, -0.06, 0.00, -1.00, -0.14, 0.98, 0.02], [0.20, 0.094, -0.178, -0.655, -0.05, 0.16, -0.98, -0.12, 0.97, 0.18], [0.29, 0.086, -0.196, -0.690, -0.08, 0.04, -0.99, -0.26, 0.96, 0.06],
+      [0.42, 0.092, -0.228, -0.655, -0.12, -0.10, -0.98, -0.56, 0.82, -0.02], [0.60, 0.130, -0.370, -0.500, -0.05, -0.20, -0.98, -0.95, 0.30, 0.00], [0.80, 0.200, -0.620, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10], [1, 0.200, -0.640, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10]]) },
+    knifeGo: { r: R([[0, ...kn], [0.20, 0.085, 0.015, -0.650, 0, 0.35, -0.94, -0.30, -0.90, -0.33], [0.40, -0.010, -0.080, -0.680, -0.15, -0.30, -0.95, -0.20, -0.93, 0.32], [0.68, -0.100, -0.330, -0.500, -0.40, -0.75, -0.50, 0.30, -0.65, 0.70], [1, -0.080, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
+  });
 }
 
 const PROTO = new Map();   // one model per kind; the thrown copies share its geometry (building a new set per throw was never freed)
 function buildProjectileMesh(kind) {
-  if (!PROTO.has(kind)) PROTO.set(kind, buildProjectileProto(kind));
+  if (!PROTO.has(kind)) PROTO.set(kind, buildThrowable(kind));
   return PROTO.get(kind).clone();
-}
-function buildProjectileProto(kind) {
-  const M = mats(), g = new THREE.Group();
-  const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
-  if (kind === 'frag') {
-    add(new THREE.SphereGeometry(0.042, 12, 10), M.olive).scale.set(1, 1.18, 1);
-    add(new THREE.CylinderGeometry(0.014, 0.017, 0.032, 8), M.metal, 0, 0.058, 0);
-    add(new THREE.BoxGeometry(0.009, 0.075, 0.014), M.metal, 0.028, 0.03, 0, 0, 0, -0.18);   // spoon
-    add(new THREE.TorusGeometry(0.012, 0.0025, 5, 12), M.metal, -0.02, 0.07, 0, 0, Math.PI / 2, 0);
-  } else if (kind === 'smoke') {
-    add(new THREE.CylinderGeometry(0.032, 0.032, 0.13, 12), M.smoke);
-    add(new THREE.CylinderGeometry(0.0325, 0.0325, 0.018, 12), M.band, 0, 0.03, 0);
-    add(new THREE.CylinderGeometry(0.016, 0.02, 0.028, 8), M.metal, 0, 0.078, 0);
-  } else if (kind === 'flash') {
-    add(new THREE.CylinderGeometry(0.029, 0.029, 0.12, 10), M.dark);
-    add(new THREE.CylinderGeometry(0.0295, 0.0295, 0.012, 10), M.metal, 0, -0.03, 0);
-    add(new THREE.CylinderGeometry(0.0295, 0.0295, 0.012, 10), M.metal, 0, 0.025, 0);
-    add(new THREE.CylinderGeometry(0.016, 0.02, 0.028, 8), M.metal, 0, 0.073, 0);
-  } else {
-    // throwing knife: long axis = +Z (tip forward)
-    const blade = add(new THREE.BoxGeometry(0.024, 0.004, 0.12), M.blade, 0, 0, 0.055);
-    blade.scale.set(1, 1, 1);
-    add(new THREE.BoxGeometry(0.012, 0.0045, 0.03), M.blade, 0, 0, 0.125, 0, Math.PI / 4, 0).scale.set(0.7, 1, 0.7);
-    add(new THREE.BoxGeometry(0.04, 0.009, 0.012), M.metal, 0, 0, -0.008);
-    add(new THREE.BoxGeometry(0.02, 0.012, 0.08), M.handle, 0, 0, -0.054);
-  }
-  return g;
 }
 
 // ---------------------------------------------------------------- manager
@@ -223,14 +213,32 @@ export class Throwables {
   release() {
     const g = this.game, H = this.hold;
     this.hold = null;
-    const st = this.launchState(H.d.kind, H.under && H.d.kind !== 'knife');
-    this.spawn(H.id, st.pos, st.vel, g.player, H.fuse);
     g.audio.sfx(H.d.kind === 'knife' ? 'knife_throw' : 'grenade_throw', { pitch: H.under ? 0.85 : 1 });
     g.onNoise(g.player.pos, 4);
-    this.anim = { t: 0, dur: H.d.kind === 'knife' ? 0.3 : 0.42, under: H.under && H.d.kind !== 'knife', knife: H.d.kind === 'knife' };
+    this.anim = { t: 0, dur: H.d.kind === 'knife' ? 0.3 : 0.42, under: H.under && H.d.kind !== 'knife', knife: H.d.kind === 'knife', fly: { id: H.id, kind: H.d.kind, fuse: H.fuse } };      // it leaves the hand at OPEN of the way (launch)
     this.cool = H.d.kind === 'knife' ? 0.32 : 0.6;
     this.arc.visible = false; this.mark.visible = false; this.markR.visible = false;
     this.hudDirty = true;
+  }
+
+  /** The fingers are open and the arm is out: the thing itself leaves the hand, from where it is on the screen, and joins its real path within a few pictures. */
+  launch(A) {
+    const g = this.game, F = A.fly; A.fly = null;
+    const st = this.launchState(F.kind, A.under), p = this.spawn(F.id, st.pos, st.vel, g.player, isFinite(F.fuse) ? Math.max(0.02, F.fuse - A.t) : F.fuse);
+    if (!this.armR || !this.arm.visible || !g.camera) return;
+    const cam = g.camera, o = this.armItem.position.clone(); o.z *= Math.tan(26 * Math.PI / 180) / Math.tan(cam.fov * Math.PI / 360);      // the hands are drawn with a 52° lens: same place, same size through this one
+    p.from = o.applyQuaternion(cam.quaternion).add(cam.position).sub(p.pos); p.join = 0; p.joinT = A.under ? 0.28 : 0.20;
+    if (F.kind !== 'knife') p.mesh.quaternion.copy(cam.quaternion).multiply(this.armItem.quaternion);
+    p.mesh.position.copy(p.pos).add(p.from); p.mesh.scale.setScalar(1); p.near = 0;
+  }
+
+  /** The first moments of the flight are drawn together with the hands (same lens, same depth), so that the open hand can neither
+      cover nor cut what is just leaving it. Same place and same size on the screen as the real one, which takes over further out. */
+  drawNear(p, dt) {
+    const cam = this.game.camera, o = this.armItem; p.near += dt;
+    if (p.near > 0.13 || !this.arm.visible || !o || p.stuck || p.rest) { p.near = null; p.mesh.visible = true; if (o) o.visible = false; return; }
+    _tq.copy(cam.quaternion).invert(); o.position.copy(p.mesh.position).sub(cam.position).applyQuaternion(_tq); o.position.z *= Math.tan(cam.fov * Math.PI / 360) / Math.tan(26 * Math.PI / 180);
+    o.quaternion.copy(p.mesh.quaternion).premultiply(_tq); o.scale.copy(p.mesh.scale); o.visible = true; p.mesh.visible = false;
   }
 
   /** Launch any throwable into the world (also used by bots and tests). fuse = seconds left (frag/flash). */
@@ -238,6 +246,7 @@ export class Throwables {
     const d = ITEMS[id];
     const mesh = buildProjectileMesh(d.kind);
     if (d.kind !== 'knife') mesh.scale.setScalar(1.15);
+    for (const n of ['pin', 'lever']) { const o = mesh.getObjectByName(n); if (o) o.visible = false; }      // both are off by now
     mesh.position.copy(pos);
     this.group.add(mesh);
     const p = {
@@ -731,72 +740,57 @@ export class Throwables {
     if (this.markR.visible) this.markR.scale.setScalar(H.d.blastR);
   }
 
+  // ------------------------------------------------ hands (view space; the gun drops out of the way meanwhile)
   buildArm() {
-    const M = mats();
-    const arm = new THREE.Group();
-    const hand = new THREE.Group(); arm.add(hand);
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.05, 0.09), M.glove); palm.position.set(0, -0.02, 0.01); hand.add(palm);
-    const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.05), M.glove); fingers.position.set(-0.01, 0.01, -0.04); fingers.rotation.x = 0.5; hand.add(fingers);
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.047, 0.42, 10), M.sleeve);
-    arm.add(fore);
-    this.armHand = hand; this.armFore = fore; this.armItem = null;
-    arm.visible = false;
-    this.arm = arm;
-    this.game.vm.scene.add(arm);
+    this.arm = new THREE.Group(); this.arm.visible = false; this.armItem = null;
+    this.game.vm.scene.add(this.arm);
   }
 
   setArmItem(kind) {
-    if (this.armItem) this.armHand.remove(this.armItem);
-    this.armItem = buildProjectileMesh(kind);
+    if (this.armItem) this.arm.remove(this.armItem);
+    this.armItem = new THREE.Group(); this.armItem.add(buildProjectileMesh(kind));
     this.armItem.traverse((o) => { o.castShadow = false; });
-    if (kind === 'knife') { this.armItem.rotation.set(-0.3, 0, 0); this.armItem.position.set(0, 0.01, -0.06); }
-    else this.armItem.position.set(-0.005, 0.03, -0.035);
-    this.armHand.add(this.armItem);
+    if (kind === 'knife') this.armItem.children[0].rotation.y = Math.PI;      // held by the blade, handle out
+    this.arm.add(this.armItem);
+    this.armKnife = kind === 'knife'; this.armGrip = fitted('t:' + kind) || holdOf(POSES[kind === 'knife' ? 'r_pinch' : 'r_throw']);
   }
 
   updateArm(dt) {
     const H = this.hold, A = this.anim;
     const vr = this.game.vm.root;
-    const want = H || A ? 1 : 0;
+    const want = H || (A && A.t / A.dur < (A.under ? 0.62 : 0.5)) ? 1 : 0;      // the weapon starts back up as the throwing arm drops out of the picture
     this.lowerK = damp(this.lowerK, want, want ? 16 : 9, dt);
-    if (this.lowerK > 0.002) { vr.position.set(0.04 * this.lowerK, -0.32 * this.lowerK, 0.05 * this.lowerK); vr.rotation.set(-0.55 * this.lowerK, 0, 0); }
+    if (this.lowerK > 0.002) { vr.position.set(0.04 * this.lowerK, -0.40 * this.lowerK, 0.05 * this.lowerK); vr.rotation.set(-0.55 * this.lowerK, 0, 0); }
     else if (vr.position.y !== 0) { vr.position.set(0, 0, 0); vr.rotation.set(0, 0, 0); }
     const show = (H || A) && this.game.state === 'raid';
     this.arm.visible = !!show;
-    if (!show) return;
-    const low = new THREE.Vector3(0.24, -0.6, -0.45);
-    const cocked = new THREE.Vector3(0.17, -0.05, -0.47), underP = new THREE.Vector3(0.13, -0.27, -0.5), knifeP = new THREE.Vector3(0.16, -0.1, -0.46);
-    let hp, rx = 0, rz = 0;
-    if (H) {
-      const k = clamp(H.t / 0.18, 0, 1), e = 1 - (1 - k) ** 3;
-      const pose = H.d.kind === 'knife' ? knifeP : H.under ? underP : cocked;
-      hp = low.clone().lerp(pose, e);
-      if (H.d.kind !== 'knife' && !H.under) { rx = -0.5 * e; rz = 0.25 * e; }
-      if (H.d.kind === 'knife') { rx = 0.35 * e; rz = -0.3 * e; }
-      // tremble when the fuse is about to run out
-      if (H.fuse < 1.2) hp.x += Math.sin(H.t * 60) * 0.003;
-      this.armItem.visible = true;
-    } else {
-      const k = clamp(A.t / A.dur, 0, 1);
-      if (A.under) {
-        const fwd = new THREE.Vector3(0.05, -0.1, -0.72), end = new THREE.Vector3(0.1, -0.6, -0.6);
-        hp = k < 0.4 ? underP.clone().lerp(fwd, Math.sin((k / 0.4) * Math.PI / 2)) : fwd.clone().lerp(end, (k - 0.4) / 0.6);
-        rx = -0.6 * Math.sin(k * Math.PI);
-      } else {
-        const fwd = new THREE.Vector3(0.04, 0.0, -0.78), end = new THREE.Vector3(-0.04, -0.6, -0.6);
-        const from = A.knife ? knifeP : cocked;
-        hp = k < 0.35 ? from.clone().lerp(fwd, Math.sin((k / 0.35) * Math.PI / 2)) : fwd.clone().lerp(end, (k - 0.35) / 0.65);
-        rx = 0.9 * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2);
-      }
-      this.armItem.visible = k < 0.25;
+    if (!show) { this.armClip = null; return; }
+    if (!this.armR) {
+      if (!armReady()) return;
+      this.armR = new Arm('r'); this.armL = new Arm('l'); this.arm.add(this.armR, this.armL);
+      this.armC = [new Carry(), new Carry()]; this.armH = [newHold(), newHold()];
     }
-    this.armHand.position.copy(hp);
-    this.armHand.rotation.set(rx, 0.2, rz);
-    // forearm runs from the wrist down/back to an elbow off-screen bottom right
-    const elbow = new THREE.Vector3(hp.x + 0.14, hp.y - 0.34, hp.z + 0.1);
-    const mid = hp.clone().add(elbow).multiplyScalar(0.5);
-    this.armFore.position.copy(mid);
-    this.armFore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hp.clone().sub(elbow).normalize());
+    const T = throwTracks(), [R, L] = [this.armR, this.armL], [h, l] = this.armH, knife = H ? H.d.kind === 'knife' : A.knife, under = !knife && (H ? H.under : A.under);
+    const clip = H ? (knife ? T.knife : under ? T.under : T.over) : knife ? T.knifeGo : under ? T.underGo : T.overGo, t = H ? H.t : A.t / A.dur;
+    at(clip.r, t, h); at(clip.l || T.away, t, l);
+    if (this.armClip !== clip) {
+      if (this.armClip) { this.armC[0].start(h, H ? 0.22 : 0.10); this.armC[1].start(l, 0.2); }
+      else { this.armC[0].on = this.armC[1].on = false; R.fresh = L.fresh = true; R.swivel = L.swivel = null; }      // up from below the screen
+      this.armClip = clip;
+    }
+    this.armC[0].apply(h, dt); this.armC[1].apply(l, dt);
+    if (H && H.fuse < 1.2) h.p.x += Math.sin(H.t * 60) * 0.003;            // trembles when the fuse is about to run out
+    const out = !H && t >= OPEN;                                             // let go: from this picture on it is in the air (launch), never in both places
+    const shut = this.armGrip.f || (knife ? 'pinch' : 'ball'); R.begin(h, shut).mix(null, 0, H || t < OPEN - 0.05 ? shut : t < (under ? 0.27 : 0.34) ? 'open' : 'relaxed', 1).end(dt, { rate: out && t < 0.34 ? 60 : 30 });      // the fingers fly open, then fall half shut: the arm has nothing more to say
+    L.begin(l, 'pinch').end(dt, { rate: 30 });
+    L.visible = !!clip.l && l.p.y > -0.6;
+    this.armItem.visible = !out; this.armItem.scale.setScalar(1);
+    const pin = this.armItem.getObjectByName('pin'); if (pin) pin.visible = !!H && H.t < 0.16;      // the off hand has it
+    // the thing sits in the hand: undo the hold
+    _tq.copy(this.armGrip.q).invert(); _tp.copy(this.armGrip.p).negate().applyQuaternion(_tq);
+    this.armItem.quaternion.copy(h.q).multiply(_tq); this.armItem.position.copy(_tp).applyQuaternion(h.q).add(h.p);
+    if (A && !knife && t > OPEN - 0.10) { const k = clamp((t - OPEN + 0.10) / 0.10, 0, 1) ** 2; this.armItem.position.add(_tp.set(-0.016 * k, 0, -0.058 * k).applyQuaternion(h.q)); }      // it rolls out over the finger ends as the hand opens
+    R.solve(this.arm, { swivel: true, dt }); L.solve(this.arm, { swivel: true, dt });
   }
 
   // ------------------------------------------------ HUD
@@ -897,9 +891,10 @@ export class Throwables {
         if (H.d.kind === 'frag') this.explodeFrag(hand, H.d, P); else this.explodeFlash(hand, H.d, P);
       } else if ((!I.down('throw') || !controls) && H.t > 0.06) this.release();
     }
-    if (this.anim) { this.anim.t += dt; if (this.anim.t >= this.anim.dur) this.anim = null; }
+    if (this.anim) { this.anim.t += dt; if (this.anim.t >= this.anim.dur) { if (this.anim.fly) this.launch(this.anim); this.anim = null; } }
     this.updateArc();
     this.updateArm(dt);
+    { const A = this.anim; if (A?.fly && (A.t >= A.dur * OPEN || !P.alive || g.state !== 'raid')) this.launch(A); }
 
     // projectiles
     const sub = Math.max(1, Math.ceil(dt / (1 / 120)));
@@ -921,6 +916,11 @@ export class Throwables {
         else p.mesh.rotateOnAxis(p.spinAxis, p.spin * dt);
       } else if (!p.laid) { p.laid = true; if (p.kind !== 'frag') { p.mesh.rotation.set(Math.PI / 2, rand(0, 6.28), 0, 'YXZ'); } }
       if (!p.stuck) { p.mesh.position.copy(p.pos); if (p.ground && this.game.world?.skin) { const y0 = p.pos.y - RAD; p.mesh.position.y += this.game.world.skin(p.pos.x, p.pos.z, y0) - y0; } }
+      if (p.from) {
+        p.join += dt / (p.joinT || 0.13); if (p.join >= 1 || p.stuck || p.rest) p.from = null; else p.mesh.position.addScaledVector(p.from, (1 - p.join) ** 2);
+        if (p.kind !== 'knife') p.mesh.scale.setScalar(p.from ? 1 + 0.15 * p.join : 1.15);
+      }
+      if (p.near != null) this.drawNear(p, dt);
       if (p.kind === 'knife') {
         if (p.rest) {
           // becomes a pickup

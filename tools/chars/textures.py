@@ -93,7 +93,7 @@ for n, d in HEADS.items():
 G = SRC if glob.glob(SRC + '/*_o.*') else os.path.join(SRC, '..', '..', 'gunimg')
 GUNS = json.load(open(os.path.join(H, '..', '..', 'public', 'models', 'chars', 'chars.json')))['holds']
 for f in sorted(glob.glob(G + '/*_c.*')):
-    k = os.path.basename(f)[:-6]; n = 'gun_' + k
+    k = os.path.splitext(os.path.basename(f))[0][:-2]; n = 'gun_' + k
     if k not in GUNS: continue
     if ONLY and 'guns' not in ONLY and n not in ONLY: continue
     S = 512; op = lambda t: Image.open(glob.glob(f'{G}/{k}_{t}.*')[0]).convert('RGB').resize((S, S), Image.LANCZOS); c, nn, o = op('c'), op('n'), op('o'); a, r, m = o.split(); a = a.point(lambda v: 90 + v * 165 // 255); sv(ImageChops.multiply(c, Image.merge('RGB', (a, a, a))), n + '_c', 78)
