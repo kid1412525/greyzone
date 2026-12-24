@@ -174,7 +174,7 @@ export class Effects {
     if (Math.random() < 0.6 * amount) { const d = rand(0.1, 0.9), x = q.x + n.x * d + rand(-0.2, 0.2), z = q.z + n.z * d + rand(-0.2, 0.2), g = this.phys.raycast(x, q.y, z, 0, -1, 0, 3); if (g && g.ny > 0.7) this.marks.add({ x, y: q.y - g.t, z, nx: g.nx, ny: g.ny, nz: g.nz, kind: 'drops', size: rand(0.4, 0.8), depth: 0.1, ref: this.surf(g, _p.set(x, q.y, z)).ref, wet: this.soaks(g, _p) ? 0.1 : 0.9, delay: 0.35, grow: 0.1 }); }
   }
   /** Pool spreading under a body (bots.js, once it lies still). */
-  bloodPool(x, y, z, size = 1) { if ((prefs.gfxBlood || 'on') !== 'on') return; const g = this.phys?.raycast(x, y + 0.4, z, 0, -1, 0, 2.5); if (g && g.ny > 0.7) { const in_ = this.soaks(g, _p.set(x, y, z)); this.marks.add({ x, y: y + 0.4 - g.t, z, nx: g.nx, ny: g.ny, nz: g.nz, kind: 'pool', size: rand(1.55, 2.1) * size * (in_ ? 0.8 : 1), depth: 0.12, ref: this.surf(g, _p).ref, wet: in_ ? 0.1 : 0.9, grow: rand(11, 19) }); } }
+  bloodPool(x, y, z, size = 1) { if ((prefs.gfxBlood || 'on') !== 'on') return; const g = this.phys?.raycast(x, y + 0.4, z, 0, -1, 0, 2.5); if (g && g.ny > 0.7) { const in_ = this.soaks(g, _p.set(x, y, z)); this.marks.add({ x, y: y + 0.4 - g.t, z, nx: g.nx, ny: g.ny, nz: g.nz, kind: 'pool', size: rand(1.55, 2.1) * size * (in_ ? 0.8 : 1), depth: 0.12, a: in_ ? 0.62 : 1, ref: this.surf(g, _p).ref, wet: in_ ? 0.1 : 0.9, grow: rand(11, 19) }); } }
   /** Earth, snow and dust drink it: no shine there. */
   soaks(h, p) { return !!h.box?.terrain && this.soil(p) !== 'asphalt'; }
 

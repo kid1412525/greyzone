@@ -61,7 +61,14 @@ function armShader(s) {
 void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial mt, inout ReflectedLight r) { IncidentLight l = L; l.color *= smoothstep(-0.04, 0.26, dot(gFace, L.direction)); RE_Direct_Physical(l, p, n, v, cn, mt, r); }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Arm`)
-    .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>');
+    .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>')
+    // cloth has a nap: seen edge on, its fibres catch the light around and draw a soft bright line along the outline (not on the smooth leather)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{ float e = 1. - saturate(dot(normal, normalize(vViewPosition))); vec3 around = irradiance;
+#ifdef USE_ENVMAP
+  around += iblIrradiance;
+#endif
+  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * .10 * e * e * e * smoothstep(.62, .82, roughnessFactor); }`);
 }
 const BONE = { hand: 0, forearm: 1, upper: 2 };      // their places in the skeleton (checked when the first arm is built)
 let MATS = null;

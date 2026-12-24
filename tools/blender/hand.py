@@ -115,7 +115,7 @@ def project(P, it=3, fn=None):
     return P, n
 
 
-def stage_mesh(h=0.00075, tris=17000):
+def stage_mesh(h=0.00070, tris=19000):
     t0 = time.time()
     P, Q = mesh_sdf(full_sdf, LO, HI, h)
     log('surface', len(P), 'verts', len(Q), 'quads', f'{time.time() - t0:.0f}s')
@@ -128,7 +128,7 @@ def stage_mesh(h=0.00075, tris=17000):
     for d in FR:
         for k, (o, dr, n, s, L) in enumerate(FR[d]):
             jd = np.minimum(jd, np.linalg.norm(P - o, axis=1))
-    w = 0.35 + 0.65 * np.clip(1 - (jd - 0.010) / 0.012, 0, 1); w = np.where(t > 0.006, 0.22, w); w = np.where(np.abs(hand_sdf.band_edge(t, strap_coords(P)[1])) < 0.0034, 0.42, w); w = np.where(t > 0.054, 0.06, w)
+    w = 0.35 + 0.65 * np.clip(1 - (jd - 0.010) / 0.012, 0, 1); w = np.where(t > 0.006, 0.22, w); w = np.where(t > 0.0665, 0.05, np.where(np.minimum(np.abs(hand_sdf.band_edge(t, strap_coords(P)[1])), np.abs(hand_sdf.end_edge(t, strap_coords(P)[1])[0])) < 0.0030, 0.50, w)); w = np.where(np.minimum(np.abs(hand_sdf.panel_edge(P)), 1) < 0.0016, np.maximum(w, 0.75), w); w = np.where(t > 0.046, 0.06, w)
     for lv in np.unique(np.round(w, 1)):
         ids = np.nonzero(np.round(w, 1) == lv)[0]; vg.add(ids.tolist(), float(lv), 'REPLACE')
     m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = tris / (len(Q) * 2); m.vertex_group = 'keep'; m.vertex_group_factor = 0.6; m.use_collapse_triangulate = True
@@ -526,7 +526,7 @@ def seam_pattern(P, D):
     u, v, phi, seg, rr = surf_coords(P, own)
     tot = np.array([sum(FR[nm][k][4] for k in range(3)) for nm in names], F)
     sd = (np.abs(phi) - np.where(th, 1.50, 1.74)) * np.maximum(rr, 0.004)
-    capd = u - (tot[own] - 0.0040)                                # the leather is turned over the very end of the finger
+    capd = u - (tot[own] - np.where(th, 0.0150, 0.0118))          # a leather cap over the end of the finger
     sd = np.maximum(sd, capd)
     y, z = P[:, 1], P[:, 2]
     xm = np.interp(z, [-0.100, -0.075, -0.045, -0.015, 0.012, 0.030], [-0.0060, -0.0060, -0.0105, -0.0150, -0.0140, -0.0140])
@@ -542,14 +542,32 @@ def seam_pattern(P, D):
     return dict(u=uu, v=vv, phi=ph2, own=own2, rr=rr2, t=t, ang=ang, seg=seg2, lea=lea, seam=np.abs(lea), st=st, b=b, du=u, dphi=phi, down=own, edge=hand_sdf.band_edge(t, ang))
 
 
+def back_panel(P):
+    """The stretch mesh let into the back of the hand: a wedge from the knuckle panel to the wrist (< 0 inside), and the way along its edge."""
+    y, z = P[:, 1], P[:, 2]; k = np.clip((-z - 0.010) / 0.066, 0, 1.2)
+    c = -0.0030 + 0.0030 * k; w = 0.0125 + 0.0135 * k ** 1.25
+    return hand_sdf.smax(np.abs(y - c) - w, z + 0.0130, 0.010), z * 0.98 + y * 0.35
+
+
 def material_fields(P, parts):
-    """Zone of every texel: 0 cloth of the back, 1 leather, 4 cuff band, 5 lining that disappears in the sleeve."""
+    """Zone of every texel: 0 cloth, 1 leather, 2 sewn-on pads (synthetic suede), 3 pull tab, 4 closure band, 5 lining that disappears in the sleeve."""
     C = seam_pattern(P, parts['dig'].T); base = parts['base']
     zone = np.where(C['lea'] > 0, 1, 0)
     zone = np.where((C['t'] > STRAP_T) & (C['edge'] > 0), 5, zone)
-    zone = np.where(parts['band'] < base - 0.0002, 4, zone)
-    C['zone'] = zone; C['onband'] = zone == 4
-    return zone, C
+    zone = np.where((np.minimum(parts['panel'], parts['pad']) < base - 0.0002) & (zone != 5), 2, zone)
+    zone = np.where(np.minimum(parts['band'], parts['end']) < base - 0.0002, 4, zone)
+    zone = np.where(parts['tab'] < np.minimum(np.minimum(parts['band'], parts['end']), base) - 0.0001, 3, zone)
+    C['zone'] = zone; more_fields(P, C); return zone, C
+
+
+def more_fields(P, C):
+    """Edges of everything sewn on, as smooth fields (also evaluated beside a texel for the relief)."""
+    C['pe'] = hand_sdf.panel_edge(P); C['ks'] = hand_sdf.knuckle_s(P); C['bp'], C['bq'] = back_panel(P)
+    C['ee'], C['ea'] = hand_sdf.end_edge(C['t'], C['ang']); C['te'], C['ta'] = hand_sdf.tab_edge(C['t'], C['ang'])
+    pd = np.full(len(P), 1.0, F); pq = np.zeros(len(P), F)
+    for i, (o, ax, sd, n, hl, hw, name) in enumerate(BLOCKS):
+        q = P - o; u, v = q @ ax, q @ sd; e = np.where(q @ n > 0, box2(u, v, hl, hw * (1 - 0.10 * u / hl), 0.0040), 1.0); pq = np.where(e < pd, u + v * 0.8, pq); pd = np.minimum(pd, e)
+    C['pd'] = pd; C['pq'] = pq
 
 
 def creases(P, C):
@@ -570,24 +588,11 @@ def creases(P, C):
     return c
 
 
-TUCKS = [(0.5 * (MCP[a] + MCP[b]), 0.5 * (CARP[a] + CARP[b])) for a, b in (('index', 'middle'), ('middle', 'ring'), ('ring', 'pinky'))]
-
-
-def tucks(P, C):
-    """The three sewn tucks on the back of the hand: distance across, length along (from the knuckles), 0..1 presence."""
-    e = np.full(len(P), 1.0, F); s = np.zeros(len(P), F); on = np.zeros(len(P), F)
-    for i, (a, b) in enumerate(TUCKS):
-        d = (b - a)[1:]; L = float(np.hypot(*d)); d = d / L; q = P[:, 1:] - a[1:]; t = q @ d; r = np.abs(q[:, 0] * d[1] - q[:, 1] * d[0] + 0.0012 * np.sin(t / L * 3.0) * (i - 1))
-        k = smoothstep(0.0165, 0.0205, t) * smoothstep(L - 0.008, L - 0.014, t) * (P[:, 0] > 0); h = r < e
-        e = np.where(h, r, e); s = np.where(h, t, s); on = np.where(h, k, on)
-    return e, s, on
-
-
 def dots(P, C):
     """0..1 height of the grip dots in the leather: dense in the middle of the palm and where the thumb presses, thinning out to nothing toward the seam and the heel of the hand."""
     o = C['own']; hand = o == 5
     a = np.where(hand, P[:, 2] * 0.94 + P[:, 1] * 0.34, C['u']) / 0.0027; b = np.where(hand, P[:, 1] * 0.94 - P[:, 2] * 0.34, C['v']) / 0.0024; i = np.floor(b); a = a + 0.5 * (i % 2)
-    d = np.hypot((a % 1 - 0.5) * 0.0027, (b % 1 - 0.5) * 0.0024); k = smoothstep(0.0030, 0.0150, C['lea']) * np.where(hand, smoothstep(-0.012, -0.030, P[:, 2]), 1.0)
+    d = np.hypot((a % 1 - 0.5) * 0.0027, (b % 1 - 0.5) * 0.0024); k = smoothstep(0.0030, 0.0150, C['lea']) * np.where(hand, smoothstep(-0.012, -0.030, P[:, 2]) * smoothstep(0.0310, 0.0240, P[:, 1]), np.where(o == 4, smoothstep(0.004, 0.014, C['u'] - FR['thumb'][0][4]), 1.0))      # none in the crook, where the leather folds
     r = 0.00030 + 0.00052 * k
     return np.where((k > 0.02) & ((o != 4) | (C['seg'] < 3)), smoothstep(r, r * 0.5, d) * smoothstep(0.0, 0.25, k), 0)
 
@@ -615,81 +620,144 @@ def thread(e, q, k=1.0):
 
 def rows(P, C):
     """Every row of stitches of the glove: distance across, arc length along, weight."""
-    zone = C['zone']; e = np.full(len(P), 9.0, F); q = C['st'].copy(); w = np.zeros(len(P), F)
-    m = zone == 0; e[m] = np.abs(-C['lea'][m] - 0.0019); w[m] = 1
-    te, ts, on = tucks(P, C); m = (zone == 0) & (te < 0.0016) & (on > 0.02); e[m] = te[m]; q[m] = ts[m]; w[m] = on[m] * 0.8
-    m = zone == 4; e[m] = np.abs(C['edge'][m] + 0.0033); q[m] = C['ang'][m] * 0.037; w[m] = 1
+    zone = C['zone']; e = np.full(len(P), 9.0, F); q = C['st'].copy(); w = np.zeros(len(P), F); a = C['ang'] * 0.031
+    m = zone == 0; e1 = np.abs(-C['lea'] - 0.0019); e2 = np.where((C['own'] == 5) & (P[:, 0] > 0), np.abs(C['bp'] - 0.0017), 9.0)
+    e[m] = np.minimum(e1, e2)[m]; q[m] = np.where(e2 < e1, C['bq'], C['st'])[m]; w[m] = 1
+    m = zone == 2; e1 = np.abs(C['pe'] + 0.0024); e2 = np.abs(C['pd'] + 0.0018); f = C['pd'] < C['pe']
+    e[m] = np.where(f, e2, e1)[m]; q[m] = np.where(f, C['pq'], P[:, 1] + 0.6 * C['ks'])[m]; w[m] = 1
+    on = C['ee'] < 0; m = zone == 4; e1 = np.minimum(np.abs(C['edge'] + 0.0030), np.abs(C['edge'] + 0.0052)); e2 = np.minimum(np.abs(C['ee'] + 0.0028), np.where(np.abs(C['ea'] - 0.0125) < 0.0004, np.abs(C['ea'] - 0.0125), 9.0))
+    e[m] = np.where(on, e2, e1)[m]; q[m] = np.where(on, C['ea'] + C['t'], a)[m]; w[m] = 1
+    m = zone == 3; e[m] = np.abs(C['te'] + 0.0016)[m]; q[m] = (C['ta'] + C['t'])[m]; w[m] = 1
     return e, q, w
 
 
+def weave_mesh(a, b):
+    """Stretch mesh: rows of small eyelets, half a step out of line. 0 = eyelet, 1 = yarn."""
+    x, y = a / 0.00205, b / 0.00180; x = x + 0.5 * (np.floor(y) % 2); return smoothstep(0.16, 0.40, np.hypot(x % 1 - 0.5, (y % 1 - 0.5) * 0.88))
+
+
+def weave_twill(a, b):
+    """Twill: diagonal cords broken by the crossing thread."""
+    d = (a + 0.72 * b) / 0.00165; c = (0.5 + 0.5 * np.cos(2 * math.pi * d)) ** 0.8; return c * (0.62 + 0.38 * np.cos(2 * math.pi * (b - 0.35 * a) / 0.00135))
+
+
+def webbing(t, a):
+    """Woven band: short warp floats, brick-laid."""
+    r = t / 0.00150; x = a / 0.00300 + 0.5 * (np.floor(r) % 2); return smoothstep(0.0, 0.30, 0.5 - np.abs(r % 1 - 0.5)) * smoothstep(0.0, 0.22, 0.5 - np.abs(x % 1 - 0.5))
+
+
+def cloth_uv(P, C):
+    h = C['own'] == 5; return np.where(h, P[:, 1], C['v']), np.where(h, P[:, 2], C['u'])
+
+
+def slack(P):
+    """0..1 lines of slack cloth: thin and long, wandering across the hand."""
+    return 1 - np.abs(2 * fbm(P * np.array([1.0, 0.62, 1.15], F), 1 / 0.0125, 3, 61) - 1)
+
+
+def gathers(P, C):
+    """Elastic sewn into the back of the wrist: short pleats running along the arm."""
+    a = C['ang'] * 0.028; n = noise3(P, 1 / 0.009, 77); w = smoothstep(-0.021, -0.009, C['t']) * smoothstep(0.0125, 0.0100, C['t']) * smoothstep(2.0, 1.4, np.abs(C['ang']))
+    return w, 0.5 + 0.5 * np.cos(2 * math.pi * (a / 0.0036 + 0.55 * n))
+
+
 def detail_height(P, zone, C):
-    """Millimetre-scale relief (m) that is not in the SDF: weave, grain, stitches, the seam."""
+    """Millimetre-scale relief (m) that is not in the SDF: weave, grain, stitches, the seams."""
     h = np.zeros(len(P), F); C['zone'] = zone
-    lea = C['lea']
+    if 'pe' not in C:
+        more_fields(P, C)
+    lea = C['lea']; a, b = cloth_uv(P, C)
     z0 = zone == 0
     if z0.any():
-        # a dense, almost smooth soft shell; its edge along the seam is folded under and stands up a little
-        Q = P[z0]; e = -lea[z0]
-        w = 0.0000045 * np.sin(2 * math.pi * (Q[:, 1] + 0.3 * Q[:, 2]) / 0.00074) * np.sin(2 * math.pi * (Q[:, 2] - 0.3 * Q[:, 1]) / 0.00081) + 0.0000075 * np.clip(scan_on('Fabric063', 'disp', P, C, 0.060, swap=True)[z0], -2.5, 2.5) + 0.000030 * (fbm(Q, 1 / 0.0060, 3, 52) - 0.5)
-        w += 0.00040 * (1 - np.exp(-(np.clip(e, 0, 1) / 0.00042) ** 1.5)) - 0.00016 * smoothstep(0.0036, 0.0044, e)
-        te, ts, on = tucks(P, C); w += on[z0] * (0.00030 * np.exp(-(te[z0] / 0.00062) ** 2) - 0.00010 * np.exp(-((te[z0] - 0.0016) / 0.0008) ** 2))
+        e = -lea[z0]; bp = C['bp'][z0]; mesh = (bp < 0) & (C['own'][z0] == 5) & (P[z0, 0] > 0)
+        w = np.where(mesh, 0.000120 * weave_mesh(a[z0], b[z0]), 0.000062 * weave_twill(a[z0], b[z0])) + 0.000010 * np.clip(scan_on('Fabric063', 'disp', P, C, 0.060, swap=True)[z0], -2.5, 2.5)
+        w += 0.00034 * (slack(P[z0]) - 0.72) * smoothstep(0.0, 0.006, e)
+        gw, g = gathers(P, C); w += gw[z0] * 0.00052 * (g[z0] - 0.5)
+        w += 0.00046 * (1 - np.exp(-(np.clip(e, 0, 1) / 0.00042) ** 1.5)) + 0.00022 * np.exp(-((e - 0.0009) / 0.0006) ** 2)          # the folded edge along the seam stands up as a welt
+        on = (C['own'][z0] == 5) & (P[z0, 0] > 0); w += on * (0.00034 * smoothstep(-0.0002, 0.0004, bp) + 0.00016 * np.exp(-((bp - 0.0007) / 0.0005) ** 2))      # the cloth lies on the mesh
         h[z0] = w
     z1 = zone == 1
     if z1.any():
-        Q = P[z1]; f1, f2 = cells(Q, 1 / 0.00090, 5); g, g2 = cells(Q, 1 / 0.0024, 9)
-        w = 0.000014 * np.clip((f2 - f1) * 2.2, 0, 1) + 0.000010 * np.clip((g2 - g) * 2.5, 0, 1) + 0.000014 * np.clip(scan_on('Leather028', 'disp', P, C, 0.080)[z1], -2.5, 2.5)
+        Q = P[z1]; f1, f2 = cells(Q, 1 / 0.00110, 5); g, g2 = cells(Q, 1 / 0.0028, 9)
+        w = 0.000022 * np.clip((f2 - f1) * 2.2, 0, 1) + 0.000016 * np.clip((g2 - g) * 2.5, 0, 1) + 0.000014 * np.clip(scan_on('Leather028', 'disp', P, C, 0.080)[z1], -2.5, 2.5)
         e = lea[z1]; w += 0.00020 * dots(P, C)[z1] - 0.00012 * thumb_arcs(P, C)[z1]
-        w += -0.00012 * np.exp(-(e / 0.00050) ** 2) - 0.00007 * np.exp(-((e - 0.0017) / 0.00030) ** 2) * (np.abs((C['st'][z1] / 0.0016) % 1 - 0.5) < 0.22)          # the crease under the folded edge, needle holes of the hidden row
+        w += -0.00014 * np.exp(-(e / 0.00050) ** 2) - 0.00007 * np.exp(-((e - 0.0017) / 0.00030) ** 2) * (np.abs((C['st'][z1] / 0.0016) % 1 - 0.5) < 0.22)          # the crease under the folded edge, needle holes of the hidden row
         h[z1] = w
+    z2 = zone == 2
+    if z2.any():
+        Q = P[z2]; f1, f2 = cells(Q, 1 / 0.00130, 15); s = C['ks'][z2]; on = C['pe'][z2] < 0
+        near = np.min(np.abs(Q[:, 1][:, None] - hand_sdf._KY[None]), axis=1)
+        w = 0.000040 * np.clip((f2 - f1) * 2.0, 0, 1)
+        # cross wrinkles where the panel bends over the knuckle, a quilted line between the knuckles
+        wr = sum(k * np.exp(-((s - o - sl * np.sin(Q[:, 1] * 420 + o * 900) * 0.001) / 0.00085) ** 2) for o, k, sl in ((-0.0085, 0.5, 0.5), (-0.0045, 0.9, 0.35), (-0.0005, 1.0, 0.4), (0.0035, 0.9, 0.3)))
+        w += on * (-0.00030 * wr * smoothstep(0.0098, 0.0060, near) - 0.00040 * np.exp(-((near - 0.0106) / 0.0008) ** 2) * smoothstep(-0.0010, -0.0040, C['pe'][z2]))
+        h[z2] = w
+    z3 = zone == 3
+    if z3.any():
+        f1, f2 = cells(P[z3], 1 / 0.0012, 19); h[z3] = 0.000035 * np.clip((f2 - f1) * 2, 0, 1)
     z4 = zone == 4
     if z4.any():
-        t, a, e = C['t'][z4], C['ang'][z4] * 0.037, C['edge'][z4]
-        v = np.abs((t / 0.00125) % 1 - 0.5) * 2; k = 0.5 + 0.5 * np.cos(2 * math.pi * (a / 0.00108 + 0.30 * v))          # knit: rows of small Vs
-        h[z4] = 0.000052 * k * (0.55 + 0.45 * np.sin(math.pi * ((t / 0.00125) % 1))) * smoothstep(-0.0042, -0.0050, e) + 0.000030 * (fbm(P[z4], 1 / 0.0050, 3, 61) - 0.5)
+        on = C['ee'][z4] < 0; h[z4] = np.where(on, 0.000060 * weave_twill(C['ea'][z4], C['t'][z4]), 0.000100 * webbing(C['t'][z4], C['ang'][z4] * 0.031) * smoothstep(-0.0010, -0.0022, C['edge'][z4])) + 0.000040 * (fbm(P[z4], 1 / 0.0050, 3, 61) - 0.5)
     z5 = zone == 5
     if z5.any():
-        h[z5] = 0.00001 * (0.5 + 0.5 * np.sin(2 * math.pi * C['ang'][z5] * 0.036 / 0.0019))
-    f = zone < 2; h[f] -= 0.00030 * creases(P, C)[f]
+        h[z5] = 0.00004 * (0.5 + 0.5 * np.sin(2 * math.pi * C['ang'][z5] * 0.030 / 0.0022))
+    f = zone < 2; h[f] -= 0.00034 * creases(P, C)[f]
     # stitches: pulled into the cloth, a small hollow on either side, the thread no higher than the surface around it
-    e, q, w = rows(P, C); h += w * (thread(e, q) * 0.00017 - 0.00015 * np.exp(-(e / 0.00062) ** 2))
+    e, q, w = rows(P, C); h += w * (thread(e, q) * 0.00019 - 0.00020 * np.exp(-(e / 0.00066) ** 2))
     return h
 
 
-PALETTE = {   # linear albedo: one family, a dark blue grey; what tells the pieces apart is their gloss
-    'cloth': (0.0400, 0.0500, 0.0560), 'cloth2': (0.0500, 0.0610, 0.0670), 'leather': (0.0350, 0.0358, 0.0298), 'leather2': (0.0240, 0.0250, 0.0218), 'band': (0.0385, 0.0455, 0.0490), 'lining': (0.0070, 0.0082, 0.0090),
-    'thread': (0.112, 0.127, 0.131), 'dot': (0.0190, 0.0200, 0.0190), 'dust': (0.120, 0.112, 0.096),
+def label(C):
+    """A small woven tag on the strap's end: distance to its edge (< 0 on it), and the two bars in it."""
+    a, b = C['ea'] + 0.0125, C['t'] - STRAP_T + 0.045 * C['ea']; e = np.where(C['ee'] < 0, box2(a, b, 0.0078, 0.0046, 0.0008), 1.0)
+    return e, np.minimum(box2(a - 0.0022, b, 0.0038, 0.0009, 0.0002), box2(a + 0.0044, b, 0.0009, 0.0026, 0.0002))
+
+
+PALETTE = {   # linear albedo: slate blue cloth, darker pads, a palm that leans to olive
+    'cloth': (0.0460, 0.0580, 0.0665), 'cloth2': (0.0560, 0.0690, 0.0775), 'mesh': (0.0360, 0.0455, 0.0525), 'leather': (0.0410, 0.0398, 0.0312), 'leather2': (0.0290, 0.0288, 0.0236),
+    'pad': (0.0225, 0.0265, 0.0295), 'band': (0.0350, 0.0425, 0.0480), 'end': (0.0285, 0.0345, 0.0385), 'tab': (0.0330, 0.0325, 0.0262), 'tag': (0.105, 0.112, 0.104), 'bar': (0.018, 0.021, 0.022),
+    'lining': (0.0150, 0.0175, 0.0190), 'thread': (0.125, 0.140, 0.145), 'dot': (0.0200, 0.0205, 0.0190), 'dust': (0.130, 0.120, 0.100),
 }
 
 
 def paint(P, N, zone, C, ao, conv, h):
     c = {k: np.array(v, F) for k, v in PALETTE.items()}
     n = len(P); col = np.zeros((n, 3), F); rough = np.full(n, 0.8, F); metal = np.zeros(n, F)
-    big = fbm(P, 1 / 0.030, 4, 3); mid = fbm(P, 1 / 0.0065, 4, 17); fine = fbm(P, 1 / 0.0011, 3, 29)
+    big = fbm(P, 1 / 0.030, 4, 3); mid = fbm(P, 1 / 0.0065, 4, 17); fine = fbm(P, 1 / 0.0011, 3, 29); a, b = cloth_uv(P, C)
     m = zone == 0
     k = smoothstep(0.35, 0.75, 0.6 * big[m] + 0.4 * mid[m])[:, None]
-    col[m] = c['cloth'] * (1 - k) + c['cloth2'] * k; col[m] *= (0.90 + 0.12 * fine[m] + 0.10 * (scan_on('Fabric063', 'lum', P, C, 0.060, swap=True)[m] - 1))[:, None]; rough[m] = 0.76 - 0.10 * mid[m] + 0.05 * (fine[m] - 0.5)
+    base = c['cloth'] * (1 - k) + c['cloth2'] * k; base = base * (0.74 + 0.40 * weave_twill(a[m], b[m]))[:, None]
+    me = (C['bp'][m] < 0) & (C['own'][m] == 5) & (P[m, 0] > 0); base = np.where(me[:, None], c['mesh'] * (0.38 + 0.80 * weave_mesh(a[m], b[m]))[:, None], base)
+    col[m] = base * (0.92 + 0.14 * fine[m] + 0.10 * (scan_on('Fabric063', 'lum', P, C, 0.060, swap=True)[m] - 1))[:, None]; rough[m] = 0.86 - 0.08 * mid[m] + 0.05 * (fine[m] - 0.5)
     m = zone == 1
     w = smoothstep(0.42, 0.78, mid[m] * 0.55 + big[m] * 0.55)[:, None]
-    col[m] = c['leather'] * (1 - 0.6 * w) + c['leather2'] * 0.6 * w; col[m] *= ((0.94 + 0.12 * fine[m]) * scan_on('Leather028', 'lum', P, C, 0.080)[m] ** 0.45)[:, None]
-    rough[m] = 0.60 - 0.10 * smoothstep(0.0, 0.8, conv[m]) + 0.08 * (fine[m] - 0.5) - 0.06 * w[:, 0]
-    d = dots(P, C) * m; col = col * (1 - 0.8 * d[:, None]) + c['dot'] * (0.8 * d)[:, None]; rough = rough * (1 - d) + 0.46 * d
+    col[m] = c['leather'] * (1 - 0.6 * w) + c['leather2'] * 0.6 * w; col[m] *= ((0.92 + 0.16 * fine[m]) * scan_on('Leather028', 'lum', P, C, 0.080)[m] ** 0.6)[:, None]
+    rough[m] = 0.70 - 0.10 * smoothstep(0.0, 0.8, conv[m]) + 0.10 * (fine[m] - 0.5) - 0.05 * w[:, 0]
+    d = dots(P, C) * m; col = col * (1 - 0.8 * d[:, None]) + c['dot'] * (0.8 * d)[:, None]; rough = rough * (1 - d) + 0.54 * d
     ends = m & (C['own'] < 5) & (C['seg'] == 2); rough[ends] -= 0.08 * smoothstep(0.30, 0.75, mid[ends])      # finger ends polished by use
+    m = zone == 2
+    col[m] = c['pad'] * (0.82 + 0.30 * fine[m] + 0.24 * (mid[m] - 0.5))[:, None]; rough[m] = 0.72 - 0.14 * smoothstep(0.2, 0.9, conv[m]) + 0.08 * (fine[m] - 0.5)
+    m = zone == 3
+    col[m] = c['tab'] * (0.84 + 0.30 * fine[m])[:, None]; rough[m] = 0.62
     m = zone == 4
-    col[m] = c['band'] * (0.80 + 0.34 * np.clip(h[m] / 0.00005, 0, 1) + 0.12 * (mid[m] - 0.5))[:, None]; rough[m] = 0.88 - 0.08 * smoothstep(-0.0036, -0.0020, C['edge'][m])
+    on = (C['ee'][m] < 0)[:, None]; col[m] = np.where(on, c['end'] * (0.74 + 0.42 * weave_twill(C['ea'][m], C['t'][m]))[:, None], c['band'] * (0.62 + 0.50 * webbing(C['t'][m], C['ang'][m] * 0.031))[:, None]) * (0.94 + 0.16 * (mid[m] - 0.5) + 0.10 * (fine[m] - 0.5))[:, None]; rough[m] = 0.84
+    le, lb = label(C); k = smoothstep(0.0002, -0.0002, le) * m; tag = c['tag'] * (0.80 + 0.28 * webbing(C['t'] * 2.2, C['ea'] * 2.2))[:, None]; tag = tag + (c['bar'] - tag) * smoothstep(0.0002, -0.0002, lb)[:, None]; col = col * (1 - k[:, None]) + tag * k[:, None]
     m = zone == 5
-    col[m] = c['lining']; rough[m] = 0.95
+    col[m] = c['lining'] * (0.8 + 0.4 * fine[m])[:, None]; rough[m] = 0.95
     # the thread, a little paler than the cloth, in the hollow it has pulled
     e, q, w = rows(P, C); s = np.clip(thread(e, q) * 1.35, 0, 1) * w
-    col = col * (1 - 0.30 * w * np.exp(-(e / 0.00062) ** 2))[:, None]
-    s = s[:, None]; col = col * (1 - s) + c['thread'] * s * (0.82 + 0.36 * fine)[:, None]; rough = rough * (1 - s[:, 0]) + 0.62 * s[:, 0]
-    # use: folds hold the dirt, ridges are rubbed a little paler and smoother, dust lies in the dents of the band and beside the seam
-    cr = creases(P, C) * (zone < 2); col = col * (1 - 0.30 * cr[:, None]); rough = rough + 0.05 * cr
+    col = col * (1 - 0.34 * w * np.exp(-(e / 0.00066) ** 2))[:, None]
+    s = s[:, None]; col = col * (1 - s) + c['thread'] * s * (0.78 + 0.40 * fine)[:, None]; rough = rough * (1 - s[:, 0]) + 0.62 * s[:, 0]
+    # use: folds hold the dirt, turned edges and ridges are rubbed pale, dust lies beside the seams and in the weave
+    cr = creases(P, C) * (zone < 2); col = col * (1 - 0.34 * cr[:, None]); rough = rough + 0.05 * cr
     ar = thumb_arcs(P, C) * (zone == 1); col = col * (1 - 0.16 * ar[:, None])
     sm = np.exp(-(np.clip(C['lea'], 0, 1) / 0.00055) ** 2) * (zone == 1); col = col * (1 - 0.45 * sm[:, None])
-    rub = np.clip(conv, 0, 1) * smoothstep(0.40, 0.66, mid) * (zone != 5); col = col * (1 + 0.22 * rub)[:, None]; rough = rough - 0.05 * rub
+    gw, g = gathers(P, C); col = col * (1 - 0.30 * gw * (1 - g) * (zone == 0))[:, None]
+    edge = np.where(zone == 2, np.exp(-((np.minimum(C['pe'], C['pd']) + 0.0005) / 0.0006) ** 2), 0) + np.where(zone == 3, np.exp(-((C['te'] + 0.0005) / 0.0006) ** 2), 0) + np.where(zone == 4, np.exp(-((np.where(C['ee'] < 0, C['ee'], C['edge']) + 0.0006) / 0.0007) ** 2), 0) + np.where(zone == 0, np.exp(-((-C['lea'] - 0.0008) / 0.0006) ** 2), 0)
+    rub = np.clip(0.55 * edge * smoothstep(0.30, 0.62, mid) + np.clip(conv, 0, 1) * smoothstep(0.40, 0.66, mid) * 0.7, 0, 1) * (zone != 5)
+    col = col * (1 + 0.55 * rub)[:, None] + 0.006 * rub[:, None]; rough = rough - 0.05 * rub
     dust = (np.clip(1 - ao, 0, 1) * smoothstep(0.42, 0.72, big) * 0.10 + 0.05 * smoothstep(0.58, 0.85, big) * (zone != 1)) * (zone != 5)
     col = col * (1 - dust[:, None]) + c['dust'] * dust[:, None]; rough = rough + 0.08 * dust
-    oil = (zone == 1) * smoothstep(0.50, 0.80, fbm(P, 1 / 0.014, 3, 77)) * 0.35; col = col * (1 - oil[:, None] * 0.30); rough = rough - 0.09 * oil
     return col, np.clip(rough, 0.3, 1), metal
 
 
@@ -751,7 +819,7 @@ def stage_tex(S=2048):
             hp = []
             for sg in (1, -1):
                 q2 = (q + ax * (eps * sg)).astype(F)
-                C2 = seam_pattern(q2, digits(q2)); C2['n'] = n; C2['own'] = C['own']; C2['seg'] = C['seg']; C2['u'], C2['v'], C2['phi'] = surf_at(q2, C['own'])
+                C2 = seam_pattern(q2, digits(q2)); C2['n'] = n; more_fields(q2, C2); C2['own'] = C['own']; C2['seg'] = C['seg']; C2['u'], C2['v'], C2['phi'] = surf_at(q2, C['own'])
                 hp.append(detail_height(q2, zone, C2))
             g += ax * ((hp[0] - hp[1]) / (2 * eps))[:, None]
         nn = n - np.clip(g, -1.2, 1.2); nn /= np.linalg.norm(nn, axis=1, keepdims=True)

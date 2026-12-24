@@ -36,7 +36,7 @@ MCP = {'index': V(0.0045, 0.0285, -0.0865), 'middle': V(0.0076, 0.0072, -0.0905)
 CARP = {'index': V(0.0020, 0.0165, -0.0100), 'middle': V(0.0034, 0.0048, -0.0080), 'ring': V(0.0022, -0.0080, -0.0080), 'pinky': V(-0.0004, -0.0195, -0.0100)}
 LEN = {'index': (0.0432, 0.0246, 0.0222), 'middle': (0.0480, 0.0288, 0.0232), 'ring': (0.0442, 0.0274, 0.0230), 'pinky': (0.0342, 0.0194, 0.0200)}
 # glove-on radii at: MCP, PIP, DIP, fingertip centre
-RAD = {'index': (0.0121, 0.0107, 0.0095, 0.0080), 'middle': (0.0124, 0.0110, 0.0098, 0.0083), 'ring': (0.0117, 0.0102, 0.0090, 0.0076), 'pinky': (0.0101, 0.0087, 0.0077, 0.0066)}
+RAD = {'index': (0.0122, 0.0105, 0.0090, 0.0072), 'middle': (0.0125, 0.0108, 0.0093, 0.0075), 'ring': (0.0118, 0.0100, 0.0085, 0.0068), 'pinky': (0.0102, 0.0084, 0.0072, 0.0059)}
 REST = {'index': (0.36, 0.44, 0.26), 'middle': (0.38, 0.48, 0.28), 'ring': (0.42, 0.50, 0.30), 'pinky': (0.46, 0.50, 0.30)}
 SPREAD = {'index': 0.17, 'middle': 0.02, 'ring': -0.13, 'pinky': -0.30}   # + = toward the thumb side
 
@@ -68,7 +68,7 @@ def finger_frames():
 # thumb: carpometacarpal, then proximal and distal phalanx. n = nail side.
 T_CMC = V(-0.0050, 0.0225, -0.0150)
 T_LEN = (0.0455, 0.0325, 0.0268)
-T_RAD = (0.0150, 0.0122, 0.0109, 0.0086)     # CMC, MCP, IP, tip centre
+T_RAD = (0.0150, 0.0120, 0.0103, 0.0079)     # CMC, MCP, IP, tip centre
 
 
 def thumb_frames():
@@ -181,10 +181,10 @@ def palm_sdf(P):
         m = MCP[n]; r1 = RAD[n][0]
         c = round_cone(P + DORSAL[None, :] * ((P[:, 0] - m[0]) * 0.02)[:, None], CARP[n], m, 0.0128, r1 * 0.985)
         d = c if d is None else smin(d, c, 0.0125)
-    # heads of the metacarpals: four rounded mounds with valleys between them, what the eye reads as a fist
-    for n in NAMES:
-        m, r = MCP[n], RAD[n][0]
-        d = smin(d, ellipsoid(P, m + V(r * 0.36, 0, 0.0016), (r * 0.80, r * 0.76, r * 1.20)), 0.0062)
+    # heads of the metacarpals under cloth: low hills that run back into the tendons, shallow valleys between them
+    for n, up in (('index', 0.26), ('middle', 0.32), ('ring', 0.27), ('pinky', 0.22)):
+        m, r = MCP[n], RAD[n][0]; b = nrm(CARP[n] - m)
+        d = smin(d, ellipsoid(P, m + V(r * up, 0, 0) + b * 0.0050, (r * 0.78, r * 0.88, r * 1.75)), 0.0090)
     # carpal block / heel of the hand
     d = smin(d, ellipsoid(P, V(-0.0068, -0.0015, -0.0110), (0.0150, 0.0285, 0.0320)), 0.012)
     # thenar eminence (muscle belly at the base of the thumb) and hypothenar (outer edge)
@@ -201,8 +201,8 @@ def palm_sdf(P):
 
 
 CUFF_T = np.array([-0.030, -0.012, 0.002, 0.012, 0.025, 0.040, 0.056, 0.070])
-CUFF_B = np.array([0.0180, 0.0282, 0.0296, 0.0320, 0.0356, 0.0382, 0.0390, 0.0390])       # half breadth
-CUFF_X = np.array([0.0090, 0.0182, 0.0208, 0.0252, 0.0300, 0.0334, 0.0346, 0.0346])       # half thickness
+CUFF_B = np.array([0.0180, 0.0280, 0.0286, 0.0292, 0.0302, 0.0314, 0.0322, 0.0326])       # half breadth
+CUFF_X = np.array([0.0090, 0.0180, 0.0196, 0.0208, 0.0226, 0.0244, 0.0256, 0.0262])       # half thickness
 
 
 def cubic(x, X, Y):
@@ -246,8 +246,8 @@ def folds(P, d, tw):
     # thumb root / web: folds fanning out from the crook between thumb and index
     c = V(-0.0010, 0.0330, -0.0560); q = Q - c; r = np.linalg.norm(q, axis=1)
     a2 = np.arctan2(q[:, 1], q[:, 2])
-    w2 = smoothstep(0.030, 0.010, r) * smoothstep(0.002, 0.007, r)
-    f += w2 * 0.00016 * np.sin(a2 * 7.0 + 26 * q[:, 0] / 0.02)
+    w2 = smoothstep(0.032, 0.018, r) * smoothstep(0.008, 0.017, r)
+    f += w2 * 0.00009 * np.sin(a2 * 7.0 + 26 * q[:, 0] / 0.02)
     # flexion creases on the palm side of every joint, stretch lines on the back of the PIP
     for n in list(NAMES) + ['thumb']:
         fr = FR[n]; R = RADS[n]
@@ -267,9 +267,9 @@ def folds(P, d, tw):
             for off, am, wd in ((-0.0026, 0.45, 0.0009), (0.0004, 1.0, 0.0011)):
                 g += am * np.exp(-((u + bow - off) / wd) ** 2)
             g2 = np.zeros(len(u), F)
-            for off, am in ((-0.0040, 0.6), (-0.0013, 1.0), (0.0013, 1.0), (0.0040, 0.6)):
-                g2 += am * np.exp(-((u - bow * 1.6 - off) / 0.0007) ** 2)
-            tmp = np.zeros(len(Q), F); tmp[nearj] = pal * g * (0.00060 if k else 0.00040) + (dor * g2 * 0.00006 if k == 1 else 0)
+            for off, am, sl in ((-0.0060, 0.45, 0.10), (-0.0030, 0.9, -0.07), (0.0002, 1.0, 0.05), (0.0032, 0.8, 0.09), (0.0062, 0.4, -0.10)):
+                g2 += am * (np.exp(-((u - bow * 1.6 - off - sl * v) / 0.00075) ** 2) - 0.35 * np.exp(-((u - bow * 1.6 - off - sl * v - 0.0015) / 0.0008) ** 2))
+            tmp = np.zeros(len(Q), F); tmp[nearj] = pal * g * (0.00060 if k else 0.00040) + dor * g2 * (0.00034 if k == 1 else 0.00020 if k == 2 else 0)
             f += tmp
     out[near] = f * smoothstep(0.006, 0.002, np.abs(d[near]))
     return out
@@ -306,27 +306,36 @@ def bare_sdf(P):
     return d + folds(P, d, tw), dig, tw
 
 
-# ------------------------------------------------------------------ what is sewn on: padding over the knuckles, the wide cuff band
+# ------------------------------------------------------------------ what is sewn on: one padded panel over the row of knuckles, a pad on
+# the back of every finger, the closure of the wrist (band, overlapping end, pull tab)
 def box2(u, v, hu, hv, r):
     """Rounded rectangle in two surface coordinates."""
     qx = np.abs(u) - (hu - r); qy = np.abs(v) - (hv - r)
     return np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2) + np.minimum(np.maximum(qx, qy), 0) - r
 
 
-def cushions():
-    """Foam under the cloth over every knuckle: a low oval with soft shoulders, no two alike.
-    Each: (origin, along, side, dorsal, half length, half width, height, digit)."""
-    out = []
-    for n, hl, hw, h, turn, sh in (('index', 0.0122, 0.0080, 0.0011, 0.16, 0.0034), ('middle', 0.0136, 0.0086, 0.0014, 0.03, 0.0042), ('ring', 0.0122, 0.0079, 0.0012, -0.08, 0.0036), ('pinky', 0.0100, 0.0068, 0.0010, -0.20, 0.0028)):
-        m = MCP[n]
-        back = nrm(CARP[n] - m); back = nrm(back - DORSAL * float(np.dot(back, DORSAL)))
-        # half way between the hand and the finger, so it sits square on the bent knuckle
-        ax = nrm(back - FR[n][0][1]); nn = nrm(DORSAL + FR[n][0][2]); ax = rot_axis(nrm(ax - nn * float(np.dot(ax, nn))), nn, turn); s2 = nrm(np.cross(ax, nn))
-        out.append((m + ax * sh, ax, s2, nn, hl, hw, h, n))
-    return out
+_KY = np.array([MCP[n][1] for n in ('pinky', 'ring', 'middle', 'index')], F); _KZ = np.array([MCP[n][2] for n in ('pinky', 'ring', 'middle', 'index')], F)
+PANEL_H, PAD_H = 0.0011, 0.0008
 
 
-BLOCKS = cushions()
+def knuckle_s(P):
+    """How far beyond the row of knuckles (+ = toward the finger ends), along the hand."""
+    y = P[:, 1]; z = np.interp(y, _KY, _KZ) + 0.24 * np.maximum(y - _KY[-1], 0) + 0.52 * np.maximum(_KY[0] - y, 0)
+    return (z - P[:, 2]).astype(F)
+
+
+def panel_edge(P):
+    """Knuckle panel: signed distance to its outline (< 0 on it). Its front edge reaches a little way on to every finger."""
+    y = P[:, 1]; s = knuckle_s(P); near = np.min(np.abs(y[:, None] - _KY[None]), axis=1)
+    front = 0.0088 - 0.0060 * smoothstep(0.0040, 0.0100, near); back = 0.0150 - 0.0030 * np.cos((y + 0.003) / 0.034 * math.pi)
+    e = np.maximum(s - front, -s - back); e = smax(e, np.abs(y + 0.0030) - 0.0385, 0.006)
+    return np.maximum(e, 0.006 - P[:, 0]).astype(F)
+
+
+# the pad on the back of the first phalanx of every finger (and of the thumb): from, to (m from the joint), half width
+PADS = {'index': (0.0150, 0.0350, 0.0060), 'middle': (0.0155, 0.0392, 0.0063), 'ring': (0.0150, 0.0358, 0.0058), 'pinky': (0.0135, 0.0268, 0.0049)}
+BLOCKS = [(FR[n][0][0] + FR[n][0][1] * ((a + b) / 2), FR[n][0][1], FR[n][0][3], FR[n][0][2], (b - a) / 2, w, n) for n, (a, b, w) in PADS.items()]
+_o, _d, _n, _s, _L = FR['thumb'][1]; BLOCKS.append((_o + _d * (_L * 0.46), _d, _s, _n, 0.0082, 0.0060, 'thumb'))
 
 
 def strap_coords(P):
@@ -338,14 +347,28 @@ def strap_coords(P):
     return t, ang, x, y
 
 
-STRAP_T = 0.0302        # middle of the cuff band along the forearm
-STRAP_W = 0.0198        # half width
-BAND_H = 0.0019         # thickness
+STRAP_T = 0.0268        # middle of the closure band along the forearm
+STRAP_W = 0.0148        # half width
+BAND_H = 0.0017         # thickness
+END_A, END_W = 0.10, 0.0330      # the overlapping end of the strap: middle (angle), half length round the arm
+STRAP_R = 0.028
 
 
 def band_edge(t, ang):
     """Distance to the band's edge along the forearm (< 0 on the band). Cut and sewn by hand: the edge is not a perfect circle."""
-    return np.abs(t + 0.0013 * np.sin(ang + 0.8) + 0.0006 * np.sin(2 * ang + 2.0) - STRAP_T) - STRAP_W
+    return np.abs(t + 0.0008 * np.sin(ang + 0.8) + 0.0004 * np.sin(2 * ang + 2.0) - STRAP_T) - STRAP_W
+
+
+def end_edge(t, ang):
+    """The strap's free end, folded back over the band (< 0 on it); it lies a little askew."""
+    a = np.arctan2(np.sin(ang - END_A), np.cos(ang - END_A)) * STRAP_R
+    return box2(t - STRAP_T + 0.045 * a, a, STRAP_W - 0.0020, END_W, 0.0055), a
+
+
+def tab_edge(t, ang):
+    """The pull tab at the tip of the strap."""
+    a = np.arctan2(np.sin(ang - END_A), np.cos(ang - END_A)) * STRAP_R - END_W + 0.0010
+    return box2(t - STRAP_T + 0.045 * (a + END_W), a, 0.0078, 0.0092, 0.0030), a
 
 
 def full_sdf(P, parts=False):
@@ -353,24 +376,31 @@ def full_sdf(P, parts=False):
     base, dig, tw = bare_sdf(P)
     names = list(NAMES) + ['thumb']
     D = np.stack([dig[n] for n in names]); own = np.argmin(D, axis=0)
-    pad = np.full(len(P), 1.0, F)
-    for (o, ax, s, n, hl, hw, h, name) in BLOCKS:
+    # knuckle panel: padded cloth, quilted between the knuckles, its edge turned under
+    pe = panel_edge(P); near = np.min(np.abs(P[:, 1][:, None] - _KY[None]), axis=1)
+    puff = PANEL_H * (1 + 0.45 * smoothstep(0.0, 0.0050, -pe) * smoothstep(0.0095, 0.0030, near))
+    panel = np.where((P[:, 0] > 0.004) & (pe < 0.01), smax(base - puff, pe, 0.0010), 1.0)
+    pad = np.full(len(P), 1.0, F); pdE = np.full(len(P), 1.0, F)
+    for (o, ax, s, n, hl, hw, name) in BLOCKS:
         q = P - o
         u = q @ ax; v = q @ s; w = q @ n
-        near = (np.abs(u) < 0.024) & (np.abs(v) < 0.018) & (w > -0.005)
-        if not near.any():
+        nr = (np.abs(u) < 0.024) & (np.abs(v) < 0.018) & (w > 0.0)
+        if not nr.any():
             continue
-        e = (np.sqrt((u / hl) ** 2 + (v / hw) ** 2) - 1) * min(hl, hw)
-        g = smax(base - h, e, 0.0040)
-        ok = (own == names.index(name)) | (base < dig[name] - 0.0004)
-        pad = np.minimum(pad, np.where(near & ok, g, 1.0))
-    d = smin(base, pad, 0.0010)
-    # the cuff band: thick cloth, slightly waisted, both edges rolled into a lip
+        e = box2(u, v, hl, hw * (1 - 0.10 * u / hl), 0.0040)
+        ok = nr & ((own == names.index(name)) | (base < dig[name] - 0.0004))
+        pad = np.minimum(pad, np.where(ok, smax(base - PAD_H * (1 + 0.5 * smoothstep(0, 0.004, -e)), e, 0.0009), 1.0)); pdE = np.where(ok, np.minimum(pdE, e), pdE)
+    d = np.minimum(np.minimum(base, panel), pad)
+    # the closure: a band round the wrist, its end folded over it, a tab to pull
     t, ang, x, y = strap_coords(P)
     e = band_edge(t, ang); dw = np.minimum(wrist_sdf(P)[0], base + 0.0004)
-    thick = BAND_H + 0.0008 * np.clip(1 + e / STRAP_W, 0, 1) ** 2 + 0.0009 * np.exp(-((e + 0.0016) / 0.0012) ** 2)
-    band = smax(dw - thick, e, 0.0018)
-    d = np.minimum(d, band)
+    lip = 0.0005 * np.exp(-((e + 0.0014) / 0.0011) ** 2)
+    band = smax(dw - BAND_H - lip, e, 0.0012)
+    ee, ea = end_edge(t, ang); lift = 0.0005 * smoothstep(0.012, 0.030, ea)
+    end = smax(dw - BAND_H - 0.0017 - lift - 0.4 * lip, ee, 0.0010)
+    te, ta = tab_edge(t, ang); rib = 0.0005 * (0.5 + 0.5 * np.cos(2 * math.pi * ta / 0.0034)) * smoothstep(-0.0008, -0.0022, te)
+    tab = smax(dw - BAND_H - 0.0030 - lift - rib, te, 0.0009)
+    d = np.minimum(np.minimum(d, band), np.minimum(end, tab))
     if parts:
-        return d, dict(base=base, pad=pad, band=band, dig=D, own=own, t=t, ang=ang, edge=e)
+        return d, dict(base=base, panel=panel, pad=pad, band=band, end=end, tab=tab, dig=D, own=own, t=t, ang=ang, edge=e, ee=ee, te=te, ta=ta, ea=ea, pe=pe, pde=pdE)
     return d
