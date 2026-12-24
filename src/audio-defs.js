@@ -184,9 +184,9 @@ export const SAMPLES = {
   sp_o2fill: { set: 'sp_o2fill', lv: -6, reverb: 0, vary: 0, prio: 4, ui: true },
   sp_radio: { set: 'sp_radio', lv: -9, reverb: 0, vary: 0.02, prio: 4, ui: true },
   // ---- ダム (dam.js registers these; recordings where there are some)
-  dm_crow: { set: 'spot_crow', lv: -7, vary: 0.05 },
-  dm_drip: { set: 'spot_drip', lv: -11, vary: 0.06 },
-  dm_gust: { set: 'spot_gust', lv: -9, vary: 0.05 },
+  dm_crow: { set: 'spot_crow', lv: -12, vary: 0.05 },
+  dm_drip: { set: 'spot_drip', lv: -16, vary: 0.06 },
+  dm_gust: { set: 'spot_gust', lv: -13, vary: 0.05 },
   hb_bell: { set: 'buoy', lv: -9, ref: 14, reverb: 0.16, vary: 0.02 },
 };
 
@@ -275,16 +275,13 @@ export const AMBIENCE = {
   space_out: { out: ['amb_space_out', -12] },
   // 灰沢ダム: the valley; the galleries inside the dam (the map itself plays the spillway, the river, birds, transformers and the near drops: dm_…)
   dam: {
-    out: ['amb_valley', -11], in: ['amb_shell', -13.5], under: ['amb_gallery', -19.5],
-    spots: [
-      { set: 'spot_drop', gap: [7, 28], r: [7, 26], y: [0, 1], lv: -20, ref: 6, where: 'under', wet: 1.3 },
+    out: ['amb_valley', -13], in: ['amb_shell', -13.5], under: ['amb_gallery', -19.5],
+    spots: [      // water only: a blow on metal every half minute sounded like a building site
+      { set: 'spot_drop', gap: [7, 28], r: [7, 26], y: [0, 1], lv: -23, ref: 6, where: 'under', wet: 1.3 },
       { set: 'spot_pour', gap: [30, 80], r: [20, 36], y: [0, 1], lv: -26, ref: 12, where: 'under', wet: 1.1 },
-      { set: 'spot_deep', gap: [25, 70], r: [20, 50], y: [-1, 2], lv: -16, ref: 18, where: 'under', wet: 0.4 },
-      { set: 'spot_door', gap: [55, 140], r: [22, 45], y: [-1, 12], lv: -16, ref: 14, where: 'under', wet: 0.6 },
-      { set: 'spot_pipe', gap: [30, 90], r: [8, 26], y: [0, 2], lv: -20, ref: 7, where: 'under', wet: 0.8 },
-      { set: 'spot_metal', gap: [22, 70], r: [14, 60], y: [2, 10], lv: -15, ref: 10, where: 'any' },
+      { set: 'spot_deep', gap: [25, 70], r: [20, 50], y: [-1, 2], lv: -20, ref: 18, where: 'under', wet: 0.4 },
     ],
-    war: 1,
+    war: 0,
   },
   harbor: {
     out: ['amb_harbor', -10], in: ['amb_hull', -12], fans: 1,

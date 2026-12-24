@@ -111,19 +111,19 @@ for (const [table, list] of Object.entries(DM_KEY_DROPS)) {
 
 // ------------------------------------------------------------ ambience
 registerSfx('dm_roar', {    // spillway water falling into the basin (overlapping 3 s layers = a steady roar)
-  prio: 1, reverb: 0.3, gain: 0.8, vary: 0.04, ref: 34,
+  prio: 1, reverb: 0.3, gain: 0.42, vary: 0.04, ref: 34,
   fn(v, t, p) { v.nb(t, { type: 'lowpass', f: 420 * p, q: 0.4, a: 1.0, d: 2.4, g: 0.5 }); v.nb(t + 0.3, { f: 1500 * p, q: 0.5, a: 1.0, d: 2.2, g: 0.12 }); v.nb(t, { type: 'lowpass', f: 110, q: 0.7, a: 0.8, d: 2.6, g: 0.4 }); },
 });
 registerSfx('dm_river', {   // the river over stones
-  prio: 1, reverb: 0.2, gain: 0.5, vary: 0.1, ref: 12,
+  prio: 1, reverb: 0.2, gain: 0.3, vary: 0.1, ref: 12,
   fn(v, t, p) { v.nb(t, { f: 1100 * p, q: 0.6, a: 0.9, d: 2.0, g: 0.2 }); v.nb(t + 0.4, { f: 2600 * p, q: 0.8, a: 0.7, d: 1.6, g: 0.07 }); },
 });
 registerSfx('dm_hum', {     // transformers / generator hall: 50 Hz and its harmonics
-  prio: 1, reverb: 0.25, gain: 0.5, vary: 0.01, ref: 9,
+  prio: 1, reverb: 0.25, gain: 0.22, vary: 0.01, ref: 9,
   fn(v, t) { for (const [f, g] of [[100, 0.3], [200, 0.14], [300, 0.07], [50, 0.2]]) v.tone(t, { type: 'sine', f, a: 0.6, d: 2.6, g }); },
 });
 registerSfx('dm_bird', {    // a small bird in the cedars (two or three notes)
-  prio: 1, reverb: 0.35, gain: 0.34, vary: 0.2, ref: 20,
+  prio: 1, reverb: 0.35, gain: 0.2, vary: 0.2, ref: 20,
   fn(v, t, p) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) v.tone(t + i * 0.17, { type: 'sine', f: (3300 + (i % 2) * 700) * p, f2: (2700 + (i % 2) * 500) * p, a: 0.01, d: 0.12, g: 0.14 }); },
 });
 registerSfx('dm_crow', {    // a crow somewhere up the valley
@@ -139,16 +139,16 @@ registerSfx('dm_drip', {    // seepage dripping in the gallery
   fn(v, t, p) { v.tone(t, { type: 'sine', f: 1800 * p, f2: 900 * p, a: 0.002, d: 0.09, g: 0.2 }); v.tone(t + 0.05, { type: 'sine', f: 2500 * p, f2: 1300 * p, a: 0.002, d: 0.06, g: 0.08 }); },
 });
 registerSfx('dm_siren', {   // discharge warning siren (motor siren: slow rise and fall)
-  prio: 3, reverb: 0.45, gain: 0.9, vary: 0, ref: 70,
+  prio: 3, reverb: 0.45, gain: 0.45, vary: 0, ref: 60,
   fn(v, t) { for (const [m, g] of [[1, 0.3], [1.5, 0.12], [2, 0.08]]) { v.tone(t, { type: 'sawtooth', f: 250 * m, f2: 560 * m, a: 1.2, d: 2.2, g }); v.tone(t + 3.2, { type: 'sawtooth', f: 560 * m, f2: 260 * m, a: 0.3, d: 2.8, g: g * 0.9 }); } },
 });
 registerSfx('dm_lift', {    // lift motor + rattling car
-  prio: 2, reverb: 0.4, gain: 0.6, vary: 0.02, ref: 7,
-  fn(v, t) { v.tone(t, { type: 'sawtooth', f: 58, a: 0.2, d: 1.2, g: 0.2 }); v.nb(t, { f: 320, q: 2, a: 0.2, d: 1.2, g: 0.16 }); v.nb(t + 0.5, { f: 2200, q: 6, a: 0.01, d: 0.08, g: 0.1 }); },
+  prio: 2, reverb: 0.3, gain: 0.32, vary: 0.02, ref: 7,
+  fn(v, t) { v.tone(t, { type: 'sawtooth', f: 58, a: 0.2, d: 1.2, g: 0.2 }); v.nb(t, { f: 320, q: 2, a: 0.2, d: 1.2, g: 0.16 }); },
 });
 registerSfx('dm_clunk', {   // lift doors / breaker thrown
-  prio: 2, reverb: 0.4, gain: 0.8, vary: 0.05, ref: 7,
-  fn(v, t) { v.nb(t, { type: 'lowpass', f: 500, a: 0.004, d: 0.18, g: 0.5 }); v.tone(t, { type: 'square', f: 90, f2: 50, a: 0.004, d: 0.2, g: 0.3 }); v.tone(t + 0.2, { type: 'sine', f: 880, a: 0.005, d: 0.5, g: 0.1 }); },
+  prio: 2, reverb: 0.25, gain: 0.4, vary: 0.05, ref: 7,
+  fn(v, t) { v.nb(t, { type: 'lowpass', f: 500, a: 0.004, d: 0.18, g: 0.5 }); v.tone(t, { type: 'sine', f: 90, f2: 55, a: 0.008, d: 0.16, g: 0.3 }); },
 });
 
 const SWITCH_TIME = 5;      // station power / gate panel (seconds, must stay close)
@@ -617,9 +617,9 @@ export class DamRuntime {
     if ((A.roar -= dt) <= 0) { A.roar = 1.9; const v = vol(0, 6, 150) * lerp(0.45, 1, fk) * lerp(1, 0.4, this.lowK); if (v > 0.02) g.audio.sfx('dm_roar', { pos: _v.set(clamp(pos.x, -12, 12), 2, 8), volume: v }); }
     if ((A.hum -= dt) <= 0) { A.hum = 2.3; const c = this.w.dmHum || []; for (const h of c) if (Math.hypot(pos.x - h.x, pos.z - h.z) < 34) g.audio.sfx('dm_hum', { pos: _v.set(h.x, h.y, h.z), volume: h.v ?? 1 }); }
     if ((A.river -= dt) <= 0) { A.river = 1.7; if (pos.z < -14 && pos.y < 8) { const rx = riverX(pos.z); if (Math.abs(pos.x - rx) < 30) g.audio.sfx('dm_river', { pos: _v.set(rx, -0.5, pos.z + rand(-4, 4)) }); } }
-    if ((A.drip -= dt) <= 0) { A.drip = rand(0.6, 3.2); if (this.lowK > 0.5) g.audio.sfx('dm_drip', { pos: _v.set(pos.x + rand(-7, 7), pos.y + 1.5, pos.z + rand(-1, 1)) }); }
+    if ((A.drip -= dt) <= 0) { A.drip = rand(2.5, 8); if (this.lowK > 0.5) g.audio.sfx('dm_drip', { pos: _v.set(pos.x + rand(-7, 7), pos.y + 1.5, pos.z + rand(-1, 1)) }); }
     if ((A.misc -= dt) <= 0) {
-      A.misc = rand(4, 10);
+      A.misc = rand(7, 18);
       if (this.lowK < 0.3) {
         const night = g.weather?.isNight, r = Math.random();
         const name = r < 0.5 ? 'dm_gust' : r < 0.85 ? (night ? 'dm_gust' : 'dm_bird') : (night ? null : 'dm_crow');
