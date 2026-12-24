@@ -31,7 +31,8 @@ export const WATER_Y = -1.65;
 let PROFILE = null;
 export let TERRAIN_PROFILE = 'outskirts';
 /** Switch the height function used by terrainH / physics / bullets. fn(x, z) → height, or null for the default map. */
-export function setTerrainProfile(id = 'outskirts', fn = null) { TERRAIN_PROFILE = id; PROFILE = fn; }
+let PROFILE_MAX = null;   // profile.maxH: highest ground of a map with real relief (灰沢ダム) — rayTerrain's early-out ceiling
+export function setTerrainProfile(id = 'outskirts', fn = null) { TERRAIN_PROFILE = id; PROFILE = fn; PROFILE_MAX = fn?.maxH ?? null; }
 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -119,14 +120,15 @@ export function inWater(x, y, z) {
 /** Ray vs terrain (including the flat base). Returns t or null. */
 export function rayTerrain(ox, oy, oz, dx, dy, dz, maxT) {
   if (oy < terrainH(ox, oz) - 0.05) return null;          // started underground (e.g. inside a pit edge) → ignore
-  if (dy >= 0 && oy > TERRAIN_MAX) return null;
+  const TMAX = PROFILE_MAX ?? TERRAIN_MAX;
+  if (dy >= 0 && oy > TMAX) return null;
   // quick flat-ground answer when far from all features
   const step = 0.8;
   let prevT = 0;
   for (let t = step; t <= maxT + step; t += step) {
     const tt = Math.min(t, maxT);
     const y = oy + dy * tt;
-    if (dy >= 0 && y > TERRAIN_MAX) return null;
+    if (dy >= 0 && y > TMAX) return null;
     const x = ox + dx * tt, z = oz + dz * tt;
     if (y < terrainH(x, z)) {
       let a = prevT, b = tt;

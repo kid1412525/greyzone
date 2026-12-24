@@ -10,8 +10,9 @@
 //    summary shown before buying is exactly what the real run will do.
 // Pure logic — no DOM. Stored in profile.loadouts (inventory.js Profile).
 // ============================================================
+import { takeTop, isMixed } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
-import { Profile, newItem, SLOTS, slotAccepts, ownsMelee } from './inventory.js';
+import { Profile, newItem, newStacks, SLOTS, slotAccepts, ownsMelee } from './inventory.js';
 import { MOD_SLOTS, modFits, attachMod, wstats } from './mods.js';
 import { nestAllowed } from './container-rules.js';
 import { boxGridsIn } from './stash-box.js';
@@ -222,17 +223,17 @@ function run(p, lo, dry = false) {
     if (want.skin && (p.skins || []).includes(want.skin)) w.skin = want.skin;
     else if (!want.skin) delete w.skin;
     const cap = wstats(w).mag || 0;
-    if ((w.loaded || 0) > cap) { limbo.push(newItem(w.ammoType, { count: w.loaded - cap })); w.loaded = cap; }
+    if ((w.loaded || 0) > cap) for (const r of takeTop(w, w.loaded - cap)) limbo.push(...newStacks(r.id, r.n));
   }
   for (const s of ['primary', 'secondary']) {
     const w = p.equip[s], want = lo.equip?.[s];
     if (!w || !want || w.id !== want.id || def(w).type !== 'weapon') continue;
     const ammo = want.ammoType && ITEMS[want.ammoType] ? want.ammoType : w.ammoType;
     const cap = wstats(w).mag || 0, target = Math.min(cap, want.loaded ?? cap);
-    if ((w.loaded || 0) > 0 && w.ammoType !== ammo) { limbo.push(newItem(w.ammoType, { count: w.loaded })); w.loaded = 0; }
+    if ((w.loaded || 0) > 0 && (w.ammoType !== ammo || isMixed(w))) for (const r of takeTop(w, w.loaded)) limbo.push(...newStacks(r.id, r.n));
     if (!ammo) continue;
-    w.ammoType = ammo;
-    if ((w.loaded || 0) > target) { limbo.push(newItem(ammo, { count: w.loaded - target })); w.loaded = target; }
+    w.ammoType = ammo; delete w.under;
+    if ((w.loaded || 0) > target) { limbo.push(...newStacks(ammo, w.loaded - target)); w.loaded = target; }
     let need = target - (w.loaded || 0);
     for (const pc of takeN(ammo, need)) { w.loaded = (w.loaded || 0) + pc.count; need -= pc.count; }
     if (need > 0) w.loaded += buy(ammo, need, 'load');

@@ -129,7 +129,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .m-close { margin-left: auto; font-size: 12px; color: #d9a441; }
 .m-body { position: relative; line-height: 0; }
 .m-dyn { position: absolute; left: 0; top: 0; }
-.m-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: #c9c4b6; align-items: center; }
+.m-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; width: 0; min-width: 100%; box-sizing: border-box; margin-top: 8px; font-size: 12px; color: #c9c4b6; align-items: center; }
 .m-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
 .lg-you { background: #f0bf5c; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
 .lg-ex { border: 2px solid #8fbf5f; border-radius: 50%; width: 8px !important; height: 8px !important; }
@@ -216,7 +216,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-boss-line b { color: #e0695a; font-weight: normal; margin-right: 6px; font-size: 13px; letter-spacing: .06em; }
 
 /* ---------------- integration QA: key-hint line grew (inspect / throw / NVG) — keep it between health and weapon panels ---------------- */
-.h-hint { max-width: calc(100vw - 560px); white-space: normal; text-align: center; line-height: 1.6; }
+.h-hint { max-width: calc(100vw - 560px); white-space: normal; word-break: keep-all; text-align: center; line-height: 1.6; }
 /* the time/weather row under RAID TIME made the timer taller: push the extract list below it */
 
 /* ---------------- variable-magnification scopes (src/optics.js): readout + wider eyebox at low power ---------------- */
@@ -228,6 +228,10 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-vzoom em { font-style: normal; margin-left: 6px; font-size: 9px; letter-spacing: .3em; color: #8f9285; }
 .h-vzoom-bar { height: 2px; margin-top: 3px; background: rgba(255,255,255,.14); }
 .h-vzoom-bar i { display: block; height: 100%; background: #d9a441; transition: width .18s; }
+.h-vzoom-rng { display: none; margin-top: 4px; white-space: nowrap; }
+.h-vzoom.rng .h-vzoom-rng { display: block; }
+.h-vzoom-rng b { font-size: 15px; color: #ffcf7a; }
+.h-vzoom-rng em { letter-spacing: .06em; color: #c79b52; }
 .h-vzoom.hot { opacity: 1; border-left-color: #f0bf5c; background: rgba(40,30,10,.55); }
 .h-vzoom.hot b { color: #f0bf5c; text-shadow: 0 0 10px rgba(240,191,92,.55); }
 
@@ -414,7 +418,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-timer-flash .h-timer-v { animation: h-timer-flash 0.5s steps(1) 6; }
 @keyframes h-timer-flash { 0% { color: #ff5a4a; } 50% { color: inherit; } }
 /* キル時の命中部位・距離 (hud.killInfo) */
-.h-killinfo { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; pointer-events: none; z-index: 20;
+.h-killinfo { position: absolute; left: 50%; top: calc(50% + 136px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; pointer-events: none; z-index: 20;
   padding: 3px 12px; background: rgba(0, 0, 0, .45); border-left: 2px solid #d65a4a; animation: h-ki 2s ease-out forwards; white-space: nowrap; }
 .h-killinfo em { font-style: normal; font-size: 10px; letter-spacing: .25em; color: #e07a6a; }
 .h-killinfo b { font-size: 16px; color: #f0e6d6; letter-spacing: .06em; }

@@ -154,6 +154,7 @@ export class Bot {
     const wid = wpick(this.K.weapons);
     const wd = ITEMS[wid];
     this.weapon = newItem(wid, { loaded: wd.mag });
+    if (wd.optic && (this.K.glass || Math.random() < 0.5)) this.weapon.mods = { sight: newItem(wd.optic) };      // rifles come with iron sights; those who live by them carry a scope
     if (this.K.ammo && ITEMS[this.K.ammo].caliber === wd.caliber) this.weapon.ammoType = this.K.ammo;
     else if (Math.random() < (this.faction === 'pmc' ? 0.4 : 0.1)) {
       const alt = altAmmo(wd.caliber, this.weapon.ammoType, this.faction === 'pmc');
@@ -434,8 +435,8 @@ export class Bot {
     this.focus = Math.max(0, this.focus - 0.05);
     this.recoilK = 1;
     // muzzle fx
-    const mp = muzzle.clone().addScaledVector(dir, 0.6);
-    g.effects.muzzleWorld(mp, dir);
+    const G = this.m.gun, mp = G?.userData.muzzle ? G.localToWorld(new THREE.Vector3(0, 0.02, G.userData.muzzle)) : muzzle.clone().addScaledVector(dir, 0.6);   // the flash sits on the barrel that is drawn
+    g.effects.muzzleWorld(mp, dir, wd);
     g.audio.gunshot(wd.sound || wd.cls, { pos: mp });
     g.onNoise(this.pos, 80, this);
   }
@@ -630,7 +631,7 @@ export class Bot {
     }
     this.vel.x = damp(this.vel.x, tvx, 8, dt);
     this.vel.z = damp(this.vel.z, tvz, 8, dt);
-    this.vel.y -= 13 * dt;
+    this.vel.y -= (g.world.gravityAt?.(this.pos) ?? 13) * dt;   // maps with low gravity (宇宙基地)
     const res = g.phys.moveCharacter(this.pos, this.vel, dt, this.radius, 1.75 - this.crouch * 0.5);
     if (res.grounded) this.vel.y = 0;
     this.crouch = damp(this.crouch, this.wantCrouch && (this.state === 'combat' || this.state === 'cover' || this.state === 'raid') ? 1 : 0, 6, dt);
@@ -678,7 +679,7 @@ export class Bot {
   }
 
   updateDead(dt) {
-    if (this.deathT > 1.2) return;
+    if (this.deathT > 1.2) { if (!this.pooled) { this.pooled = true; const c = this.m.torso.getWorldPosition(new THREE.Vector3()); this.mgr.game.effects.bloodPool?.(c.x, this.pos.y, c.z); } return; }
     this.deathT += dt;
     const k = clamp(this.deathT / 0.7, 0, 1);
     const e = 1 - (1 - k) * (1 - k);
@@ -690,7 +691,7 @@ export class Bot {
     m.arms.rotation.x = damp(m.arms.rotation.x, 1.2, 4, dt);
     m.root.position.y = this.pos.y + 0.12 * e;
     // settle on ground
-    this.vel.y -= 13 * dt;
+    this.vel.y -= (this.mgr.game.world.gravityAt?.(this.pos) ?? 13) * dt;
     this.mgr.game.phys.moveCharacter(this.pos, this.vel, dt, 0.2, 0.5);
   }
 
@@ -713,7 +714,7 @@ export class Bots {
 
   debugRaiders() { return debugRaiders(this); }
 
-  clear() { for (const b of this.bots) b.dispose(); this.bots = []; }
+  clear() { for (const b of this.bots) b.dispose(); this.bots = []; this.waveT = 0; }
 
   targets() { return [this.game.player, ...this.bots]; }
   get alive() { return this.bots.filter((b) => b.alive); }

@@ -157,6 +157,7 @@ export function updateFX(p, dt) {
         p.toast(a || b ? `「${e.src}」の反動 — 倦怠感と手の震え` : `「${e.src}」の反動を耐性で防いだ`, a || b ? 'warn' : 'good');
       } else p.toast('持久強化の効果が切れた');
     } else if (k === 'immune') p.toast('状態異常耐性が切れた');
+    else if (k === 'unburden') p.toast('装備負荷なしの効果が切れた');
   }
   // immunity keeps debuffs off
   const im = active(p, 'immune');
@@ -192,7 +193,7 @@ export function statusList(p) {
   for (const k of ['tremor', 'fatigue']) { const e = active(p, k); if (e) push(k, { ...FX_INFO[k], jp: k === 'tremor' && e.src === '脳震盪' ? '脳震盪' : FX_INFO[k].jp }, e.t, e.dur); }
   if (p.stamina < 8) push('winded', STATE_INFO.winded);
   if (H.painkiller > 0) push('pk', STATE_INFO.pk, H.painkiller, F.pkDur || H.painkiller);
-  for (const k of ['stim', 'immune']) { const e = active(p, k); if (e) push(k, { ...FX_INFO[k], jp: k === 'immune' ? (e.all ? '全耐性' : '感覚耐性') : FX_INFO[k].jp }, e.t, e.dur); }
+  for (const k of ['stim', 'immune', 'unburden']) { const e = active(p, k); if (e) push(k, { ...FX_INFO[k], jp: k === 'immune' ? (e.all ? '全耐性' : '感覚耐性') : FX_INFO[k].jp }, e.t, e.dur); }
   return out;
 }
 

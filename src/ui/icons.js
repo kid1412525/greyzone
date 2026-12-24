@@ -851,6 +851,31 @@ const LOOT = {
     <rect x="13" y="17" width="16" height="4.4" rx="1.4" fill="#2c3036" transform="rotate(-14 21 19)"/>
     <circle cx="13.4" cy="21" r="2.2" fill="#6ad0f0" opacity=".85"/>
     <rect x="22" y="25" width="6" height="5" rx="1" fill="#4a5a6a"/>`),
+  // ---- 宇宙基地「灰ノ海」 (src/maps/space-game.js)
+  l_moonrock: () => svg(50, 50, `
+    <path d="M9 31 L13 18 L24 10 L37 13 L43 26 L38 38 L24 42 L13 39 Z" fill="#77746d"/>
+    <path d="M13 18 L24 10 L37 13 L29 21 L18 23 Z" fill="#a3a097"/><path d="M29 21 L37 13 L43 26 L38 38 L31 31 Z" fill="#5f5c56"/><path d="M18 23 L29 21 L31 31 L24 42 L13 39 L9 31 Z" fill="#838078"/>
+    <g fill="#4a4843"><ellipse cx="18" cy="31" rx="2.4" ry="1.8"/><ellipse cx="25" cy="27" rx="1.6" ry="1.2"/><ellipse cx="24" cy="35" rx="2" ry="1.5"/><circle cx="36" cy="25" r="1.4"/><circle cx="25" cy="15.5" r="1.3"/><circle cx="31" cy="15" r="1"/></g>
+    <g fill="#d8d6cf"><circle cx="15" cy="27" r=".7"/><circle cx="21" cy="38" r=".7"/><circle cx="27.5" cy="31" r=".6"/><circle cx="20" cy="19" r=".7"/></g>`),
+  l_moonice: () => svg(50, 100, `
+    <rect x="13" y="12" width="24" height="76" rx="6" fill="#d5d9db"/><rect x="13" y="12" width="24" height="13" rx="5" fill="#3b434a"/><rect x="13" y="76" width="24" height="12" rx="5" fill="#3b434a"/>
+    <rect x="17" y="30" width="16" height="41" rx="4" fill="#1a2a34"/><path d="M19 69 V38 l3 -5 4 3 3 -3 2 5 V69 Z" fill="#9fd6ee"/><path d="M22 66 V42 l2 -4 v28 Z" fill="#e4f6ff" opacity=".85"/><path d="M28 66 V46 l1.6 -4 v24 Z" fill="#cdeefc" opacity=".7"/>
+    <g fill="#6d6a62"><circle cx="21" cy="60" r=".9"/><circle cx="27" cy="54" r=".8"/><circle cx="25" cy="64" r=".7"/><circle cx="29" cy="60" r=".7"/></g>
+    <rect x="16" y="16" width="18" height="4" rx="1" fill="#6fb8d8"/><path d="M8 20 q-3 30 0 60" fill="none" stroke="#c8601c" stroke-width="2"/>`),
+  l_he3: () => svg(50, 100, `
+    <rect x="21" y="4" width="8" height="8" rx="1.5" fill="#c9a14a"/><rect x="17" y="10" width="16" height="6" rx="2" fill="#7d8389"/>
+    <rect x="11" y="16" width="28" height="74" rx="9" fill="#d9a21c"/><rect x="11" y="16" width="9" height="74" rx="5" fill="#f0c860" opacity=".6"/><rect x="33" y="18" width="6" height="70" rx="3" fill="#8a6414" opacity=".5"/>
+    <rect x="13" y="36" width="24" height="30" rx="2" fill="#17181a"/><text x="25" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#ffd66a" font-family="sans-serif">He</text><text x="25" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#ffd66a" font-family="sans-serif">3</text>
+    <path d="M12 74 h26" stroke="#17181a" stroke-width="3" stroke-dasharray="4 3"/>`),
+  l_spacefood: () => svg(50, 50, `
+    <path d="M8 11 h34 l-1.6 28 h-30.8 Z" fill="#c4c9cc"/><path d="M8 11 h34 l-.3 5 h-33.4 Z" fill="#9aa1a6"/><path d="M12 18 l4 20 M22 17 l-1 21 M34 18 l-3 20" stroke="#e8ecee" stroke-width="1.3" opacity=".8"/>
+    <rect x="14" y="20" width="22" height="14" rx="1.5" fill="#f1efe6"/><rect x="14" y="20" width="22" height="4" fill="#27507e"/><text x="25" y="31.6" text-anchor="middle" font-size="7" font-weight="700" fill="#2a2c2e" font-family="sans-serif">宇宙食</text><rect x="22" y="6" width="6" height="6" rx="1" fill="#d8dcde" stroke="#6d7479" stroke-width="1"/>`),
+  l_visor: () => svg(100, 50, `
+    <path d="M12 26 Q14 8 50 7 Q86 8 88 26 Q86 43 50 44 Q14 43 12 26 Z" fill="#d9dcdd"/><path d="M19 26 Q21 13 50 12 Q79 13 81 26 Q79 39 50 39 Q21 39 19 26 Z" fill="#b57a1e"/>
+    <path d="M21 25 Q24 14 50 13.5 Q74 14 78 22 Q60 19 40 22 Q28 24 21 25 Z" fill="#f2c965" opacity=".9"/><path d="M30 34 Q50 38 72 33" fill="none" stroke="#7a4c10" stroke-width="2"/><circle cx="15" cy="26" r="3" fill="#7d8389"/><circle cx="85" cy="26" r="3" fill="#7d8389"/>`),
+  l_gesshoku: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="20" fill="#2a2731"/><circle cx="25" cy="25" r="20" fill="none" stroke="#4a4654" stroke-width="2"/><circle cx="25" cy="25" r="14.5" fill="#07060a"/>
+    <circle cx="25" cy="25" r="13.4" fill="none" stroke="#ff4a1c" stroke-width="2.2"/><circle cx="25" cy="25" r="15.2" fill="none" stroke="#ff8a3a" stroke-width="1" opacity=".55"/><path d="M14 17 Q19 11 27 11" fill="none" stroke="#ffd0a0" stroke-width="1.6" opacity=".9"/><rect x="21" y="43" width="8" height="4" rx="1" fill="#7d8389"/>`),
 };
 
 function cashIcon() {
@@ -909,6 +934,12 @@ const MELEE = {
     <path d="M25 31 q2.5 -3 5 0 M32 31 q2.5 -3 5 0 M39 31 q2.5 -3 5 0" stroke="${SHADE}" stroke-width="1.4" fill="none"/>
     <path d="M47 19 Q78 13 94 43 Q74 27 47 30 Z"/>
     <path d="M49 28.5 Q74 26 92 41" stroke="#ff2a44" stroke-width="1.8" fill="none"/><path d="M22 21 H45" stroke="#ff2a44" stroke-width="1.2"/>`),
+  // butterfly knife: open, the two handles a little apart like wings, cells cut through them
+  balisong: () => svg(100, 50, `
+    <path d="M44 19.5 L10 11.5 Q4 11 3 15.5 L3.5 19.5 L43 26 Z" fill="#5b6390"/><path d="M44 30.5 L10 38.5 Q4 39 3 34.5 L3.5 30.5 L43 24 Z" fill="#5b6390"/>
+    <path d="M36 21.6 l-6.5 -2.6 q-1.6 2.6 1 3.5 Z M27.5 19.8 l-7 -2.8 q-1.8 2.8 1 3.8 Z M18 17.8 l-7.5 -3 q-2 3 1.2 4.1 Z M36 28.4 l-6.5 2.6 q-1.6 -2.6 1 -3.5 Z M27.5 30.2 l-7 2.8 q-1.8 -2.8 1 -3.8 Z M18 32.2 l-7.5 3 q-2 -3 1.2 -4.1 Z" fill="${SHADE}"/>
+    <path d="M42 18.5 H72 Q86 19.5 97 25.5 Q87 32 74 32 H42 Z"/><path d="M50 30.2 H74 Q85 30 94 26" stroke="${STEEL}" stroke-width="1.3" fill="none" opacity=".8"/><path d="M73 20.4 Q85 21.2 93 25" stroke="${SHADE}" stroke-width="1" fill="none"/>
+    <circle cx="44" cy="21" r="2.3" fill="${STEEL}"/><circle cx="44" cy="29" r="2.3" fill="${STEEL}"/>`),
   tanto: () => svg(100, 50, `
     <rect x="5" y="19" width="34" height="12" rx="2"/>
     <path d="M9 19 l5 12 M15 19 l5 12 M21 19 l5 12 M27 19 l5 12 M33 19 l5 12" stroke="${SHADE}" stroke-width="1.6"/>
@@ -1424,6 +1455,7 @@ export function itemIcon(item) {
 function itemIconRaw(item) {
   const d = typeof item === 'object' && item && !item.type ? def(item) : (typeof item === 'string' ? def(item) : item);
   if (!d) return genericIcon();
+  if (d.type === 'mod') { const id = Object.keys(MOD_ID).find((k) => ITEMS[k] === d); return weaponThumbIcon(null, d, id ? MOD_ID[id](d) : modIcon(d)); }   // a picture of the real model; the drawing until it is ready
   if (d.type !== 'weapon') {
     const ov = ID_ICON[d.id || Object.keys(ID_ICON).find((k) => ITEMS[k] === d)];
     if (ov) return ov(d);

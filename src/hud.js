@@ -1,4 +1,5 @@
 // In-raid HUD (DOM). Everything lives inside #hud.
+import { roundsOf } from './mag-mix.js';
 import { def, ITEMS } from './items.js';
 import { tierColor, ammoLv } from './rarity.js';
 import { PARTS, PART_LABEL } from './combat.js';
@@ -65,7 +66,7 @@ export class HUD {
     const med = kind === 'med';
     this._rad = { opts, med, loaded, ang: 0 };
     this.el.radial.innerHTML = radialHTML(opts, { med, loaded, key, vh: window.innerHeight });
-    this.el.radial.classList.add('on');
+    this.el.radial.classList.add('on'); document.body.classList.add('gz-radial-on');   // toasts step back while the wheel is up (ui.css)
     this.radialSel(sel);
   }
 
@@ -83,7 +84,7 @@ export class HUD {
     if (c) c.innerHTML = radialCenterHTML(S.opts[i], S);
   }
 
-  radialHide() { this.el.radial.classList.remove('on'); }
+  radialHide() { this.el.radial.classList.remove('on'); document.body.classList.remove('gz-radial-on'); }
   toast(t, cls = 'info') { toast(t, cls); }
 
   flash(color) { this.el.flash.style.background = color; this.flashA = 1; }
@@ -126,7 +127,7 @@ export class HUD {
     const d = wstats(it);
     this.el.wname.textContent = d.short || d.name;
     if (d.cls === 'melee') { this.el.wmode.textContent = d.chop ? '左:斬撃 · 右:叩き割り' : '左:斬撃 · 右:刺突'; this._wmodeH = null; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; return; }
-    { const am = ITEMS[it.ammoType]; const h = `${MODE[it.mode || d.modes[0]]} · ${am ? `<span class="h-lvname" style="--lv:${tierColor(it.ammoType)}"><i class="h-lvchip">Lv${ammoLv(it.ammoType)}</i>${am.short || am.name}</span>` : ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`; if (h !== this._wmodeH) { this._wmodeH = h; this.el.wmode.innerHTML = h; }; }   // ammo name in its level colour
+    { const am = ITEMS[it.ammoType]; const h = `${MODE[it.mode || d.modes[0]]} · ${am ? `<span class="h-lvname" style="--lv:${tierColor(it.ammoType)}"><i class="h-lvchip">Lv${ammoLv(it.ammoType)}</i>${am.short || am.name}</span>${roundsOf(it).slice(0, -1).reverse().slice(0, 2).map((r) => ` <small class="h-lvname" style="--lv:${tierColor(r.id)}">▸ Lv${ammoLv(r.id)}</small>`).join('')}` : ''}${d.suppressed ? ' · 消音' : ''}${d.light && this.game.player?.lightOn ? ' · ライト' : ''}${d.laser ? ' · レーザー' : ''}`; if (h !== this._wmodeH) { this._wmodeH = h; this.el.wmode.innerHTML = h; }; }   // ammo name in its level colour
   }
 
   hitMarker(pen, kind) {   // kind: 'block' (fully stopped, grey) | 'part' (same-level armor, dimmer)
@@ -173,7 +174,7 @@ export class HUD {
       E.extracts.style.opacity = Math.min(1, this.extractShowT);
       const shortLock = (t) => String(t || '閉鎖').replace('バッグ装備で不可', 'バッグ不可').replace(/^要 /, '要');
       const rows = s.extracts.map((x) => ({ x, open: x.open !== false })).sort((a, b) => b.open - a.open);
-      E.extracts.innerHTML = '<div class="h-ex-title">脱出地点</div>' + rows.map(({ x, open }) => {
+      E.extracts.innerHTML = '<div class="h-ex-title">脱出地点</div>' + (rows.length ? '' : '<div class="h-ex closed"><span>まだ使える脱出地点はない</span></div>') + rows.map(({ x, open }) => {
         const d = Math.hypot(x.x - P.pos.x, x.z - P.pos.z);
         return `<div class="h-ex ${open ? '' : 'closed'}"><span>${x.name}${open && x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span><em>${open ? Math.round(d) + 'm' : shortLock(x.lockLabel)}</em></div>`;
       }).join('');
@@ -266,7 +267,8 @@ export class HUD {
   }
 
   drawCompass(yaw) {
-    const c = this.ctx, W = 520, H = 44;
+    const c = this.ctx, W = 520, H = 44, dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (this._cDpr !== dpr) { this._cDpr = dpr; c.canvas.width = W * dpr; c.canvas.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }   // sharp on HiDPI / phones
     c.clearRect(0, 0, W, H);
     const grad = c.createLinearGradient(0, 0, W, 0);
     grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.15, 'rgba(0,0,0,0.35)'); grad.addColorStop(0.85, 'rgba(0,0,0,0.35)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -320,6 +322,7 @@ export class HUD {
       c.font = '600 11px "Rajdhani", "Noto Sans JP", sans-serif';
       const txt = `${best.S.boss.name}${best.dead ? 'の死体' : ''} ${Math.round(best.dist)}m`, tw = c.measureText(txt).width;
       let tx = best.x; if (Math.abs(tx - W / 2) < tw / 2 + 10) tx = W / 2 + (tx < W / 2 ? -1 : 1) * (tw / 2 + 10);
+      tx = Math.max(tw / 2 + 5, Math.min(W - tw / 2 - 5, tx));   // the name must not run off the end of the strip
       c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(tx - tw / 2 - 3, 34, tw + 6, 11);
       c.fillStyle = best.dead ? '#cfcab8' : '#ff7a6a'; c.fillText(txt, tx, 40);
     }

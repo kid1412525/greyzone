@@ -66,7 +66,7 @@ const BOSS_KINDS = {
   },
   b_misago: {
     name: '狙撃手「鶚」', faction: 'scav', hp: 1.5, aim: 0.005, react: [0.35, 0.6], view: 150, color: 0x4a5236, pants: 0x3a3f2c, head: 0x8a6c55,
-    weapons: [['w_lr84', 1]], armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
+    weapons: [['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
     hat: 'hood', burst: [1, 1], courage: 0.8, boss: true,
   },
   e_misago: {
@@ -773,7 +773,7 @@ export class BossDirector {
       if (!grid) return;
       for (const it of [...grid.items]) {
         const dd = ITEMS[it.id];
-        if (dd?.type === 'melee' && dd.bossOnly) {
+        if (dd?.type === 'melee') {      // boss trophies, and the one blade that turns up in drawers and pockets (揚羽)
           grid.remove(it);
           if (!P.melee.owned.includes(it.id)) { P.melee.owned.push(it.id); unlocked.push(dd); }
         } else if (it.grid) sweep(it.grid);
@@ -781,7 +781,7 @@ export class BossDirector {
     };
     for (const k of Object.keys(P.equip || {})) if (P.equip[k]?.grid) sweep(P.equip[k].grid);
     sweep(P.pockets); sweep(P.secure); sweep(P.stash);
-    for (const dd of unlocked) setTimeout(() => g.hud.toast(`ボス戦利品：近接武器「${dd.name}」が解放された`, 'good'), 1200);
+    for (const dd of unlocked) setTimeout(() => g.hud.toast(`${dd.bossOnly ? 'ボス戦利品' : '持ち帰り'}：近接武器「${dd.name}」が解放された`, 'good'), 1200);
     this.squads = [];
     return unlocked;
   }

@@ -60,11 +60,13 @@ const GFX_ROWS = [
   ['gfxShadow', '影の品質', 'SHADOW QUALITY', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['low', '低', 'LOW'], ['medium', '中', 'MED'], ['high', '高', 'HIGH']]],
   ['gfxDOF', '被写界深度（ADS・観察・改造画面）', 'DEPTH OF FIELD', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
   ['gfxGrain', 'フィルムグレイン', 'FILM GRAIN', [['auto', '自動', 'AUTO'], ['off', 'オフ', 'OFF'], ['on', 'オン', 'ON']]],
+  ['gfxBlood', '血の表現（「少なめ」は壁や床に残さない）', 'BLOOD', [['off', 'なし', 'OFF'], ['low', '少なめ', 'LOW'], ['on', '通常', 'ON']]],
 ];
 function gfxNow(key, game) {
   const c = gfxConfig(game?.settings?.quality || 'medium');
   if (key === 'gfxAO') return c.ao === 2 ? 'FULL' : c.ao ? 'HALF' : 'OFF';
   if (key === 'gfxShadow') return String(c.shadow).toUpperCase();
+  if (key === 'gfxBlood') return String(prefs.gfxBlood || 'on').toUpperCase();
   return (key === 'gfxDOF' ? c.dof : c.grain) ? 'ON' : 'OFF';
 }
 const gfxRows = (game) => GFX_ROWS.map(([key, jp, en, opts]) => `<div class="gz-set-row"><label><b>${jp}</b><em>${en}</em></label>

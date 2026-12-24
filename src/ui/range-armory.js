@@ -59,7 +59,7 @@ export function openRangeArmory(game) {
   });
   el.querySelector('[data-ra-q]').addEventListener('input', (e) => { query = e.target.value.trim(); renderList(st); });
   st.onKey = (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape') { if (e.target.matches?.('input')) e.stopImmediatePropagation(); return; }   // searching for a gun: 「i」 must not close the inventory behind
     e.preventDefault(); e.stopImmediatePropagation();
     closeRangeArmory(inv); inv.close();
   };
@@ -97,7 +97,7 @@ function equip(st, id) {
   const slot = d.slot === 'secondary' ? 'secondary' : 'primary';
   const it = newItem(id);   // default ammo of its calibre (the 弾種切替 terminal cycles through the rest)
   if (!it.ammoType && d.caliber) it.ammoType = ammoList(d.caliber)[0] || null;
-  it.loaded = wstats(it).mag || d.mag || 0;
+  delete it.under; it.loaded = wstats(it).mag || d.mag || 0;
   P.equip[slot] = it;
   const rt = game.world?.rt;
   if (rt && !rt.inf) { rt.inf = true; rt.renderHUD?.(); }

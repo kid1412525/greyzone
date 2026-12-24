@@ -31,6 +31,7 @@ export function buildStoryProfile(kit) {
   for (const slot of ['primary', 'secondary']) {
     if (!kit[slot] || !ITEMS[kit[slot]]) continue;
     const w = newItem(kit[slot], { loaded: ITEMS[kit[slot]].mag || 0 });
+    if (slot === 'primary') for (const [s, id] of Object.entries(kit.mods || {})) if (ITEMS[id]) (w.mods ||= {})[s] = newItem(id);
     p.equip[slot] = w;
   }
   const put = (it) => { if (!it) return; if (!(p.equip.rig?.grid?.autoAdd(it) || p.equip.backpack?.grid?.autoAdd(it) || p.pockets.autoAdd(it))) p.pockets.autoAdd(it); };

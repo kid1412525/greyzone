@@ -17,7 +17,7 @@ const FLUTED = { dmgMul: 1.0, rangeMul: 1.06, velMul: 1.02, spread: 0.94, ergo: 
 const FORGED = { dmgMul: 1.05, rangeMul: 1.22, velMul: 1.07, spread: 0.9, recoil: 0.96, ergo: -2, stability: 3, balance: 0, model: 'barrel_match', w: 3, h: 1, color: '#4a463a' };   // 冷間鍛造
 const CARBON = { dmgMul: 1.04, rangeMul: 1.28, velMul: 1.08, spread: 0.94, recoil: 0.94, ergo: 2, balance: 3, model: 'barrel_long', w: 3, h: 1, color: '#1e2124' };   // カーボン巻き軽量長銃身
 const POLY = { dmgMul: 1.07, rangeMul: 1.2, velMul: 1.1, spread: 0.92, recoil: 0.95, ergo: -3, stability: 2, balance: -1, model: 'barrel_match', w: 3, h: 1, color: '#46433a' };   // ポリゴナルライフリング
-const ULTRA = { dmgMul: 1.1, rangeMul: 1.4, velMul: 1.14, spread: 0.8, recoil: 0.88, ergo: 2, stability: 6, balance: 5, model: 'barrel_match', w: 3, h: 1, color: '#3a2024', noTrade: true };   // 至宝: 超硬合金 + 全域最適化
+const ULTRA = { dmgMul: 1.2, rangeMul: 1.7, velMul: 1.25, spread: 0.74, recoil: 0.8, pierce: 0.2, ergo: 9, stability: 8, balance: 10, model: 'barrel_match', w: 3, h: 1, color: '#3a2024', noTrade: true };   // 至宝: 超硬合金 + 全域最適化
 
 const B = (wid, kind, name, short, price, minLv, desc, extra = {}) => ({ name, short, type: 'mod', slot: 'barrel', only: [wid], keepSize: true, ...kind, price, ...(minLv ? { minLv } : {}), desc, ...extra });
 
@@ -155,9 +155,9 @@ export const BARREL_ITEMS = {
   br_kb_g: B('w_kb', POLY, '紅蜂 5.5インチ ポリゴナルバレル', '紅蜂 Poly', 180000, 28, '多角形ライフリングのバレル。4.7mmの威力と集弾性が向上する。【高級品】'),
 
   // ---------------- 赤 (至宝) の究極バレル: 店売りなし、空中補給などの高難度入手 ----------------
-  br_m7_x: B('w_m7', ULTRA, 'M7専用 超硬合金バレル「穿」', '穿', 3200000, 30, 'M7専用に削り出した超硬合金バレル。威力・射程・集弾性・反動のすべてが最高峰で、取り回しまで軽い。【至宝】', { rarity: 'mythic' }),
-  br_mrad_x: B('w_mrad', ULTRA, 'MRAD専用 一体削り出しバレル「遠雷」', '遠雷', 3000000, 30, 'MRAD専用の一体削り出しバレル。遠雷のように遠くの標的を撃ち抜く。威力・射程・集弾性が最高峰。【至宝】', { rarity: 'mythic' }),
-  br_mk20_x: B('w_mk20', ULTRA, 'MK20専用 超精密バレル「隼羽」', '隼羽', 2800000, 30, 'MK20専用の超精密バレル。集弾性と射程が最高峰で、反動も軽い。【至宝】', { rarity: 'mythic' }),
+  br_m7_x: B('w_m7', ULTRA, 'M7専用 超硬合金バレル「穿」', '穿', 3200000, 30, 'M7専用に削り出した超硬合金バレル。威力は2割、射程は7割伸び、同じレベルの防具なら撃ち抜くように貫く。反動も減り、短い銃身より速く振れる。【至宝】', { rarity: 'mythic' }),
+  br_mrad_x: B('w_mrad', ULTRA, 'MRAD専用 一体削り出しバレル「遠雷」', '遠雷', 3000000, 30, 'MRAD専用の一体削り出しバレル。遠雷のように、聞こえたときには標的を撃ち抜いている。威力は2割、射程は7割伸び、同じレベルの防具にも深く通る。【至宝】', { rarity: 'mythic' }),
+  br_mk20_x: B('w_mk20', ULTRA, 'MK20専用 超精密バレル「隼羽」', '隼羽', 2800000, 30, 'MK20専用の超精密バレル。威力は2割、射程は7割伸び、同じレベルの防具にも深く通る。反動が減り、構えも速くなる。【至宝】', { rarity: 'mythic' }),
 };
 
 /** Extra loot-table entries for the new barrels (items.js merges them: LOOT_TABLES[table].items.push). */
