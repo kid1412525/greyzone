@@ -45,7 +45,7 @@ function stainTex() {
   const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNi: { value: null }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
+export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
 // ------------------------------------------------------------ air
 /**
  * Distance takes the colour of the sky behind it. With one flat fog colour a far ridge ends up brighter than the sky it stands
@@ -147,9 +147,9 @@ export function loadGround(half = false) {
 }
 
 export const GLSL_LAYERS = `
-  uniform highp sampler2DArray tC, tD; uniform sampler2D tNz; uniform float uWet;
+  uniform highp sampler2DArray tC, tD; uniform sampler2D tNz; uniform float uWet, uFar;
   vec3 gBw, gPx, gPy; bool gFar;
-  void gSetup(vec3 n) { gPx = dFdx(vWp); gPy = dFdy(vWp); gFar = min(dot(gPx, gPx), dot(gPy, gPy)) > 0.016; vec3 gg = cross(gPx, gPy); gg *= sign(dot(gg, n)) / max(length(gg), 1e-9); n = normalize(mix(n, gg, smoothstep(0.1, 0.32, abs(n.y - gg.y)))); vec3 b = pow(abs(n), vec3(4.0)); b = max(b / (b.x + b.y + b.z) - 0.1, 0.0); gBw = b / (b.x + b.y + b.z); }
+  void gSetup(vec3 n) { gPx = dFdx(vWp); gPy = dFdy(vWp); gFar = min(dot(gPx, gPx), dot(gPy, gPy)) > uFar; vec3 gg = cross(gPx, gPy); gg *= sign(dot(gg, n)) / max(length(gg), 1e-9); n = normalize(mix(n, gg, smoothstep(0.1, 0.32, abs(n.y - gg.y)))); vec3 b = pow(abs(n), vec3(4.0)); b = max(b / (b.x + b.y + b.z) - 0.1, 0.0); gBw = b / (b.x + b.y + b.z); }
   void gSmp(float id, float k, out vec4 col, out vec3 nd) {
     vec3 p = vWp * k, dx = gPx * k, dy = gPy * k; col = vec4(0.0); nd = vec3(0.0);
     #ifndef LOWQ
