@@ -600,6 +600,8 @@ const MAG_TOP = [[0.13, 0, 0, 0, 0, 0], [0.20, 0, 0.004, 0, -0.2, 0], [0.29, -0.
   [0.39, -0.24, -0.08, 0.10, -0.5, 0.5], [0.48, -0.06, 0.060, 0.03, -0.34, 0.12], [0.54, 0, 0.022, 0.010, -0.25, 0], [0.60, 0, 0, 0, -0.08, 0], [0.62, 0, 0, 0, 0, 0]];
 const _mg = [];
 const tubePose = (k, pos) => { pos.x -= k * 0.07; pos.y += k * 0.12; pos.z -= k * 0.02; };      // tube shotguns: belly turned to the left and up, so the hand feeding it shows
+/** An empty magazine shows its follower, a full one its top rounds. fresh: the new one is already in the hand. */
+function magFill(vm, fresh) { const G = vm.gun, on = fresh || !vm.item || (vm.item.loaded || 0) > 0; if (G.magRounds) G.magRounds.visible = on; if (G.magFollower) G.magFollower.visible = !on; }
 function reloadPose(vm, s, pos, rx, ry, rz) {
   const G = vm.gun, dt = s.dt, kind = vm.kind;
   // springs
@@ -616,7 +618,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   vm.tubeK = damp(vm.tubeK || 0, tube && m >= 0 ? 1 : 0, 10, dt);   // tube shotguns hold the loading pose between shells
   if (m < 0) {
     if (vm.tubeK > 0.001) { const k = vm.tubeK; tubePose(k, pos); rz -= k * 0.66; rx += k * 0.26; ry += k * 0.20; }
-    G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true;
+    G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true; magFill(vm);
     return [rx, ry, rz];
   }
   const cross = (a) => pm >= 0 && pm < a && m >= a;
@@ -662,6 +664,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     G.mag.position.set(B.x + P[0], B.y + P[1], B.z + P[2]); G.mag.rotation.set(vm.magRotX + P[3], 0, P[4]);
     G.mag.visible = m < 0.372 || m > 0.392;
   }
+  magFill(vm, m > 0.38);
   if (top) {
     if (cross(0.15)) jolt(vm, 0.01, 0.06, 0.05);     // catch released
     if (cross(0.62)) jolt(vm, -0.035, -0.22, 0.1);   // pressed home: the gun dips under the palm
