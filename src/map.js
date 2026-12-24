@@ -85,6 +85,7 @@ export class MapView {
     // roads
     c.fillStyle = '#4a4a46';
     for (const [x0, z0, x1, z1] of V ? V.roads : ROADS) c.fillRect(this.wx(x0), this.wz(z0), this.wx(x1) - this.wx(x0), this.wz(z1) - this.wz(z0));
+    V?.drawBase?.(c, this);   // map-specific ground layer (relief, water…: src/maps/dam.js)
     // collision boxes: roofs / floors (high) first, then walls & props
     const ug = (b) => V?.underground && b.y1 <= 0.1;   // below-ground boxes: own faint layer
     if (V?.underground) { c.fillStyle = 'rgba(110,150,175,0.35)'; for (const b of this.game.phys.boxes) if (ug(b) && b.y1 - b.y0 > 1.6) c.fillRect(this.wx(b.x0), this.wz(b.z0), Math.max(1, this.wx(b.x1) - this.wx(b.x0)), Math.max(1, this.wz(b.z1) - this.wz(b.z0))); }
@@ -158,9 +159,11 @@ export class MapView {
     const R = this._rects || (this._rects = []);
     const top = (yy) => yy - h + 4;
     const over = (yy) => (top(yy) < 0 || yy > s ? 1e9 : R.reduce((a, r) => a + Math.max(0, Math.min(x0 + w, r.x + r.w) - Math.max(x0, r.x)) * Math.max(0, Math.min(top(yy) + h, r.y + r.h) - Math.max(top(yy), r.y)), 0));
-    let best = 0, least = Infinity;
-    for (const dy of [0, -h, h, -2 * h, 2 * h, -3 * h, 3 * h]) { const o = over(y + dy); if (o < least) { least = o; best = dy; if (!o) break; } }
-    y += best;
+    let best = 0, least = Infinity, bx = 0;
+    const rows = (dx) => { for (const dy of [0, -h, h, -2 * h, 2 * h, -3 * h, 3 * h]) { const o = over(y + dy); if (o < least) { least = o; best = dy; bx = dx; if (!o) break; } } };
+    rows(0);
+    if (least > 0 && al !== 'center') { const side = al === 'right' || al === 'end' ? w + 16 : -(w + 16), from = x0; x0 = from + side; if (x0 >= 2 && x0 + w <= s - 2) rows(side); x0 = from + bx; }   // crowded: try the other side of the icon
+    x += bx; y += best;
     R.push({ x: x0 - 1, y: top(y), w: w + 2, h });
     return [x, y];
   }

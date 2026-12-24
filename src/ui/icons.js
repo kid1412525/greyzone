@@ -841,6 +841,14 @@ const LOOT = {
     <path d="M17 3 L25 18 L33 3" fill="none" stroke="#8a1f1a" stroke-width="6"/>
     <circle cx="25" cy="30" r="13" fill="#d9a441"/><circle cx="25" cy="30" r="9.5" fill="none" stroke="#7a5418" stroke-width="1.5"/>
     <path d="M25 22 l2.4 5.2 5.6 .5 -4.2 3.7 1.3 5.5 -5.1 -3 -5.1 3 1.3 -5.5 -4.2 -3.7 5.6 -.5 z" fill="#7a5418"/>`),
+  // 「山鳴」の発破器 (灰沢ダム boss, src/boss-yamanari.js)
+  l_yamanari: () => svg(50, 50, `
+    <path d="M9 22 q-6 8 2 14 M41 22 q7 7 1 15" fill="none" stroke="#c9a227" stroke-width="1.8"/>
+    <rect x="11" y="20" width="28" height="24" rx="2" fill="#6a4526"/><rect x="11" y="20" width="28" height="4" fill="#b08a3a"/><rect x="11" y="40" width="28" height="4" fill="#4a2f1a"/>
+    <path d="M11 28 h28 M11 34 h28" stroke="#55371f" stroke-width="1"/>
+    <rect x="23.4" y="7" width="3.2" height="14" fill="#c8ab58"/><rect x="14" y="4" width="22" height="4.6" rx="2.2" fill="#8a5a33"/><rect x="14" y="4" width="22" height="1.6" rx=".8" fill="#a87546"/>
+    <rect x="17" y="27" width="16" height="9" rx="1" fill="#c8ab58" stroke="#7a5a1e" stroke-width=".8"/><text x="25" y="34" font-size="6.4" font-weight="700" text-anchor="middle" fill="#3a2a10" font-family="sans-serif">発破</text>
+    <circle cx="14.5" cy="38" r="1.8" fill="#d9b45a"/><circle cx="35.5" cy="38" r="1.8" fill="#d9b45a"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>

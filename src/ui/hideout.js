@@ -18,6 +18,7 @@ import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } 
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
 import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leaderboard / mastery panels + end-of-season dialog
 import { mountRaidConditions } from './raid-conditions.js';
+import { awaitMap } from '../map-preload.js';
 import { weeklyDeployGate } from '../weekly-ops.js';   // 特殊作戦: block deploy with rule-breaking gear
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
@@ -527,7 +528,7 @@ export class Hideout {
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
     const scav = takeScavChoice();
     if (!mapId || this.mode !== 'menu') return;
-    if (scav) { startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
+    if (scav) { this.busy = true; await awaitMap(mapId); this.busy = false; startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
     const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();
     const mm = mapMeta(mapId);
     this.busy = true; const wopsOk = await weeklyDeployGate(this.game, mapId); this.busy = false;
@@ -541,6 +542,8 @@ export class Hideout {
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }
+    this.busy = true; await awaitMap(mapId); this.busy = false;   // big maps: textures / models (src/map-preload.js)
+    if (this.mode !== 'menu') return;
     this.hide();
     this.game.startRaid?.(mapId);
   }
