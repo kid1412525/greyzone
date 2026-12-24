@@ -28,12 +28,12 @@ export function sciStructure(w, K) {
   // farm hall
   Z('hydro', '水耕農場');
   K.room({ id: 'hydro', x0: 24.3, z0: -17, x1: 41, z1: -2.3, h: 4.2, noWall: 's', ops: { s: [door(33, 3, 2.45)], w: [win(-10, 3.0, 1.0, 1.7)] },
-    style: { sec: { type: 'truss', every: 2.8, depth: 0.44, steel: '#c9d0cd', deckCol: '#aab2b0', bands: [[1.05, 'comp', '#9bbba7'], [1.12, 'paint', '#3f7a4c'], [99, 'comp', '#f0f3ee']] }, floor: 'floor', floorTint: [0.92, 0.97, 0.94] } });
+    style: { sec: { type: 'truss', every: 2.8, depth: 0.44, steel: '#c9d0cd', deckCol: [1.72, 1.80, 1.76], bands: [[1.05, 'comp', '#9bbba7'], [1.12, 'paint', '#3f7a4c'], [99, 'comp', '#f0f3ee']] }, floor: 'floor', floorTint: [0.92, 0.97, 0.94] } });
   w.wall('x', -2.15, 24, 41.3, 3.6, 0.95, 0.3, 'metal', [], HID);   // the farm hall is taller than the corridor it shares this wall with
   // analysis lab
   Z('lab', '試料分析室');
   K.room({ id: 'lab', x0: 41.3, z0: -17, x1: 58, z1: -2.3, h: 3.4, noWall: 's', ops: { s: [door(47, 2)], n: [door(45, 2)], e: [door(-13.5, 1.3, 2.2)] },
-    style: { sec: { type: 'truss', every: 2.8, depth: 0.34, steel: '#d5dbde', deckCol: '#b7bfc4', bands: [[1.0, 'comp', '#8fb0b8'], [1.06, 'paint', '#2f7d8c'], [99, 'comp', '#f1f4f4']] }, floor: 'vinyl', floorTint: [0.62, 0.68, 0.70] } });
+    style: { sec: { type: 'truss', every: 2.8, depth: 0.34, steel: '#d5dbde', deckCol: [1.80, 1.88, 1.92], bands: [[1.0, 'comp', '#8fb0b8'], [1.06, 'paint', '#2f7d8c'], [99, 'comp', '#f1f4f4']] }, floor: 'vinyl', floorTint: [0.62, 0.68, 0.70] } });
   K.room({ id: 'vault', x0: 58.3, z0: -17, x1: 64, z1: -10, h: 2.9, noWall: 'w', ops: { w: [door(-13.5, 1.3, 2.2)] },
     style: { sec: { type: 'flat', border: 0.7, drop: 0.22, ceilCol: '#aab2b7', fieldMat: 'perf', fieldCol: '#c9d0d4', hid: { col: '#d8ecff', I: 1.6, k: 1.9 }, bands: [[99, 'comp', '#aeb8be']] }, floor: 'rub', floorTint: [1.1, 1.16, 1.22] } });
   // clean room: filter ceiling, yellow light
@@ -129,7 +129,7 @@ function farm(w, K, L) {
 
 // ------------------------------------------------------------ analysis lab
 function lab(w, K, L) {
-  K.region('sci'); K.use('lab'); const F = K.frames.lab, bar = (x0, x1, z, on = true) => K.barLight(F, [x0 - 41.3, F.Q(z)], [x1 - 41.3, F.Q(z)], 2.86, { I: 3.1, col: '#eef6ff', drop: 0.5, on });
+  K.region('sci'); K.use('lab'); const F = K.frames.lab, bar = (x0, x1, z, on = true) => K.barLight(F, [x0 - 41.3, F.Q(z)], [x1 - 41.3, F.Q(z)], 2.86, { I: 5.6, col: '#eef6ff', drop: 0.5, on });
   bar(43.4, 47.0, -14.4); bar(49.0, 54.6, -8.6); bar(49.0, 54.6, -14.0, false); bar(49.0, 54.6, -4.2); bar(43.2, 46.8, -5.0); em(K, 41.33, 2.5, -11.6, Q); em(K, 57.97, 2.5, -8.6, -Q); em(K, 50.4, 2.55, -16.97, 0); K.duct([[43.2, 2.98, -16.2], [43.2, 2.98, -3.0]], 0.2, { hang: 0.3, out: 4 });
   bench(w, K, 52.2, -6.4, 0, 5.4); bench(w, K, 52.2, -11.0, 0, 5.4); chair(w, K, 51.0, 0, -5.2, PI + 0.3, { col: '#4a5a60' }); chair(w, K, 53.6, 0, -7.7, 0.4, { col: '#4a5a60' }); chair(w, K, 51.4, 0, -12.3, -0.3, { col: '#4a5a60' }); K.fallen(54.4, -9.6, 0.8, () => K.put('stool', 0, 0, 0, 0, { solid: false }), 0.2);
   for (const [n, x, z, r] of [['microscope', 50.5, -5.98, PI + 0.2], ['microscope', 53.3, -11.42, 0.2], ['chem_a', 51.6, -5.95, 0.4], ['chem_b', 50.3, -11.45, 0.1], ['laptop', 53.2, -5.98, PI - 0.1], ['clipboard', 52.3, -10.6, 0.8], ['tray', 51.2, -10.62, 0.2], ['tray', 52.4, -6.86, 1.1]]) K.put(n, x, 0.92, z, r, { solid: false }); for (const [x, z, r, s] of [[51.2, -10.62, 0.06, 3], [52.4, -6.86, 0.07, 4], [50.9, -6.85, 0.09, 5], [54.0, -10.6, 0.08, 6]]) rock(K, x, x > 52.5 || x < 51 ? 0.92 : 0.95, z, r, s); K.papers(50.3, 0.922, -10.6, 0.25, 4, null, 5);
@@ -146,7 +146,8 @@ function lab(w, K, L) {
   L('computer', 49.4, 0.92, -16.6, 0); L('medcase', 55.0, 0.92, -16.6, 0); L('crate', 57.45, 0, -10.0, -Q); L('filing', 57.5, 0, -3.1, -Q);
   // glass partition round the preparation corner by the hoods
   K.partition(w, 47.9, -16.95, 47.9, -10.2, { h: 2.6, base: 0.9, gaps: [[3.3, 5.3]], panel: '#8fb0b8', col: '#c3cacd', every: 1.6, frost: true, tint: '#dfe8e8' });
-  K.papers(46.6, 0.013, -3.6, 1.3, 14, 0, 6); K.papers(48.6, 0.013, -8.4, 1.0, 7, null, 7); K.cloth(47.6, 0, -4.7, 0.4, '#e6e9e8', 0.55); K.cloth(46.0, 0, -7.4, 1.4, '#e6e9e8', 0.5); K.put('tub', 44.8, 0, -7.0, 0.5, {}); K.blot(49.4, 0.013, -8.7, 0.5, '#7a8f6a'); K.pic('safety', 43.9, 1.55, -2.33, PI, 0.72, 0.72, { frame: '#b3261e' });
+  K.papers(46.6, 0.013, -3.6, 1.3, 14, 0, 6); K.papers(48.6, 0.013, -8.4, 1.0, 7, null, 7); K.cloth(47.6, 0, -4.7, 0.4, '#e6e9e8', 0.55); K.cloth(46.0, 0, -7.4, 1.4, '#e6e9e8', 0.5); K.put('tub', 44.8, 0, -7.0, 0.5, {}); // the last thing that happened here: a cart with drill samples went over on the way out
+  K.fallen(48.9, -8.3, 0.5, () => K.put('storagecart', 0, 0, 0, 0, { solid: false }), 0.35); { const q = mulberry32(808); for (let k = 0; k < 26; k++) { const t = k / 26, x = 48.6 - t * 4.2 + (q() - 0.5) * (0.5 + t), z = -8.0 + t * 3.0 + (q() - 0.5) * (0.6 + t * 1.2); if (k % 3 === 0) K.at(x, 0.035, z, q() * 6, () => { K.tube('steel', [[-0.13, 0, 0], [0.13, 0, 0]], 0.030, { col: '#c3c8cb', seg: 12 }); for (const s of [-0.13, 0.115]) K.tube('paint', [[s, 0, 0], [s + 0.015, 0, 0]], 0.034, { col: k % 2 ? '#2f7d8c' : '#c8601c', seg: 12 }); }); else rock(K, x, 0, z, 0.018 + q() * 0.035, k + 300, ['#9a948a', '#6f6b66', '#57534e'][k % 3]); } } for (const [x, z, r] of [[47.9, -7.6, 0.3], [46.9, -6.5, 1.4]]) K.at(x, 0.012, z, r, () => { K.box('paint', -0.24, 0, -0.17, 0.24, 0.02, 0.17, { col: '#d9dcdd', bev: 0.005 }); for (const s of [-1, 1]) { K.box('paint', s * 0.235 - 0.008, 0.02, -0.17, s * 0.235 + 0.008, 0.13, 0.17, { col: '#d9dcdd', bev: 0.004 }); K.box('paint', -0.24, 0.02, s * 0.165 - 0.008, 0.24, 0.13, s * 0.165 + 0.008, { col: '#d9dcdd', bev: 0.004 }); } }); K.pic('safety', 43.9, 1.55, -2.33, PI, 0.72, 0.72, { frame: '#b3261e' });
 }
 
 // ------------------------------------------------------------ sample vault (locked)

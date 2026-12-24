@@ -13,7 +13,7 @@ import { stairs, railing, railRun } from './space-base.js';
 import { wheel, rock, skin, dusty, bolt } from './space-craft.js';
 import { bend } from './space-pipe.js';
 import { container } from './space-cont.js';
-import { oreCart } from './space-props.js';
+import { oreCart } from './space-cart.js';
 
 const PI = Math.PI, HID = { visible: false }, NONAV = { visible: false, noNav: true }, YEL = '#d9a21c', ORANGE = '#c8601c', DK = '#2e3338', GR = '#8b9197', ST = '#5d646a', WH = '#d6d8d6', BK = '#1d2023';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -268,7 +268,7 @@ function rails(w, K) {
   for (let q = 53.4; q < X1; q += 1) for (const e of [50.8, 52.0]) { const b = Math.min(X1, q + 1); K.bar('steel', [q, F(q) + 0.115, e], [b, F(b) + 0.115, e], 0.062, '#a3a8ab', 0.035); K.bar('steel', [q, F(q) + 0.065, e], [b, F(b) + 0.065, e], 0.022, '#6d6a64', 0.09); K.bar('steel', [q, F(q) + 0.018, e], [b, F(b) + 0.018, e], 0.13, '#6d6a64', 0.022); }
   for (let q = 53.8; q < X1; q += 0.9) { K.box('paint', q - 0.10, F(q) - 0.09, 50.42, q + 0.10, F(q) + 0.008, 52.38, { col: '#5a5f62', bev: 0.012 }); for (const e of [50.8, 52.0]) for (const s of [-1, 1]) K.box('steel', q - 0.03, F(q) + 0.005, e + s * 0.085 - 0.025, q + 0.03, F(q) + 0.05, e + s * 0.085 + 0.025, { col: '#7a7269', bev: 0.004 }); }
   { const y = F(X1); for (const e of [50.8, 52.0]) { K.bar('paint', [X1 - 0.1, y, e], [X1 - 0.1, y + 0.95, e], 0.13, YEL); K.bar('paint', [X1 - 0.1, y + 0.80, e], [X1 + 0.95, y + 0.02, e], 0.10, YEL); } K.box('paint', X1 - 0.20, y + 0.62, 50.35, X1 - 0.02, y + 0.92, 52.45, { col: '#d9d6cc', bev: 0.02 }); for (let k = 0; k < 5; k++) K.quad('paint', [X1 - 0.202, y + 0.63, 50.60 + k * 0.40], [X1 - 0.202, y + 0.63, 50.42 + k * 0.40], [X1 - 0.202, y + 0.91, 50.60 + k * 0.40], [X1 - 0.202, y + 0.91, 50.78 + k * 0.40], '#a8322a', null, [-1, 0, 0]); for (const e of [51.05, 51.75]) K.cyl('rub', X1 - 0.34, y + 0.77, e, 0.09, 0.14, { axis: 'x', col: '#1d2023', seg: 16 }); w.B(X1 - 0.35, y, 50.35, X1 + 0.6, y + 0.95, 52.45, 'metal', HID); }
-  oreCart(w, K, 66.6, F(66.6) - 0.01, 51.4); oreCart(w, K, 76.6, F(76.6) - 0.01, 51.4);
+  oreCart(w, K, 66.6, F(66.6) - 0.01, 51.4, { gauge: 0.6 }); oreCart(w, K, 76.6, F(76.6) - 0.01, 51.4, { gauge: 0.6 });
 }
 
 /** Edge of the haul road: soil bank (terrain), marker posts with a light, blocks at the top bend. */
