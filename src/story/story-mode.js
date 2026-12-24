@@ -391,7 +391,7 @@ export class StoryMode {
     this._abandonText = null;
     g.grade.uniforms.uDark.value = 0;
     g.weather?.end();
-    g.audio.setAmbience('hideout'); g.audio.setMusic(0); g.audio.setMuffle(0); g.audio.setHeartbeat(0);
+    g.audio.setWorld(null); g.audio.setAmbience('hideout'); g.audio.setMusic(0); g.audio.setMuffle(0); g.audio.setHeartbeat(0);
     g.slowMo = 1; if (g.killcam) g.killcam.on = false;
     g.extracts = []; g.extracting = null;
     for (const pr of R.props.values()) { g.scene.remove(pr.group); pr.group.traverse((o) => { o.geometry?.dispose?.(); }); }

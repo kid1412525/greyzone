@@ -503,6 +503,8 @@ class Blizzard {
   windOn() {
     const A = this.game.audio;
     if (this._w || !A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    const bed = A.rec?.bed('blizzard');
+    if (bed) { this._w = { bed }; return; }   // recorded storm (audio-real.js)
     try {
       const c = A.ctx, t = c.currentTime;
       const out = c.createGain(); out.gain.value = 0;
@@ -525,11 +527,14 @@ class Blizzard {
     if (now - (this._wt || 0) < 0.25) return;
     this._wt = now;
     const ind = g.weather?.indoorK || 0;
+    if (!w.bed) { const bed = g.audio.rec?.bed('blizzard'); if (bed) { this.windOff(); this._w = { bed }; bed.set(k, ind); return; } }      // the recording has arrived: swap
+    if (w.bed) { w.bed.set(k, ind); return; }
     try { w.out.gain.setTargetAtTime(k * 0.9 * (1 - ind * 0.65), now, 0.4); w.lp.frequency.setTargetAtTime(lerp(1800, 520, ind), now, 0.3); } catch (e) { /* */ }
   }
   windOff(hard) {
     const w = this._w; if (!w) return;
     this._w = null;
+    if (w.bed) { w.bed.stop(hard ? 0.3 : 3); return; }
     const c = this.game.audio.ctx;
     try { w.out.gain.setTargetAtTime(0, c.currentTime, hard ? 0.05 : 0.8); } catch (e) { /* */ }
     setTimeout(() => { try { w.srcs.forEach((s) => s.stop()); w.out.disconnect(); } catch (e) { /* */ } }, hard ? 400 : 4000);

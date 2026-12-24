@@ -108,6 +108,7 @@ export class Player {
     this.game.vm.setWeapon(cur, cur ? wstats(cur) : null);
     this.closeAmmoMenu(); this.reload = null; this.pumpT = -1; this.switchT = 0.45;
     this.game.hud?.weaponChanged(cur);
+    const cd = cur && wstats(cur); if (cd && cd.cls) this.game.audio.setWeapon(cd.sound || GUNSHOT_KIND[cd.cls] || 'rifle');   // handling sounds of this gun
   }
 
   toast(t, cls) { this.game.hud.toast(t, cls); }
@@ -284,7 +285,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.stamina = Math.max(0, this.stamina - 3); this.staminaDelay = 1;
     if (plan.kind === 'ledge' && plan.low) this.crouch = true;
-    g.audio.sfx('jump', { volume: 0.7 });
+    g.audio.sfx('vault');
     g.onNoise(this.pos, 9);
     this.vaultHint = null;
   }
@@ -353,7 +354,7 @@ export class Player {
     if (slot === this.slot || (slot !== 'melee' && !this.game.profile.equip[slot]) || this.med) return;
     this.slot = slot;
     this.equipCurrent();
-    this.game.audio.sfx('firemode', { pitch: 0.7 });
+    this.game.audio.sfx('weapon_raise');
   }
 
   closeMedMenu() {
@@ -487,8 +488,8 @@ export class Player {
     if ((d.cls !== 'shotgun' || d.magFed) && d.casing !== false && !d.modes.includes('bolt')) {
       const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       const cp = this.eye.clone().addScaledVector(right, 0.12).addScaledVector(f, 0.35); cp.y -= d.ejectDown ? 0.2 : 0.12;
-      if (d.ejectDown) g.effects.casing(cp, right.clone().multiplyScalar(rand(0.2, 0.5)).add(new THREE.Vector3(0, -rand(0.6, 1.2), 0)).addScaledVector(f, rand(0.1, 0.4)));   // bottom ejector (紅蜂): brass drops under the gun
-      else g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5));
+      if (d.ejectDown) g.effects.casing(cp, right.clone().multiplyScalar(rand(0.2, 0.5)).add(new THREE.Vector3(0, -rand(0.6, 1.2), 0)).addScaledVector(f, rand(0.1, 0.4)), d.caliber);   // bottom ejector (紅蜂): brass drops under the gun
+      else g.effects.casing(cp, right.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)).addScaledVector(f, -0.5), d.caliber);
     }
     if (d.modes.includes('pump') || d.modes.includes('bolt')) this.pumpT = 0;
     g.onPlayerShot(this.eye, d.suppressed, d.suppressed ? d.noiseMul : 1);
@@ -534,7 +535,7 @@ export class Player {
 
     // ---- stance
     updateStance(this, dt, input, controls);   // prone [Z] (stance.js) — consumes the presses it handles
-    if (controls && input.pressed('crouch')) this.crouch = !this.crouch;
+    if (controls && input.pressed('crouch')) { this.crouch = !this.crouch; g.audio.sfx('cloth'); }
     const wantLean = leanInput(this, input, controls);   // hold / toggle lean, limited while prone
     this.leanK = damp(this.leanK, wantLean, 10, dt);
     this.crouchK = damp(this.crouchK, this.crouch || this.vault?.low ? 1 : 0, this.vault ? 14 : 10, dt);
@@ -601,6 +602,7 @@ export class Player {
     const ergoK = clamp((d?.ergo ?? 60) / 60, 0.55, 1.5) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
     this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
     updateScopeZoom(this, ads, dt, controls);
+    if (ads !== !!this._adsWas) { this._adsWas = ads; if (d && it) g.audio.sfx('ads_in', { volume: ads ? 1 : 0.6, pitch: ads ? 1 : 0.92 }); }   // sling and sleeve
     this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
     if (controls && input.pressed('light')) {
       if (d?.light) { this.lightOn = !this.lightOn; g.audio.sfx('uiClick'); }
@@ -741,7 +743,7 @@ export class Player {
           const bolt = d.modes.includes('bolt');
           setTimeout(() => g.audio.sfx(bolt ? 'bolt' : 'pump'), bolt ? 180 : 120);
           // bolt action ejects the spent case while cycling
-          if (bolt) setTimeout(() => { if (this.dead || g.state !== 'raid') return; const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const cp = this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); cp.y -= 0.1; g.effects.casing(cp, r.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0))); }, 450);
+          if (bolt) setTimeout(() => { if (this.dead || g.state !== 'raid') return; const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const cp = this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); cp.y -= 0.1; g.effects.casing(cp, r.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)), d.caliber); }, 450);
         }
         this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
         if (this.pumpT >= 1) this.pumpT = -1;
@@ -909,10 +911,5 @@ export class Player {
     }
   }
 
-  surface() {
-    const b = this.game.phys.near(this.pos.x, this.pos.z, 0.2).find((b) => Math.abs(b.y1 - this.pos.y) < 0.1);
-    if (b) return b.mat === 'metal' ? 'metal' : 'concrete';
-    if (Math.abs(this.pos.x) < 5 || (this.pos.z > 56 && this.pos.z < 64)) return 'concrete';
-    return 'dirt';
-  }
+  surface() { return this.game.audio.surfaceAt(this.pos); }   // floor material per map (audio-scene.js)
 }

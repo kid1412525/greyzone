@@ -191,7 +191,7 @@ export class Glass {
         E.spawn(rand(c[0], c[3]), rand(c[1], c[4]), rand(c[2], c[5]), rand(-0.6, 0.6), rand(-0.5, 0.8), rand(-0.6, 0.6), 0.72, 0.84, 0.9, 0.85, rand(0.7, 1.3), 0.03, 0.02, 12, 0.8);
       }
     }
-    if (!quiet || Math.random() < 0.5) g.audio?.sfx('glass_break', { pos: { x, y, z }, pitch: rand(0.9, 1.1) });
+    if (!quiet || Math.random() < 0.5) g.audio?.sfx('glass_break', { pos: { x, y, z }, size: (c[3] - c[0] + c[5] - c[2]) * (c[4] - c[1]), pitch: rand(0.9, 1.1) });
     if (noise && g.state === 'raid' && g.player) g.onNoise?.(new THREE.Vector3(x, y, z), 14, g.player);   // a silent swing through a window still rings out
   }
 }

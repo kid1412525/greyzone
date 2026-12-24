@@ -633,6 +633,7 @@ export class Weather {
   // -------------------------------------------------------------- audio (synth, uses the engine's context & buses)
   rainAudio(on) {
     const A = this.game.audio;
+    if (!on && this._rainBed) { this._rainBed.stop(2.5); this._rainBed = null; }
     if (!on) {
       if (this._rain) {
         const r = this._rain, c = A.ctx;
@@ -642,7 +643,9 @@ export class Weather {
       }
       return;
     }
-    if (this._rain || !A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    if (this._rain || this._rainBed || !A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    this._rainBed = A.rec?.bed('rain') || null;   // recorded rain (audio-real.js); the synth below until the file is there
+    if (this._rainBed) return;
     try {
       const c = A.ctx, t = c.currentTime;
       const out = c.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(1, t, 1.2);
@@ -668,7 +671,9 @@ export class Weather {
   }
 
   rainAudioLevel(indoorK) {
-    if (!this._rain && this.active && this.cur?.rain) this.rainAudio(true);
+    if (!this._rain && !this._rainBed && this.active && this.cur?.rain) this.rainAudio(true);
+    if (this._rain && !this._rainBed && (this._rainChk = (this._rainChk || 0) + 1) % 60 === 0) { const b = this.game.audio.rec?.bed('rain'); if (b) { this.rainAudio(false); this._rainBed = b; } }   // recordings arrived: swap
+    if (this._rainBed) { if ((this._rainTk = (this._rainTk || 0) + 1) % 6 === 0) this._rainBed.set(1, indoorK); return; }
     const r = this._rain; if (!r) return;
     const c = this.game.audio.ctx;
     // indoors: rain drums on the roof (darker, a bit quieter)
@@ -679,6 +684,7 @@ export class Weather {
   thunder(dist) {
     const A = this.game.audio;
     if (!A?.ctx || !A.ambBus || !A.noiseBuf) return;
+    if (A.rec?.thunder(dist)) return;
     try {
       const c = A.ctx, t = c.currentTime + 0.02;
       const near = clamp(1 - dist / 3.2, 0, 1);

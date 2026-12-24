@@ -169,10 +169,11 @@ export class Effects {
     this.tracers.push({ from: from.clone(), dir, dist, t: 0, color, speed: 380, len: Math.min(7, dist * 0.4) });
   }
 
-  casing(pos, vel) {
+  /** caliber ('9x19', '5.56', '12g' …) decides how the case sounds when it lands */
+  casing(pos, vel, caliber = '') {
     let c;
     if (this.casings.length > 30) { c = this.casings.shift(); } else { c = { m: new THREE.Mesh(this.casingGeo, this.casingMat) }; this.scene.add(c.m); }
-    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
+    c.m.position.copy(pos); c.v = vel.clone(); c.t = 0; c.cal = caliber; c.clinked = false; c.w = new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20));
     c.m.visible = true;
     this.casings.push(c);
   }
@@ -214,7 +215,7 @@ export class Effects {
       const g = phys ? phys.groundAt(c.m.position.x, c.m.position.z, 0.01, c.m.position.y + 0.05, 0.1) : 0;
       if (c.m.position.y < g + 0.01) {
         c.m.position.y = g + 0.01;
-        if (c.v.y < -1 && !c.clinked) { c.clinked = true; this.audio?.sfx('impact_metal', { pos: c.m.position, volume: 0.12, pitch: 2.2 }); }
+        if (c.v.y < -1 && !c.clinked) { c.clinked = true; this.audio?.sfx('casing', { pos: c.m.position, shell: c.cal === '12g', rifle: /^(5\.56|6\.8|7\.62|8\.4)$/.test(c.cal) }); }
         c.v.y = Math.abs(c.v.y) * 0.3; c.v.x *= 0.5; c.v.z *= 0.5; c.w.multiplyScalar(0.5);
       }
     }
