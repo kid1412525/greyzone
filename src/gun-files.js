@@ -1,7 +1,7 @@
 // Written by tools/guns/files.mjs — do not edit.
 // Models with two files: <name>.glb for the hand and the bench, <name>_lo.glb for icons, racks, the ground and other people.
-export const TWO_GUNS = new Set(['battle_m7', 'battle_mk17', 'pdw', 'pistol', 'pistol_g17', 'rifle', 'smg', 'smg_kb', 'smg_mpx', 'smg_sd', 'smg_vector', 'sniper', 
-  'sniper_mk22', 'sniper_mrad']);
+export const TWO_GUNS = new Set(['battle_m7', 'battle_mk17', 'pdw', 'pistol', 'pistol_g17', 'revolver', 'revolver_raitei', 'rifle', 'smg', 'smg_kb', 'smg_mpx', 
+  'smg_sd', 'smg_vector', 'sniper', 'sniper_mk22', 'sniper_mrad']);
 export const TWO_PARTS = new Set(['brake', 'combo', 'comp', 'hider', 'holo', 'laser', 'light', 'riser', 'supp', 'vgrip', 'x_irons', 'x_irons_ka', 'x_irons_os', 
   'x_irons_sp', 'x_kb_mag', 'x_kb_sight', 'x_kb_stock', 'x_kb_supp', 'x_kb_tac', 'x_m7_grip', 'x_m7_pg', 'x_m7_sight', 'x_m7_stock', 
   'x_m7_supp', 'x_mrad_grip', 'x_mrad_pg', 'x_mrad_sight', 'x_mrad_stock', 'x_mrad_supp']);
