@@ -11,7 +11,6 @@ import { mulberry32 } from '../noise.js';
 import { PADS, MINE, HILL, B1Y, groundH, BERMS } from './space-terrain.js';
 import { stairs, railing, railRun } from './space-base.js';
 import { tank, pipe, hvac, mast, bags } from './space-shell.js';
-import { oreCart } from './space-props.js';
 import { lander, landerBody } from './space-lander.js';
 import { WRECK, wreck } from './space-wreck.js';
 import { landingPad, fuelPost, mast2 } from './space-pads.js';
