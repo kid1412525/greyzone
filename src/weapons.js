@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js';
 import { GunFlame } from './fx/gunflame.js';
 import { ITEMS } from './items.js';
+import { modFits } from './mods.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
 import { fitSuppressor } from './attach-look.js';
 import { aimTubes } from './gun-look.js';
@@ -312,6 +313,7 @@ function buildGunGLB(kind, src) {
   const wrap = (node, grp = new THREE.Group()) => { grp.position.copy(node.position); node.position.set(0, 0, 0); grp.add(node); return grp; };
   const mag = take('mag');
   if (mag) { wrap(mag, out.mag); if (kind === 'revolver') out.cyl = mag; }
+  out.magFollower = mag?.getObjectByName('mag_follower'); out.magRounds = mag?.getObjectByName('mag_rounds'); if (out.magFollower) out.magFollower.visible = false;      // an empty magazine shows its follower instead of the rounds
   g.add(out.mag);
   const pump = take('pump'); if (pump) { out.pump = wrap(pump); g.add(out.pump); }
   const slide = take('slide'); if (slide) { g.add(slide); out.slide = slide; }
@@ -322,6 +324,7 @@ function buildGunGLB(kind, src) {
   const barrel = take('barrel'); if (barrel) { g.add(barrel); out.barrel = barrel; }
   const mdev = take('mdev'); if (mdev) { g.add(mdev); out.mdev = mdev; }
   const chg = take('charge'); if (chg) { g.add(chg); chg.userData.z = chg.position.z; out.chg = chg; }   // charging handle of its own (gun-hands.js pulls it)
+  out.covers = []; for (const [n, k] of [['cover_b', 'grip'], ['cover_l', 'tactical'], ['rail_b', 'grip'], ['rail_l', 'tactical']]) { const c = take(n); if (c) { g.add(c); c.visible = n[0] === 'c'; out.covers.push([c, k, c.visible]); } }      // hand guard: panels that make room for an attachment, short rails that come with one
   const pgrip = take('pgrip'); if (pgrip) { g.add(pgrip); out.pgrip = pgrip; }   // pistol grip (pivot = grip top), hidden by pgrip mods
   const e = (name) => src.getObjectByName(name);
   if (e('muzzle')) out.muzzle.position.copy(e('muzzle').position);
@@ -356,9 +359,19 @@ export function fetchWeapon(item) {
 }
 
 /** Gun models: origin = grip/trigger area, barrel toward -Z. sightY = height of sight line. */
+// Older models that still carry a scope in their `sight` node. No gun has glass of its own any more (scopes are attachments), so theirs is taken off
+// and flip-up sights are put on the rail: [top of the rail, rear sight, front sight, true: the cheek rest would stand before the eye, so the stock is left out while aiming (gun-frame.js)]. A remade model brings its own (`sight_dn`) and is left alone.
+const OLD_SCOPE = { dmr: [0.084, 0.05, -0.56], dmr_mk20: [0.081, 0.05, -0.56, true], sniper: [0.075, 0.03, -0.15], sniper_sav110: [0.075, 0.04, -0.13], sniper_t5000: [0.075, 0.04, -0.52, true], sniper_trg42: [0.075, 0.04, -0.14], sniper_mk22: [0.075, 0.05, -0.55, true], sniper_mrad: [0.075, 0.05, -0.55] };
+function irons(G, [y, zr, zf, comb]) {
+  const set = modGLB({ model: 'x', mesh: 'x_irons' }, mats()); if (!set || !G.sight) return;
+  G.sight.clear();
+  for (const [n, z] of [['rear', zr], ['front', zf]]) { const o = set.getObjectByName(n); o.position.set(0, y, z); G.sight.add(o); }
+  G.sightY = y + 0.036; G.sightZ = zr + 0.0066; G.comb = !!comb;
+}
+
 function buildGun(kind, variant) {
   const glb = window.__gzProceduralGuns ? null : ((variant && seen(getWeaponGLB(variant, !!NEAR), variant)) || seen(getWeaponGLB(kind, !!NEAR), kind));   // flag: debug/compare the fallback
-  if (glb) return buildGunGLB(kind, glb);
+  if (glb) { const G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; if (at && !G.sightDn) irons(G, at); return G; }
   const M = mats();
   const g = new THREE.Group();
   const out = { group: g, muzzle: new THREE.Object3D(), mag: new THREE.Group(), stock: new THREE.Group(), pump: null, sightY: 0.07, sightZ: -0.1, eject: new THREE.Vector3(0.03, 0.05, -0.05) };
@@ -979,7 +992,7 @@ function mountModMeshes(G, k, item) {
     if (item?.skin) applySkin(c, item.skin);
     return c;
   };
-  const sight = mods.sight && ITEMS[mods.sight.id]; if (sight && G.sightDn) G.sightDn.visible = true;
+  const sight = mods.sight && ITEMS[mods.sight.id]; for (const [c, k, cover] of G.covers || []) c.visible = cover !== !!mods[k]; if (sight && G.sightDn) G.sightDn.visible = true;
   const rise = sight && G.riserAt && modGLB({ model: 'riser' }, M, item?.skin); if (rise) { rise.position.copy(G.riserAt); g.add(rise); }
   if (sight && (sight.model === 'prism' || sight.model === 'prism_slim')) {
     if (G.sight) G.sight.visible = false;
@@ -1111,6 +1124,21 @@ export function buildWeaponModel(item, near = false) {
   const anchors = mountModMeshes(G, d.model, item);
   G.group.traverse((o) => { if (o.isMesh) { o.castShadow = false; } });
   return { group: G.group, anchors };
+}
+
+// the gun a part is measured on when it is shown by itself: its own one, else a common one it fits
+const HOST = new Map(), HOSTS = ['w_kr556', 'w_g17', 'w_vk5', 'w_mr762', 'w_lr84', 'w_s12', 'w_br762'];
+const hostOf = (id) => { let h = HOST.get(id); if (!h) HOST.set(id, h = (ITEMS[id].only || HOSTS).find((w) => modFits(w, id)) || HOSTS[0]); return h; };
+/** One attachment by itself (icons, the ground), put on an empty gun by the code that puts it on a real one. */
+export function buildPartModel(id) {
+  const d = ITEMS[id]; if (d?.type !== 'mod') return null;
+  const M = mats(), host = hostOf(id), h = ITEMS[host], src = getWeaponGLB(h.glb) || getWeaponGLB(h.model), g = new THREE.Group();
+  if (d.slot === 'barrel') { const b = modGLB(d, M); if (b) { g.add(b); return { group: g }; } }
+  const G = { group: g, muzzle: new THREE.Object3D(), mag: new THREE.Group(), stock: new THREE.Group(), pump: null, sightY: 0, sightZ: 0, glb: true, src, stockAt: new THREE.Vector3(0, 0.05, 0), tacAt: new THREE.Vector3(-0.03, 0, 0) };
+  if (d.slot === 'pgrip') G.pgrip = new THREE.Object3D();
+  if (d.slot === 'mag') { const m = d.model !== 'tube' && src?.getObjectByName('mag'); if (m) { const c = cloneGLBNode(m, M); c.position.set(0, 0, 0); G.mag.add(c); } g.add(G.mag); }
+  mountModMeshes(G, h.model, { id: host, mods: { [d.slot]: { id } } });
+  return { group: g };
 }
 
 /** Free the geometry a discarded gun / hand model built for itself (sights, box parts…). GLB geometry is shared and stays. */

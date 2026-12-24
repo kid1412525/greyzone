@@ -1,8 +1,9 @@
 // Written by tools/guns/files.mjs — do not edit.
 // Models with two files: <name>.glb for the hand and the bench, <name>_lo.glb for icons, racks, the ground and other people.
 export const TWO_GUNS = new Set(['rifle']);
-export const TWO_PARTS = new Set(['combo', 'holo', 'riser', 'supp', 'vgrip']);
+export const TWO_PARTS = new Set(['combo', 'holo', 'riser', 'supp', 'vgrip', 'x_irons']);
 // every attachment that has a model of its own
 export const PART_FILES = ['agrip', 'agrip_half', 'barrel_long', 'barrel_match', 'barrel_short', 'combo', 'holo', 'hstop', 'pg_cqb', 'pg_ergo', 'pg_heavy', 
   'pg_rubber', 'pg_std', 'pg_thumb', 'riser', 'stk_adj', 'stk_adj_cheek', 'stk_adj_cqb', 'stk_adj_skel', 'stk_fixed', 'stk_fixed_pad', 
-  'stk_fold', 'stk_heavy', 'stk_heavy_mono', 'stk_pistol', 'stubby', 'supp', 'vgrip', 'vgrip_basic', 'vgrip_bipod', 'vgrip_heavy'];
+  'stk_fold', 'stk_heavy', 'stk_heavy_mono', 'stk_pistol', 'stubby', 'supp', 'vgrip', 'vgrip_basic', 'vgrip_bipod', 'vgrip_heavy', 
+  'x_irons'];

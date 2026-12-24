@@ -5,12 +5,12 @@
 // for an <img> in place (no UI rebuild). One shared offscreen WebGL renderer, <= 2 renders per frame.
 // ============================================================
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { studio, BOXES, LAMPS } from './studio.js';
 import { ITEMS } from '../items.js';
-import { buildWeaponModel, disposeModel } from '../weapons.js';
-import { getWeaponGLB, WEAPON_MODELS_EVENT } from '../weapon-models.js';
+import { buildWeaponModel, buildPartModel, disposeModel } from '../weapons.js';
+import { getWeaponGLB, weaponModelsGen, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
-const LRU_MAX = 200, PER_FRAME = 2, PX_PER_CELL = 128, MAX_W = 512, MAX_H = 256;
+const LRU_MAX = 420, PER_FRAME = 2, PX_PER_CELL = 128, MAX_W = 512, MAX_H = 256;
 const cache = new Map();        // key -> blob url (insertion order = LRU order)
 const lastUrl = new Map();      // item uid (else id|skin) -> its last shown thumbnail: kept on screen while a re-render
                                 // (new attachment / skin) is pending, instead of flashing the flat SVG for a frame
@@ -30,7 +30,7 @@ function idOf(item, d) {
   if (!REV) { REV = new Map(); for (const [k, v] of Object.entries(ITEMS)) REV.set(v, k); }
   return REV.get(d) || '';
 }
-const hasGLB = (d) => !window.__gzProceduralGuns && !!((d.glb && getWeaponGLB(d.glb)) || getWeaponGLB(d.model));
+const hasGLB = (d) => (d.type === 'mod' ? weaponModelsGen() > 0 : !window.__gzProceduralGuns && !!((d.glb && getWeaponGLB(d.glb)) || getWeaponGLB(d.model)));
 
 function init() {
   if (R || failed) return !failed;
@@ -40,16 +40,9 @@ function init() {
     R.setClearColor(0x000000, 0);
     R.outputColorSpace = THREE.SRGBColorSpace;
     R.toneMapping = THREE.ACESFilmicToneMapping;
-    R.toneMappingExposure = 1.35;
-    scene = new THREE.Scene();
-    const pm = new THREE.PMREMGenerator(R);
-    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 1.2;
-    pm.dispose();
-    const key = new THREE.DirectionalLight(0xfff4e6, 2.2); key.position.set(-1.5, 2.5, 1.2);
-    const fill = new THREE.DirectionalLight(0xcfe0ff, 0.9); fill.position.set(-2, 0.5, -1.5);
-    const rim = new THREE.DirectionalLight(0xffffff, 0.8); rim.position.set(1, 1.5, -1);
-    scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x556070, 0.6));
+    R.toneMappingExposure = 1.3;                      // small pictures on coloured tiles: brighter than the bench, and with more light from behind
+    const RIMS = { ...BOXES, backL: [[3.2, 2.4, -4.6], [1.6, 4.4], 15, '#e6eeff'], backR: [[3.4, 1.8, 4.8], [1.4, 4.0], 11, '#fff0e0'] };
+    scene = new THREE.Scene(); studio(R, scene, { boxes: RIMS, lamps: { ...LAMPS, rim: [[1.4, 1.5, -0.7], 4.2, '#dfe8ff'] } });
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   } catch (e) { failed = true; R = null; console.warn('[weapon-thumbs] disabled', e?.message || e); }
   return !failed;
@@ -60,23 +53,30 @@ function cacheSet(k, url) {
   if (cache.size > LRU_MAX) cache.delete(cache.keys().next().value);   // blob urls are tiny; left unrevoked since tiles may still show them
 }
 
-/** Draw the weapon into R's canvas (read it back in the same task). */
+// where the eye stands for each kind of part
+const VIEW = { sight: [-1, 0.42, 0.78], muzzle: [-1, 0.22, -0.42], barrel: [-1, 0.16, -0.2], grip: [-1, 0.2, -0.5], pgrip: [-1, 0.16, 0.35], mag: [-1, 0.2, -0.4], stock: [-1, 0.24, 0.42], tactical: [-1, 0.42, -0.72] };
+const _e = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _b = new THREE.Box3();
+
+/** Draw the weapon or part into R's canvas (read it back in the same task). */
 function draw(snap) {
   const d = ITEMS[snap.id];
   const cw = Math.max(1, d.w || 2), ch = Math.max(1, d.h || 1);
   const sc = Math.min(1, MAX_W / (cw * PX_PER_CELL), MAX_H / (ch * PX_PER_CELL));
   const W = Math.round(cw * PX_PER_CELL * sc), H = Math.round(ch * PX_PER_CELL * sc);
-  const { group } = buildWeaponModel(snap);
+  const part = d.type === 'mod', { group } = part ? buildPartModel(snap.id) : buildWeaponModel(snap);
   scene.add(group);
   group.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(group);
-  const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  // side view from -X: muzzle (-Z) points to screen-left
+  // guns from the side (-X), muzzle (-Z) to the left; parts turned a little, so that one sees what they are
+  const eye = _e.set(...(part ? VIEW[d.slot] || VIEW.grip : [-1, 0, 0])).normalize();
+  cam.up.set(0, 1, 0); cam.position.copy(eye); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+  const box = _b.makeEmpty(), inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  group.traverseVisible((o) => { const p = o.isMesh && o.geometry.attributes.position; if (!p) return; const m = _m.multiplyMatrices(inv, o.matrixWorld), n = Math.max(1, p.count >> 12); for (let i = 0; i < p.count; i += n) box.expandByPoint(_p.fromBufferAttribute(p, i).applyMatrix4(m)); });
+  const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()).applyMatrix4(cam.matrixWorld);
   const pad = 1.06;
-  let hw = (size.z * pad) / 2, hh = (size.y * pad) / 2;
+  let hw = (size.x * pad) / 2, hh = (size.y * pad) / 2;
   if (hw / hh < W / H) hw = hh * (W / H); else hh = hw / (W / H);
   cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh;
-  cam.position.set(ctr.x - 5, ctr.y, ctr.z); cam.up.set(0, 1, 0); cam.lookAt(ctr);
+  cam.position.copy(ctr).addScaledVector(eye, 5);
   cam.updateProjectionMatrix();
   R.setSize(W, H, false);
   R.render(scene, cam);

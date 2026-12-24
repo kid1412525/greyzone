@@ -24,6 +24,7 @@ export function frameGun(vm, s, pistol) {
   F.p.set(lerp(H.p[0], W.p[0], w), lerp(H.p[1], W.p[1], w), lerp(H.p[2], W.p[2], w));
   F.rx = lerp(H.r[0], W.r[0], w) * (1 - k); F.ry = lerp(H.r[1], W.r[1], w) * (1 - k); F.rz = lerp(H.r[2], W.r[2], w) * (1 - k);
   F.base = lerp(H.fov, W.fov, w);
+  if (G.comb && !vm.item?.mods?.sight && !vm.item?.mods?.stock) G.stock.visible = vm.ads < 0.55;
   const mod = !!vm.item?.mods?.sight, eye = G.eyeZ ?? (pistol || mod ? 0.24 + (vm.kind === 'dmr' || vm.kind === 'sniper' ? 0.02 : 0) : (G.sightZ ?? -0.06) + 0.25), optic = mod || !!G.sight?.visible, D = Math.max(0.10, eye - ((mod ? G.railZ : G.sightZ) ?? -0.06)), back = Math.max(0, A.dist - D);
   F.p.lerp(_v.set(0, -G.sightY, -eye), k); F.back = back * k; F.fov = lerp(F.base, A.fov, k);
   if (optic) { F.focus = D + F.back + 0.03; F.beyond = D + F.back + 0.12; } else { F.focus = Math.max(0.3, (eye - G.muzzle.position.z) * 0.8) + F.back; F.beyond = 0; }      // through an optic the target is sharp and the front sight is not; with iron sights the front sight is what the eye rests on

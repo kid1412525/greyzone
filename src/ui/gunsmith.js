@@ -7,7 +7,7 @@
 import { modChipsHTML } from './mod-fx.js';
 import { barHTML, setHTML } from './stat-bar.js';   // bars past 100, 専用一式
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { studio } from './studio.js';
 import { dofRender } from '../postfx.js';   // menu depth of field
 import { ITEMS, def } from '../items.js';
 import { buildWeaponModel, disposeModel } from '../weapons.js';
@@ -56,12 +56,7 @@ function renderer() {
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.ACESFilmicToneMapping;
   r.toneMappingExposure = 1.15;
-  const scene = new THREE.Scene();
-  const pm = new THREE.PMREMGenerator(r);
-  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.add(new THREE.HemisphereLight('#dfe6ea', '#3a3630', 1.4));
-  const key = new THREE.DirectionalLight('#fff1dc', 2.4); key.position.set(-1, 1.4, 0.6); scene.add(key);
-  const rim = new THREE.DirectionalLight('#9fc4ff', 1.6); rim.position.set(1, 0.4, -1); scene.add(rim);
+  const scene = new THREE.Scene(); studio(r, scene);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.01, 20);
   R = { r, scene, cam };
   return R;

@@ -5,11 +5,13 @@
 import * as THREE from 'three';
 import { paintedGun } from './gun-look.js';
 
-const _b = new THREE.Box3(), FLAT = new Map();
+const _b = new THREE.Box3(), FLAT = new Map(), LIGHT = new WeakMap();
+/** The same for the light models: their picture is laid aside, relief and gloss stay. */
+const plain = (m, col) => { let by = LIGHT.get(m); if (!by) LIGHT.set(m, by = {}); if (!by[col]) { const c = by[col] = m.clone(); c.map = null; c.color.set(col); const bare = c.color.g > 0.15; c.roughness = bare ? 0.42 : 0.6; c.metalness = bare ? 0.9 : 0.25; } return by[col]; };
 /** A plain colour laid under the baked wear of a part (suppCol in items.js). */
 function dye(node, col) {
   if (!FLAT.has(col)) { const c = new THREE.Color(col), t = new THREE.DataTexture(new Uint8Array([...c.toArray().map((x) => Math.round(255 * x)), 255]), 1, 1); t.needsUpdate = true; FLAT.set(col, new THREE.MeshStandardMaterial({ map: t, roughness: 0.52, metalness: 0.12 })); }
-  node.traverse((o) => { if (o.isMesh) o.material = paintedGun(o.material, 'dye' + col, FLAT.get(col)) || o.material; });
+  node.traverse((o) => { if (o.isMesh) o.material = paintedGun(o.material, 'dye' + col, FLAT.get(col)) || plain(o.material, col); });
 }
 /** Suppressor out of three pieces: the back swallows the gun's own muzzle device, the front stands where the plain tube used to end, the middle is drawn out in between.
  *  G: gun, p: muzzle point, len: how far the muzzle moves forward, r: outer radius, def: items.js entry (suppFins, suppCol) */
