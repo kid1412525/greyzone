@@ -83,7 +83,9 @@ def dense_ir(seed, dur=0.12, t60=0.10, f=(180, 6500), hf=0.45):
 # class recipe -------------------------------------------------------------------------------------------------
 # near / body: (take, shot) lists — body = mic behind the shooter. roar: takes whose terrain reverb becomes the "roar".
 # core: pitch (Hz) of the range that carries the gun, ms until it is 10 dB down, dB above the balance; t10: the same time for everything above it
-# bal: target balance per octave band (40 85 175 350 700 1k4 2k8 5k6 11k3 Hz) over the first 160 ms; head: how far it stands above the body behind it (4 ms average, dB); clip: how hard both run into the clipper
+# bal: target balance per octave band (40 85 175 350 700 1k4 2k8 5k6 11k3 Hz) over the first 160 ms; head: how far it stands above the body behind it (4 ms average, dB); hollow: how far the body of a heavy gun steps back 10-40 ms
+# behind its head (dB; its lows come back at 60-120 ms, so that the weight follows the blow instead of hiding it); clip: how hard both run into the clipper; stand: the head over the body (10-40 ms) in the end; wide: the head slowed down (below 1 = longer); voice: what one knows the gun by (last EQ).
+# The balances are far apart on purpose: 9 mm 1-2 kHz and the slide, a submachine gun 200-400 Hz and the bolt, a PDW 2-4 kHz, 5.56 3-5 kHz, 7.62 150-400 Hz.
 def takes(*a):
     return [(k, i) for k, n in a for i in range(n)]
 
@@ -93,27 +95,27 @@ MID = [(0, -3), (.02, -5), (.06, -13), (.12, -23), (.2, -34), (.34, -56)]
 LONG = [(0, -2), (.03, -4), (.09, -11), (.18, -21), (.3, -32), (.5, -54)]
 G = {
     'pistol': dict(near=takes(('X_39', 3), ('X_41', 3)), body=takes(('X_38', 3), ('X_40', 3)), roar=takes(('X_30', 2), ('F_40', 2)), env=SHORT, roarg=-10, core=(320, 57, 3.5), t10=48,
-                   sub=(240, 80, .022, .066), lift=13, dur=.24, bal=(-28, -16, -9.5, -6.8, -6.8, -7.6, -8.4, -9.4, -13.5), drive=1.5, edge=6, head=9.1, clip=1.35, mech=[('X_16', 24, -20, 1.3), ('X_17', 26, -21, 1.3)]),
+                   sub=(240, 80, .022, .066), lift=13, dur=.24, bal=(-30, -19, -13.5, -10, -7, -3.9, -7.5, -11, -16), drive=1.5, edge=6, head=10, clip=1.25, mech=[('X_16', 24, -13.5, 1.3), ('X_17', 26, -14.5, 1.3)], stand=9.5, voice=[('peak', 1150, 2.5, 1.6), ('peak', 420, -2, 1.4)]),
     'smg': dict(near=takes(('G_25', 3), ('G_31', 3)), body=takes(('G_26', 3), ('G_32', 3)), roar=takes(('G_14', 4)), env=SHORT, roarg=-10, core=(280, 59, 3), t10=48,
-                sub=(225, 74, .021, .060), lift=13, dur=.24, bal=(-26, -14, -8.8, -7, -6.8, -7.2, -8, -9.8, -14), drive=1.6, edge=5, head=8.1, clip=1.4, mech=[('G_3', 26, -19, 1.25)]),
+                sub=(225, 74, .021, .060), lift=13, dur=.24, bal=(-26, -14, -6.8, -4.2, -7, -9.5, -11.5, -13.5, -18.5), drive=1.6, edge=5, head=8.3, clip=1.35, mech=[('G_3', 26, -14, 1.05)], stand=8, voice=[('peak', 285, 2, 1.8), ('peak', 1900, -2, 1.2)]),
     'pdw': dict(near=takes(('P_30', 5)), body=takes(('P_31', 5)), roar=takes(('P_13', 4)), env=SHORT, roarg=-11, rate=1.10, core=(420, 55, 3.5), t10=48,
-                sub=(270, 88, .020, .058), lift=13, dur=.22, bal=(-30, -18, -11, -7.6, -6.4, -7, -8.4, -9, -13), drive=1.6, edge=5, head=8.6, clip=1.35, mech=[('P_1', 20, -18, 1.45)]),
+                sub=(270, 88, .020, .058), lift=13, dur=.22, bal=(-32, -20, -13.5, -11, -8.8, -7, -4.6, -7.2, -12.5), drive=1.6, edge=5, head=10, clip=1.25, mech=[('P_1', 20, -17, 1.6)], stand=10, voice=[('peak', 3100, 3, 1.4), ('peak', 800, -2, 1.2)]),
     'rifle': dict(near=takes(('D_31', 3), ('D_32', 2)), body=takes(('D_27', 3), ('D_29', 2)), roar=takes(('D_24', 2), ('D_26', 2)), env=MID, roarg=-9.5, core=(210, 80, 3), t10=64,
-                  sub=(200, 56, .026, .08), lift=14, dur=.34, bal=(-19, -9.5, -7, -7.6, -7.2, -7.4, -8.6, -10.5, -14.5), drive=1.7, edge=5, head=8.5, clip=1.5, mech=[('D_12', 30, -22, 1.25), ('D_7', 28, -22, 1.2)]),
+                  sub=(200, 56, .026, .08), lift=14, dur=.34, bal=(-18, -7.5, -7.8, -10.5, -9.5, -8, -6.2, -7, -12), drive=1.7, edge=5, head=9.8, clip=1.7, mech=[('D_12', 30, -22, 1.25), ('D_7', 28, -22, 1.2)], stand=8.3, wide=1, voice=[('peak', 4000, 2, 1.2), ('peak', 420, -2, 1.4)]),
     'battle': dict(near=takes(('W_27', 2), ('W_29', 2)), body=takes(('W_26', 2), ('W_28', 2)), roar=takes(('W_22', 2), ('W_24', 2)), env=LONG, roarg=-9, rate=1.04, core=(165, 76, 3), t10=60,
-                   sub=(185, 46, .028, .084), lift=15, dur=.40, bal=(-15, -7.2, -6.6, -7.8, -7.8, -8.2, -9.8, -12, -16), drive=1.8, edge=5, head=8, clip=1.5, mech=[('C_1', 34, -21, 1.15), ('C_13', 34, -22, 1.15)]),
+                   sub=(185, 46, .028, .084), lift=15, dur=.40, bal=(-16, -8, -4.6, -4.6, -8.5, -10.5, -12.5, -14, -18.5), drive=1.8, edge=5, head=9.2, clip=1.7, hollow=2, mech=[('C_1', 34, -21, 1.15), ('C_13', 34, -22, 1.15)], stand=7.2, wide=0.92, voice=[('peak', 235, 2, 1.5), ('peak', 1500, -1.5, 1.2)]),
     'dmr': dict(near=takes(('B_23', 2), ('B_24', 2)), body=takes(('B_17', 2), ('B_18', 2)), roar=takes(('B_16', 2), ('B_15', 2)), env=LONG, roarg=-9, rate=1.04, core=(180, 82, 3), t10=64,
-                sub=(180, 45, .028, .088), lift=15, dur=.42, bal=(-14, -7.2, -7, -8.3, -7.8, -7.7, -9, -11, -15.5), drive=1.8, edge=6, head=5.9, clip=1.5, mech=[('D_13', 34, -22, 1.1)]),
+                sub=(180, 45, .028, .088), lift=15, dur=.42, bal=(-15, -7.5, -6.5, -9.5, -9.5, -7, -6.8, -10, -15), drive=1.8, edge=6, head=10.5, clip=2.0, hollow=3.5, mech=[('D_13', 34, -22, 1.1)], stand=7.6, wide=0.85, voice=[('peak', 2000, 2, 1.4), ('peak', 520, -2, 1.4)]),
     'sniper': dict(near=takes(('M_19', 3), ('M_21', 2)), body=takes(('M_20', 3), ('M_22', 2)), roar=takes(('M_24', 3), ('B_16', 2)), env=LONG, roarg=-7.5, rate=.90, core=(95, 98, 3), t10=67,
-                   sub=(135, 32, .039, .130), lift=16, dur=.52, bal=(-9.5, -6.8, -7.4, -8.8, -8.6, -8.3, -8.8, -10.8, -15), drive=2.0, edge=8, head=4.9, clip=1.6),
+                   sub=(135, 32, .039, .130), lift=16, dur=.52, bal=(-8.5, -5.2, -6.8, -9.5, -10.5, -10, -9, -9.5, -14), drive=2.0, edge=8, head=11, clip=2.3, hollow=4, stand=6.6, wide=0.7, voice=[('peak', 110, 1.5, 1.4), ('peak', 6200, 2, 1)]),
     'lmg': dict(near=takes(('C_28', 5)), body=takes(('C_42', 5)), roar=takes(('C_31', 2), ('D_24', 2)), env=MID, roarg=-10, rate=1.04, core=(130, 84, 3.5), t10=62,
-                sub=(195, 55, .026, .075), lift=15, dur=.34, bal=(-16, -6, -5.6, -8, -7.8, -7.9, -9.2, -11.2, -15), drive=1.8, edge=5, head=7.5, clip=1.5, mech=[('C_1', 30, -17, 1.3), ('C_13', 30, -18, 1.3)]),
+                sub=(195, 55, .026, .075), lift=15, dur=.34, bal=(-15, -4.8, -5.2, -9.5, -7, -8.5, -11, -12.5, -16), drive=1.8, edge=5, head=8.5, clip=1.6, hollow=1, mech=[('C_1', 30, -14, 1.2), ('C_13', 30, -15, 1.2)], stand=7.4, wide=1, voice=[('peak', 720, 2.5, 1.8), ('peak', 330, -2, 1.6)]),
     'shotgun': dict(near=takes(('H_19', 2), ('H_21', 2)), body=takes(('H_18', 2), ('H_20', 2)), roar=takes(('H_14', 2), ('H_16', 2)), env=LONG, roarg=-7.5, rate=.95, core=(120, 74, 3), t10=58,
-                    sub=(270, 62, .033, .088), lift=17, dur=.46, bal=(-16.5, -6.6, -5, -7, -6.8, -7.4, -10.4, -13, -17), drive=2.0, edge=6, head=6.5, clip=1.55),
+                    sub=(270, 62, .033, .088), lift=17, dur=.46, bal=(-15.5, -5.8, -3.9, -6, -8.5, -10.5, -14, -16.5, -20.5), drive=2.0, edge=6, head=9.8, clip=2.1, hollow=3.5, stand=6.8, wide=0.8, voice=[('peak', 190, 2, 1.4), ('peak', 2600, -2, 1.2)]),
     'autoshot': dict(near=takes(('K_20', 2), ('K_22', 2)), body=takes(('K_19', 2), ('K_21', 2)), roar=takes(('K_15', 2), ('K_17', 2)), env=MID, roarg=-8, rate=1.02, core=(140, 71, 3), t10=57,
-                     sub=(255, 60, .030, .084), lift=16, dur=.40, bal=(-16.5, -7.4, -5.6, -7.2, -7.2, -8, -10.4, -12.8, -16.5), drive=1.9, edge=5, head=7, clip=1.5, mech=[('C_13', 36, -18, 1.05), ('C_1', 36, -18, 1.05)]),
+                     sub=(255, 60, .030, .084), lift=16, dur=.40, bal=(-16, -6.5, -6, -6, -5.2, -9.5, -13.5, -15.5, -19.5), drive=1.9, edge=5, head=9, clip=1.8, hollow=2.5, mech=[('C_13', 36, -18, 1.05), ('C_1', 36, -18, 1.05)], stand=6.8, wide=0.88, voice=[('peak', 500, 2.5, 1.6), ('peak', 1300, -2, 1.4)]),
     'magnum': dict(near=takes(('I_20', 2), ('I_22', 2)), body=takes(('I_19', 2), ('I_21', 2)), roar=takes(('A_34', 2), ('I_15', 2)), env=MID, roarg=-8, rate=1.06, low=[('A_42', 0), ('A_42', 1)], lowg=-4, core=(190, 74, 3.5), t10=60,
-                   sub=(215, 55, .028, .082), lift=16, dur=.38, bal=(-16, -8, -6, -7.2, -7.6, -8, -9.4, -11.5, -15.5), drive=1.8, edge=6, head=8.5, clip=1.45),
+                   sub=(215, 55, .028, .082), lift=16, dur=.38, bal=(-16.5, -8.5, -8.5, -7.5, -4.2, -6.8, -11, -13.5, -18), drive=1.8, edge=6, head=9.6, clip=1.6, hollow=1.5, stand=8.2, wide=0.92, voice=[('peak', 820, 2.5, 1.5), ('peak', 240, -2, 1.5)]),
 }
 
 
@@ -165,8 +167,18 @@ def lock(x, pts, ms=6.0, up=16, down=30, smooth=.005, ref=(.001, .02)):
     return x * (amp(g) if x.ndim == 1 else amp(g)[:, None])
 
 
-def fall(t10, k=1.0):
-    """level over time of a shot that is 10 dB down after t10 ms: at its loudest at once, steeper the longer it lasts, no swell anywhere"""
+def fall(t10, k=1.0, hollow=0.0):
+    """level over time of a shot that is 10 dB down after t10 ms: at its loudest at once, steeper the longer it lasts, no swell anywhere.
+    hollow: that many dB less from 9 ms on, flat until the plain course has come down to it"""
+    P = _fall(t10, k)
+    if not hollow:
+        return P
+    t = np.array(sorted({a for a, _ in P} | {.004, .009, .04, .06, .08}))
+    g = np.interp(t, *zip(*P))
+    return list(zip(t, np.minimum(g, np.interp(t, [0, .004, .009, .04, .09, .14, 9], [0, -.5, -hollow, -hollow - 1.2, -hollow - 3.8, -hollow - 8, -hollow - 8]))))
+
+
+def _fall(t10, k):
     return [(a * t10 / 1000 * k, g) for a, g in ((0, 0), (.08, -.4), (.3, -2.4), (.6, -5.6), (1, -10), (1.35, -14.5), (1.8, -21), (2.5, -32), (3.4, -45), (4.6, -62), (6, -80))]
 
 
@@ -177,6 +189,19 @@ def soft4(x, drive, knee=.6):
     y = np.where(a < knee, y, np.sign(y) * (knee + (1 - knee) * np.tanh((a - knee) / (1 - knee))))
     y = signal.resample_poly(y, 1, 4, axis=0)[:len(x)]
     return y / max(1e-9, np.abs(y).max())
+
+
+def along(b, n, w=.004, lim=.0015):
+    """b moved so that its first front lies on the one of n"""
+    k = int(w * SR)
+    u = lambda x: signal.resample_poly(hp(x, 300, 1)[:k], 8, 1)
+    c = signal.correlate(u(b), u(n))
+    z, L = len(u(n)) - 1, int(lim * SR * 8)
+    o = (int(np.argmax(np.abs(c[z - L:z + L + 1]))) - L) / 8
+    s = 1 if c[z + int(round(o * 8))] >= 0 else -1                # (two microphones may be wired the other way round)
+    o = int(round(o))
+    y = b[o:] if o > 0 else np.concatenate([np.zeros(-o), b])
+    return s * np.pad(y, (0, max(0, len(b) - len(y))))[:len(b)]
 
 
 def close(kind, i):
@@ -199,10 +224,12 @@ def close(kind, i):
     # 1 head: the blast front itself, 3-10 kHz restored
     hd = fade(hp(n, 500, 1)[:int(.009 * SR)], 0, .007)
     hd = eq(hd, ('peak', 5600, g['edge'], .45), ('high', 9000, 2))
-    hd = soft4(hd, 2.2, .5)
+    hd = soft4(rate(hd, g.get('wide', 1)) if g.get('wide', 1) != 1 else hd, 3.0, .45)        # (a big gun's blow is broader, not sharper: a needle would only be shaved off at the output)
     # 2 body: the two microphones together, decay lifted
     m = max(len(n), len(b))
-    base = sat((0.6 * np.pad(n, (0, m - len(n))) + 0.8 * np.pad(b, (0, m - len(b)))) * 2.2, 1.3)
+    n0, b0 = n, along(b, n)                                       # the second microphone on the front of the first (to the sample), and quiet until that front is through
+    b0 = b0 * amp(-10 * (1 - np.clip((np.arange(len(b0)) / SR - .0022) / .002, 0, 1)))
+    base = sat((0.6 * np.pad(n0, (0, m - len(n0))) + 0.8 * np.pad(b0, (0, m - len(b0)))) * 2.2, 1.3)
     body = lift(base, -42, g['lift'], .3, 26)
     # 3 roar: the real reverberation of the same gun, short: thickness, not length
     rk, ri = g['roar'][i % len(g['roar'])]
@@ -223,8 +250,9 @@ def close(kind, i):
     # the course of the level, band by band: highs shut first, the core stands longest
     split = max(380, fc * 1.9)
     hi, lo = lr(x, split, True), lr(x, split, False)
-    hi, lo = lock(hi, fall(th), 4), lock(lo, fall(tc), 9, ref=(.002, .03))
-    x = match(mix([(hi, 0, 0), (lo, 0, 0)], dur), np.concatenate([[-40, -30], bal[2:]]), .16, maxg=6, amount=.7)
+    hol = g.get('hollow', 0)
+    hi, lo = lock(hi, fall(th, 1, hol), 4), lock(lo, fall(tc * (1 + .04 * hol), 1, hol), 9, ref=(.0005, .006) if hol else (.002, .03))
+    x = match(mix([(hi, 0, 0), (lo, 0, 0)], dur), np.concatenate([[-40, -30], bal[2:]]), .16, maxg=6, amount=.6)
     x = eq(fill(x, f2 * 1.1, it=3), ('peak', fc, up, 1.3))
     # 5 push: a few ms behind the head, falls in pitch and dies on its own; most of it is noise (a blast is not a note)
     f0, f1, tau, t6 = g['sub']
@@ -237,8 +265,8 @@ def close(kind, i):
     x = sat(x / np.abs(x).max() * 1.5, g['drive'])
     # the head stands on top of it; then both together run into the clipper
     e = lambda y, a, b: env_ms(y, .7)[int(a * SR):int(b * SR)].max()
-    w = np.clip((np.arange(len(x)) / SR - .0006) / .003, 0, 1)
-    x = x * amp(-2.5 * (1 - w))                                   # (the first 2 ms belong to the head)
+    w = np.clip((np.arange(len(x)) / SR - .0018) / .0022, 0, 1)
+    x = x * amp(-9 * (1 - w))                                     # (the first 2 ms belong to the head alone)
     hd = hd * e(x, .003, .05) / e(hd, 0, .005)
     c = lambda h: mix([(x, 0, 0), (hd, 0, h)], dur)
     lo, hi = -4.0, 20.0
@@ -246,8 +274,16 @@ def close(kind, i):
         m = (lo + hi) / 2
         q = db(env_ms(c(m), 4))
         lo, hi = (m, hi) if q[:int(.006 * SR)].max() - q[int(.008 * SR):int(.025 * SR)].mean() < g['head'] else (lo, m)
-    x = match(c(hi), bal, .16, maxg=5, amount=.9)
-    x = soft4(hp(x, 26, 2), g['clip'], .55)
+    x = eq(match(c(hi), bal, .16, maxg=5, amount=.75), *g['voice'])
+    x, t = hp(x, 26, 2), np.arange(len(x)) / SR
+    dent = np.interp(t, [0, .004, .010, .042, .095], [0, 0, 1, 1, 0])     # the last word on it: the body behind the head gives way (never the head up), its lows from 60 ms on stay
+    lo, hi = 0.0, 7.0
+    for _ in range(8):
+        m = (lo + hi) / 2
+        y = soft4(x * amp(-m * dent), g['clip'], .55)
+        q = db(env_ms(y, 4))
+        lo, hi = (m, hi) if q[:int(.006 * SR)].max() - 10 * np.log10((y[int(.0115 * SR):int(.0415 * SR)] ** 2).mean()) < g['stand'] else (lo, m)
+    x = soft4(x * amp(-hi * dent), g['clip'], .55)
     # 6 the action: back at 30-40 ms, forward again at 70-90 ms
     if g.get('mech'):
         M = g['mech']
@@ -278,17 +314,17 @@ def air_lp(x, f0, f1, tau):
 
 # somebody else's gun: (takes at 20-60 m, takes beyond, balance over the first 160 ms, level of the pressure below 120 Hz comes with it)
 D = {
-    'pistol': dict(mid=takes(('X_30', 2), ('F_40', 1)), far=takes(('X_31', 2), ('X_33', 1)), bal=(-32, -20, -13, -8, -5.8, -5.8, -8.5, -14, -22)),
-    'smg': dict(mid=takes(('G_14', 4))[:3], far=takes(('G_13', 4))[:3], bal=(-30, -18, -12, -8, -6, -5.8, -8.5, -13.5, -21)),
-    'pdw': dict(mid=takes(('P_13', 5))[2:], far=takes(('P_14', 4))[1:], bal=(-33, -21, -14, -9, -6, -5.2, -7.5, -12.5, -20), rate=1.1),
-    'rifle': dict(mid=takes(('D_23', 1), ('D_24', 2)), far=takes(('D_25', 1), ('D_26', 2)), bal=(-24, -12, -9, -7.8, -6.8, -6.8, -9.5, -14.5, -22)),
-    'battle': dict(mid=takes(('W_22', 2), ('W_24', 1)), far=takes(('W_23', 2), ('W_25', 1)), bal=(-19, -9, -7.8, -7.6, -7.2, -7.8, -11, -16, -24), rate=1.02),
-    'dmr': dict(mid=takes(('B_15', 1), ('B_16', 2)), far=takes(('B_21', 2), ('B_22', 1)), bal=(-19, -9, -7.8, -7.8, -7.3, -7.5, -10.5, -15.5, -23), rate=1.03),
-    'sniper': dict(mid=takes(('M_24', 3)), far=takes(('M_23', 2), ('M_25', 1)), bal=(-14, -6, -6.5, -8, -8, -8.8, -12, -17, -25), rate=.88),
-    'lmg': dict(mid=takes(('C_37', 1), ('C_38', 1), ('C_31', 2))[:3], far=takes(('C_23', 1), ('C_17', 2)), bal=(-21, -9, -7.6, -7.6, -7.2, -7.6, -10.5, -15.5, -23), rate=1.03),
-    'shotgun': dict(mid=takes(('H_14', 1), ('H_16', 2)), far=takes(('H_15', 1), ('H_17', 2)), bal=(-16, -7, -6, -7.2, -7.8, -9, -12.5, -17.5, -25), rate=.95),
-    'autoshot': dict(mid=takes(('K_15', 1), ('K_17', 2)), far=takes(('K_16', 1), ('K_18', 2)), bal=(-17, -8, -6.4, -7.2, -7.6, -8.6, -12, -17, -25), rate=1.03),
-    'magnum': dict(mid=takes(('I_15', 1), ('I_17', 2)), far=takes(('I_16', 2), ('I_18', 1)), bal=(-19, -8.5, -7, -7.4, -7.2, -7.8, -11, -16, -24), rate=1.05),
+    'pistol': dict(mid=takes(('X_30', 2), ('F_40', 1)), far=takes(('X_31', 2), ('X_33', 1)), bal=(-34, -23, -16, -10.5, -6.5, -4, -7.5, -13, -21)),
+    'smg': dict(mid=takes(('G_14', 4))[:3], far=takes(('G_13', 4))[:3], bal=(-30, -18, -9.5, -5.2, -5.2, -7.5, -11, -15.5, -22)),
+    'pdw': dict(mid=takes(('P_13', 5))[2:], far=takes(('P_14', 4))[1:], bal=(-35, -24, -17, -11.5, -7.5, -4.6, -6, -12, -20), rate=1.1),
+    'rifle': dict(mid=takes(('D_23', 1), ('D_24', 2)), far=takes(('D_25', 1), ('D_26', 2)), bal=(-25, -13, -11, -10, -8, -6, -7, -11.5, -19)),
+    'battle': dict(mid=takes(('W_22', 2), ('W_24', 1)), far=takes(('W_23', 2), ('W_25', 1)), bal=(-19, -9, -5.8, -5.2, -7.5, -9.5, -13.5, -18, -26), rate=1.02),
+    'dmr': dict(mid=takes(('B_15', 1), ('B_16', 2)), far=takes(('B_21', 2), ('B_22', 1)), bal=(-19, -9, -7.5, -9, -8.5, -6.2, -8.5, -14, -22), rate=1.03),
+    'sniper': dict(mid=takes(('M_24', 3)), far=takes(('M_23', 2), ('M_25', 1)), bal=(-13, -5, -5.8, -8.5, -9.5, -10, -12, -16.5, -24.5), rate=.88),
+    'lmg': dict(mid=takes(('C_37', 1), ('C_38', 1), ('C_31', 2))[:3], far=takes(('C_23', 1), ('C_17', 2)), bal=(-20, -7.5, -6.5, -8.5, -6, -7.8, -12, -16.5, -24), rate=1.03),
+    'shotgun': dict(mid=takes(('H_14', 1), ('H_16', 2)), far=takes(('H_15', 1), ('H_17', 2)), bal=(-15.5, -6, -4.6, -6.2, -8.5, -11, -14.5, -19, -26), rate=.95),
+    'autoshot': dict(mid=takes(('K_15', 1), ('K_17', 2)), far=takes(('K_16', 1), ('K_18', 2)), bal=(-17, -7.5, -6.6, -8.5, -5.8, -8.5, -13.5, -18.5, -26), rate=1.03),
+    'magnum': dict(mid=takes(('I_15', 1), ('I_17', 2)), far=takes(('I_16', 2), ('I_18', 1)), bal=(-19.5, -9.5, -9, -7.5, -5, -6.8, -12.5, -17.5, -25), rate=1.05),
 }
 
 
@@ -362,7 +398,7 @@ def ret(w, i):
 SUP = {'pistol': ('p', 1.0), 'smg': ('p', .97), 'pdw': ('p', 1.12), 'rifle': ('r', 1.06), 'battle': ('r', .93), 'dmr': ('r', .97), 'sniper': ('r', .82), 'lmg': ('r', 1.02),
        'shotgun': ('r', .74), 'autoshot': ('r', .78), 'magnum': ('p', .82)}
 SUPTAKES = {'p': (takes(('X_43', 3), ('X_45', 2)), takes(('X_42', 3), ('X_44', 2))), 'r': (takes(('T_29', 2), ('T_31', 2)), takes(('T_28', 2), ('T_30', 2)))}
-SBAL = {'p': (-32, -20, -12, -9, -8, -8, -7, -7, -9), 'r': (-26, -14, -9.5, -8, -7.8, -7.8, -7.8, -8.2, -10.5)}
+SBAL = {'p': (-32, -20, -12, -8.5, -6.8, -6.3, -7.5, -9, -12), 'r': (-26, -14, -9.5, -7.5, -6.8, -6.8, -8, -9.5, -12.5)}
 
 
 def suppressed(kind, i):
@@ -384,11 +420,11 @@ def suppressed(kind, i):
     sub = thump(.2, f0 * .8, f1, tau * .8, t6 * .5, 1.3, .003)
     x = mix([(fade(body[:int(.09 * SR)], 0, .05), 0, 0), (puff / np.abs(puff).max(), .0025, -5), (sub, .003, -13 if c == 'r' else -18)], dur)
     x = match(hp(x, 35, 2), np.array(SBAL[c]) + r.normal(0, .5, 9), .08)
-    x = contour(sat(x / np.abs(x).max() * 1.5, 1.3), [(.008, -2), (.025, -8), (.05, -17), (.08, -28), (.13, -44), (.2, -62)], .75, 6, 20, 6, .004)
+    x = contour(sat(x / np.abs(x).max() * 1.5, 1.3), [(.004, 0), (.012, -4), (.03, -8), (.06, -15), (.09, -25), (.14, -42), (.2, -60)], .75, 6, 20, 6, .004)
     # the action is what the shooter hears most: back, then forward
     if kind not in ('sniper', 'shotgun', 'magnum'):
         M = g.get('mech') or [('D_12', 30, 0, 1.2)]
-        for j, (at, lv) in enumerate(((36, -7), (82, -5))):
+        for j, (at, lv) in enumerate(((36, -11.5), (82, -10.5))):
             mk, _, _, sp = M[(i + j) % len(M)]
             y = eq(mech(mk, sp * (1 if j else .92), 7 + j, .12), ('peak', 4800, 5, .6), ('low', 700, -5))
             x = mix([(x / np.abs(x).max(), 0, 0), (y / np.abs(y).max(), (at + r.uniform(-4, 4)) / 1000, lv + r.uniform(-1, 1))], dur)
@@ -499,11 +535,11 @@ def open_air(cls, i, k=1.0, dark=1.0, seed=0):
     x = x / np.sqrt((x[:int(.03 * SR)] ** 2).mean()) * amp(w0 + slope * .05) * np.clip(t / .06, 0, 1)[:, None] ** 1.5
     side = r.choice([-1, 1])
     for j, (at, g, fc) in enumerate(banks):
-        at, g = at * k * r.uniform(.88, 1.12), g + r.uniform(-.8, .8) - (0 if k == 1 else 2 * j)
+        at, g = at * k * r.uniform(.88, 1.12), g + r.uniform(-.8, .8) - (0 if k == 1 else 2 * j) - (1.5 if at > .5 else 0)
         c = echo(*BANKS[(3 * j + 5 * i + ord(cls)) % len(BANKS)], r.uniform(.05, .12), .5)
         c = rate(c, r.uniform(.84, 1.0) * (1 if cls in 'LN' else .92))
         tp = np.arange(len(c)) / SR
-        att, tau = .0025 + .012 * at, .034 + .045 * at
+        att, tau = .0025 + .012 * at + (.035 if at > .5 else 0), .034 + .045 * at + (.03 if at > .5 else 0)
         two = r.uniform(.035, .06) + .03 * at
         env = (1 - np.exp(-tp / att)) * np.exp(-tp / tau) + .5 * (tp > two) * (1 - np.exp(-np.maximum(0, tp - two) / att)) * np.exp(-np.maximum(0, tp - two) / tau)
         c = lp(hp(c, 80, 1), fc * dark, 2) * (env * np.clip((tp[-1] - tp) / .15, 0, 1))[:, None]
@@ -535,9 +571,11 @@ def tail(space, cls, i):
     bal = {'L': (-24, -13, -9, -7, -6, -7, -9.5, -13, -18), 'N': (-23, -12.5, -8.5, -7, -6, -7, -9.5, -13, -18), 'M': (-19, -9.5, -7.5, -7, -6.8, -8, -10.5, -14, -19.5), 'S': (-18, -7.5, -5, -6.5, -8, -10, -12.5, -16, -22), 'H': (-13, -7, -6.5, -7, -7.5, -9, -11.5, -15, -20.5)}[cls]
     bal = np.array(bal, float) + r.normal(0, .4, 9)
     if space == 'room':
-        bal[2:4] += 3                    # a small room presses at 100-300 Hz
+        bal[2:5] += [4, 4.5, 3]          # a small room presses at 100-500 Hz
+    if space in ('hall', 'corridor', 'vault', 'urban', 'metal'):
+        bal[2:5] += [1.5, 2.5, 2]
     if space == 'gallery':
-        bal[2:5] += [2, 2.5, 1.5]
+        bal[2:5] += [2, 3.5, 2]
     if space == 'tunnel':
         bal[2:5] += [2.5, 3.5, 1]        # a tube sings at 150-400 Hz
     if space == 'urban':                  # between two rows of houses the wash dies away along one line as well
@@ -560,13 +598,14 @@ def tail(space, cls, i):
 
 # space: level of the single reflections against the reverb, their times (s, dB, blur ms, low-pass Hz, side) — never at even distances
 EARLY = {
-    'room': (-2, [(.0035, -1, .5, 9000, -.7), (.0062, -2.5, .6, 8000, .6), (.0091, -2, .8, 7500, .2), (.0127, -4, 1, 6500, -.5), (.0162, -6, 1.2, 6000, .7)]),
-    'hall': (4, [(.041, 0, 1.6, 7000, -.6), (.0585, -3, 2, 6200, .8), (.079, -1.5, 2.4, 5400, -.3), (.0975, -4.5, 3, 4800, .5), (.121, -3.5, 3.5, 4200, -.8), (.166, -8, 6, 3200, .3), (.235, -11, 9, 2400, -.2)]),
-    'urban': (5, [(.0155, -1.5, 1.2, 8000, -.8), (.0275, 0, 1.4, 7200, .8), (.0405, -4, 1.8, 6000, -.5), (.0535, -1.5, 2, 5600, .7), (.0665, -5.5, 2.5, 5000, -.9), (.0825, -4, 3, 4400, .4), (.29, -17, 14, 2100, .6), (.47, -20, 22, 1500, -.3)]),
-    'corridor': (-3, [(.009, -2, .8, 7000, -.6), (.018, -3, 1, 6500, .6), (.075, -7, 3, 3800, -.2), (.15, -11, 5, 2800, .2)]),
-    'vault': (3, [(.017, -4, 1.4, 7000, -.8), (.0305, -6, 1.8, 6400, .7), (.0555, 0, 2.4, 6000, .05), (.0735, -5, 2.6, 5200, -.5), (.0985, -4, 3.2, 4700, .9), (.131, -7, 4, 4100, -.9), (.178, -6, 5, 3600, .5), (.243, -10, 8, 2900, -.3), (.352, -8.5, 13, 2300, .6), (.425, -12, 18, 1900, -.6), (.71, -18, 30, 1300, .2)]),
-    'gallery': (-1, [(.0067, -1, .6, 7600, -.7), (.0134, -2.5, .7, 7000, .7), (.0203, -4, .9, 6200, -.6), (.0267, -5, 1, 5600, .6), (.128, -7, 4, 2700, .3), (.215, -8, 7, 2200, -.3), (.343, -14, 12, 1700, .2)]),
-    'tunnel': (3, 'flutter'),       # vault wall to vault wall, over and over, but no two crossings are the same length
+    'room': (3, [(.0035, -1, .5, 7000, -.7), (.0062, -2, .6, 6500, .6), (.0091, -1.5, .8, 6000, .2), (.0127, -3, 1, 5200, -.5), (.0149, -4, 1, 4800, .8), (.0171, -4, 1.2, 4600, -.8), (.0204, -5, 1.4, 4200, .4), (.0236, -6.5, 1.6, 3900, -.3), (.0279, -7.5, 2, 3500, .7), (.0322, -9, 2.4, 3200, -.6)]),
+    'hall': (7, [(.0125, -4, 1.2, 6000, .1), (.041, 0, 1.6, 7000, -.6), (.0585, -3, 2, 6200, .8), (.079, -1.5, 2.4, 5400, -.3), (.0975, -4.5, 3, 4800, .5), (.121, -3.5, 3.5, 4200, -.8), (.166, -8, 6, 3200, .3), (.235, -11, 9, 2400, -.2)]),
+    'urban': (9, [(.0155, 0, 1.2, 8000, -.9), (.0275, 0, 1.4, 7200, .9), (.0435, -3.5, 1.8, 6000, -.85), (.0555, -3, 2, 5600, .85), (.0735, -6.5, 2.5, 5000, -.9), (.0865, -7, 3, 4400, .8), (.107, -10.5, 4, 3600, -.7), (.121, -12, 4.5, 3200, .7), (.29, -17, 14, 2100, .6), (.47, -20, 22, 1500, -.3)]),
+    'corridor': (4, [(.0065, -2, .7, 7000, .8), (.009, -2, .8, 7000, -.6), (.018, -3, 1, 6500, .6), (.075, -7, 3, 3800, -.2), (.15, -11, 5, 2800, .2)]),
+    'vault': (6, [(.0095, -5, 1.2, 6500, 0), (.017, -4, 1.4, 7000, -.8), (.0305, -6, 1.8, 6400, .7), (.0555, 0, 2.4, 6000, .05), (.0735, -5, 2.6, 5200, -.5), (.0985, -4, 3.2, 4700, .9), (.131, -7, 4, 4100, -.9), (.178, -6, 5, 3600, .5), (.243, -10, 8, 2900, -.3), (.352, -8.5, 13, 2300, .6), (.425, -12, 18, 1900, -.6), (.71, -18, 30, 1300, .2)]),
+    'gallery': (5, 'pipe'),
+    'metal': (4, [(.0041, 0, .5, 9000, -.8), (.0078, -1.5, .6, 8500, .8), (.0126, -3, .8, 8000, -.7), (.0161, -4.5, 1, 7000, .7), (.0213, -6, 1.2, 6500, -.6), (.031, -9, 2, 5000, .3)]),
+    'tunnel': (6, 'flutter'),       # vault wall to vault wall, over and over, but no two crossings are the same length
 }
 COLOUR = {   # what the room itself favours
     'tunnel': [('peak', 168, 4.5, 3.2), ('peak', 246, 3, 4), ('peak', 338, 4.5, 3.4), ('peak', 620, -3, 1.8), ('high', 3200, -4)],
@@ -581,6 +620,9 @@ def early(space, seed):
     if E == 'flutter':
         at = np.cumsum(.054 * r.uniform(.78, 1.24, 13))          # four or five crossings are heard one by one, then they run into each other and lose their edge
         E = [(a, -1.5 * (j % 3) - 27 * a * r.uniform(.85, 1.15), 1.2 + 26 * a, 5200 / (1 + a * 14) ** 1.1, (-1) ** j * r.uniform(.4, .9)) for j, a in enumerate(at)]
+    if E == 'pipe':                 # arms out, both walls touched: they answer 130 times a second, one hears the width of it buzz; then the depth, late and dull
+        at = np.cumsum(.0076 * r.uniform(.86, 1.16, 15))
+        E = [(a, -1.1 * j - 1.5 * (j % 2), .6 + 14 * a, 7600 / (1 + 16 * a), (-1) ** j * r.uniform(.5, .9)) for j, a in enumerate(at)] + [(.128, -6, 6, 2400, .3), (.215, -6.5, 10, 1900, -.3), (.343, -11, 18, 1500, .2), (.47, -16, 28, 1200, -.2)]
     n = int((E[-1][0] + .1) * SR)
     y = np.zeros((n, 2))
     for t, g, blur, fc, side in E:

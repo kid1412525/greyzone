@@ -88,11 +88,11 @@ def f(i):   # the strike, then what says "metal": a real plate and a steel targe
     pl = snap(n1(hp(src(F(PLATE[i % 3]), 0, .72), 420, 2)), -8, .001)
     pl = rate(pl, [.62, .80, 1.05, .70, .92, .55, 1.22][i])                    # thick or thin sheet
     fr = np.sort(np.array([1, 1.58, 2.13, 2.74, 3.62, 4.71]) * r.uniform(780, 1350) * r.uniform(.96, 1.04, 6))
-    ring = modal(np.concatenate([fr, fr * r.uniform(1.004, 1.011, 6)]), np.tile(r.uniform(.12, .42, 6) * (1200 / fr) ** .35, 2), np.tile(r.uniform(.35, 1, 6), 2) * np.repeat([1, .6], 6), .8, i)
+    ring = modal(np.concatenate([fr, fr * r.uniform(1.004, 1.011, 6)]), np.tile(r.uniform(.10, .26, 6) * (1200 / fr) ** .35, 2), np.tile(r.uniform(.35, 1, 6), 2) * np.repeat([1, .6], 6), .8, i)
     f2 = np.sort(r.uniform(2050, 4900, 5))                                     # the part of the ring that carries: 2-5 kHz, gone after a quarter of a second
-    high = modal(np.concatenate([f2, f2 * r.uniform(1.003, 1.008, 5)]), np.tile(r.uniform(.26, .42, 5), 2), np.tile(r.uniform(.5, 1, 5), 2) * np.repeat([1, .55], 5), .6, i + 20)
-    x = lay((slap(i + 5, 2200), 0, -1), (sat(n1(s) * 1.8, 1.5), .3, -4), (t, .3, -4), (sat(pl * 1.5, 1.3), .3, -1), (ring, .3, -7), (high, .3, -7), dur=.85)
-    x = match(x, (-60, -44, -30, -15, -9, -6, -4.6, -7, -12), .3, 10, 3, .7)
+    high = modal(np.concatenate([f2, f2 * r.uniform(1.003, 1.008, 5)]), np.tile(r.uniform(.17, .28, 5), 2), np.tile(r.uniform(.5, 1, 5), 2) * np.repeat([1, .55], 5), .6, i + 20)
+    x = lay((slap(i + 5, 2200), 0, -1), (sat(n1(s) * 1.8, 1.5), .3, -4), (t, .3, -4), (sat(pl * 1.5, 1.3), .3, -1), (ring, .3, -6), (high, .3, -3.5), dur=.85)
+    x = match(x, (-60, -46, -34, -20, -11, -6.5, -4, -6, -11.5), .3, 10, 3, .7)
     return finish(contour(x, STEEL, .6, 3, 18, 10, .004), .75, .0003, .3, hpf=230)
 
 
@@ -255,16 +255,16 @@ def f(i):
     n = int(.0034 * SR)
     burr = hp(noise(.0034, 270 + i), 2200, 1)[:n] * np.exp(-np.arange(n) / SR / .0011)          # leaves, ground, the head itself: the edge comes back many times within two milliseconds
     crack = lay((nwave(T, [.000014, .00003, .00006][w]), 0, 0), (c, .12, -4), (burr, .10, -5), (nwave(T * 1.2, .00004), r.uniform(.8, 1.3), -6 - w), (nwave(T * 1.3, .00006), r.uniform(1.6, 2.4), -9 - w), dur=.012)
-    crack = soft4(eq(crack, ('high', 6500, [4, 1, -3][w])), 1.5, .5)
+    crack = soft4(eq(crack, ('high', 6500, [3, 0, -4][w])), 1.9, .4)             # the edge is rounded: it comes with every near miss, a needle would tire the ear
     m = int(.2 * SR)
     t = np.arange(m) / SR
-    f0, f1 = r.uniform(3700, 4500) * (1 - .08 * w), r.uniform(1080, 1300)
-    ph = np.cumsum(f1 + (f0 - f1) * np.exp(-t / r.uniform(.026, .034))) / SR
+    f0, f1 = r.uniform(2900, 4800) * (1 - .08 * w), r.uniform(850, 1600)
+    ph = np.cumsum(f1 + (f0 - f1) * np.exp(-t / r.uniform(.016, .050))) / SR
     bw = r.uniform(420, 700)
     air = lp(noise(.2, 240 + i), bw, 2) * np.cos(2 * np.pi * ph) + lp(noise(.2, 260 + i), bw, 2) * np.sin(2 * np.pi * ph)
-    dur = r.uniform(.075, .115) + .02 * w
+    dur = r.uniform(.085, .165) + .02 * w
     air = air * (1 - np.exp(-t / .003)) * np.exp(-t / (dur / 3.6)) * (1 + .35 * lp(noise(.2, 280 + i), 90, 1))
-    x = lay((crack, .5, 0), (air, r.uniform(4.5, 7.5), [-15, -13.5, -12][w] + r.uniform(-1.5, 1.5)), dur=.2)
+    x = lay((crack, .5, 0), (air, r.uniform(4.5, 7.5), [-10.5, -9, -8][w] + r.uniform(-2.5, 2)), dur=.2)
     return fade(norm(hp(x, 500, 1), -1), .0001, .06)
 
 
@@ -459,7 +459,14 @@ def f(i):   # steel on plate: bright, a thin ring that the hand stops
 # 0.1 s later. What sounds like a flourish is made of several calls; nothing here may come late or bring a movement of its own.
 def bounce(i, k, lv, at=101):
     r = rng(i + 940)
-    return [(clack([9, 3, 8, 5, 10, 6][i % 6], k * r.uniform(1.15, 1.35), .016), at + r.uniform(-5, 5), lv + r.uniform(-2, 1.5)), (clack([4, 8, 7, 9][i % 4], k * r.uniform(1.4, 1.6), .012), 2 * at + r.uniform(-8, 8), lv - 10 + r.uniform(-2, 2))]
+    L, t, gap = [], at + r.uniform(-16, 14), r.uniform(44, 62)            # each bounce sooner than the one before, one to three of them; pivot and air join them up
+    for j in range([2, 1, 3, 2, 1, 3][i % 6]):
+        L.append((clack([9, 3, 8, 5, 10, 6][(i + 2 * j) % 6], k * r.uniform(1.15, 1.35) * (1 + .15 * j), .016 - .003 * j), t, lv - 5.5 * j + r.uniform(-2, 1.5)))
+        t, gap = t + gap, gap * r.uniform(.48, .62)
+    n = int(.17 * SR)
+    q = np.arange(n) / SR
+    rub = bp(noise(.17, i + 945), 1800, 6500, 1)[:n] * np.sin(np.pi * q / .17) ** 1.5 * (.6 + .4 * np.sin(2 * np.pi * r.uniform(17, 29) * q + r.uniform(0, 6)))
+    return L + [(n1(rub), 12, lv - 5)]
 
 
 @recipe('blade/balisong_flip', 6)
