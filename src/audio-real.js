@@ -138,6 +138,7 @@ export class Recorded {
     const me = this;
     return {   // what the `set` functions in audio-defs.js can ask for (floor lookups only when asked)
       get hand() { return me.hand; },
+      get blade() { const p = me.game?.player; return me._q.o?.blade ?? (p?.slot === 'melee' ? p.meleeDef?.model || '' : ''); },      // the melee weapon in one's hand (or { blade } of the call)
       get d() { return me._q.d; },
       get big() { return me._q.o?.shell ? 'shell' : me._q.o?.rifle ? 'rifle' : ''; },
       get floor() { const p = me.game?.player?.pos; return p ? me.scene.surface(p) : 'concrete'; },

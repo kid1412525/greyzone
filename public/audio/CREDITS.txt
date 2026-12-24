@@ -158,12 +158,12 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: 16coreyn
     source: https://freesound.org/s/381156/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
 - Rock drop.wav
     author: 16coreyn
     source: https://freesound.org/s/381155/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
 - Body fall_01.wav
     author: Adam_N
     source: https://freesound.org/s/346695/
@@ -758,7 +758,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: kyles
     source: https://freesound.org/s/405043/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: ads, balisong_close, balisong_flip, balisong_open, bolt_cycle, charge_pull_battle, charge_pull_bolt, charge_pull_lmg, charge_pull_pistol, charge_pull_pump, charge_pull_revolver, charge_pull_rifle, charge_pull_smg, death_self, gear, item_drop, item_pick, jump, mag_in_battle, mag_in_bolt, mag_in_lmg, mag_in_pistol, mag_in_pump, mag_in_revolver, mag_in_rifle, mag_in_smg, mag_out_battle, mag_out_bolt,
+    used in: ads, balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, bolt_cycle, charge_pull_battle, charge_pull_bolt, charge_pull_lmg, charge_pull_pistol, charge_pull_pump, charge_pull_revolver, charge_pull_rifle, charge_pull_smg, death_self, gear, item_drop, item_pick, jump, mag_in_battle, mag_in_bolt, mag_in_lmg, mag_in_pistol, mag_in_pump, mag_in_revolver, mag_in_rifle, mag_in_smg,
 - Drawer_Metallic_Open_Close.wav
     author: LamaMakesMusic
     source: https://freesound.org/s/403542/
@@ -808,32 +808,32 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard
 - bb - Smol Mechanisms (May 2021) — Jagged Scissors 2.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_close, balisong_flip, balisong_open, balisong_swing, blade_hard
 - bb - Smol Mechanisms (May 2021) — Jagged Scissors 3.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard
 - bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 1.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard
 - bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 2.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_flip, balisong_open
+    used in: balisong_flip, balisong_hit, balisong_open, blade_metal
 - bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 3.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_close, balisong_flip, balisong_hit, balisong_open, balisong_swing, blade_hard, blade_metal
 - bb - Smol Mechanisms (May 2021) — Spring Loaded Blade 4.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
@@ -888,27 +888,27 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab, surgical
+    used in: balisong_hit, blade_hard, blade_metal, stab, surgical
 - Micro Pack - Kitchen Knives — Small Knife - Scrape 2.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab, surgical
+    used in: balisong_hit, blade_hard, blade_metal, stab, surgical
 - Micro Pack - Kitchen Knives — Small Knife - Scrape 3.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, blade_hard, blade_metal, stab
 - Micro Pack - Kitchen Knives — Small Knife - Scrape 4.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, blade_hard, blade_metal, stab
 - Micro Pack - Kitchen Knives — Small Knife - Scrape 5.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, blade_hard, blade_metal, stab
 - Micro Pack - Organic Wooshes — Swish 1.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
@@ -918,7 +918,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: swing
+    used in: balisong_swing, swing
 - Micro Pack - Organic Wooshes — Swish 3.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
@@ -928,7 +928,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: swing
+    used in: balisong_swing, swing
 - Micro Pack - Organic Wooshes — Swish 5.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
@@ -938,7 +938,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: swing
+    used in: balisong_swing, swing
 - Micro Pack - Organic Wooshes — Twirl 1.wav
     author: Lavender / BB CC0 packs
     source: https://github.com/Robj1925/free-sfx-library
@@ -1033,7 +1033,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: mmasonghi
     source: https://freesound.org/s/321811/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: balisong_close, balisong_flip, balisong_open
+    used in: balisong_close, balisong_flip, balisong_open, blade_metal
 - January rain on a roof.aif
     author: mmorgaine
     source: https://freesound.org/s/333509/
@@ -1138,7 +1138,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 37 hits/punches — hit05.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
@@ -1153,7 +1153,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 37 hits/punches — hit11.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
@@ -1173,7 +1173,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 37 hits/punches — hit19.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
@@ -1188,7 +1188,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 37 hits/punches — hit26.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
@@ -1198,7 +1198,7 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 37 hits/punches — hit33.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/37-hitspunches (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
@@ -1238,27 +1238,27 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: qubodup
     source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 8 wet squish, slurp impacts — impactsplat02.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 8 wet squish, slurp impacts — impactsplat03.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 8 wet squish, slurp impacts — impactsplat04.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - 8 wet squish, slurp impacts — impactsplat05.mp3.flac
     author: qubodup
     source: https://opengameart.org/content/8-wet-squish-slurp-impacts (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: stab
+    used in: balisong_hit, stab
 - Door open, door close — door-01.flac
     author: qubodup
     source: https://opengameart.org/content/door-open-door-close (copy: https://github.com/zuujis-cc0/opengameart-sound-effect-12)
@@ -1623,12 +1623,12 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     author: rubberduck
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
 - 75-cc0-breaking-falling-hit-sfx — bfh1_rock_hit_01.ogg
     author: rubberduck
     source: https://github.com/Robj1925/free-sfx-library
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
-    used in: boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
+    used in: blade_hard, boom, bounce, drop_land, hit_armor, hit_concrete, sp_impact
 - 75-cc0-breaking-falling-hit-sfx — bfh1_wood_falling_01.ogg
     author: rubberduck
     source: https://github.com/Robj1925/free-sfx-library

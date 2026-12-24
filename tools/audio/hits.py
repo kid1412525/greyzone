@@ -304,11 +304,40 @@ for _f in ('concrete', 'tile', 'metal', 'wood', 'soft'):
 
 
 # blades, throwing ----------------------------------------------------------------------------------------------------
+def whoosh(y, pk, tail, lead=1.6, split=2200):
+    """air parted by a blade. The game calls a swing 85 ms before the edge comes through (player.js) and plays it about a tenth faster: it has to swell until `pk` ms and be at its
+    loudest and brightest there. The recordings begin at their peak: the way in is their own way out, turned round."""
+    y = n1(y)
+    e = np.sqrt(np.maximum(0, uniform_filter1d(y ** 2, int(.012 * SR))))
+    i = int(np.argmax(e))
+    n, o = int(pk * SR / 1000), int(.006 * SR)
+    out = np.concatenate([y[i:], np.zeros(n + o)])
+    q = np.arange(n + o) / n
+    a = out[:n + o][::-1] * np.minimum(1, q) ** lead          # approach
+    a[-o:] *= np.linspace(1, 0, o)
+    b = out[:int(tail * SR)].copy()
+    b[:o] *= np.linspace(0, 1, o)
+    x = np.zeros(n + len(b))
+    x[:n + o] += a[:len(x)]
+    x[n:] += b
+    t = (np.arange(len(x)) - n) / n
+    k = np.exp(-(t / .55) ** 2)                               # bright only as long as it is fast
+    return lp(x, split, 1) + (x - lp(x, split, 1)) * (.25 + .95 * k)
+
+
 @recipe('blade/swing', 6)
 def f(i):
     y = ev(P(r'Organic Wooshes/Swish %d\.' % (i + 1)), 0, gap=.6, maxd=.4, thr=-24)
     y = eq(hp(n1(y), 150, 1), ('low', 260, 3), ('peak', 5200, 2, .7))
-    return finish(y, .32, .004, .14, hpf=110)
+    return finish(whoosh(y, 92, .2), .30, .004, .12, hpf=110)
+
+
+@recipe('blade/balisong_swing', 5)
+def f(i):   # a short thin blade, very quick: narrow, high, over at once; the pins of the loose handle tick in the middle of it
+    y = ev(P(r'Organic Wooshes/Swish %d\.' % (1 + (i * 2 + 1) % 6)), 0, gap=.6, maxd=.4, thr=-24)
+    y = eq(hp(rate(n1(y), [1.45, 1.6, 1.38, 1.7, 1.52][i]), 500, 1), ('peak', 4600, 4, .8), ('low', 700, -4))
+    r = rng(i + 960)
+    return finish(lay((whoosh(y, 98, .11, 2.4, 3000), 0, 0), (clack([9, 3, 10, 8, 5][i], r.uniform(1.3, 1.6), .012), 84 + r.uniform(-6, 6), -17), (handles(i + 965, .06, 1.1, .6), 86, -21), (glove(i, .09), 40, -20)), .20, .004, .06, hpf=300)
 
 
 @recipe('blade/throw', 4)
@@ -394,6 +423,36 @@ def turn(i, d, lo=700, hi=5200):
 def glove(i, d=.12):
     E = best(F(405043), 14, -26, .1, .5)
     return fade(lp(hp(n1(E[(i * 5 + 3) % len(E)]), 700, 1), 5200, 1)[:int(d * SR)], .02, d * .5)
+
+
+def scrape(i, k=1.0, d=.09):
+    return fade(n1(ev(P(r'Kitchen Knives/Small Knife - Scrape %d\.' % (1 + i % 5)), 0, gap=.5, maxd=.2)), .0004, .03) if k == 1 else rate(scrape(i, 1, d), k)
+
+
+@recipe('blade/balisong_hit', 5)
+def f(i):   # the thin blade goes through cloth and in: little weight behind it, a dry rip, a short wet note, and both handles jolt against the tang
+    a, b = PP(r'8-wet-squish.*impsplat'), PP(r'37-hitspunches.*hits/')
+    s, h = ev(a[(i + 2) % 5], 0, maxd=.2), ev(b[((i + 3) % 5 * 7 + 2) % len(b)], 0, maxd=.16)
+    r = rng(i + 980)
+    x = lay((hp(scrape(i + 2, 1.25), 2200, 1), 0, -8), (glove(i + 1, .08), 0, -10), (rate(sat(n1(h) * 1.5, 1.4), 1.18), 5, -3), (rate(n1(s), 1.15), 9, -4), (thump(.07, 230, 120, .007, .03, 1.3, .0006), 5, -9), (clack([3, 8, 5, 10, 4][i], r.uniform(1.1, 1.25), .022), 14 + 8 * r.random(), -10), (handles(i + 985, .08, 1.03, .7), 16, -18))
+    return finish(match(contour(x, HIT, .8, 4, 18, 8, .004), (-28, -14, -9, -7.5, -6.5, -7, -8.5, -11, -16), .15, 8, 3, .6), .26, .0006, .11, hpf=90)
+
+
+@recipe('blade/blade_hard', 5)
+def f(i):   # the point skids off stone or plaster: a tick, a short scratch, grit
+    r = rng(i + 1000)
+    x = lay((clack([8, 3, 9, 5, 10][i], r.uniform(.9, 1.05), .030), .3, 0), (lp(rate(ROCK(i), 1.35), 7000, 1), .3, -1), (lp(hp(scrape(i, r.uniform(1.05, 1.2)), 1500, 1), 7500, 1), 5, -10), (thump(.05, 420, 240, .004, .02, 1.2, .0004), .3, -4))
+    x = match(contour(x, HIT, .7, 4, 14, 8, .004), (-30, -17, -10, -7.5, -6, -6.5, -7.5, -10, -16), .14, 9, 3, .6)
+    return finish(sat(n1(x) * 1.2, 1.1), .26, .0004, .1, hpf=160)
+
+
+@recipe('blade/blade_metal', 5)
+def f(i):   # steel on plate: bright, a thin ring that the hand stops
+    r = rng(i + 1020)
+    f0 = np.array([2150, 3480, 5230, 7600]) * [1, 1.07, .94, 1.13, .98][i]
+    x = lay((clack([0, 5, 2, 4, 1][i], r.uniform(.95, 1.1), .045), .3, 0), (modal(f0, np.array([.22, .17, .11, .06]), np.array([.7, 1, .6, .35]), .34, i + 1025, .0002), .3, -9), (lp(hp(scrape(i + 1, 1.1), 2000, 1), 8000, 1), 6, -14), (thump(.05, 700, 420, .005, .02, 1.1, .0004), .3, -5))
+    x = eq(match(x, (-40, -24, -14, -9, -6, -5, -6, -8, -15), .14, 8, 3, .5), ('high', 9000, -3))
+    return finish(sat(n1(x) * 1.2, 1.1), .32, .0004, .14, hpf=220)
 
 
 # The game calls these at the very moment something runs against its stop (melee-motion.js, _clack): one contact each, at once, with the little bounce the picture shows

@@ -692,6 +692,10 @@ const SFX = {
       v.nb(t, { type: 'highpass', f: 5000, a: dur * 0.4, d: dur * 0.5, g: 0.12 });
     },
   },
+  knife_wall: {
+    prio: 3, reverb: 0.06, gain: 0.5, vary: 0.08, ref: 3,
+    fn(v, t, p) { v.nb(t, { f: 3400 * p, q: 3, a: 0.0005, d: 0.04, g: 0.5 }); v.nb(t + 0.005, { type: 'highpass', f: 4500, a: 0.004, d: 0.07, g: 0.12 }); },
+  },
   // バタフライナイフ「揚羽」: one contact each, at once — the picture calls them the moment blade or handle runs against its stop
   balisong_flip: {
     prio: 2, reverb: 0.03, gain: 0.24, vary: 0.05,

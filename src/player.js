@@ -938,7 +938,8 @@ export class Player {
       g.vm.meleeContact(res.protectedBy && !res.penetrated ? 'armor' : 'flesh', heavy);
       g.onNoise(this.pos, 7);
     } else if (wall) {
-      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, true);
+      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, !!md.chop);      // (axe and hammer: the full blow)
+      if (!md.chop) g.audio.sfx('knife_wall', { pos: eye.clone().addScaledVector(f, wall.t), mat: wall.box.terrain ? 'dirt' : wall.box.mat, volume: heavy ? 1 : 0.8 });
       { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh * 0.6); }
       g.vm.meleeContact('wall', heavy);
       g.camShake(0.08);

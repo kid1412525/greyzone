@@ -89,8 +89,11 @@ export const SAMPLES = {
   whiz: { set: 'whiz', lv: -3, ref: 1.5, reverb: 0, vary: 0.16 },
   hit_player: { set: 'hurt', lv: 5, reverb: 0, vary: 0.04 },
   // ---- blades, throwing
-  knife_swing: { set: 'swing', lv: -6, reverb: 0.03, vary: 0.07 },
-  knife_hit: { set: 'stab', lv: -1, reverb: 0.05, vary: 0.05 },
+  // the swell of a swing peaks 0.085 s after the call, when the edge comes through (player.js). c.blade: the model in the hand; a spin in the fingers (pitch above 1.5) is only air
+  knife_swing: { set: (o, c) => (c.blade === 'balisong' && !(o.pitch > 1.5) ? ['balisong_swing', 'swing'] : 'swing'), trim: (o, c) => (c.blade === 'balisong' ? -1.5 : 0), lv: -6, reverb: 0.03, vary: 0.07 },
+  knife_hit: { set: (o, c) => (c.blade === 'balisong' ? ['balisong_hit', 'stab'] : 'stab'), trim: (o, c) => (c.blade === 'balisong' ? -2 : 0), lv: -1, reverb: 0.05, vary: 0.05 },
+  // sfx('knife_wall', { pos, mat }): the blade runs into something that does not bleed
+  knife_wall: { set: (o) => (/metal|steel/.test(o.mat) ? 'blade_metal' : /wood/.test(o.mat) ? 'stick' : /dirt|grass|snow|mud|sand|water|cloth|flesh/.test(o.mat) ? 'hit_dirt' : 'blade_hard'), trim: (o) => (/metal|steel/.test(o.mat) ? -1 : 0), lv: -7, ref: 3, reverb: 0.10, vary: 0.06 },
   knife_throw: { set: 'throw', lv: -7, reverb: 0.03, vary: 0.06 },
   knife_stick: { set: 'stick', lv: -1.5, ref: 3, reverb: 0.08, vary: 0.05 },
   // バタフライナイフ「揚羽」: in one's own hand, quiet; six turns so that a row of them does not sound like a machine
