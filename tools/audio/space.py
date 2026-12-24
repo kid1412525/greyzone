@@ -233,6 +233,54 @@ def f(i):   # 2.2 s of strokes; 0.25 s of overlap on both ends → repeat it eve
     return norm(y, -3)
 
 
+@recipe('space/sp_core', 1)
+def f(i):   # the reactor while it runs: the chord the start-up ends on, beating slowly, coolant in thick pipes. 4.4 s and 0.25 s of overlap on both ends → repeat it every 4.4 s
+    T, X = 4.4, .25
+    n, m = int(T * SR), int((T + X) * SR)
+    t = np.arange(m) / SR
+    r = rng(12)
+    y = np.zeros(m)
+    for f, a in ((41.2, 1), (61.7, .8), (82.4, .6), (123.5, .38), (164.8, .26), (247, .16), (329.6, .12), (494.4, .08), (659.2, .05), (988.8, .025)):
+        for d in (0, 1, -1):                                    # whole numbers of waves in the loop: a pair beside every tone beats once in 4.4 s
+            y += a * (1 if d == 0 else .3) * np.sin(2 * np.pi * (round(f * T) + d) / T * t + r.uniform(0, 6))
+    fl = lp(hp(noise(T, 13, .5), 160, 1), 1500, 1)[:n]
+    fl = fl * (1 + .3 * np.sin(2 * np.pi * 6 * np.arange(n) / n))
+    fl = np.concatenate([fl, fl])[:m]
+    y = sat(n1(y) * 1.5, 1.5) + .34 * n1(fl)
+    k = int(X * SR)
+    y[:k] *= np.sin(np.linspace(0, np.pi / 2, k))
+    y[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))
+    return norm(hp(y, 32, 1), -3)
+
+
+@recipe('space/sp_alarm', 1)
+def f(i):   # the station's own horn, twice up and down through every loudspeaker of the building: a reed in a metal bell, not a beeper; the hall answers
+    def horn(f0, f1, d):
+        t = np.arange(int(d * SR)) / SR
+        f = f0 + (f1 - f0) * np.clip(t / .11, 0, 1) ** .6
+        ph = 2 * np.pi * np.cumsum(f * (1 + .0025 * np.sin(2 * np.pi * 5.3 * t))) / SR
+        y = sum(np.sin(k * ph + .3 * k) / k ** .8 for k in range(1, 13)) + .12 * noise(d, int(f0))[:len(t)]
+        return eq(sat(n1(y) * 1.8, 1.8), ('peak', 950, 6, 1.4), ('peak', 2100, 4, 1.8)) * np.minimum(1, t / .025) * np.clip((d - t) / .07, 0, 1)
+    L = []
+    for k in range(3):
+        L += [(horn(392, 466.2, .46), 980 * k, 0), (horn(349.2, 311.1, .42), 980 * k + 480, -1.5)]
+    x = bp(lay(*L, dur=4.2), 330, 4200, 2)
+    from ambient import across
+    far = across(x, 'hall', 2600)                                 # the loudspeakers one does not stand under
+    return finish(lay((x, 0, 0), (n1(np.concatenate([np.zeros(int(.045 * SR)), mono(far)])), 0, -7), dur=4.2), 4.2, .004, 1.0, hpf=250)
+
+
+@recipe('space/sp_geiger', 8)
+def f(i):   # the counter on the sleeve: two to seven ticks where they fall, each a tiny snap in a plastic case
+    r = rng(1200 + i)
+    out = np.zeros(int(.46 * SR))
+    for t in np.sort(r.uniform(.002, .40, 2 + (i * 3) % 6)):
+        q = lay((hp(noise(.006, int(t * 1e5) + i), 2500, 1) * expdec(.006, .003, .00003), 0, 0), (modal(np.array([2350, 3900, 6100]) * r.uniform(.98, 1.02), [.010, .007, .004], [1, .7, .4], .03, 7), .05, -4))
+        o = int(t * SR)
+        out[o:o + len(q)] += q[:len(out) - o] * r.uniform(.6, 1)
+    return finish(helmet(out, -14), .46, .0003, .05, hpf=700)
+
+
 @recipe('space/sp_scan', 1)
 def f(i):   # carriage runs under the lid, detector sweeps, result
     D = 2.8
@@ -264,7 +312,9 @@ def f(i):   # not enough in it
 @recipe('space/sp_breath', 4)
 def f(i):   # one calm breath inside the helmet
     x = ev(F(256519), i, thr=-26, gap=.5, maxd=2.4, pre=.08, ms=30, fo=.4)
-    return finish(helmet(denoise(hp(n1(x), 140, 2), None, 16)), 2.4, .05, .5, hpf=130)
+    x = denoise(hp(n1(x), 140, 2), None, 16)
+    x = x * np.clip(np.arange(len(x)) / SR / .22, 0, 1) ** 1.5         # the breath swells; the click of the lips in front of it is not wanted this close to the ear
+    return finish(helmet(x), 2.4, .05, .5, hpf=130)
 
 
 @recipe('space/sp_o2low', 1)

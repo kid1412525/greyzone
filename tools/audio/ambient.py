@@ -209,8 +209,8 @@ def f(i):   # 地下鉄: a station hall with a high roof and its two tubes. Slow
     w = across(hp(bed(F(348826), D, 3, 120), 200, 1), 'tunnel', 1500)       # what falls at the far end, handed on by eighty metres of wall
     t = flow(D + 3, [(168, 5, 0), (246, 6, -4), (331, 6, -7)], 25) * swell(D + 3, 25, -9, 1, .10)      # the tube hums when air moves through it
     rm = np.stack([noise(D + 3, 21, 2.0), noise(D + 3, 22, 2.0)], 1) * .1
-    y = loop([(lp(a, 200, 2) * swell(D + 3, 23, -5, 2), 0), (b, -14), (across(k, 'vault'), -19), (hp(k, 1500, 1), -25), (w, -9), (t, -10), (rm, -5), (hum(D + 3, 50, [(1, -6), (2, -5), (3, -15), (4, -14)], 4), -17), (hum(D + 3, 74, [(1, -5), (2, -11)], 41) * swell(D + 3, 42, -8, 0, .10), -20)], D, lufs=-26)
-    return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
+    y = loop([(lp(a, 200, 2) * swell(D + 3, 23, -7, 3, .10), 1), (across(b, 'vault', 1500), -24), (across(k, 'vault', 3000), -24), (w, -19), (t, -5), (rm, -4), (hum(D + 3, 50, [(1, -6), (2, 0), (4, -7), (6, -12), (8, -19)], 4), -13)], D, lufs=-26)
+    return limit(eq(y, ('low', 120, -8), ('peak', 1150, 3, .6), ('high', 3000, 3)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
 @recipe('bed/gallery', 1)
@@ -221,7 +221,7 @@ def f(i):   # ダムの監査廊: a wet pipe of concrete, two metres wide, insid
     w = across(hp(bed(F(348826), D, 3, 100), 160, 1), 'gallery', 1900)
     r = lp(bed(F(348826), D, 9, 28), 95, 2)
     tube = flow(D + 3, [(74, 8, -2), (149, 9, 0), (224, 9, -5), (298, 10, -7)], 55) * swell(D + 3, 56, -6, 1, .10)      # wall to wall 2.3 m
-    y = loop([(g * swell(D + 3, 57, -3, 1.5, .12), -10), (across(g, 'gallery', 4500), -13), (across(n, 'gallery'), -22), (w * swell(D + 3, 58, -2, 1, .08), -4), (r / np.sqrt((r ** 2).mean()) * .1, -3), (tube, -8), (hum(D + 3, 50, [(1, -5), (2, -3), (3, -14), (4, -13)], 7), -19)], D, lufs=-26)
+    y = loop([(g * swell(D + 3, 57, -3, 1.5, .12) * np.array([[1.25, .6]]), -7), (across(g, 'gallery', 3600), -12), (across(n, 'gallery'), -22), (w * swell(D + 3, 58, -2, 1, .08), -4), (r / np.sqrt((r ** 2).mean()) * .1, -3), (tube, -8), (hum(D + 3, 50, [(1, -5), (2, -9)], 7), -26)], D, lufs=-26)
     return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
@@ -235,8 +235,8 @@ def f(i):   # 宇宙基地の地下: the reactor hall and the machines that keep
     pump = stereo(n1(lp(noise(D + 3, 62, 1.2), 150, 2) * beat))
     pump = pump + .8 * n1(across(pump, 'vault', 900))
     pipe = flow(D + 3, [(212, 5, -2), (318, 6, 0), (540, 5, -5), (905, 5, -11)], 63, .14)
-    y = loop([(across(lp(a, 900, 1), 'vault', 1600), -3), (lp(b, 300, 1), -5), (pump / np.sqrt((pump ** 2).mean()) * .1, -4), (across(pipe, 'vault', 2200), -10), (pipe, -17), (hum(D + 3, 50, [(1, -2), (2, -4), (3, -12), (4, -10), (6, -19)], 64), -11), (hum(D + 3, 41.2, [(1, -3), (2, -7), (3, -13)], 65) * swell(D + 3, 66, -7, 0, .10), -14)], D, lufs=-26)
-    return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
+    y = loop([(across(lp(a, 900, 1), 'vault', 1600), -3), (lp(b, 300, 1), -7), (pump / np.sqrt((pump ** 2).mean()) * .1, 0), (across(pipe, 'vault', 2200), -10), (pipe, -17), (hum(D + 3, 50, [(1, -2), (2, -4), (3, -12), (4, -10), (6, -19)], 64), -11), (hum(D + 3, 41.2, [(1, -3), (2, -7), (3, -13)], 65) * swell(D + 3, 66, -7, 0, .10), -14)], D, lufs=-26)
+    return limit(eq(y, ('low', 125, 5), ('peak', 380, -3.5, .8), ('high', 1300, -10)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
 @recipe('bed/valley', 1)
@@ -390,7 +390,9 @@ def f(i):   # one drop. On concrete it ticks, on standing water it sings
         x = ev(F([166317, 166316, 166315, 166318, 166319][i]), 0, gap=.3, maxd=.45)
     else:
         x = ev(F([273868, 273869, 273870][i - 5]), 0, gap=.3, maxd=.45)
-    return spot(x, .55, 260, None, .001, .3, i)
+    x = snap(hp(n1(x), 260, 1), -9, .0015)
+    x = lay((x, 0, 0), (hp(noise(.004, 380 + i), 3500, 1) * expdec(.004, .002, .00005), 0, -7), (hp(rate(x, 1.7), 2500, 1), 0, -8))      # a drop is a point: the edge first, what follows is the place
+    return spot(x, .55, 260, None, .0004, .3, i)
 
 
 @recipe('spot/spot_drop', 7)
@@ -404,7 +406,8 @@ def f(i):   # from a high roof into standing water: the hit, the note of the bub
     y.append((np.sin(2 * np.pi * f * (t + 1.3 * t * t)) * np.exp(-t / .030) * np.minimum(1, t / .002), 9 + 5 * r.random(), -6))
     for k in range(r.integers(1, 4)):
         y.append((rate(E[(i * 2 + 1 + k) % len(E)], r.uniform(1.0, 1.4)), 90 + 70 * k + r.uniform(0, 45), -13 - 3 * k))
-    return spot(lay(*y), .6, 240, None, .001, .25, i)
+    y.append((hp(noise(.005, 390 + i), 3000, 1) * expdec(.005, .0025, .00005), 0, -9))
+    return spot(lay(*y), .6, 240, None, .0005, .25, i)
 
 
 @recipe('spot/spot_pour', 4)

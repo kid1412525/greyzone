@@ -1454,6 +1454,7 @@ export class AudioEngine {
       this.vacLP.frequency.setTargetAtTime(22000 * Math.pow(350 / 22000, k), t, tc); this.vacG.gain.setTargetAtTime(1 - 0.72 * k, t, tc);
       this.ownLP.frequency.setTargetAtTime(22000 * Math.pow(460 / 22000, k), t, tc); this.ownG.gain.setTargetAtTime(1 - 0.45 * k, t, tc);
       this.revOut.gain.setTargetAtTime(1 - k, t, tc);
+      this.vacRes.gain.setTargetAtTime(7 * k, t, tc); this.ownRes.gain.setTargetAtTime(5 * k, t, tc); this.ownBowl.gain.setTargetAtTime(9 * k, t, tc);
       this._applyNear(tc);
     });
   }
@@ -1533,9 +1534,9 @@ export class AudioEngine {
     this.muffleLP.connect(this.muffleG); this.muffleG.connect(this.master);
 
     this.world = c.createGain(); this.world.connect(this.muffleLP);
-    // what can wait (ambience, reverb, rummaging, cases, the roll of one's own shots) and the music: a dip at 1-5 kHz opens in them while somebody walks close by (audio-real.js pocket)
+    // what can wait (reverb, rummaging, cases, the roll of one's own shots): a dip at 1-5 kHz opens in it while somebody walks close by (audio-real.js pocket). Ambience and music: always 1.5 dB thinner there
     const dip = (to) => { const f = c.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2250; f.Q.value = 0.55; f.gain.value = 0; f.connect(to); return f; };
-    this.softDip = dip(this.world); this.soft = c.createGain(); this.soft.connect(this.softDip); this.musDip = dip(this.muffleLP); this.ambDip = dip(this.world);
+    this.softDip = dip(this.world); this.soft = c.createGain(); this.soft.connect(this.softDip); this.musDip = dip(this.muffleLP); this.ambDip = dip(this.world); this.musDip.gain.value = this.ambDip.gain.value = -1.5;
     // … and where a gun far away speaks (300 Hz - 2 kHz): rain and music step aside for the length of a shot (audio-real.js shotDip)
     const low = (to) => { const f = dip(to); f.frequency.value = 775; f.Q.value = 0.5; return f; };
     this.ambShot = low(this.ambDip); this.musShot = low(this.musDip);
@@ -1580,7 +1581,10 @@ export class AudioEngine {
     // everything that has a place in the world goes through here (setVacuum: no air, no sound — only what the ground carries)
     this.pos3 = c.createGain(); this.vacLP = c.createBiquadFilter(); this.vacG = c.createGain();
     this.vacLP.type = 'lowpass'; this.vacLP.frequency.value = 22000; this.vacLP.Q.value = 0.5;
-    this.pos3.connect(this.vacLP); this.vacLP.connect(this.vacG); this.vacG.connect(this.world);
+    // … through boots, suit and helmet: what is left hums at 170 Hz (the shell of the suit) and, for one's own gun, at 210 Hz and 1.1 kHz (arms and stock, the bowl of the helmet)
+    const shell = (f, q) => { const b = c.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = q; b.gain.value = 0; return b; };
+    this.vacRes = shell(170, 1.1); this.ownRes = shell(210, 1.2); this.ownBowl = shell(1100, 1.6);
+    this.pos3.connect(this.vacLP); this.vacLP.connect(this.vacRes); this.vacRes.connect(this.vacG); this.vacG.connect(this.world);
 
     // per-category buses under the SFX volume (settings: 銃声 / 足音 / 声), each with its own reverb + slap sends
     this.cat = {};
@@ -1597,7 +1601,7 @@ export class AudioEngine {
     const gi = c.createGain(); gi.gain.value = 0.5;      // curve covers ±2; the head of a single shot passes untouched
     this.cat.gun.out.disconnect(); this.cat.gun.out.connect(gi); gi.connect(this.gunClip);
     this.ownLP = c.createBiquadFilter(); this.ownLP.type = 'lowpass'; this.ownLP.frequency.value = 22000; this.ownLP.Q.value = 0.5;   // vacuum: one's own gun through the suit
-    this.ownG = c.createGain(); this.gunClip.connect(this.ownLP); this.ownLP.connect(this.ownG); this.ownG.connect(this.world);
+    this.ownG = c.createGain(); this.gunClip.connect(this.ownLP); this.ownLP.connect(this.ownRes); this.ownRes.connect(this.ownBowl); this.ownBowl.connect(this.ownG); this.ownG.connect(this.world);
     // A path that nothing feeds falls asleep and its parameters stand still: the first sound after a pause would begin with the old values (a bright footstep
     // in a vacuum, a category that has just been turned off). A source of zeros keeps every path awake; silence costs next to nothing.
     if (c.createConstantSource) {
