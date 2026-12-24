@@ -12,7 +12,7 @@ import { coverCandidates } from './cover.js';
 import { bountyOnPopulate } from './bounty.js';   // 傭兵の賞金首 (named bounty target)
 import { RaiderDirector, debugRaiders } from './bot-raider.js';   // 漁り屋の傭兵 (state 'raid')
 import { DATA, loadChars, loadMore, missing } from './chars/assets.js';   // people: models, clothes, motion (src/chars)
-import { CharView, charAtlas, makeOutfit } from './chars/view.js';
+import { CharView, charAtlas, makeOutfit, warmPeople } from './chars/view.js';
 import { flatten, followBones } from './chars/hitbox.js';
 import { turn } from './chars/turn.js';
 import { newCast, suitParts, suitKind } from './chars/wardrobe.js';
@@ -764,6 +764,8 @@ export class Bots {
 
   debugRaiders() { return debugRaiders(this); }
 
+  /** Before a raid is seen: programs and pictures for people (src/chars/view.js). */
+  warm() { const g = this.game; if (DATA.ready && g.renderer) { charAtlas(g.renderer, g.quality?.pbr === false); warmPeople(g); } }
   clear() { for (const b of this.bots) b.dispose(); newCast(); this.bots = []; this.waveT = 0; }
 
   targets() { return [this.game.player, ...this.bots]; }

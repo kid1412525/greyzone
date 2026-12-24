@@ -621,7 +621,7 @@ class Game {
   }
   onInventoryChanged() { this.inv.refresh(); }
   /** Have the card ready for guns in the hand (menus, change of quality, a new model) or on the ground (raid start). */
-  warmGuns(ground = false, scene = null) { return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
+  warmGuns(ground = false, scene = null) { if (!scene) this.bots?.warm?.(); return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
   /** The full models of both carried guns, before they are drawn. */
   fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); }
 

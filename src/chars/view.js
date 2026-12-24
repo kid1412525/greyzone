@@ -3,12 +3,13 @@
 // The simple shapes the hit test works with (bot-hit.js) keep their sizes; they follow the bones and are never drawn.
 // ============================================================
 import * as THREE from 'three';
-import { DATA, CharAtlas, loadMore, mergeParts } from './assets.js';
+import { DATA, CharAtlas, loadMore, mergeParts, mergeSteps } from './assets.js';
 import { Rig, B, N, clamp } from './rig.js';
 import { Pose, GUN } from './pose.js';
 import { Ragdoll } from './ragdoll.js';
 import { outfit } from './wardrobe.js';
 import { ITEMS } from '../items.js';
+import { warmUp } from '../warm.js';
 
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 let atlas = null;
@@ -16,11 +17,25 @@ let atlas = null;
 export function charAtlas(renderer, low = false) { const size = low ? 2048 : 4096; if (!low && fine < 0) { fine = 0; loadMore('guns0').then(() => { fine = 1; }).catch(() => { fine = -1; }); } if (!atlas || atlas.r !== renderer) { atlas?.dispose(); atlas = new CharAtlas(renderer, size); for (const f of waiting.splice(0)) f(); } return atlas; }
 const waiting = []; let fine = -1;   // weapons for close up come in a file of their own: -1 not asked for (「低」 never does), 0 on the way, 1 there
 
+/** The card's programs for people in the light of this scene, built before anybody is seen (see src/warm.js). Costs nothing when the light is the same as last time. */
+let warmKey = '', warming = Promise.resolve(null);
+export function warmPeople(game) {
+  if (!atlas || !DATA.ready || !game.composer) return warming; const l = []; game.scene.traverseVisible((o) => { if (o.isLight) l.push(o.type[0] + (o.castShadow ? 's' : '')); }); const key = [atlas.size, l.sort().join(''), game.scene.environment?.image?.height, !!game.scene.fog, game.renderer.shadowMap.enabled, game.renderer.shadowMap.type].join('|'); if (key === warmKey) return warming; warmKey = key;
+  const g = new THREE.BufferGeometry(), at = (k, A, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(A, n, norm)); at('position', new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0]), 3); at('normal', new Int8Array([0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0]), 4, true); at('uv', new Float32Array(6), 2); at('tint', new Uint8Array(12).fill(128), 4, true); at('wear', new Uint8Array(12).fill(200), 4, true); at('skinIndex', new Uint8Array(12), 4); at('skinWeight', new Uint8Array([255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0]), 4, true); g.setIndex([0, 1, 2]);
+  const rig = new Rig(), S = (atlas.size > 2048 ? atlas.mats.flat() : atlas.mats[1]).map((m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = THREE.DetachedBindMode; s.bind(rig.skeleton, new THREE.Matrix4()); s.frustumCulled = false; s.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); s.castShadow = s.receiveShadow = true; return s; });
+  const t = new THREE.WebGLRenderTarget(8, 8, { type: game.composer.renderTarget1.texture.type, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) });
+  return (warming = warmUp(game.renderer, game.scene, game.camera, S, t, { shadows: true }).catch((e) => { console.warn('[warm people]', e?.message || e); return null; }).finally(() => { g.dispose(); rig.skeleton.dispose(); }));
+}
+
 // merged geometry of an outfit, shared by everybody who wears it
 const wear = new Map();
 class Wear {
   constructor(list, key) { this.list = list; this.key = key; this.g = []; this.refs = 0; this.cells = [...new Set(list.map((o) => o.tex || DATA.J.parts[o.part]?.tex).filter(Boolean))]; }
   level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); if (this.refs) this.hold(1); } return this.g[l]; }
+  /** The shape for this level if it is there; otherwise it is made bit by bit in the next frames and the best one there is comes back. */
+  soon(l) { const old = l ? null : this.g[0], stale = old && this.coarse && fine > 0; if (this.g[l] && !stale) return this.g[l]; if (l === 2) return this.level(2); if (!(this.wait ||= new Set()).has(l)) { this.wait.add(l); const w = this; atlas.later((function* () { const c = fine < 1, g = yield* mergeSteps(atlas, w.list, l); w.wait.delete(l); if (!w.refs) { g.dispose(); return; } if (!l) w.coarse = c; w.g[l]?.dispose(); w.g[l] = g; w.hold(1); })()); } return this.g[l] || this.g[2] || this.g[1] || this.g[0] || this.level(2); }
+  /** All pictures there? */
+  ready() { for (const c of this.cells) { const q = atlas.cells.get(c); if (q && !q.ok) return false; } return true; }
   /** How far the clothes stick out in the rest pose: hollow of the right shoulder (where a stock lies), chest and back (pack). */
   depth(l) {
     if (this.d) return this.d; const g = this.level(l).attributes, p = g.position.array, si = g.skinIndex.array, a = [], b = [], c = []; for (let i = 0, n = p.length / 3; i < n; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], k = si[i * 4]; if (z < -0.08 && y > 1.10 && y < 1.44 && x > -0.13 && x < 0.13 && (k < 4 || k === B.bag)) c.push(-z); if (z < 0.03 || y > 1.45 || y < 1.05 || (k > 11 && k !== B.rUpSw) || k === B.neck || k === B.head) continue; if (x > -0.150 && x < -0.080 && y > 1.340 && y < 1.420) a.push(z); else if (x > -0.13 && x < 0.13 && y < 1.32) b.push(z); }
@@ -45,12 +60,12 @@ export class CharView {
     this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
     const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
   }
-  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? (atlas.size > 2048 ? 0 : 2) : this.lod; this.lod = -1; this.level(l);
-    const d = w.depth(l), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
-  level(l) { const g = this.wear.level(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; }
+  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1; this.level(l);
+    const d = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
+  level(l) { const g = this.wear.soon(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; const m = atlas.mats[g.lod > 1 || atlas.size <= 2048 ? 1 : 0]; this.mesh.material = g.groups.length ? m : m[0]; }
   freeOwn() { for (const g of this.own) g?.dispose(); this.own = []; }
   /** Copy of a geometry with its own colours (blood); everything else stays shared. */
-  stain(g) { const n = new THREE.BufferGeometry(); n.from = g; for (const k in g.attributes) n.setAttribute(k, k === 'tint' ? g.attributes.tint.clone() : g.attributes[k]); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; for (const s of this.spots) paint(n, s); return n; }
+  stain(g) { const n = new THREE.BufferGeometry(); n.from = g; for (const k in g.attributes) n.setAttribute(k, k === 'tint' ? g.attributes.tint.clone() : g.attributes[k]); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; n.groups = g.groups; n.lod = g.lod; for (const s of this.spots) paint(n, s); return n; }
   /** Bullet wound: p in the world, next to the body. */
   wound(p, r = 0.085) {
     const { P, D, b } = this.rig; this.root.updateWorldMatrix(true, false); _v.copy(p).applyMatrix4(_m.copy(this.root.matrixWorld).invert()); let best = 0, bd = 9; for (const [i, j] of [[0, 3], [3, 4], [4, 5], [5, 5], [7, 8], [8, 9], [11, 12], [12, 13], [14, 15], [15, 16], [18, 19], [19, 20]]) { _w.copy(P[j]).sub(P[i]); const l = _w.lengthSq() || 1, t = clamp(_v.clone().sub(P[i]).dot(_w) / l, 0, 1), d = _w.multiplyScalar(t).add(P[i]).distanceTo(_v) - (i === 0 ? 0.07 : i === 5 ? 0.06 : 0); if (d < bd) { bd = d; best = i === 0 ? (t < 0.3 ? 0 : t < 0.6 ? 1 : t < 0.85 ? 2 : 3) : i; } }
@@ -82,7 +97,7 @@ export function stillFigure({ list, bind, points, far = [5, 16] }) {
   const make = () => {
     if (gone) return; const rig = new Rig(DATA.J['bind_' + bind] || undefined), pose = new Pose(rig); pose.bulk = bind === 'eva' ? 1 : 0; pose.step(1 / 60, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, free: true }); const r = new Ragdoll(pose, { x: 0, y: 0, z: 0, yaw: 0, ground: () => 0 }, { x: 0, y: 0, z: 0 }, 'thorax', { x: 0, y: 0, z: 0 }); r.put(points.p, points.hang ? -0.5 : 0, points.feet);
     w = wearOf(list); const m = rig.m; for (let l = 0; l < 3; l++) { const g = w.level(l), n = g.attributes.position.count, P = g.attributes.position.array, N = g.attributes.normal, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, p = new Float32Array(n * 3), q = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N.getX(i), b = N.getY(i), c = N.getZ(i); let u = 0, v = 0, t = 0, d = 0, e = 0, f = 0; for (let j = 0; j < 4; j++) { const k = W[i * 4 + j] / 255, o = I[i * 4 + j] * 16; if (!k) continue; u += k * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]); v += k * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]); t += k * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]); d += k * (m[o] * a + m[o + 4] * b + m[o + 8] * c); e += k * (m[o + 1] * a + m[o + 5] * b + m[o + 9] * c); f += k * (m[o + 2] * a + m[o + 6] * b + m[o + 10] * c); } p[i * 3] = u; p[i * 3 + 1] = v; p[i * 3 + 2] = t; const h = 127 / (Math.hypot(d, e, f) || 1); q[i * 4] = d * h; q[i * 4 + 1] = e * h; q[i * 4 + 2] = f * h; }
-      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); G.setAttribute('uv', g.attributes.uv.clone()); G.setAttribute('tint', g.attributes.tint.clone()); const life = g.attributes.wear.clone(); for (let i = 1; i < life.array.length; i += 4) life.array[i] = 0; G.setAttribute('wear', life); G.setIndex(g.index.clone()); G.computeBoundingSphere(); const M = new THREE.Mesh(G, atlas.mat); M.name = 'suit'; M.castShadow = l < 2; M.receiveShadow = true; L.addLevel(M, l ? far[l - 1] : 0); } rig.skeleton.dispose();
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); G.setAttribute('uv', g.attributes.uv.clone()); G.setAttribute('tint', g.attributes.tint.clone()); const life = g.attributes.wear.clone(); for (let i = 1; i < life.array.length; i += 4) life.array[i] = 0; G.setAttribute('wear', life); G.setIndex(g.index.clone()); G.groups = g.groups; G.computeBoundingSphere(); const mt = atlas.mats[l > 1 || atlas.size <= 2048 ? 1 : 0], M = new THREE.Mesh(G, g.groups.length ? mt : mt[0]); M.name = 'suit'; M.castShadow = l < 2; M.receiveShadow = true; L.addLevel(M, l ? far[l - 1] : 0); } rig.skeleton.dispose();
   }; if (atlas) make(); else waiting.push(make); return L;
 }
 /** Blood on the vertices around a point of the rest pose. */
