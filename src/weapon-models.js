@@ -3,6 +3,7 @@
 // procedural primitives otherwise. When the set finishes loading a 'gz-weapon-models' window
 // event fires so already-built guns (view model, gunsmith, hideout rack) can rebuild.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { TextureLoader } from 'three';
 
 export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver', 'pdw', 'sniper', 'lmg', 'autoshot',
   'battle_mk17', 'battle_m7', 'sniper_mk22', 'autoshot_aa12',   // item variants (ITEMS[id].glb) share their base kind's anchors/animations
@@ -66,11 +67,24 @@ function prep(scene) {
   scene.updateMatrixWorld(true);
 }
 
+/**
+ * Safari / iOS: GLTFLoader decodes every texture into an ImageBitmap as soon as it is loaded. 36 guns × 3 maps × 2048² stay in
+ * memory uncompressed (≈ 1.8 GB) and iOS kills the page. Chrome on iOS already gets <img> textures instead (its user agent has no
+ * "Version/"), which stay compressed until a gun is drawn → every Apple WebKit browser (Safari, home-screen app) takes that way.
+ */
+const LAZY_IMAGES = typeof navigator !== 'undefined' && /AppleWebKit/i.test(navigator.userAgent) && !/Chrome|Chromium|Android/i.test(navigator.userAgent);
+function lazyImages(parser) {
+  const o = parser.options;
+  parser.textureLoader = new TextureLoader(o.manager).setCrossOrigin(o.crossOrigin).setRequestHeader(o.requestHeader);
+  return { name: 'GZ_lazy_images' };
+}
+
 /** Start loading every weapon model (idempotent). Resolves when all settled. */
 export function preloadWeaponModels() {
   if (pending) return pending;
   if (typeof window === 'undefined') return (pending = Promise.resolve());
   const loader = new GLTFLoader();
+  if (LAZY_IMAGES) loader.register(lazyImages);
   const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
   const files = [...GLB_KINDS.map((k) => [k, `weapons/${k}`]), ...MELEE_GLB_KINDS.map((k) => ['melee:' + k, `melee/${k}`]),
     ...MOD_GLB_NAMES.map((k) => ['mod:' + k, `mods/${k}`]), ['arm', ARM_FILE]];
