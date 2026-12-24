@@ -68,14 +68,14 @@ export const SAMPLES = {
   pump: { set: 'pump', lv: -10, reverb: 0.07, soft: true },
   bolt: { set: 'bolt_cycle', lv: -11, reverb: 0.07, soft: true },
   shell_insert: { set: 'shell_insert', lv: -14, reverb: 0.04, vary: 0.04, soft: true },
-  empty_click: wpn('dry', -8.5),
+  empty_click: wpn('dry', -14.5),
   firemode: { set: 'selector', lv: -12, reverb: 0.02 },
   // ---- cases
   // sfx('casing', { pos, shell, rifle }): shell = plastic hull, rifle = bottle-neck case, neither = pistol brass. Never takes a place from footsteps (prio below theirs, 3 at once).
   casing: { set: (o, c) => { const f = HARD[c.floorAt] || 'soft'; return [`case_${c.big || 'brass'}_${f}`, `case_brass_${f}`]; }, trim: (o, c) => SOFT_CASE[c.floorAt] || 0, lv: -22, reverb: 0.06, ref: 2, prio: -1, max: 3, vary: 0.26, soft: true, cut: [0.07, 0.028] },
   // ---- bullets
   impact_concrete: { set: 'hit_concrete', lv: -3, ref: 3, reverb: 0.14, vary: 0.07, with: [{ set: 'ricochet', lv: -6, chance: 0.10, delay: 0.004 }] },
-  impact_metal: { set: 'hit_metal', lv: -2.5, ref: 3, reverb: 0.16, vary: 0.07, with: [{ set: 'ricochet', lv: -5, chance: 0.18, delay: 0.004 }] },
+  impact_metal: { set: 'hit_metal', lv: -6.5, ref: 3, reverb: 0.16, vary: 0.07, with: [{ set: 'ricochet', lv: -9, chance: 0.18, delay: 0.004 }] },
   impact_wood: { set: 'hit_wood', lv: -3.5, ref: 3, reverb: 0.10, vary: 0.08 },
   impact_dirt: { set: 'hit_dirt', lv: -4.5, ref: 3, reverb: 0.06, vary: 0.08 },
   impact_snow: { set: ['hit_snow', 'hit_dirt'], lv: -6, ref: 3, reverb: 0.04, vary: 0.08 },
@@ -223,7 +223,7 @@ export const AMBIENCE = {
     war: 1,
   },
   facility: {
-    out: ['amb_snow', -11], in: ['amb_lab', -16.8],
+    out: ['amb_snow', -11], in: ['amb_lab', -16.8], whistle: [860, -10, 0.75],      // the wind whistles round the building between 700 Hz and 1.1 kHz: heard from indoors that is a note crawling through the air conditioning
     spots: [
       { set: 'spot_gust', gap: [12, 30], r: [8, 30], y: [1, 6], lv: -9, ref: 9, where: 'out' },
       { set: 'spot_metal', gap: [18, 60], r: [10, 45], y: [2, 8], lv: -10, ref: 9, where: 'any' },

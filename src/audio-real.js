@@ -43,7 +43,7 @@ const BELOW = [['lowshelf', 170, -8, 0.7], ['peaking', 400, 5, 0.9]];
 const WALL = {
   step: [null, { g: -5.5, lp: 950, rev: 1.8, eq: THROUGH }, { g: -6.5, lp: 750, rev: 1.5, eq: ABOVE }, { g: -6, lp: 1000, rev: 3.0, eq: BELOW, ramp: 0.014 }],
   // (gi, ri: with the listener indoors, where half of what a shot is made of is the room itself)
-  gun: [null, { g: -3.7, lp: 1300, rev: 1.6, gi: -7, ri: 0.95, eq: THROUGH }, { g: -5, lp: 900, rev: 1.7, gi: -5.8, ri: 0.95, eq: ABOVE }, { g: -4, lp: 1250, rev: 2.8, gi: -8, ri: 1.4, eq: BELOW, ramp: 0.012 }],
+  gun: [null, { g: -3.7, lp: 1300, rev: 1.6, gi: -7, ri: 0.95, eq: THROUGH }, { g: -5, lp: 900, rev: 1.7, gi: -5.8, ri: 0.95, eq: ABOVE }, { g: -6.5, lp: 1250, rev: 2.8, gi: -10.5, ri: 1.4, eq: BELOW, ramp: 0.012 }],
   other: [null, { g: -1.5, lp: 2700, rev: 1.3 }, { g: -2.6, lp: 1500, rev: 1.5 }, { g: -3, lp: 1350, rev: 1.6 }],
 };
 const HEAVY = new Set(['sniper', 'shotgun', 'autoshot', 'dmr', 'battle', 'magnum']);
@@ -374,14 +374,14 @@ export class Recorded {
   }
 
   /** A step at d metres, in sight: for as long as it sounds, what can wait makes room at 1-5 kHz. Ambience and music by 3 dB at most — a rain that opens up further would be
-   *  heard as "there is somebody" before the step itself is; hands, cases and reverb a little more. Down in 30 ms, back in 350 ms, for every step on its own. */
+   *  heard as "there is somebody" before the step itself is, so rain does not move at all (it is thinner at 2-4 kHz all the time instead); hands, cases and reverb a little more. Down in 30 ms, back in 350 ms, for every step on its own. */
   pocket(d, volume) {
     const e = this.e;
     if (d > 12 || volume < 0.3 || !e.softDip) return;
     const t = e.ctx.currentTime, k = lerp(1, 0.6, clamp((d - 3) / 7, 0, 1)) * Math.min(1, 0.6 + 0.5 * volume), P = this._pk;
     const deep = P && t < P.t ? Math.max(k, P.k) : k;          // two people: the nearer one counts
     this._pk = { t: t + 0.25, k };
-    for (const [f, dB] of [[e.softDip, 6], [e.ambDip, 3], [e.musDip, 3]]) this._bend(f.gain, -deep * dB, t, 0.01, 0.10, 0.12);
+    for (const [f, dB] of [[e.softDip, 6], [e.ambDip, this._raining ? 0 : 3], [e.musDip, 3]]) if (dB) this._bend(f.gain, -deep * dB, t, 0.01, 0.10, 0.12);
   }
 
   /** Somebody shoots: rain, wind and music leave 300 Hz - 2 kHz to the report (3.5 dB, down in 20 ms, back in 300 ms). */
@@ -447,8 +447,9 @@ export class Recorded {
     const add = (k) => {
       if (!A[k] || L.mix[k] || !B.has(A[k][0])) return;
       const f = L.filter('lowpass', 20000, 0.4), g = L.gainNode(0), p = L.gainNode(1);
-      this._wander(L, A[k][0], f); f.connect(p); p.connect(g); g.connect(L.gain);
-      L.mix[k] = { f, g, lv: amp(A[k][1]) };
+      const w = k === 'out' && A.whistle ? L.filter('peaking', A.whistle[0], A.whistle[2]) : null;
+      this._wander(L, A[k][0], f); if (w) { w.gain.value = 0; f.connect(w); w.connect(p); } else f.connect(p); p.connect(g); g.connect(L.gain);
+      L.mix[k] = { f, g, lv: amp(A[k][1]), w, dip: w ? A.whistle[1] : 0 };
       if (k === 'out' && !L.suit) {                                    // wind is never even: weak, middling and strong stretches of 10 s to a minute, and now and then it drops for half a minute
         const blow = () => {
           const calm = Math.random() < 0.16, t = c.currentTime;
@@ -504,7 +505,7 @@ export class Recorded {
     L.u = L.u == null || snap ? u : lerp(L.u, u, 0.35);
     const o = S.active ? S.open : 1, M = L.mix, set = (n, v, tc = 0.35) => { if (snap) n.value = v; else n.setTargetAtTime(v, now, tc); };
     const leak = L.suit ? 0 : (1 - L.u) * (0.10 + 0.40 * o);
-    if (M.out) { set(M.out.g.gain, M.out.lv * lerp(1, leak, k)); set(M.out.f.frequency, lerp(20000, 500 + 3800 * o, Math.sqrt(k))); }
+    if (M.out) { set(M.out.g.gain, M.out.lv * lerp(1, leak, k)); set(M.out.f.frequency, lerp(20000, 500 + 3800 * o, Math.sqrt(k))); if (M.out.w) set(M.out.w.gain, M.out.dip * k); }
     if (M.in) set(M.in.g.gain, M.in.lv * k * (M.under ? 1 - L.u : 1));
     if (M.under) set(M.under.g.gain, M.under.lv * k * L.u);
   }
@@ -578,7 +579,7 @@ export class Recorded {
       this._wander(L, set, g); g.connect(to); turn();
     };
     let h = f;
-    if (kind === 'rain') { h = L.filter('peaking', 2900, 0.6); h.gain.value = -7; const w = L.filter('peaking', 420, 0.7), z = L.filter('highshelf', 8500); w.gain.value = 1.5; z.gain.value = 2.5; f.connect(w); w.connect(z); z.connect(h); }
+    if (kind === 'rain') { h = L.filter('peaking', 2900, 0.6); h.gain.value = -9; const w = L.filter('peaking', 420, 0.7), z = L.filter('highshelf', 8500); w.gain.value = 1.5; z.gain.value = 2.5; f.connect(w); w.connect(z); z.connect(h); }
     else { h = L.filter('peaking', 2100, 0.55); h.gain.value = -5; const w = L.filter('lowshelf', 190); w.gain.value = 6; f.connect(w); w.connect(h); }      // … and a blizzard is weight, not hiss      // where steps are heard the rain is thin to begin with, whether somebody is near or not
     wave(out, f, 1); h.connect(a); a.connect(L.gain);
     if (B.has(near)) wave(near, f, -1);
@@ -586,10 +587,10 @@ export class Recorded {
     return {
       set: (lv, k) => {
         const t = e.ctx.currentTime, o = this.scene.open;
-        a.gain.setTargetAtTime(lv * q * lerp(1, B.has(inn) ? 0.08 + 0.3 * o : 0.4, k), t, 0.25); f.frequency.setTargetAtTime(lerp(20000, 700 + 3200 * o, k), t, 0.25);
+        a.gain.setTargetAtTime(lv * q * lerp(1, B.has(inn) ? 0.08 + 0.3 * o : 0.4, k), t, 0.25); f.frequency.setTargetAtTime(lerp(20000, 700 + 3200 * o, k), t, 0.25); if (kind === 'rain') this._raining = lv > 0.01;
         b.gain.setTargetAtTime(lv * q * k * (this.scene.under ? 0.15 : 0.8), t, 0.25);
       },
-      stop: (sec = 2) => L.stop(sec),
+      stop: (sec = 2) => { if (kind === 'rain') this._raining = false; L.stop(sec); },
     };
   }
 
