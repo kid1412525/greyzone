@@ -6,11 +6,17 @@ import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
 import { Health, PART_LABEL, ammoLv } from './combat.js';
 import { newItem, Grid, generateLoot } from './inventory.js';
-import { clamp, damp, dampAngle, wrapAngle, rand, pick, lerp } from './utils.js';
+import { clamp, damp, wrapAngle, rand, pick, lerp } from './utils.js';
 import { smokeBlocksLOS } from './throwables.js';
 import { coverCandidates } from './cover.js';
 import { bountyOnPopulate } from './bounty.js';   // 傭兵の賞金首 (named bounty target)
 import { RaiderDirector, debugRaiders } from './bot-raider.js';   // 漁り屋の傭兵 (state 'raid')
+import { DATA, loadChars, loadMore, missing } from './chars/assets.js';   // people: models, clothes, motion (src/chars)
+import { CharView, charAtlas, makeOutfit, warmPeople } from './chars/view.js';
+import { flatten, followBones } from './chars/hitbox.js';
+import { turn } from './chars/turn.js';
+import { newCast, suitParts, suitKind } from './chars/wardrobe.js';
+import { place } from './chars/assets.js';
 import { scavNeutral, scavProvoke } from './scav.js';   // scavenger raid mode: neutral drifters
 
 // faction: scav = drifters + boss + guards ; pmc = mercenaries
@@ -32,7 +38,7 @@ export const KINDS = {
   },
   guard: {
     name: '護衛', faction: 'scav', hp: 1.2, aim: 0.03, react: [0.3, 0.55], view: 50, color: 0x3d3a2c, pants: 0x2c2a22, head: 0x8a6c55,
-    weapons: [['w_kr556', 3], ['w_mr762', 0.2], ['w_s12', 1], ['w_lm556', 0.2], ['w_br762', 0.2], ['w_sa12', 1], ['w_fal', 1], ['w_g36c', 1], ['w_m1014', 0.1], ['w_vector', 0.08]], armor: [['ar_plate', 2], ['ar_patrol', 1], ['ar_assault', 0.33], ['ar_police', 1], ['ar_samurai', 0.08]], helmet: [['hm_ball', 1], ['hm_fast', 0.1]],
+    weapons: [['w_kr556', 0.4], ['w_mr762', 0.2], ['w_s12', 1], ['w_lm556', 0.2], ['w_br762', 0.2], ['w_sa12', 1], ['w_fal', 1], ['w_g36c', 3.6], ['w_m1014', 0.1], ['w_vector', 0.08]], armor: [['ar_plate', 2], ['ar_patrol', 1], ['ar_assault', 0.33], ['ar_police', 1], ['ar_samurai', 0.08]], helmet: [['hm_ball', 1], ['hm_fast', 0.1]],
     hat: 'helmet', burst: [2, 5], courage: 0.9,
   },
 };
@@ -134,7 +140,9 @@ function buildHumanoid(K, weaponModel) {
   const armR = part('cap', cloth, 0.11, 0.3, 0.11, -0.22, -0.05, 0.16); armR.rotation.x = 1.25; arms.add(armR);
   const armL = part('cap', cloth, 0.11, 0.34, 0.11, 0.12, -0.04, 0.3); armL.rotation.set(1.35, 0, -0.6); arms.add(armL);
   const gun = gunMesh(weaponModel); gun.position.set(-0.1, -0.02, 0.28); arms.add(gun);
-  return { root, body, hips, torso, head, arms, legs, gun, vest, hat, skin: face, cloth: [chest, armR, armL], pantsM, armR, armL };
+  // root: what stands on the map · px: these simple shapes — the hit test (bot-hit.js), and the picture until the models have loaded
+  const top = new THREE.Group(); top.add(root); armR.userData.arm = 'armR'; armL.userData.arm = 'armL';
+  return { root: top, px: root, body, hips, torso, head, arms, legs, gun, vest, hat, skin: face, cloth: [chest, armR, armL], pantsM, armR, armL };
 }
 
 // ---------------------------------------------------------------- Bot
@@ -147,7 +155,7 @@ export class Bot {
     this.faction = this.K.faction;
     this.name = this.K.name;
     this.pos = new THREE.Vector3(x, 0, z); this.vel = new THREE.Vector3();
-    this.yaw = rand(-Math.PI, Math.PI); this.aimPitch = 0;
+    this.yaw = rand(-Math.PI, Math.PI); this.aimPitch = 0; this.spin = { v: 0, wait: 0 }; this.yawGoal = null;
     this.health = new Health(this.K.hp * (this.game.wopsHpMul || 1));   // 特殊作戦「敵が重装」(src/weekly-ops.js)
     this.home = home || { x, z };
     // equipment
@@ -309,6 +317,11 @@ export class Bot {
   // ------------------------------------------------ damage
   hurt(part, res, from, attacker) {
     if (!this.alive) return;
+    if (from && !(this.hitAt && this.mgr.game.time - this.hitAt.t < 0.05)) { const dx = this.pos.x - from.x, dz = this.pos.z - from.z, l = Math.hypot(dx, dz) || 1; this.hitAt = { t: this.mgr.game.time, dx: dx / l, dz: dz / l, k: 3.4 }; }   // blast, blade: away from it
+    if (this.v && this.hitAt) {   // the body answers: part, direction, which side of the middle, how hard, stopped by the armour or not
+      const H = this.hitAt, t = this.mgr.game.time, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), sc = this.m.root.scale.x, side = H.p ? ((H.p.x - this.pos.x) * cy - (H.p.z - this.pos.z) * sy) / sc : 0, k = (H.k > 3 ? 1.35 : clamp(0.62 + (res.dmg || 0) / 75, 0.65, 1.4)) * (t - (this.shaken ?? -9) < 0.03 ? 0.3 : 1) / (sc * sc); this.shaken = t;   // pellets of one shot are one blow
+      this.v.pose.hit(H.dx * cy - H.dz * sy, H.dx * sy + H.dz * cy, k, part, !!res.blocked, side); if (H.p && !res.blocked) this.v.wound(H.p, part === 'head' ? 0.07 : 0.09);
+    }
     if (attacker?.faction === 'player') scavProvoke(this.mgr.game, this, 'hit');   // scav run: shooting a drifter ends neutrality
     this.health.damage(part, res.dmg);
     this.hurtT = 0.25;
@@ -320,7 +333,7 @@ export class Bot {
       this.awareness = 1;
       if (this.state !== 'combat' && this.state !== 'cover') { this.setState('combat'); this.reactT = rand(0.15, 0.4); }
       // turn towards shooter
-      this.yaw = dampAngle(this.yaw, Math.atan2(p.x - this.pos.x, p.z - this.pos.z), 4, 0.25);
+      this.spin.wait = Math.max(this.spin.wait, rand(0.09, 0.15));   // first the blow, then eyes, chest and feet (chars/turn.js)
     }
     if (this.health.dead) this.die(attacker, part);
     else if (this.state === 'combat' && !(this.coverCd > 0) && (this.health.total < this.health.max * (1 - this.K.courage * 0.5) ? Math.random() < 0.6 : Math.random() < (this.K.boss ? 0.22 : 0.35))) this.seekCover();   // hit → break line of sight
@@ -328,7 +341,7 @@ export class Bot {
 
   die(attacker, part) {
     this.alive = false; this.deathT = 0;
-    this.vel.set(0, 0, 0);
+    this.fall(part); this.vel.set(0, 0, 0);
     this.fallDir = Math.random() < 0.5 ? 1 : -1;
     this.mgr.game.audio.sfx('death', { pos: this.eyePos(new THREE.Vector3()), pitch: this.K.boss ? 0.8 : 1 });
     this.buildLoot();
@@ -345,6 +358,35 @@ export class Bot {
     this.bountyDress?.(this);   // 賞金首 extras (src/bounty.js)
     this.m.root.position.copy(this.pos);
     (parent || this.mgr.group).add(this.m.root);
+    if (this.v) { const v = this.v; this.v = null; v.dispose(); this.body(); }
+  }
+
+  /** The visible person (src/chars), once the models are there. */
+  body() {
+    if (this.v || !DATA.ready || this.suitWait) return; const g = this.mgr.game, o = makeOutfit(this), late = missing(o.list); if (late) { loadMore(late); return; } charAtlas(g.renderer, g.quality?.pbr === false);
+    try { this.v = new CharView({ root: this.m.root, list: o.list, bind: o.bind, gun: this.weapon, shape: o.shape, style: o.style }); if (o.scale) this.m.root.scale.setScalar(o.scale); } catch (e) { console.warn('[chars]', this.kind, e); DATA.ready = false; return; }
+    this.marks = [[this.glint, 5, 0, 0.10, 0.13], [this.laserEmitter, 26, 0, 0.06, -0.55]].filter((e) => e[0]); for (const e of this.marks) this.m.root.add(e[0]);   // light points of the marksmen ride on the head / the rifle
+    flatten(this.m); if (!this.alive || this.downed) this.fall('thorax');
+  }
+  /** Distance to the camera, corrected for the zoom, and whether the picture quality is low. */
+  sight() { const g = this.mgr.game, c = g.camera; return { dist: c.position.distanceTo(this.pos) * Math.tan(c.fov * Math.PI / 360) / 0.7265, low: g.quality?.pbr === false }; }
+  /** Pose of the visible person for this frame. */
+  pose(dt) {
+    const g = this.mgr.game, { dist, low } = this.sight(), st = this.state, calm = CALM_POSE.has(st), since = g.time - (this.shotT ?? -9), near = dist < 18;
+    const aim = this.reloadT > 0 ? 0.75 : since < 1.6 || (this.visible && !calm) ? 1 : calm ? 0 : st === 'cover' ? (this.cov?.phase === 'move' ? 0 : 0.9) : st === 'combat' ? 1 : 0.55;
+    if (this.reloadT > 0) { if (!(this._rd >= this.reloadT)) this._rd = this.reloadT; } else this._rd = 0;
+    const work = this.ctl?.healing || this.ctl?.reviving || (st === 'raid' && this.ctl?.phase === 'search'); if (work && !this.v.act) this.v.play('work', 0.6); else if (work && this.v.act?.type === 'work') this.v.act.t = 0;
+    const t = g.time * 0.31 + this.id * 7.7, look = calm && !work ? Math.max(0, Math.sin(t * 0.7) - 0.1) * Math.sin(t * 2.3) * 1.1 : 0;
+    this.v.step(dt, { x: this.pos.x, y: this.pos.y, z: this.pos.z, yaw: this.yaw, goal: this.yawGoal ?? this.yaw, vx: this.vel.x, vz: this.vel.z, scale: this.m.root.scale.x, crouch: this.crouch, aim, pitch: this.aimPitch, alert: calm ? 0 : 1, vy: this.vel.y, g: g.world?.gravityAt?.(this.pos) ?? 13, lookYaw: look, lookPitch: work ? -0.6 : 0, reload: this._rd ? 1 - this.reloadT / this._rd : -1, ground: near ? (x, z) => g.phys.groundAt(x, z, 0.04, this.pos.y) : null }, dist, low, this.rank);
+    followBones(this.m, this.v.rig); for (const [o, b, x, y, z] of this.marks) o.position.set(x, y, z).applyQuaternion(this.v.rig.D[b]).add(this.v.rig.P[b]);
+  }
+  /** Knocked down: direction from the last hit. */
+  fall(part) {
+    if (!this.v || this.v.rag) return; const g = this.mgr.game, ph = g.phys, h = this.hitAt && g.time - this.hitAt.t < 0.25 ? this.hitAt : null, p = this.pos, sc = this.m.root.scale.x; let d = { x: -Math.sin(this.yaw) * 0.6, y: 0, z: -Math.cos(this.yaw) * 0.6 };
+    if (h) d = { x: h.dx * h.k, y: 0.25, z: h.dz * h.k }; this.fell = { x: p.x, y: p.y, z: p.z, yaw: this.yaw, scale: sc, gravity: g.world?.gravityAt?.(p) ?? 9.8 };
+    const w = this.fell, cy = Math.cos(w.yaw), sy = Math.sin(w.yaw), W = (v) => [w.x + sc * (v.x * cy + v.z * sy), w.y + sc * v.y, w.z + sc * (-v.x * sy + v.z * cy)];
+    w.ground = (x, z, y) => ph.groundAt(x, z, 0.03, y, 0.12); w.wall = (a, b, r) => { const A = W(a), B2 = W(b), dx = B2[0] - A[0], dz = B2[2] - A[2], l = Math.hypot(dx, dz); if (l < 1e-4) return null; const q = ph.raycast(A[0], A[1], A[2], dx / l, 0, dz / l, l + r * sc); if (!q) return null; const k = Math.max(0, q.t - r * sc) / l; return { x: a.x + (b.x - a.x) * k, y: b.y, z: a.z + (b.z - a.z) * k }; };
+    this.v.fall(w, d, part, { x: this.vel.x || 0, y: 0, z: this.vel.z || 0 });
   }
 
   buildLoot() {
@@ -433,10 +475,11 @@ export class Bot {
     if (wd.cls === 'shotgun') this.fireCd = Math.max(this.fireCd, wd.magFed ? 0.45 : 0.9);
     if (wd.modes.includes('bolt')) this.fireCd = Math.max(this.fireCd, (wd.cycle || 1) + 0.4);
     this.focus = Math.max(0, this.focus - 0.05);
-    this.recoilK = 1;
+    this.recoilK = 1; this.shotT = g.time; this.v?.pose.shot(wd.modes.includes('bolt') ? 2.7 : KICK[wd.cls] || 1, this.v.gun);
     // muzzle fx
-    const G = this.m.gun, mp = G?.userData.muzzle ? G.localToWorld(new THREE.Vector3(0, 0.02, G.userData.muzzle)) : muzzle.clone().addScaledVector(dir, 0.6);   // the flash sits on the barrel that is drawn
+    const G = this.m.gun, mp = this.v?.gunPoint('muzzle') || (G?.userData.muzzle ? G.localToWorld(new THREE.Vector3(0, 0.02, G.userData.muzzle)) : muzzle.clone().addScaledVector(dir, 0.6));   // on the barrel that is drawn
     g.effects.muzzleWorld(mp, dir, wd);
+    if (this.v?.gun && this.rank < 6 && !this.v.gun.pump && !this.v.gun.bolt && wd.model !== 'revolver') { const c = this.v.gunPoint('eject'); if (c && c.distanceToSquared(g.camera.position) < 400) g.effects.casing(c, right.multiplyScalar(rand(1.5, 2.6)).addScaledVector(dir, -rand(0.4, 1.3)).add(up.set(0, rand(1.0, 1.9), 0)), wd.caliber); }   // out of the port: to the right and back
     g.audio.gunshot(wd.sound || wd.cls, { pos: mp });
     g.onNoise(this.pos, 80, this);
   }
@@ -637,13 +680,13 @@ export class Bot {
     this.crouch = damp(this.crouch, this.wantCrouch && (this.state === 'combat' || this.state === 'cover' || this.state === 'raid') ? 1 : 0, 6, dt);
     if (faceTarget) {
       const a = Math.atan2(faceTarget.x - this.pos.x, faceTarget.z - this.pos.z);
-      this.yaw = dampAngle(this.yaw, a, this.state === 'combat' ? 7 : 4, dt);
+      this.yawGoal = a; this.yaw = turn(this.spin, this.yaw, a, this.state === 'combat', dt);
       if (faceTarget.y !== undefined) {
         const e = this.eyePos(_v3);
         const tp = Math.atan2(faceTarget.y - e.y, Math.hypot(faceTarget.x - e.x, faceTarget.z - e.z));
         this.aimPitch = damp(this.aimPitch, tp, 8, dt);
       }
-    } else this.aimPitch = damp(this.aimPitch, 0, 4, dt);
+    } else { this.yawGoal = null; this.aimPitch = damp(this.aimPitch, 0, 4, dt); }
 
     // footsteps (audible to player)
     const hs = Math.hypot(this.vel.x, this.vel.z);
@@ -662,8 +705,12 @@ export class Bot {
 
   animate(dt, hs) {
     const m = this.m;
+    if (!this.v) this.body();
+    if (this.v?.rag) { const p = this.pos; this.v.getUp(this.fell, { x: p.x, y: p.y, z: p.z, yaw: this.yaw }); }   // revived
     m.root.position.copy(this.pos);
     m.root.rotation.y = this.yaw;
+    this.recoilK = damp(this.recoilK || 0, 0, 14, dt);
+    if (this.v) { this.pose(dt); return; }
     const sw = Math.sin(this.walkPhase) * clamp(hs / 2.5, 0, 1) * 0.65;
     const cr = this.crouch;
     m.hips.position.y = 0.92 - cr * 0.38 + Math.abs(Math.cos(this.walkPhase)) * 0.03 * clamp(hs / 3, 0, 1);
@@ -672,13 +719,14 @@ export class Bot {
     m.legs[0].shin.rotation.x = Math.max(0, sw) * 0.9 + cr * 1.7;
     m.legs[1].shin.rotation.x = Math.max(0, -sw) * 0.9 + cr * 0.9;
     m.torso.rotation.x = cr * 0.25;
-    this.recoilK = damp(this.recoilK || 0, 0, 14, dt);
     m.arms.rotation.x = -this.aimPitch - this.recoilK * 0.12 - cr * 0.25 + (this.state === 'patrol' || this.state === 'idle' || this.state === 'raid' ? 0.5 : 0);
     m.head.rotation.x = -this.aimPitch * 0.6;
     if (this.hurtT > 0) m.torso.rotation.z = Math.sin(this.hurtT * 30) * 0.06; else m.torso.rotation.z = 0;
   }
 
   updateDead(dt) {
+    if (!this.v) this.body();
+    if (this.v) { if (!this.v.rag) this.fall('thorax'); const R = this.v.rag, { dist, low } = this.sight(); if (R.done) { this.v.detail(dist, low, this.rank); if (!this.alive && !this.pooled) { this.pooled = true; if (!this.suit) { const c = this.v.world(3); this.mgr.game.effects.bloodPool?.(c.x, this.mgr.game.phys.groundAt(c.x, c.z, 0.1, c.y + 0.2), c.z); } } if (this.suit && !this.alive && !this.lampOff) { this.lampOff = true; this.v.dress(suitParts(suitKind(this), false), this.weapon); } return; } this.v.step(dt, null, dist, low, this.rank); followBones(this.m, this.v.rig); const P = this.v.rig.P[0], w = this.fell, cy = Math.cos(w.yaw), sy = Math.sin(w.yaw); this.pos.x = w.x + w.scale * (P.x * cy + P.z * sy); this.pos.z = w.z + w.scale * (-P.x * sy + P.z * cy); this.pos.y = this.mgr.game.phys.groundAt(this.pos.x, this.pos.z, 0.1, w.y + Math.max(0, P.y)); return; }
     if (this.deathT > 1.2) { if (!this.pooled) { this.pooled = true; const c = this.m.torso.getWorldPosition(new THREE.Vector3()); this.mgr.game.effects.bloodPool?.(c.x, this.pos.y, c.z); } return; }
     this.deathT += dt;
     const k = clamp(this.deathT / 0.7, 0, 1);
@@ -695,9 +743,11 @@ export class Bot {
     this.mgr.game.phys.moveCharacter(this.pos, this.vel, dt, 0.2, 0.5);
   }
 
-  dispose() { this.mgr.group.remove(this.m.root); }
+  dispose() { this.v?.dispose(); this.v = null; this.mgr.group.remove(this.m.root); }
 }
 
+const KICK = { pistol: 0.85, smg: 0.7, rifle: 1, dmr: 1.6, shotgun: 2.4 };   // how hard a shot goes through the body (1 = assault rifle)
+const CALM_POSE = new Set(['patrol', 'idle', 'raid', 'escort', 'squad']);
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 
 // ---------------------------------------------------------------- manager
@@ -709,12 +759,14 @@ export class Bots {
     game.scene.add(this.group);
     this.bots = [];
     this.waveT = 0;
-    this.raiders = new RaiderDirector(this);
+    this.raiders = new RaiderDirector(this); loadChars();
   }
 
   debugRaiders() { return debugRaiders(this); }
 
-  clear() { for (const b of this.bots) b.dispose(); this.bots = []; this.waveT = 0; }
+  /** Before a raid is seen: programs and pictures for people (src/chars/view.js). */
+  warm() { const g = this.game; if (DATA.ready && g.renderer) { charAtlas(g.renderer, g.quality?.pbr === false); warmPeople(g); } }
+  clear() { for (const b of this.bots) b.dispose(); newCast(); this.bots = []; this.waveT = 0; }
 
   targets() { return [this.game.player, ...this.bots]; }
   get alive() { return this.bots.filter((b) => b.alive); }
@@ -765,6 +817,7 @@ export class Bots {
 
   /** Ray vs all bots (alive only). Returns {t, part, bot} */
   update(dt) {
+    const now = performance.now(); if (now > (this.rankAt || 0)) { this.rankAt = now + 250; place(this.game.world?.mapId || 'outskirts', !!this.game.weather?.cur?.rain); const c = this.game.camera.position; this.bots.slice().sort((a, b) => a.pos.distanceToSquared(c) - b.pos.distanceToSquared(c)).forEach((b, i) => { b.rank = i; }); }   // who gets the detailed models (src/chars/view.js); real time, so the slow motion of a death does not keep the coarse ones
     for (const b of this.bots) b.update(dt);
     this.raiders.update(dt);
     // scav waves: occasional new drifters spawn far from the player

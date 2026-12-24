@@ -76,6 +76,7 @@ export class PhotoMode {
     g.input.exitLock(); g.input.keys.clear(); g.input.clearMouseButtons();
     this.keys.clear();
     this.active = true;
+    for (const b of g.bots?.bots || []) if (b.v && b.pos.distanceTo(cam.position) < 30) b.v.level(0);   // the free camera may go right up to people: full models (src/chars); back to normal with the next game frame
     document.body.classList.add('gz-photo-mode');
     this.ui.classList.add('show');
     this.apply();
