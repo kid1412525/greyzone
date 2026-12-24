@@ -317,7 +317,7 @@ function buildGunGLB(kind, src) {
   g.add(out.mag);
   const pump = take('pump'); if (pump) { out.pump = wrap(pump); g.add(out.pump); }
   const slide = take('slide'); if (slide) { g.add(slide); out.slide = slide; }
-  const bolt = take('bolt'); if (bolt) { g.add(bolt); out.bolt = bolt; }
+  const bolt = take('bolt'); if (bolt) { g.add(bolt); out.bolt = bolt; bolt.userData.z = bolt.position.z; }
   const sight = take('sight'); if (sight) { out.sight = new THREE.Group(); out.sight.add(sight); g.add(out.sight); }
   const down = take('sight_dn'); if (down) { down.visible = false; g.add(down); out.sightDn = down; }      // flip-up sights: `sight` stands up while nothing is mounted, `sight_dn` lies flat under an optic
   // barrel (pivot = exposed root) + muzzle device (pivot = barrel tip): scaled / moved by barrel mods
@@ -1304,7 +1304,7 @@ export class ViewModel {
       const lift = b < 0.2 ? b / 0.2 : b < 0.8 ? 1 : 1 - (b - 0.8) / 0.2;
       const pull = b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
-      this.gun.bolt.position.z = 0.03 + pull * 0.07;
+      this.gun.bolt.position.z = (this.gun.bolt.userData.z ?? 0.03) + pull * (this.gun.sightDn ? 0.105 : 0.07);      // the remade rifles have the travel of a long cartridge
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
