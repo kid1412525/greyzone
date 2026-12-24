@@ -208,45 +208,31 @@ def f(i):   # capacitors, coils fired in sequence down the track, the sled leave
 
 
 @recipe('space/sp_pump', 1)
-def f(i):   # 2.2 s of strokes; 0.25 s of overlap on both ends → repeat it every 2.2 s (space-play.js) and no seam is heard
-    T, X = 2.2, .25
+def f(i):   # a coolant pump behind its housing: an even hum and water in a pipe, no strokes to count. 4.4 s and 0.8 s of overlap → repeat it every 4.4 s (space-play.js)
+    T, X = 4.4, .8
     m = int((T + X) * SR)
-    t = np.arange(m) / SR
-    st = np.zeros(m + SR)
-    for k in range(-1, 6):                                       # 4 strokes, a whole number in the loop
-        a = (k * T / 4 + .05)
-        z = lay((thump(.2, 96, 52, .02, .12, 1.4, .006), 0, 0), (lp(noise(.3, 40 + k % 4), 800, 1) * np.sin(np.linspace(0, np.pi, int(.3 * SR))) ** 2, 70, -9), (lp(ev(R('D_20'), 0, maxd=.1), 1500, 1), 4, -15))
-        s = int(a * SR)
-        if s >= 0:
-            q = z[:len(st) - s]
-            st[s:s + len(q)] += q
-    st = st[:m]
-    h = mono(hum(T, 50, [(1, -4), (2, -3), (3, -12), (4, -14), (6, -20)], 8))
-    h = np.concatenate([h, h])[:m]
-    air = lp(noise(T, 50, 1), 1100, 1)
-    air = np.concatenate([air, air])[:m]
-    y = n1(st) + .5 * n1(h) + .12 * n1(air)
+    h = mono(hum(T, 50, [(1, -4), (2, -3), (3, -14), (4, -16), (6, -24)], 8))
+    fl = lp(hp(noise(T, 50, .8), 120, 1), 700, 1)
+    y = n1(np.concatenate([h, h])[:m]) + 1.1 * n1(np.concatenate([fl, fl])[:m])
     k = int(X * SR)
     y[:k] *= np.sin(np.linspace(0, np.pi / 2, k))
     y[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))
-    y = hp(y, 35, 1)
-    return norm(y, -3)
+    return norm(hp(y, 45, 1), -3)
 
 
 @recipe('space/sp_core', 1)
-def f(i):   # the reactor while it runs: the chord the start-up ends on, beating slowly, coolant in thick pipes. 4.4 s and 0.25 s of overlap on both ends → repeat it every 4.4 s
-    T, X = 4.4, .25
+def f(i):   # the reactor while it runs: the chord the start-up ends on, perfectly even, and coolant in thick pipes. 4.4 s and 1 s of overlap on both ends → repeat it every 4.4 s
+    T, X = 4.4, 1.0
     n, m = int(T * SR), int((T + X) * SR)
     t = np.arange(m) / SR
     r = rng(12)
     y = np.zeros(m)
     for f, a in ((41.2, 1), (61.7, .8), (82.4, .6), (123.5, .38), (164.8, .26), (247, .16), (329.6, .12), (494.4, .08), (659.2, .05), (988.8, .025)):
-        for d in (0, 1, -1):                                    # whole numbers of waves in the loop: a pair beside every tone beats once in 4.4 s
-            y += a * (1 if d == 0 else .3) * np.sin(2 * np.pi * (round(f * T) + d) / T * t + r.uniform(0, 6))
+        for d in (0,):                                          # whole numbers of waves in the loop, one of each: nothing beats, nothing comes round again
+            y += a * np.sin(2 * np.pi * (round(f * T) + d) / T * t + r.uniform(0, 6))
     fl = lp(hp(noise(T, 13, .5), 160, 1), 1500, 1)[:n]
-    fl = fl * (1 + .3 * np.sin(2 * np.pi * 6 * np.arange(n) / n))
     fl = np.concatenate([fl, fl])[:m]
-    y = sat(n1(y) * 1.5, 1.5) + .34 * n1(fl)
+    y = sat(n1(y) * 1.5, 1.5) + 1.0 * n1(fl)
     k = int(X * SR)
     y[:k] *= np.sin(np.linspace(0, np.pi / 2, k))
     y[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))

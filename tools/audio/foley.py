@@ -1,4 +1,5 @@
 """Doors, locks, containers, medicine, items, menu."""
+import kit
 from kit import *
 from hits import S, slap
 
@@ -219,90 +220,136 @@ def f(i):
 
 
 # containers --------------------------------------------------------------------------------------------------------
-def rummage(files, i, n, dur, hpf=140, seed=0, span=None):
-    """several short handling events of the same material, laid out like two hands searching"""
-    r = rng(100 * seed + i)
-    E = []
-    for p in files:
-        E += best(p, 10, -24, .10, .55, lo=.05)
-    parts = [(close_up(E[(i * 5 + 1) % len(E)], hpf), 0, 0)]
-    t = 0
-    for k in range(1, n):
-        t += r.uniform(.12, .30) * 1000 * (dur / 1.2)
-        parts.append((close_up(E[(i * 5 + 1 + k * 3) % len(E)], hpf), t, -r.uniform(1, 7)))
-    return finish(lay(*parts), dur, .004, .35, hpf=hpf * .7)
+@lru_cache(12)
+def _evened(p):
+    """a whole recording of handling with its blows ironed out: only the stretches where something moves, all of them equally loud"""
+    x = hp(mono(kit._load(p, False, 0.0, None)), 300, 2)
+    e = env_ms(x, 25)
+    y = x / np.maximum(e, np.percentile(e, 97) * .02)
+    f = env_ms(y, 3)                                             # what is still a tip after that is a knock: held down
+    y = y / np.maximum(1, f / 1.35)
+    return y, uniform_filter1d((e > np.percentile(e, 97) * amp(-26)).astype(float), int(.1 * SR))
+
+
+def evened(p):
+    USED.setdefault(p, set()).add(kit._cur[0])
+    return _evened(p)
+
+
+def rustle(files, seed, dur, lows=330, top=6500, strokes=None, deep=5.0, rise=.07):
+    """hands in cloth and nylon: one unbroken rub made of many overlapping scraps, never a row of blows. It swells and sinks a little with the strokes of the hand"""
+    r = rng(seed)
+    n = int(dur * SR)
+    y = np.zeros(n + SR)
+    t = -.10
+    while t < dur:
+        q, on = evened(files[int(r.integers(len(files)))])
+        d = int(r.uniform(.22, .42) * SR)
+        for _ in range(60):
+            a = int(r.integers(0, max(1, len(q) - d - 1)))
+            if on[a:a + d].min(initial=1) > .5:
+                break
+        g = q[a:a + d]
+        g = rate(g, r.uniform(.86, 1.12))
+        o = int((t + .12) * SR)
+        y[o:o + len(g)] += (g * np.sin(np.linspace(0, np.pi, len(g))) ** 2 * amp(r.uniform(-3, 0)))[:len(y) - o]
+        t += r.uniform(.05, .085)
+    y = y[int(.12 * SR):][:n]
+    y = y / np.maximum(env_ms(y, 60), 1e-6) ** .75
+    k = strokes or max(2, int(round(dur / .42)))                 # strokes of the hand: soft waves of 4-6 dB, no gap between them
+    c = np.linspace(0, dur, k * 2 + 1) + np.concatenate([[0], r.uniform(-.05, .05, k * 2 - 1), [0]])
+    v = np.array([-(deep if j % 2 == 0 else 0) - r.uniform(0, 1.5) for j in range(k * 2 + 1)])
+    tt = np.arange(n) / SR
+    y = y * amp(uniform_filter1d(np.interp(tt, c, v), int(.08 * SR)))
+    y = lp(hp(hp(y, lows, 2), lows, 2), top, 1)
+    y = limit(n1(y), -7, 3, 60)
+    return n1(fade(y, rise, min(.32, dur * .3)))
+
+
+def soft_lid(x, rise=.004, low=-14, ceil=-9):
+    """a lid, a latch, a drawer: one knows what it is, but its weight stays on the ground: hardly anything below 250 Hz, no hard head"""
+    y = eq(hp(x, 170, 2), ('low', 280, low))
+    y = y / np.maximum(1, env_ms(y, 4) / (np.sqrt((y ** 2).mean()) * 2.4)) ** .8
+    return n1(fade(limit(n1(y), ceil, 2, 60), rise, 0))
+
+
+def bit(p, i, hpf=900, d=.16):
+    """a buckle, some small thing among the cloth"""
+    E = best(p, 12, -26, .08, d)
+    return fade(limit(n1(close_up(E[i % len(E)], hpf, 1, 0)), -8, 1.5, 40), .008, d * .5)
+
+
+NYLON, WEB, CLOTH_ = F(264653), F(60380), F(208689)
+ZIPS = [250586, 392062, 391779]
+
+
+def zipper(i, d=.42):
+    """a short pull of a zip, thin and even"""
+    z = hp(ev(F(ZIPS[i % 3]), 0, gap=.5, maxd=d), 900, 2)
+    return n1(fade(limit(n1(z / np.maximum(env_ms(z, 30), env_ms(z, 30).max() * .1) ** .6), -8, 2, 40), .05, .12))
 
 
 @recipe('search/search_bag', 5)
-def f(i):
-    return rummage([F(264653), F(60380)], i, 5, 1.25, 120, 1)
+def f(i):   # an arm in a rucksack; now and then a zip or something small
+    x = rustle([NYLON, WEB], 100 + i, 1.15 + .06 * (i % 3))
+    return finish(lay((x, 0, 0), *([(zipper(i), 90 + 60 * i, -13)] if i % 2 == 0 else [(bit(F(405043), i * 3), 430 + 70 * i, -14)])), 1.25, .03, .3, hpf=300)
 
 
 @recipe('search/search_cloth', 3)
-def f(i):
-    return rummage([F(208689), F(60380)], i, 4, 1.1, 160, 2)
+def f(i):   # the pockets of a jacket
+    return finish(rustle([CLOTH_, WEB], 120 + i, 1.05, 350, 5200), 1.05, .03, .3, hpf=300)
 
 
 @recipe('search/search_body', 4)
-def f(i):   # webbing, pouches, a buckle
-    return rummage([F(264653), F(405043)], i, 5, 1.2, 130, 3)
+def f(i):   # webbing and pouches, one buckle
+    x = rustle([NYLON, CLOTH_], 140 + i, 1.15, 330, 6000)
+    return finish(lay((x, 0, 0), (bit(F(405043), 2 + i * 5), 380 + 110 * i, -12)), 1.2, .03, .3, hpf=300)
 
 
 @recipe('search/search_crate', 3)
-def f(i):   # lid of planks, things shifting inside
-    l = close_up(ev(P(r'wood_close_0*%d' % (1 + i % 2)), 0, gap=.6, maxd=.5), 70)
-    return finish(lay((l, 0, 0), (rummage(PP(r'wood_falling_0'), i, 4, 1.0, 110, 4), 260, -6)), 1.3, .003, .4, hpf=60)
+def f(i):   # a lid of planks is lifted, then hands among packing and small goods
+    l = soft_lid(ev(P(r'wood_close_0*%d' % (1 + i % 2)), 0, gap=.6, maxd=.45))
+    return finish(lay((l, 0, -4), (rustle([NYLON, WEB], 160 + i, 1.05, 330, 5500), 200, 0), (bit(F(405043), 4 + i * 3), 640 + 90 * i, -14)), 1.35, .006, .35, hpf=170)
 
 
 @recipe('search/search_metal', 4)
-def f(i):
-    return rummage([F(265311), *PP(r'Toolbox Rummaging')[:6]], i, 5, 1.3, 170, 5)
+def f(i):   # a tool box: small steel parts pushed aside, no single one struck
+    x = rustle([F(265311), *PP(r'Toolbox Rummaging')[:6]], 180 + i, 1.2, 420, 6500, deep=6)
+    return finish(lay((x, 0, -2), (rustle([WEB], 190 + i, 1.2), 0, -3)), 1.25, .03, .32, hpf=350)
 
 
 @recipe('search/search_drawer', 3)
-def f(i):
+def f(i):   # the runners of a drawer, then paper
     a = [F(151574), F(403542), F(94173)][i]
-    x = close_up(ev(a, 0, gap=.8, maxd=.9, thr=-26), 80)
-    p = rummage([F(388497)], i, 3, .8, 400, 6)
-    return finish(lay((x, 0, 0), (p, 420, -9)), 1.3, .003, .35, hpf=65)
+    x = soft_lid(ev(a, 0, gap=.8, maxd=.6, thr=-26), .03)
+    return finish(lay((x, 0, -3), (rustle([F(388497)], 200 + i, .95, 420, 7000), 330, 0)), 1.3, .02, .35, hpf=190)
 
 
 @recipe('search/search_case', 3)
-def f(i):   # two latches, lid
-    E = [ev(R('D_18'), k, maxd=.22) for k in (0, 1)]
-    l = close_up(ev(S(r'large_metal_cabinet'), i, gap=.6, maxd=.7, thr=-26), 90)
-    g = rummage([F(405043)], i, 3, .7, 200, 7)
-    return finish(lay((close_up(E[0], 200), 0, -2), (close_up(E[1], 200), 120 + 20 * i, -3), (l, 300, -2), (g, 560, -9)), 1.3, .002, .4, hpf=70)
+def f(i):   # two latches, the lid, foam and cloth
+    E = [soft_lid(hp(ev(R('D_18'), k, maxd=.16), 500, 1), .002) for k in (0, 1)]
+    l = soft_lid(ev(S(r'large_metal_cabinet'), i, gap=.6, maxd=.5, thr=-26), .02)
+    return finish(lay((E[0], 0, -5), (E[1], 130 + 20 * i, -6), (l, 290, -7), (rustle([NYLON, WEB], 220 + i, 1.28, 330, 5500), 40, 0)), 1.35, .003, .35, hpf=190)
 
 
 @recipe('search/search_med', 3)
-def f(i):   # nylon zip, plastic packs
-    z = close_up(ev(F([250586, 392062, 391779][i]), 0, gap=.5, maxd=.5), 500)
-    p = rummage(PP(r'opengameart-sound-effect/chips-bag')[:4], i, 4, .8, 900, 8)
-    return finish(lay((z, 0, 0), (p, 380, -8)), 1.2, .004, .35, hpf=260)
-
-
-def away(x):
-    """1-8 kHz, where somebody else's steps are heard, stays 8 dB lower"""
-    return finish(shape(x, np.array([0, 0, 0, 0, -3.0, -8, -8, -8, -6])), None, .003, .25, hpf=60)
-
-
-for _k in [k for k in RECIPES if k.startswith('search/')]:
-    RECIPES[_k] = ((lambda g: lambda i: away(g(i)))(RECIPES[_k][0]), RECIPES[_k][1])
+def f(i):   # a nylon zip, sealed packs
+    x = rustle([*PP(r'opengameart-sound-effect/chips-bag')[:4], WEB], 240 + i, 1.0, 500, 6000)
+    return finish(lay((zipper(i), 0, -7), (x, 180, 0)), 1.2, .03, .32, hpf=350)
 
 
 # medicine ------------------------------------------------------------------------------------------------------------
 @recipe('med/bandage', 2)
 def f(i):   # wrapper torn, roll pulled round, end pressed down
     a = close_up(ev(F([245198, 235501][i]), 0, gap=.5, maxd=.7), 300)
-    b = rummage([F(208689)], i, 5, 1.6, 200, 11)
-    return finish(lay((a, 0, -2), (b, 520, -1), (lp(ev(F(346692), 0, maxd=.2), 1800, 1), 2050, -8)), 2.3, .004, .4, hpf=120)
+    b = rustle([CLOTH_], 260 + i, 2.0, 330, 6000, strokes=4)
+    return finish(lay((soft_lid(a, .01), 0, -5), (b, 160, 0), (lp(ev(F(346692), 0, maxd=.2), 1800, 1), 2050, -16)), 2.3, .01, .4, hpf=250)
 
 
 @recipe('med/medkit', 2)
 def f(i):
     v = close_up(ev(F([125063, 252263][i]), 0, gap=.6, maxd=.6), 350)
-    return finish(lay((v, 0, 0), (rummage(PP(r'opengameart-sound-effect/chips-bag')[:4], i + 2, 4, 1.0, 800, 12), 480, -6), (rummage([F(60380)], i, 3, .9, 200, 13), 700, -5)), 1.9, .004, .4, hpf=130)
+    return finish(lay((soft_lid(v, .02), 0, -4), (rustle([*PP(r'opengameart-sound-effect/chips-bag')[:4], WEB], 270 + i, 1.7, 400, 6000), 120, 0)), 1.9, .02, .4, hpf=300)
 
 
 @recipe('med/pills', 3)
@@ -317,7 +364,7 @@ def f(i):   # cap, rattle, swallow of water
 def f(i):   # instruments on a tray, cloth
     k = [close_up(ev(P(r'Kitchen Knives/Small Knife - (Unsheath|Sheath|Scrape) %d\.' % j), 0, gap=.5, maxd=.35), 700) for j in (1, 2)]
     t = close_up(ev(P(r'tools_0*%d' % (2 + i)), 0, gap=.4, maxd=.4), 500)
-    return finish(lay((t, 0, -2), (k[0], 380, -4), (rummage([F(208689)], i, 4, 1.4, 220, 14), 500, -5), (k[1], 1300, -6)), 2.0, .004, .4, hpf=160)
+    return finish(lay((t, 0, -2), (k[0], 380, -4), (rustle([CLOTH_], 280 + i, 1.4), 400, -3), (k[1], 1300, -6)), 2.0, .004, .4, hpf=160)
 
 
 @recipe('med/injector', 2)
@@ -345,13 +392,13 @@ def f(i):   # two pumps of a spray and a sniff
 @recipe('ui/item_pick', 4)
 def f(i):
     E = best(F(405043), 18, -28, .1, .3)
-    return finish(close_up(E[(i * 4 + 3) % len(E)], 300, 2, 0), .16, .002, .11, hpf=260)
+    return finish(limit(n1(close_up(E[(i * 4 + 3) % len(E)], 420, 1, 0)), -8, 1.5, 40), .16, .008, .11, hpf=380)
 
 
 @recipe('ui/item_drop', 4)
 def f(i):
     E = best(F(405043), 18, -28, .1, .3)
-    return finish(lay((close_up(E[(i * 4) % len(E)], 200, 1, 0), 0, -3), (thump(.09, 190, 105, .009, .045, 1.2, .001), 6, -2), (lp(ev(F(346692 + i), 0, maxd=.15), 2200, 1), 4, -4)), .22, .001, .1, hpf=80)
+    return finish(lay((close_up(E[(i * 4) % len(E)], 200, 1, 0), 0, -3), (lp(hp(ev(F(346692 + i), 0, maxd=.15), 260, 2), 2400, 1), 4, -5)), .20, .006, .11, hpf=260)
 
 
 @recipe('ui/zip', 3)

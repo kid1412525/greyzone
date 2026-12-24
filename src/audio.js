@@ -822,11 +822,9 @@ const SFX = {
     },
   },
   search: {
-    prio: 1, reverb: 0.04, gain: 0.8, minGap: 0.25, vary: 0.1,
-    fn(v, t, p) {
-      v.grains(t, 0.5, { f: 1600 * p, q: 0.7, g: 0.18, dmin: 0.01, dmax: 0.04, gap: 0.012, fvar: 0.6 });
-      v.tone(t + rand(0.05, 0.3), { f: 200 * p, f2: 120, a: 0.002, d: 0.05, g: 0.12 });
-      v.click(t + rand(0.2, 0.4), 2000 * p, 0.1, 0.012);
+    prio: 1, reverb: 0.04, gain: 0.3, minGap: 0.25, vary: 0.1,
+    fn(v, t, p) {      // cloth only, no knock
+      v.grains(t, 0.9, { f: 1600 * p, q: 0.7, g: 0.14, dmin: 0.03, dmax: 0.07, gap: 0.008, fvar: 0.5 });
     },
   },
   itemPick: {
@@ -2157,7 +2155,7 @@ export class AudioEngine {
     L.every(6, 16, () => windBus.gain.setTargetAtTime(rand(0.6, 1.7), c.currentTime, rand(1, 3)), 4);
 
     // crows / birds (one baked caw, re-pitched per call)
-    L.every(7, 22, () => {
+    L.every(35, 110, () => {
       const v = L.voice({ pos: this._around(50, 140, rand(8, 20)), reverb: 0.3, ref: 15, gain: 0.8 });
       let t = c.currentTime + 0.05;
       const p = rand(0.85, 1.15);
@@ -2170,7 +2168,7 @@ export class AudioEngine {
     }, rand(3, 10));
 
     // metal creaks from structures
-    L.every(10, 28, () => {
+    L.every(70, 200, () => {
       const v = L.voice({ pos: this._around(15, 60, rand(2, 12)), reverb: 0.35, ref: 8, gain: 0.6 });
       this._baked(v, 'amb:creak', c.currentTime + 0.05, (vv, t) => {
         const dur = rand(0.8, 2.2);
@@ -2186,22 +2184,17 @@ export class AudioEngine {
 
   /** Distant gunfire bursts (both ambience versions). */
   _farFire(L) {
-    L.every(45, 120, () => {   // rarer: a far-off firefight now and then, not constant map-wide gunfire
+    L.every(150, 360, () => {   // a far-off exchange now and then: two or three soft, dull reports, never a hammering row
       const burst = (kind, pos) => {
         let n, gmin, gmax;
-        if (kind === 'smg') { n = randi(3, 9); gmin = 0.07; gmax = 0.09; }
-        else if (kind === 'rifle') { n = randi(2, 7); [gmin, gmax] = Math.random() < 0.5 ? [0.09, 0.11] : [0.25, 0.6]; }
-        else if (kind === 'shotgun') { n = randi(1, 3); gmin = 0.7; gmax = 1.2; }
-        else if (kind === 'lmg') { n = randi(6, 16); gmin = 0.08; gmax = 0.09; }
-        else if (kind === 'sniper') { n = 1; gmin = 1; gmax = 1; }
-        else { n = randi(1, 4); gmin = 0.35; gmax = 1.0; }
+        if (kind === 'sniper') { n = 1; gmin = gmax = 1; } else { n = randi(1, 3); gmin = 0.45; gmax = 1.6; }      // single shots: automatic fire this far off sounds like a machine at work
         let tt = 0;
-        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.45, ambient: true })); tt += rand(gmin, gmax); }
+        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.2, ambient: true })); tt += rand(gmin, gmax); }
       };
       const kinds = ['rifle', 'rifle', 'smg', 'pistol', 'dmr', 'shotgun', 'battle', 'lmg', 'sniper'];
-      const pos = this._around(180, 650, rand(0, 15));
+      const pos = this._around(320, 700, rand(0, 15));
       burst(pick(kinds), pos);
-      if (Math.random() < 0.4) {
+      if (Math.random() < 0.25) {
         const p2 = { x: pos.x + rand(-40, 40), y: pos.y, z: pos.z + rand(-40, 40) };
         L.after(rand(0.8, 3), () => burst(pick(kinds), p2));
       }
@@ -2221,7 +2214,7 @@ export class AudioEngine {
       gs.gain.setTargetAtTime(target, c.currentTime, 0.02);
     });
     // pipe clanks
-    L.every(12, 35, () => {
+    L.every(70, 200, () => {
       const v = L.voice({ pos: this._around(4, 14, rand(1, 3)), reverb: 0.4, ref: 4, gain: 0.7 });
       this._baked(v, 'amb:clank', c.currentTime + 0.05, (vv, t) => {
         const f0 = rand(180, 380);
@@ -2232,7 +2225,7 @@ export class AudioEngine {
       v.finish();
     });
     // occasional radio squelch
-    L.every(20, 50, () => {
+    L.every(60, 160, () => {
       const v = L.voice({ reverb: 0.05, gain: 0.8 });
       this._baked(v, 'amb:squelch', c.currentTime + 0.05, (vv, t) => {
         vv.nb(t, { f: 1800, q: 1, a: 0.005, hold: 0.25, d: 0.05, g: 0.02 });

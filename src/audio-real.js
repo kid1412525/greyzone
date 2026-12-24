@@ -565,7 +565,7 @@ export class Recorded {
     const e = this.e, B = this.bank, L = new this.Layer(e, e.ambBus, 2.5);
     L.key = 'hideout';
     const g = L.gainNode(amp(-10)); this._wander(L, 'amb_hideout', g); g.connect(L.gain);
-    const spot = { spot_metal: [14, 40, -17], radio: [22, 60, -24], spot_relay: [16, 44, -26] };
+    const spot = { spot_metal: [80, 220, -26], radio: [60, 160, -30], spot_relay: [90, 220, -32] };
     for (const [set, [a, b, lv]] of Object.entries(spot)) {
       L.every(a, b, () => {
         if (!B.has(set)) return;
