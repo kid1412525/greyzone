@@ -61,7 +61,7 @@ export function dressGallery(w, K, y, G, open, R) {
   for (let i = 0; i < n; i++) {
     const x = x0 + (i + 0.5) * L, lit = !!on[i], a = x0 + i * L; let l;
     if (up) { const A = new At(K, x, y, 32.86, 0); for (const s of [-0.24, 0.24]) A.box('galst', s - 0.012, 2.47, -0.012, s + 0.012, 2.6, 0.012, GREY); A.box('galst', -0.34, 2.435, -0.05, 0.34, 2.475, 0.05, '#c6cac0'); for (const s of [-0.335, 0.315]) A.box('galst', s, 2.395, -0.03, s + 0.02, 2.44, 0.03, '#9da29a'); if (!lit) A.tube('galso', [[-0.31, 2.415, 0], [0.31, 2.415, 0]], 0.016, '#aeb2a8', 8); l = { x, y: y + 2.415, z: 32.86, yaw: 0, s: lit ? [1.12, 0.62, 0.058] : [0, 0, 0], glow: '#eef6ea', col: '#eff4e6', pow: lit ? 0.42 : 0, drop: 0.28, decay: 1.45, flk: lit && i === 5 }; }
-    else { l = bulkhead(N(x, 1.98), lit, R, 0.43, i % 6 !== 3); }
+    else { l = bulkhead(N(x, 1.98), lit, R, 0.56, i % 6 !== 3); }
     (w.rooms ||= []).push({ x0: a, z0, x1: a + L, z1, y0: y, h, lamps: [l] });
   }
   if (up) So.tube([[x0, y + 2.565, 32.72], [x1, y + 2.565, 32.72]], 0.012, '#6d716c', 6); else So.tube([[x0, y + 2.14, z0 + 0.1], [x1, y + 2.14, z0 + 0.1]], 0.012, '#4b4f4b', 6);
