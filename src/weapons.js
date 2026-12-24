@@ -1046,8 +1046,9 @@ function mountModMeshes(G, k, item) {
       xs.position.copy(p); g.add(xs);
       p.z += isFinite(bb.min.z) ? bb.min.z : -0.15;
     } else if (muz.model === 'supp') {
-      const len = (pistol ? 0.13 : k === 'sniper' ? 0.22 : 0.17) * (muz.suppLen || 1);   // suppLen / suppR / suppFins / suppCol: suppressor variants (attach-extra.js)
-      const sr = (pistol ? 0.017 : k === 'sniper' ? 0.025 : 0.021) * (muz.suppR || 1);
+      const mm = (pistol && muz.suppMMp) || muz.suppMM;   // real outside [length, diameter] in mm (real-attachments.js)
+      const len = mm ? mm[0] / 1000 : (pistol ? 0.13 : k === 'sniper' ? 0.22 : 0.17) * (muz.suppLen || 1);   // suppLen / suppR / suppFins / suppCol: suppressor variants (attach-extra.js)
+      const sr = mm ? mm[1] / 2000 : (pistol ? 0.017 : k === 'sniper' ? 0.025 : 0.021) * (muz.suppR || 1);
       const can = modGLB(muz, M, item?.skin); if (can) { fitSuppressor(can, G, p, len, sr, muz); can.position.copy(p); g.add(can); } else {      // attach-look.js
       const sm = muz.suppCol ? suppMat(muz.suppCol, M.metal2) : M.metal2;
       cyl(g, sr, len, sm, p.x, p.y, p.z - len / 2 + 0.01, 'z', 14);
