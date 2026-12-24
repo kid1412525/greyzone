@@ -39,7 +39,7 @@ FILES = {
     'hits': (['hit/*', 'case/*', 'blade/*'], 1, 66, 72, 32000, 24000),
     'foley': (['foley/*', 'search/*', 'med/*'], 1, 52, 56, 24000, 16000),
     'voice': (['voice/*'], 1, 54, 58, 24000, 16000),
-    'boom': (['boom/boom*', 'boom/flash*', 'boom/smoke*'], 1, 64, 72, 24000, 24000),
+    'boom': (['boom/boom*', 'boom/flash*', 'boom/smoke*'], 1, 72, 80, 32000, 24000),
     'thunder': (['boom/thunder*'], 1, 40, 44, 20000, 16000),
     'stings': (['sting/[!h]*'], 2, 88, 88, 20000, 16000),
     'spots': (spots('spot_metal spot_sheet spot_crow spot_drip spot_gust spot_relay gen_pull gen_run radio power'), 1, 48, 52, 24000, 16000),
