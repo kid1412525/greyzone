@@ -441,7 +441,7 @@ export function fitAll(lab, only = null, parts = null) {
     const id = Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name && ITEMS[i].dmg == null) || Object.keys(ITEMS).find((i) => (ITEMS[i].motion || ITEMS[i].model) === name); if (!id) continue;
     give(id, {}, {}, 2); const gg = vm.gun.group, S = MM.motionSet(name), rule = { bend: 0.6, bendT: 6, more: 0.10, press: 0.0100, share: 0.26, ...POSES[pose], ...(S.gripRule || {}) }, ring = pose === 'r_ring', at = vec(0, 0, ring ? 0.029 : 0);
     const f = new Fit({ grid: gridOf(gg, gg, at, 0.095), left: false, prefer: FINGERS.hammer, at, thread: ring ? vec(0, -0.004, 0.055) : null });
-    const b = f.run(rule, { roll: ring ? [0, 0.2] : [-0.1, 0.15], deep: ring ? [-0.026, -0.020, -0.014, -0.008] : S.gripDeep || [0.004, 0.011, 0.018], tilt: [-0.24, -0.12, 0], cant: [0, 0.14] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
+    const b = f.run(rule, { roll: ring ? [0, 0.2] : [-0.1, 0.15], deep: ring ? [-0.026, -0.020, -0.014, -0.008] : S.gripDeep || [-0.007, -0.001, 0.005], tilt: S.gripTilt || [-0.56, -0.42, -0.28], cant: [0, 0.14] }); OUT['b:' + name] = pack(b); log('b:' + name, b);
     for (const [n, o] of Object.entries(S.off || {})) if (o.pose) {
       const a = vec(...o.at), fl = new Fit({ grid: gridOf(gg, gg, a, 0.095), left: true, prefer: FINGERS.hammer, at: a }), bl = fl.run({ ...POSES[o.pose], ...o }, { roll: [-0.1, 0.2], deep: [-0.006, 0, 0.006], tilt: [-0.08, 0.08], cant: [0, 0.14] });
       OUT[`b:${name}:${n}`] = pack(bl); log(`b:${name}:${n}`, bl);

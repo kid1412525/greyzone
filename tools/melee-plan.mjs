@@ -133,12 +133,12 @@ function struck(o, B, f = 0) {
 }
 /** Plan a blow, then move the hand round the contact until the striking part really passes through B.hit (screen units, default just under the middle). */
 export function aimed(o, B) {
-  const st = struck(o, B); let P = plan(o, B); if (!st || B.hit === null) return P; const [hx, hy] = B.hit || [0, -0.05]; let K = B;
-  for (let it = 0; it < 5; it++) {
-    const i = P.w.findIndex((x) => x.F.t === 0), S = strikeOf(P.w[i].F.p, P.w[i].q, st), dx = hx * -S.z * LX - S.x, dy = hy * -S.z * LY - S.y; if (Math.hypot(dx, dy) < 0.004) break;
-    const a = B.aim || 5; K = { ...K, keys: K.keys.map((k) => { const w = Math.exp(-((k[0] / a) ** 2)); return [k[0], k[1] + dx * w, k[2] + dy * w, ...k.slice(3)]; }) }; P = plan(o, K);
+  const st = struck(o, B); let P = plan(o, B); if (!st || B.hit === null) return P; const [hx, hy] = B.hit || [0, -0.05]; let K = B, best = null;
+  for (let it = 0; it < 16; it++) {
+    const i = P.w.findIndex((x) => x.F.t === 0), S = strikeOf(P.w[i].F.p, P.w[i].q, st), dx = hx * -S.z * LX - S.x, dy = hy * -S.z * LY - S.y; const e = Math.hypot(dx, dy), g = it < 3 ? 1 : 0.45; if (!best || e < best[0]) best = [e, P]; if (e < 0.004) break;
+    const a = B.aim || 5; K = { ...K, keys: K.keys.map((k) => { const w = Math.exp(-((k[0] / a) ** 2)); return [k[0], k[1] + dx * w * g, k[2] + dy * w * g, ...k.slice(3)]; }) }; P = plan(o, K);
   }
-  return P;
+  return best[1];
 }
 /** The three things a blow has to do (the marks printed below): the striking part on the target at the contact, a stab along the line of sight /
     a cut that turns through the target, and nothing standing still or jumping. */

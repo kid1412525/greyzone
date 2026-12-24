@@ -34,7 +34,7 @@ export const SETS = {};
 {
   const I = BLOWS.knife.guard, G = (t) => at(t, I);
   SETS.knife = {
-    grip: 'r_saber', weight: 0.8, stop: 0.028, feel: { push: 0.004, freq: 98, die: 30, amp: 0.7, rock: 0.02, pull: 0.006 }, punch: 0.7, settle: 0.15, breathe: { rate: 1.5, amp: 0.9 }, pivot: [0, 0.004, -0.09],
+    grip: 'r_saber', gripTilt: [-0.34, -0.22], weight: 0.8, stop: 0.028, feel: { push: 0.004, freq: 98, die: 30, amp: 0.7, rock: 0.02, pull: 0.006 }, punch: 0.7, settle: 0.15, breathe: { rate: 1.5, amp: 0.9 }, pivot: [0, 0.004, -0.09],
     off: { pommel: { hand: [0, 0.002, 0.070, -0.30, -0.95, 0, 0, 0, -1], f: 'press' } },
     idle: { w: [G(0)], l: [at(0, GUARD)], lf: [[0, 'guard']] },
     run: { w: [[0, 0.170, -0.120, -0.385, -0.45, 0.42, -0.79]], l: [[0, -0.18, -0.315, -0.34, 0.25, 0.55, -0.80, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
@@ -100,7 +100,7 @@ export const SETS = {};
 {
   const I = BLOWS.machete.guard, G = (t) => at(t, I);
   SETS.machete = {
-    grip: 'r_hammer', weight: 1.15, stop: 0.050, coil: 0.05, feel: { push: 0.007, twist: 0.17, pull: 0.012, stay: 1.35, back: 8, freq: 46, die: 13, amp: 1.1, rock: 0.045, dir: [0.9, 0.4, 0.2] }, punch: 1.8, settle: 0.42, breathe: { rate: 1.1, amp: 1.3 }, pivot: [0, 0, 0],
+    grip: 'r_hammer', gripTilt: [-0.28, -0.18], weight: 1.15, stop: 0.050, coil: 0.05, feel: { push: 0.007, twist: 0.17, pull: 0.012, stay: 1.35, back: 8, freq: 46, die: 13, amp: 1.1, rock: 0.045, dir: [0.9, 0.4, 0.2] }, punch: 1.8, settle: 0.42, breathe: { rate: 1.1, amp: 1.3 }, pivot: [0, 0, 0],
     off: { join: { pose: 'l_haft', at: [0, -0.004, 0.088], r: 0.020, tilt: 0.5 } },
     idle: { w: [G(0)], l: [at(0, LOW)], lf: [[0, 'relaxed']] },
     run: { w: [[0, 0.180, -0.146, -0.385, -0.55, -0.17, -0.82]], l: [[0, -0.20, -0.315, -0.34, 0.25, 0.45, -0.85, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
@@ -124,7 +124,7 @@ export const SETS = {};
 {
   const I = BLOWS.tomahawk.guard, G = (t) => at(t, I);
   SETS.tomahawk = {
-    grip: 'r_haft', weight: 1.2, stop: 0.058, coil: 0.06, feel: { push: 0.004, lever: 0.24, pull: 0.030, stay: 1.7, back: 7, freq: 54, die: 15, amp: 1.2, rock: 0.03, dir: [0.2, 0.9, 0.5] }, punch: 2.2, settle: 0.40, breathe: { rate: 1.25, amp: 1.0 }, pivot: [0, 0, 0],
+    grip: 'r_haft', gripTilt: [-0.22, -0.12], weight: 1.2, stop: 0.058, coil: 0.06, feel: { push: 0.004, lever: 0.24, pull: 0.030, stay: 1.7, back: 7, freq: 54, die: 15, amp: 1.2, rock: 0.03, dir: [0.2, 0.9, 0.5] }, punch: 2.2, settle: 0.40, breathe: { rate: 1.25, amp: 1.0 }, pivot: [0, 0, 0],
     off: {},
     idle: { w: [G(0)], l: [at(0, LOW)], lf: [[0, 'relaxed']] },
     run: { w: [[0, 0.195, -0.150, -0.370, -0.20, -0.34, -0.92]], l: [[0, -0.20, -0.315, -0.34, 0.25, 0.45, -0.85, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
@@ -169,7 +169,7 @@ export const SETS = {};
 {
   const I = BLOWS.sledge.guard, G = (t) => at(t, I);
   SETS.sledge = {
-    grip: 'r_haft', gripRule: { r: 0.0160, tilt: 0.60 }, weight: 1.7, stop: 0.085, coil: 0.05, feel: { fling: 0.3, push: 0.030, sink: 0.006, lever: 0.10, stay: 1.2, back: 6, freq: 27, die: 8, amp: 1.5, rock: 0.05, dir: [0.5, 1, 0.5] }, punch: 3.0, runBob: 0.5, settle: 0.32, breathe: { rate: 0.95, amp: 1.5, steps: 1.3 }, pivot: [0, 0, -0.18],
+    grip: 'r_haft', gripTilt: [-0.20, -0.10], gripRule: { r: 0.0160, tilt: 0.60 }, weight: 1.7, stop: 0.085, coil: 0.05, feel: { fling: 0.3, push: 0.030, sink: 0.006, lever: 0.10, stay: 1.2, back: 6, freq: 27, die: 8, amp: 1.5, rock: 0.05, dir: [0.5, 1, 0.5] }, punch: 3.0, runBob: 0.5, settle: 0.32, breathe: { rate: 0.95, amp: 1.5, steps: 1.3 }, pivot: [0, 0, -0.18],
     off: { haft: { pose: 'l_haft', at: [0, 0, 0.040] } },
     idle: { w: [G(0)], l: [[0, -0.05, -0.29, -0.34, 0.6, 0.4, -0.6, 0.5, 0.2, -0.8]], la: [[0, 1]], on: 'haft', rs: [[0, -0.165]], ls: [[0, 0]], lf: [[0, 'reach']] },
     run: { w: [[0, 0.085, -0.165, -0.355, 0.44, 0.83, 0.34]] },
@@ -236,7 +236,7 @@ export const SETS = {};
 {
   const I = BLOWS.tsurara.guard, G = (t) => at(t, I);
   SETS.tsurara = {
-    grip: 'r_saber', gripRule: { tilt: 0.80, r: 0.0125, bend: 1.2, thumbOn: { on: 'index', k: 1 } }, weight: 0.7, stop: 0.030, feel: { push: 0.012, pull: 0.026, stay: 1.3, back: 13, freq: 84, die: 24, amp: 0.6, dir: [0.1, 0.3, 1], rock: 0.012 }, punch: 0.8, settle: 0.16, breathe: { rate: 1.4, amp: 0.7 }, pivot: [0, 0, -0.05],
+    grip: 'r_saber', gripTilt: [-0.26, -0.14, -0.02], gripRule: { tilt: 0.80, r: 0.0125, bend: 1.2, thumbOn: { on: 'index', k: 1 } }, weight: 0.7, stop: 0.030, feel: { push: 0.012, pull: 0.026, stay: 1.3, back: 13, freq: 84, die: 24, amp: 0.6, dir: [0.1, 0.3, 1], rock: 0.012 }, punch: 0.8, settle: 0.16, breathe: { rate: 1.4, amp: 0.7 }, pivot: [0, 0, -0.05],
     off: {},
     idle: { w: [G(0)], l: [at(0, LOW)], lf: [[0, 'relaxed']] },
     run: { w: [[0, 0.185, -0.135, -0.375, -0.20, 0.05, -0.98]], l: [[0, -0.19, -0.315, -0.34, 0.25, 0.50, -0.83, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
