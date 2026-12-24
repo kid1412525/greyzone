@@ -222,7 +222,7 @@ export class Recorded {
    *  1 kHz; in front and at the sides: the scrape of the sole a little clearer. */
   _bearing(l, pos, d) {
     const x = pos.x - l.x, z = pos.z - l.z, h = Math.hypot(x, z) || 1, f = Math.hypot(l.fx, l.fz) || 1, c = (x * l.fx + z * l.fz) / h / f, k = clamp((d - 7) / 6, 0, 1), back = clamp(-c, 0, 1);
-    return [['peaking', 4300, k * (3.4 - 0.2 * clamp(c, 0, 1) - 7 * back), 0.7], ['peaking', 1050, k * 2 * back, 0.9]];
+    return [['peaking', 4300, k * (5 - 0.2 * clamp(c, 0, 1) - 8.6 * back), 0.7], ['peaking', 1050, k * 2 * back, 0.9]];
   }
 
   /** Something from a file that sleeps: wake it and play the moment it is there (a second and a half later nobody needs it any more). */

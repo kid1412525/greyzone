@@ -90,7 +90,7 @@ export const SAMPLES = {
   impact_block: { set: 'hit_block', lv: -8, ref: 3, reverb: 0.10, vary: 0.06 },
   impact_helmet: { set: 'hit_helmet', lv: -3.5, ref: 3, reverb: 0.12, vary: 0.04 },
   whiz: { set: 'whiz', lv: -6, ref: 1.5, reverb: 0, vary: 0.16 },
-  hit_player: { set: 'hurt', lv: 1, reverb: 0, vary: 0.04 },
+  hit_player: { set: 'hurt', lv: 0, reverb: 0, vary: 0.04 },
   // ---- blades, throwing
   // the swell of a swing peaks 0.085 s after the call, when the edge comes through (player.js). c.blade: the model in the hand; a spin in the fingers (pitch above 1.5) is only air
   knife_swing: { set: (o, c) => (c.blade === 'balisong' && !(o.pitch > 1.5) ? ['balisong_swing', 'swing'] : 'swing'), trim: (o, c) => (c.blade === 'balisong' ? -1.5 : 0), lv: -10, reverb: 0.03, vary: 0.07 },
@@ -131,8 +131,8 @@ export const SAMPLES = {
   keycard_deny: { set: 'card_deny', lv: -13.5, ref: 3, reverb: 0.08, vary: 0 },
   shutter: { set: 'shutter', lv: -12, ref: 4, reverb: 0.18, vary: 0.03 },
   // ---- explosives
-  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: 6, trim: (o, c) => (c.d > 55 ? 1.2 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: AHEAD },
-  flashbang: { set: 'flash', lv: 4, ref: 16, reverb: 0.30, vary: 0.03, duck: 16, eq: AHEAD },
+  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: 3.5, trim: (o, c) => (c.d > 55 ? 1.2 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: AHEAD },
+  flashbang: { set: 'flash', lv: 2.5, ref: 16, reverb: 0.30, vary: 0.03, duck: 16, eq: AHEAD },
   smoke_hiss: { set: 'smoke', lv: -10, ref: 4, reverb: 0.06, vary: 0.03 },
   // ---- menu
   uiClick: { set: 'ui_click', lv: -18.6, ui: true, menu: true, vary: 0.02 },
@@ -142,14 +142,14 @@ export const SAMPLES = {
   zip: { set: 'zip', lv: -16.6, ui: true, menu: true, vary: 0.03 },
   buy: { set: 'buy', lv: -14.6, ui: true, menu: true, vary: 0 },
   sell: { set: 'sell', lv: -15.6, ui: true, menu: true, vary: 0 },
-  extract_start: { set: 'ex_start', lv: -9, ui: true, vary: 0 },
-  extract_tick: { set: 'ex_tick', lv: -12, ui: true, vary: 0 },
-  extract_done: { set: 'mus_extract', lv: -10.8, ui: true, vary: 0 },
-  achievement: { set: 'mus_achieve', lv: -8, ui: true, vary: 0 },
-  raid_start: { set: 'mus_deploy', lv: -9.7, vary: 0, reverb: 0 },
-  raid_end_fail: { set: 'mus_fail', lv: -8, vary: 0, reverb: 0 },
-  boss_sting: { set: 'mus_boss_in', lv: -11, ui: true, vary: 0 },
-  boss_down: { set: 'mus_boss_out', lv: -9.2, ui: true, vary: 0 },
+  extract_start: { set: 'ex_start', lv: -12, ui: true, vary: 0 },
+  extract_tick: { set: 'ex_tick', lv: -15, ui: true, vary: 0 },
+  extract_done: { set: 'mus_extract', lv: -13.8, ui: true, vary: 0 },
+  achievement: { set: 'mus_achieve', lv: -10, ui: true, vary: 0 },
+  raid_start: { set: 'mus_deploy', lv: -11.7, vary: 0, reverb: 0 },
+  raid_end_fail: { set: 'mus_fail', lv: -10, vary: 0, reverb: 0 },
+  boss_sting: { set: 'mus_boss_in', lv: -14, ui: true, vary: 0 },
+  boss_down: { set: 'mus_boss_out', lv: -11.2, ui: true, vary: 0 },
   // ---- things on the maps (names registered by other modules)
   gen_pull: { set: 'gen_pull', lv: -10, ref: 3, reverb: 0.10 },
   gen_run: { set: 'gen_run', lv: -14, ref: 4, reverb: 0.10 },
