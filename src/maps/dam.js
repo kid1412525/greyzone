@@ -608,7 +608,7 @@ export class DamRuntime {
 
     // ---- water: river flow, lake ripples, spillway veil, mist
     const fk = this.flowK || 0;
-    this.water.update(dt, g.scene, W?.rain, 1 - 0.95 * dk); this.lampAir(dt, cam, inside); GU.uWet.value = damp(GU.uWet.value, W?.rain ? 1 : 0, 1.5, dt);
+    this.water.update(dt, g.scene, W?.rain, 1 - 0.95 * dk); this.lampAir(dt, cam, inside); { const k = this.lowK, a = this.w.aoK ||= [1, 0.85]; a[0] = 0.5 + 0.3 * k; a[1] = 0.4 + 0.25 * k; } GU.uWet.value = damp(GU.uWet.value, W?.rain ? 1 : 0, 1.5, dt);
     const bt = this.w.dmBoat; if (bt) { const f = clamp((fk - 0.45) / 0.5, 0, 1), e = f * f * (3 - 2 * f); bt.G.position.y = lerp(bt.dry, bt.wet, e) + Math.sin(this.t * 1.3) * 0.05 * e; bt.G.rotation.z = bt.tilt * (1 - e) + Math.sin(this.t * 0.9) * 0.03 * e; }
 
     // ---- ambience
