@@ -86,7 +86,7 @@ export function dressGun(vm) {
     G.mag.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, o.matrixWorld)); bb.union(b1); } });
     if (isFinite(bb.min.x)) {
       const c = bb.getCenter(V(0, 0, 0)), sz = bb.getSize(V(0, 0, 0)); H.magBox = bb;
-      const f = !G.magMod && fitted('m:' + variant);
+      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant));
       if (G.topMag) H.mag = f ? { ...f } : ruleHold('l_mag_top', V(c.x, bb.max.y - 0.018, c.z + sz.z * 0.22), true);
       else H.mag = f ? { ...f } : ruleHold('l_mag', V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z), true);
     }

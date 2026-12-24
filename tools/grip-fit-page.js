@@ -397,12 +397,19 @@ export function fitAll(lab, only = null, parts = null) {
     const bl = fl.run(POSES[L.pose], pistol ? { roll: [-0.55, -0.3, 0], deep: [0, 0.012, 0.024], tilt: [-0.08, 0.12, 0.32], up: [-0.012, 0] } : { roll: [-0.12, 0, 0.12], deep: [-0.022, -0.012, -0.002], tilt: [-0.15, 0, 0.12], cant: [0, 0.14] });
     bl.hold.p.sub(rel); OUT['l:' + v] = pack(bl); log('l:' + v, bl); }
     // ---- magazine (in its own group)
-    if (!(parts && !parts.includes('m')) && G.mag?.children.length && d.model !== 'shotgun' && d.model !== 'revolver') {
+    if (!(parts && !parts.includes('m')) && G.mag?.children.length && d.model !== 'shotgun' && d.model !== 'revolver') magazine(v, G, pistol);
+  }
+  /** The support hand on a magazine, in the magazine's own group. */
+  function magazine(key, G, pistol) {
       const bb = vm.hold.magBox, cc = bb.getCenter(vec(0, 0, 0)), sz = bb.getSize(vec(0, 0, 0));
       const at = G.topMag ? vec(cc.x, bb.max.y - 0.018, cc.z + sz.z * 0.22) : vec(cc.x, pistol ? bb.min.y + 0.030 : Math.min(cc.y, bb.min.y + 0.075), cc.z);
       const bm = new Fit({ grid: gridOf(G.mag, G.mag, at), left: true, prefer: FINGERS[POSES[G.topMag ? 'l_mag_top' : 'l_mag'].f], at }).run(POSES[G.topMag ? 'l_mag_top' : 'l_mag'], { roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
-      OUT['m:' + v] = pack(bm); log('m:' + v, bm);
-    }
+      OUT['m:' + key] = pack(bm); log('m:' + key, bm);
+  }
+  // ---- magazines of their own shape
+  for (const [mid, m] of Object.entries(ITEMS)) {
+    if (m.type !== 'mod' || m.slot !== 'mag' || !m.mesh || !m.only || (parts && !parts.includes('m')) || seen.has(m.mesh) || (only && !only.test(m.mesh))) continue;
+    seen.add(m.mesh); give(m.only[0], { mag: mid }, {}, 2); if (vm.gun.mag.children.length) magazine(m.mesh, vm.gun, false);
   }
   // ---- grip mods, on a reference gun: from the pistol-grip mount / the foregrip's own centre
   for (const [mid, m] of Object.entries(ITEMS)) {

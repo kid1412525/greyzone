@@ -57,7 +57,7 @@ export const POSES = {
   l_foregrip: { axis: [0, 1, 0], palm: [-0.92, 0, 0.42], r: 0.016, tilt: 0.52, f: 'hammer' },
   l_pistol_support: { axis: [0, Math.cos(16 * R), -Math.sin(16 * R)], palm: [-1, 0, 0.20], r: 0.024, tilt: 0.62, thumbOn: { at: [-0.0155, 0.046, -0.072], w: 0.10 }, f: 'hammer' },
   l_mag: { axis: [0, 1, -0.05], palm: [-0.88, -0.10, 0.35], r: 0.016, tilt: 0.42, thumb: [0.10, 0.75, -0.45], bend: 0.8, f: 'wrap' },      // round it like a tin: thumb up along the near side, fingers over the front to the far side
-  l_mag_top: { axis: [0, 0, 1], palm: [-0.35, 1, 0], r: 0.018, tilt: -0.30, f: 'reach' },
+  l_mag_top: { axis: [0, 0, 1], palm: [-0.35, 1, 0], r: 0.016, tilt: -0.10, f: 'wrap' },
   l_cylinder: { axis: [0, 0, -1], palm: [-0.75, -0.65, 0], r: 0.018, tilt: 0.7, f: 'reach' },
   l_charge: { axis: [0, 0, 1], palm: [-1, -0.10, 0], r: 0.012, tilt: -0.40, deep: -0.040, f: 'hook' },
   l_rack: { axis: [0, 0, 1], palm: [-0.45, 1, 0], r: 0.016, tilt: -0.40, deep: -0.024, f: 'hook' },
