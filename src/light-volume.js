@@ -256,7 +256,7 @@ export class LightVolume {
     } else if (this.ready && LV.uLVOn.value < 1) LV.uLVOn.value = Math.min(1, LV.uLVOn.value + dt * 1.6);
     const il = this.world?.indoorLights, p = il ? il.power ?? 1 : 1; this.lampP += (p - this.lampP) * Math.min(1, dt * 8);
     const K = EYE.K; LV.uLVLamp.value.setRGB(1.0, 0.84, 0.62).multiplyScalar(5.6 * this.lampP / K);
-    LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.21 : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
+    LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.25 : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
   }
   /** All at once (tests / photo tools). */
   async now() { this.begin(); while (this.job) { this.update(0.016); await new Promise((r) => setTimeout(r, 0)); } LV.uLVOn.value = 1; }

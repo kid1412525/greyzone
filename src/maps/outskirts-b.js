@@ -117,7 +117,7 @@ export function containerYard(w, K) {
   K.sign('ヤード事務所', -77.25, 2.0, 43.5, 'w', 2.2, 'white', 'YARD OFFICE');
   // yard furniture
   K.veh(-93.5, 31.5, 1, 'forklift'); K.veh(-118, 13.5, 1, 'trailer', { color: '#8a2d22' });
-  K.mast(-137.6, 22, 10, 0); K.mast(-90, -11.8, 10, PI / 2); K.mast(-118, 53.2, 10, PI / 2);
+  K.mast(-137.6, 22, 10, 0); K.mast(-90, -11.8, 10, PI / 2, 12); K.mast(-118, 53.2, 10, PI / 2);
   for (const [px, pz, n, ld] of [[-96, 16.5, 3, 0], [-97.4, 16.6, 1, 1.1], [-116, 30.5, 2, 0.8], [-100, 47, 4, 0], [-88, 13.5, 1, 1.2]]) K.pallet(px, pz, n, ld);
   for (const [dx, dz, c] of [[-135, 44, '#2a4a6a'], [-135.6, 44.5, '#6a2a2a'], [-134.9, 45.1, '#555'], [-72.5, 0, '#3a4a2a'], [-73.1, 0.6, '#2a4a6a']]) K.drum(dx, dz, c);
   K.tyres(-133, -10, 4); K.tyres(-132.2, -10.4, 2); K.dumpster(-80, -11.5, 'x');
@@ -187,7 +187,7 @@ export function garrison(w, K) {
   K.crate(-92.4, -106.4, 1.0, 0, '#3d4436'); K.crate(-92.4, -105.3, 1.0, 0, '#3d4436'); K.crate(-92.4, -105.9, 0.9, 1.0, '#3d4436');
   K.bags(-108.2, -92.6, -105.4, -92.6); K.bags(-118.6, -92.6, -115.8, -92.6);
   K.cyl('ometal', -106.5, 0, -94.6, -106.5, 7.5, -94.6, 0.05, '#c8c8c0', 6); w.B(-106.45, 6.3, -94.63, -105.0, 7.3, -94.57, 'paint', { color: '#6b7a4a', collide: false });
-  K.mast(-131.5, -131.5, 9, PI / 4); K.mast(-92.5, -92.5, 9, PI * 1.25);
+  K.mast(-131.5, -131.5, 9, PI / 4); K.mast(-92.5, -92.5, 9, PI * 1.25, 11);
   // south gate: guard shack, raised boom, chicane
   w.shell(-119.6, -89, -117, -86.4, 0, 2.4, { mat: 'wood', t: 0.12, floor: false, ops: { e: [D(-87.7, 0.9, 2.0)], s: [WIN(-118.3, 1.2, 1.0, 1.9)] } });
   w.C(-116.2, 0, -89.2, 0.3, 1.2, 0.3, 'paint', { color: '#c8c8c0' }); K.boom(-116.2, 1.1, -89.2, -113.4, 4.8, -89.2);
@@ -239,10 +239,13 @@ export function railYard(w, K) {
   const R = mulberry32(2203);
   const cx = -96, cz = 116;
   w.B(-HALF - 14, 0, 104.6, -24, 0.05, 121.4, 'ogravel', { collide: false, color: '#6b655b' });
-  const track = (z, xa, xb) => w.look('track', () => {
+  const track = (z, xa, xb) => { if (w.props.on) { const e = (x, s) => 1.75 + 0.85 * w.hash(Math.round(x * 3), z + s), n = Math.round((xb - xa) / 1.3), q = (xb - xa) / n;
+      w.B(xa, 0.05, z - 1.36, xb, 0.122, z + 1.36, 'ogravel', { collide: false, color: '#77706a' });
+      for (let i = 0; i < n; i++) { const a = xa + i * q, b = a + q, c = '#726b64'; K.quad('ogravel', [a, 0.046, z + e(a, 1)], [b, 0.046, z + e(b, 1)], [b, 0.122, z + 1.36], [a, 0.122, z + 1.36], c); K.quad('ogravel', [a, 0.122, z - 1.36], [b, 0.122, z - 1.36], [b, 0.046, z - e(b, 2)], [a, 0.046, z - e(a, 2)], c); } }   // ballast: the sleepers lie in it
+    return w.look('track', () => {
     for (let x = xa + 0.3; x < xb - 0.3; x += K.low ? 1.3 : 0.85) w.B(x, 0.05, z - 1.25, x + 0.24, 0.14, z + 1.25, 'wood', { collide: false, uvs: 0.6 });
     for (const r of [-0.72, 0.72]) w.B(xa, 0.14, z + r - 0.04, xb, 0.28, z + r + 0.04, 'rust', { collide: false });
-  }, (place) => { const n = Math.max(1, Math.round((xb - xa) / 5.1)), L = (xb - xa) / n; for (let i = 0; i < n; i++) place('track', xa + (i + 0.5) * L, 0, z, 0, { s: [L / 5.1, 1, 1] }); });
+  }, (place) => { const n = Math.max(1, Math.round((xb - xa) / 5.1)), L = (xb - xa) / n; for (let i = 0; i < n; i++) place('track', xa + (i + 0.5) * L, 0, z, 0, { s: [L / 5.1, 1, 1] }); }); };
   track(113, -HALF - 14, -26); track(119, -HALF - 14, -26); track(107, -152, -40);
   // buffer stops
   for (const [bx, bz] of [[-26, 113], [-26, 119], [-40, 107], [-152.6, 107]]) w.model('bufferstop', bx + 0.4 * Math.sign(bx + 100), 0, bz, bx > -100 ? PI : 0, () => { w.C(bx + 0.4 * Math.sign(bx + 100), 0, bz, 0.7, 1.3, 2.4, 'rust'); w.C(bx + 0.4 * Math.sign(bx + 100), 0.95, bz, 0.78, 0.3, 2.6, 'paint', { color: '#b02a2a', collide: false }); });
@@ -397,7 +400,7 @@ export function railYard(w, K) {
   }
   for (const [px, pz] of [[-100, 103.2], [-137, 103.4], [-46, 110]]) { for (let k = 0; k < 4; k++) w.B(px - 1.25, k * 0.3, pz - 0.6 + (k % 2) * 0.06, px + 1.25, k * 0.3 + 0.26, pz + 0.6, 'wood', { collide: false, uvs: 0.6 }); w.B(px - 1.25, 0, pz - 0.6, px + 1.25, 1.16, pz + 0.66, 'wood', { visible: false }); }
   for (let k = 0; k < 5; k++) w.B(-118, 0.02 + (k % 2) * 0.13, 102 + k * 0.17, -106, 0.15 + (k % 2) * 0.13, 102.1 + k * 0.17, 'rust', { collide: false });
-  K.mast(-118, 129.5, 9, PI / 2); K.mast(-74, 129.5, 9, PI / 2);
+  K.mast(-118, 129.5, 9, PI / 2, 10); K.mast(-74, 129.5, 9, PI / 2);
   w.pois.push({ x: cx + 10, z: cz + 28 }, { x: -44, z: 110 });
 }
 

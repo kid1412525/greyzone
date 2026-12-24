@@ -230,7 +230,7 @@ const KIND = {
   wall: { code: W_, tone: 1, streak: 1, foot: 1, rust: 0.5, lime: 0.8 }, brick: { code: BRICK + W_, tone: 1, streak: 1, foot: 1, rust: 0.35, lime: 1.2 }, conc: { pre: FORM_UV, code: W_ + FORM, def: '#define FX_TIES\n', tone: 0.9, streak: 1, foot: 1, rust: 0.7, lime: 1, maps: 'panel' }, concd: { pre: FORM_UV, code: W_ + FORM, tone: 0.9, streak: 1, foot: 1, rust: 0.6, lime: 1, maps: 'panel' },
   paint: { code: W_, tone: 0.75, streak: 0.75, foot: 0.75, rust: 0.30, lime: 0.25, pud: 0 }, sheet: { code: W_, tone: 0.8, streak: 1.05, foot: 0.9, rust: 1, pud: 0 }, siding: { code: SHEETS + W_, tone: 0.8, streak: 0.95, foot: 0.95, rust: 0.9, pud: 0 },
   slab: { code: FLOOR + WATER + JOINTS, tone: 0.8, brk: 0.35, pud: 0.7 }, vinyl: { code: TILES, def: '#define FX_TILE 0.303\n' }, check: { code: TILES, def: '#define FX_TILE 0.303\n#define FX_CHECK\n' }, carpet: { code: TILES, def: '#define FX_TILE 0.5\n#define FX_CARPET\n#define FX_PILE 9.0\n' },
-  ceil: { code: CEIL, flat: 0.72 }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
+  ceil: { code: CEIL, flat: 1 }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
   floor: { code: FLOOR + WATER, tone: 0.8, brk: 0.35, pud: 0.7 }, asphalt: { code: FLOOR + TRENCH + WATER, tone: 0.9, brk: 0.8, pud: 1, copy: 0.87 }, ground: { code: FLOOR + WATER, ash: 0.7, tone: 1.1, brk: 1, pud: 0.75 },
 };
 

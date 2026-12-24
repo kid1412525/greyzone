@@ -129,9 +129,10 @@ export function buildOutskirts(w) {
   // low sun from the south-west: one walks north from the southern roads, so the fronts one sees are raked by its light instead of lying in their own shade
   // lamps that no longer burn, where it matters which: central warehouse, shop (the others: src/indoor-lights.js)
   const OFF = [[-26.8, 6], [-14.4, 16.7], [10.4, 6], [10.4, -4.7], [22.8, 16.7], [107.7, 118.8]]; const ROOMS = [   // [x0, z0, x1, z1, floor, lamps that burn]: files dark, the offices and the director's room live from their windows, upstairs one panel is left, the server room hangs on a cord (lockedRoomDressing)
-    [79, -96, 87, -84.5, 0, []], [97, -96, 105, -84.5, 0, []], [87, -96, 97, -84.5, 0, [[92, -87.4]]], [79, -96, 95, -80, 3.7, [[91, -84]]], [95, -96, 105, -88, 3.7, []], [95, -88, 105, -80, 3.7, []], [133, 131, 142, 139, 0, []]];
+    [79, -96, 87, -84.5, 0, []], [97, -96, 105, -84.5, 0, []], [87, -96, 97, -84.5, 0, [[92, -87.4]]], [79, -84.5, 105, -80, 0, [[95.25, -82.25]]], [79, -96, 95, -80, 3.7, [[91, -84]]], [95, -96, 105, -88, 3.7, [[100, -92]]], [95, -88, 105, -80, 3.7, []], [133, 131, 142, 139, 0, []]];
   w.lampOff = (l) => { for (const [x0, z0, x1, z1, y, on] of ROOMS) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1 && Math.abs(l.y0 - y) < 0.6) return !on.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2.4); return halls(l); };
   const halls = (l) => ((l.bay && l.x > -33 && l.x < 29 && l.z > -10 && l.z < 22) || (l.x > 97 && l.x < 111 && l.z > 114 && l.z < 123) ? OFF.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2) : null);
+  w.skyOver = { night: { top: '#04070e', horizon: '#1a2438', fog: '#0e141e', bg: '#0e141e', clearTop: '#050914', clearHorizon: '#1d2a42', clearFog: '#101826' } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
   w.sunOver = { day: { sunDir: [-0.74, 0.50, 0.42], skySun: [-0.74, 0.30, 0.42] }, dusk: { sunDir: [-0.92, 0.17, 0.30], skySun: [-0.92, 0.07, 0.30] } };
   const K = makeKit(w);
   K.inPaved = inPaved; w.grassAt = grassAt;
@@ -163,7 +164,7 @@ export function buildOutskirts(w) {
   nature(w, K);
   w.ash = { roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
     lanes: [...LANES.map((p) => ({ pts: smoothPath(p), w: 1.7, k: 0.6 })), { pts: [[-2, 34], [-2, 17], [-1.6, 6], [-0.6, -10], [0, -26]], w: 1.5, k: 0.72 }, { pts: [[-31, -1.6], [28, -1.6]], w: 1.0, k: 0.5 }, { pts: [[-31, 11.4], [14, 11.4]], w: 1.0, k: 0.5 },
-      { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }] };   // ash everywhere but where people went (src/ash.js)
+      { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }, { pts: [[-118, 125.2], [-74, 125.2]], w: 1.7, k: 0.72 }] };   // ash everywhere but where people went (src/ash.js)
   w.dressing = () => outskirtsStory(w, K);   // what people left behind (after the cover pass)
   K.finalize();
 
@@ -392,12 +393,13 @@ function warehouse(w, K) {
     for (const y of [0.15, 1.6, 3.0, 4.3]) w.B(rx, y, rz - 0.6, rx + len, y + 0.08, rz + 0.6, 'paint', { color: y < 0.5 ? '#c07020' : '#d08a2a', collide: true, ...hide });
     w.B(rx, 0, rz - 0.6, rx + len, 1.6, rz + 0.6, 'wood', { visible: false, noBullet: true });   // bots can't path through racks
     if (on) K.rackLook(rx - 0.05, rz - 0.6, rx + len + 0.05, rz + 0.6, [0.23, 1.68, 3.08, 4.38], 4.75, col);
-    const load = (k, x, y, wd, h, d) => { if (!on) return false; if (!keep.some((q) => Math.abs(q[0] - x) < 1.1 && Math.abs(q[1] - y) < 0.2 && Math.abs(q[2] - rz) < 0.5)) K.rackLoad(k, x, y, rz, wd, Math.min(h, 1.14), d); return true; };
+    const bare = (x, y) => w.hash(x * 1.3, rz + y, 51) < (y < 0.5 ? 0.66 : y < 2 ? 0.44 : 0.06);   // what one could reach was taken
+    const load = (k, x, y, wd, h, d) => { if (!on) return false; if (!bare(x, y) && !keep.some((q) => Math.abs(q[0] - x) < 1.1 && Math.abs(q[1] - y) < 0.2 && Math.abs(q[2] - rz) < 0.5)) K.rackLoad(k, x, y, rz, wd, Math.min(h, 1.14), d); return true; };
     for (let i = 0.4; i < len - 0.8; i += 1.4) for (const y of [0.23, 1.68, 3.08]) {
       const r = w.rnd(), x = rx + i + 0.5;
       if (r < 0.5) { const wd = 1.0 + w.rnd() * 0.3, h = 0.6 + w.rnd() * 0.6; if (!load(w.hash(rx + i, rz, y), x, y, Math.min(1.2, wd), h, 0.9)) w.C(x, y, rz, wd, h, 0.9, 'wood', { collide: false }); }
       else if (r < 0.72) { const h = 0.5 + w.rnd() * 0.5, c = ['#a08660', '#8a7a5e', '#6f7a84', '#8c5a48'][Math.floor(w.rnd() * 4)]; if (!load(w.hash(rz, rx + i, y), x, y, 1.05, h, 0.86)) w.C(x, y, rz, 0.9, h, 0.8, 'paint', { collide: false, color: c }); }
-      else if (on && !keep.some((q) => Math.abs(q[0] - x) < 1.1 && Math.abs(q[1] - y) < 0.2 && Math.abs(q[2] - rz) < 0.5)) K.rackSmall(x, y, rz);
+      else if (on && !bare(x, y) && !keep.some((q) => Math.abs(q[0] - x) < 1.1 && Math.abs(q[1] - y) < 0.2 && Math.abs(q[2] - rz) < 0.5)) K.rackSmall(x, y, rz);
     }
     if (on) for (let i = 0.4; i < len - 0.8; i += 1.4) { const k = w.hash(rx + i, rz, 77); if (k < 0.5) K.rackLoad(k * 2, rx + i + 0.5, 4.38, rz, 1.1, 0.6 + k, 0.9); }
   };
@@ -543,7 +545,8 @@ function office(w, K) {
   w.fit('cabinet', 0, cx + 3.6, 0, cz - 6.6, 0.9, 1.1, 0.6, 'paint', { color: '#8a2a22' }, { keepH: 1, tint: '#b8bcb4' });   // low cupboard with binders
   w.fit('longtable', 0, cx - 11.2, 0, z1 - 2, 2.2, 0.75, 1.0, 'wood'); w.fit('cabinet', 0, cx + 9, 0, cz + 1.5, 1.2, 1.2, 0.5, 'paint', { color: '#6a6a66' }, { keepH: 1, tint: '#9aa09a' });
   // second floor
-  desk(cx + 7, y2, cz - 5); w.lootAt('computer', cx + 6.6, y2 + 0.75, cz - 5);
+  if (w.props.has('bigdesk')) { const n = w.hash(cx + 7, cz - 5) < 0.5; w.fit('bigdesk', n ? 2 : 0, cx + 7, y2, cz - 5, 1.6, 0.75, 0.8, 'wood'); w.props.add('bosschair', cx + 6.7, y2, cz - 5 + (n ? 0.95 : -0.95), (n ? PI : 0) + 0.5); } else desk(cx + 7, y2, cz - 5);
+  w.lootAt('computer', cx + 6.6, y2 + 0.75, cz - 5);
   w.lootAt('safe', x1 - 1, y2, z0 + 1, 0);
   w.lootAt('filing', cx + 4, y2, z1 - 0.7);
   desk(cx - 9, y2, cz + 4); w.lootAt('computer', cx - 9.2, y2 + 0.75, cz + 4);
@@ -795,6 +798,7 @@ function gasStation(w, K) {
   w.B(87.9, 3.4, 95.38, 90.1, 6.5, 95.62, 'paint', { color: '#e0e0d8' }); w.B(87.9, 5.7, 95.36, 90.1, 6.5, 95.64, 'paint', { color: '#b02a2a', collide: false });
   K.sign('給油所', 89, 6.1, 95.34, 'n', 2.0, 'red'); K.sign('レギュラー 売切', 89, 5.0, 95.36, 'n', 2.0, 'white'); K.sign('軽油 売切', 89, 4.2, 95.36, 'n', 2.0, 'white');
   K.sign('給油所', 89, 6.1, 95.66, 's', 2.0, 'red'); K.sign('レギュラー 売切', 89, 5.0, 95.64, 's', 2.0, 'white');
+  if (w.props.on) for (const s of [-1, 1]) { K.beam('ometal', 89, 6.55, 95.5 + s * 0.1, 89, 6.75, 95.5 + s * 0.85, 0.03, '#5b605f'); K.box?.('ometal', 89, 6.72, 95.5 + s * 0.88, 0.5, 0.07, 0.14, '#5b605f'); (w.lampSpots ||= []).push([89, 6.55, 95.5 + s * 0.9, 2.2, 7, false]); K.halo(89, 6.68, 95.5 + s * 0.9, 1.1); }   // the price board is still lit from above
   // vehicles + yard
   K.veh(cx - 6.2, cz - 0.5, 0, 'car');
   K.veh(118.2, 102, 2, 'tanker', { wreck: true });
@@ -922,10 +926,11 @@ function fields(w, K) {
 function utilities(w, K) {
   K.powerline([-152, -122, -92, -62, -32, 12, 42, 72, 96, 124, 152].map((x) => [x, 67]), 'x');
   K.powerline([-145, -120, -94, -68, -31].map((z) => [-8, z]), 'z');
+  K.lampArm(-8.2, 140, 1.7, 0); K.lampArm(-8.2, 39, 1.7, 0); K.lampArm(-8, -94, 1.7, 0); K.lampArm(96, 67, 0, -1.7); K.lampArm(52, -66.8, 0, 1.7);   // the few street lamps that still have power
   K.powerline([39, 84, 112, 140].map((z) => [-8.2, z]), 'z');
   K.powerline([24, 52, 80, 108, 136].map((x) => [x, -66.8]), 'x');
   // flood-light masts at the big yards (props; the extract floodlights come from weather.js)
-  K.mast(-36, -22, 9, 0.6); K.mast(32, 30, 9, 2.4); K.mast(44, -8, 8, 1.2);
+  K.mast(-36, -22, 9, 0.6); K.mast(32, 30, 9, 2.4, 11); K.mast(44, -8, 8, 1.2);
 }
 
 // ------------------------------------------------------------ random small scatter (seeded: same every raid)

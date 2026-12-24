@@ -4,6 +4,7 @@
 // One layer for everything that looks up: floors, roads, roofs, window sills (src/surface-fx.js) and props, vehicles, shelves
 // (src/prop-models.js). How much lies on the ground comes from a picture of the whole map, half a metre per texel:
 //   R  how much  — thick along walls, kerbs and behind things, thin where people and wheels went (doorways, lanes, aisles)
+//   B  indoors: things carry less there
 //   G  height of the ground there, so the shader knows a floor from the top of a crate
 // Tops of things take an even layer: more under the open sky, more on the upper shelves.
 // A map asks for it:  world.ash = { color, lanes: [{ pts: [[x, z], …], w, k }], roads: [[x0, z0, x1, z1], …] }
@@ -22,9 +23,9 @@ vec2 ashAt( vec3 p, float ny, out float grain ) {
   grain = 0.5; if ( uAshA.w <= 0.0 || ny < 0.42 ) return vec2( 0.0 );
   vec4 m = texture2D( uAsh, ( p.xz - uAshA.xy ) * uAshA.z ); float up = p.y - ( m.g * 25.5 - 6.0 ), lvl = 1.0 - smoothstep( 0.16, 0.36, abs( up ) );
   vec3 a = texture2D( uPropNoise, p.xz * 0.17 + p.y * 0.031 ).rgb, b = texture2D( uPropNoise, p.xz * 1.31 + 0.4 ).rgb, c = texture2D( uPropNoise, p.xz * 7.3 ).rgb; grain = c.r * 0.6 + b.b * 0.4;
-  float hi = 0.60 + 0.05 * clamp( up, 0.0, 4.0 ); hi = mix( hi, m.r, lvl );
+  float hi = 0.66 + 0.05 * clamp( up, 0.0, 4.0 ); hi *= 1.0 - ( 0.26 + 0.18 * smoothstep( 1.8, 2.8, up ) ) * m.b; hi = mix( hi, m.r, lvl );
   float v = hi + ( a.r - 0.5 ) * 0.85 + ( b.g - 0.5 ) * 0.50 + ( c.g - 0.5 ) * 0.22, s = smoothstep( 0.44, 0.86, ny ) * uAshA.w;
-  return vec2( smoothstep( 0.52, 0.80, v ) * 0.86, clamp( hi * 0.62 + ( a.g - 0.5 ) * 0.6, 0.0, 0.62 ) ) * s;
+  return vec2( smoothstep( 0.48, 0.70, v ) * 0.90, clamp( hi * ( 0.62 - 0.18 * m.b ) + ( a.g - 0.5 ) * 0.6, 0.0, 0.62 ) ) * s;
 }
 `;
 
@@ -38,6 +39,7 @@ export function buildAsh(w) {
   const fill = (x0, z0, x1, z1, f) => { for (let j = c(z0); j <= c(z1); j++) for (let i = c(x0); i <= c(x1); i++) f(j * n + i, (i + 0.5) * CELL - h, (j + 0.5) * CELL - h); };
   for (const s of w.slabs || []) if (s[4] < 1.6) fill(s[0], s[1], s[2], s[3], (k) => { if (s[4] > Y[k] - 0.05) Y[k] = Math.max(Y[k], s[4]); });
   for (const r of w.rooms || []) if (r.y0 < 1.6) fill(r.x0, r.z0, r.x1, r.z1, (k) => { I[k] = 1; Y[k] = Math.max(Y[k], r.y0 + 0.04); });
+  for (const b of w.phys.boxes) if (!b.terrain && b.y1 < 1.6 && b.y1 > 0.3 && b.y0 < 0.3 && b.x1 - b.x0 > 3.2 && b.z1 - b.z0 > 3.2 && b.x1 - b.x0 < 200 && b.z1 - b.z0 < 200) fill(b.x0, b.z0, b.x1, b.z1, (k) => { Y[k] = Math.max(Y[k], b.y1); });   // platforms are ground too
   for (const b of w.phys.boxes) if (!b.terrain && b.x1 - b.x0 < 200 && b.z1 - b.z0 < 200) fill(b.x0, b.z0, b.x1, b.z1, (k) => { if (b.y0 < Y[k] + 0.5 && b.y1 > Y[k] + 0.18) D[k] = 0; });
   // distance to the nearest thing, in metres (two sweeps)
   const q = CELL, g = CELL * 1.414, at = (i, j) => (i < 0 || j < 0 || i >= n || j >= n ? 99 : D[j * n + i]);
@@ -52,7 +54,7 @@ export function buildAsh(w) {
   for (const [x0, z0, x1, z1] of o.roads || []) { const X = x1 - x0 > z1 - z0, m = X ? (z0 + z1) / 2 : (x0 + x1) / 2, hw = (X ? z1 - z0 : x1 - x0) / 2;
     fill(x0, z0, x1, z1, (k, x, z) => { const a = Math.abs((X ? z : x) - m), u = a / hw; E[k] = 0.50 * Math.exp(-(hw - a) / 0.45) - 0.26 * Math.exp(-(((u - 0.26) / 0.09) ** 2)) - 0.26 * Math.exp(-(((u - 0.66) / 0.09) ** 2)); }); }
   const P = new Uint8Array(N * 4);
-  for (let k = 0; k < N; k++) { const d = D[k], a = ((I[k] ? 0.42 + 0.34 * Math.exp(-d / 0.45) : 0.40 + 0.42 * Math.exp(-d / 0.8)) + E[k]) * W[k]; P[k * 4] = Math.max(0, Math.min(255, a * 255)); P[k * 4 + 1] = Math.max(0, Math.min(255, (Y[k] + 6) * 10)); P[k * 4 + 3] = 255; }
+  for (let k = 0; k < N; k++) { const d = D[k], a = ((I[k] ? 0.31 + 0.40 * Math.exp(-d / 0.45) : 0.46 + 0.46 * Math.exp(-d / 0.9)) + E[k]) * W[k]; P[k * 4] = Math.max(0, Math.min(255, a * 255)); P[k * 4 + 1] = Math.max(0, Math.min(255, (Y[k] + 6) * 10)); P[k * 4 + 2] = I[k] * 255; P[k * 4 + 3] = 255; }
   const t = new THREE.DataTexture(P, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   if (ASH.uAsh.value !== none) ASH.uAsh.value.dispose(); ASH.uAsh.value = t; ASH.uAshA.value.set(-h, -h, 1 / (n * CELL), o.k ?? 1); ASH.uAshC.value.setRGB(...(o.color || [0.205, 0.195, 0.178]));
 }

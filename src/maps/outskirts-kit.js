@@ -746,6 +746,16 @@ export function makeKit(w) {
       }
     }
   };
+  /** Soft halo around a lamp, shown after dark only. */
+  K.halo = (x, y, z, s = 1.6, col = '#ffd9a0') => {
+    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
+  };
+  /** Street lamp on an arm from an existing pole at (x, z), reaching (dx, dz) out. Looks only. */
+  K.lampArm = (x, z, dx, dz, h = 6.2, p = 7, r = 17) => {
+    if (!w.props.on) return; const X = x + dx, Z = z + dz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux);
+    K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); K.rbox('olampOff', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
+    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true]); K.halo(X, h - 0.05, Z);
+  };
   /** Red obstruction light; its glow shows after dark. */
   K.beacon = (x, y, z, s = 1.5, col = '#ff3020') => {
     K.cyl('ometal', x, y - 0.12, z, x, y, z, 0.05, '#3a3c3d', 8); K.mesh('oredlamp', 'cyl10', x, y + 0.06, z, 0.055, 0.12, 0.055, '#ffffff'); if (!w.props.on) return;
@@ -776,7 +786,8 @@ export function makeKit(w) {
     });
   };
   /** Flood-light mast (unlit prop) — h metres. */
-  K.mast = (x, z, h = 9, yaw = 0) => {
+  K.mast = (x, z, h = 9, yaw = 0, lit = 0) => {
+    if (lit && w.props.on) { const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true]); for (const q of [-0.55, 0.55]) K.halo(x + c * q, h + 0.25, z + s * q, 1.9); }
     w.model('mast', x, 0, z, yaw, () => {
     K.cyl('ometal', x, 0, z, x, h, z, 0.11, '#55595a', 6);
     K.rbox('ometal', x, h + 0.1, z, 1.6, 0.12, 0.12, yaw, '#3a3d3e');

@@ -14,7 +14,7 @@ STEEL = dict(tint=True, rough=0.62, rvar=0.2, wear=0.7, wearc=(0.20, 0.105, 0.06
 
 
 def mats():
-    return dict(under=mat('rl_under', None, base=(0.034, 0.030, 0.027), rough=0.88, grime=0.6, rust=0.55, rustsc=3.5, ground=0.5, groundh=0.7), wheel=mat('rl_wheel', None, base=(0.085, 0.055, 0.040), rough=0.8, metal=0.3, rust=0.75, rustsc=6, grime=0.5, wear=0.6, wearc=(0.40, 0.39, 0.37), wearr=0.3),
+    return dict(under=mat('rl_under', None, base=(0.085, 0.072, 0.060), rough=0.88, grime=0.6, rust=0.55, rustsc=3.5, ground=0.5, groundh=0.7), wheel=mat('rl_wheel', None, base=(0.15, 0.092, 0.062), rough=0.8, metal=0.3, rust=0.75, rustsc=6, grime=0.5, wear=0.6, wearc=(0.40, 0.39, 0.37), wearr=0.3),
                 roof=mat('rl_roof', None, base=(0.115, 0.105, 0.095), rough=0.8, rust=0.6, rustsc=1.8, grime=0.7, noisec=0.25), wood=mat('rl_wood', 'weathered_planks', 1.2, base=(0.17, 0.125, 0.080), rough=0.92, grime=0.8), glass=mat('rl_glass', None, base=(0.018, 0.022, 0.024), rough=0.07, grime=0.35), blk=mat('rl_blk', None, base=(0.02, 0.02, 0.02), rough=0.7, grime=0.6))
 
 

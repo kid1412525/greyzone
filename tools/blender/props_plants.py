@@ -202,7 +202,7 @@ def dead(name, H, seed, lod=0):
 
 def bush(name, R_, H, seed, lod=0):
     """A shell of round leaf tufts, each turned and tilted its own way, an upright core that closes the view, loose shoots that break the outline; normals of one round mass."""
-    r = random.Random(seed); T_ = Tree(); up = Vector((0, 0, 1)); mid = Vector((0, 0, H * 0.25)); nn = lambda p: ((p - mid).normalized() + up * 0.45).normalized(); ph = r.uniform(0, 6.28); lump = lambda a: 1 + 0.16 * math.sin(2 * a + seed) + 0.10 * math.sin(3 * a + 2.1 * seed)
+    r = random.Random(seed); T_ = Tree(); up = Vector((0, 0, 1)); mid = Vector((0, 0, H * 0.25)); nn = lambda p: ((p - mid).normalized() + up * 0.45).normalized(); ph = r.uniform(0, 6.28); lump = lambda a: 1 + 0.27 * math.sin(2 * a + seed) + 0.19 * math.sin(3 * a + 2.1 * seed)
     def card(c, n, size, roll, reg, foot=False):
         n = n.normalized(); x = n.cross(up); x = x.normalized() if x.length > 0.05 else Vector((1, 0, 0)); y = x.cross(n) * -1; y = y if y.z >= 0 else -y; cs, sn = math.cos(roll), math.sin(roll); x, y = x * cs + y * sn, y * cs - x * sn; w, h = size[0] / 2, size[1]; m = r.random() < 0.5
         q = [c - x * w, c + x * w, c + x * w + y * h, c - x * w + y * h] if foot else [c - x * w - y * h / 2, c + x * w - y * h / 2, c + x * w + y * h / 2, c - x * w + y * h / 2]; uv = [uvr(reg, 1 - u if m else u, v) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; T_.quad(q, uv, [nn(v) for v in q])
@@ -212,7 +212,7 @@ def bush(name, R_, H, seed, lod=0):
         n = Vector((math.cos(a), math.sin(a), (z - 0.30 * H) / H * 1.5)) + Vector((r.uniform(-0.45, 0.45), r.uniform(-0.45, 0.45), r.uniform(-0.25, 0.45))); s_ = R_ * (0.86 if lod == 0 else 1.22) * r.uniform(0.80, 1.18) * (1 - 0.18 * t); card(p, n, (s_, s_), r.uniform(0, 6.28), 'bu_a')
     for i in range(3 if lod == 0 else 2): a = i * PI / (3 if lod == 0 else 2) + 0.3; card(Vector((0, 0, H * 0.44)), Vector((math.cos(a), math.sin(a), 0)), (R_ * 1.35, H * 0.98), 0, 'bu_a')
     if lod == 0:
-        for i in range(10): a = ph + i * 0.63 + r.uniform(-0.3, 0.3); t = r.uniform(0.05, 0.85); d = Vector((math.cos(a), math.sin(a), 0)); f = d * R_ * 0.26 + up * H * r.uniform(0.16, 0.42); y = (up * math.cos(t) + d * math.sin(t)).normalized(); card(f, d * math.cos(t) - up * math.sin(t), (R_ * 0.62, H * r.uniform(0.62, 0.86)), r.uniform(-0.35, 0.35), 'bu_b', True)
+        for i in range(9): a = ph + i * 0.70 + r.uniform(-0.3, 0.3); t = r.uniform(0.05, 1.05); d = Vector((math.cos(a), math.sin(a), 0)); f = d * R_ * 0.26 + up * H * r.uniform(0.16, 0.42); y = (up * math.cos(t) + d * math.sin(t)).normalized(); card(f, d * math.cos(t) - up * math.sin(t), (R_ * 0.58, H * r.uniform(0.46, 0.64)), r.uniform(-0.35, 0.35), 'bu_b', True)
     return T_.mesh(name + (f'__{lod}' if lod else ''))
 
 

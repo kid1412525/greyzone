@@ -18,8 +18,8 @@ def dark(): return mat('rm_dark', None, base=(0.030, 0.031, 0.033), rough=0.55, 
 def grey(): return steel('grey', (0.30, 0.31, 0.29))
 def cream(): return steel('cream', (0.44, 0.42, 0.35))
 def lamp(c, n): return mat('rm_l' + n, None, base=c, rough=0.25, grime=0.4)
-def walnut(): return mat('rm_wal', 'wood_table_001' if False else 'plywood', 1.0, base=(0.115, 0.052, 0.024), keep=0.55, rough=0.42, wear=0.45, wearc=(0.26, 0.15, 0.08), wearm=0, edge=0.004, grime=0.5)
-def leather(): return mat('rm_lea', 'rough_linen', 0.5, base=(0.040, 0.030, 0.024), keep=0.3, rough=0.48, nstr=0.3, wear=0.7, wearc=(0.17, 0.11, 0.07), wearm=0, edge=0.02, grime=0.5, bump=0.004, bumpsc=9)
+def walnut(): return mat('rm_wal', 'wood_table_001' if False else 'plywood', 1.0, base=(0.215, 0.105, 0.050), keep=0.6, rough=0.42, wear=0.45, wearc=(0.26, 0.15, 0.08), wearm=0, edge=0.004, grime=0.5)
+def leather(): return mat('rm_lea', 'rough_linen', 0.5, base=(0.075, 0.048, 0.034), keep=0.35, rough=0.48, nstr=0.3, wear=0.7, wearc=(0.17, 0.11, 0.07), wearm=0, edge=0.02, grime=0.5, bump=0.004, bumpsc=9)
 
 
 @prop

@@ -36,7 +36,7 @@ function markings(w) {
   // the crane: what it may lift, on both sides of its bridge
   for (const z of [4, 40]) { S('定格荷重 30.5t', -100.295, 15.05, z, 'e', 0.62, { col: '#1a1a18', wear: 0.7 }); S('定格荷重 30.5t', -103.705, 15.05, z, 'w', 0.62, { col: '#1a1a18', wear: 0.7 }); }
   // the army lorries: number on the tailgate, what they carried on the canvas
-  if (w.props.has('miltruck')) for (const [x, y, z, f, no, what] of [[-119.465, 0, -95.2, 'e', '封鎖隊 07-12', '人員輸送'], [36, 0, 13.535, 's', '封鎖隊 07-21', '救援物資'], [161.2, 0, -121.035, 'n', '封鎖隊 07-03', '器材']]) { S(no, x, y + 1.55, z, f, 0.21, { wear: 0.75 }); S(what, x + (f === 'e' ? 0.045 : 0), y + 2.55, z + (f === 's' ? 0.045 : f === 'n' ? -0.045 : 0), f, 0.34, { col: '#b9b7a4', wear: 1.0 }); }
+  if (w.props.has('miltruck')) for (const [x, y, z, f, no, what] of [[-119.465, 0, -95.2, 'e', '封鎖隊 07-12', '人員輸送'], [36, 0, 13.535, 's', '封鎖隊 07-21', '救援物資'], [161.2, 0, -121.035, 'n', '封鎖隊 07-03', '器材']]) { S(no, x, y + 1.55, z, f, 0.21, { wear: 0.75 }); S(what, x + (f === 'e' ? 0.045 : 0), y + 2.55, z + (f === 's' ? 0.045 : f === 'n' ? -0.045 : 0), f, 0.17, { col: '#a9a794', wear: 1.0 }); }
   // the wall round the zone: numbered panels
   for (let i = 0; i < 16; i++) { const a = -153 + i * 20.4, n = String(i + 1).padStart(2, '0'); if (Math.abs(a) > 9) S('N' + n, a, 2.3, -164.83, 's', 0.34, { wear: 0.8 }); S('S' + n, a, 2.3, 164.83, 'n', 0.34, { wear: 0.8 }); if (Math.abs(a + 42) > 4 && Math.abs(a - 116) > 7) S('W' + n, -164.83, 2.3, a, 'e', 0.34, { wear: 0.8 }); if (a < 156) S('E' + n, 164.83, 2.3, a, 'w', 0.34, { wear: 0.8 }); }
   stencils(w, L);
@@ -107,12 +107,14 @@ export function outskirtsStory(w, K) {
   F('cards', -6.6, -2.6, 2.6, 2.6, 0.4); F('cards', 3.2, 8.4, 2.4, 2.4, 2.0); F('cards', -5.6, 13.2, 2.8, 2.8, 1.1); F('papers_b', 0.4, -8.0, 2.0, 2.0, 0.6); F('papers_b', -0.9, 19.7, 2.2, 2.2, 2.2); put('litter', -12.2, 10.2, 0.3); put('handtruck', 4.5, -2.58, 0.05); put('foldchair', 16.6, 18.1, -PI / 2 + PI); put('foldchair', 16.55, 19.0, PI / 2 + 2.9);
   // the hand-out in the middle aisle: parcels in rows inside a taped field, the queue marked on the floor; the last row was never taken
   { const t = (a, b, c, d) => w.B(a, 0.040, b, c, 0.0445, d, 'paint', { color: '#b7b4a6', collide: false }); t(-6.1, 9.3, -6.04, 16.7); t(-1.5, 9.3, -1.44, 16.7); t(-6.1, 9.3, -1.44, 9.36); for (let z = 18.6; z < 21.6; z += 0.95) t(-5.0, z, -2.6, z + 0.06);
-    F('relief', -3.8, 17.6, 4.4, 1.1, 0);
+    F('relief', -4.75, 17.8, 3.9, 1.75, 0);
     for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const h = hh(i * 3.7 + 1, j * 2.3), x = -5.45 + j * 1.12, z = 9.95 + i * 1.12; if (i > 1 && h < 0.42 + (i - 2) * 0.09) { if (h < 0.10) F('cards', x, z, 1.3, 1.3, h * 60); continue; } put(h < 0.62 ? 'waterpack' : h < 0.82 ? 'blankets' : 'boxes_open', x, z, (h - 0.6) * 0.5 + (h > 0.82 ? PI / 2 : 0)); }
     put('boxes_open', -0.9, 14.6, 0.7); put('litter', -4.2, 15.6, 0.3); put('waterpack', -0.75, 12.1, 1.2); put('files', -0.35, 16.7, 0.6); put('pallet', 2.6, 14.0, 0.06); put('pallet', 2.5, 15.3, -0.05); put('pallet', 2.7, -8.2, 1.5); put('pallet', -5.0, -7.2, 0.12); put('tyre', 3.4, 20.4, 0.3);
     F('skid', -1.4, -4.6, 1.9, 9.4, 0.05, { a: 0.75 }); F('skid', 2.2, 11.5, 1.9, 9.6, PI - 0.04, { a: 0.6 }); F('leaves', -3.9, -8.3, 3.2, 3.2, 0.4); F('leaves', 1.2, -9.1, 2.6, 2.6, 2.2); F('leaves', 1.6, 20.4, 3.4, 3.4, 1.3); F('leaves', -5.2, 21.2, 2.2, 2.2, 3.9); F('mud', 0.4, -7.6, 3.6, 3.6, 0.7, { a: 0.55 }); F('mud', -0.8, 20.6, 3.8, 3.8, 2.4, { a: 0.5 });
     for (const [x, z, s] of [[-10, 0, 3.0], [-9.4, 12.4, 2.8], [-23.6, 12, 3.2], [6.6, 0.4, 2.8], [6, 12.6, 3.0], [20.4, 0.6, 2.6]]) F('mud', x, z, s, s * 0.8, hh(x, z) * 6, { a: 0.42 }); }   // rain through the skylights
   F('papers_b', 24.1, 16.4, 1.6, 1.6, 0.8); put('litter', 24.6, 21.1, 1.2); put('blankets', 19.4, 21.55, PI); put('duffel', 20.5, 21.6, PI);
+  for (const [n, x, z, r] of [['boxes_open', -17.2, 2.8, 1.9], ['boxes_open', -20.6, 5.3, 0.4], ['boxes_open', -25.8, 2.7, 1.2], ['litter', -15.6, 5.2, 0.9], ['litter', -21.8, -3.3, 2.0], ['boxes_open', 14.6, 8.4, 1.1], ['boxes_open', 18.2, 5.8, 0.6], ['litter', 11.8, 8.3, 1.4], ['boxes_open', 8.6, -0.4, 0.2]]) if (w.props.has(n)) put(n, x, z, r);
+  for (const [x, z] of [[-26.2, -3.3], [-22.4, 2.7], [-18.8, -3.2], [-16.0, 5.4], [-12.6, 2.9], [8.2, 8.3], [12.6, 5.6], [17.4, 8.2], [20.6, 5.8]]) F(hh(x, z) < 0.6 ? 'cards' : 'papers_b', x, z, 2.3, 2.3, hh(z, x) * 6);   // torn off the lower tiers, thrown into the aisles
   // ---- B棟: luggage that was never sent on
   [['suitcase_a', -51.2], ['suitcase_a', -50.7], ['duffel', -49.9], ['suitcase_a', -49.15], ['suitcase_a', -48.68], ['randoseru', -48.1], ['duffel', -47.45]].forEach(([n, z], i) => put(n, n === 'duffel' ? 12.42 : 12.36, z, PI / 2 + (i % 2 ? 0.06 : -0.05)));
   for (const [x, z, r] of [[17.95, -51.0, 0.1], [18.5, -51.05, -0.1], [30.35, -51.55, 0.2]]) put('suitcase_a', x, z - 0.6, r); put('suitcase_b', 13.4, -49.4, 1.2); F('papers_b', 14.6, -48.2, 2.2, 2.2, 0.5);
@@ -141,7 +143,7 @@ export function outskirtsStory(w, K) {
   put('suitcase_a', 103.5, 23.72, 0); put('suitcase_a', 104.02, 23.72, 0.08); put('duffel', 104.9, 23.76, 0.02); put('randoseru', 105.7, 23.7, 0.5); put('blankets', 101.98, 25.2, PI / 2); put('waterpack', 101.92, 24.4, PI / 2); put('jerrycan', 100.9, 24.8, -PI / 2); put('jerrycan_red', 100.92, 24.4, -PI / 2);
   put('blankets', 115.2, 23.6, PI / 2); put('foldchair', 115.4, 22.6, PI / 2 + 0.2); put('litter', 116.4, 23.4, 0.4); F('papers_b', 111.2, 25.4, 1.8, 1.8, 0.6);
   put('fieldradio', 116.75, 144.35, PI + 0.1, { y: 0.75 }); put('foldchair', 117.7, 143.45, 0.3); put('blankets', 116.5, 141.3, PI / 2); put('waterpack', 116.42, 140.4, PI / 2); put('litter', 118.4, 141.0, 0.2); F('papers_b', 118.7, 143.1, 2.0, 2.0, 0.5); F('soot', 22, 95.6, 3.2, 6.5, 0, { a: 0.35 });
-  T.wall('bullets', 'z', -164.82, -47.2, -46.0, 1.0, 2.1, 1, 1); T.wall('bullets', 'x', -34.16, -58.9, -57.8, 1.2, 2.2, -1, 1);
+  T.wall('bullets', 'z', -164.82, -47.2, -46.0, 1.0, 2.1, 1, 1); T.wall('bullets_m', 'x', -34.16, -58.9, -57.8, 1.2, 2.2, -1, 1);
 
   // ---- the floors: every room keeps something of its last evening (low things only, they step aside for furniture and loot)
   const F2 = 3.708, ST = 1.142, aabb = new Map(), RING = [[0, 0]]; for (const q of [0.4, 0.8, 1.2, 1.7]) for (let i = 0; i < 8; i++) RING.push([q * Math.cos(i * PI / 4), q * Math.sin(i * PI / 4)]);
@@ -184,11 +186,33 @@ export function outskirtsStory(w, K) {
     // 駐屯地 · posts · technical rooms
     atWall('gunrack', 'z', -97.3, -119.6, 1, 0.042, 0.62); atWall('gunrack', 'z', -92.7, -117.4, -1, 0.042, 0.62); atWall('gunrack', 'x', -108.85, -103.2, 1, 0.042, 0.62); atWall('stretcher', 'x', -108.85, -100.2, 1); atWall('stretcher', 'x', -108.85, -99.5, 1); low('cables', -103.6, -106.4, 0.3); low('archive', -99.6, -106.8, 1.5); low('papers', -107.6, -100.4, 0.2);
     low('futon', -123.6, -105.0, 0.02); low('futon', -105.6, -123.0, 0.03); low('archive', -120.0, -123.6, 0.2);
-    { const Z = [132.05, 132.72, 133.39, 136.62, 137.29]; for (const z of Z) atWall('srvrack', 'z', 133.2, z, 1, 0.048); rackLamps(w, Z.map((z) => [133.2 + 0.292, 0.048, z])); } low('cables', 135.2, 133.6, 0.3); low('cables', 137.0, 135.6, 1.1); low('cables', 139.2, 134.4, 0.2); fallen(138.4, 136.4, 0.4); low('archive', 135.2, 136.6, 0.4);
+    { const Z = [132.05, 132.72, 133.39, 136.62, 137.29]; for (const z of Z) atWall('srvrack', 'z', 133.2, z, 1, 0.048); rackLamps(w, Z.map((z) => [133.2 + 0.292, 0.048, z])); } low('cables', 135.2, 133.6, 0.3); fallen(138.4, 136.4, 0.4); low('archive', 135.2, 136.6, 0.4);
     low('cables', 119.6, 141.6, 1.3); low('cables', 118.6, 139.4, 0.1); low('archive', 121.8, 139.2, 0.3); low('cables', 115.6, -16.2, 0.5); low('archive', 117.6, -15.8, 1.4); fallen(115.0, -15.4, 1.6);
     low('archive', 85.0, -103.6, 0.1); low('archive', 88.0, -100.4, 1.6); low('papers', 86.2, -101.6, 0.7); low('toolspread', 33.2, 97.6, 0.6); low('papers', 9.6, -154.4, 0.3);
     // yards
     for (const [n, x, z, a] of [['planks', -118.6, 22.4, 0.4], ['pipestack', -101.2, -5.8, 1.2], ['planks', -96.6, 38.6, 1.9], ['pipestack', 32.6, 13.4, PI / 2], ['planks', 38.6, 0.8, 1.5], ['planks', -121.4, -114.6, 0.6], ['pipestack', -99.6, -132.4, 0.1], ['planks', 26.8, 96.6, 0.2], ['pipestack', 7.4, 100.6, 0.1], ['pipestack', 118.4, -21.6, PI / 2], ['planks', 101.6, -25.6, PI / 2], ['planks', 125.4, 132.8, 0.3]]) low(n, x, z, a);
+  }
+
+  // ---- the one big thing each room is remembered by (tools/blender/props_rooms.py): flat against a wall, moved along it until nothing is in the way
+  const big = (n, axis, face, a, out, y = 0.042, h = 0, sc = 1, force = false) => {
+    const Q = w.props.has(n) && propBox(n); if (!Q) return; const X = axis === 'x', hw = (Q.max.x - Q.min.x) / 2 * sc, d = (Q.max.z - Q.min.z) * sc + 0.04, y0 = y + h + Q.min.y * sc + 0.05, y1 = y + h + Q.max.y * sc - 0.03;
+    for (const t of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3]) { const c = a + t, u0 = c - hw, u1 = c + hw, v0 = Math.min(face + out * 0.05, face + out * d), v1 = Math.max(face + out * 0.05, face + out * d), hit = (x0, x1, z0, z1, p0, p1) => (X ? x0 < u1 && x1 > u0 && z0 < v1 && z1 > v0 : z0 < u1 && z1 > u0 && x0 < v1 && x1 > v0) && p0 < y1 && p1 > y0;
+      const mx = X ? c : face + out * d / 2, mz = X ? face + out * d / 2 : c;
+      if (!force && w.phys.near(mx, mz, hw + 0.4).some((b) => hit(b.x0, b.x1, b.z0, b.z1, b.y0, b.y1)) || w.loot.some((l) => Math.abs((l.y || 0) - y) < 1.4 && hit(l.x - 0.55, l.x + 0.55, l.z - 0.55, l.z + 0.55, y, y + 1.4)) || (w.doorways || []).some((q) => Math.abs(q.y0 - y) < 0.7 && (q.axis === 'x' ? hit(q.a - 0.1, q.b + 0.1, q.fixed - 0.8, q.fixed + 0.8, q.y0, q.y1) : hit(q.fixed - 0.8, q.fixed + 0.8, q.a - 0.1, q.b + 0.1, q.y0, q.y1)))) continue;
+      if ((w.windows || []).some((q) => q.axis === axis && Math.abs(q.fixed - face) < 0.4 && q.a < u1 && q.b > u0 && q.y0 < y1 && q.y1 > y0)) continue;
+      if (!force && w.props.items.some((it) => { if (FLAT.test(it.model || '') && !/^(poster|board|wboard|mapboard)/.test(it.model) || Math.abs(it.m.elements[12] - mx) > 4 || Math.abs(it.m.elements[14] - mz) > 4) return false; const b = boxOf(it); return hit(b.min.x, b.max.x, b.min.z, b.max.z, b.min.y, b.max.y); })) continue;
+      const f = face + out * 0.022; w.props.add(n, X ? c : f, y + h, X ? f : c, X ? (out > 0 ? 0 : PI) : (out > 0 ? PI / 2 : -PI / 2), { s: sc }); log.push([n, X ? c : f, y + h, X ? f : c]); return; }
+    log.push(['!' + n, X ? a : face, y, X ? face : a]); };
+  if (w.props.has('railpanel')) {
+    big('powerpanel', 'x', 131.1, 134.6, 1, 0.048); big('floorac', 'z', 141.9, 132.4, -1, 0.048); big('battrack', 'x', -13.6, 114.2, -1, 0.048, 0, 0.72);                                                       // サーバー室
+    big('railpanel', 'z', -146.1, 126.5, -1, 3.142, 1.90, 0.64); big('wallphone', 'z', -150.9, 125.2, 1, 3.142, 1.15); put('logbooks', -149.5, 124.7, 0.1, { y: 3.9 }); big('timetable', 'x', 128.17, -97.9, 1, ST, 0.95);   // 信号所, 待合室
+    big('cigrack', 'x', 122.85, 104, -1, 0.042, 1.0); put('register', 103.8, 118.0, PI + 0.08, { y: 1.0 });                                                                                    // 売店
+    big('frame', 'x', -95.82, 99.2, 1, F2, 2.0); big('frame', 'x', -95.82, 100.1, 1, F2, 2.0, 0.8); low('lowtable', 102.2, -90.2, 0.1, { y: F2, s: 0.8 });                                      // 所長室
+    big('pumpset', 'x', 100.88, 34.0, -1, 0.042, 0, 1, true); big('powerpanel', 'z', 36.88, 97.4, -1, 0.042); big('powerpanel', 'z', 118.4, -16.4, -1, 0.042);                                              // ポンプ室, 変電所の小屋
+    put('cookset', -127.2, -114.6, 0.6); put('ammoempty', -113.6, -121.2, 0.4); put('ammoempty', -11.4, -149.6, 1.2); put('noticeboard', -8.4, -144.45, 0.04); put('noticeboard', 7.9, -142.9, -0.05);           // 駐屯地, 検問所
+    for (const [x, z, r] of [[-3.2, -167.4, 0.05], [2.9, -167.6, -0.06], [-1.2, -169.4, 0.1], [9.5, -144.2, 0.02], [-10.4, -145.7, -0.04]]) put('razorwire', x, z, r);
+    for (const [x, z, r] of [[-100.4, 135.1, 0.2], [-95.4, 134.8, PI / 2], [-104.2, 131.6, 1.4]]) low('bedroll', x, z, r, { y: ST }); low('bedroll', 15.0, -41.0, 0.1); low('bedroll', -79.6, -26.0, 1.5);
+    w.props.add('hvsign', 110.0, 1.2, -11.93, 0); w.props.add('hvsign', 99.93, 1.2, -17.5, -PI / 2); w.props.add('hvsign', 109.0, 1.2, -32.07, PI);
   }
 
   // ---- bicycles, dropped where their riders got off
@@ -197,9 +221,9 @@ export function outskirtsStory(w, K) {
   for (const [x, z, r, c, l] of [[-102.6, 138.93, PI / 2, '#7f3a30', 1], [-100.7, 138.95, PI / 2 + 0.05, '#8b8d88', 1], [96.3, -79.38, PI / 2 + 0.03, '#4c6a52', 1]]) put('bicycle', x, z, r, { tint: c, rz: -0.13 * l, y: T.ground(x, z) });   // …or left against a wall
 
   // ---- roads: the edge breaks away
-  { const R = [[-5, -165, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, 165], [-165, 56, 165, 64], [-165, -48, -5, -40], [5, -64, 165, -56]], road = (x, z) => R.some((r) => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
-    for (const [x0, z0, x1, z1] of R) { const X = x1 - x0 > z1 - z0, a0 = X ? x0 : z0, a1 = X ? x1 : z1;
-      for (const s of [-1, 1]) { const e = X ? (s > 0 ? z1 : z0) : (s > 0 ? x1 : x0); for (let a = a0 + 2; a < a1 - 1.9; a += 4) { const x = X ? a : e, z = X ? e : a; if (road(X ? a : e + s * 0.6, X ? e + s * 0.6 : a)) continue; F('edge', x + (X ? 0 : s * 0.10), z + (X ? s * 0.10 : 0), 4.02, 1.05 + 0.5 * hh(x, z), X ? (s > 0 ? 0 : PI) : s * PI / 2, { y: 0.028, flip: hh(z, x) < 0.5 }); } } } }
+  { const R = (w.slabs || []).filter((r) => r[5] === 'asphalt' && r[4] < 0.12), road = (x, z) => (w.slabs || []).some((r) => r[4] > 0.024 && r[4] < 0.4 && x > r[0] && x < r[2] && z > r[1] && z < r[3]) || w.rooms.some((r) => x > r.x0 - 0.5 && x < r.x1 + 0.5 && z > r.z0 - 0.5 && z < r.z1 + 0.5);
+    for (const [x0, z0, x1, z1, top] of R) for (const X of [true, false]) { const a0 = X ? x0 : z0, a1 = X ? x1 : z1;
+      for (const s of [-1, 1]) { const e = X ? (s > 0 ? z1 : z0) : (s > 0 ? x1 : x0); for (let a = a0 + 2; a < a1 - 1.9; a += 4) { const x = X ? a : e, z = X ? e : a; if (road(X ? a : e + s * 0.6, X ? e + s * 0.6 : a)) continue; F('edge', x + (X ? 0 : s * 0.10), z + (X ? s * 0.10 : 0), 4.02, 1.05 + 0.5 * hh(x, z), X ? (s > 0 ? 0 : PI) : s * PI / 2, { y: top - 0.002, flip: hh(z, x) < 0.5 }); } } } }
   // ---- roads: covers, holes, leaves along the edges
   for (const [x, z] of [[-100, 61.5], [-50, 58.6], [30, 61.4], [80, 58.5], [121, 61.6], [1.6, -80], [-1.7, -118], [1.5, 92], [-1.5, 131], [-60, -45.2], [-120, -43], [70, -61.4], [-1.4, 44]]) F('manhole', x, z, 0.78, 0.78, hh(x, z) * 6, { tint: [0.46, 0.45, 0.43] });
   for (const [x, z, s] of [[4.1, -70, 1.6], [-4.0, -92, 1.9], [4.2, 78, 1.7], [-38, 62.9, 1.8], [57, 57.0, 2.0], [-84, -46.9, 1.7], [103, -57.3, 1.8], [-4.1, 112, 1.6], [140, 62.8, 2.0], [22, -62.7, 1.7]]) F('hole_' + 'abcd'[Math.floor(hh(x, z) * 4)], x, z, s, s, hh(z, x) * 6);

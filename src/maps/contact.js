@@ -9,7 +9,7 @@ import { propParts } from '../prop-models.js';
 import { placeLoot, seatOf } from './loot-fix.js';
 
 const CARS = /^(car|pickup|van|keitruck|miltruck|boxtruck|trailer|tanker|bus|apc|forklift)/, LEGS = /^(desk|longtable|bench|workbench|chair|stool|cot|foldchair|sawhorse|gondola|handtruck|ladder|sofa|toolcart|shelf|counter|trashcan|sticks|litter|files|rubbish|suitcase_b|futon|cables|toolspread|archive|ceildebris|papers|planks|pipestack|matroll|bicycle)/, PLANT = /^(fir|bush|weed|snag)/;
-const SKIP = /^(track|pole|mast|slamp|baylamp|tubelamp|walllamp|camera|aircon|pbox|roofunit|ventcap|towerroof|tent|container|load_|poster|flyer|board|wboard|mapboard|clock|calendar|exitsign|extsign|lightswitch|pipes|cabletray|keybox|dboard|hydrant|radiator|sandbags_heap|soil|grass|blind|curtain|hooks|wallshelf|hose|duct|crane|ceilfan|deskset|ceilhang|gunrack|tableset|door)/;
+const SKIP = /^(track|pole|mast|slamp|baylamp|tubelamp|walllamp|camera|aircon|pbox|roofunit|ventcap|towerroof|tent|container|load_|poster|flyer|board|wboard|mapboard|clock|calendar|exitsign|extsign|lightswitch|pipes|cabletray|keybox|dboard|hydrant|radiator|sandbags_heap|soil|grass|blind|curtain|hooks|wallshelf|hose|duct|crane|ceilfan|deskset|ceilhang|gunrack|tableset|door|frame|railpanel|wallphone|timetable|hvsign|cigrack|register|logbooks|pumpset|razorwire)/;
 const LOOT = { safe: [0.36, 0.34], crate: [0.52, 0.36], filing: [0.25, 0.32], toolbox: [0.28, 0.16], medcase: [0.22, 0.16], weaponbox: [0.62, 0.26], military: [0.46, 0.32], computer: [0.12, 0.25], jacket: [0.29, 0.2, 0.55, 0.09] };   // half size, then (flat things) darkness and margin
 
 export function addContact(w, parent) {
@@ -29,7 +29,7 @@ export function addContact(w, parent) {
     it.m.decompose(_p, _q, _s); _e.setFromQuaternion(_q, 'YXZ'); if (Math.abs(_e.x) > 0.3 || Math.abs(_e.z) > 0.3) continue;
     const b = it.q.lods[0].boundingBox, x = (b.min.x + b.max.x) / 2 * _s.x, z = (b.min.z + b.max.z) / 2 * _s.z, c = Math.cos(_e.y), s = Math.sin(_e.y), y = _p.y + (b.min.y + it.q.pivot.y * 0) * _s.y;
     let hx = (b.max.x - b.min.x) / 2 * _s.x, hz = (b.max.z - b.min.z) / 2 * _s.z, k = 0.62, m = 0.16 + 0.10 * Math.min(1.6, (b.max.y - b.min.y) * _s.y);
-    if (/^(ceildebris|cables|papers|litter|sticks|toolspread|rubbish|tableset)/.test(n)) continue;                                // bits lying about: their bounding box is no footprint
+    if (/^(ceildebris|cables|files|papers|litter|sticks|toolspread|rubbish|tableset)/.test(n)) continue;                                // bits lying about: their bounding box is no footprint
     if (/^(cone_b|files|archive|planks|pipestack|jerrycan|duffel|chunk|rock)/.test(n)) { k = 0.42; m = 0.09; }
     else if (CARS.test(n)) { k = 0.86; m = 0.42; hx *= 0.94; hz *= 0.96; } else if (LEGS.test(n)) { k = 0.44; m = 0.18; } else if (PLANT.test(n)) { const t = /^bush|^weed/.test(n) ? 0.55 : 0.28; hx = Math.min(hx * t, 0.8); hz = Math.min(hz * t, 0.8); k = /^bush/.test(n) ? 0.42 : 0.5; m = /^fir/.test(n) ? 1.1 : 0.6; } else if (/^(rock|wagon|loco)/.test(n)) { hx *= 0.86; hz *= 0.86; k = 0.7; m = 0.4; }
     if (hx > 9 || hz > 9 || Math.max(hx, hz) < 0.06) continue;

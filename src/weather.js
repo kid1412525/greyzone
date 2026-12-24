@@ -9,7 +9,7 @@
 //   main.js   onNoise(): radius *= game.weather.noiseFactor(radius, src)
 import { suitArms } from './suit-arm.js';
 import * as THREE from 'three';
-import { EYE } from './light-volume.js';
+import { EYE, LV } from './light-volume.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { propParts, propMaterial } from './prop-models.js';
 import { ITEMS, LOOT_TABLES } from './items.js';
@@ -235,7 +235,7 @@ export class Weather {
     const g = this.game, world = g.world, scene = g.scene;
     this.opts = { time: o.time, weather: o.weather };
     g.night = o.time === 'night';
-    const t = T[o.time], w = W[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
+    const t = { ...T[o.time], ...world.skyOver?.[o.time] }, w = W[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
     // colors
     let top = col(t.top), hor = col(t.horizon), fog = col(t.fog), bg = col(t.bg), dens = t.density * w.dens;
     if (o.weather === 'clear') { top = col(t.clearTop); hor = col(t.clearHorizon); fog = col(t.clearFog); bg = fog.clone(); }
@@ -540,11 +540,12 @@ export class Weather {
     const f = (h, s, day) => (h * hemi.intensity + s * k) / day;
     const r = f(hemi.color.r, sun.color.r, 1.27), g = f(hemi.color.g, sun.color.g, 1.2), b = f(hemi.color.b, sun.color.b, 1.12), m = (r + g + b) / 3;
     const o = (v) => Math.min(1.15, Math.max(0.02, (0.5 * v + 0.5 * m) ** 1.35));   // half the tint, a little darker than linear: night smoke stays a dim shape
-    fx.setLight(_air.setRGB(o(r), o(g), o(b)));
+    const lv = this.game.lightVol, cp = this.game.camera.position, mn = LV.uLVMin.value, sk = lv?.on ? 1 + (mn + (1 - mn) * lv.skyAt(cp.x, cp.y - 0.3, cp.z) ** 0.52 - 1) * lv.on : 1, lk = lv?.on ? 1 / EYE.K : 1;
+    fx.setLight(_air.setRGB(o(r), o(g), o(b)).multiplyScalar(sk));
     // battle effects (src/fx): what a white surface would send back from the sky and from the sun
-    const sc = this.game.scene, env = sc.environment ? 0.55 * (sc.environmentIntensity ?? 1) : 0, L = fx.lampAt?.(sc, this.game.camera.position), hi = hemi.intensity / Math.PI, gc = hemi.groundColor || hemi.color, si = (sun.intensity / Math.PI) * (1 - this.indoorK * 0.94), am = (a, c) => (a * 0.65 + c * 0.35) * hi + env;
+    const sc = this.game.scene, env = sc.environment ? 0.55 * sk * (sc.environmentIntensity ?? 1) : 0, L = fx.lampAt?.(sc, this.game.camera.position), hi = hemi.intensity * sk / Math.PI, gc = hemi.groundColor || hemi.color, si = (sun.intensity / Math.PI) * (1 - this.indoorK * 0.94), am = (a, c) => (a * 0.65 + c * 0.35) * hi + env;
     const wx = this.opts?.weather, T0 = performance.now() * 0.001, gale = this.game.mapEvents?.blizzard?.k || 0, wd = (WIND[wx] ?? 0.8) * (1 + 0.3 * Math.sin(T0 * 0.37) + 0.18 * Math.sin(T0 * 1.31 + 1)) * (1 - this.indoorK * 0.94) * (this.game.world?.airless ? 0 : 1) + gale * 6; fx.rain = !!this.cur?.rain; fx.setWind(wd * 0.94, wd * 0.34); fx.world = this.game.world; fx.airless = fx.world?.airless || null;   // smoke drifts with the weather
-    fx.setAir?.(_amb.setRGB(am(hemi.color.r, gc.r) + (L?.r || 0), am(hemi.color.g, gc.g) + (L?.g || 0), am(hemi.color.b, gc.b) + (L?.b || 0)), _sunC.copy(sun.color).multiplyScalar(si), _sunD.copy(sun.position).sub(sun.target?.position || _zero).normalize());
+    fx.setAir?.(_amb.setRGB(am(hemi.color.r, gc.r) + (L?.r || 0) * lk, am(hemi.color.g, gc.g) + (L?.g || 0) * lk, am(hemi.color.b, gc.b) + (L?.b || 0) * lk), _sunC.copy(sun.color).multiplyScalar(si), _sunD.copy(sun.position).sub(sun.target?.position || _zero).normalize());
   }
 
   // -------------------------------------------------------------- lightning
