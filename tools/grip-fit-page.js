@@ -364,9 +364,9 @@ export { POSES, FINGERS };
 
 // ------------------------------------------------------------------ every gun, grip mod and blade
 // trigger blades the scan cannot see (thin, or hidden in the guard's inlet): y, z of the front face, from tools/blender/guns*.py
-const TRIG = { rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], battle_mk17: [-0.002, -0.0518], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
+const TRIG = { rifle_hk416: [0.001, -0.046], dmr: [0.001, -0.046], dmr_mk20: [-0.002, -0.0518], battle_fal: [-0.002, -0.0595], lmg: [-0.010, 0.0275], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
 const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb']);      // no pistol grip: held by the wrist of the stock
-const AT = { sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
+const AT = { smg_vector: [0, 0.020, -0.002], smg_mpx: [0, 0.008, 0], sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
@@ -387,6 +387,7 @@ export function fitAll(lab, only = null, parts = null) {
     if (st) { rule = { ...POSES.r_stock, axis: st.axis, r: st.r }; rc = st.at; }
     const strain = (side, off = null) => (h) => { vm.hold[side] = { p: off ? h.p.clone().sub(off) : h.p, q: h.q, f: FINGERS.hammer }; const A = vm[side === 'r' ? 'armR' : 'armL']; A.swivel = null; step({}, 1); return A.strain; };
     const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS[st ? 'wrap' : 'hammer'], trigger: trig, at: rc });
+    console.log('LOG trig ' + v + ' ' + (trig ? trig.toArray().map((x) => x.toFixed(4)) : 'none') + ' grip ' + rc.toArray().map((x) => x.toFixed(4)));
     const RH = !parts || parts.includes('r') || pistol, br = !RH ? null : f.run(rule, st ? { roll: [-0.35, 0, 0.35], deep: [-0.012, 0, 0.012], tilt: [-0.18, 0, 0.18], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
     if (RH) { OUT['r:' + v] = pack(br); if (!pistol) OUT['r:' + v].i = offTrigger(f, br); log('r:' + v, br); }
     // ---- left hand (pistols: round the right one)
