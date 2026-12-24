@@ -19,6 +19,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ITEMS } from './items.js';
 import { RARITY, rarityOf } from './rarity.js';
 import { shelfList, shelfState, SHELF_GROUPS, SHELF_MAX, SHELF_STEPS } from './collection.js';
+const haveText = (st) => `倉庫に ${st.have - st.haveCarry}個、持ち物に ${st.haveCarry}個（うち持ち帰り品 ${st.haveFir}個）`;
 import { buildWeaponModel } from './weapons.js';
 import { weaponModelsGen } from './weapon-models.js';
 import { itemIcon } from './ui/icons.js';
@@ -1094,8 +1095,8 @@ export class CollectionHall {
   /** Copies the deposit button would use now (0 = can't), plus the reason when it can't. */
   depositPlan(st) {
     if (st.max) return { n: 0, why: '最大レベルに到達している' };
-    if (st.firNeeded && st.haveFir < 1) return { n: 0, why: st.have > 0 ? '1個目は出撃で持ち帰った物が必要（倉庫の物は購入品）' : '1個目は出撃で持ち帰った物が必要' };
-    if (st.have < 1) return { n: 0, why: '倉庫にこのアイテムがない' };
+    if (st.firNeeded && st.haveFir < 1) return { n: 0, why: st.have > 0 ? '1個目は出撃で持ち帰った物が必要（いまある物は購入品）' : '1個目は出撃で持ち帰った物が必要' };
+    if (st.have < 1) return { n: 0, why: '倉庫にも持ち物にもこのアイテムがない' };
     return { n: Math.min(st.toNext, st.have), why: '' };
   }
 
@@ -1112,7 +1113,7 @@ export class CollectionHall {
       return `<b class="nm">${esc(d?.name || u.id)}</b>${own ? `<span class="ok">所持${sel ? '・装備中' : ''}</span>` : '<span class="warn">未所持</span>'}${d?.bossOnly ? '<br><span class="have">ボス討伐の戦利品</span>' : ''}`;
     }
     const st = shelfState(P, u.id);
-    return `<b class="nm">${esc(st.d?.name || u.id)}</b>${starsHTML(st.lv)}<span class="lv">${st.lv ? `Lv${st.lv}/${SHELF_MAX}` : '未展示'}</span><br>${this.reqHTML(st)}<br><span class="have">倉庫に ${st.have}個（うち持ち帰り品 ${st.haveFir}個）</span><span class="hint">クリックで飾る / CLICK TO DISPLAY</span>`;
+    return `<b class="nm">${esc(st.d?.name || u.id)}</b>${starsHTML(st.lv)}<span class="lv">${st.lv ? `Lv${st.lv}/${SHELF_MAX}` : '未展示'}</span><br>${this.reqHTML(st)}<br><span class="have">${haveText(st)}</span><span class="hint">クリックで飾る / CLICK TO DISPLAY</span>`;
   }
 
   panelHTML(id) {
@@ -1130,10 +1131,10 @@ export class CollectionHall {
       <div class="h3d-cp-head"><i class="h3d-cp-ico">${icon}</i><div><b>${esc(d.name || id)}</b><em>${esc(grp)} · ${esc(RARITY[rarityOf(id)]?.name || '')}</em>${starsHTML(st.lv)} <span class="lv">${LV_JP[st.lv]}</span></div></div>
       <div class="h3d-cp-pips">${pips.join('')}</div>
       <div class="h3d-cp-row">${this.reqHTML(st)}</div>
-      <div class="h3d-cp-row have">倉庫に ${st.have}個（うち持ち帰り品 ${st.haveFir}個）</div>
+      <div class="h3d-cp-row have">${haveText(st)}</div>
       ${dates ? `<div class="h3d-cp-row date">${dates}</div>` : ''}
       <button class="gz-btn gz-btn-primary h3d-cp-go" type="button" data-h3d-coll="deposit" ${plan.n ? '' : 'disabled'}>${plan.n ? `飾る（${plan.n}個使う）` : st.max ? '最大レベル' : '飾る'}</button>
-      ${st.max ? '<div class="h3d-cp-note">豪華展示に到達 — これ以上は飾れない</div>' : plan.why ? `<div class="h3d-cp-why">${esc(plan.why)}</div>` : partial || '<div class="h3d-cp-note">飾った物は倉庫に戻らない</div>'}
+      ${st.max ? '<div class="h3d-cp-note">豪華展示に到達 — これ以上は飾れない</div>' : plan.why ? `<div class="h3d-cp-why">${esc(plan.why)}</div>` : partial || '<div class="h3d-cp-note">飾った物は手元に戻らない</div>'}
     </div>`;
   }
 
