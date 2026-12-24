@@ -28,12 +28,12 @@ export function sciStructure(w, K) {
   // farm hall
   Z('hydro', '水耕農場');
   K.room({ id: 'hydro', x0: 24.3, z0: -17, x1: 41, z1: -2.3, h: 4.2, noWall: 's', ops: { s: [door(33, 3, 2.45)], w: [win(-10, 3.0, 1.0, 1.7)] },
-    style: { sec: { type: 'truss', every: 2.8, depth: 0.44, steel: '#c9d0cd', deckCol: '#aab2b0', bands: [[1.05, 'comp', '#9bbba7'], [1.12, 'paint', '#3f7a4c'], [99, 'comp', '#f0f3ee']] }, floor: 'floor', floorTint: [0.92, 0.97, 0.94] } });
+    style: { sec: { type: 'truss', every: 2.8, depth: 0.44, steel: '#c9d0cd', deckCol: [1.72, 1.80, 1.76], bands: [[1.05, 'comp', '#9bbba7'], [1.12, 'paint', '#3f7a4c'], [99, 'comp', '#f0f3ee']] }, floor: 'floor', floorTint: [0.92, 0.97, 0.94] } });
   w.wall('x', -2.15, 24, 41.3, 3.6, 0.95, 0.3, 'metal', [], HID);   // the farm hall is taller than the corridor it shares this wall with
   // analysis lab
   Z('lab', '試料分析室');
   K.room({ id: 'lab', x0: 41.3, z0: -17, x1: 58, z1: -2.3, h: 3.4, noWall: 's', ops: { s: [door(47, 2)], n: [door(45, 2)], e: [door(-13.5, 1.3, 2.2)] },
-    style: { sec: { type: 'truss', every: 2.8, depth: 0.34, steel: '#d5dbde', deckCol: '#b7bfc4', bands: [[1.0, 'comp', '#8fb0b8'], [1.06, 'paint', '#2f7d8c'], [99, 'comp', '#f1f4f4']] }, floor: 'vinyl', floorTint: [0.62, 0.68, 0.70] } });
+    style: { sec: { type: 'truss', every: 2.8, depth: 0.34, steel: '#d5dbde', deckCol: [1.80, 1.88, 1.92], bands: [[1.0, 'comp', '#8fb0b8'], [1.06, 'paint', '#2f7d8c'], [99, 'comp', '#f1f4f4']] }, floor: 'vinyl', floorTint: [0.62, 0.68, 0.70] } });
   K.room({ id: 'vault', x0: 58.3, z0: -17, x1: 64, z1: -10, h: 2.9, noWall: 'w', ops: { w: [door(-13.5, 1.3, 2.2)] },
     style: { sec: { type: 'flat', border: 0.7, drop: 0.22, ceilCol: '#aab2b7', fieldMat: 'perf', fieldCol: '#c9d0d4', hid: { col: '#d8ecff', I: 1.6, k: 1.9 }, bands: [[99, 'comp', '#aeb8be']] }, floor: 'rub', floorTint: [1.1, 1.16, 1.22] } });
   // clean room: filter ceiling, yellow light

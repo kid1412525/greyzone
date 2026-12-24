@@ -36,7 +36,7 @@ export function habStructure(w, K) {
   K.room({ x0: -47, z0: 13.3, x1: -38, z1: 18, h: 2.9, noWall: 'n', ops: { n: [door(-42.5, 1.3, 2.2)] }, style: { band: [1.36, 0.10, '#3f8f93'], mods: [5, 1, 5, 3], floor: 'vinyl', floorTint: [0.50, 0.61, 0.62], tint: [0.98, 1.0, 1.01], ribs: false } }); K.strips(-47, 13.3, -38, 18, 2.9, { along: 'x', lines: [0.5], I: 2.4, col: '#eef6ff', em: false });
   Z('shop', '整備室');
   K.room({ id: 'shop', x0: -62, z0: 2.3, x1: -51, z1: 13, h: 4.0, noWall: 'n', ops: { n: [door(-56.5, 2)] },
-    style: { sec: { type: 'truss', every: 2.75, depth: 0.46, steel: '#59626b', deckCol: '#868d93', bands: [[1.18, 'comp', '#858d92'], [1.26, 'paint', '#d0a02a'], [99, 'comp', '#cfd1cf']] }, floor: 'rub', floorTint: [0.86, 0.84, 0.80] } }); above(-62.3, -50.7, 3.4, 4.35, 2.15);
+    style: { sec: { type: 'truss', every: 2.75, depth: 0.46, steel: '#59626b', deckCol: [1.45, 1.52, 1.58], bands: [[1.18, 'comp', '#858d92'], [1.26, 'paint', '#d0a02a'], [99, 'comp', '#cfd1cf']] }, floor: 'rub', floorTint: [0.86, 0.84, 0.80] } }); above(-62.3, -50.7, 3.4, 4.35, 2.15);
 }
 
 export function habFurnish(w, K, L) { spine(w, K); crewA(w, K, L); crewB(w, K, L); gym(w, K, L); galley(w, K, L); medical(w, K, L); workshop(w, K, L); }
