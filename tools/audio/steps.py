@@ -14,11 +14,11 @@ FLOOR = {
     'metal': ((-23, -13, -9.5, -8, -6.5, -6, -7, -10.5, -16), (140, 80, .08), (-12, -17), .50),
     'wood': ((-20, -9.5, -5.5, -5.5, -7.2, -8, -9.8, -14.5, -21), (125, 74, .10), (-8, -12), .32),
     'dirt': ((-19, -9, -7, -7.2, -8.4, -9.2, -9.8, -12.5, -17), (120, 62, .08), (-8, -13), .30),
-    'grass': ((-28, -15, -10, -8.6, -8.6, -8, -7.5, -9.5, -14), (115, 62, .07), (-14, -19), .33),
-    'gravel': ((-26, -14, -12, -10, -8.2, -7.2, -6.5, -6.6, -9), (120, 66, .06), (-14, -19), .35),
-    'snow': ((-21, -10, -8, -7.8, -8.2, -7.6, -7.8, -10.5, -15), (115, 62, .08), (-10, -15), .35),
-    'mud': ((-19, -9, -7, -7, -7.6, -8.4, -10, -13, -18), (110, 60, .10), (-9, -14), .36),
-    'water': ((-24, -13, -10, -9, -8, -7.5, -7.5, -8.5, -11.5), (115, 65, .08), (-12, -17), .46),
+    'grass': ((-32, -19, -14, -11.5, -9.5, -8, -6.2, -7.2, -11.5), (115, 62, .07), (-14, -19), .33),
+    'gravel': ((-30, -19, -16, -13, -10, -8, -6.3, -5, -6.8), (120, 66, .06), (-14, -19), .35),
+    'snow': ((-22, -11, -9, -9.2, -8.8, -6.6, -6.4, -10, -15.5), (115, 62, .08), (-10, -15), .35),
+    'mud': ((-19, -9, -6.5, -6, -6.8, -8.6, -11.5, -15.5, -21), (110, 60, .10), (-9, -14), .36),
+    'water': ((-28, -17, -13, -10.5, -8.3, -7, -6.6, -7.4, -10.5), (115, 65, .08), (-16, -21), .46),
     'wet': ((-22, -10.5, -9, -9, -8.4, -7.6, -7.2, -9, -13), (145, 72, .06), (-11, -16), .40),       # concrete under a finger of water
 }
 # soft ground, the three movements: (dB, high-pass, low-pass Hz, rise ms, fall ms)
@@ -29,7 +29,8 @@ PHASE = {
     'dirt': ((0, 70, 8000, 2, 24), (-5, 300, 7000, 9, 28), (-7.5, 900, 9000, 10, 26)),
     'mud': ((0, 70, 6500, 4, 28), (-3.5, 200, 5000, 14, 34), (-8, 500, 5500, 12, 22)),
 }
-CRUMB = {'gravel': (5, -19, 2200, 9000), 'grass': (3, -25, 2500, 9000), 'snow': (3, -25, 1200, 5000), 'dirt': (4, -23, 1500, 7000), 'mud': (2, -24, 500, 2600), 'water': (6, -18, 1800, 8000)}      # last grains: how many, dB, from - to Hz
+FILL = {'gravel': (-13, 1800), 'snow': (-15, 900), 'grass': (-16, 1500), 'dirt': (-20, 900)}      # dB, from Hz
+CRUMB = {'gravel': (7, -14, 2200, 9000), 'grass': (3, -25, 2500, 9000), 'snow': (3, -25, 1200, 5000), 'dirt': (4, -23, 1500, 7000), 'mud': (2, -24, 500, 2600), 'water': (6, -18, 1800, 8000)}      # last grains: how many, dB, from - to Hz
 
 
 RUN = {
@@ -158,7 +159,7 @@ def step(floor, gait, i):
         y = lp(y, 7500, 1)
     t0 = 12 if floor in SOFT and floor not in PHASE else 4
     o, o2 = T[(i + 3) % len(T)], T[(i + 5) % len(T)]      # other steps of the same boots
-    roll, off = (r.uniform(54, 74), r.uniform(138, 168)) if run else (r.uniform(80, 104), r.uniform(172, 212))      # ms: the weight comes over the sole; the ball of the foot leaves
+    roll, off = (r.uniform(46, 88), r.uniform(122, 188)) if run else (r.uniform(68, 120), r.uniform(155, 232))      # ms: the weight comes over the sole; the ball of the foot leaves
     if floor in PHASE:
         p = PHASE[floor]
         L = [(part(y, *p[0][1:]), 0, 0), (part(rate(snap(o, -9, .012), r.uniform(.92, 1.1)), *p[1][1:]), roll, p[1][0] + r.uniform(-1.5, 1.5)), (part(rate(snap(o2, -9, .012), r.uniform(1.0, 1.2)), *p[2][1:]), off, p[2][0] + r.uniform(-1.5, 1.5) - (0 if run else 1))]
@@ -178,6 +179,11 @@ def step(floor, gait, i):
             tone = np.sin(2 * np.pi * np.cumsum(f * (1 + .02 * r.standard_normal(n))) / SR) + .7 * np.sin(2 * np.pi * np.cumsum(f * 1.63) / SR + 1) + 1.1 * bp(noise(.13, 500 + i), 1100, 3000, 1)[:n]
             gr = signal.lfilter([1], [1, -np.exp(-1 / (.0016 * SR))], jerk)
             L.append((fade(tone * gr * np.sin(np.pi * t / .13) ** .7, .006, .03), roll - 34, -5 if run else -6))
+        if floor in FILL:             # the grains between the movements do not wait for the next one
+            g = hp(rate(snap(T[(i + 4) % len(T)], -9, .012), r.uniform(.9, 1.15)), FILL[floor][1], 1)[:int(.24 * SR)]
+            e = env_ms(g, 25)
+            t = np.arange(len(g)) / SR
+            L.append((n1(g / np.maximum(e, e.max() * .05)) * np.minimum(1, t / .02) * np.exp(-t / .14) * (1 + .5 * lp(noise(len(g) / SR + .01, 640 + i, 0), 60, 1)[:len(g)]), 8, FILL[floor][0]))
         c = CRUMB[floor]
         L.append((crumbs(o, floor, r, (off + 45) / 1000, (off + 45) / 1000 + (.10 if floor != 'gravel' else .13)), 0, c[1] + r.uniform(-2, 2)))
         y = lay(*L)
@@ -197,7 +203,7 @@ def step(floor, gait, i):
         y = lay((lp(y, 6000, 1), 0, -1), (fade(w1[:int(.12 * SR)], .001, .08), 1, -4 if run else -6), (q, roll * 1.08, -8), (fade(w2[int(.03 * SR):int(.13 * SR)], .012, .07), roll, -9), (fade(kiss, .012, .003), off - 26, -13), (bubbles(.16, 900 + i + 10 * run, 5, 1500, 4200), 60, -20), (crumbs(W[(i * 2 + 1) % len(W)], 'water', r, .16, .34), 0, -18))
     else:                     # hard floors: heel, then the sole comes down flat - softer, duller, never at the same distance
         q = fade(lp(snap(o, -8, .003), 4800 if floor == 'tile' else 3600, 1)[:int(.09 * SR)], .001, .06)
-        y = lay((y, 0, 0), (q, roll * 1.08, (-6.5 if run else -8) + r.uniform(-1.5, 1.5)))
+        y = lay((y, 0, 0), (q, roll * 1.08, (-10 if run else -11.5) + r.uniform(-2, 1.5)))
     push = thump(.2, f0 * r.uniform(.94, 1.06), f1 * r.uniform(.95, 1.05), .012, t6, 1.3, .002)
     x = lay((y, 0, 0), (push, t0 - 2 + 2 * r.random(), g[0 if run else 1] + r.uniform(-1, 1)))
     b = np.array(bal, float) + r.normal(0, .4, 9)
@@ -225,8 +231,10 @@ def step(floor, gait, i):
         x = x * amp(-np.clip((n - end) / .10, 0, 3) * 16)            # 0.25 s and the foot is gone
     else:
         x = close_top(x, {'water': .20, 'wet': .14}.get(floor, .10), 1.25 if floor in ('water', 'wet') else 1.0)
+    if floor in ('concrete', 'tile', 'wood'):               # a hard floor: struck and gone. What stays is the room
+        x = x * amp(-np.clip((n - .05) / .08, 0, 3.5) * (8 if floor != 'wood' else 5.5))
     x = eq(x, ('peak', 2050, 3 if floor in ('concrete', 'tile', 'metal', 'wood', 'dirt') else 1.5, 1.1))      # what the head filter takes away from somebody close by
-    x = lows(x, {'grass': 1.7, 'gravel': 1.7, 'water': 1.8}.get(floor, 2.1))
+    x = lows(x, {'grass': 1.2, 'gravel': 1.1, 'water': 1.2}.get(floor, 2.1))
     x = sat(n1(x) * (1.4 if run else 1.2), 1.2)
     return finish(x, (dur if run else dur * (1.06 if floor in PHASE else .95)), .0015, dur * .35, hpf=60 if floor == 'grass' else 45)
 

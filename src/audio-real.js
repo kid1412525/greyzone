@@ -34,18 +34,21 @@ const CARRY = [[9, 2.3], [12, 0], [20, -4.2], [60, -10.2], [120, -16.2], [240, -
 const SHOT_LP = [[4, 20000], [10, 13000], [20, 7000], [40, 3500], [60, 2250], [120, 1750], [240, 1200]];      // the air takes the treble (Hz)
 const VOICE = [[4, 4.2], [8, 0], [20, -5.8], [45, -14.2], [90, -21]];                                       // … and a voice
 const OWN_STEP = [0.13, 0.045];           // fade of one's own steps: start, time constant
-// Through a wall, from the floor above, from the floor below: gain (dB), low-pass (12 dB/oct), more reverb, further filters. A ceiling passes the thud of a heel on
-// and takes the scrape away; from below even less of the highs is left.
-const FLOORS = [['peaking', 165, 3, 0.8], ['highshelf', 1000, -4, 0.7]];
+// Through a wall, from the floor above, from the floor below: gain (dB), low-pass (12 dB/oct), more reverb, further filters, how long the front is rounded off (s). Three kinds of sound,
+// not three levels: a wall lets the lows through and holds the rest back the more the higher it is; a ceiling is struck itself: the thud of the heel, 80-160 Hz, close and dry; what comes
+// from below has no thud: it climbs the stairs as a hollow murmur at 300-500 Hz, more room than source, without an edge.
+const THROUGH = [['lowshelf', 180, 2, 0.7]];
+const ABOVE = [['peaking', 118, 6, 0.9], ['peaking', 420, -4, 0.8]];
+const BELOW = [['lowshelf', 170, -8, 0.7], ['peaking', 400, 5, 0.9]];
 const WALL = {
-  step: [null, { g: -6, lp: 1200, rev: 2.0 }, { g: -8, lp: 1200, rev: 2.4, eq: FLOORS }, { g: -7, lp: 1000, rev: 2.4, eq: FLOORS }],
+  step: [null, { g: -5.5, lp: 950, rev: 1.8, eq: THROUGH }, { g: -6.5, lp: 750, rev: 1.5, eq: ABOVE }, { g: -6, lp: 1000, rev: 3.0, eq: BELOW, ramp: 0.014 }],
   // (gi, ri: with the listener indoors, where half of what a shot is made of is the room itself)
-  gun: [null, { g: -3.7, lp: 1500, rev: 1.8, gi: -7, ri: 1.05 }, { g: -4.2, lp: 1500, rev: 2.0, gi: -7.2, ri: 1.1, eq: FLOORS }, { g: -4.5, lp: 1250, rev: 2.2, gi: -7.5, ri: 1.15, eq: FLOORS }],
+  gun: [null, { g: -3.7, lp: 1300, rev: 1.6, gi: -7, ri: 0.95, eq: THROUGH }, { g: -5, lp: 900, rev: 1.7, gi: -5.8, ri: 0.95, eq: ABOVE }, { g: -4, lp: 1250, rev: 2.8, gi: -8, ri: 1.4, eq: BELOW, ramp: 0.012 }],
   other: [null, { g: -1.5, lp: 2700, rev: 1.3 }, { g: -2.6, lp: 1500, rev: 1.5 }, { g: -3, lp: 1350, rev: 1.6 }],
 };
 const HEAVY = new Set(['sniper', 'shotgun', 'autoshot', 'dmr', 'battle', 'magnum']);
 const HOT = { explosion: 0.4, hit_player: 0.25, flashbang: 0.3, boss_sting: 0.8 };      // what heats up the combat music besides shots
-const stepLevel = (d) => amp(d < 10 ? 2.4 - 17 * Math.log10(Math.max(d, 1.6) / 2) : -9.5 - 22 * Math.log10(d / 10));      // somebody else's step: 10 m → 2 m = +12 dB
+const stepLevel = (d) => amp(d < 10 ? 2.4 - 18 * Math.log10(Math.max(d, 1.6) / 2) : -10.2 - 27.5 * Math.log10(d / 10));      // somebody else's step: 10 m → 2 m = +12 dB
 const SCRAPE = [[1.6, 13], [2, 12], [2.5, 11], [3, 10.3], [3.5, 9.7], [4, 9.2], [4.5, 8.7], [5, 8.2], [6, 7.5], [10, 6], [18, 1]];     // highs of somebody else's step above 3.6 kHz (dB): brighter with every half metre
 const OWN_EQ = [['peaking', 3900, -6, 0.8]];                                                            // one's own soles: the scrape is what covers somebody else's
 const SPEECH_LP = [[8, 15000], [20, 7000], [45, 3000], [90, 1800]];
@@ -177,7 +180,7 @@ export class Recorded {
     const C = e.cat[S.cat], ui = S.ui && !pos;
     const bus = ui ? e.ui : C ? C.out : S.soft ? e.soft : e.world;
     const now = e.ctx.currentTime, delay = far ? Math.min(d / 343, MAX_DELAY) : S.step ? rand(0, pos ? 0.024 : 0.012) : 0, t = now + 0.004 + delay;      // (nobody walks like a clock: ±3 % of a stride)
-    v.out.gain.value = amp((S.lv || 0) + (S.trim ? S.trim(o, this._ctxObj) : 0) + (S.menu && this.game ? -6 : 0)) * volume * smp.gain * (S.step ? amp(rand(-0.7, 0.7)) * (pos ? 1 : 0.30 * amp(S.own || 0)) : vary(va * 0.8));      // (menus are quieter in the field than at home)
+    v.out.gain.value = amp((S.lv || 0) + (S.trim ? S.trim(o, this._ctxObj) : 0) + (S.menu && this.game ? -6 : 0)) * volume * smp.gain * (S.step ? amp(rand(-0.7, 0.7)) * (pos ? 1 : 0.40 * amp(S.own || 0)) : vary(va * 0.8));      // (menus are quieter in the field than at home)
     const bl = pos ? this.scene.blocked(l, pos, S.step ? 1.0 : 0.3, S.step ? 1.6 : 0.8) : 0, W = bl >= 1 ? WALL[S.step ? 'step' : 'other'][bl | 0] : null;
     let lp = pos ? clamp(20000 / (1 + d / (far ? 10 : 26)), 900, 20000) : 20000;       // (a blast: nothing above 9 kHz from 12 m on; the head filter of the panner would leave an island at 12 kHz)
     if (S.speech && pos) lp = along(SPEECH_LP, d);
@@ -192,11 +195,11 @@ export class Recorded {
     const cut = S.step && !pos ? OWN_STEP : S.cut;             // one's own steps and cases: short, no tail that covers somebody else's
     if (cut) v.out.gain.setTargetAtTime(0, t + cut[0], cut[1]);
     const r = pitch * vary(va * 0.6);
-    this._slice(v, smp, t, r);
+    this._slice(v, smp, t, r, W?.ramp ? 1 / (smp.gain || 1) : null, null, W?.ramp || 0);
     const k = 1 / (smp.gain || 1);                             // the voice carries the level of the main take; layers bring their own
     if (S.with) for (const w of S.with) if (Math.random() < (w.chance ?? 1) && B.has(w.set)) this._slice(v, B.pick(w.set), t + (w.delay || 0), vary(0.08), amp(w.lv) * k);
     // webbing and rifle move with every stride: heard close by, also when walking
-    if (S.step && volume >= (pos ? 0.4 : 0.7) && d < 26 && B.has('gear')) this._slice(v, B.pick('gear'), t + rand(0, 0.12), vary(0.1), amp(pos ? -5 - 9 * clamp((d - 2) / 14, 0, 1) - (volume < 0.7 ? 2 : 0) : -12) * k);
+    if (S.step && volume >= (pos ? 0.4 : 0.7) && d < 26 && B.has('gear')) this._slice(v, B.pick('gear'), t + rand(0, 0.12), vary(0.1), amp(pos ? -11 - 6 * clamp((d - 2) / 14, 0, 1) - (volume < 0.7 ? 2 : 0) : -14) * k);
     v.finish(0.15);
     if (S.duck) this.duck(S.duck * clamp(1.15 - d / 160, 0.15, 1), 0.35, 1.6, delay);
     return true;
@@ -266,7 +269,7 @@ export class Recorded {
       if (!v) return true;
       const t = now + 0.003, smp = B.pick(close);
       const auto = now - this.shotAt < 0.16, n = this.burst = auto ? this.burst + 1 : 0;
-      const k = lv * smp.gain * vary(0.05) * amp(n ? M.auto || 0 : 0);
+      const k = lv * smp.gain * vary(0.07) * amp(n ? M.auto || 0 : 0);
       this.shotAt = now;
       v.out.gain.value = k;
       if (auto) v.out.gain.setTargetAtTime(k * 0.32, t + 0.042, 0.015);      // automatic fire: every round stands on its own
@@ -289,10 +292,11 @@ export class Recorded {
     v.out.gain.value = lv * vary(0.06);
     // three cues that all go one way with distance, for every gun and with every silencer: softer (6 dB from 20 to 60 m, 6 dB more to 120 m), duller, and a rounder head
     // (half a millisecond at 20 m, 2.5 ms at 60 m, 5-6 ms from 120 m on; the ramp is what the takes themselves do not bring). M.far: what the takes of a gun do differently at 20 / 60 / 120 m.
-    const T = sup ? M.farS || SUP_FAR : M.far, own = T ? along([[20, T[0]], [60, T[1]], [120, T[2]]], d) : 0, att = amp(along(CARRY, d) + own), ramp = d < 14 ? 0 : Math.min(0.012, 0.00125 * (d / 20) ** 1.15);
+    const T = sup ? M.farS || SUP_FAR : M.far, own = T ? along([[20, T[0]], [60, T[1]], [120, T[2]]], d) : 0, att = amp(along(CARRY, d) + own), ramp = Math.max(W?.ramp || 0, d < 14 ? 0 : Math.min(0.012, 0.00125 * (d / 20) ** 1.15));
     let lp = along(SHOT_LP, d);
     if (W) lp = Math.min(lp, W.lp);
-    const pres = clamp((d - 10) / 10, 0, 1), eq = [['peaking', 1250, 4.5 * pres * lerp(1, 0.4, clamp((d - 60) / 60, 0, 1)), 0.8], ['peaking', 145, -3 * pres * clamp((110 - d) / 50, 0, 1), 1]];      // what a gun 20-60 m away is recognised by lies at 0.8-2 kHz
+    const pres = clamp((d - 10) / 10, 0, 1), eq = [['peaking', 1250, 4.5 * pres * lerp(1, 0.4, clamp((d - 60) / 60, 0, 1)), 0.8], ['peaking', 145, -3 * pres * clamp((110 - d) / 50, 0, 1), 1]];
+    if (sup && d > 24) eq.push(['highshelf', 2300, -5.5 * clamp((d - 24) / 60, 0, 1), 0.7], ['peaking', 850, 1.5 * clamp((d - 24) / 60, 0, 1), 0.8]);      // (the takes of a loud gun lose their top on the way, those of a silenced one do not: with it the air takes the same from both)      // what a gun 20-60 m away is recognised by lies at 0.8-2 kHz
     const out = !this.scene.want, head = d < 30 || (d < 110 && e._voices.reduce((n, x) => n + (x.head ? 1 : 0), 0) < FAR3D);
     this._route(v, { pos, d, head, bus: G.out, rev: G.rev, reverb: (out ? 0.10 + Math.min(d, 200) * 0.0004 : 0.24) * (sup ? 0.35 : 1) * (W ? (out ? W.rev : W.ri) : 1), ref: 12, att, lp, q: W ? 0.707 : 0.5, eq: W?.eq ? eq.concat(W.eq) : eq, gain: W ? amp(out ? W.g : W.gi) : 1 });
     const r = vary(0.02);
@@ -342,10 +346,11 @@ export class Recorded {
     const v = e._newVoice('guntail', 5);
     if (!v) return;
     const smp = B.pick(set);
-    const k = amp(M.lv + M.tail + S.tail + (sup ? -21 : 0)) * (1 - e.vacuum) * volume * smp.gain * vary(0.06);
+    const inn = S.press || 0;                          // walls close by press on every round, not only on the last one
+    const k = amp(M.lv + M.tail + S.tail + (sup ? -17 - inn * 6 : 0)) * (1 - e.vacuum) * volume * smp.gain * vary(0.06);
     v.out.gain.value = k;
-    if (gap < 0.16) { v.out.gain.value = k * 0.15; v.out.gain.setTargetAtTime(k, t + 0.08, 0.04); }     // in a burst only the last round is answered
-    const cut = sup ? 30 : M.cut;                      // a lighter gun of the class dies away faster, along one line from the start; a silenced one is gone in a second
+    if (gap < 0.16) { v.out.gain.value = k * (0.15 + 0.3 * inn); v.out.gain.setTargetAtTime(k * (inn ? 1 : 1.3), t + 0.08, 0.04); }     // in a burst only the last round is answered: the moment the trigger is let go the place opens up
+    const cut = sup ? 21 : M.cut;                      // a lighter gun of the class dies away faster, along one line from the start; a silenced one is gone in a second
     if (cut) v.out.gain.setTargetAtTime(0, t + (gap < 0.16 ? 0.24 : 0.05), 8.686 / cut);
     let n = v.out;
     if (sup) { const f = v.filter('lowpass', 2600, 0.5); n.connect(f); n = f; }
@@ -444,6 +449,13 @@ export class Recorded {
       const f = L.filter('lowpass', 20000, 0.4), g = L.gainNode(0), p = L.gainNode(1);
       this._wander(L, A[k][0], f); f.connect(p); p.connect(g); g.connect(L.gain);
       L.mix[k] = { f, g, lv: amp(A[k][1]) };
+      if (k === 'out' && !L.suit) {                                    // wind is never even: weak, middling and strong stretches of 10 s to a minute, and now and then it drops for half a minute
+        const blow = () => {
+          const calm = Math.random() < 0.16, t = c.currentTime;
+          p.gain.setTargetAtTime(amp(calm ? rand(-9, -6.5) : rand(-4.5, 2.5)), t, calm ? rand(3, 5) : rand(1.5, 6)); L.after(calm ? rand(20, 38) : rand(8, 50), blow);
+        };
+        L.after(rand(4, 14), blow);
+      }
       if (k !== 'out' && A.fans) L.every(30, 60, () => {              // machines cut out now and then: a few seconds in which the building is almost quiet
         const t = c.currentTime, u = t + rand(5, 11);
         p.gain.setTargetAtTime(amp(-rand(3.6, 4.6)), t, 0.7); p.gain.setTargetAtTime(1, u, 1.3);
@@ -566,7 +578,8 @@ export class Recorded {
       this._wander(L, set, g); g.connect(to); turn();
     };
     let h = f;
-    if (kind === 'rain') { h = L.filter('peaking', 3200, 0.55); h.gain.value = -3.8; f.connect(h); }      // where steps are heard the rain is thin to begin with, whether somebody is near or not
+    if (kind === 'rain') { h = L.filter('peaking', 2900, 0.6); h.gain.value = -7; const w = L.filter('peaking', 420, 0.7), z = L.filter('highshelf', 8500); w.gain.value = 1.5; z.gain.value = 2.5; f.connect(w); w.connect(z); z.connect(h); }
+    else { h = L.filter('peaking', 2100, 0.55); h.gain.value = -5; const w = L.filter('lowshelf', 190); w.gain.value = 6; f.connect(w); w.connect(h); }      // … and a blizzard is weight, not hiss      // where steps are heard the rain is thin to begin with, whether somebody is near or not
     wave(out, f, 1); h.connect(a); a.connect(L.gain);
     if (B.has(near)) wave(near, f, -1);
     if (B.has(inn)) wave(inn, b, 1); b.connect(L.gain);
@@ -619,7 +632,7 @@ export class Recorded {
         else {
           this._musCombat(L, f);
           L.after(9, () => B.nap('mus_explore'));
-          if (B.has('mus_hit')) this._musOne('mus_hit', -10, PICKUP);         // the first downbeat, half a second after the first shot
+          if (B.has('mus_hit')) this._musOne('mus_hit', -15, PICKUP);         // the first downbeat, half a second after the first shot
         }
         this._fought = k === 'combat';
       } else if (!want[k] && this.mus[k]) {

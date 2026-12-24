@@ -195,7 +195,8 @@ def f(i):   # 研究棟: two or three machines that hold their notes far off, ai
     top = lambda x: lp(lp(x, 2100, 1), 6500, 1)              # falls off evenly, no edge at 5 kHz
     ballast = hum(D + 3, 50, [(1, -7), (2, -3), (3, -9), (4, -15), (6, -21)], 3)
     fan = hum(D + 3, 59, [(1, -4), (2, -8), (3, -17)], 31)
-    y = loop([(eq(top(a), hush) * w, 0), (eq(lp(b, 1400, 1), hush), -5), (eq(lp(c, 1200, 1), hush), -9), (ballast, -12), (fan * swell(D + 3, 45, -5, 1, .10), -13), (across(a, 'corridor', 2500), -15)], D, lufs=-28)
+    whine = ('peak', 1000, -9, 1.6)                          # the note some machine held at 1 kHz: after an hour one hears nothing else
+    y = loop([(eq(top(a), hush, whine) * w, 0), (eq(lp(b, 1400, 1), hush, whine), -5), (eq(lp(c, 1200, 1), hush, whine), -9), (ballast, -12), (fan * swell(D + 3, 45, -5, 1, .10), -13), (across(a, 'corridor', 2500), -15)], D, lufs=-28)
     return y
 
 
