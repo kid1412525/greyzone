@@ -706,7 +706,8 @@ export { RELOAD_TIME };
 // where a replacement stock attaches [y, z of receiver rear] and the tactical rail point [x, y, z]
 const STOCK_AT = { pistol: [0.05, 0.02], smg: [0.05, 0.05], rifle: [0.055, 0.07], shotgun: [0.05, 0.08], dmr: [0.06, 0.09],
   revolver: [0.05, 0.03], pdw: [0.05, 0.05], battle: [0.055, 0.09], sniper: [0.05, 0.09], lmg: [0.055, 0.09], autoshot: [0.05, 0.08] };
-const TAC_AT = { pistol: [0, 0.006, -0.1], smg: [-0.03, 0.045, -0.2], rifle: [-0.034, 0.045, -0.36], shotgun: [0, 0.006, -0.47], dmr: [-0.033, 0.045, -0.44],
+const MUZZLE_GLB = new Set(['comp', 'brake', 'hider']);
+const TAC_AT = { pistol: [0, 0.006, -0.1], smg: [-0.03, 0.045, -0.2], rifle: [-0.034, 0.045, -0.36], shotgun: [0, 0.015, -0.47], dmr: [-0.033, 0.045, -0.44],
   revolver: [0, 0.026, -0.17], pdw: [-0.027, 0.045, -0.2], battle: [-0.035, 0.04, -0.4], sniper: [-0.032, 0.02, -0.42], lmg: [-0.037, 0.04, -0.3], autoshot: [-0.033, 0.03, -0.32] };
 
 const _suppMats = new Map();
@@ -1048,6 +1049,10 @@ function mountModMeshes(G, k, item) {
       for (let i = 0; i < (muz.suppFins || 0); i++) cyl(g, sr * 1.06, 0.006, M.metal, p.x, p.y, p.z + 0.01 - len * (i + 1) / ((muz.suppFins || 0) + 1), 'z', 14);   // baffle-stack rings
       if (muz.suppFins) cyl(g, sr * 0.55, 0.004, M.polymer, p.x, p.y, p.z + 0.01 - len - 0.001, 'z', 10); }   // muzzle cap
       p.z -= len;
+    } else if (MUZZLE_GLB.has(muz.model) && modGLB(muz, M, item?.skin)) {      // comp / brake / hider: origin = back face, takes the place of the gun's own muzzle device
+      const c = modGLB(muz, M, item?.skin); let z = p.z + 0.01;
+      if (G.mdev?.visible) { g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(G.mdev).applyMatrix4(g.matrixWorld.clone().invert()); if (isFinite(b.max.z)) z = b.max.z; G.mdev.visible = false; }
+      c.position.set(p.x, p.y, z); g.add(c); p.z = z + c.getObjectByName('muzzle').position.z;
     } else if (muz.model === 'comp') {
       box(g, 0.03, 0.03, 0.07, M.metal2, p.x, p.y, p.z - 0.035);
       for (let i = 0; i < 3; i++) box(g, 0.032, 0.006, 0.008, M.polymer, p.x, p.y + 0.013, p.z - 0.015 - i * 0.02);
@@ -1107,8 +1112,8 @@ function mountModMeshes(G, k, item) {
   if (tac) {
     const [x, y, z] = G.tacAt ? G.tacAt.toArray() : TAC_AT[k] || [0.03, 0.045, -0.3];
     const s = new THREE.Group(); s.position.set(x, y, z); g.add(s);
-    const xt = own(tac) || (x < 0 && modGLB(tac, M, item?.skin));      // mods/<model>.glb is made for the left rail
-    if (xt) s.add(xt);
+    const xt = own(tac) || (x <= 0 && modGLB(tac, M, item?.skin));      // mods/<model>.glb is made for the left rail
+    if (xt) { s.add(xt); if (x === 0) xt.rotation.z = Math.PI / 2; }      // made for the left rail; under a pistol it is turned to hang from the dust cover
     else if (tac.model === 'laser') {
       box(s, 0.018, 0.022, 0.05, M.polymer, 0, 0, 0);
       cyl(s, 0.004, 0.002, M.laser, 0, 0.004, -0.026, 'z', 8);
