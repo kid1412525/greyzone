@@ -12,3 +12,13 @@ M7（battle_m7.glb、mods/x_m7_…）と専用照準（x_m7_sight, x_mrad_sight,
   "SIG Sauer XM5.png"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
   "Tropic Lightning Soldiers Qualify with M7 Next-Generation Rifle (Image 1 of 21).jpg" "(Image 12 of 21).jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
   "101st "Rakkasans" Soldiers Assault an Urban Training Village at JRTC 07.jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+
+天穹（sniper_mrad.glb、mods/x_mrad_…）、氷雨（sniper_mk22.glb）、KA-84（sniper.glb）と、それぞれの _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「霧ヶ崎銃砲 KIRIGASAKI ARMS」は架空です。
+寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
+  天穹  "MRAD black-barrel-profile.jpg"  Barrett Firearms Company、CC BY-SA 1.0（許諾の記録 2012121910013405）
+        "MK22 ASR and PSR comparison.jpg"  Jasonkwe、CC BY-SA 4.0
+        "Barrett-MRAD-0017.jpg" "Barrett-MRAD-0018.jpg"  Michael Dorausch、CC BY-SA 2.0
+  氷雨  "U S Marines Participate in a Sniper Range on Rodriguez Live Fire Complex (9631213).jpg"  アメリカ海兵隊 Cpl. Joaquin Carlos Dela Torre、パブリックドメイン
+        "MK 22 Sniper rifle.jpg"  アメリカ陸軍、パブリックドメイン
+        "MK22 ASR and PSR comparison.jpg"  Jasonkwe、CC BY-SA 4.0
+  KA-84 "AWM-338-white.jpg"  Vitaly V. Kuzmin（背景を白くした人: MathKnight）、CC BY-SA 4.0
