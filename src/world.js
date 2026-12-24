@@ -5,10 +5,11 @@ import { terrainH, onTerrain, HILLS, RAVINE, WATER_Y, setTerrainProfile } from '
 import { buildFacility, facilityHeight } from './maps/facility.js';   // second map (src/maps/facility.js)
 import { buildMetro, metroHeight } from './maps/metro.js';   // third map (src/maps/metro.js)
 import { buildHarbor, harborHeight } from './maps/harbor.js';   // fourth map (src/maps/harbor.js)
+import { buildDam, damHeight } from './maps/dam.js';   // fifth map (src/maps/dam.js)
 import { buildSpace, spaceHeight } from './maps/space.js';   // 宇宙基地 (src/maps/space.js)
 import { buildRange, rangeHeight } from './range.js';   // hideout shooting range (src/range.js)
 import { buildOutskirts, groundTint } from './maps/outskirts.js';   // first map (src/maps/outskirts.js)
-const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], space: [buildSpace, spaceHeight], range: [buildRange, rangeHeight] };
+const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], dam: [buildDam, damHeight], space: [buildSpace, spaceHeight], range: [buildRange, rangeHeight] };
 import { canvasTexture, clamp, glowTexture } from './utils.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)
 import { registerSurface, setSurfaceQuality, setSurfaceRepeat, initSurfaces, composeSandbag } from './surfaces.js';   // PBR texture sets (public/textures)
@@ -73,7 +74,7 @@ function registerWorldSurfaces(M) {
   R(M.ground, 'ground', { uvm: 8 });                         // base repeat = 8 m per tile (see buildEnvironment)
 }
 
-const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', rust: 'metal' };
+const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
 
 // ---------------- geometry batching ----------------
 class Batch {

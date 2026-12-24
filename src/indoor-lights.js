@@ -25,7 +25,12 @@ export class IndoorLights {
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe6c0').multiplyScalar(1.6), toneMapped: false });
     const mesh = new THREE.InstancedMesh(geo, mat, this.lamps.length);
     const m = new THREE.Matrix4();
-    this.lamps.forEach((l, i) => { m.makeTranslation(l.x, l.y + 0.03, l.z); mesh.setMatrixAt(i, m); });
+    const Y = new THREE.Matrix4(), own = this.lamps.some((l) => l.s), c = new THREE.Color(); if (own) mat.color.set('#ffffff').multiplyScalar(1.6);
+    this.lamps.forEach((l, i) => {
+      m.makeTranslation(l.x, l.y + 0.03, l.z);
+      if (l.s) m.multiply(Y.makeRotationY(l.yaw || 0)).multiply(Y.makeScale(l.s[0] || 1e-4, l.s[1] || 1e-4, l.s[2] || 1e-4)).setPosition(l.x, l.y, l.z);
+      mesh.setMatrixAt(i, m); if (own) mesh.setColorAt(i, c.set(l.glow || '#ffe6c0'));
+    });
     mesh.castShadow = false; mesh.receiveShadow = false;
     world.objects.add(mesh);
     this.mesh = mesh; this.mat = mat; this.matBase = mat.color.clone();
@@ -48,7 +53,9 @@ export class IndoorLights {
     if (this.mat) this.mat.color.copy(this.matBase).multiplyScalar(0.04 + 0.96 * k);
   }
 
-  addRoom({ x0, z0, x1, z1, y0, h }) {
+  /** A room may list its own lamps: [{ x, y, z, yaw, s: size of the lens in units of 0.55 × 0.05 × 0.55, glow, col, pow (0 = no light), drop (light below the lens), own (independent of the grid), flk, decay }]. */
+  addRoom({ x0, z0, x1, z1, y0, h, lamps }) {
+    if (lamps) { const r = { x0, z0, x1, z1, y0, y1: y0 + h }; (this.rooms ||= []).push(r); for (const l of lamps) this.lamps.push({ flk: false, ph: Math.random() * 100, r, ...l }); return; }
     const w = x1 - x0, d = z1 - z0;
     if (w * d < 6 || h < 2) return;
     const nx = Math.max(1, Math.round(w / SPACING)), nz = Math.max(1, Math.round(d / SPACING));
@@ -67,7 +74,9 @@ export class IndoorLights {
     this.pickT -= dt;
     if (this.pickT <= 0) {
       this.pickT = 0.25;
-      const near = this.lamps
+      // the pooled lights cast no shadows: lamps of the storeys above and below the camera's room stay out, their light would come through the floor
+      const here = this.rooms?.find((r) => cam.x > r.x0 && cam.x < r.x1 && cam.z > r.z0 && cam.z < r.z1 && cam.y > r.y0 && cam.y < r.y1);
+      const near = this.lamps.filter((l) => l.pow !== 0 && !(here && l.r && (l.r.y1 < here.y0 + 0.4 || l.r.y0 > here.y1 - 0.4)))
         .map((l) => ({ l, d: (l.x - cam.x) ** 2 + (l.z - cam.z) ** 2 + ((l.y - cam.y) * 2.5) ** 2 }))
         .filter((e) => e.d < PICK_R2).sort((a, b) => a.d - b.d).slice(0, this.pool.length).map((e) => e.l);
       // keep lights on lamps that are still wanted, hand the rest out
@@ -81,11 +90,11 @@ export class IndoorLights {
     for (const s of this.pool) {
       if (s.want !== s.lamp) {   // fade out, then jump to the new lamp
         s.k = Math.max(0, s.k - dt * 6);
-        if (s.k <= 0) { s.lamp = s.want; if (s.lamp) s.L.position.set(s.lamp.x, s.lamp.y - 0.15, s.lamp.z); else s.L.position.set(0, -50, 0); }
+        if (s.k <= 0) { s.lamp = s.want; if (s.lamp) { s.L.position.set(s.lamp.x, s.lamp.y - (s.lamp.drop ?? 0.15), s.lamp.z); s.L.color.set(s.lamp.col || '#ffd9a8'); s.L.decay = s.lamp.decay ?? 2; } else s.L.position.set(0, -50, 0); }
       } else if (s.lamp) s.k = Math.min(1, s.k + dt * 3);
       let f = 1;
       if (s.lamp?.flk) { const x = this.t * 9 + s.lamp.ph; f = Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1; }
-      s.L.intensity = POWER * s.k * f * this.power;
+      s.L.intensity = POWER * s.k * f * (s.lamp?.pow ?? 1) * (s.lamp?.own ? 1 : this.power);
     }
   }
 }
