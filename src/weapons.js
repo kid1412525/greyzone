@@ -594,6 +594,9 @@ function jolt(vm, y, p, r = 0) { vm.jyv = (vm.jyv || 0) + y; vm.jpv = (vm.jpv ||
 // nose in, rocked straight, slammed home. It is below the screen while old and new change places (0.375-0.39).
 const MAG_BOX = [[0.12, 0, 0, 0, 0, 0], [0.15, 0, -0.008, 0.001, 0.02, 0], [0.215, -0.004, -0.095, 0.022, 0.16, 0.03], [0.30, -0.045, -0.165, 0.055, 0.42, 0.2], [0.375, -0.10, -0.36, 0.13, 0.85, 0.35],
   [0.39, -0.10, -0.36, 0.12, 0.70, 0.3], [0.455, -0.045, -0.165, 0.052, 0.42, 0.14], [0.54, -0.003, -0.078, 0.021, 0.22, 0.02], [0.585, 0, -0.030, 0.005, 0.03, 0], [0.604, 0, -0.027, 0.004, 0.02, 0], [0.62, 0, 0, 0, 0, 0]];
+// magazine inside a long grip (kind 'pdw'): no rocking while any of it is still in the well (97 mm deep)
+const MAG_GRIP = [[0.12, 0, 0, 0, 0, 0], [0.15, 0, -0.008, 0, 0, 0], [0.225, 0, -0.112, 0, 0, 0], [0.30, -0.045, -0.20, 0.045, 0.34, 0.18], [0.375, -0.10, -0.38, 0.13, 0.85, 0.35],
+  [0.39, -0.10, -0.38, 0.12, 0.70, 0.3], [0.455, -0.030, -0.20, 0.030, 0.24, 0.10], [0.515, 0, -0.114, 0, 0, 0], [0.585, 0, -0.030, 0, 0, 0], [0.604, 0, -0.027, 0, 0, 0], [0.62, 0, 0, 0, 0, 0]];
 // pistols: the empty one drops free, the new one slides up the (raked) grip
 const MAG_PISTOL = [[0.38, -0.09, -0.34, 0.11, 0.55, 0.3], [0.45, -0.035, -0.165, 0.055, 0.30, 0.12], [0.535, -0.002, -0.098, 0.030, 0.05, 0.01], [0.585, 0, -0.034, 0.010, 0, 0], [0.604, 0, -0.031, 0.009, 0, 0], [0.62, 0, 0, 0, 0, 0]];
 // top-mounted magazine (bullpup PDW smg_kb, GLB empty 'mag_top'): the rear pops up about its front hook, it is lifted off up and
@@ -673,7 +676,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     const t = clamp((m - 0.14) / 0.24, 0, 1);
     G.mag.position.set(B.x - 0.01 * t, B.y - 0.45 * t * t - 0.03 * t, B.z + 0.01 * t + 0.10 * t * t); G.mag.rotation.set(vm.magRotX + 0.25 * t, 0, 0); G.mag.visible = t < 0.7;
   } else {
-    const P = sample(top ? MAG_TOP : pistol ? MAG_PISTOL : MAG_BOX, m, _mg);
+    const P = sample(top ? MAG_TOP : pistol ? MAG_PISTOL : kind === 'pdw' ? MAG_GRIP : MAG_BOX, m, _mg);
     G.mag.position.set(B.x + P[0], B.y + P[1], B.z + P[2]); G.mag.rotation.set(vm.magRotX + P[3], 0, P[4]);
     G.mag.visible = m < 0.372 || m > 0.392;
   }
