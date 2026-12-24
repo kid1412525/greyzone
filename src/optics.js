@@ -67,8 +67,8 @@ export function stepZoom(w, dir, src = zoomSource(w)) {
   let i = 0;
   for (let k = 0; k < steps.length; k++) if (Math.abs(steps[k] - cur) < Math.abs(steps[i] - cur)) i = k;
   // a remembered value between steps: move to the next step in that direction
-  if (dir > 0 && steps[i] < cur - 1e-6) i--;
-  if (dir < 0 && steps[i] > cur + 1e-6) i++;
+  if (dir > 0 && steps[i] > cur + 1e-6) i--;
+  if (dir < 0 && steps[i] < cur - 1e-6) i++;
   const j = clamp(i + Math.sign(dir), 0, steps.length - 1);
   const v = steps[j];
   if (Math.abs(v - cur) < 1e-6) return null;

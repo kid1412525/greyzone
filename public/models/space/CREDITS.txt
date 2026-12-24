@@ -83,3 +83,9 @@ NASA 3D Resources (public domain, "free and without copyright", https://github.c
   Space Shuttle Remote Manipulator System (Canadarm) (NASA)
 
 NASA does not endorse this game.
+
+Pictures and surfaces used on the walls, windows, sky and ground (public/textures/space):
+  NASA photographs (public domain): AS08-14-2383, AS17-148-22727, ISS073-E-0824492
+  PIA03606 "Crab Nebula" - NASA, ESA, J. Hester and A. Loll (Arizona State University)
+  Moon colour map - NASA / GSFC / Arizona State University (LROC), https://svs.gsfc.nasa.gov/4720
+  Poly Haven (CC0 1.0): autumn_forest_01, lake_pier, champagne_castle_1, concrete_wall_008, damaged_concrete_floor - https://polyhaven.com

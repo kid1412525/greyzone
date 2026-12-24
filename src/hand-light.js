@@ -43,7 +43,7 @@ export class HandLight {
   /** Menus, hideout: the fixed set-up. */
   neutral() {
     this.src = null; this.fade = 1; this.open = 1; this.k = 1; this.live = false; HAND.sat.value = 1;
-    this.key.color.copy(SUN); this.key.intensity = KEY0; this.fill.intensity = 0; this.rim.intensity = 0.7; this.rim.color.copy(SKY); this.aim(this.rim, _d.set(-0.80, 0.34, -0.56)); this.hemi.color.copy(H_SKY); this.hemi.groundColor.copy(H_GND); this.hemi.intensity = HEMI0;
+    this.key.color.copy(SUN); this.key.intensity = KEY0; this.fill.intensity = 0; this.rim.intensity = 0.7; this.rim.color.copy(SKY); this.aim(this.rim, _d.set(-0.80, 0.34, -0.56)); this.hemi.color.copy(H_SKY); this.hemi.groundColor.copy(H_GND); this.hemi.position.set(0, 1, 0); this.hemi.intensity = HEMI0;
     this.scene.environmentIntensity = this.env; this.scene.environmentRotation.set(0, 0, 0); this.aim(this.key, STUDIO);
   }
 
@@ -58,7 +58,7 @@ export class HandLight {
   /** A shot (weapons.js): the powder burning ahead of the muzzle lights hands, sleeves and gun from the front while it lasts. In the dark it is all there is, in the sun hardly anything. */
   burst(i) { if (i === this.shot) return; this.shot = i; this.edge(); }
   edge() {
-    const R = this.rim, B = this.base, a = this.shot * (4 + 16 * (1 - clamp(this.key.intensity / 2.2, 0, 1))), t = a / (B.i + a + 1e-4);
+    const R = this.rim, B = this.base, a = this.shot * (4 + 16 * (1 - clamp(this.key.intensity * Math.max(this.key.color.r, this.key.color.g, this.key.color.b) / 2.2, 0, 1))), t = a / (B.i + a + 1e-4);
     R.intensity = B.i + a; R.color.copy(B.c).lerp(FLAME, t); this.aim(R, _d.copy(B.d).lerp(FRONT, t).normalize());
   }
 
@@ -68,6 +68,7 @@ export class HandLight {
   update(dt, g) {
     const W = g.world, P = g.phys, cam = g.camera, wx = W?.wx, wt = g.weather; if (!W?.sunDir || !P) return;
     this.live = true;
+    if (wx?.gun?.on) return this.measured(wx.gun, cam, dt);      // that map knows its own lamps
     const eye = cam.position, D = this.dirW, i = this.i = (this.i + 1) % 12, r = RAYS[i], j = i % 3;
     // --- what the place looks like
     _p.set(...EYES[j]).applyQuaternion(cam.quaternion).add(eye);
@@ -105,6 +106,18 @@ export class HandLight {
     this.scene.environmentIntensity = this.env * Math.min(1, k) * lerp(1, 0.34, roof) * (1 - 0.45 * dark * roof);
     HAND.sat.value = damp(HAND.sat.value, 1 - 0.34 * Math.max(roof * (1 - Math.min(1, K.intensity / 1.6)), 0.7 * (1 - day)), 6, dt);
     this.scene.environmentRotation.setFromQuaternion(_q.copy(cam.quaternion).invert(), 'XYZ');      // the surroundings seen in the metal and the cloth stay where they are, whichever way the head turns (three.js takes the transpose of this)
+    if (K.castShadow) this.root.traverse(tag);
+  }
+
+  /** Light measured by the map itself (fx/gun-light.js: d towards the light, c its colour, a the even rest): the same three lamps, no guessing by rays. */
+  measured(A, cam, dt) {
+    const { d, c, a } = A.cur, K = this.key, B = this.base, even = A.even * A.k; _q.copy(cam.quaternion).invert(); this.src = null;
+    _d.copy(d); if (_d.lengthSq() < 1e-5) _d.set(0, 1, 0); _d.normalize().applyQuaternion(_q); if (_d.z < -0.62) _d.z = -0.62; this.aim(K, _d.normalize());
+    K.color.copy(c); K.intensity = Math.PI * A.k; K.shadow.intensity = 0.92; K.shadow.radius = 2.5; this.fill.intensity = 0;
+    const x = K.position.x - CENTRE.x; if (Math.abs(x) > 0.12) this.rimX = damp(this.rimX, x > 0 ? -1 : 1, 5, dt);
+    const l = Math.max(c.r, c.g, c.b) * 0.10 + Math.max(a.r, a.g, a.b) * 0.6; B.i = Math.PI * A.k * l; B.c.copy(a).multiplyScalar(1 / Math.max(1e-4, a.r, a.g, a.b)); B.d.set(0.80 * this.rimX, 0.36, -0.55).normalize(); this.edge();
+    this.hemi.position.set(0, 1, 0).applyQuaternion(_q); this.hemi.color.copy(a); this.hemi.groundColor.copy(a).multiplyScalar(0.55); this.hemi.intensity = Math.PI * even;
+    this.scene.environmentIntensity = A.env * A.k; this.scene.environmentRotation.setFromQuaternion(_q, 'XYZ'); HAND.sat.value = damp(HAND.sat.value, 1, 6, dt);
     if (K.castShadow) this.root.traverse(tag);
   }
 }

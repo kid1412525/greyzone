@@ -672,6 +672,7 @@ export class DamRuntime {
     const g = this.game, P = this.w.probes, U = LAMPS; if (!P || A.at < 0 || A.k < 0.99 || this.lowK < 0.97) return; const pw = this.w.indoorLights.power;
     if (this.prW === undefined || Math.abs(pw - this.prW) > 0.2) { this.prW = pw; P.list.forEach((q) => { q.ask = false; }); }
     if (!P.queue.length) { const e = g.camera.position, near = P.list.filter((q) => q.at === A.at && !q.ask && Math.hypot(q.p[0] - e.x, (q.p[1] - e.y) * 2, q.p[2] - e.z) < 32), q = near.find((s) => this.lampsAt(A, s.p).every((l) => l.day || !this.shade || this.shade.layer(l) >= 0)); if (q) { q.ask = true; P.refresh((s) => s === q); } }
+    if (!P.queue.length || (this.prF = (this.prF || 0) + 1) % 5) return;      // a face costs as much as a small frame: one every fifth frame, a room takes half a second
     let old = null; const hide = []; P.update(g.renderer, g.scene, g.camera.position, (q) => {
       old = { n: U.uLmN.value, m: U.uLm.value.map((v) => v.clone()), c: U.uLc.value.map((v) => v.clone()), d: U.uLd.value.map((v) => v.clone()), s: [...U.uLs.value], k: U.uLmK.value.x }; const L = this.lampsAt(A, q.p); U.uLmN.value = L.length; U.uLmK.value.x = A.at ? 0.0008 : 0.0014;
       L.forEach((e, i) => { U.uLm.value[i].set(e.x, e.y, e.z, e.day ? 30 * this.sky : e.p * (e.dm || e.l.own ? 1 : pw)); U.uLc.value[i].copy(e.c); U.uLd.value[i].set(1, e.d, e.r); U.uLs.value[i] = this.shade ? this.shade.layer(e) : -1; });

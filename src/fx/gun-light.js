@@ -43,18 +43,14 @@ export class RoomEnv {
   dispose() { this.rt.dispose(); this.room.dispose(); this.copy.dispose(); this.box.geometry.dispose(); }
 }
 
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), PI = Math.PI;
 /** out of world.lightAt: d = towards the light (length 0…1: how much of it comes from one side), c = its colour × strength, a = the even rest; both as "what a white surface sends back". */
 export const airLight = () => ({ d: new THREE.Vector3(0, 1, 0), c: new THREE.Color(0, 0, 0), a: new THREE.Color(0, 0, 0) });
 export class GunLight {
-  constructor(game) { this.g = game; this.t = 0; this.want = airLight(); this.cur = airLight(); this.on = false; }
-  find() { const vs = this.g.viewScene; this.hemi ||= vs.children.find((o) => o.isHemisphereLight); this.sun ||= vs.children.find((o) => o.isDirectionalLight); if (this.sun && !this.base) this.base = { c: this.sun.color.clone(), p: this.sun.position.clone(), hc: this.hemi.color.clone(), hg: this.hemi.groundColor.clone(), env: vs.environmentIntensity }; return !!this.base; }
-  /** ask(out): fills in what falls on the player (asked eight times a second) · env: strength of the reflections · even: share of the even light that the environment does not bring. */
+  constructor() { this.t = 0; this.want = airLight(); this.cur = airLight(); this.on = false; this.env = this.even = this.k = 1; }
+  /** Measures only; hand-light.js puts it on the gun and the hands. ask(out): fills in what falls on the player (asked eight times a second) · env: strength of the reflections · even: share of the even light that the environment does not bring. */
   update(dt, ask, { env = 1, even = 0.25, k = 1 } = {}) {
-    if (!this.find()) return; const { want: w, cur: c, g } = this, vs = g.viewScene; this.t -= dt; if (this.t <= 0 || !this.on) { this.t = 0.125; ask(w); } const f = this.on ? 1 - Math.exp(-dt * 9) : 1; this.on = true; c.d.lerp(w.d, f); c.c.lerp(w.c, f); c.a.lerp(w.a, f);
-    _q.copy(g.camera.quaternion).invert(); _v.copy(c.d); if (_v.lengthSq() < 1e-5) _v.set(0, 1, 0); this.sun.position.copy(_v.normalize().applyQuaternion(_q)).multiplyScalar(4); this.sun.color.copy(c.c); this.sun.intensity = PI * k;
-    this.hemi.position.set(0, 1, 0).applyQuaternion(_q); this.hemi.color.copy(c.a); this.hemi.groundColor.copy(c.a).multiplyScalar(0.55); this.hemi.intensity = PI * even * k; vs.environmentIntensity = env * k; vs.environmentRotation.setFromQuaternion(_q);
+    const { want: w, cur: c } = this; this.t -= dt; if (this.t <= 0 || !this.on) { this.t = 0.125; ask(w); }
+    const f = this.on ? 1 - Math.exp(-dt * 9) : 1; this.on = true; c.d.lerp(w.d, f); c.c.lerp(w.c, f); c.a.lerp(w.a, f); this.env = env; this.even = even; this.k = k;
   }
-  /** Back to the studio light of the other maps. */
-  restore() { if (!this.on || !this.base) return; this.on = false; const b = this.base; this.sun.color.copy(b.c); this.sun.position.copy(b.p); this.hemi.color.copy(b.hc); this.hemi.groundColor.copy(b.hg); this.hemi.position.set(0, 1, 0); this.g.viewScene.environmentRotation.set(0, 0, 0); this.g.viewScene.environmentIntensity = b.env; }
+  restore() { this.on = false; }
 }

@@ -19,12 +19,14 @@ async function unzip(buf) {
 }
 
 const ROOT = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/space/';
-let file = null;
+let file = null; const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 
 /** Place a model: floor at y, turned by yaw. o: s scale, solid (default true), tint, shrink (collision scale), pitch, roll. */
 SpaceKit.prototype.put = function put(name, x, y, z, yaw = 0, o = {}) {
+  if (this.mute) return this;
   const m = MODELS[name]; if (!m) { (this.missing ||= new Set()).add(name); return this; }
-  const s = o.s || 1; (this.models ||= []).push({ name, x, y, z, yaw, s, pitch: o.pitch || 0, roll: o.roll || 0, tint: o.tint || null, zone: this.zone, reg: this.reg });
+  let pitch = o.pitch || 0, roll = o.roll || 0; if (this.T) { _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')), _s.set(1, 1, 1)).premultiply(this.T).decompose(_p, _q, _s); _e.setFromQuaternion(_q, 'YXZ'); x = _p.x; y = _p.y; z = _p.z; pitch = _e.x; yaw = _e.y; roll = _e.z; }   // inside at(): local coordinates
+  const s = o.s || 1; (this.models ||= []).push({ name, x, y, z, yaw, s, pitch, roll, tint: o.tint || null, zone: this.zone, reg: this.reg });
   if (o.solid !== false) { const k = o.shrink || 0.94; solid(this.w, x, y, z, yaw, m.sz[0] * s * k, m.sz[1] * s, m.sz[2] * s * k); } return this;
 };
 

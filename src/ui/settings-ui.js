@@ -64,7 +64,7 @@ const GFX_ROWS = [
 ];
 function gfxNow(key, game) {
   const c = gfxConfig(game?.settings?.quality || 'medium');
-  if (key === 'gfxAO') return c.ao === 2 ? 'FULL' : c.ao ? 'HALF' : 'OFF';
+  if (key === 'gfxAO') return c.ao === 2 ? 'HIGH' : c.ao ? 'STANDARD' : 'OFF';
   if (key === 'gfxShadow') return String(c.shadow).toUpperCase();
   if (key === 'gfxBlood') return String(prefs.gfxBlood || 'on').toUpperCase();
   return (key === 'gfxDOF' ? c.dof : c.grain) ? 'ON' : 'OFF';

@@ -15,8 +15,8 @@ function dye(node, col) {
 }
 /** Suppressor out of three pieces: the back swallows the gun's own muzzle device, the front stands where the plain tube used to end, the middle is drawn out in between.
  *  G: gun, p: muzzle point, len: how far the muzzle moves forward, r: outer radius, def: items.js entry (suppFins, suppCol) */
-export function fitSuppressor(c, G, p, len, r, def) {
-  const [rear, tube, front, fin] = ['rear', 'tube', 'front', 'fin'].map((n) => c.getObjectByName(n)), k = r / 0.021; let back = 0.02; if (!tube) return c;
+export function fitSuppressor(c, G, p, len, r, def, pistol = false) {
+  const [rear, tube, front, fin] = ['rear', 'tube', 'front', 'fin'].map((n) => c.getObjectByName(n)), k = r / 0.021; let back = pistol ? 0.002 : 0.02; if (!tube) return c;
   if (G.mdev?.visible) { G.group.updateMatrixWorld(true); _b.setFromObject(G.mdev).applyMatrix4(G.group.matrixWorld.clone().invert()); if (isFinite(_b.max.z)) back = THREE.MathUtils.clamp(_b.max.z - p.z + 0.002, 0.01, 0.075); }
   const z1 = 0.01 - len, a = back - 0.046, b = z1 + 0.038; rear.position.z = back; front.position.z = z1; tube.position.z = a; tube.scale.z = Math.max(0.02, (a - b) / 0.1);
   for (const n of [rear, tube, front, fin]) { n.scale.x = k; n.scale.y = k; }
