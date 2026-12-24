@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Grid } from './inventory.js';
 import { def } from './items.js';
 import { tierColor } from './rarity.js';
-import { buildWeaponModel, disposeModel } from './weapons.js';
+import { buildWeaponModel, buildPartModel, disposeModel } from './weapons.js';
 
 const MERGE_R = 1.2;
 const MAX_SHOWN = 9;
@@ -26,6 +26,10 @@ function itemProp(it) {
   const t = d.type;
   if (t === 'weapon' || t === 'melee') {
     try { const m = buildWeaponModel(it).group; m.rotation.z = Math.PI / 2; g.add(m); return g; }   // lying on its side
+    catch (e) { /* generic prop below */ }
+  }
+  if (t === 'mod') {
+    try { const m = buildPartModel(it.id)?.group; if (m) { m.rotation.z = Math.PI / 2; g.add(m); return g; } }
     catch (e) { /* generic prop below */ }
   }
   if (t === 'backpack') {

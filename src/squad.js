@@ -45,7 +45,7 @@ export const ROSTER = {
   marksman: {
     callsign: '梟', en: 'OWL', role: '狙撃手', roleEn: 'MARKSMAN', tier: 3, price: 72000, lv: 10,
     desc: '遠距離の精密射撃。視界が広く、敵を先に見つける。',
-    K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.0, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
+    K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.0, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
   },
   gunner: {
     callsign: '岩壁', en: 'BULWARK', role: '機関銃手', roleEn: 'GUNNER', tier: 4, price: 115000, lv: 18,

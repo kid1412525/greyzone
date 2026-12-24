@@ -8,6 +8,7 @@
 // State: profile.traders = { buy:{tid:₵}, sell:{tid:₵}, floor:{tid:LL} }
 // `item.minLv` still applies as a minimum player level on top of loyalty.
 // ============================================================
+import { roundsOf } from './mag-mix.js';
 import { ITEMS } from './items.js';
 import { itemValue } from './inventory.js';
 import { rarityOf } from './rarity.js';
@@ -236,7 +237,7 @@ function valueAt(it, t, ll) {
   let own = itemValue({ ...it, grid: null, mods: null, loaded: 0 });
   if (d.type === 'loot') own += marketSellDelta({ id: it.id, count: it.count });
   let v = own * rateOf(t, d, ll);
-  if (d.type === 'weapon' && it.loaded && it.ammoType && ITEMS[it.ammoType]) v += ITEMS[it.ammoType].price * it.loaded * rateOf(t, ITEMS[it.ammoType], ll);
+  if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) if (ITEMS[r.id]) v += ITEMS[r.id].price * r.n * rateOf(t, ITEMS[r.id], ll);
   if (it.mods) for (const m of Object.values(it.mods)) if (m) v += valueAt(m, t, ll);
   if (it.grid) for (const c of it.grid.items) v += valueAt(c, t, ll);
   return v;

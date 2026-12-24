@@ -10,6 +10,7 @@
 // detached parts simply vanish — the range restores the profile on exit.
 // Opened from the item context menu 「改造」 (inventory-ui.js).
 // ============================================================
+import { takeTop } from '../mag-mix.js';
 import { ITEMS, def } from '../items.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod, detachMod } from '../mods.js';
 import { rarityOf, rarityColor } from '../rarity.js';
@@ -286,7 +287,7 @@ function onClick(st, e) {
   const fr = t.closest('[data-qm-free]');
   if (fr && st.sandbox && st.slot) {   // range armory: mount a fresh copy, the old part just goes away
     attachMod(w, newItem(fr.dataset.qmFree));
-    const cap = wstats(w).mag; if ((w.loaded || 0) > cap) w.loaded = cap;
+    const cap = wstats(w).mag; if ((w.loaded || 0) > cap) takeTop(w, w.loaded - cap);
     inv.sfx?.('mag_in'); done(st, st.slot); return;
   }
   if (t.closest('[data-qm-back]')) { st.slot = null; inv.sfx?.('uiClick'); render(st); return; }

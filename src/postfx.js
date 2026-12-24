@@ -18,6 +18,7 @@
 // ============================================================
 import { touchMode } from './touch-mode.js';
 import * as THREE from 'three';
+import { GunPass } from './gun-look.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -307,7 +308,7 @@ export function buildComposer(game) {
   const dof = new WorldDOFPass(world);
   dof.cam = game.camera;
   comp.addPass(dof);
-  const vp = new ViewRenderPass(game.viewScene, game.viewCam);
+  const vp = new GunPass(game.viewScene, game.viewCam, () => (smaa.enabled ? 4 : 0), () => (dof.enabled ? dof.params.periph : 0), () => (game.weather?.cur?.rain ? 1 - game.weather.indoorK : 0), () => game.player?.adsK || 0, () => game.vm?.frame);      // 「高」 draws the hands and guns with 4 samples per pixel
   vp.clear = false; vp.clearDepth = true;
   comp.addPass(vp);
   const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.4, 1.0);
@@ -414,7 +415,7 @@ export class Gfx {
     this.focusZ = 20;
     game.gfx = this;
     this.apply();
-    loadHDRI(game);
+    loadHDRI(game).then(() => game.warmGuns?.());
   }
 
   /** Re-read preset + overrides and reconfigure passes, shadows and grade. Safe to call any time. */
@@ -437,7 +438,7 @@ export class Gfx {
       u.uGrain.value = cfg.grain ? 0.03 : 0;
     }
     this.sunKey = '';   // force shadow re-config
-    this.applyShadow();
+    this.applyShadow(); g.warmGuns?.();
   }
 
   applyShadow() {

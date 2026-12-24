@@ -2,6 +2,8 @@
 // Inventory data model: item instances, grids, profile & save.
 // Pure logic — no DOM, no three.js. Shared by raid + UI.
 // ============================================================
+import { roundsOf } from './mag-mix.js';
+import { loadKeys, saveKeys } from './key-pouch.js';
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
@@ -85,7 +87,7 @@ export function itemValue(it) {
   let v = d.price * (d.stack ? it.count : 1);
   if (it.dur !== undefined && d.maxDur) v *= 0.35 + 0.65 * (it.dur / d.maxDur);
   if ((d.type === 'med' || d.type === 'key') && d.uses > 1) v *= (it.uses ?? d.uses) / d.uses;
-  if (d.type === 'weapon' && it.loaded && it.ammoType) v += ITEMS[it.ammoType].price * it.loaded;
+  if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) v += (ITEMS[r.id]?.price || 0) * r.n;
   if (it.grid) v += it.grid.items.reduce((s, c) => s + itemValue(c), 0);
   if (it.mods) for (const m of Object.values(it.mods)) if (m) v += itemValue(m);
   return Math.round(v);
@@ -107,6 +109,7 @@ export class Grid {
     if (x < 0 || y < 0 || x + w > this.w || y + h > this.h) return false;
     // rig compartments: the item must sit entirely inside ONE pouch
     if (this.parts && !this.parts.some((p) => x >= p.x && y >= p.y && x + w <= p.x + p.w && y + h <= p.y + p.h)) return false;
+    if (this.rule && !this.rule(it, x, y)) return false;      // key pouch: a section per map (key-pouch.js)
     for (const o of this.items) {
       if (o === it || o === ignore) continue;
       const s = footprint(o, this);
@@ -265,7 +268,7 @@ export class Profile {
     this.equip = { primary: null, secondary: null, helmet: null, armor: null, rig: null, backpack: null };
     this.pockets = new Grid(5, 1);
     this.secure = new Grid(2, 2);
-    this.keys = new Grid(4, 2);   // 鍵ポーチ: keys / keycards only, never lost on death
+    this.keys = loadKeys(null);   // 鍵ポーチ: keys / keycards only, never lost on death (key-pouch.js)
     this.stats = { raids: 0, survived: 0, kills: 0, deaths: 0, bestHaul: 0 };
     this.skins = [];   // unlocked weapon skins (cosmetic)
     this.kit = null;   // quick-resupply preferences (ammo choice, spare mags, meds)
@@ -313,7 +316,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true, ironSights: true };
   }
 
   static fromJSON(o) {
@@ -321,6 +324,11 @@ export class Profile {
     if (!o.kit900) {   // 応急キット 220 → 900: scale saved charges once
       const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.id === 'm_kit' && typeof v.uses === 'number') v.uses = Math.min(900, Math.round(v.uses * 900 / 220)); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
       walk(o); o.kit900 = true;
+    }
+    if (!o.ironSights) {   // marksman rifles used to have a scope built in; it is a part now, and whoever owned such a rifle keeps one of the same power
+      const was = { w_mr762: 'md_6x', w_mk20: 'md_6x', w_sav110: 'md_6x', w_lr84: 'md_8x', w_t5000: 'md_8x', w_trg42: 'md_8x', w_mrad: 'md_8x', w_hisame: 'md_8x' };
+      const walk = (v) => { if (Array.isArray(v)) return v.forEach(walk); if (!v || typeof v !== 'object') return; if (was[v.id] && !v.mods?.sight) (v.mods ||= {}).sight = { id: was[v.id], count: 1 }; if (v.grid) walk(v.grid.items); };
+      walk([...(o.stash?.items || []), ...Object.values(o.equip || {}), ...(o.pockets?.items || []), ...(o.secure?.items || []), ...(Array.isArray(o.boxes) ? o.boxes : [])]); o.ironSights = true;
     }
     const p = new Profile();
     p.money = Number.isFinite(+o.money) ? +o.money : 0;
@@ -331,7 +339,7 @@ export class Profile {
     if (o.pockets?.w) p.pockets = Grid.fromJSON(o.pockets);
     if (p.pockets.h === 1 && p.pockets.w < 5) p.pockets.w = 5;   // pockets grew to 5 cells (old saves: widen, items stay)
     if (o.secure?.w) p.secure = Grid.fromJSON(o.secure);
-    p.keys = o.keys?.w ? Grid.fromJSON(o.keys) : new Grid(4, 2);
+    p.keys = loadKeys(o.keys); for (const it of p.keys.left || []) if (!p.stash.autoAdd(it)) p.keys.items.push(it); delete p.keys.left;      // (never seen: the sections are larger than the old pouch)
     p.boxes = Array.isArray(o.boxes) ? o.boxes.map((b) => deserializeItem(b)).filter(Boolean) : [];
     p.lastLoadout = o.lastLoadout && o.lastLoadout.equip ? o.lastLoadout : null;
     p.stats = { ...p.stats, ...(o.stats || {}) };
