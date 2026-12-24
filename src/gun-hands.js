@@ -11,8 +11,8 @@ import { POSES } from './arm-poses.js';
 import { GRIPS } from './arm-grips.js';
 import { sharedGeometry } from './weapon-models.js';
 import { medHands, medProps, medSolve } from './med-hands.js';
-/** Long guns: the elbow of the supporting arm is bent and hangs low on the left, so the forearm comes in from the corner of the picture and the hand is seen past the cuff. */
-const SUPPORT = new THREE.Vector3(-0.12, -0.08, -0.24);
+/** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
+const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20);
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _sm = (t) => t * t * (3 - 2 * t);
@@ -21,8 +21,8 @@ const sm01 = (t) => _sm(clamp(t, 0, 1));
 const PISTOLS = new Set(['pistol', 'revolver']);
 
 // hand rest [x, y, z] on the handguard per kind, when the model has no fitted hold
-const LHAND_AT = { smg: [0, 0.05, -0.27], pdw: [0, 0.05, -0.2], rifle: [0, 0.05, -0.33], battle: [0, 0.052, -0.38], lmg: [0, 0.05, -0.36],
-  shotgun: [0, 0.035, -0.33], autoshot: [0, 0.05, -0.34], dmr: [0, 0.05, -0.4], sniper: [0, 0.045, -0.4] };
+const LHAND_AT = { smg: [0, 0.05, -0.215], pdw: [0, 0.05, -0.132], rifle: [0, 0.05, -0.31], battle: [0, 0.052, -0.35], lmg: [0, 0.05, -0.335],
+  shotgun: [0, 0.035, -0.31], autoshot: [0, 0.05, -0.32], dmr: [0, 0.05, -0.375], sniper: [0, 0.045, -0.375] };
 // where the off hand works the action of an empty gun: a knob on the left side of the receiver [x (found on the model), y, z]
 const CHARGE = {};
 
@@ -49,7 +49,7 @@ export function leftRest(vm) {
   if (G.pump) return { pose: 'l_pump', at: G.pump.position.clone() };
   if (G.gripHand) return { pose: 'l_foregrip', at: G.gripHand.clone() };
   const b = G.lhand ? G.lhand.toArray() : (LHAND_AT[k] || [0, 0.05, -0.33]).slice();
-  if (k === 'battle' && ITEMS[vm.item?.id]?.glb !== 'battle_m7') b[2] = -0.34;
+  if (k === 'battle' && ITEMS[vm.item?.id]?.glb !== 'battle_m7') b[2] = -0.32;
   return { pose: 'l_handguard', at: V(...b) };
 }
 /** Middle of the pistol grip (gun space). */
@@ -86,7 +86,7 @@ export function dressGun(vm) {
     G.mag.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, o.matrixWorld)); bb.union(b1); } });
     if (isFinite(bb.min.x)) {
       const c = bb.getCenter(V(0, 0, 0)), sz = bb.getSize(V(0, 0, 0)); H.magBox = bb;
-      const f = !G.magMod && fitted('m:' + variant);
+      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant));
       if (G.topMag) H.mag = f ? { ...f } : ruleHold('l_mag_top', V(c.x, bb.max.y - 0.018, c.z + sz.z * 0.22), true);
       else H.mag = f ? { ...f } : ruleHold('l_mag', V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z), true);
     }
@@ -103,7 +103,7 @@ export function dressGun(vm) {
     });
     if (H.knob) H.knob.multiplyScalar((best - 0.008) / best);
   }
-  const ch = (CHARGE[variant] || CHARGE[k] || [-0.030, 0.052, (G.mag ? G.mag.position.z : -0.1) + 0.02]).slice();
+  const ch = (G.chargeAt || CHARGE[variant] || CHARGE[k] || [-0.030, 0.052, (G.mag ? G.mag.position.z : -0.1) + 0.02]).slice();
   if (!pistol && !G.bolt && !G.pump && !G.chg && H.mag) G.chg = chargeHandle(G, ch);
   H.charge = ruleHold('l_charge', V(...ch), true);
   H.slide = pistol ? ruleHold('l_rack', V(0, (G.sightY || 0.08) - 0.018, 0.030), true) : null;      // over the serrations at the back: the rest of the slide stays in sight
@@ -199,7 +199,7 @@ export function updateGunHands(vm, s) {
   L.end(dt, { rate, squeeze: vm.kickZ > 0.01 ? 0.7 : 0 });
   carry(vm, L, round);
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
-  vm.slideTug = pistol ? pulled * 0.14 : 0;
+  vm.slideTug = pistol ? pulled * 0.14 : G.chg && G.slide ? pulled : 0;
   if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : SUPPORT }); }
   medProps(med, R, L, mk);
 }

@@ -314,7 +314,7 @@ export class RangeRuntime {
         if (!list.length) return '<span>弾種切替</span><em>（銃を構えていない）</em>';
         if (press) {
           const i = list.indexOf(it.ammoType), next = list[(i + 1) % list.length];
-          it.ammoType = next; if (this.inf) it.loaded = wstats(it).mag;
+          it.ammoType = next; delete it.under; if (this.inf) it.loaded = wstats(it).mag;
           game.hud?.weaponChanged?.(it); game.audio?.sfx('reload_start');
           game.hud?.toast(`弾種：${ITEMS[next].name}（ダメージ ${ITEMS[next].dmg} / 貫通 ${ITEMS[next].pen}）${this.inf ? '' : ' — 次のリロードから'}`, 'info');
           this.renderHUD();

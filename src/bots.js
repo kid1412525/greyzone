@@ -154,6 +154,7 @@ export class Bot {
     const wid = wpick(this.K.weapons);
     const wd = ITEMS[wid];
     this.weapon = newItem(wid, { loaded: wd.mag });
+    if (wd.optic && (this.K.glass || Math.random() < 0.5)) this.weapon.mods = { sight: newItem(wd.optic) };      // rifles come with iron sights; those who live by them carry a scope
     if (this.K.ammo && ITEMS[this.K.ammo].caliber === wd.caliber) this.weapon.ammoType = this.K.ammo;
     else if (Math.random() < (this.faction === 'pmc' ? 0.4 : 0.1)) {
       const alt = altAmmo(wd.caliber, this.weapon.ammoType, this.faction === 'pmc');

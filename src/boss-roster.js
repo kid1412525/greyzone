@@ -38,7 +38,7 @@ Object.assign(KINDS, {
   },
   b_hisame: {
     name: '狙撃手「氷雨」', faction: 'scav', hp: 1.5, aim: 0.004, react: [0.3, 0.5], view: 170, color: 0xd6dadb, pants: 0xc2c6c6, head: 0x9a7a62,
-    weapons: [['w_hisame', 1]], armor: [['ar_elite', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
+    weapons: [['w_hisame', 1]], glass: true, armor: [['ar_elite', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
     hat: 'hood', burst: [1, 1], courage: 0.8, boss: true,
   },
   e_hisame: {
