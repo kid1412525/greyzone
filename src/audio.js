@@ -1369,6 +1369,11 @@ const ALIAS = {
 // ---------------------------------------------------------------------------
 // AudioEngine
 // ---------------------------------------------------------------------------
+/** Slider position at which a volume has its designed level (below it the curve is square). */
+const CURVE = { musicVol: 0.5, ambVol: 0.35 };
+/** The whole world a step back, guns another step: a raid lasts half an hour. */
+const SFX_TRIM = 0.72, GUN_TRIM = 0.70;
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -1756,7 +1761,8 @@ export class AudioEngine {
 
   // ---- settings ----------------------------------------------------------------
   // Every volume has a mute switch (settings: ミュート). Muted keys: vol (master), sfxVol, musicVol, ambVol, gunVol, stepVol, voiceVol, uiVol.
-  _eff(key, v) { return this._mutes?.[key] ? 0 : v; }
+  // The ear hears decibels, not factors: a slider at half must sound like half (-12 dB), at a fifth almost gone. Music and ambience keep their level at the default position.
+  _eff(key, v) { const d = CURVE[key] ?? 1; return this._mutes?.[key] ? 0 : v < d ? v * v / d : v; }
   _set(node, v, tc = 0.04) { if (node) node.gain.setTargetAtTime(v, this.ctx.currentTime, tc); }
 
   /** Which volumes are muted ({ key: true }); the slider values are kept. */
@@ -1787,7 +1793,7 @@ export class AudioEngine {
   setSfxVolume(v) {
     this._sfxVol = clamp(v == null ? 1 : +v || 0, 0, 1);
     if (!this.ctx) return;
-    this._safe(() => { const g = this._eff('sfxVol', this._sfxVol); this._set(this.world, g, 0.03); this._set(this.nearSfx, g, 0.03); this._set(this.direct, g, 0.03); });
+    this._safe(() => { const g = SFX_TRIM * this._eff('sfxVol', this._sfxVol); this._set(this.world, g, 0.03); this._set(this.nearSfx, g, 0.03); this._set(this.direct, g, 0.03); });
   }
 
   /** Sub-volumes: gun (銃声), step (足音), voice (声) sit under the SFX volume; ui (UI音) is separate. */
@@ -1801,10 +1807,10 @@ export class AudioEngine {
     this._safe(() => {
       const cv = this._catVol || {};
       for (const k in this.cat) {
-        const g = this._eff(k + 'Vol', cv[k] ?? 1), C = this.cat[k];
+        const g = (k === 'gun' ? GUN_TRIM : 1) * this._eff(k + 'Vol', cv[k] ?? 1), C = this.cat[k];
         this._set(C.out, g); this._set(C.rev, g); this._set(C.slap, g); this._set(C.pos, g);
       }
-      this._set(this.gunTail, this._eff('gunVol', cv.gun ?? 1));
+      this._set(this.gunTail, GUN_TRIM * this._eff('gunVol', cv.gun ?? 1));
       this._set(this.ui, 0.9 * this._eff('uiVol', cv.ui ?? 1));
     });
   }
@@ -2189,7 +2195,7 @@ export class AudioEngine {
         let n, gmin, gmax;
         if (kind === 'sniper') { n = 1; gmin = gmax = 1; } else { n = randi(1, 3); gmin = 0.45; gmax = 1.6; }      // single shots: automatic fire this far off sounds like a machine at work
         let tt = 0;
-        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.2, ambient: true })); tt += rand(gmin, gmax); }
+        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.2 * clamp(this._eff('ambVol', this._ambVol ?? 0.35) / 0.35, 0, 1), ambient: true })); tt += rand(gmin, gmax); }
       };
       const kinds = ['rifle', 'rifle', 'smg', 'pistol', 'dmr', 'shotgun', 'battle', 'lmg', 'sniper'];
       const pos = this._around(320, 700, rand(0, 15));

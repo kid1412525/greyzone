@@ -34,6 +34,10 @@ export const OFF_MAP_KEY = 1 / 3;
 let curMap = null;
 export const raidMap = () => curMap;
 export function setRaidMap(id) { curMap = id || null; }
+/** Blades that must not turn up as loot: the ones already unlocked, and one that has been laid out in this raid. */
+let meleeSeen = new Set();
+export const setMeleeSeen = (ids) => { meleeSeen = new Set(ids || []); };
+export const sawMelee = (id) => meleeSeen.add(id);
 /** Drop-weight factor of an item on the current raid map (1 unless it is another map's key). */
 export function mapKeyFactor(id) {
   if (!curMap) return 1;
@@ -45,6 +49,7 @@ export function mapKeyFactor(id) {
 export function rateWeight(id, w) {
   const T = RAID_TIERS[tier];
   if (!id || typeof id !== 'string') return id == null ? w * T.nullK : w;
+  if (ITEMS[id]?.type === 'melee') return meleeSeen.has(id) ? 0 : w;   // a blade in a drawer (揚羽) is an unlock: rare in every tier, never a second time
   w *= mapKeyFactor(id);
   const r = rarityOf(id);
   if (T.mult) w *= T.mult[r];
