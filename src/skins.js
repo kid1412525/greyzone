@@ -4,6 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { mulberry32 } from './noise.js';
+import { finish } from './blade-finish.js';
 
 export const SKINS = {
   berserker: { name: '狂戦士', en: 'BERSERKER', price: 150000, pattern: 'engrave', base: '#1b1b1e', accent: '#b01818', icon: '#b8423a', rough: 0.5, metal: 0.65, glow: 0.9,
@@ -383,6 +384,7 @@ function remapUV(mesh, scale = 4.5) {
 }
 
 /** Melee weapons: paint blade faces + metal fittings; handles, honed edges and glowing parts keep their finish. */
+const ICE = {};
 function applyMeleeSkin(group, id) {
   const { main, dark } = skinMats(id);
   const keep = (m) => !m || !m.isMeshStandardMaterial || m.transparent || (m.metalness >= 0.95 && m.roughness <= 0.16) ||
@@ -395,6 +397,7 @@ function applyMeleeSkin(group, id) {
       return;
     }
     const m = o.material;
+    if (m.userData.fin === 'ice') { o.material = ICE[id] ||= finish(new THREE.MeshStandardMaterial({ color: new THREE.Color(skinDef(id).icon).multiplyScalar(1.5), metalness: 0, roughness: 0.10, transparent: true }), 'ice'); return; }      // 氷柱: the ice itself takes the colour
     if (keep(m) || m.metalness < 0.5) return;                                    // grips / cord / wood / glow
     if (m.metalness >= 0.9 && m.roughness <= 0.35) return;                       // brass / satin accents
     const l = m.color.r * 0.3 + m.color.g * 0.59 + m.color.b * 0.11;

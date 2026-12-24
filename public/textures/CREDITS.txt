@@ -22,11 +22,58 @@ ground         <- Poly Haven "Grass Path 3" (grass_path_3) by Rob Tuytel - https
 gravel         <- Poly Haven "Gravel Floor" (gravel_floor) by Jenelle van Heerden, Matterfield - https://polyhaven.com/a/gravel_floor - CC0
 dam_concrete   <- Poly Haven "Wood Textured Concrete" (wood_textured_concrete) - https://polyhaven.com/a/wood_textured_concrete - CC0 (desaturated / brightened)
 mossy_wall     <- Poly Haven "Worn Mossy Plasterwall" (worn_mossy_plasterwall) - https://polyhaven.com/a/worn_mossy_plasterwall - CC0
-rock           <- Poly Haven "Rock Face 03" (rock_face_03) - https://polyhaven.com/a/rock_face_03 - CC0 (partly desaturated)
-forest         <- Poly Haven "Forest Ground 04" (forest_ground_04) - https://polyhaven.com/a/forest_ground_04 - CC0
-bark           <- Poly Haven "Japanese Cedar Bark" (japanese_cedar_bark) - https://polyhaven.com/a/japanese_cedar_bark - CC0
-riverbed       <- Poly Haven "River Small Rocks" (river_small_rocks) - https://polyhaven.com/a/river_small_rocks - CC0
 steel_paint    <- Poly Haven "Green Metal Rust" (green_metal_rust) - https://polyhaven.com/a/green_metal_rust - CC0 (greyscale so vertex colours set the paint colour)
 tarp           <- ambientCG "Fabric 063" (Fabric063) - https://ambientcg.com/view?id=Fabric063 - CC0 (normal/roughness/AO packed into arm.jpg)
+sugi_bark      <- Poly Haven "Japanese Cedar Bark" (japanese_cedar_bark) by Charlotte Baglioni - https://polyhaven.com/a/japanese_cedar_bark - CC0 (1K colour + normal, 512 arm; trunks of the cedars, poles)
+stone_wall     <- Poly Haven "Japanese Stone Wall" (japanese_stone_wall) by Rico Cilliers, Charlotte Baglioni, Dario Barresi - https://polyhaven.com/a/japanese_stone_wall - CC0 (1K colour + normal, 512 arm; retaining walls)
+plank_siding   <- Poly Haven "Japanese Wooden Wall" (japanese_wooden_wall) by Charlotte Baglioni - https://polyhaven.com/a/japanese_wooden_wall - CC0 (black charred boards brightened to neutral grey so vertex colours tint them; branch school)
+cedar_wall     <- Poly Haven "Japanese Cedar Planks" (japanese_cedar_planks) by Charlotte Baglioni, Rico Cilliers - https://polyhaven.com/a/japanese_cedar_planks - CC0 (desaturated; shrine, boathouse)
+plank_floor    <- Poly Haven "Wood Floor Worn" (wood_floor_worn) by Dimitrios Savva - https://polyhaven.com/a/wood_floor_worn - CC0 (1K colour + normal, 512 arm; wooden floors, furniture)
+tatami         <- Poly Haven "Tatami Mat" (tatami_mat) by Charlotte Baglioni - https://polyhaven.com/a/tatami_mat - CC0 (1K colour + normal, 512 arm; staff flats)
+slate_roof     <- Poly Haven "Asbestos Sheet 02" (asbestos_sheet_02) by Amal Kumar - https://polyhaven.com/a/asbestos_sheet_02 - CC0 (1K colour + normal, 512 arm; slate roofs)
+kawara         <- Poly Haven "Grey Roof Tiles" (grey_roof_tiles) by Rob Tuytel - https://polyhaven.com/a/grey_roof_tiles - CC0 (1K colour + normal, 512 arm; shrine roof)
+plaster        <- Poly Haven "Painted Plaster Wall" (painted_plaster_wall) by Amal Kumar - https://polyhaven.com/a/painted_plaster_wall - CC0 (1K colour + normal, 512 arm; rendered walls)
+dam_ground/grass   <- ambientCG "Ground037" - https://ambientcg.com/view?id=Ground037 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_ground/moss    <- ambientCG "Moss002" - https://ambientcg.com/view?id=Moss002 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_ground/soil    <- ambientCG "Ground103" - https://ambientcg.com/view?id=Ground103 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_ground/gravel  <- ambientCG "Gravel043" - https://ambientcg.com/view?id=Gravel043 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_ground/cobble  <- ambientCG "Gravel021" - https://ambientcg.com/view?id=Gravel021 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_ground/rock    <- ambientCG "Rock030" - https://ambientcg.com/view?id=Rock030 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_ground/shore   <- ambientCG "Ground081" - https://ambientcg.com/view?id=Ground081 - CC0 (<layer>_c = colour x occlusion, <layer>_d = normal.xy + height)
+dam_plants/stains  <- ambientCG "Leaking001, 003, 004, 005, 006, 007, 008, 009" - https://ambientcg.com/list?q=leaking - CC0 (opacity maps packed into one mask)
+dam_plants/sugi, dam_plants/plants, dam_ground/litter <- made for this game (tools/blender/dam_sugi.py, dam_plants.py, dam_floor.py)
+dam_water/foam     <- made for this project (tools/blender/dam_foam.py)
+dam_rooms/finish_* <- atlas of interior finishes (tools/blender/dam_finish.py); acoustic boards, vinyl floor and patterns drawn for this game, the rest from ambientCG, all CC0:
+  paint                          <- ambientCG "Plaster001" - https://ambientcg.com/view?id=Plaster001 - CC0 (desaturated / brightness-normalised)
+  peel                           <- ambientCG "PaintedPlaster015" - https://ambientcg.com/view?id=PaintedPlaster015 - CC0 (desaturated / brightness-normalised)
+  juraku                         <- ambientCG "Plaster003" - https://ambientcg.com/view?id=Plaster003 - CC0 (desaturated / brightness-normalised)
+  board                          <- ambientCG "Planks010" - https://ambientcg.com/view?id=Planks010 - CC0 (desaturated / brightness-normalised)
+  tile                           <- ambientCG "Tiles133C" - https://ambientcg.com/view?id=Tiles133C - CC0 (desaturated / brightness-normalised)
+  terrazzo                       <- ambientCG "Terrazzo005" - https://ambientcg.com/view?id=Terrazzo005 - CC0 (desaturated / brightness-normalised)
+  carpet                         <- ambientCG "Carpet012" - https://ambientcg.com/view?id=Carpet012 - CC0 (desaturated / brightness-normalised)
+  sack                           <- ambientCG "Fabric028" - https://ambientcg.com/view?id=Fabric028 - CC0 (desaturated / brightness-normalised)
+  floral wallpaper (print added) <- ambientCG "Wallpaper001C" - https://ambientcg.com/view?id=Wallpaper001C - CC0 (desaturated / brightness-normalised)
+  torn wallpaper                 <- ambientCG "Wallpaper002B" - https://ambientcg.com/view?id=Wallpaper002B - CC0 (desaturated / brightness-normalised)
+
+== 宇宙基地「灰ノ海」 (space/) =========================================
+Tangent normals are stored as two grey images (X | Y); wall, floor, ceil, hull, printed, quilt, foil, solar and crat_* are generated by tools/space/textures.py.
+space/reg_*      <- Poly Haven "Moon 03" (moon_03) by Greg Zaal, Rico Cilliers, Jenelle van Heerden - https://polyhaven.com/a/moon_03 - CC0
+space/mac_n      <- Poly Haven "Moon Macro 01" (moon_macro_01) by Greg Zaal, Jenelle van Heerden, Rico Cilliers, Dario Barresi - https://polyhaven.com/a/moon_macro_01 - CC0
+space/foot_*     <- Poly Haven "Moon Footprints 01" (moon_footprints_01) by Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi - https://polyhaven.com/a/moon_footprints_01 - CC0
+space/walk_*     <- Poly Haven "Moon Footprints 02" (moon_footprints_02) by Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi - https://polyhaven.com/a/moon_footprints_02 - CC0
+space/track_*    <- Poly Haven "Moon Track 02" (moon_track_02) by Greg Zaal, Rico Cilliers, Jenelle van Heerden - https://polyhaven.com/a/moon_track_02 - CC0
+space/earth      <- NASA EPIC / DSCOVR natural colour image, 2017-05-20 - https://epic.gsfc.nasa.gov/ - public domain (NASA)
+space/milky      <- NASA/Goddard Space Flight Center Scientific Visualization Studio, "Deep Star Maps 2020" - https://svs.gsfc.nasa.gov/4851 - public domain (NASA; star data: Gaia/ESA)
+space/conc_*     <- Poly Haven "Concrete Layers 02" (concrete_layers_02) by Rob Tuytel - https://polyhaven.com/a/concrete_layers_02 - CC0 (formwork joints added by tools/space/concrete.py)
+space/slab_*, space/vinyl_* <- Poly Haven "Garage Floor" (garage_floor) by Jenelle van Heerden - https://polyhaven.com/a/garage_floor - CC0 (joints, chips, scuffs added by tools/space/concrete.py)
+space/soil_*     <- Poly Haven "Mud Forest" (mud_forest) by eye-candy.xyz - https://polyhaven.com/a/mud_forest - CC0
+space/props_*, space/plants_*  <- atlases of the models listed in ../models/space/CREDITS.txt
+
+== 戦闘の演出 (fx/) ===================================================
+Smoke, fire and explosion pictures are packed, relit and recoloured by tools/fx/build.py from the sequences below. Muzzle flashes are composed from the
+fireball frames; bullet marks, burns, blood, cuts and cracks are generated by the same script.
+fx/puff, fx/boom, fx/flash <- Unity Labs Paris "Free VFX image sequences & flipbooks" (Cloud01, WispySmoke01, WispySmoke03, Explosion01, Explosion02, FireBall03, FireBall04) - https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks - CC0
 
 Licences: https://polyhaven.com/license  https://docs.ambientcg.com/license/  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)
+
+CC-BY assets (attribution required): none so far.

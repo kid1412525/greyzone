@@ -1,0 +1,11 @@
+GREYZONE - first-person arms (public/models/arms: arm.glb, glove_*.webp, sleeve_*.webp; space suit: suit.glb, suit_*.webp)
+Model, shapes and patterns are our own (tools/blender/hand_sdf.py, hand.py, sleeve.py, suit.py). Photographed grain and weave are blended into the
+painted textures from the sets below: colour variation (luminance only) and fine height; resampled, no original file is shipped.
+All of them are CC0 1.0 Universal (public domain dedication). No attribution required; credited here anyway.
+
+glove leather  <- ambientCG "Leather 028" (Leather028) by Lennart Demes - https://ambientcg.com/view?id=Leather028 - CC0
+glove knit     <- ambientCG "Fabric 063" (Fabric063) by Lennart Demes - https://ambientcg.com/view?id=Fabric063 - CC0
+sleeve cloth   <- ambientCG "Fabric 066" (Fabric066) by Lennart Demes - https://ambientcg.com/view?id=Fabric066 - CC0
+space-suit cloth (glove and sleeve) <- the same "Fabric 066" (Fabric066) by Lennart Demes - https://ambientcg.com/view?id=Fabric066 - CC0
+
+Licence: https://docs.ambientcg.com/license/  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)

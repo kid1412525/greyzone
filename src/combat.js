@@ -109,9 +109,10 @@ export function profileLv(a) { return a.lv ?? (a.pen < 20 ? 1 : a.pen < 30 ? 2 :
  * lower → fully blocked until the armor breaks (dur 0 = no protection).
  * Armor wear = ammo dmg × 0.35 × M (M by level gap d = armorLv − ammoLv: ≤1 → 1, 2 → 0.55, ≥3 → 0.15).
  * ammoId = ammo item id, or an inline { dmg, pen, lv?, bleed? } profile (melee / explosives).
+ * pierce = extra share that gets through armor of the same level (signature barrels, mods.js).
  * Returns { dmg, protectedBy: 'armor'|'helmet'|null, penetrated, blocked, partial, bleed }
  */
-export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1) {
+export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1, pierce = 0) {
   const isId = typeof ammoId === 'string';
   const a = isId ? ITEMS[ammoId] : ammoId;
   const base = a.dmg * dmgScale;
@@ -125,7 +126,7 @@ export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1) {
     const d = ITEMS[prot.id];
     const al = isId ? ammoLv(ammoId) : profileLv(a), rl = armorLv(prot.id);
     if (al > rl) mul = 1;
-    else if (al === rl) { mul = 0.25 + 0.25 * (1 - prot.dur / d.maxDur); partial = true; }
+    else if (al === rl) { mul = Math.min(0.9, 0.25 + 0.25 * (1 - prot.dur / d.maxDur) + pierce); partial = true; }
     else { mul = 0; blocked = true; }
     const gap = rl - al, M = gap <= 1 ? 1 : gap === 2 ? 0.55 : 0.15;
     prot.dur = Math.max(0, prot.dur - base * 0.35 * M);

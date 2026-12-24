@@ -4,7 +4,8 @@
 // State: profile.progress.tasks = { active: { id: { p:[counts] } }, done:[ids], seen:[ids] }
 // ============================================================
 import { ITEMS } from './items.js';
-import { newItem } from './inventory.js';
+import { newItem, addAllOrNone } from './inventory.js';
+import { stashGrids } from './stash-box.js';
 import { goalsRaidStart, goalsKill, goalsRaidEnd } from './goals.js';   // daily / weekly objectives
 import { checkAchievements, currentTitle } from './achievements.js';   // achievements / titles
 import {
@@ -44,10 +45,17 @@ const AREA = {
   dmShrine: { name: '灰沢神社', map: 'dam', x: -92.5, z: -118, r: 8 },
   dmDamZone: { name: '灰沢ダムの堤体と天端', map: 'dam', x: 0, z: 34, r: 78 },
   dmPowerZone: { name: '灰沢発電所の周辺', map: 'dam', x: 40, z: -80, r: 48 },
+  // 宇宙基地「灰ノ海」 (maps/space.js)
+  spDome: { name: '宇宙基地の中央ドーム', map: 'space', x: 0, z: 0, r: 16 },
+  spCtrl: { name: '宇宙基地の管制棟', map: 'space', x: 0, z: -46, r: 16 },
+  spHab: { name: '宇宙基地の居住棟', map: 'space', x: -40, z: 0, r: 24 },
+  spMine: { name: '宇宙基地の採掘クレーター', map: 'space', x: 92, z: 56, r: 18 },
+  spHangar: { name: '宇宙基地の格納庫と着陸場', map: 'space', x: 36, z: -64, r: 34 },
+  spReactor: { name: '宇宙基地の原子炉ホール', map: 'space', x: 0, z: 52, r: 16 },
 };
 const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r && (a.y0 == null || (pos.y >= a.y0 && pos.y <= a.y1));   // y0/y1: optional height band (multi-level maps)
 
-const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」' };
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
 const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
 
@@ -124,7 +132,7 @@ export const TASKS = [
     obj: [{ type: 'kill', n: 5, area: 'towerZone' }, { type: 'extract', n: 1, via: '無線塔下の抜け道' }],
     reward: { money: 200000, xp: 5000, items: [['w_lr84', 1]] } },
   // ---- 灰沢ダム (maps/dam.js)
-  { id: 'dm1', giver: 'yotaka', title: '水の引いた谷', en: 'DRAWDOWN', req: { level: 22 },
+  { id: 'dm1', giver: 'yotaka', title: '水の引いた谷', en: 'DRAWDOWN', req: { level: 18 },
     desc: '灰沢ダムの水位が下がって、沈んでいた旧道まで顔を出したらしい。天端道路、谷底の発電所の制御室、西の山の神社——誰がどこに陣取っているか、三か所とも自分の目で見てこい。',
     obj: [{ type: 'visit', area: 'dmCrest' }, { type: 'visit', area: 'dmControl' }, { type: 'visit', area: 'dmShrine' }],
     reward: { money: 110000, xp: 4000, items: [['kc_dm_relay', 1]] } },
@@ -132,14 +140,18 @@ export const TASKS = [
     desc: 'ダムの腹の中に監査廊という点検通路がある。いちばん下の段まで下りて、中の様子を見てきてくれ。西の塔の昇降機は、発電所で所内電源を入れないと動かない。東の塔なら階段で下りられるが、長いぞ。',
     obj: [{ type: 'visit', area: 'dmGallery' }, { type: 'kill', n: 3, area: 'dmDamZone' }],
     reward: { money: 140000, xp: 4500, items: [['key_dm_tool', 1], ['m_kit2', 2]] } },
-  { id: 'dm3', giver: 'shirakaba', title: '発電所の灯', en: 'KEEP THE LIGHTS', req: { tasks: ['dm1'], level: 23 },
+  { id: 'dm3', giver: 'shirakaba', title: '発電所の灯', en: 'KEEP THE LIGHTS', req: { tasks: ['dm1'], level: 19 },
     desc: '発電所に居座った連中が、下流の集落へ送る電気を止めている。発電所と開閉所のまわりから追い出してほしい。',
     obj: [{ type: 'kill', n: 7, area: 'dmPowerZone' }],
     reward: { money: 160000, xp: 5000, items: [['m_surg2', 1], ['a_762ap', 60]] } },
-  { id: 'dm4', giver: 'yotaka', title: '放流', en: 'OPEN THE GATES', req: { tasks: ['dm2'], level: 24 },
+  { id: 'dm4', giver: 'yotaka', title: '放流', en: 'OPEN THE GATES', req: { tasks: ['dm2'], level: 21 },
     desc: '洪水吐きの上、巻上機デッキの操作盤でゲートを開けろ。サイレンが鳴れば谷じゅうの敵が気付く。それでも放流が始まれば、発電所の放水口に乗り上げた作業艇が浮く——そいつで下れ。',
     obj: [{ type: 'visit', area: 'dmDeck' }, { type: 'extract', n: 1, via: '放流に乗る作業艇' }],
     reward: { money: 320000, xp: 7000, items: [['kc_dm_ops', 1]] } },
+  { id: 'dm5', giver: 'yotaka', title: '不発処理', en: 'MISFIRE', req: { tasks: ['dm3'], level: 22 },
+    desc: 'このダムの岩盤を割った発破師「山鳴」が、谷底の資材置き場を火薬庫にして居座っている。近づくと鳴る袋は撃って飛ばせ。どうしても通るなら、しゃがんでゆっくりだ。奴を仕留めて、腰の発破器を持ち帰れ。',
+    obj: [{ type: 'kill', n: 1, kind: 'b_yamanari' }, { type: 'hand', item: 'l_yamanari', n: 1 }],
+    reward: { money: 380000, xp: 8500, items: [['kc_dm_ops', 1], ['a_12sabot', 40]] } },
   // ---- 灰浦港 (maps/harbor.js)
   { id: 'hb1', giver: 'yotaka', title: '引き潮の港', en: 'LOW TIDE', req: { level: 15 },
     desc: '灰浦港の潮が引いて、座礁した貨物船まで歩いて行けるようになった。貨物船、防波堤の灯台、魚市場——誰が居座っているのか見てこい。',
@@ -157,6 +169,23 @@ export const TASKS = [
     desc: '第八灰浦丸の船長「黒潮」は、沖の取引地点を六分儀の裏に刻んでいる。奴を仕留めて、その六分儀を持ち帰れ。汽笛が鳴ったら港じゅうが敵になると思え。',
     obj: [{ type: 'kill', n: 1, kind: 'b_kuroshio' }, { type: 'hand', item: 'l_kuroshio', n: 1 }],
     reward: { money: 350000, xp: 8000, items: [['kc_hb_bond', 1], ['a_762m', 40]] } },
+  // ---- 宇宙基地「灰ノ海」 (maps/space.js)
+  { id: 'sp1', giver: 'yotaka', title: '応答のない基地', en: 'NO ANSWER', req: { level: 22 },
+    desc: '月の「灰ノ海」に建つ基地が、ひと月前から黙ったままだ。中央ドーム、管制棟、採掘クレーター——何が残っていて、誰が居座っているのか見てこい。外に出るときは酸素の残りから目を離すな。',
+    obj: [{ type: 'visit', area: 'spDome' }, { type: 'visit', area: 'spCtrl' }, { type: 'visit', area: 'spMine' }],
+    reward: { money: 90000, xp: 3500, items: [['a_556ap', 60]] } },
+  { id: 'sp2', giver: 'shirakaba', title: '月からの試料', en: 'LUNAR SAMPLES', req: { tasks: ['sp1'] },
+    desc: '月の氷には、地球では育たない薬の材料が閉じ込められているらしいの。氷の試料筒をひとつ、それと月の石をふたつ。溶かさずに持ち帰って。',
+    obj: [{ type: 'hand', item: 'l_moonice', n: 1 }, { type: 'hand', item: 'l_moonrock', n: 2 }],
+    reward: { money: 140000, xp: 4000, items: [['kc_sp_med', 1], ['m_surg2', 1]] } },
+  { id: 'sp3', giver: 'haisagi', title: '軌道への近道', en: 'SHORTCUT TO ORBIT', req: { tasks: ['sp1'], level: 25 },
+    desc: '基地の東に、荷物を軌道へ撃ち上げる磁気の大砲がある。止まった原子炉を起こせば、まだ動くはずだ。人間が乗っても平気かどうか——試してきてくれ。',
+    obj: [{ type: 'visit', area: 'spReactor' }, { type: 'extract', n: 1, via: 'マスドライバー射出カプセル' }],
+    reward: { money: 200000, xp: 5500, items: [['kc_sp_vault', 1]] } },
+  { id: 'sp4', giver: 'yotaka', title: '蝕を終わらせろ', en: 'END THE ECLIPSE', req: { tasks: ['sp3'], level: 28 },
+    desc: '基地を乗っ取ったのは、船外班を率いる重装兵「月蝕」だ。低い重力を使って、頭の上から降ってくる。奴の黒いバイザーを持ち帰れ。中に、通信が途絶えた日の記録が残っている。',
+    obj: [{ type: 'kill', n: 1, kind: 'b_gesshoku' }, { type: 'hand', item: 'l_gesshoku', n: 1 }],
+    reward: { money: 450000, xp: 10000, items: [['kc_sp_cmd', 1], ['l_he3', 1]] } },
 ];
 export const TASK = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 
@@ -216,7 +245,7 @@ export const activeTasks = (profile) => TASKS.filter((t) => P(profile).active[t.
 // ------------------------------------------------------------ FIR items in stash
 function walkStash(profile, fn) {
   const walk = (grid) => { for (const it of [...grid.items]) { fn(it, grid); if (it.grid) walk(it.grid); } };
-  walk(profile.stash);
+  for (const g of stashGrids(profile)) walk(g);   // stash + installed storage boxes (整理 puts loot into them by itself)
   for (const g of profile.carryGrids?.() || []) walk(g);   // gear still on the operator after a raid
 }
 /** Found-in-raid items of an id available in the stash / carried gear (count). */
@@ -273,12 +302,7 @@ function rewardItems(task) {
 export function turnIn(profile, id) {
   const task = TASK[id];
   if (!task || taskStatus(profile, task) !== 'ready') return { ok: false, reason: '目標が未達成' };
-  const items = rewardItems(task);
-  const added = [];
-  for (const it of items) {
-    if (profile.stash.autoAdd(it)) added.push(it);
-    else { for (const a of added) profile.stash.remove(a); return { ok: false, reason: '倉庫に空きがない' }; }
-  }
+  if (!addAllOrNone(profile.stash, rewardItems(task))) return { ok: false, reason: '倉庫に空きがない' };
   const before = new Set(TASKS.filter((t) => taskStatus(profile, t) === 'available').map((t) => t.id));
   const t = P(profile);
   delete t.active[id];

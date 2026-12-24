@@ -18,7 +18,7 @@ import { generateLoot, newItem } from './inventory.js';
 import { raidTier } from './high-rate.js';
 import { bossRaidState } from './boss-raid.js';
 import { terrainH, WATER_Y } from './terrain.js';
-import { canvasTexture, glowTexture, clamp, lerp, rand, shuffle } from './utils.js';
+import { canvasTexture, haloTexture, clamp, lerp, rand, shuffle } from './utils.js';
 import { registerSfx } from './audio.js';
 import { mapMeta } from './maps/index.js';
 import './airdrop.js';   // defines LOOT_TABLES.airdrop (the convoy cargo table is derived from it)
@@ -78,16 +78,8 @@ function mats() {
   M.ampA = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff9a1a').multiplyScalar(3), toneMapped: false });
   M.ampB = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff9a1a').multiplyScalar(3), toneMapped: false });
   M.cone = new THREE.MeshStandardMaterial({ color: '#c42a1e', emissive: '#a01810', emissiveIntensity: 0.8, roughness: 0.6 });
-  M.glowA = new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#ff9a1a').multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  M.glowA = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff9a1a').multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   M.glowB = M.glowA.clone();
-  const puff = canvasTexture(64, (c, W, H) => {
-    const g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
-    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-  });
-  M.puffTex = puff;
-  M.smoke = new THREE.SpriteMaterial({ map: puff, color: '#6b6e70', transparent: true, depthWrite: false, opacity: 0.5 });
-  M.flareSmoke = new THREE.SpriteMaterial({ map: puff, color: '#d0442e', transparent: true, depthWrite: false, opacity: 0.55 });
   return M;
 }
 
@@ -143,8 +135,8 @@ function buildTruck() {
   B(2.5, 0.3, 0.3, m.armor, 0, 1.0, 4.7);                         // bumper
   B(1.2, 0.12, 0.25, m.dark, 0, 2.97, 2.4);                       // light bar
   const la = B(0.4, 0.14, 0.22, m.ampA, -0.4, 3.1, 2.4, { cast: false }), lb = B(0.4, 0.14, 0.22, m.ampB, 0.4, 3.1, 2.4, { cast: false });
-  const ga = new THREE.Sprite(m.glowA); ga.position.set(-0.4, 3.2, 2.4); ga.scale.setScalar(2.6); G.add(ga);
-  const gb = new THREE.Sprite(m.glowB); gb.position.set(0.4, 3.2, 2.4); gb.scale.setScalar(2.6); G.add(gb);
+  const ga = new THREE.Sprite(m.glowA); ga.position.set(-0.4, 3.2, 2.4); ga.scale.setScalar(3.4); G.add(ga);
+  const gb = new THREE.Sprite(m.glowB); gb.position.set(0.4, 3.2, 2.4); gb.scale.setScalar(3.4); G.add(gb);
   // roof gun mount
   add(new THREE.CylinderGeometry(0.28, 0.34, 0.3, 8), m.dark, 0, 2.95, 1.4);
   B(0.12, 0.14, 1.1, m.dark, 0, 3.25, 1.75); B(0.3, 0.3, 0.5, m.armor, 0, 3.2, 1.3);
@@ -154,15 +146,7 @@ function buildTruck() {
   const lid = B(1.52, 0.1, 1.22, m.dark, 0, 2.32, -2.9);
   // warning triangles on the road behind
   for (const sx of [-1, 1]) add(new THREE.ConeGeometry(0.4, 0.7, 3), m.cone, sx * 1.1, 0.35, -7.0, { cast: false });
-  // smoke / flare puffs (sprites share two source materials; opacity is animated per sprite via clones)
-  const puffs = [];
-  for (let i = 0; i < 26; i++) {
-    const flare = i >= 16;
-    const s = new THREE.Sprite((flare ? m.flareSmoke : m.smoke).clone());
-    s.userData = { t: i / (flare ? 10 : 16), flare, ox: 0, oz: 0 };
-    puffs.push(s); G.add(s);
-  }
-  G.userData = { lid, crate, la, lb, ga, gb, puffs, hood: hp };
+  G.userData = { lid, crate, la, lb, ga, gb, hood: hp };
   G.visible = false;
   return G;
 }
@@ -184,8 +168,10 @@ class Convoy {
     this.state = 'ready';
   }
 
+  endSmoke() { for (const c of this.smoke || []) c.on = false; this.smoke = null; }
+
   dispose() {
-    const g = this.game;
+    const g = this.game; this.endSmoke();
     if (this.group) { g.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.isSprite && o.material && !Object.values(M).includes(o.material)) o.material.dispose?.(); }); this.group = null; }
     for (const b of this.boxes || []) { b.y0 = b.y1 = -99; }
     this.boxes = [];
@@ -312,23 +298,15 @@ class Convoy {
       g.hud.toast('輸送車の積荷を奪った', 'good');
     }
     const d2 = (g.player.pos.x - this.pos.x) ** 2 + (g.player.pos.z - this.pos.z) ** 2;
-    if (d2 > 160 * 160) return;   // far away: nothing to animate
+    if (d2 > 260 * 260) { this.endSmoke(); return; }   // far away: nothing to animate
     // warning lights alternate
     const ph = Math.sin(g.time * 7) > 0;
     M.ampA.color.setRGB(ph ? 3 : 0.15, ph ? 1.6 : 0.08, ph ? 0.1 : 0.0); M.ampB.color.setRGB(ph ? 0.15 : 3, ph ? 0.08 : 1.6, ph ? 0 : 0.1);
     U.ga.visible = ph; U.gb.visible = !ph;
-    // smoke: engine steam + red flare column
-    const yaw = this.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
-    for (const sp of U.puffs) {
-      const D = sp.userData;
-      D.t += dt / (D.flare ? 9 : 5);
-      if (D.t > 1) { D.t -= 1; D.ox = rand(-0.5, 0.5); D.oz = rand(-0.5, 0.5); }
-      const k = D.t;
-      let lx, lz, h, sc, op;
-      if (D.flare) { lx = -1.9 + D.ox * 0.5; lz = -6.2 + D.oz * 0.5; h = 0.3 + k * 26; sc = 0.8 + k * 6; op = (k < 0.1 ? k / 0.1 : 1 - k) * 0.5; }
-      else { lx = D.ox * 0.8; lz = 3.7 + D.oz * 0.6; h = 2.2 + k * 5; sc = 0.9 + k * 3.4; op = (k < 0.1 ? k / 0.1 : 1 - k) * 0.42; }
-      sp.position.set(this.pos.x + lx * c + lz * s + k * 2.2, this.pos.y + h, this.pos.z - lx * s + lz * c + k * 0.8);
-      sp.scale.setScalar(sc); sp.material.opacity = op;
+    // smoke: steam from the engine + the red flare on the road (src/effects.js)
+    if (!this.smoke && !g.effects.vac(this.pos)) {
+      const c = Math.cos(this.yaw), s = Math.sin(this.yaw), at = (lx, y, lz) => ({ x: this.pos.x + lx * c + lz * s, y: this.pos.y + y, z: this.pos.z - lx * s + lz * c });
+      this.smoke = [g.effects.column({ ...at(0, 2.05, 3.7), col: [0.40, 0.41, 0.42], rate: 7, s0: 0.5, s1: 3.2, life: 5, rise: 1.25, a: 0.36, wind: 0.5, spread: 0.45 }), g.effects.column({ ...at(-1.9, 0.12, -6.2), col: [0.58, 0.10, 0.055], rate: 5, s0: 0.3, s1: 5.6, life: 9, rise: 2.6, a: 0.6, wind: 0.5, glow: [1.4, 0.2, 0.07], spread: 0.08, jet: 1, flare: [2.6, 0.42, 0.17] })];
     }
   }
 
@@ -549,7 +527,7 @@ export class MapEvents {
 
   eligibleKinds() {
     const g = this.game, out = [];
-    if (bossRaidState() || g.rangeMode) return out;   // boss raid / shooting range: no events
+    if (bossRaidState() || g.rangeMode || g.world?.rt?.ownEvents) return out;   // boss raid / shooting range: no events; 宇宙基地 has its own (src/maps/space-events.js)
     out.push('convoy');
     if (this.blackout.eligible()) out.push('blackout');
     if (this.blizzard.eligible()) out.push('blizzard');

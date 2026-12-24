@@ -26,7 +26,7 @@ export function exportSave(game) {
   toast('セーブを書き出した — このファイルを別のPCで読み込めば続きから遊べる', 'good');
 }
 
-export function importSave() {
+export function importSave(game) {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
@@ -41,6 +41,7 @@ export function importSave() {
       const cur = localStorage.getItem('greyzone_profile_v1');
       if (cur) localStorage.setItem('greyzone_backup_before_import', cur);
       for (const [k, v] of Object.entries(o.data)) if (k.startsWith(PREFIX) && typeof v === 'string') localStorage.setItem(k, v);
+      if (game?.profile) game.profile.save = () => true;   // nothing may write the old profile over the imported one before the reload
       toast('セーブを読み込んだ — 再読み込みします', 'good');
       setTimeout(() => location.reload(), 900);
     } catch (e) {
@@ -57,6 +58,6 @@ export const saveTransferHTML = () => `<div class="gz-xs-sec">セーブデータ
 export function bindSaveTransfer(el, game) {
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-save-export]')) exportSave(game);
-    else if (e.target.closest('[data-save-import]')) importSave();
+    else if (e.target.closest('[data-save-import]')) importSave(game);
   });
 }

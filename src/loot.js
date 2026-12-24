@@ -21,7 +21,8 @@ function mats() {
   });
   const med = canvasTexture(64, (c, w, h) => {
     c.fillStyle = '#d8d8d2'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#b02a2a'; c.fillRect(w * 0.4, h * 0.2, w * 0.2, h * 0.6); c.fillRect(w * 0.2, h * 0.4, w * 0.6, h * 0.2);
+    c.fillStyle = '#1c7a48'; c.fillRect(w * 0.4, h * 0.2, w * 0.2, h * 0.6);   // green cross: the red one on white is a protected emblem
+     c.fillRect(w * 0.2, h * 0.4, w * 0.6, h * 0.2);
   });
   M.wood = new THREE.MeshStandardMaterial({ map: plank, roughness: 0.9 });
   M.mil = new THREE.MeshStandardMaterial({ map: mil, roughness: 0.8 });
@@ -126,7 +127,7 @@ function blocked(o, phys, skip, floorY, collect = null) {
   let hit = false;
   o.updateMatrixWorld(true);
   o.traverse((me) => {
-    if (hit || !me.isMesh) return;
+    if (hit || !me.isMesh || me.userData.deco) return;   // deco: a map's own look for the box (src/maps/dam-boxes.js)
     for (let i = 0; i < 8 && !hit; i++) {
       _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42).applyMatrix4(me.matrixWorld);
       for (const b of phys.near(_pt.x, _pt.z, 0.001, _near)) {

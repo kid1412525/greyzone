@@ -133,6 +133,11 @@ class RaidGuide {
       if (d < 2) { s.moved += d; s.speed = dt > 0 ? d / dt : 0; }
     }
     s.last = { x: P.pos.x, z: P.pos.z };
+    if (this.el) {   // the tactical map has its own list on this side; re-fit when the space above / below changed (minimap size, window)
+      this.el.style.visibility = g.map?.open || g.state !== 'raid' ? 'hidden' : '';   // not over the killcam either
+      this.fitT = (this.fitT || 0) - dt;
+      if (this.fitT <= 0) { this.fitT = 0.3; const k = window.innerHeight + ':' + this.el.offsetTop + ':' + this.floor(); if (k !== this.fitK) { this.fitK = k; this.fit(); } }
+    }
     const n = g.profile.carryGrids().reduce((a, x) => a + x.items.length, 0);
     if (s.carried0 == null) s.carried0 = n;
     if (g.inv?.isOpen && g.inv.loot?.grid) s.carried = n; else s.carried0 = n, s.carried = n;   // only count picks made from a container
@@ -154,6 +159,26 @@ class RaidGuide {
       ${cur ? `<div class="tut-raid-now">${cur.text()}</div>` : ''}
       <ul>${RAID_STEPS.map((st) => `<li class="${this.s.done.has(st.id) ? 'ok' : st === cur ? 'cur' : ''}">${st.text()}</li>`).join('')}</ul>
       <div class="tut-raid-f">設定からいつでも非表示 / やり直しできる</div>`;
+    this.fit();
+  }
+
+  /** Top edge of what sits below the card: the status icons (出血・脚部損傷 …) when there are any, else the health readout. */
+  floor() {
+    const fx = document.querySelector('#hud .h-fx'), hp = document.querySelector('#hud .h-health');
+    return Math.round((fx?.offsetHeight ? fx : hp)?.getBoundingClientRect().top ?? 0);
+  }
+
+  /** Small screens: keep the card clear of the health readout below it — finished steps go first, then the far-off ones. */
+  fit() {
+    const el = this.el, floor = this.floor();
+    if (!el || !floor) return;
+    const li = [...el.querySelectorAll('li')], room = floor - 12 - el.offsetTop;
+    for (const x of li) x.hidden = false;
+    if (room < 80) return;
+    for (const x of [...li.filter((q) => q.classList.contains('ok')), ...li.filter((q) => !q.classList.contains('ok') && !q.classList.contains('cur')).reverse()]) {
+      if (el.offsetHeight <= room) break;
+      x.hidden = true;
+    }
   }
 }
 

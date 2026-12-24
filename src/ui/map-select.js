@@ -4,6 +4,7 @@
 // and shown on the DEPLOY button (deployInfoHTML). Map metadata: src/maps/index.js.
 // ============================================================
 import { MAPS, MAP_ORDER, DEFAULT_MAP, mapMeta } from '../maps/index.js';
+import { preloadMap } from '../map-preload.js';
 import { raidConditionsHTML, bindRaidConditions } from './raid-conditions.js';
 import { playerLevel } from '../progress.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き脱出 / 空中補給 rows
@@ -110,7 +111,7 @@ function tierHTML(game) {
 /** Show the dialog. Resolves with the chosen map id, or null when cancelled. */
 export function openMapSelect(game, { sfx } = {}) {
   return new Promise((resolve) => {
-    let sel = lastMap();
+    let sel = lastMap(); preloadMap(sel);
     let lv = null;
     try { lv = game?.profile ? playerLevel(game.profile) : null; } catch (e) { lv = null; }
     const ac = new AbortController();
@@ -141,7 +142,7 @@ export function openMapSelect(game, { sfx } = {}) {
     const refreshBf = () => { const el = wrap.querySelector('[data-bf-slot]'); if (el) el.innerHTML = briefingHTML(game, sel, tierSel); };
     const pick = (id) => {
       if (!MAPS[id] || id === sel) return;
-      sel = id;
+      sel = id; preloadMap(id);
       wrap.querySelectorAll('.gz-ms-card').forEach((c) => c.classList.toggle('sel', c.dataset.map === id));
       bossBox?.refresh(id);
       wopsBox?.onMapChange(id);
@@ -180,7 +181,7 @@ export function openMapSelect(game, { sfx } = {}) {
     wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-map]'); if (c) { pick(c.dataset.map); done(sel); } }, { signal: ac.signal });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(sel); }
+      else if (e.key === 'Enter') { const a = document.activeElement?.dataset?.a; if (a && a !== 'ok' && wrap.contains(document.activeElement)) return; e.preventDefault(); e.stopImmediatePropagation(); done(sel); }   // another button has the keyboard focus (取消 …) → that one
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const i = MAP_ORDER.indexOf(sel), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;

@@ -27,7 +27,7 @@ export function repairProfileGrids(p) {
   let moved = 0;
   const overflow = [];
   const eq = p.equip || {};
-  for (const g of [p.pockets, p.secure, eq.rig?.grid, eq.backpack?.grid, p.stash]) moved += repairGrid(g, overflow);
+  for (const g of [p.pockets, p.secure, p.keys, eq.rig?.grid, eq.backpack?.grid, p.stash, ...(p.boxes || []).map((b) => b?.grid)]) moved += repairGrid(g, overflow);
   for (const it of overflow) {
     if (p.stash?.autoAdd(it)) continue;
     mailPush(p, it, 'fix');

@@ -4,7 +4,7 @@ Writes public/models/melee/<kind>.glb. Unlike the guns nothing is baked: every p
 material (blade / edge / tang / scale / pin / socket / glow) and src/weapons.js swaps in three.js materials by
 name, so the melee skins (skins.js applyMeleeSkin, which keys off metalness/roughness) keep working.
 Coordinates are three.js space: blade toward -Z, up +Y, the finger ring pivot at (0, -0.004, 0.055)
-(inspect.js spins the karambit about it).
+(melee-motion.js spins the karambit about it).
 """
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

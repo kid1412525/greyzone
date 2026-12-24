@@ -11,7 +11,7 @@
 // MapView.drawDynamic → drawMap(), map-select → specialExtractInfoHTML().
 // ============================================================
 import * as THREE from 'three';
-import { canvasTexture, glowTexture, clamp, rand } from './utils.js';
+import { canvasTexture, haloTexture, clamp, rand } from './utils.js';
 import { terrainH } from './terrain.js';
 import { registerSfx } from './audio.js';
 
@@ -41,6 +41,11 @@ const DEFS = {
     { cond: 'nobag', name: '冠水アンダーパス', x: -20, z: -116.5, r: 3 },
     { cond: 'power', name: '東埠頭の電動通用門', x: 118, z: 40, r: 3.5, gen: { x: 41, z: -3, name: 'クレーン電源の発電機' } },
     { cond: 'late', name: '漁協前の最終回収便', x: -52, z: -47, r: 4.5, mins: 6 },
+  ],
+  space: [   // 宇宙基地 (src/maps/space.js) — 要電源 = マスドライバー, handled by the map runtime (space-play.js)
+    { cond: 'paid', name: '密輸業者の小型艇', x: 113, z: -84, r: 3.6, cost: 20000 },
+    { cond: 'nobag', name: '旧坑道の換気口', x: 116, z: 30, r: 2.8 },
+    { cond: 'late', name: '第1着陸場の最終シャトル', x: -44, z: -92, r: 5, mins: 6 },
   ],
 };
 DEFS.dam = [   // 灰沢ダム (src/maps/dam.js) — its 4th condition (放流に乗る作業艇) is run by the map runtime
@@ -91,6 +96,7 @@ export function specialExtractInfoHTML(mapId) {
   const rows = defs.map((d) => chip(COND_INFO[d.cond].tag, d.name, COND_INFO[d.cond].desc(d)));
   if (mapId === 'facility') rows.unshift(chip('要電源', '地下搬出トンネル', 'B1の非常電源を復旧すると開く'), chip('有料', '屋上ヘリポート', '無線で回収ヘリを要請（所持現金）'));
   if (mapId === 'dam') rows.unshift(chip('要放流', '放流に乗る作業艇', '洪水吐きの上の巻上機室で放流操作をすると開く（サイレンで全域の敵に気付かれる）'));
+  if (mapId === 'space') rows.unshift(chip('要電源', 'マスドライバー射出カプセル', '地下のポンプ2台と原子炉を起動すると乗れる'));
   return `<dt>条件付き脱出</dt><dd class="gz-xr-list">${rows.join('')}</dd>`;
 }
 
@@ -133,8 +139,8 @@ function signTex(info, name) {
   }, { w: 512, h: 160 });
 }
 function lamp(color) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(color).multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-  s.scale.setScalar(1.3); return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(color).multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+  s.scale.setScalar(1.5); return s;
 }
 
 export class ExtractRules {
@@ -214,8 +220,9 @@ export class ExtractRules {
     const m = mats(), y = terrainH(e.x, e.z);
     const G = new THREE.Group(); G.position.set(e.x, y, e.z);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), m.pole); pole.position.y = 1.3; pole.castShadow = true; G.add(pole);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({ map: signTex(info, e.name), roughness: 0.6, side: THREE.DoubleSide }));
-    sign.position.y = 2.3; G.add(sign);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.54, 0.14), m.dark); board.position.y = 2.3; board.castShadow = true; G.add(board);
+    const face = new THREE.MeshStandardMaterial({ map: signTex(info, e.name), roughness: 0.6 });
+    for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), face); p.position.set(0, 2.3, s * 0.073); if (s < 0) p.rotation.y = Math.PI; G.add(p); }   // written on both sides: one sheet seen from behind was mirror writing
     G.rotation.y = Math.atan2(-e.x, -e.z);   // face the zone centre
     e.lamp = lamp('#ff3020'); e.lamp.position.y = 2.75; G.add(e.lamp);
     this.group.add(G);
@@ -236,7 +243,7 @@ export class ExtractRules {
   }
 
   end() {
-    if (this.group) { this.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose(); }); this.group = null; }
+    if (this.group) { this.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose(); if (o.isMesh && o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); this.group = null; }   // + the sign textures drawn for this raid
     for (const b of this.boxes) { b.y0 = b.y1 = -99; }
     this.boxes = []; this.list = []; this.gen = null;
   }

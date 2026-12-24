@@ -59,7 +59,7 @@ export function openRangeArmory(game) {
   });
   el.querySelector('[data-ra-q]').addEventListener('input', (e) => { query = e.target.value.trim(); renderList(st); });
   st.onKey = (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape') { if (e.target.matches?.('input')) e.stopImmediatePropagation(); return; }   // searching for a gun: 「i」 must not close the inventory behind
     e.preventDefault(); e.stopImmediatePropagation();
     closeRangeArmory(inv); inv.close();
   };

@@ -104,6 +104,7 @@ html.gz-touch .tut-raid { display: none !important; }
 html.gz-touch #gz-toasts { max-width: 600px; }
 /* 隠れ家の「部屋を見る」(マウスのポインターロックとキー歩行が前提) はタッチでは出さない */
 html.gz-touch .h3d-viewbtn, html.gz-touch .h3d-walkbtn, html.gz-touch .h3d-hint { display: none !important; }
+html.gz-touch #raid-settings .rs-head button small { display: none; }   /* 「Esc」: no keyboard */
 
 /* ---- ボタン配置の編集 ---- */
 :is(#gz-touch, #gz-t-edit) .gz-t-btn { opacity: var(--gz-t-op, 1); }

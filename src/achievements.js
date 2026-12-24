@@ -42,6 +42,8 @@ const V = {
   bHisame: (p, g) => g.s.bossBy.b_hisame || 0,
   bOboro: (p, g) => g.s.bossBy.b_oboro || 0,
   bKuroshio: (p, g) => g.s.bossBy.b_kuroshio || 0,   // 灰浦港 (src/maps/harbor.js)
+  bYamanari: (p, g) => g.s.bossBy.b_yamanari || 0,   // 灰沢ダム (src/boss-yamanari.js)
+  bGesshoku: (p, g) => g.s.bossBy.b_gesshoku || 0,   // 宇宙基地 (src/maps/space.js)
   wops: (p) => p.stats?.wops?.clears | 0,   // 特殊作戦 clears (src/weekly-ops.js)
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
   bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
@@ -117,7 +119,10 @@ const BASE = [
   A('bossHsm', 'boss', 2, '雪原の赤い点', 'LASER SNUFFED', '狙撃手「氷雨」を撃破する', 'bHisame', 1, { money: 120000 }),
   A('bossObr', 'boss', 2, '狩人狩り', 'HUNT THE HUNTER', '狩人「朧」を撃破する', 'bOboro', 1, { title: ['狩人狩り', 'HUNTER HUNTER'], money: 120000 }),
   A('bossKur', 'boss', 2, '黒潮を沈める', 'CAPTAIN OVERBOARD', '密輸船長「黒潮」を撃破する', 'bKuroshio', 1, { title: ['船長殺し', 'CAPTAIN OVERBOARD'], money: 120000 }),
-  A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスをすべて撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
+  A('bossYmn', 'boss', 2, '山、鎮まる', 'MISFIRE', '発破師「山鳴」を撃破する', 'bYamanari', 1, { title: ['不発処理班', 'BOMB DISPOSAL'], money: 120000 }),
+  A('bossGsk', 'boss', 2, '蝕の終わり', 'END OF THE ECLIPSE', '船外重装兵「月蝕」を撃破する', 'bGesshoku', 1, { title: ['蝕を終わらせた者', 'ECLIPSE BREAKER'], money: 160000 }),
+  A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスを撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
+  A('boss5', 'boss', 3, '討ち漏らしなし', 'NO WARLORD LEFT', `${Object.keys(BOSS_KINDS).length} 種類のボスをすべて撃破する`, 'bossKinds', Object.keys(BOSS_KINDS).length, { title: ['討ち漏らしなし', 'NO WARLORD LEFT'], money: 800000 }),   // counts itself: a new boss raises the goal
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 300000 }),
   // 特殊作戦 (src/weekly-ops.js)
@@ -331,7 +336,7 @@ function retroSeed(profile, g) {
   const s = st(profile);
   g.s.extracts = Math.max(g.s.extracts, s.survived || 0);
   g.s.boss = Math.max(g.s.boss, s.bossKills || 0);
-  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio' };
+  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio', ymn: 'b_yamanari', gsk: 'b_gesshoku' };
   for (const [k, n] of Object.entries(s.bossKillsBy || {})) if (BY[k]) g.s.bossBy[BY[k]] = Math.max(g.s.bossBy[BY[k]] || 0, n);
 }
 

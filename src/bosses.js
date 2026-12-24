@@ -773,7 +773,7 @@ export class BossDirector {
       if (!grid) return;
       for (const it of [...grid.items]) {
         const dd = ITEMS[it.id];
-        if (dd?.type === 'melee' && dd.bossOnly) {
+        if (dd?.type === 'melee') {      // boss trophies, and the one blade that turns up in drawers and pockets (揚羽)
           grid.remove(it);
           if (!P.melee.owned.includes(it.id)) { P.melee.owned.push(it.id); unlocked.push(dd); }
         } else if (it.grid) sweep(it.grid);
@@ -781,7 +781,7 @@ export class BossDirector {
     };
     for (const k of Object.keys(P.equip || {})) if (P.equip[k]?.grid) sweep(P.equip[k].grid);
     sweep(P.pockets); sweep(P.secure); sweep(P.stash);
-    for (const dd of unlocked) setTimeout(() => g.hud.toast(`ボス戦利品：近接武器「${dd.name}」が解放された`, 'good'), 1200);
+    for (const dd of unlocked) setTimeout(() => g.hud.toast(`${dd.bossOnly ? 'ボス戦利品' : '持ち帰り'}：近接武器「${dd.name}」が解放された`, 'good'), 1200);
     this.squads = [];
     return unlocked;
   }
