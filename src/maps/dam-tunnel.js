@@ -53,7 +53,7 @@ export function tunnel(w, K) {
   K.glow(X - LEN - 0.1, Y - 0.1, Z - r, X - LEN, sp + r, Z + r, '#000000', 0);
   // carriageway, kerbs with a drain behind them, dead lamps and their cable along the haunch
   const road = rgb('#9a9a98'), HW = 3.35;
-  for (let j = 0; j + 1 < xs.length; j++) { const x0 = Math.min(xs[j], -132), x1 = Math.min(xs[j + 1], -132); if (x0 - x1 < 0.01) continue; const V = (x, z) => A._v([x, Y + 0.05, Z + z], 0, 1, 0, mul(road, dim(x) * 1.1), [x * 0.12, z * 0.12], [z, HW, x, 0]); for (const [a, b] of [[-HW, 0], [0, HW]]) { V(x1, a); V(x1, b); V(x0, b); V(x1, a); V(x0, b); V(x0, a); } }
+  for (let j = 0; j + 1 < xs.length; j++) { const x0 = Math.min(xs[j], -132), x1 = Math.min(xs[j + 1], -132); if (x0 - x1 < 0.01) continue; const V = (x, z) => A._v([x, Y + 0.085, Z + z], 0, 1, 0, mul(road, dim(x) * 1.1), [x * 0.12, z * 0.12], [z, HW, x, 0]); for (const [a, b] of [[-HW, 0], [0, HW]]) { V(x1, a); V(x1, b); V(x0, b); V(x1, a); V(x0, b); V(x0, a); } }
   for (const s of [-1, 1]) for (let j = 1; j + 1 < xs.length; j++) { const a = Z + s * (r - 0.62), b = Z + s * r; D.box(xs[j + 1] + 0.01, Y, Math.min(a, b), xs[j], Y + 0.27, Math.max(a, b), mul(rgb('#a09d92'), dim((xs[j] + xs[j + 1]) / 2)), 'bw'); }
   for (let i = 0; i < 4; i++) { const x = X - 1.6 - i * 2.5, k = dim(x), a = 0.78, [z, y] = at(a, r - 0.09); St.box(x - 0.32, y - 0.07, z - 0.12, x + 0.32, y + 0.05, z + 0.05, mul(rgb('#9aa09a'), k)); }
   { const [z, y] = at(0.66, r - 0.05); for (let j = 1; j + 1 < xs.length; j++) St.bar([xs[j], y, z], [xs[j + 1], y, z], 0.05, mul(rgb('#4a4e4c'), dim(xs[j]))); }

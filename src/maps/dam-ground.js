@@ -68,7 +68,7 @@ const LAMP_PARS = 'uniform vec4 uLm[8]; uniform vec3 uLc[8], uLd[8], uLmK, uBnS,
           vec3 q = uLm[i].xyz - cameraPosition, I = uLc[i] * uLm[i].w; if (uLmK.x > 0.0) { float b = dot(q, dW), h = sqrt(max(dot(q, q) - b * b, 0.0) + (uLd[i].z > 39.0 ? 1.1 : 0.05)); lS += I * ((atan((T - b) / h) + atan(b / h)) / h); }
           vec3 l = q - dW * T; float r2 = dot(l, l), r = sqrt(r2 + 1e-4), nl = dot(lN, l) / r, vs = uLs[i] < 0.0 ? 1.0 : lampVis(l + lG * -0.03, r, uLs[i]);
           lB += I * ((0.62 + 0.38 * nl) * (1.0 / (2.4 + r2) + 0.062 * exp(-r * 0.11)) * uLmK.y * (0.4 + 0.6 * vs));
-          if (uLd[i].x > 0.0 && nl > 0.0) { float c = r / uLd[i].z; c = clamp(1.0 - c * c * c * c, 0.0, 1.0); vec3 E = I * (uLd[i].x * vs * nl * c * c * pow(r2 + 0.55, -0.5 * uLd[i].y)); lB += E * 0.3183; vec3 H = normalize(l / r - dW); float nh = max(dot(lN, H), 0.0), k = nh * nh * (ga - 1.0) + 1.0; lG2 += E * min(ga / (k * k) * 0.0032, 0.5) * dry; }
+          if (uLd[i].x > 0.0 && nl > 0.0) { float c = r / uLd[i].z; c = clamp(1.0 - c * c * c * c, 0.0, 1.0); vec3 E = I * (uLd[i].x * vs * nl * c * c * pow(r2 + 0.55, -0.5 * uLd[i].y)); E *= 1.0 / (1.0 + max(E.r, max(E.g, E.b)) / 14.0); lB += E * 0.3183; vec3 H = normalize(l / r - dW); float nh = max(dot(lN, H), 0.0), k = nh * nh * (ga - 1.0) + 1.0; lG2 += E * min(ga / (k * k) * 0.0032, 0.5) * dry; }
         }
         gl_FragColor.rgb = (gl_FragColor.rgb + diffuseColor.rgb * lB + lG2) * exp(-T * uLmK.z) + lS * uLmK.x;
       }

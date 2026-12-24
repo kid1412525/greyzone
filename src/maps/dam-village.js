@@ -49,9 +49,9 @@ function flat(B, a, b, c, d, color, mu = null) {
 /** Rounds the corners of a path of [x, z, ux, uz] points (2 m apart) and turns its directions with it. */
 const curve = (P) => { let Q = P.map((p) => [...p]); for (let k = 0; k < 4; k++) Q = Q.map((p, i) => (i && i < Q.length - 1 ? [(Q[i - 1][0] + 2 * p[0] + Q[i + 1][0]) / 4, (Q[i - 1][1] + 2 * p[1] + Q[i + 1][1]) / 4, ...p.slice(2)] : p)); return Q.map((p, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return i && i < Q.length - 1 ? [p[0], p[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, ...p.slice(4)] : p; }); };
 /** ends: [start, end] = where the asphalt simply stops on gravel: it narrows to a broken tongue instead of a straight cut. */
-function ribbon(K, r, { from = 0, to = 1e9, line = false, edge = false, color = '#9a9a98', inset = 0.25, ends = [0, 0] } = {}) {
+function ribbon(K, r, { from = 0, to = 1e9, line = false, edge = false, color = '#9a9a98', inset = 0.25, ends = [0, 0], lift = 0.05 } = {}) {
   const B = K.b('road'), Mk = K.b('mark'); B.uvs = 0.12;
-  const HW = r.w - inset, P0 = curve(along(r.pts, 2, 0, from, to)), P = [], n = P0.length - 1, len = n * 2, Y = (x, z) => groundY(x, z) + 0.05;
+  const HW = r.w - inset, P0 = curve(along(r.pts, 2, 0, from, to)), P = [], n = P0.length - 1, len = n * 2, Y = (x, z) => groundY(x, z) + lift;
   P0.forEach((p, i) => { P.push([...p.slice(0, 4), i * 2]); if (i < n && ((ends[0] && i < 2) || (ends[1] && i > n - 3))) for (let q = 1; q < 5; q++) P.push([0, 1, 2, 3].map((j) => lerp(p[j], P0[i + 1][j], q / 5)).concat(i * 2 + q * 0.4)); });
   const tip = (s) => { const d = Math.min(ends[0] ? s : 9, ends[1] ? len - s : 9); return HW * (d < 3 ? 0.1 + 0.9 * Math.sqrt(1 - (1 - d / 3) ** 2) : 1); };
   // sky over the carriageway: 1 = open, 0 = closed by the crowns on both sides (height of the tree line in the wet mirror image)
@@ -131,7 +131,7 @@ export function buildVillage(w, K, rt) {
 // ============================================================ roads
 function roads(w, K) {
   const R = ROADS, St = K.b('steel');
-  ribbon(K, { ...R.crestW, pts: [...R.crestW.pts.slice(0, 2), [-132, 40, CREST]] }, { line: true, edge: true }); tunnel(w, K); ribbon(K, R.east, { line: true, edge: true }); ribbon(K, R.west, { line: true, edge: true, ends: [0, 1] });
+  ribbon(K, { ...R.crestW, pts: [...R.crestW.pts.slice(0, 2), [-132, 40, CREST]] }, { line: true, edge: true, lift: 0.085 }); tunnel(w, K); ribbon(K, R.east, { line: true, edge: true }); ribbon(K, R.west, { line: true, edge: true, ends: [0, 1] });
   ribbon(K, R.bridgeW, { ends: [1, 0] }); ribbon(K, R.bridgeE); ribbon(K, R.valleyE, { color: '#a8a8a2', ends: [0, 1] }); ribbon(K, R.yardE, { color: '#a8a8a2', ends: [0, 1] }); ribbon(K, R.housing, { color: '#a8a8a2', ends: [0, 1] });
   ribbon(K, R.lakeE, { color: '#8f8a80', inset: 0.5, ends: [1, 0] });       // the old road: broken, silted asphalt
   // guard rails on the valley side
