@@ -58,7 +58,7 @@ export class Bits {
           o.vy -= o.g * dt; if (o.g > 3) { const d = Math.exp(-(o.case ? 0.15 : 0.6) * dt); o.vx *= d; o.vz *= d; } o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; _q.setFromAxisAngle(o.ax, o.w * dt); o.q.premultiply(_q); if (o.case && phys && o.vy < 0) { o.gy = phys.groundAt(o.x, o.z, 0.01, o.y + 0.06, 0.1); if (this.skin) o.gy = this.skin(o.x, o.z, o.gy); }
           const r = o.case ? (k === 'c12' ? 0.0105 : 0.0055) * o.size : o.size * 0.22;
           if (o.vy < 0 && o.y < o.gy + r) {
-            o.y = o.gy + r; const v = -o.vy; o.n++; if (o.case && o.n === 1 && v > 1) this.audio?.sfx('impact_metal', { pos: { x: o.x, y: o.y, z: o.z }, volume: k === 'c12' ? 0.07 : 0.12, pitch: k === 'c9' ? 2.4 : k === 'c12' ? 1.3 : 2.1 }); o.vy = v * (o.case ? 0.36 : 0.26); const j = (o.case ? 0.7 : 0.25) * Math.min(1, v * 0.3); o.vx = o.vx * 0.55 + rand(-j, j); o.vz = o.vz * 0.55 + rand(-j, j); o.w *= 0.6; o.ax.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
+            o.y = o.gy + r; const v = -o.vy; o.n++; if (o.case && o.n === 1 && v > 1) this.audio?.sfx('casing', { pos: { x: o.x, y: o.y, z: o.z }, shell: k === 'c12', rifle: k !== 'c12' && k !== 'c9' }); o.vy = v * (o.case ? 0.36 : 0.26); const j = (o.case ? 0.7 : 0.25) * Math.min(1, v * 0.3); o.vx = o.vx * 0.55 + rand(-j, j); o.vz = o.vz * 0.55 + rand(-j, j); o.w *= 0.6; o.ax.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
             if (o.vy < 0.45) { if (o.case) { _ax.set(0, 1, 0).applyQuaternion(o.q); _ax.y = 0; if (_ax.lengthSq() < 1e-4) _ax.set(1, 0, 0); o.q.setFromUnitVectors(UP, _ax.normalize()); } else { o.q.setFromAxisAngle(UP, rand(0, 6.28)); } o.rest = true; }
           }
         }

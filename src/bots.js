@@ -696,7 +696,7 @@ export class Bot {
       if (this.stepAcc > 2) {
         this.stepAcc = 0;
         const pd = this.game.player.pos.distanceTo(this.pos);
-        if (pd < 40) g.audio.sfx(this.pos.y > 0.5 ? 'footstep_metal' : 'footstep_dirt', { pos: this.pos, volume: (hs > 3 ? 0.9 : 0.5) * (this.crouch > 0.5 ? 0.5 : 1) });   // crouch-walking is quieter (also feeds sound-hud.js)
+        if (pd < 40) g.audio.sfx('footstep_' + g.audio.surfaceAt(this.pos), { pos: this.pos, volume: (hs > 3 ? 0.9 : 0.5) * (this.crouch > 0.5 ? 0.5 : 1) });   // crouch-walking is quieter (also feeds sound-hud.js)
       }
     } else this.walkPhase = damp(this.walkPhase, Math.round(this.walkPhase / Math.PI) * Math.PI, 6, dt);
 

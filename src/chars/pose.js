@@ -35,8 +35,8 @@ const CARRY = {
   low: { r: [0.62, 0.66, -0.30], at: [-0.012, -0.075, 0.075], left: 'hold' },      // muzzle to the ground, ready
   port: { r: [1.02, -0.52, 0.10], at: [0.05, -0.21, 0.10], left: 'hold' },         // across the chest, muzzle up: running
   hang: { r: [0.42, 1.12, -0.42], at: [0.030, -0.045, 0.105], left: 'hold' },      // on the sling, muzzle down in front of the legs
-  cradle: { r: [1.22, 0.10, -0.15], at: [-0.035, -0.235, 0.075], left: 'hold' },   // stock under the arm, across the belly
-  side: { r: [0.10, 1.05, -0.10], g: [-0.300, -0.560, 0.075], left: 'free' },      // in one hand beside the leg
+  cradle: { r: [1.16, 0.40, -0.20], at: [-0.045, -0.120, 0.105], left: 'hold' },   // stock under the arm, across the belly
+  side: { r: [0.16, 0.56, -0.12], g: [-0.300, -0.565, 0.060], left: 'free' },      // in one hand beside the leg
   over: { r: [2.85, -0.62, 2.95], g: [-0.170, -0.045, 0.265], left: 'free' },      // over the shoulder
   hang1: { r: [0.36, 1.17, -0.36], at: [0.018, -0.045, 0.100], left: 'free' },     // on the sling, the left arm hangs
   rest: { r: [1.06, 0.46, -0.22], at: [0.004, -0.120, 0.090], left: 'top' },       // on the sling across the belly, the left hand lies on it
@@ -116,17 +116,17 @@ export class Pose {
     D[B.bag].copy(D[3]).multiply(euler(_q, 0, -this.pack.y * 2.2, this.lag.x * 0.35)); P[B.bag].copy(R.off[B.bag]).applyQuaternion(D[3]).add(P[3]); P[B.bag].y += this.pack.y; this.cloth(dt, s); R.matrices();
   }
   /** Which way the weapon is carried now: { a, b, k } = from carry a to carry b. */
-  how(s, G, aim, run, mk) { const O = this.own, h = this._how ||= { a: CARRY.low, b: CARRY.port, k: 0 }; h.a = CARRY[G.long ? O.carry : 'low'] || CARRY.low; h.one = !G.long && O.one; h.k = run * (h.a.left === 'free' ? 0 : 1); void aim; void mk; void s; return h; }
+  how(s, G, aim, run, mk) { const O = this.own, h = this._how ||= { a: CARRY.low, b: CARRY.port, k: 0 }; h.a = CARRY[G.long ? (O.carry === 'over' && G.butt.z - G.muzzle.z < 0.80 ? 'hang1' : O.carry) : 'low'] || CARRY.low; h.one = !G.long && O.one; h.k = run * (h.a.left === 'free' ? 0 : 1); void aim; void mk; void s; return h; }
   /** Weapon in the shoulder: puts it there (A, Aq) and returns how far the eye is from the sights, seen along the barrel. */
   shoulder(G, face) {
     const R = this.rig, { D, P } = R, A = this._ap ||= new V3(), Aq = this._aq ||= new Q4(), f = this._f ||= new V3(), up = this._up ||= new V3(), E = this.re; f.set(0, Math.sin(this.pitch), Math.cos(this.pitch)); up.set(0, Math.cos(this.pitch), -Math.sin(this.pitch)); euler(Aq, 0, -this.pitch).multiply(HALF);
     const eye = _w.copy(EYE).applyQuaternion(face), ln = R.off[5].length(), base = _v.copy(R.off[4]).applyQuaternion(D[3]).add(P[3]);
     if (!G.long) {   // pistol: both arms forward, sights in front of the eye
-      _u.set(-0.012, 0.050, 0.034).add(base).add(eye); A.copy(_u).setX(_u.x * 0.55).addScaledVector(f, 0.475 - 0.03 * this.cr).addScaledVector(up, -G.sight.y); this.need = null; } else {
+      _u.set(-0.012, 0.050, 0.034).add(base).add(eye); A.copy(_u).setX(_u.x * 0.55).addScaledVector(f, 0.392 - 0.02 * this.cr).addScaledVector(up, -G.sight.y); this.need = null; } else {
       // hollow of the shoulder: carried half by the chest, half by the collar bone
       const k = this.pocket, a = _p.copy(k).sub(R.b[3]).applyQuaternion(D[3]).add(P[3]), b = _t.copy(k).sub(R.b[B.rClav]).applyQuaternion(D[B.rClav]).add(P[B.rClav]); a.lerp(b, 0.55).addScaledVector(f, -0.006); const c = G.butt.y - G.pad * 0.28; _t.set(0, c, G.butt.z).applyQuaternion(Aq); A.copy(a).sub(_t);
       // what the neck has to do so that the eye comes to the sights; what it cannot do, weapon and collar take over
-      const wide = clamp((G.cheek || 0) - 0.019, 0, 0.014), dx = A.x + 0.010 + wide - base.x - eye.x, dy = _u.copy(A).sub(base).sub(eye).dot(up) + G.sight.y, nx = clamp(dx, -0.035, 0.02 + wide), ny = clamp(dy, ln * 0.32, ln), rx = dx - nx, ry = dy - ny, gx = clamp(-rx * 0.55, 0, 0.030), gy = clamp(-ry * 0.60, 0, 0.062 + 0.020 * (G.flat || 0)); A.x += gx; A.addScaledVector(up, gy); const N = this.need ||= new V3(), sx = clamp(rx + gx, -0.030, 0.026), s2 = clamp(ry + gy, -0.045, 0.012); N.set(nx, 0, 0).addScaledVector(up, ny).addScaledVector(f, Math.sqrt(Math.max(1e-6, ln * ln - nx * nx - ny * ny))); this.slide = (this.slide || new V3()).set(sx, 0, 0).addScaledVector(up, s2).addScaledVector(f, clamp(-(ry) * 0.25, 0, 0.018)); this.miss = [rx + gx - sx, ry + gy - s2, gx, gy];
+      const wide = clamp((G.cheek || 0) - 0.017, 0, 0.014) + (this.own.hood || 0), dx = A.x + 0.010 + wide - base.x - eye.x, dy = _u.copy(A).sub(base).sub(eye).dot(up) + G.sight.y, nx = clamp(dx, -0.035, 0.02 + wide), ny = clamp(dy, ln * 0.32, ln), rx = dx - nx, ry = dy - ny, gx = clamp(-rx * 0.55, 0, 0.030), gy = clamp(-ry * 0.60, 0, 0.062 + 0.020 * (G.flat || 0)); A.x += gx; A.addScaledVector(up, gy); const N = this.need ||= new V3(), sx = clamp(rx + gx, -0.030, 0.026), s2 = clamp(ry + gy, -0.045, 0.012); N.set(nx, 0, 0).addScaledVector(up, ny).addScaledVector(f, Math.sqrt(Math.max(1e-6, ln * ln - nx * nx - ny * ny))); this.slide = (this.slide || new V3()).set(sx, 0, 0).addScaledVector(up, s2).addScaledVector(f, clamp(-(ry) * 0.25, 0, 0.018)); this.miss = [rx + gx - sx, ry + gy - s2, gx, gy];
     }
     if (this.bulk) A.addScaledVector(up, (G.long ? -0.150 : -0.06) * this.bulk).addScaledVector(f, (G.long ? 0.115 : 0.05) * this.bulk).addScaledVector(X, (G.long ? -0.055 : 0) * this.bulk);   // space suit: the helmet leaves no room for the cheek, the weapon is held in front of the chest
     void E; return A;
@@ -155,7 +155,7 @@ export class Pose {
     D[B.gun].copy(gq); P[B.gun].copy(gp); D[B.mag].copy(gq); P[B.mag].copy(gp); this.headAt(s, G, aim);
 
     // ---- right hand on the grip: palm to the left, fingers forward
-    this.palmAt(HR, Hd.r, G.grip, G.long ? RP : RS, _w.set(0, Math.cos(G.tilt), -Math.sin(G.tilt)), G.long ? 0.030 : 0.027, gq); HR.T.add(gp); HR.pole.set(lerp(-0.62, -0.58, aim), -1, lerp(-0.30, -0.35, aim)); if (one > 0) HR.pole.lerp(HR.fp, one); HR.want.set(aim > 0.6 && rl < 0 ? HAND.fire : HAND.safe);
+    this.palmAt(HR, Hd.r, G.grip, G.long ? RP : RS, _w.set(0, Math.cos(G.tilt), -Math.sin(G.tilt)), G.long ? 0.030 : 0.027, gq); HR.T.add(gp); HR.pole.set(lerp(-0.62, -0.58, aim), -1, lerp(-0.30, -0.35, aim)); if (one > 0) HR.pole.lerp(HR.fp, one); HR.want.set((aim > 0.6 && rl < 0) || (aim < 0.3 && how.a.g) ? HAND.fire : HAND.safe);
     if (act?.type === 'throw' || wk > 0.002) { const t = act?.type === 'throw' ? act.t / act.dur : 0, key = this._k1 ||= new V3(), w = act?.type === 'throw' ? sm(t / 0.18) * sm((1 - t) / 0.22) : wk; if (act?.type === 'throw') path(key, t, THROW); else key.set(-0.09 + 0.05 * Math.sin(this.idleT * 3.1), 0.86 - 0.33 * this.cr + 0.04 * Math.sin(this.idleT * 4.3), 0.42 + 0.05 * Math.cos(this.idleT * 2.7)); HR.T.lerp(key, w); HR.Q.slerp(euler(_q, 0, act?.type === 'throw' ? -1.2 : -0.9, 0).multiply(axisQ(Z, -0.5, _q2)), w); _v.set(-0.75, act?.type === 'throw' ? -0.4 : -1, -0.25); HR.pole.lerp(_v, w); if (w > 0.4) HR.want.set(act?.type === 'throw' ? (t < 0.5 ? HAND.pinch : HAND.open) : HAND.pinch); }
     this.reach(HR, false);
 
@@ -190,7 +190,10 @@ export class Pose {
     const py = yawOf(D[0]); for (let k = 0; k < 2; k++) { const d = th(k), i = k ? B.coatR : B.coatL, o = k ? -1 : 1, push = Math.max(0, Math.atan2(d.z, -d.y)), u = sm((push - 0.45) / 0.5), q = S[4 + k], T = { x: lerp(push * 0.55, 0.16, u) - back * 0.12, y: o * (lerp(0.06 + 0.45 * push, 1.05, u) + Math.max(0, back) * 0.5), z: o * lerp(0.02, 0.06, u) + Math.asin(clamp(d.x, -1, 1)) * 0.4 }; for (const e of ['x', 'y', 'z']) { const v = 'v' + e; q[v] += ((T[e] - q[e]) * 150 - q[v] * 17) * dt; q[e] += q[v] * dt; } euler(_q, py + q.y, -q.x).multiply(axisQ(Z, q.z, _q2)); D[i].copy(_q); P[i].copy(R.off[i]).applyQuaternion(D[0]).add(P[0]); }
     const c = (this.cp ||= { x: 0, v: 0 }), tx = clamp(back * 1.2 + this.cr * 0.1, -0.1, 0.8); c.v += ((tx - c.x) * 60 - c.v * 9) * dt; c.x += c.v * dt; P[B.cape1].copy(R.off[B.cape1]).applyQuaternion(D[3]).add(P[3]); D[B.cape1].copy(D[3]).slerp(euler(_q, yawOf(D[3]), c.x * 0.5), 0.6); P[B.cape2].copy(R.off[B.cape2]).applyQuaternion(D[B.cape1]).add(P[B.cape1]); D[B.cape2].copy(D[B.cape1]).multiply(axisQ(X, c.x * 0.6, _q)); void s;
   }
-  clothDead(dt) { const R = this.rig, { D, P } = R; [[B.skFL, B.lThigh], [B.skFR, B.rThigh], [B.skBL, B.lThigh], [B.skBR, B.rThigh], [B.coatL, B.lThigh], [B.coatR, B.rThigh]].forEach(([i, t]) => { D[i].copy(D[0]).slerp(D[t], 0.75); P[i].copy(R.off[i]).applyQuaternion(D[0]).add(P[0]); }); D[B.cape1].copy(D[3]); P[B.cape1].copy(R.off[B.cape1]).applyQuaternion(D[3]).add(P[3]); D[B.cape2].copy(D[3]).slerp(D[0], 0.5); P[B.cape2].copy(R.off[B.cape2]).applyQuaternion(D[B.cape1]).add(P[B.cape1]); void dt; }
+  /** Without a will of its own: skirts hang down, lie on the thigh that is under them and on the ground, never stand off. g0, g1: height of the ground under the hips. */
+  clothDead(dt, g0 = -9, g1 = -9) { const R = this.rig, { D, P } = R, S = (this.dk ||= []), k = 1 - Math.exp(-15 * dt); [[B.skFL, B.lThigh, 0.30, g0], [B.skFR, B.rThigh, 0.30, g1], [B.skBL, B.lThigh, 0.75, g0], [B.skBR, B.rThigh, 0.75, g1], [B.coatL, B.lThigh, 0.35, g0], [B.coatR, B.rThigh, 0.35, g1]].forEach(([i, t, w, g], n) => {
+      P[i].copy(R.off[i]).applyQuaternion(D[0]).add(P[0]); const th = _v.set(0, -1, 0).applyQuaternion(D[t]), tr = _w.set(0, -1, 0).applyQuaternion(D[0]), d = _u.copy(th).lerp(tr, 0.25).addScaledVector(Y, -w).normalize(), lo = clamp((g + 0.035 - P[i].y) / 0.46, -1, 0.05); if (d.y < lo) { const l = Math.hypot(d.x, d.z) || 1e-3, q = Math.sqrt(1 - lo * lo) / l; if (l < 0.05) d.addScaledVector(th, 0.5); d.set(d.x * q, lo, d.z * q).normalize(); }
+      const a = d.dot(tr); if (a < 0.10) d.addScaledVector(tr, 0.10 - a).normalize(); const s = (S[n] ||= tr.clone()); s.lerp(d, k).normalize(); D[i].copy(between(tr, s, _q)).multiply(D[0]); }); D[B.cape1].copy(D[3]); P[B.cape1].copy(R.off[B.cape1]).applyQuaternion(D[3]).add(P[3]); D[B.cape2].copy(D[3]).slerp(D[0], 0.5); P[B.cape2].copy(R.off[B.cape2]).applyQuaternion(D[B.cape1]).add(P[B.cape1]); void dt; }
   /** One shot fired: k = strength of the recoil (1 = assault rifle). */
   shot(k = 1, gun = null) { this.re.shot(k, gun ? !!gun.long : true); }
   /** Hit by a bullet travelling along (x, z) in model space. part: hit part · side: metres to the left of the middle of the body · blocked: the armour held. */
