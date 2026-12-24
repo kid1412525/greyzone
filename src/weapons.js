@@ -1032,7 +1032,7 @@ function mountModMeshes(G, k, item) {
   mountBarrel(G, k, mods, M, m0); anchors.muzzle.copy(m0);
   anchors.barrel = G.barrelMod ? new THREE.Vector3(m0.x, m0.y, (Math.min(G.barrelMod.position.z, G.barrel ? G.barrel.position.z : G.barrelMod.position.z) + m0.z) / 2) : G.barrel ? new THREE.Vector3(m0.x, m0.y, (G.barrel.position.z + (G.mdev ? G.mdev.position.z : m0.z)) / 2) : m0.clone().add(new THREE.Vector3(0, 0, 0.08));
   const muz = mods.muzzle && ITEMS[mods.muzzle.id];
-  if (muz) {
+  if (muz && !(muz.model === 'supp' && G.src?.getObjectByName('supp_built'))) {      // MP5SD: the suppressor is part of the barrel
     const p = G.muzzle.position;
     const xs = own(muz);
     if (xs) {                                        // integral suppressor: slides over the muzzle device, muzzle moves to its cap
