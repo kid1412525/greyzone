@@ -107,7 +107,7 @@ export class Player {
     }
     this.swing = null;
     const cur = this.item;
-    this.game.vm.setWeapon(cur, cur ? wstats(cur) : null);
+    this.game.vm.setWeapon(cur, cur ? wstats(cur) : null); this.game.fetchGear?.();
     this.closeAmmoMenu(); this.reload = null; this.pumpT = -1; this.switchT = 0.45;
     this.game.hud?.weaponChanged(cur);
   }

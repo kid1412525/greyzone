@@ -19,7 +19,8 @@ import { Physics, NavGrid } from './physics.js';
 import { World, HALF } from './world.js';
 import { mapMeta } from './maps/index.js';
 import { Effects, hitPower } from './effects.js';
-import { ViewModel } from './weapons.js';
+import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
+import { uploader, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
 import { Bots } from './bots.js';
@@ -165,6 +166,8 @@ class Game {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
     this.renderer = r;
+    uploader.texture = (t) => r.initTexture(t); uploader.ready = (s) => this.warmGuns(false, s);      // weapon-models.js: full gun models
+    addEventListener(WEAPON_MODELS_EVENT, (e) => { if (e.detail.length > 1) { this.fetchGear(); this.warmGuns(); } });
     perfInit(this);
     installTabGuard(this);
     installHoverTip();
@@ -189,7 +192,7 @@ class Game {
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
-    this.vm = new ViewModel(this.viewScene); this.vm.sfx = (n, o) => { try { this.audio.sfx(n, o); } catch (e) { /* no sound is no reason to stop */ } };
+    this.vm = new ViewModel(this.viewScene); this.vm.lens = this.viewCam; this.vm.sfx = (n, o) => { try { this.audio.sfx(n, o); } catch (e) { /* no sound is no reason to stop */ } };
     this.input = new Input(canvas);
     this.hud = new HUD(document.getElementById('hud'), this);
     this.player = new Player(this);
@@ -333,7 +336,7 @@ class Game {
   }
 
   startRaid(mapId = 'outskirts') {
-    const P = this.profile;
+    const P = this.profile; this.fetchGear();
     if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
     if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
@@ -406,6 +409,7 @@ class Game {
     const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
+    this.warmGuns(); this.warmGuns(true);
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
@@ -611,6 +615,10 @@ class Game {
     this.hud.weaponChanged(P.item);
   }
   onInventoryChanged() { this.inv.refresh(); }
+  /** Have the card ready for guns in the hand (menus, change of quality, a new model) or on the ground (raid start). */
+  warmGuns(ground = false, scene = null) { return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
+  /** The full models of both carried guns, before they are drawn. */
+  fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); }
 
   // ------------------------------------------------ combat hooks
   camShake(a) { this.shake = Math.min(1, this.shake + a); }

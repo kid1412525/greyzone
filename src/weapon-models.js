@@ -1,8 +1,12 @@
-// Baked Blender weapon models (tools/blender/guns.py -> public/models/weapons/<kind>.glb).
-// Preloaded once at startup; weapons.js buildGun() uses them when cached and falls back to the
-// procedural primitives otherwise. When the set finishes loading a 'gz-weapon-models' window
-// event fires so already-built guns (view model, gunsmith, hideout rack) can rebuild.
+// Gun and attachment models (tools/guns, older ones tools/blender/guns.py -> public/models/weapons/<kind>.glb).
+// Remade ones come in two files. The light version (<name>_lo.glb, a few thousand triangles) is loaded at the start and is what icons, racks,
+// the ground and other people get. The full one (up to 4 MB, 2048 px) is fetched when somebody asks with near = true: the gun in the hand
+// and the one on the bench. Until it is here the light one stands in; then a 'gz-weapon-models' window event (detail: names) fires and
+// whoever is waiting for that name builds its gun again. Without any file weapons.js falls back to the procedural primitives.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { dressGunScene } from './gun-look.js';
+import { TWO_GUNS, TWO_PARTS, PART_FILES } from './gun-files.js';
+import { touchMode } from './touch-mode.js';
 import { TextureLoader } from 'three';
 
 export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver', 'pdw', 'sniper', 'lmg', 'autoshot',
@@ -11,17 +15,18 @@ export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver'
   'shotgun_db', 'shotgun_m1014', 'autoshot_usas', 'sniper_r700', 'sniper_sav110', 'sniper_t5000', 'sniper_trg42', 'sniper_mrad',
   'dmr_m1a', 'dmr_mk20', 'battle_fal', 'revolver_bhawk', 'revolver_raitei', 'smg_kb'];
 export const MELEE_GLB_KINDS = ['karambit', 'sledge'];   // tools/blender/melee.py -> public/models/melee/<kind>.glb (named materials, no bake)
-// attachment GLBs (tools/blender/mods.py -> public/models/mods/<model>[_<variant>].glb): one node whose origin is the mount point
-export const MOD_GLB_NAMES = ['barrel_short', 'barrel_long', 'barrel_match',
-  'pg_std', 'pg_ergo', 'pg_cqb', 'pg_rubber', 'pg_heavy', 'pg_thumb',
-  'stk_adj', 'stk_adj_skel', 'stk_adj_cqb', 'stk_adj_cheek', 'stk_fixed', 'stk_fixed_pad', 'stk_heavy', 'stk_heavy_mono', 'stk_fold', 'stk_pistol',
-  'vgrip', 'vgrip_basic', 'vgrip_heavy', 'vgrip_bipod', 'stubby', 'agrip', 'agrip_half', 'hstop'];
+// attachment GLBs (public/models/mods/<model>[_<variant>].glb, x_<gun>_<slot>.glb): origin = the mount point
+export const MOD_GLB_NAMES = PART_FILES;
 // first-person arm (tools/blender/hand.py): one skinned right arm, posed and mirrored by arm-rig.js
 const ARM_FILE = 'arms/arm';
 const ALIAS = { battle: 'battle_mk17' };   // kinds without their own file (items always name a variant)
 export const WEAPON_MODELS_EVENT = 'gz-weapon-models';
 
-const cache = new Map();   // kind -> loaded glTF scene (never added to a scene; cloned per use)
+const cache = new Map();   // name -> loaded glTF scene (never added to a scene; cloned per use): the light version, or the only one
+const whole = new Map();   // name -> { scene, t }: full versions, the ones used last
+const asked = new Map();   // name -> promise of a full version on its way
+const KEEP = touchMode ? { gun: 2, part: 6 } : { gun: 6, part: 18 };      // full versions kept in memory (a gun is about 60 MB on the graphics card, a part 16)
+const two = (name) => (name.startsWith('mod:') ? TWO_PARTS.has(name.slice(4)) : TWO_GUNS.has(name)), file = (name) => (name.startsWith('mod:') ? 'mods/' + name.slice(4) : 'weapons/' + name);
 let pending = null;
 let gen = 0;               // bumps every time new models land (cheap "did anything change" signature)
 
@@ -78,18 +83,44 @@ function lazyImages(parser) {
   parser.textureLoader = new TextureLoader(o.manager).setCrossOrigin(o.crossOrigin).setRequestHeader(o.requestHeader);
   return { name: 'GZ_lazy_images' };
 }
+const ready = (scene, k) => { prep(scene); dressGunScene(scene); if (NECK[k] && !two(k)) neck(scene, NECK[k]); };
+/** Set by main.js, so that taking up a gun never stalls the picture. texture(t): puts one texture on the graphics card (called between two frames) · ready(scene): resolves when the card can draw everything in it without stopping to think (warm.js). */
+export const uploader = { texture: null, ready: null };
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'], frame = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
+function texturesOf(scene) { const T = new Set(); scene.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) for (const k of MAPS) if (m?.[k]) T.add(m[k]); }); return [...T]; }
+/** Phones: a quarter of the memory, the difference cannot be seen on a hand-sized screen. */
+async function halve(T) {
+  for (const t of T) { const i = t.image, w = i?.width; if (!(w > 1024) || !self.createImageBitmap) continue;
+    try { t.image = await createImageBitmap(i, { resizeWidth: w >> 1, resizeHeight: i.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); i.close?.(); t.needsUpdate = true; } catch { return; } }
+}
+function forget() {      // the longest unused ones go; a gun still in somebody's hand is simply sent to the card again
+  for (const [part, max] of [[false, KEEP.gun], [true, KEEP.part]]) {
+    const L = [...whole].filter(([n]) => n.startsWith('mod:') === part).sort((a, b) => a[1].t - b[1].t);
+    for (const [n, w] of L.slice(0, Math.max(0, L.length - max))) { whole.delete(n); w.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); for (const t of texturesOf(w.scene)) t.dispose(); }
+  }
+}
+let loader = null; const gltf = () => { if (!loader) { loader = new GLTFLoader(); if (LAZY_IMAGES) loader.register(lazyImages); } return loader; }, base = () => (import.meta.env && import.meta.env.BASE_URL) || '/';
+/** Fetch the full version of a gun ('rifle') or part ('mod:holo'). Resolves when it can be used; nothing to do for models with one file. */
+export function fetchWhole(name) {
+  if (typeof window === 'undefined' || !two(name)) return Promise.resolve();
+  const w = whole.get(name); if (w) { w.t = performance.now(); return Promise.resolve(); } if (asked.has(name)) return asked.get(name);
+  const p = gltf().loadAsync(`${base()}models/${file(name)}.glb`).then(async (g) => {
+    ready(g.scene, name); const T = texturesOf(g.scene); if (touchMode) await halve(T);
+    if (uploader.texture) for (const t of T) { await frame(); uploader.texture(t); } await uploader.ready?.(g.scene);
+    whole.set(name, { scene: g.scene, t: performance.now() }); forget(); window.dispatchEvent(new CustomEvent(WEAPON_MODELS_EVENT, { detail: [name] }));
+  }).catch((e) => { console.warn('[weapon-models] full version of', name, e?.message || e); setTimeout(() => asked.delete(name), 20000); return null; }).then((r) => { if (r !== null) asked.delete(name); });
+  asked.set(name, p); return p;
+}
+const pick = (name, near) => { if (near && name && two(name)) { const w = whole.get(name); if (w) { w.t = performance.now(); return w.scene; } fetchWhole(name); } return cache.get(name) || null; };
 
 /** Start loading every weapon model (idempotent). Resolves when all settled. */
 export function preloadWeaponModels() {
   if (pending) return pending;
   if (typeof window === 'undefined') return (pending = Promise.resolve());
-  const loader = new GLTFLoader();
-  if (LAZY_IMAGES) loader.register(lazyImages);
-  const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
-  const files = [...GLB_KINDS.map((k) => [k, `weapons/${k}`]), ...MELEE_GLB_KINDS.map((k) => ['melee:' + k, `melee/${k}`]),
-    ...MOD_GLB_NAMES.map((k) => ['mod:' + k, `mods/${k}`]), ['arm', ARM_FILE]];
-  pending = Promise.all(files.map(([k, f]) => loader.loadAsync(`${base}models/${f}.glb`)
-    .then((g) => { prep(g.scene); if (NECK[k]) neck(g.scene, NECK[k]); cache.set(k, g.scene); })
+  gltf();
+  const files = [...[...GLB_KINDS, ...MOD_GLB_NAMES.map((k) => 'mod:' + k)].map((k) => [k, file(k) + (two(k) ? '_lo' : '')]), ...MELEE_GLB_KINDS.map((k) => ['melee:' + k, `melee/${k}`]), ['arm', ARM_FILE]];
+  pending = Promise.all(files.map(([k, f]) => loader.loadAsync(`${base()}models/${f}.glb`)
+    .then((g) => { ready(g.scene, k); g.scene.userData.light = two(k); cache.set(k, g.scene); })
     .catch((e) => console.warn('[weapon-models] fallback to procedural for', k, e?.message || e))))
     .then(() => {
       gen++;
@@ -98,8 +129,8 @@ export function preloadWeaponModels() {
   return pending;
 }
 
-/** Cached glTF scene for a gun kind, or null while loading / on failure (use the procedural model). */
-export function getWeaponGLB(kind) { return cache.get(kind) || cache.get(ALIAS[kind]) || null; }
+/** Cached glTF scene for a gun kind, or null while loading / on failure (use the procedural model). near: the full version, if it is here (otherwise it is fetched and the light one returned: scene.userData.light). */
+export function getWeaponGLB(kind, near = false) { return pick(kind, near) || pick(ALIAS[kind], near); }
 
 /** Changes whenever models finish loading — mix into rebuild signatures. */
 export function weaponModelsGen() { return gen; }
@@ -110,7 +141,10 @@ export function getMeleeGLB(kind) { return cache.get('melee:' + kind) || null; }
 preloadWeaponModels();
 
 /** Cached glTF scene for an attachment (item model + '_' + variant), null while loading / on failure. */
-export function getModGLB(name) { return cache.get('mod:' + name) || null; }
+export function getModGLB(name, near = false) { return pick('mod:' + name, near); }
+
+/** Every loaded gun and part as it lies in memory (warm.js looks for the kinds of surface in them). */
+export const loadedModels = () => [...[...cache].filter(([k]) => k !== 'arm' && !k.startsWith('melee:')).map(([, s]) => s), ...[...whole.values()].map((w) => w.scene)];
 
 /** Cached first-person arm (glTF scene with the skeleton), null while loading / on failure → no arms are drawn. */
 export function getArmRig() { return cache.get('arm') || null; }
