@@ -32,6 +32,7 @@ import { MapView } from './map.js';
 import { Minimap } from './minimap.js';   // HUD minimap
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
+import { SEARCH_SOUND } from './audio-defs.js';
 import { Profile, SLOTS, itemValue } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -314,6 +315,7 @@ class Game {
     document.getElementById('pause').classList.remove('show');
     this.hideout.show();
     if (this.titleMenu?.enteredHideout) this.tutorial?.maybeLobby();   // first-run tour: only after 脱出 was picked in the main menu
+    this.audio.setWorld(null);
     this.audio.setAmbience('hideout');
     this.audio.setMusic(0);
     this.audio.setMuffle(0);
@@ -403,6 +405,7 @@ class Game {
     if (highRate()) setTimeout(() => this.state === 'raid' && this.hud.toast('ハイレートマッチ — このマッチはレアリティの高いアイテムが出やすい', 'good'), 1800);
     this.hud.weaponChanged(this.player.item);
     this.audio.init();
+    this.audio.setWorld(this);   // surroundings for reverb / ambience / floor materials (audio-scene.js)
     this.audio.setAmbience('raid');
     this.audio.setMusic(-1);
     this.audio.sfx('raid_start');
@@ -427,6 +430,7 @@ class Game {
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
     this.minimap?.destroy(); this.minimap = null;
+    if (this.world.mapId === 'space') this.world.rt?.hud?.(this, false, true);   // 酸素の表示を片付ける (src/maps/space-play.js)
     const tierWas = raidTier();
     let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
     if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
@@ -485,6 +489,7 @@ class Game {
     document.getElementById('pause').classList.remove('show');
     this.grade.uniforms.uDark.value = 0;
     this.weather?.end();
+    this.audio.setWorld(null);
     this.audio.setAmbience('hideout');
     this.audio.setMusic(0);
     this.audio.setMuffle(0);
@@ -571,7 +576,7 @@ class Game {
     if (!target.revealed) target.revealed = new Set();
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)
     target.title = target.title || target.name;
-    this.audio.sfx(target.type === 'safe' ? 'door' : 'search');
+    this.audio.sfx(target.type === 'safe' ? 'safe_open' : 'search', { kind: SEARCH_SOUND[target.type] || (target.kind === 'corpse' ? 'body' : 'bag') });
     this.toggleInventory(target);
   }
 

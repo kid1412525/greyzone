@@ -12,7 +12,7 @@ import { clamp, damp, lerp } from './utils.js';
 export const FRAME = {
   work: { p: [0.15, -0.16, -0.34], r: [0, 0, 0], fov: 52 }, workP: { p: [0.135, -0.138, -0.385], r: [0, 0, 0], fov: 52 },      // …P: handguns, held further out so that both hands show
   hip: { p: [0.088, -0.157, -0.205], r: [0, 0.020, 0], fov: 51 }, hipP: { p: [0.135, -0.138, -0.385], r: [0, 0, 0], fov: 52 },
-  aim: { fov: 30, dist: 0.225 }, aimP: { fov: 36, dist: 0.30 },      // dist: least distance from the eye to the sight; where the cheek lies further forward than that, the camera steps back
+  aim: { fov: 30, dist: 0.225 }, aimP: { fov: 29, dist: 0.38 },      // dist: least distance from the eye to the sight; where the cheek lies further forward than that, the camera steps back
 };
 const sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
@@ -25,7 +25,7 @@ export function frameGun(vm, s, pistol) {
   F.rx = lerp(H.r[0], W.r[0], w) * (1 - k); F.ry = lerp(H.r[1], W.r[1], w) * (1 - k); F.rz = lerp(H.r[2], W.r[2], w) * (1 - k);
   F.base = lerp(H.fov, W.fov, w);
   if (G.comb && !vm.item?.mods?.sight && !vm.item?.mods?.stock) G.stock.visible = vm.ads < 0.55;
-  const mod = !!vm.item?.mods?.sight, eye = G.eyeZ ?? (pistol || mod ? 0.24 + (vm.kind === 'dmr' || vm.kind === 'sniper' ? 0.02 : 0) : (G.sightZ ?? -0.06) + 0.25), optic = mod || !!G.sight?.visible, D = Math.max(0.10, eye - ((mod ? G.railZ : G.sightZ) ?? -0.06)), back = Math.max(0, A.dist - D);
+  const mod = !!vm.item?.mods?.sight, open = !mod && !pistol && !!G.sightDn, eye = open ? G.sightZ + 0.16 : G.eyeZ ?? (pistol || mod ? 0.24 + (vm.kind === 'dmr' || vm.kind === 'sniper' ? 0.02 : 0) : (G.sightZ ?? -0.06) + 0.25), optic = mod || (!open && !!G.sight?.visible), D = Math.max(0.10, eye - ((mod ? G.railZ : G.sightZ) ?? -0.06)), back = Math.max(0, (open ? 0 : A.dist) - D);      // open sights of the remade guns: the eye comes close, so that the peep opens up and the rear of the receiver lies behind it
   F.p.lerp(_v.set(0, -G.sightY, -eye), k); F.back = back * k; F.fov = lerp(F.base, A.fov, k);
   if (optic) { F.focus = D + F.back + 0.03; F.beyond = D + F.back + 0.12; } else { F.focus = Math.max(0.3, (eye - G.muzzle.position.z) * 0.8) + F.back; F.beyond = 0; }      // through an optic the target is sharp and the front sight is not; with iron sights the front sight is what the eye rests on
   return F;

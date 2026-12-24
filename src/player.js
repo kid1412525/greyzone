@@ -111,6 +111,7 @@ export class Player {
     this.game.vm.setWeapon(cur, cur ? wstats(cur) : null); this.game.fetchGear?.();
     this.closeAmmoMenu(); this.reload = null; this.pumpT = -1; this.switchT = 0.45;
     this.game.hud?.weaponChanged(cur);
+    const cd = cur && wstats(cur); if (cd && cd.cls) this.game.audio.setWeapon(cd.sound || GUNSHOT_KIND[cd.cls] || 'rifle');   // handling sounds of this gun
   }
 
   toast(t, cls) { this.game.hud.toast(t, cls); }
@@ -290,7 +291,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.stamina = Math.max(0, this.stamina - 3); this.staminaDelay = 1;
     if (plan.kind === 'ledge' && plan.low) this.crouch = true;
-    g.audio.sfx('jump', { volume: 0.7 });
+    g.audio.sfx('vault');
     g.onNoise(this.pos, 9);
     this.vaultHint = null;
   }
@@ -359,7 +360,7 @@ export class Player {
     if (slot === this.slot || (slot !== 'melee' && !this.game.profile.equip[slot]) || this.med) return;
     this.slot = slot;
     this.equipCurrent();
-    this.game.audio.sfx('firemode', { pitch: 0.7 });
+    this.game.audio.sfx('weapon_raise');
   }
 
   closeMedMenu() {
@@ -544,7 +545,7 @@ export class Player {
 
     // ---- stance
     updateStance(this, dt, input, controls);   // prone [Z] (stance.js) — consumes the presses it handles
-    if (controls && input.pressed('crouch')) this.crouch = !this.crouch;
+    if (controls && input.pressed('crouch')) { this.crouch = !this.crouch; g.audio.sfx('cloth'); }
     const wantLean = leanInput(this, input, controls);   // hold / toggle lean, limited while prone
     this.leanK = damp(this.leanK, wantLean, 10, dt);
     this.crouchK = damp(this.crouchK, this.crouch || this.vault?.low ? 1 : 0, this.vault ? 14 : 10, dt);
@@ -611,6 +612,7 @@ export class Player {
     const ergoK = ergoOf(d) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
     this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
     updateScopeZoom(this, ads, dt, controls);
+    if (ads !== !!this._adsWas) { this._adsWas = ads; if (d && it) g.audio.sfx('ads_in', { volume: ads ? 1 : 0.6, pitch: ads ? 1 : 0.92 }); }   // sling and sleeve
     this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
     if (controls && input.pressed('light')) {
       if (d?.light) { this.lightOn = !this.lightOn; g.audio.sfx('uiClick'); }
@@ -936,7 +938,8 @@ export class Player {
       g.vm.meleeContact(res.protectedBy && !res.penetrated ? 'armor' : 'flesh', heavy);
       g.onNoise(this.pos, 7);
     } else if (wall) {
-      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, true);
+      g.effects.impact(wall, eye.x, eye.y, eye.z, f.x, f.y, f.z, wall.box.mat, !!md.chop);      // (axe and hammer: the full blow)
+      if (!md.chop) g.audio.sfx('knife_wall', { pos: eye.clone().addScaledVector(f, wall.t), mat: wall.box.terrain ? 'dirt' : wall.box.mat, volume: heavy ? 1 : 0.8 });
       { const wp = eye.clone().addScaledVector(f, wall.t); const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, wp, f, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh * 0.6); }
       g.vm.meleeContact('wall', heavy);
       g.camShake(0.08);
@@ -944,10 +947,5 @@ export class Player {
     }
   }
 
-  surface() {
-    const b = this.game.phys.near(this.pos.x, this.pos.z, 0.2).find((b) => Math.abs(b.y1 - this.pos.y) < 0.1);
-    if (b) return b.mat === 'metal' ? 'metal' : 'concrete';
-    if (Math.abs(this.pos.x) < 5 || (this.pos.z > 56 && this.pos.z < 64)) return 'concrete';
-    return 'dirt';
-  }
+  surface() { return this.game.audio.surfaceAt(this.pos); }   // floor material per map (audio-scene.js)
 }

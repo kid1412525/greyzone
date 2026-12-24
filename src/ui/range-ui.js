@@ -53,6 +53,7 @@ export function enterRange(game) {
   game.hud.hintT = 0;
   game.hud.weaponChanged(game.player.item);
   game.audio.init();
+  game.audio.setWorld(game);
   game.audio.setAmbience('raid');
   game.audio.setMusic(0);
   game.weather?.begin({ time: 'day', weather: 'clear' });

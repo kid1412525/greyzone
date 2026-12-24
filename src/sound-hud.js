@@ -24,7 +24,6 @@ const KIND = {
   drop: { range: 420, w: 4, life: 1.8 },
 };
 const SFX_KIND = {
-  footstep_dirt: 'step', footstep_metal: 'step', footstep_concrete: 'step',
   shout: 'voice', boss_bark: 'voice', grenade_call: 'voice',
   explosion: 'boom', flashbang: 'boom',
   door: 'door', shutter: 'door', door_unlock: 'door',
@@ -81,7 +80,7 @@ export class SoundHud {
   }
 
   onSfx(name, o) {
-    const kind = SFX_KIND[name];
+    const kind = SFX_KIND[name] || (name.startsWith('footstep_') ? 'step' : null);   // any floor material
     if (!kind) return;
     const src = kind === 'step' || kind === 'voice' ? this.sourceOf(o.pos) : null;
     let loud = o.volume == null ? 1 : +o.volume || 0;

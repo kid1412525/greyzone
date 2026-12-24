@@ -11,6 +11,7 @@ import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { redeemCoupon } from '../coupons.js';
 import { touchMode, touchForced } from '../touch-mode.js';
+import { AUDIO_CC_BY } from '../audio-credits.js';
 
 const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
 const SLIDERS = {
@@ -117,6 +118,9 @@ function panelHTML(game) {
       <output data-aq-out>${audioLite() ? 'LITE' : 'HIGH'}</output></div>
     ${onOff('soundHud', '音の方向表示（足音・銃声）', 'SOUND DIRECTION HUD')}
     ${slider('soundHudOpacity', '音の方向表示の濃さ', 'SOUND HUD OPACITY')}
+    <details class="gz-acr"><summary><b>音の素材の作者</b><em>SOUND CREDITS (CC BY)</em></summary>
+      <p>次の録音を切り出し・加工して使っています。銃声や曲などの CC0 素材を含む全ての出典は <a href="${import.meta.env.BASE_URL}audio/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a></p>
+      <ul>${AUDIO_CC_BY.map(([who, title, url, lic]) => `<li><a href="${url}" target="_blank" rel="noopener">${esc(title)}</a> — ${esc(who)}（${lic}）</li>`).join('')}</ul></details>
     <div class="gz-xs-sec">キー設定<em>KEY BINDINGS</em><span>行のキーをクリック → 割り当てたいキー / マウスボタンを押す　Esc：取消　Backspace：解除</span>
       <button class="gz-btn" data-kb-reset>初期設定に戻す<em>RESET</em></button></div>
     <div class="gz-kb" data-kb></div>

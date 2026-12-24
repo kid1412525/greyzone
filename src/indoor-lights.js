@@ -35,7 +35,7 @@ export class IndoorLights {
     world.objects.add(mesh);
     this.mesh = mesh; this.mat = mat; this.matBase = mat.color.clone();
     // light pool
-    const n = world.quality === 'low' ? 2 : 4;
+    const n = world.quality?.pbr === false ? 2 : 4   /* 画質「低」 (main.js QUALITY) */;
     this.pool = [];
     for (let i = 0; i < n; i++) {
       const L = new THREE.PointLight('#ffd9a8', 0, RANGE, 2);

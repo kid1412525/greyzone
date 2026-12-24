@@ -241,6 +241,7 @@ export const ITEMS = {
     color: '#c8ccd0', desc: '狙撃手「氷雨」の白い半自動狙撃銃。改造により.338ラプアマグナムをボルト操作なしで連射できる。【ボス限定】',
   },
   w_oboro: {
+    glb: 'smg_sd',          // weapon-models.js variant (integral suppressor)
     name: 'MP5SD「朧」消音短機関銃', short: '朧', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 168000,
     caliber: '9x19', mag: 32, rpm: 900, modes: ['auto', 'semi'], recoil: 0.62, spread: 0.011, adsZoom: 1.4, ergo: 88, model: 'smg',
     reloadTime: 2.3, sound: 'pdw', noTrade: true, bossOnly: true,
