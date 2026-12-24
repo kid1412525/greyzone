@@ -1327,7 +1327,7 @@ export class ViewModel {
       const pull = b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
       this.gun.bolt.position.z = (this.gun.bolt.userData.z ?? 0.03) + pull * (this.gun.sightDn && !this.gun.ironsDn ? 0.105 : 0.07);      // the remade rifles have the travel of a long cartridge
-      if (this.item && !ITEMS[this.item.id].modes?.includes('bolt')) this.gun.bolt.position.z += rc.slide * 0.09;      // 氷雨: self-loading, the bolt runs back with every shot
+      if (this.item && !ITEMS[this.item.id].modes?.includes('bolt')) { this.gun.bolt.rotation.z = Math.max(this.gun.bolt.rotation.z, 1.2 * clamp(rc.slide * 3, 0, 1)); this.gun.bolt.position.z += clamp((rc.slide - 0.33) / 0.67, 0, 1) * 0.09; }      // 氷雨: self-loading, the bolt runs back with every shot
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
