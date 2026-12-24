@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { dressGunScene } from './gun-look.js';
 import { TWO_GUNS, TWO_PARTS, PART_FILES } from './gun-files.js';
 import { touchMode } from './touch-mode.js';
+import { TextureLoader } from 'three';
 
 export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver', 'pdw', 'sniper', 'lmg', 'autoshot',
   'battle_mk17', 'battle_m7', 'sniper_mk22', 'autoshot_aa12',   // item variants (ITEMS[id].glb) share their base kind's anchors/animations
@@ -71,6 +72,17 @@ function prep(scene) {
   scene.updateMatrixWorld(true);
 }
 
+/**
+ * Safari / iOS: GLTFLoader decodes every texture into an ImageBitmap as soon as it is loaded. 36 guns × 3 maps × 2048² stay in
+ * memory uncompressed (≈ 1.8 GB) and iOS kills the page. Chrome on iOS already gets <img> textures instead (its user agent has no
+ * "Version/"), which stay compressed until a gun is drawn → every Apple WebKit browser (Safari, home-screen app) takes that way.
+ */
+const LAZY_IMAGES = typeof navigator !== 'undefined' && /AppleWebKit/i.test(navigator.userAgent) && !/Chrome|Chromium|Android/i.test(navigator.userAgent);
+function lazyImages(parser) {
+  const o = parser.options;
+  parser.textureLoader = new TextureLoader(o.manager).setCrossOrigin(o.crossOrigin).setRequestHeader(o.requestHeader);
+  return { name: 'GZ_lazy_images' };
+}
 const ready = (scene, k) => { prep(scene); dressGunScene(scene); if (NECK[k] && !two(k)) neck(scene, NECK[k]); };
 /** Set by main.js, so that taking up a gun never stalls the picture. texture(t): puts one texture on the graphics card (called between two frames) · ready(scene): resolves when the card can draw everything in it without stopping to think (warm.js). */
 export const uploader = { texture: null, ready: null };
@@ -87,12 +99,12 @@ function forget() {      // the longest unused ones go; a gun still in somebody'
     for (const [n, w] of L.slice(0, Math.max(0, L.length - max))) { whole.delete(n); w.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); for (const t of texturesOf(w.scene)) t.dispose(); }
   }
 }
-let loader = null; const base = () => (import.meta.env && import.meta.env.BASE_URL) || '/';
+let loader = null; const gltf = () => { if (!loader) { loader = new GLTFLoader(); if (LAZY_IMAGES) loader.register(lazyImages); } return loader; }, base = () => (import.meta.env && import.meta.env.BASE_URL) || '/';
 /** Fetch the full version of a gun ('rifle') or part ('mod:holo'). Resolves when it can be used; nothing to do for models with one file. */
 export function fetchWhole(name) {
   if (typeof window === 'undefined' || !two(name)) return Promise.resolve();
   const w = whole.get(name); if (w) { w.t = performance.now(); return Promise.resolve(); } if (asked.has(name)) return asked.get(name);
-  const p = (loader ||= new GLTFLoader()).loadAsync(`${base()}models/${file(name)}.glb`).then(async (g) => {
+  const p = gltf().loadAsync(`${base()}models/${file(name)}.glb`).then(async (g) => {
     ready(g.scene, name); const T = texturesOf(g.scene); if (touchMode) await halve(T);
     if (uploader.texture) for (const t of T) { await frame(); uploader.texture(t); } await uploader.ready?.(g.scene);
     whole.set(name, { scene: g.scene, t: performance.now() }); forget(); window.dispatchEvent(new CustomEvent(WEAPON_MODELS_EVENT, { detail: [name] }));
@@ -105,7 +117,7 @@ const pick = (name, near) => { if (near && name && two(name)) { const w = whole.
 export function preloadWeaponModels() {
   if (pending) return pending;
   if (typeof window === 'undefined') return (pending = Promise.resolve());
-  loader ||= new GLTFLoader();
+  gltf();
   const files = [...[...GLB_KINDS, ...MOD_GLB_NAMES.map((k) => 'mod:' + k)].map((k) => [k, file(k) + (two(k) ? '_lo' : '')]), ...MELEE_GLB_KINDS.map((k) => ['melee:' + k, `melee/${k}`]), ['arm', ARM_FILE]];
   pending = Promise.all(files.map(([k, f]) => loader.loadAsync(`${base()}models/${f}.glb`)
     .then((g) => { ready(g.scene, k); g.scene.userData.light = two(k); cache.set(k, g.scene); })
