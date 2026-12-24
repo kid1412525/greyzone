@@ -210,7 +210,7 @@ def f(i):   # 地下鉄: a station hall with a high roof and its two tubes. Slow
     t = flow(D + 3, [(168, 5, 0), (246, 6, -4), (331, 6, -7)], 25) * swell(D + 3, 25, -9, 1, .10)      # the tube hums when air moves through it
     rm = np.stack([noise(D + 3, 21, 2.0), noise(D + 3, 22, 2.0)], 1) * .1
     y = loop([(lp(a, 200, 2) * swell(D + 3, 23, -7, 3, .10), 1), (across(b, 'vault', 1500), -24), (across(k, 'vault', 3000), -24), (w, -19), (t, -5), (rm, -4), (hum(D + 3, 50, [(1, -6), (2, 0), (4, -7), (6, -12), (8, -19)], 4), -13)], D, lufs=-26)
-    return limit(eq(y, ('low', 120, -8), ('peak', 1150, 3, .6), ('high', 3000, 3)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
+    return limit(eq(y, ('low', 120, -8), ('peak', 1150, 1.5, .6), ('high', 3000, -1.5)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
 @recipe('bed/gallery', 1)
