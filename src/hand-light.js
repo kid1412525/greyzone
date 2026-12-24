@@ -33,8 +33,8 @@ export class HandLight {
     const rim = this.rim = new THREE.DirectionalLight(SKY, 0);
     for (const l of [key, fill, rim]) { l.target.position.copy(CENTRE); scene.add(l, l.target); }
     { const f = fill.shadow, e = 0.50; Object.assign(f.camera, { left: -e, right: e, top: e, bottom: -e, near: 0.1, far: 2.3 }); f.mapSize.set(512, 512); f.bias = -0.0012; f.normalBias = 0.0022; f.radius = 7; f.intensity = 0.85; }
-    const s = key.shadow, r = 0.56; Object.assign(s.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 2.3 });
-    s.mapSize.set(1024, 1024); s.bias = -0.0007; s.normalBias = 0.0012; s.radius = 2.2; s.intensity = 0.9;
+    const s = key.shadow, r = 0.58, b = 0.34; Object.assign(s.camera, { left: -b, right: b, top: r, bottom: -r, near: 0.1, far: 2.3 }); s.camera.up.set(0, 0, -1);      // a gun is long and narrow, and so is its map: the long side lies along the barrel
+    s.mapSize.set(1024, 1024); s.bias = -0.0005; s.normalBias = 0.0009; s.radius = 2.2; s.intensity = 0.9;
     this.v = RAYS.map(() => 1); this.sv = [1, 1, 1]; this.i = 0; this.k = 1; this.env = ENV0;
     this.dirW = { sun: new THREE.Vector3(), sky: new THREE.Vector3(0, 1, 0), lamp: new THREE.Vector3(0, 1, 0) }; this.lampC = C('#ffd2a0'); this.rimX = -1; this.shot = 0; this.base = { i: 0.7, c: C('#c3d1df'), d: new THREE.Vector3(-0.80, 0.34, -0.56).normalize() };
     this.neutral();

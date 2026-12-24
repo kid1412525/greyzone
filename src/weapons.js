@@ -4,11 +4,16 @@ import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js'
 import { GunFlame } from './fx/gunflame.js';
 import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
+import { fitSuppressor } from './attach-look.js';
+import { aimTubes } from './gun-look.js';
+import { frameGun, setLens } from './gun-frame.js';      // where the gun stands in the picture
 import { applySkin } from './skins.js';
 import { inspectPose } from './inspect.js';
 import { medCam } from './med-hands.js';
 import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
-import { getWeaponGLB, getMeleeGLB, getModGLB, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
+import { PART_FILES } from './gun-files.js';
+import { getWeaponGLB, getMeleeGLB, getModGLB, fetchWhole, loadedModels, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
+import { samplesOf, warmUp } from './warm.js';
 import { Arm, armReady, armMaterials } from './arm-rig.js';
 import { dressGun, updateGunHands } from './gun-hands.js';
 import { MeleeRig } from './melee-motion.js';
@@ -260,18 +265,36 @@ function buildMelee(kind, g, out, M) {
   out.sightY = 0.0;
 }
 
+const OWN_MATS = new Set(['lens', 'dot', 'glass', 'lamp', 'laser', 'tmag']);      // named so in a model file: gets the game's own glowing / clear material (skins skip them)
+/**
+ * The card's programs for guns, sights and hands are built while a menu is up, the raid begins or a full model is still on its way, not at
+ * the moment something is taken up (warm.js). ground: for guns lying about in the light of the map, otherwise for the first-person scene.
+ * scene: a model that has just been loaded. Resolves when everything known so far can be drawn; costs next to nothing when nothing is new.
+ */
+export function warmGuns(g, ground = false, scene = null) {
+  const view = g.viewPass, into = ground ? g.scene : g.viewScene, W = WARM[ground ? 1 : 0], all = loadedModels(); if (!all.length || !view || view.renderToScreen) return W.busy;
+  const n = ground ? 0 : view.samples(), lights = []; into.traverseVisible((o) => { if (o.isLight) lights.push(o.type[0] + (o.castShadow ? 's' : '')); });
+  const key = [n, lights.sort().join(''), into.environment?.image?.height, !!into.fog].join('|'); if (W.key !== key) { W.key = key; W.kinds = new Set(); }
+  const M = mats(), roots = scene ? [...all, scene] : all, painted = [], extra = [], once = (k) => !W.kinds.has(k) && W.kinds.add(k);
+  if (!ground) for (const k of ['primary', 'secondary']) { const it = g.profile?.equip?.[k], d = ITEMS[it?.id]; if (!it?.skin || !d) continue;      // a painted gun has surfaces of its own
+    for (const s of roots.filter((s) => s === getWeaponGLB(d.glb || d.model) || !s.userData.light)) if (once(`${it.skin} ${s.uuid}`)) { const c = cloneGLBNode(s, M); applySkin(c, it.skin); painted.push(c); } }
+  const L = samplesOf([...roots, ...painted], W.kinds, (o) => (OWN_MATS.has(o.material?.name) ? M[o.material.name] : o.material));
+  if (!ground && armReady() && once('arm')) { const [R] = g.vm.pair(0); if (g.vm.lit?.key.castShadow) R.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); extra.push(R); }
+  if (!ground && once('flash')) extra.push(g.vm.flash);
+  if (!L.length && !extra.length) return W.busy;
+  const t = new THREE.WebGLRenderTarget(8, 8, { type: g.composer.renderTarget1.texture.type, samples: n, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) });
+  return (W.busy = Promise.all([W.busy, warmUp(g.renderer, into, ground ? g.camera : g.viewCam, [...extra, ...L], t, { shadows: !ground }).finally(() => { for (const p of painted) disposeModel(p); })]).then((r) => r[1]).catch((e) => { console.warn('[warm]', e?.message || e); return null; }));
+}
+const WARM = [0, 1].map(() => ({ key: '', kinds: new Set(), busy: Promise.resolve(null) }));
 /** Clone a node of a cached glTF scene: own geometry (callers may bake transforms into it), shared materials. */
 function cloneGLBNode(n, M) {
   const c = n.clone(true);
   c.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry = o.geometry.clone();
-    const nm = o.material?.name;
-    if (nm === 'lens') o.material = M.lens;           // keep the procedural FX materials (skins skip them)
-    else if (nm === 'dot') o.material = M.dot;
-    else if (nm === 'glass') o.material = M.glass;
-    else if (nm === 'tmag') { o.material = M.tmag; o.renderOrder = 1; }   // translucent magazine shell: after the rounds inside it
     o.castShadow = false;
+    const nm = o.material?.name; if (!OWN_MATS.has(nm)) return;
+    o.material = M[nm]; if (nm === 'tmag') o.renderOrder = 1;             // translucent magazine shell: after the rounds inside it
   });
   return c;
 }
@@ -294,9 +317,11 @@ function buildGunGLB(kind, src) {
   const slide = take('slide'); if (slide) { g.add(slide); out.slide = slide; }
   const bolt = take('bolt'); if (bolt) { g.add(bolt); out.bolt = bolt; }
   const sight = take('sight'); if (sight) { out.sight = new THREE.Group(); out.sight.add(sight); g.add(out.sight); }
+  const down = take('sight_dn'); if (down) { down.visible = false; g.add(down); out.sightDn = down; }      // flip-up sights: `sight` stands up while nothing is mounted, `sight_dn` lies flat under an optic
   // barrel (pivot = exposed root) + muzzle device (pivot = barrel tip): scaled / moved by barrel mods
   const barrel = take('barrel'); if (barrel) { g.add(barrel); out.barrel = barrel; }
   const mdev = take('mdev'); if (mdev) { g.add(mdev); out.mdev = mdev; }
+  const chg = take('charge'); if (chg) { g.add(chg); chg.userData.z = chg.position.z; out.chg = chg; }   // charging handle of its own (gun-hands.js pulls it)
   const pgrip = take('pgrip'); if (pgrip) { g.add(pgrip); out.pgrip = pgrip; }   // pistol grip (pivot = grip top), hidden by pgrip mods
   const e = (name) => src.getObjectByName(name);
   if (e('muzzle')) out.muzzle.position.copy(e('muzzle').position);
@@ -306,6 +331,8 @@ function buildGunGLB(kind, src) {
   if (e('rail')) { out.railY = e('rail').position.y; out.railZ = e('rail').position.z; }       // optic mount on the top rail
   if (e('lhand')) out.lhand = e('lhand').position.clone();                                    // support-hand rest
   if (e('grip_anchor')) out.gripAt = e('grip_anchor').position.clone();                       // foregrip rail contact
+  if (e('riser')) out.riserAt = e('riser').position.clone();                                  // low sights stand on a riser here (fixed front sight)
+  if (e('charge_anchor')) out.chargeAt = e('charge_anchor').position.toArray();               // where the off hand takes the charging handle
   if (e('tac_anchor')) out.tacAt = e('tac_anchor').position.clone();                          // tactical device centre
   if (e('mag_top')) out.topMag = true;                                                        // magazine rides on top (reload goes up)
   if (e('eye')) out.eyeZ = e('eye').position.z;                                               // ADS eye distance behind the grip (default 0.24)
@@ -317,9 +344,20 @@ function buildGunGLB(kind, src) {
   return out;
 }
 
+// While a gun for the hand or the bench is put together: names of models that are only here in their light version yet (weapon-models.js). null: light ones will do.
+let NEAR = null;
+const seen = (src, name) => { if (NEAR && src?.userData.light) NEAR.push(name); return src; };
+/** Runs build() with full-size models; returns [result, names still on their way]. */
+function closeUp(build) { const old = NEAR, L = NEAR = []; try { return [build(), L]; } finally { NEAR = old; } }
+/** Fetch the full models of a weapon and its attachments ahead of time (equipped, about to be picked up). */
+export function fetchWeapon(item) {
+  const d = ITEMS[item?.id]; if (!d || d.type !== 'weapon' || d.cls === 'melee') return; fetchWhole(d.glb || d.model);
+  for (const m of Object.values(item.mods || {})) { const n = m && modName(ITEMS[m.id]); if (n) fetchWhole('mod:' + n); }
+}
+
 /** Gun models: origin = grip/trigger area, barrel toward -Z. sightY = height of sight line. */
 function buildGun(kind, variant) {
-  const glb = window.__gzProceduralGuns ? null : ((variant && getWeaponGLB(variant)) || getWeaponGLB(kind));   // flag: debug/compare the fallback
+  const glb = window.__gzProceduralGuns ? null : ((variant && seen(getWeaponGLB(variant, !!NEAR), variant)) || seen(getWeaponGLB(kind, !!NEAR), kind));   // flag: debug/compare the fallback
   if (glb) return buildGunGLB(kind, glb);
   const M = mats();
   const g = new THREE.Group();
@@ -714,10 +752,11 @@ function mountBarrel(G, k, mods, M, m0) {
   m0.copy(p);
 }
 
-/** Clone of an attachment GLB (items.js model + '_' + variant) with the item's skin applied; null → use the procedural mesh. */
-const modName = (it) => (it?.model ? it.model + (it.variant ? '_' + it.variant : '') : '');
+/** Clone of an attachment GLB (items.js: mesh = a file of its own, else model + '_' + variant) with the item's skin applied; null → use the procedural mesh. */
+const PARTS = new Set(PART_FILES), ownFile = (it) => !!it?.mesh && PARTS.has(it.mesh);
+const modName = (it) => (ownFile(it) ? it.mesh : it?.model ? it.model + (it.variant ? '_' + it.variant : '') : '');
 function modGLB(it, M, skin) {
-  const name = modName(it), src = name && getModGLB(name);
+  const name = modName(it), src = name && seen(getModGLB(name, !!NEAR), 'mod:' + name);
   if (!src) return null;
   const c = cloneGLBNode(src, M);
   if (skin) applySkin(c, skin);
@@ -931,15 +970,17 @@ function mountModMeshes(G, k, item) {
     stock: G.stockAt ? G.stockAt.clone().add(new THREE.Vector3(0, -0.03, 0.05)) : new THREE.Vector3(0, STOCK_AT[k]?.[0] ?? 0.04, (STOCK_AT[k]?.[1] ?? 0.07) + 0.14),
     tactical: G.tacAt ? G.tacAt.clone() : new THREE.Vector3(...(TAC_AT[k] || [0.03, 0.045, -0.3])),
   };
-  // weapon-specific parts modelled into the gun GLB (mod.glbPart = 'x_supp' / 'x_stock' / 'x_mag' / 'x_tac'): origin = mount point
+  // weapon-specific parts: a file of their own (mod.mesh, mods/x_<gun>_<slot>.glb) or modelled into the gun GLB (mod.glbPart = 'x_supp' / 'x_stock' / 'x_mag' / 'x_tac'): origin = mount point
   const own = (it) => {
+    if (ownFile(it)) return modGLB(it, M, item?.skin);
     const n = it?.glbPart && G.src?.getObjectByName(it.glbPart);
     if (!n) return null;
     const c = cloneGLBNode(n, M); c.position.set(0, 0, 0);
     if (item?.skin) applySkin(c, item.skin);
     return c;
   };
-  const sight = mods.sight && ITEMS[mods.sight.id];
+  const sight = mods.sight && ITEMS[mods.sight.id]; if (sight && G.sightDn) G.sightDn.visible = true;
+  const rise = sight && G.riserAt && modGLB({ model: 'riser' }, M, item?.skin); if (rise) { rise.position.copy(G.riserAt); g.add(rise); }
   if (sight && (sight.model === 'prism' || sight.model === 'prism_slim')) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
@@ -950,9 +991,10 @@ function mountModMeshes(G, k, item) {
   } else if (sight) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
+    const baked = modGLB(sight, M, item?.skin); if (baked) s.add(baked); else      // mods/<model>.glb: brings its own reticle
     buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: detailed housings (eye lines unchanged)
     if (sight.model === 'reddot' || sight.model === 'holo' || sight.model === 'opendot') {
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 6, 4), M.dot); dot.position.set(0, 0.032, -0.02); s.add(dot);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 6, 4), M.dot); dot.position.set(0, 0.032, -0.02); if (!baked) s.add(dot);
       G.sightY = rail + 0.032;
     } else {
       G.sightY = rail + 0.045;
@@ -973,10 +1015,11 @@ function mountModMeshes(G, k, item) {
     } else if (muz.model === 'supp') {
       const len = (pistol ? 0.13 : k === 'sniper' ? 0.22 : 0.17) * (muz.suppLen || 1);   // suppLen / suppR / suppFins / suppCol: suppressor variants (attach-extra.js)
       const sr = (pistol ? 0.017 : k === 'sniper' ? 0.025 : 0.021) * (muz.suppR || 1);
+      const can = modGLB(muz, M, item?.skin); if (can) { fitSuppressor(can, G, p, len, sr, muz); can.position.copy(p); g.add(can); } else {      // attach-look.js
       const sm = muz.suppCol ? suppMat(muz.suppCol, M.metal2) : M.metal2;
       cyl(g, sr, len, sm, p.x, p.y, p.z - len / 2 + 0.01, 'z', 14);
       for (let i = 0; i < (muz.suppFins || 0); i++) cyl(g, sr * 1.06, 0.006, M.metal, p.x, p.y, p.z + 0.01 - len * (i + 1) / ((muz.suppFins || 0) + 1), 'z', 14);   // baffle-stack rings
-      if (muz.suppFins) cyl(g, sr * 0.55, 0.004, M.polymer, p.x, p.y, p.z + 0.01 - len - 0.001, 'z', 10);   // muzzle cap
+      if (muz.suppFins) cyl(g, sr * 0.55, 0.004, M.polymer, p.x, p.y, p.z + 0.01 - len - 0.001, 'z', 10); }   // muzzle cap
       p.z -= len;
     } else if (muz.model === 'comp') {
       box(g, 0.03, 0.03, 0.07, M.metal2, p.x, p.y, p.z - 0.035);
@@ -1026,7 +1069,7 @@ function mountModMeshes(G, k, item) {
     xstock.position.copy(G.stockAt); g.add(xstock);
   } else if (stock) {
     G.stock.visible = false;
-    let [y, z0] = STOCK_AT[k] || [0.04, 0.07];
+    let [y, z0] = G.stockAt?.y > 0.01 ? [G.stockAt.y, G.stockAt.z] : STOCK_AT[k] || [0.04, 0.07];   // the remade guns carry the axis of their buffer tube as the pivot of the stock
     const sn = modGLB(stock, M, item?.skin);         // mods/stk_*.glb: origin on the buffer-tube axis at the receiver rear, extends +Z
     if (sn && G.glb && G.stock.children.length) { const bb = new THREE.Box3().setFromObject(G.stock); if (isFinite(bb.min.z)) z0 = bb.min.z; }
     const s = new THREE.Group(); s.position.set(0, y, z0); g.add(s);
@@ -1037,7 +1080,7 @@ function mountModMeshes(G, k, item) {
   if (tac) {
     const [x, y, z] = G.tacAt ? G.tacAt.toArray() : TAC_AT[k] || [0.03, 0.045, -0.3];
     const s = new THREE.Group(); s.position.set(x, y, z); g.add(s);
-    const xt = own(tac);
+    const xt = own(tac) || (x < 0 && modGLB(tac, M, item?.skin));      // mods/<model>.glb is made for the left rail
     if (xt) s.add(xt);
     else if (tac.model === 'laser') {
       box(s, 0.018, 0.022, 0.05, M.polymer, 0, 0, 0);
@@ -1057,8 +1100,9 @@ function mountModMeshes(G, k, item) {
   return anchors;
 }
 
-/** Standalone weapon model with its attachments (for the gunsmith screen). */
-export function buildWeaponModel(item) {
+/** Standalone weapon model with its attachments. near: full-size models (the gunsmith screen); `wait` then names the ones still on their way. */
+export function buildWeaponModel(item, near = false) {
+  if (near) { const [m, wait] = closeUp(() => buildWeaponModel(item)); m.wait = wait; return m; }
   const d = ITEMS[item.id];
   MELEE_GLOW = meleeGlowFor(item); MELEE_VAR = d.motion || null;
   const G = buildGun(d.model, d.glb);
@@ -1072,6 +1116,7 @@ export function buildWeaponModel(item) {
 /** Free the geometry a discarded gun / hand model built for itself (sights, box parts…). GLB geometry is shared and stays. */
 export function disposeModel(root) { root?.traverse((o) => { if (o.isMesh && !sharedGeometry.has(o.geometry)) o.geometry.dispose(); }); }
 
+const _hold = new THREE.Vector3();
 export class ViewModel {
   constructor(scene) {
     this.scene = scene;
@@ -1087,7 +1132,8 @@ export class ViewModel {
     armMaterials(); meleeMats('bowie'); meleeMats('machete');   // start loading the glove, sleeve and handle textures now
     this.cam = new THREE.Vector3();   // small camera turn (pitch, yaw, roll) of melee swings: added to the picture only, never to the aim (main.js)
     // baked models finished loading after this gun was built procedurally -> rebuild it once
-    window.addEventListener(WEAPON_MODELS_EVENT, () => {
+    window.addEventListener(WEAPON_MODELS_EVENT, (e) => {
+      if (this.wait?.some((n) => e.detail?.includes(n))) this.wait = this.wait.filter((n) => !e.detail.includes(n)), this.sharp = !this.wait.length;      // the full models are here: changed over in update()
       if (this.gun && this.mdef && (!this.armR || (!this.gun.glb && (getWeaponGLB(this.kind) || getMeleeGLB(this.kind))))) this.setWeapon(this.item, this.mdef);
     });
     // muzzle flash
@@ -1103,11 +1149,10 @@ export class ViewModel {
   /** The two arms, handed from weapon to weapon (two pairs: a blade being put away keeps its own for a moment). */
   _takeArms() {
     if (!armReady()) { this.armR = this.armL = null; return; }
-    if (!this.pairs) this.pairs = [];
     this.pairI = ((this.pairI ?? -1) + 1) % 2;
-    const P = this.pairs[this.pairI] || (this.pairs[this.pairI] = [new Arm('r'), new Arm('l')]);
-    [this.armR, this.armL] = P;
+    [this.armR, this.armL] = this.pair(this.pairI);
   }
+  pair(i) { return (this.pairs ||= [])[i] || (this.pairs[i] = [new Arm('r'), new Arm('l')]); }
 
   _dropGhost() { if (this.ghost) { this.root.remove(this.ghost.holder); disposeModel(this.ghost.holder); this.ghost = null; } }
 
@@ -1124,13 +1169,15 @@ export class ViewModel {
     if (!def) { this.gun = null; this.mfx.setWeapon(null); return; }
     this.holder = new THREE.Group();
     MELEE_GLOW = item ? meleeGlowFor(item) : true; MELEE_VAR = def.motion || null;   // boss blades: own model variant
-    this.gun = buildGun(def.model, ITEMS[item?.id]?.glb);
-    MELEE_GLOW = true; MELEE_VAR = null;
-    applySkin(this.gun.group, item?.skin);
-    this.holder.add(this.gun.group);
-    this.gun.muzzle.add(this.flash);
-    this.root.add(this.holder);
-    this.applyMods(item);
+    [, this.wait] = closeUp(() => {
+      this.gun = buildGun(def.model, ITEMS[item?.id]?.glb);
+      MELEE_GLOW = true; MELEE_VAR = null;
+      applySkin(this.gun.group, item?.skin);
+      this.holder.add(this.gun.group);
+      this.gun.muzzle.add(this.flash);
+      this.root.add(this.holder);
+      this.applyMods(item);
+    }); this.sharp = false;
     this._takeArms(); this.recoil.reset(); this.camB.copy(this.cam); this.flashT = 0;
     this.magBase = this.gun.mag.position.clone(); this.magRotX = this.gun.mag.rotation.x;
     this._rlPrev = -1; this.slideHold = 0; this.inspMag = 0;
@@ -1141,6 +1188,9 @@ export class ViewModel {
     else if (this.armR) dressGun(this);
     this.mfx.setWeapon(melee ? this.gun : null, !item || meleeGlowFor(item) ? meleeFxKey(def) : null);   // signature melee FX (melee-fx.js) — epic+ only, the others just cut the air; boss blades key by motion
   }
+
+  /** The full models have landed while the light ones were in hand: change them over without drawing the gun again. */
+  sharpen() { const k = { drop: this.drop, ads: this.ads, sprint: this.sprint, bob: this.bob, slideHold: this.slideHold }; this.setWeapon(this.item, this.mdef); Object.assign(this, k); }
 
   /** Add attachment meshes (sight / muzzle / grip / magazine) to the current gun model. */
   applyMods(item) { mountModMeshes(this.gun, this.kind, item); }
@@ -1168,16 +1218,17 @@ export class ViewModel {
   /** s: { dt, t, ads, sprint, move (0..1), mdx, mdy, reload(0..1|-1), reloadKind, pump(0..1|-1), switching(0..1), crouch, lean, grounded, inspect } */
   update(s) {
     if (this.ghost && !this.ghost.away(s)) this._dropGhost();
+    if (this.sharp && !(s.reload >= 0) && this.flashT <= 0 && !(this.medK > 0.02) && !this.ghost) this.sharpen();
     if (!this.gun) return;
     const dt = s.dt;
-    this.ads = damp(this.ads, s.ads, 14, dt);
+    this.ads = damp(this.ads, s.ads, 14, dt); if (this.gun) aimTubes(this.gun, this.ads);      // gun-look.js: wider view through a tube sight
     this.sprint = damp(this.sprint, s.sprint, 8, dt);
     const ine = s.inertia || { k: 1, back: 8 };   // 重心安定性 (weapon-stats.js): low balance = bigger, slower-settling look lag
     this.swayX = damp(this.swayX, clamp(-s.mdx * 0.0006 * ine.k, -0.04 * ine.k, 0.04 * ine.k), ine.back, dt);
     this.swayY = damp(this.swayY, clamp(s.mdy * 0.0006 * ine.k, -0.04 * ine.k, 0.04 * ine.k), ine.back, dt);
     if (s.move > 0.05) this.bob += dt * (6 + this.sprint * 5) * Math.min(1, s.move);
     if (this.melee) {
-      this.melee.update(s);
+      setLens(this.lens, null, dt); this.melee.update(s);
       this.mfx?.update(dt, s, this.melee.trail, this.melee.path);
       const gl = this.gun.glowLight;
       this.light.intensity = 0; this.glowL.intensity = gl ? gl.intensity : 0;
@@ -1193,12 +1244,10 @@ export class ViewModel {
     const stp = runStep(this.bob), by = (-Math.abs(Math.cos(this.bob)) * 0.01 * (1 - this.sprint) + (0.013 * stp.arc - 0.021 * stp.land) * this.sprint) * bobA;      // running: up through the stride, a short hard sink as the foot lands
     const breathe = Math.sin(s.t * 1.6) * 0.002 * (1 - this.ads * 0.7);
 
-    const hip = PISTOLS.has(this.kind) ? new THREE.Vector3(0.135, -0.138, -0.385) : new THREE.Vector3(0.15, -0.16, -0.34);   // handguns are held further out: both hands show
-    const ads = new THREE.Vector3(0, -this.gun.sightY, -(this.gun.eyeZ ?? 0.24 + (this.kind === 'dmr' || this.kind === 'sniper' ? 0.02 : 0)));
-    const pos = hip.clone().lerp(ads, this.ads);
+    const F = frameGun(this, s, PISTOLS.has(this.kind)), pos = _hold.copy(F.p); setLens(this.lens, F, dt);      // gun-frame.js: at the hip, aiming, at work
     pos.x += bx + this.swayX; pos.y += by + this.swayY + breathe;
     const rk = 1.12 - 0.12 * this.ads, [py, pz] = rc.R.pivot;
-    let rx = rc.rise * rk, ry = this.swayX * 1.5 + rc.yaw * rk, rz = -this.swayX * 2 + Math.sin(this.bob) * 0.02 * bobA + rc.roll * rk;
+    let rx = F.rx + rc.rise * rk, ry = F.ry + this.swayX * 1.5 + rc.yaw * rk, rz = F.rz - this.swayX * 2 + Math.sin(this.bob) * 0.02 * bobA + rc.roll * rk;
     pos.z += rc.back * rk - py * rx; pos.y += pz * rx; pos.x += pz * rc.yaw * rk;      // turned about the shoulder (long guns) or the wrist, not about the grip
     // sprint pose
     const sp = this.sprint * (1 - this.ads);

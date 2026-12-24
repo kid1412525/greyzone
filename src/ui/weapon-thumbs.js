@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ITEMS } from '../items.js';
-import { buildWeaponModel } from '../weapons.js';
+import { buildWeaponModel, disposeModel } from '../weapons.js';
 import { getWeaponGLB, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
 const LRU_MAX = 200, PER_FRAME = 2, PX_PER_CELL = 128, MAX_W = 512, MAX_H = 256;
@@ -58,10 +58,6 @@ function init() {
 function cacheSet(k, url) {
   cache.delete(k); cache.set(k, url);
   if (cache.size > LRU_MAX) cache.delete(cache.keys().next().value);   // blob urls are tiny; left unrevoked since tiles may still show them
-}
-
-function disposeModel(group) {
-  group.traverse((o) => { if (o.isMesh) o.geometry?.dispose(); });   // geometries are per-clone; materials are shared singletons -> keep
 }
 
 /** Draw the weapon into R's canvas (read it back in the same task). */

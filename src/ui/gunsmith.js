@@ -125,7 +125,7 @@ export class Gunsmith {
     window.addEventListener('pointermove', (e) => { if (drag) this.yawT = Math.max(-1.2, Math.min(1.2, drag.yaw + (e.clientX - drag.x) * 0.006)); }, sig);
     window.addEventListener('pointerup', () => { drag = null; }, sig);
     window.addEventListener('resize', () => this.layout(), sig);
-    window.addEventListener('gz-weapon-models', () => this.rebuild(), sig);   // baked GLB weapons landed (weapon-models.js)
+    window.addEventListener('gz-weapon-models', (e) => { if (!this.model?.wait || this.model.wait.some((n) => e.detail?.includes(n)) || e.detail?.length > 1) this.rebuild(); }, sig);   // models landed (weapon-models.js)
 
     this.rebuild();
     this.layout();
@@ -237,7 +237,7 @@ export class Gunsmith {
   rebuild() {
     const R0 = renderer();
     if (this.model) { R0.scene.remove(this.model.group); disposeModel(this.model.group); }   // every build has its own copy of the geometry
-    this.model = buildWeaponModel(this.view());
+    this.model = buildWeaponModel(this.view(), true);
     const g = this.model.group;
     // centre on the bounding box
     const bb = new THREE.Box3().setFromObject(g);

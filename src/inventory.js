@@ -313,7 +313,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: this.keys.toJSON(), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true, ironSights: true };
   }
 
   static fromJSON(o) {
@@ -321,6 +321,11 @@ export class Profile {
     if (!o.kit900) {   // 応急キット 220 → 900: scale saved charges once
       const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.id === 'm_kit' && typeof v.uses === 'number') v.uses = Math.min(900, Math.round(v.uses * 900 / 220)); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
       walk(o); o.kit900 = true;
+    }
+    if (!o.ironSights) {   // marksman rifles used to have a scope built in; it is a part now, and whoever owned such a rifle keeps one of the same power
+      const was = { w_mr762: 'md_6x', w_mk20: 'md_6x', w_sav110: 'md_6x', w_lr84: 'md_8x', w_t5000: 'md_8x', w_trg42: 'md_8x', w_mrad: 'md_8x', w_hisame: 'md_8x' };
+      const walk = (v) => { if (Array.isArray(v)) return v.forEach(walk); if (!v || typeof v !== 'object') return; if (was[v.id] && !v.mods?.sight) (v.mods ||= {}).sight = { id: was[v.id], count: 1 }; if (v.grid) walk(v.grid.items); };
+      walk([...(o.stash?.items || []), ...Object.values(o.equip || {}), ...(o.pockets?.items || []), ...(o.secure?.items || []), ...(Array.isArray(o.boxes) ? o.boxes : [])]); o.ironSights = true;
     }
     const p = new Profile();
     p.money = Number.isFinite(+o.money) ? +o.money : 0;
