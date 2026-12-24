@@ -36,6 +36,9 @@ import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStas
 import { installBox } from '../stash-box.js';
 import { prefs } from '../settings.js';
 import { openQuickMod, closeQuickMod } from './quick-mod.js';   // 簡易改造   // stash tab rail (倉庫タブ)
+import { keysNext, resizeKeys, keySection, KEY_ANY } from '../key-pouch.js';
+import { MAPS } from '../maps/index.js';
+import { raidMap } from '../high-rate.js';
 import { fillCards, fillCardsMsg } from '../keycards.js';   // カードキー一括
 import { repairQuote, repairItem, capOf, kitFits, kitQuote, kitRepair, benchLv } from '../repair.js';   // armor repair 修理
 import { canOpenInfo, openContainer, closeContainer, renderCaseWin, stowKeyInCase } from './case-view.js';   // open a stored case / bag in a floating window               // loadout presets 装備セット
@@ -332,9 +335,8 @@ export const SECURE_UP_COST = 8500000;
 /** Secure container sizes you can buy in order (2×2 is the start). */
 export const SECURE_UP = [{ w: 2, h: 3, cost: 3500000 }, { w: 3, h: 3, cost: SECURE_UP_COST }];
 const secureNext = (p) => SECURE_UP.find((u) => u.w * u.h > p.secure.w * p.secure.h) || null;
-/** Key pouch sizes you can buy in order (4×2 is the start). */
-export const KEYS_UP = [{ w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 6, h: 4, cost: 4000000 }];
-const keysNext = (p) => p.keys ? KEYS_UP.find((u) => u.w * u.h > p.keys.w * p.keys.h) : null;
+const KEY_TAB = { outskirts: '物流区画', facility: '研究施設', metro: '旧市街', harbor: '灰浦港', space: '宇宙基地', any: '共通' };
+const keyTabName = (m) => KEY_TAB[m] || MAPS[m]?.name || m;
 
 /** small (?) badge carrying an explanation as a tooltip (keeps panel titles short) */
 export function helpTip(text) { return `<span class="gz-help" tabindex="0" title="${esc(text)}">?</span>`; }
@@ -425,6 +427,7 @@ export class InventoryUI {
       if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
       if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
       if (e.target.closest('[data-keys-up]')) { this.buyKeysUpgrade(); return; }
+      { const kt = e.target.closest('[data-ktab]'); if (kt) { this.sfx('uiClick'); this.showKeyTab(kt.dataset.ktab); return; } }
       { const sb = e.target.closest('[data-stash-all]'); if (sb) { if (!sb.disabled) this.stashAllCarried(); return; } }
       if (e.target.closest('[data-cards-fill]')) {   // カードキー一括 (src/keycards.js)
         const r = fillCards(this.profile), msg = fillCardsMsg(r);
@@ -642,7 +645,7 @@ export class InventoryUI {
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
       return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: this.mode === 'stash' && !this.loot ? this.stashAllBtnHTML() : '', tip: 'Rキーの装填・治療はリグとポケットから。弾は武器へドラッグすればどこからでも装填できる。' })
         + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
-        + (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.gridHTML('keys', p.keys), { extra: `${p.keys.w}×${p.keys.h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。' }) : '')
+        + (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.keysHTML(p.keys), { extra: `${p.keys.parts[0].w}×${p.keys.parts[0].h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。マップごとの枠に分かれ、入り切らない分は「共通」に入る。' }) : '')
         + '<div class="gz-pouch-dock">' + panel('セキュアポーチ', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure', tip: '中身は死亡しても失われない。' }) + '</div>';
     };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
@@ -772,11 +775,11 @@ export class InventoryUI {
   async buyKeysUpgrade() {
     const p = this.profile, n = keysNext(p);
     if (!n || !p.keys) return;
-    const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない鍵・カード枠が ${p.keys.w}×${p.keys.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
+    const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `マップごとの枠が、それぞれ ${p.keys.parts[0].w}×${p.keys.parts[0].h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
     if (!ok) return;
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     p.money -= n.cost;
-    p.keys.w = Math.max(p.keys.w, n.w); p.keys.h = Math.max(p.keys.h, n.h);
+    for (const it of resizeKeys(p.keys, p.keys.lv + 1)) if (!p.stash.autoAdd(it)) p.keys.items.push(it);
     this.sfx('buy'); toast(`鍵ポーチを ${n.w}×${n.h} に拡張  −₵ ${fmt(n.cost)}`, 'good');
     this.changed();
   }
@@ -850,6 +853,19 @@ export class InventoryUI {
     const slots = order.filter((s) => s !== 'melee' || by.melee).map((s) => box(s, by[s]));
     for (const it of extra) slots.push(box(slotOf(it) || 'primary', it));
     return `<div class="gz-sub-l">装備<em>GEAR</em></div><div class="gz-equip gz-equip-corpse">${slots.join('')}</div>`;
+  }
+
+  /** 鍵ポーチ: a tab per map, below it the section of the chosen one (the grid slides behind a window, so cells and drops work as anywhere else). */
+  keysHTML(g) {
+    if (!g.parts.some((q) => q.map === this.keyTab)) { const m = this.mode === 'raid' ? raidMap() : null; this.keyTab = g.parts.find((q) => q.map === m)?.map || g.parts.find((q) => g.items.some((it) => it.y >= q.y && it.y < q.y + q.h))?.map || g.parts[0].map; }
+    const q = g.parts.find((p) => p.map === this.keyTab), n = (p) => g.items.filter((it) => it.y >= p.y && it.y < p.y + p.h).length;
+    return `<div class="gz-ktabs">${g.parts.map((p) => { const c = n(p); return `<button class="${p === q ? 'on' : ''}" data-ktab="${esc(p.map)}" title="${esc(p.map === KEY_ANY ? 'どのマップの鍵でも入る' : MAPS[p.map]?.name || p.map)}">${esc(keyTabName(p.map))}<b>${c || ''}</b></button>`; }).join('')}</div><div class="gz-kwin" style="--kh:${q.h};--ky:${q.y}">${this.gridHTML('keys', g)}</div>`;
+  }
+  /** Show another section without drawing the screen again (also in the middle of a drag). */
+  showKeyTab(map) {
+    const q = this.profile.keys?.parts.find((p) => p.map === map), win = this.root?.querySelector('.gz-kwin'); if (!q || !win) return;
+    this.keyTab = map; win.style.setProperty('--ky', q.y); win.style.setProperty('--kh', q.h);
+    for (const b of this.root.querySelectorAll('[data-ktab]')) b.classList.toggle('on', b.dataset.ktab === map);
   }
 
   gridHTML(key, grid) {
@@ -1067,6 +1083,7 @@ export class InventoryUI {
     this.hideMenu();
     document.body.classList.add('gz-dragging');
     this.sfx('itemPick');
+    if (this.profile.keys && info.grid !== this.profile.keys && this.allowedIn(this.profile.keys, it)) this.showKeyTab(keySection(this.profile.keys, it));      // a key in the hand: its map's section opens
     this.updateDrag(e.clientX, e.clientY);
   }
 
@@ -1130,6 +1147,7 @@ export class InventoryUI {
     const p = this.profile;
 
     if (el.closest('[data-sell]')) return { kind: 'sell', valid: !unsellable(this.drag.item) };
+    { const kt = el.closest('[data-ktab]'); if (kt) { if (kt.dataset.ktab !== this.keyTab) this.showKeyTab(kt.dataset.ktab); return null; } }      // held over a tab of the key pouch: it opens
     const tabT = stashTabTarget(this, el, it); if (tabT) return tabT;   // drop on a stash tab → into that box
 
     const slotEl = el.closest('[data-slot]');

@@ -2311,3 +2311,13 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .h-braid-t-normal { color: #aaa; } .h-braid-t-kimitsu { color: #c49bf0; } .h-braid-t-gokuhi { color: #f06a52; }
 /* armor / helmet level badge (level-based armor: Lv = rarity tier + 1) */
 .gz-iarm-lv { color: var(--rar, #cfd6c8); border-color: var(--rar, rgba(255,255,255,.25)); }
+
+/* 鍵ポーチ: a tab per map, one section of the grid at a time behind a window */
+.gz-ktabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.gz-ktabs button { padding: 4px 8px; font: inherit; font-size: 11.5px; line-height: 1.3; color: var(--gz-dim); background: rgba(0, 0, 0, .3); border: 1px solid var(--gz-line-2); cursor: pointer; white-space: nowrap; }
+.gz-ktabs button:hover { color: var(--gz-text); border-color: rgba(217, 164, 65, .55); }
+.gz-ktabs button.on { color: var(--gz-amber-2); background: rgba(217, 164, 65, .14); border-color: rgba(217, 164, 65, .7); }
+.gz-ktabs b { margin-left: 5px; font-family: var(--gz-mono); font-size: 10.5px; }
+.gz-ktabs b:empty { display: none; }
+.gz-kwin { overflow: hidden; width: calc(6 * var(--cell) + 2px); max-width: 100%; height: calc(var(--kh) * var(--cell) + 2px); }
+.gz-kwin > .gz-grid { margin-top: calc(var(--ky) * var(--cell) * -1); }
