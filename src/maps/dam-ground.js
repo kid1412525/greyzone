@@ -68,7 +68,7 @@ const LAMP_PARS = 'uniform vec4 uLm[8]; uniform vec3 uLc[8], uLd[8], uLmK, uBnS,
           vec3 q = uLm[i].xyz - cameraPosition, I = uLc[i] * uLm[i].w; if (uLmK.x > 0.0) { float b = dot(q, dW), h = sqrt(max(dot(q, q) - b * b, 0.0) + (uLd[i].z > 39.0 ? 1.1 : 0.05)); lS += I * ((atan((T - b) / h) + atan(b / h)) / h); }
           vec3 l = q - dW * T; float r2 = dot(l, l), r = sqrt(r2 + 1e-4), nl = dot(lN, l) / r, vs = uLs[i] < 0.0 ? 1.0 : lampVis(l + lG * -0.03, r, uLs[i]);
           lB += I * ((0.62 + 0.38 * nl) * (1.0 / (2.4 + r2) + 0.062 * exp(-r * 0.11)) * uLmK.y * (0.4 + 0.6 * vs));
-          if (uLd[i].x > 0.0 && nl > 0.0) { float c = r / uLd[i].z; c = clamp(1.0 - c * c * c * c, 0.0, 1.0); vec3 E = I * (uLd[i].x * vs * nl * c * c * pow(max(r, 0.1), -uLd[i].y)); lB += E * 0.3183; vec3 H = normalize(l / r - dW); float nh = max(dot(lN, H), 0.0), k = nh * nh * (ga - 1.0) + 1.0; lG2 += E * min(ga / (k * k) * 0.0032, 0.5) * dry; }
+          if (uLd[i].x > 0.0 && nl > 0.0) { float c = r / uLd[i].z; c = clamp(1.0 - c * c * c * c, 0.0, 1.0); vec3 E = I * (uLd[i].x * vs * nl * c * c * pow(r2 + 0.55, -0.5 * uLd[i].y)); lB += E * 0.3183; vec3 H = normalize(l / r - dW); float nh = max(dot(lN, H), 0.0), k = nh * nh * (ga - 1.0) + 1.0; lG2 += E * min(ga / (k * k) * 0.0032, 0.5) * dry; }
         }
         gl_FragColor.rgb = (gl_FragColor.rgb + diffuseColor.rgb * lB + lG2) * exp(-T * uLmK.z) + lS * uLmK.x;
       }
@@ -173,13 +173,22 @@ const WALLS = `
     float w = 0.05 + 0.09 * smoothstep(0.0, -1.2, f.y) + (b.z - 0.5) * 0.1, run = smoothstep(w, w * 0.25, abs(f.x + (b.y - 0.5) * 0.12)) * smoothstep(0.03, -0.05, f.y) * smoothstep(-1.55 - id * 0.3, -0.2, f.y); c *= mix(vec3(1.0), vec3(0.24, 0.25, 0.2), run * step(0.25, id) * 0.85);
     float r = length(f); c = mix(c, vec3(0.36), smoothstep(0.052, 0.042, r) * step(0.12, id)); c = mix(c, vec3(0.012), smoothstep(0.036, 0.03, r) * step(0.12, id));
   }
+  // the dam itself, lake side: cast concrete like its other face. Lifts of 1.5 m, monoliths of 9.6 m, a tone per lift, rain that ran down from the parapet
+  void poured(vec2 p, inout vec3 c, inout vec2 tilt) {
+    vec4 B = texture2D(tNz, p / vec2(37.0, 19.0)), L = texture2D(tNz, p / vec2(9.0, 7.0) + 0.3), S = texture2D(tNz, vec2(p.x / 1.3, p.y / 9.0) + 0.17), T = texture2D(tNz, vec2(p.x / 4.7, p.y / 27.0) + 0.61), D = texture2D(tNz, p / 0.9); vec2 fw = fwidth(p);
+    float li = floor(p.y / 1.5), ly = abs(fract(p.y / 1.5 + 0.5) - 0.5) * 1.5, mo = floor(p.x / 9.6), mx = abs(fract(p.x / 9.6 + 0.5) - 0.5) * 9.6; c *= mix(0.72, 1.22, B.x * 0.5 + L.y * 0.35 + D.z * 0.15) * (0.93 + 0.14 * wh(vec2(mo, li)));
+    c *= 1.0 - 0.42 * (1.0 - smoothstep(0.006, 0.014 + fw.y, ly + (S.y - 0.5) * 0.02)) * min(1.0, 0.03 / (0.01 + fw.y)) * smoothstep(0.25, 0.6, L.z); c *= 1.0 - 0.6 * (1.0 - smoothstep(0.012, 0.022 + fw.x, mx)) * min(1.0, 0.04 / (0.01 + fw.x));
+    float run = smoothstep(0.42, 0.78, T.z * 0.55 + S.w * 0.45) * smoothstep(30.5, 35.6, p.y + (T.x - 0.5) * 3.0); c *= mix(vec3(1.0), vec3(0.4, 0.4, 0.35), run * 0.8); float lm = smoothstep(0.62, 0.8, S.x * 0.6 + T.w * 0.4) * smoothstep(1.4, 0.1, fract(-p.y / 1.5 + 0.02) * 1.5) * step(0.5, wh(vec2(floor(p.x / 2.3), li))); c = mix(c, vec3(0.3, 0.295, 0.265), lm * 0.53); tilt = vec2(0.0);
+  }
   void blocks(vec2 p, inout vec3 c, inout vec2 tilt) {      // courses of 96 × 62 cm
+    vec4 a = texture2D(tNz, p / vec2(5.0, 21.0)); bool dmF = vWp.z > 43.0 && vWp.z < 46.5 && abs(vWp.x) < 76.0; if (dmF) poured(p, c, tilt); else {
     vec2 sz = vec2(0.96, 0.62), g = vec2(p.x / sz.x + 0.5 * mod(floor(p.y / sz.y), 2.0), p.y / sz.y), k = floor(g), f = fract(g) - 0.5; float id = wh(k); vec2 e = (0.5 - abs(f)) * sz; float j = min(e.x, e.y);
-    c *= (0.72 + 0.44 * id) * mix(0.26, 1.0, smoothstep(0.012, 0.034, j)) * (1.0 - 0.28 * smoothstep(0.1, 0.02, j)); tilt = f * smoothstep(0.14, 0.0, j) * 1.7 + (vec2(id, fract(id * 7.7)) - 0.5) * 0.12; vec4 a = texture2D(tNz, p / vec2(5.0, 21.0)); c *= mix(vec3(1.0), vec3(0.42, 0.44, 0.36), smoothstep(0.48, 0.76, a.z * 0.6 + a.y * 0.4) * 0.75);
+    c *= (0.72 + 0.44 * id) * mix(0.26, 1.0, smoothstep(0.012, 0.034, j)) * (1.0 - 0.28 * smoothstep(0.1, 0.02, j)); tilt = f * smoothstep(0.14, 0.0, j) * 1.7 + (vec2(id, fract(id * 7.7)) - 0.5) * 0.12; c *= mix(vec3(1.0), vec3(0.42, 0.44, 0.36), smoothstep(0.48, 0.76, a.z * 0.6 + a.y * 0.4) * 0.75); }
     if (vWp.z > 43.9 && p.y < 34.7) {      // the lake: bleached between today's level and the high-water mark, slime just above the water, a line wherever the level paused
       vec4 l = texture2D(tNz, p / vec2(7.0, 3.1)), r = texture2D(tNz, vec2(p.x / 1.1, p.y / 6.0)); float hw = p.y - 34.0 + (l.y - 0.5) * 0.2, dry = smoothstep(0.05, -0.05, hw), sl = smoothstep(0.62, 0.05, p.y - 31.0 - (r.y * 0.6 + l.w * 0.4 - 0.5) * 0.9);
       c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.78, 1.7, 1.5), dry * (0.55 + 0.45 * l.z)); float hl = abs(fract(hw * 1.9 + l.x * 0.25) - 0.5) / 1.9; c *= 1.0 - 0.34 * dry * smoothstep(0.03, 0.008, hl) * smoothstep(0.3, 0.6, r.z); c = mix(c, vec3(0.02, 0.024, 0.014) * (0.7 + 0.8 * r.w), sl * dry * 0.9);
     }
+    if (dmF) return;
     // weep holes: a plastic pipe every second block, every second course, with a dark run and lime below it
     vec2 q = vec2(p.x / 1.92 + 0.5 * mod(floor(p.y / 1.24), 2.0), p.y / 1.24), h = (fract(q) - vec2(0.5, 0.42)) * vec2(1.92, 1.24); float iw = wh(floor(q) + 31.0), r = length(h), w = 0.035 - h.y * 0.09, run = smoothstep(w, w * 0.3, abs(h.x + (a.w - 0.5) * 0.05)) * smoothstep(0.0, -0.05, h.y) * smoothstep(-0.52, -0.12, h.y);
     c *= mix(vec3(1.0), vec3(0.3, 0.3, 0.24), run * step(0.2, iw) * 0.85); c = mix(c, vec3(0.34), smoothstep(0.05, 0.042, r)); c = mix(c, vec3(0.01), smoothstep(0.037, 0.031, r));

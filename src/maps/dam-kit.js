@@ -228,7 +228,7 @@ function patchSlab(mat) {
           float ol = oldLine(vWp);
           if (vWn.y < 0.72) { vec3 N = normalize(vWn); vec3 lo = wBase * texture2D(map, vMapUv, 7.0).rgb; diffuseColor.rgb = story(mix(lo, diffuseColor.rgb, ol < -50.0 ? 0.62 : 0.4), onWall(vWp, N), ol < -50.0 ? -99.0 : vWp.y - ol, wallSeed(vWp, N), smoothstep(0.7, 0.85, -N.y), ol < -50.0 ? 0.8 : 1.0); }
           else if (ol > -50.0 && vWp.y < ol) {      // a floor that was under water: silt, thick where nobody walks, scraped off along the ways, and it never dries
-            vec4 q = texture2D(tNz, vWp.xz / 6.7 + 0.19), r = texture2D(tNz, vWp.xz / 1.9 + 0.53), z = texture2D(tNz, vWp.xz / vec2(0.34, 0.41)); float th = q.x * 0.5 + r.y * 0.32 + z.z * 0.18, silt = smoothstep(0.4, 0.6, th), wt = smoothstep(0.6, 0.4, q.y * 0.55 + r.x * 0.3 + z.y * 0.15); float rim = exp(-abs(th - 0.42) * 30.0) * 0.4;
+            vec4 q = texture2D(tNz, vWp.xz / 6.7 + 0.19), r = texture2D(tNz, vWp.xz / 1.9 + 0.53), z = texture2D(tNz, vWp.xz / vec2(0.34, 0.41)); float th = q.x * 0.5 + r.y * 0.32 + z.z * 0.18, silt = smoothstep(0.3, 0.72, th), wt = smoothstep(0.6, 0.4, q.y * 0.55 + r.x * 0.3 + z.y * 0.15); float rim = exp(-abs(th - 0.42) * 30.0) * 0.4;
             vec3 mud = mix(vec3(0.105, 0.095, 0.076), vec3(0.185, 0.168, 0.135), smoothstep(0.3, 0.8, r.w * 0.4 + z.w * 0.3 + q.w * 0.3)); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.86, 0.83, 0.76), mud, silt * 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.148, 0.108), rim * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.07, 0.024), smoothstep(0.6, 0.74, q.z * 0.6 + r.z * 0.4) * 0.5); diffuseColor.rgb *= mix(1.0, 0.84, wt);
             slabF = smoothstep(0.3, 0.8, wt); sHgt = (th * 0.006 + z.w * 0.0007) * (1.0 - wt); } }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(normal, nonPerturbedNormal, slabK * 0.93)); ' + EMBOSS)
@@ -299,7 +299,7 @@ function patchGallery(mat) {
           if (!adit) { float cr = abs(vWp.z - 33.0 + (texture2D(tNz, vec2(vWp.x / 9.0, 0.3)).y - 0.5) * 0.22), ck = smoothstep(0.52, 0.66, texture2D(tNz, vec2(vWp.x / 7.0, 0.7)).x) * v; c = mix(c, vec3(0.5, 0.485, 0.42), ck * smoothstep(0.1, 0.015, cr) * 0.75); }
           // floor: worn walkway, silt along the edges, ochre slime by the gutter, a film of water where it drips
           vec4 e = texture2D(tNz, vWp.xz / 5.3 + 0.21), z = texture2D(tNz, vWp.xz / 0.7); float mid = 1.0 - smoothstep(0.25, 0.75, abs(vWp.z - 33.05)), pud = smoothstep(up ? 0.58 : 0.45, up ? 0.7 : 0.59, e.x * 0.55 + e.z * 0.3 + z.y * 0.15); if (adit) mid = 1.0;
-          vec3 f = diffuseColor.rgb * mix(up ? 0.55 : 0.5, up ? 0.85 : 0.72, mid) * (0.8 + 0.4 * e.y); f = mix(f, f * vec3(0.6, 0.55, 0.43), smoothstep(0.5, 0.75, e.w) * 0.8); if (!up) f = mix(f, vec3(0.125, 0.112, 0.088), smoothstep(0.45, 0.65, e.z * 0.6 + z.x * 0.4) * 0.7); f = mix(f, vec3(0.13, 0.062, 0.024), smoothstep(32.6, 32.28, vWp.z + (z.x - 0.5) * 0.24) * smoothstep(0.45, 0.72, e.w * 0.5 + e.y * 0.5) * (adit ? 0.0 : 0.6)); f *= mix(1.0, 0.84, pud);
+          vec3 f = diffuseColor.rgb * mix(up ? 0.55 : 0.5, up ? 0.85 : 0.72, mid) * (0.8 + 0.4 * e.y); f = mix(f, f * vec3(0.6, 0.55, 0.43), smoothstep(0.5, 0.75, e.w) * 0.8); if (!up) f = mix(f, vec3(0.125, 0.112, 0.088), smoothstep(0.28, 0.8, e.z * 0.75 + z.x * 0.25) * 0.6); f = mix(f, vec3(0.13, 0.062, 0.024), smoothstep(32.6, 32.28, vWp.z + (z.x - 0.5) * 0.24) * smoothstep(0.45, 0.72, e.w * 0.5 + e.y * 0.5) * (adit ? 0.0 : 0.6)); f *= 0.9 + 0.2 * z.w; f *= mix(1.0, 0.72, smoothstep(0.34, 0.72, e.x * 0.6 + e.z * 0.4));
           { vec3 q = mix(c, f, fl); float hi = max(q.r, max(q.g, q.b)), lo2 = min(q.r, min(q.g, q.b)), sa = (hi - lo2) / max(hi, 1e-4); diffuseColor.rgb = mix(q, dot(q, vec3(0.3, 0.55, 0.15)) * vec3(0.99, 1.0, 0.96), 0.62 * (1.0 - 0.7 * smoothstep(0.3, 0.7, sa))); } galF = pud * fl; galR = mix(mix(0.93, 0.4, sWet * 0.8), mix(0.72, 0.5, pud), fl); sHgt = mix(sHgt, z.w * 0.0016 * near * (1.0 - pud), fl); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(normal, nonPerturbedNormal, max(sWet * 0.4, smoothstep(0.7, 0.9, vWn.y) * mix(0.75, 1.0, galF)))); ' + EMBOSS)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = galR;').replace('#include <color_fragment>', 'diffuseColor.rgb *= vWp.y < (vWp.y > 12.0 ? 19.996 : 3.996) ? vec3(vColor) : vec3(0.7, 0.7, 0.675);');      // wall boxes and vault share one tone, the pours differ in the shader
@@ -713,12 +713,12 @@ export class DamKit {
             if (s.sub) { c.font = `600 ${Math.round(Math.min(ch * 0.2, (Wd * 0.94) / ems(s.sub)))}px ${GO}`; c.fillText(s.sub, Wd / 2, ch * 0.8); }
           }
           c.restore();
-          for (let k = 0; k < 6; k++) { c.fillStyle = `rgba(96,52,24,${R() * 0.2})`; c.fillRect(x + R() * cw, y, 2 + R() * 10, ch * (0.3 + R() * 0.7)); }
+          for (let k = 0; k < 9; k++) { const q = c.createLinearGradient(0, y, 0, y + ch); q.addColorStop(0, `rgba(84,58,34,${0.08 + R() * 0.2})`); q.addColorStop(0.3 + R() * 0.7, 'rgba(84,58,34,0)'); c.fillStyle = q; c.fillRect(x + R() * cw, y, 2 + R() * 14, ch); } { const q = c.createLinearGradient(0, y + ch * 0.45, 0, y + ch); q.addColorStop(0, 'rgba(70,60,42,0)'); q.addColorStop(1, 'rgba(70,60,42,0.34)'); c.fillStyle = q; c.fillRect(x, y, cw, ch); } for (const [a, b] of [[0.03, 0.12], [0.97, 0.12], [0.03, 0.88], [0.97, 0.88]]) { const px = x + a * cw, py = y + b * ch; c.fillStyle = 'rgba(88,44,20,0.7)'; c.beginPath(); c.arc(px, py, 3.2, 0, 7); c.fill(); c.fillStyle = 'rgba(110,60,28,0.3)'; c.fillRect(px - 1.5, py, 3, ch * (0.06 + R() * 0.2)); }
         });
       }, { w: SIGN_PX, h: SIGN_PY });
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.sp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.sn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.su, 2));
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissiveMap: tex, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.1 }));
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissiveMap: tex, color: '#cbc6b8', emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.012 }));
       m.receiveShadow = true; w.objects.add(m);
     }
     this.drop();

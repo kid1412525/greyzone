@@ -142,24 +142,28 @@ const fallMat = (o = {}) => shader({
 });
 
 /**
- * Full discharge on the chute. The water leaves the gate as a smooth dark tongue, breaks up after a few metres and gets whiter, thicker and
- * rougher all the way down (the surface is displaced: no flat board, no ruled lower edge). uLay 1 = threads that fly over the sheet.
+ * Full discharge on the chute: one body of water from wall to wall. It leaves the gates smooth and green, whitens first behind the two piers and along the
+ * walls, then everywhere (the point of inception wanders); from there on foam in clumps of every size, carried down with the water, and roll waves across
+ * the whole width. Shaded by its own relief: nothing in it is drawn as a line.
  */
 const chuteMat = (o = {}) => shader({
-  uniforms: { uK: { value: 0 }, uSpeed: { value: o.speed ?? 15 }, uHalf: { value: o.half ?? 4.4 }, uLay: { value: o.lay ?? 0 } }, side: THREE.DoubleSide,
-  vertexShader: `uniform float uTime, uK, uSpeed, uLay; uniform sampler2D tNz; varying vec3 vW; varying vec2 vU; varying float vH;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vU = uv; float sp = uTime * uSpeed, g = smoothstep(3.0, 36.0, uv.y);
-    vH = texture2D(tNz, vec2(w.x / 13.0, (uv.y - sp) / 27.0)).y * 0.55 + texture2D(tNz, vec2(w.x / 7.0 + 0.3, (uv.y - sp * 1.15) / 12.0)).z * 0.45; w.xyz += vec3(0.0, 0.62, -0.78) * uK * g * (vH * (2.1 + uLay * 1.3) - 0.45); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `${COMMON} uniform sampler2D tFoam; uniform float uK, uSpeed, uHalf, uLay; varying vec2 vU; varying float vH;
+  uniforms: { uK: { value: 0 }, uSpeed: { value: o.speed ?? 15 }, uHalf: { value: o.half ?? 14 } }, side: THREE.DoubleSide,
+  vertexShader: `uniform float uTime, uK, uSpeed, uHalf; uniform sampler2D tNz; varying vec3 vW; varying vec2 vU;
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vU = uv; float sp = uTime * uSpeed, g = smoothstep(5.0, 34.0, uv.y) * smoothstep(0.0, 2.2, uHalf - abs(uv.x));
+    float h = texture2D(tNz, vec2(w.x / 31.0, (uv.y - sp) / 34.0)).y * 0.6 + texture2D(tNz, vec2(w.x / 17.0 + 0.3, (uv.y - sp) / 15.0)).z * 0.4; w.xyz += vec3(0.0, 0.62, -0.78) * uK * g * max(0.0, h - 0.2) * 1.9; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `${COMMON} uniform sampler2D tFoam; uniform float uK, uSpeed, uHalf; varying vec2 vU;
+  // height of the broken surface at (metres across, metres down as the water carries it)
+  float fH(vec2 p, float fine) { return texture2D(tNz, p / vec2(19.0, 47.0)).y * 0.32 + texture2D(tNz, p / vec2(7.3, 21.0) + 0.37).z * 0.28 + texture2D(tNz, p / vec2(3.1, 9.7) + 0.71).x * 0.22 + mix(0.5, texture2D(tNz, p / vec2(1.3, 3.7) + 0.13).w, fine) * 0.18; }
   void main() {
-    float D = length(cameraPosition - vW), x = vW.x, y = vU.y, sp = uTime * uSpeed, sd = step(0.0, vU.x) * 0.41 + uLay * 0.17;
-    float a = texture2D(tNz, vec2(x / 8.0 + sd, (y - sp) / 80.0)).z, b = texture2D(tNz, vec2(x / 2.9 + 0.37 + sd, (y - sp * 1.18) / 44.0)).w, c = texture2D(tNz, vec2(x / 1.0 + sd, (y - sp * 1.32) / 17.0)).w, d = texture2D(tNz, vec2(x / 0.38, (y - sp * 1.42) / 7.0)).z, s = a * 0.28 + b * 0.32 + c * 0.24 + d * 0.16;
-    float grow = smoothstep(0.0, 40.0, y), aer = smoothstep(2.5, 15.0, y + (a - 0.5) * 15.0 + (b - 0.5) * 7.0), roll = texture2D(tNz, vec2(x / 41.0, (y - sp * 0.82) / 19.0)).y; vec3 fm = texture2D(tFoam, vec2(x / 2.4, (y - sp * 1.1) / 10.0)).rgb;
-    float edge = uHalf + grow * 0.35 - abs(vU.x) - 0.3 + (texture2D(tNz, vec2(0.3 + sd, (y - sp) / 26.0)).y - 0.5) * 0.8 + (c - 0.5) * 0.7 + (d - 0.5) * 0.4, rim = smoothstep(0.0, 0.55, edge);
-    vec3 li = uAmb * 0.82 + uSun * max(uSunDir.y * 0.6 + 0.12, 0.0) * 0.55, tongue = vec3(0.05, 0.085, 0.07) * li + uHor * (0.05 + 0.2 * smoothstep(0.62, 0.86, b * 0.5 + c * 0.5));
-    float w = clamp(0.2 + 0.95 * s + 0.55 * (vH - 0.5) + 0.34 * (roll - 0.5) + 0.3 * (fm.r - 0.35), 0.0, 1.25); vec3 white = vec3(0.86, 0.9, 0.9) * li * (0.36 + 0.78 * w) * (0.84 + 0.3 * grow);
-    float cover = mix(aer * smoothstep(0.2, 0.5, s + 0.34 * aer * grow + 0.1), aer * smoothstep(0.52, 0.76, s + 0.18 * grow), uLay), A = rim * mix(mix(0.86, 1.0, aer), cover, uLay) * smoothstep(0.0, 0.25, uK); if (A < 0.01) discard;
-    gl_FragColor = fogged(mix(tongue, white, uLay > 0.5 ? 1.0 : cover) * A, A, D);
+    float D = length(cameraPosition - vW), y = vU.y, q = y - uTime * uSpeed, fine = 1.0 - smoothstep(35.0, 110.0, D), wall = uHalf - abs(vU.x), pier = abs(abs(vU.x) - 4.65); vec4 wp = texture2D(tNz, vec2(vU.x / 23.0, q / 41.0) + 0.21); vec2 p = vec2(vU.x + (wp.w - 0.5) * 0.5, q);
+    float h = fH(p, fine), up = fH(p - vec2(0.0, 0.5), fine), sd = fH(p + vec2(0.4, 0.0), fine), roll = texture2D(tNz, vec2(vU.x / 67.0 + 0.4, (y - uTime * uSpeed * 0.86 + abs(vU.x) * 0.16) / 23.0)).y;
+    float aer = max(smoothstep(4.0, 17.0, y + (wp.y - 0.5) * 9.0 + (h - 0.5) * 16.0), smoothstep(0.35 + y * 0.09, 0.0, pier + (h - 0.5) * 0.9) * smoothstep(1.8, 4.5, y)); aer = max(aer, smoothstep(0.3 + y * 0.05, 0.0, wall + (h - 0.5) * 0.8) * smoothstep(2.0, 6.0, y));
+    vec3 li = uAmb * 0.82 + uSun * max(uSunDir.y * 0.6 + 0.12, 0.0) * 0.55, fm = texture2D(tFoam, p / vec2(3.1, 4.6)).rgb;
+    float foam = aer * smoothstep(0.24, 0.6, h + (0.2 + 0.2 * smoothstep(8.0, 30.0, y)) * aer + (fm.r - 0.4) * 0.2 * fine), sh = clamp(0.5 + (h - up) * 2.6 + (h - sd) * 1.3, 0.0, 1.0);
+    vec3 V = normalize(vW - cameraPosition), N = normalize(vec3((h - sd) * 0.8, 0.62 + (h - up) * 0.8, -0.78)); float F = 0.03 + 0.5 * pow(1.0 - clamp(-dot(V, N), 0.0, 1.0), 4.0);
+    vec3 green = mix(vec3(0.052, 0.098, 0.078), vec3(0.13, 0.205, 0.17), smoothstep(0.3, 0.75, h) * 0.7 + 0.3 * aer) * li, body = mix(green, skyRefl(reflect(V, N)), F * (1.0 - 0.7 * aer));
+    vec3 white = mix(vec3(0.5, 0.58, 0.57), vec3(0.92, 0.95, 0.95), clamp(0.2 + 0.62 * sh + 0.9 * (h - 0.45) + 0.42 * (roll - 0.5) + 0.2 * (fm.g - 0.4) * fine, 0.0, 1.0)) * li;
+    float A = smoothstep(0.0, 0.25, uK) * mix(0.93, 1.0, aer); if (A < 0.01) discard; gl_FragColor = fogged(mix(body, white, foam) * A, A, D);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`,
@@ -186,7 +190,7 @@ const mistMat = () => shader({
     vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec3 w = c + (r * position.x + u * position.y) * s; vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
   fragmentShader: `${COMMON} varying vec2 vQ; varying float vA, vS;
   void main() { float r = length(vQ); if (r > 1.0) discard; float D = length(cameraPosition - vW); float n = texture2D(tNz, vQ * 0.22 + vS * 3.0 + uTime * vec2(0.004, -0.012)).y * 0.6 + texture2D(tNz, vQ * 0.6 + vS * 5.0 - uTime * 0.01).z * 0.4;
-    float a = vA * smoothstep(1.0, 0.15, r) * smoothstep(0.22, 0.78, n + 0.25 * (1.0 - r)) * mix(0.5, 0.42, uFlow) * smoothstep(0.6, 9.0, D); vec3 c = vec3(0.74, 0.78, 0.79) * (uAmb * 0.85 + uSun * 0.16); gl_FragColor = fogged(c * a, a, D);
+    float a = vA * smoothstep(1.0, 0.15, r) * smoothstep(0.22, 0.78, n + 0.25 * (1.0 - r)) * mix(0.5, 0.34, uFlow) * smoothstep(0.6, 9.0, D); vec3 c = vec3(0.74, 0.78, 0.79) * (uAmb * 0.85 + uSun * 0.16); gl_FragColor = fogged(c * a, a, D);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`,
@@ -248,7 +252,7 @@ function streamMap(rocks, z0) {
 }
 
 let MATS = null, RT = null;      // shared by every visit to the map
-const mats = () => (MATS ||= { lake: lakeMat(), river: riverMat({ speed: 1, map: true }), basin: riverMat({ speed: 0.35, dam: true }), flood: riverMat({ speed: 4.6, turb: 0.8, mud: 1, wave: 1.25, map: true, lift: 0.5 }), boil: riverMat({ speed: 3.6, turb: 1, mud: 0.5, aer: 0.85, wave: 1.5, boil: 1 }), veil: fallMat({ k: 0.16, speed: 5, half: 3.4 }), weep: fallMat({ k: 0.02, speed: 3.2, half: 1 }), sheet: chuteMat({}), threads: chuteMat({ lay: 1, speed: 17, half: 4.2 }), splash: splashMat(), out: fallMat({ k: 0.5, speed: 2.4, half: 1.6 }), mist: mistMat() });
+const mats = () => (MATS ||= { lake: lakeMat(), river: riverMat({ speed: 1, map: true }), basin: riverMat({ speed: 0.35, dam: true }), flood: riverMat({ speed: 4.6, turb: 0.8, mud: 1, wave: 1.25, map: true, lift: 0.5 }), boil: riverMat({ speed: 3.6, turb: 1, mud: 0.5, aer: 0.85, wave: 1.5, boil: 1 }), veil: fallMat({ k: 0.16, speed: 5, half: 3.4 }), weep: fallMat({ k: 0.02, speed: 3.2, half: 1 }), sheet: chuteMat({}), splash: splashMat(), out: fallMat({ k: 0.5, speed: 2.4, half: 1.6 }), mist: mistMat() });
 /** Small outfalls built with a Builder (uv = metres across from the centre, metres down). */
 export const fallMaterial = () => mats().out;
 export class Water {
@@ -267,15 +271,15 @@ export class Water {
     { const fr = []; let q = 0; for (let z = BASIN.z0 - 1.5; z >= -520;) { fr.push({ x: riverX(z), z, hw: z > -22 ? 13.5 : 10.5, v: q }); const s = z > -140 ? 0.7 : 16; z -= s; q += s; } this.flood = add(ribbon(fr, RIVER_Y + 0.5, null, 28), MATS.flood); this.flood.visible = false; }
     // stilling basin (deep; at discharge it boils, rises and spills over the end sill into the river)
     const br = [], bo = [], bz = 18; for (let j = 0; j <= bz; j++) { const f = j / bz; br.push({ x: 0, z: lerp(BASIN.z1, BASIN.z0, f), hw: BASIN.x1, v: f * (BASIN.z1 - BASIN.z0), bed: BED }); }
-    for (let v = 0; v <= 26.4; v += 0.66) bo.push({ x: 0, z: BASIN.z1 - v, hw: BASIN.x1, v, bed: BED, dy: -0.25 * clamp((v - 20) / 6.4, 0, 1) }); for (const [z, dy] of [[-16.5, -0.32], [-17.1, -0.5], [-17.8, -0.86], [-18.5, -1.22], [-19.4, -1.34], [-20.4, -1.4]]) bo.push({ x: 0, z, hw: BASIN.x1 - 0.2, v: BASIN.z1 - z, bed: BED, dy });
+    for (let v = 0; v <= 26.4; v += 0.66) bo.push({ x: 0, z: BASIN.z1 - v, hw: BASIN.x1, v, bed: BED, dy: -0.25 * clamp((v - 20) / 6.4, 0, 1) + 1.15 * Math.exp(-(((v - 3.4) / 2.6) ** 2)) - 0.5 * Math.exp(-(((v - 9.5) / 3) ** 2)) + 0.3 * Math.exp(-(((v - 15) / 2.4) ** 2)) }); for (const [z, dy] of [[-16.5, -0.32], [-17.1, -0.5], [-17.8, -0.86], [-18.5, -1.22], [-19.4, -1.34], [-20.4, -1.4]]) bo.push({ x: 0, z, hw: BASIN.x1 - 0.2, v: BASIN.z1 - z, bed: BED, dy });
     const inflow = (x, z) => clamp((z - 5) / 5, 0, 1) * (Math.abs(x) < 4.6 ? 0.8 : 0.12); this.basin = add(ribbon(br, BASIN_Y, inflow), MATS.basin); this.boil = add(ribbon(bo, BASIN_Y + 1.75, (x, z) => Math.max(clamp((z + 14) / 22, 0, 1) * 0.42 + 0.34, clamp((z - 5.5) / 3, 0, 1), z < -15.6 ? 0.72 - clamp((-18.6 - z) / 2, 0, 1) * 0.5 : 0), 40), MATS.boil); this.boil.visible = false;
     // spillway water follows the ogee and the chute
     const chY = (z) => Math.max(BED - 0.4, faceY(z) - SPILL.drop), prof = [[40.2, SPILL.sill - 0.9], [39.4, SPILL.sill - 0.1], [38.6, SPILL.sill], [37.6, SPILL.sill - 0.25], [36.6, SPILL.sill - 0.9]]; for (let z = 35.6; z > 10.6; z -= 2.5) prof.push([z, chY(z)]); prof.push([10.4, chY(10.4)]);
     const fine = prof.slice(0, 5); for (let z = 35.8; z > 9.9; z -= 0.8) fine.push([z, chY(z)]);
     const sheet = (x0, x1, lift, m, nx = 6, line = prof) => { const pos = [], uv = [], idx = [], xm = (x0 + x1) / 2; let s = 0; line.forEach(([z, y], j) => { if (j) s += Math.hypot(z - line[j - 1][0], y - line[j - 1][1]); for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx); pos.push(x, y + lift, z - lift * 0.4); uv.push(x - xm, s); } if (j) for (let i = 0; i < nx; i++) { const a = (j - 1) * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, d, a, d, c); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return add(g, m, 2); };
     this.veil = sheet(-3.8, 3.8, 0.07, MATS.veil); this.weeps = [sheet(-12.6, -10.6, 0.06, MATS.weep), sheet(7.2, 9, 0.06, MATS.weep)];
-    this.sheets = [-9.3, 0, 9.3].flatMap((x) => [sheet(x - 4.65, x + 4.65, 0.34, MATS.sheet, 14, fine), sheet(x - 4.6, x + 4.6, 0.75, MATS.threads, 14, fine)]); for (const q of this.sheets) q.visible = false;
-    { const N = 84, R = mulberry32(31), g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2), a = new Float32Array(N * 4), b = new Float32Array(N * 4); g.index = q.index; g.setAttribute('position', q.attributes.position); for (let i = 0; i < N; i++) { const side = i > 71; a.set([side ? (R() < 0.5 ? -1 : 1) * (12.6 + R()) : (R() - 0.5) * 27, 1.15 + R() * 0.5, side ? -4 + R() * 12 : 9.4 + R() * 2.2, 0.9 + R() * 1.5], i * 4); b.set([R(), R() * 7, R(), R()], i * 4); } g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = N; this.splash = add(g, MATS.splash, 4); this.splash.frustumCulled = false; this.splash.visible = false; }
+    this.sheets = [sheet(-13.95, 13.95, 0.34, MATS.sheet, 44, fine)]; for (const q of this.sheets) q.visible = false;
+    { const N = 110, R = mulberry32(31), g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2), a = new Float32Array(N * 4), b = new Float32Array(N * 4); g.index = q.index; g.setAttribute('position', q.attributes.position); for (let i = 0; i < N; i++) { const side = i > 89; a.set([side ? (R() < 0.5 ? -1 : 1) * (12.6 + R()) : (R() - 0.5) * 27, 1.15 + R() * 0.5, side ? -4 + R() * 12 : 9.2 + R() * 2.6, 1.3 + R() * 2.0], i * 4); b.set([R(), R() * 7, R(), R()], i * 4); } g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = N; this.splash = add(g, MATS.splash, 4); this.splash.frustumCulled = false; this.splash.visible = false; }
     // spray
     { const N = 74, R = mulberry32(12), g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2), a = new Float32Array(N * 4), b = new Float32Array(N * 4); g.index = q.index; g.setAttribute('position', q.attributes.position); for (let i = 0; i < N; i++) { a.set([(R() - 0.5) * 25, 0.6 + R() * 2.2, 5 + R() * 7, 4 + R() * 8], i * 4); b.set([0.07 + R() * 0.09, R(), R(), R()], i * 4); } g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = N; this.mist = add(g, MATS.mist, 5); this.mist.frustumCulled = false; }
     this.cam = new THREE.PerspectiveCamera(); this.cam.layers.set(REFLECT); this.frame = 0;
@@ -325,7 +329,7 @@ export class Water {
     if (hemi) WU.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.42);
     if (scene.fog) WU.uFogD.value = scene.fog.density ?? 0.007;
     WU.uHill.value.copy(WU.uAmb.value).multiply(_c.setRGB(0.055, 0.075, 0.05)).lerp(WU.uFogC.value, 0.35);
-    MATS.sheet.uniforms.uK.value = MATS.threads.uniforms.uK.value = this.flow; MATS.mist.uniforms.uMist.value = 0.3;
+    MATS.sheet.uniforms.uK.value = this.flow; MATS.mist.uniforms.uMist.value = 0.3;
   }
 }
 const _z = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _v2 = new THREE.Vector2(), _pm = new THREE.Matrix4(), _fr = new THREE.Frustum(), _pl = new THREE.Plane(), _c4 = new THREE.Vector4(), _q4 = new THREE.Vector4(), _c = new THREE.Color();

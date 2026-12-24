@@ -40,7 +40,7 @@ const PLACES = [
   ['plastic_monobloc_chair_01', -48.5, G + 0.04, -58.4, PI], ['metal_stool_02', -45.8, G + 0.04, -58.6, 0], ['portable_generator', -42, G, -56.6, 0.4, { c: 1 }], ['metal_jerrycan', -42.2, G, -55.9, 1], ['metal_jerrycan', -42.6, G, -55.8, 2], ['old_military_compressor', -37.9, G, -40.8, 0.2, { c: 1 }],
   ['concrete_road_barrier_02', -33.4, G, -61.4, 0.2, { c: 1 }], ['concrete_road_barrier_02', -31.7, G, -61.1, 0.1, { c: 1 }], ['concrete_road_barrier_02', -42.4, G, -45.4, H, { c: 1 }], ['concrete_road_barrier_02', -42.5, G, -43.6, H + 0.1, { c: 1 }], ['concrete_road_barrier_02', -36, G, -19.6, 0.4, { c: 1 }], ['concrete_road_barrier_02', -33.2, G, -24.4, H - 0.3, { c: 1 }], ['old_tyre', -44.2, G, -36.8, 0.3, { rx: -H }], ['old_tyre', -44.3, G + 0.17, -36.75, 1.3, { rx: -H }],
   // ---- 湖
-  ['lifebuoy', -71.6, 32.35, 87.52, PI, { s: 0.85 }], ['lifebuoy', -57.9, 32.0, 92.5, 0, { s: 0.85 }], ['plastic_crate_02', -78.8, 32.2, 90.6, 0.4], ['plastic_crate_02', -78.75, 32.45, 90.62, 0.7], ['wooden_bucket_01', -79.3, 32.2, 90.2, 0], ['old_tyre', -70.6, 31.7, 87.5, 0, { s: 0.8 }], ['old_tyre', -66, 31.6, 87.5, 0.1, { s: 0.8 }], ['old_tyre', -61.5, 31.6, 87.5, 0, { s: 0.8 }],
+  ['lifebuoy', -71.6, 32.35, 87.52, PI, { s: 0.85 }], ['lifebuoy', -57.9, 32.0, 92.5, 0, { s: 0.85 }], ['plastic_crate_02', -78.8, 32.2, 90.6, 0.4], ['plastic_crate_02', -78.75, 32.45, 90.62, 0.7], ['wooden_bucket_01', -79.3, 32.2, 90.2, 0], ['old_tyre', -70.6, 30.92, 87.52, 0, { s: 0.8 }], ['old_tyre', -66, 30.9, 87.52, 0.1, { s: 0.8 }], ['old_tyre', -61.5, 30.93, 87.52, 0, { s: 0.8 }],
 ];
 
 export function decorate(w, K) {

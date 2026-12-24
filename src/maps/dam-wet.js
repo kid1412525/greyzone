@@ -3,14 +3,14 @@
 //  k: 0.2 damp patches · 0.45 puddles in between · 0.7 mostly puddles · 1.4 flooded. edge = soft borders [west, north, east, south] in metres, 0 at a wall.
 // ============================================================
 export const wetFloors = () => [
-  { x0: 25.2, z0: -77, x1: 54.8, z1: -53, y: -4.476, k: 0.8, edge: 0, dark: 0.55 },                    // turbine floor
+  { x0: 25.2, z0: -77, x1: 54.8, z1: -53, y: -4.476, k: 0.8, edge: 0, dark: 0.25 },                    // turbine floor
   { x0: 25.2, z0: -57.5, x1: 29.5, z1: -53, y: -4.474, k: 0.5, edge: [0, 1, 1, 0] },        // round the sump
-  { x0: -29, z0: 32.3, x1: 29, z1: 34, y: 4.003, k: 0.8, edge: [0.5, 0, 0.5, 0], dark: 0.6 },         // lower gallery, its gutter
+  { x0: -29, z0: 32.3, x1: 29, z1: 34, y: 4.003, k: 0.8, edge: [0.5, 0, 0.5, 0], dark: 0.06 },         // lower gallery, its gutter
   { x0: -29, z0: 32.0, x1: 29, z1: 32.3, y: 3.91, k: 1.4, edge: 0 },
-  { x0: -29, z0: 32.3, x1: 29, z1: 34, y: 20.003, k: 0.36, edge: [0.5, 0, 0.5, 0] },        // upper gallery, its gutter
+  { x0: -29, z0: 32.3, x1: 29, z1: 34, y: 20.003, k: 0.5, edge: [0.5, 0, 0.5, 0], dark: 0.06 },        // upper gallery, its gutter
   { x0: -29, z0: 32.0, x1: 29, z1: 32.3, y: 19.91, k: 0.7, edge: 0 },
-  { x0: -21, z0: 13.2, x1: -19, z1: 32, y: 4.003, k: 0.8, dark: 0.6, edge: [0, 0.6, 0, 0.3] },         // adits: the daylight of the portal lies along the floor
-  { x0: 19, z0: 13.2, x1: 21, z1: 32, y: 4.003, k: 0.8, dark: 0.6, edge: [0, 0.6, 0, 0.3] },
+  { x0: -21, z0: 13.2, x1: -19, z1: 32, y: 4.003, k: 0.8, dark: 0.06, edge: [0, 0.6, 0, 0.3] },         // adits: the daylight of the portal lies along the floor
+  { x0: 19, z0: 13.2, x1: 21, z1: 32, y: 4.003, k: 0.8, dark: 0.06, edge: [0, 0.6, 0, 0.3] },
   { x0: -6.8, z0: 26.2, x1: 2.8, z1: 31.6, y: 4.05, k: 0.45, edge: 0 },                     // instrument room
   { x0: 29.3, z0: 30.3, x1: 36.7, z1: 35.7, y: 4.0, k: 0.45, edge: 0 },                     // foot of the stair tower, landing EL.411
   { x0: 29.3, z0: 33.5, x1: 30.8, z1: 35.7, y: 16.0, k: 0.2, edge: [0, 0.5, 0.3, 0] },
