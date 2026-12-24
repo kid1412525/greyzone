@@ -1,0 +1,14 @@
+銃と付け替え部品（public/models/weapons, public/models/mods）の出典
+
+作り直した版（tools/guns で作ったもの: rifle.glb, rifle_lo.glb, mods/holo, supp, vgrip, combo, riser と、それぞれの _lo）
+  形・絵（色、粗さ、金属、凹凸、陰）・刻印は、すべて tools/guns の計算で作っています。外の素材（モデル、写真、模様の絵）は入っていません。
+  文字は、パソコンに入っている書体で描いて焼いたものです。製造元の名前「灰沢造兵廠／灰沢光学／灰沢化成」と記号は架空です。
+
+寸法を測るために見た資料（中身は使っていません）
+  "PEO M4 Carbine RAS M68 CCO.png"  Wikimedia Commons、アメリカ陸軍 PEO Soldier、パブリックドメイン
+
+M7（battle_m7.glb、mods/x_m7_…）と専用照準（x_m7_sight, x_mrad_sight, x_kb_sight）も、形・絵・刻印はすべて tools/guns の計算で作っています。
+寸法と形を見るために見た資料（中身は使っていません）
+  "SIG Sauer XM5.png"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+  "Tropic Lightning Soldiers Qualify with M7 Next-Generation Rifle (Image 1 of 21).jpg" "(Image 12 of 21).jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+  "101st "Rakkasans" Soldiers Assault an Urban Training Village at JRTC 07.jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
