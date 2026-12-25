@@ -1,9 +1,12 @@
 // ============================================================
 // GREYZONE — models of the things that are thrown (破片・発煙・閃光・投げナイフ), seen in the hand from half a metre and in the world.
 // Parts called 'pin' and 'lever' come off: the pin goes with the off hand, the lever flies away as the hand opens.
+// The models are made by tools/guns/items_throw.py (public/models/mods/t_<kind>.glb and _lo.glb); what is built here out of simple
+// shapes only stands in while they are loading or if they are missing.
 // ============================================================
 import * as THREE from 'three';
 import { canvasTexture, rand } from './utils.js';
+import { getModGLB, fetchWhole } from './weapon-models.js';
 
 const V2 = THREE.Vector2;
 /** [r, y] profile turned round the y axis. */
@@ -82,8 +85,20 @@ function fuze(g, add, m, y0, side) {
   put(new THREE.TorusGeometry(0.0132, 0.00105, 8, 36), m.steel, px - 0.0020, py - 0.0118, 0.0166, 0.10, 0.42, 0);
 }
 
-/** Model of one kind; origin in the middle of the body, +Y towards the fuze (knife: +Z the point). */
+/** How a thing lies on the ground: r = from its middle to the ground (m), tip = how far the fuze hangs down towards the ground (rad), flats = sides it can rest on, ring = where the off hand takes the ring. */
+export const LIE = { frag: { r: 0.034, tip: 0.30, ring: [0.0112, 0.0435, 0.0360] }, smoke: { r: 0.0325, tip: 0, ring: [0.0112, 0.0800, 0.0370] }, flash: { r: 0.0268, tip: 0, flats: 6, ring: [0.0112, 0.0715, 0.0370] } };
+/** Have the full version ready before it is taken in the hand. */
+export const wantThrowable = (kind) => fetchWhole('mod:t_' + kind);
+
+/** Model of one kind; origin in the middle of the body, +Y towards the fuze (knife: +Z the point). Copies share geometry and materials. userData.light: the full version is still on its way. */
 export function buildThrowable(kind) {
+  const glb = getModGLB('t_' + kind, true); if (!glb) return simple(kind).clone();
+  const g = glb.clone(); g.userData = { light: !!glb.userData.light }; g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
+}
+
+const SIMPLE = new Map();
+const simple = (kind) => { if (!SIMPLE.has(kind)) SIMPLE.set(kind, buildSimple(kind)); return SIMPLE.get(kind); };
+function buildSimple(kind) {
   const m = mats(), g = new THREE.Group();
   const add = (geo, mt, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mt); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
   if (kind === 'frag') {
