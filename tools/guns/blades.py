@@ -354,21 +354,22 @@ def karambit():
     """talon: hawk-bill blade sharpened inside the curve, black stone-washed steel, crimson let in along the back; one piece with the finger ring, scales of black and red laminate"""
     g = Gun('m_karambit'); A = g.add; tip = (-156.0, -50.0); up = cubic((-36, 12.5), (-100, 30), (-158, 12), tip); lo = cubic((-36, -11.5), (-80, -4), (-128, -6), tip)
     bl = ground(path([*up, *lo[::-1]], .05), lo, 70, 2.2, 11.5, 2.8, .52, -47.0, 3.5, hollow=.35)
-    bl, li = inlay(bl, ribbon(beside(up[5:27], 6.4), 1.7), .42, .12, 1.0)
-    for i in range(7): z, y = up[4 + i]; bl = bl.cut(cyl('x', (y + .75, z), 1.35, -6, 6, .1), .25)
+    bl, li = inlay(bl, ribbon(beside(up[5:27], 6.4), 1.5), .60, .12, 1.0)
+    for i in range(7): z, y = up[4 + i]; bl = bl.cut(cyl('x', (y + .75, z), 1.55, -6, 6, .1), .25)
+    for i in (15, 20, 25): (z, y), (z1, y1) = up[i], up[i + 1]; bl = bl.cut(ext(path([(z + 1.2, y + 2.4), (z - 1.0, y - 2.3, .4), (z1 - 5.2, y1 + 2.8)], .1), 'x', -6, 6, .1), .35)      # three steps in the back, like the ends of flight feathers
     hole = cyl('x', (4.6, -57), 2.5, -6, 6, .1); bl = bl.cham(hole, .5)
-    e = near(lo); hone = lambda P, N, c: ss(2.9, 2.6, e(P)) * ss(-46.5, -48.5, P[:, 2]); gr = lambda P, N, c: .92 * ss(11.7, 11.2, e(P)) * ss(-46.5, -48.5, P[:, 2])
-    A('blade', bl, 'phos', col=lin(64, 64, 67), me=.42, ro=.40, own=True, h=.17, tol=.026, dens=1.6, wear=.7, chip=.9, scr=1.0, dirt=.3, bevel=.35, smear=[(lambda P, N, c: .5 * ss(-.2, .8, c['fi'] + .6 * c['mi']), lin(96, 95, 96), .30, .5), (gr, lin(112, 112, 114), .27, .62), (lambda P, N, c: .5 * gr(P, N, c) * ss(.1, .9, np.sin(P[:, 2] * 5.1 + P[:, 1] * 2.2 + 1.5 * c['mi'])), lin(82, 81, 83), .36, .60), grime(-44, 6), (hone, STEEL, *HONED)],
+    e = near(lo); hone = lambda P, N, c: ss(3.2, 2.9, e(P)) * ss(-46.5, -48.5, P[:, 2]); gr = lambda P, N, c: .92 * ss(11.7, 11.2, e(P)) * ss(-46.5, -48.5, P[:, 2])
+    A('blade', bl, 'phos', col=lin(27, 27, 30), me=.40, ro=.50, own=True, h=.17, tol=.026, dens=1.6, wear=.7, chip=.9, scr=1.0, dirt=.3, bevel=.35, smear=[(lambda P, N, c: .5 * ss(-.2, .8, c['fi'] + .6 * c['mi']), lin(44, 43, 46), .40, .4), (gr, lin(66, 67, 70), .30, .62), (lambda P, N, c: .5 * gr(P, N, c) * ss(.1, .9, np.sin(P[:, 2] * 5.1 + P[:, 1] * 2.2 + 1.5 * c['mi'])), lin(46, 46, 48), .40, .60), grime(-44, 6), (hone, STEEL, *HONED)],
       cuts=[*carried(8, 14, -140, -50, -4, 14), ('x-', (-80, 10), (-104, 13), .18, .8), ('x-', (-120, -2), (-138, -8), .16, .7), ('x+', (-70, 6), (-100, 9), .18, .8)])
     A('light', li, 'lamp', h=.3, tol=.14)
     fr = ext(path(FRAME, .6), 'x', -2.25, 2.25, .5); ring_ = tube('x', (-4, 55), 21.4, 12.8, -3.0, 3.0, 1.5); fr = fr.fuse(ring_, 1.6)
     for i in range(8): a = -math.pi * .33 + i * math.pi * .095; fr = fr.cut(cyl('x', (-4 + math.sin(a) * 22.3, 55 + math.cos(a) * 22.3), 1.55, -9, 9, .1), .35)
     fr = fr.cham(cyl('x', (12.6, 60.5), 1.6, -9, 9, .1), .4).cut(cyl('x', (-4, 55), 12.8, -9, 9, .1), .1)
-    A('frame', fr, 'phos', col=lin(56, 56, 59), me=.42, ro=.38, own=True, h=.24, tol=.045, dens=1.3, wear=.7, chip=1.1, scr=.9)
+    A('frame', fr, 'fit', col=lin(32, 32, 35), me=.42, ro=.42, own=True, h=.24, tol=.045, dens=1.3, wear=.7, chip=1.1, scr=.9)
     # laminate: sheets of black and red glass cloth; where the scale is rounded off the sheets come out as contour lines
-    sc = ext(path(SCALE, .5), 'x', 2.3, 7.1, 2.9).mir(); tex = sc.bump(lambda x, y, z: -.34 * smooth(mx.cos((z + y * .75) * 1.95) * 1.6 - .5) * smooth((mx.abs(x) - 6.2) / .5), 'karag10')
+    sc = ext(path(SCALE, .5), 'x', 2.3, 7.1, 4.2).mir(); tex = sc.bump(lambda x, y, z: -.34 * smooth(mx.cos((z + y * .75) * 1.95) * 1.6 - .5) * smooth((mx.abs(x) - 6.2) / .5), 'karag10')
     lay = lambda P, N, c: ss(.05, .35, np.sin(2 * math.pi * (np.abs(P[:, 0]) + .10 * c['mi']) / 1.52 + .6))
-    A('scales', sc, 'scale', fine=tex, col=lin(38, 38, 40), ro=.56, own=True, h=.24, tol=.045, dens=1.5, smear=[(lay, lin(128, 24, 30), .52, 0.0), (lambda P, N, c: .30 * ss(.2, .9, np.sin(P[:, 2] * 5.5) * np.sin(P[:, 1] * 5.5)), lin(24, 20, 22), .6, 0.0)], hand=lambda P, N: .7 * ss(30, 8, np.abs(P[:, 2])))
+    A('scales', sc, 'scale', fine=tex, col=lin(25, 25, 27), ro=.54, own=True, h=.24, tol=.045, dens=1.5, smear=[(lay, lin(116, 18, 25), .50, 0.0), (lambda P, N, c: .30 * ss(.2, .9, np.sin(P[:, 2] * 5.5) * np.sin(P[:, 1] * 5.5)), lin(24, 20, 22), .6, 0.0)], hand=lambda P, N: .7 * ss(30, 8, np.abs(P[:, 2])))
     for z, y in ((-26, 1), (4, 0), (28, -3)):
         for s in (1, -1): A(f'bolt{z}{s}', hexs('x', (y, z), 3.0, s * 5.5, s * 7.75), 'steel', h=.16, chip=.8)
     for s in (1, -1): A(f'bolster{s}', ext(path([(-47, 12.4, .8), (-37, 13.0, .8), (-37, -9.5, .8), (-41, -13.5, .8), (-46, -10, .8)]), 'x', s * 2.2, s * 3.9, .6), 'phosd', h=.18, chip=.8)
@@ -380,22 +381,22 @@ def karambit():
 # ------------------------------------------------------------------------------------------------ 朧月
 def oboro():
     """the moon behind thin cloud: a crescent of folded violet steel with a silver edge, a new moon cut through it; grip of polished black horn between silver mounts, the ring itself a crescent"""
-    g = Gun('m_oboro'); A = g.add; tip = (-156.0, -50.0); up = cubic((-36, 13.0), (-88, 37), (-160, 24), tip); lo = cubic((-36, -11.5), (-76, .5), (-126, -1), tip)
+    g = Gun('m_oboro'); A = g.add; tip = (-166.0, -60.0); up = cubic((-36, 13.0), (-88, 41), (-172, 30), tip); lo = cubic((-36, -11.5), (-76, 2.5), (-134, 2), tip)
     bl = ground(path([*up, *lo[::-1]], .05), lo, 80, 2.2, 14.0, 2.6, .52, -47.0, 4.0, hollow=.45)
     moon = lambda z, y, R, r, dz, dy, w: S(lambda p: mx.maximum(mx.maximum(hyp(p[2] - z, p[1] - y) - R, r - hyp(p[2] - z - dz, p[1] - y - dy)), mx.abs(p[0]) - w), [-w, y - R, z - R], [w, y + R, z + R], D._key('moon', D._r((z, y, R, r, dz, dy, w))))
-    bl = bl.cham(moon(-78, 13.6, 6.2, 5.2, 2.7, 1.5, 20), .35)
-    line = ribbon(beside(up[4:33], 2.9), 1.0); bl, li = inlay(bl, line, .40, .12, 1.0); e = near(lo)
-    hone = lambda P, N, c: ss(2.7, 2.4, e(P)) * ss(-46.5, -48.5, P[:, 2]); mist = lambda P, N, c: .85 * damask(P * np.array([1, 1.0, .8], 'f4'), 53, 1.15); haze = lambda P, N, c: .55 * ss(9.5, 3.5, e(P) + 1.4 * c['mi'])
-    A('blade', bl, 'phos', col=lin(56, 52, 68), me=.48, ro=.30, own=True, h=.17, tol=.026, dens=1.6, wear=.4, chip=.6, scr=.6, dirt=.25, bevel=.35, smear=[(mist, lin(94, 88, 112), .26, .62), (haze, lin(140, 134, 164), .30, .58), grime(-44, 6), (hone, np.array([.80, .79, .84]), *HONED)])
+    bl = bl.cham(moon(-80, 12.8, 8.0, 7.1, 3.6, 2.0, 20), .35)
+    line = ribbon(beside(up[4:33], 2.9), 1.25); bl, li = inlay(bl, line, .55, .12, 1.0); e = near(lo)
+    hone = lambda P, N, c: ss(2.7, 2.4, e(P)) * ss(-46.5, -48.5, P[:, 2]); mist = lambda P, N, c: .85 * damask(P * np.array([1, 1.0, .8], 'f4'), 53, .62); haze = lambda P, N, c: .35 * ss(9.5, 3.5, e(P) + 1.4 * c['mi'])
+    A('blade', bl, 'phos', col=lin(30, 24, 44), me=.44, ro=.44, own=True, h=.17, tol=.026, dens=1.6, wear=.4, chip=.6, scr=.6, dirt=.25, bevel=.35, smear=[(mist, lin(62, 54, 86), .30, .58), (haze, lin(98, 90, 128), .32, .58), grime(-44, 6), (hone, np.array([.80, .79, .84]), *HONED)])
     A('light', li, 'lamp', h=.3, tol=.14)
-    silver = dict(own=True, col=np.array([.36, .35, .39]), ro=.27, me=.80, wear=.3, chip=0, scr=.6)
-    fr = ext(path(FRAME, .6), 'x', -2.2, 2.2, .5); A('frame', fr, 'phos', col=lin(50, 46, 62), me=.42, ro=.36, own=True, h=.24, tol=.045, wear=.6, chip=.8)
-    # the ring: outer and inner circle set apart, thin where the finger goes in and heavy behind; two horns reach round towards the palm
-    rg = S(lambda p: mx.maximum(mx.maximum(hyp(p[2] - 58.2, p[1] + 4) - 24.6, 12.8 - hyp(p[2] - 55, p[1] + 4)), mx.abs(p[0]) - (2.4 + 1.5 * smooth((p[2] - 44) / 26))), [-4.3, -29, 33.2], [4.3, 21, 83.2], 'oring4'); rg = rg.both(tube('x', (-4, 58.2), 24.5, 9, -4.2, 4.2, 1.9), 1.0)
-    gl = tube('x', (-4, 58.9), 20.6, 19.7, -9, 9, .05) & half('z', 49, 1); base = rg; rg = rg.cut(gl & S(lambda p: 1.95 + 1.5 * smooth((p[2] - 44) / 26) - mx.abs(p[0]), base.lo, base.hi, 'orch2'), .08); gi = tube('x', (-4, 58.9), 20.54, 19.76, -9, 9, .05) & half('z', 49.1, 1) & S(lambda p: mx.abs(mx.abs(p[0]) - (1.80 + 1.5 * smooth((p[2] - 44) / 26))) - .42, base.lo, base.hi, 'orfl2')
+    silver = dict(own=True, col=np.array([.25, .245, .27]), ro=.36, me=.82, wear=.3, chip=0, scr=.6, smear=[(lambda P, N, c: .6 * ss(-.2, .7, c['mi'] + .8 * c['lo']), lin(62, 58, 64), .50, .6)])
+    fr = ext(path(FRAME, .6), 'x', -2.2, 2.2, .5).fuse(tube('x', (-4, 55), 16.4, 12.8, -2.4, 2.4, .9), 1.4).cut(cyl('x', (-4, 55), 12.8, -9, 9, .1), .1); A('frame', fr, 'fit', col=lin(34, 30, 46), me=.42, ro=.36, own=True, h=.24, tol=.045, wear=.6, chip=.8)
+    # a slim steel ring for the finger; round it lies the moon, thick behind, its horns reaching forward to the grip
+    wd = lambda z: 2.6 + 1.4 * smooth((z - 46) / 26); cres = lambda p: mx.maximum(hyp(p[2] - 60, p[1] + 4) - 24.4, 17.6 - hyp(p[2] - 50, p[1] + 4)); rg = S(lambda p: smax(cres(p), mx.abs(p[0]) - wd(p[2]), 1.6), [-4.3, -29, 35], [4.3, 21, 85], 'moonring2')
+    ar = lambda r0, r1, m, k: S(lambda p: mx.maximum(mx.maximum(mx.abs(hyp(p[2] - 60, p[1] + 4) - 20.9) - r1, 55 - p[2]), mx.abs(mx.abs(p[0]) - (wd(p[2]) - r0)) - m), rg.lo, rg.hi, k); rg = rg.cut(ar(0, .55, .55, 'mrc'), .08); gi = ar(.40, .50, .30, 'mrl')
     A('ring', rg, 'satin', h=.22, tol=.045, dens=1.4, fine=rg.bump(lambda x, y, z: -.10 * smooth(mx.cos(mx.arctan2(y + 4, z - 58.2) * 30 + 1.2 * mx.cos(hyp(y + 4, z - 58.2) * 1.4)) * 1.5 - .6) * smooth((z - 62) / 4) * smooth((mx.abs(x) - 2.0) / .8), 'ocloud'), **silver); A('ring light', gi, 'lamp', h=.3, tol=.14)
     sc = ext(path(SCALE, .5), 'x', 2.25, 7.1, 3.2).both(ext(path([(-28.5, -40), (-28.5, 40), (30.5, 40), (30.5, -40)], .1), 'x', 0, 20, .1), .3).mir()
-    A('horn', sc, 'wood', col=lin(34, 29, 33), ro=.24, h=.24, tol=.045, dens=1.4, dirt=.3, smear=[(lambda P, N, c: .6 * wood_grain(P[:, [0, 2, 1]] * np.array([1, .35, 1.1], 'f4'))[0], lin(66, 54, 58), .24, 0.0), (lambda P, N, c: .5 * wood_grain(P[:, [0, 2, 1]] * np.array([1, .35, 1.1], 'f4'))[1], lin(112, 98, 96), .26, 0.0)], hand=lambda P, N: .5 * ss(30, 8, np.abs(P[:, 2])))
+    A('horn', sc, 'wood', col=lin(15, 13, 16), ro=.28, h=.24, tol=.045, dens=1.4, dirt=.3, smear=[(lambda P, N, c: .6 * wood_grain(P[:, [0, 2, 1]] * np.array([1, .35, 1.1], 'f4'))[0], lin(27, 22, 25), .28, 0.0), (lambda P, N, c: .30 * wood_grain(P[:, [0, 2, 1]] * np.array([1, .35, 1.1], 'f4'))[1], lin(58, 46, 40), .30, 0.0)], hand=lambda P, N: .5 * ss(30, 8, np.abs(P[:, 2])))
     mt = ext(path(SCALE, .5), 'x', 2.25, 7.4, 2.4); wave = lambda s: mt.bump(lambda x, y, z: -.16 * smooth(mx.cos(z * 1.7 + 1.6 * mx.sin(y * .75)) * 1.5 - .4), 'nami')
     for n, a, b in (('front mount', -40, -28.9), ('rear mount', 30.9, 44)): q = mt.both(half('z', a, 1), .1).both(half('z', b, -1), .5).mir(); A(n, q, 'satin', fine=q.bump(lambda x, y, z: -.16 * smooth(mx.cos(z * 1.7 + 1.6 * mx.sin(y * .75)) * 1.5 - .4) * smooth((mx.abs(x) - 4) / 1), 'nami'), h=.2, tol=.045, dens=1.3, **silver)
     # phases of the moon let into the horn
@@ -419,12 +420,12 @@ def balisong():
     solid = ext(path(side, .4), 'x', -5.75, 5.75, 1.1); solid = solid.cut(box(-2.1, 2.1, 3.3, 40, -41, 69.5, .3), .3).cut(box(-2.1, 2.1, -20, 40, -80, -39.5, .4), .3)
     for c in cells: solid = solid.cham(ext(path(c, .3), 'x', -20, 20, .1), .75)
     solid = solid.cut(cyl('x', (AY, ZP), 4.0, -20, 20, .1), .1).cut(box(-2.1, 2.1, -1, 8, 66.5, 90, .3), .3)
-    gold = lambda P, N, c: np.maximum.reduce([ss(1.25, .85, r(np.stack([P[:, 0], np.abs(P[:, 1]), P[:, 2]], 1))) for r in rims]) * ss(2.3, 2.6, np.abs(P[:, 0]))
-    tail = lambda P: ss(18, 66, P[:, 2] + 3 * np.sin(P[:, 1] * .8)); scale_ = lambda P: .5 + .5 * np.sin(P[:, 2] * 3.3 + 2.0 * np.sin(P[:, 1] * 1.9)) * np.sin(P[:, 1] * 3.6)
-    paint = [(lambda P, N, c: .8 * tail(P) * (.55 + .45 * scale_(P)), lin(52, 84, 142), .28, .55), (lambda P, N, c: .75 * ss(.55, 1, tail(P)) * ss(-.2, .7, c['mi'] + .4), lin(106, 80, 146), .28, .55), (gold, lin(214, 166, 66), .26, .55)]
-    fin = dict(col=lin(52, 52, 58), me=.42, ro=.36, own=True, h=.2, tol=.036, dens=1.5, wear=.6, chip=.8, scr=.7, keep=True, smear=paint)
+    gold = lambda P, N, c: np.maximum.reduce([ss(1.15, .85, r(np.stack([P[:, 0], np.abs(P[:, 1]), P[:, 2]], 1))) for r in rims]) * ss(4.6, 5.0, np.abs(P[:, 0]))
+    tail = lambda P: ss(-14, 56, P[:, 2] + 3 * np.sin(P[:, 1] * .8)); scale_ = lambda P: .5 + .5 * np.sin(P[:, 2] * 3.3 + 2.0 * np.sin(P[:, 1] * 1.9)) * np.sin(P[:, 1] * 3.6)
+    paint = [(lambda P, N, c: .8 * tail(P) * (.55 + .45 * scale_(P)), lin(52, 84, 142), .28, .55), (lambda P, N, c: .75 * ss(.55, 1, tail(P)) * ss(-.2, .7, c['mi'] + .4), lin(106, 80, 146), .28, .55), (lambda P, N, c: .7 * ss(5.0, 4.4, np.abs(P[:, 0])), lin(30, 27, 28), .5, .3), (gold, lin(176, 134, 62), .28, .62)]
+    fin = dict(col=lin(33, 33, 38), me=.42, ro=.40, own=True, h=.2, tol=.036, dens=1.5, wear=.6, chip=.8, scr=.7, keep=True, smear=paint)
     hw = solid; dn = solid.mir_y() if hasattr(solid, 'mir_y') else S(lambda p, a=solid: a.f((p[0], -p[1], p[2])), [solid.lo[0], -solid.hi[1], solid.lo[2]], [solid.hi[0], -solid.lo[1], solid.hi[2]], D._key('flipy', solid.key))
-    A('held handle', hw, 'phos', **fin); A('bite handle', dn, 'phos', part='bite', **fin)
+    A('held handle', hw, 'fit', **fin); A('bite handle', dn, 'fit', part='bite', **fin)
     for s, part in ((1, 'body'), (-1, 'bite')):
         for x in (1, -1): A(f'washer{s}{x}', tube('x', (s * AY, ZP), 5.0, 1.6, x * 1.56, x * 2.06, .1), 'brass', part=part, h=.16, lod=False, **BRASS_); A(f'pivot{s}{x}', hexs('x', (s * AY, ZP), 3.9, x * 2.5, x * 6.15), 'steel', part=part, h=.16, chip=.7)
         A(f'tail pin{s}', pin('x', (s * 4.0, 66.8), 1.5, -6.0, 6.0, .3), 'steel', part=part, h=.16)
@@ -495,7 +496,7 @@ def sledge():
     A('head', hc, 'phos', fine=hc.bump(lambda x, y, z: -.42 * forge(x + z * .4, y, z - x * .5, .55) * smooth((y + 92) / 8), 'onihammer'), h=.42, tol=.075, dens=1.1, sang=.12, **iron, smear=[(lambda P, N, c: .4 * ss(.1, .8, c['mi'] + .8 * c['lo']) * (P[:, 1] > -90), lin(86, 72, 62), .62, .2), (burnt, lin(24, 20, 20), .74, .15), (worn, np.array([.34, .33, .32]), .42, .5), (face, np.array([.56, .55, .53]), .34, .55), (tipw, np.array([.44, .43, .42]), .34, .6)],
       cuts=[('y-', (-26, HZ - 20), (10, HZ - 5), .5, 1.6), ('y-', (-8, HZ + 24), (28, HZ + 10), .4, 1.3), ('y-', (4, HZ - 34), (20, HZ - 22), .5, 1.8), ('x-', (HZ - 30, -86), (HZ + 6, -92), .4, 1.2), ('x+', (HZ - 10, -90), (HZ + 30, -84), .4, 1.2)])
     A('embers', em, 'lamp', h=.4, tol=.16)
-    for s, h in zip((1, -1), hn): A(f'horn{s}', h, 'phos', fine=h.bump(lambda x, y, z: -.35 * mx.maximum(0, mx.cos(y * 1.15 + mx.abs(x) * .55)) ** 3 * smooth((mx.abs(x) - 36) / 6) * smooth((80 - y) / 14), 'hornrings'), h=.32, tol=.11, col=lin(92, 80, 68), me=.22, ro=.44, own=True, chip=.8, smear=[(lambda P, N, c: .7 * ss(60, 84, P[:, 1] + 4 * c['mi']), lin(176, 160, 136), .36, .1)])
+    for s, h in zip((1, -1), hn): A(f'horn{s}', h, 'fit', fine=h.bump(lambda x, y, z: -.35 * mx.maximum(0, mx.cos(y * 1.15 + mx.abs(x) * .55)) ** 3 * smooth((mx.abs(x) - 36) / 6) * smooth((80 - y) / 14), 'hornrings'), h=.32, tol=.11, col=lin(92, 80, 68), me=.22, ro=.44, own=True, chip=.8, smear=[(lambda P, N, c: .7 * ss(60, 84, P[:, 1] + 4 * c['mi']), lin(176, 160, 136), .36, .1)])
     lac = dict(h=.32, tol=.07, dens=1.2, smear=[(lambda P, N, c: .85 * ss(.45, .8, c['e'] + .3 * c['mi']), lin(70, 62, 56), .45, .35), (lambda P, N, c: .35 * ss(.1, .7, c['mi'] + .5 * c['lo']), lin(48, 12, 11), .42, 0)]); stud = lambda ax, at, a, b, r: lathe([(min(a, b), r, .9 if a > b else .1), (max(a, b), r, .9 if b > a else .1)], ax, at)
     for n, (y0, y1, a, b, c) in enumerate(((-58.4, -46.6, 35.6, 42.6, 11.8), (19.6, 31.4, 36.4, 43.4, 12.6))):
         q = octa('y', [(y0, a, b, c), (y1, a, b, c)], r=1.0, k=1).warp(lambda x, y, z: (x, y, z - HZ), 'tohead', [-a, y0, HZ - b], [a, y1, HZ + b]); q = q.cut(octa('y', [(y0 - 3, a - 5, b - 6, c), (y1 + 3, a - 5, b - 6, c)], r=.3, k=1).warp(lambda x, y, z: (x, y, z - HZ), 'tohead', [-a, y0 - 3, HZ - b], [a, y1 + 3, HZ + b]), .1); A(f'band{n}', q, 'lacquer', **lac); y = (y0 + y1) / 2
