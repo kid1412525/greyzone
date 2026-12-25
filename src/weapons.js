@@ -1114,7 +1114,8 @@ function mountModMeshes(G, k, item) {
     const gg = modGLB(grip, M, item?.skin);          // mods/vgrip*.glb etc: origin = rail contact, hangs -Y
     if (gg) {
       gg.position.set(0, G.gripAt ? G.gripAt.y : anchors.grip.y + (G.glb ? 0.012 : 0), gz); g.add(gg);
-      const hn = gg.getObjectByName('hand'); if (hn) { G.gripHand = gg.position.clone().add(hn.position); G.gripModel = modName(grip); }   // where the left hand grips (gun-hands.js)
+      const hn = gg.getObjectByName('hand'); if (hn) { G.gripHand = gg.position.clone().add(hn.position); G.gripModel = modName(grip); }   // where the left hand grips (gun-hands.js), action closed
+      if (G.pump) { gg.position.sub(G.pump.position); G.pump.add(gg); }      // screwed to the fore-end: slides with it
     } else foregripMesh(g, grip, M, gz);
     anchors.grip.set(0, -0.03, gz);
   }

@@ -41,4 +41,12 @@ const DRUM_MAT = {};"""),
     }
     else if (mag.model === 'mag9p' && magFoot(G, modGLB(mag, M, item?.skin))) anchors.mag.y -= 0.03;
 """)])
+ed(R + 'weapons.js', [('G.pump.add(gg)', "G.gripModel = modName(grip); }   // where the left hand grips (gun-hands.js)\n", """G.gripModel = modName(grip); }   // where the left hand grips (gun-hands.js), action closed
+      if (G.pump) { gg.position.sub(G.pump.position); G.pump.add(gg); }      // screwed to the fore-end: slides with it
+""")])
+ed(R + 'gun-hands.js', [      # 先台に付けた前握り: 左手は握りを持ち、先台といっしょに動く
+    ('if (G.pump && !G.gripHand) return', "if (G.pump) return { pose: 'l_pump'", "if (G.pump && !G.gripHand) return { pose: 'l_pump'"),
+    ("const fl = G.gripHand && !pistol ? fitted", "const fl = G.gripHand && !pistol && !G.pump ? fitted", "const fl = G.gripHand && !pistol ? fitted"),
+    ('H.lAt.sub(G.pump.position)', "H.lAnchor = G.pump ? G.pump : null; H.lAt = G.pump ? V(0, 0, 0) : G.gripHand && !pistol ? G.gripHand.clone() : V(0, 0, 0);", "H.lAnchor = G.pump ? G.pump : null; H.lAt = G.gripHand && !pistol ? G.gripHand.clone() : V(0, 0, 0); if (G.pump && G.gripHand) H.lAt.sub(G.pump.position);"),
+    ('ruleHold(L.pose, G.pump ? H.lAt', "ruleHold(L.pose, G.pump ? V(0, 0, 0) : L.at, true)", "ruleHold(L.pose, G.pump ? H.lAt : L.at, true)")])
 ed(sys.argv[1] + '/tools/grip-fit-page.js', [('hstop|balance|_hip', '/agrip|hstop|bipod/', '/agrip|hstop|balance|_hip/')])      # vgrip_bipod は縦の筒、vgrip_balance と stubby_hip は手のひらを添える形
