@@ -10,6 +10,8 @@
 //  • Instanced props: cylinders, tilted debris boxes, blobs (plants, rubbish bags), cones, bicycles.
 // Nothing here adds lights or collision: collision stays with World.B() boxes in metro.js.
 // ============================================================
+import { Wires } from './wires.js';
+import { weatherSurface } from '../surface-fx.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../utils.js';
@@ -273,7 +275,14 @@ const DECALS = [
   ['g_graf1', 256, 128, (c, w, h) => { c.lineCap = 'round'; c.strokeStyle = 'rgba(30,30,34,0.75)'; c.lineWidth = 7; c.beginPath(); c.moveTo(20, 90); c.bezierCurveTo(60, 10, 90, 120, 130, 40); c.bezierCurveTo(160, -10, 190, 110, 236, 50); c.stroke(); c.strokeStyle = 'rgba(190,40,40,0.7)'; c.lineWidth = 5; c.beginPath(); c.moveTo(30, 110); c.lineTo(226, 104); c.stroke(); }, 'b'],
   ['g_graf2', 256, 128, (c, w, h) => { tx(c, '出口ナシ', w / 2, h * 0.5, h * 0.42, 'rgba(200,36,30,0.78)', { f: MI }); c.strokeStyle = 'rgba(200,36,30,0.6)'; c.lineWidth = 4; c.beginPath(); c.moveTo(20, h - 22); c.lineTo(w - 30, h - 16); c.stroke(); }, 'b'],
   ['g_teikyu', 128, 96, (c, w, h) => { c.fillStyle = '#eee8d6'; c.fillRect(6, 6, w - 12, h - 12); tx(c, '本日休業', w / 2, h * 0.4, h * 0.24, '#16181a', { f: MI }); tx(c, '当分の間', w / 2, h * 0.7, h * 0.16, '#8a2a20', { f: MI }); }],
-  ['g_tatami', 256, 128, (c, w, h) => { c.fillStyle = '#a9a26a'; c.fillRect(0, 0, w, h); const r = mulberry32(91); for (let y = 0; y < h; y += 2) { c.fillStyle = `rgba(${120 + r() * 50},${116 + r() * 44},${60 + r() * 30},0.5)`; c.fillRect(0, y, w, 1); } c.fillStyle = '#2a3a2a'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); c.fillStyle = 'rgba(60,40,20,0.14)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(r() * w, r() * h, 10 + r() * 26, 0, 7); c.fill(); } }],
+  ['g_tatami', 256, 128, (c, w, h) => {   // rush matting gone grey and brown with age; stains are laid on top, never in the pattern itself
+    c.fillStyle = '#8f8a70'; c.fillRect(0, 0, w, h); const r = mulberry32(91);
+    for (let y = 0; y < h; y += 1) { const k = r(); c.fillStyle = `rgba(${96 + k * 62},${91 + k * 58},${68 + k * 46},0.45)`; c.fillRect(0, y, w, 1); }
+    for (let x = 0; x < w; x += 4) { c.fillStyle = `rgba(50,44,30,${0.04 + r() * 0.07})`; c.fillRect(x, 0, 1, h); }
+    for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${r() < 0.5 ? '60,50,34' : '178,170,142'},0.16)`; c.fillRect(r() * w, r() * h, 8 + r() * 40, 1); }
+    const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, 'rgba(40,34,24,0.35)'); e.addColorStop(0.16, 'rgba(40,34,24,0)'); e.addColorStop(0.84, 'rgba(40,34,24,0)'); e.addColorStop(1, 'rgba(40,34,24,0.35)'); c.fillStyle = e; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#24291f'; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5); c.fillStyle = 'rgba(20,18,12,0.5)'; c.fillRect(0, 0, 1, h); c.fillRect(w - 1, 0, 1, h);
+  }],
   ['g_arrow', 96, 256, (c, w, h) => { c.fillStyle = 'rgba(226,226,214,0.8)'; c.beginPath(); c.moveTo(w / 2, 6); c.lineTo(w - 8, h * 0.4); c.lineTo(w * 0.62, h * 0.4); c.lineTo(w * 0.62, h - 6); c.lineTo(w * 0.38, h - 6); c.lineTo(w * 0.38, h * 0.4); c.lineTo(8, h * 0.4); c.fill(); }, 'b'],
   ['g_lantern', 80, 112, (c, w, h) => { c.fillStyle = '#c0261c'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.44, h * 0.4, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(80,10,6,0.45)'; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.44, h * 0.4 * Math.abs(1 - i / 3), 0, 0, 7); c.stroke(); } c.fillStyle = '#16181a'; c.fillRect(w * 0.28, 2, w * 0.44, h * 0.1); c.fillRect(w * 0.28, h * 0.9 - 2, w * 0.44, h * 0.1); tv(c, '酒', w / 2, h * 0.3, h * 0.36, '#16181a', { f: MI }); }],
   ['g_laundry', 256, 128, (c, w, h) => { const cols = ['#d8d4c8', '#8a9ab0', '#c8b890', '#b05a4a', '#e8e4dc', '#6a7a6a']; const r = mulberry32(93); let x = 6; for (let i = 0; i < 6; i++) { const ww = 26 + r() * 22, hh = h * (0.5 + r() * 0.45); c.fillStyle = cols[i]; if (i % 3 === 1) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + ww, 8); c.lineTo(x + ww * 1.15, hh * 0.5); c.lineTo(x + ww * 0.85, hh * 0.55); c.lineTo(x + ww * 0.85, hh); c.lineTo(x + ww * 0.15, hh); c.lineTo(x + ww * 0.15, hh * 0.55); c.lineTo(x - ww * 0.15, hh * 0.5); c.fill(); } else c.fillRect(x, 8, ww, hh); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x + ww * 0.45, 8, 3, hh); x += ww + 12; } c.fillStyle = '#9a9a92'; c.fillRect(0, 2, w, 7); }],
@@ -321,7 +330,7 @@ function atlas() {
 }
 
 // ------------------------------------------------------------ surface materials (built once)
-function surf(base, overlay, set, { tiles = 2, filter = 'none', rough = 0.9, metal = 0, tint = 1, normal = 1, detail } = {}) {
+function surf(base, overlay, set, { tiles = 2, filter = 'none', rough = 0.9, metal = 0, tint = 1, normal = 1, detail, bare = false } = {}) {   // bare: the photo has its own boards / ribs, the drawn ones are for low quality
   const tex = canvasTexture(512, (c, W, H) => {
     c.fillStyle = base; c.fillRect(0, 0, W, H);
     const r = mulberry32(base.length * 91 + W);
@@ -338,7 +347,7 @@ function surf(base, overlay, set, { tiles = 2, filter = 'none', rough = 0.9, met
         g.filter = filter;
         for (let y = 0; y < tiles; y++) for (let x = 0; x < tiles; x++) g.drawImage(img, x * u, y * u, u, u);
         g.filter = 'none';
-        overlay(g, S, S);
+        if (!bare) overlay(g, S, S);
         return cv;
       },
     });
@@ -405,22 +414,33 @@ function kitMats(w) {
     for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(60,70,40,${r() * 0.25})`; c.beginPath(); c.arc(r() * W, r() * H, 4 + r() * 16, 0, 7); c.fill(); }
   });
   const inst = (o = {}) => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, metalness: 0.15, ...o });
+  const worn = canvasTexture(1024, (c, W, H) => {   // road paint: scuffed through to the stones, cracks, tyre tracks
+    const r = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#e9e7de'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(70,66,58,${r() * 0.16})`; c.beginPath(); c.ellipse(r() * W, r() * H, 8 + r() * 60, 6 + r() * 30, r() * 3, 0, 7); c.fill(); }
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.strokeStyle = '#000';
+    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, R0 = 14 + r() * 60; for (let k = 0; k < R0 * 3; k++) { const a = r() * 6.283, d = R0 * Math.sqrt(r()); c.globalAlpha = 0.35 + 0.65 * r(); c.fillRect(x + Math.cos(a) * d * 1.5, y + Math.sin(a) * d, 2 + r() * 7, 2 + r() * 5); } }
+    c.globalAlpha = 1; for (let i = 0; i < 12; i++) { let x = r() * W, y = r() * H, a = r() * 6.3; c.lineWidth = 2 + r() * 2; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 22; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * 22; y += Math.sin(a) * 22; c.lineTo(x, y); } c.stroke(); }
+    c.globalCompositeOperation = 'source-over';
+  });
   _mats = {
-    plaster: surf('#cfcabd', OV.plaster, 'concrete', { filter: 'grayscale(0.7) brightness(1.5)', tint: 1.0, normal: 0.7 }),
-    siding: surf('#b0a590', OV.siding, 'wood', { filter: 'grayscale(0.55) brightness(1.25)', tint: 1.0, normal: 0.8 }),
-    corr: surf('#b4b8b4', OV.corr, 'metal', { filter: 'grayscale(0.3) brightness(1.25)', rough: 0.7, metal: 0.25, tint: 1.3, normal: 0.5 }),
+    line: new THREE.MeshStandardMaterial({ map: worn, vertexColors: true, roughness: 0.75, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    plaster: surf('#cfcabd', OV.plaster, 'plaster', { filter: 'grayscale(0.85) brightness(1.18)', tint: 1.0, normal: 0.8 }),
+    siding: surf('#b0a590', OV.siding, 'plank_siding', { filter: 'brightness(2.1) contrast(0.9)', tint: 1.0, normal: 1.0, bare: true }),
+    corr: surf('#b4b8b4', OV.corr, 'metal', { filter: 'grayscale(0.6) brightness(1.9)', rough: 0.7, metal: 0.2, tint: 1.2, normal: 1.0, bare: true }),
     shutter: surf('#b6bab4', OV.shutter, 'metal', { filter: 'grayscale(0.4) brightness(1.3)', rough: 0.65, metal: 0.3, tint: 1.3, normal: 0.4 }),
     pave: surf('#a9a59a', OV.pave, 'concrete', { filter: 'grayscale(0.5) brightness(1.15)', tint: 1.0, tiles: 2 }),
     tunnel: surf('#8a8a84', OV.tunnel, 'concrete_dark', { filter: 'brightness(1.5)', tint: 1.0 }),
-    kawara: new THREE.MeshStandardMaterial({ map: kawara, vertexColors: true, roughness: 0.55, metalness: 0.2 }),
+    kawara: new THREE.MeshStandardMaterial({ map: kawara, vertexColors: true, roughness: 0.55, metalness: 0.2 }),   // see below
     glass: new THREE.MeshStandardMaterial({ color: '#1e2a2e', roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.42, depthWrite: false }),
-    puddle: new THREE.MeshStandardMaterial({ color: '#0c1114', roughness: 0.04, metalness: 0.85, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    puddle: new THREE.MeshStandardMaterial({ color: '#1a1e1f', roughness: 0.05, metalness: 0.35, vertexColors: true, transparent: true, opacity: 0.66, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     wire: new THREE.LineBasicMaterial({ color: '#0e0e10' }),
     cyl: inst(), cone: inst({ roughness: 0.8 }), bike: inst({ metalness: 0.5, roughness: 0.5 }),
     blob: inst({ roughness: 1, metalness: 0, flatShading: true }),
     box: inst({ roughness: 0.95, metalness: 0, map: w.M.concreteDark.map }),
     slope: new THREE.MeshStandardMaterial({ map: w.M.concrete.map, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
   };
+  registerSurface(_mats.kawara, 'kawara', { uvm: 1.3, normal: 1, compose: (img) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'); g.filter = 'grayscale(0.72) brightness(1.35)'; g.drawImage(img, 0, 0, 1024, 1024); return cv; } });
+  for (const [m, kind] of [['plaster', 'wall'], ['siding', 'wall'], ['corr', 'sheet'], ['shutter', 'sheet'], ['pave', 'floor'], ['tunnel', 'wall'], ['kawara', 'paint'], ['slope', 'asphalt']]) weatherSurface(_mats[m], kind);
   return _mats;
 }
 
@@ -453,9 +473,10 @@ export class MetroKit {
     this.w = w;
     this.A = atlas();
     this.M = kitMats(w);
-    Object.assign(w.M, { mplaster: this.M.plaster, msiding: this.M.siding, mcorr: this.M.corr, mshutter: this.M.shutter, mpave: this.M.pave, mtunnel: this.M.tunnel });
+    Object.assign(w.M, { mplaster: this.M.plaster, msiding: this.M.siding, mcorr: this.M.corr, mshutter: this.M.shutter, mpave: this.M.pave, mtunnel: this.M.tunnel, mline: this.M.line });
     this.q = { o: [], b: [], g: [] };          // decal quads per layer: flat arrays [pos(12) uv(8) nrm(3) col(3)]
-    this.gl = []; this.pd = []; this.rf = { p: [], n: [], u: [], c: [] }; this.sp = { p: [], n: [], u: [], c: [] }; this.wr = [];
+    this.gl = []; this.pd = []; this.pa = []; this.rf = { p: [], n: [], u: [], c: [] }; this.sp = { p: [], n: [], u: [], c: [] }; this.wr = [];
+    this.cables = w.props.on ? new Wires(w) : null;
     this.in = { cyl: [], cone: [], bike: [], blob: [], box: [] };
   }
 
@@ -467,7 +488,7 @@ export class MetroKit {
    */
   dec(name, x, y, z, face, wd, h, o = {}) {
     const d = this.A.uv[name];
-    if (!d) return;
+    if (!d || this.w._ghost) return;   // _ghost: a Blender model is drawn instead (World.look)
     const hh = (h ?? wd / d.asp) / 2, hw = wd / 2;
     let [n, r, u] = FACES[face];
     if (o.rot && (face === 'u' || face === 'd')) {   // turn about +y
@@ -486,17 +507,22 @@ export class MetroKit {
     if (axis === 'x') { this.dec(name, x, y, z + t / 2, 's', wd, h, o); this.dec(name, x, y, z - t / 2, 'n', wd, h, o); } else { this.dec(name, x + t / 2, y, z, 'e', wd, h, o); this.dec(name, x - t / 2, y, z, 'w', wd, h, o); }
   }
 
-  glass(x0, y0, z0, x1, y1, z1) { this.gl.push([x0, y0, z0, x1, y1, z1]); }
+  glass(x0, y0, z0, x1, y1, z1) { if (!this.w._ghost) this.gl.push([x0, y0, z0, x1, y1, z1]); }
   /** Irregular puddle on a floor at height y. */
   puddle(x, y, z, rx, rz = rx, seed = 1) {
-    const r = mulberry32(Math.round(x * 31 + z * 17 + seed)), n = 9, pts = [];
-    for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, k = 0.6 + r() * 0.45; pts.push([x + Math.cos(a) * rx * k, z + Math.sin(a) * rz * k]); }
-    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; this.pd.push(x, y + 0.006, z, b[0], y + 0.006, b[1], a[0], y + 0.006, a[1]); }
+    const r = mulberry32(Math.round(x * 31 + z * 17 + seed)), n = 9, K0 = [];
+    for (let i = 0; i < n; i++) K0.push(0.6 + r() * 0.45);
+    if (this.w._ghost) return;
+    // smooth outline, thinning out over the last fifth
+    const N = 40, ring = (i, f) => { const t = (i % N) / N, u = t * n, j = Math.floor(u), q = u - j, s = q * q * (3 - 2 * q), k = (K0[j % n] * (1 - s) + K0[(j + 1) % n] * s + 0.045 * Math.sin(t * 44 + K0[0] * 20)) * f; return [x + Math.cos(t * PI * 2) * rx * k, z + Math.sin(t * PI * 2) * rz * k]; };
+    const v = (p, a) => { this.pd.push(p[0], y + 0.006, p[1]); this.pa.push(1, 1, 1, a); }, C = [x, z];
+    for (let i = 0; i < N; i++) { const a = ring(i, 0.8), b = ring(i + 1, 0.8), c = ring(i, 1.06), d = ring(i + 1, 1.06); v(C, 1); v(b, 0.92); v(a, 0.92); v(a, 0.92); v(b, 0.92); v(d, 0); v(a, 0.92); v(d, 0); v(c, 0); }
   }
   /** Instanced prop. kind: cyl (unit Ø1 × h1, y from base) | cone | blob | box | bike. */
-  inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); }
+  inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { if (!this.w._ghost) this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); }
   /** Sagging wire between two points. */
   wire(ax, ay, az, bx, by, bz, sag = 0.5) {
+    if (this.w._ghost) return; if (this.cables) { this.cables.add([ax, ay, az], [bx, by, bz], sag, 0.014, '#17181a'); return; }
     const n = 6; let px = ax, py = ay, pz = az;
     for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ay + (by - ay) * t - sag * 4 * t * (1 - t); this.wr.push(px, py, pz, x, y, z); px = x; py = y; pz = z; }
   }
@@ -545,6 +571,7 @@ export class MetroKit {
   }
 
   finish() {
+    this.cables?.build(3);
     const w = this.w, add = (m, shadow = false) => { m.castShadow = shadow; m.receiveShadow = true; w.objects.add(m); return m; };
     // decals
     for (const [layer, mat] of [['o', this.A.cut], ['b', this.A.blend], ['g', this.A.glow]]) {
@@ -571,7 +598,7 @@ export class MetroKit {
     }
     if (this.pd.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pd, 3));
-      const nn = new Float32Array(this.pd.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+      const nn = new Float32Array(this.pd.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.pa, 4));
       const m = add(new THREE.Mesh(g, this.M.puddle)); m.renderOrder = 1;
     }
     if (this.rf.p.length) {

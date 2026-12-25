@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { interior } from './interior.js';   // what a room looks like inside
 
 const CFG = {
-  outskirts: { inside: true }, harbor: { inside: true }, facility: { inside: true }, metro: { inside: false },
+  outskirts: { inside: true }, harbor: { inside: true }, facility: { inside: true }, metro: { inside: true },
 };
 const SASH = ['#8d908e', '#3a342e', '#b9b8b0', '#6d7476'];
 const DOOR = ['#71807a', '#7f8386', '#8a7663', '#6f7d8a'];
