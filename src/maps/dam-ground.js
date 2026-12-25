@@ -54,7 +54,7 @@ export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null
  * against (in fog it looks cut out of paper); here haze and sky are the same function of the direction, so ridges dissolve.
  * uHzK = how fast the haze thins out with the elevation, how thick it is at the horizon.
  */
-export const AIR = { uHzT: { value: new THREE.Color() }, uHzH: { value: new THREE.Color() }, uHzF: { value: new THREE.Color() }, uHzS: { value: new THREE.Vector3(0, 1, 0) }, uHzK: { value: new THREE.Vector2(8, 0.7) }, uHzW: { value: new THREE.Color(0, 0, 0) }, uBnc: { value: new THREE.Color(0, 0, 0) }, uSkC: { value: new THREE.Vector2(0, 0) }, uSkM: { value: new THREE.Vector3(0, 1, 0) } };      // uSkC: fair-weather cloud, moon; uSkM: where the moon stands (the shadows come from there)
+export const AIR = { uHzT: { value: new THREE.Color() }, uHzH: { value: new THREE.Color() }, uHzF: { value: new THREE.Color() }, uHzS: { value: new THREE.Vector3(0, 1, 0) }, uHzK: { value: new THREE.Vector2(8, 0.7) }, uHzW: { value: new THREE.Color(0, 0, 0) }, uBnc: { value: new THREE.Color(0, 0, 0) }, uSkC: { value: new THREE.Vector2(0, 0) }, uSkM: { value: new THREE.Vector3(0, 1, 0) }, uDsk: { value: 0 } };      // uSkC: fair-weather cloud, moon; uSkM: where the moon stands (the shadows come from there)
 /**
  * Lamps underground (DamRuntime.lampAir picks the nearest 8 of the space the camera is in). A real light is only on the few lamps next to the player and
  * nothing would come back from the walls, so every surface works out for itself: direct light of the lamps without a real light (uLd.x), what the walls
@@ -110,11 +110,11 @@ export function patchAir(m, lamps = true) {
 /** The sky dome of this visit gets the same haze. */
 export function patchSky(sky) {
   const m = sky?.material; if (!m?.uniforms || m.uniforms.uHzF) return; Object.assign(m.uniforms, AIR, { tNz: GU.tNz });
-  m.fragmentShader = m.fragmentShader.replace('void main(){', `${AIR_GLSL}\n uniform sampler2D tNz; uniform vec2 uSkC; uniform vec3 uSkM;\n        void main(){`).replace('float s = max(dot(vD, uSun), 0.0);', 'col = mix(col, uHzF, airHaze(y)) + airW(vD); float s = max(dot(vD, uSun), 0.0);'); m.fragmentShader = m.fragmentShader.replace('gl_FragColor = vec4(col, 1.0);', `
+  m.fragmentShader = m.fragmentShader.replace('void main(){', `${AIR_GLSL}\n uniform sampler2D tNz; uniform vec2 uSkC; uniform vec3 uSkM; uniform float uDsk;\n        void main(){`).replace('float s = max(dot(vD, uSun), 0.0);', 'col = mix(col, uHzF, airHaze(y)) + airW(vD); float s = max(dot(vD, uSun), 0.0);'); m.fragmentShader = m.fragmentShader.replace('gl_FragColor = vec4(col, 1.0);', `
           if (uSkC.x > 0.0 && vD.y > 0.02) {      // cirrus high up and a few flat cumulus, lit from the sun's side
             vec2 p = vD.xz / (vD.y + 0.16); float w1 = texture2D(tNz, p * vec2(0.05, 0.16) + 0.3).y * 0.55 + texture2D(tNz, p * vec2(0.17, 0.52) + 0.1).z * 0.45, hz = smoothstep(0.02, 0.2, vD.y);
-            vec2 q = p * 0.075 + vec2(0.13, 0.52) + uTime * 0.00006, l = normalize(uSun.xz + 1e-4) * 0.012; float n = texture2D(tNz, q).x * 0.58 + texture2D(tNz, q * 3.1).y * 0.27 + texture2D(tNz, q * 9.7).z * 0.15, n2 = texture2D(tNz, q + l).x * 0.58 + texture2D(tNz, (q + l) * 3.1).y * 0.27 + texture2D(tNz, (q + l) * 9.7).z * 0.15;
-            float c = smoothstep(0.53, 0.66, n), lit = clamp(0.62 + (n - n2) * 7.0, 0.25, 1.1); vec3 wh = mix(vec3(dot(uHorizon, vec3(0.33))), uHorizon, 0.45) * 1.28; col = mix(col, wh, smoothstep(0.5, 0.78, w1) * 0.34 * hz * uSkC.x); col = mix(col, wh * mix(0.66, 1.22, lit), c * 0.86 * hz * uSkC.x);
+            p = vD.xz / (vD.y + 0.3); vec2 q = p * 0.085 + vec2(0.13, 0.52) + uTime * 0.00006, l = normalize(uSun.xz + 1e-4) * 0.012; float n = texture2D(tNz, q).x * 0.58 + texture2D(tNz, q * 3.1).y * 0.27 + texture2D(tNz, q * 9.7).z * 0.13 + (texture2D(tNz, q * 27.0).y - 0.5) * 0.07 + 0.01, n2 = texture2D(tNz, q + l).x * 0.58 + texture2D(tNz, (q + l) * 3.1).y * 0.27 + texture2D(tNz, (q + l) * 9.7).z * 0.15;
+            float c = smoothstep(0.545, 0.645, n), lit = clamp(0.62 + (n - n2) * 7.0, 0.25, 1.1); vec3 wh = mix(vec3(dot(uHorizon, vec3(0.33))), uHorizon, 0.45) * 1.28; if (uDsk > 0.0) { float L = dot(uHorizon, vec3(0.33)), sd = pow(0.5 + 0.5 * dot(normalize(vD.xz + 1e-4), normalize(uSun.xz + 1e-4)), 1.4) * (1.0 - 0.4 * vD.y); wh = mix(wh, mix(vec3(0.62, 0.58, 0.74), vec3(1.9, 0.98, 0.56), clamp((0.16 + sd) * (0.3 + 0.8 * lit), 0.0, 1.0)) * L, uDsk); } col = mix(col, wh, smoothstep(0.5, 0.78, w1) * 0.34 * hz * uSkC.x); col = mix(col, wh * mix(0.66, 1.22, lit), c * 0.86 * hz * uSkC.x);
           }
           if (uSkC.y > 0.0) { float d = dot(vD, uSkM), a = acos(clamp(d, -1.0, 1.0)); vec2 e = (vD - uSkM * d).xy; float disc = smoothstep(0.0125, 0.0112, a); col += uSkC.y * (vec3(0.8, 0.84, 0.92) * disc * (0.62 + 0.5 * texture2D(tNz, e * 9.0 + 0.4).y) + vec3(0.03, 0.036, 0.05) * exp(-a * 9.0) + vec3(0.09, 0.1, 0.13) * exp(-a * 46.0)); }
           gl_FragColor = vec4(col * ranges(vD), 1.0);`); m.needsUpdate = true;
@@ -228,6 +228,7 @@ export function groundMat() {
       .replace('#include <map_fragment>', `
         vec3 gN = normalize(vWn), gNd = vec3(0.0); float gH = 0.5, gR = 0.95; gSetup(gN);
         vec4 nzA = texture2D(tNz, vWp.xz / 61.0), nzB = texture2D(tNz, vWp.xz / 13.0 + 0.31); float nA = nzA.x, nB = nzB.y * 0.6 + nzB.z * 0.4, nC = nzB.w;
+        if (gN.y < 0.88) { float sk = smoothstep(0.88, 0.7, gN.y); vec2 sp = abs(gN.x) + (nzA.y - 0.5) * 0.3 > abs(gN.z) ? vWp.zy : vWp.xy; vec4 a2 = texture2D(tNz, sp / 61.0 + 0.17), b2 = texture2D(tNz, sp / 13.0 + 0.47); nzA = mix(nzA, a2, sk); nzB = mix(nzB, b2, sk); nA = nzA.x; nB = nzB.y * 0.6 + nzB.z * 0.4; nC = nzB.w; }
         #define J(w) clamp((w) + (nB - 0.5) * 1.1 * (1.0 - abs((w) * 2.0 - 1.0)), 0.0, 1.0)
         vec3 gC; { vec4 c; vec3 n; gSmp(3.0, 0.42, c, n); gC = c.rgb * vec3(1.05, 0.95, 0.85); gH = c.a; gNd = n; }
         gLay(7.0, 0.3, J(vB.y), vec4(1.12, 1.06, 1.05, 0.95), 1.0, gC, gH, gNd, gR);
@@ -251,7 +252,7 @@ export function groundMat() {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
       .replace('#include <normal_fragment_maps>', '#ifndef LOWQ\n normal = normalize((viewMatrix * vec4(normalize(gN + gNd * 0.95), 0.0)).xyz);\n #endif');
   };
-  m.customProgramCacheKey = () => 'dm_ground4' + (m.defines?.LOWQ ? 'L' : '');
+  m.customProgramCacheKey = () => 'dm_ground6' + (m.defines?.LOWQ ? 'L' : '');
   return patchAir(m, false);
 }
 
