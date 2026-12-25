@@ -186,7 +186,7 @@ export function updateGunHands(vm, s) {
   vm.root.updateMatrixWorld(true);
   // ---- right hand on the grip; trigger finger only on the trigger when the gun is up
   const br = G.bolt ? vm._boltReach || 0 : 0;
-  const off = clamp(Math.max(vm.sprint * 1.2 * (1 - vm.ads), m >= 0 ? seg(m, 0, 0.06) - seg(m, 0.93, 1) : 0, s.inspect >= 0 ? 1 : 0, vm.medK || 0, vm.drop, s.pump >= 0 && !G.bolt ? 0.6 : 0), 0, 1);
+  const off = clamp(Math.max(vm.sprint * 1.2 * (1 - vm.ads), m >= 0 ? seg(m, 0, 0.06) - seg(m, 0.93, 1) : 0, s.inspect >= 0 ? 1 : 0, vm.medK || 0, vm.drop, s.pump >= 0 && !G.bolt ? 0.6 : 0, s.pump >= 0 && H.mag?.s ? 1 : 0), 0, 1);      // (last: from the bolt the finger comes back beside the guard, and in only when the hand sits)
   R.begin(H.r, H.r.f).mix(null, 0, H.offTrigger, off);
   if (H.stock && vm.ads > 0.01) R.nudge(0.03 * vm.ads, -0.11 * vm.ads, 0.03 * vm.ads);      // held at the wrist of the stock, it would sit right in front of the eye
   const rel = vm._rhRel || 0;
@@ -195,6 +195,7 @@ export function updateGunHands(vm, s) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.boltHold || (H.boltHold = boltHand());
     R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, 0.35), _h), br, 'knob', br);
+    if (H.mag?.s) { const c = Math.sin(Math.PI * br); R.mix(null, 0, 'reach', 0.85 * c).nudge(0.038 * c, 0, 0.006 * c); }      // a hand that lay along the side goes out round the edge of the chassis, not through it
   }
   // treating: both hands leave the gun (it hangs), view space → gun space
   const med = s.med && s.med.dur ? (vm._med = s.med) : (vm.medK || 0) > 0.02 ? vm._med : null, mk = med ? sm01(vm.medK || 0) : 0, MH = med ? medHands(med, L, s, vm.bob) : null;
@@ -228,8 +229,8 @@ export function updateGunHands(vm, s) {
       if (m > 0.385) L.mix(on(H.mag, G.mag), 1, H.mag.f, 1);
     } else {
       const k = seg(m, 0.005, 0.105);
-      const sit = H.mag.s ? 1 - clamp(G.mag.position.distanceTo(vm.magBase) / 0.045, 0, 1) : 0;      // a flush magazine: while it sits in its well the fingers lie on the housing round it, and close on it as it comes out
-      L.mix(magH, k, H.magOpen, seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.085, 0.130)).mix(null, 0, H.mag.s, sit * seg(m, 0.085, 0.130));
+      const sit = H.mag.s ? 1 - seg(G.mag.position.distanceTo(vm.magBase), 0.050, 0.095) : 0;      // a flush magazine: while it sits in its well the fingers lie on the housing round it, and close on it as it comes out
+      L.mix(magH, k, H.magOpen, seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.085, 0.130)).mix(null, 0, H.mag.s, sit * seg(m, 0.085, 0.130)).mix(null, 0, H.magOpen, H.mag.s ? sit * (seg(m, 0.135, 0.16) - seg(m, 0.61, 0.64)) : 0);
       const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge((-0.020 - 1.3 * fat) * a, G.topMag ? 0.045 * a : (-0.030 - 0.7 * fat) * a, 0);        // round the magazine well (a magazine on top: from above)
     }
     if (m > 0.62) {
@@ -247,7 +248,8 @@ export function updateGunHands(vm, s) {
         if (pistol) _v.z = (vm.slideHold || 0) + (vm.slideTug || 0) + 0.010 * tug; L.mix(onto(work, _v, null, _h2), go, 'hook', seg(m, 0.72, 0.765)).nudge((G.topMag ? -0.095 : -0.045 - 1.3 * fat) * b, (G.topMag ? 0.035 : -0.01) * b, 0);
         L.mix(null, 0, 'open', (seg(m, 0.848, 0.856) - seg(m, 0.90, 0.95)) * 0.55);             // let go: it flies home (the fingers just clear the knob, no waving)
         L.mix(rest, home, H.l.f, seg(m, 0.92, 0.985)).nudge((-0.035 - 1.3 * fat) * c, -0.030 * c, 0);
-      } else L.mix(rest, back, H.l.f, seg(m, 0.70, 0.78)).nudge((G.topMag ? -0.075 : -0.030 - 1.3 * fat) * a, (G.topMag ? 0.040 : -0.028) * a, 0);
+      } else if (H.mag.s) L.mix(rest, back, H.magOpen, seg(m, 0.65, 0.68)).mix(null, 0, H.l.f, seg(m, 0.752, 0.80)).nudge(-0.012 * a, (-0.020 - 0.012 * (1 - back)) * Math.min(1, 4 * back * (1 - back)), 0);      // from under the housing to under the fore-end, open until it is there
+      else L.mix(rest, back, H.l.f, seg(m, 0.70, 0.78)).nudge((G.topMag ? -0.075 : -0.030 - 1.3 * fat) * a, (G.topMag ? 0.040 : -0.028) * a, 0);
     }
     rate = 40;
   } else if (vm.inspMag > 0.001 && H.mag) L.mix(on(H.mag, G.mag), vm.inspMag, H.mag.f);

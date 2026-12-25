@@ -358,8 +358,8 @@ export function stockWrist(T, trig, near = false) {
 }
 
 /** Index finger off the trigger: laid straight along the right side of the frame, over the guard, without going into the gun or round to its other side. side: nothing of the finger lies further left than this (x, m). */
-export function offTrigger(f, b) {
-  const t = f.trigger, pr = f.prefer, sd = f.side; f.side = 0.006; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = 12; f.prefer = { ...pr, index: [0.12, -0.20, 0.26, 0.17] };
+export function offTrigger(f, b, want = null) {
+  const t = f.trigger, pr = f.prefer, sd = f.side; f.side = want ? 0.010 : 0.006; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = want ? 3 : 12; f.prefer = { ...pr, index: want || [0.12, -0.20, 0.26, 0.17] };
   const r = f.digit('index').a.map((x) => Math.round(x * 1000) / 1000); f.trigger = t; f.side = sd; f.prefer = pr; f.stiff = 1; return r;
 }
 
@@ -375,6 +375,12 @@ const TRIG = { shotgun: [-0.003, 0.0235], shotgun_db: [-0.0065, 0.0065], smg: [-
 const LEFT = { smg_vector: { ...POSES.l_mag, axis: [0, 1, -0.43], palm: [-1, -0.05, -0.10], thumb: [0.10, 0.55, -0.80] } };      // no fore-end: the fist lies round the housing of the magazine, from the left
 const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb', 'sniper_r700', 'sniper_sav110']);      // no pistol grip: held by the wrist of the stock
 const AT = { smg_vector: [0, 0.020, -0.002], smg_mpx: [0, 0.008, 0], sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], rifle_hk416: [0, -0.012, 0.004], battle_fal: [0, -0.012, 0.004], rifle_g36c: [0, -0.012, 0.004], dmr: [0, -0.012, 0.004], lmg: [0, -0.014, 0.006], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_ssg08: [0, -0.012, 0.004], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_t5000: [0, -0.014, 0.014], shotgun_m1014: [0, -0.012, 0.006] }, AXIS = {};      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
+// guns whose hands are seated with hard limits (nothing sinks in deeper than about 3 mm). The chassis runs straight back over the grip, so the right thumb cannot go round: it lies along the right side.
+// r / l: rule and search range; mag: a flush magazine, the hand cups its housing from below (fingers once for the magazine in its well: s, once for the bare one: f)
+const SNUG = { sniper_ssg08: { give: [0.0026, 0.0020, 0.0014], hard: 8, press: 0.0028, share: 0.02,
+  r: { fingers: { thumb: [0.25, 0.05, 0, 0.22, 0.15] }, side: 0.002, off: [0.24, 0.10, 0.45, 0.30], rule: { palm: [1, 0, 0.80], bendT: 0, bend: 0.5, thumbOn: { at: [0.0195, 0.056, -0.024] } }, range: { roll: [-0.2, 0.1, 0.4], deep: [-0.012, 0, 0.010], tilt: [-0.15, 0.05], up: [-0.006, 0.004], cant: [0] } },
+  l: { rule: { thumb: [-0.05, 0.22, -0.97] }, range: { roll: [-0.12, 0.1], deep: [-0.022, -0.010], tilt: [-0.15, 0, 0.12], cant: [0, 0.14] } },
+  mag: { at: [0, -0.022, 0.052], ease: 0.07, rule: { axis: [0, 0, -1], palm: [-0.55, -0.83, 0], r: 0.026, tilt: 0.60, thumb: [0, 0.60, -0.80], bend: 1 }, range: { roll: [-0.2, 0.1], deep: [-0.020, -0.008], tilt: [-0.2, 0, 0.2], cant: [0, 0.14] } } } };
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
@@ -398,21 +404,29 @@ export function fitAll(lab, only = null, parts = null) {
     if (st) { rule = { ...POSES.r_stock, axis: st.axis, r: st.r }; rc = st.at; }
     const strain = (side, off = null) => (h) => { vm.hold[side] = { p: off ? h.p.clone().sub(off) : h.p, q: h.q, f: FINGERS.hammer }; const A = vm[side === 'r' ? 'armR' : 'armL']; A.swivel = null; step({}, 1); return A.strain; };
     const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS[st ? 'wrap' : 'hammer'], trigger: trig, side: trig ? -0.011 : null, at: rc });
+    const S = SNUG[v]; if (S) { rule = { ...rule, press: S.press, share: S.share, ...S.r.rule }; Object.assign(f, { give: S.give, hard: S.hard, solid: true, side: S.r.side, prefer: { ...f.prefer, ...S.r.fingers } }); }
     console.log('LOG trig ' + v + ' ' + (trig ? trig.toArray().map((x) => x.toFixed(4)) : 'none') + ' grip ' + rc.toArray().map((x) => x.toFixed(4)));
-    const RH = !parts || parts.includes('r') || pistol, br = !RH ? null : f.run(rule, st ? { roll: [-0.2, 0.05, 0.3], deep: [-0.020, -0.008, 0.004], tilt: [-0.25, 0, 0.2], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : d.model === 'revolver' ? [-0.4, -0.2, 0.05, 0.3] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
-    if (RH) { OUT['r:' + v] = pack(br); OUT['r:' + v].i = offTrigger(f, br); log('r:' + v, br); }
+    const RH = !parts || parts.includes('r') || pistol, br = !RH ? null : f.run(rule, S ? S.r.range : st ? { roll: [-0.2, 0.05, 0.3], deep: [-0.020, -0.008, 0.004], tilt: [-0.25, 0, 0.2], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : d.model === 'revolver' ? [-0.4, -0.2, 0.05, 0.3] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
+    if (RH) { OUT['r:' + v] = pack(br); OUT['r:' + v].i = offTrigger(f, br, S?.r.off); log('r:' + v, br); }
     // ---- left hand (pistols: round the right one)
     if (parts && !parts.includes('l')) { /* only the right hand */ } else {
     const L = GH.leftRest(vm), rel = G.pump ? G.pump.position.clone() : vec(0, 0, 0); let extra = null;
     const two = pistol || L.pose === 'l_pistol_support'; if (two && br) { vm.hold.r = { ...br.hold, f: br.f }; step({}, 3); } if (two) { extra = triangles(vm.armR, gg, L.at, 0.10); }
     const gl = gridOf(gg, gg, L.at, 0.10, extra), fl = new Fit({ strain: strain('l', rel), grid: gl, left: true, prefer: FINGERS[POSES[L.pose].f], at: L.at, top: two ? null : topOf(gl, L.at) - 0.004 });
-    const bl = fl.run({ ...POSES[L.pose], ...(LEFT[v] || {}) }, two ? d.model === 'revolver' ? { roll: [-0.8, -0.55, -0.3], deep: [-0.012, 0, 0.012], tilt: [-0.25, -0.08, 0.12], up: [-0.024, -0.012, 0], cant: [-0.14, 0, 0.14] } : { roll: [-0.55, -0.3, 0], deep: [0, 0.012, 0.024], tilt: [-0.08, 0.12, 0.32], up: [-0.012, 0] } : { roll: [-0.12, 0, 0.12], deep: [-0.022, -0.012, -0.002], tilt: [-0.15, 0, 0.12], cant: [0, 0.14] });
+    if (S) Object.assign(fl, { give: S.give, hard: S.hard, solid: true });
+    const bl = fl.run({ ...POSES[L.pose], ...(LEFT[v] || {}), ...(S ? { press: S.press, share: S.share, ...S.l.rule } : {}) }, S ? S.l.range : two ? d.model === 'revolver' ? { roll: [-0.8, -0.55, -0.3], deep: [-0.012, 0, 0.012], tilt: [-0.25, -0.08, 0.12], up: [-0.024, -0.012, 0], cant: [-0.14, 0, 0.14] } : { roll: [-0.55, -0.3, 0], deep: [0, 0.012, 0.024], tilt: [-0.08, 0.12, 0.32], up: [-0.012, 0] } : { roll: [-0.12, 0, 0.12], deep: [-0.022, -0.012, -0.002], tilt: [-0.15, 0, 0.12], cant: [0, 0.14] });
     bl.hold.p.sub(rel); OUT['l:' + v] = pack(bl); log('l:' + v, bl); }
     // ---- magazine (in its own group)
     if (!(parts && !parts.includes('m')) && G.mag?.children.length && d.model !== 'shotgun' && d.model !== 'revolver') magazine(v, G, pistol);
   }
   /** The support hand on a magazine, in the magazine's own group. */
   function magazine(key, G, pistol) {
+      const Q = SNUG[key]?.mag, S = SNUG[key];
+      if (Q) {      // flush: palm and first fingers on gun and magazine together, then the fingers again on the bare magazine (they give a little: it tips in the hand)
+        const a = vec(...Q.at), one = (g, o) => Object.assign(new Fit({ grid: g, left: true, solid: true, prefer: FINGERS.wrap, at: a }), { give: S.give, hard: S.hard }, o), gg = G.group;
+        const b = one(gridOf(gg, G.mag, a), {}).run({ ...POSES.l_handguard, press: S.press, share: S.share, ...Q.rule }, Q.range), f2 = one(gridOf(G.mag, G.mag, a), { thumbDir: vec(...Q.rule.thumb).normalize(), bend: 1, bendT: 4, more: 0 }); f2.setHold(b.hold);
+        const p = pack(b), bare = pack({ hold: b.hold, f: f2.fingers().F }).f; for (const d of ['index', 'middle', 'ring', 'pinky']) bare[d][2] -= Q.ease; OUT['m:' + key] = { ...p, f: bare, s: p.f }; log('m:' + key, b); return;
+      }
       const { pose, at } = GH.magRest(vm.hold.magBox, G.topMag, pistol, G.magMod), drum = pose === 'l_drum';
       const bm = new Fit({ grid: gridOf(G.mag, G.mag, at, drum ? 0.115 : 0.10), left: true, solid: true, prefer: FINGERS[POSES[pose].f], at }).run(POSES[pose], drum ? { press: 0.005, share: 0.14, roll: [-0.35, -0.1, 0.15, 0.4], deep: [-0.024, -0.012, 0], tilt: [-0.16, 0, 0.16], cant: [0, 0.14] } : { press: 0.0055, share: 0.15, roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
       OUT['m:' + key] = pack(bm); log('m:' + key, bm);
