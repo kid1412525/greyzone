@@ -340,7 +340,7 @@ function rockShed(w, K) {
     for (let i = 0, L = []; i < 700 && L.length < 74; i++) { const px = 131 + Rr() * 29, pz = -140 + Rr() * 56; if (roadDist(px, pz) < 4 || (Math.abs(px) < 134 && canopyG(px, pz) > 0.2) || Math.abs(pz + 111) < 4.5 || steep(px, pz) > 2.2 || L.some(([a, b]) => Math.hypot(a - px, b - pz) < 2.7)) continue; L.push([px, pz]); const leaf = Rr() < 0.22; K.inst.cedar.push({ x: px, y: at(px, pz) - 0.35, z: pz, h: leaf ? 8 + Rr() * 4 : 11 + Rr() * 9, w: 0.9 + Rr() * 0.3, yaw: Rr() * 6.28, kind: leaf ? 4 : Rr() < 0.5 ? 0 : 1 }); } }
   K.sign('灰沢覆道', a[0] - ux * 0.3, y + H + 0.3, a[1] - uz * 0.3, yaw + PI, 2.2, 0.5, { bg: '#3a3f3c', fg: '#e8e4d6', sub: '延長 24m' });
   K.sign('落石のため通行注意', a[0] - ux * 2 - nx * hill * 4.6, y + 1.6, a[1] - uz * 2 - nz * hill * 4.6, yaw + PI, 1.6, 0.5, { bg: '#e8c020', fg: '#1a1a1a' });
-  car(w, K, 116.5, groundY(116.5, -99), -99.2, 1, 'car', '#6a5a4a');
+  car(w, K, 116.5, groundY(116.5, -99), -99.2, 1, 'car', '#6a5a4a', { wreck: true });
   w.lootAt('crate', 124, groundY(124, -103.4), -103.4, 0.5); w.lootAt('jacket', 119.6, groundY(119.6, -104.6), -104.6);
 }
 
@@ -455,7 +455,7 @@ function housing(w, K) {
   K.cov(wx - 1.6, wz - 1.6, wx + 1.6, wz + 1.6, false);
   w.B(-74, Y + 2.0, -66, -66, Y + 2.1, -63.6, 'metal', { color: '#6f7a74' }); for (const x of [-73.8, -70, -66.2]) St.bar([x, Y, -63.8], [x, Y + 2, -63.8], 0.06, RAILC); w.B(-74, Y, -66.05, -66, Y + 2.0, -65.95, 'metal', { color: '#8a8f8c' }); K.cov(-74, -66.05, -66, -65.9, false);
   for (let i = 0; i < 4; i++) { St.cyl(-73 + i * 0.5, Y, -80.6, 0.2, 1.3, '#c9cdc6', { seg: 8 }); } w.B(-73.4, Y, -81, -71, Y + 1.4, -80.2, 'metal', { visible: false }); K.rail([[-73.6, Y, -80], [-70.8, Y, -80]], { h: 1.5, rails: [1.5, 0.8, 0.1], color: RAILC, collide: false });
-  car(w, K, -70, Y, -52, 0, 'car', '#7a7a72'); car(w, K, -66.5, Y, -45, 0, 'kei', '#e6e6de'); car(w, K, -72.4, Y, -59, 1, 'car', '#5a6a5a');
+  car(w, K, -70, Y, -52, 0, 'car', '#7a7a72'); car(w, K, -66.5, Y, -45, 0, 'kei', '#e6e6de'); car(w, K, -72.4, Y, -59, 1, 'car', '#5a6a5a', { wreck: true });
   St.tube([[-68, Y, -36.4], [-68, Y + 2.2, -36.4], [-65, Y + 2.2, -36.4], [-65, Y, -36.4]], 0.05, '#b03a2a', 6); for (const x of [-67.2, -65.8]) St.bar([x, Y + 2.2, -36.4], [x, Y + 0.5, -36.4], 0.02, '#3c4340');   // swing
   So.box(-67.6, Y + 0.45, -36.6, -66.8, Y + 0.5, -36.2, '#8a6a4a'); So.box(-66.2, Y + 0.45, -36.6, -65.4, Y + 0.5, -36.2, '#8a6a4a');
   K.rail([[-62.4, Y, -82], [-62.4, Y, -36]], { color: RAILC }); K.rail([[-62.4, Y, -32.8], [-62.4, Y, -31], [-100, Y, -31]], { color: RAILC });

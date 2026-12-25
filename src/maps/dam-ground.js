@@ -129,6 +129,7 @@ export function setAir(sky, fog, k = 1) {      // k < 1: inside the dam the air 
     const t = Math.max(0, Math.min(1, (fog.density - 0.0102) / 0.004)); wetDusk(fog.color, 0.9); wetDusk(u.uHorizon.value, 0.86); if (t > 0) wetDusk(u.uTop.value, 0.8 * t); const c = fog.color, l = (c.r + c.g + c.b) / 3, k = 2.1 - 1.15 * t; AIR.uHzW.value.setRGB(l * k, l * k * 0.46, l * k * 0.12); } }
   if (u) { AIR.uHzT.value.copy(u.uTop.value); AIR.uHzH.value.copy(u.uHorizon.value); AIR.uHzS.value.copy(u.uSun.value); }
   if (fog) { const t = Math.max(0, Math.min(1, (fog.density - 0.0085) / 0.02)); AIR.uHzF.value.copy(fog.color); AIR.uHzK.value.set(8 - 6.4 * Math.sqrt(t), 0.72 + 0.28 * t);
+    { const q = 1 - 0.24 * Math.max(0, Math.min(1, (t - 0.35) / 0.4)); if (q < 1) { AIR.uHzF.value.multiplyScalar(q); AIR.uHzH.value.multiplyScalar(q); AIR.uHzT.value.multiplyScalar(q); } }      // thick fog swallows light, too: grey, not white
     // night: moonlit haze lies in the valley, so ridges, water and the dam keep their outlines away from the lamps
     const c = fog.color, n = Math.max(0, Math.min(1, (0.03 - (c.r + c.g + c.b)) / 0.015)); if (n) { AIR.uHzF.value.r += 0.034 * n; AIR.uHzF.value.g += 0.05 * n; AIR.uHzF.value.b += 0.078 * n; AIR.uHzT.value.r += 0.004 * n; AIR.uHzT.value.g += 0.0065 * n; AIR.uHzT.value.b += 0.0125 * n; AIR.uHzK.value.x = 8 + (Math.min(8 - 6.4 * Math.sqrt(t), 3.2) - 8) * n; AIR.uHzK.value.y = 0.72 + 0.28 * Math.max(t, n); } }
   if (fog) { NF.in.copy(fog.color); fog.color.copy(AIR.uHzF.value); NF.out.copy(fog.color); }

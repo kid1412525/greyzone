@@ -43,6 +43,7 @@ import { dressRooms } from './dam-rooms.js';
 import { STORIES } from './dam-stories.js';
 import { decorate } from './dam-decor.js';
 import { dressBox } from './dam-boxes.js';
+import { PropBatch, propPack } from '../prop-models.js';
 import { loadProps, propsReady, buildProps, buildRocks, propShades } from './dam-props.js';
 import { LampShade, blankShade } from './dam-lampshade.js';
 import { addWet, Probes } from '../fx/wet.js';
@@ -155,7 +156,7 @@ const SWITCH_TIME = 5;      // station power / gate panel (seconds, must stay cl
 const SIREN_TIME = 40;      // discharge starts this long after the gate order
 const LIFT_SPEED = 2.6;
 
-PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.quality === 'low'; return Promise.all([loadGround(low), loadForest(low), loadUnder(low), loadProps(), loadWater()]); };
+PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.quality === 'low'; return Promise.all([loadGround(low), loadForest(low), loadUnder(low), loadProps(), loadWater(), propPack('cars'), propPack('loot')]); };
 
 // ============================================================ build
 /** Boxes whose searched side had no room to stand (flats with chance furnishing): type|x|y|z → x, z, yaw. */
@@ -173,6 +174,7 @@ export function buildDam(w) {
   w.rt = rt;
   w.mapView = MAP_VIEW;
   w.dm = { K };
+  w.dmCars = new PropBatch(w.quality); w.dmCars.w = w;      // vehicles from the common set (dam-cars.js)
   // what a bullet, a blast or a boot meets on the open ground (src/effects.js: dust, chips, marks)
   { const yards = ['admin', 'plazaE', 'valve', 'power', 'switchyard', 'yardW', 'toeW', 'toeE', 'boat'].map((k) => PADS[k]); w.surfaceKind = (x, y, z) => {
     if (Math.abs(y - groundY(x, z)) > 0.5) return null; if (roadDistG(x, z) < 0.02) return (z < -104 && x < -30) || (x > -40 && x < -24 && z > -100 && z < 10) || (x < -76 && z > 55) ? 'gravel' : 'asphalt'; if (z > 40 && y < HWL - 0.5) return 'gravel';
@@ -200,7 +202,7 @@ export function buildDam(w) {
   rt.water = new Water(w, K);
   rt.buildLift();
   rt.buildDynamic();
-  K.finish(); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
+  K.finish(); w.dmCars.build(w.objects); w.propBatches.push(w.dmCars); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
 
   w.extracts = [
     { name: '西の県道', x: -126.5, z: 40, r: 3.5, noLamp: true },
