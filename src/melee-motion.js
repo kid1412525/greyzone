@@ -113,6 +113,7 @@ export class MeleeRig {
     this.sp = [0, 0, 0, 0, 0]; this.spOff = [0, 0, 0, 0, 0];
     const key = 'b:' + (def.motion || def.model);
     this.grip = fitted(key) || fitted('b:' + def.model) || { ...holdOf({ ...POSES[this.set.grip || 'r_hammer'], ...(this.set.gripRule || {}) }), f: POSES[this.set.grip || 'r_hammer'].f };
+    if (this.set.gripRoll) { const q = new Q4().setFromAxisAngle(new V3(0, 0, 1), this.set.gripRoll); this.grip = { ...this.grip, p: this.grip.p.clone().applyQuaternion(q), q: q.multiply(this.grip.q) }; }      // the hand set round the haft, so that its fingers close on the side one sees
     this.offs = {};
     for (const [n, o] of Object.entries(this.set.off || {})) {
       const f = fitted(`${key}:${n}`);
@@ -253,7 +254,7 @@ export class MeleeRig {
   bite(s) {
     const c = this._clip(s), h = this._hit(s), G = at(c.w, h, this.F2 ||= newHold()), air = this.airK, cam = this.vm.lens; if (!cam || !this.gun.tipBase) return null; this.airK = 0;
     const W = this._held(G, c.sp ? sample(c.sp, h, []) : [0, 0, 0, 0, 0], this.F3 ||= newHold()); this.airK = air;
-    const p = this.gun.muzzle.position.clone().lerp(this.gun.tipBase.position, this.def.chop ? 0 : c.stab ? 0.42 : 0.3).applyQuaternion(W.q).add(W.p).applyMatrix4(this.vm.root.matrixWorld).project(cam); return [clamp(p.x, -0.5, 0.5), clamp(p.y, -0.6, 0.5)];
+    const p = (c.butt ? _v.set(0, 0, c.butt).clone() : this.gun.muzzle.position.clone().lerp(this.gun.tipBase.position, this.def.chop ? 0 : c.stab ? 0.42 : 0.3)).applyQuaternion(W.q).add(W.p).applyMatrix4(this.vm.root.matrixWorld).project(cam); return [clamp(p.x, -0.5, 0.5), clamp(p.y, -0.6, 0.5)];
   }
   /** A thrust goes in: within two frames more than a third of the blade is behind the skin, stays there while the hand holds, and comes out through the same place. */
   _skin(dt) {

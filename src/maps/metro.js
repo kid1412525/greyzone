@@ -842,8 +842,10 @@ export class MetroRuntime {
     if (g.scene && (this.ugK > 0.005 || this.envTouched)) { if (!this.envTouched) this.envBase = g.scene.environmentIntensity ?? 1; g.scene.environmentIntensity = this.envBase * lerp(1, 0.12, this.ugK); this.envTouched = this.ugK > 0.005; }
     if (this.ugK > 0.01 && g.weather?.active) g.renderer.toneMappingExposure *= lerp(1, 0.92, this.ugK);
     // flickering tubes
-    const flk = Math.sin(this.t * 23) + Math.sin(this.t * 7.3) > 1.2 || Math.random() < 0.03;
-    this.M.lampFlk.emissiveIntensity = flk ? 0.05 : 1.4;
+    // a tired tube: steady for seconds, then a short stutter (never a single dark frame out of nowhere: that reads as a rendering fault)
+    const fb = this.t * 0.31, ft = (fb - Math.floor(fb)) / 0.31, long = Math.sin(Math.floor(fb) * 12.9898) * 43758.5453, fl = 0.35 + 0.55 * (long - Math.floor(long));
+    const want = ft < fl ? 0.45 + 0.55 * Math.max(0, Math.sin(ft * 34)) * (ft / fl) : 1; this.flkK = lerp(this.flkK ?? 1, want, Math.min(1, dt * 26)); const flkK = this.flkK;
+    this.M.lampFlk.emissiveIntensity = 1.4 * flkK;
     // point-light pool follows the lamps nearest to the camera (only near the underground)
     this.lightT -= dt;
     if (this.lightT <= 0) {
@@ -856,7 +858,7 @@ export class MetroRuntime {
         if (e && e.d < 60 * 60) { p.position.set(e.l.x, e.l.y, e.l.z); p.userData.flk = e.l.flk; p.userData.on = true; } else { p.userData.on = false; p.position.y = -50; }
       });
     }
-    for (const p of this.pool) p.intensity = p.userData.on ? (p.userData.flk && flk ? 0.4 : 7) : 0;
+    for (const p of this.pool) p.intensity = p.userData.on ? (p.userData.flk ? 7 * flkK : 7) : 0;
   }
 }
 

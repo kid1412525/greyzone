@@ -713,6 +713,7 @@ function rowHouses(w, K) {
   G.dec('g_bike', 30, 0.006, 82.4, 'u', 3.2); for (const x of [27, 33]) w.C(x, 0, 88.6, 0.3, 2.4, 0.3, 'paint', { color: '#d8a020', noNav: true });
   // 裏通りの闇タクシー (paid exfil at x 53, z 86)
   K.car(51.4, 0, 80.5, 'z', 'taxi'); K.cone(54.6, 82.4); K.cone(54.8, 79.2);
+  if (w.props.on) { const LT = townLights(w); w.B(51.18, 1.452, 80.41, 51.62, 1.61, 80.59, 'tlamp', { collide: false }); LT.spot(51.4, 1.95, 80.5, 3.4, 13); LT.halo(51.4, 1.54, 80.5, 1.7, '#ffd9a0', 1.4); }   // still taking fares: the sign on its roof is lit
 }
 
 // ------------------------------------------------------------ Inari shrine corner (south of the avenue, by the apartments)
