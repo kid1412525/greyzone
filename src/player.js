@@ -873,7 +873,7 @@ export class Player {
       const seen = g.vm.melee?.seen >= 0 ? g.vm.melee.seen : S.t / S.dur;
       if (S.thud && S.t >= S.thud * S.dur && seen >= S.thud) { this.meleeSlam(S); S.thud = 0; }   // hammer: down through the target into the floor
       if (S.rip && S.t >= S.rip * S.dur && seen >= S.rip) {   // hot blade torn out of what it has melted into
-        S.rip = 0; g.audio.sfx('knife_swing', { pitch: 0.72, volume: 0.8 }); if (S.at) { g.effects.armorSpark(S.at); meleeImpactFX(g.effects, S.at, this.forward, 'hotblade', false); }
+        S.rip = 0; g.audio.sfx('knife_swing', { pitch: 0.72, volume: 0.8 }); if (S.at) { g.effects.armorSpark(S.at, 0.34); meleeImpactFX(g.effects, S.at, this.forward, 'hotblade', false); }
       }
       if (!S.done && S.t >= S.hitAt) { S.done = true; this.meleeHit(S.heavy); }
       if (S.t >= S.dur) { if (!S.heavy) this.lastLight = { end: g.time, combo: S.combo || 0, round: S.round || 0 }; this.swing = null; }
@@ -948,7 +948,7 @@ export class Player {
         const st = this.swing && g.vm.melee?.stroke?.({ heavy, combo: this.swing.combo, round: this.swing.round }), out = best.dir.clone(); if (st) out.addScaledVector(right, st[0] * (Math.hypot(...st) > 0.5 ? 2.4 : 0.8)).addScaledVector(up, st[1] * (Math.hypot(...st) > 0.5 ? 2.4 : 0.8)).normalize();      // a cut flings it along the stroke, a thrust or a hammer straight on
         const at = g.vm.melee?.bite?.({ heavy, combo: this.swing?.combo, round: this.swing?.round }), w = p.clone(); if (at) { w.set(at[0], at[1], 0.5).unproject(g.camera).sub(eye).normalize().multiplyScalar(best.t).add(eye).sub(p).clampLength(0, 0.26).add(p); }      // where the blade is seen to go in
         const blunt = md.model === 'sledge'; g.effects.blood(w, out, blunt ? 0.6 : (heavy ? 1.6 : 1.1) * (md.chop ? 1.25 : 1), st && Math.hypot(...st) > 0.5 ? -0.8 : 1); g.audio.sfx('knife_hit', { pos: p, pitch: md.chop ? 0.75 : 1 }); }
-      if (meleeFxKey(md) === 'hotblade') g.effects.armorSpark(p);   // heated edge throws embers
+      if (meleeFxKey(md) === 'hotblade') g.effects.armorSpark(p, 0.34);   // heated edge throws embers
       { const sh = rarityOf(md) >= 3 ? meleeImpactFX(g.effects, p, best.dir, meleeFxKey(md), heavy) : 0; if (sh) g.camShake(sh); }   // signature impact (melee-fx.js)
       b.hurt(best.part, res, this.pos, this);
       trackMeleeHit(g.profile, unaware || behind);
