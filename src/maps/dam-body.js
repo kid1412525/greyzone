@@ -94,17 +94,19 @@ export function buildDamBody(w, K) {
   // ============================================================ downstream face
   const sx0 = SPILL.x0 - 1.2, sx1 = SPILL.x1 + 1.2;   // outer faces of the training walls
   for (let i = 0; i < DAM.run; i++) {
-    const z0 = DAM.toeZ + i, top = faceY(z0 + 0.5);
+    const z0 = DAM.toeZ + i, top = faceY(z0 + 0.5), lo = z0 <= 28 ? Math.min(-3.5, top - 3.2) : top - 3.2;      // solid down to the rock, so nobody can end up in a hollow behind the face
     const ranges = z0 + 0.5 >= TOWER_E.z0 ? [[DAM.x0, TOWER_W.x0], [TOWER_W.x1, sx0], [sx1, TOWER_E.x0], [TOWER_E.x1, DAM.x1]] : [[DAM.x0, sx0], [sx1, DAM.x1]];
     for (const [a, b] of ranges) {
-      const ad = top > GAL_LO && top - 3.2 < GAL_LO + 2.8 ? [-ADIT_X, ADIT_X].filter((c) => c > a && c < b) : []; let c = a;      // the two adits run through here: only what lies above their roof
-      for (const q of ad) { X(c, top - 3.2, z0, q - 1.2, top, z0 + 1); if (top > GAL_LO + 2.8) X(q - 1.2, GAL_LO + 2.8, z0, q + 1.2, top, z0 + 1); c = q + 1.2; }
-      X(c, top - 3.2, z0, b, top, z0 + 1);
+      const ad = top > GAL_LO && lo < GAL_LO + 2.8 ? [-ADIT_X, ADIT_X].filter((c) => c > a && c < b) : []; let c = a;      // the two adits run through here: only what lies above their roof
+      for (const q of ad) { X(c, lo, z0, q - 1.2, top, z0 + 1); if (top > GAL_LO + 2.8) X(q - 1.2, GAL_LO + 2.8, z0, q + 1.2, top, z0 + 1); c = q + 1.2; }
+      X(c, lo, z0, b, top, z0 + 1);
     }
     const ct = Math.max(BED - 0.4, top - SPILL.drop);
-    for (let q = 0; q < 4; q++) { const cq = Math.max(BED - 0.4, faceY(z0 + q * 0.25 + 0.125) - SPILL.drop); X(SPILL.x0, cq - 3, z0 + q * 0.25, SPILL.x1, cq, z0 + q * 0.25 + 0.25); }   // chute: quarter-metre steps, so what lands on it lies on the slope one sees
-    for (const [a, b] of [[sx0, SPILL.x0], [SPILL.x1, sx1]]) X(a, ct - 3, z0, b, top + 1.4, z0 + 1);   // training walls
+    for (let q = 0; q < 4; q++) { const cq = Math.max(BED - 0.4, faceY(z0 + q * 0.25 + 0.125) - SPILL.drop); X(SPILL.x0, z0 < 25 ? Math.min(-3.5, cq - 3) : cq - 3, z0 + q * 0.25, SPILL.x1, cq, z0 + q * 0.25 + 0.25); }   // chute: quarter-metre steps, so what lands on it lies on the slope one sees
+    for (const [a, b] of [[sx0, SPILL.x0], [SPILL.x1, sx1]]) X(a, z0 < 25 ? Math.min(-3.5, ct - 3) : ct - 3, z0, b, top + 1.4, z0 + 1);   // training walls
   }
+  for (const q of [-ADIT_X, ADIT_X]) X(q - 1.2, -3.5, 13.3, q + 1.2, GAL_LO - 0.42, 31.5);            // under the adits; beside the gauge room; in front of the galleries
+  for (const [a, b, z] of [[sx0, GAUGE.x0 - 0.45, 25], [GAUGE.x1 + 0.45, sx1, 25], [DAM.x0, TOWER_W.x0 - 0.6, 29], [TOWER_W.x1 + 0.6, -ADIT_X - 1.42, 29], [-ADIT_X + 1.42, sx0, 29], [sx1, ADIT_X - 1.42, 29], [ADIT_X + 1.42, TOWER_E.x0 - 0.6, 29], [TOWER_E.x1 + 0.6, DAM.x1, 29]]) X(a, -3.5, z, b, 12, 31.5);
   X(DAM.x0, 20, DAM.z0 - 0.5, DAM.x1, CREST, DAM.z0 + 0.02);            // vertical head of the face (keeps anything from being lifted onto the crest)
   // face mesh (weathering atlas: u along the crest, v up the slope)
   const vTop = 0.72 * (1 - 3 / 45), zT = DAM.z0, yT = DAM.faceTop;      // top 3 m are vertical
