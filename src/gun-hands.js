@@ -195,7 +195,11 @@ export function updateGunHands(vm, s) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.boltHold || (H.boltHold = boltHand());
     R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, 0.35), _h), br, 'knob', br);
-    if (H.mag?.s) { const c = Math.sin(Math.PI * br); R.mix(null, 0, 'reach', 0.85 * c).nudge(0.038 * c, 0, 0.006 * c); }      // a hand that lay along the side goes out round the edge of the chassis, not through it
+  }
+  if (H.mag?.s) {      // a hand that lay along the side goes out round the edge of the chassis, not through it, and settles on the grip only when the fingers are back in place
+    const c = br > 0.001 ? Math.sin(Math.PI * br) ** 0.6 : 0, w = H.wide = Math.max(c, damp(H.wide || 0, 0, 16, dt)), k = 4 * off * (1 - off);
+    if (c > 0.001) R.mix(null, 0, 'reach', 0.85 * c);
+    R.nudge(0.038 * w + 0.0018 * k + 0.0004 * off, 0, 0.006 * w);
   }
   // treating: both hands leave the gun (it hangs), view space → gun space
   const med = s.med && s.med.dur ? (vm._med = s.med) : (vm.medK || 0) > 0.02 ? vm._med : null, mk = med ? sm01(vm.medK || 0) : 0, MH = med ? medHands(med, L, s, vm.bob) : null;
