@@ -44,7 +44,7 @@ export function partLevel(name, lod) {
 // ---------------------------------------------------------------- atlas
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FS = `uniform sampler2D t; uniform float n; varying vec2 vUv; void main(){ vec2 vUv = vec2(vUv.x, 1.0 - vUv.y); if (n < 0.5) { gl_FragColor = texture2D(t, vUv); return; } vec2 s = vec2(1.0 / n, 1.0); float x = texture2D(t, vUv * s).r, y = texture2D(t, (vUv + vec2(1.0, 0.0)) * s).r, r = texture2D(t, (vUv + vec2(2.0, 0.0)) * s).r, m = n > 3.5 ? texture2D(t, (vUv + vec2(3.0, 0.0)) * s).r : 0.0; gl_FragColor = vec4(x, y, r, m); }`;
-const U = 8, R = 10;   // columns and rows of units; a body takes 2 x 2 units, a face or a gun one
+const U = 8, R = 12;   // columns and rows of units; a body takes 2 x 2 units, a face or a gun one. The traders keep 34 units all the time, a raid with several bosses wants 50 more
 export class CharAtlas {
   constructor(renderer, size = 4096) {
     this.r = renderer; this.size = size; const mk = (s, srgb) => { const t = new THREE.WebGLRenderTarget(s, s * R / U, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace }); t.texture.anisotropy = 4; return t; };
@@ -63,8 +63,8 @@ export class CharAtlas {
   clear() { const r = this.r, p = r.getRenderTarget(), c = new THREE.Color(), a = r.getClearAlpha(); r.getClearColor(c); r.setRenderTarget(this.c); r.setClearColor(0x808080, 1); r.clear(true, false, false); r.setRenderTarget(this.n); r.setClearColor(new THREE.Color().setRGB(0.5, 0.5, 0.85, THREE.LinearSRGBColorSpace), 0); r.clear(true, false, false); r.setClearColor(c, a); r.setRenderTarget(p); }
   /** Place in the atlas for a picture: { x, y, s } in 0..1 (y up). Loads it on first use. */
   cell(name, units = 1) {
-    let c = this.cells.get(name); if (c) { c.used = ++this.use; return c; } let at = this.find(units); if (at < 0) { this.evict(units); at = this.find(units); } if (at < 0) {   // no room at all: borrow a picture of the same sort rather than paint over somebody's clothes
-      const sort = (n) => (/^gun/.test(n) ? 1 : /^(face|bala)/.test(n) ? 2 : units); console.warn('[chars] atlas full', name); for (const [k, q] of this.cells) if (sort(k) === sort(name) && q.units === units) { this.cells.set(name, { ...q, refs: 1e6 }); return q; } return this.cells.values().next().value; }
+    let c = this.cells.get(name); if (c) { c.used = ++this.use; return c; } let at = this.find(units); if (at < 0) { this.evict(units); at = this.find(units); } if (at < 0) {   // no room at all: borrow a picture of the same sort for now rather than paint over somebody's clothes
+      const sort = (n) => (/^gun/.test(n) ? 1 : /^(face|bala)/.test(n) ? 2 : units); console.warn('[chars] atlas full', name); for (const [k, q] of this.cells) if (sort(k) === sort(name) && q.units === units) { return q; } return this.cells.values().next().value; }
     const X = at % U, Y = Math.floor(at / U); for (let j = 0; j < units; j++) for (let i = 0; i < units; i++) this.free.delete((Y + j) * U + X + i); c = { x: X / U, y: Y / R, sx: units / U, sy: units / R, units, at, used: ++this.use, refs: 0, ok: false }; this.cells.set(name, c);
     c.load = Promise.all(['c', 'n'].map((k) => image(`${name}_${k}`))).then(([a, b]) => new Promise((done) => { const A = this, own = () => A.cells.get(name) === c, job = (function* () { if (own()) A.draw(A.c, a, c, 0); yield; if (own()) A.draw(A.n, b, c, b ? Math.max(3, Math.round(b.width / b.height)) : 3); c.ok = true; done(); })(); job.gpu = true; A.later(job); })); return c;
   }
@@ -122,7 +122,7 @@ function charMaterial(A, noise, far, cut) {
         diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.70 + 0.55 * f2), min(0.78, dirt) * max(min(1.0, cl * 2.3), 0.42 * bare));
         if (uDust > 0.0) { float du = uDust * sq(smoothstep(1.05, 0.02, vBind.y)) * (0.72 + 0.45 * f1) + uDust * 0.35 * exp(-sq((vBind.y - 0.50) / 0.07)) * smoothstep(0.0, 0.06, vBind.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150, 0.147, 0.140) * (0.86 + 0.28 * f2), min(0.90, du) * (1.0 - spN.a)); }
         #ifndef GZ_FAR
-        vec2 w = vMapUv * vec2(4096.0, 5120.0); float px = max(length(dFdx(w)), length(dFdy(w))), nearby = smoothstep(0.28, 0.5, cl) * (1.0 - smoothstep(0.22, 0.85, px));
+        vec2 w = vMapUv * vec2(4096.0, ${(4096 * R / U).toFixed(1)}); float px = max(length(dFdx(w)), length(dFdy(w))), nearby = smoothstep(0.28, 0.5, cl) * (1.0 - smoothstep(0.22, 0.85, px));
         if (nearby > 0.01) { vec2 r = w * mix(4.1, 2.6, nylon), c = cos(r), z = sin(r); float over = step(0.0, z.x * z.y), rip = (1.0 - nylon) * step(0.55, fract(vWear.w * 7.3)); vec2 g = w * 0.66; thread = nearby * ((over * abs(z.x) + (1.0 - over) * abs(z.y)) * 1.5 - 1.0 + rip * 0.8 * max(smoothstep(0.90, 1.0, cos(g.x)), smoothstep(0.90, 1.0, cos(g.y)))); threadN = nearby * mix(0.13, 0.22, nylon) * vec2((1.0 - over) * c.x, over * c.y); diffuseColor.rgb *= 1.0 + 0.10 * thread; }   // threads that go over and under each other; every second person wears cloth with a rip stop grid; webbing and packs are woven of thicker thread
         float fo = min(1.0, vFold * 2.6) * cl; if (fo > 0.03) { float wp = n3(vBind * 17.0 + seed), ph = (arm ? along : vBind.y + 0.25 * ax) * 205.0 + wp * 7.5, fd = 1.0 - smoothstep(0.6, 1.7, fwidth(ph)), h = sin(ph) + 0.5 * sin(ph * 1.83 + 1.3 + 5.0 * wp); fo *= fd; wrinkle = h * fo * 0.0026; diffuseColor.rgb *= 1.0 - 0.10 * fo * (1.0 - smoothstep(-1.3, 0.3, h)); }
         wrinkle += smoothstep(0.3, 0.7, cl) * (1.0 - smoothstep(0.004, 0.012, pm)) * (f1 * mix(0.0011, 0.0019, nylon) + f2 * 0.00042);   // cloth is never flat: shallow dents, a few centimetres wide
@@ -160,7 +160,7 @@ function charMaterial(A, noise, far, cut) {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lit = totalDiffuse + totalSpecular; float L = max(lit.r, max(lit.g, lit.b)); if (L > 0.6) outgoingLight -= lit * (1.0 - (0.6 + 0.6 * (1.0 - exp((0.6 - L) / 0.6))) / L); }
       #include <opaque_fragment>`);   // faces, masks and white cloth keep their drawing in the beam of a lamp or beside a muzzle flash (no glare, no bloom)
   };
-  m.customProgramCacheKey = () => 'gz-char16' + (far ? 'f' : ''); return m;
+  m.customProgramCacheKey = () => 'gz-char17' + (far ? 'f' : ''); return m;
 }
 
 // ---------------------------------------------------------------- merging
