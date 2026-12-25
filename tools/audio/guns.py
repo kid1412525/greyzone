@@ -8,6 +8,7 @@ import glob
 import os
 import sys
 from functools import lru_cache
+from scipy import ndimage
 from dsp import *
 from spaces import scatter, build as build_spaces
 
@@ -295,10 +296,52 @@ def close(kind, i):
             y = eq(mech(mk, sp * (1 if j else .94), seed + j, .10), ('peak', 3400, 4, .7))
             x = mix([(x, 0, 0), (y / np.abs(y).max(), (at + r.uniform(-3, 3)) / 1000, mg + (1 if j else -1))], dur)
     x = fade(limit(x, -.5, .3, 20), .0002, dur * .35)
-    return soft4(x, LAST[kind]) if kind in LAST else x       # the tip of the head is rounded off here and not by the limiter of the player, which would pull the body down with it
+    return front(x, kind, r)
 
 
-LAST = {'battle': 1.6, 'lmg': 1.5, 'autoshot': 1.5, 'shotgun': 1.6, 'sniper': 1.6, 'smg': 1.3, 'pistol': 1.3}
+# the blast front as it is in the air: straight up, down along a curve, shallow suction behind it (Friedlander). [ms from the front to zero]: the bore sets it
+FRONT = {'pistol': .20, 'pdw': .17, 'smg': .22, 'rifle': .26, 'magnum': .32, 'dmr': .32, 'battle': .34, 'lmg': .33, 'autoshot': .40, 'shotgun': .44, 'sniper': .50}
+
+CREST = {'pistol': 11.9, 'smg': 10.9, 'pdw': 13.8, 'rifle': 13.5, 'battle': 9.6, 'dmr': 12.8, 'sniper': 9.9, 'lmg': 10.4, 'shotgun': 9.2, 'autoshot': 9.7, 'magnum': 11.9}      # highest point above the loudness of the take (dB): no higher than it has been, so nothing gets louder or reaches the limiter
+
+
+def front(x, kind, r):
+    """one front stands alone. What the steps before made of the first three milliseconds is a row of equally high, flat peaks: it goes down to half and becomes the grain behind
+    a front that was never clipped. Nothing behind the front comes closer to it than 3 dB, the highest point of the take stays where it was"""
+    top = np.abs(x).max()
+    o = onset(x, -20)
+    w = np.abs(x[o:o + int(.0009 * SR)])
+    p = o + int(np.argmax(w > .5 * w.max()))                                   # the first edge, not the highest point behind it
+    p += int(np.argmax(np.abs(x[p:p + 8])))
+    sg = 1                                                                     # pressure comes first
+    o = max(o, p - int(.00035 * SR))
+    t = np.arange(len(x)) / SR * 1000 - o / SR * 1000                          # ms
+    dip = np.interp(t, [-.1, 0, 1.5, 4, 8, 45, 90], [0, -6.5, -6, -2.5, -1, -1, 0])       # (dB)
+    y = x * amp(dip)
+    T = FRONT[kind] * r.uniform(.92, 1.08)
+    N = 8                                                                      # drawn at eight times the rate, so that its edge has no steps
+    n = int(.004 * SR)
+    u = np.arange(n * N) / (SR * N) * 1000 / T - .04 / T
+    f = np.where(u < 0, 0, (1 - u) * np.exp(-1.15 * np.maximum(u, 0)))
+    f = signal.resample_poly(np.concatenate([np.zeros(16 * N), f]), 1, N)
+    f = lp(f, 15000, 2)
+    a = max(0, o - 16)
+    m = min(len(f), len(y) - a)
+    f = f[:m] / np.abs(f).max() * sg
+    crest = min(db(top) - loud(x), CREST[kind] + r.uniform(-.3, .3))
+    back = np.where(t > .6, np.abs(y), 0)
+    w = int(.001 * SR)
+
+    def put(g):                                                                # nothing behind the front comes closer to it than 3 dB: a gain that dips for 2 ms, no clipping
+        need = np.minimum(1, g * 10 ** (-3 / 20) / np.maximum(back, 1e-9))
+        q = y * ndimage.uniform_filter1d(ndimage.minimum_filter1d(need, 2 * w + 1), 2 * w + 1)
+        q[a:a + m] = q[a:a + m] * np.interp(np.arange(m) / SR * 1000, [0, .1, .5, 1], [1, .15, .15, 1]) + f * g
+        return q
+    G_ = top * 10 ** (np.arange(6, -26, -.5) / 20)                               # the tallest front that is no higher above the loudness of the take than before: nothing gets a higher peak in the game
+    C_ = [db(np.abs(q).max()) - loud(q) for q in map(put, G_)]
+    lo = next((g for g, c in zip(G_, C_) if c <= crest), G_[int(np.argmin(C_))])
+    y = put(lo)
+    return y * min(1, top / np.abs(y).max())
 
 
 def mech(k, sp, seed, dur=.16):
@@ -427,7 +470,7 @@ def suppressed(kind, i):
     sub = thump(.2, f0 * .8, f1, tau * .8, t6 * .5, 1.3, .003)
     x = mix([(fade(body[:int(.09 * SR)], 0, .05), 0, 0), (puff / np.abs(puff).max(), .0025, -5), (sub, .003, -13 if c == 'r' else -18)], dur)
     x = match(hp(x, 35, 2), np.array(SBAL[c]) + r.normal(0, .5, 9), .08)
-    x = eq(x, ('peak', {'pistol': 1500, 'smg': 820, 'pdw': 2600, 'rifle': 1900, 'battle': 620, 'dmr': 1300, 'sniper': 420, 'lmg': 950, 'shotgun': 520, 'autoshot': 700, 'magnum': 1050}[kind], 4.5, 1.1))      # a can does not make all guns one: bore and bolt still have their own middle
+    x = eq(x, ('peak', {'pistol': 1500, 'smg': 820, 'pdw': 2600, 'rifle': 1900, 'battle': 620, 'dmr': 1300, 'sniper': 420, 'lmg': 950, 'shotgun': 520, 'autoshot': 700, 'magnum': 1050}[kind], 6.5, .95))      # a can does not make all guns one: bore and bolt still have their own middle
     x = contour(sat(x / np.abs(x).max() * 1.5, 1.3), [(.004, 0), (.012, -4), (.03, -8), (.06, -15), (.09, -25), (.14, -42), (.2, -60)], .75, 6, 20, 6, .004)
     # the action is what the shooter hears most: back, then forward
     if kind not in ('sniper', 'shotgun', 'magnum'):

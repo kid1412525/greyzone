@@ -73,7 +73,7 @@ def f(i):       # crack of the surface, then chips and grit for a third of a sec
     return finish(settle(match(x, (-34, -20, -14, -10.5, -9, -7.5, -5.6, -5.4, -9), .2, 9, 3, .8), .07, 75), .5, .0003, .2, hpf=70)
 
 
-STEEL = [(.006, 0), (.03, -5), (.08, -11), (.16, -19), (.3, -33), (.5, -48), (.8, -64)]
+STEEL = [(.006, 0), (.03, -5), (.08, -11), (.16, -20), (.25, -31), (.4, -52), (.6, -70)]
 PLATE = [386113, 386114, 386111]        # a hammer on 3 mm steel (CC0): the ring of a real plate
 
 
@@ -93,7 +93,7 @@ def f(i):   # the strike, then what says "metal": a real plate and a steel targe
     high = modal(np.concatenate([f2, f2 * r.uniform(1.003, 1.008, 5)]), np.tile(r.uniform(.14, .21, 5), 2), np.tile(r.uniform(.5, 1, 5), 2) * np.repeat([1, .55], 5), .6, i + 20)
     x = lay((slap(i + 5, 2200), 0, -1), (sat(n1(s) * 1.8, 1.5), .3, -4), (t, .3, -4), (sat(pl * 1.5, 1.3), .3, -1), (ring, .3, -6), (high, .3, -3.5), dur=.85)
     x = match(x, (-60, -46, -34, -20, -11, -6.5, -4, -6, -11.5), .3, 10, 3, .7)
-    return finish(contour(x, STEEL, .6, 3, 18, 10, .004), .75, .0003, .3, hpf=230)
+    return finish(settle(contour(x, STEEL, .8, 3, 24, 10, .004), .12, 60), .5, .0003, .2, hpf=230)
 
 
 SPLIT = [(403642, .115, .32), (403643, .10, .34), (403644, .14, .28), (403645, .11, .27), (183453, .98, .34), (183450, 1.36, .34)]      # dry wood breaking (CC0)

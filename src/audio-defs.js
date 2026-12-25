@@ -9,6 +9,7 @@
 //   prio / reverb / ref / vary / minGap: like the synth definitions (inherited from them when absent)
 //   trim  (o, ctx) => dB on top of lv     max  how many of this name may sound at once (the oldest goes)
 //   soft  gives way to somebody walking close by (audio.js soft bus)     cut  [s, time constant]: faded out from there
+//   ramp  [s] the edge of the take is rounded off     run  a machine: goes round for as long as it is asked for
 //   eq    further filters [[type, Hz, dB, Q]] (sounds that are not behind a wall)
 //   speech  falls off like a voice (audio-real.js VOICE; lv is the level at 8 m)     menu  6 dB softer during a raid
 // ============================================================
@@ -22,10 +23,10 @@ const SURF = ['concrete', 'metal', 'wood', 'dirt', 'grass', 'gravel', 'snow', 'm
  *  falls faster than its class), auto (dB, the rounds of a burst after the first), sup (one's own with a silencer, dB). foe: level of somebody else's shot,
  *  far / farS: what the takes of the gun do differently at 20 / 60 / 120 m (dB; farS with a silencer), so that every gun falls off by the same law. */
 export const GUN_MIX = {
-  pistol: { lv: -1.5, cls: 'L', tail: -17, sup: -5.6, foe: 1.6, far: [-0.6, -1.9, -2.0], farS: [2.1, -0.6, 2] }, smg: { lv: -0.5, cls: 'N', tail: -17, auto: -2.5, sup: -5.5, foe: 2.7, far: [-0.4, -1.5, -2.1], farS: [2.3, -0.6, 1.6] }, pdw: { lv: -1, cls: 'N', tail: -18, auto: -3.9, sup: -5.4, rate: 1.08, foe: 2.4, far: [-0.6, -0.9, -1.6], farS: [2.7, -0.8, 1.7] },
-  rifle: { lv: 2.2, cls: 'M', tail: -17, auto: -3.3, sup: -5.35, foe: 6.3, far: [-2.2, -3.3, -3.7], farS: [0.6, -1.3, -0.1] }, lmg: { lv: 3.8, cls: 'M', tail: -17, auto: -3.1, sup: -6.05, rate: 0.88, foe: 6.5, far: [-2.4, -2.8, -3.7], farS: [0.0, -1.5, -0.3] }, battle: { lv: 3.7, cls: 'M', tail: -17, auto: -2.8, sup: -6.1, rate: 0.90, foe: 6.5, far: [-1.3, -2.2, -3.5], farS: [1.3, -0.7, 0.7] },
-  dmr: { lv: 3.8, cls: 'H', tail: -17, sup: -5.3, cut: 3.5, foe: 8.2, far: [-2.1, -3.2, -4.1], farS: [1.1, -1.8, -0.5] }, sniper: { lv: 7, cls: 'H', tail: -17, sup: -4.7, foe: 12.5, far: [-4.5, -6.0, -6.0], farS: [-1.3, -3.5, -2.5] }, shotgun: { lv: 5.8, cls: 'S', tail: -17, sup: -4.5, foe: 8, far: [-2.6, -3.8, -4.4], farS: [1.0, -2.2, -0.1] },
-  autoshot: { lv: 4.4, cls: 'S', tail: -17, sup: -5.8, cut: 1.5, foe: 7.2, far: [-2.7, -3.5, -4.6], farS: [0.5, -1.9, -0.3] }, magnum: { lv: 2.7, cls: 'S', tail: -17.5, sup: -4.7, cut: 3.5, foe: 5.2, far: [-0.5, -2.5, -2.5], farS: [2.3, -0.7, 1.5] },
+  pistol: { lv: -1.9, cls: 'L', tail: -17, sup: -5.6, foe: 1.6, far: [-0.6, -1.9, -2.0], farS: [2.1, -0.6, 2] }, smg: { lv: -0.7, cls: 'N', tail: -17, auto: -2.5, sup: -5.5, foe: 2.7, far: [-0.4, -1.5, -2.1], farS: [2.3, -0.6, 1.6] }, pdw: { lv: -1.3, cls: 'N', tail: -18, auto: -3.9, sup: -5.4, rate: 1.08, foe: 2.4, far: [-0.6, -0.9, -1.6], farS: [2.7, -0.8, 1.7] },
+  rifle: { lv: 1.8, cls: 'M', tail: -17, auto: -3.3, sup: -5.35, foe: 6.3, far: [-2.2, -3.3, -3.7], farS: [0.6, -1.3, -0.1] }, lmg: { lv: 3.6, cls: 'M', tail: -17, auto: -3.1, sup: -6.05, rate: 0.88, foe: 6.5, far: [-2.4, -2.8, -3.7], farS: [0.0, -1.5, -0.3] }, battle: { lv: 3.5, cls: 'M', tail: -17, auto: -2.8, sup: -6.1, rate: 0.90, foe: 6.5, far: [-1.3, -2.2, -3.5], farS: [1.3, -0.7, 0.7] },
+  dmr: { lv: 3.3, cls: 'H', tail: -17, sup: -5.3, cut: 3.5, foe: 8.2, far: [-2.1, -3.2, -4.1], farS: [1.1, -1.8, -0.5] }, sniper: { lv: 6.3, cls: 'H', tail: -17, sup: -4.7, foe: 12.5, far: [-4.5, -6.0, -6.0], farS: [-1.3, -3.5, -2.5] }, shotgun: { lv: 5.4, cls: 'S', tail: -17, sup: -4.5, foe: 8, far: [-2.6, -3.8, -4.4], farS: [1.0, -2.2, -0.1] },
+  autoshot: { lv: 3.3, cls: 'S', tail: -17, sup: -5.8, cut: 1.5, foe: 7.2, far: [-2.7, -3.5, -4.6], farS: [0.5, -1.9, -0.3] }, magnum: { lv: 2.3, cls: 'S', tail: -17.5, sup: -4.7, cut: 3.5, foe: 5.2, far: [-0.5, -2.5, -2.5], farS: [2.3, -0.7, 1.5] },
 };
 
 /** Which handling recordings belong to a gun voice. */
@@ -48,7 +49,9 @@ const step = (s) => ({ set: (o) => `step_${s}_${gait(o)}`, lv: -5.5 + FLOOR[s], 
 // between the metal parts the hands do not stop: cloth, pouch, glove, 25-35 dB down
 const HANDS = [{ set: 'cloth', lv: -21, delay: 0.18 }, { set: 'gear', lv: -22, delay: 0.38 }, { set: 'cloth', lv: -24, delay: 0.60, chance: 0.8 }];
 const AHEAD = [['highshelf', 4200, 5.5, 0.7]];              // the head filter of the browser takes 10 dB out of 4-9 kHz for whatever happens in front
-const HAND_EQ = [['peaking', 2600, -3, 0.6]];             // one's own hands leave 1-6 kHz to somebody else's soles
+const BLAST = [['peaking', 5200, 5.5, 0.6], ['highshelf', 10500, -4, 0.7], ['lowshelf', 130, 2, 0.7]];      // (the same for an explosion, without the hiss above 10 kHz; its rank is in the weight)
+const SOFT = [['lowpass', 3400, 1, 0.6], ['peaking', 1800, -3, 0.8]];      // things moved while searching: no edge one could take for a step (or a blow)
+const HAND_EQ = [['peaking', 2600, -5, 0.6]];             // one's own hands leave 1-6 kHz to somebody else's soles
 const wpn = (name, lv, more) => ({ set: (o, c) => [`${name}_${c.hand}`, `${name}_rifle`], lv: lv + 1.2, reverb: 0.05, vary: 0.02, soft: true, eq: HAND_EQ, ...more });
 
 export const SAMPLES = {
@@ -78,7 +81,7 @@ export const SAMPLES = {
   casing: { set: (o, c) => { const f = HARD[c.floorAt] || 'soft'; return [`case_${c.big || 'brass'}_${f}`, `case_brass_${f}`]; }, trim: (o, c) => SOFT_CASE[c.floorAt] || 0, lv: -22, reverb: 0.06, ref: 2, prio: -1, max: 3, vary: 0.26, soft: true, cut: [0.07, 0.028] },
   // ---- bullets
   impact_concrete: { set: 'hit_concrete', lv: -8, ref: 3, reverb: 0.14, vary: 0.07, with: [{ set: 'ricochet', lv: -6, chance: 0.10, delay: 0.004 }] },
-  impact_metal: { set: 'hit_metal', lv: -9.5, ref: 3, reverb: 0.16, vary: 0.07, with: [{ set: 'ricochet', lv: -9, chance: 0.18, delay: 0.004 }] },
+  impact_metal: { set: 'hit_metal', lv: -9.5, ref: 3, reverb: 0.16, vary: 0.07, with: [{ set: 'ricochet', lv: -9, chance: 0.08, delay: 0.004 }] },
   impact_wood: { set: 'hit_wood', lv: -6.5, ref: 3, reverb: 0.10, vary: 0.08 },
   impact_dirt: { set: 'hit_dirt', lv: -7.5, ref: 3, reverb: 0.06, vary: 0.08 },
   impact_snow: { set: ['hit_snow', 'hit_dirt'], lv: -8, ref: 3, reverb: 0.04, vary: 0.08 },
@@ -109,9 +112,9 @@ export const SAMPLES = {
   // ---- people (a voice close by is as loud as a rifle, never louder; `ref` is how far it stays so)
   breath: { set: 'breath', lv: -12, cat: 'voice', reverb: 0.02, vary: 0.03 },
   death: { set: 'death_self', lv: -7, cat: 'voice', reverb: 0.10, vary: 0.02 },
-  shout: { set: 'shout', lv: -7.7, cat: 'voice', speech: true, reverb: 0.16, vary: 0.06 },
-  boss_bark: { set: 'boss', lv: -9.5, cat: 'voice', speech: true, reverb: 0.25, vary: 0.03 },
-  grenade_call: { set: 'call', lv: -7, cat: 'voice', speech: true, reverb: 0.15, vary: 0.04 },
+  shout: { set: 'shout', lv: -11.2, cat: 'voice', speech: true, reverb: 0.16, vary: 0.06 },
+  boss_bark: { set: 'boss', lv: -13, cat: 'voice', speech: true, reverb: 0.25, vary: 0.03 },
+  grenade_call: { set: 'call', lv: -10.5, cat: 'voice', speech: true, reverb: 0.15, vary: 0.04 },
   // ---- medicine
   bandage: { set: 'bandage', lv: -24, soft: true, reverb: 0.03 },
   medkit: { set: 'medkit', lv: -24, soft: true, reverb: 0.03 },
@@ -131,14 +134,14 @@ export const SAMPLES = {
   keycard_deny: { set: 'card_deny', lv: -13.5, ref: 3, reverb: 0.08, vary: 0 },
   shutter: { set: 'shutter', lv: -12, ref: 4, reverb: 0.18, vary: 0.03 },
   // ---- explosives
-  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: 1.5, trim: (o, c) => (c.d > 55 ? 1.2 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: AHEAD },
+  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: -1.6, trim: (o, c) => (c.d > 55 ? 3.4 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: BLAST },
   flashbang: { set: 'flash', lv: 2.5, ref: 16, reverb: 0.30, vary: 0.03, duck: 16, eq: AHEAD },
   smoke_hiss: { set: 'smoke', lv: -10, ref: 4, reverb: 0.06, vary: 0.03 },
   // ---- menu
   uiClick: { set: 'ui_click', lv: -20.6, ui: true, menu: true, vary: 0.02 },
   uiHover: { set: 'ui_hover', lv: -30.6, ui: true, menu: true, vary: 0.02 },
-  itemPick: { set: 'item_pick', lv: -21, ui: true, menu: true, vary: 0.05 },
-  itemDrop: { set: 'item_drop', lv: -22, ui: true, menu: true, vary: 0.05 },
+  itemPick: { set: 'item_pick', lv: -29, ui: true, menu: true, vary: 0.05, ramp: 0.009, eq: SOFT },
+  itemDrop: { set: 'item_drop', lv: -30, ui: true, menu: true, vary: 0.05, ramp: 0.009, eq: SOFT },
   zip: { set: 'zip', lv: -18.6, ui: true, menu: true, vary: 0.03 },
   buy: { set: 'buy', lv: -16.6, ui: true, menu: true, vary: 0 },
   sell: { set: 'sell', lv: -17.6, ui: true, menu: true, vary: 0 },
@@ -163,8 +166,8 @@ export const SAMPLES = {
   // ---- 宇宙基地 (the map calls these by name; the last four are heard only by the player)
   sp_door: { set: 'sp_door', lv: -10, ref: 3, reverb: 0.14, vary: 0.04 },
   sp_lockdoor: { set: 'sp_lockdoor', lv: -9, ref: 4, reverb: 0.18, vary: 0.02 },
-  sp_vent: { set: 'sp_vent', lv: -8.5, ref: 5, reverb: 0.10, vary: 0 },
-  sp_fill: { set: 'sp_fill', lv: -9, ref: 5, reverb: 0.10, vary: 0 },
+  sp_vent: { set: 'sp_vent', lv: -11.5, ref: 5, reverb: 0.10, vary: 0 },
+  sp_fill: { set: 'sp_fill', lv: -12, ref: 5, reverb: 0.10, vary: 0 },
   sp_lockready: { set: 'sp_lockready', lv: -12, ref: 4, reverb: 0.10, vary: 0 },
   // the supply drop, and what only the space station has
   airdrop_plane: { set: 'drop_plane', lv: -12, reverb: 0, vary: 0.02, prio: 4 },
@@ -174,19 +177,19 @@ export const SAMPLES = {
   sp_jet: { set: 'sp_jet', lv: -5, ref: 8, reverb: 0.1, vary: 0.05, prio: 4 },
   sp_slam: { set: 'sp_slam', lv: -1, ref: 12, reverb: 0.2, vary: 0.04, prio: 4 },
   sp_impact: { set: 'sp_impact', lv: -3, ref: 12, reverb: 0.14, vary: 0.1 },
-  sp_breach: { set: 'sp_breach', lv: -0.5, ref: 8, reverb: 0.22, vary: 0.02, prio: 6, duck: 9 },
+  sp_breach: { set: 'sp_breach', lv: -3.5, ref: 8, reverb: 0.22, vary: 0.02, prio: 6, duck: 9 },
   sp_shutter: { set: 'sp_shutter', lv: -3.5, ref: 7, reverb: 0.24, vary: 0.02, prio: 5 },
-  sp_power: { set: 'sp_power', lv: -5.5, ref: 9, reverb: 0.22, vary: 0, prio: 5 },
-  sp_reactor: { set: 'sp_reactor', lv: -4, ref: 12, reverb: 0.22, vary: 0, prio: 5 },
-  sp_launch: { set: 'sp_launch', lv: -1, ref: 24, reverb: 0.22, vary: 0, prio: 6 },
-  sp_alarm: { set: 'sp_alarm', lv: -13, reverb: 0.35, vary: 0, prio: 5 },
+  sp_power: { set: 'sp_power', lv: -12.5, ref: 9, reverb: 0.22, vary: 0, prio: 5 },
+  sp_reactor: { set: 'sp_reactor', lv: -10, ref: 12, reverb: 0.22, vary: 0, prio: 5 },
+  sp_launch: { set: 'sp_launch', lv: -6, ref: 24, reverb: 0.22, vary: 0, prio: 6 },
+  sp_alarm: { set: 'sp_alarm', lv: -17, reverb: 0.35, vary: 0, prio: 5 },
   sp_geiger: { set: 'sp_geiger', lv: -18, reverb: 0, vary: 0.05, prio: 3, ui: true },
-  // sp_core: the reactor while it runs; 4.4 s and 1 s of overlap → call it every 4.4 s
-  sp_core: { set: 'sp_core', lv: -19, ref: 9, reverb: 0.16, vary: 0, prio: 3 },
-  sp_pump: { set: 'sp_pump', lv: -19, ref: 4, reverb: 0.10, vary: 0 },
+  // run: a machine that goes on for as long as it is asked for at least this often [s] (one seamless round, audio-real.js _running)
+  sp_core: { set: 'sp_core', run: 7, lv: -24, ref: 9, reverb: 0.16, vary: 0, prio: 3 },
+  sp_pump: { set: 'sp_pump', run: 7, lv: -23, ref: 4, reverb: 0.10, vary: 0 },
   sp_scan: { set: 'sp_scan', lv: -13, ref: 3, reverb: 0.08, vary: 0 },
-  sp_gasp: { set: 'sp_gasp', lv: -8, cat: 'voice', reverb: 0, vary: 0.03, prio: 4 },
-  sp_breath: { set: 'sp_breath', lv: -17, cat: 'voice', reverb: 0, vary: 0.04, prio: 4 },
+  sp_gasp: { set: 'sp_gasp', lv: -11.5, cat: 'voice', reverb: 0, vary: 0.03, prio: 4 },
+  sp_breath: { set: 'sp_breath', lv: -20.5, cat: 'voice', reverb: 0, vary: 0.04, prio: 4 },
   sp_o2low: { set: 'sp_o2low', lv: -11, reverb: 0, vary: 0, prio: 5, ui: true },
   sp_o2fill: { set: 'sp_o2fill', lv: -12, reverb: 0, vary: 0, prio: 4, ui: true },
   sp_radio: { set: 'sp_radio', lv: -13, reverb: 0, vary: 0.02, prio: 4, ui: true },
@@ -204,8 +207,8 @@ export const SEARCH_SOUND = { crate: 'crate', toolbox: 'metal', medcase: 'med', 
 /** Music: its loops (all of a piece start together) and its level in dB. Explore and combat are stacks of layers. */
 export const MUSIC = {
   lobby: { sets: ['mus_lobby_a', 'mus_lobby_b', 'mus_lobby_c'], lv: -5.5 },        // one after the other, only the one that plays is in memory
-  explore: { sets: ['mus_explore_low', 'mus_explore_mid', 'mus_explore_far'], lv: -4 },
-  combat: { sets: ['mus_combat_low', 'mus_combat_high'], lv: -9 },
+  explore: { sets: ['mus_explore_low', 'mus_explore_mid', 'mus_explore_far'], lv: -10 },
+  combat: { sets: ['mus_combat_low', 'mus_combat_high'], lv: -11 },
 };
 
 export const LOAD_FIRST = ['ui', 'mus_lobby_a', 'amb_hideout'];
@@ -249,7 +252,7 @@ export const AMBIENCE = {
       { set: 'spot_sheet', gap: [60, 170], r: [8, 35], y: [2, 9], lv: -21, ref: 8, where: 'out' },
       { set: 'spot_metal', gap: [70, 200], r: [12, 45], y: [2, 9], lv: -22, ref: 9, where: 'any' },
       { set: 'spot_drip', gap: [9, 30], r: [4, 16], y: [0, 3], lv: -21, ref: 3, where: 'under', wet: 0.9 },
-      { set: 'spot_drop', gap: [10, 34], r: [9, 34], y: [0, 1], lv: -21, ref: 7, where: 'under', wet: 1.5 },
+      { set: 'spot_drop', gap: [22, 50], r: [9, 34], y: [0, 1], lv: -28, ref: 7, where: 'under', wet: 1.5 },
       { set: 'spot_pour', gap: [60, 150], r: [40, 70], y: [0, 3], lv: -27, ref: 14, where: 'under', wet: 1.2 },
       { set: 'spot_deep', gap: [80, 200], r: [25, 70], y: [-1, 2], lv: -20, ref: 20, where: 'under', wet: 0.4 },
       { set: 'spot_door', gap: [110, 280], r: [25, 60], y: [-1, 2], lv: -21, ref: 14, where: 'under', wet: 0.6 },
@@ -284,7 +287,7 @@ export const AMBIENCE = {
   dam: {
     out: ['amb_valley', -13], in: ['amb_shell', -13.5], under: ['amb_gallery', -19.5],
     spots: [      // water only: a blow on metal every half minute sounded like a building site
-      { set: 'spot_drop', gap: [10, 34], r: [7, 26], y: [0, 1], lv: -23, ref: 6, where: 'under', wet: 1.3 },
+      { set: 'spot_drop', gap: [18, 46], r: [7, 26], y: [0, 1], lv: -28, ref: 6, where: 'under', wet: 1.3 },
       { set: 'spot_pour', gap: [60, 150], r: [20, 36], y: [0, 1], lv: -27, ref: 12, where: 'under', wet: 1.1 },
       { set: 'spot_deep', gap: [80, 200], r: [20, 50], y: [-1, 2], lv: -21, ref: 18, where: 'under', wet: 0.4 },
     ],
