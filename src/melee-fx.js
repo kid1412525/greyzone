@@ -18,7 +18,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export const MELEE_FX = {
   karambit: { name: '紅爪', trail: '#ff1e3c', glow: '#ff2a44', glowK: 1.5, idle: 'mote', rate: 7, hit: 'crimson' },
   tanto: { name: '紫電', trail: '#a46bff', glow: '#9b5cff', glowK: 1.6, idle: 'spark', rate: 9, hit: 'arc' },
-  bowie: { name: '金鷲', trail: '#ffc24a', glow: '#ffbe40', glowK: 1.5, idle: 'glint', rate: 4, hit: 'gold' },
+  bowie: { name: '金鷲', trail: '#ffc24a', glow: '#ffbe40', glowK: 1.5, idle: 'glint', rate: 0.6, hit: 'gold' },
   machete: { name: '旋風', trail: '#9cf4ff', glow: '#7ff0ff', glowK: 1.35, idle: 'wind', rate: 6, hit: 'gust' },
   tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake', root: 0.62 },
   hotblade: { name: '灼熱', trail: '#ff6a14', cool: '#4a0602', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn' },
@@ -163,7 +163,7 @@ export class MeleeViewFX {
     if (type === 'ember') { P.v.set(rnd(-0.03, 0.03), rnd(0.05, 0.14), rnd(-0.03, 0.03)); P.life = rnd(0.5, 1.1); P.g = 0.04; P.flick = true; c.multiplyScalar(rnd(1.4, 2.4)); }
     else if (type === 'spark') { P.v.set(rnd(-0.25, 0.25), rnd(-0.1, 0.25), rnd(-0.25, 0.25)); P.life = rnd(0.08, 0.22); P.drag = 6; P.flick = true; c.lerp(new THREE.Color('#ffffff'), Math.random() * 0.5).multiplyScalar(2.4); }
     else if (type === 'mote') { P.v.set(rnd(-0.02, 0.02), rnd(-0.015, 0.03), rnd(-0.02, 0.02)); P.life = rnd(0.7, 1.4); c.multiplyScalar(rnd(1.0, 1.8)); }
-    else if (type === 'glint') { P.v.set(0, 0, 0); P.life = 0.22; c.lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(3); }
+    else if (type === 'glint') { P.v.set(0, 0, 0); P.life = 0.10; c.lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(1.5); }      // short: it stays in the air where the point was
     else if (type === 'frost') { P.v.set(rnd(-0.012, 0.012), rnd(-0.02, 0.004), rnd(-0.012, 0.012)); P.life = rnd(0.7, 1.3); P.g = -0.03; P.drag = 2; P.flick = Math.random() < 0.4; c.lerp(new THREE.Color('#ffffff'), rnd(0.25, 0.7)).multiplyScalar(rnd(1.2, 2.2)); }
     else if (type === 'haze') { P.v.set(rnd(-0.03, 0.03), rnd(-0.004, 0.018), rnd(-0.03, 0.03)); P.life = rnd(1.0, 1.8); P.drag = 0.8; if (Math.random() < 0.25) c.lerp(new THREE.Color('#ffffff'), 0.6); c.multiplyScalar(rnd(0.7, 1.5)); }
     else if (type === 'wind') { P.v.set(rnd(-0.12, -0.04), rnd(-0.01, 0.03), rnd(0.02, 0.08)); P.life = rnd(0.35, 0.7); P.drag = 0.6; c.multiplyScalar(rnd(0.6, 1.2)); }

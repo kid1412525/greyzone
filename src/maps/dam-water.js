@@ -21,14 +21,14 @@ const DX = 260, DZ0 = 36, DZ = 520;  // area of the depth map of the reservoir
 
 // ------------------------------------------------------------ tiling wave normals (sum of directional waves), height in alpha
 function waveTex(seed, S = 256) {
-  const R = mulberry32(seed), W = [], d = new Uint8Array(S * S * 4); let tot = 0;
+  const R = mulberry32(seed), W = [], d = new Uint16Array(S * S * 4), H = (v) => THREE.DataUtils.toHalfFloat(v); let tot = 0;
   for (let i = 0; i < 34; i++) { const k = 1 + Math.pow(R(), 1.6) * 21, a = 0.5 + (R() - 0.5) * 2.5, kx = Math.round(Math.cos(a) * k), ky = Math.round(Math.sin(a) * k), m = Math.hypot(kx, ky); if (!m) continue; const amp = Math.pow(m, -1.25); W.push([kx, ky, amp, R() * 6.283]); tot += (amp * m) ** 2 / 2; }
   const s = 0.34 / Math.sqrt(tot), T = 6.28318 / S, sn = new Float32Array(4096), cs = new Float32Array(4096); for (let i = 0; i < 4096; i++) { sn[i] = Math.sin((i / 4096) * 6.28318); cs[i] = Math.cos((i / 4096) * 6.28318); }
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     let nx = 0, ny = 0, h = 0; for (const [kx, ky, a, p] of W) { const f = (((x * kx + y * ky) * T + p) * 651.8986) & 4095; nx -= a * kx * cs[f]; ny -= a * ky * cs[f]; h += a * sn[f]; }
-    const o = (y * S + x) * 4; d[o] = 128 + clamp(nx * s, -1, 1) * 127; d[o + 1] = 128 + clamp(ny * s, -1, 1) * 127; d[o + 2] = 255; d[o + 3] = 128 + clamp(h * 0.16, -1, 1) * 127;
+    const o = (y * S + x) * 4; d[o] = H(0.502 + clamp(nx * s, -1, 1) * 0.498); d[o + 1] = H(0.502 + clamp(ny * s, -1, 1) * 0.498); d[o + 2] = H(1); d[o + 3] = H(0.502 + clamp(h * 0.16, -1, 1) * 0.498);      // half floats: with 256 steps the height showed as contour lines
   }
-  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 
 let foamP = null;
@@ -49,7 +49,7 @@ const COMMON = `
   ${AIR_GLSL}
   vec4 fogged(vec3 c, float a, float d) { float f = 1.0 - exp(-uFogD * uFogD * d * d); return vec4(mix(c, airC((vW - cameraPosition) / max(d, 0.01)) * a, f), a); }`;
 const VERT = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const shader = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o, uniforms: { ...WU, ...AIR, tNz: GU.tNz, ...(o.uniforms || {}) } });
+const shader = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o, uniforms: { ...WU, ...AIR, tNz: GU.tNzF, ...(o.uniforms || {}) } });
 
 const lakeMat = () => shader({
   vertexShader: VERT,
@@ -155,7 +155,7 @@ const chuteMat = (o = {}) => shader({
   // height of the broken surface at (metres across, metres down as the water carries it)
   float fH(vec2 p, float fine) { return texture2D(tNz, p / vec2(19.0, 47.0)).y * 0.32 + texture2D(tNz, p / vec2(7.3, 21.0) + 0.37).z * 0.28 + texture2D(tNz, p / vec2(3.1, 9.7) + 0.71).x * 0.22 + mix(0.5, texture2D(tNz, p / vec2(1.3, 3.7) + 0.13).w, fine) * 0.18; }
   void main() {
-    float D = length(cameraPosition - vW), y = vU.y, q = y - uTime * uSpeed, fine = 1.0 - smoothstep(35.0, 110.0, D), wall = uHalf - abs(vU.x), pier = abs(abs(vU.x) - 4.65); vec4 wp = texture2D(tNz, vec2(vU.x / 23.0, q / 41.0) + 0.21); vec2 p = vec2(vU.x + (wp.w - 0.5) * 0.5, q);
+    float D = length(cameraPosition - vW), y = vU.y, q = y - uTime * uSpeed, fine = 1.0 - smoothstep(35.0, 110.0, D), wall = uHalf - abs(vU.x), pier = abs(abs(vU.x) - 4.65); vec4 wp = texture2D(tNz, vec2(vU.x / 23.0, q / 41.0) + 0.21); vec2 p = vec2(vU.x + (wp.x - 0.5) * 1.5 + (wp.y - 0.5) * 0.5, q);      // a broad sway: a fine one folds the streaks into rings
     float h = fH(p, fine), up = fH(p - vec2(0.0, 0.5), fine), sd = fH(p + vec2(0.4, 0.0), fine), roll = texture2D(tNz, vec2(vU.x / 67.0 + 0.4, (y - uTime * uSpeed * 0.86 + abs(vU.x) * 0.16) / 23.0)).y;
     float aer = max(smoothstep(4.0, 17.0, y + (wp.y - 0.5) * 9.0 + (h - 0.5) * 16.0), smoothstep(0.35 + y * 0.09, 0.0, pier + (h - 0.5) * 0.9) * smoothstep(1.8, 4.5, y)); aer = max(aer, smoothstep(0.3 + y * 0.05, 0.0, wall + (h - 0.5) * 0.8) * smoothstep(2.0, 6.0, y));
     vec3 li = uAmb * 0.82 + uSun * max(uSunDir.y * 0.6 + 0.12, 0.0) * 0.55, fm = texture2D(tFoam, p / vec2(3.1, 4.6)).rgb;

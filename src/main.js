@@ -20,6 +20,7 @@ import { World, HALF } from './world.js';
 import { mapMeta } from './maps/index.js';
 import { Effects, hitPower } from './effects.js';
 import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
+import { Tactical } from './tactical.js';
 import { uploader, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
@@ -74,7 +75,7 @@ import { scavRecover, scavSpawn, scavRaidStart, scavTick, scavKill, scavSettle, 
 import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './killcam.js';   // death recap + killcam
 import { metaRaidStart, metaKill, metaHit, metaRaidEnd } from './seasons.js';   // season score + weapon mastery (src/seasons.js, src/mastery.js)
 import { seasonResultUI } from './ui/season-ui.js';
-import { clamp, damp, lerp, rand, shuffle, glowTexture } from './utils.js';
+import { clamp, damp, lerp, rand, shuffle } from './utils.js';
 import { touchMode, installTouchViewport, fullscreenBroken } from './touch-mode.js';   // スマホ対応 (タッチモード)
 import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause menu)
 
@@ -415,7 +416,7 @@ class Game {
     const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
-    this.warmGuns(); this.warmGuns(true);
+    this.warmGuns(); this.warmGuns(true); this.ground.warm();
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
@@ -902,49 +903,10 @@ class Game {
     // audio listener
     const f = P.forward;
     this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, f.x, f.y, f.z);
-    this.updateTactical(d, P, scoped);
+    (this.tac ||= new Tactical(this)).update(d, P, scoped, dt);   // weapon light and laser (tactical.js)
     this.inv.update(dt);
     this.map.update(dt);
     this.minimap?.update(dt);
-  }
-
-  /** Weapon light (spot light from the gun) and laser dot. */
-  updateTactical(d, P, scoped) {
-    if (!this.tac) {
-      const spot = new THREE.SpotLight('#fff1d6', 0, 48, 0.4, 0.5, 1.5);
-      spot.castShadow = false;
-      this.scene.add(spot, spot.target);
-      const tex = glowTexture();
-      const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: new THREE.Color('#ff2020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
-      dot.visible = false; this.scene.add(dot);
-      this.tac = { spot, dot, dir: new THREE.Vector3(), right: new THREE.Vector3(), light: null };
-    }
-    const T = this.tac, cam = this.camera, alive = this.state === 'raid' && !P.dead;
-    cam.getWorldDirection(T.dir);
-    T.right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-    const lightOn = alive && !!d?.light && !!P.lightOn;
-    T.spot.intensity = lightOn ? 90 : 0;
-    if (lightOn) {
-      T.spot.position.copy(cam.position).addScaledVector(T.right, 0.18).y -= 0.12;
-      T.spot.target.position.copy(cam.position).addScaledVector(T.dir, 12);
-    }
-    if (T.light !== lightOn) { T.light = lightOn; this.hud.weaponChanged(P.item); }
-    // laser dot where the gun points
-    const showDot = alive && !!d?.laser && !scoped;
-    T.dot.visible = false;
-    if (showDot) {
-      const o = cam.position, v = T.dir;
-      let t = 120;
-      const hit = this.phys.raycast(o.x, o.y, o.z, v.x, v.y, v.z, t);
-      if (hit) t = hit.t;
-      if (v.y < -1e-4) t = Math.min(t, -o.y / v.y);
-      if (t < 119) {
-        T.dot.position.copy(o).addScaledVector(v, t - 0.03);
-        const s = 0.05 + t * 0.006;
-        T.dot.scale.set(s, s, 1);
-        T.dot.visible = true;
-      }
-    }
   }
 
   updateMenu(dt) {

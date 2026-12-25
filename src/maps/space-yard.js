@@ -8,7 +8,7 @@ import { container } from './space-cont.js';
 import { buildMine } from './space-mine.js';
 import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
-import { PADS, MINE, HILL, B1Y, groundH, BERMS } from './space-terrain.js';
+import { PADS, MINE, HILL, B1Y, groundH, BERMS, ROADS, KEEP } from './space-terrain.js';
 import { stairs, railing, railRun } from './space-base.js';
 import { tank, pipe, hvac, mast, bags } from './space-shell.js';
 import { lander, landerBody } from './space-lander.js';
@@ -34,7 +34,7 @@ export function buildYard(w, K, rt) {
   K.lod('wreck', (far) => wreck(w, K, far));
   K.region('old'); oldSite(w, K);
   K.region('masts'); masts(w, K);
-  K.region('exits'); exits(w, K); K.lod('shuttle', () => lander(w, K, PADS[0].x, 0.03, PADS[0].z, 2.2, { lit: true, solid: false, name: '最終便' })); K.out();
+  K.region('way'); waypoints(w, K); K.region('exits'); exits(w, K); K.lod('shuttle', () => lander(w, K, PADS[0].x, 0.03, PADS[0].z, 2.2, { lit: true, solid: false, name: '最終便' })); K.out();
 }
 /** Collision box around a local footprint turned by yaw (only right angles keep their shape; others use the bounds). */
 const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal') => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, mat, HID); };
@@ -99,8 +99,19 @@ function oldSite(w, K) {
   K.at(X + 5.2, gy(X + 5.2, Z - 2.8), Z - 2.8, -1.1, () => { K.box('printed', -0.8, -0.2, -0.3, 0.8, 0.9, 0.3, { col: '#dad7d0', bev: 0.05 }); K.sign('探査機「かささぎ」着陸地点', 0, 0.62, 0.305, 0, 1.36, 0.3, { sub: 'KASASAGI LANDING SITE — FIRST LIGHT ON MARE CINERIS', bg: '#c8b88a', fg: '#2a241a' }); }); w.B(X + 4.7, y - 0.2, Z - 3.6, X + 5.7, y + 0.9, Z - 2.0, 'concrete', HID); }
 
 // ------------------------------------------------------------ light masts along the roads (light pools are baked into ground and hulls)
-export const MASTS = [[-8, -70, 2.6], [-26, -78, 2.2], [30, -76, 3.0], [56.8, -73.6, -1.7], [-78, -5.5, 0.4], [-94, 0, 1.0], [6.5, 77, 3.0], [-20, 96, -1.4], [34, 79, 2.6], [70, 92, 2.8], [90, 14, 0.2], [57, 30, -1.6], [18, 24, -2.4], [-38, 25, 0.4], [-14, 24, 2.2], [66, -40, -1.2], [82, 38, 0.8], [100, 74, -2.4]];
+export const MASTS = [[-8, -70, 2.6], [-26, -78, 2.2], [30, -76, 3.0], [56.8, -73.6, -1.7], [-78, -5.5, 0.4], [-94, 0, 1.0], [6.5, 77, 3.0], [-20, 96, -1.4], [34, 79, 2.6], [70, 92, 2.8], [90, 14, 0.2], [57, 30, -1.6], [18, 24, -2.4], [-38, 25, 0.4], [-14, 24, 2.2], [66, -40, -1.2], [82, 38, 0.8], [100, 74, -2.4], [124, -35, 2.4]];
 function masts(w, K) { for (const [x, z, yaw] of MASTS) mast2(w, K, x, gy(x, z), z, yaw); }
+
+// ------------------------------------------------------------ what leads across the open ground: marker posts with a lamp along the outer roads, stores to hide behind, the relay hut in the east
+function waypoints(w, K) {
+  for (const [hw, ...P] of ROADS) { let left = 6, side = 1; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, L = Math.hypot(dx, dz); while (left < L) { const k = left / L, x = ax + dx * k - dz / L * side * (hw + 0.75), z = az + dz * k + dx / L * side * (hw + 0.75); left += 13; side = -side;
+    if ((x > -78 && x < 88 && z > -68 && z < 74) || Math.hypot(x, z - 97) < 18 || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 3) || Math.hypot(x - MINE.x, z - MINE.z) < 44 || KEEP.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) continue;
+    const y = gy(x, z), lean = Math.sin(x * 7.3 + z) * 0.05; K.at(x, y, z, x * 3.1, () => { K.lathe('paint', [[0, 0], [0.16, 0], [0.15, 0.05], [0.05, 0.09]].reverse(), 0, -0.01, 0, { seg: 12, col: '#6d7276' }); K.cyl('paint', 0, 0.06, 0, 0.024, 1.22, { col: '#d5d6d2', seg: 8 }); K.cyl('paint', 0, 0.86, 0, 0.0275, 0.20, { col: '#b9552a', seg: 8, bev: 0 }); K.cyl('paint', 0, 1.27, 0, 0.034, 0.05, { col: '#2b2f33', seg: 10 }); K.cyl('beacon', 0, 1.32, 0, 0.022, 0.035, { col: [2.6, 1.5, 0.35], seg: 10, bev: 0 }); }, lean); } left -= L; } }
+  // west: survey stores between the oxygen post and the antenna hill
+  container(w, K, -92, gy(-92, -10), -10, 0.45, '#c9cdd0', '測量機材'); blocks(w, K, -84.5, 12.5, 0.9, 3, 11); blocks(w, K, -83.0, 14.0, 0.8, 1, 12); pipeStack(w, K, -100, 6, 1.25); barrier(w, K, -90.5, 1.8, 0.35);
+  // east: relay hut at the end of the road, its mast, a barrier line in front
+  container(w, K, 131, gy(131, -34), -34, -0.5, '#c79a2a', '東 中継小屋', { lit: true }); blocks(w, K, 126.5, -46, 0.4, 3, 13); blocks(w, K, 128.4, -45.2, 0.3, 2, 14); barrier(w, K, 110.4, -36.5, 0.08); barrier(w, K, 113.2, -36.3, 0.02);
+}
 
 // ------------------------------------------------------------ ways out: road gates, rescue beacon, smuggler's hopper, old ventilation shaft
 function exits(w, K) {

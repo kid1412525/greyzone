@@ -52,7 +52,7 @@ export const REAL_ATTACH = {
   md_pg_rubber: { name: 'OverMolded ラバーグリップ', short: 'Rubber PG' },
   md_pg_heavy: { name: 'Enforcer アルミグリップ', short: 'Enforcer', desc: 'アルミ削り出しの重めのグリップ。縦反動を抑えるが、構えが遅くなる。' },
   md_pg_thumb: { name: 'Alpha サムレスト付き精密グリップ', short: 'Alpha PG' },
-  md_mag9p: { name: '拳銃用 延長マガジン', short: 'ExtMag', magTo: { w_px9: 21, w_g17: 27 }, desc: '銃ごとの延長マガジン。M17は21発、G17は27発、デザートイーグルは18発になる。' },
+  md_mag9p: { model: 'mag9p', name: '拳銃用 延長マガジン', short: 'ExtMag', magTo: { w_px9: 21, w_g17: 27 }, desc: '銃ごとの延長マガジン。M17は21発、G17は27発、デザートイーグルは18発になる。' },
   md_mag9s: { mesh: 'drum9', name: 'D-50 9mm 50連ドラム', short: 'D-50 9mm', model: 'drum', magTo: { w_vk5: 50, w_oboro: 50, w_rx9: 50, w_vector: 50, w_mpx: 50 }, desc: '9mm用の50連ドラム。どの短機関銃でも50発になる。' },
   md_drum556: { mesh: 'drum556', name: 'D-60 5.56mm 60連ドラム', short: 'D-60' },
   md_supp68: { name: 'SOCOM68 サプレッサー', short: 'SOCOM68', suppMM: [157, 38], desc: 'M7で使える6.8mm用の消音器。発砲音を抑えつつ反動と弾のばらつきも軽減する。' },

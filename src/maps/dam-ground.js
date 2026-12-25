@@ -22,7 +22,7 @@ function array(size, fill, srgb) {
 }
 /** Tiling gradient noise, isotropic (no swirls): R, G, B, A = 4, 8, 15, 30 cells per tile, three octaves each, mean 0.5, deviation 0.25. */
 function noiseTex() {
-  const S = 256, d = new Uint8Array(S * S * 4), q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const S = 256, d = new Uint8Array(S * S * 4), e = new Uint16Array(S * S * 4), q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
   [[4, 0.5], [8, 0.5], [15, 0.45], [30, 0.4]].forEach(([P0, gain], c) => {
     const acc = new Float32Array(S * S); let amp = 1, v2 = 0;
     for (let o = 0; o < 3; o++) {
@@ -33,9 +33,10 @@ function noiseTex() {
       }
       amp *= gain;
     }
-    for (const v of acc) v2 += v * v; const k = 0.255 / Math.sqrt(v2 / acc.length); for (let i = 0; i < acc.length; i++) d[i * 4 + c] = Math.max(0, Math.min(255, (0.5 + acc[i] * k) * 255));
+    for (const v of acc) v2 += v * v; const k = 0.255 / Math.sqrt(v2 / acc.length); for (let i = 0; i < acc.length; i++) { const v = Math.max(0, Math.min(1, 0.5 + acc[i] * k)); d[i * 4 + c] = v * 255; e[i * 4 + c] = THREE.DataUtils.toHalfFloat(v); }
   });
-  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const mk = (q, type) => { const t = new THREE.DataTexture(q, S, S, THREE.RGBAFormat, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  return [mk(d, THREE.UnsignedByteType), mk(e, THREE.HalfFloatType)];      // the second one for moving water: stretched over 47 m, 256 steps showed as contour lines
 }
 
 /** Isotropic tiling fractal noise for stains and dirt: R, G, B, A = 4, 9, 20, 46 cells per tile (three octaves each). */
@@ -45,7 +46,7 @@ function stainTex() {
   const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
+export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNzF: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
 // ------------------------------------------------------------ air
 /**
  * Distance takes the colour of the sky behind it. With one flat fog colour a far ridge ends up brighter than the sky it stands
@@ -89,9 +90,24 @@ export const AIR_GLSL = `uniform vec3 uHzT, uHzH, uHzF, uHzS, uHzW, uBnc; unifor
     return mix(vec3(1.0), vec3(0.61, 0.72, 0.81), k * m);
   }`;
 // a pooled lamp (its distance ends in .0625) lights people, doors and things put down later; what is built in works its lamps out itself, with their shadows (LAMP_LIT)
-const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
+// A lamp that is off, or too far away to reach this spot, adds nothing: leave its whole reflection sum out. three.js writes the sum out once per lamp (13 of them, burning or not: 2 ms a frame);
+// none of the point lamps casts a shadow here, so one plain loop does. Same picture.
+const lampLoop = (k) => { const any = 'directLight.color.r + directLight.color.g + directLight.color.b > 0.0', src = THREE.ShaderChunk.lights_fragment_begin, a = src.indexOf('#pragma unroll_loop_start'), z = '#pragma unroll_loop_end', b = src.indexOf(z, a) + z.length;
+  const point = src.slice(a, b).replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight ); ${k}`);
+  return `${src.slice(0, a)}
+  #if NUM_POINT_LIGHT_SHADOWS == 0
+    for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+      pointLight = pointLights[i]; if (pointLight.color.r + pointLight.color.g + pointLight.color.b <= 0.0) continue;
+      getPointLightInfo(pointLight, geometryPosition, directLight); ${k}
+      if (${any}) RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    }
+  #else
+    ${point}
+  #endif${src.slice(b).replace(/RE_Direct\( directLight,[^;]*;/, (m) => `if (${any}) { ${m} }`)}`; };
+const LIT0 = lampLoop(''), LIGHTS = lampLoop('if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
 const airFog = (sh, lamps) => {
   Object.assign(sh.uniforms, AIR); if (lamps) { Object.assign(sh.uniforms, LAMPS); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS + '\n #if defined(RE_IndirectDiffuse)\n irradiance = max(irradiance - mix(uBnG, uBnS, 0.5 + 0.5 * dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), vec3(0.0));\n #endif'); }
+  else sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIT0);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${lamps ? 'uniform float uPtK;' : ''}`).replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${AIR_GLSL}${lamps ? LAMP_PARS : ''}`).replace('#include <fog_fragment>', `${lamps ? LAMP_LIT : ''}
     #ifdef STANDARD
       { float dn = -inverseTransformDirection(normal, viewMatrix).y; if (dn > 0.1) gl_FragColor.rgb += diffuseColor.rgb * uBnc * smoothstep(0.1, 1.0, dn); }      // daylight thrown back by the ground onto everything that faces down (soffits, bridges, balconies)
@@ -135,7 +151,7 @@ let loadP = null;
 /** Start loading the layers (idempotent). Until they arrive the ground shows their average colours. */
 export function loadGround(half = false) {
   if (!GU.tC.value) {
-    GU.tC.value = array(1, (d) => AVG.forEach((c, i) => d.set([...c, 255], i * 4)), true); GU.tD.value = array(1, (d) => AVG.forEach((c, i) => d.set([128, 128, 128, 255], i * 4)), false); GU.tNz.value = noiseTex(); GU.tNi.value = stainTex();
+    GU.tC.value = array(1, (d) => AVG.forEach((c, i) => d.set([...c, 255], i * 4)), true); GU.tD.value = array(1, (d) => AVG.forEach((c, i) => d.set([128, 128, 128, 255], i * 4)), false); [GU.tNz.value, GU.tNzF.value] = noiseTex(); GU.tNi.value = stainTex();
   }
   loadP ||= (async () => {
     const sc = half ? 512 : 1024, sd = half ? 256 : 512, img = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = u; });
