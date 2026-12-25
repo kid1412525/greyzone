@@ -14,6 +14,7 @@ import { RaiderDirector, debugRaiders } from './bot-raider.js';   // 漁り屋�
 import { DATA, loadChars, loadMore, missing } from './chars/assets.js';   // people: models, clothes, motion (src/chars)
 import { CharView, charAtlas, makeOutfit, warmPeople } from './chars/view.js';
 import { flatten, followBones } from './chars/hitbox.js';
+import { Contact } from './chars/contact.js';
 import { turn } from './chars/turn.js';
 import { newCast, suitParts, suitKind } from './chars/wardrobe.js';
 import { place } from './chars/assets.js';
@@ -819,6 +820,7 @@ export class Bots {
   update(dt) {
     const now = performance.now(); if (now > (this.rankAt || 0)) { this.rankAt = now + 250; place(this.game.world?.mapId || 'outskirts', !!this.game.weather?.cur?.rain); const c = this.game.camera.position; this.bots.slice().sort((a, b) => a.pos.distanceToSquared(c) - b.pos.distanceToSquared(c)).forEach((b, i) => { b.rank = i; }); }   // who gets the detailed models (src/chars/view.js); real time, so the slow motion of a death does not keep the coarse ones
     for (const b of this.bots) b.update(dt);
+    (this.contact ||= new Contact(this.group)).frame(this.bots, this.game.camera, this.game.quality?.pbr === false);
     this.raiders.update(dt);
     // scav waves: occasional new drifters spawn far from the player
     this.waveT += dt;
