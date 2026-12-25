@@ -184,9 +184,14 @@ export class WetPass extends Pass {
     const U = this.U, pr = W.probes, ac = renderer.autoClear, H = this.A.height; renderer.autoClear = false; U.tC.value = readBuffer.texture; U.tD.value = tgt.depthTexture; U.uFull.value.set(readBuffer.width, readBuffer.height); U.uSc.value.set(readBuffer.width / this.A.width, readBuffer.height / this.A.height); U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); U.uNF.value.set(cam.near, cam.far); U.uFocal.value = H * 0.5 * cam.projectionMatrix.elements[5]; U.uT.value = (g.time || 0) % 3600; U.uDrip.value = W.drip || 0; U.uRain.value = g.weather?.cur?.rain ? 1 : 0;
     if (pr) { U.tP.value = pr.texture; U.tB.value = pr.box; const e = U.uEye.value, L = pr.near ||= []; L.length = 0; pr.list.forEach((q, i) => { if (!q.ok || q.out) return; L.push([Math.hypot(Math.max(q.b0[0] - e.x, 0, e.x - q.b1[0]), Math.max(q.b0[1] - e.y, 0, e.y - q.b1[1]) * 2, Math.max(q.b0[2] - e.z, 0, e.z - q.b1[2])), i]); }); L.sort((a, b) => a[0] - b[0]); for (let i = 0; i < NB; i++) U.uBox.value[i] = L[i] ? L[i][1] : -1; const o = pr.list.findIndex((q) => q.out && q.ok); U.uOut.value = o; U.uLod.value = pr.size * 0.5; } else { U.tP.value = blankArray(); U.tB.value = blankBox(); U.uBox.value.fill(-1); U.uOut.value = -1; }
     const fog = g.scene.fog; if (fog) U.uSky.value.copy(fog.color);
+    // water is only ever seen below the horizon: leave the rest of the picture alone (the margin is for the blur and a tilted head)
+    _v.set(0, 0, -1).transformDirection(cam.matrixWorld); _v.y = 0; const fl = _v.length(); let top = 1;
+    if (fl > 0.05) { const m = _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, x = _v.x / fl, z = _v.z / fl, cw = m[3] * x + m[11] * z; if (cw > 0.05) top = Math.min(1, (m[1] * x + m[9] * z) / cw * 0.5 + 0.5 + 0.10 + Math.abs(cam.matrixWorld.elements[1]) * 1.2); }
+    if (top <= 0) { renderer.autoClear = ac; return; }
+    const out = this.renderToScreen ? null : readBuffer, cut = [this.A, this.B, out]; for (const t of cut) if (t && top < 1) { t.scissor.set(0, 0, t.width, Math.ceil(t.height * top)); t.scissorTest = true; }
     renderer.setRenderTarget(this.A); this.trace[this.level - 1].render(renderer);
     const v = this.blurV.material.uniforms, h = this.blurH.material.uniforms; v.uPx.value.set(0, 1 / H); h.uPx.value.set(1 / this.A.width, 0); renderer.setRenderTarget(this.B); this.blurV.render(renderer); renderer.setRenderTarget(this.A); this.blurH.render(renderer);
-    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer); this.over.render(renderer); renderer.autoClear = ac;
+    renderer.setRenderTarget(out); this.over.render(renderer); renderer.autoClear = ac; if (top < 1) for (const t of cut) if (t) { t.scissor.set(0, 0, t.width, t.height); t.scissorTest = false; }
   }
   dispose() { this.A.dispose(); this.B.dispose(); for (const q of [...this.trace, this.blurV, this.blurH, this.over]) { q.material.dispose(); q.dispose(); } }
 }

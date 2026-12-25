@@ -3,7 +3,31 @@
 // Every function here runs the old builder first (World.look: colliders, loot and random numbers stay exactly the same) and only replaces what is drawn.
 // Quarter turns / yaw: a model looks to +z at 0, +x at π/2.
 // ============================================================
+import * as THREE from 'three';
+import { haloTexture } from '../utils.js';
 import { propBox } from '../prop-models.js';
+
+/** What still burns outdoors after eleven years: lamp heads, vending machines, paper lanterns, bare bulbs. Looks only; the spill of light comes from World.lampSpots (light-volume.js). */
+export function townLights(w) {
+  if (!w.props?.on) return { spot() {}, halo() {}, head() {}, bulbs() {} };
+  const M = w.M;
+  if (!M.tlamp) {
+    M.tlamp = new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 2.6, roughness: 0.4 });
+    M.ttube = new THREE.MeshStandardMaterial({ color: '#e4ecee', emissive: new THREE.Color('#dcefff'), emissiveIntensity: 1.8, roughness: 0.4 });
+    (w.powerMats ||= []).push(M.tlamp, M.ttube);
+  }
+  const NC = { collide: false };
+  const L = {
+    /** p: power, r: reach (m), shaded: a hood throws the light down */
+    spot(x, y, z, p, r, shaded = false) { if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, shaded, 1, shaded && y > 3.5 ? Math.min(46, y * 2.5 + 1) : 9]); },
+    halo(x, y, z, s, col = '#ffd9a0', k = 2.2) { if (w._ghost) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o); },
+    /** Glowing lens under a street-lamp head at (x, y, z), wx by wz metres. */
+    head(x, y, z, wx, wz, p = 6, r = 16) { w.B(x - wx / 2, y - 0.02, z - wz / 2, x + wx / 2, y, z + wz / 2, 'tlamp', NC); L.spot(x, y - 0.12, z, p, r, true); L.halo(x, y - 0.06, z, 3.0); },
+    /** Bare bulbs on a cord from hook to hook; lit: which of them still burn. */
+    bulbs(a, b, n, lit, p = 1.3, r = 7.5, wire = null) { wire?.(...a, ...b, 0.14); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t - 0.14 * 4 * t * (1 - t); w.B(x - 0.018, y - 0.08, z - 0.018, x + 0.018, y, z + 0.018, 'paint', { collide: false, color: '#1c1d1e' }); w.B(x - 0.03, y - 0.15, z - 0.03, x + 0.03, y - 0.08, z + 0.03, lit.includes(i) ? 'tlamp' : 'paint', { collide: false, color: lit.includes(i) ? '#ffffff' : '#77776e' }); if (lit.includes(i)) { L.spot(x, y - 0.12, z, p, r); L.halo(x, y - 0.11, z, 1.3, '#ffcf8c', 1.4); } } },
+  };
+  return L;
+}
 
 const PI = Math.PI, Q = { s: 0, e: 1, n: 2, w: 3 };
 const LEAF = ['#8a8a5a', '#9a8f5c', '#7c8458', '#a0905a'];
@@ -35,10 +59,15 @@ export function townModels(w, K) {
     else if (h < 0.22) put(h < 0.11 ? 'car_wreck' : 'car_wreck_b', x, y, z, yaw);
     else put('car', x, y, z, yaw + (h < 0.6 ? PI : 0), { tint: col });
   });
-  swap('vending', ['vending', 'vending_b'], (put, x, z, face = 's', kind = 'vm_red', y = 0) => { const a = Q[face] * PI / 2; if (kind === 'vm_blue' && H(x, z) < 0.6) put('vending_b', x, y, z, a); else put('vending', x, y, z, a, { tint: { vm_blue: '#7a8ea8', vm_tabako: '#6a6a72' }[kind] || null }); });
+  swap('vending', ['vending', 'vending_b'], (put, x, z, face = 's', kind = 'vm_red', y = 0) => { const a = Q[face] * PI / 2; if (kind === 'vm_blue' && H(x, z) < 0.6) put('vending_b', x, y, z, a); else put('vending', x, y, z, a, { tint: { vm_blue: '#7a8ea8', vm_tabako: '#6a6a72' }[kind] || null }); }, (x, z, face = 's', kind = 'vm_red', y = 0) => {
+    if (!w.props.has('vending') || H(x, z, 7) > 0.42) return;   // this one still has power: the tube over the display, and what it throws on the ground
+    const [nx, nz] = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[face], fx = x + nx * 0.385, fz = z + nz * 0.385, LT = townLights(w);
+    w.B(fx - (nx ? 0.012 : 0.38), y + 1.70, fz - (nz ? 0.012 : 0.38), fx + (nx ? 0.012 : 0.38), y + 1.735, fz + (nz ? 0.012 : 0.38), 'ttube', { collide: false });
+    LT.spot(x + nx * 0.75, y + 1.35, z + nz * 0.75, 1.3, 7); LT.halo(x + nx * 0.42, y + 1.5, z + nz * 0.42, 1.9, '#cfe6ff', 0.7);
+  });
   swap('pole', ['pole', 'pole_t'], (put, x, z, o = {}) => { const h = o.h || 9; put(o.trans ? 'pole_t' : 'pole', x, 0, z, (o.arm || 'x') === 'x' ? 0 : PI / 2, { s: [1.05, (h - 0.35) / 7.95, 1.05] }); }, (x, z, o = {}) => {
     if (!w.props.has('pole')) return; const h = o.h || 9, d = o.lamp;
-    if (d) { const lx = x + (d === 'e' ? 1.5 : d === 'w' ? -1.5 : 0), lz = z + (d === 's' ? 1.5 : d === 'n' ? -1.5 : 0); w.B(Math.min(x, lx) - 0.025, h - 2.3, Math.min(z, lz) - 0.025, Math.max(x, lx) + 0.025, h - 2.25, Math.max(z, lz) + 0.025, 'metal', { collide: false }); w.C(lx, h - 2.38, lz, d === 'e' || d === 'w' ? 0.62 : 0.24, 0.1, d === 'e' || d === 'w' ? 0.24 : 0.62, 'mlampOff', { collide: false }); }
+    if (d) { const lx = x + (d === 'e' ? 1.5 : d === 'w' ? -1.5 : 0), lz = z + (d === 's' ? 1.5 : d === 'n' ? -1.5 : 0); w.B(Math.min(x, lx) - 0.025, h - 2.3, Math.min(z, lz) - 0.025, Math.max(x, lx) + 0.025, h - 2.25, Math.max(z, lz) + 0.025, 'metal', { collide: false }); w.C(lx, h - 2.38, lz, d === 'e' || d === 'w' ? 0.62 : 0.24, 0.1, d === 'e' || d === 'w' ? 0.24 : 0.62, 'mlampOff', { collide: false }); if (o.lit) townLights(w).head(lx, h - 2.38, lz, d === 'e' || d === 'w' ? 0.5 : 0.18, d === 'e' || d === 'w' ? 0.18 : 0.5, 4.5, 14); }
     if (o.sign) { const [nm, face] = o.sign, s = face === 'n' || face === 'w' ? -1 : 1; if (face === 'n' || face === 's') { w.C(x, 1.55, z + s * 0.175, 0.38, 0.72, 0.012, 'paint', { collide: false, color: '#8a8c88' }); G.dec(nm, x, 1.9, z + s * 0.182, face, 0.34); } else { w.C(x + s * 0.175, 1.55, z, 0.012, 0.72, 0.38, 'paint', { collide: false, color: '#8a8c88' }); G.dec(nm, x + s * 0.182, 1.9, z, face, 0.34); } }
   });
   swap('tree', ['snag', 'fir_a', 'fir_b', 'bush_a', 'bush_b'], (put, x, z, h = 6, kind = 'leaf') => {

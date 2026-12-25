@@ -214,7 +214,7 @@ export class LightVolume {
     const L = [], w = this.world;
     const cone = (x, y, z, k, r) => C.push([x, y, z, k, r]), C = [];
     for (const l of w.indoorLights?.lamps || []) if (!l.dead) { L.push([l.x, l.y - (l.bay ? 0.9 : 0.2), l.z, (l.p || 1) * (l.bay ? 1.15 : 0.95), l.r || 8.5, l.bay ? 2 : 1]); if (l.bay) { const H = l.y - 0.9 - l.y0; cone(l.x, l.y - 0.9, l.z, 0.62 * (H * H + 6), 6.5); } }   // bay lamps: deep reflectors, the volume only holds what the floor throws back
-    for (const l of w.lampSpots || []) { L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0], l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone]
+    for (const l of w.lampSpots || []) { L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0], l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, l[7] ?? 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone, how far from its foot the cone reaches (m): 2.5 times its height + 1, or its edge shows]
     this.cones(C);
     return { L, i: 0, acc: new Float32Array(J.nx * J.ny * J.nz), dx: new Float32Array(J.nx * J.ny * J.nz), dz: new Float32Array(J.nx * J.ny * J.nz) };
   }

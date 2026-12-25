@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { createNoise2D, mulberry32 } from '../noise.js';
 import { clamp, damp, lerp, rand, pick, shuffle, glowTexture } from '../utils.js';
 import { registerSurface } from '../surfaces.js';
+import { lightVolumeShader } from '../light-volume.js';
 import { NavGrid } from '../physics.js';
 import { Bot } from '../bots.js';
 import { POSTS } from '../guard-posts.js';
@@ -167,7 +168,26 @@ function ripples() {
     let dx = 0, dy = 0; for (const [kx, ky, p, a] of W) { const q = Math.cos((kx * x + ky * y) / N * 6.283 + p) * a; dx += q * kx; dy += q * ky; }
     const nx = -dx * 0.16, ny = -dy * 0.16, l = 1 / Math.hypot(nx, ny, 1), i = (y * N + x) * 4; im.data[i] = (nx * l * 0.5 + 0.5) * 255; im.data[i + 1] = (ny * l * 0.5 + 0.5) * 255; im.data[i + 2] = (l * 0.5 + 0.5) * 255; im.data[i + 3] = 255;
   }
-  c.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1400 / 9, 1400 / 9); t.anisotropy = 8; return t;
+  c.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+
+/** Sheltered water at low tide: two sets of ripples drifting across each other, flat where it only just covers the mud; the vertex alpha carries the depth. */
+const SEA_T = { value: 0 };
+function seaMat() {
+  const m = new THREE.MeshStandardMaterial({ color: '#1b2422', roughness: 0.075, metalness: 0, transparent: true, vertexColors: true, depthWrite: false, normalMap: ripples(), normalScale: new THREE.Vector2(0.20, 0.20) });
+  m.onBeforeCompile = (sh) => {
+    lightVolumeShader(sh); sh.uniforms.uSeaT = SEA_T;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSeaT;').replace('#include <normal_fragment_maps>', `
+      { vec2 P = vNormalMapUv * 9.0, w1 = texture2D( normalMap, P / 23.0 ).xy, w2 = texture2D( normalMap, P.yx / 41.0 + 0.3 ).xy, Q = P + ( w1 + w2 - 1.0 ) * 1.9; float pw = max( fwidth( P.x ), fwidth( P.y ) ), k = 2.7; vec2 s = vec2( 0.0 );
+        for ( int i = 0; i < 7; i ++ ) { if ( pw * k > 1.7 ) break; float a = 0.55 + 1.15 * sin( float( i ) * 2.4 + 0.7 ); vec2 d = vec2( cos( a ), sin( a ) ); s += d * cos( dot( d, Q ) * k + sqrt( 9.8 * k ) * uSeaT + float( i ) * 1.9 ) * 0.052 * ( 1.0 - smoothstep( 0.5, 1.7, pw * k ) ); k *= 1.52; }   // wind sea of a sheltered harbour, 2.3 m down to 19 cm
+        s *= mix( 0.30, 1.35, smoothstep( 0.40, 0.62, texture2D( normalMap, P / 97.0 + 0.6 ).x ) );      // cat's paws: the breeze only touches some of it
+        #ifdef USE_COLOR_ALPHA
+          s *= smoothstep( 0.05, 0.75, vColor.a );
+        #endif
+        normal = normalize( ( viewMatrix * vec4( normalize( vec3( s.x, 1.0, - s.y ) ), 0.0 ) ).xyz ); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.20, clamp( vViewPosition.z / 110.0, 0.0, 1.0 ) );');   // waves too small to draw make the glitter wider
+  };
+  m.name = 'puddle: sea'; m.customProgramCacheKey = () => 'gz-harbor-sea'; return m;   // (the name tells tools/loot-audit.mjs that a crate may stand in it)
 }
 
 function mats(w) {
@@ -175,10 +195,10 @@ function mats(w) {
     MATS = {
       ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.slab.map.clone(), roughness: 0.95 }),   // a copy: a texture carries one surface set only
       mud: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map.clone(), roughness: 0.5, metalness: 0.05 }),
-      water: new THREE.MeshStandardMaterial({ color: '#2c3b3b', roughness: 0.10, metalness: 0.35, transparent: true, opacity: 0.86, depthWrite: false, normalMap: ripples(), normalScale: new THREE.Vector2(0.22, 0.22) }),
+      water: seaMat(),
     };
-    registerSurface(MATS.ground, 'slab', { uvm: 6, tint: [1.5, 1.47, 1.40] }); weatherSurface(MATS.ground, 'slab');
-    registerSurface(MATS.mud, 'ground', { uvm: 8, tint: 0.7 }); weatherSurface(MATS.mud, 'ground');
+    registerSurface(MATS.ground, 'slab', { uvm: 6, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.ground, 'slab');
+    registerSurface(MATS.mud, 'ground', { uvm: 8, tint: [0.98, 0.98, 1.06], normal: 0.5 }); weatherSurface(MATS.mud, 'mud');
   }
   w.M.hb_ground = MATS.ground;
   return MATS;
@@ -193,6 +213,15 @@ export function buildHarbor(w) {
   w.half = HB_HALF;
   w.rt = rt;
   w.mapView = MAP_VIEW;
+
+  // the sun stands over the sea to the south-west: cranes and boats against the light, warm walls when one comes back from the flats
+  w.sunOver = { day: { sunDir: [-0.62, 0.40, 0.67], skySun: [-0.62, 0.22, 0.67] }, dusk: { sunDir: [-0.86, 0.15, 0.48], skySun: [-0.86, 0.06, 0.48] } };
+  // standing water: the coast road, the aprons, the hosed-down floor of the fish market, leaks in the two warehouses, the lower deck
+  w.damp = { haze: 1.2, near: 22, areas: [
+    [-119, -46, 119, -34, 0.47], [-96, -6, -20, 9.4, 0.49], [-18, -8, 90, 9.4, 0.49], [-20, -33, 58, -9, 0.49], [40, -64, 118, -47, 0.48], [58, -112, 74, -65, 0.47], [88, -112, 100, -65, 0.47], [42, -33, 64, -9, 0.45],
+    [-118, -100, -50, -94, 0.49], [-98, -92, -50, -79, 0.48], [-94, -66, -50, -47, 0.49], [-28, -92, -11, -47, 0.47], [94, 12, 99, 100, 0.47], [101, 72, 118, 100, 0.45], [-106, 12, -97.5, 100, 0.47], [-96, 91, 57, 96, 0.47],
+    [-57.5, -27.5, -28.3, 1.6, 0.60, { y: 0.048, in: 1, edge: 0.8, shine: 0.9 }], [-9.5, -92, 11.5, -64.5, 0.50, { y: 0.048, in: 1 }], [18.5, -84, 39.5, -68.5, 0.52, { y: 0.048, in: 1 }]],
+  rooms: [[-58, 0, -28, -28, 5.5, 2, -42, 1.8, -10], [-10, 0, -100, 12, 7, -64, 1, 1.8, -76], [18, 0, -84, 40, 5.4, -68, 29, 1.8, -74]] };
 
   ground(w, K, M);
   buildPort(w, K, rt);
@@ -271,9 +300,18 @@ function ground(w, K, M) {
     c.multiplyScalar((0.85 + cn(x * 0.4, z * 0.4 + 5) * 0.12) * 1.7);
   }, M.mud, 8);
   // sea
-  const wg = new THREE.PlaneGeometry(1400, 1400); wg.rotateX(-PI / 2);
-  const sea = new THREE.Mesh(wg, M.water); sea.position.y = WATER; sea.renderOrder = 1; w.objects.add(sea);
-  const ug = new THREE.PlaneGeometry(7.4, 21); ug.rotateX(-PI / 2);
+  {
+    const p = [], u = [], c = [], q = (x0, z0, x1, z1, a) => { const V = [[x0, z0, a[0]], [x0, z1, a[1]], [x1, z1, a[2]], [x1, z0, a[3]]]; for (const k of [0, 1, 2, 0, 2, 3]) { p.push(V[k][0], 0, V[k][1]); u.push(V[k][0] / 9, -V[k][1] / 9); c.push(1, 1, 1, V[k][2]); } };
+    const al = (x, z) => 0.95 * clamp((WATER - basinH(x, z) + 0.02) / 0.42, 0, 1), one = [0.95, 0.95, 0.95, 0.95], F = 700;
+    for (let x = -E; x < E; x += 2) for (let z = 8; z < 104; z += 2) {   // inside the basin: thin where it is shallow, none over dry mud
+      if (isLand(x + 0.01, z + 0.01) && isLand(x + 1.99, z + 1.99) && isLand(x + 0.01, z + 1.99) && isLand(x + 1.99, z + 0.01)) continue;
+      const a = [al(x, z), al(x, z + 2), al(x + 2, z + 2), al(x + 2, z)]; if (Math.max(...a) > 0) q(x, z, x + 2, z + 2, a);
+    }
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 6; j++) q(-F + i * 100, 104 + j * 100, -F + i * 100 + 100, 204 + j * 100, one); q(E, -F, F, 104, one); q(-F, -F, -E, 104, one);
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); wg.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); wg.computeVertexNormals();
+    const sea = new THREE.Mesh(wg, M.water); sea.position.y = WATER; sea.renderOrder = 1; sea.receiveShadow = true; w.objects.add(sea);
+  }
+  const ug = new THREE.PlaneGeometry(7.4, 21); ug.rotateX(-PI / 2); ug.setAttribute('color', new THREE.Float32BufferAttribute(new Array(16).fill(1), 4)); { const U = ug.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * 0.8, U.getY(i) * 2.3); }
   const pool = new THREE.Mesh(ug, M.water); pool.position.set(-20, UNDER.water, -115.5); pool.renderOrder = 1; w.objects.add(pool);
   // backdrop: wooded hills behind the railway (north) and the headland (west)
   // (one continuous ridge line per side: two rows of quads, foot → shoulder → crest)
@@ -381,7 +419,7 @@ export class HarborRuntime {
   update(dt) {
     const g = this.game;
     if (!g || (g.state !== 'raid' && g.state !== 'dying')) return;
-    this.t += dt;
+    this.t += dt; SEA_T.value = this.t;
     const cam = g.camera.position;
     // lower deck: only the open hatches let daylight in
     const under = inLowerDeck(cam.x, cam.z, cam.y) && !HATCH.some((h) => inR(h, cam.x, cam.z));
