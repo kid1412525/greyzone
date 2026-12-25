@@ -29,7 +29,7 @@ export const KINDS = {
   },
   mercenary: {
     name: '傭兵', faction: 'pmc', hp: 1, aim: 0.032, react: [0.3, 0.6], view: 50, color: 0x3a4232, pants: 0x2e332a, head: 0x9a7a62,
-    weapons: [['w_kr556', 5], ['w_vk5', 2], ['w_mr762', 0.29], ['w_br762', 0.58], ['w_sa12', 1], ['w_lr84', 0.29], ['w_rx9', 1], ['w_g36c', 2], ['w_m1a', 1], ['w_fal', 1.5], ['w_trg42', 0.6], ['w_t5000', 0.6], ['w_vector', 0.17], ['w_m1014', 0.17], ['w_44carb', 0.14], ['w_hk416', 0.06], ['w_mpx', 0.06], ['w_mk20', 0.04]], armor: [['ar_plate', 4], ['ar_soft', 2], ['ar_heavy', 0.37], ['ar_patrol', 2], ['ar_assault', 0.55], ['ar_elite', 0.3], ['ar_police', 2], ['ar_scout', 0.15], ['ar_samurai', 0.1]], helmet: [['hm_ball', 4], ['hm_bump', 1], ['hm_heavy', 0.43], ['hm_fast', 0.25], ['hm_cap', 0.5]],
+    weapons: [['w_kr556', 5], ['w_vk5', 2], ['w_mr762', 0.29], ['w_br762', 0.58], ['w_sa12', 1], ['w_lr84', 0.29], ['w_rx9', 1], ['w_g36c', 2], ['w_m1a', 1], ['w_fal', 1.5], ['w_trg42', 0.6], ['w_t5000', 0.6], ['w_vector', 0.17], ['w_m1014', 0.17], ['w_44carb', 0.14], ['w_hk416', 0.06], ['w_mpx', 0.06], ['w_mk20', 0.04], ['w_ssg08', 0.04]], armor: [['ar_plate', 4], ['ar_soft', 2], ['ar_heavy', 0.37], ['ar_patrol', 2], ['ar_assault', 0.55], ['ar_elite', 0.3], ['ar_police', 2], ['ar_scout', 0.15], ['ar_samurai', 0.1]], helmet: [['hm_ball', 4], ['hm_bump', 1], ['hm_heavy', 0.43], ['hm_fast', 0.25], ['hm_cap', 0.5]],
     hat: 'helmet', burst: [2, 5], courage: 0.75, look: 'pmc',
   },
   boss: {
