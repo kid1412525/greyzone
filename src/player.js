@@ -579,7 +579,7 @@ export class Player {
     let armorSpeed = (this.armor ? (ITEMS[this.armor.id].speed || 0) : 0) + (bp ? (ITEMS[bp.id].speed || 0) : 0) + (hm ? (ITEMS[hm.id].speed || 0) : 0);
     if (armorSpeed < 0 && fxUnburdened(this)) armorSpeed = 0;   // 軽身 drug: gear penalties suppressed (med-fx.js)
     if (armorSpeed < 0) armorSpeed *= 1 - (this._gym ??= gymRelief(g.profile));   // トレーニング室 (base.js): gear penalties reduced
-    speed *= (1 + armorSpeed) * (1 - legPen * 0.4);
+    speed *= (1 + armorSpeed) * (1 - legPen * 0.4) * (1 - (this.slowK || 0));
     const tv = wish.multiplyScalar(speed);
     const accel = this.grounded ? 12 : 2;
     this.vel.x = damp(this.vel.x, tv.x, accel, dt);
