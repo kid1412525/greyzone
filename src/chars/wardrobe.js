@@ -189,9 +189,9 @@ export const LOOK = {
   },
   /** 「堰守」: old work clothes and rubber boots (sedge hat, straw cape, gate key: boss-sekimori.js); his water wardens in dark blue rain gear, hoods up, pale blue bands. */
   sluice(b, boss, r) {
-    if (!boss) { const o = soldier(b, r, { top: '#33505e', pants: '#293f4a', gloves: '#22282a', armour: '#34403e', helmet: '#5d6a6c', rig: '#36403c', bag: '#3b4a48', band: '#7fa9b8', both: true, boots: '#1b1d1e', noHat: true, high: 1, body: { build: { mid: 2, square: 1, tall: 1 }, dirt: [0.5, 0.75] } }); if (!o.has) o.list.push(p('hood', '#2f4b59')); o.list.push(p('facecloth', '#4d5a5c')); return o; }
+    if (!boss) { const o = soldier(b, r, { top: '#22343d', pants: '#1c2a31', gloves: '#22282a', armour: '#34403e', helmet: '#474f50', rig: '#36403c', bag: '#3b4a48', band: '#7fa9b8', both: true, boots: '#1b1d1e', noHat: true, high: 1, body: { build: { mid: 2, square: 1, tall: 1 }, dirt: [0.5, 0.75] } }); if (!o.has) o.list.push(p('hood', '#20323b')); o.list.push(p('facecloth', '#4d5a5c')); return o; }
     const o = soldier(b, r, { face: 'face_e', top: '#4b5044', pants: '#33383a', gloves: '#5d4a30', armour: '#3a4036', noHelmet: true, noHat: true, noBag: true, knee: false, boots: '#1c1d1c', high: 1, body: { build: [1.06, { wide: 1.02, chest: [1.02, 1.02], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.0, neck: 1.0 }], stand: { ready: 1 }, dirt: [0.7, 0.8], more: { ...HUNCH, wide: 1.2, kneel: 0 } } });
-    o.list.push(p('beard', '#8d8a80')); return o;
+    o.list.push(p('beard', '#5a5750')); return o;
   },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
