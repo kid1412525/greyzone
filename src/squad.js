@@ -7,7 +7,7 @@
 // Orders: follow (追従) / hold (待機) / move to the crosshair point (指定地点). The medic patches you up when
 // it is quiet. Allies that are alive near you when you extract bring back a small share of loot.
 // 瀕死 (downed): at 0 HP an ally goes down for BLEED_T s instead of dying (max MAX_REVIVES revives per raid). Enemies ignore it,
-// any further hit kills it, hold [F] within 1.8 m for REVIVE_T s to get it up (every ally does it for the other, the medic faster).
+// further hits only shorten the time left, hold [F] within 1.8 m for REVIVE_T s to get it up (every ally does it for the other, the medic faster).
 // Two allies look after each other: while one bandages, gets the other up or lies on the ground, his mate stands between him and the enemy.
 // Everybody carries bandages and a kit (aid = HP they can restore on themselves): hurt or bleeding they break contact, get out of sight, crouch and
 // patch themselves up. Downed and left in peace for SELF_UP_T s, they get back up by themselves (once a raid).
@@ -277,7 +277,7 @@ class AllyCtl {
     b.updateDead(dt);                       // reuse the fall pose (deathT stops at 1.2)
     b.hurtT -= dt; b.moveDir = null; b.visible = false;
     mem.downT -= dt;
-    if (!mem.selfUp) { mem.selfT = D.hotT > 0 ? 0 : (mem.selfT || 0) + dt; if (mem.selfT >= SELF_UP_T) { mem.selfUp = true; D.revive(mem, b); return; } }      // left in peace: ties it off and gets up
+    if (!mem.selfUp) { mem.selfT = (mem.selfT || 0) + dt * (D.hotT > 0 ? 0.4 : 1); if (mem.selfT >= SELF_UP_T) { mem.selfUp = true; D.revive(mem, b); return; } }      // ties it off and gets up, once per raid (slower under fire)
     if (mem.downT <= 0) D.realDie(mem, null, 'thorax', true);
   }
 
