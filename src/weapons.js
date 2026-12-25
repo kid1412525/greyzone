@@ -355,7 +355,7 @@ function closeUp(build) { const old = NEAR, L = NEAR = []; try { return [build()
 /** Fetch the full models of a weapon and its attachments ahead of time (equipped, about to be picked up). */
 export function fetchWeapon(item) {
   const d = ITEMS[item?.id]; if (!d || d.type !== 'weapon' || d.cls === 'melee') return; fetchWhole(d.glb || d.model);
-  for (const m of Object.values(item.mods || {})) { const n = m && modName(ITEMS[m.id]); if (n) fetchWhole('mod:' + n); }
+  for (const m of Object.values(item.mods || {})) { const n = m && modName(magOf(ITEMS[m.id], item.id)); if (n) fetchWhole('mod:' + n); }
 }
 
 /** Gun models: origin = grip/trigger area, barrel toward -Z. sightY = height of sight line. */
@@ -787,6 +787,7 @@ function mountBarrel(G, k, mods, M, m0) {
 
 /** Clone of an attachment GLB (items.js: mesh = a file of its own, else model + '_' + variant) with the item's skin applied; null → use the procedural mesh. */
 const PARTS = new Set(PART_FILES), ownFile = (it) => !!it?.mesh && PARTS.has(it.mesh);
+const magOf = (m, id) => (m?.meshFor?.[id] ? { ...m, mesh: m.meshFor[id] } : m);      // the same magazine in another length for some guns
 const modName = (it) => (ownFile(it) ? it.mesh : it?.model ? it.model + (it.variant ? '_' + it.variant : '') : '');
 function modGLB(it, M, skin) {
   const name = modName(it), src = name && seen(getModGLB(name, !!NEAR), 'mod:' + name);
@@ -1098,12 +1099,12 @@ function mountModMeshes(G, k, item) {
     const pn = modGLB(pg, M, item?.skin);            // mods/pg_*.glb: origin = grip top, rake baked in
     if (pn) { pn.position.copy(pgTop); g.add(pn); G.pgModel = modName(pg); } else pgripMesh(g, pg, M, pgTop);
   }
-  const mag = mods.mag && ITEMS[mods.mag.id];
-  const drum = mag?.model === 'drum', xmag = mag && !drum && own(mag);
+  const mag = magOf(mods.mag && ITEMS[mods.mag.id], item?.id);
+  const drum = mag?.model === 'drum', boxed = mag?.fit && ownFile(mag) ? modGLB(mag, M, item?.skin) : null, xmag = mag && !drum && !mag.fit && own(mag);
   G.magMod = mag || null;
   if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); findRounds(G, xmag); }   // dedicated magazine replaces the stock one in the moving group
   else if (mag) {
-    if (drum) { const c = drumMag(G, modGLB(mag, M, item?.skin), ITEMS[item?.id]?.glb || k); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.052, 0.066, M.metal2, 0, -0.13, 0, 'z', 18); anchors.mag.y -= 0.07; } }
+    if (drum || boxed) { const c = drumMag(G, boxed || modGLB(mag, M, item?.skin), ITEMS[item?.id]?.glb || k); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.052, 0.066, M.metal2, 0, -0.13, 0, 'z', 18); anchors.mag.y -= 0.07; } }
     else if (mag.model === 'tube') { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
     else { const f = mag.magAdd >= 20 || pistol ? 1.45 : 1.25; for (const c of G.mag.children) { c.scale.y *= f; c.position.y *= f; } anchors.mag.y -= 0.03; }
   }
