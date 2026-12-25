@@ -1,8 +1,8 @@
 // ============================================================
 // GREYZONE — ボスレイド (BOSS RAID): a special deploy from the map-select dialog.
 //  • Lv.20+, entry fee per map. Shorter raid (15:00). The map's boss roster spawns at once:
-//    旧第七物流区画: 金剛 + 2 of 轟鉄/鶚/鬼熊 · 北方研究施設: 氷雨 + 2 guests · 霧ヶ崎旧市街: 朧 + 2 guests
-//    (guests = ground squads 金剛/鬼熊/轟鉄 brought onto the map). Escorts +1 and tougher,
+//    旧第七物流区画: 金剛 + 2 of 轟鉄/鶚/鬼熊 · every other map: its own boss + two guests
+//    that make a different three on each map (EXTRA). Escorts +1 and tougher,
 //    most drifters / mercenaries removed, no drifter waves.
 //  • HUD: remaining bosses with health bars, elapsed time, reward-cache state, personal best.
 //  • A locked reward cache stands at a fixed spot; it unlocks when every boss is dead.
@@ -45,7 +45,7 @@ const TIER_NOTE = {
 };
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'], harbor: ['kng', 'brt', 'cmd'], dam: ['kng', 'brt', 'cmd'], space: ['kng', 'brt', 'cmd'] };
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['brt', 'obr'], metro: ['cmd', 'kur'], harbor: ['kng', 'ymn'], dam: ['brt', 'kur'], space: ['kng', 'cmd'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
@@ -78,7 +78,8 @@ export function ensureBossRaid(P) {
 /** Text of a map's roster for the deploy dialog. */
 function rosterText(mapId) {
   const home = (HOME[mapId] || []).map(shortName).join('・');
-  return `${home} ＋ 2体（${(EXTRA[mapId] || []).map(shortName).join('・')}から）`;
+  const more = (EXTRA[mapId] || []).map(shortName).join('・');
+  return (EXTRA[mapId] || []).length <= 2 ? `${home}・${more}` : `${home} ＋ 2体（${more}から）`;
 }
 
 // ------------------------------------------------------------ deploy dialog (src/ui/map-select.js)
