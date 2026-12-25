@@ -437,6 +437,10 @@ function syllable(v, t, dur, f0, va, vb, g) {
   v.extend(end);
 }
 
+/** Soft struck bells one after another: a fundamental with a little octave and twelfth, no hard attack. */
+const chime = (v, t, F, g, d, p = 1, gap = 0.07) => F.forEach((f, i) => { const s = t + i * gap, k = 1 - i * 0.06; v.tone(s, { type: 'triangle', f: f * p, a: 0.006, d: d * (0.7 + 0.3 * (i + 1) / F.length), g: g * k }); v.tone(s, { f: f * 2 * p, a: 0.004, d: d * 0.45, g: g * 0.22 * k }); v.tone(s, { f: f * 3.01 * p, a: 0.003, d: d * 0.22, g: g * 0.08 * k }); });
+/** Fine sparks of sound high above, each at another pitch of the chord. */
+const glitter = (v, t, n, g, p = 1) => { const F = [1567.98, 1975.53, 2349.32, 2637.02, 3135.96]; for (let i = 0; i < n; i++) v.tone(t + i * 0.075, { f: F[(i * 2) % 5] * p, a: 0.004, d: 0.32, g: g * (1 - i / (n + 2)) }); };
 const SFX = {
   // --- movement -----------------------------------------------------------
   footstep_concrete: {
@@ -827,6 +831,17 @@ const SFX = {
       v.grains(t, 0.9, { f: 1600 * p, q: 0.7, g: 0.14, dmin: 0.03, dmax: 0.07, gap: 0.008, fvar: 0.5 });
     },
   },
+  // an item comes out of the search: the rarer, the finer. One warm bell, more notes and a longer glow with every tier (rarity.js rarityRevealSfx)
+  reveal0: { prio: 2, ui: true, reverb: 0, gain: 0.8, vary: 0.03, fn(v, t, p) { v.nb(t, { type: 'lowpass', f: 1500 * p, q: 0.6, a: 0.006, d: 0.07, g: 0.10 }); v.tone(t, { f: 392 * p, a: 0.006, d: 0.10, g: 0.035 }); } },
+  reveal1: { prio: 2, ui: true, reverb: 0, gain: 0.8, vary: 0.01, fn(v, t, p) { chime(v, t, [523.25], 0.055, 0.32, p); } },
+  reveal2: { prio: 3, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) { chime(v, t, [523.25, 783.99], 0.065, 0.5, p); } },
+  reveal3: { prio: 3, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) { chime(v, t, [523.25, 659.25, 987.77], 0.075, 0.8, p); v.tone(t, { f: 261.63 * p, a: 0.03, d: 0.7, g: 0.05 }); } },
+  reveal4: { prio: 4, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) { chime(v, t, [523.25, 659.25, 783.99, 1174.66], 0.085, 1.2, p, 0.075); for (const f of [130.81, 196, 329.63]) v.tone(t, { f: f * p, a: 0.10, d: 1.2, g: 0.045 }); glitter(v, t + 0.3, 5, 0.012, p); } },
+  reveal5: { prio: 5, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) {
+    v.tone(t, { f: 65.41, f2: 98, sweep: 0.3, a: 0.05, d: 0.9, g: 0.13 });      // a breath from below, then the chord opens
+    for (const [i, f] of [130.81, 196, 261.63, 329.63, 493.88].entries()) { v.tone(t + 0.16, { type: i < 2 ? 'triangle' : 'sine', f: f * p, a: 0.16, hold: 0.25, d: 1.7, g: 0.042 }); v.tone(t + 0.16, { f: f * p, detune: 6, a: 0.2, hold: 0.25, d: 1.5, g: 0.022 }); }
+    chime(v, t + 0.12, [523.25, 659.25, 783.99, 987.77, 1318.51], 0.09, 1.7, p, 0.085); glitter(v, t + 0.55, 12, 0.014, p);
+  } },
   itemPick: {
     prio: 2, ui: true, reverb: 0, gain: 0.8, minGap: 0.03,
     fn(v, t, p) {
@@ -1437,7 +1452,7 @@ export class AudioEngine {
 
   // ---- surroundings (audio-scene.js) ----------------------------------------------
   /** The running game while a raid / the range is loaded, null in the menu: indoor / outdoor mix, reverb, floor materials. */
-  setWorld(game) { this._safe(() => { this.rec.setWorld(game); if (this.ctx) this._applyAmbience(); }); }
+  setWorld(game) { this.setVacuum(0); this._safe(() => { this.rec.setWorld(game); if (this.ctx) this._applyAmbience(); }); }
   /** A map is about to load: fetch its sounds first. */
   prepare(mapId) { this._safe(() => this.rec.prepare(mapId)); }
   /** Weapon in the player's hands: gun kind ('rifle' …) → which handling sounds a reload uses. */

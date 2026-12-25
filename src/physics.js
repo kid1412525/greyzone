@@ -72,6 +72,16 @@ export class Physics {
     return g;
   }
 
+  /** Is the middle of a body at (x, z) in a box already? */
+  inside(x, y, z, height, step) { for (const b of this.near(x, z, 0.01, this._tmpI || (this._tmpI = []))) if (b.y1 > y + step && b.y0 < y + height && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return true; return false; }
+
+  /** Does something that stops a person stand between two places (one step of a body, feet at y)? */
+  walled(x0, y, z0, x1, z1, height, step, ignore = null) {
+    const dx = x1 - x0, dz = z1 - z0, d = Math.hypot(dx, dz); if (d < 1e-4) return false;
+    for (const h of [step + 0.04, Math.min(height - 0.06, 1.15)]) { const hit = this.raycast(x0, y + h, z0, dx / d, 0, dz / d, d, ignore, true); if (hit && !hit.box.terrain) return true; }
+    return false;
+  }
+
   /** One horizontal step of moveCharacter: go, then slide out of the walls. Returns the boxes around. */
   slide(pos, vel, dt, radius, height, step) {
     pos.x += vel.x * dt; pos.z += vel.z * dt;
@@ -84,10 +94,9 @@ export class Physics {
         const d2 = dx * dx + dz * dz;
         if (d2 >= radius * radius) continue;
         if (d2 < 1e-8) {
-          // center inside box: push out along the shallowest axis
-          const ox = Math.min(pos.x - b.x0, b.x1 - pos.x), oz = Math.min(pos.z - b.z0, b.z1 - pos.z);
-          if (ox < oz) pos.x = (pos.x - b.x0 < b.x1 - pos.x) ? b.x0 - radius : b.x1 + radius;
-          else pos.z = (pos.z - b.z0 < b.z1 - pos.z) ? b.z0 - radius : b.z1 + radius;
+          // center inside box: push out along the shallowest axis that does not lead through a wall
+          const out = [[pos.x - b.x0, b.x0 - radius, pos.z], [b.x1 - pos.x, b.x1 + radius, pos.z], [pos.z - b.z0, pos.x, b.z0 - radius], [b.z1 - pos.z, pos.x, b.z1 + radius]].sort((p, q) => p[0] - q[0]);
+          const to = out.find((o) => !this.walled(pos.x, pos.y, pos.z, o[1], o[2], height, step, b)) || out[0]; pos.x = to[1]; pos.z = to[2];
           continue;
         }
         const d = Math.sqrt(d2), push = radius - d;
@@ -105,9 +114,12 @@ export class Physics {
    */
   moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
     // horizontal: in steps shorter than the radius, or a slow frame carries the middle of the body to the far side of a thin wall and it is pushed out there
+    const x0 = pos.x, z0 = pos.z, wx = x0 + vel.x * dt, wz = z0 + vel.z * dt;
     const n = Math.min(24, Math.ceil((Math.hypot(vel.x, vel.z) * dt) / (radius * 0.6)) || 1);
     for (let i = 1; i < n; i++) this.slide(pos, vel, dt / n, radius, height, step);
     const list = this.slide(pos, vel, dt / n, radius, height, step);
+    // squeezed between things, one of them can press the body through the other (a chest against a tent wall): such a step is not made at all
+    if ((pos.x !== wx || pos.z !== wz) && !this.inside(x0, pos.y, z0, height, step) && this.walled(x0, pos.y, z0, pos.x, pos.z, height, step)) { pos.x = x0; pos.z = z0; vel.x = vel.z = 0; }
     // vertical
     let grounded = false, hitCeil = false;
     const g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);

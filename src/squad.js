@@ -7,7 +7,10 @@
 // Orders: follow (追従) / hold (待機) / move to the crosshair point (指定地点). The medic patches you up when
 // it is quiet. Allies that are alive near you when you extract bring back a small share of loot.
 // 瀕死 (downed): at 0 HP an ally goes down for BLEED_T s instead of dying (max MAX_REVIVES revives per raid). Enemies ignore it,
-// any further hit kills it, hold [F] within 1.8 m for REVIVE_T s to get it up (the medic does it by itself when it's quiet).
+// any further hit kills it, hold [F] within 1.8 m for REVIVE_T s to get it up (every ally does it for the other, the medic faster).
+// Two allies look after each other: while one bandages, gets the other up or lies on the ground, his mate stands between him and the enemy.
+// Everybody carries bandages and a kit (aid = HP they can restore on themselves): hurt or bleeding they break contact, get out of sight, crouch and
+// patch themselves up. Downed and left in peace for SELF_UP_T s, they get back up by themselves (once a raid).
 // Dead allies drop nothing (contract gear) and never count as player kills; their kills don't count for tasks.
 // ============================================================
 import * as THREE from 'three';
@@ -22,35 +25,35 @@ import { terrainH } from './terrain.js';
 const MAX_HIRE = 2;
 const STORE = 'greyzone_squad';
 const ALLY_COL = '#6fd3c8';
-const BLEED_T = 45, REVIVE_T = 4, MEDIC_REVIVE_T = 5, MAX_REVIVES = 2, REVIVE_R = 1.8;
+const BLEED_T = 60, REVIVE_T = 4, MEDIC_REVIVE_T = 3.5, BUDDY_REVIVE_T = 5.5, MAX_REVIVES = 3, REVIVE_R = 1.8, SELF_UP_T = 12, AID_RATE = 24;
 
 // ---------------------------------------------------------------- roster (original contractors)
 // K: bot kind definition registered into bots.js KINDS as `ally_<id>`.
 export const ROSTER = {
   rookie: {
-    callsign: '雛鳥', en: 'FLEDGLING', role: '新兵', roleEn: 'ROOKIE', tier: 1, price: 9000, lv: 1,
+    callsign: '雛鳥', en: 'FLEDGLING', role: '新兵', aid: 220, roleEn: 'ROOKIE', tier: 1, price: 9000, lv: 1,
     desc: '安価な見習い。装備は軽く腕も未熟だが、弾除けにはなる。',
-    K: { weapons: [['w_vk5', 3], ['w_s12', 2], ['w_px9', 1]], armor: [['ar_soft', 3], ['ar_inner', 1]], helmet: [['hm_bump', 1]], aim: 0.05, react: [0.45, 0.8], view: 40, hp: 1, burst: [1, 3], courage: 0.5, color: 0x55584a, pants: 0x3a3c34 },
+    K: { weapons: [['w_vk5', 3], ['w_s12', 2], ['w_px9', 1]], armor: [['ar_soft', 3], ['ar_inner', 1]], helmet: [['hm_bump', 1]], aim: 0.05, react: [0.45, 0.8], view: 40, hp: 1.25, burst: [1, 3], courage: 0.5, color: 0x55584a, pants: 0x3a3c34 },
   },
   assault: {
-    callsign: '疾風', en: 'GALE', role: '突撃手', roleEn: 'ASSAULT', tier: 2, price: 38000, lv: 3,
+    callsign: '疾風', en: 'GALE', role: '突撃手', aid: 380, roleEn: 'ASSAULT', tier: 2, price: 38000, lv: 3,
     desc: '前に出て撃ち合う突撃要員。カービンと板入りベスト。',
-    K: { weapons: [['w_kr556', 4], ['w_rx9', 1]], armor: [['ar_plate', 2], ['ar_patrol', 1]], helmet: [['hm_ball', 1]], aim: 0.032, react: [0.3, 0.55], view: 50, hp: 1.15, burst: [3, 6], courage: 0.85, color: 0x3c4436, pants: 0x2c3128 },
+    K: { weapons: [['w_kr556', 4], ['w_rx9', 1]], armor: [['ar_plate', 2], ['ar_patrol', 1]], helmet: [['hm_ball', 1]], aim: 0.032, react: [0.3, 0.55], view: 50, hp: 1.5, burst: [3, 6], courage: 0.85, color: 0x3c4436, pants: 0x2c3128 },
   },
   medic: {
-    callsign: '白樺', en: 'BIRCH', role: '衛生兵', roleEn: 'MEDIC', tier: 2, price: 45000, lv: 5,
+    callsign: '白樺', en: 'BIRCH', role: '衛生兵', aid: 380, roleEn: 'MEDIC', tier: 2, price: 45000, lv: 5,
     desc: '戦闘が止むと駆け寄って治療・止血してくれる（治療量に上限あり）。', medic: 260,
-    K: { weapons: [['w_rx9', 2], ['w_vk5', 1]], armor: [['ar_patrol', 2], ['ar_soft', 1]], helmet: [['hm_ball', 1]], aim: 0.038, react: [0.35, 0.6], view: 46, hp: 1.1, burst: [2, 4], courage: 0.6, color: 0x4a4e44, pants: 0x34372f },
+    K: { weapons: [['w_rx9', 2], ['w_vk5', 1]], armor: [['ar_patrol', 2], ['ar_soft', 1]], helmet: [['hm_ball', 1]], aim: 0.038, react: [0.35, 0.6], view: 46, hp: 1.45, burst: [2, 4], courage: 0.6, color: 0x4a4e44, pants: 0x34372f },
   },
   marksman: {
-    callsign: '梟', en: 'OWL', role: '狙撃手', roleEn: 'MARKSMAN', tier: 3, price: 72000, lv: 10,
+    callsign: '梟', en: 'OWL', role: '狙撃手', aid: 320, roleEn: 'MARKSMAN', tier: 3, price: 72000, lv: 10,
     desc: '遠距離の精密射撃。視界が広く、敵を先に見つける。',
-    K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.0, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
+    K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.3, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
   },
   gunner: {
-    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', roleEn: 'GUNNER', tier: 4, price: 115000, lv: 18,
+    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', aid: 520, roleEn: 'GUNNER', tier: 4, price: 115000, lv: 18,
     desc: '軽機関銃と重装甲。制圧射撃で敵を釘付けにする。',
-    K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 2], ['ar_assault', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.026, react: [0.25, 0.45], view: 55, hp: 1.35, burst: [6, 12], courage: 1, color: 0x33372f, pants: 0x262922 },
+    K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 2], ['ar_assault', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.026, react: [0.25, 0.45], view: 55, hp: 1.8, burst: [6, 12], courage: 1, color: 0x33372f, pants: 0x262922 },
   },
 };
 export const ROSTER_ORDER = ['rookie', 'assault', 'medic', 'marksman', 'gunner'];
@@ -121,8 +124,16 @@ class AllyCtl {
       x = P.pos.x + rx * this.slot.s - fx * this.slot.b; z = P.pos.z + rz * this.slot.s - fz * this.slot.b;
       if (!nav.walkable(x, z) || !nav.lineWalkable(P.pos.x, P.pos.z, x, z)) { x = P.pos.x - fx * 1.8; z = P.pos.z - fz * 1.8; }
     }
+    const C = D.order === 'move' ? null : this.ward(b);      // a mate who cannot defend himself: stand on the enemy's side of him
+    if (C) { const E = b.lastSeen || { x: C.x - Math.sin(D.heading) * 10, z: C.z - Math.cos(D.heading) * 10 }, a = Math.atan2(E.x - C.x, E.z - C.z); for (const o of [0, 0.7, -0.7, 1.4, -1.4]) { const px = C.x + Math.sin(a + o) * 2.4, pz = C.z + Math.cos(a + o) * 2.4; if (nav.walkable(px, pz) && nav.lineWalkable(C.x, C.z, px, pz)) { x = px; z = pz; break; } } }
     if (!nav.walkable(x, z)) { const k = nav.nearestWalkable(x, z, 8); if (k >= 0) { const c = nav.center(k); x = c.x; z = c.z; } }
     return { x, z };
+  }
+
+  /** The mate to be covered right now: downed, bandaging, or bent over somebody (within 25 m). */
+  ward(b) {
+    for (const m of this.dir.members) { const o = m.bot; if (!o || o === b || !o.alive || Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) > 25) continue; if (m.downed || (o.ctl.care && !o.ctl.care.pt) || o.ctl.reviving) return o.pos; }
+    return null;
   }
 
   update(b, dt, tgt) {
@@ -132,6 +143,8 @@ class AllyCtl {
     const A = this.anchor(b);
     const dA = Math.hypot(A.x - b.pos.x, A.z - b.pos.z);
     this.mem.status = D.order;
+    if (this.reviveDuty(b, dt)) return this.healFace;
+    if (this.selfCare(b, dt)) return this.care.pt ? null : (b.lastSeen && g.time - b.lastSeenT < 12 ? b.lastSeen : undefined);
     if (FIGHT.has(b.state)) {
       this.mem.status = 'fight';
       const since = g.time - b.lastSeenT;
@@ -146,13 +159,12 @@ class AllyCtl {
       if (D.order === 'hold') {
         if (dA > 2.5) steer(b, this.st, A.x, A.z, 2.6, dt); else b.moveDir = null;
         b.wantCrouch = true;
-      } else if (dA > (D.order === 'move' ? 12 : 22)) steer(b, this.st, A.x, A.z, 3.8, dt);
+      } else if (dA > (D.order === 'move' ? 12 : this.ward(b) ? 3 : 22)) steer(b, this.st, A.x, A.z, 3.8, dt);
       return undefined;
     }
     if (b.state !== 'squad') return undefined;
     // ---- calm: medic duty, formation, watch sounds
-    if (this.mem.medic != null && this.reviveDuty(b, dt)) return this.healFace;
-    if (this.mem.medic != null && this.medic(b, dt)) return this.healFace;
+    if (this.medic(b, dt)) return this.healFace;
     if (b.lastSeen && b.lastSeenT !== this.heardT && g.time - b.lastSeenT < 6) { this.heardT = b.lastSeenT; this.lookT = 3; this.look = { ...b.lastSeen }; }
     this.lookT = (this.lookT || 0) - dt;
     let face = this.lookT > 0 ? this.look : null;
@@ -174,14 +186,52 @@ class AllyCtl {
     return face;
   }
 
+  /** How badly off: 1 = unhurt. Head and chest count for themselves, they are what one dies of. */
+  shape(b) { const H = b.health, p = H.parts, f = (q) => (q ? q.hp / q.max : 1); return Math.min(H.total / H.max, (f(p.head) + 1) / 2, (f(p.thorax) + 0.35) / 1.35); }
+
+  /** Out of the enemy's sight, a few metres away: the nearest such place that can be walked to (null: none). */
+  hideout(b) {
+    const g = this.dir.game, nav = b.mgr.nav, E = b.lastSeen; if (!E) return null;
+    const hid = (x, z) => !g.phys.los(E.x, E.y, E.z, x, b.pos.y + 0.9, z), t0 = Math.random() * 6.28; if (hid(b.pos.x, b.pos.z)) return { x: b.pos.x, z: b.pos.z };
+    for (const d of [2.5, 4, 6, 8.5, 11]) for (let i = 0; i < 12; i++) { const a = t0 + i * Math.PI / 6, x = b.pos.x + Math.sin(a) * d, z = b.pos.z + Math.cos(a) * d; if (nav.walkable(x, z) && nav.lineWalkable(b.pos.x, b.pos.z, x, z) && hid(x, z)) return { x, z }; }
+    return null;
+  }
+
+  /** Patch oneself up: break contact when it gets bad, crouch out of sight, bandage, go on. True while at it. */
+  selfCare(b, dt) {
+    const D = this.dir, g = D.game, mem = this.mem, H = b.health; let C = this.care; this.careCd = (this.careCd || 0) - dt;
+    const stop = (cd) => { this.care = null; this.careCd = cd; if (this.healing === b) this.healing = null; b.wantCrouch = false; return false; };
+    if (!C) {
+      if (mem.aid <= 0 || this.careCd > 0 || this.reviving) return false;
+      const k = this.shape(b), fight = FIGHT.has(b.state), away = g.time - b.lastSeenT > 0.8;
+      if (!(H.bleeding || k < (fight ? (b.visible ? 0.5 : 0.75) : 0.93))) return false;
+      if (fight && b.visible && k > 0.5) return false;      // only a scratch: finish the fight first
+      const pt = fight && !(away && !b.visible) ? this.hideout(b) : null; if (fight && b.visible && !pt) { this.careCd = 1.5; return false; }      // nowhere to hide: shoot back
+      C = this.care = { pt, t: 0, acc: 0, snd: 0 }; this.healing = b; if (fight || k < 0.6) D.radio(mem, pick(['被弾した、手当てする！', '包帯を巻く、援護を頼む！', '下がって止血する！']));
+    }
+    C.t += dt; mem.status = 'heal';
+    if (C.pt) {      // running for it
+      if (steer(b, this.st, C.pt.x, C.pt.z, 5.2, dt) || C.t > 4) { C.pt = null; C.t = 0; b.moveDir = null; } else return true;
+    }
+    if (b.visible && C.t > 0.4) { if (this.shape(b) > 0.45) return stop(3); C.pt = this.hideout(b); C.t = 0; if (!C.pt) return stop(3); return true; }      // found: up and shooting again, or further back
+    b.moveDir = null; b.wantCrouch = true; b.fireCd = Math.max(b.fireCd || 0, 0.25); C.acc += dt;      // both hands are busy
+    if ((C.snd -= dt) <= 0) { C.snd = 2.6; g.audio.sfx('bandage', { pos: b.pos, volume: 0.7 }); }
+    if (H.bleeding && C.acc > 1) { H.bleeding = false; mem.aid -= 8; }
+    if (C.acc > 0.8) { const used = H.heal(Math.min(mem.aid, AID_RATE * dt)); mem.aid -= used; if (C.acc > 2.5 && !C.fix) { C.fix = true; if (H.restoreOne()) mem.aid -= 15; } if (!(used > 0) && C.acc > 3 && !H.bleeding) return stop(2); }
+    if (mem.aid <= 0) { D.radio(mem, '手当ての道具が尽きた！'); return stop(9); }
+    if (!H.bleeding && H.total >= H.max - 2) return stop(2);
+    return true;
+  }
+
   /** Medic: walk to the most hurt squad member (player first) when it's quiet and heal them. */
   medic(b, dt) {
     const D = this.dir, g = D.game, P = g.player, mem = this.mem;
-    if (mem.medic <= 0 || D.hotT > 0 || D.order === 'move') { this.healing = null; return false; }
+    const key = mem.medic > 0 ? 'medic' : 'aid'; if (this.care) return false;
+    if (!(mem[key] > 0) || D.hotT > 0 || D.order === 'move') { this.healing = null; return false; }
     const need = (h) => h.bleeding || h.total < h.max - 6;
     let who = null;
-    if (P.alive && need(P.health) && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 30) who = P;
-    else for (const m of D.members) if (m.bot && m.bot.alive && m.bot !== b && need(m.bot.health) && m.bot.pos.distanceTo(b.pos) < 30) { who = m.bot; break; }
+    if (key === 'medic' && P.alive && need(P.health) && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 30) who = P;
+    else for (const m of D.members) if (m.bot && m.bot.alive && m.bot !== b && !m.downed && need(m.bot.health) && (key === 'medic' || this.shape(m.bot) < 0.85 || !(m.aid > 0)) && m.bot.pos.distanceTo(b.pos) < 30) { who = m.bot; break; }
     if (!who) { if (this.healing) { this.healing = null; D.radio(mem, '処置完了。'); } return false; }
     if (this.healing !== who) { this.healing = who; this.healAcc = 0; D.radio(mem, who === P ? '治療する、動くな。' : `${who.name}の手当てをする。`); }
     const d = Math.hypot(who.pos.x - b.pos.x, who.pos.z - b.pos.z);
@@ -189,22 +239,25 @@ class AllyCtl {
     if (d > 1.7) { steer(b, this.st, who.pos.x, who.pos.z, clamp(d, 1.5, 4.6), dt); return true; }
     b.moveDir = null;
     mem.status = 'heal';
-    const H = who.health, amt = Math.min(mem.medic, 14 * dt);
+    const H = who.health, amt = Math.min(mem[key], (key === 'medic' ? 20 : 14) * dt);
     const used = H.heal(amt);
-    mem.medic -= Math.max(used, amt * 0.25);
+    mem[key] -= Math.max(used, amt * 0.25);
     this.healAcc += dt;
-    if (H.bleeding && this.healAcc > 1.0) { H.bleeding = false; mem.medic -= 10; }
+    if (H.bleeding && this.healAcc > 1.0) { H.bleeding = false; mem[key] -= 10; }
     if (this.healAcc > 0.9 && !this.sndT) { this.sndT = 1; g.audio.sfx('bandage', { pos: who.pos, volume: 0.7 }); }
     if (this.healAcc > 4) { this.healAcc = 0.6; this.sndT = 0; }
-    if (mem.medic <= 0) D.radio(mem, '医療品が尽きた！');
+    if (!(mem[key] > 0)) D.radio(mem, key === 'medic' ? '医療品が尽きた！' : '手当ての道具が尽きた！');
     return true;
   }
 
-  /** Medic: when no enemy is around, walk to a downed teammate and get them up (MEDIC_REVIVE_T s). */
+  /** Can the enemy last seen fire at this spot (or at b now)? */
+  exposed(b, p) { const g = this.dir.game, E = b.lastSeen; return b.visible || (!!E && g.time - b.lastSeenT < 10 && g.phys.los(E.x, E.y, E.z, p.x, p.y + 0.6, p.z)); }
+
+  /** Walk to a downed teammate and get them up: when it is quiet, or in a fight while the spot is out of the enemy's sight. */
   reviveDuty(b, dt) {
     const D = this.dir, mem = this.mem;
     let who = null;
-    if (D.hotT <= 0) for (const m of D.members) if (m.downed && m.bot !== b && m.bot.pos.distanceTo(b.pos) < 40 && (!who || m.bot.pos.distanceTo(b.pos) < who.bot.pos.distanceTo(b.pos))) who = m;
+    if (!(b.health.bleeding && this.shape(b) < 0.5)) for (const m of D.members) if (m.downed && m.bot !== b && (D.hotT <= 0 || m.downT < 14 || !this.exposed(b, m.bot.pos)) && !D.members.some((o) => o !== mem && o.bot?.ctl?.reviving === m) && m.bot.pos.distanceTo(b.pos) < 40 && (!who || m.bot.pos.distanceTo(b.pos) < who.bot.pos.distanceTo(b.pos))) who = m;
     if (!who) { this.reviving = null; return false; }
     if (this.reviving !== who) { this.reviving = who; this.reviveAcc = 0; D.radio(mem, `${who.bot.name}、今行く！ 持ちこたえろ。`); }
     const d = Math.hypot(who.bot.pos.x - b.pos.x, who.bot.pos.z - b.pos.z);
@@ -212,7 +265,9 @@ class AllyCtl {
     if (d > 1.4) { steer(b, this.st, who.bot.pos.x, who.bot.pos.z, clamp(d, 1.5, 4.8), dt); return true; }
     b.moveDir = null; mem.status = 'heal';
     this.reviveAcc += dt;
-    if (this.reviveAcc >= MEDIC_REVIVE_T) { this.reviving = null; D.revive(who, b); }
+    if (this.sndR === undefined || (this.sndR -= dt) <= 0) { this.sndR = 2.4; D.game.audio.sfx('bandage', { pos: who.bot.pos, volume: 0.7 }); }
+    if (D.hotT > 0) b.wantCrouch = true; b.fireCd = Math.max(b.fireCd || 0, 0.25);
+    if (this.reviveAcc >= (mem.medic != null ? MEDIC_REVIVE_T : BUDDY_REVIVE_T)) { this.reviving = null; D.revive(who, b); }
     return true;
   }
 
@@ -222,6 +277,7 @@ class AllyCtl {
     b.updateDead(dt);                       // reuse the fall pose (deathT stops at 1.2)
     b.hurtT -= dt; b.moveDir = null; b.visible = false;
     mem.downT -= dt;
+    if (!mem.selfUp && mem.aid > 0) { mem.selfT = D.hotT > 0 ? 0 : (mem.selfT || 0) + dt; if (mem.selfT >= SELF_UP_T) { mem.selfUp = true; D.revive(mem, b); return; } }      // left in peace: ties it off and gets up
     if (mem.downT <= 0) D.realDie(mem, null, 'thorax', true);
   }
 
@@ -280,7 +336,7 @@ export class SquadDirector {
       if (!b) continue;
       P.money -= r.price;
       i++;
-      const mem = { id, r, bot: b, status: 'follow', dead: false, downed: false, downT: 0, revives: 0, kills: 0, medic: r.medic ?? null };
+      const mem = { id, r, bot: b, status: 'follow', dead: false, downed: false, downT: 0, revives: 0, kills: 0, medic: r.medic ?? null, aid: r.aid || 0 };
       this.setupBot(b, mem, slot);
       this.members.push(mem);
     }
@@ -340,10 +396,10 @@ export class SquadDirector {
     const b = mem.bot, g = this.game, H = b.health;
     H.dead = false; H.killedPart = null; H.bleeding = false; H.bleedAcc = 0;
     for (const p of Object.values(H.parts)) if (p.hp <= 0) p.hp = 1;   // so a second hit finishes it (hurt wrapper)
-    mem.downed = true; mem.downT = BLEED_T; mem.status = 'down'; mem.revives = mem.revives || 0;
+    mem.downed = true; mem.selfT = 0; mem.downT = BLEED_T; mem.status = 'down'; mem.revives = mem.revives || 0;
     b.downed = true; b.deathT = 0; b.vel.set(0, 0, 0); b.moveDir = null; b.path = null; b.visible = false; b.target = null; b.wantCrouch = false;
     b.fallDir = Math.random() < 0.5 ? 1 : -1;
-    b.ctl.healing = null; b.ctl.reviving = null;
+    b.ctl.healing = null; b.ctl.reviving = null; b.ctl.care = null;
     if (this.rv?.mem === mem) this.rv = null;
     const left = MAX_REVIVES - mem.revives;
     g.hud.toast(`味方が瀕死 — ${mem.r.role}「${mem.r.callsign}」（${BLEED_T}秒以内に蘇生を${left <= 1 ? '・最後の蘇生' : ''}）`, 'warn');
@@ -365,7 +421,7 @@ export class SquadDirector {
     b.setState('squad');
     mem.status = this.order;
     const callsign = `「${mem.r.callsign}」`;
-    g.hud.toast(by === g.player ? `${callsign}を蘇生した` : `${callsign}が${by?.name || '仲間'}に蘇生された`, 'good');
+    g.hud.toast(by === g.player ? `${callsign}を蘇生した` : by === b ? `${callsign}が自力で立ち上がった` : `${callsign}が${by?.name || '仲間'}に蘇生された`, 'good');
     g.audio.sfx('bandage', { pos: b.pos, volume: 0.8 });
     this.radio(mem, pick(['助かった、まだやれる。', '感謝する。戦線に復帰する。', '立てる…行こう。']));
     this.renderPanel(true);

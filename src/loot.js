@@ -159,8 +159,14 @@ function batchParts(batch, g) {
   g.updateMatrixWorld(true);
   g.traverse((o) => { if (o.userData.part) o.userData.item = batch.put(g.userData.type, o.userData.part, o.matrixWorld); });
 }
+/** Is there a wall between the container and this point of its lid? */
+function past(phys, a, p, skip) {
+  let x = a.x, y = Math.max(a.y, Math.min(p.y, a.y + 0.5)), z = a.z, dx = p.x - x, dy = p.y - y, dz = p.z - z, d = Math.hypot(dx, dy, dz); if (d < 0.02) return false; dx /= d; dy /= d; dz /= d;
+  for (let i = 0; i < 6 && d > 0.01; i++) { const h = phys.raycast(x, y, z, dx, dy, dz, d, null, true); if (!h) return false; if (!skip.has(h.box)) return true; const s = h.t + 0.02; x += dx * s; y += dy * s; z += dz * s; d -= s; }      // what the closed box already touches does not count
+  return false;
+}
 /** Does any (slightly shrunk) box mesh under `o` poke into a wall / prop? Ignores the container's own collider and the floor. */
-function blocked(o, phys, skip, floorY, collect = null) {
+function blocked(o, phys, skip, floorY, collect = null, from = null) {
   let hit = false;
   o.updateMatrixWorld(true);
   o.traverse((me) => {
@@ -170,6 +176,7 @@ function blocked(o, phys, skip, floorY, collect = null) {
       _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42);
       if (bb) _pt.set((bb.min.x + bb.max.x) / 2 + _pt.x * (bb.max.x - bb.min.x), (bb.min.y + bb.max.y) / 2 + _pt.y * (bb.max.y - bb.min.y), (bb.min.z + bb.max.z) / 2 + _pt.z * (bb.max.z - bb.min.z));
       _pt.applyMatrix4(me.matrixWorld);
+      if (from && past(phys, from, _pt, skip)) { hit = true; break; }      // through a thin wall and out on the other side
       for (const b of phys.near(_pt.x, _pt.z, 0.001, _near)) {
         if (skip.has(b) || b.y1 <= floorY + 0.06) continue;
         if (Math.min(_pt.y - b.y0, b.y1 - _pt.y, _pt.x - b.x0, b.x1 - _pt.x, _pt.z - b.z0, b.z1 - _pt.z) > 0.03) { if (collect) collect.add(b); else { hit = true; break; } }   // >3cm inside (a hinge grazing the wall is fine)
@@ -180,13 +187,13 @@ function blocked(o, phys, skip, floorY, collect = null) {
 }
 /** How far each moving part may open before it would go through a wall (1 = fully). */
 function fitOpen(g, list, phys) {
-  g.updateMatrixWorld(true);
+  g.updateMatrixWorld(true); const bx = g.userData.box, mid = bx ? { x: (bx.x0 + bx.x1) / 2, y: (bx.y0 + bx.y1) / 2, z: (bx.z0 + bx.z1) / 2 } : { x: g.position.x, y: g.position.y + 0.15, z: g.position.z };
   for (const e of list) {
     e.kMax = 0;
     if (e.morph) { e.kMax = 1; continue; }
     const skip = new Set([g.userData.box]);
     pose(e, 0); blocked(e.o, phys, skip, g.position.y, skip);   // props it already overlaps while closed don't count
-    for (const k of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) { pose(e, k); if (!blocked(e.o, phys, skip, g.position.y)) { e.kMax = k; break; } }
+    for (const k of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) { pose(e, k); if (!blocked(e.o, phys, skip, g.position.y, null, mid)) { e.kMax = k; break; } }
     pose(e, 0);
   }
   g.userData.fitted = true;

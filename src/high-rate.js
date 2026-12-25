@@ -29,8 +29,8 @@ export const raidTierDef = (t = tier) => RAID_TIERS[t] || RAID_TIERS.normal;
 export function setRaidTier(t) { tier = RAID_TIERS[t] ? t : 'normal'; }
 
 // ---- マップ別カードキー: a key / keycard (item def `map: '<mapId>'`) drops at its full rate on its own map and at
-// OFF_MAP_KEY of that rate on every other map. Set at raid start (main.js startRaid), cleared at raid end.
-export const OFF_MAP_KEY = 1 / 3;
+// OFF_MAP_KEY of that rate on every other map (1 = no difference). Set at raid start (main.js startRaid), cleared at raid end.
+export const OFF_MAP_KEY = 1;      // every key turns up on every map alike (asked for 2026-12-26; was a third)
 let curMap = null;
 export const raidMap = () => curMap;
 export function setRaidMap(id) { curMap = id || null; }
