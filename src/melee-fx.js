@@ -180,7 +180,7 @@ export function groundSlamFX(effects, x, y, z, k, surface = 'concrete') {
 }
 
 const _lp = new THREE.Vector3(), _bk = new THREE.Vector3(), _sd = new THREE.Vector3();
-const ink = { crimson: [0.42, 1.3, 1.6], arc: [0.34, 6, 25], gold: [0.62, 8.2, 2.6], quake: [0.70, 5.4, 1.2], crescent: [0.26, 9, 27], burn: [0.95, 6.4, 1.5], scales: [0.22, 11.5, 22] };      // [strength, green, blue] of the sparks (red = 13)
+const ink = { crimson: [0.42, 1.3, 1.6], arc: [0.34, 6, 25], gold: [0.62, 8.2, 2.6], quake: [0.70, 5.4, 1.2], crescent: [0.26, 9, 27], burn: [1.15, 4.6, 0.7], scales: [0.22, 11.5, 22] };      // [strength, green, blue] of the sparks (red = 13)
 /**
  * What the special blades throw where they bite: a handful of thin, fast sparks that fall and are gone within a quarter of a second (effects.spark),
  * chips of ice, a breath of cold or smoke. p = the point, dir = the way the blow went. Returns a camera-shake amount the caller may apply.
@@ -190,7 +190,7 @@ export function meleeImpactFX(effects, p, dir, kind, heavy) {
   const n = heavy ? 11 : 6, back = _bk.set(-(dir?.x || 0), 0, -(dir?.z || 0)); if (back.lengthSq() < 1e-6) back.z = 1; back.normalize(); const side = _sd.set(back.z, 0, -back.x), P = effects.puffs;
   const fly = (count, wide, v0, v1, life0, life1, o = {}) => {      // out of the wound, round the way back; o.lean = the way the edge tore
     const [k, g, b] = ink[C.hit]; effects.frame(back);
-    for (let i = 0; i < count; i++) { const d = effects.cone(back, wide); if (o.lean) d.addScaledVector(side, o.lean * rnd(0.3, 1.1)); d.y += o.up || 0; d.normalize(); effects.spark(p, d, rnd(v0, v1), { k: k * rnd(0.6, 1.3), g, b, s: rnd(0.0025, 0.0050), life: rnd(life0, life1) }); }
+    for (let i = 0; i < count * 1.5; i++) { const d = effects.cone(back, wide); if (o.lean) d.addScaledVector(side, o.lean * rnd(0.3, 1.1)); if (o.off) d.addScaledVector(back, -o.off * d.dot(back)); d.y += o.up || 0; d.normalize(); effects.spark(p, d, rnd(v0, v1), { k: k * rnd(0.36, 0.78), g, b, s: rnd(0.0030, 0.0054), s1: 0.0024, grow: 0.010, near: 0.3, life: rnd(life0, life1) }); }
   };
   const wisp = (count, c, a, s1, life, up) => { for (let i = 0; i < count; i++) P?.emit({ kind: PUFF, f0: WISPY, f1: rnd(0, 16), fps: 18, x: p.x + rnd(-0.03, 0.03), y: p.y + rnd(-0.03, 0.03), z: p.z + rnd(-0.03, 0.03), vx: back.x * 0.3 + rnd(-0.25, 0.25), vy: up + rnd(-0.1, 0.1), vz: back.z * 0.3 + rnd(-0.25, 0.25), s0: 0.03, s1: s1 * rnd(0.7, 1.2), ease: 3, r: c[0], g: c[1], b: c[2], a, life: life * rnd(0.8, 1.2), drag: 2.5, soft: 0.05, fin: 0, fout: 0.1, near: 0.25 }); };
   switch (C.hit) {
@@ -210,9 +210,9 @@ export function meleeImpactFX(effects, p, dir, kind, heavy) {
       wisp(2, [0.70, 0.80, 0.86], 0.20, 0.26, 0.34, -0.15); break;
     }
     case 'crescent': fly(n, 0.45, 2, 5, 0.08, 0.16, { lean: -0.8, up: 0.2 }); break;
-    case 'burn': fly(heavy ? 7 : 4, 0.6, 1.6, 5.5, 0.12, 0.30, { up: 0.15, lean: 0.8 }); fly(2, 0.8, 1.5, 3.2, 0.35, 0.55, { up: 0.6 }); wisp(2, [0.30, 0.28, 0.27], 0.22, 0.30, 0.45, 0.55); break;      // molten spatter and a curl of smoke
+    case 'burn': fly(heavy ? 8 : 5, 0.95, 0.9, 3.0, 0.10, 0.22, { up: 0.2, lean: 1.6, off: 0.85 }); fly(2, 0.98, 0.8, 1.8, 0.22, 0.36, { up: 0.7, lean: 0.8, off: 0.85 }); wisp(2, [0.30, 0.28, 0.27], 0.22, 0.30, 0.45, 0.55); break;      // molten spatter and a curl of smoke
   }
   // a touch of its colour on whatever is close; held off the surface, or the light would paint the whole body
-  if (C.hit !== 'gust' && C.hit !== 'shatter') effects.flashLight?.(_lp.copy(p).addScaledVector(back, 0.30).setY(p.y + 0.10), (heavy ? 0.50 : 0.26) * (C.hit === 'burn' ? 1.3 : 1), 0.034, C.glow);
+  if (C.hit !== 'gust' && C.hit !== 'shatter') effects.flashLight?.(_lp.copy(p).addScaledVector(back, 0.30).setY(p.y + 0.10), (heavy ? 0.25 : 0.13) * (C.hit === 'burn' ? 1.3 : 1), 0.034, C.glow);
   return C.hit === 'quake' ? (heavy ? 0.28 : 0.1) : heavy ? 0.06 : 0;
 }
