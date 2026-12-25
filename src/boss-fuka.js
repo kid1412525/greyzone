@@ -105,7 +105,7 @@ function trunk() {
 
 kitAdd({
   update(g, dt, dir) {
-    void dt; for (const S of dir.squads) if (S.def.id === 'fka') { const b = S.boss; if (!b._gear && b.v?.rig) { b._gear = true; wearProp(b, B.head, dome()); wearProp(b, B.spine2, trunk()); } if (b.alive && b.sink > 0.001) { const y = WATER + 0.27 - 1.86 * b.m.root.scale.x; b.m.root.position.y = b.pos.y + Math.min(0, y - b.pos.y) * (b.sink * b.sink * (3 - 2 * b.sink)); } }
+    void dt; for (const S of dir.squads) if (S.def.id === 'fka') { const b = S.boss; if (!b._gear && b.v?.rig) { b._gear = true; wearProp(b, B.head, dome(), { jaw: { x: 0.166, f: 0.188, b: -0.148, h: 0.31 } }); wearProp(b, B.spine2, trunk(), { pack: { x: 0.155, y0: 1.10, y1: 1.33, z: -0.30 } }); } if (b.alive && b.sink > 0.001) { const y = WATER + 0.27 - 1.86 * b.m.root.scale.x; b.m.root.position.y = b.pos.y + Math.min(0, y - b.pos.y) * (b.sink * b.sink * (3 - 2 * b.sink)); } }
   },
 });
 

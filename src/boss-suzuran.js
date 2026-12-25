@@ -106,7 +106,7 @@ function gear() {
 function belt() { const L = []; for (const [i, a] of [-0.95, -0.62, 0.62, 0.95].entries()) { const x = Math.sin(a) * 0.205, z = Math.cos(a) * 0.185, c = i % 2 ? BLUE : GREEN; L.push(piece(S3.lathe([[0, 0], [0.030, 0], [0.033, 0.01], [0.013, 0.062], [0, 0.062]]), c, 'g', x, 0.905, z), piece(S3.cyl(0.0125, 0.0125, 0.03), 0x9fb0ac, 'm', x, 0.98, z), piece(S3.cyl(0.015, 0.015, 0.016), 0x2a1d14, 's', x, 1.0, z), piece(S3.tor(0.031, 0.006), 0x3a2718, 's', x, 0.925, z, Math.PI / 2)); } return L; }
 
 kitAdd({
-  update(g, dt, dir) { void dt; for (const S of dir.squads) if (S.def.id === 'szr' && !S.boss._gear && S.boss.v?.rig) { S.boss._gear = true; wearProp(S.boss, B.spine2, gear()); wearProp(S.boss, B.pelvis, belt()); } },
+  update(g, dt, dir) { void dt; for (const S of dir.squads) if (S.def.id === 'szr' && !S.boss._gear && S.boss.v?.rig) { S.boss._gear = true; wearProp(S.boss, B.spine2, gear(), { pack: { x: 0.19, y0: 1.02, y1: 1.60, z: -0.40 } }); wearProp(S.boss, B.pelvis, belt()); } },
   reset() { told = false; },
 });
 
