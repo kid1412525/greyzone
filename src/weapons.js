@@ -19,7 +19,8 @@ import { revolverParts, revolverPose, revolverRest, gatePose } from './revolver-
 import { getWeaponGLB, getMeleeGLB, getModGLB, fetchWhole, loadedModels, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { samplesOf, warmUp } from './warm.js';
 import { Arm, armReady, armMaterials } from './arm-rig.js';
-import { dressGun, updateGunHands } from './gun-hands.js';
+import { breakPose } from './break-action.js';
+import { dressGun, updateGunHands, BOLT_BACK } from './gun-hands.js';
 import { MeleeRig } from './melee-motion.js';
 import { medOn } from './med-hands.js';
 import { buildBlade } from './melee-models.js';
@@ -658,6 +659,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   vm._rlPrev = m; vm._rhRel = 0;
   const tube = s.reloadPhase != null;
   vm.tubeK = damp(vm.tubeK || 0, tube && m >= 0 ? 1 : 0, 10, dt);   // tube shotguns hold the loading pose between shells
+  if (G.breech) breakPose(vm, vm.tubeK, dt);
   if (m < 0) {
     if (vm.tubeK > 0.001) { const k = vm.tubeK; tubePose(k, pos); rz -= k * 0.66; rx += k * 0.26; ry += k * 0.20; }
     G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true; magFill(vm); revolverRest(vm, dt);
@@ -679,8 +681,8 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   // roll clockwise (top to the right) so the magwell turns toward the left hand and the camera, lifted into view
   if (top) { pos.x -= 0.04 * hold; pos.y += 0.01 * hold; pos.z -= 0.08 * hold; rz += 0.3 * hold; rx += 0.18 * hold; ry += 0.08 * hold; }   // top-mounted: rolled the other way, pushed out so it doesn't fill the screen
   else if (pistol) { pos.x -= 0.085 * hold; pos.y += 0.135 * hold; pos.z -= 0.035 * hold; rz -= 0.42 * hold; rx += 0.24 * hold - 0.06 * look; ry += 0.14 * hold; }
-  else { const g = kind === 'pdw' ? hold : 0;      // magazine inside the grip: held up higher and further out, or it would leave below the picture
-    pos.x -= 0.065 * hold + 0.045 * g; pos.y += 0.115 * hold + 0.105 * g; pos.z += 0.035 * hold - 0.125 * g; rz -= 0.62 * hold; rx += 0.3 * hold - 0.08 * look; ry += 0.16 * hold; }
+  else { const g = kind === 'pdw' ? hold : 0;      // magazine inside the grip: held up higher and further out, or it would leave below the picture. Turned side on: the stock leaves the picture on the right, not across the middle of it
+    pos.x -= 0.065 * hold + 0.02 * g; pos.y += 0.115 * hold + 0.09 * g; pos.z += 0.035 * hold - 0.06 * g; rz -= 0.62 * hold; rx += 0.3 * hold - 0.08 * look; ry += 0.16 * hold + 0.45 * g; }
   // magazine
   const B = vm.magBase;
   if (pistol && m < 0.38) {                                                    // just drops free
@@ -701,7 +703,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     if (cross(0.655)) jolt(vm, 0.05, 0.20, 0.10);
   }
   if (empty) {                                       // work the action: pulled to the stop at 0.83, released at 0.85 (charge_pull / charge_release in player.js)
-    const ch = seg(m, 0.67, 0.76) * (1 - seg(m, 0.9, 0.98)), tug = seg(m, 0.775, 0.83) * (1 - seg(m, 0.85, 0.862));
+    const ch = seg(m, 0.67, 0.76) * (1 - seg(m, 0.9, 0.98)), tug = vm.hold?.tap ? 0 : seg(m, 0.775, 0.83) * (1 - seg(m, 0.85, 0.862));
     if (pistol) { pos.x += 0.012 * ch; pos.y -= 0.050 * ch; pos.z += 0.004 * ch + 0.012 * tug; rz += 0.80 * ch; rx -= 0.06 * ch - 0.06 * tug; ry += 0.70 * ch; }      // drawn in to the chest, top of the slide turned toward the other hand
     else if (top) { pos.z -= 0.02 * ch - 0.012 * tug; rz += 0.2 * ch; rx += 0.05 * ch + 0.04 * tug; ry += 0.05 * ch; }
     else { pos.x += 0.010 * ch; pos.y -= 0.020 * ch; pos.z -= 0.010 * ch - 0.014 * tug; rz += 0.20 * ch; rx += 0.02 * ch + 0.05 * tug; ry += 0.10 * ch; }      // butt under the arm; the yank tips the muzzle up a touch
@@ -968,6 +970,7 @@ function magFoot(G, foot) {
   foot.position.set((x0 + x1) / 2, (A.y + B.y) / 2 + ny * 0.0055, (A.z + B.z) / 2 + nz * 0.0055); G.mag.add(foot); return true;
 }
 const DRUM_MAT = {};
+const RAISE = { autoshot_aa12: 0.014, smg: 0.010, smg_sd: 0.010, pdw: 0.010 };      // [m] optics on these stand on a riser: their iron sights do not fold (the MP5's drum, the Uzi's ears) and would stand in the window or in front of the box
 const WELL_LEAN = { smg_vector: -0.30, smg: 0.10, smg_sd: 0.10, smg_mpx: 0.14 };      // magazine wells that lean (foot of the magazine to the rear: negative); all others are square to the bore
 function drumMag(G, file = null, kind = '') {
   if (G.topMag || !G.mag.children.length) return null;
@@ -1027,7 +1030,7 @@ function drumMag(G, file = null, kind = '') {
 function mountModMeshes(G, k, item) {
   const mods = item?.mods || {};
   const M = mats(), g = G.group;
-  if (mods.sight && !G.riserAt && G.railY && ITEMS[item.id]?.glb === 'autoshot_aa12') { G.riserAt = new THREE.Vector3(0, G.railY, G.railZ); G.railY += 0.014; }      // its tall fixed front post would stand in the window of a low sight: on the riser (14 mm) one looks over it
+  const up = mods.sight && !G.riserAt && G.railY ? RAISE[ITEMS[item.id]?.glb || k] : 0; if (up) { G.riserAt = new THREE.Vector3(0, G.railY, G.railZ); G.railY += up; }      // its tall fixed front post would stand in the window of a low sight: on the riser (14 mm) one looks over it
   // GLB anchors (rail / grip_anchor / tac_anchor empties) override the per-kind tables
   const rail = G.railY ?? { pistol: 0.075, smg: 0.088, rifle: 0.094, shotgun: 0.078, dmr: 0.084, revolver: 0.08, pdw: 0.087, battle: 0.094, sniper: 0.075, lmg: 0.12, autoshot: 0.09 }[k] ?? 0.09;
   const sz = (mods.sight?.id === 'md_mrad_optic' || (mods.sight?.id === 'md_8x' && k === 'sniper' && G.railZ != null) ? -0.065 : 0) + (G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06);      // the long scopes sit further out, clear of the corner of the screen
@@ -1388,7 +1391,7 @@ export class ViewModel {
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
-    if (this.gun.slide) this.gun.slide.position.z = -0.07 + rc.slide * 0.036 * (s.magEmpty ? 0 : 1) + (s.reload >= 0 ? (this.slideHold || 0) + (this.slideTug || 0) : s.magEmpty && PISTOLS.has(this.kind) ? 0.035 : 0);   // slide locks back on the last round and stays there through an empty reload
+    if (this.gun.slide) this.gun.slide.position.z = -0.07 + rc.slide * 0.036 * (s.magEmpty ? 0 : 1) + (s.reload >= 0 ? (this.slideHold || 0) + (this.slideTug || 0) : s.magEmpty ? (PISTOLS.has(this.kind) ? 0.035 : this.hold?.tap ? BOLT_BACK : 0) : 0);   // slide locks back on the last round and stays there through an empty reload
     [rx, ry, rz] = inspectPose(this, s, pos, rx, ry, rz);   // weapon inspect (inspect.js)
     // weapon switch
     this.drop = damp(this.drop, s.switching, 12, dt);

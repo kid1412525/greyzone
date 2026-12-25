@@ -21,6 +21,8 @@ export const FINGERS = {
   guard: { thumb: [0.15, 0.30, 0.22, 0.44, 0.34], index: [0.05, 0.62, 0.84, 0.44], middle: [0.0, 0.84, 1.06, 0.56], ring: [-0.04, 1.02, 1.18, 0.64], pinky: [-0.09, 1.16, 1.18, 0.64] },
   // thumb and index pads together (bolt knob, charging handle, pin, shell)
   pinch: { thumb: [0.10, 0.30, 0.28, 0.34, 0.26], index: [0.02, 0.72, 0.82, 0.36], middle: [0.0, 0.80, 0.92, 0.42], ring: [-0.03, 0.92, 1.0, 0.5], pinky: [-0.08, 1.0, 1.0, 0.5] },
+  // round the knob of a bolt
+  knob: { thumb: [0.25, 0.30, 0.20, 0.55, 0.45], index: [0.03, 0.95, 1.15, 0.55], middle: [0, 1.02, 1.20, 0.60], ring: [-0.03, 1.10, 1.25, 0.60], pinky: [-0.07, 1.18, 1.20, 0.60] },
   // hooked over an edge (slide, charging handle)
   hook: { thumb: [0.05, 0.1, 0.10, 0.25, 0.20], index: [0.02, 0.55, 1.05, 0.62], middle: [0.0, 0.60, 1.12, 0.66], ring: [-0.03, 0.72, 1.12, 0.66], pinky: [-0.08, 0.82, 1.08, 0.62] },
   // right index laid along the frame, off the trigger
