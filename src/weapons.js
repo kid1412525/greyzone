@@ -13,6 +13,7 @@ import { inspectPose } from './inspect.js';
 import { medCam } from './med-hands.js';
 import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
 import { PART_FILES } from './gun-files.js';
+import { revolverParts, revolverPose, revolverRest, gatePose } from './revolver-motion.js';
 import { getWeaponGLB, getMeleeGLB, getModGLB, fetchWhole, loadedModels, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { samplesOf, warmUp } from './warm.js';
 import { Arm, armReady, armMaterials } from './arm-rig.js';
@@ -314,7 +315,7 @@ function buildGunGLB(kind, src) {
   const mag = take('mag');
   if (mag) { wrap(mag, out.mag); if (kind === 'revolver') out.cyl = mag; }
   findRounds(out, mag);      // an empty magazine shows its follower instead of the rounds
-  g.add(out.mag);
+  g.add(out.mag); if (out.cyl) revolverParts(out, take);
   const pump = take('pump'); if (pump) { out.pump = wrap(pump); g.add(out.pump); }
   const slide = take('slide'); if (slide) { g.add(slide); out.slide = slide; }
   const bolt = take('bolt'); if (bolt) { g.add(bolt); out.bolt = bolt; bolt.userData.z = bolt.position.z; }
@@ -634,7 +635,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   vm.tubeK = damp(vm.tubeK || 0, tube && m >= 0 ? 1 : 0, 10, dt);   // tube shotguns hold the loading pose between shells
   if (m < 0) {
     if (vm.tubeK > 0.001) { const k = vm.tubeK; tubePose(k, pos); rz -= k * 0.66; rx += k * 0.26; ry += k * 0.20; }
-    G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true; magFill(vm);
+    G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true; magFill(vm); revolverRest(vm, dt);
     return [rx, ry, rz];
   }
   const cross = (a) => pm >= 0 && pm < a && m >= a;
@@ -645,22 +646,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     if (m < pm || (pm < 0 && m > 0)) jolt(vm, 0.05, 0.35, -0.25);   // shell went in (also the first frame)
     return [rx, ry, rz];
   }
-  if (kind === 'revolver') {
-    // swing the cylinder out, muzzle up to dump the brass, muzzle down + speedloader, flick it shut
-    const swing = seg(m, 0.06, 0.16) - seg(m, 0.76, 0.8);
-    const up = seg(m, 0.16, 0.26) - seg(m, 0.32, 0.42);
-    const dn = seg(m, 0.34, 0.44) - seg(m, 0.78, 0.9);
-    const hold = seg(m, 0, 0.12) - seg(m, 0.86, 1);
-    const lift = seg(m, 0.08, 0.2) - seg(m, 0.8, 0.92);   // keep the cylinder + loading hand up in view
-    pos.y += 0.06 * lift; pos.x -= 0.03 * lift; pos.z += 0.02 * lift;
-    pos.x -= 0.06 * hold; pos.y += 0.02 * hold + 0.05 * up; pos.z += 0.03 * hold;
-    rx += 1.0 * up - 0.45 * dn; rz += 0.35 * hold - 0.25 * swing; ry += 0.25 * hold;
-    G.mag.position.set(vm.magBase.x - 0.03 * swing, vm.magBase.y - 0.008 * swing, vm.magBase.z);
-    if (cross(0.2)) jolt(vm, 0.03, 0.5);       // ejector slap
-    if (cross(0.78)) jolt(vm, 0.02, 0.1, -0.6);   // flicked shut
-    vm._rhRel = seg(m, 0.04, 0.1) - seg(m, 0.1, 0.18);
-    return [rx, ry, rz];
-  }
+  if (kind === 'revolver') return (G.rev ? revolverPose : gatePose)(vm, s, m, pos, rx, ry, rz, cross, jolt);      // revolver-motion.js: yoke, rod, speedloader / loading gate
   const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty, top = !!G.topMag;
   // body of the move: roll the magwell toward the eye, a touch closer and lower
   const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
