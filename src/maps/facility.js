@@ -1446,7 +1446,10 @@ function northYard(w, K, M, Dr) {
   Dr.sign('燃料', '火気厳禁', -30, 2.4, -78.92, 's', 2.0, 'red'); Dr.sign('燃料', '火気厳禁', -14, 2.4, -81.92, 's', 1.6, 'red');
   // transfer pumps under the pipe rack: suction from each tank, delivery up to the rack
   for (const [px, tz, dx] of [[-34.6, -80.6, 1], [-10.6, -83.4, -1]]) {
-    K.as('compressor', 0, px, 0.12, -77.7, 1.5, 0.95, 0.7, () => w.C(px, 0.12, -77.7, 1.5, 0.85, 0.7, 'metal')); w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete');
+    w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete'); w.C(px, 0.12, -77.7, 1.6, 0.75, 0.6, 'metal', { visible: false });
+    w.C(px, 0.12, -77.7, 1.6, 0.10, 0.5, 'metal', { collide: false }); for (const fx of [-0.5, -0.05]) w.C(px - dx * fx, 0.22, -77.7, 0.10, 0.12, 0.36, 'metal', { collide: false });   // base frame, feet of the motor
+    Dr.cyl(px + dx * 0.05 - 0.36, 0.56, -77.7, 0.21, 0.72, '#4f6a5c', 'x', 20); for (let k = 0; k < 7; k++) Dr.cyl(px + dx * 0.05 - 0.30 + k * 0.095, 0.56, -77.7, 0.235, 0.02, '#465f53', 'x', 20);   // finned motor
+    Dr.cyl(px + dx * 0.55 - 0.11, 0.54, -77.7, 0.30, 0.22, '#5d6f86', 'x', 24); Dr.cyl(px - dx * 0.40 - 0.09, 0.56, -77.7, 0.09, 0.18, '#b0722a', 'x', 12); w.C(px + dx * 0.02, 0.77, -77.7, 0.24, 0.13, 0.2, 'metal', { collide: false });   // volute, coupling, terminal box
     K.pipe('z', tz, -78.0, px + dx * 0.55, 0.42, 0.09, '#6c7274'); K.pipe('y', px - dx * 0.6, -77.7, 3.3, 0.5, 0.075, '#6c7274'); K.pipe('z', -77.7, -73.95, px - dx * 0.6, 3.78, 0.075, '#6c7274'); K.pipe('y', px + dx * 0.55, -79.2, 0.32, 0.42, 0.03, '#6c7274'); Dr.cyl(px + dx * 0.55, 0.74, -79.2, 0.16, 0.025, '#8a2a22', 'y', 14);
   }
   // containment bund around the tanks (low wall = cover)
