@@ -11,15 +11,22 @@ function limbs(m) {
   if (m.limbs) return; m.limbs = []; for (const o of [m.armR, m.armL]) if (o) o.userData.noHit = true;
   const add = (g, part, e) => { const o = new THREE.Mesh(g, M0); o.userData.arm = part; m.px.add(o); m.limbs.push({ o, ...e }); };
   for (const [part, u] of [['armR', B.rUp], ['armL', B.lUp]]) { for (const [i, j, w, e0, e1] of ARM) add(CYL, part, { a: u + i, b: u + j, w, e0, e1 }); add(SPH, part, { h: u + 2 }); }
+  if (m.head) { m.shell = new THREE.Mesh(CYL, M0); m.shell.visible = false; m.head.add(m.shell); }
   for (const t of TRUNK) add(t === 'hips' ? SPH : CYL, 'torso', { t });
 }
 /** Takes the shapes out of the scene and makes every group a direct child, so that each can be placed on its own. */
 export function flatten(m) { const p = m.px; p.removeFromParent(); limbs(m); for (const o of [m.torso, m.head, m.arms, m.armR, m.armL, ...m.legs.flatMap((l) => [l.thigh, l.shin])]) if (o) p.add(o); m.body.rotation.set(0, 0, 0); }
 /** Group o: its y axis runs from a to b (or down when neg), z towards f. */
 function along(o, at, y, f) { _z.copy(f).addScaledVector(y, -f.dot(y)).normalize(); _x.crossVectors(y, _z); o.quaternion.setFromRotationMatrix(_m.makeBasis(_x, y, _z)); o.position.copy(at); }
+/** The head as large as what is worn on it: the upper half reaches to the edge of helmet, hood or skull; a helmet that is as wide at the jaw as above (steel pots, welding shields, space suits) gets a drum, a ball would miss its corners. */
+function headgear(m, R) {
+  const W = m.gear = R.worn, T = W?.top, J = W?.jaw; if (!T || !m.hat || !m.shell) return; const z = R.b[B.head].z + 0.012, g = (m.hat0 ||= { s: m.hat.scale.clone(), z: m.hat.position.z }), sz = Math.max(g.s.z, (T.f - T.b) * 1.02);
+  m.hat.scale.set(Math.max(g.s.x, Math.min(0.135, T.x) * 2.04), g.s.y, sz); m.hat.position.z = sz > g.s.z ? (T.f + T.b) / 2 - z : g.z; const on = (m.shell.visible = J.x > 0.108); if (on) { m.shell.scale.set(J.x * 2, 0.215, J.f - J.b); m.shell.position.set(0, -0.012, (J.f + J.b) / 2 - z); }
+}
 const ONE = { chest: [1, 1], hips: [1, 1], neck: 1 }, f = new V3(), a = new V3(), d = new V3();
 export function followBones(m, R) {
   if (R.shape && m.built !== R.shape) { m.built = R.shape; const { chest, belly, arm, leg } = R.shape; m.torso.scale.set((chest[0] + belly[0]) / 2, 1, (chest[1] + belly[1]) / 2); m.arms.scale.set(arm, 1, arm); m.armW = arm; for (const l of m.legs) { l.thigh.scale.set(leg * 1.1, 1, leg * 1.1); l.shin.scale.set((1 + leg) / 2, 1, (1 + leg) / 2); } }
+  if (m.gear !== R.worn) headgear(m, R);
   const { P, D } = R, r = m.root, p = m.px; p.position.copy(r.position); p.quaternion.copy(r.quaternion); p.scale.copy(r.scale);
   f.set(0, 0, 1).applyQuaternion(D[B.spine2]); d.copy(P[B.neck]).sub(P[0]).normalize(); a.copy(P[0]).addScaledVector(d, 0.03); along(m.torso, a, d, f);
   m.arms.position.copy(a).addScaledVector(d, 0.5); m.arms.quaternion.copy(m.torso.quaternion); f.set(0, 0.095, 0.012).applyQuaternion(D[B.head]); m.head.position.copy(P[B.head]).add(f); m.head.quaternion.copy(D[B.head]);
