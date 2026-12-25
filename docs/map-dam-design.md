@@ -332,6 +332,11 @@ JS のメモリーは 390〜520 MB で、ほかのマップ（170〜200 MB）よ
 - [x] 雨の道の水たまり：暗い映り込みと柔らかい縁（`dam-road.js`）
 - [x] 焼けた部屋：角のある梁（`charTimber`）、灰の山、垂れた天井板で作り直し
 - [x] 放水路の当たり判定を見える面に合わせた（25 cm 刻み。`dam-body.js`、`dam-terrain.js`）
+- [x] 夕方の雲：太陽の側が橙、反対側が青紫（`dam-ground.js` の `uDsk`）。濃い霧は白ではなく灰色（`setAir`）
+- [x] 覆道の先：道をふさぐ崩落と林（`dam-village.js` の `rockShed`）。急な斜面の色むらは面に沿って取る（`groundMat`）
+- [x] 洗濯物と布団（`dam-danchi.js` の `wash`・`quilt`）、弾薬の木箱と缶（`dam-items.js` の `ammoCase`・`ammoCans`）、桟橋の小舟と網場の位置
+- [x] 乗用車・軽トラ・バンと漁り箱は、ほかのマップと同じモデル（`models/props/cars.glb`・`loot.glb`）。読み込めない時とスマホでは、これまでの形のまま（`dam-cars.js` の `commonVehicle`）
+- [x] 岩：継ぎ目の隙間と平らな面をなくすため、閉じた皮をかぶせる（`dam-props.js` の `wrap`）
 
 ### 残り
 

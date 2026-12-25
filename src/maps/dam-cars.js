@@ -7,6 +7,7 @@
 // ============================================================
 import { lerp, clamp } from '../utils.js';
 import { shade } from './dam-finish.js';
+import { propBox } from '../prop-models.js';
 
 const at = (P, z) => { for (let i = 1; i < P.length; i++) if (z <= P[i][0]) { const a = P[i - 1], b = P[i], t = (z - a[0]) / (b[0] - a[0] || 1); return lerp(a[1], b[1], clamp(t, 0, 1)); } return P[P.length - 1][1]; };
 /** Rounded-rectangle section: half width w, from y0 to y1; n = squareness. Points run from the bottom centre up the right side to the top centre. */
@@ -205,10 +206,19 @@ export function boatTrailer(K, x, y, z, yaw) {
   const E = new Emit(K, x, y, z, yaw), S = K.b('steel'), c = '#7d8480'; for (const m of [1, -1]) { S.bar(E.p([m * 0.5, 0.36, -2.0]), E.p([m * 0.32, 0.36, 1.9]), 0.07, c); S.bar(E.p([m * 0.32, 0.36, 1.9]), E.p([0, 0.36, 2.9]), 0.07, c); E.wheel(0.86 * m, -0.5, 0.26, 0.15, m); E.box(m * 0.42 - 0.06, 0.4, -1.8, m * 0.42 + 0.06, 0.5, 0.9, '#3a3228'); } S.bar(E.p([-0.8, 0.27, -0.5]), E.p([0.8, 0.27, -0.5]), 0.07, c); for (const q of [-1.7, 0.2, 1.6]) S.bar(E.p([-0.45, 0.36, q]), E.p([0.45, 0.36, q]), 0.06, c); S.cyl(...E.p([0, 0.0, 2.8]), 0.05, 0.4, c, { seg: 8 });
 }
 
+/** The game's common vehicles (Blender, public/models/props/cars.glb) where they are loaded; the lofted ones above stay for phones and for the box truck. → half sizes, or null */
+const COMMON = { car: 'car', kei: 'keitruck', van: 'van', patrol: 'van' };
+function commonVehicle(w, K, x, y, z, yaw, kind, color, { old = false, flat = false, wreck = false } = {}) {
+  const B = w.dmCars, m = wreck ? 'car_wreck' : COMMON[kind]; if (!m || !B?.has(m)) return null; const V = kind === 'van' || kind === 'patrol', SZ = V ? 0.87 : 1, b = propBox(m), c = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2), g = (c[0] + c[1] + c[2]) / 3, k = old ? 0.72 : 1, h = Math.abs(Math.sin(x * 12.9 + z * 78.2));
+  B.add(m, x, y - (flat ? 0.045 : 0.01), z, yaw, { s: SZ, tint: wreck ? undefined : c.map((v, i) => (old ? (v * 0.8 + g * 0.2) * [1, 0.97, 0.88][i] : v) * k), rz: flat ? (h - 0.5) * 0.03 : 0, rx: flat ? (h - 0.4) * 0.012 : 0 });
+  const d = kind === 'car' ? { w: 0.895, l: 2.24, h: wreck ? 1.36 : 1.5 } : kind === 'kei' ? { w: 0.75, l: 1.72, h: 1.76 } : { w: 0.89, l: 2.3, h: 1.93 };      // what stops people stays as it was: the van beside the hall leaves the way to its door
+  if (kind === 'patrol') { const E = new Emit(K, x, y, z, yaw), t = b.max.y * SZ; E.box(-0.5, t - 0.015, 0.1, 0.5, t + 0.02, 0.22, '#1b1d1e'); E.box(-0.42, t + 0.02, 0.09, 0.42, t + 0.13, 0.23, '#c8871c', 'car'); }
+  return d;
+}
 /** Vehicle + its collision and cover. q = quarter turns (0 = front towards −z, like World.vehicle) + free yaw offset `turn`. */
-export function parkVehicle(w, K, x, y, z, q, kind = 'car', color = '#d8d8d0', { turn = 0, ...o } = {}) {
+export function parkVehicle(w, K, x, y, z, q, kind = 'car', color = kind === 'patrol' ? '#e6e8e6' : '#d8d8d0', { turn = 0, ...o } = {}) {
   if (o.old === undefined && kind !== 'patrol' && kind !== 'truck') { o.old = true; o.flat ??= Math.abs(Math.round(x * 3 + z)) % 3 !== 0; }
-  const yaw = Math.PI + (q * Math.PI) / 2 + turn, d = vehicleMesh(K, x, y, z, yaw, kind, color, o), was = K.region; K.region = 'mid:cars'; shade(K, x, y + 0.03, z, d.w * 2 * 0.94, d.l * 2 * 0.93, yaw, 0.8, 0.34); shade(K, x, y + 0.035, z, d.w * 2 * 0.86, d.l * 2 * 0.82, yaw, 0.85, 0.06); K.region = was; const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), hx = d.w * c + d.l * s, hz = d.w * s + d.l * c, u = [Math.sin(yaw), Math.cos(yaw)];
+  const yaw = Math.PI + (q * Math.PI) / 2 + turn, d = commonVehicle(w, K, x, y, z, yaw, kind, color, o) || vehicleMesh(K, x, y, z, yaw, kind === 'patrol' ? 'van' : kind, color, o), was = K.region; K.region = 'mid:cars'; shade(K, x, y + 0.03, z, d.w * 2 * 0.94, d.l * 2 * 0.93, yaw, 0.8, 0.34); shade(K, x, y + 0.035, z, d.w * 2 * 0.86, d.l * 2 * 0.82, yaw, 0.85, 0.06); K.region = was; const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), hx = d.w * c + d.l * s, hz = d.w * s + d.l * c, u = [Math.sin(yaw), Math.cos(yaw)];
   const low = { car: 0.9, kei: 0.93, truck: 1.4 }[kind] || 1.05, f = kind === 'car' ? [-1.3, 0.95] : kind === 'kei' ? [0.6, 1.5] : kind === 'truck' ? [-d.l, d.l * 0.92] : [-d.l, d.l * 0.42], m = (f[0] + f[1]) / 2, r = (f[1] - f[0]) / 2, ax = Math.abs(u[0]) * r + c * d.w * 0.9, az = Math.abs(u[1]) * r + s * d.w * 0.9;
   w.B(x - hx, y, z - hz, x + hx, y + low, z + hz, 'metal', { visible: false }); w.B(x + u[0] * m - ax, y + low, z + u[1] * m - az, x + u[0] * m + ax, y + d.h, z + u[1] * m + az, 'metal', { visible: false }); K.cov(x - hx, z - hz, x + hx, z + hz, kind === 'car' || kind === 'kei');
 }

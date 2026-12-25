@@ -43,6 +43,7 @@ import { dressRooms } from './dam-rooms.js';
 import { STORIES } from './dam-stories.js';
 import { decorate } from './dam-decor.js';
 import { dressBox } from './dam-boxes.js';
+import { PropBatch, propPack } from '../prop-models.js';
 import { loadProps, propsReady, buildProps, buildRocks, propShades } from './dam-props.js';
 import { LampShade, blankShade } from './dam-lampshade.js';
 import { addWet, Probes } from '../fx/wet.js';
@@ -155,7 +156,7 @@ const SWITCH_TIME = 5;      // station power / gate panel (seconds, must stay cl
 const SIREN_TIME = 40;      // discharge starts this long after the gate order
 const LIFT_SPEED = 2.6;
 
-PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.quality === 'low'; return Promise.all([loadGround(low), loadForest(low), loadUnder(low), loadProps(), loadWater()]); };
+PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.quality === 'low'; return Promise.all([loadGround(low), loadForest(low), loadUnder(low), loadProps(), loadWater(), propPack('cars'), propPack('loot')]); };
 
 // ============================================================ build
 /** Boxes whose searched side had no room to stand (flats with chance furnishing): type|x|y|z → x, z, yaw. */
@@ -173,6 +174,7 @@ export function buildDam(w) {
   w.rt = rt;
   w.mapView = MAP_VIEW;
   w.dm = { K };
+  w.dmCars = new PropBatch(w.quality); w.dmCars.w = w;      // vehicles from the common set (dam-cars.js)
   // what a bullet, a blast or a boot meets on the open ground (src/effects.js: dust, chips, marks)
   { const yards = ['admin', 'plazaE', 'valve', 'power', 'switchyard', 'yardW', 'toeW', 'toeE', 'boat'].map((k) => PADS[k]); w.surfaceKind = (x, y, z) => {
     if (Math.abs(y - groundY(x, z)) > 0.5) return null; if (roadDistG(x, z) < 0.02) return (z < -104 && x < -30) || (x > -40 && x < -24 && z > -100 && z < 10) || (x < -76 && z > 55) ? 'gravel' : 'asphalt'; if (z > 40 && y < HWL - 0.5) return 'gravel';
@@ -200,7 +202,7 @@ export function buildDam(w) {
   rt.water = new Water(w, K);
   rt.buildLift();
   rt.buildDynamic();
-  K.finish(); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
+  K.finish(); w.dmCars.build(w.objects); w.propBatches.push(w.dmCars); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
 
   w.extracts = [
     { name: '西の県道', x: -126.5, z: 40, r: 3.5, noLamp: true },
@@ -388,7 +390,7 @@ export class DamRuntime {
   bounceOf(r) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, A = 2 * (w * d + (w + d) * r.h), c = new THREE.Color(0, 0, 0), t = new THREE.Color(); let f = 0; const add = (p, h, q = 1) => { if (!(p > 0)) return; p *= q; f += p; const m = t.set(h || '#ffe6c4'); c.r += m.r * p; c.g += m.g * p; c.b += m.b * p; };
     if (r.lamps) for (const l of r.lamps) add((l.pow ?? 1) * 14, l.col || '#ffd9a8', l.flk ? 0.7 : 1); for (const l of this.w.dmLamps || []) if (l[3] && l[0] > r.x0 && l[0] < r.x1 && l[2] > r.z0 && l[2] < r.z1 && l[1] > r.y0 && l[1] < r.y0 + r.h + 3) add(l[3], l[4]);
-    if (f > 0) c.multiplyScalar(1 / f); return { k: Math.min(1.35, ((4 * Math.PI * f) / A) * 0.34), c: f > 0 ? c.lerp(t.set('#ffffff'), 0.35) : c };
+    if (f > 0) c.multiplyScalar(1 / f); return { k: Math.min(1.1, ((4 * Math.PI * f) / A) * 0.27), c: f > 0 ? c.lerp(t.set('#ffffff'), 0.35) : c };
   }
 
   // ---------------------------------------------------------------- raid lifecycle
@@ -572,7 +574,7 @@ export class DamRuntime {
     if (hemi && W) { const base = W.rain ? hemi.intensity : W.hemi; const moon = g.night ? (W.rain ? 2.7 : 4.2) : 1; if (this.lowK > 0.005 || moon > 1 || this.hemiTouched) { hemi.intensity = base * lerp(1, 0.3, dk) * moon; this.hemiTouched = this.lowK > 0.005 || moon > 1; } }
     if (hemi && W && this.duskOf !== W) { this.duskOf = W; if (g.weather?.opts?.time === 'dusk') hemi.color.lerp(_bg2, 0.6); }      // the shade at dusk is lit by a blue sky, not by the pink one
     // one sky, four lights: clear = a hard warm sun against blue shade; cloud and fog = almost no direct light, soft faint shadows; dusk = orange where the last sun strikes, blue everywhere else
-    { const s = g.world?.sun, o = g.weather?.opts; if (s && W && hemi && o && !g.night && this.sunOf !== W) { this.sunOf = W; const dusk = o.time === 'dusk', [k, h, sh] = { clear: dusk ? [1.75, 0.86, 1] : [1.62, 0.8, 1], overcast: dusk ? [0.6, 1.12, 0.6] : [0.5, 1.3, 0.55], fog: [0.22, 1.32, 0.25], rain: [0.6, 1.12, 0.45] }[o.weather] || [1, 1, 1]; s.intensity *= k; if (!W.rain) W.hemi *= h; hemi.intensity *= h; if (s.shadow) s.shadow.intensity = sh; if (o.weather === 'clear') { s.color.set(dusk ? '#ff8f46' : '#fff0da'); if (!dusk) { hemi.color.lerp(_bg2, 0.55); this.hemiTouched = true; } } else if (!dusk) s.color.lerp(_wh, 0.6); } else if (s?.shadow && g.night) s.shadow.intensity = 1; AIR.uSkC.value.set(o?.weather === 'clear' ? (g.night ? 0.12 : 1) : 0, g.night && o?.weather === 'clear' ? 1 : g.night && o?.weather === 'overcast' ? 0.25 : 0); if (s) AIR.uSkM.value.copy(s.position).sub(s.target?.position || _z0).normalize(); }
+    { const s = g.world?.sun, o = g.weather?.opts; if (s && W && hemi && o && !g.night && this.sunOf !== W) { this.sunOf = W; const dusk = o.time === 'dusk', [k, h, sh] = { clear: dusk ? [1.75, 0.86, 1] : [1.62, 0.8, 1], overcast: dusk ? [0.6, 1.12, 0.6] : [0.5, 1.3, 0.55], fog: [0.22, 1.32, 0.25], rain: [0.6, 1.12, 0.45] }[o.weather] || [1, 1, 1]; s.intensity *= k; if (!W.rain) W.hemi *= h; hemi.intensity *= h; if (s.shadow) s.shadow.intensity = sh; if (o.weather === 'clear') { s.color.set(dusk ? '#ff8f46' : '#fff0da'); if (!dusk) { hemi.color.lerp(_bg2, 0.55); this.hemiTouched = true; } } else if (!dusk) s.color.lerp(_wh, 0.6); } else if (s?.shadow && g.night) s.shadow.intensity = 1; AIR.uDsk.value = o?.time === 'dusk' ? 1 : 0; AIR.uSkC.value.set(o?.weather === 'clear' ? (g.night ? 0.12 : 1) : 0, g.night && o?.weather === 'clear' ? 1 : g.night && o?.weather === 'overcast' ? 0.25 : 0); if (s) AIR.uSkM.value.copy(s.position).sub(s.target?.position || _z0).normalize(); }
     { const s = g.world?.sun, o = g.weather?.opts; if (s && W && g.night && this.moonOf !== W) { this.moonOf = W; s.intensity *= W.rain ? 2.7 : { clear: 4.9, overcast: 3.9 }[o?.weather] ?? 2.75; s.color.set('#a8b5d6'); } }      // the valley by moonlight: shore, roads and roofs can be read without a lamp. Once per weather change (apply() resets it). Not through world.wx: that marks a map without air (space suit, light on the hands)
     if (g.scene && (this.lowK > 0.005 || this.envTouched)) { if (!this.envTouched) this.envBase = g.scene.environmentIntensity ?? 1; g.scene.environmentIntensity = (this.envTouched ? g.scene.environmentIntensity : this.envBase) * lerp(1, 0.26, dk); this.envTouched = this.lowK > 0.005; }
 
