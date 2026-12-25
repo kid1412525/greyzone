@@ -120,7 +120,7 @@ function lookJuggernaut(b, isBoss, { m, add }) {
     add(head, 'box', amber, 0.25, 0.17, 0.03, 0, 0.0, 0.16);                  // amber face shield
     add(head, 'box', plate, 0.27, 0.05, 0.05, 0, -0.1, 0.14);                 // chin guard
     for (const l of legs) add(l.thigh, 'box', plate, 0.18, 0.28, 0.06, 0, -0.2, 0.09);   // thigh plates
-    if (b.m.gun) add(b.m.gun, 'cyl', m(0x23251f, 0.5, 0.6), 0.2, 0.09, 0.2, 0, -0.12, 0.25, 0, 0, Math.PI / 2);   // drum magazine
+    if (b.m.gun) add(b.m.gun, 'cyl', m(0x23251f, 0.5, 0.6), 0.2, 0.09, 0.2, 0, -0.12, 0.25, Math.PI / 2);   // drum magazine: the round faces look forwards and backwards
   } else {
     add(torso, 'box', olive, 0.42, 0.3, 0.06, 0, 0.38, 0.15);
     add(head, 'box', m(0x1d1f1a, 0.6), 0.22, 0.1, 0.06, 0, -0.06, 0.12);      // respirator

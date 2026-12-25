@@ -59,7 +59,7 @@ export const WORK = {
  */
 export const GREET = {
   /** 灰鷺: two fingers to the brim of the cap and off again. */
-  write: { dur: 1.85, in: 0.44, out: 0.60, space: 'head', grip: 'tips', hand: 'two', lift: 0.16, pole: v(-1, -0.50, 0.15), nod: [[0.30, 0], [0.55, 0.10], [0.95, 0.10], [1.20, -0.03], [1.7, 0]], tilt: [[0.2, 0], [0.5, -0.05], [1.0, -0.05], [1.4, 0]],
+  write: { leave: true, dur: 1.85, in: 0.44, out: 0.60, space: 'head', grip: 'tips', hand: 'two', lift: 0.16, pole: v(-1, -0.50, 0.15), nod: [[0.30, 0], [0.55, 0.10], [0.95, 0.10], [1.20, -0.03], [1.7, 0]], tilt: [[0.2, 0], [0.5, -0.05], [1.0, -0.05], [1.4, 0]],
     keys: [[0.44, v(-0.084, 0.034, 0.102), v(0.66, 0.72, -0.18), v(0.55, -0.62, -0.30)], [0.92, v(-0.084, 0.036, 0.102), v(0.66, 0.72, -0.18), v(0.55, -0.62, -0.30)], [1.16, v(-0.150, 0.075, 0.215), v(0.36, 0.80, 0.42), v(0.52, -0.60, 0.50)]] },
   /** 岩燕: a small wave at the height of the shoulder, the rag still in the hand. */
   polish: { dur: 1.75, in: 0.40, out: 0.55, space: 'chest', grip: 'hand', lift: 0.05, pole: v(-0.60, -1, -0.25), nod: [[0.25, 0], [0.5, 0.12], [0.8, 0.02], [1.4, 0]], tilt: [[0.2, 0], [0.6, 0.07], [1.2, 0.07], [1.6, 0]],
@@ -107,5 +107,6 @@ export function atWork(pose, dt, s) {
   // a gesture takes the right arm away for a moment, the tool stays in the hand
   if (w.r < 0.999) { const u = B.rUp, h = u + 2; _pl.copy(P[u + 1]).addScaledVector(_y.copy(P[u]).add(P[h]), -0.5).normalize(); HR.T.lerp(P[h], 1 - w.r); HR.Q.slerp(D[h], 1 - w.r); HR.pole.normalize().lerp(_pl, 1 - w.r); }
   pose.reach(HL, true); pose.reach(HR, false); D[B.gun].copy(_oq); P[B.gun].copy(_op); D[B.mag].copy(D[B.rHand]).multiply(w.rq); P[B.mag].copy(w.rp).applyQuaternion(D[B.rHand]).add(P[B.rHand]);
+  if (k > 0 && G.leave) { const m = sm(k * 2.2); _a.set(0.94, -0.30, 0.02).applyQuaternion(_oq).normalize(); _b.set(0, 0, 1).applyQuaternion(_oq); _x.crossVectors(_b, _a).normalize(); _y.crossVectors(_a, _x); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _a)); D[B.mag].copy(_tq).slerp(_q, m); P[B.mag].copy(_tp).addScaledVector(_y, 0.004 * m); }   // the pen stays on the board
   w.hands.l = HAND[gl.hand]; w.hands.r = HAND[(k > 0.3 && G.hand) || W.right.hand || gr.hand]; return w.hands;
 }

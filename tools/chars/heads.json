@@ -3,20 +3,12 @@
  "face_a": {
   "src": "Male_Adult_09",
   "tex": "m017_head",
-  "skin": [
-   0.8,
-   0.63,
-   0.45
-  ]
+  "skin": [0.583, 0.44, 0.359]
  },
  "face_b": {
   "src": "Military_Male_05",
   "tex": "sm022_head",
-  "skin": [
-   0.79,
-   0.56,
-   0.42
-  ],
+  "skin": [0.517, 0.343, 0.253],
   "drop": [
    2
   ]
@@ -24,11 +16,7 @@
  "face_c": {
   "src": "Military_Male_02",
   "tex": "sm024_head",
-  "skin": [
-   0.72,
-   0.47,
-   0.28
-  ],
+  "skin": [0.563, 0.367, 0.26],
   "drop": [
    2
   ]
@@ -36,38 +24,22 @@
  "face_d": {
   "src": "Delivery_Male_01",
   "tex": "m112_head",
-  "skin": [
-   0.76,
-   0.53,
-   0.42
-  ]
+  "skin": [0.481, 0.332, 0.265]
  },
  "face_e": {
   "src": "Male_Adult_05",
   "tex": "m009_head",
-  "skin": [
-   0.8,
-   0.55,
-   0.42
-  ]
+  "skin": [0.538, 0.359, 0.287]
  },
  "face_f": {
   "src": "Male_Adult_07",
   "tex": "m013_head",
-  "skin": [
-   0.78,
-   0.55,
-   0.4
-  ]
+  "skin": [0.58, 0.395, 0.292]
  },
  "face_g": {
   "src": "Police_Male_05",
   "tex": "m169_head",
-  "skin": [
-   0.8,
-   0.62,
-   0.47
-  ],
+  "skin": [0.617, 0.448, 0.379],
   "drop": [
    2,
    5,
@@ -79,38 +51,22 @@
  "face_h": {
   "src": "Business_Male_04",
   "tex": "m015_head",
-  "skin": [
-   0.82,
-   0.58,
-   0.44
-  ]
+  "skin": [0.534, 0.363, 0.287]
  },
  "face_i": {
   "src": "Male_Adult_04",
   "tex": "m006_head",
-  "skin": [
-   0.62,
-   0.43,
-   0.27
-  ]
+  "skin": [0.428, 0.292, 0.214]
  },
  "face_j": {
   "src": "Male_Adult_18",
   "tex": "m023_head",
-  "skin": [
-   0.3,
-   0.17,
-   0.11
-  ]
+  "skin": [0.332, 0.203, 0.15]
  },
  "face_k": {
   "src": "Military_Male_03",
   "tex": "sm004_head",
-  "skin": [
-   0.78,
-   0.55,
-   0.42
-  ],
+  "skin": [0.546, 0.367, 0.287],
   "drop": [
    4,
    27,
@@ -120,20 +76,12 @@
  "face_l": {
   "src": "Male_Adult_03",
   "tex": "m004_head",
-  "skin": [
-   0.82,
-   0.5,
-   0.4
-  ]
+  "skin": [0.583, 0.407, 0.335]
  },
  "face_cap": {
   "src": "Pilot_Male_02",
   "tex": "m151_head",
-  "skin": [
-   0.78,
-   0.5,
-   0.38
-  ],
+  "skin": [0.554, 0.375, 0.311],
   "keep": [
    5
   ]
@@ -141,11 +89,7 @@
  "face_med": {
   "src": "Medical_Female_02",
   "tex": "f153_head",
-  "skin": [
-   0.8,
-   0.58,
-   0.46
-  ]
+  "skin": [0.572, 0.4, 0.324]
  },
  "balaclava": {
   "src": "Police_Male_02",
