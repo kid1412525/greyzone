@@ -39,8 +39,8 @@ export function facing(g) {
 export class Pack {
   constructor() { this.b = []; this.n = 0; }
   put(a) { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o = this.n; this.b.push(Buffer.from(u)); this.n += u.length; const pad = (4 - this.n % 4) % 4; if (pad) { this.b.push(Buffer.alloc(pad)); this.n += pad; } return o; }
-  part(g) {
-    g = facing(g);
+  part(g, lit = g.lit) {
+    if (!lit) g = facing(g);   // lit: hair and grass, light goes through them
     const V = g.V; if (V > 65535) throw new Error('too many vertices'); const { lo, hi } = g.bounds(), sz = hi.map((v, k) => Math.max(1e-5, v - lo[k])), p = new Uint16Array(V * 3), n = new Int8Array(V * 4), u = new Uint16Array(V * 2), si = new Uint8Array(V * 4), sw = new Uint8Array(V * 4);
     for (let v = 0; v < V; v++) { for (let k = 0; k < 3; k++) { p[v * 3 + k] = Math.round((g.p[v * 3 + k] - lo[k]) / sz[k] * 65535); n[v * 4 + k] = Math.round(Math.max(-1, Math.min(1, g.n[v * 3 + k])) * 127); } n[v * 4 + 3] = g.z[v]; for (let k = 0; k < 2; k++) u[v * 2 + k] = Math.round(Math.max(0, Math.min(1, g.u[v * 2 + k])) * 65535); let s = 0, big = 0; for (let k = 0; k < 4; k++) { si[v * 4 + k] = g.si[v * 4 + k]; const w = Math.round(g.sw[v * 4 + k] * 255); sw[v * 4 + k] = w; s += w; if (sw[v * 4 + k] > sw[v * 4 + big]) big = k; } sw[v * 4 + big] += 255 - s; }
     return { v: V, i: g.i.length, lo: lo.map((x) => +x.toFixed(5)), sz: sz.map((x) => +x.toFixed(5)), o: [this.put(p), this.put(n), this.put(u), this.put(si), this.put(sw), this.put(new Uint16Array(g.i))] };
