@@ -111,11 +111,15 @@ function surf(x, z) {
 }
 const MASSIFS = [[0.15, 760, 330, 128, 1.7], [0.95, 640, 230, 70, 1.5], [1.75, 820, 350, 150, 1.3], [2.5, 700, 260, 62, 1.8], [3.35, 880, 300, 58, 1.9], [4.05, 900, 330, 46, 1.6], [4.75, 700, 270, 96, 1.6], [5.45, 780, 320, 140, 1.4], [5.95, 560, 170, 44, 1.5]];
 
+const HULLS = [[92, -65, 0.42, 11.5, true], [105.5, -72, 0.95 + Math.PI, 9, false]];      // = HALF_A, HALF_B of space-wreck.js
 /** Furrow ploughed by the cargo ship (space-wreck.js): [x, z, depth, half width], from the first touch to the engine half; soil pushed up in front of the nose. */
 const GOUGE = [[136, -112, 0, 1.4], [128, -102, 0.75, 2.6], [120.5, -92, 0.35, 2.2], [114, -83.2, 1.0, 3.2], [109.8, -77.6, 0.75, 3.5], [104.5, -70.4, 0, 3.4]], PUSHED = [84.2, -61.6, 0.85, 3.4];
 function gouge(x, z) {
   if (x < 78 || z > -54) return [0, 0]; let h = 0, k = 0, bd = 1e9;
   for (let i = 1; i < GOUGE.length; i++) { const [ax, az, ad, aw] = GOUGE[i - 1], [bx, bz, b, bw] = GOUGE[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d >= bd) continue; bd = d; const D = lerp(ad, b, t), W = lerp(aw, bw, t) * (1 + 0.14 * nz2(x * 0.35, z * 0.35)), q = d / W; h = q < 1 ? -D * (1 - q * q) ** 1.3 : 0; h += D * 0.62 * Math.exp(-(((d - W - 0.55) / 0.95) ** 2)) * (0.75 + 0.5 * nz2(x * 0.42 + 5, z * 0.42)); k = Math.min(1, D * 1.6) * (1 - smooth((d - W - 1.2) / 3.5)); }
+  for (const [hx, hz, yaw, L, open] of HULLS) {      // soil shouldered aside by the two halves lies against their flanks (not in front of the cargo door, not in the tear)
+    const dx = x - hx, dz = z - hz, c = Math.cos(yaw), n = Math.sin(yaw), u = dx * c - dz * n, v = dx * n + dz * c, a = Math.abs(v); if (a < 1.9 || a > 6 || Math.abs(u) > L / 2 + 1 || (open && v > 0)) continue;
+    const e = smooth((L / 2 + 0.6 - Math.abs(u)) / 2.2) * (0.62 + 0.75 * nz2(x * 0.55 + 9, z * 0.55)), b = 0.62 * Math.exp(-(((a - 2.55) / (a < 2.55 ? 0.8 : 1.25)) ** 2)) * e; h += b; k = Math.max(k, Math.min(1, b * 2.4)); }
   { const d = Math.hypot(x - PUSHED[0], z - PUSHED[1]) / PUSHED[3]; if (d < 1) { h += PUSHED[2] * smooth(1 - d) * (0.8 + 0.4 * nz2(x * 0.5, z * 0.5)); k = Math.max(k, smooth(1.4 - d * 1.4)); } } return [h, k];
 }
 // ---- 1 m grid
