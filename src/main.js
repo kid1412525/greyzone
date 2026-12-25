@@ -23,14 +23,17 @@ import { mapMeta } from './maps/index.js';
 import { Effects, hitPower } from './effects.js';
 import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
 import { Tactical } from './tactical.js';
-import { uploader, WEAPON_MODELS_EVENT } from './weapon-models.js';
+import { uploader, WEAPON_MODELS_EVENT, preloadWeaponModels, wholeReady } from './weapon-models.js';
+import { quiet, within, cover, uncover } from './ready.js';
+import { awaitMap } from './map-preload.js';
+import { loadChars } from './chars/assets.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
 import { Bots } from './bots.js';
 import { Throwables } from './throwables.js';
 import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
-import { preloadProps, propGen } from './prop-models.js';   // Blender props
+import { preloadProps, propGen, propsReady } from './prop-models.js';   // Blender props
 import { LightVolume } from './light-volume.js';   // 光の体積 (sky visibility + lamp fill)
 import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
@@ -252,7 +255,7 @@ class Game {
     requestAnimationFrame(this.loop);
     this.toMenu();
     this.titleMenu.show('title');   // START → main menu → mode select
-    document.getElementById('loading')?.classList.add('done');
+    { const end = performance.now() + 10000; within(Promise.all([preloadWeaponModels(), propsReady(), loadChars()]), end).then(() => quiet(end)).then(uncover); }   // the menu opens with its real surfaces (src/ready.js)
   }
 
   setupPost() {
@@ -348,6 +351,18 @@ class Game {
 
   /** Full screen for the sortie: asked at the press of the button and once more when the raid begins (tab-guard.js keeps the wish when the browser refuses). */
   wantFullscreen() { if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen(); }
+  needMap(mapId) { if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId); }
+  /** Before every sortie, behind the cover: fetch what the map, the guns and the people need, build the map, wait for its surfaces. 25 s at most (slow line: the rest changes over later, as before). Call uncover() once the raid runs. */
+  async prepareRaid(mapId) {
+    cover('区域データを構築中…'); const end = performance.now() + 25000;
+    try {
+      preloadProps(this.quality); this.fetchGear();
+      await within(Promise.all([awaitMap(mapId, 25000), preloadWeaponModels(), propsReady(), loadChars()]), end);
+      this.needMap(mapId); await within(wholeReady(), end);
+      if (!(await quiet(end))) console.warn('[ready] started before every file had arrived');
+    } catch (e) { console.error('[ready]', e); }
+  }
+  async uncover() { await within(wholeReady(), performance.now() + 1500); return uncover(); }   // (guns handed out by the mission or the scav kit are only known now)
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
     this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
@@ -357,7 +372,7 @@ class Game {
     }
     if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
     preloadProps(this.quality);
-    if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
+    this.needMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
     this.hideout.hide();
     this.state = 'raid';
