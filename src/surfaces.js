@@ -82,6 +82,8 @@ export function setSurfaceQuality(q) {
   }
 }
 export const surfacesPBR = () => pbrOn;
+/** Sets still on their way (their materials show the simple look until then). */
+export const surfacesWaiting = () => pending.size;
 
 function loadTex(url, srgb) {
   return new Promise((resolve, reject) => {

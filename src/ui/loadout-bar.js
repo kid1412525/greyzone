@@ -7,7 +7,7 @@
 // ============================================================
 import { ITEMS } from '../items.js';
 import { SLOT_LABEL } from '../inventory.js';
-import { MAX_LOADOUTS, ensureLoadouts, saveLoadout, renameLoadout, deleteLoadout, applyLoadout, loadoutMatches, loadoutSummary } from '../loadouts.js';
+import { MAX_LOADOUTS, ensureLoadouts, saveLoadout, renameLoadout, deleteLoadout, applyLoadout, buyKey, loadoutMatches, loadoutSummary } from '../loadouts.js';
 import { KITS } from '../kits.js';
 import { playerLevel } from '../progress.js';
 import { toast, uiConfirm, fmt, esc } from './inventory-ui.js';
@@ -84,7 +84,7 @@ export async function applyPreset(ui, id) {
   const p = ui.profile, lo = (id === 'last' ? p.lastLoadout : ensureLoadouts(p).find((l) => l.id === id)) || KITS.find((k) => k.id === id);
   if (!lo || ui._loBusy) return false;
   if (loadoutMatches(p, lo)) { toast(`「${lo.name}」を装備済み`, 'info'); return true; }
-  const plan = applyLoadout(p, lo, { dry: true });
+  const plan = applyLoadout(p, lo, { dry: true }), no = new Set();      // no: what the player ticks off
   if (plan.bought.length || plan.skipped.length) {
     ui._loBusy = true;
     const isKit = KITS.includes(lo);
@@ -97,27 +97,44 @@ export async function applyPreset(ui, id) {
     const box = [...document.querySelectorAll('.gz-modal-wrap .gz-modal')].pop();
     box?.classList.add('gz-lo-confirm');
     const sub = box?.querySelector('.gz-modal-sub');
-    if (sub) sub.innerHTML = summaryHTML(plan, p);
+    if (sub) { sub.innerHTML = summaryHTML(plan, p); pickBuys(box, sub, plan, no, p, lo); }
     const ok = await ask;
     ui._loBusy = false;
     if (!ok) return false;
   }
-  const r = applyLoadout(p, lo);
+  const r = applyLoadout(p, lo, { no });
   if (r.error) { toast('装備セットの適用に失敗 — 元の状態に戻した', 'bad'); ui.changed(); return false; }
   ui.sfx(r.cost ? 'buy' : 'zip');
   toast(`「${lo.name}」を装備${r.cost ? `  購入 −₵ ${fmt(r.cost)}` : ''}`, 'good');
   if (r.skipped.length) toast(`揃わなかった物 ${r.skipped.length}件：${r.skipped.slice(0, 3).map((s) => nm(s.id)).join('・')}${r.skipped.length > 3 ? ' …' : ''}`, 'warn');
+  if (no.size) toast(`買わなかった物 ${no.size}件`, 'info');
   if (r.toMail) toast(`倉庫が満杯 — ${r.toMail}点を拠点の受取箱へ送った`, 'warn');
   ui.changed();
   return true;
 }
 
 function summaryHTML(plan, p) {
-  const buy = plan.bought.map((b) => `<li><span>${esc(nm(b.id))}${b.n > 1 ? ` ×${b.n}` : ''}<small>${WHAT[b.what] || ''}</small></span><b>₵ ${fmt(b.cost)}</b></li>`).join('');
+  const buy = plan.bought.map((b) => `<li class="gz-lo-pick"><label><input type="checkbox" checked data-buy="${esc(buyKey(b.id, b.what))}"><span>${esc(nm(b.id))}${b.n > 1 ? ` ×${b.n}` : ''}<small>${WHAT[b.what] || ''}</small></span><b>₵ ${fmt(b.cost)}</b></label></li>`).join('');
   const skip = plan.skipped.map((s) => `<li class="gz-lo-skip"><span>${esc(nm(s.id))}${s.n > 1 ? ` ×${s.n}` : ''}</span><b>${esc(s.why)}</b></li>`).join('');
-  return `${buy ? `<div class="gz-lo-sum-h">倉庫にない物を購入<em>BUY</em></div><ul class="gz-lo-sum">${buy}<li class="gz-lo-tot"><span>合計（所持 ₵ ${fmt(p.money)}）</span><b>₵ ${fmt(plan.cost)}</b></li></ul>` : ''}
-    ${skip ? `<div class="gz-lo-sum-h gz-lo-bad">揃えられない物（スキップ）<em>SKIPPED</em></div><ul class="gz-lo-sum">${skip}</ul>` : ''}
-    <div class="gz-lo-sum-note">倉庫にある物を優先して使用。外した装備は倉庫へ戻る。</div>`;
+  return `${buy ? `<div class="gz-lo-sum-h">倉庫にない物を購入<em>BUY</em><span class="gz-lo-all"><button type="button" class="gz-lo-btn" data-buy-all="1">すべて買う</button><button type="button" class="gz-lo-btn" data-buy-all="0">すべて外す</button></span></div><ul class="gz-lo-sum">${buy}<li class="gz-lo-tot"><span>合計（所持 ₵ ${fmt(p.money)}）</span><b data-buy-sum>₵ ${fmt(plan.cost)}</b></li></ul>` : ''}
+    <div data-buy-short></div>${skip ? `<div class="gz-lo-sum-h gz-lo-bad">揃えられない物（スキップ）<em>SKIPPED</em></div><ul class="gz-lo-sum">${skip}</ul>` : ''}
+    <div class="gz-lo-sum-note">${buy ? 'チェックを外した物は買わず、その分は空けたまま装備する。' : ''}倉庫にある物を優先して使用。外した装備は倉庫へ戻る。</div>`;
+}
+
+/** Ticks in the shopping list: what is ticked off is not bought; sum, button and the warning follow. */
+function pickBuys(box, sub, plan, no, p, lo) {
+  const boxes = [...sub.querySelectorAll('[data-buy]')], okB = box.querySelector('[data-a="ok"]'); if (!boxes.length) return;
+  const redo = () => {
+    no.clear(); for (const c of boxes) { if (!c.checked) no.add(c.dataset.buy); c.closest('li').classList.toggle('gz-off', !c.checked); }
+    const q = applyLoadout(p, lo, { dry: true, no }), short = q.skipped.filter((s) => s.why === '資金不足');      // what is ticked off can pay for something else, a rig left out leaves its load at home
+    sub.querySelector('[data-buy-sum]').textContent = `₵ ${fmt(q.cost)}`;
+    const arm = ['primary', 'secondary'].filter((s) => lo.equip?.[s] && no.has(buyKey(lo.equip[s].id, 'gear')) && (q.missingSlots || []).includes(s));
+    const had = plan.skipped.some((s) => s.why === '資金不足');
+    sub.querySelector('[data-buy-short]').innerHTML = `${arm.length ? `<div class="gz-lo-sum-note gz-lo-warn">${arm.map((s) => SLOT_LABEL[s]).join('・')}は空のままになる</div>` : ''}${had && !short.length ? '<div class="gz-lo-sum-note">外した分で、資金不足だった物も買える</div>' : ''}`;
+    if (okB) okB.textContent = q.cost ? `購入して装備 ₵ ${fmt(q.cost)}` : '買わずに装備';
+  };
+  sub.addEventListener('change', (e) => { if (e.target.matches('[data-buy]')) redo(); });
+  sub.addEventListener('click', (e) => { const b = e.target.closest('[data-buy-all]'); if (!b) return; for (const c of boxes) c.checked = b.dataset.buyAll === '1'; redo(); });
 }
 
 // ------------------------------------------------------------ manager modal

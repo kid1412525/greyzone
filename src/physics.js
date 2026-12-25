@@ -72,11 +72,8 @@ export class Physics {
     return g;
   }
 
-  /**
-   * Move a vertical cylinder (feet at pos). Mutates pos & vel. Returns { grounded, hitCeil }.
-   */
-  moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
-    // horizontal
+  /** One horizontal step of moveCharacter: go, then slide out of the walls. Returns the boxes around. */
+  slide(pos, vel, dt, radius, height, step) {
     pos.x += vel.x * dt; pos.z += vel.z * dt;
     const list = this.near(pos.x, pos.z, radius + 1, this._tmp2 || (this._tmp2 = []));
     for (let iter = 0; iter < 2; iter++) {
@@ -100,6 +97,17 @@ export class Physics {
         if (vn < 0) { vel.x -= vn * dx; vel.z -= vn * dz; }
       }
     }
+    return list;
+  }
+
+  /**
+   * Move a vertical cylinder (feet at pos). Mutates pos & vel. Returns { grounded, hitCeil }.
+   */
+  moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
+    // horizontal: in steps shorter than the radius, or a slow frame carries the middle of the body to the far side of a thin wall and it is pushed out there
+    const n = Math.min(24, Math.ceil((Math.hypot(vel.x, vel.z) * dt) / (radius * 0.6)) || 1);
+    for (let i = 1; i < n; i++) this.slide(pos, vel, dt / n, radius, height, step);
+    const list = this.slide(pos, vel, dt / n, radius, height, step);
     // vertical
     let grounded = false, hitCeil = false;
     const g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);
@@ -142,8 +150,8 @@ export class Physics {
     };
   }
 
-  /** Ray vs boxes (DDA over grid). Returns { t, box, nx, ny, nz } or null. */
-  raycast(ox, oy, oz, dx, dy, dz, maxDist, ignore = null) {
+  /** Ray vs boxes (DDA over grid). body: also what stops a person but not a round (chain-link, handrails). Returns { t, box, nx, ny, nz } or null. */
+  raycast(ox, oy, oz, dx, dy, dz, maxDist, ignore = null, body = false) {
     const st = ++this.stamp;
     let best = null, bestT = maxDist;
     // DDA
@@ -158,7 +166,7 @@ export class Physics {
     for (let guard = 0; guard < 200; guard++) {
       if (cx < 0 || cz < 0 || cx >= GN || cz >= GN) break;
       for (const b of this.cells[cz * GN + cx]) {
-        if (b.s === st || b === ignore || b.noBullet) continue; b.s = st;
+        if (b.s === st || b === ignore || (b.noBullet && !body)) continue; b.s = st;
         const r = rayBox(ox, oy, oz, dx, dy, dz, b, bestT);
         if (r && r.t < bestT) { bestT = r.t; best = r; best.box = b; }
       }
@@ -247,6 +255,18 @@ export class NavGrid {
   }
   center(k) { return { x: -this.half + ((k % this.n) + 0.5) * this.res, z: -this.half + (Math.floor(k / this.n) + 0.5) * this.res }; }
   walkable(x, z) { const k = this.idx(x, z); return k >= 0 && this.walk[k] === 1; }
+
+  /** Can one get to this place on foot from the drop points `from` ([{x, z}])? Worked out once per map, with the locked doors shut: a climb over a fence may be a short cut, never a way off the map or into a locked room. */
+  reachable(x, z, from, r = 1) {
+    if (!this.reach) {
+      const n = this.n, W = this.walk, R = this.reach = new Uint8Array(n * n), q = [];
+      for (const p of from || []) { const k = this.nearestWalkable(p.x, p.z, 12); if (k >= 0 && !R[k]) { R[k] = 1; q.push(k); } }
+      while (q.length) { const k = q.pop(), i = k % n; for (const [t, ok] of [[k - 1, i > 0], [k + 1, i < n - 1], [k - n, k >= n], [k + n, k < n * (n - 1)]]) if (ok && W[t] && !R[t]) { R[t] = 1; q.push(t); } }
+    }
+    const i0 = Math.floor((x + this.half) / this.res), j0 = Math.floor((z + this.half) / this.res);
+    for (let j = Math.max(0, j0 - r); j <= Math.min(this.n - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(this.n - 1, i0 + r); i++) if (this.reach[j * this.n + i]) return true;
+    return false;
+  }
 
   nearestWalkable(x, z, maxR = 8) {
     const k0 = this.idx(x, z);

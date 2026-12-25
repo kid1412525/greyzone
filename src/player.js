@@ -238,20 +238,28 @@ export class Player {
   _planVault() {
     const g = this.game, ph = g.phys, P = this.pos;
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-    let d = Infinity;
+    let d = Infinity, fence = null;      // chain-link and handrails let rounds through but can be climbed like a wall, and one can hold on to them: higher than a wall
     for (const hy of [0.4, 0.75, 1.05]) {
-      const hit = ph.raycast(P.x, P.y + hy, P.z, fx, 0, fz, 1.05);
-      if (hit && !hit.box.terrain && hit.t < d) d = hit.t;
+      const hit = ph.raycast(P.x, P.y + hy, P.z, fx, 0, fz, 1.05, null, true);
+      if (hit && !hit.box.terrain && hit.t < d) { d = hit.t; fence = hit.box.noBullet && Math.min(hit.box.x1 - hit.box.x0, hit.box.z1 - hit.box.z0) <= 0.35 ? hit.box : null; }
     }
     if (!isFinite(d)) return null;
+    const MAX = fence ? 2.65 : 1.95, plan = this._overWay(fx, fz, d, MAX, !!fence);
+    if (plan && fence) { const E = plan.pts[plan.pts.length - 1]; if (!g.nav?.reachable(E.x + fx * 0.3, E.z + fz * 0.3, g.world.playerSpawns)) return null; if (plan.pts[1].y - P.y > 1.95) plan.dur += 0.35; }
+    return plan;
+  }
+
+  /** The way up and over what stands d metres ahead, at most MAX high. */
+  _overWay(fx, fz, d, MAX, fence) {
+    const ph = this.game.phys, P = this.pos;
     // lowest free height just inside the obstacle = top of the ledge / window sill
     const ix = P.x + fx * (d + 0.06), iz = P.z + fz * (d + 0.06);
     let h0 = null;
-    for (let h = 0.45; h <= 2.0; h += 0.05) if (ph.free(ix, iz, 0.04, P.y + h, P.y + h + 0.04)) { h0 = h; break; }
+    for (let h = 0.45; h <= MAX + 0.05; h += 0.05) if (ph.free(ix, iz, 0.04, P.y + h, P.y + h + 0.04)) { h0 = h; break; }
     if (h0 === null) return null;
     const top = Math.max(P.y + 0.45, ph.groundAt(ix, iz, 0.04, P.y + h0 + 0.02, 0));
     const rise = top - P.y;
-    if (rise < 0.5 || rise > 1.95) return null;
+    if (rise < 0.5 || rise > MAX) return null;
     const at = (k, y) => new THREE.Vector3(P.x + fx * k, y, P.z + fz * k);
     const A = at(Math.max(0, d - 0.28), top + 0.04);
     // 1) a ledge we can stand (or crouch) on
@@ -272,7 +280,7 @@ export class Player {
       const land = ph.groundAt(Q.x, Q.z, 0.25, top, 0.05);
       if (top - land > 16) return null;
       const open = ph.free(ix, iz, 0.12, top + 0.03, top + 1.8);   // nothing above → vault over, otherwise squeeze through
-      if (top - land > 2.2) {
+      if (top - land > (fence ? 2.9 : 2.2)) {
         // high drop (2nd-floor window, balcony railing, roof edge): climb out, then free-fall (fall damage applies)
         if (!ph.free(Q.x, Q.z, 0.3, top + 0.03, top + (open ? 1.25 : 0.43))) continue;
         return { kind: open ? 'over' : 'hole', drop: true, pts: [P.clone(), A, at(k, top + 0.04)], low: !open, endLow: false, dur: (open ? 0.55 : 0.8) + (k - d) * 0.35 };
@@ -606,7 +614,8 @@ export class Player {
 
     // stamina
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
+    if (!this.grounded && !this.vault) { /* in the air (long jumps in low gravity): the legs do no work, nothing is spent and nothing comes back */ }
+    else if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
     else { this.staminaDelay -= dt; if (this.staminaDelay <= 0) this.stamina = Math.min(100, this.stamina + 11 * fxMul(this, 'regen') * dt); }
     if (this.stamina < 5) { this.breathCd -= dt; if (this.breathCd <= 0) { g.audio.sfx('breath'); this.breathCd = 2.2; } }
     this.sprintK = damp(this.sprintK, sprint && hs > 3 ? 1 : 0, 8, dt);
@@ -819,7 +828,7 @@ export class Player {
     if (want) {
       if (!S.holding) { S.holding = true; S.holdT = 0; g.audio.sfx('breath', { volume: 0.35, pitch: 1.15 }); }
       S.holdT += dt;
-      this.stamina = Math.max(0, this.stamina - 6 * dt); this.staminaDelay = 1;
+      if (this.grounded) { this.stamina = Math.max(0, this.stamina - 6 * dt); this.staminaDelay = 1; }
       if (S.holdT >= breathHoldOf(d) || this.stamina <= 5) { S.lock = true; S.holding = false; S.exhale = 1; g.audio.sfx('breath', { volume: 0.6 }); }
     } else {
       if (S.holding) { S.holding = false; S.exhale = Math.max(S.exhale, 0.45); }

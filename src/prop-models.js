@@ -187,6 +187,8 @@ function register(name, scene) {
 const loads = {};
 /** Resolves when a pack has arrived (or failed); null while nothing was started. */
 export const propPack = (p) => loads[p] || null;
+/** Resolves when every pack has arrived or failed. */
+export const propsReady = () => Promise.all(Object.values(loads));
 /** Start loading every pack (idempotent; called once from main.js). */
 export function preloadProps(q) {
   if (started || !propsWanted(q)) return;

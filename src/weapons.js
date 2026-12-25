@@ -739,6 +739,13 @@ function suppMat(col, base) {
 // barrel mods (mods.js slot 'barrel'): length factor of the exposed barrel
 const BARREL_F = { barrel_short: 0.8, barrel_long: 1.3, barrel_match: 1.1 };
 
+/** Radius of the tube at its front end, around the bore (x, y of the muzzle point p). */
+function boreRadius(part, g, p) {
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), A = [];
+  part.traverse((o) => { if (!o.isMesh) return; m.multiplyMatrices(inv, o.matrixWorld); const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(m); const r = Math.hypot(v.x - p.x, v.y - p.y); if (r < 0.022) A.push([v.z, r]); } });
+  if (!A.length) return 0; const z0 = A.reduce((a, q) => Math.min(a, q[0]), 9), R = A.filter((q) => q[0] < z0 + 0.03).map((q) => q[1]); return R.reduce((a, q) => Math.max(a, q), 0);
+}
+
 /** Barrel mod visuals: GLB guns scale their 'barrel' part about its root and move the muzzle device;
  *  procedural guns get a barrel extension. The muzzle anchor (and m0) follow the new tip. */
 function mountBarrel(G, k, mods, M, m0) {
@@ -762,15 +769,15 @@ function mountBarrel(G, k, mods, M, m0) {
       g.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(G.barrel).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());
       const rear = Math.max(root + 0.02, Math.min(bb.max.z, root + 0.5));
-      const r0 = Math.min(bb.max.y - bb.min.y, bb.max.x - bb.min.x) / 2;
+      const r0 = boreRadius(G.barrel, g, p) || Math.min(bb.max.y - bb.min.y, bb.max.x - bb.min.x) / 2;      // the tube itself: the box of the part also holds the gas block and the front sight
       const rs = r0 > 0.003 ? THREE.MathUtils.clamp(r0 / 0.0135 * (match ? 1.08 : 1), 0.5, 1.4) : 1;
-      glb.position.set(G.barrel.position.x, (bb.max.y + bb.min.y) / 2, rear);
+      glb.position.set(p.x, p.y, rear);      // on the bore, where the round leaves and a muzzle device sits
       const T = L + rear - root, md = glb.getObjectByName('mdev'), tl = md ? Math.abs(md.position.z) : nat, sz = md ? Math.max(T * 0.5, T - rs * (nat - tl)) / tl : T / nat;
       glb.scale.set(rs, rs, sz); if (md) md.scale.z = (T - sz * tl) / (nat - tl) / sz;      // the tube is stretched to the length, its muzzle device keeps its proportions
       g.add(glb);
       G.barrel.visible = false; if (G.mdev) G.mdev.visible = false;
       if (md) G.mdev = md;                             // a muzzle attachment takes its place, as it does with the gun's own
-      p.set(G.barrel.position.x, G.barrel.position.y, root - L);
+      p.z = root - L;
       G.barrelMod = glb;
       m0.copy(p);
       return;

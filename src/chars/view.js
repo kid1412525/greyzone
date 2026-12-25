@@ -25,7 +25,7 @@ export function warmPeople(game) {
   const rig = new Rig(), S = (atlas.size > 2048 ? atlas.mats.flat() : atlas.mats[1]).map((m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = THREE.DetachedBindMode; s.bind(rig.skeleton, new THREE.Matrix4()); s.frustumCulled = false; s.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); s.castShadow = s.receiveShadow = true; return s; });
   const t = new THREE.WebGLRenderTarget(8, 8, { type: game.composer.renderTarget1.texture.type, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) });
   // built on the side first, then a few frames in the real scene: the programs for shadows go by the lamps counted last, so only the real frame asks for the right ones
-  const frame = () => new Promise((q) => { let d = false; const f = () => { if (!d) { d = true; q(); } }; requestAnimationFrame(f); setTimeout(f, 200); }), real = async (log) => { try { for (const s of S) { s.visible = true; game.scene.add(s); await frame(); await frame(); s.removeFromParent(); } } finally { for (const s of S) s.removeFromParent(); } return log; };
+  const frame = () => new Promise((q) => { let d = false; const f = () => { if (!d) { d = true; q(); } }; requestAnimationFrame(f); setTimeout(f, 200); }), real = async (log) => { try { while (game.settling?.hold) await frame(); for (const s of S) { s.visible = true; game.scene.add(s); await frame(); await frame(); s.removeFromParent(); } } finally { for (const s of S) s.removeFromParent(); } return log; };
   return (warming = warmUp(game.renderer, game.scene, game.camera, S, t).then(real).catch((e) => { console.warn('[warm people]', e?.message || e); return null; }).finally(() => { g.dispose(); rig.skeleton.dispose(); }));
 }
 

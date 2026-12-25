@@ -8,6 +8,7 @@ import './hideout-polish.css';
 import { ITEMS, CALIBERS, def } from '../items.js';
 import { newItem, itemValue, sizeOf } from '../inventory.js';
 import { InventoryUI, fmt, esc, toast, uiConfirm, itemInnerHTML, tooltipHTML } from './inventory-ui.js';
+import { homeV2 } from './prep-home.js';
 import { itemIcon } from './icons.js';
 import { mountSettingsUI, muteBtn } from './settings-ui.js';
 import { prefs as gzPrefs } from '../settings.js';
@@ -19,7 +20,6 @@ import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } 
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
 import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leaderboard / mastery panels + end-of-season dialog
 import { mountRaidConditions } from './raid-conditions.js';
-import { awaitMap } from '../map-preload.js';
 import { weeklyDeployGate } from '../weekly-ops.js';   // 特殊作戦: block deploy with rule-breaking gear
 import { gradeText } from '../weapon-stats.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
@@ -291,6 +291,7 @@ export class Hideout {
       mountBase(body, this);
     }
     roomFocus(tab);   // 3D room camera (src/hideout3d.js)
+    document.body.classList.toggle('ph2-on', tab === 'loadout' && homeV2() && this.invLoadout._ph2 !== 'stash');   // its own 出撃 button (prep-home.js)
     this.updateHeader();
   }
 
@@ -531,7 +532,7 @@ export class Hideout {
     const scav = takeScavChoice();
     if (!mapId || this.mode !== 'menu') return;
     if (scav) { this.busy = true; const go = await deployCheck(p, { sfx: (n) => this.sfx(n), scav: true }); this.busy = false; if (!go || this.mode !== 'menu') return; }
-    if (scav) { this.game.wantFullscreen?.(); this.busy = true; await awaitMap(mapId); this.busy = false; startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
+    if (scav) { this.game.wantFullscreen?.(); this.busy = true; await this.game.prepareRaid(mapId); this.busy = false; try { startScavRun(this.game, mapId); } finally { this.game.uncover(); } return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
     const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();
     const mm = mapMeta(mapId);
     this.busy = true; const wopsOk = await weeklyDeployGate(this.game, mapId); this.busy = false;
@@ -547,10 +548,12 @@ export class Hideout {
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }
-    this.game.wantFullscreen?.(); this.busy = true; await awaitMap(mapId); this.busy = false;   // big maps: textures / models (src/map-preload.js)
-    if (this.mode !== 'menu') return;
-    this.hide();
-    this.game.startRaid?.(mapId);
+    this.game.wantFullscreen?.(); this.busy = true; await this.game.prepareRaid?.(mapId); this.busy = false;   // everything the first picture needs (src/ready.js)
+    try {
+      if (this.mode !== 'menu') return;
+      this.hide();
+      this.game.startRaid?.(mapId);
+    } finally { this.game.uncover?.(); }
   }
 }
 

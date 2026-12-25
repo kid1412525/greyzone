@@ -64,6 +64,8 @@ export class StoryMode {
   // ------------------------------------------------------------ entry / start
   openMenu() { this.ui.openChapters(); }
 
+  /** From the menus: the map and its material first, behind the cover (src/ready.js), then the mission. */
+  async launch(missionId, o) { const m = MISSION_BY_ID[missionId], g = this.game; if (!m || this._going) return; this._going = true; try { await g.prepareRaid?.(m.map); this.start(missionId, o); } finally { this._going = false; g.uncover?.(); } }
   /** Start (or restart) a mission. fromCp: continue from the saved checkpoint of this mission. */
   start(missionId, { fromCp = false } = {}) {
     const g = this.game, m = MISSION_BY_ID[missionId];

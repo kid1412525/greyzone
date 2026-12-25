@@ -3,6 +3,7 @@
 // the ground and other people get. The full one (up to 4 MB, 2048 px) is fetched when somebody asks with near = true: the gun in the hand
 // and the one on the bench. Until it is here the light one stands in; then a 'gz-weapon-models' window event (detail: names) fires and
 // whoever is waiting for that name builds its gun again. Without any file weapons.js falls back to the procedural primitives.
+import './ready.js';      // first: counts the files on their way
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { dressGunScene } from './gun-look.js';
 import { TWO_GUNS, TWO_PARTS, TWO_BLADES, PART_FILES, BLADE_FILES } from './gun-files.js';
@@ -113,6 +114,9 @@ export function fetchWhole(name) {
   asked.set(name, p); return p;
 }
 const pick = (name, near) => { if (near && name && two(name)) { const w = whole.get(name); if (w) { w.t = performance.now(); return w.scene; } fetchWhole(name); } return cache.get(name) || null; };
+
+/** Resolves when every full version asked for so far is in the hand (or has failed). */
+export const wholeReady = () => Promise.all([...asked.values()]);
 
 /** Start loading every weapon model (idempotent). Resolves when all settled. */
 export function preloadWeaponModels() {

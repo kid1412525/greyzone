@@ -251,7 +251,7 @@ function makeKit(w, Dr) {
     lamp(x, y, z, alongZ = false, red = false) {
       if (alongZ) w.B(x - 0.15, y - 0.09, z - 0.6, x + 0.15, y - 0.03, z + 0.6, red ? 'lampRed' : 'lamp', NC);
       else w.B(x - 0.6, y - 0.09, z - 0.15, x + 0.6, y - 0.03, z + 0.15, red ? 'lampRed' : 'lamp', NC);
-      if (red) Dr.glow(x, y - 0.2, z, '#ff3018');
+      if (red && !w.props.on) Dr.glow(x, y - 0.2, z, '#ff3018');   // (the bloom of the tube itself is enough; the disc was cut in half by the ceiling)
     },
     floor(x0, z0, x1, z1, L, mat, uvs = 0.25) { w.B(x0, L + 0.012, z0, x1, L + 0.022, z1, mat, { collide: false, uvs }); },
     desk(x, y, z, rot = false, mon = 0) {
@@ -1239,7 +1239,7 @@ function vehicleHall(w, K, Dr) {
   const x0 = 44, x1 = 80, z0 = 12, z1 = 36, h = 7;
   const big = (at) => ({ at, w: 7, y0: 0, y1: 5.2 });
   w.shell(x0, z0, x1, z1, 0, h, {
-    style: 'hall', mat: 'metal', roofMat: 'metal', t: 0.3,
+    style: 'hall', mat: 'metal', roofMat: 'metal', t: 0.3, floorMat: w.props.on ? 'slab' : 'floor',
     ops: { s: [big(52), big(68), D(60, 1.3)], n: [WIN(50, 3, 4.6, 6.0), WIN(62, 3, 4.6, 6.0), WIN(74, 3, 4.6, 6.0), D(70, 1.3)], w: [D(24, 1.4), WIN(18, 3, 4.6, 6.0), WIN(30, 3, 4.6, 6.0)], e: [WIN(24, 4, 4.6, 6.0)] },
   });
   w.B(x0 - 0.2, h + 0.3, z0 - 0.2, x1 + 0.2, h + 0.42, z1 + 0.2, 'snow', SNOW);
@@ -1265,7 +1265,7 @@ function vehicleHall(w, K, Dr) {
 function warehouse(w, K, Dr) {
   const x0 = -92, x1 = -64, z0 = -50, z1 = -28;
   w.shell(x0, z0, x1, z1, 0, 7, {
-    style: 'goods', mat: 'brick', roofMat: 'metal', t: 0.3,
+    style: 'goods', mat: 'brick', roofMat: 'metal', t: 0.3, floorMat: w.props.on ? 'slab' : 'floor',
     ops: { s: [{ at: -80, w: 6, y0: 0, y1: 5 }, D(-70, 1.3)], e: [D(-44, 1.3), WIN(-36, 3, 4.4, 5.8)], n: [WIN(-86, 3, 4.4, 5.8), WIN(-72, 3, 4.4, 5.8)], w: [WIN(-39, 3, 4.4, 5.8)] },
   });
   w.B(x0 - 0.2, 7.3, z0 - 0.2, x1 + 0.2, 7.42, z1 + 0.2, 'snow', SNOW);
@@ -1426,7 +1426,7 @@ function northYard(w, K, M, Dr) {
     const s = r * 0.86;
     w.B(x - s, 0, z - s * 0.5, x + s, h, z + s * 0.5, 'metal', { visible: false });
     w.B(x - s * 0.5, 0, z - s, x + s * 0.5, h, z + s, 'metal', { visible: false });
-    Dr.cyl(x, 0, z, r + 0.25, 0.3, '#5a5c58', 'y', 28); Dr.cyl(x, h * 0.45, z, r + 0.04, 0.12, '#8a2a22', 'y', 28);
+    Dr.cyl(x, 0, z, r + 0.25, 0.3, '#5a5c58', 'y', w.props.on ? 56 : 28); Dr.cyl(x, h * 0.45, z, r + 0.04, 0.12, w.props.on ? '#74342c' : '#8a2a22', 'y', w.props.on ? 56 : 28);
     K.pipe('y', x + r + 0.15, z, h, 0.2, 0.06, '#6c7274');
     Dr.drift(x, 0, z - r - 0.8, r * 0.9, 1.4, 0.4, 0);
   }

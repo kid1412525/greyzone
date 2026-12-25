@@ -166,7 +166,7 @@ export class StoryUI {
     show();
     el.querySelector('[data-skip]').onclick = () => { clearTimeout(timer); box.innerHTML = m.briefing.map(([who, text]) => { const ch = CHARACTERS[who] || CHARACTERS.sys; return `<div class="gz-st-line"><b style="color:${ch.color}">${esc(ch.name)}<small>${esc(ch.role)}</small></b><span>${esc(text)}</span></div>`; }).join(''); i = nAll; go.disabled = false; };
     el.querySelector('[data-cancel]').onclick = () => { clearTimeout(timer); this.sfx(); this.openChapters('chapters'); };
-    go.onclick = () => { clearTimeout(timer); this.sfx(); this.close(); this.story.start(missionId, { fromCp }); };
+    go.onclick = () => { clearTimeout(timer); this.sfx(); this.close(); this.story.launch(missionId, { fromCp }); };
   }
 
   // ------------------------------------------------------------ document reader
@@ -210,8 +210,8 @@ export class StoryUI {
         <button data-list>章選択へ</button>
       </div></div>`;
     const q = (s) => el.querySelector(s);
-    if (q('[data-retry-cp]')) q('[data-retry-cp]').onclick = () => { this.sfx(); this.close(); this.story.start(m.id, { fromCp: true }); };
-    if (q('[data-retry]')) q('[data-retry]').onclick = () => { this.sfx(); delete this.S.cp[m.id]; this.story.commit(); this.close(); this.story.start(m.id); };
+    if (q('[data-retry-cp]')) q('[data-retry-cp]').onclick = () => { this.sfx(); this.close(); this.story.launch(m.id, { fromCp: true }); };
+    if (q('[data-retry]')) q('[data-retry]').onclick = () => { this.sfx(); delete this.S.cp[m.id]; this.story.commit(); this.close(); this.story.launch(m.id); };
     if (q('[data-next]')) q('[data-next]').onclick = () => { this.sfx(); this.openBriefing(nextM.id); };
     q('[data-list]').onclick = () => { this.sfx(); this.openChapters('chapters'); };
   }
