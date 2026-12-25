@@ -286,18 +286,18 @@ const MAKE = {
   },
   // ice: a long knapped icicle with a lit core, frosted steel collar grown over with crystals, pale silk over dark ray skin, crystal pommel
   tsurara() {
-    const K = new Kit(), Z0 = -0.0600, L = 0.2560, rnd = (i, k) => { const r = sin(i * 127.1 + k * 311.7) * 43758.5453; return r - Math.floor(r); }, R = [], n = 46;
-    const half = (u) => pick([[0, 0.0098], [0.05, 0.0112], [0.12, 0.0104], [0.42, 0.0084], [0.70, 0.0060], [0.88, 0.0034], [0.97, 0.0013], [1, 0]], u);
+    const K = new Kit(), Z0 = -0.0600, L = 0.2560, rnd = (i, k) => { const r = sin(i * 127.1 + k * 311.7) * 43758.5453; return r - Math.floor(r); }, R = [], n = 70;
+    const half = (u) => pick([[0, 0.0120], [0.04, 0.0150], [0.12, 0.0146], [0.42, 0.0122], [0.70, 0.0086], [0.88, 0.0046], [0.97, 0.0016], [1, 0]], u), bite = [[5, 0.17, 0.30, 0.020], [0, 0.27, 0.22, 0.014], [5, 0.41, 0.24, 0.013], [0, 0.52, 0.34, 0.022], [5, 0.66, 0.30, 0.016], [0, 0.78, 0.24, 0.012]];      // pieces knocked out of the two edges
     for (let i = 0; i <= n; i++) {
       const u = i / n, r = half(u), z = Z0 - L * u, rip = 1 + 0.045 * sin(u * L * TAU / 0.0125 + 0.6) * (1 - u), last = i === n;      // icicles grow in ripples about a centimetre apart
       const P = [[0, 1], [0.24, 0.52], [0.40, 0.06], [0.42, -0.06], [0.25, -0.50], [0, -1], [-0.25, -0.50], [-0.42, -0.06], [-0.40, 0.06], [-0.24, 0.52]];
-      R.push(P.map(([x, y], k) => { const chip = k % 5 ? 1 - 0.20 * rnd(Math.floor(i / 1.7) + k * 7, k) * (rnd(i >> 2, k + 3) > 0.35 ? 1 : 0.2) : 1 - 0.05 * rnd(i, k); return last ? [0, 0, z] : [x * r * rip * chip, y * r * (0.5 + 0.5 * rip) * chip, z]; }));
+      R.push(P.map(([x, y], k) => { const chip = k % 5 ? 1 - 0.20 * rnd(Math.floor(i / 1.7) + k * 7, k) * (rnd(i >> 2, k + 3) > 0.35 ? 1 : 0.2) : 1 - 0.05 * rnd(i, k); let cut = 1; for (const [e, at, deep, wide] of bite) if (e === k) cut -= deep * Math.max(0, 1 - Math.abs(u - at) / wide) ** 0.6; return last ? [0, 0, z] : [x * r * 0.86 * rip * chip * (x > 0 ? 1.10 : 0.92), y * r * (0.5 + 0.5 * rip) * chip * cut, z]; }));
     }
     K.skin(R, 'ice', { crease: 9, zero: 0 }); K.skin([0, 0.02, 0.5, 0.86, 0.90].map((u, i) => Array.from({ length: 7 }, (_, k) => { const a = TAU * k / 7, r = [0.0002, 0.0012, 0.0009, 0.0005, 0.00005][i]; return [r * 0.6 * cos(a), r * sin(a), Z0 - L * u]; })), 'glow', { crease: 80 });
     const shard = (c, d, r, l, k = 0) => { const D = new THREE.Vector3(...d).normalize(), A = new THREE.Vector3(0, 0, 1).cross(D).normalize(), B = D.clone().cross(A), S = [[0, 0.80], [0.16, 1], [0.66, 0.80], [1, 0]]; K.skin(S.map(([t, q]) => Array.from({ length: 6 }, (_, i) => { const a = TAU * i / 6 + k, f = q * r * (1 + 0.16 * (rnd(i, k * 9) - 0.5)); return [c[0] + D.x * t * l + (A.x * cos(a) + B.x * sin(a)) * f, c[1] + D.y * t * l + (A.y * cos(a) + B.y * sin(a)) * f, c[2] + D.z * t * l + (A.z * cos(a) + B.z * sin(a)) * f]; })), 'ice', { crease: 12 }); };
     // guard: two swept icicles out of a steel collar, smaller crystals round their roots
     for (const s of [-1, 1]) { shard([0, s * 0.0090, -0.0560], [0, s * 0.92, -0.42], 0.0052, 0.0230, 0.2 + s); shard([0.0034, s * 0.0100, -0.0580], [0.30, s * 0.80, -0.62], 0.0030, 0.0125, 1.1 + s); shard([-0.0036, s * 0.0090, -0.0575], [-0.34, s * 0.78, -0.58], 0.0028, 0.0110, 2.3 + s); shard([s * 0.0062, 0.0030 * s, -0.0590], [s * 0.72, 0.16 * s, -0.68], 0.0026, 0.0092, 3.1 + s); }
-    K.slab('steel', oval(0.0118, 0.0158, 0, 0, 2.6, 40), -0.0596, -0.0528, 0.0016); K.slab('steel', oval(0.0098, 0.0136, 0, 0, 2.6, 40), -0.0626, -0.0590, 0.0009);
+    K.slab('steel', oval(0.0131, 0.0170, 0, 0, 2.6, 40), -0.0596, -0.0528, 0.0016); K.slab('steel', oval(0.0098, 0.0136, 0, 0, 2.6, 40), -0.0626, -0.0590, 0.0009);
     grip(K, 'ray', [[-0.0532, 0.0090, 0.0124, 0], [-0.0240, 0.0087, 0.0119, 0], [0.0060, 0.0086, 0.0117, 0], [0.0320, 0.0089, 0.0122, 0], [0.0500, 0.0092, 0.0126, 0]], { e: 2.7, n: 40, step: 0.003 });
     wrap(K, 'cord', -0.0515, 0.0490, (z) => pick([[-0.0532, 0.0090], [0.0060, 0.0086], [0.0500, 0.0092]], z), (z) => pick([[-0.0532, 0.0124], [0.0060, 0.0117], [0.0500, 0.0126]], z), { crossings: 12, width: 0.0078, e: 2.7 });
     grip(K, 'steel', [[0.0482, 0.0100, 0.0134, 0], [0.0494, 0.0110, 0.0145, 0], [0.0556, 0.0109, 0.0143, 0], [0.0576, 0.0094, 0.0124, 0]], { e: 2.6, step: 1, n: 40 });
