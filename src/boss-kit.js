@@ -47,9 +47,10 @@ export const free = (G) => { if (!G) return; G.parent?.remove(G); G.traverse((o)
 
 // ---------------------------------------------------------------- things carried on the body
 let PROPS = [];
-/** Fix a group (modelled around the standing rest pose, metres, +z forward, +x the left hand) to a bone of the body. */
-export function wearProp(b, bone, pieces) {
-  if (!b.v?.rig) return null; const G = build(pieces), o = { b, G, bone };
+/** Fix a group (modelled around the standing rest pose, metres, +z forward, +x the left hand) to a bone of the body.
+ *  fit = what it adds to the hit shapes (chars/hitbox.js): jaw { x, f, b, h } a drum round the head, pack { x, y0, y1, z } a box on the back. Without it rounds pass through what is seen. */
+export function wearProp(b, bone, pieces, fit) {
+  if (!b.v?.rig) return null; const G = build(pieces), o = { b, G, bone, fit };
   for (const m of G.children) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.onBeforeRender = m.onBeforeShadow = () => { const v = b.v; if (!v?.rig) return; _m.fromArray(v.rig.m, bone * 16); m.matrixWorld.multiplyMatrices(v.root.matrixWorld, _m); }; }
   b.v.root.add(G); PROPS.push(o); return G;
 }
@@ -155,7 +156,7 @@ export function kitShot(a, d, len, ammo, by) {
 
 // ---------------------------------------------------------------- every frame, start and end of a raid
 export function kitUpdate(dir, dt) {
-  const g = dir.game; if (g.state !== 'raid' && g.state !== 'dying') return; feel(g, dt); for (const m of MODS) m.update?.(g, dt, dir); if (FLASKS.length) stepFlasks(g, dt); if (CLOUDS.length) stepClouds(g, dt); if (RINGS.length) stepRings(dt);
+  const g = dir.game; if (g.state !== 'raid' && g.state !== 'dying') return; feel(g, dt); for (const o of PROPS) if (o.fit) { const R = o.b.v?.rig; if (R?.worn && !R.worn[o.bone + 'kit']) R.worn = { ...R.worn, ...o.fit, [o.bone + 'kit']: 1 }; } for (const m of MODS) m.update?.(g, dt, dir); if (FLASKS.length) stepFlasks(g, dt); if (CLOUDS.length) stepClouds(g, dt); if (RINGS.length) stepRings(dt);
 }
 export function kitReset(g) {
   for (const c of [...CLOUDS]) endCloud(g, c); for (const r of [...RINGS]) dropRing(r); for (const f of FLASKS) free(f.mesh); for (const o of PROPS) free(o.G); FLASKS = []; PROPS = []; MARKS = []; FEEL.slow = FEEL.slowT = 0; FEEL.ail.clear(); if (g?.player) { g.player.slowK = 0; g.player.ail = null; } for (const m of MODS) m.reset?.(g);

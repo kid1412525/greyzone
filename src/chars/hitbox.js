@@ -21,7 +21,7 @@ function along(o, at, y, f) { _z.copy(f).addScaledVector(y, -f.dot(y)).normalize
 /** The head as large as what is worn on it: the upper half reaches to the edge of helmet, hood or skull; a helmet that is as wide at the jaw as above (steel pots, welding shields, space suits) gets a drum, a ball would miss its corners. */
 function headgear(m, R) {
   const W = m.gear = R.worn, T = W?.top, J = W?.jaw; if (!T || !m.hat || !m.shell) return; const z = R.b[B.head].z + 0.012, g = (m.hat0 ||= { s: m.hat.scale.clone(), z: m.hat.position.z }), sz = Math.max(g.s.z, (T.f - T.b) * 1.02);
-  m.hat.scale.set(Math.max(g.s.x, Math.min(0.135, T.x) * 2.04), g.s.y, sz); m.hat.position.z = sz > g.s.z ? (T.f + T.b) / 2 - z : g.z; const on = (m.shell.visible = J.x > 0.108); if (on) { m.shell.scale.set(J.x * 2, 0.215, J.f - J.b); m.shell.position.set(0, -0.012, (J.f + J.b) / 2 - z); }
+  m.hat.scale.set(Math.max(g.s.x, Math.min(0.135, T.x) * 2.04), g.s.y, sz); m.hat.position.z = sz > g.s.z ? (T.f + T.b) / 2 - z : g.z; const on = (m.shell.visible = J.x > 0.108); if (on) { m.shell.scale.set(J.x * 2, J.h || 0.215, J.f - J.b); m.shell.position.set(0, -0.012, (J.f + J.b) / 2 - z); }
 }
 const THIGH = 0.085;   // radius of the plain thigh in bots.js
 const ONE = { chest: [1, 1], hips: [1, 1], neck: 1 }, f = new V3(), a = new V3(), d = new V3();
