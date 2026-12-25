@@ -18,10 +18,10 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // key: the sun, a lamp, the muzzle flash as a whole · direct: gloss under them (black metal, polymer; at a flat angle) · lamp: beside a lamp in the dark, how much of `low` goes and how far the rest takes its colour · env: the surroundings seen straight on (black metal, polymer, bare metal) ·
 // graze: the same at a flat angle, where even a black finish shines (black metal, polymer) · grey: colour taken out of what is reflected ·
 // top: how much of the light around falls on faces that look sideways and on those that look up (lamps and sky are above) ·
-// lift: brightness of the finish itself · low: a faint sky above the gun when everything around is dark, so that its edges can be read at night.
+// lift: brightness of black polymer and paint · low: a faint sky above the gun when everything around is dark, so that its edges can be read at night.
 // hand: first-person scene, whose sky light has no reflection of its own, so the surroundings stand in for it (set by GunPass) · world: everywhere else
-export const GUN_LOOK = { grain: { value: 1.2 }, fine: { value: 1.8 }, dot: { value: 1 }, sheen: { value: new THREE.Vector3(0.20, 0.75, 1.6) }, head: 0.5, near: 1,      // sheen: brightest gloss of flat black, of flat bare metal, of thin edges; 1 = a white card in the same light · head: shadow of the shooter on them when aiming · near: softness of the parts right before the eye then
-  hand: { key: 1, direct: [0.5, 0.44, 0.5], lamp: [0.65, 0.3], env: [1.4, 0.8, 1.5], graze: [3.0, 1.5], grey: 0.9, top: [0.62, 1.35], lift: 1, low: 0.5 }, world: { key: 1, direct: [0.8, 0.55, 0.8], lamp: [0, 0], env: [1.1, 0.7, 1.0], graze: [0.9, 0.6], grey: 0.4, top: [0.8, 1.5], lift: 1, low: 0 } };
+export const GUN_LOOK = { grain: { value: 1.2 }, fine: { value: 1.8 }, dot: { value: 1 }, sheen: { value: new THREE.Vector3(0.12, 0.60, 1.0) }, head: 0.5, near: 1,      // sheen: brightest gloss of flat black, of flat bare metal, of thin edges (blued steel: a third of bare metal); 1 = a white card in the same light · head: shadow of the shooter on them when aiming · near: softness of the parts right before the eye then
+  hand: { key: 1, direct: [0.5, 0.44, 0.5], lamp: [0.65, 0.3], env: [0.9, 0.8, 1.0], graze: [1.2, 1.0], grey: 0.9, top: [0.85, 1.35], lift: 2.6, low: 0.5 }, world: { key: 1, direct: [0.8, 0.55, 0.8], lamp: [0, 0], env: [1.1, 0.7, 1.0], graze: [0.9, 0.6], grey: 0.4, top: [0.8, 1.5], lift: 1, low: 0 } };
 const LEVEL = { direct: { value: new THREE.Vector3() }, lamp: { value: new THREE.Vector2() }, env: { value: new THREE.Vector3() }, graze: { value: new THREE.Vector2() }, mood: { value: new THREE.Vector3() }, top: { value: new THREE.Vector2() }, wet: { value: 0 }, face: { value: new THREE.Vector3(1, 0, 0) } };      // shared by every gun material
 const level = (o) => { LEVEL.direct.value.set(...o.direct); LEVEL.lamp.value.set(...o.lamp); LEVEL.env.value.set(...o.env); LEVEL.graze.value.set(...o.graze); LEVEL.mood.value.set(o.grey, o.lift, o.low); LEVEL.top.value.set(...o.top); LEVEL.face.value.x = o.key; };
 level(GUN_LOOK.world);
@@ -77,7 +77,7 @@ function dropMap() {
 // ---------------- metal and polymer ----------------
 const V_PARS = 'attribute vec4 _micro;\nvarying vec4 vMicro;\nvarying vec3 vGunP, vGunN;\n';
 const F_PARS = `uniform sampler2D uGrain; uniform float uGrainK, uFine; uniform vec2 uGraze, uTop, uLamp; uniform vec3 uSpec, uEnvL, uMood; uniform mat3 normalMatrix; uniform sampler2D uDrops; uniform float uWet; uniform vec3 uFace, uSheen;
-varying vec4 vMicro; varying vec3 vGunP, vGunN; float gAo = 1.0, gDrop = 0.0, gHead = 1.0, gEdge = 0.0;
+varying vec4 vMicro; varying vec3 vGunP, vGunN; float gAo = 1.0, gDrop = 0.0, gHead = 1.0, gEdge = 0.0, gBlack = 0.0;      // gBlack: 1 = a black finish, 0 = a light one
 float gunLee(vec3 l, vec3 n) { return clamp(dot(n, l) + 3.0 * gAo * gAo - 1.0, 0.0, 1.0); }      // sun and muzzle flash only reach the bottom of a groove or the inside of a tube when they shine straight in
 vec3 gunGrain(float ph) {      // slope of the grain in gun space, taken on the plane the surface faces most. ph: phosphated steel, its crystals are coarse; anodised aluminium looks nearly smooth
   vec3 a = abs(vGunN), q = vGunP * ${(1 / TILE).toFixed(3)} * uFine; bool x = a.x > a.y && a.x > a.z, y = !x && a.y > a.z;
@@ -107,14 +107,15 @@ function skinShader(sh) {
     normal = normalize(mix(normal, gFlat * sqrt(max(0.05, 1.0 - dot(ds, ds))) + normalMatrix * ds, gDrop)); roughnessFactor = mix(roughnessFactor, 0.13, gDrop); metalnessFactor *= 1.0 - gDrop; diffuseColor.rgb *= 1.0 - 0.22 * gDrop; }`)
     .replace('#include <lights_fragment_begin>', LIGHTS)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-  float gPoly = min(1.0, vMicro.y + vMicro.z), gEnv = mix(mix(mix(uEnvL.x, uEnvL.y, gPoly), uEnvL.z, metalnessFactor), 1.2, gDrop), gGraze = mix(mix(uGraze.x, uGraze.y, gPoly), 1.0, metalnessFactor);
-  { float pk = mix(mix(uSpec.x, uSpec.y, gPoly), 0.5, gDrop), up = mix(uMood.y, 1.0, metalnessFactor); material.diffuseColor *= up; material.diffuseContribution *= up; material.specularColor *= pk; material.specularF90 *= pk * mix(uSpec.z, 1.0, gDrop); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); }`)
+  gBlack = 1.0 - smoothstep(0.05, 0.24, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
+  float gPoly = min(1.0, vMicro.y + vMicro.z), gEnv = mix(mix(mix(uEnvL.x, uEnvL.y, gPoly), uEnvL.z, metalnessFactor), 1.2, gDrop), gGraze = mix(mix(uGraze.x, uGraze.y, gPoly), mix(1.0, 0.30, gBlack), metalnessFactor);
+  { float pk = mix(mix(uSpec.x, uSpec.y, gPoly), 0.5, gDrop), up = mix(mix(1.0, uMood.y, gBlack), 1.0, metalnessFactor); material.diffuseColor *= up; material.diffuseContribution *= up; material.specularColor *= pk; material.specularF90 *= pk * mix(uSpec.z, 1.0, gDrop); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); }`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { vec3 lm = vec3(0.2126, 0.7152, 0.0722); float white = dot(irradiance + iblIrradiance, lm);      // a black finish never shines brighter than a set share of white paper beside it, except along thin edges: a flat top seen against the light would turn white
   #if NUM_DIR_LIGHTS > 0
   white += 0.7 * dot(directionalLights[0].color, lm);
   #endif
-  float cap = max(white, 1e-4) * RECIPROCAL_PI * mix(mix(uSheen.x, uSheen.y, metalnessFactor * smoothstep(0.55, 0.30, roughnessFactor)), uSheen.z, max(gEdge, 0.4 * gDrop)), sp = dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, lm) / cap, k = inversesqrt(1.0 + sp * sp); reflectedLight.directSpecular *= k; reflectedLight.indirectSpecular *= k; }`)
+  float cap = max(white, 1e-4) * RECIPROCAL_PI * mix(mix(uSheen.x, uSheen.y * mix(1.0, 0.36, gBlack), metalnessFactor * smoothstep(0.55, 0.30, roughnessFactor)), uSheen.z * mix(1.0, 0.45, gBlack * (1.0 - gDrop)), max(gEdge, 0.4 * gDrop)), sp = dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, lm) / cap, k = inversesqrt(1.0 + sp * sp); reflectedLight.directSpecular *= k; reflectedLight.indirectSpecular *= k; }`)
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
   float gDark = uMood.z * smoothstep(0.42, 0.10, envMapIntensity); vec3 gKey = vec3(1.0);
   #if NUM_DIR_LIGHTS > 0
