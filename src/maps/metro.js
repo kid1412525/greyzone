@@ -182,6 +182,14 @@ export function buildMetro(w) {
   rt.ensurePool();
   rt.navMasks = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE].map((r) => ({ x0: r.x0 - 0.6, z0: r.z0 - 0.6, x1: r.x1 + 0.6, z1: r.z1 + 0.6 }));
   const rocks = [];
+  // standing water: streets and squares (not over the crater, the hole in the avenue or the stairs), and the station, where it has dripped for eleven years
+  const Y = { y: 0.007 };   // (terrainH answers with the station below)
+  w.damp = { haze: 1.15, near: 22, areas: [
+    [-90, -6.4, -67.5, 6.4, 0.52, Y], [-54.5, -6.4, 27, 6.4, 0.55, Y], [37, -6.4, 90, 6.4, 0.54, Y], [28, -1.2, 36, 6.4, 0.5, { ...Y, edge: 0.8 }],
+    [-54, 10, -48, 90, 0.52, Y], [-54, -90, -48, -10, 0.52, Y], [50, 10, 56, 90, 0.52, Y], [50, -90, 56, -10, 0.52, Y], [-47, -72, 49, -66, 0.52, Y], [-47, 50, 49, 56, 0.52, Y], [-24, -30, -8, -11, 0.48, Y],
+    [-39.8, -9.8, 39.8, -4.05, 0.47, { y: UG + 0.012, in: 1, edge: 0.5 }], [-39.8, 4.05, 39.8, 9.8, 0.50, { y: UG + 0.012, in: 1, edge: 0.5 }], [-40, -1.5, 40, 1.5, 0.66, { y: TR + 0.012, in: 1, edge: 0.5, shine: 0.9 }],
+    [-23.8, -25.8, 23.8, -10.3, 0.44, { y: UG + 0.012, in: 1, edge: 0.6 }], [-55, -3.8, -40, 3.8, 0.70, { y: TR + 0.012, in: 1, edge: 0.4 }], [-88, -3.8, -67, 3.8, 0.66, { y: TR + 0.012, in: 1, edge: 0.4 }], [40, -3.8, 88, 3.8, 0.62, { y: TR + 0.012, in: 1, edge: 0.4 }]],
+  rooms: [[-40, -5.5, -10, 0, -0.5, 10, -20, -3.3, 6.5], [0, -5.5, -10, 40, -0.5, 10, 18, -3.3, 6.5], [-24, -5, -26, 24, -0.5, -10, 0, -3.3, -17]] };
 
   ground(w, K, M);
   underground(w, K, M, rt, rocks);
@@ -234,7 +242,7 @@ function ground(w, K, M) {
     const x = -E + i * S, z = -E + j * S;
     pos.push(x, 0, z); nor.push(0, 1, 0); uv.push(x / 6, -z / 6);
     c.copy(cA).lerp(cB, clamp(nz(x * 0.05, z * 0.05) * 0.8 + 0.3, 0, 1)).lerp(cC, clamp(nz(x * 0.17 + 30, z * 0.17) * 0.6, 0, 0.5));
-    col.push(c.r * 2.1, c.g * 2.1, c.b * 2.1);   // the asphalt photo is dark itself
+    const k = w.props.on ? 6.4 : 2.1; col.push(c.r * k, c.g * k, c.b * k);   // the asphalt photo is dark itself; this only varies it
   }
   const holes = [...UG_LIST, RAMP, CRATER];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -280,7 +288,7 @@ function underground(w, K, M, rt, rocks) {
   const holes = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE];
   for (const r of lid) for (const q of rectMinus(r, holes)) {
     w.B(q.x0, CEIL, q.z0, q.x1, -0.05, q.z1, 'concreteDark', { uvs: 0.2 });
-    w.B(q.x0, -0.05, q.z0, q.x1, 0, q.z1, 'mground', { uvs: 1 / 6, color: '#7c7a73' });
+    w.B(q.x0, -0.05, q.z0, q.x1, 0, q.z1, 'mground', { uvs: 1 / 6, color: w.props.on ? [0.61, 0.59, 0.54] : '#7c7a73' });   // the same grey as ground(): no edge in the avenue where the station begins
   }
   /** Coloured line band + dark skirting along a tiled wall face (z = face plane, looking `side`). */
   const band = (side, fixed, a0, a1, gaps = [], y = H) => {

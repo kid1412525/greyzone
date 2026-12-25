@@ -147,8 +147,8 @@ export function buildPort(w, K, rt) {
 // ------------------------------------------------------------ what still has power at night: pools of light on the way from place to place, dark between them
 function lights(w, K) {
   const L = townLights(w), hood = (x, y, z, wx, wz) => w.B(x - wx / 2, y, z - wz / 2, x + wx / 2, y + 0.09, z + wz / 2, 'paint', { collide: false, color: '#43484a' });
-  for (const [x, z] of [[46, -72], [77, -109], [108, -66]]) { for (const dx of [-0.8, 0.8]) L.halo(x + dx, 17.6, z, 4.2, '#f4f0e0', 2.4); L.spot(x, 17.5, z, 40, 38, true); }      // yard masts
-  for (const x of [22, 31]) { hood(x, 13.55, 1.6, 0.5, 0.4); w.B(x - 0.2, 13.5, 1.45, x + 0.2, 13.55, 1.75, 'tlamp', { collide: false }); L.halo(x, 13.4, 1.6, 2.6, '#f4f0e0'); } L.spot(26.5, 13.3, 1.6, 26, 30, true);      // under the girder of crane 1
+  for (const [x, z] of [[46, -72], [77, -109], [108, -66]]) { for (const dx of [-0.8, 0.8]) L.halo(x + dx, 17.6, z, 4.2, '#f4f0e0', 2.4); L.spot(x, 17.5, z, 32, 36, true); }      // yard masts
+  for (const x of [22, 31]) { hood(x, 13.55, 1.6, 0.5, 0.4); w.B(x - 0.2, 13.5, 1.45, x + 0.2, 13.55, 1.75, 'tlamp', { collide: false }); L.halo(x, 13.4, 1.6, 2.6, '#f4f0e0'); } L.spot(26.5, 13.3, 1.6, 17, 26, true);      // under the girder of crane 1
   for (const [x, y, z] of [[17.5, DECK + 2.6, 10.5], [36.5, DECK + 2.6, 10.5]]) { K.rod([x + 1.7, DECK, z - 0.3], [x + 1.7, y + 0.1, z - 0.3], 0.03, 0.03, '#5a5e5c'); K.rod([x + 1.7, y + 0.1, z - 0.3], [x + 1.2, y + 0.1, z - 0.3], 0.02, 0.02, '#5a5e5c'); hood(x + 1.2, y + 0.02, z - 0.3, 0.26, 0.26); w.B(x + 1.12, y - 0.05, z - 0.38, x + 1.28, y + 0.02, z - 0.22, 'tlamp', { collide: false }); L.spot(x + 1.2, y - 0.1, z - 0.3, 2.6, 9); L.halo(x + 1.2, y - 0.02, z - 0.3, 1.4); }      // gangways
 }
 

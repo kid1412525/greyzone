@@ -6,6 +6,7 @@
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
 import { mulberry32 } from '../noise.js';
+import { townLights } from './town-models.js';
 import { addLockedRoom } from '../doors.js';
 import { FH, D, WIN, rectMinus, spans } from './metro-props.js';
 import { M_HALF, UGR, RAMP, CRATER, COLLAPSE, metroHeight, inR } from './metro.js';
@@ -44,7 +45,8 @@ function dress(K, d, sides = 'nsew', seed = 1) {
 function streets(w, K) {
   const G = K.g, Rn = mulberry32(4242);
   const pave = (x0, z0, x1, z1, c = '#b4b0a4') => w.B(x0, 0, z0, x1, 0.1, z1, 'mpave', { color: c, uvs: 0.5 });
-  const line = (x0, z0, x1, z1, c = '#d4d2c6') => w.B(x0, 0.004, z0, x1, 0.011, z1, 'mline', { collide: false, color: c });
+  const worn = { '#d4d2c6': '#a3a197', '#d8d6cc': '#a09e94', '#c8b040': '#93823c' };   // eleven years of traffic and weather
+  const line = (x0, z0, x1, z1, c = '#d4d2c6') => w.B(x0, 0.004, z0, x1, 0.011, z1, 'mline', { collide: false, color: (w.props.on && worn[c]) || c });
   // avenue pavements (raised, solid) with kerb stones
   pave(-90, -10, -66, -8); pave(-56, -10, 90, -8); pave(-90, 8, 90, 10);
   for (const [a, b] of [[-90, -66], [-56, 90]]) w.B(a, 0, -8.16, b, 0.13, -8, 'mplaster', { collide: false, color: '#8a887e' });
@@ -236,7 +238,7 @@ function buildings(w, K) {
     },
   };
   K.building(DINER); dress(K, DINER, 'ne', 7);
-  K.fascia('f_diner', 's', -47.85, 8.5, 2.95, 4.2); K.awning('s', -47.85, 5.6, 22.6, 2.5, 1.1, '#7a3a2a'); K.lantern(6.6, 2.05, -47.3); K.lantern(10.4, 2.05, -47.3);
+  K.fascia('f_diner', 's', -47.85, 8.5, 2.95, 4.2); K.awning('s', -47.85, 5.6, 22.6, 2.5, 1.1, '#7a3a2a'); K.lantern(6.6, 2.05, -47.3, 0.34, true); K.lantern(10.4, 2.05, -47.3);
   K.aboard('p_beer', 11.6, -46.6, 'x'); K.crates(22.6, -47.3, 3, 2); K.crates(23.2, -47.3, 2, 3); K.sideSign('v_sake', 's', -47.85, 23.2, 4.6, 0.55);
 
   // ---- N3 hotel (4F + roof) with the basement stair to the station link corridor
@@ -420,6 +422,9 @@ function buildings(w, K) {
       K.crates(-15, 26, 3, 5); K.crates(-15, 26.6, 2, 6); K.cardboard(-15.2, 38, 0, 3);
     },
   };
+  const inMarket = (l) => l.x > MARKET.x0 && l.x < MARKET.x1 && l.z > MARKET.z0 && l.z < MARKET.z1 && l.y < 5;
+  { const was = w.lampOff; w.lampOff = (l) => (inMarket(l) ? w.hash(l.x, l.z, 5) < 0.3 : was?.(l)); }   // most of the market is still lit: goods to look through
+  { const LT = townLights(w); for (const [x, z] of [[-40, 26], [-26, 26], [-33, 33], [-19, 33], [-26, 39]]) { const y = 2.16; w.B(x - 0.006, y, z - 0.006, x + 0.006, 2.3, z + 0.006, 'paint', { collide: false, color: '#1c1d1e' }); if (w.props.on) { w.B(x - 0.03, y - 0.08, z - 0.03, x + 0.03, y, z + 0.03, 'tlamp', { collide: false }); LT.spot(x, y - 0.1, z, 1.9, 7.5); LT.halo(x, y - 0.04, z, 1.1, '#ffcf8c', 1.2); } } }
   K.building(MARKET); dress(K, MARKET, 'ew', 11);
   w.B(-40, 5.0, 28, -18, 5.9, 36, 'mcorr', { color: '#7a8a7a', surface: 'metal' }); w.B(-40.4, 5.9, 27.6, -17.6, 6.0, 36.4, 'mcorr', { color: '#6a7a6a', surface: 'metal' });   // roof monitor
   K.fascia('f_market', 'n', 19.85, -25.4, 4.0, 7.0); K.fascia('f_market', 's', 44.15, -29, 4.0, 8.0);
@@ -448,7 +453,7 @@ function buildings(w, K) {
 
   // ---- arcade (1F)
   const ARC = {
-    x0: 34, z0: 18, x1: 48, z1: 40, floors: 1, fh: 4.4, mat: 'mplaster', color: '#6a5a7a', trim: '#2a1a3a', doors: [{ side: 'w', at: 26.5, w: 3.0 }, { side: 'n', at: 44.5, w: 2.0 }],
+    x0: 34, z0: 18, x1: 48, z1: 40, floors: 1, fh: 4.4, mat: 'mplaster', color: w.props.on ? '#66626a' : '#6a5a7a', trim: '#2a1a3a', doors: [{ side: 'w', at: 26.5, w: 3.0 }, { side: 'n', at: 44.5, w: 2.0 }],
     wins: { w: [WIN(34, 3, 0.4, 2.6)], n: [], s: false, e: false }, lit: [0], flk: 0,
     inside: () => {
       for (let z = 21; z <= 37; z += 4) for (const x of [38, 43]) {
@@ -577,13 +582,13 @@ function infill(w, K) {
   };
   K.building(IZA);
   K.fascia('f_izakaya', 's', -51.85, 33.5, 2.9, 3.4); K.noren('n_sake', 's', -51.85, 33.5, 2.2, 1.8); K.sideSign('v_izakaya', 's', -51.85, 29, 4.4, 0.55);
-  for (const x of [31.2, 32.0, 35.0, 35.8]) K.lantern(x, 2.2, -51.5);
+  for (const x of [31.2, 32.0, 35.0, 35.8]) K.lantern(x, 2.2, -51.5, 0.34, x === 32.0 || x === 35.0);
   K.crates(30.2, -51.5, 4, 11); K.crates(30.8, -51.5, 2, 12); K.fascia('f_izakaya', 'n', -64.15, 33, 2.9, 3.0);
   K.block({ x0: 38.2, z0: -64, x1: 46, z1: -52, h: 6.6, mat: 'mplaster', color: '#a8949a', shops: 'sn', faces: 'nse', signs: ['f_snack', 'f_mahjong', 'f_kissa'], seed: 21, roof: 'flat' });
-  for (const x of [40, 41.6, 43.2, 44.8]) K.lantern(x, 2.25, -51.55);
+  for (const x of [40, 41.6, 43.2, 44.8]) K.lantern(x, 2.25, -51.55, 0.34, x === 43.2);
   K.aboard('p_beer', 44.6, -51.2, 'x'); K.trash(47.2, -50.6, 5, 7); K.acUnit('s', -52, 45.2, 0.05, true);
   for (let x = 28.6; x < 46; x += 4.4) K.g.wire(x, 3.6, -52, x + 0.6, 3.5, -48.1, 0.25);
-  for (let i = 0; i < 9; i++) K.lantern(29.4 + i * 1.9, 3.25 - Math.sin((i / 8) * PI) * 0.2, -50 + (i % 2 ? 0.05 : -0.05), 0.28);
+  for (let i = 0; i < 9; i++) K.lantern(29.4 + i * 1.9, 3.25 - Math.sin((i / 8) * PI) * 0.2, -50 + (i % 2 ? 0.05 : -0.05), 0.28, [1, 4, 5].includes(i));
   K.g.wire(28.2, 3.6, -50, 46, 3.6, -50, 0.25);
   alley(24, -52, 50, -48); alley(24, -66, 28, -52, '#74726a'); alley(46, -48, 50, -24, '#74726a'); K.litter(36, -50, 2.4); K.stain(42, -49.6, 2.2);
   G.puddle(33, 0.03, -49.2, 1.2, 0.6); G.puddle(47.6, 0.03, -40, 0.8, 1.6);
@@ -600,7 +605,7 @@ function infill(w, K) {
     },
   };
   K.building(RAMEN);
-  K.fascia('f_ramen', 's', -12.85, 33.2, 2.85, 4.4); K.noren('n_ramen', 's', -12.85, 33.5, 2.2, 1.8); K.lantern(31.6, 2.0, -12.4); K.lantern(35.4, 2.0, -12.4);
+  K.fascia('f_ramen', 's', -12.85, 33.2, 2.85, 4.4); K.noren('n_ramen', 's', -12.85, 33.5, 2.2, 1.8); K.lantern(31.6, 2.0, -12.4); K.lantern(35.4, 2.0, -12.4, 0.34, true);
   w.B(30.2, 3.3, -19.8, 35.8, 3.36, -13.2, 'mcorr', { collide: false, color: '#8a7a6a' }); K.acUnit('n', -20.15, 34.6, 0.05, true);
   K.block({ x0: 36.2, z0: -20, x1: 46, z1: -13, h: 3.7, mat: 'mplaster', color: '#b4b09c', shops: 's', faces: 'sne', signs: ['f_denki', 'f_clean', 'f_cycle'], seed: 22, roof: 'flat', bay: 3.3 });
   alley(30, -24, 46, -20, '#74726a'); K.trash(44.4, -22.9, 4, 8); K.bikes(38.6, -20.9, 3, 'x', 16); K.crates(30.6, -23.4, 3, 4); G.puddle(41, 0.03, -22, 1.4, 0.6); K.litter(35, -22, 1.8);
@@ -631,7 +636,8 @@ function infill(w, K) {
   // arcade roof over the passage + lanterns + banner
   w.B(-11.4, 3.5, 31.3, 3.4, 3.58, 34.7, 'mcorr', { color: '#b8b48a', surface: 'metal' });
   for (const x of [-11.2, -4, 3.2]) { w.B(x - 0.06, 0, 31.52, x + 0.06, 3.5, 31.64, 'metal', NC); w.B(x - 0.06, 0, 34.36, x + 0.06, 3.5, 34.48, 'metal', NC); w.B(x - 0.06, 3.3, 31.5, x + 0.06, 3.5, 34.5, 'metal', NC); }
-  for (let i = 0; i < 7; i++) K.lantern(-10 + i * 2.1, 3.1, 33, 0.3);
+  for (let i = 0; i < 7; i++) K.lantern(-10 + i * 2.1, 3.1, 33, 0.3, i === 5);
+  townLights(w).bulbs([-10.8, 3.45, 32.1], [3.0, 3.45, 32.1], 5, [1, 2], 1.6, 8, (...a) => K.g.wire(...a));
   w.B(-11.5, 3.6, 32.4, -11.3, 4.5, 33.6, 'paint', { collide: false, color: '#2a2a28' }); G.dec('f_market', -11.5, 4.05, 33, 'w', 1.1, 0.8); G.dec('f_market', 3.5, 4.05, 33, 'e', 1.1, 0.8); w.B(3.3, 3.6, 32.4, 3.5, 4.5, 33.6, 'paint', { collide: false, color: '#2a2a28' });
   alley(-14, 20, -11, 50); alley(3, 22, 6, 50); alley(-11, 31.5, 3, 34.5, '#8a877c'); alley(-14, 44, 30, 50, '#74726a');
   K.crates(-10.4, 32, 3, 14); K.cardboard(2.4, 34.1, 0, 5); K.bikes(4.3, 40, 3, 'z', 18); K.trash(-13.3, 42.4, 4, 10); K.acUnit('w', -11, 25, 0.05, true); K.acUnit('e', 3, 38, 0.05, true); K.bin(4.4, 27, '#3a5a3a');
@@ -736,8 +742,22 @@ function footbridge(w, K) {
   for (const s of [-1, 1]) {
     w.B(xa, y, s * 10.9 - (s > 0 ? 0.08 : 0), xb, y + 1.1, s * 10.9 + (s > 0 ? 0 : 0.08), 'paint', { color: col, surface: 'metal' });
     w.stairs(38.6, s * 10.2, 'e', 1.4, y, 0, 'concrete');
-    for (let i = 0; i < 5; i++) { const xs = 38.6 + i * 1.28, yb = (i + 1) * 0.96; w.B(xs, yb - 0.96, s * 10.9 - 0.03, xs + 1.28, yb + 1.0, s * 10.9 + 0.03, 'paint', { color: col, surface: 'metal' }); w.B(xs, yb - 0.3, s * 9.5 - 0.03, xs + 1.28, yb + 1.0, s * 9.5 + 0.03, 'paint', { color: col, surface: 'metal' }); }
+    w.look('guardrail', () => {
+      for (let i = 0; i < 5; i++) { const xs = 38.6 + i * 1.28, yb = (i + 1) * 0.96; w.B(xs, yb - 0.96, s * 10.9 - 0.03, xs + 1.28, yb + 1.0, s * 10.9 + 0.03, 'paint', { color: col, surface: 'metal' }); w.B(xs, yb - 0.3, s * 9.5 - 0.03, xs + 1.28, yb + 1.0, s * 9.5 + 0.03, 'paint', { color: col, surface: 'metal' }); }
+    }, () => {   // sloping parapets of sheet steel with a hand rail, stiffeners and a stringer that covers the ends of the steps
+      const a = Math.atan2(4.6, 6.4), len = Math.hypot(4.6, 6.4), at = (t, dy) => [38.6 + 6.4 * t, 4.6 * t + dy];
+      for (const z of [10.9, 9.5]) {
+        const zz = s * z, out = z > 10 ? s : -s; let [px, py] = at(0.5, 0.42); G.inst('box', px, py, zz, len, 1.02, 0.05, col, 0, 0, a);
+        [px, py] = at(0.5, -0.10); G.inst('box', px, py, zz + out * 0.03, len + 0.1, 0.34, 0.04, '#6f8a7e', 0, 0, a);
+        [px, py] = at(0.5, 1.10); G.inst('box', px, py, zz, len + 0.12, 0.05, 0.09, '#7c968a', 0, 0, a);
+        for (let k = 0; k <= 5; k++) { const [x, y0] = at(k / 5, 0); G.inst('box', x, y0 + 0.5, zz + out * 0.04, 0.06, 1.12, 0.05, '#7c968a'); }
+      }
+    });
     for (const z of [8.7]) { w.C(46.2, 0, s * z, 0.5, y - 0.25, 0.5, 'concrete'); w.C(46.2, 0, s * z, 0.54, 1.0, 0.54, 'paint', { collide: false, color: '#c8a020' }); }
+  }
+  if (w.props.on) for (const [x, o, z1] of [[xa, -1, 9.5], [xb, 1, 10.9]]) {   // deck parapet: top rail and stiffeners
+    w.B(x - 0.06, y + 1.08, -z1, x + 0.06, y + 1.14, z1, 'paint', { collide: false, color: '#7c968a' });
+    for (let z = -z1 + 0.2; z < z1; z += 1.75) w.B(x + (o > 0 ? 0 : -0.05), y - 0.05, z - 0.03, x + (o > 0 ? 0.05 : 0), y + 1.08, z + 0.03, 'paint', { collide: false, color: '#7c968a' });
   }
   G.dec('p_hinan', xa - 0.1, y - 0.25, 3, 'w', 2.6, 0.38, { off: 0.01 }); G.dec('p_hinan', xb + 0.1, y - 0.25, -3, 'e', 2.6, 0.38, { off: 0.01 });
   G.dec('g_rust', xa - 0.1, y - 0.3, -5, 'w', 0.8, 0.5); G.dec('g_rust', xb + 0.1, y - 0.3, 5, 'e', 0.8, 0.5); K.litter(46.2, 2, 1.4, y); K.stain(46.2, -4, 1.8, y);
@@ -791,10 +811,10 @@ function utilities(w, K) {
   const nearest = (x, z, n, maxD = 17) => K.anchors.map((a) => ({ a, d: Math.hypot(a[0] - x, a[2] - z) })).filter((e) => e.d < maxD && e.d > 1.5).sort((p, q) => p.d - q.d).slice(0, n).map((e) => e.a);
   const drops = (p, n) => nearest(p.x, p.z, n).forEach((a, i) => K.drop(p, a[0], Math.min(a[1], p.h - 0.6), a[2], i));
   const chain = (list, mk) => { let prev = null; const out = []; list.forEach((v, i) => { const p = mk(v, i); if (prev) K.wires(prev, p, 0.9); prev = p; out.push(p); drops(p, 2 + (i % 2)); }); return out; };
-  const west = chain([-62, -46, -32, -18, 16, 36, 46], (z, i) => K.pole(-54.6, z, { arm: 'x', trans: i % 3 === 1, lamp: i % 2 ? 'e' : null, sign: i === 2 ? ['p_fire', 'e'] : i === 4 ? ['p_nobike', 'e'] : null }));
-  const east = chain([-84, -62, -46, -32, -18, 16, 30, 44], (z, i) => K.pole(56.6, z, { arm: 'x', trans: i % 3 === 2, lamp: i % 2 ? 'w' : null, sign: i === 3 ? ['p_fire', 'w'] : null }));
-  const north = chain([-78, -62, -42, -24, -4, 14, 30, 47, 66, 82], (x, i) => K.pole(x, -73.4, { arm: 'z', trans: i % 4 === 1, lamp: i % 2 ? 's' : null, h: 8.6 }));
-  const south = chain([-80, -64, -44, -22, -4, 24, 47, 70, 84], (x, i) => K.pole(x, 57.4, { arm: 'z', trans: i % 4 === 2, lamp: i % 2 ? 'n' : null, h: 8.6 }));
+  const west = chain([-62, -46, -32, -18, 16, 36, 46], (z, i) => K.pole(-54.6, z, { arm: 'x', trans: i % 3 === 1, lamp: i % 2 ? 'e' : null, lit: i === 3 || i === 5, sign: i === 2 ? ['p_fire', 'e'] : i === 4 ? ['p_nobike', 'e'] : null }));
+  const east = chain([-84, -62, -46, -32, -18, 16, 30, 44], (z, i) => K.pole(56.6, z, { arm: 'x', trans: i % 3 === 2, lamp: i % 2 ? 'w' : null, lit: i === 1 || i === 5, sign: i === 3 ? ['p_fire', 'w'] : null }));
+  const north = chain([-78, -62, -42, -24, -4, 14, 30, 47, 66, 82], (x, i) => K.pole(x, -73.4, { arm: 'z', trans: i % 4 === 1, lamp: i % 2 ? 's' : null, lit: i === 3 || i === 9, h: 8.6 }));
+  const south = chain([-80, -64, -44, -22, -4, 24, 47, 70, 84], (x, i) => K.pole(x, 57.4, { arm: 'z', trans: i % 4 === 2, lamp: i % 2 ? 'n' : null, lit: i === 1 || i === 5 || i === 7, h: 8.6 }));
   K.wires(west[0], north[1], 0.6); K.wires(east[1], north[8], 0.6); K.wires(west[6], south[2], 0.6); K.wires(east[7], south[6], 0.6);
   // alley poles with transformers: the tangle of service drops over the back lanes
   for (const [x, z, arm] of [[27.4, -51.4, 'x'], [-29.2, -44, 'z'], [48.8, -22.6, 'z'], [58.4, -37, 'z'], [-13.3, 17.6, 'z'], [-12.8, 46, 'x'], [4.8, 45.6, 'x'], [31.4, 22.6, 'x'], [-60.6, 44.6, 'x'], [26.6, -21.6, 'x']]) {
@@ -803,9 +823,11 @@ function utilities(w, K) {
     if (q && q.d < 40) K.wires(p, q.o, 1.1);
   }
   // avenue street lights (slim steel columns, no wires)
+  const LT = townLights(w);
   const light = (x, z, s) => {
     G.inst('cyl', x, 0, z, 0.2, 8.4, 0.2, '#5f6a66'); G.inst('cyl', x, 0, z, 0.34, 0.9, 0.34, '#4a5450'); w.C(x, 0, z, 0.24, 8.4, 0.24, 'metal', { visible: false, noNav: true });
     w.B(x - 0.05, 8.3, Math.min(z, z + s * 2.2), x + 0.05, 8.4, Math.max(z, z + s * 2.2), 'paint', { collide: false, color: '#5f6a66' }); w.C(x, 8.16, z + s * 2.0, 0.34, 0.14, 0.9, 'mlampOff', NC);
+    if ([-50, -26, 26, -12, 62].includes(x)) LT.head(x, 8.16, z + s * 2.0, 0.26, 0.78, 9, 20);   // five of the fourteen still have power: pools of light with dark between them
   };
   for (const x of [-78, -50, -26, 2, 26, 52, 76]) light(x, -9.5, 1);
   for (const x of [-66, -40, -12, 12, 35, 62, 84]) light(x, 9.5, -1);

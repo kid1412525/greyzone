@@ -66,8 +66,8 @@ const WALL = `
       float lm = smoothstep( 0.565, 0.66, q3.r * 0.45 + q2.g * 0.55 ) * smoothstep( 0.50, 0.62, wz.g ) * FX_LIME;                            // lime
       diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.47, 0.46, 0.42 ), min( 1.0, lm ) * 0.55 * uFX );
       float in0 = step( -0.6, gy ), h0 = mix( 0.05, 1.20, smoothstep( 0.42, 0.66, wz.g ) ) + ( fx2.r - 0.5 ) * 0.9 + ( q2.r - 0.5 ) * 0.45;    // how high the damp climbed
-      float dm = smoothstep( h0 + 0.06, h0 - 0.16, gy ) * in0, rim = exp( - pow( ( gy - h0 ) * 12.0, 2.0 ) ) * in0;
-      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.61, 0.52 ), dm * uFX * FX_FOOT ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.70, 0.60, 0.46 ), rim * 0.8 * uFX * FX_FOOT );
+      float dm = smoothstep( h0 + 0.18, h0 - 0.62, gy + ( q3.g - 0.5 ) * 0.30 ) * in0, rim = exp( - pow( ( gy - h0 ) * 5.0, 2.0 ) ) * in0 * smoothstep( 0.42, 0.62, fx2.g );      // it fades upwards; a tide mark only here and there
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.61, 0.52 ), dm * uFX * FX_FOOT ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.76, 0.69, 0.57 ), rim * 0.7 * uFX * FX_FOOT );
       float d = smoothstep( 0.62, 0.0, gy + ( fx2.r - 0.5 ) * 1.0 + ( q3.g - 0.5 ) * 0.35 ) * in0;                                        // mud thrown up by the rain
       diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.105, 0.088, 0.066 ) * ( 0.7 + 0.6 * fx2.g ), d * 0.66 * uFX * FX_FOOT );
       fxDull = max( d * 0.8, rs * 0.6 ) * uFX;
@@ -92,6 +92,10 @@ const FORM = `
     #endif
   } else if ( fxN.y > 0.7 ) {                                                                             // bays of 3 m
     vec2 q = abs( fract( fxP.xz / 3.0 + 0.5 ) - 0.5 ) * 3.0; float d = min( q.x, q.y ); diffuseColor.rgb *= 1.0 - ( 0.55 * fxLn( d, 0.005, max( fwidth( fxP.x ), fwidth( fxP.z ) ) ) + 0.16 * exp( - d * 22.0 ) ) * uFX;
+    float so = ( 1.0 - uPudK ) * fxSky * uFX; if ( so > 0.01 ) {                                          // tops that see the sky (uPudK = 0: maps with src/maps/damp.js): soot, algae, a few patches of lichen
+      vec4 t1 = texture2D( uPropNoise, fxP.xz * 0.47 + 0.23 ), t2 = texture2D( uPropNoise, fxP.zx * 1.9 + 0.61 ); float g = smoothstep( 0.30, 0.66, t1.r * 0.65 + t2.g * 0.35 );
+      diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.74, 0.73, 0.68 ), vec3( 0.44, 0.45, 0.39 ), g ), so );
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.37, 0.31 ), smoothstep( 0.60, 0.66, t2.r * 0.6 + t1.g * 0.4 ) * 0.35 * so ); }
   }
 `;
 // Corrugated siding: sheets of 91 cm with a lap, rows of fixing screws on the girts; most of the screws rust and run.

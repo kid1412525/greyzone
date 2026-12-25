@@ -59,8 +59,8 @@ const BODY = `
         if ( uLVP.w < 0.5 ) { IncidentLight lvI;
           if ( uLVCa.w > 0.5 ) {                                                                                     // the cone of the nearest shaded lamp
             vec3 cP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec4 lc = texelFetch( uLVC, clamp( ivec2( floor( ( cP.xz - uLVCa.xy ) * uLVCa.z ) ), ivec2( 0 ), textureSize( uLVC, 0 ) - 1 ), 0 );
-            if ( lc.w != 0.0 ) { vec3 cD = lc.xyz - cP; float c2 = dot( cD, cD ), cc = cD.y / sqrt( c2 );
-              float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.38, 0.92, cc );
+            if ( lc.w != 0.0 ) { bool far_ = lc.x > 5000.0; if ( far_ ) lc.x -= 10000.0; vec3 cD = lc.xyz - cP; float c2 = dot( cD, cD ), cc = cD.y / sqrt( c2 );
+              float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.38, 0.92, cc ); if ( far_ ) { co = smoothstep( 0.52, 1.0, cc ); co *= co; }      // (high masts: a pool that dies away from its middle)
               if ( co > 0.0 ) { lvI.color = uLVLamp * ( abs( lc.w ) / ( c2 + 6.0 ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn ); lvI.direction = normalize( ( viewMatrix * vec4( cD, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
           }
           lvI.color = lvC * 1.05; lvI.direction = normalize( ( viewMatrix * vec4( lvL, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
@@ -214,7 +214,7 @@ export class LightVolume {
     const L = [], w = this.world;
     const cone = (x, y, z, k, r) => C.push([x, y, z, k, r]), C = [];
     for (const l of w.indoorLights?.lamps || []) if (!l.dead) { L.push([l.x, l.y - (l.bay ? 0.9 : 0.2), l.z, (l.p || 1) * (l.bay ? 1.15 : 0.95), l.r || 8.5, l.bay ? 2 : 1]); if (l.bay) { const H = l.y - 0.9 - l.y0; cone(l.x, l.y - 0.9, l.z, 0.62 * (H * H + 6), 6.5); } }   // bay lamps: deep reflectors, the volume only holds what the floor throws back
-    for (const l of w.lampSpots || []) { L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0], l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, l[7] ?? 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone, how far from its foot the cone reaches (m): 2.5 times its height + 1, or its edge shows]
+    for (const l of w.lampSpots || []) { L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0] + (l[8] ? 10000 : 0), l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, l[7] ?? 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone, how far from its foot the cone reaches (m): 2.5 times its height + 1, or its edge shows, 1 = a high mast: narrower, softer]
     this.cones(C);
     return { L, i: 0, acc: new Float32Array(J.nx * J.ny * J.nz), dx: new Float32Array(J.nx * J.ny * J.nz), dz: new Float32Array(J.nx * J.ny * J.nz) };
   }
@@ -244,11 +244,11 @@ export class LightVolume {
   /** Which shaded lamp lights a spot: one texel per metre holds the nearest one that isn't behind a wall. */
   cones(C) {
     const h = Math.ceil(this.job.h), n = 2 * h, D = new Float32Array(n * n * 4), best = new Float32Array(n * n).fill(1e9), phys = this.g.phys;
-    for (const [x, y, z, k, r] of C) {
+    for (const [x_, y, z, k, r] of C) { const x = x_ > 5000 ? x_ - 10000 : x_;
       for (let j = Math.max(0, Math.floor(z + h - r)); j <= Math.min(n - 1, Math.floor(z + h + r)); j++) for (let i = Math.max(0, Math.floor(x + h - r)); i <= Math.min(n - 1, Math.floor(x + h + r)); i++) {
         const px = i - h + 0.5, pz = j - h + 0.5, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz), t = j * n + i; if (d > r || d >= best[t]) continue;
         if (d > 0.8) { const e = d - 0.4, hit = phys.raycast(x, y - 0.35, z, dx / d, 0, dz / d, e); if (hit && hit.box && !hit.box.noBullet) continue; }
-        best[t] = d; D[t * 4] = x; D[t * 4 + 1] = y; D[t * 4 + 2] = z; D[t * 4 + 3] = k;
+        best[t] = d; D[t * 4] = x_; D[t * 4 + 1] = y; D[t * 4 + 2] = z; D[t * 4 + 3] = k;
       }
     }
     this.coneTex?.dispose(); if (!C.length) { this.coneTex = null; LV.uLVC.value = noCone; LV.uLVCa.value.w = 0; return; }
