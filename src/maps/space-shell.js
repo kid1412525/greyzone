@@ -138,7 +138,7 @@ function sciShell(w, K) {
 // ------------------------------------------------------------ operations: two storeys, window band, visors, roof
 function opsShell(w, K) {
   const W = (at, wd, y, h) => ({ at, w: wd, y, h, kind: 'win' }), U = 4.4, X0 = -16, X1 = 16, Z0 = -58, Z1 = -34.3, T = 9.2, NW = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5];
-  K.hull({ x0: X0, x1: X1, z0: Z0, z1: Z1, y1: T, ch: 0.3, sides: 'nsew', ops: {
+  K.hull({ x0: X0, x1: X1, z0: Z0, z1: Z1, y1: T, ch: 0.3, plates: 'clad', sides: 'nsew', ops: {
     n: [gap(0, 4.7, 3.3), ...NW.map((x) => W(x, 3.1, U + 0.95, 2.1))], s: [gap(0, 4.7, 3.6), W(3, 3.1, U + 0.95, 1.7), W(8, 3.1, U + 0.95, 1.7)],
     w: [W(-52, 3, 1.0, 1.6), W(-54, 3.1, U + 0.95, 2.1), W(-48.5, 3.1, U + 0.95, 2.1), W(-39, 3.0, U + 0.95, 1.7)], e: [gap(-48.3, 4.7, 3.3), W(-54, 3.1, U + 0.95, 2.1)] }, bands: [[4.02, 0.3, '#2c3a48'], [3.86, 0.1, ORANGE]] });
   // sun visors over the control-room windows
@@ -149,7 +149,7 @@ function opsShell(w, K) {
   hvac(K, -11, T, -38.5, 0, 4.2, 1.8, 1.2); hvac(K, -5.5, T, -38.5, 0, 3.2, 1.8, 1.2); w.B(-13.1, T - 0.1, -39.4, -3.9, T + 1.3, -37.6, 'metal', HID); tank(K, 9, T, -38, 0, 4.6, 0.6, '#c7d0d6'); w.B(6.7, T - 0.1, -38.6, 11.3, T + 1.45, -37.4, 'metal', HID);
   K.at(11.5, T, -53, 0, () => { K.box('paint', -1.3, 0, -1.3, 1.3, 0.5, 1.3, { col: '#9aa0a5', bev: 0.04 }); mast(K, 9.5); }); w.B(10.2, T - 0.1, -54.3, 12.8, T + 0.5, -51.7, 'metal', HID);
   dish(K, -11, T, -53, 2.2, -0.7, 0.75); w.B(-12, T - 0.1, -54, -10, T + 1.2, -52, 'metal', HID); dish(K, -4.5, T, -54, 1.1, 0.5, 0.9);
-  for (const [x, z, a] of [[11.2, Z1 + 0.34, 0], [-9.4, Z0 - 0.34, PI]]) K.at(x, 2.9, z, a, () => { K.box('paint', -3.05, -0.72, -0.05, 3.05, 0.72, 0.09, { col: '#3b4147', bev: 0.02, step: 2 }); K.sign('管制棟', 0, 0, 0.093, 0, 5.9, 1.30, { sub: 'OPERATIONS  03', bg: '#1f2a36', fg: '#f4f3ee', accent: '#c8601c', lit: 0.25 }); for (const u of [-2.0, 0, 2.0]) { K.bar('paint', [u, 0.72, 0.03], [u, 0.92, 0.62], 0.035, '#5d646a'); K.box('paint', u - 0.22, 0.88, 0.56, u + 0.22, 0.97, 0.72, { col: '#3b4147', bev: 0.015 }); K.box('glow', u - 0.19, 0.872, 0.59, u + 0.19, 0.88, 0.69, { col: [3.0, 2.9, 2.6], bev: 0 }); } K.lamp(0, 0.85, 0.75, 12, '#fff3e0', { dir: [0, -0.9, -0.42], r: 7, len: [4, 0] }); });
+  for (const [x, z, a] of [[11.2, Z1 + 0.34, 0], [-9.4, Z0 - 0.34, PI]]) K.at(x, 2.9, z, a, () => { K.box('paint', -3.05, -0.72, -0.05, 3.05, 0.72, 0.09, { col: '#3b4147', bev: 0.02, step: 2 }); K.sign('管制棟', 0, 0, 0.093, 0, 5.9, 1.30, { sub: 'OPERATIONS  03', bg: '#1f2a36', fg: '#f4f3ee', accent: '#c8601c', lit: 0.25 }); for (const u of [-2.0, 0, 2.0]) { K.bar('paint', [u, 0.72, 0.03], [u, 0.92, 0.62], 0.035, '#5d646a'); K.box('paint', u - 0.22, 0.88, 0.56, u + 0.22, 0.97, 0.72, { col: '#3b4147', bev: 0.015 }); K.box('glow', u - 0.19, 0.872, 0.59, u + 0.19, 0.88, 0.69, { col: [3.0, 2.9, 2.6], bev: 0 }); } K.lamp(0, 0.85, 0.75, 12, '#fff3e0', { dir: [0, -0.9, -0.42], r: 7, len: [4, 0] }); K.lamp(0, 0.5, 2.3, 4.2, '#fff3e0', { r: 5.5, soft: 1 }); });
 }
 /** Roof edge: folded sheets of 1.8 m with open joints, a dark coping with drip edges, bolts. */
 function parapet(K, x0, z0, x1, z1, y0, y1) {

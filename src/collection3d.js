@@ -438,6 +438,7 @@ export class CollectionHall {
       if (!o.isMesh || !o.geometry?.attributes?.position) return;
       const geo = o.geometry.clone();
       if (!geo.attributes.normal) geo.computeVertexNormals();
+      for (const n of ['position', 'normal', 'uv']) { const q = geo.attributes[n]; if (!q || (q.array instanceof Float32Array && !q.isInterleavedBufferAttribute)) continue; const F = new Float32Array(q.count * (n === 'uv' ? 2 : 3)), s = n === 'uv' ? 2 : 3; for (let i = 0; i < q.count; i++) for (let k = 0; k < s; k++) F[i * s + k] = q.getComponent(i, k); geo.setAttribute(n, new THREE.BufferAttribute(F, s)); }   // baked models pack theirs small: silhouettes of all blades go into one batch
       geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(T, o.matrixWorld));
       for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
       if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));

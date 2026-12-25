@@ -434,6 +434,7 @@ export class Player {
     if (!it.loaded) it.ammoType = type;
     const shotgun = d.cls === 'shotgun' && !d.magFed;   // tube shotguns load shell-by-shell
     this.reload = { t: 0, dur: shotgun ? RELOAD_TIME.shotgun : (d.reloadTime || RELOAD_TIME[d.cls]) * (1 + this.health.armPenalty * 0.6), shotgun, type, sfx: 0, empty: wasEmpty, src };
+    if (d.model === 'revolver') this.reload.rounds = Math.min(d.mag, (it.loaded || 0) + (src ? countAmmo(prof, type) : supplyAmmoCount(prof, type, this.game)));      // so many are seen in the speedloader (revolver-motion.js)
     this.reload.dur *= masteryMult(prof, it.id, 'reload') * reloadMulOf(d); masteryReload(this.game, it.id);   // 操作速度 (weapon-stats.js)   // weapon mastery (src/mastery.js)
     if (wasEmpty && !shotgun && d.model !== 'revolver') {   // 空リロード: the charging handle / slide / bolt gets its own beat after the mag is seated (reloadAnimK)
       const raw = d.reloadTime || RELOAD_TIME[d.cls] || 2.5;
@@ -788,7 +789,7 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: this.med ? { t: this.med.t, dur: this.med.dur, id: this.med.item.id, left: this.med.item.uses, of: this.med.d.uses, kind: MED_HOLD[this.med.item.id] || medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
+      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, reloadRounds: this.reload?.rounds, med: this.med ? { t: this.med.t, dur: this.med.dur, id: this.med.item.id, left: this.med.item.uses, of: this.med.d.uses, kind: MED_HOLD[this.med.item.id] || medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });

@@ -110,17 +110,17 @@ for (const [table, list] of Object.entries(DM_KEY_DROPS)) {
 }
 
 // ------------------------------------------------------------ ambience
-registerSfx('dm_roar', {    // spillway water falling into the basin (overlapping 3 s layers = a steady roar)
-  prio: 1, reverb: 0.3, gain: 0.42, vary: 0.04, ref: 34,
-  fn(v, t, p) { v.nb(t, { type: 'lowpass', f: 420 * p, q: 0.4, a: 1.0, d: 2.4, g: 0.5 }); v.nb(t + 0.3, { f: 1500 * p, q: 0.5, a: 1.0, d: 2.2, g: 0.12 }); v.nb(t, { type: 'lowpass', f: 110, q: 0.7, a: 0.8, d: 2.6, g: 0.4 }); },
+registerSfx('dm_roar', {    // spillway water falling into the basin (one even piece every 4.2 s; each fades in while the last fades out, so nothing swells)
+  prio: 1, reverb: 0.3, gain: 0.14, vary: 0.03, ref: 34,
+  fn(v, t, p) { const e = { a: 0.7, hold: 3.6, d: 1.6 }; v.nb(t, { type: 'lowpass', f: 420 * p, q: 0.4, ...e, g: 0.5 }); v.nb(t, { f: 1500 * p, q: 0.5, ...e, g: 0.12 }); v.nb(t, { type: 'lowpass', f: 110, q: 0.7, ...e, g: 0.3 }); },
 });
 registerSfx('dm_river', {   // the river over stones
-  prio: 1, reverb: 0.2, gain: 0.3, vary: 0.1, ref: 12,
-  fn(v, t, p) { v.nb(t, { f: 1100 * p, q: 0.6, a: 0.9, d: 2.0, g: 0.2 }); v.nb(t + 0.4, { f: 2600 * p, q: 0.8, a: 0.7, d: 1.6, g: 0.07 }); },
+  prio: 1, reverb: 0.2, gain: 0.17, vary: 0.05, ref: 12,
+  fn(v, t, p) { const e = { a: 0.7, hold: 3.4, d: 1.6 }; v.nb(t, { f: 1100 * p, q: 0.6, ...e, g: 0.2 }); v.nb(t, { f: 2600 * p, q: 0.8, ...e, g: 0.07 }); },
 });
 registerSfx('dm_hum', {     // transformers / generator hall: 50 Hz and its harmonics
-  prio: 1, reverb: 0.25, gain: 0.22, vary: 0.01, ref: 9,
-  fn(v, t) { for (const [f, g] of [[100, 0.3], [200, 0.14], [300, 0.07], [50, 0.2]]) v.tone(t, { type: 'sine', f, a: 0.6, d: 2.6, g }); },
+  prio: 1, reverb: 0.25, gain: 0.022, vary: 0.002, ref: 9,
+  fn(v, t) { for (const [f, g] of [[100, 0.3], [200, 0.14], [300, 0.07], [50, 0.2]]) v.tone(t, { type: 'sine', f, a: 0.7, hold: 5.3, d: 1.6, g }); },
 });
 registerSfx('dm_bird', {    // a small bird in the cedars (two or three notes)
   prio: 1, reverb: 0.35, gain: 0.2, vary: 0.2, ref: 20,
@@ -139,15 +139,15 @@ registerSfx('dm_drip', {    // seepage dripping in the gallery
   fn(v, t, p) { v.tone(t, { type: 'sine', f: 1800 * p, f2: 900 * p, a: 0.002, d: 0.09, g: 0.2 }); v.tone(t + 0.05, { type: 'sine', f: 2500 * p, f2: 1300 * p, a: 0.002, d: 0.06, g: 0.08 }); },
 });
 registerSfx('dm_siren', {   // discharge warning siren (motor siren: slow rise and fall)
-  prio: 3, reverb: 0.45, gain: 0.45, vary: 0, ref: 60,
+  prio: 3, reverb: 0.45, gain: 0.17, vary: 0, ref: 60,
   fn(v, t) { for (const [m, g] of [[1, 0.3], [1.5, 0.12], [2, 0.08]]) { v.tone(t, { type: 'sawtooth', f: 250 * m, f2: 560 * m, a: 1.2, d: 2.2, g }); v.tone(t + 3.2, { type: 'sawtooth', f: 560 * m, f2: 260 * m, a: 0.3, d: 2.8, g: g * 0.9 }); } },
 });
 registerSfx('dm_lift', {    // lift motor + rattling car
-  prio: 2, reverb: 0.3, gain: 0.32, vary: 0.02, ref: 7,
-  fn(v, t) { v.tone(t, { type: 'sawtooth', f: 58, a: 0.2, d: 1.2, g: 0.2 }); v.nb(t, { f: 320, q: 2, a: 0.2, d: 1.2, g: 0.16 }); },
+  prio: 2, reverb: 0.3, gain: 0.1, vary: 0.02, ref: 7,
+  fn(v, t) { const e = { a: 0.2, hold: 0.95, d: 0.5 }; v.tone(t, { type: 'sawtooth', f: 58, ...e, g: 0.2 }); v.nb(t, { f: 320, q: 2, ...e, g: 0.16 }); },
 });
 registerSfx('dm_clunk', {   // lift doors / breaker thrown
-  prio: 2, reverb: 0.25, gain: 0.4, vary: 0.05, ref: 7,
+  prio: 2, reverb: 0.25, gain: 0.28, vary: 0.05, ref: 7,
   fn(v, t) { v.nb(t, { type: 'lowpass', f: 500, a: 0.004, d: 0.18, g: 0.5 }); v.tone(t, { type: 'sine', f: 90, f2: 55, a: 0.008, d: 0.16, g: 0.3 }); },
 });
 
@@ -162,7 +162,7 @@ PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.qua
 const LOOT_FIX = {
   'jacket|-99.8|14.85|-77.5': [-99.88, -77.5, 0], 'jacket|-93.8|17.65|-77.5': [-94.28, -77.5, 0], 'jacket|-91.37|17.22|-72.76': [-91.37, -72.84, 0], 'jacket|-85.1|19.6|-70.85': [-84.9, -72.11, -2.94],
   'jacket|-81.8|20.45|-77.5': [-82.28, -77.5, 0], 'jacket|-85.1|14|-54.85': [-85.02, -54.85, 2.99], 'jacket|-99.8|17.65|-61.5': [-100.28, -61.5, 0],
-  'jacket|-93.2|19.6|-59.6': [-93.28, -59.6, 1.75], 'jacket|-93.8|20.45|-61.5': [-94.28, -61.5, 0], 'crate|72.4|33.92|84': [72.53, 83.91, 1.57],
+  'jacket|-93.2|19.6|-59.6': [-93.28, -59.6, 1.75], 'jacket|-93.8|20.45|-61.5': [-94.28, -61.5, 0], 'crate|72.4|33.92|84': [72.53, 83.91, 1.57], 'medcase|87.7|36|31.3': [87.94, 31.3, 0],
 };
 
 export function buildDam(w) {
@@ -313,7 +313,7 @@ export class DamRuntime {
     const build = () => {
       if (this.forest || w.objects.parent == null) return;
       const safe = (n, f) => { try { f(); } catch (e) { console.error('[dam] ' + n, e); } };        // one missing asset must not take the forest with it
-      if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk/)].filter(Boolean); }); }
+      if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk_0/)].filter(Boolean); }); }
       this.forest = new Forest(game.renderer, K.inst.cedar, K.inst.lod, { quality: key });
       this.under = new Under((K.under ||= plantUnder(w, K)), { quality: key });
       w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
@@ -614,9 +614,9 @@ export class DamRuntime {
 
     // ---- ambience
     const A = this.amb, vol = (x, z, r) => clamp(1.4 - Math.hypot(pos.x - x, pos.z - z) / r, 0, 1);
-    if ((A.roar -= dt) <= 0) { A.roar = 1.9; const v = vol(0, 6, 150) * lerp(0.45, 1, fk) * lerp(1, 0.4, this.lowK); if (v > 0.02) g.audio.sfx('dm_roar', { pos: _v.set(clamp(pos.x, -12, 12), 2, 8), volume: v }); }
-    if ((A.hum -= dt) <= 0) { A.hum = 2.3; const c = this.w.dmHum || []; for (const h of c) if (Math.hypot(pos.x - h.x, pos.z - h.z) < 34) g.audio.sfx('dm_hum', { pos: _v.set(h.x, h.y, h.z), volume: h.v ?? 1 }); }
-    if ((A.river -= dt) <= 0) { A.river = 1.7; if (pos.z < -14 && pos.y < 8) { const rx = riverX(pos.z); if (Math.abs(pos.x - rx) < 30) g.audio.sfx('dm_river', { pos: _v.set(rx, -0.5, pos.z + rand(-4, 4)) }); } }
+    if ((A.roar -= dt) <= 0) { A.roar = 4.2; const v = vol(0, 6, 150) * lerp(0.45, 1, fk) * lerp(1, 0.4, this.lowK); if (v > 0.02) g.audio.sfx('dm_roar', { pos: _v.set(clamp(pos.x, -12, 12), 2, 8), volume: v }); }
+    if ((A.hum -= dt) <= 0) { A.hum = 6; const c = this.w.dmHum || []; for (const h of c) if (Math.hypot(pos.x - h.x, pos.z - h.z) < 34) g.audio.sfx('dm_hum', { pos: _v.set(h.x, h.y, h.z), volume: h.v ?? 1 }); }
+    if ((A.river -= dt) <= 0) { A.river = 4; if (pos.z < -14 && pos.y < 8) { const rx = riverX(pos.z); if (Math.abs(pos.x - rx) < 30) g.audio.sfx('dm_river', { pos: _v.set(rx, -0.5, pos.z + rand(-4, 4)) }); } }
     if ((A.drip -= dt) <= 0) { A.drip = rand(2.5, 8); if (this.lowK > 0.5) g.audio.sfx('dm_drip', { pos: _v.set(pos.x + rand(-7, 7), pos.y + 1.5, pos.z + rand(-1, 1)) }); }
     if ((A.misc -= dt) <= 0) {
       A.misc = rand(7, 18);
@@ -660,7 +660,8 @@ export class DamRuntime {
     }
     const on = I.power, hz = AIR.uHzH.value, sky = Math.min(1, (hz.r + hz.g + hz.b) / 1.6); this.sky = sky; let bn = 0; _bc.setRGB(0, 0, 0); U.uLmN.value = A.near.length; U.uLmK.value.set(this.game.post?.fx?.haze?.on ? 0 : (A.at ? 0.0008 : 0.0014) * A.k, (A.at ? 0.27 : 0.25) * A.k, 0.009 * A.k);
     A.near.forEach((e, i) => {
-      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade ? 1 : 0, 6, dt); U.uLs.value[i] = ly;
+      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; const nw = performance.now(); e.w0 = ly >= 0 ? 0 : e.w0 || nw; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade || nw - e.w0 > 1500 ? 1 : 0, 6, dt);      // a slow machine takes long to draw the shadows of a lamp: after 1.5 s it burns without them rather than leaving the place black
+      U.uLs.value[i] = ly;
       const p = (e.day ? 30 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1) * e.sk, r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
       U.uLm.value[i].set(e.x, e.y, e.z, p); U.uLc.value[i].copy(e.c); e.now = p; U.uLd.value[i].set(A.k, e.d, e.r);
     });

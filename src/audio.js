@@ -1372,7 +1372,7 @@ const ALIAS = {
 /** Slider position at which a volume has its designed level (below it the curve is square). */
 const CURVE = { musicVol: 0.5, ambVol: 0.35 };
 /** The whole world a step back, guns another step: a raid lasts half an hour. */
-const SFX_TRIM = 0.72, GUN_TRIM = 0.70;
+const SFX_TRIM = 0.72, GUN_TRIM = 0.70, AMB_TRIM = 0.72, MUSIC_TRIM = 0.80;      // the air and the music go down with the rest: a step must stand out of them as before
 
 export class AudioEngine {
   constructor() {
@@ -1780,13 +1780,13 @@ export class AudioEngine {
   setAmbVolume(v) {   // environment sounds (wind, birds, hideout hum)
     this._ambVol = clamp(+v || 0, 0, 1);
     if (!this.ctx || !this.ambBus) return;
-    this._safe(() => this._set(this.ambBus, this._eff('ambVol', this._ambVol), 0.05));
+    this._safe(() => this._set(this.ambBus, AMB_TRIM * this._eff('ambVol', this._ambVol), 0.05));
   }
 
   setMusicVolume(v) {
     this._musicVol = clamp(+v || 0, 0, 1);
     if (!this.ctx) return;
-    this._safe(() => { const g = this._eff('musicVol', this._musicVol); this._set(this.musicBus, g, 0.05); this._set(this.musicRev, g, 0.05); });
+    this._safe(() => { const g = MUSIC_TRIM * this._eff('musicVol', this._musicVol); this._set(this.musicBus, g, 0.05); this._set(this.musicRev, g, 0.05); });
   }
 
   /** Effects volume (world sounds + ambience + heartbeat); UI clicks and music are separate. */

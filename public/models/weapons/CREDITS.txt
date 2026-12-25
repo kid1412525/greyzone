@@ -6,10 +6,13 @@
 
 寸法を測るために見た資料（中身は使っていません）
   "PEO M4 Carbine RAS M68 CCO.png"  Wikimedia Commons、アメリカ陸軍 PEO Soldier、パブリックドメイン
+  "BAE FWS-I mounted on M4.jpg"  アメリカ陸軍、パブリックドメイン　"Coltm4a1.jpeg"  Jackolmos、CC BY-SA 3.0
+  "Colt AR-15 Sporter Lightweight rifle - forward assist (8378298521), front sight (8379377196), lower (8378298593), trigger and selector (8379377322), upper and lower (8379377428).jpg"  Steve Rainwater、CC BY-SA 2.0
 
 M7（battle_m7.glb、mods/x_m7_…）と専用照準（x_m7_sight, x_mrad_sight, x_kb_sight）も、形・絵・刻印はすべて tools/guns の計算で作っています。
 寸法と形を見るために見た資料（中身は使っていません）
   "SIG Sauer XM5.png"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
+  "M7 Rifle.jpg" "M7 Rifle.png"  Todd Mozes、"XM7 rifle.jpg"  Capt. Andrew Lightsey IV（アメリカ陸軍）、"SIG XM5 rifle.jpg"、いずれもパブリックドメイン　"13 Inch barrel sig M7 rifle.jpg"  TWJunDa2002、CC BY-SA 4.0
   "Tropic Lightning Soldiers Qualify with M7 Next-Generation Rifle (Image 1 of 21).jpg" "(Image 12 of 21).jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
   "101st "Rakkasans" Soldiers Assault an Urban Training Village at JRTC 07.jpg"  Wikimedia Commons、アメリカ陸軍、パブリックドメイン
 
@@ -88,6 +91,9 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
   ブラックホーク "Ruger Blackhawk 45-NMAH-AHB2015q024315, 24317, 24377, 24378, 24379, 24381.jpg"  スミソニアン協会、パブリックドメイン
         "Flickr - Steve Z - Ruger Blackhawk Anniversary 1, 4.jpg"  Stephen Z、CC BY-SA 2.0
   白鷹  "M27 IAR.jpg"  Sgt. James Stanfield（アメリカ海兵隊）、パブリックドメイン　"HK416N.jpg"  Dybdal、CC BY-SA 3.0　"M4 MR556 Lower.jpg"  作者の記載は配布元のページ、CC BY-SA 4.0
+        "M27 with SCO and Harris Bipod.jpg"  Lance Cpl. Hunter J. Kuester（アメリカ海兵隊）、パブリックドメイン
+  MK17・MK20  "FN SCAR 16S and SCAR 17S.jpg"  Mitch Barrie、CC BY-SA 2.0　"SCAR sous-garde.jpg"  Jmarmes、CC BY-SA 4.0　"FN SCAR-L - Aimpoint CompM4- Belgian Army.png"  Fabien Tremoulinas、"65th Merdeka Day 2022 Picture 62.jpg"  Rizuan、CC0
+        "150113-N-WL435-140 Jonathan Greenert reviews FN SCAR of Chilean Marines.jpg"  Peter D. Lawlor、"Charles Keating IV tribute 2016-05-12 (1).jpg"  Paul Coover（アメリカ海軍）、"Hurlburt Field AFSOC weapon display.jpg"  アメリカ空軍、パブリックドメイン
   M110  "191004-Z-XK920-1023, 1029, 1031, 1032 - M110 … (12 枚組).jpg"  Thomas Alvarez、パブリックドメイン
         "M110 ECP Left.jpg" "M110 ECP Right Bipod.jpg"  Knight's Armament Company、CC BY-SA 3.0　"SR-25 pic02.jpg"  Zachi Evenor、MathKnight、CC BY 2.0
   M249  "M249 FN MINIMI DA-SC-85-11586 c1.jpg"  アメリカ軍、パブリックドメイン　"FN MINIMI Standard.jpg"  koalora、CC BY 2.0

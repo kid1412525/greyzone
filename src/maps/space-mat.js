@@ -187,7 +187,7 @@ vec3 spBounce(vec3 n) {
 /** Regolith outdoors: kicked and blown up the foot of everything that stands on the ground, a film on ledges. */
 void spDust(inout vec3 c, inout float ro, inout float me) {
   if (vL1.a < 0.08 || vWP.y > 3.4 || vWP.y < -1.0) return; float s = abs(vWN.x) > abs(vWN.z) ? vWP.z : vWP.x, a = texture2D(tGr, vec2(s / 7.3, 0.31)).r, b = texture2D(tGr, vec2(s / 1.9, vWP.y / 1.3)).g, d = texture2D(tGr, vWP.xz / 0.9 + vWP.y / 1.1).r;
-  float up = smoothstep(0.55, 0.95, vWN.y), h = 0.38 + 2.6 * a * a, k = (1.0 - smoothstep(0.0, h, vWP.y - (b - 0.5) * 0.55)) * (0.62 + 0.50 * d) * (1.0 - 0.5 * up); k = max(k, up * 0.55 * smoothstep(0.35, 0.65, d + 0.12) * step(vWP.y, 2.6)); k = clamp(k, 0.0, 0.90) * smoothstep(0.08, 0.28, vL1.a);
+  float up = smoothstep(0.55, 0.95, vWN.y), h = 0.55 + 3.3 * a * a, k = (1.0 - smoothstep(0.0, h, vWP.y - (b - 0.5) * 0.55)) * (0.62 + 0.50 * d) * (1.0 - 0.5 * up); k = max(k, up * 0.55 * smoothstep(0.35, 0.65, d + 0.12) * step(vWP.y, 2.6)); k = max(k, 0.30 * (1.0 - up) * smoothstep(2.4, 0.2, vWP.y) * (0.55 + 0.9 * b)); k = clamp(k, 0.0, 0.90) * smoothstep(0.08, 0.28, vL1.a);
   c = mix(c, vec3(0.226, 0.219, 0.205) * (0.85 + 0.3 * d), k); ro = mix(ro, 0.97, k); me *= 1.0 - k;
 }
 float spSun(float dist, vec3 wn) {
@@ -248,7 +248,9 @@ const MOON_PARS = `
 void RE_Direct_Moon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   float mu0 = saturate( dot( geometryNormal, directLight.direction ) ); float mu = saturate( dot( geometryNormal, geometryViewDir ) );
   float cg = dot( directLight.direction, geometryViewDir );
-  float ls = 2.0 * mu0 / ( mu0 + mu + 0.08 );
+  // far hills: one pixel covers slopes of every kind, so the edge of the light is a gradient there and not a cut
+  float farK = smoothstep( 90.0, 260.0, length( geometryPosition ) );
+  float ls = ( 2.0 + 0.6 * farK ) * mu0 / ( mu0 + mu + mix( 0.08, 0.34, farK ) );
   float phase = 0.74 + 0.40 * pow( 0.5 + 0.5 * cg, 3.0 ) + 0.42 * exp( ( cg - 1.0 ) * 26.0 );
   reflectedLight.directDiffuse += directLight.color * mix( mu0, ls, 0.5 ) * phase * BRDF_Lambert( material.diffuseContribution );
 }
@@ -264,22 +266,25 @@ function groundExtra(low) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMix; uniform float uRelief; uniform sampler2D uCratN, uCratT, uRegN, uMacN, uFootN;
-      vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }`)
+      vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }
+      vec2 spQ(sampler2D t, vec2 uv) { vec2 g = spN(t, uv); return vec2(0.829 * g.x + 0.559 * g.y, -0.559 * g.x + 0.829 * g.y); }      // read in the turned frame Q, back in P`)
       .replace('#include <map_fragment>', `
       vec2 P = vec2(vWP.x, -vWP.z); vec2 Q = vec2(P.x * 0.829 - P.y * 0.559, P.x * 0.559 + P.y * 0.829);
       float gd = length(vViewPosition); float graded = vMix.y;
       float tn = texture2D(uCratT, P / 26.0).r, tb = texture2D(uCratT, Q / 97.0 + 0.31).r;
-      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb);`)
+      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb) * (1.0 - 0.15 * vMix.x) * (1.0 - 0.24 * smoothstep(0.1, 0.9, vMix.z + (tn - 0.5) * 0.5) * smoothstep(0.0, 0.3, vMix.z));`)
       .replace('#include <normal_fragment_maps>', `
       { vec3 Nw = normalize(vWN);
         float tz = texture2D(uCratT, P / 61.0 + 0.37).r; float br = 0.45 + 1.1 * smoothstep(0.32, 0.68, mix(tb, tz, 0.5));
-        vec2 g = (spN(uCratN, P / 26.0) * br + spN(uCratN, Q / 17.0 + 0.61) * (1.25 - br) * 0.8) * mix(0.78, 0.14, graded) * uRelief;
-        g += spN(uCratN, Q / 83.0 + 0.17) * mix(0.55, 0.10, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
-        g += spN(uRegN, Q / 3.1) * mix(0.62, 0.40, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
+        vec2 g = (spN(uCratN, P / 26.0) * (0.55 + 0.45 * br) + spQ(uCratN, Q / 71.0 + 0.61) * 0.35) * mix(0.92, 0.22, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
+        g += spQ(uCratN, Q / 113.0 + 0.17) * mix(0.40, 0.08, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
+        g += spN(uCratN, P / 7.3 + 0.23) * mix(0.34, 0.12, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
+        g += spQ(uRegN, Q / 3.1) * mix(0.22, 0.32, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
+        g *= mix(0.42, 1.0, smoothstep(0.03, 0.34, abs(dot(Nw, normalize(cameraPosition - vWP)))));      // seen flat, the pits would shrink to ripples
         ${low ? '' : `float nr = 1.0 - smoothstep(3.0, 11.0, gd);
         if (nr > 0.0) g += spN(uMacN, P / 0.62) * 0.55 * nr;
         float fp = vMix.x * (1.0 - smoothstep(30.0, 60.0, gd));
-        if (fp > 0.01) { vec2 f1 = spN(uFootN, vec2(P.x / 1.55, P.y / 3.1)), f2 = spN(uFootN, vec2(Q.y / 1.55, Q.x / 3.1) + 0.43); f2 = vec2(f2.y, f2.x); g = mix(g, g * 0.35 + (length(f1) > length(f2) ? f1 : f2) * 1.05, fp); }`}
+        if (fp > 0.01) { vec2 f1 = spN(uFootN, vec2(P.x / 1.55, P.y / 3.1)), f2 = spN(uFootN, vec2(Q.y / 1.55, Q.x / 3.1) + 0.43); f2 = vec2(f2.y, f2.x); f2 = vec2(0.829 * f2.x + 0.559 * f2.y, -0.559 * f2.x + 0.829 * f2.y); g = mix(g, g * 0.35 + (length(f1) > length(f2) ? f1 : f2) * 1.05, fp); }`}
         normal = normalize((viewMatrix * vec4(normalize(vec3(Nw.x + g.x, Nw.y, Nw.z - g.y)), 0.0)).xyz); }`);
   };
 }
@@ -372,7 +377,7 @@ export function spaceMats(quality) {
     conc: set('conc', 2, 1, { metalness: 0 }, { aniso: 12 }), slab: set('slab', 2, 1, { metalness: 0 }, { aniso: 12 }), vinyl: set('vinyl', 2, 1, { metalness: 0 }, { aniso: 12 }),
     quilt: set('quilt', 2, 1, { metalness: 0 }),
     foil: set('foil', 2, 1, { color: '#ffffff' }),
-    solar: set('solar', 0, 0.03 * 1024 / 1.2, {}, { aniso: 16 }),
+    solar: set('solar', 0, 0.03 * 1024 / 1.2, { roughness: 0.62 }, { aniso: 16 }),
     // linings of single rooms (tools/space/textures.py): white composite bays · trapezoid deck · peg board · ribbed felt · bamboo · rubber
     comp: set('comp', 0, 0.04 * 1024 / 2.4, {}, { aniso: 12 }), deck: set('deck', 0, 0.12 * 1024 / 1.2), perf: set('perf', 0, 0.03 * 1024 / 0.6, {}, { aniso: 12 }), felt: set('felt', 0, 0.03 * 1024 / 1.2), ply: set('ply', 0, 0.02 * 1024 / 1.2), rub: set('rub', 0, 0.02 * 1024 / 1.2, {}, { aniso: 12 }), pave: set('pave', 0, 0.03 * 2048 / 4.8, { metalness: 0 }, { aniso: 16 }),   // sintered regolith blocks: pads, apron, paths
 
@@ -400,7 +405,7 @@ export function spaceMats(quality) {
     fragmentShader: `uniform sampler2D tC, tN; uniform vec3 uSunD; uniform float uHaze; varying vec2 vUv; varying vec3 vW; varying float vA;
       void main(){ vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 N = normalize(cross(dx, dy)); if (N.y < 0.0) N = -N;
         float det = sign(ux.x * uy.y - ux.y * uy.x); vec3 T = normalize(dx * uy.y - dy * ux.y) * det, B = normalize(dy * ux.x - dx * uy.x) * det;
-        vec2 n = (texture2D(tN, vUv).xy * 2.0 - 1.0) * 1.25; vec3 M = normalize(N + T * n.x + B * n.y);
+        vec2 n = (texture2D(tN, vUv).xy * 2.0 - 1.0) * 1.9; vec3 M = normalize(N + T * n.x + B * n.y);
         float a = max(0.0, dot(N, uSunD)), b = max(0.0, dot(M, uSunD)), r = (b + 0.07) / (a + 0.07);
         float tone = clamp(texture2D(tC, vUv).g / 0.215, 0.6, 1.4), k = clamp(r * mix(1.0, tone, 0.75), 0.22, 1.95), d = distance(cameraPosition, vW);
         k = mix(1.0, k, vA * exp(-uHaze * uHaze * d * d) * (1.0 - smoothstep(70.0, 130.0, d))); gl_FragColor = vec4(vec3(k * 0.5), 1.0); }` });
@@ -422,7 +427,12 @@ export function spaceMats(quality) {
   const timed = (key, pars, expr, base) => { const m = base || new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), old = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { old?.call(m, sh, r); sh.uniforms.uT = U.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp; uniform float uT;' + pars).replace('#include <opaque_fragment>', expr + '\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'sp_' + key; return m; };
   M.blink = timed('blink', '', '{ float s = fract(uT * 0.62 + fract(sin(dot(floor(vTp.xz / 5.0), vec2(12.9898, 78.233))) * 43758.5453)); outgoingLight *= 0.05 + 0.95 * smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.30, 0.46, s)); }');
   M.pulse = timed('pulse', '', '{ float s = 0.5 + 0.5 * cos(6.28318 * (vTp.x / 44.0 - uT * 0.62)); outgoingLight *= 0.30 + 1.55 * pow(s, 12.0); }', glow(false));
-  M.glass = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, envMapIntensity: 0.8 });   // clean pane: adds its reflections, never veils the black sky
+  M.glass = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, envMapIntensity: 1.7 });   // adds its reflections and a film of dust and wiping marks (thicker towards the sill), never veils the black sky
+  M.glass.onBeforeCompile = (sh) => { sh.uniforms.tGr = U.tGr; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn;').replace('#include <project_vertex>', '#include <project_vertex>\nvGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = mat3(modelMatrix) * objectNormal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn; uniform sampler2D tGr;').replace('#include <map_fragment>', `
+      { vec2 q = abs(vGn.y) > 0.75 ? vGp.xz : vec2(abs(vGn.x) > abs(vGn.z) ? vGp.z : vGp.x, vGp.y); float a = texture2D(tGr, q / 1.7).r, b = texture2D(tGr, vec2(q.x * 0.8 + q.y * 0.35, q.y * 0.25) / 0.9).g, c = texture2D(tGr, q / 0.34).r, s = smoothstep(0.42, 0.80, a * 0.55 + b * 0.45);
+        diffuseColor.rgb = vec3(1.0, 0.98, 0.94) * (0.012 + 0.070 * s * (0.5 + c)) * (1.0 + 3.5 * pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.05;'); };
+  M.glass.customProgramCacheKey = () => 'sp_glass';
   M.visor = new THREE.MeshStandardMaterial({ color: '#c08a2a', roughness: 0.08, metalness: 1.0, envMapIntensity: 1.6 });
   // prop models: one atlas for solid things, one with cut-outs for plants
   const worn = (k, o) => { const m = std(o); m.userData.wear = k; return m; };
@@ -432,6 +442,7 @@ export function spaceMats(quality) {
   // stains, dust, tracks, floor markings: one picture atlas, laid just above the surfaces
   M.stain = patchLit(std({ map: stainTex(), roughness: 0.94, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), '_stain');
   M.blood = patchLit(std({ map: fxTexture('marks_c', true), roughness: 0.42, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), '_stain');      // dried blood: the pictures of the battle marks (src/fx/marks.js)
+  M.shade = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false, map: canvasTexture(64, (c, W) => { const d = c.createImageData(W, W); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const u = Math.max(0, Math.abs((x + 0.5) / W - 0.5) * 2), v = Math.max(0, Math.abs((y + 0.5) / W - 0.5) * 2), t = Math.max(0, 1 - Math.hypot(u, v)); d.data[(y * W + x) * 4 + 3] = 255 * t * t * (1.6 - 0.6 * t); } c.putImageData(d, 0, 0); }) });      // contact shade (SpaceKit.contact)
   M.salad = patchLit(std({ map: tex('leaves_c', 'c', { clamp: true }), alphaTest: 0.42, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }), '_leaf');   // painted leaves with an outline
   M.leaf = patchLit(std({ roughness: 0.7, metalness: 0, side: THREE.DoubleSide }), '_leaf');
   M.moonmap = patchLit(std({ map: tex('moonmap_c', 'c', { aniso: 8 }), roughness: 0.62, metalness: 0 }), '_moonmap');      // NASA / GSFC / Arizona State University: LROC colour mosaic (globe in the arrivals hall)

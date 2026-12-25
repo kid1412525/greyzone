@@ -202,7 +202,7 @@ function canvasTex(id) {
       const TAU = Math.PI * 2, ph = [R() * TAU, R() * TAU, R() * TAU];
       for (let y = -12; y < N + 12; y += 2.6) {
         const k = Math.floor(y / 2.6);
-        g.strokeStyle = k % 3 === 0 ? 'rgba(214,220,228,.55)' : k % 3 === 1 ? 'rgba(40,44,50,.55)' : 'rgba(120,126,134,.35)';
+        g.strokeStyle = k % 3 === 0 ? 'rgba(198,204,212,.42)' : k % 3 === 1 ? 'rgba(40,44,50,.45)' : 'rgba(120,126,134,.35)';
         g.lineWidth = 1.3 + (k % 2);
         g.beginPath();
         for (let x = 0; x <= N; x += 4) {
@@ -388,7 +388,7 @@ function remapUV(mesh, scale = 4.5) {
 /** Melee weapons: paint blade faces + metal fittings; handles, honed edges and glowing parts keep their finish. */
 const ICE = {};
 function applyMeleeSkin(group, id) {
-  const { main, dark } = skinMats(id);
+  const { main, dark } = skinMats(id); if (MELEE_SKINS[id]) main.userData.tile = skinDef(id).pattern === 'damascus' ? 15 : 9;      // repeats per metre on the baked ones: a blade is a small thing
   const keep = (m) => !m || !m.isMeshStandardMaterial || m.transparent || (m.metalness >= 0.95 && m.roughness <= 0.16) ||
     (m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.001);
   group.traverse((o) => {
@@ -398,7 +398,7 @@ function applyMeleeSkin(group, id) {
       remapUV(o, 9);
       return;
     }
-    const m = o.material;
+    const m = o.material, pg = paintedGun(m, id, main); if (pg) { o.material = pg; return; }      // baked blades: the pattern goes under their wear
     if (m.userData.fin === 'ice') { o.material = ICE[id] ||= finish(new THREE.MeshStandardMaterial({ color: new THREE.Color(skinDef(id).icon).multiplyScalar(1.5), metalness: 0, roughness: 0.10, transparent: true }), 'ice'); return; }      // 氷柱: the ice itself takes the colour
     if (keep(m) || m.metalness < 0.5) return;                                    // grips / cord / wood / glow
     if (m.metalness >= 0.9 && m.roughness <= 0.35) return;                       // brass / satin accents
