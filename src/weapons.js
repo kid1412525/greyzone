@@ -200,9 +200,16 @@ function bakedBlade(kind, g, out) {
   }
   for (const m of out.baked || []) { m.removeFromParent(); m.geometry.dispose(); } out.baked = [];
   src.traverse((n) => { if (n.name === 'tip') out.muzzle.position.setFromMatrixPosition(n.matrixWorld); if (!n.isMesh) return;
-    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; const edge = kind === 'hotblade' && (n.name === 'edge' || n.parent?.name === 'edge'); if (edge && glow) { heat(c.geometry, n.matrixWorld); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.material = molten(glow); } else if (n.material.name === 'lamp' && glow) c.material = glow; out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
+    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; const edge = kind === 'hotblade' && (n.name === 'edge' || n.parent?.name === 'edge'); if (edge && glow) { heat(c.geometry, n.matrixWorld); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.material = molten(glow); } else if (n.material.name === 'lamp' && glow) { c.material = glow; if (kind === 'hotblade') { const d = cellLight(c, n.matrixWorld); if (d) { out.baked.push(d); g.add(d); } } } out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
   if (kind === 'tsurara') { const K = meleeMats(kind), P = buildBlade(kind).parts; for (const nm of ['ice', 'glow']) { const c = new THREE.Mesh(P[nm].clone(), nm === 'ice' ? K.ice : glow); if (nm === 'ice') c.renderOrder = 2; out.baked.push(c); g.add(c); } }      // the file holds what the ice grows out of
   return out.glb = true;
+}
+/** HX-9: the charge lamp in the butt points straight at the eye in a wind-up. It is taken out of the accent (no pulse, no flare) and only smoulders. */
+const CELL = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff5a18').multiplyScalar(0.34) }); CELL.userData.fin = 'glow';
+function cellLight(mesh, M) {
+  const G = mesh.geometry, ix = G.index, P = G.attributes.position; if (!ix) return null; const v = new THREE.Vector3(), far = (i) => v.fromBufferAttribute(P, i).applyMatrix4(M).z > 0.060, A = [], B = [];
+  for (let i = 0; i < ix.count; i += 3) (far(ix.getX(i)) ? B : A).push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); if (!B.length || !A.length) return null;
+  const c = mesh.clone(false); c.geometry = G.clone(); c.geometry.setIndex(B); G.setIndex(A); c.material = CELL; return c;
 }
 const CODED = { knife: 1, tanto: 1, bowie: 1, machete: 1, tomahawk: 1, hotblade: 1, balisong: 1 };
 function bladeModel(kind, g, out) {

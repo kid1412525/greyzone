@@ -254,7 +254,7 @@ export class MeleeRig {
   bite(s) {
     const c = this._clip(s), h = this._hit(s), G = at(c.w, h, this.F2 ||= newHold()), air = this.airK, cam = this.vm.lens; if (!cam || !this.gun.tipBase) return null; this.airK = 0;
     const W = this._held(G, c.sp ? sample(c.sp, h, []) : [0, 0, 0, 0, 0], this.F3 ||= newHold()); this.airK = air;
-    const p = (c.butt ? _v.set(0, 0, c.butt).clone() : this.gun.muzzle.position.clone().lerp(this.gun.tipBase.position, this.def.chop ? 0 : c.stab ? 0.42 : 0.3)).applyQuaternion(W.q).add(W.p).applyMatrix4(this.vm.root.matrixWorld).project(cam); return [clamp(p.x, -0.5, 0.5), clamp(p.y, -0.6, 0.5)];
+    const p = this.gun.muzzle.position.clone().lerp(this.gun.tipBase.position, this.def.chop ? 0 : c.stab ? 0.42 : 0.3).applyQuaternion(W.q).add(W.p).applyMatrix4(this.vm.root.matrixWorld).project(cam); return [clamp(p.x, -0.5, 0.5), clamp(p.y, -0.6, 0.5)];
   }
   /** A thrust goes in: within two frames more than a third of the blade is behind the skin, stays there while the hand holds, and comes out through the same place. */
   _skin(dt) {
@@ -340,7 +340,11 @@ export class MeleeRig {
   _held(G, P, W) {
     if (this.airK > 0) { this.A2.p.copy(G.p); this.A2.q.copy(G.q); G = lerpH(this.A2, this.A, this.airK); }
     _q.setFromAxisAngle(_v.set(1, 0, 0), P[0]).multiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), P[1]));
-    _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q)); _v.x += P[2]; _v.y += P[3]; _v.z += P[4];
+    const clr = this.set.clear; if (clr) {      // on the ring: once it is loose the knife rides out on the finger and leans away, clear of palm and cuff
+      const k = smooth(clamp((Math.abs(Math.atan2(Math.sin(P[0]), Math.cos(P[0]))) - 0.25) / 0.75, 0, 1)); if (k > 0) _q.multiply(_q2.setFromAxisAngle(_v.set(0, 1, 0), clr[1] * k));
+      _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q)); _v.x += clr[0] * k;
+    } else _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q));
+    _v.x += P[2]; _v.y += P[3]; _v.z += P[4];
     W.p.copy(G.p).add(_v.applyQuaternion(G.q)); W.q.copy(G.q).multiply(_q);
     return W;
   }

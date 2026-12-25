@@ -119,7 +119,7 @@ export const SETS = {};
 }
 
 // ------------------------------------------------------------ 戦斧 (トマホーク)
-// All in the wrist: it is always turning. 斜め割り, 鉤引き (the beard hooks and drags), 石突き (butt of the haft). Heavy: one full
+// All in the wrist: it is always turning. 斜め割り, 鉤引き (the beard hooks and drags), 鶴嘴打ち (rolled half round, the back spike first). Heavy: one full
 // twirl on the way up, then split.
 {
   const I = BLOWS.tomahawk.guard, G = (t) => at(t, I);
@@ -131,7 +131,7 @@ export const SETS = {};
     draw: { dur: 0.72, // out of the belt loop by the head, flipped to the haft
       w: [[0, 0.190, -0.166, -0.360, 0.10, 0.60, -0.80], [0.24, 0.170, -0.156, -0.400, -0.05, 0.78, -0.62, -0.42, -0.58, -0.70], [0.496, 0.180, -0.156, -0.400, -0.20, 0.88, -0.42], G(1)], l: [at(0, LOW), at(1, LOW)],
       sp: [[0, -Math.PI, 0, 0, 0.06, -0.20], [0.26, -Math.PI, 0, 0, 0.06, -0.20], [0.50, -1.4, 0, 0, 0.05, -0.05], [0.66, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]], rf: [[0, 'hammer'], [0.24, 'open'], [0.60, null]] },
-    light: [B('tomahawk', 'L1', { l: L(LOW) }), B('tomahawk', 'L2', { l: L(LOW) }), B('tomahawk', 'L3', { l: L(LOW), butt: 0.115 })],
+    light: [B('tomahawk', 'L1', { l: L(LOW) }), B('tomahawk', 'L2', { l: L(LOW) }), B('tomahawk', 'L3', { l: L(LOW) })],
     heavy: B('tomahawk', 'H', { l: L(LOW) }),
     fidget: { every: [6, 10], dur: 0.9, w: [G(0), [0.5, 0.180, -0.195, -0.400, -0.20, 0.88, -0.42], G(1)], sp: [[0, 0, 0, 0, 0, 0], [0.10, 0, 0, 0, 0, 0], [0.85, 0, TAU, 0, 0, 0], [1, 0, TAU, 0, 0, 0]], rf: [[0, null], [0.08, 'reach'], [0.85, null]] },
     inspect: { dur: 3.4, lf: [[0, 'relaxed'], [0.40, 'reach'], [0.7, 'relaxed']], cues: [[0.10, 'knife_swing', { volume: 0.22, pitch: 0.9 }], [0.22, 'knife_swing', { volume: 0.22, pitch: 0.95 }], [0.40, 'firemode', { volume: 0.25, pitch: 0.55 }]],   // two twirls, then the head comes up to the eye
@@ -190,7 +190,7 @@ export const SETS = {};
   const I = BLOWS.karambit.guard, G = (t) => at(t, I);
   const FIST = [-0.150, -0.205, -0.350, 0.15, 0.80, -0.58, 0.95, 0, 0.10];
   SETS.karambit = {
-    grip: 'r_ring', weight: 0.75, stop: 0.026, feel: { push: 0.009, twist: -0.20, pull: -0.018, back: 10, freq: 90, die: 32, amp: 0.4 }, punch: 0.6, settle: 0.18, breathe: { rate: 1.7, amp: 0.8 }, pivot: [0, -0.004, 0.055], stowSpin: TAU,
+    grip: 'r_ring', weight: 0.75, stop: 0.026, feel: { push: 0.009, twist: -0.20, pull: -0.018, back: 10, freq: 90, die: 32, amp: 0.4 }, punch: 0.6, settle: 0.18, breathe: { rate: 1.7, amp: 0.8 }, pivot: [0, -0.004, 0.055], clear: [0.006, -0.14], stowSpin: TAU,
     off: {},
     idle: { w: [G(0)], l: [at(0, FIST)], lf: [[0, 'fist']] },
     run: { w: [[0, 0.172, -0.072, -0.385, -0.82, -0.50, -0.15]], l: [[0, -0.18, -0.315, -0.34, 0.25, 0.55, -0.80, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
@@ -213,7 +213,7 @@ export const SETS = {};
   const I = BLOWS.oboro.guard, G = (t) => at(t, I);
   const OPEN = [-0.180, -0.240, -0.385, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
   SETS.oboro = {
-    grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], stowSpin: 2 * TAU,
+    grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], clear: [0.008, -0.22], stowSpin: 2 * TAU,
     off: {},
     idle: { w: [G(0)], l: [at(0, OPEN)], lf: [[0, 'reach']] },
     run: { w: [[0, 0.140, -0.095, -0.420, -0.74, -0.62, 0.05]], l: [[0, -0.20, -0.315, -0.34, 0.25, 0.50, -0.83, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
