@@ -39,7 +39,7 @@
 | 型抜きの文字・縞の帯・傷んだ看板 | 旧第七物流区画だけ | [src/maps/lettering.js](../src/maps/lettering.js) の `stencils`・`weatherPlate` |
 | 灰・ほこり・雪（上を向いた面に積もる。壁ぎわに厚く、人と車の通り道で薄い。`world.ash`） | 済（旧第七は灰、北方研究施設は雪） | [src/ash.js](../src/ash.js) |
 | 濡れた床と映り込み、灯りのまわりのもや（`world.damp`） | 旧第七物流区画と北方研究施設 | [src/maps/damp.js](../src/maps/damp.js) |
-| 見えるものと当たるものをそろえる（車・舟・岩・発電機は模型から測った箱、丸いタンクと切妻屋根は薄い箱の重ね、棚は体だけ止めて弾は棚板と荷で止める、細い柱と梁は組み立ての最後に自動で箱を付ける） | 灰浦港まで済。残り 3 マップは作業中 | [src/world.js](../src/world.js) の `seal`・`hull`・`slope`・`disc`・`shelfBlock`、[src/model-boxes.js](../src/model-boxes.js) |
+| 見えるものと当たるものをそろえる（車・舟・岩・発電機は模型から測った箱、丸いタンクと切妻屋根は薄い箱の重ね、棚は体だけ止めて弾は棚板と荷で止める、細い柱と梁は組み立ての最後に自動で箱を付ける） | 4 マップで済 | [src/world.js](../src/world.js) の `seal`・`hull`・`slope`・`disc`・`shelfBlock`、[src/model-boxes.js](../src/model-boxes.js) |
 | 研究施設の家具と機械 20 種 | 済 | `tools/blender/props_lab.py`・[src/maps/facility-dress.js](../src/maps/facility-dress.js) |
 | 細い電線（遠くで破線にならない）、貨車の番号 | 旧第七物流区画だけ | [src/maps/wires.js](../src/maps/wires.js)・[src/maps/lettering.js](../src/maps/lettering.js) |
 
@@ -95,4 +95,4 @@ main（6753bdb2）に対する 1 コマの時間（画質「中」、公開し�
 - マップの部品関数を `w.model / fit / fitB` に対応させ、`shell()` に部屋の様式 `style` を付ける。旧第七物流区画の `outskirts-kit.js` と `outskirts.js` が手本。
 - 窓のすぐ裏に家具が立って見える所: 北方研究施設 42 件、霧ヶ崎旧市街 20 件、灰浦港 4 件。窓にブラインドを付けて隠す（家具は動かさない）。
 - 上着が床に 4〜5cm 沈む所: 灰浦港 (−88, −62) と (25, 67.4)、霧ヶ崎旧市街 (18, −59)。
-- 直したら、当たり判定と漁り場所が前と同じこと、`node tools/loot-audit.mjs outskirts,facility,metro,harbor --url <開発サーバー>` の数が増えないこと（いまは 0/0・0/0・1/0・0/0。旧市街の 1 は、棚の手前の受け台に載せた木箱。台に当たり判定が無いので指摘される）、画質「低」とスマホで動くことを確かめる。
+- 直したら、当たり判定と漁り場所が前と同じこと、`node tools/loot-audit.mjs outskirts,facility,metro,harbor --url <開発サーバー>` の数が増えないこと（いまは直すべきものが順に 2・0・0・0、解決できないものが 1・0・0・0。旧第七の 3 つは貨車の灰と作業台の小物に軽く触れているだけ。検査は模型が届くまで待つようにした。前は待たずに、置物の無い棚を見て 0 と答えることがあった）、画質「低」とスマホで動くことを確かめる。

@@ -223,6 +223,7 @@ export class HarborKit {
     const hit = (px, py, pz, r) => this.w.B(px - r, py - r, pz - r, px + r, py + r, pz + r, 'concrete', { visible: false, noNav: true });
     const legs = [[0, 1, 0], [0.94, -0.33, 0], [-0.47, -0.33, 0.82], [-0.47, -0.33, -0.82]];
     hit(x, y + s * 0.4, z, s * 0.42); for (const [lx, ly, lz] of legs) hit(x + (lx * Math.cos(rot) - lz * Math.sin(rot)) * s * 0.72, y + s * (0.45 + ly * 0.72), z + (lx * Math.sin(rot) + lz * Math.cos(rot)) * s * 0.72, s * 0.29);
+    this.w.B(x - s * 0.85, y - 2.2, z - s * 0.85, x + s * 0.85, y + s * 0.4, z + s * 0.85, 'concrete', { visible: false, noNav: true, noBullet: true });   // nobody crawls under the arms or drops into the gaps between two blocks
     this.w._free = true;
     if (this.w.props.on) {   // round tapering legs; weed below the tide line, bleached and streaked above
       const low = y < -1.9, c0 = this.w.hash(x, z), top = ['#bdbab0', '#a9a69c', '#c9c5b8'][Math.floor(c0 * 3)], C = (yy) => (yy < -2.0 ? '#33392c' : yy < -1.45 ? '#4c5140' : yy < -0.9 ? '#87857a' : top), cy = y + s * 0.45, tilt = (c0 - 0.5) * 0.5, ct = Math.cos(tilt), st = Math.sin(tilt);
