@@ -177,9 +177,9 @@ export function makeKit(w) {
     addGeo(mat, GEO[geo], m4, col);
   };
   /** Cylinder between two points. */
-  K.cyl = (mat, ax, ay, az, bx, by, bz, r, col, seg = 6) => between(seg >= 20 ? 'cyl20' : seg >= 10 ? 'cyl10' : 'cyl6', mat, ax, ay, az, bx, by, bz, r, r, col);
+  K.cyl = (mat, ax, ay, az, bx, by, bz, r, col, seg = 6) => { if (r >= 0.05) w.note([ax, ay, az], [bx, by, bz], r); return between(seg >= 20 ? 'cyl20' : seg >= 10 ? 'cyl10' : 'cyl6', mat, ax, ay, az, bx, by, bz, r, r, col); };
   /** Square beam between two points. */
-  K.beam = (mat, ax, ay, az, bx, by, bz, t, col, t2 = t) => between('box', mat, ax, ay, az, bx, by, bz, t, t2, col);
+  K.beam = (mat, ax, ay, az, bx, by, bz, t, col, t2 = t) => { if (Math.min(t, t2) >= 0.07) w.note([ax, ay, az], [bx, by, bz], Math.min(t, t2) / 2); return between('box', mat, ax, ay, az, bx, by, bz, t, t2, col); };
   /** Raw quad (a,b,c,d counter-clockwise seen from the front), world-scale UVs. */
   K.quad = (mat, a, b, c, d, col, uvs = 0.4) => {
     if (w._ghost) return;
@@ -201,7 +201,7 @@ export function makeKit(w) {
 
   /**
    * Gable roof cap over the rectangle (sits on a flat shell roof at height y). ridge: 'x' | 'z'.
-   * Sloped sheets + gable triangles are visual; two stepped invisible boxes stop bullets / grenades.
+   * Sloped sheets + gable triangles are visual; the body of the roof is stepped boxes (World.slope).
    */
   K.gable = (x0, z0, x1, z1, y, rise, ridge = 'x', col = '#8b8f8a', wallCol = col, over = 0.6, RM = 'oroof') => {
     const ax0 = x0 - over, ax1 = x1 + over, az0 = z0 - over, az1 = z1 + over;
@@ -211,18 +211,14 @@ export function makeKit(w) {
       K.quad(RM, [ax1, e, az1], [ax1, yr, zc], [ax0, yr, zc], [ax0, e, az1], col);
       K.tri(RM, [x0, y, z0], [x0, y, z1], [x0, yr, zc], wallCol); K.tri(RM, [x1, y, z1], [x1, y, z0], [x1, yr, zc], wallCol);
       K.beam('ometal', ax0, yr + 0.03, zc, ax1, yr + 0.03, zc, 0.3, '#5c605c', 0.08);
-      const hw = (z1 - z0) / 2;
-      w.B(x0, y, zc - hw * 0.62, x1, y + rise * 0.36, zc + hw * 0.62, 'metal', { visible: false });
-      w.B(x0, y + rise * 0.36, zc - hw * 0.28, x1, y + rise * 0.7, zc + hw * 0.28, 'metal', { visible: false });
+      w.slope(x0, z0, x1, z1, y, rise, 'x', 'metal');
     } else {
       const xc = (x0 + x1) / 2, yr = y + rise, e = y - over * rise / ((x1 - x0) / 2);
       K.quad(RM, [ax0, e, az1], [xc, yr, az1], [xc, yr, az0], [ax0, e, az0], col);
       K.quad(RM, [ax1, e, az0], [xc, yr, az0], [xc, yr, az1], [ax1, e, az1], col);
       K.tri(RM, [x1, y, z0], [x0, y, z0], [xc, yr, z0], wallCol); K.tri(RM, [x0, y, z1], [x1, y, z1], [xc, yr, z1], wallCol);
       K.beam('ometal', xc, yr + 0.03, az0, xc, yr + 0.03, az1, 0.3, '#5c605c', 0.08);
-      const hw = (x1 - x0) / 2;
-      w.B(xc - hw * 0.62, y, z0, xc + hw * 0.62, y + rise * 0.36, z1, 'metal', { visible: false });
-      w.B(xc - hw * 0.28, y + rise * 0.36, z0, xc + hw * 0.28, y + rise * 0.7, z1, 'metal', { visible: false });
+      w.slope(x0, z0, x1, z1, y, rise, 'z', 'metal');
     }
   };
 
@@ -249,7 +245,7 @@ export function makeKit(w) {
     const sx = s * (0.8 + R() * 0.6), sy = s * (0.5 + R() * 0.5), sz = s * (0.8 + R() * 0.6);
     const ry = R() * 6, rk = 'rock_' + 'abc'[Math.floor(w.hash(x, z) * 3)];
     w.look(rk, () => { if (!w._ghost) inst.rock.push([x, y + sy * 0.35, z, sx, sy, sz, ry]); }, (place) => place(rk, x, y - sy * 0.22, z, ry, { s: [sx, sy * 1.1, sz] }));
-    if (collide) { const hx = Math.min(sx, sz) * 0.72; w.B(x - hx, y - 0.6, z - hx, x + hx, y + sy * 1.15, z + hx, 'concrete', { visible: false }); }
+    if (collide) { const hx = Math.min(sx, sz) * 0.72; const n0 = w.phys.boxes.length; w.B(x - hx, y - 0.6, z - hx, x + hx, y + sy * 1.15, z + hx, 'concrete', { visible: false }); if (w.props.has(rk)) w.hull(rk, x, z, w.phys.boxes.slice(n0)); }
   };
   K.grass = (x, z, s = 1) => inst.grass.push([x, terrainH(x, z), z, s]);
 
@@ -288,6 +284,8 @@ export function makeKit(w) {
     if (y < 1) for (const s of [-0.95, 0.75]) for (const e of [-1, 1]) K.rbox('omatte', x + (X ? s : e * 0.40), 0.055, z + (X ? e * 0.40 : s), X ? 0.12 : 0.22, 0.11, X ? 0.22 : 0.12, 0, '#6b5b45', X ? e * -0.3 : 0, X ? 0 : e * 0.3);   // wedges
     return true;
   };
+  /** Its colliders: a round flies through the bore. */
+  K.humeRing = (x, y, z, along) => { for (const [a, b, c, d] of [[-0.42, 0.54, 0.42, 0.7], [-0.42, -0.7, 0.42, -0.54], [-0.7, -0.42, -0.54, 0.42], [0.54, -0.42, 0.7, 0.42], [-0.6, 0.36, -0.36, 0.6], [0.36, 0.36, 0.6, 0.6], [-0.6, -0.6, -0.36, -0.36], [0.36, -0.6, 0.6, -0.36]]) { if (along === 'x') w.B(x - 1.3, y + b, z + a, x + 1.3, y + d, z + c, 'concrete', { visible: false, noNav: true }); else w.B(x + a, y + b, z - 1.3, x + c, y + d, z + 1.3, 'concrete', { visible: false, noNav: true }); } };
   /** What makes a pipe a pipe: bolted flanges every few metres, weld seams between them, saddles on the ground (looks only). */
   K.pipeFit = (ax, az, bx, bz, y, r, col, saddle = 1) => {
     if (!w.props.on) return;

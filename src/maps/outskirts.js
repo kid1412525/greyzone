@@ -400,7 +400,7 @@ function warehouse(w, K) {
     const on = w.props.has('load_mix') && w.props.has('pallet'), hide = on ? { visible: false } : {};
     for (let i = 0; i <= len + 0.01; i += len / Math.round(len / 2.7)) { w.C(rx + i, 0, rz - 0.55, 0.1, 4.4, 0.1, 'paint', { color: col, ...hide }); w.C(rx + i, 0, rz + 0.55, 0.1, 4.4, 0.1, 'paint', { color: col, ...hide }); }
     for (const y of [0.15, 1.6, 3.0, 4.3]) w.B(rx, y, rz - 0.6, rx + len, y + 0.08, rz + 0.6, 'paint', { color: y < 0.5 ? '#c07020' : '#d08a2a', collide: true, ...hide });
-    w.B(rx, 0, rz - 0.6, rx + len, 1.6, rz + 0.6, 'wood', { visible: false, noBullet: true });   // bots can't path through racks
+    w.shelfBlock(rx, 0, rz - 0.6, rx + len, 1.6, rz + 0.6);   // bots can't path through racks
     if (on) K.rackLook(rx - 0.05, rz - 0.6, rx + len + 0.05, rz + 0.6, [0.23, 1.68, 3.08, 4.38], 4.75, col);
     const bare = (x, y) => w.hash(x * 1.3, rz + y, 51) < (y < 0.5 ? 0.66 : y < 2 ? 0.44 : 0.06);   // what one could reach was taken
     const load = (k, x, y, wd, h, d) => { if (!on) return false; if (!bare(x, y) && !keep.some((q) => Math.abs(q[0] - x) < 1.1 && Math.abs(q[1] - y) < 0.2 && Math.abs(q[2] - rz) < 0.5)) K.rackLoad(k, x, y, rz, wd, Math.min(h, 1.14), d); return true; };
@@ -889,8 +889,9 @@ function fields(w, K) {
     }
     if (n > 2 && !K.hume(x, 1.9, z, along, 7)) { if (along === 'x') K.cyl('omatte', x - len / 2, 1.9, z, x + len / 2, 1.9, z, 0.7, '#86847c', 10); else K.cyl('omatte', x, 1.9, z - len / 2, x, 1.9, z + len / 2, 0.7, '#86847c', 10); }
     const hw = (n * 1.5) / 2 - 0.1;
-    if (along === 'x') { w.B(x - len / 2, 0, z - hw, x + len / 2, 1.35, z + hw, 'concrete', { visible: false }); if (n > 2) w.B(x - len / 2, 1.35, z - 0.6, x + len / 2, 2.5, z + 0.6, 'concrete', { visible: false }); }
-    else { w.B(x - hw, 0, z - len / 2, x + hw, 1.35, z + len / 2, 'concrete', { visible: false }); if (n > 2) w.B(x - 0.6, 1.35, z - len / 2, x + 0.6, 2.5, z + len / 2, 'concrete', { visible: false }); }
+    if (along === 'x') { w.B(x - len / 2, 0, z - hw, x + len / 2, 1.35, z + hw, 'concrete', { visible: false, noBullet: true }); if (n > 2) w.B(x - len / 2, 1.35, z - 0.6, x + len / 2, 2.5, z + 0.6, 'concrete', { visible: false, noBullet: true }); }
+    else { w.B(x - hw, 0, z - len / 2, x + hw, 1.35, z + len / 2, 'concrete', { visible: false, noBullet: true }); if (n > 2) w.B(x - 0.6, 1.35, z - len / 2, x + 0.6, 2.5, z + len / 2, 'concrete', { visible: false, noBullet: true }); }
+    w.late(() => { for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 1.5; K.humeRing(along === 'x' ? x : x + o, 0.7, along === 'x' ? z + o : z, along); } if (n > 2) K.humeRing(x, 1.9, z, along); });
   };
   pipes(36, 74, 'x'); pipes(-28, 46, 'z', 2); pipes(84, 8, 'x'); pipes(-136, 84, 'z'); pipes(66, -72, 'x', 2); pipes(134, 14, 'z', 2); pipes(-22, -98, 'x');
   // dry-stone field walls with gaps
