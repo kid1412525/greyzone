@@ -180,7 +180,7 @@ export class Recorded {
       return true;
     }
     if (S.max) { const same = e._voices.filter((v) => v.name === name); if (same.length >= S.max) same[0].kill(); }
-    if (S.run) { const R = this.runs?.get(name + (pos ? Math.round(pos.x) + ',' + Math.round(pos.z) : '')); if (R && !R.v.dead && !R.v.killing) { R.until = e.ctx.currentTime + S.run; return true; } }
+    if (S.run) { const R = this.runs?.get(name + (pos ? Math.round(pos.x) + ',' + Math.round(pos.z) : '')); if (R && !R.v.dead && !R.v.killing && e.ctx.currentTime < R.until) { this._keep(R, e.ctx.currentTime + S.run); return true; } }
     const st = S.step && pos, near = st && d < 16;             // somebody walking close by must not be the first thing to go in a firefight
     const prio = near ? 3 : S.prio ?? syn?.prio ?? 2, far = S.duck && pos;
     const v = e._newVoice(name, prio);
@@ -229,10 +229,24 @@ export class Recorded {
   _running(v, smp, name, S, pos, ref, now) {
     const src = this.e.ctx.createBufferSource(); src.buffer = smp.buf; src.loop = true; src.loopStart = smp.off; src.loopEnd = smp.off + smp.dur;
     src.connect(v.out); src.start(now + 0.01, smp.off + rand(0, smp.dur * 0.9)); v.srcs.push(src); v.track(src);
-    const L = { v, pos: { x: pos?.x || 0, y: pos?.y || 0, z: pos?.z || 0 }, at: !!pos, ref, until: now + S.run, gain: v.ag?.gain }, g = v.out.gain, w = g.value;
+    const L = { v, pos: { x: pos?.x || 0, y: pos?.y || 0, z: pos?.z || 0 }, at: !!pos, ref, src, gain: v.ag?.gain }, g = v.out.gain, w = g.value;
     g.setValueAtTime(0, now); g.linearRampToValueAtTime(w, now + 0.8);
-    v.end = now + 3600; v.finish(0); (this.runs ||= new Map()).set(name + (pos ? Math.round(pos.x) + ',' + Math.round(pos.z) : ''), L);
+    this._keep(L, now + S.run); (this.runs ||= new Map()).set(name + (pos ? Math.round(pos.x) + ',' + Math.round(pos.z) : ''), L);
     return true;
+  }
+
+  /** Its end stands on the audio clock and is moved on by every call: it fades by itself even when nothing calls tick() any more (back in the hideout, a tab in the background). */
+  _keep(L, until) {
+    const g = L.v.out.gain;
+    if (L.until) g.cancelScheduledValues(L.until);
+    L.until = until; g.setTargetAtTime(0, until, 0.25); L.src.stop(until + 1.5); L.v.end = until + 1.5; L.v.finish(0.1);
+  }
+
+  /** The raid is over: no machine runs on into the hideout. */
+  stopRuns() {
+    const now = this.e.ctx.currentTime;
+    for (const { v, src } of this.runs?.values() || []) if (!v.dead && !v.killing) { const g = v.out.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.setTargetAtTime(0, now, 0.15); src.stop(now + 1); v.end = now + 1; v.finish(0.1); }
+    this.runs?.clear();
   }
 
   /** Where the feet of somebody on the same floor are heard: never more than 20 degrees below the horizon. Within 4 m they are so steep below the ear that the head filter
@@ -444,7 +458,7 @@ export class Recorded {
     const now = e.ctx.currentTime;
     if (this.runs?.size) for (const [k, R] of this.runs) {      // running machines: louder and softer as one walks, gone when nobody asks for them any more
       if (R.v.dead || R.v.killing) this.runs.delete(k);
-      else if (now > R.until) { R.v.out.gain.setTargetAtTime(0, now, 0.25); R.v.end = now + 1.5; R.v.finish(0.1); this.runs.delete(k); }
+      else if (now > R.until) this.runs.delete(k);
       else if (R.at && R.gain) { const d = e._dist(R.pos); R.gain.setTargetAtTime(R.ref / (R.ref + Math.max(0, d - R.ref)), now, 0.15); }
     }
     if (this.scene.update(e._lis, now)) this._applySpace();
