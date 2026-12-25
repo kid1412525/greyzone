@@ -431,7 +431,7 @@ export function spaceMats(quality) {
   M.glass.onBeforeCompile = (sh) => { sh.uniforms.tGr = U.tGr; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn;').replace('#include <project_vertex>', '#include <project_vertex>\nvGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = mat3(modelMatrix) * objectNormal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn; uniform sampler2D tGr;').replace('#include <map_fragment>', `
       { vec2 q = abs(vGn.y) > 0.75 ? vGp.xz : vec2(abs(vGn.x) > abs(vGn.z) ? vGp.z : vGp.x, vGp.y); float a = texture2D(tGr, q / 1.7).r, b = texture2D(tGr, vec2(q.x * 0.8 + q.y * 0.35, q.y * 0.25) / 0.9).g, c = texture2D(tGr, q / 0.34).r, s = smoothstep(0.42, 0.80, a * 0.55 + b * 0.45);
-        diffuseColor.rgb = vec3(1.0, 0.98, 0.94) * (0.010 + 0.060 * s * (0.5 + c)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.05;'); };
+        diffuseColor.rgb = vec3(1.0, 0.98, 0.94) * (0.012 + 0.070 * s * (0.5 + c)) * (1.0 + 3.5 * pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.05;'); };
   M.glass.customProgramCacheKey = () => 'sp_glass';
   M.visor = new THREE.MeshStandardMaterial({ color: '#c08a2a', roughness: 0.08, metalness: 1.0, envMapIntensity: 1.6 });
   // prop models: one atlas for solid things, one with cut-outs for plants
