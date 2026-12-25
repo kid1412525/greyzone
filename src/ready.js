@@ -22,4 +22,5 @@ export const whenOpen = (fn) => { if (on) late.push(fn); else fn(); };
 const el = () => (typeof document === 'undefined' ? null : document.getElementById('loading'));
 /** Put the cover on at once; uncover() takes it off after the first pictures behind it have been drawn. */
 export function cover(text = '素材を読み込み中…') { const l = el(); if (!l) return; const m = l.querySelector('.l-msg'); if (m) m.textContent = text; l.style.transition = 'none'; l.classList.remove('done'); on = true; }
+export const note = (text) => { const m = on && el()?.querySelector('.l-msg'); if (m) m.textContent = text; };
 export async function uncover() { const l = el(); if (!l) return; await sleep(80); await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(400)]); l.style.transition = ''; l.classList.add('done'); on = false; for (const f of late.splice(0)) try { f(); } catch (e) { console.error('[ready]', e); } }

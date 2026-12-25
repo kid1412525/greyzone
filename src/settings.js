@@ -9,7 +9,7 @@
 import { BIND } from './input.js';
 
 export const SETTINGS_KEY = 'greyzone_settings_v1';
-export const PREF_DEFAULTS = { adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, gunVol: 1, stepVol: 1, voiceVol: 1, uiVol: 1, mutes: {}, leanToggle: false, soundHud: true, soundHudOpacity: 0.85, mmOn: true, mmSize: 'm', mmRotate: true, mmMarks: true, mmOpacity: 0.85,   // mm*: HUD minimap (src/minimap.js)
+export const PREF_DEFAULTS = { homeV2: false, adsSens: 1, invertY: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, gunVol: 1, stepVol: 1, voiceVol: 1, uiVol: 1, mutes: {}, leanToggle: false, soundHud: true, soundHudOpacity: 0.85, mmOn: true, mmSize: 'm', mmRotate: true, mmMarks: true, mmOpacity: 0.85,   // mm*: HUD minimap (src/minimap.js)
   touchMode: 'auto', touchSens: 1, touchLayout: {}, touchOpacity: 1, gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', gfxBlood: 'on', audioQ: 'auto', secureMin: 50000, autoFullscreen: true, autoCards: false };   // autoCards: 出撃時にカードキーを1枚ずつ鍵ポーチへ (keycards.js)   // autoFullscreen: 出撃時に全画面 (tab-guard.js — keyboard lock so Ctrl+数字 / Ctrl+W stay in the game)   // secureMin: raid F-pickup sends items worth ≥ this to the secure pouch first (0 = off)   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
 export const prefs = { ...PREF_DEFAULTS };
 let overrides = {};

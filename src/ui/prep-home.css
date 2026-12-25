@@ -1,0 +1,63 @@
+/* 新しい出撃準備の画面 (prep-home.js). One accent: gold means "press this". Three greys for text, no English beside the headings. */
+.ph2-try { display: flex; align-items: baseline; gap: 10px; width: 100%; margin: 0 0 10px; padding: 9px 12px; font: inherit; text-align: left; color: var(--gz-text); background: rgba(143, 191, 95, .1); border: 1px solid rgba(143, 191, 95, .45); cursor: pointer; }
+.ph2-try b { font-size: 13px; color: #b5dd8c; } .ph2-try span { font-size: 11px; color: var(--gz-dim); } .ph2-try:hover { background: rgba(143, 191, 95, .2); }
+.ph2 { display: flex; flex-direction: column; gap: 12px; color: var(--gz-text); }
+.ph2 .gz-ph-en, .ph2 .gz-slot-label em, .ph2 .gz-sub-l em, .ph2 .gz-lo-h em, .ph2 .gz-sf-l em, .ph2 .gz-sf-sb em, .ph2 .gz-kit-r i { display: none; }
+.ph2-top { flex: none; display: flex; align-items: center; gap: 18px; max-width: 1720px; width: 100%; margin: 0 auto; }
+.ph2-seg { display: flex; background: rgba(8, 9, 8, .85); border: 1px solid var(--gz-line-2); }
+.ph2-seg button { font: inherit; font-size: 15px; font-weight: 700; padding: 9px 26px; color: var(--gz-dim); background: none; border: 0; cursor: pointer; }
+.ph2-seg button.on { color: #14150f; background: #d8d6c6; } .ph2-seg button:not(.on):hover { color: var(--gz-text); }
+.ph2-back { margin-left: auto; font: inherit; font-size: 12px; padding: 7px 14px; color: var(--gz-dim); background: rgba(8, 9, 8, .8); border: 1px solid var(--gz-line-2); cursor: pointer; } .ph2-back:hover { color: var(--gz-text); }
+
+.ph2-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(380px, 1.12fr) minmax(430px, 1.25fr) minmax(300px, .82fr); gap: 16px; max-width: 1720px; width: 100%; margin: 0 auto; }
+.ph2-c1, .ph2-c3 { min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; }
+.ph2-c2 { min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.ph2-box { background: rgba(13, 15, 14, .93); border: 1px solid var(--gz-line-2); padding: 14px 16px; box-sizing: border-box; }
+.ph2-box h3 { margin: 0 0 11px; font-size: 16px; font-weight: 700; letter-spacing: .03em; color: #eceadd; } .ph2-box h3 small { margin-left: 12px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--gz-dim); }
+
+/* left: the gun is the hero */
+.ph2-prep .gz-equip { width: auto; display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; }
+.ph2-prep .gz-slot { min-height: 0; min-width: 0; }
+.ph2-prep .gz-slot-primary { grid-column: span 12; height: clamp(140px, 21vh, 226px); }
+.ph2-prep .gz-slot-secondary { grid-column: span 7; height: clamp(92px, 12.5vh, 132px); } .ph2-prep .gz-slot-melee { grid-column: span 5; height: clamp(92px, 12.5vh, 132px); }
+.ph2-prep .gz-slot-helmet, .ph2-prep .gz-slot-armor, .ph2-prep .gz-slot-rig, .ph2-prep .gz-slot-backpack { grid-column: span 3; height: clamp(104px, 14vh, 150px); }
+.ph2 .gz-slot-label { font-size: 11px; line-height: 13px; color: #b9bbad; }
+.ph2-c1 > .gz-panel { width: auto; }
+
+/* middle: one line for every need */
+.ph2-cks { flex: none; }
+.ph2-ck { display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-top: 1px solid var(--gz-line); min-height: 34px; } .ph2-ck[data-ph2-tab] { cursor: pointer; } .ph2-ck[data-ph2-tab]:hover { background: rgba(255, 255, 255, .035); }
+.ph2-mk { flex: none; width: 24px; height: 24px; line-height: 24px; text-align: center; font-style: normal; font-weight: 800; font-size: 14px; border-radius: 50%; color: #10130c; background: #8fbf5f; }
+.ph2-low .ph2-mk { background: #d9b45a; } .ph2-none .ph2-mk { background: #d8604f; color: #fff; } .ph2-opt .ph2-mk { background: #3a3d37; color: #a8aa9c; }
+.ph2-ck-m { flex: 1; min-width: 0; } .ph2-ck-m b { display: block; font-size: 14.5px; font-weight: 600; } .ph2-ck-m span { display: block; margin-top: 2px; font-size: 12px; color: var(--gz-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph2-none .ph2-ck-m b { color: #ef9a8d; }
+.ph2-n { flex: none; min-width: 58px; text-align: right; font-family: var(--gz-mono); font-size: 18px; font-weight: 600; } .ph2-n small { margin-left: 3px; font-size: 11px; color: var(--gz-dim); font-weight: 400; }
+.ph2-pm { flex: none; display: flex; justify-content: flex-end; gap: 5px; width: 104px; }
+.ph2-pm button, .ph2-load { font: inherit; font-size: 14px; height: 32px; min-width: 36px; padding: 0 9px; color: var(--gz-text); background: rgba(255, 255, 255, .05); border: 1px solid var(--gz-line-2); cursor: pointer; }
+.ph2-load { flex: none; font-size: 12.5px !important; color: #f3d38c !important; border-color: rgba(217, 180, 90, .6) !important; } .ph2-pm button:hover:not(:disabled), .ph2-load:hover { border-color: var(--gz-text); background: rgba(255, 255, 255, .12); } .ph2-pm button:disabled { opacity: .28; cursor: default; } .ph2-pm .ph2-add { min-width: 56px; font-weight: 700; }
+.ph2-warn { margin: 9px 0 0; font-size: 12px; line-height: 1.5; color: #e2b27a; }
+.ph2-more { flex: 1; min-height: 120px; display: flex; flex-direction: column; padding-top: 10px; }
+.ph2-tabs { flex: none; display: flex; gap: 2px; border-bottom: 1px solid var(--gz-line-2); } .ph2-tabs button { flex: 1; font: inherit; font-size: 14px; padding: 8px 4px; color: var(--gz-dim); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; } .ph2-tabs button.on { color: #eceadd; font-weight: 700; border-bottom-color: #d8d6c6; } .ph2-tabs button:hover { color: var(--gz-text); }
+.ph2-rows { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.ph2-rows .gz-pk-gun { font-size: 13.5px; color: var(--gz-text); background: none; border-left-color: var(--gz-line-3); } .ph2-rows .gz-pk-gun em { font-size: 12px; }
+.ph2-rows .gz-pk-row { padding: 7px 6px; } .ph2-rows .gz-pk-n { font-size: 13.5px; } .ph2-rows .gz-pk-st, .ph2-rows .gz-pk-info { font-size: 12px; } .ph2-rows .gz-pk-have { font-size: 15px; color: var(--gz-text); } .ph2-rows .gz-pk-row button { font-size: 12.5px; height: 29px; } .ph2-rows .gz-pk-unit { color: inherit; } .ph2-rows .gz-pk-tag.ok { display: none; } .ph2-rows .gz-pk-row.on { border-color: var(--gz-line-3); background: rgba(255, 255, 255, .035); }
+
+/* right: where to, and the one golden button */
+.ph2-go { flex: none; }
+.ph2-map { display: flex; align-items: stretch; gap: 6px; } .ph2-map > button { flex: none; width: 34px; font-size: 24px; color: var(--gz-dim); background: rgba(255, 255, 255, .04); border: 1px solid var(--gz-line-2); cursor: pointer; } .ph2-map > button:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.ph2-prev { flex: 1; min-width: 0; height: clamp(110px, 17vh, 176px); overflow: hidden; background: #1b1e19; border: 1px solid var(--gz-line-2); display: flex; align-items: center; justify-content: center; } .ph2-prev svg { width: 100%; height: 100%; }
+.ph2-mname { margin: 11px 0 12px; } .ph2-mname b { display: block; font-size: 19px; color: #f1efe3; } .ph2-mname span { display: block; margin-top: 4px; font-size: 13px; color: var(--gz-dim); }
+.ph2-say { padding: 9px 12px; font-size: 12.5px; line-height: 1.55; border-left: 3px solid; background: rgba(255, 255, 255, .035); } .ph2-say b { display: block; font-size: 13.5px; } .ph2-say.ok { border-color: #8fbf5f; } .ph2-say.low { border-color: #d9b45a; } .ph2-say.bad { border-color: #d8604f; }
+.ph2-deploy { display: block; width: 100%; margin-top: 12px; padding: 15px 10px 13px; font: inherit; color: #17130a; background: linear-gradient(#f2c566, #d29b38); border: 0; cursor: pointer; } .ph2-deploy b { display: block; font-size: 27px; font-weight: 800; letter-spacing: .3em; text-indent: .3em; line-height: 1.1; } .ph2-deploy span { display: block; margin-top: 5px; font-size: 12px; opacity: .8; } .ph2-deploy:hover { filter: brightness(1.1); } .ph2-deploy:active { transform: translateY(1px); }
+.ph2-sets .gz-lo { margin: 0; padding: 0; width: auto; border: 0; background: none; } .ph2-sets .gz-lo-h b { font-size: 13.5px; } .ph2-sets .gz-kit-m small, .ph2-sets .gz-lo-none { font-size: 11.5px; } .ph2-sets .gz-last-row, .ph2-sets .gz-kit-row { border-color: var(--gz-line-2); }
+
+/* stash page: the bags in the middle, one pouch at a time, a quiet tool bar */
+.ph2-stash { width: fit-content; max-width: 100%; margin: 0 auto; } .ph2-stash .gz-sf-chip.gz-on, .ph2-stash .gz-sf .gz-on:not(label) { color: #14150f; background: #d8d6c6; border-color: #d8d6c6; } .ph2-stash .gz-ktabs button.on { color: #eceadd; border-color: var(--gz-line-3); background: rgba(255, 255, 255, .08); }
+.ph2-stash .gz-inv-cols { flex: 1; min-height: 0; height: auto; }
+.ph2-ptabs { display: flex; margin-top: 12px; } .ph2-ptabs button { flex: 1; font: inherit; font-size: 12.5px; padding: 8px 6px; color: var(--gz-dim); background: rgba(8, 9, 8, .85); border: 1px solid var(--gz-line-2); cursor: pointer; } .ph2-ptabs button.on { color: #14150f; background: #d8d6c6; font-weight: 700; } .ph2-pouch .gz-panel { margin-top: 0; }
+.ph2 .gz-secure-up { color: var(--gz-text); background: rgba(255, 255, 255, .06); border: 1px solid var(--gz-line-3); } .ph2 .gz-secure-up:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
+/* the golden button stands on the page: the one in the header steps back */
+body.ph2-on .gz-hd-right .gz-deploy { display: none; }
+@media (max-height: 900px) { .ph2-c2 { overflow-y: auto; overflow-x: hidden; } .ph2-more { flex: none; } .ph2-rows { max-height: 46vh; } }
+@media (max-height: 800px) { .ph2-ck { padding: 4px; min-height: 30px; } .ph2-box { padding: 10px 12px; } .ph2-box h3 { margin-bottom: 7px; font-size: 15px; } }
+@media (max-width: 1450px) { .ph2-pm { width: 98px; } .ph2-pm button { min-width: 32px; padding: 0 7px; } .ph2-ck { gap: 9px; } }

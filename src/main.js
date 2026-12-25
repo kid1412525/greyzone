@@ -26,7 +26,7 @@ import { Effects, hitPower } from './effects.js';
 import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
 import { Tactical } from './tactical.js';
 import { uploader, WEAPON_MODELS_EVENT, preloadWeaponModels, wholeReady } from './weapon-models.js';
-import { quiet, within, cover, uncover, whenOpen } from './ready.js';
+import { quiet, within, cover, uncover, whenOpen, note } from './ready.js';
 import { awaitMap } from './map-preload.js';
 import { loadChars } from './chars/assets.js';
 import { Input } from './input.js';
@@ -364,14 +364,15 @@ class Game {
       if (!(await quiet(end))) console.warn('[ready] started before every file had arrived');
     } catch (e) { console.error('[ready]', e); }
   }
-  async uncover() { await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } return uncover(); }
-  /** Behind the cover, before the clock runs: everything the card has to do for the first time. The first look around used to build its programs and send its pictures one by one, a jolt for each. So: all programs of the map at once, one turn of the camera, then wait until the frames come evenly. 9 s at most. */
+  async uncover() { if (this.state === 'raid') this.settling = { yaw: 0, gaps: [], n: 0, hold: true };      // nothing is drawn and no time passes until the card is ready
+    await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } return uncover(); }
+  /** Behind the cover, before the clock runs: everything the card has to do for the first time. The first look around used to build its programs and send its pictures one by one, a jolt for each. So: all programs of the map at once, one turn of the camera, then wait until the frames come evenly. 25 s at most. */
   async settle() {
-    if (this.state !== 'raid' || !this.composer) return; const r = this.renderer, t0 = performance.now(), end = t0 + 9000, S = this.settling = { yaw: 0, gaps: [], n: 0 };
+    if (this.state !== 'raid' || !this.composer) return; const r = this.renderer, t0 = performance.now(), end = t0 + 25000, S = this.settling ||= { yaw: 0, gaps: [], n: 0, hold: true }; note('描画を準備中…');
     const frames = async (n) => { const to = S.n + n; while (S.n < to && performance.now() < end) await new Promise((q) => setTimeout(q, 4)); };
-    await frames(2);
+    this.updateRaid(0.001); this.weather?.update(0.001); this.world.update(0.001, this.time, this.camera.position); this.lightVol.update(0.001); this.gfx?.update(0.001);      // the light the programs are made for
     const rt = r.getRenderTarget(); let p; try { r.setRenderTarget(this.composer.renderTarget1); p = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(rt); } await within(p, end);
-    S.all = performance.now() - t0; await within(Promise.all([this.bots?.warm?.(), warmGuns(this), warmGuns(this, true)]), end);
+    S.hold = false; S.all = performance.now() - t0; await frames(2); await within(Promise.all([this.bots?.warm?.(), warmGuns(this), warmGuns(this, true)]), end);
     if (!touchMode) S.whole = await drawAll(r, this.scene, this.camera, this.composer.renderTarget1, () => performance.now() > end - 1500);      // (a phone has not the memory for all of it at once)
     for (let i = 0; i < 8; i++) { S.yaw = i / 8 * Math.PI * 2; await frames(2); } S.yaw = 0;
     do { await frames(1); } while (performance.now() < end && !(S.gaps.length >= 8 && Math.max(...S.gaps.slice(-8)) < Math.max(34, 1.8 * [...S.gaps.slice(-8)].sort((a, b) => a - b)[4])));
@@ -971,7 +972,7 @@ class Game {
     const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;
     const S = this.settling;      // behind the cover: the raid stands still, the camera looks around (settle)
-    if (S) { if (!S.n++) this.updateRaid(0.001); S.gaps.push(rawDt * 1000); this.camera.rotation.y = this.player.yaw + S.yaw; this.camera.updateMatrixWorld(); }
+    if (S) { if (S.hold) { this.input.endFrame(); return; } S.n++; S.gaps.push(rawDt * 1000); this.camera.rotation.y = this.player.yaw + S.yaw; this.camera.updateMatrixWorld(); }
     else if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
     else if (this.state === 'menu') {
       this.updateMenu(dt);
