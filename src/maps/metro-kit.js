@@ -467,7 +467,7 @@ export class MetroKit {
    */
   dec(name, x, y, z, face, wd, h, o = {}) {
     const d = this.A.uv[name];
-    if (!d) return;
+    if (!d || this.w._ghost) return;   // _ghost: a Blender model is drawn instead (World.look)
     const hh = (h ?? wd / d.asp) / 2, hw = wd / 2;
     let [n, r, u] = FACES[face];
     if (o.rot && (face === 'u' || face === 'd')) {   // turn about +y
@@ -486,7 +486,7 @@ export class MetroKit {
     if (axis === 'x') { this.dec(name, x, y, z + t / 2, 's', wd, h, o); this.dec(name, x, y, z - t / 2, 'n', wd, h, o); } else { this.dec(name, x + t / 2, y, z, 'e', wd, h, o); this.dec(name, x - t / 2, y, z, 'w', wd, h, o); }
   }
 
-  glass(x0, y0, z0, x1, y1, z1) { this.gl.push([x0, y0, z0, x1, y1, z1]); }
+  glass(x0, y0, z0, x1, y1, z1) { if (!this.w._ghost) this.gl.push([x0, y0, z0, x1, y1, z1]); }
   /** Irregular puddle on a floor at height y. */
   puddle(x, y, z, rx, rz = rx, seed = 1) {
     const r = mulberry32(Math.round(x * 31 + z * 17 + seed)), n = 9, pts = [];
@@ -494,7 +494,7 @@ export class MetroKit {
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; this.pd.push(x, y + 0.006, z, b[0], y + 0.006, b[1], a[0], y + 0.006, a[1]); }
   }
   /** Instanced prop. kind: cyl (unit Ø1 × h1, y from base) | cone | blob | box | bike. */
-  inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); }
+  inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { if (!this.w._ghost) this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); }
   /** Sagging wire between two points. */
   wire(ax, ay, az, bx, by, bz, sag = 0.5) {
     const n = 6; let px = ax, py = ay, pz = az;

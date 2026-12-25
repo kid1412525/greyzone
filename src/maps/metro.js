@@ -28,6 +28,7 @@ import { deriveSafeTable } from '../keys.js';
 import { NavGrid } from '../physics.js';
 import { Bot } from '../bots.js';
 import { POSTS } from '../guard-posts.js';
+import { townModels } from './town-models.js';
 import { makeKit, FH, D, rectMinus, spans } from './metro-props.js';
 import { buildTown } from './metro-town.js';
 
@@ -172,7 +173,7 @@ function rubble(w, pts, M) {
 export function buildMetro(w) {
   const M = mats(w);
   const rt = new MetroRuntime(w, M);
-  const K = makeKit(w, rt);
+  const K = townModels(w, makeKit(w, rt));
   w.half = M_HALF;
   w.rt = rt;
   w.mapView = MAP_VIEW;

@@ -5,6 +5,7 @@
 // market hall, harbour office, east fuel pier, boat yard, breakwater + lighthouse, the flats.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
+import { portModels } from './town-models.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { glowTexture } from '../utils.js';
@@ -113,7 +114,7 @@ export function makeTools(w, K) {
     bx(-hl + 0.2, hl * 0.5, -hw + 0.15, hw - 0.15, y + 1.0, y + 1.02, 'wood', NC);
     if (cabin) { bx(-hl * 0.6, -hl * 0.05, -hw * 0.7, hw * 0.7, y + 1.0, y + 2.5, 'hb_hull', { color: '#e4e2da', surface: 'wood' }); bx(-hl * 0.62, -hl * 0.03, -hw * 0.74, hw * 0.74, y + 1.75, y + 2.2, 'paint', { collide: false, color: '#1c2226' }); K.cyl(along === 'x' ? x - hl * 0.3 : x, y + 2.5, along === 'x' ? z : z - hl * 0.3, 0.04, 1.8, '#8a8d8f', { seg: 5 }); }
   };
-  return T;
+  return portModels(w, T);
 }
 
 export function buildPort(w, K, rt) {

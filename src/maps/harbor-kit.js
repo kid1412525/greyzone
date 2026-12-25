@@ -70,6 +70,7 @@ export class HarborKit {
 
   /** Triangle (flat normal). */
   tri(a, b, c, color) {
+    if (this.w._ghost) return;   // a Blender model is drawn instead (World.look)
     const col = Array.isArray(color) ? color : this._rgb(color);
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -137,6 +138,7 @@ export class HarborKit {
 
   /** Self-lit box (lamp lens, beacon). */
   glowBox(x0, y0, z0, x1, y1, z1, color) {
+    if (this.w._ghost) return;
     const col = this._rgb(color); col[0] *= 2.2; col[1] *= 2.2; col[2] *= 2.2;
     const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
     for (const f of [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]) for (const k of [0, 1, 2, 0, 2, 3]) { const p = v[f[k]]; this.gp.push(p[0], p[1], p[2]); this.gc.push(col[0], col[1], col[2]); }
