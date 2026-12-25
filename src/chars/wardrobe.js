@@ -193,6 +193,8 @@ export const LOOK = {
     const o = soldier(b, r, { face: 'face_e', top: '#4b5044', pants: '#33383a', gloves: '#5d4a30', armour: '#3a4036', noHelmet: true, noHat: true, noBag: true, knee: false, boots: '#1c1d1c', high: 1, body: { build: [1.06, { wide: 1.02, chest: [1.02, 1.02], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.0, neck: 1.0 }], stand: { ready: 1 }, dirt: [0.7, 0.8], more: { ...HUNCH, wide: 1.2, kneel: 0 } } });
     o.list.push(p('beard', '#5a5750')); return o;
   },
+  /** 「織女」: the white suit of the ground crew with orange seams (drone rack and tool arms: boss-orihime.js); her mechanics in work orange. */
+  weaver: (b) => suitOutfit(b),
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }
@@ -206,11 +208,15 @@ const EVA = {
   guard: { 1: '#2c3a5c', 2: '#33405f', 3: '#28344f', 4: '#23252a', 5: '#8f9190', 6: '#b7a520', 7: '#c2c4c0', 8: '#7d8286', visor: '#7d8a98', lamp: '#e8f0ff' },
   escort: { 1: '#8f8b82', 2: '#6e6b64', 3: '#726e66', 4: '#35322e', 5: '#35322e', 6: '#8f1d17', 7: '#6e6b64', 8: '#66645e', visor: '#26222e', lamp: '#ff9a80' }, boss: { 1: '#26242c', 2: '#1d1b22', 3: '#1b1920', 4: '#1a191d', 5: '#1a191d', 6: '#8f1d17', 7: '#1d1b22', 8: '#3a393e', visor: '#17151b', lamp: '#ff3a20' }, none: { 1: '#a9aaa6', 2: '#aeafab', 3: '#8f918e', 4: '#5c5d5b', 5: '#6d6f72', 6: '#8a3622', 7: '#b0b1ad', visor: '#b8862c', lamp: '#101010' },
 };
+Object.assign(EVA, {      // 「織女」 and her mechanics (LOOK.weaver)
+  weaver: { 1: '#c9c6bc', 2: '#b8541a', 3: '#b9b5aa', 4: '#4a4742', 5: '#b8541a', 6: '#b8541a', 7: '#d2cfc6', 8: '#8f9290', visor: '#b8862c', lamp: '#ffc070' },
+  weft: { 1: '#a4521f', 2: '#77736a', 3: '#8a4a22', 4: '#3c3833', 5: '#3f3b36', 6: '#b9b6aa', 7: '#b0a998', 8: '#6e6a60', visor: '#6a5a3a', lamp: '#ffc070' },
+});
 /** The suits of drifters are put together from what was lying around: every one another mixture of grey and ochre. */
 const PATCH = ['#8b867a', '#7a6338', '#6d6a62', '#8f8268', '#5f5a50', '#86703f'];
 /** Parts of a suit in one of the colour sets. lit: lamps on. r: mixes the pieces (drifters). */
 export function suitParts(k, lit = true, r = null) { const c = { ...(EVA[k] || EVA.none) }; if (r && k === 'scav') { const a = PATCH.map((v) => [r(), v]).sort((x, y) => x[0] - y[0]).map((e) => e[1]); [c[1], c[3], c[7], c[5], c[2]] = a; } c[3] = shade(c[1], 0.93); const q = (n, t) => ({ ...p(n, t), units: 1 }), z = {}; for (let i = 1; i < 10; i++) if (c[i]) z[i] = c[i]; const m = [6].filter(() => k === 'guard' || k === 'pmc' || k === 'player' || k === 'escort'); for (const i of m) z[i] = cloth(c[i]).all; const list = [p('b_eva', z), p('eva_limbs', z), q('eva_visor', c.visor), q('eva_lamp', lit ? c.lamp : '#0c0c0d')]; if (k === 'boss') list.push(q('eva_ring', lit ? '#6e0a03' : '#1a0504')); return list; }
-export const suitKind = (b) => (b.K?.boss ? 'boss' : b.escortOf || /gesshoku/.test(b.kind || '') ? 'escort' : b.kind === 'guard' ? 'guard' : EVA[b.faction] ? b.faction : 'scav');
+export const suitKind = (b) => (b.ctl?.squad?.def?.look === 'weaver' ? (b.K?.boss ? 'weaver' : 'weft') : b.K?.boss ? 'boss' : b.escortOf || /gesshoku/.test(b.kind || '') ? 'escort' : b.kind === 'guard' ? 'guard' : EVA[b.faction] ? b.faction : 'scav');
 export function suitOutfit(b) { const k = suitKind(b), r = rng((b.id || 1) * 3 + 1), o = { bind: 'eva', list: suitParts(k, true, r) }; o.scale = k === 'boss' ? 1.06 : +rr(r, 0.965, 1.03).toFixed(3); o.style = { ...STAND[any(r, k === 'scav' ? { cradle: 2, side: 1, hang: 1 } : { ready: 2, port: 1, hang: 1 })](r), kneel: Math.floor(r() * 3), ...(k === 'scav' ? { lean: 0.10, neck: 0 } : { neck: 0 }) }; o.list[0].life = [k === 'scav' ? 0.8 : k === 'boss' ? 0.2 : 0.4, r()]; return o; }
 LOOK.eva = suitOutfit;
 /** Bounty targets: gold cloth, a skull painted on the mask, a dark red cape, a belt of cartridges. */
