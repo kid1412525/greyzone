@@ -187,7 +187,7 @@ vec3 spBounce(vec3 n) {
 /** Regolith outdoors: kicked and blown up the foot of everything that stands on the ground, a film on ledges. */
 void spDust(inout vec3 c, inout float ro, inout float me) {
   if (vL1.a < 0.08 || vWP.y > 3.4 || vWP.y < -1.0) return; float s = abs(vWN.x) > abs(vWN.z) ? vWP.z : vWP.x, a = texture2D(tGr, vec2(s / 7.3, 0.31)).r, b = texture2D(tGr, vec2(s / 1.9, vWP.y / 1.3)).g, d = texture2D(tGr, vWP.xz / 0.9 + vWP.y / 1.1).r;
-  float up = smoothstep(0.55, 0.95, vWN.y), h = 0.38 + 2.6 * a * a, k = (1.0 - smoothstep(0.0, h, vWP.y - (b - 0.5) * 0.55)) * (0.62 + 0.50 * d) * (1.0 - 0.5 * up); k = max(k, up * 0.55 * smoothstep(0.35, 0.65, d + 0.12) * step(vWP.y, 2.6)); k = clamp(k, 0.0, 0.90) * smoothstep(0.08, 0.28, vL1.a);
+  float up = smoothstep(0.55, 0.95, vWN.y), h = 0.55 + 3.3 * a * a, k = (1.0 - smoothstep(0.0, h, vWP.y - (b - 0.5) * 0.55)) * (0.62 + 0.50 * d) * (1.0 - 0.5 * up); k = max(k, up * 0.55 * smoothstep(0.35, 0.65, d + 0.12) * step(vWP.y, 2.6)); k = max(k, 0.30 * (1.0 - up) * smoothstep(2.4, 0.2, vWP.y) * (0.55 + 0.9 * b)); k = clamp(k, 0.0, 0.90) * smoothstep(0.08, 0.28, vL1.a);
   c = mix(c, vec3(0.226, 0.219, 0.205) * (0.85 + 0.3 * d), k); ro = mix(ro, 0.97, k); me *= 1.0 - k;
 }
 float spSun(float dist, vec3 wn) {
