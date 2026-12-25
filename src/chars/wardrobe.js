@@ -28,8 +28,8 @@ const lift = (h, lo) => { _c.set(h); const d = lo - (_c.r * 0.30 + _c.g * 0.59 +
 const glove = (h) => hex(lift(h, 0.034)).map((v, i) => +(v * 0.25 / [0.442, 0.212, 0.125][i]).toFixed(4));
 /** Uniform: digital camouflage only for the mercenaries (o.camo), plain worn cloth for everybody else. */
 const uni = (top, pants, o = {}) => ({ ...(o.camo ? {} : { tex: 'uni_p' }), ...(o.face ? {} : { weave: 1 }), ...p('b_uni', { 1: top, 2: o.sleeve || top, 3: pants, 4: o.boots || '#2b2925', 5: o.face ? skin(o.face) : glove(o.gloves || '#2b2c29'), 6: o.shirt || '#24261f' }) });
-/** What is sewn on the gloves of the uniform (gloves.mjs). */
-const gloved = (out, h = '#2b2c29') => out.push(p('gl_uni', { 1: lift(shade(h, 0.80), 0.026), 2: '#2f3032', 3: lift(shade(h, 0.62), 0.022) }));
+/** Gloves (gloves2.mjs): leather palm, knitted back, guard over the knuckles, strap. They take the place of the hands of the body. */
+const gloved = (out, h = '#2b2c29') => out.push(p('gl_fp', lift(shade(h, 0.95), 0.030)));
 /** Faces of guards and soldiers: those of this raid, neighbours never alike. */
 const crowd = (r) => pick(spread(r, 0.5698403, 0.47), cast.faces.filter((n) => !HATLESS.has(n)));
 const FACES = ['face_a', 'face_g', 'face_c', 'face_b'], FULL = new Set(['hm_maska', 'hm_kongo', 'hm_crimson']), SHIELD = new Set([...FULL, 'hm_heavy']);
@@ -132,7 +132,7 @@ const ALLY_BODY = { rookie: { build: { small: 1 }, stand: { port: 1, hang: 1 } }
 function ally(b, r) { const o = soldier(b, r, { mark: ALLY, band: ALLY, both: true, long: 1.95, top: '#4c5342', pants: '#3b3a33', gloves: '#3a3630', armour: '#3b4136', helmet: '#6f6a55', noHelmet: !/^hm_(heavy|fast)$/.test(b.helmet?.id || ''), rig: '#5a5240', bag: '#4a4133', boots: '#4a3f31', gaiters: '#57503f', noHat: true, body: { dirt: [0.3, 0.5], ...ALLY_BODY[(b.kind || '').replace('ally_', '')] } }); for (const q of o.list) if (q.part.startsWith('band_')) q.beads = 1; else if (q.part.startsWith('bp_') && q.tint) q.tint[6] = hex('#5d5340'); if (!o.has) o.list.push(p('boonie', { 1: '#7a735b', 2: '#4d4738' })); return o; }
 /** Site guards: navy uniform with tie, lime vest with reflecting tape and the word 警備 over the armour, arm band, white helmet or peaked cap, radio and torch on the belt. */
 function guard(b, r) {
-  const face = crowd(r), white = r() < 0.45, out = [{ ...(white ? { weave: 1 } : {}), ...p('b_guard', { 1: '#2f3a55', 2: '#2f3a55', 3: '#232a3a', 4: '#121212', 5: white ? glove('#8f8e86') : skin(face), 6: '#10131d', 7: '#141414' }) }, head(face)], a = armour(out, b.armor, { armour: '#27303f', cover: true }), n = Math.min(2, a); if (white) out.push(p('gl_guard', '#b0afa9'));
+  const face = crowd(r), white = r() < 0.45, out = [{ ...(white ? { weave: 1 } : {}), ...p('b_guard', { 1: '#2f3a55', 2: '#2f3a55', 3: '#232a3a', 4: '#121212', 5: white ? glove('#8f8e86') : skin(face), 6: '#10131d', 7: '#141414' }) }, head(face)], a = armour(out, b.armor, { armour: '#27303f', cover: true }), n = Math.min(2, a); if (white) gloved(out, '#8d8b82');
   out.push({ ...p('hv' + n), tint: { 0: [0.21, 0.21, 0.21], 1: hex('#26324c') } }, p('band_l_guard'), p('eq_g')); const has = helmet(out, b.helmet, { helmet: '#a9aaa3' }); if (!has) out.push(p('hat_guard', '#28324a')); else headMark(out, b, '#26345c');
   const at = out.length; rig(out, b.rig, a, { rig: '#23262b' }); if (b.bag?.id === 'bp_waist') bag(out, b.bag, { bag: '#2a3140' }, a); for (let i = at; i < out.length; i++) if (out[i].push !== undefined) out[i].push += 0.012; else if (out[i].back !== undefined) out[i].back += 0.010; for (let i = out.length - 1; i >= at; i--) if (out[i].part.startsWith('harness_')) out.splice(i, 1); return body({ bind: 'guard', list: out }, r, { build: { mid: 4, square: 1.5, big: 2, tall: 1.4 }, stand: { straight: 4, port: 1.4, cradle: 1 }, dirt: [0.14, 0.30], more: { lean: -0.02 } });
 }
@@ -174,7 +174,7 @@ export const LOOK = {
   /** 「鈴蘭」: protective suit the colour of old paper, rubber apron, hood and gas mask (tanks and flasks: boss-suzuran.js); his assistants in the same colour with sap green bands. */
   brewer(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { mask: true, top: '#8f8a6c', pants: '#6f6b55', gloves: '#3a4030', armour: '#4a4f3c', helmet: '#8d8a72', rig: '#45483a', bag: '#55563f', band: '#6f9a2c', both: true, boots: '#23241f', noHat: true, high: 0.8, body: { build: { mid: 2, tall: 1, small: 1 }, dirt: [0.4, 0.6] } }); if (!SHIELD.has(b.helmet?.id)) o.list.push(p('gasmask', { 0: '#6b6c62' })); if (!o.has) o.list.push(p('hood', '#8f8a6c')); return o; }
-    const out = [p('b_overall', { 1: '#958c5e', 2: '#958c5e', 3: '#857d54', 4: '#17181a', 5: glove('#28301f') }), p('h_balaclava'), p('gasmask', { 0: '#4c4e48' }), p('hood', '#8f8659'), p('apron', { 1: '#20281f', 2: '#141914', 3: '#8d9390' }), p('belt_overall', { 1: '#17181a', 2: '#17181a', 3: '#8d9390' })];
+    const out = [p('b_overall', { 1: '#958c5e', 2: '#958c5e', 3: '#857d54', 4: '#17181a', 5: glove('#28301f') }), p('h_balaclava'), p('gasmask', { 0: '#4c4e48' }), p('hood', '#8f8659'), p('apron', { 1: '#20281f', 2: '#141914', 3: '#8d9390' }), p('belt_overall', { 1: '#17181a', 2: '#17181a', 3: '#8d9390' })]; gloved(out, '#28301f');
     return body({ bind: 'overall', list: out }, r, { build: [1.09, { wide: 1.0, chest: [0.98, 1.0], belly: [0.98, 1.02], hips: [1.0, 1.0], arm: 0.98, leg: 0.96, neck: 1.0 }], stand: { cradle: 1 }, dirt: [0.45, 0.55], more: { ...HUNCH, restless: 0.3, kneel: 0 } });
   },
   /** 「土竜」: railway overalls gone grey, yellowed helmet with a lamp, dust cloth, signal green on both arms (rail wrench, flags, lantern: boss-mogura.js); his gang in the same blue with white helmets. */
@@ -186,7 +186,7 @@ export const LOOK = {
   /** 「鱶」: a canvas diving suit with rubber cuffs and lead boots (copper helmet, weights and harpoon gun: boss-fuka.js); his free divers in black rubber, hood and mask, one white band. */
   diver(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#23272b', pants: '#1e2225', gloves: '#1a1c1e', armour: '#2c3234', helmet: '#33393b', rig: '#2b3032', bag: '#30383a', band: '#a9a89e', both: true, boots: '#17181a', noHat: true, knee: false, body: { build: { strong: 2, mid: 2, tall: 1 }, dirt: [0.2, 0.4] } }); if (!o.has) o.list.push(p('hood', '#1f2326')); o.list.push(p('gog_snow', { 1: [0.05, 0.10, 0.11], 2: '#8a7a2a', 3: '#17181a' })); return o; }
-    const out = [p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#2b241c') }), p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })];
+    const out = [p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#2b241c') }), p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#3a2f24');
     return body({ bind: 'overall', list: out }, r, { build: [1.07, { wide: 1.14, chest: [1.12, 1.12], belly: [1.12, 1.18], hips: [1.12, 1.12], arm: 1.20, leg: 1.18, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.5, 0.6], more: { wide: 1.5, neck: 0.06, kneel: 0 } });
   },
   /** 「堰守」: old work clothes and rubber boots (sedge hat, straw cape, gate key: boss-sekimori.js); his water wardens in dark blue rain gear, hoods up, pale blue bands. */

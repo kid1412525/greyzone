@@ -1,6 +1,6 @@
 // Equipment slot picker: click a loadout slot → choose a replacement from the stash or buy one from the trader.
 // Reuses the melee picker styling (.gz-mp-*). Mounted by InventoryUI.openEquipPick(slot).
-import { ITEMS, def } from '../items.js';
+import { CALIBERS, ITEMS, def } from '../items.js';
 import { newItem, slotAccepts, SLOT_LABEL } from '../inventory.js';
 import { itemIcon } from './icons.js';
 import { playerLevel } from '../progress.js';
@@ -24,7 +24,7 @@ function statLine(d, it) {
   switch (d.type) {
     case 'weapon': {
       const w = it ? wstats(it) : d;
-      s.push(d.caliber ? `口径 ${d.caliber}` : '', w.rpm ? `${w.rpm} RPM` : '', w.mag ? `装弾 ${w.mag}` : '', '');
+      s.push(d.caliber ? `口径 ${CALIBERS[d.caliber] || d.caliber}` : '', w.rpm ? `${w.rpm} RPM` : '', w.mag ? `装弾 ${w.mag}` : '', '');
       { const st = stats5(wstats(it || { id: Object.keys(ITEMS).find((k) => ITEMS[k] === d), mods: {} })); if (st) s.push(`ダメージ/射程 ${st.power}`, `コントロール ${st.control}`, `操作速度 ${st.handling}`, `安定性 ${st.stability}`, `腰撃ち ${st.hip}`); }
       if (it) s.push(`装填 ${it.loaded || 0}/${w.mag || 0}`);   // attachments get their own chip row (modsHTML)
       break;

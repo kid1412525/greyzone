@@ -14,7 +14,7 @@ import { revolverLeft, brassFall } from './revolver-motion.js';
 import { breakSetup, chamberAt } from './break-action.js';
 import { medHands, medProps, medSolve } from './med-hands.js';
 /** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
-const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10);      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
+const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10), LOW = new THREE.Vector3(-0.02, -0.34, -0.02), _sh = new THREE.Vector3();      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
 const OUTER = new Set(['battle_m7', 'rifle']);
 const DRUM_REST = new Set(['pdw', 'smg_vector']);      // the off hand has no room beside a drum on these: it carries the drum itself
 
@@ -34,7 +34,7 @@ const CHARGE = {};
 const _cache = new Map();
 export function fitted(key) {
   if (_cache.has(key)) return _cache.get(key);
-  const g = GRIPS[key], h = g ? { p: V(...g.p), q: new THREE.Quaternion(...g.q), f: g.f, i: g.i, s: g.s } : null;
+  const g = GRIPS[key], h = g ? { p: V(...g.p), q: new THREE.Quaternion(...g.q), f: g.f, i: g.i, s: g.s, at: g.at } : null;
   _cache.set(key, h);
   return h;
 }
@@ -123,6 +123,7 @@ export function dressGun(vm) {
       for (let i = 0; i < a.count; i += 3) { p.fromBufferAttribute(a, i).applyMatrix4(m); const d = Math.hypot(p.x, p.y); if (d > best) { best = d; H.knob = p.clone(); } }
     });
     if (H.knob) H.knob.multiplyScalar((best - 0.008) / best);
+    const fb = fitted('b:' + variant); if (fb) { H.ball = fb; H.knob = V(...fb.at); }      // a ball held between the pads of thumb, index and middle finger: its centre (space of the bolt), the hand seen from there
   }
   const ch = (G.chargeAt || CHARGE[variant] || CHARGE[k] || [-0.030, 0.052, (G.mag ? G.mag.position.z : -0.1) + 0.02]).slice();
   if (!pistol && !G.bolt && !G.pump && !G.chg && H.mag) G.chg = chargeHandle(G, ch);
@@ -193,11 +194,11 @@ export function updateGunHands(vm, s) {
   if (rel > 0.001 && pistol) R.mix(null, 0, 'release', rel);      // (long guns: the button is on the far side, under the trigger finger)
   if (br > 0.001 && H.knob) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
-    const b = H.boltHold || (H.boltHold = boltHand());
-    R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, 0.35), _h), br, 'knob', br);
+    const b = H.ball || H.boltHold || (H.boltHold = boltHand());
+    R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, 0.35), _h), br, H.ball ? H.ball.f : 'knob', H.ball ? clamp((br - 0.45) / 0.5, 0, 1) : br); if (H.ball) R.mix(null, 0, 'reach', Math.sin(Math.PI * br) * 0.7);
   }
   if (H.mag?.s) {      // a hand that lay along the side goes out round the edge of the chassis, not through it, and settles on the grip only when the fingers are back in place
-    const c = br > 0.001 ? Math.sin(Math.PI * br) ** 0.6 : 0, w = H.wide = Math.max(c, damp(H.wide || 0, 0, 16, dt)), k = 4 * off * (1 - off);
+    const c = br > 0.001 ? Math.sin(Math.PI * br) ** 0.6 : 0, w = H.round = Math.max(c, damp(H.round || 0, 0, 16, dt)), k = 4 * off * (1 - off);
     if (c > 0.001) R.mix(null, 0, 'reach', 0.85 * c);
     R.nudge(0.038 * w + 0.0018 * k + 0.0004 * off, 0, 0.006 * w);
   }
@@ -276,7 +277,7 @@ export function updateGunHands(vm, s) {
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
   vm.slideTug = pistol ? pulled * 0.14 : H.tap ? (m >= 0 && s.reloadEmpty ? BOLT_BACK * (1 - clamp((m - 0.85) / 0.018, 0, 1)) : 0) : G.chg && G.slide ? pulled : 0;
   // reaching across a magazine for the handle the elbow goes out, or the sleeve would lie in it
-  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
+  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.hold.ball && m >= 0 ? _sh.copy(vm.hold.wide ? WIDE : SUPPORT).lerp(LOW, seg(m, 0, 0.11) - seg(m, 0.655, 0.78)) : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();

@@ -3,6 +3,7 @@
 // The simple shapes the hit test works with (bot-hit.js) keep their sizes; they follow the bones and are never drawn.
 // ============================================================
 import * as THREE from 'three';
+import { GRIPS } from './grips.js';
 import { DATA, CharAtlas, loadMore, mergeParts, mergeSteps } from './assets.js';
 import { Rig, B, N, clamp } from './rig.js';
 import { Pose, GUN } from './pose.js';
@@ -71,7 +72,7 @@ export class CharView {
     this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
     const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
   }
-  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1; this.level(l);
+  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }, ...(GRIPS[this.gun.kind]?.port ? [this.gun.long ? { part: 'g_shell', tex: 'kit', tint: { 1: [0.105, 0.012, 0.010], 2: [0.30, 0.20, 0.07] } } : { part: 'g_loader', tex: 'kit', tint: { 1: [0.26, 0.15, 0.07], 2: [0.30, 0.20, 0.07], 3: [0.03, 0.03, 0.032] } }] : [])] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1; this.level(l);
     const d = this.rig.worn = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
   level(l) { const g = this.wear.soon(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; const m = atlas.mats[g.lod > 1 || atlas.size <= 2048 ? 1 : 0]; this.mesh.material = g.groups.length ? m : m[0]; }
   freeOwn() { for (const g of this.own) g?.dispose(); this.own = []; }
