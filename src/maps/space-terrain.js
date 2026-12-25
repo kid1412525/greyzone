@@ -63,7 +63,7 @@ export const CRATERS = (() => {
     if (FLAT.some((f) => flatDist(f, x, z) < r * 1.15)) continue;
     if (Math.hypot(x - MINE.x, z - MINE.z) < MINE.R + r * 0.8) continue;
     if (out.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.75)) continue;
-    out.push({ x, z, r, d: r * lerp(0.36, 0.14, age), rim: r * lerp(0.075, 0.02, age), age });
+    out.push({ x, z, r, d: r * lerp(0.36, 0.14, age), rim: r * lerp(0.125, 0.022, age), age });
   }
   return out;
 })();
@@ -82,14 +82,21 @@ const rolling = (x, z) => nz(x * 0.0105, z * 0.0105) * 1.3 + nz(x * 0.031 + 7, z
 /** Height on the haul road (t = 0 rim … 1 floor) and in the cut: floor, lower face, bench, upper face, old slope. */
 export const rampY = (t) => lerp(0.6, -MINE.depth, lerp(t, smooth(t), 0.35));
 const faceH = (r, w) => (r < 23 ? lerp(-MINE.depth, FACE.bench, smooth((r - FACE.r - 0.15) / 1.0)) : r < 25.8 ? lerp(FACE.bench + 0.04, FACE.top, smooth((r - 24.7) / 1.0)) : lerp(FACE.top, 0.9, smooth((r - 25.8) / (w - 25.8))));
+/** The roads go on beyond the gates: cuttings through the rim ridge, then open ground. */
+export const PASS = { w: [[-122, 19], [-152, 21], [-214, 40], [-330, 52]], s: [[-18, 122], [-25, 152], [-58, 214], [-70, 330]] };
+const passD = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
+/** Large craters of the plain around the site, the only thing out there that says how far one can see. */
+const FAR = (() => { const g = mulberry32(4471), out = []; for (let i = 0; i < 400 && out.length < 74; i++) { const a = g() * 6.283, D = 176 + 520 * Math.pow(g(), 1.25), r = D * lerp(0.05, 0.13, Math.pow(g(), 1.6)), x = Math.sin(a) * D, z = Math.cos(a) * D, age = g(); if (passD(x, z, PASS.w) < r * 1.3 + 7 || passD(x, z, PASS.s) < r * 1.3 + 7 || out.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.9)) continue; out.push({ x, z, r, d: r * lerp(0.34, 0.15, age), rim: r * lerp(0.13, 0.03, age), q: (r * 2.2) ** 2 }); } return out; })();
 /** Natural surface everywhere (also far outside the site). */
 function surf(x, z) {
   let h = rolling(x, z) + nz2(x * 0.085, z * 0.085 + 3) * 0.13;
   const cs = cgrid.get(Math.floor(x / CC) * 1000 + Math.floor(z / CC));
-  if (cs) for (const c of cs) { const t = Math.hypot(x - c.x, z - c.z) / c.r; if (t > 2.1) continue; h += (t < 1 ? -c.d * (1 - t ** 2.2) : 0) + c.rim * Math.exp(-(((t - 1) / 0.34) ** 2)); }
+  if (cs) for (const c of cs) { const t = Math.hypot(x - c.x, z - c.z) / c.r; if (t > 2.1) continue; h += (t < 1 ? -c.d * (1 - t ** 2.2) : 0) + c.rim * Math.exp(-(((t - 1) / (t < 1 ? 0.13 + 0.15 * c.age : 0.26 + 0.12 * c.age)) ** 2)); }
+  const far = Math.hypot(x, z);
+  if (far > 150) for (const c of FAR) { const q = (x - c.x) ** 2 + (z - c.z) ** 2; if (q > c.q) continue; const t = Math.sqrt(q) / c.r; h += (t < 1 ? -c.d * (1 - t ** 2.4) : 0) + c.rim * Math.exp(-(((t - 1) / (t < 1 ? 0.16 : 0.34)) ** 2)); }
   // rim ridge around the site; gaps where the roads leave
   const d = Math.max(Math.abs(x), Math.abs(z)) + nz(x * 0.02, z * 0.02 + 40) * 9;
-  const gate = Math.max(1 - smooth((Math.hypot(x + 132, z - 20) - 9) / 16), 1 - smooth((Math.hypot(x + 20, z - 132) - 9) / 16));
+  const gate = Math.max(1 - smooth((passD(x, z, PASS.w) - 7) / 15), 1 - smooth((passD(x, z, PASS.s) - 7) / 15));
   h += smooth((d - 116) / 28) * (1 - smooth((d - 152) / 70)) * (7.5 + nz2(x * 0.018, z * 0.018) * 4.5) * (1 - gate);
   // antenna hill
   { const t = Math.hypot(x - HILL.x, z - HILL.z) / HILL.R; if (t < 1) h = lerp(h, HILL.h + rolling(x, z) * 0.3, smooth((1 - t) / 0.62)); }
@@ -99,7 +106,6 @@ function surf(x, z) {
       h = r < w ? lerp(cut, h * 0.3 + 0.9, smooth((r - w + 3) / 3)) : h + (0.9 - h * 0.7) * Math.exp(-(((r - w) / 6) ** 2));
       const q = (a - RAMP.a0) / (RAMP.a1 - RAMP.a0); if (q > -0.08 && q < 1.08) { const c = clamp(q, 0, 1), d = (r - lerp(RAMP.r0, RAMP.r1, c)) * 0.945; h = lerp(h, rampY(c), (1 - smooth((Math.abs(d) - RAMP.w) / 2.4)) * smooth((q + 0.08) / 0.08) * smooth((1.08 - q) / 0.08)); h += 0.5 * Math.exp(-(((d + RAMP.w + 0.9) / 0.7) ** 2)) * smooth(q / 0.06) * smooth((0.95 - q) / 0.07) * (0.8 + 0.3 * nz2(x * 0.5, z * 0.5)); } } }
   // distant massifs (smooth, rounded, a few hundred metres high once scaled by perspective)
-  const far = Math.hypot(x, z);
   if (far > 240) for (const [a, dist, rad, ht, sq] of MASSIFS) { const mx = Math.sin(a) * dist, mz = -Math.cos(a) * dist, ca = Math.cos(a), sa = Math.sin(a), ux = (x - mx) * ca + (z - mz) * sa, uz = -(x - mx) * sa + (z - mz) * ca, q = Math.hypot(ux / sq, uz) / rad; if (q < 1) h += ht * smooth(1 - q) * (0.88 + 0.16 * nz(x * 0.006 + a, z * 0.006) + 0.05 * nz2(x * 0.021, z * 0.021)); }
   return h;
 }
@@ -129,6 +135,17 @@ function buildGrid() {
 const sample = (A, x, z) => { const u = clamp(x - G0, 0, GN - 1.001), v = clamp(z - G0, 0, GN - 1.001), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * GN + i; return (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + GN] * (1 - fu) + A[k + GN + 1] * fu) * fv; };
 /** Visible ground surface (no basement / cutting). */
 export function groundH(x, z) { if (!GRID) buildGrid(); return Math.abs(x) < 150 && Math.abs(z) < 150 ? sample(GRID, x, z) : surf(x, z); }
+// the visible mesh: cells of STEP, CH cells a chunk, the diagonal turns from cell to cell
+const STEP = 1.25, E = 146.25, CH = 39;
+/** Height of the drawn triangles (groundH is the smooth surface: up to a few cm off): for what has to lie flush on them. */
+export function meshH(x, z) {
+  const u = (x + E) / STEP, v = (z + E) / STEP, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= E * 2 / STEP || j >= E * 2 / STEP) return groundH(x, z);
+  const fu = u - i, fv = v - j, H = (a, b) => groundH(-E + (i + a) * STEP, -E + (j + b) * STEP), a = H(0, 0), b = H(1, 0), d = H(0, 1), q = H(1, 1);
+  if ((i % CH + j % CH) & 1) return fu + fv < 1 ? a + (b - a) * fu + (d - a) * fv : q + (d - q) * (1 - fu) + (b - q) * (1 - fv);
+  return fv > fu ? a + (d - a) * fv + (q - d) * fu : a + (b - a) * fu + (q - b) * fv;
+}
+/** Albedo of plain ground (rolled: gr 0 … 1). */
+export const groundTone = (x, z, gr) => (0.205 + nz(x * 0.008 + 3, z * 0.008) * 0.017 - gr * 0.018) * (0.9 + 0.12 * nz2(x * 0.02, z * 0.02));
 /** How levelled / rolled the ground is (0 … 1). */
 export const gradedAt = (x, z) => { if (!GRID) buildGrid(); return Math.abs(x) < 149 && Math.abs(z) < 149 ? sample(GRADED, x, z) : 0; };
 /** Physics height (terrain.js profile). */
@@ -143,12 +160,12 @@ spaceHeight.maxH = 14;
 /** cut(x, z): true where the ground mesh must be left out (floors, pits). */
 export function buildGround(w, M, cut) {
   if (!GRID) buildGrid();
-  const STEP = 1.25, E = 146.25, N = Math.round(E * 2 / STEP), CH = 39, e = 0.6;
+  const N = Math.round(E * 2 / STEP), e = 0.6;
   const c = new THREE.Color();
   const make = (nx, nzn, at, skip, holder) => {
     const vc = (nx + 1) * (nzn + 1), pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), col = new Float32Array(vc * 3), mix = new Float32Array(vc * 3), l0 = new Uint8Array(vc * 4), l1 = new Uint8Array(vc * 4), idx = [];
     for (let j = 0; j <= nzn; j++) for (let i = 0; i <= nx; i++) {
-      const k = j * (nx + 1) + i, [x, z, ee] = at(i, j), h = groundH(x, z); pos.set([x, h, z], k * 3);
+      const k = j * (nx + 1) + i, [x, z, ee, dn = 0] = at(i, j), h = groundH(x, z) - dn; pos.set([x, h, z], k * 3);
       const dx = groundH(x + ee, z) - groundH(x - ee, z), dz = groundH(x, z + ee) - groundH(x, z - ee), l = Math.hypot(dx, 2 * ee, dz); nor.set([-dx / l, 2 * ee / l, -dz / l], k * 3);
       const far = Math.hypot(x, z), hi = smooth((far - 250) / 260) * smooth((h - 6) / 26), gr = Math.abs(x) < 149 && Math.abs(z) < 149 ? sample(GRADED, x, z) : 0;
       // albedo: dark mare, bright highlands, fresh ejecta around young craters, rolled roads slightly darker
@@ -166,9 +183,9 @@ export function buildGround(w, M, cut) {
     const me = new THREE.Mesh(g, M.ground); me.receiveShadow = true; me.castShadow = holder.cast; me.name = 'sp-ground'; w.objects.add(me); return me;
   };
   for (let cj = 0; cj * CH < N; cj++) for (let ci = 0; ci * CH < N; ci++) make(CH, CH, (i, j) => { const x = -E + (ci * CH + i) * STEP, z = -E + (cj * CH + j) * STEP; return [x, z, lerp(e, 2.6, smooth((Math.max(Math.abs(x), Math.abs(z)) - 104) / 28))]; }, cut, { cast: true });
-  // beyond the site: rings of growing cells out to the massifs
-  const A = 128, RR = 34, rad = (j) => 144 * Math.pow(1080 / 144, j / RR);
-  for (let s = 0; s < 4; s++) make(A / 4, RR, (i, j) => { const a = ((s * A / 4 + i) / A) * Math.PI * 2, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), k = smooth(j / 8), r = rad(j) * lerp(sq, 1, k); return [Math.sin(a) * r, -Math.cos(a) * r, 1 + j * 0.45]; }, () => false, { cast: false });
+  // beyond the site: rings of growing cells out to the massifs (square to round over 18 rings: any quicker and the rings fold back at the corners, which leaves holes)
+  const A = 192, RR = 35, rad = (j) => (j ? 147.6 * Math.pow(1080 / 147.6, (j - 1) / (RR - 1)) : 143.5);   // ring 0 is tucked under the fine grid (which ends at 146.25): its long chords used to hang above the dips there, and one looked out below them
+  for (let s = 0; s < 4; s++) make(A / 4, RR, (i, j) => { const a = -((s * A / 4 + i) / A) * Math.PI * 2,   /* counter-clockwise: the triangles have to face up like those of the grid */ sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), k = smooth((j - 1) / 18), r = rad(j) * lerp(sq, 1, k); return [Math.sin(a) * r, -Math.cos(a) * r, 1 + j * 0.45, j ? 0 : 4]; }, () => false, { cast: false });
 }
 
 // ------------------------------------------------------------------ rocks
@@ -259,7 +276,7 @@ export function trackStrip(w, M, kind, pts, wd, opt = {}) {
   P.forEach(([x, z], i) => {
     const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz_ = (b[0] - a[0]) / l; if (i) v += Math.hypot(x - P[i - 1][0], z - P[i - 1][1]) / tile;
     const end = Math.min(1, Math.min(i, P.length - 1 - i) / 4), W = [-1, -0.62, 0, 0.62, 1];
-    for (const q of W) { const px = x + nx * wd * 0.5 * q, pz = z + nz_ * wd * 0.5 * q; pos.push(px, groundH(px, pz) + 0.012, pz); uv.push(q * 0.5 + 0.5, v); nor.push(0, 1, 0); const al = (Math.abs(q) > 0.9 ? 0 : 1) * end * (opt.a ?? 1); col.push(0.72, 0.70, 0.655, al); l1.push(0, 0, 0, 255); }
+    for (const q of W) { const px = x + nx * wd * 0.5 * q, pz = z + nz_ * wd * 0.5 * q; pos.push(px, meshH(px, pz) + 0.014, pz); uv.push(q * 0.5 + 0.5, v); nor.push(0, 1, 0); const al = (Math.abs(q) > 0.9 ? 0 : 1) * end * (opt.a ?? 1); col.push(0.72, 0.70, 0.655, al); l1.push(0, 0, 0, 255); }
     if (i) for (let q = 0; q < 4; q++) { const o = base + (i - 1) * 5 + q; idx.push(o, o + 1, o + 5, o + 1, o + 6, o + 5); }
   });
 }
