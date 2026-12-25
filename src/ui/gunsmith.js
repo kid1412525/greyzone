@@ -9,7 +9,7 @@ import { barHTML, setHTML } from './stat-bar.js';   // bars past 100, 専用一�
 import * as THREE from 'three';
 import { studio } from './studio.js';
 import { dofRender } from '../postfx.js';   // menu depth of field
-import { ITEMS, def } from '../items.js';
+import { CALIBERS, ITEMS, def } from '../items.js';
 import { buildWeaponModel, disposeModel } from '../weapons.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod } from '../mods.js';
 import { newItem } from '../inventory.js';
@@ -503,7 +503,7 @@ export class Gunsmith {
     this.el.querySelector('.gz-gs-stats').innerHTML = `
       <div class="gz-gs-sec">性能<em>${pv ? `PREVIEW — ${pv.id ? esc(def(pv.id).name) : '取り外した場合'}` : 'PERFORMANCE'}</em></div>${html}${sup}${setHTML(w0, pv ? w : null)}
       <div class="gz-gs-sec">装着中<em>INSTALLED</em></div>${list || '<div class="gz-gs-none">なし</div>'}
-      <div class="gz-gs-sec">口径<em>CALIBER</em></div><div class="gz-gs-mline"><span>${esc(b.caliber || '-')}</span><b>${(w0.loaded || 0)}/${now.mag} 発</b></div>${masteryPanelHTML(w0.id, this.inv.profile)}`;
+      <div class="gz-gs-sec">口径<em>CALIBER</em></div><div class="gz-gs-mline"><span>${esc(CALIBERS[b.caliber] || b.caliber || '-')}</span><b>${(w0.loaded || 0)}/${now.mag} 発</b></div>${masteryPanelHTML(w0.id, this.inv.profile)}`;
   }
 
   // ------------------------------------------------ picking parts
