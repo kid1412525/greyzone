@@ -559,6 +559,7 @@ export class Player {
     if (controls && input.pressed('crouch')) { this.crouch = !this.crouch; g.audio.sfx('cloth'); }
     const wantLean = leanInput(this, input, controls);   // hold / toggle lean, limited while prone
     this.leanK = damp(this.leanK, wantLean, 10, dt);
+    const roof = !this.crouch && !this.vault && !this.prone && this.crouchK > 0.4 && g.phys.lowRoof(this.pos.x, this.pos.z, this.pos.y, 1.78); if (roof) this.crouch = true;      // no room to stand up here
     this.crouchK = damp(this.crouchK, this.crouch || this.vault?.low ? 1 : 0, this.vault ? 14 : 10, dt);
 
     // ---- movement

@@ -72,6 +72,9 @@ export class Physics {
     return g;
   }
 
+  /** Is there something over a floor at y that a body of this height would have its head in? */
+  lowRoof(x, z, y, height) { for (const b of this.near(x, z, 0.12, this._tmpR || (this._tmpR = []))) if (b.y0 > y + 0.6 && b.y0 < y + height - 0.03 && b.y1 > y + 0.7) return true; return false; }
+
   /** Is the middle of a body at (x, z) in a box already? */
   inside(x, y, z, height, step) { for (const b of this.near(x, z, 0.01, this._tmpI || (this._tmpI = []))) if (b.y1 > y + step && b.y0 < y + height && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return true; return false; }
 
@@ -93,6 +96,7 @@ export class Physics {
         let dx = pos.x - px, dz = pos.z - pz;
         const d2 = dx * dx + dz * dz;
         if (d2 >= radius * radius) continue;
+        if (d2 < 1e-8 && b.y0 > pos.y + 0.9) continue;      // under it, only the head is in it (a tent roof, a shelf): that must not throw anybody out sideways
         if (d2 < 1e-8) {
           // center inside box: push out along the shallowest axis that does not lead through a wall
           const out = [[pos.x - b.x0, b.x0 - radius, pos.z], [b.x1 - pos.x, b.x1 + radius, pos.z], [pos.z - b.z0, pos.x, b.z0 - radius], [b.z1 - pos.z, pos.x, b.z1 + radius]].sort((p, q) => p[0] - q[0]);
@@ -122,7 +126,9 @@ export class Physics {
     if ((pos.x !== wx || pos.z !== wz) && !this.inside(x0, pos.y, z0, height, step) && this.walled(x0, pos.y, z0, pos.x, pos.z, height, step)) { pos.x = x0; pos.z = z0; vel.x = vel.z = 0; }
     // vertical
     let grounded = false, hitCeil = false;
-    const g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);
+    let g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);
+    // no room for the head up there (a chest under a tent roof): the step up is not made
+    if (g > pos.y + 0.05 && (pos.x !== x0 || pos.z !== z0) && this.lowRoof(pos.x, pos.z, g, height) && !this.lowRoof(x0, z0, pos.y, height)) { pos.x = x0; pos.z = z0; vel.x = vel.z = 0; g = Math.min(pos.y, this.groundAt(x0, z0, radius * 0.7, pos.y, step)); }
     pos.y += vel.y * dt;
     if (pos.y <= g) {
       pos.y = g;

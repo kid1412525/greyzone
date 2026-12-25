@@ -381,7 +381,7 @@ class Game {
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
     this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
-    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
+    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; P.lastLoadout.melee = null; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }

@@ -832,8 +832,8 @@ const SFX = {
     },
   },
   // an item comes out of the search: the rarer, the finer. One warm bell, more notes and a longer glow with every tier (rarity.js rarityRevealSfx)
-  reveal0: { prio: 2, ui: true, reverb: 0, gain: 0.8, vary: 0.03, fn(v, t, p) { v.nb(t, { type: 'lowpass', f: 1500 * p, q: 0.6, a: 0.006, d: 0.07, g: 0.10 }); v.tone(t, { f: 392 * p, a: 0.006, d: 0.10, g: 0.035 }); } },
-  reveal1: { prio: 2, ui: true, reverb: 0, gain: 0.8, vary: 0.01, fn(v, t, p) { chime(v, t, [523.25], 0.055, 0.32, p); } },
+  reveal0: { prio: 2, ui: true, reverb: 0, gain: 1.25, vary: 0.03, fn(v, t, p) { v.nb(t, { type: 'lowpass', f: 1500 * p, q: 0.6, a: 0.006, d: 0.07, g: 0.10 }); v.tone(t, { f: 392 * p, a: 0.006, d: 0.10, g: 0.035 }); } },
+  reveal1: { prio: 2, ui: true, reverb: 0, gain: 1.1, vary: 0.01, fn(v, t, p) { chime(v, t, [523.25], 0.055, 0.32, p); } },
   reveal2: { prio: 3, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) { chime(v, t, [523.25, 783.99], 0.065, 0.5, p); } },
   reveal3: { prio: 3, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) { chime(v, t, [523.25, 659.25, 987.77], 0.075, 0.8, p); v.tone(t, { f: 261.63 * p, a: 0.03, d: 0.7, g: 0.05 }); } },
   reveal4: { prio: 4, ui: true, reverb: 0, gain: 0.8, vary: 0, fn(v, t, p) { chime(v, t, [523.25, 659.25, 783.99, 1174.66], 0.085, 1.2, p, 0.075); for (const f of [130.81, 196, 329.63]) v.tone(t, { f: f * p, a: 0.10, d: 1.2, g: 0.045 }); glitter(v, t + 0.3, 5, 0.012, p); } },

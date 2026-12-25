@@ -31,6 +31,7 @@ export function setRaidTier(t) { tier = RAID_TIERS[t] ? t : 'normal'; }
 // ---- マップ別カードキー: a key / keycard (item def `map: '<mapId>'`) drops at its full rate on its own map and at
 // OFF_MAP_KEY of that rate on every other map (1 = no difference). Set at raid start (main.js startRaid), cleared at raid end.
 export const OFF_MAP_KEY = 1;      // every key turns up on every map alike (asked for 2026-12-26; was a third)
+const CARD_K = 1.8;      // keycards: more often than the tables say (asked for 2026-12-26: they ran out before the next one was found)
 let curMap = null;
 export const raidMap = () => curMap;
 export function setRaidMap(id) { curMap = id || null; }
@@ -51,6 +52,7 @@ export function rateWeight(id, w) {
   if (!id || typeof id !== 'string') return id == null ? w * T.nullK : w;
   if (ITEMS[id]?.type === 'melee') return meleeSeen.has(id) ? 0 : w;   // a blade in a drawer (揚羽) is an unlock: rare in every tier, never a second time
   w *= mapKeyFactor(id);
+  if (ITEMS[id]?.card) w *= CARD_K;
   const r = rarityOf(id);
   if (T.mult) w *= T.mult[r];
   if (on) w *= MULT[r];

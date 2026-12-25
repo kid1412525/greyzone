@@ -793,7 +793,7 @@ function mountBarrel(G, k, mods, M, m0) {
 if (f < 1) {      // a short barrel still comes out of the handguard, or what is screwed on it sits inside
         const S = [G.sight, G.sightDn].filter(Boolean), on = S.map((o) => o.visible); for (const o of S) o.visible = false;
         const front = bodyFront(g, p); S.forEach((o, i) => { o.visible = on[i]; });
-        L = Math.min(L0, Math.max(L, root - front + 0.04)); slideSight(G, Math.min(front, root), L0 - L);
+        L = Math.min(L0, Math.max(L, root - front + 0.062)); slideSight(G, Math.min(front, root), L0 - L);
       }
       glb.position.set(p.x, p.y, rear);      // on the bore, where the round leaves and a muzzle device sits
       const T = L + rear - root, md = glb.getObjectByName('mdev'), tl = md ? Math.abs(md.position.z) : nat, sz = md ? Math.max(T * 0.5, T - rs * (nat - tl)) / tl : T / nat;
