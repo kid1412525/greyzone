@@ -46,6 +46,7 @@ function mats() {
   MAT.tmag = new THREE.MeshStandardMaterial({ color: '#5a2a2e', metalness: 0.1, roughness: 0.18, transparent: true, opacity: 0.42, depthWrite: false, emissive: '#1a0507' });
   MAT.laser = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2020').multiplyScalar(3) });
   MAT.lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4d8').multiplyScalar(2) });
+  MAT.lampOff = new THREE.MeshStandardMaterial({ color: '#8d9298', metalness: 0.75, roughness: 0.22 });   // reflector behind its glass, light switched off
   MAT.brass = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.9, roughness: 0.3 });
   return MAT;
 }
@@ -1142,7 +1143,11 @@ function mountModMeshes(G, k, item) {
       cyl(s, 0.004, 0.002, M.laser, 0, 0.009, -0.036, 'z', 8);
     }
     anchors.tactical.set(x, y, z);
-    G.tacFront = new THREE.Vector3(x, y, z - 0.04);
+    // where light and laser leave the part (tactical.js); the lens of the light is dark until it is switched on
+    s.updateMatrixWorld(true); G.lamps = []; G.lampM = [M.lampOff, M.lamp]; G.lampOn = false; const inv = g.matrixWorld.clone().invert();
+    s.traverse((o) => { if (!o.isMesh || (o.material !== M.lamp && o.material !== M.laser)) return; const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv), c = b.getCenter(new THREE.Vector3()); c.z = b.min.z;
+      if (o.material === M.lamp) { G.lamps.push(o); G.lampAt = c; } else G.laserAt = c; });
+    for (const o of G.lamps) o.material = M.lampOff;
   }
   return anchors;
 }
