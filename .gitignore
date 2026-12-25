@@ -6,3 +6,4 @@ dist/
 .env.*
 tools/blender/_build/
 *.blend1
+__pycache__/
