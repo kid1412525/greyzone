@@ -822,11 +822,9 @@ const SFX = {
     },
   },
   search: {
-    prio: 1, reverb: 0.04, gain: 0.8, minGap: 0.25, vary: 0.1,
-    fn(v, t, p) {
-      v.grains(t, 0.5, { f: 1600 * p, q: 0.7, g: 0.18, dmin: 0.01, dmax: 0.04, gap: 0.012, fvar: 0.6 });
-      v.tone(t + rand(0.05, 0.3), { f: 200 * p, f2: 120, a: 0.002, d: 0.05, g: 0.12 });
-      v.click(t + rand(0.2, 0.4), 2000 * p, 0.1, 0.012);
+    prio: 1, reverb: 0.04, gain: 0.3, minGap: 0.25, vary: 0.1,
+    fn(v, t, p) {      // cloth only, no knock
+      v.grains(t, 0.9, { f: 1600 * p, q: 0.7, g: 0.14, dmin: 0.03, dmax: 0.07, gap: 0.008, fvar: 0.5 });
     },
   },
   itemPick: {
@@ -1371,6 +1369,11 @@ const ALIAS = {
 // ---------------------------------------------------------------------------
 // AudioEngine
 // ---------------------------------------------------------------------------
+/** Slider position at which a volume has its designed level (below it the curve is square). */
+const CURVE = { musicVol: 0.5, ambVol: 0.35 };
+/** The whole world a step back, guns another step: a raid lasts half an hour. */
+const SFX_TRIM = 0.72, GUN_TRIM = 0.70;
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -1454,6 +1457,7 @@ export class AudioEngine {
       this.vacLP.frequency.setTargetAtTime(22000 * Math.pow(350 / 22000, k), t, tc); this.vacG.gain.setTargetAtTime(1 - 0.72 * k, t, tc);
       this.ownLP.frequency.setTargetAtTime(22000 * Math.pow(460 / 22000, k), t, tc); this.ownG.gain.setTargetAtTime(1 - 0.45 * k, t, tc);
       this.revOut.gain.setTargetAtTime(1 - k, t, tc);
+      this.vacRes.gain.setTargetAtTime(7 * k, t, tc); this.ownRes.gain.setTargetAtTime(5 * k, t, tc); this.ownBowl.gain.setTargetAtTime(9 * k, t, tc);
       this._applyNear(tc);
     });
   }
@@ -1533,9 +1537,9 @@ export class AudioEngine {
     this.muffleLP.connect(this.muffleG); this.muffleG.connect(this.master);
 
     this.world = c.createGain(); this.world.connect(this.muffleLP);
-    // what can wait (ambience, reverb, rummaging, cases, the roll of one's own shots) and the music: a dip at 1-5 kHz opens in them while somebody walks close by (audio-real.js pocket)
+    // what can wait (reverb, rummaging, cases, the roll of one's own shots): a dip at 1-5 kHz opens in it while somebody walks close by (audio-real.js pocket). Ambience and music: always 1.5 dB thinner there
     const dip = (to) => { const f = c.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2250; f.Q.value = 0.55; f.gain.value = 0; f.connect(to); return f; };
-    this.softDip = dip(this.world); this.soft = c.createGain(); this.soft.connect(this.softDip); this.musDip = dip(this.muffleLP); this.ambDip = dip(this.world);
+    this.softDip = dip(this.world); this.soft = c.createGain(); this.soft.connect(this.softDip); this.musDip = dip(this.muffleLP); this.ambDip = dip(this.world); this.musDip.gain.value = this.ambDip.gain.value = -1.5;
     // … and where a gun far away speaks (300 Hz - 2 kHz): rain and music step aside for the length of a shot (audio-real.js shotDip)
     const low = (to) => { const f = dip(to); f.frequency.value = 775; f.Q.value = 0.5; return f; };
     this.ambShot = low(this.ambDip); this.musShot = low(this.musDip);
@@ -1580,7 +1584,10 @@ export class AudioEngine {
     // everything that has a place in the world goes through here (setVacuum: no air, no sound — only what the ground carries)
     this.pos3 = c.createGain(); this.vacLP = c.createBiquadFilter(); this.vacG = c.createGain();
     this.vacLP.type = 'lowpass'; this.vacLP.frequency.value = 22000; this.vacLP.Q.value = 0.5;
-    this.pos3.connect(this.vacLP); this.vacLP.connect(this.vacG); this.vacG.connect(this.world);
+    // … through boots, suit and helmet: what is left hums at 170 Hz (the shell of the suit) and, for one's own gun, at 210 Hz and 1.1 kHz (arms and stock, the bowl of the helmet)
+    const shell = (f, q) => { const b = c.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = q; b.gain.value = 0; return b; };
+    this.vacRes = shell(170, 1.1); this.ownRes = shell(210, 1.2); this.ownBowl = shell(1100, 1.6);
+    this.pos3.connect(this.vacLP); this.vacLP.connect(this.vacRes); this.vacRes.connect(this.vacG); this.vacG.connect(this.world);
 
     // per-category buses under the SFX volume (settings: 銃声 / 足音 / 声), each with its own reverb + slap sends
     this.cat = {};
@@ -1597,7 +1604,7 @@ export class AudioEngine {
     const gi = c.createGain(); gi.gain.value = 0.5;      // curve covers ±2; the head of a single shot passes untouched
     this.cat.gun.out.disconnect(); this.cat.gun.out.connect(gi); gi.connect(this.gunClip);
     this.ownLP = c.createBiquadFilter(); this.ownLP.type = 'lowpass'; this.ownLP.frequency.value = 22000; this.ownLP.Q.value = 0.5;   // vacuum: one's own gun through the suit
-    this.ownG = c.createGain(); this.gunClip.connect(this.ownLP); this.ownLP.connect(this.ownG); this.ownG.connect(this.world);
+    this.ownG = c.createGain(); this.gunClip.connect(this.ownLP); this.ownLP.connect(this.ownRes); this.ownRes.connect(this.ownBowl); this.ownBowl.connect(this.ownG); this.ownG.connect(this.world);
     // A path that nothing feeds falls asleep and its parameters stand still: the first sound after a pause would begin with the old values (a bright footstep
     // in a vacuum, a category that has just been turned off). A source of zeros keeps every path awake; silence costs next to nothing.
     if (c.createConstantSource) {
@@ -1754,7 +1761,8 @@ export class AudioEngine {
 
   // ---- settings ----------------------------------------------------------------
   // Every volume has a mute switch (settings: ミュート). Muted keys: vol (master), sfxVol, musicVol, ambVol, gunVol, stepVol, voiceVol, uiVol.
-  _eff(key, v) { return this._mutes?.[key] ? 0 : v; }
+  // The ear hears decibels, not factors: a slider at half must sound like half (-12 dB), at a fifth almost gone. Music and ambience keep their level at the default position.
+  _eff(key, v) { const d = CURVE[key] ?? 1; return this._mutes?.[key] ? 0 : v < d ? v * v / d : v; }
   _set(node, v, tc = 0.04) { if (node) node.gain.setTargetAtTime(v, this.ctx.currentTime, tc); }
 
   /** Which volumes are muted ({ key: true }); the slider values are kept. */
@@ -1785,7 +1793,7 @@ export class AudioEngine {
   setSfxVolume(v) {
     this._sfxVol = clamp(v == null ? 1 : +v || 0, 0, 1);
     if (!this.ctx) return;
-    this._safe(() => { const g = this._eff('sfxVol', this._sfxVol); this._set(this.world, g, 0.03); this._set(this.nearSfx, g, 0.03); this._set(this.direct, g, 0.03); });
+    this._safe(() => { const g = SFX_TRIM * this._eff('sfxVol', this._sfxVol); this._set(this.world, g, 0.03); this._set(this.nearSfx, g, 0.03); this._set(this.direct, g, 0.03); });
   }
 
   /** Sub-volumes: gun (銃声), step (足音), voice (声) sit under the SFX volume; ui (UI音) is separate. */
@@ -1799,10 +1807,10 @@ export class AudioEngine {
     this._safe(() => {
       const cv = this._catVol || {};
       for (const k in this.cat) {
-        const g = this._eff(k + 'Vol', cv[k] ?? 1), C = this.cat[k];
+        const g = (k === 'gun' ? GUN_TRIM : 1) * this._eff(k + 'Vol', cv[k] ?? 1), C = this.cat[k];
         this._set(C.out, g); this._set(C.rev, g); this._set(C.slap, g); this._set(C.pos, g);
       }
-      this._set(this.gunTail, this._eff('gunVol', cv.gun ?? 1));
+      this._set(this.gunTail, GUN_TRIM * this._eff('gunVol', cv.gun ?? 1));
       this._set(this.ui, 0.9 * this._eff('uiVol', cv.ui ?? 1));
     });
   }
@@ -2153,7 +2161,7 @@ export class AudioEngine {
     L.every(6, 16, () => windBus.gain.setTargetAtTime(rand(0.6, 1.7), c.currentTime, rand(1, 3)), 4);
 
     // crows / birds (one baked caw, re-pitched per call)
-    L.every(7, 22, () => {
+    L.every(35, 110, () => {
       const v = L.voice({ pos: this._around(50, 140, rand(8, 20)), reverb: 0.3, ref: 15, gain: 0.8 });
       let t = c.currentTime + 0.05;
       const p = rand(0.85, 1.15);
@@ -2166,7 +2174,7 @@ export class AudioEngine {
     }, rand(3, 10));
 
     // metal creaks from structures
-    L.every(10, 28, () => {
+    L.every(70, 200, () => {
       const v = L.voice({ pos: this._around(15, 60, rand(2, 12)), reverb: 0.35, ref: 8, gain: 0.6 });
       this._baked(v, 'amb:creak', c.currentTime + 0.05, (vv, t) => {
         const dur = rand(0.8, 2.2);
@@ -2182,22 +2190,17 @@ export class AudioEngine {
 
   /** Distant gunfire bursts (both ambience versions). */
   _farFire(L) {
-    L.every(45, 120, () => {   // rarer: a far-off firefight now and then, not constant map-wide gunfire
+    L.every(150, 360, () => {   // a far-off exchange now and then: two or three soft, dull reports, never a hammering row
       const burst = (kind, pos) => {
         let n, gmin, gmax;
-        if (kind === 'smg') { n = randi(3, 9); gmin = 0.07; gmax = 0.09; }
-        else if (kind === 'rifle') { n = randi(2, 7); [gmin, gmax] = Math.random() < 0.5 ? [0.09, 0.11] : [0.25, 0.6]; }
-        else if (kind === 'shotgun') { n = randi(1, 3); gmin = 0.7; gmax = 1.2; }
-        else if (kind === 'lmg') { n = randi(6, 16); gmin = 0.08; gmax = 0.09; }
-        else if (kind === 'sniper') { n = 1; gmin = 1; gmax = 1; }
-        else { n = randi(1, 4); gmin = 0.35; gmax = 1.0; }
+        if (kind === 'sniper') { n = 1; gmin = gmax = 1; } else { n = randi(1, 3); gmin = 0.45; gmax = 1.6; }      // single shots: automatic fire this far off sounds like a machine at work
         let tt = 0;
-        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.45, ambient: true })); tt += rand(gmin, gmax); }
+        for (let k = 0; k < n; k++) { L.after(tt, () => this.gunshot(kind, { pos, volume: 0.2 * clamp(this._eff('ambVol', this._ambVol ?? 0.35) / 0.35, 0, 1), ambient: true })); tt += rand(gmin, gmax); }
       };
       const kinds = ['rifle', 'rifle', 'smg', 'pistol', 'dmr', 'shotgun', 'battle', 'lmg', 'sniper'];
-      const pos = this._around(180, 650, rand(0, 15));
+      const pos = this._around(320, 700, rand(0, 15));
       burst(pick(kinds), pos);
-      if (Math.random() < 0.4) {
+      if (Math.random() < 0.25) {
         const p2 = { x: pos.x + rand(-40, 40), y: pos.y, z: pos.z + rand(-40, 40) };
         L.after(rand(0.8, 3), () => burst(pick(kinds), p2));
       }
@@ -2217,7 +2220,7 @@ export class AudioEngine {
       gs.gain.setTargetAtTime(target, c.currentTime, 0.02);
     });
     // pipe clanks
-    L.every(12, 35, () => {
+    L.every(70, 200, () => {
       const v = L.voice({ pos: this._around(4, 14, rand(1, 3)), reverb: 0.4, ref: 4, gain: 0.7 });
       this._baked(v, 'amb:clank', c.currentTime + 0.05, (vv, t) => {
         const f0 = rand(180, 380);
@@ -2228,7 +2231,7 @@ export class AudioEngine {
       v.finish();
     });
     // occasional radio squelch
-    L.every(20, 50, () => {
+    L.every(60, 160, () => {
       const v = L.voice({ reverb: 0.05, gain: 0.8 });
       this._baked(v, 'amb:squelch', c.currentTime + 0.05, (vv, t) => {
         vv.nb(t, { f: 1800, q: 1, a: 0.005, hold: 0.25, d: 0.05, g: 0.02 });

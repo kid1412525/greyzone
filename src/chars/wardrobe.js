@@ -2,7 +2,7 @@
 // GREYZONE — people: who wears what. outfit(bot) -> { bind, list } of parts with tints for assets.js mergeParts.
 // The real equipment decides (armour, helmet, rig, bag: what you see is what drops); factions and bosses add their
 // clothes and one mark each: 傭兵 blaze orange, allies teal (nobody else), 警備 lime and navy, 轟鉄 dark red, 金剛 amber, 氷雨 violet, 朧 blood red,
-// 黒潮 navy with a white stripe, bounty gold. Every person also gets a build, a way of standing (pose.js habits) and dirt.
+// 黒潮 navy with a white stripe, 山鳴 yellow, bounty gold. Every person also gets a build, a way of standing (pose.js habits) and dirt.
 // ============================================================
 import * as THREE from 'three';
 import { DUST } from './assets.js';
@@ -162,6 +162,12 @@ export const LOOK = {
   stalker(b, boss, r) {
     const C = '#1c1d22'; if (!boss) { const o = soldier(b, r, { top: '#25262b', pants: C, gloves: '#1c1d21', mask: true, noHat: true, armour: '#26272c', rig: '#2b2c33', bag: '#26272c', band: '#5a0c0c', boots: '#141416', gaiters: '#222328' }); if (!b.helmet) o.list.push(p('hood', '#25262b')); return o; }
     const o = soldier(b, r, { top: C, pants: '#17181c', gloves: '#18191c', noHelmet: true, noHat: true, noBag: true, mask: true, armour: '#1f2025', rig: '#222329', boots: '#121214', high: 1, body: { build: [1.04, { wide: 0.96, chest: [0.93, 0.93], belly: [0.88, 0.90], hips: [0.95, 0.95], arm: 0.92, leg: 0.92, neck: 0.95 }], stand: { side: 1 }, dirt: [0.2, 0.25], more: { wide: 0.8, side: 0.02, tilt: 0.11, neck: 0.10, kneel: 2 } } }); bands(o.list, '#7a1010', false, 'tie'); o.list.push(p('tail', C), p('hood', '#18191d'), { part: 'noh', tint: { 0: [0.165, 0.160, 0.150] } }); return o;
+  },
+  /** 「山鳴」: the shot-firer of the dam. Miner's helmet with a lamp, goggles, grey beard, dynamite across an orange vest, blasting machine and cable on the hips; his powder crew in white helmets. */
+  blaster(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#5a5648', pants: '#3f4138', gloves: '#6a5636', armour: '#744023', helmet: '#8e9086', rig: '#4d4a38', bag: '#5a4a34', band: '#b8901f', boots: '#33291f', noHat: true, body: { build: { square: 2, big: 1, strong: 1 }, dirt: [0.75, 0.95] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#a4a69c', 3: DARK })); if (!SHIELD.has(b.helmet?.id)) o.list.push(p('facecloth', '#7b7668')); return o; }
+    const o = soldier(b, r, { face: 'face_e', top: '#5c5844', pants: '#383930', gloves: '#6b5231', armour: '#84411f', noHelmet: true, noHat: true, bag: '#5a4527', band: '#c29a22', both: true, boots: '#2c241b', high: 1, body: { build: [1.08, { wide: 1.09, chest: [1.11, 1.10], belly: [1.12, 1.20], hips: [1.06, 1.06], arm: 1.12, leg: 1.07, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.85, 0.95], more: { wide: 1.45, neck: 0.14, lean: 0.07, kneel: 0 } } });
+    o.list.push(p('hm_bump', { 1: '#a87d1c', 3: DARK }), p('caplamp', { 1: '#1c1d1e', 2: [0.62, 0.57, 0.42] }), p('gog_snow', { 1: [0.09, 0.075, 0.05], 2: '#3c3428', 3: '#1f1c18' }), p('beard', '#5d5950'), p('dynamite', { 1: '#2a1d12', 2: '#8a2f22' }), p('blasting', { 1: '#6a4526', 2: '#a07c34', 3: '#b08f20' })); return o;
   },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
