@@ -199,7 +199,7 @@ function buildings(w, K) {
     inside: (L, y) => {
       if (L === 0) {
         K.counter(-22, -52.6, -16, -51.8, 0, '#5a4a3a'); K.shelf(-23.5, -49, 6, 0, 1.8, 0.6, '#6a5a48');
-        for (let i = 0; i < 4; i++) G.glass(-21.8 + i * 1.5, 1.05, -52.5, -20.5 + i * 1.5, 1.45, -51.9);
+        for (const [a, b] of [[-21.8, -20.72], [-19.92, -19], [-18.8, -17.5], [-17.3, -16]]) G.glass(a, 1.05, -52.5, b, 1.45, -51.9);   // a gap for the jacket on the counter
         w.lootAt('jacket', -18, 1.0, -52.2, 0.3); w.lootAt('filing', -13.0, 0, -55.4, PI); w.lootAt('crate', -11.4, 0, -61.0);
         K.fd('f_pawn', 'n', -55.9, -19, 2.75, 2.6);
       }
@@ -467,7 +467,9 @@ function buildings(w, K) {
       w.B(62, 3.0, 39, 85.85, 3.2, 43.85, 'metal'); for (const x of [62.2, 70, 78, 85.6]) w.C(x, 0, 39.15, 0.16, 3.0, 0.16, 'metal', { noNav: true });
       w.stairs(62.3, 38.2, 'e', 1.4, 3.2, 0, 'metal'); K.rail(67.2, 38.97, 85.85, 39.03, 3.2); K.rail(62.0, 37.46, 66.8, 37.52, 3.2, 0.0); K.rail(66.8, 37.46, 66.86, 38.95, 3.2);
       for (const [x, z] of [[70, 41.6], [73, 41.6], [83, 21]]) { w.C(x, 0, z, 1.2, 0.14, 1.0, 'wood', NC); w.C(x, 0.14, z, 1.1, 1.0, 1.0, 'wood'); }
-      w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 3.2, 41.8); w.lootAt('crate', 79, 0, 34.2, 0.2); w.lootAt('toolbox', 62.0, 0, 19.0); w.lootAt('military', 77, 3.2, 42.4); w.lootAt('crate', 66, 3.2, 42.6, 0.3);
+      w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 3.2, 41.8);
+      w.B(71.78, 1.50, 24.6, 72.82, 1.546, 25.24, 'wood', { collide: false }); for (const x of [71.9, 72.66]) { w.B(x, 1.45, 24.6, x + 0.04, 1.50, 25.2, 'metal', { collide: false }); for (let i = 0; i < 6; i++) w.B(x, 1.02 + i * 0.075, 24.6 + i * 0.09, x + 0.04, 1.09 + i * 0.075, 24.72 + i * 0.09, 'metal', { collide: false }); }   // a tray on brackets in front of the rack: that crate stands on it (src/maps/loot-fix.js)
+      w.lootAt('crate', 79, 0, 34.2, 0.2); w.lootAt('toolbox', 62.0, 0, 19.0); w.lootAt('military', 77, 3.2, 42.4); w.lootAt('crate', 66, 3.2, 42.6, 0.3);
       K.car(68, 0, 35, 'x', 'kei'); K.drum(84.6, 26, 0, '#2a4a6a'); K.drum(84.6, 27, 0, '#6a5a2a'); K.cardboard(81, 36.6, 0, 9); K.stain(72, 33, 3); K.stain(80, 28, 2.4);
     },
   };

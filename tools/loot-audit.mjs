@@ -41,6 +41,7 @@ const PAGE = String.raw`(async () => {
   g.scene.traverse((o) => {
     if (!o.isMesh || skip.has(o) || !o.visible || o === g.world.sky || /grime|decal|stain|puddle/i.test(o.material?.name || '')) return;
     const mt = Array.isArray(o.material) ? o.material[0] : o.material; if (mt?.polygonOffset) return;
+    if (o.isBatchedMesh) { const P = o.userData.props; if (!P) return; for (const it of P.items) { const g = it.q.lods[Math.min(1, it.q.lods.length - 1)]; mw.multiplyMatrices(o.matrixWorld, it.m); visit({ geometry: g }, mw.clone()); } return; }
     if (o.geometry.index && !o.isInstancedMesh) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (bb.max.x - bb.min.x > 150) return; }   // the ground itself
     if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); mw.multiplyMatrices(o.matrixWorld, im); const e = mw.elements; if (Math.abs(e[0]) + Math.abs(e[5]) + Math.abs(e[10]) < 1e-6) continue; visit(o, mw); } } else visit(o, o.matrixWorld);
   });

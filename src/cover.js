@@ -87,13 +87,15 @@ const KINDS = {
     const jit = Array.from({ length: n }, () => (R() - 0.5) * 0.22), stripe = R() < 0.4;
     return {
       L, D: 0.95, h: 1.07,
-      build(P) {
+      build(P, F) {
         for (let i = 0; i < n; i++) {
           const a = -L / 2 + i * (seg + gap), b = a + seg, z = jit[i];
+          F.model(stripe && F.w.props.has('barrier_s') ? 'barrier_s' : 'barrier', (a + b) / 2, 0, z, 0, () => {
           P(a, 0, z - 0.33, b, 0.3, z + 0.33, 'concrete');
           P(a, 0.3, z - 0.21, b, 0.72, z + 0.21, 'concrete');
           P(a, 0.72, z - 0.12, b, 1.07, z + 0.12, 'concrete');
           if (stripe) P(a + 0.3, 0.42, z - 0.216, b - 0.3, 0.56, z + 0.216, 'paint', { color: i % 2 ? '#b8b4a8' : '#b8902a', collide: false });
+          }, { flip: true });
         }
       },
     };
@@ -105,9 +107,9 @@ const KINDS = {
     const D = shape === 'line' ? 1.0 : side + 0.2;
     return {
       L, D, h: 1.12,
-      build(P) {
+      build(P, F) {
         const T = 0.46, z0 = -D / 2 + T + 0.02;
-        const run = (ax, az, bx, bz) => {
+        const run = (ax, az, bx, bz) => F.look('sandbags_a', () => {
           const alongX = Math.abs(bx - ax) > Math.abs(bz - az);
           for (let k = 0; k < 4; k++) {
             const y0 = k * 0.28, y1 = y0 + 0.28, t = T - k * 0.045, e = (k % 2) * 0.1;
@@ -121,7 +123,10 @@ const KINDS = {
             if (alongX) P(s, 1.12, az - 0.24, s1, 1.19, az + 0.24, 'sandbag', { uvs: 0.6, collide: false });
             else P(ax - 0.24, 1.12, s, ax + 0.24, 1.19, s1, 'sandbag', { uvs: 0.6, collide: false });
           }
-        };
+        }, (place) => {
+          const alongX = Math.abs(bx - ax) > Math.abs(bz - az), len = alongX ? Math.abs(bx - ax) : Math.abs(bz - az), m = Math.max(1, Math.round(len / 1.2)), k = len / (m * 1.2);
+          for (let i = 0; i < m; i++) { const s = -len / 2 + (i + 0.5) * 1.2 * k; place((i * 7 + (ax > 0)) % 2 ? 'sandbags_b' : 'sandbags_a', (ax + bx) / 2 + (alongX ? s : 0), 0, (az + bz) / 2 + (alongX ? 0 : s), (alongX ? 0 : Math.PI / 2) + (i % 2 ? Math.PI : 0), { s: [k, 1, 1] }); }
+        });
         run(-L / 2, z0, L / 2, z0);                                                    // front wall
         if (shape !== 'line') run(L / 2 - T, z0 + T + 0.02, L / 2 - T, D / 2);          // right side
         if (shape === 'U') run(-L / 2 + T, z0 + T + 0.02, -L / 2 + T, D / 2);          // left side (back stays open)
@@ -135,7 +140,7 @@ const KINDS = {
     const ret = !tall && R() < 0.35;   // short return at one end
     return {
       L, D: ret ? 2 * c + 0.02 : c, h,
-      build(P) {
+      build(P, F) {
         const z0 = ret ? -c - 0.01 : -c / 2, z1 = z0 + c;
         const cell = (a, b, za, zb, y0, y1) => {
           P(a + 0.012, y0, za + 0.012, b - 0.012, y1 - 0.01, zb - 0.012, 'hesco', { surface: 'dirt', uvs: 1, collide: false });
@@ -143,11 +148,13 @@ const KINDS = {
         };
         for (let i = 0; i < n; i++) {
           const a = -L / 2 + i * c;
+          F.model(tall ? 'hesco_tall' : 'hesco', a + c / 2, 0, (z0 + z1) / 2, i * Math.PI / 2, () => {
           cell(a, a + c, z0, z1, 0, Math.min(h, 1.37));
           if (tall) cell(a, a + c, z0, z1, 1.06, h);
+          });
         }
         P(-L / 2, 0, z0, L / 2, h, z1, 'hesco', { visible: false, surface: 'dirt' });
-        if (ret) { cell(L / 2 - c, L / 2, z1, z1 + c, 0, 1.37); P(L / 2 - c, 0, z1, L / 2, 1.37, z1 + c, 'hesco', { visible: false, surface: 'dirt' }); }
+        if (ret) { F.model('hesco', L / 2 - c / 2, 0, z1 + c / 2, Math.PI / 2, () => cell(L / 2 - c, L / 2, z1, z1 + c, 0, 1.37)); P(L / 2 - c, 0, z1, L / 2, 1.37, z1 + c, 'hesco', { visible: false, surface: 'dirt' }); }
       },
     };
   },
@@ -157,11 +164,11 @@ const KINDS = {
     const L = nb * (s + 0.02), D = s + 0.25, mil = R() < 0.5;
     return {
       L, D, h: 2 * s,
-      build(P) {
-        const crate = (x, y, z, sz) => {
+      build(P, F) {
+        const crate = (x, y, z, sz) => F.model(mil ? 'shipcrate_mil' : 'shipcrate', x, y, z, Math.floor(F.w.hash(x + F.cx, z + F.cz) * 4) * Math.PI / 2, () => {
           P(x - sz / 2, y, z - sz / 2, x + sz / 2, y + sz, z + sz / 2, 'wood');
           for (const by of [0.12, sz - 0.2]) P(x - sz / 2 - 0.012, y + by, z - sz / 2 - 0.012, x + sz / 2 + 0.012, y + by + 0.07, z + sz / 2 + 0.012, mil ? 'paint' : 'rust', { color: '#3d4436', collide: false });
-        };
+        }, { s: sz / 1.2 });
         for (let i = 0; i < nb; i++) crate(-L / 2 + (s + 0.02) * (i + 0.5), 0, (R() - 0.5) * 0.18, s);
         for (let i = 0; i < nt; i++) crate(-L / 2 + (s + 0.02) * (i + 1) + (R() - 0.5) * 0.3, s, (R() - 0.5) * 0.12, s * (0.85 + R() * 0.15));
       },
@@ -173,15 +180,17 @@ const KINDS = {
     const counts = Array.from({ length: ns }, () => 5 + Math.floor(R() * 3));
     return {
       L, D: 1.15, h: 1.05,
-      build(P) {
+      build(P, F) {
         for (let i = 0; i < ns; i++) {
           const x = -L / 2 + 1.21 * (i + 0.5), n = counts[i], dz = (R() - 0.5) * 0.1;
+          F.look('pallet', () => {
           for (let j = 0; j < n; j++) {
             P(x - 0.6, j * 0.15, dz - 0.5, x + 0.6, j * 0.15 + 0.045, dz + 0.5, 'wood', { collide: false });          // top deck
             P(x - 0.58, j * 0.15 + 0.045, dz - 0.46, x + 0.58, j * 0.15 + 0.13, dz + 0.46, 'wood', { collide: false });   // blocks (darker in the gap)
           }
+          }, (place) => { for (let j = 0; j < n; j++) place('pallet', x + (F.w.hash(x + F.cx, j) - 0.5) * 0.05, j * 0.15, dz + (F.w.hash(j, x + F.cz) - 0.5) * 0.05, (F.w.hash(j, i + F.cx) - 0.5) * 0.09 + (j % 2 ? Math.PI : 0)); });
           P(x - 0.6, 0, dz - 0.5, x + 0.6, n * 0.15, dz + 0.5, 'wood', { visible: false });
-          if (wrapped && i === 0) P(x - 0.55, n * 0.15, dz - 0.45, x + 0.55, n * 0.15 + 0.75, dz + 0.45, 'tarp');
+          if (wrapped && i === 0) F.model('load_wrap', x, n * 0.15, dz, 0, () => P(x - 0.55, n * 0.15, dz - 0.45, x + 0.55, n * 0.15 + 0.75, dz + 0.45, 'tarp'));
         }
       },
     };
@@ -191,22 +200,22 @@ const KINDS = {
     const van = R() < 0.25;
     if (van) return {
       L: 5.2, D: 2.1, h: 2.2,
-      build(P) {
+      build(P, F) { F.model('van_wreck', 0, 0, 0, Math.PI / 2, () => {
         P(-2.6, 0.28, -1.0, 2.6, 2.2, 1.0, 'rust');
         P(2.6, 1.2, -0.9, 2.62, 1.9, 0.9, 'paint', { color: '#151617', collide: false });    // empty windscreen frame
         for (const [x, z] of [[-1.7, -1.02], [1.6, -1.02], [-1.7, 1.02], [1.6, 1.02]]) P(x - 0.32, 0, z - 0.1, x + 0.32, 0.5, z + 0.1, 'paint', { color: '#1b1b1b', collide: false });
-      },
+      }); },
     };
     const lost = Math.floor(R() * 4);
     return {
       L: 4.3, D: 1.95, h: 1.38,
-      build(P) {
+      build(P, F) { F.model(lost & 1 ? 'car_wreck' : 'car_wreck_b', 0, 0, 0, -Math.PI / 2, () => {
         P(-2.15, 0.16, -0.9, -1.0, 0.82, 0.9, 'rust');                                     // bonnet (crumpled, lower)
         P(-1.0, 0.16, -0.9, 2.15, 0.95, 0.9, 'rust');
         P(-0.95, 0.95, -0.78, 1.15, 1.38, 0.78, 'paint', { color: '#2b2926' });             // burnt-out cabin
         P(-0.7, 1.0, -0.8, 0.9, 1.3, 0.8, 'paint', { color: '#121212', collide: false });   // window holes
         [[-1.4, -0.92], [1.4, -0.92], [-1.4, 0.92], [1.4, 0.92]].forEach(([x, z], i) => { if (i !== lost) P(x - 0.3, 0, z - 0.1, x + 0.3, 0.42, z + 0.1, 'paint', { color: '#1a1a1a', collide: false }); });
-      },
+      }); },
     };
   },
 
@@ -223,13 +232,15 @@ const KINDS = {
     for (let a = -L / 2; a < L / 2 - 0.05;) { const wdt = Math.min(0.5 + R() * 0.5, L / 2 - a); hs.push([a, a + wdt]); a += wdt; }
     return {
       L, D: ret + T, h: 2.3,
-      build(P) {
-        const zf = -(ret + T) / 2;
+      build(P, F) {
+        const zf = -(ret + T) / 2, H = (i) => F.w.hash(F.cx + i * 1.7, F.cz - i * 0.9), fine = F.w.props.has('brick_a');
+        // broken courses on a stepped top (the box edges would read as battlements): loose brick-sized boxes, looks only
+        const teeth = (x0, x1, y, z0, z1, k) => { if (fine) for (let c = 0, a0 = x0, a1 = x1; c < 3; c++) { a0 += H(k + c) * 0.16; a1 -= H(k + c + 7) * 0.16; for (let x = a0, i = 0; x < a1 - 0.08; i++) { const l = Math.min(0.215, a1 - x); if (H(k + c * 5 + i) > 0.25 + c * 0.2) P(x + 0.004, y + c * 0.066, z0 + (H(k + i) < 0.3 ? 0.13 : 0.01), x + l - 0.004, y + c * 0.066 + 0.06, z1 - (H(k + i + 3) < 0.3 ? 0.13 : 0.01), 'brick', { uvs: 0.5, collide: false }); x += 0.223; } } };
         P(-L / 2 - 0.1, 0, zf - 0.08, L / 2 + 0.1, 0.14, zf + T + 0.08, 'concreteDark', { collide: false });   // footing
         for (const [a, b] of hs) {
           const t = ((a + b) / 2 / L) * peak + 0.5;                     // 0 → 1 toward the standing corner
           const h = Math.max(0.85, Math.min(2.3, 0.75 + t * 1.5 + (R() - 0.5) * 0.45));
-          P(a, 0, zf, b, h, zf + T, 'brick', { uvs: 0.5 });
+          P(a, 0, zf, b, h, zf + T, 'brick', { uvs: 0.5 }); teeth(a, b, h, zf, zf + T, a * 9);
         }
         // short return wall at the high end, crumbling down
         const xr = peak > 0 ? L / 2 - T : -L / 2;
@@ -237,10 +248,15 @@ const KINDS = {
           const d = Math.min(0.6, zf + T + ret - z), h = Math.max(0.5, 2.1 - i * 0.45 - R() * 0.3);
           P(xr, 0, z, xr + T, h, z + d, 'brick', { uvs: 0.5 }); z += d;
         }
-        for (let i = 0; i < 6; i++) {   // rubble on the back side (walkable)
-          const x = (R() - 0.5) * L * 0.8, z = zf + T + 0.3 + R() * ret * 0.8, s = 0.25 + R() * 0.4;
+        const heap = [];
+        F.look('brick_b', () => { for (let i = 0; i < 6; i++) {   // rubble on the back side (walkable)
+          const x = (R() - 0.5) * L * 0.8, z = zf + T + 0.3 + R() * ret * 0.8, s = 0.25 + R() * 0.4; heap.push([x, z, s]);
           P(x - s / 2, 0, z - s / 2, x + s / 2, 0.12 + R() * 0.16, z + s / 2, R() < 0.5 ? 'brick' : 'concreteDark', { collide: false });
-        }
+        } }, (place) => {
+          heap.forEach(([x, z, s], i) => place(['brick_a', 'chunk_a', 'brick_a', 'chunk_b'][i % 4], x, i % 2 ? -0.05 : 0, z, H(i) * 6.28, { s: 0.7 + s * 0.7 }));
+          place('brick_b', peak * L * 0.22, -0.06, zf + T + 0.34, H(20) < 0.5 ? 0 : Math.PI, { s: [Math.min(1.25, L / 3.6), 0.62, 1.0] });   // the fallen part, at the foot of the wall on both sides
+          place('brick_b', -peak * L * 0.18, -0.10, zf - 0.30, H(21) < 0.5 ? 0 : Math.PI, { s: [Math.min(1.1, L / 4), 0.48, 0.8] });
+        });
       },
     };
   },
@@ -287,8 +303,8 @@ const KINDS = {
     const n = 2 + Math.floor(R() * 3), third = n >= 3 && R() < 0.4, L = n * 1.62;
     return {
       L, D: 0.86, h: third ? 2.4 : 1.6,
-      build(P) {
-        const blk = (x, y) => { P(x - 0.8, y, -0.4, x + 0.8, y + 0.8, 0.4, 'concreteDark', { uvs: 0.4 }); P(x - 0.45, y + 0.8, -0.1, x - 0.25, y + 0.86, 0.1, 'concreteDark', { collide: false }); P(x + 0.25, y + 0.8, -0.1, x + 0.45, y + 0.86, 0.1, 'concreteDark', { collide: false }); };
+      build(P, F) {
+        const blk = (x, y) => F.model('block', x, y, 0, F.w.hash(x + F.cx, y + F.cz) < 0.5 ? 0 : Math.PI, () => { P(x - 0.8, y, -0.4, x + 0.8, y + 0.8, 0.4, 'concreteDark', { uvs: 0.4 }); P(x - 0.45, y + 0.8, -0.1, x - 0.25, y + 0.86, 0.1, 'concreteDark', { collide: false }); P(x + 0.25, y + 0.8, -0.1, x + 0.45, y + 0.86, 0.1, 'concreteDark', { collide: false }); });
         for (let i = 0; i < n; i++) blk(-L / 2 + 0.81 + i * 1.62, 0);
         for (let i = 0; i < n - 1; i++) blk(-L / 2 + 1.62 + i * 1.62, 0.8);
         if (third) blk(0, 1.6);
@@ -354,8 +370,11 @@ export function addCover(w) {
     const tr = (lx, lz) => (q === 0 ? [cx + lx, cz + lz] : q === 1 ? [cx - lz, cz + lx] : q === 2 ? [cx - lx, cz - lz] : [cx + lz, cz - lx]);
     const F = {
       w, cx, cz, q, tr,
-      drum(lx, y, lz, color) { const [x, z] = tr(lx, lz); drums.push([x, y, z, color]); },
-      spool(lx, lz, stand) { const [x, z] = tr(lx, lz); spools.push([x, z, stand, q % 2]); },
+      drum(lx, y, lz, color) { const [x, z] = tr(lx, lz); w.model('drum', x, y, z, w.hash(x, z) * 6.283, () => { if (!w._ghost) drums.push([x, y, z, color]); }, { tint: color }); },
+      spool(lx, lz, stand) { const [x, z] = tr(lx, lz); w.model('spool', x, stand ? 0.5 : 0, z, stand ? w.hash(x, z) * 6.283 : -q * Math.PI / 2, () => { if (!w._ghost) spools.push([x, z, stand, q % 2]); }, stand ? { rx: -Math.PI / 2, pre: [0, -0.85, 0] } : {}); },
+      /** Blender model(s) in the local frame; legacy() keeps the boxes (src/world.js look / model). */
+      model(name, lx, y, lz, lyaw, legacy, o = {}) { const [x, z] = tr(lx, lz); return w.model(name, x, y, z, lyaw - q * Math.PI / 2 + (o.flip && w.hash(x, z) < 0.5 ? Math.PI : 0), legacy, o); },
+      look(names, legacy, add) { return w.look(names, legacy, (place) => add((name, lx, y, lz, lyaw, o) => { const [x, z] = tr(lx, lz); place(name, x, y, z, lyaw - q * Math.PI / 2, o); })); },
     };
     const P = (lx0, y0, lz0, lx1, y1, lz1, mat, o) => { const [ax, az] = tr(lx0, lz0), [bx, bz] = tr(lx1, lz1); return w.B(ax, y0, az, bx, y1, bz, mat, o); };
     return { F, P };
