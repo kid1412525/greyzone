@@ -94,7 +94,7 @@ AI.eva = function aiEva(c, b, dt, tgt) {
 function slam(g, b) { g.audio.sfx('sp_slam', { pos: b.pos.clone(), volume: 1 }); const E = g.effects?.norm; if (E) for (let i = 0; i < 46; i++) { const a = rand(0, 6.28), v = rand(2.5, 6.5); E.spawn(b.pos.x + Math.cos(a) * 0.4, b.pos.y + 0.12, b.pos.z + Math.sin(a) * 0.4, Math.cos(a) * v, rand(0.4, 1.8), Math.sin(a) * v, 0.62, 0.60, 0.56, 0.34, rand(0.7, 1.4), 0.3, 1.1, 1.6, 1.5); } const P = g.player, d = Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z); if (Math.abs(P.pos.y - b.pos.y) < 2.2 && d < 5.2) { g.camShake?.(0.7 * (1 - d / 6)); if (d < 3.4 && b.hostileTo(P) && !P.dead) { P.health.damage(Math.random() < 0.5 ? 'legL' : 'legR', 16 * (1 - d / 4.4)); const k = 5.5 * (1 - d / 4.4) / Math.max(d, 0.4); P.vel.x += (P.pos.x - b.pos.x) * k; P.vel.z += (P.pos.z - b.pos.z) * k; P.vel.y = Math.max(P.vel.y, 2.2); } } void resolveHit; }
 
 BOSSES.gsk = {
-  id: 'gsk', map: 'space', kind: 'b_gesshoku', escortKind: 'e_gesshoku', escorts: [2, 3], chance: 0.55, ai: 'eva', look: 'eva', voice: 0.62, title: '月面の船外重装兵', en: 'LUNAR EVA JUGGERNAUT', area: '格納庫と着陸場', music: 0.8, leash: 46,
+  id: 'gsk', map: 'space', kind: 'b_gesshoku', escortKind: 'e_gesshoku', escorts: [2, 3], chance: 0.32, ai: 'eva', look: 'eva', voice: 0.62, title: '月面の船外重装兵', en: 'LUNAR EVA JUGGERNAUT', area: '格納庫と着陸場', music: 0.8, leash: 46,
   spots: [{ x: 43, z: -52 }, { x: 30, z: -74 }, { x: 14, z: -84 }, { x: 78, z: 30 }],
   lines: { engage: ['空気の無い場所で、叫んでも届かんぞ。', '影に入れ。……そこが、お前の墓だ。', '侵入者。酸素の無駄だ。'], leap: ['跳ぶぞ。', '上を見ろ。', '逃げ場は無い。'], hurt: ['気密、保持。', '擦り傷だ。塞がる。'], retreat: ['予備の酸素に切り替える。……まだ動ける。', '蝕は、まだ終わらん。'], loss: ['船外班、一名消失。', '……呼吸が一つ減ったか。'] },
 };

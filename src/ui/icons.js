@@ -857,6 +857,10 @@ const LOOT = {
     <rect x="22" y="20" width="6" height="7" rx="1" fill="#b08a3a"/><circle cx="25" cy="24" r="1" fill="#3a2a10"/>
     <rect x="11" y="29" width="7" height="11" rx="2" fill="#7fc23a"/><rect x="12.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/><rect x="32" y="29" width="7" height="11" rx="2" fill="#7cc8ec"/><rect x="33.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/>
     <path d="M25 40 V32 M25 33 q-4 -1 -4.5 2 M25 34 q4 -1 4.5 2" stroke="#9fb96a" stroke-width="1.1" fill="none"/><path d="M19 35 h3 l.6 2.6 h-4.2 z M28 36 h3 l.6 2.6 h-4.2 z" fill="#f1f3ea"/>`),
+  // 「織女」の溶接針 (宇宙基地 boss, src/boss-orihime.js)
+  l_orihime: () => svg(50, 50, `
+    <path d="M12 44 C4 34 10 24 18 30" fill="none" stroke="#b5561c" stroke-width="2.4"/><path d="M12 38 L27 23 L32 28 L17 43 Q13 46 11 43 Q9 41 12 38 Z" fill="#c4c0b4"/><path d="M15 38.5 L27 26.5" stroke="#8d897e" stroke-width="1" stroke-dasharray="1.4 1.2"/><path d="M25 21 L29 17 L38 26 L34 30 Z" fill="#b5561c"/>
+    <path d="M31.5 19.5 L38 13 L42 17 L35.5 23.5 Z" fill="#7d8386"/><path d="M38.5 13.5 L45 5.5 L41.7 16.6 Z" fill="#a9824a"/><circle cx="45" cy="5.5" r="4.6" fill="#ffb45a" opacity=".35"/><circle cx="45" cy="5.5" r="2.1" fill="#fff0cc"/><path d="M45 -1 v3 M51 5.5 h-3 M40.6 2 l1.7 1.6" stroke="#ffcf80" stroke-width="1"/>`),
   // 「堰守」の水門の札 (灰沢ダム boss, src/boss-sekimori.js)
   l_sekimori: () => svg(50, 50, `
     <path d="M25 12 C16 2 34 2 25 12" fill="none" stroke="#7a2f24" stroke-width="2.2"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="#8a6234"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="none" stroke="#c29a5e" stroke-width="1.4"/>
