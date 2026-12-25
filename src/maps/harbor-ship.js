@@ -12,7 +12,8 @@ import { makeTools } from './harbor-port.js';
 import { DECK, HOLD, SHIP, LOWER, HATCH, STAIR_H2, STAIR_ENG, BREACH } from './harbor.js';
 
 const PI = Math.PI, NC = { collide: false };
-const BLACK = '#26282b', BOOT = '#6a2a22', WHITE = '#d9d7cc', BUFF = '#b99a5a', LINING = '#6b5a4c';
+let BLACK = '#26282b', BUFF = '#b99a5a';
+const BOOT = '#6a2a22', WHITE = '#d9d7cc', LINING = '#6b5a4c';
 
 /** rect minus several holes (holes may stick out of the rect) */
 function minusAll(r, holes) {
@@ -33,6 +34,7 @@ function minusAll(r, holes) {
 }
 
 export function buildShip(w, K, rt) {
+  BLACK = w.props.on ? '#8a9294' : '#26282b'; BUFF = w.props.on ? '#a38c62' : '#b99a5a';      // under the photo of painted steel
   const T = makeTools(w, K);
   hull(w, K, T, rt);
   deck(w, K, T);
@@ -53,6 +55,16 @@ function hull(w, K, T, rt) {
   hb(S.x0, DECK, 23.7, 58, BW, 24);
   // red boot-topping band + rust skin just proud of the plating (visual)
   for (const z of [9.98, 24.0]) w.B(S.x0, Y0, z, 58, -0.9, z + 0.02, 'hb_hull', { collide: false, color: BOOT });
+  if (w.props.on) {   // belting, sheer strake, plate seams, scuppers with their rust, load line
+    for (const [z, o] of [[10, -1], [24, 1]]) {
+      const gaps = z === 10 ? [[S.x0, 15.95], [19.05, 34.95], [38.05, 58]] : [[S.x0, 58]], f = z + o * 0.012;
+      K.rod([S.x0, DECK - 0.14, z + o * 0.02], [58, DECK - 0.14, z + o * 0.02], 0.075, 0.075, '#3c4245'); for (const [a, b] of gaps) K.rod([a, BW + 0.02, z - o * 0.12], [b, BW + 0.02, z - o * 0.12], 0.07, 0.07, '#54524c');
+      for (const y of z === 10 ? [0.35] : [0.35, -0.9, -2.2]) K.bar([S.x0, y, f], [58, y, f], 0.026, '#4e575b');
+      for (let x = S.x0 + 5.5, i = 0; x < 58; x += 5.6, i++) { if (z === 24 && x > BREACH.x0 - 0.6 && x < BREACH.x1 + 0.6) continue; K.bar([x, z === 10 ? 0 : -3.6, f], [x, DECK - 0.2, f], 0.024, '#4e575b'); const X = x + 2.4; if (gaps.some(([a, b]) => X > a + 0.6 && X < b - 0.6)) { w.B(X - 0.22, DECK + 0.03, z + (o < 0 ? -0.02 : 0), X + 0.22, DECK + 0.15, z + (o < 0 ? 0 : 0.02), 'paint', { collide: false, color: '#17181a' }); w.traces.wall('drip_' + 'ab'[i % 2], 'x', z + o * 0.02, X - 0.3, X + 0.35, z === 10 ? 0.02 : -2.6, DECK + 0.05, o, 0.95, { flip: i % 3 === 0 }); w.traces.wall('rust', 'x', z + o * 0.02, X - 0.16, X + 0.16, 0.1, DECK + 0.04, o, 0.9); } }
+      w.traces.leak('x', z + o * 0.03, S.x0, z === 24 ? BREACH.x0 - 0.5 : 58, z === 10 ? 0 : -2.4, DECK - 0.1, o, 0.9);
+      if (z === 24) { w.traces.leak('x', z + 0.03, BREACH.x1 + 0.5, 58, -2.4, DECK - 0.1, o, 0.9); for (let x = S.x0; x < 57; x += 2.4) { const q = w.hash(x, 24); if (!(x > BREACH.x0 - 2.4 && x < BREACH.x1)) w.traces.wall(q < 0.5 ? 'moss_a' : 'moss_b', 'x', 24.05, x, x + 2.5, -1.5, -0.62, 1, 0.75, { flip: q < 0.25 }); } }
+    }
+  }
   // jagged plates around the breach
   for (const [x, a] of [[BREACH.x0, -0.5], [BREACH.x1, 0.5]]) K.quad([x, HOLD, 24.02], [x + a, HOLD + 1.2, 24.5], [x + a * 0.4, HOLD + 2.5, 24.3], [x, HOLD + 2.4, 24.02], '#4a2a20');
   K.quad([BREACH.x0, HOLD + 2.4, 24.02], [BREACH.x0 + 1.4, HOLD + 2.9, 24.6], [BREACH.x1 - 1, HOLD + 2.7, 24.4], [BREACH.x1, HOLD + 2.4, 24.02], '#4a2a20');
@@ -73,8 +85,8 @@ function hull(w, K, T, rt) {
   w.B(LOWER.x1, DECK - 0.04, 11, 58, DECK, 23, 'hb_deck', { collide: false, color: '#7a4a3a' });
   for (const h of holes) rt.navMasks.push({ x0: h.x0 - 0.3, z0: h.z0 - 0.3, x1: h.x1 + 0.3, z1: h.z1 + 0.3 });
   // name on the bow and the transom, draught marks
-  K.sign('第八灰浦丸', 52, 0.2, 24, 's', 6, 0.8, { bg: BLACK, fg: '#e8e4d6', off: 0.04 });
-  K.sign('第八灰浦丸', S.x0, 0.6, zc, 'w', 5, 0.7, { bg: BLACK, fg: '#e8e4d6', sub: 'HAIURA', off: 0.04 });
+  K.sign('第八灰浦丸', 52, 0.2, 24, 's', 6, 0.8, { bg: w.props.on ? '#50585b' : '#26282b', fg: '#e8e4d6', off: 0.04 });
+  K.sign('第八灰浦丸', S.x0, 0.6, zc, 'w', 5, 0.7, { bg: w.props.on ? '#50585b' : '#26282b', fg: '#e8e4d6', sub: 'HAIURA', off: 0.04 });
   // mooring lines to the quay bollards, tyre fenders
   for (const [x, bx] of [[-4, -17.5], [57, 66.5]]) K.bar([x, DECK + 0.9, 10.1], [bx, 0.55, 9.2], 0.07, '#8a7a5a');
   // anchor chain down to the mud at the bow

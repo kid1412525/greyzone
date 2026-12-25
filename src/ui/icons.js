@@ -13,6 +13,7 @@ import { BOUNTY_ICON } from '../bounty-icons.js';   // 賞金首の認識票
 import { caseIconSVG } from '../keycase.js';   // key cases
 import { boxIconSVG } from '../stash-box.js';   // stash boxes
 import { throwIcon } from './throw-icons.js';
+import { hasProp } from '../item-props.js';
 import { weaponThumbIcon } from './weapon-thumbs.js';   // rendered 3D thumbnails (falls back to the SVG)
 
 const svg = (w, h, body, extra = '') =>
@@ -849,6 +850,19 @@ const LOOT = {
     <rect x="23.4" y="7" width="3.2" height="14" fill="#c8ab58"/><rect x="14" y="4" width="22" height="4.6" rx="2.2" fill="#8a5a33"/><rect x="14" y="4" width="22" height="1.6" rx=".8" fill="#a87546"/>
     <rect x="17" y="27" width="16" height="9" rx="1" fill="#c8ab58" stroke="#7a5a1e" stroke-width=".8"/><text x="25" y="34" font-size="6.4" font-weight="700" text-anchor="middle" fill="#3a2a10" font-family="sans-serif">発破</text>
     <circle cx="14.5" cy="38" r="1.8" fill="#d9b45a"/><circle cx="35.5" cy="38" r="1.8" fill="#d9b45a"/>`),
+  // 「鈴蘭」の調剤鞄 (北方研究施設 boss, src/boss-suzuran.js)
+  l_suzuran: () => svg(50, 50, `
+    <path d="M18 15 q0 -7 7 -7 t7 7" fill="none" stroke="#2c1c12" stroke-width="3"/>
+    <path d="M9 22 q1 -7 8 -7 h16 q7 0 8 7 l2 17 q0 4 -4 4 h-28 q-4 0 -4 -4 z" fill="#4a2f1e"/><path d="M9 22 q1 -7 8 -7 h16 q7 0 8 7 z" fill="#6a4429"/><path d="M8.6 24 h32.8" stroke="#2c1c12" stroke-width="1.4"/>
+    <rect x="22" y="20" width="6" height="7" rx="1" fill="#b08a3a"/><circle cx="25" cy="24" r="1" fill="#3a2a10"/>
+    <rect x="11" y="29" width="7" height="11" rx="2" fill="#7fc23a"/><rect x="12.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/><rect x="32" y="29" width="7" height="11" rx="2" fill="#7cc8ec"/><rect x="33.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/>
+    <path d="M25 40 V32 M25 33 q-4 -1 -4.5 2 M25 34 q4 -1 4.5 2" stroke="#9fb96a" stroke-width="1.1" fill="none"/><path d="M19 35 h3 l.6 2.6 h-4.2 z M28 36 h3 l.6 2.6 h-4.2 z" fill="#f1f3ea"/>`),
+  // 「土竜」の信号灯 (霧ヶ崎旧市街 boss, src/boss-mogura.js)
+  l_mogura: () => svg(50, 50, `
+    <path d="M15 15 q0 -11 10 -11 t10 11" fill="none" stroke="#6d7276" stroke-width="2.4"/><path d="M18 14 l3 -6 h8 l3 6 z" fill="#8a6a2a"/>
+    <rect x="12" y="14" width="26" height="28" rx="3" fill="#b08a3a"/><rect x="12" y="14" width="26" height="4" rx="2" fill="#d9b45a"/><rect x="10" y="41" width="30" height="5" rx="2" fill="#6a4e1a"/>
+    <circle cx="25" cy="29" r="9.4" fill="#3a2a10"/><circle cx="25" cy="29" r="7.6" fill="#2fae78"/><path d="M19.5 26 a6.5 6.5 0 0 1 7 -4" fill="none" stroke="#d8ffe8" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="37" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/><rect x="8" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
@@ -1463,6 +1477,13 @@ export function itemIcon(item) {
 function itemIconRaw(item) {
   const d = typeof item === 'object' && item && !item.type ? def(item) : (typeof item === 'string' ? def(item) : item);
   if (!d) return genericIcon();
+  const html = drawnIcon(item, d);
+  if (d.type === 'weapon' || d.type === 'mod' || d.type === 'melee') return html;
+  if (!PROP_ID) { PROP_ID = new Map(); for (const [k, v] of Object.entries(ITEMS)) if (hasProp(k)) PROP_ID.set(v, k); }
+  return PROP_ID.has(d) ? weaponThumbIcon(null, d, html) : html;      // small things with a model: a picture of it, the drawing until it is ready
+}
+let PROP_ID = null;
+function drawnIcon(item, d) {
   if (d.type === 'mod') { const id = Object.keys(MOD_ID).find((k) => ITEMS[k] === d); return weaponThumbIcon(null, d, id ? MOD_ID[id](d) : modIcon(d)); }   // a picture of the real model; the drawing until it is ready
   if (d.type !== 'weapon') {
     const ov = ID_ICON[d.id || Object.keys(ID_ICON).find((k) => ITEMS[k] === d)];

@@ -7,6 +7,7 @@
 // ============================================================
 import { shade, buildBuckets } from './dam-finish.js';
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../noise.js';
 
 const ROOT = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/dam/';
@@ -52,10 +53,27 @@ export function propShades(K, group) {
 }
 
 const PLAIN = new THREE.MeshBasicMaterial();      // what only throws a shadow never shows its material
+/**
+ * The scanned rocks are cut down to 460 triangles, every texture island for itself: gaps along the seams, large flat faces. A closed skin is laid over them:
+ * an even ball of 1,000 points, each drawn in to where its ray last meets the scan, faces softened a little, then small bumps and ledges. g is in −1…1.
+ */
+function wrap(g, seed) {
+  const p = g.attributes.position.array, id = g.index.array, T = []; for (let i = 0; i < id.length; i += 3) { const [a, b, c] = [id[i] * 3, id[i + 1] * 3, id[i + 2] * 3], A = [p[a], p[a + 1], p[a + 2]], U = [p[b] - A[0], p[b + 1] - A[1], p[b + 2] - A[2]], V = [p[c] - A[0], p[c + 1] - A[1], p[c + 2] - A[2]], m = [0, 1, 2].map((e) => A[e] + (U[e] + V[e]) / 3), ml = Math.hypot(...m) || 1, R = Math.max(Math.hypot(...m.map((e, h) => e - A[h])), Math.hypot(...m.map((e, h) => e - A[h] - U[h])), Math.hypot(...m.map((e, h) => e - A[h] - V[h]))) * 1.05; T.push(...A, ...U, ...V, m[0] / ml, m[1] / ml, m[2] / ml, R < ml ? Math.sqrt(1 - (R / ml) ** 2) : -1); } const F = Float64Array.from(T);      // + a cone round the triangle: most are passed over at once
+  const q = mergeVertices(new THREE.IcosahedronGeometry(1, 9).deleteAttribute('normal').deleteAttribute('uv'), 1e-4), Q = q.attributes.position.array, n = Q.length / 3, r = new Float32Array(n), I = q.index.array, nb = Array.from({ length: n }, () => new Set());
+  for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) { nb[I[i + k]].add(I[i + (k + 1) % 3]); nb[I[i + (k + 1) % 3]].add(I[i + k]); }
+  for (let i = 0; i < n; i++) { const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2]; let best = 0;
+    for (let t = 0; t < F.length; t += 13) { if (x * F[t + 9] + y * F[t + 10] + z * F[t + 11] < F[t + 12]) continue;
+      const ux = F[t + 3], uy = F[t + 4], uz = F[t + 5], vx = F[t + 6], vy = F[t + 7], vz = F[t + 8], hx = y * vz - z * vy, hy = z * vx - x * vz, hz = x * vy - y * vx, d = ux * hx + uy * hy + uz * hz; if (d > -1e-9 && d < 1e-9) continue; const f = 1 / d, sx = -F[t], sy = -F[t + 1], sz = -F[t + 2], u = (sx * hx + sy * hy + sz * hz) * f; if (u < -0.02 || u > 1.02) continue;
+      const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (x * qx + y * qy + z * qz) * f; if (v < -0.02 || u + v > 1.02) continue; const l = (vx * qx + vy * qy + vz * qz) * f; if (l > best) best = l; } r[i] = best; }
+  const mean = (i, all) => { let s = 0, c = 0; for (const j of nb[i]) if (all || r[j] > 0) { s += r[j]; c++; } return c ? s / c : 0; }; for (let k = 0; k < 6; k++) for (let i = 0; i < n; i++) if (!(r[i] > 0)) r[i] = mean(i, false); for (let i = 0; i < n; i++) if (!(r[i] > 0)) r[i] = 0.6;
+  const r2 = r.map((v, i) => v * 0.55 + mean(i, true) * 0.45), s = seed * 7.3, w = (x, y, z) => Math.sin(x * 5.1 + s + 1.7 * Math.sin(y * 4.3 + s)) * Math.sin(y * 6.7 - s + 1.3 * Math.sin(z * 5.9)) * Math.sin(z * 5.3 + s * 2 + 1.5 * Math.sin(x * 4.7));
+  for (let i = 0; i < n; i++) { const R = r2[i], x = Q[i * 3] * R, y = Q[i * 3 + 1] * R, z = Q[i * 3 + 2] * R, h = w(x, y, z) * 0.06 + w(x * 2.7 + 3, y * 2.7, z * 2.7) * 0.03, l = Math.abs(((y * 2.6 + x * 0.7 + s) % 1 + 1) % 1 - 0.5), k = 1 + h - 0.028 * Math.max(0, 1 - l * 7); Q[i * 3] = x * k; Q[i * 3 + 1] = y * k; Q[i * 3 + 2] = z * k; }
+  q.computeVertexNormals(); return q;
+}
 /** Boulders: rocks = [[x, y, z, sx, sy, sz, yaw, wet, moss]] (centre + half extents) → one InstancedMesh per shape and area. */
 export function buildRocks(rocks, mat, group, kind = /^(rock_moss_set|boulder)/) {
   const D = DATA; if (!D || !rocks.length) return null; const names = Object.keys(D.meta).filter((n) => kind.test(n)); if (!names.length) return null; const O = new THREE.Object3D(), R = mulberry32(5), geo = {}, col = new THREE.Color(), lists = new Map();
-  const shape = (n) => (geo[n] ||= (() => { const m = D.meta[n], P = new Float32Array(m.n * 3), N = new Float32Array(m.n * 3), k = m.q / 32767; for (let i = 0; i < m.n; i++) for (let a = 0; a < 3; a++) { P[i * 3 + a] = (D.pos[(m.v + i) * 4 + a] * k - (a === 1 ? m.s[1] / 2 : 0)) / (m.s[a] / 2); N[i * 3 + a] = D.nor[(m.v + i) * 4 + a] * m.s[a]; } for (let i = 0; i < m.n; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let a = 0; a < 3; a++) N[i * 3 + a] /= l; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(D.idx.slice(m.i, m.i + m.k), 1)); return g; })());
+  const shape = (n) => (geo[n] ||= (() => { const m = D.meta[n], P = new Float32Array(m.n * 3), N = new Float32Array(m.n * 3), k = m.q / 32767; for (let i = 0; i < m.n; i++) for (let a = 0; a < 3; a++) { P[i * 3 + a] = (D.pos[(m.v + i) * 4 + a] * k - (a === 1 ? m.s[1] / 2 : 0)) / (m.s[a] / 2); N[i * 3 + a] = D.nor[(m.v + i) * 4 + a] * m.s[a]; } for (let i = 0; i < m.n; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let a = 0; a < 3; a++) N[i * 3 + a] /= l; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(D.idx.slice(m.i, m.i + m.k), 1)); return n.startsWith('rock_moss') ? wrap(g, names.indexOf(n) + 1) : g; })());
   // every rock in two forms: the scan close by, a coarse one (corners of a 5 × 5 × 5 lattice) further off and in shadows; picked rock by rock for the view
   const coarse = (g) => { const p = g.attributes.position.array, id = g.index.array, n = 5, key = new Map(), of = [], P = [], C = []; for (let i = 0; i < p.length; i += 3) { const k = [0, 1, 2].map((a) => Math.min(n - 1, Math.max(0, Math.floor((p[i + a] * 0.5 + 0.5) * n)))).join(); let c = key.get(k); if (c == null) { c = C.length; key.set(k, c); C.push(0); P.push(0, 0, 0); } of.push(c); C[c]++; for (let a = 0; a < 3; a++) P[c * 3 + a] += p[i + a]; } for (let c = 0; c < C.length; c++) for (let a = 0; a < 3; a++) P[c * 3 + a] /= C[c]; const I = [], seen = new Set(); for (let i = 0; i < id.length; i += 3) { const [a, b, c] = [of[id[i]], of[id[i + 1]], of[id[i + 2]]]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(k)) continue; seen.add(k); I.push(a, b, c); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setIndex(I); q.computeVertexNormals(); return q; };
   for (const r of rocks) { const n = names[Math.floor(R() * names.length)]; (lists.get(n) || lists.set(n, []).get(n)).push(r); }
@@ -66,11 +84,11 @@ export function buildRocks(rocks, mat, group, kind = /^(rock_moss_set|boulder)/)
     sets.push({ M, Q, S, near: mk(g, false), far: mk(low, false), shade: mk(low, true) }); sets[sets.length - 1].shade.material = PLAIN;
   }
   const fr = new THREE.Frustum(), fs = new THREE.Frustum(), m4 = new THREE.Matrix4(), put = (m, q, i) => { m.instanceMatrix.array.set(q.M.subarray(i * 16, i * 16 + 16), m.n * 16); m.instanceColor.array.set(q.Q.subarray(i * 3, i * 3 + 3), m.n * 3); m.n++; };
-  return { sets, update(camera, sun) {
+  return { sets, update(camera, sun, V = null) {
     const c = camera.position, zoom = Math.max(1, 0.7265 / Math.tan((camera.fov * Math.PI) / 360)), sh = sun?.castShadow && sun.shadow.camera; fr.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (sh) fs.setFromProjectionMatrix(m4.multiplyMatrices(sh.projectionMatrix, sh.matrixWorldInverse));
     for (const q of sets) {
       q.near.n = q.far.n = q.shade.n = 0;
-      q.S.forEach((s, i) => { const d = c.distanceTo(s.center) / zoom - s.radius; if (d < 150 * Math.min(1, s.radius * 1.6) + 20 && fr.intersectsSphere(s)) put(d < 11 + s.radius * 9 ? q.near : q.far, q, i); if (sh && d < 60 && s.radius > 0.3 && fs.intersectsSphere(s)) put(q.shade, q, i); });
+      q.S.forEach((s, i) => { const d = c.distanceTo(s.center) / zoom - s.radius; if (d < 150 * Math.min(1, s.radius * 1.6) + 20 && fr.intersectsSphere(s) && (!V || V.sees(s.center.x, s.center.y, s.center.z, s.radius))) put(d < 11 + s.radius * 9 ? q.near : q.far, q, i); if (sh && d < 60 && s.radius > 0.3 && fs.intersectsSphere(s)) put(q.shade, q, i); });
       for (const m of [q.near, q.far, q.shade]) { if (m !== q.shade) m.count = m.n; m.visible = m.n > 0; if (m.n) for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.n * w); a.needsUpdate = true; } }
     }
   } };

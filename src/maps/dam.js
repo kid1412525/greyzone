@@ -23,6 +23,8 @@
 //  • Ground nav: every cell is evaluated at its own ground level; steep cells, the river and the
 //    lake are closed, stair strips forced open. The galleries have their own two NavGrids and crews.
 // ============================================================
+import { uLit } from './dam-finish.js';
+import { Portals } from './dam-portals.js';
 import { layCover } from './dam-cover.js';
 import * as THREE from 'three';
 import { clamp, damp, lerp, rand, shuffle, glowTexture } from '../utils.js';
@@ -43,6 +45,7 @@ import { dressRooms } from './dam-rooms.js';
 import { STORIES } from './dam-stories.js';
 import { decorate } from './dam-decor.js';
 import { dressBox } from './dam-boxes.js';
+import { PropBatch, propPack } from '../prop-models.js';
 import { loadProps, propsReady, buildProps, buildRocks, propShades } from './dam-props.js';
 import { LampShade, blankShade } from './dam-lampshade.js';
 import { addWet, Probes } from '../fx/wet.js';
@@ -155,7 +158,7 @@ const SWITCH_TIME = 5;      // station power / gate panel (seconds, must stay cl
 const SIREN_TIME = 40;      // discharge starts this long after the gate order
 const LIFT_SPEED = 2.6;
 
-PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.quality === 'low'; return Promise.all([loadGround(low), loadForest(low), loadUnder(low), loadProps(), loadWater()]); };
+PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.quality === 'low'; return Promise.all([loadGround(low), loadForest(low), loadUnder(low), loadProps(), loadWater(), propPack('cars'), propPack('loot')]); };
 
 // ============================================================ build
 /** Boxes whose searched side had no room to stand (flats with chance furnishing): type|x|y|z → x, z, yaw. */
@@ -173,6 +176,7 @@ export function buildDam(w) {
   w.rt = rt;
   w.mapView = MAP_VIEW;
   w.dm = { K };
+  w.dmCars = new PropBatch(w.quality); w.dmCars.w = w;      // vehicles from the common set (dam-cars.js)
   // what a bullet, a blast or a boot meets on the open ground (src/effects.js: dust, chips, marks)
   { const yards = ['admin', 'plazaE', 'valve', 'power', 'switchyard', 'yardW', 'toeW', 'toeE', 'boat'].map((k) => PADS[k]); w.surfaceKind = (x, y, z) => {
     if (Math.abs(y - groundY(x, z)) > 0.5) return null; if (roadDistG(x, z) < 0.02) return (z < -104 && x < -30) || (x > -40 && x < -24 && z > -100 && z < 10) || (x < -76 && z > 55) ? 'gravel' : 'asphalt'; if (z > 40 && y < HWL - 0.5) return 'gravel';
@@ -200,7 +204,7 @@ export function buildDam(w) {
   rt.water = new Water(w, K);
   rt.buildLift();
   rt.buildDynamic();
-  K.finish(); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
+  K.finish(); w.dmCars.build(w.objects); w.propBatches.push(w.dmCars); addWet(w, wetFloors()); w.probes = new Probes(wetRooms(), { size: 160, face: 96, far: 90 }); w.drip = 0.4;
 
   w.extracts = [
     { name: '西の県道', x: -126.5, z: 40, r: 3.5, noLamp: true },
@@ -248,6 +252,15 @@ function liftDoorTex(width) {
   const J = '"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif'; c.fillStyle = '#d9dbd2'; c.fillRect(W * 0.78, 150, 0.62 * m * 0.55, 66); c.fillStyle = '#23302b'; c.textAlign = 'center'; c.font = `700 17px ${J}`; const px = W * 0.78 + 0.31 * m * 0.55; c.fillText('人荷用昇降機', px, 172); c.font = `600 14px ${J}`; c.fillText('積載 1500 kg', px, 191); c.fillText('定員 23 名', px, 208);
   c.save(); c.translate(W * 0.17, 205); c.rotate(-0.035); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(-66, -50, 138, 106); c.fillStyle = '#e6e1cf'; c.fillRect(-69, -53, 138, 106); c.fillStyle = 'rgba(196,178,120,0.75)'; c.fillRect(-26, -62, 52, 17); c.fillStyle = '#a5281c'; c.font = `800 24px ${J}`; c.fillText('停電中', 0, -14); c.fillStyle = '#26241f'; c.font = `600 13px ${J}`; c.fillText('主電源は発電所', 0, 12); c.fillText('附属棟 1 階 配電盤', 0, 32); c.restore();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+/** The panes that glow at night (src/weather.js) are meant for the view from outside: whoever stands in the room looks through the glass into the night. Where a room lies on one side only that side goes dark, between two rooms both do. */
+function outward(mesh, rooms) {
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(), one = new Float32Array(mesh.count), at = (d) => { const x = p.x + n.x * d, y = p.y, z = p.z + n.z * d; return rooms.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && y > r.y0 && y < r.y0 + r.h); };
+  for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m); n.setFromMatrixColumn(m, 2).normalize(); const a = at(0.6), b = at(-0.6), L = (a || b)?.lamps?.filter((l) => l.pow !== 0); one[i] = (a && b) || L?.length === 0 ? 2 : a ? -1 : b ? 1 : 0; if (L?.length && mesh.instanceColor) { c.set(L[0].glow || '#ffe6c0'); if (c.b > c.r * 0.72) { mesh.getColorAt(i, c); c.r *= 0.62; c.b *= 2.1; mesh.setColorAt(i, c); mesh.instanceColor.needsUpdate = true; } } }      // no lamp burning: a black window; fluorescent tubes: a white one
+  mesh.geometry.setAttribute('aOut', new THREE.InstancedBufferAttribute(one, 1)); const M = mesh.material;
+  M.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOut; varying float vOut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOut = aOut;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vOut > 1.5 || (vOut > 0.5 && !gl_FrontFacing) || (vOut < -0.5 && gl_FrontFacing)) discard;'); };
+  M.customProgramCacheKey = () => 'dm-out'; M.forceSinglePass = true; M.needsUpdate = true;      // in two passes three.js turns the winding round: gl_FrontFacing would be true for both sides
 }
 
 export class DamRuntime {
@@ -316,17 +329,27 @@ export class DamRuntime {
       if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk_0/)].filter(Boolean); }); }
       this.forest = new Forest(game.renderer, K.inst.cedar, K.inst.lod, { quality: key });
       this.under = new Under((K.under ||= plantUnder(w, K)), { quality: key });
-      w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
+      w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.stood = false; this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
       if (this.hooked) return; this.hooked = true;
-      const scene = w.scene, prev = scene.onBeforeRender; let t = game.time;
+      const scene = w.scene, prev = scene.onBeforeRender, V = (this.portals = new Portals(scene, w.rooms)); let t = game.time;
       scene.onBeforeRender = (r, s, cam) => {      // pick the visible trees with the exact camera of every render (killcam, scopes…)
         if (game.world !== w) { scene.onBeforeRender = prev; return; }
         if (this.water.busy || !this.forest || !(cam.layers.mask & 1)) return;               // the mirror pass of the lake itself; overlay passes (thermal sight)
-        this.water.reflect(r, s, cam, FU);
-        const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun); this.under.update(cam); for (const q of this.rocks || []) q.update(cam, w.sun); t = now;
+        V.pick(cam); this.water.reflect(r, s, cam, FU, V); const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun, V); this.under.update(cam, V); for (const q of this.rocks || []) q.update(cam, w.sun, V); t = now; V.hide(this.fixed, game.containers?.list);
       };
     };
     if (forestReady() && underReady() && propsReady()) build(); else this.forestP = Promise.all([loadForest(low), loadUnder(low), loadProps().catch((e) => console.warn('[dam] props', e))]).then(build).catch((e) => console.error('[dam] assets', e));
+  }
+
+  /** Sort out what never moves: no matrices to compute for it (still), and dam-portals.js may leave it out of the picture (fixed: geometry in world coordinates; things: doors, lift, water). Once at the start and once more when the wood and the furniture have been loaded. */
+  stand(g) {
+    const V = this.portals, zero = (o) => o.isMesh && !o.children.length && o.matrixAutoUpdate && o.position.lengthSq() === 0 && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1, add = this.w.objects.children.filter(zero);
+    for (const o of add) { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; } this.still = [...(this.still || []), ...add];
+    const own = new Set(Object.values(this.w.M)); this.fixed = [...this.still, ...g.scene.children.filter((o) => zero(o) && o.castShadow && own.has(o.material))].filter((o) => o.frustumCulled && !o.isInstancedMesh && !o.isBatchedMesh && !o.isSkinnedMesh && ![].concat(o.material).some((m) => m.isShaderMaterial));
+    if (!V) return; this.stood = true; V.things.length = V.inst.length = 0; const W = this.water, wet = new Set([W.lake, W.river, W.flood, W.basin, W.boil, W.veil, ...W.weeps, ...W.sheets]), not = new Set([this.lift?.G, this.forest?.group, this.under?.group, ...this.still]);
+    for (const o of wet) if (o) V.thing(o, 2); if (this.lift) V.thing(this.lift.G, 0.3, GAL_LO - 6, CREST + 6);
+    for (const o of this.w.objects.children) if (!wet.has(o) && !not.has(o) && !o.isLight && (o.isGroup || (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh))) V.thing(o, 1.2);
+    g.scene.traverse((o) => { if (o.isInstancedMesh) V.inst.push(o); });
   }
 
   // ---------------------------------------------------------------- navigation
@@ -388,7 +411,7 @@ export class DamRuntime {
   bounceOf(r) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, A = 2 * (w * d + (w + d) * r.h), c = new THREE.Color(0, 0, 0), t = new THREE.Color(); let f = 0; const add = (p, h, q = 1) => { if (!(p > 0)) return; p *= q; f += p; const m = t.set(h || '#ffe6c4'); c.r += m.r * p; c.g += m.g * p; c.b += m.b * p; };
     if (r.lamps) for (const l of r.lamps) add((l.pow ?? 1) * 14, l.col || '#ffd9a8', l.flk ? 0.7 : 1); for (const l of this.w.dmLamps || []) if (l[3] && l[0] > r.x0 && l[0] < r.x1 && l[2] > r.z0 && l[2] < r.z1 && l[1] > r.y0 && l[1] < r.y0 + r.h + 3) add(l[3], l[4]);
-    if (f > 0) c.multiplyScalar(1 / f); return { k: Math.min(1.35, ((4 * Math.PI * f) / A) * 0.34), c: f > 0 ? c.lerp(t.set('#ffffff'), 0.35) : c };
+    if (f > 0) c.multiplyScalar(1 / f); return { k: Math.min(1.1, ((4 * Math.PI * f) / A) * 0.27), c: f > 0 ? c.lerp(t.set('#ffffff'), 0.35) : c };
   }
 
   // ---------------------------------------------------------------- raid lifecycle
@@ -561,24 +584,25 @@ export class DamRuntime {
       this.placeLift();
     }
 
+    if (g.weather?.windowMesh && g.weather.windowMesh !== this.winM) { this.winM = g.weather.windowMesh; outward(this.winM, this.w.rooms || []); }
+    if (!this.fixed || (this.portals && !this.stood)) this.stand(g); this.portals?.work(this.fixed, 1.2);
     if (!this.hung && this.w.indoorLights) { this.hung = true; this.K.hangLamps(); for (const s of this.w.indoorLights.pool || []) s.L.distance = 9.0625; }
     // ---- darkness inside the dam / the powerhouse basement
     const inside = (inDamBody(cam.x, cam.z) && cam.y < faceY(cam.z) + 0.3) || this.inTower(cam) || (cam.x > PH.x0 && cam.x < PH.x1 && cam.z > PH.z0 && cam.z < PH.z1 && cam.y < -0.4);
     if (!this.gWatch) { const gm = this.K.M.ground; for (const o of this.w.objects.children) if (o.material === gm) o.renderOrder = 0.5;      // the ground comes after everything that hides parts of it
-      this.still = this.w.objects.children.filter((o) => o.isMesh && !o.children.length && o.matrixAutoUpdate && o.position.lengthSq() === 0 && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1); for (const o of this.still) { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }
       this.gWatch = watchGround(this.w.objects.children.filter((o) => o.isMesh && o.material === gm), gm, g, () => this.lowK < 0.05 && !this.inRoom) || {}; } this.lowK = damp(this.lowK, inside ? 1 : 0, 3.5, dt);
     this.openK = damp(this.openK || 0, cam.y < 8 && cam.z > 9 && cam.z < 32.2 && Math.abs(Math.abs(cam.x) - ADIT_X) < 1.3 ? 1 : 0, 3, dt); const dk = this.lowK * (1 - this.openK); GU.uEnc.value = 0.0416 / lerp(1, 0.26, dk); if (this.veilM) this.veilM.color.copy(AIR.uHzH.value).multiplyScalar(0.22 * this.lowK * clamp((cam.z - 15) / 13, 0, 1));      // in an adit one looks out into the light: only the walls stay dark
     const hemi = g.weather?.findHemi?.();
     if (hemi && W) { const base = W.rain ? hemi.intensity : W.hemi; const moon = g.night ? (W.rain ? 2.7 : 4.2) : 1; if (this.lowK > 0.005 || moon > 1 || this.hemiTouched) { hemi.intensity = base * lerp(1, 0.3, dk) * moon; this.hemiTouched = this.lowK > 0.005 || moon > 1; } }
     if (hemi && W && this.duskOf !== W) { this.duskOf = W; if (g.weather?.opts?.time === 'dusk') hemi.color.lerp(_bg2, 0.6); }      // the shade at dusk is lit by a blue sky, not by the pink one
     // one sky, four lights: clear = a hard warm sun against blue shade; cloud and fog = almost no direct light, soft faint shadows; dusk = orange where the last sun strikes, blue everywhere else
-    { const s = g.world?.sun, o = g.weather?.opts; if (s && W && hemi && o && !g.night && this.sunOf !== W) { this.sunOf = W; const dusk = o.time === 'dusk', [k, h, sh] = { clear: dusk ? [1.75, 0.86, 1] : [1.62, 0.8, 1], overcast: dusk ? [0.6, 1.12, 0.6] : [0.5, 1.3, 0.55], fog: [0.22, 1.32, 0.25], rain: [0.6, 1.12, 0.45] }[o.weather] || [1, 1, 1]; s.intensity *= k; if (!W.rain) W.hemi *= h; hemi.intensity *= h; if (s.shadow) s.shadow.intensity = sh; if (o.weather === 'clear') { s.color.set(dusk ? '#ff8f46' : '#fff0da'); if (!dusk) { hemi.color.lerp(_bg2, 0.55); this.hemiTouched = true; } } else if (!dusk) s.color.lerp(_wh, 0.6); } else if (s?.shadow && g.night) s.shadow.intensity = 1; AIR.uSkC.value.set(o?.weather === 'clear' ? (g.night ? 0.12 : 1) : 0, g.night && o?.weather === 'clear' ? 1 : g.night && o?.weather === 'overcast' ? 0.25 : 0); if (s) AIR.uSkM.value.copy(s.position).sub(s.target?.position || _z0).normalize(); }
+    { const s = g.world?.sun, o = g.weather?.opts; if (s && W && hemi && o && !g.night && this.sunOf !== W) { this.sunOf = W; const dusk = o.time === 'dusk', [k, h, sh] = { clear: dusk ? [1.75, 0.86, 1] : [1.62, 0.8, 1], overcast: dusk ? [0.6, 1.12, 0.6] : [0.5, 1.3, 0.55], fog: [0.22, 1.32, 0.25], rain: [0.6, 1.12, 0.45] }[o.weather] || [1, 1, 1]; s.intensity *= k; if (!W.rain) W.hemi *= h; hemi.intensity *= h; if (s.shadow) s.shadow.intensity = sh; if (o.weather === 'clear') { s.color.set(dusk ? '#ff8f46' : '#fff0da'); if (!dusk) { hemi.color.lerp(_bg2, 0.55); this.hemiTouched = true; } } else if (!dusk) s.color.lerp(_wh, 0.6); } else if (s?.shadow && g.night) s.shadow.intensity = 1; AIR.uDsk.value = o?.time === 'dusk' ? 1 : 0; AIR.uSkC.value.set(o?.weather === 'clear' ? (g.night ? 0.12 : 1) : 0, g.night && o?.weather === 'clear' ? 1 : g.night && o?.weather === 'overcast' ? 0.25 : 0); if (s) AIR.uSkM.value.copy(s.position).sub(s.target?.position || _z0).normalize(); }
     { const s = g.world?.sun, o = g.weather?.opts; if (s && W && g.night && this.moonOf !== W) { this.moonOf = W; s.intensity *= W.rain ? 2.7 : { clear: 4.9, overcast: 3.9 }[o?.weather] ?? 2.75; s.color.set('#a8b5d6'); } }      // the valley by moonlight: shore, roads and roofs can be read without a lamp. Once per weather change (apply() resets it). Not through world.wx: that marks a map without air (space suit, light on the hands)
     if (g.scene && (this.lowK > 0.005 || this.envTouched)) { if (!this.envTouched) this.envBase = g.scene.environmentIntensity ?? 1; g.scene.environmentIntensity = (this.envTouched ? g.scene.environmentIntensity : this.envBase) * lerp(1, 0.26, dk); this.envTouched = this.lowK > 0.005; }
 
     // ---- what the walls of a lit room send back: without it everything turned away from the lamps is black
     { const isIn = (r) => cam.x > r.x0 - 0.1 && cam.x < r.x1 + 0.1 && cam.z > r.z0 - 0.1 && cam.z < r.z1 + 0.1 && cam.y > r.y0 - 0.1 && cam.y < r.y0 + r.h + 1.5; let r = this.inRoom; if (!r || !isIn(r)) r = this.inRoom = (this.w.rooms || []).find(isIn) || null;
-      const b = r ? (r.bnc ||= this.bounceOf(r)) : null, k = b ? b.k * lerp(1, 0.4, this.lowK) * (g.world.indoorLights?.power ?? 1) : 0; const ab = this.airB || 0, c2 = ab > k ? _bc : b?.c; this.bounce.intensity = damp(this.bounce.intensity, Math.max(k, ab), 5, dt); if (c2) { this.bounce.color.copy(c2); this.bounce.groundColor.copy(c2).multiply(_bg); } const q = LAMPS.uLmN.value ? Math.max(0, this.bounce.intensity - (b ? b.k * 0.15 * (g.world.indoorLights?.power ?? 1) : 0)) : 0; LAMPS.uBnS.value.copy(this.bounce.color).multiplyScalar(q); LAMPS.uBnG.value.copy(this.bounce.groundColor).multiplyScalar(q);      // underground the walls work out their own bounce (LAMPS): people, doors and boxes keep this one, the walls take it off again
+      const b = r ? (r.bnc ||= this.bounceOf(r)) : null, k = b ? b.k * lerp(1, 0.4, this.lowK) * (g.world.indoorLights?.power ?? 1) : 0; const ab = this.airB || 0, c2 = ab > k ? _bc : b?.c; uLit.value = g.world.indoorLights?.power ?? 1; this.bounce.intensity = damp(this.bounce.intensity, Math.max(k, ab), 5, dt); if (c2) { this.bounce.color.copy(c2); this.bounce.groundColor.copy(c2).multiply(_bg); } const q = LAMPS.uLmN.value ? Math.max(0, this.bounce.intensity - (b ? b.k * 0.15 * (g.world.indoorLights?.power ?? 1) : 0)) : 0; LAMPS.uBnS.value.copy(this.bounce.color).multiplyScalar(q); LAMPS.uBnG.value.copy(this.bounce.groundColor).multiplyScalar(q);      // underground the walls work out their own bounce (LAMPS): people, doors and boxes keep this one, the walls take it off again
       }
 
     { const s = g.world?.sun, E = s ? s.intensity * Math.max(0, _v.copy(s.position).sub(s.target?.position || _z0).normalize().y) : 0, k = 0.045 * (1 - this.lowK) * (this.inRoom ? 0.4 : 1) * (g.night ? 0.25 : 1), h = hemi ? hemi.intensity * 0.8 : 0; if (s) AIR.uBnc.value.setRGB((s.color.r * E + h * (hemi?.color.r ?? 1)) * k, (s.color.g * E + h * (hemi?.color.g ?? 1)) * k * 0.97, (s.color.b * E + h * (hemi?.color.b ?? 1)) * k * 0.88); }
@@ -588,7 +612,7 @@ export class DamRuntime {
     if (M.pool) M.pool.opacity = dark * 0.5;
     if (M.skylight) M.skylight.color.copy(AIR.uHzH.value).lerp(AIR.uHzF.value, 0.4).multiplyScalar(0.85);      // translucent sheets in the roof of the hall
     if (this.lampPool && (this.lampT = (this.lampT || 0) - dt) <= 0) {
-      this.lampT = 0.3; if (this.still) this.still = this.still.filter((o) => { const p = o.position; if (p.x || p.y || p.z || o.quaternion.w !== 1 || o.scale.x !== 1 || o.scale.y !== 1) { o.matrixAutoUpdate = true; return false; } return true; });      // whatever does move after all gets its matrix back
+      this.lampT = 0.3; if (this.still) this.still = this.still.filter((o) => { const p = o.position; if (p.x || p.y || p.z || o.quaternion.w !== 1 || o.scale.x !== 1 || o.scale.y !== 1) { o.matrixAutoUpdate = true; if (this.fixed) this.fixed = this.fixed.filter((q) => q !== o); return false; } return true; });       // whatever does move after all gets its matrix back
       const low = this.low = g.settings?.quality === 'low' || touchMode; if (this.thinLow !== low) { this.thinLow = low; for (const m of this.K.thin || []) m.castShadow = !low; }      // rails and brackets throw no shadows on phones
       if (this.pbrWas !== surfacesPBR()) { this.pbrWas = surfacesPBR(); setGroundLow([M.ground, M.boulder, M.deadwood], !this.pbrWas); } { const z = Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)), r = (low ? 0.75 : 1) * z; for (const m of this.K.near || []) { const v = m.userData.vol; m.visible = v ? cam.x > v[0] && cam.y > v[1] && cam.z > v[2] && cam.x < v[3] && cam.y < v[4] && cam.z < v[5] : m.geometry.boundingBox.distanceToPoint(cam) < r * (m.userData.far || 44); } if (M.roomGlow) M.roomGlow.color.setScalar(0.03 + 0.97 * (this.w.indoorLights?.power ?? 1)); }
       { const z = Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)), r = (low ? 46 : 66) * z; for (const c of g.containers?.list || []) if (c.model) { if (!c.model.userData.dm) dressBox(this.K, c); const d = Math.hypot(c.pos.x - cam.x, (c.pos.y - cam.y) * 1.6, c.pos.z - cam.z), v = d < r, s = d < 17; if (c.model.visible !== v) c.model.visible = v; if (v && c.model.userData.sh !== s) { c.model.userData.sh = s; c.model.traverse((o) => { if (o.isMesh) o.castShadow = s && o.renderOrder !== 2; }); for (const m of c.model.userData.near || []) m.visible = s; } } }

@@ -137,7 +137,6 @@ export class HUD {
     requestAnimationFrame(() => { h.style.transition = 'opacity 0.35s'; h.style.opacity = 0; });
   }
 
-  suppress() { this.game.grade.uniforms.uDesat.value = Math.min(1, this.game.grade.uniforms.uDesat.value + 0.25); }
 
   showExtracts(t = 7) { this.extractShowT = t; }
 
@@ -198,6 +197,7 @@ export class HUD {
     if (H.painkiller > 0) st += `<span class="st-pk">鎮痛 ${Math.ceil(H.painkiller)}s</span>`;
     if (H.legPenalty > 0) st += '<span class="st-frac">脚部損傷</span>';
     if (H.armPenalty > 0) st += '<span class="st-frac">腕部損傷</span>';
+    if (P.ail) for (const a of P.ail) st += `<span class="st-frac">${a}</span>`;   // clouds of the map bosses (boss-kit.js)
     if (E.status._v !== st) { E.status.innerHTML = st; E.status._v = st; }
     E.stam.style.width = `${P.stamina}%`;
     E.stamWrap.classList.toggle('low', P.stamina < 20);

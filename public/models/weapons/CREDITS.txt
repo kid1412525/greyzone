@@ -103,6 +103,8 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
   FAL   "FN FAL Standard Model Left Side.jpg"  FN Herstal、CC BY-SA 2.0　"FN-FAL belgian noBG.png"  Esquerroa、CC BY-SA 4.0　"FN FAL rifle.JPG"  Atirador、CC BY-SA 3.0
   M1A   "M1A Kafziel.jpg"  Kafziel、CC BY-SA 3.0　"SA M1A NM.jpg"  Michael Sullivan、"Socom16.JPG"  Ithinkihadeight、パブリックドメイン　"GA SOCOM 16.jpg"  RoyKabanlit、CC BY-SA 4.0
   猟犬  "Ruger Deerstalker44.JPG" "Ruger Deerstalker44 r.JPG" "Ruger Deestalker44 l.JPG"  Bo Basil、CC BY-SA 3.0
+  照準  "M16A2 rear sight P1010033.JPG" "M16A2 rear sight in front side P1010034.JPG"  BigBattles、"M249 FN MINIMI DM-ST-90-02821.jpg"  SSGT Laird、"KMEP 24 2 - M249 Light Machine Gun Drills (8596627).jpg"  Cpl. Paley Fenner（アメリカ軍）、パブリックドメイン
+        "Heckler & Koch rotating drum sight pictures.png"  Francis Flinch、"Ghost Ring Sight.jpeg"  MitchellTheBaker、"Hk-416.png"  Anynobody、CC BY-SA 4.0　"Діоптир Walther Colt M4 carbine.JPG"  投稿者撮影、CC BY-SA 3.0
 
 輪郭と寸法の参考（写真そのものは収録していません）:
   Photo reference: "L115A3 sniper rifle" by Andrew Linnett / Defence Imagery (UK). Contains public sector information licensed under the Open Government Licence v1.0. https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/
@@ -119,3 +121,20 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
   点鼻薬  "Imigran nasal spray"  CC BY-SA 4.0、"Nasal spray"  CC BY 3.0
   包帯・止血帯  "Tourniquet Application"  パブリックドメイン、"Турнікет" "Prämeta tourniquet-4981"  CC BY-SA 4.0
   救急箱・外科の入れ物  "IFAK"  CC BY-SA 3.0、"First aid box metal British military"  CC BY-SA 4.0、"Case, medical kit (AM 2001.25.1145-6)"  CC BY 4.0
+
+売却品・現金・鍵（mods/g_*.glb）の形の参考（写真そのものは収録していません。いずれも Wikimedia Commons。会社名・銘柄・紙幣・文字はすべて架空のもの）:
+  ダクトテープ  "Duct-tape.jpg"（Evan-Amos）  パブリックドメイン、"Duct tape 2016.jpg"（Santeri Viinamäki）  CC BY-SA 4.0
+  銅線ロール  "Kupferlackdraht rolle.jpg"（wdwd） "Copper wires.JPG"（Mauro Cateb）  CC BY-SA 3.0
+  ウイスキー  "Blackbottle.jpg"（M.Lawrenson）  パブリックドメイン、"70cl Bot White.jpg"（Shaksocwiki）  CC BY-SA 4.0
+  燃料缶  "A 1938 Jerrycan (in original state and restored).jpg"（Wojciech.aniszewski）  CC BY 4.0、"3 Jerrycans.JPG"（Unterillertaler）  CC BY-SA 3.0
+  工具箱  "Caisse à outils avec petit outillage.JPG"（Rieul Techer）  CC BY-SA 4.0、"Boite à outils.jpg"（DocteurCosmos）  CC BY-SA 3.0、"20060513 toolbox.jpg"（Per Erik Strandberg）  CC BY-SA 2.5
+  インスタントコーヒー  "Instant Coffee In a Glass Jar.jpg"（CYYK）  パブリックドメイン
+  茶葉の缶  "Natsume tea caddy for Japanese Tea Ceremony.jpg"（Exploding Boy）  パブリックドメイン
+  一升瓶  "Sake bottles.jpg"（koutalou）  CC BY 2.0、"Sake bottles on the shelfes.jpg"（Dudva）  CC BY-SA 4.0
+  煙草  "First Carton of Salem Cigarettes, 1956 - 49090100023.jpg"（作者不明）  CC BY 2.0、"Lm bold carton pack.JPG"（Mike Halterman）  GFDL
+  ノートPC  "Bottom view of a closed Lenovo ThinkPad X220 laptop.jpg"（Siarhei V）  CC BY-SA 4.0、"Half closed laptop (Unsplash).jpg"（Thom）  CC0
+  除細動器  "Defibrillator-809447 1920.jpg"（Tanja-Denise Schantz） "AED, Wadowicka.jpg"（Mateusz Konieczny）  CC0
+  無線機  "VRFKA military radio Museum of Technology whole.jpg" "Torn. Fu. d2 military radio Museum of Technology whole.jpg"（Antti Leppänen）  CC BY 4.0
+  基板  "Printed Circuit Board 9990.jpg"（Ashley Pomeroy）  CC BY 4.0、"Medion MD8910 - main printed circuit board-8002.jpg"（Raimond Spekking）  CC BY-SA 4.0
+  ドライブ  "3.5" hard disk. SATA.jpg"（Dmitry Makeev）  CC BY-SA 4.0、"Hard drive disk 80gb.jpg"（Myniss）  CC BY-SA 3.0
+  弾の箱  "(US) CAL.30M1 AMMUNITION BOX, REEVES, 2002.1917.jpg"  CC0、"Ammunition box.jpg"（Douglas Muth）  CC BY-SA 2.0

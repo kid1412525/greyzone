@@ -18,6 +18,7 @@
 // walk the street layout below ground. Upper floors / roofs use guard posts (src/guard-posts.js).
 // Built with the same World helper API as the other maps (B / C / wall / stairs / lootAt ...).
 // ============================================================
+import { weatherSurface } from '../surface-fx.js';
 import * as THREE from 'three';
 import { createNoise2D, mulberry32 } from '../noise.js';
 import { canvasTexture, clamp, damp, lerp, rand, shuffle } from '../utils.js';
@@ -28,6 +29,7 @@ import { deriveSafeTable } from '../keys.js';
 import { NavGrid } from '../physics.js';
 import { Bot } from '../bots.js';
 import { POSTS } from '../guard-posts.js';
+import { townModels } from './town-models.js';
 import { makeKit, FH, D, rectMinus, spans } from './metro-props.js';
 import { buildTown } from './metro-town.js';
 
@@ -144,7 +146,8 @@ function mats(w) {
     };
     registerSurface(MATS.tile, 'tile_station', { tint: 1.1 });
     registerSurface(MATS.wtile, 'wall_tile', { tint: 0.65 });   // glazed tiles, tinted by vertex colours
-    registerSurface(MATS.ground, 'asphalt', { uvm: 6, tint: 0.75 });   // shares the asphalt map (ground UVs x / 6)
+    registerSurface(MATS.ground, 'asphalt', { uvm: 6, tint: 0.95 });   // shares the asphalt map (ground UVs x / 6)
+    weatherSurface(MATS.tile, 'floor'); weatherSurface(MATS.wtile, 'wtile'); weatherSurface(MATS.ground, 'asphalt');
   }
   Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed, mground: MATS.ground, mrail: MATS.rail });
   return MATS;
@@ -172,13 +175,21 @@ function rubble(w, pts, M) {
 export function buildMetro(w) {
   const M = mats(w);
   const rt = new MetroRuntime(w, M);
-  const K = makeKit(w, rt);
+  const K = townModels(w, makeKit(w, rt));
   w.half = M_HALF;
   w.rt = rt;
   w.mapView = MAP_VIEW;
   rt.ensurePool();
   rt.navMasks = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE].map((r) => ({ x0: r.x0 - 0.6, z0: r.z0 - 0.6, x1: r.x1 + 0.6, z1: r.z1 + 0.6 }));
   const rocks = [];
+  // standing water: streets and squares (not over the crater, the hole in the avenue or the stairs), and the station, where it has dripped for eleven years
+  const Y = { y: 0.007 };   // (terrainH answers with the station below)
+  w.damp = { haze: 1.15, near: 22, areas: [
+    [-90, -6.4, -67.5, 6.4, 0.52, Y], [-54.5, -6.4, 27, 6.4, 0.55, Y], [37, -6.4, 90, 6.4, 0.54, Y], [28, -1.2, 36, 6.4, 0.5, { ...Y, edge: 0.8 }],
+    [-54, 10, -48, 90, 0.52, Y], [-54, -90, -48, -10, 0.52, Y], [50, 10, 56, 90, 0.52, Y], [50, -90, 56, -10, 0.52, Y], [-47, -72, 49, -66, 0.52, Y], [-47, 50, 49, 56, 0.52, Y], [-24, -30, -8, -11, 0.48, Y],
+    [-39.8, -9.8, 39.8, -4.05, 0.47, { y: UG + 0.012, in: 1, edge: 0.5 }], [-39.8, 4.05, 39.8, 9.8, 0.50, { y: UG + 0.012, in: 1, edge: 0.5 }], [-40, -1.5, 40, 1.5, 0.66, { y: TR + 0.012, in: 1, edge: 0.5, shine: 0.9 }],
+    [-23.8, -25.8, 23.8, -10.3, 0.44, { y: UG + 0.012, in: 1, edge: 0.6 }], [-55, -3.8, -40, 3.8, 0.70, { y: TR + 0.012, in: 1, edge: 0.4 }], [-88, -3.8, -67, 3.8, 0.66, { y: TR + 0.012, in: 1, edge: 0.4 }], [40, -3.8, 88, 3.8, 0.62, { y: TR + 0.012, in: 1, edge: 0.4 }]],
+  rooms: [[-40, -5.5, -10, 0, -0.5, 10, -20, -3.3, 6.5], [0, -5.5, -10, 40, -0.5, 10, 18, -3.3, 6.5], [-24, -5, -26, 24, -0.5, -10, 0, -3.3, -17]] };
 
   ground(w, K, M);
   underground(w, K, M, rt, rocks);
@@ -231,7 +242,7 @@ function ground(w, K, M) {
     const x = -E + i * S, z = -E + j * S;
     pos.push(x, 0, z); nor.push(0, 1, 0); uv.push(x / 6, -z / 6);
     c.copy(cA).lerp(cB, clamp(nz(x * 0.05, z * 0.05) * 0.8 + 0.3, 0, 1)).lerp(cC, clamp(nz(x * 0.17 + 30, z * 0.17) * 0.6, 0, 0.5));
-    col.push(c.r, c.g, c.b);
+    const k = w.props.on ? 6.4 : 2.1; col.push(c.r * k, c.g * k, c.b * k);   // the asphalt photo is dark itself; this only varies it
   }
   const holes = [...UG_LIST, RAMP, CRATER];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -277,7 +288,7 @@ function underground(w, K, M, rt, rocks) {
   const holes = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE];
   for (const r of lid) for (const q of rectMinus(r, holes)) {
     w.B(q.x0, CEIL, q.z0, q.x1, -0.05, q.z1, 'concreteDark', { uvs: 0.2 });
-    w.B(q.x0, -0.05, q.z0, q.x1, 0, q.z1, 'mground', { uvs: 1 / 6, color: '#56554f' });
+    w.B(q.x0, -0.05, q.z0, q.x1, 0, q.z1, 'mground', { uvs: 1 / 6, color: w.props.on ? [0.61, 0.59, 0.54] : '#7c7a73' });   // the same grey as ground(): no edge in the avenue where the station begins
   }
   /** Coloured line band + dark skirting along a tiled wall face (z = face plane, looking `side`). */
   const band = (side, fixed, a0, a1, gaps = [], y = H) => {
@@ -301,11 +312,11 @@ function underground(w, K, M, rt, rocks) {
     G.dec2(name, x, y, z, axis === 'z' ? 'z' : 'x', wd, h, 0.1, glow ? { glow } : {});
   };
   /** Row of platform seats (step-over height, so not a nav obstacle). */
-  const seats = (x, z, n, back) => {
+  const seats = (x, z, n, back) => w.look('stnseat', () => {
     for (let i = 0; i < n; i++) { const sx = x + (i - (n - 1) / 2) * 0.56; w.C(sx, H + 0.34, z, 0.5, 0.1, 0.5, 'paint', { collide: false, color: i % 2 ? '#2a6a8a' : '#d8a020' }); w.B(sx - 0.25, H + 0.44, z + back * 0.2, sx + 0.25, H + 0.86, z + back * 0.26, 'paint', { collide: false, color: i % 2 ? '#2a6a8a' : '#d8a020' }); }
     w.C(x, H, z, n * 0.56, 0.44, 0.52, 'metal', { visible: false, noNav: true });
     w.C(x, H + 0.26, z, n * 0.56, 0.06, 0.1, 'metal', NC); for (const dx of [-n * 0.25, n * 0.25]) w.C(x + dx, H, z, 0.08, 0.28, 0.4, 'metal', NC);
-  };
+  }, (put) => { for (let i = 0; i < n / 2; i++) put('stnseat', x + (i - (n / 2 - 1) / 2) * 1.12, H, z, back < 0 ? 0 : PI, { tint: i % 2 ? '#7aa0b4' : '#d8b060' }); });
 
   // ---- platform hall
   const P = UGR.PH;
@@ -329,6 +340,8 @@ function underground(w, K, M, rt, rocks) {
   for (let x = -34; x <= 34; x += 8) for (const z of [-7, 7]) {
     if (x === 30 && z === -7) continue;   // knocked down by the collapse
     w.C(x, H, z, 0.7, CEIL - H, 0.7, 'mwtile', { color: '#b9c4bc' });
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) w.C(x + dx * 0.34, H + 0.18, z + dz * 0.34, 0.05, 1.5, 0.05, 'metal', { collide: false, color: '#8c9290' });   // corner guards
+    w.C(x, CEIL - 0.42, z, 0.78, 0.12, 0.78, 'concrete', NC);
     w.C(x, H, z, 0.76, 0.18, 0.76, 'paint', { collide: false, color: '#2e3234' });
     w.C(x, H + 1.0, z, 0.73, 0.16, 0.73, 'paint', { collide: false, color: LINE });
     w.C(x, CEIL - 0.3, z, 0.9, 0.3, 0.9, 'concrete', NC);
@@ -424,9 +437,11 @@ function underground(w, K, M, rt, rocks) {
   // ticket gates: cabinets with a 3 m staffed lane in the middle (bots path through it)
   for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {
     const x = s * (1.65 + k * 1.3);
+    w.look('gatepost', () => {
     w.C(x, H, -16, 0.3, 1.0, 1.7, 'paint', { color: '#aeb4b0', surface: 'metal' });
     G.dec('st_gatetop', x, H + 1.0, -16, 'u', 0.28, 1.66, { off: 0.004 });
     w.B(x - 0.15, H, -16.86, x + 0.15, H + 1.0, -16.85, 'paint', { collide: false, color: '#2a8a6a' });
+    }, (put) => put('gatepost', x, H, -16, 0, { s: [1.07, 0.98, 1.18] }));
     if (k < 8 && (k + (s > 0 ? 1 : 0)) % 3 !== 0) w.B(x + s * 0.15, H + 0.55, -16.05, x + s * 0.72, H + 0.9, -15.95, 'paint', { color: '#c8201c' });   // closed paddle
   }
   w.B(-23.8, H, -16.2, -12.2, H + 1.05, -15.8, 'paint', { color: '#7a7e7a' }); w.B(12.2, H, -16.2, 23.8, H + 1.05, -15.8, 'paint', { color: '#7a7e7a' });

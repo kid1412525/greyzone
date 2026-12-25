@@ -296,9 +296,10 @@ export class MeleeRig {
       onto(this.grip, G.p, G.q, H);
       if (this.rs) H.p.add(_v.set(0, 0, this.rs).applyQuaternion(G.q));
       R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1);
+      const mk = this.mh ? smooth(this.medK) : 0; if (mk) R.mix(this.mh.R, mk, this.mh.rf, mk);      // a medicine in the hand: before end(), which moves the fingers
       const swinging = s.swing >= 0; const w0 = this.handQ0 ||= new Q4().copy(H.q), wx = dt > 0 ? toRot(_q.copy(w0).invert().multiply(H.q), _v).x / dt : 0; w0.copy(H.q);
-      R.end(dt, { squeeze: swinging && !rf ? 1 : 0, rate: rf ? 48 : 30, clench: swinging && !rf ? this._clench(s) : 0, ripple: this.fold && !(clip.air && swinging) ? 0.3 : 1, drag: rf && rf !== 'flipIn' ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
-      if (this.mh) { const mk = smooth(this.medK); R.mix(this.mh.R, mk, this.mh.rf, mk).end(0, { squeeze: this.mh.squeeze }); medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
+      R.end(dt, { squeeze: mk ? this.mh.squeeze * mk : swinging && !rf ? 1 : 0, rate: rf ? 48 : 30, clench: swinging && !rf ? this._clench(s) : 0, ripple: this.fold && !(clip.air && swinging) ? 0.3 : 1, drag: rf && rf !== 'flipIn' ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
+      if (this.mh) { medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
       else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift, free: clip.free ? sample(clip.free, k, _s)[0] : 0 });
       if (this.give.w < 0.99999) {                    // the wrist gives: hand and weapon turn about it
         _v.copy(WRIST).applyQuaternion(H.q).add(H.p);

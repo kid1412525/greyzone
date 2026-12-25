@@ -2110,6 +2110,7 @@ export class AudioEngine {
   setAmbience(name) {
     this._ambWanted = name === 'raid' || name === 'hideout' || AMBIENCE[name] ? name : null;      // 'space_in' / 'space_out': 宇宙基地 (audio-defs.js)
     if (!this.ctx) return;
+    if (!name || name === 'hideout') this._safe(() => this.rec.stopRuns());
     this._safe(() => this._applyAmbience());
   }
 

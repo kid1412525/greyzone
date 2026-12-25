@@ -1,6 +1,7 @@
 """灰沢ダム: interior finishes (ceiling boards, wall boards, papers, tiles …) → one atlas, two steps:
     1. <python with numpy>  tools/blender/dam_finish.py proc WORKDIR             procedural cells (raw RGB: colour, normal.xy + roughness)
     2. <python with Pillow> tools/blender/dam_finish.py pack WORKDIR ACGDIR OUT   + photographed cells (ambientCG, CC0) → finish_c.webp, finish_n.webp
+    3. <python with Pillow> tools/blender/dam_finish.py patch WORKDIR OUT lino terrazzo   redraws single procedural cells in the atlas that is there
 Cells are 512 px and tile inside themselves; dam-finish.js knows how many metres each one covers. The colours are kept near
 neutral: the vertex colour of a wall is its paint."""
 import sys, os
@@ -55,12 +56,25 @@ def proc(out):
     # steel sandwich panel: shallow ribs every 75 mm, cover strip every 900 mm with screws
     q = X % 256; rib = ss(0, 3, np.abs((q % 21.33) - 10.66) - 6.2); strip = (q < 12); sc = strip * ss(2.6, 1.6, np.hypot(q - 6, (Y % 64) - 32)); v = 0.93 + 0.05 * (lo - 0.5) + 0.03 * (fine - 0.5) - 0.05 * rib * ~strip; v = v * (1 - 0.25 * (np.abs(q - 12) < 1.2)) * (1 - 0.35 * sc); ru = ss(0.7, 0.86, noise(18, 3, 44)) * 0.25 * strip
     save('prefab', np.stack([v * 230 * (1 - 0.2 * ru), v * 226 * (1 - 0.7 * ru), v * 208 * (1 - 1.2 * ru)], -1), -1.2 * rib * ~strip + 2.0 * strip + sc, 0.5 + 0.2 * mid)
-    # linoleum: marbled along the roll, scuffed
-    m = noise(5, 30, 51, 4, 0.6); m2 = noise(9, 60, 52, 3, 0.6); sc = np.zeros((N, N)); rs = np.random.RandomState(53)
-    for _ in range(170):
-        x, y, a, l = rs.rand() * N, rs.rand() * N, rs.rand() * 6.28, rs.randint(10, 80); k = rs.rand() * 0.5
-        for t in range(l): sc[int(y + np.sin(a) * t) % N, int(x + np.cos(a) * t) % N] = k
-    v = 0.84 + 0.11 * (m - 0.5) + 0.09 * (m2 - 0.5) + 0.09 * (lo - 0.5) + 0.05 * sc; save('lino', np.stack([v * 206, v * 200, v * 178], -1), sc * -0.25 + fine * 0.12, 0.5 + 0.1 * mid + 0.16 * sc)
+    # vinyl floor tiles, 303 mm (6 × 6 in 1.818 m): marbled, laid a quarter turn apart, no two quite the same; dull from shoes, edges dark with old wax, some corners gone
+    T = 6; q = N / T; tx, ty = (X / q).astype(int), (Y / q).astype(int); fx, fy = X - tx * q, Y - ty * q; e = np.minimum(np.minimum(fx, q - fx), np.minimum(fy, q - fy)); rs = np.random.RandomState(53); tn = rs.rand(T, T)[ty, tx]; quarter = (tx + ty) % 2 == 0
+    m1, m2, m3 = noise(7, 46, 51, 4, 0.62), noise(46, 7, 51, 4, 0.62), noise(34, 34, 54, 3, 0.6); marb = np.where(quarter, m1, m2); vein = ss(0.6, 0.74, marb) - 0.8 * ss(0.4, 0.28, marb); wear = noise(3, 3, 57, 5, 0.6); sc = np.zeros((N, N))
+    for _ in range(120):
+        x, y, a, l, bend = rs.rand() * N, rs.rand() * N, rs.rand() * 6.28, rs.randint(8, 60), (rs.rand() - 0.5) * 0.05; k = 0.3 + rs.rand() * 0.7
+        for t in range(l): a += bend; x += np.cos(a); y += np.sin(a); sc[int(y) % N, int(x) % N] = max(sc[int(y) % N, int(x) % N], k * min(1, (l - t) / 8))
+    jo = ss(1.7, 0.5, e); wax = np.exp(-e / 5.0) * (0.35 + 0.65 * ss(0.4, 0.62, noise(5, 5, 58, 4))); gone = np.zeros((N, N))
+    for i, j, cx, cy, r in ((3, 4, 1, 1, 12),): d = (np.abs(X - (i + cx) * q) + np.abs(Y - (j + cy) * q)) + 5 * (noise(40, 40, 60, 3) - 0.5); gone = np.maximum(gone, ((d < r) & (tx == i) & (ty == j)) * 1.0)
+    v = (0.80 + 0.07 * (tn - 0.5) + 0.10 * vein + 0.09 * (m3 - 0.5) + 0.10 * (wear - 0.5) + 0.05 * sc * (rs.rand(N, N) > 0.3)) * (1 - 0.34 * jo) * (1 - 0.2 * wax) * (1 - 0.09 * sc); c = np.stack([v * 206, v * 200 * (1 - 0.01 * vein), v * 178 * (1 - 0.05 * wax)], -1)
+    g = gone[..., None]; c = c * (1 - g) + np.stack([58 + 26 * fine, 50 + 24 * fine, 40 + 20 * fine], -1) * g; save('lino', c, -0.9 * jo - 1.5 * gone + 0.1 * fine - 0.2 * sc, np.clip(0.4 + 0.2 * (wear - 0.5) + 0.16 * wax + 0.25 * sc + 0.5 * gone + 0.1 * (fine - 0.5), 0, 1))
+    # terrazzo ground smooth: marble chips of 5–15 mm in grey cement, brass strip round every field of 1.2 m
+    rs = np.random.RandomState(61); K = 5200; px, py = rs.rand(K) * N, rs.rand(K) * N; F1, F2, I = np.full((N, N), 1e9), np.full((N, N), 1e9), np.zeros((N, N), int); R = 17; o = np.arange(-R, R + 1); wt = 0.72 + rs.rand(K) ** 1.6 * 1.0
+    for k in range(K):
+        xs, ys = (int(px[k]) + o), (int(py[k]) + o); d = np.maximum(np.abs(xs[None] - px[k]) * 0.92 + np.abs(ys[:, None] - py[k]) * 0.28, np.hypot(xs[None] - px[k], ys[:, None] - py[k])) / wt[k]; ix = np.ix_(ys % N, xs % N); f1, f2, i1 = F1[ix], F2[ix], I[ix]
+        n1 = d < f1; F2[ix] = np.where(n1, f1, np.minimum(f2, d)); F1[ix] = np.where(n1, d, f1); I[ix] = np.where(n1, k, i1)
+    pal = np.array([[214, 210, 200], [198, 193, 182], [176, 172, 163], [146, 143, 137], [108, 106, 102], [70, 69, 67], [168, 146, 118]]); pc = rs.choice(7, K, p=[0.2, 0.22, 0.2, 0.15, 0.1, 0.06, 0.07]); here = rs.rand(K) < 0.8
+    chip = ss(0.35, 1.15, F2 - F1) * here[I]; cem = np.stack([178 + 26 * (fine - 0.5), 175 + 26 * (fine - 0.5), 167 + 26 * (fine - 0.5)], -1); col = pal[pc[I]] * (0.94 + 0.12 * rs.rand(K)[I])[..., None]; c = cem * (1 - chip[..., None]) + col * chip[..., None]
+    dirt = ss(0.42, 0.7, noise(4, 4, 63, 5, 0.6)); c = c * (1 - 0.09 * dirt[..., None] * np.array([0.8, 1.0, 1.25])) ; e = np.minimum(np.minimum(X, N - 1 - X), np.minimum(Y, N - 1 - Y)); st = ss(3.6, 2.4, e); soil = ss(9, 4, e) * (1 - st); c = c * (1 - 0.16 * soil[..., None]); c = c * (1 - st[..., None]) + np.array([142, 124, 88]) * (0.9 + 0.2 * fine)[..., None] * st[..., None]
+    save('terrazzo', c, -0.1 * (1 - chip) * fine, np.clip(0.3 + 0.2 * dirt + 0.05 * (1 - chip) + 0.2 * soil, 0, 1))
     # fusuma (one sliding door, 0.9 × 1.8 m squeezed into the cell): paper, mist bands, lacquered frame, finger pull
     fr = np.minimum(np.minimum(X, N - 1 - X) / 2.0, np.minimum(Y, N - 1 - Y)) < 5.6; band = ss(0.52, 0.62, noise(2, 9, 61, 3) + 0.10 * np.sin(Y / N * 12.6)); pd = np.hypot((X - 50) / 2.0, Y - 262); pull = ss(9.5, 8.5, pd); rim = ss(2, 0.6, np.abs(pd - 8.6)); fl = ss(0.80, 0.86, noise(26, 14, 62, 2)) * band
     v = 0.93 + 0.05 * (lo - 0.5) + 0.05 * (fine - 0.5) - 0.045 * band; c = np.stack([v * 226, v * 216 * (1 - 0.02 * band), v * 188 * (1 - 0.06 * band)], -1); c = c * (1 - 0.12 * fl[..., None]); c[fr] = (30, 26, 24); c = c * (1 - pull[..., None] * 0.62); c += rim[..., None] * 60; save('fusuma', c, fr * 3.0 - pull * 2 + rim * 2 + fine * 0.3, np.where(fr, 0.35, 0.93))
@@ -101,7 +115,7 @@ def pack(src, acg, dst):
         return im, Image.merge('RGB', (f(x), f(y), r))
     nA, nB = gray('noiseA'), gray('noiseB')
     P = {'paint': lambda: photo('Plaster001', 222, 0.2, 1, 0.8, 0.7), 'peel': lambda: photo('PaintedPlaster015', 206, 0.7, 1, 1.15), 'juraku': lambda: photo('Plaster003', 196, 0.3, 1, 1.5, 1.3), 'board': lambda: photo('Planks010', 214, 0.2, 1, 0.9),
-         'tile': lambda: photo('Tiles133C', 208, 0.6), 'terrazzo': lambda: photo('Terrazzo005', 186, 0.2, 1, 0.42, 0.6), 'carpet': lambda: photo('Carpet012', 186, 0.1, 1, 1.4), 'sack': lambda: photo('Fabric028', 178, 0.35, 1, 1.2, 1.4)}
+         'tile': lambda: photo('Tiles133C', 208, 0.6), 'carpet': lambda: photo('Carpet012', 186, 0.1, 1, 1.4), 'sack': lambda: photo('Fabric028', 178, 0.35, 1, 1.2, 1.4)}
     for i, name in enumerate(CELLS):
         x, y = (i % COLS) * N, (i // COLS) * N
         if name in P: c, n = P[name]()
@@ -121,4 +135,14 @@ def pack(src, acg, dst):
     A.resize((A.width // 2, A.height // 2)).save(src + '/preview.jpg', quality=84); print([os.path.getsize(f'{dst}/finish_{t}.webp') // 1024 for t in 'cn'])
 
 
-if __name__ == '__main__': (proc if sys.argv[1] == 'proc' else pack)(*sys.argv[2:])
+def patch(src, dst, *names):
+    """redraw single procedural cells of the finished atlas (the photographs are not needed)"""
+    from PIL import Image
+    A, B = (Image.open(f'{dst}/finish_{t}.webp').convert('RGB') for t in 'cn')
+    for name in names:
+        i = CELLS.index(name); at = ((i % COLS) * N, (i // COLS) * N)
+        for t, im in (('c', A), ('n', B)): im.paste(Image.frombytes('RGB', (N, N), open(f'{src}/{name}_{t}.rgb', 'rb').read()), at)
+    A.save(dst + '/finish_c.webp', quality=88, method=6); B.save(dst + '/finish_n.webp', quality=88, method=6); print([os.path.getsize(f'{dst}/finish_{t}.webp') // 1024 for t in 'cn'])
+
+
+if __name__ == '__main__': {'proc': proc, 'pack': pack, 'patch': patch}[sys.argv[1]](*sys.argv[2:])

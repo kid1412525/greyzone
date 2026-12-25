@@ -14,12 +14,14 @@ import { prefs as gzPrefs } from '../settings.js';
 import { mountBase } from './base-ui.js';
 import { FACILITIES, RECIPES } from '../base.js';
 import { insuranceDialog } from './insurance-ui.js';
+import { deployCheck } from './deploy-check.js';   // 防具の耐久・金庫の中身の警告
 import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } from './tasks-ui.js';
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
 import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leaderboard / mastery panels + end-of-season dialog
 import { mountRaidConditions } from './raid-conditions.js';
 import { awaitMap } from '../map-preload.js';
 import { weeklyDeployGate } from '../weekly-ops.js';   // 特殊作戦: block deploy with rule-breaking gear
+import { gradeText } from '../weapon-stats.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
 import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新規登録 / 展示できる持ち帰り品
@@ -68,7 +70,7 @@ export const buyCount = (d) => (d.type === 'ammo' ? Math.max(1, Math.floor(d.sta
 export function keyStats(d) {
   const s = (k, v) => `<i>${k}</i>${v}`;
   switch (d.type) {
-    case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/')].join(' · ');
+    case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/'), gradeText(d)].filter(Boolean).join(' · ');
     case 'melee': return [s('SLASH', d.slash[0]), s(d.chop ? 'CHOP' : 'STAB', `${d.stab[0]}/${d.stab[1]}`), s('SPD', `${Math.round((d.spd || 1) * 100)}%`), s('REACH', `${(1.9 + (d.reach || 0)).toFixed(1)}m`)].join(' · ');
     case 'ammo': return [s('DMG', d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg), s('LV', 'Lv' + (rarityOf(d) + 1)), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
     case 'armor': case 'helmet': return [s('LV', 'Lv' + (rarityOf(d) + 1)), s('DUR', d.maxDur), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : (d.type === 'helmet' ? 'HEADWEAR' : 'BODY')].join(' · ');
@@ -528,6 +530,7 @@ export class Hideout {
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
     const scav = takeScavChoice();
     if (!mapId || this.mode !== 'menu') return;
+    if (scav) { this.busy = true; const go = await deployCheck(p, { sfx: (n) => this.sfx(n), scav: true }); this.busy = false; if (!go || this.mode !== 'menu') return; }
     if (scav) { this.game.wantFullscreen?.(); this.busy = true; await awaitMap(mapId); this.busy = false; startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
     const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();
     const mm = mapMeta(mapId);
@@ -539,6 +542,8 @@ export class Hideout {
       this.busy = false;
       if (!ok) return;
     }
+    this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n) }); this.busy = false;
+    if (!checked || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }

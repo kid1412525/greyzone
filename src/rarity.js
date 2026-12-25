@@ -29,7 +29,7 @@ export const AMMO_TIERS = [150, 400, 1000];
 export const KEY_TIERS = [100000, 200000, 600000];
 
 const MAX_SEARCH_S = 7.5;   // cap on one item's reveal time (before container / skill multipliers)
-const SEARCH_SPEED = 1.5;   // every search (containers / bodies / safes / drops) runs 1.5× faster (player request)
+const SEARCH_SPEED = 3;   // every search (containers / bodies / safes / drops): 1.5× faster, then half of that again (player requests)
 
 const resolve = (x) => (typeof x === 'string' ? ITEMS[x] : x && !x.type && x.id ? ITEMS[x.id] : x);
 const tierBy = (v, bounds) => { let i = 0; while (i < bounds.length && v >= bounds[i]) i++; return i; };
@@ -89,7 +89,7 @@ export function searchDuration(it, size, containerMult = 1, skill = 1) {
 }
 
 /** Spinner period (s) for the searching cell: slower for rarer finds. */
-export const raritySpinPeriod = (x) => [0.7, 0.8, 1.05, 1.3, 1.6, 1.9][rarityOf(x)];
+export const raritySpinPeriod = (x) => [0.45, 0.5, 0.65, 0.8, 1.0, 1.2][rarityOf(x)];
 
 /** Accent overlay for an item tile (empty for common). */
 export function rarityAccentHTML(x) {

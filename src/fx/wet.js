@@ -171,24 +171,30 @@ export class WetPass extends Pass {
     super(); this.game = game; this.worldPass = worldPass; this.needsSwap = false; this.level = 2; this.off = false; this.A = target(); this.B = target(); this.w = this.h = 4;
     const v2 = () => new THREE.Vector2();
     this.U = { tC: { value: null }, tN: { value: wetNoise() }, tD: { value: null }, tP: { value: blankArray() }, tB: { value: blankBox() }, uFull: { value: v2() }, uSc: { value: v2() }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color(0.2, 0.22, 0.25) }, uNF: { value: v2() }, uFocal: { value: 500 }, uT: { value: 0 }, uDrip: { value: 0 }, uRain: { value: 0 }, uGain: { value: 1.45 }, uSeed: { value: 0 }, uLod: { value: 60 }, uBox: { value: new Array(NB).fill(-1) }, uOut: { value: -1 } };
-    this.trace = [0, 22, 40].map((n) => full(this.U, TRACE, { STEPS: n }));
-    this.blurV = full({ t: { value: this.A.texture }, uPx: { value: v2() }, uK: { value: 1 }, uMax: { value: 26 } }, BLUR, { TAPS: 7 }); this.blurH = full({ t: { value: this.B.texture }, uPx: { value: v2() }, uK: { value: 0.22 }, uMax: { value: 7 } }, BLUR, { TAPS: 3 });
+    this.trace = [0, 22, 40, 11].map((n) => full(this.U, TRACE, { STEPS: n }));
+    this.blurV = full({ t: { value: this.A.texture }, uPx: { value: v2() }, uK: { value: 1 }, uMax: { value: 26 } }, BLUR, { TAPS: 7 }); this.blurL = full(this.blurV.material.uniforms, BLUR, { TAPS: 4 }); this.blurH = full({ t: { value: this.B.texture }, uPx: { value: v2() }, uK: { value: 0.22 }, uMax: { value: 7 } }, BLUR, { TAPS: 3 });
     this.over = full({ t: { value: this.A.texture } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(max(texture2D(t, vUv).rgb, vec3(0.0)), 1.0); }', {}, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   }
-  setSize(w, h) { this.w = w; this.h = h; const k = this.level === 1 ? 3 : 2; this.A.setSize(Math.max(1, Math.ceil(w / k)), Math.max(1, Math.ceil(h / k))); this.B.setSize(this.A.width, this.A.height); }
+  setSize(w, h) { this.w = w; this.h = h; const k = this.level === 1 || this.lite ? 3 : 2; this.A.setSize(Math.max(1, Math.ceil(w / k)), Math.max(1, Math.ceil(h / k))); this.B.setSize(this.A.width, this.A.height); }
   setLevel(l) { if (l === this.level) return; this.level = l; this.setSize(this.w, this.h); }
   /** Is any wet area in view? */
   seen(cam) { const L = this.game.world?.wetMeshes; if (!L?.length) return false; _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const m of L) { if (!m.visible || !m.parent) continue; const rs = m.userData.rects; if (!rs) { _s.copy(m.geometry.boundingSphere); if (_f.intersectsSphere(_s)) return true; continue; } for (const r of rs) { _b.min.set(r.x0, r.y - 0.1, r.z0); _b.max.set(r.x1, r.y + 0.1, r.z1); if (_f.intersectsBox(_b) && _b.distanceToPoint(_v.setFromMatrixPosition(cam.matrixWorld)) < 90) return true; } } return false; }
   render(renderer, writeBuffer, readBuffer) {
     const g = this.game, W = g.world, tgt = this.worldPass.target, cam = g.camera; if (!this.level || this.off || !W || !tgt?.depthTexture || !this.seen(cam)) return;
+    const lite = this.level === 2 && !!W.damp; if (lite !== !!this.lite) { this.lite = lite; this.setSize(this.w, this.h); }      // 画質「中」 on the maps with a sky: a third of the picture's size, short rays
     const U = this.U, pr = W.probes, ac = renderer.autoClear, H = this.A.height; renderer.autoClear = false; U.tC.value = readBuffer.texture; U.tD.value = tgt.depthTexture; U.uFull.value.set(readBuffer.width, readBuffer.height); U.uSc.value.set(readBuffer.width / this.A.width, readBuffer.height / this.A.height); U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); U.uNF.value.set(cam.near, cam.far); U.uFocal.value = H * 0.5 * cam.projectionMatrix.elements[5]; U.uT.value = (g.time || 0) % 3600; U.uDrip.value = W.drip || 0; U.uRain.value = g.weather?.cur?.rain ? 1 : 0;
     if (pr) { U.tP.value = pr.texture; U.tB.value = pr.box; const e = U.uEye.value, L = pr.near ||= []; L.length = 0; pr.list.forEach((q, i) => { if (!q.ok || q.out) return; L.push([Math.hypot(Math.max(q.b0[0] - e.x, 0, e.x - q.b1[0]), Math.max(q.b0[1] - e.y, 0, e.y - q.b1[1]) * 2, Math.max(q.b0[2] - e.z, 0, e.z - q.b1[2])), i]); }); L.sort((a, b) => a[0] - b[0]); for (let i = 0; i < NB; i++) U.uBox.value[i] = L[i] ? L[i][1] : -1; const o = pr.list.findIndex((q) => q.out && q.ok); U.uOut.value = o; U.uLod.value = pr.size * 0.5; } else { U.tP.value = blankArray(); U.tB.value = blankBox(); U.uBox.value.fill(-1); U.uOut.value = -1; }
     const fog = g.scene.fog; if (fog) U.uSky.value.copy(fog.color);
-    renderer.setRenderTarget(this.A); this.trace[this.level - 1].render(renderer);
-    const v = this.blurV.material.uniforms, h = this.blurH.material.uniforms; v.uPx.value.set(0, 1 / H); h.uPx.value.set(1 / this.A.width, 0); renderer.setRenderTarget(this.B); this.blurV.render(renderer); renderer.setRenderTarget(this.A); this.blurH.render(renderer);
-    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer); this.over.render(renderer); renderer.autoClear = ac;
+    // water is only ever seen below the horizon: leave the rest of the picture alone (the margin is for the blur and a tilted head)
+    _v.set(0, 0, -1).transformDirection(cam.matrixWorld); _v.y = 0; const fl = _v.length(); let top = 1;
+    if (fl > 0.05) { const m = _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, x = _v.x / fl, z = _v.z / fl, cw = m[3] * x + m[11] * z; if (cw > 0.05) top = Math.min(1, (m[1] * x + m[9] * z) / cw * 0.5 + 0.5 + 0.10 + Math.abs(cam.matrixWorld.elements[1]) * 1.2); }
+    if (top <= 0) { renderer.autoClear = ac; return; }
+    const out = this.renderToScreen ? null : readBuffer, cut = [this.A, this.B, out]; for (const t of cut) if (t && top < 1) { t.scissor.set(0, 0, t.width, Math.ceil(t.height * top)); t.scissorTest = true; }
+    renderer.setRenderTarget(this.A); this.trace[lite ? 3 : this.level - 1].render(renderer);
+    const v = this.blurV.material.uniforms, h = this.blurH.material.uniforms; v.uPx.value.set(0, 1 / H); h.uPx.value.set(1 / this.A.width, 0); renderer.setRenderTarget(this.B); (lite ? this.blurL : this.blurV).render(renderer); renderer.setRenderTarget(this.A); this.blurH.render(renderer);
+    renderer.setRenderTarget(out); this.over.render(renderer); renderer.autoClear = ac; if (top < 1) for (const t of cut) if (t) { t.scissor.set(0, 0, t.width, t.height); t.scissorTest = false; }
   }
-  dispose() { this.A.dispose(); this.B.dispose(); for (const q of [...this.trace, this.blurV, this.blurH, this.over]) { q.material.dispose(); q.dispose(); } }
+  dispose() { this.A.dispose(); this.B.dispose(); for (const q of [...this.trace, this.blurV, this.blurL, this.blurH, this.over]) { q.material.dispose(); q.dispose(); } }
 }
 /** Put the sheets of a map into its scene (call when the map is built). */
 export function addWet(world, list) { if (!list?.length) return null; const m = wetSheets(list); m.userData.rects = list.map((r) => ({ x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, y: r.h ? r.h((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2) : r.y })); world.objects.add(m); (world.wetMeshes ||= []).push(m); return m; }

@@ -15,20 +15,40 @@ const PI = Math.PI, BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
 /** cell [column, row, metres covered] */
 export const FIN = {
   jip: [0, 0, 1.82], acou: [1, 0, 1.8], veneer: [2, 0, 1.82], board: [3, 0, 1.8], paint: [0, 1, 2.4], peel: [1, 1, 2.2], juraku: [2, 1, 1.5], paper: [3, 1, 1.8], panel: [0, 2, 1.82], prefab: [1, 2, 1.8],
-  tile: [2, 2, 1.2], soot: [3, 2, 2.6], terrazzo: [0, 3, 0.8], lino: [1, 3, 2.6], fusuma: [2, 3, 0.9], carpet: [3, 3, 1.0], sack: [0, 4, 0.8], peg: [1, 4, 0.9], char: [2, 4, 1.1], mold: [3, 4, 2.2],
+  tile: [2, 2, 1.2], soot: [3, 2, 2.6], terrazzo: [0, 3, 1.2], lino: [1, 3, 1.818], fusuma: [2, 3, 0.9], carpet: [3, 3, 1.0], sack: [0, 4, 0.8], peg: [1, 4, 0.9], char: [2, 4, 1.1], mold: [3, 4, 2.2],
 };
 const COLS = 4, ROWS = 5, _c = new THREE.Color(), rgb = (v) => (Array.isArray(v) ? v : (_c.set(v), [_c.r, _c.g, _c.b]));
 
 // ------------------------------------------------------------ materials
+export const uLit = { value: 1 };
+/** Collects the pieces laid while a room is being built: [builder, first, last vertex, vertical?]. */
+export const LAID = { list: null };
+/**
+ * The lamps of a room, worked into its finishes: bright below them, dim in the corners and below a dead one. The mean stays what it was, so no room gets darker.
+ * lamps = [{ x, y, z, pow }] that burn. Only for rooms above ground; below, the materials work their lamps out themselves (dam-ground.js).
+ */
+export function lampLight(list, lamps) {
+  const L = lamps.filter((l) => l.pow > 0); if (!L.length || !list?.length) return; const E = [[], []], of = [];
+  for (const [B, a, b] of list) for (let i = a; i < b; i++) {
+    const x = B.p[i * 3], y = B.p[i * 3 + 1], z = B.p[i * 3 + 2], nx = B.n[i * 3], ny = B.n[i * 3 + 1], nz = B.n[i * 3 + 2], up = ny < -0.5 ? 1 : 0; let e = 0;
+    for (const l of L) { const dx = l.x - x, dy = l.y - (l.drop ?? 0.15) - y, dz = l.z - z, r2 = dx * dx + dy * dy + dz * dz; e += up ? l.pow / (dx * dx + dz * dz + 1.6) : (l.pow * (0.16 + Math.max(0, (nx * dx + ny * dy + nz * dz) / Math.sqrt(r2 + 1e-4)))) / (r2 + 0.6); }
+    E[up].push(e); of.push([B, i, up, e]);
+  }
+  const mean = E.map((q) => q.reduce((s, v) => s + v, 0) / (q.length || 1)), k = ([, , up, e]) => { const v = Math.pow(e / (mean[up] || 1), 0.8); return up ? clamp(0.6 + 0.4 * v, 0.7, 1.35) : clamp(0.36 + 0.64 * v, 0.46, 1.75); }, sum = [0, 0]; for (const o of of) sum[o[2]] += k(o);
+  for (const o of of) { const [B, i, up] = o, q = k(o) * (E[up].length / sum[up]); B.n[i * 3] *= q; B.n[i * 3 + 1] *= q; B.n[i * 3 + 2] *= q; }
+}
 let M0 = null;
 export function finishMats() {
   if (M0) return M0;
   const load = (f, srgb) => { const t = new THREE.TextureLoader().load(`${BASE}textures/dam_rooms/${f}.webp`); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const fin = new THREE.MeshStandardMaterial({ map: load('finish_c', true), vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  // the length of a normal is how much light of the room's lamps arrives there (lampLight): no lamp has to be worked out while playing, and it goes with the power
+  const lit = (sh) => { sh.uniforms.uLit = uLit; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLit;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vLit = length(normal);'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit; uniform float uLit;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(1.0, vLit, uLit);'); };
+  fin.onBeforeCompile = lit; fin.customProgramCacheKey = () => 'dm_fin0';
   if (surfacesPBR()) {
     fin.normalMap = load('finish_n', false); fin.normalScale.set(0.7, 0.7);      // xy = normal, z = roughness
-    fin.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 mN = texture2D(normalMap, vNormalMapUv).xyz; roughnessFactor = clamp(mN.z + 0.04, 0.24, 1.0); mN = vec3((mN.xy * 2.0 - 1.0) * normalScale, 1.0); normal = normalize(tbn * normalize(mN));'); };
-    fin.customProgramCacheKey = () => 'dm_fin';
+    fin.onBeforeCompile = (sh) => { lit(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 mN = texture2D(normalMap, vNormalMapUv).xyz; roughnessFactor = clamp(mN.z + 0.04, 0.24, 1.0); mN = vec3((mN.xy * 2.0 - 1.0) * normalScale, 1.0); normal = normalize(tbn * normalize(mN));'); };
+    fin.customProgramCacheKey = () => 'dm_fin1';
   }
   const print = new THREE.MeshStandardMaterial({ map: printTexture(), vertexColors: true, roughness: 0.86, transparent: true, alphaTest: 0.03, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
   const soft = canvasTexture(64, (c, W, H) => { const d = c.createImageData(W, H), f = (v) => { const q = clamp(Math.min(v, 1 - v) / 0.3, 0, 1); return q * q * (3 - 2 * q); }; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * f((x + 0.5) / W) * f((y + 0.5) / H); } c.putImageData(d, 0, 0); });
@@ -42,18 +62,27 @@ export function finishMats() {
  * A rectangle covered with a finish. axis 'x' / 'z' = wall along that axis at `f`, 'y' = floor / ceiling at height f (u along x, v along z).
  * n = ±1: the side it is seen from. ops: openings [u0, u1, v0, v1]. shade: [bottom, top, ends] darkening (0..1) of the edges.
  */
-export function finRect(K, kind, axis, f, u0, u1, v0, v1, n, color, { ops = [], ao = [0.42, 0.24, 0.34], fit = false, turn = false, off = [0, 0] } = {}) {
+const hs = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+const vn = (x, y, k) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hs(i, j, k) * (1 - u) + hs(i + 1, j, k) * u) * (1 - v) + (hs(i, j + 1, k) * (1 - u) + hs(i + 1, j + 1, k) * u) * v; };
+/**
+ * Years of use, painted into the corners of the pieces: large soft patches, and on floors the dirt carried in through the doors ([u, v] of each).
+ * Every cell of a square floor finish lies a quarter turn from its neighbour, so that the pattern does not repeat.
+ */
+export function finRect(K, kind, axis, f, u0, u1, v0, v1, n, color, { ops = [], ao = [0.42, 0.24, 0.34], fit = false, turn = false, off = [0, 0], doors = [] } = {}) {
+  const ground = axis === 'y' && n > 0 && (u1 - u0) * (v1 - v0) > 6, spin = ground && (kind === 'lino' || kind === 'terrazzo'), big = (u1 - u0) * (v1 - v0) > 3, sd = Math.round(f * 7) + (axis === 'x' ? 11 : axis === 'z' ? 23 : 0);
+  const worn = (u, v, h) => { if (!big) return [0, 0]; const p = vn(u / 2.3, v / (ground || axis === 'y' ? 2.3 : 1.5), sd), q = vn(u / 0.8 + 5, v / 0.8, sd + 3); if (!ground) return [0.11 * (1 - p) + 0.05 * (q - 0.5), (axis === 'y' ? 0.05 : 0.09 * Math.exp(-Math.max(0, h) / 0.5)) * q]; let d = 0; for (const [a, b] of doors) d = Math.max(d, Math.exp(-((a - u) ** 2 + (b - v) ** 2) / 3.2)); return [0.24 * clamp((0.62 - p) * 2.6, 0, 1) + 0.09 * (q - 0.5) + 0.2 * d, 0.06 * q + 0.1 * d]; };
   if (u1 - u0 < 0.02 || v1 - v0 < 0.02) return; const [cx, cy, m0] = FIN[kind], B = K.b('fin'), col = rgb(color), mv = fit ? v1 - v0 : m0, mu = kind === 'fusuma' ? (v1 - v0) / 2 : m0, pad = 2 / 512;
   const cuts = (a, b, m, o, ex) => { const s = new Set([a, b]); for (let k = Math.ceil((a - o) / m); k * m + o < b; k++) s.add(k * m + o); for (const e of ex) if (e > a && e < b) s.add(e); return [...s].sort((p, q) => p - q).filter((v, i, L) => !i || v - L[i - 1] > 1e-4); };
-  const ou = turn ? v0 + off[1] : u0 + off[0], ov = turn ? u0 + off[0] : v0 + off[1], w = u1 - u0, h = v1 - v0, eU = Math.min(0.45, w * 0.3), eB = Math.min(0.4, h * 0.3), eT = Math.min(0.35, h * 0.3);
-  const U = cuts(u0, u1, turn ? mv : mu, u0 + off[0], [...ops.flatMap((q) => [q[0], q[1]]), u0 + eU, u1 - eU]), V = cuts(v0, v1, turn ? mu : mv, v0 + off[1], [...ops.flatMap((q) => [q[2], q[3]]), v0 + eB, v1 - eT]); void ou; void ov;
+  const v00 = B.p.length / 3, half = (a, b, m, o) => { const L = []; if (ground || (big && m > 1.1)) for (let k = Math.floor((a - o) / m); (k + 0.5) * m + o < b; k++) L.push((k + 0.5) * m + o); return L; }, ou = turn ? v0 + off[1] : u0 + off[0], ov = turn ? u0 + off[0] : v0 + off[1], w = u1 - u0, h = v1 - v0, eU = Math.min(0.45, w * 0.3), eB = Math.min(0.4, h * 0.3), eT = Math.min(0.35, h * 0.3);
+  const U = cuts(u0, u1, turn ? mv : mu, u0 + off[0], [...ops.flatMap((q) => [q[0], q[1]]), u0 + eU, u1 - eU, ...half(u0, u1, turn ? mv : mu, u0 + off[0])]), V = cuts(v0, v1, turn ? mu : mv, v0 + off[1], [...ops.flatMap((q) => [q[2], q[3]]), v0 + eB, v1 - eT, ...half(v0, v1, turn ? mu : mv, v0 + off[1])]); void ou; void ov;
   const dim = (u, v) => { const e = clamp(Math.min(u - u0, u1 - u) / eU, 0, 1), b = clamp((v - v0) / eB, 0, 1), t = clamp((v1 - v) / eT, 0, 1); return axis === 'y' ? 1 - ao[2] * (1 - Math.min(e, b, t)) : (1 - ao[0] * (1 - b)) * (1 - ao[1] * (1 - t)) * (1 - ao[2] * (1 - e)); };
   const at = (u, v) => (axis === 'x' ? [u, v, f] : axis === 'z' ? [f, v, u] : [u, f, v]), nr = axis === 'x' ? [0, 0, n] : axis === 'z' ? [n, 0, 0] : [0, n, 0], flip = axis === 'x' ? n < 0 : axis === 'z' ? n > 0 : n > 0;
   for (let j = 1; j < V.length; j++) for (let i = 1; i < U.length; i++) {
     const a = U[i - 1], b = U[i], c = V[j - 1], d = V[j], mu2 = (a + b) / 2, mv2 = (c + d) / 2; if (ops.some((q) => mu2 > q[0] && mu2 < q[1] && mv2 > q[2] && mv2 < q[3])) continue;
-    const tu = turn ? mv : mu, tv = turn ? mu : mv, iu = Math.floor((mu2 - u0 - off[0]) / tu), iv = Math.floor((mv2 - v0 - off[1]) / tv), T = (u, v) => { let s = (u - u0 - off[0]) / tu - iu, t = (v - v0 - off[1]) / tv - iv; if (turn) [s, t] = [t, s]; return [(cx + pad + clamp(s, 0, 1) * (1 - 2 * pad)) / COLS, 1 - (cy + 1 - pad - clamp(t, 0, 1) * (1 - 2 * pad)) / ROWS]; };
-    const P = [[a, c], [b, c], [b, d], [a, d]]; for (const k of flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [u, v] = P[k], q = dim(u, v); B._v(at(u, v), ...nr, [col[0] * q, col[1] * q, col[2] * q], T(u, v)); }
+    const tu = turn ? mv : mu, tv = turn ? mu : mv, iu = Math.floor((mu2 - u0 - off[0]) / tu), iv = Math.floor((mv2 - v0 - off[1]) / tv), T = (u, v) => { let s = (u - u0 - off[0]) / tu - iu, t = (v - v0 - off[1]) / tv - iv; if (turn) [s, t] = [t, s]; if (spin) for (let k = Math.floor(hs(iu, iv, 9) * 4); k > 0; k--) [s, t] = [t, 1 - s]; return [(cx + pad + clamp(s, 0, 1) * (1 - 2 * pad)) / COLS, 1 - (cy + 1 - pad - clamp(t, 0, 1) * (1 - 2 * pad)) / ROWS]; };
+    const P = [[a, c], [b, c], [b, d], [a, d]]; for (const k of flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [u, v] = P[k], [a1, b1] = worn(u, v, v - v0), q = dim(u, v) * (1 - a1); B._v(at(u, v), ...nr, [col[0] * q, col[1] * q * (1 - b1 * 0.5), col[2] * q * (1 - b1 * 1.6)], T(u, v)); }
   }
+  LAID.list?.push([B, v00, B.p.length / 3]);
 }
 /** Six faces of a small box in a finish (sandbags, boards): each face shows a random cut of the cell. o = { yaw } about its centre. */
 export function finBox(K, kind, x, y, z, w, h, d, color, yaw = 0, R = Math.random) {
@@ -133,19 +162,26 @@ export const ART = {      // dam-letters.js adds stencils, enamel boards and sta
   crumbs: [300, 300, (c, W, H, R) => { const g = c.createRadialGradient(150, 150, 10, 150, 150, 146); g.addColorStop(0, 'rgba(176,170,156,0.62)'); g.addColorStop(0.6, 'rgba(168,162,148,0.34)'); g.addColorStop(1, 'rgba(160,154,140,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); for (let i = 0; i < 520; i++) { const r = R() ** 0.7 * 140, a = R() * 6.28, x = 150 + Math.cos(a) * r, y = 150 + Math.sin(a) * r, s = 1 + R() ** 4 * 15, v = 150 + R() * 70; c.fillStyle = 'rgba(20,18,14,0.35)'; c.beginPath(); c.ellipse(x + s * 0.3, y + s * 0.4, s, s * 0.8, 0, 0, 7); c.fill(); c.fillStyle = `rgb(${v},${v - 5},${v - 18})`; c.beginPath(); for (let k = 0; k < 5; k++) { const b = k * 1.257; c.lineTo(x + Math.cos(b) * s * (0.6 + R() * 0.5), y + Math.sin(b) * s * (0.6 + R() * 0.5)); } c.fill(); } }],
   silt: [320, 320, (c, W, H, R) => { const im = c.createImageData(W, H), d = im.data, L = Array.from({ length: 26 }, () => { const k = 1 + R() * 13, a = R() * 6.28; return [Math.cos(a) * k, Math.sin(a) * k, R() * 6.28, 1 / (0.8 + k * 0.42)]; }); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H, r = Math.hypot(u - 0.5, (v - 0.5)) * 2; let n = 0; for (const [a, b, p, k] of L) n += Math.sin((u * a + v * b) * 6.28 + p) * k; const f = 1 - r + n * 0.085, g = Math.min(1, Math.max(0, f / 0.42)), rim = Math.exp(-(((f - 0.05) / 0.035) ** 2)), i = (y * W + x) * 4, t = 176 + n * 9 + R() * 20 - rim * 34; d[i] = t; d[i + 1] = t * 0.96; d[i + 2] = t * 0.88; d[i + 3] = 255 * Math.min(0.8, Math.max(g * g * 0.72, rim * 0.34) * (0.8 + R() * 0.2)) * Math.min(1, Math.max(0, (1 - r) * 9)); } { const q = document.createElement('canvas'); q.width = W; q.height = H; q.getContext('2d').putImageData(im, 0, 0); c.drawImage(q, 0, 0); }      // (putImageData knows no transform: it painted over the staff gauge in the corner of the sheet)
    }],
-  bullets: [256, 256, (c, W, H, R) => { for (let i = 0; i < 15; i++) { const x = 128 + (R() + R() - 1) * 108, y = 128 + (R() + R() - 1) * 104, s = 3 + R() * 2.4; const g = c.createRadialGradient(x, y, s, x, y, s * 5); g.addColorStop(0, 'rgba(196,190,176,0.95)'); g.addColorStop(0.5, 'rgba(178,172,158,0.7)'); g.addColorStop(1, 'rgba(170,164,150,0)'); c.fillStyle = g; c.beginPath(); for (let k = 0; k < 12; k++) { const b = k * 0.5236, q = s * (2.4 + R() * 2.6); c.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q); } c.fill(); c.fillStyle = '#171412'; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); } }],
+  bullets: [256, 256, (c, W, H, R) => { for (let i = 0; i < 15; i++) { const x = 128 + (R() + R() - 1) * 108, y = 128 + (R() + R() - 1) * 104, s = 3 + R() * 2.4; const g = c.createRadialGradient(x, y, s, x, y, s * 5); g.addColorStop(0, 'rgba(120,112,98,0.9)'); g.addColorStop(0.35, 'rgba(142,134,118,0.5)'); g.addColorStop(1, 'rgba(150,142,126,0)'); c.fillStyle = g; c.beginPath(); for (let k = 0; k < 12; k++) { const b = k * 0.5236, q = s * (1.3 + R() * R() * 2.6); c.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q); } c.fill(); c.fillStyle = '#171412'; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); } }],
   casings: [200, 200, (c, W, H, R) => { for (let i = 0; i < 44; i++) { const r = R() ** 0.6 * 92, a = R() * 6.28; c.save(); c.translate(100 + Math.cos(a) * r, 100 + Math.sin(a) * r); c.rotate(R() * 6.28); c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(-5, -0.6, 11, 4.6); c.fillStyle = '#b08a3a'; c.fillRect(-5, -2, 10, 3.8); c.fillStyle = '#e8cc7a'; c.fillRect(-5, -1.4, 10, 1); c.fillStyle = '#4a3a1c'; c.fillRect(4, -2, 1.4, 3.8); c.restore(); } }],
   oil: [256, 256, (c, W, H, R) => { for (let i = 0; i < 34; i++) { const x = 128 + (R() + R() - 1) * 84, y = 128 + (R() + R() - 1) * 84, r = 8 + R() * 44, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(18,14,10,0.42)'); g.addColorStop(0.75, 'rgba(18,14,10,0.3)'); g.addColorStop(1, 'rgba(18,14,10,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } }],
+  wear: [512, 256, (c, W, H, R) => {      // paint walked off a floor: bare grey concrete with ragged edges, islands of paint, scratches
+    const im = c.createImageData(W, H), d = im.data, k0 = Math.floor(R() * 900); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(1, Math.min(x, W - x) / 90, Math.min(y, H - y) / 62), m = 0.44 * vn(x / 74, y / 40, k0) + 0.27 * vn(x / 24, y / 15, k0 + 1) + 0.17 * vn(x / 8, y / 6, k0 + 2) + 0.12 * vn(x / 3, y / 2.4, k0 + 6), t = (m * (0.35 + 0.75 * e) - 0.445) * 22, a = clamp(t, 0, 1), rim = Math.exp(-((t - 1.1) ** 2) * 0.7), g = (0.84 + 0.26 * vn(x / 4, y / 4, k0 + 3) - 0.16 * vn(x / 40, y / 40, k0 + 4)) * (1 - 0.3 * rim), i = (y * W + x) * 4; d[i] = 118 * g; d[i + 1] = 121 * g; d[i + 2] = 112 * g; d[i + 3] = 255 * Math.max(a * 0.92, 0.26 * clamp(e * 1.4 - 0.2, 0, 1) * vn(x / 30, y / 22, k0 + 5)); } const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(im, 0, 0); c.drawImage(t, 0, 0);
+    for (let i = 0; i < 40; i++) { const x = 40 + R() * (W - 80), y = 30 + R() * (H - 60), l = 10 + R() * 60; line(c, `rgba(${R() < 0.5 ? '190,186,174' : '48,46,40'},${0.1 + R() * 0.22})`, 0.8 + R(), x, y, x + l, y + (R() - 0.5) * 14); }
+  }, 9101],
+  skid: [512, 128, (c, W, H, R) => {      // rubber of a hand truck / fork lift that turned here
+    for (const y0 of [30, 96]) for (let k = 0; k < 90; k++) { const x = R() * W, l = 20 + R() * 90, y = y0 + (R() + R() - 1) * 13, b = 10 * Math.sin((x / W) * 3.1); c.strokeStyle = `rgba(20,19,17,${(0.05 + R() * 0.11) * Math.min(1, x / 90, (W - x) / 90)})`; c.lineWidth = 1 + R() * 4; c.beginPath(); c.moveTo(x, y + b); c.quadraticCurveTo(x + l / 2, y + b + 1.5, x + l, y + 10 * Math.sin(((x + l) / W) * 3.1)); c.stroke(); }
+  }, 9102],
   powder: [256, 256, (c, W, H, R) => { for (let i = 0; i < 90; i++) { const x = 60 + R() * 150 + (R() - 0.5) * 60, y = 128 + (R() + R() - 1) * 90, r = 10 + R() * 40, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(232,222,206,${0.1 + R() * 0.2})`); g.addColorStop(1, 'rgba(232,222,206,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } }],
   tally: [220, 120, (c, W, H, R) => { c.lineCap = 'round'; for (let j = 0; j < 3; j++) for (let i = 0; i < 8 - j; i++) { const x = 10 + i * 27, y = 12 + j * 36; for (let k = 0; k < 4; k++) line(c, 'rgba(30,26,22,0.8)', 1.8, x + k * 5 + R(), y + R() * 3, x + k * 5 + R() * 2, y + 24 + R() * 3); if (!(j === 2 && i === 5)) line(c, 'rgba(30,26,22,0.8)', 1.8, x - 3, y + 20, x + 20, y + 5); } }],
 };
 function gauge(c, unit, v) { c.clearRect(0, 0, 128, 128); c.translate(64, 64); c.fillStyle = '#23282a'; c.beginPath(); c.arc(0, 0, 63, 0, 7); c.fill(); c.fillStyle = '#efede2'; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill(); for (let i = 0; i <= 20; i++) { const a = -2.36 + (i / 20) * 4.72, l = i % 5 ? 6 : 12; line(c, '#1a1a1a', i % 5 ? 1.4 : 3, Math.sin(a) * 50, -Math.cos(a) * 50, Math.sin(a) * (50 - l), -Math.cos(a) * (50 - l)); } txt(c, unit, 0, 24, 17, '#1a1a1a', { al: 'center' }); const a = -2.36 + v * 4.72; line(c, '#b02a1e', 4, -Math.sin(a) * 10, Math.cos(a) * 10, Math.sin(a) * 40, -Math.cos(a) * 40); c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); }
 
 function printTexture() {
-  const W = 2048, H = 3456, L = Object.entries(ART).sort((a, b) => b[1][1] - a[1][1]); let x = 0, y = 0, rowH = 0; const at = {};
+  const W = 2048, H = 3584, L = Object.entries(ART).sort((a, b) => b[1][1] - a[1][1]); let x = 0, y = 0, rowH = 0; const at = {};
   for (const [k, [w, h]] of L) { if (x + w + 6 > W) { x = 0; y += rowH + 6; rowH = 0; } at[k] = [x + 3, y + 3]; x += w + 6; rowH = Math.max(rowH, h); PRINTS[k] = [at[k][0] / W, 1 - (at[k][1] + h) / H, (at[k][0] + w) / W, 1 - at[k][1] / H, w / h]; }
   if (y + rowH + 6 > H) console.warn('[dam-kit] print atlas full', y + rowH);
-  return canvasTexture(W, (c) => { let s = 77; for (const [k, [w, h, f]] of L) { c.save(); c.beginPath(); c.translate(...at[k]); c.rect(0, 0, w, h); c.clip(); f(c, w, h, mulberry32(s++)); c.restore(); } }, { w: W, h: H });
+  return canvasTexture(W, (c) => { let s = 77; for (const [k, [w, h, f, own]] of L) { c.save(); c.beginPath(); c.translate(...at[k]); c.rect(0, 0, w, h); c.clip(); f(c, w, h, mulberry32(own || s++)); c.restore(); } }, { w: W, h: H });
 }
 
 /** Print on a wall: (x, y, z) = its centre, yaw = direction it faces. rot = tilt in its own plane. */

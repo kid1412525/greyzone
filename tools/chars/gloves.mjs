@@ -1,11 +1,11 @@
 // Gloves. Fingers and palm stay the skinned hand of the body (assets.js draws them as cloth); what makes a glove is sewn on here, measured on that hand:
 // a panel on the back with a stitched edge, a moulded guard over the knuckles, pads on the finger bones, a knitted cuff with a strap. White dress gloves: three ribs and a hem.
-import * as THREE from 'three'; import { Part } from './geo.mjs'; import { ID } from './skel.mjs';
+import * as THREE from 'three'; import { Part } from './geo.mjs'; import { ID } from './skel.mjs'; import { HANDS } from './people.mjs';
 const V3 = THREE.Vector3, PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, bell = (x, w) => Math.exp(-((x / w) ** 2));
 
 export function gloves({ saveL, sheet, pad, cuv, av, hands, hit, rigid }) {
   for (const [name, who, white] of [['gl_uni', 'Military_Male_05', false], ['gl_guard', 'Security_Male_01', true]]) {
-    const a = av(who), B = a.part((m) => /_body$/.test(m)), g = new Part();
+    const a = av(who), B = a.part((m) => /_body$/.test(m)).round(HANDS), g = new Part();
     for (const [side, s] of [['l', 1], ['r', -1]]) {
       const H = hands[side], A = new V3(...H.along), C = new V3(...H.across), N = new V3(...H.palm), U = N.clone().negate(), o = a.at(ID[side + 'Hand']), b0 = ID[side + 'FT0'], flip = s < 0, F = (k) => a.fp.get(`${side.toUpperCase()}_Finger${k}`).clone();
       // the hand of this side as triangles: without the thumb for the back, finger by finger for the pads

@@ -213,15 +213,27 @@ def f(i):   # 地下鉄: a station hall with a high roof and its two tubes. Slow
     return limit(eq(y, ('low', 120, -8), ('peak', 1150, 1.5, .6), ('high', 3000, -1.5)), float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
+def _babble(n, seed):
+    """level of running water: uneven at 1-6 Hz, mean 1"""
+    r = lp(np.abs(bp(noise(n / SR + .1, seed)[:n], 400, 3000, 1)), 5, 2)
+    s = lp(np.abs(noise(n / SR + .1, seed + 1)[:n]), 1.2, 2)
+    y = (r - r.mean()) / r.std() * .45 + (s - s.mean()) / s.std() * .35 + 1
+    return np.clip(y, .15, 2)
+
+
 @recipe('bed/gallery', 1)
 def f(i):   # ダムの監査廊: a wet pipe of concrete, two metres wide, inside the dam. The gutter beside the boots, the sump it all falls into, the river felt through the wall
     D = 30
-    g = lp(eq(bed(F(405137), D, .4, 350), ('peak', 2600, -2, .8)), 5600, 2)
-    n = limit(bed(F(371830), D, .05, 400), -12, 1, 50)
+    g = lp(eq(delines(bed(F(405137), D, .4, 350), 1, 58, .9), ('peak', 2600, -2, .8)), 5600, 2)
+    n = limit(delines(bed(F(371830), D, .05, 400), 1, 59, .9), -12, 1, 50)
+    g = g * (.55 + .45 * np.clip(_babble(len(g), 60), 0, 2))[:, None]          # water in a gutter is never even: it chuckles, slaps, runs thin
     w = across(hp(bed(F(348826), D, 3, 100), 160, 1), 'gallery', 1900)
     r = lp(bed(F(348826), D, 9, 28), 95, 2)
     tube = flow(D + 3, [(74, 8, -2), (149, 9, 0), (224, 9, -5), (298, 10, -7)], 55) * swell(D + 3, 56, -6, 1, .10)      # wall to wall 2.3 m
     y = loop([(g * swell(D + 3, 57, -3, 1.5, .12) * np.array([[1.25, .6]]), -7), (across(g, 'gallery', 3600), -12), (across(n, 'gallery'), -22), (w * swell(D + 3, 58, -2, 1, .08), -4), (r / np.sqrt((r ** 2).mean()) * .1, -3), (tube, -8), (hum(D + 3, 50, [(1, -5), (2, -9)], 7), -26)], D, lufs=-26)
+    k = SR
+    for j in range(3):                                          # two notes that never stop (1.6 and 4.2 kHz) are what one still hears at home: taken out of the finished round
+        y = delines(np.concatenate([y[-k:], y, y[:k]]), .9, 90 + j, 1, 600)[k:-k]
     return limit(y, float(db(np.sqrt((y ** 2).mean()))) + 12, 2, 80)
 
 
@@ -417,11 +429,13 @@ def f(i):   # from a high roof into standing water: the hit, the note of the bub
     y = [(rate(x, r.uniform(.70, .95)), 0, 0)]
     f = r.uniform(620, 1050)
     t = np.arange(int(.16 * SR)) / SR
-    y.append((np.sin(2 * np.pi * f * (t + 1.3 * t * t)) * np.exp(-t / .030) * np.minimum(1, t / .002), 9 + 5 * r.random(), -6))
+    y.append((np.sin(2 * np.pi * f * (t + 5 * t * t)) * np.exp(-t / .011) * np.minimum(1, t / .002), 9 + 5 * r.random(), -10))
     for k in range(r.integers(1, 4)):
         y.append((rate(E[(i * 2 + 1 + k) % len(E)], r.uniform(1.0, 1.4)), 90 + 70 * k + r.uniform(0, 45), -13 - 3 * k))
     y.append((hp(noise(.005, 390 + i), 3000, 1) * expdec(.005, .0025, .00005), 0, -9))
-    return spot(lay(*y), .6, 240, None, .0005, .25, i)
+    x = lay(*y)
+    x = eq(x * np.exp(-np.maximum(0, np.arange(len(x)) / SR - .02) / .05) if x.ndim == 1 else x, ('high', 2400, -6))          # the recording's own ring goes: what rings is the place
+    return spot(x, .6, 240, None, .0015, .25, i)
 
 
 @recipe('spot/spot_pour', 4)

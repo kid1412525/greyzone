@@ -118,7 +118,7 @@ class Kit {
   }
   /** Add an already world-placed geometry (bucketed by material + attribute layout so merges never mismatch). */
   raw(geo, mat) {
-    const key = `${mat.uuid}|${geo.index ? 'i' : 'n'}|${Object.keys(geo.attributes).sort().join(',')}`;
+    const key = `${mat.uuid}|${geo.index ? 'i' : 'n'}|${Object.keys(geo.attributes).sort().map((n) => { const t = geo.attributes[n]; return `${n}:${t.array.constructor.name}${t.itemSize}${t.normalized ? 'n' : ''}`; }).join(',')}`;   // number format too: compressed models next to built shapes
     let e = this.b.get(key); if (!e) this.b.set(key, (e = { mat, list: [] }));
     e.list.push(geo); return geo;
   }

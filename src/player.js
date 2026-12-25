@@ -148,7 +148,6 @@ export class Player {
     this.flinch = Math.min(1, this.flinch + res.dmg / 40);
     this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
     this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
-    if (part === 'head' && res.protectedBy === 'helmet' && !res.penetrated) g.hud.flash('rgba(255,255,255,0.25)');
     fxOnHit(this, part, res);   // med-fx.js: concussion tremor / immunity
     if (H.dead) { this.dead = true; g.onPlayerDeath(attacker, part); }
   }
@@ -580,7 +579,7 @@ export class Player {
     let armorSpeed = (this.armor ? (ITEMS[this.armor.id].speed || 0) : 0) + (bp ? (ITEMS[bp.id].speed || 0) : 0) + (hm ? (ITEMS[hm.id].speed || 0) : 0);
     if (armorSpeed < 0 && fxUnburdened(this)) armorSpeed = 0;   // 軽身 drug: gear penalties suppressed (med-fx.js)
     if (armorSpeed < 0) armorSpeed *= 1 - (this._gym ??= gymRelief(g.profile));   // トレーニング室 (base.js): gear penalties reduced
-    speed *= (1 + armorSpeed) * (1 - legPen * 0.4);
+    speed *= (1 + armorSpeed) * (1 - legPen * 0.4) * (1 - (this.slowK || 0));
     const tv = wish.multiplyScalar(speed);
     const accel = this.grounded ? 12 : 2;
     this.vel.x = damp(this.vel.x, tv.x, accel, dt);
@@ -744,8 +743,8 @@ export class Player {
           if (R.done && !R.live && (k > 0.88 || (!R.cock && d.model !== 'revolver'))) R.live = true;      // a round in the chamber: it can fire at once; an empty gun has to be cocked first, a revolver closed
           if (R.sfx === 2) {
             if (R.cock && d.modes.includes('bolt')) { if (k > 0.7) { R.sfx = 4; g.audio.sfx('bolt'); } }   // bolt action: work the bolt (weapons.js)
-            else if (R.cock) { if (k > (pistol ? 0.76 : 0.78)) { R.sfx = 3; g.audio.sfx('charge_pull', { pitch: pistol ? 1.3 : 1 }); } }   // コッキング: pull the handle / slide back
-            else if (k > 0.85) { R.sfx = 4; if (pistol) g.audio.sfx('reload_end'); }
+            else if (R.cock) { if (k > (pistol ? 0.76 : 0.78)) { R.sfx = 3; if (!g.vm.hold?.tap) g.audio.sfx('charge_pull', { pitch: pistol ? 1.3 : 1 }); } }   // コッキング: pull the handle / slide back
+            else if (k > (g.vm.hold?.lid ? 0.79 : 0.85)) { R.sfx = 4; if (pistol) g.audio.sfx('reload_end'); else if (g.vm.hold?.lid) g.audio.sfx('reload_end', { volume: 0.4 }); }      // (belt guns: the feed cover clicks shut)
           }
           if (R.sfx === 3 && k > 0.85) { R.sfx = 4; g.audio.sfx('charge_release', { pitch: pistol ? 1.25 : 1 }); }   // let it fly: the bolt slams home
           if (R.t >= R.dur) {

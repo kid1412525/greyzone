@@ -110,7 +110,8 @@ function skinShader(sh) {
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
   gBlack = 1.0 - smoothstep(0.05, 0.24, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
   float gPoly = min(1.0, vMicro.y + vMicro.z), gEnv = mix(mix(mix(uEnvL.x, uEnvL.y, gPoly), uEnvL.z, metalnessFactor), 1.2, gDrop), gGraze = mix(mix(uGraze.x, uGraze.y, gPoly), mix(1.0, 0.30, gBlack), metalnessFactor);
-  { float pk = mix(mix(uSpec.x, uSpec.y, gPoly), 0.5, gDrop), up = mix(mix(1.0, uMood.y, gBlack), 1.0, metalnessFactor); material.diffuseColor *= up; material.diffuseContribution *= up; material.specularColor *= pk; material.specularF90 *= pk * mix(uSpec.z, 1.0, gDrop); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); }`)
+  { float pk = mix(mix(uSpec.x, uSpec.y, gPoly), 0.5, gDrop), up = mix(mix(1.0, mix(uMood.y, 1.0, min(1.0, 2.0 * uFace.y) * smoothstep(0.60, 0.26, vViewPosition.z - uFace.z)), gBlack), 1.0, metalnessFactor);      // (what stands right before the aiming eye stays black: a grey sight housing draws the eye away from the target)
+    material.diffuseColor *= up; material.diffuseContribution *= up; material.specularColor *= pk; material.specularF90 *= pk * mix(uSpec.z, 1.0, gDrop); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); }`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { vec3 lm = vec3(0.2126, 0.7152, 0.0722); float white = dot(irradiance + iblIrradiance, lm);      // a black finish never shines brighter than a set share of white paper beside it, except along thin edges: a flat top seen against the light would turn white
   #if NUM_DIR_LIGHTS > 0

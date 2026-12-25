@@ -150,7 +150,7 @@ export function mountBase(body, hideout) {
           <div><span>返却率<em>RETURN</em></span><b>${Math.round(T.chance * 100)}%</b></div>
           <div><span>返却まで<em>DELAY</em></span><b>${T.delay ? `${T.delay} 出撃後` : '即時'}</b></div>
         </div>
-        <p class="bz-note">出撃時に装備ごとに加入できる。失った保険品は上記の確率で受取ボックスへ戻る（装着アタッチメントは一緒に戻る／装填弾・バッグの中身は戻らない）。</p>
+        <p class="bz-note">出撃時に装備ごとに加入できる。死亡・行方不明で失った保険品は上記の確率で受取ボックスへ戻る（脱出時に捨てた物は対象外／装着アタッチメントは一緒に戻る／装填弾・バッグの中身は戻らない）。</p>
         ${claims ? `<div class="bz-cost-h">返却待ち<em>PENDING</em></div><ul class="bz-claims">${claims}</ul>` : ''}
       </section>`;
   }

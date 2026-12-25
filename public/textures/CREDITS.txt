@@ -64,13 +64,12 @@ dam_ground/shore   <- ambientCG "Ground081" - https://ambientcg.com/view?id=Grou
 dam_plants/stains  <- ambientCG "Leaking001, 003, 004, 005, 006, 007, 008, 009" - https://ambientcg.com/list?q=leaking - CC0 (opacity maps packed into one mask)
 dam_plants/sugi, dam_plants/plants, dam_ground/litter <- made for this game (tools/blender/dam_sugi.py, dam_plants.py, dam_floor.py)
 dam_water/foam     <- made for this project (tools/blender/dam_foam.py)
-dam_rooms/finish_* <- atlas of interior finishes (tools/blender/dam_finish.py); acoustic boards, vinyl floor and patterns drawn for this game, the rest from ambientCG, all CC0:
+dam_rooms/finish_* <- atlas of interior finishes (tools/blender/dam_finish.py); acoustic boards, vinyl floor, terrazzo and patterns drawn for this game, the rest from ambientCG, all CC0:
   paint                          <- ambientCG "Plaster001" - https://ambientcg.com/view?id=Plaster001 - CC0 (desaturated / brightness-normalised)
   peel                           <- ambientCG "PaintedPlaster015" - https://ambientcg.com/view?id=PaintedPlaster015 - CC0 (desaturated / brightness-normalised)
   juraku                         <- ambientCG "Plaster003" - https://ambientcg.com/view?id=Plaster003 - CC0 (desaturated / brightness-normalised)
   board                          <- ambientCG "Planks010" - https://ambientcg.com/view?id=Planks010 - CC0 (desaturated / brightness-normalised)
   tile                           <- ambientCG "Tiles133C" - https://ambientcg.com/view?id=Tiles133C - CC0 (desaturated / brightness-normalised)
-  terrazzo                       <- ambientCG "Terrazzo005" - https://ambientcg.com/view?id=Terrazzo005 - CC0 (desaturated / brightness-normalised)
   carpet                         <- ambientCG "Carpet012" - https://ambientcg.com/view?id=Carpet012 - CC0 (desaturated / brightness-normalised)
   sack                           <- ambientCG "Fabric028" - https://ambientcg.com/view?id=Fabric028 - CC0 (desaturated / brightness-normalised)
   floral wallpaper (print added) <- ambientCG "Wallpaper001C" - https://ambientcg.com/view?id=Wallpaper001C - CC0 (desaturated / brightness-normalised)

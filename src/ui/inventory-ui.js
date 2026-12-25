@@ -21,7 +21,7 @@ import { masteryTipHTML } from '../mastery.js';   // weapon mastery row in weapo
 import { skillMult, trackSearch, playerLevel } from '../progress.js';
 import { rarityOf, RARITY, searchDuration, raritySpinPeriod, rarityAccentHTML, rarityTagHTML, rarityRevealSfx } from '../rarity.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, attachMod, detachMod, wstats, modCount } from '../mods.js';
-import { STATS_ALL as STATS, stats5 } from '../weapon-stats.js';   // five player-facing weapon stats
+import { STATS_ALL as STATS, stats5, gradeOf, gradeText } from '../weapon-stats.js';   // five player-facing weapon stats
 import { marketTagHTML } from '../market.js';   // daily market trend tag on sell price
 import { bestUnit, bestOffer, traderLocked, lockLabel, recordTrade, sellOffer, sellOffers, TRADER } from '../traders.js';   // multiple traders + loyalty
 import { unsellable } from '../keycase.js';
@@ -176,6 +176,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
         rows.push(`<div class="gz-tt-modh">アタッチメント ATTACHMENTS ⚙${modCount(it)} / ${sl.length}</div><div class="gz-tt-mods">${sl.map((s) => { const m = it.mods?.[s]; return `<div class="gz-tt-mod ${m ? 'on' : 'off'}"><span>${m ? itemIcon(m) : ''}</span><b><small>${MOD_SLOT_LABEL[s]}</small>${m ? esc(def(m).short || def(m).name) : '—'}</b></div>`; }).join('')}</div>`); }
       if (ws.suppressed) R('消音', 'SUPPRESSED', '有効', 'gz-hi');
       R('発射速度', 'FIRE RATE', `${ws.rpm} rpm${ws.rpm !== d.rpm ? ` <small class="gz-up">▲+${ws.rpm - d.rpm}</small>` : ''}`);
+      if (gradeOf(d)) R(gradeOf(d).name, 'GRADE', gradeText(d), 'gz-hi');      // 金 / 赤: hits harder with the same round
       { const sh = ws.sig ? setHTML(it) : ''; if (sh) rows.push(sh); }
       R('射撃モード', 'MODES', d.modes.map((m) => MODE_LABEL[m] || m).join(' / '));
       { const ms = masteryTipHTML(it.id); if (ms) R('熟練度', 'MASTERY', ms, 'gz-hi'); }
@@ -544,7 +545,7 @@ export class InventoryUI {
       const sz = sizeOf(next);
       const mult = typeof L.searchTime === 'number' && L.searchTime > 0 ? L.searchTime : 1;
       this.search = { item: next, t: 0, dur: searchDuration(next, sz, mult, skillMult(this.profile, 'searchTime')) };   // rarity (src/rarity.js) + 探索 skill
-      this.sfx('search');
+      if (performance.now() - (this._rustleT || 0) > 850) { this._rustleT = performance.now(); this.sfx('search'); }      // small things come up faster than one rustle lasts: they share it
       this.render();
       return;
     }
@@ -583,13 +584,13 @@ export class InventoryUI {
       const lw = Math.max(5, ...lootGrids(this.loot).map((x) => x.grid.w));
       const bpH = this.profile.equip.backpack?.grid.h || 3;
       const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
-      c = Math.min((W - 170) / (8.2 + midW + lw), (H - 250) / (bpH + rgH + 3.4), (H - 430) / 6.7);
+      c = Math.min((W - 170) / (8.2 + midW + lw), (H - 366) / (bpH + rgH + 2.4), (H - 430) / 6.7);      // rig, pack, pockets and secure pouch all in sight, also with the biggest pack
     } else if (this.view === 'trader') {
       c = (W * 0.5 - 70) / (10.6 + railCells(this));   // + stash tab rail
     } else {
       const bpH = this.profile.equip.backpack?.grid.h || 3;
       const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
-      c = Math.min((W - 150) / (18.2 + midW + railCells(this)), (this.root.clientHeight || H - 140) / (bpH + rgH + 5.6));
+      c = Math.min((W - 150) / (18.2 + midW + railCells(this)), ((this.root.clientHeight || H - 140) - 245) / (bpH + rgH + 2.4));
     }
     return Math.round(clamp(c, 34, 54));
   }

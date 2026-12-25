@@ -237,7 +237,7 @@ const BARK = 'vec3 barkC(vec3 b, vec2 u, float n) { float l = dot(b, vec3(0.34, 
  * offset from the middle of the nearest tuft (→ a domed normal, so the sun models each one), its shoots drawn one by one and a number of its own.
  * A tuft is kept whole or dropped whole, by the picture at its middle: the outline of the tree is bunches of shoots, not a smooth blob.
  */
-const TUFT_M = 2.0;               // the tile in metres
+const TUFT_M = 1.5;               // the tile in metres
 function tuftTex() {
   const S = 512, P = 10, C = S / P, R = mulberry32(415), px = [], py = [], id = [], d = new Uint8Array(S * S * 4), H = new Float32Array(S * S); for (let i = 0; i < P * P; i++) { px.push(0.5 + (R() - 0.5) * 0.86); py.push(0.5 + (R() - 0.5) * 0.86); id.push(R()); }
   // shoots: thin tapering strokes from the middle of every tuft outwards, dark ones behind, bright tips in front; what stays 0 is sky
@@ -259,9 +259,9 @@ function tuftTex() {
 const TUFT = `uniform sampler2D tTf; uniform float uTfM; vec4 tf; float tfK, tfS;
   void tuft(sampler2D pic, vec2 uv, float L, float ph, inout vec4 lf) {      // uv in the atlas, L = length of the card in metres
     vec2 q = uv * 2.0 * L / ${TUFT_M.toFixed(1)} + ph * vec2(0.37, 0.73), g = vec2(length(dFdx(uv)), length(dFdy(uv))) * 2048.0; tf = texture2D(tTf, q); tf.xy = tf.xy * 2.0 - 1.0; float lv = log2(max(min(g.x, g.y) * 0.75 + max(g.x, g.y) * 0.25, 0.001)); tfK = smoothstep(1.2, 3.0, lv);
-    vec2 c0 = floor(uv * 2.0) * 0.5, cu = clamp(uv - tf.xy * ${(TUFT_M / 20).toFixed(5)} / L, c0 + 0.012, c0 + 0.488); float keep = smoothstep(0.34, 0.56, textureLod(pic, cu, 4.6).a), r = length(tf.xy), far = smoothstep(4.4, 6.4, lv);
+    vec2 c0 = floor(uv * 2.0) * 0.5, cu = clamp(uv - tf.xy * ${(TUFT_M / 20).toFixed(5)} / L, c0 + 0.012, c0 + 0.488); float keep = smoothstep(0.34, 0.56, textureLod(pic, cu, 4.6).a), r = length(tf.xy * vec2(2.3, 0.72)), far = smoothstep(4.9, 7.0, lv);
     // the shoots thin out towards the rim of a bough; where the picture has blurred away completely only the round of the tuft is left
-    float hole = mix(smoothstep(uTfM - 0.1, uTfM + 0.05, tf.z), smoothstep(0.9, 0.55, r), far * 0.8); lf.a = mix(lf.a, min(keep, hole), tfK);
+    float hole = mix(smoothstep(uTfM - 0.1, uTfM + 0.05, tf.z), smoothstep(1.12, 0.8, r), far * 0.7); lf.a = mix(lf.a, min(keep, hole), tfK);
     tfS = clamp((tf.z - uTfM) * 1.5 + 0.5, 0.0, 1.3); lf.rgb *= mix(1.0, mix(0.4, 1.4, tfS) * (0.84 + 0.34 * tf.w), 0.3 + 0.7 * tfK);
   }
   vec3 tuftN(vec3 N, vec3 P, vec2 uv) {
@@ -442,7 +442,7 @@ export class Forest {
 
   _put(m, i) { const n = m.n; if (n >= m.instanceMatrix.count) return; m.instanceMatrix.array.set(this.M.subarray(i * 16, i * 16 + 16), n * 16); m.instanceColor.array.set(this.C.subarray(i * 3, i * 3 + 3), n * 3); m.n = n + 1; }
 
-  update(dt, camera, sun = null) {
+  update(dt, camera, sun = null, V = null) {
     const cam = camera.position, L = FU.uLod.value, zoom = clamp(0.7265 / Math.tan((camera.fov * PI) / 360), 1, 4.5), k = zoom * (this.q === 'high' ? 1.3 : this.q === 'low' ? 0.55 : 1);
     FU.uTime.value += dt; FU.uCam.value.copy(cam); L.set(19 * k, 24 * k, 46 * k, 56 * k);
     camera.updateMatrixWorld(); _p.copy(camera.projectionMatrix); _p.elements[0] *= 0.9; _p.elements[5] *= 0.9; _f.setFromProjectionMatrix(_m.multiplyMatrices(_p, camera.matrixWorldInverse));   // 10 % wider than the view
@@ -451,10 +451,10 @@ export class Forest {
     const B = this.B, K = this.kind, far = L.w; for (const c of this.chunks) c.d = Math.hypot(cam.x - c.x, cam.y - c.y, cam.z - c.z); this.chunks.sort((a, b) => a.d - b.d);
     for (const c of this.chunks) {
       const reach = c.d - c.r < far; _s.center.set(c.x, c.y, c.z); _s.radius = c.r + 1;
-      const v = reach && _f.intersectsSphere(_s), s = sh && c.d - c.r < 130 && _fs.intersectsSphere(_s); if (!v && !s) continue;
+      const v = reach && _f.intersectsSphere(_s) && (!V || V.sees(c.x, c.y, c.z, c.r + 1)), s = sh && c.d - c.r < 130 && _fs.intersectsSphere(_s); if (!v && !s) continue;
       for (const i of c.l) {
         const o = i * 4; _s.center.set(B[o], B[o + 1], B[o + 2]); _s.radius = B[o + 3];
-        if (v && _f.intersectsSphere(_s)) { const e = this.M, d = Math.hypot(cam.x - e[i * 16 + 12], cam.y - e[i * 16 + 13], cam.z - e[i * 16 + 14]); if (d < L.y) this._put(this.near[K[i]], i); if (d > L.x && d < far) this._put(this.mid[K[i]], i); }
+        if (v && _f.intersectsSphere(_s) && (!V || V.sees(_s.center.x, _s.center.y, _s.center.z, _s.radius))) { const e = this.M, d = Math.hypot(cam.x - e[i * 16 + 12], cam.y - e[i * 16 + 13], cam.z - e[i * 16 + 14]); if (d < L.y) this._put(this.near[K[i]], i); if (d > L.x && d < far) this._put(this.mid[K[i]], i); }
         if (s && _fs.intersectsSphere(_s)) this._put(this.shadow[K[i]], i);
       }
     }

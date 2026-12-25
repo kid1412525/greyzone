@@ -5,6 +5,7 @@ import { clamp, damp, haloTexture, lerp, smoothstep } from './utils.js';
 
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _l = V(), _d = V(), _p = V(), _q = new THREE.Quaternion();
 const LIT = 90, FAR = 48;
+const DOT = new THREE.Color(1, 0.05, 0.04);      // the point of the laser: small and clear, what it stands on stays readable
 
 /** Turns the lens of the light on a gun on or off (both materials are shared by all guns). */
 export function lensOf(G, on) { if (!G?.lamps || G.lampOn === on) return; G.lampOn = on; for (const m of G.lamps) m.material = on ? G.lampM[1] : G.lampM[0]; }
@@ -13,7 +14,7 @@ export class Tactical {
   constructor(g) {
     this.g = g; this.light = null; this.near = 6; this.dir = V();
     this.spot = new THREE.SpotLight('#fff1d6', 0, FAR, 0.47, 1, 1.5); this.spot.castShadow = false;
-    this.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(1, 0.035, 0.03).multiplyScalar(40), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+    this.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: DOT.clone(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     this.dot.visible = false; g.scene.add(this.spot, this.spot.target, this.dot);
   }
 
@@ -52,7 +53,9 @@ export class Tactical {
       const t = aimRange(g, _p, _d, 120);
       if (t != null) {
         const p = this.dot.position.copy(_p).addScaledVector(_d, t), r = p.distanceTo(c.position), zoom = Math.tan(c.fov * Math.PI / 360) / 0.767;
-        const s = (0.022 + r * 0.057) * lerp(zoom, 1, 0.3); this.dot.scale.set(s, s, 1);
+        const ads = clamp(P.adsK || 0, 0, 1), s = (0.010 + r * 0.030) * lerp(zoom, 1, 0.3) * (1 - 0.3 * ads); this.dot.scale.set(s, s, 1);
+        // as bright on the picture at noon, in a dark room (the eye is open wider there) and at night (weaker): a point, not a lamp. Dimmer behind a sight, where it lies on the reticle
+        this.dot.material.color.copy(DOT).multiplyScalar((g.weather?.isNight ? 8 : 20) * (1 - 0.5 * ads) / Math.max(0.4, g.renderer.toneMappingExposure || 1));
         p.lerp(c.position, Math.min(0.5, (0.02 + s * 0.5) / Math.max(r, 0.01)));       // towards the eye, so a slanting wall does not cut it
         this.dot.visible = true;
       }

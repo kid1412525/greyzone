@@ -1,8 +1,8 @@
 // ============================================================
 // GREYZONE — ボスレイド (BOSS RAID): a special deploy from the map-select dialog.
 //  • Lv.20+, entry fee per map. Shorter raid (15:00). The map's boss roster spawns at once:
-//    旧第七物流区画: 金剛 + 2 of 轟鉄/鶚/鬼熊 · 北方研究施設: 氷雨 + 2 guests · 霧ヶ崎旧市街: 朧 + 2 guests
-//    (guests = ground squads 金剛/鬼熊/轟鉄 brought onto the map). Escorts +1 and tougher,
+//    旧第七物流区画: 金剛 + 2 of 轟鉄/鶚/鬼熊 · every other map: its own boss + two guests
+//    that make a different three on each map (EXTRA). Escorts +1 and tougher,
 //    most drifters / mercenaries removed, no drifter waves.
 //  • HUD: remaining bosses with health bars, elapsed time, reward-cache state, personal best.
 //  • A locked reward cache stands at a fixed spot; it unlocks when every boss is dead.
@@ -18,6 +18,9 @@ import { BossDirector, BOSSES } from './bosses.js';
 import { KINDS } from './bots.js';
 import { rosterUpdate, rosterReset } from './boss-roster.js';
 import { blasterUpdate, blasterReset } from './boss-yamanari.js';   // 灰沢ダム: 発破師「山鳴」
+import { kitUpdate, kitReset } from './boss-kit.js';   // clouds, marks and gear of the map bosses
+import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
+import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
 import { ITEMS } from './items.js';
 import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
@@ -40,12 +43,12 @@ const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* /
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '通常 · 現金と物資',
-  kimitsu: '体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
-  gokuhi: '体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
+  kimitsu: 'マップ全体が機密 · 体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
+  gokuhi: 'マップ全体が極秘 · 体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'], harbor: ['kng', 'brt', 'cmd'], dam: ['kng', 'brt', 'cmd'], space: ['kng', 'brt', 'cmd'] };
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['kng', 'ymn'], dam: ['brt', 'kur'], space: ['kng', 'cmd'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
@@ -78,7 +81,8 @@ export function ensureBossRaid(P) {
 /** Text of a map's roster for the deploy dialog. */
 function rosterText(mapId) {
   const home = (HOME[mapId] || []).map(shortName).join('・');
-  return `${home} ＋ 2体（${(EXTRA[mapId] || []).map(shortName).join('・')}から）`;
+  const more = (EXTRA[mapId] || []).map(shortName).join('・');
+  return (EXTRA[mapId] || []).length <= 2 ? `${home}・${more}` : `${home} ＋ 2体（${more}から）`;
 }
 
 // ------------------------------------------------------------ deploy dialog (src/ui/map-select.js)
@@ -96,7 +100,7 @@ export function bossRaidDeployHTML(game, mapId) {
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><small>${esc(m?.name || '')}</small></b>
-      <span title="区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 全ボス撃破で報酬ケース解放\n出現：${esc(rosterText(mapId))}">首領3体が同時出現 · 制限 ${mmss(BR_TIME)} · 空中補給2回 · 全撃破で報酬</span>
+      <span title="区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 全ボス撃破で報酬ケース解放\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 制限 ${mmss(BR_TIME)} · 全撃破で報酬</span>
       <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
       <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回</span></div>
     ${locked
@@ -251,7 +255,7 @@ function cullBots(g, keep) {
 
 function start(dir, spawn) {
   const g = dir.game;
-  rosterReset(g); blasterReset();
+  rosterReset(g); blasterReset(); kitReset(g);
   if (R) { removeCache(g); hud(false); }
   R = null;
   const mapId = g.world?.mapId || 'outskirts';
@@ -289,7 +293,7 @@ function start(dir, spawn) {
 }
 
 function update(dir, dt) {
-  rosterUpdate(dir, dt); blasterUpdate(dir, dt);
+  rosterUpdate(dir, dt); blasterUpdate(dir, dt); kitUpdate(dir, dt);
   if (!R) return;
   const g = dir.game;
   if (g.state !== 'raid' && g.state !== 'dying') return;
@@ -315,7 +319,7 @@ function onBossDown(dir, S) {
 
 function end(dir, status) {
   const g = dir.game;
-  rosterReset(g); blasterReset();
+  rosterReset(g); blasterReset(); kitReset(g);
   if (!R) return;
   const P = g.profile, rec = ensureBossRaid(P);
   const res = { map: R.map, tier: R.tier, cleared: R.cleared, clearT: R.clearT, newBest: false, status, killed: R.squads.filter((S) => !S.boss.alive).length, total: R.squads.length };

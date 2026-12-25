@@ -6,8 +6,9 @@
 //  hidden beyond ~45 m); only solid pieces add a collision box.
 // ============================================================
 import { mulberry32 } from '../noise.js';
-import { finRect, finBox, print, shade, halo } from './dam-finish.js';
+import { finRect, finBox, print, shade, halo, LAID, lampLight } from './dam-finish.js';
 import { At, ITEMS, rubble } from './dam-items.js';
+import { gap } from './dam-portals.js';
 
 const PI = Math.PI, YAW = { n: 0, s: PI, w: PI / 2, e: -PI / 2 };
 const LOOT = { crate: [0.9, 0.62], toolbox: [0.55, 0.3], medcase: [0.6, 0.4], weaponbox: [1.3, 0.5], jacket: [0.7, 0.5], safe: [0.7, 0.65], computer: [0.3, 0.5], filing: [0.55, 0.6], military: [1.1, 0.6] };
@@ -33,6 +34,13 @@ export class Room {
   holes(f) {
     const uniq = (a, lo, hi) => [...new Set([lo, hi, ...a.filter((v) => v > lo + 0.02 && v < hi - 0.02).map((v) => Math.round(v * 200) / 200)])].sort((p, q) => p - q), U = uniq(f.L.flatMap((q) => [q[0], q[1]]), f.u0, f.u1), V = uniq(f.L.flatMap((q) => [q[2], q[3]]), this.fy, this.top), out = [];
     for (let i = 1; i < U.length; i++) for (let j = 1; j < V.length; j++) { const u = (U[i] + U[i - 1]) / 2, v = (V[j] + V[j - 1]) / 2; if (!f.L.some((q) => u > q[0] && u < q[1] && v > q[2] && v < q[3])) out.push([U[i - 1], U[i], V[j - 1], V[j]]); } return out;
+  }
+  /** Where one can look out of the room: openings of the walls, a whole side without a wall, holes in floor and ceiling (for dam-portals.js). */
+  gaps() {
+    const r = this.r, G = [], y0 = r.y0 - 0.1, y1 = this.top + 0.1; for (const s of 'wens') { const f = this.f[s], X = s === 'n' || s === 's', a = X ? 'z' : 'x', u = X ? 'x' : 'z', q = f ? f.ops : null; if (q && q.length <= 12) for (const [u0, u1, v0, v1] of q) G.push(gap(a, f.f, u, u0, u1, 'y', v0, v1)); else if (q) G.push(gap(a, f.f, u, Math.min(...q.map((e) => e[0])), Math.max(...q.map((e) => e[1])), 'y', Math.min(...q.map((e) => e[2])), Math.max(...q.map((e) => e[3])))); else G.push(gap(a, { w: r.x0, e: r.x1, n: r.z0, s: r.z1 }[s], u, X ? r.x0 : r.z0, X ? r.x1 : r.z1, 'y', y0, y1)); }
+    const flat = (at, L) => { const cut = (v, lo, hi) => [...new Set([lo, hi, ...v.filter((e) => e > lo + 0.03 && e < hi - 0.03)])].sort((p, q) => p - q), X = cut(L.flatMap((b) => [b.x0, b.x1]), r.x0, r.x1), Z = cut(L.flatMap((b) => [b.z0, b.z1]), r.z0, r.z1), H = []; for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) { const x = (X[i] + X[i - 1]) / 2, z = (Z[j] + Z[j - 1]) / 2; if (!L.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) H.push([X[i - 1], X[i], Z[j - 1], Z[j]]); }
+      if (!H.length) return; if (H.length <= 8) for (const [a, b, c, d] of H) G.push(gap('y', at, 'x', a, b, 'z', c, d)); else G.push(gap('y', at, 'x', Math.min(...H.map((e) => e[0])), Math.max(...H.map((e) => e[1])), 'z', Math.min(...H.map((e) => e[2])), Math.max(...H.map((e) => e[3])))); };
+    const over = recs.filter((b) => b.x1 > r.x0 && b.x0 < r.x1 && b.z1 > r.z0 && b.z0 < r.z1); flat(this.top, over.filter((b) => b.y1 > this.top - 0.3 && b.y0 < this.top + 0.7 && b.y0 > r.y0 + 1.7)); flat(r.y0, over.filter((b) => b.y1 > r.y0 - 0.5 && b.y1 < r.y0 + 0.2)); return G;
   }
   /** Note everything that already stands in the room. */
   plan() {
@@ -77,7 +85,7 @@ export class Room {
     this.cy = this.top - drop; this.ceilHoles = holes; finRect(this.K, kind, 'y', this.cy, this.x0, this.x1, this.z0, this.z1, -1, color, { ops: [...holes, ...stairs], ao: [0, 0, 0.36], turn });
     const P = this.K.b('plank'), R = this.R; P.uvs = 0.6; for (const [a, b, c, d] of holes) { finBox(this.K, 'soot', (a + b) / 2, this.top - 0.03, (c + d) / 2, b - a + 0.5, 0.02, d - c + 0.5, '#5a544a', 0, R); for (let x = Math.ceil(a / 0.45) * 0.45; x < b; x += 0.45) P.box(x - 0.02, this.cy + 0.01, c - 0.2, x + 0.02, this.cy + 0.055, d + 0.2, '#8a6a48'); for (let i = 0; i < 5; i++) { const q = i % 4, X = q < 2, w = Math.min(0.34 + R() * 0.5, (X ? b - a : d - c) * 0.8), l = 0.26 + R() * 0.34, t = 0.55 + R() * 0.8, u = (X ? a : c) + w / 2 + R() * ((X ? b - a : d - c) - w), A = X ? this.at(u, q ? d : c, q ? Math.PI : 0, this.cy) : this.at(q === 2 ? a : b, u, q === 2 ? Math.PI / 2 : -Math.PI / 2, this.cy), y = -Math.sin(t) * l, z = Math.cos(t) * l, k = 0.6 + R() * 0.4, L = [[-w / 2, 0, 0], [w / 2, 0, 0], [w * 0.44, y * k, z * k], [w * 0.05, y, z], [-w * 0.46, y * (1.4 - k), z * (1.4 - k)]]; for (const [e, f, g] of [[0, 1, 2], [0, 2, 3], [0, 3, 4]]) { A.quad('plaster', [L[e], L[f], L[g], L[g]], color); A.quad('plaster', [L[g], L[f], L[e], L[e]], '#8a8274'); } } { const A = this.at((a + b) / 2, (c + d) / 2, 0.4, this.top - 0.03); A.tube('solid', [[-0.2, 0, 0.1], [-0.16, -0.3, 0.12], [0.02, -0.62, 0.05], [0.04, -0.86, 0.08]], 0.007, '#1a1a18', 4); A.tube('solid', [[0.24, 0, -0.1], [0.2, -0.42, -0.06], [0.27, -0.6, -0.02]], 0.006, '#7a2a20', 4); } rubble(this.at((a + b) / 2, (c + d) / 2), 0, 0, Math.max(b - a, d - c) * 0.55, 16, R, kind, color); }
   }
-  floor([kind, color], { x0 = this.x0, x1 = this.x1, z0 = this.z0, z1 = this.z1, ops = [], lift = 0.002, turn = false } = {}) { finRect(this.K, kind, 'y', this.fy + lift, x0, x1, z0, z1, 1, color, { ops, ao: [0, 0, 0.42], turn }); }
+  floor([kind, color], { x0 = this.x0, x1 = this.x1, z0 = this.z0, z1 = this.z1, ops = [], lift = 0.002, turn = false } = {}) { finRect(this.K, kind, 'y', this.fy + lift, x0, x1, z0, z1, 1, color, { ops, ao: [0, 0, 0.42], turn, doors: doors.filter((d) => d.y0 < this.fy + 1 && d.y1 > this.fy + 1).map((d) => (d.axis === 'x' ? [(d.a + d.b) / 2, d.fixed] : [d.fixed, (d.a + d.b) / 2])).filter(([a, b]) => a > x0 - 0.8 && a < x1 + 0.8 && b > z0 - 0.8 && b < z1 + 0.8) }); }
   // ---------------- light
   /** Hang a lamp. type: twin, single, louver, ring, bulb, cage, lantern, spot. off: broken. own: does not need the grid. */
   lamp(type, x = this.cx, z = this.cz, { yaw = this.x1 - this.x0 >= this.z1 - this.z0 ? 0 : PI / 2, off = false, flk = false, col, pow = 1, y = null, own = false, dir = 0 } = {}) {
@@ -94,15 +102,16 @@ export class Room {
   /** Same lamp on a grid of nx × nz. bad: share of broken ones. */
   grid(type, nx, nz, o = {}) { const W = this.x1 - this.x0, D = this.z1 - this.z0; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = this.x0 + ((i + 0.5) * W) / nx, z = this.z0 + ((j + 0.5) * D) / nz; if (o.skip && x > o.skip[0] && x < o.skip[1] && z > o.skip[2] && z < o.skip[3]) continue; const bad = this.R() < (o.bad || 0); this.lamp(type, x, z, { ...o, off: bad, flk: !bad && this.R() < (o.flk || 0) }); } }
   /** Contact shadows of everything built from boxes (and the dark under tables). */
-  ground() { for (const b of this.occ) if (b.box && b.y0 < this.fy + 0.12 && b.y1 > this.fy + 0.12) { const w = b.x1 - b.x0, d = b.z1 - b.z0; if (w * d > 0.03 && w * d < 14) shade(this.K, (b.x0 + b.x1) / 2, this.fy + 0.004, (b.z0 + b.z1) / 2, w, d, 0, 0.66, 0.15); } }
+  ground() { for (const b of this.occ) if (b.box && b.y0 < this.fy + 0.12 && b.y1 > this.fy + 0.12) { const w = b.x1 - b.x0, d = b.z1 - b.z0; if (w * d > 0.03 && w * d < 14) { const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; shade(this.K, x, this.fy + 0.004, z, w, d, 0, 0.72, 0.15); if (w * d > 0.45) shade(this.K, x, this.fy + 0.0035, z, w, d, 0, 0.3, 0.5); } } }
 }
 
 /** Build everything. stories: { "x,z,y" (rounded corner of the room): (room) => {} }. */
 export function dressRooms(w, K, stories, pre) {
   recs = w.recs; doors = w.doorways || []; loot = w.loot; const was = K.region; let i = 0, n = 0; pre?.(w, K);
   for (const r of w.rooms || []) {
-    const key = `${Math.round(r.x0)},${Math.round(r.z0)},${Math.round(r.y0)}`, S = stories[key]; i++; K.region = 'in:' + Math.floor(r.x0 / 26) + ':' + Math.floor(r.z0 / 22) + ':' + (r.y0 > 45 ? 2 : r.y0 > 38 ? 1 : 0); const p = new Room(w, K, r, 1000 + i * 17);
-    if (S) { S(p); if (p.lamps.length || p.noLamp) r.lamps = p.lamps; n++; } p.ground();
+    const key = `${Math.round(r.x0)},${Math.round(r.z0)},${Math.round(r.y0)}`, S = stories[key]; i++; K.region = 'in:' + Math.floor(r.x0 / 26) + ':' + Math.floor(r.z0 / 22) + ':' + (r.y0 > 45 ? 2 : r.y0 > 38 ? 1 : 0); const p = new Room(w, K, r, 1000 + i * 17); r.gaps = key === '-95,-124,21' ? null : p.gaps();      // that shed has slits under its eaves which no box tells of: there everything is drawn
+    LAID.list = [];
+    if (S) { S(p); if (p.lamps.length || p.noLamp) r.lamps = p.lamps; n++; } p.ground(); if (r.y0 > 35 || (r.y0 > -0.5 && !(r.z0 > 12 && r.z1 < 37 && Math.abs(r.x0) < 40))) lampLight(LAID.list, p.lamps); LAID.list = null;
   }
   K.region = was; recs = []; return n;
 }

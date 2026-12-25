@@ -227,7 +227,7 @@ export class LootContainers {
   constructor(scene, phys, world) {
     this.list = []; this.phys = phys; this.world = world;
     const group = this.group = new THREE.Group(); scene.add(group);
-    const batch = this.batch = new PropBatch(world.quality); batch.suffix = LOOT_LOOK[world.mapId] || ''; if (world.ownLight) batch.on = false;
+    const batch = this.batch = new PropBatch(world.quality); batch.suffix = LOOT_LOOK[world.mapId] || '';
     for (const l0 of world.loot) {
       const l = placeLoot(world.mapId, l0);   // facing / clipping corrections (src/maps/loot-fix.js)
       const g = model(l.type, batch);

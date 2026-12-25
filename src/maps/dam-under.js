@@ -192,14 +192,14 @@ export class Under {
     this.last = new THREE.Matrix4(); this.last.elements[0] = NaN;
   }
 
-  update(camera) {
-    camera.updateMatrixWorld(); _p.copy(camera.projectionMatrix); _p.elements[0] *= 0.9; _p.elements[5] *= 0.9; _m.multiplyMatrices(_p, camera.matrixWorldInverse); if (_m.equals(this.last)) return; this.last.copy(_m); _f.setFromProjectionMatrix(_m);
+  update(camera, V = null) {
+    camera.updateMatrixWorld(); _p.copy(camera.projectionMatrix); _p.elements[0] *= 0.9; _p.elements[5] *= 0.9; _m.multiplyMatrices(_p, camera.matrixWorldInverse); if (_m.equals(this.last) && this.free === V?.free) return; this.last.copy(_m); this.free = V?.free; _f.setFromProjectionMatrix(_m);
     const cam = camera.position, zoom = 1; void zoom;
     for (const s of this.sets) {
       let n = 0; const cap = s.m.instanceMatrix.count, { M, C, D, P, chunks } = s, mA = s.m.instanceMatrix.array, cA = s.m.instanceColor.array, dA = s.cell.array;
       for (const c of chunks) c.d = Math.hypot(cam.x - c.x, cam.y - c.y, cam.z - c.z); const list = chunks.filter((c) => c.d - c.r < s.far).sort((a, b) => a.d - b.d);
       for (const c of list) {
-        _s.center.set(c.x, c.y, c.z); _s.radius = c.r; if (!_f.intersectsSphere(_s)) continue;
+        _s.center.set(c.x, c.y, c.z); _s.radius = c.r; if (!_f.intersectsSphere(_s) || (V && !V.sees(c.x, c.y, c.z, c.r))) continue;
         for (const i of c.l) {
           if (n >= cap) break; const o = i * 4, d = Math.hypot(cam.x - P[o], cam.y - P[o + 1], cam.z - P[o + 2]); if (d > D[o + 2]) continue; _s.center.set(P[o], P[o + 1], P[o + 2]); _s.radius = P[o + 3]; if (!_f.intersectsSphere(_s)) continue;
           mA.set(M.subarray(i * 16, i * 16 + 16), n * 16); cA.set(C.subarray(i * 3, i * 3 + 3), n * 3); dA.set(D.subarray(o, o + 4), n * 4); n++;

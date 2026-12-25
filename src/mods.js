@@ -2,7 +2,7 @@
 import { takeTop } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magnification optics
-import { weaponBase, weaponId, spreadToStab } from './weapon-stats.js';   // 5 player-facing stats + ballistics
+import { weaponBase, weaponId, spreadToStab, gradeOf } from './weapon-stats.js';   // 5 player-facing stats + ballistics
 
 export const MOD_SLOTS = ['sight', 'muzzle', 'barrel', 'grip', 'pgrip', 'mag', 'stock', 'tactical'];
 export const MOD_SLOT_LABEL = { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' };
@@ -81,9 +81,10 @@ export function wstats(w) {
   if (!d || d.type !== 'weapon') return d;
   const mods = modsOf(w);
   const B = weaponBase(d);
+  const Q = gradeOf(d);      // 金 / 赤: hits harder with the same round
   const s = { ...d, _wid: weaponId(w), suppressed: false, sightModel: null, hip: 1, noiseMul: 1, laser: false, light: false,
-    dmgMul: B.dmgMul, falloff: B.range, vel: B.vel, minK: B.minK, zero: B.zero, stability: B.stability, hipK: B.hipK, balance: B.balance, barrelModel: null,
-    recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread, reloadMul: 1, pierce: 0, autoZero: false, sig: null };   // コントロール = 縦反動 (V) + 横反動 (H)
+    dmgMul: B.dmgMul * (Q?.dmg || 1), falloff: B.range, vel: B.vel, minK: B.minK, zero: B.zero, stability: B.stability, hipK: B.hipK, balance: B.balance, barrelModel: null,
+    recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread, reloadMul: 1, pierce: Q?.pierce || 0, autoZero: false, sig: null };   // コントロール = 縦反動 (V) + 横反動 (H)
   let rpmMul = 1, X = null;   // X: share of the signature parts (weapon-stats.js sigOf)
   const sig = (m) => (isSignature(m) ? (X ||= { n: 0, recoilV: 1, recoilH: 1, hip: 1, dmg: 1, range: 1, vel: 1, ergo: 0, stability: 0, balance: 0 }) : null);
   for (const slot of MOD_SLOTS) {

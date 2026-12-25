@@ -268,20 +268,36 @@ function groundExtra(low) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMix; uniform float uRelief; uniform sampler2D uCratN, uCratT, uRegN, uMacN, uFootN;
       vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }
-      vec2 spQ(sampler2D t, vec2 uv) { vec2 g = spN(t, uv); return vec2(0.829 * g.x + 0.559 * g.y, -0.559 * g.x + 0.829 * g.y); }      // read in the turned frame Q, back in P`)
+      vec2 spQ(sampler2D t, vec2 uv) { vec2 g = spN(t, uv); return vec2(0.829 * g.x + 0.559 * g.y, -0.559 * g.x + 0.829 * g.y); }      // read in the turned frame Q, back in P
+      // one clean bowl per cell (it stays inside its cell, so one look-up is enough): xy = slope, z = floor tone, w = fresh ejecta
+      vec4 spPit(vec2 p, float c, float share, float seed) {
+        vec2 id = floor(p / c), h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)) + seed, dot(id, vec2(269.5, 183.3)) + seed)) * 43758.5453), k = fract(h * 57.31 + h.yx * 13.7);
+        if (k.x > share) return vec4(0.0);
+        float r = c * mix(0.075, 0.27, k.y * k.y), old = fract(k.x * 91.7 + h.y), m = r * 1.75 / c; vec2 d = p - (id + mix(vec2(m), vec2(1.0 - m), h)) * c; float l = length(d) + 1e-4; d /= l;
+        float a = atan(d.y, d.x), t = l / (r * (1.0 + 0.055 * sin(a * 2.0 + h.x * 40.0) + 0.035 * sin(a * 5.0 + h.y * 40.0))); if (t > 1.75) return vec4(0.0);
+        float w = mix(0.05, 0.17, old), inn = 1.0 - smoothstep(1.0 - w, 1.0 + w, t), s = mix(0.62, 0.24, old) * inn * t * (0.35 + 0.65 * t) - mix(0.26, 0.07, old) * (1.0 - inn) * pow(max(t, 0.5), -4.0) * (1.0 - smoothstep(1.35, 1.75, t));
+        return vec4(-d * s, inn * (1.0 - t * t), (1.0 - old) * (1.0 - smoothstep(0.95, 1.7, t)) * (1.0 - 0.6 * inn));
+      }
+      vec4 spPits(vec2 P, vec2 Q, float gd) {
+        vec4 a = spPit(P + 3.7, 9.3, 0.62, 1.7), b = spPit(Q + 1.3, 6.1, 0.50, 9.1); b.xy = vec2(0.829 * b.x + 0.559 * b.y, -0.559 * b.x + 0.829 * b.y); a += b * (1.0 - smoothstep(110.0, 190.0, gd));
+        a += spPit(P + 0.9, 2.9, 0.55, 4.3) * (1.0 - smoothstep(45.0, 85.0, gd));
+        if (gd < 34.0) { b = spPit(Q, 1.23, 0.60, 6.7); b.xy = vec2(0.829 * b.x + 0.559 * b.y, -0.559 * b.x + 0.829 * b.y); a += b * (1.0 - smoothstep(16.0, 34.0, gd)); }
+        return a;
+      }`)
       .replace('#include <map_fragment>', `
       vec2 P = vec2(vWP.x, -vWP.z); vec2 Q = vec2(P.x * 0.829 - P.y * 0.559, P.x * 0.559 + P.y * 0.829);
-      float gd = length(vViewPosition); float graded = vMix.y;
+      float gd = length(vViewPosition); float graded = vMix.y; vec4 pit = spPits(P, Q, gd) * (1.0 - smoothstep(0.25, 0.75, graded)) * (1.0 - 0.9 * vMix.z) * (1.0 - 0.7 * vMix.x);
       float tn = texture2D(uCratT, P / 26.0).r, tb = texture2D(uCratT, Q / 97.0 + 0.31).r;
-      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb) * (1.0 - 0.15 * vMix.x) * (1.0 - 0.24 * smoothstep(0.1, 0.9, vMix.z + (tn - 0.5) * 0.5) * smoothstep(0.0, 0.3, vMix.z));`)
+      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb) * (1.0 - 0.15 * vMix.x) * (1.0 - 0.10 * pit.z + 0.16 * pit.w) * (1.0 - 0.24 * smoothstep(0.1, 0.9, vMix.z + (tn - 0.5) * 0.5) * smoothstep(0.0, 0.3, vMix.z));`)
       .replace('#include <normal_fragment_maps>', `
       { vec3 Nw = normalize(vWN);
         float tz = texture2D(uCratT, P / 61.0 + 0.37).r; float br = 0.45 + 1.1 * smoothstep(0.32, 0.68, mix(tb, tz, 0.5));
-        vec2 g = (spN(uCratN, P / 26.0) * (0.55 + 0.45 * br) + spQ(uCratN, Q / 71.0 + 0.61) * 0.35) * mix(0.92, 0.22, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
-        g += spQ(uCratN, Q / 113.0 + 0.17) * mix(0.40, 0.08, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
-        g += spN(uCratN, P / 7.3 + 0.23) * mix(0.34, 0.12, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
+        vec2 g = (spN(uCratN, P / 26.0) * (0.55 + 0.45 * br) + spQ(uCratN, Q / 71.0 + 0.61) * 0.35) * mix(0.34, 0.16, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
+        g += spQ(uCratN, Q / 113.0 + 0.17) * mix(0.26, 0.08, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
+        g += spN(uCratN, P / 7.3 + 0.23) * mix(0.15, 0.10, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
         g += spQ(uRegN, Q / 3.1) * mix(0.22, 0.32, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
         g *= mix(0.42, 1.0, smoothstep(0.03, 0.34, abs(dot(Nw, normalize(cameraPosition - vWP)))));      // seen flat, the pits would shrink to ripples
+        g += pit.xy * mix(1.0, uRelief, 0.5);
         ${low ? '' : `float nr = 1.0 - smoothstep(3.0, 11.0, gd);
         if (nr > 0.0) g += spN(uMacN, P / 0.62) * 0.55 * nr;
         float fp = vMix.x * (1.0 - smoothstep(30.0, 60.0, gd));
