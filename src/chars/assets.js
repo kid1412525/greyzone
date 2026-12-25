@@ -15,11 +15,12 @@ const again = async (job) => { for (let n = 0; ; n++) try { return await job(); 
 const grab = (f, t) => again(() => fetch(MODELS + f).then((r) => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r[t](); }));
 export const DUST = { value: 0 };   // 1 on the moon: grey dust from the boots upwards
 /** What a map leaves on people: colour of the dirt; wetness (rain 0..1, height of the waterline in metres, damp all over 0..1); what settles on shoulders and packs (colour, amount). */
-const SOIL = { value: new THREE.Vector3(0.112, 0.094, 0.070) }, WET = { value: new THREE.Vector3() }, TOP = { value: new THREE.Vector4() };
-const PLACES = { outskirts: {}, facility: { soil: [0.118, 0.114, 0.106], wet: [0, 0.12, 0], top: [0.56, 0.60, 0.66, 0.72] }, metro: { soil: [0.074, 0.070, 0.063], wet: [0, 0.15, 0.10] }, harbor: { soil: [0.098, 0.078, 0.060], wet: [0, 0.13, 0.12] }, dam: { soil: [0.088, 0.084, 0.062], wet: [0, 0.20, 0.10] }, space: { soil: [0.105, 0.103, 0.098] } };
+const SOIL = { value: new THREE.Vector3(0.112, 0.094, 0.070) }, WET = { value: new THREE.Vector3() }, TOP = { value: new THREE.Vector4() }, UNDER = { value: 0 };   // UNDER: share of the light of the sky that reaches people inside the dam (the walls there do the same, maps/dam-kit.js tubeLit)
+
+const PLACES = { outskirts: {}, facility: { soil: [0.118, 0.114, 0.106], wet: [0, 0.12, 0], top: [0.56, 0.60, 0.66, 0.72] }, metro: { soil: [0.074, 0.070, 0.063], wet: [0, 0.15, 0.10] }, harbor: { soil: [0.098, 0.078, 0.060], wet: [0, 0.13, 0.12] }, dam: { soil: [0.088, 0.084, 0.062], wet: [0, 0.20, 0.10], under: 0.42 }, space: { soil: [0.105, 0.103, 0.098] } };
 let placed = '';
 /** Call with the id of the map (none: indoors, clean) and whether it rains. */
-export function place(map, rain = false) { const k = `${map || ''}|${!!rain}`; if (k === placed) return; placed = k; const P = PLACES[map] || {}, w = P.wet || [0, 0, 0]; SOIL.value.fromArray(P.soil || [0.112, 0.094, 0.070]); if (rain && map !== 'space' && map !== 'metro') WET.value.set(1, Math.max(0.20, w[1]), Math.max(0.35, w[2])); else WET.value.fromArray(w); TOP.value.fromArray(P.top || [0, 0, 0, 0]); }
+export function place(map, rain = false) { const k = `${map || ''}|${!!rain}`; if (k === placed) return; placed = k; const P = PLACES[map] || {}, w = P.wet || [0, 0, 0]; SOIL.value.fromArray(P.soil || [0.112, 0.094, 0.070]); if (rain && map !== 'space' && map !== 'metro') WET.value.set(1, Math.max(0.20, w[1]), Math.max(0.35, w[2])); else WET.value.fromArray(w); TOP.value.fromArray(P.top || [0, 0, 0, 0]); UNDER.value = P.under || 0; }
 let pending = null; const LATER = new Set(['suit']);   // only fetched by the map that needs it
 /** An extra file of parts (space suits). */
 const more = new Map();
@@ -96,15 +97,15 @@ function noiseTexture(n = 32) { const a = new Uint16Array(n ** 3); let s = 7; fo
 function charMaterial(A, noise, far, cut) {
   const m = new THREE.MeshStandardMaterial({ map: A.c.texture, normalMap: A.n.texture, roughness: 1, metalness: 0, alphaTest: cut ? 0.4 : 0 }); m.name = 'char'; if (far) m.defines.GZ_FAR = '';
   m.onBeforeCompile = (s) => {
-    s.uniforms.uDust = DUST; s.uniforms.uSoil = SOIL; s.uniforms.uWet = WET; s.uniforms.uTop = TOP; s.uniforms.uNoise = { value: noise };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint, wear; varying vec3 vBind; varying vec4 vTint, vWear; varying float vFold;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vTint = vec4(tint.rgb * tint.rgb * 4.0, tint.a); vWear = wear; vFold = 0.0;')
+    s.uniforms.uDust = DUST; s.uniforms.uSoil = SOIL; s.uniforms.uWet = WET; s.uniforms.uTop = TOP; s.uniforms.uUnder = UNDER; s.uniforms.uNoise = { value: noise };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tint, wear; varying vec3 vBind; varying vec4 vTint, vWear; varying float vFold, vUnd; uniform float uUnder;').replace('#include <project_vertex>', '#include <project_vertex>\nvUnd = 1.0; if (uUnder > 0.0) { vec3 uw = (modelMatrix * vec4(transformed, 1.0)).xyz; vUnd = mix(1.0, uUnder, smoothstep(12.5, 18.0, uw.z) * step(uw.z, 34.8) * step(uw.y, 23.6) * step(abs(uw.x), 31.0)); }').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vTint = vec4(tint.rgb * tint.rgb * 4.0, tint.a); vWear = wear; vFold = 0.0;')
       .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nobjectNormal += vec3(1e-5, 2e-5, 1e-5);')   // never without a direction: one impossible number would spread over the whole picture in the bloom
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
       #ifdef USE_SKINNING
       { vec3 ax = abs(position.x) > 0.215 && position.y > 0.8 ? vec3(sign(position.x) * 0.7212, -0.6925, 0.0215) : vec3(0.0, 1.0, 0.0), v = (skinMatrix * vec4(ax, 0.0)).xyz; vFold = clamp(1.0 - dot(v, v), 0.0, 1.0); }
       #endif`);   // two bones that point in different directions shorten the mixed axis: that is how much the joint is bent here
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vBind; varying vec4 vTint, vWear; varying float vFold; vec4 spN; float bl, wrinkle, thread, wet, nylon, drop, settled; vec2 threadN; uniform float uDust; uniform vec3 uSoil, uWet; uniform vec4 uTop; uniform highp sampler3D uNoise;
+      varying vec3 vBind; varying vec4 vTint, vWear; varying float vFold, vUnd; vec4 spN; float bl, wrinkle, thread, wet, nylon, drop, settled; vec2 threadN; uniform float uDust; uniform vec3 uSoil, uWet; uniform vec4 uTop; uniform highp sampler3D uNoise;
       float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float n3(vec3 x) { vec3 i = floor(x), f = x - i; return textureLod(uNoise, (mod(i, 32.0) + f * f * (3.0 - 2.0 * f) + 0.5) / 32.0, 0.0).r; }
       float sq(float v) { return v * v; }`)
@@ -149,6 +150,7 @@ function charMaterial(A, noise, far, cut) {
       #define RE_Direct RE_Direct_Char`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nfibre = smoothstep(0.25, 0.7, vWear.x) * (1.0 - 0.7 * wet) * (1.0 - 0.4 * nylon) * (1.0 - bl); edge = 1.0 - saturate(dot(normal, normalize(vViewPosition))); edge *= edge * sqrt(edge);').replace('#include <lights_fragment_begin>', lamps())
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float E = dot(reflectedLight.directDiffuse, vec3(1.0)) * 3.14 / max(0.06, dot(diffuseColor.rgb, vec3(1.0))), sh = 1.0 - smoothstep(0.15, 1.6, E), up = dot(normal, viewMatrix[1].xyz), op = vWear.z, amb = dot(irradiance + iblIrradiance, vec3(0.333)), dusk = sh * (1.0 - smoothstep(0.05, 0.60, amb)), rim = 1.0 - saturate(dot(normal, normalize(vViewPosition))), sun = smoothstep(0.8, 2.5, amb); reflectedLight.indirectDiffuse *= (1.20 + 1.00 * sh + 0.30 * max(0.0, up) + (1.0 + 2.0 * sh * (1.0 - 0.7 * sun) + 9.0 * dusk) * pow(rim, 2.6)) * op * mix(op, 1.0, 0.35); reflectedLight.indirectSpecular += (irradiance + iblIrradiance) * RECIPROCAL_PI * (fibre * (0.018 + 0.100 * sh * (1.0 - 0.7 * sun)) + 0.90 * dusk * (0.35 + 0.65 * smoothstep(-0.6, 0.7, up))) * pow(rim, 2.3); reflectedLight.directDiffuse *= mix(0.55, 1.0, op); reflectedLight.directSpecular *= op; reflectedLight.indirectSpecular *= op * op; }')   // people stand out a little from the scenery: a fill of sky light where no lamp or sun reaches, most at the outline and from above, in the colour of the light that is there (dusk: in poor light the outline is all one sees of a person; sun: bright snow needs none of it); less under brims, straps and arms
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance *= vUnd; iblIrradiance *= vUnd; radiance *= vUnd;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(0.2, spN.b), soft = smoothstep(0.86, 0.95, cl), hide = smoothstep(0.30, 0.38, cl) * (1.0 - smoothstep(0.42, 0.50, cl)), hard = smoothstep(0.05, 0.12, cl) * (1.0 - smoothstep(0.16, 0.24, cl)); roughnessFactor = mix(roughnessFactor, 0.92, 0.5 * soft); roughnessFactor = mix(roughnessFactor, 0.60, 0.55 * nylon); roughnessFactor = mix(roughnessFactor, 0.52, 0.5 * hide * (1.0 - spN.a)); roughnessFactor = mix(roughnessFactor, 0.46, 0.5 * hard * (1.0 - spN.a)); roughnessFactor = mix(roughnessFactor, 0.52, 0.6 * bare); roughnessFactor = mix(roughnessFactor, mix(0.20, 0.40, vWear.x), wet * 0.88); roughnessFactor = max(roughnessFactor, 0.40 * smoothstep(0.25, 0.7, vWear.x) * (1.0 - spN.a)); roughnessFactor = mix(roughnessFactor, 0.07, drop); roughnessFactor = mix(roughnessFactor, 0.92, settled); roughnessFactor = mix(roughnessFactor, 0.34, bl * 0.8);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = spN.a * (1.0 - bl) * (1.0 - settled) * (1.0 - drop);')
       .replace('#include <normal_fragment_maps>', `{ if (spN.a > 0.9 && spN.b < 0.12) totalEmissiveRadiance += diffuseColor.rgb * 2.2; vec3 mapN = vec3(spN.xy * 2.0 - 1.0 + threadN, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);
         #ifndef GZ_FAR
@@ -158,7 +160,7 @@ function charMaterial(A, noise, far, cut) {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lit = totalDiffuse + totalSpecular; float L = max(lit.r, max(lit.g, lit.b)); if (L > 0.6) outgoingLight -= lit * (1.0 - (0.6 + 0.6 * (1.0 - exp((0.6 - L) / 0.6))) / L); }
       #include <opaque_fragment>`);   // faces, masks and white cloth keep their drawing in the beam of a lamp or beside a muzzle flash (no glare, no bloom)
   };
-  m.customProgramCacheKey = () => 'gz-char15' + (far ? 'f' : ''); return m;
+  m.customProgramCacheKey = () => 'gz-char16' + (far ? 'f' : ''); return m;
 }
 
 // ---------------------------------------------------------------- merging
