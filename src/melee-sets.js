@@ -188,7 +188,7 @@ export const SETS = {};
 // 輪撃ち — the claw let out on the ring, whipping forward past the knuckles. Heavy: hooked deep, then torn back to the hip.
 {
   const I = BLOWS.karambit.guard, G = (t) => at(t, I);
-  const FIST = [-0.130, -0.150, -0.350, 0.15, 0.80, -0.58, 0.95, 0, 0.10];
+  const FIST = [-0.150, -0.205, -0.350, 0.15, 0.80, -0.58, 0.95, 0, 0.10];
   SETS.karambit = {
     grip: 'r_ring', weight: 0.75, stop: 0.026, feel: { push: 0.009, twist: -0.20, pull: -0.018, back: 10, freq: 90, die: 32, amp: 0.4 }, punch: 0.6, settle: 0.18, breathe: { rate: 1.7, amp: 0.8 }, pivot: [0, -0.004, 0.055], stowSpin: TAU,
     off: {},
@@ -211,7 +211,7 @@ export const SETS = {};
 // its planet. 三日月, 逆三日月, 満月 (a spinning disc pushed forward), 月輪. Heavy: covered by the other hand, gone — then one great arc.
 {
   const I = BLOWS.oboro.guard, G = (t) => at(t, I);
-  const OPEN = [-0.165, -0.185, -0.385, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
+  const OPEN = [-0.180, -0.240, -0.385, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
   SETS.oboro = {
     grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], stowSpin: 2 * TAU,
     off: {},
