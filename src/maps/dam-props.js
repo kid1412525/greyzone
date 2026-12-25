@@ -51,6 +51,7 @@ export function propShades(K, group) {
   const out = buildBuckets(B); for (const m of out) { m.geometry.computeBoundingBox(); group.add(m); } return out;
 }
 
+const PLAIN = new THREE.MeshBasicMaterial();      // what only throws a shadow never shows its material
 /** Boulders: rocks = [[x, y, z, sx, sy, sz, yaw, wet, moss]] (centre + half extents) → one InstancedMesh per shape and area. */
 export function buildRocks(rocks, mat, group, kind = /^(rock_moss_set|boulder)/) {
   const D = DATA; if (!D || !rocks.length) return null; const names = Object.keys(D.meta).filter((n) => kind.test(n)); if (!names.length) return null; const O = new THREE.Object3D(), R = mulberry32(5), geo = {}, col = new THREE.Color(), lists = new Map();
@@ -62,7 +63,7 @@ export function buildRocks(rocks, mat, group, kind = /^(rock_moss_set|boulder)/)
   for (const [n, L] of lists) {
     const g = shape(n), low = coarse(g), M = new Float32Array(L.length * 16), Q = new Float32Array(L.length * 3), S = L.map(([x, y, z, sx, sy, sz, rot, wet = 0, moss = 0.75], i) => { O.position.set(x, y, z); O.rotation.set((R() - 0.5) * 0.3, rot, (R() - 0.5) * 0.3); O.scale.set(sx, sy, sz); O.updateMatrix(); O.matrix.toArray(M, i * 16); col.setRGB(0.8 + R() * 0.45, moss * (0.5 + R() * 0.7), wet).toArray(Q, i * 3); return new THREE.Sphere(new THREE.Vector3(x, y, z), Math.max(sx, sy, sz) * 0.62); });
     const mk = (geo, shadow) => { const m = new THREE.InstancedMesh(geo, mat, L.length); m.setColorAt(0, col); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = m.n = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = shadow; if (shadow) { m.onBeforeShadow = () => { m.count = m.n; }; m.onAfterShadow = () => { m.count = 0; }; } group.add(m); return m; };
-    sets.push({ M, Q, S, near: mk(g, false), far: mk(low, false), shade: mk(low, true) });
+    sets.push({ M, Q, S, near: mk(g, false), far: mk(low, false), shade: mk(low, true) }); sets[sets.length - 1].shade.material = PLAIN;
   }
   const fr = new THREE.Frustum(), fs = new THREE.Frustum(), m4 = new THREE.Matrix4(), put = (m, q, i) => { m.instanceMatrix.array.set(q.M.subarray(i * 16, i * 16 + 16), m.n * 16); m.instanceColor.array.set(q.Q.subarray(i * 3, i * 3 + 3), m.n * 3); m.n++; };
   return { sets, update(camera, sun) {
@@ -70,7 +71,7 @@ export function buildRocks(rocks, mat, group, kind = /^(rock_moss_set|boulder)/)
     for (const q of sets) {
       q.near.n = q.far.n = q.shade.n = 0;
       q.S.forEach((s, i) => { const d = c.distanceTo(s.center) / zoom - s.radius; if (d < 150 * Math.min(1, s.radius * 1.6) + 20 && fr.intersectsSphere(s)) put(d < 11 + s.radius * 9 ? q.near : q.far, q, i); if (sh && d < 60 && s.radius > 0.3 && fs.intersectsSphere(s)) put(q.shade, q, i); });
-      for (const m of [q.near, q.far, q.shade]) { if (m !== q.shade) m.count = m.n; if (m.n) for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.n * w); a.needsUpdate = true; } }
+      for (const m of [q.near, q.far, q.shade]) { if (m !== q.shade) m.count = m.n; m.visible = m.n > 0; if (m.n) for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.n * w); a.needsUpdate = true; } }
     }
   } };
 }
