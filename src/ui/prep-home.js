@@ -31,6 +31,7 @@ const TABS = [['ammo', '弾薬'], ['heal', '回復'], ['treat', '治療'], ['boo
 function checks(ui) {
   const p = ui.profile, use = [p.equip.rig?.grid, p.pockets].filter(Boolean), all = p.carryGrids(), L = [];
   const n = (id) => ui.countIn(use, id), idsOf = (f) => Object.entries(ITEMS).filter(([, d]) => !d.retired && f(d)).map(([id]) => id), stock = (id) => ui.countIn(stashGrids(p), id);
+  if (!p.equip.primary) L.push({ k: 'gun', name: 'メイン武器', note: p.equip.secondary ? '持っていない（サブ武器だけ）' : '銃を1つも持っていない', st: p.equip.secondary ? 'low' : 'none' });
   for (const slot of ['primary', 'secondary']) {
     const w = p.equip[slot], d = w && def(w); if (!d?.caliber) continue;
     const mag = wstats(w).mag || d.mag || 1, want = Math.min(slot === 'primary' ? 180 : 60, Math.ceil(mag * (slot === 'primary' ? 4 : 2) / 10) * 10), ids = idsOf((a) => a.type === 'ammo' && a.caliber === d.caliber), have = ids.reduce((a, id) => a + n(id), 0), id = w.ammoType || ids[0], a = ITEMS[id];

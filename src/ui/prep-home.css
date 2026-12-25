@@ -52,7 +52,7 @@
 .ph2-sets .gz-lo { margin: 0; padding: 0; width: auto; border: 0; background: none; } .ph2-sets .gz-lo-h b { font-size: 13.5px; } .ph2-sets .gz-kit-m small, .ph2-sets .gz-lo-none { font-size: 11.5px; } .ph2-sets .gz-last-row, .ph2-sets .gz-kit-row { border-color: var(--gz-line-2); }
 
 /* stash page: the bags in the middle, one pouch at a time, a quiet tool bar */
-.ph2-stash { width: fit-content; max-width: 100%; margin: 0 auto; } .ph2-stash .gz-sf-chip.gz-on, .ph2-stash .gz-sf .gz-on:not(label) { color: #14150f; background: #d8d6c6; border-color: #d8d6c6; } .ph2-stash .gz-ktabs button.on { color: #eceadd; border-color: var(--gz-line-3); background: rgba(255, 255, 255, .08); }
+.ph2-stash { width: fit-content; max-width: 100%; margin: 0 auto; } .ph2-stash .gz-sf-chip.gz-on, .ph2-stash .gz-sf .gz-on:not(label) { color: #14150f !important; background: #d8d6c6 !important; border-color: #d8d6c6 !important; } .ph2-stash .gz-ktabs button.on { color: #eceadd; border-color: var(--gz-line-3); background: rgba(255, 255, 255, .08); }
 .ph2-stash .gz-inv-cols { flex: 1; min-height: 0; height: auto; }
 .ph2-ptabs { display: flex; margin-top: 12px; } .ph2-ptabs button { flex: 1; font: inherit; font-size: 12.5px; padding: 8px 6px; color: var(--gz-dim); background: rgba(8, 9, 8, .85); border: 1px solid var(--gz-line-2); cursor: pointer; } .ph2-ptabs button.on { color: #14150f; background: #d8d6c6; font-weight: 700; } .ph2-pouch .gz-panel { margin-top: 0; }
 .ph2 .gz-secure-up { color: var(--gz-text); background: rgba(255, 255, 255, .06); border: 1px solid var(--gz-line-3); } .ph2 .gz-secure-up:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
