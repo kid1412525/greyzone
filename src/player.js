@@ -1,6 +1,7 @@
 import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
 import { rayBot } from './bot-hit.js';
+import { wayShut } from './vault-sight.js';
 import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
@@ -586,8 +587,9 @@ export class Player {
     this.vel.z = damp(this.vel.z, tv.z, accel, dt);
     // vault / mantle: Space in front of a ledge or a hole in a wall climbs over / through it
     this.vaultCheckT = (this.vaultCheckT || 0) - dt;
-    if (!this.vault && this.vaultCheckT <= 0) { this.vaultCheckT = 0.15; this.vaultHint = this.planVault(); }
-    if (controls && input.pressed('jump') && !this.vault && (this.vaultHint = this.planVault())) this.startVault(this.vaultHint);
+    if (!this.vault && this.vaultCheckT <= 0) { this.vaultCheckT = 0.15; this.vaultHint = this.planVault(); const W = this.wall; if (W && this.vaultHint && Math.hypot(this.pos.x - W.x, this.pos.z - W.z) < 0.5 && Math.cos(this.yaw - W.yaw) > 0.86) this.vaultHint = null; }      // looked at before: a wall is drawn there
+    let climb = controls && input.pressed('jump') && !this.vault ? this.planVault() : null; if (climb && wayShut(g, climb)) { this.wall = { x: this.pos.x, z: this.pos.z, yaw: this.yaw }; this.vaultHint = climb = null; }      // the boxes leave a gap where a wall is drawn (vault-sight.js)
+    if (climb) this.startVault(this.vaultHint = climb);
     else if (controls && input.pressed('jump') && this.grounded && !this.crouch && !this.vault) {
       // jumping is always possible; it just costs stamina when there is some
       this.vel.y = 4.3; this.stamina = Math.max(0, this.stamina - 4); this.staminaDelay = 1; g.audio.sfx('jump');
