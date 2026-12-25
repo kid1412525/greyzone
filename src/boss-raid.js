@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { BossDirector, BOSSES } from './bosses.js';
 import { KINDS } from './bots.js';
 import { rosterUpdate, rosterReset } from './boss-roster.js';
+import { blasterUpdate, blasterReset } from './boss-yamanari.js';   // 灰沢ダム: 発破師「山鳴」
 import { ITEMS } from './items.js';
 import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
@@ -27,7 +28,7 @@ import { COLLECT_IDS } from './collectibles.js';
 
 export const BR_LEVEL = 20;
 export const BR_TIME = 15 * 60;
-export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
+export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
 export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
 export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
@@ -43,15 +44,16 @@ const TIER_NOTE = {
   gokuhi: '体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 let selTier = 'normal';
-const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'], harbor: ['kng', 'brt', 'cmd'], space: ['kng', 'brt', 'cmd'] };
+const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['kng', 'brt', 'cmd'], metro: ['kng', 'brt', 'cmd'], harbor: ['kng', 'brt', 'cmd'], dam: ['kng', 'brt', 'cmd'], space: ['kng', 'brt', 'cmd'] };
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
   harbor: [{ x: 88, z: -58 }, { x: -50, z: 6 }, { x: -84, z: -62 }, { x: 108, z: 62 }, { x: 0, z: 95 }, { x: 60, z: -20 }],   // quay level (maps/harbor.js)
+  dam: [{ x: -92, z: 40 }, { x: 80, z: 40 }, { x: 14, z: -60 }, { x: 46, z: -100 }, { x: -70, z: -66 }, { x: -40, z: -40 }, { x: 108, z: -30 }],   // open ground at every level (maps/dam.js)
   space: [{ x: 0, z: 97 }, { x: -60, z: 30 }, { x: 96, z: -48 }, { x: 88, z: 52 }, { x: -84, z: 12 }],   // outdoors (maps/space.js)
 };
-const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, space: { x: 0, z: -78 } };
+const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 } };   // dam: middle of the crest road
 const CULL = 0.65;          // share of drifters / mercenaries removed
 
 const mmss = (t) => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -249,7 +251,7 @@ function cullBots(g, keep) {
 
 function start(dir, spawn) {
   const g = dir.game;
-  rosterReset(g);
+  rosterReset(g); blasterReset();
   if (R) { removeCache(g); hud(false); }
   R = null;
   const mapId = g.world?.mapId || 'outskirts';
@@ -287,7 +289,7 @@ function start(dir, spawn) {
 }
 
 function update(dir, dt) {
-  rosterUpdate(dir, dt);
+  rosterUpdate(dir, dt); blasterUpdate(dir, dt);
   if (!R) return;
   const g = dir.game;
   if (g.state !== 'raid' && g.state !== 'dying') return;
@@ -313,7 +315,7 @@ function onBossDown(dir, S) {
 
 function end(dir, status) {
   const g = dir.game;
-  rosterReset(g);
+  rosterReset(g); blasterReset();
   if (!R) return;
   const P = g.profile, rec = ensureBossRaid(P);
   const res = { map: R.map, tier: R.tier, cleared: R.cleared, clearT: R.clearT, newBest: false, status, killed: R.squads.filter((S) => !S.boss.alive).length, total: R.squads.length };

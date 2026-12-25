@@ -9,6 +9,7 @@
 //   prio / reverb / ref / vary / minGap: like the synth definitions (inherited from them when absent)
 //   trim  (o, ctx) => dB on top of lv     max  how many of this name may sound at once (the oldest goes)
 //   soft  gives way to somebody walking close by (audio.js soft bus)     cut  [s, time constant]: faded out from there
+//   eq    further filters [[type, Hz, dB, Q]] (sounds that are not behind a wall)
 //   speech  falls off like a voice (audio-real.js VOICE; lv is the level at 8 m)     menu  6 dB softer during a raid
 // ============================================================
 
@@ -21,10 +22,10 @@ const SURF = ['concrete', 'metal', 'wood', 'dirt', 'grass', 'gravel', 'snow', 'm
  *  falls faster than its class), auto (dB, the rounds of a burst after the first), sup (one's own with a silencer, dB). foe: level of somebody else's shot,
  *  far / farS: what the takes of the gun do differently at 20 / 60 / 120 m (dB; farS with a silencer), so that every gun falls off by the same law. */
 export const GUN_MIX = {
-  pistol: { lv: -1.5, cls: 'L', tail: -15.5, sup: -5.6, foe: 1.6, far: [-0.6, -1.9, -2.0], farS: [2.1, -0.6, 2] }, smg: { lv: -0.9, cls: 'N', tail: -15.5, auto: -1.1, sup: -5.5, foe: 2.7, far: [-0.4, -1.5, -2.1], farS: [2.3, -0.6, 1.6] }, pdw: { lv: -1, cls: 'N', tail: -16.5, auto: -2.5, sup: -5.4, rate: 1.08, foe: 2.4, far: [-0.6, -0.9, -1.6], farS: [2.7, -0.8, 1.7] },
-  rifle: { lv: 2.2, cls: 'M', tail: -15.5, auto: -1.9, sup: -5.35, foe: 6.3, far: [-2.2, -3.3, -3.7], farS: [0.6, -1.3, -0.1] }, lmg: { lv: 3.5, cls: 'M', tail: -15.5, auto: -1.7, sup: -6.05, rate: 0.88, foe: 6.5, far: [-2.4, -2.8, -3.7], farS: [0.0, -1.5, -0.3] }, battle: { lv: 2.8, cls: 'M', tail: -15.5, auto: -1.4, sup: -6.1, rate: 0.90, foe: 6.5, far: [-1.3, -2.2, -3.5], farS: [1.3, -0.7, 0.7] },
-  dmr: { lv: 3.8, cls: 'H', tail: -15.5, sup: -5.3, cut: 3.5, foe: 8.2, far: [-2.1, -3.2, -4.1], farS: [1.1, -1.8, -0.5] }, sniper: { lv: 7, cls: 'H', tail: -15.5, sup: -4.7, foe: 12.5, far: [-4.5, -6.0, -6.0], farS: [-1.3, -3.5, -2.5] }, shotgun: { lv: 4.7, cls: 'S', tail: -15.5, sup: -4.5, foe: 8, far: [-2.6, -3.8, -4.4], farS: [1.0, -2.2, -0.1] },
-  autoshot: { lv: 4, cls: 'S', tail: -15.5, sup: -5.8, cut: 1.5, foe: 7.2, far: [-2.7, -3.5, -4.6], farS: [0.5, -1.9, -0.3] }, magnum: { lv: 2.5, cls: 'S', tail: -16, sup: -4.7, cut: 3.5, foe: 5.2, far: [-0.5, -2.5, -2.5], farS: [2.3, -0.7, 1.5] },
+  pistol: { lv: -1.5, cls: 'L', tail: -15.5, sup: -5.6, foe: 1.6, far: [-0.6, -1.9, -2.0], farS: [2.1, -0.6, 2] }, smg: { lv: -0.5, cls: 'N', tail: -15.5, auto: -1.1, sup: -5.5, foe: 2.7, far: [-0.4, -1.5, -2.1], farS: [2.3, -0.6, 1.6] }, pdw: { lv: -1, cls: 'N', tail: -16.5, auto: -2.5, sup: -5.4, rate: 1.08, foe: 2.4, far: [-0.6, -0.9, -1.6], farS: [2.7, -0.8, 1.7] },
+  rifle: { lv: 2.2, cls: 'M', tail: -15.5, auto: -1.9, sup: -5.35, foe: 6.3, far: [-2.2, -3.3, -3.7], farS: [0.6, -1.3, -0.1] }, lmg: { lv: 3.8, cls: 'M', tail: -15.5, auto: -1.7, sup: -6.05, rate: 0.88, foe: 6.5, far: [-2.4, -2.8, -3.7], farS: [0.0, -1.5, -0.3] }, battle: { lv: 3.7, cls: 'M', tail: -15.5, auto: -1.4, sup: -6.1, rate: 0.90, foe: 6.5, far: [-1.3, -2.2, -3.5], farS: [1.3, -0.7, 0.7] },
+  dmr: { lv: 3.8, cls: 'H', tail: -15.5, sup: -5.3, cut: 3.5, foe: 8.2, far: [-2.1, -3.2, -4.1], farS: [1.1, -1.8, -0.5] }, sniper: { lv: 7, cls: 'H', tail: -15.5, sup: -4.7, foe: 12.5, far: [-4.5, -6.0, -6.0], farS: [-1.3, -3.5, -2.5] }, shotgun: { lv: 5.8, cls: 'S', tail: -15.5, sup: -4.5, foe: 8, far: [-2.6, -3.8, -4.4], farS: [1.0, -2.2, -0.1] },
+  autoshot: { lv: 4.4, cls: 'S', tail: -15.5, sup: -5.8, cut: 1.5, foe: 7.2, far: [-2.7, -3.5, -4.6], farS: [0.5, -1.9, -0.3] }, magnum: { lv: 2.7, cls: 'S', tail: -16, sup: -4.7, cut: 3.5, foe: 5.2, far: [-0.5, -2.5, -2.5], farS: [2.3, -0.7, 1.5] },
 };
 
 /** Which handling recordings belong to a gun voice. */
@@ -35,18 +36,20 @@ export const HANDLING = { pistol: 'pistol', magnum: 'revolver', smg: 'smg', pdw:
 export const SPACES = {
   field: { wet: 0.30, tail: 0 }, snow: { wet: 0.16, tail: -4 }, urban: { wet: 0.62, tail: 11.5, press: 0.6 }, room: { wet: 0.95, tail: 17.5, press: 1 },
   corridor: { wet: 0.90, tail: 14.5, press: 1 }, hall: { wet: 0.80, tail: 10.5, press: 0.5 }, tunnel: { wet: 1.0, tail: 9.5, press: 0.6, like: 'hall' }, metal: { wet: 0.75, tail: 16, press: 1 },
-  vault: { wet: 1.05, tail: 8.5, press: 0.4, like: 'hall', len: 3.6 }, gallery: { wet: 1.0, tail: 13.5, press: 1, like: 'corridor' },
+  vault: { wet: 1.05, tail: 8.5, press: 0.4, like: 'hall', len: 3.6 }, gallery: { wet: 1.0, tail: 13.5, press: 1, like: 'corridor', len: 3.2 },
 };
 
 const HARD = { concrete: 'concrete', tile: 'tile', metal: 'metal', wood: 'wood', wet: 'concrete' };                    // floors a case rings on; the others swallow it (dB below)
 const SOFT_CASE = { gravel: -3, dirt: -8, grass: -10, water: -10, mud: -12, snow: -15 };
 const gait = (o) => ((o.volume ?? 1) >= 0.75 ? 'run' : 'walk');
 // how much a floor gives away (dB, over the 0.4 s of a step, with and without what a small speaker cannot play)
-const FLOOR = { metal: 3, gravel: 2, water: 2, wet: 1.5, tile: 1, wood: 0.9, concrete: 0, snow: 0, mud: -0.6, dirt: -1.6, grass: -2 };
+const FLOOR = { metal: 2.7, gravel: 1.4, water: 1.2, wet: 1.1, tile: 0.2, wood: 0.6, concrete: 0, snow: -0.3, mud: -1, dirt: -2.4, grass: -3.8 };
 const step = (s) => ({ set: (o) => `step_${s}_${gait(o)}`, lv: -5.5 + FLOOR[s], own: -FLOOR[s] / 2, cat: 'step', prio: 0, ref: 2, reverb: 0.10, vary: 0.05, step: true });
 // between the metal parts the hands do not stop: cloth, pouch, glove, 25-35 dB down
 const HANDS = [{ set: 'cloth', lv: -21, delay: 0.18 }, { set: 'gear', lv: -22, delay: 0.38 }, { set: 'cloth', lv: -24, delay: 0.60, chance: 0.8 }];
-const wpn = (name, lv, more) => ({ set: (o, c) => [`${name}_${c.hand}`, `${name}_rifle`], lv, reverb: 0.05, vary: 0.02, soft: true, ...more });
+const AHEAD = [['highshelf', 4200, 5.5, 0.7]];              // the head filter of the browser takes 10 dB out of 4-9 kHz for whatever happens in front
+const HAND_EQ = [['peaking', 2600, -3, 0.6]];             // one's own hands leave 1-6 kHz to somebody else's soles
+const wpn = (name, lv, more) => ({ set: (o, c) => [`${name}_${c.hand}`, `${name}_rifle`], lv: lv + 1.2, reverb: 0.05, vary: 0.02, soft: true, eq: HAND_EQ, ...more });
 
 export const SAMPLES = {
   // ---- feet, body
@@ -110,17 +113,17 @@ export const SAMPLES = {
   boss_bark: { set: 'boss', lv: -6.5, cat: 'voice', speech: true, reverb: 0.25, vary: 0.03 },
   grenade_call: { set: 'call', lv: -5, cat: 'voice', speech: true, reverb: 0.15, vary: 0.04 },
   // ---- medicine
-  bandage: { set: 'bandage', lv: -14, soft: true, reverb: 0.03 },
-  medkit: { set: 'medkit', lv: -14, soft: true, reverb: 0.03 },
+  bandage: { set: 'bandage', lv: -24, soft: true, reverb: 0.03 },
+  medkit: { set: 'medkit', lv: -24, soft: true, reverb: 0.03 },
   pills: { set: 'pills', lv: -17, soft: true, reverb: 0.03 },
   surgical: { set: 'surgical', lv: -15, soft: true, reverb: 0.04 },
   injector: { set: 'injector', lv: -15, soft: true, reverb: 0.03 },
   gel: { set: 'gel', lv: -16, soft: true, reverb: 0.02 },
   nasal: { set: 'nasal', lv: -16, soft: true, reverb: 0.02 },
   // ---- searching, doors
-  search: { set: (o) => ['search_' + (o.kind || 'bag'), 'search_bag'], lv: -18, reverb: 0.05, vary: 0.04, soft: true },
+  search: { set: (o) => ['search_' + (o.kind || 'bag'), 'search_bag'], lv: -31, trim: (o, c) => (c.d > 0 ? 11 : 0), reverb: 0.05, vary: 0.04, soft: true, eq: HAND_EQ },
   safe_open: { set: 'safe', lv: -11, ref: 3, reverb: 0.12 },
-  door: { set: 'door', lv: -12, ref: 3, reverb: 0.26, vary: 0.05 },
+  door: { set: 'door', lv: -12, ref: 3, reverb: 0.26, vary: 0.05, eq: [['highshelf', 2800, 3, 0.7]] },
   door_locked: { set: 'door_locked', lv: -13.5, ref: 3, reverb: 0.26, vary: 0.04 },
   lockpick: { set: 'lockpick', lv: -13, ref: 2.5, reverb: 0.08, vary: 0.06 },
   door_unlock: { set: 'door_unlock', lv: -12, ref: 2.5, reverb: 0.26, vary: 0.03 },
@@ -128,24 +131,24 @@ export const SAMPLES = {
   keycard_deny: { set: 'card_deny', lv: -8.5, ref: 3, reverb: 0.08, vary: 0 },
   shutter: { set: 'shutter', lv: -8, ref: 4, reverb: 0.18, vary: 0.03 },
   // ---- explosives
-  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: 7, trim: (o, c) => (c.d > 55 ? 1.2 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16 },
-  flashbang: { set: 'flash', lv: 11.5, ref: 16, reverb: 0.30, vary: 0.03, duck: 16 },
+  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: 7, trim: (o, c) => (c.d > 55 ? 1.2 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: AHEAD },
+  flashbang: { set: 'flash', lv: 6, ref: 16, reverb: 0.30, vary: 0.03, duck: 16, eq: AHEAD },
   smoke_hiss: { set: 'smoke', lv: -6, ref: 4, reverb: 0.06, vary: 0.03 },
   // ---- menu
   uiClick: { set: 'ui_click', lv: -15.6, ui: true, menu: true, vary: 0.02 },
   uiHover: { set: 'ui_hover', lv: -25.6, ui: true, menu: true, vary: 0.02 },
-  itemPick: { set: 'item_pick', lv: -14.6, ui: true, menu: true, vary: 0.05 },
-  itemDrop: { set: 'item_drop', lv: -10.6, ui: true, menu: true, vary: 0.05 },
+  itemPick: { set: 'item_pick', lv: -21, ui: true, menu: true, vary: 0.05 },
+  itemDrop: { set: 'item_drop', lv: -22, ui: true, menu: true, vary: 0.05 },
   zip: { set: 'zip', lv: -11.6, ui: true, menu: true, vary: 0.03 },
   buy: { set: 'buy', lv: -10.6, ui: true, menu: true, vary: 0 },
   sell: { set: 'sell', lv: -11.6, ui: true, menu: true, vary: 0 },
-  extract_start: { set: 'ex_start', lv: -5, ui: true, vary: 0 },
+  extract_start: { set: 'ex_start', lv: -8, ui: true, vary: 0 },
   extract_tick: { set: 'ex_tick', lv: -9, ui: true, vary: 0 },
   extract_done: { set: 'mus_extract', lv: -5.8, ui: true, vary: 0 },
   achievement: { set: 'mus_achieve', lv: -4, ui: true, vary: 0 },
   raid_start: { set: 'mus_deploy', lv: -5.7, vary: 0, reverb: 0 },
   raid_end_fail: { set: 'mus_fail', lv: -4, vary: 0, reverb: 0 },
-  boss_sting: { set: 'mus_boss_in', lv: -5.7, ui: true, vary: 0 },
+  boss_sting: { set: 'mus_boss_in', lv: -8, ui: true, vary: 0 },
   boss_down: { set: 'mus_boss_out', lv: -5.2, ui: true, vary: 0 },
   // ---- things on the maps (names registered by other modules)
   gen_pull: { set: 'gen_pull', lv: -3, ref: 3, reverb: 0.10 },
@@ -176,7 +179,11 @@ export const SAMPLES = {
   sp_power: { set: 'sp_power', lv: -0.5, ref: 9, reverb: 0.22, vary: 0, prio: 5 },
   sp_reactor: { set: 'sp_reactor', lv: 2, ref: 12, reverb: 0.22, vary: 0, prio: 5 },
   sp_launch: { set: 'sp_launch', lv: 4, ref: 24, reverb: 0.22, vary: 0, prio: 6 },
-  sp_pump: { set: 'sp_pump', lv: -9, ref: 4, reverb: 0.10, vary: 0 },
+  sp_alarm: { set: 'sp_alarm', lv: -8, reverb: 0.35, vary: 0, prio: 5 },
+  sp_geiger: { set: 'sp_geiger', lv: -15, reverb: 0, vary: 0.05, prio: 3, ui: true },
+  // sp_core: the reactor while it runs; 4.4 s and 1 s of overlap → call it every 4.4 s
+  sp_core: { set: 'sp_core', lv: -19, ref: 9, reverb: 0.16, vary: 0, prio: 3 },
+  sp_pump: { set: 'sp_pump', lv: -19, ref: 4, reverb: 0.10, vary: 0 },
   sp_scan: { set: 'sp_scan', lv: -8, ref: 3, reverb: 0.08, vary: 0 },
   sp_gasp: { set: 'sp_gasp', lv: -5, cat: 'voice', reverb: 0, vary: 0.03, prio: 4 },
   sp_breath: { set: 'sp_breath', lv: -13, cat: 'voice', reverb: 0, vary: 0.04, prio: 4 },
@@ -184,10 +191,10 @@ export const SAMPLES = {
   sp_o2fill: { set: 'sp_o2fill', lv: -6, reverb: 0, vary: 0, prio: 4, ui: true },
   sp_radio: { set: 'sp_radio', lv: -9, reverb: 0, vary: 0.02, prio: 4, ui: true },
   // ---- ダム (dam.js registers these; recordings where there are some)
-  dm_crow: { set: 'spot_crow', lv: -7, vary: 0.05 },
-  dm_drip: { set: 'spot_drip', lv: -11, vary: 0.06 },
-  dm_gust: { set: 'spot_gust', lv: -9, vary: 0.05 },
-  hb_bell: { set: 'buoy', lv: -9, ref: 14, reverb: 0.16, vary: 0.02 },
+  dm_crow: { set: 'spot_crow', lv: -14, vary: 0.05 },
+  dm_drip: { set: 'spot_drip', lv: -18, vary: 0.06 },
+  dm_gust: { set: 'spot_gust', lv: -14, vary: 0.05 },
+  hb_bell: { set: 'buoy', lv: -16, ref: 14, reverb: 0.16, vary: 0.02 },
 };
 
 /** Container type → which rummaging sound opens it (main.js openLoot). */
@@ -215,39 +222,39 @@ export const AMBIENCE = {
   outskirts: {
     out: ['amb_yard', -9], in: ['amb_shell', -13.5],
     spots: [
-      { set: 'spot_metal', gap: [9, 26], r: [14, 60], y: [2, 10], lv: -7, ref: 10, where: 'any' },
-      { set: 'spot_crow', gap: [14, 40], r: [35, 110], y: [8, 20], lv: -7, ref: 18, where: 'out' },
-      { set: 'spot_sheet', gap: [18, 45], r: [10, 40], y: [2, 8], lv: -11, ref: 8, where: 'any' },
-      { set: 'spot_drip', gap: [4, 14], r: [3, 10], y: [1, 4], lv: -17, ref: 3, where: 'in' },
+      { set: 'spot_metal', gap: [70, 200], r: [14, 60], y: [2, 10], lv: -22, ref: 10, where: 'any' },
+      { set: 'spot_crow', gap: [45, 130], r: [35, 110], y: [8, 20], lv: -16, ref: 18, where: 'out' },
+      { set: 'spot_sheet', gap: [60, 170], r: [10, 40], y: [2, 8], lv: -21, ref: 8, where: 'any' },
+      { set: 'spot_drip', gap: [9, 30], r: [3, 10], y: [1, 4], lv: -21, ref: 3, where: 'in' },
     ],
     war: 1,
   },
   facility: {
     out: ['amb_snow', -11], in: ['amb_lab', -16.8], whistle: [860, -10, 0.75],      // the wind whistles round the building between 700 Hz and 1.1 kHz: heard from indoors that is a note crawling through the air conditioning
     spots: [
-      { set: 'spot_gust', gap: [12, 30], r: [8, 30], y: [1, 6], lv: -9, ref: 9, where: 'out' },
-      { set: 'spot_metal', gap: [18, 60], r: [10, 45], y: [2, 8], lv: -10, ref: 9, where: 'any' },
-      { set: 'spot_vent', gap: [22, 60], r: [4, 16], y: [1, 3], lv: -9, ref: 5, where: 'in' },
-      { set: 'spot_relay', gap: [25, 60], r: [4, 14], y: [0, 2], lv: -14, ref: 3, where: 'in' },
-      { set: 'spot_door', gap: [40, 100], r: [18, 40], y: [-3, 1], lv: -5, ref: 12, where: 'in', wet: 0.5 },
-      { set: 'spot_drip', gap: [14, 40], r: [3, 12], y: [0, 2], lv: -14, ref: 4, where: 'in', wet: 0.6 },
-      { set: 'spot_pipe', gap: [30, 80], r: [8, 25], y: [0, 3], lv: -13, ref: 7, where: 'in', wet: 0.5 },
-      { set: 'spot_deep', gap: [45, 110], r: [22, 50], y: [-3, 2], lv: -10, ref: 14, where: 'in' },
+      { set: 'spot_gust', gap: [22, 60], r: [8, 30], y: [1, 6], lv: -16, ref: 9, where: 'out' },
+      { set: 'spot_metal', gap: [70, 200], r: [10, 45], y: [2, 8], lv: -22, ref: 9, where: 'any' },
+      { set: 'spot_vent', gap: [50, 140], r: [4, 16], y: [1, 3], lv: -23, ref: 5, where: 'in' },
+      { set: 'spot_relay', gap: [70, 180], r: [4, 14], y: [0, 2], lv: -27, ref: 3, where: 'in' },
+      { set: 'spot_door', gap: [110, 280], r: [18, 40], y: [-3, 1], lv: -21, ref: 12, where: 'in', wet: 0.5 },
+      { set: 'spot_drip', gap: [9, 30], r: [3, 12], y: [0, 2], lv: -21, ref: 4, where: 'in', wet: 0.6 },
+      { set: 'spot_pipe', gap: [80, 200], r: [8, 25], y: [0, 3], lv: -25, ref: 7, where: 'in', wet: 0.5 },
+      { set: 'spot_deep', gap: [80, 200], r: [22, 50], y: [-3, 2], lv: -20, ref: 14, where: 'in' },
     ],
     war: 1, fans: 1,
   },
   metro: {
     out: ['amb_street', -10], in: ['amb_shell', -13.5], under: ['amb_tunnel', -20], fans: 1,
     spots: [
-      { set: 'spot_sheet', gap: [12, 34], r: [8, 35], y: [2, 9], lv: -10, ref: 8, where: 'out' },
-      { set: 'spot_metal', gap: [16, 40], r: [12, 45], y: [2, 9], lv: -11, ref: 9, where: 'any' },
-      { set: 'spot_drip', gap: [3, 14], r: [4, 16], y: [0, 3], lv: -21, ref: 3, where: 'under', wet: 0.9 },
-      { set: 'spot_drop', gap: [7, 26], r: [9, 34], y: [0, 1], lv: -19.5, ref: 7, where: 'under', wet: 1.5 },
-      { set: 'spot_pour', gap: [35, 90], r: [28, 60], y: [0, 3], lv: -23, ref: 14, where: 'under', wet: 1.2 },
-      { set: 'spot_deep', gap: [30, 80], r: [25, 70], y: [-1, 2], lv: -16, ref: 20, where: 'under', wet: 0.4 },
-      { set: 'spot_door', gap: [50, 130], r: [25, 60], y: [-1, 2], lv: -17, ref: 14, where: 'under', wet: 0.6 },
-      { set: 'spot_pipe', gap: [25, 70], r: [10, 30], y: [0, 3], lv: -20, ref: 8, where: 'under', wet: 0.8 },
-      { set: 'spot_crow', gap: [25, 70], r: [30, 80], y: [8, 18], lv: -9, ref: 16, where: 'out' },
+      { set: 'spot_sheet', gap: [60, 170], r: [8, 35], y: [2, 9], lv: -21, ref: 8, where: 'out' },
+      { set: 'spot_metal', gap: [70, 200], r: [12, 45], y: [2, 9], lv: -22, ref: 9, where: 'any' },
+      { set: 'spot_drip', gap: [9, 30], r: [4, 16], y: [0, 3], lv: -21, ref: 3, where: 'under', wet: 0.9 },
+      { set: 'spot_drop', gap: [10, 34], r: [9, 34], y: [0, 1], lv: -21, ref: 7, where: 'under', wet: 1.5 },
+      { set: 'spot_pour', gap: [60, 150], r: [40, 70], y: [0, 3], lv: -27, ref: 14, where: 'under', wet: 1.2 },
+      { set: 'spot_deep', gap: [80, 200], r: [25, 70], y: [-1, 2], lv: -20, ref: 20, where: 'under', wet: 0.4 },
+      { set: 'spot_door', gap: [110, 280], r: [25, 60], y: [-1, 2], lv: -21, ref: 14, where: 'under', wet: 0.6 },
+      { set: 'spot_pipe', gap: [80, 200], r: [14, 34], y: [0, 3], lv: -25, ref: 8, where: 'under', wet: 0.8 },
+      { set: 'spot_crow', gap: [45, 130], r: [30, 80], y: [8, 18], lv: -16, ref: 16, where: 'out' },
     ],
     war: 1,
   },
@@ -255,45 +262,42 @@ export const AMBIENCE = {
   space: {
     suit: 1, out: ['amb_space_out', -12], in: ['amb_space_in', -13], under: ['amb_space_low', -18.5], fans: 1,
     spots: [
-      { set: 'spot_pipe', gap: [12, 38], r: [8, 28], y: [0, 5], lv: -22, ref: 8, where: 'under', wet: 0.8 },
-      { set: 'spot_drop', gap: [14, 48], r: [8, 26], y: [0, 1], lv: -21, ref: 6, where: 'under', wet: 1.4 },
-      { set: 'spot_deep', gap: [35, 90], r: [22, 50], y: [-1, 3], lv: -18, ref: 16, where: 'under', wet: 0.5 },
-      { set: 'spot_metal', gap: [14, 38], r: [10, 40], y: [1, 5], lv: -18, ref: 8, where: 'any' },
-      { set: 'spot_vent', gap: [12, 30], r: [4, 16], y: [1, 3], lv: -15, ref: 5, where: 'any' },
-      { set: 'spot_relay', gap: [10, 28], r: [4, 14], y: [0, 2], lv: -19, ref: 3, where: 'any' },
+      { set: 'spot_pipe', gap: [80, 200], r: [8, 28], y: [0, 5], lv: -25, ref: 8, where: 'under', wet: 0.8 },
+      { set: 'spot_vent', gap: [50, 140], r: [8, 26], y: [0, 4], lv: -23, ref: 6, where: 'under', wet: 0.8 },
+      { set: 'spot_deep', gap: [80, 200], r: [22, 50], y: [-1, 3], lv: -22, ref: 16, where: 'under', wet: 0.5 },
+      { set: 'spot_metal', gap: [70, 200], r: [10, 40], y: [1, 5], lv: -22, ref: 8, where: 'any' },
+      { set: 'spot_vent', gap: [50, 140], r: [4, 16], y: [1, 3], lv: -23, ref: 5, where: 'any' },
+      { set: 'spot_relay', gap: [70, 180], r: [4, 14], y: [0, 2], lv: -27, ref: 3, where: 'any' },
     ],
   },
   // … or chosen by a map itself with setAmbience('space_in' | 'space_out')
   space_in: {
     out: ['amb_space_in', -13],
     spots: [
-      { set: 'spot_metal', gap: [14, 38], r: [10, 40], y: [1, 5], lv: -14, ref: 8, where: 'any' },
-      { set: 'spot_vent', gap: [12, 30], r: [4, 16], y: [1, 3], lv: -15, ref: 5, where: 'any' },
-      { set: 'spot_relay', gap: [10, 28], r: [4, 14], y: [0, 2], lv: -19, ref: 3, where: 'any' },
+      { set: 'spot_metal', gap: [70, 200], r: [10, 40], y: [1, 5], lv: -22, ref: 8, where: 'any' },
+      { set: 'spot_vent', gap: [50, 140], r: [4, 16], y: [1, 3], lv: -23, ref: 5, where: 'any' },
+      { set: 'spot_relay', gap: [70, 180], r: [4, 14], y: [0, 2], lv: -27, ref: 3, where: 'any' },
     ],
   },
   space_out: { out: ['amb_space_out', -12] },
   // 灰沢ダム: the valley; the galleries inside the dam (the map itself plays the spillway, the river, birds, transformers and the near drops: dm_…)
   dam: {
-    out: ['amb_valley', -11], in: ['amb_shell', -13.5], under: ['amb_gallery', -19.5],
-    spots: [
-      { set: 'spot_drop', gap: [7, 28], r: [7, 26], y: [0, 1], lv: -20, ref: 6, where: 'under', wet: 1.3 },
-      { set: 'spot_pour', gap: [30, 80], r: [20, 36], y: [0, 1], lv: -26, ref: 12, where: 'under', wet: 1.1 },
-      { set: 'spot_deep', gap: [25, 70], r: [20, 50], y: [-1, 2], lv: -16, ref: 18, where: 'under', wet: 0.4 },
-      { set: 'spot_door', gap: [55, 140], r: [22, 45], y: [-1, 12], lv: -16, ref: 14, where: 'under', wet: 0.6 },
-      { set: 'spot_pipe', gap: [30, 90], r: [8, 26], y: [0, 2], lv: -20, ref: 7, where: 'under', wet: 0.8 },
-      { set: 'spot_metal', gap: [22, 70], r: [14, 60], y: [2, 10], lv: -15, ref: 10, where: 'any' },
+    out: ['amb_valley', -13], in: ['amb_shell', -13.5], under: ['amb_gallery', -19.5],
+    spots: [      // water only: a blow on metal every half minute sounded like a building site
+      { set: 'spot_drop', gap: [10, 34], r: [7, 26], y: [0, 1], lv: -23, ref: 6, where: 'under', wet: 1.3 },
+      { set: 'spot_pour', gap: [60, 150], r: [20, 36], y: [0, 1], lv: -27, ref: 12, where: 'under', wet: 1.1 },
+      { set: 'spot_deep', gap: [80, 200], r: [20, 50], y: [-1, 2], lv: -21, ref: 18, where: 'under', wet: 0.4 },
     ],
-    war: 1,
+    war: 0,
   },
   harbor: {
     out: ['amb_harbor', -10], in: ['amb_hull', -12], fans: 1,
     spots: [
-      { set: 'gull', gap: [7, 24], r: [25, 90], y: [8, 24], lv: -9, ref: 16, where: 'out' },
-      { set: 'spot_rig', gap: [6, 18], r: [10, 45], y: [2, 12], lv: -12, ref: 8, where: 'out' },
-      { set: 'hull', gap: [12, 34], r: [10, 45], y: [0, 6], lv: -9, ref: 10, where: 'any' },
-      { set: 'buoy', gap: [18, 50], r: [60, 120], y: [-1, 1], lv: -8, ref: 20, where: 'out' },
-      { set: 'spot_drip', gap: [3, 12], r: [2, 12], y: [0, 3], lv: -15, ref: 3, where: 'in' },
+      { set: 'gull', gap: [25, 75], r: [25, 90], y: [8, 24], lv: -17, ref: 16, where: 'out' },
+      { set: 'spot_rig', gap: [45, 120], r: [10, 45], y: [2, 12], lv: -24, ref: 8, where: 'out' },
+      { set: 'hull', gap: [45, 120], r: [10, 45], y: [0, 6], lv: -20, ref: 10, where: 'any' },
+      { set: 'buoy', gap: [60, 150], r: [60, 120], y: [-1, 1], lv: -18, ref: 20, where: 'out' },
+      { set: 'spot_drip', gap: [9, 30], r: [2, 12], y: [0, 3], lv: -21, ref: 3, where: 'in' },
     ],
     war: 1,
   },

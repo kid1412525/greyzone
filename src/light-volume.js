@@ -104,7 +104,7 @@ export class LightVolume {
     S.onBeforeRender = (...a) => { LV.uLVP.value.w = 0; s0?.apply(S, a); };
     V.onBeforeRender = (...a) => { LV.uLVP.value.set(cam.position.x, cam.position.y - 0.15, cam.position.z, 1); v0?.apply(V, a); };
   }
-  get enabled() { return !touchMode && !OFF && this.g.quality?.pbr !== false; }
+  get enabled() { return !touchMode && !OFF && !this.g.world?.ownLight && this.g.quality?.pbr !== false; }
   /** 0…1: how far the volume has taken over from the old "camera indoors" dimming (src/weather.js). */
   get on() { return LV.uLVOn.value; }
 
@@ -244,8 +244,8 @@ export class LightVolume {
   /** Per frame (raid). */
   update(dt) {
     const wx = this.g.weather, wet = wx?.active !== false && wx?.cur?.rain ? 1 : 0;                       // rain soaks in / dries slowly (props, walls, ground)
-    PROP_UNIFORMS.uPropWet.value += (wet - PROP_UNIFORMS.uPropWet.value) * Math.min(1, dt * 0.5); PROP_UNIFORMS.uPropTime.value = this.g.time; FX.uFX.value = this.g.quality?.pbr === false ? 0 : 1;
-    FX.uDamp.value = this.world?.wx || this.world?.dampGround === false ? 0 : { clear: 0, overcast: 0.6, fog: 0.8, rain: 1 }[wx?.opts?.weather] ?? 0;   // puddles left by the last rain (not on a map with its own sky: world.wx)
+    PROP_UNIFORMS.uPropWet.value += (wet - PROP_UNIFORMS.uPropWet.value) * Math.min(1, dt * 0.5); PROP_UNIFORMS.uPropTime.value = this.g.time; FX.uFX.value = this.g.quality?.pbr === false || this.g.world?.ownLight ? 0 : 1;
+    FX.uDamp.value = this.g.world?.ownLight || this.world?.wx || this.world?.dampGround === false ? 0 : { clear: 0, overcast: 0.6, fog: 0.8, rain: 1 }[wx?.opts?.weather] ?? 0;   // puddles left by the last rain (not on a map with its own sky: world.wx)
     if (this.g.world?.dampRt) { this.g.world.dampRt.opts = wx?.opts; this.g.world.dampRt.update(this.g, dt); }
     if (!this.enabled) { if (LV.uLVOn.value) LV.uLVOn.value = 0; return; }
     if (this.world !== this.g.world) this.begin();

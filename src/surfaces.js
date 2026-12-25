@@ -44,6 +44,8 @@ export const SURFACE_SETS = {
   wall_tile: { tile: 2.2 },     // real 1.27 m; enlarged so the small glazed tiles don't shimmer
   ground: { tile: 2.2 },
   gravel: { tile: 2.6 },
+  // 灰沢ダム (src/maps/dam-kit.js)
+  dam_concrete: { tile: 3.0 }, mossy_wall: { tile: 2.6 }, sugi_bark: { tile: 1.1 }, steel_paint: { tile: 2.2 }, stone_wall: { tile: 2.4 }, plank_siding: { tile: 1.9 }, cedar_wall: { tile: 1.7 }, plank_floor: { tile: 2.0 }, tatami: { tile: 1.8 }, slate_roof: { tile: 2.0 }, kawara: { tile: 2.6 }, plaster: { tile: 2.6 },
 };
 
 let renderer = null, maxAniso = 8, scene = null;

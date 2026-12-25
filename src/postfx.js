@@ -430,12 +430,13 @@ export class Gfx {
     const g = this.game, P = g.post;
     if (!P) return;
     this.applyShadow();
-    if (g.world?.sun && this.radius0) g.world.sun.shadow.radius = this.radius0 * ({ overcast: 3.6, rain: 4, fog: 4 }[g.weather?.opts?.weather] ?? 1);   // clouds blur the edges
+    if (g.world?.sun && this.radius0) g.world.sun.shadow.radius = this.radius0 * (g.world.ownLight ? 1 : { overcast: 3.6, rain: 4, fog: 4 }[g.weather?.opts?.weather] ?? 1);   // clouds blur the edges
     this.fitSun();
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
-    P.ao.enabled = this.cfg.ao > 0 && !thermal; P.vao.enabled = this.cfg.ao > 1 && P.view.enabled && !!g.vm?.root.visible; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
+    P.ao.enabled = this.cfg.ao > 0 && !thermal; { const k = g.world?.aoK; P.ao.near = k ? k[0] : 1; P.ao.wide = k ? k[1] : 0.85; if (k && k[0] + k[1] < 0.02) P.ao.enabled = false; }      // world.aoK: a map that brings its own baked corners asks for less, or for none
+    P.vao.enabled = this.cfg.ao > 1 && P.view.enabled && !!g.vm?.root.visible; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;

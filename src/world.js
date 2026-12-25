@@ -5,10 +5,12 @@ import { terrainH, onTerrain, HILLS, RAVINE, WATER_Y, setTerrainProfile } from '
 import { buildFacility, facilityHeight } from './maps/facility.js';   // second map (src/maps/facility.js)
 import { buildMetro, metroHeight } from './maps/metro.js';   // third map (src/maps/metro.js)
 import { buildHarbor, harborHeight } from './maps/harbor.js';   // fourth map (src/maps/harbor.js)
+import { buildDam, damHeight } from './maps/dam.js';   // fifth map (src/maps/dam.js)
+import { IndoorLights as DamLights } from './maps/dam-lights.js';
 import { buildSpace, spaceHeight } from './maps/space.js';   // 宇宙基地 (src/maps/space.js)
 import { buildRange, rangeHeight } from './range.js';   // hideout shooting range (src/range.js)
 import { buildOutskirts, groundTint } from './maps/outskirts.js';   // first map (src/maps/outskirts.js)
-const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], space: [buildSpace, spaceHeight], range: [buildRange, rangeHeight] };
+const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], dam: [buildDam, damHeight], space: [buildSpace, spaceHeight], range: [buildRange, rangeHeight] };
 import { canvasTexture, clamp, glowTexture } from './utils.js';
 import { styleOf } from './maps/interior.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)
@@ -93,7 +95,7 @@ function registerWorldSurfaces(M) {
   R(M.ground, 'ground', { uvm: 8 });                         // base repeat = 8 m per tile (see buildEnvironment)
 }
 
-const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', carpet: 'concrete', rust: 'metal' };
+const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', carpet: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
 
 // ---------------- geometry batching ----------------
 class Batch {
@@ -139,6 +141,7 @@ export class World {
   constructor(scene, physics, quality, seed = 1, mapId = 'outskirts', mats = null) {
     const before = new Set(scene.children);   // everything this world adds to the scene is removed again by dispose()
     this.mapId = MAP_BUILDERS[mapId] ? mapId : 'outskirts';
+    this.ownLight = this.mapId === 'dam';      // brings its own light, lamps, weathering and models: the shared ones stay off
     this.half = HALF;                         // zone half-extent (maps may override)
     setTerrainProfile(this.mapId, MAP_BUILDERS[this.mapId]?.[1] || null);
     this.scene = scene;
@@ -157,8 +160,8 @@ export class World {
     this.objects = new THREE.Group();
     scene.add(this.objects);
     this.rnd = mulberry32(seed);
-    this.props = new PropBatch(quality); this.props.w = this; this.propBatches = [this.props]; this.propGen = propGen();   // Blender props (src/prop-models.js)
-    this.traces = new Traces(this);
+    this.props = new PropBatch(quality); this.props.w = this; if (this.ownLight) this.props.on = false; this.propBatches = [this.props]; this.propGen = propGen();   // Blender props (src/prop-models.js)
+    this.traces = new Traces(this); if (this.ownLight) this.traces.on = false;
 
     this.buildEnvironment();
     if (MAP_BUILDERS[this.mapId]) MAP_BUILDERS[this.mapId][0](this);
@@ -167,10 +170,10 @@ export class World {
     addCover(this);   // jersey barriers, sandbags, wrecks... (src/cover.js)
     this.dressing?.();   // map: small things without colliders (src/maps/outskirts-story.js)
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
-    this._ghost = false; buildAsh(this); addContact(this, this.objects); this.traces.build(this.objects);
+    this._ghost = false; buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
     if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
     this.flush();
-    this.indoorLights = new IndoorLights(this);   // ceiling lamps in roofed rooms + a light pool near the camera (before the props are built: it hangs bay lamps)
+    this.indoorLights = new (this.ownLight ? DamLights : IndoorLights)(this);   // ceiling lamps in roofed rooms + a light pool near the camera (before the props are built: it hangs bay lamps)
     this.props.build(this.objects);
     if (grassWanted(quality) && (this.grassAt || this.tufts)) this.grass = new GrassField(this, { at: this.grassAt, tufts: this.tufts });   // src/grass-field.js
     SFX.uPudK.value = 1; this.dampRt = this.damp && this.props.on ? new Damp(this, this.damp) : null;   // water on the ground, mirrors, damp air (src/maps/damp.js)
@@ -322,12 +325,28 @@ export class World {
     scene.background = new THREE.Color('#8d969c');
     scene.fog = new THREE.FogExp2('#8a9399', 0.0072);
     // sky dome
+    const plainSky = `uniform vec3 uTop, uHorizon, uSun; uniform float uTime; varying vec3 vD;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+        float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.1; a*=0.5;} return s; }
+        void main(){
+          float y = max(vD.y, 0.0);
+          vec3 col = mix(uHorizon, uTop, pow(y, 0.6));
+          vec2 uv = vD.xz / (vD.y + 0.15) * 1.6 + vec2(uTime*0.004, uTime*0.002);
+          float c = fbm(uv);
+          col = mix(col, col*0.78, smoothstep(0.45, 0.8, c) * smoothstep(0.0, 0.2, y));
+          float s = max(dot(vD, uSun), 0.0);
+          col += vec3(1.0,0.85,0.6) * (pow(s, 24.0)*0.35 + pow(s, 4.0)*0.08);
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`;   // a map with its own light model builds on this one (src/maps/dam-ground.js patchSky)
     const skyGeo = new THREE.SphereGeometry(900, 32, 16);
     const sky = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { uTop: { value: new THREE.Color('#5f6b75') }, uHorizon: { value: new THREE.Color('#9aa3a8') }, uSun: { value: new THREE.Vector3(0.5, 0.25, -0.8).normalize() }, uTime: { value: 0 }, uCover: { value: 1 } },   // uCover: 0 = fair-weather clouds … 1 = overcast (src/weather.js)
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-      fragmentShader: `uniform vec3 uTop, uHorizon, uSun; uniform float uTime, uCover; varying vec3 vD;
+      fragmentShader: this.ownLight ? plainSky : `uniform vec3 uTop, uHorizon, uSun; uniform float uTime, uCover; varying vec3 vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p, int o){ float s=0.0,a=0.5; for(int i=0;i<o;i++){ s+=a*n(p); p=mat2(0.8,0.6,-0.6,0.8)*p*2.07+3.1; a*=0.5;} return s; }

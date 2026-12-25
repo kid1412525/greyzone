@@ -63,6 +63,9 @@ const W = {
   fog: { sun: 0.12, hemi: 1.12, env: 1.2, dens: 1, exp: 1, vis: 0.55, stars: 0 },
 };
 
+// … as seen by a map with its own light model (world.ownLight)
+const W_OWN = { ...W, overcast: { sun: 1, hemi: 1, dens: 1, exp: 1, vis: 1, stars: 0.3 }, rain: { sun: 0.35, hemi: 0.72, env: 0.8, dens: 1.9, exp: 0.96, vis: 0.8, stars: 0, dark: 0.66 }, fog: { sun: 0.45, hemi: 0.95, dens: 1, exp: 1, vis: 0.55, stars: 0 } };
+
 const WIND = { clear: 0.9, overcast: 0.8, rain: 2.1, fog: 0.25 };   // m/s
 
 const ICON = {
@@ -146,7 +149,7 @@ const SPLASH_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vK
 
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _air = new THREE.Color(), _amb = new THREE.Color(), _sunC = new THREE.Color(), _sunD = new THREE.Vector3(), _zero = new THREE.Vector3();
 // environment (HDRI) intensity per map — the old town's narrow streets and the facility's snow glare differ
-const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8 };
+const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8, dam: 0.95 };
 const col = (h) => new THREE.Color(h);
 
 // ------------------------------------------------------------------ Weather
@@ -235,7 +238,7 @@ export class Weather {
     const g = this.game, world = g.world, scene = g.scene;
     this.opts = { time: o.time, weather: o.weather };
     g.night = o.time === 'night';
-    const t = { ...T[o.time], ...world.skyOver?.[o.time] }, w = W[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
+    const t = { ...T[o.time], ...world.skyOver?.[o.time] }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
     // colors
     let top = col(t.top), hor = col(t.horizon), fog = col(t.fog), bg = col(t.bg), dens = t.density * w.dens;
     if (o.weather === 'clear') { top = col(t.clearTop); hor = col(t.clearHorizon); fog = col(t.clearFog); bg = fog.clone(); }
@@ -289,7 +292,7 @@ export class Weather {
 
   /** The bright side of the outdoor environment map (src/postfx.js) stands where the sun is behind the clouds. */
   turnEnv() {
-    const g = this.game, s = this.skySun, R = g.scene.environmentRotation; if (!s || !R || g.envAz == null || g.world?.wx || g.scene.environment !== g.envHDRI) return;
+    const g = this.game, s = this.skySun, R = g.scene.environmentRotation; if (R && g.world?.ownLight) R.y = 1.1; if (!s || !R || g.envAz == null || g.world?.wx || g.world?.ownLight || g.scene.environment !== g.envHDRI) return;
     R.y = Math.atan2(s[0], s[2]) - g.envAz;
   }
 

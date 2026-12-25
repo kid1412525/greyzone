@@ -7,7 +7,8 @@
 // ============================================================
 import { lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
-import { C, solid, chair, cargo, tray, extinguisher, bench, oreCart } from './space-props.js';
+import { C, solid, chair, cargo, tray, extinguisher, bench } from './space-props.js';
+import { oreCart } from './space-cart.js';
 import { LAG, TEAL, STEEL, bend, collar, flange, lagged, gateValve, motorValve, gauge, pump, twinSpot, cassette } from './space-pipe.js';
 import { B1Y } from './space-terrain.js';
 import { stairs, railing } from './space-base.js';

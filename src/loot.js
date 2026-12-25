@@ -165,7 +165,7 @@ function blocked(o, phys, skip, floorY, collect = null) {
   o.updateMatrixWorld(true);
   o.traverse((me) => {
     const bb = me.userData.bb;   // Blender part: its own bounds instead of the unit box
-    if (hit || !(me.isMesh || bb)) return;
+    if (hit || !(me.isMesh || bb) || me.userData.deco) return;   // deco: a map's own look for the box (src/maps/dam-boxes.js)
     for (let i = 0; i < 8 && !hit; i++) {
       _pt.set(i & 1 ? 0.42 : -0.42, i & 2 ? 0.42 : -0.42, i & 4 ? 0.42 : -0.42);
       if (bb) _pt.set((bb.min.x + bb.max.x) / 2 + _pt.x * (bb.max.x - bb.min.x), (bb.min.y + bb.max.y) / 2 + _pt.y * (bb.max.y - bb.min.y), (bb.min.z + bb.max.z) / 2 + _pt.z * (bb.max.z - bb.min.z));
@@ -227,7 +227,7 @@ export class LootContainers {
   constructor(scene, phys, world) {
     this.list = []; this.phys = phys; this.world = world;
     const group = this.group = new THREE.Group(); scene.add(group);
-    const batch = this.batch = new PropBatch(world.quality); batch.suffix = LOOT_LOOK[world.mapId] || '';
+    const batch = this.batch = new PropBatch(world.quality); batch.suffix = LOOT_LOOK[world.mapId] || ''; if (world.ownLight) batch.on = false;
     for (const l0 of world.loot) {
       const l = placeLoot(world.mapId, l0);   // facing / clipping corrections (src/maps/loot-fix.js)
       const g = model(l.type, batch);

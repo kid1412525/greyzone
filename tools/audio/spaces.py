@@ -101,22 +101,23 @@ def build(seed=1):
     one = scatter([(.0425, 0, 2, 6500, -.6), (.061, -3, 2.4, 5800, .8), (.0785, -1.5, 3, 5000, -.2), (.1015, -4, 3.6, 4400, .5), (.1225, -5, 4.4, 3800, -.7), (.171, -9, 8, 2800, .3)], len(S['hall']) / SR, seed + 62, [.1] * 7, -60)
     h = S['hall'] / np.sqrt((S['hall'] ** 2).sum() / 2)
     S['hall'] = h + one / np.sqrt((one ** 2).sum() / 2) * .62
-    S['tunnel'] = box((9.5, 4.8, 95), (4.2, 1.4, 40), (5.0, 1.6, 41.5), ['concrete'] * 6, [3.2, 4.2, 3.7, 2.5, 1.9, 1.3, .8], 3.0, 8, seed + 3, 4, (9, 7, 2), mixt=.07)
-    # a tube: the wall opposite comes back about every 55 ms (no two crossings alike), the far ends after 0.27 and 0.32 s, and the vault sings at 150-400 Hz
+    S['tunnel'] = box((9.5, 4.8, 95), (4.2, 1.4, 40), (5.0, 1.6, 41.5), ['concrete'] * 6, [2.7, 2.9, 2.8, 2.5, 2.0, 1.4, .85], 3.0, 9, seed + 3, 4, (9, 7, 2), mixt=.05)
+    # a tube: the wall opposite comes back about every 55 ms, 20-30 % sooner or later each time, 3-4.5 dB softer and blunter: after five or six crossings only the tube itself is left; the far ends after 0.27 and 0.32 s
     r = rng(seed + 60)
     T, n = S['tunnel'], len(S['tunnel'])
     fl = np.zeros((n, 2))
-    at = np.cumsum(.0552 * r.uniform(.82, 1.2, 16))
-    for j in range(1, 16):
+    at = np.cumsum(.0552 * r.uniform(.72, 1.30, 8))
+    drop = np.cumsum(r.uniform(3, 4.5, 9))
+    for j in range(1, 8):
         a0 = int(at[j - 1] * SR)
-        k = np.array([1.25, .75] if j % 2 else [.75, 1.25]) * amp(-1.9 * j) * (1 if r.random() < .7 else -1)
-        w = np.hanning(60 if j > 6 else 22)                  # later crossings are blunter
+        k = np.array([1.25, .75] if j % 2 else [.75, 1.25]) * amp(3.5 - drop[j - 1]) * (1 if r.random() < .7 else -1)
+        w = np.hanning(22 + 34 * j) * np.sqrt(22 / (22 + 34 * j)) if j < 3 else r.standard_normal(22 + 90 * j) * np.hanning(22 + 90 * j) * .25
         fl[a0:a0 + len(w)] += w[:, None] * k
     fl = bp(fl, 260, 2300, 1)
-    far = scatter([(.27, -3, 12, 1900, -.5), (.32, -4, 14, 1700, .6), (.58, -11, 40, 1200, .3), (.63, -13, 44, 1100, -.4), (.86, -16, 70, 900, .2), (1.18, -21, 110, 800, -.2)], n / SR, seed + 61, [.1] * 7, -60)
+    far = scatter([(.27, -9, 30, 1700, -.5), (.32, -11, 36, 1500, .6), (.58, -13, 50, 1200, .3), (.63, -15, 54, 1100, -.4), (.86, -16, 70, 900, .2), (1.18, -21, 110, 800, -.2)], n / SR, seed + 61, [.1] * 7, -60)
     T = T / np.sqrt((T ** 2).sum() / 2)
-    T = T + fl / np.sqrt((fl ** 2).sum() / 2) * .50 + far / np.sqrt((far ** 2).sum() / 2) * .38
-    S['tunnel'] = eq(T, ('peak', 168, 4.5, 4), ('peak', 238, 3, 5), ('peak', 312, 4, 4.5), ('peak', 390, 2.5, 5), ('peak', 700, -2.5, 1.5))
+    T = T + fl / np.sqrt((fl ** 2).sum() / 2) * .42 + far / np.sqrt((far ** 2).sum() / 2) * .22
+    S['tunnel'] = eq(T, ('peak', 200, 2.5, 1.5), ('peak', 340, 1.5, 2), ('peak', 700, -2, 1.5))
     # a flooded hall under the ground: 31 × 62 m, 11 m high, a wood of columns, water for a floor. The roof answers first, then column after column, never in step, and it all takes four seconds to go
     v = box((31, 11, 62), (13.2, 1.5, 24), (15.4, 1.6, 26.1), ['concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'concrete'], [5.6, 5.2, 4.5, 3.6, 2.6, 1.7, .8], 4.2, 7.5, seed + 9, 4, (4, 5, 3), mixt=.19, up=2)
     r = rng(seed + 63)
@@ -126,12 +127,12 @@ def build(seed=1):
     v = v / np.sqrt((v ** 2).sum() / 2)
     S['vault'] = eq(v + c / np.sqrt((c ** 2).sum() / 2) * .55, ('peak', 240, 1.5, .8), ('peak', 3600, 1.5, .8))
     # a gallery inside a dam: a horseshoe pipe 2.3 m wide and 2.6 m high. The two walls answer 150 times a second (one hears the width), the far end after a quarter of a second
-    g = box((2.3, 2.6, 58), (1.02, 1.5, 21), (1.22, 1.6, 22.4), ['concrete'] * 6, [1.7, 2.6, 2.1, 1.5, 1.05, .72, .42], 2.5, 3.5, seed + 10, 5, (11, 9, 5), mixt=.03)
+    g = box((2.3, 2.6, 58), (1.02, 1.5, 21), (1.22, 1.6, 22.4), ['concrete'] * 6, [2.0, 2.6, 2.5, 2.3, 1.8, 1.15, .6], 3.4, 9, seed + 10, 5, (11, 9, 5), mixt=.03)
     rp = np.random.default_rng(seed + 66)
     at = np.cumsum(.0076 * rp.uniform(.86, 1.16, 14))                   # the two walls, over and over: the width of the pipe
-    e = scatter([(t, 2 - 1.2 * j, .7 + 12 * t, 7000 / (1 + 14 * t), (-1) ** j * .7) for j, t in enumerate(at)] + [(.128, -4, 6, 2600, .3), (.215, -5, 9, 2200, -.3), (.343, -10, 16, 1600, .2), (.47, -14, 24, 1300, -.2)], len(g) / SR, seed + 65, [.1] * 7, -60)
+    e = scatter([(t, 2 - 1.2 * j, .7 + 12 * t, 7000 / (1 + 14 * t), (-1) ** j * .7) for j, t in enumerate(at)] + [(.128, -9, 12, 2300, .3), (.215, -11, 18, 1900, -.3), (.343, -16, 30, 1500, .2)], len(g) / SR, seed + 65, [.1] * 7, -60)
     g = g / np.sqrt((g ** 2).sum() / 2)
-    S['gallery'] = eq(g + e / np.sqrt((e ** 2).sum() / 2) * .34, ('peak', 149, 4, 4), ('peak', 224, 2, 5), ('peak', 298, 3, 5), ('peak', 447, 2, 5), ('low', 70, -3))
+    S['gallery'] = eq(g + e / np.sqrt((e ** 2).sum() / 2) * .34, ('peak', 149, 3, 3), ('peak', 298, 2.5, 3.5), ('peak', 447, 1.5, 4), ('low', 70, -3))
     m = box((2.5, 2.6, 12), (1.1, 1.4, 5), (1.4, 1.6, 6.4), ['metal'] * 6, [.9, 1.0, 1.1, 1.1, .95, .75, .5], 1.1, 3, seed + 4, 5, (9, 7, 4))
     r = rng(seed + 40)
     f = np.sort(r.uniform(140, 2600, 26))
@@ -140,7 +141,7 @@ def build(seed=1):
     S['metal'] = m
     # street canyon 9 m wide: facades left / right, ground, open sky; far crossings add late slaps
     u = box((9.0, 14.0, 60), (3.9, 1.5, 26), (5.0, 1.65, 28), ['brick', 'brick', 'concrete', 'sky', 'clutter', 'brick'], [1.5, 1.45, 1.3, 1.2, 1.0, .75, .5], 1.7, -4, seed + 5, 5, (12, 1, 3), mixt=.06)
-    u2 = scatter([(.0165, 0, 1.4, 7500, -.9), (.028, 0, 1.6, 7000, .9), (.0445, -3.5, 2, 6000, -.85), (.0565, -3, 2.4, 5400, .85), (.0745, -6.5, 3, 4600, -.9), (.0875, -7, 4, 4200, .8), (.108, -11, 5, 3600, -.6), (.29, -19, 26, 2000, .65), (.50, -21, 40, 1500, -.35), (.68, -29, 90, 1000, .2), (.80, -31, 110, 900, -.2)], 1.7, seed + 6, [1.5, 1.45, 1.3, 1.2, 1.0, .75, .5], -24)
+    u2 = scatter([(.0165, 0, 1.4, 7500, -.9), (.028, 0, 1.6, 7000, .9), (.0445, -3.5, 2, 6000, -.85), (.0565, -3, 2.4, 5400, .85), (.0745, -6.5, 3, 4600, -.9), (.0875, -7, 4, 4200, .8), (.108, -11, 5, 3600, -.6), (.17, -17, 16, 2800, .2), (.29, -23, 34, 2000, .65), (.50, -27, 50, 1500, -.35), (.68, -29, 90, 1000, .2), (.80, -31, 110, 900, -.2)], 1.7, seed + 6, [1.5, 1.45, 1.3, 1.2, 1.0, .75, .5], -24)
     S['urban'] = u / np.sqrt((u ** 2).sum() / 2) + u2 * 1.0
     S['field'] = scatter([(.012, -14, 4, 6000, .2), (.128, -8, 18, 3200, -.55), (.17, -9, 24, 2700, .6), (.33, -15, 60, 1700, -.35), (.61, -19, 110, 1100, .45), (.93, -24, 160, 800, -.15), (1.2, -29, 220, 600, .2)],
                          2.4, seed + 7, [2.4, 2.2, 1.9, 1.5, 1.1, .8, .45], -16, .3)
