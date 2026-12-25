@@ -313,7 +313,7 @@ export class DamRuntime {
     const build = () => {
       if (this.forest || w.objects.parent == null) return;
       const safe = (n, f) => { try { f(); } catch (e) { console.error('[dam] ' + n, e); } };        // one missing asset must not take the forest with it
-      if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk/)].filter(Boolean); }); }
+      if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk_0/)].filter(Boolean); }); }
       this.forest = new Forest(game.renderer, K.inst.cedar, K.inst.lod, { quality: key });
       this.under = new Under((K.under ||= plantUnder(w, K)), { quality: key });
       w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);

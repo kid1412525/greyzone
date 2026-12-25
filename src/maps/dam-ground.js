@@ -22,7 +22,7 @@ function array(size, fill, srgb) {
 }
 /** Tiling gradient noise, isotropic (no swirls): R, G, B, A = 4, 8, 15, 30 cells per tile, three octaves each, mean 0.5, deviation 0.25. */
 function noiseTex() {
-  const S = 256, d = new Uint8Array(S * S * 4), q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const S = 256, d = new Uint8Array(S * S * 4), e = new Uint16Array(S * S * 4), q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
   [[4, 0.5], [8, 0.5], [15, 0.45], [30, 0.4]].forEach(([P0, gain], c) => {
     const acc = new Float32Array(S * S); let amp = 1, v2 = 0;
     for (let o = 0; o < 3; o++) {
@@ -33,9 +33,10 @@ function noiseTex() {
       }
       amp *= gain;
     }
-    for (const v of acc) v2 += v * v; const k = 0.255 / Math.sqrt(v2 / acc.length); for (let i = 0; i < acc.length; i++) d[i * 4 + c] = Math.max(0, Math.min(255, (0.5 + acc[i] * k) * 255));
+    for (const v of acc) v2 += v * v; const k = 0.255 / Math.sqrt(v2 / acc.length); for (let i = 0; i < acc.length; i++) { const v = Math.max(0, Math.min(1, 0.5 + acc[i] * k)); d[i * 4 + c] = v * 255; e[i * 4 + c] = THREE.DataUtils.toHalfFloat(v); }
   });
-  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const mk = (q, type) => { const t = new THREE.DataTexture(q, S, S, THREE.RGBAFormat, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  return [mk(d, THREE.UnsignedByteType), mk(e, THREE.HalfFloatType)];      // the second one for moving water: stretched over 47 m, 256 steps showed as contour lines
 }
 
 /** Isotropic tiling fractal noise for stains and dirt: R, G, B, A = 4, 9, 20, 46 cells per tile (three octaves each). */
@@ -45,7 +46,7 @@ function stainTex() {
   const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
+export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNzF: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
 // ------------------------------------------------------------ air
 /**
  * Distance takes the colour of the sky behind it. With one flat fog colour a far ridge ends up brighter than the sky it stands
@@ -150,7 +151,7 @@ let loadP = null;
 /** Start loading the layers (idempotent). Until they arrive the ground shows their average colours. */
 export function loadGround(half = false) {
   if (!GU.tC.value) {
-    GU.tC.value = array(1, (d) => AVG.forEach((c, i) => d.set([...c, 255], i * 4)), true); GU.tD.value = array(1, (d) => AVG.forEach((c, i) => d.set([128, 128, 128, 255], i * 4)), false); GU.tNz.value = noiseTex(); GU.tNi.value = stainTex();
+    GU.tC.value = array(1, (d) => AVG.forEach((c, i) => d.set([...c, 255], i * 4)), true); GU.tD.value = array(1, (d) => AVG.forEach((c, i) => d.set([128, 128, 128, 255], i * 4)), false); [GU.tNz.value, GU.tNzF.value] = noiseTex(); GU.tNi.value = stainTex();
   }
   loadP ||= (async () => {
     const sc = half ? 512 : 1024, sd = half ? 256 : 512, img = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = u; });
