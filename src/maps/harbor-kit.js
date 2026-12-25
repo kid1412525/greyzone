@@ -91,8 +91,9 @@ export class HarborKit {
 
   /** Cylinder / cone / frustum along `axis` starting at (x, y, z) (base centre). */
   cyl(x, y, z, r, h, color, { rTop = r, seg = 10, axis = 'y', caps = true } = {}) {
+    if (Math.min(r, rTop || r) >= 0.05) { const A = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[axis]; this.w.note([x, y, z], [x + A[0] * h, y + A[1] * h, z + A[2] * h], (r + rTop) / 2); }
     const col = this._rgb(color);
-    if (this.w.props.on) { const o = [x, y, z], A = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[axis]; this.rod(o, o.map((v, i) => v + A[i] * h), r, rTop, color, { seg, caps }); return; }
+    if (this.w.props.on) { this._sub = true; const o = [x, y, z], A = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[axis]; this.rod(o, o.map((v, i) => v + A[i] * h), r, rTop, color, { seg, caps }); this._sub = false; return; }
     const P = (a, rr, t) => { const cs = Math.cos(a) * rr, sn = Math.sin(a) * rr; return axis === 'y' ? [x + cs, y + t, z + sn] : axis === 'x' ? [x + t, y + cs, z + sn] : [x + cs, y + sn, z + t]; };
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * PI * 2, a1 = ((i + 1) / seg) * PI * 2;
@@ -106,6 +107,7 @@ export class HarborKit {
   /** Round bar / cone between two points with smooth shading. color: '#hex' or (y) => '#hex' (what the water and the weather did at that height); mat: draw it in a photo surface (key of kitMats, UVs in metres / 4). */
   rod(a, b, ra, rb, color, { seg = 10, caps = true, mat = null, rings = 1 } = {}) {
     if (this.w._ghost) return;
+    if (!this._sub && Math.min(ra, rb) >= 0.05) this.w.note(a, b, (ra + rb) / 2, mat?.startsWith('rock') ? 'concrete' : 'metal');
     const R = Math.max(ra, rb), n = Math.max(seg, R > 3 ? 64 : R > 1 ? 32 : R > 0.4 ? 20 : R > 0.15 ? 14 : R > 0.06 ? 8 : 6), D = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...D) || 1, d = D.map((v) => v / L);
     const h = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], u0 = [d[1] * h[2] - d[2] * h[1], d[2] * h[0] - d[0] * h[2], d[0] * h[1] - d[1] * h[0]], ul = Math.hypot(...u0), u = u0.map((v) => v / ul), v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
     const sl = (ra - rb) / L, nl = Math.hypot(1, sl), fn = typeof color === 'function' ? color : null, flat = fn ? null : [...this._rgb(color)], col = (y) => flat || [...this._rgb(fn(y))];
@@ -173,7 +175,9 @@ export class HarborKit {
 
   /** Gable roof (visual). ridge along `axis`. */
   gable(x0, z0, x1, z1, y, rise, axis, color, endColor = '#5a5248', over = 0.4, endMat = 'wall') {
+    this.w.slope?.(x0 - over, z0 - over, x1 + over, z1 + over, y, rise, axis, endMat === 'corr' ? 'metal' : 'concrete', over);
     if (this.w.props.on && !this.w._ghost) {
+      this.w._free = true;   // its edges are part of the slope
       const X0 = x0 - over, X1 = x1 + over, Z0 = z0 - over, Z1 = z1 + over, X = axis === 'x', m = X ? (z0 + z1) / 2 : (x0 + x1) / 2, a0 = X ? X0 : Z0, a1 = X ? X1 : Z1, P = (a, h, b) => (X ? [a, h, b] : [b, h, a]);
       for (const [b, s] of [[X ? Z0 : X0, -1], [X ? Z1 : X1, 1]]) {                       // two slopes with a 5 cm edge and their underside
         const L = [P(a0, y, b), P(a1, y, b), P(a1, y + rise, m), P(a0, y + rise, m)], dn = (q) => [q[0], q[1] - 0.05, q[2]], out = (s > 0) === X;
@@ -183,7 +187,7 @@ export class HarborKit {
       }
       this.bar(P(a0 - 0.02, y + rise + 0.02, m), P(a1 + 0.02, y + rise + 0.02, m), 0.2, '#5e605e');
       for (const [a, s] of [[X ? x0 : z0, -1], [X ? x1 : z1, 1]]) { const T = [P(a, y, X ? z0 : x0), P(a, y, X ? z1 : x1), P(a, y + rise, m)], n = new THREE.Vector3().subVectors(new THREE.Vector3(...T[1]), new THREE.Vector3(...T[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...T[2]), new THREE.Vector3(...T[0]))); this.sheet(endMat, (X ? n.x : n.z) * s > 0 ? T : [T[0], T[2], T[1]], endColor, X ? 0 : 1, X ? 1 : 0); }
-      return;
+      this.w._free = false; return;
     }
     const X0 = x0 - over, X1 = x1 + over, Z0 = z0 - over, Z1 = z1 + over;
     if (axis === 'x') {
@@ -202,6 +206,7 @@ export class HarborKit {
   /** Straight bar between two points (square section) — crane lattice, derrick booms, masts, cables. */
   bar(a, b, t, color) {
     if (this.wires && t <= 0.05 && color === '#1c1c1c') { if (!this.w._ghost) this.wires.add(a, b, 0, Math.max(0.012, t / 2), '#17181a'); return; }   // ropes and cables: src/maps/wires.js
+    if (t >= 0.07) this.w.note(a, b, t / 2);
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length(); if (len < 1e-4) return;
     d.normalize();
     const up = Math.abs(d.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
@@ -215,17 +220,21 @@ export class HarborKit {
 
   /** Wave-dissipating concrete block (tetrapod-ish): four stubby legs. */
   tetrapod(x, y, z, s, rot, color = '#8d8c86') {
+    const hit = (px, py, pz, r) => this.w.B(px - r, py - r, pz - r, px + r, py + r, pz + r, 'concrete', { visible: false, noNav: true });
     const legs = [[0, 1, 0], [0.94, -0.33, 0], [-0.47, -0.33, 0.82], [-0.47, -0.33, -0.82]];
+    hit(x, y + s * 0.4, z, s * 0.42); for (const [lx, ly, lz] of legs) hit(x + (lx * Math.cos(rot) - lz * Math.sin(rot)) * s * 0.72, y + s * (0.45 + ly * 0.72), z + (lx * Math.sin(rot) + lz * Math.cos(rot)) * s * 0.72, s * 0.29);
+    this.w._free = true;
     if (this.w.props.on) {   // round tapering legs; weed below the tide line, bleached and streaked above
       const low = y < -1.9, c0 = this.w.hash(x, z), top = ['#bdbab0', '#a9a69c', '#c9c5b8'][Math.floor(c0 * 3)], C = (yy) => (yy < -2.0 ? '#33392c' : yy < -1.45 ? '#4c5140' : yy < -0.9 ? '#87857a' : top), cy = y + s * 0.45, tilt = (c0 - 0.5) * 0.5, ct = Math.cos(tilt), st = Math.sin(tilt);
       for (const [lx, ly, lz] of legs) { const Y = ly * ct - lz * st, Z = ly * st + lz * ct, dx = lx * Math.cos(rot) - Z * Math.sin(rot), dz = lx * Math.sin(rot) + Z * Math.cos(rot); this.rod([x, cy, z], [x + dx * s * 1.05, cy + Y * s * 1.05, z + dz * s * 1.05], s * 0.40, s * 0.27, C, { seg: low ? 7 : 9, rings: low ? 1 : 2, mat: 'rock#t' }); }
-      return;
+      this.w._free = false; return;
     }
     const cr = Math.cos(rot), sr = Math.sin(rot), col = this._rgb(color);
     for (const [lx, ly, lz] of legs) {
       const dx = lx * cr - lz * sr, dz = lx * sr + lz * cr;
       this.bar([x, y + s * 0.45, z], [x + dx * s, y + s * 0.45 + ly * s, z + dz * s], s * 0.55, col);
     }
+    this.w._free = false;
   }
 
   /** Self-lit box (lamp lens, beacon). */

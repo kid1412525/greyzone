@@ -77,7 +77,7 @@ export function makeTools(w, K) {
   T.lampPost = (x, z, h = 7, y = 0) => { K.cyl(x, y, z, 0.09, h, '#4a4d4f', { seg: 6 }); K.bar([x, y + h, z], [x + 1.2, y + h + 0.1, z], 0.08, '#4a4d4f'); if (!w.props.on) K.glowBox(x + 0.8, y + h - 0.06, z - 0.12, x + 1.3, y + h + 0.02, z + 0.12, '#ffe2b0'); else {
     K.rod([x, y, z], [x, y + 0.45, z], 0.15, 0.13, '#5a5e5c'); K.rod([x, y, z], [x, y + 0.03, z], 0.24, 0.24, '#4a4740'); w.B(x + 0.74, y + h + 0.02, z - 0.15, x + 1.36, y + h + 0.11, z + 0.15, 'paint', { collide: false, color: '#43484a' });
     if (LIT.includes(x)) townLights(w).head(x + 1.05, y + h - 0.06, z, 0.46, 0.22, 9, 19); else w.B(x + 0.82, y + h - 0.02, z - 0.11, x + 1.28, y + h + 0.02, z + 0.11, 'paint', { collide: false, color: '#8d8f86' }); }
-    w.C(x, y, z, 0.2, 2.2, 0.2, 'metal', { visible: false, noNav: true }); };
+    w.C(x, y, z, 0.2, h, 0.2, 'metal', { visible: false, noNav: true }); };
   /** Oil drum */
   T.drum = (x, z, color = '#3a5a6a', y = 0) => { K.cyl(x, y, z, 0.3, 0.9, color, { seg: 10 }); w.C(x, y, z, 0.56, 0.9, 0.56, 'metal', { visible: false }); };
   /** Rail (two bars on posts) along a straight line; collision = one thin box. */
@@ -86,28 +86,28 @@ export function makeTools(w, K) {
     for (const k of [h, h * 0.52]) K.bar([x0, y + k, z0], [x1, y + k, z1], 0.05, '#5a5e60');
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.6));
     for (let i = 0; i <= n; i++) { const t = i / n; K.bar([x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t], [x0 + (x1 - x0) * t, y + h, z0 + (z1 - z0) * t], 0.05, '#5a5e60'); }
-    if (ax) w.B(Math.min(x0, x1), y, z0 - 0.04, Math.max(x0, x1), y + h, z0 + 0.04, 'metal', { visible: false });
-    else w.B(x0 - 0.04, y, Math.min(z0, z1), x0 + 0.04, y + h, Math.max(z0, z1), 'metal', { visible: false });
+    if (ax) w.B(Math.min(x0, x1), y, z0 - 0.04, Math.max(x0, x1), y + h, z0 + 0.04, 'metal', { visible: false, noBullet: true });
+    else w.B(x0 - 0.04, y, Math.min(z0, z1), x0 + 0.04, y + h, Math.max(z0, z1), 'metal', { visible: false, noBullet: true });   // rails: a round passes, a body does not
   };
   /** Table / bench (waist-high box on legs). */
   T.table = (x, z, wd, dp, y = 0, h = 0.8, color = '#7a6a52') => { w.C(x, y + h - 0.06, z, wd, 0.06, dp, 'wood', NC); w.C(x, y, z, wd - 0.1, h - 0.06, dp - 0.1, 'paint', { color: '#3a3a3a', noNav: h < 0.5 }); };
-  /** Pallet rack bay: uprights + shelves with boxes (collision = one block). */
+  /** Pallet rack bay: uprights + shelves with boxes (a body meets one block, a round what is really there). */
   T.rack = (x0, z0, x1, z1, h = 4.5, seed = 1) => {
     const Rn = mulberry32(seed * 131 + 7);
-    w.B(x0, 0, z0, x1, h, z1, 'metal', { visible: false });
+    w.B(x0, 0, z0, x1, h, z1, 'metal', { visible: false, noBullet: true });   // nobody walks through it; a round is stopped by the shelves, posts and goods one sees
     const alongX = x1 - x0 > z1 - z0;
     for (let y = 0.15; y < h; y += 1.45) {
-      w.B(x0, y, z0, x1, y + 0.08, z1, 'paint', { collide: false, color: '#b8651e' });
+      w.B(x0, y, z0, x1, y + 0.08, z1, 'paint', { surface: 'metal', color: '#b8651e' });
       const L = alongX ? x1 - x0 : z1 - z0;
       for (let a = 0.2; a < L - 1; a += 1.5) {
         if (Rn() < 0.25) continue;
         const bh = 0.6 + Rn() * 0.6, col = Rn() < 0.5 ? '#9a8562' : Rn() < 0.5 ? '#6a7078' : '#8a6a44';
-        if (alongX) w.B(x0 + a, y + 0.08, z0 + 0.1, x0 + a + 1.2, y + 0.08 + bh, z1 - 0.1, 'paint', { collide: false, color: col });
-        else w.B(x0 + 0.1, y + 0.08, z0 + a, x1 - 0.1, y + 0.08 + bh, z0 + a + 1.2, 'paint', { collide: false, color: col });
+        if (alongX) w.B(x0 + a, y + 0.08, z0 + 0.1, x0 + a + 1.2, y + 0.08 + bh, z1 - 0.1, 'paint', { surface: 'wood', color: col });
+        else w.B(x0 + 0.1, y + 0.08, z0 + a, x1 - 0.1, y + 0.08 + bh, z0 + a + 1.2, 'paint', { surface: 'wood', color: col });
       }
     }
     const ends = alongX ? [[x0, z0], [x0, z1], [x1, z0], [x1, z1], [(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1]] : [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [x0, (z0 + z1) / 2], [x1, (z0 + z1) / 2]];
-    for (const [px, pz] of ends) w.C(px, 0, pz, 0.1, h, 0.1, 'paint', { collide: false, color: '#2f4f7a' });
+    for (const [px, pz] of ends) w.C(px, 0, pz, 0.1, h, 0.1, 'paint', { surface: 'metal', color: '#2f4f7a' });
   };
   /** Small open fishing boat lying on the ground at height y (bow towards +along). */
   T.boat = (x, z, along, len, y, color = '#d8d6cc', cabin = false) => {
@@ -208,6 +208,7 @@ function quay(w, K, T) {
     const r = q.r;
     K.wedge(r.x0, r.z0, r.x1, r.z1, 0, 0.02, DECK + 0.02, 'z', w.props.on ? '#c6c7c0' : '#6d7073', w.props.on ? '#a3a7a6' : '#4a4d4f', ['deck', 'hull']);
     if (w.props.on) { const L = r.z1 - r.z0, Y = (t) => 0.02 + DECK * t; for (let d = 0.22; d < L; d += 0.36) K.bar([r.x0 + 0.12, Y(d / L) + 0.012, r.z0 + d], [r.x1 - 0.12, Y(d / L) + 0.012, r.z0 + d], 0.03, '#6a6660'); for (const x of [r.x0 + 0.03, r.x1 - 0.03]) K.bar([x, Y(0) + 0.05, r.z0], [x, Y(1) + 0.05, r.z1], 0.09, '#a08228'); }   // treads and kerbs
+    for (const x of [r.x0 + 0.05, r.x1 - 0.05]) for (let i = 0; i < 5; i++) { const L = r.z1 - r.z0, h = DECK * (i + 0.5) / 5; w.B(x - 0.03, h - 0.12, r.z0 + L * i / 5, x + 0.03, h + 1.0, r.z0 + L * (i + 1) / 5, 'metal', { visible: false, noBullet: true, noNav: true }); }
     for (const x of [r.x0 + 0.05, r.x1 - 0.05]) { K.bar([x, 1.0, r.z0], [x, DECK + 1.0, r.z1], 0.05, '#c8a020'); K.bar([x, 0, r.z0], [x, 1.0, r.z0], 0.05, '#c8a020'); K.bar([x, DECK * 0.5, (r.z0 + r.z1) / 2], [x, DECK * 0.5 + 1.0, (r.z0 + r.z1) / 2], 0.05, '#c8a020'); }
   }
   // drain outfall (extract on the flats): dark arch in the quay wall + trickle
@@ -325,12 +326,12 @@ function village(w, K, T) {
   });
   K.sign('つり具 エサ 氷', -76, 2.55, -78.2, 'n', 4.4, 0.6, { bg: '#f0e8c8', fg: '#a8281e' });
   // yard: net racks, boats on stands, low walls, well
-  for (const [x, z] of [[-110, -58], [-102, -58], [-94, -54]]) { for (const dx of [-2.4, 2.4]) K.cyl(x + dx, 0, z, 0.06, 2.2, '#6a5a44', { seg: 5 }); K.bar([x - 2.4, 2.2, z], [x + 2.4, 2.2, z], 0.06, '#6a5a44'); K.quad([x - 2.3, 2.15, z], [x + 2.3, 2.15, z], [x + 2.3, 0.5, z + 0.5], [x - 2.3, 0.5, z + 0.5], '#3a5a50'); w.C(x, 0, z + 0.2, 4.8, 2.2, 0.5, 'tarp', { visible: false, surface: 'wood' }); }
+  for (const [x, z] of [[-110, -58], [-102, -58], [-94, -54]]) { for (const dx of [-2.4, 2.4]) K.cyl(x + dx, 0, z, 0.06, 2.2, '#6a5a44', { seg: 5 }); K.bar([x - 2.4, 2.2, z], [x + 2.4, 2.2, z], 0.06, '#6a5a44'); K.quad([x - 2.3, 2.15, z], [x + 2.3, 2.15, z], [x + 2.3, 0.5, z + 0.5], [x - 2.3, 0.5, z + 0.5], '#3a5a50'); w.C(x, 0, z + 0.2, 4.8, 2.2, 0.5, 'tarp', { visible: false, surface: 'wood', noBullet: true }); }
   T.boat(-78, -57, 'x', 7, 0.5, '#cfd4cc'); for (const dx of [-2, 2]) w.C(-78 + dx, 0, -57, 0.3, 0.5, 2.2, 'wood');
   T.boat(-62, -60, 'z', 6, 0.5, '#b8c4cc'); for (const dz of [-1.6, 1.6]) w.C(-62, 0, -60 + dz, 2.0, 0.5, 0.3, 'wood');
   w.C(-88, 0, -62, 1.4, 0.8, 1.4, 'concrete'); K.cyl(-88, 0.8, -62, 0.5, 0.05, '#1a2224', { seg: 10 });
   for (const [x0, z0, x1, z1] of [[-116, -64, -106, -63.7], [-70, -50, -56, -49.7], [-98, -50, -84, -49.7], [-52.3, -100, -52, -88]]) w.B(x0, 0, z0, x1, 1.3, z1, 'concreteDark', { uvs: 0.4 });
-  for (const [x, z] of [[-91, -97], [-76, -98], [-62, -97], [-102, -81], [-72, -82], [-58, -81], [-100, -62], [-70, -64]]) w.model('pole', x, 0, z, 0, () => { K.cyl(x, 0, z, 0.1, 6.5, '#5a4f42', { seg: 6 }); K.bar([x - 0.9, 6.0, z], [x + 0.9, 6.0, z], 0.08, '#5a4f42'); w.C(x, 0, z, 0.24, 2.2, 0.24, 'wood', { visible: false, noNav: true }); }, { s: [0.86, 6.35 / 7.95, 0.86] });
+  for (const [x, z] of [[-91, -97], [-76, -98], [-62, -97], [-102, -81], [-72, -82], [-58, -81], [-100, -62], [-70, -64]]) w.model('pole', x, 0, z, 0, () => { K.cyl(x, 0, z, 0.1, 6.5, '#5a4f42', { seg: 6 }); K.bar([x - 0.9, 6.0, z], [x + 0.9, 6.0, z], 0.08, '#5a4f42'); w.C(x, 0, z, 0.24, 6.4, 0.24, 'wood', { visible: false, noNav: true }); }, { s: [0.86, 6.35 / 7.95, 0.86] });
   for (const [x, z] of [[-103, -97.5], [-89, -98], [-75, -96.5], [-101, -82], [-87, -81.5], [-72.5, -80.5]]) T.fishbox(x, z, 3);
   T.drum(-60.6, -84.2, '#6a3a2a'); T.drum(-59.8, -85, '#3a5a6a'); T.crate(-90, -84, 1.1); T.crate(-104, -99.6, 1.0);
   w.vehicle(-56, -72, 0, 'van'); w.vehicle(-84, -98.4, PI / 2, 'car');
@@ -465,7 +466,7 @@ function terminal(w, K, T) {
   T.bld({ x0: 108, z0: -52, x1: 114, z1: -46, h: 2.8, color: '#9aa39c', doors: { w: [{ at: -48.5 }] }, wins: { s: [{ at: 111, w: 3 }], e: [{ at: -49, w: 2 }] }, roofColor: '#5a5f62' });
   T.table(112.6, -50.6, 1.0, 2.0); w.lootAt('filing', 113.2, 0, -47.2, -PI / 2); w.lootAt('jacket', 112.6, 0.8, -50.6); w.lootAt('computer', 112.6, 0.8, -49.6);
   K.sign('灰浦コンテナ埠頭', 111, 3.3, -45.8, 's', 5.6, 0.8, { bg: '#1d4a7a', sub: 'CONTAINER TERMINAL GATE' });
-  K.bar([116, 1.0, -44.6], [116, 1.0, -37.4], 0.12, '#d8d0b0'); K.cyl(116, 0, -44.8, 0.14, 1.1, '#c8a020', { seg: 6 }); w.C(116, 0, -44.8, 0.4, 1.1, 0.4, 'metal', { visible: false });
+  K.bar([116, 1.0, -44.7], [116, 7.6, -41.8], 0.12, '#d8d0b0'); K.cyl(116, 0, -44.8, 0.14, 1.1, '#c8a020', { seg: 6 }); w.C(116, 0, -44.8, 0.4, 1.1, 0.4, 'metal', { visible: false });
 }
 
 // ------------------------------------------------------------ gantry cranes on the main quay (A: climbable)
@@ -604,7 +605,7 @@ function pier(w, K, T) {
       for (const y of [2.5, 4.66, 6.8]) K.rod([x, y - 0.012, z], [x, y + 0.012, z], 6.012, 6.012, '#6a665c', { caps: false }); for (const [y, r, h] of [[8.95, 6.07, 0.09], [7.9, 6.16, 0.05]]) K.rod([x, y, z], [x, y + h, z], r, r, '#75776f');
       K.rod([x - 5.2, 0.9, z - 3.6], [x - 6.5, 0.9, z - 4.5], 0.34, 0.34, '#7d7f76'); K.rod([x - 6.42, 0.9, z - 4.44], [x - 6.5, 0.9, z - 4.5], 0.46, 0.46, '#5b5d57');   // manhole
     } else { K.cyl(x, 0, z, 6, 9, c, { seg: 18 }); K.cyl(x, 9, z, 6, 0.9, '#8e938c', { seg: 18, rTop: 0.4 }); }
-    w.C(x, 0, z, 10.4, 9, 10.4, 'metal', { visible: false }); w.C(x, 0, z, 8.6, 9, 11.8, 'metal', { visible: false }); w.C(x, 0, z, 11.8, 9, 8.6, 'metal', { visible: false });
+    w.disc(x, z, 6, 0, 9);
     K.cyl(x, 5.4, z, 6.03, 0.5, w.props.on ? '#77382e' : '#8a2a1e', { seg: 18, caps: false });
     for (let i = 0; i < 14; i++) K.bar([x - 6.1, 0.3 + i * 0.6, z - 1.0 + i * 0.12], [x - 6.1, 0.3 + i * 0.6, z - 0.2 + i * 0.12], 0.06, '#5a5e60');
   }
@@ -624,7 +625,7 @@ function pier(w, K, T) {
   for (const y of [1.1, 1.5]) K.bar([100, y, 16], [100, y, 58], 0.22, y > 1.2 ? '#7a8a5a' : '#8a8f92');
   for (let z = 16; z <= 58; z += 6) { K.bar([99.6, 0, z], [99.6, 1.7, z], 0.12, '#4a4d4f'); K.bar([100.4, 0, z], [100.4, 1.7, z], 0.12, '#4a4d4f'); }
   }
-  w.B(99.6, 0, 16, 100.4, 1.7, 34, 'metal', { visible: false }); w.B(99.6, 0, 38, 100.4, 1.7, 58, 'metal', { visible: false });
+  for (const [a, b] of [[16, 34], [38, 58]]) { w.B(99.6, 0, a, 100.4, 1.7, b, 'metal', { visible: false, noBullet: true }); for (const [px, y, r] of w.props.on ? [[99.86, 1.10, 0.1], [100.14, 1.10, 0.08], [100, 1.52, 0.07]] : [[100, 1.1, 0.11], [100, 1.5, 0.11]]) w.B(px - r, y - r, a, px + r, y + r, b, 'metal', { visible: false }); }   // rounds pass between the pipes
   // pump house
   T.bld({ x0: 100, z0: 62, x1: 110, z1: 70, h: 3.0, mat: 'brick', doors: { w: [{ at: 66.5 }], n: [{ at: 106.5 }] }, wins: { s: [{ at: 105, w: 2 }] }, roofColor: '#5a5f62' });
   K.cyl(107.6, 0, 68, 0.7, 1.6, '#3a6a4a', { seg: 10 }); w.C(107.6, 0, 68, 1.3, 1.6, 1.3, 'metal', { visible: false }); w.C(102, 0, 68.9, 2.6, 0.9, 0.7, 'wood');
@@ -766,7 +767,7 @@ function flats(w, K, T) {
       K.rod([x + dx, y - 0.3, z + dz], [x + dx + lean[0], y + top, z + dz + lean[1]], 0.275, 0.235, (yy) => (yy < y + 0.55 ? '#23261c' : yy < y + 1.25 ? '#33352a' : yy < y + 1.5 ? '#6d6b60' : '#5a5043'), { seg: 12, rings: 7 }); K.rod([x + dx + lean[0], y + top - 0.01, z + dz + lean[1]], [x + dx + lean[0], y + top + 0.03, z + dz + lean[1]], 0.23, 0.19, '#a8a598');
     }
     if (w.props.on) for (const h of [1.95, 2.02, 2.09, 2.95]) { const L = [[-0.27, -0.22], [0.92, 0.12], [0.36, 1.02], [-0.22, 0.42]]; for (let i = 0; i < 4; i++) { const [a, b] = [L[i], L[(i + 1) % 4]]; K.rod([x + a[0], y + h + (i % 2) * 0.02, z + a[1]], [x + b[0], y + h + ((i + 1) % 2) * 0.02, z + b[1]], h > 2.5 ? 0.02 : 0.032, h > 2.5 ? 0.02 : 0.032, h > 2.5 ? '#4a2a1c' : '#6a6252'); } }   // lashings
-    w.B(x - 0.4, y - 0.3, z - 0.4, x + 1.1, y + 3.3, z + 1.2, 'wood', { visible: false });
+    for (const [dx, dz] of [[0, 0], [0.7, 0.3], [0.2, 0.8]]) w.C(x + dx, y - 0.3, z + dz, 0.5, 3.6, 0.5, 'wood', { visible: false });
   }
   for (const [x, z, c] of w.props.on ? [[-34, 26, '#8c3b30'], [22, 58, '#a08a3c'], [56, 44, '#40614c'], [-84, 50, '#8c3b30']] : [[-34, 26, '#b8281e'], [22, 58, '#c8a020'], [56, 44, '#3d6b4a'], [-84, 50, '#b8281e']]) { const y = at(x, z);
     if (w.props.on) {   // stranded channel buoy, leaning in the mud: float, skirt, lattice with a top mark
@@ -801,7 +802,7 @@ function perimeter(w, K, T) {
   // west: sea wall of the headland road; east: port fence with the gate gap on the coastal road
   w.B(-H - 1.2, 0, -114, -H - 0.6, 2.4, -45.5, 'concrete', { uvs: 0.3 }); w.B(-H - 1.2, 0, -34.5, -H - 0.6, 2.4, 100, 'concrete', { uvs: 0.3 });
   for (const [z0, z1] of [[-114, -45.5], [-34.5, 100]]) {
-    w.B(H + 0.6, 0, z0, H + 0.7, 2.6, z1, 'metal', { visible: false });
+    w.B(H + 0.6, 0, z0, H + 0.7, 2.6, z1, 'metal', { visible: false, noBullet: true });
     if (w.props.on) { K.mesh('z', H + 0.65, z0, z1, 2.5); continue; }
     for (let z = z0; z < z1; z += 3) K.bar([H + 0.65, 0, z], [H + 0.65, 2.6, z], 0.08, '#6a6e70');
     K.bar([H + 0.65, 2.6, z0], [H + 0.65, 2.6, z1], 0.06, '#6a6e70'); K.bar([H + 0.65, 1.3, z0], [H + 0.65, 1.3, z1], 0.04, '#6a6e70');

@@ -194,13 +194,18 @@ export function interior(w, rooms, T) {
         const m = (q.a + q.b) / 2, k = `${f.W.axis}${f.W.fixed}${q.a}`, lo = f.W.axis === 'x' ? r.x0 : r.z0, hi = f.W.axis === 'x' ? r.x1 : r.z1; if (seen.has(k) || m < lo || m > hi) continue; seen.add(k);
         const top = r.ceilY ?? r.y0 + r.h, wd = q.b - q.a, office = !!S.ceil || /waiting|parcels|break/.test(r.style);
         if (q.y0 - f.W.y0 < 0.3 && wd > 0.7 && wd < 3 && top - q.y1 > 0.32 && has('exitsign') && T.exterior(f.W, q)) put(r, { ...f }, 'exitsign', m, q.y1 + 0.075);
-        const hh = q.y1 - q.y0; if (q.y0 - f.W.y0 < 0.3 || wd < 0.6 || wd > 3.6) continue;
+        const hh = q.y1 - q.y0; if (q.door || q.y0 - f.W.y0 < 0.3 || wd < 0.6 || wd > 3.6) continue;
         if (office && q.y0 - f.W.y0 > 0.75 && wd > 1.3 && has('radiator') && clear(r, { ...f, p: lo, q: hi, used: [] }, m, 0.66, r.y0 + 0.16, r.y0 + 0.78, 0.15)) put(r, f, 'radiator', m, r.y0 + 0.16);
         // blinds pulled up or hanging from one cord, curtains drawn back: the view through the window stays free
         const kb = w.hash(m, f.W.fixed, 5); if (hh > 2.4 || top < q.y1 + 0.05) continue;
-        if (has('blind_a') && blocked(f, q)) { const sy = (hh + 0.07) / 1.2; put(r, f, 'blind_a', m, q.y1 + 0.05 - 1.2 * sy, { s: [(wd + 0.06) / 1.2, sy, 1] }); continue; }
-        if (S.blind === 'blind' && has('blind_a') && kb < 0.85) { const b = kb > 0.55, sy = hh / 1.2 * (b ? 0.50 : 0.18 + 0.22 * kb); const n = Math.max(1, Math.round((wd + 0.06) / 1.35)), bw = (wd + 0.06) / n; for (let i = 0; i < n; i++) { const one = n > 1 && b && i !== Math.floor(kb * 97) % n; put(r, f, b && !one ? 'blind_b' : 'blind_a', m + (i - (n - 1) / 2) * bw, Math.min(top - 0.01, q.y1 + 0.05) - 1.2 * (one ? hh / 1.2 * (0.16 + 0.1 * i) : sy), { s: [(bw - 0.012) / 1.2, one ? hh / 1.2 * (0.16 + 0.1 * i) : sy, 1] }); } }
-        else if (S.blind === 'curtain' && has('curtain')) { const sy = (hh + 0.16) / 1.5; const n = Math.max(1, Math.round((wd + 0.36) / 1.9)), bw = (wd + 0.36) / n; for (let i = 0; i < n; i++) put(r, f, 'curtain', m + (i - (n - 1) / 2) * bw, Math.min(top - 0.02, q.y1 + 0.10) - 1.51 * sy, { s: [bw / 1.66, sy, 1] }); }
+        // a partition may meet the window: every part gets its own cloth, none runs through a wall
+        const parts = (e) => { const L = [[Math.max(q.a - e, lo + 0.03), Math.min(q.b + e, hi - 0.03)]], c = f.W.fixed + f.out * 0.3;
+          for (const v of w.walls || []) { if (v.axis === f.W.axis || v.a0 > c || v.a1 < c || v.y0 > q.y0 + 0.2 || v.y0 + v.h < q.y1 - 0.2 || v.ops.some((o) => o.a < c && o.b > c && o.y1 > q.y1)) continue;
+            for (let i = L.length - 1; i >= 0; i--) { const [a, b] = L[i], x0 = v.fixed - v.t / 2 - 0.02, x1 = v.fixed + v.t / 2 + 0.02; if (x0 < b && x1 > a) L.splice(i, 1, ...[[a, x0], [x1, b]].filter((s) => s[1] - s[0] > 0.3)); } }
+          return L.map(([a, b]) => [(a + b) / 2, b - a]); };
+        if (has('blind_a') && blocked(f, q)) { const sy = (hh + 0.07) / 1.2; for (const [m, W] of parts(0.03)) put(r, f, 'blind_a', m, q.y1 + 0.05 - 1.2 * sy, { s: [W / 1.2, sy, 1] }); continue; }
+        if (S.blind === 'blind' && has('blind_a') && kb < 0.85) { const b = kb > 0.55, sy = hh / 1.2 * (b ? 0.50 : 0.18 + 0.22 * kb); for (const [m, W] of parts(0.03)) { const n = Math.max(1, Math.round(W / 1.35)), bw = W / n; for (let i = 0; i < n; i++) { const one = n > 1 && b && i !== Math.floor(kb * 97) % n; put(r, f, b && !one ? 'blind_b' : 'blind_a', m + (i - (n - 1) / 2) * bw, Math.min(top - 0.01, q.y1 + 0.05) - 1.2 * (one ? hh / 1.2 * (0.16 + 0.1 * i) : sy), { s: [(bw - 0.012) / 1.2, one ? hh / 1.2 * (0.16 + 0.1 * i) : sy, 1] }); } } }
+        else if (S.blind === 'curtain' && has('curtain')) { const sy = (hh + 0.16) / 1.5; for (const [m, W] of parts(0.18)) { const n = Math.max(1, Math.round(W / 1.9)), bw = W / n; for (let i = 0; i < n; i++) put(r, f, 'curtain', m + (i - (n - 1) / 2) * bw, Math.min(top - 0.02, q.y1 + 0.10) - 1.51 * sy, { s: [bw / 1.66, sy, 1] }); } }
       }
     }
     if (S.fan && has('ceilfan')) { const X = r.x1 - r.x0 > r.z1 - r.z0, b = propBox('ceilfan'); if (b) w.props.add('ceilfan', (r.x0 + r.x1) / 2 + (X ? 1.5 : 0), r.y0 + r.h - 0.014 - b.max.y, (r.z0 + r.z1) / 2 + (X ? 0 : 1.5), w.hash(r.x0, r.z0) * 3); }
@@ -209,7 +214,7 @@ export function interior(w, rooms, T) {
       const by = new Map(); for (const f of F) { const k = f.W.axis + f.W.fixed + f.out; if (!by.has(k)) by.set(k, f); }
       for (const [n, h, skip] of lines) {
         const y = r.y0 + Math.min(h, r.h - 0.4), L = [...by.values()].filter((f) => !f.W.ops.some((q) => q.y1 > y - 0.06 && q.y0 < y + 0.4)).map((f) => { const lo = f.W.axis === 'x' ? r.x0 : r.z0, hi = f.W.axis === 'x' ? r.x1 : r.z1; return { f, a: Math.max(f.W.a0, lo) + 0.2, b: Math.min(f.W.a1, hi) - 0.2 }; }).sort((p, q) => q.b - q.a - p.b + p.a)[skip]; if (!L) continue;
-        const { f, a, b } = L, m = Math.max(1, Math.round((b - a) / 2)), s = (b - a) / m / 2; for (let i = 0; i < m; i++) put(r, f, n, a + (b - a) * (i + 0.5) / m, y, { s: [s, 1, 1] });
+        const { f, a, b } = L, m = Math.max(1, Math.round((b - a) / 2)), s = (b - a) / m / 2; for (let i = 0; i < m; i++) { const c = a + (b - a) * (i + 0.5) / m, [x, z] = at(f.W, f.out, c - s, f.W.t / 2 + 0.24), X = f.W.axis === 'x'; if (phys.raycast(x, y + 0.12, z, X ? 1 : 0, 0, X ? 0 : 1, 2 * s, null, true)) continue; put(r, f, n, c, y, { s: [s, 1, 1] }); }   // not through the head of a stair
       }
     }
     // wear: damp from the ceiling, flaking paint, a darker foot

@@ -39,6 +39,7 @@
 | 型抜きの文字・縞の帯・傷んだ看板 | 旧第七物流区画だけ | [src/maps/lettering.js](../src/maps/lettering.js) の `stencils`・`weatherPlate` |
 | 灰・ほこり・雪（上を向いた面に積もる。壁ぎわに厚く、人と車の通り道で薄い。`world.ash`） | 済（旧第七は灰、北方研究施設は雪） | [src/ash.js](../src/ash.js) |
 | 濡れた床と映り込み、灯りのまわりのもや（`world.damp`） | 旧第七物流区画と北方研究施設 | [src/maps/damp.js](../src/maps/damp.js) |
+| 見えるものと当たるものをそろえる（車・舟・岩・発電機は模型から測った箱、丸いタンクと切妻屋根は薄い箱の重ね、棚は体だけ止めて弾は棚板と荷で止める、細い柱と梁は組み立ての最後に自動で箱を付ける） | 灰浦港まで済。残り 3 マップは作業中 | [src/world.js](../src/world.js) の `seal`・`hull`・`slope`・`disc`・`shelfBlock`、[src/model-boxes.js](../src/model-boxes.js) |
 | 研究施設の家具と機械 20 種 | 済 | `tools/blender/props_lab.py`・[src/maps/facility-dress.js](../src/maps/facility-dress.js) |
 | 細い電線（遠くで破線にならない）、貨車の番号 | 旧第七物流区画だけ | [src/maps/wires.js](../src/maps/wires.js)・[src/maps/lettering.js](../src/maps/lettering.js) |
 
