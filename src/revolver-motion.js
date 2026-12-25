@@ -40,15 +40,31 @@ function loaderOf(G) {
   L.add(R); O.knob = new THREE.Group(); LOADER_GEO.forEach(([g, m], i) => (i ? O.knob : L).add(new THREE.Mesh(g, m))); L.add(O.knob); L.visible = false; G.cyl.add(L); return L;
 }
 
-/** The cases one by one (the file has them as one mesh): each takes the triangles of its sixth of the circle. */
+const sector = (x, y) => ((Math.round((Math.atan2(y, x) - Math.PI / 2) / (Math.PI / 3)) % 6) + 6) % 6;
+/** The file has the six cases (and the six bullets) as one mesh: its triangles are put in order, chamber by chamber, so that any number of them can be drawn. cut[n] = where chamber n begins. */
+function sorted(node) {
+  if (!node || node.userData.sorted) return; node.userData.sorted = true; node.updateMatrixWorld(true); const inv = node.matrixWorld.clone().invert(), m = new THREE.Matrix4(), p = V(0, 0, 0);
+  node.traverse((o) => {
+    const I = o.isMesh && o.geometry.index; if (!I) return; m.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position, S = [[], [], [], [], [], []];
+    for (let t = 0; t < I.count; t += 3) { let x = 0, y = 0; for (let k = 0; k < 3; k++) { p.fromBufferAttribute(P, I.getX(t + k)).applyMatrix4(m); x += p.x; y += p.y; } S[sector(x, y)].push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
+    const cut = [0]; for (const s of S) cut.push(cut[cut.length - 1] + s.length); o.geometry.setIndex(S.flat()); o.geometry.userData.cut = cut;
+  });
+}
+/** So many rounds in the cylinder and in the loader (they share their geometry). */
+function rounds(G, n) {
+  const O = G.rev; n = Math.max(0, Math.min(6, n)); if (O.n === n) return; O.n = n;
+  for (const s of [O.cases, O.leads]) { sorted(s); s?.traverse((o) => { const c = o.isMesh && o.geometry.userData.cut; if (c) o.geometry.setDrawRange(0, c[n]); }); }
+}
+const LEFT = new WeakMap(), leftIn = (it) => Math.max(LEFT.get(it) ?? 6, it?.loaded || 0);      // weapon → rounds of its last loading: chambers that stayed empty stay so until the next one
+
+/** The cases one by one, for the fall: each takes the triangles of its chamber. */
 function brassOf(G) {
-  const O = G.rev; if (O.brass) return O.brass; const L = O.brass = []; if (!O.cases) return L;
+  const O = G.rev; if (O.brass) return O.brass; const L = O.brass = []; if (!O.cases) return L; sorted(O.cases);
   for (let i = 0; i < 6; i++) { const g = new THREE.Group(); g.visible = false; L.push({ g, p: V(0, 0, 0), q: new THREE.Quaternion(), c: V(Math.cos(i * Math.PI / 3 + Math.PI / 2) * 0.014, Math.sin(i * Math.PI / 3 + Math.PI / 2) * 0.014, 0.008) }); }
-  O.cases.updateMatrixWorld(true); const inv = O.cases.matrixWorld.clone().invert(), m = new THREE.Matrix4(), p = V(0, 0, 0);
+  O.cases.updateMatrixWorld(true); const inv = O.cases.matrixWorld.clone().invert(), m = new THREE.Matrix4();
   O.cases.traverse((o) => {
-    if (!o.isMesh || !o.geometry.index) return; m.multiplyMatrices(inv, o.matrixWorld); const A = o.geometry.attributes, I = o.geometry.index, S = L.map(() => []);
-    for (let t = 0; t < I.count; t += 3) { p.fromBufferAttribute(A.position, I.getX(t)).applyMatrix4(m); const k = ((Math.round((Math.atan2(p.y, p.x) - Math.PI / 2) / (Math.PI / 3)) % 6) + 6) % 6; S[k].push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
-    S.forEach((ix, k) => { if (!ix.length) return; const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, A[a]); g.setIndex(ix); const c = new THREE.Mesh(g, o.material); c.frustumCulled = false; m.decompose(c.position, c.quaternion, c.scale); c.position.sub(L[k].c); L[k].g.add(c); });
+    const cut = o.isMesh && o.geometry.userData.cut; if (!cut) return; m.multiplyMatrices(inv, o.matrixWorld); const A = o.geometry.attributes, I = o.geometry.index;
+    L.forEach((b, k) => { if (cut[k] === cut[k + 1]) return; const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, A[a]); g.setIndex(I); g.setDrawRange(cut[k], cut[k + 1] - cut[k]); const c = new THREE.Mesh(g, o.material); c.frustumCulled = false; m.decompose(c.position, c.quaternion, c.scale); c.position.sub(b.c); b.g.add(c); });
   });
   return L;
 }
@@ -66,7 +82,8 @@ export function revolverPose(vm, s, m, pos, rx, ry, rz, cross, jolt) {
   rest('rod', STROKE * push);
   const out = m >= 0.224, full = m >= 0.655, fired = !vm.item || (vm.item.loaded || 0) === 0; rest('cases', STROKE * (out ? 0 : push)); rest('leads', STROKE * (out ? 0 : push));
   if (O.cases) O.cases.visible = !out || full; if (O.leads) O.leads.visible = out ? full : !fired;      // struck cases have no bullet
-  if (cross(0.224) && O.cases) { O.t = 0; O.falling = O.start = true; }
+  if (cross(0.224) && O.cases) { O.t = 0; O.falling = O.start = true; O.fell = leftIn(vm.item); }
+  const had = leftIn(vm.item), now = s.reloadRounds ?? 6; rounds(G, out ? now : had); if (full && vm.item) LEFT.set(vm.item, now);
   // the loader
   const L = loaderOf(G), Q = sample(LOADER, m, _p); L.visible = m > 0.42 && m < 0.80; O.fresh.visible = !full;
   _a.set(Q[0], Q[1], 0).applyQuaternion(_q.copy(G.cyl.quaternion).premultiply(G.mag.quaternion).invert()); L.position.set(_a.x, _a.y, Q[2]); O.knob.rotation.z = 0.7 * seg(m, 0.63, 0.66);
@@ -93,10 +110,10 @@ export function brassFall(vm, dt) {
     B.forEach((b, i) => { if (!b.g.parent) G.group.add(b.g); M.makeTranslation(b.c.x, b.c.y, b.c.z + STROKE).premultiply(O.cases.matrixWorld).premultiply(_i).decompose(b.p, b.q, _s); b.v = V(0, 0, 1).applyQuaternion(b.q).multiplyScalar(0.34 + 0.025 * ((i * 7) % 5)); b.v.x += ((i * 5) % 6 - 2.5) * 0.035; b.w = V(2.2 + (i * 3) % 4, ((i * 5) % 7) - 3, 1.5); b.late = 0.012 * ((i * 4) % 6); });
   }
   O.t += dt; _i.copy(G.group.matrixWorld).invert().multiply(vm.root.matrixWorld);
-  for (const b of B) {
-    const t = Math.max(0, O.t - b.late); b.g.visible = t < 0.55; _a.copy(b.w).multiplyScalar(t); _s.set(1, 1, 1);
+  B.forEach((b, i) => {
+    const t = Math.max(0, O.t - b.late); b.g.visible = t < 0.55 && i < O.fell; _a.copy(b.w).multiplyScalar(t); _s.set(1, 1, 1);
     _b.copy(b.p).addScaledVector(b.v, t); _b.y -= 4.4 * t * t; M.compose(_b, _q.setFromEuler(_e.set(_a.x, _a.y, _a.z)).premultiply(b.q), _s).premultiply(_i).decompose(b.g.position, b.g.quaternion, b.g.scale);
-  }
+  });
   if (O.t > 0.7) stopFall(G);
 }
 function stopFall(G) { const O = G.rev; O.falling = O.start = false; for (const b of O.brass || []) b.g.visible = false; }
@@ -106,6 +123,7 @@ export function revolverRest(vm, dt) {
   const G = vm.gun, O = G.rev; if (G.gate) G.gate.rotation.z = 0; if (!O) return; swing(G, O.k = Math.max(0, (O.k || 0) - (dt || 0.016) * 7));
   for (const n of ['rod', 'cases', 'leads']) if (O[n]) O[n].position.z = O[n].userData.z;
   if (O.cases) O.cases.visible = true; if (O.leads) O.leads.visible = !vm.item || (vm.item.loaded || 0) > 0;
+  if (O.cases) rounds(G, leftIn(vm.item));
   if (O.loader) O.loader.visible = false; if (O.falling) stopFall(G);
 }
 
