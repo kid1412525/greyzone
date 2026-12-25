@@ -269,7 +269,7 @@ export const GAL_ON = { up: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1], lo: [1, 0, 0, 
 /** Daylight stays outside: past the first metres of an adit the sky no longer reaches anything. */
 const tubeLit = (sh) => {
   sh.uniforms.uEnc = GU.uEnc; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEnc;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { float enc = mix(0.3, uEnc, smoothstep(12.2, 15.5, vWp.z)); irradiance *= enc; iblIrradiance *= enc; radiance *= enc * 0.5; }');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { float enc = mix(0.2, uEnc, smoothstep(12.2, 15.5, vWp.z)); irradiance *= enc; iblIrradiance *= enc; radiance *= enc * 0.5; }');
 };
 /** Pipes, cabinets and cable of the galleries: below the old water line they are coated with silt. */
 function patchTubes(mat) { mat.onBeforeCompile = (sh) => { VWP(sh); sh.uniforms.tNz = GU.tNi; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn; uniform sampler2D tNz; float siltK;').replace('#include <color_fragment>', `#include <color_fragment>
