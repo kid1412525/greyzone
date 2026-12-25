@@ -45,7 +45,7 @@ export function ruleHold(pose, at, left) {
 }
 
 // short fore-ends: the whole hand stays on the body, clear of the muzzle
-const LHAND_Z = { battle_fal: -0.32, smg_vector: -0.218 };
+const LHAND_Z = { battle_fal: -0.32, smg_vector: [0, -0.012, -0.158] };
 /** Centre of the support hand on the current gun: rule fallback and the fitting tool both start here. */
 export function leftRest(vm) {
   const G = vm.gun, k = vm.kind;
@@ -54,7 +54,7 @@ export function leftRest(vm) {
   if (G.gripHand) return { pose: 'l_foregrip', at: G.gripHand.clone() };
   if (k === 'pdw') return { pose: 'l_pistol_support', at: V(0, G.pgTop.y - 0.046, G.pgTop.z + 0.004) };      // no room in front: both hands round the grip, like a pistol
   const b = G.lhand ? G.lhand.toArray() : (LHAND_AT[k] || [0, 0.05, -0.33]).slice();
-  const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) b[2] = LHAND_Z[m];
+  const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) { if (LHAND_Z[m].length) b.splice(0, 3, ...LHAND_Z[m]); else b[2] = LHAND_Z[m]; }
   return { pose: 'l_handguard', at: V(...b) };
 }
 /** Where and how the left hand takes the magazine whose bounds (own space) are bb: rule fallback and the fitting tool. */
