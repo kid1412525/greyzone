@@ -207,17 +207,18 @@ export class Fit {
     o.push(new V(0, 0, -(this.H.tip[d] - 0.006)).applyMatrix4(M[2].clone().multiply(G[d + '3']))); return o;
   }
   cost(d, a, pref, detail = false) {
-    const M = digitMats(d, a), R = this.H.digit[d], gap = [0.07, 0.07, 0.07, 0.07], th = d === 'thumb', give = GIVE[th ? 'thumb' : 'finger']; let pen = 0, deep = 0, over = 0;
+    const M = digitMats(d, a), R = this.H.digit[d], gap = [0.07, 0.07, 0.07, 0.07], side = d === 'index' ? this.side : null, th = d === 'thumb', give = GIVE[th ? 'thumb' : 'finger']; let pen = 0, deep = 0, over = 0, far = 0;
     for (const r of R) {
       const v = this.sd(skin(r, M, _p)), t = give[Math.min(r.k, 2)]; if (this.top != null && _p.y > this.top) over += (_p.y - this.top) ** 2;      // (_p: now in the object's space)
+      if (side != null && r.k > 0 && _p.x < side) far += (side - _p.x) ** 2;
       if (v < -t) { pen += (v + t) ** 2; if (v < deep) deep = v; }
       if (r.pal && r.k < 3 && v < gap[r.k]) gap[r.k] = Math.max(v, 0);
     }
-    let c = pen / R.length * 9e6 + over / R.length * 5e6;      // over: nothing of the hand stands up into the line of sight
+    let c = pen / R.length * 9e6 + over / R.length * 5e6 + far / R.length * 4e6;      // over: nothing of the hand stands up into the line of sight
     if (d === 'index' && this.trigger) {
       // pad of the last phalanx on the trigger blade
       let t = 1; for (const r of R) if (r.k === 2 && r.pal) { const v = skin(r, M, _p).applyMatrix4(this.m).distanceTo(this.trigger); if (v < t) t = v; }
-      c += (t * 1000) ** 2 * 0.30; gap[2] = t;
+      c += (t * 1000) ** 2 * 0.30 + 3 * Math.max(0, a[2] - 1.35) ** 2; gap[2] = t;      // a finger that reaches the trigger from beside the grip, not one folded up behind it
     } else if (d === 'index' && this.thread) {
       // through a finger ring: the bone line of the first two phalanges passes the ring's centre
       let t = 1; const J = [0, 1, 2].map((k) => new V().setFromMatrixPosition(M[k].clone().multiply(this.H.G[d + (k + 1)])).applyMatrix4(this.m));
@@ -353,10 +354,10 @@ export function stockWrist(T, trig, near = false) {
   return { at: new V(0, c[0], trig.z + o), axis: [0, (p[0] - q[0]) / 0.05, -1], r: Math.min(0.022, c[1]) };
 }
 
-/** Index finger off the trigger: laid straight along the frame, over the guard, without going into the gun. */
+/** Index finger off the trigger: laid straight along the right side of the frame, over the guard, without going into the gun or round to its other side. side: nothing of the finger lies further left than this (x, m). */
 export function offTrigger(f, b) {
-  const t = f.trigger, pr = f.prefer; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = 12; f.prefer = { ...pr, index: [0.12, -0.20, 0.26, 0.17] };
-  const r = f.digit('index').a.map((x) => Math.round(x * 1000) / 1000); f.trigger = t; f.prefer = pr; f.stiff = 1; return r;
+  const t = f.trigger, pr = f.prefer, sd = f.side; f.side = 0.006; f.setHold(b.hold); f.trigger = null; f.caps = f.pad = f.thumbDir = null; f.next = {}; f.stiff = 12; f.prefer = { ...pr, index: [0.12, -0.20, 0.26, 0.17] };
+  const r = f.digit('index').a.map((x) => Math.round(x * 1000) / 1000); f.trigger = t; f.side = sd; f.prefer = pr; f.stiff = 1; return r;
 }
 
 const rd = (x) => Math.round(x * 1e4) / 1e4;
@@ -365,10 +366,11 @@ export const report = (b) => `cost ${b.c.toFixed(1)} palm ${(b.palm.near * 100).
 export { POSES, FINGERS };
 
 // ------------------------------------------------------------------ every gun, grip mod and blade
-// trigger blades the scan cannot see (thin, or hidden in the guard's inlet): y, z of the front face, from tools/blender/guns*.py
-const TRIG = { pistol_deagle: [0.0125, -0.0315], revolver_bhawk: [-0.006, 0.0012], dmr_mk20: [-0.002, -0.0518], sniper_trg42: [-0.026, -0.0105], sniper_sav110: [-0.0235, -0.0105], rifle_mini14: [-0.004, -0.0345] };
-const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb']);      // no pistol grip: held by the wrist of the stock
-const AT = { smg_vector: [0, 0.020, -0.002], smg_mpx: [0, 0.008, 0], sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], rifle_hk416: [0, -0.012, 0.004], battle_fal: [0, -0.012, 0.004], rifle_g36c: [0, -0.012, 0.004], dmr: [0, -0.012, 0.004], lmg: [0, -0.014, 0.006], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_r700: [0, -0.014, 0.044], sniper_sav110: [0, -0.014, 0.044] }, AXIS = { sniper_r700: [0, 0.80, -0.60], sniper_sav110: [0, 0.80, -0.60] };      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
+// trigger blades the scan cannot see (thin, or hidden in the guard's inlet) or takes for the guard: y, z of the front face in metres, from tools/guns/*.py
+const TRIG = { shotgun: [-0.003, 0.0235], shotgun_db: [-0.0065, 0.0065], smg: [-0.0295, -0.0175], smg_sd: [-0.0295, -0.0175], sniper_t5000: [-0.0185, 0.041], sniper_trg42: [-0.019, 0.048], sniper_sav110: [-0.0135, 0.0295], rifle_44carb: [-0.017, -0.003],
+  autoshot_usas: [-0.0065, 0.0025], dmr_mk20: [-0.0045, -0.0025], rifle: [-0.007, 0.0005], pistol_deagle: [0.0125, -0.0315], revolver_bhawk: [-0.006, 0.0012], rifle_mini14: [-0.004, -0.0345] };
+const STOCKS = new Set(['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb', 'sniper_r700', 'sniper_sav110']);      // no pistol grip: held by the wrist of the stock
+const AT = { smg_vector: [0, 0.020, -0.002], smg_mpx: [0, 0.008, 0], sniper: [0, -0.012, 0.004], rifle: [0, -0.010, 0.004], rifle_hk416: [0, -0.012, 0.004], battle_fal: [0, -0.012, 0.004], rifle_g36c: [0, -0.012, 0.004], dmr: [0, -0.012, 0.004], lmg: [0, -0.014, 0.006], battle_m7: [0, -0.010, 0.004], sniper_mrad: [0, -0.024, 0.008], sniper_mk22: [0, -0.020, 0.008], sniper_trg42: [0, -0.022, 0.009], sniper_t5000: [0, -0.014, 0.014], shotgun_m1014: [0, -0.012, 0.006] }, AXIS = {};      // AT: shift of the grip centre (trigger far ahead of the grip, right under the stock) · AXIS: a raked grip
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
@@ -391,7 +393,7 @@ export function fitAll(lab, only = null, parts = null) {
     if (AT[v]) rc = c.clone().add(vec(...AT[v])); if (AXIS[v]) rule.axis = AXIS[v];
     if (st) { rule = { ...POSES.r_stock, axis: st.axis, r: st.r }; rc = st.at; }
     const strain = (side, off = null) => (h) => { vm.hold[side] = { p: off ? h.p.clone().sub(off) : h.p, q: h.q, f: FINGERS.hammer }; const A = vm[side === 'r' ? 'armR' : 'armL']; A.swivel = null; step({}, 1); return A.strain; };
-    const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS[st ? 'wrap' : 'hammer'], trigger: trig, at: rc });
+    const f = new Fit({ strain: strain('r'), grid: st ? gridOf(gg, gg, rc.clone().add(vec(0, -0.01, -0.045)), 0.112) : g, left: false, prefer: FINGERS[st ? 'wrap' : 'hammer'], trigger: trig, side: trig ? -0.011 : null, at: rc });
     console.log('LOG trig ' + v + ' ' + (trig ? trig.toArray().map((x) => x.toFixed(4)) : 'none') + ' grip ' + rc.toArray().map((x) => x.toFixed(4)));
     const RH = !parts || parts.includes('r') || pistol, br = !RH ? null : f.run(rule, st ? { roll: [-0.2, 0.05, 0.3], deep: [-0.020, -0.008, 0.004], tilt: [-0.25, 0, 0.2], up: [-0.008, 0.004], cant: [0, 0.12] } : { roll: AT[v] ? [0, 0.2, 0.4] : d.model === 'revolver' ? [-0.4, -0.2, 0.05, 0.3] : [-0.2, 0.05], deep: [-0.008, 0.004], tilt: AT[v] ? [-0.2, 0] : [-0.12, 0.08], up: pistol ? [-0.010, -0.004, 0.002] : [-0.008, 0], cant: [0, 0.12] });
     if (RH) { OUT['r:' + v] = pack(br); OUT['r:' + v].i = offTrigger(f, br); log('r:' + v, br); }
@@ -423,7 +425,7 @@ export function fitAll(lab, only = null, parts = null) {
     give(host, { [m.slot]: mid }, {}, 2); const G = vm.gun, gg = G.group;
     if (m.slot === 'pgrip') {
       if (G.pgModel !== name) continue; seen.add(name);
-      const c = GH.gripCentre(vm), hv = ITEMS[host].glb || ITEMS[host].model, f = new Fit({ grid: gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), left: false, prefer: FINGERS.hammer, trigger: TRIG[hv] ? vec(0, ...TRIG[hv]) : null, at: c });
+      const c = GH.gripCentre(vm), hv = ITEMS[host].glb || ITEMS[host].model, f = new Fit({ grid: gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), left: false, prefer: FINGERS.hammer, trigger: TRIG[hv] ? vec(0, ...TRIG[hv]) : findTrigger(gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), c), side: -0.011, at: c });
       const b = f.run(POSES.r_rifle, { roll: [-0.25, 0, 0.25], deep: [-0.008, 0, 0.008], tilt: [-0.12, 0.05] });
       const i = offTrigger(f, b); b.hold.p.sub(G.pgTop); OUT['r:' + name] = { ...pack(b), i }; log('r:' + name, b);
     } else {

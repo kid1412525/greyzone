@@ -16,7 +16,7 @@ import { clamp, damp, lerp } from './utils.js';
 
 const KEY0 = 2.6, HEMI0 = 2.4, ENV0 = 0.55, SUN0 = 2.3;      // SUN0: what the sun gives out of doors (the sky's share is cut to match)
 const STUDIO = new THREE.Vector3(0.5, 1, 0.3).normalize(), CENTRE = new THREE.Vector3(0.03, -0.12, -0.42);
-const C = (h) => new THREE.Color(h), SUN = C('#ffe4c4'), LAMP = C('#ffd2a0'), SKY = C('#c3d1df'), H_SKY = C('#c9d2d8'), H_GND = C('#4a4640'), FLAME = C('#ffa658'), FRONT = new THREE.Vector3(-0.12, 0.52, -0.80).normalize();
+const C = (h) => new THREE.Color(h), SUN = C('#ffe4c4'), LAMP = C('#ffd2a0'), SKY = C('#c3d1df'), H_SKY = C('#c9d2d8'), H_GND = C('#4a4640'), H_SUNLIT = C('#787063'), FLAME = C('#ffa658'), FRONT = new THREE.Vector3(-0.12, 0.52, -0.80).normalize();
 const EYES = [[0.10, -0.12, -0.26], [-0.10, -0.14, -0.30], [0.02, -0.04, -0.34]];      // where the hands are, near enough
 const RAYS = []; for (let i = 0; i < 12; i++) { const j = (i * 5) % 12, low = j < 8, a = low ? j * Math.PI / 4 + 0.2 : j * Math.PI / 2 + 0.6, e = low ? 0.14 : 0.85; RAYS.push([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), low ? 1 : 1.4]); }
 const RSUM = RAYS.reduce((s, r) => s + r[3], 0), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -99,8 +99,8 @@ export class HandLight {
     // the outline: from behind the hands, on the side away from the key
     { const x = this.key.position.x - CENTRE.x; if (Math.abs(x) > 0.12) this.rimX = damp(this.rimX, x > 0 ? -1 : 1, 5, dt); const B = this.base, room = roof * (1 - Math.min(1, lamp)), sky = wx && !inside ? 0.45 : lerp(0.95 + 0.55 * lit, 0.5, roof) * k;
       B.i = Math.max(0.14 + 0.10 * room, sky) + (inside || wx ? 0 : Math.min(0.5, lamp * 0.25)); B.c.copy(SKY); if (lamp > 0.3 && !wx) B.c.lerp(this.lampC, 0.45 * roof); if (lit) B.c.lerp(SUN, 0.35 * lit); B.d.set(0.80 * this.rimX, 0.36, -0.55).normalize(); this.edge(); }
-    this.hemi.intensity = HEMI0 * k * lerp(1, 0.30, roof) * (1 - 0.45 * dark * roof) * (wx ? (inside ? 1 : 0.95) : lerp(0.74, 0.58, lit));
-    this.hemi.color.copy(H_SKY).lerp(SKY, 0.6 * lee); this.hemi.groundColor.copy(H_GND);
+    this.hemi.intensity = HEMI0 * k * lerp(1, 0.30, roof) * (1 - 0.45 * dark * roof) * (wx ? (inside ? 1 : 0.95) : lerp(0.76, 0.78, lit));
+    this.hemi.color.copy(H_SKY).lerp(SKY, 0.6 * lee); this.hemi.groundColor.copy(H_GND).lerp(H_SUNLIT, wx ? 0 : lit);      // a floor in the sun throws light back up
     // the colour of the air: under a red evening sky the skylight on hands and gun is red as well
     { const F = !wx && g.scene?.fog?.color, m = F ? Math.max(F.r, F.g, F.b) : 0; if (m > 0.004) { this.air.lerp(_air.copy(F).multiplyScalar(0.72 / m), 1 - Math.exp(-3 * dt)); const a = 0.5 * clamp((k - 0.10) / 0.3, 0, 1); this.hemi.color.lerp(this.air, a); this.hemi.groundColor.lerp(_air.copy(this.air).multiplyScalar(0.10), 0.7 * a); this.fill.color.copy(SKY).lerp(this.air, a); if (src === 'sky') K.color.lerp(this.air, a); this.base.c.lerp(this.air, 0.7 * a); } else this.fill.color.copy(SKY); } if (wx && !inside) { this.hemi.color.setRGB(0.16, 0.18, 0.23); this.hemi.groundColor.setRGB(0.95, 0.91, 0.83); }
     this.scene.environmentIntensity = this.env * Math.min(1, k) * lerp(1, 0.34, roof) * (1 - 0.45 * dark * roof);
