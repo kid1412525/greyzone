@@ -31,7 +31,7 @@ export function insuranceDialog(p, { sfx = () => {}, sub = '' } = {}) {
           <span class="iz-val">価値 ₵ ${fmt(r.value)}</span>
           <span class="iz-fee">₵ ${fmt(r.fee)}</span></label>`;
       }).join('')}</div>
-      <div class="gz-modal-sub iz-note">死亡・行方不明・置き去りで失った保険品は、確率で拠点の受取ボックスへ戻る。装着アタッチメントも一緒に戻るが、装填弾とバッグ／リグの中身は戻らない。保険は今回の出撃のみ有効。${sub ? `<br>${esc(sub)}` : ''}</div>
+      <div class="gz-modal-sub iz-note">死亡・行方不明で失った保険品は、確率で拠点の受取ボックスへ戻る（脱出できた時、自分で捨てた物は戻らない）。装着アタッチメントも一緒に戻るが、装填弾とバッグ／リグの中身は戻らない。保険は今回の出撃のみ有効。${sub ? `<br>${esc(sub)}` : ''}</div>
       <div class="iz-total"><span>保険料合計<em>TOTAL</em></span><b data-iz-total></b><small data-iz-money></small></div>
       <div class="gz-modal-btns">
         <button class="gz-btn" data-a="cancel">取消 / CANCEL</button>
