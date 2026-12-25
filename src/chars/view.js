@@ -65,7 +65,7 @@ export class CharView {
     const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
   }
   dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1; this.level(l);
-    const d = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
+    const d = this.rig.worn = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
   level(l) { const g = this.wear.soon(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; const m = atlas.mats[g.lod > 1 || atlas.size <= 2048 ? 1 : 0]; this.mesh.material = g.groups.length ? m : m[0]; }
   freeOwn() { for (const g of this.own) g?.dispose(); this.own = []; }
   /** Copy of a geometry with its own colours (blood); everything else stays shared. */

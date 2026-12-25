@@ -5,23 +5,32 @@ const V3 = THREE.Vector3, _y = new V3(), _z = new V3(), _x = new V3(), _m = new 
 // An arm is an upper arm, a forearm and a hand, each on its own bone: one straight shape from shoulder to hand lay across the chest and the face of a man who aims.
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), SPH = new THREE.SphereGeometry(0.5, 6, 5), M0 = new THREE.MeshBasicMaterial();
 const ARM = [[0, 1, 0.115, 0, 0.02], [1, 2, 0.088, 0, 0]], HAND = 0.105;      // from joint, to joint, thickness (m), lengthened at either end (m)
+// The trunk is more than a barrel: the hips, the line of the shoulders, the neck, and what is worn on chest and back (Rig.worn: how far it sticks out, see Wear.depth).
+const TRUNK = ['hips', 'yoke', 'neck', 'worn'];
 function limbs(m) {
   if (m.limbs) return; m.limbs = []; for (const o of [m.armR, m.armL]) if (o) o.userData.noHit = true;
   const add = (g, part, e) => { const o = new THREE.Mesh(g, M0); o.userData.arm = part; m.px.add(o); m.limbs.push({ o, ...e }); };
   for (const [part, u] of [['armR', B.rUp], ['armL', B.lUp]]) { for (const [i, j, w, e0, e1] of ARM) add(CYL, part, { a: u + i, b: u + j, w, e0, e1 }); add(SPH, part, { h: u + 2 }); }
+  for (const t of TRUNK) add(t === 'hips' ? SPH : CYL, 'torso', { t });
 }
 /** Takes the shapes out of the scene and makes every group a direct child, so that each can be placed on its own. */
 export function flatten(m) { const p = m.px; p.removeFromParent(); limbs(m); for (const o of [m.torso, m.head, m.arms, m.armR, m.armL, ...m.legs.flatMap((l) => [l.thigh, l.shin])]) if (o) p.add(o); m.body.rotation.set(0, 0, 0); }
 /** Group o: its y axis runs from a to b (or down when neg), z towards f. */
 function along(o, at, y, f) { _z.copy(f).addScaledVector(y, -f.dot(y)).normalize(); _x.crossVectors(y, _z); o.quaternion.setFromRotationMatrix(_m.makeBasis(_x, y, _z)); o.position.copy(at); }
-const f = new V3(), a = new V3(), d = new V3();
+const ONE = { chest: [1, 1], hips: [1, 1], neck: 1 }, f = new V3(), a = new V3(), d = new V3();
 export function followBones(m, R) {
-  if (R.shape && m.built !== R.shape) { m.built = R.shape; const { chest, belly, arm, leg } = R.shape; m.torso.scale.set((chest[0] + belly[0]) / 2, 1, (chest[1] + belly[1]) / 2); m.arms.scale.set(arm, 1, arm); m.armW = arm; for (const l of m.legs) { l.thigh.scale.set(leg, 1, leg); l.shin.scale.set((1 + leg) / 2, 1, (1 + leg) / 2); } }
+  if (R.shape && m.built !== R.shape) { m.built = R.shape; const { chest, belly, arm, leg } = R.shape; m.torso.scale.set((chest[0] + belly[0]) / 2, 1, (chest[1] + belly[1]) / 2); m.arms.scale.set(arm, 1, arm); m.armW = arm; for (const l of m.legs) { l.thigh.scale.set(leg * 1.1, 1, leg * 1.1); l.shin.scale.set((1 + leg) / 2, 1, (1 + leg) / 2); } }
   const { P, D } = R, r = m.root, p = m.px; p.position.copy(r.position); p.quaternion.copy(r.quaternion); p.scale.copy(r.scale);
   f.set(0, 0, 1).applyQuaternion(D[B.spine2]); d.copy(P[B.neck]).sub(P[0]).normalize(); a.copy(P[0]).addScaledVector(d, 0.03); along(m.torso, a, d, f);
   m.arms.position.copy(a).addScaledVector(d, 0.5); m.arms.quaternion.copy(m.torso.quaternion); f.set(0, 0.095, 0.012).applyQuaternion(D[B.head]); m.head.position.copy(P[B.head]).add(f); m.head.quaternion.copy(D[B.head]);
   m.legs.forEach((l, i) => { const t = i ? B.rThigh : B.lThigh; f.set(0, 0, 1).applyQuaternion(D[t]); d.copy(P[t]).sub(P[t + 1]).normalize(); along(l.thigh, a.copy(P[t]).addScaledVector(d, 0.02), d, f); d.copy(P[t + 1]).sub(P[t + 2]).normalize(); f.set(0, 0, 1).applyQuaternion(D[t + 1]); along(l.shin, P[t + 1], d, f); });
-  const k = m.armW || 1; for (const l of m.limbs || []) {
+  const k = m.armW || 1, S = R.shape || ONE, W = R.worn; for (const l of m.limbs || []) {
+    if (l.t) {
+      const o = l.o; if (l.t === 'yoke') { d.copy(P[B.lUp]).sub(P[B.rUp]); const n = d.length() || 1e-3; d.multiplyScalar(1 / n); a.copy(P[B.lUp]).add(P[B.rUp]).multiplyScalar(0.5); along(o, a, d, UP); o.scale.set(0.165 * S.chest[1], n + 0.08, 0.165 * S.chest[1]); continue; }
+      if (l.t === 'neck') { d.copy(P[B.head]).sub(P[B.neck]).normalize(); f.set(0, 0, 1).applyQuaternion(D[B.neck]); along(o, a.copy(P[B.neck]).addScaledVector(d, 0.005), d, f); o.scale.set(0.125 * S.neck, 0.13, 0.135 * S.neck); continue; }
+      if (l.t === 'hips') { o.quaternion.copy(D[B.pelvis]); o.position.copy(P[B.pelvis]).add(d.set(0, 0.060, 0).applyQuaternion(D[B.pelvis])); o.scale.set(0.375 * S.hips[0], 0.30, 0.31 * S.hips[1]); continue; }
+      const c = Math.min(0.24, (W ? W.chest : 0.13) * S.chest[1]), e = Math.min(0.17, (W ? W.back : 0.14) * S.chest[1]); o.quaternion.copy(D[B.spine1]); o.position.copy(P[B.spine1]).add(d.set(0, 0.045, (c - e) / 2).applyQuaternion(D[B.spine1])); o.scale.set(0.37 * S.chest[0], 0.34, c + e); continue;
+    }
     if (l.h !== undefined) { const c = d.copy(P[l.h]).sub(P[l.h - 1]).normalize(); l.o.position.copy(P[l.h]).addScaledVector(c, 0.06); l.o.scale.setScalar(HAND); continue; }
     d.copy(P[l.b]).sub(P[l.a]); const n = d.length() || 1e-3; d.multiplyScalar(1 / n); a.copy(P[l.a]).addScaledVector(d, (n + l.e1 - l.e0) / 2); along(l.o, a, d, Math.abs(d.y) > 0.95 ? f.set(0, 0, 1) : UP); l.o.scale.set(l.w * k, n + l.e0 + l.e1, l.w * k);
   }
