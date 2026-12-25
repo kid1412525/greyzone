@@ -293,6 +293,10 @@ export class Doors {
     if (!r) return '';
     const kd = ITEMS[r.key] || { name: '専用の鍵' };
     if (r.state === 'unlocking') return `<span class="dr-busy">${r.card ? 'カード認証中' : '解錠中'}…</span>`;
+    if (this.shutIn(this.game.player.pos) === r) {   // from the inside every lock turns by hand: nobody is ever shut in
+      if (press) { r.state = 'unlocking'; r.t = 0; this.sfx('door_unlock', r); }
+      return `<kbd>F</kbd> ${r.name}の扉を中から開ける`;
+    }
     const k = this.findKey(r.key);
     const lp = pickInteract(this.game, r, !!k);   // lockpick.js
     if (lp.busy) return lp.html;

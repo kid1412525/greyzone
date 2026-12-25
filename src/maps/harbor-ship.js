@@ -182,6 +182,12 @@ function deckhouse(w, K, T) {
     ],
     props: () => { T.table(8.6, 12, 2.0, 1.0, L2, 0.78, '#5a3a2a'); w.B(5.3, L2 + 1.6, 11.2, 8.2, L2 + 1.66, 11.6, 'wood', NC); },
   });
+  // iron bars over the three portholes of that cabin: the red card is the only way in (rounds pass between them)
+  for (const [ax, c] of [['x', 8], ['x', 12], ['z', 13]]) {
+    for (const o of [-0.24, 0, 0.24]) { const x = ax === 'x' ? c + o : 15.07, z = ax === 'x' ? 10.93 : c + o; K.bar([x, L2 + 1.12, z], [x, L2 + 1.98, z], 0.04, '#3a3f42'); }
+    for (const h of [1.16, 1.94]) K.bar(ax === 'x' ? [c - 0.46, L2 + h, 10.93] : [15.07, L2 + h, c - 0.46], ax === 'x' ? [c + 0.46, L2 + h, 10.93] : [15.07, L2 + h, c + 0.46], 0.05, '#3a3f42');
+    if (ax === 'x') w.B(c - 0.4, L2 + 1.2, 10.9, c + 0.4, L2 + 1.9, 10.96, 'metal', { visible: false, noNav: true, noBullet: true }); else w.B(15.04, L2 + 1.2, c - 0.4, 15.1, L2 + 1.9, c + 0.4, 'metal', { visible: false, noNav: true, noBullet: true });
+  }
   (w.rooms ||= []).push({ x0: 5, z0: 11, x1: 15, z1: 15, y0: L2, h: H });
   // ---- level 3: wheelhouse (x 5…15) + open boat deck aft with the funnel
   T.bld({ x0: 5, z0, x1, z1, y0: L3, h: 2.6, mat: 'hb_hull', color: WHITE, t: 0.25, floor: false, roofColor: '#8a8880', slabMat: 'hb_deck',
