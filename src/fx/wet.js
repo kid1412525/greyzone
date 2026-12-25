@@ -38,11 +38,13 @@ function sheetMaterial() {
   if (sheetM) return sheetM;
   return sheetM = new THREE.ShaderMaterial({ name: 'wet-sheet', uniforms: { tN: { value: wetNoise() } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
-    vertexShader: 'attribute vec4 aB, aE, aK; varying vec3 vW; varying vec4 vB, vE, vK; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vB = aB; vE = aE; vK = aK; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D tN; varying vec3 vW; varying vec4 vB, vE, vK;${WET_GLSL}
+    vertexShader: 'attribute vec4 aB, aE, aK, aF; varying vec3 vW; varying vec4 vB, vE, vK, vF; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vB = aB; vE = aE; vK = aK; vF = aF; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D tN; varying vec3 vW; varying vec4 vB, vE, vK, vF;${WET_GLSL}
       void main() {
         vec4 e = vec4(vW.xz - vB.xy, vB.zw - vW.xz) / max(vE, vec4(0.001)); float m = clamp(min(min(e.x, e.y), min(e.z, e.w)), 0.0, 1.0);      // distance to the four sides, each with its own soft width
-        float w = wetField(tN, vW.xz, vK.x, vK.y) - (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
+        float w; if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
+          vec2 q = vF.x < 1.5 ? vW.xz : vW.zx; float n = texture2D(tN, vec2(q.x / 11.3, q.y / 2.9) + vK.y).r * 0.55 + texture2D(tN, vec2(q.x / 2.9, q.y / 1.1) + vK.y * 1.7).g * 0.33 + texture2D(tN, q / 0.9 + 0.37).r * 0.12; w = vK.x + (n - 0.5) * vF.w + 0.5 * (1.0 - smoothstep(0.0, vF.z, abs(q.y - vF.y)));
+        } else w = wetField(tN, vW.xz, vK.x, vK.y); w -= (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
         float film = smoothstep(0.28, 0.50, w), pool = smoothstep(0.60, 0.80, w), rim = smoothstep(0.24, 0.32, w) * (1.0 - smoothstep(0.32, 0.46, w));
         vec3 c = mix(vec3(1.0), mix(vec3(0.60, 0.585, 0.56), vec3(0.44, 0.425, 0.39), pool), film) * (1.0 - 0.10 * rim);
         gl_FragColor = vec4(mix(vec3(1.0), c, vK.z), 1.0 - (0.34 * film + 0.66 * pool) * vK.w);
@@ -54,15 +56,16 @@ function sheetMaterial() {
  *  k      how much of it is under water: 0.2 a few damp patches · 0.45 patches and puddles · 0.7 mostly puddles · 1.4 flooded
  *  edge   soft width of the borders in metres: a number or [west, north, east, south]; 0 where the water meets a wall
  *  dark   0 … 1 how much the floor darkens · shine 0 … 1 strength of the mirror image · seed shifts the pattern
+ *  flow   [1 = along x | 2 = along z, where it collects (the other coordinate), how far it reaches from there, how uneven 0 … 2]: a corridor with a fall to one side
  *  h(x,z) height function for uneven ground (the sheet then follows it on a 1 m grid)
  */
 export function wetSheets(list, order = 2.2) {
-  const P = [], B = [], E = [], K = [], I = []; list.forEach((r, n) => {
+  const P = [], B = [], E = [], K = [], Q = [], I = []; list.forEach((r, n) => {
     const ed = Array.isArray(r.edge) ? r.edge : Array(4).fill(r.edge ?? 1.2), nx = r.h ? Math.max(1, Math.ceil(r.x1 - r.x0)) : 1, nz = r.h ? Math.max(1, Math.ceil(r.z1 - r.z0)) : 1, b = P.length / 3;
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = r.x0 + (r.x1 - r.x0) * i / nx, z = r.z0 + (r.z1 - r.z0) * j / nz; P.push(x, (r.h ? r.h(x, z) : r.y) + (r.lift ?? 0.004), z); B.push(r.x0, r.z0, r.x1, r.z1); E.push(...ed); K.push(r.k ?? 0.45, r.seed ?? n * 0.173, r.dark ?? 1, r.shine ?? 1); }
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = r.x0 + (r.x1 - r.x0) * i / nx, z = r.z0 + (r.z1 - r.z0) * j / nz; P.push(x, (r.h ? r.h(x, z) : r.y) + (r.lift ?? 0.004), z); B.push(r.x0, r.z0, r.x1, r.z1); E.push(...ed); K.push(r.k ?? 0.45, r.seed ?? n * 0.173, r.dark ?? 1, r.shine ?? 1); Q.push(...(r.flow || [0, 0, 1, 0])); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i, c = a + nx + 1; I.push(a, c, a + 1, a + 1, c, c + 1); }
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('aE', new THREE.Float32BufferAttribute(E, 4)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); g.setIndex(I); g.computeBoundingSphere();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('aE', new THREE.Float32BufferAttribute(E, 4)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); g.setAttribute('aF', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, sheetMaterial()); m.name = 'wet'; m.renderOrder = order; m.castShadow = m.receiveShadow = false; m.userData.noStatic = true; return m;
 }
 
