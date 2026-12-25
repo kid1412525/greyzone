@@ -117,7 +117,7 @@ function handData() {
   if (HAND) return HAND;
   const arm = new Arm('r'), g = arm.glove, geo = g.geometry, P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, bones = g.skeleton.bones.map((b) => b.name);
   arm.updateWorldMatrix(true, true);
-  const digit = Object.fromEntries(DIGITS.map((d) => [d, []])), palm = [];
+  const digit = Object.fromEntries(DIGITS.map((d) => [d, []])), palm = [], body = [];      // body: palm, back and cuff — everything that does not bend with a finger
   const v = new V();
   const G = {};      // rest global matrices (canonical)
   const chain = (b) => { const m = new THREE.Matrix4().compose(b.position, b.quaternion, b.scale); return b.parent?.isBone ? chain(b.parent).multiply(m) : m; };
@@ -129,6 +129,7 @@ function handData() {
     const rec = { p: v.clone(), n: new V().fromBufferAttribute(N, i), w: [0, 0, 0, 1] };
     if (digit[d] && x > 0.55) { for (let k = 1; k <= 3; k++) rec.w[k - 1] = w[d + k] || 0; rec.w[3] = 1 - rec.w[0] - rec.w[1] - rec.w[2]; rec.k = rec.w.indexOf(Math.max(...rec.w)); digit[d].push(rec); }
     else if ((d === 'hand' || digit[d]) && v.x < 0.004 && v.z < 0.004) palm.push(rec);
+    if (!digit[d]) body.push(rec);
   }
   // palmar side of every phalanx: normals against the bone's dorsal axis (local +y)
   const inv = {}; for (const n in G) inv[n] = G[n].clone().invert();
@@ -143,7 +144,7 @@ function handData() {
     const mean = (f) => { const L = digit[d].filter(f), o = new V(); for (const r of L) o.add(r.p); return o.multiplyScalar(1 / Math.max(1, L.length)); };
     pal[d] = mean((r) => r.k === 2 && r.pal); for (let k = 0; k < 3; k++) dor[d].push(mean((r) => r.k === k && v.copy(r.n).transformDirection(inv[d + (k + 1)]).y > 0.75));
   }
-  return (HAND = { arm, digit, palm: thin(palm, 500), rest: arm.rest, straight: arm.straight, bone: arm.bone, inv, G, tip, pal, dor });
+  return (HAND = { arm, digit, palm: thin(palm, 500), body: thin(body, 400), rest: arm.rest, straight: arm.straight, bone: arm.bone, inv, G, tip, pal, dor });
 }
 function thin(a, n) { if (a.length <= n) return a; const s = a.length / n, o = []; for (let i = 0; i < n; i++) o.push(a[Math.floor(i * s)]); return o; }
 
@@ -191,6 +192,8 @@ export class Fit {
     }
     return { min, near: near / P.length, gap: sum / P.length, deep: deep / P.length };
   }
+  /** How far palm, back and cuff stand inside the thing, past what flesh gives (a fat drum reaches round the hand). */
+  sunk(h) { this.setHold(h); let s = 0; for (const r of this.H.body) { const d = this.sd(_p.copy(r.p)); if (d < -0.004) s += (d + 0.004) ** 2; } return s / this.H.body.length * 9e6; }
   /** Bring the hand up along canonical `dir` until the palm is pressed on: flesh and leather give `press` at the deepest point. */
   seat(h, dir = X, press = 0.0085, share = 0.20) {
     const step = (t) => { const p = dir.clone().multiplyScalar(t); if (this.left) p.x *= -1; return { p: h.p.clone().add(p.applyQuaternion(h.q)), q: h.q }; };
@@ -305,7 +308,7 @@ export class Fit {
       h0.p.add(this.at);
       const h = this.seat(h0, X, press, share), ps = this.palmStats(), w = this.strain ? this.strain(h) : 0;
       this.setHold(h); this.caps = this.pad = null; this.next = {};
-      const c0 = ps.gap * 900 + (r * 180 / Math.PI) ** 2 * 0.003 + (t * 57) ** 2 * 0.003 + (dp * 1000) ** 2 * 0.006 + (u * 1000) ** 2 * 0.006 + (rule.wrist ?? 1) * (14 * Math.max(0, w - 0.70) ** 2 + 2 * w * w);
+      const c0 = ps.gap * 900 + (r * 180 / Math.PI) ** 2 * 0.003 + (t * 57) ** 2 * 0.003 + (dp * 1000) ** 2 * 0.006 + (u * 1000) ** 2 * 0.006 + (rule.wrist ?? 1) * (14 * Math.max(0, w - 0.70) ** 2 + 2 * w * w) + (this.solid ? this.sunk(h) : 0);
       C.push({ h, ps, w, c0, q: c0 + 2.5 * this.digit('middle').c + this.digit('pinky').c, var: [r, dp, t, u, cn] });
     }
     // the first and the last finger that close say which seats are worth the whole hand
@@ -411,8 +414,17 @@ export function fitAll(lab, only = null, parts = null) {
   /** The support hand on a magazine, in the magazine's own group. */
   function magazine(key, G, pistol) {
       const { pose, at } = GH.magRest(vm.hold.magBox, G.topMag, pistol, G.magMod), drum = pose === 'l_drum';
-      const bm = new Fit({ grid: gridOf(G.mag, G.mag, at), left: true, prefer: FINGERS[POSES[pose].f], at }).run(POSES[pose], drum ? { roll: [-0.2, 0, 0.2], deep: [-0.024, -0.012, 0, 0.012], tilt: [-0.16, 0, 0.16], cant: [0, 0.14] } : { roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
+      const bm = new Fit({ grid: gridOf(G.mag, G.mag, at, drum ? 0.115 : 0.10), left: true, solid: true, prefer: FINGERS[POSES[pose].f], at }).run(POSES[pose], drum ? { press: 0.005, share: 0.14, roll: [-0.35, -0.1, 0.15, 0.4], deep: [-0.024, -0.012, 0], tilt: [-0.16, 0, 0.16], cant: [0, 0.14] } : { press: 0.0055, share: 0.15, roll: [-0.3, 0, 0.3], deep: [-0.010, 0, 0.010], tilt: [-0.1, 0.1] });
       OUT['m:' + key] = pack(bm); log('m:' + key, bm);
+  }
+  // ---- every magazine that can be put on, on every gun that takes it: each sits a little differently in its well
+  if (!parts || parts.includes('m')) for (const [id, d] of Object.entries(ITEMS)) {
+    const v = d.glb || d.model; if (d.type !== 'weapon' || BLADES.some((b) => b[0] === d.model) || d.model === 'shotgun' || d.model === 'revolver') continue;
+    for (const [mid, m] of Object.entries(ITEMS)) {
+      if (m.type !== 'mod' || m.slot !== 'mag' || m.model === 'tube' || !lab.modFits(d, m) || (m.only && !m.only.includes(id))) continue;
+      give(id, { mag: mid }, {}, 2); const G = vm.gun, key = G.magMod && GH.magKey(v, G.magMod); if (!key || seen.has(key) || (only && !only.test(key))) continue;
+      seen.add(key); if (G.mag.children.length) magazine(key, G, d.model === 'pistol');
+    }
   }
   // ---- magazines of their own shape
   for (const [mid, m] of Object.entries(ITEMS)) {
