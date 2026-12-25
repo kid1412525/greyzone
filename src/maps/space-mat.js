@@ -374,7 +374,7 @@ export function spaceMats(quality) {
     conc: set('conc', 2, 1, { metalness: 0 }, { aniso: 12 }), slab: set('slab', 2, 1, { metalness: 0 }, { aniso: 12 }), vinyl: set('vinyl', 2, 1, { metalness: 0 }, { aniso: 12 }),
     quilt: set('quilt', 2, 1, { metalness: 0 }),
     foil: set('foil', 2, 1, { color: '#ffffff' }),
-    solar: set('solar', 0, 0.03 * 1024 / 1.2, {}, { aniso: 16 }),
+    solar: set('solar', 0, 0.03 * 1024 / 1.2, { roughness: 0.62 }, { aniso: 16 }),
     // linings of single rooms (tools/space/textures.py): white composite bays · trapezoid deck · peg board · ribbed felt · bamboo · rubber
     comp: set('comp', 0, 0.04 * 1024 / 2.4, {}, { aniso: 12 }), deck: set('deck', 0, 0.12 * 1024 / 1.2), perf: set('perf', 0, 0.03 * 1024 / 0.6, {}, { aniso: 12 }), felt: set('felt', 0, 0.03 * 1024 / 1.2), ply: set('ply', 0, 0.02 * 1024 / 1.2), rub: set('rub', 0, 0.02 * 1024 / 1.2, {}, { aniso: 12 }), pave: set('pave', 0, 0.03 * 2048 / 4.8, { metalness: 0 }, { aniso: 16 }),   // sintered regolith blocks: pads, apron, paths
 
@@ -424,7 +424,12 @@ export function spaceMats(quality) {
   const timed = (key, pars, expr, base) => { const m = base || new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), old = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { old?.call(m, sh, r); sh.uniforms.uT = U.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp; uniform float uT;' + pars).replace('#include <opaque_fragment>', expr + '\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'sp_' + key; return m; };
   M.blink = timed('blink', '', '{ float s = fract(uT * 0.62 + fract(sin(dot(floor(vTp.xz / 5.0), vec2(12.9898, 78.233))) * 43758.5453)); outgoingLight *= 0.05 + 0.95 * smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.30, 0.46, s)); }');
   M.pulse = timed('pulse', '', '{ float s = 0.5 + 0.5 * cos(6.28318 * (vTp.x / 44.0 - uT * 0.62)); outgoingLight *= 0.30 + 1.55 * pow(s, 12.0); }', glow(false));
-  M.glass = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, envMapIntensity: 0.8 });   // clean pane: adds its reflections, never veils the black sky
+  M.glass = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, envMapIntensity: 1.7 });   // adds its reflections and a film of dust and wiping marks (thicker towards the sill), never veils the black sky
+  M.glass.onBeforeCompile = (sh) => { sh.uniforms.tGr = U.tGr; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn;').replace('#include <project_vertex>', '#include <project_vertex>\nvGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = mat3(modelMatrix) * objectNormal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn; uniform sampler2D tGr;').replace('#include <map_fragment>', `
+      { vec2 q = abs(vGn.y) > 0.75 ? vGp.xz : vec2(abs(vGn.x) > abs(vGn.z) ? vGp.z : vGp.x, vGp.y); float a = texture2D(tGr, q / 1.7).r, b = texture2D(tGr, vec2(q.x * 0.8 + q.y * 0.35, q.y * 0.25) / 0.9).g, c = texture2D(tGr, q / 0.34).r, s = smoothstep(0.42, 0.80, a * 0.55 + b * 0.45);
+        diffuseColor.rgb = vec3(1.0, 0.98, 0.94) * (0.010 + 0.060 * s * (0.5 + c)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.05;'); };
+  M.glass.customProgramCacheKey = () => 'sp_glass';
   M.visor = new THREE.MeshStandardMaterial({ color: '#c08a2a', roughness: 0.08, metalness: 1.0, envMapIntensity: 1.6 });
   // prop models: one atlas for solid things, one with cut-outs for plants
   const worn = (k, o) => { const m = std(o); m.userData.wear = k; return m; };
