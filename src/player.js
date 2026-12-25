@@ -17,6 +17,7 @@ import { motionSet } from './melee-motion.js';
 import { updateInspect } from './inspect.js';
 import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
+import { wantMed } from './med-models.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
@@ -28,6 +29,7 @@ import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, sta
 // 医薬品の系統（紫・金の上位互換を含む）— 処置ロジックを共有する
 const MED_KIND = { m_band: 'band', m_band2: 'band', m_band3: 'band', m_kit: 'kit', m_kit2: 'kit', m_kit3: 'kit', m_surg: 'surg', m_surg2: 'surg', m_surg3: 'surg', m_pain: 'pain', m_pain2: 'pain', m_pain3: 'pain' };
 const medKind = (id) => MED_KIND[id] || null;
+const MED_HOLD = { m_pain3: 'stim' };   // 見た目の動きだけ: アンプル「鎮魂」は錠剤ではなく注射
 
 
 const GUNSHOT_KIND = { pistol: 'pistol', smg: 'smg', rifle: 'rifle', shotgun: 'shotgun', dmr: 'dmr' };
@@ -168,7 +170,7 @@ export class Player {
     }
     if (d.fx && !fxCanUse(this, d)) return false;
     this.med = { item, grid, d, t: 0, dur: d.useTime * skillMult(this.game.profile, 'medTime') };   // 応急処置 skill
-    this.reload = null;
+    this.reload = null; wantMed(item.id);
     const sfx = { band: 'bandage', kit: 'medkit', surg: 'surgical', pain: 'pills' }[medKind(item.id)] || d.sfx || 'pills';
     this.game.audio.sfx(sfx);
     this.game.hud.progress(d.name + ' 使用中（右クリックで中止）', this.med.dur);
@@ -786,7 +788,7 @@ export class Player {
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
       dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
-      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: this.med ? { t: this.med.t, dur: this.med.dur, kind: medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
+      mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, med: this.med ? { t: this.med.t, dur: this.med.dur, id: this.med.item.id, left: this.med.item.uses, of: this.med.d.uses, kind: MED_HOLD[this.med.item.id] || medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),
     });
