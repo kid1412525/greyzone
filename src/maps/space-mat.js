@@ -276,9 +276,9 @@ function groundExtra(low) {
       .replace('#include <normal_fragment_maps>', `
       { vec3 Nw = normalize(vWN);
         float tz = texture2D(uCratT, P / 61.0 + 0.37).r; float br = 0.45 + 1.1 * smoothstep(0.32, 0.68, mix(tb, tz, 0.5));
-        vec2 g = (spN(uCratN, P / 26.0) * br + spQ(uCratN, Q / 17.0 + 0.61) * (1.25 - br) * 0.8) * mix(0.92, 0.22, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
-        g += spQ(uCratN, Q / 83.0 + 0.17) * mix(0.55, 0.10, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
-        g += spN(uCratN, P / 8.7 + 0.23) * mix(0.62, 0.16, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
+        vec2 g = (spN(uCratN, P / 26.0) * (0.55 + 0.45 * br) + spQ(uCratN, Q / 71.0 + 0.61) * 0.35) * mix(0.92, 0.22, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
+        g += spQ(uCratN, Q / 113.0 + 0.17) * mix(0.40, 0.08, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
+        g += spN(uCratN, P / 7.3 + 0.23) * mix(0.34, 0.12, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
         g += spQ(uRegN, Q / 3.1) * mix(0.22, 0.32, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
         g *= mix(0.42, 1.0, smoothstep(0.03, 0.34, abs(dot(Nw, normalize(cameraPosition - vWP)))));      // seen flat, the pits would shrink to ripples
         ${low ? '' : `float nr = 1.0 - smoothstep(3.0, 11.0, gd);
