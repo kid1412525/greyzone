@@ -55,7 +55,7 @@ export class CharAtlas {
   /** Work that can wait, a little of it every frame: pictures (each is one step) and the finer shapes of people (generators, see mergeParts). */
   later(job) { this.jobs.push(job); if (!this.raf) this.raf = requestAnimationFrame(this.tick ||= () => this.work()); }
   work(ms = 2.5) {
-    this.raf = 0; const t = performance.now(), many = this.jobs.length > 12; let u = t, drawn = 0; while (this.jobs.length && u - t < ms) { let at = 0, best = 1e9; for (let i = 0; i < this.jobs.length; i++) { const q = this.jobs[i], d = q.gpu ? -1 : q.near ? q.near() : 50; if (d < best) { best = d; at = i; } } if (best < 16) ms = Math.max(ms, 6);   // pictures first (without them clothes are grey), then the shapes of those who stand nearest; somebody close by may take more of the frame
+    this.raf = 0; const t = performance.now(), many = this.jobs.length > 12, slow = Math.min(100, t - (this.worked || t)) / 4; this.worked = t; let u = t, drawn = 0; while (this.jobs.length && u - t < ms) { let at = 0, best = 1e9; for (let i = 0; i < this.jobs.length; i++) { const q = this.jobs[i], d = q.gpu ? -1 : q.near ? q.near() : 50; if (d < best) { best = d; at = i; } } if (best < 16) ms = Math.max(ms, 6, slow);   // pictures first (without them clothes are grey), then the shapes of those who stand nearest; somebody close by may take more of the frame
       const j = this.jobs[at]; let done = true; try { done = j.next().done; } catch (e) { console.warn('[chars]', e); } if (done) this.jobs.splice(at, 1); const n = performance.now(); this.slow = Math.max(this.slow, n - u); u = n; if (done && j.gpu && ++drawn >= (many ? 3 : 1)) break; }
     if (this.jobs.length) this.raf = requestAnimationFrame(this.tick);
   }
