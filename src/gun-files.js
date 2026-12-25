@@ -13,9 +13,9 @@ export const TWO_PARTS = new Set(['agrip', 'agrip_half', 'barrel_long', 'barrel_
   'vgrip_vstab', 'x_irons', 'x_irons_ka', 'x_irons_os', 'x_irons_sp', 'x_kb_mag', 'x_kb_sight', 'x_kb_stock', 'x_kb_supp', 'x_kb_tac', 
   'x_m7_grip', 'x_m7_pg', 'x_m7_sight', 'x_m7_stock', 'x_m7_supp', 'x_mrad_grip', 'x_mrad_pg', 'x_mrad_sight', 'x_mrad_stock', 
   'x_mrad_supp']);
-export const TWO_BLADES = new Set(['knife', 'tomahawk']);
+export const TWO_BLADES = new Set(['balisong', 'bowie', 'hotblade', 'karambit', 'knife', 'machete', 'oboro', 'sledge', 'tanto', 'tomahawk', 'tsurara']);
 // every close-combat weapon and every attachment that has a model of its own
-export const BLADE_FILES = ['karambit', 'knife', 'sledge', 'tomahawk'];
+export const BLADE_FILES = ['balisong', 'bowie', 'hotblade', 'karambit', 'knife', 'machete', 'oboro', 'sledge', 'tanto', 'tomahawk', 'tsurara'];
 export const PART_FILES = ['agrip', 'agrip_half', 'barrel_long', 'barrel_match', 'barrel_short', 'brake', 'combo', 'comp', 'drum556', 'drum68', 'drum762', 
   'drum9', 'hider', 'holo', 'hstop', 'laser', 'light', 'mag556_40', 'mag762', 'mag762_30', 'mag9p', 'opendot', 'pg_cqb', 'pg_ergo', 
   'pg_heavy', 'pg_rubber', 'pg_std', 'pg_thumb', 'prism', 'prism_slim', 'reddot', 'riser', 'scope', 'scope6', 'scope6_netsu', 
