@@ -186,7 +186,7 @@ function sledgeGLB(g, out, src) {
 }
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
-const BLADES = { knife: null, tanto: ['#a466ff', 1.7], bowie: ['#ffa92c', 2.0], machete: ['#7ff0ff', 0.8], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], karambit: ['#ff2a44', 1.5], oboro: ['#a98cff', 1.5], sledge: ['#ff4a14', 1.35], balisong: null };
+const BLADES = { knife: null, tanto: ['#a466ff', 1.7], bowie: ['#ffa92c', 2.0], machete: ['#7ff0ff', 0.8], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 1.55], tsurara: ['#9fe4ff', 1.4], karambit: ['#ff2a44', 1.5], oboro: ['#a98cff', 1.5], sledge: ['#ff4a14', 1.35], balisong: null };
 /** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
 function bakedBlade(kind, g, out) {
   const src = window.__gzProceduralGuns ? null : seen(getMeleeGLB(kind, !!NEAR), 'melee:' + kind); if (!src) return false;
