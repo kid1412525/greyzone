@@ -5,6 +5,7 @@
 // Everything solid is a World.B() box (visual + collision agree); decals / instanced details
 // from metro-kit.js are visual only and sit on (or well above) those boxes.
 // ============================================================
+import { townStyle, townLights } from './town-models.js';
 import { mulberry32 } from '../noise.js';
 import { MetroKit } from './metro-kit.js';
 
@@ -97,7 +98,11 @@ export function makeKit(w, rt) {
       K.fb(side, fixed, a - wd / 2 - 0.1, a + wd / 2 + 0.1, y, y + 0.04, 0.18, 0.22, 'wood', NC);
     },
     /** Red paper lantern (two crossed quads). */
-    lantern(x, y, z, s = 0.34) { G.dec2('g_lantern', x, y, z, 'x', s, s * 1.4, 0.004); G.dec2('g_lantern', x, y, z, 'z', s, s * 1.4, 0.004); },
+    lantern(x, y, z, s = 0.34, on = false) {   // on: a bulb still burns inside
+      const o = on && w.props?.on ? { glow: 1.5, tint: '#ffc9a0' } : {};
+      G.dec2('g_lantern', x, y, z, 'x', s, s * 1.4, 0.004, o); G.dec2('g_lantern', x, y, z, 'z', s, s * 1.4, 0.004, o);
+      if (o.glow) { const LT = townLights(w); LT.spot(x, y - 0.1, z, 0.8, 5.5); LT.halo(x, y, z, 1.5, '#ff7a48', 1.1); }
+    },
 
     // ---------------------------------------------------------------- lights
     /** Ceiling lamp. kind: 'on' (lit + point-light candidate), 'flk' (flickering), 'off', 'red'. */
@@ -135,7 +140,11 @@ export function makeKit(w, rt) {
     },
     /** Tatami mats (decals) covering a room floor. */
     tatami(x0, z0, x1, z1, y) {
-      for (let x = x0; x < x1 - 0.5; x += 1.8) for (let z = z0, j = 0; z < z1 - 0.3; z += 0.9, j++) G.dec('g_tatami', Math.min(x + 0.9, x1 - 0.9), y + 0.045, Math.min(z + 0.45, z1 - 0.45), 'u', 1.8, 0.9, { off: 0.004 });
+      for (let x = x0; x < x1 - 0.5; x += 1.8) for (let z = z0, j = 0; z < z1 - 0.3; z += 0.9, j++) {
+        const cx = Math.min(x + 0.9, x1 - 0.9), cz = Math.min(z + 0.45, z1 - 0.45), h = w.hash(cx, cz, 1), k = 0.78 + 0.22 * w.hash(cx, cz, 2), g = (v) => Math.round(255 * Math.min(1, k * v)).toString(16).padStart(2, '0');
+        G.dec('g_tatami', cx, y + 0.045, cz, 'u', 1.8, 0.9, { off: 0.004, tint: `#${g(1)}${g(0.95 + 0.07 * h)}${g(0.86 + 0.16 * h)}`, rot: h < 0.5 ? 0 : Math.PI });
+        if (w.props.on && w.hash(cx, cz, 3) < 0.09) G.dec('g_stain', cx, y + 0.045, cz, 'u', 0.8 + h * 1.3, 0.7 + h, { off: 0.007, rot: h * 6 });
+      }
     },
 
     // ---------------------------------------------------------------- vehicles
@@ -433,7 +442,15 @@ export function makeKit(w, rt) {
         if (b.laundry) { K.fb(b.side, fx, b.a0 + 0.2, b.a1 - 0.2, y + 1.95, y + 1.99, dp - 0.4, dp - 0.36, 'metal', NC); K.fd('g_laundry', b.side, fx, (b.a0 + b.a1) / 2, y + 1.52, Math.min(2.4, b.a1 - b.a0 - 0.6), 0.95, { out: dp - 0.38 }); }
       }
       for (const [ax, az] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) K.anchors.push([ax, ry - 0.5, az]);
-      for (let L = 0; L < n; L++) K.lamp((x0 + x1) / 2 + (d.lampDx || 0), (L + 1) * fh - 0.3, (z0 + z1) / 2 + (d.lampDz || 0), false, (d.lit || []).includes(L) ? (d.flk === L ? 'flk' : 'on') : 'off');
+      const own = w.props.has('shelf');   // rooms with a style (src/maps/interior.js) bring their own lamps
+      for (let L = 0; L < n; L++) {
+        const nl = rt.lamps.length;
+        w.look(own ? 'shelf' : '-', () => K.lamp((x0 + x1) / 2 + (d.lampDx || 0), (L + 1) * fh - 0.3, (z0 + z1) / 2 + (d.lampDz || 0), false, (d.lit || []).includes(L) ? (d.flk === L ? 'flk' : 'on') : 'off'), () => {});
+        if (!own) continue;
+        rt.lamps.length = nl;
+        const cut = L ? (st && L <= top ? [hole(L)] : []) : (d.groundHoles || []);
+        (w.rooms ||= []).push({ x0: x0 + 0.15, z0: z0 + 0.15, x1: x1 - 0.15, z1: z1 - 0.15, y0: L * fh, h: fh - 0.3, style: townStyle(d, L), base: L ? 0.012 : 0.04, sheet: rectMinus({ x0: x0 + 0.15, z0: z0 + 0.15, x1: x1 - 0.15, z1: z1 - 0.15 }, cut).map((q) => [q.x0, q.z0, q.x1, q.z1]), dead: (d.lit || []).includes(L) ? 0.3 : 0.5 });
+      }
       if (d.inside) for (let L = 0; L < n; L++) d.inside(L, L * fh);
     },
 
