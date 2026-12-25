@@ -199,7 +199,7 @@ function buildings(w, K) {
     inside: (L, y) => {
       if (L === 0) {
         K.counter(-22, -52.6, -16, -51.8, 0, '#5a4a3a'); K.shelf(-23.5, -49, 6, 0, 1.8, 0.6, '#6a5a48');
-        for (let i = 0; i < 4; i++) G.glass(-21.8 + i * 1.5, 1.05, -52.5, -20.5 + i * 1.5, 1.45, -51.9);
+        for (const [a, b] of [[-21.8, -20.72], [-19.92, -19], [-18.8, -17.5], [-17.3, -16]]) G.glass(a, 1.05, -52.5, b, 1.45, -51.9);   // a gap for the jacket on the counter
         w.lootAt('jacket', -18, 1.0, -52.2, 0.3); w.lootAt('filing', -13.0, 0, -55.4, PI); w.lootAt('crate', -11.4, 0, -61.0);
         K.fd('f_pawn', 'n', -55.9, -19, 2.75, 2.6);
       }

@@ -409,7 +409,7 @@ export function fuelTanks(w, K) {
   const tank = (x, z, r, h, col, label, { hole = 0.6, gauge = 2.2, cage = null } = {}) => {
     K.mesh('ometal', 'cyl20', x, h / 2, z, r, h, r, col);
     for (let y = 2.2; y < h - 0.5; y += 2.2) K.mesh('ometal', 'cyl20', x, y, z, r * 1.004, 0.05, r * 1.004, '#6f6f67');
-    K.mesh('ometal', 'cyl20', x, h + 0.06, z, r * 1.02, 0.14, r * 1.02, '#5f5f58'); K.mesh('ometal', 'cyl20', x, 0.2, z, r * 1.04, 0.4, r * 1.04, '#77756c');
+    K.mesh('ometal', 'cyl20', x, h - 0.06, z, r * 1.02, 0.14, r * 1.02, '#5f5f58'); K.mesh('ometal', 'cyl20', x, 0.2, z, r * 1.04, 0.4, r * 1.04, '#77756c');
     K.mesh('ometal', 'cyl10', x, h + 0.45, z, 0.35, 0.7, 0.35, '#5a5c58'); w.C(x, h, z, 0.6, 0.8, 0.6, 'metal', { visible: false });
     const a = r * 0.924, b = r * 0.383, c = r * 0.707;
     w.B(x - a, 0, z - b, x + a, h, z + b, 'metal', { visible: false }); w.B(x - b, 0, z - a, x + b, h, z + a, 'metal', { visible: false }); w.B(x - c, 0, z - c, x + c, h, z + c, 'metal', { visible: false });

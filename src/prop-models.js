@@ -19,7 +19,7 @@ import { ASH, ASH_GLSL } from './ash.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { touchMode } from './touch-mode.js';
-import { lightVolumeShader } from './light-volume.js';
+import { lightVolumeShader, fewLights } from './light-volume.js';
 
 export const PACKS = ['loot', 'yard', 'goods', 'cars', 'trucks', 'plants', 'rail', 'indoor', 'site', 'dress', 'rooms', 'lab', 'loot_sp'];
 const LODS = [[/^(fir|snag|pine|tree)/, 22, 58], [/^bush/, 15, 40], [/^hesco/, 7, 20], [/^container/, 15, 52]];   // metres at which levels 1 / 2 take over (others: by size)
@@ -76,7 +76,7 @@ const SCAB = { rail: 1, yard: 0.9, trucks: 0.7, cars: 0.5, site: 0.5, goods: 0.3
 export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0, age = [1, 1] } = {}) {   // sway = plants: wind, tint everywhere, soft two-sided normals
   propNoise(); PROP_UNIFORMS.uPropDetail.value ||= detailTexture();
   mat.onBeforeCompile = (sh) => {
-    lightVolumeShader(sh);
+    lightVolumeShader(sh); fewLights(sh);
     Object.assign(sh.uniforms, PROP_UNIFORMS, { uPropCoarse: { value: coarse }, uPropScab: { value: scab }, uPropAge: { value: new THREE.Vector2(...age) } }, ASH);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -231,7 +231,7 @@ function canGroup(renderer) {
 
 /** All models of one world. add() while the map is built, then build() once; update() keeps the detail levels current. */
 export class PropBatch {
-  constructor(quality) { this.on = propsWanted(quality); this.items = []; this.meshes = []; this.live = null; this.cur = 0; }
+  constructor(quality) { this.on = propsWanted(quality); this.items = []; this.meshes = []; this.live = null; this.cur = 0; this.near = quality?.lod ?? 1; }
   has(model) { return this.on && where.has(model); }
 
   /** o: { tint, snow 0…1, s (scale or [x,y,z]), rx, rz, pre (shift before turning), part, far (m) } → item (its .id is valid after build()) */
@@ -329,12 +329,12 @@ export class PropBatch {
     if (!same) {
       K.set(e); L.rev = M.rev; L.cam = cam; const P = _fr.setFromProjectionMatrix(_m, cam.coordinateSystem, cam.reversedDepth).planes, T = M.tmp, O = M.order, D = L.tex.image.data, at = (this.stamp = (this.stamp || 0) + 1); let n = 0, g = 0, dirty = false;
       for (const it of M.items) {
-        if (!it.vis || (shadow && it.dark)) continue;
+        if (!it.vis || (shadow && (it.dark || (it.lod && it.r < (it.lod > 1 ? 0.9 : 0.4))))) continue;      // small things further off: nobody misses their shadow
         let i = 0; for (; i < 6; i++) { const p = P[i], q = p.normal; if (q.x * it.x + q.y * it.y + q.z * it.z + p.constant < -it.r) break; } if (i < 6) continue;
-        const G = it.geo; if (G.at !== at) { G.at = at; G.n = 0; O[g++] = G; } G.n++; T[n++] = it;
+        const G = shadow && it.lod + 1 < it.q.lods.length ? M.geo.get(it.q.lods[it.lod + 1]) || it.geo : it.geo; if (shadow) it.sg = G; if (G.at !== at) { G.at = at; G.n = 0; O[g++] = G; } G.n++; T[n++] = it;
       }
       for (let i = 0, k = g; i < g; i++) { const G = O[i], v = TOP + k; L.starts[i] = G.start; L.counts[i] = G.count; L.counts.inst[i] = G.n; G.base = k; k += G.n; G.n = 0; if (D[i] !== v) { D[i] = v; dirty = true; } }
-      for (let i = 0; i < n; i++) { const it = T[i], G = it.geo, k = G.base + G.n++; if (D[k] !== it.id) { D[k] = it.id; dirty = true; } }
+      for (let i = 0; i < n; i++) { const it = T[i], G = shadow ? it.sg : it.geo, k = G.base + G.n++; if (D[k] !== it.id) { D[k] = it.id; dirty = true; } }
       L.n = g; if (dirty) L.tex.needsUpdate = true;
     }
     b._indirectTexture = L.tex; b._multiDrawStarts = L.starts; b._multiDrawCounts = L.counts; b._multiDrawCount = L.n;
@@ -342,12 +342,13 @@ export class PropBatch {
 
   /** Levels of detail: a slice of the objects every frame. */
   update(cam, k = 1) {
+    const far = k * (0.5 + 0.5 * this.near); k *= this.near;      // 画質「中」 (main.js QUALITY): the coarser levels take over sooner
     for (const M of this.meshes) {
       const L = M.items, n = L.length; if (!n) continue;
       M.i ??= 0;
       for (let c = Math.min(n, Math.max(40, n >> 3)); c > 0; c--) {
         const it = L[M.i = (M.i + 1) % n], d = Math.hypot(it.x - cam.x, it.y - cam.y, it.z - cam.z) / k, h = it.lod;
-        const vis = d < it.cull * (it.vis ? 1.05 : 1);
+        const vis = d * k < it.cull * far * (it.vis ? 1.05 : 1);
         if (vis !== it.vis) { it.vis = vis; M.b.setVisibleAt(it.id, vis); M.rev++; }
         if (!vis) continue;
         let l = d > it.l2 * (h >= 2 ? 0.92 : 1) ? 2 : d > it.l1 * (h >= 1 ? 0.92 : 1) ? 1 : 0; l = Math.min(l, it.q.lods.length - 1);

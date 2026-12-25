@@ -22,7 +22,7 @@ export class Wires {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('wireR', new THREE.Float32BufferAttribute(R, 1)); g.setIndex(I); g.computeBoundingSphere();
-    const uH = { value: 720 }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+    const uH = { value: 720 }, m = new THREE.MeshBasicMaterial({ color: '#8c8c8c', vertexColors: true, transparent: true, depthWrite: false });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.wireH = uH;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float wireR; uniform float wireH; varying float vWire;')

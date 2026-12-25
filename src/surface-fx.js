@@ -17,7 +17,7 @@
 // Costs one noise fetch per layer. 画質「低」 keeps the plain materials (uniform switch, no recompile).
 // ============================================================
 import * as THREE from 'three';
-import { LV, lightVolumeShader } from './light-volume.js';
+import { LV, lightVolumeShader, fewLights } from './light-volume.js';
 import { PROP_UNIFORMS, propNoise } from './prop-models.js';
 import { touchMode } from './touch-mode.js';
 import { ASH, ASH_GLSL } from './ash.js';
@@ -249,7 +249,7 @@ export function weatherSurface(mat, kind) {
   if (!mat || touchMode || mat.userData.fx || /[?&]nofx\b/.test(globalThis.location?.search || '')) return mat;
   const K = KIND[kind]; mat.userData.fx = kind; const D = (n, v) => `#define FX_${n} ${(v ?? 1).toFixed(3)}\n`;
   mat.onBeforeCompile = (sh) => {
-    lightVolumeShader(sh); propNoise();
+    lightVolumeShader(sh); fewLights(sh); propNoise();
     Object.assign(sh.uniforms, FX, ASH, { uPropNoise: PROP_UNIFORMS.uPropNoise, uPropWet: PROP_UNIFORMS.uPropWet });
     const lv = sh.fragmentShader.includes('uLVOn') ? '#define FX_LV\n' : '', inc = (k) => MAPS[K.maps]?.[k] || `#include <${k}>`;
     const defs = lv + (K.code.includes('open_') ? '' : '#define FX_DRYSKY\n') + (K.def || '') + D('TONE', K.tone) + D('STREAK', K.streak) + D('FOOT', K.foot) + D('RUST', K.rust ?? 0) + D('LIME', K.lime ?? 0) + D('BREAK', K.brk) + D('PUDDLE', K.pud) + D('COPY', K.copy ?? 0.43) + D('FLAT', K.flat ?? 0) + D('ASH', K.ash ?? 1);

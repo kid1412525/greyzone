@@ -351,26 +351,29 @@ export class World {
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p, int o){ float s=0.0,a=0.5; for(int i=0;i<o;i++){ s+=a*n(p); p=mat2(0.8,0.6,-0.6,0.8)*p*2.07+3.1; a*=0.5;} return s; }
         void main(){
-          float y = max(vD.y, 0.0), s = max(dot(vD, uSun), 0.0), hz = smoothstep(0.015, 0.16, y);
+          float y = max(vD.y, 0.0), s = max(dot(vD, uSun), 0.0), hz = smoothstep(0.015, 0.16, y), th = 0.0;
           vec3 col = mix(uHorizon, uTop, pow(y, 0.6));
+          if (hz > 0.0) {
           vec2 dr = vec2(uTime*0.004, uTime*0.002), uv = vD.xz / (vD.y + 0.09);                      // the deck in perspective: finer and flatter towards the horizon
           // overcast: low stratus, soft folds of very little contrast in two sizes, a paler band where it thins out, everything a breath of ash brown lower down
-          float a = fbm(uv*0.62 + dr, 4), b = fbm(uv*1.9 + vec2(a*0.7) + dr*1.6 + 5.3, 4), c = a*0.62 + b*0.38, th = smoothstep(0.30, 0.66, c);
+          vec3 over = col, fair = col;
+          if (uCover > 0.0) {
+          float a = fbm(uv*0.62 + dr, 4), b = fbm(uv*1.9 + vec2(a*0.7) + dr*1.6 + 5.3, 4), c = a*0.62 + b*0.38; th = smoothstep(0.30, 0.66, c);
           float az = dot(normalize(vD.xz + 1e-5), normalize(uSun.xz + 1e-5)) * 0.5 + 0.5;            // the side of the sun is brighter as a whole
-          vec3 over = col * mix(1.10, 0.90, th) * mix(0.90, 1.16, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.55, -0.05, 0.07);   // edges turned to the sun are a little lighter
-          over = mix(over, over * vec3(1.05, 0.99, 0.91), (1.0 - y) * 0.7);
+          over = col * mix(1.10, 0.90, th) * mix(0.90, 1.16, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.55, -0.05, 0.07);   // edges turned to the sun are a little lighter
+          over = mix(over, over * vec3(1.05, 0.99, 0.91), (1.0 - y) * 0.7); }
           // fair weather: single clouds, lit on the side of the sun
-          vec2 uf = vD.xz / (vD.y + 0.15) * 1.25 + dr; uf += (vec2(n(uf*0.7 + 9.1), n(uf*0.7 + 4.7)) - 0.5) * 0.9;
+          if (uCover < 1.0) { vec2 uf = vD.xz / (vD.y + 0.15) * 1.25 + dr; uf += (vec2(n(uf*0.7 + 9.1), n(uf*0.7 + 4.7)) - 0.5) * 0.9;
           float cf = fbm(uf, 5), lf = clamp((cf - fbm(uf + normalize(uSun.xz + 1e-4) * 0.30, 3) - 0.045) * 3.4, -1.0, 1.0);
-          vec3 fair = mix(col, uHorizon * (1.12 + 0.30 * lf) * mix(1.0, 0.80, smoothstep(0.62, 0.80, cf)), smoothstep(0.46, 0.66, cf) * 0.85);
-          col = mix(col, mix(fair, over, uCover), hz);
+          fair = mix(col, uHorizon * (1.12 + 0.30 * lf) * mix(1.0, 0.80, smoothstep(0.62, 0.80, cf)), smoothstep(0.46, 0.66, cf) * 0.85); }
+          col = mix(col, mix(fair, over, uCover), hz); }
           col += vec3(1.0,0.89,0.72) * (pow(s, 26.0) * mix(0.42, 0.17, uCover) + pow(s, 4.0) * mix(0.13, 0.15, uCover)) * mix(1.0, 1.15 - 0.35 * th, uCover);
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     }));
-    sky.renderOrder = -10;
+    sky.renderOrder = this.ownLight ? -10 : 5;      // last of the opaque things: only the sky one sees is worked out
     this.sky = sky;
     scene.add(sky);
 
