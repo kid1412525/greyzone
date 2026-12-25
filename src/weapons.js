@@ -1027,6 +1027,7 @@ function drumMag(G, file = null, kind = '') {
 function mountModMeshes(G, k, item) {
   const mods = item?.mods || {};
   const M = mats(), g = G.group;
+  if (mods.sight && !G.riserAt && G.railY && ITEMS[item.id]?.glb === 'autoshot_aa12') { G.riserAt = new THREE.Vector3(0, G.railY, G.railZ); G.railY += 0.014; }      // its tall fixed front post would stand in the window of a low sight: on the riser (14 mm) one looks over it
   // GLB anchors (rail / grip_anchor / tac_anchor empties) override the per-kind tables
   const rail = G.railY ?? { pistol: 0.075, smg: 0.088, rifle: 0.094, shotgun: 0.078, dmr: 0.084, revolver: 0.08, pdw: 0.087, battle: 0.094, sniper: 0.075, lmg: 0.12, autoshot: 0.09 }[k] ?? 0.09;
   const sz = (mods.sight?.id === 'md_mrad_optic' || (mods.sight?.id === 'md_8x' && k === 'sniper' && G.railZ != null) ? -0.065 : 0) + (G.railZ ?? { pistol: -0.06, smg: -0.08, rifle: -0.06, shotgun: -0.02, dmr: -0.08, pdw: -0.06, battle: -0.08, sniper: -0.06, lmg: -0.02, autoshot: -0.07 }[k] ?? -0.06);      // the long scopes sit further out, clear of the corner of the screen

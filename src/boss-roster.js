@@ -326,7 +326,7 @@ function drawLaser(c, b, k, dt) {
   arr[0] = o.x; arr[1] = o.y; arr[2] = o.z; arr[3] = _b.x; arr[4] = _b.y; arr[5] = _b.z;
   L.line.geometry.attributes.position.needsUpdate = true;
   L.line.material.opacity = L.on * (0.75 + 0.25 * Math.sin(b.game.time * 31));
-  L.dot.position.copy(_b); L.dot.material.opacity = L.on;
+  L.dot.position.copy(_b); L.dot.material.opacity = L.on * clamp((_b.distanceTo(b.game.camera.position) - 1) / 2, 0, 1);      // painted on the player himself it would burn right before the eye
   L.pt.copy(_b);
 }
 

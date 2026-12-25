@@ -100,7 +100,7 @@ export const ITEMS = {
   },
   w_mpx: {
     glb: 'smg_mpx', name: 'MPX 短機関銃「黒鷺」', short: '黒鷺', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 620000, rarity: 'legendary', minLv: 26,
-    caliber: '9x19', mag: 35, rpm: 950, modes: ['auto', 'semi'], recoil: 0.5, spread: 0.008, adsZoom: 1.45, ergo: 94, model: 'smg',
+    caliber: '9x19', mag: 35, rpm: 1060, modes: ['auto', 'semi'], recoil: 0.5, spread: 0.008, adsZoom: 1.45, ergo: 94, model: 'smg',
     reloadTime: 2.0,
     color: '#4a4232', desc: 'ガスピストン式の最上級9mmサブマシンガンを特注仕上げした一挺。反動・精度・取り回しすべてが短機関銃の頂点。【伝説】',
   },
@@ -137,8 +137,8 @@ export const ITEMS = {
   },
   w_usas: {
     glb: 'autoshot_usas', name: 'USAS-12「轟」', short: '轟', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 540000, rarity: 'legendary', minLv: 24,
-    caliber: '12g', mag: 12, rpm: 360, modes: ['auto', 'semi'], magFed: true, recoil: 1.95, spread: 0.012, adsZoom: 1.3, ergo: 46, model: 'autoshot',
-    reloadTime: 2.9, noMods: ['mag'], sound: 'autoshot',
+    caliber: '12g', mag: 12, rpm: 360, modes: ['auto', 'semi'], magFed: true, recoil: 1.6, spread: 0.0095, adsZoom: 1.3, ergo: 56, model: 'autoshot',
+    reloadTime: 2.6, noMods: ['mag'], sound: 'autoshot',
     color: '#34362f', desc: '箱型マガジンのフルオート散弾銃。12発の散弾を一気に叩き込む近距離最強クラス。【伝説】',
   },
   // 7.62x51
@@ -212,7 +212,7 @@ export const ITEMS = {
   },
   w_mrad: {
     glb: 'sniper_mrad', name: 'MRAD 狙撃銃「天穹」', short: '天穹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1250000, rarity: 'legendary', minLv: 30,
-    caliber: '8.4', mag: 10, rpm: 70, modes: ['bolt'], cycle: 0.8, recoil: 2.6, spread: 0.0011, adsZoom: 1.6, ergo: 40, model: 'sniper', optic: 'md_8x',
+    caliber: '8.4', mag: 10, rpm: 85, modes: ['bolt'], cycle: 0.7, recoil: 2.6, spread: 0.0011, adsZoom: 1.6, ergo: 40, model: 'sniper', optic: 'md_8x',
     reloadTime: 3.0, sound: 'sniper',
     color: '#4a4436', desc: 'モジュラー式シャーシの最高級ボルトアクション狙撃銃。10発マガジンと高速ボルトで、.338を立て続けに撃ち込める。【伝説】',
   },
@@ -231,22 +231,22 @@ export const ITEMS = {
   w_kongo: {
     glb: 'autoshot_aa12',   // weapon-models.js variant (AA-12 look on the autoshot kind)
     name: 'AA-12「金剛」フルオート散弾銃', short: '金剛', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 265000,
-    caliber: '12g', mag: 20, rpm: 320, modes: ['auto', 'semi'], magFed: true, recoil: 2.35, spread: 0.016, adsZoom: 1.3, ergo: 30, model: 'autoshot',
-    reloadTime: 4.4, noMods: ['mag'], sound: 'autoshot', noTrade: true, bossOnly: true,
+    caliber: '12g', mag: 20, rpm: 320, modes: ['auto', 'semi'], magFed: true, recoil: 1.8, spread: 0.0115, adsZoom: 1.3, ergo: 40, model: 'autoshot',
+    reloadTime: 3.7, noMods: ['mag'], sound: 'autoshot', noTrade: true, bossOnly: true,
     color: '#3a3d33', desc: '重装兵「金剛」が抱えていた20連ドラム給弾のフルオート散弾銃。重く扱いにくいが、近距離の制圧力は比類がない。【ボス限定】',
   },
   w_hisame: {
     glb: 'sniper_mk22',     // weapon-models.js variant (MK22 chassis on the sniper kind)
     name: 'MK22「氷雨」狙撃銃', short: '氷雨', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 310000,
-    caliber: '8.4', mag: 8, rpm: 110, modes: ['semi'], recoil: 2.9, spread: 0.0016, adsZoom: 1.6, ergo: 30, model: 'sniper', optic: 'md_8x',
-    reloadTime: 3.6, sound: 'sniper', noTrade: true, bossOnly: true,
+    caliber: '8.4', mag: 8, rpm: 110, modes: ['semi'], recoil: 2.6, spread: 0.0013, adsZoom: 1.6, ergo: 38, model: 'sniper', optic: 'md_8x',
+    reloadTime: 3.1, sound: 'sniper', noTrade: true, bossOnly: true,
     color: '#c8ccd0', desc: '狙撃手「氷雨」の白い半自動狙撃銃。改造により.338ラプアマグナムをボルト操作なしで連射できる。【ボス限定】',
   },
   w_oboro: {
     glb: 'smg_sd',          // weapon-models.js variant (integral suppressor)
     name: 'MP5SD「朧」消音短機関銃', short: '朧', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 168000,
-    caliber: '9x19', mag: 32, rpm: 900, modes: ['auto', 'semi'], recoil: 0.62, spread: 0.011, adsZoom: 1.4, ergo: 88, model: 'smg',
-    reloadTime: 2.3, sound: 'pdw', noTrade: true, bossOnly: true,
+    caliber: '9x19', mag: 32, rpm: 1020, modes: ['auto', 'semi'], recoil: 0.48, spread: 0.0085, adsZoom: 1.4, ergo: 92, model: 'smg',
+    reloadTime: 2.0, sound: 'pdw', noTrade: true, bossOnly: true,
     color: '#24262b', desc: '狩人「朧」が使っていた消音器付きの短機関銃。反動が極めて小さい。【ボス限定 — 9mmサプレッサー装着済】',
   },
 
@@ -393,15 +393,15 @@ export const ITEMS = {
   bp_carbon: { name: 'カーボンシェルパック「鴉」', short: '鴉', type: 'backpack', gw: 6, gh: 7, w: 2, h: 3, price: 118000, minLv: 15, look: 'carbon', color: '#2c2a33', desc: 'カーボン製の硬質シェルに荷室を収めた特殊部隊用パック。大型遠征リュックを上回る容量で、移動速度は落ちない。' },
   bp_frame: { name: '背負子式フレームパック「大鷲」', short: '大鷲', type: 'backpack', gw: 7, gh: 8, w: 3, h: 3, price: 168000, speed: -0.06, minLv: 20, look: 'frame', color: '#5a4630', desc: '外骨格フレームに大容量の荷室を載せた最大級の背負子。圧倒的な容量と引き換えに、背負っている間は移動速度が落ちる。' },
   // boss-only rare drops (bosses.js BOSS_BAG): one red-tier pack per boss — never sold by traders
-  bp_goutetsu: { name: '指揮官強襲リュック「轟鉄」', short: '轟鉄', type: 'backpack', gw: 7, gh: 6, w: 2, h: 3, price: 1400000, look: 'raid', color: '#5a2e2a', noTrade: true, bossOnly: true, desc: '指揮官「轟鉄」が背負っていた指揮官用の強襲リュック。山猫を一回り大きくした造りで、長物も楽に収まる。ボスからの稀少ドロップ。' },
-  bp_misago: { name: '狙撃手用ロングパック「鶚」', short: '鶚', type: 'backpack', gw: 4, gh: 9, w: 2, h: 3, price: 1200000, look: 'roll', color: '#4a5236', noTrade: true, bossOnly: true, desc: '狙撃手「鶚」の縦長ロングパック。分解した長物や弾薬を縦に詰め込める。軽く、動きを妨げない。ボスからの稀少ドロップ。' },
-  bp_onikuma: { name: '処刑人の背負子「鬼熊」', short: '鬼熊', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 2400000, speed: -0.04, look: 'frame', color: '#4a2e22', noTrade: true, bossOnly: true, desc: '処刑人「鬼熊」の巨大な背負子。大鷲をも上回る最大級の容量だが、そのぶん少し重い。ボスからの稀少ドロップ。' },
-  bp_kongo: { name: '重装外骨格パック「金剛」', short: '金剛', type: 'backpack', gw: 7, gh: 8, w: 3, h: 3, price: 2200000, look: 'carbon', color: '#8a6a2a', noTrade: true, bossOnly: true, desc: '重装兵「金剛」の外骨格に直結していた硬質シェルパック。大容量なのに重さを感じさせない。ボスからの稀少ドロップ。' },
-  bp_hisame: { name: '雪原迷彩パック「氷雨」', short: '氷雨', type: 'backpack', gw: 7, gh: 5, w: 3, h: 2, price: 1300000, look: 'assault', color: '#c8d0d6', noTrade: true, bossOnly: true, desc: '雪原の狙撃手「氷雨」の白い横長パック。幅が広く、長物を横にしたまま何丁も収まる。ボスからの稀少ドロップ。' },
-  bp_oboro: { name: '隠密行動パック「朧」', short: '朧', type: 'backpack', gw: 6, gh: 8, w: 2, h: 3, price: 1600000, look: 'carbon', color: '#2b2733', noTrade: true, bossOnly: true, desc: '狩人「朧」の黒い隠密行動用パック。擦れ音の出ない素材で、大容量ながら身軽に動ける。ボスからの稀少ドロップ。' },
-  bp_kuroshio: { name: '防水航海パック「黒潮」', short: '黒潮', type: 'backpack', gw: 7, gh: 7, w: 3, h: 3, price: 1900000, look: 'carbon', color: '#1f4a6a', noTrade: true, bossOnly: true, desc: '密輸船長「黒潮」が積荷の上前を詰めていた溶着防水のダッフルパック。潮と油の匂いが染みついているが、容量は折り紙付き。ボスからの稀少ドロップ。' },
+  bp_goutetsu: { name: '指揮官強襲リュック「轟鉄」', short: '轟鉄', type: 'backpack', gw: 9, gh: 7, w: 2, h: 3, price: 1400000, look: 'raid', color: '#5a2e2a', noTrade: true, bossOnly: true, desc: '指揮官「轟鉄」が背負っていた指揮官用の強襲リュック。山猫を一回り大きくした造りで、長物も楽に収まる。ボスからの稀少ドロップ。' },
+  bp_misago: { name: '狙撃手用ロングパック「鶚」', short: '鶚', type: 'backpack', gw: 6, gh: 10, w: 2, h: 3, price: 1200000, look: 'roll', color: '#4a5236', noTrade: true, bossOnly: true, desc: '狙撃手「鶚」の縦長ロングパック。分解した長物や弾薬を縦に詰め込める。軽く、動きを妨げない。ボスからの稀少ドロップ。' },
+  bp_onikuma: { name: '処刑人の背負子「鬼熊」', short: '鬼熊', type: 'backpack', gw: 9, gh: 9, w: 3, h: 3, price: 2400000, speed: -0.04, look: 'frame', color: '#4a2e22', noTrade: true, bossOnly: true, desc: '処刑人「鬼熊」の巨大な背負子。大鷲をも上回る最大級の容量だが、そのぶん少し重い。ボスからの稀少ドロップ。' },
+  bp_kongo: { name: '重装外骨格パック「金剛」', short: '金剛', type: 'backpack', gw: 8, gh: 9, w: 3, h: 3, price: 2200000, look: 'carbon', color: '#8a6a2a', noTrade: true, bossOnly: true, desc: '重装兵「金剛」の外骨格に直結していた硬質シェルパック。大容量なのに重さを感じさせない。ボスからの稀少ドロップ。' },
+  bp_hisame: { name: '雪原迷彩パック「氷雨」', short: '氷雨', type: 'backpack', gw: 10, gh: 6, w: 3, h: 2, price: 1300000, look: 'assault', color: '#c8d0d6', noTrade: true, bossOnly: true, desc: '雪原の狙撃手「氷雨」の白い横長パック。幅が広く、長物を横にしたまま何丁も収まる。ボスからの稀少ドロップ。' },
+  bp_oboro: { name: '隠密行動パック「朧」', short: '朧', type: 'backpack', gw: 7, gh: 9, w: 2, h: 3, price: 1600000, look: 'carbon', color: '#2b2733', noTrade: true, bossOnly: true, desc: '狩人「朧」の黒い隠密行動用パック。擦れ音の出ない素材で、大容量ながら身軽に動ける。ボスからの稀少ドロップ。' },
+  bp_kuroshio: { name: '防水航海パック「黒潮」', short: '黒潮', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 1900000, look: 'carbon', color: '#1f4a6a', noTrade: true, bossOnly: true, desc: '密輸船長「黒潮」が積荷の上前を詰めていた溶着防水のダッフルパック。潮と油の匂いが染みついているが、容量は折り紙付き。ボスからの稀少ドロップ。' },
 
-  bp_yamanari: { name: '火薬庫背負子「山鳴」', short: '山鳴', type: 'backpack', gw: 8, gh: 7, w: 3, h: 3, price: 2100000, speed: -0.02, look: 'frame', color: '#8a5a1e', noTrade: true, bossOnly: true, desc: '発破師「山鳴」が雷管と火薬箱を担いで切羽へ通った、帆布張りの背負子。湿気も衝撃も通さない造りで、横に広く荷が収まる。ボスからの稀少ドロップ。' },   // 灰沢ダム (boss-yamanari.js)
+  bp_yamanari: { name: '火薬庫背負子「山鳴」', short: '山鳴', type: 'backpack', gw: 9, gh: 8, w: 3, h: 3, price: 2100000, speed: -0.02, look: 'frame', color: '#8a5a1e', noTrade: true, bossOnly: true, desc: '発破師「山鳴」が雷管と火薬箱を担いで切羽へ通った、帆布張りの背負子。湿気も衝撃も通さない造りで、横に広く荷が収まる。ボスからの稀少ドロップ。' },   // 灰沢ダム (boss-yamanari.js)
 
   // ---------------- weapon attachments (type 'mod'; slot: sight | muzzle | grip | mag) ----------------
   md_prism: { name: '2倍プリズムサイト', short: 'Prism', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle', 'dmr'], adsZoom: 2.1, spread: 0.93, scope: false, model: 'prism', w: 1, h: 1, price: 19000, color: '#3a3e42', desc: '低倍率のプリズムサイト。近〜中距離で狙いやすい。' },

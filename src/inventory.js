@@ -38,6 +38,7 @@ export function newItem(id, opts = {}) {
 export function containerGrid(d, g = new Grid(d.gw, d.gh)) {
   g.kind = d.type;
   if (d.type === 'rig' || d.type === 'case') { g.w = d.gw; g.h = d.gh; }
+  if (d.type === 'backpack') { g.w = Math.max(g.w, d.gw); g.h = Math.max(g.h, d.gh); }      // a pack saved when it was smaller grows with its def; what lies in it stays where it is
   if (d.type === 'case') g.unit = true;   // key case: every stored item takes exactly 1 cell
   if (d.type === 'box') { g.w = d.gw; g.h = d.gh; g.kind = `box:${d.accept || 'any'}`; }   // stash box: kind carries what it accepts (stash-box.js)
   g.parts = pouchesOf(d);

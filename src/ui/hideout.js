@@ -20,6 +20,7 @@ import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leader
 import { mountRaidConditions } from './raid-conditions.js';
 import { awaitMap } from '../map-preload.js';
 import { weeklyDeployGate } from '../weekly-ops.js';   // 特殊作戦: block deploy with rule-breaking gear
+import { gradeText } from '../weapon-stats.js';
 import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // map select on DEPLOY (src/ui/map-select.js)
 import { mapMeta } from '../maps/index.js';
 import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新規登録 / 展示できる持ち帰り品
@@ -68,7 +69,7 @@ export const buyCount = (d) => (d.type === 'ammo' ? Math.max(1, Math.floor(d.sta
 export function keyStats(d) {
   const s = (k, v) => `<i>${k}</i>${v}`;
   switch (d.type) {
-    case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/')].join(' · ');
+    case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/'), gradeText(d)].filter(Boolean).join(' · ');
     case 'melee': return [s('SLASH', d.slash[0]), s(d.chop ? 'CHOP' : 'STAB', `${d.stab[0]}/${d.stab[1]}`), s('SPD', `${Math.round((d.spd || 1) * 100)}%`), s('REACH', `${(1.9 + (d.reach || 0)).toFixed(1)}m`)].join(' · ');
     case 'ammo': return [s('DMG', d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg), s('LV', 'Lv' + (rarityOf(d) + 1)), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
     case 'armor': case 'helmet': return [s('LV', 'Lv' + (rarityOf(d) + 1)), s('DUR', d.maxDur), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : (d.type === 'helmet' ? 'HEADWEAR' : 'BODY')].join(' · ');

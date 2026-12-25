@@ -10,6 +10,7 @@
 // Weapon defaults live here (keyed by item id, class fallback) so items.js weapon entries stay untouched.
 // ============================================================
 import { ITEMS } from './items.js';
+import { rarityOf } from './rarity.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 100 is the ceiling of what ordinary parts can reach. 至宝の専用パーツ (mods.js isSignature) count on top of it: `s.sig` holds their share
@@ -29,7 +30,7 @@ const CLS = {
   shotgun: { range: 22, minK: 0.5, vel: 400, zero: 25, stability: 46, hipK: 1 },
   dmr: { range: 120, minK: 0.75, vel: 820, zero: 100, stability: 66, hipK: 2.6 },
 };
-// per-weapon overrides (stock barrel). dmgMul stays 1 so default TTK is unchanged.
+// per-weapon overrides (stock barrel).
 const BASE = {
   w_px9: { range: 25, vel: 360, stability: 50 },
   w_vk5: { range: 32, vel: 400, stability: 62 },
@@ -43,9 +44,9 @@ const BASE = {
   w_lr84: { range: 160, vel: 900, stability: 72, hipK: 3 },
   w_lm556: { range: 65, vel: 880, stability: 42, hipK: 1.25 },
   w_sa12: { range: 16, vel: 400, stability: 46 },
-  w_kongo: { range: 18, vel: 380, stability: 44 },
-  w_hisame: { range: 150, vel: 880, stability: 72, hipK: 2.8 },
-  w_oboro: { range: 26, vel: 300, stability: 66 },
+  w_kongo: { range: 25, vel: 400, stability: 54 },
+  w_hisame: { range: 168, vel: 910, stability: 78, hipK: 2.7 },
+  w_oboro: { range: 34, vel: 300, stability: 76, hipK: 0.72 },
   // caliber × rarity roster
   w_g17: { range: 24, vel: 360, stability: 48 },
   w_vector: { range: 28, vel: 380, stability: 70, hipK: 0.75 },
@@ -55,7 +56,7 @@ const BASE = {
   w_hk416: { range: 85, vel: 900, stability: 74, hipK: 0.9 },
   w_dbl: { range: 20, vel: 400, stability: 44 },
   w_m1014: { range: 24, vel: 410, stability: 52 },
-  w_usas: { range: 20, vel: 400, stability: 52 },
+  w_usas: { range: 27, vel: 420, stability: 62 },
   w_r700: { range: 110, vel: 820, stability: 62, hipK: 3 },
   w_m1a: { range: 105, vel: 800, stability: 60, hipK: 2.4 },
   w_fal: { range: 85, vel: 820, stability: 52, hipK: 1.2 },
@@ -67,11 +68,20 @@ const BASE = {
   w_sav110: { range: 130, vel: 860, stability: 58, hipK: 3.4 },
   w_t5000: { range: 145, vel: 880, stability: 66, hipK: 3.1 },
   w_trg42: { range: 155, vel: 895, stability: 70, hipK: 3 },
-  w_mrad: { range: 175, vel: 930, stability: 82, hipK: 2.6 },
-  w_kb: { range: 48, vel: 715, stability: 78, hipK: 0.72 },   // 4.7x30mm PDW: flatter and longer-reaching than 9mm
+  w_mrad: { range: 190, vel: 950, stability: 82, hipK: 2.6 },
+  w_kb: { dmgMul: 1.12, range: 48, vel: 715, stability: 78, hipK: 0.72 },   // 4.7x30mm PDW: flatter and longer-reaching than 9mm
 };
 // reference round per caliber for the damage score (so a 9mm and a .338 read differently)
 const REF_DMG = { '9x19': 54, '5.56': 58, '7.62': 80, '6.8': 86, '12g': 120, '11m': 92, '8.4': 135, '4.7': 44 };
+
+/**
+ * What a gun of 金 / 赤 rarity does with the same round: damage, and what comes through armour of the round's own level (`pierce`).
+ * Goes by the rarity of the item, so a new gun gets it by itself. Only for guns in the player's hands (mods.js wstats): bots fire by the raw def and stay as they were.
+ */
+export const GRADE = { 4: { dmg: 1.22, pierce: 0.12, name: '名銃' }, 5: { dmg: 1.4, pierce: 0.22, name: '至宝' } };
+export const gradeOf = (d) => GRADE[rarityOf(d)] || null;
+/** What that means in words ('' for ordinary guns): shown in the item card and the shop. */
+export const gradeText = (d) => { const g = gradeOf(d); return g ? `威力 +${Math.round((g.dmg * weaponBase(d).dmgMul - 1) * 100)}% · 同Lv防具 +${Math.round(g.pierce * 100)}%` : ''; };
 
 let _ids = null;
 /** id of a weapon def / wstats object / instance. */
