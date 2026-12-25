@@ -584,7 +584,7 @@ export class Bot {
           // lost sight
           this.fireCd -= dt;
           const since = g.time - this.lastSeenT;
-          if (this.lastSeen) faceTarget = this.lastSeen;
+          if (this.lastSeen) faceTarget = this.lastSeen; else { this.setState('search'); break; }   // nobody known to fight: look around instead
           if (since > 1.5) {
             if (this.weapon.loaded < this.wdef.mag * 0.5 && this.reloadT <= 0) { this.reloadT = 2.6; this.weapon.loaded = 0; this.tryShoot(0, this.lastSeen); }
             if (this.reloadT > 0) this.tryShoot(dt, this.lastSeen);
