@@ -40,8 +40,8 @@ const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* /
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '通常 · 現金と物資',
-  kimitsu: '体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
-  gokuhi: '体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
+  kimitsu: 'マップ全体が機密 · 体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
+  gokuhi: 'マップ全体が極秘 · 体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };

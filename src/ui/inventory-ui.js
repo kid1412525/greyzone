@@ -544,7 +544,7 @@ export class InventoryUI {
       const sz = sizeOf(next);
       const mult = typeof L.searchTime === 'number' && L.searchTime > 0 ? L.searchTime : 1;
       this.search = { item: next, t: 0, dur: searchDuration(next, sz, mult, skillMult(this.profile, 'searchTime')) };   // rarity (src/rarity.js) + 探索 skill
-      this.sfx('search');
+      if (performance.now() - (this._rustleT || 0) > 850) { this._rustleT = performance.now(); this.sfx('search'); }      // small things come up faster than one rustle lasts: they share it
       this.render();
       return;
     }

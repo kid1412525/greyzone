@@ -55,8 +55,8 @@ export const POSES = {
   // ---- guns, left hand
   // the gun rests in the palm: hand right under it and a little to the far side, fingers up the right flank, thumb forward along the left one. The forend runs
   // from the web of the thumb to the heel of the hand, so the wrist lies below and behind it and the elbow hangs under the gun
-  l_handguard: { axis: [0, 0, -1], palm: [0.21, -0.98, 0], r: 0.026, tilt: 0.95, thumb: [0.05, 0.25, -1], bend: 1, f: 'wrap' },
-  l_pump: { axis: [0, 0, -1], palm: [0.21, -0.98, 0], r: 0.025, tilt: 0.90, thumb: [0.05, 0.25, -1], bend: 1, f: 'wrap' },
+  l_handguard: { axis: [0, 0, -1], palm: [-0.26, -0.97, 0], r: 0.026, tilt: 0.85, thumb: [0.10, 0.62, -0.80], bend: 1, f: 'wrap' },
+  l_pump: { axis: [0, 0, -1], palm: [-0.26, -0.97, 0], r: 0.025, tilt: 0.82, thumb: [0.10, 0.62, -0.80], bend: 1, f: 'wrap' },
   l_foregrip: { axis: [0, 1, 0], palm: [-0.92, 0, 0.42], r: 0.016, tilt: 0.52, f: 'hammer' },
   l_pistol_support: { axis: [0, Math.cos(16 * R), -Math.sin(16 * R)], palm: [-1, 0, 0.20], r: 0.024, tilt: 0.62, thumbOn: { at: [-0.0155, 0.046, -0.072], w: 0.10 }, f: 'hammer' },
   l_mag: { axis: [0, 1, -0.05], palm: [-0.88, -0.10, 0.35], r: 0.016, tilt: 0.42, thumb: [0.10, 0.75, -0.45], bend: 0.8, f: 'wrap' },      // round it like a tin: thumb up along the near side, fingers over the front to the far side

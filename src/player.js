@@ -148,7 +148,6 @@ export class Player {
     this.flinch = Math.min(1, this.flinch + res.dmg / 40);
     this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
     this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
-    if (part === 'head' && res.protectedBy === 'helmet' && !res.penetrated) g.hud.flash('rgba(255,255,255,0.25)');
     fxOnHit(this, part, res);   // med-fx.js: concussion tremor / immunity
     if (H.dead) { this.dead = true; g.onPlayerDeath(attacker, part); }
   }

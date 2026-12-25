@@ -386,8 +386,8 @@ class Game {
     this.extracting = null;
     setHighRate(!this.scavRun && !this.storyRun && !this.rangeMode && Math.random() < HIGH_RATE_CHANCE);   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
     this.hud.setHighRate?.(highRate());
-    // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range / boss raid runs are always ノーマル
-    { const want = this.scavRun || this.storyRun || this.rangeMode || this.bossRaidPending ? 'normal' : (this.raidTierChoice || 'normal');
+    // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range runs are always ノーマル, a boss raid runs at its own 難度 (loot, enemies and events too, not only the bosses)
+    { const want = this.scavRun || this.storyRun || this.rangeMode ? 'normal' : (this.bossRaidPending ? this.bossRaidTier : this.raidTierChoice) || 'normal';
       setRaidTier(P.gearValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     setMeleeSeen(this.profile.melee?.owned);
     setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
@@ -590,7 +590,7 @@ class Game {
     if (!target.revealed) target.revealed = new Set();
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)
     target.title = target.title || target.name;
-    this.audio.sfx(target.type === 'safe' ? 'safe_open' : 'search', { kind: SEARCH_SOUND[target.type] || (target.kind === 'corpse' ? 'body' : 'bag') });
+    this.audio.sfx(target.type === 'safe' ? 'safe_open' : 'search', { kind: SEARCH_SOUND[target.type] || (target.kind === 'corpse' ? 'body' : 'bag') }); this.inv._rustleT = performance.now();
     this.toggleInventory(target);
   }
 
@@ -715,13 +715,14 @@ class Game {
       const e = hit.ent;
       const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance
       if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
+      const own = e === P;      // the player's own body: sparks, lint and mist would burst right before the eye and white out the picture, shot after shot (the red edge, the arc and the sound tell it)
       if (res.protectedBy && res.blocked) {
-        this.effects.armorSpark(end);
+        if (!own) this.effects.armorSpark(end);
         if (e !== P) this.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : 'impact_armor', { pos: end });
         if (shooter === P && e !== P) this.audio.sfx('impact_block', { pos: end, volume: 0.55 });   // fully stopped: metallic clank
       } else {
-        if (res.protectedBy && res.partial) { this.effects.armorSpark(end); if (e !== P) this.audio.sfx('impact_armor', { pos: end, volume: 0.5 }); }   // same level: partly through
-        this.effects.blood(end, dir, hit.part === 'head' ? 1.5 : 1);
+        if (res.protectedBy && res.partial) { if (!own) this.effects.armorSpark(end); if (e !== P) this.audio.sfx('impact_armor', { pos: end, volume: 0.5 }); }   // same level: partly through
+        if (!own) this.effects.blood(end, dir, hit.part === 'head' ? 1.5 : 1);
         if (e !== P) this.audio.sfx('impact_flesh', { pos: end, volume: shooter === P ? 1 : 0.6 });
       }
       e.hitAt = { t: this.time, p: end, dx: segD.x, dz: segD.z, k: typeof ammoId === 'string' && ITEMS[ammoId]?.pellets ? 2.2 : 1.7 };   // falls and bleeds from here (src/chars)
@@ -740,7 +741,6 @@ class Game {
       if (d < 3 && t > 3) {
         if (withFx) this.audio.sfx('whiz', { pos: cp, volume: clamp(1.4 - d / 3, 0.2, 1) });
         this.camShake(0.08);
-        this.hud.suppress?.();
       }
     }
     if (shooter === P) {

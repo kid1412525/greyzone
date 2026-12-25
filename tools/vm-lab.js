@@ -13,6 +13,7 @@ import * as MM from '/src/melee-motion.js';
 import * as GH from '/src/gun-hands.js';
 import * as FIT from '/tools/grip-fit-page.js';
 import { GRIPS } from '/src/arm-grips.js';
+import { modFits } from '/src/mods.js';
 
 const canvas = document.getElementById('c');
 const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -25,7 +26,7 @@ const vm = new ViewModel(scene);
 const base = { dt: 1 / 60, t: 0, ads: 0, sprint: 0, move: 0, mdx: 0, mdy: 0, inertia: { k: 1, back: 8 }, reload: -1, reloadPhase: undefined, reloadEmpty: false, med: false, magEmpty: false, swing: -1, heavy: false, combo: 0, pump: -1, switching: 0, lean: 0, grounded: true, inspect: -1, stance: { crawl: 0, dip: 0, prone: 0 } };
 let T = 0;
 const lab = {
-  THREE, ITEMS, vm, cam, scene, R, MM, GH, FIT, GRIPS, base,
+  THREE, ITEMS, vm, cam, scene, R, MM, GH, FIT, GRIPS, base, modFits,
   loaders: { gltf: () => import('three/addons/loaders/GLTFLoader.js'), fbx: () => import('three/addons/loaders/FBXLoader.js') },      // to look at models before they are built in
   step(o = {}, n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { T += dt; vm.update({ ...base, t: T, dt, ...o }); } },
   give(id, mods = {}, over = {}, settle = 90) {
