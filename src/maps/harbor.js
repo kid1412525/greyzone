@@ -20,8 +20,9 @@
 // deck has its own NavGrid (same trick as the metro underground): its crew never leaves it.
 // Upper floors, the crane and the lighthouse use guard posts (src/guard-posts.js).
 // ============================================================
+import { weatherSurface } from '../surface-fx.js';
 import * as THREE from 'three';
-import { createNoise2D } from '../noise.js';
+import { createNoise2D, mulberry32 } from '../noise.js';
 import { clamp, damp, lerp, rand, pick, shuffle, glowTexture } from '../utils.js';
 import { registerSurface } from '../surfaces.js';
 import { NavGrid } from '../physics.js';
@@ -158,15 +159,26 @@ registerSfx('hb_creak', {  // the stranded hull settling
 
 // ------------------------------------------------------------ materials (created once, shared by rebuilds)
 let MATS = null;
+/** Tileable ripples of a sheltered basin (normal map from a sum of waves; repeats every 9 m, drifts in HarborRuntime.update). */
+function ripples() {
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), im = c.createImageData(N, N), W = [], R = mulberry32(515);
+  for (let i = 0; i < 26; i++) { const kx = Math.round((R() - 0.35) * 26), ky = Math.round((R() - 0.5) * 22); if (kx || ky) W.push([kx, ky, R() * 6.283, 1 / (2 + Math.hypot(kx, ky))]); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let dx = 0, dy = 0; for (const [kx, ky, p, a] of W) { const q = Math.cos((kx * x + ky * y) / N * 6.283 + p) * a; dx += q * kx; dy += q * ky; }
+    const nx = -dx * 0.16, ny = -dy * 0.16, l = 1 / Math.hypot(nx, ny, 1), i = (y * N + x) * 4; im.data[i] = (nx * l * 0.5 + 0.5) * 255; im.data[i + 1] = (ny * l * 0.5 + 0.5) * 255; im.data[i + 2] = (l * 0.5 + 0.5) * 255; im.data[i + 3] = 255;
+  }
+  c.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1400 / 9, 1400 / 9); t.anisotropy = 8; return t;
+}
+
 function mats(w) {
   if (!MATS) {
     MATS = {
-      ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.concrete.map, roughness: 0.95 }),
-      mud: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map, roughness: 0.5, metalness: 0.05 }),
-      water: new THREE.MeshStandardMaterial({ color: '#33464c', roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.84, depthWrite: false }),
+      ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.slab.map.clone(), roughness: 0.95 }),   // a copy: a texture carries one surface set only
+      mud: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map.clone(), roughness: 0.5, metalness: 0.05 }),
+      water: new THREE.MeshStandardMaterial({ color: '#2c3b3b', roughness: 0.10, metalness: 0.35, transparent: true, opacity: 0.86, depthWrite: false, normalMap: ripples(), normalScale: new THREE.Vector2(0.22, 0.22) }),
     };
-    registerSurface(MATS.ground, 'asphalt', { uvm: 6, tint: 0.8 });
-    registerSurface(MATS.mud, 'ground', { uvm: 8, tint: 0.7 });
+    registerSurface(MATS.ground, 'slab', { uvm: 6, tint: [1.5, 1.47, 1.40] }); weatherSurface(MATS.ground, 'slab');
+    registerSurface(MATS.mud, 'ground', { uvm: 8, tint: 0.7 }); weatherSurface(MATS.mud, 'ground');
   }
   w.M.hb_ground = MATS.ground;
   return MATS;

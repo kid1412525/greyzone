@@ -6,6 +6,9 @@
 //    wedges, gable roofs, tetrapods…) and one sign atlas mesh (Japanese lettering) → 2 draw calls.
 // Nothing here adds collision: collision stays with World.B() boxes in the map files.
 // ============================================================
+import { Wires } from './wires.js';
+import { registerSurface } from '../surfaces.js';
+import { weatherSurface } from '../surface-fx.js';
 import * as THREE from 'three';
 import { canvasTexture } from '../utils.js';
 import { mulberry32 } from '../noise.js';
@@ -46,10 +49,14 @@ function kitMats() {
   });
   const mk = (map, rough, metal) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: rough, metalness: metal });
   MATS = {
-    hull: mk(hull, 0.62, 0.35), wall: mk(wall, 0.92, 0), corr: mk(corr, 0.6, 0.4), deck: mk(deck, 0.7, 0.3),
+    hull: mk(hull, 0.62, 0.35), wall: mk(wall, 0.92, 0), corr: mk(corr, 0.6, 0.4), deck: mk(deck, 0.7, 0.3), roof: mk(corr.clone(), 0.75, 0.15),
     solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   };
+  // photo surfaces and weathering at medium quality and up (the canvases above stay for low quality)
+  registerSurface(MATS.hull, 'steel_paint', { tint: 1.5, metal: 0.25 }); registerSurface(MATS.deck, 'steel_paint', { tint: 1.35, metal: 0.25 }); registerSurface(MATS.wall, 'plaster', { tint: 1.35 }); registerSurface(MATS.corr, 'container', { tint: 1.0, metal: 0.2 });
+  registerSurface(MATS.roof, 'slate_roof', { tint: 2.1, metal: 0.1 }); weatherSurface(MATS.roof, 'sheet');
+  weatherSurface(MATS.hull, 'sheet'); weatherSurface(MATS.deck, 'paint'); weatherSurface(MATS.wall, 'wall'); weatherSurface(MATS.corr, 'siding'); weatherSurface(MATS.solid, 'paint');
   return MATS;
 }
 
@@ -59,6 +66,8 @@ export class HarborKit {
     const M = kitMats();
     Object.assign(w.M, { hb_hull: M.hull, hb_wall: M.wall, hb_corr: M.corr, hb_deck: M.deck });
     this.M = M;
+    this.rf = {};                              // roofs and gable ends: triangles with UVs, by material
+    this.wires = w.props.on ? new Wires(w) : null;
     this.p = []; this.n = []; this.c = [];      // merged solid detail
     this.gp = []; this.gc = [];                // self-lit detail (lamps)
     this.sp = []; this.su = []; this.sn = [];  // sign quads
@@ -99,8 +108,27 @@ export class HarborKit {
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad(a[i], a[j], base[j], base[i], sideColor); }
   }
 
+  /** Flat polygon with UVs in metres / 4: a = first corner, u = direction of the texture's x axis. */
+  sheet(mat, pts, color, ux, uz) {
+    if (this.w._ghost) return;
+    const R = this.rf[mat] ||= { p: [], u: [], c: [] }, col = this._rgb(color), o = pts[0], n = new THREE.Vector3().subVectors(new THREE.Vector3(...pts[1]), new THREE.Vector3(...o)).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...pts[2]), new THREE.Vector3(...o))).normalize(), U = new THREE.Vector3(ux, 0, uz), V = new THREE.Vector3().crossVectors(n, U);
+    for (let i = 1; i < pts.length - 1; i++) for (const q of [o, pts[i], pts[i + 1]]) { R.p.push(...q); R.u.push((q[0] * ux + q[2] * uz) / 4, (q[0] * V.x + q[1] * V.y + q[2] * V.z) / 4); R.c.push(col[0], col[1], col[2]); }
+  }
+
   /** Gable roof (visual). ridge along `axis`. */
-  gable(x0, z0, x1, z1, y, rise, axis, color, endColor = '#5a5248', over = 0.4) {
+  gable(x0, z0, x1, z1, y, rise, axis, color, endColor = '#5a5248', over = 0.4, endMat = 'wall') {
+    if (this.w.props.on && !this.w._ghost) {
+      const X0 = x0 - over, X1 = x1 + over, Z0 = z0 - over, Z1 = z1 + over, X = axis === 'x', m = X ? (z0 + z1) / 2 : (x0 + x1) / 2, a0 = X ? X0 : Z0, a1 = X ? X1 : Z1, P = (a, h, b) => (X ? [a, h, b] : [b, h, a]);
+      for (const [b, s] of [[X ? Z0 : X0, -1], [X ? Z1 : X1, 1]]) {                       // two slopes with a 5 cm edge and their underside
+        const L = [P(a0, y, b), P(a1, y, b), P(a1, y + rise, m), P(a0, y + rise, m)], dn = (q) => [q[0], q[1] - 0.05, q[2]], out = (s > 0) === X;
+        this.sheet('roof', out ? L : [...L].reverse(), color, X ? 1 : 0, X ? 0 : 1); this.sheet('roof', (out ? [...L].reverse() : L).map(dn), '#5c5a54', X ? 1 : 0, X ? 0 : 1);
+        this.bar(P(a0, y - 0.03, b), P(a1, y - 0.03, b), 0.1, '#6a6c6a');
+        for (const a of [a0, a1]) this.bar(P(a, y - 0.02, b), P(a, y + rise - 0.02, m), 0.09, '#5a5a56');
+      }
+      this.bar(P(a0 - 0.02, y + rise + 0.02, m), P(a1 + 0.02, y + rise + 0.02, m), 0.2, '#5e605e');
+      for (const [a, s] of [[X ? x0 : z0, -1], [X ? x1 : z1, 1]]) { const T = [P(a, y, X ? z0 : x0), P(a, y, X ? z1 : x1), P(a, y + rise, m)], n = new THREE.Vector3().subVectors(new THREE.Vector3(...T[1]), new THREE.Vector3(...T[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...T[2]), new THREE.Vector3(...T[0]))); this.sheet(endMat, (X ? n.x : n.z) * s > 0 ? T : [T[0], T[2], T[1]], endColor, X ? 0 : 1, X ? 1 : 0); }
+      return;
+    }
     const X0 = x0 - over, X1 = x1 + over, Z0 = z0 - over, Z1 = z1 + over;
     if (axis === 'x') {
       const zm = (z0 + z1) / 2;
@@ -117,6 +145,7 @@ export class HarborKit {
 
   /** Straight bar between two points (square section) — crane lattice, derrick booms, masts, cables. */
   bar(a, b, t, color) {
+    if (this.wires && t <= 0.05 && color === '#1c1c1c') { if (!this.w._ghost) this.wires.add(a, b, 0, Math.max(0.012, t / 2), '#17181a'); return; }   // ropes and cables: src/maps/wires.js
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length(); if (len < 1e-4) return;
     d.normalize();
     const up = Math.abs(d.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
@@ -159,7 +188,8 @@ export class HarborKit {
   }
 
   finish() {
-    const w = this.w;
+    const w = this.w; this.wires?.build(4);
+    for (const [k, R] of Object.entries(this.rf)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(R.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(R.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(R.c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, this.M[k]); m.castShadow = m.receiveShadow = true; w.objects.add(m); }
     if (this.p.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));

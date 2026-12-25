@@ -10,6 +10,8 @@
 //  • Instanced props: cylinders, tilted debris boxes, blobs (plants, rubbish bags), cones, bicycles.
 // Nothing here adds lights or collision: collision stays with World.B() boxes in metro.js.
 // ============================================================
+import { Wires } from './wires.js';
+import { weatherSurface } from '../surface-fx.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../utils.js';
@@ -321,7 +323,7 @@ function atlas() {
 }
 
 // ------------------------------------------------------------ surface materials (built once)
-function surf(base, overlay, set, { tiles = 2, filter = 'none', rough = 0.9, metal = 0, tint = 1, normal = 1, detail } = {}) {
+function surf(base, overlay, set, { tiles = 2, filter = 'none', rough = 0.9, metal = 0, tint = 1, normal = 1, detail, bare = false } = {}) {   // bare: the photo has its own boards / ribs, the drawn ones are for low quality
   const tex = canvasTexture(512, (c, W, H) => {
     c.fillStyle = base; c.fillRect(0, 0, W, H);
     const r = mulberry32(base.length * 91 + W);
@@ -338,7 +340,7 @@ function surf(base, overlay, set, { tiles = 2, filter = 'none', rough = 0.9, met
         g.filter = filter;
         for (let y = 0; y < tiles; y++) for (let x = 0; x < tiles; x++) g.drawImage(img, x * u, y * u, u, u);
         g.filter = 'none';
-        overlay(g, S, S);
+        if (!bare) overlay(g, S, S);
         return cv;
       },
     });
@@ -405,14 +407,23 @@ function kitMats(w) {
     for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(60,70,40,${r() * 0.25})`; c.beginPath(); c.arc(r() * W, r() * H, 4 + r() * 16, 0, 7); c.fill(); }
   });
   const inst = (o = {}) => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, metalness: 0.15, ...o });
+  const worn = canvasTexture(1024, (c, W, H) => {   // road paint: scuffed through to the stones, cracks, tyre tracks
+    const r = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#e9e7de'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(70,66,58,${r() * 0.16})`; c.beginPath(); c.ellipse(r() * W, r() * H, 8 + r() * 60, 6 + r() * 30, r() * 3, 0, 7); c.fill(); }
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.strokeStyle = '#000';
+    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, R0 = 14 + r() * 60; for (let k = 0; k < R0 * 3; k++) { const a = r() * 6.283, d = R0 * Math.sqrt(r()); c.globalAlpha = 0.35 + 0.65 * r(); c.fillRect(x + Math.cos(a) * d * 1.5, y + Math.sin(a) * d, 2 + r() * 7, 2 + r() * 5); } }
+    c.globalAlpha = 1; for (let i = 0; i < 12; i++) { let x = r() * W, y = r() * H, a = r() * 6.3; c.lineWidth = 2 + r() * 2; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 22; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * 22; y += Math.sin(a) * 22; c.lineTo(x, y); } c.stroke(); }
+    c.globalCompositeOperation = 'source-over';
+  });
   _mats = {
-    plaster: surf('#cfcabd', OV.plaster, 'concrete', { filter: 'grayscale(0.7) brightness(1.5)', tint: 1.0, normal: 0.7 }),
-    siding: surf('#b0a590', OV.siding, 'wood', { filter: 'grayscale(0.55) brightness(1.25)', tint: 1.0, normal: 0.8 }),
-    corr: surf('#b4b8b4', OV.corr, 'metal', { filter: 'grayscale(0.3) brightness(1.25)', rough: 0.7, metal: 0.25, tint: 1.3, normal: 0.5 }),
+    line: new THREE.MeshStandardMaterial({ map: worn, vertexColors: true, roughness: 0.75, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    plaster: surf('#cfcabd', OV.plaster, 'plaster', { filter: 'grayscale(0.85) brightness(1.18)', tint: 1.0, normal: 0.8 }),
+    siding: surf('#b0a590', OV.siding, 'plank_siding', { filter: 'brightness(2.1) contrast(0.9)', tint: 1.0, normal: 1.0, bare: true }),
+    corr: surf('#b4b8b4', OV.corr, 'metal', { filter: 'grayscale(0.6) brightness(1.9)', rough: 0.7, metal: 0.2, tint: 1.2, normal: 1.0, bare: true }),
     shutter: surf('#b6bab4', OV.shutter, 'metal', { filter: 'grayscale(0.4) brightness(1.3)', rough: 0.65, metal: 0.3, tint: 1.3, normal: 0.4 }),
     pave: surf('#a9a59a', OV.pave, 'concrete', { filter: 'grayscale(0.5) brightness(1.15)', tint: 1.0, tiles: 2 }),
     tunnel: surf('#8a8a84', OV.tunnel, 'concrete_dark', { filter: 'brightness(1.5)', tint: 1.0 }),
-    kawara: new THREE.MeshStandardMaterial({ map: kawara, vertexColors: true, roughness: 0.55, metalness: 0.2 }),
+    kawara: new THREE.MeshStandardMaterial({ map: kawara, vertexColors: true, roughness: 0.55, metalness: 0.2 }),   // see below
     glass: new THREE.MeshStandardMaterial({ color: '#1e2a2e', roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.42, depthWrite: false }),
     puddle: new THREE.MeshStandardMaterial({ color: '#0c1114', roughness: 0.04, metalness: 0.85, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     wire: new THREE.LineBasicMaterial({ color: '#0e0e10' }),
@@ -421,6 +432,8 @@ function kitMats(w) {
     box: inst({ roughness: 0.95, metalness: 0, map: w.M.concreteDark.map }),
     slope: new THREE.MeshStandardMaterial({ map: w.M.concrete.map, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
   };
+  registerSurface(_mats.kawara, 'kawara', { uvm: 1.3, normal: 1, compose: (img) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'); g.filter = 'grayscale(0.72) brightness(1.35)'; g.drawImage(img, 0, 0, 1024, 1024); return cv; } });
+  for (const [m, kind] of [['plaster', 'wall'], ['siding', 'wall'], ['corr', 'sheet'], ['shutter', 'sheet'], ['pave', 'floor'], ['tunnel', 'wall'], ['kawara', 'paint'], ['slope', 'asphalt']]) weatherSurface(_mats[m], kind);
   return _mats;
 }
 
@@ -453,9 +466,10 @@ export class MetroKit {
     this.w = w;
     this.A = atlas();
     this.M = kitMats(w);
-    Object.assign(w.M, { mplaster: this.M.plaster, msiding: this.M.siding, mcorr: this.M.corr, mshutter: this.M.shutter, mpave: this.M.pave, mtunnel: this.M.tunnel });
+    Object.assign(w.M, { mplaster: this.M.plaster, msiding: this.M.siding, mcorr: this.M.corr, mshutter: this.M.shutter, mpave: this.M.pave, mtunnel: this.M.tunnel, mline: this.M.line });
     this.q = { o: [], b: [], g: [] };          // decal quads per layer: flat arrays [pos(12) uv(8) nrm(3) col(3)]
     this.gl = []; this.pd = []; this.rf = { p: [], n: [], u: [], c: [] }; this.sp = { p: [], n: [], u: [], c: [] }; this.wr = [];
+    this.cables = w.props.on ? new Wires(w) : null;
     this.in = { cyl: [], cone: [], bike: [], blob: [], box: [] };
   }
 
@@ -497,6 +511,7 @@ export class MetroKit {
   inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { if (!this.w._ghost) this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); }
   /** Sagging wire between two points. */
   wire(ax, ay, az, bx, by, bz, sag = 0.5) {
+    if (this.w._ghost) return; if (this.cables) { this.cables.add([ax, ay, az], [bx, by, bz], sag, 0.014, '#17181a'); return; }
     const n = 6; let px = ax, py = ay, pz = az;
     for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ay + (by - ay) * t - sag * 4 * t * (1 - t); this.wr.push(px, py, pz, x, y, z); px = x; py = y; pz = z; }
   }
@@ -545,6 +560,7 @@ export class MetroKit {
   }
 
   finish() {
+    this.cables?.build(3);
     const w = this.w, add = (m, shadow = false) => { m.castShadow = shadow; m.receiveShadow = true; w.objects.add(m); return m; };
     // decals
     for (const [layer, mat] of [['o', this.A.cut], ['b', this.A.blend], ['g', this.A.glow]]) {

@@ -9,6 +9,7 @@ all vehicles and their wrecks, rail wagons, locomotive, track, transformer, sign
 workbench, lockers, cupboards, sofa, tables, benches, cot, latrine, roof units, dumpster, bollard, fuel pump, shop shelf, tarpaulin over a stack, rubble-stone walls,
 notice boards, posters, calendar, clock, signs, radiators, pipes, cable trays, hydrant, distribution boards, key box, suitcases, duffel bag, school satchel, folding chair, field radio, files and binders,
 bookshelves, blinds, curtains, desk sets, dead plants, crane parts, kitchen unit, water cooler, ducts, bedding, server rack, gun rack, stretcher, planks, pipe stack, tools on a cloth, archive boxes, ceiling debris
+town and harbour set (props_town.py): market stall, produce box, arcade cabinet, bed, guard rail, telephone box, letter box, gravestone, traffic signal, station seats, fishing boat and wheelhouse, fish box, mooring post, heap of nets, buoy
 (all pictures and lettering on them are drawn for the game; company names are invented)
 
 == Poly Haven models (CC0, https://polyhaven.com/license) ==

@@ -5,6 +5,7 @@
 // Everything solid is a World.B() box (visual + collision agree); decals / instanced details
 // from metro-kit.js are visual only and sit on (or well above) those boxes.
 // ============================================================
+import { townStyle } from './town-models.js';
 import { mulberry32 } from '../noise.js';
 import { MetroKit } from './metro-kit.js';
 
@@ -433,7 +434,15 @@ export function makeKit(w, rt) {
         if (b.laundry) { K.fb(b.side, fx, b.a0 + 0.2, b.a1 - 0.2, y + 1.95, y + 1.99, dp - 0.4, dp - 0.36, 'metal', NC); K.fd('g_laundry', b.side, fx, (b.a0 + b.a1) / 2, y + 1.52, Math.min(2.4, b.a1 - b.a0 - 0.6), 0.95, { out: dp - 0.38 }); }
       }
       for (const [ax, az] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) K.anchors.push([ax, ry - 0.5, az]);
-      for (let L = 0; L < n; L++) K.lamp((x0 + x1) / 2 + (d.lampDx || 0), (L + 1) * fh - 0.3, (z0 + z1) / 2 + (d.lampDz || 0), false, (d.lit || []).includes(L) ? (d.flk === L ? 'flk' : 'on') : 'off');
+      const own = w.props.has('shelf');   // rooms with a style (src/maps/interior.js) bring their own lamps
+      for (let L = 0; L < n; L++) {
+        const nl = rt.lamps.length;
+        w.look(own ? 'shelf' : '-', () => K.lamp((x0 + x1) / 2 + (d.lampDx || 0), (L + 1) * fh - 0.3, (z0 + z1) / 2 + (d.lampDz || 0), false, (d.lit || []).includes(L) ? (d.flk === L ? 'flk' : 'on') : 'off'), () => {});
+        if (!own) continue;
+        rt.lamps.length = nl;
+        const cut = L ? (st && L <= top ? [hole(L)] : []) : (d.groundHoles || []);
+        (w.rooms ||= []).push({ x0: x0 + 0.15, z0: z0 + 0.15, x1: x1 - 0.15, z1: z1 - 0.15, y0: L * fh, h: fh - 0.3, style: townStyle(d, L), base: L ? 0.012 : 0.04, sheet: rectMinus({ x0: x0 + 0.15, z0: z0 + 0.15, x1: x1 - 0.15, z1: z1 - 0.15 }, cut).map((q) => [q.x0, q.z0, q.x1, q.z1]), dead: (d.lit || []).includes(L) ? 0.3 : 0.5 });
+      }
       if (d.inside) for (let L = 0; L < n; L++) d.inside(L, L * fh);
     },
 

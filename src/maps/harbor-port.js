@@ -5,10 +5,10 @@
 // market hall, harbour office, east fuel pier, boat yard, breakwater + lighthouse, the flats.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
-import { portModels } from './town-models.js';
+import { portModels, portStyle, sitModel, facade } from './town-models.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
-import { glowTexture } from '../utils.js';
+import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
@@ -41,8 +41,8 @@ export function makeTools(w, K) {
     w.wall('z', x1, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops('e'), o);
     if (floor) w.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, floorMat, { collide: y0 > 0.1 });
     if (slab) for (const q of minus({ x0: x0 - 0.3, z0: z0 - 0.3, x1: x1 + 0.3, z1: z1 + 0.3 }, hole)) w.B(q.x0, y0 + h, q.z0, q.x1, y0 + h + 0.25, q.z1, slabMat, { color: roofColor });
-    if (roof === 'gable') K.gable(x0, z0, x1, z1, y0 + h + 0.25, rise, ridge, roofColor, color);
-    if (lamps && slab) (w.rooms ||= []).push({ x0, z0, x1, z1, y0, h });
+    if (roof === 'gable') K.gable(x0, z0, x1, z1, y0 + h + 0.25, rise, ridge, roofColor, color, 0.4, mat === 'hb_corr' ? 'corr' : 'wall');
+    if (lamps && slab) (w.rooms ||= []).push({ x0, z0, x1, z1, y0, h, ...portStyle(d) });
   };
   /** Closed house (solid): tinted block, painted door / windows, gable roof. */
   T.house = (x0, z0, x1, z1, h, color, roofColor, ridge = 'x', front = 's') => {
@@ -50,6 +50,7 @@ export function makeTools(w, K) {
     K.gable(x0, z0, x1, z1, h, 1.5, ridge, roofColor, color);
     const dark = '#22262a', fr = '#4a4038';
     const face = (side, a, y0, y1, wd, col) => {
+      if (w.props.has('door')) { facade(w, K, side, side === 's' ? z1 : side === 'n' ? z0 : side === 'e' ? x1 : x0, a, y0, y1, wd); return; }
       const e = 0.03;
       if (side === 's') w.B(a - wd / 2, y0, z1, a + wd / 2, y1, z1 + e, 'paint', { collide: false, color: col });
       if (side === 'n') w.B(a - wd / 2, y0, z0 - e, a + wd / 2, y1, z0, 'paint', { collide: false, color: col });
@@ -217,7 +218,7 @@ function embankment(w, K, T) {
   for (let x = -124; x < 128; x += 28) { K.cyl(x, H + 0.25, -115.6, 0.12, 6.2, '#4f5356', { seg: 6 }); K.bar([x, H + 5.9, -115.6], [x, H + 5.9, -125], 0.1, '#4f5356'); }
   K.bar([-128, H + 5.6, -123.5], [128, H + 5.6, -123.5], 0.03, '#1c1c1c'); K.bar([-128, H + 5.6, -118.5], [128, H + 5.6, -118.5], 0.03, '#1c1c1c');
   // derelict freight wagons on the far track (silhouette)
-  for (const [x, c] of [[-70, '#5a3a2a'], [-55.5, '#3a4a4a'], [40, '#4a3a30'], [54.5, '#5a5a52'], [69, '#3a3a40']]) { w.B(x - 6.5, H + 0.9, -125, x + 6.5, H + 4.0, -122.2, 'container', { color: c, uvs: 0.4 }); w.B(x - 6.5, H + 0.45, -124.6, x + 6.5, H + 0.9, -122.6, 'paint', { collide: false, color: '#1c1c1e' }); }
+  for (const [x, c] of [[-70, '#5a3a2a'], [-55.5, '#3a4a4a'], [40, '#4a3a30'], [54.5, '#5a5a52'], [69, '#3a3a40']]) { sitModel(w, x < 0 ? 'wagon_box' : x < 50 ? 'wagon_tank' : 'wagon_open', x, H + 0.4, -123.6, 13, 'x', () => { w.B(x - 6.5, H + 0.9, -125, x + 6.5, H + 4.0, -122.2, 'container', { color: c, uvs: 0.4 }); w.B(x - 6.5, H + 0.45, -124.6, x + 6.5, H + 0.9, -122.6, 'paint', { collide: false, color: '#1c1c1e' }); }); }
   // the cut: walls beside the ramp and the tunnel
   const u = UNDER;
   for (const x of [u.flat.x0 - 0.4, u.flat.x1]) {
@@ -231,8 +232,10 @@ function embankment(w, K, T) {
   K.sign('冠水注意 通行止', -20, 1.9, Z1 + 0.2, 's', 4.2, 0.7, { bg: '#b8281e', fg: '#f4f0e0', sub: 'FLOODED — ROAD CLOSED' });
   K.sign('桁下 2.6m', -20, 1.0, Z1 + 0.27, 's', 2.4, 0.4, { bg: '#c8a020', fg: '#1a1a1a' });
   // abandoned car half under water + barriers at the top of the ramp
+  w.model('car', -21.7, u.y, -119.35, 0.03, () => {
   w.B(-22.6, u.y, -121.5, -20.8, u.y + 1.25, -117.2, 'paint', { color: '#5a6a5a', surface: 'metal' });
   w.B(-22.5, u.y + 1.25, -120.6, -20.9, u.y + 1.75, -118.4, 'paint', { color: '#1e2428', surface: 'glass' });
+  }, { tint: '#5a6a5a', s: [0.97, 1.1, 0.96] });
   w.C(-22.5, 0, -99.2, 2.4, 0.85, 0.6, 'concreteDark'); w.C(-17, 0, -98.6, 1.6, 0.85, 0.6, 'concreteDark');
   K.glowBox(-23.9, 0.1, -113.9, -23.7, 0.3, -113.7, '#ff5a20');
 }
@@ -269,7 +272,7 @@ function village(w, K, T) {
   });
   // net shed (open front) and the tackle shop
   T.bld({ x0: -115, z0: -78, x1: -101, z1: -68, h: 3.4, mat: 'hb_corr', color: '#7d8a80', roof: 'gable', ridge: 'x', roofColor: '#4a4f55', doors: { s: [{ at: -108, w: 8, h: 2.8 }] }, floorMat: 'concreteDark', slabMat: 'wood' });
-  for (let i = 0; i < 4; i++) { K.cyl(-113.6 + i * 1.5, 0, -76.6, 0.55, 0.7, ['#3a5a4a', '#5a5a3a', '#2a4a5a', '#6a4a2a'][i], { seg: 9 }); w.C(-113.6 + i * 1.5, 0, -76.6, 1.0, 0.7, 1.0, 'wood', { visible: false }); }
+  for (let i = 0; i < 4; i++) w.model('netheap', -113.6 + i * 1.5, 0, -76.6, i * 1.7, () => { K.cyl(-113.6 + i * 1.5, 0, -76.6, 0.55, 0.7, ['#3a5a4a', '#5a5a3a', '#2a4a5a', '#6a4a2a'][i], { seg: 9 }); w.C(-113.6 + i * 1.5, 0, -76.6, 1.0, 0.7, 1.0, 'wood', { visible: false }); }, { s: [0.55, 1.1, 0.7] });
   w.C(-103, 0, -75, 1.6, 1.2, 3.0, 'wood'); w.lootAt('crate', -106.4, 0, -76.8); w.lootAt('toolbox', -103, 1.2, -75); w.lootAt('crate', -112, 0, -70.2, 0.6);
   H(-82, -78, -70, -68, { n: [{ at: -75.5 }], s: [{ at: -75.5 }] }, { n: [{ at: -79.5, w: 2.2 }], s: [{ at: -79.5, w: 2.2 }] }, () => {   // 釣具店
     w.B(-81.6, 0, -73.6, -77.8, 1.0, -72.8, 'wood'); w.C(-70.8, 0, -73, 0.5, 1.9, 5, 'wood');
@@ -282,7 +285,7 @@ function village(w, K, T) {
   T.boat(-62, -60, 'z', 6, 0.5, '#b8c4cc'); for (const dz of [-1.6, 1.6]) w.C(-62, 0, -60 + dz, 2.0, 0.5, 0.3, 'wood');
   w.C(-88, 0, -62, 1.4, 0.8, 1.4, 'concrete'); K.cyl(-88, 0.8, -62, 0.5, 0.05, '#1a2224', { seg: 10 });
   for (const [x0, z0, x1, z1] of [[-116, -64, -106, -63.7], [-70, -50, -56, -49.7], [-98, -50, -84, -49.7], [-52.3, -100, -52, -88]]) w.B(x0, 0, z0, x1, 1.3, z1, 'concreteDark', { uvs: 0.4 });
-  for (const [x, z] of [[-91, -97], [-76, -98], [-62, -97], [-102, -81], [-72, -82], [-58, -81], [-100, -62], [-70, -64]]) { K.cyl(x, 0, z, 0.1, 6.5, '#5a4f42', { seg: 6 }); K.bar([x - 0.9, 6.0, z], [x + 0.9, 6.0, z], 0.08, '#5a4f42'); w.C(x, 0, z, 0.24, 2.2, 0.24, 'wood', { visible: false, noNav: true }); }
+  for (const [x, z] of [[-91, -97], [-76, -98], [-62, -97], [-102, -81], [-72, -82], [-58, -81], [-100, -62], [-70, -64]]) w.model('pole', x, 0, z, 0, () => { K.cyl(x, 0, z, 0.1, 6.5, '#5a4f42', { seg: 6 }); K.bar([x - 0.9, 6.0, z], [x + 0.9, 6.0, z], 0.08, '#5a4f42'); w.C(x, 0, z, 0.24, 2.2, 0.24, 'wood', { visible: false, noNav: true }); }, { s: [0.86, 6.35 / 7.95, 0.86] });
   for (const [x, z] of [[-103, -97.5], [-89, -98], [-75, -96.5], [-101, -82], [-87, -81.5], [-72.5, -80.5]]) T.fishbox(x, z, 3);
   T.drum(-60.6, -84.2, '#6a3a2a'); T.drum(-59.8, -85, '#3a5a6a'); T.crate(-90, -84, 1.1); T.crate(-104, -99.6, 1.0);
   w.vehicle(-56, -72, 0, 'van'); w.vehicle(-84, -98.4, PI / 2, 'car');
@@ -650,8 +653,8 @@ function breakwater(w, K, T, rt) {
   {
     const grp = new THREE.Group(); grp.position.set(66, G + 4.4, 90);
     const mats = [];
-    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#fff2c8').multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-    core.scale.setScalar(5); core.material.userData.o = 1; mats.push(core.material); grp.add(core);
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#fff2c8').multiplyScalar(6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    core.scale.setScalar(8); core.material.userData.o = 1; mats.push(core.material); grp.add(core);
     for (const s of [1, -1]) {
       const geo = new THREE.ConeGeometry(7, 90, 12, 1, true); geo.translate(0, -45, 0); geo.rotateZ(s * PI / 2);
       const mt = new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });

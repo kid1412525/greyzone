@@ -44,7 +44,7 @@ function dress(K, d, sides = 'nsew', seed = 1) {
 function streets(w, K) {
   const G = K.g, Rn = mulberry32(4242);
   const pave = (x0, z0, x1, z1, c = '#b4b0a4') => w.B(x0, 0, z0, x1, 0.1, z1, 'mpave', { color: c, uvs: 0.5 });
-  const line = (x0, z0, x1, z1, c = '#d4d2c6') => w.B(x0, 0.004, z0, x1, 0.011, z1, 'paint', { collide: false, color: c });
+  const line = (x0, z0, x1, z1, c = '#d4d2c6') => w.B(x0, 0.004, z0, x1, 0.011, z1, 'mline', { collide: false, color: c });
   // avenue pavements (raised, solid) with kerb stones
   pave(-90, -10, -66, -8); pave(-56, -10, 90, -8); pave(-90, 8, 90, 10);
   for (const [a, b] of [[-90, -66], [-56, 90]]) w.B(a, 0, -8.16, b, 0.13, -8, 'mplaster', { collide: false, color: '#8a887e' });
@@ -362,8 +362,10 @@ function buildings(w, K) {
       if ((Math.round(x * 10) * 7 + z) % 5 === 0) continue;
       if (x < -84.5 && z > -40 && z < -32.5) continue;   // keep the west gap (exfil) clear
       const hh = 1.0 + R() * 0.5;
+      w.look('grave', () => {
       w.C(x, 0, z, 0.9, 0.16, 0.7, 'concrete', NC); w.C(x, 0.16, z, 0.66, 0.2, 0.5, 'concrete', NC);
       w.C(x, 0, z, 0.44, hh + 0.36, 0.34, 'concrete', { noNav: true });
+      }, (put) => put('grave', x, -0.01, z, (w.hash(x, z, 1) - 0.5) * 0.06, { s: [1, (hh + 0.36) / 1.5, 1], rz: (w.hash(x, z, 2) - 0.5) * 0.05, rx: (w.hash(x, z, 3) - 0.5) * 0.05 }));
       if (R() < 0.45) for (let i = 0; i < 2 + Math.floor(R() * 2); i++) w.B(x - 0.4 + i * 0.14, 0, z - 0.42, x - 0.32 + i * 0.14, 1.7 + R() * 0.5, z - 0.4, 'wood', NC);
       if (R() < 0.3) G.inst('blob', x + 0.34, 0.3, z + 0.3, 0.3, 0.3, 0.3, R() < 0.5 ? '#c8a8b0' : '#d8d0a0', R() * 6);
     }
@@ -399,10 +401,15 @@ function buildings(w, K) {
       const names = ['f_yao', 'f_kome', 'f_tabako', 'f_book'];
       let k = 0;
       for (let x = -40; x <= -18; x += 7) for (const z of [26, 33, 39]) {
+        w.look(['stall', 'producebox'], () => {
         w.C(x, 0, z, 4.0, 0.95, 1.6, 'wood'); w.B(x - 2.2, 2.3, z - 1.1, x + 2.2, 2.36, z + 1.1, 'tarp', NC);
         for (const [dx, dz] of [[-2.1, -1], [2.1, -1], [-2.1, 1], [2.1, 1]]) w.C(x + dx, 0.95, z + dz, 0.06, 1.35, 0.06, 'metal', NC);
         const g = goods[k % 4];
         for (let i = 0; i < 5; i++) w.C(x - 1.5 + i * 0.75, 0.95, z + ((i + k) % 2 ? 0.3 : -0.3), 0.6, 0.18 + ((i * 7 + k) % 3) * 0.08, 0.5, 'paint', { collide: false, color: g[i % 3] });
+        }, (put) => {
+          put('stall', x, 0, z, z === 26 ? PI : 0);
+          for (let i = 0; i < 6; i++) { const px = x - 1.6 + i * 0.64, pz = z + ((i + k) % 2 ? 0.36 : -0.36); if (w.hash(px, pz) < 0.24 || [[-40, 26], [-26, 33], [-33, 39]].some(([a, b]) => Math.hypot(a - px, b - pz) < 0.85)) continue; put('producebox', px, 0.945, pz, (w.hash(px, pz, 1) - 0.5) * 0.3 + (w.hash(px, pz, 2) < 0.5 ? PI : 0)); }
+        });
         if (z === 26) G.dec2(names[k % 4], x, 2.08, z - 1.1, 'x', 2.2, 0.5, 0.02);
         k++;
       }
@@ -446,8 +453,10 @@ function buildings(w, K) {
     inside: () => {
       for (let z = 21; z <= 37; z += 4) for (const x of [38, 43]) {
         const c = ['#3a2a5a', '#5a2a3a', '#2a4a5a'][(z / 4 | 0) % 3];
+        w.look('arccab', () => {
         w.C(x, 0, z, 0.9, 1.8, 0.9, 'paint', { color: c }); w.C(x, 1.05, z + 0.3, 0.8, 0.6, 0.34, 'paint', { collide: false, color: '#0a0c10' }); w.C(x, 0.85, z + 0.56, 0.86, 0.12, 0.3, 'paint', { collide: false, color: '#1a1a1e' });
         G.inst('cyl', x - 0.2, 0.97, z + 0.6, 0.05, 0.14, 0.05, '#c8201c');
+        }, (put) => put('arccab', x, 0, z, 0, { tint: ['#6a5a9a', '#9a4a58', '#4a7a92'][(z / 4 | 0) % 3] }));
       }
       w.C(46.4, 0, 24, 1.4, 2.0, 1.4, 'paint', { color: '#c8206a' }); G.glass(45.72, 0.9, 23.32, 47.08, 1.9, 24.68);   // crane game
       K.counter(44, 38, 47.4, 39.4, 0, '#3a3a4a'); w.lootAt('computer', 46.4, 1.0, 38.6); w.lootAt('jacket', 40.5, 0, 33, 0.8); w.lootAt('crate', 47.2, 0, 19.6);
@@ -804,8 +813,10 @@ function utilities(w, K) {
   for (const [x, z, s] of [[-6.4, -9.2, 1], [5.4, 9.2, -1], [54.6, -9.2, 1], [66.4, 9.2, -1]]) {
     G.inst('cyl', x, 0, z, 0.16, 5.6, 0.16, '#5f6a66'); w.C(x, 0, z, 0.2, 5.6, 0.2, 'metal', { visible: false, noNav: true });
     w.B(x - 0.04, 5.3, Math.min(z, z + s * 3.6), x + 0.04, 5.38, Math.max(z, z + s * 3.6), 'metal', NC);
+    w.look('signal', () => {
     w.C(x, 4.8, z + s * 3.4, 1.3, 0.46, 0.3, 'paint', { collide: false, color: '#22262a' });
     for (const [dx, c] of [[-0.42, '#12301a'], [0, '#3a3210'], [0.42, '#3a1210']]) w.C(x + dx, 4.88, z + s * 3.4 + (x > 0 ? 0.16 : -0.16) * 0 + 0.16, 0.26, 0.26, 0.02, 'paint', { collide: false, color: c });
+    }, (put) => { put('signal', x, 5.06, z + s * 3.4, 0); put('signal', x, 5.06, z + s * 3.4 - 0.12, PI); });
   }
   K.mirror(-47.4, -65.2); K.mirror(49.4, 49.2); K.roadSign('p_tomare', -47.6, -11.4, 'n', 2.3); K.roadSign('p_tomare', 49.6, 11.4, 's', 2.3); K.roadSign('p_tomare', -54.4, 11.4, 's', 2.3); K.roadSign('p_tomare', 56.4, -11.4, 'n', 2.3);
   K.roadSign('p_hinan', 23.6, 9.3, 'w', 2.5, 1.3); K.roadSign('p_hinan', -44, -9.3, 'e', 2.5, 1.3);

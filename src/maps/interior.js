@@ -17,6 +17,11 @@ import { ALL_DOCS } from '../story/story-data.js';   // papers of the story lie 
 
 const OFFICE = ['bookshelf*2', 'wboard', 'wallshelf', 'hooks', 'clock', 'calendar', 'board', 'deadplant', 'poster_b', 'poster_a'], SHED = ['hydrant', 'mapboard', 'cartonflat', 'dboard', 'brooms', 'hooks', 'poster_a', 'cartonflat', 'poster_d', 'clock', 'hose', 'poster_a'];
 export const STYLES = {
+  // 霧ヶ崎旧市街
+  washitsu: { wall: ['lime', '#b4a88c'], soffit: ['board', '#a48c6a'], lamp: 'pendant', blind: 'curtain', hang: ['calendar', 'clock', 'hooks', 'wallshelf', 'cartonflat'] }, temple: { wall: ['board', '#6a4a30', '#a89878'], floor: ['board', '#7a5c40'], soffit: ['board', '#6e5438'], lamp: 'pendant', hang: ['calendar', 'clock'] },
+  izakaya: { wall: ['board', '#5e4028', '#b49a70'], floor: ['slab', '#8c857a'], soffit: ['board', '#6a4c32'], lamp: 'pendant', blind: 'curtain', hang: ['wallshelf*2', 'poster_e', 'calendar', 'cooler', 'clock', 'poster_c', 'flyer'] }, hotel: { wall: ['board', '#7a5a40', '#c8b48e'], floor: ['carpet', '#74463c'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['hydrant', 'clock', 'deadplant', 'poster_c', 'hooks', 'deadplant'] },
+  arcade: { wall: ['dado', '#4a3a62', '#7a6a8c', '#2a2038'], floor: ['carpet', '#54486c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'poster_a', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'poster_a', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
+  bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
   // halls (steel sheds)
   hall: { lamp: 'bay', hang: SHED, run: ['cabletray', 4.95], duct: 6.3 }, shed: { lamp: 'strip', hang: ['hydrant', 'dboard', 'cartonflat', 'poster_a', 'brooms', 'board', 'hooks', 'poster_d', 'cartonflat'], run: ['pipes', 4.45] }, goods: { lamp: 'pendant', hang: ['board', 'poster_e', 'cartonflat', 'dboard', 'brooms', 'hose', 'poster_a', 'clock', 'cartonflat'], run: ['cabletray', 4.6] },
   // offices
@@ -103,7 +108,7 @@ export function interior(w, rooms, T) {
     if (a1 - a0 < 0.4) return;
     if (!faces.has(r)) faces.set(r, []);
     let cur = a0; for (const q of [...W.ops, { a: a1, b: a1, y0: W.y0, y1: 0 }]) { if (q.b <= a0 || q.a > a1) continue; if (Math.min(q.a, a1) - cur > 0.3) faces.get(r).push({ W, out, p: cur, q: Math.min(q.a, a1), dl: cur > a0 + 0.01, dr: q.a < a1 - 0.01, used: [] }); cur = Math.max(cur, q.b); }
-    if (W.mat === 'metal' || W.mat === 'container') {                      // sheet walls: girts and posts behind the cladding
+    if (/^(metal|container|mcorr|hb_corr)$/.test(W.mat)) {                      // sheet walls: girts and posts behind the cladding
       if (W.mat === 'container' && !S) return;
       const g = P('#565b58'), y0 = W.y0 + (W.mat === 'container' ? 1.45 : 1.35);
       pieces(W, a0, a1, (p, q, ya, yb) => { if (q - p < 0.2) return; for (let y = y0; y < W.y0 + W.h - 0.2; y += 1.35) if (y > ya && y + 0.09 < yb) on(W, out, p, q, y, y + 0.09, T2, T2 + 0.055, 'paint', g); });
@@ -147,7 +152,7 @@ export function interior(w, rooms, T) {
     return inRoom.get(r);
   }
   const yawOf = (f) => (f.W.axis === 'x' ? (f.out > 0 ? 0 : Math.PI) : (f.out > 0 ? Math.PI / 2 : -Math.PI / 2));
-  function put(r, f, n, a, y, o) { const fin = { plain: 0.010, dado: 0.010, wbrick: 0.010, board: 0.020, tile: 0.014, lime: 0.008 }[styleOf(r)?.wall?.[0]] ?? 0.0, sheet = /metal|container/.test(f.W.mat) ? 0.056 : 0, rail = { dado: [1.10, 1.14, 0.021], board: [1.13, 1.23, 0.046], tile: [1.42, 1.505, 0.020], lime: [1.53, 1.555, 0.0095] }[styleOf(r)?.wall?.[0]], h = y - r.y0, I = ITEM[n];
+  function put(r, f, n, a, y, o) { const fin = { plain: 0.010, dado: 0.010, wbrick: 0.010, board: 0.020, tile: 0.014, lime: 0.008 }[styleOf(r)?.wall?.[0]] ?? 0.0, sheet = /metal|container|corr/.test(f.W.mat) ? 0.056 : 0, rail = { dado: [1.10, 1.14, 0.021], board: [1.13, 1.23, 0.046], tile: [1.42, 1.505, 0.020], lime: [1.53, 1.555, 0.0095] }[styleOf(r)?.wall?.[0]], h = y - r.y0, I = ITEM[n];
     let over = 0; if (rail && I && h > 0.4 && h < rail[1] && h + I[1] > rail[0]) { if (rail[1] - h < 0.14 && I[1] < 1) y = r.y0 + rail[1] + 0.02; else over = rail[2] + 0.001; }   // never behind the band that runs round the wall
     const [x, z] = at(f.W, f.out, a, f.W.t / 2 + Math.max(fin, sheet, over)); w.props.add(n, x, y, z, yawOf(f), o); }
   /** Does something tall stand right behind the window q (an archive shelf)? Then its blind is down: nobody looks at the back of a shelf from outside. */
@@ -209,7 +214,7 @@ export function interior(w, rooms, T) {
     }
     // wear: damp from the ceiling, flaking paint, a darker foot
     if (tr?.on) for (const [i, f] of F.entries()) {
-      if (/metal|container|wood/.test(f.W.mat) || f.q - f.p < 1.1) continue; const T2 = f.W.t / 2 + 0.021, fx = f.W.fixed + f.out * T2, h1 = w.hash(f.p, f.W.fixed, i), h2 = w.hash(f.W.fixed, f.q, i), m = f.p + (f.q - f.p) * (0.25 + 0.5 * h2), top = (r.ceilY ?? r.y0 + r.h);
+      if (/metal|container|corr|wood/.test(f.W.mat) || f.q - f.p < 1.1) continue; const T2 = f.W.t / 2 + 0.021, fx = f.W.fixed + f.out * T2, h1 = w.hash(f.p, f.W.fixed, i), h2 = w.hash(f.W.fixed, f.q, i), m = f.p + (f.q - f.p) * (0.25 + 0.5 * h2), top = (r.ceilY ?? r.y0 + r.h);
       const free = (a0, a1, y0, y1) => !f.used.some((u) => a1 > u[0] && a0 < u[1] && y1 > u[2] && y0 < u[3]);
       if (h1 < 0.42) { const s = Math.min(0.9, (f.q - f.p) / 2 - 0.1); if (free(m - s, m + s, top - 1.3, top)) tr.wall('leak_' + 'abcd'[Math.floor(h2 * 4)], f.W.axis, fx, m - s, m + s, top - 0.8 - 0.9 * h2, top, f.out, 0.45 + 0.3 * h2); }
       else if (h1 < 0.72) { const s = 0.35 + 0.45 * h2, y = r.y0 + 0.5 + 1.1 * w.hash(h1 * 9, h2 * 9), a = Math.min(f.q - s, Math.max(f.p + s, m)); if (f.q - f.p > 2 * s && free(a - s, a + s, y - s, y + s)) tr.wall('peel', f.W.axis, fx, a - s, a + s, y - s, y + s, f.out, 0.85, { flip: h2 < 0.5 }); }

@@ -14,6 +14,13 @@ const into = (put, name, x, y, z, yaw, wd, h, d, o = {}) => {
   put(name, x, y, z, yaw, { ...o, s: [wd / S[0], h / S[1], d / S[2]], pre: [-(B.min.x + B.max.x) / 2, -B.min.y, -(B.min.z + B.max.z) / 2] });
 };
 
+/** Style (src/maps/interior.js) of a storey of the old town, by the corner of the building. */
+const ROOMS = {
+  '-41,-25': ['guard'], '-46,-42': ['shop'], '-46,-62': ['office', 'open', 'chief'], '-24,-62': ['parcels', 'washitsu'], '0.3,-62': ['canteen', 'washitsu'], '30,-48': ['foyer', 'hotel', 'hotel', 'chief'], '62,-34': ['garage_c', 'site'],
+  '-84,-62': ['temple'], '-86,-26': ['washitsu', 'washitsu'], '-44,20': ['market'], '6,24': ['lobby', 'washitsu', 'washitsu'], '34,18': ['arcade'], '60,18': ['goods'], '-86,20': ['bath'], '28,-64': ['izakaya', 'washitsu'], '30,-20': ['canteen'], '-11,22': ['waiting', 'washitsu'],
+};
+export const townStyle = (d, L) => ROOMS[`${d.x0},${d.z0}`]?.[L] || 'washitsu';
+
 /** 霧ヶ崎旧市街: K = makeKit(...). */
 export function townModels(w, K) {
   const G = K.g, H = (x, z, k = 0) => w.hash(x, z, k), pick = (L, h) => L[Math.floor(h * L.length) % L.length];
@@ -60,7 +67,38 @@ export function townModels(w, K) {
   swap('cardboard', 'carton', (put, x, z, y = 0) => { for (let i = 0; i < 3; i++) put('carton', x + (i === 1 ? 0.2 : i ? -0.02 : -0.2), i === 2 ? y + 0.345 : y, z + (H(x, z, i) - 0.5) * 0.12, (H(x, z, i + 3) - 0.5) * 0.5, { s: [1.02, 1, 1.02] }); });
   swap('barrier', 'barrier', (put, x, z, along) => into(put, 'barrier', x, 0, z, along ? 0 : PI / 2, 2.2, 0.85, 0.6));
   swap('desk', 'desk', (put, x, y, z, rot = false) => into(put, 'desk', x, y, z, rot ? (H(x, z) < 0.5 ? PI / 2 : -PI / 2) : H(x, z) < 0.5 ? 0 : PI, 1.6, 0.75, 0.8));
+  swap('bed', 'bed', (put, x, y, z, alongX = true, color = '#d8d4c8') => into(put, 'bed', x, y, z, alongX ? PI / 2 : 0, 1.12, 0.98, 2.05, { tint: color === '#d8d4c8' ? null : color }));
+  swap('guardrail', 'guardrail', (put, x0, z0, x1, z1) => { const X = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = X ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(Math.abs(L) / 2)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; put('guardrail', X ? x0 + L * t : x0, 0, X ? z0 : z0 + L * t, X ? 0 : PI / 2, { s: [Math.abs(L) / n / 2, 1, 1] }); } });
+  swap('phoneBooth', 'phonebooth', (put, x, z) => put('phonebooth', x, 0, z, 0), (x, z) => { if (w.props.has('phonebooth')) for (const [a, b, c, d] of [[-0.44, -0.475, 0.44, -0.465], [-0.44, 0.465, 0.44, 0.475], [-0.475, -0.44, -0.465, 0.44], [0.465, -0.44, 0.475, 0.44]]) G.glass(x + a, 0.2, z + b, x + c, 2.1, z + d); });
+  swap('mailbox', 'mailbox', (put, x, z) => put('mailbox', x, 0, z, PI / 2));
   return K;
+}
+
+/** A long model (its own long side is found out) lying along an axis with length L in place of legacy(). */
+export function sitModel(w, name, x, y, z, L, axis, legacy, o = {}) {
+  return w.look(name, legacy, (put) => { const B = propBox(name), lx = B.max.x - B.min.x, lz = B.max.z - B.min.z, k = L / Math.max(lx, lz); put(name, x, y, z, (axis === 'x') === (lx > lz) ? 0 : PI / 2, { s: [k, k, k], pre: [-(B.min.x + B.max.x) / 2, 0, -(B.min.z + B.max.z) / 2], ...o }); });
+}
+
+/** Door or window on the outside of a closed house: joinery with a reveal, sill and glass instead of a painted patch. */
+export function facade(w, K, side, f, a, y0, y1, wd) {
+  const s = side === 's' || side === 'e' ? 1 : -1, hz = side === 'n' || side === 's', P = (c) => ({ collide: false, color: c });
+  const b = (a0, a1, h0, h1, d0, d1, mat, o) => (hz ? w.B(a0, h0, f + s * d0, a1, h1, f + s * d1, mat, o) : w.B(f + s * d0, h0, a0, f + s * d1, h1, a1, mat, o));
+  if (y0 < 0.1) {
+    b(a - wd / 2 - 0.09, a + wd / 2 + 0.09, 0, y1 + 0.13, 0, 0.012, 'paint', P('#2b2826')); w.props.add('door', hz ? a : f + s * 0.05, 0.02, hz ? f + s * 0.05 : a, Q[side] * PI / 2, { s: [wd / 1.02, (y1 - 0.02) / 2.09, 1] });
+    b(a - wd / 2 - 0.13, a - wd / 2 - 0.03, 0, y1 + 0.12, 0, 0.09, 'paint', P('#5b4c3e')); b(a + wd / 2 + 0.03, a + wd / 2 + 0.13, 0, y1 + 0.12, 0, 0.09, 'paint', P('#5b4c3e')); b(a - wd / 2 - 0.13, a + wd / 2 + 0.13, y1 + 0.02, y1 + 0.12, 0, 0.09, 'paint', P('#5b4c3e'));
+    b(a - wd / 2 - 0.35, a + wd / 2 + 0.35, y1 + 0.24, y1 + 0.28, 0, 0.62, 'metal', P('#8a8d88')); b(a - wd / 2 - 0.2, a + wd / 2 + 0.2, 0, 0.1, 0, 0.42, 'concrete', P('#a8a59a')); return;
+  }
+  const fr = P(w.hash(f, a, 3) < 0.5 ? '#8d908e' : '#5a4b3e'), t = 0.05, h = w.hash(a, f, 4), A = a - wd / 2, B = a + wd / 2;
+  b(A, B, y0, y1, 0.004, 0.012, 'paint', P('#191d1f')); if (h < 0.7) for (const [p, q] of h < 0.35 ? [[A, a - wd * 0.18]] : [[A, a - wd * 0.3], [a + wd * 0.22, B]]) b(p, q, y0, y1 - 0.02, 0.012, 0.02, 'tarp', P('#b5ab94'));   // curtains
+  for (const [p, q, u, v] of [[A - 0.03, B + 0.03, y0 - 0.02, y0 + t], [A - 0.03, B + 0.03, y1 - t, y1 + 0.02], [A - 0.03, A + t, y0, y1], [B - t, B + 0.03, y0, y1], [a - 0.03, a + 0.03, y0, y1]]) b(p, q, u, v, 0, 0.075, 'paint', fr);
+  b(A - 0.1, B + 0.1, y0 - 0.07, y0 - 0.02, 0, 0.13, 'concrete', P('#a8a59a')); b(A - 0.12, B + 0.12, y1 + 0.06, y1 + 0.09, 0, 0.3, 'metal', P('#7d817c')); if (K.glass) K.glass(A, y0, 0, B, y1, 0);
+}
+
+/** Rooms of 灰浦港, by the corner of the building. */
+const PORT = { '-101,-110': 'washitsu', '-73,-110': 'washitsu', '-115,-94': 'washitsu', '-85,-94': 'washitsu', '-82,-78': 'parcels', '-115,-78': 'shed', '-119,42': 'shed', '108,-52': 'booth', '100,62': 'stock' };
+export function portStyle(d) {
+  const s = PORT[`${d.x0},${d.z0}`]; if (!s) return {};
+  return { style: s, base: 0.04, sheet: [[d.x0 + 0.15, d.z0 + 0.15, d.x1 - 0.15, d.z1 - 0.15]] };
 }
 
 /** 灰浦港: T = makeTools(w, K). */
@@ -68,5 +106,8 @@ export function portModels(w, T) {
   const H = (x, z, k = 0) => w.hash(x, z, k), swap = (key, names, draw) => { const old = T[key]; T[key] = (...a) => w.look(names, () => old(...a), (put) => draw(put, ...a)); };
   swap('drum', 'drum', (put, x, z, color = '#3a5a6a', y = 0) => put('drum', x, y, z, H(x, z) * 6.28, { tint: color }));
   swap('crate', ['shipcrate', 'shipcrate_mil'], (put, x, z, s = 1.2, h = s, y0 = 0, color = null) => into(put, H(x, z) < 0.75 ? 'shipcrate' : 'shipcrate_mil', x, y0, z, Math.floor(H(x, z, 1) * 4) * PI / 2, s, h, s, { tint: color }));
+  swap('boat', ['boat', 'boat_cabin'], (put, x, z, along, len, y, color = '#d8d6cc', cabin = false) => { const k = len / 7, c = { '#3a5a6a': '#6a94a6', '#2a3a44': '#4c6674' }[color]; put(cabin ? 'boat_cabin' : 'boat', x, y, z, along === 'x' ? PI / 2 : 0, { tint: c || color, s: [k, Math.min(1.25, Math.max(0.95, 0.35 + 0.65 * k)), k], rz: y < -0.5 ? (H(x, z) - 0.5) * 0.1 : 0 }); });
+  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0)); });
+  swap('bollard', 'mooring', (put, x, z, y = 0) => put('mooring', x, y, z, H(x, z) * 6.28, { s: [0.95, 1.02, 0.95] }));
   return T;
 }
