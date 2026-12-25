@@ -101,8 +101,8 @@ export function buildDamBody(w, K) {
       for (const q of ad) { X(c, top - 3.2, z0, q - 1.2, top, z0 + 1); if (top > GAL_LO + 2.8) X(q - 1.2, GAL_LO + 2.8, z0, q + 1.2, top, z0 + 1); c = q + 1.2; }
       X(c, top - 3.2, z0, b, top, z0 + 1);
     }
-    const ct = Math.max(BED, top - SPILL.drop);       // chute
-    X(SPILL.x0, ct - 3, z0, SPILL.x1, ct, z0 + 1);
+    const ct = Math.max(BED - 0.4, top - SPILL.drop);
+    for (let q = 0; q < 4; q++) { const cq = Math.max(BED - 0.4, faceY(z0 + q * 0.25 + 0.125) - SPILL.drop); X(SPILL.x0, cq - 3, z0 + q * 0.25, SPILL.x1, cq, z0 + q * 0.25 + 0.25); }   // chute: quarter-metre steps, so what lands on it lies on the slope one sees
     for (const [a, b] of [[sx0, SPILL.x0], [SPILL.x1, sx1]]) X(a, ct - 3, z0, b, top + 1.4, z0 + 1);   // training walls
   }
   X(DAM.x0, 20, DAM.z0 - 0.5, DAM.x1, CREST, DAM.z0 + 0.02);            // vertical head of the face (keeps anything from being lifted onto the crest)
@@ -374,8 +374,8 @@ export function buildDamBody(w, K) {
   // ---- adits: lower gallery → toe portals
   for (const s of [-1, 1]) {
     const cx = s * ADIT_X, zp = 13.2, y = GAL_LO, h = 2.4;
-    const gc = [0.64, 0.64, 0.61]; w.B(cx - 1.4, y, zp, cx - 1, y + h + 0.4, GAL.z0 - 0.4, 'dm_gal', { color: gc }); w.B(cx + 1, y, zp, cx + 1.4, y + h + 0.4, GAL.z0 - 0.4, 'dm_gal', { color: gc });
-    w.B(cx - 1.4, y - 0.4, zp, cx + 1.4, y, GAL.z0 - 0.4, 'dm_conc', { color: '#9a988c' }); w.B(cx - 1, y + h, zp, cx + 1, y + h + 0.4, GAL.z0 - 0.4, 'dm_gal', { color: gc });
+    const gc = [0.64, 0.64, 0.61]; w.B(cx - 1.4, y, zp + 2.6, cx - 1, y + h + 0.4, GAL.z0 - 0.4, 'dm_gal', { color: gc }); w.B(cx + 1, y, zp + 2.6, cx + 1.4, y + h + 0.4, GAL.z0 - 0.4, 'dm_gal', { color: gc });
+    w.B(cx - 1.4, y - 0.4, zp, cx + 1.4, y, GAL.z0 - 0.4, 'dm_conc', { color: '#9a988c' }); w.B(cx - 1, y + h, zp + 2.6, cx + 1, y + h + 0.4, GAL.z0 - 0.4, 'dm_gal', { color: gc });      // (the first 2.6 m are the portal frame: two walls in one plane flicker)
     w.B(cx - 1.4, y + 2.15, GAL.z0 - 0.4, cx + 1.4, y + GAL.h + 0.4, GAL.z0, 'dm_gal', { color: gc });   // lintel in the gallery wall
     // portal frame standing proud of the face
     w.B(cx - 1.9, y - 0.4, zp - 1.2, cx - 1, y + 3.2, zp + 2.6, 'dm_conc', { color: CONC }); w.B(cx + 1, y - 0.4, zp - 1.2, cx + 1.9, y + 3.2, zp + 2.6, 'dm_conc', { color: CONC });

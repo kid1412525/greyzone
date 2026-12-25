@@ -37,7 +37,7 @@ const FIX = {
     'computer|116.8|0.75|144.2': [116.8, 144.2, -3.14],
     'jacket|-26.4|0|15.1': [-26.34, 15.16, 0.4],
     'crate|126.9|0|23.6': [126.9, 23.6, -1.57],
-    'jacket|127|1.8|21': [127, 21, -1.94],
+    'jacket|127|1.8|21': [127.1, 21, -1.57],
     'jacket|96.4|1.6|117.4': [96.4, 117.4, -1.27],
     'toolbox|96.4|1.6|119.6': [96.4, 119.6, -1.57],
     'filing|113.75|0|-14.1': [113.75, -14.1, -3.14],
@@ -175,7 +175,7 @@ const FIX = {
     'jacket|-47|0.85|-13': [-47.19, -12.86, 0],
     'toolbox|-33.5|0.85|-4': [-33.63, -3.91, 0],
     'medcase|-39|0.85|-22': [-39.13, -21.91, 0],
-    'medcase|74.9|1.2|-18.4': [74.9, -18.4, 1.57],
+    'medcase|74.9|1.2|-18.4': [74.64, -18.4, 1.57],
     'military|73|0|-26': [73, -26, -1.57],
     'crate|72.8|0|-23.2': [72.8, -23.2, -3.14],
     'toolbox|102|0.9|68.9': [102, 68.9, -3.14],
@@ -206,5 +206,23 @@ export const lootKey = (l) => `${l.type}|${n2(l.x)}|${n2(l.y ?? 0)}|${n2(l.z)}`;
 /** The loot entry with its corrected position / facing (or the entry itself when it needs none). */
 export function placeLoot(mapId, l) {
   const f = FIX[mapId]?.[lootKey(l)];
-  return f ? { ...l, x: f[0], z: f[1], rot: f[2] } : l;
+  return f ? { ...l, x: f[0], z: f[1], rot: f[2], fitted: Math.hypot(f[0] - l.x, f[1] - l.z) > 0.01 } : l;   // fitted: moved by hand to clear what is around it, so nothing may shift it again
+}
+
+/** A jacket put down near the edge of a desk would hang in the air: how far [dx, dz] its model has to move to lie on what carries it (looks only, the place itself stays). */
+export function restShift(phys, x, y, z, rot = 0) {
+  const c = Math.cos(rot), s = Math.sin(rot), P = [-0.27, 0, 0.27].flatMap((a) => [-0.18, 0, 0.18].map((b) => [a * c + b * s, b * c - a * s]));
+  const held = (dx, dz) => { let n = 0; for (const [a, b] of P) { const h = phys.raycast(x + dx + a, y + 0.16, z + dz + b, 0, -1, 0, 0.3); if (h && Math.abs(h.t - 0.16) < 0.05) n++; } return n; };
+  let best = held(0, 0), r = [0, 0]; if (!best || best === 9) return r;
+  for (let d = 0.06; d < 0.56 && best < 9; d += 0.06) for (let i = 0; i < 16; i++) { const dx = Math.cos(i * Math.PI / 8) * d, dz = Math.sin(i * Math.PI / 8) * d; if (!phys.free(x + dx, z + dz, 0.2, y + 0.04, y + 0.3)) continue; const n = held(dx, dz); if (n > best) { best = n; r = [dx, dz]; } }
+  return r;
+}
+
+const LOOT_FLOOR = { space: 0.013 };   // the floor panels of that map's rooms (at 0 and 4.4 m) lie this much above the walking height
+/** Where the look of a container stands, as [x, z, lift]: jackets lie on what carries them, and everything is lifted to the floor one sees (carpets and mats are thin sheets without collision, World.skin). The place itself never moves. */
+export function seatOf(world, type, x, y, z, rot = 0, fitted = false) {
+  if (type === 'jacket' && !fitted && world?.phys) { const [dx, dz] = restShift(world.phys, x, y, z, rot); x += dx; z += dz; }
+  const c = Math.cos(rot), s = Math.sin(rot); let top = y + (Math.abs(y % 4.4) < 0.001 ? LOOT_FLOOR[world?.mapId] || 0 : 0);
+  if (world?.skin) for (const [a, b] of [[0, 0], [0.26, 0], [-0.26, 0], [0, 0.18], [0, -0.18]]) top = Math.max(top, world.skin(x + a * c + b * s, z - a * s + b * c, y));
+  return [x, z, Math.min(0.08, top - y)];
 }

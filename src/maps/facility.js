@@ -22,6 +22,8 @@ import { registerSurface } from '../surfaces.js';   // PBR texture sets (medium/
 import { ITEMS, LOOT_TABLES } from '../items.js';
 import { addLockedRoom } from '../doors.js';
 import { deriveSafeTable } from '../keys.js';
+import { chainMat } from './outskirts-kit.js';
+import { dressKit, dressMap, dressGround, dressForest, dressTank, onBench } from './facility-dress.js';   // models, room finishes, snow and water (画質 中・高)
 import { makeDress } from './facility-kit.js';   // merged / instanced dressing (pipes, drifts, rubble, signs, glows)
 
 export const F_HALF = 110;
@@ -188,7 +190,9 @@ function mats(w) {
   }
   if (MATS.ramp.map !== w.M.asphalt.map) { MATS.ramp.map = w.M.asphalt.map; MATS.ramp.needsUpdate = true; }
   registerSurface(MATS.ramp, 'asphalt', { tint: 0.9 });
-  for (const k of ['tile', 'fence', 'lamp', 'lampRed', 'led', 'snow', 'wallp', 'ceil', 'lino', 'carpet', 'hazard', 'pane', 'tankGlow', 'screen']) w.M[k] = MATS[k];
+  if (w.props.on) { w.M.fence0 ||= chainMat(); MATS.fence1 = w.M.fence0; }
+  for (const k of ['tile', 'fence', 'lamp', 'lampRed', 'led', 'snow', 'wallp', 'ceil', 'lino', 'carpet', 'hazard', 'pane', 'tankGlow', 'screen']) if (!w.props.on || !/^(ceil|carpet|fence)$/.test(k)) w.M[k] = MATS[k];   // on: the shared finishes of world.js
+  if (w.props.on) w.M.fence = MATS.fence1;
   return MATS;
 }
 
@@ -218,6 +222,12 @@ function makeKit(w, Dr) {
   const NC = { collide: false };
   const K = {
     R,
+    /** One old look (fn, it still builds the colliders) shown as model n filling the box (x, y, z = middle of its foot; wd, h, d). q = quarter turns, 0 = front +z. */
+    as(n, q, x, y, z, wd, h, d, fn, m) { return w.look(n, fn, (place) => K.into(place, n, q, x, y, z, wd, h, d, m)); },
+    /** Sandbag wall over the box B(x0, 0, z0, x1, h, z1): overlapping modelled stretches. */
+    bags(x0, z0, x1, z1, h, y = 0) { w.look(['sandbags_a', 'sandbags_b'], () => w.B(x0, y, z0, x1, y + h, z1, 'sandbag', { uvs: 0.5 }), (place) => {
+      const X = x1 - x0 > z1 - z0, len = X ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 1.25)), st = len / n;
+      for (let i = 0; i < n; i++) { const t = -len / 2 + (i + 0.5) * st, a = X ? (x0 + x1) / 2 + t : (x0 + x1) / 2, b = X ? (z0 + z1) / 2 : (z0 + z1) / 2 + t; place(w.hash(a, b) < 0.5 ? 'sandbags_a' : 'sandbags_b', a, y, b, (X ? 0 : PI / 2) + (i % 2 ? PI : 0), { s: [st * 1.16 / 1.67, h / 1.2 * (0.97 + 0.08 * w.hash(b, a)), Math.max(0.8, (X ? z1 - z0 : x1 - x0) * 1.08)] }); } }); },
     slab(r, top, mat = 'tile') {
       w.B(r.x0, top - SLAB, r.z0, r.x1, top, r.z1, 'concreteDark');
       w.B(r.x0, top, r.z0, r.x1, top + 0.012, r.z1, mat, { collide: false });
@@ -357,12 +367,14 @@ export function buildFacility(w) {
   const M = mats(w);
   const Dr = makeDress(w, M);
   const K = makeKit(w, Dr);
+  SNOW.visible = !w.props.on;            // the snow on top of things is a layer of the materials then (src/ash.js), not slabs
+  dressKit(w, K, Dr);
   w.half = F_HALF;
   const rt = new FacilityRuntime(w, M);
   w.rt = rt;
   w.mapView = MAP_VIEW;
 
-  ground(w, M);
+  const tint = ground(w, M);
   roads(w, K, Dr);
   researchBuilding(w, K, M, rt, Dr);
   fireEscape(w, K, Dr);
@@ -381,6 +393,7 @@ export function buildFacility(w) {
   southYard(w, K, M, Dr);
   scatter(w, K, Dr);
   forest(w);
+  dressMap(w, K, Dr, M, ROADS, tint, { 0: [HOLE_1F], 4.2: [HOLE_2F] }, rectMinus);
   const fx = Dr.finish();
   rt.glowPower = fx.glowPower;
   if (rt.glowPower) rt.glowPower.visible = false;
@@ -418,6 +431,7 @@ function ground(w, M) {
   const nz = createNoise2D(5151);
   const pos = [], col = [], uv = [], nor = [], idx = [];
   const c = new THREE.Color(), cs = new THREE.Color(), cG = new THREE.Color('#77756d'), cD = new THREE.Color('#57524a'), cS = new THREE.Color('#d6dce1'), cB = new THREE.Color('#a9b6c4');
+  const on = w.props.on; let cover = 0;   // on: the vertex colours are the frozen ground only, the snow is a layer of its own (src/ash.js)
   const nearRoad = (x, z) => { let d = 99; for (const [a, b, e, f] of ROADS) d = Math.min(d, Math.max(a - x, x - e, b - z, z - f)); return d; };
   const tint = (x, z, snowBias) => {
     const n1 = nz(x * 0.02, z * 0.02), n2 = nz(x * 0.09 + 9, z * 0.09), n3 = nz(x * 0.31, z * 0.31 + 5);
@@ -427,6 +441,7 @@ function ground(w, M) {
     const db = Math.max(MB.x0 - x, x - MB.x1, MB.z0 - z, z - MB.z1);
     if (db < 5 && z > MB.z1) s -= 0.22 * (1 - clamp(db / 5, 0, 1));                 // trampled apron in front of the building
     c.copy(cG).lerp(cD, clamp(n2 * 0.8 + 0.2, 0, 0.7));
+    cover = s; if (on) return c.multiplyScalar(1.25);
     cs.copy(cS).lerp(cB, clamp(0.35 - n1 * 0.8 + n3 * 0.25, 0, 0.75));              // blue-grey hollows
     return c.lerp(cs, clamp((s - 0.34) * 2.6, 0, 1));
   };
@@ -443,13 +458,13 @@ function ground(w, M) {
     const a = j * (n + 1) + i, b = a + 1, d = a + n + 1, e = d + 1;
     idx.push(a, d, b, b, d, e);
   }
-  const geo = new THREE.BufferGeometry();
+  const gmat = dressGround(w, M.ground), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
-  const g = new THREE.Mesh(geo, M.ground);
+  const g = new THREE.Mesh(geo, gmat);
   g.receiveShadow = true;
   w.objects.add(g);
   // berm outside (hidden below the yard inside the fence)
@@ -467,7 +482,7 @@ function ground(w, M) {
   }
   bg.setAttribute('color', new THREE.BufferAttribute(bc, 3));
   bg.computeVertexNormals();
-  const berm = new THREE.Mesh(bg, M.ground);
+  const berm = new THREE.Mesh(bg, gmat);
   berm.receiveShadow = true;
   w.objects.add(berm);
   // ramp surface (sloped quad) + B1 / tunnel floors
@@ -486,6 +501,7 @@ function ground(w, M) {
   }
   w.B(MB.x0, L_B1 - 0.1, MB.z0, MB.x1, L_B1, MB.z1, 'concreteDark', { collide: false, uvs: 0.18 });
   w.B(TUN.x0, L_B1 - 0.1, TUN.z0, TUN.x1, L_B1, TUN.z1, 'concreteDark', { collide: false });
+  return (x, z) => { tint(x, z, 0); return cover; };
 }
 
 function roads(w, K, Dr) {
@@ -495,6 +511,7 @@ function roads(w, K, Dr) {
   for (let z = -10; z < 114; z += 9) w.B(-0.12, 0.03, z, 0.12, 0.035, z + 4, 'paint', { collide: false, color: '#c8c090' });
   for (let x = -100; x < 104; x += 9) w.B(x, 0.03, 43.88, x + 4, 0.035, 44.12, 'paint', { collide: false, color: '#c8c090' });
   for (let x = -58; x < -38; x += 3) w.B(x, 0.03, -2, x + 0.12, 0.035, 4.5, 'paint', { collide: false, color: '#d8d8d0' });   // parking bays
+  if (w.props.on) return;   // the ruts and the banks along the verges come from src/ash.js
   // packed snow on the roads: lens-shaped patches creep in from the verges, the wheel lanes stay dark
   for (const [a, b, c, d] of ROADS) {
     const alongZ = d - b > c - a, len = alongZ ? d - b : c - a, wid = alongZ ? c - a : d - b;
@@ -547,12 +564,12 @@ function researchBuilding(w, K, M, rt, Dr) {
     w.wall('x', z1, x0 - 0.2, x1 + 0.2, L, h, 0.4, 'concrete', ops.s || []);
     w.wall('z', x0, z0 + 0.2, z1 - 0.2, L, h, 0.4, 'concrete', ops.w || []);
     w.wall('z', x1, z0 + 0.2, z1 - 0.2, L, h, 0.4, 'concrete', ops.e || []);
-    if (!dress) return;
+    if (!dress) return; const lined = !w.props.on;   // on: the finishes of the rooms (src/maps/interior.js) take the place of the lining
     const n = w.windows?.length || 0;
     for (const [side, axis, fixed, out] of [['n', 'x', z0, -1], ['s', 'x', z1, 1], ['w', 'z', x0, -1], ['e', 'z', x1, 1]]) {
       for (const p of ops[side] || []) opening(axis, fixed, out, L, p);
       const a = axis === 'x' ? [x0 + 0.2, x1 - 0.2] : [z0 + 0.2, z1 - 0.2];   // painted lining on the inside face
-      w.wall(axis, fixed - out * 0.215, a[0], a[1], L, WH, 0.03, 'wallp', ops[side] || [], { collide: false, uvs: WUV, color: '#b6baaf' });
+      if (lined) w.wall(axis, fixed - out * 0.215, a[0], a[1], L, WH, 0.03, 'wallp', ops[side] || [], { collide: false, uvs: WUV, color: '#b6baaf' });
     }
     if (w.windows) w.windows.length = n;
   };
@@ -561,7 +578,7 @@ function researchBuilding(w, K, M, rt, Dr) {
   const H1 = [...wells, HOLE_1F], H2 = [...wells, HOLE_2F];
   for (const [L, mat, hs] of [[L_1F, 'tile', H1], [L_2F, 'tile', H2], [L_RF, 'asphalt', wells]]) for (const r of rectMinus(MB, hs)) K.slab(r, L, mat);
   const inner = { x0: x0 + 0.2, x1: x1 - 0.2, z0: z0 + 0.2, z1: z1 - 0.2 };
-  for (const [L, hs] of [[L_1F, H2], [L_2F, wells]]) for (const r of rectMinus(inner, hs)) w.B(r.x0, L + WH - 0.03, r.z0, r.x1, L + WH, r.z1, 'ceil', { collide: false, uvs: 1 / 2.4 });   // suspended ceilings
+  if (!w.props.on) for (const [L, hs] of [[L_1F, H2], [L_2F, wells]]) for (const r of rectMinus(inner, hs)) w.B(r.x0, L + WH - 0.03, r.z0, r.x1, L + WH, r.z1, 'ceil', { collide: false, uvs: 1 / 2.4 });   // suspended ceilings
   // ---- stairwells (switchback, B1 → roof)
   for (const W of WELLS) {
     const west = W.x0 < 0, mx = (W.x0 + W.x1) / 2;
@@ -599,10 +616,10 @@ function researchBuilding(w, K, M, rt, Dr) {
       { type: 'filing', table: 'lk_server', x: -35.45, z: -44.7, rot: PI / 2 }, { type: 'medcase', x: -33.9, z: -42.8 },
     ],
     props: (ww) => {
-      for (const fx of [-34.5, -33.4]) { ww.C(fx, B1, -51.35, 1.0, 2.0, 0.8, 'paint', { color: '#e4e6e0' }); ww.C(fx + 0.36, B1 + 0.9, -50.93, 0.04, 0.5, 0.03, 'metal', NC); }   // cold storage
-      ww.B(-35.8, B1, -50.3, -35.1, B1 + 0.9, -45.5, 'paint', { color: '#d0d3cc' });                                 // sample bench
+K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-34.5, -33.4]) { ww.C(fx, B1, -51.35, 1.0, 2.0, 0.8, 'paint', { color: '#e4e6e0' }); ww.C(fx + 0.36, B1 + 0.9, -50.93, 0.04, 0.5, 0.03, 'metal', NC); } });   // cold storage
+      K.as('labbench', 1, -35.45, B1, -47.9, 0.7, 0.9, 4.8, () => ww.B(-35.8, B1, -50.3, -35.1, B1 + 0.9, -45.5, 'paint', { color: '#d0d3cc' }), { rep: true });                                 // sample bench
       for (const tz of [-48.4, -47.4]) { ww.C(-35.45, B1 + 0.9, tz, 0.36, 0.5, 0.36, 'tankGlow', NC); Dr.glow(-35.45, B1 + 1.2, tz, '#1fae90'); }   // sample jars
-      ww.B(-35.8, B1 + 0.013, -51.8, -32.8, B1 + 0.024, -42.4, 'lino', { collide: false, uvs: 0.25 });
+      ww.B(-35.8, B1 + 0.013, -51.8, -32.8, B1 + 0.024, -42.4, w.props.on ? 'vinyl' : 'lino', { collide: false, uvs: 0.25, ...(w.props.on ? { color: '#8f958c' } : {}) });
       ww.B(-32.82, B1 + 0.005, -47.9, -32.6, B1 + 0.012, -46.1, 'hazard', { collide: false, uvs: 1 });               // threshold
       K.lamp(-34.3, B1 + WH, -47, true); K.light(-34.3, -47, B1, WH - 0.02);
     },
@@ -633,9 +650,9 @@ function researchBuilding(w, K, M, rt, Dr) {
   K.lamp(-28, B1 + WH, -17.2, false, true); K.lamp(-1.2, B1 + WH, -34, true, true);
   for (const [lx, lz] of [[-28, -46], [-10, -40], [-22, -24], [-5, -20]]) K.light(lx, lz, B1, WH - 0.02);
   K.pipe('x', -35.6, -0.2, -30.3, B1 + 3.52, 0.09); K.pipe('x', -35.6, -0.2, -30.6, B1 + 3.5, 0.05, '#8a2a22'); K.pipe('x', -35.6, -0.2, -40.5, B1 + 3.5, 0.11, '#5a6a70');
-  w.B(-15.4, B1 + 3.3, -51.6, -14.6, B1 + 3.72, -16.6, 'metal', NC);                 // ventilation duct
+  K.as('duct', 1, -15, B1 + 3.22, -34.1, 0.8, 0.5, 35, () => w.B(-15.4, B1 + 3.3, -51.6, -14.6, B1 + 3.72, -16.6, 'metal', NC), { rep: true });                 // ventilation duct
   for (const dz of [-46, -34, -22]) w.B(-15.6, B1 + 3.22, dz - 0.3, -14.4, B1 + 3.3, dz + 0.3, 'paint', { collide: false, color: '#2a2e30' });
-  for (const [bx, bz] of [[-33, -17.4], [-23.3, -17.6]]) { Dr.cyl(bx, B1, bz, 0.16, 0.55, '#d05a18', 'y', 8); w.C(bx, B1, bz, 0.3, 0.55, 0.3, 'paint', { visible: false, noNav: true }); }   // traffic cones
+  for (const [bx, bz] of [[-33, -17.4], [-23.3, -17.6]]) K.as('cone', 0, bx, B1, bz, 0.36, 0.55, 0.36, () => { Dr.cyl(bx, B1, bz, 0.16, 0.55, '#d05a18', 'y', 8); w.C(bx, B1, bz, 0.3, 0.55, 0.3, 'paint', { visible: false, noNav: true }); });   // traffic cones
   w.B(-31.8, B1 + 3.4, -16.9, -24.2, B1 + 3.8, -16.5, 'hazard', { collide: false, uvs: 1 });
   S('出口', '高さ制限 3.2m', -28, B1 + 3.05, -16.42 - 0.5, 'n', 2.4, 'green');
   S('B1 駐車場', 'PARKING', -0.12, B1 + 2.6, -29, 'w', 1.6, 'blue'); S('点検口', '発電機室', -0.12, B1 + 1.7, -43, 'w', 0.9, 'warn');
@@ -644,13 +661,13 @@ function researchBuilding(w, K, M, rt, Dr) {
   S('倉庫', 'STORAGE', 9, B1 + 2.6, -32.12, 'n', 1.2); S('ボイラー室', 'BOILER', 27, B1 + 2.6, -32.12, 'n', 1.4, 'warn');
   // generator room (power switch)
   for (const gx of [4, 10]) {
-    w.C(gx, B1, -45.5, 4, 2.2, 2.4, 'metal'); w.C(gx, B1, -45.5, 4.06, 0.3, 2.46, 'paint', { collide: false, color: '#2f3a30' });
+    K.as('genset', 0, gx, B1, -45.5, 4.05, 3.3, 2.45, () => { w.C(gx, B1, -45.5, 4, 2.2, 2.4, 'metal'); w.C(gx, B1, -45.5, 4.06, 0.3, 2.46, 'paint', { collide: false, color: '#2f3a30' });
     w.C(gx - 1.2, B1 + 0.9, -44.28, 1.0, 0.8, 0.05, 'paint', { collide: false, color: '#1c2022' }); w.C(gx - 1.45, B1 + 1.4, -44.24, 0.12, 0.08, 0.02, 'led', NC);
-    w.C(gx, B1 + 2.2, -45.5, 0.5, 1.4, 0.5, 'rust'); w.B(gx - 0.25, B1 + 3.2, -51.8, gx + 0.25, B1 + 3.5, -45.5, 'rust', NC);
+    w.C(gx, B1 + 2.2, -45.5, 0.5, 1.4, 0.5, 'rust'); }); w.B(gx - 0.25, B1 + 3.2, -51.8, gx + 0.25, B1 + 3.5, -45.5, 'rust', NC);
     w.B(gx - 2.2, B1 + 0.005, -47, gx + 2.2, B1 + 0.012, -46.8, 'hazard', { collide: false, uvs: 1 }); w.B(gx - 2.2, B1 + 0.005, -44.2, gx + 2.2, B1 + 0.012, -44, 'hazard', { collide: false, uvs: 1 });
   }
   for (let i = 0; i < 5; i++) K.drum(1 + (i % 3) * 0.7, B1, -38.2 - Math.floor(i / 3) * 0.7, i % 2 ? '#7a3a2a' : '#35506a');
-  w.C(13.6, B1, -48.5, 0.5, 2.0, 1.6, 'paint', { color: '#59605a' }); for (const y of [0.6, 1.2]) w.C(13.33, B1 + y, -48.5, 0.02, 0.06, 1.2, 'led', NC);   // switchgear cabinet
+  K.as('powerpanel', 3, 13.6, B1, -48.5, 0.5, 2.0, 1.6, () => { w.C(13.6, B1, -48.5, 0.5, 2.0, 1.6, 'paint', { color: '#59605a' }); for (const y of [0.6, 1.2]) w.C(13.33, B1 + y, -48.5, 0.02, 0.06, 1.2, 'led', NC); }, { rep: true });   // switchgear cabinet
   K.pipe('z', -51.6, -36.2, 0.5, B1 + 3.4, 0.08, '#8a6a2a'); K.pipe('x', 0.4, 13.8, -37, B1 + 3.45, 0.06);
   w.lootAt('toolbox', 12.9, B1, -38.0, PI / 2); w.lootAt('toolbox', 0.9, B1, -50.6, PI / 2);
   rt.addPowerSwitch(7, B1, -51.8);
@@ -680,7 +697,7 @@ function researchBuilding(w, K, M, rt, Dr) {
     S('床崩落 注意', '足元注意', 30.4, 1.6, -36.115, 'n', 1.2, 'warn');
   }
   // pump room (east, behind the stairwell)
-  w.C(34.3, B1, -49.5, 2, 1.4, 1.6, 'metal'); w.lootAt('toolbox', 34.3, B1, -44.2);
+  K.as('pump', 0, 34.3, B1, -49.5, 2, 1.4, 1.6, () => w.C(34.3, B1, -49.5, 2, 1.4, 1.6, 'metal'), { rep: true }); w.lootAt('toolbox', 34.3, B1, -44.2);
   Dr.cyl(34.3, B1 + 1.4, -49.5, 0.14, 2.2, '#4a6a8a', 'y', 8); K.pipe('z', -51.6, -42.5, 35.5, B1 + 0.5, 0.1, '#4a6a8a');
   // storage (from the parking via the roll-up opening)
   K.rack(1.2, -30.6, 6, B1, 2.6); K.rack(1.2, -17.4, 8, B1, 2.6); K.rack(11.5, -17.4, 5, B1, 2.6, 1.0, '#6a5a3a');
@@ -691,13 +708,15 @@ function researchBuilding(w, K, M, rt, Dr) {
   K.lamp(9, B1 + WH, -24); K.light(8, -24, B1, WH - 0.02);
   w.B(-0.12, B1 + 3.0, -24, 0.12, B1 + 3.3, -20, 'metal', NC);                       // roll-up shutter housing
   // boiler room
-  const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 3.2, 20), M.tank);
-  boiler.rotation.z = PI / 2; boiler.position.set(27, B1 + 1.7, -23); boiler.castShadow = boiler.receiveShadow = true; w.objects.add(boiler);
-  w.B(24.6, B1, -24.4, 29.4, B1 + 3.2, -21.6, 'metal', { visible: false });
-  for (const sx of [25.6, 28.4]) w.C(sx, B1, -23, 0.3, 0.5, 2.6, 'concreteDark', NC);
+  K.as('boiler', 0, 27, B1, -23, 4.8, 3.3, 3.2, () => {
+    w.B(24.6, B1, -24.4, 29.4, B1 + 3.2, -21.6, 'metal', { visible: false }); if (w._ghost) return;
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 3.2, 20), M.tank);
+    boiler.rotation.z = PI / 2; boiler.position.set(27, B1 + 1.7, -23); boiler.castShadow = boiler.receiveShadow = true; w.objects.add(boiler);
+    for (const sx of [25.6, 28.4]) w.C(sx, B1, -23, 0.3, 0.5, 2.6, 'concreteDark', NC);
+  });
   w.B(20, B1 + 3.2, -23.15, 34, B1 + 3.5, -22.85, 'rust', NC);
   K.pipe('x', 18.2, 35.8, -17, B1 + 3.3, 0.12, '#8a4a2a'); K.pipe('x', 18.2, 35.8, -17.4, B1 + 3.0, 0.07, '#4a6a8a'); K.pipe('y', 31, -23, 3.6, B1, 0.1, '#8a4a2a');
-  w.C(33.5, B1, -30.6, 3.6, 1.8, 0.9, 'paint', { color: '#5a6258' }); for (const gx of [32.4, 33.5, 34.6]) Dr.cyl(gx, B1 + 1.25, -30.13, 0.13, 0.03, '#d8d4c4', 'z', 10);   // control panel with gauges
+  K.as('ubox2', 0, 33.5, B1, -30.6, 3.6, 1.8, 0.9, () => { w.C(33.5, B1, -30.6, 3.6, 1.8, 0.9, 'paint', { color: '#5a6258' }); for (const gx of [32.4, 33.5, 34.6]) Dr.cyl(gx, B1 + 1.25, -30.13, 0.13, 0.03, '#d8d4c4', 'z', 10); }, { rep: true });   // control panel with gauges
   K.drum(19.2, B1, -17.6, '#7a3a2a'); K.drum(19.9, B1, -17.4, '#7a3a2a');
   w.lootAt('toolbox', 34.6, B1, -18.0, PI / 2);
   K.lamp(27, B1 + WH, -18, false, true); K.light(26, -27.5, B1, WH - 0.02);
@@ -747,28 +766,28 @@ function researchBuilding(w, K, M, rt, Dr) {
   for (let i = 0; i < 4; i++) w.C(-28 + i * 0.8, F + 1.25, -16.58, 0.68, 0.42, 0.012, i === 1 ? 'screen' : 'paint', { color: '#0a0c0e', collide: false });
   for (let i = 0; i < 4; i++) w.C(-28 + i * 0.8, F + 1.72, -16.58, 0.68, 0.42, 0.012, i === 2 ? 'screen' : 'paint', { color: '#0a0c0e', collide: false });
   w.C(-34.3, F, -22.5, 2.6, 2.2, 0.06, 'fence', { noBullet: true, uvs: 0.5 }); w.C(-33.05, F, -24.3, 0.06, 2.2, 3.6, 'fence', { noBullet: true, uvs: 0.5 });   // armoury cage (open to the south)
-  w.C(-35.5, F, -24, 0.3, 1.9, 2.6, 'paint', { color: '#3a4238' });
+  K.as('shelf', 1, -35.5, F, -24, 0.4, 1.9, 2.6, () => w.C(-35.5, F, -24, 0.3, 1.9, 2.6, 'paint', { color: '#3a4238' }), { rep: true });
   w.lootAt('computer', -28.4, F + 0.75, -20.3); w.lootAt('weaponbox', -34.4, F, -24.3, PI / 2); w.lootAt('military', -35.0, F, -19.4, PI / 2);
   w.lootAt('jacket', -22.2, F, -30.4, 0.5); w.lootAt('filing', -24.0, F, -31.55);
   K.lamp(-28, F + WH, -24); K.light(-28, -24, F); K.papers(-33, -30, -21, -18, F, 8);
   // offices
   K.floor(-19.9, -31.9, -6.1, -16.2, F, 'carpet', 0.5);
   for (const [dx, dz, m] of [[-16, -28, 1], [-10, -28, 0], [-16, -21, 0], [-10, -21, 1]]) { K.desk(dx, F, dz, false, m); K.chair(dx + 0.2, F, dz + 1.0, PI, dz === -21 && dx === -16); }
-  w.C(-13, F, -24.6, 0.08, 1.45, 4.6, 'paint', { color: '#7d8a94' });                          // cubicle screen
-  K.locker(-12.6, F, -16.6, 5, false, '#8a8f88', 1.3); w.C(-8.2, F, -30.9, 1.0, 1.9, 0.5, 'paint', { color: '#6e7468' });
+  K.as('partition', 1, -13, F, -24.6, 0.08, 1.45, 4.6, () => w.C(-13, F, -24.6, 0.08, 1.45, 4.6, 'paint', { color: '#7d8a94' }), { rep: true });                          // cubicle screen
+  K.locker(-12.6, F, -16.6, 5, false, '#8a8f88', 1.3); K.as('locker', 0, -8.2, F, -30.9, 1.0, 1.9, 0.5, () => w.C(-8.2, F, -30.9, 1.0, 1.9, 0.5, 'paint', { color: '#6e7468' }), { tint: '#8d9088' });
   w.lootAt('computer', -16.3, F + 0.75, -28.1); w.lootAt('computer', -10.3, F + 0.75, -21.1);
   w.lootAt('filing', -19.55, F, -24.5, PI / 2); w.lootAt('filing', -6.5, F, -29.4, -PI / 2); w.lootAt('jacket', -8.2, F, -17.2, 1.2);
   K.lamp(-13, F + WH, -24); K.light(-14.5, -23, F); K.papers(-19, -31, -7, -17, F, 22);
   Dr.drift(-9, F, -17.2, 1.8, 0.9, 0.2);
   // lobby
-  w.C(0, F, -26, 5, 1.05, 0.8, 'wood'); w.C(0, F + 1.05, -26, 5.2, 0.06, 1.0, 'paint', { color: '#2c2f30', collide: false });
-  w.C(0, F, -25.55, 5.04, 0.9, 0.06, 'paint', { collide: false, color: '#3a5a78' });
+  K.as('counter', 0, 0, F, -26, 5, 1.1, 0.85, () => { w.C(0, F, -26, 5, 1.05, 0.8, 'wood'); w.C(0, F + 1.05, -26, 5.2, 0.06, 1.0, 'paint', { color: '#2c2f30', collide: false });
+  w.C(0, F, -25.55, 5.04, 0.9, 0.06, 'paint', { collide: false, color: '#3a5a78' }); }, { rep: true, tint: '#8a7258' });
   for (const px of [-4, 4]) { w.C(px, F, -20, 0.6, WH, 0.6, 'concrete'); w.C(px, F, -20, 0.64, 1.2, 0.64, 'paint', { collide: false, color: '#8c9890' }); }
-  w.C(-4.6, F, -17.6, 2.2, 0.45, 0.6, 'paint', { color: '#5a4a3a' }); w.C(4.6, F, -17.6, 2.2, 0.45, 0.6, 'paint', { color: '#5a4a3a' });
-  for (const sx of [-2.6, 2.6]) { w.C(sx, F, -22.6, 0.25, 1.0, 1.4, 'paint', { color: '#70767a' }); w.C(sx, F + 1.0, -22.6, 0.3, 0.05, 1.45, 'paint', { collide: false, color: '#2a2e30' }); }   // security gates
-  w.C(0, F, -22.6, 0.25, 1.0, 1.4, 'paint', { color: '#70767a' });
-  w.C(-5.3, F, -29.5, 0.9, 1.9, 0.8, 'paint', { color: '#2e4a6a' }); w.C(-5.3, F + 0.7, -29.08, 0.7, 1.0, 0.02, 'paint', { collide: false, color: '#10161c' });        // vending machine
-  w.C(5.2, F, -30.8, 0.7, 0.5, 0.7, 'paint', { color: '#6a5a48' }); Dr.cyl(5.2, F + 0.5, -30.8, 0.03, 0.9, '#4a3a2a', 'y', 5);                                             // dead plant
+  for (const bx of [-4.6, 4.6]) K.as('bench', 0, bx, F, -17.6, 2.2, 0.45, 0.6, () => w.C(bx, F, -17.6, 2.2, 0.45, 0.6, 'paint', { color: '#5a4a3a' }));
+  for (const sx of [-2.6, 2.6]) K.as('gatepost', 0, sx, F, -22.6, 0.3, 1.05, 1.45, () => { w.C(sx, F, -22.6, 0.25, 1.0, 1.4, 'paint', { color: '#70767a' }); w.C(sx, F + 1.0, -22.6, 0.3, 0.05, 1.45, 'paint', { collide: false, color: '#2a2e30' }); });   // security gates
+  K.as('gatepost', 0, 0, F, -22.6, 0.3, 1.05, 1.45, () => w.C(0, F, -22.6, 0.25, 1.0, 1.4, 'paint', { color: '#70767a' }));
+  K.as('vending', 0, -5.3, F, -29.5, 0.95, 1.9, 0.8, () => { w.C(-5.3, F, -29.5, 0.9, 1.9, 0.8, 'paint', { color: '#2e4a6a' }); w.C(-5.3, F + 0.7, -29.08, 0.7, 1.0, 0.02, 'paint', { collide: false, color: '#10161c' }); });        // vending machine
+  K.as('deadplant', 0, 5.2, F, -30.8, 0.8, 1.35, 0.7, () => { w.C(5.2, F, -30.8, 0.7, 0.5, 0.7, 'paint', { color: '#6a5a48' }); Dr.cyl(5.2, F + 0.5, -30.8, 0.03, 0.9, '#4a3a2a', 'y', 5); });                                             // dead plant
   for (const gx of [-1.5, 1.5]) w.B(gx - 0.03, F + 2.3, -16.05, gx + 0.03, F + 2.8, -15.95, 'paint', { collide: false, color: '#2b3033' });
   w.B(-1.6, F + 2.3, -16.03, 1.6, F + 2.8, -15.97, 'pane', NC);
   K.shards(-2.2, -18.4, 2.2, -16.4, F, 16); Dr.drift(0.4, F, -17.3, 2.2, 1.5, 0.22); Dr.drift(-1.2, F, -16.3, 1.4, 0.8, 0.16);
@@ -777,14 +796,14 @@ function researchBuilding(w, K, M, rt, Dr) {
   // cafeteria (the floor of the rest room above has come down on the tables)
   K.floor(6.1, -31.9, 19.9, -16.2, F, 'lino');
   for (const tx of [9.5, 13.5, 17]) for (const tz of [-27.5, -21]) {
-    if (tx === 17 && tz === -27.5) { w.C(tx, F, tz, 2.0, 0.34, 1.0, 'wood', { noNav: true }); w.C(tx + 0.3, F + 0.34, tz - 0.2, 2.0, 0.05, 1.0, 'wood', NC); continue; }   // collapsed table
-    w.C(tx, F, tz, 2.0, 0.75, 1.0, 'wood', { visible: false }); w.C(tx, F + 0.69, tz, 2.0, 0.06, 1.0, 'wood', NC);
-    for (const sx of [-0.8, 0.8]) w.C(tx + sx, F, tz, 0.08, 0.69, 0.8, 'metal', NC);
+    if (tx === 17 && tz === -27.5) { w.look('longtable', () => { w.C(tx, F, tz, 2.0, 0.34, 1.0, 'wood', { noNav: true }); w.C(tx + 0.3, F + 0.34, tz - 0.2, 2.0, 0.05, 1.0, 'wood', NC); }, (place) => place('longtable', tx, F + 0.40, tz - 0.3, 0.1, { rx: PI / 2 - 0.12, s: [1.1, 1, 1.5] })); continue; }   // collapsed table
+    K.as('longtable', 0, tx, F, tz, 2.0, 0.75, 1.0, () => { w.C(tx, F, tz, 2.0, 0.75, 1.0, 'wood', { visible: false }); w.C(tx, F + 0.69, tz, 2.0, 0.06, 1.0, 'wood', NC);
+    for (const sx of [-0.8, 0.8]) w.C(tx + sx, F, tz, 0.08, 0.69, 0.8, 'metal', NC); });
     K.chair(tx - 0.5, F, tz + 0.95, PI, R() < 0.25); if (R() < 0.7) K.chair(tx + 0.5, F, tz - 0.95, 0);
   }
-  w.C(19.3, F, -24, 0.9, 1.0, 6, 'paint', { color: '#8a8f88' }); w.C(19.3, F + 1.0, -24, 1.0, 0.05, 6.1, 'paint', { collide: false, color: '#c4c8c2' });
+  K.as('counter', 3, 19.3, F, -24, 0.95, 1.05, 6, () => { w.C(19.3, F, -24, 0.9, 1.0, 6, 'paint', { color: '#8a8f88' }); w.C(19.3, F + 1.0, -24, 1.0, 0.05, 6.1, 'paint', { collide: false, color: '#c4c8c2' }); }, { rep: true, tint: '#aeb2ac' });
   for (const tz of [-26.2, -25, -22]) w.C(19.3, F + 1.05, tz, 0.5, 0.06, 0.34, 'paint', { collide: false, color: '#b08a4a' });   // trays
-  w.C(7.0, F, -31.4, 0.9, 1.9, 0.7, 'paint', { color: '#8a2a22' }); w.C(8.0, F, -31.4, 0.9, 1.9, 0.7, 'paint', { color: '#d0d2cc' });   // vending machines
+  for (const [vx, vc] of [[7.0, '#8a2a22'], [8.0, '#d0d2cc']]) K.as(vx < 7.5 || !w.props.has('fridge') ? 'vending' : 'vending_b', 0, vx, F, -31.4, 0.95, 1.9, 0.75, () => w.C(vx, F, -31.4, 0.9, 1.9, 0.7, 'paint', { color: vc }));   // vending machines
   w.B(15.2, F, -25.8, 17.6, F + 0.5, -23.4, 'concreteDark'); w.B(15.7, F + 0.5, -25.3, 17.1, F + 1.0, -23.9, 'concreteDark');
   Dr.rubble(16.4, F + 0.5, -24.6, 1.5, 20, 0.2); Dr.rubble(16.4, F, -24.6, 2.4, 16, 0.16);
   w.lootAt('jacket', 13.5, F + 0.75, -21, 2.0); w.lootAt('crate', 8.2, F, -17.2); w.lootAt('crate', 18.8, F, -17.4, 0.4);
@@ -800,9 +819,9 @@ function researchBuilding(w, K, M, rt, Dr) {
   K.floor(-32.6, -51.8, -10.1, -36.1, F, 'lino');
   K.bench(-26, F, -44, 6, 1.4); K.bench(-17, F, -44, 6, 1.4); K.bench(-17.5, F, -51.2, 7, 1.0);
   K.labware(-26, F + 0.91, -44, 6, 1.4, 9); K.labware(-17, F + 0.91, -44, 6, 1.4, 6); K.labware(-17.5, F + 0.91, -51.2, 7, 1.0, 4);
-  for (const bx of [-26, -17]) { w.C(bx, F + 0.91, -44, 5.4, 0.5, 0.12, 'paint', { collide: false, color: '#8a9088' }); w.C(bx, F + 1.41, -44, 5.4, 0.04, 0.4, 'paint', { collide: false, color: '#c9ccc6' }); }   // reagent shelf
-  w.C(-30.6, F, -51.1, 1.6, 2.4, 1.1, 'paint', { color: '#bfc3bc' }); w.C(-30.6, F + 1.0, -50.53, 1.3, 0.9, 0.02, 'pane', NC);   // fume hood
-  for (const gz of [-37.2, -37.9, -38.6]) { Dr.cyl(-32.2, F, gz, 0.13, 1.45, gz === -37.9 ? '#b8862a' : '#5a6a70', 'y', 10); }
+  for (const bx of [-26, -17]) w.look('reagents', () => { w.C(bx, F + 0.91, -44, 5.4, 0.5, 0.12, 'paint', { collide: false, color: '#8a9088' }); w.C(bx, F + 1.41, -44, 5.4, 0.04, 0.4, 'paint', { collide: false, color: '#c9ccc6' }); }, (place) => { for (const t of [-2.05, -0.68, 0.69, 2.06]) if (!onBench(bx + t, -44, 0.95)) place('reagents', bx + t, F + 0.905, -44, t > 0 ? 0 : PI, {}); });   // reagent shelf
+  K.as('fumehood', 0, -30.6, F, -51.1, 1.6, 2.4, 1.1, () => { w.C(-30.6, F, -51.1, 1.6, 2.4, 1.1, 'paint', { color: '#bfc3bc' }); w.C(-30.6, F + 1.0, -50.53, 1.3, 0.9, 0.02, 'pane', NC); });   // fume hood
+  for (const gz of [-37.2, -37.9, -38.6]) K.as('gasbottle', 1, -32.2, F, gz, 0.26, 1.5, 0.26, () => Dr.cyl(-32.2, F, gz, 0.13, 1.45, gz === -37.9 ? '#b8862a' : '#5a6a70', 'y', 10), { tint: gz === -37.9 ? '#c79a45' : '#8b979c' });
   w.B(-32.45, F, -38.85, -31.95, F + 1.5, -36.95, 'metal', { visible: false });
   w.B(-26, F, -51.7, -23, F + 0.26, -50.2, 'concreteDark', { noNav: true }); w.B(-25.4, F, -53.4, -23.4, F + 0.22, -52.2, 'concreteDark', { noNav: true });
   Dr.rubble(-24.5, F + 0.2, -51.4, 1.8, 26, 0.22); Dr.rubble(-24.5, F, -49.6, 2.2, 14, 0.15); Dr.drift(-24.6, F + 0.1, -51.2, 2.2, 2.4, 0.35); Dr.drift(-23, F, -49, 1.6, 1.4, 0.2); Dr.drift(-28, F, -51.2, 1.4, 0.8, 0.25);
@@ -819,13 +838,14 @@ function researchBuilding(w, K, M, rt, Dr) {
   for (const sx of [19.2, 21.8]) { K.pipe('z', -39.3, -36.2, sx, F + 2.5, 0.04, '#b8bcb8'); for (const sz of [-38.4, -37.2]) { Dr.cyl(sx, F + 2.32, sz, 0.02, 0.18, '#b8bcb8', 'y', 6); Dr.cyl(sx, F + 2.28, sz, 0.09, 0.04, '#d0d4d0', 'y', 8); } }
   S('除染シャワー', '入室前に必ず洗浄', 20.5, F + 2.55, -39.385, 's', 1.5, 'warn');
   K.bench(16, F, -44, 6, 1.4); K.bench(25, F, -44, 5.4, 1.4); K.labware(16, F + 0.91, -44, 6, 1.4, 8); K.labware(25, F + 0.91, -44, 5.4, 1.4, 5);
-  for (const fx of [19.6, 20.8, 22.0]) { w.C(fx, F, -51.25, 1.1, 2.0, 0.9, 'paint', { color: '#e4e6e0' }); w.C(fx + 0.4, F + 0.9, -50.78, 0.04, 0.5, 0.03, 'metal', NC); }   // cold storage
+  K.as('fridge', 0, 20.8, F, -51.25, 3.5, 2.0, 0.9, () => { for (const fx of [19.6, 20.8, 22.0]) { w.C(fx, F, -51.25, 1.1, 2.0, 0.9, 'paint', { color: '#e4e6e0' }); w.C(fx + 0.4, F + 0.9, -50.78, 0.04, 0.5, 0.03, 'metal', NC); } }, { rep: true });   // cold storage
   for (const [tx, st] of [[26.2, 1], [27.6, 1], [29, 0]]) {   // specimen tanks (the last one is smashed)
-    Dr.cyl(tx, F, -50.9, 0.5, 0.35, '#3a4046', 'y', 12); w.C(tx, F, -50.9, 0.9, st ? 2.3 : 0.4, 0.9, 'metal', { visible: false });
-    if (st) { w.C(tx, F + 0.35, -50.9, 0.72, 1.7, 0.72, 'tankGlow', NC); Dr.cyl(tx, F + 2.05, -50.9, 0.5, 0.25, '#3a4046', 'y', 12); Dr.glow(tx, F + 1.2, -50.9, '#1fae90'); }
+    const tk = (fn) => K.as(st ? 'spectank' : 'spectank_b', 0, tx, F, -50.9, 1.0, st ? 2.32 : 0.86, 1.0, fn);
+    tk(() => { Dr.cyl(tx, F, -50.9, 0.5, 0.35, '#3a4046', 'y', 12); w.C(tx, F, -50.9, 0.9, st ? 2.3 : 0.4, 0.9, 'metal', { visible: false }); if (st) { w.C(tx, F + 0.35, -50.9, 0.72, 1.7, 0.72, 'tankGlow', NC); Dr.cyl(tx, F + 2.05, -50.9, 0.5, 0.25, '#3a4046', 'y', 12); } });
+    if (st) { Dr.glow(tx, F + 1.2, -50.9, '#1fae90'); }
     else { K.shards(28.2, -50.6, 29.8, -49.4, F, 12); w.C(tx, F + 0.35, -50.9, 0.72, 0.3, 0.72, 'pane', NC); }
   }
-  w.C(11.2, F, -41, 1.4, 2.1, 0.9, 'paint', { color: '#cfd2cc' }); w.C(11.2, F + 1.0, -40.53, 1.2, 0.8, 0.02, 'pane', NC);   // biosafety cabinet
+  K.as('fumehood', 0, 11.2, F, -41, 1.4, 2.1, 0.9, () => { w.C(11.2, F, -41, 1.4, 2.1, 0.9, 'paint', { color: '#cfd2cc' }); w.C(11.2, F + 1.0, -40.53, 1.2, 0.8, 0.02, 'pane', NC); });   // biosafety cabinet
   K.chair(15, F, -42.8, PI); K.chair(24, F, -45.3, 0, true); K.papers(11, -50, 27, -40, F, 12);
   Dr.drift(24.4, F, -51.2, 1.6, 0.7, 0.2); Dr.drift(14.5, F, -51.3, 1.3, 0.9, 0.2);
   w.lootAt('medcase', 17.5, F + 0.91, -44); w.lootAt('computer', 26.0, F + 0.91, -44.2); w.lootAt('medcase', 11.0, F, -47.0, PI / 2);
@@ -848,13 +868,13 @@ function researchBuilding(w, K, M, rt, Dr) {
     ],
     props: (ww) => {
       for (const z of [-48, -44.5, -41]) for (const [a, b] of [[-8.5, -1.2], [1.2, 8.5]]) {
-        ww.B(a, F, z - 0.5, b, F + 2.1, z + 0.5, 'paint', { color: '#26292c' });
-        for (const y of [0.5, 1.0, 1.5]) ww.B(a + 0.1, F + y, z + 0.5, b - 0.1, F + y + 0.04, z + 0.515, 'led', { collide: false });
+        K.as('rack42', 0, (a + b) / 2, F, z, b - a, 2.1, 1.0, () => { ww.B(a, F, z - 0.5, b, F + 2.1, z + 0.5, 'paint', { color: '#26292c' });
+        for (const y of [0.5, 1.0, 1.5]) ww.B(a + 0.1, F + y, z + 0.5, b - 0.1, F + y + 0.04, z + 0.515, 'led', { collide: false }); }, { rep: true });
         ww.B(a, F + 2.1, z - 0.3, b, F + 2.2, z + 0.3, 'metal', { collide: false });
       }
-      for (const cx of [-9.3, 9.3]) ww.B(cx - 0.4, F, -47, cx + 0.4, F + 2.0, -44.5, 'paint', { color: '#c9ccc6' });   // CRAC units
-      ww.B(-9.6, F + 3.0, -51.6, 9.6, F + 3.12, -51.0, 'metal', { collide: false }); ww.B(-0.3, F + 3.0, -51.6, 0.3, F + 3.12, -37, 'metal', { collide: false });   // cable trays
-      ww.B(-9.8, F + 0.013, -51.8, 9.8, F + 0.024, -36.1, 'carpet', { collide: false, uvs: 0.5 });
+      for (const cx of [-9.3, 9.3]) K.as('floorac', cx < 0 ? 1 : 3, cx, F, -45.75, 0.8, 2.0, 2.5, () => ww.B(cx - 0.4, F, -47, cx + 0.4, F + 2.0, -44.5, 'paint', { color: '#c9ccc6' }), { rep: true });   // CRAC units
+      K.as('cabletray', 0, 0, F + 3.0, -51.3, 19.2, 0.15, 0.6, () => ww.B(-9.6, F + 3.0, -51.6, 9.6, F + 3.12, -51.0, 'metal', { collide: false }), { rep: true }); K.as('cabletray', 1, 0, F + 3.0, -44.3, 0.6, 0.15, 14.6, () => ww.B(-0.3, F + 3.0, -51.6, 0.3, F + 3.12, -37, 'metal', { collide: false }), { rep: true });   // cable trays
+      if (!w.props.on) ww.B(-9.8, F + 0.013, -51.8, 9.8, F + 0.024, -36.1, 'carpet', { collide: false, uvs: 0.5 });
       K.desk(-5, F, -38, false, -1); K.desk(5, F, -38, false, -1);
       for (const x of [-6, 0, 6]) K.lamp(x, F + WH, -46);
       K.light(-5, -42.8, F); K.light(5, -46.2, F);
@@ -889,7 +909,7 @@ function researchBuilding(w, K, M, rt, Dr) {
   S('執務室', 'OFFICE', -20, S2 + 2.6, -32.115, 'n'); S('執務室', 'OFFICE', -10, S2 + 2.6, -32.115, 'n'); S('会議室', 'CONFERENCE', 0, S2 + 2.6, -32.115, 'n');
   S('仮眠室', '床崩落 注意', 13, S2 + 2.6, -32.115, 'n', 1.2, 'warn'); S('通信室', 'COMMS', 28, S2 + 2.6, -32.115, 'n');
   S('非常階段', 'FIRE ESCAPE — 屋上・地上', 35.765, S2 + 2.55, -33.8, 'w', 1.4, 'green');
-  w.C(-27, S2, -35.45, 1.2, 1.0, 0.6, 'paint', { color: '#6a7068' }); w.C(31.5, S2, -32.6, 1.8, 0.8, 0.7, 'paint', { color: '#c9ccc6' }); w.C(-30, S2, -32.6, 2.0, 0.45, 0.6, 'paint', { color: '#5a4a3a' });
+  K.as('cabinet', 0, -27, S2, -35.45, 1.2, 1.0, 0.6, () => w.C(-27, S2, -35.45, 1.2, 1.0, 0.6, 'paint', { color: '#6a7068' })); K.as('hospbed', 1, 31.5, S2, -32.6, 1.8, 0.8, 0.7, () => w.C(31.5, S2, -32.6, 1.8, 0.8, 0.7, 'paint', { color: '#c9ccc6' })); K.as('bench', 2, -30, S2, -32.6, 2.0, 0.45, 0.6, () => w.C(-30, S2, -32.6, 2.0, 0.45, 0.6, 'paint', { color: '#5a4a3a' }));
   K.papers(-30, -35.6, 30, -32.4, S2, 30); K.shards(-35.6, -35.2, -33.6, -32.6, S2, 10); Dr.drift(-35.3, S2, -34, 1.0, 1.4, 0.18);
   // archive (locked, key) — its storeroom behind the stairwell is only reachable from inside
   addLockedRoom(w, {
@@ -912,13 +932,13 @@ function researchBuilding(w, K, M, rt, Dr) {
   // infirmary
   K.floor(10.1, -51.8, 32.6, -36.1, S2, 'lino');
   for (const bx of [13.5, 17.5, 21.5, 25.5]) {
-    w.C(bx, S2, -50.4, 1.0, 0.6, 2.2, 'paint', { color: '#d8dad4' }); w.C(bx, S2 + 0.6, -51.1, 0.9, 0.12, 0.5, 'paint', { color: '#f0f0ea', collide: false });
-    w.C(bx, S2 + 0.6, -50.0, 0.96, 0.06, 1.4, 'paint', { color: '#7f9aa0', collide: false }); w.C(bx, S2, -51.56, 1.0, 1.1, 0.06, 'metal', NC);
-    Dr.cyl(bx + 0.7, S2, -51.2, 0.02, 1.8, '#b8bcb8', 'y', 5); w.C(bx + 0.7, S2 + 1.55, -51.2, 0.12, 0.22, 0.05, 'pane', NC);   // IV stand
+    K.as('hospbed', 0, bx, S2, -50.4, 1.0, 1.08, 2.25, () => { w.C(bx, S2, -50.4, 1.0, 0.6, 2.2, 'paint', { color: '#d8dad4' }); w.C(bx, S2 + 0.6, -51.1, 0.9, 0.12, 0.5, 'paint', { color: '#f0f0ea', collide: false });
+    w.C(bx, S2 + 0.6, -50.0, 0.96, 0.06, 1.4, 'paint', { color: '#7f9aa0', collide: false }); w.C(bx, S2, -51.56, 1.0, 1.1, 0.06, 'metal', NC); });
+    K.as('ivstand', 0, bx + 0.7, S2, -51.2, 0.5, 1.9, 0.5, () => { Dr.cyl(bx + 0.7, S2, -51.2, 0.02, 1.8, '#b8bcb8', 'y', 5); w.C(bx + 0.7, S2 + 1.55, -51.2, 0.12, 0.22, 0.05, 'pane', NC); });   // IV stand
   }
-  for (const cx of [15.5, 19.5, 23.5]) w.C(cx, S2 + 0.3, -50.3, 0.04, 1.7, 2.6, 'paint', { color: '#8fb0a4' });   // curtains
-  w.C(30.8, S2, -51.3, 2.4, 1.9, 0.6, 'paint', { color: '#e0e2dc' }); for (const gx of [30.2, 31.4]) w.C(gx, S2 + 0.9, -50.99, 1.0, 0.9, 0.012, 'pane', NC);
-  K.desk(27, S2, -37.2, false, 1); K.chair(27, S2, -38.2, 0); w.C(15, S2, -40.5, 1.9, 0.8, 0.7, 'paint', { color: '#c9ccc6' }); w.C(15, S2 + 0.8, -40.5, 1.9, 0.08, 0.7, 'paint', { collide: false, color: '#5d7a86' });
+  for (const cx of [15.5, 19.5, 23.5]) K.as('curtain', 1, cx, S2 + 0.3, -50.3, 0.12, 1.75, 2.6, () => w.C(cx, S2 + 0.3, -50.3, 0.04, 1.7, 2.6, 'paint', { color: '#8fb0a4' }), { rep: true, tint: '#9db8ac' });   // curtains
+  K.as('locker', 0, 30.8, S2, -51.3, 2.4, 1.9, 0.6, () => { w.C(30.8, S2, -51.3, 2.4, 1.9, 0.6, 'paint', { color: '#e0e2dc' }); for (const gx of [30.2, 31.4]) w.C(gx, S2 + 0.9, -50.99, 1.0, 0.9, 0.012, 'pane', NC); }, { rep: true, tint: '#d8dcd4' });
+  K.desk(27, S2, -37.2, false, 1); K.chair(27, S2, -38.2, 0); K.as('hospbed', 1, 15, S2, -40.5, 1.9, 0.98, 0.7, () => { w.C(15, S2, -40.5, 1.9, 0.8, 0.7, 'paint', { color: '#c9ccc6' }); w.C(15, S2 + 0.8, -40.5, 1.9, 0.08, 0.7, 'paint', { collide: false, color: '#5d7a86' }); });
   K.chair(22.5, S2, -42, 0, true); K.papers(11, -48, 31, -37, S2, 12); Dr.drift(22, S2, -51.3, 1.4, 0.8, 0.2); K.shards(15, -51.6, 29, -50.9, S2, 10);
   w.lootAt('medcase', 12.0, S2, -38.4); w.lootAt('medcase', 30.8, S2 + 1.9, -51.3); w.lootAt('medcase', 17.5, S2 + 0.6, -49.8, 0.2);
   K.lamp(16, S2 + WH, -44); K.lamp(26, S2 + WH, -44); K.light(16, -44, S2); K.light(27, -44.5, S2);
@@ -933,41 +953,41 @@ function researchBuilding(w, K, M, rt, Dr) {
     K.desk(dx, S2, dz, false, lootDesk.has(dx + ':' + dz) ? 0 : (nrow ? 1 : -1));
     K.chair(dx + 0.15, S2, dz + (nrow ? 0.95 : -0.95), nrow ? PI : 0, R() < 0.3);
   }
-  for (const px of [-29.5, -24.5, -19.5, -14.5]) for (const dz of [-27.3, -20.7]) w.C(px, S2, dz, 0.08, 1.4, 2.2, 'paint', { color: '#7d8a94' });
-  w.B(-33.5, S2, -28.5, -11, S2 + 1.4, -28.42, 'paint', { color: '#7d8a94' }); w.B(-33.5, S2, -19.58, -11, S2 + 1.4, -19.5, 'paint', { color: '#7d8a94' });
-  w.C(-35.2, S2, -19, 0.8, 1.2, 1.4, 'paint', { color: '#d0d2cc' }); w.C(-8, S2, -17, 2.4, 1.1, 0.6, 'paint', { color: '#8a8f88' });   // copier, sideboard
+  for (const px of [-29.5, -24.5, -19.5, -14.5]) for (const dz of [-27.3, -20.7]) K.as('partition', 1, px, S2, dz, 0.08, 1.4, 2.2, () => w.C(px, S2, dz, 0.08, 1.4, 2.2, 'paint', { color: '#7d8a94' }), { rep: true });
+  for (const pz of [-28.46, -19.54]) K.as('partition', 0, -22.25, S2, pz, 22.5, 1.4, 0.08, () => w.B(-33.5, S2, pz - 0.04, -11, S2 + 1.4, pz + 0.04, 'paint', { color: '#7d8a94' }), { rep: true });
+  K.as('copier', 1, -35.2, S2, -19, 0.8, 1.2, 1.4, () => w.C(-35.2, S2, -19, 0.8, 1.2, 1.4, 'paint', { color: '#d0d2cc' })); K.as('cabinet', 2, -8, S2, -17, 2.4, 1.1, 0.6, () => w.C(-8, S2, -17, 2.4, 1.1, 0.6, 'paint', { color: '#8a8f88' }), { rep: true });   // copier, sideboard
   w.lootAt('computer', -32.3, S2 + 0.75, -27.6); w.lootAt('computer', -22.3, S2 + 0.75, -20.6); w.lootAt('computer', -12.3, S2 + 0.75, -27.6);
   w.lootAt('jacket', -27.0, S2, -24.0, 1.1); w.lootAt('jacket', -17.0, S2, -18.0, 2.3); w.lootAt('filing', -35.45, S2, -24.0, PI / 2);
   K.lamp(-28, S2 + WH, -24); K.lamp(-16, S2 + WH, -24); K.light(-29, -24, S2); K.light(-15, -24, S2); K.papers(-34, -31, -8, -17, S2, 30);
   Dr.drift(-33, S2, -17, 1.4, 0.8, 0.18); Dr.drift(-15, S2, -17, 1.6, 0.8, 0.2);
   // conference
   K.floor(-5.9, -31.9, 5.9, -16.2, S2, 'carpet', 0.5);
-  w.C(0, S2, -24, 7, 0.75, 2, 'wood', { visible: false }); w.C(0, S2 + 0.68, -24, 7, 0.07, 2, 'wood', NC); for (const tx of [-2.6, 2.6]) w.C(tx, S2, -24, 0.5, 0.68, 1.2, 'paint', { collide: false, color: '#3a3f44' });
+  w.look('longtable', () => { w.C(0, S2, -24, 7, 0.75, 2, 'wood', { visible: false }); w.C(0, S2 + 0.68, -24, 7, 0.07, 2, 'wood', NC); for (const tx of [-2.6, 2.6]) w.C(tx, S2, -24, 0.5, 0.68, 1.2, 'paint', { collide: false, color: '#3a3f44' }); }, (place) => { for (const s of [-1, 1]) K.into(place, 'longtable', s < 0 ? 2 : 0, 0, S2, -24 + s * 0.5, 7, 0.75, 1.0, { rep: true }); });
   for (const cx of [-2.5, -1.25, 0, 1.25, 2.5]) { K.chair(cx, S2, -25.45, 0, cx === 1.25); K.chair(cx, S2, -22.55, PI, cx === -2.5); }
   w.lootAt('computer', -3.0, S2 + 0.75, -24.2, PI / 2);
   w.C(0, S2 + 1.0, -16.45, 4, 2, 0.08, 'paint', { color: '#e8e8e2', collide: false });
   w.C(-5.86, S2 + 1.0, -28.5, 0.04, 1.2, 3.0, 'paint', { color: '#f0f0ea', collide: false }); S('撤収計画', '第三次 — 資料搬出', -5.83, S2 + 1.9, -28.5, 'e', 1.6, 'red');   // whiteboard
   K.lamp(0, S2 + WH, -24); K.light(0, -25, S2);
   // rest room (bunks) — the floor has collapsed into the cafeteria: a drop-down route to 1F
-  for (const by of [9, 12, 15, 18]) { w.C(by, S2, -17.6, 1.0, 0.5, 2.0, 'paint', { color: '#5a5f52' }); w.C(by, S2 + 1.4, -17.6, 1.0, 0.12, 2.0, 'paint', { color: '#5a5f52', collide: false }); for (const pz of [-18.55, -16.65]) w.C(by - 0.45, S2, pz, 0.06, 1.5, 0.06, 'metal', NC); }
+  for (const by of [9, 12, 15, 18]) K.as('bunk', 0, by, S2, -17.6, 1.0, 1.62, 2.05, () => { w.C(by, S2, -17.6, 1.0, 0.5, 2.0, 'paint', { color: '#5a5f52' }); w.C(by, S2 + 1.4, -17.6, 1.0, 0.12, 2.0, 'paint', { color: '#5a5f52', collide: false }); for (const pz of [-18.55, -16.65]) w.C(by - 0.45, S2, pz, 0.06, 1.5, 0.06, 'metal', NC); });
   K.locker(16.6, S2, -31.55, 5, false, '#4f5d52');
   Dr.rubble(16.4, S2, -26.6, 0.6, 8, 0.14); Dr.rubble(14.4, S2, -24.6, 0.5, 8, 0.14); Dr.rubble(18.3, S2, -24.4, 0.4, 6, 0.14); Dr.rubble(16.4, S2, -22.6, 0.6, 8, 0.14);
   for (const rx of [15.3, 16.2, 17.4]) Dr.cyl(rx, S2 - 0.2, HOLE_2F.z0 - 0.05, 0.015, 0.5 + R() * 0.5, '#5a3a2a', 'z', 5);
-  w.C(12.5, S2, -23.5, 0.9, 0.45, 0.9, 'wood'); K.chair(11.2, S2, -23, 0, true); K.papers(7, -31, 19, -19, S2, 10);
+  K.as('shipcrate', 0, 12.5, S2, -23.5, 0.9, 0.45, 0.9, () => w.C(12.5, S2, -23.5, 0.9, 0.45, 0.9, 'wood')); K.chair(11.2, S2, -23, 0, true); K.papers(7, -31, 19, -19, S2, 10);
   w.lootAt('jacket', 9.0, S2 + 0.5, -17.6, 0.4); w.lootAt('jacket', 15.0, S2 + 0.5, -17.0, 1.4); w.lootAt('jacket', 18.8, S2, -30.4, 0.2); w.lootAt('crate', 7.0, S2, -30.8);
   K.lamp(13, S2 + WH, -24); K.light(10.5, -27, S2);
   // comms room
-  for (const rx of [22.5, 24]) { w.C(rx, S2, -31.3, 1.2, 2.0, 0.9, 'paint', { color: '#2c3034' }); for (const y of [0.6, 1.0, 1.4]) w.C(rx, S2 + y, -30.84, 1.0, 0.04, 0.012, 'led', NC); }
+  for (const rx of [22.5, 24]) K.as('rack42', 0, rx, S2, -31.3, 1.2, 2.0, 0.9, () => { w.C(rx, S2, -31.3, 1.2, 2.0, 0.9, 'paint', { color: '#2c3034' }); for (const y of [0.6, 1.0, 1.4]) w.C(rx, S2 + y, -30.84, 1.0, 0.04, 0.012, 'led', NC); }, { rep: true });
   K.desk(31, S2, -22, false, 1); K.desk(31, S2, -27, false, 1); K.chair(31, S2, -21, PI); K.chair(31.4, S2, -25.8, PI, true);
-  w.C(35.3, S2, -24.6, 0.7, 1.1, 3.6, 'paint', { color: '#4a5a4a' }); for (const sz of [-25.8, -24.6, -23.4]) w.C(34.94, S2 + 1.15, sz, 0.012, 0.4, 0.8, sz === -24.6 ? 'screen' : 'paint', { color: '#0a0c0e', collide: false });   // radio console
+  K.as('console', 3, 35.3, S2, -24.6, 0.75, 1.5, 3.6, () => { w.C(35.3, S2, -24.6, 0.7, 1.1, 3.6, 'paint', { color: '#4a5a4a' }); for (const sz of [-25.8, -24.6, -23.4]) w.C(34.94, S2 + 1.15, sz, 0.012, 0.4, 0.8, sz === -24.6 ? 'screen' : 'paint', { color: '#0a0c0e', collide: false }); }, { rep: true });   // radio console
   Dr.cyl(26, S2, -17, 0.05, 3.7, '#70767a', 'y', 6); S('通信規律', '平文送信 禁止', 20.115, S2 + 2.0, -26, 'e', 1.2, 'red');
   w.lootAt('computer', 30.6, S2 + 0.75, -22.1); w.lootAt('computer', 30.6, S2 + 0.75, -27.1); w.lootAt('military', 34.9, S2, -18.5, PI / 2); w.lootAt('toolbox', 22.0, S2, -18.0);
   K.lamp(28, S2 + WH, -24); K.light(27, -24, S2);
   // director's office
   K.floor(-9.9, -51.8, 9.9, -36.1, S2, 'carpet', 0.5);
-  w.C(0, S2, -46, 2.8, 0.78, 1.2, 'wood'); w.C(0, S2 + 0.78, -46, 3.0, 0.04, 1.3, 'paint', { collide: false, color: '#2a2420' });
-  w.C(-6, S2, -38.8, 3, 0.45, 1.0, 'tarp'); w.C(-6, S2 + 0.45, -39.2, 3, 0.4, 0.2, 'tarp', NC); w.C(-6, S2, -41, 1.6, 0.4, 0.8, 'wood', { noNav: true });   // sofa + low table
-  w.C(0, S2, -51.4, 6, 2.2, 0.5, 'wood'); for (const y of [0.5, 1.0, 1.5]) for (let bx = -2.7; bx < 2.6; bx += 0.6) if (R() < 0.75) w.C(bx + 0.3, S2 + y, -51.12, 0.5, 0.36, 0.06, 'paint', { collide: false, color: ['#5a2a22', '#2a3a5a', '#3a4a2a', '#6a5a3a'][Math.floor(R() * 4)] });
+  w.look('bigdesk', () => { w.C(0, S2, -46, 2.8, 0.78, 1.2, 'wood'); w.C(0, S2 + 0.78, -46, 3.0, 0.04, 1.3, 'paint', { collide: false, color: '#2a2420' }); }, (place) => place('bigdesk', 0, S2, -46, 0, { s: [1.5, 1.035, 1.35] }));
+  K.as('sofa', 0, -6, S2, -38.8, 3, 0.86, 1.0, () => { w.C(-6, S2, -38.8, 3, 0.45, 1.0, 'tarp'); w.C(-6, S2 + 0.45, -39.2, 3, 0.4, 0.2, 'tarp', NC); }); K.as('lowtable', 0, -6, S2, -41, 1.6, 0.44, 0.8, () => w.C(-6, S2, -41, 1.6, 0.4, 0.8, 'wood', { noNav: true }));   // sofa + low table
+  K.as('bookshelf_a', 0, 0, S2, -51.45, 6, 2.2, 0.42, () => { w.C(0, S2, -51.4, 6, 2.2, 0.5, 'wood'); for (const y of [0.5, 1.0, 1.5]) for (let bx = -2.7; bx < 2.6; bx += 0.6) if (R() < 0.75) w.C(bx + 0.3, S2 + y, -51.12, 0.5, 0.36, 0.06, 'paint', { collide: false, color: ['#5a2a22', '#2a3a5a', '#3a4a2a', '#6a5a3a'][Math.floor(R() * 4)] }); }, { rep: true });
   K.chair(0, S2, -47.3, 0); K.chair(-1, S2, -44.6, PI, true); K.papers(-8, -50, 8, -38, S2, 18);
   K.lamp(0, S2 + WH, -44); K.light(0, -42.5, S2); Dr.drift(5, S2, -51.2, 1.3, 0.8, 0.2);
   // …locked: the top-tier keycard room of this map (two 最高機密金庫, the guard detail's kit)
@@ -992,12 +1012,13 @@ function researchBuilding(w, K, M, rt, Dr) {
   const huts = WELLS.map((W) => ({ x0: W.x0 - 0.5, x1: W.x1 + 0.5, z0: WN - 0.3, z1: WS + 0.3 }));
   for (const r of rectMinus({ x0: x0 + 0.2, x1: x1 - 0.2, z0: z0 + 0.2, z1: z1 - 0.2 }, [...huts, { x0: -7, x1: 7, z0: -41, z1: -27 }, { x0: 33, x1: 35.8, z0: -27.5, z1: -24 }])) w.B(r.x0, L_RF + 0.012, r.z0, r.x1, L_RF + 0.05, r.z1, 'snow', SNOW);
   for (const [ax, az, aw, ad] of [[-22, -46, 3, 2], [-14, -46, 3, 2], [20, -24, 2.4, 2.4], [26, -46, 3, 2]]) {
+    if (w.props.has('roofunit')) { K.as('roofunit', 0, ax, L_RF, az, aw, 1.75, ad, () => w.C(ax, L_RF, az, aw, 1.6, ad, 'metal'), { rep: true }); continue; }
     w.C(ax, L_RF, az, aw, 1.6, ad, 'metal'); w.C(ax, L_RF + 1.6, az, aw * 0.7, 0.3, ad * 0.7, 'rust', NC);
     w.C(ax, L_RF + 1.9, az, aw * 0.74, 0.1, ad * 0.74, 'snow', SNOW); w.C(ax, L_RF + 0.5, az + ad / 2 + 0.01, aw * 0.8, 0.8, 0.02, 'paint', { collide: false, color: '#22282a' });
   }
-  w.B(-20.5, L_RF + 0.25, -46.35, -15.5, L_RF + 0.85, -45.65, 'metal'); w.B(-20.5, L_RF + 0.85, -46.3, -15.5, L_RF + 0.93, -45.7, 'snow', SNOW);   // duct between the units
-  for (const [vx, vz] of [[-26, -24], [-10, -20], [12, -48], [28, -20]]) { w.C(vx, L_RF, vz, 0.8, 1.1, 0.8, 'concreteDark'); w.C(vx, L_RF + 1.1, vz, 1.0, 0.08, 1.0, 'metal', NC); w.C(vx, L_RF + 1.18, vz, 0.96, 0.08, 0.96, 'snow', SNOW); }
-  w.B(-21, L_RF, -21.3, -17, L_RF + 1.0, -20.6, 'sandbag', { uvs: 0.5 }); w.B(12, L_RF, -21.3, 16, L_RF + 1.0, -20.6, 'sandbag', { uvs: 0.5 });   // lookout positions
+  K.as('duct', 0, -18, L_RF + 0.2, -46, 5, 0.65, 0.7, () => w.B(-20.5, L_RF + 0.25, -46.35, -15.5, L_RF + 0.85, -45.65, 'metal'), { rep: true }); w.B(-20.5, L_RF + 0.85, -46.3, -15.5, L_RF + 0.93, -45.7, 'snow', SNOW);   // duct between the units
+  for (const [vx, vz] of [[-26, -24], [-10, -20], [12, -48], [28, -20]]) { K.as('ventcap', 0, vx, L_RF, vz, 0.95, 1.3, 0.95, () => { w.C(vx, L_RF, vz, 0.8, 1.1, 0.8, 'concreteDark'); w.C(vx, L_RF + 1.1, vz, 1.0, 0.08, 1.0, 'metal', NC); }); w.C(vx, L_RF + 1.18, vz, 0.96, 0.08, 0.96, 'snow', SNOW); }
+  K.bags(-21, -21.3, -17, -20.6, 1.0, L_RF); K.bags(12, -21.3, 16, -20.6, 1.0, L_RF);   // lookout positions
   w.C(24, L_RF, -38.5, 0.5, 1.5, 0.5, 'metal'); Dr.cyl(24, L_RF + 1.9, -38.8, 1.1, 0.1, '#c9ccc6', 'z', 16); Dr.cyl(24, L_RF + 1.5, -38.5, 0.06, 0.5, '#5a6066', 'y', 6);   // dish
   // helipad marking (kept clear of snow), corner lights, windsock
   const pad = (a, b, c, d) => w.B(a, L_RF + 0.012, b, c, L_RF + 0.02, d, 'paint', { collide: false, color: '#d8c040' });
@@ -1031,7 +1052,7 @@ function researchBuilding(w, K, M, rt, Dr) {
   for (const [qx, qz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) w.C(qx, 0, qz, 0.56, L_RF + 1.0, 0.56, 'concreteDark', NC);
   for (const [px, pz] of [[-12, z1 + 0.3], [12.5, z1 + 0.3], [-30.5, z0 - 0.3], [-3, z0 - 0.3], [9, z0 - 0.3], [x0 - 0.3, -44], [x1 + 0.3, -46.5]]) Dr.cyl(px, 0.1, pz, 0.07, L_RF + 0.6, '#4a4f50', 'y', 6);
   // wall-mounted condensers (above head height), door lamps, signs
-  for (const [ax, az, sx] of [[-20, z0 - 0.5, 0], [6, z0 - 0.5, 0], [x1 + 0.5, -47, 1], [x0 - 0.5, -24, 1]]) w.C(ax, 2.9, az, sx ? 0.6 : 1.1, 0.8, sx ? 1.1 : 0.6, 'metal', NC);
+  for (const [ax, az, sx] of [[-20, z0 - 0.5, 0], [6, z0 - 0.5, 0], [x1 + 0.5, -47, 1], [x0 - 0.5, -24, 1]]) K.as('aircon', sx ? (ax > 0 ? 1 : 3) : az < MB.z0 ? 2 : 0, ax, 2.9, az, sx ? 0.5 : 1.1, 0.8, sx ? 1.1 : 0.5, () => w.C(ax, 2.9, az, sx ? 0.6 : 1.1, 0.8, sx ? 1.1 : 0.6, 'metal', NC));
   for (const [lx, lz] of [[14.5, z0 - 0.3], [28, z1 + 0.3], [x0 - 0.3, -33.5], [0, -13.7]]) { w.C(lx, lz === -13.7 ? 2.9 : 2.75, lz, 0.4, 0.1, 0.25, 'lamp', NC); Dr.glow(lx, 2.6, lz, '#ffe6b8', true); }
   S('搬入口', 'LOADING', 28, 3.6, z1 + 0.215, 's', 2.0, 'blue'); S('第二実験室 通用口', '関係者以外立入禁止', 14.5, 2.7, z0 - 0.215, 'n', 1.6, 'red');
   S('非常口', 'EXIT', x0 - 0.215, 2.7, -33.5, 'w', 1.0, 'green'); S('地下駐車場', 'B1 PARKING ▼', -28, 1.5, z1 + 0.215, 's', 2.4, 'blue');
@@ -1200,7 +1221,7 @@ function towers(w, Dr) {
 
 function gatehouse(w, K, Dr) {
   const cx = 9, cz = 102;
-  w.shell(cx - 2.5, cz - 2.5, cx + 2.5, cz + 2.5, 0, 2.8, { mat: 'concrete', t: 0.2, roofMat: 'concreteDark', ops: { w: [D(cz + 1, 1.0, 2.1)], n: [WIN(cx, 2.4, 1.0, 2.0)], s: [WIN(cx, 2.4, 1.0, 2.0)] } });
+  w.shell(cx - 2.5, cz - 2.5, cx + 2.5, cz + 2.5, 0, 2.8, { style: 'booth', mat: 'concrete', t: 0.2, roofMat: 'concreteDark', ops: { w: [D(cz + 1, 1.0, 2.1)], n: [WIN(cx, 2.4, 1.0, 2.0)], s: [WIN(cx, 2.4, 1.0, 2.0)] } });
   w.B(cx - 2.7, 3.1, cz - 2.7, cx + 2.7, 3.24, cz + 2.7, 'snow', SNOW);
   K.desk(cx + 1.2, 0, cz - 1.6, false, 1); K.chair(cx + 1.2, 0, cz - 0.6, PI);
   w.lootAt('jacket', cx + 1.6, 0, cz + 1.8, 0.4); w.lootAt('weaponbox', cx - 1.4, 0, cz - 1.9); w.lootAt('filing', cx + 2.0, 0, cz + 0.2, -PI / 2);
@@ -1208,8 +1229,8 @@ function gatehouse(w, K, Dr) {
   // barrier arm + jersey barriers + guard post
   w.B(-5.26, 1.2, 105.94, -5.14, 6.2, 106.06, 'paint', { color: '#c03030', collide: false });   // barrier arm, raised
   w.C(-5.2, 0, 106, 0.4, 1.2, 0.4, 'paint', { color: '#c8c8c0' });
-  for (const [bx, bz] of [[-9, 94], [-6, 90], [3, 88], [7, 94]]) { w.C(bx, 0, bz, 2.2, 0.9, 0.7, 'concrete'); w.C(bx, 0.9, bz, 2.1, 0.07, 0.6, 'snow', SNOW); }
-  w.B(-9.5, 0, 84.5, -6.5, 1.1, 85.2, 'sandbag', { uvs: 0.5 }); w.B(-9.5, 0, 85.2, -8.8, 1.1, 87.5, 'sandbag', { uvs: 0.5 });
+  for (const [bx, bz] of [[-9, 94], [-6, 90], [3, 88], [7, 94]]) { K.as('barrier', 0, bx, 0, bz, 2.2, 0.9, 0.7, () => w.C(bx, 0, bz, 2.2, 0.9, 0.7, 'concrete')); w.C(bx, 0.9, bz, 2.1, 0.07, 0.6, 'snow', SNOW); }
+  K.bags(-9.5, 84.5, -6.5, 85.2, 1.1); K.bags(-9.5, 85.2, -8.8, 87.5, 1.1);
   w.vehicle(-11, 100, PI / 2, 'truck');
   Dr.drift(-11, 0, 101.6, 4, 1.4, 0.35, 0); Dr.drift(9, 0, 98.6, 2.6, 1.0, 0.3, 0);
 }
@@ -1218,7 +1239,7 @@ function vehicleHall(w, K, Dr) {
   const x0 = 44, x1 = 80, z0 = 12, z1 = 36, h = 7;
   const big = (at) => ({ at, w: 7, y0: 0, y1: 5.2 });
   w.shell(x0, z0, x1, z1, 0, h, {
-    mat: 'metal', roofMat: 'metal', t: 0.3,
+    style: 'hall', mat: 'metal', roofMat: 'metal', t: 0.3,
     ops: { s: [big(52), big(68), D(60, 1.3)], n: [WIN(50, 3, 4.6, 6.0), WIN(62, 3, 4.6, 6.0), WIN(74, 3, 4.6, 6.0), D(70, 1.3)], w: [D(24, 1.4), WIN(18, 3, 4.6, 6.0), WIN(30, 3, 4.6, 6.0)], e: [WIN(24, 4, 4.6, 6.0)] },
   });
   w.B(x0 - 0.2, h + 0.3, z0 - 0.2, x1 + 0.2, h + 0.42, z1 + 0.2, 'snow', SNOW);
@@ -1226,17 +1247,16 @@ function vehicleHall(w, K, Dr) {
   w.vehicle(52, 26, 0, 'truck'); w.vehicle(68, 25, 0, 'apc');
   // inspection bay + workbenches + tyres + crane beam
   w.B(60, 0.03, 15, 64, 0.04, 22, 'hazard', { collide: false, uvs: 0.5 });
-  for (const bx of [55, 58]) { w.C(bx, 0, 13.2, 2.4, 0.9, 0.8, 'wood'); w.C(bx, 0.9, 12.85, 2.4, 1.0, 0.06, 'paint', { collide: false, color: '#4a5258' }); }
+  for (const bx of [55, 58]) K.as('workbench', 0, bx, 0, 13.2, 2.4, 1.18, 0.8, () => { w.C(bx, 0, 13.2, 2.4, 0.9, 0.8, 'wood'); w.C(bx, 0.9, 12.85, 2.4, 1.0, 0.06, 'paint', { collide: false, color: '#4a5258' }); });
   w.lootAt('toolbox', 55.2, 0.9, 13.2); w.lootAt('toolbox', 58.4, 0.9, 13.3);
-  for (let i = 0; i < 4; i++) Dr.cyl(78.6, i * 0.32, 14 + (i % 2) * 0.1, 0.45, 0.3, '#151515', 'y', 12);
-  w.B(78.1, 0, 13.5, 79.1, 1.28, 14.6, 'paint', { visible: false });
-  w.B(x0 + 0.3, 6.1, 23.7, x1 - 0.3, 6.5, 24.3, 'paint', { collide: false, color: '#c8a020' }); w.C(61, 5.2, 24, 0.5, 0.9, 0.5, 'paint', { collide: false, color: '#2a2e30' });
+  w.look('tyre', () => { for (let i = 0; i < 4; i++) Dr.cyl(78.6, i * 0.32, 14 + (i % 2) * 0.1, 0.45, 0.3, '#151515', 'y', 12); w.B(78.1, 0, 13.5, 79.1, 1.28, 14.6, 'paint', { visible: false }); }, (place) => { for (let i = 0; i < 4; i++) place('tyre', 78.6 + (i % 2) * 0.05, i * 0.30, 14 + (i % 2) * 0.1, i * 1.7, { s: [1.24, 1.5, 1.24] }); });
+  w.look(['crane_beam', 'crane_hoist'], () => { w.B(x0 + 0.3, 6.1, 23.7, x1 - 0.3, 6.5, 24.3, 'paint', { collide: false, color: '#c8a020' }); w.C(61, 5.2, 24, 0.5, 0.9, 0.5, 'paint', { collide: false, color: '#2a2e30' }); }, (place) => { K.into(place, 'crane_beam', 0, 62, 6.0, 24, 35.4, 0.57, 0.5, { rep: true }); place('crane_hoist', 61, 6.05, 24, 0, {}); });
   K.drum(65.5, 0, 13.3, '#35506a'); K.drum(66.3, 0, 13.4, '#7a3a2a'); K.drum(65.9, 0, 14.1, '#35506a');
   w.B(57, 0.03, 27, 60, 0.036, 31, 'paint', { collide: false, color: '#1c1c1e' });   // oil stain
   K.rack(72, 13.0, 6, 0, 2.6);
   w.lootAt('crate', 73, 1.15, 13.0); w.lootAt('crate', 78.6, 0, 33.6, 0.3); w.lootAt('toolbox', 75.5, 0, 34.8);
   // office corner (NW)
-  w.shell(44.3, 12.3, 50, 18, 0, 3, { mat: 'concrete', t: 0.15, roofMat: 'concreteDark', floor: false, ops: { e: [D(15.5, 1.0, 2.1)], s: [WIN(47, 2, 1.0, 2.0)] } });
+  w.shell(44.3, 12.3, 50, 18, 0, 3, { style: 'site', mat: 'concrete', t: 0.15, roofMat: 'concreteDark', floor: false, ops: { e: [D(15.5, 1.0, 2.1)], s: [WIN(47, 2, 1.0, 2.0)] } });
   K.desk(46.5, 0, 13.2); w.lootAt('computer', 46.0, 0.75, 13.1); w.lootAt('filing', 49.3, 0, 17.55, PI);
   Dr.drift(52, 0, 35.2, 3.2, 1.6, 0.3, 0); Dr.drift(68, 0, 35.4, 3.0, 1.4, 0.3, 0); Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.6, 0.45);
   w.pois.push({ x: 60, z: 30 }, { x: 62, z: 18 });
@@ -1245,7 +1265,7 @@ function vehicleHall(w, K, Dr) {
 function warehouse(w, K, Dr) {
   const x0 = -92, x1 = -64, z0 = -50, z1 = -28;
   w.shell(x0, z0, x1, z1, 0, 7, {
-    mat: 'brick', roofMat: 'metal', t: 0.3,
+    style: 'goods', mat: 'brick', roofMat: 'metal', t: 0.3,
     ops: { s: [{ at: -80, w: 6, y0: 0, y1: 5 }, D(-70, 1.3)], e: [D(-44, 1.3), WIN(-36, 3, 4.4, 5.8)], n: [WIN(-86, 3, 4.4, 5.8), WIN(-72, 3, 4.4, 5.8)], w: [WIN(-39, 3, 4.4, 5.8)] },
   });
   w.B(x0 - 0.2, 7.3, z0 - 0.2, x1 + 0.2, 7.42, z1 + 0.2, 'snow', SNOW);
@@ -1253,7 +1273,7 @@ function warehouse(w, K, Dr) {
   K.rack(-90, -46, 8, 0, 3.4); K.rack(-77, -46, 8, 0, 3.4); K.rack(-90, -40, 8, 0, 3.4); K.rack(-77, -40, 8, 0, 3.4);
   w.lootAt('crate', -88, 1.15, -46); w.lootAt('crate', -73, 1.15, -40); w.lootAt('weaponbox', -90.8, 0, -33, PI / 2);
   w.lootAt('crate', -66, 0, -48.6); w.lootAt('toolbox', -84.5, 1.15, -40);
-  for (let i = 0; i < 6; i++) w.C(-70 + (i % 3) * 1.4, 0, -33 + Math.floor(i / 3) * 1.4, 1.2, 0.14 + (i % 2) * 0.7, 1.2, 'wood');
+  for (let i = 0; i < 6; i++) { const px = -70 + (i % 3) * 1.4, pz = -33 + Math.floor(i / 3) * 1.4, ph = 0.14 + (i % 2) * 0.7; w.look(['pallet', 'load_boxes', 'load_wrap'], () => w.C(px, 0, pz, 1.2, ph, 1.2, 'wood'), (place) => { K.into(place, 'pallet', 0, px, 0, pz, 1.2, 0.14, 1.2); if (i % 2) K.into(place, i % 4 === 1 ? 'load_boxes' : 'load_wrap', 0, px, 0.14, pz, 1.1, 0.7, 1.1); }); }
   w.vehicle(-80, -33, 0, 'forklift');
   w.B(-83, 0.03, -29.5, -77, 0.036, -28.2, 'hazard', { collide: false, uvs: 0.5 });
   Dr.drift(-80, 0, -28.6, 3.4, 1.8, 0.25, 0); Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.8, 0.5); Dr.driftLine('z', x0 - 0.9, z0, z1, 0, 1.6, 0.4);
@@ -1320,11 +1340,12 @@ function dormitory(w, K, Dr) {
   w.wall('x', -91, x0, x1, 0, h1, 0.15, 'wallp', [D(-88, 1.0), D(-80, 1.0), D(-72, 1.0)], { ...IWC, uvs: WUV });
   w.wall('z', -84, z0, -91, 0, h1, 0.15, 'wallp', [], { ...IWC, uvs: WUV }); w.wall('z', -76, z0, -91, 0, h1, 0.15, 'wallp', [], { ...IWC, uvs: WUV });
   w.B(x0 - 0.15, h1, z0 - 0.15, x1 + 0.15, y2, z1 + 0.15, 'concreteDark');
-  w.shell(x0, z0, x1, z1, y2, 3.0, { mat: 'brick', floor: false, t: 0.3, roofMat: 'concreteDark', ops: { s: [D(-89, 1.2), WIN(-80), WIN(-72)], n: [WIN(-88), WIN(-80), WIN(-72)], e: [WIN(-92)], w: [WIN(-92)] } });
+  w.shell(x0, z0, x1, z1, y2, 3.0, { rooms: [[-92, -98, -84, -91, 'bunk'], [-84, -98, -76, -91, 'bunk'], [-76, -98, -68, -91, 'bunk'], [-92, -91, -68, -86, 'ward']].map(([a, b, c, d, style]) => ({ x0: a + 0.1, z0: b + 0.1, x1: c - 0.1, z1: d - 0.1, style })), mat: 'brick', floor: false, t: 0.3, roofMat: 'concreteDark', ops: { s: [D(-89, 1.2), WIN(-80), WIN(-72)], n: [WIN(-88), WIN(-80), WIN(-72)], e: [WIN(-92)], w: [WIN(-92)] } });
   w.wall('x', -91, x0, x1, y2, 3.0, 0.15, 'paint', [D(-88, 1.0), D(-80, 1.0), D(-72, 1.0)], IWC);
   w.wall('z', -84, z0, -91, y2, 3.0, 0.15, 'paint', [], IWC); w.wall('z', -76, z0, -91, y2, 3.0, 0.15, 'paint', [], IWC);
   w.B(x0 - 0.2, y2 + 3.3, z0 - 0.2, x1 + 0.2, y2 + 3.42, z1 + 0.2, 'snow', SNOW);
-  for (const lx of [-88, -80, -72]) K.light(lx, -94.5, 0, h1 - 0.02);
+  if (w.props.on) (w.rooms ||= []).push(...[[-92, -98, -84, -91, 'bunk'], [-84, -98, -76, -91, 'break'], [-76, -98, -68, -91, 'bunk'], [-92, -91, -68, -86, 'ward']].map(([a, b, c, d, style]) => ({ x0: a + 0.1, z0: b + 0.1, x1: c - 0.1, z1: d - 0.1, y0: 0, h: h1, style })));
+  else for (const lx of [-88, -80, -72]) K.light(lx, -94.5, 0, h1 - 0.02);
   // balcony + external stairs (east → west)
   w.B(x0, h1, z1, -84, y2, z1 + 1.6, 'concreteDark');
   w.B(x0, y2, z1 + 1.5, -84, y2 + 1.0, z1 + 1.6, 'paint', { color: '#5a5f55' });
@@ -1332,7 +1353,7 @@ function dormitory(w, K, Dr) {
   w.stairs(-84 + Math.ceil(y2 / 0.24) * 0.32, z1 + 0.8, 'w', 1.2, y2);
   Dr.sign('職員宿舎', 'DORMITORY', -74, 2.75, z1 + 0.165, 's', 1.6, 'dark');
   // beds, lockers, loot
-  for (const [bx, y] of [[-90, 0], [-82, 0], [-74, 0], [-90, y2], [-82, y2], [-74, y2]]) { w.C(bx, y, -96.6, 2.0, 0.5, 1.0, 'paint', { color: '#5a5f52' }); w.C(bx - 0.7, y + 0.5, -96.6, 0.5, 0.1, 0.8, 'paint', { color: '#d8d8cc', collide: false }); w.C(bx + 2.6, y, -97.4, 1.0, 1.9, 0.6, 'paint', { color: '#4a5560' }); }
+  for (const [bx, y] of [[-90, 0], [-82, 0], [-74, 0], [-90, y2], [-82, y2], [-74, y2]]) { K.as('cot', 1, bx, y, -96.6, 2.0, 0.52, 0.95, () => { w.C(bx, y, -96.6, 2.0, 0.5, 1.0, 'paint', { color: '#5a5f52' }); w.C(bx - 0.7, y + 0.5, -96.6, 0.5, 0.1, 0.8, 'paint', { color: '#d8d8cc', collide: false }); }); K.as('locker', 0, bx + 2.6, y, -97.4, 1.0, 1.9, 0.6, () => w.C(bx + 2.6, y, -97.4, 1.0, 1.9, 0.6, 'paint', { color: '#4a5560' }), { tint: '#7d8a94' }); }
   w.lootAt('jacket', -90, 0.5, -96.6, 0.3); w.lootAt('jacket', -74, 0.5, -96.6, 1.0); w.lootAt('medcase', -86.5, 0, -92.0);
   w.lootAt('jacket', -82, y2 + 0.5, -96.6, 0.6); w.lootAt('filing', -69, y2, -96.8); w.lootAt('safe', -77.0, y2, -97.2);
   w.lootAt('crate', -90.6, 0, -88.0); w.lootAt('jacket', -70, y2, -88.2, 2.0);
@@ -1345,6 +1366,7 @@ function substation(w, K, M, Dr) {
   fenceLine(w, 'z', x0, z0, z1, [{ at: -52, w: 4 }]); fenceLine(w, 'z', x1, z0, z1);
   Dr.sign('変電所', '高電圧 危険 — 感電注意', x0 - 0.05, 1.9, -47, 'w', 1.8, 'warn'); Dr.sign('高電圧', '危険', 80, 1.9, z1 + 0.05, 's', 1.2, 'warn');
   for (const tx of [74, 82, 90]) {
+    if (w.props.has('transformer')) { K.as('transformer', 0, tx, 0.2, -60, 3, 3.6, 2.8, () => w.C(tx, 0, -60, 3, 2.6, 2.4, 'paint', { color: '#6a706a' })); w.C(tx, 0, -60, 3.4, 0.25, 2.8, 'concreteDark', { collide: false }); continue; }
     w.C(tx, 0, -60, 3, 2.6, 2.4, 'paint', { color: '#6a706a' }); w.C(tx, 2.6, -60, 2.9, 0.1, 2.3, 'snow', SNOW);
     for (let f = -1.2; f <= 1.2; f += 0.4) w.C(tx + f, 0.2, -58.65, 0.08, 2.0, 0.3, 'paint', { color: '#5a605a', collide: false });
     for (const ix of [-0.8, 0, 0.8]) { Dr.cyl(tx + ix, 2.6, -60, 0.1, 1.0, '#8a5a3a', 'y', 8); Dr.cyl(tx + ix, 3.0, -60, 0.16, 0.06, '#8a5a3a', 'y', 8); Dr.cyl(tx + ix, 3.3, -60, 0.16, 0.06, '#8a5a3a', 'y', 8); }
@@ -1352,17 +1374,18 @@ function substation(w, K, M, Dr) {
   }
   for (const gx of [70, 86, 94]) { Dr.cyl(gx, 0, -63.5, 0.12, 6.5, '#5a6066', 'y', 8); w.C(gx, 0, -63.5, 0.26, 2, 0.26, 'metal', { visible: false }); }
   w.B(69.5, 6.3, -63.6, 94.5, 6.45, -63.4, 'metal', { collide: false }); K.pipe('x', 70, 94, -60, 3.62, 0.03, '#2a2c2c');
-  w.shell(84, -48, 94, -41, 0, 3, { mat: 'concrete', t: 0.25, roofMat: 'concreteDark', ops: { w: [D(-44.5, 1.1, 2.2)], s: [WIN(89, 2, 1.0, 2.0)] } });
+  w.shell(84, -48, 94, -41, 0, 3, { style: 'relayroom', mat: 'concrete', t: 0.25, roofMat: 'concreteDark', ops: { w: [D(-44.5, 1.1, 2.2)], s: [WIN(89, 2, 1.0, 2.0)] } });
   w.B(83.8, 3.3, -48.2, 94.2, 3.42, -40.8, 'snow', SNOW);
   K.desk(91.5, 0, -47); w.lootAt('computer', 91.0, 0.75, -47.1); w.lootAt('filing', 93.4, 0, -44.5, -PI / 2); w.lootAt('toolbox', 85.2, 0, -47.3);
-  w.C(86.5, 0, -41.6, 2.4, 1.9, 0.5, 'paint', { color: '#59605a' }); for (const y of [0.7, 1.3]) w.C(86.5, y, -41.87, 2.0, 0.05, 0.02, 'led', { collide: false });
+  K.as('powerpanel', 2, 86.5, 0, -41.6, 2.4, 1.9, 0.5, () => { w.C(86.5, 0, -41.6, 2.4, 1.9, 0.5, 'paint', { color: '#59605a' }); for (const y of [0.7, 1.3]) w.C(86.5, y, -41.87, 2.0, 0.05, 0.02, 'led', { collide: false }); }, { rep: true });
   // water tower
   const tx = 56, tz = -88;
   for (const [dx, dz] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) w.C(tx + dx, 0, tz + dz, 0.4, 14, 0.4, 'metal');
   for (const y of [4, 9]) { w.B(tx - 2.4, y, tz - 2.45, tx + 2.4, y + 0.15, tz - 2.35, 'metal', { collide: false }); w.B(tx - 2.4, y, tz + 2.35, tx + 2.4, y + 0.15, tz + 2.45, 'metal', { collide: false }); w.B(tx - 2.45, y, tz - 2.4, tx - 2.35, y + 0.15, tz + 2.4, 'metal', { collide: false }); w.B(tx + 2.35, y, tz - 2.4, tx + 2.45, y + 0.15, tz + 2.4, 'metal', { collide: false }); }
+  if (!dressTank(w, Dr, tx, 14, tz, 4.2, 5)) {
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 5, 24), M.tank);
   tank.position.set(tx, 16.5, tz); tank.castShadow = true; w.objects.add(tank);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(4.3, 1.4, 24), M.snowI); cap.position.set(tx, 19.7, tz); w.objects.add(cap);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(4.3, 1.4, 24), M.snowI); cap.position.set(tx, 19.7, tz); w.objects.add(cap); }
   w.B(tx - 3, 14, tz - 3, tx + 3, 19, tz + 3, 'metal', { visible: false });
   Dr.cyl(tx, 0, tz, 0.25, 14, '#6c7274', 'y', 8); w.C(tx, 0, tz, 0.5, 2.2, 0.5, 'metal', { visible: false }); Dr.drift(tx, 0, tz, 3.4, 3.4, 0.35);
   Dr.driftLine('x', z0 - 0.8, x0, x1, 0, 1.4, 0.35);
@@ -1370,18 +1393,18 @@ function substation(w, K, M, Dr) {
 
 function quarantineCamp(w, K, Dr) {
   const cx = -74, cz = 74;
-  const bag = (a, b, c, d) => { w.B(a, 0, b, c, 1.15, d, 'sandbag', { uvs: 0.5 }); w.B(a + 0.08, 1.15, b + 0.08, c - 0.08, 1.21, d - 0.08, 'snow', SNOW); };
+  const bag = (a, b, c, d) => { K.bags(a, b, c, d, 1.15); w.B(a + 0.08, 1.15, b + 0.08, c - 0.08, 1.21, d - 0.08, 'snow', SNOW); };
   bag(cx - 18, cz - 18, cx - 3, cz - 17); bag(cx + 3, cz - 18, cx + 18, cz - 17); bag(cx - 18, cz + 17, cx + 18, cz + 18);
   bag(cx - 18, cz - 18, cx - 17, cz + 18); bag(cx + 17, cz - 18, cx + 18, cz - 3); bag(cx + 17, cz + 3, cx + 18, cz + 18);
   const tent = (x, z, tw, td) => {
-    w.shell(x - tw / 2, z - td / 2, x + tw / 2, z + td / 2, 0, 2.5, { mat: 'tarp', roofMat: 'tarp', t: 0.06, ops: { s: [{ at: x, w: 1.6, y0: 0, y1: 2.0 }] }, floor: false, roofT: 0.08 });
-    w.B(x - tw / 2 - 0.2, 2.58, z - 0.2, x + tw / 2 + 0.2, 3.1, z + 0.2, 'tarp');
+    w.model('tent', x, 0, z, 0, () => { w.shell(x - tw / 2, z - td / 2, x + tw / 2, z + td / 2, 0, 2.5, { mat: 'tarp', roofMat: 'tarp', t: 0.06, ops: { s: [{ at: x, w: 1.6, y0: 0, y1: 2.0 }] }, floor: false, roofT: 0.08 });
+    w.B(x - tw / 2 - 0.2, 2.58, z - 0.2, x + tw / 2 + 0.2, 3.1, z + 0.2, 'tarp'); }, { s: [tw / 7, 1, td / 5] });
     w.B(x - tw / 2 - 0.1, 3.1, z - 0.16, x + tw / 2 + 0.1, 3.17, z + 0.16, 'snow', SNOW); w.B(x - tw / 2 + 0.2, 2.58, z - td / 2 + 0.2, x + tw / 2 - 0.2, 2.64, z - 0.3, 'snow', SNOW);
     w.B(x - tw / 2 + 0.3, 0.005, z - td / 2 + 0.3, x + tw / 2 - 0.3, 0.03, z + td / 2 - 0.3, 'wood', { collide: false });   // duckboard floor
-    (w.rooms ||= []).push({ x0: x - 2.4, z0: z - 2.4, x1: x + 2.4, z1: z + 2.4, y0: 0, h: 2.45 });
+    (w.rooms ||= []).push(w.props.has('tent') ? { x0: x - tw / 2, z0: z - td / 2, x1: x + tw / 2, z1: z + td / 2, y0: 0, h: 2.72, tent: true } : { x0: x - 2.4, z0: z - 2.4, x1: x + 2.4, z1: z + 2.4, y0: 0, h: 2.45 });
   };
   tent(cx - 9, cz - 9, 7, 5); tent(cx + 8, cz - 9, 7, 5); tent(cx - 9, cz + 8, 7, 5); tent(cx + 8, cz + 8, 7, 5);
-  for (const [bx, bz] of [[cx - 11.5, cz - 8], [cx - 6.5, cz - 8], [cx - 11.5, cz + 9.2]]) { w.C(bx, 0, bz, 0.9, 0.5, 2.0, 'paint', { color: '#c9ccc6' }); w.C(bx, 0.5, bz, 0.86, 0.06, 1.9, 'paint', { collide: false, color: '#7f9aa0' }); }   // cots
+  for (const [bx, bz] of [[cx - 11.5, cz - 8], [cx - 6.5, cz - 8], [cx - 11.5, cz + 9.2]]) K.as('cot', 0, bx, 0, bz, 0.9, 0.52, 2.0, () => { w.C(bx, 0, bz, 0.9, 0.5, 2.0, 'paint', { color: '#c9ccc6' }); w.C(bx, 0.5, bz, 0.86, 0.06, 1.9, 'paint', { collide: false, color: '#7f9aa0' }); });   // cots
   w.lootAt('medcase', cx - 11, 0, cz - 10.6); w.lootAt('medcase', cx - 7, 0, cz - 10.8); w.lootAt('military', cx + 8, 0, cz - 10.6);
   w.lootAt('medcase', cx - 9, 0, cz + 6.7); w.lootAt('military', cx + 9.5, 0, cz + 6.8, 0.2); w.lootAt('weaponbox', cx + 6.2, 0, cz + 7.0, 0.1);
   for (const [bx, bz] of [[cx - 1, cz], [cx + 1.5, cz + 0.6]]) K.drum(bx, 0, bz, '#c8a020');
@@ -1396,9 +1419,10 @@ function quarantineCamp(w, K, Dr) {
 
 function northYard(w, K, M, Dr) {
   for (const [x, z, r, h] of [[-30, -84, 5, 8], [-14, -86, 4, 7]]) {
+    if (!dressTank(w, Dr, x, 0, z, r, h)) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), M.tank);
     m.position.set(x, h / 2, z); m.castShadow = m.receiveShadow = true; w.objects.add(m);
-    const top = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, 1.0, 28), M.snowI); top.position.set(x, h + 0.5, z); w.objects.add(top);
+    const top = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, 1.0, 28), M.snowI); top.position.set(x, h + 0.5, z); w.objects.add(top); }
     const s = r * 0.86;
     w.B(x - s, 0, z - s * 0.5, x + s, h, z + s * 0.5, 'metal', { visible: false });
     w.B(x - s * 0.5, 0, z - s, x + s * 0.5, h, z + s, 'metal', { visible: false });
@@ -1420,7 +1444,7 @@ function northYard(w, K, M, Dr) {
   w.C(23, 0, -98, 2, 1.6, 2, 'concrete'); w.C(23, 1.6, -98, 1.9, 0.1, 1.9, 'snow', SNOW);
   Dr.sign('換気塔', '地下搬出トンネル', 23, 2.05, -84.46, 's', 1.4, 'blue');
   // generator trailer, containers
-  w.C(0, 0, -80, 2.4, 2.2, 5, 'paint', { color: '#4a5a3a' }); w.C(0, 2.2, -80, 2.3, 0.1, 4.9, 'snow', SNOW);
+  K.as('genset', 1, 0, 0, -80, 2.4, 2.9, 5, () => w.C(0, 0, -80, 2.4, 2.2, 5, 'paint', { color: '#4a5a3a' }), { tint: '#8d9a78' }); w.C(0, 2.2, -80, 2.3, 0.1, 4.9, 'snow', SNOW);
   w.lootAt('toolbox', 1.8, 0, -77.0, PI / 2);
   w.container(30, -92, 'z', 12.2, '#22508a', 0, false); w.container(30, -92, 'z', 6.1, '#8a2d22', 2.6, false);
   w.B(28.83, 5.2, -95, 31.17, 5.3, -89, 'snow', SNOW); w.B(28.83, 2.6, -98.05, 31.17, 2.7, -95.1, 'snow', SNOW); w.B(28.83, 2.6, -88.9, 31.17, 2.7, -85.95, 'snow', SNOW);
@@ -1437,14 +1461,14 @@ function southYard(w, K, M, Dr) {
   for (const x of [RAMP.x0, RAMP.x1]) w.B(x - 0.2, L_B1, RAMP.z0, x + 0.2, 0.95, RAMP.z1, 'concrete');
   w.B(RAMP.x0 - 0.2, 0.95, RAMP.z0, RAMP.x0 + 0.2, 1.05, RAMP.z1, 'paint', { color: '#c8a020', collide: false });
   w.B(RAMP.x1 - 0.2, 0.95, RAMP.z0, RAMP.x1 + 0.2, 1.05, RAMP.z1, 'paint', { color: '#c8a020', collide: false });
-  w.shell(-22.6, 7.2, -20.2, 9.8, 0, 2.5, { mat: 'metal', roofMat: 'metal', t: 0.1, ops: { w: [D(8.5, 0.9, 2.0)], s: [WIN(-21.4, 1.4, 1.0, 1.9)], n: [WIN(-21.4, 1.4, 1.0, 1.9)] } });
+  w.shell(-22.6, 7.2, -20.2, 9.8, 0, 2.5, { style: 'booth', mat: 'metal', roofMat: 'metal', t: 0.1, ops: { w: [D(8.5, 0.9, 2.0)], s: [WIN(-21.4, 1.4, 1.0, 1.9)], n: [WIN(-21.4, 1.4, 1.0, 1.9)] } });
   w.B(-22.9, 2.8, 6.9, -19.9, 2.9, 10.1, 'snow', SNOW);
   w.C(-23.5, 0, 6.6, 0.3, 1.1, 0.3, 'hazard', { uvs: 1 }); w.B(-23.56, 1.1, 6.54, -23.44, 4.8, 6.66, 'paint', { collide: false, color: '#c03030' });   // barrier arm, raised
   Dr.sign('地下駐車場', '徐行', -22.665, 1.9, 7.65, 'w', 0.8, 'blue');
   Dr.drift(-33.2, 0, 0, 1.2, 5, 0.3, 0); Dr.drift(-22.8, 0, -4, 1.2, 4, 0.3, 0);
   // sheds
   const shed = (cx, cz, door, l1, l2) => {
-    w.shell(cx - 3, cz - 2.5, cx + 3, cz + 2.5, 0, 2.8, { mat: 'metal', roofMat: 'rust', t: 0.15, ops: door });
+    w.shell(cx - 3, cz - 2.5, cx + 3, cz + 2.5, 0, 2.8, { style: 'shed', mat: 'metal', roofMat: 'rust', t: 0.15, ops: door });
     w.B(cx - 3.3, 3.1, cz - 2.8, cx + 3.3, 3.22, cz + 2.8, 'snow', SNOW);
     w.lootAt(l1, cx - 2.2, 0, cz - 1.7); if (l2) w.lootAt(l2, cx + 2.0, 0, cz - 1.6);
     Dr.driftLine('x', cz - 3.2, cx - 3, cx + 3, 0, 1.2, 0.35);
@@ -1452,17 +1476,17 @@ function southYard(w, K, M, Dr) {
   shed(24, 74, { s: [D(24, 1.2)] }, 'crate', 'toolbox');
   shed(-24, 80, { s: [D(-24, 1.2)] }, 'toolbox', 'jacket');
   // material yard SE
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const h = 0.9 + ((i + j) % 2) * 0.6; w.C(64 + i * 8, 0, 62 + j * 14, 6, h, 2.2, 'rust'); w.C(64 + i * 8, h, 62 + j * 14, 5.8, 0.09, 2.0, 'snow', SNOW); }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const h = 0.9 + ((i + j) % 2) * 0.6; w.look(['pipestack', 'planks'], () => w.C(64 + i * 8, 0, 62 + j * 14, 6, h, 2.2, 'rust'), (place) => { for (let v = 0; v < Math.round(h / 0.3); v++) for (const s of [-1, 1]) K.into(place, 'pipestack', v % 2 ? 2 : 0, 64 + i * 8, v * h / Math.round(h / 0.3), 62 + j * 14 + s * 0.55, 6, h / Math.round(h / 0.3), 1.08, { rep: true }); }); w.C(64 + i * 8, h, 62 + j * 14, 5.8, 0.09, 2.0, 'snow', SNOW); }
   for (const [sx, sz] of [[86, 66], [90, 72], [84, 90]]) {
-    Dr.cyl(sx, 1.1, sz - 0.6, 1.1, 1.2, '#8a6a46', 'z', 16); Dr.cyl(sx, 1.1, sz - 0.66, 1.25, 0.08, '#6a5036', 'z', 16); Dr.cyl(sx, 1.1, sz + 0.58, 1.25, 0.08, '#6a5036', 'z', 16);
-    w.B(sx - 1.0, 0, sz - 0.6, sx + 1.0, 2.1, sz + 0.6, 'wood', { visible: false });
+    K.as('spool', 0, sx, 0, sz, 2.3, 2.3, 1.3, () => { Dr.cyl(sx, 1.1, sz - 0.6, 1.1, 1.2, '#8a6a46', 'z', 16); Dr.cyl(sx, 1.1, sz - 0.66, 1.25, 0.08, '#6a5036', 'z', 16); Dr.cyl(sx, 1.1, sz + 0.58, 1.25, 0.08, '#6a5036', 'z', 16);
+    w.B(sx - 1.0, 0, sz - 0.6, sx + 1.0, 2.1, sz + 0.6, 'wood', { visible: false }); });
     Dr.drift(sx, 0, sz, 1.6, 1.2, 0.3);
   }
   w.container(72, 94, 'x', 12.2, '#9a8a3a', 0, true); w.B(65.95, 2.6, 92.83, 78.05, 2.7, 95.17, 'snow', SNOW); w.lootAt('crate', 67.5, 0.06, 94, 0.1);
   w.container(92, 84, 'z', 6.1, '#6b6b6b', 0, false); w.B(90.83, 2.6, 81, 93.17, 2.7, 87, 'snow', SNOW);
   w.lootAt('toolbox', 66, 1.5, 76); w.lootAt('crate', 78.8, 0, 58.6, 0.2);
   // sandbag positions / barriers along the main road
-  for (const [x, z] of [[-14, 58], [14, 66], [-10, 30], [12, 24]]) { w.B(x - 2, 0, z - 0.5, x + 2, 1.1, z + 0.5, 'sandbag', { uvs: 0.5 }); w.B(x - 1.9, 1.1, z - 0.4, x + 1.9, 1.16, z + 0.4, 'snow', SNOW); }
+  for (const [x, z] of [[-14, 58], [14, 66], [-10, 30], [12, 24]]) { K.bags(x - 2, z - 0.5, x + 2, z + 0.5, 1.1); w.B(x - 1.9, 1.1, z - 0.4, x + 1.9, 1.16, z + 0.4, 'snow', SNOW); }
   // crashed helicopter wreck (cover): fuselage, broken tail boom, rotor blades in the snow
   w.C(-30, 0, 54, 2.4, 2.0, 7, 'paint', { color: '#3c4436' }); w.C(-30, 2.0, 54, 2.2, 0.12, 6.6, 'snow', SNOW);
   w.C(-30, 0.6, 62.5, 0.7, 0.8, 5, 'paint', { color: '#3c4436' }); w.C(-30, 1.4, 62.5, 0.6, 0.08, 4.8, 'snow', SNOW);
@@ -1484,16 +1508,16 @@ function scatter(w, K, Dr) {
     if (facilityHeight(x, z) !== 0 || nearB(x, z) || inR({ x0: -36, x1: -18, z0: -20, z1: 16 }, x, z)) continue;
     if (!free(x, z, 3.2) || (roadish(x, z) && R() < 0.7)) continue;
     const k = R();
-    if (k < 0.3) { const a = R() < 0.5; w.C(x, 0, z, a ? 2.2 : 0.65, 0.85, a ? 0.65 : 2.2, 'concrete'); w.C(x, 0.85, z, a ? 2.1 : 0.55, 0.07, a ? 0.55 : 2.1, 'snow', SNOW); }
+    if (k < 0.3) { const a = R() < 0.5; K.as('barrier', a ? 0 : 1, x, 0, z, a ? 2.2 : 0.65, 0.85, a ? 0.65 : 2.2, () => w.C(x, 0, z, a ? 2.2 : 0.65, 0.85, a ? 0.65 : 2.2, 'concrete')); w.C(x, 0.85, z, a ? 2.1 : 0.55, 0.07, a ? 0.55 : 2.1, 'snow', SNOW); }
     else if (k < 0.5) { K.drum(x, 0, z, ['#2a4a6a', '#6a2a2a', '#3a4a2a', '#555555'][Math.floor(R() * 4)]); if (R() < 0.5) K.drum(x + 0.7, 0, z + 0.2, '#6a2a2a'); }
     else if (k < 0.66) {
       const n = 1 + Math.floor(R() * 4);
-      for (let j = 0; j < n; j++) w.C(x, j * 0.15, z, 1.2, 0.14, 1.0, 'wood', { collide: j === n - 1 });
+      for (let j = 0; j < n; j++) K.as('pallet', 0, x, j * 0.15, z, 1.2, 0.145, 1.0, () => w.C(x, j * 0.15, z, 1.2, 0.14, 1.0, 'wood', { collide: j === n - 1 }));
       if (n > 1) w.B(x - 0.6, 0, z - 0.5, x + 0.6, n * 0.15, z + 0.5, 'wood', { visible: false });
       w.C(x, n * 0.15, z, 1.1, 0.06, 0.9, 'snow', SNOW);
     } else if (k < 0.78) K.car(x, 0, z, R() < 0.5 ? 'x' : 'z', R() < 0.75 ? 'car' : 'van', null, true);
-    else if (k < 0.9) { w.C(x, 0, z, 1.2, 1.2, 1.2, 'wood'); w.C(x, 1.2, z, 1.1, 0.08, 1.1, 'snow', SNOW); if (R() < 0.45) w.lootAt('crate', x + 0.95, 0, z); }
-    else { w.B(x - 1.6, 0, z - 0.9, x + 1.6, 0.7, z + 0.9, 'concrete'); w.B(x - 1.55, 0.7, z - 0.85, x + 1.55, 0.82, z + 0.85, 'snow', SNOW); }   // snow-covered slab
+    else if (k < 0.9) { K.as(w.hash(x, z) < 0.4 ? 'shipcrate_mil' : 'shipcrate', Math.floor(w.hash(z, x) * 4), x, 0, z, 1.2, 1.2, 1.2, () => w.C(x, 0, z, 1.2, 1.2, 1.2, 'wood')); w.C(x, 1.2, z, 1.1, 0.08, 1.1, 'snow', SNOW); if (R() < 0.45) w.lootAt('crate', x + 0.95, 0, z); }
+    else { w.look(['block', 'chunk_a'], () => w.B(x - 1.6, 0, z - 0.9, x + 1.6, 0.7, z + 0.9, 'concrete'), (place) => { K.into(place, 'block', 0, x, 0, z - 0.45, 3.2, 0.7, 0.88, { rep: true }); K.into(place, 'block', 0, x + 0.05, 0, z + 0.45, 3.1, 0.68, 0.88, { rep: true }); }); w.B(x - 1.55, 0.7, z - 0.85, x + 1.55, 0.82, z + 0.85, 'snow', SNOW); }   // snow-covered slab
     if (R() < 0.6) Dr.drift(x + (R() - 0.5), 0, z - 1.0 - R() * 0.6, 1.4 + R(), 0.9 + R() * 0.5, 0.3);
     placed++;
   }
@@ -1517,6 +1541,7 @@ function forest(w) {
     const k = clamp((m - F_HALF - 5) / 12, 0, 1);
     pts.push([x, z, 0.8 + R() * 0.8, Math.max(-0.3, (m - F_HALF - 5) * 0.3 + nz(x * 0.03, z * 0.03) * 2.5 * k)]);
   }
+  if (dressForest(w, pts)) return;
   const trunk = new THREE.CylinderGeometry(0.15, 0.3, 4, 6); trunk.translate(0, 2, 0);
   const crown = new THREE.ConeGeometry(2.0, 7.5, 7); crown.translate(0, 6.8, 0);
   const tI = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: '#3a2e24', roughness: 1 }), pts.length);

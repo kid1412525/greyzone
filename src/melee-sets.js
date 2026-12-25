@@ -188,7 +188,7 @@ export const SETS = {};
 // 輪撃ち — the claw let out on the ring, whipping forward past the knuckles. Heavy: hooked deep, then torn back to the hip.
 {
   const I = BLOWS.karambit.guard, G = (t) => at(t, I);
-  const FIST = [-0.130, -0.150, -0.350, 0.15, 0.80, -0.58, 0.95, 0, 0.10];
+  const FIST = [-0.150, -0.205, -0.350, 0.15, 0.80, -0.58, 0.95, 0, 0.10];
   SETS.karambit = {
     grip: 'r_ring', weight: 0.75, stop: 0.026, feel: { push: 0.009, twist: -0.20, pull: -0.018, back: 10, freq: 90, die: 32, amp: 0.4 }, punch: 0.6, settle: 0.18, breathe: { rate: 1.7, amp: 0.8 }, pivot: [0, -0.004, 0.055], stowSpin: TAU,
     off: {},
@@ -211,7 +211,7 @@ export const SETS = {};
 // its planet. 三日月, 逆三日月, 満月 (a spinning disc pushed forward), 月輪. Heavy: covered by the other hand, gone — then one great arc.
 {
   const I = BLOWS.oboro.guard, G = (t) => at(t, I);
-  const OPEN = [-0.165, -0.185, -0.385, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
+  const OPEN = [-0.180, -0.240, -0.385, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
   SETS.oboro = {
     grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], stowSpin: 2 * TAU,
     off: {},
@@ -245,7 +245,7 @@ export const SETS = {};
     heavy: B('tsurara', 'H', { l: [at(0, LOW), [0.22, -0.055, -0.105, -0.480, 0.15, 0.25, -0.95, 0.10, -0.95, -0.20], [0.42, -0.030, -0.090, -0.500, 0.12, 0.22, -0.97, 0.10, -0.95, -0.20], at(0.60, LOW), at(1, LOW)], lf: [[0, 'relaxed'], [0.14, 'press'], [0.55, 'relaxed']] }),
     fidget: { every: [7, 12], dur: 0.9, w: [G(0), [0.25, 0.110, -0.135, -0.440, -0.15, 0.48, -0.86], [0.50, 0.108, -0.140, -0.445, -0.10, 0.28, -0.95], [0.75, 0.100, -0.142, -0.442, -0.34, 0.28, -0.90], G(1)] },   // a small ring drawn with the point
     inspect: { dur: 3.4, lf: [[0, 'relaxed']], cues: [[0.13, 'knife_swing', { volume: 0.18, pitch: 2.2 }], [0.63, 'knife_swing', { volume: 0.25, pitch: 1.9 }]],   // upright before the eyes, rolled edge to edge, then a snap to full reach
-      w: [G(0), [0.13, 0.060, -0.145, -0.360, -0.02, 1.0, -0.06, -0.70, 0, -0.70], [0.28, 0.060, -0.143, -0.360, -0.02, 0.99, -0.12, -1.00, -0.03, -0.07], [0.44, 0.060, -0.143, -0.360, -0.02, 1.0, -0.06, 0.10, 0, -1.0], [0.56, 0.080, -0.150, -0.350, -0.05, 0.98, 0.10, -0.60, 0, -0.80], [0.645, 0.060, -0.105, -0.660, -0.15, 0.45, -0.88, -0.49, -0.81, -0.32], [0.74, 0.061, -0.106, -0.650, -0.12, 0.25, -0.96, -0.77, -0.64, -0.07], G(1)],
+      w: [G(0), [0.13, 0.060, -0.168, -0.360, -0.02, 1.0, -0.06, -0.70, 0, -0.70], [0.28, 0.060, -0.168, -0.360, -0.02, 0.99, -0.12, -1.00, -0.03, -0.07], [0.44, 0.060, -0.168, -0.365, -0.02, 0.99, -0.14, 0.10, 0, -1.0], [0.56, 0.080, -0.170, -0.350, -0.05, 0.98, 0.10, -0.60, 0, -0.80], [0.645, 0.060, -0.105, -0.660, -0.15, 0.45, -0.88, -0.49, -0.81, -0.32], [0.74, 0.061, -0.106, -0.650, -0.12, 0.25, -0.96, -0.77, -0.64, -0.07], G(1)],
       l: [at(0, LOW), at(1, LOW)] },
   };
 }

@@ -7,6 +7,7 @@
 //  Boulders use the same array (rock below, moss on top), so they belong to the ground they lie on.
 // ============================================================
 import * as THREE from 'three';
+import { lightLoop } from '../light-loop.js';
 import { SHADE_GLSL } from './dam-lampshade.js';
 import { mulberry32 } from '../noise.js';
 
@@ -90,24 +91,9 @@ export const AIR_GLSL = `uniform vec3 uHzT, uHzH, uHzF, uHzS, uHzW, uBnc; unifor
     return mix(vec3(1.0), vec3(0.61, 0.72, 0.81), k * m);
   }`;
 // a pooled lamp (its distance ends in .0625) lights people, doors and things put down later; what is built in works its lamps out itself, with their shadows (LAMP_LIT)
-// A lamp that is off, or too far away to reach this spot, adds nothing: leave its whole reflection sum out. three.js writes the sum out once per lamp (13 of them, burning or not: 2 ms a frame);
-// none of the point lamps casts a shadow here, so one plain loop does. Same picture.
-const lampLoop = (k) => { const any = 'directLight.color.r + directLight.color.g + directLight.color.b > 0.0', src = THREE.ShaderChunk.lights_fragment_begin, a = src.indexOf('#pragma unroll_loop_start'), z = '#pragma unroll_loop_end', b = src.indexOf(z, a) + z.length;
-  const point = src.slice(a, b).replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight ); ${k}`);
-  return `${src.slice(0, a)}
-  #if NUM_POINT_LIGHT_SHADOWS == 0
-    for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
-      pointLight = pointLights[i]; if (pointLight.color.r + pointLight.color.g + pointLight.color.b <= 0.0) continue;
-      getPointLightInfo(pointLight, geometryPosition, directLight); ${k}
-      if (${any}) RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-    }
-  #else
-    ${point}
-  #endif${src.slice(b).replace(/RE_Direct\( directLight,[^;]*;/, (m) => `if (${any}) { ${m} }`)}`; };
-const LIT0 = lampLoop(''), LIGHTS = lampLoop('if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
+const LIGHTS = lightLoop('if ( abs( fract( pointLight.distance ) - 0.0625 ) < 0.002 ) directLight.color *= uPtK;');
 const airFog = (sh, lamps) => {
   Object.assign(sh.uniforms, AIR); if (lamps) { Object.assign(sh.uniforms, LAMPS); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS + '\n #if defined(RE_IndirectDiffuse)\n irradiance = max(irradiance - mix(uBnG, uBnS, 0.5 + 0.5 * dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), vec3(0.0));\n #endif'); }
-  else sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIT0);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${lamps ? 'uniform float uPtK;' : ''}`).replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${AIR_GLSL}${lamps ? LAMP_PARS : ''}`).replace('#include <fog_fragment>', `${lamps ? LAMP_LIT : ''}
     #ifdef STANDARD
       { float dn = -inverseTransformDirection(normal, viewMatrix).y; if (dn > 0.1) gl_FragColor.rgb += diffuseColor.rgb * uBnc * smoothstep(0.1, 1.0, dn); }      // daylight thrown back by the ground onto everything that faces down (soffits, bridges, balconies)
@@ -136,14 +122,16 @@ export function patchSky(sky) {
 /** Dusk: the shared colours are a brown pink all round. Here the air away from the sun is blue-grey (more so in rain and fog) and the glow stays on the side where the sun went down. */
 function wetDusk(c, k) { if (c.dmOut && c.equals(c.dmOut)) return; const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; (c.dmOut ||= new THREE.Color()).setRGB(c.r + (l * 0.84 - c.r) * k, c.g + (l * 1.0 - c.g) * k, c.b + (l * 1.16 - c.b) * k); c.copy(c.dmOut); }
 /** Every frame: sky, fog and sun of the current weather. */
+const NF = { in: new THREE.Color(), out: new THREE.Color() };      // the fog colour as the weather set it / as handed on to materials with the stock fog (boxes, cars)
 export function setAir(sky, fog, k = 1) {      // k < 1: inside the dam the air is dark (58 m of gallery would fade to white otherwise)
-  const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0);
+  const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0); if (fog && fog.color.equals(NF.out)) fog.color.copy(NF.in);
   if (fog && u) { const s = u.uSun.value; if (s.y > 0 && s.y < 0.12) {      // dusk; t: how wet the air is
     const t = Math.max(0, Math.min(1, (fog.density - 0.0102) / 0.004)); wetDusk(fog.color, 0.9); wetDusk(u.uHorizon.value, 0.86); if (t > 0) wetDusk(u.uTop.value, 0.8 * t); const c = fog.color, l = (c.r + c.g + c.b) / 3, k = 2.1 - 1.15 * t; AIR.uHzW.value.setRGB(l * k, l * k * 0.46, l * k * 0.12); } }
   if (u) { AIR.uHzT.value.copy(u.uTop.value); AIR.uHzH.value.copy(u.uHorizon.value); AIR.uHzS.value.copy(u.uSun.value); }
   if (fog) { const t = Math.max(0, Math.min(1, (fog.density - 0.0085) / 0.02)); AIR.uHzF.value.copy(fog.color); AIR.uHzK.value.set(8 - 6.4 * Math.sqrt(t), 0.72 + 0.28 * t);
     // night: moonlit haze lies in the valley, so ridges, water and the dam keep their outlines away from the lamps
     const c = fog.color, n = Math.max(0, Math.min(1, (0.03 - (c.r + c.g + c.b)) / 0.015)); if (n) { AIR.uHzF.value.r += 0.034 * n; AIR.uHzF.value.g += 0.05 * n; AIR.uHzF.value.b += 0.078 * n; AIR.uHzT.value.r += 0.004 * n; AIR.uHzT.value.g += 0.0065 * n; AIR.uHzT.value.b += 0.0125 * n; AIR.uHzK.value.x = 8 + (Math.min(8 - 6.4 * Math.sqrt(t), 3.2) - 8) * n; AIR.uHzK.value.y = 0.72 + 0.28 * Math.max(t, n); } }
+  if (fog) { NF.in.copy(fog.color); fog.color.copy(AIR.uHzF.value); NF.out.copy(fog.color); }
   if (k < 1) { AIR.uHzF.value.multiplyScalar(k); AIR.uHzH.value.multiplyScalar(k); AIR.uHzT.value.multiplyScalar(k); }
 }
 
