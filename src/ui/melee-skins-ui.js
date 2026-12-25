@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ITEMS } from '../items.js';
 import { SKINS, MELEE_SKINS, skinDef, skinSwatch } from '../skins.js';
 import { buildWeaponModel } from '../weapons.js';
+import { weaponModelsGen } from '../weapon-models.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 
 /** Melee-only finishes first, then every gun skin. */
@@ -35,7 +36,7 @@ function renderer() {
 const THUMB = new Map();
 /** Data URL of the blade rendered with a skin (side view), cached. */
 export function meleeThumb(id, skin) {
-  const key = `${id}|${skin || ''}`;
+  const key = `${id}|${skin || ''}|${weaponModelsGen()}`;
   if (THUMB.has(key)) return THUMB.get(key);
   let url = '';
   try {

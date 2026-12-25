@@ -4,6 +4,7 @@ import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js'
 import { GunFlame } from './fx/gunflame.js';
 import { ITEMS } from './items.js';
 import { modFits } from './mods.js';
+import { meleeItem } from './inventory.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
 import { fitSuppressor } from './attach-look.js';
 import { aimTubes } from './gun-look.js';
@@ -13,6 +14,7 @@ import { inspectPose } from './inspect.js';
 import { medCam } from './med-hands.js';
 import { MeleeViewFX, meleeFxKey } from './melee-fx.js';
 import { PART_FILES } from './gun-files.js';
+import { revolverParts, revolverPose, revolverRest, gatePose } from './revolver-motion.js';
 import { getWeaponGLB, getMeleeGLB, getModGLB, fetchWhole, loadedModels, sharedGeometry, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { samplesOf, warmUp } from './warm.js';
 import { Arm, armReady, armMaterials } from './arm-rig.js';
@@ -184,7 +186,21 @@ function sledgeGLB(g, out, src) {
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
 const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], balisong: null };
+/** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
+function bakedBlade(kind, g, out) {
+  const src = window.__gzProceduralGuns ? null : seen(getMeleeGLB(kind, !!NEAR), 'melee:' + kind); if (!src) return false;
+  if (src.userData.baked === undefined) { src.userData.baked = false; src.traverse((n) => { if (n.isMesh && n.material.name === 'gun') src.userData.baked = true; }); } if (!src.userData.baked) return false;      // an older file (tools/blender/melee.py)
+  const B = BLADES[kind], glow = B ? out.glow || gm(out, ...B, 0.0006) : null, on = {};
+  if (src.getObjectByName('bite')) {      // 揚羽: each part hangs on the pin of the one before it (origins of the nodes); inside a part everything keeps its place in weapon space
+    let up = g; const fold = out.fold ||= {}; for (const nm of ['blade', 'bite', 'latch']) { let J = fold[nm]; if (!J) { const I = new THREE.Group(); J = fold[nm] = new THREE.Group(); J.name = nm; src.getObjectByName(nm).getWorldPosition(J.position); I.position.copy(J.position).negate(); J.add(I); up.add(J); } on[nm] = up = J.children[0]; }
+  }
+  for (const m of out.baked || []) { m.removeFromParent(); m.geometry.dispose(); } out.baked = [];
+  src.traverse((n) => { if (n.name === 'tip') out.muzzle.position.setFromMatrixPosition(n.matrixWorld); if (!n.isMesh) return;
+    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; if (n.material.name === 'lamp' && glow) c.material = glow; out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
+  return out.glb = true;
+}
 function bladeModel(kind, g, out) {
+  if (bakedBlade(kind, g, out)) return;
   const B = BLADES[kind], K = meleeMats(kind), glow = B ? gm(out, ...B, kind === 'machete' ? 0.0009 : 0.0006) : K.socket, m = buildBlade(kind); let hot = null;
   const put = (parts, g) => { for (const [nm, geo] of Object.entries(parts)) {
     const mat = nm === 'glow' ? glow : nm === 'molten' ? (hot ||= molten(glow)) : K[nm] || K.flat, o = new THREE.Mesh(geo.clone(), mat);      // own geometry: skins remap its UVs
@@ -277,8 +293,8 @@ export function warmGuns(g, ground = false, scene = null) {
   const n = ground ? 0 : view.samples(), lights = []; into.traverseVisible((o) => { if (o.isLight) lights.push(o.type[0] + (o.castShadow ? 's' : '')); });
   const key = [n, lights.sort().join(''), into.environment?.image?.height, !!into.fog].join('|'); if (W.key !== key) { W.key = key; W.kinds = new Set(); }
   const M = mats(), roots = scene ? [...all, scene] : all, painted = [], extra = [], once = (k) => !W.kinds.has(k) && W.kinds.add(k);
-  if (!ground) for (const k of ['primary', 'secondary']) { const it = g.profile?.equip?.[k], d = ITEMS[it?.id]; if (!it?.skin || !d) continue;      // a painted gun has surfaces of its own
-    for (const s of roots.filter((s) => s === getWeaponGLB(d.glb || d.model) || !s.userData.light)) if (once(`${it.skin} ${s.uuid}`)) { const c = cloneGLBNode(s, M); applySkin(c, it.skin); painted.push(c); } }
+  if (!ground) for (const k of ['primary', 'secondary', 'melee']) { const it = k !== 'melee' ? g.profile?.equip?.[k] : g.profile?.melee && meleeItem(g.profile), d = ITEMS[it?.id]; if (!it?.skin || !d) continue;      // a painted gun has surfaces of its own
+    for (const s of roots.filter((s) => s === (k !== 'melee' ? getWeaponGLB(d.glb || d.model) : getMeleeGLB(d.motion || d.model)) || !s.userData.light)) if (once(`${it.skin} ${s.uuid}`)) { const c = cloneGLBNode(s, M); applySkin(c, it.skin); painted.push(c); } }
   const L = samplesOf([...roots, ...painted], W.kinds, (o) => (OWN_MATS.has(o.material?.name) ? M[o.material.name] : o.material));
   if (!ground && armReady() && once('arm')) { const [R] = g.vm.pair(0); if (g.vm.lit?.key.castShadow) R.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); extra.push(R); }
   if (!ground && once('flash')) extra.push(g.vm.flash);
@@ -314,7 +330,7 @@ function buildGunGLB(kind, src) {
   const mag = take('mag');
   if (mag) { wrap(mag, out.mag); if (kind === 'revolver') out.cyl = mag; }
   findRounds(out, mag);      // an empty magazine shows its follower instead of the rounds
-  g.add(out.mag);
+  g.add(out.mag); if (out.cyl) revolverParts(out, take);
   const pump = take('pump'); if (pump) { out.pump = wrap(pump); g.add(out.pump); }
   const slide = take('slide'); if (slide) { g.add(slide); out.slide = slide; }
   const bolt = take('bolt'); if (bolt) { g.add(bolt); out.bolt = bolt; bolt.userData.z = bolt.position.z; }
@@ -354,8 +370,8 @@ const seen = (src, name) => { if (NEAR && src?.userData.light) NEAR.push(name); 
 function closeUp(build) { const old = NEAR, L = NEAR = []; try { return [build(), L]; } finally { NEAR = old; } }
 /** Fetch the full models of a weapon and its attachments ahead of time (equipped, about to be picked up). */
 export function fetchWeapon(item) {
-  const d = ITEMS[item?.id]; if (!d || d.type !== 'weapon' || d.cls === 'melee') return; fetchWhole(d.glb || d.model);
-  for (const m of Object.values(item.mods || {})) { const n = m && modName(ITEMS[m.id]); if (n) fetchWhole('mod:' + n); }
+  const d = ITEMS[item?.id]; if (!d || (d.type !== 'weapon' && d.cls !== 'melee')) return; if (d.cls === 'melee') { fetchWhole('melee:' + (d.motion || d.model)); return; } fetchWhole(d.glb || d.model);
+  for (const m of Object.values(item.mods || {})) { const n = m && modName(magOf(ITEMS[m.id], item.id)); if (n) fetchWhole('mod:' + n); }
 }
 
 /** Gun models: origin = grip/trigger area, barrel toward -Z. sightY = height of sight line. */
@@ -634,7 +650,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
   vm.tubeK = damp(vm.tubeK || 0, tube && m >= 0 ? 1 : 0, 10, dt);   // tube shotguns hold the loading pose between shells
   if (m < 0) {
     if (vm.tubeK > 0.001) { const k = vm.tubeK; tubePose(k, pos); rz -= k * 0.66; rx += k * 0.26; ry += k * 0.20; }
-    G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true; magFill(vm);
+    G.mag.position.copy(vm.magBase); G.mag.rotation.set(vm.magRotX, 0, 0); G.mag.visible = true; magFill(vm); revolverRest(vm, dt);
     return [rx, ry, rz];
   }
   const cross = (a) => pm >= 0 && pm < a && m >= a;
@@ -645,22 +661,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     if (m < pm || (pm < 0 && m > 0)) jolt(vm, 0.05, 0.35, -0.25);   // shell went in (also the first frame)
     return [rx, ry, rz];
   }
-  if (kind === 'revolver') {
-    // swing the cylinder out, muzzle up to dump the brass, muzzle down + speedloader, flick it shut
-    const swing = seg(m, 0.06, 0.16) - seg(m, 0.76, 0.8);
-    const up = seg(m, 0.16, 0.26) - seg(m, 0.32, 0.42);
-    const dn = seg(m, 0.34, 0.44) - seg(m, 0.78, 0.9);
-    const hold = seg(m, 0, 0.12) - seg(m, 0.86, 1);
-    const lift = seg(m, 0.08, 0.2) - seg(m, 0.8, 0.92);   // keep the cylinder + loading hand up in view
-    pos.y += 0.06 * lift; pos.x -= 0.03 * lift; pos.z += 0.02 * lift;
-    pos.x -= 0.06 * hold; pos.y += 0.02 * hold + 0.05 * up; pos.z += 0.03 * hold;
-    rx += 1.0 * up - 0.45 * dn; rz += 0.35 * hold - 0.25 * swing; ry += 0.25 * hold;
-    G.mag.position.set(vm.magBase.x - 0.03 * swing, vm.magBase.y - 0.008 * swing, vm.magBase.z);
-    if (cross(0.2)) jolt(vm, 0.03, 0.5);       // ejector slap
-    if (cross(0.78)) jolt(vm, 0.02, 0.1, -0.6);   // flicked shut
-    vm._rhRel = seg(m, 0.04, 0.1) - seg(m, 0.1, 0.18);
-    return [rx, ry, rz];
-  }
+  if (kind === 'revolver') return (G.rev ? revolverPose : gatePose)(vm, s, m, pos, rx, ry, rz, cross, jolt);      // revolver-motion.js: yoke, rod, speedloader / loading gate
   const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty, top = !!G.topMag;
   // body of the move: roll the magwell toward the eye, a touch closer and lower
   const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
@@ -787,6 +788,7 @@ function mountBarrel(G, k, mods, M, m0) {
 
 /** Clone of an attachment GLB (items.js: mesh = a file of its own, else model + '_' + variant) with the item's skin applied; null → use the procedural mesh. */
 const PARTS = new Set(PART_FILES), ownFile = (it) => !!it?.mesh && PARTS.has(it.mesh);
+const magOf = (m, id) => (m?.meshFor?.[id] ? { ...m, mesh: m.meshFor[id] } : m);      // the same magazine in another length for some guns
 const modName = (it) => (ownFile(it) ? it.mesh : it?.model ? it.model + (it.variant ? '_' + it.variant : '') : '');
 function modGLB(it, M, skin) {
   const name = modName(it), src = name && seen(getModGLB(name, !!NEAR), 'mod:' + name);
@@ -1024,8 +1026,8 @@ function mountModMeshes(G, k, item) {
   if (sight && (sight.model === 'prism' || sight.model === 'prism_slim')) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
-    buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: housing below / around the 0.054 eye line
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0014, 6, 4), M.dot); dot.position.set(0, 0.054, -0.02); s.add(dot);
+    const baked = modGLB(sight, M, item?.skin); if (baked) s.add(baked); else buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: housing below / around the 0.054 eye line
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0014, 6, 4), M.dot); dot.position.set(0, 0.054, -0.02); if (!baked) s.add(dot);
     G.sightY = rail + 0.054;
     anchors.sight.set(0, G.sightY, sz);
   } else if (sight) {
@@ -1098,12 +1100,12 @@ function mountModMeshes(G, k, item) {
     const pn = modGLB(pg, M, item?.skin);            // mods/pg_*.glb: origin = grip top, rake baked in
     if (pn) { pn.position.copy(pgTop); g.add(pn); G.pgModel = modName(pg); } else pgripMesh(g, pg, M, pgTop);
   }
-  const mag = mods.mag && ITEMS[mods.mag.id];
-  const drum = mag?.model === 'drum', xmag = mag && !drum && own(mag);
+  const mag = magOf(mods.mag && ITEMS[mods.mag.id], item?.id);
+  const drum = mag?.model === 'drum', boxed = mag?.fit && ownFile(mag) ? modGLB(mag, M, item?.skin) : null, xmag = mag && !drum && !mag.fit && own(mag);
   G.magMod = mag || null;
   if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); findRounds(G, xmag); }   // dedicated magazine replaces the stock one in the moving group
   else if (mag) {
-    if (drum) { const c = drumMag(G, modGLB(mag, M, item?.skin), ITEMS[item?.id]?.glb || k); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.052, 0.066, M.metal2, 0, -0.13, 0, 'z', 18); anchors.mag.y -= 0.07; } }
+    if (drum || boxed) { const c = drumMag(G, boxed || modGLB(mag, M, item?.skin), ITEMS[item?.id]?.glb || k); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.052, 0.066, M.metal2, 0, -0.13, 0, 'z', 18); anchors.mag.y -= 0.07; } }
     else if (mag.model === 'tube') { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
     else { const f = mag.magAdd >= 20 || pistol ? 1.45 : 1.25; for (const c of G.mag.children) { c.scale.y *= f; c.position.y *= f; } anchors.mag.y -= 0.03; }
   }
@@ -1250,7 +1252,13 @@ export class ViewModel {
   }
 
   /** The full models have landed while the light ones were in hand: change them over without drawing the gun again. */
-  sharpen() { const k = { drop: this.drop, ads: this.ads, sprint: this.sprint, bob: this.bob, slideHold: this.slideHold }; this.setWeapon(this.item, this.mdef); Object.assign(this, k); }
+  sharpen() { if (this.melee) { this.sharpenBlade(); return; } const k = { drop: this.drop, ads: this.ads, sprint: this.sprint, bob: this.bob, slideHold: this.slideHold }; this.setWeapon(this.item, this.mdef); Object.assign(this, k); }
+
+  /** The same for a blade: only its surfaces are changed, whatever the hand is doing goes on. */
+  sharpenBlade() {
+    this.sharp = false; const G = this.gun, d = this.mdef; if (!G.baked) return; const [ok, wait] = closeUp(() => bakedBlade(d.motion || d.model, G.group, G)); this.wait = wait; if (!ok) return;
+    for (const m of G.baked) applySkin({ userData: { melee: true }, traverse: (f) => f(m) }, this.item?.skin); this.melee.dressed(G.baked);
+  }
 
   /** Add attachment meshes (sight / muzzle / grip / magazine) to the current gun model. */
   applyMods(item) { mountModMeshes(this.gun, this.kind, item); }

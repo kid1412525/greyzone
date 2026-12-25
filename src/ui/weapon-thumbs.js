@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { studio, BOXES, LAMPS } from './studio.js';
 import { ITEMS } from '../items.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from '../weapons.js';
-import { getWeaponGLB, weaponModelsGen, WEAPON_MODELS_EVENT } from '../weapon-models.js';
+import { getWeaponGLB, getMeleeGLB, weaponModelsGen, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
 const LRU_MAX = 420, PER_FRAME = 2, PX_PER_CELL = 128, MAX_W = 512, MAX_H = 256;
 const cache = new Map();        // key -> blob url (insertion order = LRU order)
@@ -30,7 +30,7 @@ function idOf(item, d) {
   if (!REV) { REV = new Map(); for (const [k, v] of Object.entries(ITEMS)) REV.set(v, k); }
   return REV.get(d) || '';
 }
-const hasGLB = (d) => (d.type === 'mod' ? weaponModelsGen() > 0 : !window.__gzProceduralGuns && !!((d.glb && getWeaponGLB(d.glb)) || getWeaponGLB(d.model)));
+const hasGLB = (d) => (d.type === 'mod' ? weaponModelsGen() > 0 : d.type === 'melee' ? weaponModelsGen() > 0 && !!getMeleeGLB(d.motion || d.model) : !window.__gzProceduralGuns && !!((d.glb && getWeaponGLB(d.glb)) || getWeaponGLB(d.model)));
 
 function init() {
   if (R || failed) return !failed;

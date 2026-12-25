@@ -1470,7 +1470,7 @@ function itemIconRaw(item) {
   }
   switch (d.type) {
     case 'weapon': return weaponThumbIcon(typeof item === 'object' ? item : null, d, weaponIcon(d, typeof item === 'object' ? item?.mods : null));
-    case 'melee': return (MELEE[d.model] || MELEE.knife)();
+    case 'melee': return weaponThumbIcon(typeof item === 'object' ? item : null, d, (MELEE[d.model] || MELEE.knife)());
     case 'ammo': return ammoIcon(d);
     case 'armor': return armorIcon(d);
     case 'helmet': return helmetIcon(d);

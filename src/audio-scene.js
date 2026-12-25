@@ -91,12 +91,14 @@ const GROUND = {
 };
 
 const _near = [];
+const FEET = new Set(['concrete', 'metal', 'wood', 'dirt', 'grass', 'gravel', 'snow', 'mud', 'water', 'wet', 'tile']);      // floors that have footsteps
+const KIND = { asphalt: 'concrete', regolith: 'dirt', sand: 'dirt' };      // names a map uses for its looks
 /** Floor material under a point at foot height: concrete metal wood dirt grass gravel snow mud water tile. */
 export function surfaceAt(g, p) {
   const w = g.world, phys = g.phys;
   if (!w || !phys) return 'concrete';
   const own = w.surfaceKind;
-  if (own) { const k = own.call(w, p.x, p.y, p.z); if (k) return k; }
+  if (own) { const k = own.call(w, p.x, p.y, p.z); if (k) return FEET.has(k) ? k : KIND[k] || 'concrete'; }
   for (const [y0, y1, L] of WET[w.mapId] || []) if (p.y > y0 && p.y < y1) for (const [x, z, a, b, flat] of L) { const u = (p.x - x) / a, v = (p.z - z) / b; if (flat ? Math.abs(u) < 1 && Math.abs(v) < 1 : u * u + v * v < 1) return 'wet'; }
   let top = null;
   for (const b of phys.near(p.x, p.z, 0.2, _near)) if (Math.abs(b.y1 - p.y) < 0.12 && (!top || b.mat === 'metal')) top = b;

@@ -14,7 +14,7 @@ import { mulberry32 } from '../noise.js';
 import { hullShell } from './space-hull.js';
 import { TILE, ZONES } from './space-mat.js';
 
-const PI = Math.PI, RAW = new Set(['glow', 'glowE', 'beacon', 'blink', 'pulse', 'd:lamp', 'algae', 'pool']);   // self-lit: no baked light, no shadows
+const PI = Math.PI, RAW = new Set(['glow', 'glowE', 'beacon', 'blink', 'pulse', 'd:lamp', 'algae', 'pool', 'shade']);   // self-lit: no baked light, no shadows
 export const GO = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
 const EN = '"Helvetica Neue","Bahnschrift","Arial Narrow",Arial,sans-serif';
 const _c = new THREE.Color();
@@ -316,6 +316,15 @@ export class SpaceKit {
   }
 
   // ---------------------------------------------------------------- output
+  /** Soft shade on the floor round and under everything that stands on it (space-props.js solid): the baked light is too coarse for it. */
+  contact(list) {
+    const reg = this.reg, zone = this.zone, uv = [0.02, 0.5, 0.5, 0.98];
+    for (const f of list) {
+      if (!f.zone || this.zones[f.zone].open || f.h < 0.12) continue; const ow = Math.min(0.42, 0.14 + f.h * 0.22), X = [-f.lx / 2 - ow, -f.lx / 2 + 0.03, f.lx / 2 - 0.03, f.lx / 2 + ow], Z = [-f.lz / 2 - ow, -f.lz / 2 + 0.03, f.lz / 2 - 0.03, f.lz / 2 + ow]; if (X[1] >= X[2] || Z[1] >= Z[2]) continue;
+      this.reg = f.reg; this.zone = f.zone; this.at(f.x, f.y + 0.0155, f.z, f.yaw, () => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) this.quad('shade', [X[i], 0, Z[j + 1]], [X[i + 1], 0, Z[j + 1]], [X[i + 1], 0, Z[j]], [X[i], 0, Z[j]], [1, 1, 1], [[uv[i], uv[j + 1]], [uv[i + 1], uv[j + 1]], [uv[i + 1], uv[j]], [uv[i], uv[j]]], [0, 1, 0]); });
+    }
+    this.reg = reg; this.zone = zone; return this;
+  }
   finish() {
     const w = this.w; if (!this.baked) this.bake(null);
     let tris = 0, verts = 0; for (const [k, g] of this.geos) {
@@ -323,7 +332,7 @@ export class SpaceKit {
       b.setAttribute('position', A(g.P, 3)); b.setAttribute('normal', A(g.N, 4, true)); b.setAttribute('uv', A(g.U, 2)); b.setAttribute('aL0', new THREE.BufferAttribute(g.L0, 4, true)); b.setAttribute('aL1', new THREE.BufferAttribute(g.L1, 4, true)); if (g.S) b.setAttribute('aSlide', A(g.S, 4));
       if (raw) b.setAttribute('color', A(g.C, 3)); else { const c = new Uint8Array(n * 4), up = g.mat.endsWith('iceface') ? 1 : 0; for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) c[i * 4 + q] = Math.min(255, Math.round(Math.sqrt(Math.max(0, g.C[i * 3 + q] + up) * 0.5) * 255)); c[i * 4 + 3] = 255; } b.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); }   // sqrt(colour / 2), decoded in the shader (space-mat.js patchLit)
       b.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(g.I.subarray(0, g.m)) : g.I.slice(0, g.m), 1)); b.computeBoundingSphere();
-      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf' && g.mat !== 'salad'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain' || g.mat === 'blood' || g.mat === 'mark') { m.castShadow = false; m.renderOrder = g.mat === 'mark' ? 1.5 : 2; } if (g.mat === 'grate') { m.renderOrder = 2.5; m.customDepthMaterial = this.M._grateDepth; } if (g.S) m.castShadow = k.includes('hull'); { const [, rg, fl] = k.split('|'); if (fl) { const lod = fl === 'n' || fl === 'l', d = fl === '1' ? 24 : 46; if (!lod) m.castShadow = false; b.computeBoundingBox(); let bx = b.boundingBox.clone(); if (lod) { this.lodBox ||= {}; bx = this.lodBox[rg] ? this.lodBox[rg].union(bx) : (this.lodBox[rg] = bx); } (this.furn ||= []).push({ m, b: bx, reg: rg, near: d, far: d, min: fl === 'l' }); } else this.sortOut(m, g.mat, rg); } w.objects.add(m);
+      const m = new THREE.Mesh(b, this.M[g.mat]); m.name = 'sp:' + k; if (g.S) { m.customDepthMaterial = this.M._partDepth; m.frustumCulled = false; } const lit = !RAW.has(g.mat) && g.mat !== 'glass'; m.castShadow = lit && g.mat !== 'leaf' && g.mat !== 'salad'; m.receiveShadow = lit; if (g.mat === 'glass') m.renderOrder = 3; if (g.mat === 'stain' || g.mat === 'blood' || g.mat === 'mark') { m.castShadow = false; m.renderOrder = g.mat === 'mark' ? 1.5 : 2; } if (g.mat === 'shade') m.renderOrder = 1.8; if (g.mat === 'grate') { m.renderOrder = 2.5; m.customDepthMaterial = this.M._grateDepth; } if (g.S) m.castShadow = k.includes('hull'); { const [, rg, fl] = k.split('|'); if (fl) { const lod = fl === 'n' || fl === 'l', d = fl === '1' ? 24 : 46; if (!lod) m.castShadow = false; b.computeBoundingBox(); let bx = b.boundingBox.clone(); if (lod) { this.lodBox ||= {}; bx = this.lodBox[rg] ? this.lodBox[rg].union(bx) : (this.lodBox[rg] = bx); } (this.furn ||= []).push({ m, b: bx, reg: rg, near: d, far: d, min: fl === 'l' }); } else this.sortOut(m, g.mat, rg); } w.objects.add(m);
     }
     this.geos = new Map();   // the builder arrays are not needed any more
     this._signs(); this._screens(); this.stats = { meshes: w.objects.children.filter((o) => o.name.startsWith('sp:')).length, tris: Math.round(tris), verts };
