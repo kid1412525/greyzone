@@ -226,10 +226,10 @@ function bladeModel(kind, g, out) {
   out.glb = true;
 }
 /** Light of the accents on the glove and the fittings: [x, y, z, strength, reach]. Only the hot edge really lights the hand; the others are a paint, not a lamp, and must not dye the glove — an anchor only (weapons.js drives one persistent light from it; a real light per weapon would recompile every view-model material). */
-const CAST = { hotblade: [0, -0.030, -0.145, 1.15, 0.95], tanto: [0, 0.012, -0.105, 0.05], machete: [0, 0.010, -0.130, 0.06], tomahawk: [0, -0.02, -0.275, 0.30], karambit: [0, 0.012, -0.080, 0.04], oboro: [0, 0.006, 0.075, 0.06], sledge: [0, -0.01, -0.420, 0.45], tsurara: [0, 0.004, -0.120, 0.12] };
+const CAST = { hotblade: [0, -0.030, -0.145, 0.42, 0.30], tanto: [0, 0.012, -0.105, 0.03], machete: [0, 0.010, -0.130, 0.04], tomahawk: [0, -0.02, -0.275, 0.14], karambit: [0, 0.012, -0.080, 0.025], oboro: [0, 0.006, 0.075, 0.035], sledge: [0, -0.01, -0.420, 0.22], tsurara: [0, 0.004, -0.120, 0.07] };
 function castLight(kind, g, out) {
   const c = CAST[kind]; if (!c || !out.glow || !MELEE_GLOW) return;
-  const L = new THREE.Object3D(); L.intensity = 0.24 * c[3]; L.k = c[3]; L.reach = c[4] || 0.45; L.color = new THREE.Color(out.glowHex); L.position.set(c[0], c[1], c[2]); g.add(L); out.glowLight = L;
+  const L = new THREE.Object3D(); L.intensity = 0.24 * c[3]; L.k = c[3]; L.reach = c[4] || 0.20; L.color = new THREE.Color(out.glowHex); L.position.set(c[0], c[1], c[2]); g.add(L); out.glowLight = L;
 }
 
 /** Accent glow material for a melee weapon (MeshBasic → untouched by skins; pulsed by the viewmodel). */
@@ -1395,7 +1395,8 @@ export class ViewModel {
       setLens(this.lens, null, dt); this.melee.update(s);
       this.mfx?.update(dt, s, this.melee.trail, this.melee.path);
       const gl = this.gun.glowLight;
-      this.light.intensity = 0; this.glowL.intensity = gl ? gl.intensity : 0;
+      const dk = 1 - Math.min(1, (this.root.parent?.environmentIntensity ?? 0.5) / 0.36);      // a dark place: the muzzle light, idle with a blade in hand, stands in for the sky behind the arm so that its upper edge still reads
+      this.light.color.set('#5a7090'); this.light.distance = 1.4; this.light.position.set(0.10, 0.30, -0.80); this.light.intensity = 1.5 * dk; this.glowL.intensity = gl ? gl.intensity : 0;
       if (gl) { this.glowL.distance = gl.reach; gl.getWorldPosition(this.glowL.position); this.glowL.color.copy(gl.color); }
       return;
     }
@@ -1468,7 +1469,7 @@ export class ViewModel {
     if (this.armR) updateGunHands(this, s);
     // flash
     this.flame.update(dt);
-    this.flashT -= dt; this.light.intensity = this.flashT > 0 ? this.flashI : 0; this.lit?.burst(this.light.intensity);
+    this.flashT -= dt; if (this.light.distance !== 0.36) { this.light.distance = 0.36; this.light.color.set('#ffb060'); } this.light.intensity = this.flashT > 0 ? this.flashI : 0; this.lit?.burst(this.light.intensity);
     this.gun.muzzle.updateWorldMatrix(true, false); this.light.position.set(0, 0, -0.12).applyMatrix4(this.gun.muzzle.matrixWorld);
     this.glowL.intensity = 0;
   }
