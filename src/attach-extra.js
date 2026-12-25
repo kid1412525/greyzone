@@ -17,11 +17,11 @@ const TI = { suppLen: 1.0, suppR: 0.95, suppCol: '#8a8f93', suppFins: 3, noiseMu
 
 export const ATTACH_EXTRA = {
   // ---------------- foregrips ----------------
-  md_fg_vstab: MOD('grip', { name: '縦制御フォアグリップ「垂直」', short: '垂直', fits: GUN, recoilV: 0.78, ergo: -1, model: 'vgrip', variant: 'basic', w: 1, h: 1, price: 38000, minLv: 12, color: '#2a2b2e',
+  md_fg_vstab: MOD('grip', { name: '縦制御フォアグリップ「垂直」', short: '垂直', fits: GUN, recoilV: 0.78, ergo: -1, model: 'vgrip', variant: 'vstab', w: 1, h: 1, price: 38000, minLv: 12, color: '#2a2b2e',
     desc: '銃口の跳ね上がりを強く抑え込む縦グリップ。縦反動が大きく減り、デメリットは操作速度がわずかに落ちるだけ。' }),
-  md_fg_balance: MOD('grip', { name: 'バランスウェイト・フォアグリップ「重心」', short: '重心', fits: GUN, recoilV: 0.88, balance: 16, ergo: -3, model: 'vgrip', variant: 'heavy', w: 1, h: 1, price: 46000, minLv: 14, color: '#2b2a24',
+  md_fg_balance: MOD('grip', { name: 'バランスウェイト・フォアグリップ「重心」', short: '重心', fits: GUN, recoilV: 0.88, balance: 16, ergo: -3, model: 'vgrip', variant: 'balance', w: 1, h: 1, price: 46000, minLv: 14, color: '#2b2a24',
     desc: '前方に重りを仕込み、銃の重心を手元に引き寄せるグリップ。縦反動が減り、視点を振ったときの銃のブレや連射後の照準の戻りが良くなる(重心安定性)。操作速度は少し落ちる。' }),
-  md_fg_hip: MOD('grip', { name: '腰撃ち用ポイントグリップ「即応」', short: '即応', fits: GUN, hip: 0.72, recoilH: 0.94, ergo: 3, stability: -6, balance: 3, model: 'stubby', w: 1, h: 1, price: 26000, minLv: 8, color: '#2c2a26',
+  md_fg_hip: MOD('grip', { name: '腰撃ち用ポイントグリップ「即応」', short: '即応', fits: GUN, hip: 0.72, recoilH: 0.94, ergo: 3, stability: -6, balance: 3, model: 'stubby', variant: 'hip', w: 1, h: 1, price: 26000, minLv: 8, color: '#2c2a26',
     desc: '腰だめで素早く狙いを付けるための短いグリップ。腰撃ち精度が大きく上がり、横反動も少し抑える。代わりにのぞき込んだときの照準の揺れが増える（安定性が下がる）。' }),
   // ---------------- suppressors ----------------
   md_supp_c9: SUP('9mm コンパクトサプレッサー', 'C-Supp9', '9x19', 14000, 0, { ...CPT, recoil: 0.95, ergo: 2, balance: 2 }, '短く軽い小型消音器。取り回しが良いが、消音は控えめで音が遠くまで届く。'),

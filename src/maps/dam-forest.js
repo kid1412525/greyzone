@@ -458,6 +458,6 @@ export class Forest {
         if (s && _fs.intersectsSphere(_s)) this._put(this.shadow[K[i]], i);
       }
     }
-    for (const [a, sm] of [[this.near, 0], [this.mid, 0], [this.shadow, 1]]) for (const m of a) { if (!sm) m.count = m.n; if (m.n) for (const [at, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { at.clearUpdateRanges(); at.addUpdateRange(0, m.n * w); at.needsUpdate = true; } }
+    for (const [a, sm] of [[this.near, 0], [this.mid, 0], [this.shadow, 1]]) for (const m of a) { if (!sm) m.count = m.n; m.visible = m.n > 0; if (m.n) for (const [at, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { at.clearUpdateRanges(); at.addUpdateRange(0, m.n * w); at.needsUpdate = true; } }
   }
 }
