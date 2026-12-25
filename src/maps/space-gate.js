@@ -4,7 +4,7 @@
 // ============================================================
 import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
-import { groundH } from './space-terrain.js';
+import { groundH, PASS } from './space-terrain.js';
 import { solid, loc } from './space-props.js';
 import { bend } from './space-pipe.js';
 import { skin, bolt, dusty } from './space-craft.js';
@@ -47,6 +47,14 @@ function booth(w, K, x, y, z, yaw, lit) {
     K.torus('steel', 0, 1.18, -B - 0.075, 0.14, 0.014, { axis: 'z', seg: 22, rs: 6, col: '#9aa0a5' }); for (let k = 0; k < 3; k++) K.bar('steel', [0, 1.18, -B - 0.075], [Math.cos(k * 2.094) * 0.14, 1.18 + Math.sin(k * 2.094) * 0.14, -B - 0.075], 0.014, '#9aa0a5'); K.cyl('steel', 0, 1.18, -B - 0.08, 0.025, 0.09, { axis: 'z', col: '#9aa0a5', seg: 10 }); K.tube('paint', [[-0.62, 0.7, -B - 0.02], [-0.62, 0.72, -B - 0.09], [-0.62, 1.62, -B - 0.09], [-0.62, 1.64, -B - 0.02]], 0.017, { col: YEL, seg: 8 }); K.box('grate', -0.6, 0.06, -2.0, 0.6, 0.10, -1.36, { bev: 0, col: '#aeb2b6' }); K.box('paint', 0.62, 0.30, -B - 0.34, 1.12, 1.05, -B - 0.01, { col: '#c3c6c2', bev: 0.02 }); for (let k = 0; k < 6; k++) K.box('dark', 0.68, 0.40 + k * 0.09, -B - 0.348, 1.06, 0.45 + k * 0.09, -B - 0.34, { col: '#1c1f22', bev: 0 }); K.cyl('steel', -A + 0.35, 2.62, -B + 0.4, 0.014, 1.5, { col: '#c3c8cb', seg: 7 }); K.lathe('paint', [[0, 0], [0.10, 0.02], [0.16, 0.07], [0.17, 0.09]], 0.55, 2.62, -0.35, { seg: 20, col: '#d6d8d6', crease: 0.6 }); K.sign('検問', 0, 2.16, B + 0.014, 0, 0.86, 0.22, { sub: 'CHECKPOINT', bg: '#27507e', fg: '#f2f4f4' });
   }); if (lit) K.lamp(...at3(x, y + 2.1, z, yaw, 0, 0.2), 2.6, '#ffe6c4', { r: 5 }); solid(w, x, y, z, yaw, A * 2 + 0.05, 2.46, B * 2 + 0.05);
 }
+/** Marker posts along the road beyond a gate, a light on every second one: by night they show where it goes. */
+export function passPosts(K, P, from = 26) {
+  let d = 0, next = from, n = 0; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+    for (; next < d + L; next += 13 + n * 0.6, n++) { const t = next - d; for (const s of [-1, 1]) { if (n % 5 === 3 && s > 0) continue; const x = ax + ux * t - uz * s * 4.6, z = az + uz * t + ux * s * 4.6, y = groundH(x, z);
+      K.at(x, y, z, Math.atan2(-ux, -uz), () => { K.cyl('paint', 0, -0.9, 0, 0.055, 2.5, { col: '#d9d7cf', seg: 8 }); K.cyl('paint', 0, 1.22, 0, 0.062, 0.26, { col: OR, seg: 8 }); if (!((n + (s > 0)) % 2)) K.sphere('blink', 0, 1.68, 0, 0.075, { seg: 8, rings: 5, col: s > 0 ? [0.5, 4.0, 1.2] : [4.5, 0.9, 0.2] }); }); } }
+    d += L; }
+}
+export const passes = (K) => { K.region('gatew'); passPosts(K, PASS.w); K.region('gates'); passPosts(K, PASS.s, 30); };
 const at3 = (x, y, z, yaw, lx, lz) => { const [a, b] = loc(x, z, yaw, lx, lz); return [a, y, b]; };
 
 /** Road gate. o: { name, sub, back, booth: ±1 (side), lit, broken: boom torn off }. */

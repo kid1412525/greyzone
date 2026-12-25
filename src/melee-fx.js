@@ -199,10 +199,14 @@ export function meleeImpactFX(effects, p, dir, kind, heavy) {
     case 'arc': fly(n, 0.95, 2, 6.5, 0.04, 0.12); break;                                                       // a crackle, over at once
     case 'gold': fly(n, 0.75, 2, 5.5, 0.12, 0.25, { up: 0.35 }); break;
     case 'gust': wisp(heavy ? 3 : 2, [0.62, 0.64, 0.62], 0.12, 0.34, 0.20, 0.1); break;                        // only the air it moved
-    case 'quake': fly(n + 2, 0.98, 2.5, 7, 0.10, 0.25, { up: 0.15 }); if (heavy) wisp(3, [0.44, 0.40, 0.36], 0.22, 0.42, 0.34, 0.15); break;
+    case 'quake': if (kind === 'sledge') {      // blunt: the clothes give off their dust in a ring round the head, hardly a spark
+      effects.frame(back); for (let i = 0, N = heavy ? 14 : 9; i < N; i++) { const a = i / N * 6.283 + rnd(-0.2, 0.2), v = rnd(1.8, 3.4), x = Math.cos(a) * v, y = Math.sin(a) * v; P?.emit({ kind: PUFF, f0: WISPY, f1: rnd(0, 16), fps: 16, x: p.x + back.x * 0.06, y: p.y, z: p.z + back.z * 0.06, vx: side.x * x + back.x * 0.6, vy: y, vz: side.z * x + back.z * 0.6, s0: 0.05, s1: rnd(0.20, 0.34), ease: 4, r: 0.40, g: 0.37, b: 0.33, a: 0.5, life: rnd(0.25, 0.45), drag: 6, soft: 0.05, fin: 0, fout: 0.12, near: 0.25 }); }
+      fly(3, 0.98, 2.5, 5, 0.08, 0.16); break;
+    }
+    fly(n + 2, 0.98, 2.5, 7, 0.10, 0.25, { up: 0.15 }); if (heavy) wisp(3, [0.44, 0.40, 0.36], 0.22, 0.42, 0.34, 0.15); break;
     case 'shatter': {                                                                                          // chips of ice and a thin breath of cold
       effects.frame(back); const gy = effects.floorAt ? effects.floorAt(p.x + back.x * 0.3, p.y, p.z + back.z * 0.3) : -1e4;
-      for (let i = 0; i < n + 3; i++) { const d = effects.cone(back, 0.9), v = rnd(1.2, 4.6), g = rnd(0.8, 1.15); effects.bits?.toss('glass', p.x, p.y, p.z, d.x * v, d.y * v + rnd(0.2, 1.4), d.z * v, rnd(0.003, 0.011), [0.70 * g, 0.86 * g, 0.98 * g], gy, rnd(8, 20)); }
+      for (let i = 0; i < n + 12; i++) { const d = effects.cone(back, 0.9), v = rnd(1.2, 4.6), g = rnd(0.8, 1.15); effects.bits?.toss('glass', p.x, p.y, p.z, d.x * v, d.y * v + rnd(0.2, 1.4), d.z * v, rnd(0.005, 0.020), [0.70 * g, 0.86 * g, 0.98 * g], gy, rnd(8, 20)); }
       wisp(2, [0.70, 0.80, 0.86], 0.20, 0.26, 0.34, -0.15); break;
     }
     case 'crescent': fly(n, 0.45, 2, 5, 0.08, 0.16, { lean: -0.8, up: 0.2 }); break;
