@@ -1,15 +1,15 @@
 // ============================================================
 // GREYZONE — gear insurance ("保険").
 // Before deploying the player may insure equipped weapons / armor /
-// helmet / rig / backpack for a fee. Every insured item that does not
-// come home (death, MIA, or simply left behind in the raid) is rolled
-// against the return chance; returned items arrive in the base mailbox
+// helmet / rig / backpack for a fee. After a failed raid (death, MIA)
+// every insured item that did not come home is rolled against the return chance; returned items arrive in the base mailbox
 // either after the next raid or immediately (comms room).
 // Rules:
 //  - Returned in the condition at deploy time, WITH attached weapon mods,
 //    but WITHOUT loaded ammo and WITHOUT backpack/rig contents.
 //  - Coverage is for one raid only (pay again each deploy).
 //  - Items picked up during the raid are never insured.
+//  - Extracted alive: whatever was dropped or swapped out stays in the raid (no claim).
 // State: profile.insurance = { auto:{slot:bool}, policy, claims:[] } (plain JSON).
 // ============================================================
 import { def } from './items.js';
@@ -78,7 +78,7 @@ export function buyPolicy(p, slots) {
  * Settle the active policy after a raid. `carried` = items the player still owns
  * from the raid (after gear loss). Returns a summary for the result screen.
  */
-export function settleInsurance(p, carried) {
+export function settleInsurance(p, carried, status) {
   const s = ensureIns(p);
   const terms = insTerms(p);
   const out = { returned: [], lost: [], queued: [], arrived: [] };
@@ -92,7 +92,7 @@ export function settleInsurance(p, carried) {
   // 2) the policy for this raid
   const pol = s.policy;
   s.policy = null;
-  if (!pol || pol.token !== SESSION) return out;
+  if (!pol || pol.token !== SESSION || status === 'survived') return out;   // extracted: missing gear was thrown away on purpose
   const have = new Set(carried.map((it) => it.uid));
   for (const e of pol.items) {
     if (have.has(e.uid)) continue;                           // came home: nothing to claim
@@ -109,7 +109,7 @@ export function settleInsurance(p, carried) {
 /** Single post-raid hook for base + insurance (called from Game.endRaid after gear loss). */
 export function afterRaid(p, status, carried) {
   let ins = null, med = [];
-  try { ins = settleInsurance(p, carried); } catch (e) { console.error(e); }
+  try { ins = settleInsurance(p, carried, status); } catch (e) { console.error(e); }
   try { med = medbayAfterRaid(p); syncBase(p); } catch (e) { console.error(e); }
   return { status, ins, med };
 }

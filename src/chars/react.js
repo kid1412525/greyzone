@@ -10,7 +10,7 @@ const CH = {
   px: [11, 1, 0.10], py: [9, 1, 0.20], pz: [11, 1, 0.10], pr: [10, 1, 0.22],                         // pelvis: left, up, forward, roll
   cy: [12, 0.92, 0.42], cp: [15, 0.95, 0.34], cr: [12, 0.92, 0.34], curl: [9.5, 1, 0.62],            // chest: yaw, pitch (push), roll · folding forward
   hy: [12, 0.8, 0.6], hp: [14, 0.75, 0.6], hr: [12, 0.8, 0.5], nod: [9, 1, 0.55],                      // head: whip · hanging forward
-  rs: [18, 0.9, 0.06], ls: [14, 0.9, 0.09],                                                           // right, left shoulder pushed back
+  rs: [18, 0.9, 0.085], ls: [14, 0.9, 0.09],                                                           // right, left shoulder pushed back
   gu: [22, 0.85, 0.16], gy: [18, 0.8, 0.20], gz: [24, 0.9, 0.05],                                     // weapon: muzzle up, sideways, back (a shot)
   drop: [10.5, 1, 0.75], swing: [10, 1, 0.5], sink: [10, 1, 0.16],                                    // weapon: muzzle falls, swings sideways, comes down (a hit)
   lh: [6.5, 1, 1.15],                                                                                // left hand off the weapon
@@ -29,7 +29,7 @@ export class React {
   /** One shot: k = how hard the weapon kicks (1 = assault rifle), long = with a stock. Never twice the same. */
   shot(k, long = true) {
     const r = (a) => a * (0.75 + Math.random() * 0.5), s = Math.random() < 0.65 ? -1 : 1;
-    if (long) { this.kick('gz', r(0.022) * Math.min(1.6, k)); this.kick('gu', r(0.046) * k); this.kick('gy', s * r(0.018) * k); this.kick('rs', r(0.013) * Math.min(2.2, k), 0.018); this.kick('cp', -r(0.026) * k, 0.036); this.kick('cy', -r(0.022) * k, 0.036); this.kick('hp', -r(0.030) * k, 0.066); this.kick('pz', -r(0.007) * k, 0.06); if (k > 1.7) { this.kick('py', -r(0.012) * k, 0.07); this.kick('cr', s * 0.02 * k, 0.05); } }
+    if (long) { this.kick('gz', r(0.015) * Math.min(2.8, k)); this.kick('gu', r(0.024) * k); this.kick('gy', s * r(0.010) * k); this.kick('rs', r(0.013) * Math.min(2.2, k), 0.018); this.kick('cp', -r(0.026) * k, 0.036); this.kick('cy', -r(0.022) * k, 0.036); this.kick('hp', -r(0.030) * k, 0.066); this.kick('pz', -r(0.007) * k, 0.06); if (k > 1.5) { const q = k - 1; this.kick('py', -r(0.014) * k, 0.07); this.kick('cr', s * 0.02 * k, 0.05); this.kick('rs', r(0.026) * q, 0.03); this.kick('cy', -r(0.046) * q, 0.06); this.kick('cp', -r(0.050) * q, 0.08); this.kick('gu', r(0.022) * q, 0.05); this.kick('pz', -r(0.018) * q, 0.11); this.kick('nod', r(0.036) * q, 0.22); } }
     else { this.kick('gz', r(0.020) * k); this.kick('gu', r(0.125) * k); this.kick('gy', s * r(0.030) * k); this.kick('rs', r(0.012) * k, 0.02); this.kick('ls', r(0.012) * k, 0.02); this.kick('cp', -r(0.022) * k, 0.045); this.kick('hp', -r(0.018) * k, 0.07); }
   }
   /**

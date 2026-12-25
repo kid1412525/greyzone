@@ -184,12 +184,15 @@ function register(name, scene) {
   packs.set(name, P);
 }
 
+const loads = {};
+/** Resolves when a pack has arrived (or failed); null while nothing was started. */
+export const propPack = (p) => loads[p] || null;
 /** Start loading every pack (idempotent; called once from main.js). */
 export function preloadProps(q) {
   if (started || !propsWanted(q)) return;
   started = true;
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  for (const p of PACKS) L.loadAsync(ROOT + p + '.glb').then((g) => { register(p, g.scene); gen++; }).catch((e) => console.warn('[props] keeping the built-in look for', p, e?.message || e));
+  for (const p of PACKS) loads[p] = L.loadAsync(ROOT + p + '.glb').then((g) => { register(p, g.scene); gen++; }).catch((e) => console.warn('[props] keeping the built-in look for', p, e?.message || e));
 }
 
 /** Parts of a model: Map(part → { lods, pivot }) or null while it isn't there. */

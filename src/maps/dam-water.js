@@ -271,10 +271,10 @@ export class Water {
   }
 
   /** Mirror pass: call before the main render of `scene` (from scene.onBeforeRender). */
-  reflect(renderer, scene, camera, lodU) {
+  reflect(renderer, scene, camera, lodU, V = null) {
     const p = camera.position; WU.uHasRef.value = 0;
     if (this.low || !this.tagged || p.y < LAKE + 0.1 || (p.z < DAM.z0 && p.y < CREST + 1)) return;
-    _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if (!_fr.intersectsBox(_bx)) return;
+    _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); if (!_fr.intersectsBox(_bx) || (V && !V.seesBox(_bx.min.x, _bx.min.y, _bx.min.z, _bx.max.x, _bx.max.y, _bx.max.z))) return;
     const size = renderer.getDrawingBufferSize(_v2), W = Math.min(960, Math.round(size.x * 0.5)), H = Math.max(2, Math.round(W * size.y / Math.max(1, size.x)));
     if (!RT) { RT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); WU.uRef.value = RT.texture; } else if (RT.width !== W || RT.height !== H) RT.setSize(W, H);
     WU.uHasRef.value = 1; if (this.w.quality?.shadow < 4096 && this.frame++ % 2 && this.lastCam === camera) return;    // every second frame is enough: the texture matrix belongs to the frame it was drawn in

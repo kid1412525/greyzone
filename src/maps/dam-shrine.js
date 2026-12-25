@@ -25,7 +25,7 @@ export function stoneSteps(K, st, R, color = '#bdbbad') {
     while (u < st.w - 0.12) { let l = 0.55 + R() * 0.75; if (st.w - u - l < 0.4) l = st.w - u + (R() - 0.5) * 0.05; const m = u + l / 2, o = (R() - 0.5) * 0.05, sink = R() < 0.16 ? 0.012 + R() * 0.02 : R() * 0.007, t = 0.84 + R() * 0.3; stone(B, cx + ax * m + ux * o, top - 0.3 - sink, cz + az * m + uz * o, l - 0.012 - R() * 0.014, 0.3, run + 0.05, yaw + (R() - 0.5) * 0.028, mixc(col.map((v) => v * t), hex('#7c8468'), R() * 0.35), R, { tilt: (R() - 0.5) * 0.012 }); u += l; }
   }
   // kerb stones on both sides, following the slope in short level pieces
-  for (const s of [-1, 1]) for (let q = 0.2; q < L - 0.2; q += 0.82) { const f = q / L, x = a[0] + dx * f + ax * s * (st.w + 0.2), z = a[1] + dz * f + az * s * (st.w + 0.2), t = 0.8 + R() * 0.3; stone(B, x + (R() - 0.5) * 0.03, a[2] + rise * f - 1.1, z + (R() - 0.5) * 0.03, 0.27 + R() * 0.05, 1.3 + R() * 0.05, 0.8, yaw + (R() - 0.5) * 0.05, mixc(col.map((v) => v * t), hex('#6c7658'), R() * 0.5), R, { bev: 0.03, chip: 0.2 }); }
+  for (const s of [-1, 1]) for (let q = 0.2; q < L - 0.2; q += 0.82) { const f = q / L, x = a[0] + dx * f + ax * s * (st.w + 0.2), z = a[1] + dz * f + az * s * (st.w + 0.2), t = 0.8 + R() * 0.3; stone(B, x + (R() - 0.5) * 0.03, a[2] + rise * f - 0.97, z + (R() - 0.5) * 0.03, 0.27 + R() * 0.05, 1.3 + R() * 0.05, 0.8, yaw + (R() - 0.5) * 0.05, mixc(col.map((v) => v * t), hex('#6c7658'), R() * 0.5), R, { bev: 0.03, chip: 0.2 }); }
   return { yaw, L };
 }
 

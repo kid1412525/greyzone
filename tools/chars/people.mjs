@@ -31,3 +31,6 @@ export class Avatar {
     for (let t = 0; t < a.tris; t++) if (keep(a.mats[a.mat[t]], piece[t], t)) g.i.push(conv(a.idx[t * 3]), conv(a.idx[t * 3 + 1]), conv(a.idx[t * 3 + 2])); return g;
   }
 }
+
+/** Sleeves from the middle of the forearm to the finger tips: the part of the arms that is seen close up and gets rounder (Part.round). */
+export const HANDS = (x, y, z) => { const a = Math.abs(x); return a > 0.40 && y > 0.6 && (a - 0.205) * 0.7212 + (y - 1.392) * -0.6925 + (z + 0.025) * 0.0215 > 0.385; };
