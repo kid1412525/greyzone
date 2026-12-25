@@ -9,6 +9,8 @@ for q in a:
     if 'full' in how: X.build(g, f'out/{nm}.glb', 2048, 2)
     if 'light' in how:
         g = getattr(blades, fn)()
+        for p in g.p:
+            if fn == 'machete' and p.name.startswith('cup'): c = (p.bb[0] + p.bb[1]) / 2; s = 1 if c[0] > 0 else -1; p.solid = blades.cyl('x', (c[1], c[2]), 6.0, s * .4, s * 15.0, .5); p.o.update(me=.4, ro=.5)      # build() leaves out what is under 14 mm, and the bored holes would stay open: a plain head on a long pin
         for p in g.p: p.o.setdefault('ltol', .22 if p.mat == 'lamp' else .16 if p.name in ('blade', 'forging') else .35)      # thin edges and lines of light break up first
         for p in g.p:
             if max(p.bb[1] - p.bb[0]) < 16: p.dens *= 2.4      # studs and rings: smaller than a texel they come out black
