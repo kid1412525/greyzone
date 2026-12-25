@@ -301,9 +301,9 @@ class Squad {
       if (k < 0) { side = -side; continue; }
       const c = nav.center(k);
       e.setState('flank');
+      e.lastSeen = { x: T.x, y: T.y ?? 1.3, z: T.z }; e.lastSeenT = this.game.time - 1;   // before goTo: without a way he fights from here, and has to know where
       if (!e.goTo(c.x, c.z)) { e.setState('combat'); side = -side; continue; }
       e.ctl.flankT = 16;
-      e.lastSeen = { x: T.x, y: T.y ?? 1.3, z: T.z }; e.lastSeenT = this.game.time - 1;
       side = -side; sent++;
     }
     return sent;

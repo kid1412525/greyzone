@@ -739,7 +739,7 @@ Object.assign(BOSSES, {
     },
   },
   hsm: {
-    id: 'hsm', map: 'facility', kind: 'b_hisame', escortKind: 'e_hisame', escorts: [2, 3], chance: 0.55, ai: 'laser', look: 'snow', voice: 0.95,
+    id: 'hsm', map: 'facility', kind: 'b_hisame', escortKind: 'e_hisame', escorts: [2, 3], chance: 0.32, ai: 'laser', look: 'snow', voice: 0.95,
     title: '研究棟屋上の狙撃手', en: 'SNOWFIELD LASER SNIPER', area: '研究棟屋上', music: 1.12,
     spawn: spawnRoofSniper, escortSpawn: spawnRoofEscort, escortAi: escortHoldRoof,
     onSpawn(S) { const c = S.boss.ctl; c.pi = S.boss._spawnPi ?? 0; },
@@ -753,7 +753,7 @@ Object.assign(BOSSES, {
     },
   },
   obr: {
-    id: 'obr', map: 'metro', kind: 'b_oboro', escortKind: 'e_oboro', escorts: [2, 2], chance: 0.5, ai: 'stalker', look: 'stalker', voice: 1.18,
+    id: 'obr', map: 'metro', kind: 'b_oboro', escortKind: 'e_oboro', escorts: [2, 2], chance: 0.3, ai: 'stalker', look: 'stalker', voice: 1.18,
     title: '霧ヶ崎の狩人', en: 'OLD TOWN STALKER', area: '寺・墓地', music: 1.3,
     spots: [{ x: -74, z: -44 }, { x: -70, z: -36 }, { x: -78, z: 31 }],
     onSpawn(S) {
