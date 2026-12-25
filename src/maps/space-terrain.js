@@ -60,16 +60,19 @@ const flatDist = (f, x, z) => (f.c ? Math.hypot(x - f.c[0], z - f.c[1]) - f.c[2]
 
 // ---- crater field (power law), kept off the built-up ground
 export const CRATERS = (() => {
-  const g = mulberry32(17), out = [];
-  for (let i = 0; i < 1100; i++) {
-    const r = Math.min(13, 1.6 * Math.pow(1 - g(), -0.58)), x = (g() * 2 - 1) * 158, z = (g() * 2 - 1) * 158, age = g();
-    if (FLAT.some((f) => flatDist(f, x, z) < r * 1.15)) continue;
+  const g = mulberry32(17), all = [], out = [];
+  // three sizes, the big ones first: the small ones land on top of them (and on their rims) as they do up there
+  for (const [n, a, b, q] of [[90, 9, 20, 1.5], [420, 4, 9, 1.6], [900, 1.9, 4, 1.4]]) for (let i = 0; i < n; i++) all.push({ r: lerp(a, b, Math.pow(g(), q)), x: (g() * 2 - 1) * 158, z: (g() * 2 - 1) * 158, age: Math.pow(g(), 0.8), big: a });
+  for (const { r, x, z, age, big } of all) {
+    if (FLAT.some((f) => flatDist(f, x, z) < r * 1.05)) continue;
     if (Math.hypot(x - MINE.x, z - MINE.z) < MINE.R + r * 0.8) continue;
-    if (out.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.75)) continue;
-    out.push({ x, z, r, d: r * lerp(0.36, 0.14, age), rim: r * lerp(0.125, 0.022, age), age });
+    if (out.some((c) => { const d = Math.hypot(c.x - x, c.z - z); return c.big === big ? d < Math.max(c.r, r) * 1.15 : d < c.r * 1.3 && d > c.r * 0.45 && g() < 0.5; })) continue;
+    out.push({ x, z, r, big, d: r * lerp(0.36, 0.15, age), rim: r * lerp(0.115, 0.03, age), age });
   }
   return out;
 })();
+/** Bowl with a raised lip: steep inside, falling off as a power outside. t = distance / radius. */
+const bowl = (c, t) => { const w = 0.05 + 0.10 * c.age, k = clamp((t - 1 + w) / (2 * w), 0, 1), e = k * k * (3 - 2 * k), inn = -c.d + (c.d + c.rim) * Math.min(1, t * t * (0.55 + 0.45 * t)), out = t < 1 ? c.rim : c.rim * Math.pow(t, -3.2) * clamp((2.1 - t) / 0.5, 0, 1); return inn * (1 - e) + out * e; };
 const CC = 16, cgrid = new Map();
 for (const c of CRATERS) for (let i = Math.floor((c.x - c.r * 2.1) / CC); i <= Math.floor((c.x + c.r * 2.1) / CC); i++) for (let j = Math.floor((c.z - c.r * 2.1) / CC); j <= Math.floor((c.z + c.r * 2.1) / CC); j++) { const k = i * 1000 + j; if (!cgrid.has(k)) cgrid.set(k, []); cgrid.get(k).push(c); }
 
@@ -89,14 +92,14 @@ const faceH = (r, w) => (r < 23 ? lerp(-MINE.depth, FACE.bench, smooth((r - FACE
 export const PASS = { w: [[-122, 19], [-152, 21], [-214, 40], [-330, 52]], s: [[-18, 122], [-25, 152], [-58, 214], [-70, 330]] };
 const passD = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
 /** Large craters of the plain around the site, the only thing out there that says how far one can see. */
-const FAR = (() => { const g = mulberry32(4471), out = []; for (let i = 0; i < 400 && out.length < 74; i++) { const a = g() * 6.283, D = 176 + 520 * Math.pow(g(), 1.25), r = D * lerp(0.05, 0.13, Math.pow(g(), 1.6)), x = Math.sin(a) * D, z = Math.cos(a) * D, age = g(); if (passD(x, z, PASS.w) < r * 1.3 + 7 || passD(x, z, PASS.s) < r * 1.3 + 7 || out.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.9)) continue; out.push({ x, z, r, d: r * lerp(0.34, 0.15, age), rim: r * lerp(0.13, 0.03, age), q: (r * 2.2) ** 2 }); } return out; })();
+const FAR = (() => { const g = mulberry32(4471), out = []; for (let i = 0; i < 400 && out.length < 74; i++) { const a = g() * 6.283, D = 176 + 520 * Math.pow(g(), 1.25), r = D * lerp(0.05, 0.13, Math.pow(g(), 1.6)), x = Math.sin(a) * D, z = Math.cos(a) * D, age = g(); if (passD(x, z, PASS.w) < r * 1.3 + 7 || passD(x, z, PASS.s) < r * 1.3 + 7 || out.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.9)) continue; out.push({ x, z, r, d: r * lerp(0.34, 0.15, age), rim: r * lerp(0.13, 0.03, age), age, q: (r * 2.2) ** 2 }); } return out; })();
 /** Natural surface everywhere (also far outside the site). */
 function surf(x, z) {
   let h = rolling(x, z) + nz2(x * 0.085, z * 0.085 + 3) * 0.13;
   const cs = cgrid.get(Math.floor(x / CC) * 1000 + Math.floor(z / CC));
-  if (cs) for (const c of cs) { const t = Math.hypot(x - c.x, z - c.z) / c.r; if (t > 2.1) continue; h += (t < 1 ? -c.d * (1 - t ** 2.2) : 0) + c.rim * Math.exp(-(((t - 1) / (t < 1 ? 0.13 + 0.15 * c.age : 0.26 + 0.12 * c.age)) ** 2)); }
+  if (cs) for (const c of cs) { const t = Math.hypot(x - c.x, z - c.z) / c.r; if (t > 2.1) continue; h += bowl(c, t); }
   const far = Math.hypot(x, z);
-  if (far > 150) for (const c of FAR) { const q = (x - c.x) ** 2 + (z - c.z) ** 2; if (q > c.q) continue; const t = Math.sqrt(q) / c.r; h += (t < 1 ? -c.d * (1 - t ** 2.4) : 0) + c.rim * Math.exp(-(((t - 1) / (t < 1 ? 0.16 : 0.34)) ** 2)); }
+  if (far > 150) for (const c of FAR) { const q = (x - c.x) ** 2 + (z - c.z) ** 2; if (q > c.q) continue; const t = Math.sqrt(q) / c.r; h += bowl(c, t); }
   // rim ridge around the site; gaps where the roads leave
   const d = Math.max(Math.abs(x), Math.abs(z)) + nz(x * 0.02, z * 0.02 + 40) * 9;
   const gate = Math.max(1 - smooth((passD(x, z, PASS.w) - 7) / 15), 1 - smooth((passD(x, z, PASS.s) - 7) / 15));

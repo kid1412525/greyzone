@@ -397,7 +397,7 @@ class AirdropOne {
     };
     const tier = dropTier();
     const pick = this.bonus ? bonusPick(tier) : null;   // 機密: 金武器 / 極秘: 赤武器 or M7専用パーツ（確定枠）
-    if (pick || tier !== raidTier()) {   // boss raid: roll now at its 難度 (the raid itself runs as ノーマル)
+    if (pick || tier !== raidTier()) {   // the sure prize is laid in now
       const grid = atTier(tier, () => generateLoot('airdrop'));
       this.container.grid = pick ? withGuaranteed(grid, pick) : grid; this.container.revealed = new Set();
     }
