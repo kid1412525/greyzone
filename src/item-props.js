@@ -39,7 +39,7 @@ export function itemProp3D(id, picture = false) {
   const g = src.clone(), part = (k) => g.getObjectByName(k), hide = (k) => { const o = part(k); if (o) o.visible = false; };
   if (n.startsWith('h_')) { hide('needle'); const l = part('lid'), s = part('sleeve'); if (l) l.rotation.x = CLOSED; if (s) s.position.y += 0.024; }
   if (picture) hide('strap');      // the clip of a card would only make the card small
-  if (FIELD[n]) dressKey(g, n, ITEMS[id]);
+  if (FIELD[n]) { dressKey(g, n, ITEMS[id]); if (!picture) g.scale.multiplyScalar(1.3); }      // small and precious: a little larger than life on the ground, or nobody would see one at night
   return g;
 }
 /** The same, turned the way it comes to lie when it is dropped. */
