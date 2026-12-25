@@ -8,9 +8,9 @@ export const TWO_PARTS = new Set(['agrip', 'agrip_half', 'brake', 'combo', 'comp
   'light', 'mag556_40', 'mag762', 'mag762_30', 'opendot', 'pg_cqb', 'pg_ergo', 'pg_heavy', 'pg_rubber', 'pg_std', 'pg_thumb', 
   'prism', 'prism_slim', 'reddot', 'riser', 'scope', 'scope6', 'scope6_netsu', 'scope8', 'scope8_hoshimi', 'scope8_senri', 'scope_hayate', 
   'scope_kitsune', 'scope_slim', 'stk_adj', 'stk_adj_cheek', 'stk_adj_cqb', 'stk_adj_skel', 'stk_fixed', 'stk_fixed_pad', 'stk_heavy', 
-  'stk_heavy_mono', 'stubby', 'supp', 'vgrip', 'vgrip_basic', 'vgrip_heavy', 'x_irons', 'x_irons_ka', 'x_irons_os', 'x_irons_sp', 
-  'x_kb_mag', 'x_kb_sight', 'x_kb_stock', 'x_kb_supp', 'x_kb_tac', 'x_m7_grip', 'x_m7_pg', 'x_m7_sight', 'x_m7_stock', 'x_m7_supp', 
-  'x_mrad_grip', 'x_mrad_pg', 'x_mrad_sight', 'x_mrad_stock', 'x_mrad_supp']);
+  'stk_heavy_mono', 'stubby', 'supp', 't_flash', 't_frag', 't_knife', 't_smoke', 'vgrip', 'vgrip_basic', 'vgrip_heavy', 'x_irons', 
+  'x_irons_ka', 'x_irons_os', 'x_irons_sp', 'x_kb_mag', 'x_kb_sight', 'x_kb_stock', 'x_kb_supp', 'x_kb_tac', 'x_m7_grip', 'x_m7_pg', 
+  'x_m7_sight', 'x_m7_stock', 'x_m7_supp', 'x_mrad_grip', 'x_mrad_pg', 'x_mrad_sight', 'x_mrad_stock', 'x_mrad_supp']);
 export const TWO_BLADES = new Set(['knife', 'tomahawk']);
 // every close-combat weapon and every attachment that has a model of its own
 export const BLADE_FILES = ['karambit', 'knife', 'sledge', 'tomahawk'];
@@ -18,7 +18,7 @@ export const PART_FILES = ['agrip', 'agrip_half', 'barrel_long', 'barrel_match',
   'drum9', 'hider', 'holo', 'hstop', 'laser', 'light', 'mag556_40', 'mag762', 'mag762_30', 'opendot', 'pg_cqb', 'pg_ergo', 'pg_heavy', 
   'pg_rubber', 'pg_std', 'pg_thumb', 'prism', 'prism_slim', 'reddot', 'riser', 'scope', 'scope6', 'scope6_netsu', 'scope8', 
   'scope8_hoshimi', 'scope8_senri', 'scope_hayate', 'scope_kitsune', 'scope_slim', 'stk_adj', 'stk_adj_cheek', 'stk_adj_cqb', 
-  'stk_adj_skel', 'stk_fixed', 'stk_fixed_pad', 'stk_fold', 'stk_heavy', 'stk_heavy_mono', 'stk_pistol', 'stubby', 'supp', 'vgrip', 
-  'vgrip_basic', 'vgrip_bipod', 'vgrip_heavy', 'x_irons', 'x_irons_ka', 'x_irons_os', 'x_irons_sp', 'x_kb_mag', 'x_kb_sight', 
-  'x_kb_stock', 'x_kb_supp', 'x_kb_tac', 'x_m7_grip', 'x_m7_pg', 'x_m7_sight', 'x_m7_stock', 'x_m7_supp', 'x_mrad_grip', 'x_mrad_pg', 
-  'x_mrad_sight', 'x_mrad_stock', 'x_mrad_supp'];
+  'stk_adj_skel', 'stk_fixed', 'stk_fixed_pad', 'stk_fold', 'stk_heavy', 'stk_heavy_mono', 'stk_pistol', 'stubby', 'supp', 't_flash', 
+  't_frag', 't_knife', 't_smoke', 'vgrip', 'vgrip_basic', 'vgrip_bipod', 'vgrip_heavy', 'x_irons', 'x_irons_ka', 'x_irons_os', 
+  'x_irons_sp', 'x_kb_mag', 'x_kb_sight', 'x_kb_stock', 'x_kb_supp', 'x_kb_tac', 'x_m7_grip', 'x_m7_pg', 'x_m7_sight', 'x_m7_stock', 
+  'x_m7_supp', 'x_mrad_grip', 'x_mrad_pg', 'x_mrad_sight', 'x_mrad_stock', 'x_mrad_supp'];
