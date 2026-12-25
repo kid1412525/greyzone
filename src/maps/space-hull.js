@@ -8,7 +8,7 @@ import { mulberry32 } from '../noise.js';
 
 const PI = Math.PI, GOLD = '#c8973a', FRAME = '#bfc4c6', CLOTH = '#d6d2c6', DK = '#2b2f33', DUST = [0.60, 0.57, 0.51];
 // which plates a wall is made of: [cell, weight]
-const MIX = { white: [[3, 6], [2, 3], [9, 3], [10, 2], [1, 1.6], [0, 1], [4, 0.8], [6, 1.2], [7, 0.5]], metal: [[1, 5], [0, 3.5], [11, 2], [10, 1.6], [4, 1], [8, 0.35], [3, 1.4], [5, 0.7]], cloth: [[6, 6], [3, 2], [1, 1], [9, 1]], mixed: [[1, 3], [0, 2], [3, 3], [2, 1.6], [10, 1.6], [11, 1], [9, 1.4], [4, 1], [6, 0.7], [5, 0.5], [8, 0.2], [7, 0.4]] };
+const MIX = { clad: [[3, 6], [15, 6], [2, 1.6], [9, 0.5], [6, 1.6], [4, 0.35]], white: [[3, 6], [2, 3], [9, 3], [10, 2], [1, 1.6], [0, 1], [4, 0.8], [6, 1.2], [7, 0.5]], metal: [[1, 5], [0, 3.5], [11, 2], [10, 1.6], [4, 1], [8, 0.35], [3, 1.4], [5, 0.7]], cloth: [[6, 6], [3, 2], [1, 1], [9, 1]], mixed: [[1, 3], [0, 2], [3, 3], [2, 1.6], [10, 1.6], [11, 1], [9, 1.4], [4, 1], [6, 0.7], [5, 0.5], [8, 0.2], [7, 0.4]] };
 const CELL = (c) => [(c % 4) / 4, 1 - (Math.floor(c / 4) + 1) / 4];
 const cutOut = (R, o) => { const out = []; for (const [u0, u1, a, b] of R) { const p0 = Math.max(u0, o[0]), p1 = Math.min(u1, o[1]), q0 = Math.max(a, o[2]), q1 = Math.min(b, o[3]); if (p1 - p0 < 1e-3 || q1 - q0 < 1e-3) { out.push([u0, u1, a, b]); continue; } if (p0 - u0 > 1e-3) out.push([u0, p0, a, b]); if (u1 - p1 > 1e-3) out.push([p1, u1, a, b]); if (q0 - a > 1e-3) out.push([p0, p1, a, q0]); if (b - q1 > 1e-3) out.push([p0, p1, q1, b]); } return out; };
 

@@ -447,7 +447,9 @@ def solar():
             x, y = a * 0.15, b * 0.15; I, X, Y, d = cv.rr(x, y, x + 0.15, y + 0.15, 0.0, pad=0); d = np.hypot(np.maximum(np.abs(X - x - 0.075) - 0.0575, 0), np.maximum(np.abs(Y - y - 0.075) - 0.0575, 0)) - 0.0155; k = d < 0; cv.c[I] = np.where(k[..., None], np.array([0.010, 0.016, 0.050]) * R.uniform(0.75, 1.35) * np.array([1, 1, R.uniform(0.85, 1.15)]), np.array([0.30, 0.31, 0.32])); cv.r[I] = np.where(k, 0.14, 0.5); cv.h[I] -= 0.0008 * (~k)
             f = np.abs(((X - x) / 0.0061) % 1 - 0.5) < 0.09; bb = (np.abs(X - x - 0.05) < 0.0011) | (np.abs(X - x - 0.1) < 0.0011); g = np.abs(((Y - y) / 0.0031) % 1 - 0.5) < 0.12; cv.c[I] = np.where((k & g)[..., None], cv.c[I] * 1.8 + 0.01, cv.c[I]); cv.c[I] = np.where((k & bb)[..., None], np.array([0.34, 0.35, 0.36]), cv.c[I])
     for q in (0.0, 0.6): cv.bump(-0.1, q - 0.012, 1.3, q + 0.012, 0.004, 0.006, 0.004, (0.42, 0.42, 0.43), 0.4, 0.8)
-    d = np.clip(0.10 + 0.09 * fnoise(cv.H, cv.W, 2.3, 7), 0, 0.5); cv.c = cv.c * (1 - d)[..., None] + d[..., None] * np.array([0.2, 0.19, 0.17]); cv.r = np.clip(cv.r + d * 0.9, 0, 1)
+    # moon dust on glass: an even, very thin film of fine grains, and a drift of it against the lower frame of each module (no clouds)
+    yy = (np.arange(cv.H) + 0.5) / cv.H * 1.2; up = (0.588 - yy % 0.6) % 0.6; drift = np.exp(-up / 0.022)[:, None] * np.clip(0.55 + 0.3 * fnoise(cv.H, cv.W, 1.6, 7, lo=8), 0, 1)
+    d = np.clip(0.030 + 0.010 * fnoise(cv.H, cv.W, 0.5, 8, lo=60) + 0.42 * drift, 0, 0.6); cv.c = cv.c * (1 - d)[..., None] + d[..., None] * np.array([0.2, 0.19, 0.17]); cv.r = np.clip(cv.r + d * 0.9, 0, 1)
     save('solar', cv.c, cv.h, cavity(cv.h, cv.ppm), cv.r, cv.m, 0.03)
 
 
