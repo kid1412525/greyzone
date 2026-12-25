@@ -744,7 +744,7 @@ export class Player {
           if (R.sfx === 2) {
             if (R.cock && d.modes.includes('bolt')) { if (k > 0.7) { R.sfx = 4; g.audio.sfx('bolt'); } }   // bolt action: work the bolt (weapons.js)
             else if (R.cock) { if (k > (pistol ? 0.76 : 0.78)) { R.sfx = 3; if (!g.vm.hold?.tap) g.audio.sfx('charge_pull', { pitch: pistol ? 1.3 : 1 }); } }   // コッキング: pull the handle / slide back
-            else if (k > 0.85) { R.sfx = 4; if (pistol) g.audio.sfx('reload_end'); }
+            else if (k > (g.vm.hold?.lid ? 0.79 : 0.85)) { R.sfx = 4; if (pistol) g.audio.sfx('reload_end'); else if (g.vm.hold?.lid) g.audio.sfx('reload_end', { volume: 0.4 }); }      // (belt guns: the feed cover clicks shut)
           }
           if (R.sfx === 3 && k > 0.85) { R.sfx = 4; g.audio.sfx('charge_release', { pitch: pistol ? 1.25 : 1 }); }   // let it fly: the bolt slams home
           if (R.t >= R.dur) {
