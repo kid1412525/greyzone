@@ -1,6 +1,6 @@
 """Jacket sleeve for the first-person arm (called by hand.py, stage 'sleeve').
 A cloth tube is pushed up a forearm and twisted a little (cloth simulation), which gives real folds; everything else
-(cuff band, hook-and-loop tab, hems, felled seam, weave, wear) is painted from the tube's own coordinates:
+(rolled hem, felled seam, weave, wear) is painted from the tube's own coordinates:
 u = around (0..1, 0.5 = back of the wrist), v = along (0 = cuff opening, 1 = elbow end)."""
 import os, math, time
 import numpy as np
@@ -11,6 +11,15 @@ from hand import scan, ELBOW, F, V, nrm, WRIST, FORE, DORSAL, BUILD, OUT, BONES,
 T0, T1 = 0.0285, 0.56             # along the arm (m from the wrist): cuff opening … above the elbow (ELBOW)
 CUFF = 0.052                      # length of the cuff band
 NU, NV = 112, 232                 # simulated tube
+OPEN = 0.0352                     # where the finished sleeve begins: over the lower third of the glove's closure band, close enough that no gap shows
+
+
+def refit(G):
+    """The simulated tube, cut to the wide cuff of the glove: moved back to OPEN and let out, its folds kept."""
+    z = G[..., 2]; k = np.clip((T1 - z) / (T1 - T0), 0, None); zn = z + (OPEN - T0) * k ** 1.5; a, b = radius(z)
+    X = [OPEN, 0.050, 0.075, 0.11, 0.18, 0.30, T1 + 0.1]
+    A = np.interp(zn, X, [0.0374, 0.0384, 0.0402, 0.0425, 0.0475, 0.0545, 0.0615]); B = np.interp(zn, X, [0.0312, 0.0326, 0.0352, 0.0384, 0.0444, 0.0522, 0.0595])
+    return np.stack([G[..., 0] * B / b, G[..., 1] * A / a, zn], -1)
 SIDE = nrm(np.cross(FORE, DORSAL)); UP = nrm(np.cross(SIDE, FORE))
 
 
@@ -105,55 +114,50 @@ def surface(G, u, v, arcs):
     return p + n * relief(u, t)[..., None]
 
 
-CIRC = 0.215
+CIRC = 0.300
 
 
-def tab_fields(u, t):
-    """Hook-and-loop cuff tab: a strap across the back of the wrist with a clipped end."""
-    a = (u - 0.5) * CIRC; b = t - 0.0265
-    hw = 0.0125; e = np.maximum(np.abs(b) - hw, np.maximum(a - 0.036, -0.047 - a)); e = np.maximum(e, (a - 0.036 + np.abs(b) - hw + 0.007) * 0.7071)
-    return a, b, e
-
-
-# The folds of a worn sleeve, placed one by one; no two alike and nothing repeats: cloth gathered behind the cuff, two or three long
-# shallow pulls of the twist along the forearm (which is otherwise flat), and the fan in the crook of the elbow (u ~ 0, the palm side).
+TURN = 0.0340                     # the cuff is turned back once: this much of the sleeve lies double
+# the fan of folds in the crook of the elbow (u ~ 0, the palm side), placed one by one
 # (u, t of the middle, half length in turns, slant m / turn, bow m / turn^2, depth mm, half width mm)
-FOLDS = ((0.93, 0.066, 0.30, 0.030, 0.10, 2.2, 3.2), (0.15, 0.079, 0.23, -0.055, -0.12, 1.8, 3.6), (0.62, 0.071, 0.25, -0.040, 0.08, 1.6, 3.0), (0.83, 0.093, 0.16, 0.085, 0.0, 1.4, 3.9),
-         (0.40, 0.091, 0.21, 0.050, -0.10, 1.6, 4.0), (0.05, 0.110, 0.12, 0.11, 0.0, 0.9, 4.6),
-         (0.90, 0.146, 0.25, 0.27, 0.0, 0.9, 7.6), (0.30, 0.170, 0.24, -0.24, 0.0, 0.9, 7.0), (0.52, 0.212, 0.15, 0.20, 0.0, 0.7, 6.5),
-         (0.98, 0.284, 0.24, 0.010, 0.25, 3.5, 4.6), (0.95, 0.261, 0.19, -0.060, 0.15, 2.7, 4.2), (0.03, 0.305, 0.21, 0.075, 0.20, 2.7, 4.7), (0.89, 0.240, 0.14, -0.13, 0.05, 1.6, 4.7),
-         (0.10, 0.243, 0.12, 0.12, 0.10, 1.4, 4.0), (0.06, 0.330, 0.17, 0.13, 0.0, 1.7, 5.3), (0.86, 0.323, 0.16, -0.10, 0.0, 1.5, 5.0), (0.50, 0.292, 0.13, 0.05, 0.0, 0.8, 6.0))
+FOLDS = ((0.60, 0.049, 0.23, 0.052, 0.10, 2.9, 4.6), (0.30, 0.064, 0.19, -0.034, 0.16, 2.3, 4.2), (0.86, 0.083, 0.24, 0.070, -0.08, 2.0, 5.6), (0.47, 0.128, 0.30, 0.135, 0.0, 1.3, 8.5),
+         (0.98, 0.262, 0.26, 0.010, 0.25, 4.2, 7.0), (0.94, 0.232, 0.21, -0.060, 0.15, 3.2, 6.5), (0.03, 0.296, 0.23, 0.075, 0.20, 3.2, 7.2), (0.50, 0.270, 0.14, 0.05, 0.0, 1.1, 9.0))
+
+
+def drag(u, t, turn, seed, f=0.0125):
+    """Folds that run slantwise round the arm (the pull of a twisted sleeve): 0 = a sharp valley, 1 = a round crest; long, wandering, no two alike."""
+    a = 2 * math.pi * u + turn * t; r = 0.045
+    q = np.stack([np.cos(a) * r / f, np.sin(a) * r / f, t / 0.075 + seed], -1).reshape(-1, 3); w = noise3(q.astype(F) * 0.45, 1.0, seed + 5) - 0.5
+    q = q + (w * 1.1)[:, None]; return np.abs(2 * noise3(q.astype(F), 1.0, seed) - 1).reshape(np.shape(a)) ** 0.9
 
 
 def folds(u, t):
-    """Sharp valleys with a soft roll on either side (m)."""
-    h = np.zeros(np.broadcast(u, t).shape); wob = 0.0016 * np.sin(2 * math.pi * u * 3 + 40 * t) + 0.0010 * np.sin(2 * math.pi * u * 7 - 23 * t + 1.0)
+    """Relief of the worn cloth (m): slanting pulls bunched behind the cuff, long taut stretches along the forearm, a fan in the elbow."""
+    u, t = np.broadcast_arrays(np.asarray(u, float), np.asarray(t, float)); h = np.zeros(u.shape)
+    q = np.stack([np.cos(2 * math.pi * u) * 0.045, np.sin(2 * math.pi * u) * 0.045, t], -1).reshape(-1, 3).astype(F); loose = smoothstep(0.38, 0.62, noise3(q, 1 / 0.040, 311)).reshape(u.shape)
+    k1 = smoothstep(TURN - 0.002, TURN + 0.008, t) * smoothstep(0.120, 0.050, t); k2 = 0.10 + 0.42 * loose * (1 - 0.8 * smoothstep(0.095, 0.130, t) * smoothstep(0.225, 0.185, t)); k3 = smoothstep(0.170, 0.225, t) * smoothstep(0.36, 0.31, t)
+    A = drag(u, t, 17.0, 301, 0.0160) - 0.5; B = drag(u, t, 7.0, 302, 0.0240) - 0.5; m = 0.15 + 0.85 * smoothstep(0.35, 0.62, noise3(q, 1 / 0.034, 317)).reshape(u.shape)      # one pull, all the same way round, dying out here and there into the slack of a slower one
+    s = A * m + 0.8 * B * (1 - 0.6 * m); h += s * (0.0034 * k1 + 0.0034 * k2 * smoothstep(TURN, TURN + 0.03, t) + 0.0016 * k3)
+    h += 0.0007 * (drag(u, t, 9.0, 303, 0.020) - 0.55) * smoothstep(TURN + 0.001, TURN - 0.008, t)      # the turned cuff is stiffer
     for u0, t0, hl, sl, bow, dp, wd in FOLDS:
-        d = ((u - u0 + 0.5) % 1.0) - 0.5; env = smoothstep(1.0, 0.30, np.abs(d) / hl)
-        s = (t - t0 - sl * d - bow * d * d - wob) / (wd * 0.001 * (0.75 + 0.5 * env))
-        h = h + 0.001 * dp * env * (0.62 * np.exp(-((s - 1.75) / 1.30) ** 2) + 0.42 * np.exp(-((s + 1.85) / 1.40) ** 2) - np.exp(-s * s))
+        d = ((u - u0 + 0.5) % 1.0) - 0.5; env = smoothstep(1.0, 0.30, np.abs(d) / hl); wob = 0.0016 * np.sin(2 * math.pi * u * 3 + 40 * t)
+        x = (t - t0 - sl * d - bow * d * d - wob) / (wd * 0.001 * (0.75 + 0.5 * env))
+        h = h + 0.001 * dp * env * (0.62 * np.exp(-((x - 1.75) / 1.30) ** 2) + 0.42 * np.exp(-((x + 1.85) / 1.40) ** 2) - np.exp(-x * x))
     return h
 
 
-def pocket_fields(u, t):
-    """A flat pen pocket on the outside of the forearm and its flap: rounded boxes (signed distances)."""
-    a = (((u - 0.69 + 0.5) % 1.0) - 0.5) * CIRC; b = t - 0.176
+HEM = 0.0072
 
-    def box(a_, b_, ha, hb, r):
-        x, y = np.abs(a_) - ha + r, np.abs(b_) - hb + r
-        return np.hypot(np.maximum(x, 0), np.maximum(y, 0)) + np.minimum(np.maximum(x, y), 0) - r
-    return a, b, box(a, b, 0.0270, 0.0440, 0.0050), box(a, b + 0.0330, 0.0282, 0.0125, 0.0045)
+
+def turn_edge(u):
+    return TURN + 0.0009 * np.sin(2 * math.pi * u + 1.0) + 0.0005 * np.sin(6 * math.pi * u)
 
 
 def relief(u, t):
-    h = 0.0011 * smoothstep(CUFF + 0.0010, CUFF - 0.0006, t)                                   # doubled cuff band
-    a, b, e = tab_fields(u, t)
-    h = h + 0.0021 * smoothstep(0.0006, -0.0005, e)
-    h = h + 0.0006 * np.exp(-((t - 0.0022) / 0.0017) ** 2)                                     # rolled edge
+    te = turn_edge(u); h = 0.0017 * smoothstep(te + 0.0005, te - 0.0005, t) + 0.0007 * np.exp(-((t - te + 0.0016) / 0.0014) ** 2) - 0.0009 * smoothstep(0.0022, 0.0, t)      # turned back once: a rolled fold in front, a thick hem behind
     s = np.abs(((u - 0.02 + 0.5) % 1.0) - 0.5) * CIRC                                             # felled seam along the underside
-    h = h + 0.0007 * smoothstep(0.0052, 0.0044, s) * smoothstep(CUFF - 0.002, CUFF + 0.004, t)
-    _a, _b, e1, e2 = pocket_fields(u, t); h = h + 0.0010 * smoothstep(0.0006, -0.0006, e1) + 0.0010 * smoothstep(0.0006, -0.0006, e2)
-    return h + folds(u, t) * (1 - 0.6 * smoothstep(0.012, 0.004, s)) * (1 - 0.55 * smoothstep(0.004, -0.004, e1))
+    h = h + 0.0006 * smoothstep(0.0052, 0.0040, s)
+    return h + folds(u, t)
 
 
 def build(S=1024):
@@ -168,19 +172,19 @@ def build(S=1024):
     n0 = int(d['ncuff']); L0 = G.copy()
     for _ in range(60):
         L0[n0 + 1:-1] = L0[n0:-2] * 0.25 + L0[n0 + 1:-1] * 0.5 + L0[n0 + 2:] * 0.25
-    tz = G[..., 2].mean(1); k = (0.10 + 0.22 * smoothstep(0.115, 0.085, tz) + 0.30 * smoothstep(0.215, 0.265, tz))[:, None, None]; k[:n0] = 1; G = L0 + (G - L0) * k
+    tz = G[..., 2].mean(1); k = (0.10 + 0.22 * smoothstep(0.115, 0.085, tz) + 0.30 * smoothstep(0.215, 0.265, tz))[:, None, None]; k[:n0] = 1; G = refit(L0 + (G - L0) * k)
     seg = np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1); cum = np.concatenate([[0], np.cumsum(seg)]); vv = np.linspace(0, 1, len(cum))
 
     def arcs(v):
         return np.interp(v, vv, cum)
     total = cum[-1]; gs, gi = [0.0, 0.20, total], [0.0, 0.56, 1.0]             # image rows: the 20 cm next to the hand get 56 %
     # ---- game mesh: denser rings in the cuff
-    nu = 44; vr = np.concatenate([np.interp(np.array([0, 0.0012, 0.0045, 0.0128, 0.0146, 0.0265, 0.0385, 0.0402, CUFF - 0.0008, CUFF + 0.0012]), cum, vv), np.linspace(np.interp(CUFF + 0.006, cum, vv), np.interp(0.24, cum, vv), 44), np.linspace(np.interp(0.24, cum, vv), 1, 38)[1:]])
+    nu = 56; vr = np.concatenate([np.interp(np.array([0, 0.0010, 0.0024, 0.0060, 0.0120, 0.0180, 0.0240, 0.0290, TURN - 0.0022, TURN - 0.0010, TURN + 0.0008, TURN + 0.0030]), cum, vv), np.linspace(np.interp(TURN + 0.0066, cum, vv), np.interp(0.24, cum, vv), 56), np.linspace(np.interp(0.24, cum, vv), 1, 38)[1:]])
     uu = np.linspace(0, 1, nu + 1); U, VV = np.meshgrid(uu, vr); P = surface(G, U.ravel(), VV.ravel(), arcs)
     nr = len(vr)
     # lip: the opening turns inward so the edge has thickness
     lip = []
-    for k, (sc_, dz) in enumerate(((0.955, 0.0010), (0.93, 0.0200))):
+    for k, (sc_, dz) in enumerate(((0.965, 0.0012), (0.935, 0.0220))):
         q = P[:nu + 1].copy(); q[:, :2] *= sc_; q[:, 2] += dz; lip.append(q)
     Pall = np.concatenate([lip[1], lip[0], P]); uvv = np.concatenate([np.stack([uu, np.full(nu + 1, -0.030)], 1), np.stack([uu, np.full(nu + 1, -0.006)], 1), np.stack([U.ravel(), VV.ravel()], 1)])
     R = nr + 2; T = []
@@ -237,20 +241,14 @@ def build(S=1024):
         arc = uu_ * CIRC
 
         def fine(A, L_):
-            U_ = A / CIRC; h = 0.000024 * (np.sin(2 * math.pi * (A + L_) / 0.00094) * 0.5 + 0.5)                 # twill
-            h = h + 0.000028 * np.clip(scan('Fabric066', 'disp', A, L_, 0.1075), -2.5, 2.5)                      # photographed weave (two tiles round the arm)
-            ga = np.abs((A / 0.0043) % 1 - 0.5) * 0.0043; gl = np.abs((L_ / 0.0043) % 1 - 0.5) * 0.0043
-            h = h + 0.000042 * np.exp(-(np.minimum(0.00215 - ga, 0.00215 - gl) / 0.00026) ** 2)                      # ripstop
-            for r0 in (0.0052, CUFF - 0.0032, CUFF + 0.0040):
-                e_ = np.abs(L_ - r0); h = h + stitch(e_, A, 0.0032, 0.00045) * 0.00026 - 0.00016 * np.exp(-(e_ / 0.0009) ** 2)
-            s_ = np.abs(((U_ - 0.02 + 0.5) % 1.0) - 0.5) * CIRC; m_ = smoothstep(CUFF, CUFF + 0.006, L_)
-            e_ = np.minimum(np.abs(s_ - 0.0035), 9); h = h + m_ * (stitch(e_, L_, 0.0032, 0.00045) * 0.00026 - 0.00014 * np.exp(-(e_ / 0.0009) ** 2))
-            pk = 0.00035 * np.sin(2 * math.pi * L_ / 0.0145 + 3 * np.sin(L_ * 90)) * np.exp(-((s_ - 0.008) / 0.004) ** 2) * m_; h = h + pk      # puckers beside the seam
-            a_, b_, e2 = tab_fields(U_, L_); q_ = np.abs(e2 + 0.0024); h = h + (e2 < 0.0004) * (stitch(q_, np.where(np.abs(b_) > 0.0085, a_, b_), 0.0032, 0.00045) * 0.00026 - 0.00012 * np.exp(-(q_ / 0.0008) ** 2))
-            _, _, p1, p2 = pocket_fields(U_, L_)
-            for q_, along in ((np.where(p2 > 0.0008, np.abs(p1 + 0.0022), 9), A + L_), (np.abs(p2 + 0.0022), A + L_)):
-                h = h + stitch(q_, along, 0.0032, 0.00045) * 0.00024 - 0.00012 * np.exp(-(q_ / 0.0008) ** 2)
-            return h
+            U_ = A / CIRC; h = 0.000062 * hand.weave_twill(A, L_ * 1.0) + 0.000012 * np.clip(scan('Fabric066', 'disp', A, L_, 0.060), -2.5, 2.5)
+            ga = np.abs((A / 0.0075) % 1 - 0.5) * 0.0075; gl = np.abs((L_ / 0.0075) % 1 - 0.5) * 0.0075; h = h + 0.000011 * np.exp(-(np.minimum(0.00375 - ga, 0.00375 - gl) / 0.00042) ** 2)      # ripstop
+            te_ = turn_edge(U_)
+            for o_ in (0.0050, 0.0074):
+                e_ = np.abs(L_ - te_ + o_); h = h + stitch(e_, A, 0.0030, 0.00024) * 0.00019 - 0.00020 * np.exp(-(e_ / 0.00066) ** 2)
+            s_ = np.abs(((U_ - 0.02 + 0.5) % 1.0) - 0.5) * CIRC
+            e_ = np.abs(s_ - 0.0030); h = h + stitch(e_, L_, 0.0030, 0.00024) * 0.00019 - 0.00018 * np.exp(-(e_ / 0.00066) ** 2)
+            return h + 0.00026 * np.sin(2 * math.pi * L_ / 0.0150 + 3 * np.sin(L_ * 90)) * np.exp(-((s_ - 0.009) / 0.005) ** 2)      # puckers beside the seam
         hf = fine(arc, tl); e = 0.00018
         gu = (fine(arc + e, tl) - fine(arc - e, tl)) / (2 * e); gv = (fine(arc, tl + e) - fine(arc, tl - e)) / (2 * e)
         tu = du / np.maximum(np.linalg.norm(du, axis=1, keepdims=True), 1e-9); tv = dv / np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-9)
@@ -263,24 +261,18 @@ def build(S=1024):
         for db in (-0.030, -0.014, 0.014, 0.030):
             q = pt(uu_, np.clip(v_ + db, 0, 1)); rb = rb + np.linalg.norm(q - (W + np.outer((q - W) @ FORE, FORE)), axis=1); cnt += 1
         cav = (rb / cnt - r); ao = 1 - 0.75 * smoothstep(0.0000, 0.0048, cav); ridge = smoothstep(0.0006, 0.0040, -cav)
-        a_, b_, e2 = tab_fields(uu_, tl); intab = e2 < 0; ao = ao * (1 - 0.45 * np.exp(-(np.clip(e2, 0, 1) / 0.0014) ** 2) * (e2 > 0)) * (1 - 0.35 * np.exp(-(np.abs(tl - CUFF - 0.0012) / 0.0014) ** 2))
-        # colour: washed olive-drab, paler on the ridges and edges, darker and dustier in the folds
+        te_ = turn_edge(uu_); ao = ao * (1 - 0.55 * np.exp(-(np.clip(tl - te_, 0, 1) / 0.0020) ** 1.0) * (tl > te_))
+        # colour: the glove's dark blue grey, a little paler on the ridges
         pf = p.astype(F); big = fbm(pf, 1 / 0.045, 4, 41); mid = fbm(pf, 1 / 0.010, 4, 43); fineN = fbm(pf, 1 / 0.0016, 2, 47)
-        col = np.array((0.066, 0.071, 0.048), F)[None] * (0.74 + 0.42 * big + 0.16 * (mid - 0.5) + 0.12 * (fineN - 0.5))[:, None]
-        col = col * ((0.88 + 0.20 * np.clip(hf / 0.00007, 0, 1)) * (0.42 + 0.58 * scan('Fabric066', 'lum', arc, tl, 0.1075)))[:, None]
-        col = col + np.array((0.050, 0.052, 0.034), F)[None] * (ridge * 0.55 + smoothstep(0.004, 0.0, np.abs(tl - 0.0015)) * 0.5)[:, None] * (0.4 + 0.8 * mid)[:, None]
-        col = np.where(intab[:, None], col * 0.80, col)
-        st_ = np.zeros(len(col), F)
-        for r0 in (0.0052, CUFF - 0.0032, CUFF + 0.0040):
-            st_ = np.maximum(st_, stitch(np.abs(tl - r0), arc, 0.0032, 0.00042))
-        s_ = np.abs(((uu_ - 0.02 + 0.5) % 1.0) - 0.5) * CIRC; st_ = np.maximum(st_, stitch(np.abs(s_ - 0.0035), tl, 0.0032, 0.00042) * (tl > CUFF + 0.004))
-        q_ = np.abs(e2 + 0.0024); st_ = np.maximum(st_, stitch(q_, np.where(np.abs(b_) > 0.0085, a_, b_), 0.0032, 0.00042) * intab)
-        _, _, p1, p2 = pocket_fields(uu_, tl)
-        for q_ in (np.where(p2 > 0.0008, np.abs(p1 + 0.0022), 9), np.abs(p2 + 0.0022)):
-            st_ = np.maximum(st_, stitch(q_, arc + tl, 0.0032, 0.00042))
-        ao = ao * (1 - 0.40 * np.exp(-(np.clip(p1, 0, 1) / 0.0014) ** 2) * (p1 > 0) * (p2 > 0)) * (1 - 0.45 * np.exp(-(np.clip(p2, 0, 1) / 0.0014) ** 2) * (p2 > 0))
-        col = col * (1 - 0.8 * st_[:, None]) + np.array((0.125, 0.128, 0.080), F)[None] * (0.8 * st_)[:, None]
-        dirt = smoothstep(0.50, 0.80, big * 0.6 + mid * 0.45) * 0.35 + (1 - ao) * 0.12; col = col * (1 - dirt[:, None] * 0.6) + np.array((0.105, 0.085, 0.060), F)[None] * (dirt * 0.45)[:, None]
-        lin = vimg[s] < 0.045; col[lin] = np.array((0.020, 0.021, 0.018), F); ao = np.where(lin, 0.45, ao)          # lining
-        alb[s] = col * (0.55 + 0.45 * ao)[:, None]; nor[s] = np.where(lin[:, None], np.array([0, 0, 1.0]), nt); orm[s] = np.stack([ao, np.clip(0.90 - 0.10 * ridge + 0.05 * (fineN - 0.5), 0.5, 1), np.zeros_like(ao)], 1)
+        back = tl < te_
+        col = np.where(back[:, None], np.array((0.0420, 0.0500, 0.0545), F)[None], np.array((0.0345, 0.0412, 0.0440), F)[None]) * (0.84 + 0.26 * big + 0.16 * (mid - 0.5) + 0.08 * (fineN - 0.5))[:, None]
+        col = col * ((0.76 + 0.36 * hand.weave_twill(arc, tl)) * (0.88 + 0.12 * scan('Fabric066', 'lum', arc, tl, 0.060)))[:, None]
+        worn = ridge * 0.7 + 0.9 * np.exp(-((tl - te_ + 0.0012) / 0.0010) ** 2) + 0.8 * smoothstep(0.004, 0.0, tl)
+        col = col + np.array((0.0150, 0.0165, 0.0168), F)[None] * (worn * (0.3 + 0.9 * smoothstep(0.35, 0.65, mid)))[:, None]
+        s_ = np.abs(((uu_ - 0.02 + 0.5) % 1.0) - 0.5) * CIRC
+        st_ = np.maximum(np.maximum(stitch(np.abs(tl - te_ + 0.0050), arc, 0.0030, 0.00026), stitch(np.abs(tl - te_ + 0.0074), arc, 0.0030, 0.00026)), stitch(np.abs(s_ - 0.0030), tl, 0.0030, 0.00026))
+        col = col * (1 - st_[:, None]) + np.array((0.125, 0.140, 0.145), F)[None] * st_[:, None]
+        dirt = smoothstep(0.50, 0.80, big * 0.6 + mid * 0.45) * 0.10; col = col * (1 - dirt[:, None]) + np.array((0.105, 0.096, 0.080), F)[None] * dirt[:, None]
+        lin = vimg[s] < 0.045; col[lin] = np.array((0.022, 0.026, 0.028), F); ao = np.where(lin, 0.45, ao)          # lining
+        alb[s] = col * (0.55 + 0.45 * ao)[:, None]; nor[s] = np.where(lin[:, None], np.array([0, 0, 1.0]), nt); orm[s] = np.stack([ao, np.clip(0.90 - 0.05 * ridge - 0.05 * mid + 0.05 * (fineN - 0.5), 0.5, 1), np.zeros_like(ao)], 1)
     save_img('sleeve_color', srgb(alb).reshape(S, S, 3), 86); save_img('sleeve_normal', nor.reshape(S, S, 3) * 0.5 + 0.5, 88); save_img('sleeve_orm', np.clip(orm, 0, 1).reshape(S, S, 3), 82, S // 2)
