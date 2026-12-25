@@ -9,7 +9,7 @@
 //   2. the build opens in the quick-modding window in sandbox mode (src/ui/quick-mod.js):
 //      all parts free; 「武器を選び直す」 comes back here. Closing either window resumes shooting.
 // ============================================================
-import { ITEMS } from '../items.js';
+import { CALIBERS, ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
 import { wstats } from '../mods.js';
 import { rarityOf, rarityColor, RARITY } from '../rarity.js';
@@ -86,7 +86,7 @@ function renderList(st) {
     const tags = [d.bossOnly ? '<i class="boss">ボス限定</i>' : '', d.minLv ? `<i>Lv.${d.minLv}</i>` : '', cur.has(id) ? '<i class="eq">装備中</i>' : ''].join('');
     return `<button class="gz-ra-w" data-ra-w="${id}" style="--rc:${rarityColor(id)}">
       <span class="gz-ra-ic">${itemIcon(id)}</span>
-      <span class="gz-ra-n"><b>${esc(d.name)}</b><em>${esc(CLS[d.cls] || d.cls)} · ${esc(RARITY[r].name)} · ${esc(d.caliber || '')} · 装弾 ${s.mag || d.mag || 0}</em>${tags ? `<span class="gz-ra-tags">${tags}</span>` : ''}</span></button>`;
+      <span class="gz-ra-n"><b>${esc(d.name)}</b><em>${esc(CLS[d.cls] || d.cls)} · ${esc(RARITY[r].name)} · ${esc(CALIBERS[d.caliber] || d.caliber || '')} · 装弾 ${s.mag || d.mag || 0}</em>${tags ? `<span class="gz-ra-tags">${tags}</span>` : ''}</span></button>`;
   }).join('') || '<div class="gz-ra-none">該当する武器がない</div>';
 }
 
