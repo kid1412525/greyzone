@@ -592,7 +592,7 @@ function lakeSide(w, K) {
   K.rail([[-76.5, Y, pz1], [-71.4, Y, pz1]], { color: RAILC }); K.rail([[-69.9, PY, pz1], [-58, PY, pz1]], { color: RAILC, h: 0.95, rails: [0.95, 0.5] });
   for (const [x, z] of [[-55.9, 85], [-55.9, 92.2], [-60, pz0 + 0.2]]) { St.cyl(x, PY, z, 0.09, 0.4, DARK, { seg: 6 }); }
   // a moored skiff at the head
-  { const bx = -54.5, bz = 88.4; boat(K, bx, LAKE - 0.14, bz, 0.05, 'skiff'); St.tube([[bx - 0.6, LAKE + 0.32, bz + 1.2], [bx - 1.0, LAKE + 0.2, bz + 1.0], [-55.9, PY + 0.3, 89.2]], 0.015, '#c9c2a0', 4); }
+  { const bx = -54.5, bz = 88.4; boat(K, bx, LAKE - 0.09, bz, 0.05, 'skiff'); St.tube([[bx - 0.6, LAKE + 0.32, bz + 1.2], [bx - 1.0, LAKE + 0.2, bz + 1.0], [-55.9, PY + 0.3, 89.2]], 0.015, '#c9c2a0', 4); }
   for (const [x, z, y] of [[-71.6, 87.6, Y - 0.6], [-57.9, 92.42, LAKE + 0.3]]) { St.bar([x, y, z], [x, y + 1.75, z], 0.07, '#c9cdc6'); St.box(x - 0.3, y + 1.62, z - 0.03, x + 0.3, y + 1.8, z + 0.02, '#b02a1e'); }
   K.sign('灰沢湖 桟橋', -76.4, Y + 1.5, pz0 - 0.1, 'n', 1.2, 0.36, { bg: '#f2f0e6', fg: '#1d2a3a', sub: '関係者以外使用禁止' }); St.bar([-76.4, Y, pz0 - 0.1], [-76.4, Y + 1.8, pz0 - 0.1], 0.06, RAILC);
   w.lootAt('crate', -59.5, PY, 88.2, 0.2); w.lootAt('jacket', -77.37, Y, 88.74, 0); w.lootAt('toolbox', -79.4, Y, 77.2);
