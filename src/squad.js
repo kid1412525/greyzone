@@ -367,7 +367,12 @@ export class SquadDirector {
         g.hud.toast(`味方に命中！ 撃つな — ${mem.r.role}${b.name}`, 'warn');
         this.radio(mem, pick(['撃つな、味方だ！', 'おい、こっちを撃つな！', '誤射だ！ 気をつけろ！']));
       }
-      if (mem.downed && b.alive) { this.realDie(mem, attacker, part); return; }   // another hit while downed → dead for real
+      if (mem.downed && b.alive) {   // a stray round does not finish a mate on the ground: it costs him time to be saved in
+        if (BLEED_T - mem.downT < 1.5 && attacker !== g.player) return;   // rest of the burst that brought him down
+        mem.downT -= clamp((res?.dmg || 30) * 0.12, 3, 18); b.hurtT = 0.2;
+        if (mem.downT <= 0) this.realDie(mem, attacker, part);
+        return;
+      }
       hurt(part, res, from, attacker);
     };
     // death: contract gear is not lootable and never reaches the kill/task hooks (main.js onBotKilled)
@@ -378,7 +383,7 @@ export class SquadDirector {
     };
   }
 
-  /** The real death (also bleed-out / hit while downed). Contract gear is not lootable and never reaches the kill/task hooks. */
+  /** The real death (also bleed-out, which hits while downed bring closer). Contract gear is not lootable and never reaches the kill/task hooks. */
   realDie(mem, attacker, part, bled = false) {
     const b = mem.bot, g = this.game;
     if (!b.alive) return;
@@ -395,7 +400,7 @@ export class SquadDirector {
   goDown(mem, attacker) {
     const b = mem.bot, g = this.game, H = b.health;
     H.dead = false; H.killedPart = null; H.bleeding = false; H.bleedAcc = 0;
-    for (const p of Object.values(H.parts)) if (p.hp <= 0) p.hp = 1;   // so a second hit finishes it (hurt wrapper)
+    for (const p of Object.values(H.parts)) if (p.hp <= 0) p.hp = 1;   // no part stays at zero while lying there
     mem.downed = true; mem.selfT = 0; mem.downT = BLEED_T; mem.status = 'down'; mem.revives = mem.revives || 0;
     b.downed = true; b.deathT = 0; b.vel.set(0, 0, 0); b.moveDir = null; b.path = null; b.visible = false; b.target = null; b.wantCrouch = false;
     b.fallDir = Math.random() < 0.5 ? 1 : -1;
