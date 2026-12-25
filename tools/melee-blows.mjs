@@ -1,6 +1,7 @@
 // ============================================================
 // GREYZONE — key poses of the melee blows (近接武器の振りの原画). Input of tools/melee-plan.mjs.
 // keys: [frame from the contact (60 fps), hand x, y, z (m, view space), blade azimuth, elevation (deg: 0 ahead, + right / up, ±180 at the viewer)]
+// settled: the guard as it was set by eye after the planning; the planner carries the ends of the blows over to it.
 // from / to: the pose it starts from and the one it leaves the arm in (guard, or the start of the next blow of the combo).
 // edge: [frame, edge x, y, z, weight] where the edge should look · toss: [from, to, height]: the weapon flies free on a parabola from hand to hand
 // free: 0..1 how far the elbow may come up beside the blow (hooks)
@@ -39,7 +40,7 @@ const TAU = Math.PI * 2;
 // the same way back, palm up; then the point driven down from above. Heavy: both hands, the palm on the pommel, from over the head to the belt
 {
   const I = [0.145, -0.085, -0.405, -0.78, -0.56, -0.05, -0.10, 0.25, -0.96], LOWL = [-0.115, -0.100, -0.385, -10, -42], HIGHR = [0.150, 0.010, -0.385, -10, -36];
-  WEAPONS.tanto = { spd: 1.05, tip: 0.24, strike: [0.150, 0], guard: I, blows: {
+  WEAPONS.tanto = { settled: [0.150, -0.068, -0.405, -0.888, -0.457, -0.050, -0.220, 0.330, -0.918], spd: 1.05, tip: 0.24, strike: [0.150, 0], guard: I, blows: {
     // drawn across to the left shoulder and thrown outward, back of the hand first; the way back is the hook, elbow high
     L1: { from: I, to: HIGHR, hit: [0, -0.04], trail: [-2.6, 3.4], free: 0.4, shift: lean(0.9, 0.14), cam: look(1, 0.5, 2.2, 5, 4),
       keys: [[-6, -0.080, -0.072, -0.392, -30, -42], [-4.4, -0.140, -0.070, -0.366, -52, -34], [-2, -0.050, -0.060, -0.450, -62, -26], [0, 0.100, -0.030, -0.475, -56, -14], [1.6, 0.156, -0.010, -0.455, -38, -12], [3.4, 0.190, 0.010, -0.420, -12, -14], [6, 0.196, 0.022, -0.390, 8, -20], [9.5, 0.170, 0.020, -0.382, 0, -30]] },
@@ -214,7 +215,7 @@ const TAU = Math.PI * 2;
   // let go of: [from, to, turns (end over end, about its length) before and after]: the turning speed of a free body does not change until the hand stops it
   const tossed = (...T) => { const o = [['start', ...O]]; let e = O; for (const [a, b, x0, z0, x1, z1] of T) { e = [x1, z1, 0, 0, 0]; const n = Math.round((b - a) / 0.7); for (let i = 0; i <= n; i++) { const t = i / n; o.push([a + (b - a) * t, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0, 0, 0]); } } return [...o, ['end', ...e]]; };
   const pinch = (a, b, c, d) => [['start', ...O], [a, ...O], [b, ...PINCH], [c, ...PINCH], [d, ...O], ['end', ...O]], fingers = (a, out, home) => [['start', null], [a, 'flipGo'], [out, 'flip'], [home, 'flipIn'], [home + 1.4, null]];
-  WEAPONS.balisong = { spd: 1.55, tip: 0.15, strike: [0.128, 0.004], pivot: [0, 0, 0.009], show: 0.62, guard: I, blows: {
+  WEAPONS.balisong = { settled: [0.136, -0.088, -0.412, -0.358, 0.856, -0.372, -0.281, -0.479, -0.832], spd: 1.55, tip: 0.15, strike: [0.128, 0.004], pivot: [0, 0, 0.009], show: 0.62, guard: I, blows: {
     L1: { edge: SHOW, from: I, to: LEFT, trail: [-2, 3], free: 0.7, shift: [[-4, 0.03, 0.08, 0.03], [0, 0.00, 0.10, -0.20], [3.5, -0.03, 0.08, -0.20], [7, -0.02, 0.05, -0.10]], cam: look(-1, -0.4, 1.2, 4, 4),
       keys: [[-4.7, 0.192, -0.044, -0.366, 52, 52], [-3.4, 0.194, -0.036, -0.360, 74, 48], [-1.5, 0.110, -0.052, -0.460, 60, 38], [0, -0.030, -0.082, -0.530, 30, 25], [1.4, -0.044, -0.100, -0.510, -16, 12], [3, -0.056, -0.110, -0.474, -44, 12], [5, -0.044, -0.108, -0.444, -46, 38], [7.4, -0.022, -0.102, -0.424, -34, 58], [10, -0.012, -0.104, -0.416, -32, 60]],
       // down and across, then the loose handle thrown out under the fist and snatched back
