@@ -295,11 +295,11 @@ function makeKit(w, Dr) {
     /** Shelving along x from x0 (length len) centred on z. */
     rack(x0, z, len, y, h = 2.6, depth = 1.0, color = '#2f5a8a') {
       for (let i = 0; i <= len + 0.01; i += len / Math.max(1, Math.round(len / 2.4))) {
-        w.C(x0 + i, y, z - depth / 2 + 0.05, 0.08, h, 0.08, 'paint', { color });
-        w.C(x0 + i, y, z + depth / 2 - 0.05, 0.08, h, 0.08, 'paint', { color });
+        w.C(x0 + i, y, z - depth / 2 + 0.05, 0.08, h, 0.08, 'paint', { color, collide: !w._ghost });
+        w.C(x0 + i, y, z + depth / 2 - 0.05, 0.08, h, 0.08, 'paint', { color, collide: !w._ghost });
       }
-      for (const sy of [0.12, 1.1, 2.0, h - 0.06]) if (sy < h) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.05, z + depth / 2, 'paint', { color: '#8a6a3a', collide: sy > 0.5 });
-      w.B(x0, y, z - depth / 2, x0 + len, y + 1.15, z + depth / 2, 'wood', { visible: false, noBullet: true });
+      for (const sy of [0.12, 1.1, 2.0, h - 0.06]) if (sy < h) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.05, z + depth / 2, 'paint', { color: '#8a6a3a', collide: sy > 0.5 && !w._ghost });
+      w.shelfBlock(x0, y, z - depth / 2, x0 + len, y + 1.15, z + depth / 2);
       for (let i = 0.3; i < len - 0.7; i += 1.1) for (const sy of [0.17, 1.15, 2.05]) if (sy < h - 0.4 && R() < 0.6) {
         const k = R();
         if (k < 0.6) w.C(x0 + i + 0.4, y + sy, z, 0.7 + R() * 0.3, 0.35 + R() * 0.4, depth * 0.7, 'wood', NC);
@@ -1250,6 +1250,7 @@ function vehicleHall(w, K, Dr) {
   for (const bx of [55, 58]) K.as('workbench', 0, bx, 0, 13.2, 2.4, 1.18, 0.8, () => { w.C(bx, 0, 13.2, 2.4, 0.9, 0.8, 'wood'); w.C(bx, 0.9, 12.85, 2.4, 1.0, 0.06, 'paint', { collide: false, color: '#4a5258' }); });
   w.lootAt('toolbox', 55.2, 0.9, 13.2); w.lootAt('toolbox', 58.4, 0.9, 13.3);
   w.look('tyre', () => { for (let i = 0; i < 4; i++) Dr.cyl(78.6, i * 0.32, 14 + (i % 2) * 0.1, 0.45, 0.3, '#151515', 'y', 12); w.B(78.1, 0, 13.5, 79.1, 1.28, 14.6, 'paint', { visible: false }); }, (place) => { for (let i = 0; i < 4; i++) place('tyre', 78.6 + (i % 2) * 0.05, i * 0.30, 14 + (i % 2) * 0.1, i * 1.7, { s: [1.24, 1.5, 1.24] }); });
+  w.note([x0 + 0.3, 6.28, 24], [x1 - 0.3, 6.28, 24], 0.25);
   w.look(['crane_beam', 'crane_hoist'], () => { w.B(x0 + 0.3, 6.1, 23.7, x1 - 0.3, 6.5, 24.3, 'paint', { collide: false, color: '#c8a020' }); w.C(61, 5.2, 24, 0.5, 0.9, 0.5, 'paint', { collide: false, color: '#2a2e30' }); }, (place) => { K.into(place, 'crane_beam', 0, 62, 6.0, 24, 35.4, 0.57, 0.5, { rep: true }); place('crane_hoist', 61, 6.05, 24, 0, {}); });
   K.drum(65.5, 0, 13.3, '#35506a'); K.drum(66.3, 0, 13.4, '#7a3a2a'); K.drum(65.9, 0, 14.1, '#35506a');
   w.B(57, 0.03, 27, 60, 0.036, 31, 'paint', { collide: false, color: '#1c1c1e' });   // oil stain
@@ -1425,7 +1426,7 @@ function northYard(w, K, M, Dr) {
     const top = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, 1.0, 28), M.snowI); top.position.set(x, h + 0.5, z); w.objects.add(top); }
     const s = r * 0.86;
     w.B(x - s, 0, z - s * 0.5, x + s, h, z + s * 0.5, 'metal', { visible: false });
-    w.B(x - s * 0.5, 0, z - s, x + s * 0.5, h, z + s, 'metal', { visible: false });
+    w.B(x - s * 0.5, 0, z - s, x + s * 0.5, h, z + s, 'metal', { visible: false }); w.late(() => w.disc(x, z, r, 0, h, 'metal', { noNav: true }));
     Dr.cyl(x, 0, z, r + 0.25, 0.3, '#5a5c58', 'y', w.props.on ? 56 : 28); Dr.cyl(x, h * 0.45, z, r + 0.04, 0.12, w.props.on ? '#74342c' : '#8a2a22', 'y', w.props.on ? 56 : 28);
     K.pipe('y', x + r + 0.15, z, h, 0.2, 0.06, '#6c7274');
     Dr.drift(x, 0, z - r - 0.8, r * 0.9, 1.4, 0.4, 0);
