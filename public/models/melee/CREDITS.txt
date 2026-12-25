@@ -6,3 +6,6 @@ wood_rose.webp    <- Poly Haven "Dark Wood" (dark_wood) by Rico Cilliers, Dimitr
 wood_walnut.webp  <- Poly Haven "Black Walnut Veneer 02" (black_walnut_veneer_02) by Jenelle van Heerden - https://polyhaven.com/a/black_walnut_veneer_02 - CC0
 
 Licence: https://polyhaven.com/license  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)
+
+knife.glb, tomahawk.glb: made for this game with tools/guns/blades.py. No photograph is part of them.
+Proportions of knife.glb were checked against photographs on Wikimedia Commons: "Ka-Bar USMC fighting-work knife" (4121915045 and six more of the series, CC BY 2.0) and "KA-BAR.jpg" (public domain).
