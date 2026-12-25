@@ -9,9 +9,11 @@ import { Grid } from './inventory.js';
 import { def } from './items.js';
 import { tierColor } from './rarity.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from './weapons.js';
+import { contactShadow, dropShadow, floorPlane, layDown } from './rest.js';
 
 const MERGE_R = 1.2;
 const MAX_SHOWN = 9;
+const _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const _mats = new Map();
 const mat = (c, r = 0.85, m = 0) => { const k = `${c}|${r}|${m}`; if (!_mats.has(k)) _mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })); return _mats.get(k); };
 const box = (w, h, d, c, r, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, r, m));
@@ -80,33 +82,42 @@ function itemProp(it) {
   return g;
 }
 
-/** Ground-sit a prop: its lowest point at y = 0. */
-function settle(o) {
-  o.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(o);
-  if (isFinite(bb.min.y)) o.position.y -= bb.min.y;
-}
+const segDist = (px, pz, S) => { const t = Math.min(S.h, Math.max(-S.h, (px - S.x) * S.dx + (pz - S.z) * S.dz)); return Math.hypot(px - S.x - S.dx * t, pz - S.z - S.dz * t); };
+/** Do two things lie on one another? Each covers a strip: centre, direction, half its length without the round ends, half its width. */
+const overlap = (A, B) => { for (let k = -2; k <= 2; k++) if (segDist(A.x + A.dx * A.h * k / 2, A.z + A.dz * A.h * k / 2, B) < A.r + B.r || segDist(B.x + B.dx * B.h * k / 2, B.z + B.dz * B.h * k / 2, A) < A.r + B.r) return true; return false; };
 
-/** The pile = the dropped items themselves, scattered around the drop point (biggest in the middle). */
-function pileMesh(items) {
-  const root = new THREE.Group();
+/** The pile = the dropped items themselves, side by side around the drop point (biggest in the middle), clear of each other and of walls. */
+function pileMesh(items, pos, g) {
+  const root = new THREE.Group(), fx = g?.effects, ph = g?.phys, placed = [];
   const area = (o) => (def(o)?.w || 1) * (def(o)?.h || 1);
   const shown = [...items].sort((a, b) => area(b) - area(a)).slice(0, MAX_SHOWN);
+  const free = (x, z, dx, dz, len) => { const L = Math.hypot(x, z); if (!ph) return true; if (fx && [-0.8, 0, 0.8].some((k) => Math.abs(fx.floorAt(pos.x + x + dx * len * k, pos.y + 0.9, pos.z + z + dz * len * k, 2) - pos.y) > 0.07 + 0.4 * Math.hypot(x + dx * len * k, z + dz * len * k))) return false; for (const up of [0.1, 0.3]) { const y = pos.y + up; if (L > 0.02 && ph.raycast(pos.x, y, pos.z, x / L, 0, z / L, L)) return false; if (ph.raycast(pos.x + x, y, pos.z + z, dx, 0, dz, len) || ph.raycast(pos.x + x, y, pos.z + z, -dx, 0, -dz, len)) return false; } return true; };
   shown.forEach((it, i) => {
-    const holder = new THREE.Group();
-    const p = itemProp(it);
+    const holder = new THREE.Group(), p = itemProp(it);
     holder.add(p);
-    settle(p);
-    const a = i * 2.399, r = i === 0 ? 0 : 0.2 + 0.11 * Math.sqrt(i);   // golden-angle spread
-    holder.rotation.y = a + 0.7;
-    holder.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    const T = layDown(holder, p, ['weapon', 'melee', 'mod'].includes(def(it)?.type));      // on the three points that carry it (rest.js)
     holder.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const sh = contactShadow(T); if (sh) holder.add(sh);
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < T.length; k += 3) { x0 = Math.min(x0, T[k]); x1 = Math.max(x1, T[k]); z0 = Math.min(z0, T[k + 2]); z1 = Math.max(z1, T[k + 2]); }
+    if (!(x1 > x0)) { x0 = z0 = -0.05; x1 = z1 = 0.05; }
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.min(x1 - x0, z1 - z0) / 2 + 0.012, half = Math.max(x1 - x0, z1 - z0) / 2, h = Math.max(0, half - r), long = half > 0.28, turn = z1 - z0 >= x1 - x0 ? 0 : Math.PI / 2;
+    // guns lie roughly side by side, small things in the gaps around them: the nearest place that is free
+    let best = null, spare = null; const wob = Math.sin(i * 12.9 + items.length) * 0.16;
+    for (let n = 0; n < 150 && !best; n++) {
+      const yaw = long ? 0.7 + wob + Math.floor(n / 25) * 0.52 : i * 2.399 + 0.7, dx = Math.sin(yaw), dz = Math.cos(yaw); let x, z;
+      if (long) { const o = Math.ceil((n % 25) / 2) * (n % 2 ? 1 : -1) * 0.045, al = i ? Math.sin(i * 7.1) * 0.09 : 0; x = dz * o + dx * al; z = -dx * o + dz * al; } else { const q = 0.05 + 0.055 * Math.sqrt(n * 1.4), a = n * 2.399 + i; x = Math.cos(a) * q; z = Math.sin(a) * q; }
+      const S = { x, z, dx, dz, h, r, yaw }; if (placed.some((q) => overlap(S, q))) continue; spare ||= S; if (free(x, z, dx, dz, half)) best = S;
+    }
+    best ||= spare || { x: 0, z: 0, dx: 0, dz: 1, h, r, yaw: 0.7 }; placed.push(best);
+    const inner = new THREE.Group(); inner.position.set(-cx, 0, -cz); while (holder.children.length) inner.add(holder.children[0]); holder.add(inner);
+    holder.rotation.y = best.yaw - turn; holder.position.set(best.x, 0, best.z);
+    if (fx) { const F = floorPlane(fx, pos.x + best.x, pos.y + 0.9, pos.z + best.z, Math.min(0.42, Math.max(0.08, half * 0.75))); if (Math.abs(F.y - pos.y) < 0.75) holder.position.y = F.y - pos.y; holder.quaternion.premultiply(_q.setFromUnitVectors(_up, F.n)); }      // the floor as one sees it, slopes included
     root.add(holder);
   });
   return root;
 }
 
-const removeMesh = (q) => { q.mesh?.removeFromParent(); disposeModel(q.mesh); };
+const removeMesh = (q) => { const L = []; q.mesh?.traverse((o) => { if (o.userData.contact) L.push(o); }); for (const m of L) { m.removeFromParent(); dropShadow(m); } q.mesh?.removeFromParent(); disposeModel(q.mesh); };
 
 export class Ground {
   constructor(game) { this.game = game; this.piles = []; }
@@ -135,7 +146,7 @@ export class Ground {
       if (sig !== q.sig) {   // contents changed → rebuild the props
         q.sig = sig;
         removeMesh(q);
-        q.mesh = pileMesh(q.grid.items);
+        q.mesh = pileMesh(q.grid.items, q.pos, this.game);
         q.mesh.position.copy(q.pos);
         this.game.scene.add(q.mesh);
       }
