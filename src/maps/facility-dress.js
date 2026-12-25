@@ -8,9 +8,10 @@
 // ============================================================
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { propBox } from '../prop-models.js';
+import { propBox, propNoise, PROP_UNIFORMS } from '../prop-models.js';
 import { registerSurface } from '../surfaces.js';
 import { weatherSurface } from '../surface-fx.js';
+import { lightVolumeShader, fewLights } from '../light-volume.js';
 import { smoothPath } from './traces.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -77,7 +78,7 @@ export function dressMap(w, K, Dr, M, ROADS, tint, holes, rectMinus) {
   (w.rooms ||= []).push(...ROOMS.map(([y0, x0, z0, x1, z1, style, dead]) => ({ x0, z0, x1, z1, y0, h: WH, style, dead: dead ? dead * 0.55 : dead, base: 0.012, sheet: y0 < 0 ? null : rectMinus({ x0, z0, x1, z1 }, holes[y0]).map((q) => [q.x0, q.z0, q.x1, q.z1]) })));
   // ---- snow: deep in the lee of things, blown thin where the wind has a run, ploughed and driven on the roads, trodden where people went
   const path = (p, wd, k) => ({ pts: smoothPath(p), w: wd, k });
-  w.ash = { color: [0.66, 0.70, 0.76], dust: [0.215, 0.205, 0.188], base: 0.62, tops: 0.95, roofs: [[20, -114, 26, -52, -0.4]], at: (x, z) => (tint(x, z) - 0.62) * 0.55, roads: ROADS.filter((r) => Math.min(r[2] - r[0], r[3] - r[1]) < 9),
+  w.ash = { snow: true, color: [0.66, 0.70, 0.76], dust: [0.215, 0.205, 0.188], base: 0.62, tops: 0.95, roofs: [[20, -114, 26, -52, -0.4]], at: (x, z) => (tint(x, z) - 0.62) * 0.55, roads: ROADS.filter((r) => Math.min(r[2] - r[0], r[3] - r[1]) < 9),
     lanes: [path([[0, 112], [0, 60], [0, 20], [0, -14]], 1.8, 0.5), path([[-100, 44], [-40, 44], [40, 44], [100, 44]], 1.8, 0.5), path([[0, -12], [-20, -10], [-28, 4], [-28, 14]], 1.6, 0.6), path([[-74, 62], [-74, 74], [-68, 80]], 1.5, 0.6), path([[-80, -26], [-80, -34]], 1.8, 0.6), path([[52, 40], [52, 30]], 2.0, 0.7), path([[68, 40], [68, 30]], 2.0, 0.7), path([[28, -14], [28, -4], [38, 4]], 1.8, 0.6), path([[-70, -84], [-60, -70], [-47, -62]], 1.2, 0.5)] };
   // ---- melt water: the car park took it all (the pumps stopped), drips under the holes in the ceilings, a wet trail behind every outer door
   const B = -4.2 + 0.004, W = (x0, z0, x1, z1, k, o) => [x0, z0, x1, z1, k, { in: 1, ...o }];
@@ -98,6 +99,19 @@ export function dressGround(w, mat) {
   if (groundM) return groundM; const g = groundM = new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map, roughness: 1 }); registerSurface(g, 'ground', { uvm: 8 }); weatherSurface(g, 'ground'); return g;
 }
 
+/** Snow heaped up in the open: the same snow as the layer on the ground, its rim frayed and thinning out to nothing. */
+let heapM = null;
+function heapMat(map) {
+  if (heapM) return heapM; const m = heapM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.name = 'snowheap';
+  m.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); propNoise(); sh.uniforms.uPropNoise = PROP_UNIFORMS.uPropNoise;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vHr; varying vec3 vHp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vHr = position.xz; vHp = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHr; varying vec3 vHp; uniform sampler2D uPropNoise;').replace('#include <color_fragment>', `
+      vec3 hA = texture2D( uPropNoise, vHp.xz * 0.17 ).rgb, hB = texture2D( uPropNoise, vHp.xz * 1.31 + 0.4 ).rgb, hC = texture2D( uPropNoise, vHp.xz * 7.3 ).rgb;
+      float hr = 1.0 - length( vHr ) + ( hA.r - 0.5 ) * 0.55 + ( hB.g - 0.5 ) * 0.34 + ( hC.g - 0.5 ) * 0.14; diffuseColor.a = smoothstep( 0.10, 0.46, hr ); if ( diffuseColor.a < 0.01 ) discard;
+      diffuseColor.rgb = vec3( 0.66, 0.70, 0.76 ) * ( 0.80 + 0.34 * ( hC.r * 0.5 + hB.b * 0.5 ) ) * mix( vec3( 0.80, 0.79, 0.78 ), vec3( 1.0 ), smoothstep( 0.2, 0.75, hr ) );`); };
+  m.customProgramCacheKey = () => 'snowheap'; return m;
+}
+
 /** Drifts: soft heaps whose rim runs out into the ground, frayed where the snow is thin. list: [x, y, z, half width, height, half depth, turn] */
 export function driftMesh(w, list, snowMap) {
   const R = 7, S = 26, P = [], I = [], prof = (r) => (1 - r * r) ** 2;
@@ -107,12 +121,12 @@ export function driftMesh(w, list, snowMap) {
   // in the open a drift is ground that happens to be higher (same layer of snow, no rim); what blew in through a door is a heap of old snow, grey and wet at the edge
   const col = (f) => { const c = []; for (let i = 0; i < P.length / 3; i++) c.push(...f(i ? Math.ceil(i / S) / R : 0)); return new THREE.Float32BufferAttribute(c, 3); };
   const out = [], inn = []; for (const d of list) (w.phys.raycast(d[0], d[1] + 1.2, d[2], 0, 1, 0, 30) ? inn : out).push(d);
-  const gi = g.clone(); g.setAttribute('color', col(() => [0.42, 0.40, 0.37])); gi.setAttribute('color', col((r) => { const k = 0.62 - 0.30 * r * r; return [k * 0.96, k, k * 1.05]; }));
+  const gi = g.clone(); g.setAttribute('color', col(() => [1, 1, 1])); gi.setAttribute('color', col((r) => { const k = 0.62 - 0.30 * r * r; return [k * 0.96, k, k * 1.05]; }));
   const grp = new THREE.Group(), o = new THREE.Object3D();
-  for (const [L, geo, m] of [[out, g, dressGround(w)], [inn, gi, new THREE.MeshStandardMaterial({ vertexColors: true, map: snowMap, roughness: 0.95 })]]) {
+  for (const [L, geo, m] of [[out, g, heapMat(snowMap)], [inn, gi, new THREE.MeshStandardMaterial({ vertexColors: true, map: snowMap, roughness: 0.95 })]]) {
     if (!L.length) continue; const im = new THREE.InstancedMesh(geo, m, L.length);
     L.forEach(([x, y, z, sx, h, sz, rot], i) => { o.position.set(x, y - 0.012, z); o.rotation.set(0, rot + (w.hash(x, z) < 0.5 ? PI : 0), 0); o.scale.set(sx * 1.12, h, sz * 1.12); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.receiveShadow = true; im.castShadow = false; grp.add(im);
+    im.receiveShadow = true; im.castShadow = false; if (m.transparent) im.renderOrder = 0.6; grp.add(im);
   }
   return grp;
 }

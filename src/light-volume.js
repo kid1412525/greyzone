@@ -35,12 +35,12 @@ export const EYE = { K: 1, in: { value: 0 } };
 /** Shared by every MeshStandardMaterial in the game. */
 export const LV = {
   uLV: { value: empty }, uLVa: { value: new THREE.Vector3() }, uLVb: { value: new THREE.Vector3(1, 1, 1) },
-  uLVOn: { value: 0 }, uLVP: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVLamp: { value: new THREE.Color(0, 0, 0) }, uLVMin: { value: 0.16 },
+  uLVOn: { value: 0 }, uLVP: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVLamp: { value: new THREE.Color(0, 0, 0) }, uLVMin: { value: 0.16 }, uLVKey: { value: new THREE.Vector4(0, 1, 0, 0) },   // the bright side of a closed sky: direction, strength (src/weather.js)
   uLVC: { value: noCone }, uLVCa: { value: new THREE.Vector4(0, 0, 1, 0) },   // cones: x, y, z of the nearest shaded lamp, strength (negative: wide canopy fitting) · origin x, z, cells per metre, on
 };
 
 const HEAD = `
-uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa; uniform float uLVOn, uLVMin;`;
+uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa, uLVKey; uniform float uLVOn, uLVMin;`;
 const BODY = `
 #if defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
   if ( uLVOn > 0.0 ) {
@@ -48,6 +48,9 @@ const BODY = `
     vec3 lvP = mix( cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + lvN * 0.85 + vec3( 0.0, 0.12, 0.0 ), uLVP.xyz, uLVP.w );
     vec4 lv_ = texture( uLV, ( ( lvP - uLVa ) * uLVb ).xzy );
     float lvS = mix( 1.0, mix( uLVMin, 1.0, pow( lv_.r, 0.52 ) ), uLVOn );
+    if ( uLVKey.w > 0.0 ) {                                                                                          // clouds: no sun, but one half of the sky is brighter. What is turned to it is lit, what is turned away or stands under eaves and behind houses sinks
+      float kd = uLVP.w > 0.5 ? 0.0 : dot( lvN, uLVKey.xyz ) - 0.34, kb = smoothstep( 0.10, 0.34, lv_.r ) * ( 1.0 - smoothstep( 0.42, 0.92, lv_.r ) );
+      lvS *= mix( 1.0, ( 1.0 + uLVKey.w * kd ) * ( 1.0 - 0.55 * uLVKey.w * kb ), uLVOn ); }
     irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
     #ifdef FX_LV
       radiance *= fxRef;                                                                                             // puddles (src/surface-fx.js)
@@ -146,8 +149,8 @@ export class LightVolume {
     const cell = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(cellShader.uniforms), vertexShader: cellShader.vertexShader, fragmentShader: cellShader.fragmentShader, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     const u = cell.uniforms; u.tDepth.value = drt.depthTexture; u.uA.value.copy(A); u.uN.value.set(nx, ny, nz); u.uC.value.set(CELL, CELL); u.uCols.value = cols;
     // sky directions: golden-angle spiral over the upper hemisphere, weighted towards the zenith
-    const dirs = []; let sum = 0;
-    for (let i = 0; i < DIRS; i++) { const y = 0.10 + 0.90 * (i + 0.5) / DIRS, r = Math.sqrt(1 - y * y), a = i * 2.399963, wt = 0.35 + 0.65 * y; dirs.push([new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), wt]); sum += wt; }
+    const dirs = [], sd = w.sunOver?.day?.sunDir || [0.5, 0.55, -0.7], sl = Math.hypot(sd[0], sd[2]) || 1, kx = sd[0] / sl, kz = sd[2] / sl; let sum = 0;      // … and towards the side of the sun: north walls and the lee of a house see the dull half
+    for (let i = 0; i < DIRS; i++) { const y = 0.10 + 0.90 * (i + 0.5) / DIRS, r = Math.sqrt(1 - y * y), a = i * 2.399963, wt = (0.35 + 0.65 * y) * (1 + 0.85 * r * (Math.cos(a) * kx + Math.sin(a) * kz)); dirs.push([new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), wt]); sum += wt; }
     for (const d of dirs) d[1] /= sum;
     this.job = { nx, ny, nz, cols, rows, A, h, y0, y1, drt, acc, cell, quad: new FullScreenQuad(cell), dirs, i: 0, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1), mat: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), cleared: false, lamps: null };
   }

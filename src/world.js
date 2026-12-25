@@ -424,7 +424,7 @@ export class World {
           if (uCover > 0.0) {
           float a = fbm(uv*0.62 + dr, 4), b = fbm(uv*1.9 + vec2(a*0.7) + dr*1.6 + 5.3, 4), c = a*0.62 + b*0.38; th = smoothstep(0.30, 0.66, c);
           float az = dot(normalize(vD.xz + 1e-5), normalize(uSun.xz + 1e-5)) * 0.5 + 0.5;            // the side of the sun is brighter as a whole
-          over = col * mix(1.10, 0.90, th) * mix(0.90, 1.16, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.55, -0.05, 0.07);   // edges turned to the sun are a little lighter
+          over = col * mix(1.10, 0.90, th) * mix(0.80, 1.30, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.55, -0.05, 0.07);   // edges turned to the sun are a little lighter
           over = mix(over, over * vec3(1.05, 0.99, 0.91), (1.0 - y) * 0.7); }
           // fair weather: single clouds, lit on the side of the sun
           if (uCover < 1.0) { vec2 uf = vD.xz / (vD.y + 0.15) * 1.25 + dr; uf += (vec2(n(uf*0.7 + 9.1), n(uf*0.7 + 4.7)) - 0.5) * 0.9;
