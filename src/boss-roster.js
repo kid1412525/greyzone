@@ -739,7 +739,7 @@ Object.assign(BOSSES, {
     },
   },
   hsm: {
-    id: 'hsm', map: 'facility', kind: 'b_hisame', escortKind: 'e_hisame', escorts: [2, 3], chance: 0.55, ai: 'laser', look: 'snow', voice: 0.95,
+    id: 'hsm', map: 'facility', kind: 'b_hisame', escortKind: 'e_hisame', escorts: [2, 3], chance: 0.32, ai: 'laser', look: 'snow', voice: 0.95,
     title: '研究棟屋上の狙撃手', en: 'SNOWFIELD LASER SNIPER', area: '研究棟屋上', music: 1.12,
     spawn: spawnRoofSniper, escortSpawn: spawnRoofEscort, escortAi: escortHoldRoof,
     onSpawn(S) { const c = S.boss.ctl; c.pi = S.boss._spawnPi ?? 0; },
