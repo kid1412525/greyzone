@@ -802,11 +802,13 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
     K.chair(tx - 0.5, F, tz + 0.95, PI, R() < 0.25); if (R() < 0.7) K.chair(tx + 0.5, F, tz - 0.95, 0);
   }
   K.as('counter', 3, 19.3, F, -24, 0.95, 1.05, 6, () => { w.C(19.3, F, -24, 0.9, 1.0, 6, 'paint', { color: '#8a8f88' }); w.C(19.3, F + 1.0, -24, 1.0, 0.05, 6.1, 'paint', { collide: false, color: '#c4c8c2' }); }, { rep: true, tint: '#aeb2ac' });
-  for (const tz of [-26.2, -25, -22]) w.C(19.3, F + 1.05, tz, 0.5, 0.06, 0.34, 'paint', { collide: false, color: '#b08a4a' });   // trays
+  for (const tz of [-26.2, -25, -22]) w.C(19.3, F + 1.05, tz, 0.42, w.props.on ? 0.018 : 0.06, 0.32, 'paint', { collide: false, color: w.props.on ? '#7d8a80' : '#b08a4a' });   // trays
   for (const [vx, vc] of [[7.0, '#8a2a22'], [8.0, '#d0d2cc']]) K.as(vx < 7.5 || !w.props.has('fridge') ? 'vending' : 'vending_b', 0, vx, F, -31.4, 0.95, 1.9, 0.75, () => w.C(vx, F, -31.4, 0.9, 1.9, 0.7, 'paint', { color: vc }));   // vending machines
   w.B(15.2, F, -25.8, 17.6, F + 0.5, -23.4, 'concreteDark'); w.B(15.7, F + 0.5, -25.3, 17.1, F + 1.0, -23.9, 'concreteDark');
   Dr.rubble(16.4, F + 0.5, -24.6, 1.5, 20, 0.2); Dr.rubble(16.4, F, -24.6, 2.4, 16, 0.16);
   w.lootAt('jacket', 13.5, F + 0.75, -21, 2.0); w.lootAt('crate', 8.2, F, -17.2); w.lootAt('crate', 18.8, F, -17.4, 0.4);
+  K.as('fridge', 3, 19.48, F, -19.75, 0.72, 1.85, 0.8, () => w.C(19.48, F, -19.75, 0.72, 1.85, 0.8, 'paint', { color: '#d4d6d0' }));
+  if (w.props.on) for (const [n, x, y, z, yaw] of [['cookset', 19.3, 1.05, -23.5, -PI / 2], ['cookset', 19.25, 1.05, -26.6, -PI / 2 + 0.2], ['bedroll', 6.75, 0, -20.4, 0.08], ['bedroll', 6.75, 0, -22.6, -0.05], ['duffel', 6.5, 0, -21.5, PI / 2], ['waterpack', 6.5, 0, -23.9, PI / 2], ['trashbag', 9.0, 0, -31.45, 0.4], ['trashbag', 9.6, 0, -31.5, 2.0]]) if (w.props.has(n)) w.props.add(n, x, F + y, z, yaw);   // the last people of the station slept and cooked here
   K.lamp(13, F + WH, -24); K.light(11, -24.5, F); S('配膳口', 'KITCHEN', 19.88, F + 2.5, -24, 'w', 1.2);
   // equipment storage + loading dock
   K.rack(21, -30.6, 5.4, F, 2.6); K.rack(30.6, -30.6, 4.8, F, 2.6);
@@ -1403,14 +1405,21 @@ function quarantineCamp(w, K, Dr) {
   const tent = (x, z, tw, td) => {
     w.model('tent', x, 0, z, 0, () => { w.shell(x - tw / 2, z - td / 2, x + tw / 2, z + td / 2, 0, 2.5, { mat: 'tarp', roofMat: 'tarp', t: 0.06, ops: { s: [{ at: x, w: 1.6, y0: 0, y1: 2.0 }] }, floor: false, roofT: 0.08 });
     w.B(x - tw / 2 - 0.2, 2.58, z - 0.2, x + tw / 2 + 0.2, 3.1, z + 0.2, 'tarp'); }, { s: [tw / 7, 1, td / 5] });
-    w.B(x - tw / 2 - 0.1, 3.1, z - 0.16, x + tw / 2 + 0.1, 3.17, z + 0.16, 'snow', SNOW); w.B(x - tw / 2 + 0.2, 2.58, z - td / 2 + 0.2, x + tw / 2 - 0.2, 2.64, z - 0.3, 'snow', SNOW);
-    w.B(x - tw / 2 + 0.3, 0.005, z - td / 2 + 0.3, x + tw / 2 - 0.3, 0.03, z + td / 2 - 0.3, 'wood', { collide: false });   // duckboard floor
+    if (!w.props.has('tent')) { w.B(x - tw / 2 - 0.1, 3.1, z - 0.16, x + tw / 2 + 0.1, 3.17, z + 0.16, 'snow', SNOW); w.B(x - tw / 2 + 0.2, 2.58, z - td / 2 + 0.2, x + tw / 2 - 0.2, 2.64, z - 0.3, 'snow', SNOW); }   // (the model carries its own snow)
+    w.B(x - tw / 2 + 0.3, 0.005, z - td / 2 + 0.3, x + tw / 2 - 0.3, 0.03, z + td / 2 - 0.3, w.props.on ? 'board' : 'wood', { collide: false, color: w.props.on ? '#77705f' : '#ffffff' });   // duckboard floor
     (w.rooms ||= []).push(w.props.has('tent') ? { x0: x - tw / 2, z0: z - td / 2, x1: x + tw / 2, z1: z + td / 2, y0: 0, h: 2.72, tent: true } : { x0: x - 2.4, z0: z - 2.4, x1: x + 2.4, z1: z + 2.4, y0: 0, h: 2.45 });
   };
   tent(cx - 9, cz - 9, 7, 5); tent(cx + 8, cz - 9, 7, 5); tent(cx - 9, cz + 8, 7, 5); tent(cx + 8, cz + 8, 7, 5);
   for (const [bx, bz] of [[cx - 11.5, cz - 8], [cx - 6.5, cz - 8], [cx - 11.5, cz + 9.2]]) K.as('cot', 0, bx, 0, bz, 0.9, 0.52, 2.0, () => { w.C(bx, 0, bz, 0.9, 0.5, 2.0, 'paint', { color: '#c9ccc6' }); w.C(bx, 0.5, bz, 0.86, 0.06, 1.9, 'paint', { collide: false, color: '#7f9aa0' }); });   // cots
   w.lootAt('medcase', cx - 11, 0, cz - 10.6); w.lootAt('medcase', cx - 7, 0, cz - 10.8); w.lootAt('military', cx + 8, 0, cz - 10.6);
   w.lootAt('medcase', cx - 9, 0, cz + 6.7); w.lootAt('military', cx + 9.5, 0, cz + 6.8, 0.2); w.lootAt('weaponbox', cx + 6.2, 0, cz + 7.0, 0.1);
+  // 指揮所: map table and radio · 第一病棟: drips by the cots · store tent: relief goods that were never handed out
+  K.as('longtable', 1, cx + 5.2, 0, cz + 8.2, 0.8, 0.75, 1.9, () => w.C(cx + 5.2, 0, cz + 8.2, 0.8, 0.75, 1.9, 'wood'));
+  K.as('load_boxes', 0, cx + 5.6, 0, cz - 10.4, 1.2, 1.1, 1.1, () => w.C(cx + 5.6, 0, cz - 10.4, 1.2, 1.1, 1.1, 'wood')); K.as('load_wrap', 1, cx + 10.5, 0, cz - 10.4, 1.1, 0.8, 1.2, () => w.C(cx + 10.5, 0, cz - 10.4, 1.1, 0.8, 1.2, 'wood'));
+  if (w.props.on) for (const [n, x, y, z, yaw] of [['fieldradio', 5.15, 0.75, 7.8, PI / 2], ['files', 5.2, 0.75, 8.6, 1.4], ['foldchair', 6.2, 0, 8.7, -1.7], ['foldchair', 6.15, 0, 7.6, -1.2], ['duffel', 10.4, 0, 10.1, 0.05], ['jerrycan', 11.15, 0, 7.2, 1.4], ['jerrycan', 11.15, 0, 6.85, 1.5],
+    ['ivstand', -12.15, 0, -7.2, 0], ['ivstand', -5.85, 0, -7.2, 0], ['blankets', -9.0, 0, -11.1, 0], ['foldchair', -10.4, 0, -8.6, 2.0], ['trashbag', -12.0, 0, -10.9, 0.5], ['waterpack', -8.2, 0, -11.1, 0.1],
+    ['ivstand', -12.15, 0, 8.4, 0], ['bedroll', -6.4, 0, 8.6, 0.06], ['bedroll', -7.4, 0, 8.9, -0.08], ['blankets', -10.4, 0, 5.95, 0], ['trashbag', -5.95, 0, 6.0, 1.0], ['stretcher', -6.0, 0, 7.6, 0],
+    ['waterpack', 11.0, 0, -8.3, PI / 2], ['waterpack', 11.0, 0, -7.6, PI / 2], ['blankets', 11.05, 0, -9.05, PI / 2], ['boxes_open', 5.1, 0, -7.45, PI / 2]]) if (w.props.has(n)) w.props.add(n, cx + x, 0.03 + y, cz + z, yaw);
   for (const [bx, bz] of [[cx - 1, cz], [cx + 1.5, cz + 0.6]]) K.drum(bx, 0, bz, '#c8a020');
   w.C(cx + 0.2, 0, cz - 1.6, 0.9, 0.5, 0.9, 'rust', { noNav: true }); Dr.rubble(cx + 0.2, 0.5, cz - 1.6, 0.3, 6, 0.1);   // fire barrel pit
   Dr.sign('検疫区画', '許可なき立入を禁ず', cx - 3.6, 1.7, cz - 18.02, 'n', 1.8, 'red'); w.C(cx - 3.6, 1.15, cz - 17.9, 0.1, 0.95, 0.1, 'metal', { collide: false });
@@ -1435,6 +1444,11 @@ function northYard(w, K, M, Dr) {
     Dr.drift(x, 0, z - r - 0.8, r * 0.9, 1.4, 0.4, 0);
   }
   Dr.sign('燃料', '火気厳禁', -30, 2.4, -78.92, 's', 2.0, 'red'); Dr.sign('燃料', '火気厳禁', -14, 2.4, -81.92, 's', 1.6, 'red');
+  // transfer pumps under the pipe rack: suction from each tank, delivery up to the rack
+  for (const [px, tz, dx] of [[-34.6, -80.6, 1], [-10.6, -83.4, -1]]) {
+    K.as('compressor', 0, px, 0.12, -77.7, 1.5, 0.95, 0.7, () => w.C(px, 0.12, -77.7, 1.5, 0.85, 0.7, 'metal')); w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete');
+    K.pipe('z', tz, -78.0, px + dx * 0.55, 0.42, 0.09, '#6c7274'); K.pipe('y', px - dx * 0.6, -77.7, 3.3, 0.5, 0.075, '#6c7274'); K.pipe('z', -77.7, -73.95, px - dx * 0.6, 3.78, 0.075, '#6c7274'); K.pipe('y', px + dx * 0.55, -79.2, 0.32, 0.42, 0.03, '#6c7274'); Dr.cyl(px + dx * 0.55, 0.74, -79.2, 0.16, 0.025, '#8a2a22', 'y', 14);
+  }
   // containment bund around the tanks (low wall = cover)
   w.B(-38, 0, -76.6, -24, 0.7, -76.2, 'concrete'); w.B(-18, 0, -76.6, -7, 0.7, -76.2, 'concrete'); w.B(-38, 0, -93, -37.6, 0.7, -76.6, 'concrete'); w.B(-7.4, 0, -93, -7, 0.7, -80, 'concrete');
   // pipe rack

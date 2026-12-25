@@ -33,7 +33,7 @@ const PI = Math.PI, Q = { s: 0, e: 1, n: 2, w: 3 };
 const LEAF = ['#8a8a5a', '#9a8f5c', '#7c8458', '#a0905a'];
 
 /** place() that fits a model into a box: centre x/z, base y, size along the model's own axes. */
-const into = (put, name, x, y, z, yaw, wd, h, d, o = {}) => {
+export const into = (put, name, x, y, z, yaw, wd, h, d, o = {}) => {
   const B = propBox(name), S = [B.max.x - B.min.x, B.max.y - B.min.y, B.max.z - B.min.z];
   put(name, x, y, z, yaw, { ...o, s: [wd / S[0], h / S[1], d / S[2]], pre: [-(B.min.x + B.max.x) / 2, -B.min.y, -(B.min.z + B.max.z) / 2] });
 };
@@ -124,10 +124,10 @@ export function facade(w, K, side, f, a, y0, y1, wd) {
 }
 
 /** Rooms of 灰浦港, by the corner of the building. */
-const PORT = { '-101,-110': 'washitsu', '-73,-110': 'washitsu', '-115,-94': 'washitsu', '-85,-94': 'washitsu', '-82,-78': 'parcels', '-115,-78': 'shed', '-119,42': 'shed', '108,-52': 'booth', '100,62': 'stock' };
+const PORT = { '74,-30': 'office', '-46,-80': 'office', '-46,-80,2': 'open', '-70,-28,2': 'office', '-101,-110': 'washitsu', '-73,-110': 'washitsu', '-115,-94': 'washitsu', '-85,-94': 'washitsu', '-82,-78': 'parcels', '-115,-78': 'shed', '-119,42': 'shed', '108,-52': 'booth', '100,62': 'stock' };
 export function portStyle(d) {
-  const s = PORT[`${d.x0},${d.z0}`]; if (!s) return {};
-  return { style: s, base: 0.04, sheet: [[d.x0 + 0.15, d.z0 + 0.15, d.x1 - 0.15, d.z1 - 0.15]] };
+  const up = d.y0 > 0.1, s = PORT[`${d.x0},${d.z0}${up ? ',2' : ''}`]; if (!s) return {};
+  return up ? { style: s, base: 0 } : { style: s, base: 0.04, sheet: [[d.x0 + 0.15, d.z0 + 0.15, d.x1 - 0.15, d.z1 - 0.15]] };
 }
 
 /** 灰浦港: T = makeTools(w, K). */

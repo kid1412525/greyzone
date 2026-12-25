@@ -115,7 +115,15 @@ export function makeKit(w, rt) {
 
     // ---------------------------------------------------------------- furniture
     desk(x, y, z, rot = false) { if (rot) w.C(x, y, z, 0.8, 0.75, 1.6, 'wood'); else w.C(x, y, z, 1.6, 0.75, 0.8, 'wood'); },
-    counter(x0, z0, x1, z1, y = 0, color = '#6a5a48') { w.B(x0, y, z0, x1, y + 1.0, z1, 'paint', { color }); w.B(x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, 'paint', { color: '#2c2a28', collide: false }); },
+    /** Shop counter: boarded front with rails and posts, a kick plate and a worn top. */
+    counter(x0, z0, x1, z1, y = 0, color = '#6a5a48') {
+      if (!w.props.on) { w.B(x0, y, z0, x1, y + 1.0, z1, 'paint', { color }); w.B(x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, 'paint', { color: '#2c2a28', collide: false }); return; }
+      const o = { collide: false }, dark = { ...o, color: '#26231f' }, post = { ...o, color: '#6e5c48' }, X = x1 - x0 > z1 - z0;
+      w.B(x0, y, z0, x1, y + 1.0, z1, 'board', { color, surface: 'wood' }); w.B(x0 - 0.05, y + 1.0, z0 - 0.05, x1 + 0.05, y + 1.05, z1 + 0.05, 'board', { ...o, color: '#8a745a' });
+      w.B(x0 - 0.012, y, z0 - 0.012, x1 + 0.012, y + 0.11, z1 + 0.012, 'paint', dark); w.B(x0 - 0.022, y + 0.90, z0 - 0.022, x1 + 0.022, y + 1.0, z1 + 0.022, 'board', post); w.B(x0 - 0.018, y + 0.11, z0 - 0.018, x1 + 0.018, y + 0.20, z1 + 0.018, 'board', post);
+      const L = X ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(L / 0.85));
+      for (let i = 0; i <= n; i++) { const c = (X ? x0 : z0) + 0.03 + (L - 0.06) * i / n; if (X) w.B(c - 0.04, y + 0.2, z0 - 0.018, c + 0.04, y + 0.9, z1 + 0.018, 'board', post); else w.B(x0 - 0.018, y + 0.2, c - 0.04, x1 + 0.018, y + 0.9, c + 0.04, 'board', post); }
+    },
     shelf(x0, z, len, y = 0, h = 2.0, depth = 0.6, color = '#5a5e58') {
       w.B(x0, y, z - depth / 2, x0 + len, y + h, z - depth / 2 + 0.05, 'paint', { color, collide: false });
       for (const sy of [0.1, 0.75, 1.4, h - 0.05]) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.04, z + depth / 2, 'paint', { color, collide: !w._ghost, noNav: true });
@@ -186,7 +194,17 @@ export function makeKit(w, rt) {
       for (const ww of wz) for (const lx of wx) P(lx - 0.12, 0, ww - 0.36, lx + 0.12, 0.72, ww + 0.36, 'paint', dk);
     },
     barrier(x, z, along) { if (along) w.C(x, 0, z, 2.2, 0.85, 0.6, 'concrete'); else w.C(x, 0, z, 0.6, 0.85, 2.2, 'concrete'); },
-    rail(x0, z0, x1, z1, y, h = 1.0) { w.B(x0, y, z0, x1, y + h, z1, 'paint', { color: '#5a5d58' }); },
+    /** Steel railing: posts, hand rail, two flats and thin bars. It stops the body, not bullets or the eye. */
+    rail(x0, z0, x1, z1, y, h = 1.0) {
+      if (h < 0.3) { w.B(x0, y, z0, x1, y + h, z1, 'paint', { color: '#5a5d58' }); return; }
+      w.B(x0, y, z0, x1, y + h, z1, 'paint', { visible: false, noBullet: true });
+      const X = x1 - x0 > z1 - z0, a0 = X ? x0 : z0, a1 = X ? x1 : z1, c = X ? (z0 + z1) / 2 : (x0 + x1) / 2, st = { collide: false, color: '#666a63', surface: 'metal' }, worn = { collide: false, color: '#8b8d86', surface: 'metal' };
+      const b = (p, q, r, u0, u1, o) => (X ? w.B(p, y + u0, c - r, q, y + u1, c + r, 'paint', o) : w.B(c - r, y + u0, p, c + r, y + u1, q, 'paint', o));
+      const n = Math.max(1, Math.round((a1 - a0) / 1.4)), sp = (a1 - a0) / n;
+      b(a0, a1, 0.028, h - 0.045, h, worn); b(a0 + 0.02, a1 - 0.02, 0.012, h - 0.16, h - 0.125, st); b(a0 + 0.02, a1 - 0.02, 0.012, 0.09, 0.125, st);
+      for (let i = 0; i <= n; i++) { const p = Math.min(a1 - 0.045, a0 + i * sp); b(p, p + 0.045, 0.0225, 0, h - 0.045, st); b(p - 0.03, p + 0.075, 0.05, 0, 0.012, st); }
+      for (let i = 0; i < n; i++) { const m = Math.max(1, Math.round(sp / 0.15)); for (let k = 1; k < m; k++) { const p = a0 + i * sp + 0.02 + k * sp / m; b(p - 0.007, p + 0.007, 0.007, 0.125, h - 0.16, st); } }
+    },
 
     // ---------------------------------------------------------------- street furniture
     /** Vending machine with its front towards `face`. */
