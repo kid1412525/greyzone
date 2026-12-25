@@ -11,6 +11,7 @@
 //   GunPass  the pass that draws hands and gun: smooth edges, and parts right before the aiming eye out of focus
 // weapon-models.js calls dressGunScene() once per loaded model; skins.js asks paintedGun() for a painted copy.
 // ============================================================
+import './light-loop.js';   // changes the light chunk that is read below
 import * as THREE from 'three';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
