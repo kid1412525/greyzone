@@ -14,6 +14,7 @@ import { prefs as gzPrefs } from '../settings.js';
 import { mountBase } from './base-ui.js';
 import { FACILITIES, RECIPES } from '../base.js';
 import { insuranceDialog } from './insurance-ui.js';
+import { deployCheck } from './deploy-check.js';   // 防具の耐久・金庫の中身の警告
 import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } from './tasks-ui.js';
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
 import { mountSeason, seasonOnShow } from './season-ui.js';   // season / leaderboard / mastery panels + end-of-season dialog
@@ -529,6 +530,7 @@ export class Hideout {
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
     const scav = takeScavChoice();
     if (!mapId || this.mode !== 'menu') return;
+    if (scav) { this.busy = true; const go = await deployCheck(p, { sfx: (n) => this.sfx(n), scav: true }); this.busy = false; if (!go || this.mode !== 'menu') return; }
     if (scav) { this.game.wantFullscreen?.(); this.busy = true; await awaitMap(mapId); this.busy = false; startScavRun(this.game, mapId); return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
     const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();
     const mm = mapMeta(mapId);
@@ -540,6 +542,8 @@ export class Hideout {
       this.busy = false;
       if (!ok) return;
     }
+    this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n) }); this.busy = false;
+    if (!checked || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }

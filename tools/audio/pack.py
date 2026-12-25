@@ -45,7 +45,7 @@ FILES = {
     'spots': (spots('spot_metal spot_sheet spot_crow spot_drip spot_gust spot_relay gen_pull gen_run radio power'), 1, 48, 52, 24000, 16000),
     'spots_deep': (spots('spot_deep spot_door spot_drop spot_pour spot_pipe spot_vent'), 1, 48, 52, 24000, 16000),
     'spots_sea': (spots('gull wave hull spot_rig buoy ship_horn'), 1, 48, 52, 24000, 16000),
-    'space': (['space/*'], 1, 56, 60, 24000, 16000),
+    'space': (['space/*'], 1, 54, 53, 24000, 16000),
     'ir': (['ir/*'], 2, 128, 144, 48000, 32000),
     'mus_lobby_a': (['mus/lobby_a*'], 2, 92, 92, 32000, 24000),
     'mus_lobby_b': (['mus/lobby_b*'], 2, 92, 92, 32000, 24000),
@@ -57,7 +57,7 @@ FILES = {
 }
 for b in 'yard snow street harbor valley shell lab tunnel gallery hull hideout space_in space_low space_out'.split():
     FILES['amb_' + b] = ([f'bed/{b}_*'], 2, 72, 68, 24000, 16000)
-LOOP = re.compile(r'^(bed|mus)/(?!lobby)')
+LOOP = re.compile(r'^((bed|mus)/(?!lobby)|space/sp_(core|pump)\.wav)')
 RAW = re.compile(r'^(mus|sting|ir)/')            # levels are part of the recording: not normalised
 SHARP = re.compile(r'^(gun/crack|hit/whiz)')     # the peak is the sound: never rounded off, the player turns it up instead; one gain for the whole set, so that no take has a smaller head than the others
 

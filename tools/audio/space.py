@@ -50,19 +50,20 @@ def f(i):   # clamps let go, a hand's width of steel moves, clamps bite
 
 
 def _air(dur, up, seed):
-    """air leaving (up=False) or filling a lock: with the air goes the low end, then everything"""
+    """air leaving (up=False): full at once, then weaker by the same share every moment, thinner and higher until only a whistle of it is left. Air coming in (up=True): a narrow jet
+    behind the valve that opens into the room, broader and lower as the pressures meet, and dies away on its own"""
     n = int(dur * SR)
     t = np.arange(n) / SR / dur
-    k = t if up else 1 - t                          # amount of air
-    src_ = n1(hp(src(S(r'steam_or_air_hissing'), 2 + seed, dur), 120, 1)) if True else None
+    src_ = n1(hp(src(S(r'steam_or_air_hissing'), 2 + seed, dur), 120, 1))
     y = .6 * src_[:n] + .55 * n1(noise(dur, seed, .5))
-    out = np.zeros(n)
-    m = 9                                           # high-pass that slides with the pressure: cross-fade of fixed bands
-    for j in range(m):
+    m, out = 9, np.zeros(n)
+    k = 1 - np.clip(t * 1.25, 0, 1) ** .7 if up else t ** .6            # 0 = broad and low, 1 = thin and high
+    for j in range(m):                              # cross-fade of fixed bands
         c = j / (m - 1)
-        w = np.clip(1 - np.abs(k ** .8 - c) * (m - 1), 0, 1)
-        out += lp(hp(y, 90 + 2600 * (1 - c) ** 1.6, 1), 2200 + 9000 * c ** .7, 1) * w
-    return out * (.03 + k ** 1.25), t
+        w = np.clip(1 - np.abs(k - c) * (m - 1), 0, 1)
+        out += (lp(hp(y, 180 + 2300 * c ** 1.5, 1), 7000 - 2600 * c, 1) if not up else lp(hp(y, 110 + 1500 * c ** 1.4, 1), 1500 + 5200 * c, 1)) * w
+    e = 10 ** (-1.75 * t) if not up else np.minimum(1, t / .03) * (.42 + .58 * np.clip(t / .35, 0, 1)) * np.where(t < .55, 1, 10 ** (-1.7 * (t - .55) / .45))
+    return out * e, t
 
 
 @recipe('space/sp_vent', 2)
@@ -70,7 +71,7 @@ def f(i):
     a, t = _air(2.6, False, 1 + i)
     v = lay((slap(i, 600), 0, -4), (shut(i, (130, 62)), 0, -3))
     r = thump(1.1, 58, 30, .3, 1.0, 1.4, .02)
-    return finish(lay((v, 0, -3), (a, 20, 0), (r, 10, -7), (close_up(ev(R('D_20'), 0, maxd=.1), 200), 2480, -26)), 2.6, .001, .25, hpf=40)
+    return finish(lay((v, 0, -3), (a, 20, 0), (r, 10, -7), (close_up(ev(R('D_20'), 0, maxd=.1), 200), 2300, -20)), 2.6, .001, .25, hpf=40)
 
 
 @recipe('space/sp_jet', 3)
@@ -207,36 +208,42 @@ def f(i):   # capacitors, coils fired in sequence down the track, the sled leave
     return finish(lay(*y, dur=D), D, .01, 1.4, hpf=24)
 
 
+def _round(x, T, X=2.0):
+    """T seconds that go round without a seam: noise crosses over at equal power (whatever is made of whole waves needs no crossing and is added afterwards)"""
+    n, k = int(T * SR), int(X * SR)
+    y = x[:n].copy()
+    f = np.linspace(0, np.pi / 2, k)
+    y[:k] = x[:k] * np.sin(f) + x[n:n + k] * np.cos(f)
+    return y
+
+
+def _breathe(T, seed, dB, n=5):
+    """slow, uneven, and the same at both ends: whole waves of 1..n turns per round"""
+    r = rng(seed)
+    t = np.arange(int(T * SR)) / SR
+    y = sum(np.sin(2 * np.pi * k * t / T + r.uniform(0, 6)) / k ** .3 for k in range(1, n + 1))
+    return amp(dB * y / np.abs(y).max())
+
+
 @recipe('space/sp_pump', 1)
-def f(i):   # a coolant pump behind its housing: an even hum and water in a pipe, no strokes to count. 4.4 s and 0.8 s of overlap → repeat it every 4.4 s (space-play.js)
-    T, X = 4.4, .8
-    m = int((T + X) * SR)
-    h = mono(hum(T, 50, [(1, -4), (2, -3), (3, -14), (4, -16), (6, -24)], 8))
-    fl = lp(hp(noise(T, 50, .8), 120, 1), 700, 1)
-    y = n1(np.concatenate([h, h])[:m]) + 1.1 * n1(np.concatenate([fl, fl])[:m])
-    k = int(X * SR)
-    y[:k] *= np.sin(np.linspace(0, np.pi / 2, k))
-    y[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))
-    return norm(hp(y, 45, 1), -3)
+def f(i):   # a coolant pump behind its housing: an even hum and water in a pipe, no strokes to count. One round of 7 s, played as a loop (audio-real.js _running)
+    T = 7.0
+    t = np.arange(int(T * SR)) / SR
+    h = sum(amp(g) * np.sin(2 * np.pi * 50 * k * t + p) for k, g, p in ((1, -4, 0), (2, -3, 1), (3, -14, 2), (4, -16, 3), (6, -24, 4)))
+    fl = _round(lp(hp(noise(T + 2.1, 50, .8), 120, 1), 700, 1), T)
+    return norm(n1(h) + 1.1 * n1(fl) * _breathe(T, 51, .35), -3)
 
 
 @recipe('space/sp_core', 1)
-def f(i):   # the reactor while it runs: the chord the start-up ends on, perfectly even, and coolant in thick pipes. 4.4 s and 1 s of overlap on both ends → repeat it every 4.4 s
-    T, X = 4.4, 1.0
-    n, m = int(T * SR), int((T + X) * SR)
-    t = np.arange(m) / SR
+def f(i):   # the reactor while it runs: the chord the start-up ends on, coolant in thick pipes, and a soft turning at 300-900 Hz that a small speaker plays too. One round of 16 s, played as a loop
+    T = 16.0
+    t = np.arange(int(T * SR)) / SR
     r = rng(12)
-    y = np.zeros(m)
-    for f, a in ((41.2, 1), (61.7, .8), (82.4, .6), (123.5, .38), (164.8, .26), (247, .16), (329.6, .12), (494.4, .08), (659.2, .05), (988.8, .025)):
-        for d in (0,):                                          # whole numbers of waves in the loop, one of each: nothing beats, nothing comes round again
-            y += a * np.sin(2 * np.pi * (round(f * T) + d) / T * t + r.uniform(0, 6))
-    fl = lp(hp(noise(T, 13, .5), 160, 1), 1500, 1)[:n]
-    fl = np.concatenate([fl, fl])[:m]
-    y = sat(n1(y) * 1.5, 1.5) + 1.0 * n1(fl)
-    k = int(X * SR)
-    y[:k] *= np.sin(np.linspace(0, np.pi / 2, k))
-    y[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))
-    return norm(hp(y, 32, 1), -3)
+    y = sum(a * np.sin(2 * np.pi * round(f * T) / T * t + r.uniform(0, 6)) for f, a in ((41.2, 1), (61.7, .8), (82.4, .6), (123.5, .38), (164.8, .26), (247, .16), (329.6, .12), (494.4, .08), (659.2, .05)))
+    fl = _round(lp(hp(noise(T + 2.1, 13, .5), 160, 1), 1300, 1), T)
+    mid = _round(bp(noise(T + 2.1, 14, .3), 320, 900, 2), T) * (.86 + .14 * np.sin(2 * np.pi * round(.62 * T) / T * t))
+    y = sat(n1(y) * 1.5, 1.5) + .9 * n1(fl) * _breathe(T, 15, .35) + .35 * n1(mid)
+    return norm(y, -3)
 
 
 @recipe('space/sp_alarm', 1)
