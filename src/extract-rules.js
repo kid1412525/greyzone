@@ -226,6 +226,7 @@ export class ExtractRules {
     G.rotation.y = Math.atan2(-e.x, -e.z);   // face the zone centre
     e.lamp = lamp('#ff3020'); e.lamp.position.y = 2.75; G.add(e.lamp);
     this.group.add(G);
+    this.boxes.push(this.game.phys.addBox(e.x - 0.06, y, e.z - 0.06, e.x + 0.06, y + 2.6, e.z + 0.06, 'metal', { noNav: true }));   // the post
   }
 
   buildGenerator(gen) {

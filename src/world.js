@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { IndoorLights } from './indoor-lights.js';
 import { createNoise2D, mulberry32 } from './noise.js';
+import { modelBoxes } from './model-boxes.js';
 import { terrainH, onTerrain, HILLS, RAVINE, WATER_Y, setTerrainProfile } from './terrain.js';
 import { buildFacility, facilityHeight } from './maps/facility.js';   // second map (src/maps/facility.js)
 import { buildMetro, metroHeight } from './maps/metro.js';   // third map (src/maps/metro.js)
@@ -137,6 +138,7 @@ const WHITE = [1, 1, 1];
 const hexc = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 // ---------------- World ----------------
+const HULL = { genset: 7, spool: 8 };   // models whose boxes are measured layer by layer (look → hull)
 export class World {
   constructor(scene, physics, quality, seed = 1, mapId = 'outskirts', mats = null) {
     const before = new Set(scene.children);   // everything this world adds to the scene is removed again by dispose()
@@ -172,6 +174,7 @@ export class World {
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
     this._ghost = false; buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
     if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
+    this.seal();
     this.flush();
     this.indoorLights = new (this.ownLight ? DamLights : IndoorLights)(this);   // ceiling lamps in roofed rooms + a light pool near the camera (before the props are built: it hangs bay lamps)
     this.props.build(this.objects);
@@ -222,6 +225,64 @@ export class World {
     if (!this.sheets) return this.mounds ? this.mound(x, z, y) ?? y : y; if (!this._skin || this._skinN !== this.sheets.length) { this._skin = new Map(); this._skinN = this.sheets.length; for (const s of this.sheets) for (let i = Math.floor(s[0] / 8); i <= Math.floor(s[2] / 8); i++) for (let j = Math.floor(s[1] / 8); j <= Math.floor(s[3] / 8); j++) { const k = i * 4096 + j; if (!this._skin.has(k)) this._skin.set(k, []); this._skin.get(k).push(s); } }
     let r = y; for (const s of this._skin.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && s[4] < y + 0.05 && s[5] > r && s[5] < y + 0.12) r = s[5]; const m = this.mounds ? this.mound(x, z, y) : null; return m != null && m > r ? m : r;
   }
+  /** What stops a round and a foot in a gable roof that is drawn as two slopes: flat layers about 15 cm high, each as wide as the roof is halfway up the layer (never more than a hand beyond the slope). */
+  slope(x0, z0, x1, z1, y, rise, axis, surface = 'concrete', end = 0) {   // end: how far the tiles stick out over the gables (nothing solid there)
+    if (axis === 'x') { x0 += end; x1 -= end; } else { z0 += end; z1 -= end; }
+    const n = Math.max(2, Math.round(rise / 0.15)), X = axis === 'x', half = (X ? z1 - z0 : x1 - x0) / 2, m = X ? (z0 + z1) / 2 : (x0 + x1) / 2;
+    for (let i = 0; i < n; i++) { const r = half * (1 - (i + 0.5) / n), a = y + rise * i / n, b = y + rise * (i + 1) / n; if (X) this.B(x0, a, m - r, x1, b, m + r, 'concrete', { visible: false, surface }); else this.B(m - r, a, z0, m + r, b, z1, 'concrete', { visible: false, surface }); }
+  }
+  /** Colliders finer than those the layout was made with: added when everything stands, so that nothing else moves. */
+  late(f) { (this.later ||= []).push(f); }
+  /** Boxes measured from the model that stands at (x, z), in place of L: n layers, each as wide as the shape there (rocks, heaps). */
+  hull(name, x, z, L, n = 4, k = 0.84) {
+    this.late(() => {
+      const Q = new THREE.Box3(), it = this.props.items.find((i) => { if (i.model !== name) return false; const g = i.q.lods[0]; if (!g.boundingBox) g.computeBoundingBox(); Q.copy(g.boundingBox).applyMatrix4(i.m); return x > Q.min.x && x < Q.max.x && z > Q.min.z && z < Q.max.z && L[0].y0 < Q.max.y && L[0].y1 > Q.min.y; }); if (!it) return;
+      const g = it.q.lods[0], A = g.attributes.position, I = g.index, P = [], v = new THREE.Vector3(); for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(it.m); P.push([v.x, v.y, v.z]); }
+      const N = I ? I.count : A.count, id = (i) => P[I ? I.getX(i) : i], y0 = Math.max(Math.min(...P.map((p) => p[1])), terrainH(x, z) - 0.3), y1 = Math.max(...P.map((p) => p[1])), h = (y1 - y0) / n, B = Array.from({ length: n }, () => [1e9, 1e9, -1e9, -1e9]);
+      for (let i = 0; i < N; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = id(i + a), q = id(i + b); for (let l = 0; l < n; l++) { const y = y0 + (l + 0.5) * h; if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) continue; const t = (y - p[1]) / (q[1] - p[1]), X = p[0] + (q[0] - p[0]) * t, Z = p[2] + (q[2] - p[2]) * t, e = B[l]; e[0] = Math.min(e[0], X); e[1] = Math.min(e[1], Z); e[2] = Math.max(e[2], X); e[3] = Math.max(e[3], Z); } }
+      const o = { noNav: L[0].noNav, surface: L[0].surface }, mat = L[0].mat; this.phys.drop(L);
+      B.forEach((e, l) => { if (e[2] < e[0]) return; const cx = (e[0] + e[2]) / 2, cz = (e[1] + e[3]) / 2, a = (e[2] - e[0]) / 2 * k, b = (e[3] - e[1]) / 2 * k; this.phys.addBox(cx - a, l ? y0 + l * h : y0 - 0.3, cz - b, cx + a, y0 + (l + 1) * h, cz + b, mat, o); });
+    });
+  }
+  /** Collider of an upright cylinder (tanks, silos, chimneys): boxes with their corners a hand outside the shell. */
+  disc(cx, cz, r, y0, h, surface = 'metal', o = {}) {
+    const R = r + 0.06, k = Math.max(2, Math.min(16, Math.round(Math.sqrt(r) * 6.5)));
+    for (let i = 0; i < k; i++) { const a = ((i + 0.5) / k) * Math.PI / 2; this.C(cx, y0, cz, 2 * R * Math.cos(a), h, 2 * R * Math.sin(a), 'concrete', { visible: false, surface, ...o }); }
+  }
+  /** The kits note every bar, post and pipe they draw (from a to b, half thickness r). seal(), when everything stands, gives those that no collider covers one of their own, so what looks solid is solid. */
+  note(a, b, r, surface = 'metal') { if (!this._ghost && !this._free) (this.bars ||= []).push([a, b, r, surface]); }
+  /** An open shelf: a body meets one block, a round only the boards and the goods (seal() measures the models standing in it). */
+  shelfBlock(x0, y0, z0, x1, y1, z1, o = {}) { (this.shelves ||= []).push([x0, y0, z0, x1, y1, z1]); return this.B(x0, y0, z0, x1, y1, z1, 'wood', { ...o, visible: false, noBullet: true }); }
+  /** Boards of a shelf model: [y0, y1] of every level that spans it. */
+  boards(geo) {
+    if (geo.userData.boards) return geo.userData.boards; const A = geo.attributes.position, I = geo.index, B = geo.boundingBox || (geo.computeBoundingBox(), geo.boundingBox), L = new Map(), out = [], N = I ? I.count : A.count, id = (i) => (I ? I.getX(i) : i);
+    for (let i = 0; i < N; i += 3) { const [a, b, c] = [id(i), id(i + 1), id(i + 2)], y = A.getY(a); if (Math.abs(A.getY(b) - y) > 0.01 || Math.abs(A.getY(c) - y) > 0.01) continue; const k = Math.round(y * 50); L.set(k, (L.get(k) || 0) + Math.abs((A.getX(b) - A.getX(a)) * (A.getZ(c) - A.getZ(a)) - (A.getX(c) - A.getX(a)) * (A.getZ(b) - A.getZ(a))) / 2); }
+    const F = (B.max.x - B.min.x) * (B.max.z - B.min.z);   // a level counts when its flat faces cover the footprint, not only the rims
+    for (const k of [...L.keys()].sort((a, b) => a - b)) { if (L.get(k) < 0.5 * F) continue; const y = k / 50, q = out[out.length - 1]; if (q && y - q[1] < 0.07) q[1] = y; else out.push([y, y + 0.02]); }
+    return (geo.userData.boards = out);
+  }
+  seal() {
+    for (const f of this.later || []) f(); this.later = null;
+    if (this.shelves && this.props.items.length) {
+      const c = new THREE.Vector3(), Q = new THREE.Box3();
+      for (const it of this.props.items) { const geo = it.q.lods[0], b = geo.boundingBox || (geo.computeBoundingBox(), geo.boundingBox); Q.copy(b).applyMatrix4(it.m); Q.getCenter(c);
+        if (!this.shelves.some((s) => c.x > s[0] - 0.1 && c.x < s[3] + 0.1 && c.y > s[1] && c.y < s[4] + 0.6 && c.z > s[2] - 0.1 && c.z < s[5] + 0.1)) continue;
+        if (/shelf|rack/.test(it.model)) { const sy = it.m.elements[5], ty = it.m.elements[13]; for (const [a, e] of this.boards(geo)) this.phys.addBox(Q.min.x, ty + a * sy, Q.min.z, Q.max.x, ty + e * sy, Q.max.z, 'metal', { noNav: true }); }
+        else if (Q.max.y - Q.min.y > 0.1) this.phys.addBox(Q.min.x + 0.02, Q.min.y, Q.min.z + 0.02, Q.max.x - 0.02, Q.max.y - 0.02, Q.max.z - 0.02, 'wood', { noNav: true }); }
+    }
+    for (const [L, F] of this.refit || []) { this.phys.drop(L); const noNav = L.every((b) => b.noNav); for (const b of F) this.phys.addBox(...b, L[0].mat, { noNav }); } this.refit = null;
+    const ph = this.phys, L = this.bars || [], tmp = [], has = (x, y, z) => { for (const b of ph.near(x, z, 0.02, tmp)) if (!b.noBullet && x > b.x0 - 0.03 && x < b.x1 + 0.03 && z > b.z0 - 0.03 && z < b.z1 + 0.03 && y > b.y0 - 0.03 && y < b.y1 + 0.03) return true; return false; }, add = [];
+    for (const [a, b, r, surface] of L) {
+      const D = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], A = D.map(Math.abs), len = Math.hypot(...D); if (len < 0.25 || Math.max(a[1], b[1]) + r < terrainH(a[0], a[2]) + 0.3) continue;
+      const k = A[1] >= A[0] && A[1] >= A[2] ? 1 : A[0] >= A[2] ? 0 : 2, side = Math.max(...A.filter((_, i) => i !== k)), lat = Math.max(0.12, Math.min(0.35, r * 2)), n = Math.max(1, Math.ceil(side / lat), Math.ceil(len / 0.6)), e = Math.max(0.03, r * 0.9 - side / n / 4), at = (t) => a.map((v, i) => v + D[i] * t);
+      let run = null; const put = () => { if (!run) return; const p = at(run[0] / n), q = at(run[1] / n); add.push([0, 1, 2].map((i) => Math.min(p[i], q[i]) - (i === k ? 0 : e)), [0, 1, 2].map((i) => Math.max(p[i], q[i]) + (i === k ? 0 : e)), surface); run = null; };
+      for (let i = 0; i < n; i++) { if (has(...at((i + 0.5) / n))) { put(); continue; } if (run && side / n < 0.02) run[1] = i + 1; else { put(); run = [i, i + 1]; } }
+      put();
+    }
+    for (let i = 0; i < add.length; i += 3) this.phys.addBox(...add[i], ...add[i + 1], add[i + 2], { noNav: true });
+    if (globalThis.__gzDiag) console.log('[seal]', this.mapId, L.length, 'bars', add.length / 3, 'boxes');
+    this.bars = null;
+  }
   C(cx, y0, cz, w, h, d, mat, o) { return this.B(cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2, mat, o); }
   /** Top of the snow mound at (x, z), or null: mounds are soft heaps without collision ([x, y, z, half width, height, half depth, cos, sin] in this.mounds). */
   mound(x, z, y) {
@@ -231,8 +292,8 @@ export class World {
 
   /** Wall along an axis with rectangular openings. axis 'x': runs along x at z in [fixed-t/2, fixed+t/2]. */
   wall(axis, fixed, a0, a1, y0, h, t, mat, openings = [], o = {}) {
-    const ops = openings.map((p) => ({ a: p.at - p.w / 2, b: p.at + p.w / 2, y0: y0 + (p.y0 ?? 0), y1: y0 + (p.y1 ?? 2.2) })).sort((p, q) => p.a - q.a);
-    for (const p of ops) if (p.y0 - y0 > 0.3 && o.visible !== false) (this.windows ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1 });   // lit windows at night (src/weather.js)
+    const ops = openings.map((p) => ({ a: p.at - p.w / 2, b: p.at + p.w / 2, y0: y0 + (p.y0 ?? 0), y1: y0 + (p.y1 ?? 2.2), ...(p.door ? { door: true } : {}) })).sort((p, q) => p.a - q.a);
+    for (const p of ops) if (p.y0 - y0 > 0.3 && !p.door && o.visible !== false) (this.windows ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1 });   // lit windows at night (src/weather.js)
     for (const p of ops) if (p.y0 - y0 <= 0.3 && p.y1 - p.y0 >= 1.7 && p.b - p.a >= 0.7 && p.b - p.a <= 5 && o.collide !== false) (this.doorways ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1, t });   // walk-through openings (clearDoorways)
     if (o.visible !== false && !this._ghost) (this.walls ||= []).push({ axis, fixed, a0, a1, y0, h, t, mat, ops });   // trim pass (src/maps/trim.js)
     const prevTag = this._tag; this._tag = 'wall';
@@ -257,8 +318,11 @@ export class World {
   look(names, legacy, add) {
     const g = this._ghost, on = (typeof names === 'string' ? [names] : names).every((n) => this.props.has(n));
     if (on) this._ghost = true;
+    const n0 = this.phys.boxes.length, fit = on && !g && !this.ownLight && this.mapId !== 'space' ? [] : null;
     let r; try { r = legacy?.(); } finally { this._ghost = g; }
-    if (on && !g) add((name, x, y, z, yaw, o) => this.props.add(name, x, y, z, yaw, o && this.snow && o.snow == null ? { ...o, snow: this.snow } : o));
+    if (on && !g) add((name, x, y, z, yaw, o) => { if (fit) fit.push(modelBoxes(name, x, y, z, yaw, o)); return this.props.add(name, x, y, z, yaw, o && this.snow && o.snow == null ? { ...o, snow: this.snow } : o); });
+    if (fit?.length && fit.every(Boolean) && this.phys.boxes.length > n0) (this.refit ||= []).push([this.phys.boxes.slice(n0), fit.flat()]);   // vehicles, boats: seal() puts the boxes measured from the model in place of those of the old look
+    else if (fit?.length === 1 && HULL[names] && this.phys.boxes.length > n0) { const L = this.phys.boxes.slice(n0), b = L[0]; this.hull(names, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, L, HULL[names], 0.98); }
     return r;
   }
   /** One model for one old look. */
@@ -448,7 +512,7 @@ export class World {
       this.B(x - len / 2, y0, z + W / 2 - t, x + len / 2, y0 + H, z + W / 2, 'container', { color: col });
       this.B(x - len / 2, y0, z - W / 2, x - len / 2 + t, y0 + H, z + W / 2, 'container', { color: col });
       // open door leaf
-      this.B(x + len / 2, y0, z + W / 2, x + len / 2 + 0.05, y0 + H, z + W / 2 + 1.2, 'container', { color: col });
+      this.B(x + len / 2, y0, z - W / 2 - 1.2, x + len / 2 + 0.05, y0 + H, z - W / 2, 'container', { color: col });
     } else {
       this.B(x - W / 2, y0, z - len / 2, x + W / 2, y0 + t, z + len / 2, 'container', { color: col });
       this.B(x - W / 2, y0 + H - t, z - len / 2, x + W / 2, y0 + H, z + len / 2, 'container', { color: col });

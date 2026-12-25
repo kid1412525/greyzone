@@ -210,6 +210,12 @@ export const ITEMS = {
     reloadTime: 3.3, sound: 'sniper',
     color: '#3c4a33', desc: '緑のストックが目印の北欧製狙撃銃。ボルト操作が滑らかで、AWMに迫る精度を持つ。',
   },
+  w_ssg08: {
+    glb: 'sniper_ssg08', name: 'SSG 08 狙撃銃「金鵄」', short: '金鵄', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 880000, rarity: 'legendary', minLv: 26,
+    caliber: '8.4', mag: 7, rpm: 68, modes: ['bolt'], cycle: 0.88, recoil: 2.8, spread: 0.00125, adsZoom: 1.6, ergo: 38, model: 'sniper', optic: 'md_6x',
+    reloadTime: 3.1, sound: 'sniper',
+    color: '#b8892e', desc: '梨地の金で仕上げた折り畳み銃床のボルトアクション狙撃銃。側面に翼を広げた鵄を彫る。連射は控えめだが、.338を遠くまで正確に届ける。【伝説】',
+  },
   w_mrad: {
     glb: 'sniper_mrad', name: 'MRAD 狙撃銃「天穹」', short: '天穹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1250000, rarity: 'legendary', minLv: 30,
     caliber: '8.4', mag: 10, rpm: 85, modes: ['bolt'], cycle: 0.7, recoil: 2.6, spread: 0.0011, adsZoom: 1.6, ergo: 40, model: 'sniper', optic: 'md_8x',

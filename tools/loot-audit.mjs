@@ -11,6 +11,7 @@ const ui = process.argv.indexOf('--url'), url = ui > 0 ? process.argv[ui + 1] : 
 const PAGE = String.raw`(async () => {
   const g = window.game, sl = (t) => new Promise((r) => setTimeout(r, t));
   const map = new URLSearchParams(location.search).get('m');
+  try { await Promise.race([(await import('/src/prop-models.js')).propsReady(), sl(30000)]); } catch (e) { await sl(8000); }      // without the models the map is built in its plain look, and shelves are not what the player sees
   g.startRaid(map); await sl(6000);
   const SIZE = { crate: [0.9, 0.62, 0.62], toolbox: [0.55, 0.3, 0.28], medcase: [0.6, 0.38, 0.4], weaponbox: [1.3, 0.32, 0.5], jacket: [0.7, 0.18, 0.5], safe: [0.7, 0.8, 0.65], computer: [0.22, 0.48, 0.5], filing: [0.55, 1.3, 0.6], military: [1.1, 0.55, 0.6] };
   const list = g.containers.list.filter((c) => !c.extra && c.model), phys = g.phys;
