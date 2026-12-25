@@ -184,7 +184,16 @@ function sledgeGLB(g, out, src) {
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
 const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], balisong: null };
+/** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
+function bakedBlade(kind, g, out) {
+  const src = window.__gzProceduralGuns ? null : getMeleeGLB(kind); if (!src) return false;
+  const B = BLADES[kind], glow = B ? gm(out, ...B, 0.0006) : null;
+  src.traverse((n) => { if (n.name === 'tip') out.muzzle.position.setFromMatrixPosition(n.matrixWorld); if (!n.isMesh) return;
+    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; if (n.material.name === 'lamp' && glow) c.material = glow; g.add(c); });
+  return out.glb = true;
+}
 function bladeModel(kind, g, out) {
+  if (bakedBlade(kind, g, out)) return;
   const B = BLADES[kind], K = meleeMats(kind), glow = B ? gm(out, ...B, kind === 'machete' ? 0.0009 : 0.0006) : K.socket, m = buildBlade(kind); let hot = null;
   const put = (parts, g) => { for (const [nm, geo] of Object.entries(parts)) {
     const mat = nm === 'glow' ? glow : nm === 'molten' ? (hot ||= molten(glow)) : K[nm] || K.flat, o = new THREE.Mesh(geo.clone(), mat);      // own geometry: skins remap its UVs
