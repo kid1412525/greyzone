@@ -26,13 +26,14 @@ import './boss-sekimori.js';  // 灰沢ダム: 水門番「堰守」
 import { ITEMS } from './items.js';
 import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
-import { MAPS } from './maps/index.js';
+import { MAPS, mapMeta } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
 import { RAID_TIERS, RAID_TIER_ORDER } from './high-rate.js';
 import { COLLECT_IDS } from './collectibles.js';
 
 export const BR_LEVEL = 20;
-export const BR_TIME = 15 * 60;
+/** A boss raid lasts as long as any other sortie on that map. */
+export const brTime = (mapId) => mapMeta(mapId).time || 20 * 60;
 export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
 export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
@@ -102,7 +103,7 @@ export function bossRaidDeployHTML(game, mapId) {
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><small>${esc(m?.name || '')}</small></b>
-      <span title="区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 全ボス撃破で報酬ケース解放\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 制限 ${mmss(BR_TIME)} · 全撃破で報酬</span>
+      <span title="区域の首領 3 体が同時出現 · 護衛強化・一般兵は減少 · 全ボス撃破で報酬ケース解放\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 制限 ${mmss(brTime(mapId))} · 全撃破で報酬</span>
       <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
       <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回</span></div>
     ${locked
@@ -284,7 +285,6 @@ function start(dir, spawn) {
   }
   const keep = new Set(dir.squads.flatMap((S) => S.members));
   const culled = cullBots(g, keep);
-  g.timeLeft = Math.min(g.timeLeft || BR_TIME, BR_TIME);
   R = { map: mapId, tier, t0: g.raidT || 0, squads: dir.squads.slice(), cleared: false, clearT: null, fee, culled, hudT: 0, best: (tier === 'normal' ? rec.best[mapId] : rec.bestBy[tier]?.[mapId]) || null, newBest: false };
   R.cache = placeCache(g, mapId);
   hud(true);

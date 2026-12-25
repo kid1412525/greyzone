@@ -25,7 +25,7 @@ import { Effects, hitPower } from './effects.js';
 import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
 import { Tactical } from './tactical.js';
 import { uploader, WEAPON_MODELS_EVENT, preloadWeaponModels, wholeReady } from './weapon-models.js';
-import { quiet, within, cover, uncover } from './ready.js';
+import { quiet, within, cover, uncover, whenOpen } from './ready.js';
 import { awaitMap } from './map-preload.js';
 import { loadChars } from './chars/assets.js';
 import { Input } from './input.js';
@@ -363,7 +363,18 @@ class Game {
       if (!(await quiet(end))) console.warn('[ready] started before every file had arrived');
     } catch (e) { console.error('[ready]', e); }
   }
-  async uncover() { await within(wholeReady(), performance.now() + 1500); return uncover(); }   // (guns handed out by the mission or the scav kit are only known now)
+  async uncover() { await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } return uncover(); }
+  /** Behind the cover, before the clock runs: everything the card has to do for the first time. The first look around used to build its programs and send its pictures one by one, a jolt for each. So: all programs of the map at once, one turn of the camera, then wait until the frames come evenly. 9 s at most. */
+  async settle() {
+    if (this.state !== 'raid' || !this.composer) return; const r = this.renderer, t0 = performance.now(), end = t0 + 9000, S = this.settling = { yaw: 0, gaps: [], n: 0 };
+    const frames = async (n) => { const to = S.n + n; while (S.n < to && performance.now() < end) await new Promise((q) => setTimeout(q, 4)); };
+    await frames(2);
+    const rt = r.getRenderTarget(); let p; try { r.setRenderTarget(this.composer.renderTarget1); p = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(rt); } await within(p, end);
+    S.all = performance.now() - t0; await within(Promise.all([this.bots?.warm?.(), warmGuns(this), warmGuns(this, true)]), end);
+    for (let i = 0; i < 8; i++) { S.yaw = i / 8 * Math.PI * 2; await frames(2); } S.yaw = 0;
+    do { await frames(1); } while (performance.now() < end && !(S.gaps.length >= 8 && Math.max(...S.gaps.slice(-8)) < Math.max(34, 1.8 * [...S.gaps.slice(-8)].sort((a, b) => a - b)[4])));
+    console.info('[settle]', Math.round(S.all), Math.round(performance.now() - t0), 'ms');
+  }   // (guns handed out by the mission or the scav kit are only known now)
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
     this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
@@ -438,7 +449,7 @@ class Game {
     this.audio.setWorld(this);   // surroundings for reverb / ambience / floor materials (audio-scene.js)
     this.audio.setAmbience('raid');
     this.audio.setMusic(-1);
-    this.audio.sfx('raid_start');
+    whenOpen(() => this.audio.sfx('raid_start'));
     const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
@@ -953,11 +964,13 @@ class Game {
     this.timer.update();
     const rawDt = this.timer.getDelta();
     if (this.photo?.active) { this.photo.frame(rawDt); return; }   // フォトモード: whole game frozen
-    if (this.paused) { if ((this._pauseN = (this._pauseN || 0) + 1) % 4 === 1) this.composer.render(); this.input.endFrame(); return; }   // 一時停止: the world stands still, the picture stays
+    if (this.paused && !this.settling) { if ((this._pauseN = (this._pauseN || 0) + 1) % 4 === 1) this.composer.render(); this.input.endFrame(); return; }   // 一時停止: the world stands still, the picture stays
     perfTick(this, rawDt, this.state === 'raid');
     const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;
-    if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
+    const S = this.settling;      // behind the cover: the raid stands still, the camera looks around (settle)
+    if (S) { if (!S.n++) this.updateRaid(0.001); S.gaps.push(rawDt * 1000); this.camera.rotation.y = this.player.yaw + S.yaw; this.camera.updateMatrixWorld(); }
+    else if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
     else if (this.state === 'menu') {
       this.updateMenu(dt);
       // menu is mostly opaque: render at reduced rate
