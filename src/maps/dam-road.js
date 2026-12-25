@@ -41,15 +41,15 @@ export function patchRoad(mat, paint = false) {
           diffuseColor.rgb = mix(diffuseColor.rgb, mud, clamp(max(lit, mid) * 1.25, 0.0, 1.0) * grains);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.036, 0.05, 0.018), shade * smoothstep(0.62, 0.78, b.y) * smoothstep(1.0, 0.1, ed) * 0.6);`}
           float lvl = rut * (0.2 + 0.1 * a.z) + smoothstep(1.0, 0.2, ed) * 0.16 + (a.x - 0.5) * 0.6 + (b.y - 0.5) * 0.36 + (c.z - 0.5) * 0.06;
-          rPud = smoothstep(0.17, 0.215, lvl) * smoothstep(0.35, 0.8, uWet); rFilm = uWet * (0.72 + 0.28 * smoothstep(0.02, 0.17, lvl));
+          rPud = smoothstep(0.15, 0.245, lvl) * smoothstep(0.35, 0.8, uWet); rFilm = uWet * (0.72 + 0.28 * smoothstep(0.02, 0.17, lvl));
           diffuseColor.rgb *= mix(1.0, ${paint ? '0.72' : '0.235'}, rFilm); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.016, 0.0135), rPud * ${paint ? '0.5' : '0.62'}); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (uWet > 0.01) { float D = distance(vWp, cameraPosition); vec2 w = (texture2D(tNz, vWp.xz * 0.9 + uTime * vec2(0.05, 0.03)).zw - 0.5) * 0.012; if (D < 26.0) w += rainRings(vWp.xz) * 0.16 * (1.0 - D / 26.0) * uWet * mix(0.3, 1.0, rPud); rN = normalize(vec3(w.x, 1.0, w.y)); normal = normalize(mix(normal, normalize((viewMatrix * vec4(rN, 0.0)).xyz), max(rPud, rFilm * 0.6))); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.36, rFilm), 0.07, rPud);')
       .replace('#include <opaque_fragment>', `if (uWet > 0.01) { vec3 V = normalize(vWp - cameraPosition), R = reflect(V, rN); R.y = abs(R.y); float F = 0.035 + 0.965 * pow(1.0 - clamp(-dot(V, rN), 0.0, 1.0), 4.2);
-          vec2 az = normalize(R.xz + 1e-4); float n = texture2D(tNz, az * 0.21 + vWp.xz * 0.004).w * 0.6 + texture2D(tNz, az * 0.55).z * 0.4, th = mix(0.62, 0.1, vRd.w) * (0.55 + 0.9 * n), sf = mix(0.3, 0.05, rPud);
+          vec2 az = normalize(R.xz + 1e-4); float n = texture2D(tNz, az * 0.21 + vWp.xz * 0.004).w * 0.6 + texture2D(tNz, az * 0.55).z * 0.4, th = mix(0.62, 0.1, vRd.w) * (0.55 + 0.9 * n), sf = mix(0.3, 0.09, rPud); th += 0.16 * rPud;
           vec3 top = airC(vec3(0.0, 1.0, 0.0)), tree = vec3(0.62, 0.74, 0.55) * dot(top, vec3(0.333)) * 0.16; vec3 mir = mix(tree, airC(R), smoothstep(th - sf, th + sf, R.y));
-          float k = max(rPud, rFilm * 0.55) * F; outgoingLight = outgoingLight * (1.0 - k) + mir * k * 2.1;
+          float k = max(rPud, rFilm * 0.55) * F; outgoingLight = outgoingLight * (1.0 - k) + mir * k * mix(1.5, 1.15, rPud);
           for (int i = 0; i < 4; i++) { vec4 q = uLp[i]; if (q.w < 0.01) continue; vec3 L = q.xyz - vWp; float dl = length(L); L /= dl; float ac = 1.0 - dot(normalize(R.xz + 1e-4), normalize(L.xz + 1e-4)), up = R.y - L.y, lobe = mix(exp(-ac * 60.0 - up * up * 5.0) * 0.22, exp(-ac * 700.0 - up * up * 34.0) * 1.6, rPud) * (0.75 + 0.5 * texture2D(tNz, vWp.xz * 1.7).w); outgoingLight += vec3(1.0, 0.8, 0.52) * q.w * lobe * (0.05 + F) * uWet / (1.0 + dl * dl * 0.004); } }   // an overcast sky is far brighter than what the exposure shows of it
         #include <opaque_fragment>`);
   };

@@ -1,3 +1,4 @@
+import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
@@ -20,6 +21,7 @@ import { World, HALF } from './world.js';
 import { mapMeta } from './maps/index.js';
 import { Effects, hitPower } from './effects.js';
 import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
+import { Tactical } from './tactical.js';
 import { uploader, WEAPON_MODELS_EVENT } from './weapon-models.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
@@ -27,6 +29,8 @@ import { Bots } from './bots.js';
 import { Throwables } from './throwables.js';
 import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
+import { preloadProps, propGen } from './prop-models.js';   // Blender props
+import { LightVolume } from './light-volume.js';   // 光の体積 (sky visibility + lamp fill)
 import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
 import { Minimap } from './minimap.js';   // HUD minimap
@@ -74,13 +78,13 @@ import { scavRecover, scavSpawn, scavRaidStart, scavTick, scavKill, scavSettle, 
 import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './killcam.js';   // death recap + killcam
 import { metaRaidStart, metaKill, metaHit, metaRaidEnd } from './seasons.js';   // season score + weapon mastery (src/seasons.js, src/mastery.js)
 import { seasonResultUI } from './ui/season-ui.js';
-import { clamp, damp, lerp, rand, shuffle, glowTexture } from './utils.js';
+import { clamp, damp, lerp, rand, shuffle } from './utils.js';
 import { touchMode, installTouchViewport, fullscreenBroken } from './touch-mode.js';   // スマホ対応 (タッチモード)
 import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause menu)
 
 const QUALITY = {
   low: { pr: touchMode ? 1.0 : 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
-  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true },
+  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true, lod: 0.5 },   // lod: how far the finest level of a model reaches (src/prop-models.js)
   high: { pr: Math.min(window.devicePixelRatio || 1, 1.5), shadow: 4096, bloom: true, pbr: true },
 };
 const RAID_TIME = 20 * 60;
@@ -188,9 +192,11 @@ class Game {
     this.scene.environment = envTex; this.scene.environmentIntensity = 0.35;
     this.viewScene.environment = envTex; this.viewScene.environmentIntensity = 0.55;
     this.phys = new Physics();
+    preloadProps(this.quality);   // public/models/props/*.glb (src/prop-models.js)
     this.world = new World(this.scene, this.phys, this.quality, 7);
     this.world.initSurfaces?.(r);   // PBR textures: anisotropy + pre-upload while the menu is up (src/surfaces.js)
     this.containers = new LootContainers(this.scene, this.phys, this.world);
+    this.lightVol = new LightVolume(this);
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
@@ -332,6 +338,7 @@ class Game {
     this.phys.boxes.length = 0;
     for (const c of this.phys.cells) c.length = 0;
     this.world = new World(this.scene, this.phys, this.quality, 7, mapId, old.M);
+    if (this.bloom) this.bloom.strength = this.world.bloom ?? 0.35;      // a map may ask for less glare (no air on the moon)
     if (this.containers.group) this.scene.remove(this.containers.group);
     this.containers = new LootContainers(this.scene, this.phys, this.world);
     this.nav = new NavGrid(this.phys, (this.world.half || HALF) + 4, 1);
@@ -346,7 +353,8 @@ class Game {
       // allowed, but warn: no weapon
     }
     if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
-    if ((this.world.mapId || 'outskirts') !== mapId) this.loadMap(mapId);   // map select (src/maps/)
+    preloadProps(this.quality);
+    if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
     this.hideout.hide();
     this.state = 'raid';
@@ -414,7 +422,7 @@ class Game {
     const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
-    this.warmGuns(); this.warmGuns(true);
+    this.warmGuns(); this.warmGuns(true); this.ground.warm();
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
@@ -901,49 +909,10 @@ class Game {
     // audio listener
     const f = P.forward;
     this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, f.x, f.y, f.z);
-    this.updateTactical(d, P, scoped);
+    (this.tac ||= new Tactical(this)).update(d, P, scoped, dt);   // weapon light and laser (tactical.js)
     this.inv.update(dt);
     this.map.update(dt);
     this.minimap?.update(dt);
-  }
-
-  /** Weapon light (spot light from the gun) and laser dot. */
-  updateTactical(d, P, scoped) {
-    if (!this.tac) {
-      const spot = new THREE.SpotLight('#fff1d6', 0, 48, 0.4, 0.5, 1.5);
-      spot.castShadow = false;
-      this.scene.add(spot, spot.target);
-      const tex = glowTexture();
-      const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: new THREE.Color('#ff2020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
-      dot.visible = false; this.scene.add(dot);
-      this.tac = { spot, dot, dir: new THREE.Vector3(), right: new THREE.Vector3(), light: null };
-    }
-    const T = this.tac, cam = this.camera, alive = this.state === 'raid' && !P.dead;
-    cam.getWorldDirection(T.dir);
-    T.right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-    const lightOn = alive && !!d?.light && !!P.lightOn;
-    T.spot.intensity = lightOn ? 90 : 0;
-    if (lightOn) {
-      T.spot.position.copy(cam.position).addScaledVector(T.right, 0.18).y -= 0.12;
-      T.spot.target.position.copy(cam.position).addScaledVector(T.dir, 12);
-    }
-    if (T.light !== lightOn) { T.light = lightOn; this.hud.weaponChanged(P.item); }
-    // laser dot where the gun points
-    const showDot = alive && !!d?.laser && !scoped;
-    T.dot.visible = false;
-    if (showDot) {
-      const o = cam.position, v = T.dir;
-      let t = 120;
-      const hit = this.phys.raycast(o.x, o.y, o.z, v.x, v.y, v.z, t);
-      if (hit) t = hit.t;
-      if (v.y < -1e-4) t = Math.min(t, -o.y / v.y);
-      if (t < 119) {
-        T.dot.position.copy(o).addScaledVector(v, t - 0.03);
-        const s = 0.05 + t * 0.006;
-        T.dot.scale.set(s, s, 1);
-        T.dot.visible = true;
-      }
-    }
   }
 
   updateMenu(dt) {
@@ -980,6 +949,7 @@ class Game {
     if (this.state === 'raid') this.effects.barrelSmoke(dt, this);
     this.effects.update(dt * (this.slowMo || 1), this.phys);
     this.grade.uniforms.uTime.value = this.time % 100;
+    this.lightVol.update(dt);   // src/light-volume.js
     this.gfx?.update(dt);   // sun shadow fit, AO / DOF toggles (src/postfx.js)
     this.composer.render();
     this.input.endFrame();

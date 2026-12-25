@@ -35,14 +35,17 @@ export const ROADS = [
   [3.0, [43, -66], [43, -78], [44, -86]], [2.6, [-31, -88], [-60, -80], [-80, -74]],
   [2.6, [-71, 0], [-85, 6.5], [-94, 18.6], [-104, 21.4], [-114, 18.8], [-134, 18.6]], [2.6, [-94, 18.6], [-93, 32], [-82, 56]],
   [3.0, [0, 72], [0, 82]], [3.0, [0, 78], [-14, 104], [-20, 134]], [3.0, [0, 76], [30, 84], [58, 96], [92, 98], ...[0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1].map(rampXZ), [77, 57]],
-  [2.6, [84, 10], [104, 10], [122, 16]], [2.6, [62, -50], [80, -46], [92, -40]],
+  [2.6, [84, 10], [104, 10], [122, 16]], [2.6, [62, -50], [80, -46], [92, -40], [110, -41], [127, -40.5]],
+  [2.4, [0, -70], [-12, -68.5], [-21.5, -60], [-23.5, -46], [-24.5, -30], [-25, -23]], [2.4, [58, -72], [66, -66], [69, -50], [70, -30], [69.5, -15]],      // service lanes round the wings
 ];
+/** Places kept clear of rocks: oxygen posts, stores and cover along the roads. */
+export const KEEP = [[-34, -76, 4], [-86, 20, 3.5], [60, 76, 3.5], [84, -52, 3.5], [55.6, 22, 3.5], [-92, -10, 5], [-84.5, 12.5, 3], [-100, 6, 3.5], [-90.5, 1.8, 3], [131, -34, 5.5], [120, -47.5, 5], [124, -35, 2.5], [111.5, -36.4, 3], [126.5, -46, 3]];
 /** Flattened ground: rect / circle → target height, margin, strength. */
 const FLAT = [
   { r: R(-76, -21, 86, 21), h: 0, m: 9 }, { r: R(-26, -66, 70, -18), h: 0, m: 8 }, { r: R(31, -78.4, 55.4, -66), h: 0, m: 4 }, { r: R(-52, 18, 56, 72), h: 0, m: 7 },
   ...PADS.map((p) => ({ c: [p.x, p.z, p.r + 2.5], h: 0.0, m: 10 })), { c: [0, 97, 19], h: 0, m: 8 },
   { r: R(-114, 58, -50, 116), h: 0, m: 10, k: 0.72 }, { c: [HILL.x, HILL.z, HILL.top], h: HILL.h, m: 5 }, { r: R(84, -92, 112, -44), h: 0.0, m: 8, k: 0.7 },
-  { c: [-104, 10, 9], h: 0, m: 6, k: 0.6 }, { c: [-121, 18.6, 11.5], h: 0.2, m: 8 }, { c: [-17.6, 121.1, 11.5], h: -0.8, m: 8 },
+  { c: [-104, 10, 9], h: 0, m: 6, k: 0.6 }, { c: [125, -39, 11], h: 0.3, m: 9, k: 0.85 }, { c: [-121, 18.6, 11.5], h: 0.2, m: 8 }, { c: [-17.6, 121.1, 11.5], h: -0.8, m: 8 },
 ];
 
 const nz = createNoise2D(1969), nz2 = createNoise2D(4711);
@@ -58,8 +61,8 @@ const flatDist = (f, x, z) => (f.c ? Math.hypot(x - f.c[0], z - f.c[1]) - f.c[2]
 // ---- crater field (power law), kept off the built-up ground
 export const CRATERS = (() => {
   const g = mulberry32(17), out = [];
-  for (let i = 0; i < 420; i++) {
-    const r = Math.min(13, 1.5 * Math.pow(1 - g(), -0.58)), x = (g() * 2 - 1) * 158, z = (g() * 2 - 1) * 158, age = g();
+  for (let i = 0; i < 1100; i++) {
+    const r = Math.min(13, 1.6 * Math.pow(1 - g(), -0.58)), x = (g() * 2 - 1) * 158, z = (g() * 2 - 1) * 158, age = g();
     if (FLAT.some((f) => flatDist(f, x, z) < r * 1.15)) continue;
     if (Math.hypot(x - MINE.x, z - MINE.z) < MINE.R + r * 0.8) continue;
     if (out.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.75)) continue;
@@ -111,11 +114,15 @@ function surf(x, z) {
 }
 const MASSIFS = [[0.15, 760, 330, 128, 1.7], [0.95, 640, 230, 70, 1.5], [1.75, 820, 350, 150, 1.3], [2.5, 700, 260, 62, 1.8], [3.35, 880, 300, 58, 1.9], [4.05, 900, 330, 46, 1.6], [4.75, 700, 270, 96, 1.6], [5.45, 780, 320, 140, 1.4], [5.95, 560, 170, 44, 1.5]];
 
+const HULLS = [[92, -65, 0.42, 11.5, true], [105.5, -72, 0.95 + Math.PI, 9, false]];      // = HALF_A, HALF_B of space-wreck.js
 /** Furrow ploughed by the cargo ship (space-wreck.js): [x, z, depth, half width], from the first touch to the engine half; soil pushed up in front of the nose. */
 const GOUGE = [[136, -112, 0, 1.4], [128, -102, 0.75, 2.6], [120.5, -92, 0.35, 2.2], [114, -83.2, 1.0, 3.2], [109.8, -77.6, 0.75, 3.5], [104.5, -70.4, 0, 3.4]], PUSHED = [84.2, -61.6, 0.85, 3.4];
 function gouge(x, z) {
   if (x < 78 || z > -54) return [0, 0]; let h = 0, k = 0, bd = 1e9;
   for (let i = 1; i < GOUGE.length; i++) { const [ax, az, ad, aw] = GOUGE[i - 1], [bx, bz, b, bw] = GOUGE[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d >= bd) continue; bd = d; const D = lerp(ad, b, t), W = lerp(aw, bw, t) * (1 + 0.14 * nz2(x * 0.35, z * 0.35)), q = d / W; h = q < 1 ? -D * (1 - q * q) ** 1.3 : 0; h += D * 0.62 * Math.exp(-(((d - W - 0.55) / 0.95) ** 2)) * (0.75 + 0.5 * nz2(x * 0.42 + 5, z * 0.42)); k = Math.min(1, D * 1.6) * (1 - smooth((d - W - 1.2) / 3.5)); }
+  for (const [hx, hz, yaw, L, open] of HULLS) {      // soil shouldered aside by the two halves lies against their flanks (not in front of the cargo door, not in the tear)
+    const dx = x - hx, dz = z - hz, c = Math.cos(yaw), n = Math.sin(yaw), u = dx * c - dz * n, v = dx * n + dz * c, a = Math.abs(v); if (a < 1.9 || a > 6 || Math.abs(u) > L / 2 + 1 || (open && v > 0)) continue;
+    const e = smooth((L / 2 + 0.6 - Math.abs(u)) / 2.2) * (0.62 + 0.75 * nz2(x * 0.55 + 9, z * 0.55)), b = 0.62 * Math.exp(-(((a - 2.55) / (a < 2.55 ? 0.8 : 1.25)) ** 2)) * e; h += b; k = Math.max(k, Math.min(1, b * 2.4)); }
   { const d = Math.hypot(x - PUSHED[0], z - PUSHED[1]) / PUSHED[3]; if (d < 1) { h += PUSHED[2] * smooth(1 - d) * (0.8 + 0.4 * nz2(x * 0.5, z * 0.5)); k = Math.max(k, smooth(1.4 - d * 1.4)); } } return [h, k];
 }
 // ---- 1 m grid
@@ -127,6 +134,7 @@ function buildGrid() {
     const x = G0 + i, z = G0 + j; let h = surf(x, z), gr = 0;
     const rd = roadDist(x, z); if (rd < 3.5) { const k = 1 - smooth(rd / 3.5); h = lerp(h, rolling(x, z) * 0.75 + (Math.hypot(x - HILL.x, z - HILL.z) < HILL.R ? h - rolling(x, z) * 0.75 : 0), Math.hypot(x - MINE.x, z - MINE.z) < MINE.R + 2 ? 0 : k * 0.9); gr = k; }
     for (const f of FLAT) { const d = flatDist(f, x, z); if (d < f.m) { const k = (1 - smooth(d / f.m)) * (f.k ?? 1); h = lerp(h, f.h, k); if (!f.k) gr = Math.max(gr, k); } }
+    if (rd > -0.6 && rd < 2.4 && Math.hypot(x - MINE.x, z - MINE.z) > MINE.R + 2 && !PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 2.5)) h += 0.15 * Math.exp(-(((rd - 0.75) / 0.6) ** 2)) * clamp(0.65 + 0.9 * nz2(x * 0.21 + 3, z * 0.21), 0, 1.4);      // soil the blade pushed aside
     { const [q, k] = gouge(x, z); h += q; gr *= 1 - k; }
     { const b = bermH(x, z); if (b > 0) { h = Math.max(h, h * 0.4 + b); gr = Math.min(gr, 0.25); } }
     GRID[j * GN + i] = h; GRADED[j * GN + i] = gr;
@@ -175,7 +183,7 @@ export function buildGround(w, M, cut) {
       { const k = gouge(x, z)[1]; if (k > 0) ej = Math.max(ej, k * 0.6); }
       a += ej * 0.05 - gr * 0.018; for (const p of PADS) { const q = Math.hypot(x - p.x, z - p.z) - p.r; if (q > -1 && q < 16) { const an = Math.atan2(z - p.z, x - p.x); a += 0.05 * Math.exp(-q / 6) * (0.6 + 0.4 * Math.sin(an * 11 + nz(an * 2, 1) * 4)); } }
       c.setRGB(lerp(a, 0.25, hi), lerp(a * 0.972, 0.24, hi), lerp(a * 0.915, 0.22, hi)); const pt = 0.9 + 0.12 * nz2(x * 0.02, z * 0.02); col.set([c.r * pt, c.g * pt, c.b * pt], k * 3);
-      mix.set([w._foot ? w._foot(x, z) : 0, gr, ej], k * 3); l1[k * 4 + 3] = 255;
+      mix.set([w._foot ? w._foot(x, z) : 0, gr, 1 - smooth((roadDist(x, z) + 0.7) / 1.3)], k * 3); l1[k * 4 + 3] = 255;
     }
     for (let j = 0; j < nzn; j++) for (let i = 0; i < nx; i++) { const [x, z] = at(i + 0.5, j + 0.5); if (skip(x, z)) continue; const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, q = d + 1; if ((i + j) & 1) idx.push(a, d, b, b, d, q); else idx.push(a, d, q, a, q, b); }
     if (!idx.length) return;
@@ -266,7 +274,7 @@ export class RockField {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 /** Footpaths between doors, stations and places of work. */
-export const WALKS = [[[0, -65], [2, -68], [3.4, -72], [1, -80], [2, -88]], [[3.6, -66.4], [1.4, -66], [-6, -70], [-7.4, -71.4]], [[-73.6, 0], [-76, 2.4], [-84, 9], [-97, 11.2]], [[-73.4, 1.4], [-73.8, 3.0]], [[0, 73], [0.6, 80], [-0.2, 84.5]], [[1.4, 73.2], [3.6, 73.0]], [[65, 0], [66, 1.5], [68.4, 1.6], [71, 1.7]], [[-91, -78], [-88, -81], [-87, -84]], [[-90, -90], [-94, -93], [-99, -91]], [[88, -58], [92, -61], [96.5, -62.5], [101, -60.4]], [[92, -61], [90, -66], [93, -71]], [[-100.6, 13.2], [-104, 15.4], [-107.6, 13], [-108, 8.6], [-105, 5.8], [-101, 7]], [[-101, 7], [-99.4, 8.2]], [[14.4, 97], [18, 96], [21, 92]], [[90, 55.5], [93, 50], [97, 49.8]], [[88, 60], [86, 65.4]], [[-44, -76], [-44, -80]], [[36, -68], [30, -72], [31, -75]], [[-22, 24], [-14, 24.4], [-9, 27]], [[-60, 72], [-66, 76], [-62, 80]]];
+export const WALKS = [[[0, -65], [2, -68], [3.4, -72], [1, -80], [2, -88]], [[3.6, -66.4], [1.4, -66], [-6, -70], [-7.4, -71.4]], [[-73.6, 0], [-76, 2.4], [-84, 9], [-97, 11.2]], [[-73.4, 1.4], [-73.8, 3.0]], [[0, 73], [0.6, 80], [-0.2, 84.5]], [[1.4, 73.2], [3.6, 73.0]], [[65, 0], [66, 1.5], [68.4, 1.6], [71, 1.7]], [[-91, -78], [-88, -81], [-87, -84]], [[-90, -90], [-94, -93], [-99, -91]], [[88, -58], [92, -61], [96.5, -62.5], [101, -60.4]], [[92, -61], [90, -66], [93, -71]], [[-100.6, 13.2], [-104, 15.4], [-107.6, 13], [-108, 8.6], [-105, 5.8], [-101, 7]], [[-101, 7], [-99.4, 8.2]], [[14.4, 97], [18, 96], [21, 92]], [[90, 55.5], [93, 50], [97, 49.8]], [[88, 60], [86, 65.4]], [[-44, -76], [-44, -80]], [[36, -68], [30, -72], [31, -75]], [[-22, 24], [-14, 24.4], [-9, 27]], [[-60, 72], [-66, 76], [-62, 80]], [[-1.2, -65.4], [-9, -64], [-17, -68], [-27, -73]], [[1.6, -65.6], [12, -63], [22, -66], [31, -70]], [[-8, -66], [-13, -61], [-18.4, -58]], [[-73.8, -1], [-74, -8], [-66, -14], [-58, -16]], [[1, 74], [9, 78], [16, 86]], [[-1, 74.4], [-9, 76], [-15, 71]], [[66, -1], [72, -8], [80, -10]]];
 /** Strip of tracks draped on the ground. kind 'track' (wheel plates) | 'walk' (boot prints). */
 export function trackStrip(w, M, kind, pts, wd, opt = {}) {
   const tile = opt.tile ?? (kind === 'track' ? 0.62 : 2.6), P = [], step = 0.45;
@@ -291,9 +299,10 @@ function finishStrips(w, M) {
 /** Wheel and boot tracks: every road twice in each direction, side trips, footpaths between doors, stations and places of work. */
 export function buildTracks(w, M) {
   const side = (P, o) => P.map(([x, z], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / l * o, z + (b[0] - a[0]) / l * o]; });
+  const wander = (P, k) => { const o = []; let s = 0; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 5)); for (let j = i === 1 ? 0 : 1; j <= n; j++) { const q = nz2(s * 0.05 + k * 7, k) * 1.7 * k; o.push([ax + dx * j / n - dz / L * q, az + dz * j / n + dx / L * q]); s += L / n; } } return o; };
   const wheels = (P, o, gauge = 1.12, wd = 0.40) => { for (const s of [-1, 1]) trackStrip(w, M, 'track', side(P, o + s * gauge), wd); };
-  for (const [, ...P] of ROADS) { wheels(P, 0.55); wheels(P, -0.75, 1.12, 0.38); }
-  for (const P of [[[-90, 6], [-97, 12], [-103, 19], [-112, 23]], [[-92, 30], [-97, 38], [-99, 41]], [[44, -72], [62, -74], [78, -66], [88, -58]], [[42, -92], [40, -78], [43, -67], [44, -54]], [[-60, -80], [-66, -90], [-62, -99], [-52, -104]], [[100, 74], [98, 64], [95, 58], [88, 60], [84, 54], [88, 47], [96, 50]], [[71, 52.5], [78, 52], [85, 50]], [[58, 40], [66, 37], [70, 33], [66.5, 26], [64, 16]], [[-82, 56], [-84, 66], [-98, 70], [-110, 72]], [[-82, 56], [-78, 76], [-86, 81], [-108, 84]], [[-78, 76], [-74, 98], [-90, 104], [-109, 106]], [[27, 84], [27, 78]], [[0, -78], [8.6, -78.5], [14, -76]]]) wheels(P, 0);
+  for (const [, ...P] of ROADS) { wheels(P, 0.55); wheels(P, -0.75, 1.12, 0.38); wheels(wander(P, 1.0), 0.1, 0.95, 0.34); wheels(wander(P, 1.3), 0, 1.2, 0.44); }
+  for (const P of [[[-90, 6], [-97, 12], [-103, 19], [-112, 23]], [[-92, 30], [-97, 38], [-99, 41]], [[44, -72], [62, -74], [78, -66], [88, -58]], [[42, -92], [40, -78], [43, -67], [44, -54]], [[-60, -80], [-66, -90], [-62, -99], [-52, -104]], [[100, 74], [98, 64], [95, 58], [88, 60], [84, 54], [88, 47], [96, 50]], [[71, 52.5], [78, 52], [85, 50]], [[58, 40], [66, 37], [70, 33], [66.5, 26], [64, 16]], [[-82, 56], [-84, 66], [-98, 70], [-110, 72]], [[-82, 56], [-78, 76], [-86, 81], [-108, 84]], [[-78, 76], [-74, 98], [-90, 104], [-109, 106]], [[27, 84], [27, 78]], [[-30, -64], [-18, -66], [-8, -72], [6, -76], [20, -76]], [[-26, -74], [-14, -73], [-4, -66.5], [8, -69]], [[-36, -52], [-28, -58], [-20, -70], [-24, -80]], [[18, -62], [12, -70], [2, -78]], [[12, 74], [6, 80], [-6, 84], [-16, 80]], [[-96, 24], [-84, 26], [-76, 14]], [[86, 14], [80, 24], [66, 28]], [[-60, 4], [-78, 8], [-80, 22], [-70, 34]], [[0, -78], [8.6, -78.5], [14, -76]]]) wheels(P, 0);
   for (const P of WALKS) trackStrip(w, M, 'walk', P, 0.62);
   finishStrips(w, M);
 }

@@ -5,6 +5,7 @@
 //   D  the stoplogs of the spillway bays below the hoist deck, cable tray and strip lamps under the slab
 //   E  two more road blocks, F  a road repair that was never finished (blue sheet, cones, trestles)
 // Every group leaves at least 2.4 m of the road free (bots and the boss walk this road).
+import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { At, sack, SACKC, sandbags, ammoCans, gunCloth, kettle, mug, pick, chairDown } from './dam-items.js';
 import { roadBlock } from './dam-yard.js';
@@ -59,14 +60,28 @@ function floats(A, R) {
   A.tube('solid', [[-0.3, 0.02, 1.0], [-0.2, 0.3, 0.74], [-0.1, 0.72, 0.5], [0.0, 1.06, 0.2], [0.05, 1.3, 0], [0.12, 1.02, -0.24], [0.16, 0.6, -0.56], [0.2, 0.05, -0.84], [0.5, 0.02, -1.0]], 0.017, '#3c3a36', 5); A.shade(0, 0, 1.05, 1.55, 0.68, 0.2, F);
 }
 
+/** One trunk lying along x (yaw about its middle), half length l, radius r. */
+function driftLog(B, x, y, z, l, r, yaw, R, color) {
+  const Q = [-1, -1 + r * 0.16 / l, -1 + r * 0.6 / l, ...Array.from({ length: 11 }, (_, i) => -0.86 + i * 0.172), 1 - r * 0.6 / l, 1 - r * 0.16 / l, 1], n = Q.length - 1, seg = 14, ca = Math.cos(yaw), sa = Math.sin(yaw), ph = R() * 6.28, col = new THREE.Color(color), C = [col.r, col.g, col.b], dark = C.map((v) => Math.min(1, v * 1.35)), heart = C.map((v) => v * 0.8), knots = Array.from({ length: 4 }, () => [R() * 1.5 - 0.75, R() * 6.28, 0.12 + R() * 0.16]);
+  const ring = (i) => { const t = Q[i], w = (1 - Math.abs(t)) * l / r, e = 0.84 + 0.16 * Math.min(1, Math.sqrt(w / 0.6)), bx = t * l, by = Math.sin(t * 2.1 + ph) * r * 0.16, bz = Math.sin(t * 1.7 + ph * 2.3) * r * 0.55, q = r * (1.0 - 0.26 * t + 0.16 * Math.max(0, -t - 0.7) / 0.3) * e, L = [];
+    for (let k = 0; k <= seg; k++) { const a = (k % seg) / seg * 6.28318; let b = 1 + 0.045 * Math.sin(a * 3 + ph + t * 2) + 0.03 * Math.sin(a * 7 + ph * 3 - t * 5); for (const [kt, ka, kh] of knots) { const da = Math.atan2(Math.sin(a - ka), Math.cos(a - ka)); b += kh * Math.exp(-(((t - kt) * l / 0.14) ** 2) - (da / 0.42) ** 2); } const cy = Math.cos(a), cz = Math.sin(a), oz = bz + cz * q * b; L.push([[x + bx * ca + oz * sa, y + by + cy * q * b, z - bx * sa + oz * ca], [cz * sa, cy, cz * ca], a * r, bx]); } return { L, c: [x + bx * ca + bz * sa, y + by, z - bx * sa + bz * ca] }; };
+  const P = Array.from({ length: n + 1 }, (_, i) => ring(i)), put = (v, c, m = null) => B._v(v[0], ...(m || v[1]), c, [v[2] * 2, v[3] * 0.7]);
+  for (let i = 0; i < n; i++) for (let k = 0; k < seg; k++) { const a = P[i].L[k], b = P[i].L[k + 1], c = P[i + 1].L[k + 1], d = P[i + 1].L[k]; for (const v of [a, b, c, a, c, d]) { const m = (Math.sin(v[2] / r * 5 + ph * 7) * 0.5 + Math.sin(v[2] / r * 2 - v[3] * 1.3 + ph) * 0.5) * 0.17 + Math.sin(v[3] * 3.1 + ph * 5 + v[2] * 9) * 0.07, wet = v[1][1] < -0.2 ? 0.62 : 1; put(v, C.map((q, h) => q * (0.98 + m) * wet * (h === 2 && m < -0.08 ? 0.9 : 1))); } }      // sun-bleached streaks between darker ones, damp below
+  for (const [e, s] of [[P[0], -1], [P[n], 1]]) { const N = [s * ca, 0, -s * sa]; for (let k = 0; k < seg; k++) { const a = e.L[k], b = e.L[k + 1], m = [e.c, N, 0, 0], T = s > 0 ? [m, a, b] : [m, b, a]; for (const v of T) B._v(v[0], ...N, v === m ? heart : dark, [v[0][1] * 1.7, (v[0][2] - z) * 1.7]); } }
+  for (const [kt, ka, kh] of knots) if (kh > 0.2) { const t = kt, b = P.reduce((a, p, i) => (Math.abs(Q[i] - t) < a[0] ? [Math.abs(Q[i] - t), p.c] : a), [9])[1], u = [Math.sin(ka) * sa, Math.cos(ka), Math.sin(ka) * ca], len = r * 1.25 + 0.05 + R() * 0.12; B.tube([[b[0] + u[0] * r * 0.7, b[1] + u[1] * r * 0.7, b[2] + u[2] * r * 0.7], [b[0] + u[0] * len + 0.03, b[1] + u[1] * len, b[2] + u[2] * len]], 0.02 + R() * 0.02, color, 6); }
+}
+
 export function crestRoad(w, K) {
-  const R = mulberry32(136), at = (x, z, yaw = 0, y = Y) => new At(K, x, y, z, yaw), Lg = K.inst.log;
+  const R = mulberry32(136), at = (x, z, yaw = 0, y = Y) => new At(K, x, y, z, yaw);
   const solid = (x0, z0, x1, z1, h, mat, low = h < 1.35) => { w.B(x0, CREST, z0, x1, CREST + h, z1, mat, { visible: false }); K.cov(x0, z0, x1, z1, low); };
 
   // ---- A: driftwood on the lake side, floats beside it
-  { const x = -57, z = 42.1; for (const [dx, y, dz, l, r, yaw] of [[0, 0.2, -0.62, 2.2, 0.23, 0.02], [0.3, 0.2, -0.08, 2.35, 0.24, -0.03], [-0.2, 0.19, 0.46, 2.1, 0.22, 0.05], [0.1, 0.55, -0.34, 2.0, 0.2, -0.07], [-0.3, 0.54, 0.2, 1.8, 0.2, 0.09], [0.2, 0.86, -0.06, 1.7, 0.18, 0.02]]) Lg.push([x + dx, CREST + y, z + dz, l, r, r * 1.04, yaw, 0, 0.12]);
-    const B = K.b('bark'); for (let i = 0; i < 26; i++) { const a = (R() - 0.5) * 1.1 + (i % 5 === 0 ? 1.4 : 0), l = 0.5 + R() * 1.1, px = x + (R() - 0.5) * 3.8, pz = z + (R() - 0.5) * 1.5, y = CREST + 0.05 + (i % 3 ? R() * 1.05 : 0), t = (R() - 0.4) * 0.5, c = Math.cos(a) * l, s = Math.sin(a) * l; B.tube([[px - c, y, pz - s * 0.5], [px, y + 0.05 + R() * 0.06, pz + (R() - 0.5) * 0.2], [px + c, y + t * 0.5 + 0.06, pz + s * 0.5]], 0.014 + R() * 0.03, pick(R, ['#9a8d78', '#8a7d69', '#a59a86']), 5); }
-    at(x, z).shade(0, 0, 5.0, 1.9, 0.7, 0.3, F); at(x + 0.6, z - 1.3).flat('crumbs', 0, F + 0.002, 0, 1.6, 0.6, { col: '#5a5044' }); at(x - 1.6, z - 1.2).flat('crumbs', 0, F + 0.003, 0, 1.2, 2.2, { col: '#5a5044' }); solid(x - 2.4, z - 0.95, x + 2.4, z + 0.95, 1.12, 'wood');
+  { const x = -57, z = 42.1; const B = K.b('bark');
+    // trunks the reservoir has washed bare: bent, thicker at the root end, ground round at both ends, a few broken stubs of branches
+    for (const [dx, y, dz, l, r, yaw, c] of [[0.1, 0.2, -0.62, 2.1, 0.2, 0.03, 0], [-0.25, 0.23, -0.14, 2.3, 0.235, -0.04, 1], [0.3, 0.18, 0.36, 1.9, 0.185, 0.06, 2], [0.15, 0.53, -0.4, 1.8, 0.165, -0.09, 1], [-0.35, 0.56, 0.12, 2.0, 0.175, 0.08, 0], [0.35, 0.83, -0.18, 1.5, 0.14, 0.03, 2]]) driftLog(B, x + dx, CREST + y, z + dz, l, r, yaw, R, ['#b9bab4', '#8f8b82', '#d2cfc4'][c]);
+    // what lies among them: limbs resting on the heap, their ends down on the road
+    for (let i = 0; i < 46; i++) { const up = i % 3, a = (R() - 0.5) * 0.9 + (i % 7 === 0 ? 1.2 : 0), l = 0.45 + R() * 0.85, r = 0.014 + R() ** 2 * 0.034, px = x + (R() - 0.5) * 3.7, dz0 = (R() - 0.5) * 1.3, y = CREST + r + (up ? Math.max(0.05, 0.94 - Math.abs(dz0 + 0.12) * 0.95) * (0.75 + R() * 0.2) : 0), c = Math.cos(a) * l, s = Math.sin(a) * l, lean = up ? (R() - 0.5) * 0.24 : 0; B.tube([[px - c, y - lean, z + dz0 - s * 0.5], [px - c * 0.3, y + 0.03 * R(), z + dz0 - s * 0.12 + (R() - 0.5) * 0.1], [px + c * 0.4, y + lean * 0.4 + 0.03 * R(), z + dz0 + s * 0.2 + (R() - 0.5) * 0.08], [px + c, y + lean, z + dz0 + s * 0.5]], r, pick(R, ['#b4b2a8', '#8d8a80', '#cbc8bc']), 6); }
+    at(x, z).shade(0, 0, 5.0, 1.9, 0.7, 0.3, F); at(x + 0.6, z - 1.2).flat('silt', 0, F + 0.002, 0, 2.6, 0.1, { col: '#6a5f4e' }); at(x - 1.5, z - 1.25).flat('silt', 0, F + 0.003, 0, 1.9, 2.2, { col: '#6a5f4e' }); solid(x - 2.4, z - 0.95, x + 2.4, z + 0.95, 1.12, 'wood');
     floats(at(-52.6, 42.2, 0), R); solid(-53.2, 41.4, -52.0, 43.0, 1.2, 'metal'); }
 
   // ---- B: the barricade, facing west

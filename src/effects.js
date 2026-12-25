@@ -69,7 +69,7 @@ export class Effects {
   /** What the open ground is made of at p. */
   soil(p) { const w = this.world, own = w?.surfaceKind?.(p.x, p.y, p.z) || this.audio?.surfaceAt?.(p); if (w?.mapId === 'space') return 'regolith'; if (w?.mounds && w.mound(p.x, p.z, p.y) != null) return 'snow'; for (const r of w?.paved || []) if (p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3]) return 'asphalt'; return own && own !== 'concrete' && SURF[own] ? own : GROUND[w?.mapId] || 'dirt'; }
   /** SURF entry of whatever a ray hit. */
-  surf(h, p) { return SURF[h?.box?.terrain ? this.soil(p) : h?.box?.mat] || SURF.concrete; }
+  surf(h, p) { return SURF[this.world?.surfaceKind?.(p.x, p.y, p.z, h?.nx, h?.ny, h?.nz)] || SURF[h?.box?.terrain ? this.soil(p) : h?.box?.mat] || SURF.concrete; }
   /** Rain falls on this spot: wet ground gives little dust, but it splashes. */
   wetAt(p, n) { return !!this.rain && !this.vacuum && !this.phys?.raycast(p.x + n.x * 0.15, p.y + n.y * 0.15 + 0.05, p.z + n.z * 0.15, 0, 1, 0, 14); }
   /** 0 = daylight or a room, 1 = night under the open sky: how much further a burst is seen to light things up. */

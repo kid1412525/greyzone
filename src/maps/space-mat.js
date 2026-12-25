@@ -9,6 +9,7 @@
 //      indoors  lamps are baked into the vertices (aL0 = lamps on, aL1 = emergency lights), scaled per power zone
 //  • Regolith (ground, rocks): flat Lommel–Seeliger reflectance with an opposition surge instead of Lambert.
 // ============================================================
+import '../light-loop.js';   // changes the light chunk that is read below
 import * as THREE from 'three';
 import { OCT_GLSL, wetNoise } from '../fx/wet.js';
 import { GRIME_GLSL } from '../fx/grime.js';
@@ -266,22 +267,25 @@ function groundExtra(low) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMix; uniform float uRelief; uniform sampler2D uCratN, uCratT, uRegN, uMacN, uFootN;
-      vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }`)
+      vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }
+      vec2 spQ(sampler2D t, vec2 uv) { vec2 g = spN(t, uv); return vec2(0.829 * g.x + 0.559 * g.y, -0.559 * g.x + 0.829 * g.y); }      // read in the turned frame Q, back in P`)
       .replace('#include <map_fragment>', `
       vec2 P = vec2(vWP.x, -vWP.z); vec2 Q = vec2(P.x * 0.829 - P.y * 0.559, P.x * 0.559 + P.y * 0.829);
       float gd = length(vViewPosition); float graded = vMix.y;
       float tn = texture2D(uCratT, P / 26.0).r, tb = texture2D(uCratT, Q / 97.0 + 0.31).r;
-      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb);`)
+      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb) * (1.0 - 0.15 * vMix.x) * (1.0 - 0.24 * smoothstep(0.1, 0.9, vMix.z + (tn - 0.5) * 0.5) * smoothstep(0.0, 0.3, vMix.z));`)
       .replace('#include <normal_fragment_maps>', `
       { vec3 Nw = normalize(vWN);
         float tz = texture2D(uCratT, P / 61.0 + 0.37).r; float br = 0.45 + 1.1 * smoothstep(0.32, 0.68, mix(tb, tz, 0.5));
-        vec2 g = (spN(uCratN, P / 26.0) * br + spN(uCratN, Q / 17.0 + 0.61) * (1.25 - br) * 0.8) * mix(0.78, 0.14, graded) * uRelief;
-        g += spN(uCratN, Q / 83.0 + 0.17) * mix(0.55, 0.10, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
-        g += spN(uRegN, Q / 3.1) * mix(0.62, 0.40, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
+        vec2 g = (spN(uCratN, P / 26.0) * (0.55 + 0.45 * br) + spQ(uCratN, Q / 71.0 + 0.61) * 0.35) * mix(0.92, 0.22, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
+        g += spQ(uCratN, Q / 113.0 + 0.17) * mix(0.40, 0.08, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
+        g += spN(uCratN, P / 7.3 + 0.23) * mix(0.34, 0.12, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
+        g += spQ(uRegN, Q / 3.1) * mix(0.22, 0.32, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
+        g *= mix(0.42, 1.0, smoothstep(0.03, 0.34, abs(dot(Nw, normalize(cameraPosition - vWP)))));      // seen flat, the pits would shrink to ripples
         ${low ? '' : `float nr = 1.0 - smoothstep(3.0, 11.0, gd);
         if (nr > 0.0) g += spN(uMacN, P / 0.62) * 0.55 * nr;
         float fp = vMix.x * (1.0 - smoothstep(30.0, 60.0, gd));
-        if (fp > 0.01) { vec2 f1 = spN(uFootN, vec2(P.x / 1.55, P.y / 3.1)), f2 = spN(uFootN, vec2(Q.y / 1.55, Q.x / 3.1) + 0.43); f2 = vec2(f2.y, f2.x); g = mix(g, g * 0.35 + (length(f1) > length(f2) ? f1 : f2) * 1.05, fp); }`}
+        if (fp > 0.01) { vec2 f1 = spN(uFootN, vec2(P.x / 1.55, P.y / 3.1)), f2 = spN(uFootN, vec2(Q.y / 1.55, Q.x / 3.1) + 0.43); f2 = vec2(f2.y, f2.x); f2 = vec2(0.829 * f2.x + 0.559 * f2.y, -0.559 * f2.x + 0.829 * f2.y); g = mix(g, g * 0.35 + (length(f1) > length(f2) ? f1 : f2) * 1.05, fp); }`}
         normal = normalize((viewMatrix * vec4(normalize(vec3(Nw.x + g.x, Nw.y, Nw.z - g.y)), 0.0)).xyz); }`);
   };
 }
@@ -402,7 +406,7 @@ export function spaceMats(quality) {
     fragmentShader: `uniform sampler2D tC, tN; uniform vec3 uSunD; uniform float uHaze; varying vec2 vUv; varying vec3 vW; varying float vA;
       void main(){ vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 N = normalize(cross(dx, dy)); if (N.y < 0.0) N = -N;
         float det = sign(ux.x * uy.y - ux.y * uy.x); vec3 T = normalize(dx * uy.y - dy * ux.y) * det, B = normalize(dy * ux.x - dx * uy.x) * det;
-        vec2 n = (texture2D(tN, vUv).xy * 2.0 - 1.0) * 1.25; vec3 M = normalize(N + T * n.x + B * n.y);
+        vec2 n = (texture2D(tN, vUv).xy * 2.0 - 1.0) * 1.9; vec3 M = normalize(N + T * n.x + B * n.y);
         float a = max(0.0, dot(N, uSunD)), b = max(0.0, dot(M, uSunD)), r = (b + 0.07) / (a + 0.07);
         float tone = clamp(texture2D(tC, vUv).g / 0.215, 0.6, 1.4), k = clamp(r * mix(1.0, tone, 0.75), 0.22, 1.95), d = distance(cameraPosition, vW);
         k = mix(1.0, k, vA * exp(-uHaze * uHaze * d * d) * (1.0 - smoothstep(70.0, 130.0, d))); gl_FragColor = vec4(vec3(k * 0.5), 1.0); }` });
@@ -428,7 +432,7 @@ export function spaceMats(quality) {
   M.glass.onBeforeCompile = (sh) => { sh.uniforms.tGr = U.tGr; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn;').replace('#include <project_vertex>', '#include <project_vertex>\nvGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = mat3(modelMatrix) * objectNormal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn; uniform sampler2D tGr;').replace('#include <map_fragment>', `
       { vec2 q = abs(vGn.y) > 0.75 ? vGp.xz : vec2(abs(vGn.x) > abs(vGn.z) ? vGp.z : vGp.x, vGp.y); float a = texture2D(tGr, q / 1.7).r, b = texture2D(tGr, vec2(q.x * 0.8 + q.y * 0.35, q.y * 0.25) / 0.9).g, c = texture2D(tGr, q / 0.34).r, s = smoothstep(0.42, 0.80, a * 0.55 + b * 0.45);
-        diffuseColor.rgb = vec3(1.0, 0.98, 0.94) * (0.010 + 0.060 * s * (0.5 + c)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.05;'); };
+        diffuseColor.rgb = vec3(1.0, 0.98, 0.94) * (0.012 + 0.070 * s * (0.5 + c)) * (1.0 + 3.5 * pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = 0.05;'); };
   M.glass.customProgramCacheKey = () => 'sp_glass';
   M.visor = new THREE.MeshStandardMaterial({ color: '#c08a2a', roughness: 0.08, metalness: 1.0, envMapIntensity: 1.6 });
   // prop models: one atlas for solid things, one with cut-outs for plants
@@ -439,6 +443,7 @@ export function spaceMats(quality) {
   // stains, dust, tracks, floor markings: one picture atlas, laid just above the surfaces
   M.stain = patchLit(std({ map: stainTex(), roughness: 0.94, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), '_stain');
   M.blood = patchLit(std({ map: fxTexture('marks_c', true), roughness: 0.42, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), '_stain');      // dried blood: the pictures of the battle marks (src/fx/marks.js)
+  M.shade = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false, map: canvasTexture(64, (c, W) => { const d = c.createImageData(W, W); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const u = Math.max(0, Math.abs((x + 0.5) / W - 0.5) * 2), v = Math.max(0, Math.abs((y + 0.5) / W - 0.5) * 2), t = Math.max(0, 1 - Math.hypot(u, v)); d.data[(y * W + x) * 4 + 3] = 255 * t * t * (1.6 - 0.6 * t); } c.putImageData(d, 0, 0); }) });      // contact shade (SpaceKit.contact)
   M.salad = patchLit(std({ map: tex('leaves_c', 'c', { clamp: true }), alphaTest: 0.42, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }), '_leaf');   // painted leaves with an outline
   M.leaf = patchLit(std({ roughness: 0.7, metalness: 0, side: THREE.DoubleSide }), '_leaf');
   M.moonmap = patchLit(std({ map: tex('moonmap_c', 'c', { aniso: 8 }), roughness: 0.62, metalness: 0 }), '_moonmap');      // NASA / GSFC / Arizona State University: LROC colour mosaic (globe in the arrivals hall)

@@ -93,7 +93,7 @@ class Cv:
         qx, qy = np.abs(X - cx) - hx, np.abs(Y - cy) - hy
         return I, X, Y, np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
 
-    def plate(s, x0, y0, x1, y1, r=0.02, gap=0.006, depth=0.007, bev=0.006, lift=0.0, col=None, rough=None, metal=None, tone=0.0):
+    def plate(s, x0, y0, x1, y1, r=0.02, gap=0.006, depth=0.007, bev=0.006, lift=0.0, col=None, rough=None, metal=None, tone=0.0, gk=0.18):
         """A panel: bevelled edge, dark gap around it. lift = height of its face."""
         I, X, Y, d = s.rr(x0 + gap / 2, y0 + gap / 2, x1 - gap / 2, y1 - gap / 2, r)
         face = 1 - ss(-bev, 0, d)
@@ -104,7 +104,7 @@ class Cv:
         if rough is not None: s.r[I] = np.where(inside, rough, s.r[I])
         if metal is not None: s.m[I] = np.where(inside, metal, s.m[I])
         g = (d >= -0.001) & (d < gap)
-        s.c[I] = np.where(g[..., None], s.c[I] * 0.18, s.c[I]); s.r[I] = np.where(g, 0.85, s.r[I])
+        s.c[I] = np.where(g[..., None], s.c[I] * gk, s.c[I]); s.r[I] = np.where(g, 0.85, s.r[I])
         return I, X, Y, d
 
     def bump(s, x0, y0, x1, y1, r, dh, bev=0.005, col=None, rough=None, metal=None):
@@ -426,16 +426,16 @@ def foil():
 
 # ================================================================== craterlets: 26 m tile of regolith relief (power-law crater field, clods, gardening)
 def craterlet():
-    N = 1024; T = 26.0; ppm = N / T; R = np.random.default_rng(1972); X, Y = np.meshgrid((np.arange(N) + 0.5) / ppm, (np.arange(N) + 0.5) / ppm); h = 0.05 * fnoise(N, N, 3.0, 1, hi=10) + 0.012 * fnoise(N, N, 2.4, 2, lo=8); al = np.zeros((N, N))
-    rs = np.sort(0.11 * (1 - R.random(2600)) ** (-1 / 1.9))[::-1]; rs = rs[rs < 1.9]
+    N = 1024; T = 26.0; ppm = N / T; R = np.random.default_rng(1972); X, Y = np.meshgrid((np.arange(N) + 0.5) / ppm, (np.arange(N) + 0.5) / ppm); h = 0.03 * fnoise(N, N, 3.0, 1, hi=6) + 0.004 * fnoise(N, N, 2.4, 2, lo=8); al = np.zeros((N, N))
+    rs = np.sort(0.12 * (1 - R.random(1500)) ** (-1 / 1.75))[::-1]; rs = rs[rs < 2.4]
     for r in rs:
-        x, y = R.random() * T, R.random() * T; age = R.random(); dep = r * (0.42 - 0.30 * age); rim = r * (0.085 - 0.06 * age); e = 3.0 * r
+        x, y = R.random() * T, R.random() * T; age = R.random(); dep = r * (0.36 - 0.24 * age); rim = r * (0.095 - 0.065 * age); e = 3.0 * r
         ix = np.arange(int((x - e) * ppm), int((x + e) * ppm) + 1); iy = np.arange(int((y - e) * ppm), int((y + e) * ppm) + 1); I = np.ix_(iy % N, ix % N); A, B = np.meshgrid((ix + 0.5) / ppm, (iy + 0.5) / ppm); d = np.hypot(A - x, (B - y) * R.uniform(0.92, 1.08)) / r
         lev = h[I][d < 1.1].mean() if (d < 1.1).any() else 0; k = 1 - ss(0.75, 1.15, d); h[I] = h[I] * (1 - 0.8 * k * (1 - age * 0.6)) + lev * 0.8 * k * (1 - age * 0.6)
         h[I] += np.where(d < 1, -dep * (1 - d ** 2.1), 0) * ss(1.06, 0.9, d) + rim * np.exp(-((d - 1.05) / 0.32) ** 2); al[I] += (1 - age) ** 3 * (0.10 * np.exp(-((d - 1.0) / 0.55) ** 2))
     # clods and pebbles
     for _ in range(5200): x, y, r = R.random() * T, R.random() * T, 0.022 * (1 - R.random()) ** -0.42; r = min(r, 0.13); ix = np.arange(int((x - 1.5 * r) * ppm), int((x + 1.5 * r) * ppm) + 2); iy = np.arange(int((y - 1.5 * r) * ppm), int((y + 1.5 * r) * ppm) + 2); I = np.ix_(iy % N, ix % N); A, B = np.meshgrid((ix + 0.5) / ppm, (iy + 0.5) / ppm); d = np.hypot(A - x, B - y) / r; h[I] += r * 0.55 * np.sqrt(np.clip(1 - d * d, 0, 1)); al[I] += 0.05 * (d < 1)
-    h += 0.006 * fnoise(N, N, 1.4, 3, lo=60); tone = 0.06 * fnoise(N, N, 2.6, 4, hi=14); ao = cavity(h, ppm, (0.06, 0.2, 0.6), (0.4, 0.4, 0.35))
+    h += 0.003 * fnoise(N, N, 1.4, 3, lo=60); tone = 0.06 * fnoise(N, N, 2.6, 4, hi=14); ao = cavity(h, ppm, (0.06, 0.2, 0.6), (0.4, 0.4, 0.35))
     nxy('craterlet', h, ppm); png(f'{OUT}/craterlet_height.png', np.clip((h - h.mean()) / 1.3 + 0.55, 0, 1)); png(f'{OUT}/craterlet_tone.png', np.clip(0.5 + tone + al - 0.35 * (1 - ao), 0, 1)); print('wrote craterlet %.3f..%.3f' % ((h - h.mean()).min(), (h - h.mean()).max()), flush=True)
 
 
@@ -447,7 +447,9 @@ def solar():
             x, y = a * 0.15, b * 0.15; I, X, Y, d = cv.rr(x, y, x + 0.15, y + 0.15, 0.0, pad=0); d = np.hypot(np.maximum(np.abs(X - x - 0.075) - 0.0575, 0), np.maximum(np.abs(Y - y - 0.075) - 0.0575, 0)) - 0.0155; k = d < 0; cv.c[I] = np.where(k[..., None], np.array([0.010, 0.016, 0.050]) * R.uniform(0.75, 1.35) * np.array([1, 1, R.uniform(0.85, 1.15)]), np.array([0.30, 0.31, 0.32])); cv.r[I] = np.where(k, 0.14, 0.5); cv.h[I] -= 0.0008 * (~k)
             f = np.abs(((X - x) / 0.0061) % 1 - 0.5) < 0.09; bb = (np.abs(X - x - 0.05) < 0.0011) | (np.abs(X - x - 0.1) < 0.0011); g = np.abs(((Y - y) / 0.0031) % 1 - 0.5) < 0.12; cv.c[I] = np.where((k & g)[..., None], cv.c[I] * 1.8 + 0.01, cv.c[I]); cv.c[I] = np.where((k & bb)[..., None], np.array([0.34, 0.35, 0.36]), cv.c[I])
     for q in (0.0, 0.6): cv.bump(-0.1, q - 0.012, 1.3, q + 0.012, 0.004, 0.006, 0.004, (0.42, 0.42, 0.43), 0.4, 0.8)
-    d = np.clip(0.10 + 0.09 * fnoise(cv.H, cv.W, 2.3, 7), 0, 0.5); cv.c = cv.c * (1 - d)[..., None] + d[..., None] * np.array([0.2, 0.19, 0.17]); cv.r = np.clip(cv.r + d * 0.9, 0, 1)
+    # moon dust on glass: an even, very thin film of fine grains, and a drift of it against the lower frame of each module (no clouds)
+    yy = (np.arange(cv.H) + 0.5) / cv.H * 1.2; up = (0.588 - yy % 0.6) % 0.6; drift = np.exp(-up / 0.022)[:, None] * np.clip(0.55 + 0.3 * fnoise(cv.H, cv.W, 1.6, 7, lo=8), 0, 1)
+    d = np.clip(0.030 + 0.010 * fnoise(cv.H, cv.W, 0.5, 8, lo=60) + 0.42 * drift, 0, 0.6); cv.c = cv.c * (1 - d)[..., None] + d[..., None] * np.array([0.2, 0.19, 0.17]); cv.r = np.clip(cv.r + d * 0.9, 0, 1)
     save('solar', cv.c, cv.h, cavity(cv.h, cv.ppm), cv.r, cv.m, 0.03)
 
 
@@ -455,11 +457,13 @@ def solar():
 def comp():
     """White moulded composite shells (living quarters, corridors, medical), drawn as one wall bay of 2.4 m: tall kick panels, a narrow service strip at hip height with pull tabs
     and connectors, large upper shells. Joints line up vertically and are hair-thin; only the pieces that come off for service carry screws."""
-    cv = Cv(2.4, 2.4, 1024 / 2.4, (0.655, 0.645, 0.615), 0.44); R = np.random.default_rng(61); P = lambda x0, y0, x1, y1, r=0.028, t=0.0: cv.plate(x0, y0, x1, y1, r, 0.0050, 0.0075, 0.007, tone=t)
+    cv = Cv(2.4, 2.4, 1024 / 2.4, (0.655, 0.645, 0.615), 0.44); R = np.random.default_rng(61); ro = (0.44 + 0.045 * k for k in (1, -1, 0, 1.2, -0.6, -1, 0.8, 0))
+    def P(x0, y0, x1, y1, r=0.028, t=0.0):      # hairline joint; a rolled edge that catches the light; each shell from another batch: tone and gloss of its own
+        I, X, Y, d = cv.plate(x0, y0, x1, y1, r, 0.0034, 0.0060, 0.010, tone=t, rough=next(ro), gk=0.42); e = np.exp(-((d + 0.0050) / 0.0028) ** 2); cv.c[I] *= (1 + 0.13 * e)[..., None]; cv.r[I] -= 0.08 * e
     H = 2.4; up = lambda y: H - y      # v runs downwards in the picture; the wall is described from the floor
-    P(0, up(0.98), 1.2, up(0), t=-0.02); P(1.2, up(0.98), 2.4, up(0), t=0.01)
-    P(0, up(1.22), 0.6, up(0.98), 0.02, 0.02); P(0.6, up(1.22), 1.8, up(0.98), 0.02, -0.015); P(1.8, up(1.22), 2.4, up(0.98), 0.02, 0.0)
-    P(0, up(2.4), 0.6, up(1.22), t=0.015); P(0.6, up(2.4), 1.8, up(1.22), t=0.0); P(1.8, up(2.4), 2.4, up(1.22), t=-0.015)
+    P(0, up(0.98), 1.2, up(0), t=-0.045); P(1.2, up(0.98), 2.4, up(0), t=0.03)
+    P(0, up(1.22), 0.6, up(0.98), 0.02, 0.03); P(0.6, up(1.22), 1.8, up(0.98), 0.02, -0.05); P(1.8, up(1.22), 2.4, up(0.98), 0.02, 0.0)
+    P(0, up(2.4), 0.6, up(1.22), t=0.035); P(0.6, up(2.4), 1.8, up(1.22), t=0.0); P(1.8, up(2.4), 2.4, up(1.22), t=-0.045)
     for x0, y0, x1, y1 in ((0.6, 0.98, 1.8, 1.22), (1.2, 0, 2.4, 0.98)):      # the two pieces with screws: service strip, one kick panel
         for x in (x0 + 0.05, x1 - 0.05) if x1 - x0 < 1 else (x0 + 0.05, (x0 + x1) / 2, x1 - 0.05):
             for y in (y0 + 0.045, y1 - 0.045): cv.disc(x, up(y), 0.0105, -0.0016, 0.0025); cv.disc(x, up(y), 0.0070, 0.0012, 0.0025, (0.46, 0.46, 0.45), 0.35, 0.5)
@@ -470,7 +474,7 @@ def comp():
     # hands and shoulders: soft grey smudges, most of them between hip and shoulder; boot marks above the floor
     Y = 2.4 - (np.arange(cv.H) + 0.5)[:, None] / cv.ppm; band = 0.35 + 0.9 * np.exp(-((Y - 1.25) / 0.35) ** 2) + 0.8 * np.exp(-(Y / 0.16) ** 2)
     m = np.clip(fnoise(cv.H, cv.W, 2.4, 64, lo=2) * 0.5 - 0.25, 0, 1) * band; cv.c *= (1 - 0.12 * m)[..., None]; cv.r = np.clip(cv.r + 0.16 * m, 0, 1)
-    finish('comp', cv, 65, dirt=0.50, wear=0.16, scuff=0.26, grain=0.010, micro=0.25, hscale=0.04)
+    finish('comp', cv, 65, dirt=0.32, wear=0.16, scuff=0.26, grain=0.010, micro=0.25, hscale=0.04)
 
 
 def deck():

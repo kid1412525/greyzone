@@ -7,6 +7,7 @@
 //  Boulders use the same array (rock below, moss on top), so they belong to the ground they lie on.
 // ============================================================
 import * as THREE from 'three';
+import { lightLoop } from '../light-loop.js';
 import { SHADE_GLSL } from './dam-lampshade.js';
 import { mulberry32 } from '../noise.js';
 
@@ -22,7 +23,7 @@ function array(size, fill, srgb) {
 }
 /** Tiling gradient noise, isotropic (no swirls): R, G, B, A = 4, 8, 15, 30 cells per tile, three octaves each, mean 0.5, deviation 0.25. */
 function noiseTex() {
-  const S = 256, d = new Uint8Array(S * S * 4), q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const S = 256, d = new Uint8Array(S * S * 4), e = new Uint16Array(S * S * 4), q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
   [[4, 0.5], [8, 0.5], [15, 0.45], [30, 0.4]].forEach(([P0, gain], c) => {
     const acc = new Float32Array(S * S); let amp = 1, v2 = 0;
     for (let o = 0; o < 3; o++) {
@@ -33,9 +34,10 @@ function noiseTex() {
       }
       amp *= gain;
     }
-    for (const v of acc) v2 += v * v; const k = 0.255 / Math.sqrt(v2 / acc.length); for (let i = 0; i < acc.length; i++) d[i * 4 + c] = Math.max(0, Math.min(255, (0.5 + acc[i] * k) * 255));
+    for (const v of acc) v2 += v * v; const k = 0.255 / Math.sqrt(v2 / acc.length); for (let i = 0; i < acc.length; i++) { const v = Math.max(0, Math.min(1, 0.5 + acc[i] * k)); d[i * 4 + c] = v * 255; e[i * 4 + c] = THREE.DataUtils.toHalfFloat(v); }
   });
-  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const mk = (q, type) => { const t = new THREE.DataTexture(q, S, S, THREE.RGBAFormat, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  return [mk(d, THREE.UnsignedByteType), mk(e, THREE.HalfFloatType)];      // the second one for moving water: stretched over 47 m, 256 steps showed as contour lines
 }
 
 /** Isotropic tiling fractal noise for stains and dirt: R, G, B, A = 4, 9, 20, 46 cells per tile (three octaves each). */
@@ -45,7 +47,7 @@ function stainTex() {
   const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
+export const GU = { tC: { value: null }, tD: { value: null }, tNz: { value: null }, tNzF: { value: null }, tNi: { value: null }, uFar: { value: 0.016 }, uWet: { value: 0 }, uEnc: { value: 0.16 } };
 // ------------------------------------------------------------ air
 /**
  * Distance takes the colour of the sky behind it. With one flat fog colour a far ridge ends up brighter than the sky it stands
@@ -89,7 +91,7 @@ export const AIR_GLSL = `uniform vec3 uHzT, uHzH, uHzF, uHzS, uHzW, uBnc; unifor
     return mix(vec3(1.0), vec3(0.61, 0.72, 0.81), k * m);
   }`;
 // a pooled lamp (its distance ends in .0625) lights people, doors and things put down later; what is built in works its lamps out itself, with their shadows (LAMP_LIT)
-const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
+const LIGHTS = lightLoop('if ( abs( fract( pointLight.distance ) - 0.0625 ) < 0.002 ) directLight.color *= uPtK;');
 const airFog = (sh, lamps) => {
   Object.assign(sh.uniforms, AIR); if (lamps) { Object.assign(sh.uniforms, LAMPS); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS + '\n #if defined(RE_IndirectDiffuse)\n irradiance = max(irradiance - mix(uBnG, uBnS, 0.5 + 0.5 * dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), vec3(0.0));\n #endif'); }
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${lamps ? 'uniform float uPtK;' : ''}`).replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${AIR_GLSL}${lamps ? LAMP_PARS : ''}`).replace('#include <fog_fragment>', `${lamps ? LAMP_LIT : ''}
@@ -120,14 +122,16 @@ export function patchSky(sky) {
 /** Dusk: the shared colours are a brown pink all round. Here the air away from the sun is blue-grey (more so in rain and fog) and the glow stays on the side where the sun went down. */
 function wetDusk(c, k) { if (c.dmOut && c.equals(c.dmOut)) return; const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; (c.dmOut ||= new THREE.Color()).setRGB(c.r + (l * 0.84 - c.r) * k, c.g + (l * 1.0 - c.g) * k, c.b + (l * 1.16 - c.b) * k); c.copy(c.dmOut); }
 /** Every frame: sky, fog and sun of the current weather. */
+const NF = { in: new THREE.Color(), out: new THREE.Color() };      // the fog colour as the weather set it / as handed on to materials with the stock fog (boxes, cars)
 export function setAir(sky, fog, k = 1) {      // k < 1: inside the dam the air is dark (58 m of gallery would fade to white otherwise)
-  const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0);
+  const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0); if (fog && fog.color.equals(NF.out)) fog.color.copy(NF.in);
   if (fog && u) { const s = u.uSun.value; if (s.y > 0 && s.y < 0.12) {      // dusk; t: how wet the air is
     const t = Math.max(0, Math.min(1, (fog.density - 0.0102) / 0.004)); wetDusk(fog.color, 0.9); wetDusk(u.uHorizon.value, 0.86); if (t > 0) wetDusk(u.uTop.value, 0.8 * t); const c = fog.color, l = (c.r + c.g + c.b) / 3, k = 2.1 - 1.15 * t; AIR.uHzW.value.setRGB(l * k, l * k * 0.46, l * k * 0.12); } }
   if (u) { AIR.uHzT.value.copy(u.uTop.value); AIR.uHzH.value.copy(u.uHorizon.value); AIR.uHzS.value.copy(u.uSun.value); }
   if (fog) { const t = Math.max(0, Math.min(1, (fog.density - 0.0085) / 0.02)); AIR.uHzF.value.copy(fog.color); AIR.uHzK.value.set(8 - 6.4 * Math.sqrt(t), 0.72 + 0.28 * t);
     // night: moonlit haze lies in the valley, so ridges, water and the dam keep their outlines away from the lamps
     const c = fog.color, n = Math.max(0, Math.min(1, (0.03 - (c.r + c.g + c.b)) / 0.015)); if (n) { AIR.uHzF.value.r += 0.034 * n; AIR.uHzF.value.g += 0.05 * n; AIR.uHzF.value.b += 0.078 * n; AIR.uHzT.value.r += 0.004 * n; AIR.uHzT.value.g += 0.0065 * n; AIR.uHzT.value.b += 0.0125 * n; AIR.uHzK.value.x = 8 + (Math.min(8 - 6.4 * Math.sqrt(t), 3.2) - 8) * n; AIR.uHzK.value.y = 0.72 + 0.28 * Math.max(t, n); } }
+  if (fog) { NF.in.copy(fog.color); fog.color.copy(AIR.uHzF.value); NF.out.copy(fog.color); }
   if (k < 1) { AIR.uHzF.value.multiplyScalar(k); AIR.uHzH.value.multiplyScalar(k); AIR.uHzT.value.multiplyScalar(k); }
 }
 
@@ -135,7 +139,7 @@ let loadP = null;
 /** Start loading the layers (idempotent). Until they arrive the ground shows their average colours. */
 export function loadGround(half = false) {
   if (!GU.tC.value) {
-    GU.tC.value = array(1, (d) => AVG.forEach((c, i) => d.set([...c, 255], i * 4)), true); GU.tD.value = array(1, (d) => AVG.forEach((c, i) => d.set([128, 128, 128, 255], i * 4)), false); GU.tNz.value = noiseTex(); GU.tNi.value = stainTex();
+    GU.tC.value = array(1, (d) => AVG.forEach((c, i) => d.set([...c, 255], i * 4)), true); GU.tD.value = array(1, (d) => AVG.forEach((c, i) => d.set([128, 128, 128, 255], i * 4)), false); [GU.tNz.value, GU.tNzF.value] = noiseTex(); GU.tNi.value = stainTex();
   }
   loadP ||= (async () => {
     const sc = half ? 512 : 1024, sd = half ? 256 : 512, img = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + u)); i.src = u; });
