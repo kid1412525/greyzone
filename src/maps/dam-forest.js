@@ -442,7 +442,7 @@ export class Forest {
 
   _put(m, i) { const n = m.n; if (n >= m.instanceMatrix.count) return; m.instanceMatrix.array.set(this.M.subarray(i * 16, i * 16 + 16), n * 16); m.instanceColor.array.set(this.C.subarray(i * 3, i * 3 + 3), n * 3); m.n = n + 1; }
 
-  update(dt, camera, sun = null) {
+  update(dt, camera, sun = null, V = null) {
     const cam = camera.position, L = FU.uLod.value, zoom = clamp(0.7265 / Math.tan((camera.fov * PI) / 360), 1, 4.5), k = zoom * (this.q === 'high' ? 1.3 : this.q === 'low' ? 0.55 : 1);
     FU.uTime.value += dt; FU.uCam.value.copy(cam); L.set(19 * k, 24 * k, 46 * k, 56 * k);
     camera.updateMatrixWorld(); _p.copy(camera.projectionMatrix); _p.elements[0] *= 0.9; _p.elements[5] *= 0.9; _f.setFromProjectionMatrix(_m.multiplyMatrices(_p, camera.matrixWorldInverse));   // 10 % wider than the view
@@ -451,10 +451,10 @@ export class Forest {
     const B = this.B, K = this.kind, far = L.w; for (const c of this.chunks) c.d = Math.hypot(cam.x - c.x, cam.y - c.y, cam.z - c.z); this.chunks.sort((a, b) => a.d - b.d);
     for (const c of this.chunks) {
       const reach = c.d - c.r < far; _s.center.set(c.x, c.y, c.z); _s.radius = c.r + 1;
-      const v = reach && _f.intersectsSphere(_s), s = sh && c.d - c.r < 130 && _fs.intersectsSphere(_s); if (!v && !s) continue;
+      const v = reach && _f.intersectsSphere(_s) && (!V || V.sees(c.x, c.y, c.z, c.r + 1)), s = sh && c.d - c.r < 130 && _fs.intersectsSphere(_s); if (!v && !s) continue;
       for (const i of c.l) {
         const o = i * 4; _s.center.set(B[o], B[o + 1], B[o + 2]); _s.radius = B[o + 3];
-        if (v && _f.intersectsSphere(_s)) { const e = this.M, d = Math.hypot(cam.x - e[i * 16 + 12], cam.y - e[i * 16 + 13], cam.z - e[i * 16 + 14]); if (d < L.y) this._put(this.near[K[i]], i); if (d > L.x && d < far) this._put(this.mid[K[i]], i); }
+        if (v && _f.intersectsSphere(_s) && (!V || V.sees(_s.center.x, _s.center.y, _s.center.z, _s.radius))) { const e = this.M, d = Math.hypot(cam.x - e[i * 16 + 12], cam.y - e[i * 16 + 13], cam.z - e[i * 16 + 14]); if (d < L.y) this._put(this.near[K[i]], i); if (d > L.x && d < far) this._put(this.mid[K[i]], i); }
         if (s && _fs.intersectsSphere(_s)) this._put(this.shadow[K[i]], i);
       }
     }
