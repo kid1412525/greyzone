@@ -29,6 +29,11 @@ export class Physics {
     return b;
   }
 
+  /** Push a box sideways (furniture that is moved to its wall while a map is built, src/maps/to-wall.js). */
+  shift(b, dx, dz) {
+    const each = (f) => { for (let z = this.ci(b.z0); z <= this.ci(b.z1); z++) for (let x = this.ci(b.x0); x <= this.ci(b.x1); x++) f(this.cells[z * GN + x]); };
+    each((c) => { const i = c.indexOf(b); if (i >= 0) c.splice(i, 1); }); b.x0 += dx; b.x1 += dx; b.z0 += dz; b.z1 += dz; each((c) => c.push(b));
+  }
   /** Take these boxes out of the world again. */
   drop(L) { const S = new Set(L); this.boxes = this.boxes.filter((b) => !S.has(b)); for (const b of L) for (let z = this.ci(b.z0); z <= this.ci(b.z1); z++) for (let x = this.ci(b.x0); x <= this.ci(b.x1); x++) { const c = this.cells[z * GN + x], i = c.indexOf(b); if (i >= 0) c.splice(i, 1); } }
 

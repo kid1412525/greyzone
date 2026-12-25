@@ -95,18 +95,20 @@ export function makeKit(w, rt) {
     noren(name, side, fixed, a, y, wd = 1.8) {
       const s = sg(side), c = fixed + s * 0.2, h = wd / (G.A.uv[name]?.asp || 2.8);
       if (horiz(side)) G.dec2(name, a, y - h / 2, c, 'x', wd, h, 0.02); else G.dec2(name, c, y - h / 2, a, 'z', wd, h, 0.02);
-      K.fb(side, fixed, a - wd / 2 - 0.1, a + wd / 2 + 0.1, y, y + 0.04, 0.18, 0.22, 'wood', NC);
+      K.fb(side, fixed, a - wd / 2 - 0.1, a + wd / 2 + 0.1, y, y + 0.04, 0.18, 0.22, 'wood', NC); for (const e of [a - wd / 2 - 0.08, a + wd / 2 + 0.05]) K.fb(side, fixed, e, e + 0.03, y, y + 0.04, -0.02, 0.2, 'wood', NC);
     },
     /** Red paper lantern (two crossed quads). */
-    lantern(x, y, z, s = 0.34, on = false) {   // on: a bulb still burns inside
+    lantern(x, y, z, s = 0.34, on = false, cord = 0) {   // on: a bulb still burns inside
       const o = on && w.props?.on ? { glow: 1.5, tint: '#ffc9a0' } : {};
       G.dec2('g_lantern', x, y, z, 'x', s, s * 1.4, 0.004, o); G.dec2('g_lantern', x, y, z, 'z', s, s * 1.4, 0.004, o);
+      if (cord) w.B(x - 0.006, y + s * 0.62, z - 0.006, x + 0.006, y + s * 0.7 + cord, z + 0.006, 'metal', NC);
       if (o.glow) { const LT = townLights(w); LT.spot(x, y - 0.1, z, 0.8, 5.5); LT.halo(x, y, z, 1.5, '#ff7a48', 1.1); }
     },
 
     // ---------------------------------------------------------------- lights
     /** Ceiling lamp. kind: 'on' (lit + point-light candidate), 'flk' (flickering), 'off', 'red'. */
-    lamp(x, y, z, alongZ = false, kind = 'off') {
+    lamp(x, y, z, alongZ = false, kind = 'off', rod = 0) {
+      if (rod) for (const e of [-0.5, 0.5]) w.B(x + (alongZ ? 0 : e) - 0.012, y - 0.01, z + (alongZ ? e : 0) - 0.012, x + (alongZ ? 0 : e) + 0.012, y + rod, z + (alongZ ? e : 0) + 0.012, 'metal', NC);   // hangers up to the ceiling
       const mat = { on: 'mlampOn', flk: 'mlampFlk', off: 'mlampOff', red: 'mlampRed' }[kind];
       if (alongZ) { w.B(x - 0.12, y - 0.07, z - 0.7, x + 0.12, y, z + 0.7, mat, NC); w.B(x - 0.16, y - 0.03, z - 0.76, x + 0.16, y, z + 0.76, 'paint', { collide: false, color: '#3a3e40' }); }
       else { w.B(x - 0.7, y - 0.07, z - 0.12, x + 0.7, y, z + 0.12, mat, NC); w.B(x - 0.76, y - 0.03, z - 0.16, x + 0.76, y, z + 0.16, 'paint', { collide: false, color: '#3a3e40' }); }
@@ -243,7 +245,7 @@ export function makeKit(w, rt) {
       for (let i = 0; i < n; i++) {
         const fallen = R() < 0.12, o = (i - (n - 1) / 2) * step;
         const bx = axis === 'x' ? x + o : x + (R() - 0.5) * 0.15, bz = axis === 'x' ? z + (R() - 0.5) * 0.15 : z + o;
-        G.inst('bike', bx, fallen ? 0.12 : 0, bz, 1, 1, 1, cols[Math.floor(R() * cols.length)], (axis === 'x' ? PI / 2 : 0) + (R() - 0.5) * 0.3, fallen ? PI / 2 - 0.15 : (R() - 0.5) * 0.16);
+        G.inst('bike', bx, fallen ? -0.03 : 0, bz, 1, 1, 1, cols[Math.floor(R() * cols.length)], (axis === 'x' ? PI / 2 : 0) + (R() - 0.5) * 0.3, fallen ? PI / 2 - 0.15 : (R() - 0.5) * 0.16);
       }
       const L = n * step + 0.2;
       if (axis === 'x') w.C(x, 0, z, L, 0.95, 1.5, 'metal', { visible: false, noNav: true, noBullet: true }); else w.C(x, 0, z, 1.5, 0.95, L, 'metal', { visible: false, noNav: true, noBullet: true });   // one shoots between spokes
@@ -453,7 +455,7 @@ export function makeKit(w, rt) {
         K.fb(b.side, fx, b.a0, b.a0 + 0.1, y, y + 1.0, 0.15, dp, 'paint', { color: b.color || '#8a8e88' });
         K.fb(b.side, fx, b.a1 - 0.1, b.a1, y, y + 1.0, 0.15, dp, 'paint', { color: b.color || '#8a8e88' });
         K.fb(b.side, fx, b.a0 - 0.03, b.a1 + 0.03, y + 1.0, y + 1.05, dp - 0.14, dp + 0.04, 'metal', NC);
-        if (b.laundry) { K.fb(b.side, fx, b.a0 + 0.2, b.a1 - 0.2, y + 1.95, y + 1.99, dp - 0.4, dp - 0.36, 'metal', NC); K.fd('g_laundry', b.side, fx, (b.a0 + b.a1) / 2, y + 1.52, Math.min(2.4, b.a1 - b.a0 - 0.6), 0.95, { out: dp - 0.38 }); }
+        if (b.laundry) { K.fb(b.side, fx, b.a0 + 0.2, b.a1 - 0.2, y + 1.95, y + 1.99, dp - 0.4, dp - 0.36, 'metal', NC); for (const e of [b.a0 + 0.24, b.a1 - 0.27]) K.fb(b.side, fx, e, e + 0.03, y + 1.92, y + 1.95, 0, dp - 0.34, 'metal', NC); K.fd('g_laundry', b.side, fx, (b.a0 + b.a1) / 2, y + 1.52, Math.min(2.4, b.a1 - b.a0 - 0.6), 0.95, { out: dp - 0.38 }); }
       }
       for (const [ax, az] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) K.anchors.push([ax, ry - 0.5, az]);
       const own = w.props.has('shelf');   // rooms with a style (src/maps/interior.js) bring their own lamps

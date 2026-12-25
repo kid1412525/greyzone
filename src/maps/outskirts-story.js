@@ -168,7 +168,7 @@ export function outskirtsStory(w, K) {
   if (w.props.has('futon')) {
     // 中央倉庫: people slept in the break room; the store office was half cleared
     low('futon', 18.35, 20.75, PI); low('futon', 19.75, 20.7, PI + 0.06); low('futon', 21.3, 20.8, PI - 0.05); low('papers', 18.0, 16.0, 0.5); low('archive', 20.9, 15.6, 0.1); put('tableset', 25.0, 18.5, 0.05, { y: 0.755 });
-    low('archive', -31.4, 16.6, 1.5); low('papers', -26.2, 21.2, 0.2); low('matroll', -30.2, 18.6, 0.35); fallen(-29.4, 17.4, 0.8); low('archive', 19.0, -7.9, 0.1, { y: 3.608 }); low('cables', 22.6, -5.6, 0.4, { y: 3.608 }); low('papers', 27.9, -4.0, 1.4, { y: 3.608 });
+    low('archive', -31.4, 16.6, 1.5); low('papers', -26.2, 21.2, 0.2); low('matroll', -30.2, 18.6, 0.35); fallen(-29.4, 17.4, 0.8); low('archive', 19.0, -7.9, 0.1, { y: 3.608 }); low('cables', 22.6, -5.6, 0.4, { y: 3.608 }); low('papers', 25.2, -4.4, 1.4, { y: 3.608 });
     low('planks', -19.4, -1.9, 0.02); low('pipestack', -22.6, 3.9, -0.02); low('matroll', 14.4, 1.0, 0.1); low('planks', 11.2, 7.0, 0.04); low('toolspread', 6.4, -7.6, 0.3);
     // 管理棟: 1F records and office, 2F
     low('archive', 82.6, -88.2, 0.2); low('archive', 84.6, -86.6, 1.7); low('archive', 80.7, -91.6, 1.5); low('papers', 85.6, -93.4, 0.8); low('archive', 98.6, -87.0, 0.4); low('cables', 101.4, -88.8, 0.3); low('papers', 103.6, -86.0, 1.2); low('matroll', 99.4, -94.8, 0.08); fallen(102.6, -92.4, 2.2); low('papers', 93.6, -92.8, 0.4); low('ceildebris', 94.6, -88.6, 0.7);
@@ -205,7 +205,7 @@ export function outskirtsStory(w, K) {
     log.push(['!' + n, X ? a : face, y, X ? face : a]); };
   if (w.props.has('railpanel')) {
     big('powerpanel', 'x', 131.1, 134.6, 1, 0.048); big('floorac', 'z', 141.9, 132.4, -1, 0.048); big('battrack', 'x', -13.6, 114.2, -1, 0.048, 0, 0.72);                                                       // サーバー室
-    big('railpanel', 'z', -146.1, 126.5, -1, 3.142, 1.90, 0.64); big('wallphone', 'z', -150.9, 125.2, 1, 3.142, 1.15); put('logbooks', -149.5, 124.7, 0.1, { y: 3.9 }); big('timetable', 'x', 128.17, -97.9, 1, ST, 0.95);   // 信号所, 待合室
+    big('railpanel', 'z', -146.1, 126.5, -1, 3.142, 1.90, 0.64); big('wallphone', 'z', -150.9, 125.2, 1, 3.142, 1.15); put('logbooks', -149.5, 124.7, 0.1, { y: 3.9 }); big('timetable', 'x', 129.15, -97.9, 1, ST, 0.95);   // 信号所, 待合室
     big('cigrack', 'x', 122.85, 104, -1, 0.042, 1.0); put('register', 103.8, 118.0, PI + 0.08, { y: 1.0 });                                                                                    // 売店
     big('frame', 'x', -95.82, 99.2, 1, F2, 2.0); big('frame', 'x', -95.82, 100.1, 1, F2, 2.0, 0.8); low('lowtable', 102.2, -90.2, 0.1, { y: F2, s: 0.8 });                                      // 所長室
     big('pumpset', 'x', 100.88, 34.0, -1, 0.042, 0, 1, true); big('powerpanel', 'z', 36.88, 97.4, -1, 0.042); big('powerpanel', 'z', 118.4, -16.4, -1, 0.042);                                              // ポンプ室, 変電所の小屋

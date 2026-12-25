@@ -332,7 +332,7 @@ export function railYard(w, K) {
   for (const lx of [-12, -4, 4, 12]) { w.B(cx + lx - 0.6, 4.24, cz + 9.2, cx + lx + 0.6, 4.3, cz + 9.6, 'olampOff', { collide: false }); K.lampBody(cx + lx, 4.24, cz + 9.4); (w.lampSpots ||= []).push([cx + lx, 4.1, cz + 9.4, 3.0, 10, true]); }
   for (const bx of [-14, 2, 14]) { w.fit('bench', 2, cx + bx, 1.1, cz + 10.9, 2.2, 0.45, 0.5, 'wood'); if (!w.props.has('bench')) w.C(cx + bx, 1.55, cz + 11.1, 2.2, 0.4, 0.08, 'wood', { collide: false }); }
   K.crate(cx - 8, cz + 10, 1.0, 1.1); K.crate(cx - 6.9, cz + 10.2, 0.8, 1.1); K.pallet(cx + 8, cz + 9, 2, 0.9, '#8a8474', 1.1);
-  K.sign('第七貨物駅', cx, 3.9, cz + 6.52, 'n', 4, 'white', 'ZONE 7 FREIGHT'); K.sign('第七貨物駅', cx - 14, 2.6, cz + 11.63, 'n', 2.2, 'blue');
+  K.sign('第七貨物駅', cx, 3.9, cz + 6.52, 'n', 4, 'white', 'ZONE 7 FREIGHT'); K.sign('第七貨物駅', cx - 16, 2.6, cz + 11.37, 'n', 2.2, 'blue');
   // station building on the platform (waiting room + freight office), porch stairs to the south
   const y0 = 1.1, bx0 = cx - 11, bx1 = cx + 11, bz0 = cz + 13, bz1 = cz + 21;
   w.B(bx0 - 1, 0, cz + 12, bx1 + 1, y0, bz1 + 1.5, 'concrete');
@@ -399,7 +399,7 @@ export function railYard(w, K) {
     for (let y = 0.5; y < 4.8; y += 0.4) K.beam('ometal', px - 0.2, y, pz + 0.12, px + 0.2, y, pz + 0.12, 0.025, '#2a2c2d');
   }
   for (const [px, pz] of [[-100, 103.2], [-137, 103.4], [-46, 110]]) { for (let k = 0; k < 4; k++) w.B(px - 1.25, k * 0.3, pz - 0.6 + (k % 2) * 0.06, px + 1.25, k * 0.3 + 0.26, pz + 0.6, 'wood', { collide: false, uvs: 0.6 }); w.B(px - 1.25, 0, pz - 0.6, px + 1.25, 1.16, pz + 0.66, 'wood', { visible: false }); }
-  for (let k = 0; k < 5; k++) w.B(-118, 0.02 + (k % 2) * 0.13, 102 + k * 0.17, -106, 0.15 + (k % 2) * 0.13, 102.1 + k * 0.17, 'rust', { collide: false });
+  for (let k = 0; k < 5; k++) w.B(-118, (k % 2) * 0.13, 102 + k * 0.085, -106, 0.13 + (k % 2) * 0.13, 102.1 + k * 0.085, 'rust', { collide: false });
   K.mast(-118, 129.5, 9, PI / 2, 10); K.mast(-74, 129.5, 9, PI / 2);
   w.pois.push({ x: cx + 10, z: cz + 28 }, { x: -44, z: 110 });
 }
@@ -410,7 +410,7 @@ export function fuelTanks(w, K) {
     K.mesh('ometal', 'cyl20', x, h / 2, z, r, h, r, col);
     for (let y = 2.2; y < h - 0.5; y += 2.2) K.mesh('ometal', 'cyl20', x, y, z, r * 1.004, 0.05, r * 1.004, '#6f6f67');
     K.mesh('ometal', 'cyl20', x, h - 0.06, z, r * 1.02, 0.14, r * 1.02, '#5f5f58'); K.mesh('ometal', 'cyl20', x, 0.2, z, r * 1.04, 0.4, r * 1.04, '#77756c');
-    K.mesh('ometal', 'cyl10', x, h + 0.45, z, 0.35, 0.7, 0.35, '#5a5c58'); w.C(x, h, z, 0.6, 0.8, 0.6, 'metal', { visible: false });
+    K.mesh('ometal', 'cyl10', x, h + 0.35, z, 0.35, 0.7, 0.35, '#5a5c58'); w.C(x, h, z, 0.6, 0.8, 0.6, 'metal', { visible: false });
     const a = r * 0.924, b = r * 0.383, c = r * 0.707;
     w.B(x - a, 0, z - b, x + a, h, z + b, 'metal', { visible: false }); w.B(x - b, 0, z - a, x + b, h, z + a, 'metal', { visible: false }); w.B(x - c, 0, z - c, x + c, h, z + c, 'metal', { visible: false }); w.late(() => w.disc(x, z, r, 0, h, 'metal', { noNav: true }));
     if (label) K.sign(label, x, h * 0.62, z + r + 0.06, 's', 2.4, 'white');
@@ -467,7 +467,7 @@ export function fuelTanks(w, K) {
   w.B(12.8, 5.6, 92.8, 18.2, 5.75, 99.2, 'metal'); K.canopy(12.8, 92.8, 18.2, 99.2, 5.6);
   for (const [px, pz, d] of [[13.15, 93.15, 'es'], [17.85, 93.15, 'ws'], [13.15, 98.85, 'en'], [17.85, 98.85, 'wn']]) { K.foot(px, pz, 3.32, d); K.foot(px, pz, 5.4, d, '#565d5b', 3.4); }
   for (const lz of [94.3, 97.7]) { w.B(14.9, 5.42, lz - 0.2, 16.1, 5.48, lz + 0.2, lz < 96 ? 'olampOff' : 'paint', { collide: false, ...(lz < 96 ? {} : { color: '#8f928c' }) }); K.lampBody(15.5, 5.42, lz); if (lz < 96) (w.lampSpots ||= []).push([15.5, 5.3, lz, 2.8, 9.5, true]); }
-  K.beacon(28, 9.95, 114);
+  K.beacon(28, 9.85, 114);
   for (const az of [94.5, 97.5]) { K.cyl('ometal', 17.6, 4.6, az, 20.6, 4.2, az, 0.09, '#6a6e68', 6); K.cyl('ometal', 20.6, 4.2, az, 20.9, 3.5, az, 0.09, '#1c1d1e', 6); }
   w.B(13.9, 5.8, 92.76, 17.1, 6.7, 92.84, 'paint', { color: '#c9c7bc', collide: false });
   K.sign('火気厳禁', 15.5, 6.25, 92.74, 'n', 3, 'red', 'NO OPEN FLAME'); K.sign('危険物 出荷場', 15.5, 4.45, 99.22, 's', 3, 'warn', 'FUEL LOADING BAY');
@@ -504,7 +504,7 @@ export function radioTower(w, K) {
       K.beam('ometal', cx + legs[a][0] * k0, y, cz + legs[a][1] * k0, cx + legs[b][0] * k1, y + 3.25, cz + legs[b][1] * k1, 0.05, col);
     }
   }
-  K.cyl('ometal', cx, 40, cz, cx, 44, cz, 0.05, '#c8c8c0', 6);
+  K.cyl('ometal', cx, 39.9, cz, cx, 40.02, cz, 0.42, RC, 10); K.cyl('ometal', cx, 40, cz, cx, 44, cz, 0.05, '#c8c8c0', 6);
   for (const [y, a] of [[20, 0.5], [24, 2.4], [29, 4.2]]) { K.mesh('ometal', 'cyl10', cx + Math.cos(a) * 1.6, y, cz + Math.sin(a) * 1.6, 0.7, 0.3, 0.7, '#d8d8d0', PI / 2, -a, 0); }
   for (const [y, dx] of [[33, 0.9], [36, -0.8]]) K.cyl('ometal', cx + dx, y, cz, cx + dx, y + 2.6, cz, 0.06, '#c8c8c0', 6);
   w.beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
@@ -530,6 +530,7 @@ export function radioTower(w, K) {
   w.B(123.6, DY, 137.6, 127.5, DY + 1.1, 137.68, 'metal'); w.B(123.6, DY, 137.6, 123.68, DY + 1.1, 141, 'metal'); w.B(129, DY, 146.32, 132.4, DY + 1.1, 146.4, 'metal');
   w.C(131.3, DY, 138.6, 1.2, 1.3, 0.9, 'paint', { color: '#7d8580' }); w.C(124.6, DY, 145.4, 0.9, 0.7, 0.9, 'wood');
   K.mesh('ometal', 'cyl10', 132.9, DY + 1.6, 139.5, 0.6, 0.25, 0.6, '#d8d8d0', 0, 0, PI / 2); K.mesh('ometal', 'cyl10', 123.1, DY + 1.6, 145, 0.6, 0.25, 0.6, '#d8d8d0', 0, 0, PI / 2);
+  for (const [px, pz, s] of [[132.46, 139.5, 1], [123.54, 145, -1]]) { K.cyl('ometal', px, DY, pz, px, DY + 1.85, pz, 0.045, RC, 8); K.beam('ometal', px, DY + 1.6, pz, px + s * 0.36, DY + 1.6, pz, 0.07, RC); }   // the dishes sit on posts at the railing
   w.lootAt('military', 130.9, DY, 145.3, 0.2);
   // hut
   w.shell(cx - 12, cz - 4, cx - 5, cz + 3, 0, 3, { style: 'relay', mat: 'concrete', t: 0.25, ops: { e: [{ at: cz, w: 1.2, y0: 0, y1: 2.2 }], n: [{ at: cx - 8.5, w: 2, y0: 1, y1: 2 }] } });

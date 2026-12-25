@@ -204,7 +204,7 @@ export const hasProp = (model) => where.has(model);
 /** Bounds of a whole model: { min, max } (metres, all parts closed). */
 export function propBox(model) {
   const M = packs.get(where.get(model))?.models.get(model); if (!M) return null;
-  if (!M.box) { M.box = new THREE.Box3(); for (const q of M.parts.values()) M.box.union(q.lods[0].boundingBox.clone().translate(q.pivot)); }
+  if (!M.box) { M.box = new THREE.Box3(); for (const q of M.parts.values()) M.box.union(q.lods[0].boundingBox.clone().translate(q.pivot)); if (model === 'longtable') M.box.max.y = 0.702; }   // height of a table = its top, not that of the cup on it: things put down there touch it
   return M.box;
 }
 

@@ -77,7 +77,7 @@ export function makeDress(w, M) {
     rubble(x, y, z, r, n = 8, size = 0.22) {
       for (let i = 0; i < n; i++) {
         const a = R() * 6.283, d = Math.sqrt(R()) * r, k = size * (0.45 + R() * 0.9);
-        chunks.push([x + Math.cos(a) * d, y + k * 0.35, z + Math.sin(a) * d, k * (0.8 + R() * 0.8), k * (0.5 + R() * 0.5), k * (0.8 + R() * 0.8), R() * 6, R() * 6]);
+        chunks.push([x + Math.cos(a) * d, [y, k * 0.35], z + Math.sin(a) * d, k * (0.8 + R() * 0.8), k * (0.5 + R() * 0.5), k * (0.8 + R() * 0.8), R() * 6, R() * 6]);
       }
     },
     /** Sign plate. face: direction the plate faces ('n' = −z, 's' = +z, 'e' = +x, 'w' = −x). Height = wd / 4. */
@@ -102,7 +102,8 @@ export function makeDress(w, M) {
       }
       if (chunks.length) {
         const im = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), S.rubbleMat, chunks.length);
-        chunks.forEach(([x, y, z, sx, sy, sz, ry, rx], i) => { q.setFromEuler(e.set(rx, ry, 0)); m4.compose(v.set(x, y, z), q, s.set(sx, sy, sz)); im.setMatrixAt(i, m4); });
+        chunks.forEach(([x, [y0, up], z, sx, sy, sz, ry, rx], i) => { const y = w.phys.groundAt(x, z, 0.02, y0, 0.3) + up;   // each piece lies on what is below it, not in the air beside the heap
+          q.setFromEuler(e.set(rx, ry, 0)); m4.compose(v.set(x, y, z), q, s.set(sx, sy, sz)); im.setMatrixAt(i, m4); });
         im.castShadow = false; im.receiveShadow = true; w.objects.add(im);
       }
       if (signs.length) buildSigns();

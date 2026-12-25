@@ -48,7 +48,7 @@ export function dressKit(w, K, Dr) {
     pl(n, x, y, z, (along === 'z' ? 0 : PI / 2) + (h * 13 % 1 < 0.5 ? PI : 0), { tint: n === 'car_wreck' ? null : kind === 'van' ? '#c8c8c0' : color || t[Math.floor(h * 91) % 7] }); });
   // shelving: uprights and boards of the model, loads from the goods pack
   swap('rack', 'shelf', (pl, x0, z, len, y, h = 2.6, depth = 1.0, color = '#2f5a8a') => { const n = Math.max(1, Math.round(len / 1.3)), q = open(w, x0 + len / 2, y, z, depth / 2, false); for (let i = 0; i < n; i++) into(pl, 'shelf', q, x0 + (i + 0.5) * len / n, y, z, len / n, h, depth, { tint: color }); });
-  swap('flood', 'mast', (pl, x, z, h = 7, dx = 0, dz = 1) => pl('mast', x, 0, z, Math.atan2(dx, dz), { s: [0.9, h / 9, 0.9] }));
+  swap('flood', 'mast', (pl, x, z, h = 7, dx = 0, dz = 1) => pl('mast', x, -0.09, z, Math.atan2(dx, dz), { s: [0.9, h / 9, 0.9] }));
   swap('labware', ['labset_a', 'labset_b'], (pl, x, y, z, wd, dp) => { const rows = dp > 1.2 ? [-0.40, 0.40] : [0.08], n = Math.floor(wd / 1.5); for (const dz of rows) for (let i = 0; i < n; i++) { const px = x + (i + 0.5 - n / 2) * wd / n + (w.hash(x + i, z + dz) - 0.5) * 0.3, h = w.hash(px, z + dz); if (h < 0.8 && !onBench(px, z + dz, 0.85)) pl(h < 0.42 ? 'labset_a' : 'labset_b', px, y - 0.006, z + dz, (dz < 0 ? PI : 0) + (h * 9 % 1 - 0.5) * 0.3); } });
   // dead tubes give way to the lamps of the rooms (src/indoor-lights.js); the red emergency lamps stay
   K.lamp = (x, y, z, alongZ, red) => { if (red || y > 5 || !roomAt(x, y - 1, z)) old.lamp(x, y, z, alongZ, red); };
