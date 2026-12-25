@@ -18,7 +18,7 @@ import { ALL_DOCS } from '../story/story-data.js';   // papers of the story lie 
 const OFFICE = ['bookshelf*2', 'wboard', 'wallshelf', 'hooks', 'clock', 'calendar', 'board', 'deadplant', 'poster_b', 'poster_a'], SHED = ['hydrant', 'mapboard', 'cartonflat', 'dboard', 'brooms', 'hooks', 'poster_a', 'cartonflat', 'poster_d', 'clock', 'hose', 'poster_a'];
 export const STYLES = {
   // 霧ヶ崎旧市街
-  washitsu: { wall: ['lime', '#b4a88c'], soffit: ['board', '#a48c6a'], lamp: 'pendant', blind: 'curtain', hang: ['calendar', 'clock', 'hooks', 'wallshelf', 'cartonflat'] }, temple: { wall: ['board', '#6a4a30', '#a89878'], floor: ['board', '#7a5c40'], soffit: ['board', '#6e5438'], lamp: 'pendant', hang: ['calendar', 'clock'] },
+  washitsu: { wall: ['lime', '#b4a88c'], floor: ['board', '#83694a'], soffit: ['board', '#a48c6a'], lamp: 'pendant', blind: 'curtain', hang: ['calendar', 'clock', 'hooks', 'wallshelf', 'cartonflat'] }, temple: { wall: ['board', '#6a4a30', '#a89878'], floor: ['board', '#7a5c40'], soffit: ['board', '#6e5438'], lamp: 'pendant', hang: ['calendar', 'clock'] },
   izakaya: { wall: ['board', '#5e4028', '#b49a70'], floor: ['slab', '#8c857a'], soffit: ['board', '#6a4c32'], lamp: 'pendant', blind: 'curtain', hang: ['wallshelf*2', 'poster_e', 'calendar', 'cooler', 'clock', 'poster_c', 'flyer'] }, hotel: { wall: ['board', '#7a5a40', '#c8b48e'], floor: ['carpet', '#74463c'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['hydrant', 'clock', 'deadplant', 'poster_c', 'hooks', 'deadplant'] },
   arcade: { wall: ['dado', '#3d3a45', '#77737a', '#26242b'], floor: ['carpet', '#4a474c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'poster_a', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'poster_a', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
   bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
@@ -75,6 +75,16 @@ const ITEM = {
 };
 /** Models of an item (bookshelves: full or ransacked). */
 const VAR = { bookshelf: ['bookshelf_a', 'bookshelf_a', 'bookshelf_b'] };
+
+// What was left behind when the place was given up: along the walls (low, or right against the wall, so nothing needs a collider) and
+// flat on the floor. [styles, things, decals]. 旧第七 has its own list (src/maps/outskirts-story.js).
+const LEFT = [
+  [/^(office|open|chief|files|relay|relayroom|guard|server|meeting|foyer|booth|signal|vault)$/, ['files', 'boxes_open', 'papers', 'foldchair', 'suitcase_a', 'files', 'litter', 'duffel'], ['papers_a', 'papers_b', 'papers_b', 'cards']],
+  [/^(ward|clinic|lab|bath)$/, ['blankets', 'trashbag', 'boxes_open', 'litter', 'waterpack', 'duffel', 'foldchair', 'blankets'], ['papers_b', 'glass', 'cards', 'papers_a']],
+  [/^(bunk|hotel|washitsu|waiting|lobby|temple)$/, ['futon', 'suitcase_a', 'blankets', 'duffel', 'waterpack', 'suitcase_b', 'litter', 'randoseru', 'files'], ['papers_b', 'cards']],
+  [/^(canteen|izakaya|shop|market|arcade|goods)$/, ['trashbag', 'boxes_open', 'pcrate', 'litter', 'trashbag', 'waterpack', 'foldchair', 'boxes_open'], ['cards', 'papers_b', 'glass', 'cards']],
+];
+const LEFT_STORE = ['boxes_open', 'cables', 'litter', 'jerrycan', 'tyre', 'boxes_open', 'planks', 'trashbag'], FLAT_STORE = ['cards', 'mud', 'papers_b', 'cards'];
 
 /** T: helpers of trim.js { on, at, P, pieces, roomAt, nc }. */
 export function interior(w, rooms, T) {
@@ -225,6 +235,33 @@ export function interior(w, rooms, T) {
       else if (h1 < 0.72) { const s = 0.35 + 0.45 * h2, y = r.y0 + 0.5 + 1.1 * w.hash(h1 * 9, h2 * 9), a = Math.min(f.q - s, Math.max(f.p + s, m)); if (f.q - f.p > 2 * s && free(a - s, a + s, y - s, y + s)) tr.wall('peel', f.W.axis, fx, a - s, a + s, y - s, y + s, f.out, 0.85, { flip: h2 < 0.5 }); }
     }
   }
+  /** Things left along the walls and paper, glass and mud on the floor. */
+  function strew(r) {
+    const [, things, flat] = LEFT.find((l) => l[0].test(r.style || '')) || [0, LEFT_STORE, FLAT_STORE], area = (r.x1 - r.x0) * (r.z1 - r.z0), H = (k) => w.hash(r.x0 * 1.31 + k * 3.7, r.z0 * 0.77 + r.y0, k); if (area < 7 || r.tent) return;
+    const F = (faces.get(r) || []).filter((f) => f.W.h > 1.4 && f.q - f.p > 0.9), n = Math.min(9, Math.max(1, Math.round(area / 26))), k0 = Math.floor(H(1) * things.length);
+    for (let i = 0; i < n && F.length; i++) {
+      const m = things[(k0 + i) % things.length]; if (!has(m)) continue; const b = propBox(m), hw = (b.max.x - b.min.x) / 2, dep = b.max.z - b.min.z, h = b.max.y - b.min.y; if (hw > 1.1) continue;
+      for (let c = 0; c < 9; c++) {
+        const f = F[Math.floor(H(i * 11 + c + 20) * F.length)], lo = f.p + hw + (f.dl ? 0.32 : 0.1), hi = f.q - hw - (f.dr ? 0.32 : 0.1); if (hi <= lo) continue;
+        const a = lo + (hi - lo) * H(i * 7 + c * 3 + 60), y = r.y0; if (!clear(r, f, a, hw, y, y + Math.max(0.3, h), dep)) continue;
+        const off = f.W.t / 2 + 0.05 - b.min.z, [x, z] = at(f.W, f.out, a - (b.min.x + b.max.x) / 2 * (f.W.axis === 'x' ? f.out : -f.out), off); if (!level(r, x, z, 0.15)) continue;
+        w.props.add(m, x, floorY(r, x, z), z, yawOf(f) + (H(i + 90) - 0.5) * 0.1); f.used.push([a - hw, a + hw, y, y + Math.max(0.5, h)]); break;
+      }
+    }
+    if (!tr?.on) return;
+    for (let i = 0, k1 = Math.floor(H(2) * flat.length), N = Math.min(10, Math.round(area / 20)); i < N; i++) {
+      const s = 1.5 + 0.8 * H(i + 130), m = s / 2 + 0.1; for (let c = 0; c < 6; c++) {
+        const x = r.x0 + m + (r.x1 - r.x0 - 2 * m) * H(i * 5 + c + 150), z = r.z0 + m + (r.z1 - r.z0 - 2 * m) * H(i * 9 + c + 210); if (x < r.x0 + m || x > r.x1 - m || z < r.z0 + m || z > r.z1 - m || !level(r, x, z, s / 2)) continue;
+        const kind = flat[(k1 + i) % flat.length]; tr.floor(kind, x, z, s, s, H(i + 260) * 6.28, { y: floorY(r, x, z), a: kind === 'mud' ? 0.45 : 0.9 }); break;
+      }
+    }
+  }
+  /** Is the floor flat and free (no furniture, no hole, no step) around (x, z)? */
+  function level(r, x, z, e) {
+    for (const b of phys.near(x, z, e + 0.1)) if (b.x1 > x - e && b.x0 < x + e && b.z1 > z - e && b.z0 < z + e && b.y1 > r.y0 + 0.07 && b.y0 < r.y0 + 1.2) return false;
+    for (const [a, b] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const q = phys.raycast(x + a * e, r.y0 + 0.5, z + b * e, 0, -1, 0, 0.6, null, true); if (!q) return false; }
+    return true;
+  }
   /** Work that was going on: things on desks, packets on shop shelves, goods on the steel shelving. */
   function tops() {
     const L = w.props.items.filter((it) => /^(desk|gondola|shelf)$/.test(it.model || '')), box = w.props.items.filter((it) => !/^(desk|gondola|shelf)$/.test(it.model || '')).map((it) => it.q.lods[0].boundingBox.clone().applyMatrix4(it.m));
@@ -255,5 +292,5 @@ export function interior(w, rooms, T) {
       }
     }
   }
-  return { inside, finish() { if (!w.props.on) return; for (const r of rooms) { const S = styleOf(r); if (S) hang(r, S); } tops(); } };
+  return { inside, finish() { if (!w.props.on) return; for (const r of rooms) { const S = styleOf(r); if (S) hang(r, S); } if (w.mapId !== 'outskirts') for (const r of rooms) strew(r); tops(); } };
 }
