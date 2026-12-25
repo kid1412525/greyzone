@@ -181,6 +181,12 @@ export const LOOK = {
     const o = soldier(b, r, { face: 'face_h', top: '#34434e', pants: '#2a343c', gloves: '#6b5a3c', armour: '#39423c', noHelmet: true, noHat: true, noBag: true, band: '#2a7a55', both: true, boots: '#1e1b17', high: 1, body: { build: [0.99, { wide: 1.16, chest: [1.16, 1.14], belly: [1.10, 1.16], hips: [1.08, 1.08], arm: 1.20, leg: 1.12, neck: 1.10 }], stand: { crouched: 1 }, dirt: [0.9, 1], more: { ...HUNCH, wide: 1.5, kneel: 0 } } });
     o.list.push(p('hm_bump', { 1: '#9a8a4c', 3: DARK }), p('caplamp', { 1: '#1c1d1e', 2: [0.62, 0.57, 0.42] }), p('gog_snow', { 1: [0.05, 0.07, 0.06], 2: '#3a3a32', 3: '#1b1c1a' }), p('facecloth', '#7a7262')); return o;
   },
+  /** 「鱶」: a canvas diving suit with rubber cuffs and lead boots (copper helmet, weights and harpoon gun: boss-fuka.js); his free divers in black rubber, hood and mask, one white band. */
+  diver(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#23272b', pants: '#1e2225', gloves: '#1a1c1e', armour: '#2c3234', helmet: '#33393b', rig: '#2b3032', bag: '#30383a', band: '#a9a89e', both: true, boots: '#17181a', noHat: true, knee: false, body: { build: { strong: 2, mid: 2, tall: 1 }, dirt: [0.2, 0.4] } }); if (!o.has) o.list.push(p('hood', '#1f2326')); o.list.push(p('gog_snow', { 1: [0.05, 0.10, 0.11], 2: '#8a7a2a', 3: '#17181a' })); return o; }
+    const out = [p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#2b241c') }), p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })];
+    return body({ bind: 'overall', list: out }, r, { build: [1.07, { wide: 1.14, chest: [1.12, 1.12], belly: [1.12, 1.18], hips: [1.12, 1.12], arm: 1.20, leg: 1.18, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.5, 0.6], more: { wide: 1.5, neck: 0.06, kneel: 0 } });
+  },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }

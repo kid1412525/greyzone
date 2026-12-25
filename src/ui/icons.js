@@ -857,6 +857,12 @@ const LOOT = {
     <rect x="22" y="20" width="6" height="7" rx="1" fill="#b08a3a"/><circle cx="25" cy="24" r="1" fill="#3a2a10"/>
     <rect x="11" y="29" width="7" height="11" rx="2" fill="#7fc23a"/><rect x="12.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/><rect x="32" y="29" width="7" height="11" rx="2" fill="#7cc8ec"/><rect x="33.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/>
     <path d="M25 40 V32 M25 33 q-4 -1 -4.5 2 M25 34 q4 -1 4.5 2" stroke="#9fb96a" stroke-width="1.1" fill="none"/><path d="M19 35 h3 l.6 2.6 h-4.2 z M28 36 h3 l.6 2.6 h-4.2 z" fill="#f1f3ea"/>`),
+  // 「鱶」の兜の覗き窓 (灰浦港 boss, src/boss-fuka.js)
+  l_fuka: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="20" fill="#7a4a24"/><circle cx="25" cy="25" r="20" fill="none" stroke="#c98a50" stroke-width="2"/><circle cx="25" cy="25" r="13.4" fill="#5a3416"/><circle cx="25" cy="25" r="11.8" fill="#22414a"/>
+    <path d="M17 21 a10 10 0 0 1 9 -6" fill="none" stroke="#b8e4ea" stroke-width="2" stroke-linecap="round"/><g stroke="#d9b060" stroke-width="2"><path d="M20 14.4 v21.2 M25 13 v24 M30 14.4 v21.2"/></g>
+    <g fill="#e2bd72"><circle cx="25" cy="8.4" r="1.9"/><circle cx="25" cy="41.6" r="1.9"/><circle cx="8.4" cy="25" r="1.9"/><circle cx="41.6" cy="25" r="1.9"/><circle cx="13.2" cy="13.2" r="1.9"/><circle cx="36.8" cy="13.2" r="1.9"/><circle cx="13.2" cy="36.8" r="1.9"/><circle cx="36.8" cy="36.8" r="1.9"/></g>
+    <path d="M9 32 q3 5 7 7" fill="none" stroke="#5fa08c" stroke-width="1.8" stroke-linecap="round"/>`),
   // 「土竜」の信号灯 (霧ヶ崎旧市街 boss, src/boss-mogura.js)
   l_mogura: () => svg(50, 50, `
     <path d="M15 15 q0 -11 10 -11 t10 11" fill="none" stroke="#6d7276" stroke-width="2.4"/><path d="M18 14 l3 -6 h8 l3 6 z" fill="#8a6a2a"/>
