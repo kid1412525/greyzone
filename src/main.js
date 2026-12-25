@@ -3,6 +3,7 @@ import './light-loop.js';   // lamps that add nothing cost nothing: must run bef
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
+import { drawAll } from './warm.js';
 import { warmSight } from './vault-sight.js';
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { aimRange } from './optics.js';   // range finder of the signature optics
@@ -371,9 +372,10 @@ class Game {
     await frames(2);
     const rt = r.getRenderTarget(); let p; try { r.setRenderTarget(this.composer.renderTarget1); p = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(rt); } await within(p, end);
     S.all = performance.now() - t0; await within(Promise.all([this.bots?.warm?.(), warmGuns(this), warmGuns(this, true)]), end);
+    if (!touchMode) S.whole = await drawAll(r, this.scene, this.camera, this.composer.renderTarget1, () => performance.now() > end - 1500);      // (a phone has not the memory for all of it at once)
     for (let i = 0; i < 8; i++) { S.yaw = i / 8 * Math.PI * 2; await frames(2); } S.yaw = 0;
     do { await frames(1); } while (performance.now() < end && !(S.gaps.length >= 8 && Math.max(...S.gaps.slice(-8)) < Math.max(34, 1.8 * [...S.gaps.slice(-8)].sort((a, b) => a - b)[4])));
-    console.info('[settle]', Math.round(S.all), Math.round(performance.now() - t0), 'ms');
+    console.info('[settle]', Math.round(S.all), Math.round(performance.now() - t0), 'ms', JSON.stringify(S.whole || null));
   }   // (guns handed out by the mission or the scav kit are only known now)
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();

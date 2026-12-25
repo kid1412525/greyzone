@@ -23,6 +23,17 @@ export function samplesOf(roots, known = new Set(), swap = (o) => o.material) {
   return L;
 }
 
+/** Send every picture of the scene to the card, a few at a time, then draw all of it once into a few pixels, also what lies behind the camera: afterwards nothing on the map is new to the card. stop(): time is up. */
+export async function drawAll(renderer, scene, camera, like, stop) {
+  const T = new Set(), M = new Set(), was = []; let t = performance.now(); const t0 = t;
+  scene.traverseVisible((o) => { for (const m of [].concat(o.material || [])) if (!M.has(m)) { M.add(m); for (const k in m) if (m[k]?.isTexture && !m[k].isRenderTargetTexture) T.add(m[k]); for (const u of Object.values(m.uniforms || {})) if (u?.value?.isTexture && !u.value.isRenderTargetTexture) T.add(u.value); } });
+  for (const x of T) { if (stop()) return null; if (x.image && x.version > 0) renderer.initTexture(x); if (performance.now() - t > 25) { await frame(); t = performance.now(); } }
+  const target = new THREE.WebGLRenderTarget(8, 8, { type: like.texture.type, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }), rt = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate, t1 = performance.now();
+  scene.traverseVisible((o) => { if (o.isMesh && o.material) { was.push([o, o.frustumCulled, o.perObjectFrustumCulled]); o.frustumCulled = false; if (o.isBatchedMesh) o.perObjectFrustumCulled = false; } });
+  try { renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = au; for (const [o, f, p] of was) { o.frustumCulled = f; if (o.isBatchedMesh) o.perObjectFrustumCulled = p; } target.depthTexture.dispose(); target.dispose(); }
+  return { textures: T.size, send: Math.round(t1 - t0), draw: Math.round(performance.now() - t1) };
+}
+
 const frame = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 200); });
 /**
  * Compile the samples (meshes or whole objects) for the light of `scene` and draw each of them once, one per frame. target: a render target
