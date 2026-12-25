@@ -138,7 +138,7 @@ function sciShell(w, K) {
 // ------------------------------------------------------------ operations: two storeys, window band, visors, roof
 function opsShell(w, K) {
   const W = (at, wd, y, h) => ({ at, w: wd, y, h, kind: 'win' }), U = 4.4, X0 = -16, X1 = 16, Z0 = -58, Z1 = -34.3, T = 9.2, NW = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5];
-  K.hull({ x0: X0, x1: X1, z0: Z0, z1: Z1, y1: T, ch: 0.3, sides: 'nsew', ops: {
+  K.hull({ x0: X0, x1: X1, z0: Z0, z1: Z1, y1: T, ch: 0.3, plates: 'clad', sides: 'nsew', ops: {
     n: [gap(0, 4.7, 3.3), ...NW.map((x) => W(x, 3.1, U + 0.95, 2.1))], s: [gap(0, 4.7, 3.6), W(3, 3.1, U + 0.95, 1.7), W(8, 3.1, U + 0.95, 1.7)],
     w: [W(-52, 3, 1.0, 1.6), W(-54, 3.1, U + 0.95, 2.1), W(-48.5, 3.1, U + 0.95, 2.1), W(-39, 3.0, U + 0.95, 1.7)], e: [gap(-48.3, 4.7, 3.3), W(-54, 3.1, U + 0.95, 2.1)] }, bands: [[4.02, 0.3, '#2c3a48'], [3.86, 0.1, ORANGE]] });
   // sun visors over the control-room windows

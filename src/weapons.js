@@ -754,9 +754,11 @@ function mountBarrel(G, k, mods, M, m0) {
       const r0 = Math.min(bb.max.y - bb.min.y, bb.max.x - bb.min.x) / 2;
       const rs = r0 > 0.003 ? THREE.MathUtils.clamp(r0 / 0.0135 * (match ? 1.08 : 1), 0.5, 1.4) : 1;
       glb.position.set(G.barrel.position.x, (bb.max.y + bb.min.y) / 2, rear);
-      glb.scale.set(rs, rs, (L + rear - root) / nat);
+      const T = L + rear - root, md = glb.getObjectByName('mdev'), tl = md ? Math.abs(md.position.z) : nat, sz = md ? Math.max(T * 0.5, T - rs * (nat - tl)) / tl : T / nat;
+      glb.scale.set(rs, rs, sz); if (md) md.scale.z = (T - sz * tl) / (nat - tl) / sz;      // the tube is stretched to the length, its muzzle device keeps its proportions
       g.add(glb);
       G.barrel.visible = false; if (G.mdev) G.mdev.visible = false;
+      if (md) G.mdev = md;                             // a muzzle attachment takes its place, as it does with the gun's own
       p.set(G.barrel.position.x, G.barrel.position.y, root - L);
       G.barrelMod = glb;
       m0.copy(p);
