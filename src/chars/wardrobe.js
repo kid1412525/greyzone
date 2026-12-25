@@ -172,7 +172,7 @@ export const LOOK = {
   /** 「鈴蘭」: protective suit the colour of old paper, rubber apron, hood and gas mask (tanks and flasks: boss-suzuran.js); his assistants in the same colour with sap green bands. */
   brewer(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { mask: true, top: '#8f8a6c', pants: '#6f6b55', gloves: '#3a4030', armour: '#4a4f3c', helmet: '#8d8a72', rig: '#45483a', bag: '#55563f', band: '#6f9a2c', both: true, boots: '#23241f', noHat: true, high: 0.8, body: { build: { mid: 2, tall: 1, small: 1 }, dirt: [0.4, 0.6] } }); if (!SHIELD.has(b.helmet?.id)) o.list.push(p('gasmask', { 0: '#6b6c62' })); if (!o.has) o.list.push(p('hood', '#8f8a6c')); return o; }
-    const out = [p('b_overall', { 1: '#958c5e', 2: '#958c5e', 3: '#857d54', 4: '#17181a', 5: [0.03, 0.045, 0.03] }), p('h_balaclava'), p('gasmask', { 0: '#4c4e48' }), p('hood', '#8f8659'), p('apron', { 1: '#20281f', 2: '#141914', 3: '#8d9390' }), p('belt_overall', { 1: '#17181a', 2: '#17181a', 3: '#8d9390' })];
+    const out = [p('b_overall', { 1: '#958c5e', 2: '#958c5e', 3: '#857d54', 4: '#17181a', 5: glove('#28301f') }), p('h_balaclava'), p('gasmask', { 0: '#4c4e48' }), p('hood', '#8f8659'), p('apron', { 1: '#20281f', 2: '#141914', 3: '#8d9390' }), p('belt_overall', { 1: '#17181a', 2: '#17181a', 3: '#8d9390' })];
     return body({ bind: 'overall', list: out }, r, { build: [1.09, { wide: 1.0, chest: [0.98, 1.0], belly: [0.98, 1.02], hips: [1.0, 1.0], arm: 0.98, leg: 0.96, neck: 1.0 }], stand: { cradle: 1 }, dirt: [0.45, 0.55], more: { ...HUNCH, restless: 0.3, kneel: 0 } });
   },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */

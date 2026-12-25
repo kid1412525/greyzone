@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { B } from './chars/rig.js';
-import { clamp, damp, rand, glowTexture } from './utils.js';
+import { clamp, damp, rand, pick, glowTexture } from './utils.js';
+import { PUFF, CLOUD, WISPY, RAGGED } from './fx/puffs.js';
 
 export { B as BONE };
 const V3 = THREE.Vector3, _m = new THREE.Matrix4(), _c = new THREE.Color(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new V3(), _s = new V3(1, 1, 1);
@@ -35,7 +36,9 @@ export function piece(geo, color, kind = 's', x = 0, y = 0, z = 0, rx = 0, ry = 
   g.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s)); _c.set(color); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = _c.r; a[i * 3 + 1] = _c.g; a[i * 3 + 2] = _c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData.kind = kind; return g;
 }
 let MT = null;
-const mats = () => (MT ||= { s: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.75 }), g: new THREE.MeshBasicMaterial({ vertexColors: true }) });
+const mats = () => (MT ||= { s: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.75 }), g: glowMat() });
+/** Something that shines from inside glass: lit like everything else, plus a part of its own colour. */
+const glowMat = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16 }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * vColor.rgb * (0.10 + 0.55 * pow(max(0.0, dot(normal, normalize(vViewPosition))), 2.0));'); }; return m; };
 /** Pieces → a group with one mesh per kind. */
 export function build(pieces) {
   const G = new THREE.Group(); for (const k of ['s', 'm', 'g']) { const l = pieces.filter((q) => q.userData.kind === k); if (!l.length) continue; const m = new THREE.Mesh(mergeGeometries(l), mats()[k]); m.castShadow = k !== 'g'; m.receiveShadow = k !== 'g'; G.add(m); } return G;
@@ -65,13 +68,22 @@ export function wearDown(P, part, dmg, floor = 14) { const q = P.health?.parts?.
 
 // ---------------------------------------------------------------- clouds on the floor
 let CLOUDS = [];
+/** Heavy cold vapour: flat puffs that creep over the floor, thicker in the middle, with a few wisps standing up. lit = a trace of light of its own, so that the colour can be read in the dark. */
+function lowFog(g, n, col, lit = [0, 0, 0]) {
+  const L = []; for (let i = 0; i < n; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / n), up = i % 6 === 5, k = rand(0.88, 1.1); L.push({ x: Math.cos(a) * q, z: Math.sin(a) * q, up, ph: rand(0, 6.28), s: up ? rand(0.22, 0.32) : rand(0.32, 0.48) * (1.12 - 0.3 * q), a: (up ? 0.45 : rand(0.62, 0.9)) * (1.05 - 0.45 * q), p: g.effects.puffs.emit({ hold: true, kind: PUFF, f0: up ? pick([WISPY, RAGGED]) : pick([CLOUD, RAGGED, WISPY]), f1: rand(0, 16), fps: rand(3, 6), rot: rand(0, 6.28), rotV: rand(-0.14, 0.14), a: 0, soft: 0.3, near: 1.1, nx: Math.cos(a) * 0.3, ny: 0.8, nz: Math.sin(a) * 0.3, r: col[0] * k, g: col[1] * k, b: col[2] * k, er: lit[0], eg: lit[1], eb: lit[2] }) }); } return L;
+}
+function moveFog(L, D, T) {
+  const c = Math.cos(T * 0.05), s = Math.sin(T * 0.05), S = Math.min(D.r, D.ax, D.az); for (const o of L) { const w = Math.sin(T * 0.5 + o.ph), x = o.x * c - o.z * s, z = o.x * s + o.z * c, p = o.p, d = S * o.s * (1 + 0.08 * w); p.x = D.x + x * D.ax * 0.88; p.z = D.z + z * D.az * 0.88; p.y = D.y0 + (o.up ? Math.min(D.ay, 0.55) * (0.8 + 0.25 * w) : d * 0.32 + 0.05 * w); p.s0 = d; p.a = o.a * D.density; }
+}
 /** o: { x, y, z, r, dur, col, kind, vs (height : radius), n, on(P, dt, k), follow } */
 export function cloud(g, o) {
   if (CLOUDS.length >= 6) CLOUDS[0].t = Math.max(CLOUDS[0].t, CLOUDS[0].dur - 1.6);
   const D = { x: o.x, z: o.z, sx: o.x, sz: o.z, y0: o.y, cy: o.y, r: 0.1, vs: o.vs ?? 0.35, ax: 0.05, ay: 0.05, az: 0.05, density: 0, room: null, look: 0 };
-  const c = { D, t: 0, vs: 0.35, grow: 1.7, thick: 0.62, ...o, puffs: g.effects.smokeCloud(g.effects.low ? 14 : (o.n ?? 24), o.col) }; CLOUDS.push(c); return c;
+  const c = { D, t: 0, vs: 0.35, grow: 1.7, thick: 0.95, ...o, puffs: lowFog(g, g.effects.low ? 16 : (o.n ?? 42), o.col, o.lit) }; CLOUDS.push(c); return c;
 }
 export const clouds = (kind) => CLOUDS.filter((c) => !kind || c.kind === kind);
+/** The floor under a point: what breaks on a table runs down from it. */
+export function floorAt(g, x, z, y) { let m = g.phys.groundAt(x, z, 0.1, y + 0.1); for (let i = 0; i < 8; i++) { const a = i * 0.785, q = g.phys.groundAt(x + Math.sin(a) * 1.5, z + Math.cos(a) * 1.5, 0.1, y + 0.1); if (q < m && q > y - 1.7) m = q; } return m; }
 /** How deep somebody stands in the cloud (0 = outside). Walls keep it out. */
 export function inCloud(g, c, p) {
   const D = c.D, dy = p.y - D.y0; if (c.t < 0.7 || dy < -0.7 || dy > D.ay + 0.4) return 0; const e = Math.hypot((p.x - D.x) / D.ax, (p.z - D.z) / D.az); if (e > 0.96) return 0;
@@ -81,7 +93,7 @@ function stepClouds(g, dt) {
   const P = g.player;
   for (const c of [...CLOUDS]) {
     c.t += dt; const D = c.D, k = clamp(c.t / c.grow, 0, 1); if (c.follow && c.t < c.dur - 1.5) { const f = c.follow.pos; D.sx = damp(D.sx, f.x, 2.2, dt); D.sz = damp(D.sz, f.z, 2.2, dt); D.y0 = f.y; }
-    D.r = c.r * (0.3 + 0.7 * (1 - (1 - k) ** 2)); D.density = c.thick * clamp(c.t / 0.8, 0, 1) * clamp((c.dur - c.t) / 1.8, 0, 1); g.throwables.shapeSmoke(D, dt); g.effects.moveCloud(c.puffs, D, c.t, dt);
+    D.r = c.r * (0.3 + 0.7 * (1 - (1 - k) ** 2)); D.density = c.thick * clamp(c.t / 0.8, 0, 1) * clamp((c.dur - c.t) / 1.8, 0, 1); g.throwables.shapeSmoke(D, dt); moveFog(c.puffs, D, c.t);
     if (P && !P.dead && c.on) { const q = inCloud(g, c, P.pos); if (q > 0) c.on(P, dt, q); }
     if (c.t >= c.dur) endCloud(g, c);
   }
