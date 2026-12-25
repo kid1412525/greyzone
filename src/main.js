@@ -82,7 +82,7 @@ import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause
 
 const QUALITY = {
   low: { pr: touchMode ? 1.0 : 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
-  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true, lod: 0.55 },   // lod: how far the finest level of a model reaches (src/prop-models.js)
+  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true, lod: 0.5 },   // lod: how far the finest level of a model reaches (src/prop-models.js)
   high: { pr: Math.min(window.devicePixelRatio || 1, 1.5), shadow: 4096, bloom: true, pbr: true },
 };
 const RAID_TIME = 20 * 60;

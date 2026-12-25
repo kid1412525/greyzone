@@ -33,7 +33,7 @@ export function preloadTraces(q) {
   if (job || !propsWanted(q)) return job;
   const L = new THREE.TextureLoader();
   job = Promise.all([L.loadAsync(ROOT + 'color.webp'), L.loadAsync(ROOT + 'normal.webp')]).then(([map, normalMap]) => {
-    map.colorSpace = THREE.SRGBColorSpace; for (const t of [map, normalMap]) t.anisotropy = 8;
+    map.colorSpace = THREE.SRGBColorSpace; for (const t of [map, normalMap]) t.anisotropy = 4;
     mat = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.86, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.012 }); mat.name = 'traces';      // most of a picture is empty: dropped before it is lit
     mat.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); };
     return mat;

@@ -38,7 +38,7 @@ export function chainMat() {
     c.globalCompositeOperation = 'source-over';
   }, { repeat: 1 });
   chain.repeat.set(2 / 0.45, 2 / 0.45); chain.anisotropy = 8;
-  return new THREE.MeshStandardMaterial({ map: chain, transparent: true, alphaTest: 0.03, depthWrite: false, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });   // blended, so distant mesh thins out instead of vanishing or flickering
+  return new THREE.MeshStandardMaterial({ map: chain, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });   // blended, so distant mesh thins out instead of vanishing or flickering
 }
 function mats(w) {
   const M = w.M;

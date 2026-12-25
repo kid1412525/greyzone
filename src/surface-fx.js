@@ -110,7 +110,7 @@ const FLOOR = `
   { float k = smoothstep( 0.38, 0.62, fx2.r * 0.6 + fx1.g * 0.4 );
     #ifdef USE_MAP
       vec2 bu = mat2( 0.80, 0.60, -0.60, 0.80 ) * vMapUv * FX_COPY + 0.17, bx = dFdx( bu ), by = dFdy( bu );
-      if ( k > 0.01 ) { vec4 b = textureGrad( map, bu, bx, by );
+      if ( k > 0.01 && vViewPosition.z < 90.0 ) { vec4 b = textureGrad( map, bu, bx, by );
       diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * b.rgb
         #ifdef USE_COLOR
           * vColor.rgb

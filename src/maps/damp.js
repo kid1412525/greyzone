@@ -26,7 +26,7 @@ export class Damp {
     if (this.mesh) { const a = this.mesh.geometry.attributes, K = a.aK, B = a.aB; this.of = new Uint16Array(K.count); for (let i = 0; i < K.count; i++) this.of[i] = list.findIndex((r) => Math.fround(r.x0) === B.getX(i) && Math.fround(r.z0) === B.getY(i) && Math.fround(r.x1) === B.getZ(i) && Math.fround(r.z1) === B.getW(i)); }
     // the mirror pass (src/fx/wet.js) only runs for water one can make out: near, and not out in the yard while one stands deep in a building
     if (this.mesh) { const all = this.mesh.userData.rects, near = []; Object.defineProperty(this.mesh.userData, 'rects', { get: () => { const e = globalThis.game?.camera?.position; if (!e) return all; const deep = EYE.in.value > 0.75; near.length = 0;
-      for (let i = 0; i < all.length; i++) { const r = all[i]; if (Math.hypot(Math.max(r.x0 - e.x, 0, e.x - r.x1), Math.max(r.z0 - e.z, 0, e.z - r.z1)) < (list[i].in ? 22 : deep ? 14 : 45)) near.push(r); } return near; } }); }
+      for (let i = 0; i < all.length; i++) { const r = all[i]; if (Math.hypot(Math.max(r.x0 - e.x, 0, e.x - r.x1), Math.max(r.z0 - e.z, 0, e.z - r.z1)) < (list[i].in ? 16 : deep ? 10 : 30)) near.push(r); } return near; } }); }
     if (d.rooms?.length) w.probes = new Probes(d.rooms.map(([x0, y0, z0, x1, y1, z1, px, py, pz]) => ({ b0: [x0, y0, z0], b1: [x1, y1, z1], p: [px ?? (x0 + x1) / 2, py ?? y0 + 1.75, pz ?? (z0 + z1) / 2] })), { size: 128, face: 96, far: 90 });
     if (d.haze) w.haze = (e, out) => this.haze(e, out);
   }

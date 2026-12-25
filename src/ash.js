@@ -24,7 +24,7 @@ vec3 ashColor() { return mix( uAshC, uAshI, ashIn ); }
 vec2 ashAt( vec3 p, float ny, out float grain ) {
   grain = 0.5; if ( uAshA.w <= 0.0 || ny < 0.42 ) return vec2( 0.0 );
   vec4 m = texture2D( uAsh, ( p.xz - uAshA.xy ) * uAshA.z ); float up = p.y - ( m.g * 25.5 - 6.0 ), lvl = 1.0 - smoothstep( 0.16, 0.36, abs( up ) );
-  vec3 a = texture2D( uPropNoise, p.xz * 0.17 + p.y * 0.031 ).rgb, b = texture2D( uPropNoise, p.xz * 1.31 + 0.4 ).rgb, c = texture2D( uPropNoise, p.xz * 7.3 ).rgb; grain = c.r * 0.6 + b.b * 0.4;
+  vec3 a = texture2D( uPropNoise, p.xz * 0.17 + p.y * 0.031 ).rgb, b = texture2D( uPropNoise, p.xz * 1.31 + 0.4 ).rgb, c = vec3( 0.5 ); if ( vViewPosition.z < 30.0 ) c = texture2D( uPropNoise, p.xz * 7.3 ).rgb; grain = c.r * 0.6 + b.b * 0.4;
   ashIn = max( m.b * ( 1.0 - step( m.a * 25.5 - 5.9, p.y ) ), step( up, -1.2 ) ); float hi = mix( uAshT, 0.66, ashIn ) + 0.05 * clamp( up, 0.0, 4.0 ); hi *= 1.0 - ( 0.26 + 0.18 * smoothstep( 1.8, 2.8, up ) ) * ashIn; hi = mix( hi, m.r, lvl );
   float v = hi + ( a.r - 0.5 ) * 0.85 + ( b.g - 0.5 ) * 0.50 + ( c.g - 0.5 ) * 0.22, s = smoothstep( 0.44, 0.86, ny ) * uAshA.w;
   return vec2( smoothstep( 0.48, 0.70, v ) * 0.90, clamp( hi * ( 0.62 - 0.18 * ashIn ) + ( a.g - 0.5 ) * 0.6, 0.0, 0.62 ) ) * s;

@@ -75,15 +75,27 @@ export function lightVolumeShader(sh) {
   Object.assign(sh.uniforms, LV);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>' + BODY);
 }
-/** The lights of the map for walls, ground and models: lamps out of reach (nearly all of them) are passed over before anything is worked out, and what is turned
- *  away from the sun asks for no shadow (its samples are most of the cost of a wall under an overcast sky). The picture stays the same. */
+// Lamps out of reach (nearly all of them) are passed over before anything is worked out: three.js computes every lamp in full for every pixel. The picture stays the same.
+if (!touchMode) {
+  const c = THREE.ShaderChunk.lights_fragment_begin, a = c.indexOf('#pragma unroll_loop_start'), z = '#pragma unroll_loop_end', b = c.indexOf(z) + z.length;
+  if (a > 0 && c.indexOf('pointLight = pointLights[ i ]') > a && c.indexOf('pointLight = pointLights[ i ]') < b) THREE.ShaderChunk.lights_fragment_begin = `${c.slice(0, a)}
+	#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+	${c.slice(a, b)}
+	#else
+	for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+		pointLight = pointLights[ i ]; vec3 lampTo = pointLight.position - geometryPosition;
+		if ( pointLight.color == vec3( 0.0 ) || ( pointLight.distance > 0.0 && dot( lampTo, lampTo ) >= pointLight.distance * pointLight.distance ) ) continue;
+		getPointLightInfo( pointLight, geometryPosition, directLight );
+		if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+	}
+	#endif
+	${c.slice(b)}`;
+}
+/** Walls, ground and models: what is turned away from the sun asks for no shadow (its samples are most of the cost of a wall under an overcast sky). Not for materials that let light through (skin, leaves). */
 export function fewLights(sh) {
-  const c = THREE.ShaderChunk.lights_fragment_begin, a = c.indexOf('#pragma unroll_loop_start'), z = '#pragma unroll_loop_end', b = c.indexOf(z) + z.length, sun = 'getDirectionalLightInfo( directionalLight, directLight );';
-  if (a < 0 || c.indexOf('pointLight = pointLights[ i ]') < a || !c.includes(sun)) return;      // three.js changed: keep its own text
-  const rest = c.slice(b).replaceAll('RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', 'if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }').replace(sun, sun + ' directLight.visible = dot( geometryNormal, directLight.direction ) > 0.0;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () => `${c.slice(0, a)}
-  for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) { pointLight = pointLights[ i ]; vec3 to = pointLight.position - geometryPosition; if ( pointLight.color == vec3( 0.0 ) || ( pointLight.distance > 0.0 && dot( to, to ) >= pointLight.distance * pointLight.distance ) ) continue; getPointLightInfo( pointLight, geometryPosition, directLight ); if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
-  ${rest}`);
+  const c = THREE.ShaderChunk.lights_fragment_begin, sun = 'getDirectionalLightInfo( directionalLight, directLight );', at = c.indexOf(sun), re = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  if (at < 0) return;      // three.js changed: keep its own text
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () => c.slice(0, at) + sun + ' directLight.visible = dot( geometryNormal, directLight.direction ) > 0.0;' + c.slice(at + sun.length).replace(re, `if ( directLight.visible ) { ${re} }`));
 }
 // every standard material without a patch of its own (world, bots, loot, weapons)
 if (!touchMode && !OFF) THREE.MeshStandardMaterial.prototype.onBeforeCompile = lightVolumeShader;

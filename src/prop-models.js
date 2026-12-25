@@ -165,7 +165,7 @@ function register(name, scene) {
     const full = o.userData.name || o.name, m = /^(.*?)(?:__(\d))?$/.exec(full), [model, part = 'body'] = m[1].split('.'), lod = +(m[2] || 0);
     if (!P.mat) {
       const s = o.material; P.mat = s;
-      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (s[k]) s[k].anisotropy = 8;
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (s[k]) s[k].anisotropy = 4;
       s.side = THREE.FrontSide;
       if (name === 'plants') { s.alphaTest = 0.42; s.transparent = false; s.side = THREE.DoubleSide; s.metalness = 0; s.roughness = 0.9; s.normalScale.set(0.6, 0.6); }
       s.name = 'prop-' + name; patchPropMaterial(s, { sway: name === 'plants', coarse: COARSE[name], scab: SCAB[name] || 0, age: AGE[name] || AGE.goods });

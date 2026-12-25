@@ -37,7 +37,7 @@ export function wagonLetters(w, list) {
   });
   c.fillStyle = '#17181a'; c.fillRect(1920, 0, 128, 128); c.fillStyle = '#d8b02a'; c.font = `700 96px ${F}`; c.textAlign = 'center'; c.fillText('危', 1984, 67); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(70,52,36,${0.2 + 0.5 * w.hash(i, 71)})`; c.fillRect(1920 + 128 * w.hash(i, 72), 128 * w.hash(i, 73), 1 + 3 * w.hash(i, 74), 1 + 4 * w.hash(i, 75)); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.name = 'wagon-letters'; w.objects.add(m); return m;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.012, depthWrite: false, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.name = 'wagon-letters'; w.objects.add(m); return m;
 }
 
 /** Years outdoors on a sign plate at (x, y, w, h) of a canvas: faded paint, dirt from the top edge, rust at the cut edges and the screws with runs below them, scratches. h1(i): repeatable random numbers 0…1. */
@@ -97,7 +97,7 @@ export function stencils(w, list) {
     I.push(s, s + 1, s + 2, s, s + 2, s + 3);
   });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.name = 'stencils'; m.renderOrder = 1; w.objects.add(m); return m;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.012, depthWrite: false, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.name = 'stencils'; m.renderOrder = 1; w.objects.add(m); return m;
 }
 /** Paint that flaked, was rubbed off and washed out. rib: pixels between the ridges of a corrugated wall. */
 function rub(c, x, y, w, h, h1, wear, rib) {
