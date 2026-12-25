@@ -34,7 +34,7 @@ const CHARGE = {};
 const _cache = new Map();
 export function fitted(key) {
   if (_cache.has(key)) return _cache.get(key);
-  const g = GRIPS[key], h = g ? { p: V(...g.p), q: new THREE.Quaternion(...g.q), f: g.f, i: g.i } : null;
+  const g = GRIPS[key], h = g ? { p: V(...g.p), q: new THREE.Quaternion(...g.q), f: g.f, i: g.i, s: g.s } : null;
   _cache.set(key, h);
   return h;
 }
@@ -108,7 +108,7 @@ export function dressGun(vm) {
     if (isFinite(bb.min.x)) {
       H.magBox = bb; H.fat = clamp(-bb.min.x - 0.016, 0, 0.05);      // a drum or a box of belt stands out to the left: the hand swings that much wider round it
       const f = G.magMod ? fitted('m:' + magKey(variant, G.magMod)) || fitted('m:' + G.magMod.mesh) : fitted('m:' + variant), M = magRest(bb, G.topMag, pistol, G.magMod);
-      H.mag = f ? { ...f } : ruleHold(M.pose, M.at, true); H.magOpen = loose(H.mag.f);
+      H.mag = f ? { ...f } : ruleHold(M.pose, M.at, true); H.magOpen = loose(H.mag.s || H.mag.f);
       if (G.magMod?.model === 'drum' && DRUM_REST.has(k === 'pdw' ? k : variant) && !G.gripHand) { H.l = H.mag; H.lAnchor = G.mag; H.lTurns = true; }
     }
   }
@@ -228,7 +228,8 @@ export function updateGunHands(vm, s) {
       if (m > 0.385) L.mix(on(H.mag, G.mag), 1, H.mag.f, 1);
     } else {
       const k = seg(m, 0.005, 0.105);
-      L.mix(magH, k, H.magOpen, seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.085, 0.130));
+      const sit = H.mag.s ? 1 - clamp(G.mag.position.distanceTo(vm.magBase) / 0.045, 0, 1) : 0;      // a flush magazine: while it sits in its well the fingers lie on the housing round it, and close on it as it comes out
+      L.mix(magH, k, H.magOpen, seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.085, 0.130)).mix(null, 0, H.mag.s, sit * seg(m, 0.085, 0.130));
       const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge((-0.020 - 1.3 * fat) * a, G.topMag ? 0.045 * a : (-0.030 - 0.7 * fat) * a, 0);        // round the magazine well (a magazine on top: from above)
     }
     if (m > 0.62) {

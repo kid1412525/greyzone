@@ -193,7 +193,7 @@ export class Fit {
     return { min, near: near / P.length, gap: sum / P.length, deep: deep / P.length };
   }
   /** How far palm, back and cuff stand inside the thing, past what flesh gives (a fat drum reaches round the hand). */
-  sunk(h) { this.setHold(h); let s = 0; for (const r of this.H.body) { const d = this.sd(_p.copy(r.p)); if (d < -0.004) s += (d + 0.004) ** 2; } return s / this.H.body.length * 9e6; }
+  sunk(h) { const t = this.give ? 0.0025 : 0.004; this.setHold(h); let s = 0; for (const r of this.H.body) { const d = this.sd(_p.copy(r.p)); if (d < -t) s += (d + t) ** 2; } return s / this.H.body.length * 9e6 * (this.hard || 1); }
   /** Bring the hand up along canonical `dir` until the palm is pressed on: flesh and leather give `press` at the deepest point. */
   seat(h, dir = X, press = 0.0085, share = 0.20) {
     const step = (t) => { const p = dir.clone().multiplyScalar(t); if (this.left) p.x *= -1; return { p: h.p.clone().add(p.applyQuaternion(h.q)), q: h.q }; };
@@ -210,14 +210,14 @@ export class Fit {
     o.push(new V(0, 0, -(this.H.tip[d] - 0.006)).applyMatrix4(M[2].clone().multiply(G[d + '3']))); return o;
   }
   cost(d, a, pref, detail = false) {
-    const M = digitMats(d, a), R = this.H.digit[d], gap = [0.07, 0.07, 0.07, 0.07], side = d === 'index' ? this.side : null, th = d === 'thumb', give = GIVE[th ? 'thumb' : 'finger']; let pen = 0, deep = 0, over = 0, far = 0;
+    const M = digitMats(d, a), R = this.H.digit[d], gap = [0.07, 0.07, 0.07, 0.07], side = d === 'index' ? this.side : null, th = d === 'thumb', give = this.give || GIVE[th ? 'thumb' : 'finger']; let pen = 0, deep = 0, over = 0, far = 0;
     for (const r of R) {
       const v = this.sd(skin(r, M, _p)), t = give[Math.min(r.k, 2)]; if (this.top != null && _p.y > this.top) over += (_p.y - this.top) ** 2;      // (_p: now in the object's space)
       if (side != null && r.k > 0 && _p.x < side) far += (side - _p.x) ** 2;
       if (v < -t) { pen += (v + t) ** 2; if (v < deep) deep = v; }
       if (r.pal && r.k < 3 && v < gap[r.k]) gap[r.k] = Math.max(v, 0);
     }
-    let c = pen / R.length * 9e6 + over / R.length * 5e6 + far / R.length * 4e6;      // over: nothing of the hand stands up into the line of sight
+    let c = pen / R.length * 9e6 * (this.hard || 1) + over / R.length * 5e6 + far / R.length * 4e6;      // over: nothing of the hand stands up into the line of sight
     if (d === 'index' && this.trigger) {
       // pad of the last phalanx on the trigger blade
       let t = 1; for (const r of R) if (r.k === 2 && r.pal) { const v = skin(r, M, _p).applyMatrix4(this.m).distanceTo(this.trigger); if (v < t) t = v; }
