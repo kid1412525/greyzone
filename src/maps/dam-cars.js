@@ -5,6 +5,7 @@
 //  glass sit flush. Everything ends up in the merged meshes of DamKit ('car' = paint, 'cglass', 'solid' = rubber / trim).
 //  Local space: +z = front, y 0 = ground, metres. Original designs, no maker's marks.
 // ============================================================
+import { solid as turned } from './turned.js';
 import { lerp, clamp } from '../utils.js';
 import { shade } from './dam-finish.js';
 import { propBox } from '../prop-models.js';
@@ -219,6 +220,6 @@ function commonVehicle(w, K, x, y, z, yaw, kind, color, { old = false, flat = fa
 export function parkVehicle(w, K, x, y, z, q, kind = 'car', color = kind === 'patrol' ? '#e6e8e6' : '#d8d8d0', { turn = 0, ...o } = {}) {
   if (o.old === undefined && kind !== 'patrol' && kind !== 'truck') { o.old = true; o.flat ??= Math.abs(Math.round(x * 3 + z)) % 3 !== 0; }
   const yaw = Math.PI + (q * Math.PI) / 2 + turn, d = commonVehicle(w, K, x, y, z, yaw, kind, color, o) || vehicleMesh(K, x, y, z, yaw, kind === 'patrol' ? 'van' : kind, color, o), was = K.region; K.region = 'mid:cars'; shade(K, x, y + 0.03, z, d.w * 2 * 0.94, d.l * 2 * 0.93, yaw, 0.8, 0.34); shade(K, x, y + 0.035, z, d.w * 2 * 0.86, d.l * 2 * 0.82, yaw, 0.85, 0.06); K.region = was; const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), hx = d.w * c + d.l * s, hz = d.w * s + d.l * c, u = [Math.sin(yaw), Math.cos(yaw)];
-  const low = { car: 0.9, kei: 0.93, truck: 1.4 }[kind] || 1.05, f = kind === 'car' ? [-1.3, 0.95] : kind === 'kei' ? [0.6, 1.5] : kind === 'truck' ? [-d.l, d.l * 0.92] : [-d.l, d.l * 0.42], m = (f[0] + f[1]) / 2, r = (f[1] - f[0]) / 2, ax = Math.abs(u[0]) * r + c * d.w * 0.9, az = Math.abs(u[1]) * r + s * d.w * 0.9;
-  w.B(x - hx, y, z - hz, x + hx, y + low, z + hz, 'metal', { visible: false }); w.B(x + u[0] * m - ax, y + low, z + u[1] * m - az, x + u[0] * m + ax, y + d.h, z + u[1] * m + az, 'metal', { visible: false }); K.cov(x - hx, z - hz, x + hx, z + hz, kind === 'car' || kind === 'kei');
+  const low = { car: 0.9, kei: 0.93, truck: 1.4 }[kind] || 1.05, f = kind === 'car' ? [-1.3, 0.95] : kind === 'kei' ? [0.6, 1.5] : kind === 'truck' ? [-d.l, d.l * 0.92] : [-d.l, d.l * 0.42], m = (f[0] + f[1]) / 2, r = (f[1] - f[0]) / 2;
+  turned(w, x, y, z, yaw, d.w * 2, low, d.l * 2, 'metal', { visible: false }); turned(w, x + u[0] * m, y + low, z + u[1] * m, yaw, d.w * 1.8, d.h - low, r * 2, 'metal', { visible: false }); K.cov(x - hx, z - hz, x + hx, z + hz, kind === 'car' || kind === 'kei');
 }

@@ -8,6 +8,7 @@
 //  • 艇庫 (key) + floating pier on the reservoir, the drowned old road
 //  • scatterNature: cedars (collision), undergrowth, boulders, the far forest
 // ============================================================
+import { solid as turned } from './turned.js';
 import { torii, stoneSteps, stoneLantern, komainu, shrineHall, emaRack, namePost } from './dam-shrine.js';
 import { buildRuts } from './dam-ruts.js';
 import { danchiFace } from './dam-danchi.js';
@@ -89,7 +90,7 @@ function guardrail(w, K, P, { collide = true } = {}) {
     const s = vote, row = WB.map(([o, h]) => [p[0] + nx * s * (0.085 + o), y + 0.58 + h, p[1] + nz * s * (0.085 + o)]), nn = WB.map((_, k) => { const u = WB[Math.max(0, k - 1)], v = WB[Math.min(WB.length - 1, k + 1)], l = Math.hypot(v[0] - u[0], v[1] - u[1]), o = (v[1] - u[1]) / l, h = -(v[0] - u[0]) / l; return [nx * s * o, h, nz * s * o]; });
     if (i % 2 === 0) { St.cyl(p[0], y - 0.3, p[1], 0.057, 1.02, '#b4b8b2', { seg: 10 }); St.bar([p[0], y + 0.58, p[1]], [p[0] + nx * s * 0.1, y + 0.58, p[1] + nz * s * 0.1], 0.07, '#a4a8a2', 0.16); St.bar([p[0] + nx * s * 0.09, y + 0.58, p[1] + nz * s * 0.09], [p[0] + nx * s * 0.112, y + 0.58, p[1] + nz * s * 0.112], 0.04, '#6e5a46'); }
     if (prev) for (let k = 0; k + 1 < WB.length; k++) { const q = [prev[3][k], row[k], row[k + 1], prev[3][k + 1]], m = [prev[4][k], nn[k], nn[k + 1], prev[4][k + 1]], c = k === 0 || k === WB.length - 2 ? GR1 : GR0, U = [[i - 1, k * 0.06], [i, k * 0.06], [i, k * 0.06 + 0.06], [i - 1, k * 0.06 + 0.06]]; const e = (o, inv) => { for (const g of o) St._v(q[g], m[g][0] * inv, m[g][1] * inv, m[g][2] * inv, c, U[g]); }; const ux = q[1][0] - q[0][0], uz = q[1][2] - q[0][2], up = q[2][1] - q[1][1], fx = -uz * up, fz = ux * up, front = fx * nx * s + fz * nz * s > 0; e(front ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], 1); e(front ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3], -1); }
-    if (collide) w.B(p[0] - 0.3, y - 0.5, p[1] - 0.3, p[0] + 0.3, y + 0.8, p[1] + 0.3, 'metal', { visible: false, noBullet: true });
+    if (collide && prev) { const n = Math.max(1, Math.round(Math.hypot(p[0] - prev[0], p[1] - prev[1]) / 0.28)); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, X = prev[0] + (p[0] - prev[0]) * t + nx * s * 0.05, Z = prev[1] + (p[1] - prev[1]) * t + nz * s * 0.05, Y = prev[2] + (y - prev[2]) * t; w.B(X - 0.16, Y - 0.5, Z - 0.16, X + 0.16, Y + 0.8, Z + 0.16, 'metal', { visible: false, noBullet: true }); } }
     prev = [p[0], p[1], y, row, nn];
   });
 }
@@ -280,7 +281,7 @@ function admin(w, K) {
   // monument + information board + weather station (百葉箱)
   K.inst.rock.push([-78, Y + 0.7, 49.5, 1.5, 1.6, 0.8, 0.3]); C.box(-79.6, Y, 48.5, -76.4, Y + 0.35, 50.5, '#b5b2a6'); w.B(-79.6, Y, 48.5, -76.4, Y + 1.9, 50.5, 'concrete', { visible: false }); K.cov(-79.6, 48.5, -76.4, 50.5, false);
   K.sign('灰沢ダム', -78, Y + 1.25, 48.72, 'n', 1.5, 0.6, { bg: '#2c2f2c', fg: '#d8c890', sub: '昭和四十三年十月 竣工', off: 0.02 });
-  K.sign('殉職者慰霊碑 → 50m', -83, Y + 1.2, 46, 'n', 1.4, 0.4, { bg: '#f2f0e6', fg: '#1d2a3a' }); St.bar([-83, Y, 46], [-83, Y + 1.5, 46], 0.06, RAILC);
+  K.sign('殉職者慰霊碑 → 50m', -83, Y + 1.2, 46, 'n', 1.4, 0.4, { bg: '#f2f0e6', fg: '#1d2a3a' }); St.bar([-83, Y, 46], [-83, Y + 1.5, 46], 0.06, RAILC); w.B(-83.06, Y, 45.94, -82.94, Y + 1.5, 46.06, 'metal', { visible: false, noNav: true });
   St.box(-98.6, Y + 1.1, 49.4, -97.6, Y + 1.9, 50.4, '#e6e6de'); for (const [dx, dz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) St.bar([-98.1 + dx, Y, 49.9 + dz], [-98.1 + dx, Y + 1.1, 49.9 + dz], 0.05, '#e6e6de');
   K.rail([[-100.5, Y, 48], [-95.5, Y, 48], [-95.5, Y, 52], [-100.5, Y, 52], [-100.5, Y, 48]], { h: 1.0, rails: [1.0, 0.5], color: '#e6e6de' });
   St.cyl(-96.4, Y, 51.2, 0.04, 3.2, RAILC, { seg: 5 }); St.cyl(-96.4, Y + 3.2, 51.2, 0.18, 0.2, '#e6e6de', { seg: 8 });
@@ -324,7 +325,8 @@ function rockShed(w, K) {
   const nx = -uz, nz = ux, hill = groundY(122 + nx * 8, -104 + nz * 8) > groundY(122 - nx * 8, -104 - nz * 8) ? 1 : -1;
   const cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, y = groundY(cx, cz), H = 5;
   C.obox(cx, y + H, cz, 9.6, 0.7, L, yaw, '#aaa89c');
-  C.obox(cx + nx * hill * 4.5, y - 1, cz + nz * hill * 4.5, 0.7, H + 1, L, yaw, '#aaa89c');
+  C.obox(cx + nx * hill * 4.5, y - 5, cz + nz * hill * 4.5, 0.7, H + 5, L, yaw, '#aaa89c');
+  for (let i = 0; i < 8; i++) { const t = ((i + 0.5) / 8 - 0.5) * L, x = cx + ux * t, z = cz + uz * t; turned(w, x, y + H, z, yaw, 9.6, 0.7, L / 8, 'concrete', { visible: false, noNav: true }); turned(w, x + nx * hill * 4.5, y - 5, z + nz * hill * 4.5, yaw, 0.7, H + 5, L / 8, 'concrete', { visible: false }); }
   for (let t = 1; t < L; t += 3.5) {
     const px = a[0] + ux * t - nx * hill * 4.4, pz = a[1] + uz * t - nz * hill * 4.4, py = groundY(px, pz);
     C.obox(px, py - 2, pz, 0.6, y + H - py + 2, 0.6, yaw, '#b5b2a6'); w.B(px - 0.35, py - 2, pz - 0.35, px + 0.35, y + H, pz + 0.35, 'concrete', { visible: false, noNav: true });
@@ -626,7 +628,7 @@ function lakeSide(w, K) {
     const east = i % 2 === 0, z = 50 + R() * 120, x = (east ? 1 : -1) * (58 + R() * 16), y = groundY(x, z);
     if (y > LAKE - 0.3 || y < LAKE - 7) continue;
     const h = LAKE - y + 3 + R() * 5, lx = (R() - 0.5) * 0.8, lz = (R() - 0.5) * 0.8;
-    Bk.cyl(x, y - 0.3, z, 0.2 + R() * 0.1, h, '#b0a898', { rTop: 0.05, seg: 6, caps: false });
+    Bk.cyl(x, y - 0.3, z, 0.2 + R() * 0.1, h, '#b0a898', { rTop: 0.05, seg: 6, caps: false }); w.B(x - 0.17, y - 0.3, z - 0.17, x + 0.17, y + h * 0.7, z + 0.17, 'wood', { visible: false, noNav: true });
     for (let k = 0; k < 3; k++) { const an = R() * 6.3, hy = y + h * (0.55 + k * 0.13); Bk.bar([x, hy, z], [x + Math.cos(an) * (1.2 - k * 0.3) + lx, hy + 0.7, z + Math.sin(an) * (1.2 - k * 0.3) + lz], 0.07, '#b0a898'); }
   }
   // the south end: where the road goes under
