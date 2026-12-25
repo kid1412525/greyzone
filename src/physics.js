@@ -72,11 +72,8 @@ export class Physics {
     return g;
   }
 
-  /**
-   * Move a vertical cylinder (feet at pos). Mutates pos & vel. Returns { grounded, hitCeil }.
-   */
-  moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
-    // horizontal
+  /** One horizontal step of moveCharacter: go, then slide out of the walls. Returns the boxes around. */
+  slide(pos, vel, dt, radius, height, step) {
     pos.x += vel.x * dt; pos.z += vel.z * dt;
     const list = this.near(pos.x, pos.z, radius + 1, this._tmp2 || (this._tmp2 = []));
     for (let iter = 0; iter < 2; iter++) {
@@ -100,6 +97,17 @@ export class Physics {
         if (vn < 0) { vel.x -= vn * dx; vel.z -= vn * dz; }
       }
     }
+    return list;
+  }
+
+  /**
+   * Move a vertical cylinder (feet at pos). Mutates pos & vel. Returns { grounded, hitCeil }.
+   */
+  moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
+    // horizontal: in steps shorter than the radius, or a slow frame carries the middle of the body to the far side of a thin wall and it is pushed out there
+    const n = Math.min(24, Math.ceil((Math.hypot(vel.x, vel.z) * dt) / (radius * 0.6)) || 1);
+    for (let i = 1; i < n; i++) this.slide(pos, vel, dt / n, radius, height, step);
+    const list = this.slide(pos, vel, dt / n, radius, height, step);
     // vertical
     let grounded = false, hitCeil = false;
     const g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);

@@ -850,6 +850,30 @@ const LOOT = {
     <rect x="23.4" y="7" width="3.2" height="14" fill="#c8ab58"/><rect x="14" y="4" width="22" height="4.6" rx="2.2" fill="#8a5a33"/><rect x="14" y="4" width="22" height="1.6" rx=".8" fill="#a87546"/>
     <rect x="17" y="27" width="16" height="9" rx="1" fill="#c8ab58" stroke="#7a5a1e" stroke-width=".8"/><text x="25" y="34" font-size="6.4" font-weight="700" text-anchor="middle" fill="#3a2a10" font-family="sans-serif">発破</text>
     <circle cx="14.5" cy="38" r="1.8" fill="#d9b45a"/><circle cx="35.5" cy="38" r="1.8" fill="#d9b45a"/>`),
+  // 「鈴蘭」の調剤鞄 (北方研究施設 boss, src/boss-suzuran.js)
+  l_suzuran: () => svg(50, 50, `
+    <path d="M18 15 q0 -7 7 -7 t7 7" fill="none" stroke="#2c1c12" stroke-width="3"/>
+    <path d="M9 22 q1 -7 8 -7 h16 q7 0 8 7 l2 17 q0 4 -4 4 h-28 q-4 0 -4 -4 z" fill="#4a2f1e"/><path d="M9 22 q1 -7 8 -7 h16 q7 0 8 7 z" fill="#6a4429"/><path d="M8.6 24 h32.8" stroke="#2c1c12" stroke-width="1.4"/>
+    <rect x="22" y="20" width="6" height="7" rx="1" fill="#b08a3a"/><circle cx="25" cy="24" r="1" fill="#3a2a10"/>
+    <rect x="11" y="29" width="7" height="11" rx="2" fill="#7fc23a"/><rect x="12.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/><rect x="32" y="29" width="7" height="11" rx="2" fill="#7cc8ec"/><rect x="33.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/>
+    <path d="M25 40 V32 M25 33 q-4 -1 -4.5 2 M25 34 q4 -1 4.5 2" stroke="#9fb96a" stroke-width="1.1" fill="none"/><path d="M19 35 h3 l.6 2.6 h-4.2 z M28 36 h3 l.6 2.6 h-4.2 z" fill="#f1f3ea"/>`),
+  // 「堰守」の水門の札 (灰沢ダム boss, src/boss-sekimori.js)
+  l_sekimori: () => svg(50, 50, `
+    <path d="M25 12 C16 2 34 2 25 12" fill="none" stroke="#7a2f24" stroke-width="2.2"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="#8a6234"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="none" stroke="#c29a5e" stroke-width="1.4"/>
+    <circle cx="25" cy="14" r="2.4" fill="#20160c"/><g stroke="#6d4a24" stroke-width="1" fill="none"><path d="M16 16 q2 14 0 28"/><path d="M33.6 15 q-1.6 15 .4 29"/></g>
+    <g stroke="#2a170a" stroke-width="2.1" fill="none" stroke-linecap="square"><path d="M18 21 h5.4 v5.6 h-5.4 z M18 21 v19 M32 21 h-5.4 v5.6 h5.4 z M32 21 v19"/><path d="M20.6 31 h8.8 M20 35 h10 M23 31 v4 q0 3 -2.4 5 M27.4 31 v9"/></g>`),
+  // 「鱶」の兜の覗き窓 (灰浦港 boss, src/boss-fuka.js)
+  l_fuka: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="20" fill="#7a4a24"/><circle cx="25" cy="25" r="20" fill="none" stroke="#c98a50" stroke-width="2"/><circle cx="25" cy="25" r="13.4" fill="#5a3416"/><circle cx="25" cy="25" r="11.8" fill="#22414a"/>
+    <path d="M17 21 a10 10 0 0 1 9 -6" fill="none" stroke="#b8e4ea" stroke-width="2" stroke-linecap="round"/><g stroke="#d9b060" stroke-width="2"><path d="M20 14.4 v21.2 M25 13 v24 M30 14.4 v21.2"/></g>
+    <g fill="#e2bd72"><circle cx="25" cy="8.4" r="1.9"/><circle cx="25" cy="41.6" r="1.9"/><circle cx="8.4" cy="25" r="1.9"/><circle cx="41.6" cy="25" r="1.9"/><circle cx="13.2" cy="13.2" r="1.9"/><circle cx="36.8" cy="13.2" r="1.9"/><circle cx="13.2" cy="36.8" r="1.9"/><circle cx="36.8" cy="36.8" r="1.9"/></g>
+    <path d="M9 32 q3 5 7 7" fill="none" stroke="#5fa08c" stroke-width="1.8" stroke-linecap="round"/>`),
+  // 「土竜」の信号灯 (霧ヶ崎旧市街 boss, src/boss-mogura.js)
+  l_mogura: () => svg(50, 50, `
+    <path d="M15 15 q0 -11 10 -11 t10 11" fill="none" stroke="#6d7276" stroke-width="2.4"/><path d="M18 14 l3 -6 h8 l3 6 z" fill="#8a6a2a"/>
+    <rect x="12" y="14" width="26" height="28" rx="3" fill="#b08a3a"/><rect x="12" y="14" width="26" height="4" rx="2" fill="#d9b45a"/><rect x="10" y="41" width="30" height="5" rx="2" fill="#6a4e1a"/>
+    <circle cx="25" cy="29" r="9.4" fill="#3a2a10"/><circle cx="25" cy="29" r="7.6" fill="#2fae78"/><path d="M19.5 26 a6.5 6.5 0 0 1 7 -4" fill="none" stroke="#d8ffe8" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="37" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/><rect x="8" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>

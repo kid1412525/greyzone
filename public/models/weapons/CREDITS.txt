@@ -103,6 +103,8 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
   FAL   "FN FAL Standard Model Left Side.jpg"  FN Herstal、CC BY-SA 2.0　"FN-FAL belgian noBG.png"  Esquerroa、CC BY-SA 4.0　"FN FAL rifle.JPG"  Atirador、CC BY-SA 3.0
   M1A   "M1A Kafziel.jpg"  Kafziel、CC BY-SA 3.0　"SA M1A NM.jpg"  Michael Sullivan、"Socom16.JPG"  Ithinkihadeight、パブリックドメイン　"GA SOCOM 16.jpg"  RoyKabanlit、CC BY-SA 4.0
   猟犬  "Ruger Deerstalker44.JPG" "Ruger Deerstalker44 r.JPG" "Ruger Deestalker44 l.JPG"  Bo Basil、CC BY-SA 3.0
+  照準  "M16A2 rear sight P1010033.JPG" "M16A2 rear sight in front side P1010034.JPG"  BigBattles、"M249 FN MINIMI DM-ST-90-02821.jpg"  SSGT Laird、"KMEP 24 2 - M249 Light Machine Gun Drills (8596627).jpg"  Cpl. Paley Fenner（アメリカ軍）、パブリックドメイン
+        "Heckler & Koch rotating drum sight pictures.png"  Francis Flinch、"Ghost Ring Sight.jpeg"  MitchellTheBaker、"Hk-416.png"  Anynobody、CC BY-SA 4.0　"Діоптир Walther Colt M4 carbine.JPG"  投稿者撮影、CC BY-SA 3.0
 
 輪郭と寸法の参考（写真そのものは収録していません）:
   Photo reference: "L115A3 sniper rifle" by Andrew Linnett / Defence Imagery (UK). Contains public sector information licensed under the Open Government Licence v1.0. https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/

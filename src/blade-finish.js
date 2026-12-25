@@ -125,7 +125,7 @@ const F = {
         vec3 w = r + (vec3(vn(r * 120.), vn(r * 120. + 7.), vn(r * 120. + 13.)) - .5) * .0042; float c1 = abs(fract(dot(w, vec3(.62, .35, .70)) * 46.) - .5), c2 = abs(fract(dot(w, vec3(-.48, .72, .50)) * 38. + .3) - .5); float th = .010 + fPx * 22.;
         cr += ((1. - smoothstep(0., th, c1)) * step(.46, vn(r * 58.)) + (1. - smoothstep(0., th, c2)) * step(.52, vn(r * 47. + 4.))) * (1. - .2 * float(i)); vec3 g = floor(r * 520.); sp += step(.988, h1(g)) * step(length(fract(r * 520.) - .5), .30); }
       haze *= .25; cr = min(cr * .55, 1.); float fr = smoothstep(.52, .84, fb(p * 90.) + .34 * smoothstep(-.095, -.062, p.z) * step(p.z, 0.)), e = 1. - smoothstep(.0002, .0016, dEdge);
-      col = mix(uCol * vec3(.022, .085, .150), uCol * vec3(.40, .62, .78), clamp(haze * .80 + .42 * rim, 0., 1.)); col = mix(col, vec3(.88, .95, 1.), clamp(cr * .55 + sp * .15 * aa(.0014) + e * .30 * smoothstep(.35, .62, vn(p * 170.)) + fr * .22, 0., 1.)); ro = mix(.05, .42, fr) + .08 * haze; me = 0.;
+      col = mix(uCol * vec3(.022, .085, .150), uCol * vec3(.40, .62, .78), clamp(haze * .80 + .42 * rim, 0., 1.)); col = mix(col, vec3(.88, .95, 1.), clamp(cr * .55 + sp * .15 * aa(.0014) + e * .30 * smoothstep(.35, .62, vn(p * 170.)) + fr * .22, 0., 1.)); col *= .72; ro = mix(.07, .46, fr) + .08 * haze; me = 0.;
       em = uGlowC * (.012 + .035 * haze + .13 * cr + .07 * e + .06 * rim) ; diffuseColor.a = clamp(.66 + .26 * haze + .30 * rim + .5 * cr + .36 * fr + .4 * e, 0., .985);` },
 };
 
@@ -133,22 +133,24 @@ const HEAD_V = '#include <common>\nattribute vec3 aE, aP; varying vec3 vO, vE, v
 const BODY_V = '#include <begin_vertex>\nvO = position; vE = aE; vP = aP;';
 const SETUP = `vec3 pX = dFdx(vO), pY = dFdy(vO); fPx = max(length(pX), length(pY)); { vec3 a = mix(vec3(1.), vE, step(0., vE)), b = mix(vec3(1.), -vE, step(vE, vec3(-1e-9))); dEdge = min(a.x, min(a.y, a.z)); dNook = min(b.x, min(b.y, b.z)); }`;
 
-/** Give a MeshStandardMaterial one of the surfaces above. o: { col, wear (m), age (0..1) } */
+// a skin on the ice: its pattern lies frozen a millimetre and a half below the face, under the cracks and the frost
+const PAINTED_ICE = 'vec3 pa = p + R * .0015; vec2 pu = pa.zy * uPatK; vec3 pc = texture2D(uPat, pu).rgb; float pk = .80 * (1. - .55 * cr) * (1. - .45 * fr); col = mix(col, pc * 1.15, pk); ro = mix(ro, .16, pk * .5); diffuseColor.a = max(diffuseColor.a, .93 * pk + .15); em *= 1. - .7 * pk;';
+/** Give a MeshStandardMaterial one of the surfaces above. o: { col, wear (m), age (0..1), paint + tile: a skin's own material, for the ice } */
 export function finish(m, name, o = {}) {
-  const f = F[name], U = { uCol: { value: new THREE.Color(o.col ?? m.color) }, uWear: { value: o.wear ?? 0.0005 }, uAge: { value: o.age ?? 1 }, uGlowC: GLOW }, ice = name === 'ice', relief = !LITE;
+  const f = F[name], U = { uCol: { value: new THREE.Color(o.col ?? m.color) }, uWear: { value: o.wear ?? 0.0005 }, uAge: { value: o.age ?? 1 }, uGlowC: GLOW }, ice = name === 'ice', relief = !LITE, P = ice && o.paint; if (P) { U.uPat = { value: P.map }; U.uPatK = { value: o.tile || 15 }; if (P.emissiveMap) { U.uPatE = { value: P.emissiveMap }; U.uPatG = { value: P.emissive.clone().multiplyScalar(P.emissiveIntensity) }; } }
   m.userData.fin = name;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', HEAD_V + (ice ? ' varying vec3 vVw, vNo;' : '')).replace('#include <begin_vertex>', BODY_V + (ice ? '\nvVw = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz - position; vNo = normal;' : ''));
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + LIB + (ice ? 'varying vec3 vVw, vNo;\n' : '') + (relief ? `float hgt(vec3 p, vec3 q) { ${f.h} }\n` : '') + `void skinOf(vec3 p, vec3 q, inout vec4 diffuseColor, inout float ro, inout float me, inout vec3 em) { vec3 col; ${f.c} diffuseColor.rgb = max(col, 0.); ro = clamp(ro, .05, 1.); }\n`)
+      .replace('#include <common>', '#include <common>\n' + LIB + (ice ? 'varying vec3 vVw, vNo;\n' : '') + (P ? 'uniform sampler2D uPat; uniform float uPatK;\n' + (P.emissiveMap ? 'uniform sampler2D uPatE; uniform vec3 uPatG;\n' : '') : '') + (relief ? `float hgt(vec3 p, vec3 q) { ${f.h} }\n` : '') + `void skinOf(vec3 p, vec3 q, inout vec4 diffuseColor, inout float ro, inout float me, inout vec3 em) { vec3 col; ${f.c} ${P ? PAINTED_ICE + (P.emissiveMap ? ' em += texture2D(uPatE, pu).rgb * uPatG * .5;' : '') : ''} diffuseColor.rgb = max(col, 0.); ro = clamp(ro, .05, 1.); }\n`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${SETUP}\nvec3 finEm = vec3(0.); skinOf(vO, vP, diffuseColor, roughnessFactor, metalnessFactor, finEm); finEm += uGlowC * vP.z * vP.z * ${ice ? '0.' : '.5'};`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (relief ? `{ float h0 = hgt(vO, vP); vec2 dH = vec2(hgt(vO + pX, vP + dFdx(vP)) - h0, hgt(vO + pY, vP + dFdy(vP)) - h0); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), R1 = cross(sy, normal), R2 = cross(normal, sx); float dt = dot(sx, R1) * faceDirection; vec3 gr = sign(dt) * (dH.x * R1 + dH.y * R2); vec3 nn = abs(dt) * normal - gr; float nl = dot(nn, nn); if (nl > 0.) normal = nn * inversesqrt(nl); }` : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += finEm;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ vec3 sp = reflectedLight.directSpecular; reflectedLight.directSpecular = sp / (1. + 1.25 * max(sp.r, max(sp.g, sp.b))); }')      // polished steel flashes, it does not burn a hole in the picture
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float ao = 1. - .55 * nook(.0024); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }');
   };
-  m.customProgramCacheKey = () => 'fin:' + name;
+  m.customProgramCacheKey = () => 'fin:' + name + (P ? P.emissiveMap ? ':pg' : ':p' : '');
   return m;
 }
 

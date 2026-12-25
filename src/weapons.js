@@ -674,7 +674,7 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     return [rx, ry, rz];
   }
   if (kind === 'revolver') return (G.rev ? revolverPose : gatePose)(vm, s, m, pos, rx, ry, rz, cross, jolt);      // revolver-motion.js: yoke, rod, speedloader / loading gate
-  const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty, top = !!G.topMag;
+  const pistol = PISTOLS.has(kind), empty = !!s.reloadEmpty || !!vm.hold?.lid, top = !!G.topMag;
   // body of the move: roll the magwell toward the eye, a touch closer and lower
   const hold = seg(m, 0, 0.14) - seg(m, 0.86, 1);
   const look = seg(m, 0.4, 0.52) - seg(m, 0.64, 0.74);   // glance into the magwell for the insert
