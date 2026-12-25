@@ -295,11 +295,11 @@ function makeKit(w, Dr) {
     /** Shelving along x from x0 (length len) centred on z. */
     rack(x0, z, len, y, h = 2.6, depth = 1.0, color = '#2f5a8a') {
       for (let i = 0; i <= len + 0.01; i += len / Math.max(1, Math.round(len / 2.4))) {
-        w.C(x0 + i, y, z - depth / 2 + 0.05, 0.08, h, 0.08, 'paint', { color });
-        w.C(x0 + i, y, z + depth / 2 - 0.05, 0.08, h, 0.08, 'paint', { color });
+        w.C(x0 + i, y, z - depth / 2 + 0.05, 0.08, h, 0.08, 'paint', { color, collide: !w._ghost });
+        w.C(x0 + i, y, z + depth / 2 - 0.05, 0.08, h, 0.08, 'paint', { color, collide: !w._ghost });
       }
-      for (const sy of [0.12, 1.1, 2.0, h - 0.06]) if (sy < h) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.05, z + depth / 2, 'paint', { color: '#8a6a3a', collide: sy > 0.5 });
-      w.B(x0, y, z - depth / 2, x0 + len, y + 1.15, z + depth / 2, 'wood', { visible: false, noBullet: true });
+      for (const sy of [0.12, 1.1, 2.0, h - 0.06]) if (sy < h) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.05, z + depth / 2, 'paint', { color: '#8a6a3a', collide: sy > 0.5 && !w._ghost });
+      w.shelfBlock(x0, y, z - depth / 2, x0 + len, y + 1.15, z + depth / 2);
       for (let i = 0.3; i < len - 0.7; i += 1.1) for (const sy of [0.17, 1.15, 2.05]) if (sy < h - 0.4 && R() < 0.6) {
         const k = R();
         if (k < 0.6) w.C(x0 + i + 0.4, y + sy, z, 0.7 + R() * 0.3, 0.35 + R() * 0.4, depth * 0.7, 'wood', NC);
@@ -703,7 +703,7 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   K.rack(1.2, -30.6, 6, B1, 2.6); K.rack(1.2, -17.4, 8, B1, 2.6); K.rack(11.5, -17.4, 5, B1, 2.6, 1.0, '#6a5a3a');
   for (let x = 4; x <= 30; x += 8) K.lamp(x, B1 + WH, -34);
   K.light(12, -34, B1, WH - 0.02); K.light(28, -34, B1, WH - 0.02);
-  w.lootAt('crate', 14.5, B1, -30.8); w.lootAt('medcase', 4.0, B1 + 1.15, -30.6); w.lootAt('crate', 15.8, B1, -19.4, 0.3);
+  w.lootAt('crate', 14.5, B1, -30.8); w.lootAt('medcase', 4.0, B1 + shelfY(w), -30.6); w.lootAt('crate', 15.8, B1, -19.4, 0.3);
   K.pallet(4.5, B1, -24.5, 0.9); K.pallet(13.5, B1, -26.5, 1.2, 'paint'); K.drum(16.8, B1, -27, '#35506a');
   K.lamp(9, B1 + WH, -24); K.light(8, -24, B1, WH - 0.02);
   w.B(-0.12, B1 + 3.0, -24, 0.12, B1 + 3.3, -20, 'metal', NC);                       // roll-up shutter housing
@@ -812,7 +812,7 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   K.rack(21, -30.6, 5.4, F, 2.6); K.rack(30.6, -30.6, 4.8, F, 2.6);
   K.pallet(31.5, F, -22.5, 1.1); K.pallet(33, F, -23.6, 0.5, 'paint'); K.drum(21.2, F, -22.8, '#35506a'); K.drum(21.3, F, -23.6, '#35506a');
   w.B(26, F + 2.75, -16.1, 30, F + 3.2, -15.9, 'metal', NC); w.B(26, F + 0.005, -17.6, 30, F + 0.02, -16.3, 'hazard', { collide: false, uvs: 1 });   // half-raised roll-up door
-  w.lootAt('crate', 22.4, F, -18.0); w.lootAt('crate', 23.7, F, -18.2, 0.2); w.lootAt('toolbox', 23.5, F + 1.15, -30.6);
+  w.lootAt('crate', 22.4, F, -18.0); w.lootAt('crate', 23.7, F, -18.2, 0.2); w.lootAt('toolbox', 23.5, F + shelfY(w), -30.6);
   w.lootAt('crate', 34.6, F, -20.0, PI / 2); w.lootAt('toolbox', 34.9, F, -26.5, PI / 2);
   K.lamp(28, F + WH, -24); K.light(28, -25, F); Dr.drift(28, F, -16.9, 2.0, 1.0, 0.2);
   // lab A (chemistry) — the north wall is breached: snow and rubble spill in from the yard
@@ -1250,17 +1250,21 @@ function vehicleHall(w, K, Dr) {
   for (const bx of [55, 58]) K.as('workbench', 0, bx, 0, 13.2, 2.4, 1.18, 0.8, () => { w.C(bx, 0, 13.2, 2.4, 0.9, 0.8, 'wood'); w.C(bx, 0.9, 12.85, 2.4, 1.0, 0.06, 'paint', { collide: false, color: '#4a5258' }); });
   w.lootAt('toolbox', 55.2, 0.9, 13.2); w.lootAt('toolbox', 58.4, 0.9, 13.3);
   w.look('tyre', () => { for (let i = 0; i < 4; i++) Dr.cyl(78.6, i * 0.32, 14 + (i % 2) * 0.1, 0.45, 0.3, '#151515', 'y', 12); w.B(78.1, 0, 13.5, 79.1, 1.28, 14.6, 'paint', { visible: false }); }, (place) => { for (let i = 0; i < 4; i++) place('tyre', 78.6 + (i % 2) * 0.05, i * 0.30, 14 + (i % 2) * 0.1, i * 1.7, { s: [1.24, 1.5, 1.24] }); });
+  w.note([x0 + 0.3, 6.28, 24], [x1 - 0.3, 6.28, 24], 0.25);
   w.look(['crane_beam', 'crane_hoist'], () => { w.B(x0 + 0.3, 6.1, 23.7, x1 - 0.3, 6.5, 24.3, 'paint', { collide: false, color: '#c8a020' }); w.C(61, 5.2, 24, 0.5, 0.9, 0.5, 'paint', { collide: false, color: '#2a2e30' }); }, (place) => { K.into(place, 'crane_beam', 0, 62, 6.0, 24, 35.4, 0.57, 0.5, { rep: true }); place('crane_hoist', 61, 6.05, 24, 0, {}); });
   K.drum(65.5, 0, 13.3, '#35506a'); K.drum(66.3, 0, 13.4, '#7a3a2a'); K.drum(65.9, 0, 14.1, '#35506a');
   w.B(57, 0.03, 27, 60, 0.036, 31, 'paint', { collide: false, color: '#1c1c1e' });   // oil stain
   K.rack(72, 13.0, 6, 0, 2.6);
-  w.lootAt('crate', 73, 1.15, 13.0); w.lootAt('crate', 78.6, 0, 33.6, 0.3); w.lootAt('toolbox', 75.5, 0, 34.8);
+  w.lootAt('crate', 73, shelfY(w), 13.0); w.lootAt('crate', 78.6, 0, 33.6, 0.3); w.lootAt('toolbox', 75.5, 0, 34.8);
   // office corner (NW)
   w.shell(44.3, 12.3, 50, 18, 0, 3, { style: 'site', mat: 'concrete', t: 0.15, roofMat: 'concreteDark', floor: false, ops: { e: [D(15.5, 1.0, 2.1)], s: [WIN(47, 2, 1.0, 2.0)] } });
   K.desk(46.5, 0, 13.2); w.lootAt('computer', 46.0, 0.75, 13.1); w.lootAt('filing', 49.3, 0, 17.55, PI);
   Dr.drift(52, 0, 35.2, 3.2, 1.6, 0.3, 0); Dr.drift(68, 0, 35.4, 3.0, 1.4, 0.3, 0); Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.6, 0.45);
   w.pois.push({ x: 60, z: 30 }, { x: 62, z: 18 });
 }
+
+/** Height of the middle board of K.rack (2.6 m high): the modelled shelf, or the plain one of low quality and phones. */
+function shelfY(w) { return w.props.on && w.props.has('shelf') ? 1.29 : 1.15; }
 
 function warehouse(w, K, Dr) {
   const x0 = -92, x1 = -64, z0 = -50, z1 = -28;
@@ -1270,9 +1274,9 @@ function warehouse(w, K, Dr) {
   });
   w.B(x0 - 0.2, 7.3, z0 - 0.2, x1 + 0.2, 7.42, z1 + 0.2, 'snow', SNOW);
   Dr.sign('資材倉庫', 'WAREHOUSE 2', -80, 5.8, z1 + 0.165, 's', 3.6, 'dark');
-  K.rack(-90, -46, 8, 0, 3.4); K.rack(-77, -46, 8, 0, 3.4); K.rack(-90, -40, 8, 0, 3.4); K.rack(-77, -40, 8, 0, 3.4);
-  w.lootAt('crate', -88, 1.15, -46); w.lootAt('crate', -73, 1.15, -40); w.lootAt('weaponbox', -90.8, 0, -33, PI / 2);
-  w.lootAt('crate', -66, 0, -48.6); w.lootAt('toolbox', -84.5, 1.15, -40);
+  K.rack(-90, -46, 8, 0, 2.6); K.rack(-77, -46, 8, 0, 2.6); K.rack(-90, -40, 8, 0, 2.6); K.rack(-77, -40, 8, 0, 2.6);
+  w.lootAt('crate', -88, shelfY(w), -46); w.lootAt('crate', -73, shelfY(w), -40); w.lootAt('weaponbox', -90.8, 0, -33, PI / 2);
+  w.lootAt('crate', -66, 0, -48.6); w.lootAt('toolbox', -84.5, shelfY(w), -40);
   for (let i = 0; i < 6; i++) { const px = -70 + (i % 3) * 1.4, pz = -33 + Math.floor(i / 3) * 1.4, ph = 0.14 + (i % 2) * 0.7; w.look(['pallet', 'load_boxes', 'load_wrap'], () => w.C(px, 0, pz, 1.2, ph, 1.2, 'wood'), (place) => { K.into(place, 'pallet', 0, px, 0, pz, 1.2, 0.14, 1.2); if (i % 2) K.into(place, i % 4 === 1 ? 'load_boxes' : 'load_wrap', 0, px, 0.14, pz, 1.1, 0.7, 1.1); }); }
   w.vehicle(-80, -33, 0, 'forklift');
   w.B(-83, 0.03, -29.5, -77, 0.036, -28.2, 'hazard', { collide: false, uvs: 0.5 });
@@ -1425,7 +1429,7 @@ function northYard(w, K, M, Dr) {
     const top = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, 1.0, 28), M.snowI); top.position.set(x, h + 0.5, z); w.objects.add(top); }
     const s = r * 0.86;
     w.B(x - s, 0, z - s * 0.5, x + s, h, z + s * 0.5, 'metal', { visible: false });
-    w.B(x - s * 0.5, 0, z - s, x + s * 0.5, h, z + s, 'metal', { visible: false });
+    w.B(x - s * 0.5, 0, z - s, x + s * 0.5, h, z + s, 'metal', { visible: false }); w.late(() => w.disc(x, z, r, 0, h, 'metal', { noNav: true }));
     Dr.cyl(x, 0, z, r + 0.25, 0.3, '#5a5c58', 'y', w.props.on ? 56 : 28); Dr.cyl(x, h * 0.45, z, r + 0.04, 0.12, w.props.on ? '#74342c' : '#8a2a22', 'y', w.props.on ? 56 : 28);
     K.pipe('y', x + r + 0.15, z, h, 0.2, 0.06, '#6c7274');
     Dr.drift(x, 0, z - r - 0.8, r * 0.9, 1.4, 0.4, 0);

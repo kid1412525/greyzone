@@ -54,12 +54,12 @@ function hull(w, K, T, rt) {
   for (const [a, b] of [[S.x0, 16], [19, 35], [38, 58]]) hb(a, DECK, 10, b, BW, 10.3);       // bulwark with the two gangway gates
   hb(S.x0, DECK, 23.7, 58, BW, 24);
   // red boot-topping band + rust skin just proud of the plating (visual)
-  for (const z of [9.98, 24.0]) w.B(S.x0, Y0, z, 58, -0.9, z + 0.02, 'hb_hull', { collide: false, color: BOOT });
+  for (const [z, x0, x1] of [[9.98, S.x0, 58], [24.0, S.x0, BREACH.x0], [24.0, BREACH.x1, 58]]) w.B(x0, Y0, z, x1, -0.9, z + 0.02, 'hb_hull', { collide: false, color: BOOT });   // (not across the breach: one walks in there)
   if (w.props.on) {   // belting, sheer strake, plate seams, scuppers with their rust, load line
     for (const [z, o] of [[10, -1], [24, 1]]) {
       const gaps = z === 10 ? [[S.x0, 15.95], [19.05, 34.95], [38.05, 58]] : [[S.x0, 58]], f = z + o * 0.012;
       K.rod([S.x0, DECK - 0.14, z + o * 0.02], [58, DECK - 0.14, z + o * 0.02], 0.075, 0.075, '#3c4245'); for (const [a, b] of gaps) K.rod([a, BW + 0.02, z - o * 0.12], [b, BW + 0.02, z - o * 0.12], 0.07, 0.07, '#54524c');
-      for (const y of z === 10 ? [0.35] : [0.35, -0.9, -2.2]) K.bar([S.x0, y, f], [58, y, f], 0.026, '#4e575b');
+      for (const y of z === 10 ? [0.35] : [0.35, -0.9, -2.2]) for (const [a, b] of y < 0 ? [[S.x0, BREACH.x0], [BREACH.x1, 58]] : [[S.x0, 58]]) K.bar([a, y, f], [b, y, f], 0.026, '#4e575b');
       for (let x = S.x0 + 5.5, i = 0; x < 58; x += 5.6, i++) { if (z === 24 && x > BREACH.x0 - 0.6 && x < BREACH.x1 + 0.6) continue; K.bar([x, z === 10 ? 0 : -3.6, f], [x, DECK - 0.2, f], 0.024, '#4e575b'); const X = x + 2.4; if (gaps.some(([a, b]) => X > a + 0.6 && X < b - 0.6)) { w.B(X - 0.22, DECK + 0.03, z + (o < 0 ? -0.02 : 0), X + 0.22, DECK + 0.15, z + (o < 0 ? 0 : 0.02), 'paint', { collide: false, color: '#17181a' }); w.traces.wall('drip_' + 'ab'[i % 2], 'x', z + o * 0.02, X - 0.3, X + 0.35, z === 10 ? 0.02 : -2.6, DECK + 0.05, o, 0.95, { flip: i % 3 === 0 }); w.traces.wall('rust', 'x', z + o * 0.02, X - 0.16, X + 0.16, 0.1, DECK + 0.04, o, 0.9); } }
       w.traces.leak('x', z + o * 0.03, S.x0, z === 24 ? BREACH.x0 - 0.5 : 58, z === 10 ? 0 : -2.4, DECK - 0.1, o, 0.9);
       if (z === 24) { w.traces.leak('x', z + 0.03, BREACH.x1 + 0.5, 58, -2.4, DECK - 0.1, o, 0.9); for (let x = S.x0; x < 57; x += 2.4) { const q = w.hash(x, 24); if (!(x > BREACH.x0 - 2.4 && x < BREACH.x1)) w.traces.wall(q < 0.5 ? 'moss_a' : 'moss_b', 'x', 24.05, x, x + 2.5, -1.5, -0.62, 1, 0.75, { flip: q < 0.25 }); } }

@@ -308,7 +308,7 @@ function buildings(w, K) {
         for (let x = 77.4; x < 82.6; x += 0.7) w.B(x, 0.012, -28.9, x + 0.35, 0.02, -28.3, 'paint', { collide: false, color: '#c8a020' });   // stripes at the stair head
         K.fd('st_sub', 'w', 85.85, -24, 2.3, 1.6); K.fd('p_danger', 'n', -14.15, 80, 1.8, 1.2); K.drum(66.2, -33, 0, '#6a5a2a'); K.drum(67.1, -32.8, 0, '#2a4a6a');
         for (let i = 0; i < 3; i++) G.inst('cyl', 66.4 + i * 0.5, 0.25 + (i === 1 ? 0.42 : 0), -19.4, 0.44, 5, 0.44, '#4a4640', PI / 2, PI / 2);   // spare rails / pipes
-        w.B(63.9, 0, -19.9, 69.4, 0.9, -18.9, 'metal', { visible: false, noNav: true });
+        w.B(66.4, 0, -19.63, 72.4, 0.48, -19.17, 'metal', { visible: false, noNav: true }); w.B(66.9, 0.45, -19.6, 71.9, 0.88, -19.2, 'metal', { visible: false, noNav: true });
       }
       if (L === 1) {
         K.desk(68, y, -30); K.desk(68, y, -24.5); K.desk(80, y, -26, true); K.lockers(84.2, y, -15, 3, true);
@@ -482,7 +482,7 @@ function buildings(w, K) {
       w.stairs(62.3, 38.2, 'e', 1.4, 3.2, 0, 'metal'); K.rail(67.2, 38.97, 85.85, 39.03, 3.2); K.rail(62.0, 37.46, 66.8, 37.52, 3.2, 0.0); K.rail(66.8, 37.46, 66.86, 38.95, 3.2);
       for (const [x, z] of [[70, 41.6], [73, 41.6], [83, 21]]) { w.C(x, 0, z, 1.2, 0.14, 1.0, 'wood', NC); w.C(x, 0.14, z, 1.1, 1.0, 1.0, 'wood'); }
       w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 3.2, 41.8);
-      w.B(71.78, 1.50, 24.6, 72.82, 1.546, 25.24, 'wood', { collide: false }); for (const x of [71.9, 72.66]) { w.B(x, 1.45, 24.6, x + 0.04, 1.50, 25.2, 'metal', { collide: false }); for (let i = 0; i < 6; i++) w.B(x, 1.02 + i * 0.075, 24.6 + i * 0.09, x + 0.04, 1.09 + i * 0.075, 24.72 + i * 0.09, 'metal', { collide: false }); }   // a tray on brackets in front of the rack: that crate stands on it (src/maps/loot-fix.js)
+      w.B(71.78, 1.50, 24.6, 72.82, 1.546, 25.24, 'wood', { collide: false }); w.late(() => w.phys.addBox(71.78, 1.44, 24.6, 72.82, 1.546, 25.24, 'wood', { noNav: true })); for (const x of [71.9, 72.66]) { w.B(x, 1.45, 24.6, x + 0.04, 1.50, 25.2, 'metal', { collide: false }); for (let i = 0; i < 6; i++) w.B(x, 1.02 + i * 0.075, 24.6 + i * 0.09, x + 0.04, 1.09 + i * 0.075, 24.72 + i * 0.09, 'metal', { collide: false }); }   // a tray on brackets in front of the rack: that crate stands on it (src/maps/loot-fix.js)
       w.lootAt('crate', 79, 0, 34.2, 0.2); w.lootAt('toolbox', 62.0, 0, 19.0); w.lootAt('military', 77, 3.2, 42.4); w.lootAt('crate', 66, 3.2, 42.6, 0.3);
       K.car(68, 0, 35, 'x', 'kei'); K.drum(84.6, 26, 0, '#2a4a6a'); K.drum(84.6, 27, 0, '#6a5a2a'); K.cardboard(81, 36.6, 0, 9); K.stain(72, 33, 3); K.stain(80, 28, 2.4);
     },
@@ -496,7 +496,7 @@ function buildings(w, K) {
     doors: [{ side: 'n', at: -74.5, w: 2.0 }, { side: 'e', at: 36.5, w: 2.0 }], wins: { n: [WIN(-81, 1.6, 2.0, 2.8), WIN(-68, 1.6, 2.0, 2.8)], s: false, w: false, e: [] }, lit: [0],
     inside: () => {
       w.wall('z', -74, 26, 41.85, 0, 3.7, 0.2, 'mwtile', [D(28.5, 2.0)], { color: '#b8c4c8' });
-      for (const [x0, W] of [[-84, 10], [-72, 8]]) { w.B(x0, 0, 33, x0 + W, 0.6, 33.3, 'mwtile'); w.B(x0, 0, 40.6, x0 + W, 0.6, 40.9, 'mwtile'); w.B(x0, 0, 33, x0 + 0.3, 0.6, 40.9, 'mwtile'); w.B(x0 + W - 0.3, 0, 33, x0 + W, 0.6, 40.9, 'mwtile'); w.B(x0 + 0.3, 0.05, 33.3, x0 + W - 0.3, 0.1, 40.6, 'paint', { collide: false, color: '#4a6a7a' }); G.puddle(x0 + W / 2, 0.1, 37, W * 0.36, 2.6); }   // east tub stops short of the side door
+      for (const [x0, W] of [[-84, 10], [-72, 8]]) { w.B(x0, 0, 33, x0 + W, 0.54, 33.3, 'mwtile'); w.B(x0, 0, 40.6, x0 + W, 0.54, 40.9, 'mwtile'); w.B(x0, 0, 33, x0 + 0.3, 0.54, 40.9, 'mwtile'); w.B(x0 + W - 0.3, 0, 33, x0 + W, 0.54, 40.9, 'mwtile'); w.B(x0 + 0.3, 0.05, 33.3, x0 + W - 0.3, 0.1, 40.6, 'paint', { collide: false, color: '#4a6a7a' }); G.puddle(x0 + W / 2, 0.1, 37, W * 0.36, 2.6); }   // east tub stops short of the side door
       K.counter(-70, 21, -64, 22, 0, '#6a5a48'); K.lockers(-85.4, 0, 27, 10, true, '#7a6a52'); K.lockers(-73.4, 0, 31.6, 6, true, '#7a6a52');
       for (const x of [-81, -78, -69, -66]) K.stool(x, 0, 31.6, '#c8b070');
       w.lootAt('jacket', -80, 0, 28.6, 0.4); w.lootAt('medcase', -63, 0, 41.2, -PI / 2); w.lootAt('filing', -62.6, 0, 24.5, -PI / 2); w.lootAt('crate', -85.2, 0, 21.2);
@@ -505,7 +505,7 @@ function buildings(w, K) {
   };
   K.building(BATH); dress(K, BATH, 'sw', 14);
   K.fascia('f_sento', 'n', 19.85, -74.5, 3.2, 3.6); K.noren('n_yu', 'n', 19.85, -74.5, 2.25, 1.9); K.awning('n', 19.85, -77, -72, 2.5, 1.3, '#22305a');
-  K.g.inst('cyl', -66, 0, 46.2, 1.5, 19, 1.5, '#8a8478'); K.g.inst('cyl', -66, 19, 46.2, 1.7, 0.5, 1.7, '#3a3a38'); w.C(-66, 0, 46.2, 1.4, 19, 1.4, 'concrete', { visible: false });   // chimney
+  K.g.inst('cyl', -66, 0, 46.2, 1.5, 19, 1.5, '#8a8478'); K.g.inst('cyl', -66, 19, 46.2, 1.7, 0.5, 1.7, '#3a3a38'); w.C(-66, 0, 46.2, 1.4, 19, 1.4, 'concrete', { visible: false, noBullet: true }); w.late(() => w.disc(-66, 46.2, 0.7, 0, 19, 'concrete', { noNav: true }));   // chimney
   K.block({ x0: -73, z0: 43.2, x1: -68, z1: 48, h: 3.0, mat: 'mcorr', color: '#7a7468', faces: 'sw', roof: 'flat', seed: 51 });   // boiler shed
   K.vending(-79.5, 19.4, 'n', 'vm_blue'); K.bikes(-83, 18.6, 4, 'x', 15); K.pots(-70.6, 19.5, 3, 'x', 8); K.crates(-64.4, 18.9, 3, 9);
 }
@@ -704,7 +704,7 @@ function rowHouses(w, K) {
   K.blockWall(46, 58.6, 50, 58.6, 1.3); K.trash(46.6, 61, 5, 13); K.car(48, 0, 68, 'z', 'car'); K.blockWall(68, 59, 71, 59, 1.4);
   K.blockWall(-42, -74.6, -39, -74.6, 1.3); K.pots(-41, -75.3, 3, 'x', 25); K.bikes(-24, -75, 3, 'x', 24); K.blockWall(2, -74.6, 6, -74.6, 1.3); K.car(4, 0, -80, 'z', 'car'); K.trash(27.4, -75.2, 4, 14); K.pots(47.4, -75.2, 4, 'x', 26);
   K.blockWall(48, -88, 48, -77, 1.6); K.blockWall(-64.8, -88, -64.8, -77, 1.6); K.car(54, 0, -82, 'z', 'van'); K.bikes(60.6, -80, 3, 'z', 27);
-  for (const [x, z, f] of [[-80, 73.2, 's'], [10, 73.2, 's'], [-52, -75, 's']]) { K.fb(f, z - 1.15, x - 1.6, x + 1.6, 1.95, 1.99, 0.9, 0.94, 'metal', NC); K.fd('g_laundry', f, z - 1.15, x, 1.5, 2.4, 0.95, { out: 0.92 }); for (const dx of [-1.6, 1.6]) { G.inst('cyl', x + dx, 0, z - 0.23, 0.06, 2.0, 0.06, '#9a9a94'); } }
+  for (const [x, z, f] of [[-80, 73.2, 's'], [10, 73.2, 's'], [-52, -75, 's']]) { K.fb(f, z - 1.15, x - 1.6, x + 1.6, 1.95, 1.99, 0.9, 0.94, 'metal', NC); K.fd('g_laundry', f, z - 1.15, x, 1.5, 2.4, 0.95, { out: 0.92 }); for (const dx of [-1.6, 1.6]) { G.inst('cyl', x + dx, 0, z - 0.23, 0.06, 2.0, 0.06, '#9a9a94'); w.C(x + dx, 0, z - 0.23, 0.07, 1.95, 0.07, 'metal', { visible: false, noNav: true }); } }
   // back lots south of the south row
   K.fence(-70, 78, -48, 78, 1.8, '#8a8478'); K.fence(-26, 80, 28, 80, 1.8, '#7a8088'); K.tree(-66, 84, 7, 'leaf', 31); K.tree(22, 85, 6.5, 'bare', 32); K.tree(68, 84, 7, 'leaf', 33);
   K.car(-10, 0, 84, 'x', 'car'); K.drum(-30, 82, 0, '#6a2a2a'); K.cardboard(40, 84, 0, 8);

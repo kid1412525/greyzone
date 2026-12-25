@@ -44,7 +44,7 @@ export function addTrims(w) {
       if (q.y1 > W.y0 + W.h - 0.04) continue;                          // a gap in a wall, not a window or a door
       const wd = q.b - q.a, hh = q.y1 - q.y0, key = `${key0}:${q.a.toFixed(1)}:${q.y0.toFixed(1)}`; if (seen.has(key) || wd < 0.3 || hh < 0.3) continue; seen.add(key);
       const hs = w.hash(W.fixed, W.axis === 'x' ? 1.3 : 7.1), T = W.t / 2;
-      if (q.y0 - W.y0 > 0.3) {                                         // window
+      if (q.y0 - W.y0 > 0.3 && !q.door) {                                         // window
         if (wd > 3.4 || hh > 2.9) { frame(W, q, 0.07, T + 0.02, '#7d8383'); continue; }
         const c = P(SASH[Math.floor(hs * SASH.length)]), f = 0.045, d = 0.05;
         for (const [a0, a1, y0, y1] of [[q.a, q.b, q.y0, q.y0 + f], [q.a, q.b, q.y1 - f, q.y1], [q.a, q.a + f, q.y0 + f, q.y1 - f], [q.b - f, q.b, q.y0 + f, q.y1 - f]]) on(W, 1, a0, a1, y0, y1, -d, d, 'paint', c);

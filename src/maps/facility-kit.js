@@ -50,6 +50,7 @@ export function makeDress(w, M) {
     /** Cylinder with its base centre at (x,y,z), extending `len` along axis ('y' up, 'x' east, 'z' south). */
     cyl(x, y, z, r, len, color = '#7a7f80', axis = 'y', seg = 10) {
       if (w._ghost) return;   // a Blender model stands in (World.look)
+      if (r >= 0.05 && r < 0.6 && len > 0.45) w.note([x, y, z], [x + (axis === 'x' ? len : 0), y + (axis === 'y' ? len : 0), z + (axis === 'z' ? len : 0)], r);
       let g = unit.get(seg);
       if (!g) { g = new THREE.CylinderGeometry(1, 1, 1, seg).toNonIndexed(); g.translate(0, 0.5, 0); unit.set(seg, g); }
       e.set(axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? -Math.PI / 2 : 0);

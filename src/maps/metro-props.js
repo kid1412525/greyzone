@@ -117,11 +117,11 @@ export function makeKit(w, rt) {
     desk(x, y, z, rot = false) { if (rot) w.C(x, y, z, 0.8, 0.75, 1.6, 'wood'); else w.C(x, y, z, 1.6, 0.75, 0.8, 'wood'); },
     counter(x0, z0, x1, z1, y = 0, color = '#6a5a48') { w.B(x0, y, z0, x1, y + 1.0, z1, 'paint', { color }); w.B(x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, 'paint', { color: '#2c2a28', collide: false }); },
     shelf(x0, z, len, y = 0, h = 2.0, depth = 0.6, color = '#5a5e58') {
-      w.B(x0, y, z - depth / 2, x0 + len, y + h, z - depth / 2 + 0.05, 'paint', { color });
-      for (const sy of [0.1, 0.75, 1.4, h - 0.05]) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.04, z + depth / 2, 'paint', { color, collide: false });
-      w.B(x0, y, z - depth / 2, x0 + len, y + h, z + depth / 2, 'wood', { visible: false });
+      w.B(x0, y, z - depth / 2, x0 + len, y + h, z - depth / 2 + 0.05, 'paint', { color, collide: false });
+      for (const sy of [0.1, 0.75, 1.4, h - 0.05]) w.B(x0, y + sy, z - depth / 2, x0 + len, y + sy + 0.04, z + depth / 2, 'paint', { color, collide: !w._ghost, noNav: true });
+      w.shelfBlock(x0, y, z - depth / 2, x0 + len, y + h, z + depth / 2);
       const Rn = w.rnd;
-      for (let i = 0.2; i < len - 0.4; i += 0.6) for (const sy of [0.14, 0.79, 1.44]) if (Rn() < 0.5) w.C(x0 + i + 0.25, y + sy, z, 0.35 + Rn() * 0.15, 0.2 + Rn() * 0.35, depth * 0.7, 'paint', { collide: false, color: ['#8a6a3a', '#6a7a8a', '#9a4a3a', '#c8c0a8'][Math.floor(Rn() * 4)] });
+      for (let i = 0.2; i < len - 0.4; i += 0.6) for (const sy of [0.14, 0.79, 1.44]) if (Rn() < 0.5) w.C(x0 + i + 0.25, y + sy, z, 0.35 + Rn() * 0.15, 0.2 + Rn() * 0.35, depth * 0.7, 'paint', { collide: !w._ghost, noNav: true, color: ['#8a6a3a', '#6a7a8a', '#9a4a3a', '#c8c0a8'][Math.floor(Rn() * 4)] });
     },
     sofa(x, y, z, alongX = true, color = '#5a2a2a') {
       const [a, b] = alongX ? [2.2, 0.9] : [0.9, 2.2];
@@ -228,7 +228,7 @@ export function makeKit(w, rt) {
         G.inst('bike', bx, fallen ? 0.12 : 0, bz, 1, 1, 1, cols[Math.floor(R() * cols.length)], (axis === 'x' ? PI / 2 : 0) + (R() - 0.5) * 0.3, fallen ? PI / 2 - 0.15 : (R() - 0.5) * 0.16);
       }
       const L = n * step + 0.2;
-      if (axis === 'x') w.C(x, 0, z, L, 0.95, 1.5, 'metal', { visible: false, noNav: true }); else w.C(x, 0, z, 1.5, 0.95, L, 'metal', { visible: false, noNav: true });
+      if (axis === 'x') w.C(x, 0, z, L, 0.95, 1.5, 'metal', { visible: false, noNav: true, noBullet: true }); else w.C(x, 0, z, 1.5, 0.95, L, 'metal', { visible: false, noNav: true, noBullet: true });   // one shoots between spokes
     },
     /** Potted plants (low, walk-over). */
     pots(x, z, n, axis = 'x', seed = 1) {
@@ -399,11 +399,7 @@ export function makeKit(w, rt) {
         const ov = 0.7, rise = d.rise || 1.7, ax = d.ridge || (x1 - x0 >= z1 - z0 ? 'x' : 'z');
         G.gable(x0 - ov, z0 - ov, x1 + ov, z1 + ov, ry + 0.02, rise, ax, d.roofColor || '#7d8286');
         w.B(x0 - ov, ry - 0.12, z0 - ov, x1 + ov, ry + 0.02, z1 + ov, 'wood', { color: '#4a4038' });   // eaves board (solid)
-        for (let i = 1; i <= 3; i++) {      // stepped collider under the tiles
-          const k = i / 4, hh = rise * k;
-          if (ax === 'x') { const zc = (z0 + z1) / 2, hw = ((z1 - z0) / 2 + ov) * (1 - k); w.B(x0 - ov, ry, zc - hw, x1 + ov, ry + hh, zc + hw, 'concrete', { visible: false }); }
-          else { const xc = (x0 + x1) / 2, hw = ((x1 - x0) / 2 + ov) * (1 - k); w.B(xc - hw, ry, z0 - ov, xc + hw, ry + hh, z1 + ov, 'concrete', { visible: false }); }
-        }
+        w.slope(x0 - ov, z0 - ov, x1 + ov, z1 + ov, ry + 0.02, rise, ax);   // stepped collider under the tiles
       } else {
         w.wall('x', z0, x0 - 0.15, x1 + 0.15, ry, 1.0, 0.3, mat, [], o);
         w.wall('x', z1, x0 - 0.15, x1 + 0.15, ry, 1.0, 0.3, mat, [], o);
@@ -541,14 +537,10 @@ export function makeKit(w, rt) {
         const ov = 0.6, rise = d.rise || Math.min(2.2, Math.min(x1 - x0, z1 - z0) * 0.22), ax = d.ridge || (x1 - x0 >= z1 - z0 ? 'x' : 'z');
         G.gable(x0 - ov, z0 - ov, x1 + ov, z1 + ov, h + 0.02, rise, ax, d.roofColor || ['#7d8286', '#6f7478', '#8a8478', '#5f666a'][Math.floor(R() * 4)]);
         w.B(x0 - ov, h - 0.1, z0 - ov, x1 + ov, h + 0.02, z1 + ov, 'wood', { color: '#4a4038', collide: !d.far });
-        if (!d.far) for (let i = 1; i <= 2; i++) {
-          const k = i / 3, hh = rise * k;
-          if (ax === 'x') { const zc = (z0 + z1) / 2, hw = ((z1 - z0) / 2 + ov) * (1 - k); w.B(x0 - ov, h, zc - hw, x1 + ov, h + hh, zc + hw, 'concrete', { visible: false }); }
-          else { const xc = (x0 + x1) / 2, hw = ((x1 - x0) / 2 + ov) * (1 - k); w.B(xc - hw, h, z0 - ov, xc + hw, h + hh, z1 + ov, 'concrete', { visible: false }); }
-        }
+        if (!d.far) w.slope(x0 - ov, z0 - ov, x1 + ov, z1 + ov, h + 0.02, rise, ax);
       } else {
-        w.B(x0 - 0.12, h, z0 - 0.12, x1 + 0.12, h + 0.5, z0 + 0.2, 'concreteDark', NC); w.B(x0 - 0.12, h, z1 - 0.2, x1 + 0.12, h + 0.5, z1 + 0.12, 'concreteDark', NC);
-        w.B(x0 - 0.12, h, z0 - 0.12, x0 + 0.2, h + 0.5, z1 + 0.12, 'concreteDark', NC); w.B(x1 - 0.2, h, z0 - 0.12, x1 + 0.12, h + 0.5, z1 + 0.12, 'concreteDark', NC);
+        w.B(x0 - 0.12, h, z0 - 0.12, x1 + 0.12, h + 0.5, z0 + 0.2, 'concreteDark', d.far ? NC : { noNav: true }); w.B(x0 - 0.12, h, z1 - 0.2, x1 + 0.12, h + 0.5, z1 + 0.12, 'concreteDark', d.far ? NC : { noNav: true });
+        w.B(x0 - 0.12, h, z0 - 0.12, x0 + 0.2, h + 0.5, z1 + 0.12, 'concreteDark', d.far ? NC : { noNav: true }); w.B(x1 - 0.2, h, z0 - 0.12, x1 + 0.12, h + 0.5, z1 + 0.12, 'concreteDark', d.far ? NC : { noNav: true });
         if (x1 - x0 > 5 && z1 - z0 > 5) {
           const R2 = mulberry32(seed * 7 + 3), tx = x0 + 1.5 + R2() * (x1 - x0 - 3), tz = z0 + 1.5 + R2() * (z1 - z0 - 3);
           if (R2() < 0.75) { G.inst('cyl', tx, h + 1.1, tz, 1.5, 1.5, 1.5, '#b4b0a0'); for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) w.C(tx + dx, h, tz + dz, 0.1, 1.1, 0.1, 'rust', NC); }

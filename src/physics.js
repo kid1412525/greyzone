@@ -29,6 +29,9 @@ export class Physics {
     return b;
   }
 
+  /** Take these boxes out of the world again. */
+  drop(L) { const S = new Set(L); this.boxes = this.boxes.filter((b) => !S.has(b)); for (const b of L) for (let z = this.ci(b.z0); z <= this.ci(b.z1); z++) for (let x = this.ci(b.x0); x <= this.ci(b.x1); x++) { const c = this.cells[z * GN + x], i = c.indexOf(b); if (i >= 0) c.splice(i, 1); } }
+
   ci(v) { return Math.max(0, Math.min(GN - 1, Math.floor((v - ORIGIN) / CELL))); }
 
   /** Boxes overlapping the XZ square around (x,z) with half-size r. */
