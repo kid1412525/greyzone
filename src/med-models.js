@@ -18,6 +18,7 @@ export function dressMed(holder, id, turn = 0) {
   if (!src) return null;
   const m = u.model = src.clone(); m.rotation.y = turn; m.visible = true; u.parts = {};
   m.traverse((o) => { if (o.name && !u.parts[o.name]) { u.parts[o.name] = o; o.userData.y0 = o.position.y; } if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  if (u.parts.cap) u.parts.cap.visible = false;      // in the pocket while it is used
   holder.add(m); return u.parts;
 }
 /** Shift a part along the item (m from where it was made). */

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { studio, BOXES, LAMPS } from './studio.js';
 import { ITEMS } from '../items.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from '../weapons.js';
+import { hasProp, propReady, itemProp3D, propView } from '../item-props.js';
 import { getWeaponGLB, getMeleeGLB, weaponModelsGen, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
 const LRU_MAX = 420, PER_FRAME = 2, PX_PER_CELL = 128, MAX_W = 512, MAX_H = 256;
@@ -30,7 +31,7 @@ function idOf(item, d) {
   if (!REV) { REV = new Map(); for (const [k, v] of Object.entries(ITEMS)) REV.set(v, k); }
   return REV.get(d) || '';
 }
-const hasGLB = (d) => (d.type === 'mod' ? weaponModelsGen() > 0 : d.type === 'melee' ? weaponModelsGen() > 0 && !!getMeleeGLB(d.motion || d.model) : !window.__gzProceduralGuns && !!((d.glb && getWeaponGLB(d.glb)) || getWeaponGLB(d.model)));
+const hasGLB = (d, id = '') => (id && hasProp(id) ? propReady(id) : d.type === 'mod' ? weaponModelsGen() > 0 : d.type === 'melee' ? weaponModelsGen() > 0 && !!getMeleeGLB(d.motion || d.model) : !window.__gzProceduralGuns && !!((d.glb && getWeaponGLB(d.glb)) || getWeaponGLB(d.model)));
 
 function init() {
   if (R || failed) return !failed;
@@ -63,11 +64,12 @@ function draw(snap) {
   const cw = Math.max(1, d.w || 2), ch = Math.max(1, d.h || 1);
   const sc = Math.min(1, MAX_W / (cw * PX_PER_CELL), MAX_H / (ch * PX_PER_CELL));
   const W = Math.round(cw * PX_PER_CELL * sc), H = Math.round(ch * PX_PER_CELL * sc);
-  const part = d.type === 'mod', { group } = part ? buildPartModel(snap.id) : buildWeaponModel(snap);
+  const part = d.type === 'mod', prop = !part && hasProp(snap.id) ? propView(snap.id) : null, { group } = prop ? { group: new THREE.Group() } : part ? buildPartModel(snap.id) : buildWeaponModel(snap);
+  if (prop) { const m = itemProp3D(snap.id); m.rotation.set(...prop.rot, prop.order || 'XYZ'); group.add(m); }
   scene.add(group);
   group.updateMatrixWorld(true);
   // guns from the side (-X), muzzle (-Z) to the left; parts turned a little, so that one sees what they are
-  const eye = _e.set(...(part ? VIEW[d.slot] || VIEW.grip : [-1, 0, 0])).normalize();
+  const eye = _e.set(...(prop ? prop.eye : part ? VIEW[d.slot] || VIEW.grip : [-1, 0, 0])).normalize();
   cam.up.set(0, 1, 0); cam.position.copy(eye); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
   const box = _b.makeEmpty(), inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   group.traverseVisible((o) => { const p = o.isMesh && o.geometry.attributes.position; if (!p) return; const m = _m.multiplyMatrices(inv, o.matrixWorld), n = Math.max(1, p.count >> 12); for (let i = 0; i < p.count; i += n) box.expandByPoint(_p.fromBufferAttribute(p, i).applyMatrix4(m)); });
@@ -81,7 +83,7 @@ function draw(snap) {
   R.setSize(W, H, false);
   R.render(scene, cam);
   scene.remove(group);
-  disposeModel(group);
+  if (!prop) disposeModel(group);      // (what props are made of is shared)
 }
 
 function renderOne(k, snap) {
@@ -150,7 +152,7 @@ function swapIn(k) {
 
 function enqueue(k, item, d, id) {
   if (queued.has(k)) return;
-  if (!hasGLB(d)) { waitingModels.add(k); queued.delete(k); pendingSnap.set(k, snapshot(item, d, id)); return; }
+  if (!hasGLB(d, id)) { waitingModels.add(k); queued.delete(k); pendingSnap.set(k, snapshot(item, d, id)); return; }
   queued.set(k, snapshot(item, d, id));
   if (!raf) raf = requestAnimationFrame(pump);
 }
@@ -158,7 +160,7 @@ const pendingSnap = new Map();
 const snapshot = (item, d, id) => ({ id, mods: item?.mods ? { ...item.mods } : undefined, skin: item?.skin, base: baseOf(item, id) });
 
 window.addEventListener(WEAPON_MODELS_EVENT, () => {
-  for (const k of waitingModels) { const s = pendingSnap.get(k); if (s && hasGLB(ITEMS[s.id])) { queued.set(k, s); pendingSnap.delete(k); } }
+  for (const k of waitingModels) { const s = pendingSnap.get(k); if (s && hasGLB(ITEMS[s.id], s.id)) { queued.set(k, s); pendingSnap.delete(k); } }
   waitingModels.clear();
   if (queued.size && !raf) raf = requestAnimationFrame(pump);
 });
@@ -173,7 +175,7 @@ export function weaponThumbIcon(item, d, svgFallback) {
   const base = baseOf(item, id);
   if (url) { cacheSet(k, url); lastUrl.set(base, url); if (lastUrl.size > LRU_MAX * 2) lastUrl.delete(lastUrl.keys().next().value); return `<img class="gz-svg gz-thumb" src="${url}" alt="" draggable="false" data-gzt-done="1">`; }
   const prev = lastUrl.get(base);   // same weapon, other attachments
-  if (prev && hasGLB(d) && init()) {   // draw the new picture now instead of showing the old one for a frame
+  if (prev && hasGLB(d, id) && init()) {   // draw the new picture now instead of showing the old one for a frame
     let now = null;
     try { now = renderNow(k, snapshot(item, d, id)); } catch (e) { console.warn('[weapon-thumbs]', k, e?.message || e); }
     if (now) return `<img class="gz-svg gz-thumb" src="${now}" alt="" draggable="false" data-gzt-done="1">`;
