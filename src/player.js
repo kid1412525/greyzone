@@ -1,6 +1,7 @@
 import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
 import { rayBot } from './bot-hit.js';
+import { wayShut } from './vault-sight.js';
 import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
@@ -586,8 +587,9 @@ export class Player {
     this.vel.z = damp(this.vel.z, tv.z, accel, dt);
     // vault / mantle: Space in front of a ledge or a hole in a wall climbs over / through it
     this.vaultCheckT = (this.vaultCheckT || 0) - dt;
-    if (!this.vault && this.vaultCheckT <= 0) { this.vaultCheckT = 0.15; this.vaultHint = this.planVault(); }
-    if (controls && input.pressed('jump') && !this.vault && (this.vaultHint = this.planVault())) this.startVault(this.vaultHint);
+    if (!this.vault && this.vaultCheckT <= 0) { this.vaultCheckT = 0.15; this.vaultHint = this.planVault(); const W = this.wall; if (W && this.vaultHint && Math.hypot(this.pos.x - W.x, this.pos.z - W.z) < 0.5 && Math.cos(this.yaw - W.yaw) > 0.86) this.vaultHint = null; }      // looked at before: a wall is drawn there
+    let climb = controls && input.pressed('jump') && !this.vault ? this.planVault() : null; if (climb && wayShut(g, climb)) { this.wall = { x: this.pos.x, z: this.pos.z, yaw: this.yaw }; this.vaultHint = climb = null; }      // the boxes leave a gap where a wall is drawn (vault-sight.js)
+    if (climb) this.startVault(this.vaultHint = climb);
     else if (controls && input.pressed('jump') && this.grounded && !this.crouch && !this.vault) {
       // jumping is always possible; it just costs stamina when there is some
       this.vel.y = 4.3; this.stamina = Math.max(0, this.stamina - 4); this.staminaDelay = 1; g.audio.sfx('jump');
@@ -722,7 +724,7 @@ export class Player {
       // reload progress
       if (this.reload) {
         const R = this.reload;
-        R.t += dt;
+        R.t += dt * (R.live && controls && (input.down('fire') || input.down('ads')) ? 4 : 1);      // rounds are in and somebody is in a hurry: the hand comes back quickly
         if (R.shotgun) {
           R.phase = R.t / R.dur;
           if (R.t >= R.dur) {
@@ -735,7 +737,11 @@ export class Player {
         } else {
           const k = this.reloadAnimK(R), pistol = d.cls === 'pistol';
           if (R.sfx === 0 && k > 0.2) { R.sfx = 1; g.audio.sfx('mag_out'); }
-          if (R.sfx === 1 && k > 0.62) { R.sfx = 2; g.audio.sfx('mag_in'); }
+          if (R.sfx === 1 && k > 0.62) {      // the magazine sits: from this moment its rounds are in the gun, whatever comes next (weapon change, medicine …)
+            R.sfx = 2; g.audio.sfx('mag_in'); R.done = true;
+            addRounds(it, R.type, R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g)); g.hud.weaponChanged(it);
+          }
+          if (R.done && !R.live && (k > 0.88 || (!R.cock && d.model !== 'revolver'))) R.live = true;      // a round in the chamber: it can fire at once; an empty gun has to be cocked first, a revolver closed
           if (R.sfx === 2) {
             if (R.cock && d.modes.includes('bolt')) { if (k > 0.7) { R.sfx = 4; g.audio.sfx('bolt'); } }   // bolt action: work the bolt (weapons.js)
             else if (R.cock) { if (k > (pistol ? 0.76 : 0.78)) { R.sfx = 3; g.audio.sfx('charge_pull', { pitch: pistol ? 1.3 : 1 }); } }   // コッキング: pull the handle / slide back
@@ -743,10 +749,8 @@ export class Player {
           }
           if (R.sfx === 3 && k > 0.85) { R.sfx = 4; g.audio.sfx('charge_release', { pitch: pistol ? 1.25 : 1 }); }   // let it fly: the bolt slams home
           if (R.t >= R.dur) {
-            const n = R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g);
-            addRounds(it, R.type, n);
+            if (!R.done) { addRounds(it, R.type, R.src ? this.takeSrcAmmo(R.src, d.mag - it.loaded) : takeSupplyAmmo(g.profile, R.type, d.mag - it.loaded, g)); g.hud.weaponChanged(it); }
             this.reload = null;
-            g.hud.weaponChanged(it);
           }
         }
       }
@@ -763,7 +767,7 @@ export class Player {
       }
       // fire
       const mode = g.wops ? g.wops.fireMode(it.mode || d.modes[0]) : (it.mode || d.modes[0]);
-      const canFire = !this.reload && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 0 && controls && !g.throwables?.busy;
+      const canFire = (!this.reload || this.reload.live) && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 0 && controls && !g.throwables?.busy;
       const trigger = mode === 'auto' ? (input.down('fire') || input.pressed('fire')) : input.pressed('fire');
       if (trigger && canFire) {
         if (it.loaded > 0) this.fire();

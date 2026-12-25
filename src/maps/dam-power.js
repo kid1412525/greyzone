@@ -209,8 +209,8 @@ function powerhouse(w, K, rt) {
   w.B(x0, BASE - 0.3, z0, 25.2, -0.35, z1, 'dm_mossy', bo); w.B(54.8, BASE - 0.3, z0, x1, -0.35, z1, 'dm_mossy', bo);
   w.B(25.2, BASE - 0.3, z0, 54.8, -0.35, -77, 'dm_mossy', bo); w.B(25.2, BASE - 0.3, -53, 54.8, -0.35, z1, 'dm_mossy', bo);
   w.B(25.2, BASE - 0.3, -77, 54.8, BASE + 0.02, -53, 'floor', { color: '#8f8d84' }); K.finish1(25.2, -77, 54.8, -53, BASE, 4.15, { floor: 'conc', fcol: '#9aa096', uvs: 0.2, ceil: 'conc', ccol: '#c9c6ba', holes: [HA, HB], e: 0.024 });
-  w.stairs(26, -76.9, 's', 1.6, -BASE, BASE, 'dm_conc'); w.stairs(45.8, -53.3, 'n', 1.6, -BASE, BASE, 'dm_conc');
-  K.rail([[26.8, BASE, -76.9], [26.8, 0, -70.8]], { collide: false, color: RAILC }); K.rail([[45, BASE, -53.3], [45, 0, -59.4]], { collide: false, color: RAILC });
+  w.stairs(26, -75.28, 's', 1.6, -BASE, BASE, 'dm_conc', 0.235); w.stairs(45.8, -55.03, 'n', 1.6, -BASE, BASE, 'dm_conc', 0.235);      // steep, so that 1.7 m stay free between the lowest step and the wall: the way back up starts there
+  K.rail([[26.8, BASE, -75.28], [26.8, 0, -70.8]], { collide: false, color: RAILC }); K.rail([[45, BASE, -55.03], [45, 0, -59.4]], { collide: false, color: RAILC });
   (w.rooms ||= []).push({ x0: 25.2, z0: -77, x1: 54.8, z1: -53, y0: BASE, h: 4.1, lamps: [] });
   for (const [ux, uz, no] of UNITS) {
     turbine(K, ux, BASE, uz, no);

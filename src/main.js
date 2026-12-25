@@ -2,6 +2,7 @@ import './light-loop.js';   // lamps that add nothing cost nothing: must run bef
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
+import { warmSight } from './vault-sight.js';
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { aimRange } from './optics.js';   // range finder of the signature optics
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap, setMeleeSeen } from './high-rate.js';
@@ -374,6 +375,7 @@ class Game {
     const k = this.nav.nearestWalkable(sp.x, sp.z, 12);
     const c = k >= 0 ? this.nav.center(k) : sp;
     this.player.spawn(c.x, c.z, sp.yaw);
+    try { warmSight(this); } catch (e) { console.warn('[vault]', e); }
     // extracts: 3 random of 4, never the one right next to spawn
     const ex = shuffle(this.world.extracts.filter((e) => Math.hypot(e.x - sp.x, e.z - sp.z) > 60).slice());
     this.extracts = ex.slice(0, 3).map((e) => ({ ...e, open: true }));

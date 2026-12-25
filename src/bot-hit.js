@@ -125,6 +125,8 @@ export function rayBot(b, ox, oy, oz, dx, dy, dz, maxT) {
     best = { t, part, mesh };
   }
   if (!best) return null;
+  // a hand or forearm held in front of the face does not save the head behind it
+  if (best.part === 'armL' || best.part === 'armR') { let h = null; for (const { mesh, part } of hitList(m)) { if (part !== 'head' || !mesh.visible) continue; _inv.copy(mesh.matrixWorld).invert(); _o.set(ox, oy, oz).applyMatrix4(_inv); _d.set(ox + dx, oy + dy, oz + dz).applyMatrix4(_inv).sub(_o); const t = rayGeometry(mesh.geometry, _o, _d); if (t != null && t <= maxT && t - best.t < 0.8 && (!h || t < h.t)) h = { t, part, mesh }; } if (h) best = h; }
   let part = best.part;
   if (part === 'torso') {   // chest vs belly: where the hit lands along the torso (torso space, origin at the hips)
     _p.set(ox + dx * best.t, oy + dy * best.t, oz + dz * best.t);

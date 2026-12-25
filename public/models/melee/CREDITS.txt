@@ -1,5 +1,5 @@
 GREYZONE - melee weapons (public/models/melee)
-Models are our own (tools/blender/melee.py). Handle woods are resized (512 px, webp) photographs from the sets below.
+Models are our own (tools/guns/blades.py; the older ones tools/blender/melee.py). Handle woods are resized (512 px, webp) photographs from the sets below.
 All of them are CC0 1.0 Universal (public domain dedication). No attribution required; credited here anyway.
 
 wood_rose.webp    <- Poly Haven "Dark Wood" (dark_wood) by Rico Cilliers, Dimitrios Savva, Dario Barresi - https://polyhaven.com/a/dark_wood - CC0
@@ -7,5 +7,5 @@ wood_walnut.webp  <- Poly Haven "Black Walnut Veneer 02" (black_walnut_veneer_02
 
 Licence: https://polyhaven.com/license  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)
 
-knife.glb, tomahawk.glb: made for this game with tools/guns/blades.py. No photograph is part of them.
+knife, tomahawk, bowie, machete, tanto, balisong, karambit, oboro, sledge, hotblade, tsurara (.glb and _lo.glb): made for this game with tools/guns/blades.py. No photograph is part of them.
 Proportions of knife.glb were checked against photographs on Wikimedia Commons: "Ka-Bar USMC fighting-work knife" (4121915045 and six more of the series, CC BY 2.0) and "KA-BAR.jpg" (public domain).

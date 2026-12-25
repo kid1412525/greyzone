@@ -302,8 +302,8 @@ export class World {
   }
 
   /** Stairs climbing in +dir. dir: 'n','s','e','w'. Starts at (x,z) bottom, width w, total rise. */
-  stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete') {
-    const steps = Math.ceil(rise / 0.24), sr = rise / steps, run = 0.32;
+  stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete', run = 0.32) {
+    const steps = Math.ceil(rise / 0.24), sr = rise / steps;
     const prevTag = this._tag; this._tag = 'stairs';
     for (let i = 0; i < steps; i++) {
       const top = y0 + (i + 1) * sr;

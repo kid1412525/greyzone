@@ -246,6 +246,8 @@ export class Doors {
     navRecalc(this.game.nav, r.phys, R.x0 - 1.5, R.z0 - 1.5, R.x1 + 1.5, R.z1 + 1.5);
   }
 
+  /** The locked room a place lies in, while its door is still shut (null: nothing keeps one out). */
+  shutIn(p) { return this.list.find((r) => !this.isOpen(r) && p.x > r.rect.x0 && p.x < r.rect.x1 && p.z > r.rect.z0 && p.z < r.rect.z1 && Math.abs(p.y - r.y0) < 2.4) || null; }
   isOpen(r) { return r.state === 'open' || r.state === 'opening'; }
 
   /** Carried key instance for a room (fewest uses left first). */
