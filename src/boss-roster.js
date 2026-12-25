@@ -772,7 +772,7 @@ Object.assign(BOSSES, {
     },
   },
   kur: {
-    id: 'kur', map: 'harbor', kind: 'b_kuroshio', escortKind: 'e_kuroshio', escorts: [3, 4], chance: 0.5, ai: 'captain', look: 'captain', voice: 0.74,
+    id: 'kur', map: 'harbor', kind: 'b_kuroshio', escortKind: 'e_kuroshio', escorts: [3, 4], chance: 0.3, ai: 'captain', look: 'captain', voice: 0.74,
     title: '座礁船の密輸船長', en: 'STRANDED SMUGGLER CAPTAIN', area: '貨物船「第八灰浦丸」', music: 0.94, leash: 26,
     spawn: spawnCaptain, escortSpawn: spawnDeckhand,
     onSpawn(S) {
