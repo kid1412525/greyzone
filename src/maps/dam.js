@@ -329,17 +329,27 @@ export class DamRuntime {
       if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk_0/)].filter(Boolean); }); }
       this.forest = new Forest(game.renderer, K.inst.cedar, K.inst.lod, { quality: key });
       this.under = new Under((K.under ||= plantUnder(w, K)), { quality: key });
-      w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
+      w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.stood = false; this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
       if (this.hooked) return; this.hooked = true;
       const scene = w.scene, prev = scene.onBeforeRender, V = (this.portals = new Portals(scene, w.rooms)); let t = game.time;
       scene.onBeforeRender = (r, s, cam) => {      // pick the visible trees with the exact camera of every render (killcam, scopes…)
         if (game.world !== w) { scene.onBeforeRender = prev; return; }
         if (this.water.busy || !this.forest || !(cam.layers.mask & 1)) return;               // the mirror pass of the lake itself; overlay passes (thermal sight)
-        this.water.reflect(r, s, cam, FU);
-        V.pick(_pv.setFromMatrixPosition(cam.matrixWorld)); const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun, V); this.under.update(cam, V); for (const q of this.rocks || []) q.update(cam, w.sun, V); t = now; V.hide(this.fixed);
+        V.pick(_pv.setFromMatrixPosition(cam.matrixWorld)); this.water.reflect(r, s, cam, FU, V); const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun, V); this.under.update(cam, V); for (const q of this.rocks || []) q.update(cam, w.sun, V); t = now; V.hide(cam, this.fixed, game.containers?.list);
       };
     };
     if (forestReady() && underReady() && propsReady()) build(); else this.forestP = Promise.all([loadForest(low), loadUnder(low), loadProps().catch((e) => console.warn('[dam] props', e))]).then(build).catch((e) => console.error('[dam] assets', e));
+  }
+
+  /** Sort out what never moves: no matrices to compute for it (still), and dam-portals.js may leave it out of the picture (fixed: geometry in world coordinates; things: doors, lift, water). Once at the start and once more when the wood and the furniture have been loaded. */
+  stand(g) {
+    const V = this.portals, zero = (o) => o.isMesh && !o.children.length && o.matrixAutoUpdate && o.position.lengthSq() === 0 && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1, add = this.w.objects.children.filter(zero);
+    for (const o of add) { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; } this.still = [...(this.still || []), ...add];
+    const own = new Set(Object.values(this.w.M)); this.fixed = [...this.still, ...g.scene.children.filter((o) => zero(o) && o.castShadow && own.has(o.material))].filter((o) => o.frustumCulled && !o.isInstancedMesh && !o.isBatchedMesh && !o.isSkinnedMesh && ![].concat(o.material).some((m) => m.isShaderMaterial));
+    if (!V) return; this.stood = true; V.things.length = V.inst.length = 0; const W = this.water, wet = new Set([W.lake, W.river, W.flood, W.basin, W.boil, W.veil, ...W.weeps, ...W.sheets]), not = new Set([this.lift?.G, this.forest?.group, this.under?.group, ...this.still]);
+    for (const o of wet) if (o) V.thing(o, 2); if (this.lift) V.thing(this.lift.G, 0.3, GAL_LO - 6, CREST + 6);
+    for (const o of this.w.objects.children) if (!wet.has(o) && !not.has(o) && !o.isLight && (o.isGroup || (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh))) V.thing(o, 1.2);
+    g.scene.traverse((o) => { if (o.isInstancedMesh) V.inst.push(o); });
   }
 
   // ---------------------------------------------------------------- navigation
@@ -575,12 +585,11 @@ export class DamRuntime {
     }
 
     if (g.weather?.windowMesh && g.weather.windowMesh !== this.winM) { this.winM = g.weather.windowMesh; outward(this.winM, this.w.rooms || []); }
+    if (!this.fixed || (this.portals && !this.stood)) this.stand(g); this.portals?.work(this.fixed, 1.2);
     if (!this.hung && this.w.indoorLights) { this.hung = true; this.K.hangLamps(); for (const s of this.w.indoorLights.pool || []) s.L.distance = 9.0625; }
     // ---- darkness inside the dam / the powerhouse basement
     const inside = (inDamBody(cam.x, cam.z) && cam.y < faceY(cam.z) + 0.3) || this.inTower(cam) || (cam.x > PH.x0 && cam.x < PH.x1 && cam.z > PH.z0 && cam.z < PH.z1 && cam.y < -0.4);
     if (!this.gWatch) { const gm = this.K.M.ground; for (const o of this.w.objects.children) if (o.material === gm) o.renderOrder = 0.5;      // the ground comes after everything that hides parts of it
-      this.still = this.w.objects.children.filter((o) => o.isMesh && !o.children.length && o.matrixAutoUpdate && o.position.lengthSq() === 0 && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1); for (const o of this.still) { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }
-      this.fixed = this.still.filter((o) => o.frustumCulled && !o.isInstancedMesh && !o.isBatchedMesh && !o.isSkinnedMesh && ![].concat(o.material).some((m) => m.isShaderMaterial));      // their geometry stands in world coordinates: dam-portals.js may judge them by their box
       this.gWatch = watchGround(this.w.objects.children.filter((o) => o.isMesh && o.material === gm), gm, g, () => this.lowK < 0.05 && !this.inRoom) || {}; } this.lowK = damp(this.lowK, inside ? 1 : 0, 3.5, dt);
     this.openK = damp(this.openK || 0, cam.y < 8 && cam.z > 9 && cam.z < 32.2 && Math.abs(Math.abs(cam.x) - ADIT_X) < 1.3 ? 1 : 0, 3, dt); const dk = this.lowK * (1 - this.openK); GU.uEnc.value = 0.0416 / lerp(1, 0.26, dk); if (this.veilM) this.veilM.color.copy(AIR.uHzH.value).multiplyScalar(0.22 * this.lowK * clamp((cam.z - 15) / 13, 0, 1));      // in an adit one looks out into the light: only the walls stay dark
     const hemi = g.weather?.findHemi?.();
@@ -603,7 +612,7 @@ export class DamRuntime {
     if (M.pool) M.pool.opacity = dark * 0.5;
     if (M.skylight) M.skylight.color.copy(AIR.uHzH.value).lerp(AIR.uHzF.value, 0.4).multiplyScalar(0.85);      // translucent sheets in the roof of the hall
     if (this.lampPool && (this.lampT = (this.lampT || 0) - dt) <= 0) {
-      this.lampT = 0.3; if (this.still) this.still = this.still.filter((o) => { const p = o.position; if (p.x || p.y || p.z || o.quaternion.w !== 1 || o.scale.x !== 1 || o.scale.y !== 1) { o.matrixAutoUpdate = true; return false; } return true; }); if (this.fixed) this.fixed = this.fixed.filter((o) => !o.matrixAutoUpdate);      // whatever does move after all gets its matrix back
+      this.lampT = 0.3; if (this.still) this.still = this.still.filter((o) => { const p = o.position; if (p.x || p.y || p.z || o.quaternion.w !== 1 || o.scale.x !== 1 || o.scale.y !== 1) { o.matrixAutoUpdate = true; if (this.fixed) this.fixed = this.fixed.filter((q) => q !== o); return false; } return true; });       // whatever does move after all gets its matrix back
       const low = this.low = g.settings?.quality === 'low' || touchMode; if (this.thinLow !== low) { this.thinLow = low; for (const m of this.K.thin || []) m.castShadow = !low; }      // rails and brackets throw no shadows on phones
       if (this.pbrWas !== surfacesPBR()) { this.pbrWas = surfacesPBR(); setGroundLow([M.ground, M.boulder, M.deadwood], !this.pbrWas); } { const z = Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)), r = (low ? 0.75 : 1) * z; for (const m of this.K.near || []) { const v = m.userData.vol; m.visible = v ? cam.x > v[0] && cam.y > v[1] && cam.z > v[2] && cam.x < v[3] && cam.y < v[4] && cam.z < v[5] : m.geometry.boundingBox.distanceToPoint(cam) < r * (m.userData.far || 44); } if (M.roomGlow) M.roomGlow.color.setScalar(0.03 + 0.97 * (this.w.indoorLights?.power ?? 1)); }
       { const z = Math.max(1, 0.72 / Math.tan((g.camera.fov * PI) / 360)), r = (low ? 46 : 66) * z; for (const c of g.containers?.list || []) if (c.model) { if (!c.model.userData.dm) dressBox(this.K, c); const d = Math.hypot(c.pos.x - cam.x, (c.pos.y - cam.y) * 1.6, c.pos.z - cam.z), v = d < r, s = d < 17; if (c.model.visible !== v) c.model.visible = v; if (v && c.model.userData.sh !== s) { c.model.userData.sh = s; c.model.traverse((o) => { if (o.isMesh) o.castShadow = s && o.renderOrder !== 2; }); for (const m of c.model.userData.near || []) m.visible = s; } } }
