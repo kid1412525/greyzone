@@ -595,6 +595,7 @@ export const ITEMS = {
   l_kuroshio: { name: '「黒潮」の真鍮六分儀', short: '六分儀', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#b08a3a', desc: '密輸船長「黒潮」が肌身離さず持っていた古い真鍮の六分儀。目盛りの裏に、沖の取引地点が細かく刻まれている。【ボス限定】' },
   l_yamanari: { name: '「山鳴」の発破器', short: '発破器', type: 'loot', w: 2, h: 2, price: 410000, bossOnly: true, color: '#8a5a2e', desc: '発破師「山鳴」がダムの岩盤を割った手回し式の発破器。真鍮の銘板に「灰沢 第一号発破 昭和三十九年」と刻まれている。まだ火花が飛ぶ。【ボス限定】' },   // 灰沢ダム
   l_suzuran: { name: '「鈴蘭」の調剤鞄', short: '調剤鞄', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#7a8f3a', desc: '調合師「鈴蘭」が手放さなかった革の往診鞄。中には手書きの処方帳と、名前のない薬瓶が並ぶ。最後の頁には、自分のための一服だけが書かれていない。【ボス限定】' },   // 北方研究施設
+  l_sekimori: { name: '「堰守」の水門の札', short: '水門の札', type: 'loot', w: 2, h: 2, price: 440000, bossOnly: true, color: '#8a6a3a', desc: '水門番「堰守」が首に掛けていた欅の札。表に「開」、裏に「閉」の焼き印。四十年分の指の跡で、角がすっかり丸くなっている。【ボス限定】' },   // 灰沢ダム
   l_fuka: { name: '「鱶」の兜の覗き窓', short: '覗き窓', type: 'loot', w: 2, h: 2, price: 420000, bossOnly: true, color: '#a8683a', desc: '潜水夫「鱶」の銅の兜から外した正面の丸窓。真鍮の格子は潮で青く錆び、厚い硝子には、引き上げた船の数だけ細い傷が刻まれている。【ボス限定】' },   // 灰浦港
   l_mogura: { name: '「土竜」の信号灯', short: '信号灯', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#2a8a6a', desc: '保線班長「土竜」が四十年さげて歩いた真鍮の合図灯。赤と緑の硝子は一度も割れていない。底の蓋の裏に、図面にない抜け道が細かく描かれている。【ボス限定】' },   // 霧ヶ崎旧市街
   l_bossmedal: { name: '灰域討伐章', short: '討伐章', type: 'loot', w: 1, h: 2, price: 380000, bossOnly: true, color: '#d9a441', desc: 'ボスレイドで区域の首領をすべて討ち取った者に与えられる記章。好事家が高値で買い取る。【ボスレイド報酬】' },
