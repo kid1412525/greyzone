@@ -857,6 +857,11 @@ const LOOT = {
     <rect x="22" y="20" width="6" height="7" rx="1" fill="#b08a3a"/><circle cx="25" cy="24" r="1" fill="#3a2a10"/>
     <rect x="11" y="29" width="7" height="11" rx="2" fill="#7fc23a"/><rect x="12.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/><rect x="32" y="29" width="7" height="11" rx="2" fill="#7cc8ec"/><rect x="33.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/>
     <path d="M25 40 V32 M25 33 q-4 -1 -4.5 2 M25 34 q4 -1 4.5 2" stroke="#9fb96a" stroke-width="1.1" fill="none"/><path d="M19 35 h3 l.6 2.6 h-4.2 z M28 36 h3 l.6 2.6 h-4.2 z" fill="#f1f3ea"/>`),
+  // 「堰守」の水門の札 (灰沢ダム boss, src/boss-sekimori.js)
+  l_sekimori: () => svg(50, 50, `
+    <path d="M25 12 C16 2 34 2 25 12" fill="none" stroke="#7a2f24" stroke-width="2.2"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="#8a6234"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="none" stroke="#c29a5e" stroke-width="1.4"/>
+    <circle cx="25" cy="14" r="2.4" fill="#20160c"/><g stroke="#6d4a24" stroke-width="1" fill="none"><path d="M16 16 q2 14 0 28"/><path d="M33.6 15 q-1.6 15 .4 29"/></g>
+    <g stroke="#2a170a" stroke-width="2.1" fill="none" stroke-linecap="square"><path d="M18 21 h5.4 v5.6 h-5.4 z M18 21 v19 M32 21 h-5.4 v5.6 h5.4 z M32 21 v19"/><path d="M20.6 31 h8.8 M20 35 h10 M23 31 v4 q0 3 -2.4 5 M27.4 31 v9"/></g>`),
   // 「鱶」の兜の覗き窓 (灰浦港 boss, src/boss-fuka.js)
   l_fuka: () => svg(50, 50, `
     <circle cx="25" cy="25" r="20" fill="#7a4a24"/><circle cx="25" cy="25" r="20" fill="none" stroke="#c98a50" stroke-width="2"/><circle cx="25" cy="25" r="13.4" fill="#5a3416"/><circle cx="25" cy="25" r="11.8" fill="#22414a"/>

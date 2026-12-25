@@ -1,3 +1,4 @@
+import { kitShot } from './boss-kit.js';
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
@@ -711,6 +712,7 @@ class Game {
     const end = segO.clone().addScaledVector(segD, segT);
     const maxT = origin.distanceTo(end);   // straight-line distance (falloff, near-miss checks below)
     if (this.glass?.panes.length) { const gd = end.clone().sub(origin); const gl = gd.length(); if (gl > 0) this.glass.hitSegment(origin, gd.divideScalar(gl), gl); }   // rounds shatter window panes on the way (src/glass.js)
+    if (shooter === P) kitShot(origin, dir, maxT, ammoId, P);   // lamps, drones and other gear of the bosses (src/boss-kit.js)
     if (hit) {
       const e = hit.ent;
       const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance

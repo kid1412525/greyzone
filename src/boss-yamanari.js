@@ -178,7 +178,7 @@ LOOKS.blaster = lookBlaster;
 
 // ---------------------------------------------------------------- the squad
 BOSSES.ymn = {
-  id: 'ymn', map: 'dam', kind: 'b_yamanari', escortKind: 'e_yamanari', escorts: [2, 3], chance: 0.5, ai: 'blaster', look: 'blaster', voice: 0.66,
+  id: 'ymn', map: 'dam', kind: 'b_yamanari', escortKind: 'e_yamanari', escorts: [2, 3], chance: 0.3, ai: 'blaster', look: 'blaster', voice: 0.66,
   title: '灰沢ダムの発破師', en: 'DAM SITE SHOT-FIRER', area: '資材置き場', music: 0.9, leash: 34,
   spots: [{ x: -42, z: -58 }, { x: -36, z: -30 }, { x: -46, z: -40 }],
   lines: {

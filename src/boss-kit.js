@@ -143,10 +143,20 @@ export function halo(color, size, op = 0.7) { const s = new THREE.Sprite(new THR
 export function spot(b, from, a, r0, r1) { const nav = b.mgr.nav; for (let i = 0; i < 9; i++) { const q = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35, r = rand(r0, r1), k = nav.nearestWalkable(from.x + Math.sin(q) * r, from.z + Math.cos(q) * r, 3); if (k < 0) continue; const p = nav.center(k); if (hdist(p, from) > r0 * 0.6) return p; } return null; }
 export const mend = (b, k) => { for (const P of Object.values(b.health.parts)) P.hp = Math.min(P.max, P.hp + P.max * k); b.health.bleeding = false; };
 
+// ---------------------------------------------------------------- things that can be shot although they are neither a wall nor a person
+let MARKS = [];
+/** o: { x, y, z, r, hit(ammoId, shooter) } – a ball in the world; the player's rounds call hit(). */
+export function mark(o) { MARKS.push(o); return o; }
+export function unmark(o) { const i = MARKS.indexOf(o); if (i >= 0) MARKS.splice(i, 1); }
+/** A round of the player flew from `a` along `d` for `len` metres (main.js fireBullet). */
+export function kitShot(a, d, len, ammo, by) {
+  let best = null, bt = len; for (const o of MARKS) { const x = o.x - a.x, y = o.y - a.y, z = o.z - a.z, t = x * d.x + y * d.y + z * d.z; if (t < 0 || t > bt) continue; if (x * x + y * y + z * z - t * t < o.r * o.r) { best = o; bt = t; } } best?.hit(ammo, by);
+}
+
 // ---------------------------------------------------------------- every frame, start and end of a raid
 export function kitUpdate(dir, dt) {
   const g = dir.game; if (g.state !== 'raid' && g.state !== 'dying') return; feel(g, dt); for (const m of MODS) m.update?.(g, dt, dir); if (FLASKS.length) stepFlasks(g, dt); if (CLOUDS.length) stepClouds(g, dt); if (RINGS.length) stepRings(dt);
 }
 export function kitReset(g) {
-  for (const c of [...CLOUDS]) endCloud(g, c); for (const r of [...RINGS]) dropRing(r); for (const f of FLASKS) free(f.mesh); for (const o of PROPS) free(o.G); FLASKS = []; PROPS = []; FEEL.slow = FEEL.slowT = 0; FEEL.ail.clear(); if (g?.player) { g.player.slowK = 0; g.player.ail = null; } for (const m of MODS) m.reset?.(g);
+  for (const c of [...CLOUDS]) endCloud(g, c); for (const r of [...RINGS]) dropRing(r); for (const f of FLASKS) free(f.mesh); for (const o of PROPS) free(o.G); FLASKS = []; PROPS = []; MARKS = []; FEEL.slow = FEEL.slowT = 0; FEEL.ail.clear(); if (g?.player) { g.player.slowK = 0; g.player.ail = null; } for (const m of MODS) m.reset?.(g);
 }
