@@ -33,7 +33,7 @@ import { Minimap } from './minimap.js';   // HUD minimap
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
 import { SEARCH_SOUND } from './audio-defs.js';
-import { Profile, SLOTS, itemValue } from './inventory.js';
+import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
 import { ballisticsOf, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
@@ -160,6 +160,7 @@ class Game {
 
     const canvas = document.getElementById('game');
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    r.localClippingEnabled = true;      // a blade in a body ends at the skin (melee-motion.js SKIN)
     r.setPixelRatio(this.quality.pr);
     r.setSize(window.innerWidth, window.innerHeight);
     r.shadowMap.enabled = true;
@@ -331,6 +332,7 @@ class Game {
     this.phys.boxes.length = 0;
     for (const c of this.phys.cells) c.length = 0;
     this.world = new World(this.scene, this.phys, this.quality, 7, mapId, old.M);
+    if (this.bloom) this.bloom.strength = this.world.bloom ?? 0.35;      // a map may ask for less glare (no air on the moon)
     if (this.containers.group) this.scene.remove(this.containers.group);
     this.containers = new LootContainers(this.scene, this.phys, this.world);
     this.nav = new NavGrid(this.phys, (this.world.half || HALF) + 4, 1);
@@ -624,7 +626,7 @@ class Game {
   /** Have the card ready for guns in the hand (menus, change of quality, a new model) or on the ground (raid start). */
   warmGuns(ground = false, scene = null) { if (!scene) this.bots?.warm?.(); return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
   /** The full models of both carried guns, before they are drawn. */
-  fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); }
+  fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); if (this.profile?.melee) fetchWeapon(meleeItem(this.profile)); }
 
   // ------------------------------------------------ combat hooks
   camShake(a) { this.shake = Math.min(1, this.shake + a); }

@@ -49,7 +49,7 @@ function armShader(s) {
 { mat4 F = getBoneMatrix(${BONE.forearm}.), U = getBoneMatrix(${BONE.upper}.), H = getBoneMatrix(${BONE.hand}.); vec3 ax = vec3(0., ${FORE.y.toFixed(4)}, ${FORE.z.toFixed(4)}), f = normalize((F * vec4(ax, 0.)).xyz), u = normalize((U * vec4(ax, 0.)).xyz);
   float along = dot(position, ax), bend = 1. - dot(f, u), turn = 1. - dot(normalize((F * vec4(1., 0., 0., 0.)).xyz), normalize((H * vec4(1., 0., 0., 0.)).xyz)), el = exp(-pow((along - ${(LOWER).toFixed(3)}) / .085, 2.)), wr = 1. - smoothstep(.05, .20, along);
   vec3 w = (bindMatrix * vec4(position, 1.)).xyz; float inner = .5 + .5 * dot(normalize((F * vec4(normal, 0.)).xyz), normalize(u - f + vec3(1e-4)));
-  vFold = clamp(.62 + el * (.30 + 1.9 * bend * (.35 + inner)) + wr * min(.8, 2.4 * turn) + .10 * sin(along * 47. + w.x * 60.), .45, 1.9); }`);
+  vFold = clamp(.62 + el * (.12 + 1.0 * bend * (.35 + inner)) + wr * min(.35, 1.2 * turn) + .10 * sin(along * 47. + w.x * 60.), .45, 1.25); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFold;')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * vFold;'))
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float d = clamp((vFold - .9) * .55, 0., .5) * (1. - texture2D(aoMap, vAoMapUv).r) * 2.2; reflectedLight.indirectDiffuse *= 1. - min(d, .5); reflectedLight.directDiffuse *= 1. - .5 * min(d, .5); }');
@@ -61,7 +61,26 @@ function armShader(s) {
 void RE_Direct_Arm(const in IncidentLight L, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial mt, inout ReflectedLight r) { IncidentLight l = L; l.color *= smoothstep(-0.04, 0.26, dot(gFace, L.direction)); RE_Direct_Physical(l, p, n, v, cn, mt, r); }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Arm`)
-    .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>');
+    .replace('#include <lights_fragment_begin>', 'gFace = nonPerturbedNormal;\n#include <lights_fragment_begin>')
+    // cloth has a nap: seen edge on, its fibres catch the light around and draw a soft bright line along the outline (not on the smooth leather)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{ float nv = dot(normal, normalize(vViewPosition)), e = 1. - saturate(nv), seen = smoothstep(-.12, .16, nv);      // seen: a fold whose smoothed normal looks away from the eye gets none of what follows (it went white between thumb and forefinger)
+  vec3 around = irradiance;
+#ifdef USE_ENVMAP
+  around += iblIrradiance;
+#endif
+  // in the shade the hand still falls into three tones: what faces up is lifted, what faces down is let go (dark cloth and leather only, not the white suit)
+  float up = clamp(normal.y * .85 + .25, 0., 1.) * mix(.45, 1., seen), dk = 1. - smoothstep(.10, .22, dot(diffuseColor.rgb, vec3(.333)));
+  reflectedLight.indirectDiffuse += around * RECIPROCAL_PI * diffuseColor.rgb * mix(.35, 2.6, dk) * seen * e * e * e * smoothstep(.68, .80, roughnessFactor);      // in step with the cloth's own colour, so it can never go white
+  reflectedLight.indirectDiffuse *= mix(mix(.42, .68, up), mix(1.0, 1.9, up * up) + .40 * saturate(normal.z), dk);      // (and what faces the eye gets a little from the face and the shirt; a white suit in the shade must not glow)
+  // one glove, one look: however the hand is turned to the lamps, the light on it bends toward a ceiling that belongs to the place; the blue of the sky is held back; under a roof the lamps' warmth is mixed in and the side in the shade falls off
+  { float rf = saturate((1. - uSat) / .34) * dk, lim = mix(1.15, .42, rf); reflectedLight.indirectDiffuse *= mix(1., mix(.58, 1.05, up), rf);
+    vec3 E = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(.004)); float l = max(dot(E, vec3(.2126, .7152, .0722)), 1e-4), k = mix(1., lim * (1. - exp(-l / lim)) / l, dk); vec3 hue = E / l; float cold = saturate((hue.b - hue.r) * 1.6);
+    vec3 t = k * mix(vec3(1.), vec3(1.) / max(hue, vec3(.3)), .60 * cold * dk) * mix(vec3(1.), vec3(1.08, .99, .88), rf); reflectedLight.directDiffuse *= t; reflectedLight.indirectDiffuse *= t; }
+  // worn leather never flashes white: its shine stays under the light it sends back anyway
+  { float s = max(reflectedLight.directDiffuse.r, max(reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b)); reflectedLight.directDiffuse *= 1. / (1. + 4.5 * dk * s); }      // a patch of sun between the fingers stays dark leather
+  vec3 cap = reflectedLight.directDiffuse * .7; reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, cap), dk);
+  reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, min(reflectedLight.indirectSpecular, reflectedLight.indirectDiffuse * .9), dk); }`);
 }
 const BONE = { hand: 0, forearm: 1, upper: 2 };      // their places in the skeleton (checked when the first arm is built)
 let MATS = null;
@@ -89,24 +108,6 @@ const ARMS = new Set(); let OUTFIT = null;
 /** Dress every arm there is and will be: { glove, sleeve: geometries on the same skeleton, mats, fit(arm) → extra objects } (suit-arm.js), or null for the work clothes. */
 export function wear(o) { OUTFIT = o; for (const a of ARMS) a.wear(o); }
 export const armReady = () => !!getArmRig();
-const CUFF = 0.040, _w = new THREE.Vector3();
-/** The sleeve rides up the forearm and its cuff lies closer to the wrist: more hand, less hose in the picture. Once per geometry. */
-function slim(g) {
-  if (g.userData.slim) return; g.userData.slim = true;
-  const p = g.attributes.position, v = new THREE.Vector3(), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).sub(WRIST); const s = v.dot(FORE), k = 0.885 + 0.115 * sm((s - 0.035) / 0.19), up = CUFF * (1 - sm((s - 0.03) / 0.24));
-    v.addScaledVector(FORE, -s).multiplyScalar(k).addScaledVector(FORE, s + up).add(WRIST); p.setXYZ(i, v.x, v.y, v.z);
-  }
-  p.needsUpdate = true;
-}
-// …and the knitted cuff of the glove reaches up under it, so that a narrow wrist shows between the hand and the sleeve
-function reach(g) {
-  if (g.userData.slim) return; g.userData.slim = true;
-  const p = g.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const s = _w.copy(v).sub(WRIST).dot(FORE); if (s > 0.026) { v.addScaledVector(FORE, (s - 0.026) * CUFF / 0.026); p.setXYZ(i, v.x, v.y, v.z); } }
-  p.needsUpdate = true;
-}
 
 const v3 = (a) => (a.isVector3 ? a : new THREE.Vector3(a[0], a[1], a[2]));
 /** Orthonormal frame (columns a, n, a×n) from an axis and an approximate normal. */
@@ -162,7 +163,7 @@ export class Arm extends THREE.Group {
     this.bone = {}; this.rest = {}; this.straight = {};
     this.hand.traverse((o) => {
       if (o.isBone) { this.bone[o.name] = o; this.rest[o.name] = o.quaternion.clone(); }
-      if (o.isSkinnedMesh) { if (o.name === 'sleeve') slim(o.geometry); else reach(o.geometry); o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; if (o.name === 'sleeve') for (const n in BONE) BONE[n] = Math.max(0, o.skeleton.bones.findIndex((b) => b.name === n)); }
+      if (o.isSkinnedMesh) { o.material = M[o.material?.name] || M.glove; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; this[o.name] = o; if (o.name === 'sleeve') for (const n in BONE) BONE[n] = Math.max(0, o.skeleton.bones.findIndex((b) => b.name === n)); }
     });
     // joints with their rest bend taken out: straight · Ry(spread) · Rx(-flex)
     for (const d of DIGITS) {
@@ -222,20 +223,24 @@ export class Arm extends THREE.Group {
     }
   }
 
-  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s), loose 0..1 (an empty hand: the fingers open and close a little with the breath) } */
+  /** Finish the hand. o: { trigger 0..1 (index squeezes), squeeze 0..1 (whole hand grips harder), rate (finger speed, 1/s), loose 0..1 (an empty hand: the fingers open and close a little with the breath),
+   *  clench 0..1 (the fist shut hard for the moment of a blow),
+   *  ripple 0..1 (the fingers go one after another, the little one last), drag (rad/s, how fast the hand itself turns about the knuckles: free fingers trail behind it) } */
   end(dt, o = {}) {
     const L = this.live; L.t += dt;
     L.trigger = damp(L.trigger, o.trigger || 0, (o.trigger || 0) > L.trigger ? 60 : 18, dt);
     L.squeeze = damp(L.squeeze, o.squeeze || 0, 16, dt);
-    const r = this.fresh ? 1 : 1 - Math.exp(-(o.rate ?? 24) * dt), F = this._out || (this._out = zero());
+    L.clench = damp(L.clench || 0, o.clench || 0, 60, dt); const r0 = o.rate ?? 24, rip = o.ripple || 0, fresh = this.fresh, F = this._out || (this._out = zero());
     this.fresh = false;
-    let i = 0; const lo = L.loose = damp(L.loose || 0, o.loose || 0, 5, dt);
+    let i = 0; const lo = L.loose = damp(L.loose || 0, o.loose || 0, 5, dt), D = L.drag ||= [0, 0, 0, 0, 0];
     for (const d of DIGITS) {
-      const t = this.tgt[d], c = this.cur[d], f = F[d];
+      const t = this.tgt[d], c = this.cur[d], f = F[d], r = fresh ? 1 : 1 - Math.exp(-r0 * (1 - rip * [0, 0, 0.18, 0.34, 0.48][i]) * dt);
+      D[i] = damp(D[i], clamp((o.drag || 0) * 0.013, -0.20, 0.26) * [0, 0, 0.7, 1, 1.25][i], [30, 30, 34, 26, 20][i], dt);
       for (let k = 0; k < c.length; k++) { c[k] += (t[k] - c[k]) * r; f[k] = c[k]; }
-      const w = 0.008 * Math.sin(L.t * 0.9 + i * 1.7) + 0.004 * Math.sin(L.t * 2.3 + i * 0.9), s = L.squeeze;      // hands are never perfectly still
-      if (d === 'thumb') { f[2] += w * 0.4 + s * 0.03; f[4] += s * 0.05; }
-      else { f[1] += w * 0.3 + s * 0.02; f[2] += w + s * 0.05; f[3] += w * 0.5 + s * 0.05; }
+      const w = 0.008 * Math.sin(L.t * 0.9 + i * 1.7) + 0.004 * Math.sin(L.t * 2.3 + i * 0.9), s = L.squeeze, cl = L.clench;      // hands are never perfectly still
+      if (d === 'thumb') { f[2] += w * 0.4 + s * 0.03; f[4] += s * 0.05 + cl * 0.10; if (cl) f[3] += cl * 0.05; }
+      else { f[1] += w * 0.3 + s * 0.02 + cl * 0.04; f[2] += w + s * 0.05 + cl * 0.08; f[3] += w * 0.5 + s * 0.05 + cl * 0.07; }
+      if (Math.abs(D[i]) > 0.001) { f[1] += D[i] * 0.55; f[2] = Math.max(0, f[2] + D[i]); f[3] = Math.max(0, f[3] + D[i] * 0.5); }
       if (d === 'index') { f[2] += L.trigger * 0.26; f[3] += L.trigger * 0.14; }
       if (lo > 0.01) { const b = lo * (0.055 * Math.sin(L.t * 1.35 - i * 0.42) + 0.030 * Math.sin(L.t * 0.53 + i * 1.9)); if (d === 'thumb') { f[2] += b * 0.5; f[3] += b * 0.6; } else { f[1] += b * 0.8; f[2] += b * 1.3; f[3] += b * 0.7; } }
       i++;

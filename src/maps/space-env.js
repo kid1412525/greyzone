@@ -17,7 +17,7 @@ export const SPACE_WEATHERS = { clear: { label: '快晴', en: 'CLEAR' }, overcas
 const LOOK = {
   day: { dir: [0.60, 0.43, -0.67], sun: '#fff4e6', sunI: 6.2, gnd: [0.27, 0.256, 0.232], sky: [0.030, 0.034, 0.042], stars: 0, milky: 0, exposure: 1.12, bounce: 1.9, flood: 0.16, vm: 1, light: 1, vis: 1.1, hemi: 0.95, env: 0.75 },
   dusk: { dir: [-0.84, 0.155, -0.52], sun: '#fff0dc', sunI: 4.4, gnd: [0.135, 0.127, 0.114], sky: [0.024, 0.028, 0.036], stars: 0.10, milky: 0.02, exposure: 1.15, bounce: 2.0, flood: 0.8, vm: 0.85, light: 0.85, vis: 0.95, hemi: 0.6, env: 0.45 },
-  night: { dir: null, sun: '#b4cdff', sunI: 1.75, gnd: [0.046, 0.055, 0.076], sky: [0.020, 0.027, 0.045], stars: 1.25, milky: 0.10, exposure: 1.18, bounce: 1.5, flood: 1, vm: 0.34, light: 0.55, vis: 0.62, hemi: 0.34, env: 0.12 },
+  night: { dir: null, sun: '#cfdcf4', sunI: 1.75, gnd: [0.052, 0.056, 0.066], sky: [0.022, 0.026, 0.035], stars: 1.25, milky: 0.10, exposure: 1.18, bounce: 1.5, flood: 1, vm: 0.34, light: 0.55, vis: 0.62, hemi: 0.34, env: 0.12 },
 };
 
 /** Where the pictures of the rooms are taken (default: the middle of the largest room of a zone, 1.75 m up). split: the zone has a second room below that height. */
