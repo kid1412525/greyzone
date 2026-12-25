@@ -33,7 +33,7 @@ import { Minimap } from './minimap.js';   // HUD minimap
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
 import { SEARCH_SOUND } from './audio-defs.js';
-import { Profile, SLOTS, itemValue } from './inventory.js';
+import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
 import { ballisticsOf, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
@@ -625,7 +625,7 @@ class Game {
   /** Have the card ready for guns in the hand (menus, change of quality, a new model) or on the ground (raid start). */
   warmGuns(ground = false, scene = null) { if (!scene) this.bots?.warm?.(); return warmGuns(this, ground, scene).then((r) => { if (r && !(this.warmLog ||= []).includes(r)) this.warmLog.push(r); }); }
   /** The full models of both carried guns, before they are drawn. */
-  fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); }
+  fetchGear() { const eq = this.profile?.equip; for (const k of ['primary', 'secondary']) fetchWeapon(eq?.[k]); if (this.profile?.melee) fetchWeapon(meleeItem(this.profile)); }
 
   // ------------------------------------------------ combat hooks
   camShake(a) { this.shake = Math.min(1, this.shake + a); }
