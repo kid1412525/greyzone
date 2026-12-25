@@ -416,14 +416,21 @@ function kitMats(w) {
   const inst = (o = {}) => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, metalness: 0.15, ...o });
   const worn = canvasTexture(1024, (c, W, H) => {   // road paint: scuffed through to the stones, cracks, tyre tracks
     const r = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#e9e7de'; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(70,66,58,${r() * 0.16})`; c.beginPath(); c.ellipse(r() * W, r() * H, 8 + r() * 60, 6 + r() * 30, r() * 3, 0, 7); c.fill(); }
+    for (let i = 0; i < 150; i++) {   // road film: soft, without an outline
+      const x = r() * W, y = r() * H, R0 = 40 + r() * 150, k = 0.03 + r() * 0.09;
+      for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { if (x + ox + R0 < 0 || x + ox - R0 > W || y + oy + R0 < 0 || y + oy - R0 > H) continue; const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, R0); g.addColorStop(0, `rgba(70,66,58,${k})`); g.addColorStop(0.5, `rgba(70,66,58,${k * 0.45})`); g.addColorStop(1, 'rgba(70,66,58,0)'); c.fillStyle = g; c.fillRect(x + ox - R0, y + oy - R0, R0 * 2, R0 * 2); }
+    }
     c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.strokeStyle = '#000';
-    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, R0 = 14 + r() * 60; for (let k = 0; k < R0 * 3; k++) { const a = r() * 6.283, d = R0 * Math.sqrt(r()); c.globalAlpha = 0.35 + 0.65 * r(); c.fillRect(x + Math.cos(a) * d * 1.5, y + Math.sin(a) * d, 2 + r() * 7, 2 + r() * 5); } }
-    c.globalAlpha = 1; for (let i = 0; i < 12; i++) { let x = r() * W, y = r() * H, a = r() * 6.3; c.lineWidth = 2 + r() * 2; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 22; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * 22; y += Math.sin(a) * 22; c.lineTo(x, y); } c.stroke(); }
+    // worn thin by tyres: fine grain where the stones stand proud, thicker in soft patches, never cut out in one piece
+    const at = (x, y, w, h) => { for (const ox of [0, -W]) for (const oy of [0, -H]) if (x + ox + w > 0 && y + oy + h > 0) c.fillRect(x + ox, y + oy, w, h); };
+    for (let i = 0; i < 26000; i++) { c.globalAlpha = 0.10 + 0.35 * r(); const q = 0.8 + r() * 1.6; at(r() * W, r() * H, q, q); }
+    for (let i = 0; i < 46; i++) { const x = r() * W, y = r() * H, R0 = 40 + r() * 110, k = 0.25 + r() * 0.45; for (let n = 0; n < R0 * 9; n++) { const a = r() * 6.283, d = Math.sqrt(-2 * Math.log(1 - r() * 0.98)) * R0 * 0.42; c.globalAlpha = k * (0.4 + 0.6 * r()); const q = 1 + r() * 2.2; at((x + Math.cos(a) * d + W) % W, (y + Math.sin(a) * d * 0.7 + H) % H, q, q); } }
+    for (let i = 0; i < 7; i++) { let x = r() * W, y = r() * H, a = r() * 6.3; c.globalAlpha = 0.55; c.lineWidth = 1 + r() * 0.8; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 40; k++) { a += (r() - 0.5) * 0.7; x += Math.cos(a) * 11; y += Math.sin(a) * 11; c.lineTo(x, y); } c.stroke(); }
+    c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
   });
   _mats = {
-    line: new THREE.MeshStandardMaterial({ map: worn, vertexColors: true, roughness: 0.75, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    line: new THREE.MeshStandardMaterial({ map: worn, vertexColors: true, roughness: 0.75, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     plaster: surf('#cfcabd', OV.plaster, 'plaster', { filter: 'grayscale(0.85) brightness(1.18)', tint: 1.0, normal: 0.8 }),
     siding: surf('#b0a590', OV.siding, 'plank_siding', { filter: 'brightness(2.1) contrast(0.9)', tint: 1.0, normal: 1.0, bare: true }),
     corr: surf('#b4b8b4', OV.corr, 'metal', { filter: 'grayscale(0.6) brightness(1.9)', rough: 0.7, metal: 0.2, tint: 1.2, normal: 1.0, bare: true }),
