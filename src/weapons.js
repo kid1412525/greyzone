@@ -189,7 +189,7 @@ function sledgeGLB(g, out, src) {
 }
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
-const BLADES = { knife: null, tanto: ['#a466ff', 1.7], bowie: ['#ffa92c', 2.0], machete: ['#7ff0ff', 0.8], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 1.55], tsurara: ['#9fe4ff', 1.4], karambit: ['#ff2a44', 1.5], oboro: ['#a98cff', 1.5], sledge: ['#ff4a14', 1.35], balisong: null };
+const BLADES = { knife: null, tanto: ['#8a68b8', 0.34], bowie: ['#ffa92c', 0.50], machete: ['#7ab4bc', 0.20], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 1.55], tsurara: ['#9fe4ff', 1.4], karambit: ['#e02a3e', 0.80], oboro: ['#a59ac8', 0.70], sledge: ['#ff4a14', 1.35], balisong: null };
 /** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
 function bakedBlade(kind, g, out) {
   const src = window.__gzProceduralGuns ? null : seen(getMeleeGLB(kind, !!NEAR), 'melee:' + kind); if (!src) return false;
@@ -225,11 +225,11 @@ function bladeModel(kind, g, out) {
   out.muzzle.position.set(0, m.tip[1], m.tip[0]);
   out.glb = true;
 }
-/** Light of the accents on the glove and the fittings: an anchor only (weapons.js drives one persistent light from it; a real light per weapon would recompile every view-model material). */
-const CAST = { hotblade: [0, -0.055, -0.12, 0.8], bowie: [0, 0.016, -0.115, 0.42], tanto: [0, 0.012, -0.105, 0.20], machete: [0, 0.010, -0.130, 0.24], tomahawk: [0, -0.02, -0.275, 0.55], karambit: [0, 0.012, -0.080, 0.16], oboro: [0, 0.006, 0.075, 0.22], sledge: [0, -0.01, -0.420, 0.70], tsurara: [0, 0.004, -0.120, 0.45] };
+/** Light of the accents on the glove and the fittings: [x, y, z, strength, reach]. Only the hot edge really lights the hand; the others are a paint, not a lamp, and must not dye the glove — an anchor only (weapons.js drives one persistent light from it; a real light per weapon would recompile every view-model material). */
+const CAST = { hotblade: [0, -0.030, -0.145, 1.15, 0.95], tanto: [0, 0.012, -0.105, 0.05], machete: [0, 0.010, -0.130, 0.06], tomahawk: [0, -0.02, -0.275, 0.30], karambit: [0, 0.012, -0.080, 0.04], oboro: [0, 0.006, 0.075, 0.06], sledge: [0, -0.01, -0.420, 0.45], tsurara: [0, 0.004, -0.120, 0.12] };
 function castLight(kind, g, out) {
   const c = CAST[kind]; if (!c || !out.glow || !MELEE_GLOW) return;
-  const L = new THREE.Object3D(); L.intensity = 0.24 * c[3]; L.k = c[3]; L.color = new THREE.Color(out.glowHex); L.position.set(c[0], c[1], c[2]); g.add(L); out.glowLight = L;
+  const L = new THREE.Object3D(); L.intensity = 0.24 * c[3]; L.k = c[3]; L.reach = c[4] || 0.45; L.color = new THREE.Color(out.glowHex); L.position.set(c[0], c[1], c[2]); g.add(L); out.glowLight = L;
 }
 
 /** Accent glow material for a melee weapon (MeshBasic → untouched by skins; pulsed by the viewmodel). */
@@ -1395,7 +1395,7 @@ export class ViewModel {
       this.mfx?.update(dt, s, this.melee.trail, this.melee.path);
       const gl = this.gun.glowLight;
       this.light.intensity = 0; this.glowL.intensity = gl ? gl.intensity : 0;
-      if (gl) { gl.getWorldPosition(this.glowL.position); this.glowL.color.copy(gl.color); }
+      if (gl) { this.glowL.distance = gl.reach; gl.getWorldPosition(this.glowL.position); this.glowL.color.copy(gl.color); }
       return;
     }
     const cb = this.camB, rc = this.recoil; cb.multiplyScalar(Math.exp(-14 * dt));

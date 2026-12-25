@@ -113,6 +113,7 @@ export class MeleeRig {
     this.sp = [0, 0, 0, 0, 0]; this.spOff = [0, 0, 0, 0, 0];
     const key = 'b:' + (def.motion || def.model);
     this.grip = fitted(key) || fitted('b:' + def.model) || { ...holdOf({ ...POSES[this.set.grip || 'r_hammer'], ...(this.set.gripRule || {}) }), f: POSES[this.set.grip || 'r_hammer'].f };
+    if (this.set.fingers && typeof this.grip.f === 'object') this.grip = { ...this.grip, f: { ...this.grip.f, ...this.set.fingers } };      // corrected by eye on top of the fitted hold: the last joints of the thumb go round the handle instead of lying off it
     if (this.set.gripRoll) { const q = new Q4().setFromAxisAngle(new V3(0, 0, 1), this.set.gripRoll); this.grip = { ...this.grip, p: this.grip.p.clone().applyQuaternion(q), q: q.multiply(this.grip.q) }; }      // the hand set round the haft, so that its fingers close on the side one sees
     this.offs = {};
     for (const [n, o] of Object.entries(this.set.off || {})) {
@@ -395,13 +396,13 @@ export class MeleeRig {
   /** Weapon switched: this one drops out of sight with its own arms (0.24 s). Returns the ghost the view model keeps for that time. */
   stow() {
     const G0 = newHold(), F0 = newHold(); G0.p.copy(this.cG.lastP); G0.q.copy(this.cG.lastQ); F0.p.copy(this.cL.lastP); F0.q.copy(this.cL.lastQ);
-    let t = 0; const zero = [0, 0, 0, 0, 0], tw = this.set.stowSpin || 0, shut = this.fold && { fold: this.set.stowFold };
+    let t = 0; const zero = [0, 0, 0, 0, 0], tw = this.set.stowSpin || 0, shut = this.fold && { fold: this.set.stowFold }, way = this.set.stow || [0.05, -0.42, 0.7];      // stow: [right, down, tipping forward (rad)] — a claw goes down to the hip as it hangs, it does not spin
     return {
       holder: this.holder,
       away: (s) => {
         t += s.dt / 0.24; if (t >= 1) return false;
         const e = t * t * (1.6 - 0.6 * t); this.G.p.copy(G0.p); this.G.q.copy(G0.q); this.F.p.copy(F0.p); this.F.q.copy(F0.q);
-        this.G.p.y -= 0.42 * e; this.G.p.x += 0.05 * e; this.G.p.z += 0.08 * e; this.F.p.y -= 0.34 * e; this.G.q.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -0.7 * e));
+        this.G.p.y += way[1] * e; this.G.p.x += way[0] * e; this.G.p.z += 0.08 * e; this.F.p.y -= 0.34 * e; this.G.q.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -way[2] * e));
         zero[0] = tw * smooth(t); if (shut?.fold) this._fold(shut, t, 'stow', s.dt, false);
         this._pose({ ...s, swing: -1 }, this.G, this.F, zero, this.set.idle, 0, this.set.idle);
         return true;

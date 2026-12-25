@@ -371,13 +371,15 @@ class Blackout {
 
 // ============================================================ 3. blizzard
 const SNOW_VS = `
-uniform float uTime; uniform vec3 uCam; uniform vec3 uBox; uniform vec3 uVel; uniform float uScale; uniform float uSize;
+uniform float uTime; uniform vec3 uCam; uniform vec3 uBox; uniform vec3 uVel; uniform float uScale; uniform float uSize; uniform sampler2D uRoof;
 attribute vec3 aSeed; varying float vA;
 void main() {
   vec3 p = aSeed * uBox + uVel * uTime;
   p += vec3(sin(uTime * 0.8 + aSeed.y * 40.0) * 0.9, 0.0, cos(uTime * 0.7 + aSeed.x * 31.0) * 0.9);
   vec3 rel = mod(p - uCam + uBox * 0.5, uBox) - uBox * 0.5;
-  vec4 mv = viewMatrix * vec4(uCam + rel, 1.0);
+  vec3 w = uCam + rel; ivec2 rc = ivec2(mod(floor(w.xz), 48.0));
+  if (w.y < texelFetch(uRoof, rc, 0).r) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; vA = 0.0; return; }   // under a roof: no snow there, but it still falls outside the door
+  vec4 mv = viewMatrix * vec4(w, 1.0);
   gl_Position = projectionMatrix * mv;
   float d = max(-mv.z, 0.4);
   gl_PointSize = clamp(uSize * uScale / d, 2.0, 22.0);
@@ -391,9 +393,24 @@ void main() {
   gl_FragColor = vec4(uColor, (1.0 - r * r) * vA * uOpacity);
 }`;
 
+const ROOF_N = 48;   // cells of 1 m, more than the box the snow falls in is wide
+
 class Blizzard {
+  /** Height of the highest thing over every metre around the camera, looked up a few cells at a time as one moves. The map repeats every ROOF_N m. */
+  roofs(all) {
+    const g = this.game, ph = g.phys, c = g.camera.position, R = this.roof, D = R.image.data, H = ROOF_N / 2, bx = Math.floor(c.x), bz = Math.floor(c.z);
+    if (!all && !this.left && bx === this.bx && bz === this.bz) return;
+    this.bx = bx; this.bz = bz; this.left = false; let n = 0;
+    for (let z = bz - H; z < bz + H; z++) for (let x = bx - H; x < bx + H; x++) {
+      const i = ((z % ROOF_N + ROOF_N) % ROOF_N) * ROOF_N + (x % ROOF_N + ROOF_N) % ROOF_N, key = x * 8192 + z; if (this.cell[i] === key) continue;
+      if (!all && n >= 160) { this.left = true; break; }
+      this.cell[i] = key; D[i] = ph.groundAt(x + 0.5, z + 0.5, 0.05, 400, 0) - 0.05; n++;
+    }
+    if (n) R.needsUpdate = true;
+  }
   constructor(game) {
     this.game = game; this.state = 'none'; this.k = 0;
+    this.roof = new THREE.DataTexture(new Float32Array(ROOF_N * ROOF_N).fill(-1e3), ROOF_N, ROOF_N, THREE.RedFormat, THREE.FloatType); this.roof.needsUpdate = true; this.cell = new Float64Array(ROOF_N * ROOF_N).fill(NaN);
     const N = game.world?.quality?.pbr === false ? 5000 : 12000;
     const seed = new Float32Array(N * 3);
     for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
@@ -402,7 +419,7 @@ class Blizzard {
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false,
-      uniforms: { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(38, 24, 38) }, uVel: { value: new THREE.Vector3(7, -4.2, 3.5) }, uScale: { value: 620 }, uSize: { value: 0.085 }, uOpacity: { value: 0 }, uColor: { value: new THREE.Color('#eef3f8') } },
+      uniforms: { uRoof: { value: this.roof }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(38, 24, 38) }, uVel: { value: new THREE.Vector3(7, -4.2, 3.5) }, uScale: { value: 620 }, uSize: { value: 0.085 }, uOpacity: { value: 0 }, uColor: { value: new THREE.Color('#eef3f8') } },
       vertexShader: SNOW_VS, fragmentShader: SNOW_FS,
     });
     this.snow = new THREE.Points(geo, this.mat);
@@ -430,7 +447,7 @@ class Blizzard {
     this.tgt.set('#cfd6dc').multiplyScalar(0.12 + 0.88 * L * L);
     this.dTarget = Math.max(this.base.dens * 3.2, 0.021);
     this.mat.uniforms.uTime.value = 0; this.warm = 0;
-    this.snow.visible = true;
+    this.snow.visible = true; this.cell.fill(NaN); this.roofs(true);
     this.windOn();
     g.hud.toast('吹雪が近づいている — 視界が急速に悪化する', 'warn');
     g.audio.sfx('mapevent_radio');
@@ -456,7 +473,7 @@ class Blizzard {
     if (this.state === 'hold' && this.t >= this.dur - this.fade) { this.state = 'out'; g.hud.toast('吹雪が弱まってきた', 'info'); }
     const k = clamp(Math.min(this.t / this.fade, (this.dur - this.t) / this.fade), 0, 1);
     this.k = damp1(this.k, k, dt);
-    U.uTime.value = this.t; U.uCam.value.copy(g.camera.position);
+    U.uTime.value = this.t; U.uCam.value.copy(g.camera.position); this.roofs(false);
     this.apply(this.k);
     this.windLevel(this.k);
     if (this.t >= this.dur) this.finish(true);
