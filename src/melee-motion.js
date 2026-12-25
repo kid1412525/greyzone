@@ -254,7 +254,7 @@ export class MeleeRig {
   bite(s) {
     const c = this._clip(s), h = this._hit(s), G = at(c.w, h, this.F2 ||= newHold()), air = this.airK, cam = this.vm.lens; if (!cam || !this.gun.tipBase) return null; this.airK = 0;
     const W = this._held(G, c.sp ? sample(c.sp, h, []) : [0, 0, 0, 0, 0], this.F3 ||= newHold()); this.airK = air;
-    const p = this.gun.muzzle.position.clone().lerp(this.gun.tipBase.position, this.def.chop ? 0 : c.stab ? 0.42 : 0.3).applyQuaternion(W.q).add(W.p).applyMatrix4(this.vm.root.matrixWorld).project(cam); return [clamp(p.x, -0.5, 0.5), clamp(p.y, -0.6, 0.5)];
+    const p = (c.butt ? _v.set(0, 0, c.butt).clone() : this.gun.muzzle.position.clone().lerp(this.gun.tipBase.position, this.def.chop ? 0 : c.stab ? 0.42 : 0.3)).applyQuaternion(W.q).add(W.p).applyMatrix4(this.vm.root.matrixWorld).project(cam); return [clamp(p.x, -0.5, 0.5), clamp(p.y, -0.6, 0.5)];
   }
   /** A thrust goes in: within two frames more than a third of the blade is behind the skin, stays there while the hand holds, and comes out through the same place. */
   _skin(dt) {
