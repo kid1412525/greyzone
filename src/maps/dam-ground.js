@@ -178,7 +178,7 @@ export const GLSL_LAYERS = `
 const WALLS = `
   float wh(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
   void sprayed(vec2 p, inout vec3 c, inout vec3 n2) {      // tone and stains
-    vec4 a = texture2D(tNz, p / vec2(17.0, 90.0)), b = texture2D(tNz, p / vec2(5.2, 5.6) + 0.21), m = texture2D(tNz, p / 19.0 + 0.6);
+    vec4 a = texture2D(tNz, p / vec2(13.0, 31.0)), b = texture2D(tNz, p / vec2(5.2, 5.6) + 0.21), m = texture2D(tNz, p / 19.0 + 0.6);
     c *= (0.74 + 0.5 * m.x) * (0.86 + 0.28 * b.y); c *= mix(vec3(1.0), vec3(0.46, 0.45, 0.38), smoothstep(0.5, 0.85, a.y * 0.5 + m.y * 0.5) * 0.75);
     vec2 g = vec2(p.x / 2.3 + 0.5 * mod(floor(p.y / 2.1), 2.0), p.y / 2.1), k = floor(g), f = (fract(g) - 0.5) * vec2(2.3, 2.1); float id = wh(k); f.x += (id - 0.5) * 0.5; f.y -= 0.45;
     float w = 0.05 + 0.09 * smoothstep(0.0, -1.2, f.y) + (b.z - 0.5) * 0.1, run = smoothstep(w, w * 0.25, abs(f.x + (b.y - 0.5) * 0.12)) * smoothstep(0.03, -0.05, f.y) * smoothstep(-1.55 - id * 0.3, -0.2, f.y); c *= mix(vec3(1.0), vec3(0.24, 0.25, 0.2), run * step(0.25, id) * 0.85);

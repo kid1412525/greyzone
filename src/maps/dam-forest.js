@@ -237,7 +237,7 @@ const BARK = 'vec3 barkC(vec3 b, vec2 u, float n) { float l = dot(b, vec3(0.34, 
  * offset from the middle of the nearest tuft (→ a domed normal, so the sun models each one), its shoots drawn one by one and a number of its own.
  * A tuft is kept whole or dropped whole, by the picture at its middle: the outline of the tree is bunches of shoots, not a smooth blob.
  */
-const TUFT_M = 2.0;               // the tile in metres
+const TUFT_M = 1.5;               // the tile in metres
 function tuftTex() {
   const S = 512, P = 10, C = S / P, R = mulberry32(415), px = [], py = [], id = [], d = new Uint8Array(S * S * 4), H = new Float32Array(S * S); for (let i = 0; i < P * P; i++) { px.push(0.5 + (R() - 0.5) * 0.86); py.push(0.5 + (R() - 0.5) * 0.86); id.push(R()); }
   // shoots: thin tapering strokes from the middle of every tuft outwards, dark ones behind, bright tips in front; what stays 0 is sky
@@ -259,9 +259,9 @@ function tuftTex() {
 const TUFT = `uniform sampler2D tTf; uniform float uTfM; vec4 tf; float tfK, tfS;
   void tuft(sampler2D pic, vec2 uv, float L, float ph, inout vec4 lf) {      // uv in the atlas, L = length of the card in metres
     vec2 q = uv * 2.0 * L / ${TUFT_M.toFixed(1)} + ph * vec2(0.37, 0.73), g = vec2(length(dFdx(uv)), length(dFdy(uv))) * 2048.0; tf = texture2D(tTf, q); tf.xy = tf.xy * 2.0 - 1.0; float lv = log2(max(min(g.x, g.y) * 0.75 + max(g.x, g.y) * 0.25, 0.001)); tfK = smoothstep(1.2, 3.0, lv);
-    vec2 c0 = floor(uv * 2.0) * 0.5, cu = clamp(uv - tf.xy * ${(TUFT_M / 20).toFixed(5)} / L, c0 + 0.012, c0 + 0.488); float keep = smoothstep(0.34, 0.56, textureLod(pic, cu, 4.6).a), r = length(tf.xy), far = smoothstep(4.4, 6.4, lv);
+    vec2 c0 = floor(uv * 2.0) * 0.5, cu = clamp(uv - tf.xy * ${(TUFT_M / 20).toFixed(5)} / L, c0 + 0.012, c0 + 0.488); float keep = smoothstep(0.34, 0.56, textureLod(pic, cu, 4.6).a), r = length(tf.xy * vec2(1.65, 0.85)), far = smoothstep(4.9, 7.0, lv);
     // the shoots thin out towards the rim of a bough; where the picture has blurred away completely only the round of the tuft is left
-    float hole = mix(smoothstep(uTfM - 0.1, uTfM + 0.05, tf.z), smoothstep(0.9, 0.55, r), far * 0.8); lf.a = mix(lf.a, min(keep, hole), tfK);
+    float hole = mix(smoothstep(uTfM - 0.1, uTfM + 0.05, tf.z), smoothstep(1.02, 0.66, r), far * 0.7); lf.a = mix(lf.a, min(keep, hole), tfK);
     tfS = clamp((tf.z - uTfM) * 1.5 + 0.5, 0.0, 1.3); lf.rgb *= mix(1.0, mix(0.4, 1.4, tfS) * (0.84 + 0.34 * tf.w), 0.3 + 0.7 * tfK);
   }
   vec3 tuftN(vec3 N, vec3 P, vec2 uv) {

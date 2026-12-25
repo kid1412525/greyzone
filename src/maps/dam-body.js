@@ -185,6 +185,7 @@ export function buildDamBody(w, K) {
         for (let p = a; p < b - 0.01; p += 10) {
           const q = Math.min(b, p + 10), t = 0.86 + R() * 0.2, col = [0.8 * t, 0.79 * t, 0.74 * t];
           Ms.box(p + 0.02, CREST, z0, q - 0.02, CREST + 0.85, z1, col, 'b');
+          if (q < b - 0.01) Ms.box(q - 0.03, CREST, z0 + 0.03, q + 0.03, CREST + 0.86, z1 - 0.03, [0.16, 0.155, 0.145], 'b');      // joint filler: no daylight between two panels
           Ms.box(p - 0.02, CREST + 0.85, z0 - 0.04, q + 0.02, CREST + 0.95, z1 + 0.04, [col[0] * 0.92, col[1] * 0.92, col[2] * 0.9], 'b');
         }
         K.rail([[a + 0.1, CREST + 0.95, (z0 + z1) / 2], [b - 0.1, CREST + 0.95, (z0 + z1) / 2]], { h: 0.2, rails: [0.2], step: 2.5, color: RAILC, collide: false });
