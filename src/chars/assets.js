@@ -61,19 +61,19 @@ export class CharAtlas {
   }
   /** Everything at once (behind a loading screen). */
   flush() { while (this.jobs.length) { const j = this.jobs.shift(); try { while (!j.next().done); } catch (e) { console.warn('[chars]', e); } } }
-  clear() { const r = this.r, p = r.getRenderTarget(), c = new THREE.Color(), a = r.getClearAlpha(); r.getClearColor(c); r.setRenderTarget(this.c); r.setClearColor(0x808080, 1); r.clear(true, false, false); r.setRenderTarget(this.n); r.setClearColor(new THREE.Color().setRGB(0.5, 0.5, 0.85, THREE.LinearSRGBColorSpace), 0); r.clear(true, false, false); r.setClearColor(c, a); r.setRenderTarget(p); }
+  clear() { const r = this.r, p = r.getRenderTarget(), c = new THREE.Color(), a = r.getClearAlpha(); r.getClearColor(c); r.setRenderTarget(this.c); r.setClearColor(0x808080, 1); r.clear(true, false, false); r.setRenderTarget(this.n); r.setClearColor(new THREE.Color().setRGB(0.5, 0.5, 0.85, THREE.LinearSRGBColorSpace).multiplyScalar(255), 1 / 255); r.clear(true, false, false); r.setRenderTarget(p); r.setClearColor(c, a); }
   /** Place in the atlas for a picture: { x, y, s } in 0..1 (y up). Loads it on first use. */
   cell(name, units = 1) {
     let c = this.cells.get(name); if (c) { c.used = ++this.use; return c; } let at = this.find(units); if (at < 0) { this.evict(units); at = this.find(units); } if (at < 0) {   // no room at all: borrow a picture of the same sort for now rather than paint over somebody's clothes
       const sort = (n) => (/^gun/.test(n) ? 1 : /^(face|bala)/.test(n) ? 2 : units); console.warn('[chars] atlas full', name); for (const [k, q] of this.cells) if (sort(k) === sort(name) && q.units === units) { return q; } return this.cells.values().next().value; }
-    const X = at % U, Y = Math.floor(at / U); for (let j = 0; j < units; j++) for (let i = 0; i < units; i++) this.free.delete((Y + j) * U + X + i); c = { x: X / U, y: Y / R, sx: units / U, sy: units / R, units, at, used: ++this.use, refs: 0, ok: false }; this.cells.set(name, c); this.prime(c, DATA.J.mean?.[name]);
+    const X = at % U, Y = Math.floor(at / U); for (let j = 0; j < units; j++) for (let i = 0; i < units; i++) this.free.delete((Y + j) * U + X + i); c = { x: X / U, y: Y / R, sx: units / U, sy: units / R, units, at, used: ++this.use, refs: 0, ok: false }; this.cells.set(name, c); this.prime(c, DATA.J.mean?.[name], name.startsWith('gun'));
     c.load = Promise.all(['c', 'n'].map((k) => image(`${name}_${k}`))).then(([a, b]) => new Promise((done) => { const A = this, own = () => A.cells.get(name) === c, job = (function* () { if (own()) A.draw(A.c, a, c, 0); yield; if (own()) A.draw(A.n, b, c, b ? Math.max(3, Math.round(b.width / b.height)) : 3); c.ok = true; done(); })(); job.gpu = true; A.later(job); })); return c;
   }
-  /** Fills a place with the mean colour of the picture that is on its way, so nobody has a grey face or somebody else's clothes in the meantime. */
-  prime(c, mean) {
-    const r = this.r, p = r.getRenderTarget(), old = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); for (const [rt, col, al] of [[this.c, new THREE.Color(mean ? '#' + mean : 0x808080), 1], [this.n, new THREE.Color().setRGB(0.5, 0.5, 0.85, THREE.LinearSRGBColorSpace), 0]]) {
-      const S = rt.width, w = Math.round(c.sx * S); rt.scissorTest = true; r.setClearColor(col, al); for (let l = 0; w >> l; l++) { rt.scissor.set(Math.round(c.x * S) >> l, Math.round(c.y * rt.height) >> l, w >> l, w >> l); r.setRenderTarget(rt, 0, l); r.clear(true, false, false); } rt.scissorTest = false; rt.scissor.set(0, 0, S, rt.height); }
-    r.setClearColor(old, a); r.setRenderTarget(p);
+  /** Fills a place with the mean colour of the picture that is on its way, so nobody has a grey face or somebody else's clothes in the meantime. The target is set before the colour: for the screen three turns a clear colour into sRGB, and dark guns were pale grey until their picture came. */
+  prime(c, mean, gun = false) {   // three multiplies a clear colour by its alpha, which is the metal here: with 0 nothing was left of direction and roughness
+    const metal = gun ? 0.45 : 1 / 255, r = this.r, p = r.getRenderTarget(), old = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); for (const [rt, col, al] of [[this.c, new THREE.Color(mean ? '#' + mean : 0x808080), 1], [this.n, new THREE.Color().setRGB(0.5, 0.5, gun ? 0.55 : 0.85, THREE.LinearSRGBColorSpace).multiplyScalar(1 / metal), metal]]) {
+      const S = rt.width, w = Math.round(c.sx * S); rt.scissorTest = true; for (let l = 0; w >> l; l++) { rt.scissor.set(Math.round(c.x * S) >> l, Math.round(c.y * rt.height) >> l, w >> l, w >> l); r.setRenderTarget(rt, 0, l); r.setClearColor(col, al); r.clear(true, false, false); } rt.scissorTest = false; rt.scissor.set(0, 0, S, rt.height); }
+    r.setRenderTarget(p); r.setClearColor(old, a);
   }
   find(n) { for (let y = 0; y + n <= R; y += n) for (let x = 0; x + n <= U; x += n) { let ok = true; for (let j = 0; j < n && ok; j++) for (let i = 0; i < n; i++) if (!this.free.has((y + j) * U + x + i)) { ok = false; break; } if (ok) return y * U + x; } return -1; }
   /** Throws out pictures nobody on the map wears any more, oldest first. */
