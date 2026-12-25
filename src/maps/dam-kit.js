@@ -229,12 +229,12 @@ function patchSlab(mat) {
           float ol = oldLine(vWp);
           if (vWn.y < 0.72) { vec3 N = normalize(vWn); vec3 lo = wBase * texture2D(map, vMapUv, 7.0).rgb; diffuseColor.rgb = story(mix(lo, diffuseColor.rgb, ol < -50.0 ? 0.62 : 0.4), onWall(vWp, N), ol < -50.0 ? -99.0 : vWp.y - ol, wallSeed(vWp, N), smoothstep(0.7, 0.85, -N.y), ol < -50.0 ? 0.8 : 1.0); }
           else if (ol > -50.0 && vWp.y < ol) {      // a floor that was under water: silt, thick where nobody walks, scraped off along the ways, and it never dries
-            vec4 q = texture2D(tNz, vWp.xz / 6.7 + 0.19), r = texture2D(tNz, vWp.xz / 1.9 + 0.53), z = texture2D(tNz, vWp.xz / vec2(0.34, 0.41)); float th = q.x * 0.5 + r.y * 0.32 + z.z * 0.18, silt = smoothstep(0.3, 0.72, th), wt = smoothstep(0.6, 0.4, q.y * 0.55 + r.x * 0.3 + z.y * 0.15); float rim = exp(-abs(th - 0.42) * 30.0) * 0.4;
-            vec3 mud = mix(vec3(0.105, 0.095, 0.076), vec3(0.185, 0.168, 0.135), smoothstep(0.3, 0.8, r.w * 0.4 + z.w * 0.3 + q.w * 0.3)); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.86, 0.83, 0.76), mud, silt * 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.148, 0.108), rim * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.07, 0.024), smoothstep(0.6, 0.74, q.z * 0.6 + r.z * 0.4) * 0.5); diffuseColor.rgb *= mix(1.0, 0.84, wt);
+            vec4 q = texture2D(tNz, vWp.xz / 6.7 + 0.19), r = texture2D(tNz, vWp.xz / 1.9 + 0.53), z = texture2D(tNz, vWp.xz / vec2(0.34, 0.41)); float th = q.x * 0.5 + r.y * 0.32 + z.z * 0.18, silt = smoothstep(0.18, 0.86, th), wt = smoothstep(0.6, 0.4, q.y * 0.55 + r.x * 0.3 + z.y * 0.15); float rim = exp(-abs(th - 0.42) * 30.0) * 0.12;
+            vec3 mud = mix(vec3(0.105, 0.095, 0.076), vec3(0.185, 0.168, 0.135), smoothstep(0.3, 0.8, r.w * 0.4 + z.w * 0.3 + q.w * 0.3)); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.86, 0.83, 0.76), mud, silt * 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.148, 0.108), rim * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.07, 0.024), smoothstep(0.58, 0.86, q.z * 0.6 + r.z * 0.4) * 0.3); diffuseColor.rgb *= mix(1.0, 0.84, wt);
             slabF = smoothstep(0.3, 0.8, wt); sHgt = (th * 0.006 + z.w * 0.0007) * (1.0 - wt); } }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(normal, nonPerturbedNormal, slabK * 0.93)); ' + EMBOSS)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, mix(0.86, 0.35, uWet * smoothstep(0.45, 0.6, slabN)), slabK), 0.42, sWet * 0.7); if (slabF > 0.0 || (vWn.y > 0.72 && oldLine(vWp) > -50.0 && vWp.y < oldLine(vWp))) roughnessFactor = mix(max(roughnessFactor, 0.62), 0.5, slabF);')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n if (oldLine(vWp) > -50.0 && !(abs(vWp.x) < 15.4 && vWp.z < 11.0)) { radiance = vec3(dot(radiance, vec3(0.33))) * 0.3; iblIrradiance *= 0.3; }');
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n if (oldLine(vWp) > -50.0 && !(abs(vWp.x) < 15.4 && vWp.z < 11.0)) { radiance = vec3(dot(radiance, vec3(0.33))) * 0.3; iblIrradiance *= 0.3; }\n if (vWp.z > 12.0 && vWp.z < 15.85 && vWp.y > 3.9 && vWp.y < 6.45 && abs(abs(vWp.x) - 20.0) < 1.02) { float enc = mix(0.42, 0.06, smoothstep(12.0, 15.5, vWp.z)); irradiance *= enc; iblIrradiance *= enc; radiance *= enc; }');
   };
   mat.customProgramCacheKey = () => 'dm_slab2';
 }
@@ -269,12 +269,12 @@ export const GAL_ON = { up: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1], lo: [1, 0, 0, 
 /** Daylight stays outside: past the first metres of an adit the sky no longer reaches anything. */
 const tubeLit = (sh) => {
   sh.uniforms.uEnc = GU.uEnc; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEnc;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { float enc = mix(1.0, uEnc, smoothstep(12.5, 18.0, vWp.z)); irradiance *= enc; iblIrradiance *= enc; radiance *= enc * 0.5; }');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { float enc = mix(0.3, uEnc, smoothstep(12.2, 15.5, vWp.z)); irradiance *= enc; iblIrradiance *= enc; radiance *= enc * 0.5; }');
 };
 /** Pipes, cabinets and cable of the galleries: below the old water line they are coated with silt. */
 function patchTubes(mat) { mat.onBeforeCompile = (sh) => { VWP(sh); sh.uniforms.tNz = GU.tNi; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp, vWn; uniform sampler2D tNz; float siltK;').replace('#include <color_fragment>', `#include <color_fragment>
-    { float d = vWp.y - 4.94, n = texture2D(tNz, vec2(vWp.x + vWp.z, vWp.y) * 0.9).z, m = texture2D(tNz, vWp.xz * 2.1 + vWp.y).y; siltK = vWp.y > 12.0 ? 0.0 : smoothstep(0.03, -0.05, d + (n - 0.5) * 0.09) * (0.62 + 0.3 * m + 0.2 * max(vWn.y, 0.0)); float ru = vWp.y > 12.0 ? 0.0 : smoothstep(0.5, 0.0, d) * smoothstep(0.42, 0.7, n * 0.6 + m * 0.4) * step(0.0, d);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.4, 0.2), ru * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.028, 0.025, 0.018), vec3(0.09, 0.077, 0.054), m), min(siltK, 1.0)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.88, siltK);'); tubeLit(sh); }; mat.customProgramCacheKey = () => 'dm_tubes2'; }
+    { float d = vWp.y - 4.94, n = texture2D(tNz, vec2(vWp.x + vWp.z, vWp.y) * 0.9).z, m = texture2D(tNz, vWp.xz * 2.1 + vWp.y).y; siltK = vWp.y > 12.0 ? 0.0 : smoothstep(0.03, -0.05, d + (n - 0.5) * 0.09) * (0.62 + 0.3 * m + 0.2 * max(vWn.y, 0.0)); float ru = vWp.y > 12.0 ? 0.0 : smoothstep(0.5, 0.0, d) * smoothstep(0.3, 0.85, n * 0.75 + m * 0.25) * step(0.0, d);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.4, 0.2), ru * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.046, 0.041, 0.03), vec3(0.066, 0.057, 0.041), m), min(siltK, 1.0)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.88, siltK);'); tubeLit(sh); }; mat.customProgramCacheKey = () => 'dm_tubes2'; }
 /**
  * Concrete of the galleries. The section is unrolled (up the wall, over the vault), every pour has its own seed; at the joints between the pours lime has
  * grown into flowstone, stained by iron. Upper gallery: only the foot of the wall is dark. Lower gallery and adits: the old water line (dam-grime.js).
@@ -286,21 +286,22 @@ function patchGallery(mat) {
       .replace('#include <map_fragment>', `vec3 wBase = diffuseColor.rgb;\n#include <map_fragment>
         { vec3 lo = wBase * texture2D(map, vMapUv, 7.0).rgb; bool up = vWp.y > 12.0, adit = vWp.z < 31.985 && abs(vWp.x) > 18.8; float y0 = up ? 20.0 : 4.0, h = vWp.y - y0, fl = smoothstep(0.7, 0.9, vWn.y), v = smoothstep(0.35, 0.85, -vWn.y), ys = 1.78; diffuseColor.rgb = mix(lo, diffuseColor.rgb, h < -0.004 ? 0.0 : 0.4);
           float far = 0.0, hy = h < ys ? h : ys + 0.92 * acos(clamp(abs(vWp.z - 33.0), 0.0, 1.0)), sx = (vWp.x + 29.0) / 4.83333, bay, jx; vec2 p;
-          if (adit) { p = vec2(vWp.z, abs(vWn.x) > 0.9 ? h : 3.4 - abs(abs(vWp.x) - 20.0)); hy = p.y; bay = floor((vWp.z - 13.0) / 4.6); jx = abs(fract((vWp.z - 13.0) / 4.6 + 0.5) - 0.5) * 4.6; far = vWp.x > 0.0 ? (vWp.x > 20.0 ? 2.0 : 3.0) : (vWp.x > -20.0 ? 4.0 : 5.0); }
-          else { float ar = 0.92 * acos(clamp(33.0 - vWp.z, -1.0, 1.0)); p = vec2(vWp.x, h < ys ? (vWp.z > 33.0 ? 2.0 * ys + 2.89 - h : h) : ys + ar); bay = floor(sx); jx = abs(fract(sx + 0.5) - 0.5) * 4.83333; }
+          if (adit) { p = vec2(vWp.z, abs(vWn.x) > 0.9 ? h : 3.4 - abs(abs(vWp.x) - 20.0)); hy = p.y; bay = floor((vWp.z - 13.0) / 4.6); jx = abs(fract((vWp.z - 13.0) / 4.6 + 0.5) - 0.5) * 4.6; bool wl = abs(vWn.x) > 0.9; float cx = abs(vWp.x) - 20.0; far = (vWp.x > 0.0 ? 2.0 : 5.0) + (wl ? sign(cx) * 0.7 : 0.0); if (!wl) p.y = 3.4 + cx; }
+          else { float ar = 0.92 * acos(clamp(33.0 - vWp.z, -1.0, 1.0)); p = vec2(vWp.x + (h < ys && vWp.z > 33.0 ? 31.7 : 0.0), h < ys ? h : ys + ar); bay = floor(sx); jx = abs(fract(sx + 0.5) - 0.5) * 4.83333; }
           float s = sh1(bay + far * 13.0 + (up ? 3.0 : 40.0)) * 11.0, d = up ? h - 0.2 : vWp.y - 4.94; vec2 f2 = fwidth(p); float fw = max(f2.x, f2.y), near = 1.0 - smoothstep(0.02, 0.09, fw);
-          vec3 c = story(diffuseColor.rgb * (0.92 + 0.16 * sh1(s)), p, d, s, v, 1.0);
+          sTone = adit ? far * 0.37 : up ? 0.13 : 0.57; vec3 c = story(diffuseColor.rgb * (0.96 + 0.08 * sh1(s)), p, d, s, v, 1.0);
           // flowstone: how much came out of this joint, how far it spread on the way down
           float am = sh1(bay + far * 5.0 + step(0.5, fract(sx)) + (up ? 11.0 : 71.0)), src = up ? 2.1 + am : 2.6; am = smoothstep(up ? 0.45 : 0.25, 1.0, am); vec4 W = mix(texture2D(tNz, vec2(p.x / 0.9, p.y / 5.6) + s), texture2D(tNz, p / 1.7 + s), smoothstep(0.0, 0.5, v)), Q = texture2D(tNz, p / 0.55 + s * 0.3), G2 = texture2D(tNz, p / vec2(1.9, 1.3) + s * 0.77);
-          float spread = am * (0.05 + 0.2 * clamp((src - hy) / 2.0, 0.0, 1.0)), fs = smoothstep(-0.02, 0.13, spread - jx + (W.y - 0.5) * 0.5 * am + (W.w - 0.5) * 0.12) * step(0.02, am) * (1.0 - fl) * smoothstep(-0.05, 0.12, h); fs *= mix(1.0, 0.3, v);
-          float rip = sin((p.y + (Q.x - 0.5) * 0.09) * 95.0 + (Q.y - 0.5) * 7.0) * 0.5 + 0.5; vec3 lm = mix(vec3(0.4, 0.385, 0.33), vec3(0.26, 0.15, 0.07), smoothstep(0.42, 0.7, G2.y * 0.6 + W.x * 0.4)); lm = mix(lm, vec3(0.52, 0.51, 0.46), smoothstep(0.56, 0.78, W.z)) * (0.7 + 0.12 * rip * near + 0.5 * W.w); if (!up || adit) lm = mix(lm, lm * vec3(0.3, 0.27, 0.21), smoothstep(0.05, -0.08, d + (Q.z - 0.5) * 0.08));
-          c = mix(c, lm, fs * 0.86); sHgt = mix(sHgt, 0.005 + 0.0005 * rip + W.w * 0.0035, fs); sWet = mix(sWet, 0.35 + 0.6 * smoothstep(0.5, 0.65, W.w), fs);
+          vec4 Q2 = texture2D(tNz, p / vec2(0.21, 0.3) + s * 0.9); 
+          float spread = am * (0.05 + 0.2 * clamp((src - hy) / 2.0, 0.0, 1.0)), fs = smoothstep(-0.03, 0.2, spread - jx + (W.y - 0.5) * 0.4 * am + (Q.y - 0.5) * 0.34 * am + (Q2.x - 0.5) * 0.1) * step(0.02, am) * (1.0 - fl) * smoothstep(-0.05, 0.12, h); fs *= mix(1.0, 0.3, v);
+          float rip = sin((p.y + (Q.x - 0.5) * 0.12 + (Q2.y - 0.5) * 0.02) * 82.0) * 0.5 + 0.5, cr2 = smoothstep(0.2, 0.75, Q.z * 0.5 + Q2.w * 0.5); vec3 lm = mix(vec3(0.27, 0.258, 0.222), vec3(0.17, 0.098, 0.048), smoothstep(0.5, 0.72, G2.y * 0.6 + W.x * 0.4)); lm = mix(lm, vec3(0.36, 0.35, 0.31), smoothstep(0.55, 0.75, Q.y * 0.6 + W.z * 0.4)) * (0.66 + 0.16 * rip * near + 0.36 * cr2); if (!up || adit) lm = mix(lm, lm * vec3(0.3, 0.27, 0.21), smoothstep(0.05, -0.08, d + (Q.z - 0.5) * 0.08)); fs *= 0.7 + 0.3 * cr2;
+          c = mix(c, lm, fs * 0.86); sHgt = mix(sHgt, 0.004 + 0.0006 * rip + cr2 * 0.0011, fs); sWet = mix(sWet, 0.35 + 0.6 * smoothstep(0.5, 0.65, W.w), fs);
           c *= 1.0 - 0.45 * (1.0 - smoothstep(0.003, 0.009 + f2.x, jx)) * (1.0 - fs) * (1.0 - fl);
           // crown: a seep line along the middle of the vault
           if (!adit) { float cr = abs(vWp.z - 33.0 + (texture2D(tNz, vec2(vWp.x / 9.0, 0.3)).y - 0.5) * 0.22), ck = smoothstep(0.52, 0.66, texture2D(tNz, vec2(vWp.x / 7.0, 0.7)).x) * v; c = mix(c, vec3(0.5, 0.485, 0.42), ck * smoothstep(0.1, 0.015, cr) * 0.75); }
-          // floor: worn walkway, silt along the edges, ochre slime by the gutter, a film of water where it drips
-          vec4 e = texture2D(tNz, vWp.xz / 5.3 + 0.21), z = texture2D(tNz, vWp.xz / 0.7); float mid = 1.0 - smoothstep(0.25, 0.75, abs(vWp.z - 33.05)), pud = smoothstep(up ? 0.58 : 0.45, up ? 0.7 : 0.59, e.x * 0.55 + e.z * 0.3 + z.y * 0.15); if (adit) mid = 1.0;
-          vec3 f = diffuseColor.rgb * mix(up ? 0.55 : 0.5, up ? 0.85 : 0.72, mid) * (0.8 + 0.4 * e.y); f = mix(f, f * vec3(0.6, 0.55, 0.43), smoothstep(0.5, 0.75, e.w) * 0.8); if (!up) f = mix(f, vec3(0.125, 0.112, 0.088), smoothstep(0.28, 0.8, e.z * 0.75 + z.x * 0.25) * 0.6); f = mix(f, vec3(0.13, 0.062, 0.024), smoothstep(32.6, 32.28, vWp.z + (z.x - 0.5) * 0.24) * smoothstep(0.45, 0.72, e.w * 0.5 + e.y * 0.5) * (adit ? 0.0 : 0.6)); f *= 0.9 + 0.2 * z.w; f *= mix(1.0, 0.72, smoothstep(0.34, 0.72, e.x * 0.6 + e.z * 0.4));
+          // floor: one trodden grey, dirt in the corners where nobody steps, ochre slime by the gutter. How wet it is comes from the sheet of water on it (dam-wet.js)
+          vec2 al = adit ? vWp.zx : vWp.xz; vec4 e = texture2D(tNz, al / vec2(7.3, 2.3) + 0.21), z = texture2D(tNz, vWp.xz / 0.7), z2 = texture2D(tNz, vWp.xz / 0.19); float ac = adit ? abs(abs(vWp.x) - 20.0) : abs(vWp.z - 33.1), ed = smoothstep(0.5, 0.98, ac + (e.w - 0.5) * 0.4 + (z.x - 0.5) * 0.16), pud = 0.6;
+          vec3 f = diffuseColor.rgb * (up ? 0.74 : 0.62) * (0.88 + 0.24 * e.y) * (0.9 + 0.1 * z.w + 0.1 * z2.y); if (!up) f = mix(f, vec3(0.12, 0.108, 0.085), 0.4); f = mix(f, vec3(0.082, 0.072, 0.054) * (0.8 + 0.4 * z2.w), ed * 0.62); f = mix(f, vec3(0.13, 0.062, 0.024), smoothstep(32.6, 32.28, vWp.z + (z.x - 0.5) * 0.24) * smoothstep(0.45, 0.72, e.w * 0.5 + e.y * 0.5) * (adit ? 0.0 : 0.6)); f *= 1.0 - 0.4 * (1.0 - smoothstep(0.003, 0.009 + f2.x, jx));
           { vec3 q = mix(c, f, fl); float hi = max(q.r, max(q.g, q.b)), lo2 = min(q.r, min(q.g, q.b)), sa = (hi - lo2) / max(hi, 1e-4); diffuseColor.rgb = mix(q, dot(q, vec3(0.3, 0.55, 0.15)) * vec3(0.99, 1.0, 0.96), 0.62 * (1.0 - 0.7 * smoothstep(0.3, 0.7, sa))); } galF = pud * fl; galR = mix(mix(0.93, 0.4, sWet * 0.8), mix(0.72, 0.5, pud), fl); sHgt = mix(sHgt, z.w * 0.0016 * near * (1.0 - pud), fl); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(normal, nonPerturbedNormal, max(sWet * 0.4, smoothstep(0.7, 0.9, vWn.y) * mix(0.75, 1.0, galF)))); ' + EMBOSS)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = galR;').replace('#include <color_fragment>', 'diffuseColor.rgb *= vWp.y < (vWp.y > 12.0 ? 19.996 : 3.996) ? vec3(vColor) : vec3(0.7, 0.7, 0.675);');      // wall boxes and vault share one tone, the pours differ in the shader
@@ -676,6 +677,18 @@ export class DamKit {
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.lp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.lc, 3));
       M.lampGlow = M.lampGlow || new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
       w.objects.add(new THREE.Mesh(g, M.lampGlow));
+      // the lens itself is smaller than a pixel from 80 m on: one soft point per lamp keeps it the brightest thing at night, wider and paler in thick air
+      const L = (w.dmLamps || []).filter((l) => !l[3]); if (L.length) {
+        const p = new THREE.BufferGeometry(); p.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap((l) => [l[0], l[1] - 0.03, l[2]]), 3)); p.setAttribute('color', new THREE.Float32BufferAttribute(L.flatMap((l) => rgb(l[4] || '#ffe2b0')), 3));
+        const m = new THREE.Points(p, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uK: { value: new THREE.Color(0) }, uD: { value: 0.007 }, uH: { value: 720 } },
+          vertexShader: `uniform float uD, uH; attribute vec3 color; varying vec4 vC;
+            void main() { vec4 v = modelViewMatrix * vec4(position, 1.0); float d = length(v.xyz), f = 1.0 - exp(-uD * uD * d * d); v.xyz *= 1.0 - min(0.3 / d, 0.5); gl_Position = projectionMatrix * v;
+              gl_PointSize = clamp((1.3 + 2.6 * f) * projectionMatrix[1][1] * uH * 0.5 / d, uH / 110.0, uH * 0.4); vC = vec4(color, (1.0 - 0.8 * f) * smoothstep(1.5, 7.0, d) * mix(1.0, 0.62, f)); }`,
+          fragmentShader: `uniform vec3 uK; varying vec4 vC;
+            void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float e = 1.0 - r; gl_FragColor = vec4(vC.rgb * uK.r * vC.a * (exp(-r * r * 60.0) * 1.8 + e * e * e * 0.3), 1.0); }` }));
+        const sz = new THREE.Vector2(); m.onBeforeRender = (r, sc) => { const u = m.material.uniforms, t = r.getRenderTarget(); u.uK.value.copy(M.lampGlow.color); u.uD.value = sc.fog?.density ?? 0.007; u.uH.value = t ? t.height : r.getDrawingBufferSize(sz).y; m.material.uniformsNeedUpdate = true; };
+        m.renderOrder = 3; w.objects.add(m);
+      }
     }
     if (this.dp) {
       const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.dp, 3], ['normal', this.dn, 3], ['uv', this.du, 2], ['color', this.dc, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
@@ -686,6 +699,7 @@ export class DamKit {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.pu, 2));
       M.pool = M.pool || new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffd9a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 });
+      M.pool.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);\n#endif'); }; M.pool.customProgramCacheKey = () => 'dm_pool';      // light that is added fades out in the haze (the stock fog would add its own colour: white discs without a lamp)
       const m = new THREE.Mesh(g, M.pool); m.renderOrder = 2; w.objects.add(m);
     }
     if (this.sp.length) {

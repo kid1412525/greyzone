@@ -122,14 +122,16 @@ export function patchSky(sky) {
 /** Dusk: the shared colours are a brown pink all round. Here the air away from the sun is blue-grey (more so in rain and fog) and the glow stays on the side where the sun went down. */
 function wetDusk(c, k) { if (c.dmOut && c.equals(c.dmOut)) return; const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; (c.dmOut ||= new THREE.Color()).setRGB(c.r + (l * 0.84 - c.r) * k, c.g + (l * 1.0 - c.g) * k, c.b + (l * 1.16 - c.b) * k); c.copy(c.dmOut); }
 /** Every frame: sky, fog and sun of the current weather. */
+const NF = { in: new THREE.Color(), out: new THREE.Color() };      // the fog colour as the weather set it / as handed on to materials with the stock fog (boxes, cars)
 export function setAir(sky, fog, k = 1) {      // k < 1: inside the dam the air is dark (58 m of gallery would fade to white otherwise)
-  const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0);
+  const u = sky?.material.uniforms; AIR.uHzW.value.setRGB(0, 0, 0); if (fog && fog.color.equals(NF.out)) fog.color.copy(NF.in);
   if (fog && u) { const s = u.uSun.value; if (s.y > 0 && s.y < 0.12) {      // dusk; t: how wet the air is
     const t = Math.max(0, Math.min(1, (fog.density - 0.0102) / 0.004)); wetDusk(fog.color, 0.9); wetDusk(u.uHorizon.value, 0.86); if (t > 0) wetDusk(u.uTop.value, 0.8 * t); const c = fog.color, l = (c.r + c.g + c.b) / 3, k = 2.1 - 1.15 * t; AIR.uHzW.value.setRGB(l * k, l * k * 0.46, l * k * 0.12); } }
   if (u) { AIR.uHzT.value.copy(u.uTop.value); AIR.uHzH.value.copy(u.uHorizon.value); AIR.uHzS.value.copy(u.uSun.value); }
   if (fog) { const t = Math.max(0, Math.min(1, (fog.density - 0.0085) / 0.02)); AIR.uHzF.value.copy(fog.color); AIR.uHzK.value.set(8 - 6.4 * Math.sqrt(t), 0.72 + 0.28 * t);
     // night: moonlit haze lies in the valley, so ridges, water and the dam keep their outlines away from the lamps
     const c = fog.color, n = Math.max(0, Math.min(1, (0.03 - (c.r + c.g + c.b)) / 0.015)); if (n) { AIR.uHzF.value.r += 0.034 * n; AIR.uHzF.value.g += 0.05 * n; AIR.uHzF.value.b += 0.078 * n; AIR.uHzT.value.r += 0.004 * n; AIR.uHzT.value.g += 0.0065 * n; AIR.uHzT.value.b += 0.0125 * n; AIR.uHzK.value.x = 8 + (Math.min(8 - 6.4 * Math.sqrt(t), 3.2) - 8) * n; AIR.uHzK.value.y = 0.72 + 0.28 * Math.max(t, n); } }
+  if (fog) { NF.in.copy(fog.color); fog.color.copy(AIR.uHzF.value); NF.out.copy(fog.color); }
   if (k < 1) { AIR.uHzF.value.multiplyScalar(k); AIR.uHzH.value.multiplyScalar(k); AIR.uHzT.value.multiplyScalar(k); }
 }
 

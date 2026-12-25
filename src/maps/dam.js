@@ -608,7 +608,7 @@ export class DamRuntime {
 
     // ---- water: river flow, lake ripples, spillway veil, mist
     const fk = this.flowK || 0;
-    this.water.update(dt, g.scene, W?.rain, 1 - 0.95 * dk); this.lampAir(dt, cam, inside); { const s = this.w.sun.shadow, n = this.lowK > 0.98 && inside ? 8 : g.settings?.quality === 'high' ? 1 : 2; GU.uFar.value = g.settings?.quality === 'high' ? 0.016 : 0.005; s.autoUpdate = false; s.needsUpdate = (this.shF = (this.shF || 0) + 1) % n === 0; }      // the sun stands still: its shadow picture every other frame is enough, under ground hardly ever
+    this.water.update(dt, g.scene, W?.rain, 1 - 0.95 * dk); if (this.lowK < 0.9) this.water.spray(dt, g.effects, cam); this.lampAir(dt, cam, inside); { const s = this.w.sun.shadow, n = this.lowK > 0.98 && inside ? 8 : g.settings?.quality === 'high' ? 1 : 2; GU.uFar.value = g.settings?.quality === 'high' ? 0.016 : 0.005; s.autoUpdate = false; s.needsUpdate = (this.shF = (this.shF || 0) + 1) % n === 0; }      // the sun stands still: its shadow picture every other frame is enough, under ground hardly ever
     { const k = this.lowK, a = this.w.aoK ||= [1, 0.85]; const o = g.settings?.quality === 'high' ? 1 : 0; a[0] = 0.5 * o + (0.8 - 0.5 * o) * k; a[1] = 0.4 * o + (0.65 - 0.4 * o) * k; } GU.uWet.value = damp(GU.uWet.value, W?.rain ? 1 : 0, 1.5, dt);
     const bt = this.w.dmBoat; if (bt) { const f = clamp((fk - 0.45) / 0.5, 0, 1), e = f * f * (3 - 2 * f); bt.G.position.y = lerp(bt.dry, bt.wet, e) + Math.sin(this.t * 1.3) * 0.05 * e; bt.G.rotation.z = bt.tilt * (1 - e) + Math.sin(this.t * 0.9) * 0.03 * e; }
 
@@ -662,7 +662,7 @@ export class DamRuntime {
     A.near.forEach((e, i) => {
       const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; const nw = performance.now(); e.w0 = ly >= 0 ? 0 : e.w0 || nw; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade || nw - e.w0 > 1500 ? 1 : 0, 6, dt);      // a slow machine takes long to draw the shadows of a lamp: after 1.5 s it burns without them rather than leaving the place black
       U.uLs.value[i] = ly;
-      const p = (e.day ? 30 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1) * e.sk, r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
+      const p = (e.day ? 15 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1) * e.sk, r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
       U.uLm.value[i].set(e.x, e.y, e.z, p); U.uLc.value[i].copy(e.c); e.now = p; U.uLd.value[i].set(A.k, e.d, e.r);
     });
     this.roomPictures(A);
@@ -677,7 +677,7 @@ export class DamRuntime {
     if (!P.queue.length || (this.prF = (this.prF || 0) + 1) % 5) return;      // a face costs as much as a small frame: one every fifth frame, a room takes half a second
     let old = null; const hide = []; P.update(g.renderer, g.scene, g.camera.position, (q) => {
       old = { n: U.uLmN.value, m: U.uLm.value.map((v) => v.clone()), c: U.uLc.value.map((v) => v.clone()), d: U.uLd.value.map((v) => v.clone()), s: [...U.uLs.value], k: U.uLmK.value.x }; const L = this.lampsAt(A, q.p); U.uLmN.value = L.length; U.uLmK.value.x = A.at ? 0.0008 : 0.0014;
-      L.forEach((e, i) => { U.uLm.value[i].set(e.x, e.y, e.z, e.day ? 30 * this.sky : e.p * (e.dm || e.l.own ? 1 : pw)); U.uLc.value[i].copy(e.c); U.uLd.value[i].set(1, e.d, e.r); U.uLs.value[i] = this.shade ? this.shade.layer(e) : -1; });
+      L.forEach((e, i) => { U.uLm.value[i].set(e.x, e.y, e.z, e.day ? 15 * this.sky : e.p * (e.dm || e.l.own ? 1 : pw)); U.uLc.value[i].copy(e.c); U.uLd.value[i].set(1, e.d, e.r); U.uLs.value[i] = this.shade ? this.shade.layer(e) : -1; });
       for (const b of g.bots?.bots || []) if (b.m?.root?.visible) { b.m.root.visible = false; hide.push(b.m.root); } this.prB = this.water.busy; this.water.busy = true; for (const m of this.K.near) { const v = m.userData.vol; if (v) { const s = q.p[0] > v[0] && q.p[1] > v[1] && q.p[2] > v[2] && q.p[0] < v[3] && q.p[1] < v[4] && q.p[2] < v[5]; if (s && !m.visible) { m.visible = true; (this.prV ||= []).push(m); } } }
     }, () => { for (const o of hide) o.visible = true; for (const m of this.prV || []) m.visible = false; this.prV = null; this.water.busy = this.prB; U.uLmN.value = old.n; U.uLmK.value.x = old.k; old.m.forEach((v, i) => { U.uLm.value[i].copy(v); U.uLc.value[i].copy(old.c[i]); U.uLd.value[i].copy(old.d[i]); U.uLs.value[i] = old.s[i]; }); });
   }
