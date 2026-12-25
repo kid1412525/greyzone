@@ -4,6 +4,7 @@ import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js'
 import { GunFlame } from './fx/gunflame.js';
 import { ITEMS } from './items.js';
 import { modFits } from './mods.js';
+import { meleeItem } from './inventory.js';
 import { rarityOf } from './rarity.js';   // glowing melee accents only for epic+
 import { fitSuppressor } from './attach-look.js';
 import { aimTubes } from './gun-look.js';
@@ -186,10 +187,15 @@ function sledgeGLB(g, out, src) {
 const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], balisong: null };
 /** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
 function bakedBlade(kind, g, out) {
-  const src = window.__gzProceduralGuns ? null : getMeleeGLB(kind); if (!src) return false;
-  const B = BLADES[kind], glow = B ? gm(out, ...B, 0.0006) : null;
+  const src = window.__gzProceduralGuns ? null : seen(getMeleeGLB(kind, !!NEAR), 'melee:' + kind); if (!src) return false;
+  if (src.userData.baked === undefined) { src.userData.baked = false; src.traverse((n) => { if (n.isMesh && n.material.name === 'gun') src.userData.baked = true; }); } if (!src.userData.baked) return false;      // an older file (tools/blender/melee.py)
+  const B = BLADES[kind], glow = B ? out.glow || gm(out, ...B, 0.0006) : null, on = {};
+  if (src.getObjectByName('bite')) {      // 揚羽: each part hangs on the pin of the one before it (origins of the nodes); inside a part everything keeps its place in weapon space
+    let up = g; const fold = out.fold ||= {}; for (const nm of ['blade', 'bite', 'latch']) { let J = fold[nm]; if (!J) { const I = new THREE.Group(); J = fold[nm] = new THREE.Group(); J.name = nm; src.getObjectByName(nm).getWorldPosition(J.position); I.position.copy(J.position).negate(); J.add(I); up.add(J); } on[nm] = up = J.children[0]; }
+  }
+  for (const m of out.baked || []) { m.removeFromParent(); m.geometry.dispose(); } out.baked = [];
   src.traverse((n) => { if (n.name === 'tip') out.muzzle.position.setFromMatrixPosition(n.matrixWorld); if (!n.isMesh) return;
-    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; if (n.material.name === 'lamp' && glow) c.material = glow; g.add(c); });
+    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; if (n.material.name === 'lamp' && glow) c.material = glow; out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
   return out.glb = true;
 }
 function bladeModel(kind, g, out) {
@@ -286,8 +292,8 @@ export function warmGuns(g, ground = false, scene = null) {
   const n = ground ? 0 : view.samples(), lights = []; into.traverseVisible((o) => { if (o.isLight) lights.push(o.type[0] + (o.castShadow ? 's' : '')); });
   const key = [n, lights.sort().join(''), into.environment?.image?.height, !!into.fog].join('|'); if (W.key !== key) { W.key = key; W.kinds = new Set(); }
   const M = mats(), roots = scene ? [...all, scene] : all, painted = [], extra = [], once = (k) => !W.kinds.has(k) && W.kinds.add(k);
-  if (!ground) for (const k of ['primary', 'secondary']) { const it = g.profile?.equip?.[k], d = ITEMS[it?.id]; if (!it?.skin || !d) continue;      // a painted gun has surfaces of its own
-    for (const s of roots.filter((s) => s === getWeaponGLB(d.glb || d.model) || !s.userData.light)) if (once(`${it.skin} ${s.uuid}`)) { const c = cloneGLBNode(s, M); applySkin(c, it.skin); painted.push(c); } }
+  if (!ground) for (const k of ['primary', 'secondary', 'melee']) { const it = k !== 'melee' ? g.profile?.equip?.[k] : g.profile?.melee && meleeItem(g.profile), d = ITEMS[it?.id]; if (!it?.skin || !d) continue;      // a painted gun has surfaces of its own
+    for (const s of roots.filter((s) => s === (k !== 'melee' ? getWeaponGLB(d.glb || d.model) : getMeleeGLB(d.motion || d.model)) || !s.userData.light)) if (once(`${it.skin} ${s.uuid}`)) { const c = cloneGLBNode(s, M); applySkin(c, it.skin); painted.push(c); } }
   const L = samplesOf([...roots, ...painted], W.kinds, (o) => (OWN_MATS.has(o.material?.name) ? M[o.material.name] : o.material));
   if (!ground && armReady() && once('arm')) { const [R] = g.vm.pair(0); if (g.vm.lit?.key.castShadow) R.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); extra.push(R); }
   if (!ground && once('flash')) extra.push(g.vm.flash);
@@ -363,7 +369,7 @@ const seen = (src, name) => { if (NEAR && src?.userData.light) NEAR.push(name); 
 function closeUp(build) { const old = NEAR, L = NEAR = []; try { return [build(), L]; } finally { NEAR = old; } }
 /** Fetch the full models of a weapon and its attachments ahead of time (equipped, about to be picked up). */
 export function fetchWeapon(item) {
-  const d = ITEMS[item?.id]; if (!d || d.type !== 'weapon' || d.cls === 'melee') return; fetchWhole(d.glb || d.model);
+  const d = ITEMS[item?.id]; if (!d || (d.type !== 'weapon' && d.cls !== 'melee')) return; if (d.cls === 'melee') { fetchWhole('melee:' + (d.motion || d.model)); return; } fetchWhole(d.glb || d.model);
   for (const m of Object.values(item.mods || {})) { const n = m && modName(magOf(ITEMS[m.id], item.id)); if (n) fetchWhole('mod:' + n); }
 }
 
@@ -1260,7 +1266,13 @@ export class ViewModel {
   }
 
   /** The full models have landed while the light ones were in hand: change them over without drawing the gun again. */
-  sharpen() { const k = { drop: this.drop, ads: this.ads, sprint: this.sprint, bob: this.bob, slideHold: this.slideHold }; this.setWeapon(this.item, this.mdef); Object.assign(this, k); }
+  sharpen() { if (this.melee) { this.sharpenBlade(); return; } const k = { drop: this.drop, ads: this.ads, sprint: this.sprint, bob: this.bob, slideHold: this.slideHold }; this.setWeapon(this.item, this.mdef); Object.assign(this, k); }
+
+  /** The same for a blade: only its surfaces are changed, whatever the hand is doing goes on. */
+  sharpenBlade() {
+    this.sharp = false; const G = this.gun, d = this.mdef; if (!G.baked) return; const [ok, wait] = closeUp(() => bakedBlade(d.motion || d.model, G.group, G)); this.wait = wait; if (!ok) return;
+    for (const m of G.baked) applySkin({ userData: { melee: true }, traverse: (f) => f(m) }, this.item?.skin); this.melee.dressed(G.baked);
+  }
 
   /** Add attachment meshes (sight / muzzle / grip / magazine) to the current gun model. */
   applyMods(item) { mountModMeshes(this.gun, this.kind, item); }
