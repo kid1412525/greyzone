@@ -6,7 +6,7 @@
 const LOCK_KEYS = [
   ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((c) => 'Key' + c),
   ...'0123456789'.split('').map((d) => 'Digit' + d),
-  ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)),
+  ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)).filter((k) => k !== 'F11'),      // F11 stays with the browser: the way out everyone knows
   ...'0123456789'.split('').map((d) => 'Numpad' + d),
   'NumpadAdd', 'NumpadSubtract', 'NumpadMultiply', 'NumpadDivide', 'NumpadDecimal', 'NumpadEnter', 'NumpadEqual', 'NumLock',
   'Escape', 'Tab', 'CapsLock', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ContextMenu',
@@ -32,6 +32,20 @@ export function installTabGuard(game) {
     if (game.state !== 'raid' || game.inv?.isOpen) return;
     document.exitPointerLock();
   });
+  // Ways out of full screen (the lock above takes the usual ones away): Esc twice, F11, Ctrl+⌘+F, a button at the top edge, buttons in the pause menu and in 設定.
+  let escAt = -1e9;
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || !isFullscreen()) return;
+    if (e.code === 'F11' || (e.code === 'KeyF' && e.metaKey && e.ctrlKey)) { e.preventDefault(); e.stopImmediatePropagation(); leaveFullscreen(); return; }
+    if (e.code !== 'Escape') return; const n = performance.now(), quick = n - escAt < 600; escAt = n;
+    if (quick && (game.state !== 'raid' || document.getElementById('pause')?.classList.contains('show'))) { escAt = -1e9; e.preventDefault(); e.stopImmediatePropagation(); leaveFullscreen(); }
+  }, true);
+  const tab = document.createElement('button'); tab.type = 'button'; tab.className = 'gz-fs-out'; document.body.appendChild(tab); let hide = 0;
+  const show = (ms) => { tab.innerHTML = '✕ 全画面をやめる<em>Esc を2回 / F11</em>'; tab.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => tab.classList.remove('show'), ms); };
+  tab.addEventListener('mousedown', (e) => e.stopPropagation()); tab.addEventListener('click', (e) => { e.stopPropagation(); tab.classList.remove('show'); leaveFullscreen(); });
+  document.addEventListener('mousemove', (e) => { if (e.clientY < 5 && isFullscreen() && !document.pointerLockElement) show(2500); });
+  document.addEventListener('fullscreenchange', () => { if (isFullscreen()) show(4500); else tab.classList.remove('show'); for (const b of document.querySelectorAll('#pause [data-fs]')) b.textContent = isFullscreen() ? '全画面をやめる / EXIT FULLSCREEN' : '全画面にする / FULLSCREEN'; });
+  document.querySelector('#pause [data-fs]')?.addEventListener('click', () => (isFullscreen() ? leaveFullscreen() : enterFullscreen()));
   document.addEventListener('fullscreenchange', () => {
     try {
       if (document.fullscreenElement) navigator.keyboard?.lock?.(LOCK_KEYS).catch(() => {});   // every key but the Windows / ⌘ key (Ctrl+1..9 tab switch, Ctrl+W/T/N…) goes to the game; Win+◯ stays with the OS; Esc → browser exits fullscreen only on a long press
@@ -65,7 +79,7 @@ export async function leaveFullscreen() { wishUntil = 0; disarm(); try { await (
 document.addEventListener('fullscreenchange', () => { if (current()) disarm(); });
 
 const fsLabel = () => (isFullscreen() ? '全画面をやめる<em>EXIT</em>' : '全画面にする<em>FULLSCREEN</em>');
-export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">全画面中は Ctrl+数字・Ctrl+W などでタブが切り替わったり閉じたりしない（Chrome / Edge）。Esc 長押しで解除</small></label>
+export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">全画面中は Ctrl+数字・Ctrl+W などでタブが切り替わったり閉じたりしない（Chrome / Edge）。解除は Esc を2回・F11・画面の上端にマウス</small></label>
   <div style="display:flex;gap:8px"><button class="gz-btn" data-fullscreen>${fsLabel()}</button></div></div>`;
 
 export function bindFullscreen(el) {

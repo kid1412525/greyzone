@@ -13,6 +13,13 @@ const ROADS = [[-5, -HALF, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40
 
 export const PIN_COL = ['#5ad1ff', '#ff8ad8', '#ffe066'];   // マップピン 1 / 2 / 3
 
+/** Safe behind a locked door: a red diamond with a keyhole, so that it is not taken for one that stands open to everybody (yellow square). */
+export function safeInRoom(c, x, y, u) {
+  const r = 8 * u, col = '#ff7a50', dia = (q) => { c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.closePath(); };
+  c.fillStyle = 'rgba(0,0,0,0.85)'; dia(r + 1.6 * u); c.fill(); c.fillStyle = 'rgba(255,122,80,0.28)'; dia(r); c.fill(); c.strokeStyle = col; c.lineWidth = 1.7 * u; dia(r); c.stroke();
+  c.fillStyle = '#ffe2d4'; c.beginPath(); c.arc(x, y - 1.2 * u, 1.9 * u, 0, Math.PI * 2); c.fill(); c.fillRect(x - 0.9 * u, y - 0.6 * u, 1.8 * u, 4 * u);
+}
+
 export class MapView {
   constructor(game) {
     this.game = game;
@@ -25,7 +32,7 @@ export class MapView {
         <div class="m-body"><canvas class="m-static"></canvas><canvas class="m-dyn"></canvas></div>
         <div class="m-legend">
           <span><i class="lg-you"></i>現在地</span><span><i class="lg-ex"></i>脱出地点</span><span><i class="lg-sp"></i>降下地点</span>
-          <span><i class="lg-bd"></i>建物</span><span><i class="lg-rd"></i>道路</span><span><i class="lg-lock"></i>施錠扉</span><span><i class="lg-safe"></i>金庫</span><span class="m-grid-note">1マス = 50m</span>
+          <span><i class="lg-bd"></i>建物</span><span><i class="lg-rd"></i>道路</span><span><i class="lg-lock"></i>施錠扉</span><span><i class="lg-safe"></i>金庫</span><span><i class="lg-ksafe"></i>鍵部屋の金庫（鍵が必要）</span><span class="m-grid-note">1マス = 50m</span>
         </div>
       </div>`;
     document.body.appendChild(this.el);
@@ -286,9 +293,11 @@ export class MapView {
     }
     // safes (金庫): always shown; green once opened (開封済), dimmed once emptied
     c.font = '600 10px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    const shut = [];
     for (const k of g.containers?.list || []) {
       if (k.type !== 'safe') continue;
-      const x = this.wx(k.pos.x), y = this.wz(k.pos.z);
+      const x = this.wx(k.pos.x), y = this.wz(k.pos.z), kr = !k.opened && g.doors?.shutIn?.(k.pos);
+      if (kr) { shut.push([x, y]); continue; }
       const empty = k.grid && k.grid.items.length === 0, opened = !!k.opened;
       const col = empty ? 'rgba(150,145,120,0.55)' : opened ? '#7fd89a' : '#e8c048';
       c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(x - 6, y - 6, 12, 12);
@@ -302,6 +311,7 @@ export class MapView {
     g.xrules?.drawMap(c, this); g.airdrop?.drawMap(c, this); g.mapEvents?.drawMap(c, this);   // conditional extracts / airdrop (src/extract-rules.js, src/airdrop.js)
     g.bosses?.drawMap?.(c, this);   // boss raid reward cache (src/boss-raid.js)
     g.doors?.drawMap(c, this);   // locked doors (src/doors.js)
+    for (const [x, y] of shut) safeInRoom(c, x, y, 1);
     g.story?.drawMap(c, this);   // ストーリーモードの目標 (src/story/story-mode.js)
     g.squad?.drawMap(c, this);   // squadmates + move-order point (src/squad.js)
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
