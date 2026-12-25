@@ -41,8 +41,8 @@ registerSfx('fk_shot', { prio: 5, reverb: 0.2, gain: 0.8, vary: 0.03, ref: 12, f
 const depth = (x, z) => WATER - harborHeight(x, z), wet = (x, z) => depth(x, z) > 0.12;
 
 // ---------------------------------------------------------------- the water round him
-function ripple(g, x, z, k) { const E = g.effects.norm; for (let i = 0; i < 3; i++) { const a = rand(0, 6.28), r = rand(0.1, 0.45) * k; E?.spawn(x + Math.cos(a) * r, WATER + 0.02, z + Math.sin(a) * r, Math.cos(a) * 0.35, rand(0.1, 0.55) * k, Math.sin(a) * 0.35, 0.72, 0.78, 0.80, 0.42, rand(0.3, 0.7), 0.05, 0.22 * k, 1.5, 1.2); } }
-function burst(g, x, z) { const E = g.effects.norm; for (let i = 0; i < 34; i++) { const a = rand(0, 6.28), v = rand(0.5, 2.6); E?.spawn(x + Math.cos(a) * 0.35, WATER + 0.05, z + Math.sin(a) * 0.35, Math.cos(a) * v, rand(1.6, 4.4), Math.sin(a) * v, 0.70, 0.77, 0.80, 0.5, rand(0.45, 0.95), 0.07, 0.36, 7.5, 0.7); } }
+function ripple(g, x, z, k) { const E = g.effects.norm; for (let i = 0; i < 5; i++) { const a = rand(0, 6.28), r = rand(0.15, 0.55) * k; E?.spawn(x + Math.cos(a) * r, WATER + 0.02, z + Math.sin(a) * r, Math.cos(a) * 0.35, rand(0.1, 0.55) * k, Math.sin(a) * 0.35, 0.72, 0.78, 0.80, 0.50, rand(0.4, 0.9), 0.04, 0.20 * k, 1.5, 1.2); } }
+function burst(g, x, z) { const E = g.effects.norm; for (let i = 0; i < 90; i++) { const a = rand(0, 6.28), v = rand(0.5, 2.6); E?.spawn(x + Math.cos(a) * 0.35, WATER + 0.05, z + Math.sin(a) * 0.35, Math.cos(a) * v, rand(1.6, 4.4), Math.sin(a) * v, 0.70, 0.77, 0.80, 0.30, rand(0.4, 0.95), 0.025, 0.11, 7.5, 0.7); } }
 /** A wet cell round the target, off to its side or behind it. */
 function berth(b, T, r0, r1) {
   const nav = b.mgr.nav, P = b.game.player, fw = b.target === P ? P.yaw + Math.PI : null; let best = null, bs = -1e9; for (let i = 0; i < 30; i++) { const a = rand(0, 6.28), r = rand(r0, r1), k = nav.nearestWalkable(T.x + Math.sin(a) * r, T.z + Math.cos(a) * r, 2); if (k < 0) continue; const p = nav.center(k); if (!wet(p.x, p.z) || (b.leash && hdist(p, b.leash) > b.leash.r)) continue; const d = hdist(p, T); if (d < r0 * 0.7) continue; let s = -Math.abs(d - (r0 + r1) / 2) * 0.4 - hdist(p, b.pos) * 0.12 + rand(0, 2); if (fw !== null) s -= 3 * Math.cos(a - fw); if (s > bs) { bs = s; best = p; } } return best;
@@ -105,7 +105,7 @@ function trunk() {
 
 kitAdd({
   update(g, dt, dir) {
-    void dt; for (const S of dir.squads) if (S.def.id === 'fka') { const b = S.boss; if (!b._gear && b.v?.rig) { b._gear = true; wearProp(b, B.head, dome()); wearProp(b, B.spine2, trunk()); } if (b.alive && b.sink > 0.001) { const y = WATER + 0.17 - 1.86 * b.m.root.scale.x; b.m.root.position.y = b.pos.y + Math.min(0, y - b.pos.y) * (b.sink * b.sink * (3 - 2 * b.sink)); } }
+    void dt; for (const S of dir.squads) if (S.def.id === 'fka') { const b = S.boss; if (!b._gear && b.v?.rig) { b._gear = true; wearProp(b, B.head, dome()); wearProp(b, B.spine2, trunk()); } if (b.alive && b.sink > 0.001) { const y = WATER + 0.27 - 1.86 * b.m.root.scale.x; b.m.root.position.y = b.pos.y + Math.min(0, y - b.pos.y) * (b.sink * b.sink * (3 - 2 * b.sink)); } }
   },
 });
 
