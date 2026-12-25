@@ -22,7 +22,7 @@ import { touchMode } from './touch-mode.js';
 import { lightVolumeShader, fewLights } from './light-volume.js';
 
 export const PACKS = ['loot', 'yard', 'goods', 'cars', 'trucks', 'plants', 'rail', 'indoor', 'site', 'dress', 'rooms', 'lab', 'town', 'loot_sp'];
-const LODS = [[/^(fir|snag|pine|tree)/, 22, 58], [/^bush/, 15, 40], [/^hesco/, 7, 20], [/^container/, 15, 52]];   // metres at which levels 1 / 2 take over (others: by size)
+const LODS = [[/^(fir|snag|pine|tree)/, 22, 58], [/^bush/, 15, 40], [/^hesco/, 7, 20], [/^container/, 15, 52], [/^(curtain|bicycle)/, 5, 13]];   // metres at which levels 1 / 2 take over (others: by size)
 const ROOT = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/props/';
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _v4 = new THREE.Vector4();
 const packs = new Map();        // pack → { name, mat, models: Map(model → { parts: Map(part → { lods: [geometry], pivot }) }) }

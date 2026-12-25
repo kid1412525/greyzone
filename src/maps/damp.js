@@ -30,6 +30,7 @@ export class Damp {
       for (let i = 0; i < all.length; i++) { const r = all[i]; if (Math.hypot(Math.max(r.x0 - e.x, 0, e.x - r.x1), Math.max(r.z0 - e.z, 0, e.z - r.z1)) < (list[i].in ? 16 : deep ? 10 : d.near ?? 30)) near.push(r); } return near; } }); }
     if (d.rooms?.length) w.probes = new Probes(d.rooms.map(([x0, y0, z0, x1, y1, z1, px, py, pz]) => ({ b0: [x0, y0, z0], b1: [x1, y1, z1], p: [px ?? (x0 + x1) / 2, py ?? y0 + 1.75, pz ?? (z0 + z1) / 2] })), { size: 128, face: 96, far: 90 });
     if (d.haze) w.haze = (e, out) => this.haze(e, out);
+    if (w.props?.near < 1) w.props.near = Math.min(w.props.near, 0.34);      // 画質「中」: these maps are full of round things; the finest level only reaches a few metres
   }
   update(g, dt) {
     const wx = g.weather?.opts?.weather || 'overcast', now = wx + (g.weather?.opts?.time || '');
