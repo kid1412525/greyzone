@@ -753,7 +753,7 @@ Object.assign(BOSSES, {
     },
   },
   obr: {
-    id: 'obr', map: 'metro', kind: 'b_oboro', escortKind: 'e_oboro', escorts: [2, 2], chance: 0.5, ai: 'stalker', look: 'stalker', voice: 1.18,
+    id: 'obr', map: 'metro', kind: 'b_oboro', escortKind: 'e_oboro', escorts: [2, 2], chance: 0.3, ai: 'stalker', look: 'stalker', voice: 1.18,
     title: '霧ヶ崎の狩人', en: 'OLD TOWN STALKER', area: '寺・墓地', music: 1.3,
     spots: [{ x: -74, z: -44 }, { x: -70, z: -36 }, { x: -78, z: 31 }],
     onSpawn(S) {

@@ -131,6 +131,11 @@ function stepFlasks(g, dt) {
     f.p.x += dx * l; f.p.y += dy * l; f.p.z += dz * l; f.mesh.position.copy(f.p); f.mesh.rotation.x += f.spin * dt; f.mesh.rotation.z += f.spin * 0.6 * dt;
   }
 }
+/** A thin line that shows where something will go: set(from, dir, max, still), free(). */
+export function aimLine(g, color) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false })); m.frustumCulled = false; g.scene.add(m); const e = new V3();
+  return { m, set(from, d, max, still) { const h = g.phys.raycast(from.x, from.y, from.z, d.x, d.y, d.z, max), l = h ? h.t : max, r = still ? 0.013 : 0.0065; m.position.copy(from); m.lookAt(e.copy(from).add(d)); m.scale.set(r, r, l); m.material.opacity = still ? 0.95 : 0.5; return l; }, free() { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); } };
+}
 /** Soft light around a small thing. */
 export function halo(color, size, op = 0.7) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: op })); s.scale.setScalar(size); return s; }
 
