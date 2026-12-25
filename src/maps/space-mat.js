@@ -9,6 +9,7 @@
 //      indoors  lamps are baked into the vertices (aL0 = lamps on, aL1 = emergency lights), scaled per power zone
 //  • Regolith (ground, rocks): flat Lommel–Seeliger reflectance with an opposition surge instead of Lambert.
 // ============================================================
+import '../light-loop.js';   // changes the light chunk that is read below
 import * as THREE from 'three';
 import { OCT_GLSL, wetNoise } from '../fx/wet.js';
 import { GRIME_GLSL } from '../fx/grime.js';

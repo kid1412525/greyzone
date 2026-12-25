@@ -14,6 +14,7 @@ import { clamp, canvasTexture } from './utils.js';
 import { sample, seg, smooth } from './motion.js';
 import { newHold, handQ } from './arm-rig.js';
 import { HAND } from './hand-light.js';
+import { dressMed, slide } from './med-models.js';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, _s = [];
 const at = (T, t, H) => { sample(T, t, _s); H.p.set(_s[0], _s[1], _s[2]); H.q.set(_s[3], _s[4], _s[5], _s[6]).normalize(); return H; };
@@ -77,7 +78,7 @@ function winding(m, q) {
 const FIST = { index: [-0.06, 1.02, 1.22, 0.76], middle: [-0.01, 1.08, 1.28, 0.80], ring: [0.04, 1.14, 1.30, 0.82], pinky: [0.09, 1.22, 1.28, 0.80], thumb: [0, 0, 0, 0, 0] }, TH = { off: [0.02, -0.56, -0.20, 0.06, 0.50], on: [-0.10, -0.42, -0.40, 0.10, 1.10], push: [-0.08, -0.39, -0.40, 0.23, 1.10] };
 function penFist(k, push) { for (let i = 0; i < 5; i++) { const a = TH.off[i] + (TH.on[i] - TH.off[i]) * k; FIST.thumb[i] = a + (TH.push[i] - a) * push; } return FIST; }
 
-/** med: { t, dur, kind }; L: the left arm (its last solved forearm guides the other hand). */
+/** med: { t, dur, kind, id, left, of } (left, of: doses before this one, doses when new); L: the left arm (its last solved forearm guides the other hand). */
 export function medHands(med, L = null, s = null, bob = 0) {
   const q = clock(med); O.squeeze = 0; O.lf = 'relaxed'; const t = s?.t || med.t, mv = s ? clamp(s.move, 0, 1.4) * (s.grounded ? 1 : 0.3) : 0;
   _b.set(0.0065 * Math.sin(bob) * mv, -0.0080 * Math.abs(Math.cos(bob)) * mv + 0.0016 * Math.sin(t * 1.5), 0.0010 * Math.sin(t * 1.5 + 0.8));      // steps and breath
@@ -119,27 +120,36 @@ export function medHands(med, L = null, s = null, bob = 0) {
 
 // the body bowed over the arm: shoulders come up and forward, the left elbow lifts out to the side
 const SHIFT = { r: new V3(0.03, 0.12, -0.17), l: new V3(-0.02, 0.18, -0.23) }, POLE = { r: new V3(0.55, -1, 0.15), l: new V3(-0.75, 0.10, -0.65) }, _o = { swivel: true, dt: 0, shift: new V3(), pole: new V3(), free: 0 };
+let view = null;      // the space the hands move in (medSolve comes before medProps)
 export function medSolve(A, root, dt, k, kind) {
+  view = root;
   const s = A.left ? 'l' : 'r', b = k * (kind === 'face' || kind === 'pain' ? (A.left ? 0 : 0.5) : 1);
   _o.dt = dt; _o.free = b; _o.shift.copy(SHIFT[s]).multiplyScalar(b); _o.pole.copy(A.pole).lerp(POLE[s].clone().normalize(), b); A.solve(root, _o);
 }
 
 // ------------------------------------------------------------------ props
 const BAND = { w: 0.040, pitch: 0.0112, z0: 0.066, turns: 8.2, seg: 44 };
+/** How far each is turned in the fist, so that its lettering looks at the eye (rad). */
+const FACE = { pen: -0.60, jar: -1.10, spray: -1.49 };
+/** The open kit rests on the raised knee, below the arm that is being bandaged (view space). */
+const KNEE = { x: 0.120, y: -0.226, z: -0.450, down: 0.40, tip: 0.66, turn: -0.12 };
+/** Cloth of the better dressings: [tint of the weave, colour of the two lines along the edges]. */
+const CLOTH = { m_band2: [[0.50, 0.52, 0.47], '#7a5aa8'], m_band3: [[1, 0.985, 0.95], '#b98a2c'] };
 let P = null;
 /** Gauze: threads crossing, a firm edge on both sides, darker under it. u along the band, v across. → [colour, height] */
-function gauze() {
+function gauze(tint = [1, 1, 1], line = null, bump = null) {
   if (typeof document === 'undefined') return {};
   const W = 256, H = 256, cell = 8, jit = Array.from({ length: 70 }, () => Math.random()), draw = (h) => (c) => {
-    c.fillStyle = h ? '#3a3a3a' : '#a89f8c'; c.fillRect(0, 0, W, H);
+    c.fillStyle = h ? '#3a3a3a' : `rgb(${168 * tint[0] | 0},${159 * tint[1] | 0},${140 * tint[2] | 0})`; c.fillRect(0, 0, W, H);
     for (let y = 0; y < H; y += cell) for (let x = 0; x < W; x += cell) {
       const over = ((x + y) / cell) % 2, j = jit[(x * 7 + y * 13) / cell % 70 | 0] * 16 - 8, a = (h ? 150 : 196) + j, b = a - (h ? 60 : 26);
-      const col = (v) => (h ? `rgb(${v | 0},${v | 0},${v | 0})` : `rgb(${v | 0},${v * 0.965 | 0},${v * 0.885 | 0})`);
+      const col = (v) => (h ? `rgb(${v | 0},${v | 0},${v | 0})` : `rgb(${v * tint[0] | 0},${v * 0.965 * tint[1] | 0},${v * 0.885 * tint[2] | 0})`);
       c.fillStyle = col(over ? b : a); c.fillRect(x, y + 1, cell, cell - 3); c.fillStyle = col(over ? a : b); c.fillRect(x + 1, over ? y : y + 1, cell - 3, over ? cell : cell - 2);
     }
-    for (const [y0, y1, d] of [[0, 14, 1], [H - 14, H, -1]]) { const g = c.createLinearGradient(0, d > 0 ? y0 : y1, 0, d > 0 ? y1 + 16 : y0 - 16); g.addColorStop(0, h ? 'rgba(20,20,20,0.9)' : 'rgba(70,60,46,0.75)'); g.addColorStop(0.35, h ? 'rgba(220,220,220,0.55)' : 'rgba(214,207,190,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, d > 0 ? 0 : y0 - 16, W, 30); }
+    for (const [y0, y1, d] of [[0, 14, 1], [H - 14, H, -1]]) { const g = c.createLinearGradient(0, d > 0 ? y0 : y1, 0, d > 0 ? y1 + 16 : y0 - 16); g.addColorStop(0, h ? 'rgba(20,20,20,0.9)' : 'rgba(70,60,46,0.75)'); g.addColorStop(0.35, h ? 'rgba(220,220,220,0.55)' : `rgba(${214 * tint[0] | 0},${207 * tint[1] | 0},${190 * tint[2] | 0},0.45)`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, d > 0 ? 0 : y0 - 16, W, 30); }
+    if (line && !h) { c.globalAlpha = 0.82; c.fillStyle = line; c.fillRect(0, 20, W, 13); c.fillRect(0, H - 33, W, 13); c.globalAlpha = 1; }
   };
-  const map = canvasTexture(W, draw(false)), bumpMap = canvasTexture(W, draw(true), { srgb: false }); return { map, bumpMap, bumpScale: 1.6 };
+  const map = canvasTexture(W, draw(false)), bumpMap = bump || canvasTexture(W, draw(true), { srgb: false }); return { map, bumpMap, bumpScale: 1.6 };
 }
 const std = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 /** Surface of revolution round Y from [radius, y] pairs. */
@@ -164,7 +174,7 @@ function build(L) {
   const pen = new THREE.Group(); pen.add(lathe([[0, -0.066], [0.0085, -0.066], [0.0105, -0.060], [0.0126, -0.050], [0.0126, 0.046], [0.0118, 0.049], [0, 0.049]], olive), lathe([[0.0128, -0.030], [0.0131, -0.029], [0.0131, 0.018], [0.0128, 0.019]], white), lathe([[0, -0.078], [0.0009, -0.076], [0.0009, -0.066]], steel, 8), lathe([[0.0127, -0.050], [0.0134, -0.049], [0.0134, -0.046], [0.0127, -0.045]], dark), lathe([[0.0127, 0.036], [0.0132, 0.037], [0.0132, 0.044], [0.0127, 0.045]], dark));
   const button = lathe([[0, 0.049], [0.0094, 0.049], [0.0094, 0.0595], [0.0088, 0.0615], [0.0060, 0.0625], [0, 0.0620]], amber); pen.add(button);
   const dent = new THREE.Mesh(new THREE.CircleGeometry(0.030, 28), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, depthWrite: false, opacity: 0, alphaMap: typeof document === 'undefined' ? null : canvasTexture(64, (c, w) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, w); const r = c.createRadialGradient(w / 2, w / 2, w * 0.14, w / 2, w / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(0.30, '#8a8a8a'); r.addColorStop(1, '#000'); c.fillStyle = r; c.fillRect(0, 0, w, w); }, { srgb: false }) }));
-  dent.rotation.x = -Math.PI / 2; dent.position.y = -0.0600; dent.renderOrder = 3; pen.add(dent); pen.userData = { button, dent };
+  dent.rotation.x = -Math.PI / 2; dent.position.y = -0.0600; dent.renderOrder = 3; pen.add(dent); pen.userData = { button, dent, keep: [dent] };
   const jar = new THREE.Group(); jar.add(lathe([[0, -0.036], [0.0180, -0.036], [0.0198, -0.033], [0.0198, 0.046], [0.0188, 0.051], [0.0140, 0.057], [0.0140, 0.068], [0.0120, 0.068], [0.0120, 0.054]], brown), lathe([[0.0200, -0.026], [0.0201, -0.025], [0.0201, 0.040], [0.0200, 0.041]], white));
   const spray = new THREE.Group(); spray.add(lathe([[0, -0.036], [0.0165, -0.036], [0.0180, -0.033], [0.0180, 0.034], [0.0150, 0.042], [0.0135, 0.045]], white), lathe([[0.0135, 0.045], [0.0135, 0.052], [0.0070, 0.057], [0.0045, 0.080], [0, 0.082]], dark));
   const pills = new THREE.Group(); for (const [x, z] of [[0.005, -0.008], [-0.007, 0.003], [0.004, 0.012]]) { const o = new THREE.Mesh(new THREE.CapsuleGeometry(0.0041, 0.0072, 5, 12), chalk); o.position.set(0, x, z); o.rotation.x = x * 200; pills.add(o); }
@@ -173,7 +183,8 @@ function build(L) {
   { const uv = []; for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) uv.push(i * 0.35, 0.02, i * 0.35, 0.98); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
   for (let i = 0; i < n - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); const b = n * 2 + a; I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } g.setIndex(I);
   const strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 8, 4), std('#e4dfd2', 0.55)); strip.material.side = THREE.DoubleSide;
-  P = { roll, pen, jar, spray, pills, band, tail, strip, s: null, s0: 0, t: 0, rad: band.geometry.userData.rad, all: [roll, pen, jar, spray, pills, band, tail, strip] };
+  const kit = new THREE.Group(); kit.rotation.set(KNEE.tip, KNEE.turn, 0);
+  P = { cloth: { '': cloth }, kit, roll, pen, jar, spray, pills, band, tail, strip, s: null, s0: 0, t: 0, rad: band.geometry.userData.rad, all: [kit, roll, pen, jar, spray, pills, band, tail, strip] };
   for (const o of P.all) { o.visible = false; o.traverse((m) => { m.frustumCulled = false; }); }
 }
 const put = (o, to, p, y = 1) => { if (o.parent !== to) to.add(o); o.visible = true; o.position.set(p.x, 0, p.z); o.scale.y = y; };
@@ -185,12 +196,13 @@ export function medProps(med, R, L, k = 1) {
   if (med.t < P.t - 0.05) P.s = null; P.t = med.t;
   for (const o of P.all) o.visible = false;
   const q = clock(med);
-  if (med.kind === 'stim') { put(P.pen, R.hand, PEN); P.pen.position.y = PEN.up; const u = P.pen.userData, on = seg(q, 0.315, 0.345) - seg(q, 0.74, 0.79); u.button.position.y = -0.0062 * (seg(q, 0.335, 0.352) - seg(q, 0.72, 0.78) * 0.3); u.dent.material.opacity = 0.62 * on; u.dent.visible = on > 0.01;
+  if (med.kind === 'stim') { put(P.pen, R.hand, PEN); P.pen.position.y = PEN.up; const u = P.pen.userData, on = seg(q, 0.315, 0.345) - seg(q, 0.74, 0.79), G = dressMed(P.pen, med.id, FACE.pen), push = -0.0062 * (seg(q, 0.335, 0.352) - seg(q, 0.72, 0.78) * 0.3); u.button.position.y = push;
+    if (G) { const n = med.of || 1, gone = clamp(1 - (med.left ?? n) / n, 0, 1) + seg(q, 0.36, 0.70) / n; slide(G.button, push); slide(G.needle, 0.013 * (1 - seg(q, 0.300, 0.325))); slide(G.sleeve, 0.024 * (1 - Math.min(1, gone))); }      // the needle jumps out as it is driven in; the piston follows the dose down u.dent.material.opacity = 0.62 * on; u.dent.visible = on > 0.01;
     if (on > 0.01 && P.ang != null) { const S = L.sleeve, r = P.rad(P.ang, SPOT); _m.multiplyMatrices(S.skeleton.boneInverses[S.skeleton.bones.indexOf(L.bone.forearm)], S.bindMatrix).invert(); _p.set(Math.cos(P.ang) * r, Math.sin(P.ang) * r, SPOT).applyMatrix4(_m); HAND.dent.value.set(_p.x, _p.y, _p.z, 0.0105 * on); }      // the cloth goes in with it
     return; }
-  if (med.kind === 'face') { put(P.spray, R.hand, PEN); return; }
+  if (med.kind === 'face') { put(P.spray, R.hand, PEN); const G = dressMed(P.spray, med.id, FACE.spray); if (G) slide(G.pump, -0.0040 * clamp(O.squeeze / 1.6, 0, 1)); return; }
   if (med.kind === 'pain') {
-    if (q < 0.62) put(P.jar, R.hand, PEN);
+    if (q < 0.62) { put(P.jar, R.hand, PEN); dressMed(P.jar, med.id, FACE.jar); }
     if (q > 0.27 && q < 0.77) {      // two tablets: out of the mouth of the bottle, down into the palm, gone at the lips
       const f = seg(q, 0.27, 0.33), pl = P.pills; if (pl.parent !== L.hand) L.hand.add(pl); pl.visible = true; pl.position.set(-0.024, 0.002, -0.066);
       if (f < 1) { R.hand.updateWorldMatrix(true, false); L.hand.updateWorldMatrix(true, false); _p.set(PEN.x, 0.070, PEN.z); L.hand.worldToLocal(R.hand.localToWorld(_p)); pl.position.lerp(_p, 1 - f * f); }
@@ -199,10 +211,12 @@ export function medProps(med, R, L, k = 1) {
   }
   const W = winding(med, q); if (q < 0.10) { P.s = null; }
   const fb = L.bone.forearm; for (const o of [P.band, P.tail]) if (o.parent !== fb) fb.add(o);
+  const cid = CLOTH[med.id] ? med.id : ''; if (!P.cloth[cid]) P.cloth[cid] = Object.assign(P.cloth[''].clone(), gauze(...CLOTH[cid], P.cloth[''].bumpMap)); P.band.material = P.tail.material = P.cloth[cid];
+  if (med.kind !== 'band' && view && dressMed(P.kit, med.id)) { const up = seg(q, 0.0, 0.13) - seg(q, 0.89, 1); if (P.kit.parent !== view) view.add(P.kit); P.kit.visible = up > 0.01; P.kit.position.set(KNEE.x, KNEE.y - KNEE.down * (1 - up) + 0.4 * _b.y, KNEE.z); }
   if (q < 0.835) {      // the roll sits between thumb and finger, getting thinner
     if (P.roll.parent !== R.hand) R.hand.add(P.roll); P.roll.visible = true; R.updateWorldMatrix(true, true);
     const a = R.bone.thumb3.localToWorld(_a.set(0, -0.009, -0.016)), b = R.bone.index3.localToWorld(_p.set(0, -0.009, -0.014)); R.hand.worldToLocal(a.add(b).multiplyScalar(0.5)); P.roll.position.copy(a);
-    const thin = thinness(W); P.roll.scale.set(thin, 1, thin);
+    const thin = thinness(W), G = dressMed(P.roll, med.kind === 'band' ? med.id : 'm_band'); P.roll.scale.set(thin, 1, thin); if (G?.core) G.core.scale.set(1 / thin, 1, 1 / thin);
     fb.updateWorldMatrix(true, false); _v.set(0, 0, 1).transformDirection(fb.matrixWorld); _m.copy(R.hand.matrixWorld).invert(); _v.transformDirection(_m); P.roll.quaternion.setFromUnitVectors(UP, _v);
   }
   if (W.p <= 0) return;

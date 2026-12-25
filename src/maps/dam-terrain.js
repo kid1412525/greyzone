@@ -208,6 +208,7 @@ export function ensureGrids() {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i - EXT, z = j - EXT, k = j * N + i;
     if (z > DAM.toeZ && z < DAM.z0 && x > DAM.x0 && x < DAM.x1 && V[k] < faceY(z) - 0.2) P[k] = Math.min(V[k], 0);   // dam body: galleries / shafts
+    if (z >= DAM.toeZ && z < DAM.z0 && x >= SPILL.x0 && x <= SPILL.x1) P[k] = Math.min(P[k], BED - 0.4);              // the chute's own boxes are its floor
     if (x < TUNNEL.x && x > TUNNEL.x - TUNNEL.len && Math.abs(z - TUNNEL.z) < 3.5) P[k] = CREST;                    // shots fly into the tunnel
     if (x > PH.x0 && x < PH.x1 && z > PH.z0 && z < PH.z1) P[k] = BASE;                                             // powerhouse basement
   }
