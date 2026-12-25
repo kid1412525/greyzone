@@ -6,8 +6,10 @@
 //   - installTouchViewport(): meta viewport の width を動的に決めて、横向きで論理 1100〜1400 × 600 前後に
 //     縮小表示する。縦向きの時は「横向きにしてください」を全面表示する。
 // ============================================================
+import { canFullscreen as fsOk, isFullscreen, enterFullscreen, leaveFullscreen } from './tab-guard.js';      // that file imports nothing
+
 const SETTINGS_KEY = 'greyzone_settings_v1';
-const FS_BAD_KEY = 'greyzone_touch_fs_bad';
+const FS_BAD_KEY = 'greyzone_touch_fs_bad2';
 
 function stored() {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -95,13 +97,15 @@ export function installTouchViewport() {
     if (!document.fullscreenElement) return;
     lockLandscape();
     // 端末によっては全画面中に meta viewport が無視されて UI が拡大表示になる → 検出したら全画面を取り下げ、以後は使わない
+    const off = () => document.fullscreenElement && wantW && Math.abs(window.innerWidth - wantW) > 8;
+    setTimeout(() => { if (off()) { retries = 0; apply(); } }, 900);      // a slow turn of the screen is not a broken one: put it right once, judge later
     setTimeout(() => {
-      if (document.fullscreenElement && wantW && Math.abs(window.innerWidth - wantW) > 8) {
+      if (off()) {
         try { localStorage.setItem(FS_BAD_KEY, '1'); } catch (e) { /* */ }
         document.exitFullscreen?.().catch?.(() => {});
         import('./ui/inventory-ui.js').then((m) => m.toast('この端末では全画面にすると画面サイズが崩れるため解除した（ホーム画面に追加すると全画面で遊べる）', 'warn')).catch(() => {});
       }
-    }, 900);
+    }, 2400);
   });
   if (isStandalone()) lockLandscape();
 }
@@ -109,12 +113,5 @@ export function installTouchViewport() {
 /** この端末で全画面にすると viewport が壊れると分かっている */
 export const fullscreenBroken = () => { try { return localStorage.getItem(FS_BAD_KEY) === '1'; } catch (e) { return false; } };
 /** 全画面ボタン用: iOS Safari は requestFullscreen 非対応 (ホーム画面追加を案内) */
-export const canFullscreen = () => !fullscreenBroken() && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-export async function toggleFullscreen() {
-  const d = document, el = d.documentElement;
-  try {
-    if (d.fullscreenElement || d.webkitFullscreenElement) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return false; }
-    await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
-    return true;
-  } catch (e) { return false; }
-}
+export const canFullscreen = () => !fullscreenBroken() && fsOk();
+export const toggleFullscreen = () => (isFullscreen() ? leaveFullscreen() : enterFullscreen(20000));

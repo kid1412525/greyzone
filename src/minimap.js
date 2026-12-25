@@ -11,7 +11,8 @@
 import './ui/minimap.css';
 import { HALF } from './world.js';
 import { prefs } from './settings.js';
-import { PIN_COL } from './map.js';
+import { PIN_COL, safeInRoom } from './map.js';
+import { ITEMS } from './items.js';
 
 const RANGE = 60;                       // metres from the centre to the rim
 const SIZES = { s: 156, m: 208, l: 268 };   // css px (raised: player asked for a bigger minimap)
@@ -155,6 +156,26 @@ export class Minimap {
       c.strokeStyle = 'rgba(230,90,60,0.85)'; c.lineWidth = 1.4 * u; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
       c.fillStyle = '#e0603e'; c.fillRect(x - s, y - s, s * 2, s * 2);
       c.strokeStyle = '#1a1a1a'; c.lineWidth = 1 * u; c.strokeRect(x - s, y - s, s * 2, s * 2);
+    }
+    // safes and locked doors: same signs and colours as on the big map (src/map.js, src/doors.js); a small arrow = on another floor
+    if (prefs.mmMarks !== false) {
+      const floor = (y) => { const d = y - P.pos.y; if (Math.abs(d) < 2.4) return; const s = d > 0 ? -1 : 1, x0 = this._x + 7.4 * u, y0 = this._y; c.fillStyle = '#e8e4d4'; c.beginPath(); c.moveTo(x0, y0 + s * 3 * u); c.lineTo(x0 - 2.4 * u, y0 - s * 1.6 * u); c.lineTo(x0 + 2.4 * u, y0 - s * 1.6 * u); c.closePath(); c.fill(); };
+      let shut = null;
+      for (const s of g.containers?.list || []) {
+        if (s.type !== 'safe' || !place(s.pos.x, s.pos.z, false)) continue;
+        const kr = !s.opened && g.doors?.shutIn?.(s.pos); if (kr) { (shut ||= []).push(this._x, this._y, s.pos.y); continue; }
+        const x = this._x, y = this._y, h = 4.3 * u, empty = s.grid && s.grid.items.length === 0, col = empty ? 'rgba(150,145,120,0.6)' : s.opened ? '#7fd89a' : '#e8c048';
+        c.fillStyle = 'rgba(0,0,0,0.8)'; c.fillRect(x - h - u, y - h - u, 2 * (h + u), 2 * (h + u)); c.strokeStyle = col; c.lineWidth = 1.4 * u; c.strokeRect(x - h, y - h, 2 * h, 2 * h);
+        c.fillStyle = col; if (s.opened) c.fillRect(x + h - 1.4 * u, y - h, 2.6 * u, 2 * h); else { c.beginPath(); c.arc(x, y, 1.6 * u, 0, TAU); c.fill(); } floor(s.pos.y);
+      }
+      const D = g.doors; if (D?.list && (this._keyT = (this._keyT || 0) + 1) % 20 === 1) for (const r of D.list) { try { r._mm = D.isOpen(r) ? 2 : D.findKey(r.key) ? 1 : 0; } catch (e) { r._mm = 0; } }
+      for (const r of D?.list || []) {
+        if (!place(r.center.x, r.center.z, r._mm === 1)) continue;      // the door for a key one carries stays in sight at the rim
+        const x = this._x, y = this._y, open = r._mm === 2, col = open ? '#8fbf5f' : r.card ? (ITEMS[r.key]?.color || '#d8b830') : '#e0b050', q = this._edge ? 0.8 * u : u; c.globalAlpha = this._edge ? 0.8 : 1;
+        c.fillStyle = 'rgba(0,0,0,0.8)'; c.beginPath(); c.arc(x, y, 6.4 * q, 0, TAU); c.fill(); if (r._mm === 1) { c.strokeStyle = '#f6d27a'; c.lineWidth = 1.5 * q; c.stroke(); }
+        c.strokeStyle = col; c.lineWidth = 1.4 * q; c.beginPath(); c.arc(x + (open ? 2 * q : 0), y - 1.2 * q, 2.1 * q, Math.PI, TAU); c.stroke(); c.fillStyle = col; c.fillRect(x - 3.1 * q, y - 0.8 * q, 6.2 * q, 4.6 * q); c.globalAlpha = 1; if (!this._edge) floor(r.y ?? r.center.y ?? P.pos.y);
+      }
+      for (let i = 0; shut && i < shut.length; i += 3) { this._x = shut[i]; this._y = shut[i + 1]; safeInRoom(c, this._x, this._y, u * 0.8); floor(shut[i + 2]); }
     }
     // squadmates (src/squad.js) — only those on the same layer
     for (const m of g.squad?.members || []) {
