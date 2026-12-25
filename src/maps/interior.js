@@ -20,20 +20,20 @@ export const STYLES = {
   // 霧ヶ崎旧市街
   washitsu: { wall: ['lime', '#b4a88c'], floor: ['board', '#83694a'], soffit: ['board', '#a48c6a'], lamp: 'pendant', blind: 'curtain', hang: ['calendar', 'clock', 'hooks', 'wallshelf', 'cartonflat'] }, temple: { wall: ['board', '#6a4a30', '#a89878'], floor: ['board', '#7a5c40'], soffit: ['board', '#6e5438'], lamp: 'pendant', hang: ['calendar', 'clock'] },
   izakaya: { wall: ['board', '#5e4028', '#b49a70'], floor: ['slab', '#8c857a'], soffit: ['board', '#6a4c32'], lamp: 'pendant', blind: 'curtain', hang: ['wallshelf*2', 'poster_e', 'calendar', 'cooler', 'clock', 'poster_c', 'flyer'] }, hotel: { wall: ['board', '#7a5a40', '#c8b48e'], floor: ['carpet', '#74463c'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['hydrant', 'clock', 'deadplant', 'poster_c', 'hooks', 'deadplant'] },
-  arcade: { wall: ['dado', '#3d3a45', '#77737a', '#26242b'], floor: ['carpet', '#4a474c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'poster_a', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'poster_a', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
+  arcade: { wall: ['dado', '#3d3a45', '#77737a', '#26242b'], floor: ['carpet', '#4a474c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
   bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
   // halls (steel sheds)
   hall: { lamp: 'bay', hang: SHED, run: ['cabletray', 4.95], duct: 6.3 }, shed: { lamp: 'strip', hang: ['hydrant', 'dboard', 'cartonflat', 'poster_a', 'brooms', 'board', 'hooks', 'poster_d', 'cartonflat'], run: ['pipes', 4.45] }, goods: { lamp: 'bay', hang: ['board', 'poster_e', 'cartonflat', 'dboard', 'brooms', 'hose', 'poster_a', 'clock', 'cartonflat'], run: ['cabletray', 4.6] },
   // offices
   site: { wall: ['dado', '#8b9690', '#cdc9bb', '#59625e'], floor: ['vinyl', '#8f958a'], ceil: 1, lamp: 'panel', blind: 'blind', hang: OFFICE },
-  break: { wall: ['board', '#b08a60', '#d3c8ae'], floor: ['vinyl', '#a48d6e'], soffit: ['paint', '#bdb6a2'], lamp: 'batten', blind: 'curtain', fan: 1, hang: ['kitchen', 'cooler', 'calendar', 'hooks', 'poster_a', 'board', 'clock', 'boots', 'wallshelf', 'poster_d'] },
-  lobby: { wall: ['dado', '#7b9182', '#d2cdbd', '#3f4f46'], floor: ['vinyl', '#aaa594'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'poster_c', 'cooler', 'board', 'hydrant', 'clock', 'poster_a', 'deadplant', 'flyer', 'flyer'] },
-  office: { wall: ['dado', '#8594a0', '#cfcdc4', '#4b5661'], floor: ['vinyl', '#8f9290'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['bookshelf*3', 'wboard', 'hooks', 'wallshelf', 'clock', 'calendar', 'board', 'deadplant', 'poster_b', 'poster_a'] },
+  break: { wall: ['board', '#b08a60', '#d3c8ae'], floor: ['vinyl', '#a48d6e'], soffit: ['paint', '#bdb6a2'], lamp: 'batten', blind: 'curtain', fan: 1, hang: ['kitchen', 'cooler', 'calendar', 'hooks', 'board', 'clock', 'boots', 'wallshelf', 'poster_d'] },
+  lobby: { wall: ['dado', '#7b9182', '#d2cdbd', '#3f4f46'], floor: ['vinyl', '#aaa594'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'poster_c', 'cooler', 'board', 'hydrant', 'clock', 'deadplant', 'flyer', 'flyer'] },
+  office: { wall: ['dado', '#8594a0', '#cfcdc4', '#4b5661'], floor: ['vinyl', '#8f9290'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['bookshelf*3', 'wboard', 'hooks', 'wallshelf', 'clock', 'calendar', 'board', 'deadplant', 'poster_b'] },
   files: { wall: ['wbrick', '#c9c2ae'], floor: ['vinyl', '#8d8069'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['bookshelf*4', 'bookshelf*3', 'bookshelf*3', 'clock', 'board', 'cartonflat', 'poster_d', 'calendar'] },
   open: { wall: ['plain', '#c9cbc6', 0, '#3f464c'], floor: ['carpet', '#6b6d6c'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'bookshelf*3', 'deadplant', 'wboard', 'bookshelf*2', 'cooler', 'clock', 'calendar', 'hooks', 'board', 'poster_b', 'mapboard', 'deadplant'] },
   chief: { wall: ['board', '#8a5f3a', '#c9bc9c'], floor: ['carpet', '#676252'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['mapboard', 'bookshelf*2', 'deadplant', 'clock', 'calendar', 'hooks'] },
-  meeting: { wall: ['plain', '#b9ad92', 0, '#4e4636'], floor: ['carpet', '#76705f'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'mapboard', 'deadplant', 'bookshelf', 'clock', 'poster_a'] },
-  shop: { wall: ['tile', '#c3cbc6', '#d6d0bd', '#2f5d56'], floor: ['vinylcheck', '#a8a698'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'poster_a', 'calendar', 'clock', 'brooms', 'cartonflat', 'flyer', 'flyer'] },
+  meeting: { wall: ['plain', '#b9ad92', 0, '#4e4636'], floor: ['carpet', '#76705f'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'mapboard', 'deadplant', 'bookshelf', 'clock'] },
+  shop: { wall: ['tile', '#c3cbc6', '#d6d0bd', '#2f5d56'], floor: ['vinylcheck', '#a8a698'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'calendar', 'clock', 'brooms', 'cartonflat', 'flyer', 'flyer'] },
   // station
   waiting: { wall: ['board', '#6f8a6a', '#d3cbb2'], floor: ['board', '#8c7353'], soffit: ['board', '#beb8a4'], lamp: 'pendant', blind: 'curtain', fan: 1, hang: ['poster_e', 'clock', 'board', 'poster_c', 'mapboard', 'deadplant', 'flyer'] },
   parcels: { wall: ['dado', '#93734f', '#c7bb9d', '#4d3a28'], floor: ['board', '#806845'], soffit: ['board', '#a3977e'], lamp: 'pendant', blind: 'blind', hang: ['bookshelf*2', 'board', 'wallshelf', 'brooms', 'calendar', 'cartonflat', 'keybox', 'poster_e', 'clock'] },
@@ -45,20 +45,22 @@ export const STYLES = {
   garage_c: { wall: ['dado', '#7f8a70', '#bdb8a6', '#4c5442'], floor: ['slab'], lamp: 'batten', hang: ['hooks', 'brooms', 'dboard', 'poster_d', 'clock'] }, garage_d: { wall: ['lime', '#b9c0bd'], floor: ['slab'], soffit: ['paint', '#a3a8a4'], lamp: 'cage', hang: ['hose', 'wallshelf', 'calendar', 'dboard'] },
   pumphouse: { wall: ['tile', '#9fb3a8', '#c4c6b6', '#3d5347'], floor: ['floor'], soffit: ['paint', '#9aa198'], lamp: 'cage', hang: ['dboard', 'hose', 'boots', 'poster_d'], run: ['pipes', 2.55] },
   // research station: washable walls, institutional colours, bare plant rooms
-  ward: { wall: ['dado', '#7f9a90', '#cfd0c6', '#3e5650'], floor: ['vinyl', '#93998c'], ceil: 1, lamp: 'panel', hang: ['hydrant', 'poster_d', 'board', 'cartonflat', 'clock', 'poster_c', 'brooms', 'flyer', 'poster_a'] },
+  ward: { wall: ['dado', '#7f9a90', '#cfd0c6', '#3e5650'], floor: ['webs', '#7f9187'], ceil: 1, lamp: 'panel', hang: ['hydrant', 'poster_d', 'board', 'cartonflat', 'clock', 'poster_c', 'brooms', 'flyer'] },
   guard: { wall: ['dado', '#6d7c8a', '#c9c9bf', '#38434e'], floor: ['vinyl', '#858880'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['keybox', 'mapboard', 'wboard', 'hooks', 'clock', 'dboard', 'bookshelf*2', 'boots', 'calendar', 'poster_c'] },
   foyer: { wall: ['board', '#7d6244', '#cfc8b6'], floor: ['vinylcheck', '#a19f94'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'board', 'clock', 'poster_c', 'hydrant', 'cooler', 'deadplant', 'flyer', 'flyer'] },
-  canteen: { wall: ['tile', '#cdcfc4', '#d2c7a8', '#8a5a34'], floor: ['vinylcheck', '#a89f88'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['kitchen', 'cooler', 'board', 'clock', 'poster_a', 'calendar', 'brooms', 'poster_e', 'cartonflat', 'flyer'] },
-  lab: { wall: ['tile', '#c6d0cc', '#d3d5cc', '#4b6f6a'], floor: ['vinyl', '#9da39b'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'wallshelf*2', 'poster_d', 'clock', 'hooks', 'bookshelf*2', 'hydrant', 'wallshelf*2', 'board', 'dboard', 'calendar'] },
-  clinic: { wall: ['tile', '#bccfc6', '#d6d5c8', '#54786a'], floor: ['vinyl', '#a3a899'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['wallshelf*2', 'poster_d', 'clock', 'board', 'hooks', 'poster_c', 'calendar', 'cartonflat', 'bookshelf'] },
+  canteen: { wall: ['tile', '#cdcfc4', '#d2c7a8', '#8a5a34'], floor: ['vinylcheck', '#a89f88'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['kitchen', 'cooler', 'board', 'clock', 'calendar', 'brooms', 'poster_e', 'cartonflat', 'flyer'] },
+  lab: { wall: ['tile', '#c6d0cc', '#d3d5cc', '#4b6f6a'], floor: ['webs', '#93a09c'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'wallshelf*2', 'poster_d', 'clock', 'hooks', 'bookshelf*2', 'hydrant', 'wallshelf*2', 'board', 'dboard', 'calendar'] },
+  clinic: { wall: ['tile', '#bccfc6', '#d6d5c8', '#54786a'], floor: ['webs', '#9aa58f'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['wallshelf*2', 'poster_d', 'clock', 'board', 'hooks', 'poster_c', 'calendar', 'cartonflat', 'bookshelf'] },
   stock: { wall: ['raw'], floor: ['slab'], lamp: 'cage', hang: ['dboard', 'cartonflat', 'brooms', 'wallshelf', 'hooks', 'cartonflat', 'poster_a'], run: ['pipes', 3.2] },
-  bunk: { wall: ['lime', '#8b957c'], floor: ['vinyl', '#8c8673'], ceil: 1, lamp: 'batten', blind: 'curtain', hang: ['hooks', 'boots', 'wallshelf', 'poster_e', 'clock', 'calendar', 'hooks', 'poster_a', 'flyer'] },
+  bunk: { wall: ['lime', '#8b957c'], floor: ['vinyl', '#8c8673'], ceil: 1, lamp: 'batten', blind: 'curtain', hang: ['hooks', 'boots', 'wallshelf', 'poster_e', 'clock', 'calendar', 'hooks', 'flyer'] },
   carpark: { wall: ['raw'], lamp: 'strip', hang: ['hydrant', 'dboard', 'hose', 'poster_d'], run: ['pipes', 3.25], duct: 3.0 }, plant: { wall: ['lime', '#8d958c'], lamp: 'cage', hang: ['dboard', 'hose', 'poster_d', 'boots', 'dboard', 'keybox', 'hydrant'], run: ['pipes', 3.0], duct: 2.9 }, cellar: { wall: ['raw'], lamp: 'cage', hang: ['dboard', 'cartonflat', 'brooms', 'hydrant'], run: ['cabletray', 3.2] },
+  // insulated panels of the cold store
+  cold: { wall: ['cold', '#aab3b2', '#7d8685'], floor: ['slab', '#8b9190'], soffit: ['paint', '#a3abaa'], lamp: 'strip', hang: ['brooms', 'hose', 'dboard', 'poster_d', 'clock', 'board'] },
   // guard posts, army, technical
   booth: { wall: ['dado', '#5a7288', '#cdccc2', '#2f3f4e'], floor: ['vinyl', '#80827c'], ceil: 1, lamp: 'batten', hang: ['wallshelf', 'poster_c', 'mapboard', 'calendar', 'keybox'] },
   bunker: { wall: ['lime', '#7c8468'], floor: ['slab'], soffit: ['paint', '#8c8d7c'], lamp: 'cage', hang: ['mapboard', 'wboard', 'dboard', 'clock'], run: ['cabletray', 2.34] },
   relay: { wall: ['plain', '#9aa5a3', 0, '#39403f'], floor: ['vinyl', '#6f7f80'], ceil: 1, lamp: 'panel', hang: ['wallshelf', 'dboard', 'wboard', 'bookshelf', 'clock', 'poster_d'], run: ['cabletray', 2.5] },
-  armory: { wall: ['lime', '#6d7558'], floor: ['slab'], soffit: ['paint', '#83866f'], lamp: 'cage', hang: ['dboard'] }, vault: { wall: ['plain', '#a9aeb0', 0, '#2d3338'], floor: ['vinyl', '#5f666b'], lamp: 'panel', hang: ['clock', 'keybox'] }, server: { wall: ['plain', '#b6bcbd', 0, '#30383d'], floor: ['vinyl', '#7c878c'], ceil: 1, lamp: 'panel', hang: ['dboard'], run: ['cabletray', 2.5] },
+  armory: { wall: ['lime', '#6d7558'], floor: ['slab'], soffit: ['paint', '#83866f'], lamp: 'cage', hang: ['dboard'] }, vault: { wall: ['plain', '#a9aeb0', 0, '#2d3338'], floor: ['vinyl', '#5f666b'], lamp: 'panel', hang: ['clock', 'keybox'] }, server: { wall: ['plain', '#b6bcbd', 0, '#30383d'], floor: ['webs', '#6f7d84'], ceil: 1, lamp: 'panel', hang: ['dboard'], run: ['cabletray', 2.5] },
 };
 export const styleOf = (r) => STYLES[r?.style] || null;
 /** Floor of a style for the shells: [material, options] or null (low quality keeps the old floor). */
@@ -82,9 +84,10 @@ const LEFT = [
   [/^(office|open|chief|files|relay|relayroom|guard|server|meeting|foyer|booth|signal|vault)$/, ['files', 'boxes_open', 'papers', 'foldchair', 'suitcase_a', 'files', 'litter', 'duffel'], ['papers_a', 'papers_b', 'papers_b', 'cards']],
   [/^(ward|clinic|lab|bath)$/, ['blankets', 'trashbag', 'boxes_open', 'litter', 'waterpack', 'duffel', 'foldchair', 'blankets'], ['papers_b', 'glass', 'cards', 'papers_a']],
   [/^(bunk|hotel|washitsu|waiting|lobby|temple)$/, ['futon', 'suitcase_a', 'blankets', 'duffel', 'waterpack', 'suitcase_b', 'litter', 'randoseru', 'files'], ['papers_b', 'cards']],
+  [/^cold$/, ['pcrate', 'boxes_open', 'cables', 'pcrate'], ['mud']],
   [/^(canteen|izakaya|shop|market|arcade|goods)$/, ['trashbag', 'boxes_open', 'pcrate', 'litter', 'trashbag', 'waterpack', 'foldchair', 'boxes_open'], ['cards', 'papers_b', 'glass', 'cards']],
 ];
-const LEFT_STORE = ['boxes_open', 'cables', 'litter', 'jerrycan', 'tyre', 'boxes_open', 'planks', 'trashbag'], FLAT_STORE = ['cards', 'mud', 'papers_b', 'cards'];
+const LEFT_STORE = ['boxes_open', 'cables', 'litter', 'pcrate', 'boxes_open', 'planks', 'trashbag'], FLAT_STORE = ['cards', 'mud', 'papers_b', 'cards'];
 
 /** T: helpers of trim.js { on, at, P, pieces, roomAt, nc }. */
 export function interior(w, rooms, T) {
@@ -118,6 +121,12 @@ export function interior(w, rooms, T) {
     if (a1 - a0 < 0.4) return;
     if (!faces.has(r)) faces.set(r, []);
     let cur = a0; for (const q of [...W.ops, { a: a1, b: a1, y0: W.y0, y1: 0 }]) { if (q.b <= a0 || q.a > a1) continue; if (Math.min(q.a, a1) - cur > 0.3) faces.get(r).push({ W, out, p: cur, q: Math.min(q.a, a1), dl: cur > a0 + 0.01, dr: q.a < a1 - 0.01, used: [] }); cur = Math.max(cur, q.b); }
+    if (S?.wall?.[0] === 'cold') {                                              // sandwich panels 1.15 m wide: tongue joints, a kick rail for the hand trucks, a cove at the foot
+      const [, c0, c2] = S.wall, Y = W.y0, g = P('#8a8f8e'), D = 0.075;
+      pieces(W, a0, a1, (p, q, ya, yb) => { if (q - p < 0.02) return; for (let a = Math.floor(p / 1.15) * 1.15; a < q; a += 1.15) { if (a > p + 0.03 && a < q - 0.03) on(W, out, a - 0.022, a + 0.022, ya, yb, T2, T2 + D + 0.008, 'paint', P('#878f8e')); } on(W, out, p, q, ya, yb, T2, T2 + D, 'paint', P(c0, { uvs: 0.33 }));
+        if (ya <= Y + 0.01) { on(W, out, p, q, ya, ya + 0.16, T2, T2 + D + 0.03, 'paint', P(c2)); if (yb > Y + 0.7) on(W, out, p, q, Y + 0.52, Y + 0.68, T2, T2 + D + 0.028, 'paint', g); } });
+      return;
+    }
     if (/^(metal|container|mcorr|hb_corr)$/.test(W.mat)) {                      // sheet walls: girts and posts behind the cladding
       if (W.mat === 'container' && !S) return;
       const g = P('#565b58'), y0 = W.y0 + (W.mat === 'container' ? 1.45 : 1.35);
@@ -162,7 +171,7 @@ export function interior(w, rooms, T) {
     return inRoom.get(r);
   }
   const yawOf = (f) => (f.W.axis === 'x' ? (f.out > 0 ? 0 : Math.PI) : (f.out > 0 ? Math.PI / 2 : -Math.PI / 2));
-  function put(r, f, n, a, y, o) { const fin = { plain: 0.010, dado: 0.010, wbrick: 0.010, board: 0.020, tile: 0.014, lime: 0.008 }[styleOf(r)?.wall?.[0]] ?? 0.0, sheet = /metal|container|corr/.test(f.W.mat) ? 0.056 : 0, rail = { dado: [1.10, 1.14, 0.021], board: [1.13, 1.23, 0.046], tile: [1.42, 1.505, 0.020], lime: [1.53, 1.555, 0.0095] }[styleOf(r)?.wall?.[0]], h = y - r.y0, I = ITEM[n];
+  function put(r, f, n, a, y, o) { const fin = { plain: 0.010, dado: 0.010, wbrick: 0.010, board: 0.020, tile: 0.014, lime: 0.008 }[styleOf(r)?.wall?.[0]] ?? 0.0, sheet = styleOf(r)?.wall?.[0] === 'cold' ? 0.105 : /metal|container|corr/.test(f.W.mat) ? 0.056 : 0, rail = { dado: [1.10, 1.14, 0.021], board: [1.13, 1.23, 0.046], tile: [1.42, 1.505, 0.020], lime: [1.53, 1.555, 0.0095] }[styleOf(r)?.wall?.[0]], h = y - r.y0, I = ITEM[n];
     let over = 0; if (rail && I && h > 0.4 && h < rail[1] && h + I[1] > rail[0]) { if (rail[1] - h < 0.14 && I[1] < 1) y = r.y0 + rail[1] + 0.02; else over = rail[2] + 0.001; }   // never behind the band that runs round the wall
     const [x, z] = at(f.W, f.out, a, f.W.t / 2 + Math.max(fin, sheet, over)); w.props.add(n, x, y, z, yawOf(f), o); }
   /** Does something tall stand right behind the window q (an archive shelf)? Then its blind is down: nobody looks at the back of a shelf from outside. */

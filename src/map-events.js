@@ -78,7 +78,7 @@ function mats() {
   M.ampA = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff9a1a').multiplyScalar(3), toneMapped: false });
   M.ampB = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff9a1a').multiplyScalar(3), toneMapped: false });
   M.cone = new THREE.MeshStandardMaterial({ color: '#c42a1e', emissive: '#a01810', emissiveIntensity: 0.8, roughness: 0.6 });
-  M.glowA = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff9a1a').multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  M.glowA = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff9a1a').multiplyScalar(2.5), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
   M.glowB = M.glowA.clone();
   return M;
 }

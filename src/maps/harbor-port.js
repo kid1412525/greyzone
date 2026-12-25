@@ -150,7 +150,9 @@ export function buildPort(w, K, rt) {
 // ------------------------------------------------------------ what still has power at night: pools of light on the way from place to place, dark between them
 function lights(w, K) {
   const L = townLights(w), hood = (x, y, z, wx, wz) => w.B(x - wx / 2, y, z - wz / 2, x + wx / 2, y + 0.09, z + wz / 2, 'paint', { collide: false, color: '#43484a' });
-  for (const [x, z] of [[46, -72], [77, -109], [108, -66]]) { for (const dx of [-0.8, 0.8]) L.halo(x + dx, 17.6, z, 4.2, '#f4f0e0', 2.4); L.spot(x, 17.5, z, 32, 36, true); }      // yard masts
+  for (const [x, z] of [[46, -72], [77, -109], [108, -66]]) { for (const dx of [-0.8, 0.8]) L.halo(x + dx, 17.6, z, 4.2, '#f4f0e0', 2.4); L.spot(x, 17.5, z, 32, 36, true, true); }      // yard masts
+  for (const x of [-1.7, 1.7]) L.wall(x, 5.95, -45.35, 0, 1, 0.9, 12, 1.0);                                      // the port sign
+  L.wall(-55.5, 3.7, -28.15, 0, -1, 6, 15); L.wall(-70.15, 2.9, -4.5, -1, 0, 7, 17); L.wall(0.5, 4.75, -63.85, 0, 1, 6, 15); L.wall(28.5, 3.85, -67.85, 0, 1, 5, 13); L.wall(12.15, 4.6, -80.5, 1, 0, 4, 11);      // doors one has to find
   for (const x of [22, 31]) { hood(x, 13.55, 1.6, 0.5, 0.4); w.B(x - 0.2, 13.5, 1.45, x + 0.2, 13.55, 1.75, 'tlamp', { collide: false }); L.halo(x, 13.4, 1.6, 2.6, '#f4f0e0'); } L.spot(26.5, 13.3, 1.6, 17, 26, true);      // under the girder of crane 1
   for (const [x, y, z] of [[17.5, DECK + 2.6, 10.5], [36.5, DECK + 2.6, 10.5]]) { K.rod([x + 1.7, DECK, z - 0.3], [x + 1.7, y + 0.1, z - 0.3], 0.03, 0.03, '#5a5e5c'); K.rod([x + 1.7, y + 0.1, z - 0.3], [x + 1.2, y + 0.1, z - 0.3], 0.02, 0.02, '#5a5e5c'); hood(x + 1.2, y + 0.02, z - 0.3, 0.26, 0.26); w.B(x + 1.12, y - 0.05, z - 0.38, x + 1.28, y + 0.02, z - 0.22, 'tlamp', { collide: false }); L.spot(x + 1.2, y - 0.1, z - 0.3, 2.6, 9); L.halo(x + 1.2, y - 0.02, z - 0.3, 1.4); }      // gangways
 }
@@ -251,7 +253,8 @@ function roads(w, K, T) {
   w.vehicle(-20.5, -62, 0, 'car'); w.vehicle(96, -12, 0, 'van');
   for (const [x, z] of [[-96, -43], [-30, -37], [30, -43], [88, -37]]) { w.C(x, 0, z, 2.4, 0.85, 0.6, 'concreteDark'); }
   T.lampPost(-90, -45.2, 7); T.lampPost(-40, -45.2, 7); T.lampPost(12, -45.2, 7); T.lampPost(60, -45.2, 7); T.lampPost(104, -34.8, 7);
-  K.sign('灰浦港', 0, 5.2, -45.4, 's', 5.4, 0.9, { bg: '#1d4a7a', sub: 'HAIURA PORT — 魚市場 ← → コンテナ埠頭' });
+  K.sign('灰浦港', 0, 5.2, -45.4, 's', 5.4, 0.9, { bg: '#1d4a7a', sub: 'HAIURA PORT' });
+  K.sign('← 魚市場　　コンテナ埠頭 →', 0, 4.46, -45.4, 's', 5.4, 0.5, { bg: '#e6e3d6', fg: '#1d2f45' });
   for (const x of [-2.5, 2.5]) K.cyl(x, 0, -45.6, 0.1, 5.7, '#5a5e60', { seg: 6 });
   w.C(0, 0, -45.6, 5.4, 0.5, 0.3, 'concrete', { noNav: false });
 }
@@ -410,7 +413,13 @@ function coldStore(w, K, T) {
   // inside: packing hall (south), machine room (north-west), freezer (north-east, locked)
   w.wall('x', -86, 18, 26, 0, H, 0.3, 'hb_corr', [{ at: 22.5, w: 2, y0: 0, y1: 2.2 }], { color: '#aeb8ba' });
   for (const [x, z] of [[22, -74], [22, -79], [34.5, -74], [34.5, -79]]) { T.table(x, z, 3.0, 1.2, 0, 0.85); }
-  w.fit('fridge', 3, 39.38, 0, -76, 0.85, 2.05, 4.4, 'metal', {}, { rep: true }); w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
+  w.look(['fishbox', 'evaporator'], () => w.C(39.38, 0, -76, 0.85, 2.05, 4.4, 'metal'), (put) => { for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) { const h = w.hash(i, k, 3); put('fishbox', 39.42 + (h - 0.5) * 0.04, k * 0.262, -77.6 + i * 1.07, PI / 2 + (w.hash(i, k, 4) - 0.5) * 0.08 + (h < 0.5 ? PI : 0)); } });   // empties by the wall
+  if (w.props.has('evaporator')) {                                             // what makes it a cold store: unit coolers under the ceiling, strips in the dock door, saw, scale and the last catch
+    for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const x of [27.5, 29.5]) w.props.add('stripcurtain', x, 3.4, -68.22, 0, { s: [1, x < 28 ? 0.52 : 0.44, 1] }); w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
+    w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2);
+    if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
+    for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.0 + (z + 79) * 0.3, 0.86, z, 0.03);
+  } w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
   T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5);
   w.lootAt('crate', 19.2, 0, -84.4); w.lootAt('jacket', 22, 0.85, -79); w.lootAt('toolbox', 34.5, 0.85, -74); w.lootAt('medcase', 38.6, 0, -71.2); w.lootAt('crate', 24.4, 0, -69.4, 0.3);
   // machine room
@@ -429,7 +438,7 @@ function coldStore(w, K, T) {
     ],
     props: () => {
       // frozen tuna on racks, hanging rails, frost-blue strip lights
-      for (const z of [-96.5, -93.5]) { w.B(29.6, 0.5, z - 0.5, 36.4, 0.58, z + 0.5, 'metal'); for (const x of [29.7, 36.3]) w.C(x, 0, z, 0.1, 0.5, 1.0, 'metal', NC); for (let i = 0; i < 5; i++) { K.cyl(30 + i * 1.3, 0.86, z, 0.26, 1.15, '#c8d6de', { axis: 'x', seg: 8, rTop: 0.08 }); } w.B(29.6, 0.58, z - 0.5, 36.4, 1.15, z + 0.5, 'metal', { visible: false, surface: 'flesh' }); }
+      for (const z of [-96.5, -93.5]) { w.B(29.6, 0.5, z - 0.5, 36.4, 0.58, z + 0.5, 'metal'); for (const x of [29.7, 36.3]) w.C(x, 0, z, 0.1, 0.5, 1.0, 'metal', NC); for (let i = 0; i < 5; i++) { if (w.props.has('tuna')) for (const q of [-0.22, 0.22]) w.props.add('tuna', 30.35 + i * 1.33, 0.585, z + q, (q < 0) === (i % 2 > 0) ? 0 : PI, { s: 0.95 }); else K.cyl(30 + i * 1.3, 0.86, z, 0.26, 1.15, '#c8d6de', { axis: 'x', seg: 8, rTop: 0.08 }); } w.B(29.6, 0.58, z - 0.5, 36.4, 1.15, z + 0.5, 'metal', { visible: false, surface: 'flesh' }); }
       for (const x of [28, 32.5, 37]) K.bar([x, H - 0.5, -99.6], [x, H - 0.5, -86.4], 0.08, '#8a9a9f');
       for (const x of [30, 35]) K.glowBox(x - 0.6, H - 0.12, -93.2, x + 0.6, H - 0.06, -92.9, '#b8e0ff');
       w.B(26.2, 0.02, -99.8, 39.8, 0.05, -86.2, 'paint', { collide: false, color: '#c4d2d8' });   // frosted floor
@@ -581,6 +590,7 @@ function office(w, K, T) {
   w.wall('x', -22, 74, 90, 0, 3.4, 0.2, 'hb_wall', [{ at: 78.5, w: 2, y0: 0, y1: 2.2 }, { at: 86.5, w: 2, y0: 0, y1: 2.2 }], { color: '#bdb8aa' });
   T.table(76, -26.6, 1.2, 2.4); T.table(88.6, -27, 1.2, 2.4); T.table(80, -16, 2.6, 1.0); w.fit('cabinet', 3, 89.4, 0, -17.6, 0.6, 1.8, 3.0, 'paint', { color: '#5a6068' }, { rep: true }); w.C(74.6, 0, -18.4, 0.6, 1.2, 2.0, 'wood');
   w.lootAt('computer', 76, 0.8, -26.6); w.lootAt('computer', 88.6, 0.8, -27.4); w.lootAt('filing', 75, 0, -23.2, PI / 2); w.lootAt('filing', 89.2, 0, -23, -PI / 2);
+  if (w.props.has('berthboard')) { w.props.add('berthboard', 81.85, 1.17, -27.5, -PI / 2); T.table(78.7, -29.3, 1.5, 0.9); w.props.add('chartset', 78.7, 0.805, -29.3, 0); if (w.props.has('fieldradio')) w.props.add('fieldradio', 76.05, 0.805, -25.75, PI / 2 - 0.15); }   // the harbour master: who lies where, the chart, the radio
   w.lootAt('safe', 89.2, 0, -15, -PI / 2); w.lootAt('jacket', 80, 0.8, -16); w.lootAt('medcase', 74.9, 1.2, -18.4, PI / 2); w.lootAt('weaponbox', 84, 0, -29.2);
   K.sign('灰浦港湾事務所', 81.5, 2.95, z0 - 0.2, 'n', 5.4, 0.7, { bg: '#22405a', sub: 'HARBOUR MASTER' });
   K.cyl(88, 3.65, -28, 0.07, 7, '#8a8d8f', { seg: 5 }); K.bar([86.8, 9.4, -28], [89.2, 9.4, -28], 0.05, '#8a8d8f'); K.glowBox(87.9, 10.6, -28.1, 88.1, 10.8, -27.9, '#ff3020');
@@ -662,7 +672,15 @@ function boatYard(w, K, T) {
   T.crate(-101, 42, 1.2); T.crate(-101, 43.3, 1.0, 0.7); T.crate(-117, 62, 1.3); w.C(-104, 0, 88, 2.4, 0.85, 0.6, 'concreteDark'); w.C(-100, 0, 76, 0.6, 0.85, 2.4, 'concreteDark');
   w.vehicle(-114, 12, PI / 2, 'car'); w.lootAt('crate', -117, 1.3, 62); w.lootAt('jacket', -101, 1.2, 42); w.lootAt('crate', -116, 0, 92, 0.4);
   // timber stacks
-  for (const [x, z] of [[-102, 22], [-117, 70]]) for (let i = 0; i < 3; i++) w.C(x, i * 0.3, z, 1.2 - i * 0.1, 0.3, 4.2, 'wood');
+  for (const [x, z] of [[-102, 22], [-117, 70]]) for (let i = 0; i < 3; i++) {
+    w.C(x, i * 0.3, z, 1.2 - i * 0.1, 0.3, 4.2, 'wood', { visible: !w.props.on }); if (!w.props.on) continue;
+    // sawn planks for the shipwright: two courses to a step, laths between them, ends that do not line up, gone grey in the weather
+    const W2 = 1.2 - i * 0.1, n = 5, bw = W2 / n;
+    for (const c of [0, 1]) {
+      for (const lz of [-1.75, -0.6, 0.6, 1.75]) w.C(x, i * 0.3 + c * 0.15, z + lz, W2 - 0.02, 0.035, 0.05, 'board', { collide: false, color: '#6d675c' });
+      for (let k = 0; k < n; k++) { const h = w.hash(x + k, z + c, i), g = 0.8 + 0.4 * w.hash(k, z, i * 2 + c), L = 4.2 - 0.34 * h, v = (q) => Math.round(q * g).toString(16).padStart(2, '0'); w.C(x - W2 / 2 + bw * (k + 0.5), i * 0.3 + c * 0.15 + 0.035, z + (h - 0.5) * (4.2 - L), bw - 0.012, 0.113, L, 'board', { collide: false, color: `#${v(132)}${v(124)}${v(110)}` }); }
+    }
+  }
 }
 
 // ------------------------------------------------------------ breakwater + lighthouse
@@ -718,7 +736,7 @@ function breakwater(w, K, T, rt) {
   {
     const grp = new THREE.Group(); grp.position.set(66, G + 4.4, 90);
     const mats = [];
-    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#fff2c8').multiplyScalar(6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#fff2c8').multiplyScalar(6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     core.scale.setScalar(8); core.material.userData.o = 1; mats.push(core.material); grp.add(core);
     for (const s of [1, -1]) {   // a shaft of lit haze: brightest along its axis and at the lens, no edge and no end
       const geo = new THREE.ConeGeometry(6.5, 120, 40, 1, true); geo.translate(0, -60, 0); geo.rotateZ(s * PI / 2);

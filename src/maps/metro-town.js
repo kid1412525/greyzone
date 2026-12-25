@@ -52,10 +52,10 @@ function streets(w, K) {
   for (const [a, b] of [[-90, -66], [-56, 90]]) w.B(a, 0, -8.16, b, 0.13, -8, 'mplaster', { collide: false, color: '#8a887e' });
   w.B(-90, 0, 8, 90, 0.13, 8.16, 'mplaster', { collide: false, color: '#8a887e' });
   // avenue markings: double centre line, lane dashes, crossings, stop lines
-  const avGaps = [[CRATER.x0 - 2, CRATER.x1 + 2]];
+  const avGaps = [[CRATER.x0 - 2, CRATER.x1 + 2]], cross = [-0.5, 60.5]; if (w.props.on) avGaps.push([-6, 5], [55, 66]);      // the centre line ends at the stop lines
   for (const [a, b] of spans(-88, 88, avGaps)) { line(a, -0.24, b, -0.1, '#c8b040'); line(a, 0.1, b, 0.24, '#c8b040'); }
-  for (let x = -88; x < 86; x += 7) for (const z of [-4, 4]) { if (x > CRATER.x0 - 5 && x < CRATER.x1 + 2) continue; if (z < 0 && x > COLLAPSE.x0 - 4 && x < COLLAPSE.x1 + 1) continue; if (Rn() < 0.12) continue; line(x, z - 0.08, x + 3.2, z + 0.08); }
-  for (const cx of [-0.5, 60.5]) { for (let i = -3; i <= 3; i++) line(cx + i * 1.0 - 0.28, -7.4, cx + i * 1.0 + 0.28, 7.4, '#d8d6cc'); line(cx - 5.2, -7.6, cx - 4.8, -0.4); line(cx + 4.8, 0.4, cx + 5.2, 7.6); }
+  for (let x = -88; x < 86; x += 7) for (const z of [-4, 4]) { if (x > CRATER.x0 - 5 && x < CRATER.x1 + 2) continue; if (z < 0 && x > COLLAPSE.x0 - 4 && x < COLLAPSE.x1 + 1) continue; if (Rn() < 0.12 || (w.props.on && cross.some((c) => x < c + 5.2 && x + 3.2 > c - 5.2))) continue; line(x, z - 0.08, x + 3.2, z + 0.08); }
+  for (const cx of cross) { if (w.props.on) for (let z = -7.35; z < 7.2; z += 0.98) line(cx - 2, z, cx + 2, z + 0.47, '#d8d6cc'); else for (let i = -3; i <= 3; i++) line(cx + i * 1.0 - 0.28, -7.4, cx + i * 1.0 + 0.28, 7.4, '#d8d6cc'); line(cx - 5.2, -7.6, cx - 4.8, -0.4); line(cx + 4.8, 0.4, cx + 5.2, 7.6); }
   // side streets: gutters with gratings, edge lines, 止まれ
   const zSpans = { w: spans(-76, 60, [[-72, -66], [-10, 10], [50, 56]]), e: spans(-90, 60, [[-72, -66], [-10, 10], [50, 56]]) };
   for (const [xa, xb, key] of [[-54, -48, 'w'], [50, 56, 'e']]) for (const [a, b] of zSpans[key]) {
@@ -254,7 +254,7 @@ function buildings(w, K) {
     },
     inside: (L, y) => {
       if (L === 0) {
-        K.counter(32, -46.2, 38, -45.2, 0, '#5a3a2a'); w.B(31.6, 0, -47.8, 38.4, 2.2, -47.5, 'wood'); K.fd('f_hotel', 's', -47.5, 35, 2.5, 3.2);
+        K.counter(32, -46.2, 38, -45.2, 0, '#5a3a2a'); w.B(31.6, 0, -47.8, 38.4, 2.2, -47.5, 'wood'); if (w.props.has('keyrack')) { for (const x of [33.6, 35.0]) w.props.add('keyrack', x, 1.02, -47.39, 0); w.props.add('frontset', 36.75, 1.05, -45.72, 0.04); w.props.add('frontset', 32.9, 1.05, -45.72, 0, { s: [0.7, 1, 1] }); w.solid('chair', 34.2, 0.012, -46.75, 0, {}, true); } K.fd('f_hotel', 's', -47.5, 35, 2.5, 3.2);
         K.sofa(40.2, 0, -40.2, true); K.sofa(38.2, 0, -31, false); K.table(40.2, 0, -38.9, 1.2, 0.6, 0.4);
         w.lootAt('computer', 35, 1.0, -45.7, PI); w.lootAt('filing', 30.8, 0, -47.0, PI / 2); w.lootAt('jacket', 40.2, 0.42, -40.2, 0.3);
         K.fd('st_exC', 'e', 30.15, -31, 2.5, 2.2); K.fd('p_evac', 'w', 45.85, -38, 1.6, 0.8); K.pots(44.6, -45.6, 2, 'z', 4);
@@ -410,6 +410,7 @@ function buildings(w, K) {
         for (let i = 0; i < 5; i++) w.C(x - 1.5 + i * 0.75, 0.95, z + ((i + k) % 2 ? 0.3 : -0.3), 0.6, 0.18 + ((i * 7 + k) % 3) * 0.08, 0.5, 'paint', { collide: false, color: g[i % 3] });
         }, (put) => {
           put('stall', x, 0, z, z === 26 ? PI : 0);
+          if (names[k % 4] === 'f_book' && z === 26 && w.props.has('bookbox')) { for (let i = 0; i < 12; i++) if (w.hash(i, k, 8) > 0.14) put('bookbox', x - 1.62 + (i % 6) * 0.65, 0.945, z + (i < 6 ? -0.42 : 0.30), i < 6 ? PI : 0); return; }
           for (let i = 0; i < 6; i++) { const px = x - 1.6 + i * 0.64, pz = z + ((i + k) % 2 ? 0.36 : -0.36); if (w.hash(px, pz) < 0.24 || [[-40, 26], [-26, 33], [-33, 39]].some(([a, b]) => Math.hypot(a - px, b - pz) < 0.85)) continue; put('producebox', px, 0.945, pz, (w.hash(px, pz, 1) - 0.5) * 0.3 + (w.hash(px, pz, 2) < 0.5 ? PI : 0)); }
         });
         if (z === 26) G.dec2(names[k % 4], x, 2.08, z - 1.1, 'x', 2.2, 0.5, 0.02);
@@ -475,12 +476,17 @@ function buildings(w, K) {
   // ---- SE warehouse (1F, tall) with a mezzanine along the south wall
   const WARE = {
     x0: 60, z0: 18, x1: 86, z1: 44, floors: 1, fh: 6.5, mat: 'mcorr', color: '#7a8a9a', trim: '#2a3a4a', roofProps: false,
-    doors: [{ side: 'w', at: 31, w: 4.5, h: 4.2 }, { side: 'n', at: 74.5, w: 2.0 }, { side: 'e', at: 30.5, w: 2.0 }], wins: { s: false, w: false, n: [], e: [] },
+    doors: [{ side: 'w', at: 31, w: 4.5, h: 4.2 }, { side: 'n', at: 74.5, w: 2.0 }, { side: 'e', at: 30.5, w: 2.0 }], wins: { s: false, w: false, n: [], e: [] }, lit: [0],
     inside: () => {
       for (const z of [24, 30]) K.shelf(64, z, 18, 0, 3.2, 1.2, '#2f5a8a');
       w.B(62, 3.0, 39, 85.85, 3.2, 43.85, 'metal'); for (const x of [62.2, 70, 78, 85.6]) w.C(x, 0, 39.15, 0.16, 3.0, 0.16, 'metal', { noNav: true });
       w.stairs(62.3, 38.2, 'e', 1.4, 3.2, 0, 'metal'); K.rail(67.2, 38.97, 85.85, 39.03, 3.2); K.rail(62.0, 37.46, 66.8, 37.52, 3.2, 0.0); K.rail(66.8, 37.46, 66.86, 38.95, 3.2);
       for (const [x, z] of [[70, 41.6], [73, 41.6], [83, 21]]) { w.C(x, 0, z, 1.2, 0.14, 1.0, 'wood', NC); w.C(x, 0.14, z, 1.1, 1.0, 1.0, 'wood'); }
+      if (w.props.on) {      // a wholesaler's: scale and goods by the stairs, chequer plate on the gallery, one lamp under it
+        w.B(62, 3.2, 39, 85.85, 3.206, 43.85, 'paint', { collide: false, color: '#5a605f' }); for (let x = 63.5; x < 85; x += 1.5) w.B(x - 0.006, 3.2, 39, x + 0.006, 3.208, 43.85, 'paint', { collide: false, color: '#2f3433' });
+        w.solid('platscale', 69.6, 0.04, 37.6, PI); for (const [n, x, z] of [['load_sacks', 72.2, 43.0], ['load_boxes', 80.4, 43.1], ['load_sacks', 82.0, 43.1]]) w.solid(n, x, 3.206, z, 0);
+        const LT = townLights(w); for (const x of [66, 76, 83]) { w.B(x - 0.09, 2.86, 40.9, x + 0.09, 3.0, 41.1, 'paint', { collide: false, color: '#43484a' }); w.B(x - 0.07, 2.83, 40.93, x + 0.07, 2.86, 41.07, 'tlamp', { collide: false }); LT.spot(x, 2.75, 41, 2.0, 9); LT.halo(x, 2.8, 41, 1.0, '#ffcf8c', 1.2); }
+      }
       w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 3.2, 41.8);
       w.B(71.78, 1.50, 24.6, 72.82, 1.546, 25.24, 'wood', { collide: false }); w.late(() => w.phys.addBox(71.78, 1.44, 24.6, 72.82, 1.546, 25.24, 'wood', { noNav: true })); for (const x of [71.9, 72.66]) { w.B(x, 1.45, 24.6, x + 0.04, 1.50, 25.2, 'metal', { collide: false }); for (let i = 0; i < 6; i++) w.B(x, 1.02 + i * 0.075, 24.6 + i * 0.09, x + 0.04, 1.09 + i * 0.075, 24.72 + i * 0.09, 'metal', { collide: false }); }   // a tray on brackets in front of the rack: that crate stands on it (src/maps/loot-fix.js)
       w.lootAt('crate', 79, 0, 34.2, 0.2); w.lootAt('toolbox', 62.0, 0, 19.0); w.lootAt('military', 77, 3.2, 42.4); w.lootAt('crate', 66, 3.2, 42.6, 0.3);
@@ -576,6 +582,7 @@ function infill(w, K) {
         K.counter(31.6, -60.5, 37.2, -59.7, 0, '#3a2a1e'); for (let x = 32.2; x <= 36.8; x += 1.15) K.stool(x, 0, -58.9);
         K.shelf(31.6, -63.4, 2.6, 0, 2.0, 0.5, '#3a2a1e'); K.table(36.4, 0, -55, 1.2, 1.2); K.stool(35.4, 0, -55, '#3a3a3a'); K.stool(36.4, 0, -56, '#3a3a3a');
         for (const x of [32.4, 34.6, 36.6]) K.lantern(x, 2.5, -59.3, 0.3);
+        if (w.props.has('sakeshelf')) { w.props.add('sakeshelf', 33.62, 1.12, -63.70, 0, { s: [0.92, 1, 1] }); w.props.add('yakidai', 36.1, 1.05, -60.15, PI); }   // the grill and the kept bottles
         w.lootAt('jacket', 34.4, 1.0, -60.1, 0.4); w.lootAt('crate', 37.2, 0, -62.6, 0.2); K.fd('p_beer', 'w', 37.85, -57.4, 1.6, 0.8);
       } else { K.tatami(31.2, -63.6, 37.6, -53, y); K.table(34.5, y, -60, 1.4, 0.9, 0.36); K.table(34.5, y, -56, 1.4, 0.9, 0.36); w.lootAt('medcase', 37.2, y, -63.2); w.lootAt('jacket', 34.5, y + 0.36, -56, 1.2); }
     },

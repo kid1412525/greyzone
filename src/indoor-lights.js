@@ -99,7 +99,7 @@ export class IndoorLights {
   addRoom(r) {
     const { x0, z0, x1, z1, y0, h } = r, w = x1 - x0, d = z1 - z0;
     if (w * d < 6 || h < 2 || r.shell) return;                         // shell: its parts are listed as rooms of their own
-    const S = styleOf(r), kind = S?.lamp && (S.lamp !== 'bay' || h > 5) ? S.lamp : h > 5 ? 'bay' : 'batten', drop = { strip: h > 4 ? 0.95 : 0.3, pendant: h > 4 ? 0.95 : 0.72 }[kind] || 0, G = 0.6;
+    const S = styleOf(r), kind = r.tent ? 'strip' : S?.lamp && (S.lamp !== 'bay' || h > 5) ? S.lamp : h > 5 ? 'bay' : 'batten', drop = { strip: h > 4 ? 0.95 : 0.3, pendant: h > 4 ? 0.95 : 0.72 }[kind] || 0, G = 0.6;
     const sp = Math.max(SPACING, h * 1.25), nx = Math.max(1, Math.round(w / sp)), nz = Math.max(1, Math.round(d / sp));
     let k = 0; const first = this.lamps.length;
     for (let i = 0; i < nx && k < MAX_PER_ROOM; i++) for (let j = 0; j < nz && k < MAX_PER_ROOM; j++, k++) {

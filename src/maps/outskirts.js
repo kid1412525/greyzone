@@ -132,7 +132,7 @@ export function buildOutskirts(w) {
     [79, -96, 87, -84.5, 0, []], [97, -96, 105, -84.5, 0, []], [87, -96, 97, -84.5, 0, [[92, -87.4]]], [79, -84.5, 105, -80, 0, [[95.25, -82.25]]], [79, -96, 95, -80, 3.7, [[91, -84]]], [95, -96, 105, -88, 3.7, [[100, -92]]], [95, -88, 105, -80, 3.7, []], [133, 131, 142, 139, 0, []]];
   w.lampOff = (l) => { for (const [x0, z0, x1, z1, y, on] of ROOMS) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1 && Math.abs(l.y0 - y) < 0.6) return !on.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2.4); return halls(l); };
   const halls = (l) => ((l.bay && l.x > -33 && l.x < 29 && l.z > -10 && l.z < 22) || (l.x > 97 && l.x < 111 && l.z > 114 && l.z < 123) ? OFF.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2) : null);
-  w.skyOver = { night: { top: '#04070e', horizon: '#1a2438', fog: '#0e141e', bg: '#0e141e', clearTop: '#050914', clearHorizon: '#1d2a42', clearFog: '#101826' } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
+  w.skyOver = { night: { top: '#04070e', horizon: '#1a2438', fog: '#0e141e', bg: '#0e141e', clearTop: '#050914', clearHorizon: '#1d2a42', clearFog: '#101826', hemi: 0.50 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
   w.sunOver = { day: { sunDir: [-0.74, 0.50, 0.42], skySun: [-0.74, 0.30, 0.42] }, dusk: { sunDir: [-0.92, 0.17, 0.30], skySun: [-0.92, 0.07, 0.30] } };
   const K = makeKit(w);
   K.inPaved = inPaved; w.grassAt = grassAt;
@@ -226,7 +226,7 @@ function roads(w, K) {
   if (w.props.on) {                                                      // painted letters, on the left-hand lanes
     const T = w.traces, f = (k, x, z, sx, sz, r) => T.floor(k, x, z, sx, sz, r, { a: 0.92 });
     f('tomare', 2.5, 42.4, 3.0, 4.0, PI); f('tomare', -2.5, 70.2, 3.0, 4.0, 0); f('tomare', -2.5, -34.6, 3.0, 4.0, 0); f('tomare', 2.5, -69.6, 3.0, 4.0, PI);
-    f('joko', -2.5, -133.5, 2.4, 4.6, 0); f('joko', 2.5, 84, 2.4, 4.6, PI); f('joko', -84, 57.9, 2.4, 4.6, -PI / 2); f('kmh20', 2.5, -140.5, 2.0, 4.0, PI); f('kmh20', -2.5, 146, 2.0, 4.0, 0); f('kmh20', 96, 61.9, 2.0, 4.0, PI / 2); f('kmh20', -38, -45.9, 2.0, 4.0, PI / 2);
+    f('joko', -2.5, -133.5, 2.4, 4.6, 0); f('joko', 2.5, 84, 2.4, 4.6, PI); f('joko', -84, 57.9, 2.4, 4.6, -PI / 2); f('kmh20', 2.5, -140.5, 2.0, 4.0, PI); f('kmh20', -2.5, 141.5, 2.4, 5.4, 0); f('kmh20', 96, 61.9, 2.0, 4.0, PI / 2); f('kmh20', -38, -45.9, 2.0, 4.0, PI / 2);
     f('arrow', -14, 57.9, 1.1, 4.4, -PI / 2); f('arrow', 16, 61.9, 1.1, 4.4, PI / 2); f('arrow_l', -22, -42.0, 2.2, 4.4, -PI / 2); f('arrow', 30, -58.2, 1.1, 4.4, -PI / 2);
   }
   // wear: tyre tracks, cracks and damp patches
@@ -521,6 +521,12 @@ function office(w, K) {
   w.wall('z', cx + 3, z0, z1, y2, 3.2, 0.15, 'concrete', [{ at: cz - 4, w: 1.1, y1: 2.2 }, { at: cz + 4, w: 1.1, y1: 2.2 }]);
   w.wall('x', cz, cx + 3, x1, y2, 3.2, 0.15, 'concrete', []);
   K.rail('x', hz1 + 0.1, hx0, hx1, y2, '#5a5e60'); K.rail('z', hx0 - 0.02, hz0, hz1, y2, '#5a5e60'); K.rail('z', hx1 + 0.02, hz0, hz1, y2, '#5a5e60');   // around the stairwell; the head of the flight (north) stays open
+  if (w.props.on) {      // the reception: a hatch in the wall of the front hall, its shutter half down, a ledge to write on, and who sits where
+    const Z = z1 - 4.5 + 0.075, B = (a, b, y0, y1, d, m, c) => w.B(a, y0, Z, b, y1, Z + d, m, { collide: false, color: c });
+    B(cx - 5.9, cx - 3.7, 0.98, 2.02, 0.03, 'paint', '#151a1c'); B(cx - 5.9, cx - 3.7, 1.55, 2.02, 0.045, 'metal', '#8d928d'); for (const [a, b, c, d] of [[cx - 5.98, cx - 5.9, 0.94, 2.10], [cx - 3.7, cx - 3.62, 0.94, 2.10], [cx - 5.98, cx - 3.62, 2.02, 2.10]]) B(a, b, c, d, 0.07, 'board', '#7a6246'); B(cx - 6.05, cx - 3.55, 0.94, 0.985, 0.30, 'board', '#8a7050');
+    for (const x of [cx - 5.7, cx - 3.9]) B(x - 0.02, x + 0.02, 0.72, 0.94, 0.22, 'paint', '#4a4e4c');
+    K.sign('受付', cx - 4.8, 2.36, Z + 0.03, 's', 1.0, 'blue', 'RECEPTION'); K.sign('1階 事務室・書庫 ／ 2階 所長室・会議室', cx + 4.6, 2.3, Z + 0.03, 's', 2.6, 'blue', 'DIRECTORY');
+  }
   // exterior trim: concrete plinth, floor band, cornice, window sills
   const trim = { collide: false };
   w.wall('x', z1, x0 - 0.22, x1 + 0.22, 0, 0.7, 0.44, 'concrete', [dS], trim); w.wall('x', z0, x0 - 0.22, x1 + 0.22, 0, 0.7, 0.44, 'concrete', [dN], trim);

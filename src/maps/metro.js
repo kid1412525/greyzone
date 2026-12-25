@@ -178,6 +178,7 @@ export function buildMetro(w) {
   const K = townModels(w, makeKit(w, rt));
   w.half = M_HALF;
   w.rt = rt;
+  w.skyOver = { night: { top: '#04070e', horizon: '#142034', fog: '#0a101b', bg: '#0a101b', hemi: 0.50 } };
   w.mapView = MAP_VIEW;
   rt.ensurePool();
   rt.navMasks = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE].map((r) => ({ x0: r.x0 - 0.6, z0: r.z0 - 0.6, x1: r.x1 + 0.6, z1: r.z1 + 0.6 }));

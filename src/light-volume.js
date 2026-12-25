@@ -40,16 +40,21 @@ export const LV = {
 };
 
 const HEAD = `
+#define LV_HEAD
 uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa, uLVKey; uniform float uLVOn, uLVMin;`;
 const BODY = `
 #if defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
   if ( uLVOn > 0.0 ) {
     vec3 lvN = inverseTransformDirection( geometryNormal, viewMatrix );
     vec3 lvP = mix( cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + lvN * 0.85 + vec3( 0.0, 0.12, 0.0 ), uLVP.xyz, uLVP.w );
-    vec4 lv_ = texture( uLV, ( ( lvP - uLVa ) * uLVb ).xzy );
+    #ifdef LV_PRE
+      vec4 lv_ = lvPre;
+    #else
+      vec4 lv_ = texture( uLV, ( ( lvP - uLVa ) * uLVb ).xzy );
+    #endif
     float lvS = mix( 1.0, mix( uLVMin, 1.0, pow( lv_.r, 0.52 ) ), uLVOn );
     if ( uLVKey.w > 0.0 ) {                                                                                          // clouds: no sun, but one half of the sky is brighter. What is turned to it is lit, what is turned away or stands under eaves and behind houses sinks
-      float kd = uLVP.w > 0.5 ? 0.0 : dot( lvN, uLVKey.xyz ) - 0.34, kb = smoothstep( 0.10, 0.34, lv_.r ) * ( 1.0 - smoothstep( 0.42, 0.92, lv_.r ) );
+      float kd = uLVP.w > 0.5 ? 0.0 : max( dot( lvN, uLVKey.xyz ), - 0.22 ) - 0.30, kb = smoothstep( 0.10, 0.34, lv_.r ) * ( 1.0 - smoothstep( 0.42, 0.92, lv_.r ) );
       lvS *= mix( 1.0, ( 1.0 + uLVKey.w * kd ) * ( 1.0 - 0.55 * uLVKey.w * kb ), uLVOn ); }
     irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
     #ifdef FX_LV
@@ -98,7 +103,25 @@ if (!touchMode) {
 export function fewLights(sh) {
   const c = THREE.ShaderChunk.lights_fragment_begin, sun = 'getDirectionalLightInfo( directionalLight, directLight );', at = c.indexOf(sun), re = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
   if (at < 0) return;      // three.js changed: keep its own text
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () => c.slice(0, at) + sun + ' directLight.visible = dot( geometryNormal, directLight.direction ) > 0.0;' + c.slice(at + sun.length).replace(re, `if ( directLight.visible ) { ${re} }`));
+  // Rooms: near walls and under ceilings the shadow map lets the sun through (its bias is thicker than a roof). Where the volume sees no sky at all there is no sun either — and nothing to look up.
+  const k = c.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'), pre = `
+#ifdef LV_HEAD
+  #define LV_PRE
+  vec4 lvPre = vec4( 1.0, 0.0, 0.5, 0.5 ); float lvSun = 1.0;
+  if ( uLVOn > 0.0 ) {
+    vec3 lvM = inverseTransformDirection( geometryNormal, viewMatrix ); float lvW = 1.0 - smoothstep( 0.3, 0.6, abs( lvM.y ) );
+    vec3 lvQ = mix( cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + lvM * 0.85 + vec3( 0.0, 0.12 - 0.45 * lvW, 0.0 ), uLVP.xyz, uLVP.w );
+    lvPre = texture( uLV, ( ( lvQ - uLVa ) * uLVb ).xzy );
+    if ( lvW > 0.5 && lvPre.r < 0.6 && lvPre.r > 0.0 && uLVP.w < 0.5 ) lvPre.r = min( lvPre.r, texture( uLV, ( ( lvQ + lvM * 0.6 - vec3( 0.0, 0.45, 0.0 ) - uLVa ) * uLVb ).xzy ).r ); // a wall takes no light from the cell behind it or above the roof
+    lvSun = mix( 1.0, smoothstep( 0.004, 0.034, lvPre.r ), uLVOn );
+  }
+#endif
+`, dim = `
+#ifdef LV_PRE
+  directLight.color *= lvSun; directLight.visible = directLight.visible && lvSun > 0.0;
+#endif
+`; if (k < 0 || k > at) return;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () => c.slice(0, k) + pre + c.slice(k, at) + sun + ' directLight.visible = dot( geometryNormal, directLight.direction ) > 0.0;' + dim + c.slice(at + sun.length).replace(re, `if ( directLight.visible ) { ${re} }`));
 }
 // every standard material without a patch of its own (world, bots, loot, weapons)
 if (!touchMode && !OFF) THREE.MeshStandardMaterial.prototype.onBeforeCompile = lightVolumeShader;
@@ -120,6 +143,8 @@ const cellShader = {
 };
 const copyShader = { uniforms: { t: { value: null } }, vertexShader: cellShader.vertexShader, fragmentShader: 'uniform sampler2D t; void main(){ gl_FragColor = vec4( clamp( texelFetch( t, ivec2( gl_FragCoord.xy ), 0 ).r, 0.0, 1.0 ), 0.0, 0.0, 1.0 ); }' };
 
+const WET = { harbor: 0.42, metro: 0.40, outskirts: 0.26 };   // how wet everything still is under the clouds after the last shower (uPropWet; 1 = rain falling)
+
 export class LightVolume {
   constructor(game) {
     this.g = game; this.world = null; this.job = null; this.k = 0; this.lampP = 1;
@@ -140,7 +165,12 @@ export class LightVolume {
     this.world = this.g.world; this.k = 0; LV.uLVOn.value = 0; this.free(); this.plan();
   }
 
+  /** The hour changed under the same map: lamps on a light switch go on or off (src/weather.js, apply). */
+  retime() { if (this.world && this.world === this.g.world && this.day0 !== this.isDay && this.enabled) { this.world = null; this.begin(); } }
+  get isDay() { return this.g.weather?.opts?.time === 'day'; }
+
   plan() {
+    this.day0 = this.isDay;
     const w = this.world, h = (w.half || 165) + 5, [y0, y1] = Y_RANGE[w.mapId] || [-2, 14];
     const nx = Math.ceil(2 * h / CELL), nz = nx, ny = Math.ceil((y1 - y0) / CELL), cols = Math.ceil(Math.sqrt(ny)), rows = Math.ceil(ny / cols);
     const A = new THREE.Vector3(-h, y0, -h);
@@ -203,12 +233,14 @@ export class LightVolume {
   }
 
   /** Cells whose centre sits inside something see no sky at all: borrow from their neighbours so walls don't pick up black fringes. */
-  fill(D, { nx, ny, nz }) {
-    const src = D.slice(), I = (x, y, z) => ((y * nz + z) * nx + x) * 4;
+  fill(D, { nx, ny, nz, A }) {
+    const src = D.slice(), I = (x, y, z) => ((y * nz + z) * nx + x) * 4, rooms = (this.g.world.rooms || []).filter((r) => !r.tent), RC = new Map();
+    for (const r of rooms) for (let x = Math.floor(r.x0 / 8); x <= Math.floor(r.x1 / 8); x++) for (let z = Math.floor(r.z0 / 8); z <= Math.floor(r.z1 / 8); z++) { const k = x * 4096 + z; if (!RC.has(k)) RC.set(k, []); RC.get(k).push(r); }
+    const indoors = (x, y, z) => RC.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8))?.some((r) => x > r.x0 + 0.1 && x < r.x1 - 0.1 && z > r.z0 + 0.1 && z < r.z1 - 0.1 && y > r.y0 && y < r.y0 + r.h);   // the dark corner of a room is dark, not stuck in a wall
     for (let y = 0; y < ny; y++) for (let z = 1; z < nz - 1; z++) for (let x = 1; x < nx - 1; x++) {
       const i = I(x, y, z); if (src[i] > 2) continue;
       let s = 0, n = 0; for (const j of [i - 4, i + 4, i - nx * 4, i + nx * 4, y + 1 < ny ? i + nx * nz * 4 : -1]) if (j >= 0 && src[j] > 2) { s += src[j]; n++; }
-      if (n) D[i] = s / n * 0.8;
+      if (n && !indoors(A.x + (x + 0.5) * CELL, A.y + (y + 0.5) * CELL, A.z + (z + 0.5) * CELL)) D[i] = s / n * 0.8;
     }
   }
 
@@ -217,7 +249,7 @@ export class LightVolume {
     const L = [], w = this.world;
     const cone = (x, y, z, k, r) => C.push([x, y, z, k, r]), C = [];
     for (const l of w.indoorLights?.lamps || []) if (!l.dead) { L.push([l.x, l.y - (l.bay ? 0.9 : 0.2), l.z, (l.p || 1) * (l.bay ? 1.15 : 0.95), l.r || 8.5, l.bay ? 2 : 1]); if (l.bay) { const H = l.y - 0.9 - l.y0; cone(l.x, l.y - 0.9, l.z, 0.62 * (H * H + 6), 6.5); } }   // bay lamps: deep reflectors, the volume only holds what the floor throws back
-    for (const l of w.lampSpots || []) { L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0] + (l[8] ? 10000 : 0), l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, l[7] ?? 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone, how far from its foot the cone reaches (m): 2.5 times its height + 1, or its edge shows, 1 = a high mast: narrower, softer]
+    const day = this.day0; for (const l of w.lampSpots || []) { if (day && l[9]) continue; L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0] + (l[8] ? 10000 : 0), l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, l[7] ?? 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone, how far from its foot the cone reaches (m): 2.5 times its height + 1, or its edge shows, 1 = a high mast: narrower, softer]
     this.cones(C);
     return { L, i: 0, acc: new Float32Array(J.nx * J.ny * J.nz), dx: new Float32Array(J.nx * J.ny * J.nz), dz: new Float32Array(J.nx * J.ny * J.nz) };
   }
@@ -268,7 +300,7 @@ export class LightVolume {
 
   /** Per frame (raid). */
   update(dt) {
-    const wx = this.g.weather, wet = wx?.active !== false && wx?.cur?.rain ? 1 : 0;                       // rain soaks in / dries slowly (props, walls, ground)
+    const wx = this.g.weather, wet = wx?.active !== false && wx?.cur?.rain ? 1 : wx?.opts?.weather === 'overcast' && !this.g.world?.ownLight ? WET[this.g.world?.mapId] || 0 : 0;                       // rain soaks in / dries slowly (props, walls, ground)
     PROP_UNIFORMS.uPropWet.value += (wet - PROP_UNIFORMS.uPropWet.value) * Math.min(1, dt * 0.5); PROP_UNIFORMS.uPropTime.value = this.g.time; FX.uFX.value = this.g.quality?.pbr === false || this.g.world?.ownLight ? 0 : 1;
     FX.uDamp.value = this.g.world?.ownLight || this.world?.wx || this.world?.dampGround === false ? 0 : { clear: 0, overcast: 0.6, fog: 0.8, rain: 1 }[wx?.opts?.weather] ?? 0;   // puddles left by the last rain (not on a map with its own sky: world.wx)
     if (this.g.world?.dampRt) { this.g.world.dampRt.opts = wx?.opts; this.g.world.dampRt.update(this.g, dt); }

@@ -21,6 +21,7 @@ import { Traces } from './maps/traces.js';   // photo decals
 import { buildAsh } from './ash.js';
 import { Damp } from './maps/damp.js';
 import { FX as SFX } from './surface-fx.js';
+import { yardMarks } from './maps/yardwork.js';
 import { addContact } from './maps/contact.js';   // soft shadows where things touch the floor
 import { PropBatch, propGen, propBox } from './prop-models.js';   // Blender props: World.model()
 import { GrassField, grassWanted } from './grass-field.js';
@@ -68,10 +69,10 @@ function makeMaterials() {
   M.ground = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(13, [200, 200, 200], { contrast: 0.35, speck: 60, size: 512 }), roughness: 1 });
   // room finishes (src/maps/trim.js, room styles of the maps)
   const fin = (k, seed, base, o) => { M[k] = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(seed, base, { contrast: 0.12 }), roughness: 0.8, ...o }); };
-  fin('vinyl', 14, [214, 212, 206], { roughness: 0.62 }); fin('vinylcheck', 15, [214, 212, 206], { roughness: 0.55 }); fin('carpet', 16, [190, 190, 190], { roughness: 1 }); fin('ceil', 17, [226, 226, 222], { roughness: 1 });
+  fin('vinyl', 14, [214, 212, 206], { roughness: 0.62 }); fin('vinylcheck', 15, [214, 212, 206], { roughness: 0.55 }); fin('carpet', 16, [190, 190, 190], { roughness: 1 }); fin('ceil', 17, [226, 226, 222], { roughness: 1 }); fin('webs', 21, [214, 212, 206], { roughness: 0.5 });
   fin('board', 18, [150, 118, 84]); fin('wbrick', 19, [206, 204, 196]); fin('wtile', 20, [220, 222, 220], { roughness: 0.45 });
   registerWorldSurfaces(M);
-  for (const [k, n] of [['vinyl', 'vinyl'], ['vinylcheck', 'check'], ['carpet', 'carpet'], ['ceil', 'ceil'], ['board', 'board'], ['wbrick', 'wbrick'], ['wtile', 'wtile'], ['concrete', 'conc'], ['concreteDark', 'concd'], ['brick', 'brick'], ['metal', 'siding'], ['container', 'sheet'], ['rust', 'sheet'], ['paint', 'paint'], ['asphalt', 'asphalt'], ['floor', 'floor'], ['slab', 'slab'], ['ground', 'ground']]) weatherSurface(M[k], n);
+  for (const [k, n] of [['vinyl', 'vinyl'], ['vinylcheck', 'check'], ['webs', 'webs'], ['carpet', 'carpet'], ['ceil', 'ceil'], ['board', 'board'], ['wbrick', 'wbrick'], ['wtile', 'wtile'], ['concrete', 'conc'], ['concreteDark', 'concd'], ['brick', 'brick'], ['metal', 'siding'], ['container', 'sheet'], ['rust', 'sheet'], ['paint', 'paint'], ['asphalt', 'asphalt'], ['floor', 'floor'], ['slab', 'slab'], ['ground', 'ground']]) weatherSurface(M[k], n);
   return M;
 }
 
@@ -90,13 +91,13 @@ function registerWorldSurfaces(M) {
   R(M.tarp, 'tarp', { tint: [1.25, 1.6, 1.0] });
   R(M.floor, 'floor', { tint: 2.6 });
   R(M.slab, 'slab', { tint: [1.16, 1.12, 1.06] });
-  R(M.vinyl, 'paint', { normal: 0.35 }); R(M.vinylcheck, 'paint', { normal: 0.35 }); R(M.carpet, 'tarp', { tint: 1.0 }); R(M.ceil, 'ceiling', { tint: 0.95 });
+  R(M.vinyl, 'paint', { normal: 0.35 }); R(M.vinylcheck, 'paint', { normal: 0.35 }); R(M.webs, 'paint', { normal: 0.2 }); R(M.carpet, 'tarp', { tint: 1.0 }); R(M.ceil, 'ceiling', { tint: 0.95 });
   R(M.board, 'wood', { tint: 1.0, normal: 0.6 }); R(M.wbrick, 'brick', { tint: 1.0 }); R(M.wtile, 'wall_tile', { tint: 1.0 });
   R(M.rust, 'rust', { tint: 1.2 });
   R(M.ground, 'ground', { uvm: 8 });                         // base repeat = 8 m per tile (see buildEnvironment)
 }
 
-const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', carpet: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
+const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', webs: 'concrete', carpet: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
 
 // ---------------- geometry batching ----------------
 class Batch {
@@ -172,6 +173,7 @@ export class World {
     addCover(this);   // jersey barriers, sandbags, wrecks... (src/cover.js)
     this.dressing?.();   // map: small things without colliders (src/maps/outskirts-story.js)
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
+    if (!this.ownLight) yardMarks(this);   // wheel tracks, boot prints, painted bays (src/maps/yardwork.js)
     this._ghost = false; buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
     if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
     this.seal();
@@ -325,6 +327,12 @@ export class World {
     else if (fit?.length === 1 && HULL[names] && this.phys.boxes.length > n0) { const L = this.phys.boxes.slice(n0), b = L[0]; this.hull(names, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, L, HULL[names], 0.98); }
     return r;
   }
+  /** A model with a collider measured from it (quarter turns), 画質 中・高 only: the tools of a trade that the old look never had. low: does not block the paths of the bots. Returns whether it stands there. */
+  solid(name, x, y, z, yaw = 0, o = {}, low = false) {
+    if (!this.props.has(name)) return false; const B = propBox(name), c = Math.round(Math.cos(yaw)), s = Math.round(Math.sin(yaw)), P = [[B.min.x, B.min.z], [B.max.x, B.max.z]].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+    this.props.add(name, x, y, z, yaw, o);
+    this.late(() => this.phys.addBox(Math.min(P[0][0], P[1][0]), y, Math.min(P[0][1], P[1][1]), Math.max(P[0][0], P[1][0]), y + B.max.y, Math.max(P[0][1], P[1][1]), 'metal', { noNav: low })); return true;
+  }
   /** One model for one old look. */
   model(name, x, y, z, yaw, legacy, o = {}) { return this.look(name, legacy, (place) => place(name, x, y, z, yaw, o)); }
   /** The box C(…) — collider and old look — shown as a Blender model stretched to exactly that box when it exists.
@@ -424,8 +432,9 @@ export class World {
           if (uCover > 0.0) {
           float a = fbm(uv*0.62 + dr, 4), b = fbm(uv*1.9 + vec2(a*0.7) + dr*1.6 + 5.3, 4), c = a*0.62 + b*0.38; th = smoothstep(0.30, 0.66, c);
           float az = dot(normalize(vD.xz + 1e-5), normalize(uSun.xz + 1e-5)) * 0.5 + 0.5;            // the side of the sun is brighter as a whole
-          over = col * mix(1.10, 0.90, th) * mix(0.80, 1.30, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.55, -0.05, 0.07);   // edges turned to the sun are a little lighter
-          over = mix(over, over * vec3(1.05, 0.99, 0.91), (1.0 - y) * 0.7); }
+          over = col * mix(1.17, 0.82, th) * mix(0.80, 1.30, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.95, -0.08, 0.13);   // edges turned to the sun are a little lighter
+          over = mix(over, over * vec3(1.05, 0.99, 0.91), (1.0 - y) * 0.7);
+          over += uHorizon * vec3(1.10, 1.0, 0.84) * (0.42 * az*az*az * smoothstep(0.30, 0.05, y + (a - 0.45) * 0.22)); }      // on the side of the sun the deck thins out above the hills
           // fair weather: single clouds, lit on the side of the sun
           if (uCover < 1.0) { vec2 uf = vD.xz / (vD.y + 0.15) * 1.25 + dr; uf += (vec2(n(uf*0.7 + 9.1), n(uf*0.7 + 4.7)) - 0.5) * 0.9;
           float cf = fbm(uf, 5), lf = clamp((cf - fbm(uf + normalize(uSun.xz + 1e-4) * 0.30, 3) - 0.045) * 3.4, -1.0, 1.0);

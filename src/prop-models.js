@@ -21,7 +21,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { touchMode } from './touch-mode.js';
 import { lightVolumeShader, fewLights } from './light-volume.js';
 
-export const PACKS = ['loot', 'yard', 'goods', 'cars', 'trucks', 'plants', 'rail', 'indoor', 'site', 'dress', 'rooms', 'lab', 'town', 'loot_sp'];
+export const PACKS = ['loot', 'yard', 'goods', 'cars', 'trucks', 'plants', 'rail', 'indoor', 'site', 'dress', 'rooms', 'lab', 'town', 'loot_sp', 'trade'];
 const LODS = [[/^(fir|snag|pine|tree)/, 22, 58], [/^bush/, 15, 40], [/^hesco/, 7, 20], [/^container.*_open/, 64, 150], [/^container/, 15, 52], [/^(curtain|bicycle)/, 5, 13]];   // metres at which levels 1 / 2 take over (others: by size)
 const ROOT = ((import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/props/';
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _v4 = new THREE.Vector4();
@@ -66,6 +66,8 @@ function detailTexture() {
 /** The shared tiling noise (also used by src/surface-fx.js). */
 export const propNoise = () => (PROP_UNIFORMS.uPropNoise.value ||= noiseTexture());
 
+/** Drum ribs, the ledges of plank crates, bulging wire baskets and wound cable: snow on every fold of the sides turned them into zebra stripes. */
+const RIDGED = /^(spool|hesco|drum|shipcrate)/;
 /** Tint mask, snow on top, wetness and a fine grain that hides the texel size up close. sway: plants move in the wind. */
 /** How rough each pack may look up close (the detail below suits weathered steel, concrete and boards, not desks and lockers). */
 const COARSE = { rail: 0.45, yard: 0.75, trucks: 0.7, goods: 0.7, cars: 0.45, site: 0.35, loot: 0.12, loot_sp: 0.12, indoor: 0.10, dress: 0.10 };
@@ -141,7 +143,7 @@ export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0, a
             diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.84, 0.89 ) * ( 0.94 + 0.12 * gr_.g ), pSnow );
           }
           pWet = uPropWet * ( 1.0 - pSnow ); diffuseColor.rgb *= 1.0 - 0.34 * pWet;
-          float g_; vec2 k_ = ashAt( vPropP, normalize( vPropN ).y, g_ ) * uPropAge.y * ( 1.0 - pSnow );
+          float g_; vec2 k_ = ashAt( vPropP, normalize( vPropN ).y, g_ ) * uPropAge.y * ( 1.0 - pSnow ); if ( vProp.a < 0.0 ) k_ *= smoothstep( 0.84, 0.95, normalize( vPropN ).y );      // ridged sides: only what lies flat keeps it
           if ( uAshA.w > 0.0 ) diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ) ), diffuseColor.rgb, uPropAge.x );                      // sun and dust took the colour out
           if ( k_.x + k_.y > 0.0 ) { vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.45 * uPropWet ); diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.72 ), c_, k_.x ); pSnow = max( pSnow, max( k_.x, k_.y * 0.6 ) ); } }`)
       .replace('#include <color_fragment>', '')
@@ -249,7 +251,7 @@ export class PropBatch {
       const m = new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(o.rx || 0, yaw, o.rz || 0, 'YXZ')), _s.set(...s));
       if (o.pre) m.multiply(_m.makeTranslation(...o.pre));
       if (q.pivot.lengthSq() > 0 && !o.part) m.multiply(_m.makeTranslation(q.pivot.x, q.pivot.y, q.pivot.z));
-      const it = { model, part: name, pack: where.get(model), q, m, tint: o.tint, snow: o.snow || 0, far: o.far || 0, id: -1, mesh: null, lod12: LODS.find((l) => l[0].test(model)) };
+      const it = { model, part: name, pack: where.get(model), q, m, tint: o.tint, snow: RIDGED.test(model) ? -1 : o.snow || 0, far: o.far || 0, id: -1, mesh: null, lod12: LODS.find((l) => l[0].test(model)) };
       this.items.push(it); first ||= it;
     }
     return first;
@@ -294,7 +296,7 @@ export class PropBatch {
   /** One part at a world matrix (loot containers: their lids and doors move). Before build() it is queued, afterwards it takes a spare instance. */
   put(model, part, matrix, o = {}) {
     const q = propParts(model)?.get(part); if (!q || !this.on) return null;
-    const it = { pack: where.get(model), q, m: matrix.clone(), tint: o.tint, snow: o.snow || 0, far: o.far || 0, id: -1, mesh: null };
+    const it = { pack: where.get(model), q, m: matrix.clone(), tint: o.tint, snow: RIDGED.test(model) ? -1 : o.snow || 0, far: o.far || 0, id: -1, mesh: null };
     const M = this.meshes.find((m) => m.pack === it.pack);
     if (!M) { this.items.push(it); return it; }
     try { this._put(M, it); } catch (e) { return null; }   // out of spare instances

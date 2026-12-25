@@ -24,6 +24,7 @@ import { addLockedRoom } from '../doors.js';
 import { deriveSafeTable } from '../keys.js';
 import { chainMat } from './outskirts-kit.js';
 import { dressKit, dressMap, dressGround, dressForest, dressTank, onBench } from './facility-dress.js';   // models, room finishes, snow and water (画質 中・高)
+import { townLights } from './town-models.js';
 import { makeDress } from './facility-kit.js';   // merged / instanced dressing (pipes, drifts, rubble, signs, glows)
 
 export const F_HALF = 110;
@@ -321,7 +322,7 @@ function makeKit(w, Dr) {
       if (axis === 'x') Dr.cyl(a0, y, f1, r, a1 - a0, color, 'x', 8); else if (axis === 'z') Dr.cyl(f1, y, a0, r, a1 - a0, color, 'z', 8); else Dr.cyl(a0, y, a1, r, f1, color, 'y', 8);
     },
     papers(x0, z0, x1, z1, y, n = 8) {
-      for (let i = 0; i < n; i++) { const s = R() < 0.5; w.C(x0 + R() * (x1 - x0), y + 0.022 + i * 0.0006, z0 + R() * (z1 - z0), s ? 0.21 : 0.3, 0.004, s ? 0.3 : 0.21, 'paint', { color: R() < 0.8 ? '#dcd9cc' : '#b8a888', collide: false }); }
+      for (let i = 0; i < n; i++) { const s = R() < 0.5; w.C(x0 + R() * (x1 - x0), y + 0.022 + i * 0.0006, z0 + R() * (z1 - z0), s ? 0.21 : 0.3, 0.004, s ? 0.3 : 0.21, 'paint', { color: R() < 0.8 ? '#8f8c80' : '#7f7460', collide: false }); }
     },
     shards(x0, z0, x1, z1, y, n = 8) {
       for (let i = 0; i < n; i++) w.C(x0 + R() * (x1 - x0), y + 0.024, z0 + R() * (z1 - z0), 0.08 + R() * 0.2, 0.006, 0.06 + R() * 0.16, 'pane', NC);
@@ -804,8 +805,8 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   K.as('counter', 3, 19.3, F, -24, 0.95, 1.05, 6, () => { w.C(19.3, F, -24, 0.9, 1.0, 6, 'paint', { color: '#8a8f88' }); w.C(19.3, F + 1.0, -24, 1.0, 0.05, 6.1, 'paint', { collide: false, color: '#c4c8c2' }); }, { rep: true, tint: '#aeb2ac' });
   for (const tz of [-26.2, -25, -22]) w.C(19.3, F + 1.05, tz, 0.42, w.props.on ? 0.018 : 0.06, 0.32, 'paint', { collide: false, color: w.props.on ? '#7d8a80' : '#b08a4a' });   // trays
   for (const [vx, vc] of [[7.0, '#8a2a22'], [8.0, '#d0d2cc']]) K.as(vx < 7.5 || !w.props.has('fridge') ? 'vending' : 'vending_b', 0, vx, F, -31.4, 0.95, 1.9, 0.75, () => w.C(vx, F, -31.4, 0.9, 1.9, 0.7, 'paint', { color: vc }));   // vending machines
-  w.B(15.2, F, -25.8, 17.6, F + 0.5, -23.4, 'concreteDark'); w.B(15.7, F + 0.5, -25.3, 17.1, F + 1.0, -23.9, 'concreteDark');
-  Dr.rubble(16.4, F + 0.5, -24.6, 1.5, 20, 0.2); Dr.rubble(16.4, F, -24.6, 2.4, 16, 0.16);
+  w.look('slabfall', () => { w.B(15.2, F, -25.8, 17.6, F + 0.5, -23.4, 'concreteDark'); w.B(15.7, F + 0.5, -25.3, 17.1, F + 1.0, -23.9, 'concreteDark'); }, (put) => put('slabfall', 16.3, F, -24.6, 0));   // the bay of the rest room that fell
+  Dr.rubble(16.4, w.props.has('slabfall') ? F : F + 0.5, -24.6, 1.5, 20, 0.2); Dr.rubble(16.4, F, -24.6, 2.4, 16, 0.16);
   w.lootAt('jacket', 13.5, F + 0.75, -21, 2.0); w.lootAt('crate', 8.2, F, -17.2); w.lootAt('crate', 18.8, F, -17.4, 0.4);
   K.as('fridge', 3, 19.48, F, -19.75, 0.72, 1.85, 0.8, () => w.C(19.48, F, -19.75, 0.72, 1.85, 0.8, 'paint', { color: '#d4d6d0' }));
   if (w.props.on) for (const [n, x, y, z, yaw] of [['cookset', 19.3, 1.05, -23.5, -PI / 2], ['cookset', 19.25, 1.05, -26.6, -PI / 2 + 0.2], ['bedroll', 6.75, 0, -20.4, 0.08], ['bedroll', 6.75, 0, -22.6, -0.05], ['duffel', 6.5, 0, -21.5, PI / 2], ['waterpack', 6.5, 0, -23.9, PI / 2], ['trashbag', 9.0, 0, -31.45, 0.4], ['trashbag', 9.6, 0, -31.5, 2.0]]) if (w.props.has(n)) w.props.add(n, x, F + y, z, yaw);   // the last people of the station slept and cooked here
@@ -1187,6 +1188,14 @@ function perimeter(w, K, Dr) {
   block(-H - 5, 58, -H - 4.5, 62); block(-H - 5, 58.2, -H, 58.6); block(-H - 5, 61.4, -H, 61.8);
   // floodlight masts (lamp heads light up with the emergency power)
   for (const [fx, fz, dx, dz] of [[5.8, 78, -1, 0], [-5.8, 22, 1, 0], [-38, -14.5, -1, 0], [42, 33, 1, 0], [-52, -27.5, -1, 0], [42, -66, 0, 1], [-53, -66, 0, 1], [8, -66, 0, 1], [-52, 52, -1, 0], [54, 52, 1, 0]]) K.flood(fx, fz, 7, dx, dz);
+  // solar lamps on their own batteries, where one has to choose a way in the dark: the crossings, the main door
+  const L = townLights(w), NCc = (color) => ({ collide: false, color });
+  for (const [x, z, dx] of [[-5.6, 38.2, 1], [-52.6, 49.4, 1], [42.0, 34.6, -1]]) {
+    Dr.cyl(x, 0, z, 0.055, 5.2, '#7d8486', 'y', 8); w.C(x, 0, z, 0.18, 2.0, 0.18, 'metal', { visible: false }); w.C(x, 5.2, z, 0.62, 0.035, 0.46, 'paint', NCc('#141b2a')); w.C(x, 3.4, z, 0.2, 0.34, 0.16, 'paint', NCc('#8c9290'));
+    const X = x + dx * 0.55; w.B(Math.min(x, X), 4.86, z - 0.02, Math.max(x, X), 4.9, z + 0.02, 'paint', NCc('#7d8486'));
+    w.C(X, 4.84, z, 0.4, 0.07, 0.2, 'paint', NCc('#b9bdb8')); if (w.props.on) L.head(X, 4.83, z, 0.32, 0.13, 3.6, 18);
+  }
+  L.wall(0, 2.86, -15.72, 0, 1, 2.6, 13);
 }
 
 function towers(w, Dr) {
@@ -1416,10 +1425,11 @@ function quarantineCamp(w, K, Dr) {
   // 指揮所: map table and radio · 第一病棟: drips by the cots · store tent: relief goods that were never handed out
   K.as('longtable', 1, cx + 5.2, 0, cz + 8.2, 0.8, 0.75, 1.9, () => w.C(cx + 5.2, 0, cz + 8.2, 0.8, 0.75, 1.9, 'wood'));
   K.as('load_boxes', 0, cx + 5.6, 0, cz - 10.4, 1.2, 1.1, 1.1, () => w.C(cx + 5.6, 0, cz - 10.4, 1.2, 1.1, 1.1, 'wood')); K.as('load_wrap', 1, cx + 10.5, 0, cz - 10.4, 1.1, 0.8, 1.2, () => w.C(cx + 10.5, 0, cz - 10.4, 1.1, 0.8, 1.2, 'wood'));
-  if (w.props.on) for (const [n, x, y, z, yaw] of [['fieldradio', 5.15, 0.75, 7.8, PI / 2], ['files', 5.2, 0.75, 8.6, 1.4], ['foldchair', 6.2, 0, 8.7, -1.7], ['foldchair', 6.15, 0, 7.6, -1.2], ['duffel', 10.4, 0, 10.1, 0.05], ['jerrycan', 11.15, 0, 7.2, 1.4], ['jerrycan', 11.15, 0, 6.85, 1.5],
+  if (w.props.on) for (const [n, x, y, z, yaw] of [['fieldradio', 5.15, 0.75, 7.8, PI / 2], ['files', 5.2, 0.75, 8.6, 1.4], ['foldchair', 5.2, 0, 9.75, PI], ['duffel', 10.4, 0, 10.1, 0.05],
     ['ivstand', -12.15, 0, -7.2, 0], ['ivstand', -5.85, 0, -7.2, 0], ['blankets', -9.0, 0, -11.1, 0], ['foldchair', -10.4, 0, -8.6, 2.0], ['trashbag', -12.0, 0, -10.9, 0.5], ['waterpack', -8.2, 0, -11.1, 0.1],
     ['ivstand', -12.15, 0, 8.4, 0], ['bedroll', -6.4, 0, 8.6, 0.06], ['bedroll', -7.4, 0, 8.9, -0.08], ['blankets', -10.4, 0, 5.95, 0], ['trashbag', -5.95, 0, 6.0, 1.0], ['stretcher', -6.0, 0, 7.6, 0],
     ['waterpack', 11.0, 0, -8.3, PI / 2], ['waterpack', 11.0, 0, -7.6, PI / 2], ['blankets', 11.05, 0, -9.05, PI / 2], ['boxes_open', 5.1, 0, -7.45, PI / 2]]) if (w.props.has(n)) w.props.add(n, cx + x, 0.03 + y, cz + z, yaw);
+  w.solid('suitrack', cx + 8.05, 0.03, cz + 5.98, 0);   // what one wore to go in
   for (const [bx, bz] of [[cx - 1, cz], [cx + 1.5, cz + 0.6]]) K.drum(bx, 0, bz, '#c8a020');
   w.C(cx + 0.2, 0, cz - 1.6, 0.9, 0.5, 0.9, 'rust', { noNav: true }); Dr.rubble(cx + 0.2, 0.5, cz - 1.6, 0.3, 6, 0.1);   // fire barrel pit
   Dr.sign('検疫区画', '許可なき立入を禁ず', cx - 3.6, 1.7, cz - 18.02, 'n', 1.8, 'red'); w.C(cx - 3.6, 1.15, cz - 17.9, 0.1, 0.95, 0.1, 'metal', { collide: false });
@@ -1446,7 +1456,16 @@ function northYard(w, K, M, Dr) {
   Dr.sign('燃料', '火気厳禁', -30, 2.4, -78.92, 's', 2.0, 'red'); Dr.sign('燃料', '火気厳禁', -14, 2.4, -81.92, 's', 1.6, 'red');
   // transfer pumps under the pipe rack: suction from each tank, delivery up to the rack
   for (const [px, tz, dx] of [[-34.6, -80.6, 1], [-10.6, -83.4, -1]]) {
-    w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete'); w.C(px, 0.12, -77.7, 1.6, 0.75, 0.6, 'metal', { visible: false });
+    w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete');
+    if (w.props.has('oilpump') && w.props.has('gatevalve')) {
+      const sx = px + dx * 1.32, vx = px + dx * 0.55, vz = -77.7 + dx * 0.17, pc = '#5f6864', st = (x, z, h) => { w.C(x, 0, z, 0.24, 0.02, 0.24, 'metal', { collide: false }); w.C(x, 0.02, z, 0.07, h - 0.02, 0.07, 'metal', { collide: false }); w.C(x, h - 0.02, z, 0.22, 0.03, 0.10, 'metal', { collide: false }); };
+      w.C(px, 0.12, -77.7, 1.8, 0.95, 0.66, 'metal', { visible: false }); w.props.add('oilpump', px, 0.12, -77.7, dx > 0 ? 0 : PI);
+      Dr.cyl(Math.min(px + dx * 0.80, sx), 0.54, -77.7, 0.09, 0.52, pc, 'x', 16); K.pipe('z', tz, -77.7, sx, 0.54, 0.09, pc); Dr.cyl(sx, 0.54, -77.78, 0.115, 0.16, pc, 'z', 16);   // suction: a run on stands with its gate valve, an elbow to the pump
+      w.props.add('gatevalve', sx, 0.54, -78.9, PI / 2); st(sx, -78.35, 0.45); st(sx, -79.5, 0.45);
+      K.pipe('y', vx, vz, 2.63, 1.15, 0.075, pc); K.pipe('z', vz, -73.95, vx, 3.78, 0.075, pc); Dr.cyl(vx - 0.03, 2.2, vz, 0.12, 0.06, '#4a504e', 'x', 14); Dr.cyl(vx, 1.75, vz, 0.13, 0.03, '#4a504e', 'y', 16); Dr.cyl(vx, 1.79, vz, 0.13, 0.03, '#4a504e', 'y', 16);
+      Dr.cyl(vx, 3.72, vz, 0.10, 0.14, pc, 'y', 14); continue;
+    }
+    w.C(px, 0.12, -77.7, 1.6, 0.75, 0.6, 'metal', { visible: false });
     w.C(px, 0.12, -77.7, 1.6, 0.10, 0.5, 'metal', { collide: false }); for (const fx of [-0.5, -0.05]) w.C(px - dx * fx, 0.22, -77.7, 0.10, 0.12, 0.36, 'metal', { collide: false });   // base frame, feet of the motor
     Dr.cyl(px + dx * 0.05 - 0.36, 0.56, -77.7, 0.21, 0.72, '#4f6a5c', 'x', 20); for (let k = 0; k < 7; k++) Dr.cyl(px + dx * 0.05 - 0.30 + k * 0.095, 0.56, -77.7, 0.235, 0.02, '#465f53', 'x', 20);   // finned motor
     Dr.cyl(px + dx * 0.55 - 0.11, 0.54, -77.7, 0.30, 0.22, '#5d6f86', 'x', 24); Dr.cyl(px - dx * 0.40 - 0.09, 0.56, -77.7, 0.09, 0.18, '#b0722a', 'x', 12); w.C(px + dx * 0.02, 0.77, -77.7, 0.24, 0.13, 0.2, 'metal', { collide: false });   // volute, coupling, terminal box
@@ -1672,13 +1691,13 @@ export class FacilityRuntime {
     H.visible = false; H.rotation.y = 0.4;
     this.heli = H; this.padPos = new THREE.Vector3(0, L_RF, -34);
     w.objects.add(H);
-    this.padBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#40ff70').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    this.padBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#40ff70').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     this.padBeacon.position.set(0, L_RF + 0.4, -34); this.padBeacon.scale.setScalar(4); this.padBeacon.visible = false;
     w.objects.add(this.padBeacon);
   }
 
   beaconAt(x, y, z) {
-    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     b.position.set(x, y, z); b.scale.setScalar(3.6); this.w.objects.add(b);
     this.w.beacon = b;   // World.update blinks it
   }
