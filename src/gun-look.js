@@ -128,6 +128,11 @@ function skinShader(sh) {
   #endif
   gHead = 1.0 - uFace.y * smoothstep(0.34, 0.07, vViewPosition.z - uFace.z);      // head and shoulder of the aiming shooter keep the light off what is right before the eye
   vec3 gFlat = normal; gEdge = smoothstep(0.05, 0.30, length(fwidth(gFlat))); { vec3 gg = gunGrain(smoothstep(0.55, 0.70, roughnessFactor)); normal = normalize(normal + normalMatrix * gg * (1.0 - 0.6 * metalnessFactor)); }
+  #ifdef OPTIC
+  { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), grey = 1.0 - smoothstep(0.30, 0.50, 1.0 - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) / max(hi, 1e-3)), pol = 1.0 - smoothstep(0.35, 0.6, metalnessFactor);      // a separate sight: hard black anodising over aluminium, not grey plastic. Figures filled with white, bright metal where the edges have rubbed on the sling and the case
+    float mk = grey * pol * smoothstep(0.085, 0.16, l), tube = grey * pol * (1.0 - smoothstep(0.05, 0.085, l)) * (1.0 - smoothstep(0.66, 0.80, roughnessFactor)), n = texture2D(uGrain, vec2(vGunP.z, vGunP.y + vGunP.x) * 3.1).r, wr = tube * gEdge * smoothstep(0.46, 0.60, n);
+    diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.40, tube), vec3(0.76, 0.74, 0.68), mk); metalnessFactor = mix(metalnessFactor, 0.80, tube); roughnessFactor = mix(roughnessFactor, 0.40 + 0.10 * (n - 0.5), tube); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.33, 0.33, 0.34), 0.75 * wr); roughnessFactor = mix(roughnessFactor, 0.30, wr); }
+  #endif
   { float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), gd = smoothstep(0.55, 0.90, metalnessFactor) * smoothstep(0.42, 0.68, 1.0 - lo / max(hi, 1e-3)) * smoothstep(0.06, 0.18, hi);      // gold: no large face is truly flat. Polished by hand it is a little crowned and wavy, so what it shows runs across it; blasted and polished lie farther apart than the picture alone gives
     if (gd > 0.0) { vec3 a = abs(vGunN), q = vGunP; float sd = smoothstep(0.55, 0.85, a.x), tp = smoothstep(0.55, 0.85, a.y), z = q.z * 23.0 + q.y * 9.0; vec3 cr = vec3(0.0, sd * clamp((q.y - 0.018) * 3.4, -0.20, 0.20), sd * 0.060 * sin(z) + (sd + tp) * 0.030 * sin(z * 2.3 + 1.7)) + vec3(tp * clamp(q.x * 6.0, -0.16, 0.16), sd * 0.022 * sin(z * 1.7 + q.y * 60.0), 0.0); normal = normalize(normal + normalMatrix * cr * gd * uCrown);
       float m = texture2D(uGrain, vec2(q.z, q.y + q.x) * 1.9).r + texture2D(uGrain, vec2(q.y - q.x, q.z) * 5.3).r - 1.0, bl = smoothstep(0.24, 0.38, roughnessFactor); roughnessFactor = mix(roughnessFactor, clamp(mix(roughnessFactor * 0.72, roughnessFactor * 1.12 + 0.035 * m, bl), 0.05, 1.0), gd); } }
@@ -222,6 +227,8 @@ function glassMaterial(kind) {
   refl += getIBLRadiance(v, n2, 0.08) * (0.05 + 0.4 * fr) * vec3(0.30, 0.95, 1.30) * open * (1.0 - 0.7 * away);      // the glass behind it, hollow the other way: a second, cooler picture upside down
   #endif
   }`}
+  ${kind === 'rear' ? `{ vec2 p = vRim * 2.0 - 1.0; float q = length(p), s = dot(p / max(q, 1e-3), normalize(vec2(-0.55, 0.83)));      // held at the hip the eyepiece shows a sickle of sky along its upper rim and a cool bloom of the coating: glass, not a hole
+    refl += (irradiance + iblIrradiance) * (1.0 - uFace.y) * (vec3(0.34, 0.44, 0.56) * smoothstep(0.58, 0.80, q) * smoothstep(0.96, 0.84, q) * smoothstep(0.25, 0.95, s) + vec3(0.030, 0.052, 0.085) * smoothstep(1.0, 0.1, length(p - vec2(-0.22, 0.34))) + vec3(0.10, 0.05, 0.12) * smoothstep(0.62, 0.78, q) * smoothstep(0.90, 0.80, q) * smoothstep(0.55, 0.98, -s)); }` : ''}
   float pass = ${front ? '0.89' : '0.90'} * (1.0 - ${flat ? '0.5 * smoothstep(0.95, 1.0, rim)' : '0.35 * smoothstep(0.86, 1.0, rim)'}) * (1.0 - 0.5 * fr);
   vec3 light = refl;
   ${ret ? `if (uDot > 0.0 && ray.z < -0.2) { vec2 a = ray.xy / -ray.z; vec4 mark = ${ret > 1 ? 'gunRing' : 'gunDot'}(a, max(0.7 * length(fwidth(a)), 1e-5)); pass *= 1.0 - mark.a * uDot; light += mark.rgb * uDot; }` : ''}
@@ -245,7 +252,7 @@ export function aimTubes(gun, k) {
 
 /** Once per loaded model: hang the right material on every part. */
 export function dressGunScene(scene) {
-  const seen = new Set();
+  const seen = new Set(), sight = !!(scene.getObjectByName('body') && !scene.getObjectByName('muzzle')) && (() => { let y = false; scene.traverse((o) => { y ||= o.material?.name === 'optic_rear'; }); return y; })();      // a sight by itself
   scene.traverse((o) => {
     if (!o.isMesh) return; const m = o.material, n = m?.name || '';
     if (n.startsWith('optic_')) { o.material = opticGlass(n.slice(6)); return; }
@@ -254,7 +261,7 @@ export function dressGunScene(scene) {
       o.renderOrder = -1; return;
     }
     if (n !== 'gun' || !o.geometry.attributes._micro) return;
-    if (!seen.has(m)) { seen.add(m); gunMaterial(m); }
+    if (!seen.has(m)) { seen.add(m); gunMaterial(m); if (sight) (m.defines ||= {}).OPTIC = ''; }
   });
 }
 
