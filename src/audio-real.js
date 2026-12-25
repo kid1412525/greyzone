@@ -45,7 +45,7 @@ const ABOVE = [['peaking', 118, 5, 0.9], ['peaking', 460, 4.5, 0.9]];
 const BELOW = [['lowshelf', 150, -2.5, 0.7], ['peaking', 600, 3, 1.0]];
 const BELOW_GUN = [['peaking', 125, 3, 0.8], ['peaking', 380, -5, 1.0], ['peaking', 760, 2.5, 1.1]];
 const WALL = {
-  step: [null, { g: -8, lp: 1250, rev: 1.6, eq: THROUGH }, { g: -11, lp: 640, rev: 1.0, eq: ABOVE, knock: -3, tock: 4 }, { g: -4.5, lp: 950, rev: 3.0, eq: BELOW, ramp: 0.012, echo: [0.032, -4] }],
+  step: [null, { g: -8, lp: 1250, rev: 1.6, eq: THROUGH }, { g: -11, lp: 640, rev: 1.0, eq: ABOVE, knock: -3, tock: -7 }, { g: -4.5, lp: 950, rev: 3.0, eq: BELOW, ramp: 0.012, echo: [0.032, -4] }],
   // (gi, ri: with the listener indoors, where half of what a shot is made of is the room itself)
   gun: [null, { g: -6, lp: 1250, rev: 1.5, gi: -9.5, ri: 0.8, eq: THROUGH }, { g: -7, lp: 680, rev: 1.2, gi: -7.8, ri: 0.65, eq: ABOVE }, { g: -8.5, lp: 950, rev: 2.8, gi: -12, ri: 1.4, eq: BELOW_GUN, ramp: 0.010, echo: [0.032, -5] }],
   other: [null, { g: -1.5, lp: 2700, rev: 1.3 }, { g: -2.6, lp: 1500, rev: 1.5 }, { g: -3, lp: 1350, rev: 1.6 }],

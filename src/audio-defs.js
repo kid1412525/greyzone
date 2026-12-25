@@ -23,10 +23,10 @@ const SURF = ['concrete', 'metal', 'wood', 'dirt', 'grass', 'gravel', 'snow', 'm
  *  falls faster than its class), auto (dB, the rounds of a burst after the first), sup (one's own with a silencer, dB). foe: level of somebody else's shot,
  *  far / farS: what the takes of the gun do differently at 20 / 60 / 120 m (dB; farS with a silencer), so that every gun falls off by the same law. */
 export const GUN_MIX = {
-  pistol: { lv: -1.9, cls: 'L', tail: -17, sup: -5.6, foe: 1.6, far: [-0.9, -1.9, -2.0], farS: [2.1, -1.3, 1.6] }, smg: { lv: -1.0, cls: 'N', tail: -17, auto: -2.5, sup: -5.5, foe: 2.7, far: [-0.6, -1.7, -2.4], farS: [2.3, -0.9, 0.5] }, pdw: { lv: -1.3, cls: 'N', tail: -18, auto: -3.9, sup: -5.4, rate: 1.08, foe: 2.4, far: [-0.9, -0.9, -1.7], farS: [2.7, -1.7, 1.7] },
-  rifle: { lv: 1.3, cls: 'M', tail: -17, auto: -3.3, sup: -5.35, foe: 6.3, far: [-2.5, -3.3, -4.3], farS: [0.3, -2.2, -1.7] }, lmg: { lv: 3.6, cls: 'M', tail: -17, auto: -3.1, sup: -6.05, rate: 0.88, foe: 6.5, far: [-2.8, -3.4, -4.0], farS: [-0.4, -3.0, -1.4] }, battle: { lv: 2.7, cls: 'M', tail: -17, auto: -2.8, sup: -6.1, rate: 0.90, foe: 6.5, far: [-1.9, -2.2, -3.5], farS: [0.3, -1.8, -0.6] },
+  pistol: { lv: -2.3, cls: 'L', tail: -17, sup: -5.6, foe: 1.6, far: [-0.9, -1.9, -2.0], farS: [-0.3, -1.3, 1.6] }, smg: { lv: -1.0, cls: 'N', tail: -17, auto: -2.5, sup: -5.5, foe: 2.7, far: [-0.6, -1.7, -2.4], farS: [0.9, -0.9, 0.5] }, pdw: { lv: -1.7, cls: 'N', tail: -18, auto: -3.9, sup: -5.4, rate: 1.08, foe: 2.4, far: [-0.9, -0.9, -1.7], farS: [0.7, -1.7, 1.7] },
+  rifle: { lv: 1.3, cls: 'M', tail: -17, auto: -3.3, sup: -5.35, foe: 6.3, far: [-2.5, -3.3, -4.3], farS: [0.3, -2.2, -1.7] }, lmg: { lv: 3.1, cls: 'M', tail: -17, auto: -3.1, sup: -6.05, rate: 0.88, foe: 6.5, far: [-2.8, -3.4, -4.0], farS: [-0.4, -3.0, -1.4] }, battle: { lv: 2.7, cls: 'M', tail: -17, auto: -2.8, sup: -6.1, rate: 0.90, foe: 6.5, far: [-1.9, -2.2, -3.5], farS: [0.3, -1.8, -0.6] },
   dmr: { lv: 2.9, cls: 'H', tail: -17, sup: -5.3, cut: 3.5, foe: 8.2, far: [-2.1, -3.5, -4.1], farS: [0.4, -3.1, -1.9] }, sniper: { lv: 5.9, cls: 'H', tail: -17, sup: -4.7, foe: 12.5, far: [-4.9, -6.0, -6.0], farS: [-2.3, -5.2, -3.5] }, shotgun: { lv: 5.4, cls: 'S', tail: -17, sup: -4.5, foe: 8, far: [-3.2, -3.8, -4.4], farS: [0.1, -3.0, -1.5] },
-  autoshot: { lv: 3.0, cls: 'S', tail: -17, sup: -5.8, cut: 1.5, foe: 7.2, far: [-3.1, -3.5, -4.6], farS: [0.0, -2.7, -1.5] }, magnum: { lv: 2.3, cls: 'S', tail: -17.5, sup: -4.7, cut: 3.5, foe: 5.2, far: [-1.1, -2.7, -2.5], farS: [2.3, -1.3, 1.5] },
+  autoshot: { lv: 3.0, cls: 'S', tail: -17, sup: -5.8, cut: 1.5, foe: 7.2, far: [-3.1, -3.5, -4.6], farS: [0.0, -2.7, -1.5] }, magnum: { lv: 1.2, cls: 'S', tail: -17.5, sup: -4.7, cut: 3.5, foe: 5.2, far: [-1.1, -2.7, -2.5], farS: [0.3, -1.3, 1.5] },
 };
 
 /** Which handling recordings belong to a gun voice. */
@@ -134,7 +134,7 @@ export const SAMPLES = {
   keycard_deny: { set: 'card_deny', lv: -13.5, ref: 3, reverb: 0.08, vary: 0 },
   shutter: { set: 'shutter', lv: -12, ref: 4, reverb: 0.18, vary: 0.03 },
   // ---- explosives
-  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: -1.6, trim: (o, c) => (c.d > 55 ? 3.4 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: BLAST },
+  explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: -2.0, trim: (o, c) => (c.d > 55 ? 3.4 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: BLAST },
   flashbang: { set: 'flash', lv: 2.5, ref: 16, reverb: 0.30, vary: 0.03, duck: 16, eq: AHEAD },
   smoke_hiss: { set: 'smoke', lv: -10, ref: 4, reverb: 0.06, vary: 0.03 },
   // ---- menu
