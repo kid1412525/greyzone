@@ -20,6 +20,7 @@ import { rosterUpdate, rosterReset } from './boss-roster.js';
 import { blasterUpdate, blasterReset } from './boss-yamanari.js';   // 灰沢ダム: 発破師「山鳴」
 import { kitUpdate, kitReset } from './boss-kit.js';   // clouds, marks and gear of the map bosses
 import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
+import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
 import { ITEMS } from './items.js';
 import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
@@ -47,7 +48,7 @@ const TIER_NOTE = {
 };
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['cmd', 'kur'], harbor: ['kng', 'ymn'], dam: ['brt', 'kur'], space: ['kng', 'cmd'] };   // no two maps have the same three; exactly two = always these
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['kng', 'ymn'], dam: ['brt', 'kur'], space: ['kng', 'cmd'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],

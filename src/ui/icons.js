@@ -857,6 +857,12 @@ const LOOT = {
     <rect x="22" y="20" width="6" height="7" rx="1" fill="#b08a3a"/><circle cx="25" cy="24" r="1" fill="#3a2a10"/>
     <rect x="11" y="29" width="7" height="11" rx="2" fill="#7fc23a"/><rect x="12.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/><rect x="32" y="29" width="7" height="11" rx="2" fill="#7cc8ec"/><rect x="33.7" y="26.4" width="3.6" height="3.4" fill="#d8dcd4"/>
     <path d="M25 40 V32 M25 33 q-4 -1 -4.5 2 M25 34 q4 -1 4.5 2" stroke="#9fb96a" stroke-width="1.1" fill="none"/><path d="M19 35 h3 l.6 2.6 h-4.2 z M28 36 h3 l.6 2.6 h-4.2 z" fill="#f1f3ea"/>`),
+  // 「土竜」の信号灯 (霧ヶ崎旧市街 boss, src/boss-mogura.js)
+  l_mogura: () => svg(50, 50, `
+    <path d="M15 15 q0 -11 10 -11 t10 11" fill="none" stroke="#6d7276" stroke-width="2.4"/><path d="M18 14 l3 -6 h8 l3 6 z" fill="#8a6a2a"/>
+    <rect x="12" y="14" width="26" height="28" rx="3" fill="#b08a3a"/><rect x="12" y="14" width="26" height="4" rx="2" fill="#d9b45a"/><rect x="10" y="41" width="30" height="5" rx="2" fill="#6a4e1a"/>
+    <circle cx="25" cy="29" r="9.4" fill="#3a2a10"/><circle cx="25" cy="29" r="7.6" fill="#2fae78"/><path d="M19.5 26 a6.5 6.5 0 0 1 7 -4" fill="none" stroke="#d8ffe8" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="37" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/><rect x="8" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
