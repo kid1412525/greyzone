@@ -388,7 +388,7 @@ export class DamRuntime {
   bounceOf(r) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0, A = 2 * (w * d + (w + d) * r.h), c = new THREE.Color(0, 0, 0), t = new THREE.Color(); let f = 0; const add = (p, h, q = 1) => { if (!(p > 0)) return; p *= q; f += p; const m = t.set(h || '#ffe6c4'); c.r += m.r * p; c.g += m.g * p; c.b += m.b * p; };
     if (r.lamps) for (const l of r.lamps) add((l.pow ?? 1) * 14, l.col || '#ffd9a8', l.flk ? 0.7 : 1); for (const l of this.w.dmLamps || []) if (l[3] && l[0] > r.x0 && l[0] < r.x1 && l[2] > r.z0 && l[2] < r.z1 && l[1] > r.y0 && l[1] < r.y0 + r.h + 3) add(l[3], l[4]);
-    if (f > 0) c.multiplyScalar(1 / f); return { k: Math.min(1.35, ((4 * Math.PI * f) / A) * 0.34), c: f > 0 ? c.lerp(t.set('#ffffff'), 0.35) : c };
+    if (f > 0) c.multiplyScalar(1 / f); return { k: Math.min(1.1, ((4 * Math.PI * f) / A) * 0.27), c: f > 0 ? c.lerp(t.set('#ffffff'), 0.35) : c };
   }
 
   // ---------------------------------------------------------------- raid lifecycle
