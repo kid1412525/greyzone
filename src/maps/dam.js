@@ -162,7 +162,7 @@ PRELOADERS.dam = () => { const low = touchMode || globalThis.game?.settings?.qua
 const LOOT_FIX = {
   'jacket|-99.8|14.85|-77.5': [-99.88, -77.5, 0], 'jacket|-93.8|17.65|-77.5': [-94.28, -77.5, 0], 'jacket|-91.37|17.22|-72.76': [-91.37, -72.84, 0], 'jacket|-85.1|19.6|-70.85': [-84.9, -72.11, -2.94],
   'jacket|-81.8|20.45|-77.5': [-82.28, -77.5, 0], 'jacket|-85.1|14|-54.85': [-85.02, -54.85, 2.99], 'jacket|-99.8|17.65|-61.5': [-100.28, -61.5, 0],
-  'jacket|-93.2|19.6|-59.6': [-93.28, -59.6, 1.75], 'jacket|-93.8|20.45|-61.5': [-94.28, -61.5, 0], 'crate|72.4|33.92|84': [72.53, 83.91, 1.57],
+  'jacket|-93.2|19.6|-59.6': [-93.28, -59.6, 1.75], 'jacket|-93.8|20.45|-61.5': [-94.28, -61.5, 0], 'crate|72.4|33.92|84': [72.53, 83.91, 1.57], 'medcase|87.7|36|31.3': [87.94, 31.3, 0],
 };
 
 export function buildDam(w) {
@@ -313,7 +313,7 @@ export class DamRuntime {
     const build = () => {
       if (this.forest || w.objects.parent == null) return;
       const safe = (n, f) => { try { f(); } catch (e) { console.error('[dam] ' + n, e); } };        // one missing asset must not take the forest with it
-      if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk/)].filter(Boolean); }); }
+      if (!this.dressed) { this.dressed = true; safe('props', () => { this.props = buildProps(K.props, w.objects); K.near.push(...propShades(K, w.objects)); }); safe('rocks', () => { this.rocks = [buildRocks(K.inst.rock, K.M.boulder, w.objects), buildRocks(K.inst.stump, K.M.deadwood, w.objects, /^tree_stump/), buildRocks(K.inst.log, K.M.deadwood, w.objects, /^dead_tree_trunk_0/)].filter(Boolean); }); }
       this.forest = new Forest(game.renderer, K.inst.cedar, K.inst.lod, { quality: key });
       this.under = new Under((K.under ||= plantUnder(w, K)), { quality: key });
       w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
@@ -660,7 +660,8 @@ export class DamRuntime {
     }
     const on = I.power, hz = AIR.uHzH.value, sky = Math.min(1, (hz.r + hz.g + hz.b) / 1.6); this.sky = sky; let bn = 0; _bc.setRGB(0, 0, 0); U.uLmN.value = A.near.length; U.uLmK.value.set(this.game.post?.fx?.haze?.on ? 0 : (A.at ? 0.0008 : 0.0014) * A.k, (A.at ? 0.27 : 0.25) * A.k, 0.009 * A.k);
     A.near.forEach((e, i) => {
-      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade ? 1 : 0, 6, dt); U.uLs.value[i] = ly;
+      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; const nw = performance.now(); e.w0 = ly >= 0 ? 0 : e.w0 || nw; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade || nw - e.w0 > 1500 ? 1 : 0, 6, dt);      // a slow machine takes long to draw the shadows of a lamp: after 1.5 s it burns without them rather than leaving the place black
+      U.uLs.value[i] = ly;
       const p = (e.day ? 30 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1) * e.sk, r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
       U.uLm.value[i].set(e.x, e.y, e.z, p); U.uLc.value[i].copy(e.c); e.now = p; U.uLd.value[i].set(A.k, e.d, e.r);
     });
