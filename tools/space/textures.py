@@ -93,7 +93,7 @@ class Cv:
         qx, qy = np.abs(X - cx) - hx, np.abs(Y - cy) - hy
         return I, X, Y, np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
 
-    def plate(s, x0, y0, x1, y1, r=0.02, gap=0.006, depth=0.007, bev=0.006, lift=0.0, col=None, rough=None, metal=None, tone=0.0):
+    def plate(s, x0, y0, x1, y1, r=0.02, gap=0.006, depth=0.007, bev=0.006, lift=0.0, col=None, rough=None, metal=None, tone=0.0, gk=0.18):
         """A panel: bevelled edge, dark gap around it. lift = height of its face."""
         I, X, Y, d = s.rr(x0 + gap / 2, y0 + gap / 2, x1 - gap / 2, y1 - gap / 2, r)
         face = 1 - ss(-bev, 0, d)
@@ -104,7 +104,7 @@ class Cv:
         if rough is not None: s.r[I] = np.where(inside, rough, s.r[I])
         if metal is not None: s.m[I] = np.where(inside, metal, s.m[I])
         g = (d >= -0.001) & (d < gap)
-        s.c[I] = np.where(g[..., None], s.c[I] * 0.18, s.c[I]); s.r[I] = np.where(g, 0.85, s.r[I])
+        s.c[I] = np.where(g[..., None], s.c[I] * gk, s.c[I]); s.r[I] = np.where(g, 0.85, s.r[I])
         return I, X, Y, d
 
     def bump(s, x0, y0, x1, y1, r, dh, bev=0.005, col=None, rough=None, metal=None):
@@ -457,11 +457,13 @@ def solar():
 def comp():
     """White moulded composite shells (living quarters, corridors, medical), drawn as one wall bay of 2.4 m: tall kick panels, a narrow service strip at hip height with pull tabs
     and connectors, large upper shells. Joints line up vertically and are hair-thin; only the pieces that come off for service carry screws."""
-    cv = Cv(2.4, 2.4, 1024 / 2.4, (0.655, 0.645, 0.615), 0.44); R = np.random.default_rng(61); P = lambda x0, y0, x1, y1, r=0.028, t=0.0: cv.plate(x0, y0, x1, y1, r, 0.0050, 0.0075, 0.007, tone=t)
+    cv = Cv(2.4, 2.4, 1024 / 2.4, (0.655, 0.645, 0.615), 0.44); R = np.random.default_rng(61); ro = (0.44 + 0.045 * k for k in (1, -1, 0, 1.2, -0.6, -1, 0.8, 0))
+    def P(x0, y0, x1, y1, r=0.028, t=0.0):      # hairline joint; a rolled edge that catches the light; each shell from another batch: tone and gloss of its own
+        I, X, Y, d = cv.plate(x0, y0, x1, y1, r, 0.0034, 0.0060, 0.010, tone=t, rough=next(ro), gk=0.42); e = np.exp(-((d + 0.0050) / 0.0028) ** 2); cv.c[I] *= (1 + 0.13 * e)[..., None]; cv.r[I] -= 0.08 * e
     H = 2.4; up = lambda y: H - y      # v runs downwards in the picture; the wall is described from the floor
-    P(0, up(0.98), 1.2, up(0), t=-0.02); P(1.2, up(0.98), 2.4, up(0), t=0.01)
-    P(0, up(1.22), 0.6, up(0.98), 0.02, 0.02); P(0.6, up(1.22), 1.8, up(0.98), 0.02, -0.015); P(1.8, up(1.22), 2.4, up(0.98), 0.02, 0.0)
-    P(0, up(2.4), 0.6, up(1.22), t=0.015); P(0.6, up(2.4), 1.8, up(1.22), t=0.0); P(1.8, up(2.4), 2.4, up(1.22), t=-0.015)
+    P(0, up(0.98), 1.2, up(0), t=-0.045); P(1.2, up(0.98), 2.4, up(0), t=0.03)
+    P(0, up(1.22), 0.6, up(0.98), 0.02, 0.03); P(0.6, up(1.22), 1.8, up(0.98), 0.02, -0.05); P(1.8, up(1.22), 2.4, up(0.98), 0.02, 0.0)
+    P(0, up(2.4), 0.6, up(1.22), t=0.035); P(0.6, up(2.4), 1.8, up(1.22), t=0.0); P(1.8, up(2.4), 2.4, up(1.22), t=-0.045)
     for x0, y0, x1, y1 in ((0.6, 0.98, 1.8, 1.22), (1.2, 0, 2.4, 0.98)):      # the two pieces with screws: service strip, one kick panel
         for x in (x0 + 0.05, x1 - 0.05) if x1 - x0 < 1 else (x0 + 0.05, (x0 + x1) / 2, x1 - 0.05):
             for y in (y0 + 0.045, y1 - 0.045): cv.disc(x, up(y), 0.0105, -0.0016, 0.0025); cv.disc(x, up(y), 0.0070, 0.0012, 0.0025, (0.46, 0.46, 0.45), 0.35, 0.5)
@@ -472,7 +474,7 @@ def comp():
     # hands and shoulders: soft grey smudges, most of them between hip and shoulder; boot marks above the floor
     Y = 2.4 - (np.arange(cv.H) + 0.5)[:, None] / cv.ppm; band = 0.35 + 0.9 * np.exp(-((Y - 1.25) / 0.35) ** 2) + 0.8 * np.exp(-(Y / 0.16) ** 2)
     m = np.clip(fnoise(cv.H, cv.W, 2.4, 64, lo=2) * 0.5 - 0.25, 0, 1) * band; cv.c *= (1 - 0.12 * m)[..., None]; cv.r = np.clip(cv.r + 0.16 * m, 0, 1)
-    finish('comp', cv, 65, dirt=0.50, wear=0.16, scuff=0.26, grain=0.010, micro=0.25, hscale=0.04)
+    finish('comp', cv, 65, dirt=0.32, wear=0.16, scuff=0.26, grain=0.010, micro=0.25, hscale=0.04)
 
 
 def deck():
