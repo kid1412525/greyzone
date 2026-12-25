@@ -34,3 +34,7 @@ GREYZONE — 人物（敵・味方・ボス・拠点の人・宇宙服）の素�
 3) 自作 — 防弾ベストと重い防具、ヘルメット（一部）、背負い袋、肩ひも、ベルト、腕章、「警備」の反射ベスト、面、溶接面、頭巾、野戦帽、ゴーグル、
    外套、毛皮、前掛け、ギリースーツ、長靴と脚絆、大槌、手袋の当てと留め帯、商人が手に持つ道具、布・革・毛・鉄の絵（tools/chars/gear.mjs, gear2.mjs, gear3.mjs, hivis.mjs, gloves.mjs, trim.py, kit.py）。
    銃は public/models/weapons の自作モデルを軽くした物（tools/chars/guns.mjs）。
+
+4) 手袋（hands.bin の gl_fp、glove_c / glove_n.webp）— 自作の一人称の手袋（public/models/arms/arm.glb）を人物の手の骨へ移した物（tools/chars/gloves2.mjs, gloves2.py）。
+   革と布の目の元: ambientCG "Leather028", "Fabric063"（CC0 1.0） https://ambientcg.com/
+   銃ごとの指の曲げ（src/chars/grips.js）は tools/chars/grips.mjs が銃の形から求めた数値。
