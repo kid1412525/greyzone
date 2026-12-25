@@ -210,9 +210,9 @@ export function meleeImpactFX(effects, p, dir, kind, heavy) {
       wisp(2, [0.70, 0.80, 0.86], 0.20, 0.26, 0.34, -0.15); break;
     }
     case 'crescent': fly(n, 0.45, 2, 5, 0.08, 0.16, { lean: -0.8, up: 0.2 }); break;
-    case 'burn': fly(n + 5, 0.85, 1.6, 5.5, 0.12, 0.30, { up: 0.30 }); fly(3, 0.8, 1.5, 3.2, 0.35, 0.55, { up: 0.6 }); wisp(2, [0.30, 0.28, 0.27], 0.22, 0.30, 0.45, 0.55); break;      // molten spatter and a curl of smoke
+    case 'burn': fly(heavy ? 7 : 4, 0.6, 1.6, 5.5, 0.12, 0.30, { up: 0.15, lean: 0.8 }); fly(2, 0.8, 1.5, 3.2, 0.35, 0.55, { up: 0.6 }); wisp(2, [0.30, 0.28, 0.27], 0.22, 0.30, 0.45, 0.55); break;      // molten spatter and a curl of smoke
   }
   // a touch of its colour on whatever is close; held off the surface, or the light would paint the whole body
-  if (C.hit !== 'gust' && C.hit !== 'shatter') effects.flashLight?.(_lp.copy(p).addScaledVector(back, 0.30).setY(p.y + 0.10), heavy ? 1.1 : 0.55, 0.06, C.glow);
+  if (C.hit !== 'gust' && C.hit !== 'shatter') effects.flashLight?.(_lp.copy(p).addScaledVector(back, 0.30).setY(p.y + 0.10), (heavy ? 0.50 : 0.26) * (C.hit === 'burn' ? 1.3 : 1), 0.034, C.glow);
   return C.hit === 'quake' ? (heavy ? 0.28 : 0.1) : heavy ? 0.06 : 0;
 }
