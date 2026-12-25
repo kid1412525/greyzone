@@ -11,12 +11,12 @@ import { tank, bags } from './space-shell.js';
 import { numeral } from './space-hgr.js';
 import { bolt } from './space-craft.js';
 import { bend } from './space-pipe.js';
+import { solid } from './turned.js';
 import { container } from './space-yard.js';
 import { barrier } from './space-gate.js';
 import { cone, hazard } from './space-front.js';
 
 const PI = Math.PI, HID = { visible: false }, NONAV = { visible: false, noNav: true }, ORANGE = '#c8601c', YEL = '#d9a21c', ST = '#5d646a', GR = '#8b9197', RAWC = '#f0eee8', SOIL = [0.30, 0.292, 0.275];
-const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal') => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, mat, HID); };
 
 export const SITE = { x: 0, z: 97, r: 14, h: 11.4 };
 const { x: CX, z: CZ, r: R, h: HT } = SITE, T = 0.62, SH = 0.13, CO = 28, HC = HT / CO, NS = 144, DA = PI * 2 / NS;
@@ -49,7 +49,7 @@ export function printedDome(w, K) {
         tri2(A0[0], M0[0], Z0[0], nn); tri2(A0[0], B0[0], M0[0], nn); tri2(A0[1], Z0[1], M0[1], nn.map((v) => -v)); tri2(A0[1], M0[1], B0[1], nn.map((v) => -v)); for (const [p, r] of [[B0, M0], [M0, Z0]]) { if (s > 0) K.quad('printed', p[0], r[0], r[1], p[1], cc, null, [0, 1, 0]); else K.quad('printed', r[0], p[0], p[1], r[1], cc, null, [0, 1, 0]); } } }
   }
   // collision: three tiers for each pair of segments
-  for (let k = 0; k < NS; k += 2) { const m = (k + 1) * DA, top = Math.max(L[k], L[k + 1]) * HC, open = gate(k, 0) && gate(k + 1, 0); for (const [ya, yb] of [[0, 3.6], [3.6, 6.4], [6.4, 9.4]]) { if (top <= ya + 0.2) continue; const lo = open && ya === 0 ? GATE[1] * HC : ya, hi = Math.min(yb, top); if (hi - lo < 0.12) continue; const q = P(m, rad((ya + Math.min(yb, top)) / 2) - T / 2, 0); w.B(q[0] - 0.66, lo - (lo ? 0 : 0.3), q[2] - 0.66, q[0] + 0.66, hi, q[2] + 0.66, 'concrete', HID); } }
+  for (let k = 0; k < NS; k++) { const m = (k + 0.5) * DA, top = L[k] * HC, open = gate(k, 0); for (const [ya, yb] of [[0, 3.6], [3.6, 6.4], [6.4, 9.4]]) { if (top <= ya + 0.2) continue; const lo = open && ya === 0 ? GATE[1] * HC : ya, hi = Math.min(yb, top); if (hi - lo < 0.12) continue; const q = P(m, rad((ya + Math.min(yb, top)) / 2) - T / 2, 0); w.B(q[0] - 0.40, lo - (lo ? 0 : 0.3), q[2] - 0.40, q[0] + 0.40, hi, q[2] + 0.40, 'concrete', HID); } }
   portals(K); marks(K, L); floor(K, g); robot(w, K, L); scaffold(w, K); goods(w, K);
 }
 
@@ -91,7 +91,7 @@ function floor(K, g) {
 function robot(w, K, L) {
   const an = -1.86, top = L[Math.floor(((an / (PI * 2)) % 1 + 1) % 1 * NS)] * HC, tip = rad(top) - T / 2, YB = 0.85;
   K.cyl('conc', CX, -0.2, CZ, 1.9, 0.42, { col: '#d6d3cb', seg: 40, bev: 0.05 }); K.cyl('paint', CX, 0.22, CZ, 1.55, 0.34, { col: ST, seg: 36, bev: 0.03 }); K.cyl('steel', CX, 0.56, CZ, 1.34, 0.29, { col: '#aeb4b8', seg: 40, bev: 0.02 }); for (let k = 0; k < 24; k++) { const a = k / 24 * PI * 2; bolt(K, [CX + Math.sin(a) * 1.44, 0.56, CZ + Math.cos(a) * 1.44], [0, 1, 0], 0.032, 0.026, '#9aa0a5'); }
-  w.B(CX - 1.5, 0, CZ - 1.5, CX + 1.5, YB, CZ + 1.5, 'metal', HID); w.B(CX - 0.8, YB, CZ - 0.8, CX + 0.8, 11, CZ + 0.8, 'metal', HID);
+  w.B(CX - 1.5, 0, CZ - 1.5, CX + 1.5, YB, CZ + 1.5, 'metal', HID); w.B(CX - 0.8, YB, CZ - 0.8, CX + 0.8, YB + 7.1, CZ + 0.8, 'metal', { visible: false, noBullet: true }); w.B(CX - 1.0, YB + 7.1, CZ - 1.0, CX + 1.0, YB + 8.5, CZ + 1.0, 'metal', HID); for (const a of [-1, 1]) for (const b of [-1, 1]) { const u = a * 0.72, v = b * 0.72, c = Math.cos(PI - an), s = Math.sin(PI - an), px = CX + u * c + v * s, pz = CZ - u * s + v * c; w.B(px - 0.07, YB, pz - 0.07, px + 0.07, YB + 7.1, pz + 0.07, 'metal', NONAV); }
   K.at(CX, YB, CZ, PI - an, () => { const Sx = 0.72, H = 11.6, N = 12;
     for (let i = 0; i < N; i++) { const y0 = i * H / N, y1 = (i + 1) * H / N, C = [[-Sx, -Sx], [Sx, -Sx], [Sx, Sx], [-Sx, Sx]]; for (let k = 0; k < 4; k++) { const [a, b] = C[k], [c, d] = C[(k + 1) % 4]; K.bar('paint', [a, y0, b], [a, y1, b], 0.12, ORANGE); K.bar('paint', [a, y1, b], [c, y1, d], 0.07, ORANGE); K.bar('paint', i % 2 ? [a, y0, b] : [c, y0, d], i % 2 ? [c, y1, d] : [a, y1, b], 0.06, ORANGE); if (i % 3 === 2) K.box('paint', a - 0.10, y1 - 0.10, b - 0.10, a + 0.10, y1 + 0.10, b + 0.10, { col: '#a84e16', bev: 0.012 }); } }
     for (let y = 0.4; y < 7.0; y += 0.3) K.cyl('paint', 0, y, -Sx - 0.13, 0.012, 0.42, { axis: 'x', col: YEL, seg: 6 }); for (const s of [-0.21, 0.21]) K.tube('paint', [[s, 0.2, -Sx - 0.13], [s, 7.4, -Sx - 0.13]], 0.018, { col: YEL, seg: 7 });
@@ -128,7 +128,7 @@ function goods(w, K) {
     const q = (r, y) => [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]], A = q(0.30, 1.25), B = q(1.30, 2.75), C = q(1.30, 3.05); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; K.quad('paint', A[j], A[i], B[i], B[j], '#b7bdc0'); K.quad('paint', B[j], B[i], C[i], C[j], '#b7bdc0'); K.quad('paint', A[i], A[j], B[j], B[i], '#6d7378'); K.quad('paint', B[i], B[j], C[j], C[i], '#6d7378'); K.bar('paint', C[i], C[j], 0.07, '#8b9197'); K.bar('paint', B[i], B[j], 0.05, '#8b9197'); K.bar('paint', A[i], B[i], 0.05, '#9aa0a5'); }
     for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const F = (u, v) => { const x = lerp(-1.24, 1.24, u / 7), z = lerp(-1.24, 1.24, v / 7), d = Math.hypot(x + 0.25, z - 0.1); return [x, 2.62 + 0.42 * Math.exp(-d * d * 1.6) + 0.02 * Math.sin(u * 5 + v * 3), z]; }; K.quad('pad', F(i, j + 1), F(i + 1, j + 1), F(i + 1, j), F(i, j), SOIL); }
     K.cyl('paint', 0, 0.55, 0, 0.27, 0.70, { col: ST, seg: 22, bev: 0.03 }); K.cyl('paint', 0.27, 0.78, 0, 0.13, 0.42, { axis: 'x', col: '#3f6f9a', seg: 18, bev: 0.02 }); K.sign('造形材 3 号配合', 0, 2.9, 1.305, 0, 1.3, 0.24, { bg: '#e9e7e0' }); });
-  w.B(CX + 5.4, 0, CZ + 4.2, CX + 8.2, 3.0, CZ + 7.0, 'metal', HID);
+  w.B(CX + 5.6, 0, CZ + 4.4, CX + 8.0, 1.7, CZ + 6.8, 'metal', { visible: false, noBullet: true }); w.B(CX + 6.4, 0, CZ + 5.2, CX + 7.2, 1.7, CZ + 6.0, 'metal', HID); w.B(CX + 6.0, 1.7, CZ + 4.8, CX + 7.6, 2.3, CZ + 6.4, 'metal', HID); w.B(CX + 5.5, 2.3, CZ + 4.3, CX + 8.1, 3.05, CZ + 6.9, 'metal', HID);
   K.tube('dark', bend([[CX + 6.4, 0.62, CZ + 5.2], [CX + 5.4, 0.12, CZ + 4.2], [CX + 3.6, 0.11, CZ + 1.4], [CX + 2.3, 0.11, CZ + 1.9], [CX + 1.2, 0.4, CZ + 1.2], [CX + 0.95, 1.2, CZ + 0.55]], 0.5, 5), 0.075, { col: '#2a2d30', seg: 10 });
   K.sphere('pad', CX + 8.4, -0.16, CZ + 3.4, 1.15, { seg: 24, rings: 10, t0: 0, t1: PI / 2, sy: 0.52, col: [0.96, 0.945, 0.92] }); K.at(CX + 7.6, 0.10, CZ + 3.0, 0.8, () => { K.tube('paint', [[0, 0.30, 0], [0.18, 1.35, -0.42]], 0.016, { col: '#a08a5a', seg: 8 }); K.box('steel', -0.13, 0.0, -0.02, 0.13, 0.32, 0.012, { col: '#8a9095', bev: 0.005 }); }, 0.12);
   for (const [px, pz, q, n] of [[5.2, -5.4, 0.1, 3], [7.4, -3.4, 0.25, 2], [-4.2, -7.2, -0.3, 3], [-5.6, 8.2, 0.4, 2], [3.6, 8.9, 0, 3]]) { K.at(CX + px, 0, CZ + pz, q, () => { for (const s of [-0.48, 0, 0.48]) K.box('paint', -0.75, 0.0, s - 0.05, 0.75, 0.10, s + 0.05, { col: '#6d7479', bev: 0.006 }); K.box('paint', -0.75, 0.10, -0.55, 0.75, 0.13, 0.55, { col: GR, bev: 0.006 }); for (let l = 0; l < n; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { if (l === n - 1 && a === 2 && b === (n & 1)) continue; const j = ((a * 5 + b * 3 + l * 7) % 5 - 2) * 0.006, t = 0.93 + ((a + b * 2 + l * 3) % 4) * 0.02; K.box('printed', -0.72 + a * 0.49 + j, 0.14 + l * 0.33, -0.52 + b * 0.53 - j, -0.26 + a * 0.49 + j, 0.45 + l * 0.33, -0.02 + b * 0.53 - j, { col: [t, t * 0.99, t * 0.97], bev: 0.022 }); } for (const x of [-0.35, 0.35]) K.box('paint', x - 0.016, 0.13, -0.545, x + 0.016, 0.14 + n * 0.33, -0.54, { col: '#2a4e7a', bev: 0 }); }); solid(w, CX + px, 0, CZ + pz, q, 1.5, 0.14 + n * 0.33, 1.1, 'concrete'); }

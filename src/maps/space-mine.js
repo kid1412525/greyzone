@@ -12,6 +12,7 @@ import { U } from './space-mat.js';
 import { stairs, railing, railRun } from './space-base.js';
 import { wheel, rock, skin, dusty, bolt } from './space-craft.js';
 import { bend } from './space-pipe.js';
+import { solid } from './turned.js';
 import { container } from './space-cont.js';
 import { oreCart } from './space-cart.js';
 
@@ -20,7 +21,6 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)), hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const at = (a, r) => { const x = MINE.x + Math.cos(a) * r, z = MINE.z + Math.sin(a) * r; return [x, groundH(x, z), z]; };
 const inward = (a) => Math.atan2(-Math.cos(a), -Math.sin(a));   // yaw that turns local +z to the middle of the pit
-const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal', o = HID) => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, mat, o); };
 const REG = [-0.6, 0, 1], ICE = [0.85, 0, 1];   // vertex "colours" of the material 'iceface': [how icy, weight of the bands, tone]
 
 /** Grid of points P(u, v, i, j) as one smooth sheet; its front looks along ∂u × ∂v. */
@@ -73,7 +73,7 @@ function shade(w, K) {
   SH.S.forEach((s, i) => { const [x, z] = shadeAt(s), y = groundH(x, z); K.at(x, y, z, yaw, () => { K.box('conc', -0.95, -0.5, -0.95, 0.95, 0.36, 0.95, { col: '#d2cfc7', bev: 0.06, step: 1.2 }); K.box('steel', -0.6, 0.36, -0.6, 0.6, 0.40, 0.6, { col: '#7d8389', bev: 0.006 }); for (const a of [-1, 1]) for (const b of [-1, 1]) bolt(K, [a * 0.52, 0.40, b * 0.52], [0, 1, 0], 0.035, 0.03); lattice(K, 0.40, TOP - y, 0.38, 0.38, 13, i % 2 ? '#c9ccca' : '#cfd1ce', '#a7acaf', 0.085, 0.042);
       K.box('paint', -0.50, TOP - y, -0.50, 0.50, TOP - y + 0.12, 0.50, { col: ST, bev: 0.012 }); K.cyl('steel', 0, TOP - y + 0.12, 0, 0.022, 0.9, { col: '#aeb4b8', seg: 8 }); K.sphere('blink', 0, TOP - y + 1.06, 0, 0.09, { seg: 10, rings: 6, col: [3.6, 0.28, 0.16] }); K.box('paint', 0.42, 1.1, -0.18, 0.62, 1.75, 0.18, { col: '#c0932a', bev: 0.015 });
       for (const [a, b, c] of [[1.55, 2.15, ORANGE], [2.15, 2.75, '#dcdad2']]) for (const p of [-1, 1]) for (const q of [-1, 1]) K.bar('paint', [p * 0.38, a, q * 0.38], [p * 0.38, b, q * 0.38], 0.093, c); numeral(K, String(i + 1), y); });
-    w.B(x - 0.95, y - 0.5, z - 0.95, x + 0.95, y + 0.38, z + 0.95, 'concrete', HID); w.B(x - 0.45, y, z - 0.45, x + 0.45, TOP, z + 0.45, 'metal', NONAV);
+    w.B(x - 0.95, y - 0.5, z - 0.95, x + 0.95, y + 0.38, z + 0.95, 'concrete', HID); w.B(x - 0.45, y, z - 0.45, x + 0.45, TOP, z + 0.45, 'metal', { ...NONAV, noBullet: true }); w.B(x - 0.10, y, z - 0.10, x + 0.10, TOP, z + 0.10, 'metal', NONAV);
     const [bx, bz] = shadeAt(s + (s < 0 ? -2.2 : s === 0 ? -2.6 : 2.2), 7.6), [fx, fz] = shadeAt(s, -6.6), [tx, tz] = shadeAt(s, 0.35), [ux, uz] = shadeAt(s, -0.35); wire([tx, TOP - 0.7, tz], anchor(bx, bz)); wire([ux, TOP - 2.8, uz], anchor(fx, fz)); });
   for (let i = 0; i < 6; i++) for (const [h, sag] of [[TOP + 0.02, 0.22], [SH.y0 - 0.25, 0.10]]) { const [ax, az] = shadeAt(SH.S[i], -0.4), [bx, bz] = shadeAt(SH.S[i + 1], -0.4); wire([ax, h, az], [bx, h, bz], 0.02, '#8d9398', sag); }
   // ---- film
@@ -206,7 +206,7 @@ function tent(w, K, x, y, z, yaw, far) {
   const P = (u, v, o = 0) => { const a = -u * PI * 2, [r0, h] = prof(v), rib = Math.abs(Math.sin(u * n * PI)) ** 0.7, r = r0 * (1 + 0.052 * rib * (1 - v * 0.5)) + 0.02 * nz(u * 40, v * 9) + o; return [Math.sin(a) * r, h + 0.05 * rib * v, Math.cos(a) * r]; };   // u = 0: the door, local +z
   K.at(x, y, z, yaw, () => {
     const col = (u, v) => { const f = 0.88 + 0.12 * nz(u * 14, v * 6), rib = Math.abs(Math.sin(u * n * PI)), low = smooth((0.42 - v) / 0.4) * (0.6 + 0.4 * nz(u * 22, v * 11)); return [lerp(0.66, 0.80, low) * f * (0.78 + 0.22 * Math.min(1, rib * 6)), lerp(0.64, 0.83, low) * f * (0.78 + 0.22 * Math.min(1, rib * 6)), lerp(0.60, 0.88, low) * f * (0.78 + 0.22 * Math.min(1, rib * 6))]; };
-    sheet(K, 'film', far ? 40 : 120, far ? 10 : 26, P, { col, keep: (u, v) => { const a = Math.abs(sgn(u * PI * 2)), h = prof(v)[1]; return !(a < DR && h < DH); }, uv: (u, v) => [u * 9, v * 2.2] });
+    sheet(K, 'film', far ? 40 : 120, far ? 10 : 26, (u, v) => P(u, v), { col, keep: (u, v) => { const a = Math.abs(sgn(u * PI * 2)), h = prof(v)[1]; return !(a < DR && h < DH); }, uv: (u, v) => [u * 9, v * 2.2] });
     // ribs, crown ring, ballast tube, straps and pegs
     for (let k = 0; k < n; k++) { const u = k / n, L = []; for (let j = 0; j <= 12; j++) { const q = P(u, j / 12 * 0.95, 0.03); if (k === 0 && q[1] < DH) continue; L.push(q); } K.tube('fabric', L, 0.055, { col: '#c9c6bd', seg: 7 }); } K.torus('paint', 0, H + 0.02, 0, 0.42, 0.05, { seg: 26, rs: 8, col: ORANGE }); K.cyl('paint', 0, H - 0.02, 0, 0.40, 0.05, { col: '#b8bdbd', seg: 26 }); K.cyl('steel', 0, H + 0.03, 0, 0.10, 0.36, { col: '#9aa0a5', seg: 16 }); K.torus('quilt', 0, 0.12, 0, R + 0.24, 0.20, { seg: 56, rs: 9, col: '#8f8b81', a0: -PI / 2 + DR + 0.06, a1: PI * 1.5 - DR - 0.06 });
     if (!far) for (let k = 0; k < 15; k++) { const a = DR + 0.12 + k / 14 * (PI * 2 - 2 * DR - 0.24), s = Math.sin(a), c = Math.cos(a), e = R + 1.15; K.bar('fabric', [s * (R + 0.05), 1.05, c * (R + 0.05)], [s * e, 0.05, c * e], 0.035, ORANGE, 0.006); K.cyl('steel', s * e, -0.1, c * e, 0.018, 0.30, { col: '#c3c7c9', seg: 7 }); K.box('paint', s * e - 0.07, 0.0, c * e - 0.07, s * e + 0.07, 0.03, c * e + 0.07, { col: GR, bev: 0.005 }); }

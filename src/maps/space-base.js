@@ -136,7 +136,7 @@ function dome(w, K, rt) {
   const N = 72, gate = (a) => [0, PI / 2, PI, -PI / 2].some((g) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < 0.128);
   for (let i = 0; i < N; i++) {
     const a0 = i / N * PI * 2, a1 = (i + 1) / N * PI * 2, am = (a0 + a1) / 2, P = (a, q, y) => [Math.sin(a) * q, y, -Math.cos(a) * q], open = gate(am);
-    if (!open) { const m = [0, 3, 0, 2, 0, 5][i % 6] / 8; K.quad('wall', P(a0, r, 0), P(a1, r, 0), P(a1, r, base), P(a0, r, base), '#ffffff', [[m, 0], [m + 0.125, 0], [m + 0.125, 1], [m, 1]], [P(a0, -1, 0), P(a1, -1, 0), P(a1, -1, 0), P(a0, -1, 0)]); w.B(Math.sin(am) * (r + 0.35) - 0.72, 0, -Math.cos(am) * (r + 0.35) - 0.72, Math.sin(am) * (r + 0.35) + 0.72, base + 0.35, -Math.cos(am) * (r + 0.35) + 0.72, 'metal', { visible: false }); }
+    if (!open) { const m = [0, 3, 0, 2, 0, 5][i % 6] / 8; K.quad('wall', P(a0, r, 0), P(a1, r, 0), P(a1, r, base), P(a0, r, base), '#ffffff', [[m, 0], [m + 0.125, 0], [m + 0.125, 1], [m, 1]], [P(a0, -1, 0), P(a1, -1, 0), P(a1, -1, 0), P(a0, -1, 0)]); for (const q of [0.25, 0.75]) { const t = a0 + (a1 - a0) * q, X = Math.sin(t) * (r + 0.36), Z = -Math.cos(t) * (r + 0.36); w.B(X - 0.42, 0, Z - 0.42, X + 0.42, base + 0.35, Z + 0.42, 'metal', { visible: false }); } }
   }
   K.torus('paint', 0, base + 0.12, 0, r + 0.1, 0.24, { seg: 72, rs: 8, col: '#8f959b' }); geodesic(w, K, cy, R, base + 0.12);
   // jambs of the four gates: from the edge of the ring wall to the lining of the corridor behind it
@@ -163,7 +163,7 @@ function geodesic(w, K, cy, R, cut) {
   for (const [a, b] of edges.values()) { K.bar('dark', a, b, 0.13, '#cfd1d1', 0.20); }
   for (const p of nodes.values()) { const n = nrm([p[0], p[1] - cy, p[2]]); K.tube('steel', [[p[0] - n[0] * 0.13, p[1] - n[1] * 0.13, p[2] - n[2] * 0.13], [p[0] + n[0] * 0.13, p[1] + n[1] * 0.13, p[2] + n[2] * 0.13]], 0.17, { seg: 12, col: '#b9bdc1' }); }
   // collision shell: rings of blocks where the glass is steep (nobody jumps onto the wall and drops in through it), 1.5 m columns above
-  for (let y = cut - 0.1; y < 10.9; y += 1) { const r = Math.sqrt(R * R - (y + 0.5 - cy) ** 2), n = Math.round(PI * 2 * r / 1.3); for (let k = 0; k < n; k++) { const a = k / n * PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; w.phys.addBox(x - 0.72, y, z - 0.72, x + 0.72, y + 1, z + 0.72, 'glass', { noNav: true }); } }
+  for (let y = cut - 0.1; y < 10.9; y += 1) { const r = Math.sqrt(R * R - (y + 0.5 - cy) ** 2), n = Math.round(PI * 2 * r / 0.72); for (let k = 0; k < n; k++) { const a = k / n * PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; w.phys.addBox(x - 0.42, y, z - 0.42, x + 0.42, y + 1, z + 0.42, 'glass', { noNav: true }); } }
   for (let x = -18; x < 18; x += 1.5) for (let z = -18; z < 18; z += 1.5) { const cx = x + 0.75, cz = z + 0.75, q = R * R - cx * cx - cz * cz; if (q <= 0) continue; const y = cy + Math.sqrt(q); if (y < cut || Math.hypot(cx, cz) > DOME.r + 0.4) continue; w.phys.addBox(x, y - 0.5, z, x + 1.5, y - 0.05, z + 1.5, 'glass', { noNav: true }); }
 }
 void clamp; void B1; void mulberry32;

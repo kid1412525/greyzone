@@ -5,6 +5,7 @@
 // NASA models (dish, rovers, suits …) are placed by space-models.js.
 // ============================================================
 import { container } from './space-cont.js';
+import { solid, round } from './turned.js';
 import { buildMine } from './space-mine.js';
 import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
@@ -37,7 +38,6 @@ export function buildYard(w, K, rt) {
   K.region('way'); waypoints(w, K); K.region('exits'); exits(w, K); K.lod('shuttle', () => lander(w, K, PADS[0].x, 0.03, PADS[0].z, 2.2, { lit: true, solid: false, name: '最終便' })); K.out();
 }
 /** Collision box around a local footprint turned by yaw (only right angles keep their shape; others use the bounds). */
-const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal') => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, mat, HID); };
 /** Row of small boxes along a diagonal wall. */
 const wallRun = (w, x0, z0, x1, z1, y0, y1, t, mat = 'concrete') => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / t)); for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), z = lerp(z0, z1, k), h = t * 0.62; w.B(x - h, y0, z - h, x + h, y1, z + h, mat, HID); } };
 
@@ -74,7 +74,7 @@ function refinery(w, K) {
   sph(31.5, 27.5, 2.6, '液体酸素'); sph(31.5, 35.2, 2.6, '液体酸素'); sph(31.5, 42.4, 2.1, '液体水素');
   // columns on a common skid + two decks reached by stairs
   K.box('printed', 37.4, -0.3, 25.6, 47.4, 0.25, 30.4, { col: '#e6e4de', bev: 0.05, step: 4 }); w.B(37.4, -0.3, 25.6, 47.4, 0.25, 30.4, 'concrete', HID);
-  for (const [x, r, h, c] of [[39.4, 0.95, 9.2, '#d4d8da'], [42.4, 0.75, 11.2, '#c3c8cb'], [45.2, 1.1, 7.4, '#d9dcdd']]) { const z = 28; K.lathe('paint', [[0, 0], [r * 0.75, 0], [r * 0.75, 0.4], [r, 0.7], [r, h - 0.7], [r * 0.8, h - 0.25], [r * 0.4, h], [0, h]], x, 0.25, z, { seg: 26, col: c, crease: 0.5 }); for (let y = 1.6; y < h - 0.6; y += 1.45) K.torus('steel', x, 0.25 + y, z, r + 0.02, 0.045, { seg: 26, rs: 5, col: '#8a9095' }); K.tube('paint', [[x, h + 0.2, z], [x, h + 0.7, z], [x + 0.9, h + 0.7, z + 0.4], [x + 0.9, 3.4, z + 0.4]], 0.08, { col: '#b7a26a', seg: 8 }); w.B(x - r * 0.85, 0, z - r * 0.85, x + r * 0.85, h, z + r * 0.85, 'metal', HID); }
+  for (const [x, r, h, c] of [[39.4, 0.95, 9.2, '#d4d8da'], [42.4, 0.75, 11.2, '#c3c8cb'], [45.2, 1.1, 7.4, '#d9dcdd']]) { const z = 28; K.lathe('paint', [[0, 0], [r * 0.75, 0], [r * 0.75, 0.4], [r, 0.7], [r, h - 0.7], [r * 0.8, h - 0.25], [r * 0.4, h], [0, h]], x, 0.25, z, { seg: 26, col: c, crease: 0.5 }); for (let y = 1.6; y < h - 0.6; y += 1.45) K.torus('steel', x, 0.25 + y, z, r + 0.02, 0.045, { seg: 26, rs: 5, col: '#8a9095' }); K.tube('paint', [[x, h + 0.2, z], [x, h + 0.7, z], [x + 0.9, h + 0.7, z + 0.4], [x + 0.9, 3.4, z + 0.4]], 0.08, { col: '#b7a26a', seg: 8 }); round(w, x, z, r, 0, h); }
   const deck = (y, x0, z0, x1, z1, rails) => { K.box('grate', x0, y - 0.05, z0, x1, y, z1, { bev: 0, col: '#b0b4b8' }); for (const z of [z0 + 0.05, z1 - 0.05]) K.bar('paint', [x0, y - 0.14, z], [x1, y - 0.14, z], 0.14, GR); w.B(x0, y - 0.1, z0, x1, y, z1, 'metal', { visible: false, noNav: true }); for (const r of rails) railing(w, K, r, y); for (const x of [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1]) for (const z of [z0 + 0.1, z1 - 0.1]) { K.bar('paint', [x, 0, z], [x, y - 0.1, z], 0.1, GR); w.B(x - 0.06, 0, z - 0.06, x + 0.06, y - 0.1, z + 0.06, 'metal', HID); } };
   deck(3.6, 37.2, 29.4, 48.6, 31.2, [[[37.2, 29.4], [37.2, 31.2], [46.2, 31.2]], [[48.6, 31.2], [48.6, 29.4], [37.2, 29.4]]]); stairs(w, K, 47.4, 31.2 + 4.8, 'n', 1.4, 0, 3.6);
   // furnace house with the hopper, glowing slit, conveyor from the pit side
@@ -106,7 +106,7 @@ function masts(w, K) { for (const [x, z, yaw] of MASTS) mast2(w, K, x, gy(x, z),
 function waypoints(w, K) {
   for (const [hw, ...P] of ROADS) { let left = 6, side = 1; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, L = Math.hypot(dx, dz); while (left < L) { const k = left / L, x = ax + dx * k - dz / L * side * (hw + 0.75), z = az + dz * k + dx / L * side * (hw + 0.75); left += 13; side = -side;
     if ((x > -78 && x < 88 && z > -68 && z < 74) || Math.hypot(x, z - 97) < 18 || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 3) || Math.hypot(x - MINE.x, z - MINE.z) < 44 || KEEP.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) continue;
-    const y = gy(x, z), lean = Math.sin(x * 7.3 + z) * 0.05; K.at(x, y, z, x * 3.1, () => { K.lathe('paint', [[0, 0], [0.16, 0], [0.15, 0.05], [0.05, 0.09]].reverse(), 0, -0.01, 0, { seg: 12, col: '#6d7276' }); K.cyl('paint', 0, 0.06, 0, 0.024, 1.22, { col: '#d5d6d2', seg: 8 }); K.cyl('paint', 0, 0.86, 0, 0.0275, 0.20, { col: '#b9552a', seg: 8, bev: 0 }); K.cyl('paint', 0, 1.27, 0, 0.034, 0.05, { col: '#2b2f33', seg: 10 }); K.cyl('beacon', 0, 1.32, 0, 0.022, 0.035, { col: [2.6, 1.5, 0.35], seg: 10, bev: 0 }); }, lean); } left -= L; } }
+    const y = gy(x, z), lean = Math.sin(x * 7.3 + z) * 0.05; K.at(x, y, z, x * 3.1, () => { K.lathe('paint', [[0, 0], [0.16, 0], [0.15, 0.05], [0.05, 0.09]].reverse(), 0, -0.01, 0, { seg: 12, col: '#6d7276' }); K.cyl('paint', 0, 0.06, 0, 0.024, 1.22, { col: '#d5d6d2', seg: 8 }); K.cyl('paint', 0, 0.86, 0, 0.0275, 0.20, { col: '#b9552a', seg: 8, bev: 0 }); K.cyl('paint', 0, 1.27, 0, 0.034, 0.05, { col: '#2b2f33', seg: 10 }); K.cyl('beacon', 0, 1.32, 0, 0.022, 0.035, { col: [2.6, 1.5, 0.35], seg: 10, bev: 0 }); }, lean); w.B(x - 0.05, y, z - 0.05, x + 0.05, y + 1.3, z + 0.05, 'metal', { visible: false, noNav: true, noBullet: true }); } left -= L; } }
   // west: survey stores between the oxygen post and the antenna hill
   container(w, K, -92, gy(-92, -10), -10, 0.45, '#c9cdd0', '測量機材'); blocks(w, K, -84.5, 12.5, 0.9, 3, 11); blocks(w, K, -83.0, 14.0, 0.8, 1, 12); pipeStack(w, K, -100, 6, 1.25); barrier(w, K, -90.5, 1.8, 0.35);
   // east: relay hut at the end of the road, its mast, a barrier line in front

@@ -260,7 +260,7 @@ function hangar(w, K, rt) {
   // collision
   w.wall('z', x0 - 0.2, z0 - 0.4, z1 + 0.4, 0, eave, 0.4, 'metal', [{ at: -48.3, w: 2.0, y0: 0, y1: 2.35 }], HID); w.wall('z', x1 + 0.2, z0 - 0.4, z1 + 0.4, 0, eave, 0.4, 'metal', [], HID); w.wall('x', z1 + 0.2, x0, x1, 0, 12.6, 0.4, 'metal', [{ at: 45, w: 2.0, y0: 0, y1: 2.35 }], HID);
   w.B(x0, 0, z0 - 0.4, cx - doorW / 2, 11, z0, 'metal', HID); w.B(cx + doorW / 2, 0, z0 - 0.4, x1, 11, z0, 'metal', HID); w.B(cx - doorW / 2, doorH, z0 - 0.4, cx + doorW / 2, 12.6, z0, 'metal', HID);
-  for (let i = 1; i <= 9; i++) for (const s of [-1, 1]) { const q0 = (i - 1) / 9, q1 = i / 9, xa = cx + s * q0 * hw, xb = cx + s * q1 * hw, y = topAt(cx + q1 * hw), y2 = topAt(cx + q0 * hw); w.B(Math.min(xa, xb), y - 0.05, z0 - 0.4, Math.max(xa, xb), y2 + 0.42, z1 + 0.4, 'metal', HID); }
+  for (let i = 1; i <= 20; i++) for (const s of [-1, 1]) { const q0 = Math.sin((i - 1) / 40 * PI), q1 = Math.sin(i / 40 * PI), xa = cx + s * q0 * hw, xb = cx + s * q1 * hw, y = topAt(cx + q1 * hw), y2 = topAt(cx + q0 * hw); w.B(Math.min(xa, xb), y - 0.05, z0 - 0.4, Math.max(xa, xb), y2 + 0.42, z1 + 0.4, 'metal', HID); }
   K.zone = zone; hangarIn(w, K, HG); void rt;
 }
 export { railing };

@@ -8,9 +8,9 @@ import { mulberry32 } from '../noise.js';
 import { groundH } from './space-terrain.js';
 import { dusty, bolt } from './space-craft.js';
 import { bend } from './space-pipe.js';
+import { solid } from './turned.js';
 
 const PI = Math.PI, HID = { visible: false }, FR = '#6d7479', DK = '#2e3338', BK = '#1a1d20', GR = '#8b9197';
-const solid = (w, x, y0, z, yaw, lx, h, lz) => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, 'metal', HID); };
 
 export function container(w, K, x, y, z, yaw, col = '#c9cdd0', label = '', o = {}) {
   const L = 6.06, W = 2.44, H = 2.59, hl = L / 2, hw = W / 2, B = 0.12, g = mulberry32(Math.abs(Math.round(x * 13 + z * 29)) + 3), D = dusty(col, B + 0.05, 2.75, 0.62, 0.16), F = dusty(FR, B, 2.6, 0.55, 0.15), low = K.low, lean = o.ground === false ? null : (lx, lz) => groundH(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)) - y;
