@@ -9,7 +9,7 @@ import { Grid } from './inventory.js';
 import { def } from './items.js';
 import { tierColor } from './rarity.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from './weapons.js';
-import { contactShadow, dropShadow, floorPlane, layDown } from './rest.js';
+import { floorPlane, practise, putDown } from './rest.js';
 
 const MERGE_R = 1.2;
 const MAX_SHOWN = 9;
@@ -86,38 +86,46 @@ const segDist = (px, pz, S) => { const t = Math.min(S.h, Math.max(-S.h, (px - S.
 /** Do two things lie on one another? Each covers a strip: centre, direction, half its length without the round ends, half its width. */
 const overlap = (A, B) => { for (let k = -2; k <= 2; k++) if (segDist(A.x + A.dx * A.h * k / 2, A.z + A.dz * A.h * k / 2, B) < A.r + B.r || segDist(B.x + B.dx * B.h * k / 2, B.z + B.dz * B.h * k / 2, A) < A.r + B.r) return true; return false; };
 
-/** The pile = the dropped items themselves, side by side around the drop point (biggest in the middle), clear of each other and of walls. */
-function pileMesh(items, pos, g) {
-  const root = new THREE.Group(), fx = g?.effects, ph = g?.phys, placed = [];
-  const area = (o) => (def(o)?.w || 1) * (def(o)?.h || 1);
-  const shown = [...items].sort((a, b) => area(b) - area(a)).slice(0, MAX_SHOWN);
-  const free = (x, z, dx, dz, len) => { const L = Math.hypot(x, z); if (!ph) return true; if (fx && [-0.8, 0, 0.8].some((k) => Math.abs(fx.floorAt(pos.x + x + dx * len * k, pos.y + 0.9, pos.z + z + dz * len * k, 2) - pos.y) > 0.07 + 0.4 * Math.hypot(x + dx * len * k, z + dz * len * k))) return false; for (const up of [0.1, 0.3]) { const y = pos.y + up; if (L > 0.02 && ph.raycast(pos.x, y, pos.z, x / L, 0, z / L, L)) return false; if (ph.raycast(pos.x + x, y, pos.z + z, dx, 0, dz, len) || ph.raycast(pos.x + x, y, pos.z + z, -dx, 0, -dz, len)) return false; } return true; };
-  shown.forEach((it, i) => {
-    const holder = new THREE.Group(), p = itemProp(it);
-    holder.add(p);
-    const T = layDown(holder, p, ['weapon', 'melee', 'mod'].includes(def(it)?.type));      // on the three points that carry it (rest.js)
-    holder.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const sh = contactShadow(T); if (sh) holder.add(sh);
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < T.length; k += 3) { x0 = Math.min(x0, T[k]); x1 = Math.max(x1, T[k]); z0 = Math.min(z0, T[k + 2]); z1 = Math.max(z1, T[k + 2]); }
-    if (!(x1 > x0)) { x0 = z0 = -0.05; x1 = z1 = 0.05; }
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.min(x1 - x0, z1 - z0) / 2 + 0.012, half = Math.max(x1 - x0, z1 - z0) / 2, h = Math.max(0, half - r), long = half > 0.28, turn = z1 - z0 >= x1 - x0 ? 0 : Math.PI / 2;
-    // guns lie roughly side by side, small things in the gaps around them: the nearest place that is free
-    let best = null, spare = null; const wob = Math.sin(i * 12.9 + items.length) * 0.16;
-    for (let n = 0; n < 150 && !best; n++) {
-      const yaw = long ? 0.7 + wob + Math.floor(n / 25) * 0.52 : i * 2.399 + 0.7, dx = Math.sin(yaw), dz = Math.cos(yaw); let x, z;
-      if (long) { const o = Math.ceil((n % 25) / 2) * (n % 2 ? 1 : -1) * 0.045, al = i ? Math.sin(i * 7.1) * 0.09 : 0; x = dz * o + dx * al; z = -dx * o + dz * al; } else { const q = 0.05 + 0.055 * Math.sqrt(n * 1.4), a = n * 2.399 + i; x = Math.cos(a) * q; z = Math.sin(a) * q; }
-      const S = { x, z, dx, dz, h, r, yaw }; if (placed.some((q) => overlap(S, q))) continue; spare ||= S; if (free(x, z, dx, dz, half)) best = S;
-    }
-    best ||= spare || { x: 0, z: 0, dx: 0, dz: 1, h, r, yaw: 0.7 }; placed.push(best);
-    const inner = new THREE.Group(); inner.position.set(-cx, 0, -cz); while (holder.children.length) inner.add(holder.children[0]); holder.add(inner);
-    holder.rotation.y = best.yaw - turn; holder.position.set(best.x, 0, best.z);
-    if (fx) { const F = floorPlane(fx, pos.x + best.x, pos.y + 0.9, pos.z + best.z, Math.min(0.42, Math.max(0.08, half * 0.75))); if (Math.abs(F.y - pos.y) < 0.75) holder.position.y = F.y - pos.y; holder.quaternion.premultiply(_q.setFromUnitVectors(_up, F.n)); }      // the floor as one sees it, slopes included
-    root.add(holder);
-  });
-  return root;
+const partsOf = (it) => [it.id, it.skin || '', ...Object.entries(it.mods || {}).map(([k, m]) => (m ? k + ':' + m.id : '')).sort()].join(',');
+let warmed = false;
+const sizeOf = (o) => (def(o)?.w || 1) * (def(o)?.h || 1);
+
+/** Lays one item into a pile: the nearest place that is clear of the things already there and of walls. Returns { holder, S }. */
+function lay(it, pos, g, placed) {
+  const fx = g?.effects, ph = g?.phys, holder = new THREE.Group(), i = placed.length;
+  const free = (x, z, dx, dz, len) => {
+    const L = Math.hypot(x, z); if (!ph) return true;
+    if (fx && [-0.8, 0, 0.8].some((k) => Math.abs(fx.floorAt(pos.x + x + dx * len * k, pos.y + 0.9, pos.z + z + dz * len * k, 2) - pos.y) > 0.07 + 0.4 * Math.hypot(x + dx * len * k, z + dz * len * k))) return false;
+    for (const up of [0.1, 0.3]) { const y = pos.y + up; if (L > 0.02 && ph.raycast(pos.x, y, pos.z, x / L, 0, z / L, L)) return false; if (ph.raycast(pos.x + x, y, pos.z + z, dx, 0, dz, len) || ph.raycast(pos.x + x, y, pos.z + z, -dx, 0, -dz, len)) return false; }
+    return true;
+  };
+  const { x0, x1, z0, z1 } = putDown(holder, itemProp(it), partsOf(it), ['weapon', 'melee', 'mod'].includes(def(it)?.type));      // on the three points that carry it (rest.js)
+  holder.traverse((o) => { if (o.isMesh && !o.userData.contact) { o.castShadow = true; o.receiveShadow = true; } });
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.min(x1 - x0, z1 - z0) / 2 + 0.012, half = Math.max(x1 - x0, z1 - z0) / 2, h = Math.max(0, half - r), long = half > 0.28, turn = z1 - z0 >= x1 - x0 ? 0 : Math.PI / 2;
+  // guns lie roughly side by side, small things in the gaps around them
+  let best = null, spare = null; const wob = Math.sin(i * 12.9) * 0.16;
+  for (let n = 0; n < 150 && !best; n++) {
+    const yaw = long ? 0.7 + wob + Math.floor(n / 25) * 0.52 : i * 2.399 + 0.7, dx = Math.sin(yaw), dz = Math.cos(yaw); let x, z;
+    if (long) { const o = Math.ceil((n % 25) / 2) * (n % 2 ? 1 : -1) * 0.045, al = i ? Math.sin(i * 7.1) * 0.09 : 0; x = dz * o + dx * al; z = -dx * o + dz * al; } else { const q = 0.05 + 0.055 * Math.sqrt(n * 1.4), a = n * 2.399 + i; x = Math.cos(a) * q; z = Math.sin(a) * q; }
+    const S = { x, z, dx, dz, h, r, yaw }; if (placed.some((q) => overlap(S, q))) continue; spare ||= S; if (free(x, z, dx, dz, half)) best = S;
+  }
+  const S = best || spare || { x: 0, z: 0, dx: 0, dz: 1, h, r, yaw: 0.7 };
+  const inner = new THREE.Group(); inner.position.set(-cx, 0, -cz); while (holder.children.length) inner.add(holder.children[0]); holder.add(inner);
+  holder.rotation.y = S.yaw - turn; holder.position.set(S.x, 0, S.z);
+  if (fx) { const F = floorPlane(fx, pos.x + S.x, pos.y + 0.9, pos.z + S.z, Math.min(0.42, Math.max(0.08, half * 0.75))); if (Math.abs(F.y - pos.y) < 0.75) holder.position.y = F.y - pos.y; holder.quaternion.premultiply(_q.setFromUnitVectors(_up, F.n)); }      // the floor as one sees it, slopes included
+  return { holder, S };
 }
 
-const removeMesh = (q) => { const L = []; q.mesh?.traverse((o) => { if (o.userData.contact) L.push(o); }); for (const m of L) { m.removeFromParent(); dropShadow(m); } q.mesh?.removeFromParent(); disposeModel(q.mesh); };
+/** Takes something out of a pile again (its shadow is shared and stays: rest.js). */
+const take = (p) => { const L = []; p.holder.traverse((o) => { if (o.userData.contact) L.push(o); }); for (const m of L) m.removeFromParent(); p.holder.removeFromParent(); disposeModel(p.holder); };
+/** The pile = the dropped items themselves, side by side around the drop point. Only what is new is laid down; the rest stays where it lies. */
+function showPile(q, g) {
+  if (!q.mesh) { q.mesh = new THREE.Group(); q.mesh.position.copy(q.pos); q.shown = new Map(); g.scene.add(q.mesh); }
+  const want = [...q.grid.items].sort((a, b) => sizeOf(b) - sizeOf(a)).slice(0, MAX_SHOWN), ids = new Set(want.map((o) => o.uid));
+  for (const [id, p] of q.shown) if (!ids.has(id)) { take(p); q.shown.delete(id); }
+  for (const it of want) if (!q.shown.has(it.uid)) { const p = lay(it, q.pos, g, [...q.shown.values()].map((o) => o.S)); q.shown.set(it.uid, p); q.mesh.add(p.holder); }
+}
+const removeMesh = (q) => { for (const p of q.shown?.values() || []) take(p); q.mesh?.removeFromParent(); q.mesh = null; };
 
 export class Ground {
   constructor(game) { this.game = game; this.piles = []; }
@@ -144,13 +152,16 @@ export class Ground {
       if (!q.grid.items.length && q !== open) { removeMesh(q); this.piles.splice(i, 1); continue; }
       const sig = q.grid.items.map((o) => o.uid).join(',');
       if (sig !== q.sig) {   // contents changed → rebuild the props
-        q.sig = sig;
-        removeMesh(q);
-        q.mesh = pileMesh(q.grid.items, q.pos, this.game);
-        q.mesh.position.copy(q.pos);
-        this.game.scene.add(q.mesh);
+        q.sig = sig; showPile(q, this.game);
       }
     }
+  }
+
+  /** While a raid loads: the first sum of its kind is slow, and the guns one carries are what one is most likely to put down. */
+  warm() {
+    const E = this.game.profile?.equip || {}, fx = this.game.effects, P = this.game.player?.pos;
+    for (const it of [E.primary, E.secondary]) if (it && def(it)) try { const h = new THREE.Group(), p = itemProp(it); if (!warmed) { warmed = true; practise(p); } putDown(h, p, partsOf(it)); disposeModel(p); } catch (e) { /* the drop itself will try again */ }
+    if (fx && P) floorPlane(fx, P.x, P.y + 0.9, P.z);
   }
 
   clear() {
