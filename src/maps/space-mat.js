@@ -266,22 +266,25 @@ function groundExtra(low) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vMix; uniform float uRelief; uniform sampler2D uCratN, uCratT, uRegN, uMacN, uFootN;
-      vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }`)
+      vec2 spN(sampler2D t, vec2 uv) { return texture2D(t, uv).xy * 2.0 - 1.0; }
+      vec2 spQ(sampler2D t, vec2 uv) { vec2 g = spN(t, uv); return vec2(0.829 * g.x + 0.559 * g.y, -0.559 * g.x + 0.829 * g.y); }      // read in the turned frame Q, back in P`)
       .replace('#include <map_fragment>', `
       vec2 P = vec2(vWP.x, -vWP.z); vec2 Q = vec2(P.x * 0.829 - P.y * 0.559, P.x * 0.559 + P.y * 0.829);
       float gd = length(vViewPosition); float graded = vMix.y;
       float tn = texture2D(uCratT, P / 26.0).r, tb = texture2D(uCratT, Q / 97.0 + 0.31).r;
-      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb);`)
+      diffuseColor.rgb = vec3(1.0) * (0.70 + 0.60 * mix(tn, 0.5, graded * 0.75)) * (0.80 + 0.40 * tb) * (1.0 - 0.15 * vMix.x) * (1.0 - 0.24 * smoothstep(0.1, 0.9, vMix.z + (tn - 0.5) * 0.5) * smoothstep(0.0, 0.3, vMix.z));`)
       .replace('#include <normal_fragment_maps>', `
       { vec3 Nw = normalize(vWN);
         float tz = texture2D(uCratT, P / 61.0 + 0.37).r; float br = 0.45 + 1.1 * smoothstep(0.32, 0.68, mix(tb, tz, 0.5));
-        vec2 g = (spN(uCratN, P / 26.0) * br + spN(uCratN, Q / 17.0 + 0.61) * (1.25 - br) * 0.8) * mix(0.78, 0.14, graded) * uRelief;
-        g += spN(uCratN, Q / 83.0 + 0.17) * mix(0.55, 0.10, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
-        g += spN(uRegN, Q / 3.1) * mix(0.62, 0.40, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
+        vec2 g = (spN(uCratN, P / 26.0) * br + spQ(uCratN, Q / 17.0 + 0.61) * (1.25 - br) * 0.8) * mix(0.92, 0.22, graded) * (1.0 - 0.75 * vMix.z) * uRelief;
+        g += spQ(uCratN, Q / 83.0 + 0.17) * mix(0.55, 0.10, graded) * smoothstep(8.0, 60.0, gd) * uRelief;
+        g += spN(uCratN, P / 8.7 + 0.23) * mix(0.62, 0.16, graded) * (1.0 - 0.8 * vMix.z) * (1.0 - smoothstep(16.0, 46.0, gd)) * uRelief;      // hand-sized to metre-sized pits
+        g += spQ(uRegN, Q / 3.1) * mix(0.22, 0.32, graded) * (1.0 - 0.5 * smoothstep(20.0, 90.0, gd));
+        g *= mix(0.42, 1.0, smoothstep(0.03, 0.34, abs(dot(Nw, normalize(cameraPosition - vWP)))));      // seen flat, the pits would shrink to ripples
         ${low ? '' : `float nr = 1.0 - smoothstep(3.0, 11.0, gd);
         if (nr > 0.0) g += spN(uMacN, P / 0.62) * 0.55 * nr;
         float fp = vMix.x * (1.0 - smoothstep(30.0, 60.0, gd));
-        if (fp > 0.01) { vec2 f1 = spN(uFootN, vec2(P.x / 1.55, P.y / 3.1)), f2 = spN(uFootN, vec2(Q.y / 1.55, Q.x / 3.1) + 0.43); f2 = vec2(f2.y, f2.x); g = mix(g, g * 0.35 + (length(f1) > length(f2) ? f1 : f2) * 1.05, fp); }`}
+        if (fp > 0.01) { vec2 f1 = spN(uFootN, vec2(P.x / 1.55, P.y / 3.1)), f2 = spN(uFootN, vec2(Q.y / 1.55, Q.x / 3.1) + 0.43); f2 = vec2(f2.y, f2.x); f2 = vec2(0.829 * f2.x + 0.559 * f2.y, -0.559 * f2.x + 0.829 * f2.y); g = mix(g, g * 0.35 + (length(f1) > length(f2) ? f1 : f2) * 1.05, fp); }`}
         normal = normalize((viewMatrix * vec4(normalize(vec3(Nw.x + g.x, Nw.y, Nw.z - g.y)), 0.0)).xyz); }`);
   };
 }
@@ -402,7 +405,7 @@ export function spaceMats(quality) {
     fragmentShader: `uniform sampler2D tC, tN; uniform vec3 uSunD; uniform float uHaze; varying vec2 vUv; varying vec3 vW; varying float vA;
       void main(){ vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 N = normalize(cross(dx, dy)); if (N.y < 0.0) N = -N;
         float det = sign(ux.x * uy.y - ux.y * uy.x); vec3 T = normalize(dx * uy.y - dy * ux.y) * det, B = normalize(dy * ux.x - dx * uy.x) * det;
-        vec2 n = (texture2D(tN, vUv).xy * 2.0 - 1.0) * 1.25; vec3 M = normalize(N + T * n.x + B * n.y);
+        vec2 n = (texture2D(tN, vUv).xy * 2.0 - 1.0) * 1.9; vec3 M = normalize(N + T * n.x + B * n.y);
         float a = max(0.0, dot(N, uSunD)), b = max(0.0, dot(M, uSunD)), r = (b + 0.07) / (a + 0.07);
         float tone = clamp(texture2D(tC, vUv).g / 0.215, 0.6, 1.4), k = clamp(r * mix(1.0, tone, 0.75), 0.22, 1.95), d = distance(cameraPosition, vW);
         k = mix(1.0, k, vA * exp(-uHaze * uHaze * d * d) * (1.0 - smoothstep(70.0, 130.0, d))); gl_FragColor = vec4(vec3(k * 0.5), 1.0); }` });
