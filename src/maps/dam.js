@@ -233,7 +233,7 @@ export function buildDam(w) {
 }
 
 // ============================================================ runtime
-const _S = { x: 0, z: 0, s: 0 }, _pv = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _z0 = new THREE.Vector3();
+const _S = { x: 0, z: 0, s: 0 }, _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _z0 = new THREE.Vector3();
 const EMPTY = [], _wh = new THREE.Color('#f2f4f6');
 
 /** Doors of the goods lift: four sliding leaves, wired-glass slits, kick plates, scrapes from the trolleys, a taped note about the power. */
@@ -335,7 +335,7 @@ export class DamRuntime {
       scene.onBeforeRender = (r, s, cam) => {      // pick the visible trees with the exact camera of every render (killcam, scopes…)
         if (game.world !== w) { scene.onBeforeRender = prev; return; }
         if (this.water.busy || !this.forest || !(cam.layers.mask & 1)) return;               // the mirror pass of the lake itself; overlay passes (thermal sight)
-        V.pick(_pv.setFromMatrixPosition(cam.matrixWorld)); this.water.reflect(r, s, cam, FU, V); const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun, V); this.under.update(cam, V); for (const q of this.rocks || []) q.update(cam, w.sun, V); t = now; V.hide(cam, this.fixed, game.containers?.list);
+        V.pick(cam); this.water.reflect(r, s, cam, FU, V); const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun, V); this.under.update(cam, V); for (const q of this.rocks || []) q.update(cam, w.sun, V); t = now; V.hide(this.fixed, game.containers?.list);
       };
     };
     if (forestReady() && underReady() && propsReady()) build(); else this.forestP = Promise.all([loadForest(low), loadUnder(low), loadProps().catch((e) => console.warn('[dam] props', e))]).then(build).catch((e) => console.error('[dam] assets', e));
