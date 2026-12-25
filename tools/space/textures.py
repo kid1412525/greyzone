@@ -426,16 +426,16 @@ def foil():
 
 # ================================================================== craterlets: 26 m tile of regolith relief (power-law crater field, clods, gardening)
 def craterlet():
-    N = 1024; T = 26.0; ppm = N / T; R = np.random.default_rng(1972); X, Y = np.meshgrid((np.arange(N) + 0.5) / ppm, (np.arange(N) + 0.5) / ppm); h = 0.05 * fnoise(N, N, 3.0, 1, hi=10) + 0.012 * fnoise(N, N, 2.4, 2, lo=8); al = np.zeros((N, N))
-    rs = np.sort(0.11 * (1 - R.random(2600)) ** (-1 / 1.9))[::-1]; rs = rs[rs < 1.9]
+    N = 1024; T = 26.0; ppm = N / T; R = np.random.default_rng(1972); X, Y = np.meshgrid((np.arange(N) + 0.5) / ppm, (np.arange(N) + 0.5) / ppm); h = 0.03 * fnoise(N, N, 3.0, 1, hi=6) + 0.004 * fnoise(N, N, 2.4, 2, lo=8); al = np.zeros((N, N))
+    rs = np.sort(0.12 * (1 - R.random(1500)) ** (-1 / 1.75))[::-1]; rs = rs[rs < 2.4]
     for r in rs:
-        x, y = R.random() * T, R.random() * T; age = R.random(); dep = r * (0.42 - 0.30 * age); rim = r * (0.085 - 0.06 * age); e = 3.0 * r
+        x, y = R.random() * T, R.random() * T; age = R.random(); dep = r * (0.36 - 0.24 * age); rim = r * (0.095 - 0.065 * age); e = 3.0 * r
         ix = np.arange(int((x - e) * ppm), int((x + e) * ppm) + 1); iy = np.arange(int((y - e) * ppm), int((y + e) * ppm) + 1); I = np.ix_(iy % N, ix % N); A, B = np.meshgrid((ix + 0.5) / ppm, (iy + 0.5) / ppm); d = np.hypot(A - x, (B - y) * R.uniform(0.92, 1.08)) / r
         lev = h[I][d < 1.1].mean() if (d < 1.1).any() else 0; k = 1 - ss(0.75, 1.15, d); h[I] = h[I] * (1 - 0.8 * k * (1 - age * 0.6)) + lev * 0.8 * k * (1 - age * 0.6)
         h[I] += np.where(d < 1, -dep * (1 - d ** 2.1), 0) * ss(1.06, 0.9, d) + rim * np.exp(-((d - 1.05) / 0.32) ** 2); al[I] += (1 - age) ** 3 * (0.10 * np.exp(-((d - 1.0) / 0.55) ** 2))
     # clods and pebbles
     for _ in range(5200): x, y, r = R.random() * T, R.random() * T, 0.022 * (1 - R.random()) ** -0.42; r = min(r, 0.13); ix = np.arange(int((x - 1.5 * r) * ppm), int((x + 1.5 * r) * ppm) + 2); iy = np.arange(int((y - 1.5 * r) * ppm), int((y + 1.5 * r) * ppm) + 2); I = np.ix_(iy % N, ix % N); A, B = np.meshgrid((ix + 0.5) / ppm, (iy + 0.5) / ppm); d = np.hypot(A - x, B - y) / r; h[I] += r * 0.55 * np.sqrt(np.clip(1 - d * d, 0, 1)); al[I] += 0.05 * (d < 1)
-    h += 0.006 * fnoise(N, N, 1.4, 3, lo=60); tone = 0.06 * fnoise(N, N, 2.6, 4, hi=14); ao = cavity(h, ppm, (0.06, 0.2, 0.6), (0.4, 0.4, 0.35))
+    h += 0.003 * fnoise(N, N, 1.4, 3, lo=60); tone = 0.06 * fnoise(N, N, 2.6, 4, hi=14); ao = cavity(h, ppm, (0.06, 0.2, 0.6), (0.4, 0.4, 0.35))
     nxy('craterlet', h, ppm); png(f'{OUT}/craterlet_height.png', np.clip((h - h.mean()) / 1.3 + 0.55, 0, 1)); png(f'{OUT}/craterlet_tone.png', np.clip(0.5 + tone + al - 0.35 * (1 - ao), 0, 1)); print('wrote craterlet %.3f..%.3f' % ((h - h.mean()).min(), (h - h.mean()).max()), flush=True)
 
 

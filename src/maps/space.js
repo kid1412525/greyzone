@@ -10,7 +10,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { footField, buildDrifts } from './space-drift.js';
-import { SP_HALF, spaceHeight, buildTracks, buildGround, placeRocks, RockField, SpaceSky, ROADS, PADS, MINE, HILL, B1, TRENCH, CRATERS, WALKS, B1Y, inR } from './space-terrain.js';
+import { SP_HALF, spaceHeight, buildTracks, buildGround, placeRocks, RockField, SpaceSky, ROADS, PADS, MINE, HILL, B1, TRENCH, CRATERS, WALKS, KEEP, B1Y, inR } from './space-terrain.js';
 import { spaceMats, POOL, U } from './space-mat.js';
 import { SpaceWx, roomProbes } from './space-env.js';
 import { addWet } from '../fx/wet.js';
@@ -51,7 +51,7 @@ export function buildSpace(w) {
   rt.lowPois = [[-14.5, 44.5], [9.5, 61.5], [12.5, 41.5], [-30.5, 50.5], [-40.5, 51.5], [-22.5, 46.5], [30.5, 53.7], [42.5, 51.5], [60.5, 52.5]].map(([x, z]) => ({ x, z }));
   const cut = (x, z) => inR(HALL, x, z) || inR(TRENCH, x, z);
   w._foot = footField(WALKS); buildGround(w, M, cut);
-  const blocked = (x, z, s) => ROADS.some(([hw, ...P]) => P.some((p, i) => { if (!i) return false; const [ax, az] = P[i - 1], dx = p[0] - ax, dz = p[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + s; })) || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 2 + s) || FOOT.some((r) => inR(r, x, z, s + 0.6)) || x * x + z * z < (18.4 + s) ** 2 || Math.hypot(x, z - 97) < 15.2 + s || (Math.abs(z - 5) < 2.4 + s && x > 63);
+  const blocked = (x, z, s) => (s > 0.12 && KEEP.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] + s)) || ROADS.some(([hw, ...P]) => P.some((p, i) => { if (!i) return false; const [ax, az] = P[i - 1], dx = p[0] - ax, dz = p[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < hw + s; })) || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 2 + s) || FOOT.some((r) => inR(r, x, z, s + 0.6)) || x * x + z * z < (18.4 + s) ** 2 || Math.hypot(x, z - 97) < 15.2 + s || (Math.abs(z - 5) < 2.4 + s && x > 63);
   const rocks = placeRocks(w, blocked);
   w.rocks = new RockField(w, rocks, M, low); rt.blocked = blocked;
   buildTracks(w, M); w.wx = new SpaceWx(w, new SpaceSky(w));
