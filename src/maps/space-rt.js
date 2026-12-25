@@ -62,6 +62,15 @@ export class SpaceRuntime {
       K.slide = [0, 0, 0, D.i]; K.at(D.x, D.y0 + D.h + 0.1, D.z, yaw, () => { for (const z of [-1, 1]) K.box('lamp', -0.22, -0.028, z * 0.215 - 0.004, 0.22, 0.028, z * 0.215 + 0.004, { bev: 0 }); }); K.slide = null;
       K.at(D.x, D.y0 + D.h + 0.1, D.z, yaw, () => { for (const z of [-1, 1]) K.box('paint', -0.27, -0.055, z * 0.185 - 0.022, 0.27, 0.055, z * 0.185 + 0.022, { bev: 0.012, col: '#3a4047' }); });
     }
+    // casing inside the wall: head and cheeks on both sides of the leaves (they slide between them), so nobody sees past a leaf into the wall. Where two walls meet back to back the casing is deeper and has a sill.
+    for (const D of this.doors) {
+      const deep = !!D.L && D === D.L.inner && (D.L.id === 'A2' || D.L.id === 'A4'), e = deep ? 0.20 : 0.115, hw = D.w / 2, c = '#4f5b67'; K.zone = D.zoneI ?? (D.L ? D.L.zoneId : this._zoneNear(D));
+      K.at(D.x, D.y0, D.z, D.axis === 'x' ? 0 : PI2, () => {
+        K.box('paint', -hw - 0.26, D.h + 0.003, -e, hw + 0.26, D.h + 0.20, e, { col: c, bev: 0 });
+        for (const s of [-1, 1]) for (const z of [-1, 1]) { const a = s * (hw + 0.004), b = s * (hw + 0.26), z0 = z * 0.075, z1 = z * e; K.box('paint', Math.min(a, b), 0, Math.min(z0, z1), Math.max(a, b), D.h + 0.003, Math.max(z0, z1), { col: c, bev: 0 }); }
+        if (deep) K.box('steel', -hw - 0.26, -0.06, -e, hw + 0.26, 0.011, e, { col: '#8a8d90', bev: 0 });
+      });
+    }
     // window shutters: one leaf parked in the wall above the opening
     for (const v of w.windows || []) {
       if (!v.ext) continue; const S = { i: this.parts++, v, k: 1, box: null }; const W = v.b - v.a + 0.12, H = v.y1 - v.y0 + 0.06, c = (v.a + v.b) / 2, inn = v.side === 'n' || v.side === 'w' ? 1 : -1;
