@@ -1024,8 +1024,8 @@ function mountModMeshes(G, k, item) {
   if (sight && (sight.model === 'prism' || sight.model === 'prism_slim')) {
     if (G.sight) G.sight.visible = false;
     const s = new THREE.Group(); s.position.set(0, rail, sz); g.add(s);
-    buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: housing below / around the 0.054 eye line
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0014, 6, 4), M.dot); dot.position.set(0, 0.054, -0.02); s.add(dot);
+    const baked = modGLB(sight, M, item?.skin); if (baked) s.add(baked); else buildSightModel(s, sight, mods.sight.id);                          // sight-models.js: housing below / around the 0.054 eye line
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0014, 6, 4), M.dot); dot.position.set(0, 0.054, -0.02); if (!baked) s.add(dot);
     G.sightY = rail + 0.054;
     anchors.sight.set(0, G.sightY, sz);
   } else if (sight) {
