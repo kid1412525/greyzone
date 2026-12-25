@@ -6,13 +6,14 @@
 import * as THREE from 'three';
 import { clamp, damp } from './utils.js';
 import { ITEMS } from './items.js';
-import { holdOf, onto, newHold } from './arm-rig.js';
+import { holdOf, onto, newHold, handQ } from './arm-rig.js';
 import { POSES } from './arm-poses.js';
 import { GRIPS } from './arm-grips.js';
 import { sharedGeometry } from './weapon-models.js';
 import { medHands, medProps, medSolve } from './med-hands.js';
 /** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
-const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20);
+const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10);      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
+const OUTER = new Set(['battle_m7', 'rifle']);
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _sm = (t) => t * t * (3 - 2 * t);
@@ -55,6 +56,13 @@ export function leftRest(vm) {
   const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) b[2] = LHAND_Z[m];
   return { pose: 'l_handguard', at: V(...b) };
 }
+/** Where and how the left hand takes the magazine whose bounds (own space) are bb: rule fallback and the fitting tool. */
+export function magRest(bb, top, pistol, mod) {
+  const c = bb.getCenter(V(0, 0, 0)), sz = bb.getSize(V(0, 0, 0)), R = sz.x / 2;
+  if (top) return { pose: 'l_mag_top', at: V(c.x, bb.max.y - 0.018, c.z + sz.z * 0.22) };
+  if (mod && sz.x > 0.085) return { pose: 'l_drum', at: V(c.x - 0.60 * (R - 0.030), bb.min.y + R - 0.80 * (R - 0.030), c.z) };
+  return { pose: 'l_mag', at: V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z) };
+}
 /** Middle of the pistol grip (gun space). */
 export function gripCentre(vm) {
   const G = vm.gun, k = vm.kind;
@@ -62,7 +70,7 @@ export function gripCentre(vm) {
   return V(G.pgTop.x, G.pgTop.y - 0.0325, G.pgTop.z + 0.01);
 }
 
-const _h = newHold(), _h2 = newHold(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _h = newHold(), _h2 = newHold(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const POUCH = V(-0.15, -0.50, -0.30), POUCH_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.95, 0.25, 0.5));   // the belt, in view space
 
 /** Work out every hold of the gun just built. vm.armR / vm.armL are Arm instances. */
@@ -78,6 +86,7 @@ export function dressGun(vm) {
   // left hand: relative to the pump / foregrip it holds, else fixed on the gun
   const L = leftRest(vm);
   const fl = G.gripHand && !pistol && !G.pump ? fitted('l:' + G.gripModel) : fitted('l:' + variant);
+  H.wide = OUTER.has(variant) && !(G.gripHand && !pistol);
   H.lAnchor = G.pump ? G.pump : null; H.lAt = G.pump ? V(0, 0, 0) : G.gripHand && !pistol ? G.gripHand.clone() : V(0, 0, 0);
   if (fl) H.l = { ...onto(fl, H.lAt), f: fl.f };
   else { H.l = ruleHold(L.pose, G.pump ? V(0, 0, 0) : L.at, true); }
@@ -88,10 +97,9 @@ export function dressGun(vm) {
     const bb = new THREE.Box3(), b1 = new THREE.Box3(), inv = G.mag.matrixWorld.clone().invert();
     G.mag.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, o.matrixWorld)); bb.union(b1); } });
     if (isFinite(bb.min.x)) {
-      const c = bb.getCenter(V(0, 0, 0)), sz = bb.getSize(V(0, 0, 0)); H.magBox = bb;
-      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant));
-      if (G.topMag) H.mag = f ? { ...f } : ruleHold('l_mag_top', V(c.x, bb.max.y - 0.018, c.z + sz.z * 0.22), true);
-      else H.mag = f ? { ...f } : ruleHold('l_mag', V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z), true);
+      H.magBox = bb;
+      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant)), M = magRest(bb, G.topMag, pistol, G.magMod);
+      H.mag = f ? { ...f } : ruleHold(M.pose, M.at, true);
     }
   }
   // bolt knob: the farthest point of the bolt from its axis
@@ -115,6 +123,7 @@ export function dressGun(vm) {
 }
 
 // the knob of the charging handle on the left of the receiver: the off hand really pulls it
+const LOAD_Q = handQ(0.42, 0.52, -0.74, 0.78, -0.10, 0.42, true), LOW_ELBOW = V(-0.05, -0.10, 0.02);      // loading a revolver, in view space: fingers forward and up, palm to the right
 let KNOB = null; const _ray = new THREE.Raycaster();
 function chargeHandle(G, ch) {
   if (!KNOB) {
@@ -155,7 +164,7 @@ export function updateGunHands(vm, s) {
   L.begin(rest, H.l.f);
   const on = (hold, grp, out = _h2) => onto(hold, grp.position, grp.quaternion, out);
   const pouch = () => { _m.copy(G.group.matrixWorld).invert().multiply(vm.root.matrixWorld); _h2.p.copy(POUCH).applyMatrix4(_m); _h2.q.setFromRotationMatrix(_m).multiply(POUCH_Q); return _h2; };
-  let rate = 26, round = null, pulled = 0;
+  let rate = 26, round = null, pulled = 0, load = 0;
   if (m >= 0 && s.reloadPhase != null) {                       // tube: shell from the belt, thumbed into the port
     const k = vm.tubeK, down = seg(m, 0, 0.30) - seg(m, 0.42, 0.72), up = seg(m, 0.42, 0.74);
     const port = seg(m, 0.0, 0.12) - seg(m, 0.97, 1) * 0;
@@ -165,9 +174,17 @@ export function updateGunHands(vm, s) {
   } else if (m >= 0 && vm.kind === 'revolver') {
     const cyl = H.cyl || (H.cyl = ruleHold('l_cylinder', V(-0.012, 0.02, -0.03), true));
     L.mix(cyl, seg(m, 0.02, 0.12)).nudge(0, 0.004 * (seg(m, 0.17, 0.2) - seg(m, 0.22, 0.27)), 0);
-    L.mix(pouch(), seg(m, 0.32, 0.42) - seg(m, 0.44, 0.56), 'pinch');
-    L.mix(null, 0, 'pinch', seg(m, 0.42, 0.5) - seg(m, 0.68, 0.74));
-    round = m > 0.42 && m < 0.70 ? 'loader' : null;
+    L.mix(pouch(), seg(m, 0.32, 0.42), 'pinch');
+    // the loader comes up from below, stands a finger's breadth behind the open chambers for a moment, and goes in: the hand under it, the elbow down, so that the holes stay in sight
+    load = seg(m, 0.44, 0.56) - seg(m, 0.72, 0.84);
+    if (m > 0.42) {
+      if (!H.cylMid) { const B = new THREE.Box3(); G.mag.updateWorldMatrix(true, true); _m.copy(G.mag.matrixWorld).invert(); G.mag.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); B.union(new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(_m2.multiplyMatrices(_m, o.matrixWorld))); } }); H.cylMid = [B.getCenter(new THREE.Vector3()), B.max.z]; }
+      const in_ = seg(m, 0.585, 0.645), off = seg(m, 0.69, 0.74), back = 0.052 - 0.058 * in_ + 0.030 * off;
+      _m.copy(G.group.matrixWorld).invert().multiply(vm.root.matrixWorld); _h2.q.setFromRotationMatrix(_m).multiply(LOAD_Q); _v.set(H.cylMid[0].x, H.cylMid[0].y - 0.030 * off, H.cylMid[1] + back).applyQuaternion(G.mag.quaternion).add(G.mag.position);
+      const o = vm._pinchAt ||= new THREE.Vector3(0.012, -0.010, -0.075); _h2.p.copy(_v).sub(_v2.copy(o).applyQuaternion(_h2.q)); L.mix(_h2, seg(m, 0.44, 0.56), 'pinch', 1);
+      L.mix(null, 0, 'open', 0.5 * (seg(m, 0.685, 0.71) - seg(m, 0.76, 0.82)));
+    }
+    round = m > 0.42 && m < 0.69 ? 'loader' : null;
     L.mix(rest, seg(m, 0.80, 0.94), H.l.f);
   } else if (m >= 0 && H.mag) {
     const empty = !!s.reloadEmpty, magH = on(H.mag, G.mag);
@@ -203,7 +220,7 @@ export function updateGunHands(vm, s) {
   carry(vm, L, round);
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
   vm.slideTug = pistol ? pulled * 0.14 : G.chg && G.slide ? pulled : 0;
-  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : SUPPORT }); }
+  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load > 0.001 ? _v.copy(LOW_ELBOW).multiplyScalar(load) : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide ? WIDE : SUPPORT }); }
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();
@@ -227,4 +244,5 @@ function carry(vm, L, what) {
   L.updateWorldMatrix(true, true);
   const a = L.bone.thumb3.localToWorld(_v.set(0, -0.008, -0.018)), b = L.bone.index3.localToWorld(_v2.set(0, -0.008, -0.015));
   g.position.copy(vm.gun.group.worldToLocal(a.add(b).multiplyScalar(0.5)));
+  if (what === 'loader') { vm._pinchAt ||= new THREE.Vector3(); vm._pinchAt.copy(g.position).sub(L.at.p).applyQuaternion(_q.copy(L.at.q).invert()); }      // where the pads are, seen from the hand
 }
