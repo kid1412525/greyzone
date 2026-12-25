@@ -132,7 +132,7 @@ export function buildOutskirts(w) {
     [79, -96, 87, -84.5, 0, []], [97, -96, 105, -84.5, 0, []], [87, -96, 97, -84.5, 0, [[92, -87.4]]], [79, -84.5, 105, -80, 0, [[95.25, -82.25]]], [79, -96, 95, -80, 3.7, [[91, -84]]], [95, -96, 105, -88, 3.7, [[100, -92]]], [95, -88, 105, -80, 3.7, []], [133, 131, 142, 139, 0, []]];
   w.lampOff = (l) => { for (const [x0, z0, x1, z1, y, on] of ROOMS) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1 && Math.abs(l.y0 - y) < 0.6) return !on.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2.4); return halls(l); };
   const halls = (l) => ((l.bay && l.x > -33 && l.x < 29 && l.z > -10 && l.z < 22) || (l.x > 97 && l.x < 111 && l.z > 114 && l.z < 123) ? OFF.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2) : null);
-  w.skyOver = { night: { top: '#04070e', horizon: '#1a2438', fog: '#0e141e', bg: '#0e141e', clearTop: '#050914', clearHorizon: '#1d2a42', clearFog: '#101826', hemi: 0.50 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
+  w.skyOver = { night: { top: '#04070e', horizon: '#2a3850', fog: '#171f2c', bg: '#171f2c', clearTop: '#050914', clearHorizon: '#2d3d5a', clearFog: '#192332', hemi: 0.50 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
   w.sunOver = { day: { sunDir: [-0.74, 0.50, 0.42], skySun: [-0.74, 0.30, 0.42] }, dusk: { sunDir: [-0.92, 0.17, 0.30], skySun: [-0.92, 0.07, 0.30] } };
   const K = makeKit(w);
   K.inPaved = inPaved; w.grassAt = grassAt;
@@ -325,7 +325,7 @@ function warehouse(w, K) {
   for (const [bx, bz] of [[-6.9, -10.9], [2.9, -10.9], [10.1, -10.9], [17.9, -10.9], [-6.9, 22.9], [2.9, 22.9]]) K.bollard(bx, bz);
   K.sign('第七物流 中央倉庫', -2, 8.25, z0 - 0.2, 'n', 7, 'blue', 'ZONE 7 CENTRAL WAREHOUSE — A'); K.sign('第七物流 中央倉庫', -2, 7.6, z1 + 0.2, 's', 7, 'blue', 'ZONE 7 CENTRAL WAREHOUSE — A');
   if (w.props.on) for (const [lx, ly, lz, p, r] of [[-2, 4.95, z0 - 1.7, 2.2, 8], [14, 4.95, z0 - 1.7, 2.2, 8], [35, 4.97, 1.0, 2.8, 10], [35, 4.97, 12.6, 2.8, 10], [-2, 4.96, z1 + 0.62, 2.0, 7.5]]) {   // lamps under the canopies, over the southern gate and in the covered dock
-    w.B(lx - 0.6, ly - 0.09, lz - 0.17, lx + 0.6, ly - 0.03, lz + 0.17, 'olampOff', { collide: false }); K.lampBody(lx, ly - 0.09, lz); (w.lampSpots ||= []).push([lx, ly - 0.2, lz, p, r, true]);
+    w.B(lx - 0.6, ly - 0.09, lz - 0.17, lx + 0.6, ly - 0.03, lz + 0.17, lx === 35 ? 'olampOff' : 'olampN', { collide: false }); K.lampBody(lx, ly - 0.09, lz); (w.lampSpots ||= []).push([lx, ly - 0.2, lz, p, r, true, undefined, undefined, 0, lx !== 35]);
   }
   if (w.props.on) { w.B(-2.7, 4.93, z1 + 0.16, -2.62, 4.99, z1 + 0.80, 'paint', { color: '#33383a', collide: false }); w.B(-1.38, 4.93, z1 + 0.16, -1.30, 4.99, z1 + 0.80, 'paint', { color: '#33383a', collide: false }); }
   K.sign('搬入口 2', 14, 5.2, z0 - 3.25, 'n', 2.4, 'warn'); K.sign('搬入口 1', -2, 5.2, z0 - 3.25, 'n', 2.4, 'warn'); K.sign('搬入口 3', -20, 5.2, z0 - 0.2, 'n', 2.4, 'warn');
@@ -704,7 +704,7 @@ function substation(w, K) {
     for (const gx of w.props.on ? BUS : [106, 110, 114]) { if (w.props.on) { K.cyl('ometal', gx, 6.02, gz, gx, 6.2, gz, 0.018, '#6b706f', 6); K.insul([gx, 6.02, gz], [gx, 5.34, gz]); } else K.cyl('ometal', gx, 5.3, gz, gx, 6.2, gz, 0.07, '#8a5a40', 6); }
   }
   for (const gx of w.props.on ? BUS : [106, 110, 114]) { K.cable([gx, 5.3, -24], [gx, 5.3, -20.5], 0.25); if (!w.props.on) K.cable([gx, 5.3, -24], [(gx > 110 ? 113 : 106) + (gx - 110) * 0.1, 3.5, -28.5], 0.3); else K.cable([gx, 5.3, -24], [gx, TIP, -28.44], 0.22); }
-  if (w.props.on) { w.B(103.62, 5.62, -23.92, 104.10, 5.68, -23.56, 'olampOff', { collide: false }); w.B(103.58, 5.68, -23.96, 104.14, 5.86, -23.52, 'paint', { color: '#4d5354', collide: false }); K.beam('ometal', 103.5, 5.95, -24, 103.86, 5.82, -23.76, 0.045, '#6d7374'); (w.lampSpots ||= []).push([103.86, 5.5, -23.74, 2.4, 9, true]); }
+  if (w.props.on) { w.B(103.62, 5.62, -23.92, 104.10, 5.68, -23.56, 'olampN', { collide: false }); w.B(103.58, 5.68, -23.96, 104.14, 5.86, -23.52, 'paint', { color: '#4d5354', collide: false }); K.beam('ometal', 103.5, 5.95, -24, 103.86, 5.82, -23.76, 0.045, '#6d7374'); (w.lampSpots ||= []).push([103.86, 5.5, -23.74, 2.4, 9, true, undefined, undefined, 0, true]); }
   // switchgear cabinets (cover) + control hut
   for (const [sx, sz] of [[103, -14.5], [104.4, -14.5], [105.8, -14.5], [109.5, -16]]) { w.fit('ubox2', 0, sx, 0, sz, 1.2, 1.9, 0.8, 'paint', { color: '#7d8580' }); if (!w.props.has('ubox2')) w.C(sx, 1.9, sz, 1.3, 0.06, 0.9, 'paint', { color: '#2c2f30', collide: false }); }
   // control hut = locked keycard room 'sub_ctrl' (kc_white, doors.js ZONE7_LOCKED_ROOMS): shell, door and loot come from there
@@ -779,8 +779,8 @@ function gasStation(w, K) {
   const fas = { color: '#b02a2a', collide: false };
   w.B(cx - 11.06, 5.12, cz - 6.06, cx + 11.06, 5.58, cz - 5.94, 'paint', fas); w.B(cx - 11.06, 5.12, cz + 5.94, cx + 11.06, 5.58, cz + 6.06, 'paint', fas);
   w.B(cx - 11.06, 5.12, cz - 6, cx - 10.94, 5.58, cz + 6, 'paint', fas); w.B(cx + 10.94, 5.12, cz - 6, cx + 11.06, 5.58, cz + 6, 'paint', fas);
-  for (const lx of [-6, 0, 6]) for (const lz of [-3, 3]) { w.B(cx + lx - 0.6, 4.94, cz + lz - 0.2, cx + lx + 0.6, 5.0, cz + lz + 0.2, 'olampOff', { collide: false }); K.lampBody(cx + lx, 4.94, cz + lz); }
-  for (const lx of [-6, 0, 6]) for (const lz of [-3, 3]) (w.lampSpots ||= []).push([cx + lx, 4.8, cz + lz, 3.6, 12, true]);
+  for (const lx of [-6, 0, 6]) for (const lz of [-3, 3]) { w.B(cx + lx - 0.6, 4.94, cz + lz - 0.2, cx + lx + 0.6, 5.0, cz + lz + 0.2, 'olampN', { collide: false }); K.lampBody(cx + lx, 4.94, cz + lz); }
+  for (const lx of [-6, 0, 6]) for (const lz of [-3, 3]) (w.lampSpots ||= []).push([cx + lx, 4.8, cz + lz, 3.6, 12, true, undefined, undefined, 0, true]);
   K.sign('給油所', cx, 5.35, cz - 6.08, 'n', 3.4, 'red', 'ZONE 7 FUEL'); K.sign('給油所', cx, 5.35, cz + 6.08, 's', 3.4, 'red', 'ZONE 7 FUEL');
   // pump islands
   for (const x of [-4, 4]) {
@@ -813,7 +813,7 @@ function gasStation(w, K) {
   w.B(87.9, 3.4, 95.38, 90.1, 6.5, 95.62, 'paint', { color: '#e0e0d8' }); w.B(87.9, 5.7, 95.36, 90.1, 6.5, 95.64, 'paint', { color: '#b02a2a', collide: false });
   K.sign('給油所', 89, 6.1, 95.34, 'n', 2.0, 'red'); K.sign('レギュラー 売切', 89, 5.0, 95.36, 'n', 2.0, 'white'); K.sign('軽油 売切', 89, 4.2, 95.36, 'n', 2.0, 'white');
   K.sign('給油所', 89, 6.1, 95.66, 's', 2.0, 'red'); K.sign('レギュラー 売切', 89, 5.0, 95.64, 's', 2.0, 'white');
-  if (w.props.on) for (const s of [-1, 1]) { K.beam('ometal', 89, 6.55, 95.5 + s * 0.1, 89, 6.75, 95.5 + s * 0.85, 0.03, '#5b605f'); K.box?.('ometal', 89, 6.72, 95.5 + s * 0.88, 0.5, 0.07, 0.14, '#5b605f'); (w.lampSpots ||= []).push([89, 6.55, 95.5 + s * 0.9, 2.2, 7, false]); K.halo(89, 6.68, 95.5 + s * 0.9, 0.6); }   // the price board is still lit from above
+  if (w.props.on) for (const s of [-1, 1]) { K.beam('ometal', 89, 6.55, 95.5 + s * 0.1, 89, 6.75, 95.5 + s * 0.85, 0.03, '#5b605f'); K.box?.('ometal', 89, 6.72, 95.5 + s * 0.88, 0.5, 0.07, 0.14, '#5b605f'); (w.lampSpots ||= []).push([89, 6.55, 95.5 + s * 0.9, 2.2, 7, false, undefined, undefined, 0, true]); K.halo(89, 6.68, 95.5 + s * 0.9, 0.6); }   // the price board is still lit from above
   // vehicles + yard
   K.veh(cx - 6.2, cz - 0.5, 0, 'car');
   K.veh(118.2, 102, 2, 'tanker', { wreck: true });

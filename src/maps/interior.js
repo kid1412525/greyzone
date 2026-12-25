@@ -49,7 +49,7 @@ export const STYLES = {
   guard: { wall: ['dado', '#6d7c8a', '#c9c9bf', '#38434e'], floor: ['vinyl', '#858880'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['keybox', 'mapboard', 'wboard', 'hooks', 'clock', 'dboard', 'bookshelf*2', 'boots', 'calendar', 'poster_c'] },
   foyer: { wall: ['board', '#7d6244', '#cfc8b6'], floor: ['vinylcheck', '#a19f94'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'board', 'clock', 'poster_c', 'hydrant', 'cooler', 'deadplant', 'flyer', 'flyer'] },
   canteen: { wall: ['tile', '#cdcfc4', '#d2c7a8', '#8a5a34'], floor: ['vinylcheck', '#a89f88'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['kitchen', 'cooler', 'board', 'clock', 'calendar', 'brooms', 'poster_e', 'cartonflat', 'flyer'] },
-  lab: { wall: ['tile', '#c6d0cc', '#d3d5cc', '#4b6f6a'], floor: ['webs', '#93a09c'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'wallshelf*2', 'poster_d', 'clock', 'hooks', 'bookshelf*2', 'hydrant', 'wallshelf*2', 'board', 'dboard', 'calendar'] },
+  lab: { wall: ['tile', '#c6d0cc', '#d3d5cc', '#5a6462'], floor: ['webs', '#93a09c'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['wboard', 'wallshelf*2', 'poster_d', 'clock', 'hooks', 'bookshelf*2', 'hydrant', 'wallshelf*2', 'board', 'dboard', 'calendar'] },
   clinic: { wall: ['tile', '#bccfc6', '#d6d5c8', '#54786a'], floor: ['webs', '#9aa58f'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['wallshelf*2', 'poster_d', 'clock', 'board', 'hooks', 'poster_c', 'calendar', 'cartonflat', 'bookshelf'] },
   stock: { wall: ['raw'], floor: ['slab'], lamp: 'cage', hang: ['dboard', 'cartonflat', 'brooms', 'wallshelf', 'hooks', 'cartonflat', 'poster_a'], run: ['pipes', 3.2] },
   bunk: { wall: ['lime', '#8b957c'], floor: ['vinyl', '#8c8673'], ceil: 1, lamp: 'batten', blind: 'curtain', hang: ['hooks', 'boots', 'wallshelf', 'poster_e', 'clock', 'calendar', 'hooks', 'flyer'] },
@@ -222,8 +222,10 @@ export function interior(w, rooms, T) {
           for (const v of w.walls || []) { if (v.axis === f.W.axis || v.a0 > c || v.a1 < c || v.y0 > q.y0 + 0.2 || v.y0 + v.h < q.y1 - 0.2 || v.ops.some((o) => o.a < c && o.b > c && o.y1 > q.y1)) continue;
             for (let i = L.length - 1; i >= 0; i--) { const [a, b] = L[i], x0 = v.fixed - v.t / 2 - 0.02, x1 = v.fixed + v.t / 2 + 0.02; if (x0 < b && x1 > a) L.splice(i, 1, ...[[a, x0], [x1, b]].filter((s) => s[1] - s[0] > 0.3)); } }
           return L.map(([a, b]) => [(a + b) / 2, b - a]); };
-        if (has('blind_a') && blocked(f, q)) { const sy = (hh + 0.07) / 1.2; for (const [m, W] of parts(0.03)) put(r, f, 'blind_a', m, q.y1 + 0.05 - 1.2 * sy, { s: [W / 1.2, sy, 1] }); continue; }
-        if (S.blind === 'blind' && has('blind_a') && kb < 0.85) { const b = kb > 0.55, sy = hh / 1.2 * (b ? 0.50 : 0.18 + 0.22 * kb); for (const [m, W] of parts(0.03)) { const n = Math.max(1, Math.round(W / 1.35)), bw = W / n; for (let i = 0; i < n; i++) { const one = n > 1 && b && i !== Math.floor(kb * 97) % n; put(r, f, b && !one ? 'blind_b' : 'blind_a', m + (i - (n - 1) / 2) * bw, Math.min(top - 0.01, q.y1 + 0.05) - 1.2 * (one ? hh / 1.2 * (0.16 + 0.1 * i) : sy), { s: [(bw - 0.012) / 1.2, one ? hh / 1.2 * (0.16 + 0.1 * i) : sy, 1] }); } } }
+        if (has('blind_c') && blocked(f, q)) { const sy = (hh + 0.07) / 1.2; for (const [m, W] of parts(0.03)) put(r, f, 'blind_c', m, q.y1 + 0.05 - 1.2 * sy, { s: [W / 1.2, sy, 1] }); continue; }
+        if (S.blind === 'blind' && has('blindup') && kb < 0.85) {      // drawn up, or half down on one cord
+          for (const [m, W] of parts(0.03)) { const n = Math.max(1, Math.round(W / 1.35)), bw = W / n, top1 = Math.min(top - 0.01, q.y1 + 0.05), sy = hh / 1.2 * 0.62; for (let i = 0; i < n; i++) { const X = m + (i - (n - 1) / 2) * bw, sx = (bw - 0.012) / 1.2, low = kb > 0.55 && (n < 2 || i === Math.floor(kb * 97) % n); if (low) put(r, f, 'blind_d', X, top1 - 1.2 * sy, { s: [sx, sy, 1] }); else put(r, f, 'blindup', X, top1 - 0.20 - 0.02 * i, { s: [sx, 1, 1] }); } }
+        }
         else if (S.blind === 'curtain' && has('curtain')) { const sy = (hh + 0.16) / 1.5; for (const [m, W] of parts(0.18)) { const n = Math.max(1, Math.round(W / 1.9)), bw = W / n; for (let i = 0; i < n; i++) put(r, f, 'curtain', m + (i - (n - 1) / 2) * bw, Math.min(top - 0.02, q.y1 + 0.10) - 1.51 * sy, { s: [bw / 1.66, sy, 1] }); } }
       }
     }

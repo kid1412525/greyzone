@@ -228,7 +228,7 @@ export class HarborKit {
     if (this.w.props.on) {   // round tapering legs; weed below the tide line, bleached and streaked above
       const low = y < -1.9, c0 = this.w.hash(x, z), top = ['#bdbab0', '#a9a69c', '#c9c5b8'][Math.floor(c0 * 3)], C = (yy) => (yy < -2.0 ? '#33392c' : yy < -1.45 ? '#4c5140' : yy < -0.9 ? '#87857a' : top), cy = y + s * 0.45, tilt = (c0 - 0.5) * 0.5, ct = Math.cos(tilt), st = Math.sin(tilt);
       for (const [lx, ly, lz] of legs) { const Y = ly * ct - lz * st, Z = ly * st + lz * ct, dx = lx * Math.cos(rot) - Z * Math.sin(rot), dz = lx * Math.sin(rot) + Z * Math.cos(rot); this.rod([x, cy, z], [x + dx * s * 1.05, cy + Y * s * 1.05, z + dz * s * 1.05], s * 0.40, s * 0.27, C, { seg: low ? 7 : 9, rings: low ? 1 : 2, mat: 'rock#t' }); }
-      this.w._free = false; return;
+      this.w._free = false; this.rock(x, y - 1.55, z, s * 1.12, Math.floor(c0 * 9973), 1); return;      // the rubble the blocks were dropped on: fills what cannot be entered
     }
     const cr = Math.cos(rot), sr = Math.sin(rot), col = this._rgb(color);
     for (const [lx, ly, lz] of legs) {

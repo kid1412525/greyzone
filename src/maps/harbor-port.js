@@ -74,7 +74,7 @@ export function makeTools(w, K) {
   /** Mooring bollard */
   T.bollard = (x, z, y = 0) => { K.cyl(x, y, z, 0.22, 0.5, '#2c2e30', { seg: 8 }); K.cyl(x, y + 0.5, z, 0.32, 0.14, '#2c2e30', { seg: 8 }); w.C(x, y, z, 0.5, 0.64, 0.5, 'metal', { visible: false, noNav: true }); };
   /** Lamp post with a glowing head (visual + thin collider) */
-  T.lampPost = (x, z, h = 7, y = 0) => { K.cyl(x, y, z, 0.09, h, '#4a4d4f', { seg: 6 }); K.bar([x, y + h, z], [x + 1.2, y + h + 0.1, z], 0.08, '#4a4d4f'); if (!w.props.on) K.glowBox(x + 0.8, y + h - 0.06, z - 0.12, x + 1.3, y + h + 0.02, z + 0.12, '#ffe2b0'); else {
+  T.lampPost = (x, z, h = 7, y = 0) => { K.cyl(x, y, z, 0.09, h, '#4a4d4f', { seg: 6 }); K.bar([x, y + h, z], [x + 1.2, y + h + 0.1, z], 0.08, '#4a4d4f'); if (!w.props.on) nightBox(w, x + 0.8, y + h - 0.06, z - 0.12, x + 1.3, y + h + 0.02, z + 0.12); else {
     K.rod([x, y, z], [x, y + 0.45, z], 0.15, 0.13, '#5a5e5c'); K.rod([x, y, z], [x, y + 0.03, z], 0.24, 0.24, '#4a4740'); w.B(x + 0.74, y + h + 0.02, z - 0.15, x + 1.36, y + h + 0.11, z + 0.15, 'paint', { collide: false, color: '#43484a' });
     if (LIT.includes(x)) townLights(w).head(x + 1.05, y + h - 0.06, z, 0.46, 0.22, 9, 19); else w.B(x + 0.82, y + h - 0.02, z - 0.11, x + 1.28, y + h + 0.02, z + 0.11, 'paint', { collide: false, color: '#8d8f86' }); }
     w.C(x, y, z, 0.2, h, 0.2, 'metal', { visible: false, noNav: true }); };
@@ -147,14 +147,19 @@ export function buildPort(w, K, rt) {
   if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); }
 }
 
+/** Lamp head of the plain look (low quality, phones): dark by day, on after dark. */
+function nightBox(w, x0, y0, z0, x1, y1, z1) {
+  if (!w.M.lampNight) { w.M.lampNight = new THREE.MeshStandardMaterial({ color: '#b9b6aa', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 2.2, roughness: 0.5 }); (w.nightMats ||= []).push(w.M.lampNight); }
+  w.B(x0, y0, z0, x1, y1, z1, 'lampNight', { collide: false });
+}
 // ------------------------------------------------------------ what still has power at night: pools of light on the way from place to place, dark between them
 function lights(w, K) {
   const L = townLights(w), hood = (x, y, z, wx, wz) => w.B(x - wx / 2, y, z - wz / 2, x + wx / 2, y + 0.09, z + wz / 2, 'paint', { collide: false, color: '#43484a' });
   for (const [x, z] of [[46, -72], [77, -109], [108, -66]]) { for (const dx of [-0.8, 0.8]) L.halo(x + dx, 17.6, z, 4.2, '#f4f0e0', 2.4); L.spot(x, 17.5, z, 32, 36, true, true); }      // yard masts
   for (const x of [-1.7, 1.7]) L.wall(x, 5.95, -45.35, 0, 1, 0.9, 12, 1.0);                                      // the port sign
   L.wall(-55.5, 3.7, -28.15, 0, -1, 6, 15); L.wall(-70.15, 2.9, -4.5, -1, 0, 7, 17); L.wall(0.5, 4.75, -63.85, 0, 1, 6, 15); L.wall(28.5, 3.85, -67.85, 0, 1, 5, 13); L.wall(12.15, 4.6, -80.5, 1, 0, 4, 11);      // doors one has to find
-  for (const x of [22, 31]) { hood(x, 13.55, 1.6, 0.5, 0.4); w.B(x - 0.2, 13.5, 1.45, x + 0.2, 13.55, 1.75, 'tlamp', { collide: false }); L.halo(x, 13.4, 1.6, 2.6, '#f4f0e0'); } L.spot(26.5, 13.3, 1.6, 17, 26, true);      // under the girder of crane 1
-  for (const [x, y, z] of [[17.5, DECK + 2.6, 10.5], [36.5, DECK + 2.6, 10.5]]) { K.rod([x + 1.7, DECK, z - 0.3], [x + 1.7, y + 0.1, z - 0.3], 0.03, 0.03, '#5a5e5c'); K.rod([x + 1.7, y + 0.1, z - 0.3], [x + 1.2, y + 0.1, z - 0.3], 0.02, 0.02, '#5a5e5c'); hood(x + 1.2, y + 0.02, z - 0.3, 0.26, 0.26); w.B(x + 1.12, y - 0.05, z - 0.38, x + 1.28, y + 0.02, z - 0.22, 'tlamp', { collide: false }); L.spot(x + 1.2, y - 0.1, z - 0.3, 2.6, 9); L.halo(x + 1.2, y - 0.02, z - 0.3, 1.4); }      // gangways
+  for (const x of [22, 31]) { hood(x, 13.55, 1.6, 0.5, 0.4); w.B(x - 0.2, 13.5, 1.45, x + 0.2, 13.55, 1.75, 'tlampN', { collide: false }); L.halo(x, 13.4, 1.6, 2.6, '#f4f0e0'); } L.spot(26.5, 13.3, 1.6, 17, 26, true, true);      // under the girder of crane 1
+  for (const [x, y, z] of [[17.5, DECK + 2.6, 10.5], [36.5, DECK + 2.6, 10.5]]) { K.rod([x + 1.7, DECK, z - 0.3], [x + 1.7, y + 0.1, z - 0.3], 0.03, 0.03, '#5a5e5c'); K.rod([x + 1.7, y + 0.1, z - 0.3], [x + 1.2, y + 0.1, z - 0.3], 0.02, 0.02, '#5a5e5c'); hood(x + 1.2, y + 0.02, z - 0.3, 0.26, 0.26); w.B(x + 1.12, y - 0.05, z - 0.38, x + 1.28, y + 0.02, z - 0.22, 'tlampN', { collide: false }); L.spot(x + 1.2, y - 0.1, z - 0.3, 2.6, 9, false, true); L.halo(x + 1.2, y - 0.02, z - 0.3, 1.4); }      // gangways
 }
 
 // ------------------------------------------------------------ eleven years of traffic, rain and salt on the concrete (pictures only)
@@ -418,7 +423,7 @@ function coldStore(w, K, T) {
     for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const x of [27.5, 29.5]) w.props.add('stripcurtain', x, 3.4, -68.22, 0, { s: [1, x < 28 ? 0.52 : 0.44, 1] }); w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
     w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2);
     if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
-    for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.0 + (z + 79) * 0.3, 0.86, z, 0.03);
+    for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.0 + (z + 79) * 0.3, 0.81, z, 0.03);
   } w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
   T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5);
   w.lootAt('crate', 19.2, 0, -84.4); w.lootAt('jacket', 22, 0.85, -79); w.lootAt('toolbox', 34.5, 0.85, -74); w.lootAt('medcase', 38.6, 0, -71.2); w.lootAt('crate', 24.4, 0, -69.4, 0.3);
@@ -470,7 +475,7 @@ function terminal(w, K, T) {
   // staging area: chassis, reach stacker, light masts, jersey barriers
   w.vehicle(92, -62, PI / 2, 'truck'); w.vehicle(50, -56, 0, 'forklift'); w.vehicle(104, -58, 0, 'forklift');
   T.stack(86, -54, 'x', 6.06, 1, 4); T.stack(70, -55, 'x', 6.06, 2, 6);
-  for (const [x, z] of [[46, -72], [77, -91], [77, -109], [108, -66], [46, -110]]) { K.cyl(x, 0, z, 0.22, 18, '#5a5e60', { seg: 6, rTop: 0.12 }); w.C(x, 0, z, 0.5, 2.4, 0.5, 'metal', { visible: false, noNav: true }); K.bar([x - 1.4, 18, z], [x + 1.4, 18, z], 0.3, '#3a3d40'); if (!w.props.on || [46, 108].includes(x) || z === -109) K.glowBox(x - 1.3, 17.7, z - 0.2, x + 1.3, 17.85, z + 0.2, '#fff0d0'); }
+  for (const [x, z] of [[46, -72], [77, -91], [77, -109], [108, -66], [46, -110]]) { K.cyl(x, 0, z, 0.22, 18, '#5a5e60', { seg: 6, rTop: 0.12 }); w.C(x, 0, z, 0.5, 2.4, 0.5, 'metal', { visible: false, noNav: true }); K.bar([x - 1.4, 18, z], [x + 1.4, 18, z], 0.3, '#3a3d40'); if (!w.props.on || [46, 108].includes(x) || z === -109) nightBox(w, x - 1.3, 17.7, z - 0.2, x + 1.3, 17.85, z + 0.2); }
   for (const [x, z] of [[76, -60], [78.6, -60], [64, -50.4], [98, -50.4]]) w.C(x, 0, z, 2.4, 0.85, 0.6, 'concreteDark');
   T.drum(107, -100); T.drum(107.8, -100.6, '#6a3a2a'); T.crate(45.4, -100, 1.2); T.crate(112, -72, 1.2); T.crate(112, -70.8, 1.0, 0.7);
   w.lootAt('jacket', 76, 0.85, -60); w.lootAt('crate', 113, 0, -96, 0.5); w.lootAt('toolbox', 45.4, 1.2, -100);
@@ -678,7 +683,11 @@ function boatYard(w, K, T) {
     const W2 = 1.2 - i * 0.1, n = 5, bw = W2 / n;
     for (const c of [0, 1]) {
       for (const lz of [-1.75, -0.6, 0.6, 1.75]) w.C(x, i * 0.3 + c * 0.15, z + lz, W2 - 0.02, 0.035, 0.05, 'board', { collide: false, color: '#6d675c' });
-      for (let k = 0; k < n; k++) { const h = w.hash(x + k, z + c, i), g = 0.8 + 0.4 * w.hash(k, z, i * 2 + c), L = 4.2 - 0.34 * h, v = (q) => Math.round(q * g).toString(16).padStart(2, '0'); w.C(x - W2 / 2 + bw * (k + 0.5), i * 0.3 + c * 0.15 + 0.035, z + (h - 0.5) * (4.2 - L), bw - 0.012, 0.113, L, 'board', { collide: false, color: `#${v(132)}${v(124)}${v(110)}` }); }
+      for (let k = 0; k < n; k++) { const h = w.hash(x + k, z + c, i), g = 0.8 + 0.4 * w.hash(k, z, i * 2 + c), L = 4.2 - 0.34 * h, v = (q) => Math.round(q * g).toString(16).padStart(2, '0'); w.C(x - W2 / 2 + bw * (k + 0.5), i * 0.3 + c * 0.15 + 0.035, z + (h - 0.5) * (4.2 - L), bw - 0.012, 0.113, L, 'paint', { collide: false, color: `#${v(134)}${v(125)}${v(109)}` });
+        const X0 = x - W2 / 2 + bw * (k + 0.5), Y0 = i * 0.3 + c * 0.15 + 0.035, Z0 = z + (h - 0.5) * (4.2 - L), hw = (bw - 0.012) / 2;      // the grain runs the length of the plank: a few long streaks on the sides one sees
+        for (let q = 0; q < 3; q++) { const t = w.hash(x + q, z + k, i * 2 + c), l = L * (0.45 + 0.5 * t), zz = Z0 + (L - l) / 2 * (w.hash(q, k, c + i) * 2 - 1) * 0.96, P = { collide: false, color: t < 0.6 ? `#${v(96)}${v(87)}${v(74)}` : `#${v(158)}${v(149)}${v(131)}` };
+          if (k === 0 || k === n - 1) w.C(X0 + (k ? 1 : -1) * hw, Y0 + 0.018 + q * 0.033 + t * 0.010, zz, 0.003, 0.004 + 0.005 * t, l, 'paint', P); if (c && (i === 2 || k === 0 || k === n - 1)) w.C(X0 + (q - 1) * hw * 0.62 + (t - 0.5) * 0.03, Y0 + 0.1125, zz, 0.005 + 0.006 * t, 0.002, l, 'paint', P); }
+        for (const s of [-1, 1]) { const zz = z + (h - 0.5) * (4.2 - L) + s * L / 2, X = x - W2 / 2 + bw * (k + 0.5), Y = i * 0.3 + c * 0.15 + 0.035; w.C(X, Y + 0.003, zz, bw - 0.018, 0.107, 0.006, 'paint', { collide: false, color: `#${v(150)}${v(132)}${v(104)}` }); w.C(X + (h - 0.5) * 0.05, Y + 0.012, zz, bw * 0.62, 0.066, 0.010, 'paint', { collide: false, color: `#${v(122)}${v(102)}${v(76)}` }); w.C(X + (h - 0.5) * 0.05, Y + 0.016, zz, bw * 0.30, 0.034, 0.014, 'paint', { collide: false, color: `#${v(96)}${v(78)}${v(58)}` }); } }
     }
   }
 }
@@ -813,6 +822,9 @@ function flats(w, K, T) {
   K.cyl(83, WATER - 0.3, 94, 0.8, 1.6, '#3d6b4a', { seg: 10, rTop: 0.5 }); K.cyl(83, WATER + 1.3, 94, 0.08, 1.8, '#2a2c2e', { seg: 5 }); K.glowBox(82.88, WATER + 3.1, 93.88, 83.12, WATER + 3.3, 94.12, '#40ff70');
   for (let x = 75.4; x < 92; x += 1.6) K.cyl(x, WATER - 0.15, 100.3, 0.32, 1.2, '#c8601e', { axis: 'x', seg: 7 });
   w.B(74.6, -6, 100, 91.4, 4, 100.4, 'metal', { visible: false, noBullet: true });
+  if (w.props.on) {      // what one runs into there: the net that closed the harbour, on piles, from the mud to above a man's head
+    w.B(74.6, -5.2, 100.19, 91.4, 2.5, 100.21, 'fence0', { collide: false, uvs: 0.5 }); for (let x = 74.8; x < 91.6; x += 3.3) K.rod([x, -6, 100.2], [x, 2.7, 100.2], 0.075, 0.075, (y) => (y < -1.4 ? '#39402f' : '#6d6a60'), { seg: 8, rings: 3 }); for (const y of [2.5, 0.4]) K.rod([74.6, y, 100.2], [91.4, y, 100.2], 0.03, 0.03, '#6f736d', { seg: 6 });
+  }
   // loot scattered on the mud
   w.lootAt('crate', -30.2, at(-30, 47), 47.4, 0.4); w.lootAt('jacket', -52, at(-52, 33), 33, 1); w.lootAt('crate', 60, at(60, 75), 75.2, 0.3); w.lootAt('toolbox', 8.6, at(8.6, 36), 36.2); w.lootAt('jacket', -68, at(-68, 65), 65.2);
 }

@@ -232,11 +232,25 @@ function seat(world, g, y, type, fitted) {
 
 // The one mark of everything that can be searched: a strip of blue-green inspection tape round it (cases) or a seal on its front (cupboards, safes, computers).
 // Nothing else on these maps has that colour. A jacket needs none: it is the only cloth of its kind.
-const TAPED = /^(outskirts|facility|metro|harbor)$/, TAPE = { crate: [0.40, 0.045], toolbox: [0.115, 0.026], medcase: [0.17, 0.03], weaponbox: [0.095, 0.03], military: [0.33, 0.045], safe: [0.60, 0.035, 0.5], filing: [1.19, 0.03, 0.62], computer: [0.36, 0.024, 0.7] };
+const TAPED = /^(outskirts|facility|metro|harbor|dam|space)$/, TAPE = { crate: [0.37, 0.085], toolbox: [0.10, 0.045], medcase: [0.15, 0.055], weaponbox: [0.08, 0.052], military: [0.30, 0.085], safe: [0.57, 0.065, 0.5], filing: [1.16, 0.055, 0.62], computer: [0.34, 0.045, 0.7] };   // height, width, how much of the front (doors and drawers: a strip across the opening)
+const NOTAG = 'computer';
 let tapeM = null; const tapeFit = new Map();
 function tapeMat() {
-  if (tapeM) return tapeM; const t = canvasTexture(0, (c, W, H) => { c.fillStyle = '#2aa694'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(8,40,38,0.55)'; c.fillRect(0, 0, W, 5); c.fillRect(0, H - 5, W, 5); c.fillStyle = 'rgba(214,238,228,0.75)'; c.fillRect(0, 10, W, 3); c.fillRect(0, H - 13, W, 3); for (let i = 0; i < 26; i++) { const x = (i * 61.8) % W; c.fillStyle = `rgba(20,30,26,${0.10 + (i % 5) * 0.05})`; c.fillRect(x, 0, 1 + i % 3, H); } }, { w: 256, h: 48 });
-  return (tapeM = new THREE.MeshStandardMaterial({ map: t, roughness: 0.38, emissive: '#2aa694', emissiveIntensity: 0.05 }));
+  if (tapeM) return tapeM; const t = canvasTexture(0, (c, W, H) => { c.fillStyle = '#1f8a7b'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(8,40,38,0.55)'; c.fillRect(0, 0, W, 5); c.fillRect(0, H - 5, W, 5); c.fillStyle = 'rgba(190,214,204,0.6)'; c.fillRect(0, 10, W, 3); c.fillRect(0, H - 13, W, 3); for (let i = 0; i < 26; i++) { const x = (i * 61.8) % W; c.fillStyle = `rgba(20,30,26,${0.10 + (i % 5) * 0.05})`; c.fillRect(x, 0, 1 + i % 3, H); } }, { w: 256, h: 48 });
+  return (tapeM = glint(new THREE.MeshStandardMaterial({ map: t, roughness: 0.38, emissive: '#1f8a7b', emissiveIntensity: 0.03 })));
+}
+/** Road-sign foil: throws the light of a torch back to where it came from, whichever way the surface looks. */
+function glint(m) {
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+	#if NUM_SPOT_LIGHTS > 0
+	{ IncidentLight foil; getSpotLightInfo( spotLights[ 0 ], geometryPosition, foil ); reflectedLight.directDiffuse += min( foil.color, vec3( 9.0 ) ) * diffuseColor.rgb * 0.30 * max( 0.0, dot( geometryNormal, geometryViewDir ) ); }
+	#endif`); }; m.customProgramCacheKey = () => 'loot-foil'; return m;
+}
+let tagM = null;
+/** The white card of the inspection, tied to the tape. */
+function tagMat() {
+  if (tagM) return tagM; const t = canvasTexture(0, (c, W, H) => { c.fillStyle = '#d9d6c8'; c.fillRect(0, 0, W, H); c.fillStyle = '#1f6f63'; c.fillRect(0, 0, W, 26); c.fillStyle = '#f0eee4'; c.font = 'bold 19px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('検 査 札', W / 2, 14); c.fillStyle = '#33383a'; for (const y of [42, 58, 74]) c.fillRect(12, y, 74, 2); c.font = '11px sans-serif'; c.textAlign = 'left'; c.fillText('品目', 12, 35); c.fillText('日付', 12, 51); c.fillText('係', 12, 67); c.strokeStyle = 'rgba(176,44,34,0.85)'; c.lineWidth = 3; c.beginPath(); c.arc(W - 27, 58, 17, 0, 7); c.stroke(); c.fillStyle = 'rgba(176,44,34,0.85)'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText('済', W - 27, 59); c.fillStyle = 'rgba(90,70,40,0.18)'; c.fillRect(0, H - 9, W, 9); }, { w: 128, h: 88 });
+  return (tagM = glint(new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })));
 }
 /** Where the strip lies on a look: [x0, x1, z0, z1] of the faces at its height (measured: handles and catches stand further out). */
 function tapeFaces(g, type) {
@@ -244,6 +258,9 @@ function tapeFaces(g, type) {
   const q = propParts(g.userData.type)?.get('body');
   if (q) { const m = new THREE.Mesh(q.lods[0], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), R = new THREE.Raycaster(), hit = (o, v) => { R.set(new THREE.Vector3(...o).sub(q.pivot), new THREE.Vector3(...v)); R.far = 1; return R.intersectObject(m, false)[0]?.distance; }, mid = (L) => { L = L.filter((v) => v != null).sort((a, b) => a - b); return L.length ? L[L.length >> 1] : null; }, K = [-0.4, -0.3, -0.2, -0.1, 0.02, 0.1, 0.2, 0.3, 0.4];
     const zf = mid(K.map((k) => hit([k * w, y, 1], [0, 0, -1]))), zb = mid(K.map((k) => hit([k * w, y, -1], [0, 0, 1]))), xf = mid(K.map((k) => hit([1.2, y, k * d], [-1, 0, 0]))), xb = mid(K.map((k) => hit([-1.2, y, k * d], [1, 0, 0]))); F = [xb == null ? F[0] : xb - 1.2, xf == null ? F[1] : 1.2 - xf, zb == null ? F[2] : zb - 1, zf == null ? F[3] : 1 - zf]; }
+  // how high the closed top lies in the middle of it (lid included)
+  { let top = h; if (q) { const M = [...propParts(g.userData.type).values()].map((p) => { const m = new THREE.Mesh(p.lods[0], new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.position.copy(p.pivot); m.updateMatrixWorld(); return m; }), R = new THREE.Raycaster(), Y = [];
+    for (const [a, b] of [[0, 0.3], [0, -0.3], [0.3, 0.02], [-0.3, 0.02], [0.15, 0.02], [-0.15, 0.02], [0, 0.15], [0, -0.15]]) { R.set(new THREE.Vector3(a * w, 3, b * d), new THREE.Vector3(0, -1, 0)); const k = R.intersectObjects(M, false)[0]; if (k) Y.push(k.point.y); } if (Y.length) { Y.sort((a, b) => a - b); top = Y[Y.length * 3 >> 2]; } } F.push(top); }
   tapeFit.set(key, F); return F;
 }
 
@@ -270,7 +287,7 @@ export class LootContainers {
     world.propBatches?.push(batch); this.tapes();
   }
 
-  reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.opened = false; setOpened(c.model, false, true); } }
+  reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.opened = false; setOpened(c.model, false, true); this.seal(c, true); } }
 
   /** 機密 / 極秘: extra low containers on clear floor next to the map's own spots (buildings untouched, no collision). */
   addExtras(phys, share, rnd = Math.random) {
@@ -302,15 +319,29 @@ export class LootContainers {
     this.tapes(); return this.list.length - base.length;
   }
 
-  /** The inspection tape on every container (one instanced mesh, made anew when containers are added or cleared). */
+  /** The inspection tape and card on every container (two instanced meshes, made anew when containers are added or cleared). What crosses a lid, a door or a drawer is cut when it is opened. */
   tapes() {
-    if (this.tape) { this.group.remove(this.tape); this.tape.dispose(); this.tape = null; } if (!TAPED.test(this.world.mapId)) return;
-    const L = [], o = new THREE.Object3D(), E = 0.004;
-    for (const c of this.list) { const T = TAPE[c.type]; if (!T) continue; c.model.updateMatrixWorld(true); const [x0, x1, z0, z1] = tapeFaces(c.model, c.type), [y, h, part] = T, w = x1 - x0, put = (x, z, sx, sz) => { o.position.set(x, y, z); o.scale.set(sx, h, sz); o.updateMatrix(); L.push(new THREE.Matrix4().multiplyMatrices(c.model.matrixWorld, o.matrix)); };
-      if (part) { put((x0 + x1) / 2, z1, w * part, E * 2); continue; }
-      put((x0 + x1) / 2, z1, w + E * 2, E * 2); put((x0 + x1) / 2, z0, w + E * 2, E * 2); put(x0, (z0 + z1) / 2, E * 2, z1 - z0); put(x1, (z0 + z1) / 2, E * 2, z1 - z0); }
-    if (!L.length) return; const im = this.tape = new THREE.InstancedMesh(BOX, tapeMat(), L.length); L.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.frustumCulled = false; im.name = 'loot-tape'; this.group.add(im);
+    for (const m of [this.tape, this.tags]) if (m) { this.group.remove(m); m.dispose(); } this.tape = this.tags = null; if (!TAPED.test(this.world.mapId)) return;
+    const L = [], C = [], o = new THREE.Object3D(), E = 0.004;
+    for (const c of this.list) {
+      const T = TAPE[c.type]; c.cut = null; if (!T) continue; c.model.updateMatrixWorld(true); const [x0, x1, z0, z1, top] = tapeFaces(c.model, c.type), [y, h, part] = T, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const put = (l, x, yy, z, sx, sy, sz, ry = 0, rz = 0) => { o.position.set(x, yy, z); o.rotation.set(0, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); l.push(new THREE.Matrix4().multiplyMatrices(c.model.matrixWorld, o.matrix)); };
+      const from = L.length;
+      if (part) put(L, cx, y, z1, w * part, h, E * 2);
+      else {
+        put(L, cx, top + 0.002 - 0.5 * E, cz, w * 0.96, E, h); put(L, cx, top + 0.003 - 0.5 * E, cz, d * 0.96, E, h, Math.PI / 2);      // crosswise over the lid
+        c.cut = [from, L.length];
+        put(L, cx, y, z1, w + E * 2, h, E * 2); put(L, cx, y, z0, w + E * 2, h, E * 2); put(L, x0, y, cz, d, h, E * 2, Math.PI / 2); put(L, x1, y, cz, d, h, E * 2, Math.PI / 2);
+      }
+      if (part) c.cut = [from, L.length];
+      if (c.type !== NOTAG) { const s = Math.min(0.15, h * 2.1), k = this.world.hash?.(c.pos.x, c.pos.z, 3) ?? 0.5; put(C, cx + w * (0.12 + 0.12 * k), y - s * 0.22, z1 + E * 1.6, s, s * 0.69, 0.002, 0, (k - 0.5) * 0.24); }
+    }
+    if (!L.length) return; const make = (l, m, n) => { const im = new THREE.InstancedMesh(BOX, m, l.length); l.forEach((q, i) => im.setMatrixAt(i, q)); im.receiveShadow = true; im.frustumCulled = false; im.name = n; this.group.add(im); return im; };
+    this.tape = make(L, tapeMat(), 'loot-tape'); if (C.length) this.tags = make(C, tagMat(), 'loot-tag'); this.tapeAt = L; for (const c of this.list) if (c.opened) this.seal(c, false);
   }
+
+  /** Cuts the tape over a lid or a door that is opened (on = false), or puts it back. */
+  seal(c, on) { if (!this.tape || !c.cut) return; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = c.cut[0]; i < c.cut[1]; i++) this.tape.setMatrixAt(i, on ? this.tapeAt[i] : z); this.tape.instanceMatrix.needsUpdate = true; }
 
   clearExtras() {
     for (const c of this.list) if (c.extra) { c.model.traverse((o) => { if (o.userData.item) this.batch.remove(o.userData.item); }); this.group.remove(c.model); }   // geometry / materials are shared (BOX, mats())
@@ -319,7 +350,7 @@ export class LootContainers {
 
   prepare(c) {
     if (!c.grid) { c.grid = generateLoot(c.table || c.type); c.revealed = new Set(); }
-    if (!c.opened) { c.opened = true; setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
+    if (!c.opened) { c.opened = true; this.seal(c, false); setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
   }
 }

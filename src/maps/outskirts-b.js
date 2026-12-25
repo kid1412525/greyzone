@@ -209,7 +209,7 @@ export function checkpoint(w, K) {
   w.B(-7.6, 5.2, -159, 13, 5.75, -149, 'paint', { color: '#e0e0d8' }); K.canopy(-7.6, -159, 13, -149, 5.2, 'soffit', '#5d605c');
   const fas = { color: '#34506a', collide: false };
   w.B(-7.66, 5.3, -149.06, 13.06, 5.65, -148.94, 'paint', fas); w.B(-7.66, 5.3, -159.06, 13.06, 5.65, -158.94, 'paint', fas); w.B(-7.66, 5.3, -159, -7.54, 5.65, -149, 'paint', fas); w.B(12.94, 5.3, -159, 13.06, 5.65, -149, 'paint', fas);
-  for (const lx of [-3, 3]) { w.B(lx - 0.6, 5.14, -154.3, lx + 0.6, 5.2, -153.7, 'olampOff', { collide: false }); K.lampBody(lx, 5.14, -154); (w.lampSpots ||= []).push([lx, 5.0, -154, 3.0, 11, true]); }
+  for (const lx of [-3, 3]) { w.B(lx - 0.6, 5.14, -154.3, lx + 0.6, 5.2, -153.7, 'olampN', { collide: false }); K.lampBody(lx, 5.14, -154); (w.lampSpots ||= []).push([lx, 5.0, -154, 3.0, 11, true, undefined, undefined, 0, true]); }
   K.sign('北検問所', 0, 5.47, -148.92, 's', 4.4, 'blue', 'NORTH CHECKPOINT'); K.sign('北検問所', 0, 5.47, -159.08, 'n', 4.4, 'blue', 'NORTH CHECKPOINT');
   // gate leaves folded back along the wall gap, raised boom, lane island
   w.B(-5.14, 0, -164.8, -5.0, 3.0, -160.4, 'container', { color: '#4a5258', uvs: 0.5 }); w.B(5.0, 0, -164.8, 5.14, 3.0, -160.4, 'container', { color: '#4a5258', uvs: 0.5 });
@@ -255,7 +255,10 @@ export function railYard(w, K) {
     lettered.push([x, z, kind]);
     const turn = kind !== 'loco' && kind !== 'boxopen' && w.hash(x, z) < 0.5 ? PI : 0;
     w.look(WM[kind], () => wagonBox(x, z, kind, color), (place) => {
-      place(WM[kind], x, 0, z, turn, { tint: color });
+      place(WM[kind], x, 0, z, turn, { tint: kind === 'loco' ? color : '#' + new THREE.Color(color).lerp(new THREE.Color('#b4ab9c'), 0.5).getHexString() });
+      if (kind !== 'loco') for (const bx of [-4.06, -3.74, 3.74, 4.06]) for (const s of [-1, 1]) {      // bogie springs: thick dark coils between two seats, not bright rings in the air
+        const X = x + bx, Z = z + s * 1.02; K.cyl('ometal', X, 0.36, Z, X, 0.42, Z, 0.125, '#1d1e1f', 10); K.cyl('ometal', X, 0.75, Z, X, 0.80, Z, 0.125, '#1d1e1f', 10); K.cyl('ometal', X, 0.42, Z, X, 0.75, Z, 0.082, '#101112', 10); for (let i = 0; i < 4; i++) K.cyl('ometal', X, 0.445 + i * 0.078, Z, X, 0.490 + i * 0.078, Z, 0.112, '#33302d', 10);
+      }
       if (kind === 'flat') place(w.props.has('container40') ? 'container40' : WM[kind], x, 1.02, z, PI / 2, { tint: color, s: [1, 1, 1.006] });      // its load (collider: wagonBox)
       if (kind === 'boxopen') { place('shipcrate', x - 4.6, 1.02, z + 0.5, 0, { s: 0.75 }); place('shipcrate', x + 4.9, 1.02, z - 0.4, PI / 2, { s: 0.83 }); for (const s of [-1, 1]) place('shipcrate', x, 0, z + s * 2.06, 0, { s: [0.83, 0.42, 0.73] }); }
     });
@@ -329,7 +332,7 @@ export function railYard(w, K) {
   w.stairs(cx - 21.6, cz + 9.5, 'e', 3, 1.1, 0); w.stairs(cx + 21.6, cz + 9.5, 'w', 3, 1.1, 0);
   for (let px = cx - 16; px <= cx + 16; px += 8) { w.C(px, 1.1, cz + 11.5, 0.22, 3.2, 0.22, 'paint', { color: '#3f5a4a' }); K.beam('ometal', px, 3.6, cz + 11.5, px, 4.25, cz + 7.2, 0.1, '#3f5a4a'); }
   K.canopy(cx - 18, cz + 6.6, cx + 18, cz + 12.4, 4.3, 'steel', '#6b8375'); w.B(cx - 18, 4.3, cz + 6.6, cx + 18, 4.42, cz + 12.4, 'metal'); w.B(cx - 18.05, 4.1, cz + 6.55, cx + 18.05, 4.3, cz + 6.65, 'paint', { color: '#3f5a4a', collide: false });
-  for (const lx of [-12, -4, 4, 12]) { w.B(cx + lx - 0.6, 4.24, cz + 9.2, cx + lx + 0.6, 4.3, cz + 9.6, 'olampOff', { collide: false }); K.lampBody(cx + lx, 4.24, cz + 9.4); (w.lampSpots ||= []).push([cx + lx, 4.1, cz + 9.4, 3.0, 10, true]); }
+  for (const lx of [-12, -4, 4, 12]) { w.B(cx + lx - 0.6, 4.24, cz + 9.2, cx + lx + 0.6, 4.3, cz + 9.6, 'olampN', { collide: false }); K.lampBody(cx + lx, 4.24, cz + 9.4); (w.lampSpots ||= []).push([cx + lx, 4.1, cz + 9.4, 3.0, 10, true, undefined, undefined, 0, true]); }
   for (const bx of [-14, 2, 14]) { w.fit('bench', 2, cx + bx, 1.1, cz + 10.9, 2.2, 0.45, 0.5, 'wood'); if (!w.props.has('bench')) w.C(cx + bx, 1.55, cz + 11.1, 2.2, 0.4, 0.08, 'wood', { collide: false }); }
   K.crate(cx - 8, cz + 10, 1.0, 1.1); K.crate(cx - 6.9, cz + 10.2, 0.8, 1.1); K.pallet(cx + 8, cz + 9, 2, 0.9, '#8a8474', 1.1);
   K.sign('第七貨物駅', cx, 3.9, cz + 6.52, 'n', 4, 'white', 'ZONE 7 FREIGHT'); K.sign('第七貨物駅', cx - 14, 2.6, cz + 11.63, 'n', 2.2, 'blue');
@@ -466,7 +469,7 @@ export function fuelTanks(w, K) {
   K.stair(8.5, 96, 'e', 1.3, 0, 3.4);
   w.B(12.8, 5.6, 92.8, 18.2, 5.75, 99.2, 'metal'); K.canopy(12.8, 92.8, 18.2, 99.2, 5.6);
   for (const [px, pz, d] of [[13.15, 93.15, 'es'], [17.85, 93.15, 'ws'], [13.15, 98.85, 'en'], [17.85, 98.85, 'wn']]) { K.foot(px, pz, 3.32, d); K.foot(px, pz, 5.4, d, '#565d5b', 3.4); }
-  for (const lz of [94.3, 97.7]) { w.B(14.9, 5.42, lz - 0.2, 16.1, 5.48, lz + 0.2, lz < 96 ? 'olampOff' : 'paint', { collide: false, ...(lz < 96 ? {} : { color: '#8f928c' }) }); K.lampBody(15.5, 5.42, lz); if (lz < 96) (w.lampSpots ||= []).push([15.5, 5.3, lz, 2.8, 9.5, true]); }
+  for (const lz of [94.3, 97.7]) { w.B(14.9, 5.42, lz - 0.2, 16.1, 5.48, lz + 0.2, lz < 96 ? 'olampN' : 'paint', { collide: false, ...(lz < 96 ? {} : { color: '#8f928c' }) }); K.lampBody(15.5, 5.42, lz); if (lz < 96) (w.lampSpots ||= []).push([15.5, 5.3, lz, 2.8, 9.5, true, undefined, undefined, 0, true]); }
   K.beacon(28, 9.95, 114);
   for (const az of [94.5, 97.5]) { K.cyl('ometal', 17.6, 4.6, az, 20.6, 4.2, az, 0.09, '#6a6e68', 6); K.cyl('ometal', 20.6, 4.2, az, 20.9, 3.5, az, 0.09, '#1c1d1e', 6); }
   w.B(13.9, 5.8, 92.76, 17.1, 6.7, 92.84, 'paint', { color: '#c9c7bc', collide: false });

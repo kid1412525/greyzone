@@ -179,7 +179,7 @@ function mats(w) {
       carpet: new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 1 }),
       hazard: new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.7 }),
       pane: new THREE.MeshStandardMaterial({ color: '#9fc0c8', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
-      tankGlow: new THREE.MeshStandardMaterial({ color: '#16302c', emissive: new THREE.Color('#2fd8b0'), emissiveIntensity: 0.55, roughness: 0.2, transparent: true, opacity: 0.72, depthWrite: false }),
+      tankGlow: new THREE.MeshStandardMaterial({ color: '#2a2817', emissive: new THREE.Color('#a89a58'), emissiveIntensity: 0.40, roughness: 0.2, transparent: true, opacity: 0.72, depthWrite: false }),
       screen: new THREE.MeshStandardMaterial({ color: '#0a0e12', emissive: new THREE.Color('#4a86c8'), emissiveIntensity: 0.5, roughness: 0.3 }),
       ramp: new THREE.MeshStandardMaterial({ color: '#7a7a76', roughness: 0.95 }),
       tank: new THREE.MeshStandardMaterial({ color: '#a9aea6', roughness: 0.6, metalness: 0.4 }),
@@ -619,7 +619,7 @@ function researchBuilding(w, K, M, rt, Dr) {
     props: (ww) => {
 K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-34.5, -33.4]) { ww.C(fx, B1, -51.35, 1.0, 2.0, 0.8, 'paint', { color: '#e4e6e0' }); ww.C(fx + 0.36, B1 + 0.9, -50.93, 0.04, 0.5, 0.03, 'metal', NC); } });   // cold storage
       K.as('labbench', 1, -35.45, B1, -47.9, 0.7, 0.9, 4.8, () => ww.B(-35.8, B1, -50.3, -35.1, B1 + 0.9, -45.5, 'paint', { color: '#d0d3cc' }), { rep: true });                                 // sample bench
-      for (const tz of [-48.4, -47.4]) { ww.C(-35.45, B1 + 0.9, tz, 0.36, 0.5, 0.36, 'tankGlow', NC); Dr.glow(-35.45, B1 + 1.2, tz, '#1fae90'); }   // sample jars
+      for (const tz of [-48.4, -47.4]) { ww.C(-35.45, B1 + 0.9, tz, 0.36, 0.5, 0.36, 'tankGlow', NC); Dr.glow(-35.45, B1 + 1.2, tz, '#8f8a5a'); }   // sample jars
       ww.B(-35.8, B1 + 0.013, -51.8, -32.8, B1 + 0.024, -42.4, w.props.on ? 'vinyl' : 'lino', { collide: false, uvs: 0.25, ...(w.props.on ? { color: '#8f958c' } : {}) });
       ww.B(-32.82, B1 + 0.005, -47.9, -32.6, B1 + 0.012, -46.1, 'hazard', { collide: false, uvs: 1 });               // threshold
       K.lamp(-34.3, B1 + WH, -47, true); K.light(-34.3, -47, B1, WH - 0.02);
@@ -845,7 +845,7 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   for (const [tx, st] of [[26.2, 1], [27.6, 1], [29, 0]]) {   // specimen tanks (the last one is smashed)
     const tk = (fn) => K.as(st ? 'spectank' : 'spectank_b', 0, tx, F, -50.9, 1.0, st ? 2.32 : 0.86, 1.0, fn);
     tk(() => { Dr.cyl(tx, F, -50.9, 0.5, 0.35, '#3a4046', 'y', 12); w.C(tx, F, -50.9, 0.9, st ? 2.3 : 0.4, 0.9, 'metal', { visible: false }); if (st) { w.C(tx, F + 0.35, -50.9, 0.72, 1.7, 0.72, 'tankGlow', NC); Dr.cyl(tx, F + 2.05, -50.9, 0.5, 0.25, '#3a4046', 'y', 12); } });
-    if (st) { Dr.glow(tx, F + 1.2, -50.9, '#1fae90'); }
+    if (st) { Dr.glow(tx, F + 1.2, -50.9, '#8f8a5a'); if (w.props.on) { const M = new THREE.Mesh(new THREE.CylinderGeometry(0.394, 0.394, 1.55, 30, 1, true), (w.M.murk ||= new THREE.MeshStandardMaterial({ color: '#3a3620', roughness: 0.16 }))); M.position.set(tx, F + 1.215, -50.9); M.receiveShadow = true; w.objects.add(M); } }   // preserving fluid gone brown: the blue-green of the game belongs to the inspection tape
     else { K.shards(28.2, -50.6, 29.8, -49.4, F, 12); w.C(tx, F + 0.35, -50.9, 0.72, 0.3, 0.72, 'pane', NC); }
   }
   K.as('fumehood', 0, 11.2, F, -41, 1.4, 2.1, 0.9, () => { w.C(11.2, F, -41, 1.4, 2.1, 0.9, 'paint', { color: '#cfd2cc' }); w.C(11.2, F + 1.0, -40.53, 1.2, 0.8, 0.02, 'pane', NC); });   // biosafety cabinet

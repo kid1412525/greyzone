@@ -9,7 +9,7 @@ import { rgb } from './space-kit.js';
 import { solid as turned } from './turned.js';
 
 const PI = Math.PI, HID = { visible: false };
-export const C = { white: '#d9dcdd', light: '#c3c8cb', mid: '#8b9197', dark: '#3b4046', black: '#1b1e21', orange: '#c8601c', yellow: '#d9a21c', blue: '#27507e', teal: '#2f7f86', red: '#a8322a', green: '#3f7a4c', sand: '#b7a684', wood: '#8a6a48' };
+export const C = { white: '#d9dcdd', light: '#c3c8cb', mid: '#8b9197', dark: '#3b4046', black: '#1b1e21', orange: '#c8601c', yellow: '#d9a21c', blue: '#27507e', teal: '#4d5c66', red: '#a8322a', green: '#3f7a4c', sand: '#b7a684', wood: '#8a6a48' };
 /** Collision box around a local footprint turned by yaw. */
 export const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal', o = HID) => { const K = w._kit; if (K?.zone && !K.mute) (w._feet ||= []).push({ x, y: y0, z, yaw, lx, h, lz, reg: K.reg, zone: K.zone }); turned(w, x, y0, z, yaw, lx, h, lz, mat, o); };
 /** Local (lx, lz) of a piece at (x, z, yaw) → world. */

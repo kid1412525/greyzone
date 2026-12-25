@@ -255,7 +255,7 @@ export class Weather {
     sun.color.set(t.sun); sun.intensity = t.sunI * w.sun;
     world.sunDir.set(...(so?.sunDir || t.sunDir)).normalize();
     { const k = g.lightVol?.enabled && !world.wx ? { overcast: 0.62, rain: 0.5, fog: 0.3 }[o.weather] || 0 : 0, K = LV.uLVKey.value, d = world.sunDir, l = Math.hypot(d.x, d.z) || 1;      // closed sky: the light comes from its bright half (src/light-volume.js), not from a sun with hard shadows
-      K.set(d.x / l * 0.8, 0.6, d.z / l * 0.8, o.time === 'night' ? 0 : k); if (K.w && o.weather === 'overcast') { sun.intensity *= 0.42; if (hemi) hemi.intensity *= 1.32; } }
+      K.set(d.x / l * 0.8, 0.6, d.z / l * 0.8, o.time === 'night' ? 0 : k); if (K.w && o.weather === 'overcast') { sun.intensity *= 0.42; if (hemi) hemi.intensity *= 1.85; } else if (K.w && o.weather === 'rain' && hemi) hemi.intensity *= 1.25; }
     g.renderer.toneMappingExposure = t.exposure * w.exp;
     g.lightVol?.retime();
     this.envBase = t.env * (w.env ?? 1);

@@ -4,7 +4,15 @@ import { aimRange } from './optics.js';
 import { clamp, damp, haloTexture, lerp, smoothstep } from './utils.js';
 
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _l = V(), _d = V(), _p = V(), _q = new THREE.Quaternion();
-const LIT = 90, FAR = 48;
+const LIT = 340, FAR = 70, WIDE = 0.82;
+{ // A torch is a hot middle, a soft ring round it and a thin light to the sides: one wide cone (cosine under 0.8) carries all three, so no second lamp is needed. Narrower cones (the hideout) stay as they were.
+  const C = THREE.ShaderChunk, k = 'return smoothstep( coneCosine, penumbraCosine, angleCosine );';
+  if (C.lights_pars_begin.includes(k)) C.lights_pars_begin = C.lights_pars_begin.replace(k, `if ( coneCosine < 0.8 ) { float c_ = smoothstep( 0.86, 0.998, angleCosine ), s_ = smoothstep( coneCosine, 0.93, angleCosine ); return 0.86 * c_ * c_ + 0.14 * s_; }
+	${k}`); else console.warn('[lights] three.js spot light changed: the torch has a plain cone');
+  // what stands close beside the thing one aims at is bright, but never a white hole: the light of the wide cone levels off
+  const d = 'light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );', at = C.lights_pars_begin.indexOf(d, C.lights_pars_begin.indexOf('void getSpotLightInfo('));
+  if (at > 0) C.lights_pars_begin = C.lights_pars_begin.slice(0, at + d.length) + '\n\t\t\tif ( spotLight.coneCos < 0.8 ) light.color /= 1.0 + light.color.r / 9.0;' + C.lights_pars_begin.slice(at + d.length);
+}
 const DOT = new THREE.Color(1, 0.05, 0.04);      // the point of the laser: small and clear, what it stands on stays readable
 
 /** Turns the lens of the light on a gun on or off (both materials are shared by all guns). */
@@ -13,7 +21,7 @@ export function lensOf(G, on) { if (!G?.lamps || G.lampOn === on) return; G.lamp
 export class Tactical {
   constructor(g) {
     this.g = g; this.light = null; this.near = 6; this.dir = V();
-    this.spot = new THREE.SpotLight('#fff1d6', 0, FAR, 0.47, 1, 1.5); this.spot.castShadow = false;
+    this.spot = new THREE.SpotLight('#fff1d6', 0, FAR, WIDE, 1, 1.5); this.spot.castShadow = false;
     this.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: DOT.clone(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     this.dot.visible = false; g.scene.add(this.spot, this.spot.target, this.dot);
   }
@@ -45,8 +53,8 @@ export class Tactical {
       const T = this.spot.target.position.copy(w < 1 ? c.position : _l).lerp(_l, w).addScaledVector(_d, 12);
       _d.subVectors(T, _l).normalize();
       // the eye settles on what is lit: something close is bright, but never a white hole
-      const t = aimRange(g, _l, _d, FAR) ?? FAR; this.near = damp(this.near, clamp(t, 0.15, 12), 9, dt || 0.016);
-      this.spot.intensity = Math.min(LIT, 10 * this.near ** 1.25);
+      const t = aimRange(g, _l, _d, FAR) ?? FAR; this.near = damp(this.near, clamp(t, 0.15, 14), 9, dt || 0.016);
+      this.spot.intensity = Math.min(LIT, 13 * this.near ** 1.25);
     }
     if (alive && d?.laser && !scoped) {
       const w = this.ray(G?.laserAt, _l, _d); _p.copy(c.position).lerp(_l, w);

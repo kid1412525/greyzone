@@ -124,15 +124,17 @@ def stripcurtain():
 
 @prop
 def tuna():
-    """Frozen tuna, head and tail cut, white with rime, number painted on the flank; lies along x (1.30 x 0.42 x 0.40)."""
-    P = K.prop('tuna', tile=320, lods=(0.4, 0.12), seed=7); s = mat('td_tuna', None, base=(0.225, 0.25, 0.27), rough=0.55, noisec=0.35, grime=0.35, bump=0.004, bumpsc=40, wear=0.6, wearc=(0.58, 0.63, 0.66), wearm=0, edge=0.05); m = mat('td_meat', None, base=(0.25, 0.055, 0.042), rough=0.7, noisec=0.35, grime=0.4); red = mat('td_mark', None, base=(0.36, 0.03, 0.02), rough=0.6)
-    def rad(t): return curve([(0, 0.135), (0.18, 0.185), (0.42, 0.205), (0.70, 0.155), (0.92, 0.075), (1, 0.052)], t)
-    def body(u, v): t = u; a = v * 2 * PI; r = rad(t); return (-0.62 + 1.24 * t, 0.205 + r * 1.0 * math.sin(a) * (1.06 if math.sin(a) < 0 else 0.98) - 0.01 * t, r * 0.92 * math.cos(a))
-    P.grid(body, 22, 22, s, sharp=80); P.lathe([(0, -0.002), (0.128, -0.002), (0.133, 0.004)], (-0.62, 0.205, 0), 'x', m, seg=24); P.lathe([(0.050, 0), (0, 0.004)], (0.62, 0.195, 0), 'x', m, seg=16)
-    P.lathe([(0, -0.006), (0.032, -0.004), (0.036, 0)], (-0.62, 0.225, 0), 'x', mat('td_bone', None, base=(0.45, 0.40, 0.32), rough=0.7), seg=12)
-    for q in (-1, 1): P.grid(lambda u, v, q=q: (-0.22 + 0.24 * u + 0.05 * v, 0.17 - 0.02 * v, q * (0.178 + 0.02 * u + 0.012 * v + 0.05 * u * v)), 5, 3, s, sharp=80, thick=0.006)
-    for i in range(7): x = 0.12 + i * 0.062; [P.box(x, 0.205 + q * (rad((x + 0.62) / 1.24) + 0.004) - 0.012, -0.004, x + 0.02, 0.205 + q * (rad((x + 0.62) / 1.24) + 0.010) + 0.012, 0.004, s, bev=0.002) for q in (-1, 1)]
-    for a, b in (((-0.10, 0.30), (-0.02, 0.30)), ((-0.02, 0.30), (-0.06, 0.19)), ((0.06, 0.30), (0.06, 0.19))): P.tube([(a[0], a[1], 0.172 + (0.26 - a[1]) * 0.35), (b[0], b[1], 0.172 + (0.26 - b[1]) * 0.35)], 0.008, red, seg=5)
+    """Frozen tuna: black back, pale belly, rime, the head cut off (one dark red face, -x), the tail left on (+x); lies along x (1.30 x 0.42 x 0.40)."""
+    P = K.prop('tuna', tile=384, lods=(0.4, 0.12), seed=7); ice = dict(wear=0.45, wearc=(0.50, 0.55, 0.58), wearm=0, edge=0.03, bump=0.003, bumpsc=40, grime=0.2)
+    top = mat('td_tback', None, base=(0.020, 0.027, 0.036), rough=0.42, noisec=0.35, **ice); low = mat('td_tbelly', None, base=(0.30, 0.33, 0.345), rough=0.45, noisec=0.25, **ice); fin = mat('td_tfin', None, base=(0.030, 0.034, 0.038), rough=0.6, noisec=0.3, **ice); yel = mat('td_tyel', None, base=(0.34, 0.22, 0.03), rough=0.6, noisec=0.3, grime=0.3); m = mat('td_meat', None, base=(0.16, 0.022, 0.018), rough=0.6, noisec=0.4, grime=0.3)
+    def rad(t): return curve([(0, 0.150), (0.16, 0.190), (0.38, 0.205), (0.64, 0.160), (0.86, 0.070), (1, 0.026)], t)
+    def skin(a0, a1): return lambda u, v: (-0.62 + 1.12 * u, 0.205 + rad(u) * math.sin(a0 + (a1 - a0) * v), rad(u) * 0.86 * math.cos(a0 + (a1 - a0) * v))
+    P.grid(skin(PI + 0.12, -0.12), 22, 14, top, sharp=80); P.grid(skin(-0.12, -PI + 0.12), 22, 12, low, sharp=80)
+    P.xform([P.lathe([(0, -0.003), (0.140, -0.003), (0.150, 0.002)], (0, 0, 0), 'x', m, seg=24)], loc=(-0.62, 0.205, 0), scale=(1, 1, 0.86)); P.lathe([(0, -0.008), (0.022, -0.006), (0.026, 0)], (-0.622, 0.215, 0), 'x', mat('td_bone', None, base=(0.45, 0.40, 0.32), rough=0.7), seg=12)
+    P.prism([(0.47, 0.205), (0.53, 0.235), (0.60, 0.330), (0.68, 0.400), (0.635, 0.300), (0.605, 0.205), (0.635, 0.110), (0.68, 0.010), (0.60, 0.080), (0.53, 0.175)], 'z', -0.007, 0.007, fin, bev=0.003)      # the crescent of the tail
+    P.prism([(0.02, 0.385), (0.13, 0.360), (0.15, 0.415), (0.10, 0.400)], 'z', -0.006, 0.006, fin, bev=0.002)
+    for i in range(6): x = 0.20 + i * 0.046; r = rad((x + 0.62) / 1.12); [P.prism([(x, 0.205 + q * (r - 0.006)), (x + 0.022, 0.205 + q * (r - 0.010)), (x + 0.030, 0.205 + q * (r + 0.018))], 'z', -0.004, 0.004, yel, bev=0.001) for q in (-1, 1)]
+    for q in (-1, 1): P.grid(lambda u, v, q=q: (-0.40 + 0.30 * u, 0.215 - 0.035 * v * (1 - u) - 0.03 * u, q * (0.168 + 0.016 * math.sin(PI * min(1, u * 1.1)))), 8, 2, fin, sharp=80, thick=0.006)
 
 
 @prop
@@ -261,26 +263,40 @@ def chartset():
 # ---------------------------------------------------------------- quarantine
 @prop
 def suitrack():
-    """Clothes rail with three protective suits, masks on the shelf, boots and a sprayer below (1.50 x 1.75 x 0.55)."""
-    P = K.prop('suitrack', tile=640, lods=(0.45, 0.16), seed=17); g = galv(); d = dark(); sw = [mat('td_su%d' % i, None, base=c, rough=0.7, grime=0.65, noisec=0.12, streak=0.35, ground=0.5, groundh=0.9) for i, c in enumerate(((0.47, 0.48, 0.45), (0.42, 0.36, 0.09), (0.47, 0.48, 0.45)))]; vis = mat('td_vis', None, base=(0.03, 0.035, 0.04), rough=0.12, grime=0.4); bt = mat('td_boot', None, base=(0.035, 0.065, 0.045), rough=0.5, grime=0.6, ground=0.6, groundh=0.15); org = steel('spr', (0.34, 0.15, 0.03))
+    """Clothes rail with three empty protective suits, pushed together edge-on as clothes hang on a rail: fabric fallen flat from the hanger, hoods hanging down the back, boots lying below (1.50 x 1.75 x 0.55)."""
+    P = K.prop('suitrack', tile=640, lods=(0.45, 0.16), seed=17); g = galv(); d = dark(); sw = [mat('td_su%d' % i, None, base=c, rough=0.75, grime=0.65, noisec=0.12, streak=0.35, ground=0.5, groundh=0.7) for i, c in enumerate(((0.47, 0.48, 0.45), (0.42, 0.36, 0.09), (0.44, 0.45, 0.43)))]; bt = mat('td_boot', None, base=(0.035, 0.065, 0.045), rough=0.55, grime=0.7)
     for x in (-0.74, 0.74): P.tube([(x, 0.05, -0.24), (x, 0.05, 0.24)], 0.016, g, seg=8); P.tube([(x, 0.05, 0), (x, 1.75, 0)], 0.016, g, seg=8); [P.lathe([(0, -0.012), (0.03, -0.012), (0.03, 0.012), (0, 0.012)], (x, 0.03, z), 'x', rub(), seg=12) for z in (-0.22, 0.22)]
     P.tube([(-0.74, 1.72, 0), (0.74, 1.72, 0)], 0.016, g, seg=8); P.tube([(-0.74, 0.22, 0), (0.74, 0.22, 0)], 0.012, g, seg=8)
-    for i, x in enumerate((-0.45, 0.02, 0.47)):
-        s = sw[i]; ph = i * 1.7
-        P.tube([(x, 1.72, 0.02), (x, 1.66, 0.0), (x - 0.16, 1.58, 0)], 0.004, g, seg=5); P.tube([(x, 1.66, 0.0), (x + 0.16, 1.58, 0)], 0.004, g, seg=5)
-        def body(u, v, x=x, ph=ph):      # shoulders to waist to hem of the hanging suit, folded flat, creased
-            a = u * 2 * PI; w = curve([(0, 0.065), (0.06, 0.14), (0.13, 0.205), (0.45, 0.185), (0.62, 0.195), (1, 0.175)], v); dp = curve([(0, 0.05), (0.13, 0.07), (0.5, 0.085), (1, 0.07)], v); f = 1 + 0.16 * math.sin(a * 5 + ph + v * 3) * v + 0.08 * math.sin(a * 9 - v * 7)
-            return (x + w * math.cos(a) * (1 + 0.04 * math.sin(v * 14 + ph)), 1.62 - 1.02 * v, dp * math.sin(a) * f)
-        P.grid(body, 34, 26, s, sharp=80)
-        for q in (-1, 1):
-            P.grid(lambda u, v, q=q, x=x, ph=ph: (x + q * (0.20 + 0.055 * v + 0.052 * math.cos(u * 2 * PI) * (1 - 0.25 * v) + 0.012 * math.sin(v * 13 + ph)), 1.50 - 0.60 * v, 0.045 * math.sin(u * 2 * PI) * (1 + 0.2 * math.sin(v * 17)) + 0.02 * v), 14, 16, s, sharp=80)
-            P.grid(lambda u, v, q=q, x=x, ph=ph: (x + q * (0.088 - 0.01 * v) + 0.085 * math.cos(u * 2 * PI) * (1 - 0.15 * v), 0.63 - 0.36 * v, 0.055 * math.sin(u * 2 * PI) * (1 + 0.2 * math.sin(v * 9 + q))), 14, 8, s, sharp=80)
-        def hood(u, v, x=x, ph=ph): a = u * 2 * PI; w = curve([(0, 0.085), (0.5, 0.125), (0.85, 0.105), (1, 0.03)], v); return (x + w * math.cos(a) + 0.02 * math.sin(v * 5 + ph), 1.575 - 0.30 * v, 0.062 + 0.030 * math.sin(PI * min(1, v + 0.12)) * math.sin(a) + 0.045 * math.sin(PI * v * 0.8) + 0.007 * math.sin(a * 6 + v * 9))
-        P.grid(hood, 20, 12, s, sharp=80); P.xform([P.box(-0.075, -0.055, -0.004, 0.075, 0.055, 0.004, vis, bev=0.02, seg=3)], loc=(x + 0.012, 1.42, 0.142), rot=(-0.08, 0, 0.06 * (i - 1)))      # the hood hangs down in front, empty, its window outwards
-        P.box(x - 0.006, 0.75, 0.083, x + 0.006, 1.44, 0.094, d, bev=0.002); P.box(x + 0.05, 1.22, 0.080, x + 0.14, 1.30, 0.098, mat('td_plate', None, base=(0.48, 0.47, 0.42), rough=0.4, grime=0.5), bev=0.002)
-    for x, q in ((-0.52, 0.2), (-0.34, -0.1), (0.36, 0.1), (0.55, -0.3)): P.lathe([(0, 0), (0.052, 0), (0.05, 0.08), (0.046, 0.27), (0.055, 0.30), (0.048, 0.30), (0.04, 0.10), (0, 0.10)], (x, 0, 0.10), 'y', bt, seg=16); P.xform([P.box(-0.048, 0, -0.02, 0.048, 0.085, 0.17, bt, bev=0.03, seg=3)], loc=(x, 0, 0.10), rot=(0, q, 0))
-    P.lathe([(0, 0), (0.10, 0), (0.11, 0.03), (0.11, 0.30), (0.07, 0.37), (0.03, 0.38), (0.03, 0.42), (0, 0.42)], (0.02, 0, -0.02), 'y', org, seg=24); P.tube([(0.02, 0.40, -0.02), (0.12, 0.44, 0.03), (0.17, 0.20, 0.10), (0.10, 0.03, 0.20), (-0.10, 0.03, 0.22)], 0.009, d, seg=7, bend=0.08); P.tube([(-0.06, 0.45, -0.02), (0.10, 0.45, -0.02)], 0.010, d, seg=7)
+    def hanger(): return [P.tube([(0, 1.74, 0), (0, 1.655, 0), (-0.17, 1.575, 0), (0.17, 1.575, 0), (0, 1.655, 0)], 0.004, g, seg=5)]
+    for i, (x, turn) in enumerate(((-0.42, 1.18), (-0.22, 1.34), (0.06, 0.98))):
+        s = sw[i]; ph = i * 1.7; ob = hanger()
+        def body(u, v, ph=ph):      # nothing inside: a point at the hook, steep falling shoulders, then a flat fold narrowing to the hem
+            a = u * 2 * PI; w = curve([(0, 0.022), (0.08, 0.120), (0.17, 0.172), (0.40, 0.150), (0.70, 0.120), (1, 0.135)], v); dp = curve([(0, 0.012), (0.17, 0.022), (0.6, 0.034), (1, 0.030)], v)
+            return (w * math.cos(a) + 0.022 * v * math.sin(ph), 1.65 - (1.17 + 0.05 * math.sin(a * 2 + ph)) * v, dp * math.sin(a) + 0.020 * v * math.sin(math.cos(a) * 7 + ph + v * 1.5))
+        ob.append(P.grid(body, 36, 26, s, sharp=80))
+        for q in (-1, 1): ob.append(P.grid(lambda u, v, q=q, ph=ph: (q * (0.150 - 0.030 * v + 0.012 * math.sin(v * 5 + ph)) + 0.040 * math.cos(u * 2 * PI), 1.52 - (0.66 + 0.05 * q) * v, 0.024 + 0.017 * math.sin(u * 2 * PI) + 0.012 * math.sin(v * 9 + ph + q)), 12, 14, s, sharp=80))
+        ob.append(P.grid(lambda u, v, ph=ph: (0.085 * (1 - 0.35 * v) * math.cos(u * 2 * PI) + 0.01 * math.sin(v * 6), 1.61 - 0.24 * v, -0.035 + 0.018 * math.sin(u * 2 * PI) - 0.018 * math.sin(PI * v)), 16, 8, s, sharp=80))
+        ob.append(P.box(-0.005, 0.80, 0.030, 0.005, 1.50, 0.038, d, bev=0.001)); P.xform(ob, loc=(x, 0, 0), rot=(0, turn, 0))
+    P.xform(hanger(), loc=(0.42, 0, 0), rot=(0, 1.1, 0)); P.xform(hanger(), loc=(0.55, 0, 0), rot=(0, 1.45, 0))
+    def boot(): return [P.lathe([(0, 0), (0.052, 0), (0.05, 0.08), (0.046, 0.27), (0.055, 0.30), (0.048, 0.30), (0.04, 0.10), (0, 0.10)], (0, 0, 0), 'y', bt, seg=16), P.box(-0.048, 0, -0.02, 0.048, 0.085, 0.17, bt, bev=0.03, seg=3)]
+    P.xform(boot(), loc=(0.40, 0, 0.02), rot=(0, 0.3, 0)); P.xform(boot(), loc=(0.60, 0.052, -0.06), rot=(0, 0.5, 1.5))
     P.box(-0.74, 1.735, -0.16, 0.74, 1.75, 0.16, g, bev=0.003)
+
+
+@prop
+def blinds2():
+    """Venetian blinds with 50 mm slats, few enough to stay readable across a room (window 1.2 m wide, back at z = 0). blind_c: down, 1.2 high; blind_d: one cord broken; blindup: drawn up, 0.20 high."""
+    P = K.prop('blinds2', tile=320, lods=(0.7,), seed=52); s = mat('td_bl', None, base=(0.40, 0.39, 0.34), rough=0.45, grime=0.55, streak=0.15); c = mat('td_blc', None, base=(0.30, 0.28, 0.23), rough=0.9); R = P.R
+    for part, out in (('c', 'blind_c'), ('d', 'blind_d')):
+        P.cur = part; P.box(-0.60, 1.14, 0.002, 0.60, 1.20, 0.056, s, bev=0.003); n = 24 if part == 'c' else 21; end = lambda u: 0.02 if part == 'c' else 0.10 + 0.34 * u
+        for i in range(n):
+            k = (i + 0.6) / n; t = 0.80 + R.uniform(-0.05, 0.05)
+            P.grid(lambda u, v: ((u - 0.5) * 1.17, 1.13 + (end(u) - 1.13) * k - (v - 0.5) * 0.050 * math.sin(t), 0.029 + (v - 0.5) * 0.050 * math.cos(t) + 0.003 * (1 - (2 * v - 1) ** 2)), 2, 2, s, thick=0.0012, sharp=60)
+        for x in (-0.40, 0.40): P.box(x - 0.005, end(x / 1.17 + 0.5), 0.008, x + 0.005, 1.15, 0.054, c, bev=0)
+        a = end(0.0); b = end(1.0); P.box(-0.59, (a + b) / 2 - 0.022, 0.014, 0.59, (a + b) / 2, 0.044, s, bev=0.003, rot=(0, 0, math.atan2(b - a, 1.17))); P.use(out, part)
+    P.cur = 'u'; P.box(-0.60, 0.14, 0.002, 0.60, 0.20, 0.056, s, bev=0.003)
+    for i in range(9): y = 0.030 + i * 0.012; o = R.uniform(-0.004, 0.004); P.box(-0.585 + o, y, 0.004 + o, 0.585 + o, y + 0.007, 0.054 + o, s, bev=0.001)
+    P.box(-0.59, 0, 0.010, 0.59, 0.024, 0.048, s, bev=0.003); P.tube([(0.50, 0.15, 0.058), (0.505, 0.0, 0.062), (0.50, -0.30, 0.058)], 0.004, c, seg=5); P.use('blindup', 'u')
 
 
 if __name__ == '__main__': K.run(SET, ARGS)

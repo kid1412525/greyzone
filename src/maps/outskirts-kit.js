@@ -754,8 +754,8 @@ export function makeKit(w) {
   /** Street lamp on an arm from an existing pole at (x, z), reaching (dx, dz) out. Looks only. */
   K.lampArm = (x, z, dx, dz, h = 6.2, p = 7, r = 17) => {
     if (!w.props.on) return; const X = x + dx, Z = z + dz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux);
-    K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); const day = w.hash(X, Z, 11) < 0.2; K.rbox(day ? 'olampOff' : 'olampN', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
-    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1)), 0, !day]); K.halo(X, h - 0.05, Z, 1.1);
+    K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); K.rbox('olampN', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
+    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1)), 0, true]); K.halo(X, h - 0.05, Z, 1.1);
   };
   /** Red obstruction light; its glow shows after dark. */
   K.beacon = (x, y, z, s = 1.5, col = '#ff3020') => {

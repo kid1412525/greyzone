@@ -54,8 +54,8 @@ const BODY = `
     #endif
     float lvS = mix( 1.0, mix( uLVMin, 1.0, pow( lv_.r, 0.52 ) ), uLVOn );
     if ( uLVKey.w > 0.0 ) {                                                                                          // clouds: no sun, but one half of the sky is brighter. What is turned to it is lit, what is turned away or stands under eaves and behind houses sinks
-      float kd = uLVP.w > 0.5 ? 0.0 : max( dot( lvN, uLVKey.xyz ), - 0.22 ) - 0.30, kb = smoothstep( 0.10, 0.34, lv_.r ) * ( 1.0 - smoothstep( 0.42, 0.92, lv_.r ) );
-      lvS *= mix( 1.0, ( 1.0 + uLVKey.w * kd ) * ( 1.0 - 0.55 * uLVKey.w * kb ), uLVOn ); }
+      float kd = uLVP.w > 0.5 ? 0.0 : max( dot( lvN, uLVKey.xyz ), - 0.10 ) - 0.10, kb = smoothstep( 0.10, 0.34, lv_.r ) * ( 1.0 - smoothstep( 0.42, 0.92, lv_.r ) );
+      lvS *= mix( 1.0, ( 1.0 + uLVKey.w * kd ) * ( 1.0 - 0.20 * uLVKey.w * kb ), uLVOn ); }
     irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
     #ifdef FX_LV
       radiance *= fxRef;                                                                                             // puddles (src/surface-fx.js)
