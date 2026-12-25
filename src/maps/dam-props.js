@@ -84,11 +84,11 @@ export function buildRocks(rocks, mat, group, kind = /^(rock_moss_set|boulder)/)
     sets.push({ M, Q, S, near: mk(g, false), far: mk(low, false), shade: mk(low, true) }); sets[sets.length - 1].shade.material = PLAIN;
   }
   const fr = new THREE.Frustum(), fs = new THREE.Frustum(), m4 = new THREE.Matrix4(), put = (m, q, i) => { m.instanceMatrix.array.set(q.M.subarray(i * 16, i * 16 + 16), m.n * 16); m.instanceColor.array.set(q.Q.subarray(i * 3, i * 3 + 3), m.n * 3); m.n++; };
-  return { sets, update(camera, sun) {
+  return { sets, update(camera, sun, V = null) {
     const c = camera.position, zoom = Math.max(1, 0.7265 / Math.tan((camera.fov * Math.PI) / 360)), sh = sun?.castShadow && sun.shadow.camera; fr.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (sh) fs.setFromProjectionMatrix(m4.multiplyMatrices(sh.projectionMatrix, sh.matrixWorldInverse));
     for (const q of sets) {
       q.near.n = q.far.n = q.shade.n = 0;
-      q.S.forEach((s, i) => { const d = c.distanceTo(s.center) / zoom - s.radius; if (d < 150 * Math.min(1, s.radius * 1.6) + 20 && fr.intersectsSphere(s)) put(d < 11 + s.radius * 9 ? q.near : q.far, q, i); if (sh && d < 60 && s.radius > 0.3 && fs.intersectsSphere(s)) put(q.shade, q, i); });
+      q.S.forEach((s, i) => { const d = c.distanceTo(s.center) / zoom - s.radius; if (d < 150 * Math.min(1, s.radius * 1.6) + 20 && fr.intersectsSphere(s) && (!V || V.sees(s.center.x, s.center.y, s.center.z, s.radius))) put(d < 11 + s.radius * 9 ? q.near : q.far, q, i); if (sh && d < 60 && s.radius > 0.3 && fs.intersectsSphere(s)) put(q.shade, q, i); });
       for (const m of [q.near, q.far, q.shade]) { if (m !== q.shade) m.count = m.n; m.visible = m.n > 0; if (m.n) for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.n * w); a.needsUpdate = true; } }
     }
   } };

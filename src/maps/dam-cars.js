@@ -212,7 +212,7 @@ function commonVehicle(w, K, x, y, z, yaw, kind, color, { old = false, flat = fa
   const B = w.dmCars, m = wreck ? 'car_wreck' : COMMON[kind]; if (!m || !B?.has(m)) return null; const V = kind === 'van' || kind === 'patrol', SZ = V ? 0.87 : 1, b = propBox(m), c = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2), g = (c[0] + c[1] + c[2]) / 3, k = old ? 0.72 : 1, h = Math.abs(Math.sin(x * 12.9 + z * 78.2));
   B.add(m, x, y - (flat ? 0.045 : 0.01), z, yaw, { s: SZ, tint: wreck ? undefined : c.map((v, i) => (old ? (v * 0.8 + g * 0.2) * [1, 0.97, 0.88][i] : v) * k), rz: flat ? (h - 0.5) * 0.03 : 0, rx: flat ? (h - 0.4) * 0.012 : 0 });
   const d = kind === 'car' ? { w: 0.895, l: 2.24, h: wreck ? 1.36 : 1.5 } : kind === 'kei' ? { w: 0.75, l: 1.72, h: 1.76 } : { w: 0.89, l: 2.3, h: 1.93 };      // what stops people stays as it was: the van beside the hall leaves the way to its door
-  if (kind === 'patrol') { const E = new Emit(K, x, y, z, yaw), t = b.max.y * SZ; E.box(-0.5, t - 0.015, 0.1, 0.5, t + 0.02, 0.22, '#1b1d1e'); E.box(-0.42, t + 0.02, 0.09, 0.42, t + 0.13, 0.23, '#c8871c', 'car'); }
+  if (kind === 'patrol') { const E = new Emit(K, x, y, z, yaw), t = b.max.y * SZ; E.box(-0.5, t - 0.015, 0.1, 0.5, t + 0.02, 0.22, '#1b1d1e'); E.box(-0.42, t + 0.02, 0.09, 0.42, t + 0.13, 0.23, '#c8871c', 'car'); for (const s of [-1, 1]) { E.box(s < 0 ? -0.861 : 0.83, 0.655, -1.86, s < 0 ? -0.83 : 0.861, 0.79, 1.86, '#1f3f78', 'car'); E.box(s < 0 ? -0.8605 : 0.83, 0.625, -1.86, s < 0 ? -0.83 : 0.8605, 0.642, 1.86, '#1f3f78', 'car'); } }      // beacon and the blue band of the prefecture
   return d;
 }
 /** Vehicle + its collision and cover. q = quarter turns (0 = front towards −z, like World.vehicle) + free yaw offset `turn`. */
