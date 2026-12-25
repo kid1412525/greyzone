@@ -332,6 +332,7 @@ class Game {
     this.phys.boxes.length = 0;
     for (const c of this.phys.cells) c.length = 0;
     this.world = new World(this.scene, this.phys, this.quality, 7, mapId, old.M);
+    if (this.bloom) this.bloom.strength = this.world.bloom ?? 0.35;      // a map may ask for less glare (no air on the moon)
     if (this.containers.group) this.scene.remove(this.containers.group);
     this.containers = new LootContainers(this.scene, this.phys, this.world);
     this.nav = new NavGrid(this.phys, (this.world.half || HALF) + 4, 1);
