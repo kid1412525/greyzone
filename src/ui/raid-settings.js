@@ -5,6 +5,9 @@
 // ============================================================
 import { mountSettingsUI } from './settings-ui.js';
 
+let shut = null;
+/** The raid goes on behind the menu: when it ends (death, extraction), the settings go too. */
+export const closeRaidSettings = () => shut?.();
 export function openRaidSettings(game) {
   if (document.getElementById('raid-settings')) return;
   const hd = game.hideout;
@@ -16,7 +19,7 @@ export function openRaidSettings(game) {
   const body = el.querySelector('.rs-body');
   body.querySelector('[data-reset]')?.closest('.gz-set-danger')?.remove();   // no profile reset mid-raid
   try { mountSettingsUI(body, game, (n) => hd.sfx(n)); } catch (e) { console.error(e); }
-  const close = () => { el.remove(); window.removeEventListener('keydown', onKey, true); };
+  const close = shut = () => { shut = null; el.remove(); window.removeEventListener('keydown', onKey, true); };
   const onKey = (e) => { if (e.key === 'Escape' && !e.target.closest?.('[data-kb]')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
   window.addEventListener('keydown', onKey, true);
   el.addEventListener('input', (e) => hd.onInput(e, el));

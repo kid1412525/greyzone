@@ -21,7 +21,7 @@ const KEY = 'greyzone_map';
 export function lastMap() {
   try { const v = localStorage.getItem(KEY); return MAPS[v] ? v : DEFAULT_MAP; } catch (e) { return DEFAULT_MAP; }
 }
-function saveMap(id) { try { localStorage.setItem(KEY, id); } catch (e) { /* */ } }
+export function saveMap(id) { try { localStorage.setItem(KEY, id); } catch (e) { /* */ } }
 
 const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -60,6 +60,8 @@ const PREVIEW = {
     <circle cx="72" cy="6" r="3" fill="none" stroke="#e0b050" stroke-width="1.5"/><circle cx="60" cy="44" r="3" fill="none" stroke="#e0b050" stroke-width="1.5"/>
   </svg>`,
 };
+
+export const mapPreviewHTML = (id) => PREVIEW[id] || MAPS[id]?.preview || '';
 
 function card(id, sel, lv) {
   const m = MAPS[id];

@@ -55,7 +55,7 @@ const AREA = {
 };
 const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r && (a.y0 == null || (pos.y >= a.y0 && pos.y <= a.y1));   // y0/y1: optional height band (multi-level maps)
 
-const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」', b_suzuran: '調合師「鈴蘭」', b_mogura: '保線班長「土竜」', b_fuka: '潜水夫「鱶」' };
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」', b_suzuran: '調合師「鈴蘭」', b_mogura: '保線班長「土竜」', b_fuka: '潜水夫「鱶」', b_sekimori: '水門番「堰守」', b_orihime: '整備主任「織女」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
 const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
 

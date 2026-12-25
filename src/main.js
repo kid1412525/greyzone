@@ -1,14 +1,16 @@
+import { kitShot } from './boss-kit.js';
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
+import { drawAll } from './warm.js';
 import { warmSight } from './vault-sight.js';
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { aimRange } from './optics.js';   // range finder of the signature optics
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap, setMeleeSeen } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { StoryMode } from './story/story-mode.js';   // ストーリーモード (別セーブ・別プロフィール: src/story/)
-import { openRaidSettings } from './ui/raid-settings.js';
+import { openRaidSettings, closeRaidSettings } from './ui/raid-settings.js';
 import { weeklyRaidStart, weeklyWeather, weeklyRaidSettle, showWeeklyResult, weeklyRaidEnd } from './weekly-ops.js';   // 特殊ルール作戦 (週替わり)
 import { Ground } from './ground.js';
 import * as THREE from 'three';
@@ -23,14 +25,17 @@ import { mapMeta } from './maps/index.js';
 import { Effects, hitPower } from './effects.js';
 import { ViewModel, fetchWeapon, warmGuns } from './weapons.js';
 import { Tactical } from './tactical.js';
-import { uploader, WEAPON_MODELS_EVENT } from './weapon-models.js';
+import { uploader, WEAPON_MODELS_EVENT, preloadWeaponModels, wholeReady } from './weapon-models.js';
+import { quiet, within, cover, uncover, whenOpen, note } from './ready.js';
+import { awaitMap } from './map-preload.js';
+import { loadChars } from './chars/assets.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
 import { Bots } from './bots.js';
 import { Throwables } from './throwables.js';
 import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
-import { preloadProps, propGen } from './prop-models.js';   // Blender props
+import { preloadProps, propGen, propsReady } from './prop-models.js';   // Blender props
 import { LightVolume } from './light-volume.js';   // 光の体積 (sky visibility + lamp fill)
 import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
@@ -252,7 +257,7 @@ class Game {
     requestAnimationFrame(this.loop);
     this.toMenu();
     this.titleMenu.show('title');   // START → main menu → mode select
-    document.getElementById('loading')?.classList.add('done');
+    { const end = performance.now() + 10000; within(Promise.all([preloadWeaponModels(), propsReady(), loadChars()]), end).then(() => quiet(end)).then(uncover); }   // the menu opens with its real surfaces (src/ready.js)
   }
 
   setupPost() {
@@ -348,16 +353,41 @@ class Game {
 
   /** Full screen for the sortie: asked at the press of the button and once more when the raid begins (tab-guard.js keeps the wish when the browser refuses). */
   wantFullscreen() { if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen(); }
+  needMap(mapId) { if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId); }
+  /** Before every sortie, behind the cover: fetch what the map, the guns and the people need, build the map, wait for its surfaces. 25 s at most (slow line: the rest changes over later, as before). Call uncover() once the raid runs. */
+  async prepareRaid(mapId) {
+    cover('区域データを構築中…'); const end = performance.now() + 25000;
+    try {
+      preloadProps(this.quality); this.fetchGear();
+      await within(Promise.all([awaitMap(mapId, 25000), preloadWeaponModels(), propsReady(), loadChars()]), end);
+      this.needMap(mapId); await within(wholeReady(), end);
+      if (!(await quiet(end))) console.warn('[ready] started before every file had arrived');
+    } catch (e) { console.error('[ready]', e); }
+  }
+  async uncover() { if (this.state === 'raid') this.settling = { yaw: 0, gaps: [], n: 0, hold: true };      // nothing is drawn and no time passes until the card is ready
+    await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } return uncover(); }
+  /** Behind the cover, before the clock runs: everything the card has to do for the first time. The first look around used to build its programs and send its pictures one by one, a jolt for each. So: all programs of the map at once, one turn of the camera, then wait until the frames come evenly. 25 s at most. */
+  async settle() {
+    if (this.state !== 'raid' || !this.composer) return; const r = this.renderer, t0 = performance.now(), end = t0 + 25000, S = this.settling ||= { yaw: 0, gaps: [], n: 0, hold: true }; note('描画を準備中…');
+    const frames = async (n) => { const to = S.n + n; while (S.n < to && performance.now() < end) await new Promise((q) => setTimeout(q, 4)); };
+    this.updateRaid(0.001); this.weather?.update(0.001); this.world.update(0.001, this.time, this.camera.position); this.lightVol.update(0.001); this.gfx?.update(0.001);      // the light the programs are made for
+    const rt = r.getRenderTarget(); let p; try { r.setRenderTarget(this.composer.renderTarget1); p = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(rt); } await within(p, end);
+    S.hold = false; S.all = performance.now() - t0; await frames(2); await within(Promise.all([this.bots?.warm?.(), warmGuns(this), warmGuns(this, true)]), end);
+    if (!touchMode) S.whole = await drawAll(r, this.scene, this.camera, this.composer.renderTarget1, () => performance.now() > end - 1500);      // (a phone has not the memory for all of it at once)
+    for (let i = 0; i < 8; i++) { S.yaw = i / 8 * Math.PI * 2; await frames(2); } S.yaw = 0;
+    do { await frames(1); } while (performance.now() < end && !(S.gaps.length >= 8 && Math.max(...S.gaps.slice(-8)) < Math.max(34, 1.8 * [...S.gaps.slice(-8)].sort((a, b) => a - b)[4])));
+    console.info('[settle]', Math.round(S.all), Math.round(performance.now() - t0), 'ms', JSON.stringify(S.whole || null));
+  }   // (guns handed out by the mission or the scav kit are only known now)
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
     this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
-    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
+    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; P.lastLoadout.melee = null; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
     if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
     preloadProps(this.quality);
-    if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
+    this.needMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
     this.hideout.hide();
     this.state = 'raid';
@@ -422,7 +452,7 @@ class Game {
     this.audio.setWorld(this);   // surroundings for reverb / ambience / floor materials (audio-scene.js)
     this.audio.setAmbience('raid');
     this.audio.setMusic(-1);
-    this.audio.sfx('raid_start');
+    whenOpen(() => this.audio.sfx('raid_start'));
     const wx = this.weather?.begin(weeklyWeather(plannedWeatherOpts(this)));   // pre-rolled in the briefing (ui/raid-briefing.js)
     this.raidPlan = null;   // re-roll for the next deploy   // time of day & weather (src/weather.js)
     this.musicLevel = -1; this.musicHold = 0;
@@ -497,7 +527,7 @@ class Game {
     this.throwables.clear();
     this.mapEvents.end(); this.airdrop.end(); this.xrules.end(); this.ground.clear(); this.tutorial?.onRaidEnd(status);   // remove crate / markers / generator
     this.vm.setWeapon(null, null);
-    this.state = 'menu';
+    this.state = 'menu'; closeRaidSettings();
     this.hud.show(false);
     this.showResumeHint(false);
     document.getElementById('pause').classList.remove('show');
@@ -538,7 +568,7 @@ class Game {
     document.addEventListener('pointerlockerror', () => {
       if (this.state !== 'raid' || this.inv.isOpen || this.forceControls || this.photo?.active) return;
       const now = performance.now();
-      if (now < (this._lockRetry || 0)) {   // refused right after Esc (~1.25 s in Chrome): stay frozen on the hint and ask again
+      if (now < (this._lockRetry || 0)) {   // refused right after Esc (~1.25 s in Chrome): stay on the hint and ask again
         this.showResumeHint(true);
         setTimeout(() => { if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !pause.classList.contains('show')) this.input.requestLock(); }, 200);
       } else if (now < (this.lockGraceUntil || 0)) this.showResumeHint(true);
@@ -565,12 +595,6 @@ class Game {
     if (this.map.open) { this.map.toggle(false); this.showResumeHint(true); this.resumeLock(); return; }   // Esc on the map closes the map
     if (this.storyRun && this.story.run?.reading) { this.story.ui.closeDoc(); this.showResumeHint(true); this.resumeLock(); return; }   // … and on a story document closes the document
     this.showResumeHint(false); pause.classList.add('show');
-  }
-
-  /** Raid frozen: pause menu open, or waiting for the click that takes the mouse back (「クリックでゲームに戻る」). */
-  get paused() {
-    if (this.state !== 'raid') return false;
-    return document.getElementById('pause').classList.contains('show') || (!this.inv.isOpen && !this.input.locked && !this.forceControls && document.getElementById('resume-hint').classList.contains('show'));
   }
 
   get controls() { return this.state === 'raid' && !this.inv.isOpen && (this.input.locked || this.forceControls) && !document.getElementById('pause').classList.contains('show'); }
@@ -652,7 +676,7 @@ class Game {
     this.map.toggle(false);
     this.state = 'dying';
     this.dyingT = 0;
-    document.getElementById('pause').classList.remove('show'); this.showResumeHint(false);
+    document.getElementById('pause').classList.remove('show'); this.showResumeHint(false); closeRaidSettings();
     this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の損傷（出血・負傷）`;
     try { killcamStart(this, attacker, part, bled); } catch (e) { console.warn(e); }   // death recap + killcam (src/killcam.js)
     this.inv.close();
@@ -711,6 +735,7 @@ class Game {
     const end = segO.clone().addScaledVector(segD, segT);
     const maxT = origin.distanceTo(end);   // straight-line distance (falloff, near-miss checks below)
     if (this.glass?.panes.length) { const gd = end.clone().sub(origin); const gl = gd.length(); if (gl > 0) this.glass.hitSegment(origin, gd.divideScalar(gl), gl); }   // rounds shatter window panes on the way (src/glass.js)
+    if (shooter === P) kitShot(origin, dir, maxT, ammoId, P);   // lamps, drones and other gear of the bosses (src/boss-kit.js)
     if (hit) {
       const e = hit.ent;
       const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance
@@ -804,9 +829,9 @@ class Game {
       } }
     const controls = this.controls;
     if (this.state === 'raid') {
-      if (I.pressed('inventory') && !P.dead) this.toggleInventory();
+      const menu = document.getElementById('pause').classList.contains('show'); if (I.pressed('inventory') && !P.dead && !menu) this.toggleInventory();
       if (I.pressed('extracts')) this.hud.showExtracts(7);
-      if (I.pressed('map') && !this.inv.isOpen) this.map.toggle();
+      if (I.pressed('map') && !this.inv.isOpen && !menu) this.map.toggle();
       if (this.inv.isOpen && this.map.open) this.map.toggle(false);
     }
     P.update(dt, I, controls && this.state === 'raid');
@@ -936,11 +961,13 @@ class Game {
     this.timer.update();
     const rawDt = this.timer.getDelta();
     if (this.photo?.active) { this.photo.frame(rawDt); return; }   // フォトモード: whole game frozen
-    if (this.paused) { if ((this._pauseN = (this._pauseN || 0) + 1) % 4 === 1) this.composer.render(); this.input.endFrame(); return; }   // 一時停止: the world stands still, the picture stays
+    // the menu (Esc) and the hint 「クリックでゲームに戻る」 do not stop the raid: only the player's own hands rest (get controls)
     perfTick(this, rawDt, this.state === 'raid');
     const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;
-    if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
+    const S = this.settling;      // behind the cover: the raid stands still, the camera looks around (settle)
+    if (S) { if (S.hold) { this.input.endFrame(); return; } S.n++; S.gaps.push(rawDt * 1000); this.camera.rotation.y = this.player.yaw + S.yaw; this.camera.updateMatrixWorld(); }
+    else if (this.state === 'raid' || this.state === 'dying') this.updateRaid(dt * (this.slowMo || 1));   // slowMo: killcam.js
     else if (this.state === 'menu') {
       this.updateMenu(dt);
       // menu is mostly opaque: render at reduced rate

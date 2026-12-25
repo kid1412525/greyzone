@@ -601,6 +601,8 @@ export const ITEMS = {
   l_kuroshio: { name: '「黒潮」の真鍮六分儀', short: '六分儀', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#b08a3a', desc: '密輸船長「黒潮」が肌身離さず持っていた古い真鍮の六分儀。目盛りの裏に、沖の取引地点が細かく刻まれている。【ボス限定】' },
   l_yamanari: { name: '「山鳴」の発破器', short: '発破器', type: 'loot', w: 2, h: 2, price: 410000, bossOnly: true, color: '#8a5a2e', desc: '発破師「山鳴」がダムの岩盤を割った手回し式の発破器。真鍮の銘板に「灰沢 第一号発破 昭和三十九年」と刻まれている。まだ火花が飛ぶ。【ボス限定】' },   // 灰沢ダム
   l_suzuran: { name: '「鈴蘭」の調剤鞄', short: '調剤鞄', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#7a8f3a', desc: '調合師「鈴蘭」が手放さなかった革の往診鞄。中には手書きの処方帳と、名前のない薬瓶が並ぶ。最後の頁には、自分のための一服だけが書かれていない。【ボス限定】' },   // 北方研究施設
+  l_orihime: { name: '「織女」の溶接針', short: '溶接針', type: 'loot', w: 2, h: 2, price: 460000, bossOnly: true, color: '#b5561c', desc: '整備主任「織女」が手直しを重ねた手持ちの溶接針。柄には、直した区画の番号が細かい字でびっしりと彫られている。最後の一行だけが空白のままだ。【ボス限定】' },   // 宇宙基地
+  l_sekimori: { name: '「堰守」の水門の札', short: '水門の札', type: 'loot', w: 2, h: 2, price: 440000, bossOnly: true, color: '#8a6a3a', desc: '水門番「堰守」が首に掛けていた欅の札。表に「開」、裏に「閉」の焼き印。四十年分の指の跡で、角がすっかり丸くなっている。【ボス限定】' },   // 灰沢ダム
   l_fuka: { name: '「鱶」の兜の覗き窓', short: '覗き窓', type: 'loot', w: 2, h: 2, price: 420000, bossOnly: true, color: '#a8683a', desc: '潜水夫「鱶」の銅の兜から外した正面の丸窓。真鍮の格子は潮で青く錆び、厚い硝子には、引き上げた船の数だけ細い傷が刻まれている。【ボス限定】' },   // 灰浦港
   l_mogura: { name: '「土竜」の信号灯', short: '信号灯', type: 'loot', w: 2, h: 2, price: 400000, bossOnly: true, color: '#2a8a6a', desc: '保線班長「土竜」が四十年さげて歩いた真鍮の合図灯。赤と緑の硝子は一度も割れていない。底の蓋の裏に、図面にない抜け道が細かく描かれている。【ボス限定】' },   // 霧ヶ崎旧市街
   l_bossmedal: { name: '灰域討伐章', short: '討伐章', type: 'loot', w: 1, h: 2, price: 380000, bossOnly: true, color: '#d9a441', desc: 'ボスレイドで区域の首領をすべて討ち取った者に与えられる記章。好事家が高値で買い取る。【ボスレイド報酬】' },
@@ -611,7 +613,7 @@ export const ITEMS = {
   rig_crimson: { name: '紅蓮装甲リグ「紅蓮帯」', short: '紅蓮帯', type: 'rig', gw: 6, gh: 5, pouches: [[0, 0, 2, 2], [2, 0, 2, 2], [4, 0, 2, 2], [0, 2, 1, 3], [1, 2, 1, 3], [2, 2, 1, 3], [3, 2, 1, 3], [4, 2, 1, 3], [5, 2, 1, 3]], w: 2, h: 1, price: 600000, rarity: 5, armorClass: 5, maxDur: 75, speed: -0.04, noTrade: true, color: '#6c1618', desc: '2×2ポーチ3つ・1×3ポーチ6本（計30マス）にクラス5の装甲を一体化した至宝のリグ。ボディアーマー未装着時は胸部・腹部を防護する。【超希少】' },
 
   // ---------------- cash ----------------
-  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 3000000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
+  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 300000000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
 };
 
 // ---------------- 物価調整: gear follows the pricier loot (player request) ----------------

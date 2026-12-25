@@ -23,9 +23,9 @@ const NEW = {
   l_visor: { name: '金蒸着バイザー', short: 'バイザー', type: 'loot', w: 2, h: 1, price: 92000, color: '#d9a03a', desc: '船外活動ヘルメットの遮光バイザー。薄い金の膜が太陽の熱線を跳ね返す。傷ひとつない品は珍しい。' },
   l_gesshoku: { name: '「月蝕」の黒いバイザー', short: '月蝕', type: 'loot', w: 2, h: 2, price: 480000, bossOnly: true, color: '#2a2430', desc: '船外重装兵「月蝕」の遮光バイザー。内側に、地球が太陽を隠した瞬間の赤い輪が焼き付いている。' },
   bp_gesshoku: { name: '生命維持背嚢「月蝕」', short: '月蝕背嚢', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 2100000, look: 'carbon', color: '#3a3344', noTrade: true, bossOnly: true, desc: '「月蝕」が背負っていた船外活動用の生命維持装置を、物入れに改造したもの。酸素瓶の跡がそのまま仕切りになっている。' },
-  kc_sp_med: { name: '薬品庫カード〈青〉', short: '青カード', type: 'key', card: true, map: 'space', tier: 1, w: 1, h: 1, uses: 10, price: 190000, buyMul: 2.2, opens: 'sp_drug', opensName: '薬品庫', area: '宇宙基地 医務室', color: '#3f7fc0', desc: '宇宙基地の医務室の奥、薬品庫のカード。放射線障害の治療薬から刺激剤まで、地球から運んだままの箱が並ぶ。' },
-  kc_sp_vault: { name: '試料保管庫カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'space', tier: 2, w: 1, h: 1, uses: 8, price: 560000, buyMul: 2.2, opens: 'sp_vault', opensName: '試料保管庫', area: '宇宙基地 研究棟', color: '#d8b030', desc: '研究棟の試料保管庫のカード。月の石、氷の試料、そしてヘリウム3。研究員は金庫にも何かを隠したらしい。' },
-  kc_sp_cmd: { name: '司令官室カード〈赤〉', short: '赤カード', type: 'key', card: true, map: 'space', tier: 3, w: 1, h: 1, uses: 5, price: 1700000, buyMul: 2.2, opens: 'sp_command', opensName: '司令官室', area: '宇宙基地 管制棟2階', color: '#c03030', desc: '管制棟2階、最後の基地司令官の部屋のカード。最高機密金庫と、地球へ送られなかった記録が残っている。' },
+  kc_sp_med: { name: '薬品庫カード〈青〉', short: '青カード', type: 'key', card: true, map: 'space', tier: 1, w: 1, h: 1, uses: 20, price: 190000, buyMul: 2.2, opens: 'sp_drug', opensName: '薬品庫', area: '宇宙基地 医務室', color: '#3f7fc0', desc: '宇宙基地の医務室の奥、薬品庫のカード。放射線障害の治療薬から刺激剤まで、地球から運んだままの箱が並ぶ。' },
+  kc_sp_vault: { name: '試料保管庫カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'space', tier: 2, w: 1, h: 1, uses: 16, price: 560000, buyMul: 2.2, opens: 'sp_vault', opensName: '試料保管庫', area: '宇宙基地 研究棟', color: '#d8b030', desc: '研究棟の試料保管庫のカード。月の石、氷の試料、そしてヘリウム3。研究員は金庫にも何かを隠したらしい。' },
+  kc_sp_cmd: { name: '司令官室カード〈赤〉', short: '赤カード', type: 'key', card: true, map: 'space', tier: 3, w: 1, h: 1, uses: 10, price: 1700000, buyMul: 2.2, opens: 'sp_command', opensName: '司令官室', area: '宇宙基地 管制棟2階', color: '#c03030', desc: '管制棟2階、最後の基地司令官の部屋のカード。最高機密金庫と、地球へ送られなかった記録が残っている。' },
 };
 for (const [id, d] of Object.entries(NEW)) if (!ITEMS[id]) ITEMS[id] = d;
 
@@ -94,7 +94,7 @@ AI.eva = function aiEva(c, b, dt, tgt) {
 function slam(g, b) { g.audio.sfx('sp_slam', { pos: b.pos.clone(), volume: 1 }); const E = g.effects?.norm; if (E) for (let i = 0; i < 46; i++) { const a = rand(0, 6.28), v = rand(2.5, 6.5); E.spawn(b.pos.x + Math.cos(a) * 0.4, b.pos.y + 0.12, b.pos.z + Math.sin(a) * 0.4, Math.cos(a) * v, rand(0.4, 1.8), Math.sin(a) * v, 0.62, 0.60, 0.56, 0.34, rand(0.7, 1.4), 0.3, 1.1, 1.6, 1.5); } const P = g.player, d = Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z); if (Math.abs(P.pos.y - b.pos.y) < 2.2 && d < 5.2) { g.camShake?.(0.7 * (1 - d / 6)); if (d < 3.4 && b.hostileTo(P) && !P.dead) { P.health.damage(Math.random() < 0.5 ? 'legL' : 'legR', 16 * (1 - d / 4.4)); const k = 5.5 * (1 - d / 4.4) / Math.max(d, 0.4); P.vel.x += (P.pos.x - b.pos.x) * k; P.vel.z += (P.pos.z - b.pos.z) * k; P.vel.y = Math.max(P.vel.y, 2.2); } } void resolveHit; }
 
 BOSSES.gsk = {
-  id: 'gsk', map: 'space', kind: 'b_gesshoku', escortKind: 'e_gesshoku', escorts: [2, 3], chance: 0.55, ai: 'eva', look: 'eva', voice: 0.62, title: '月面の船外重装兵', en: 'LUNAR EVA JUGGERNAUT', area: '格納庫と着陸場', music: 0.8, leash: 46,
+  id: 'gsk', map: 'space', kind: 'b_gesshoku', escortKind: 'e_gesshoku', escorts: [2, 3], chance: 0.32, ai: 'eva', look: 'eva', voice: 0.62, title: '月面の船外重装兵', en: 'LUNAR EVA JUGGERNAUT', area: '格納庫と着陸場', music: 0.8, leash: 46,
   spots: [{ x: 43, z: -52 }, { x: 30, z: -74 }, { x: 14, z: -84 }, { x: 78, z: 30 }],
   lines: { engage: ['空気の無い場所で、叫んでも届かんぞ。', '影に入れ。……そこが、お前の墓だ。', '侵入者。酸素の無駄だ。'], leap: ['跳ぶぞ。', '上を見ろ。', '逃げ場は無い。'], hurt: ['気密、保持。', '擦り傷だ。塞がる。'], retreat: ['予備の酸素に切り替える。……まだ動ける。', '蝕は、まだ終わらん。'], loss: ['船外班、一名消失。', '……呼吸が一つ減ったか。'] },
 };

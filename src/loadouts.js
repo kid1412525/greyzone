@@ -90,25 +90,25 @@ export function loadoutSummary(lo) {
 
 /** Does the current kit already match the preset? (ids, mods, ammo, skin, rig/pocket layout, melee) */
 export function loadoutMatches(p, lo) {
-  const a = captureLoadout(p, ''), strip = (o) => JSON.stringify({ e: o.equip, r: o.rig, k: o.pockets, m: o.melee });
+  const a = captureLoadout(p, ''), strip = (o) => JSON.stringify({ e: o.equip, r: o.rig, k: o.pockets, m: lo.id === 'last' ? null : o.melee });      // the blade is no part of 前回の装備
   return strip(a) === strip(lo);
 }
 
 // ------------------------------------------------------------ apply
 /**
  * Rebuild the preset on profile `p`.
- * dry: run on a clone and report only. Returns
+ * dry: run on a clone and report only. no: Set of buyKey(id, what) — things the player does not want to buy (own ones are still used). Returns
  * { ok, bought:[{id,n,cost,what}], skipped:[{id,n,why}], cost, toMail, missingSlots }
  */
-export function applyLoadout(p, lo, { dry = false } = {}) {
+export function applyLoadout(p, lo, { dry = false, no = null } = {}) {
   if (dry) {
     const clone = Profile.fromJSON(JSON.parse(JSON.stringify(p.toJSON())));
     if (Array.isArray(p.loadouts)) clone.loadouts = p.loadouts;
-    try { return run(clone, lo, true); }
+    try { return run(clone, lo, true, no); }
     finally { try { ensureTraders(p); } catch (e) { /* re-point traders.js at the real profile */ } }
   }
   const snap = JSON.stringify(p.toJSON());
-  try { return run(p, lo); }
+  try { return run(p, lo, false, no); }
   catch (e) {
     console.error('[loadouts] apply failed, restored', e);
     const r = Profile.fromJSON(JSON.parse(snap));
@@ -117,14 +117,18 @@ export function applyLoadout(p, lo, { dry = false } = {}) {
   }
 }
 
-function run(p, lo, dry = false) {
-  const res = { ok: true, bought: [], skipped: [], cost: 0, toMail: 0 };
+/** One line of the shopping list: what it is and what it is for (the same round can be wanted for the magazine and for the rig). */
+export const buyKey = (id, what) => `${what}|${id}`;
+
+function run(p, lo, dry = false, no = null) {
+  const res = { ok: true, bought: [], skipped: [], declined: [], cost: 0, toMail: 0 };
   const limbo = [];                          // detached items waiting for a home
   const prevSlot = {};                       // uid → slot it was equipped in
 
   const buy = (id, n, what) => {
     const d = ITEMS[id];
     if (!d) return 0;
+    if (no?.has(buyKey(id, what))) { res.declined.push({ id, n, what }); return 0; }
     const o = offer(p, id);
     if (!o || !Number.isFinite(o.unit)) { res.skipped.push({ id, n, why: '非売品' }); return 0; }
     if (o.locked || locked(p, id)) { res.skipped.push({ id, n, why: `${o.label || `Lv.${d.minLv}`}で解放` }); return 0; }
@@ -240,7 +244,7 @@ function run(p, lo, dry = false) {
   }
 
   // 4) melee (an unlock — buy it if it isn't owned yet)
-  if (lo.melee && ITEMS[lo.melee] && p.melee) {
+  if (lo.id !== 'last' && lo.melee && ITEMS[lo.melee] && p.melee) {      // 前回の装備: the blade stays as it is chosen
     if (!ownsMelee(p, lo.melee) && buy(lo.melee, 1, 'melee')) p.melee.owned.push(lo.melee);
     if (ownsMelee(p, lo.melee)) p.melee.sel = lo.melee;
   }

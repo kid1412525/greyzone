@@ -757,7 +757,7 @@ export function makeKit(w) {
   K.lampArm = (x, z, dx, dz, h = 6.2, p = 7, r = 17) => {
     if (!w.props.on) return; const X = x + dx, Z = z + dz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux);
     K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); K.rbox('olampOff', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
-    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true]); K.halo(X, h - 0.05, Z, 1.1);
+    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1))]); K.halo(X, h - 0.05, Z, 1.1);
   };
   /** Red obstruction light; its glow shows after dark. */
   K.beacon = (x, y, z, s = 1.5, col = '#ff3020') => {
@@ -791,7 +791,7 @@ export function makeKit(w) {
   /** Flood-light mast (unlit prop) — h metres. */
   K.mast = (x, z, h = 9, yaw = 0, lit = 0) => {
     if (lit && w.props.on) {
-      const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true]);
+      const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1))]);
       const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, yaw, 0, 'YXZ')));   // the lamps look to +z, turned down by 0.55
       for (const q of [-0.52, 0.52]) { const at = (d) => [x + c * q + Math.sin(yaw) * (0.03 + 0.853 * d), 9.37 * h / 9 - 0.523 * d, z + s * q + Math.cos(yaw) * (0.03 + 0.853 * d)]; K.mesh('olampOff', 'box', ...at(0.092), 0.40, 0.30, 0.012, '#ffffff', e.x, e.y, e.z); K.halo(...at(0.17), 1.25); } }   // glowing lens; the halo sits in front of it, clear of the cooling fins
     w.model('mast', x, 0, z, yaw, () => {

@@ -72,11 +72,21 @@ export class Physics {
     return g;
   }
 
-  /**
-   * Move a vertical cylinder (feet at pos). Mutates pos & vel. Returns { grounded, hitCeil }.
-   */
-  moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
-    // horizontal
+  /** Is there something over a floor at y that a body of this height would have its head in? */
+  lowRoof(x, z, y, height) { for (const b of this.near(x, z, 0.12, this._tmpR || (this._tmpR = []))) if (b.y0 > y + 0.6 && b.y0 < y + height - 0.03 && b.y1 > y + 0.7) return true; return false; }
+
+  /** Is the middle of a body at (x, z) in a box already? */
+  inside(x, y, z, height, step) { for (const b of this.near(x, z, 0.01, this._tmpI || (this._tmpI = []))) if (b.y1 > y + step && b.y0 < y + height && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return true; return false; }
+
+  /** Does something that stops a person stand between two places (one step of a body, feet at y)? */
+  walled(x0, y, z0, x1, z1, height, step, ignore = null) {
+    const dx = x1 - x0, dz = z1 - z0, d = Math.hypot(dx, dz); if (d < 1e-4) return false;
+    for (const h of [step + 0.04, Math.min(height - 0.06, 1.15)]) { const hit = this.raycast(x0, y + h, z0, dx / d, 0, dz / d, d, ignore, true); if (hit && !hit.box.terrain) return true; }
+    return false;
+  }
+
+  /** One horizontal step of moveCharacter: go, then slide out of the walls. Returns the boxes around. */
+  slide(pos, vel, dt, radius, height, step) {
     pos.x += vel.x * dt; pos.z += vel.z * dt;
     const list = this.near(pos.x, pos.z, radius + 1, this._tmp2 || (this._tmp2 = []));
     for (let iter = 0; iter < 2; iter++) {
@@ -86,11 +96,11 @@ export class Physics {
         let dx = pos.x - px, dz = pos.z - pz;
         const d2 = dx * dx + dz * dz;
         if (d2 >= radius * radius) continue;
+        if (d2 < 1e-8 && b.y0 > pos.y + 0.9) continue;      // under it, only the head is in it (a tent roof, a shelf): that must not throw anybody out sideways
         if (d2 < 1e-8) {
-          // center inside box: push out along the shallowest axis
-          const ox = Math.min(pos.x - b.x0, b.x1 - pos.x), oz = Math.min(pos.z - b.z0, b.z1 - pos.z);
-          if (ox < oz) pos.x = (pos.x - b.x0 < b.x1 - pos.x) ? b.x0 - radius : b.x1 + radius;
-          else pos.z = (pos.z - b.z0 < b.z1 - pos.z) ? b.z0 - radius : b.z1 + radius;
+          // center inside box: push out along the shallowest axis that does not lead through a wall
+          const out = [[pos.x - b.x0, b.x0 - radius, pos.z], [b.x1 - pos.x, b.x1 + radius, pos.z], [pos.z - b.z0, pos.x, b.z0 - radius], [b.z1 - pos.z, pos.x, b.z1 + radius]].sort((p, q) => p[0] - q[0]);
+          const to = out.find((o) => !this.walled(pos.x, pos.y, pos.z, o[1], o[2], height, step, b)) || out[0]; pos.x = to[1]; pos.z = to[2];
           continue;
         }
         const d = Math.sqrt(d2), push = radius - d;
@@ -100,9 +110,25 @@ export class Physics {
         if (vn < 0) { vel.x -= vn * dx; vel.z -= vn * dz; }
       }
     }
+    return list;
+  }
+
+  /**
+   * Move a vertical cylinder (feet at pos). Mutates pos & vel. Returns { grounded, hitCeil }.
+   */
+  moveCharacter(pos, vel, dt, radius, height, step = 0.55) {
+    // horizontal: in steps shorter than the radius, or a slow frame carries the middle of the body to the far side of a thin wall and it is pushed out there
+    const x0 = pos.x, z0 = pos.z, wx = x0 + vel.x * dt, wz = z0 + vel.z * dt;
+    const n = Math.min(24, Math.ceil((Math.hypot(vel.x, vel.z) * dt) / (radius * 0.6)) || 1);
+    for (let i = 1; i < n; i++) this.slide(pos, vel, dt / n, radius, height, step);
+    const list = this.slide(pos, vel, dt / n, radius, height, step);
+    // squeezed between things, one of them can press the body through the other (a chest against a tent wall): such a step is not made at all
+    if ((pos.x !== wx || pos.z !== wz) && !this.inside(x0, pos.y, z0, height, step) && this.walled(x0, pos.y, z0, pos.x, pos.z, height, step)) { pos.x = x0; pos.z = z0; vel.x = vel.z = 0; }
     // vertical
     let grounded = false, hitCeil = false;
-    const g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);
+    let g = this.groundAt(pos.x, pos.z, radius * 0.7, pos.y, step);
+    // no room for the head up there (a chest under a tent roof): the step up is not made
+    if (g > pos.y + 0.05 && (pos.x !== x0 || pos.z !== z0) && this.lowRoof(pos.x, pos.z, g, height) && !this.lowRoof(x0, z0, pos.y, height)) { pos.x = x0; pos.z = z0; vel.x = vel.z = 0; g = Math.min(pos.y, this.groundAt(x0, z0, radius * 0.7, pos.y, step)); }
     pos.y += vel.y * dt;
     if (pos.y <= g) {
       pos.y = g;
@@ -142,8 +168,8 @@ export class Physics {
     };
   }
 
-  /** Ray vs boxes (DDA over grid). Returns { t, box, nx, ny, nz } or null. */
-  raycast(ox, oy, oz, dx, dy, dz, maxDist, ignore = null) {
+  /** Ray vs boxes (DDA over grid). body: also what stops a person but not a round (chain-link, handrails). Returns { t, box, nx, ny, nz } or null. */
+  raycast(ox, oy, oz, dx, dy, dz, maxDist, ignore = null, body = false) {
     const st = ++this.stamp;
     let best = null, bestT = maxDist;
     // DDA
@@ -158,7 +184,7 @@ export class Physics {
     for (let guard = 0; guard < 200; guard++) {
       if (cx < 0 || cz < 0 || cx >= GN || cz >= GN) break;
       for (const b of this.cells[cz * GN + cx]) {
-        if (b.s === st || b === ignore || b.noBullet) continue; b.s = st;
+        if (b.s === st || b === ignore || (b.noBullet && !body)) continue; b.s = st;
         const r = rayBox(ox, oy, oz, dx, dy, dz, b, bestT);
         if (r && r.t < bestT) { bestT = r.t; best = r; best.box = b; }
       }
@@ -247,6 +273,18 @@ export class NavGrid {
   }
   center(k) { return { x: -this.half + ((k % this.n) + 0.5) * this.res, z: -this.half + (Math.floor(k / this.n) + 0.5) * this.res }; }
   walkable(x, z) { const k = this.idx(x, z); return k >= 0 && this.walk[k] === 1; }
+
+  /** Can one get to this place on foot from the drop points `from` ([{x, z}])? Worked out once per map, with the locked doors shut: a climb over a fence may be a short cut, never a way off the map or into a locked room. */
+  reachable(x, z, from, r = 1) {
+    if (!this.reach) {
+      const n = this.n, W = this.walk, R = this.reach = new Uint8Array(n * n), q = [];
+      for (const p of from || []) { const k = this.nearestWalkable(p.x, p.z, 12); if (k >= 0 && !R[k]) { R[k] = 1; q.push(k); } }
+      while (q.length) { const k = q.pop(), i = k % n; for (const [t, ok] of [[k - 1, i > 0], [k + 1, i < n - 1], [k - n, k >= n], [k + n, k < n * (n - 1)]]) if (ok && W[t] && !R[t]) { R[t] = 1; q.push(t); } }
+    }
+    const i0 = Math.floor((x + this.half) / this.res), j0 = Math.floor((z + this.half) / this.res);
+    for (let j = Math.max(0, j0 - r); j <= Math.min(this.n - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(this.n - 1, i0 + r); i++) if (this.reach[j * this.n + i]) return true;
+    return false;
+  }
 
   nearestWalkable(x, z, maxR = 8) {
     const k0 = this.idx(x, z);

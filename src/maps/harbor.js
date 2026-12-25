@@ -112,17 +112,17 @@ export const inLowerDeck = (x, z, y) => y < DECK - 0.5 && inR(LOWER, x, z);
 // `map` = the map they belong to (per-map drop weighting keys on it).
 export const HB_KEYS = {
   kc_hb_cold: {
-    name: '冷凍室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'harbor', tier: 1, w: 1, h: 1, uses: 10, price: 160000, buyMul: 2.2,
+    name: '冷凍室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'harbor', tier: 1, w: 1, h: 1, uses: 20, price: 160000, buyMul: 2.2,
     opens: 'hb_freezer', opensName: '冷凍倉庫 冷凍室', area: '灰浦港', color: '#3a78c0',
     desc: '灰浦港・冷凍倉庫の冷凍室に対応する認証カード〈下位〉。凍ったままの医薬品と漁協の裏金庫が残っているという。',
   },
   kc_hb_bond: {
-    name: '保税庫カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'harbor', tier: 2, w: 1, h: 1, uses: 8, price: 480000, buyMul: 2.2,
+    name: '保税庫カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'harbor', tier: 2, w: 1, h: 1, uses: 16, price: 480000, buyMul: 2.2,
     opens: 'hb_bonded', opensName: '港湾事務所 保税庫', area: '灰浦港', color: '#d8b830',
     desc: '灰浦港・港湾事務所の西にある保税庫の認証カード〈中位〉。税関が差し押さえた密輸品と武器が封印されたまま眠る。',
   },
   kc_hb_capt: {
-    name: '船長室カード〈赤〉', short: '赤カード', type: 'key', card: true, map: 'harbor', tier: 3, w: 1, h: 1, uses: 5, price: 1450000, buyMul: 2.2,
+    name: '船長室カード〈赤〉', short: '赤カード', type: 'key', card: true, map: 'harbor', tier: 3, w: 1, h: 1, uses: 10, price: 1450000, buyMul: 2.2,
     opens: 'hb_captain', opensName: '第八灰浦丸 船長室', area: '灰浦港', color: '#c03030',
     desc: '座礁した貨物船「第八灰浦丸」の船長室を開く最上位カード〈上位〉。密輸船長「黒潮」の金庫と積荷の上前が集められている。',
   },

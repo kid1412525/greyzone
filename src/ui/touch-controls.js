@@ -102,7 +102,7 @@ export function installTouchControls(game) {
     { id: 'map', label: '地図', cls: 'gz-t-menu', pos: 'top;i:1', kind: 'fn', fn: () => tapAction('map') },
     { id: 'ext', label: '脱出口', cls: 'gz-t-menu', pos: 'top;i:2', kind: 'fn', fn: () => tapAction('extracts') },
     { id: 'more', label: 'その他', cls: 'gz-t-menu', pos: 'top;i:3', kind: 'fn', fn: () => morePanel.classList.toggle('gz-show') },
-    { id: 'pause', label: '一時停止', cls: 'gz-t-menu', pos: 'top;i:4', kind: 'fn', fn: () => pauseNow() },
+    { id: 'pause', label: 'メニュー', cls: 'gz-t-menu', pos: 'top;i:4', kind: 'fn', fn: () => pauseNow() },
   ];
   const btnEl = {};
   registerButtons(BTN);

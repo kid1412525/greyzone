@@ -1,4 +1,5 @@
 // In-raid HUD (DOM). Everything lives inside #hud.
+import { whenOpen } from './ready.js';
 import { roundsOf } from './mag-mix.js';
 import { def, ITEMS } from './items.js';
 import { tierColor, ammoLv } from './rarity.js';
@@ -85,7 +86,7 @@ export class HUD {
   }
 
   radialHide() { this.el.radial.classList.remove('on'); document.body.classList.remove('gz-radial-on'); }
-  toast(t, cls = 'info') { toast(t, cls); }
+  toast(t, cls = 'info') { whenOpen(() => toast(t, cls)); }
 
   flash(color) { this.el.flash.style.background = color; this.flashA = 1; }
 
