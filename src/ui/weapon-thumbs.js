@@ -65,11 +65,11 @@ function draw(snap) {
   const sc = Math.min(1, MAX_W / (cw * PX_PER_CELL), MAX_H / (ch * PX_PER_CELL));
   const W = Math.round(cw * PX_PER_CELL * sc), H = Math.round(ch * PX_PER_CELL * sc);
   const part = d.type === 'mod', prop = !part && hasProp(snap.id) ? propView(snap.id) : null, { group } = prop ? { group: new THREE.Group() } : part ? buildPartModel(snap.id) : buildWeaponModel(snap);
-  if (prop) { const m = itemProp3D(snap.id); m.rotation.set(...prop.rot, prop.order || 'XYZ'); group.add(m); }
+  if (prop) { const m = itemProp3D(snap.id, true); m.rotation.set(...prop.rot, prop.order || 'XYZ'); group.add(m); group.rotation.y = -Math.PI / 2; }      // front towards -X: the studio is lit for things seen from there
   scene.add(group);
   group.updateMatrixWorld(true);
   // guns from the side (-X), muzzle (-Z) to the left; parts turned a little, so that one sees what they are
-  const eye = _e.set(...(prop ? prop.eye : part ? VIEW[d.slot] || VIEW.grip : [-1, 0, 0])).normalize();
+  const eye = _e.set(...(prop ? [-prop.eye[2], prop.eye[1], prop.eye[0]] : part ? VIEW[d.slot] || VIEW.grip : [-1, 0, 0])).normalize();
   const lean = d.type === 'melee' && cw === ch ? 0.70 : 0; cam.up.set(0, Math.cos(lean), Math.sin(lean)); cam.position.copy(eye); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);   // a knife in a square cell lies across it
   const box = _b.makeEmpty(), inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   group.traverseVisible((o) => { const p = o.isMesh && o.geometry.attributes.position; if (!p) return; const m = _m.multiplyMatrices(inv, o.matrixWorld), n = Math.max(1, p.count >> 12); for (let i = 0; i < p.count; i += n) box.expandByPoint(_p.fromBufferAttribute(p, i).applyMatrix4(m)); });
