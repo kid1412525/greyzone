@@ -23,6 +23,7 @@ const haveText = (st) => `倉庫に ${st.have - st.haveCarry}個、持ち物に 
 import { buildWeaponModel } from './weapons.js';
 import { weaponModelsGen } from './weapon-models.js';
 import { itemIcon } from './ui/icons.js';
+import { whenPicture } from './ui/weapon-thumbs.js';
 import './collection3d.css';
 
 const PI = Math.PI;
@@ -268,9 +269,10 @@ function svgToSrc(html, color, px = 256) {
   } catch (e) { /* fall through with the raw string */ }
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 }
-function loadIcon(id) {
+async function loadIcon(id) {
   let html = '';
-  try { html = itemIcon(id) || ''; } catch (e) { return Promise.resolve(null); }
+  try { html = itemIcon(id) || ''; } catch (e) { return null; }
+  const wait = /data-gzt="([^"]+)"/.exec(html); if (wait) { const p = await whenPicture(wait[1]); html = p && !p.startsWith('<') ? `<img src="${p}">` : p || html; }      // the picture of the model, not the empty cell that holds its place
   const img = /^\s*<img[^>]*\ssrc="([^"]+)"/.exec(html);
   const src = img ? img[1] : /^\s*<svg/.test(html) ? svgToSrc(html, '#dcdacb') : null;
   if (!src) return Promise.resolve(null);

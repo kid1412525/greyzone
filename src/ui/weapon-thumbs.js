@@ -1,13 +1,14 @@
 // ============================================================
 // GREYZONE — rendered 3D weapon thumbnails for the inventory UI.
-// itemIcon() (icons.js) calls weaponThumbIcon(); until the thumbnail exists it returns the flat SVG tagged
-// with data-gzt="<key>" and queues a render. When rendered, every tagged element in the document is swapped
+// itemIcon() (icons.js) calls weaponThumbIcon(); until the thumbnail exists it returns an empty, softly breathing cell tagged
+// with data-gzt="<key>" and queues a render (the flat SVG is shown only when there is no model to picture). When rendered, every tagged element in the document is swapped
 // for an <img> in place (no UI rebuild). One shared offscreen WebGL renderer, <= 2 renders per frame.
 // ============================================================
 import * as THREE from 'three';
 import { studio, BOXES, LAMPS } from './studio.js';
 import { ITEMS } from '../items.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from '../weapons.js';
+import { storedIcons, storeIcon } from './icon-store.js';
 import { hasProp, propReady, itemProp3D, propView } from '../item-props.js';
 import { getWeaponGLB, getMeleeGLB, weaponModelsGen, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
@@ -91,7 +92,7 @@ function renderOne(k, snap) {
   R.domElement.toBlob((blob) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
-    cacheSet(k, url);
+    cacheSet(k, url); if (!R.getContext().isContextLost()) storeIcon(k, blob);
     if (snap.base) lastUrl.set(snap.base, url);
     swapIn(k);
   }, 'image/png');
@@ -114,7 +115,7 @@ function renderNow(k, snap) {
   R.domElement.toBlob((blob) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
-    if (cache.get(k) === data) cacheSet(k, url);
+    if (cache.get(k) === data) cacheSet(k, url); if (!R.getContext().isContextLost()) storeIcon(k, blob);
     if (snap.base && lastUrl.get(snap.base) === data) lastUrl.set(snap.base, url);
   }, 'image/png');
   cacheSet(k, data);
@@ -126,20 +127,34 @@ function renderNow(k, snap) {
 function pump() {
   raf = 0;
   if (!queued.size) return;
-  if (!init()) { queued.clear(); return; }
+  if (!init()) { for (const k of [...queued.keys()]) giveUp(k); queued.clear(); return; }
   let n = 0;
   for (const [k, snap] of queued) {
     queued.delete(k);
     if (cache.has(k)) continue;
-    try { renderOne(k, snap); } catch (e) { console.warn('[weapon-thumbs]', k, e?.message || e); }
+    try { renderOne(k, snap); } catch (e) { console.warn('[weapon-thumbs]', k, e?.message || e); giveUp(k); }
     if (++n >= PER_FRAME) break;
   }
   if (queued.size) raf = requestAnimationFrame(pump);
 }
 
+/** No picture will come (the model failed to load, no WebGL): the flat drawing after all. */
+function giveUp(k) {
+  const svg = drawing.get(k); drawing.delete(k); pendingSnap.delete(k); waitingModels.delete(k); hopeless.add(k); told(k, svg || '');
+  if (svg) for (const el of document.querySelectorAll('[data-gzt]')) if (el.getAttribute('data-gzt') === k && el.classList.contains('gz-wait')) {
+    const t = document.createElement('template'); t.innerHTML = svg.trim(); const n = t.content.firstElementChild; if (!n) continue;
+    if (el.hasAttribute('data-tip-item')) n.setAttribute('data-tip-item', el.getAttribute('data-tip-item')); el.replaceWith(n);
+  }
+}
+const drawing = new Map(), hopeless = new Set(), asking = new Map();      // key -> its flat SVG · keys without a picture · key -> who waits for it
+const told = (k, v) => { for (const f of asking.get(k) || []) f(v); asking.delete(k); };
+/** Resolves with the url of the picture `k` (data-gzt), or with SVG markup when there will be none. */
+export const whenPicture = (k) => (cache.has(k) ? Promise.resolve(cache.get(k)) : hopeless.has(k) ? Promise.resolve('') : new Promise((r) => { if (!asking.has(k)) asking.set(k, []); asking.get(k).push(r); }));
+
 function swapIn(k) {
   const url = cache.get(k);
   if (!url) return;
+  drawing.delete(k); told(k, url);
   for (const el of document.querySelectorAll('[data-gzt]')) {
     if (el.getAttribute('data-gzt') !== k) continue;
     const img = document.createElement('img');
@@ -160,12 +175,16 @@ const pendingSnap = new Map();
 const snapshot = (item, d, id) => ({ id, mods: item?.mods ? { ...item.mods } : undefined, skin: item?.skin, base: baseOf(item, id) });
 
 window.addEventListener(WEAPON_MODELS_EVENT, () => {
-  for (const k of waitingModels) { const s = pendingSnap.get(k); if (s && hasGLB(ITEMS[s.id], s.id)) { queued.set(k, s); pendingSnap.delete(k); } }
-  waitingModels.clear();
+  for (const k of [...waitingModels]) {      // (also called for one full version while the light ones are still on their way: the others go on waiting)
+    const s = pendingSnap.get(k); if (!s || cache.has(k)) { waitingModels.delete(k); pendingSnap.delete(k); continue; }
+    if (hasGLB(ITEMS[s.id], s.id)) { waitingModels.delete(k); queued.set(k, s); pendingSnap.delete(k); } else if (weaponModelsGen() > 0) giveUp(k);
+  }
   if (queued.size && !raf) raf = requestAnimationFrame(pump);
 });
 
-/** Markup for a weapon icon: the rendered <img> when cached, else the given flat SVG (tagged for later swap). */
+storedIcons().then((L) => { for (const [k, blob] of L) if (!cache.has(k)) { cacheSet(k, URL.createObjectURL(blob)); waitingModels.delete(k); pendingSnap.delete(k); queued.delete(k); swapIn(k); } }).catch(() => {});
+
+/** Markup for a weapon icon: the rendered <img> when cached, else an empty cell tagged for the later swap. */
 export function weaponThumbIcon(item, d, svgFallback) {
   if (failed || typeof document === 'undefined' || !d) return svgFallback;
   const id = idOf(item, d);
@@ -180,9 +199,10 @@ export function weaponThumbIcon(item, d, svgFallback) {
     try { now = renderNow(k, snapshot(item, d, id)); } catch (e) { console.warn('[weapon-thumbs]', k, e?.message || e); }
     if (now) return `<img class="gz-svg gz-thumb" src="${now}" alt="" draggable="false" data-gzt-done="1">`;
   }
-  enqueue(k, item, d, id);
+  if (hopeless.has(k) || (weaponModelsGen() > 0 && !hasGLB(d, id))) return svgFallback;
+  drawing.set(k, svgFallback); enqueue(k, item, d, id);
   if (prev) return `<img class="gz-svg gz-thumb" src="${prev}" alt="" draggable="false" data-gzt="${k}">`;
-  return svgFallback.replace('<svg ', `<svg data-gzt="${k}" `);
+  return `<svg data-gzt="${k}" class="gz-svg gz-wait" viewBox="${/viewBox="([^"]+)"/.exec(svgFallback)?.[1] || '0 0 100 50'}" xmlns="http://www.w3.org/2000/svg"></svg>`;
 }
 
 // ---------------- slot anchors in thumbnail space (簡易改造 quick-mod.js) ----------------
