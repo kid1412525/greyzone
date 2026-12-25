@@ -423,7 +423,7 @@ function coldStore(w, K, T) {
     for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const x of [27.5, 29.5]) w.props.add('stripcurtain', x, 3.4, -68.22, 0, { s: [1, x < 28 ? 0.52 : 0.44, 1] }); w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
     w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2);
     if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
-    for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.0 + (z + 79) * 0.3, 0.81, z, 0.03);
+    for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.4 + (z + 79) * 0.15, 0.754, z, 0.03);
   } w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
   T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5);
   w.lootAt('crate', 19.2, 0, -84.4); w.lootAt('jacket', 22, 0.85, -79); w.lootAt('toolbox', 34.5, 0.85, -74); w.lootAt('medcase', 38.6, 0, -71.2); w.lootAt('crate', 24.4, 0, -69.4, 0.3);
