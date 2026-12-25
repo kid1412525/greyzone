@@ -113,3 +113,9 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
   発煙  "Yellow M18 with Carboard Container.jpg"  CC BY-SA 4.0、"Two yellow M18 smoke grenades cut open.jpg" "M18 Violet Smoke Grenade.jpg"  パブリックドメイン
   閃光  "M84 Drawing.jpg"  パブリックドメイン、"Distraction device img 1621.jpg" "Distraction device IMG 3610.jpg"  CC BY-SA 2.0 fr
   投げナイフ  "Throwing knives.jpg"  CC BY-SA 3.0
+
+医療品（mods/h_*.glb）の形と寸法の参考（写真そのものは収録していません。いずれも Wikimedia Commons。印・名前・文字は架空のもの）:
+  注射器  "AutoinjectorMarkI.jpg"  パブリックドメイン、"Autoinjector-0664.jpg" "Adrenaline ampoule.jpg"  CC BY-SA 4.0
+  点鼻薬  "Imigran nasal spray"  CC BY-SA 4.0、"Nasal spray"  CC BY 3.0
+  包帯・止血帯  "Tourniquet Application"  パブリックドメイン、"Турнікет" "Prämeta tourniquet-4981"  CC BY-SA 4.0
+  救急箱・外科の入れ物  "IFAK"  CC BY-SA 3.0、"First aid box metal British military"  CC BY-SA 4.0、"Case, medical kit (AM 2001.25.1145-6)"  CC BY 4.0

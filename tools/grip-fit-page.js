@@ -428,7 +428,7 @@ export function fitAll(lab, only = null, parts = null) {
       const i = offTrigger(f, b); b.hold.p.sub(G.pgTop); OUT['r:' + name] = { ...pack(b), i }; log('r:' + name, b);
     } else {
       if (G.gripModel !== name) continue; seen.add(name);
-      const at = G.gripHand.clone(), flat = /agrip|hstop|bipod/.test(name), f = new Fit({ strain: (h) => { vm.hold.l = { p: h.p, q: h.q, f: FINGERS.hammer }; vm.armL.swivel = null; step({}, 1); return vm.armL.strain; }, grid: gridOf(gg, gg, at), left: true, prefer: FINGERS[flat ? 'wrap' : 'hammer'], at });
+      const at = G.gripHand.clone(), flat = /agrip|hstop|balance|_hip/.test(name), f = new Fit({ strain: (h) => { vm.hold.l = { p: h.p, q: h.q, f: FINGERS.hammer }; vm.armL.swivel = null; step({}, 1); return vm.armL.strain; }, grid: gridOf(gg, gg, at), left: true, prefer: FINGERS[flat ? 'wrap' : 'hammer'], at });
       const b = f.run(POSES[flat ? 'l_handguard' : 'l_foregrip'], { roll: [-0.35, 0, 0.35], deep: [-0.01, 0, 0.01], tilt: [-0.15, 0.1] });
       b.hold.p.sub(G.gripHand); OUT['l:' + name] = pack(b); log('l:' + name, b);
     }

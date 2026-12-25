@@ -30,7 +30,7 @@ for (const ch of '0123456789') { ART['g' + ch + 'a'] = glyph(ch, 0.8); ART['g' +
 for (const ch of 'ABELNPTU→←|.-') ART['g' + ch + 'a'] = glyph(ch, 1.1);
 
 const word = (s, col = '#ffffff', k = 1.1) => [s.length * 104 + 8, 112, (c, W, H, R) => { c.fillStyle = col; c.font = `900 100px ${GO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; [...s].forEach((t, i) => { const x = 56 + i * 104; c.fillText(t, x, H / 2 + 5); c.clearRect(x - 22, 0, 4, H); c.clearRect(x + 19, 0, 4, H); }); wearOff(c, W, H, R, k); }];
-Object.assign(ART, { wFire: word('火気厳禁', '#ffffff', 1.2), wPath: word('通路確保', '#ffffff', 1.4), wAdit: word('横坑', '#ffffff', 1), wStair: word('階段', '#ffffff', 1), wOut: word('出口', '#ffffff', 1.2) });
+Object.assign(ART, { wFire: word('火気厳禁', '#ffffff', 1.2), wPath: word('通路確保', '#ffffff', 1.4), wAdit: word('横坑', '#ffffff', 0.45), wStair: word('階段', '#ffffff', 0.45), wOut: word('出口', '#ffffff', 0.45) });
 
 /** Enamelled steel: white glaze over a dark edge, chipped at the screws, rust below every chip. */
 const enamel = (s, sub = '') => [420, 116, (c, W, H, R) => {

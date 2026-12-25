@@ -186,7 +186,7 @@ function sledgeGLB(g, out, src) {
 }
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
-const BLADES = { knife: null, tanto: ['#9b5cff', 1.6], bowie: ['#ffbe40', 1.5], machete: ['#7ff0ff', 1.35], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], balisong: null };
+const BLADES = { knife: null, tanto: ['#a466ff', 1.7], bowie: ['#ffa92c', 2.0], machete: ['#7ff0ff', 0.8], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], karambit: ['#ff2a44', 1.5], oboro: ['#a98cff', 1.5], sledge: ['#ff3a1a', 1.4], balisong: null };
 /** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
 function bakedBlade(kind, g, out) {
   const src = window.__gzProceduralGuns ? null : seen(getMeleeGLB(kind, !!NEAR), 'melee:' + kind); if (!src) return false;
@@ -197,11 +197,12 @@ function bakedBlade(kind, g, out) {
   }
   for (const m of out.baked || []) { m.removeFromParent(); m.geometry.dispose(); } out.baked = [];
   src.traverse((n) => { if (n.name === 'tip') out.muzzle.position.setFromMatrixPosition(n.matrixWorld); if (!n.isMesh) return;
-    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; if (n.material.name === 'lamp' && glow) c.material = glow; out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
+    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; const edge = kind === 'hotblade' && (n.name === 'edge' || n.parent?.name === 'edge'); if (edge && glow) { heat(c.geometry, n.matrixWorld); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.material = molten(glow); } else if (n.material.name === 'lamp' && glow) c.material = glow; out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
+  if (kind === 'tsurara') { const K = meleeMats(kind), P = buildBlade(kind).parts; for (const nm of ['ice', 'glow']) { const c = new THREE.Mesh(P[nm].clone(), nm === 'ice' ? K.ice : glow); if (nm === 'ice') c.renderOrder = 2; out.baked.push(c); g.add(c); } }      // the file holds what the ice grows out of
   return out.glb = true;
 }
+const CODED = { knife: 1, tanto: 1, bowie: 1, machete: 1, tomahawk: 1, hotblade: 1, balisong: 1 };
 function bladeModel(kind, g, out) {
-  if (bakedBlade(kind, g, out)) return;
   const B = BLADES[kind], K = meleeMats(kind), glow = B ? gm(out, ...B, kind === 'machete' ? 0.0009 : 0.0006) : K.socket, m = buildBlade(kind); let hot = null;
   const put = (parts, g) => { for (const [nm, geo] of Object.entries(parts)) {
     const mat = nm === 'glow' ? glow : nm === 'molten' ? (hot ||= molten(glow)) : K[nm] || K.flat, o = new THREE.Mesh(geo.clone(), mat);      // own geometry: skins remap its UVs
@@ -232,14 +233,20 @@ function gm(out, hex, k, w = 0.0006) {
   out.glow = m; out.glowHex = hex; out.glowK = k; GLOW.value.copy(m.color).multiplyScalar(0.5);
   return m;
 }
+/** Way from the cutting edge, metres, for the heat of HX-9's edge (its outline as in tools/guns/blades.py). */
+const HOT = (() => { const L = [[-0.084, -0.015], [-0.226, -0.0195]], a = L[1], c = [-0.264, -0.019], b = [-0.296, 0.006]; for (let i = 1; i < 17; i++) { const t = i / 16, u = 1 - t; L.push([0, 1].map((k) => u * u * a[k] + 2 * u * t * c[k] + t * t * b[k])); } return L; })();
+function heat(geo, M) {
+  const p = geo.attributes.position, v = new THREE.Vector3(), P = new Float32Array(p.count * 3), W = P.slice(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); W.set([v.x, v.y, v.z], i * 3); let d = 9; for (let k = 1; k < HOT.length; k++) { const [z, y] = HOT[k - 1], [Z, Y] = HOT[k], t = Math.min(1, Math.max(0, ((v.z - z) * (Z - z) + (v.y - y) * (Y - y)) / ((Z - z) ** 2 + (Y - y) ** 2))); d = Math.min(d, Math.hypot(v.z - z - t * (Z - z), v.y - y - t * (Y - y))); } P.set([v.z, d, 0], i * 3); } geo.setAttribute('aP', new THREE.BufferAttribute(P, 3)); geo.setAttribute('position', new THREE.BufferAttribute(W, 3));      // in metres, as the finish counts
+}
 /** The cutting edge of HX-9: pulses with the accent (same colour object). */
 function molten(glow) { if (!glow.isMeshBasicMaterial) return glow; const m = accent(new THREE.MeshBasicMaterial(), 'molten'); m.color = glow.color; return m; }
 
 function buildMelee(kind, g, out, M) {
   const K = kmats();
-  if (kind in BLADES && !MELEE_VAR) bladeModel(kind, g, out);
+  if (bakedBlade(MELEE_VAR || kind, g, out)) { /* a model from tools/guns/blades.py; the ones below stand in while it is not there */ }
+  else if (kind in CODED && !MELEE_VAR) bladeModel(kind, g, out);
   else if (kind === 'karambit' && MELEE_VAR === 'oboro') {          // boss 鉤爪「朧月」
-    oborozuki(g, out, window.__gzProceduralGuns ? null : getMeleeGLB('karambit'));
+    oborozuki(g, out, null);
   } else if (kind === 'tanto' && MELEE_VAR === 'tsurara') {           // boss 刺突刃「氷柱」
     bladeModel('tsurara', g, out);
   } else if (kind === 'karambit' && getMeleeGLB('karambit') && !window.__gzProceduralGuns) {
@@ -940,6 +947,24 @@ function pgripMesh(g, it, M, pos) {
 // along the barrel and wind round an axis parallel to it. With its own file (mods/drum*.glb, origin = top round) that is used. The tower follows
 // the footprint / forward cant of the stock magazine's top, so it fits every rifle's well.
 // Returns the drum centre in the magazine group's space (null = no stick magazine to measure: keep the old disc).
+/** A longer foot (mods/mag9p.glb: origin = its upper face) under the magazine a pistol already has; false = nothing to measure. */
+function magFoot(G, foot) {
+  if (!foot || !G.mag.children.length) return false;
+  G.mag.updateWorldMatrix(true, true);
+  const inv = G.mag.matrixWorld.clone().invert(), v = new THREE.Vector3(), m = new THREE.Matrix4(), pts = [];
+  G.mag.traverse((o) => { const a = o.isMesh && o.geometry?.attributes?.position; if (!a) return; m.copy(inv).multiply(o.matrixWorld); for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(m).clone()); });
+  // the longest straight stretch along the bottom of the side view is the foot plate; it may lean
+  const h = []; for (const p of pts.sort((a, b) => a.z - b.z || a.y - b.y)) { while (h.length > 1 && (h.at(-1).z - h.at(-2).z) * (p.y - h.at(-2).y) - (h.at(-1).y - h.at(-2).y) * (p.z - h.at(-2).z) <= 1e-9) h.pop(); h.push(p); }
+  let A = null, B = null, L = 0;
+  for (let i = 0; i < h.length; i++) for (let j = h.length - 1; j > i; j--) {      // edges are rounded: 1 mm of bulge still counts as straight
+    const dz = h[j].z - h[i].z, dy = h[j].y - h[i].y, l = Math.hypot(dz, dy); if (l <= L) break; if (Math.abs(dy) > 0.5 * dz) continue;
+    let d = 0; for (let k = i + 1; k < j; k++) d = Math.max(d, Math.abs((h[k].z - h[i].z) * dy - (h[k].y - h[i].y) * dz) / l); if (d < 0.001) { L = l; A = h[i]; B = h[j]; }
+  }
+  if (!A || L < 0.015) return false;
+  const nz = -(B.y - A.y) / L, ny = (B.z - A.z) / L; let x0 = Infinity, x1 = -Infinity; for (const p of pts) if ((p.z - A.z) * nz + (p.y - A.y) * ny < 0.006) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
+  foot.rotation.x = -Math.atan2(B.y - A.y, B.z - A.z); foot.scale.set(Math.min(1.3, Math.max(0.9, (x1 - x0) / 0.025)), 1, Math.min(1.12, Math.max(0.88, (L + 0.003) / 0.050)));
+  foot.position.set((x0 + x1) / 2, (A.y + B.y) / 2 + ny * 0.0055, (A.z + B.z) / 2 + nz * 0.0055); G.mag.add(foot); return true;
+}
 const DRUM_MAT = {};
 const WELL_LEAN = { smg_vector: -0.30, smg: 0.10, smg_sd: 0.10, smg_mpx: 0.14 };      // magazine wells that lean (foot of the magazine to the rear: negative); all others are square to the bore
 function drumMag(G, file = null, kind = '') {
@@ -1089,7 +1114,8 @@ function mountModMeshes(G, k, item) {
     const gg = modGLB(grip, M, item?.skin);          // mods/vgrip*.glb etc: origin = rail contact, hangs -Y
     if (gg) {
       gg.position.set(0, G.gripAt ? G.gripAt.y : anchors.grip.y + (G.glb ? 0.012 : 0), gz); g.add(gg);
-      const hn = gg.getObjectByName('hand'); if (hn) { G.gripHand = gg.position.clone().add(hn.position); G.gripModel = modName(grip); }   // where the left hand grips (gun-hands.js)
+      const hn = gg.getObjectByName('hand'); if (hn) { G.gripHand = gg.position.clone().add(hn.position); G.gripModel = modName(grip); }   // where the left hand grips (gun-hands.js), action closed
+      if (G.pump) { gg.position.sub(G.pump.position); G.pump.add(gg); }      // screwed to the fore-end: slides with it
     } else foregripMesh(g, grip, M, gz);
     anchors.grip.set(0, -0.03, gz);
   }
@@ -1109,7 +1135,12 @@ function mountModMeshes(G, k, item) {
   if (xmag) { for (const c of [...G.mag.children]) G.mag.remove(c); G.mag.add(xmag); findRounds(G, xmag); }   // dedicated magazine replaces the stock one in the moving group
   else if (mag) {
     if (drum || boxed) { const c = drumMag(G, boxed || modGLB(mag, M, item?.skin), ITEMS[item?.id]?.glb || k); if (c) anchors.mag.copy(G.mag.position).add(c); else { cyl(G.mag, 0.052, 0.066, M.metal2, 0, -0.13, 0, 'z', 18); anchors.mag.y -= 0.07; } }
-    else if (mag.model === 'tube') { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
+    else if (mag.model === 'tube') {      // screwed to the end of the magazine tube; a gun without one, or whose tube already reaches the muzzle, shows nothing
+      const te = G.src?.getObjectByName('tube_end'), mz = G.src?.getObjectByName('muzzle'), tf = PARTS.has('tube') ? te && mz && te.position.z - mz.position.z > 0.12 && modGLB(mag, M, item?.skin) : null;
+      if (tf) { tf.position.copy(te.position); g.add(tf); anchors.mag.copy(te.position); }
+      else if (!PARTS.has('tube')) { cyl(g, 0.012, 0.14, M.metal2, 0, 0.03, -0.64); anchors.mag.set(0, 0.03, -0.64); }
+    }
+    else if (mag.model === 'mag9p' && magFoot(G, modGLB(mag, M, item?.skin))) anchors.mag.y -= 0.03;
     else { const f = mag.magAdd >= 20 || pistol ? 1.45 : 1.25; for (const c of G.mag.children) { c.scale.y *= f; c.position.y *= f; } anchors.mag.y -= 0.03; }
   }
   const stock = mods.stock && ITEMS[mods.stock.id];

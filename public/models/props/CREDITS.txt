@@ -1,0 +1,92 @@
+Models in public/models/props — sources
+
+Everything here is licensed CC0 (public domain dedication): no attribution is required, it is given anyway. There is no CC-BY or restricted asset in these files.
+Assets were decimated, re-textured into shared atlases and partly recoloured with Blender (tools/blender/props_*.py).
+
+== Made for this game (tools/blender/props_*.py, carbody.py, blueprints.py, decals.py) ==
+loot containers (also the set for the space base), ISO containers, wire baskets, sandbags, concrete block, drum, crates, pallet, cable drum, pallet loads (the boxes and sacks in them: Poly Haven, below),
+all vehicles and their wrecks, rail wagons, locomotive, track, transformer, signal lever frame, fire box, bicycle, steel door, tent, poles and masts,
+workbench, lockers, cupboards, sofa, tables, benches, cot, latrine, roof units, dumpster, bollard, fuel pump, shop shelf, tarpaulin over a stack, rubble-stone walls,
+notice boards, posters, calendar, clock, signs, radiators, pipes, cable trays, hydrant, distribution boards, key box, suitcases, duffel bag, school satchel, folding chair, field radio, files and binders,
+bookshelves, blinds, curtains, desk sets, dead plants, crane parts, kitchen unit, water cooler, ducts, bedding, server rack, gun rack, stretcher, planks, pipe stack, tools on a cloth, archive boxes, ceiling debris
+(all pictures and lettering on them are drawn for the game; company names are invented)
+
+== Poly Haven models (CC0, https://polyhaven.com/license) ==
+ammo_box                      Ammo Box by DanKit - https://polyhaven.com/a/ammo_box
+bench_vice_01                 Bench Vice 01 by Yann Kervran, Antanas Kep - https://polyhaven.com/a/bench_vice_01
+boulder_01                    Boulder 01 by Rico Cilliers - https://polyhaven.com/a/boulder_01
+caged_hanging_light           Caged Hanging Light by Ulan Cabanilla - https://polyhaven.com/a/caged_hanging_light
+can_rusted                    Can Rusted by Rahul Chaudhary - https://polyhaven.com/a/can_rusted
+cardboard_box_01              Cardboard Box 01 by Rahul Chaudhary - https://polyhaven.com/a/cardboard_box_01
+ceiling_fan                   Ceiling Fan by Ulan Cabanilla - https://polyhaven.com/a/ceiling_fan
+cement_bag                    Cement Bag by PierreB3D - https://polyhaven.com/a/cement_bag
+classic_laptop                Classic Laptop by Arrangemonk - https://polyhaven.com/a/classic_laptop
+concrete_road_barrier         Concrete Road Barrier by Amal Kumar - https://polyhaven.com/a/concrete_road_barrier
+concrete_road_barrier_02      Concrete Road Barrier 02 by Amal Kumar - https://polyhaven.com/a/concrete_road_barrier_02
+drill_press_01                Drill Press 01 by Viktor - https://polyhaven.com/a/drill_press_01
+dustpan                       Dustpan by Balen - https://polyhaven.com/a/dustpan
+exterior_aircon_unit          Exterior Aircon Unit by Monsta3D - https://polyhaven.com/a/exterior_aircon_unit
+fir_tree_01                   Fir Tree 01 by Rob Tuytel, Rico Cilliers - https://polyhaven.com/a/fir_tree_01
+garden_hose_wall_mounted_01   Garden Hose Wall Mounted 01 by Kuutti Siitonen - https://polyhaven.com/a/garden_hose_wall_mounted_01
+hand_truck                    Hand Truck by Mutanzom3D - https://polyhaven.com/a/hand_truck
+hanging_industrial_lamp       Hanging Industrial Lamp by Kuutti Siitonen - https://polyhaven.com/a/hanging_industrial_lamp
+industrial_pastic_container   Industrial Plastic Container by Galo Benivegna - https://polyhaven.com/a/industrial_pastic_container
+industrial_wall_lamp          Industrial Wall Lamp by Kuutti Siitonen - https://polyhaven.com/a/industrial_wall_lamp
+korean_fire_extinguisher_01   Korean Fire Extinguisher 01 by UM JOORIN - https://polyhaven.com/a/korean_fire_extinguisher_01
+metal_jerrycan                Metal Jerrycan by Sean Buckley - https://polyhaven.com/a/metal_jerrycan
+metal_jerrycan_green          Metal Jerrycan Green by Ulan Cabanilla - https://polyhaven.com/a/metal_jerrycan_green
+metal_office_desk             Metal Office Desk by Ulan Cabanilla - https://polyhaven.com/a/metal_office_desk
+metal_stool_01                Metal Stool 01 by Ulan Cabanilla - https://polyhaven.com/a/metal_stool_01
+metal_tool_chest              Metal Tool Chest by Yann Kervran, John Hutcheson - https://polyhaven.com/a/metal_tool_chest
+metal_trash_can               Metal Trash Can by GurJas Studios - https://polyhaven.com/a/metal_trash_can
+namaqualand_boulder_02        Namaqualand Boulder 02 by Greg Zaal, Rico Cilliers - https://polyhaven.com/a/namaqualand_boulder_02
+oil_tin                       Oil Tin by Niklas - https://polyhaven.com/a/oil_tin
+old_military_compressor       Old Military Compressor by Brian Speight - https://polyhaven.com/a/old_military_compressor
+old_tyre                      Old Tyre by MP - https://polyhaven.com/a/old_tyre
+pipe_wrench                   Pipe Wrench by Will Evarts - https://polyhaven.com/a/pipe_wrench
+plastic_crate_02              Plastic Crate 02 by Fabi_G - https://polyhaven.com/a/plastic_crate_02
+portable_generator            Portable Generator by James Ray Cock - https://polyhaven.com/a/portable_generator
+portable_welding_cart         Portable Welding Cart by Georgii Gorbunov - https://polyhaven.com/a/portable_welding_cart
+power_box_01                  Power Box 01 by Rico Cilliers, Yann Kervran - https://polyhaven.com/a/power_box_01
+propane_tank                  Propane Tank by Slinc - https://polyhaven.com/a/propane_tank
+rock_07                       Rock 07 by Jenelle van Heerden - https://polyhaven.com/a/rock_07
+rubber_boots                  Rubber Boots by L - https://polyhaven.com/a/rubber_boots
+rusted_spade_01               Rusted Spade 01 by Blemonade - https://polyhaven.com/a/rusted_spade_01
+rusted_wheel_rim_01           Rusted Wheel Rim 01 by John Hutcheson - https://polyhaven.com/a/rusted_wheel_rim_01
+SchoolChair_01                School Chair 01 by Ethan Place - https://polyhaven.com/a/SchoolChair_01
+security_camera_02            Security Camera 02 by Garrison Gager, Yann Kervran - https://polyhaven.com/a/security_camera_02
+shrub_04                      Shrub 04 by Rico Cilliers - https://polyhaven.com/a/shrub_04
+small_oil_can_01              Small Oil Can 01 by Raven van de Werken - https://polyhaven.com/a/small_oil_can_01
+spray_paint_bottles           Spray Paint Bottles by James Ray Cock - https://polyhaven.com/a/spray_paint_bottles
+standing_chalkboard_01        Standing Chalkboard 01 by ParzivalCG - https://polyhaven.com/a/standing_chalkboard_01
+Television_01                 Television 01 by Gabriel Radić - https://polyhaven.com/a/Television_01
+tool_cart                     Tool Cart by Savva Zakharov - https://polyhaven.com/a/tool_cart
+trashbag                      Trashbag by Benny Weimer - https://polyhaven.com/a/trashbag
+utility_box_01                Utility Box 01 by James Ray Cock - https://polyhaven.com/a/utility_box_01
+utility_box_02                Utility Box 02 by James Ray Cock - https://polyhaven.com/a/utility_box_02
+vintage_electric_kettle       Vintage Electric Kettle by SV Garip - https://polyhaven.com/a/vintage_electric_kettle
+vintage_microwave             Vintage Microwave by Adam Nekola - https://polyhaven.com/a/vintage_microwave
+wheelchair_01                 Wheelchair 01 by Garreth Dean - https://polyhaven.com/a/wheelchair_01
+wooden_broom                  Wooden Broom by Balen - https://polyhaven.com/a/wooden_broom
+wooden_ladder                 Wooden Ladder by Miroslav Turura - https://polyhaven.com/a/wooden_ladder
+worn_metal_rack               Worn Metal Rack by Luca B - https://polyhaven.com/a/worn_metal_rack
+
+== Poly Haven textures baked into the atlases (CC0) ==
+blue_metal_plate, brown_mud_dry, caban, concrete_wall_006, concrete_wall_007, concrete_wall_008, fabric_leather_02, green_metal_rust, hessian_230, metal_plate_02, old_planks_02, pine_bark, plywood, raw_plank_wall, rough_linen, rough_wood, rust_coarse_01, rusty_metal_02, rusty_metal_03, rusty_metal_04, weathered_planks, wood_planks_grey
+(each: https://polyhaven.com/a/<name>)
+
+== BlenderKit scans (CC0, https://www.blenderkit.com/docs/licenses/) ==
+Scan Discarded bearings          by Free poly - https://www.blenderkit.com/asset-gallery-detail/291e97a2-ce09-4216-83f1-742eae0bde29/
+Concrete fragments               by PBRPX - https://www.blenderkit.com/asset-gallery-detail/35862070-3498-4c31-b782-172863a2fc3d/
+Trash Heap                       by PBRPX - https://www.blenderkit.com/asset-gallery-detail/40ccb097-6b60-4e06-b699-7ce963ff9bd5/
+Pile of Sticks and Logs 02       by Joshua Whitney - https://www.blenderkit.com/asset-gallery-detail/419fd2ec-be46-45c9-9b25-eca6004c802b/
+Damaged Traffic Cone             by PBRPX - https://www.blenderkit.com/asset-gallery-detail/45a6963f-9a7a-4bb0-9a5b-bf9937613ebf/
+Concrete fragments               by PBRPX - https://www.blenderkit.com/asset-gallery-detail/70d75ee7-1d86-48de-bd42-a4793998d283/
+Distribution Box                 by PBRPX - https://www.blenderkit.com/asset-gallery-detail/7ffe41a6-361d-4f95-949c-5018878b0330/
+Scan Rubble ruins                by Free poly - https://www.blenderkit.com/asset-gallery-detail/853f291b-6f22-4900-9979-75826dac8c27/
+Brick Ruins                      by PBRPX - https://www.blenderkit.com/asset-gallery-detail/9bf2f4ad-0549-47f2-b126-6f3edbf237d0/
+Mound Soil                       by PBRPX - https://www.blenderkit.com/asset-gallery-detail/a9de5b7a-08b4-44c1-aec5-dae6d5da6dd4/
+Brick Ruins                      by PBRPX - https://www.blenderkit.com/asset-gallery-detail/c80a22cd-ee3f-414e-9a17-864832ee6139/
+Traffic Cone                     by PBRPX - https://www.blenderkit.com/asset-gallery-detail/eff36ce1-6a66-40d8-aa11-c5314c57223a/
+
+Licence text: https://creativecommons.org/publicdomain/zero/1.0/

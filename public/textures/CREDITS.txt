@@ -12,7 +12,7 @@ rust           <- Poly Haven "Rust Coarse 01" (rust_coarse_01) by Dimitrios Savv
 container      <- Poly Haven "Container Side" (container_side) by Dimitrios Savva - https://polyhaven.com/a/container_side - CC0
 paint          <- Poly Haven "Painted Plaster Wall" (painted_plaster_wall) by Amal Kumar - https://polyhaven.com/a/painted_plaster_wall - CC0
 wood           <- Poly Haven "Weathered Brown Planks" (weathered_brown_planks) by Dimitrios Savva, Rico Cilliers - https://polyhaven.com/a/weathered_brown_planks - CC0
-asphalt        <- Poly Haven "Asphalt 02" (asphalt_02) by Rob Tuytel - https://polyhaven.com/a/asphalt_02 - CC0
+asphalt        <- Poly Haven "Asphalt 02" (asphalt_02) by Rob Tuytel - https://polyhaven.com/a/asphalt_02 - CC0 (the few wide cracks were covered with neighbouring patches)
 sandbag        <- Poly Haven "Hessian 380" (hessian_380) by colormass, Rico Cilliers - https://polyhaven.com/a/hessian_380 - CC0
 floor          <- Poly Haven "Worn Tile Floor" (worn_tile_floor) by Dimitrios Savva - https://polyhaven.com/a/worn_tile_floor - CC0
 tile_light     <- Poly Haven "Large Square Pattern 01" (large_square_pattern_01) by Rob Tuytel - https://polyhaven.com/a/large_square_pattern_01 - CC0
@@ -20,10 +20,31 @@ tile_station   <- Poly Haven "Floor Tiles 08" (floor_tiles_08) by Rob Tuytel - h
 wall_tile      <- Poly Haven "Long White Tiles" (long_white_tiles) by Jenelle van Heerden, Sergej Majboroda - https://polyhaven.com/a/long_white_tiles - CC0
 ground         <- Poly Haven "Grass Path 3" (grass_path_3) by Rob Tuytel - https://polyhaven.com/a/grass_path_3 - CC0
 gravel         <- Poly Haven "Gravel Floor" (gravel_floor) by Jenelle van Heerden, Matterfield - https://polyhaven.com/a/gravel_floor - CC0
+slab           <- Poly Haven "Concrete Floor Worn 001" (concrete_floor_worn_001) by Dimitrios Savva, Rico Cilliers - https://polyhaven.com/a/concrete_floor_worn_001 - CC0
+tarp           <- ambientCG "Fabric 063" (Fabric063) - https://ambientcg.com/view?id=Fabric063 - CC0 (normal/roughness/AO packed into arm.jpg)
+plants/grass   <- Poly Haven "Grass Medium 01" and "Grass Medium 02" (grass_medium_01, grass_medium_02) - https://polyhaven.com/a/grass_medium_01 https://polyhaven.com/a/grass_medium_02 - CC0 (cut out and re-arranged, tools/blender/grass_atlas.py)
+ceiling        <- ambientCG "Office Ceiling 001" (OfficeCeiling001) - https://ambientcg.com/view?id=OfficeCeiling001 - CC0
+traces         <- one atlas of floor and wall decals (tools/textures/traces_atlas.py); lettering, papers, glass, soot, tyre marks and bullet holes are drawn for the game, the photo parts are ambientCG (all CC0):
+                  Leaking001 - https://ambientcg.com/view?id=Leaking001
+                  Leaking003 - https://ambientcg.com/view?id=Leaking003
+                  Leaking004 - https://ambientcg.com/view?id=Leaking004
+                  Leaking005 - https://ambientcg.com/view?id=Leaking005
+                  Leaking006 - https://ambientcg.com/view?id=Leaking006
+                  Leaking007 - https://ambientcg.com/view?id=Leaking007
+                  Leaking009 - https://ambientcg.com/view?id=Leaking009
+                  Leaking010C - https://ambientcg.com/view?id=Leaking010C
+                  Leaking011C - https://ambientcg.com/view?id=Leaking011C
+                  ManholeCover003 - https://ambientcg.com/view?id=ManholeCover003
+                  AsphaltDamageSet001 - https://ambientcg.com/view?id=AsphaltDamageSet001
+                  AsphaltDamageSet002 - https://ambientcg.com/view?id=AsphaltDamageSet002
+                  LeafSet030 - https://ambientcg.com/view?id=LeafSet030
+                  LeafSet012 - https://ambientcg.com/view?id=LeafSet012
+                  LeafSet011 - https://ambientcg.com/view?id=LeafSet011
+                  PineNeedles001 - https://ambientcg.com/view?id=PineNeedles001
+                  CardboardSet001 - https://ambientcg.com/view?id=CardboardSet001
 dam_concrete   <- Poly Haven "Wood Textured Concrete" (wood_textured_concrete) - https://polyhaven.com/a/wood_textured_concrete - CC0 (desaturated / brightened)
 mossy_wall     <- Poly Haven "Worn Mossy Plasterwall" (worn_mossy_plasterwall) - https://polyhaven.com/a/worn_mossy_plasterwall - CC0
 steel_paint    <- Poly Haven "Green Metal Rust" (green_metal_rust) - https://polyhaven.com/a/green_metal_rust - CC0 (greyscale so vertex colours set the paint colour)
-tarp           <- ambientCG "Fabric 063" (Fabric063) - https://ambientcg.com/view?id=Fabric063 - CC0 (normal/roughness/AO packed into arm.jpg)
 sugi_bark      <- Poly Haven "Japanese Cedar Bark" (japanese_cedar_bark) by Charlotte Baglioni - https://polyhaven.com/a/japanese_cedar_bark - CC0 (1K colour + normal, 512 arm; trunks of the cedars, poles)
 stone_wall     <- Poly Haven "Japanese Stone Wall" (japanese_stone_wall) by Rico Cilliers, Charlotte Baglioni, Dario Barresi - https://polyhaven.com/a/japanese_stone_wall - CC0 (1K colour + normal, 512 arm; retaining walls)
 plank_siding   <- Poly Haven "Japanese Wooden Wall" (japanese_wooden_wall) by Charlotte Baglioni - https://polyhaven.com/a/japanese_wooden_wall - CC0 (black charred boards brightened to neutral grey so vertex colours tint them; branch school)
@@ -75,5 +96,6 @@ fireball frames; bullet marks, burns, blood, cuts and cracks are generated by th
 fx/puff, fx/boom, fx/flash <- Unity Labs Paris "Free VFX image sequences & flipbooks" (Cloud01, WispySmoke01, WispySmoke03, Explosion01, Explosion02, FireBall03, FireBall04) - https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks - CC0
 
 Licences: https://polyhaven.com/license  https://docs.ambientcg.com/license/  (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)
+3D models: see ../models/props/CREDITS.txt
 
 CC-BY assets (attribution required): none so far.
