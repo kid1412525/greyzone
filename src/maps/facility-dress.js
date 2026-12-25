@@ -74,7 +74,7 @@ const roomAt = (x, y, z) => ROOMS.find(([L, x0, z0, x1, z1]) => y > L && y < L +
 /** After the building stands: rooms, snow, water, air. ROADS: the paved strips of facility.js. */
 export function dressMap(w, K, Dr, M, ROADS, tint, holes, rectMinus) {
   if (!w.props.on) return;
-  (w.rooms ||= []).push(...ROOMS.map(([y0, x0, z0, x1, z1, style, dead]) => ({ x0, z0, x1, z1, y0, h: WH, style, dead, base: 0.012, sheet: y0 < 0 ? null : rectMinus({ x0, z0, x1, z1 }, holes[y0]).map((q) => [q.x0, q.z0, q.x1, q.z1]) })));
+  (w.rooms ||= []).push(...ROOMS.map(([y0, x0, z0, x1, z1, style, dead]) => ({ x0, z0, x1, z1, y0, h: WH, style, dead: dead ? dead * 0.55 : dead, base: 0.012, sheet: y0 < 0 ? null : rectMinus({ x0, z0, x1, z1 }, holes[y0]).map((q) => [q.x0, q.z0, q.x1, q.z1]) })));
   // ---- snow: deep in the lee of things, blown thin where the wind has a run, ploughed and driven on the roads, trodden where people went
   const path = (p, wd, k) => ({ pts: smoothPath(p), w: wd, k });
   w.ash = { color: [0.66, 0.70, 0.76], dust: [0.215, 0.205, 0.188], base: 0.62, tops: 0.95, roofs: [[20, -114, 26, -52, -0.4]], at: (x, z) => (tint(x, z) - 0.62) * 0.55, roads: ROADS.filter((r) => Math.min(r[2] - r[0], r[3] - r[1]) < 9),
@@ -121,7 +121,7 @@ let tankM = null;
 /** Welded storage tank with courses, stains, a caged ladder, a railing round the roof, manway and valves. (x, y, z) = middle of its foot. */
 export function dressTank(w, Dr, x, y, z, r, h) {
   if (!w.props.on) return false;
-  if (!tankM) { tankM = new THREE.MeshStandardMaterial({ color: '#a3a89f', map: w.M.paint.map, roughness: 0.62, metalness: 0.15 }); registerSurface(tankM, 'paint', { normal: 0.6 }); weatherSurface(tankM, 'sheet'); }
+  if (!tankM) { tankM = new THREE.MeshStandardMaterial({ color: '#b4b3a8', map: w.M.paint.map, roughness: 0.62, metalness: 0.15 }); registerSurface(tankM, 'paint', { normal: 0.6 }); weatherSurface(tankM, 'prim'); }      // (round: no sheets, no run marks along world axes)
   const uv = (g, a, b) => { const t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, t.getX(i) * a, t.getY(i) * b); return g; }, add = (g, cy) => { const m = new THREE.Mesh(g, tankM); m.position.set(x, cy, z); m.castShadow = m.receiveShadow = true; w.objects.add(m); };
   add(uv(new THREE.CylinderGeometry(r, r, h, 48), Math.round(2 * PI * r / 2.5), h / 2.5), y + h / 2); add(uv(new THREE.ConeGeometry(r * 1.015, r * 0.16, 48), 6, 2), y + h + r * 0.08);
   const ring = (yy, rr, t, c) => Dr.cyl(x, yy, z, rr, t, c, 'y', 48); for (let k = 1.6; k < h - 0.4; k += 1.6) ring(y + k, r + 0.012, 0.025, '#7e837b'); ring(y + h - 0.08, r + 0.05, 0.10, '#6d726c');
