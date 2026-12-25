@@ -89,9 +89,24 @@ export const AIR_GLSL = `uniform vec3 uHzT, uHzH, uHzF, uHzS, uHzW, uBnc; unifor
     return mix(vec3(1.0), vec3(0.61, 0.72, 0.81), k * m);
   }`;
 // a pooled lamp (its distance ends in .0625) lights people, doors and things put down later; what is built in works its lamps out itself, with their shadows (LAMP_LIT)
-const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
+// A lamp that is off, or too far away to reach this spot, adds nothing: leave its whole reflection sum out. three.js writes the sum out once per lamp (13 of them, burning or not: 2 ms a frame);
+// none of the point lamps casts a shadow here, so one plain loop does. Same picture.
+const lampLoop = (k) => { const any = 'directLight.color.r + directLight.color.g + directLight.color.b > 0.0', src = THREE.ShaderChunk.lights_fragment_begin, a = src.indexOf('#pragma unroll_loop_start'), z = '#pragma unroll_loop_end', b = src.indexOf(z, a) + z.length;
+  const point = src.slice(a, b).replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight ); ${k}`);
+  return `${src.slice(0, a)}
+  #if NUM_POINT_LIGHT_SHADOWS == 0
+    for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+      pointLight = pointLights[i]; if (pointLight.color.r + pointLight.color.g + pointLight.color.b <= 0.0) continue;
+      getPointLightInfo(pointLight, geometryPosition, directLight); ${k}
+      if (${any}) RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    }
+  #else
+    ${point}
+  #endif${src.slice(b).replace(/RE_Direct\( directLight,[^;]*;/, (m) => `if (${any}) { ${m} }`)}`; };
+const LIT0 = lampLoop(''), LIGHTS = lampLoop('if (abs(fract(pointLight.distance) - 0.0625) < 0.002) directLight.color *= uPtK;');
 const airFog = (sh, lamps) => {
   Object.assign(sh.uniforms, AIR); if (lamps) { Object.assign(sh.uniforms, LAMPS); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIGHTS + '\n #if defined(RE_IndirectDiffuse)\n irradiance = max(irradiance - mix(uBnG, uBnS, 0.5 + 0.5 * dot(geometryNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), vec3(0.0));\n #endif'); }
+  else sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', LIT0);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${lamps ? 'uniform float uPtK;' : ''}`).replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${AIR_GLSL}${lamps ? LAMP_PARS : ''}`).replace('#include <fog_fragment>', `${lamps ? LAMP_LIT : ''}
     #ifdef STANDARD
       { float dn = -inverseTransformDirection(normal, viewMatrix).y; if (dn > 0.1) gl_FragColor.rgb += diffuseColor.rgb * uBnc * smoothstep(0.1, 1.0, dn); }      // daylight thrown back by the ground onto everything that faces down (soffits, bridges, balconies)
