@@ -5,7 +5,7 @@
 // market hall, harbour office, east fuel pier, boat yard, breakwater + lighthouse, the flats.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
-import { portModels, portStyle, sitModel, facade, townLights } from './town-models.js';
+import { portModels, portStyle, sitModel, facade, townLights, into } from './town-models.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
@@ -41,7 +41,7 @@ export function makeTools(w, K) {
     w.wall('x', z1, x0 - t / 2, x1 + t / 2, y0, h, t, mat, ops('s'), o);
     w.wall('z', x0, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops('w'), o);
     w.wall('z', x1, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops('e'), o);
-    if (floor) w.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, floorMat, { collide: y0 > 0.1 });
+    if (floor) w.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, w.props.on && floorMat === 'floor' && mat === 'hb_corr' ? 'slab' : floorMat, { collide: y0 > 0.1 });
     if (slab) for (const q of minus({ x0: x0 - 0.3, z0: z0 - 0.3, x1: x1 + 0.3, z1: z1 + 0.3 }, hole)) w.B(q.x0, y0 + h, q.z0, q.x1, y0 + h + 0.25, q.z1, slabMat, { color: roofColor });
     if (roof === 'gable') K.gable(x0, z0, x1, z1, y0 + h + 0.25, rise, ridge, roofColor, color, 0.4, mat === 'hb_corr' ? 'corr' : 'wall');
     if (lamps && slab) (w.rooms ||= []).push({ x0, z0, x1, z1, y0, h, ...portStyle(d) });
@@ -90,7 +90,10 @@ export function makeTools(w, K) {
     else w.B(x0 - 0.04, y, Math.min(z0, z1), x0 + 0.04, y + h, Math.max(z0, z1), 'metal', { visible: false, noBullet: true });   // rails: a round passes, a body does not
   };
   /** Table / bench (waist-high box on legs). */
-  T.table = (x, z, wd, dp, y = 0, h = 0.8, color = '#7a6a52') => { w.C(x, y + h - 0.06, z, wd, 0.06, dp, 'wood', NC); w.C(x, y, z, wd - 0.1, h - 0.06, dp - 0.1, 'paint', { color: '#3a3a3a', noNav: h < 0.5 }); };
+  T.table = (x, z, wd, dp, y = 0, h = 0.8, color = '#7a6a52') => {
+    const old = () => { w.C(x, y + h - 0.06, z, wd, 0.06, dp, 'wood', NC); w.C(x, y, z, wd - 0.1, h - 0.06, dp - 0.1, 'paint', { color: '#3a3a3a', noNav: h < 0.5 }); }, X = wd >= dp, L = X ? wd : dp, D = X ? dp : wd, n = Math.max(1, Math.round(L / 2)); if (h < 0.6) { old(); return; }
+    w.look('longtable', old, (put) => { for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n - 0.5) * L; into(put, 'longtable', X ? x + t : x, y, X ? z : z + t, X ? 0 : PI / 2, L / n - 0.02, h, D); } });
+  };
   /** Pallet rack bay: uprights + shelves with boxes (a body meets one block, a round what is really there). */
   T.rack = (x0, z0, x1, z1, h = 4.5, seed = 1) => {
     const Rn = mulberry32(seed * 131 + 7);
@@ -102,8 +105,8 @@ export function makeTools(w, K) {
       for (let a = 0.2; a < L - 1; a += 1.5) {
         if (Rn() < 0.25) continue;
         const bh = 0.6 + Rn() * 0.6, col = Rn() < 0.5 ? '#9a8562' : Rn() < 0.5 ? '#6a7078' : '#8a6a44';
-        if (alongX) w.B(x0 + a, y + 0.08, z0 + 0.1, x0 + a + 1.2, y + 0.08 + bh, z1 - 0.1, 'paint', { surface: 'wood', color: col });
-        else w.B(x0 + 0.1, y + 0.08, z0 + a, x1 - 0.1, y + 0.08 + bh, z0 + a + 1.2, 'paint', { surface: 'wood', color: col });
+        const k = w.hash(x0 + a, z0, y * 7), load = k < 0.36 ? 'load_boxes' : k < 0.58 ? 'load_wrap' : k < 0.72 ? 'load_sacks' : k < 0.86 ? 'load_wrap_b' : 'shipcrate', [bx, bz, bw, bd] = alongX ? [x0 + a + 0.6, (z0 + z1) / 2, 1.2, z1 - z0 - 0.2] : [(x0 + x1) / 2, z0 + a + 0.6, x1 - x0 - 0.2, 1.2];
+        w.look(load, () => w.C(bx, y + 0.08, bz, bw, bh, bd, 'paint', { surface: 'wood', color: col }), (put) => into(put, load, bx, y + 0.08, bz, 0, bw - 0.04, bh, bd));
       }
     }
     const ends = alongX ? [[x0, z0], [x0, z1], [x1, z0], [x1, z1], [(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1]] : [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [x0, (z0 + z1) / 2], [x1, (z0 + z1) / 2]];
@@ -347,11 +350,11 @@ function coop(w, K, T) {
   T.rail(-44.2, -69, -44.2, -64.2, F2); T.rail(-45.85, -64.15, -44.2, -64.15, F2);
   // 1F: counter hall + store room
   w.wall('x', -72, -44, -30, 0, 3.15, 0.2, 'hb_wall', [{ at: -35.5, w: 2, y0: 0, y1: 2.2 }], { color: '#b8b2a4' });
-  w.B(-42, 0, -67.4, -33, 1.05, -66.8, 'wood'); T.table(-41, -77, 1.8, 0.9); w.C(-31, 0, -77.5, 0.6, 1.9, 3.6, 'paint', { color: '#5a6068' });
+  w.B(-42, 0, -67.4, -33, 1.05, -66.8, 'board', { color: '#7a6448', surface: 'wood' }); T.table(-41, -77, 1.8, 0.9); w.fit('cabinet', 3, -31, 0, -77.5, 0.6, 1.9, 3.6, 'paint', { color: '#5a6068' }, { rep: true });
   w.lootAt('filing', -43.4, 0, -72.6); w.lootAt('jacket', -38, 1.05, -67.1); w.lootAt('crate', -32, 0, -73.2); w.lootAt('toolbox', -41, 0.8, -77); w.lootAt('crate', -36, 0, -78.8);
   // 2F: office (safe) + meeting room
   w.wall('x', -72, -46, -30, F2, 2.9, 0.2, 'hb_wall', [{ at: -37.5, w: 2, y0: 0, y1: 2.2 }], { color: '#b8b2a4' });
-  T.table(-40, -76, 2.2, 1.0, F2); T.table(-33, -75, 1.0, 2.0, F2); w.C(-45.3, F2, -77, 0.6, 1.8, 3.0, 'paint', { color: '#5a6068' });
+  T.table(-40, -76, 2.2, 1.0, F2); T.table(-33, -75, 1.0, 2.0, F2); w.fit('cabinet', 1, -45.3, F2, -77, 0.6, 1.8, 3.0, 'paint', { color: '#5a6068' }, { rep: true });
   T.table(-36, -66, 3.4, 1.3, F2, 0.75);
   w.lootAt('safe', -31, F2, -79.2); w.lootAt('computer', -40, F2 + 0.8, -76); w.lootAt('filing', -44.6, F2, -73.4, PI / 2); w.lootAt('jacket', -36, F2 + 0.75, -66); w.lootAt('medcase', -31, F2, -63.2);
   K.sign('灰浦漁業協同組合', -38, 2.75, -61.82, 's', 6.4, 0.8, { bg: '#22405a', sub: 'HAIURA FISHERIES CO-OP' });
@@ -378,7 +381,7 @@ function warehouse(w, K, T) {
   w.stairs(11.0, -87.2, 'n', 1.4, MZ, 0, 'metal');
   T.rail(-10, -92, 10.2, -92, MZ);
   T.bld({ x0: -10, z0: -100, x1: -1, z1: -93.5, y0: MZ, h: 2.6, color: '#9aa0a2', t: 0.2, floor: false, lamps: false, doors: { e: [{ at: -96.5 }] }, wins: { s: [{ at: -6, w: 3 }] }, roofColor: '#6a6f72' });
-  T.table(-8.6, -97, 1.0, 2.2, MZ); w.C(-2, MZ, -99.3, 1.4, 1.8, 0.5, 'paint', { color: '#5a6068' });
+  T.table(-8.6, -97, 1.0, 2.2, MZ); w.fit('cabinet', 0, -2, MZ, -99.3, 1.4, 1.8, 0.5, 'paint', { color: '#5a6068' }, { rep: true });
   w.lootAt('safe', -9.2, MZ, -94.4, PI / 2); w.lootAt('computer', -8.6, MZ + 0.8, -97); w.lootAt('filing', -4.4, MZ, -99.4);
   w.lootAt('weaponbox', 4, MZ, -98.6); w.lootAt('crate', 8, MZ, -97.4, 0.4); w.lootAt('military', 1.6, MZ, -95.4, PI / 2);
   // floor loot
@@ -407,11 +410,11 @@ function coldStore(w, K, T) {
   // inside: packing hall (south), machine room (north-west), freezer (north-east, locked)
   w.wall('x', -86, 18, 26, 0, H, 0.3, 'hb_corr', [{ at: 22.5, w: 2, y0: 0, y1: 2.2 }], { color: '#aeb8ba' });
   for (const [x, z] of [[22, -74], [22, -79], [34.5, -74], [34.5, -79]]) { T.table(x, z, 3.0, 1.2, 0, 0.85); }
-  w.C(38.6, 0, -76, 1.6, 2.2, 5, 'metal'); w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
+  w.fit('fridge', 3, 39.38, 0, -76, 0.85, 2.05, 4.4, 'metal', {}, { rep: true }); w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
   T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5);
   w.lootAt('crate', 19.2, 0, -84.4); w.lootAt('jacket', 22, 0.85, -79); w.lootAt('toolbox', 34.5, 0.85, -74); w.lootAt('medcase', 38.6, 0, -71.2); w.lootAt('crate', 24.4, 0, -69.4, 0.3);
   // machine room
-  w.C(20.4, 0, -96, 2.6, 2.2, 5, 'metal'); K.cyl(23.6, 0, -98.6, 0.6, 2.6, '#5a7a8a', { seg: 10 }); w.C(23.6, 0, -98.6, 1.1, 2.6, 1.1, 'metal', { visible: false });
+  w.fit('genset', 1, 20.4, 0, -96, 2.2, 2.2, 5, 'metal'); K.cyl(23.6, 0, -98.6, 0.6, 2.6, '#5a7a8a', { seg: 10 }); w.C(23.6, 0, -98.6, 1.1, 2.6, 1.1, 'metal', { visible: false });
   for (const y of [3.4, 3.8]) K.bar([19, y, -88], [25.6, y, -88], 0.16, '#5a7a8a');
   w.lootAt('toolbox', 25, 0, -92.4, PI / 2); w.lootAt('crate', 24.6, 0, -87.4);
   // freezer room (keycard)
@@ -552,7 +555,7 @@ function market(w, K, T) {
   w.C(-68.4, 0, -25.6, 2.2, 2.4, 3.6, 'paint', { color: '#cfd8dc', surface: 'metal' }); for (const z of [-20, -17.6, -15.2]) { w.C(-68.6, 0, z, 1.6, 0.9, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' }); w.C(-68.6, 0.9, z, 1.4, 0.12, 1.4, 'paint', { collide: false, color: '#e8f0f4' }); }
   w.lootAt('weaponbox', -63, 0, -27.2); w.lootAt('crate', -64.2, 0, -13); w.lootAt('toolbox', -66, 0, -13);
   // auction office (2F)
-  T.table(-67.6, -22, 1.2, 2.6, F2); T.table(-63, -14, 2.4, 1.0, F2); w.C(-69.2, F2, -14.6, 0.6, 1.7, 3.2, 'paint', { color: '#5a6068' });
+  T.table(-67.6, -22, 1.2, 2.6, F2); T.table(-63, -14, 2.4, 1.0, F2); w.fit('cabinet', 1, -69.2, F2, -14.6, 0.6, 1.7, 3.2, 'paint', { color: '#5a6068' }, { rep: true });
   w.lootAt('safe', -69.2, F2, -27.2, PI / 2); w.lootAt('filing', -65.6, F2, -27.3); w.lootAt('computer', -67.6, F2 + 0.8, -22); w.lootAt('jacket', -63, F2 + 0.8, -14); w.lootAt('medcase', -61, F2, -27.2);
   // hall floor: stall tables in rows, fish boxes, tuna on pallets, auction platform, hand carts
   for (const z of [-22, -13, -4]) for (const x of [-55, -47, -39, -33.5]) {
@@ -576,7 +579,7 @@ function office(w, K, T) {
   T.bld({ x0, z0, x1, z1, h: 3.4, color: '#b3aea0', doors: { n: [{ at: 81.5 }], s: [{ at: 85.5 }] }, wins: { n: [{ at: 77, w: 2 }, { at: 86.5, w: 2 }], s: [{ at: 78, w: 2.4 }], e: [{ at: -25, w: 2 }, { at: -18.5, w: 2 }], w: [{ at: -18, w: 2 }] }, roofColor: '#6a6a64' });
   w.wall('z', 82, -30, -22, 0, 3.4, 0.2, 'hb_wall', [{ at: -24.5, w: 2, y0: 0, y1: 2.2 }], { color: '#bdb8aa' });
   w.wall('x', -22, 74, 90, 0, 3.4, 0.2, 'hb_wall', [{ at: 78.5, w: 2, y0: 0, y1: 2.2 }, { at: 86.5, w: 2, y0: 0, y1: 2.2 }], { color: '#bdb8aa' });
-  T.table(76, -26.6, 1.2, 2.4); T.table(88.6, -27, 1.2, 2.4); T.table(80, -16, 2.6, 1.0); w.C(89.4, 0, -17.6, 0.6, 1.8, 3.0, 'paint', { color: '#5a6068' }); w.C(74.6, 0, -18.4, 0.6, 1.2, 2.0, 'wood');
+  T.table(76, -26.6, 1.2, 2.4); T.table(88.6, -27, 1.2, 2.4); T.table(80, -16, 2.6, 1.0); w.fit('cabinet', 3, 89.4, 0, -17.6, 0.6, 1.8, 3.0, 'paint', { color: '#5a6068' }, { rep: true }); w.C(74.6, 0, -18.4, 0.6, 1.2, 2.0, 'wood');
   w.lootAt('computer', 76, 0.8, -26.6); w.lootAt('computer', 88.6, 0.8, -27.4); w.lootAt('filing', 75, 0, -23.2, PI / 2); w.lootAt('filing', 89.2, 0, -23, -PI / 2);
   w.lootAt('safe', 89.2, 0, -15, -PI / 2); w.lootAt('jacket', 80, 0.8, -16); w.lootAt('medcase', 74.9, 1.2, -18.4, PI / 2); w.lootAt('weaponbox', 84, 0, -29.2);
   K.sign('灰浦港湾事務所', 81.5, 2.95, z0 - 0.2, 'n', 5.4, 0.7, { bg: '#22405a', sub: 'HARBOUR MASTER' });
