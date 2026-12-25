@@ -526,7 +526,7 @@ export class MetroKit {
     for (let i = 0; i < N; i++) { const a = ring(i, 0.8), b = ring(i + 1, 0.8), c = ring(i, 1.06), d = ring(i + 1, 1.06); v(C, 1); v(b, 0.92); v(a, 0.92); v(a, 0.92); v(b, 0.92); v(d, 0); v(a, 0.92); v(d, 0); v(c, 0); }
   }
   /** Instanced prop. kind: cyl (unit Ø1 × h1, y from base) | cone | blob | box | bike. */
-  inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { if (!this.w._ghost) this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); }
+  inst(kind, x, y, z, sx, sy, sz, color = '#888888', ry = 0, rx = 0, rz = 0) { if (!this.w._ghost) this.in[kind].push([x, y, z, sx, sy, sz, color, rx, ry, rz]); if (kind === 'cyl' && !rx && !rz && sx >= 0.1 && sx < 1.2 && sy >= 0.3) this.w.note([x, y, z], [x, y + sy, z], sx / 2); }
   /** Sagging wire between two points. */
   wire(ax, ay, az, bx, by, bz, sag = 0.5) {
     if (this.w._ghost) return; if (this.cables) { this.cables.add([ax, ay, az], [bx, by, bz], sag, 0.014, '#17181a'); return; }
@@ -557,7 +557,7 @@ export class MetroKit {
       this._tri([x0, y, z0], [x0, y, z1], [x0, y + rise, zm], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
       this._tri([x1, y, z1], [x1, y, z0], [x1, y + rise, zm], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
       this._quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], ec, 0.01, 0.01);   // soffit
-      this.w.B(x0 - 0.05, y + rise - 0.1, zm - 0.18, x1 + 0.05, y + rise + 0.16, zm + 0.18, 'concreteDark', { collide: false, color: '#5a5f62' });   // ridge
+      this.w.B(x0 - 0.05, y + rise - 0.1, zm - 0.18, x1 + 0.05, y + rise + 0.16, zm + 0.18, 'concreteDark', { noNav: true, color: '#5a5f62' });   // ridge
     } else {
       const xm = (x0 + x1) / 2, sl = Math.hypot(xm - x0, rise), L = z1 - z0;
       this._quad([x0, y, z0], [x0, y, z1], [xm, y + rise, z1], [xm, y + rise, z0], col, L / T, sl / T);
@@ -565,7 +565,7 @@ export class MetroKit {
       this._tri([x1, y, z0], [x0, y, z0], [xm, y + rise, z0], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
       this._tri([x0, y, z1], [x1, y, z1], [xm, y + rise, z1], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
       this._quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], ec, 0.01, 0.01);
-      this.w.B(xm - 0.18, y + rise - 0.1, z0 - 0.05, xm + 0.18, y + rise + 0.16, z1 + 0.05, 'concreteDark', { collide: false, color: '#5a5f62' });
+      this.w.B(xm - 0.18, y + rise - 0.1, z0 - 0.05, xm + 0.18, y + rise + 0.16, z1 + 0.05, 'concreteDark', { noNav: true, color: '#5a5f62' });
     }
   }
   /** Single tiled slope (lean-to / pent roof): low edge at `side` of the footprint. Visual only. */
