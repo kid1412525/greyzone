@@ -50,7 +50,7 @@ const LHAND_Z = { battle_fal: -0.32, smg_vector: -0.218 };
 export function leftRest(vm) {
   const G = vm.gun, k = vm.kind;
   if (PISTOLS.has(k)) return { pose: 'l_pistol_support', at: V(0, -0.040, k === 'revolver' ? 0.036 : 0.028) };
-  if (G.pump) return { pose: 'l_pump', at: G.pump.position.clone() };
+  if (G.pump && !G.gripHand) return { pose: 'l_pump', at: G.pump.position.clone() };
   if (G.gripHand) return { pose: 'l_foregrip', at: G.gripHand.clone() };
   if (k === 'pdw') return { pose: 'l_pistol_support', at: V(0, G.pgTop.y - 0.046, G.pgTop.z + 0.004) };      // no room in front: both hands round the grip, like a pistol
   const b = G.lhand ? G.lhand.toArray() : (LHAND_AT[k] || [0, 0.05, -0.33]).slice();
@@ -86,11 +86,11 @@ export function dressGun(vm) {
   H.stock = ['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb'].includes(variant) && !pg;
   // left hand: relative to the pump / foregrip it holds, else fixed on the gun
   const L = leftRest(vm);
-  const fl = G.gripHand && !pistol && !G.pump ? fitted('l:' + G.gripModel) : fitted('l:' + variant);
+  const fl = G.gripHand && !pistol ? fitted('l:' + G.gripModel) : fitted('l:' + variant);
   H.wide = OUTER.has(variant) && !(G.gripHand && !pistol);
-  H.lAnchor = G.pump ? G.pump : null; H.lAt = G.pump ? V(0, 0, 0) : G.gripHand && !pistol ? G.gripHand.clone() : V(0, 0, 0);
+  H.lAnchor = G.pump ? G.pump : null; H.lAt = G.gripHand && !pistol ? G.gripHand.clone() : V(0, 0, 0); if (G.pump && G.gripHand) H.lAt.sub(G.pump.position);
   if (fl) H.l = { ...onto(fl, H.lAt), f: fl.f };
-  else { H.l = ruleHold(L.pose, G.pump ? V(0, 0, 0) : L.at, true); }
+  else { H.l = ruleHold(L.pose, G.pump ? H.lAt : L.at, true); }
   // magazine: held where its middle is, in the magazine group's space (it moves and tips)
   H.mag = null;
   if (G.mag?.children.length && k !== 'shotgun' && k !== 'revolver') {

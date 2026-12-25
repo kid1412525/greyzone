@@ -139,10 +139,10 @@ function gunMaterial(m) {
 // ---------------- skins: the pattern lies under the wear ----------------
 // _micro.w: brightness of the bare finish (sqrt, ×2) of parts that take paint, 0 = keeps its own finish (brass, rubber, glass, polished steel)
 function paintShader(sh, P) {
-  Object.assign(sh.uniforms, { uPaint: { value: P.map }, uPaintR: { value: P.roughness }, uPaintM: { value: P.metalness } }); if (P.emissiveMap) Object.assign(sh.uniforms, { uGlow: { value: P.emissiveMap }, uGlowC: { value: P.emissive.clone().multiplyScalar(P.emissiveIntensity) } });
-  sh.fragmentShader = ('uniform sampler2D uPaint; uniform float uPaintR, uPaintM;\n' + (P.emissiveMap ? 'uniform sampler2D uGlow; uniform vec3 uGlowC;\n' : '') + 'vec2 gPaintUV; float gPaint;\n' + sh.fragmentShader)
+  Object.assign(sh.uniforms, { uPaint: { value: P.map }, uPaintR: { value: P.roughness }, uPaintM: { value: P.metalness }, uPaintK: { value: P.userData.tile || 4.5 } }); if (P.emissiveMap) Object.assign(sh.uniforms, { uGlow: { value: P.emissiveMap }, uGlowC: { value: P.emissive.clone().multiplyScalar(P.emissiveIntensity) } });
+  sh.fragmentShader = ('uniform sampler2D uPaint; uniform float uPaintR, uPaintM, uPaintK;\n' + (P.emissiveMap ? 'uniform sampler2D uGlow; uniform vec3 uGlowC;\n' : '') + 'vec2 gPaintUV; float gPaint;\n' + sh.fragmentShader)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  { vec3 a = abs(vGunN); gPaintUV = (a.x > a.y && a.x > a.z ? vGunP.zy : a.y > a.z ? vGunP.xz : vGunP.xy) * 4.5; float b = vMicro.w * vMicro.w * 0.25; gPaint = 0.0;
+  { vec3 a = abs(vGunN); gPaintUV = (a.x > a.y && a.x > a.z ? vGunP.zy : a.y > a.z ? vGunP.xz : vGunP.xy) * uPaintK; float b = vMicro.w * vMicro.w * 0.25; gPaint = 0.0;
     if (b > 0.0005) { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), bare = smoothstep(0.35, 0.75, metalnessFactor) * smoothstep(b * 2.2, b * 5.0, l); gPaint = 1.0 - bare;
       vec3 c = texture2D(uPaint, gPaintUV).rgb * clamp(mix(1.0, l / b, 0.75), 0.25, 1.5); diffuseColor.rgb = mix(c, diffuseColor.rgb, bare); roughnessFactor = mix(clamp(uPaintR + (roughnessFactor - 0.5) * 0.7, 0.08, 1.0), roughnessFactor, bare); metalnessFactor = mix(uPaintM, metalnessFactor, bare); } }`);
   if (P.emissiveMap) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += texture2D(uGlow, gPaintUV).rgb * uGlowC * gPaint;');

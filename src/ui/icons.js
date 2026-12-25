@@ -1466,7 +1466,7 @@ function itemIconRaw(item) {
   if (d.type === 'mod') { const id = Object.keys(MOD_ID).find((k) => ITEMS[k] === d); return weaponThumbIcon(null, d, id ? MOD_ID[id](d) : modIcon(d)); }   // a picture of the real model; the drawing until it is ready
   if (d.type !== 'weapon') {
     const ov = ID_ICON[d.id || Object.keys(ID_ICON).find((k) => ITEMS[k] === d)];
-    if (ov) return ov(d);
+    if (ov) return d.type === 'melee' ? weaponThumbIcon(typeof item === 'object' ? item : null, d, ov(d)) : ov(d);
   }
   switch (d.type) {
     case 'weapon': return weaponThumbIcon(typeof item === 'object' ? item : null, d, weaponIcon(d, typeof item === 'object' ? item?.mods : null));
