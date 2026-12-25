@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
 import { roundsOf, addRounds, takeTop, isMixed, canLoad, mustEmpty } from '../mag-mix.js';
 import { armorCoversArms } from '../combat.js';
 import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js';
@@ -425,6 +426,7 @@ export class InventoryUI {
     window.addEventListener('resize', () => this.render(), sig);
     this.layer.addEventListener('click', (e) => this.onMenuClick(e), sig);
     this.root.addEventListener('click', (e) => {
+      if (handlePrepHomeClick(e, this)) return;
       if (handleStashTabClick(e, this) || handleStashToolsClick(e, this) || handleLoadoutBarClick(e, this)) return;
       if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
       if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
@@ -636,7 +638,7 @@ export class InventoryUI {
     this.cell = this.computeCell();
 
     const equipHTML = () => `<div class="gz-equip">${[...SLOTS.slice(0, 2), 'melee', ...SLOTS.slice(2)].map((s) => (s === 'melee' ? this.meleeSlotHTML() : this.slotHTML(s))).join('')}</div>`;
-    const carryHTML = () => {
+    const carryParts = () => {
       const bp = p.equip.backpack;
       const bpBody = bp
         ? this.gridHTML('backpack', bp.grid)
@@ -645,11 +647,12 @@ export class InventoryUI {
       const rigBody = rig
         ? `<div class="gz-sub-l">リグ<em>RIG · ${esc(def(rig).short || def(rig).name)} · ${capCells(def(rig))}マス / ${rig.grid.parts?.length || 1}ポーチ</em></div>${this.gridHTML('rig', rig.grid)}`
         : `<div class="gz-sub-l gz-sub-none">リグ未装備<em>NO RIG</em></div>`;
-      return panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: this.mode === 'stash' && !this.loot ? this.stashAllBtnHTML() : '', tip: 'Rキーの装填・治療はリグとポケットから。弾は武器へドラッグすればどこからでも装填できる。' })
-        + panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
-        + (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.keysHTML(p.keys), { extra: `${p.keys.parts[0].w}×${p.keys.parts[0].h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。マップごとの枠に分かれ、入り切らない分は「共通」に入る。' }) : '')
-        + '<div class="gz-pouch-dock">' + panel('セキュアポーチ', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure', tip: '中身は死亡しても失われない。' }) + '</div>';
+      return { rig: panel('リグ・ポケット', 'RIG / POCKETS', `${rigBody}<div class="gz-sub-l">ポケット<em>POCKETS ${p.pockets.w}×${p.pockets.h}</em></div>${this.gridHTML('pockets', p.pockets)}`, { extra: this.mode === 'stash' && !this.loot ? this.stashAllBtnHTML() : '', tip: 'Rキーの装填・治療はリグとポケットから。弾は武器へドラッグすればどこからでも装填できる。' })
+        , bag: panel('バックパック', 'BACKPACK', bpBody, { extra: bp ? `${esc(def(bp).short || def(bp).name)} · ${bp.grid.w}×${bp.grid.h}` : '' })
+        , keys: (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.keysHTML(p.keys), { extra: `${p.keys.parts[0].w}×${p.keys.parts[0].h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。マップごとの枠に分かれ、入り切らない分は「共通」に入る。' }) : '')
+        , secure: panel('セキュアポーチ', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure', tip: '中身は死亡しても失われない。' }) };
     };
+    const carryHTML = () => { const B = carryParts(); return `${B.rig}${B.bag}${B.keys}<div class="gz-pouch-dock">${B.secure}</div>`; };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 
     let html;
@@ -689,10 +692,12 @@ export class InventoryUI {
         <div class="gz-sell" data-sell><div class="gz-sell-ico">₵</div><div><b>売却</b><em>SELL</em><span>ここにドラッグ ・ 右クリック → 売却</span></div><div class="gz-sell-price"></div></div>
         ${stashHTML()}
       </div>`;
+    } else if (homeV2()) {      // the new front page (prep-home.js)
+      html = prepHomeHTML(this, { panel, equip: equipHTML, carry: carryParts, stash: stashHTML, supply: () => this.supplyParts() });
     } else {
       html = `<div class="gz-inv gz-inv-stash" style="--cell:${this.cell}px">
         <div class="gz-inv-cols">
-          <div class="gz-col gz-col-a" data-scroll="cola">${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.gearValue())}` })}
+          <div class="gz-col gz-col-a" data-scroll="cola">${tryButtonHTML()}${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.gearValue())}` })}
             ${this.resupplyHTML()}
             <div class="gz-hint-box">F 倉庫⇄装備 ・ R 回転 ・ 右クリック メニュー${this.mode === 'stash' ? ' ・ B 持ち物を倉庫へ' : ''}${helpTip('F / Shift+クリックで倉庫⇄装備へ素早く移動。ダブルクリックでも倉庫⇄装備へ移動（装備中の武器は装填、キーケースやバッグは開く）。弾やパーツは武器へドラッグ。Ctrl+クリック／ドラッグで複数選択。')}</div></div>
           <div class="gz-col gz-col-b" data-scroll="colb">${carryHTML()}</div>
@@ -1695,8 +1700,8 @@ export class InventoryUI {
     this.changed();
   }
 
-  resupplyHTML() {
-    if (this.mode !== 'stash' || !this.profile) return '';
+  /** The rows of the shopping list, by kind: { ammo, throw, heal, treat, boost }. */
+  supplyParts() {
     const p = this.profile, carried = p.carryGrids(), money = p.money || 0;
     const stockOf = (id) => this.countIn(stashGrids(p), id);   // stash + stash boxes
     const rigN = (id) => (p.equip.rig ? this.countIn([p.equip.rig.grid], id) : 0);   // raid-usable part of `have`
@@ -1749,14 +1754,19 @@ export class InventoryUI {
       const have = this.countIn(carried, id), n = t.stack > 1 && t.kind === 'knife' ? 5 : 1;
       return { hide: hideRow(id, have), html: pkRow(t.name, `${kindJP[t.kind] || ''} · ₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}`, have, n > 1 ? '本' : '個', subBtn(id, n, have) + addBtn(id, n), false, true, id) };
     });
-    const throwSect = sect('throw', throws);
+    return { ammo: guns, throw: sect('throw', throws), heal: medSect('heal'), treat: medSect('treat'), boost: medSect('boost') };
+  }
+
+  resupplyHTML() {
+    if (this.mode !== 'stash' || !this.profile) return '';
+    const S = this.supplyParts();
     return `<div class="gz-resup">
       <div class="gz-resup-h">持ち込み準備<em>LOADOUT PREP</em>${helpTip('押すたびに弾30発・医薬品1個をリグへ（レイド中はリグ内の弾薬・医薬品しか使えない）、投擲物はポケットへ。倉庫の在庫を優先し、足りない分は購入。買った弾は装備中の銃へ自動装填。')}<small>倉庫優先・不足分は購入</small></div>
-      <div class="gz-pk-sec">弾薬 AMMO</div>${guns || '<div class="gz-pk-none">銃を装備していない</div>'}
-      <div class="gz-pk-sec">投擲物 GRENADES</div>${throwSect || '<div class="gz-pk-none">—</div>'}
-      <div class="gz-pk-sec">HP回復 HEALING</div>${medSect('heal') || '<div class="gz-pk-none">—</div>'}
-      <div class="gz-pk-sec">怪我の治療 TREATMENT<small>止血・部位修復・鎮痛</small></div>${medSect('treat') || '<div class="gz-pk-none">—</div>'}
-      <div class="gz-pk-sec">体強化・薬剤 BOOSTS<small>スタミナ・状態解除・軽量化など</small></div>${medSect('boost') || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">弾薬 AMMO</div>${S.ammo || '<div class="gz-pk-none">銃を装備していない</div>'}
+      <div class="gz-pk-sec">投擲物 GRENADES</div>${S.throw || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">HP回復 HEALING</div>${S.heal || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">怪我の治療 TREATMENT<small>止血・部位修復・鎮痛</small></div>${S.treat || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">体強化・薬剤 BOOSTS<small>スタミナ・状態解除・軽量化など</small></div>${S.boost || '<div class="gz-pk-none">—</div>'}
     </div>`;
   }
 

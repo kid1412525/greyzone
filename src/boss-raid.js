@@ -23,6 +23,7 @@ import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
 import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
 import './boss-fuka.js';      // 灰浦港: 潜水夫「鱶」
 import './boss-sekimori.js';  // 灰沢ダム: 水門番「堰守」
+import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
 import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
@@ -51,7 +52,7 @@ const TIER_NOTE = {
 };
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['kng', 'cmd'] };   // no two maps have the same three; exactly two = always these
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
@@ -200,7 +201,7 @@ function fillCache(mapId, tier = 'normal') {
   if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
-  for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000)) grid.autoAdd(pc);   // 極秘 pays more than one ₵3,000,000 stack holds
+  for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000)) grid.autoAdd(pc);   // in stacks, whatever a stack holds
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });

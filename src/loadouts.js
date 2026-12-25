@@ -90,7 +90,7 @@ export function loadoutSummary(lo) {
 
 /** Does the current kit already match the preset? (ids, mods, ammo, skin, rig/pocket layout, melee) */
 export function loadoutMatches(p, lo) {
-  const a = captureLoadout(p, ''), strip = (o) => JSON.stringify({ e: o.equip, r: o.rig, k: o.pockets, m: o.melee });
+  const a = captureLoadout(p, ''), strip = (o) => JSON.stringify({ e: o.equip, r: o.rig, k: o.pockets, m: lo.id === 'last' ? null : o.melee });      // the blade is no part of 前回の装備
   return strip(a) === strip(lo);
 }
 
@@ -244,7 +244,7 @@ function run(p, lo, dry = false, no = null) {
   }
 
   // 4) melee (an unlock — buy it if it isn't owned yet)
-  if (lo.melee && ITEMS[lo.melee] && p.melee) {
+  if (lo.id !== 'last' && lo.melee && ITEMS[lo.melee] && p.melee) {      // 前回の装備: the blade stays as it is chosen
     if (!ownsMelee(p, lo.melee) && buy(lo.melee, 1, 'melee')) p.melee.owned.push(lo.melee);
     if (ownsMelee(p, lo.melee)) p.melee.sel = lo.melee;
   }

@@ -200,9 +200,16 @@ function bakedBlade(kind, g, out) {
   }
   for (const m of out.baked || []) { m.removeFromParent(); m.geometry.dispose(); } out.baked = [];
   src.traverse((n) => { if (n.name === 'tip') out.muzzle.position.setFromMatrixPosition(n.matrixWorld); if (!n.isMesh) return;
-    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; const edge = kind === 'hotblade' && (n.name === 'edge' || n.parent?.name === 'edge'); if (edge && glow) { heat(c.geometry, n.matrixWorld); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.material = molten(glow); } else if (n.material.name === 'lamp' && glow) c.material = glow; out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
+    const c = n.clone(false); c.geometry = n.geometry.clone(); n.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.castShadow = false; const edge = kind === 'hotblade' && (n.name === 'edge' || n.parent?.name === 'edge'); if (edge && glow) { heat(c.geometry, n.matrixWorld); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.material = molten(glow); } else if (n.material.name === 'lamp' && glow) { c.material = glow; if (kind === 'hotblade') { const d = cellLight(c, n.matrixWorld); if (d) { out.baked.push(d); g.add(d); } } } out.baked.push(c); (on[n.name] || on[n.parent?.name] || g).add(c); });
   if (kind === 'tsurara') { const K = meleeMats(kind), P = buildBlade(kind).parts; for (const nm of ['ice', 'glow']) { const c = new THREE.Mesh(P[nm].clone(), nm === 'ice' ? K.ice : glow); if (nm === 'ice') c.renderOrder = 2; out.baked.push(c); g.add(c); } }      // the file holds what the ice grows out of
   return out.glb = true;
+}
+/** HX-9: the charge lamp in the butt points straight at the eye in a wind-up. It is taken out of the accent (no pulse, no flare) and only smoulders. */
+const CELL = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff5a18').multiplyScalar(0.34) }); CELL.userData.fin = 'glow';
+function cellLight(mesh, M) {
+  const G = mesh.geometry, ix = G.index, P = G.attributes.position; if (!ix) return null; const v = new THREE.Vector3(), far = (i) => v.fromBufferAttribute(P, i).applyMatrix4(M).z > 0.060, A = [], B = [];
+  for (let i = 0; i < ix.count; i += 3) (far(ix.getX(i)) ? B : A).push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); if (!B.length || !A.length) return null;
+  const c = mesh.clone(false); c.geometry = G.clone(); c.geometry.setIndex(B); G.setIndex(A); c.material = CELL; return c;
 }
 const CODED = { knife: 1, tanto: 1, bowie: 1, machete: 1, tomahawk: 1, hotblade: 1, balisong: 1 };
 function bladeModel(kind, g, out) {
@@ -746,6 +753,24 @@ function boreRadius(part, g, p) {
   if (!A.length) return 0; const z0 = A.reduce((a, q) => Math.min(a, q[0]), 9), R = A.filter((q) => q[0] < z0 + 0.03).map((q) => q[1]); return R.reduce((a, q) => Math.max(a, q), 0);
 }
 
+/** Where the rest of the gun (handguard, gas tube, sights) ends around the bore: the lowest z of what is visible within 45 mm of it. */
+function bodyFront(g, p) {
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(); let z = 9;
+  g.traverseVisible((o) => { if (!o.isMesh || o.isSkinnedMesh || /^arm-/.test(o.name) || o.material?.transparent) return; m.multiplyMatrices(inv, o.matrixWorld); const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(m); if (v.z < z && Math.hypot(v.x - p.x, v.y - p.y) < 0.045) z = v.z; } });
+  return z;
+}
+
+const SLID = new WeakMap();      // geometry of a sight → its copies with the front half moved back (by distance)
+/** A front sight that stands on the barrel comes back with a shorter barrel. front: end of the handguard, dz: how much shorter. */
+function slideSight(G, front, dz) {
+  if (dz < 0.001) return; const g = G.group; g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  for (const part of [G.sight, G.sightDn]) part?.traverse((o) => {
+    if (!o.isMesh) return; m.multiplyMatrices(inv, o.matrixWorld); const src = o.geometry, key = Math.round(dz * 1e4), had = SLID.get(src) || {}; SLID.set(src, had);
+    if (!had[key]) { const q = src.attributes.position, back = m.clone().invert(); let geo = null; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(m); if (v.z > front - 0.005) continue; geo ||= src.clone(); v.z += dz; v.applyMatrix4(back); geo.attributes.position.setXYZ(i, v.x, v.y, v.z); } if (geo) { geo.computeBoundingSphere(); geo.boundingBox = null; } had[key] = geo || src; }
+    o.geometry = had[key];
+  });
+}
+
 /** Barrel mod visuals: GLB guns scale their 'barrel' part about its root and move the muzzle device;
  *  procedural guns get a barrel extension. The muzzle anchor (and m0) follow the new tip. */
 function mountBarrel(G, k, mods, M, m0) {
@@ -762,7 +787,7 @@ function mountBarrel(G, k, mods, M, m0) {
     const root = G.barrel.position.z;
     const dz = (p.z - root) * (f - 1);              // p.z < root: negative dz = longer
     if (glb && nat > 0) {                            // replace the built-in barrel + muzzle device with the mod barrel
-      const L = Math.abs(p.z - root) * f;
+      const L0 = Math.abs(p.z - root); let L = L0 * f;
       // run the mod barrel over the built-in barrel's full length (its mesh reaches back into the handguard /
       // receiver past the pivot) so nothing vanishes behind the handguard and its vents don't turn see-through;
       // match the built-in barrel's thickness (mod GLB radius ≈ 0.0135) so thin / thick guns keep their look
@@ -771,11 +796,16 @@ function mountBarrel(G, k, mods, M, m0) {
       const rear = Math.max(root + 0.02, Math.min(bb.max.z, root + 0.5));
       const r0 = boreRadius(G.barrel, g, p) || Math.min(bb.max.y - bb.min.y, bb.max.x - bb.min.x) / 2;      // the tube itself: the box of the part also holds the gas block and the front sight
       const rs = r0 > 0.003 ? THREE.MathUtils.clamp(r0 / 0.0135 * (match ? 1.08 : 1), 0.5, 1.4) : 1;
+      G.barrel.visible = false; if (G.mdev) G.mdev.visible = false;
+if (f < 1) {      // a short barrel still comes out of the handguard, or what is screwed on it sits inside
+        const S = [G.sight, G.sightDn].filter(Boolean), on = S.map((o) => o.visible); for (const o of S) o.visible = false;
+        const front = bodyFront(g, p); S.forEach((o, i) => { o.visible = on[i]; });
+        L = Math.min(L0, Math.max(L, root - front + 0.062)); slideSight(G, Math.min(front, root), L0 - L);
+      }
       glb.position.set(p.x, p.y, rear);      // on the bore, where the round leaves and a muzzle device sits
       const T = L + rear - root, md = glb.getObjectByName('mdev'), tl = md ? Math.abs(md.position.z) : nat, sz = md ? Math.max(T * 0.5, T - rs * (nat - tl)) / tl : T / nat;
       glb.scale.set(rs, rs, sz); if (md) md.scale.z = (T - sz * tl) / (nat - tl) / sz;      // the tube is stretched to the length, its muzzle device keeps its proportions
       g.add(glb);
-      G.barrel.visible = false; if (G.mdev) G.mdev.visible = false;
       if (md) G.mdev = md;                             // a muzzle attachment takes its place, as it does with the gun's own
       p.z = root - L;
       G.barrelMod = glb;
@@ -801,9 +831,7 @@ function mountBarrel(G, k, mods, M, m0) {
       if (match) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(g, 0.002, 0.002, L * 0.8, M.polymer, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, p.z - L / 2, 0, 0, a); }
     }
     p.z -= L;
-  } else {                                           // procedural short barrel: pull the muzzle back a little
-    p.z += 0.04;
-  }
+  }                                                  // a short barrel on a gun without a barrel part (it is inside the slide): the front stays, so the muzzle stays with it
   m0.copy(p);
 }
 

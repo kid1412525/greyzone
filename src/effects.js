@@ -65,7 +65,7 @@ export class Effects {
   /** Light on smoke: sky, sun (colour × strength) and the direction towards the sun (weather.js, every frame). */
   setAir(amb, sun, dir) { const P = this.puffs; P.U.uAmb.value.copy(amb); P.U.uSun.value.copy(sun); P.sunDir.copy(dir); }
   /** No air here (space map: Effects.airless(x, y, z))? Dust then flies like stones and nothing billows. */
-  vac(p) { this.vacuum = !!this.airless && this.airless(p.x, p.y, p.z); this.bits.grav = this.vacuum ? 1.62 : 9.8; return this.vacuum; }
+  vac(p) { const f = this.airless || this.world?.airless; this.vacuum = !!f && !!f(p.x, p.y, p.z); this.bits.grav = this.vacuum ? 1.62 : 9.8; return this.vacuum; }
   /** What the open ground is made of at p. */
   soil(p) { const w = this.world, own = w?.surfaceKind?.(p.x, p.y, p.z) || this.audio?.surfaceAt?.(p); if (w?.mapId === 'space') return 'regolith'; if (w?.mounds && w.mound(p.x, p.z, p.y) != null) return 'snow'; for (const r of w?.paved || []) if (p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3]) return 'asphalt'; return own && own !== 'concrete' && SURF[own] ? own : GROUND[w?.mapId] || 'dirt'; }
   /** SURF entry of whatever a ray hit. */

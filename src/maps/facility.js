@@ -55,17 +55,17 @@ const WELLS = [
 // `map` = the map a key belongs to: full drop rate here, 1/3 on other maps (high-rate.js mapKeyFactor).
 const FAC_KEYS = {
   kc_fac_srv: {
-    name: '研究棟サーバー室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'facility', tier: 1, w: 1, h: 1, uses: 8, price: 185000, buyMul: 2.2,
+    name: '研究棟サーバー室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'facility', tier: 1, w: 1, h: 1, uses: 16, price: 185000, buyMul: 2.2,
     opens: 'fac_server', opensName: '研究棟1階 サーバー室', area: '北方研究施設', color: '#3a78c0',
     desc: '北方研究施設・研究棟1階のサーバー室に対応する認証カード。研究データとGPUが残されているという。',
   },
   kc_fac_bio: {
-    name: '検体保管庫カード〈紫〉', short: '紫カード', type: 'key', card: true, map: 'facility', tier: 2, w: 1, h: 1, uses: 6, price: 880000, buyMul: 2.2,
+    name: '検体保管庫カード〈紫〉', short: '紫カード', type: 'key', card: true, map: 'facility', tier: 2, w: 1, h: 1, uses: 12, price: 880000, buyMul: 2.2,
     opens: 'fac_specimen', opensName: '研究棟B1 検体保管庫', area: '北方研究施設', color: '#8a5ac8',
     desc: '北方研究施設・地下駐車場の奥、西階段裏にある検体保管庫の認証カード。凍結された検体と研究班の金庫、警備隊の物資が封じられている。',
   },
   kc_fac_dir: {
-    name: '所長室カード〈黒〉', short: '黒カード', type: 'key', card: true, map: 'facility', tier: 3, w: 1, h: 1, uses: 5, price: 2900000, noTrade: true,
+    name: '所長室カード〈黒〉', short: '黒カード', type: 'key', card: true, map: 'facility', tier: 3, w: 1, h: 1, uses: 10, price: 2900000, noTrade: true,
     opens: 'fac_director', opensName: '研究棟2階 所長室', area: '北方研究施設', color: '#565b66',
     desc: '北方研究施設・研究棟2階の所長室を開く最上級カード。取引不可。撤収の夜に所長が運び出せなかった最高機密金庫が二基、手付かずで残る。',
   },

@@ -8,6 +8,7 @@ import './hideout-polish.css';
 import { ITEMS, CALIBERS, def } from '../items.js';
 import { newItem, itemValue, sizeOf } from '../inventory.js';
 import { InventoryUI, fmt, esc, toast, uiConfirm, itemInnerHTML, tooltipHTML } from './inventory-ui.js';
+import { homeV2 } from './prep-home.js';
 import { itemIcon } from './icons.js';
 import { mountSettingsUI, muteBtn } from './settings-ui.js';
 import { prefs as gzPrefs } from '../settings.js';
@@ -290,6 +291,7 @@ export class Hideout {
       mountBase(body, this);
     }
     roomFocus(tab);   // 3D room camera (src/hideout3d.js)
+    document.body.classList.toggle('ph2-on', tab === 'loadout' && homeV2() && this.invLoadout._ph2 !== 'stash');   // its own 出撃 button (prep-home.js)
     this.updateHeader();
   }
 
