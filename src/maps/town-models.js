@@ -9,20 +9,27 @@ import { propBox } from '../prop-models.js';
 
 /** What still burns outdoors after eleven years: lamp heads, vending machines, paper lanterns, bare bulbs. Looks only; the spill of light comes from World.lampSpots (light-volume.js). */
 export function townLights(w) {
-  if (!w.props?.on) return { spot() {}, halo() {}, head() {}, bulbs() {} };
+  if (!w.props?.on) return { spot() {}, halo() {}, head() {}, bulbs() {}, wall() {} };
   const M = w.M;
   if (!M.tlamp) {
     M.tlamp = new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 2.6, roughness: 0.4 });
     M.ttube = new THREE.MeshStandardMaterial({ color: '#e4ecee', emissive: new THREE.Color('#dcefff'), emissiveIntensity: 1.8, roughness: 0.4 });
-    (w.powerMats ||= []).push(M.tlamp, M.ttube);
+    (w.powerMats ||= []).push(M.tlamp, M.ttube); M.tlampN = M.tlamp.clone(); (w.nightMats ||= []).push(M.tlampN);      // street lamps on a light switch: dark by day
   }
   const NC = { collide: false };
   const L = {
     /** p: power, r: reach (m), shaded: a hood throws the light down */
-    spot(x, y, z, p, r, shaded = false) { if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, shaded, 1, shaded && y > 3.5 ? Math.min(46, y * 2.5 + 1) : 9, y > 10 ? 1 : 0]); },
-    halo(x, y, z, s, col = '#ffd9a0', k = 2.2) { if (w._ghost) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o); },
+    spot(x, y, z, p, r, shaded = false, night = false) {      // night: switched off by day
+      if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, shaded, 1, shaded && y > 3.5 ? Math.min(46, y * 2.5 + 1) : 9, y > 10 ? 1 : 0, night]); },
+    halo(x, y, z, s, col = '#ffd9a0', k = 2.2) { if (w._ghost) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o); },
     /** Glowing lens under a street-lamp head at (x, y, z), wx by wz metres. */
-    head(x, y, z, wx, wz, p = 6, r = 16) { w.B(x - wx / 2, y - 0.02, z - wz / 2, x + wx / 2, y, z + wz / 2, 'tlamp', NC); L.spot(x, y - 0.12, z, p, r, true); L.halo(x, y - 0.06, z, 3.0); },
+    head(x, y, z, wx, wz, p = 6, r = 16) { w.B(x - wx / 2, y - 0.02, z - wz / 2, x + wx / 2, y, z + wz / 2, 'tlampN', NC); L.spot(x, y - 0.12, z, p, r, true, true); L.halo(x, y - 0.06, z, 3.0); },
+    // (halos without fog: an additive sprite adds the colour of the fog over its whole square)
+    /** Hooded lamp on a wall (n: which way the wall looks), over a door or a sign; on after dark. */
+    wall(x, y, z, nx, nz, p = 5, r = 13, out = 0.42) {
+      const X = x + nx * out, Z = z + nz * out; w.B(Math.min(x, X) - 0.02, y + 0.10, Math.min(z, Z) - 0.02, Math.max(x, X) + 0.02, y + 0.14, Math.max(z, Z) + 0.02, 'paint', { collide: false, color: '#3c4143' });
+      w.B(X - 0.17, y, Z - 0.17, X + 0.17, y + 0.09, Z + 0.17, 'paint', { collide: false, color: '#43484a' }); w.B(X - 0.10, y - 0.05, Z - 0.10, X + 0.10, y, Z + 0.10, 'tlampN', NC); L.spot(X, y - 0.12, Z, p, r, true, true); L.halo(X, y - 0.05, Z, 2.0);
+    },
     /** Bare bulbs on a cord from hook to hook; lit: which of them still burn. */
     bulbs(a, b, n, lit, p = 1.3, r = 7.5, wire = null) { wire?.(...a, ...b, 0.14); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t - 0.14 * 4 * t * (1 - t); w.B(x - 0.018, y - 0.08, z - 0.018, x + 0.018, y, z + 0.018, 'paint', { collide: false, color: '#1c1d1e' }); w.B(x - 0.03, y - 0.15, z - 0.03, x + 0.03, y - 0.08, z + 0.03, lit.includes(i) ? 'tlamp' : 'paint', { collide: false, color: lit.includes(i) ? '#ffffff' : '#77776e' }); if (lit.includes(i)) { L.spot(x, y - 0.12, z, p, r); L.halo(x, y - 0.11, z, 1.3, '#ffcf8c', 1.4); } } },
   };
@@ -45,6 +52,16 @@ const ROOMS = {
 };
 export const townStyle = (d, L) => ROOMS[`${d.x0},${d.z0}`]?.[L] || 'washitsu';
 
+/** Windows of the standing bus: panes that mirror the sky through eleven years of dust, in rubber frames that stand proud of the sheet metal (the model only has them painted on). */
+function busGlass(w, x, y, z, alongZ) {
+  w.M.busglass ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.20, metalness: 0.55 });
+  const b = (a0, h0, c0, a1, h1, c1, m, color) => { const N = { collide: false, color }; if (alongZ) w.B(x + a0, y + h0, z + c0, x + a1, y + h1, z + c1, m, N); else w.B(x + c0, y + h0, z - a1, x + c1, y + h1, z - a0, m, N); };      // a across, c along (front at +c)
+  const pane = (s, c0, c1, h0, h1, i) => { const X = 1.205, r = 0.045, o = s * (X + 0.026), k = s * (X - 0.02), g = ['#6f7a7e', '#7d8688', '#626d72', '#757d7c'][i % 4];
+    b(Math.min(k, s * (X + 0.012)), h0, c0, Math.max(k, s * (X + 0.012)), h1, c1, 'busglass', g); b(Math.min(k, s * (X + 0.017)), h0 + (h1 - h0) * 0.66, c0, Math.max(k, s * (X + 0.017)), h0 + (h1 - h0) * 0.66 + 0.022, c1, 'paint', '#4a4f50');
+    for (const [p, q, u, v] of [[c0 - r, c1 + r, h0 - r, h0], [c0 - r, c1 + r, h1, h1 + r], [c0 - r, c0, h0, h1], [c1, c1 + r, h0, h1]]) b(Math.min(k, o), u, p, Math.max(k, o), v, q, 'paint', '#1b1c1d'); };
+  for (const s of [1, -1]) { [-5.10, -4.02, -2.94, -1.86, -0.78, 0.30, 1.38, 2.46].forEach((a, i) => { if (s > 0 && i === 4) return; pane(s, (a + 0.05) * 0.98, (a + 0.95) * 0.98, 1.57, 2.33, i + (s > 0 ? 1 : 0)); }); pane(s, 3.61 * 0.98, 4.31 * 0.98, 1.45, 2.33, 3); }
+}
+
 /** 霧ヶ崎旧市街: K = makeKit(...). */
 export function townModels(w, K) {
   const G = K.g, H = (x, z, k = 0) => w.hash(x, z, k), pick = (L, h) => L[Math.floor(h * L.length) % L.length];
@@ -52,7 +69,7 @@ export function townModels(w, K) {
 
   swap('car', ['car', 'car_wreck', 'car_wreck_b', 'van', 'van_wreck', 'keitruck', 'bus', 'bus_wreck'], (put, x, y, z, along = 'z', kind = 'car', color = null) => {
     const yaw = along === 'z' ? 0 : PI / 2, h = H(x, z), col = color || pick(['#5a6a5a', '#6a5a4a', '#3a4a5a', '#7a7a72', '#5a2a2a', '#9a9a92', '#2f3a2f', '#8a7a3a'], H(x, z, 1));
-    if (kind === 'bus') put(h < 0.25 ? 'bus_wreck' : 'bus', x, y, z, yaw, { tint: color || null, s: [0.97, 1, 0.98] });
+    if (kind === 'bus') { put(h < 0.25 ? 'bus_wreck' : 'bus', x, y, z, yaw, { tint: color || null, s: [0.97, 1, 0.98] }); if (h >= 0.25) busGlass(w, x, y, z, along === 'z'); }
     else if (kind === 'van') put('van', x, y, z, yaw, { tint: color || '#c8c8c0', s: [0.96, 0.99, 1] });
     else if (kind === 'kei') put('keitruck', x, y, z, yaw, { tint: color || '#dcdcd4', s: [0.9, 0.97, 0.95] });
     else if (kind === 'taxi') { put('car', x, y, z, yaw, { tint: '#1c1c1e' }); w.C(x, y + 1.45, z, along === 'z' ? 0.42 : 0.16, 0.15, along === 'z' ? 0.16 : 0.42, 'paint', { collide: false, color: '#e8d8a0' }); }
@@ -99,6 +116,7 @@ export function townModels(w, K) {
   swap('bed', 'bed', (put, x, y, z, alongX = true, color = '#d8d4c8') => into(put, 'bed', x, y, z, alongX ? PI / 2 : 0, 1.12, 0.98, 2.05, { tint: color === '#d8d4c8' ? null : color }));
   swap('guardrail', 'guardrail', (put, x0, z0, x1, z1) => { const X = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = X ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(Math.abs(L) / 2)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; put('guardrail', X ? x0 + L * t : x0, 0, X ? z0 : z0 + L * t, X ? 0 : PI / 2, { s: [Math.abs(L) / n / 2, 1, 1] }); } });
   swap('phoneBooth', 'phonebooth', (put, x, z) => put('phonebooth', x, 0, z, 0), (x, z) => { if (w.props.has('phonebooth')) for (const [a, b, c, d] of [[-0.44, -0.475, 0.44, -0.465], [-0.44, 0.465, 0.44, 0.475], [-0.475, -0.44, -0.465, 0.44], [0.465, -0.44, 0.475, 0.44]]) G.glass(x + a, 0.2, z + b, x + c, 2.1, z + d); });
+  swap('stool', 'stool', (put, x, y, z, color = '#7a2a22') => into(put, 'stool', x, y, z, H(x, z) * 6, 0.36, 0.66, 0.36, { tint: color }));
   swap('mailbox', 'mailbox', (put, x, z) => put('mailbox', x, 0, z, PI / 2));
   return K;
 }
@@ -124,7 +142,7 @@ export function facade(w, K, side, f, a, y0, y1, wd) {
 }
 
 /** Rooms of 灰浦港, by the corner of the building. */
-const PORT = { '74,-30': 'office', '-46,-80': 'office', '-46,-80,2': 'open', '-70,-28,2': 'office', '-101,-110': 'washitsu', '-73,-110': 'washitsu', '-115,-94': 'washitsu', '-85,-94': 'washitsu', '-82,-78': 'parcels', '-115,-78': 'shed', '-119,42': 'shed', '108,-52': 'booth', '100,62': 'stock' };
+const PORT = { '74,-30': 'office', '-46,-80': 'office', '-46,-80,2': 'open', '-70,-28,2': 'office', '-101,-110': 'washitsu', '-73,-110': 'washitsu', '-115,-94': 'washitsu', '-85,-94': 'washitsu', '-82,-78': 'parcels', '-115,-78': 'shed', '-119,42': 'shed', '18,-100': 'cold', '108,-52': 'booth', '100,62': 'stock' };
 export function portStyle(d) {
   const up = d.y0 > 0.1, s = PORT[`${d.x0},${d.z0}${up ? ',2' : ''}`]; if (!s) return {};
   return up ? { style: s, base: 0 } : { style: s, base: 0.04, sheet: [[d.x0 + 0.15, d.z0 + 0.15, d.x1 - 0.15, d.z1 - 0.15]] };

@@ -107,7 +107,9 @@ export function addTrims(w) {
       if (W.y0 < 0.6 && !open && h < 0.72) tr.wall(h < 0.36 ? 'moss_a' : 'moss_b', W.axis, W.fixed + out * (W.t / 2 + (sheet ? 0.075 : 0.05)), a, b, W.y0 - 0.02, W.y0 + 0.55 + 0.7 * g, out, 0.62 + 0.3 * g, { flip: g < 0.5 });
       if (g < 0.42 && !W.ops.some((q) => b > q.a && a < q.b && q.y1 > W.y0 + W.h - 1.6)) tr.wall('leak_' + 'abcd'[Math.floor(h * 4)], W.axis, f, a, b, W.y0 + W.h - 0.9 - 1.3 * h, W.y0 + W.h - 0.1, out, 0.42 + 0.4 * h, { flip: g < 0.21 });
     }
-    for (const q of W.ops) if (q.y0 - W.y0 > 0.6 && q.b - q.a < 3.5) for (const e of [q.a + 0.06, q.b - 0.12]) { const h = w.hash(e, W.fixed, 7); if (h < 0.55) tr.wall(h < 0.2 ? 'rust' : h < 0.4 ? 'drip_a' : 'drip_b', W.axis, f, e - 0.09, e + 0.13, q.y0 - 0.95 + 0.4 * h, q.y0 - 0.04, out, 0.75); }
+    for (const q of W.ops) if (q.y0 - W.y0 > 0.6 && q.b - q.a < 3.5) { const lo = Math.max(W.y0 + 0.05, q.y0 - 1.7), hq = w.hash(q.a, W.fixed, 8);
+      if (hq < 0.85) tr.wall('leak_' + 'abcd'[Math.floor(hq * 4.7)], W.axis, f, q.a - 0.10, q.b + 0.10, Math.max(lo, q.y0 - 0.7 - 1.1 * hq), q.y0 - 0.04, out, 0.55 + 0.3 * hq, { flip: hq * 9 % 1 < 0.5 });      // the sill sheds its dirt over its whole width …
+      for (const e of [q.a - 0.02, q.b + 0.02]) { const h = w.hash(e, W.fixed, 7); if (h < 0.85) tr.wall(h < 0.3 ? 'rust' : h < 0.6 ? 'drip_a' : 'drip_b', W.axis, f, e - 0.13, e + 0.13, Math.max(lo, q.y0 - 1.35 + 0.6 * h), q.y0 - 0.04, out, 0.9); } }      // … and most at its two ends
   }
   function outside(W, out, building) {
     const T = W.t / 2;

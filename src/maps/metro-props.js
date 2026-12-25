@@ -144,7 +144,7 @@ export function makeKit(w, rt) {
       if (alongX) w.C(x - 0.75, y + 0.48, z, 0.4, 0.1, 0.7, 'paint', { collide: false, color: '#f0ece0' }); else w.C(x, y + 0.48, z - 0.75, 0.7, 0.1, 0.4, 'paint', { collide: false, color: '#f0ece0' });
     },
     table(x, y, z, a = 1.2, b = 0.8, h = 0.72) { w.C(x, y + h - 0.05, z, a, 0.05, b, 'wood', NC); w.C(x, y, z, a - 0.1, h - 0.05, b - 0.1, 'wood', { visible: false }); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) w.C(x + dx * (a / 2 - 0.07), y, z + dz * (b / 2 - 0.07), 0.06, h - 0.05, 0.06, 'wood', NC); },
-    stool(x, y, z, color = '#7a2a22') { G.inst('cyl', x, y, z, 0.05, 0.45, 0.05, '#3a3a3a'); G.inst('cyl', x, y + 0.45, z, 0.34, 0.06, 0.34, color); },
+    stool(x, y, z, color = '#7a2a22') { G.inst('cyl', x, y, z, 0.05, 0.45, 0.05, '#3a3a3a'); G.inst('cyl', x, y + 0.45, z, 0.34, 0.06, 0.34, color); },   // (画質 中・高: src/maps/town-models.js)
     lockers(x0, y, z, n, alongX = true, color = '#4a5a6a') {
       for (let i = 0; i < n; i++) { const c2 = i % 3 === 1 ? '#56687a' : color; if (alongX) w.C(x0 + i * 0.5 + 0.25, y, z, 0.48, 1.9, 0.5, 'paint', { color: c2 }); else w.C(x0, y, z + i * 0.5 + 0.25, 0.5, 1.9, 0.48, 'paint', { color: c2 }); }
     },

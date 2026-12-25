@@ -371,7 +371,7 @@ export function addCover(w) {
     const F = {
       w, cx, cz, q, tr,
       drum(lx, y, lz, color) { const [x, z] = tr(lx, lz); w.model('drum', x, y, z, w.hash(x, z) * 6.283, () => { if (!w._ghost) drums.push([x, y, z, color]); }, { tint: color }); },
-      spool(lx, lz, stand) { const [x, z] = tr(lx, lz); w.model('spool', x, stand ? 0.5 : 0, z, stand ? w.hash(x, z) * 6.283 : -q * Math.PI / 2, () => { if (!w._ghost) spools.push([x, z, stand, q % 2]); }, stand ? { rx: -Math.PI / 2, pre: [0, -0.85, 0] } : {}); },
+      spool(lx, lz, stand) { const [x, z] = tr(lx, lz); w.model('spool', x, stand ? 0.5 : 0, z, stand ? w.hash(x, z) * 6.283 : -q * Math.PI / 2, () => { if (!w._ghost) spools.push([x, z, stand, q % 2]); }, stand ? { rx: -Math.PI / 2, pre: [0, -0.85, 0] } : { snow: 0 }); },      // (lying: snow would only catch in the grooves of its boards)
       /** Blender model(s) in the local frame; legacy() keeps the boxes (src/world.js look / model). */
       model(name, lx, y, lz, lyaw, legacy, o = {}) { const [x, z] = tr(lx, lz); return w.model(name, x, y, z, lyaw - q * Math.PI / 2 + (o.flip && w.hash(x, z) < 0.5 ? Math.PI : 0), legacy, o); },
       look(names, legacy, add) { return w.look(names, legacy, (place) => add((name, lx, y, lz, lyaw, o) => { const [x, z] = tr(lx, lz); place(name, x, y, z, lyaw - q * Math.PI / 2, o); })); },
