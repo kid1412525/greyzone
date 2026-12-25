@@ -660,7 +660,8 @@ export class DamRuntime {
     }
     const on = I.power, hz = AIR.uHzH.value, sky = Math.min(1, (hz.r + hz.g + hz.b) / 1.6); this.sky = sky; let bn = 0; _bc.setRGB(0, 0, 0); U.uLmN.value = A.near.length; U.uLmK.value.set(this.game.post?.fx?.haze?.on ? 0 : (A.at ? 0.0008 : 0.0014) * A.k, (A.at ? 0.27 : 0.25) * A.k, 0.009 * A.k);
     A.near.forEach((e, i) => {
-      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade ? 1 : 0, 6, dt); U.uLs.value[i] = ly;
+      const x = I.t * 9 + (e.l.ph || 0), f = e.l.flk && Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1, ly = this.shade ? this.shade.layer(e) : -1; const nw = performance.now(); e.w0 = ly >= 0 ? 0 : e.w0 || nw; e.sk = damp(e.sk || 0, ly >= 0 || !this.shade || nw - e.w0 > 1500 ? 1 : 0, 6, dt);      // a slow machine takes long to draw the shadows of a lamp: after 1.5 s it burns without them rather than leaving the place black
+      U.uLs.value[i] = ly;
       const p = (e.day ? 30 * sky * (cam.y < 9 ? 1 : 0) : e.p) * f * (e.dm || e.l.own ? 1 : on) * clamp((A.edge - e.q) / (A.edge * 0.25), 0, 1) * e.sk, r2 = (e.x - cam.x) ** 2 + (e.y - cam.y) ** 2 + (e.z - cam.z) ** 2, bb = p * (0.62 / (2.4 + r2) + 0.078 * Math.exp(-0.1 * Math.sqrt(r2))); bn += bb; _bc.r += e.c.r * bb; _bc.g += e.c.g * bb; _bc.b += e.c.b * bb;
       U.uLm.value[i].set(e.x, e.y, e.z, p); U.uLc.value[i].copy(e.c); e.now = p; U.uLd.value[i].set(A.k, e.d, e.r);
     });
