@@ -107,3 +107,9 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
 輪郭と寸法の参考（写真そのものは収録していません）:
   Photo reference: "L115A3 sniper rifle" by Andrew Linnett / Defence Imagery (UK). Contains public sector information licensed under the Open Government Licence v1.0. https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/
   Photo reference: "SIG MPX" by gar2chan, CC BY 2.0. https://creativecommons.org/licenses/by/2.0/
+
+投げ物（mods/t_*.glb）の形と寸法の参考（写真そのものは収録していません。いずれも Wikimedia Commons）:
+  破片  "M67 Frag Grenade.jpg"  Steve-o123、"M67 grenade.jpg" "RGO grenade.jpg"  パブリックドメイン
+  発煙  "Yellow M18 with Carboard Container.jpg"  CC BY-SA 4.0、"Two yellow M18 smoke grenades cut open.jpg" "M18 Violet Smoke Grenade.jpg"  パブリックドメイン
+  閃光  "M84 Drawing.jpg"  パブリックドメイン、"Distraction device img 1621.jpg" "Distraction device IMG 3610.jpg"  CC BY-SA 2.0 fr
+  投げナイフ  "Throwing knives.jpg"  CC BY-SA 3.0
