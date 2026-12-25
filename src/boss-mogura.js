@@ -95,7 +95,7 @@ function nearHatch(g, b) { let best = null, bl = 24; for (const h of [...HATCH].
 AI.burrow = function aiBurrow(c, b, dt, tgt) {
   const S = c.squad, g = b.game; if (!c.laid) { c.laid = true; layHatches(g, b); wiresAround(g, b, S.tier === 'gokuhi' ? 8 : S.tier === 'kimitsu' ? 7 : 5); c.mark = b.health.total; }
   c.digCd = (c.digCd ?? 5) - dt; const hp = b.health.total, max = b.health.max; if (!c.angry && hp < max * 0.45) { c.angry = true; c.digCd = Math.min(c.digCd, 1); S.bark('angry', true); }
-  if (c.rise) { c.rise.t += dt; b.moveDir = null; b.reactT = Math.max(b.reactT, 0.25); if (c.rise.t > 0.55) { c.rise.h.want = 0; c.rise = null; } return b.lastSeen || tgt || undefined; }
+  if (c.rise) { c.rise.t += dt; b.moveDir = null; b.reactT = Math.max(b.reactT, 0.25); if (c.rise.t > 0.55) { c.rise.h.want = 0; lampCol(c.rise.h, 0x46d08a); c.rise = null; } return b.lastSeen || tgt || undefined; }
   if (c.go) {      // on the way to a hatch, then half a second to lift it: the moment to hit him
     const G = c.go; G.t += dt; b.reactT = Math.max(b.reactT, 0.15); if (b.state === 'cover') b.setState('combat'); if (hdist(G.h, b.pos) > 0.7 && !G.in) { steer(b, c.st, G.h.x, G.h.z, 4.7, dt); if (G.t > 6) { c.go = null; c.digCd = 5; } return null; }
     if (!G.in) { G.in = 0.0001; G.h.want = 1; g.audio.sfx('mg_lid', { pos: b.pos.clone(), volume: 1 }); S.bark('dig', true); if (!told) { told = true; g.hud.toast?.('「土竜」が点検口へもぐった — 蓋が鳴り、湯気が上がる口から出てくる', 'warn'); } }
