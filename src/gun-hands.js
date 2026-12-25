@@ -127,7 +127,7 @@ export function dressGun(vm) {
   const ch = (G.chargeAt || CHARGE[variant] || CHARGE[k] || [-0.030, 0.052, (G.mag ? G.mag.position.z : -0.1) + 0.02]).slice();
   if (!pistol && !G.bolt && !G.pump && !G.chg && H.mag) G.chg = chargeHandle(G, ch);
   const far = !pistol && !!H.mag && ch[0] > 0.015;
-  H.lid = far && k === 'lmg';      // the handle is on the far side of a belt gun: the off hand shuts the feed cover instead of reaching through the gun
+  H.lid = far && k === 'lmg';      // the handle is on the far side of a belt gun: the off hand shuts the feed cover instead of reaching through the gun (after every reload: a new belt always goes in under it)
   H.over = far && !H.lid;          // … of a rifle (M1A): the off hand goes over the top of the receiver and rakes the handle back with its fingers
   H.tap = !pistol && !far && !!H.mag && !G.bolt && !!G.slide && ch[2] > 0.03;      // a T handle behind the receiver (AR pattern): the bolt stays open on the last round, the off hand slaps the catch on the left side. No hand in front of the eye
   H.charge = H.tap ? slap(V(0, ch[1] - 0.036, G.mag.position.z + H.magBox.max.z + 0.010), G) : far ? ruleHold('l_rack', V(-0.004, skinTop(G, ch[2] + (H.lid ? 0.03 : 0)) - 0.004, ch[2] + (H.lid ? 0.03 : -0.012)), true) : ruleHold('l_charge', V(...ch), true);
@@ -222,7 +222,7 @@ export function updateGunHands(vm, s) {
   } else if (m >= 0 && vm.kind === 'revolver') {
     [round, load] = revolverLeft(vm, m, L, H, { rest, pouch, ruleHold });
   } else if (m >= 0 && H.mag) {
-    const empty = !!s.reloadEmpty, magH = on(H.mag, G.mag), fat = H.fat || 0;
+    const empty = !!s.reloadEmpty || H.lid, magH = on(H.mag, G.mag), fat = H.fat || 0;
     if (pistol) {
       L.mix(pouch(), seg(m, 0.10, 0.34), 'reach');                                           // the old magazine drops free
       if (m > 0.385) L.mix(on(H.mag, G.mag), 1, H.mag.f, 1);
@@ -269,7 +269,7 @@ export function updateGunHands(vm, s) {
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
   vm.slideTug = pistol ? pulled * 0.14 : H.tap ? (m >= 0 && s.reloadEmpty ? BOLT_BACK * (1 - clamp((m - 0.85) / 0.018, 0, 1)) : 0) : G.chg && G.slide ? pulled : 0;
   // reaching across a magazine for the handle the elbow goes out, or the sleeve would lie in it
-  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && s.reloadEmpty && !H.over && !H.tap) ? WIDE : SUPPORT }); }
+  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();
