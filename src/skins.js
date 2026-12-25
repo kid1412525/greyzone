@@ -399,7 +399,7 @@ function applyMeleeSkin(group, id) {
       return;
     }
     const m = o.material, pg = paintedGun(m, id, main); if (pg) { o.material = pg; return; }      // baked blades: the pattern goes under their wear
-    if (m.userData.fin === 'ice') { o.material = ICE[id] ||= finish(new THREE.MeshStandardMaterial({ color: new THREE.Color(skinDef(id).icon).multiplyScalar(1.5), metalness: 0, roughness: 0.10, transparent: true }), 'ice'); return; }      // 氷柱: the ice itself takes the colour
+    if (m.userData.fin === 'ice') { o.material = ICE[id] ||= finish(new THREE.MeshStandardMaterial({ color: new THREE.Color(skinDef(id).icon).multiplyScalar(1.5), metalness: 0, roughness: 0.10, transparent: true }), 'ice', { paint: main, tile: main.userData.tile }); return; }      // 氷柱: the pattern is frozen into the ice
     if (keep(m) || m.metalness < 0.5) return;                                    // grips / cord / wood / glow
     if (m.metalness >= 0.9 && m.roughness <= 0.35) return;                       // brass / satin accents
     const l = m.color.r * 0.3 + m.color.g * 0.59 + m.color.b * 0.11;
