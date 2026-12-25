@@ -17,7 +17,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { createNoise2D, mulberry32 } from '../noise.js';
-import { canvasTexture, glowTexture, clamp, lerp, shuffle } from '../utils.js';
+import { canvasTexture, haloTexture, clamp, lerp, shuffle } from '../utils.js';
 import { registerSurface } from '../surfaces.js';   // PBR texture sets (medium/high quality)
 import { ITEMS, LOOT_TABLES } from '../items.js';
 import { addLockedRoom } from '../doors.js';
@@ -1651,14 +1651,14 @@ export class FacilityRuntime {
     H.visible = false; H.rotation.y = 0.4;
     this.heli = H; this.padPos = new THREE.Vector3(0, L_RF, -34);
     w.objects.add(H);
-    this.padBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color('#40ff70'), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-    this.padBeacon.position.set(0, L_RF + 0.4, -34); this.padBeacon.scale.setScalar(2.5); this.padBeacon.visible = false;
+    this.padBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#40ff70').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    this.padBeacon.position.set(0, L_RF + 0.4, -34); this.padBeacon.scale.setScalar(4); this.padBeacon.visible = false;
     w.objects.add(this.padBeacon);
   }
 
   beaconAt(x, y, z) {
-    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: '#ff3020', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-    b.position.set(x, y, z); b.scale.setScalar(2.2); this.w.objects.add(b);
+    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    b.position.set(x, y, z); b.scale.setScalar(3.6); this.w.objects.add(b);
     this.w.beacon = b;   // World.update blinks it
   }
 

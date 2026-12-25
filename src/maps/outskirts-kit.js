@@ -11,7 +11,7 @@
 import { weatherPlate } from './lettering.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTexture, glowTexture } from '../utils.js';
+import { canvasTexture, haloTexture } from '../utils.js';
 import { registerSurface } from '../surfaces.js';
 import { weatherSurface } from '../surface-fx.js';
 import { grassWanted } from '../grass-field.js';
@@ -749,9 +749,9 @@ export function makeKit(w) {
       }
     }
   };
-  /** Soft halo around a lamp, shown after dark only. */
+  /** Soft halo around a lamp, shown after dark only. weather.js drives its opacity (0..1), so the strength is in the colour; haloTexture stays soft where a plain gradient turns into a hard-edged ball. */
   K.halo = (x, y, z, s = 1.6, col = '#ffd9a0') => {
-    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.20 })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
+    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(2.2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y, z); o.scale.setScalar(s * 2.6); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
   };
   /** Street lamp on an arm from an existing pole at (x, z), reaching (dx, dz) out. Looks only. */
   K.lampArm = (x, z, dx, dz, h = 6.2, p = 7, r = 17) => {
@@ -762,7 +762,7 @@ export function makeKit(w) {
   /** Red obstruction light; its glow shows after dark. */
   K.beacon = (x, y, z, s = 1.5, col = '#ff3020') => {
     K.cyl('ometal', x, y - 0.12, z, x, y, z, 0.05, '#3a3c3d', 8); K.mesh('oredlamp', 'cyl10', x, y + 0.06, z, 0.055, 0.12, 0.055, '#ffffff'); if (!w.props.on) return;
-    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y + 0.06, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y + 0.06, z); o.scale.setScalar(s * 1.6); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
   };
   /** Barrier boom in red and white bands (looks only). */
   K.boom = (x0, y0, z0, x1, y1, z1, t = 0.09) => { const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), n = Math.max(1, Math.round(L / 0.5)), p = (k) => [x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, z0 + (z1 - z0) * k / n]; for (let i = 0; i < n; i++) K.beam('ometal', ...p(i), ...p(i + 1), t, i % 2 ? '#c4c0b2' : '#9a3326'); };
@@ -790,7 +790,10 @@ export function makeKit(w) {
   };
   /** Flood-light mast (unlit prop) — h metres. */
   K.mast = (x, z, h = 9, yaw = 0, lit = 0) => {
-    if (lit && w.props.on) { const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true]); for (const q of [-0.55, 0.55]) K.halo(x + c * q, h + 0.25, z + s * q, 1.3); }
+    if (lit && w.props.on) {
+      const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true]);
+      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, yaw, 0, 'YXZ')));   // the lamps look to +z, turned down by 0.55
+      for (const q of [-0.52, 0.52]) { const at = (d) => [x + c * q + Math.sin(yaw) * (0.03 + 0.853 * d), 9.37 * h / 9 - 0.523 * d, z + s * q + Math.cos(yaw) * (0.03 + 0.853 * d)]; K.mesh('olampOff', 'box', ...at(0.092), 0.40, 0.30, 0.012, '#ffffff', e.x, e.y, e.z); K.halo(...at(0.17), 1.25); } }   // glowing lens; the halo sits in front of it, clear of the cooling fins
     w.model('mast', x, 0, z, yaw, () => {
     K.cyl('ometal', x, 0, z, x, h, z, 0.11, '#55595a', 6);
     K.rbox('ometal', x, h + 0.1, z, 1.6, 0.12, 0.12, yaw, '#3a3d3e');
