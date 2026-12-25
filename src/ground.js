@@ -9,6 +9,7 @@ import { Grid } from './inventory.js';
 import { def } from './items.js';
 import { tierColor } from './rarity.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from './weapons.js';
+import { itemOnFloor } from './item-props.js';
 import { floorPlane, practise, putDown } from './rest.js';
 
 const MERGE_R = 1.2;
@@ -34,6 +35,7 @@ function itemProp(it) {
     try { const m = buildPartModel(it.id)?.group; if (m) { m.rotation.z = Math.PI / 2; g.add(m); return g; } }
     catch (e) { /* generic prop below */ }
   }
+  { const m = itemOnFloor(it.id); if (m) { g.add(m); g.userData.real = true; return g; } }      // medicines, throwables, goods: the model one holds in the hand
   if (t === 'backpack') {
     const c = hexOf(d, '#4b5240');
     const body = box(0.34, 0.42, 0.2, c, 0.95); body.position.y = 0.21; g.add(body);
@@ -67,8 +69,8 @@ function itemProp(it) {
   }
   if (t === 'med') {
     const b = box(0.15, 0.08, 0.1, 0xe8e6e0, 0.7); b.position.y = 0.04; g.add(b);
-    const cx = box(0.06, 0.003, 0.018, 0xc0302c, 0.6); cx.position.y = 0.081; g.add(cx);
-    const cz = box(0.018, 0.003, 0.06, 0xc0302c, 0.6); cz.position.y = 0.081; g.add(cz);
+    const cx = box(0.06, 0.003, 0.018, 0x22804e, 0.6); cx.position.y = 0.081; g.add(cx);
+    const cz = box(0.018, 0.003, 0.06, 0x22804e, 0.6); cz.position.y = 0.081; g.add(cz);
     return g;
   }
   if (t === 'throwable') { const n = cyl(0.035, 0.035, 0.1, 0x3d4a30); n.rotation.z = Math.PI / 2; g.add(n); return g; }
@@ -99,7 +101,7 @@ function lay(it, pos, g, placed) {
     for (const up of [0.1, 0.3]) { const y = pos.y + up; if (L > 0.02 && ph.raycast(pos.x, y, pos.z, x / L, 0, z / L, L)) return false; if (ph.raycast(pos.x + x, y, pos.z + z, dx, 0, dz, len) || ph.raycast(pos.x + x, y, pos.z + z, -dx, 0, -dz, len)) return false; }
     return true;
   };
-  const { x0, x1, z0, z1 } = putDown(holder, itemProp(it), partsOf(it), ['weapon', 'melee', 'mod'].includes(def(it)?.type));      // on the three points that carry it (rest.js)
+  const prop = itemProp(it), { x0, x1, z0, z1 } = putDown(holder, prop, partsOf(it), ['weapon', 'melee', 'mod'].includes(def(it)?.type) || !!prop.userData.real);      // on the three points that carry it (rest.js)
   holder.traverse((o) => { if (o.isMesh && !o.userData.contact) { o.castShadow = true; o.receiveShadow = true; } });
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.min(x1 - x0, z1 - z0) / 2 + 0.012, half = Math.max(x1 - x0, z1 - z0) / 2, h = Math.max(0, half - r), long = half > 0.28, turn = z1 - z0 >= x1 - x0 ? 0 : Math.PI / 2;
   // guns lie roughly side by side, small things in the gaps around them

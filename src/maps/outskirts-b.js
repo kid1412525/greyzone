@@ -5,7 +5,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
-import { glowTexture } from '../utils.js';
+import { haloTexture } from '../utils.js';
 import { terrainH, onTerrain, HILLS, BERMS, RAVINE, WATER_Y } from '../terrain.js';
 import { D, WIN } from './outskirts-kit.js';
 import { wagonLetters } from './lettering.js';
@@ -507,8 +507,8 @@ export function radioTower(w, K) {
   K.cyl('ometal', cx, 40, cz, cx, 44, cz, 0.05, '#c8c8c0', 6);
   for (const [y, a] of [[20, 0.5], [24, 2.4], [29, 4.2]]) { K.mesh('ometal', 'cyl10', cx + Math.cos(a) * 1.6, y, cz + Math.sin(a) * 1.6, 0.7, 0.3, 0.7, '#d8d8d0', PI / 2, -a, 0); }
   for (const [y, dx] of [[33, 0.9], [36, -0.8]]) K.cyl('ometal', cx + dx, y, cz, cx + dx, y + 2.6, cz, 0.06, '#c8c8c0', 6);
-  w.beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: '#ff3020', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-  w.beacon.position.set(cx, 44.3, cz); w.beacon.scale.setScalar(3); w.objects.add(w.beacon);
+  w.beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  w.beacon.position.set(cx, 44.3, cz); w.beacon.scale.setScalar(5); w.objects.add(w.beacon);
   // guy wires
   for (const [ax, az] of [[cx - 18, cz], [cx + 19.5, cz], [cx, cz - 18], [cx, cz + 18]]) { K.cable([cx + Math.sign(ax - cx) * 0.9, 30, cz + Math.sign(az - cz) * 0.9], [ax, 0.6, az], 0, 0.014, '#3a3c3d'); w.C(ax, 0, az, 1.0, 0.8, 1.0, 'concrete');
     if (w.props.on) {   // anchor plate with bolts, eye, turnbuckle

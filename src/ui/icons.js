@@ -13,6 +13,7 @@ import { BOUNTY_ICON } from '../bounty-icons.js';   // 賞金首の認識票
 import { caseIconSVG } from '../keycase.js';   // key cases
 import { boxIconSVG } from '../stash-box.js';   // stash boxes
 import { throwIcon } from './throw-icons.js';
+import { hasProp } from '../item-props.js';
 import { weaponThumbIcon } from './weapon-thumbs.js';   // rendered 3D thumbnails (falls back to the SVG)
 
 const svg = (w, h, body, extra = '') =>
@@ -1463,6 +1464,13 @@ export function itemIcon(item) {
 function itemIconRaw(item) {
   const d = typeof item === 'object' && item && !item.type ? def(item) : (typeof item === 'string' ? def(item) : item);
   if (!d) return genericIcon();
+  const html = drawnIcon(item, d);
+  if (d.type === 'weapon' || d.type === 'mod' || d.type === 'melee') return html;
+  if (!PROP_ID) { PROP_ID = new Map(); for (const [k, v] of Object.entries(ITEMS)) if (hasProp(k)) PROP_ID.set(v, k); }
+  return PROP_ID.has(d) ? weaponThumbIcon(null, d, html) : html;      // small things with a model: a picture of it, the drawing until it is ready
+}
+let PROP_ID = null;
+function drawnIcon(item, d) {
   if (d.type === 'mod') { const id = Object.keys(MOD_ID).find((k) => ITEMS[k] === d); return weaponThumbIcon(null, d, id ? MOD_ID[id](d) : modIcon(d)); }   // a picture of the real model; the drawing until it is ready
   if (d.type !== 'weapon') {
     const ov = ID_ICON[d.id || Object.keys(ID_ICON).find((k) => ITEMS[k] === d)];

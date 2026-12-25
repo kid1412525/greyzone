@@ -15,6 +15,7 @@ import { medHands, medProps, medSolve } from './med-hands.js';
 /** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
 const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10);      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
 const OUTER = new Set(['battle_m7', 'rifle']);
+const DRUM_REST = new Set(['pdw', 'smg_vector']);      // the off hand has no room beside a drum on these: it carries the drum itself
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _sm = (t) => t * t * (3 - 2 * t);
@@ -45,7 +46,7 @@ export function ruleHold(pose, at, left) {
 }
 
 // short fore-ends: the whole hand stays on the body, clear of the muzzle
-const LHAND_Z = { battle_fal: -0.32, smg_vector: -0.218 };
+const LHAND_Z = { battle_fal: -0.32, smg_vector: [0, -0.012, -0.158] };
 /** Centre of the support hand on the current gun: rule fallback and the fitting tool both start here. */
 export function leftRest(vm) {
   const G = vm.gun, k = vm.kind;
@@ -54,7 +55,7 @@ export function leftRest(vm) {
   if (G.gripHand) return { pose: 'l_foregrip', at: G.gripHand.clone() };
   if (k === 'pdw') return { pose: 'l_pistol_support', at: V(0, G.pgTop.y - 0.046, G.pgTop.z + 0.004) };      // no room in front: both hands round the grip, like a pistol
   const b = G.lhand ? G.lhand.toArray() : (LHAND_AT[k] || [0, 0.05, -0.33]).slice();
-  const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) b[2] = LHAND_Z[m];
+  const m = ITEMS[vm.item?.id]?.glb; if (m in LHAND_Z) { if (LHAND_Z[m].length) b.splice(0, 3, ...LHAND_Z[m]); else b[2] = LHAND_Z[m]; }
   return { pose: 'l_handguard', at: V(...b) };
 }
 /** Where and how the left hand takes the magazine whose bounds (own space) are bb: rule fallback and the fitting tool. */
@@ -64,6 +65,8 @@ export function magRest(bb, top, pistol, mod) {
   if (mod && sz.x > 0.085) return { pose: 'l_drum', at: V(c.x - 0.60 * (R - 0.030), bb.min.y + R - 0.80 * (R - 0.030), c.z) };
   return { pose: 'l_mag', at: V(c.x, pistol ? bb.min.y + 0.030 : Math.min(c.y, bb.min.y + 0.075), c.z) };
 }
+/** Name of the fitted hold for a magazine that was put on gun model `variant`. */
+export const magKey = (variant, m) => variant + '+' + (m.mesh || m.model);
 /** Middle of the pistol grip (gun space). */
 export function gripCentre(vm) {
   const G = vm.gun, k = vm.kind;
@@ -98,9 +101,10 @@ export function dressGun(vm) {
     const bb = new THREE.Box3(), b1 = new THREE.Box3(), inv = G.mag.matrixWorld.clone().invert();
     G.mag.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inv, o.matrixWorld)); bb.union(b1); } });
     if (isFinite(bb.min.x)) {
-      H.magBox = bb;
-      const f = fitted('m:' + (G.magMod ? G.magMod.mesh : variant)), M = magRest(bb, G.topMag, pistol, G.magMod);
+      H.magBox = bb; H.fat = clamp(-bb.min.x - 0.016, 0, 0.05);      // a drum or a box of belt stands out to the left: the hand swings that much wider round it
+      const f = G.magMod ? fitted('m:' + magKey(variant, G.magMod)) || fitted('m:' + G.magMod.mesh) : fitted('m:' + variant), M = magRest(bb, G.topMag, pistol, G.magMod);
       H.mag = f ? { ...f } : ruleHold(M.pose, M.at, true);
+      if (G.magMod?.model === 'drum' && DRUM_REST.has(k === 'pdw' ? k : variant) && !G.gripHand) { H.l = H.mag; H.lAnchor = G.mag; H.lTurns = true; }
     }
   }
   // bolt knob: the farthest point of the bolt from its axis
@@ -117,12 +121,24 @@ export function dressGun(vm) {
   }
   const ch = (G.chargeAt || CHARGE[variant] || CHARGE[k] || [-0.030, 0.052, (G.mag ? G.mag.position.z : -0.1) + 0.02]).slice();
   if (!pistol && !G.bolt && !G.pump && !G.chg && H.mag) G.chg = chargeHandle(G, ch);
-  H.charge = ruleHold('l_charge', V(...ch), true);
+  H.lid = !pistol && !!H.mag && ch[0] > 0.015;      // the handle is on the far side (a belt gun): the off hand shuts the feed cover instead of reaching through the gun
+  H.charge = H.lid ? ruleHold('l_rack', V(-0.004, skinTop(G, ch[2] + 0.03) - 0.004, ch[2] + 0.03), true) : ruleHold('l_charge', V(...ch), true);
+  if (H.lid) H.charge.q.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), -0.42));      // (the forearm comes in from the side, not straight down)
+  if (H.fat > 0.004 && !H.lid) {      // round a drum: the hand turns on the handle until the forearm comes in from the side, over it
+    _q.setFromAxisAngle(_v.set(0, 0, 1), -0.62 * Math.min(1, H.fat / 0.03)); _v.set(...ch);
+    H.charge.p.sub(_v).applyQuaternion(_q).add(_v); H.charge.q.premultiply(_q);
+  }
   H.slide = pistol ? ruleHold('l_rack', V(0, (G.sightY || 0.08) - 0.018, 0.030), true) : null;      // over the serrations at the back: the rest of the slide stays in sight
   H.shell = ruleHold('l_shell', V(0, 0.004, (G.mag ? -0.10 : -0.1)), true);
   vm.hold = H; vm._lhK = 0; vm._lhM = -1; vm._lhV ||= newHold(); vm._lhF ||= newHold();
 }
 
+/** Height of the gun's skin over its middle line at z (gun space). */
+function skinTop(G, z) {
+  G.group.updateMatrixWorld(true); const a = G.group.localToWorld(V(-0.004, 0.22, z)), b = G.group.localToWorld(V(-0.004, 0, z)).sub(a), far = b.length(), L = []; _ray.set(a, b.normalize()); _ray.far = far; _ray.near = 0;
+  G.group.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && m.visible && !m.material?.isSpriteMaterial) L.push(m); }); const h = _ray.intersectObjects(L, false)[0];
+  return h ? 0.22 * (1 - h.distance / far) : 0.085;
+}
 // the knob of the charging handle on the left of the receiver: the off hand really pulls it
 let KNOB = null; const _ray = new THREE.Raycaster();
 function chargeHandle(G, ch) {
@@ -159,7 +175,7 @@ export function updateGunHands(vm, s) {
   if (MH) R.mix(inGun(MH.R), mk, MH.rf, mk);
   R.end(dt, { trigger: vm.trigK || 0, squeeze: vm.kickZ > 0.01 ? 1 : MH ? MH.squeeze : 0 });
   // ---- left hand
-  const rest = H.lAnchor ? onto(H.l, H.lAnchor.position, null, _h) : _h.p.copy(H.l.p) && _h.q.copy(H.l.q) && _h;
+  const rest = H.lAnchor ? onto(H.l, H.lAnchor.position, H.lTurns ? H.lAnchor.quaternion : null, _h) : _h.p.copy(H.l.p) && _h.q.copy(H.l.q) && _h;
   if (m < 0 && vm.recoil) { rest.p.z += vm.recoil.handZ; rest.p.y += vm.recoil.handY; }      // the fore-end jumps in the support hand, the hand follows
   L.begin(rest, H.l.f);
   const on = (hold, grp, out = _h2) => onto(hold, grp.position, grp.quaternion, out);
@@ -174,26 +190,26 @@ export function updateGunHands(vm, s) {
   } else if (m >= 0 && vm.kind === 'revolver') {
     [round, load] = revolverLeft(vm, m, L, H, { rest, pouch, ruleHold });
   } else if (m >= 0 && H.mag) {
-    const empty = !!s.reloadEmpty, magH = on(H.mag, G.mag);
+    const empty = !!s.reloadEmpty, magH = on(H.mag, G.mag), fat = H.fat || 0;
     if (pistol) {
       L.mix(pouch(), seg(m, 0.10, 0.34), 'reach');                                           // the old magazine drops free
       if (m > 0.385) L.mix(on(H.mag, G.mag), 1, H.mag.f, 1);
     } else {
       const k = seg(m, 0.005, 0.105);
       L.mix(magH, k, 'reach', seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.075, 0.125));
-      const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge(-0.020 * a, -0.030 * a, 0);        // round the magazine well
+      const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge((-0.020 - 1.3 * fat) * a, (-0.030 - 0.7 * fat) * a, 0);        // round the magazine well
     }
     if (m > 0.62) {
       const back = seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
       const work = pistol ? H.slide : H.charge;
       L.mix(null, 0, 'open', (seg(m, 0.622, 0.65) - seg(m, 0.70, 0.76)) * 0.8);
       if (empty && work && !G.bolt) {      // (a bolt is worked by the right hand: the left goes straight back to the fore-end)
-        const go = seg(m, 0.65, 0.752), tug = seg(m, 0.77, 0.83) * (1 - seg(m, 0.85, 0.858)), pull = pistol ? 0.036 : 0.075, home = seg(m, 0.872, 0.975), b = Math.sin(Math.PI * go) * (go < 1 ? 1 : 0), c = Math.sin(Math.PI * home) * (home < 1 ? 1 : 0);
-        _v.set(0, 0, pull * tug); pulled = pull * tug;
-        if (pistol) _v.z = (vm.slideHold || 0) + (vm.slideTug || 0) + 0.010 * tug; L.mix(onto(work, _v, null, _h2), go, 'hook', seg(m, 0.72, 0.765)).nudge(-0.045 * b, -0.01 * b, 0);
+        const go = seg(m, 0.65, 0.752), tug = seg(m, 0.77, 0.83) * (1 - seg(m, 0.85, 0.858)), pull = pistol ? 0.036 : H.lid ? 0 : 0.075, home = seg(m, 0.872, 0.975), b = Math.sin(Math.PI * go) * (go < 1 ? 1 : 0), c = Math.sin(Math.PI * home) * (home < 1 ? 1 : 0);
+        _v.set(0, H.lid ? 0.045 * (1 - seg(m, 0.752, 0.79)) : 0, pull * tug); pulled = pull * tug;      // (the cover: from above, a push down)
+        if (pistol) _v.z = (vm.slideHold || 0) + (vm.slideTug || 0) + 0.010 * tug; L.mix(onto(work, _v, null, _h2), go, 'hook', seg(m, 0.72, 0.765)).nudge((-0.045 - 1.3 * fat) * b, -0.01 * b, 0);
         L.mix(null, 0, 'open', seg(m, 0.848, 0.856) - seg(m, 0.90, 0.95));                    // let go: it flies home
-        L.mix(rest, home, H.l.f, seg(m, 0.92, 0.985)).nudge(-0.035 * c, -0.030 * c, 0);
-      } else L.mix(rest, back, H.l.f, seg(m, 0.70, 0.78)).nudge(-0.030 * a, -0.028 * a, 0);
+        L.mix(rest, home, H.l.f, seg(m, 0.92, 0.985)).nudge((-0.035 - 1.3 * fat) * c, -0.030 * c, 0);
+      } else L.mix(rest, back, H.l.f, seg(m, 0.70, 0.78)).nudge((-0.030 - 1.3 * fat) * a, -0.028 * a, 0);
     }
     rate = 40;
   } else if (vm.inspMag > 0.001 && H.mag) L.mix(on(H.mag, G.mag), vm.inspMag, H.mag.f);

@@ -119,3 +119,10 @@ MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vect
   点鼻薬  "Imigran nasal spray"  CC BY-SA 4.0、"Nasal spray"  CC BY 3.0
   包帯・止血帯  "Tourniquet Application"  パブリックドメイン、"Турнікет" "Prämeta tourniquet-4981"  CC BY-SA 4.0
   救急箱・外科の入れ物  "IFAK"  CC BY-SA 3.0、"First aid box metal British military"  CC BY-SA 4.0、"Case, medical kit (AM 2001.25.1145-6)"  CC BY 4.0
+
+売却品・現金・鍵（mods/g_*.glb）の形の参考（写真そのものは収録していません。いずれも Wikimedia Commons。会社名・銘柄・紙幣・文字はすべて架空のもの）:
+  ダクトテープ  "Duct-tape.jpg"（Evan-Amos）  パブリックドメイン、"Duct tape 2016.jpg"（Santeri Viinamäki）  CC BY-SA 4.0
+  銅線ロール  "Kupferlackdraht rolle.jpg"（wdwd） "Copper wires.JPG"（Mauro Cateb）  CC BY-SA 3.0
+  ウイスキー  "Blackbottle.jpg"（M.Lawrenson）  パブリックドメイン、"70cl Bot White.jpg"（Shaksocwiki）  CC BY-SA 4.0
+  燃料缶  "A 1938 Jerrycan (in original state and restored).jpg"（Wojciech.aniszewski）  CC BY 4.0、"3 Jerrycans.JPG"（Unterillertaler）  CC BY-SA 3.0
+  工具箱  "Caisse à outils avec petit outillage.JPG"（Rieul Techer）  CC BY-SA 4.0、"Boite à outils.jpg"（DocteurCosmos）  CC BY-SA 3.0、"20060513 toolbox.jpg"（Per Erik Strandberg）  CC BY-SA 2.5

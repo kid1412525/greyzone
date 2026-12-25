@@ -137,7 +137,6 @@ export class HUD {
     requestAnimationFrame(() => { h.style.transition = 'opacity 0.35s'; h.style.opacity = 0; });
   }
 
-  suppress() { this.game.grade.uniforms.uDesat.value = Math.min(1, this.game.grade.uniforms.uDesat.value + 0.25); }
 
   showExtracts(t = 7) { this.extractShowT = t; }
 

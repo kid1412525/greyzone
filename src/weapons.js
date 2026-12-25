@@ -1052,6 +1052,7 @@ function mountModMeshes(G, k, item) {
     return c;
   };
   const sight = mods.sight && ITEMS[mods.sight.id]; for (const [c, k, cover] of G.covers || []) c.visible = cover !== !!mods[k]; if (sight && G.sightDn) G.sightDn.visible = true;
+  if (sight) g.traverse((o) => { if (o.name === 'sight_dot') o.visible = false; });      // the luminous points belong to the iron sights: under an optic they would be a second dot in its window
   const rise = sight && G.riserAt && modGLB({ model: 'riser' }, M, item?.skin); if (rise) { rise.position.copy(G.riserAt); g.add(rise); }
   if (sight && (sight.model === 'prism' || sight.model === 'prism_slim')) {
     if (G.sight) G.sight.visible = false;
