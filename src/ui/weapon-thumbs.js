@@ -1,7 +1,8 @@
 // ============================================================
 // GREYZONE — rendered 3D weapon thumbnails for the inventory UI.
-// itemIcon() (icons.js) calls weaponThumbIcon(); until the thumbnail exists it returns an empty, softly breathing cell tagged
-// with data-gzt="<key>" and queues a render (the flat SVG is shown only when there is no model to picture). When rendered, every tagged element in the document is swapped
+// itemIcon() (icons.js) calls weaponThumbIcon(). Every item with a model has its picture ready as a file (public/icons, drawn by
+// tools/icons.mjs with this very code), so it is there from the first frame. A gun with attachments or a skin shows the bare gun's file
+// until its own picture is drawn: tagged with data-gzt="<key>" and queued. The flat SVG is only for things without any picture. When rendered, every tagged element in the document is swapped
 // for an <img> in place (no UI rebuild). One shared offscreen WebGL renderer, <= 2 renders per frame.
 // ============================================================
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ import { studio, BOXES, LAMPS } from './studio.js';
 import { ITEMS } from '../items.js';
 import { buildWeaponModel, buildPartModel, disposeModel } from '../weapons.js';
 import { storedIcons, storeIcon } from './icon-store.js';
+import { ICON_FILES } from './icon-files.js';
 import { hasProp, propReady, itemProp3D, propView } from '../item-props.js';
 import { getWeaponGLB, getMeleeGLB, weaponModelsGen, WEAPON_MODELS_EVENT } from '../weapon-models.js';
 
@@ -19,6 +21,8 @@ const lastUrl = new Map();      // item uid (else id|skin) -> its last shown thu
 const baseOf = (item, id) => item?.uid || `${id}|${item?.skin || ''}`;
 const queued = new Map();       // key -> item snapshot waiting for render
 const waitingModels = new Set(); // keys deferred until the GLBs have loaded
+const fileOf = (id) => (ICON_FILES[id] && !window.__gzBake ? `${(import.meta.env && import.meta.env.BASE_URL) || '/'}icons/${id}.${ICON_FILES[id]}.webp` : '');
+if (typeof Image !== 'undefined') setTimeout(() => { for (const id in ICON_FILES) { const u = fileOf(id); if (u) { const i = new Image(); i.fetchPriority = 'low'; i.src = u; } } }, 0);      // all of them while the title is up (≈ 2 MB)
 let R = null, scene = null, cam = null, raf = 0, failed = false;
 
 const modId = (m) => (typeof m === 'string' ? m : m?.id) || '';
@@ -190,9 +194,9 @@ export function weaponThumbIcon(item, d, svgFallback) {
   const id = idOf(item, d);
   if (!id) return svgFallback;
   const k = keyOf(item, id, d);
-  const url = cache.get(k);
-  const base = baseOf(item, id);
-  if (url) { cacheSet(k, url); lastUrl.set(base, url); if (lastUrl.size > LRU_MAX * 2) lastUrl.delete(lastUrl.keys().next().value); return `<img class="gz-svg gz-thumb" src="${url}" alt="" draggable="false" data-gzt-done="1">`; }
+  const base = baseOf(item, id), plain = !item?.skin && !Object.values(item?.mods || {}).some(Boolean), file = fileOf(id);
+  const url = cache.get(k) || (plain ? file : '');
+  if (url) { if (url !== file) cacheSet(k, url); lastUrl.set(base, url); if (lastUrl.size > LRU_MAX * 2) lastUrl.delete(lastUrl.keys().next().value); return `<img class="gz-svg gz-thumb" src="${url}" alt="" draggable="false" data-gzt-done="1">`; }
   const prev = lastUrl.get(base);   // same weapon, other attachments
   if (prev && hasGLB(d, id) && init()) {   // draw the new picture now instead of showing the old one for a frame
     let now = null;
@@ -201,8 +205,15 @@ export function weaponThumbIcon(item, d, svgFallback) {
   }
   if (hopeless.has(k) || (weaponModelsGen() > 0 && !hasGLB(d, id))) return svgFallback;
   drawing.set(k, svgFallback); enqueue(k, item, d, id);
-  if (prev) return `<img class="gz-svg gz-thumb" src="${prev}" alt="" draggable="false" data-gzt="${k}">`;
+  if (prev || file) return `<img class="gz-svg gz-thumb" src="${prev || file}" alt="" draggable="false" data-gzt="${k}">`;
   return `<svg data-gzt="${k}" class="gz-svg gz-wait" viewBox="${/viewBox="([^"]+)"/.exec(svgFallback)?.[1] || '0 0 100 50'}" xmlns="http://www.w3.org/2000/svg"></svg>`;
+}
+
+/** tools/icons.mjs: every item with a model → [[id, webp data url]]. */
+export async function bakeIcons(quality = 0.86) {
+  if (!init()) throw new Error('no WebGL'); const out = [];
+  for (const [id, d] of Object.entries(ITEMS)) { if (!(d.type === 'weapon' || d.type === 'mod' || d.type === 'melee' || hasProp(id)) || !hasGLB(d, id)) continue; draw({ id }); out.push([id, R.domElement.toDataURL('image/webp', quality)]); }
+  return out;
 }
 
 // ---------------- slot anchors in thumbnail space (簡易改造 quick-mod.js) ----------------
