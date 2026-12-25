@@ -6,11 +6,12 @@
 import { clamp, lerp } from '../utils.js';
 import { mulberry32 } from '../noise.js';
 import { rgb } from './space-kit.js';
+import { solid as turned } from './turned.js';
 
 const PI = Math.PI, HID = { visible: false };
 export const C = { white: '#d9dcdd', light: '#c3c8cb', mid: '#8b9197', dark: '#3b4046', black: '#1b1e21', orange: '#c8601c', yellow: '#d9a21c', blue: '#27507e', teal: '#2f7f86', red: '#a8322a', green: '#3f7a4c', sand: '#b7a684', wood: '#8a6a48' };
 /** Collision box around a local footprint turned by yaw. */
-export const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal', o = HID) => { const K = w._kit; if (K?.zone && !K.mute) (w._feet ||= []).push({ x, y: y0, z, yaw, lx, h, lz, reg: K.reg, zone: K.zone }); const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, mat, o); };
+export const solid = (w, x, y0, z, yaw, lx, h, lz, mat = 'metal', o = HID) => { const K = w._kit; if (K?.zone && !K.mute) (w._feet ||= []).push({ x, y: y0, z, yaw, lx, h, lz, reg: K.reg, zone: K.zone }); turned(w, x, y0, z, yaw, lx, h, lz, mat, o); };
 /** Local (lx, lz) of a piece at (x, z, yaw) → world. */
 export const loc = (x, z, yaw, lx, lz) => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 

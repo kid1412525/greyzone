@@ -9,6 +9,7 @@
 //  • 開閉所 (switchyard): transformers, breakers, gantries, relay house [blue card], pylon.
 // Everything static goes into the kit's merged builders; collision = World.B boxes (mostly invisible).
 // ============================================================
+import { solid as turned } from './turned.js';
 import { print, shade } from './dam-finish.js';
 import { stencil, plate, staff } from './dam-letters.js';
 import * as THREE from 'three';
@@ -357,7 +358,7 @@ function bridge(w, K) {
   // four open cells: the river runs through and the daylight of the far side shows below the deck
   const n = 4, cw = 3.75, X0 = -19, XE = X0 + n * cw, W2 = 0.35, IN = '#5c5b53', OUT = '#a9a79b', TOP = 0.15;
   C.box(HX0, TOP, HZ0, HX1, y - 0.04, HZ1, OUT); C.box(HX0, -2.6, HZ0, X0 + W2, TOP, HZ1, OUT); C.box(XE - W2, -2.6, HZ0, HX1, TOP, HZ1, OUT);
-  for (let i = 0; i <= n; i++) { const x = X0 + i * cw; if (i > 0 && i < n) { C.box(x - W2, -2.6, HZ0, x + W2, TOP, HZ1, IN); for (const z of [HZ0, HZ1]) C.cyl(x, -2.6, z, W2, TOP + 2.6, OUT, { seg: 14, caps: false }); }
+  for (let i = 0; i <= n; i++) { const x = X0 + i * cw; w.B(i ? x - W2 : HX0, -2.6, HZ0 - (i % n ? W2 : 0), i < n ? x + W2 : HX1, TOP, HZ1 + (i % n ? W2 : 0), 'concrete', { visible: false, noNav: true }); if (i > 0 && i < n) { C.box(x - W2, -2.6, HZ0, x + W2, TOP, HZ1, IN); for (const z of [HZ0, HZ1]) C.cyl(x, -2.6, z, W2, TOP + 2.6, OUT, { seg: 14, caps: false }); }
     if (i < n) { C.quad([x + W2 + 0.006, -2.6, HZ1], [x + W2 + 0.006, -2.6, HZ0], [x + W2 + 0.006, TOP, HZ0], [x + W2 + 0.006, TOP, HZ1], IN); C.quad([x + cw - W2 - 0.006, -2.6, HZ0], [x + cw - W2 - 0.006, -2.6, HZ1], [x + cw - W2 - 0.006, TOP, HZ1], [x + cw - W2 - 0.006, TOP, HZ0], IN); C.quad([x + W2, TOP - 0.006, HZ0], [x + cw - W2, TOP - 0.006, HZ0], [x + cw - W2, TOP - 0.006, HZ1], [x + W2, TOP - 0.006, HZ1], '#4c4b45'); } }
   A.quad([x0 - 1, y + 0.005, z1 - 0.5], [x1 + 1, y + 0.005, z1 - 0.5], [x1 + 1, y + 0.005, z0 + 0.5], [x0 - 1, y + 0.005, z0 + 0.5], '#9a9a98', null, [U(hz, x0), U(hz, x1), U(-hz, x1), U(-hz, x0)]);
   So.quad([HX0, -2.58, HZ1 + 0.4], [HX1, -2.58, HZ1 + 0.4], [HX1, -2.58, HZ0 - 0.4], [HX0, -2.58, HZ0 - 0.4], '#0c1110');
@@ -380,7 +381,7 @@ function penstock(w, K) {
   // masonry revetments on both sides of the pipe trench
   for (const [z, s] of [[-69.9, 1], [-60.2, -1]]) for (let x = XB + 1; x < XT - 1; x += 2) { const Q = K.b('stone'), b0 = slope(x) - 0.4, b1 = slope(x + 2) - 0.4, h = 1.5; const F = [[x, b0, z], [x + 2, b1, z], [x + 2, b1 + h, z - s * 0.35], [x, b0 + h, z - s * 0.35]]; if (s > 0) Q.quad(...F, '#d0cdc2'); else Q.quad(F[1], F[0], F[3], F[2], '#d0cdc2'); C.quad(...(s > 0 ? [[x, b0 + h, z - 0.35], [x + 2, b1 + h, z - 0.35], [x + 2, b1 + h, z - 0.8], [x, b0 + h, z - 0.8]] : [[x, b0 + h, z + 0.8], [x + 2, b1 + h, z + 0.8], [x + 2, b1 + h, z + 0.35], [x, b0 + h, z + 0.35]]), '#aaa79a'); }
   // saddles + anchor blocks, the pipes' collision as 1 m steps
-  for (let x = XB + 4; x < XT - 2; x += 6) { const big = Math.round((x - XB - 4) / 6) % 3 === 1; C.box(x - (big ? 1.3 : 0.45), slope(x - 1.5) - 0.6, -68.7, x + (big ? 1.3 : 0.45), slope(x) + (big ? 1.3 : 0.75), -61.3, '#b5b2a6'); }
+  for (let x = XB + 4; x < XT - 2; x += 6) { const big = Math.round((x - XB - 4) / 6) % 3 === 1; C.box(x - (big ? 1.3 : 0.45), slope(x - 1.5) - 0.6, -68.7, x + (big ? 1.3 : 0.45), slope(x) + (big ? 1.3 : 0.75), -61.3, '#b5b2a6'); w.B(x - (big ? 1.3 : 0.45), slope(x - 1.5) - 0.6, -68.7, x + (big ? 1.3 : 0.45), slope(x) + (big ? 1.3 : 0.75), -61.3, 'concrete', { visible: false, noNav: true }); }
   for (let x = XB; x < XT; x += 1) w.B(x, slope(x) - 0.2, -68.1, x + 1, slope(x + 1) + 2.3, -61.9, 'metal', { visible: false, noNav: true });
   w.B(XT, CREST, -68.1, XT + 0.6, CREST + 2.3, -61.9, 'metal', { visible: false });
   // inspection stair (the walking surface is the terrain strip z −59…−57: these are its treads)
@@ -419,7 +420,7 @@ function switchyard(w, K) {
   fence([[FX0, 0, -97.2], [FX0, 0, FZ1], [43.6, 0, FZ1]]); fence([[45.4, 0, FZ1], [FX1, 0, FZ1], [FX1, 0, FZ0], [FX0, 0, FZ0], [FX0, 0, -102.8]]);
   for (const z of [-102.8, -97.2]) St.box(FX0 - 0.09, 0, z - 0.09, FX0 + 0.09, 2.5, z + 0.09, DARK);
   // open gate leaves (swung inwards)
-  for (const [z, s] of [[-102.8, -1], [-97.2, 1]]) { K.rail([[FX0, 0, z], [FX0 + 2.4, 0, z + s * 1.2]], { h: 2.2, rails: [2.2, 1.1, 0.15], step: 1.3, mesh: true, collide: false, color: '#8a8f8c' }); w.B(FX0, 0, z + (s > 0 ? 0 : -1.2), FX0 + 2.4, 2.2, z + (s > 0 ? 1.2 : 0), 'metal', { visible: false, noBullet: true }); }
+  for (const [z, s] of [[-102.8, -1], [-97.2, 1]]) { K.rail([[FX0, 0, z], [FX0 + 2.4, 0, z + s * 1.2]], { h: 2.2, rails: [2.2, 1.1, 0.15], step: 1.3, mesh: true, collide: false, color: '#8a8f8c' }); turned(w, FX0 + 1.2, 0, z + s * 0.6, -Math.atan2(s * 1.2, 2.4), 2.68, 2.2, 0.12, 'metal', { visible: false, noBullet: true }); }
   for (const [x, z, f] of [[FX0 - 0.03, -94.6, 'w'], [FX0 - 0.03, -110, 'w'], [38, FZ1 + 0.03, 's'], [58, FZ1 + 0.03, 's'], [48, FZ0 - 0.03, 'n'], [FX1 + 0.03, -105, 'e']]) K.sign('高電圧', x, 1.5, z, f, 0.9, 0.7, { style: 'danger', bg: '#f2f0e6', fg: '#1a1a1a', sub: '立入禁止　66,000V', off: 0.06 });
   K.sign('灰沢開閉所', FX0 - 0.03, 1.5, -104.4, 'w', 1.6, 0.45, { bg: '#f2f0e6', fg: '#1d2a3a', off: 0.06 });
 
@@ -446,7 +447,7 @@ function switchyard(w, K) {
     So.box(41.3, 0.85, -108.4, 41.52, 1.62, -107.9, '#a5281d'); So.box(41.52, 0.9, -108.35, 41.526, 1.57, -107.95, '#c23a2b'); St.box(41.526, 1.2, -107.99, 41.545, 1.28, -107.96, '#c9ccc8'); }
   // gantries: two portal frames (line side z −114.2, station side z −96.5)
   const gantry = (x0, x1, z, h) => {
-    for (const x of [x0, x1]) { for (const s of [-1, 1]) St.bar([x + s * 0.9, 0, z], [x + s * 0.15, h, z], 0.14, GAL); for (let y = 1.2; y < h - 0.5; y += 1.6) { const a = 0.9 - (0.75 * y) / h, b = 0.9 - (0.75 * (y + 1.6)) / h; St.bar([x - a, y, z], [x + b, Math.min(h, y + 1.6), z], 0.06, GAL); } w.B(x - 0.9, 0, z - 0.15, x + 0.9, 3, z + 0.15, 'metal', { visible: false, noNav: true }); }
+    for (const x of [x0, x1]) { for (const s of [-1, 1]) St.bar([x + s * 0.9, 0, z], [x + s * 0.15, h, z], 0.14, GAL); for (let y = 1.2; y < h - 0.5; y += 1.6) { const a = 0.9 - (0.75 * y) / h, b = 0.9 - (0.75 * (y + 1.6)) / h; St.bar([x - a, y, z], [x + b, Math.min(h, y + 1.6), z], 0.06, GAL); } w.B(x - 0.95, 0, z - 0.15, x + 0.95, 3, z + 0.15, 'metal', { visible: false, noNav: true, noBullet: true }); for (const s of [-1, 1]) for (const [a, b] of [[0, 1.5], [1.5, 3]]) { const m = x + s * (0.9 - 0.75 * (a + b) / 2 / h); w.B(m - 0.1, a, z - 0.08, m + 0.1, b, z + 0.08, 'metal', { visible: false, noNav: true }); } }
     for (const dy of [0, 0.9]) for (const dz of [-0.3, 0.3]) St.bar([x0, h - dy, z + dz], [x1, h - dy, z + dz], 0.09, GAL);
     const n = Math.round((x1 - x0) / 1.2); for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n); for (const dz of [-0.3, 0.3]) St.bar([a, h - (i % 2 ? 0 : 0.9), z + dz], [b, h - (i % 2 ? 0.9 : 0), z + dz], 0.05, GAL); }
   };

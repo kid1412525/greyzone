@@ -7,6 +7,7 @@
 //    pebbles generated around the camera, wheel / boot tracks draped on the ground.
 //  • SpaceSky: black sky, Milky Way (NASA star map), stars, the Earth (NASA EPIC photo) and the sun.
 // ============================================================
+import { strips, oval } from './turned.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createNoise2D, mulberry32 } from '../noise.js';
@@ -203,6 +204,7 @@ export function buildGround(w, M, cut) {
 /** Swept ground in the mine: the haul road, the face and the working floor in front of it. */
 const inPit = (x, z, s) => { const dx = x - MINE.x, dz = z - MINE.z, r = Math.hypot(dx, dz); if (r > 38) return false; const a = Math.atan2(dz, dx), q = (a - RAMP.a0) / (RAMP.a1 - RAMP.a0); if (q > -0.12 && q < 1.1 && Math.abs(r - lerp(RAMP.r0, RAMP.r1, clamp(q, 0, 1))) < RAMP.w + 1.4 + s) return true; return s > 0.3 && (r < 17 || (Math.abs(Math.atan2(Math.sin(a - FACE.a), Math.cos(a - FACE.a))) < FACE.w + 0.1 && r < 28)); };
 const ROCK_H = [0.82, 0.68, 0.42, 1.2, 0.71];   // height of each model at unit half extent (rocks.py)
+const ROCK_TOP = [1.60, 1.04, 0.62, 1.20, 0.72], ROCK_HX = [0.98, 1.0, 0.69, 0.94, 1.0], ROCK_HZ = [1.0, 0.77, 1.0, 1.0, 0.54];   // measured on the models: top, half extents
 export function placeRocks(w, blocked) {
   const g = mulberry32(88), out = [], big = [];
   const push = (x, z, s, k = Math.floor(g() * 5)) => {
@@ -213,10 +215,10 @@ export function placeRocks(w, blocked) {
   for (let i = 0; i < 30; i++) { const a = g() * 6.283, d = MINE.R * lerp(0.94, 1.35, g()); push(MINE.x + Math.cos(a) * d, MINE.z + Math.sin(a) * d, 0.25 * Math.pow(1 - g(), -0.6)); }
   for (let i = 0; i < 900; i++) push((g() * 2 - 1) * 140, (g() * 2 - 1) * 140, Math.min(3.0, 0.13 * Math.pow(1 - g(), -0.6)));
   for (const [x, z, s, k] of [[-70, -44, 3.0, 0], [-66.5, -41.8, 1.7, 1], [-73.5, -47, 1.3, 3], [30, 112, 2.7, 1], [33.6, 109.5, 1.6, 0], [118, -14, 2.8, 0], [115, -10.6, 1.5, 4], [-122, 60, 2.6, 3], [72, 112, 2.9, 0], [-36, 78, 2.2, 1], [-30, 84, 1.4, 4], [80, -112, 2.5, 3], [-14, -120, 2.4, 0]]) push(x, z, s, k);
-  // collision: two stacked boxes, narrower on top
+  // collision: layers that narrow towards the top; large boulders are cut into strips along their turned outline
   for (const r of big) {
-    const H = ROCK_H[r.k] * r.s * r.sy, top = r.y + H, a = r.s * 0.74, b = r.s * 0.46;
-    w.phys.addBox(r.x - a, r.y - 0.4, r.z - a, r.x + a, r.y + H * 0.62, r.z + a, 'concrete'); if (H > 0.9) w.phys.addBox(r.x - b, r.y, r.z - b, r.x + b, top - H * 0.08, r.z + b, 'concrete');
+    const H = ROCK_TOP[r.k] * r.s * r.sy, hx = ROCK_HX[r.k] * r.s, hz = ROCK_HZ[r.k] * r.s, L = r.s > 0.9 ? [[-0.2, 0.42, 0.90], [0.42, 0.72, 0.76], [0.72, 0.92, 0.48]] : [[-0.4, 0.60, 0.82], [0.60, 0.90, 0.52]];
+    for (const [a, b, k] of L) { if (r.s <= 0.9 && a > 0 && H * 0.3 < 0.25) continue; const lo = r.y + Math.max(-0.4, a * H), hi = r.y + b * H, tilt = (b + Math.max(0, a)) * 0.5 * H, x = r.x - r.tz * tilt * Math.cos(r.ry), z = r.z + r.tz * tilt * Math.sin(r.ry) + r.tx * tilt; strips(oval(x, z, r.ry, hx * k, hz * k, 12), r.s > 0.9 ? 0.75 : 9, (x0, z0, x1, z1) => w.phys.addBox(x0, lo, z0, x1, hi, z1, 'concrete'), 6); }
   }
   return out;
 }
@@ -246,7 +248,7 @@ export class RockField {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
     for (const r of list) { q.setFromEuler(e.set(r.tx, r.ry, r.tz)); r.m = new THREE.Matrix4().compose(p.set(r.x, r.y, r.z), q, s.set(r.s, r.s * r.sy, r.s)); }
     loadRocks().then((G) => { if (!G) return; this.meshes = [];
-      for (let k = 0; k < 5; k++) { const own = list.filter((r) => r.k === k); this.meshes[k] = ['a', 'b', 'c'].map((l) => { const im = new THREE.InstancedMesh(l === 'c' ? lump(ROCK_H[k], k + 3) : G[`rock${k}_${l}`], M.rocks[k], Math.max(1, own.length)); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-rocks'; this.group.add(im); return im; }); this.meshes[k].own = own; }
+      for (let k = 0; k < 5; k++) { const own = list.filter((r) => r.k === k); this.meshes[k] = ['a', 'b', 'c'].map((l) => { const im = new THREE.InstancedMesh(l === 'c' ? lump(ROCK_TOP[k], k + 3) : G[`rock${k}_${l}`], M.rocks[k], Math.max(1, own.length)); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-rocks'; this.group.add(im); return im; }); this.meshes[k].own = own; }
       if (w.iceSpots) for (let k = 0; k < 5; k++) { const own = w.iceSpots.filter((r) => r.k === k); if (!own.length) continue; const im = new THREE.InstancedMesh(G[`rock${k}_${low ? 'b' : 'a'}`], M.iceRocks[k], own.length); own.forEach((r, i) => im.setMatrixAt(i, m.compose(p.set(r.x, r.y, r.z), q.setFromEuler(e.set(r.tx, r.ry, r.tz)), s.set(r.s, r.s * r.sy, r.s)))); im.castShadow = im.receiveShadow = true; im.name = 'sp-ice'; im.computeBoundingSphere(); this.group.add(im); }
       this.peb = []; const n = low ? 260 : 900;
       for (let k = 0; k < 2; k++) { const im = new THREE.InstancedMesh(lump(k ? 0.9 : 1.2, 40 + k), M.pebble, n); im.count = 0; im.castShadow = !low; im.receiveShadow = true; im.frustumCulled = false; im.name = 'sp-pebbles'; this.group.add(im); this.peb.push(im); }

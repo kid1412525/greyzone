@@ -203,7 +203,7 @@ function fillCache(mapId, tier = 'normal') {
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
   for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000)) grid.autoAdd(pc);   // in stacks, whatever a stack holds
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
-  if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon
+  if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });
   add(pick(['m_surg3', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
   return grid;

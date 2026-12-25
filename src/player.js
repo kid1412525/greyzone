@@ -241,7 +241,7 @@ export class Player {
     let d = Infinity, fence = null;      // chain-link and handrails let rounds through but can be climbed like a wall, and one can hold on to them: higher than a wall
     for (const hy of [0.4, 0.75, 1.05]) {
       const hit = ph.raycast(P.x, P.y + hy, P.z, fx, 0, fz, 1.05, null, true);
-      if (hit && !hit.box.terrain && hit.t < d) { d = hit.t; fence = hit.box.noBullet && Math.min(hit.box.x1 - hit.box.x0, hit.box.z1 - hit.box.z0) <= 0.35 ? hit.box : null; }
+      if (hit && !hit.box.terrain && hit.t < d) { d = hit.t; fence = hit.box.noBullet && hit.box.y1 - hit.box.y0 > 1.2 && Math.min(hit.box.x1 - hit.box.x0, hit.box.z1 - hit.box.z0) <= 0.35 ? hit.box : null; }   // (a waist-high handrail is climbed like any low wall)
     }
     if (!isFinite(d)) return null;
     const MAX = fence ? 2.65 : 1.95, plan = this._overWay(fx, fz, d, MAX, !!fence);

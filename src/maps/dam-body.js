@@ -153,7 +153,7 @@ export function buildDamBody(w, K) {
   {
     const { x0, x1, z0, z1 } = BASIN;
     for (const [a, b] of [[sx0, x0], [x1, sx1]]) { w.B(a, BED - 1, z0, b, TOE, DAM.toeZ, 'dm_mossy', { color: '#b9b7aa' }); }   // side walls
-    Ms.box(sx0, BED - 1, z0 - 1.6, sx1, 0.62, z0, '#b0ae9f', 'b');                                                                    // end sill (terrain is raised to 0.6 under it: a crossing)
+    Ms.box(sx0, BED - 1, z0 - 1.6, sx1, 0.62, z0, '#b0ae9f', 'b'); w.B(sx0, BED - 1, z0 - 1.6, sx1, 0.62, z0, 'concrete', { visible: false, noNav: true });                                                                    // end sill (terrain is raised to 0.6 under it: a crossing)
     for (let r = 0; r < 2; r++) for (let x = x0 + 2 + r * 1.6; x < x1 - 1.5; x += 3.2) w.B(x, BED, 2 - r * 6, x + 1.3, BED + 1.5, 3.4 - r * 6, 'dm_conc', { color: '#9c9a8c' });   // baffle blocks
     for (const [x, yaw] of [[x0, Math.PI / 2], [x1, -Math.PI / 2]]) { staff(K, x, -0.98, -9.2, yaw, 3, 0.2); plate(K, 'eTail', x, 0.92, -8.2, yaw, 1.2, 0.012); plate(K, 'eHigh', x, 1.6, -10.3, yaw, 1.2, -0.02); [-13.4, -4.6, 3.4].forEach((z, i) => stencil(K, (yaw > 0 ? 'L' : 'P') + '-' + (3 - i), x, 0.95, z, yaw, 0.62, { seed: i })); }      // staff gauges, water-level boards and block numbers on the inner faces
     for (const x of [x0 - 0.6, x1 + 0.6]) K.rail([[x, TOE, z0 + 0.1], [x, TOE, DAM.toeZ - 0.6]], { color: RAILC });

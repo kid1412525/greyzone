@@ -586,11 +586,13 @@ export class DamKit {
       B.quad([X0, yo, Z0], [X0, y + rise, zm], [X1, y + rise, zm], [X1, yo, Z0], color); B.quad([X0, y + rise, zm], [X0, yo, Z1], [X1, yo, Z1], [X1, y + rise, zm], color);
       B.quad([X1, yo - e, Z0], [X1, y + rise - e, zm], [X0, y + rise - e, zm], [X0, yo - e, Z0], color); B.quad([X1, y + rise - e, zm], [X1, yo - e, Z1], [X0, yo - e, Z1], [X0, y + rise - e, zm], color);
       E.tri([x0, y, z0], [x0, y, z1], [x0, y + rise, zm], endColor); E.tri([x1, y, z0], [x1, y + rise, zm], [x1, y, z1], endColor);
+      for (let i = 0; i < 4; i++) for (const x of [x0, x1]) this.w.B(x - 0.08, y + rise * i / 4, z0 + (zm - z0) * (i + 0.5) / 4, x + 0.08, y + rise * (i + 1) / 4, z1 - (zm - z0) * (i + 0.5) / 4, 'wood', { visible: false, noNav: true });
     } else {
       const xm = (x0 + x1) / 2, yo = y - (over / ((x1 - x0) / 2)) * rise;
       B.quad([X0, yo, Z0], [xm, y + rise, Z0], [xm, y + rise, Z1], [X0, yo, Z1], color); B.quad([xm, y + rise, Z0], [X1, yo, Z0], [X1, yo, Z1], [xm, y + rise, Z1], color);
       B.quad([X0, yo - e, Z1], [xm, y + rise - e, Z1], [xm, y + rise - e, Z0], [X0, yo - e, Z0], color); B.quad([xm, y + rise - e, Z1], [X1, yo - e, Z1], [X1, yo - e, Z0], [xm, y + rise - e, Z0], color);
       E.tri([x0, y, z0], [xm, y + rise, z0], [x1, y, z0], endColor); E.tri([x0, y, z1], [x1, y, z1], [xm, y + rise, z1], endColor);
+      for (let i = 0; i < 4; i++) for (const z of [z0, z1]) this.w.B(x0 + (xm - x0) * (i + 0.5) / 4, y + rise * i / 4, z - 0.08, x1 - (xm - x0) * (i + 0.5) / 4, y + rise * (i + 1) / 4, z + 0.08, 'wood', { visible: false, noNav: true });
     }
   }
 

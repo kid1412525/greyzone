@@ -369,7 +369,8 @@ export class SquadDirector {
       }
       if (mem.downed && b.alive) {   // a stray round does not finish a mate on the ground: it costs him time to be saved in
         if (BLEED_T - mem.downT < 1.5 && attacker !== g.player) return;   // rest of the burst that brought him down
-        mem.downT -= clamp((res?.dmg || 30) * 0.12, 3, 18); b.hurtT = 0.2;
+        const cost = clamp((res?.dmg || 30) * 0.12, 3, 18); b.hurtT = 0.2;
+        if (attacker === g.player) mem.downT -= cost; else mem.downT = Math.min(mem.downT, Math.max(12, mem.downT - cost / 2));   // the enemy's stray rounds always leave time to get him up; the bleeding goes on
         if (mem.downT <= 0) this.realDie(mem, attacker, part);
         return;
       }

@@ -21,7 +21,7 @@ const sigOf = (s, k) => s?.sig?.[k] || 0;
 const BAL = { pistol: 60, smg: 58, rifle: 50, shotgun: 44, dmr: 42 };   // class default 重心安定性
 // per-weapon 重心安定性: heavy / long guns low, bullpup / compact / well-balanced guns high
 const BAL_W = { w_lm556: 28, w_lr84: 34, w_hisame: 36, w_kongo: 34, w_usas: 34, w_rv11: 52, w_rx9: 52, w_deagle: 42, w_bhawk: 46,
-  w_m1a: 40, w_fal: 46, w_br762: 44, w_trg42: 38, w_t5000: 44, w_mrad: 48, w_r700: 44, w_sav110: 40, w_mk20: 52,
+  w_m1a: 40, w_fal: 46, w_br762: 44, w_trg42: 38, w_t5000: 44, w_mrad: 48, w_ssg08: 44, w_r700: 44, w_sav110: 40, w_mk20: 52,
   w_kr556: 52, w_g36c: 60, w_hk416: 58, w_m7: 62, w_mpx: 66, w_vector: 70, w_kb: 74, w_oboro: 62, w_vk5: 60, w_44carb: 54, w_raitei: 56, w_mr762: 46 };
 const CLS = {
   pistol: { range: 25, minK: 0.6, vel: 360, zero: 25, stability: 50, hipK: 0.9 },
@@ -68,6 +68,7 @@ const BASE = {
   w_sav110: { range: 130, vel: 860, stability: 58, hipK: 3.4 },
   w_t5000: { range: 145, vel: 880, stability: 66, hipK: 3.1 },
   w_trg42: { range: 155, vel: 895, stability: 70, hipK: 3 },
+  w_ssg08: { range: 176, vel: 930, stability: 80, hipK: 2.7 },   // 金鵄: one exact, far-reaching shot (氷雨 has the rate of fire)
   w_mrad: { range: 190, vel: 950, stability: 82, hipK: 2.6 },
   w_kb: { dmgMul: 1.12, range: 48, vel: 715, stability: 78, hipK: 0.72 },   // 4.7x30mm PDW: flatter and longer-reaching than 9mm
 };

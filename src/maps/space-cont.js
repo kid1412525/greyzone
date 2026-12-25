@@ -8,9 +8,9 @@ import { mulberry32 } from '../noise.js';
 import { groundH } from './space-terrain.js';
 import { dusty, bolt } from './space-craft.js';
 import { bend } from './space-pipe.js';
+import { solid } from './turned.js';
 
 const PI = Math.PI, HID = { visible: false }, FR = '#6d7479', DK = '#2e3338', BK = '#1a1d20', GR = '#8b9197';
-const solid = (w, x, y0, z, yaw, lx, h, lz) => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), a = lx * c + lz * s, b = lx * s + lz * c; w.B(x - a / 2, y0, z - b / 2, x + a / 2, y0 + h, z + b / 2, 'metal', HID); };
 
 export function container(w, K, x, y, z, yaw, col = '#c9cdd0', label = '', o = {}) {
   const L = 6.06, W = 2.44, H = 2.59, hl = L / 2, hw = W / 2, B = 0.12, g = mulberry32(Math.abs(Math.round(x * 13 + z * 29)) + 3), D = dusty(col, B + 0.05, 2.75, 0.62, 0.16), F = dusty(FR, B, 2.6, 0.55, 0.15), low = K.low, lean = o.ground === false ? null : (lx, lz) => groundH(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)) - y;
@@ -22,6 +22,9 @@ export function container(w, K, x, y, z, yaw, col = '#c9cdd0', label = '', o = {
       for (const h of [B, B + H - 0.118]) { const cx = a * (hl - 0.079), cz = b * (hw - 0.071); K.box('steel', cx - 0.092, h, cz - 0.084, cx + 0.092, h + 0.122, cz + 0.084, { col: '#7b8186', bev: 0.01 }); if (!low) { K.box('dark', cx - 0.04, h + 0.036, cz + b * 0.0845 - 0.001, cx + 0.04, h + 0.088, cz + b * 0.0845 + 0.001, { col: '#0b0c0d', bev: 0 }); K.box('dark', cx + a * 0.0925 - 0.001, h + 0.036, cz - 0.035, cx + a * 0.0925 + 0.001, h + 0.088, cz + 0.035, { col: '#0b0c0d', bev: 0 }); } } }
     for (const b of [-1, 1]) { K.box('paint', -hl + 0.15, B + 0.02, b * hw - (b > 0 ? 0.11 : 0), hl - 0.15, B + 0.17, b * hw + (b > 0 ? 0 : 0.11), { col: F([0, 0.2, 0]), bev: 0.01, step: 1.2 }); K.box('paint', -hl + 0.15, B + H - 0.09, b * hw - (b > 0 ? 0.08 : 0), hl - 0.15, B + H - 0.01, b * hw + (b > 0 ? 0 : 0.08), { col: F([0, 2.5, 0]), bev: 0.01, step: 1.5 }); if (!low) for (const q of [-1.02, 1.02]) K.box('dark', q - 0.17, B + 0.045, b * (hw + 0.001) - 0.001, q + 0.17, B + 0.15, b * (hw + 0.001) + 0.001, { col: '#0d0e10', bev: 0 }); }
     for (const a of [-1, 1]) { K.box('paint', a * hl - (a > 0 ? 0.12 : 0), B + 0.02, -hw + 0.13, a * hl + (a > 0 ? 0 : 0.12), B + 0.15, hw - 0.13, { col: F([0, 0.2, 0]), bev: 0.01 }); K.box('paint', a * hl - (a > 0 ? 0.10 : 0), B + H - 0.11, -hw + 0.13, a * hl + (a > 0 ? 0 : 0.10), B + H - 0.01, hw - 0.13, { col: F([0, 2.5, 0]), bev: 0.01 }); }
+    // on a slope: a footing of printed blocks under the frame, each one down into its own ground
+    if (lean) { const foot = (ax, az, bx, bz, n) => { for (let k = 0; k < n; k++) { const px = lerp(ax, bx, k / n), pz = lerp(az, bz, k / n), qx = lerp(ax, bx, (k + 1) / n), qz = lerp(az, bz, (k + 1) / n), lo = Math.min(lean(px, pz), lean((px + qx) / 2, (pz + qz) / 2), lean(qx, qz)); if (lo > -0.10) continue; const ex = ax === bx ? 0.13 : -0.012, ez = az === bz ? 0.13 : -0.012, e = 0.012 * ((k * 7) % 3 - 1); K.box('printed', Math.min(px, qx) - ex + (ex > 0 ? e : 0), lo - 0.16, Math.min(pz, qz) - ez + (ez > 0 ? e : 0), Math.max(px, qx) + ex + (ex > 0 ? e : 0), B + 0.012, Math.max(pz, qz) + ez + (ez > 0 ? e : 0), { col: k % 2 ? '#d6d2c8' : '#cbc7bd', bev: 0.022 }); } };
+      for (const b of [-1, 1]) foot(-hl + 0.42, b * (hw - 0.16), hl - 0.42, b * (hw - 0.16), 5); for (const a of [-1, 1]) foot(a * (hl - 0.17), -hw + 0.36, a * (hl - 0.17), hw - 0.36, 2); }
     // long sides: trapezoid pressing
     const y0 = B + 0.16, y1 = B + H - 0.08, X0 = -hl + 0.14, X1 = hl - 0.14, zo = hw - 0.012, dep = 0.036;
     for (const s of [-1, 1]) { const at = (q, h, d) => [q, h, s * (zo - d)], face = (q0, d0, q1, d1, j, n) => { const a = lerp(y0, y1, j / n), b = lerp(y0, y1, (j + 1) / n); if (s > 0) wall([at(q0, a, d0), at(q1, a, d1), at(q1, b, d1), at(q0, b, d0)]); else wall([at(q1, a, d1), at(q0, a, d0), at(q0, b, d0), at(q1, b, d1)]); };

@@ -239,8 +239,8 @@ function lockShells(w, K, rt) {
     if (!s.includes(side)) continue; const n = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[side], yaw = Math.atan2(n[0], n[1]), px = D.axis === 'x' ? D.at : D.fixed, pz = D.axis === 'x' ? D.fixed : D.at;
     K.at(px + n[0] * 0.2, 0, pz + n[1] * 0.2, yaw, () => {     // apron, lamps, hand rails, number
       K.box('grate', -1.5, -0.05, 0.05, 1.5, 0.03, 1.9, { bev: 0 }); K.box('paint', -1.56, -0.2, 0.05, -1.5, 0.05, 1.95, { col: '#8b9197', bev: 0.01 }); K.box('paint', 1.5, -0.2, 0.05, 1.56, 0.05, 1.95, { col: '#8b9197', bev: 0.01 }); K.box('paint', -1.56, -0.2, 1.9, 1.56, 0.05, 1.96, { col: '#d9a21c', bev: 0.01 });
-      for (const q of [-1, 1]) { K.tube('paint', [[q * 1.42, 0.75, 0.16], [q * 1.42, 0.75, 0.30], [q * 1.42, 1.75, 0.30], [q * 1.42, 1.75, 0.16]], 0.022, { col: '#d9a21c', seg: 8 }); K.box('paint', q * 1.62 - 0.13, 2.0, 0.14, q * 1.62 + 0.13, 2.34, 0.30, { col: '#4a5057', bev: 0.02 }); K.sphere('beacon', q * 1.62, 2.17, 0.33, 0.075, { seg: 12, rings: 8, col: [3.2, 2.9, 2.3] }); }
-      K.box('paint', 1.2, 1.15, 0.14, 1.36, 1.45, 0.20, { col: '#33383c', bev: 0.01 }); }); }
+      for (const q of [-1, 1]) { K.tube('paint', [[q * 1.42, 0.75, -0.01], [q * 1.42, 0.75, 0.16], [q * 1.42, 1.75, 0.16], [q * 1.42, 1.75, -0.01]], 0.022, { col: '#d9a21c', seg: 8 }); K.box('paint', q * 1.62 - 0.05, 2.10, -0.02, q * 1.62 + 0.05, 2.24, 0.15, { col: '#33383c', bev: 0.008 }); K.box('paint', q * 1.62 - 0.12, 2.04, -0.01, q * 1.62 + 0.12, 2.30, 0.015, { col: '#33383c', bev: 0.006 }); K.box('paint', q * 1.62 - 0.13, 2.0, 0.14, q * 1.62 + 0.13, 2.34, 0.30, { col: '#4a5057', bev: 0.02 }); K.sphere('beacon', q * 1.62, 2.17, 0.33, 0.075, { seg: 12, rings: 8, col: [3.2, 2.9, 2.3] }); }
+      K.box('paint', 1.2, 1.15, -0.01, 1.36, 1.45, 0.08, { col: '#33383c', bev: 0.01 }); }); }
 }
 
 // ------------------------------------------------------------ hangar: arched steel hall, no air, north door 18 m
@@ -260,7 +260,7 @@ function hangar(w, K, rt) {
   // collision
   w.wall('z', x0 - 0.2, z0 - 0.4, z1 + 0.4, 0, eave, 0.4, 'metal', [{ at: -48.3, w: 2.0, y0: 0, y1: 2.35 }], HID); w.wall('z', x1 + 0.2, z0 - 0.4, z1 + 0.4, 0, eave, 0.4, 'metal', [], HID); w.wall('x', z1 + 0.2, x0, x1, 0, 12.6, 0.4, 'metal', [{ at: 45, w: 2.0, y0: 0, y1: 2.35 }], HID);
   w.B(x0, 0, z0 - 0.4, cx - doorW / 2, 11, z0, 'metal', HID); w.B(cx + doorW / 2, 0, z0 - 0.4, x1, 11, z0, 'metal', HID); w.B(cx - doorW / 2, doorH, z0 - 0.4, cx + doorW / 2, 12.6, z0, 'metal', HID);
-  for (let i = 1; i <= 9; i++) for (const s of [-1, 1]) { const q0 = (i - 1) / 9, q1 = i / 9, xa = cx + s * q0 * hw, xb = cx + s * q1 * hw, y = topAt(cx + q1 * hw), y2 = topAt(cx + q0 * hw); w.B(Math.min(xa, xb), y - 0.05, z0 - 0.4, Math.max(xa, xb), y2 + 0.42, z1 + 0.4, 'metal', HID); }
+  for (let i = 1; i <= 20; i++) for (const s of [-1, 1]) { const q0 = Math.sin((i - 1) / 40 * PI), q1 = Math.sin(i / 40 * PI), xa = cx + s * q0 * hw, xb = cx + s * q1 * hw, y = topAt(cx + q1 * hw), y2 = topAt(cx + q0 * hw); w.B(Math.min(xa, xb), y - 0.05, z0 - 0.4, Math.max(xa, xb), y2 + 0.42, z1 + 0.4, 'metal', HID); }
   K.zone = zone; hangarIn(w, K, HG); void rt;
 }
 export { railing };

@@ -412,7 +412,7 @@ export function fuelTanks(w, K) {
     K.mesh('ometal', 'cyl20', x, h - 0.06, z, r * 1.02, 0.14, r * 1.02, '#5f5f58'); K.mesh('ometal', 'cyl20', x, 0.2, z, r * 1.04, 0.4, r * 1.04, '#77756c');
     K.mesh('ometal', 'cyl10', x, h + 0.45, z, 0.35, 0.7, 0.35, '#5a5c58'); w.C(x, h, z, 0.6, 0.8, 0.6, 'metal', { visible: false });
     const a = r * 0.924, b = r * 0.383, c = r * 0.707;
-    w.B(x - a, 0, z - b, x + a, h, z + b, 'metal', { visible: false }); w.B(x - b, 0, z - a, x + b, h, z + a, 'metal', { visible: false }); w.B(x - c, 0, z - c, x + c, h, z + c, 'metal', { visible: false });
+    w.B(x - a, 0, z - b, x + a, h, z + b, 'metal', { visible: false }); w.B(x - b, 0, z - a, x + b, h, z + a, 'metal', { visible: false }); w.B(x - c, 0, z - c, x + c, h, z + c, 'metal', { visible: false }); w.late(() => w.disc(x, z, r, 0, h, 'metal', { noNav: true }));
     if (label) K.sign(label, x, h * 0.62, z + r + 0.06, 's', 2.4, 'white');
     if (!w.props.on) return;
     // how such a tank is made (looks only): staggered plate seams, stiffening ring, anchor chairs, manhole, level gauge, foam line, vents
