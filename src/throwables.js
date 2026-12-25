@@ -22,13 +22,17 @@ import { Arm, armReady, holdOf, newHold } from './arm-rig.js';
 import { POSES } from './arm-poses.js';
 import { fitted } from './gun-hands.js';
 import { Carry, at, compile } from './melee-motion.js';
-import { buildThrowable } from './throw-models.js';
+import { buildThrowable, wantThrowable, LIE } from './throw-models.js';
+import { WEAPON_MODELS_EVENT } from './weapon-models.js';
 
 export const THROW_ORDER = ['t_frag', 't_smoke', 't_flash', 't_knife'];
 const GRAV = 9.8;
 const RAD = 0.045;            // collision radius of a projectile
 const SIM_DT = 1 / 60;
+const PULL = 0.13;            // s after the key went down: the off hand has the ring
+const RINGF = { thumb: [0.10, 0.42, 0.34, 0.42, 0.30], index: [0.02, 0.92, 1.12, 0.58], middle: [0, 1.02, 1.20, 0.62], ring: [-0.03, 1.12, 1.24, 0.66], pinky: [-0.08, 1.20, 1.20, 0.64] };      // forefinger hooked through the ring, thumb on it
 const OPEN = 0.2;             // of the throwing movement: arm out, the fingers let go
+const smooth01 = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
 
 // ---------------------------------------------------------------- smoke volumes
@@ -93,12 +97,6 @@ export function throwTracks() {
       [0.42, 0.092, -0.228, -0.655, -0.12, -0.10, -0.98, -0.56, 0.82, -0.02], [0.60, 0.130, -0.370, -0.500, -0.05, -0.20, -0.98, -0.95, 0.30, 0.00], [0.80, 0.200, -0.620, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10], [1, 0.200, -0.640, -0.360, 0, 0.10, -0.98, -0.98, 0.10, 0.10]]) },
     knifeGo: { r: R([[0, ...kn], [0.20, 0.085, 0.015, -0.650, 0, 0.35, -0.94, -0.30, -0.90, -0.33], [0.40, -0.010, -0.080, -0.680, -0.15, -0.30, -0.95, -0.20, -0.93, 0.32], [0.68, -0.100, -0.330, -0.500, -0.40, -0.75, -0.50, 0.30, -0.65, 0.70], [1, -0.080, -0.640, -0.380, -0.35, -0.85, -0.30, 0.45, -0.45, 0.75]]) },
   });
-}
-
-const PROTO = new Map();   // one model per kind; the thrown copies share its geometry (building a new set per throw was never freed)
-function buildProjectileMesh(kind) {
-  if (!PROTO.has(kind)) PROTO.set(kind, buildThrowable(kind));
-  return PROTO.get(kind).clone();
 }
 
 // ---------------------------------------------------------------- manager
@@ -244,7 +242,7 @@ export class Throwables {
   /** Launch any throwable into the world (also used by bots and tests). fuse = seconds left (frag/flash). */
   spawn(id, pos, vel, thrower = null, fuse) {
     const d = ITEMS[id];
-    const mesh = buildProjectileMesh(d.kind);
+    const mesh = buildThrowable(d.kind);
     if (d.kind !== 'knife') mesh.scale.setScalar(1.15);
     for (const n of ['pin', 'lever']) { const o = mesh.getObjectByName(n); if (o) o.visible = false; }      // both are off by now
     mesh.position.copy(pos);
@@ -312,7 +310,7 @@ export class Throwables {
         if (!sim && p.kind === 'knife' && -vn > 9 && Math.random() < 0.7) {
           // sticks into the surface, blade first
           p.mesh.quaternion.setFromUnitVectors(_w.set(0, 0, 1), _v.set(dx, dy, dz));
-          p.mesh.position.copy(P).addScaledVector(_v, 0.05);
+          p.mesh.position.copy(P).addScaledVector(_v, RAD + 0.034 - 0.138);      // 34 mm deep
           p.rest = true; p.stuck = true; V.set(0, 0, 0);
           this.game.audio.sfx('knife_stick', { pos: P.clone() });
           this.game.effects.impact(wall, P.x - dx * 0.1, P.y - dy * 0.1, P.z - dz * 0.1, dx, dy, dz, wall.box.mat || 'concrete', false);
@@ -334,6 +332,19 @@ export class Throwables {
     const th = terrainH(P.x, P.z);
     if (P.y < th + RAD) { P.y = th + RAD; if (V.y < 0) V.y = -V.y * 0.3; if (Math.abs(V.y) < 1.4) { p.ground = true; V.y = 0; } }
     if (p.t > 14) p.rest = true;
+  }
+
+  /** On the ground it tips over on its side and rolls the way a tin or a ball rolls; what it lies on is its own skin, not the bigger ball it is reckoned with. True when it lies still. */
+  rollOn(p, dt) {
+    const L = LIE[p.kind], q = p.mesh.quaternion, s = 1.15, k = 1 - Math.exp(-9 * dt), vx = p.vel.x, vz = p.vel.z, sp = Math.hypot(vx, vz), a = _v.set(0, 1, 0).applyQuaternion(q);
+    const w = _w.set(a.x, 0, a.z); if (w.lengthSq() < 0.02) w.set(vz, 0, -vx); if (w.lengthSq() < 1e-6) w.set(1, 0, 0); w.normalize();
+    if (sp > 0.25) { const c = w.x * vz - w.z * vx < 0 ? -1 : 1; _n.set(vz / sp * c, 0, -vx / sp * c); w.lerp(_n, k * 0.5).normalize(); }      // across the way it goes
+    w.multiplyScalar(Math.cos(L.tip)); w.y = -Math.sin(L.tip);
+    const left = a.angleTo(w); q.premultiply(_tq.setFromUnitVectors(a, _tp.copy(a).lerp(w, left > 0.004 ? k : 1).normalize()));
+    p.sink = (p.sink || 0) + (RAD - L.r * s - (p.sink || 0)) * k;
+    if (!p.rest) { p.mesh.rotateOnWorldAxis(_n.set(vz, 0, -vx).normalize(), sp * dt / (L.r * s)); return false; }
+    let off = 0; if (L.flats) { const st = Math.PI * 2 / L.flats, d = _tp.set(0, -1, 0).applyQuaternion(_tq.copy(q).invert()), r = Math.atan2(d.x, d.z) / st; off = (r - 0.5 - Math.round(r - 0.5)) * st; p.mesh.rotateY(off * k); }      // a hexagon ends on one of its sides
+    return left < 0.004 && Math.abs(off) < 0.004 && Math.abs(RAD - L.r * s - p.sink) < 2e-4;
   }
 
   onBounce(p, speed) {
@@ -744,13 +755,15 @@ export class Throwables {
   buildArm() {
     this.arm = new THREE.Group(); this.arm.visible = false; this.armItem = null;
     this.game.vm.scene.add(this.arm);
+    window.addEventListener(WEAPON_MODELS_EVENT, (e) => { const k = this.armKind; if (k && this.armItem?.userData.light && this.busy && e.detail?.includes('mod:t_' + k)) this.setArmItem(k); });      // the full version has come while it is in the hand
   }
 
   setArmItem(kind) {
     if (this.armItem) this.arm.remove(this.armItem);
-    this.armItem = new THREE.Group(); this.armItem.add(buildProjectileMesh(kind));
+    const model = buildThrowable(kind); this.armKind = kind; this.armItem = new THREE.Group(); this.armItem.add(model); this.armItem.userData.light = model.userData.light;
     this.armItem.traverse((o) => { o.castShadow = false; });
     if (kind === 'knife') this.armItem.children[0].rotation.y = Math.PI;      // held by the blade, handle out
+    if (this.armPin) this.arm.remove(this.armPin); this.armPin = null; if (this.armLever) this.arm.remove(this.armLever.o); this.armLever = null;
     this.arm.add(this.armItem);
     this.armKnife = kind === 'knife'; this.armGrip = fitted('t:' + kind) || holdOf(POSES[kind === 'knife' ? 'r_pinch' : 'r_throw']);
   }
@@ -782,15 +795,35 @@ export class Throwables {
     if (H && H.fuse < 1.2) h.p.x += Math.sin(H.t * 60) * 0.003;            // trembles when the fuse is about to run out
     const out = !H && t >= OPEN;                                             // let go: from this picture on it is in the air (launch), never in both places
     const shut = this.armGrip.f || (knife ? 'pinch' : 'ball'); R.begin(h, shut).mix(null, 0, H || t < OPEN - 0.05 ? shut : t < (under ? 0.27 : 0.34) ? 'open' : 'relaxed', 1).end(dt, { rate: out && t < 0.34 ? 60 : 30 });      // the fingers fly open, then fall half shut: the arm has nothing more to say
-    L.begin(l, 'pinch').end(dt, { rate: 30 });
     L.visible = !!clip.l && l.p.y > -0.6;
     this.armItem.visible = !out; this.armItem.scale.setScalar(1);
-    const pin = this.armItem.getObjectByName('pin'); if (pin) pin.visible = !!H && H.t < 0.16;      // the off hand has it
     // the thing sits in the hand: undo the hold
     _tq.copy(this.armGrip.q).invert(); _tp.copy(this.armGrip.p).negate().applyQuaternion(_tq);
     this.armItem.quaternion.copy(h.q).multiply(_tq); this.armItem.position.copy(_tp).applyQuaternion(h.q).add(h.p);
+    // the off hand goes for the ring wherever that is, and draws it away
+    if (!knife && H) { const w = smooth01((H.t - 0.02) / 0.07) - smooth01((H.t - PULL) / 0.20); if (w > 0 && this.pinch) l.p.addScaledVector(_v.fromArray(LIE[this.armKind].ring).applyQuaternion(this.armItem.quaternion).add(this.armItem.position).sub(l.p).sub(_w.copy(this.pinch).applyQuaternion(l.q)), w); }
+    L.begin(l, knife ? 'pinch' : RINGF).end(dt, { rate: 40 });
+    { L.hand.updateMatrixWorld(true); const a = L.bone.thumb3.localToWorld(_v.set(0, -0.009, -0.016)).add(L.bone.index3.localToWorld(_w.set(0, -0.009, -0.014))).multiplyScalar(0.5); this.pinch = (this.pinch || new THREE.Vector3()).copy(this.arm.worldToLocal(a)).sub(l.p).applyQuaternion(_tq.copy(l.q).invert()); }      // where thumb and forefinger meet, from the wrist
     if (A && !knife && t > OPEN - 0.10) { const k = clamp((t - OPEN + 0.10) / 0.10, 0, 1) ** 2; this.armItem.position.add(_tp.set(-0.016 * k, 0, -0.058 * k).applyQuaternion(h.q)); }      // it rolls out over the finger ends as the hand opens
     R.solve(this.arm, { swivel: true, dt }); L.solve(this.arm, { swivel: true, dt });
+    if (!knife) this.loose(H, A, l, t, dt);
+  }
+
+  /** What comes off: the off hand takes the pin away by its ring, the lever springs off as the fingers open. */
+  loose(H, A, l, t, dt) {
+    const it = this.armItem, pin = it.getObjectByName('pin'), lever = it.getObjectByName('lever');
+    if (pin && !this.armPin && (A || H.t >= PULL)) {
+      const o = this.armPin = pin.clone(); pin.visible = false; it.updateMatrix(); o.position.copy(it.position); o.quaternion.copy(it.quaternion); this.arm.add(o);
+      o.userData = { q: l.q.clone().invert().multiply(o.quaternion), p: o.position.clone().sub(l.p).applyQuaternion(_tq.copy(l.q).invert()) };
+    }
+    if (this.armPin) {
+      const o = this.armPin, u = o.userData, k = H ? clamp((H.t - PULL) / 0.07, 0, 1) : 1; o.visible = !!H && this.armL.visible && H.t < 0.5;
+      _tp.fromArray(LIE[this.armKind].ring).applyQuaternion(u.q).add(u.p); _tp.subVectors(this.pinch, _tp).multiplyScalar(k).add(u.p); o.position.copy(_tp).applyQuaternion(l.q).add(l.p); o.quaternion.copy(l.q).multiply(u.q);      // the ring slides between thumb and finger
+    }
+    if (lever && A && t > OPEN - 0.05 && !this.armLever) {
+      const o = lever.clone(); lever.visible = false; o.position.copy(it.position); o.quaternion.copy(it.quaternion); this.arm.add(o); this.armLever = { o, t: 0, v: new THREE.Vector3(0.75, 1.15, -1.1), a: new THREE.Vector3(0.3, 0.5, -1).normalize() };
+    }
+    if (this.armLever) { const F = this.armLever; F.t += dt; F.v.y -= GRAV * dt; F.o.position.addScaledVector(F.v, dt); F.o.rotateOnAxis(F.a, 19 * dt); F.o.visible = F.t < 0.5; }
   }
 
   // ------------------------------------------------ HUD
@@ -822,6 +855,7 @@ export class Throwables {
       const total = THROW_ORDER.reduce((s, id) => s + (this.counts[id] || 0), 0);
       if (!(this.counts[this.sel] > 0) && total > 0 && !this.hold) this.sel = THROW_ORDER.find((id) => this.counts[id] > 0);
       const d = ITEMS[this.sel], n = this.counts[this.sel] || 0;
+      if (n > 0 && this.game.state === 'raid') wantThrowable(d.kind);
       const key = `${this.sel}|${n}|${total}|${bindKey('throw')}|${bindKey('throwCycle')}`;
       if (E.panel._k !== key) {
         E.panel._k = key;
@@ -912,10 +946,9 @@ export class Throwables {
           p.mesh.rotateX(p.roll);
         } else if (!p.stuck && !p.flat) { p.flat = true; p.mesh.rotation.set(0, rand(0, 6.28), 0); }
       } else if (!p.rest) {
-        if (p.ground) { if (Math.hypot(p.vel.x, p.vel.z) > 0.02) p.mesh.rotateOnWorldAxis(_v.set(p.vel.z, 0, -p.vel.x).normalize(), Math.hypot(p.vel.x, p.vel.z) * dt / RAD * 0.5); }
-        else p.mesh.rotateOnAxis(p.spinAxis, p.spin * dt);
-      } else if (!p.laid) { p.laid = true; if (p.kind !== 'frag') { p.mesh.rotation.set(Math.PI / 2, rand(0, 6.28), 0, 'YXZ'); } }
-      if (!p.stuck) { p.mesh.position.copy(p.pos); if (p.ground && this.game.world?.skin) { const y0 = p.pos.y - RAD; p.mesh.position.y += this.game.world.skin(p.pos.x, p.pos.z, y0) - y0; } }
+        if (p.ground) this.rollOn(p, dt); else p.mesh.rotateOnAxis(p.spinAxis, p.spin * dt);
+      } else if (!p.laid && this.rollOn(p, dt)) p.laid = true;
+      if (!p.stuck) { p.mesh.position.copy(p.pos); if (p.ground && this.game.world?.skin) { const y0 = p.pos.y - RAD; p.mesh.position.y += this.game.world.skin(p.pos.x, p.pos.z, y0) - y0; } if (p.sink) p.mesh.position.y -= p.sink; }
       if (p.from) {
         p.join += dt / (p.joinT || 0.13); if (p.join >= 1 || p.stuck || p.rest) p.from = null; else p.mesh.position.addScaledVector(p.from, (1 - p.join) ** 2);
         if (p.kind !== 'knife') p.mesh.scale.setScalar(p.from ? 1 + 0.15 * p.join : 1.15);

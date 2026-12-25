@@ -102,6 +102,7 @@ const SMEAR = [];
 const FEEL = { push: 0.006, freq: 62, die: 16 };
 const lerpH = (A, B, k) => { A.p.lerp(B.p, k); A.q.slerp(B.q, k); return A; };
 
+const open = (o) => { if (o.isMesh) for (const m of [o.material].flat()) if (!m.isShaderMaterial) m.clippingPlanes = OPEN; };
 export class MeleeRig {
   constructor(vm, def) {
     this.vm = vm; this.def = def; this.snapT = 9; this.snapAx = new V3(); this.landed = -1; this.gun = vm.gun; this.holder = vm.holder; this.R = vm.armR; this.L = vm.armL;
@@ -121,9 +122,11 @@ export class MeleeRig {
     }
     this.fold = vm.gun.fold || null; this.fo = [0, 0]; this.foOff = [0, 0]; this.foV = [0, 0]; this.foAt = [0, 0]; this.foB = [null, null]; this.airK = 0; this.A = newHold(); this.A2 = newHold(); this.lt = { a: 0.6, v: 0, p: new V3(), u: new V3(), g: new V3(0, -9.8, 0), on: false };
     this.pivot = new V3(...(this.set.pivot || [0, 0, 0]));
-    SKIN.constant = 1e6; this.inK = -1; this.gun.group.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (!m.isShaderMaterial) m.clippingPlanes = OPEN; });
+    SKIN.constant = 1e6; this.inK = -1; this.gun.group.traverse(open);
     if (this.R) { this.holder.add(this.R, this.L); this.R.visible = this.L.visible = true; this.R.fresh = this.L.fresh = true; this.R.swivel = this.L.swivel = null; }
   }
+  /** The surfaces were changed for finer ones while the weapon was in hand (weapons.js sharpenBlade). */
+  dressed(L) { L.forEach(open); for (const g of this.smear || []) g.removeFromParent(); this.smear = null; }
   _next() { const f = this.set?.fidget?.every || [8, 14]; return f[0] + Math.random() * (f[1] - f[0]); }
 
   /** The swing met something: freeze for a few hundredths, then catch up; hard things throw the blade back. */
