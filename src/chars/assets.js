@@ -55,7 +55,8 @@ export class CharAtlas {
   /** Work that can wait, a little of it every frame: pictures (each is one step) and the finer shapes of people (generators, see mergeParts). */
   later(job) { this.jobs.push(job); if (!this.raf) this.raf = requestAnimationFrame(this.tick ||= () => this.work()); }
   work(ms = 2.5) {
-    this.raf = 0; const t = performance.now(); let u = t; while (this.jobs.length && u - t < ms) { const j = this.jobs[0]; let done = true; try { done = j.next().done; } catch (e) { console.warn('[chars]', e); } if (done) this.jobs.shift(); const n = performance.now(); this.slow = Math.max(this.slow, n - u); u = n; if (done && j.gpu) break; }
+    this.raf = 0; const t = performance.now(), many = this.jobs.length > 12; let u = t, drawn = 0; while (this.jobs.length && u - t < ms) { let at = 0, best = 1e9; for (let i = 0; i < this.jobs.length; i++) { const q = this.jobs[i], d = q.gpu ? -1 : q.near ? q.near() : 50; if (d < best) { best = d; at = i; } } if (best < 16) ms = Math.max(ms, 6);   // pictures first (without them clothes are grey), then the shapes of those who stand nearest; somebody close by may take more of the frame
+      const j = this.jobs[at]; let done = true; try { done = j.next().done; } catch (e) { console.warn('[chars]', e); } if (done) this.jobs.splice(at, 1); const n = performance.now(); this.slow = Math.max(this.slow, n - u); u = n; if (done && j.gpu && ++drawn >= (many ? 3 : 1)) break; }
     if (this.jobs.length) this.raf = requestAnimationFrame(this.tick);
   }
   /** Everything at once (behind a loading screen). */
@@ -65,8 +66,14 @@ export class CharAtlas {
   cell(name, units = 1) {
     let c = this.cells.get(name); if (c) { c.used = ++this.use; return c; } let at = this.find(units); if (at < 0) { this.evict(units); at = this.find(units); } if (at < 0) {   // no room at all: borrow a picture of the same sort for now rather than paint over somebody's clothes
       const sort = (n) => (/^gun/.test(n) ? 1 : /^(face|bala)/.test(n) ? 2 : units); console.warn('[chars] atlas full', name); for (const [k, q] of this.cells) if (sort(k) === sort(name) && q.units === units) { return q; } return this.cells.values().next().value; }
-    const X = at % U, Y = Math.floor(at / U); for (let j = 0; j < units; j++) for (let i = 0; i < units; i++) this.free.delete((Y + j) * U + X + i); c = { x: X / U, y: Y / R, sx: units / U, sy: units / R, units, at, used: ++this.use, refs: 0, ok: false }; this.cells.set(name, c);
+    const X = at % U, Y = Math.floor(at / U); for (let j = 0; j < units; j++) for (let i = 0; i < units; i++) this.free.delete((Y + j) * U + X + i); c = { x: X / U, y: Y / R, sx: units / U, sy: units / R, units, at, used: ++this.use, refs: 0, ok: false }; this.cells.set(name, c); this.prime(c, DATA.J.mean?.[name]);
     c.load = Promise.all(['c', 'n'].map((k) => image(`${name}_${k}`))).then(([a, b]) => new Promise((done) => { const A = this, own = () => A.cells.get(name) === c, job = (function* () { if (own()) A.draw(A.c, a, c, 0); yield; if (own()) A.draw(A.n, b, c, b ? Math.max(3, Math.round(b.width / b.height)) : 3); c.ok = true; done(); })(); job.gpu = true; A.later(job); })); return c;
+  }
+  /** Fills a place with the mean colour of the picture that is on its way, so nobody has a grey face or somebody else's clothes in the meantime. */
+  prime(c, mean) {
+    const r = this.r, p = r.getRenderTarget(), old = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); for (const [rt, col, al] of [[this.c, new THREE.Color(mean ? '#' + mean : 0x808080), 1], [this.n, new THREE.Color().setRGB(0.5, 0.5, 0.85, THREE.LinearSRGBColorSpace), 0]]) {
+      const S = rt.width, w = Math.round(c.sx * S); rt.scissorTest = true; r.setClearColor(col, al); for (let l = 0; w >> l; l++) { rt.scissor.set(Math.round(c.x * S) >> l, Math.round(c.y * rt.height) >> l, w >> l, w >> l); r.setRenderTarget(rt, 0, l); r.clear(true, false, false); } rt.scissorTest = false; rt.scissor.set(0, 0, S, rt.height); }
+    r.setClearColor(old, a); r.setRenderTarget(p);
   }
   find(n) { for (let y = 0; y + n <= R; y += n) for (let x = 0; x + n <= U; x += n) { let ok = true; for (let j = 0; j < n && ok; j++) for (let i = 0; i < n; i++) if (!this.free.has((y + j) * U + x + i)) { ok = false; break; } if (ok) return y * U + x; } return -1; }
   /** Throws out pictures nobody on the map wears any more, oldest first. */

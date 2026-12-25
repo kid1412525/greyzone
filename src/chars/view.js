@@ -35,7 +35,9 @@ class Wear {
   constructor(list, key) { this.list = list; this.key = key; this.g = []; this.refs = 0; this.cells = [...new Set(list.map((o) => o.tex || DATA.J.parts[o.part]?.tex).filter(Boolean))]; }
   level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); if (this.refs) this.hold(1); } return this.g[l]; }
   /** The shape for this level if it is there; otherwise it is made bit by bit in the next frames and the best one there is comes back. */
-  soon(l) { const old = l ? null : this.g[0], stale = old && this.coarse && fine > 0; if (this.g[l] && !stale) return this.g[l]; if (l === 2) return this.level(2); if (!(this.wait ||= new Set()).has(l)) { this.wait.add(l); const w = this; atlas.later((function* () { const c = fine < 1, g = yield* mergeSteps(atlas, w.list, l); w.wait.delete(l); if (!w.refs) { g.dispose(); return; } if (!l) w.coarse = c; w.g[l]?.dispose(); w.g[l] = g; w.hold(1); })()); } return this.g[l] || this.g[2] || this.g[1] || this.g[0] || this.level(2); }
+  soon(l) { const old = l ? null : this.g[0], stale = old && this.coarse && fine > 0; if (this.g[l] && !stale) return this.g[l]; if (l === 2) return this.level(2); if (!(this.wait ||= new Set()).has(l)) { this.wait.add(l); const w = this, job = (function* () { const c = fine < 1, g = yield* mergeSteps(atlas, w.list, l); w.wait.delete(l); if (!w.refs) { g.dispose(); return; } if (!l) w.coarse = c; w.g[l]?.dispose(); w.g[l] = g; w.hold(1); })(); job.near = () => (w.at || 60) + (l ? 0 : 0.5); atlas.later(job); } return this.g[l] || (l ? this.g[0] || this.g[2] : this.g[1] || this.g[2]) || this.level(2); }
+  /** Distance of the nearest person who wears it, for the order of the work. */
+  seen(d) { const t = performance.now(); if (d < (this.at ?? 1e9) || t - this.seenAt > 400) { this.at = d; this.seenAt = t; } }
   /** All pictures there? */
   ready() { for (const c of this.cells) { const q = atlas.cells.get(c); if (q && !q.ok) return false; } return true; }
   /** How far the clothes stick out in the rest pose: hollow of the right shoulder (where a stock lies), chest and back (pack). */
@@ -74,7 +76,9 @@ export class CharView {
     const s = { p: _v.sub(P[best]).applyQuaternion(_q.copy(D[best]).invert()).add(b[best]).toArray(), r: r * (0.8 + Math.random() * 0.5) }; this.spots.push(s); if (this.spots.length > 24) return; if (this.spots.length === 1) { const l = this.lod; this.lod = -1; this.level(l); } else for (const g of this.own) if (g) { paint(g, s); g.attributes.tint.needsUpdate = true; }
   }
   /** Level for this distance. Bodies on the ground need it too: they are walked up to and searched. */
-  detail(dist, low, rank = 0) { this.level(low ? (dist < 15 && rank < 8 ? 1 : 2) : dist < 12 && rank < 5 ? 0 : dist < 36 && rank < 14 ? 1 : 2); this.mesh.castShadow = dist < 60; }
+  /** The finest shape within 15 m, the coarsest never within 40 m; a little slack on the way out so nobody flickers between two. The finer one is made ready before it is needed. */
+  detail(dist, low, rank = 0) { const l = this.lod, W = this.wear; W.seen(dist); if (dist < 60) W.soon(1); if (!low && dist < 30 && rank < 20) W.soon(0);
+    this.level(low ? (dist < 15 && rank < 12 ? 1 : 2) : dist < (l === 0 ? 17 : 15) && rank < (l === 0 ? 18 : 16) ? 0 : dist < 15 || (dist < (l === 1 ? 44 : 40) && rank < 26) ? 1 : 2); this.mesh.castShadow = dist < 60; }
   /** s: see Pose.step. dist: metres to the camera, already corrected for the zoom. rank: place in the order of distance (only the nearest few get the full figure). */
   step(dt, s, dist, low = false, rank = 0) {
     this.detail(dist, low, rank); if (this.rag) { this.rag.step(dt); return; } s.gun = this.gun; if (!this.gun) s.free = true;

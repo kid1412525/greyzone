@@ -27,8 +27,15 @@ export class Part {
   simplify(ratio, err = 0.02, lock = null, rough = false) {
     const V = this.V, P = new Float32Array(this.p), A = new Float32Array(V * 9); for (let v = 0; v < V; v++) { A.set([this.n[v * 3], this.n[v * 3 + 1], this.n[v * 3 + 2], this.u[v * 2], this.u[v * 2 + 1]], v * 9); for (let k = 0; k < 4; k++) A[v * 9 + 5 + k] = this.sw[v * 4 + k] * (1 + this.si[v * 4 + k] * 0.01); }
     const target = Math.max(3, Math.floor(this.i.length * ratio / 3) * 3), [idx] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(this.i), P, 3, A, 9, rough ? [0.08, 0.08, 0.08, 0.35, 0.35, 0, 0, 0, 0] : [0.5, 0.5, 0.5, 0.8, 0.8, 0.15, 0.15, 0.15, 0.15], lock, target, err, rough ? ['Prune', 'Permissive'] : ['Prune']);
-    const o = new Part(), m = new Map(); for (const v of idx) { let q = m.get(v); if (q === undefined) { q = o.vert(this.p.slice(v * 3, v * 3 + 3), this.n.slice(v * 3, v * 3 + 3), this.u.slice(v * 2, v * 2 + 2), this.si.slice(v * 4, v * 4 + 4), this.sw.slice(v * 4, v * 4 + 4), this.z[v]); m.set(v, q); } o.i.push(q); } return o;
+    const o = new Part(), m = new Map(); for (const v of idx) { let q = m.get(v); if (q === undefined) { q = o.vert(this.p.slice(v * 3, v * 3 + 3), this.n.slice(v * 3, v * 3 + 3), this.u.slice(v * 2, v * 2 + 2), this.si.slice(v * 4, v * 4 + 4), this.sw.slice(v * 4, v * 4 + 4), this.z[v]); m.set(v, q); } o.i.push(q); } return smooth(this, o);
   }
+}
+/** A corner of a coarse shape stands for a whole patch of the fine one: it gets the mean direction of that patch. With the direction of a single fold every big triangle would catch the light in its own way and look like bent metal. */
+function smooth(g, o) {
+  if (o.V > g.V * 0.8 || !o.V) return o; const p = g.p, n = g.n, q = o.p, N = o.n, S = new Float64Array(o.V * 3), c = 0.03, K = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512, G = new Map(), F = (v) => Math.floor(v / c);
+  for (let v = 0; v < o.V; v++) { const k = K(F(q[v * 3]), F(q[v * 3 + 1]), F(q[v * 3 + 2])), L = G.get(k); if (L) L.push(v); else G.set(k, [v]); }
+  for (let v = 0; v < g.V; v++) { const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2], a = n[v * 3], b = n[v * 3 + 1], d = n[v * 3 + 2], X = F(x), Y = F(y), Z = F(z); let best = 1e9; const hit = []; for (let r = 1; r < 4 && best > 1e8; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) for (const e of G.get(K(X + i, Y + j, Z + k)) || []) { if (a * N[e * 3] + b * N[e * 3 + 1] + d * N[e * 3 + 2] < 0.25) continue; const D = (q[e * 3] - x) ** 2 + (q[e * 3 + 1] - y) ** 2 + (q[e * 3 + 2] - z) ** 2; if (D < best - 1e-10) { best = D; hit.length = 0; hit.push(e); } else if (D < best + 1e-10) hit.push(e); } for (const e of hit) { S[e * 3] += a; S[e * 3 + 1] += b; S[e * 3 + 2] += d; } }
+  for (let v = 0; v < o.V; v++) { const l = Math.hypot(S[v * 3], S[v * 3 + 1], S[v * 3 + 2]); if (l > 1e-6) for (let k = 0; k < 3; k++) N[v * 3 + k] = S[v * 3 + k] / l; } return o;
 }
 /** Simplified cloth with two sides (hoods, capes, coat tails) shares vertices between them, simplified weapons between opposite faces: triangles that look away from their vertex normals get vertices of their own. */
 export function facing(g) {
