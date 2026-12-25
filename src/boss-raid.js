@@ -200,7 +200,7 @@ function fillCache(mapId, tier = 'normal') {
   if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
-  for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000)) grid.autoAdd(pc);   // 極秘 pays more than one ₵3,000,000 stack holds
+  for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal))) / 1000) * 1000)) grid.autoAdd(pc);   // in stacks, whatever a stack holds
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_raitei', 'w_mrad', 'w_kb']));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });

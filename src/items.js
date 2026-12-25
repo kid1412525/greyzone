@@ -606,7 +606,7 @@ export const ITEMS = {
   rig_crimson: { name: '紅蓮装甲リグ「紅蓮帯」', short: '紅蓮帯', type: 'rig', gw: 6, gh: 5, pouches: [[0, 0, 2, 2], [2, 0, 2, 2], [4, 0, 2, 2], [0, 2, 1, 3], [1, 2, 1, 3], [2, 2, 1, 3], [3, 2, 1, 3], [4, 2, 1, 3], [5, 2, 1, 3]], w: 2, h: 1, price: 600000, rarity: 5, armorClass: 5, maxDur: 75, speed: -0.04, noTrade: true, color: '#6c1618', desc: '2×2ポーチ3つ・1×3ポーチ6本（計30マス）にクラス5の装甲を一体化した至宝のリグ。ボディアーマー未装着時は胸部・腹部を防護する。【超希少】' },
 
   // ---------------- cash ----------------
-  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 3000000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
+  cash: { name: '現金 ₵', short: '₵', type: 'cash', w: 1, h: 1, stack: 300000000, price: 1, color: '#6b8f4e', desc: 'そのまま資金になる。' },
 };
 
 // ---------------- 物価調整: gear follows the pricier loot (player request) ----------------

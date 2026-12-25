@@ -614,7 +614,8 @@ export class Player {
 
     // stamina
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
+    if (!this.grounded && !this.vault) { /* in the air (long jumps in low gravity): the legs do no work, nothing is spent and nothing comes back */ }
+    else if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
     else { this.staminaDelay -= dt; if (this.staminaDelay <= 0) this.stamina = Math.min(100, this.stamina + 11 * fxMul(this, 'regen') * dt); }
     if (this.stamina < 5) { this.breathCd -= dt; if (this.breathCd <= 0) { g.audio.sfx('breath'); this.breathCd = 2.2; } }
     this.sprintK = damp(this.sprintK, sprint && hs > 3 ? 1 : 0, 8, dt);
@@ -827,7 +828,7 @@ export class Player {
     if (want) {
       if (!S.holding) { S.holding = true; S.holdT = 0; g.audio.sfx('breath', { volume: 0.35, pitch: 1.15 }); }
       S.holdT += dt;
-      this.stamina = Math.max(0, this.stamina - 6 * dt); this.staminaDelay = 1;
+      if (this.grounded) { this.stamina = Math.max(0, this.stamina - 6 * dt); this.staminaDelay = 1; }
       if (S.holdT >= breathHoldOf(d) || this.stamina <= 5) { S.lock = true; S.holding = false; S.exhale = 1; g.audio.sfx('breath', { volume: 0.6 }); }
     } else {
       if (S.holding) { S.holding = false; S.exhale = Math.max(S.exhale, 0.45); }
