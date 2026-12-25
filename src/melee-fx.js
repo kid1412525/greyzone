@@ -16,17 +16,17 @@ const rnd = (a, b) => a + Math.random() * (b - a);
  * idle = particle style around the blade, hit = world impact style.
  */
 export const MELEE_FX = {
-  karambit: { name: '紅爪', trail: '#ff1e3c', glow: '#ff2a44', glowK: 1.5, idle: 'mote', rate: 7, hit: 'crimson' },
+  karambit: { name: '紅爪', trail: '#ff1e3c', glow: '#ff2a44', glowK: 1.5, idle: 'mote', rate: 1.6, hit: 'crimson' },
   tanto: { name: '紫電', trail: '#a46bff', glow: '#9b5cff', glowK: 1.6, idle: 'spark', rate: 9, hit: 'arc' },
   bowie: { name: '金鷲', trail: '#ffc24a', glow: '#ffbe40', glowK: 1.5, idle: 'glint', rate: 0.6, hit: 'gold' },
   machete: { name: '旋風', trail: '#9cf4ff', glow: '#7ff0ff', glowK: 1.35, idle: 'wind', rate: 6, hit: 'gust' },
   tomahawk: { name: '烈火', trail: '#ff7a24', glow: '#ff6a1a', glowK: 1.7, idle: 'ember', rate: 8, hit: 'quake', root: 0.62 },
   hotblade: { name: '灼熱', trail: '#ff6a14', cool: '#4a0602', glow: '#ff6a1a', glowK: 1.9, idle: 'ember', rate: 14, hit: 'burn' },
-  sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff3a1a', glowK: 1.4, idle: 'ember', rate: 4, hit: 'quake', root: 0.72 },
+  sledge: { name: '鬼哭', trail: '#ff2a12', glow: '#ff4a14', glowK: 1.35, idle: 'ember', rate: 4, hit: 'quake', root: 0.72 },
   balisong: { name: '鱗粉', trail: '#9aa6ff', glow: '#8f9cff', glowK: 1.2, rate: 0, hit: 'scales' },      // 揚羽: no glow of its own; a pinch of dust off a wing where it bites
   // boss trophies keyed by their item `motion` (they share a model kind with a buyable blade)
-  tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 9, hit: 'shatter' },
-  oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 6, hit: 'crescent' },
+  tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 3, hit: 'shatter' },
+  oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 1.6, hit: 'crescent' },
 };
 
 /** Blades without a signature: only the air they cut. */
@@ -62,7 +62,7 @@ export class MeleeViewFX {
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3));
     pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3));
     this.pGeo = pg;
-    this.points = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.012, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    this.points = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.0075, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
     this.points.frustumCulled = false; this.points.renderOrder = 6;
     scene.add(this.points);
     this.parts = [];
@@ -162,10 +162,10 @@ export class MeleeViewFX {
     const P = { p, v: new THREE.Vector3(), c, t: 0, life: 0.8, g: 0, drag: 1.5, flick: false };
     if (type === 'ember') { P.v.set(rnd(-0.03, 0.03), rnd(0.05, 0.14), rnd(-0.03, 0.03)); P.life = rnd(0.5, 1.1); P.g = 0.04; P.flick = true; c.multiplyScalar(rnd(1.4, 2.4)); }
     else if (type === 'spark') { P.v.set(rnd(-0.25, 0.25), rnd(-0.1, 0.25), rnd(-0.25, 0.25)); P.life = rnd(0.08, 0.22); P.drag = 6; P.flick = true; c.lerp(new THREE.Color('#ffffff'), Math.random() * 0.5).multiplyScalar(2.4); }
-    else if (type === 'mote') { P.v.set(rnd(-0.02, 0.02), rnd(-0.015, 0.03), rnd(-0.02, 0.02)); P.life = rnd(0.7, 1.4); c.multiplyScalar(rnd(1.0, 1.8)); }
+    else if (type === 'mote') { P.v.set(rnd(-0.02, 0.02), rnd(-0.015, 0.03), rnd(-0.02, 0.02)); P.life = rnd(0.3, 0.5); c.multiplyScalar(rnd(0.5, 0.9)); }
     else if (type === 'glint') { P.v.set(0, 0, 0); P.life = 0.10; c.lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(1.5); }      // short: it stays in the air where the point was
-    else if (type === 'frost') { P.v.set(rnd(-0.012, 0.012), rnd(-0.02, 0.004), rnd(-0.012, 0.012)); P.life = rnd(0.7, 1.3); P.g = -0.03; P.drag = 2; P.flick = Math.random() < 0.4; c.lerp(new THREE.Color('#ffffff'), rnd(0.25, 0.7)).multiplyScalar(rnd(1.2, 2.2)); }
-    else if (type === 'haze') { P.v.set(rnd(-0.03, 0.03), rnd(-0.004, 0.018), rnd(-0.03, 0.03)); P.life = rnd(1.0, 1.8); P.drag = 0.8; if (Math.random() < 0.25) c.lerp(new THREE.Color('#ffffff'), 0.6); c.multiplyScalar(rnd(0.7, 1.5)); }
+    else if (type === 'frost') { P.v.set(rnd(-0.012, 0.012), rnd(-0.02, 0.004), rnd(-0.012, 0.012)); P.life = rnd(0.7, 1.3); P.g = -0.03; P.drag = 2; P.flick = Math.random() < 0.4; c.lerp(new THREE.Color('#ffffff'), rnd(0.25, 0.7)).multiplyScalar(rnd(0.35, 0.9)); }
+    else if (type === 'haze') { P.v.set(rnd(-0.03, 0.03), rnd(-0.004, 0.018), rnd(-0.03, 0.03)); P.life = rnd(0.35, 0.6); P.drag = 0.8; c.multiplyScalar(rnd(0.4, 0.8)); }
     else if (type === 'wind') { P.v.set(rnd(-0.12, -0.04), rnd(-0.01, 0.03), rnd(0.02, 0.08)); P.life = rnd(0.35, 0.7); P.drag = 0.6; c.multiplyScalar(rnd(0.6, 1.2)); }
     this.parts.push(P);
   }

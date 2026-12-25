@@ -97,6 +97,7 @@ function panelHTML(game) {
     ${onOff('mmOn', 'ミニマップを表示', 'SHOW MINIMAP')}
     ${mmSeg('mmSize', 'サイズ', 'SIZE', [['s', '小', 'S'], ['m', '中', 'M'], ['l', '大', 'L']])}
     ${mmSeg('mmRotate', '向き', 'ORIENTATION', [[true, '自分の向きが上', 'ROTATE'], [false, '北が上', 'NORTH UP']])}
+    ${mmSeg('mmMarks', '金庫と鍵部屋の印', 'SAFES & LOCKED DOORS', [[true, '出す', 'SHOW'], [false, '出さない', 'HIDE']])}
     ${slider('mmOpacity', 'ミニマップの濃さ', 'MINIMAP OPACITY')}
     <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
     ${onOff('autoCards', '出撃時に持っている鍵・カードキーを1つずつ鍵ポーチへ入れる', 'AUTO KEYCARDS ON DEPLOY')}

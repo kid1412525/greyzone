@@ -83,7 +83,7 @@ export function dressGun(vm) {
   const pg = G.pgModel && fitted('r:' + G.pgModel);
   H.r = pg ? { ...onto(pg, G.pgTop), f: pg.f } : (!G.pgModel && fitted('r:' + variant)) || ruleHold(pistol ? 'r_pistol' : 'r_rifle', gripCentre(vm), false);
   const off = (pg || (!G.pgModel && fitted('r:' + variant)))?.i; H.offTrigger = off ? { index: off } : 'indexed';
-  H.stock = ['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb'].includes(variant) && !pg;
+  H.stock = ['shotgun', 'rifle_mini14', 'shotgun_db', 'dmr_m1a', 'rifle_44carb', 'sniper_r700', 'sniper_sav110'].includes(variant) && !pg;
   // left hand: relative to the pump / foregrip it holds, else fixed on the gun
   const L = leftRest(vm);
   const fl = G.gripHand && !pistol ? fitted('l:' + G.gripModel) : fitted('l:' + variant);
