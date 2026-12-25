@@ -6,12 +6,24 @@ import { buildFacility, facilityHeight } from './maps/facility.js';   // second 
 import { buildMetro, metroHeight } from './maps/metro.js';   // third map (src/maps/metro.js)
 import { buildHarbor, harborHeight } from './maps/harbor.js';   // fourth map (src/maps/harbor.js)
 import { buildDam, damHeight } from './maps/dam.js';   // fifth map (src/maps/dam.js)
+import { IndoorLights as DamLights } from './maps/dam-lights.js';
 import { buildSpace, spaceHeight } from './maps/space.js';   // 宇宙基地 (src/maps/space.js)
 import { buildRange, rangeHeight } from './range.js';   // hideout shooting range (src/range.js)
 import { buildOutskirts, groundTint } from './maps/outskirts.js';   // first map (src/maps/outskirts.js)
 const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], dam: [buildDam, damHeight], space: [buildSpace, spaceHeight], range: [buildRange, rangeHeight] };
 import { canvasTexture, clamp, glowTexture } from './utils.js';
+import { styleOf } from './maps/interior.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)
+import { addTrims } from './maps/trim.js';   // window sashes, jambs, plinths, coping, interior finish
+import { floorOf } from './maps/interior.js';   // room styles
+import { Traces } from './maps/traces.js';   // photo decals
+import { buildAsh } from './ash.js';
+import { Damp } from './maps/damp.js';
+import { FX as SFX } from './surface-fx.js';
+import { addContact } from './maps/contact.js';   // soft shadows where things touch the floor
+import { PropBatch, propGen, propBox } from './prop-models.js';   // Blender props: World.model()
+import { GrassField, grassWanted } from './grass-field.js';
+import { weatherSurface } from './surface-fx.js';   // tone, streaks, foot dirt, puddles
 import { registerSurface, setSurfaceQuality, setSurfaceRepeat, initSurfaces, composeSandbag } from './surfaces.js';   // PBR texture sets (public/textures)
 
 export const HALF = 165;
@@ -49,10 +61,16 @@ function makeMaterials() {
   M.asphalt = new THREE.MeshStandardMaterial({ map: noiseTex(8, [70, 70, 72], { contrast: 0.3, speck: 50 }), roughness: 0.95 });
   M.sandbag = new THREE.MeshStandardMaterial({ map: noiseTex(9, [140, 126, 96], { contrast: 0.25, lines: (x, y, w, h) => (y % (h / 6) < 4 ? 0.65 : 1) }), roughness: 1 });
   M.tarp = new THREE.MeshStandardMaterial({ map: noiseTex(10, [84, 92, 64], { contrast: 0.2 }), roughness: 1, side: THREE.DoubleSide });
+  M.slab = new THREE.MeshStandardMaterial({ map: noiseTex(13, [112, 112, 110], { contrast: 0.14 }), roughness: 0.8 });   // power-floated concrete of the warehouses
   M.floor = new THREE.MeshStandardMaterial({ map: noiseTex(11, [118, 112, 104], { contrast: 0.2, lines: (x, y, w, h) => ((x % (w / 4) < 2 || y % (h / 4) < 2) ? 0.7 : 1) }), roughness: 0.85 });
   M.rust = new THREE.MeshStandardMaterial({ map: noiseTex(12, [110, 70, 46], { contrast: 0.35 }), roughness: 0.8, metalness: 0.4 });
   M.ground = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(13, [200, 200, 200], { contrast: 0.35, speck: 60, size: 512 }), roughness: 1 });
+  // room finishes (src/maps/trim.js, room styles of the maps)
+  const fin = (k, seed, base, o) => { M[k] = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(seed, base, { contrast: 0.12 }), roughness: 0.8, ...o }); };
+  fin('vinyl', 14, [214, 212, 206], { roughness: 0.62 }); fin('vinylcheck', 15, [214, 212, 206], { roughness: 0.55 }); fin('carpet', 16, [190, 190, 190], { roughness: 1 }); fin('ceil', 17, [226, 226, 222], { roughness: 1 });
+  fin('board', 18, [150, 118, 84]); fin('wbrick', 19, [206, 204, 196]); fin('wtile', 20, [220, 222, 220], { roughness: 0.45 });
   registerWorldSurfaces(M);
+  for (const [k, n] of [['vinyl', 'vinyl'], ['vinylcheck', 'check'], ['carpet', 'carpet'], ['ceil', 'ceil'], ['board', 'board'], ['wbrick', 'wbrick'], ['wtile', 'wtile'], ['concrete', 'conc'], ['concreteDark', 'concd'], ['brick', 'brick'], ['metal', 'siding'], ['container', 'sheet'], ['rust', 'sheet'], ['paint', 'paint'], ['asphalt', 'asphalt'], ['floor', 'floor'], ['slab', 'slab'], ['ground', 'ground']]) weatherSurface(M[k], n);
   return M;
 }
 
@@ -61,7 +79,7 @@ function registerWorldSurfaces(M) {
   const R = registerSurface;
   R(M.concrete, 'concrete', { tint: 1.3 });
   R(M.concreteDark, 'concrete_dark', { tint: [1.3, 1.4, 1.65] });   // neutralise the brown stain a little
-  R(M.brick, 'brick', { tint: 1.7 });
+  R(M.brick, 'brick', { tint: [1.52, 2.20, 2.75] });   // weathered: less orange than the photo
   R(M.metal, 'metal', { tint: 2.0, metal: 0.3 });
   R(M.container, 'container', { tint: 1.0 });
   R(M.paint, 'paint', { tint: 1.0, normal: 0.6 });
@@ -70,17 +88,20 @@ function registerWorldSurfaces(M) {
   R(M.sandbag, 'sandbag', { compose: composeSandbag, detail: 6, tint: 0.7 });   // courses use uvs 0.6 (1.67 m per tile)
   R(M.tarp, 'tarp', { tint: [1.25, 1.6, 1.0] });
   R(M.floor, 'floor', { tint: 2.6 });
+  R(M.slab, 'slab', { tint: [1.16, 1.12, 1.06] });
+  R(M.vinyl, 'paint', { normal: 0.35 }); R(M.vinylcheck, 'paint', { normal: 0.35 }); R(M.carpet, 'tarp', { tint: 1.0 }); R(M.ceil, 'ceiling', { tint: 0.95 });
+  R(M.board, 'wood', { tint: 1.0, normal: 0.6 }); R(M.wbrick, 'brick', { tint: 1.0 }); R(M.wtile, 'wall_tile', { tint: 1.0 });
   R(M.rust, 'rust', { tint: 1.2 });
   R(M.ground, 'ground', { uvm: 8 });                         // base repeat = 8 m per tile (see buildEnvironment)
 }
 
-const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
+const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', carpet: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
 
 // ---------------- geometry batching ----------------
 class Batch {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
   // axis aligned box with world-scale UVs
-  box(x0, y0, z0, x1, y1, z1, col, uvs = 0.25) {
+  box(x0, y0, z0, x1, y1, z1, col, uvs = 0.25, grain = false) {   // grain: timber — on narrow faces the boards of the photo run along the piece, not across it
     const P = this.p, N = this.n, U = this.u, C = this.c;
     const faces = [
       // nx, ny, nz, corners (as functions)
@@ -92,11 +113,11 @@ class Batch {
       [0, 0, -1, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], (v) => [-v[0], v[1]]],
     ];
     for (const [nx, ny, nz, q, uvf] of faces) {
-      const idx = [0, 1, 2, 0, 2, 3];
+      const idx = [0, 1, 2, 0, 2, 3], a = uvf(q[0]), b = uvf(q[2]), du = Math.abs(b[0] - a[0]), turn = grain && du < 0.6 && Math.abs(b[1] - a[1]) > 2.2 * du;
       for (const k of idx) {
         const v = q[k];
         P.push(v[0], v[1], v[2]); N.push(nx, ny, nz);
-        const uv = uvf(v); U.push(uv[0] * uvs, uv[1] * uvs);
+        const uv = uvf(v); U.push(uv[turn ? 1 : 0] * uvs, uv[turn ? 0 : 1] * uvs);
         C.push(col[0], col[1], col[2]);
       }
     }
@@ -120,6 +141,7 @@ export class World {
   constructor(scene, physics, quality, seed = 1, mapId = 'outskirts', mats = null) {
     const before = new Set(scene.children);   // everything this world adds to the scene is removed again by dispose()
     this.mapId = MAP_BUILDERS[mapId] ? mapId : 'outskirts';
+    this.ownLight = this.mapId === 'dam';      // brings its own light, lamps, weathering and models: the shared ones stay off
     this.half = HALF;                         // zone half-extent (maps may override)
     setTerrainProfile(this.mapId, MAP_BUILDERS[this.mapId]?.[1] || null);
     this.scene = scene;
@@ -138,14 +160,23 @@ export class World {
     this.objects = new THREE.Group();
     scene.add(this.objects);
     this.rnd = mulberry32(seed);
+    this.props = new PropBatch(quality); this.props.w = this; if (this.ownLight) this.props.on = false; this.propBatches = [this.props]; this.propGen = propGen();   // Blender props (src/prop-models.js)
+    this.traces = new Traces(this); if (this.ownLight) this.traces.on = false;
 
     this.buildEnvironment();
     if (MAP_BUILDERS[this.mapId]) MAP_BUILDERS[this.mapId][0](this);
     else this.buildLayout();
+    addTrims(this);   // before the cover pass: it only looks at walls
     addCover(this);   // jersey barriers, sandbags, wrecks... (src/cover.js)
+    this.dressing?.();   // map: small things without colliders (src/maps/outskirts-story.js)
+    this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
+    this._ghost = false; buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
     if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
     this.flush();
-    this.indoorLights = new IndoorLights(this);   // ceiling lamps in roofed rooms + a light pool near the camera
+    this.indoorLights = new (this.ownLight ? DamLights : IndoorLights)(this);   // ceiling lamps in roofed rooms + a light pool near the camera (before the props are built: it hangs bay lamps)
+    this.props.build(this.objects);
+    if (grassWanted(quality) && (this.grassAt || this.tufts)) this.grass = new GrassField(this, { at: this.grassAt, tufts: this.tufts });   // src/grass-field.js
+    SFX.uPudK.value = 1; this.dampRt = this.damp && this.props.on ? new Damp(this, this.damp) : null;   // water on the ground, mirrors, damp air (src/maps/damp.js)
     this.sceneObjs = scene.children.filter((o) => !before.has(o));
   }
 
@@ -163,6 +194,7 @@ export class World {
     }
     this.sun?.shadow?.map?.dispose();
     this.sceneObjs = [];
+    for (const b of this.propBatches) b.dispose();
   }
 
   // --- low level ---
@@ -178,7 +210,8 @@ export class World {
     if (o.collide === false && o.visible !== false && Math.abs(y1 - y0) < 0.1 && Math.abs(x1 - x0) > 0.3 && Math.abs(z1 - z0) > 0.3) (this.sheets ||= []).push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), Math.min(y0, y1), Math.max(y0, y1)]);
     const col = o.color ? (Array.isArray(o.color) ? o.color : hexc(o.color)) : WHITE;
     let bt = null, start = 0;
-    if (o.visible !== false) { bt = this.batch(mat, (x0 + x1) / 2, (z0 + z1) / 2); start = bt.p.length; bt.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), col, o.uvs ?? 0.25); }
+    if (o.visible !== false && !this._ghost) { bt = this.batch(mat, (x0 + x1) / 2, (z0 + z1) / 2); start = bt.p.length; bt.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), col, o.uvs ?? 0.25, mat === 'wood'); }
+    if (mat === 'asphalt' || (mat === 'concrete' && o.collide === false && y1 - y0 < 0.12)) (this.slabs ||= []).push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), y1, mat]);   // no grass here (src/grass-field.js); see surfaceKind
     const pb = o.collide !== false ? this.phys.addBox(x0, y0, z0, x1, y1, z1, o.surface || MAT_SURFACE[mat] || 'concrete', o) : null;
     // every box is remembered (until flush) so clearDoorways() can take a prop back out of a doorway
     this.recs.push({ bt, start, pb, x0: Math.min(x0, x1), y0: Math.min(y0, y1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), z1: Math.max(z0, z1), tag: this._tag || (o.keep ? 'keep' : null), stk: globalThis.__gzDiag ? new Error().stack.split('\n').slice(2, 5).join(' | ') : null });
@@ -201,6 +234,7 @@ export class World {
     const ops = openings.map((p) => ({ a: p.at - p.w / 2, b: p.at + p.w / 2, y0: y0 + (p.y0 ?? 0), y1: y0 + (p.y1 ?? 2.2) })).sort((p, q) => p.a - q.a);
     for (const p of ops) if (p.y0 - y0 > 0.3 && o.visible !== false) (this.windows ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1 });   // lit windows at night (src/weather.js)
     for (const p of ops) if (p.y0 - y0 <= 0.3 && p.y1 - p.y0 >= 1.7 && p.b - p.a >= 0.7 && p.b - p.a <= 5 && o.collide !== false) (this.doorways ||= []).push({ axis, fixed, a: p.a, b: p.b, y0: p.y0, y1: p.y1, t });   // walk-through openings (clearDoorways)
+    if (o.visible !== false && !this._ghost) (this.walls ||= []).push({ axis, fixed, a0, a1, y0, h, t, mat, ops });   // trim pass (src/maps/trim.js)
     const prevTag = this._tag; this._tag = 'wall';
     const seg = (s0, s1, sy0, sy1) => {
       if (s1 - s0 < 0.01 || sy1 - sy0 < 0.01) return;
@@ -217,21 +251,59 @@ export class World {
     seg(cur, a1, y0, y0 + h);
     this._tag = prevTag;
   }
+  /** Blender models in place of a code-built look (src/prop-models.js). legacy() — the old builder code — always runs, so colliders, loot and
+   *  random numbers stay the same, but it draws nothing when every named model is there; then add(place) puts the models:
+   *  place(name, x, y, z, yaw, { tint, snow, s, rx, rz, far }). */
+  look(names, legacy, add) {
+    const g = this._ghost, on = (typeof names === 'string' ? [names] : names).every((n) => this.props.has(n));
+    if (on) this._ghost = true;
+    let r; try { r = legacy?.(); } finally { this._ghost = g; }
+    if (on && !g) add((name, x, y, z, yaw, o) => this.props.add(name, x, y, z, yaw, o && this.snow && o.snow == null ? { ...o, snow: this.snow } : o));
+    return r;
+  }
+  /** One model for one old look. */
+  model(name, x, y, z, yaw, legacy, o = {}) { return this.look(name, legacy, (place) => place(name, x, y, z, yaw, o)); }
+  /** The box C(…) — collider and old look — shown as a Blender model stretched to exactly that box when it exists.
+   *  q = quarter turns (model front = +z → q 1: +x, 2: -z, 3: -x). m: { rep: repeat along its width instead of stretching, keepH: natural height, …look } */
+  fit(name, q, x, y, z, wd, h, d, mat, o, m = {}) {
+    if (!this.props.has(name)) return this.C(x, y, z, wd, h, d, mat, o);
+    return this.look(name, () => this.C(x, y, z, wd, h, d, mat, o), (place) => {
+      const B = propBox(name), S = [B.max.x - B.min.x, B.max.y - B.min.y, B.max.z - B.min.z], lw = q & 1 ? d : wd, ld = q & 1 ? wd : d, n = m.rep ? Math.max(1, Math.round(lw / S[0])) : 1, a = q * Math.PI / 2;
+      const pre = [-(B.min.x + B.max.x) / 2, -B.min.y, -(B.min.z + B.max.z) / 2], s = [lw / n / S[0], m.keepH ? 1 : h / S[1], ld / S[2]];
+      for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n - 0.5) * lw; place(name, x + Math.cos(a) * t, y, z - Math.sin(a) * t, a, { ...m, s, pre }); }
+    });
+  }
+  /** fit() with the corners of B(…). */
+  fitB(name, q, x0, y0, z0, x1, y1, z1, mat, o, m) { return this.fit(name, q, (x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, mat, o, m); }
+  /** Repeatable pseudo random 0…1 from a position (never touches this.rnd, so layouts don't shift). */
+  hash(x, z, k = 0) { const v = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }
+  /** What a point on a floor or wall is made of where one sees something else than the collider under it: 'wood' (boards, panelling), 'brick', 'concrete', 'asphalt' — or null: the collider knows. (x, y, z) on the surface, n = its normal. */
+  surfaceKind(x, y, z, nx = 0, ny = 1, nz = 0) {
+    const up = ny > 0.6, px = x + nx * 0.2, pz = z + nz * 0.2; let R = null, S = null;
+    for (const r of this.rooms || []) {                       // rooms lie inside halls: the one with a style of its own counts, then the smallest
+      if (r.tent || px < r.x0 || px > r.x1 || pz < r.z0 || pz > r.z1 || (up ? Math.abs(y - r.y0 - (r.base || 0)) > 0.16 : y < r.y0 || y > r.y0 + r.h)) continue;
+      const q = this.props.on ? styleOf(r) : null; if (!R || (q && !S) || (!!q === !!S && (r.x1 - r.x0) * (r.z1 - r.z0) < (R.x1 - R.x0) * (R.z1 - R.z0))) { R = r; S = q; }
+    }
+    if (R && up) return S?.floor?.[0] === 'board' ? 'wood' : S?.floor?.[0] === 'carpet' ? 'dirt' : 'concrete';   // (carpet: a dark hole and a dull step, no chips)
+    if (R) return ny > -0.3 && S?.wall ? (S.wall[0] === 'board' && y < R.y0 + 1.22 ? 'wood' : S.wall[0] === 'wbrick' ? 'brick' : S.wall[0] === 'raw' ? null : 'concrete') : null;
+    if (up) for (const s of this.slabs || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && y < s[4] + 0.05 && y > s[4] - 0.25) return s[5];
+    return null;
+  }
 
   /** Rectangular room/building shell. ops: {n,s,e,w}: arrays of {at (world coord along wall), w, y0, y1} */
-  shell(x0, z0, x1, z1, y0, h, { t = 0.3, mat = 'concrete', ops = {}, roof = true, floor = true, roofMat, floorMat = 'floor', roofT = 0.3 } = {}) {
+  shell(x0, z0, x1, z1, y0, h, { t = 0.3, mat = 'concrete', ops = {}, roof = true, floor = true, roofMat, floorMat = 'floor', roofT = 0.3, style = null, rooms = null } = {}) {   // style: src/maps/interior.js · rooms: the parts a partitioned storey consists of
     this.wall('x', z0, x0 - t / 2, x1 + t / 2, y0, h, t, mat, ops.n || []);   // span the corners (no see-through slits)
     this.wall('x', z1, x0 - t / 2, x1 + t / 2, y0, h, t, mat, ops.s || []);
     this.wall('z', x0, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops.w || []);
     this.wall('z', x1, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops.e || []);
-    if (floor) this.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, floorMat, { collide: y0 > 0.1 });
+    const fl = style && floorOf(this, style); if (floor) this.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, fl ? fl[0] : floorMat, { collide: y0 > 0.1, ...(fl ? fl[1] : {}) });
     if (roof) this.B(x0 - 0.3, y0 + h, z0 - 0.3, x1 + 0.3, y0 + h + roofT, z1 + 0.3, roofMat || mat);
-    if (roof && mat !== 'tarp') (this.rooms ||= []).push({ x0, z0, x1, z1, y0, h });   // ceiling lamps (indoor-lights.js)
+    if (roof && mat !== 'tarp') { if (rooms) this.rooms = [...(this.rooms || []), ...rooms.map((r) => ({ y0, h, ...r }))]; (this.rooms ||= []).push({ x0, z0, x1, z1, y0, h, over: 0.3, roofT, style, ...(rooms ? { shell: true } : {}) }); }   // ceiling lamps (indoor-lights.js)
   }
 
   /** Stairs climbing in +dir. dir: 'n','s','e','w'. Starts at (x,z) bottom, width w, total rise. */
-  stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete') {
-    const steps = Math.ceil(rise / 0.24), sr = rise / steps, run = 0.32;
+  stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete', run = 0.32) {
+    const steps = Math.ceil(rise / 0.24), sr = rise / steps;
     const prevTag = this._tag; this._tag = 'stairs';
     for (let i = 0; i < steps; i++) {
       const top = y0 + (i + 1) * sr;
@@ -253,12 +325,7 @@ export class World {
     scene.background = new THREE.Color('#8d969c');
     scene.fog = new THREE.FogExp2('#8a9399', 0.0072);
     // sky dome
-    const skyGeo = new THREE.SphereGeometry(900, 32, 16);
-    const sky = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { uTop: { value: new THREE.Color('#5f6b75') }, uHorizon: { value: new THREE.Color('#9aa3a8') }, uSun: { value: new THREE.Vector3(0.5, 0.25, -0.8).normalize() }, uTime: { value: 0 } },
-      vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-      fragmentShader: `uniform vec3 uTop, uHorizon, uSun; uniform float uTime; varying vec3 vD;
+    const plainSky = `uniform vec3 uTop, uHorizon, uSun; uniform float uTime; varying vec3 vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.1; a*=0.5;} return s; }
@@ -273,9 +340,40 @@ export class World {
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+        }`;   // a map with its own light model builds on this one (src/maps/dam-ground.js patchSky)
+    const skyGeo = new THREE.SphereGeometry(900, 32, 16);
+    const sky = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { uTop: { value: new THREE.Color('#5f6b75') }, uHorizon: { value: new THREE.Color('#9aa3a8') }, uSun: { value: new THREE.Vector3(0.5, 0.25, -0.8).normalize() }, uTime: { value: 0 }, uCover: { value: 1 } },   // uCover: 0 = fair-weather clouds … 1 = overcast (src/weather.js)
+      vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: this.ownLight ? plainSky : `uniform vec3 uTop, uHorizon, uSun; uniform float uTime, uCover; varying vec3 vD;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+        float fbm(vec2 p, int o){ float s=0.0,a=0.5; for(int i=0;i<o;i++){ s+=a*n(p); p=mat2(0.8,0.6,-0.6,0.8)*p*2.07+3.1; a*=0.5;} return s; }
+        void main(){
+          float y = max(vD.y, 0.0), s = max(dot(vD, uSun), 0.0), hz = smoothstep(0.015, 0.16, y), th = 0.0;
+          vec3 col = mix(uHorizon, uTop, pow(y, 0.6));
+          if (hz > 0.0) {
+          vec2 dr = vec2(uTime*0.004, uTime*0.002), uv = vD.xz / (vD.y + 0.09);                      // the deck in perspective: finer and flatter towards the horizon
+          // overcast: low stratus, soft folds of very little contrast in two sizes, a paler band where it thins out, everything a breath of ash brown lower down
+          vec3 over = col, fair = col;
+          if (uCover > 0.0) {
+          float a = fbm(uv*0.62 + dr, 4), b = fbm(uv*1.9 + vec2(a*0.7) + dr*1.6 + 5.3, 4), c = a*0.62 + b*0.38; th = smoothstep(0.30, 0.66, c);
+          float az = dot(normalize(vD.xz + 1e-5), normalize(uSun.xz + 1e-5)) * 0.5 + 0.5;            // the side of the sun is brighter as a whole
+          over = col * mix(1.10, 0.90, th) * mix(0.90, 1.16, az*az) + uHorizon * clamp((a - fbm(uv*0.62 + dr + normalize(uSun.xz + 1e-5)*0.22, 3)) * 0.55, -0.05, 0.07);   // edges turned to the sun are a little lighter
+          over = mix(over, over * vec3(1.05, 0.99, 0.91), (1.0 - y) * 0.7); }
+          // fair weather: single clouds, lit on the side of the sun
+          if (uCover < 1.0) { vec2 uf = vD.xz / (vD.y + 0.15) * 1.25 + dr; uf += (vec2(n(uf*0.7 + 9.1), n(uf*0.7 + 4.7)) - 0.5) * 0.9;
+          float cf = fbm(uf, 5), lf = clamp((cf - fbm(uf + normalize(uSun.xz + 1e-4) * 0.30, 3) - 0.045) * 3.4, -1.0, 1.0);
+          fair = mix(col, uHorizon * (1.12 + 0.30 * lf) * mix(1.0, 0.80, smoothstep(0.62, 0.80, cf)), smoothstep(0.46, 0.66, cf) * 0.85); }
+          col = mix(col, mix(fair, over, uCover), hz); }
+          col += vec3(1.0,0.89,0.72) * (pow(s, 26.0) * mix(0.42, 0.17, uCover) + pow(s, 4.0) * mix(0.13, 0.15, uCover)) * mix(1.0, 1.15 - 0.35 * th, uCover);
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     }));
-    sky.renderOrder = -10;
+    sky.renderOrder = this.ownLight ? -10 : 5;      // last of the opaque things: only the sky one sees is worked out
     this.sky = sky;
     scene.add(sky);
 
@@ -330,6 +428,10 @@ export class World {
   buildLayout() { buildOutskirts(this); }
 
   container(x, z, along, len, color, y0 = 0, open = false) {
+    const long = len > 8, turn = !open && this.hash(x, z, y0) < 0.5 ? Math.PI : 0;   // closed boxes: doors at either end
+    return this.model((long ? 'container40' : 'container20') + (open ? '_open' : ''), x, y0, z, (along === 'x' ? Math.PI / 2 : 0) + turn, () => this.containerBox(x, z, along, len, color, y0, open), { tint: color === '#7a2f5a' ? '#5c2426' : color, s: [1, 1.003, len / (long ? 12.116 : 6.058)] });
+  }
+  containerBox(x, z, along, len, color, y0 = 0, open = false) {
     const W = 2.44, H = 2.6;
     const col = hexc(color);
     if (!open) {
@@ -368,6 +470,8 @@ export class World {
     };
     const colors = ['#5a6a5a', '#6a5a4a', '#3a4a5a', '#7a7a72', '#5a2a2a', '#2f3a2f'];
     const col = colors[Math.floor(R() * colors.length)];
+    const name = { car: 'car', van: 'van', truck: 'miltruck', apc: 'apc', forklift: 'forklift' }[kind];
+    if (!this._ghost && name && this.props.has(name)) return this.model(name, x, 0, z, -q * Math.PI / 2, () => { const r0 = this.rnd; this.rnd = () => 0; try { this.vehicle(x, z, rot, kind); } finally { this.rnd = r0; } }, { tint: kind === 'car' ? col : kind === 'van' ? '#c8c8c0' : null });
     if (kind === 'car') {
       part(-0.9, 0.3, -2.2, 0.9, 1.0, 2.2, 'paint', { color: col });
       part(-0.85, 1.0, -1.0, 0.85, 1.5, 1.1, 'paint', { color: '#2a2e30' });
@@ -425,6 +529,10 @@ export class World {
   }
 
   update(dt, t, focus) {
+    const cam = globalThis.game?.camera;
+    const zoom = cam ? Math.tan(0.628) / Math.tan(cam.fov * Math.PI / 360) : 1;
+    for (const b of this.propBatches) b.update(focus, zoom);
+    this.grass?.update(focus);
     this.sky.material.uniforms.uTime.value = t;
     this.sky.position.copy(focus);
     const sl = this.sun;

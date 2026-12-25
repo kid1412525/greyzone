@@ -1,6 +1,8 @@
+import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
+import { warmSight } from './vault-sight.js';
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { aimRange } from './optics.js';   // range finder of the signature optics
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap, setMeleeSeen } from './high-rate.js';
@@ -28,6 +30,8 @@ import { Bots } from './bots.js';
 import { Throwables } from './throwables.js';
 import { HUD } from './hud.js';
 import { LootContainers } from './loot.js';
+import { preloadProps, propGen } from './prop-models.js';   // Blender props
+import { LightVolume } from './light-volume.js';   // 光の体積 (sky visibility + lamp fill)
 import { lootGrids } from './corpse-loot.js';
 import { MapView } from './map.js';
 import { Minimap } from './minimap.js';   // HUD minimap
@@ -81,7 +85,7 @@ import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause
 
 const QUALITY = {
   low: { pr: touchMode ? 1.0 : 0.7, shadow: 1024, bloom: false, pbr: false },   // pbr: real texture sets (src/surfaces.js)
-  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true },
+  medium: { pr: 1.0, shadow: 2048, bloom: true, pbr: true, lod: 0.5 },   // lod: how far the finest level of a model reaches (src/prop-models.js)
   high: { pr: Math.min(window.devicePixelRatio || 1, 1.5), shadow: 4096, bloom: true, pbr: true },
 };
 const RAID_TIME = 20 * 60;
@@ -189,9 +193,11 @@ class Game {
     this.scene.environment = envTex; this.scene.environmentIntensity = 0.35;
     this.viewScene.environment = envTex; this.viewScene.environmentIntensity = 0.55;
     this.phys = new Physics();
+    preloadProps(this.quality);   // public/models/props/*.glb (src/prop-models.js)
     this.world = new World(this.scene, this.phys, this.quality, 7);
     this.world.initSurfaces?.(r);   // PBR textures: anisotropy + pre-upload while the menu is up (src/surfaces.js)
     this.containers = new LootContainers(this.scene, this.phys, this.world);
+    this.lightVol = new LightVolume(this);
     this.nav = new NavGrid(this.phys, HALF + 4, 1);
     this.effects = new Effects(this.scene, this.audio);
     this.glass = new Glass(this);
@@ -340,15 +346,18 @@ class Game {
     this.bots.nav = this.nav;
   }
 
+  /** Full screen for the sortie: asked at the press of the button and once more when the raid begins (tab-guard.js keeps the wish when the browser refuses). */
+  wantFullscreen() { if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen(); }
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
-    if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
+    this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
     if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
     if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
-    if ((this.world.mapId || 'outskirts') !== mapId) this.loadMap(mapId);   // map select (src/maps/)
+    preloadProps(this.quality);
+    if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
     this.hideout.hide();
     this.state = 'raid';
@@ -366,6 +375,7 @@ class Game {
     const k = this.nav.nearestWalkable(sp.x, sp.z, 12);
     const c = k >= 0 ? this.nav.center(k) : sp;
     this.player.spawn(c.x, c.z, sp.yaw);
+    try { warmSight(this); } catch (e) { console.warn('[vault]', e); }
     // extracts: 3 random of 4, never the one right next to spawn
     const ex = shuffle(this.world.extracts.filter((e) => Math.hypot(e.x - sp.x, e.z - sp.z) > 60).slice());
     this.extracts = ex.slice(0, 3).map((e) => ({ ...e, open: true }));
@@ -943,6 +953,7 @@ class Game {
     if (this.state === 'raid') this.effects.barrelSmoke(dt, this);
     this.effects.update(dt * (this.slowMo || 1), this.phys);
     this.grade.uniforms.uTime.value = this.time % 100;
+    this.lightVol.update(dt);   // src/light-volume.js
     this.gfx?.update(dt);   // sun shadow fit, AO / DOF toggles (src/postfx.js)
     this.composer.render();
     this.input.endFrame();

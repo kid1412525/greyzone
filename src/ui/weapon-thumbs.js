@@ -70,7 +70,7 @@ function draw(snap) {
   group.updateMatrixWorld(true);
   // guns from the side (-X), muzzle (-Z) to the left; parts turned a little, so that one sees what they are
   const eye = _e.set(...(prop ? prop.eye : part ? VIEW[d.slot] || VIEW.grip : [-1, 0, 0])).normalize();
-  cam.up.set(0, 1, 0); cam.position.copy(eye); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+  const lean = d.type === 'melee' && cw === ch ? 0.70 : 0; cam.up.set(0, Math.cos(lean), Math.sin(lean)); cam.position.copy(eye); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);   // a knife in a square cell lies across it
   const box = _b.makeEmpty(), inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   group.traverseVisible((o) => { const p = o.isMesh && o.geometry.attributes.position; if (!p) return; const m = _m.multiplyMatrices(inv, o.matrixWorld), n = Math.max(1, p.count >> 12); for (let i = 0; i < p.count; i += n) box.expandByPoint(_p.fromBufferAttribute(p, i).applyMatrix4(m)); });
   const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()).applyMatrix4(cam.matrixWorld);

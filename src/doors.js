@@ -132,7 +132,11 @@ export function addLockedRoom(world, def) {
       mk(new THREE.BoxGeometry(lw * 0.8, 0.03, 0.01), dark, lw / 2 + 0.02, 0.35, s * 0.04, pivot);          // kick plate line
     }
     room.pivot = pivot;
-    room.pose = (k) => { pivot.rotation.y = base + sgn * OPEN_ANGLE * k; };
+    // Blender steel door (src/prop-models.js) in place of the plain leaf; it turns with the pivot
+    let look = null; const fitM = new THREE.Matrix4().makeTranslation(0.02, 0, 0).scale(new THREE.Vector3(lw, (door.h - 0.03) / 2.1, 1)), M = new THREE.Matrix4();
+    const swing = (a) => { pivot.rotation.y = a; if (look) { M.compose(pivot.position, pivot.quaternion, pivot.scale).multiply(fitM); if (look.mesh) world.props.move(look, M); else look.m.copy(M); } };
+    if (world.props?.has('door')) { look = world.props.add('door', 0, 0, 0, 0, { tint: new THREE.Color(door.color).multiplyScalar(1.8).toArray() }); for (const c of pivot.children) c.visible = false; }
+    room.pose = (k, w = 0) => swing(base + sgn * OPEN_ANGLE * k + w);   // w: rattle of a locked door
   }
   // sign above the door (outside face)
   room.signMat = new THREE.MeshStandardMaterial({ map: signTexture(def.name, card), roughness: 0.7 });
@@ -242,6 +246,8 @@ export class Doors {
     navRecalc(this.game.nav, r.phys, R.x0 - 1.5, R.z0 - 1.5, R.x1 + 1.5, R.z1 + 1.5);
   }
 
+  /** The locked room a place lies in, while its door is still shut (null: nothing keeps one out). */
+  shutIn(p) { return this.list.find((r) => !this.isOpen(r) && p.x > r.rect.x0 && p.x < r.rect.x1 && p.z > r.rect.z0 && p.z < r.rect.z1 && Math.abs(p.y - r.y0) < 2.4) || null; }
   isOpen(r) { return r.state === 'open' || r.state === 'opening'; }
 
   /** Carried key instance for a room (fewest uses left first). */
@@ -341,7 +347,7 @@ export class Doors {
       } else if (r.rattle > 0) {
         r.rattle = Math.max(0, r.rattle - dt);
         const w = Math.sin(r.rattle * 70) * r.rattle * 0.06;
-        if (r.pivot) { r.pose(0); r.pivot.rotation.y += w; } else if (r.leaf) r.leaf.position.x = w;
+        if (r.pivot) r.pose(0, w); else if (r.leaf) r.leaf.position.x = w;
       }
     }
   }

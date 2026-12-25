@@ -125,8 +125,8 @@ const F = {
         vec3 w = r + (vec3(vn(r * 120.), vn(r * 120. + 7.), vn(r * 120. + 13.)) - .5) * .0042; float c1 = abs(fract(dot(w, vec3(.62, .35, .70)) * 46.) - .5), c2 = abs(fract(dot(w, vec3(-.48, .72, .50)) * 38. + .3) - .5); float th = .010 + fPx * 22.;
         cr += ((1. - smoothstep(0., th, c1)) * step(.46, vn(r * 58.)) + (1. - smoothstep(0., th, c2)) * step(.52, vn(r * 47. + 4.))) * (1. - .2 * float(i)); vec3 g = floor(r * 520.); sp += step(.988, h1(g)) * step(length(fract(r * 520.) - .5), .30); }
       haze *= .25; cr = min(cr * .55, 1.); float fr = smoothstep(.52, .84, fb(p * 90.) + .34 * smoothstep(-.095, -.062, p.z) * step(p.z, 0.)), e = 1. - smoothstep(.0002, .0016, dEdge);
-      col = mix(uCol * vec3(.045, .13, .20), uCol * vec3(.55, .74, .86), clamp(haze * .95 + .42 * rim, 0., 1.)); col = mix(col, vec3(.88, .95, 1.), clamp(cr * .75 + sp * .4 * aa(.0014) + e * .40 + fr * .26, 0., 1.)); ro = mix(.05, .42, fr) + .08 * haze; me = 0.;
-      em = uGlowC * (.030 + .10 * haze + .34 * cr + .26 * e + .16 * rim) ; diffuseColor.a = clamp(.52 + .34 * haze + .38 * rim + .5 * cr + .36 * fr + .4 * e, 0., .985);` },
+      col = mix(uCol * vec3(.022, .085, .150), uCol * vec3(.40, .62, .78), clamp(haze * .80 + .42 * rim, 0., 1.)); col = mix(col, vec3(.88, .95, 1.), clamp(cr * .55 + sp * .15 * aa(.0014) + e * .30 * smoothstep(.35, .62, vn(p * 170.)) + fr * .22, 0., 1.)); ro = mix(.05, .42, fr) + .08 * haze; me = 0.;
+      em = uGlowC * (.012 + .035 * haze + .13 * cr + .07 * e + .06 * rim) ; diffuseColor.a = clamp(.66 + .26 * haze + .30 * rim + .5 * cr + .36 * fr + .4 * e, 0., .985);` },
 };
 
 const HEAD_V = '#include <common>\nattribute vec3 aE, aP; varying vec3 vO, vE, vP;';
@@ -162,7 +162,7 @@ export function accent(m, kind = 'line', w = 0.0006) {
     s.uniforms.uGlowC = GLOW; s.uniforms.uCol = { value: new THREE.Color(1, 1, 1) }; s.uniforms.uWear = s.uniforms.uAge = { value: w };
     s.vertexShader = s.vertexShader.replace('#include <common>', HEAD_V).replace('#include <begin_vertex>', BODY_V);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + LIB).replace('#include <map_fragment>', `#include <map_fragment>\n${SETUP}
-      ${kind === 'molten' ? `float d = vP.y, n = fb(vO * vec3(120., 220., 150.)), n2 = vn(vO * 620.), T = clamp(1.08 - d / .0088 + .34 * (n - .5), 0., 1.2); vec3 c = diffuseColor.rgb, hot = mix(c * vec3(.16, .030, .02), c * vec3(.95, .62, .40), smoothstep(.05, .50, T)); hot = mix(hot, c * vec3(1.15, 1.6, 2.2) + .25, smoothstep(.55, 1.05, T)); float crust = smoothstep(.60, .74, vn(vO * 260.) * .7 + .3 * n2) * (1. - smoothstep(.45, .9, T)); diffuseColor.rgb = mix(hot, vec3(.020, .012, .010), crust * .8);`
+      ${kind === 'molten' ? `float d = vP.y, n = fb(vO * vec3(120., 220., 150.)), n2 = vn(vO * 620.), T = clamp(1.08 - d / .0088 + .34 * (n - .5), 0., 1.2) * (1. - smoothstep(-.090, -.066, vP.x)); vec3 c = diffuseColor.rgb, hot = mix(c * vec3(.16, .030, .02), c * vec3(.95, .62, .40), smoothstep(.05, .50, T)); hot = mix(hot, c * vec3(1.05, 1.40, 1.55) + .06, smoothstep(.55, 1.05, T)); float crust = smoothstep(.60, .74, vn(vO * 260.) * .7 + .3 * n2) * (1. - smoothstep(.45, .9, T)); diffuseColor.rgb = mix(mix(hot, vec3(.020, .012, .010), crust * .8), vec3(.016, .010, .009), smoothstep(.0052, .0080, d + .0050 * (n - .5)));`
     : `float k = smoothstep(0., uWear, min(dEdge, dNook)), n = .80 + .40 * fb(vO * 60.); vec3 c = diffuseColor.rgb; diffuseColor.rgb = (c * mix(.10, .92, k * k) + (dot(c, vec3(.3, .5, .2)) * .55) * pow(k, 5.)) * n;`}`);
   };
   m.customProgramCacheKey = () => 'acc:' + kind;

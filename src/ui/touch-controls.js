@@ -315,7 +315,7 @@ function installFullscreenButton() {
   if (!canFullscreen()) return;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'gz-t-fs gz-t-ui'; b.textContent = '⛶ 全画面';
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); toggleFullscreen(); });
+  b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleFullscreen(); });      // a finger going down is not yet a press for the browser: full screen was refused then
   document.body.appendChild(b);
   const upd = () => { const t = document.getElementById('start-btn'); b.style.display = !document.fullscreenElement && !navigator.standalone && t && t.getClientRects().length ? 'block' : 'none'; };
   document.addEventListener('fullscreenchange', upd); setInterval(upd, 500); upd();

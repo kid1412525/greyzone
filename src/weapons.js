@@ -1,4 +1,5 @@
 import { Recoil } from './gun-recoil.js';
+import { sightDots } from './sight-dots.js';
 import * as THREE from 'three';
 import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js';
 import { GunFlame } from './fx/gunflame.js';
@@ -47,6 +48,7 @@ function mats() {
   MAT.laser = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2020').multiplyScalar(3) });
   MAT.lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4d8').multiplyScalar(2) });
   MAT.lampOff = new THREE.MeshStandardMaterial({ color: '#8d9298', metalness: 0.75, roughness: 0.22 });   // reflector behind its glass, light switched off
+  MAT.trit = new THREE.MeshStandardMaterial({ color: '#d3e0c6', metalness: 0, roughness: 0.55, emissive: '#4dff7c', emissiveIntensity: 0.10 });   // luminous point of a sight: pale paint by day, a weak green glow in the dark
   MAT.brass = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.9, roughness: 0.3 });
   return MAT;
 }
@@ -186,7 +188,7 @@ function sledgeGLB(g, out, src) {
 }
 
 // ---- the blades built in code (melee-models.js, materials melee-mats.js): colour of the accent and of the light it throws on the hand
-const BLADES = { knife: null, tanto: ['#a466ff', 1.7], bowie: ['#ffa92c', 2.0], machete: ['#7ff0ff', 0.8], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 2.2], tsurara: ['#9fe4ff', 1.4], karambit: ['#ff2a44', 1.5], oboro: ['#a98cff', 1.5], sledge: ['#ff3a1a', 1.4], balisong: null };
+const BLADES = { knife: null, tanto: ['#a466ff', 1.7], bowie: ['#ffa92c', 2.0], machete: ['#7ff0ff', 0.8], tomahawk: ['#ff6a1a', 1.7], hotblade: ['#ff6a1a', 1.55], tsurara: ['#9fe4ff', 1.4], karambit: ['#ff2a44', 1.5], oboro: ['#a98cff', 1.5], sledge: ['#ff4a14', 1.35], balisong: null };
 /** A baked blade (tools/guns/blades.py): one picture for everything, material 'lamp' is the light laid into it. false: not loaded, build it from code. */
 function bakedBlade(kind, g, out) {
   const src = window.__gzProceduralGuns ? null : seen(getMeleeGLB(kind, !!NEAR), 'melee:' + kind); if (!src) return false;
@@ -216,7 +218,7 @@ function bladeModel(kind, g, out) {
   out.glb = true;
 }
 /** Light of the accents on the glove and the fittings: an anchor only (weapons.js drives one persistent light from it; a real light per weapon would recompile every view-model material). */
-const CAST = { hotblade: [0, 0.02, -0.18, 1], bowie: [0, 0.016, -0.115, 0.42], tanto: [0, 0.012, -0.105, 0.20], machete: [0, 0.010, -0.130, 0.24], tomahawk: [0, -0.02, -0.275, 0.55], karambit: [0, 0.012, -0.080, 0.16], oboro: [0, 0.006, 0.075, 0.22], sledge: [0, -0.01, -0.420, 0.70], tsurara: [0, 0.004, -0.120, 0.45] };
+const CAST = { hotblade: [0, -0.055, -0.12, 0.8], bowie: [0, 0.016, -0.115, 0.42], tanto: [0, 0.012, -0.105, 0.20], machete: [0, 0.010, -0.130, 0.24], tomahawk: [0, -0.02, -0.275, 0.55], karambit: [0, 0.012, -0.080, 0.16], oboro: [0, 0.006, 0.075, 0.22], sledge: [0, -0.01, -0.420, 0.70], tsurara: [0, 0.004, -0.120, 0.45] };
 function castLight(kind, g, out) {
   const c = CAST[kind]; if (!c || !out.glow || !MELEE_GLOW) return;
   const L = new THREE.Object3D(); L.intensity = 0.24 * c[3]; L.k = c[3]; L.color = new THREE.Color(out.glowHex); L.position.set(c[0], c[1], c[2]); g.add(L); out.glowLight = L;
@@ -290,7 +292,7 @@ function buildMelee(kind, g, out, M) {
   out.sightY = 0.0;
 }
 
-const OWN_MATS = new Set(['lens', 'dot', 'glass', 'lamp', 'laser', 'tmag']);      // named so in a model file: gets the game's own glowing / clear material (skins skip them)
+const OWN_MATS = new Set(['lens', 'dot', 'glass', 'lamp', 'laser', 'tmag', 'trit']);      // named so in a model file: gets the game's own glowing / clear material (skins skip them)
 /**
  * The card's programs for guns, sights and hands are built while a menu is up, the raid begins or a full model is still on its way, not at
  * the moment something is taken up (warm.js). ground: for guns lying about in the light of the map, otherwise for the first-person scene.
@@ -331,7 +333,7 @@ function buildGunGLB(kind, src) {
   const out = { group: g, muzzle: new THREE.Object3D(), mag: new THREE.Group(), stock: new THREE.Group(), pump: null, sightY: 0.07, sightZ: -0.1, eject: new THREE.Vector3(0.03, 0.05, -0.05), glb: true };
   g.add(out.stock);
   const take = (name) => { const n = src.getObjectByName(name); return n ? cloneGLBNode(n, M) : null; };
-  const body = take('body'); if (body) g.add(body);
+  const body = take('body'); if (body) { g.add(body); out.body = body; }
   const stock = take('stock'); if (stock) out.stock.add(stock);
   // moving parts: wrap so their pivot (exported node origin) is the group position
   const wrap = (node, grp = new THREE.Group()) => { grp.position.copy(node.position); node.position.set(0, 0, 0); grp.add(node); return grp; };
@@ -397,7 +399,7 @@ function irons(G, [y, zr, zf, comb], kind) {
 
 function buildGun(kind, variant) {
   const glb = window.__gzProceduralGuns ? null : ((variant && seen(getWeaponGLB(variant, !!NEAR), variant)) || seen(getWeaponGLB(kind, !!NEAR), kind));   // flag: debug/compare the fallback
-  if (glb) { const G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; if (at && !G.sightDn) irons(G, at, variant || kind); return G; }
+  if (glb) { const M0 = mats(), G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; if (at && !G.sightDn) irons(G, at, variant || kind); if (NEAR && kind !== 'revolver') sightDots(G, glb, M0.trit, kind === 'pistol', kind === 'pistol' && !variant ? 0.0019 : undefined); return G; }
   const M = mats();
   const g = new THREE.Group();
   const out = { group: g, muzzle: new THREE.Object3D(), mag: new THREE.Group(), stock: new THREE.Group(), pump: null, sightY: 0.07, sightZ: -0.1, eject: new THREE.Vector3(0.03, 0.05, -0.05) };
