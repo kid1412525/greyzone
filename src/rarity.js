@@ -103,15 +103,9 @@ export function rarityTagHTML(x) {
   return `<b class="gz-rar-tag gz-rar-${t}" style="--rar:${tierColor(x)}">${isAmmo(x) ? `Lv${t + 1} ` : ''}${r.name}<em>${r.en}</em></b>`;
 }
 
-/** Sound cue when an item of this tier is revealed (rare+ only); returns [name, opts] or null. */
+/** Sound cue when an item is revealed: every tier has its own, the higher the finer (audio.js reveal0 … reveal5); returns [name, opts]. */
 export function rarityRevealSfx(x) {
-  switch (rarityOf(x)) {
-    case 2: return ['itemPick', { pitch: 1.3, volume: 0.55 }];
-    case 3: return ['buy', { pitch: 0.82, volume: 0.32 }];
-    case 4: return ['buy', { pitch: 0.66, volume: 0.45 }];
-    case 5: return ['buy', { pitch: 0.55, volume: 0.6 }];
-    default: return null;
-  }
+  return ['reveal' + Math.max(0, Math.min(5, rarityOf(x))), {}];
 }
 
 /** Tile tint for an item = its rarity colour (requested: item colour follows rarity). */

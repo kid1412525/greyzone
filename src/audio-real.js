@@ -320,7 +320,7 @@ export class Recorded {
       if (!v) return true;
       const t = now + 0.003, smp = B.pick(close);
       const auto = now - this.shotAt < 0.16, n = this.burst = auto ? this.burst + 1 : 0;
-      const k = lv * smp.gain * vary(0.07) * amp(n ? M.auto || 0 : 0);
+      const k = lv * smp.gain * vary(0.07) * amp(n ? (sup ? M.autoS ?? M.auto : M.auto) || 0 : 0);
       this.shotAt = now;
       v.out.gain.value = k;
       if (auto) v.out.gain.setTargetAtTime(k * 0.32, t + 0.042, 0.015);      // automatic fire: every round stands on its own

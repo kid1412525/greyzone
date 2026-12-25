@@ -10,7 +10,7 @@ import { aimRange } from './optics.js';   // range finder of the signature optic
 import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap, setMeleeSeen } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { StoryMode } from './story/story-mode.js';   // ストーリーモード (別セーブ・別プロフィール: src/story/)
-import { openRaidSettings } from './ui/raid-settings.js';
+import { openRaidSettings, closeRaidSettings } from './ui/raid-settings.js';
 import { weeklyRaidStart, weeklyWeather, weeklyRaidSettle, showWeeklyResult, weeklyRaidEnd } from './weekly-ops.js';   // 特殊ルール作戦 (週替わり)
 import { Ground } from './ground.js';
 import * as THREE from 'three';
@@ -381,7 +381,7 @@ class Game {
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
     this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
-    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
+    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; P.lastLoadout.melee = null; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
@@ -527,7 +527,7 @@ class Game {
     this.throwables.clear();
     this.mapEvents.end(); this.airdrop.end(); this.xrules.end(); this.ground.clear(); this.tutorial?.onRaidEnd(status);   // remove crate / markers / generator
     this.vm.setWeapon(null, null);
-    this.state = 'menu';
+    this.state = 'menu'; closeRaidSettings();
     this.hud.show(false);
     this.showResumeHint(false);
     document.getElementById('pause').classList.remove('show');
@@ -568,7 +568,7 @@ class Game {
     document.addEventListener('pointerlockerror', () => {
       if (this.state !== 'raid' || this.inv.isOpen || this.forceControls || this.photo?.active) return;
       const now = performance.now();
-      if (now < (this._lockRetry || 0)) {   // refused right after Esc (~1.25 s in Chrome): stay frozen on the hint and ask again
+      if (now < (this._lockRetry || 0)) {   // refused right after Esc (~1.25 s in Chrome): stay on the hint and ask again
         this.showResumeHint(true);
         setTimeout(() => { if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !pause.classList.contains('show')) this.input.requestLock(); }, 200);
       } else if (now < (this.lockGraceUntil || 0)) this.showResumeHint(true);
@@ -595,12 +595,6 @@ class Game {
     if (this.map.open) { this.map.toggle(false); this.showResumeHint(true); this.resumeLock(); return; }   // Esc on the map closes the map
     if (this.storyRun && this.story.run?.reading) { this.story.ui.closeDoc(); this.showResumeHint(true); this.resumeLock(); return; }   // … and on a story document closes the document
     this.showResumeHint(false); pause.classList.add('show');
-  }
-
-  /** Raid frozen: pause menu open, or waiting for the click that takes the mouse back (「クリックでゲームに戻る」). */
-  get paused() {
-    if (this.state !== 'raid') return false;
-    return document.getElementById('pause').classList.contains('show') || (!this.inv.isOpen && !this.input.locked && !this.forceControls && document.getElementById('resume-hint').classList.contains('show'));
   }
 
   get controls() { return this.state === 'raid' && !this.inv.isOpen && (this.input.locked || this.forceControls) && !document.getElementById('pause').classList.contains('show'); }
@@ -682,7 +676,7 @@ class Game {
     this.map.toggle(false);
     this.state = 'dying';
     this.dyingT = 0;
-    document.getElementById('pause').classList.remove('show'); this.showResumeHint(false);
+    document.getElementById('pause').classList.remove('show'); this.showResumeHint(false); closeRaidSettings();
     this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の損傷（出血・負傷）`;
     try { killcamStart(this, attacker, part, bled); } catch (e) { console.warn(e); }   // death recap + killcam (src/killcam.js)
     this.inv.close();
@@ -835,9 +829,9 @@ class Game {
       } }
     const controls = this.controls;
     if (this.state === 'raid') {
-      if (I.pressed('inventory') && !P.dead) this.toggleInventory();
+      const menu = document.getElementById('pause').classList.contains('show'); if (I.pressed('inventory') && !P.dead && !menu) this.toggleInventory();
       if (I.pressed('extracts')) this.hud.showExtracts(7);
-      if (I.pressed('map') && !this.inv.isOpen) this.map.toggle();
+      if (I.pressed('map') && !this.inv.isOpen && !menu) this.map.toggle();
       if (this.inv.isOpen && this.map.open) this.map.toggle(false);
     }
     P.update(dt, I, controls && this.state === 'raid');
@@ -967,7 +961,7 @@ class Game {
     this.timer.update();
     const rawDt = this.timer.getDelta();
     if (this.photo?.active) { this.photo.frame(rawDt); return; }   // フォトモード: whole game frozen
-    if (this.paused && !this.settling) { if ((this._pauseN = (this._pauseN || 0) + 1) % 4 === 1) this.composer.render(); this.input.endFrame(); return; }   // 一時停止: the world stands still, the picture stays
+    // the menu (Esc) and the hint 「クリックでゲームに戻る」 do not stop the raid: only the player's own hands rest (get controls)
     perfTick(this, rawDt, this.state === 'raid');
     const dt = Math.min(rawDt, this.maxDt);
     this.time += dt;

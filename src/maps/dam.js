@@ -69,17 +69,17 @@ const _bg = new THREE.Color('#c9cfc0'), _bg2 = new THREE.Color('#8496b4'), _bc =
 // ------------------------------------------------------------ keys of this map
 export const DM_KEYS = {
   kc_dm_relay: {
-    name: '継電器室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'dam', tier: 1, w: 1, h: 1, uses: 10, price: 170000, buyMul: 2.2,
+    name: '継電器室カード〈青〉', short: '青カード', type: 'key', card: true, map: 'dam', tier: 1, w: 1, h: 1, uses: 20, price: 170000, buyMul: 2.2,
     opens: 'dm_relay', opensName: '開閉所 継電器室', area: '灰沢ダム', color: '#3a78c0',
     desc: '灰沢ダム・開閉所の継電器室に対応する認証カード〈下位〉。保守員の工具と、電力会社が置いていった備品がそのまま残っている。',
   },
   kc_dm_ops: {
-    name: '操作室カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'dam', tier: 2, w: 1, h: 1, uses: 8, price: 520000, buyMul: 2.2,
+    name: '操作室カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'dam', tier: 2, w: 1, h: 1, uses: 16, price: 520000, buyMul: 2.2,
     opens: 'dm_ops', opensName: '管理事務所2階 操作室', area: '灰沢ダム', color: '#d8b830',
     desc: '灰沢ダム管理事務所の2階にある操作室の認証カード〈中位〉。占拠した傭兵が、押収した武器と金庫を運び込んでいる。',
   },
   kc_dm_gauge: {
-    name: '計測室カード〈赤〉', short: '赤カード', type: 'key', card: true, map: 'dam', tier: 3, w: 1, h: 1, uses: 5, price: 1550000, buyMul: 2.2,
+    name: '計測室カード〈赤〉', short: '赤カード', type: 'key', card: true, map: 'dam', tier: 3, w: 1, h: 1, uses: 10, price: 1550000, buyMul: 2.2,
     opens: 'dm_gauge', opensName: '下段監査廊 計測室', area: '灰沢ダム', color: '#c03030',
     desc: '堤体の最深部、下段監査廊のプラムライン計測室を開く最上位カード〈上位〉。誰にも見つからない場所として、最も値の張る品が隠されている。',
   },

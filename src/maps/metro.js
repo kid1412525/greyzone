@@ -85,17 +85,17 @@ const MET_KEYS = {
     desc: '霧ヶ崎旧市街・駅北の長屋にある質屋の金庫室の鍵。質流れの貴金属と金庫が残っているという。',
   },
   kc_met_sig: {
-    name: '信号制御室カード〈緑〉', short: '緑カード', type: 'key', card: true, map: 'metro', tier: 1, w: 1, h: 1, uses: 8, price: 168000, buyMul: 2.2,
+    name: '信号制御室カード〈緑〉', short: '緑カード', type: 'key', card: true, map: 'metro', tier: 1, w: 1, h: 1, uses: 16, price: 168000, buyMul: 2.2,
     opens: 'met_signal', opensName: '地下駅 信号制御室', area: '霧ヶ崎旧市街', color: '#3a9a5a',
     desc: '霧ヶ崎駅の地下職員区画にある信号制御室の認証カード。制御盤の部品と職員の私物が手付かずのまま眠る。',
   },
   kc_met_ops: {
-    name: '保線指令室カード〈橙〉', short: '橙カード', type: 'key', card: true, map: 'metro', tier: 2, w: 1, h: 1, uses: 6, price: 820000, buyMul: 2.2,
+    name: '保線指令室カード〈橙〉', short: '橙カード', type: 'key', card: true, map: 'metro', tier: 2, w: 1, h: 1, uses: 12, price: 820000, buyMul: 2.2,
     opens: 'met_ops', opensName: '保線区事務所2階 指令室', area: '霧ヶ崎旧市街', color: '#d8782a',
     desc: '霧ヶ崎旧市街・大通り東の保線区事務所2階にある指令室の認証カード。封鎖の日に運び込まれた金庫と警備の装備が置き去りになっている。',
   },
   kc_met_suite: {
-    name: 'ホテル特別室カード〈金〉', short: '金カード', type: 'key', card: true, map: 'metro', tier: 3, w: 1, h: 1, uses: 5, price: 2700000, noTrade: true,
+    name: 'ホテル特別室カード〈金〉', short: '金カード', type: 'key', card: true, map: 'metro', tier: 3, w: 1, h: 1, uses: 10, price: 2700000, noTrade: true,
     opens: 'met_suite', opensName: 'ホテル霧ヶ崎4階 特別室', area: '霧ヶ崎旧市街', color: '#c9a23a',
     desc: 'ホテル霧ヶ崎の最上階・特別室を開く最上級カード。取引不可。逃げ遅れた資産家が持ち込んだ最高機密金庫が二基、封を切られぬまま残る。',
   },

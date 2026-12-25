@@ -39,17 +39,17 @@ export const KEY_ITEMS = {
     desc: '軍駐屯地の東側に建つ武器庫の重い扉の鍵。番兵がうろついている。',
   },
   kc_white: {
-    name: '変電所制御室カード〈白〉', short: 'KC白', type: 'key', card: true, map: 'outskirts', tier: 1, w: 1, h: 1, uses: 10, price: 175000, buyMul: 2.2,
+    name: '変電所制御室カード〈白〉', short: 'KC白', type: 'key', card: true, map: 'outskirts', tier: 1, w: 1, h: 1, uses: 20, price: 175000, buyMul: 2.2,
     opens: 'sub_ctrl', opensName: '第七変電所 制御室', area: '変電所', color: '#d6d8d2',
     desc: '東の第七変電所にある制御室の認証カード。保安員の金庫と制御盤の部品が残る。上位カードが紛れていることもあるという。',
   },
   kc_yellow: {
-    name: '保管庫キーカード〈黄〉', short: 'KC黄', type: 'key', card: true, map: 'outskirts', tier: 2, w: 1, h: 1, uses: 10, price: 1200000, buyMul: 2.2,
+    name: '保管庫キーカード〈黄〉', short: 'KC黄', type: 'key', card: true, map: 'outskirts', tier: 2, w: 1, h: 1, uses: 20, price: 1200000, buyMul: 2.2,
     opens: 'office_vault', opensName: '事務所別棟 機密保管庫', area: '事務所棟', color: '#d8b830',
     desc: '事務所棟の北にある別棟保管庫のカードリーダーに対応する。高級金庫と機密データが眠る。',
   },
   kc_red: {
-    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 5, price: 3100000, noTrade: true,
+    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 10, price: 3100000, noTrade: true,
     opens: 'server', opensName: '無線局 サーバー室', area: '無線塔', color: '#c03030',
     desc: '無線塔の東にある通信局サーバー室を開く最上級カード。取引不可。区域で最も価値ある物資が保管されている。',
   },
