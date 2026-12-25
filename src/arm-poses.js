@@ -33,11 +33,11 @@ export const FINGERS = {
   cap: { thumb: [0.30, 0.10, 0.10, 0.36, 0.30], index: [0.08, 0.56, 0.66, 0.34], middle: [0.0, 0.62, 0.72, 0.38], ring: [-0.08, 0.68, 0.74, 0.40], pinky: [-0.18, 0.72, 0.70, 0.38] },      // palm on a pommel, fingers laid over the other fist
   press: { thumb: [-0.10, 0, -0.05, 0.12, 0.10], index: [0.05, 0.16, 0.20, 0.10], middle: [0.0, 0.18, 0.20, 0.10], ring: [-0.05, 0.20, 0.22, 0.12], pinky: [-0.12, 0.24, 0.24, 0.14] },
   // index finger through a karambit's ring, the rest open while the blade runs round it
-  // 揚羽: one handle pinched flat between the pads of thumb and forefinger, the plane of the loose handle left free (fitted: tools of pass 5; the knife is rolled -0.5945 and moved in the hand, melee-blows.js PINCH)
-  flip: { thumb: [0.45, 0.637, 0.10, 0.40, 1.30], index: [0.132, -0.131, 0.566, 0.204], middle: [-0.02, 0.36, 0.34, 0.20], ring: [-0.05, 0.283, 0.36, 0.22], pinky: [-0.10, 0.26, 0.326, 0.243] },
-  // the others let go from the little finger up, and close from the middle finger down
-  flipGo: { thumb: [0.45, 0.637, 0.10, 0.40, 1.30], index: [0.132, -0.131, 0.566, 0.204], middle: [0, 0.95, 1.10, 0.60], ring: [0, 0.55, 0.60, 0.35], pinky: [-0.06, 0.24, 0.30, 0.20] },
-  flipIn: { thumb: [0.45, 0.637, 0.10, 0.40, 1.30], index: [0.132, -0.131, 0.566, 0.204], middle: [0, 1.15, 1.30, 0.75], ring: [0, 0.80, 0.90, 0.50], pinky: [-0.08, 0.36, 0.46, 0.26] },
+  // 揚羽: the thumb presses one handle flat on the forefinger, its tail along the palm; the other three lie open beside the plane the loose handle flies in (fitted against that plane; the knife rolls over in the hand for it, melee-blows.js PINCH)
+  flip: { thumb: [0.387, 0.353, 0.111, 0.609, 0.145], index: [-0.071, 0.168, 0.03, 0.173], middle: [-0.049, 0.256, 0.06, 0.04], ring: [0.009, 0.316, 0.10, 0.06], pinky: [0.104, 0.376, 0.14, 0.08] },
+  // the others let go and close together, the forefinger a little behind: never one finger alone hooked over the handles
+  flipGo: { thumb: [0.387, 0.353, 0.111, 0.609, 0.145], index: [-0.05, 0.25, 0.20, 0.18], middle: [-0.03, 0.46, 0.42, 0.24], ring: [0, 0.48, 0.44, 0.25], pinky: [0.04, 0.50, 0.44, 0.25] },
+  flipIn: { thumb: [0.35, 0.33, 0.07, 0.61, 0.24], index: [0.02, 0.62, 0.62, 0.42], middle: [-0.02, 0.74, 0.78, 0.45], ring: [-0.04, 0.72, 0.74, 0.42], pinky: [-0.06, 0.66, 0.66, 0.36] },
   ring: { thumb: [-0.10, 0, -0.05, 0.15, 0.10], index: [0.02, 0.62, 0.95, 0.50], middle: [0.02, 0.42, 0.55, 0.30], ring: [-0.04, 0.40, 0.50, 0.28], pinky: [-0.12, 0.38, 0.46, 0.26] },
   // handle spinning on the index finger
   twirl: { thumb: [-0.05, 0.1, 0.0, 0.25, 0.20], index: [0.02, 0.70, 1.05, 0.60], middle: [0.02, 0.62, 0.70, 0.36], ring: [-0.04, 0.60, 0.62, 0.32], pinky: [-0.12, 0.56, 0.56, 0.30] },

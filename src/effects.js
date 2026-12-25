@@ -101,7 +101,7 @@ export class Effects {
   floorAt(x, y, z, max = 6) { const h = this.phys?.raycast(x, y, z, 0, -1, 0, max); return h ? this.skin(x, z, y - h.t) : y - max; }
   /** Floor as one sees it (roads and gravel lie a little above the ground one walks on). */
   skin(x, z, y) { return this.world?.skin ? this.world.skin(x, z, y) : y; }
-  spark(p, d, v, o = {}) { const k = o.k ?? 1; this.puffs.emit({ kind: STREAK, x: p.x, y: p.y, z: p.z, vx: d.x * v, vy: d.y * v, vz: d.z * v, er: 13 * k, eg: (o.g ?? 7.2) * k, eb: (o.b ?? 2.4) * k, a: 0, life: o.life ?? rand(0.12, 0.42), s0: o.s ?? rand(0.007, 0.013), s1: 0.004, stretch: 0.45, grow: 0.014, grav: this.vacuum ? 1.6 : 9.8, drag: this.vacuum ? 0 : 1.2, fin: 0, fout: 0.5, soft: 0.02, near: 0.1, gy: o.gy ?? -1e4, bounce: 0.35 }); }
+  spark(p, d, v, o = {}) { const k = o.k ?? 1; this.puffs.emit({ kind: STREAK, x: p.x, y: p.y, z: p.z, vx: d.x * v, vy: d.y * v, vz: d.z * v, er: 13 * k, eg: (o.g ?? 7.2) * k, eb: (o.b ?? 2.4) * k, a: 0, life: o.life ?? rand(0.12, 0.42), s0: o.s ?? rand(0.007, 0.013), s1: o.s1 ?? 0.004, stretch: o.stretch ?? 0.45, grow: o.grow ?? 0.014, grav: this.vacuum ? 1.6 : 9.8, drag: this.vacuum ? 0 : 1.2, fin: 0, fout: 0.5, soft: 0.02, near: o.near ?? 0.1, gy: o.gy ?? -1e4, bounce: 0.35 }); }
 
   // ------------------------------------------------------------ bullets
   impact(hit, ox, oy, oz, dx, dy, dz, surface = 'concrete', withSound = true, power = 1) {
