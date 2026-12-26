@@ -40,6 +40,9 @@ const dayStart = (n) => { const d = new Date(EPOCH()); d.setDate(d.getDate() + (
 export const seasonStart = (n) => dayStart(n);
 export const seasonEnd = (n) => dayStart(n + 1);
 
+/** The number on the screen. Season 13 of the calendar above is the first one the game was played in, so it is shown as season 1; saves and the server keep the calendar number. */
+export const seasonNo = (n) => Math.max(1, n - 12);
+
 const NAMES = [
   ['灰燼', 'ASHFALL'], ['鉄雨', 'IRON RAIN'], ['静寂', 'SILENCE'], ['凍原', 'FROSTLINE'], ['赤錆', 'RUSTBLOOM'], ['残光', 'AFTERGLOW'],
   ['深霧', 'DEEP FOG'], ['黒潮', 'BLACK TIDE'], ['断層', 'FAULTLINE'], ['落雷', 'THUNDERFALL'], ['廃都', 'HOLLOW CITY'], ['渇水', 'DROUGHT'],
@@ -187,11 +190,11 @@ export const RANK_TIERS = [
 export const rankTier = (rank) => RANK_TIERS.find((t) => rank <= t.max);
 export function rankRewardOf(n, rank) {
   const t = rankTier(rank);
-  return { money: t.money, title: t.tier ? { id: `s${n}_rank`, jp: `第${n}期 ${t.jp}`, en: `S${n} ${t.en}`, tier: t.tier } : null, tierName: t.jp };
+  return { money: t.money, title: t.tier ? { id: `s${n}_rank`, jp: `第${seasonNo(n)}シーズン ${t.jp}`, en: `S${seasonNo(n)} ${t.en}`, tier: t.tier } : null, tierName: t.jp };
 }
 export function wipeRewardOf(n, stars) {
   const si = seasonInfo(n);
-  return { title: { id: `s${n}_wipe`, jp: `第${n}期 開拓者`, en: `S${n} PATHFINDER`, tier: 2 }, skin: si.wipeSkin, star: Math.min(MAX_STARS, stars + 1) };
+  return { title: { id: `s${n}_wipe`, jp: `第${seasonNo(n)}シーズン 開拓者`, en: `S${seasonNo(n)} PATHFINDER`, tier: 2 }, skin: si.wipeSkin, star: Math.min(MAX_STARS, stars + 1) };
 }
 /** Permanent veteran bonus per star (wipes): mastery XP +5%, starting funds +₵25,000. */
 export const starBonus = (stars) => ({ masteryXP: 0.05 * stars, money: 25000 * stars });
