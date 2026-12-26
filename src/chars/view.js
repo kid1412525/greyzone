@@ -39,6 +39,8 @@ class Wear {
   level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); if (this.refs) this.hold(1); } return this.g[l]; }
   /** The shape for this level if it is there; otherwise it is made bit by bit in the next frames and the best one there is comes back. */
   soon(l) { const old = l ? null : this.g[0], stale = old && this.coarse && fine > 0; if (this.g[l] && !stale) return this.g[l]; if (l === 2) return this.level(2); if (!(this.wait ||= new Set()).has(l)) { this.wait.add(l); const w = this, job = (function* () { const c = fine < 1, g = yield* mergeSteps(atlas, w.list, l); w.wait.delete(l); if (!w.refs) { g.dispose(); return; } if (!l) w.coarse = c; w.g[l]?.dispose(); w.g[l] = g; w.hold(1); })(); job.near = () => (w.at || 60) + (l ? 0 : 0.5); atlas.later(job); } return this.g[l] || (l ? this.g[0] || this.g[2] : this.g[1] || this.g[2]) || this.level(2); }
+  /** The shape for afar, joined bit by bit before anything else; then calls f. */
+  first(f) { (this.calls ||= []).push(f); if (this.calls.length > 1) return; const w = this, job = (function* () { const g = yield* mergeSteps(atlas, w.list, 2); if (!w.refs || w.g[2]) g.dispose(); else { w.g[2] = g; w.hold(1); } const L = w.calls; w.calls = null; if (w.refs) for (const q of L) { yield; q(); } })(); job.near = () => -2; atlas.later(job); }
   /** Distance of the nearest person who wears it, for the order of the work. */
   seen(d) { const t = performance.now(); if (d < (this.at ?? 1e9) || t - this.seenAt > 400) { this.at = d; this.seenAt = t; } }
   /** All pictures there? */
@@ -67,14 +69,16 @@ export function gunOf(item) {
 }
 
 export class CharView {
-  /** o: { root, list (outfit without the weapon), gun (weapon item or null), bind, shape (build, see Rig.broad), style (habits, see pose.js) } */
+  /** o: { root, list (outfit without the weapon), gun (weapon item or null), bind, shape (build, see Rig.broad), style (habits, see pose.js), soft (may come into view a few frames later: joining the clothes takes up to 10 ms) } */
   constructor(o) {
-    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
+    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.soft = !!o.soft; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
     const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
   }
-  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }, ...(GRIPS[this.gun.kind]?.port ? [this.gun.long ? { part: 'g_shell', tex: 'kit', tint: { 1: [0.105, 0.012, 0.010], 2: [0.30, 0.20, 0.07] } } : { part: 'g_loader', tex: 'kit', tint: { 1: [0.26, 0.15, 0.07], 2: [0.30, 0.20, 0.07], 3: [0.03, 0.03, 0.032] } }] : [])] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1; this.level(l);
-    const d = this.rig.worn = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
-  level(l) { const g = this.wear.soon(l); if (l === this.lod && g === this.base) return; this.lod = l; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; const m = atlas.mats[g.lod > 1 || atlas.size <= 2048 ? 1 : 0]; this.mesh.material = g.groups.length ? m : m[0]; }
+  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }, ...(GRIPS[this.gun.kind]?.port ? [this.gun.long ? { part: 'g_shell', tex: 'kit', tint: { 1: [0.105, 0.012, 0.010], 2: [0.30, 0.20, 0.07] } } : { part: 'g_loader', tex: 'kit', tint: { 1: [0.26, 0.15, 0.07], 2: [0.30, 0.20, 0.07], 3: [0.03, 0.03, 0.032] } }] : [])] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1;
+    if (this.soft && !w.g[2]) { this.late = true; this.mesh.visible = false; w.first(() => { if (this.wear === w) this.fit(l); }); } else this.fit(l); }
+  /** Puts the finished shape on. */
+  fit(l) { this.late = false; this.mesh.visible = true; this.level(l); const w = this.wear, d = this.rig.worn = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
+  level(l, dim = this.dim) { if (this.late) return; const g = this.wear.soon(l); if (l === this.lod && g === this.base && dim === this.dim) return; this.lod = l; this.dim = dim; this.base = g; if (this.own[l] && this.own[l].from !== g) { this.own[l].dispose(); this.own[l] = null; } this.mesh.geometry = this.spots.length ? (this.own[l] ||= this.stain(g)) : g; const m = atlas.mats[g.lod > 1 || this.dim || atlas.size <= 2048 ? 1 : 0]; this.mesh.material = g.groups.length ? m : m[0]; }
   freeOwn() { for (const g of this.own) g?.dispose(); this.own = []; }
   /** Copy of a geometry with its own colours (blood); everything else stays shared. */
   stain(g) { const n = new THREE.BufferGeometry(); n.from = g; for (const k in g.attributes) n.setAttribute(k, k === 'tint' ? g.attributes.tint.clone() : g.attributes[k]); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; n.groups = g.groups; n.lod = g.lod; for (const s of this.spots) paint(n, s); return n; }
@@ -84,9 +88,9 @@ export class CharView {
     const s = { p: _v.sub(P[best]).applyQuaternion(_q.copy(D[best]).invert()).add(b[best]).toArray(), r: r * (0.8 + Math.random() * 0.5) }; this.spots.push(s); if (this.spots.length > 24) return; if (this.spots.length === 1) { const l = this.lod; this.lod = -1; this.level(l); } else for (const g of this.own) if (g) { paint(g, s); g.attributes.tint.needsUpdate = true; }
   }
   /** Level for this distance. Bodies on the ground need it too: they are walked up to and searched. */
-  /** The finest shape within 15 m, the coarsest never within 40 m; a little slack on the way out so nobody flickers between two. The finer one is made ready before it is needed. */
-  detail(dist, low, rank = 0) { const l = this.lod, W = this.wear; W.seen(dist); if (dist < 60) W.soon(1); if (!low && dist < 30 && rank < 20) W.soon(0);
-    this.level(low ? (dist < 15 && rank < 12 ? 1 : 2) : dist < (l === 0 ? 17 : 15) && rank < (l === 0 ? 18 : 16) ? 0 : dist < 15 || (dist < (l === 1 ? 44 : 40) && rank < 26) ? 1 : 2); this.mesh.castShadow = dist < 60; }
+  /** The finest shape within 13 m, the coarsest never within 40 m, threads and folds (dim: without) within 17 m, where they are a pixel wide; a little slack on the way out so nobody flickers between two. The finer one is made ready before it is needed. */
+  detail(dist, low, rank = 0) { if (this.late) return; const l = this.lod, W = this.wear; W.seen(dist); if (dist < 60) W.soon(1); if (!low && dist < 30 && rank < 20) W.soon(0);
+    this.level(low ? (dist < 15 && rank < 12 ? 1 : 2) : dist < (l === 0 ? 15 : 13) && rank < (l === 0 ? 16 : 14) ? 0 : dist < 15 || (dist < (l === 1 ? 44 : 40) && rank < 26) ? 1 : 2, dist > (this.dim ? 15.5 : 17)); this.mesh.castShadow = dist < 60; }
   /** s: see Pose.step. dist: metres to the camera, already corrected for the zoom. rank: place in the order of distance (only the nearest few get the full figure). */
   step(dt, s, dist, low = false, rank = 0) {
     this.detail(dist, low, rank); if (this.rag) { this.rag.step(dt); return; } s.gun = this.gun; if (!this.gun) s.free = true;
