@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { BossDirector, BOSSES } from './bosses.js';
 import { KINDS } from './bots.js';
 import { rosterUpdate, rosterReset } from './boss-roster.js';
-import { blasterUpdate, blasterReset } from './boss-yamanari.js';   // 灰沢ダム: 発破師「山鳴」
+import './boss-yamanari.js';   // 灰沢ダム: 発破師「山鳴」
 import { kitUpdate, kitReset } from './boss-kit.js';   // clouds, marks and gear of the map bosses
 import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
 import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
@@ -262,7 +262,7 @@ function cullBots(g, keep) {
 
 function start(dir, spawn) {
   const g = dir.game;
-  rosterReset(g); blasterReset(); kitReset(g);
+  rosterReset(g); kitReset(g);
   if (R) { removeCache(g); hud(false); }
   R = null;
   const mapId = g.world?.mapId || 'outskirts';
@@ -299,7 +299,7 @@ function start(dir, spawn) {
 }
 
 function update(dir, dt) {
-  rosterUpdate(dir, dt); blasterUpdate(dir, dt); kitUpdate(dir, dt);
+  rosterUpdate(dir, dt); kitUpdate(dir, dt);
   if (!R) return;
   const g = dir.game;
   if (g.state !== 'raid' && g.state !== 'dying') return;
@@ -325,7 +325,7 @@ function onBossDown(dir, S) {
 
 function end(dir, status) {
   const g = dir.game;
-  rosterReset(g); blasterReset(); kitReset(g);
+  rosterReset(g); kitReset(g);
   if (!R) return;
   const P = g.profile, rec = ensureBossRaid(P);
   const res = { map: R.map, tier: R.tier, hr: R.hr, cleared: R.cleared, clearT: R.clearT, newBest: false, status, killed: R.squads.filter((S) => !S.boss.alive).length, total: R.squads.length };

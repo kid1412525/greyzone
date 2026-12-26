@@ -88,7 +88,7 @@ export const PADS = {
 export const TUNNEL = { x: -131.5, z: 40, w: 6.05, top: 47.4, len: 11 };
 
 /** Aggregate heaps of the materials yard: [x, z, radius, height] — part of the ground (angle of repose ≈ 34°). */
-export const HEAPS = [[-46, -29.6, 4.2, 2.5], [-39.2, -25.4, 3.3, 1.9], [-47.4, -21.6, 3.1, 1.8], [-42.6, -21, 2.6, 1.3], [-33, -36, 2.4, 1.2]];
+export const HEAPS = [[-46, -29.6, 4.2, 2.5], [-41.2, -25.6, 3.3, 1.9], [-47.4, -21.6, 3.1, 1.8], [-42.6, -21, 2.6, 1.3], [-33, -36, 2.4, 1.2]];
 
 /** Ground floors: the ground is cut 4 cm below them, whatever the roads next door do. [x0, z0, x1, z1, floor level] */
 export const FLOORS = [[-104.3, 17.7, -83.7, 30.3, 36], [-118.2, 46.4, -105.8, 55.2, 36], [83.6, 29.6, 90.4, 34.4, 36], [98.2, -70.4, 104.3, -59.6, 36], [-104.3, -79.6, -76.3, -68.7, 14], [-104.3, -63.6, -76.3, -52.7, 14], [-100.3, -46.3, -75.7, -36.3, 14], [-50.3, -60.3, -42.7, -56.1, 0.6], [-88.3, 77.7, -79.7, 86.3, 32.2]];

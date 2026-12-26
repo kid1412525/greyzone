@@ -10,7 +10,7 @@ import { placeLoot } from './loot-fix.js';
 export const PEG = 1.76, HALF_W = 0.38, LOW = 0.95, DEEP = 0.27;      // m: height of the peg; half the width; how far it reaches down; how far it stands out
 const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];                         // the ways a wall may look: +z, +x, −z, −x
 // found by looking (tools: pictures of every one): walls whose visible face is not the solid one, or where something without a body hangs. [x, z, radius]
-const NOT = { outskirts: [], facility: [], metro: [[29.9, 9.8, 2.6], [-34.2, -61.9, 2.2]], harbor: [[23.6, 3.0, 1.5]], space: [[-22, -5.6, 1.6], [-40.7, -9.8, 2.6], [-46, -6.6, 2.6], [36, -9.2, 3]], dam: [] };
+const NOT = { outskirts: [], facility: [], metro: [[29.9, 9.8, 2.6], [-34.2, -61.9, 2.2]], harbor: [[23.6, 3.0, 1.5]], space: [[-22, -4.8, 4], [-40.7, -11, 5], [-46, -7.5, 8], [33, -10.5, 10], [-27.7, -2.3, 1.2], [-52.1, -2.3, 1.4]], dam: [[-92.1, -76.9, 1.1], [-80.1, -76.9, 1.1], [-98.1, -60.9, 1.1], [-92.1, -60.9, 1.1], [-92.1, -59.6, 0.8], [-80.1, -59.6, 0.6], [-86.1, -59.6, 0.6], [-85.9, -54.9, 0.6], [-76.4, -78.9, 2]] };
 
 /** What may not move or vanish behind a jacket: door leaves, glass. */
 const solidWall = (b) => b && !b.terrain && !b.noBullet && b.mat !== 'glass' && b.mat !== 'fence' && b.y1 - b.y0 > 1.2;

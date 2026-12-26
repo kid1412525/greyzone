@@ -414,7 +414,7 @@
   },
   {
     "id": "dam-03",
-    "text": "「山鳴」の仕掛け爆薬は、離れた所から撃てば片付けられる。",
+    "text": "「山鳴」は隠れた相手に発破を投げ込む。同じ物陰に長くいないこと。",
     "map": "dam",
     "tag": "こつ",
     "source": "src/boss-yamanari.js:46; src/boss-yamanari.js:65; src/boss-yamanari.js:86-87; src/boss-yamanari.js:79"

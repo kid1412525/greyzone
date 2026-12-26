@@ -149,7 +149,7 @@ export const TASKS = [
     obj: [{ type: 'visit', area: 'dmDeck' }, { type: 'extract', n: 1, via: '放流に乗る作業艇' }],
     reward: { money: 320000, xp: 7000, items: [['kc_dm_ops', 1]] } },
   { id: 'dm5', giver: 'yotaka', title: '不発処理', en: 'MISFIRE', req: { tasks: ['dm3'], level: 22 },
-    desc: 'このダムの岩盤を割った発破師「山鳴」が、谷底の資材置き場を火薬庫にして居座っている。近づくと鳴る袋は撃って飛ばせ。どうしても通るなら、しゃがんでゆっくりだ。奴を仕留めて、腰の発破器を持ち帰れ。',
+    desc: 'このダムの岩盤を割った発破師「山鳴」が、谷底の資材置き場を火薬庫にして居座っている。隠れた相手には発破を投げ込んでくる。同じ物陰に長居するな。奴を仕留めて、腰の発破器を持ち帰れ。',
     obj: [{ type: 'kill', n: 1, kind: 'b_yamanari' }, { type: 'hand', item: 'l_yamanari', n: 1 }],
     reward: { money: 380000, xp: 8500, items: [['kc_dm_ops', 1], ['a_12sabot', 40]] } },
   // ---- 灰浦港 (maps/harbor.js)
