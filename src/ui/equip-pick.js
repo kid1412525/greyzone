@@ -153,12 +153,11 @@ export function openEquipPick(ui, slot) {
       if (p.money < price) { toast('資金が足りない', 'warn'); return; }
       if (!stowCurrent()) { toast('倉庫に空きがない（今の装備を戻せない）', 'warn'); return; }
       const it = newItem(id);
-      if (d.type === 'weapon') it.loaded = 0;   // same as the trader: ammo is bought separately (auto-loaded below from what's on hand)
+      if (d.type === 'weapon') it.loaded = 0;   // a bought gun arrives empty (same as the trader): ammo is bought and loaded separately
       p.money -= price; recordTrade(p, o.tid, price);
       p.equip[slot] = it; it.rot = false;
-      const loaded = d.type === 'weapon' && ui.autoLoadWeapon(it);
       ui.sfx('buy');
-      after(`${d.name} を購入・装備  −₵ ${fmt(price)}${d.type === 'weapon' ? (loaded ? `（${it.loaded}発 自動装填）` : '（対応弾なし・弾を買うと自動装填）') : ''}`);
+      after(`${d.name} を購入・装備  −₵ ${fmt(price)}${d.type === 'weapon' ? '（弾は入っていない）' : ''}`);
       closeEquipPick(ui);
     }
   });

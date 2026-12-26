@@ -40,6 +40,7 @@ const MED_HOLD = { m_pain3: 'stim' };   // 見た目の動きだけ: アンプ�
 
 const GUNSHOT_KIND = { pistol: 'pistol', smg: 'smg', rifle: 'rifle', shotgun: 'shotgun', dmr: 'dmr' };
 
+const WINDED = 30;    // 息切れから走れるようになるスタミナ
 export class Player {
   constructor(game) {
     this.game = game;
@@ -57,7 +58,7 @@ export class Player {
     this.slot = 'primary';
     this.fireCd = 0; this.reload = null; this.pumpT = -1; this.switchT = 0;
     this.med = null;
-    this.adsK = 0; this.sprintK = 0;
+    this.adsK = 0; this.sprintK = 0; this.tac = false; this.tacK = 0;
     this.stepAcc = 0;
     this.grounded = true;
     this.dead = false;
@@ -73,7 +74,7 @@ export class Player {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0;
     this.health = new PlayerHealth();
-    this.stamina = 100; this.dead = false; this.downed = null; this.downs = 0; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
+    this.stamina = 100; this.winded = false; this.dead = false; this.downed = null; this.downs = 0; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
     this.crouch = false; this.kills = 0; resetStance(this);
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
@@ -149,8 +150,11 @@ export class Player {
     g.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : res.protectedBy && !res.penetrated ? 'impact_armor' : 'hit_player', { volume: 1 });
     g.hud.damageFrom(from, this.pos, this.yaw, res.dmg);
     this.flinch = Math.min(1, this.flinch + res.dmg / 40);
-    this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
-    this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
+    // the view is only knocked up by a round to the head or a bare arm / hand; legs, the body and anything armour took leave the aim alone
+    if (part === 'head' || ((part === 'armL' || part === 'armR') && res.protectedBy !== 'armor')) {
+      this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
+      this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
+    }
     fxOnHit(this, part, res);   // med-fx.js: concussion tremor / immunity
     if (H.dead && !goDown(this, attacker, part, false)) { this.dead = true; g.onPlayerDeath(attacker, part); }
   }
@@ -473,7 +477,7 @@ export class Player {
   spreadNow(d = this.item && wstats(this.item), a = this.item && ITEMS[this.item.ammoType]) {
     if (!d || d.type !== 'weapon') return 0;
     const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5;
-    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) *   // 腰撃ち精度 → ADS accuracy
+    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) * (1 - 0.6 * (this.tacK || 0)) *   // 腰撃ち精度 → ADS accuracy
       (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stanceAim(this).spread;
   }
 
@@ -497,7 +501,7 @@ export class Player {
       g.fireBullet(this.eye.clone(), dir, it.ammoType, this, d, i === 0);
     }
     const braced = d.bipod && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone
-    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
+    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
     const rec = d.recoil * recK, recV = (d.recoilV ?? d.recoil) * recK, recH = (d.recoilH ?? d.recoil) * recK;   // コントロール: 縦反動 / 横反動
     const kickP = recV * 0.0105 * rand(0.85, 1.15);
     this.pitch += kickP; this.recoilDebt += kickP * 0.75; this.recMul = recoverMulOf(d);   // 重心安定性: recovery speed
@@ -579,12 +583,15 @@ export class Player {
     const legPen = H.legPenalty;
     const melee = d?.cls === 'melee';
     const ads = controls && input.down('ads') && !!d && !melee && !this.med && this.sprintK < 0.5 && !g.throwables?.busy && !stanceBusy(this);   // RMB = underhand while holding a throwable; no ADS while going prone / getting up
-    let sprint = controls && input.down('sprint') && ax.y > 0 && this.stamina > 1 && legPen < 0.5 && !ads && !this.crouch && !this.med && !(input.down('fire') && it && it.loaded > 0);
+    // タクティカルスタンス: [N] switches it on and off. Aiming then holds the gun canted instead of looking through the sights
+    if (controls && d && !melee && input.pressed('tac')) { this.tac = !this.tac; this.toast(this.tac ? 'タクティカルスタンス：オン（構えると斜め持ち）' : 'タクティカルスタンス：オフ'); g.audio.sfx('firemode'); }
+    const aim = ads && !this.tac;      // the eye behind the sights
+    let sprint = controls && input.down('sprint') && ax.y > 0 && !this.winded && legPen < 0.5 && !ads && !this.crouch && !this.med && !(input.down('fire') && it && it.loaded > 0);
     if (sprint && stanceNoSprint(this)) sprint = false;
     if (sprint && this.crouch) this.crouch = false;
     let speed = this.crouch ? 1.6 : sprint ? 5.7 : 3.4;
     if (controls && input.down('walk')) speed = Math.min(speed, 1.6);
-    if (ads) speed *= d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
+    if (ads) speed *= this.tac ? 0.92 : d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
     if (ax.y < 0) speed *= 0.75;
     if (this.med) speed *= 0.5;
     if (inWater(this.pos.x, this.pos.y, this.pos.z)) speed *= 0.62;   // wading through the creek
@@ -620,7 +627,8 @@ export class Player {
       this.fallV = this.vel.y;
     }
 
-    // stamina
+    // stamina — 使い切ると息切れ: 走れない間に回復し、WINDED まで戻ればキーを押したままでまた走れる
+    if (this.stamina <= 1) this.winded = true; else if (this.stamina >= WINDED) this.winded = false;
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (!this.grounded && !this.vault) { /* in the air (long jumps in low gravity): the legs do no work, nothing is spent and nothing comes back */ }
     else if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
@@ -631,10 +639,11 @@ export class Player {
     else this.sprintOutT = Math.max(0, (this.sprintOutT || 0) - dt);
     // ergonomics: higher ergo = faster to aim down sights
     const ergoK = ergoOf(d) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
-    this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
-    updateScopeZoom(this, ads, dt, controls);
+    this.adsK = damp(this.adsK, aim ? 1 : 0, 12 * ergoK, dt);
+    this.tacK = damp(this.tacK, ads && this.tac ? 1 : 0, 14 * ergoK, dt);
+    updateScopeZoom(this, aim, dt, controls);
     if (ads !== !!this._adsWas) { this._adsWas = ads; if (d && it) g.audio.sfx('ads_in', { volume: ads ? 1 : 0.6, pitch: ads ? 1 : 0.92 }); }   // sling and sleeve
-    this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
+    this.updateSway(dt, aim, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
     if (controls && input.pressed('light')) {
       if (d?.light) { this.lightOn = !this.lightOn; g.audio.sfx('uiClick'); }
       else this.toast('ライトが付いていない');
@@ -814,7 +823,7 @@ export class Player {
     // ---- viewmodel
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
-      dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
+      dt, t: g.time, ads: this.adsK > 0.01 ? (aim ? 1 : 0) : 0, tac: this.tacK, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
       mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, reloadRounds: this.reload?.rounds, med: this.med ? { t: this.med.t, dur: this.med.dur, id: this.med.item.id, left: this.med.item.uses, of: this.med.d.uses, kind: MED_HOLD[this.med.item.id] || medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),

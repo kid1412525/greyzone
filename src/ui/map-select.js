@@ -102,7 +102,7 @@ const TIER_NOTE = {
 function rankedHTML(game) {
   if (!game?.profile) return '';
   const k = ranked(game.profile), rk = rankOf(k.rp), on = rankedOn();
-  return `<div class="gz-ms-rk${on ? ' on' : ''}"><div class="gz-ms-rk-t"><b>ランクマッチ<em>RANKED</em></b><small>脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る（通常の出撃だけ）</small></div>
+  return `<div class="gz-ms-rk${on ? ' on' : ''}"><div class="gz-ms-rk-t"><b>ランクマッチ<em>RANKED</em></b><small>脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る（通常の出撃とボス討伐戦）</small></div>
     <div class="gz-ms-rk-n"><b style="color:${rk.color}">${rk.name}</b><small>${fmt(k.rp)} RP · 参加費 ${rk.fee || 'なし'}</small></div>
     <button class="gz-ms-rk-sw" role="switch" aria-checked="${on}" aria-label="ランクマッチ" data-ranked><i></i><span>${on ? 'オン' : 'オフ'}</span></button></div>`;
 }

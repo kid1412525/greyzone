@@ -402,8 +402,8 @@ export const ITEMS = {
   hm_fast: { name: '高機動ヘルメット「隼」', short: '隼', type: 'helmet', armorClass: 4, maxDur: 40, w: 2, h: 2, price: 96000, minLv: 14, color: '#5a5240', desc: '耳を出したハイカット形状の軽量防弾ヘルメット。音を遮らず、ライフル弾にも耐える。' },
   hm_maska: { name: '重装ヘルメット「鉄面」', short: '鉄面', type: 'helmet', armorClass: 5, maxDur: 55, w: 2, h: 2, price: 185000, speed: -0.03, minLv: 25, color: '#2e3230', desc: '鋼鉄製の面頬付き重装ヘルメット。ほとんどのライフル弾を止める。' },
   hm_heavy: { name: '重装フェイスシールド付ヘルメット', short: 'Heavy', type: 'helmet', armorClass: 4, maxDur: 45, w: 2, h: 2, price: 78000, color: '#252825', desc: '顔面まで覆う重装ヘルメット。' },
-  // night-vision helmet: toggle the monocular with [N] (src/weather.js)
-  hm_nv2: { name: '暗視ヘルメット NV-2', short: 'NV-2', type: 'helmet', armorClass: 2, maxDur: 28, w: 2, h: 2, price: 62000, color: '#3a4236', nvg: true, desc: '暗視装置を一体化した軽量ヘルメット。[N] で暗視ゴーグルを切替える。夜間・濃霧での視界を大きく改善するが、視野周辺は暗くなる。' },
+  // night-vision helmet: toggle the monocular with [O] (src/weather.js)
+  hm_nv2: { name: '暗視ヘルメット NV-2', short: 'NV-2', type: 'helmet', armorClass: 2, maxDur: 28, w: 2, h: 2, price: 62000, color: '#3a4236', nvg: true, desc: '暗視装置を一体化した軽量ヘルメット。[O] で暗視ゴーグルを切替える。夜間・濃霧での視界を大きく改善するが、視野周辺は暗くなる。' },
 
   // ---------------- backpacks (container) ----------------
   bp_sling: { name: 'スリングバッグ', short: 'Sling', type: 'backpack', gw: 3, gh: 3, w: 2, h: 2, price: 9000, color: '#5b5141', desc: '小型の肩掛けバッグ。' },

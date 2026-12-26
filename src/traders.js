@@ -22,7 +22,8 @@ const REQ_BM = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 8, rep: 400000, tasks: 
 export const MAX_LL = 4;
 const DISCOUNT = [0, 0, 0.03, 0.06, 0.1];     // buy-price discount by LL
 const SELL_BONUS = (ll) => (ll - 1) * 0.015;  // sell-rate bonus by LL
-const SELL_LIFT = 0.15;                       // flat lift on every trader's base sell rate (best LL1 ≈ 75–83% of value)
+// 売値は表示額の 85〜95%（2026-12-26）: a trader's own base rate (0.45 … 0.68) places it inside the band, LL adds on top
+const SELL_MIN = 0.85, SELL_MAX = 0.95, SELL_SPREAD = 0.07;
 
 const TRADEABLE = (d) => !!d && !d.noTrade && !d.retired && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
 const has = (arr, t) => arr.includes(t);
@@ -229,7 +230,7 @@ export function lockLabel(profile, id) { const o = bestOffer(id, profile); retur
 export const bestUnit = (id, profile = _last) => bestOffer(id, profile)?.unit ?? Infinity;
 
 // ------------------------------------------------------------ selling
-const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : t.rate(d) + SELL_LIFT + SELL_BONUS(ll));
+const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : Math.min(SELL_MAX, SELL_MIN + Math.max(0, t.rate(d) - 0.45) / 0.23 * SELL_SPREAD + SELL_BONUS(ll)));
 function valueAt(it, t, ll) {
   const d = ITEMS[it?.id];
   if (!d) return 0;

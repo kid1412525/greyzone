@@ -1626,6 +1626,7 @@ body:has(#inv-root .gz-inv-raid) .gz-ach-pop { top: 2px; }   /* raid inventory o
 .gz-lo-all { float: right; display: inline-flex; gap: 4px; }
 .gz-lo-warn { color: #e08a7f; }
 .gz-lo-sum li.gz-lo-skip b { color: #e08a7f; font-family: var(--gz-font); }
+.gz-lo-sum li[hidden] { display: none; }
 .gz-lo-sum-note { margin-top: 8px; font-size: 10px; color: var(--gz-faint); }
 /* manager */
 .gz-lo-mgr { width: min(560px, 94vw); }

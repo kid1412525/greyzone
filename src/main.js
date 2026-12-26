@@ -446,7 +446,7 @@ class Game {
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
     if (!this.storyRun) metaRaidStart(this);   // season stats + weapon mastery
-    { const on = rankedStart(this, !!this.rankedChoice && !this.scavRun && !this.storyRun && !this.rangeMode && !bossRaidState()); this.rankedChoice = false; this.hud.setRanked?.(on);   // ランクマッチ (src/ranked.js)
+    { const on = rankedStart(this, !!this.rankedChoice && !this.scavRun && !this.storyRun && !this.rangeMode); this.rankedChoice = false; this.hud.setRanked?.(on);   // ランクマッチ (src/ranked.js)
       if (on) setTimeout(() => this.state === 'raid' && this.hud.toast('ランクマッチ — 脱出・撃破・持ち帰りでポイントが増える', 'info'), 3400); }
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
     this.dyingT = 0; this.killedBy = null;
@@ -468,7 +468,7 @@ class Game {
     this.warmGuns(); this.warmGuns(true); this.ground.warm();
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
-    else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [O]`, 'info');
+    else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 

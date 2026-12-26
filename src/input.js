@@ -4,7 +4,7 @@ const BIND = {
   fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], sprint: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC', 'ControlLeft'],
   jump: ['Space'], leanL: ['KeyQ'], leanR: ['KeyE'], interact: ['KeyF'], inventory: ['Tab', 'KeyI'], mode: ['KeyB'],
   primary: ['Digit1'], secondary: ['Digit2'], melee: ['Digit3'], med1: ['Digit4'], med2: ['Digit5'], med3: ['Digit6'], med4: ['Digit7'], light: ['KeyT'],
-  extracts: ['KeyO'], map: ['KeyM'], pause: ['Escape'], walk: ['AltLeft'], nvg: ['KeyN'],
+  extracts: ['Digit0'], map: ['KeyM'], pause: ['Escape'], walk: ['AltLeft'], nvg: ['KeyO'], tac: ['KeyN'],
   // movement + weapon inspect (rebindable in 設定 → src/settings.js)
   moveF: ['KeyW'], moveB: ['KeyS'], moveL: ['KeyA'], moveR: ['KeyD'], inspect: ['KeyV'],
   // throwables (src/throwables.js): throw = 投擲（長押しで構え・離して投げる） / throwCycle = 投擲物の切替

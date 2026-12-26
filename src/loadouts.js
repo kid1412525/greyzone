@@ -119,6 +119,9 @@ export function applyLoadout(p, lo, { dry = false, no = null } = {}) {
 
 /** One line of the shopping list: what it is and what it is for (the same round can be wanted for the magazine and for the rig). */
 export const buyKey = (id, what) => `${what}|${id}`;
+/** `no` can also hold what is not to be put on at all: a whole gear slot, or one kind of thing carried in the rig / pockets. */
+export const slotKey = (slot) => `slot|${slot}`;
+export const supplyKey = (id) => `sup|${id}`;
 
 function run(p, lo, dry = false, no = null) {
   const res = { ok: true, bought: [], skipped: [], declined: [], cost: 0, toMail: 0 };
@@ -193,7 +196,7 @@ function run(p, lo, dry = false, no = null) {
   };
   for (const s of SLOTS) {
     const want = lo.equip?.[s];
-    if (!want || !ITEMS[want.id]) continue;
+    if (!want || !ITEMS[want.id] || no?.has(slotKey(s))) continue;   // left off: the slot stays empty
     let it = takeOne((o) => o.id === want.id && slotAccepts(s, o), (o, inLimbo) => {
       let sc = def(o).type === 'weapon' ? modScore(o, want) : 0;
       if (prevSlot[o.uid] === s) sc += 5; else if (inLimbo) sc += 1;
@@ -253,7 +256,7 @@ function run(p, lo, dry = false, no = null) {
   const fill = (grid, entries, kind) => {
     if (!grid) { for (const e of entries || []) res.skipped.push({ id: e.id, n: e.n, why: kind === 'rig' ? 'リグなし' : '空きなし' }); return; }
     for (const e of entries || []) {
-      if (!ITEMS[e.id]) continue;
+      if (!ITEMS[e.id] || no?.has(supplyKey(e.id))) continue;
       const d = ITEMS[e.id];
       let pieces = takeN(e.id, e.n), have = pieces.reduce((a, pc) => a + qty(pc), 0);
       if (have < e.n) {
@@ -273,7 +276,7 @@ function run(p, lo, dry = false, no = null) {
       });
     }
   };
-  fill(p.equip.rig?.grid, lo.rig, 'rig');
+  if (!no?.has(slotKey('rig'))) fill(p.equip.rig?.grid, lo.rig, 'rig');      // no rig wanted: its contents stay home
   fill(p.pockets, lo.pockets, 'pockets');
 
   // 6) everything left over goes home: stash, else the hideout mailbox (never lost)

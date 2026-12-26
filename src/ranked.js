@@ -1,5 +1,5 @@
 // ============================================================
-// GREYZONE — ランクマッチ. Switched on / off in the sortie dialog (normal sorties only: no scav run, no boss raid).
+// GREYZONE — ランクマッチ. Switched on / off in the sortie dialog (normal sorties and boss raids; no scav run).
 // The entry fee is taken when the raid starts (and saved, so closing the page does not bring it back); the result pays points.
 // State: profile.season.rk { n, rp, best, games, wins } — with a new season half of the points stay (at most KEEP_MAX).
 // ============================================================
