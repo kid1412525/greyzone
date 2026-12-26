@@ -197,7 +197,7 @@ export function updateGunHands(vm, s) {
     const b = H.ball || H.boltHold || (H.boltHold = boltHand());
     const turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), fg = H.ball ? clamp((br - 0.80) / 0.20, 0, 1) : br;
     R.mix(onto(b, _v, turn, _h), br, H.ball ? H.ball.f : 'knob', fg);
-    if (H.ball?.pull) { const bb = vm._bPrev ?? 0, a = sm01(clamp((bb - 0.12) / 0.10, 0, 1)), c = sm01(clamp((bb - 0.43) / 0.11, 0, 1)); if (a > 0.001) R.mix(onto(H.ball.pull, _v, turn, _h), a * br, H.ball.pull.f, a * fg); if (c > 0.001) R.mix(onto(H.ball.push, _v, turn, _h), c * br, H.ball.push.f, c * fg); }      // lifted, hooked back, shoved home: three shapes, changed where the bolt stands still
+    if (H.ball?.pull) { const bb = vm._bPrev ?? 0, a = sm01(clamp((bb - 0.12) / 0.10, 0, 1)), c = sm01(clamp((bb - 0.45) / 0.19, 0, 1)); if (a > 0.001) R.mix(onto(H.ball.pull, _v, turn, _h), a * br, H.ball.pull.f, a * fg); if (c > 0.001) R.mix(onto(H.ball.push, _v, turn, _h), c * br, H.ball.push.f, c * fg); }      // lifted, hooked back, shoved home: three shapes, changed where the bolt stands still
     if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e, 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
   }
   if (H.mag?.s) {      // a hand that lay along the side goes out round the edge of the chassis, not through it, and settles on the grip only when the fingers are back in place
@@ -245,7 +245,7 @@ export function updateGunHands(vm, s) {
     if (m > 0.62) {
       const back = H.mag.s ? seg(m, 0.625, 0.715) : seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
       const work = pistol ? H.slide : H.charge;
-      L.mix(null, 0, H.magOpen, (seg(m, 0.622, 0.65) - (H.mag.s ? seg(m, 0.690, 0.735) : seg(m, 0.70, 0.76))) * 0.8);
+      L.mix(null, 0, H.magOpen, (seg(m, 0.622, 0.65) - (H.mag.s ? seg(m, 0.650, 0.705) : seg(m, 0.70, 0.76))) * (H.mag.s ? 0.45 : 0.8));
       if (empty && H.tap) {      // off the magazine, a hand's breadth of swing, the slap, straight on to the fore-end
         const go = seg(m, 0.65, 0.77), hit = seg(m, 0.805, 0.85) * (1 - seg(m, 0.856, 0.90)), home = seg(m, 0.880, 0.975), c = Math.sin(Math.PI * home) * (home < 1 ? 1 : 0);
         const b = Math.sin(Math.PI * go) * (go < 1 ? 1 : 0); L.nudge((-0.030 - 1.1 * fat) * Math.min(1, 2 * go) * (1 - go), 0, 0);
@@ -282,7 +282,7 @@ export function updateGunHands(vm, s) {
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
   vm.slideTug = pistol ? pulled * 0.14 : H.tap ? (m >= 0 && s.reloadEmpty ? BOLT_BACK * (1 - clamp((m - 0.85) / 0.018, 0, 1)) : 0) : G.chg && G.slide ? pulled : 0;
   // reaching across a magazine for the handle the elbow goes out, or the sleeve would lie in it
-  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, H.ball && br > 0.001 ? { swivel: true, dt, shift: _shR.copy(REACH).multiplyScalar(br) } : { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.hold.ball && m >= 0 ? _sh.copy(vm.hold.wide ? WIDE : SUPPORT).lerp(LOW, seg(m, 0, 0.11) - seg(m, 0.625, 0.725)) : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
+  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, H.ball && br > 0.001 ? { swivel: true, dt, shift: _shR.copy(REACH).multiplyScalar(br) } : { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.hold.ball && m >= 0 ? _sh.copy(vm.hold.wide ? WIDE : SUPPORT).lerp(LOW, seg(m, 0, 0.11) - seg(m, 0.665, 0.80)) : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();
