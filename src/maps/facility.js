@@ -15,6 +15,7 @@
 // Height profile (terrain.js setTerrainProfile): flat ground, B1 pit under the building,
 // open ramp and the tunnel.
 // ============================================================
+import { around } from '../around.js';
 import * as THREE from 'three';
 import { motorPoolWork } from './blanket-yards.js';
 import { createNoise2D, mulberry32 } from '../noise.js';
@@ -1282,12 +1283,14 @@ function vehicleHall(w, K, Dr) {
 function shelfY(w) { return w.props.on && w.props.has('shelf') ? 1.29 : 1.15; }
 
 function warehouse(w, K, Dr) {
+  const GAP = [-79.2, -33.4, -75.6, -30.2];      // where a sheet of the roof came down
   const x0 = -92, x1 = -64, z0 = -50, z1 = -28;
+  if (w.props.on) (w.skyHoles ||= []).push(GAP);
   w.shell(x0, z0, x1, z1, 0, 7, {
-    style: 'goods', mat: 'brick', roofMat: 'metal', t: 0.3, floorMat: w.props.on ? 'slab' : 'floor',
+    style: 'goods', mat: 'brick', roofMat: 'metal', t: 0.3, floorMat: w.props.on ? 'slab' : 'floor', hole: w.props.on ? GAP : null,
     ops: { s: [{ at: -80, w: 6, y0: 0, y1: 5 }, D(-70, 1.3)], e: [D(-44, 1.3), WIN(-36, 3, 4.4, 5.8)], n: [WIN(-86, 3, 4.4, 5.8), WIN(-72, 3, 4.4, 5.8)], w: [WIN(-39, 3, 4.4, 5.8)] },
   });
-  w.B(x0 - 0.2, 7.3, z0 - 0.2, x1 + 0.2, 7.42, z1 + 0.2, 'snow', SNOW);
+  for (const r of w.props.on ? around([x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2], GAP) : [[x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2]]) w.B(r[0], 7.3, r[1], r[2], 7.42, r[3], 'snow', SNOW); if (w.props.on) Dr.drift(-77.3, 0.04, -31.6, 2.2, 1.9, 0.34, 0.3);
   Dr.sign('資材倉庫', 'WAREHOUSE 2', -80, 5.8, z1 + 0.165, 's', 3.6, 'dark');
   K.rack(-90, -46, 8, 0, 2.6); K.rack(-77, -46, 8, 0, 2.6); K.rack(-90, -40, 8, 0, 2.6); K.rack(-77, -40, 8, 0, 2.6);
   w.lootAt('crate', -88, shelfY(w), -46); w.lootAt('crate', -73, shelfY(w), -40); w.lootAt('weaponbox', -90.8, 0, -33, PI / 2);

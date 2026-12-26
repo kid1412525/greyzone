@@ -16,7 +16,7 @@ import { smoothPath } from './traces.js';
 
 const KIND = {      // clean colour · where it is thin, old, driven over · grain (relief) · sparkle
   snow: { top: [0.435, 0.470, 0.520], low: [0.135, 0.132, 0.128], grain: 2.1, spark: 1, mix: 0.030 },
-  ash: { top: [0.196, 0.174, 0.142], low: [0.112, 0.099, 0.080], film: 1, grain: 2.6, spark: 0, mix: 0.016, rim: 0.012 },
+  ash: { top: [0.152, 0.150, 0.139], low: [0.092, 0.090, 0.083], film: 1, grain: 0.8, spark: 0, mix: 0.016, rim: 0.012 },
   sand: { top: [0.365, 0.338, 0.278], low: [0.190, 0.170, 0.136], film: 1, grain: 1.2, spark: 0, mix: 0.012, rim: 0.022 },      // salt and sand off the shore
   silt: { top: [0.098, 0.082, 0.060], low: [0.050, 0.043, 0.034], film: 1, grain: 2.0, spark: 0, mix: 0.014, rim: 0.020 },      // leaves and mud the rain left
 };
@@ -33,13 +33,15 @@ varying vec3 vB, vT, vBp; uniform sampler2D uPropNoise; uniform float uPropWet; 
       { vec3 a = texture2D( uPropNoise, vBp.xz * 0.23 + vBp.y * 0.05 ).rgb, b = texture2D( uPropNoise, ${K.spark ? 'vBp.zx * 1.17 + 0.4' : 'mat2( 0.79, 0.61, - 0.61, 0.79 ) * vBp.xz * 0.93 + a.rg * 0.55'} ).rgb, c = texture2D( uPropNoise, ${K.spark ? 'vBp.xz * 5.3 + 0.2' : 'mat2( 0.42, 0.91, - 0.91, 0.42 ) * vBp.xz * 3.9 + a.gb * 1.3'} ).rgb, d = c.gbr;      /* ash lies in the open for yards: turned and shifted by the broad patches, or one sees the picture repeat */
         float near = smoothstep( 18.0, 5.0, vViewPosition.z ); if ( near > 0.0 ) d = texture2D( uPropNoise, vBp.zx * 19.0 ).rgb;
         float fine = ( c.r - 0.5 ) * 0.6 + ( d.g - 0.5 ) * 0.4 * near, th = vB.x + ( ( a.g - 0.5 ) * 1.5 + ( b.r - 0.5 ) * 1.3 + fine * ${K.spark ? '1.0' : '1.6'} ) * ${K.mix.toFixed(3)};
-        diffuseColor.a = smoothstep( 0.0, ${(K.rim || 0.009).toFixed(4)}, th ); ${K.spark ? 'if ( diffuseColor.a < 0.08 + 0.84 * d.b ) discard; diffuseColor.a = 1.0;' : 'diffuseColor.a *= 0.94; if ( diffuseColor.a < 0.05 ) discard;'}      // its rim breaks up along the noise, crumb by crumb
+        diffuseColor.a = smoothstep( 0.0, ${(K.rim || 0.009).toFixed(4)}, th ); ${K.spark ? 'if ( diffuseColor.a < 0.36 + 0.28 * c.b ) discard; diffuseColor.a = 1.0;' : 'diffuseColor.a *= 0.94; if ( diffuseColor.a < 0.05 ) discard;'}      // its rim breaks up along the noise, crumb by crumb
         bThin = 1.0 - smoothstep( ${K.spark ? '0.004' : '0.008'}, ${K.spark ? (K.mix * 1.5).toFixed(3) : '0.075'}, th ); float dirt = clamp( vB.y + ( a.r - 0.5 ) * 0.7 * step( 0.02, vB.y ) + ( b.g - 0.5 ) * 0.5 * step( 0.02, vB.y ), 0.0, 1.0 );
         vec3 top = ${v(K.top)} * ( 0.90 + 0.22 * ( b.b * 0.4 + c.b * 0.6 ) ) * ( 0.80 + 0.40 * a.r );
         float rip = ${K.spark ? 'sin( ( vBp.x * 0.83 + vBp.z * 0.55 ) * 21.0 + ( a.r + b.g ) * 9.0 ) * smoothstep( 0.40, 0.62, a.b )' : 'mix( sin( ( vBp.x * 0.83 + vBp.z * 0.55 ) * 17.0 + ( a.r * 2.0 + b.g ) * 8.0 ), sin( ( vBp.x * 0.24 - vBp.z * 0.97 ) * 27.0 + ( a.g * 2.0 + b.r ) * 7.0 ), smoothstep( 0.42, 0.56, a.r ) ) * smoothstep( 0.50, 0.68, a.b )'};      // what the wind drew into the crust
         diffuseColor.rgb = mix( mix( top, ${v(K.low)} * ( 0.7 + 0.8 * c.r ), dirt * 0.80 ), ${v(K.low)} * ( 0.75 + 0.6 * c.g ), bThin * ${K.spark ? '0.72' : '0.60'} ) * clamp( 1.0 + vB.z, 0.45, 1.25 ) * ( 1.0 - 0.45 * uPropWet );
         float tread = 0.0; if ( vT.z > 0.01 && vViewPosition.z < 34.0 ) { float worn = smoothstep( 0.30, 0.55, a.g * 0.5 + b.b * 0.5 ), bar = abs( fract( vT.x / 0.17 + abs( vT.y ) * 2.4 * sign( vT.y ) + 0.25 * step( 0.0, vT.y ) ) - 0.5 ) * 2.0; tread = ( smoothstep( 0.30, 0.55, bar ) - 0.5 ) * ( 1.0 - smoothstep( 0.17, 0.23, abs( vT.y ) ) ) * smoothstep( 0.35, 0.8, vT.z ) * ${K.spark ? '1.0' : '0.0'} * worn * smoothstep( 34.0, 14.0, vViewPosition.z ); diffuseColor.rgb *= 1.0 - 0.42 * tread; }      // the lugs of a tyre, broken off where the snow fell in again
-        bH = tread * 0.009 + ( ( b.r - 0.5 ) * 0.020 + ( c.r - 0.5 ) * 0.010 + ( d.r - 0.5 ) * 0.0035 * near + rip * ${K.spark ? '0.0022' : '0.0030'} * near * ( 1.0 - dirt ) ) * ${K.grain.toFixed(2)} * ( 0.45 + 0.8 * dirt + 0.4 * bThin ); ${K.spark ? `
+        float shoe = 0.0; ${K.spark ? `if ( vT.z < - 0.25 && vViewPosition.z < 18.0 ) { float l = vT.y / 0.44 + 0.5, li = floor( l ), ly = ( l - li - 0.5 ) * 0.44, si = step( 0.0, ly ), st = vT.x / 0.74 + 0.5 * si + 0.37 * li, sk = floor( st ), h1 = fract( sin( sk * 12.99 + li * 78.23 + si * 37.7 ) * 43758.5 ), sa = ( st - sk - 0.5 ) * 0.74 + ( h1 - 0.5 ) * 0.10, sx = abs( ly ) - 0.105 + ( h1 - 0.5 ) * 0.05;      /* people went here one behind the other: soles, pressed in, with a lip */
+          float sd = - log( exp( - 7.0 * length( vec2( sx / 0.050, ( sa - 0.050 ) / 0.100 ) ) ) + exp( - 7.0 * length( vec2( sx / 0.040, ( sa + 0.085 ) / 0.062 ) ) ) ) / 7.0 + 0.04 + ( c.r - 0.5 ) * 0.22; sd += 9.0 * step( 2.2 * ( fwidth( vBp.x ) + fwidth( vBp.z ) ), fwidth( vT.x ) ); shoe = step( h1, 0.72 ) * smoothstep( - 0.25, - 0.6, vT.z ) * smoothstep( 18.0, 9.0, vViewPosition.z ); float lip = shoe * smoothstep( 0.95, 1.15, sd ) * smoothstep( 1.6, 1.2, sd ); shoe *= 1.0 - smoothstep( 0.82, 1.06, sd ); diffuseColor.rgb *= 1.0 - 0.34 * shoe + 0.10 * lip; shoe -= 0.35 * lip; }` : ''}
+        bH = tread * 0.009 - shoe * 0.016 + ( ( b.r - 0.5 ) * 0.020 + ( c.r - 0.5 ) * 0.010 + ( d.r - 0.5 ) * 0.0035 * near + rip * ${K.spark ? '0.0022' : '0.0030'} * near * ( 1.0 - dirt ) ) * ${K.grain.toFixed(2)} * ( 0.45 + 0.8 * dirt + 0.4 * bThin ); ${K.spark ? `
         float sp = step( 0.985, texture2D( uPropNoise, floor( vBp.xz * 260.0 ) / 128.0 + 0.004 ).b ) * smoothstep( 9.0, 2.5, vViewPosition.z ) * ( 1.0 - dirt ); diffuseColor.rgb += sp * 0.22;` : ''} }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( roughness, 0.40, bThin * ' + (kind === 'snow' ? '0.8' : '0.15') + ' );')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -111,20 +113,20 @@ export class Field {
   /** Feet went here. */
   feet(pts, { wd = 0.5, k = 0.8, bed = 0.012 } = {}) { this.paths.push({ P: smoothPath(pts, 0.4), gauge: 0, wd, k, bed, ridge: 0.02, feet: 1 }); return this; }
   /** Things that stand in it (colliders of the region that begin at the ground): heaps in their lee, nothing under them. */
-  things(x0, z0, x1, z1) { for (const b of this.w.phys.boxes) if (!b.terrain && b.x1 > x0 && b.x0 < x1 && b.z1 > z0 && b.z0 < z1 && b.y0 < 0.35 && b.y1 > 0.3 && b.x1 - b.x0 < 14 && b.z1 - b.z0 < 14) this.boxes.push(b); return this; }
+  things(x0, z0, x1, z1) { for (const b of this.w.phys.boxes) if (!b.terrain && !b.pile && b.x1 > x0 && b.x0 < x1 && b.z1 > z0 && b.z0 < z1 && b.y0 < 0.35 && b.y1 > 0.3 && b.x1 - b.x0 < 14 && b.z1 - b.z0 < 14) this.boxes.push(b); return this; }
   /** Metres to the nearest of them. */
   near(x, z) { let d = 9; for (const b of this.boxes) d = Math.min(d, Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1))); return d; }
   /** What the tracks leave of a depth d: [depth, dirt, along, across, tread]. old: it snowed again afterwards. bed: what the wheels pressed flat instead of throwing it out. */
   driven(x, z, d) {
-    let dirt = 0, T = null; for (const p of this.paths) {
+    let dirt = 0, T = null, S = null; for (const p of this.paths) {
       let m = 1e9, side = 0, s = 0, along = 0; const P = p.P, hw = p.gauge / 2 + p.wd + 0.6;
       for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], ex = P[i + 1][0] - ax, ez = P[i + 1][1] - az, L = ex * ex + ez * ez || 1e-6, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L)), qx = x - ax - ex * t, qz = z - az - ez * t, q = qx * qx + qz * qz, l = Math.sqrt(L); if (q < m) { m = q; side = Math.sign(ex * qz - ez * qx); along = s + t * l; } s += l; }
       m = Math.sqrt(m); if (m > hw) continue; const wob = (this.n(x, z, 1.7, 4) - 0.5) * 0.16, u = m + wob * 0.5 - p.gauge / 2 - (side > 0 ? 0.03 : 0), c = Math.abs(u), rut = Math.max(0, 1 - (c / (p.wd / 2 + 0.05)) ** 4), rg = Math.exp(-(((c - p.wd / 2 - 0.10) / 0.10) ** 2)), mid = m < p.gauge / 2 ? 1 : 0;
-      if (p.feet) { const f = rut * p.k * (0.55 + 0.9 * this.n(x, z, 0.33, 6)); d = d * (1 - Math.min(1, f)) + p.bed * f * this.n(x, z, 0.8, 13); dirt = Math.max(dirt, 0.42 * rut); continue; }
+      if (p.feet) { const f = rut * p.k * (0.55 + 0.9 * this.n(x, z, 0.33, 6)); d = d * (1 - Math.min(1, f)) + p.bed * f * this.n(x, z, 0.8, 13); dirt = Math.max(dirt, 0.30 * rut); if (!S || S[2] > -rut) S = [along, side * m, -1e-6 - rut]; continue; }
       const K = p.k * (1 - p.old), patch = p.bed * (1.9 * this.n(x, z, 1.3, 14) - 0.55 + 0.7 * (this.n(x, z, 0.4, 15) - 0.5)) + p.old * 0.05, crumb = this.n(x, z, 0.45, 5);
       d = d * (1 - (mid ? 0.62 * (0.6 + 0.8 * this.n(x, z, 0.9, 16)) : 0) * K); d = d * (1 - rut * p.k) + patch * rut * p.k + p.ridge * rg * (0.15 + 1.7 * crumb * crumb) * p.k; dirt = Math.max(dirt, (0.62 + 0.3 * this.n(x, z, 0.7, 17)) * rut * (1 - p.old), 0.50 * rg * (1 - p.old) * (0.5 + crumb), mid * 0.50 * K);
       if (p === this.paths[0]) T = [along, u, 1e-6 + p.k * Math.min(1, rut * 1.6)];      // (one set of wheels only: two of them would tear the pattern where they cross)
     }
-    return T ? [d, dirt, ...T] : [d, dirt];
+    return T || S ? [d, dirt, ...(T || S)] : [d, dirt];
   }
 }
