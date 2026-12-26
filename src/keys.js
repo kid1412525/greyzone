@@ -19,37 +19,37 @@ import { ITEMS, LOOT_TABLES, TYPE_LABEL } from './items.js';
  */
 export const KEY_ITEMS = {
   key_whs: {
-    name: '倉庫管理室の鍵', short: '管理室', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 25, price: 210000, buyMul: 2.4,
+    name: '倉庫管理室の鍵', short: '管理室', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 250, price: 210000, buyMul: 2.4,
     opens: 'whs_office', opensName: '倉庫管理室', area: '中央倉庫', color: '#b8954a',
     desc: '中央倉庫の南西角にある管理室の鍵。金庫と武器ケースが残されているという。',
   },
   key_gas: {
-    name: '給油所 裏倉庫の鍵', short: '給油所', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 25, price: 140000, buyMul: 2.4,
+    name: '給油所 裏倉庫の鍵', short: '給油所', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 250, price: 140000, buyMul: 2.4,
     opens: 'gas_store', opensName: '給油所 裏倉庫', area: '給油所', color: '#9a9a8c',
     desc: '給油所の売店西側にある裏倉庫の鍵。店主が医薬品と物資を溜め込んでいた。',
   },
   key_gar: {
-    name: '第5ガレージのシャッター鍵', short: '車庫5', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 20, price: 180000, buyMul: 2.4,
+    name: '第5ガレージのシャッター鍵', short: '車庫5', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 200, price: 180000, buyMul: 2.4,
     opens: 'gar5', opensName: '第5ガレージ', area: 'ガレージ街', color: '#7d8a96',
     desc: 'ガレージ街の東端、閉ざされた第5ガレージのシャッターを開ける。密売人の隠し場所らしい。',
   },
   key_arm: {
-    name: '駐屯地 武器庫の鍵', short: '武器庫', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 12, price: 625000, buyMul: 2.2,
+    name: '駐屯地 武器庫の鍵', short: '武器庫', type: 'key', map: 'outskirts', w: 1, h: 1, uses: 120, price: 625000, buyMul: 2.2,
     opens: 'armory', opensName: '駐屯地 武器庫', area: '軍駐屯地', color: '#6b7a4a',
     desc: '軍駐屯地の東側に建つ武器庫の重い扉の鍵。番兵がうろついている。',
   },
   kc_white: {
-    name: '変電所制御室カード〈白〉', short: 'KC白', type: 'key', card: true, map: 'outskirts', tier: 1, w: 1, h: 1, uses: 20, price: 175000, buyMul: 2.2,
+    name: '変電所制御室カード〈白〉', short: 'KC白', type: 'key', card: true, map: 'outskirts', tier: 1, w: 1, h: 1, uses: 200, price: 175000, buyMul: 2.2,
     opens: 'sub_ctrl', opensName: '第七変電所 制御室', area: '変電所', color: '#d6d8d2',
     desc: '東の第七変電所にある制御室の認証カード。保安員の金庫と制御盤の部品が残る。上位カードが紛れていることもあるという。',
   },
   kc_yellow: {
-    name: '保管庫キーカード〈黄〉', short: 'KC黄', type: 'key', card: true, map: 'outskirts', tier: 2, w: 1, h: 1, uses: 20, price: 1200000, buyMul: 2.2,
+    name: '保管庫キーカード〈黄〉', short: 'KC黄', type: 'key', card: true, map: 'outskirts', tier: 2, w: 1, h: 1, uses: 200, price: 1200000, buyMul: 2.2,
     opens: 'office_vault', opensName: '事務所別棟 機密保管庫', area: '事務所棟', color: '#d8b830',
     desc: '事務所棟の北にある別棟保管庫のカードリーダーに対応する。高級金庫と機密データが眠る。',
   },
   kc_red: {
-    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 10, price: 3100000, noTrade: true, buyMul: 2.2,
+    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 100, price: 3100000, noTrade: true, buyMul: 2.2,
     opens: 'server', opensName: '無線局 サーバー室', area: '無線塔', color: '#c03030',
     desc: '無線塔の東にある通信局サーバー室を開く最上級カード。闇市の「夜鷹」で買える（買い取りはしない）。区域で最も価値ある物資が保管されている。',
   },

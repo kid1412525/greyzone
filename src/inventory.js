@@ -325,7 +325,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true, ironSights: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true, ironSights: true, key10: true };
   }
 
   static fromJSON(o) {
@@ -333,6 +333,10 @@ export class Profile {
     if (!o.kit900) {   // 応急キット 220 → 900: scale saved charges once
       const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.id === 'm_kit' && typeof v.uses === 'number') v.uses = Math.min(900, Math.round(v.uses * 900 / 220)); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
       walk(o); o.kit900 = true;
+    }
+    if (!o.key10) {   // 鍵・カードの使用回数を10倍にした: 持っている分の残り回数も一度だけ10倍
+      const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { const d = ITEMS[v.id]; if (d?.type === 'key' && typeof v.uses === 'number') v.uses = Math.min(d.uses, v.uses * 10); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
+      walk(o); o.key10 = true;
     }
     if (!o.ironSights) {   // marksman rifles used to have a scope built in; it is a part now, and whoever owned such a rifle keeps one of the same power
       const was = { w_mr762: 'md_6x', w_mk20: 'md_6x', w_sav110: 'md_6x', w_lr84: 'md_8x', w_t5000: 'md_8x', w_trg42: 'md_8x', w_mrad: 'md_8x', w_hisame: 'md_8x' };

@@ -202,10 +202,11 @@ export function recordTrade(profile, tid, amount, kind = 'buy') {
 // 値上げ（2026-12-27）: shelf price at LL1, in ten-thousands of yen. Only what is paid changes: `price` (sale value,
 // drop rates, colour, lock-picking difficulty) stays as it was.
 const SHELF = Object.fromEntries(Object.entries({
-  key_gas: 45, key_whs: 75, key_gar: 60, key_arm: 180, kc_white: 80, kc_yellow: 400, kc_red: 1000,
-  key_fac_arc: 70, kc_fac_srv: 130, kc_fac_bio: 350, kc_fac_dir: 800, key_met_pawn: 70, kc_met_sig: 90, kc_met_ops: 350, kc_met_suite: 750,
-  kc_hb_cold: 50, kc_hb_bond: 220, kc_hb_capt: 420, key_dm_203: 40, kc_dm_ops: 190, kc_dm_gauge: 420,
-  kc_sp_med: 50, kc_sp_vault: 450, kc_sp_cmd: 530,
+  key_gas: 225, key_whs: 375, key_gar: 300, key_arm: 900, kc_white: 400, kc_yellow: 2000, kc_red: 5000,
+  key_fac_arc: 350, kc_fac_srv: 650, kc_fac_bio: 1750, kc_fac_dir: 4000, key_met_pawn: 350, kc_met_sig: 450, kc_met_ops: 1750, kc_met_suite: 3750,
+  kc_hb_cold: 250, kc_hb_bond: 1100, kc_hb_capt: 2100, key_dm_203: 200, kc_dm_ops: 950, kc_dm_gauge: 2100,
+  kc_sp_med: 250, kc_sp_vault: 2250, kc_sp_cmd: 2650,
+  key_dm_boat: 62.4, key_dm_tool: 79.2, kc_dm_relay: 187,
   lockpick: 3, lockpick_pro: 24, w_m7: 1000, w_kb: 850, w_mrad: 750,
 }).map(([id, v]) => [id, v * 10000]));
 /** Unit price (per round for ammo) at trader `tid` for this profile's loyalty. */
