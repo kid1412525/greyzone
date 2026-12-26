@@ -29,6 +29,8 @@ import { openRaidDetail } from './raid-log-ui.js';
 import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
 import { mountMenuButton } from './title-menu.js';   // メインメニューへ戻るボタン
 import { mountDuelButton } from './duel-ui.js';
+import { mountRanking } from './online-rank.js';
+import { onlineReady } from '../online/rank.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -44,6 +46,7 @@ const TABS = [
   ['tasks', '依頼', 'TASKS'],
   ['base', '拠点', 'BASE'],
   ['record', '記録', 'RECORD'],
+  ['ranking', 'ランキング', 'RANKING'],
   ['settings', '設定', 'SETTINGS'],
 ];
 
@@ -159,7 +162,7 @@ export class Hideout {
       <header class="gz-hd-header">
         <div class="gz-logo"><b>GREY<i>ZONE</i></b><span>灰域脱出</span></div>
         <nav class="gz-tabs" ${resultMode ? 'style="visibility:hidden"' : ''}>
-          ${TABS.map(([k, jp, en]) => `<button class="gz-tab" data-tab="${k}"><b>${jp}</b><em>${en}</em></button>`).join('')}
+          ${TABS.filter(([k]) => k !== 'ranking' || onlineReady()).map(([k, jp, en]) => `<button class="gz-tab" data-tab="${k}"><b>${jp}</b><em>${en}</em></button>`).join('')}
         </nav>
         <div class="gz-hd-right">
           ${levelBadgeHTML(this.profile)}
@@ -287,6 +290,8 @@ export class Hideout {
       mountRecord(body, this);
       mountAchievements(body, this);
       mountSeason(body.querySelector('[data-rec-season]') || body, this);   // src/ui/season-ui.js
+    } else if (tab === 'ranking') {
+      mountRanking(body, this);   // src/ui/online-rank.js
     } else if (tab === 'settings') {
       body.innerHTML = this.settingsHTML();
       mountSettingsUI(body, this.game, (n) => this.sfx(n));   // aim / audio / key bindings (settings-ui.js)

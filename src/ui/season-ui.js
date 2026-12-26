@@ -4,12 +4,10 @@
 // dialog (WIPE with backup + double confirmation, or CONTINUE) and the
 // season line on the raid result screen.
 // ============================================================
-import { ranked, rankOf } from '../ranked.js';
 import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { skinDef, skinSwatch } from '../skins.js';
-import { mountOnlineRank } from './online-rank.js';
 import { seasonNo,
   ensureSeason, rollSeason, seasonInfo, seasonNow, seasonFrac, scoreBreakdown, leaderboard, RANK_TIERS, rankTier, rankRewardOf, wipeRewardOf,
   starBonus, MAX_STARS, RIVAL_COUNT, resolveContinue, backupProfile, applyWipe, listBackups, readBackup, restoreBackup, downloadJSON,
@@ -49,7 +47,6 @@ export function mountSeason(body, hideout) {
   if (head) head.after(wrap); else host.prepend(wrap);
   const render = () => {
     wrap.innerHTML = seasonPanelHTML(p) + masteryPanelHTML(p);
-    mountOnlineRank(wrap, hideout);
     const me = wrap.querySelector('.gz-ss-row.you');
     const box = wrap.querySelector('.gz-ss-board');
     // the player's row is sticky → measure its slot from the previous row
@@ -108,7 +105,6 @@ function seasonPanelHTML(p) {
             <div class="gz-ss-big"><span>シーズンスコア<em>SCORE</em></span><b>${fmt(b.total)}</b></div>
             <div class="gz-ss-big"><span>順位<em>RANK</em></span><b>#${me.rank}<small>/${board.length}</small></b>${delta ? `<i class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</i>` : ''}</div>
           </div>
-          ${rankedHTML(p)}
           <h5 class="gz-ss-h">スコア内訳<em>SCORE BREAKDOWN</em></h5>
           <div class="gz-ss-brs">${rows}<div class="gz-ss-br total"><span>合計<em>TOTAL</em></span><i></i><b>${fmt(b.total)}</b></div></div>
           <h5 class="gz-ss-h">シーズン報酬<em>REWARDS</em><small>現在の順位: ${tier.jp}</small></h5>
@@ -118,7 +114,7 @@ function seasonPanelHTML(p) {
             <small>シーズン終了時にワイプ（初期化）を選ぶと、順位報酬に加えて獲得。古参の星1つごとに 熟練度XP +5% · ワイプ後の初期資金 +₵25,000（最大${MAX_STARS}）。</small></div>
         </div>
         <div class="gz-ss-right">
-          <h5 class="gz-ss-h">ランキング<em>LEADERBOARD</em><small>オフライン — 他のオペレーターは模擬</small></h5>
+          <h5 class="gz-ss-h">シーズン報酬の順位<em>REWARD STANDING</em><small>相手は模擬。オンラインの順位は上の「ランキング」</small></h5>
           <div class="gz-ss-board">${boardHTML}</div>
           <div class="gz-ss-me">古参の星 ${stars(s.stars)}<small>熟練度XP +${Math.round(sb.masteryXP * 100)}% · ワイプ ${s.wipes} 回</small></div>
         </div>
@@ -151,12 +147,6 @@ function masteryPanelHTML(p) {
 }
 
 // ------------------------------------------------------------ result screen line
-/** ランクマッチの現在地. */
-function rankedHTML(p) {
-  const k = ranked(p), r = rankOf(k.rp), f = r.next ? (k.rp - r.from) / (r.next - r.from) : 1;
-  return `<h5 class="gz-ss-h">ランクマッチ<em>RANKED</em><small>出撃画面でオン・オフを切り替える</small></h5>
-    <div class="gz-rk" style="--c:${r.color}"><b>${r.name}</b><i>${fmt(k.rp)} RP</i><div><u style="width:${(f * 100).toFixed(1)}%"></u></div><small>${r.next ? `次まで ${fmt(r.next - k.rp)} RP` : '最上位'} · ${k.games} 戦 ${k.wins} 脱出 · 最高 ${fmt(k.best)} RP</small></div>`;
-}
 export function seasonResultUI(root, res) {
   snoozed = false;
   if (!root || !res) return;
