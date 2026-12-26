@@ -42,6 +42,9 @@ let meleeSeen = new Set();
 export const setMeleeSeen = (ids) => { meleeSeen = new Set(ids || []); };
 export const sawMelee = (id) => meleeSeen.add(id);
 /** Drop-weight factor of an item on the current raid map (1 unless it is another map's key). */
+// どのマップの鍵がどれだけ出るか: the first map's keys lie in the common tables with far more weight than the others' (43 of 100 keys found
+// were its own, with 7 of the 27). Weight by home map so each key is about as likely as any other; how many keys turn up stays the same.
+export const HOME_K = { outskirts: 0.6, facility: 1.1, metro: 1.12, harbor: 1.17, dam: 1.9, space: 1.3 };
 export function mapKeyFactor(id) {
   if (!curMap) return 1;
   const d = ITEMS[id];
@@ -60,6 +63,7 @@ export function rateWeight(id, w) {
   if (!id || typeof id !== 'string') return id == null ? w * T.nullK : w;
   if (ITEMS[id]?.type === 'melee') return meleeSeen.has(id) ? 0 : w;   // a blade in a drawer (揚羽) is an unlock: rare in every tier, never a second time
   w *= mapKeyFactor(id);
+  if (ITEMS[id]?.type === 'key') w *= HOME_K[ITEMS[id].map || 'outskirts'] ?? 1;
   if (ITEMS[id]?.card) w *= CARD_K;
   const r = rarityOf(id);
   if (T.mult) w *= T.mult[r];

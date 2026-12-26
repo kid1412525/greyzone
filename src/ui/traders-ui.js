@@ -14,7 +14,7 @@ import { marketTagHTML, mountMarketPanel } from '../market.js';
 import { openMarketView } from './market-view.js';
 import { TRADERS, TRADER, MAX_LL, stockOf, offerFor, bestOffer, loyalty, loyaltyInfo, recordTrade, ensureTraders } from '../traders.js';
 import { keyStats, buyCount } from './hideout.js';
-import { autoInstallBoxes } from '../stash-box.js';
+import { autoInstallBoxes, stashGrids } from '../stash-box.js';
 
 const CATS = [
   ['weapon', '武器', 'WEAPONS', (d) => d.type === 'weapon'],
@@ -31,6 +31,15 @@ const CATS = [
   ['box', '倉庫拡張', 'STORAGE', (d) => d.type === 'box'],   // stash boxes (stash-box.js)
 ];
 const catOf = (d) => CATS.find((c) => c[3](d))?.[0] || 'other';
+/** Keys and keycards one has, wherever they lie (stash, boxes, pouches, key cases, what is worn): id → how many. */
+function ownedKeys(p) {
+  const n = new Map();
+  const walk = (it) => { if (!it) return; if (ITEMS[it.id]?.type === 'key') n.set(it.id, (n.get(it.id) || 0) + 1); for (const c of it.grid?.items || []) walk(c); };
+  for (const g of [...stashGrids(p), p.keys, p.pockets, p.secure]) for (const it of g?.items || []) walk(it);
+  Object.values(p.equip || {}).forEach(walk);
+  return n;
+}
+const KEY_FILTERS = [['all', 'すべて'], ['none', '未所持'], ['have', '所持']];
 
 // ------------------------------------------------------------ portraits (inline SVG, original art)
 const FACE = {
@@ -181,7 +190,13 @@ function renderCatalog(h) {
   tabsEl.innerHTML = [['all', 'すべて', 'ALL'], ...cats].map(([k, jp, en]) =>
     `<button class="gz-cat-tab${h.cat === k ? ' gz-active' : ''}" data-tr-cat="${k}">${jp}<em>${en}</em></button>`).join('');
   const scroll = listEl.scrollTop;
-  listEl.innerHTML = cats.filter(([k]) => h.cat === 'all' || h.cat === k).map(([k, jp, en]) => {
+  const have = ownedKeys(p);
+  const keep = (id) => { if (h.cat !== 'key' || !h.keyFilter || h.keyFilter === 'all') return true; return ITEMS[id].type === 'key' && (have.has(id) === (h.keyFilter === 'have')); };
+  const bar = h.cat !== 'key' ? '' : `<div class="tr-keyf">${KEY_FILTERS.map(([k, jp]) => {
+    const keys = ids.filter((id) => ITEMS[id].type === 'key'), c = k === 'all' ? keys.length : keys.filter((id) => have.has(id) === (k === 'have')).length;
+    return `<button class="gz-cat-tab${(h.keyFilter || 'all') === k ? ' gz-active' : ''}" data-tr-keyf="${k}">${jp}<em>${c}</em></button>`;
+  }).join('')}</div>`;
+  listEl.innerHTML = bar + (cats.filter(([k]) => h.cat === 'all' || h.cat === k).map(([k, jp, en]) => {
     const isA = (id) => ITEMS[id].type === 'ammo';
     const rowOf = (id) => {   // ammo: per caliber, Lv1 → Lv5 top to bottom
       const d = ITEMS[id], o = offerFor(tid, id, p), n = buyCount(d), price = o.unit * n;
@@ -194,12 +209,13 @@ function renderCatalog(h) {
         : `<button class="gz-btn" data-tr-buy-btn="${id}">購入 BUY</button>`;
       return `<div class="gz-cat-row tr-row${price > money ? ' gz-poor' : ''}${o.locked ? ' gz-cat-locked' : ''}" data-tr-buy="${id}" data-price="${price}" style="--tint:${rarityColor(d)};border-left:4px solid ${rarityColor(d)}">
         <div class="gz-cat-icon">${itemIcon(d)}${o.needLL > 1 ? `<b class="tr-row-ll">LL${o.needLL}</b>` : ''}</div>
-        <div class="gz-cat-name"><b>${d.type === 'ammo' ? `<i class="tr-lv" style="background:${rarityColor(d)}">Lv${ammoLv(d)}</i>` : ''}${esc(d.name)}${n > 1 ? ` <small style="color:var(--gz-dim)">×${n}</small>` : ''}</b><span>${keyStats(d)}</span></div>
+        <div class="gz-cat-name"><b>${d.type === 'ammo' ? `<i class="tr-lv" style="background:${rarityColor(d)}">Lv${ammoLv(d)}</i>` : ''}${esc(d.name)}${n > 1 ? ` <small style="color:var(--gz-dim)">×${n}</small>` : ''}</b><span>${d.type !== 'key' ? '' : have.has(id) ? `<i class="tr-own">所持 ×${have.get(id)}</i>` : '<i class="tr-own tr-none">未所持</i>'}${keyStats(d)}</span></div>
         <div class="gz-cat-price">${marketTagHTML(id, { compact: true })}₵ ${fmt(price)}${n > 1 ? `<small>₵ ${fmt(o.unit)} / 発</small>` : `<small>${d.w}×${d.h}</small>`}${alt}</div>
         ${btn}
       </div>`;
     };
-    const list = ids.filter((id) => catOf(ITEMS[id]) === k);
+    const list = ids.filter((id) => catOf(ITEMS[id]) === k && keep(id));
+    if (!list.length) return '';
     let rows;
     if (k === 'ammo') rows = list.sort((a, b) => String(ITEMS[a].caliber).localeCompare(String(ITEMS[b].caliber)) || rarityOf(a) - rarityOf(b)).map(rowOf).join('');   // ammo: per caliber, Lv1 → Lv5
     else {   // rarity groups, low → high; price-sorted inside a group (locked items stay in their tier)
@@ -211,7 +227,7 @@ function renderCatalog(h) {
       }).join('');
     }
     return `<div class="gz-cat-group"><h4>${jp}<em>${en}</em></h4>${rows}</div>`;
-  }).join('') || '<div class="tr-empty">取扱商品なし</div>';
+  }).join('') || `<div class="tr-empty">${bar ? '該当する鍵はない' : '取扱商品なし'}</div>`);
   listEl.scrollTop = scroll;
   // market panel (loot prices) belongs with the fence
   const host = h.root.querySelector('.tr-root');
@@ -240,6 +256,8 @@ function onClick(h, e) {
   }
   const cat = t.closest('[data-tr-cat]');
   if (cat) { h.sfx('uiClick'); h.cat = cat.dataset.trCat; renderCatalog(h); return; }
+  const kf = t.closest('[data-tr-keyf]');
+  if (kf) { h.sfx('uiClick'); h.keyFilter = kf.dataset.trKeyf; renderCatalog(h); return; }
   if (t.closest('[data-tr-mk]')) { openMarketView(h.profile, (n) => h.sfx(n)); return; }
   const st = t.closest('[data-tr-sellto-set]');
   if (st) { h.sfx('uiClick'); h.sellTo = st.dataset.trSelltoSet; h.invTrader.sellTo = h.sellTo === 'cur' ? h.trader : null; renderSellTo(h); return; }
