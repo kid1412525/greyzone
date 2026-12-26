@@ -20,6 +20,7 @@ import { addTrims } from './maps/trim.js';   // window sashes, jambs, plinths, c
 import { floorOf } from './maps/interior.js';   // room styles
 import { Traces } from './maps/traces.js';   // photo decals
 import { buildAsh } from './ash.js';
+import { blanketH } from './maps/blanket.js';
 import { Damp } from './maps/damp.js';
 import { FX as SFX } from './surface-fx.js';
 import { yardMarks } from './maps/yardwork.js';
@@ -72,8 +73,9 @@ function makeMaterials() {
   const fin = (k, seed, base, o) => { M[k] = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(seed, base, { contrast: 0.12 }), roughness: 0.8, ...o }); };
   fin('vinyl', 14, [214, 212, 206], { roughness: 0.62 }); fin('vinylcheck', 15, [214, 212, 206], { roughness: 0.55 }); fin('carpet', 16, [190, 190, 190], { roughness: 1 }); fin('ceil', 17, [226, 226, 222], { roughness: 1 }); fin('webs', 21, [214, 212, 206], { roughness: 0.5 });
   fin('board', 18, [150, 118, 84]); fin('wbrick', 19, [206, 204, 196]); fin('wtile', 20, [220, 222, 220], { roughness: 0.45 });
+  fin('quarry', 22, [214, 212, 206], { roughness: 0.42 });      // 15 cm clay tiles of kitchens and taverns
   registerWorldSurfaces(M);
-  for (const [k, n] of [['vinyl', 'vinyl'], ['vinylcheck', 'check'], ['webs', 'webs'], ['carpet', 'carpet'], ['ceil', 'ceil'], ['board', 'board'], ['wbrick', 'wbrick'], ['wtile', 'wtile'], ['concrete', 'conc'], ['concreteDark', 'concd'], ['brick', 'brick'], ['metal', 'siding'], ['container', 'sheet'], ['rust', 'sheet'], ['paint', 'paint'], ['asphalt', 'asphalt'], ['floor', 'floor'], ['slab', 'slab'], ['ground', 'ground']]) weatherSurface(M[k], n);
+  for (const [k, n] of [['vinyl', 'vinyl'], ['vinylcheck', 'check'], ['webs', 'webs'], ['carpet', 'carpet'], ['ceil', 'ceil'], ['quarry', 'quarry'], ['board', 'board'], ['wbrick', 'wbrick'], ['wtile', 'wtile'], ['concrete', 'conc'], ['concreteDark', 'concd'], ['brick', 'brick'], ['metal', 'siding'], ['container', 'sheet'], ['rust', 'sheet'], ['paint', 'paint'], ['asphalt', 'asphalt'], ['floor', 'floor'], ['slab', 'slab'], ['ground', 'ground']]) weatherSurface(M[k], n);
   return M;
 }
 
@@ -92,7 +94,7 @@ function registerWorldSurfaces(M) {
   R(M.tarp, 'tarp', { tint: [1.25, 1.6, 1.0] });
   R(M.floor, 'floor', { tint: 2.6 });
   R(M.slab, 'slab', { tint: [1.16, 1.12, 1.06] });
-  R(M.vinyl, 'paint', { normal: 0.35 }); R(M.vinylcheck, 'paint', { normal: 0.35 }); R(M.webs, 'paint', { normal: 0.2 }); R(M.carpet, 'tarp', { tint: 1.0 }); R(M.ceil, 'ceiling', { tint: 0.95 });
+  R(M.vinyl, 'paint', { normal: 0.35 }); R(M.quarry, 'paint', { normal: 0.5 }); R(M.vinylcheck, 'paint', { normal: 0.35 }); R(M.webs, 'paint', { normal: 0.2 }); R(M.carpet, 'tarp', { tint: 1.0 }); R(M.ceil, 'ceiling', { tint: 0.95 });
   R(M.board, 'wood', { tint: 1.0, normal: 0.6 }); R(M.wbrick, 'brick', { tint: 1.0 }); R(M.wtile, 'wall_tile', { tint: 1.0 });
   R(M.rust, 'rust', { tint: 1.2 });
   R(M.ground, 'ground', { uvm: 8 });                         // base repeat = 8 m per tile (see buildEnvironment)
@@ -176,7 +178,7 @@ export class World {
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
     toWall(this);   // lockers, shelves, vending machines: back against the wall (src/maps/to-wall.js)
     if (!this.ownLight) yardMarks(this);   // wheel tracks, boot prints, painted bays (src/maps/yardwork.js)
-    this._ghost = false; buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
+    this._ghost = false; this.settle?.(); buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
     if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
     this.seal();
     this.flush();
@@ -226,8 +228,8 @@ export class World {
   }
   /** Height one sees at (x, z) where one walks at height y: roads, gravel and paint are thin sheets without collision lying on the ground. */
   skin(x, z, y) {
-    if (!this.sheets) return this.mounds ? this.mound(x, z, y) ?? y : y; if (!this._skin || this._skinN !== this.sheets.length) { this._skin = new Map(); this._skinN = this.sheets.length; for (const s of this.sheets) for (let i = Math.floor(s[0] / 8); i <= Math.floor(s[2] / 8); i++) for (let j = Math.floor(s[1] / 8); j <= Math.floor(s[3] / 8); j++) { const k = i * 4096 + j; if (!this._skin.has(k)) this._skin.set(k, []); this._skin.get(k).push(s); } }
-    let r = y; for (const s of this._skin.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && s[4] < y + 0.05 && s[5] > r && s[5] < y + 0.12) r = s[5]; const m = this.mounds ? this.mound(x, z, y) : null; return m != null && m > r ? m : r;
+    if (!this.sheets) return this.mounds || this.blankets ? this.mound(x, z, y) ?? y : y; if (!this._skin || this._skinN !== this.sheets.length) { this._skin = new Map(); this._skinN = this.sheets.length; for (const s of this.sheets) for (let i = Math.floor(s[0] / 8); i <= Math.floor(s[2] / 8); i++) for (let j = Math.floor(s[1] / 8); j <= Math.floor(s[3] / 8); j++) { const k = i * 4096 + j; if (!this._skin.has(k)) this._skin.set(k, []); this._skin.get(k).push(s); } }
+    let r = y; for (const s of this._skin.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && s[4] < y + 0.05 && s[5] > r && s[5] < y + 0.12) r = s[5]; const m = this.mounds || this.blankets ? this.mound(x, z, y) : null; return m != null && m > r ? m : r;
   }
   /** What stops a round and a foot in a gable roof that is drawn as two slopes: flat layers about 15 cm high, each as wide as the roof is halfway up the layer (never more than a hand beyond the slope). */
   slope(x0, z0, x1, z1, y, rise, axis, surface = 'concrete', end = 0) {   // end: how far the tiles stick out over the gables (nothing solid there)
@@ -290,6 +292,7 @@ export class World {
   C(cx, y0, cz, w, h, d, mat, o) { return this.B(cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2, mat, o); }
   /** Top of the snow mound at (x, z), or null: mounds are soft heaps without collision ([x, y, z, half width, height, half depth, cos, sin] in this.mounds). */
   mound(x, z, y) {
+    const lies = this.blankets && y < 0.7 ? blanketH(this.blankets, x, z) : 0; if (lies) return y + lies;      // src/maps/blanket.js
     const M = this.mounds; if (!M) return null; if (!this._mnd || this._mndN !== M.length) { this._mnd = new Map(); this._mndN = M.length; for (const m of M) { const r = Math.max(m[3], m[5]); for (let i = Math.floor((m[0] - r) / 8); i <= Math.floor((m[0] + r) / 8); i++) for (let j = Math.floor((m[2] - r) / 8); j <= Math.floor((m[2] + r) / 8); j++) { const k = i * 4096 + j; if (!this._mnd.has(k)) this._mnd.set(k, []); this._mnd.get(k).push(m); } } }
     let r = null; for (const m of this._mnd.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) { const a = x - m[0], b = z - m[2], u = (a * m[6] - b * m[7]) / m[3], v = (a * m[7] + b * m[6]) / m[5], q = u * u + v * v; if (q < 0.92 && Math.abs(m[1] - y) < 0.6) { const h = m[1] + m[4] * Math.sqrt(1 - q); if (h > y - 0.01 && (r == null || h > r)) r = h; } } return r;
   }

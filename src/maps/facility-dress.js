@@ -6,6 +6,7 @@
 //   dressMap()   says what the rooms are (src/maps/interior.js), where the snow lies (src/ash.js) and where water stands (src/maps/damp.js)
 // Off in 画質「低」 and on phones: then facility.js looks as it always did.
 // ============================================================
+import { motorPoolSnow, MOTOR_YARD } from './blanket-yards.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { propBox, propNoise, PROP_UNIFORMS } from '../prop-models.js';
@@ -79,7 +80,7 @@ export function dressMap(w, K, Dr, M, ROADS, tint, holes, rectMinus) {
   (w.rooms ||= []).push(...ROOMS.map(([y0, x0, z0, x1, z1, style, dead]) => ({ x0, z0, x1, z1, y0, h: WH, style, dead: dead ? dead * 0.55 : dead, base: 0.012, sheet: y0 < 0 ? null : rectMinus({ x0, z0, x1, z1 }, holes[y0]).map((q) => [q.x0, q.z0, q.x1, q.z1]) })));
   // ---- snow: deep in the lee of things, blown thin where the wind has a run, ploughed and driven on the roads, trodden where people went
   const path = (p, wd, k) => ({ pts: smoothPath(p), w: wd, k });
-  w.ash = { snow: true, color: [0.66, 0.70, 0.76], dust: [0.215, 0.205, 0.188], base: 0.62, tops: 0.95, roofs: [[20, -114, 26, -52, -0.4]], at: (x, z) => (tint(x, z) - 0.62) * 0.55, roads: ROADS.filter((r) => Math.min(r[2] - r[0], r[3] - r[1]) < 9),
+  w.ash = { snow: true, color: [0.52, 0.555, 0.61], dust: [0.215, 0.205, 0.188], base: 0.62, tops: 0.95, roofs: [[20, -114, 26, -52, -0.4]], at: (x, z) => (tint(x, z) - 0.62) * 0.55 - (x > MOTOR_YARD[0] && x < MOTOR_YARD[2] && z > 36 && z < MOTOR_YARD[3] ? 0.42 * Math.min(1, Math.min(x - MOTOR_YARD[0], MOTOR_YARD[2] - x, MOTOR_YARD[3] - z) / 2.5) : 0), roads: ROADS.filter((r) => Math.min(r[2] - r[0], r[3] - r[1]) < 9),
     lanes: [path([[0, 112], [0, 60], [0, 20], [0, -14]], 1.8, 0.5), path([[-100, 44], [-40, 44], [40, 44], [100, 44]], 1.8, 0.5), path([[0, -12], [-20, -10], [-28, 4], [-28, 14]], 1.6, 0.6), path([[-74, 62], [-74, 74], [-68, 80]], 1.5, 0.6), path([[-80, -26], [-80, -34]], 1.8, 0.6), path([[52, 40], [52, 30]], 2.0, 0.7), path([[68, 40], [68, 30]], 2.0, 0.7), path([[28, -14], [28, -4], [38, 4]], 1.8, 0.6), path([[-70, -84], [-60, -70], [-47, -62]], 1.2, 0.5)] };
   // ---- melt water: the car park took it all (the pumps stopped), drips under the holes in the ceilings, a wet trail behind every outer door
   const B = -4.2 + 0.004, W = (x0, z0, x1, z1, k, o) => [x0, z0, x1, z1, k, { in: 1, ...o }];
@@ -88,6 +89,7 @@ export function dressMap(w, K, Dr, M, ROADS, tint, holes, rectMinus) {
     W(-4.6, -21, 4.6, -16.2, 0.62, { y: 0.028 }), W(-30, -51.8, -19, -46, 0.62, { y: 0.028 }), W(-35.9, -35.8, -30, -32.2, 0.6, { y: 0.028 }), W(29, -35.8, 35.9, -32.2, 0.55, { y: 0.028 }), W(-12, -35.8, -3, -32.2, 0.5, { y: 0.028 }), W(12.5, -28, 19.5, -21, 0.52, { y: 0.028 }), W(23, -22, 33, -16.2, 0.55, { y: 0.028 }), W(20, -48, 28, -41, 0.44, { y: 0.028 }),
     W(-20, -35.8, -8, -32.2, 0.5, { y: 4.228 }), W(18, -50, 28, -44, 0.45, { y: 4.228 }), W(46, 26, 74, 36, 0.52, { y: 0.046 }), W(-84, -36, -72, -28, 0.5, { y: 0.046 })],
   rooms: [[-35.8, -4.2, -51.8, -0.1, -0.4, -16.2, -16, -2.3, -34], [14.1, -4.2, -51.8, 32.6, -0.4, -36.1], [-5.9, 0, -31.9, 5.9, 3.8, -16.2, 0, 1.8, -21], [-32.6, 0, -51.8, -10.1, 3.8, -36.1], [-16.9, 0, -35.9, 16.9, 3.8, -32.1], [44, 0, 12, 80, 7, 36, 61, 2, 30]] };
+  w.settle = () => motorPoolSnow(w);                                     // snow one can see the thickness of
   w.dampGround = false;                                                  // it is frozen outside
   w.skyOver = { night: { top: '#04070e', horizon: '#2c3b59', fog: '#192234', bg: '#192234', clearTop: '#050914', clearHorizon: '#304162', clearFog: '#1b263b', hemi: 0.60 } };
   w.sunOver = { day: { sunDir: [-0.62, 0.42, 0.66], skySun: [-0.62, 0.24, 0.66] }, dusk: { sunDir: [-0.90, 0.16, 0.40], skySun: [-0.90, 0.06, 0.40] } };

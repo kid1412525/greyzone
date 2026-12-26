@@ -8,6 +8,7 @@
 //  • glow()   additive light points (emergency lamps / floodlights)      → 2 Points (no real lights)
 // Collision is always added separately by the caller (World.B) where a prop is solid.
 // ============================================================
+import { MOTOR_YARD } from './blanket-yards.js';
 import * as THREE from 'three';
 import { canvasTexture, glowTexture } from '../utils.js';
 import { driftMesh } from './facility-dress.js';
@@ -65,7 +66,7 @@ export function makeDress(w, M) {
       }
     },
     /** Soft snow mound (visual; keep h ≤ 0.5). */
-    drift(x, y, z, sx, sz, h = 0.3, rot = R() * 3) { drifts.push([x, y, z, sx, h, sz, rot]); (w.mounds ||= []).push([x, y - 0.02, z, sx, h, sz, Math.cos(rot), Math.sin(rot)]); },
+    drift(x, y, z, sx, sz, h = 0.3, rot = R() * 3) { if (w.props.on && x > MOTOR_YARD[0] && x < MOTOR_YARD[2] && z > 36.2 && z < MOTOR_YARD[3]) return; drifts.push([x, y, z, sx, h, sz, rot]); (w.mounds ||= []).push([x, y - 0.02, z, sx, h, sz, Math.cos(rot), Math.sin(rot)]); },
     /** Wind-blown drift along a wall: a row of overlapping mounds. axis 'x' | 'z'. */
     driftLine(axis, fixed, a0, a1, y = 0, depth = 1.6, h = 0.4) {
       for (let a = a0; a < a1; a += 1.6 + R() * 1.6) {
