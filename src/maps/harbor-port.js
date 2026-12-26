@@ -11,7 +11,6 @@ import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
 import { fishMarketWork, harborWork, tub } from './harbor-work.js';
-import { drifts } from './drifts.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
 const PI = Math.PI, NC = { collide: false };
@@ -146,7 +145,7 @@ export function buildPort(w, K, rt) {
   breakwater(w, K, T, rt);
   flats(w, K, T);
   perimeter(w, K, T);
-  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); w.settle = () => drifts(w, { kind: 'sand', h: [0.03, 0.17], wd: [0.45, 1.6], gaps: 0.40, wind: [0.2, -0.8] }); }
+  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); }
 }
 
 /** Lamp head of the plain look (low quality, phones): dark by day, on after dark. */
@@ -173,7 +172,7 @@ function wear(w) {
     const A = (x1 - x0) * (z1 - z0), at = (n, r, f) => { for (let i = 0; i < A / n * k; i++) { const x = x0 + Rn() * (x1 - x0), z = z0 + Rn() * (z1 - z0), q = Rn(), p = Rn(), s = Rn(); if (free(x, z, r)) f(x, z, q, p, s); } };
     at(46, 1.2, (x, z, q, p, s) => t.floor('crack_' + 'abcd'[Math.floor(q * 4)], x, z, 2.6 + 2.4 * s, 1.3 + 1.2 * s, p * 6.28, { y: 0, a: 0.35 + 0.35 * q, tint: [1.25, 1.12, 0.86], flip: s < 0.5 }));
     at(420, 1.0, (x, z, q, p, s) => t.floor('hole_' + 'abcd'[Math.floor(q * 4)], x, z, 0.7 + 0.9 * s, 0.7 + 0.9 * s, p * 6.28, { y: 0, a: 0.8, tint: [0.62, 0.70, 0.95] }));
-    at(120, 0.8, (x, z, q, p, s) => t.floor('ring', x, z, 1.4 + 3 * s, 1.2 + 2.2 * q, p * 6.28, { y: 0, a: 0.35 + 0.35 * q }));
+    at(120, 0.8, (x, z, q, p, s) => { if (q < 0.5) t.floor('ring', x, z, 0.5 + 0.8 * s, 0.45 + 1.3 * q, p * 6.28, { y: 0, a: 0.12 + 0.3 * q }); });
     at(130, 1.0, (x, z, q, p, s) => t.floor('soot', x, z, 0.7 + 1.9 * s * s, 0.6 + 1.7 * s * q, p * 6.28, { y: 0, a: 0.30 + 0.35 * q, tint: [0.7, 0.66, 0.6] }));   // oil
     at(260, 2.0, (x, z, q, p, s) => t.floor('skid', x, z, 4.5 + 3 * s, 2.2 + q, (p < 0.7 ? 0 : 1.57) + (q - 0.5) * 0.5, { y: 0, a: 0.35 + 0.25 * s }));
   }

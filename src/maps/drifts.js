@@ -3,7 +3,7 @@
 //
 // src/ash.js lays the flat layer, src/maps/blanket.js models single yards. This walks around every wall, container, vehicle and block
 // that stands on open ground and lays a wedge against it: high at the wall, a crumbled edge, thick at one place and gone at the next.
-//   drifts(w, { kind, h: [least, most], wd: [narrow, wide], wind: [x, z], gaps 0…1, skip: [[x0, z0, x1, z1], …] })
+//   drifts(w, { kind, h: [least, most], wd: [narrow, wide], wind: [x, z], gaps 0…1, skip: [[x0, z0, x1, z1], …], rings: whether small things standing alone get one too })
 // kind: ash · snow · sand (salt and sand off the shore) · silt (what the rain left along the foot of a town)
 // Looks only: nobody bumps into it, dropped things lie on it (World.mound). Merged per 110 m tile. Off in 画質「低」 and on phones.
 // ============================================================
@@ -13,7 +13,7 @@ import { terrainH } from '../terrain.js';
 const TILE = 110, PROFILE = [0, 0.16, 0.48, 1];
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function drifts(w, { kind = 'ash', h = [0.03, 0.17], wd = [0.45, 1.35], wind = [0.7, 0.7], gaps = 0.42, skip = [], least = 0.9, tall = 0.55, ds = 1.15 } = {}) {
+export function drifts(w, { kind = 'ash', h = [0.03, 0.17], wd = [0.45, 1.35], wind = [0.7, 0.7], gaps = 0.42, skip = [], least = 0.9, tall = 0.55, ds = 1.15, rings = true } = {}) {
   if (!w.props?.on || w.ownLight) return 0; const ph = w.phys, R = [], tiles = new Map(), H = w.driftH = new Map(), nz = (x, z, s, k) => { const X = x / s, Z = z / s, i = Math.floor(X), j = Math.floor(Z), f = X - i, g = Z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), q = (a, b) => w.hash(a + 57, b - 91, k); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
   const yards = [...skip, ...(w.blankets || []).map((b) => [b.x0, b.z0, b.x1, b.z1])], inR = (x, z) => yards.some((r) => x > r[0] && x < r[2] && z > r[1] && z < r[3]), half = (w.half || 165) + 2;
   const rooms = (w.rooms || []).filter((r) => r.y0 < 1.5 && r.y0 + r.h > 1), indoors = (x, z) => rooms.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1), roofs = w.ash?.roofs || [];
@@ -31,7 +31,7 @@ export function drifts(w, { kind = 'ash', h = [0.03, 0.17], wd = [0.45, 1.35], w
     if (seen.has(b)) continue; const C = [b]; seen.add(b); for (let i = 0; i < C.length && C.length < 40; i++) for (const q of small) if (!seen.has(q) && q.x0 < C[i].x1 + 0.12 && q.x1 > C[i].x0 - 0.12 && q.z0 < C[i].z1 + 0.12 && q.z1 > C[i].z0 - 0.12) { seen.add(q); C.push(q); }
     const P = C.flatMap((q) => [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]]), area = C.reduce((a, q) => a + (q.x1 - q.x0) * (q.z1 - q.z0), 0), top = Math.max(...C.map((q) => q.y1)); P.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
     const half2 = (L) => { const h = []; for (const p of L) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 1e-6) h.pop(); h.push(p); } h.pop(); return h; }, hull = [...half2(P), ...half2([...P].reverse())]; let A2 = 0, per = 0; hull.forEach((p, i) => { const q = hull[(i + 1) % hull.length]; A2 += p[0] * q[1] - q[0] * p[1]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); });
-    if (A2 / 2 > area * 1.9 || per > 26) continue; for (const q of C) ringed.add(q); const gy = w.traces.ground((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (top < gy + 0.35 || per < 1.6) continue;
+    if (A2 / 2 > area * 1.9 || per > 26) continue; for (const q of C) ringed.add(q); if (!rings) continue; const gy = w.traces.ground((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (top < gy + 0.35 || per < 1.6) continue;
     const run = [], put = (x, z, nx, nv) => { const px = x + nx * 0.2, pz = z + nv * 0.2, y = w.traces.ground(px, pz), k = open(px, pz, y, C), N = nz(px, pz, 4.6, 3), M = nz(px, pz, 0.9, 5), lee = 0.72 + 0.42 * (nx * wind[0] + nv * wind[1]), t = k * lee * (0.45 + 0.8 * M), hh = Math.min((top - gy) * 0.6, (h[0] + (h[1] - h[0]) * N * M * 1.9)) * Math.min(1.1, t + 0.1); run.push([0, y, t < 0.05 ? 0.001 : hh, Math.min(wd[1], per * 0.22, (wd[0] + (wd[1] - wd[0]) * nz(px, pz, 2.1, 9)) * (0.4 + 0.6 * t)), px, pz, x, z, nx, nv]); };
     hull.forEach((p, i) => { const o = hull[(i + hull.length - 1) % hull.length], q = hull[(i + 1) % hull.length], a = Math.atan2(p[1] - o[1], p[0] - o[0]); let d = Math.atan2(q[1] - p[1], q[0] - p[0]) - a; if (d < 0) d += 2 * Math.PI; const n = Math.max(1, Math.ceil(d / 1.1)); for (let j = 0; j <= n; j++) { const t = a + d * j / n; put(p[0], p[1], Math.sin(t), -Math.cos(t)); }
       const L = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.round(L / 1.0), t = a + d; for (let j = 1; j < m; j++) put(p[0] + (q[0] - p[0]) * j / m, p[1] + (q[1] - p[1]) * j / m, Math.sin(t), -Math.cos(t)); });
