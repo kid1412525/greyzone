@@ -1,0 +1,98 @@
+[
+ {
+  "file": "space_suit_check.svg",
+  "map": "space",
+  "title": "船外服の点検",
+  "room": "北エアロック",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "space_base_map.svg",
+  "map": "space",
+  "title": "基地案内図",
+  "room": "管制棟 1階",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "space_food_prep.svg",
+  "map": "space",
+  "title": "宇宙食の戻し方",
+  "room": "食堂",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "space_harvest_guide.svg",
+  "map": "space",
+  "title": "収穫の目安",
+  "room": "水耕農場",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "space_solar_flare.svg",
+  "map": "space",
+  "title": "太陽フレア警報",
+  "room": "整備室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "space_reactor_restart.svg",
+  "map": "space",
+  "title": "原子炉の再起動",
+  "room": "動力制御室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "dam_discharge_steps.svg",
+  "map": "dam",
+  "title": "放流の手順",
+  "room": "巻上機室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "dam_inner_passages.svg",
+  "map": "dam",
+  "title": "堤体内 通路図",
+  "room": "昇降機室",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "dam_turbine_start.svg",
+  "map": "dam",
+  "title": "水車の起動",
+  "room": "地下 水車室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "dam_meal_times.svg",
+  "map": "dam",
+  "title": "炊き出しの時間",
+  "room": "旧小学校",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "dam_shrine_events.svg",
+  "map": "dam",
+  "title": "灰沢神社 年中行事",
+  "room": "神社",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "dam_water_level.svg",
+  "map": "dam",
+  "title": "貯水位の記録",
+  "room": "操作室",
+  "w": 724,
+  "h": 512
+ }
+]

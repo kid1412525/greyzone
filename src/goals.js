@@ -53,7 +53,7 @@ function shuffled(r, arr) { const a = arr.slice(); for (let i = a.length - 1; i 
 // ------------------------------------------------------------ labels
 const CLS = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃' };
 const KIND = { drifter: '流民', mercenary: '傭兵' };
-export const BOSS_KINDS = { boss: '隊長「鉄壁」', b_goutetsu: '剛鉄', b_misago: '鶚', b_onikuma: '鬼熊', b_kongo: '金剛', b_hisame: '氷雨', b_oboro: '朧' };   // + src/boss-roster.js
+export const BOSS_KINDS = { boss: '隊長「鉄壁」', b_goutetsu: '轟鉄', b_misago: '鶚', b_onikuma: '鬼熊', b_kongo: '金剛', b_hisame: '氷雨', b_oboro: '朧' };   // + src/boss-roster.js
 const mapName = (id) => MAPS[id]?.name || id;
 const yen = (n) => `₵${Math.round(n).toLocaleString('en-US')}`;
 export const LONG_RANGE = 60;   // metres for a "long range" kill

@@ -51,7 +51,7 @@ const V = {
   bGesshoku: (p, g) => g.s.bossBy.b_gesshoku || 0,   // 宇宙基地 (src/maps/space.js)
   wops: (p) => p.stats?.wops?.clears | 0,   // 特殊作戦 clears (src/weekly-ops.js)
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
-  bossRaidFast: (p) => (Object.values(p.bossRaid?.best || {}).some((t) => t > 0 && t <= 600) ? 1 : 0),
+  bossRaidFast: (p) => ([p.bossRaid?.best, ...Object.values(p.bossRaid?.bestBy || {})].flatMap((b) => Object.values(b || {})).some((t) => t > 0 && t <= 600) ? 1 : 0),
   picks: (p) => st(p).picks || 0,   // ピッキング成功回数 (src/lockpick.js)
   convoy: (p) => st(p).convoyLoot || 0,   // 輸送車の積荷 (src/map-events.js)
   mapEv: (p) => st(p).mapEvents || 0,     // マップ内イベントの遭遇回数 (src/map-events.js)
@@ -119,7 +119,7 @@ const BASE = [
   // boss
   A('boss1', 'boss', 1, '首級', 'HEADHUNTER', 'ボスを 1 体撃破する', 'boss', 1, { title: ['首狩り', 'HEADHUNTER'], money: 50000 }),
   A('boss2', 'boss', 2, '猛獣狩り', 'BIG GAME', 'ボスを通算 5 体撃破する', 'boss', 5, { money: 150000 }),
-  A('boss3', 'boss', 3, '四将討伐', 'WARLORD SLAYER', '4 種類のボス（鉄壁・剛鉄・鶚・鬼熊）をすべて撃破する', 'bossKinds', 4, { title: ['討伐者', 'WARLORD SLAYER'], money: 300000 }),
+  A('boss3', 'boss', 3, '四将討伐', 'WARLORD SLAYER', '4 種類のボスを撃破する', 'bossKinds', 4, { title: ['討伐者', 'WARLORD SLAYER'], money: 300000 }),
   A('bossKng', 'boss', 2, '不壊を砕く', 'JUGGERNAUT DOWN', '重装兵「金剛」を撃破する', 'bKongo', 1, { money: 120000 }),
   A('bossHsm', 'boss', 2, '雪原の赤い点', 'LASER SNUFFED', '狙撃手「氷雨」を撃破する', 'bHisame', 1, { money: 120000 }),
   A('bossObr', 'boss', 2, '狩人狩り', 'HUNT THE HUNTER', '狩人「朧」を撃破する', 'bOboro', 1, { title: ['狩人狩り', 'HUNTER HUNTER'], money: 120000 }),
@@ -132,7 +132,7 @@ const BASE = [
   A('bossFka', 'boss', 2, '引き潮', 'EBB TIDE', '潜水夫「鱶」を撃破する', 'bFuka', 1, { title: ['素潜り名人', 'FREE DIVER'], money: 120000 }),
   A('bossMgr', 'boss', 2, '終点', 'END OF THE LINE', '保線班長「土竜」を撃破する', 'bMogura', 1, { title: ['もぐら叩き', 'WHACK-A-MOLE'], money: 120000 }),
   A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスを撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
-  A('boss5', 'boss', 3, '討ち漏らしなし', 'NO WARLORD LEFT', `${Object.keys(BOSS_KINDS).length} 種類のボスをすべて撃破する`, 'bossKinds', Object.keys(BOSS_KINDS).length, { title: ['討ち漏らしなし', 'NO WARLORD LEFT'], money: 800000 }),   // counts itself: a new boss raises the goal
+  A('boss5', 'boss', 3, '討ち漏らしなし', 'NO WARLORD LEFT', 'すべての種類のボスを撃破する', 'bossKinds', () => Object.keys(BOSS_KINDS).length, { title: ['討ち漏らしなし', 'NO WARLORD LEFT'], money: 800000 }),   // a function: the other bosses sign up in BOSS_KINDS after this file has been read, and a new boss raises the goal
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 300000 }),
   // 特殊作戦 (src/weekly-ops.js)
@@ -189,7 +189,7 @@ const BASE = [
   // collection
   A('melcol', 'collect', 2, '刃物蒐集家', 'COLLECTOR', '近接武器を 4 種類所持する', 'meleeOwned', 4, { title: ['蒐集家', 'COLLECTOR'] }),
   A('skins', 'collect', 1, '着せ替え', 'FASHIONISTA', 'スキンを 3 種類所持する', 'skins', 3, { money: 30000 }),
-  A('meta', 'collect', 3, '灰域の覇者', 'LORD OF THE GREYZONE', 'ほかの実績を 30 個解除する', 'achs', 30, { title: ['灰域の覇者', 'LORD OF THE GREYZONE'], skin: 'a_aurora' }),
+  A('meta', 'collect', 3, '灰域の覇者', 'LORD OF THE GREYZONE', 'ほかの実績を 30 件解除する', 'achs', 30, { title: ['灰域の覇者', 'LORD OF THE GREYZONE'], skin: 'a_aurora' }),
 ];
 
 // ---- higher levels for existing series + collection series (rewards: titles only — the collection is display-only)
@@ -200,7 +200,7 @@ const EXTRA = [
   A('head4', 'combat', 4, '百発百中', 'DEAD EYE', 'ヘッドショットで 500 人倒す', 'head', 500, { title: ['百発百中', 'DEAD EYE'] }),
   A('head5', 'combat', 5, '神射手', 'SHARPSHOOTER', 'ヘッドショットで 1,000 人倒す', 'head', 1000, { title: ['神射手', 'SHARPSHOOTER'] }),
   A('mel4', 'melee', 4, '刃の化身', 'BLADE INCARNATE', '近接武器で敵を 150 人倒す', 'melee', 150, { title: ['刃の化身', 'BLADE INCARNATE'] }),
-  A('bk25', 'boss', 3, '賞金稼ぎ', 'BOUNTY HUNTER', 'ボスを通算 25 体撃破する', 'boss', 25, { title: ['賞金稼ぎ', 'BOUNTY HUNTER'] }),
+  A('bk25', 'boss', 3, '首領狩り', 'BOSS HUNTER', 'ボスを通算 25 体撃破する', 'boss', 25, { title: ['首領狩り', 'BOSS HUNTER'] }),
   A('bk50', 'boss', 4, '怪物殺し', 'MONSTER SLAYER', 'ボスを通算 50 体撃破する', 'boss', 50, { title: ['怪物殺し', 'MONSTER SLAYER'] }),
   A('bk100', 'boss', 5, '首領の天敵', 'BOSS BANE', 'ボスを通算 100 体撃破する', 'boss', 100, { title: ['首領の天敵', 'BOSS BANE'] }),
   A('surv4', 'survival', 4, '百戦錬磨', 'BATTLE-HARDENED', '作戦から通算 150 回生還する', 'survived', 150, { title: ['百戦錬磨', 'BATTLE-HARDENED'] }),
@@ -224,9 +224,9 @@ const EXTRA = [
   A('coll75', 'collect', 4, '博物の士', 'CURATOR', 'アイテム図鑑を 75% 埋める', 'collItems', pctNeed(0.75), { title: ['博物の士', 'CURATOR'] }),
   A('coll100', 'collect', 5, '全てを知る者', 'COMPLETIST', 'アイテム図鑑を 100% 埋める', 'collItems', pctNeed(1), { title: ['全てを知る者', 'COMPLETIST'] }),
   // red (rarity 5) items brought home
-  A('red1', 'collect', 2, '赤を見た', 'SEEING RED', '赤（最高レア）のアイテムを 1 種類持ち帰る', 'red', 1),
-  A('red5', 'collect', 3, '赤の蒐集家', 'RED COLLECTOR', '赤（最高レア）のアイテムを 5 種類持ち帰る', 'red', (p) => Math.min(5, Math.max(1, cc(p).items.rar[5].total)), { title: ['赤の蒐集家', 'RED COLLECTOR'] }),
-  A('redall', 'collect', 5, '赤の全て', 'ALL THINGS RED', '赤（最高レア）のアイテムをすべて持ち帰る', 'red', (p) => Math.max(1, cc(p).items.rar[5].total), { title: ['赤の全て', 'ALL THINGS RED'] }),
+  A('red1', 'collect', 2, '赤を見た', 'SEEING RED', '赤（至宝）のアイテムを 1 種類持ち帰る', 'red', 1),
+  A('red5', 'collect', 3, '赤の蒐集家', 'RED COLLECTOR', '赤（至宝）のアイテムを 5 種類持ち帰る', 'red', (p) => Math.min(5, Math.max(1, cc(p).items.rar[5].total)), { title: ['赤の蒐集家', 'RED COLLECTOR'] }),
+  A('redall', 'collect', 5, '赤の全て', 'ALL THINGS RED', '赤（至宝）のアイテムをすべて持ち帰る', 'red', (p) => Math.max(1, cc(p).items.rar[5].total), { title: ['赤の全て', 'ALL THINGS RED'] }),
   // boss ledger: bosses downed at each difficulty above ノーマル (generated from COLL_TIERS), then all slots filled
   ...COLL_TIERS.slice(1).flatMap((t, i) => {
     const v = (p) => cc(p).boss.tiers[t.key] | 0, all = (p) => Math.max(1, cc(p).boss.total);
@@ -236,9 +236,9 @@ const EXTRA = [
       A(`bt_${t.key}_3`, 'boss', Math.min(5, i + 4), `${t.jp}の覇者`, `${t.en} CONQUEROR`, `すべてのボスを「${t.jp}」難度で撃破する`, v, all, { title: [`${t.jp}の覇者`, `${t.en} CONQUEROR`] }),
     ];
   }),
-  A('bf25', 'boss', 2, '討伐帳を開く', 'OPEN LEDGER', '討伐帳（ボス×難度）の 25% を埋める', 'bossFilled', (p) => Math.max(1, Math.ceil(cc(p).boss.slots * 0.25))),
-  A('bf50', 'boss', 3, '討伐帳の半ば', 'HALF THE LEDGER', '討伐帳（ボス×難度）の 50% を埋める', 'bossFilled', (p) => Math.max(1, Math.ceil(cc(p).boss.slots * 0.5)), { title: ['討伐帳の半ば', 'HALF LEDGER'] }),
-  A('bf100', 'boss', 5, '討伐帳 完成', 'LEDGER COMPLETE', '討伐帳（ボス×難度）をすべて埋める', 'bossFilled', (p) => Math.max(1, cc(p).boss.slots), { title: ['討伐帳の主', 'LEDGER LORD'] }),
+  A('bf25', 'boss', 2, '討伐帳を開く', 'OPEN LEDGER', 'ボス討伐の記録（ボス×難度）の 25% を埋める', 'bossFilled', (p) => Math.max(1, Math.ceil(cc(p).boss.slots * 0.25))),
+  A('bf50', 'boss', 3, '討伐帳の半ば', 'HALF THE LEDGER', 'ボス討伐の記録（ボス×難度）の 50% を埋める', 'bossFilled', (p) => Math.max(1, Math.ceil(cc(p).boss.slots * 0.5)), { title: ['討伐帳の半ば', 'HALF LEDGER'] }),
+  A('bf100', 'boss', 5, '討伐帳 完成', 'LEDGER COMPLETE', 'ボス討伐の記録（ボス×難度）をすべて埋める', 'bossFilled', (p) => Math.max(1, cc(p).boss.slots), { title: ['討伐帳の主', 'LEDGER LORD'] }),
   // per-category compendium completion — one per COLL_CATS entry that has items (new categories appear automatically)
   ...COLL_CATS.filter((c) => Object.keys(ITEMS).some((id) => isCollectible(id) && collCatOf(ITEMS[id]) === c.key)).map((c) => A(
     `cc_${c.key}`, 'collect', 3, `${c.jp}図鑑 完成`, `${c.en} COMPLETE`, `${c.jp}をすべて図鑑に登録する`,
@@ -262,13 +262,13 @@ const SERIES = [
   ['wops', '特殊作戦', 'SPECIAL OPS', ['wops1', 'wops2', 'wops3']],
   ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
   ['convoy', '輸送車襲撃', 'CONVOY RAIDS', ['cvy1', 'cvy2', 'cvy3']],
-  ['mapev', 'マップイベント遭遇', 'MAP EVENTS', ['evt1', 'evt2']],
+  ['mapev', 'マップ内イベント遭遇', 'MAP EVENTS', ['evt1', 'evt2']],
   ['decor', '模様替え', 'DECOR', ['deco1', 'deco2', 'deco3', 'deco4']],
   ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],
   ['surv', '生還回数', 'EXTRACTIONS', ['surv1', 'surv2', 'surv3', 'surv4', 'surv5']],
   ['streak', '連続生還', 'STREAK', ['streak', 'streak2', 'streak3']],
   ['night', '夜間脱出', 'NIGHT RAIDS', ['night1', 'night2', 'night3']],
-  ['haul', '1回の収益', 'BEST HAUL', ['haul1', 'haul2', 'haul3', 'haul4', 'haul5']],
+  ['haul', '1 回の収益', 'BEST HAUL', ['haul1', 'haul2', 'haul3', 'haul4', 'haul5']],
   ['dia', 'ダイヤ持ち帰り', 'DIAMONDS', ['dia1', 'dia2', 'dia3']],
   ['search', '物資の発見', 'SEARCHED', ['search1', 'search2', 'search3', 'search4']],
   ['mapx', '全区域の常連', 'EVERY ZONE', ['mapx1', 'mapx2', 'mapx3']],
