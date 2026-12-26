@@ -14,6 +14,7 @@
 // patch themselves up. Downed and left in peace for SELF_UP_T s, they get back up by themselves (once a raid).
 // Dead allies drop nothing (contract gear) and never count as player kills; their kills don't count for tasks.
 // ============================================================
+import { hpPool } from './hp-scale.js';
 import * as THREE from 'three';
 import { KINDS } from './bots.js';
 import { generateLoot, newItem } from './inventory.js';
@@ -677,7 +678,7 @@ export class SquadDirector {
       const k = b.alive ? clamp(b.health.total / b.health.max, 0, 1) : 0;
       const st = m.downed ? 'down' : b.alive ? (m.status === 'fight' && !(b.state === 'combat' || b.state === 'cover') ? this.order : m.status) : 'dead';
       const d = Math.round(Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z));
-      const sub = b.alive ? `${d}m${m.downed ? ` ・ 蘇生 ${MAX_REVIVES - m.revives}回残` : ''}${m.medic != null ? ` ・ 医療品 ${Math.max(0, Math.round(m.medic))}` : ''}${b.health.bleeding ? ' ・ 出血' : ''}` : '';
+      const sub = b.alive ? `${d}m${m.downed ? ` ・ 蘇生 ${MAX_REVIVES - m.revives}回残` : ''}${m.medic != null ? ` ・ 医療品 ${hpPool(m.medic)}` : ''}${b.health.bleeding ? ' ・ 出血' : ''}` : '';
       const key = `${st}${m.downed ? Math.ceil(m.downT) : ''}|${Math.round(k * 50)}|${sub}`;
       if (row._k !== key) {
         row._k = key;

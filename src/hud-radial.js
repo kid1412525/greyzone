@@ -5,6 +5,7 @@
 // option's full details are shown large in the centre, and a highlighted
 // sector points at it. Used by hud.js radialShow / radialSel.
 // ============================================================
+import { hpn, hpPool } from './hp-scale.js';
 import { ITEMS } from './items.js';
 import { tierColor, ammoLv } from './rarity.js';
 import { itemIcon } from './ui/icons.js';
@@ -19,9 +20,9 @@ const C = { heal: '#6fd08a', bleed: '#ef6b5b', surg: '#64aef5', pain: '#c39af5',
 export function medInfo(d) {
   const fx = d.fx || {};
   const tags = [];
-  if (d.heal > 0) tags.push([`回復 ${d.heal}`, C.heal]);
-  if (d.stopBleed) tags.push([d.bandHeal ? `止血 · 体力+${d.bandHeal}` : '止血', C.bleed]);
-  if (d.restore) tags.push(['部位修復', C.surg]);
+  if (d.heal > 0) tags.push([`回復 ${hpPool(d.heal)}`, C.heal]);
+  if (d.stopBleed) tags.push([d.bandHeal ? `止血 · 体力+${hpn(d.bandHeal)}` : '止血', C.bleed]);
+  if (d.restore) tags.push(['骨折を治す', C.surg]);
   if (d.painkiller) tags.push([`鎮痛 ${secText(d.painkiller)}`, C.pain]);
   if (d.fx) tags.push([d.fxTag || '効果', fx.cleanse ? C.clean : fx.unburden ? C.light : C.stam]);
   const cat = d.heal > 0 ? ['回復', C.heal] : d.restore ? ['外科', C.surg] : d.painkiller ? ['鎮痛', C.pain] : d.stopBleed ? ['止血', C.bleed]
@@ -31,7 +32,7 @@ export function medInfo(d) {
 
 /** Count text of a med option: n = summed uses (HP for kits, uses for multi-use items, pieces otherwise). */
 function medCount(d, n) {
-  if (d.heal > 0 && d.uses === d.heal) return `${n} HP`;
+  if (d.heal > 0 && d.uses === d.heal) return `${hpPool(n)} HP`;
   if (d.uses > 1) return `${n} 回`;
   return `×${n}`;
 }
@@ -91,6 +92,6 @@ export function radialCenterHTML(o, { med, loaded }) {
   const lv = ammoLv(o.id), ac = tierColor(o.id);
   return `<em class="h-rad-cat" style="--ac:${ac}"><i class="h-rad-lv" style="--ac:${ac}">Lv${lv}</i>${d.tag ? esc(d.tag) : '弾薬'}</em>
     <b class="h-rad-name">${esc(d.name)}</b>
-    <div class="h-rad-stats"><span>DMG<b>${d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg}</b></span><span>PEN<b>${d.pen}</b></span></div>
+    <div class="h-rad-stats"><span>DMG<b>${d.pellets ? `${hpn(d.dmg)}×${d.pellets}` : hpn(d.dmg)}</b></span><span>PEN<b>${d.pen}</b></span></div>
     <small>所持 ${o.n} 発${o.id === loaded ? ' <span>·</span> <u>装填中</u>' : ''}</small>`;
 }

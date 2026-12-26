@@ -11,6 +11,7 @@
 //  • Exit door at the back [F] (or Esc → pause menu) returns to the hideout.
 // Hit detection wraps game.fireBullet for the player's shots while the range is active.
 // ============================================================
+import { hpn } from './hp-scale.js';
 import { falloffMul } from './weapon-stats.js';   // damage falloff on dummies
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
@@ -223,7 +224,7 @@ export class RangeRuntime {
     p.swing = Math.min(1, p.swing + 0.6); p.flash = 1;
     g.audio?.sfx('impact_metal', { pitch: 1.55 + Math.random() * 0.15, volume: clamp(1.1 - p.d / 400, 0.45, 1) });
     g.hud?.hitMarker?.(true);
-    this.record({ target: p.name, dist, part: '鋼板', dmg: a.dmg * (a.pellets ? 1 : 1), pen: null, ammo: a.short || a.name || '—' }, point, first, '#ffd27a', `${Math.round(a.dmg || 0)}`);
+    this.record({ target: p.name, dist, part: '鋼板', dmg: a.dmg * (a.pellets ? 1 : 1), pen: null, ammo: a.short || a.name || '—' }, point, first, '#ffd27a', `${hpn(a.dmg)}`);
     this.drillHit(p);
   }
 
@@ -236,7 +237,7 @@ export class RangeRuntime {
     g.hud?.hitMarker?.(res.penetrated);
     const prot = res.protectedBy ? (res.penetrated ? `${res.protectedBy === 'helmet' ? 'ヘルメット' : 'アーマー'}貫通` : `${res.protectedBy === 'helmet' ? 'ヘルメット' : 'アーマー'}で阻止`) : '防具なし';
     const col = part === 'head' ? '#ff6a50' : res.penetrated ? '#ffe2a0' : '#9ac8ff';
-    this.record({ target: d.name, dist, part: PART_LABEL[part] || part, dmg: res.dmg, pen: prot, ammo: a.short || a.name || '—' }, point, first, col, `${Math.round(res.dmg)}${part === 'head' ? ' 頭' : ''}`);
+    this.record({ target: d.name, dist, part: PART_LABEL[part] || part, dmg: res.dmg, pen: prot, ammo: a.short || a.name || '—' }, point, first, col, `${hpn(res.dmg)}${part === 'head' ? ' 頭' : ''}`);
     const dead = (d.dmg.head || 0) >= 35 || (d.dmg.thorax || 0) >= 85 || d.total >= 320;
     if (dead) { d.up = false; d.downT = 2.6; g.hud?.killFeed?.(`${d.name} — 撃破（${PART_LABEL[part] || ''}）`); }
     this.drillHit(d);
@@ -316,7 +317,7 @@ export class RangeRuntime {
           const i = list.indexOf(it.ammoType), next = list[(i + 1) % list.length];
           it.ammoType = next; delete it.under; if (this.inf) it.loaded = wstats(it).mag;
           game.hud?.weaponChanged?.(it); game.audio?.sfx('reload_start');
-          game.hud?.toast(`弾種：${ITEMS[next].name}（ダメージ ${ITEMS[next].dmg} / 貫通 ${ITEMS[next].pen}）${this.inf ? '' : ' — 次のリロードから'}`, 'info');
+          game.hud?.toast(`弾種：${ITEMS[next].name}（ダメージ ${hpn(ITEMS[next].dmg)} / 貫通 ${ITEMS[next].pen}）${this.inf ? '' : ' — 次のリロードから'}`, 'info');
           this.renderHUD();
         }
         return `<kbd>F</kbd> 弾種を切り替える<em>（${ITEMS[it.ammoType]?.short || ITEMS[it.ammoType]?.name || '—'} → 全${list.length}種）</em>`;
@@ -434,7 +435,7 @@ export class RangeRuntime {
       ${L ? `<div class="gz-rg-row"><span>標的</span><b>${esc(L.target)}</b></div>
       <div class="gz-rg-row"><span>距離</span><b>${L.dist.toFixed(1)} m</b></div>
       <div class="gz-rg-row"><span>部位</span><b>${esc(L.part)}</b></div>
-      <div class="gz-rg-row"><span>ダメージ</span><b class="dmg">${Math.round(L.dmg)}</b></div>
+      <div class="gz-rg-row"><span>ダメージ</span><b class="dmg">${hpn(L.dmg)}</b></div>
       ${L.pen ? `<div class="gz-rg-row"><span>防具</span><b>${esc(L.pen)}</b></div>` : ''}` : '<div class="gz-rg-row"><span>—</span><b>まだ命中なし</b></div>'}
       <div class="gz-rg-sep">記録 STATS</div>
       <div class="gz-rg-row"><span>射撃 / 命中</span><b>${this.shots} / ${this.hits}（${acc}%）</b></div>

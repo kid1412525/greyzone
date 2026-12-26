@@ -27,7 +27,7 @@ export function goDown(P, attacker, part, bled) {
   return true;
 }
 /** No part stays at zero while lying there, nothing bleeds: the time left stands for all of it. */
-function calmBody(P) { const H = P.health; H.dead = false; H.killedPart = null; H.bleeding = false; H.bleedAcc = 0; for (const p of Object.values(H.parts)) p.hp = Math.max(1, p.hp); }
+function calmBody(P) { const H = P.health; H.dead = false; H.killedPart = null; H.bleeding = false; H.bleedAcc = 0; H.broken = {}; for (const p of Object.values(H.parts)) p.hp = Math.max(1, p.hp); }
 
 /** A hit on somebody lying there costs time; the enemy's stray rounds always leave enough to be fetched. */
 export function hurtDown(P, dmg) { const D = P.downed; if (D.age < BURST_T) return; D.t = Math.min(D.t, Math.max(FLOOR_T, D.t - clamp(dmg * 0.06, 1.5, 9))); }
