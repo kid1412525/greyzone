@@ -7,9 +7,9 @@
 // ============================================================
 import { blanket, blanketH, clods, Field } from './blanket.js';
 import { townLights } from './town-models.js';
-import { power, lantern } from './near-yards.js';
-import { caps, icicles } from './blanket.js';
-import { tops } from './blanket-yards.js';
+import { power, lantern, cords } from './near-yards.js';
+import { caps, crown, icicles } from './blanket.js';
+import { lying } from './blanket-yards.js';
 
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const GATE = [-17, 86, 18, 109.4], TENTS = [-88, 56.5, -57.4, 86.5], STORE = [-92, -27.82, -50.5, -8], DORM = [-96, -85.72, -58, -62], ROAD = [-63.5, -13, -33, 30];
@@ -22,7 +22,7 @@ export function snowWork(w) {
   if (!w.props.on) return; const L = townLights(w), G = (x, z) => w.traces.ground?.(x, z) || 0;
   power(w, [5.95, G(5.95, 97.3), 97.3, 0.1], [5.7, G(5.7, 98.6), 98.6], [4.2, 104]);      // 守衛所: a lamp on a tripod, with its generator
   lantern(w, -76.75, G(-76.4, 71.2) + 0.722, 71.25, 9, 11);      // 検疫テント: a lantern on the table where names were taken
-  /* 第一倉庫: no lamp. A sheet of the roof has come down behind the gate (src/maps/facility.js), the sky stands in the hole */ L.day(-77.4, 4.6, -31.8, 15, 17);
+  /* 第一倉庫: no lamp. A sheet of the roof has come down behind the gate (src/maps/facility.js), the sky stands in the hole */ L.day(-77.4, 4.6, -31.8, 15, 17, true);
   L.spot(-74, 2.55, -86.9, 11, 14); w.B(-74.3, 2.66, -87.0, -73.7, 2.72, -86.8, 'tlamp', { collide: false }); w.B(-74.02, 2.72, -86.92, -73.98, 3.4, -86.88, 'paint', { collide: false, color: '#3c4143' });      // 宿舎: the hall
   L.spot(-61.7, 2.1, 3.0, 5, 9); w.B(-61.76, 2.12, 2.94, -61.64, 2.24, 3.06, 'tlamp', { collide: false }); w.B(-61.71, 2.24, 2.99, -61.69, 2.56, 3.01, 'paint', { collide: false, color: '#1c1d1e' });      // the open container by the road
   for (const [x, z, rx, rz, h] of PILES) w.late(() => { w.phys.addBox(x - rx * 0.52, 0, z - rz * 0.52, x + rx * 0.52, h * 0.85, z + rz * 0.52, 'dirt').pile = 1; });      // (they stand on level ground)
@@ -45,14 +45,14 @@ function yard(w, R, { tracks, walls = [], banks = [], inside = [], clear, rim = 
 export function snowYards(w) {
   if (!w.props.on) return;
   // 正門: the road was kept open to the last; what the plough pushed aside stayed
-  yard(w, GATE, { rim: [GATE[0], GATE[1], GATE[2], 999], banks: [['z', -5.4, 86, 109, 1], ['z', 5.35, 86, 99.4, 1], ['z', 5.5, 106.4, 109.4, 0.8]], walls: [['x', 99.36, 6.4, 11.6, -1], ['z', 11.62, 99.4, 104.6, 1], ['x', 104.64, 6.4, 11.6, 1]], inside: [[6.35, 99.35, 11.65, 104.65]],
+  yard(w, GATE, { rim: [GATE[0], GATE[1], GATE[2], 999], banks: [['z', -5.4, 86, 109, 1], ['z', 5.35, 86, 94.6, 1], ['z', 5.5, 106.4, 109.4, 0.8]], walls: [['x', 99.36, 6.4, 11.6, -1], ['z', 11.62, 99.4, 104.6, 1], ['x', 104.64, 6.4, 11.6, 1]], inside: [[6.35, 99.35, 11.65, 104.65]],
     clear: (x, z, F) => sm(5.3, 3.9, Math.abs(x) + 0.7 * (F.n(x, z, 1.1, 30) - 0.5)),
-    tracks: (F) => F.wheels([[-1.5, 116], [-1.6, 104], [-1.9, 94], [-1.8, 80]], { gauge: 1.9, wd: 0.55, k: 1, ridge: 0.03, bed: 0.008 }).wheels([[2.1, 116], [2.0, 104], [2.2, 92], [2.0, 80]], { gauge: 1.8, wd: 0.5, k: 0.8, ridge: 0.025, bed: 0.012, old: 0.25 }).feet([[5.9, 103], [4.6, 102.6], [3.4, 99], [3.4, 90], [3.2, 80]], { wd: 1.1, k: 0.9, bed: 0.055 }).feet([[5.9, 103], [4.6, 104.4], [3.6, 108], [3.0, 116]], { wd: 0.9, k: 0.85, bed: 0.055 }) });
+    tracks: (F) => F.wheels([[-1.5, 116], [-1.6, 104], [-1.9, 94], [-1.8, 80]], { gauge: 1.9, wd: 0.55, k: 1, ridge: 0.03, bed: 0.008 }).wheels([[2.1, 116], [2.0, 104], [2.2, 92], [2.0, 80]], { gauge: 1.8, wd: 0.5, k: 0.8, ridge: 0.025, bed: 0.012, old: 0.25 }).feet([[5.9, 103], [4.6, 102.6], [3.4, 99], [3.4, 90], [3.2, 80]], { wd: 1.1, k: 0.9, bed: 0.055 }).feet([[5.9, 103], [4.6, 104.4], [3.6, 108], [3.0, 116]], { wd: 0.9, k: 0.85, bed: 0.055 }).feet([[4.6, 101], [5.0, 98.4], [5.2, 96.6], [6.0, 96.5], [6.7, 97.2]], { wd: 1.7, k: 1, bed: 0.03 }) });
   // 検疫テント: a ring trodden from door to door
   yard(w, TENTS, { inside: CANVAS, walls: CANVAS.flatMap((r) => [['x', r[3], r[0], r[0] + 2.6, 1], ['x', r[3], r[2] - 2.6, r[2], 1], ['x', r[1], r[0], r[2], -1], ['z', r[0], r[1], r[3], -1], ['z', r[2], r[1], r[3], 1]]), clear: (x, z, F) => 0.75 * sm(5.2, 2.6, Math.hypot(x + 75.4, (z - 71.2) * 1.3) + 1.6 * (F.n(x, z, 1.7, 30) - 0.5)),
     tracks: (F) => F.wheels([[-72.4, 52], [-73.2, 60], [-74.6, 66], [-76.6, 69.4]], { gauge: 1.5, wd: 0.45, k: 0.95, ridge: 0.05, bed: 0.012 }).feet([[-83, 66.8], [-82.8, 69.2], [-78, 70.2], [-72, 70.0], [-67, 69.6], [-66, 66.8]], { wd: 1.3, k: 0.95, bed: 0.055 }).feet([[-74.4, 72], [-75.6, 77], [-75.4, 88]], { wd: 1.3, k: 0.9, bed: 0.055 }).feet([[-83, 85.6], [-78, 86.0], [-70, 86.0], [-66, 85.4]], { wd: 1.0, k: 0.85, bed: 0.055 }).feet([[-71, 71.4], [-67.4, 74.4], [-57, 75.0]], { wd: 1.1, k: 0.85, bed: 0.055 }) });
   // 第一倉庫: the lorries' way to the gate
-  yard(w, STORE, { rim: [STORE[0], -999, STORE[2], STORE[3]], walls: [['x', -27.84, -92, -83.4, 1], ['x', -27.84, -76.6, -71, 1], ['x', -27.84, -69, -63.9, 1], ['z', -63.86, -34, -27.9, 1]], banks: [['x', -19.6, -92, -73.6, 1], ['x', -19.6, -67.4, -50.5, 1]], clear: (x, z, F) => sm(4.0, 2.7, Math.abs(z + 23) + 0.8 * (F.n(x, z, 1.1, 30) - 0.5)),
+  yard(w, STORE, { rim: [STORE[0], -999, STORE[2], STORE[3]], walls: [['x', -27.84, -92, -83.4, 1], ['x', -27.84, -76.6, -71, 1], ['x', -27.84, -69, -63.9, 1], ['z', -63.86, -34, -27.9, 1]], banks: [['x', -19.6, -92, -73.6, 1], ['x', -19.6, -67.4, -50.5, 1]], clear: (x, z, F) => Math.max(sm(4.0, 2.7, Math.abs(z + 23) + 0.8 * (F.n(x, z, 1.1, 30) - 0.5)), 1.3 * sm(4.4, 2.6, Math.abs(x + 80) + 1.2 * (F.n(x, z, 1.3, 33) - 0.5)) * sm(-20, -23, z)),      // … and into the gate
     tracks: (F) => F.wheels([[-46, -22.4], [-62, -22.4], [-72, -22.8], [-78, -25.2], [-80, -29], [-80, -34]], { gauge: 1.9, wd: 0.55, k: 1, ridge: 0.05, bed: 0.010 }).wheels([[-46, -24.4], [-70, -24.4], [-94, -23.6]], { gauge: 1.8, wd: 0.5, k: 0.85, ridge: 0.035, bed: 0.014, old: 0.3 }).feet([[-70, -28], [-69.6, -25.6], [-66, -20.6], [-60, -17], [-50, -13]], { wd: 1.0, k: 0.9, bed: 0.055 }).feet([[-70, -28], [-71.4, -25.6], [-78, -25.4]], { wd: 0.9, k: 0.8, bed: 0.055 }) });
   // 宿舎: one way to the door, one along the wall
   yard(w, DORM, { rim: [DORM[0], -999, DORM[2], DORM[3]], walls: [['x', -85.77, -92.2, -83.8, 1], ['x', -85.77, -75.9, -74.9, 1], ['x', -85.77, -73.1, -67.8, 1], ['z', -67.82, -91, -85.8, 1]],
@@ -62,6 +62,6 @@ export function snowYards(w) {
     tracks: (F) => F.wheels([[-48.4, 42], [-48.3, 20], [-48.4, 0], [-48.6, -20]], { gauge: 1.9, wd: 0.55, k: 1, ridge: 0.035, bed: 0.008 }).wheels([[-45.5, 42], [-45.4, 16], [-45.4, -20]], { gauge: 1.8, wd: 0.5, k: 0.85, ridge: 0.03, bed: 0.014, old: 0.3 }).wheels([[-48, 14], [-50.6, 8], [-55, 5.4]], { gauge: 1.6, wd: 0.42, k: 0.8, ridge: 0.05, bed: 0.02, old: 0.2 }).feet([[-46, 12], [-41, 8], [-34, 9.6], [-28, 10]], { wd: 1.2, k: 0.9, bed: 0.055 }).feet([[-50, 9], [-55, 8.2], [-60, 5.2]], { wd: 0.9, k: 0.85, bed: 0.055 }) });
   // roof edges, steps, what stands about
   const L = [[-92.18, -86.7, -67.82, -85.76, 7.11, 0.30], [-91.95, -84.52, -84, -84.40, 4.69, 0.05], [-91.9, -85.9, -84.1, -84.5, 3.69, 0.09]]; { const n = Math.ceil(3.7 / 0.24), x = -84 + n * 0.32; for (let i = 0; i < n; i++) if (i > 0) L.push([x - (i + 1) * 0.32 + 0.01, -85.76, x - i * 0.32 - 0.02, -84.63, 3.7 * (i + 1) / n - 0.004, 0.035 + 0.03 * w.hash(i, 7)]); }
-  for (const R of ALL) for (const [a, b, c, d, y, m] of tops(w, R, /^(pallet|load_|barrier|sandbags|drum|cratestack|longtable|board|gascyl|cratemil)/)) if (y > 0.25 && Math.min(c - a, d - b) > 0.25) { const e = /drum|gascyl/.test(m) ? 0.16 * (c - a) : 0.02; L.push([a + e, b + e, c - e, d - e, y - 0.012, m === 'longtable' ? 0.03 : e > 0.03 ? 0.07 : 0.09]); };
-  caps(w, 'snow', L); icicles(w, [[-92.15, -85.75, -67.85, -85.75, 7.12, 0.42]]);
+  crown(w, 'snow', ALL.flatMap((R) => lying(w, R, /^(pallet|load_|barrier|sandbags|drum|cratestack|longtable|board|gascyl|cratemil)/)), { h: (m) => (m === 'longtable' ? 0.03 : /drum|gascyl/.test(m) ? 0.06 : 0.085) });
+  caps(w, 'snow', L); cords(w); icicles(w, [[-92.15, -85.75, -67.85, -85.75, 7.12, 0.42]]);
 }

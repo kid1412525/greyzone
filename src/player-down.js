@@ -7,6 +7,7 @@
 // ============================================================
 import { bindKey } from './settings.js';
 import { clamp } from './utils.js';
+import { BR } from './boss-rules.js';
 
 export const DOWN_T = 45, MAX_DOWNS = 3;
 const GIVE_T = 1.6, FLOOR_T = 12, BURST_T = 1.5;
@@ -18,7 +19,7 @@ const standing = (g) => mates(g).filter((m) => !m.downed);
 /** Player.hurt / Player.update at 0 HP. True: the player is down instead of dead. */
 export function goDown(P, attacker, part, bled) {
   const g = P.game;
-  if (P.downed || g.state !== 'raid' || g.rangeMode || (P.downs || 0) >= MAX_DOWNS || !standing(g).length) return false;
+  if (P.downed || BR.noDown || g.state !== 'raid' || g.rangeMode || (P.downs || 0) >= MAX_DOWNS || !standing(g).length) return false;
   P.downs = (P.downs || 0) + 1; calmBody(P);
   P.downed = { t: DOWN_T, age: 0, attacker, part, bled, give: 0, mate: null, k: 0 };
   P.med = null; P.reload = null; P.swing = null; P.vault = null; P.prone = true; P.crouch = false; P.vel.x = P.vel.z = 0;

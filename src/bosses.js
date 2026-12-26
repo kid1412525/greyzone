@@ -256,6 +256,15 @@ class Squad {
 
   get members() { return [this.boss, ...this.escorts]; }
 
+  /** More people for the boss while the fight goes on (boss raid: src/boss-raid.js). */
+  reinforce(n) {
+    const B = this.boss, mgr = B.mgr || this.game.bots; let k = 0;
+    for (let i = 0; i < n; i++) {
+      const sl = SLOTS[i % SLOTS.length], a = this.heading + sl.a, e = mgr.spawn(this.def.escortKind, B.pos.x + Math.sin(a) * sl.r, B.pos.z + Math.cos(a) * sl.r, B.home); if (!e) continue;
+      e.escortOf = this.def.id; decorate(e, this.def.look, false); e.ctl = new EscortCtl(this, sl); e.leash = { x: this.zone.x, z: this.zone.z, r: this.zone.r + 3 }; this.escorts.push(e); k++;
+    } return k;
+  }
+
   tick(dt) {
     const B = this.boss, g = this.game;
     this.barkCd -= dt; this.suppressT -= dt;
@@ -587,7 +596,7 @@ class BossCtl {
       st.bossKillsBy = { ...(st.bossKillsBy || {}) };
       st.bossKillsBy[S.def.id] = (st.bossKillsBy[S.def.id] || 0) + 1;
       try { collectBossKill(g.profile, S.def.id, S.tier, g.raidT || 0); } catch (e) { console.error('[collection]', e); }
-      g.hud.toast(`ボス撃破 — ${S.def.title}${b.name}`, 'good');
+      g.hud.toast(`ボス撃破 — ${S.def.title} ${b.name}`, 'good');
       g.audio.sfx('boss_down');
       this.squad.dir.banner(S, 'down');
     }

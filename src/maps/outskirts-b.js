@@ -8,6 +8,7 @@ import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { terrainH, onTerrain, HILLS, BERMS, RAVINE, WATER_Y } from '../terrain.js';
 import { D, WIN } from './outskirts-kit.js';
+import { hillH } from '../world.js';
 import { wagonLetters } from './lettering.js';
 
 const HALF = 165;
@@ -614,8 +615,8 @@ export function nature(w, K) {
   for (let i = 0; i < 900; i++) {
     const a = R() * PI * 2, r = HALF + 6 + R() * 60;
     const x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r * 1.2;
-    if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 5) continue;
-    pts.push([x, z, 0.8 + R() * 0.8]);
+    const m = Math.max(Math.abs(x), Math.abs(z)); if (m < HALF + 5) continue; const sc = 0.8 + R() * 0.8, q = m > 226 ? (196 + 30 * w.hash(x, z, 9)) / m : 1;      // the ground ends at 230 m: what would stand beyond it closes the wood before that
+    pts.push([x * q, z * q, sc]);
   }
   const clear = (x, z, r) => !w.phys.near(x, z, r).some((b) => b.y1 > 0.1) && !K.inPaved(x, z, 1.5);
   // copses on the hills
@@ -661,7 +662,7 @@ export function nature(w, K) {
     for (let j = 0; j < n; j++) K.grass(x + (R() - 0.5) * 1.6, z + (R() - 0.5) * 1.6, 0.8 + R() * 0.9);
   }
   // conifers: collision posts for the ones inside the wall, Blender firs (three shapes, now and then a dead one) …
-  const gyOf = (x, z, inside) => (inside ? terrainH(x, z) : Math.max(0, (Math.max(Math.abs(x), Math.abs(z)) - HALF - 2) * 0.25));
+  const gyOf = (x, z, inside) => (inside ? terrainH(x, z) : hillH(x, z) - 0.10);
   const FIR = ['fir_a', 'fir_b', 'fir_c'];
   if (!w._ghost && FIR.every((n) => w.props.has(n))) {
     for (const [x, z, sc, inside] of pts) {
@@ -685,7 +686,7 @@ export function nature(w, K) {
   const tI = new THREE.InstancedMesh(trunk, tM, pts.length), cI = new THREE.InstancedMesh(crown, cM, pts.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   pts.forEach(([x, z, sc, inside], i) => {
-    const gy = inside ? terrainH(x, z) : Math.max(0, (Math.max(Math.abs(x), Math.abs(z)) - HALF - 2) * 0.25);
+    const gy = gyOf(x, z, inside);
     q.setFromAxisAngle(up, R() * 6);
     s.set(sc, sc * (0.9 + R() * 0.4), sc); v.set(x, gy - 0.2, z);
     m.compose(v, q, s); tI.setMatrixAt(i, m); cI.setMatrixAt(i, m);

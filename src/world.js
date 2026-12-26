@@ -36,6 +36,8 @@ import { registerSurface, setSurfaceQuality, setSurfaceRepeat, initSurfaces, com
 
 export const HALF = 165;
 const noise = createNoise2D(71);
+/** Height of the hills round 旧第七物流区画, outside the wall (the ground mesh ends 230 m out). */
+export const hillH = (x, z) => Math.max(0, (Math.max(Math.abs(x), Math.abs(z)) - HALF - 2) * 0.25 + noise(x * 0.03, z * 0.03) * 3);
 
 // ---------------- procedural textures ----------------
 function noiseTex(seed, base, opts = {}) {
@@ -487,7 +489,7 @@ export class World {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const outside = Math.max(Math.abs(x), Math.abs(z)) > HALF + 2;
-      if (outside) pos.setY(i, Math.max(0, (Math.max(Math.abs(x), Math.abs(z)) - HALF - 2) * 0.25 + noise(x * 0.03, z * 0.03) * 3));
+      if (outside) pos.setY(i, hillH(x, z));
       else pos.setY(i, terrainH(x, z));
       const n1 = noise(x * 0.02, z * 0.02) * 0.5 + 0.5, n2 = noise(x * 0.11 + 30, z * 0.11) * 0.5 + 0.5;
       c.copy(cA).lerp(cB, n1 * (outside ? 1 : 0.7)).lerp(cC, n2 * 0.3);

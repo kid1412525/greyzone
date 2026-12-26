@@ -5,10 +5,10 @@
 //   ashYards(w)  w.settle
 // Where wheels and feet go the paving shows; at walls, kerbs and in the lee of things ash lies a hand deep. Off in 画質「低」 and on phones.
 // ============================================================
-import { blanket, caps, Field } from './blanket.js';
-import { tops } from './blanket-yards.js';
+import { blanket, crown, Field } from './blanket.js';
+import { lying } from './blanket-yards.js';
 import { townLights } from './town-models.js';
-import { power, lantern } from './near-yards.js';
+import { power, lantern, cords } from './near-yards.js';
 import { cartons } from './cartons.js';
 
 const NC = { collide: false }, sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -49,10 +49,10 @@ export function ashYards(w) {
   yard(w, POST, { roof: [[-7.6, -159, 13, -149]], inside: [[6.9, -157.1, 11.1, -152.9]], walls: [['x', -152.88, 6.9, 11.1, 1], ['z', 11.12, -157, -153, 1]], clear: (x, z, F) => sm(5.6, 3.6, Math.abs(x) + 0.9 * (F.n(x, z, 1.3, 30) - 0.5)),
     tracks: (F) => F.wheels([[-3.0, -130], [-3.0, -146], [-3.1, -160], [-2.0, -172]], { gauge: 1.8, wd: 0.5, k: 1, ridge: 0.018, bed: 0.002 }).wheels([[3.4, -130], [3.2, -142], [3.0, -160], [2, -172]], { gauge: 1.7, wd: 0.46, k: 0.85, ridge: 0.014, bed: 0.003 }).feet([[2.2, -134], [2.4, -146], [2.6, -158]], { wd: 1.2, k: 0.9, bed: 0.002 }).feet([[3.4, -147], [6.0, -152.4], [6.2, -155]], { wd: 0.9, k: 0.85, bed: 0.003 }) });
   yard(w, HALL, { rim: [HALL[0], -999, HALL[2], HALL[3]], walls: [['x', -79.72, 78.8, 91.2, 1], ['x', -79.72, 93.8, 105.2, 1]],
-    tracks: (F) => F.wheels([[72, -66.4], [82, -66.6], [90, -68], [100, -68.4], [112, -67.6]], { gauge: 1.7, wd: 0.5, k: 1, ridge: 0.018, bed: 0.002 }).feet([[92.5, -80], [92.2, -76.4], [91.4, -71], [90.2, -62]], { wd: 1.5, k: 0.95, bed: 0.002 }).feet([[92.8, -78.6], [97, -75.8], [100.6, -70], [101, -62]], { wd: 0.8, k: 0.8, bed: 0.003 }) });
+    tracks: (F) => F.wheels([[72, -66.4], [82, -66.6], [90, -68], [100, -68.4], [112, -67.6]], { gauge: 1.7, wd: 0.5, k: 1, ridge: 0.018, bed: 0.002 }).feet([[92.5, -80], [92.2, -76.4], [91.4, -71], [90.2, -62]], { wd: 1.5, k: 0.95, bed: 0.002 }).feet([[92.8, -78.6], [97, -75.8], [100.6, -70], [101, -62]], { wd: 0.8, k: 0.8, bed: 0.003 }).feet([[92.2, -76.8], [89.6, -77.4], [87.4, -77.3], [86.3, -77.9]], { wd: 0.9, k: 0.95, bed: 0.002 }) });
   yard(w, FUEL, { rim: [FUEL[0], FUEL[1], FUEL[2], 999], roof: [[93, 98, 115, 110]], walls: [['x', 113.86, 97, 103.4, -1], ['x', 113.86, 105.6, 111, -1]], clear: (x, z, F) => sm(5.2, 3.2, Math.abs(x - 104) + 0.9 * (F.n(x, z, 1.3, 30) - 0.5)),
     tracks: (F) => F.wheels([[103.0, 78], [102.6, 90], [101.8, 98], [104, 108], [112, 111.4], [128, 110]], { gauge: 1.7, wd: 0.5, k: 1, ridge: 0.018, bed: 0.002 }).wheels([[106.6, 78], [107.0, 90], [110.4, 97], [110.6, 107], [108, 112]], { gauge: 1.6, wd: 0.44, k: 0.85, ridge: 0.014, bed: 0.003 }).wheels([[82, 94], [92, 95.6], [100, 95], [110, 95.4], [126, 94]], { gauge: 1.8, wd: 0.5, k: 0.8, ridge: 0.014, bed: 0.003 }).feet([[104.5, 114], [104.3, 108], [104.6, 98], [104, 88]], { wd: 1.2, k: 0.9, bed: 0.002 }) });
   yard(w, BOXES, { step: 0.3, k: 0.026, boxes: [[-87.1, 24.7, -81, 27.3], [-93.1, 38.7, -87, 41.2]], walls: [['x', 38.78, -112, -100, -1], ['x', 38.78, -93, -87, -1], ['x', 27.22, -87, -81, 1], ['x', 24.78, -87, -81, -1], ['x', 17.2, -86.6, -74.4, 1], ['x', 7.24, -112, -106, 1]],
     tracks: (F) => F.wheels([[-93.4, 31.6], [-88, 31.4], [-82, 31.8], [-72, 32]], { gauge: 0.95, wd: 0.32, k: 1, ridge: 0.022, bed: 0.002 }).wheels([[-94, 31.4], [-98, 30], [-101, 24], [-101, 10], [-100, 0]], { gauge: 0.95, wd: 0.32, k: 0.9, ridge: 0.018, bed: 0.003 }).wheels([[-70, 21], [-84, 20.8], [-94, 20.6], [-120, 20.8]], { gauge: 1.9, wd: 0.5, k: 0.95, ridge: 0.018, bed: 0.002 }).wheels([[-70, 33.6], [-86, 33.4], [-104, 33.8], [-120, 33]], { gauge: 1.9, wd: 0.5, k: 0.8, ridge: 0.014, bed: 0.003, old: 0.2 }) });
-  const L = []; for (const R of ALL) for (const [a, b, c, d, y, m] of tops(w, R, /^(pallet|load_|barrier|drum|crate|sandbags|tyres|cable_reel)/)) if (y > 0.25 && Math.min(c - a, d - b) > 0.25) { const e = /drum/.test(m) ? 0.16 * (c - a) : 0.02; L.push([a + e, b + e, c - e, d - e, y - 0.006, 0.026]); }; caps(w, 'ash', L);
+  crown(w, 'ash', ALL.flatMap((R) => lying(w, R, /^(pallet|load_|barrier|drum|crate|sandbags|tyres|cable_reel)/)), { h: 0.028 }); cords(w);
 }

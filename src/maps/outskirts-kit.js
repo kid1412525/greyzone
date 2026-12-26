@@ -80,11 +80,11 @@ function mats(w) {
       g.addColorStop(0, `rgba(26,20,14,${0.25 + Math.random() * 0.35})`); g.addColorStop(1, 'rgba(26,20,14,0)');
       c.fillStyle = g; c.fillRect(x, 0, wd, len);
     }
-    // 2: tyre tracks (two worn bands along y: tread blocks, fading in and out)
-    for (const bx of [h * 0.25, h * 0.75]) for (let y = 0; y < h; y += 5) for (let k = 0; k < 6; k++) {
-      const f = Math.max(0, fb(bx / 30 + k, y / 40) * 1.9 - 0.62) * Math.min(1, y / 30, (h - y) / 30);
-      c.fillStyle = `rgba(18,16,14,${(0.42 * f).toFixed(3)})`; c.fillRect(bx - 17 + k * 5.8 + Math.sin(y * 0.02) * 1.5, h + y + (k % 2 ? 1.5 : 0), 4.6, 3.6);
-    }
+    // 2: tyre tracks (two worn bands along y: a rubbed film, in it the slanting lugs where they held; fading in and out)
+    for (const bx of [h * 0.25, h * 0.75]) for (let y = 0; y < h; y += 2) { const e = Math.min(1, y / (h * 0.24), (h - y) / (h * 0.24)), wb = Math.sin(y * 0.02) * 1.5; for (let k = 0; k < 12; k++) {
+      const f = Math.max(0, fb(bx / 30 + k * 0.5, y / 46) * 1.7 - 0.55) * e, u = Math.abs(k - 5.5) / 6, lug = ((y + (k < 6 ? k : 11 - k) * 3.1) % 11) < 6 ? 1 : 0.42;
+      c.fillStyle = `rgba(18,16,14,${(0.26 * f * lug * (1 - u * u * 0.5)).toFixed(3)})`; c.fillRect(bx - 17 + k * 2.9 + wb, h + y, 3.0, 2.1);
+    } }
     // 3: cracks + patch
     c.strokeStyle = 'rgba(14,12,10,0.75)';
     for (let i = 0; i < 7; i++) {

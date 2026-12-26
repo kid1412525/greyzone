@@ -13,7 +13,7 @@ import { FILES, SLICES, MARK } from './audio-manifest.js';
 const BASE = ((typeof import.meta.env === 'object' && import.meta.env && import.meta.env.BASE_URL) || '/') + 'audio/';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Files that come and go within a raid (which music plays, the stings): 25 MB decoded, 2.5 MB as they arrive. Those compressed bytes stay, so waking one needs no network, only 0.1-0.4 s of decoding. */
-const NAPS = new Set(['mus_explore', 'mus_combat', 'stings']);
+const NAPS = new Set(['mus_explore', 'mus_combat', 'mus_bossraid', 'stings']);
 
 export class SampleBank {
   constructor(ctx, { lite = false, onLoad = null } = {}) {

@@ -21,8 +21,8 @@ export function townLights(w) {
     /** p: power, r: reach (m), shaded: a hood throws the light down */
     spot(x, y, z, p, r, shaded = false, night = false) {      // night: switched off by day
       if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, shaded, 1, shaded && y > 3.5 ? Math.min(46, y * 2.5 + 1) : 9, y > 10 ? 1 : 0, night]); },
-    /** Burns by day only: after dark other lamps stand for it. */
-    day(x, y, z, p, r) { if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, false, 1, 9, 0, false, true]); },
+    /** Burns by day only: after dark other lamps stand for it. sky: daylight through a hole, nothing that glows hangs there. */
+    day(x, y, z, p, r, sky = false) { if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, false, 1, 9, 0, false, true, sky]); },
     halo(x, y, z, s, col = '#ffd9a0', k = 2.2) { if (w._ghost) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o); },
     /** Glowing lens under a street-lamp head at (x, y, z), wx by wz metres. */
     head(x, y, z, wx, wz, p = 6, r = 16) { w.B(x - wx / 2, y - 0.02, z - wz / 2, x + wx / 2, y, z + wz / 2, 'tlampN', NC); L.spot(x, y - 0.12, z, p, r, true, true); L.halo(x, y - 0.06, z, 3.0); },
