@@ -61,7 +61,7 @@ export function intro(g, S, k, n) {
 /** Two lamps for the picture (the ones muzzle flashes use, so no shader has to be built): a warm key beside the camera, a red edge from behind. */
 function lamps(g, B, a) {
   const L = g.effects?.lights; if (!L || L.length < 2) return;
-  [[L[0], a + 0.75 * I.side, 2.6, 2.5, '#ffe2c0', 26], [L[1], a + Math.PI - 0.6 * I.side, 1.7, 2.3, '#ff5a30', 22]].forEach(([l, w, r, h, c, k]) => {
+  [[L[0], a + 0.75 * I.side, 2.6, 2.5, '#ffe2c0', 17], [L[1], a + Math.PI - 0.6 * I.side, 1.7, 2.3, '#ff5a30', 16]].forEach(([l, w, r, h, c, k]) => {
     l.position.set(B.pos.x + Math.sin(w) * r, B.pos.y + h, B.pos.z + Math.cos(w) * r); l.color.set(c); l.distance = 9; const u = l.userData; u.t = u.dur = 1; u.peak = l.intensity = k; u.fire = false;
   });
 }
