@@ -52,10 +52,16 @@ function fittings() {
   { const x = 0.060, y0 = 1.290, y1 = 1.346, z0 = 0.105, z1 = 0.146, F = (P, N) => { const o = zone.length; for (const q of P) put(q, N, 8, 3); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }; F([[-x, y0, z1], [x, y0, z1], [x, y1, z1], [-x, y1, z1]], [0, 0, 1]); F([[-x, y1, z1], [x, y1, z1], [x, y1, z0], [-x, y1, z0]], [0, 1, 0]); }
   return { v: zone.length, i: idx.length, p: Float32Array.from(p), n: Int8Array.from(n), uv: Float32Array.from(uv), zone: Uint8Array.from(zone), si: Uint8Array.from(si), sw: Uint8Array.from(sw), idx: Uint16Array.from(idx), tex: 'eva_a' };
 }
+/** The cylinder and the crane of a revolver are shells of their own: they get a bone of their own (67, rig.js crane()). */
+function cylinder(g) {
+  const P = new Int32Array(g.v), M = new Map(), f = (i) => { while (P[i] !== i) i = P[i] = P[P[i]]; return i; }; for (let i = 0; i < g.v; i++) { P[i] = i; const q = [0, 1, 2].map((c) => Math.round(g.p[i * 3 + c] * 5000)).join(); if (M.has(q)) P[i] = f(M.get(q)); else M.set(q, i); } for (let t = 0; t < g.i; t += 3) { const a = f(g.idx[t]); P[f(g.idx[t + 1])] = a; P[f(g.idx[t + 2])] = a; }
+  const box = new Map(); for (let i = 0; i < g.v; i++) { const r = f(i); let b = box.get(r); if (!b) box.set(r, b = [9, -9, 9, -9, 9, -9]); for (let c = 0; c < 3; c++) { const x = g.p[i * 3 + c]; b[c * 2] = Math.min(b[c * 2], x); b[c * 2 + 1] = Math.max(b[c * 2 + 1], x); } }
+  const own = new Set(); for (const [r, b] of box) if ((b[0] < -0.018 && b[1] > 0.018 && b[4] > -0.052 && b[5] < 0.002 && b[2] > 0.020) || (b[1] < 0 && b[4] > -0.072 && b[5] < -0.045 && b[3] < 0.058)) own.add(r); if (!own.size) return; const si = g.si = Uint8Array.from(g.si); for (let i = 0; i < g.v; i++) if (own.has(f(i))) si[i * 4] = 67;
+}
 export function partLevel(name, lod) {
   if (SMALL[name]) return SMALL[name].g ||= SMALL[name](); const P = DATA.J.parts[name]; if (!P || !DATA.bin.has(P.f)) return null; let l = Math.min(lod, P.l.length - 1); while (P.l[l].f && !DATA.bin.has(P.l[l].f)) l++; const k = name + ':' + l; let g = decoded.get(k); if (g) return g; const L = P.l[l], b = DATA.bin.get(L.f || P.f), q = new Uint16Array(b, L.o[0], L.v * 3), p = new Float32Array(L.v * 3), n = new Int8Array(b, L.o[1], L.v * 4), u = new Uint16Array(b, L.o[2], L.v * 2), zone = new Uint8Array(L.v), uv = new Float32Array(L.v * 2);
   for (let i = 0; i < L.v; i++) { for (let c = 0; c < 3; c++) p[i * 3 + c] = L.lo[c] + q[i * 3 + c] * L.sz[c] / 65535; zone[i] = n[i * 4 + 3]; uv[i * 2] = u[i * 2] / 65535; uv[i * 2 + 1] = u[i * 2 + 1] / 65535; }
-  decoded.set(k, g = { v: L.v, i: L.i, p, n, uv, zone, si: new Uint8Array(b, L.o[3], L.v * 4), sw: new Uint8Array(b, L.o[4], L.v * 4), idx: new Uint16Array(b, L.o[5], L.i), tex: P.tex }); return g;
+  decoded.set(k, g = { v: L.v, i: L.i, p, n, uv, zone, si: new Uint8Array(b, L.o[3], L.v * 4), sw: new Uint8Array(b, L.o[4], L.v * 4), idx: new Uint16Array(b, L.o[5], L.i), tex: P.tex }); if (/^g_revolver/.test(name)) cylinder(g); return g;
 }
 
 // ---------------------------------------------------------------- atlas
