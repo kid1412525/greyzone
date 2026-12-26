@@ -17,11 +17,11 @@ import { clamp, rand, pick } from '../utils.js';
 // ------------------------------------------------------------------ items
 const NEW = {
   l_moonrock: { name: '月の石（玄武岩）', short: '月の石', type: 'loot', w: 1, h: 1, price: 105000, price0: 68000, color: '#8d8a83', desc: '灰ノ海の溶岩が冷えて固まった黒い玄武岩。細かい気泡の跡が残る。地球では研究者も収集家も値を惜しまない。' },
-  l_moonice: { name: '月氷の試料筒', short: '月氷', type: 'loot', w: 1, h: 2, price: 430000, price0: 145000, color: '#9fd0e6', desc: '採掘クレーターの永久影から掘り出した氷の柱。断熱筒の中で40億年ぶんの塵ごと凍っている。' },
-  l_he3: { name: 'ヘリウム3 セル', short: 'He-3', type: 'loot', w: 1, h: 2, price: 1380000, price0: 460000, color: '#d9a441', desc: '月の砂を焼いて集めたヘリウム3の高圧セル。核融合炉の燃料として、この1本で街ひとつが一晩明るくなる。' },
+  l_moonice: { name: '月氷の試料筒', short: '月氷', type: 'loot', w: 1, h: 2, price: 145000, color: '#9fd0e6', desc: '採掘クレーターの永久影から掘り出した氷の柱。断熱筒の中で40億年ぶんの塵ごと凍っている。' },
+  l_he3: { name: 'ヘリウム3 セル', short: 'He-3', type: 'loot', w: 1, h: 2, price: 460000, color: '#d9a441', desc: '月の砂を焼いて集めたヘリウム3の高圧セル。核融合炉の燃料として、この1本で街ひとつが一晩明るくなる。' },
   l_spacefood: { name: '宇宙食パック', short: '宇宙食', type: 'loot', w: 1, h: 1, price: 9000, color: '#c9cdd0', desc: '銀色の袋に入った凍結乾燥の五目ご飯。湯を入れる口が付いている。味は悪くない、と前の持ち主の走り書き。' },
-  l_visor: { name: '金蒸着バイザー', short: 'バイザー', type: 'loot', w: 2, h: 1, price: 270000, price0: 92000, color: '#d9a03a', desc: '船外活動ヘルメットの遮光バイザー。薄い金の膜が太陽の熱線を跳ね返す。傷ひとつない品は珍しい。' },
-  l_gesshoku: { name: '「月蝕」の黒いバイザー', short: '月蝕', type: 'loot', w: 2, h: 2, price: 1500000, price0: 480000, bossOnly: true, color: '#2a2430', desc: '船外重装兵「月蝕」の遮光バイザー。内側に、地球が太陽を隠した瞬間の赤い輪が焼き付いている。【ボス限定】' },
+  l_visor: { name: '金蒸着バイザー', short: 'バイザー', type: 'loot', w: 2, h: 1, price: 92000, color: '#d9a03a', desc: '船外活動ヘルメットの遮光バイザー。薄い金の膜が太陽の熱線を跳ね返す。傷ひとつない品は珍しい。' },
+  l_gesshoku: { name: '「月蝕」の黒いバイザー', short: '月蝕', type: 'loot', w: 2, h: 2, price: 480000, bossOnly: true, color: '#2a2430', desc: '船外重装兵「月蝕」の遮光バイザー。内側に、地球が太陽を隠した瞬間の赤い輪が焼き付いている。【ボス限定】' },
   bp_gesshoku: { name: '生命維持背嚢「月蝕」', short: '月蝕背嚢', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 2100000, look: 'carbon', color: '#3a3344', noTrade: true, bossOnly: true, desc: '「月蝕」が背負っていた船外活動用の生命維持装置を、物入れに改造したもの。酸素瓶の跡がそのまま仕切りになっている。【ボス限定】' },
   kc_sp_med: { name: '薬品庫カード〈青〉', short: '青カード', type: 'key', card: true, map: 'space', tier: 1, w: 1, h: 1, uses: 20, price: 190000, buyMul: 2.2, opens: 'sp_drug', opensName: '薬品庫', area: '宇宙基地 医務室', color: '#3f7fc0', desc: '宇宙基地の医務室の奥、薬品庫のカード。放射線障害の治療薬から刺激剤まで、地球から運んだままの箱が並ぶ。' },
   kc_sp_vault: { name: '試料保管庫カード〈黄〉', short: '黄カード', type: 'key', card: true, map: 'space', tier: 2, w: 1, h: 1, uses: 16, price: 560000, buyMul: 2.2, opens: 'sp_vault', opensName: '試料保管庫', area: '宇宙基地 研究棟', color: '#d8b030', desc: '研究棟の試料保管庫のカード。月の石、氷の試料、そしてヘリウム3。研究員は金庫にも何かを隠したらしい。' },
