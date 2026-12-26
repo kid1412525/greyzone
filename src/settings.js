@@ -46,7 +46,7 @@ const KEY_NAMES = {
   ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt',
   MetaLeft: 'L-Cmd', MetaRight: 'R-Cmd', Space: 'Space', Tab: 'Tab', Escape: 'Esc', Enter: 'Enter', Backspace: 'BS', CapsLock: 'Caps',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
-  Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlRo: 'ろ', IntlYen: '¥',
+  Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ', カンマ', Period: '.', Slash: '/', IntlRo: 'ろ', IntlYen: '¥',
 };
 export function keyName(code) {
   if (!code) return '—';

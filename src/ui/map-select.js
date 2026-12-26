@@ -98,15 +98,19 @@ const TIER_NOTE = {
   kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。ボスの体力 ×1.5（護衛 ×1.2）。',
   gokuhi: 'さらに高レアの物資・敵装備（機密の約2倍）。紫〜伝説の装備を着た敵が当たり前に出る。ボスの体力 ×2（護衛 ×1.4）。',
 };
+/** ランクマッチの切替: in the footer, so it is always in sight next to 出撃 (src/ranked.js). */
+function rankedHTML(game) {
+  if (!game?.profile) return '';
+  const k = ranked(game.profile), rk = rankOf(k.rp), on = rankedOn();
+  return `<div class="gz-ms-rk${on ? ' on' : ''}"><div class="gz-ms-rk-t"><b>ランクマッチ<em>RANKED</em></b><small>脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る（通常の出撃だけ）</small></div>
+    <div class="gz-ms-rk-n"><b style="color:${rk.color}">${rk.name}</b><small>${fmt(k.rp)} RP · 参加費 ${rk.fee || 'なし'}</small></div>
+    <button class="gz-ms-rk-sw" role="switch" aria-checked="${on}" aria-label="ランクマッチ" data-ranked><i></i><span>${on ? 'オン' : 'オフ'}</span></button></div>`;
+}
 function tierHTML(game) {
   if (!game?.profile) return '';
   const gv = gearValue(game);
   if (RAID_TIERS[tierSel].min > gv) tierSel = 'normal';
-  const k = ranked(game.profile), rk = rankOf(k.rp), on = rankedOn();
-  return `<div class="gz-ms-tier gz-ms-rk${on ? ' on' : ''}"><div class="gz-ms-rk-t"><b>ランクマッチ<em>RANKED</em></b><small>脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る（通常の出撃だけ）</small></div>
-    <div class="gz-ms-rk-n"><b style="color:${rk.color}">${rk.name}</b><small>${fmt(k.rp)} RP · 参加費 ${rk.fee || 'なし'}</small></div>
-    <button class="gz-ms-rk-sw" role="switch" aria-checked="${on}" aria-label="ランクマッチ" data-ranked><i></i><span>${on ? 'オン' : 'オフ'}</span></button></div>
-  <div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値 ₵ ${fmt(gv)}</span></div>
+  return `<div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値 ₵ ${fmt(gv)}</span></div>
     <div class="gz-ms-tier-row">${RAID_TIER_ORDER.map((id) => {
       const T = RAID_TIERS[id], lock = T.min > gv;
       return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === tierSel ? ' sel' : ''}${lock ? ' lock' : ''}" data-tier="${id}" ${lock ? 'disabled' : ''}>
@@ -143,6 +147,7 @@ export function openMapSelect(game, { sfx } = {}) {
         </div>
       </div>
       <div class="gz-ms-foot">
+        ${rankedHTML(game)}
         <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
       </div>
     </div>`;

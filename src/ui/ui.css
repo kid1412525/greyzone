@@ -2367,7 +2367,9 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-or-me .gz-btn { padding: 6px 12px; font-size: 12px; } .gz-or-me small { flex-basis: 100%; color: var(--gz-dim); font-size: 11px; }
 .gz-ss-board[hidden], .gz-or[hidden] { display: none; }
 
-.gz-ms .gz-ms-rk { display: flex; align-items: center; gap: 12px; } .gz-ms-rk.on { border-color: #4f83c9; background: rgba(39, 74, 134, .28); }
+.gz-ms .gz-ms-foot { display: flex; align-items: center; justify-content: flex-end; gap: 14px; } .gz-ms-foot .gz-modal-btns { flex: none; margin: 0; }
+.gz-ms .gz-ms-rk { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; margin: 7px 0; padding: 4px 12px; border: 1px solid var(--gz-line); }
+@media (max-width: 760px) { .gz-ms .gz-ms-rk { flex: 1 1 100%; } .gz-ms-rk-t small { display: none !important; } } .gz-ms-rk.on { border-color: #4f83c9; background: rgba(39, 74, 134, .28); }
 .gz-ms-rk-t { flex: 1; min-width: 0; } .gz-ms-rk-t b { font-size: 14px; letter-spacing: .08em; } .gz-ms-rk em { font-style: normal; margin-left: 6px; font-size: 9px; letter-spacing: .25em; color: var(--gz-faint); }
 .gz-ms-rk small { display: block; margin-top: 2px; font-size: 10.5px; line-height: 1.4; color: var(--gz-dim); } .gz-ms-rk-n { text-align: right; white-space: nowrap; } .gz-ms-rk-n b { font-size: 14px; }
 .gz-ms-rk-sw { display: flex; align-items: center; gap: 7px; padding: 5px 4px; border: 0; background: none; color: var(--gz-dim); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
