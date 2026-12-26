@@ -311,9 +311,11 @@ def filing():
 
 
 # ------------------------------------------------------------------ 上着: work jacket dropped on the floor (cloth simulation), second state = searched through
-def jacket(pack=None, name='jacket', fabk=None, link=None):
+HY, HZ = 0.112, 0.088      # hanging (props_coat.py): how far the hanger's bar lies under the peg, and in front of the wall
+def jacket(pack=None, name='jacket', fabk=None, link=None, hang=False):
     """Sewing pattern (front / back sheets sharing their seams) -> cloth simulation -> pose A: thrown down, sleeves over the
-    chest · pose B ('open'): one front pulled back, as after a search. Same vertices in both (loot.js blends A -> B)."""
+    chest · pose B ('open'): one front pulled back, as after a search. Same vertices in both (loot.js blends A -> B).
+    hang: on a clothes hanger at the wall instead (origin = the wall behind the peg)."""
     from mathutils.geometry import delaunay_2d_cdt
     P = (pack or K).prop(name, tile=576, lods=(), seed=23); s = 0.0245; sc = bpy.context.scene
     fab = mat(name + '_fab', 'caban', 0.34, **(fabk or dict(base=(0.088, 0.083, 0.056), keep=0.55, rough=0.88, nstr=0.7, noisec=0.16, grime=0.45, aod=0.05, bump=0.0012, bumpsc=42, over=dict(img=decal('jacket_c'), h=decal('jacket_h'), su=3.0, sv=0.8, d=0.0035))))
@@ -390,24 +392,33 @@ def jacket(pack=None, name='jacket', fabk=None, link=None):
             if t > arcl: c0 = S_ + ax * al; w_ = min(1, (t - arcl) / 0.12); dv = b - c0; b = c0 + Vector((dv.x * math.cos(ang * w_) - dv.y * math.sin(ang * w_), dv.x * math.sin(ang * w_) + dv.y * math.cos(ang * w_)))
             p = Vector((sx * b.x, b.y, up + 0.022))
         pose0.append(p)
-    def world(p): return Vector((p.y - 0.36, p.x, p.z + 0.012))                                            # collar to +x, front up (Blender space)
-    me = bpy.data.meshes.new('jk'); me.from_pydata([world(p) for p in A0], [], faces); ob = bpy.data.objects.new('jk', me); sc.collection.objects.link(ob)
+    world = (lambda p: Vector((-p.x, -(HZ + p.z), p.y - 0.685 - HY))) if hang else (lambda p: Vector((p.y - 0.36, p.x, p.z + 0.012)))                    # collar to +x, front up (Blender space)
+    if hang:                                                                                              # two puffed sheets, a hand's breadth apart, meeting at the seams
+        pose0 = [Vector((v.x, v.y, 0.0 if i in sewn else (1 if v.z > 0.5 else -1) * (0.010 + 0.034 * math.sqrt(min(1.0, dist(v.x, v.y) / 0.06))))) for i, v in enumerate(A0)]
+    me = bpy.data.meshes.new('jk'); me.from_pydata([world(p) for p in A0], [(front[(i, 0)], front[(i, 1)]) for i in centre if 0.03 < V2[i].y < 0.66] if hang else [], faces); ob = bpy.data.objects.new('jk', me); sc.collection.objects.link(ob)
     lay = me.uv_layers.new(name='src'); k = 0
     for poly_, u in zip(me.polygons, uvs):
         for li, q in zip(poly_.loop_indices, u): lay.data[li].uv = q
     for i, v in enumerate(me.vertices): v.co = world(Vector((A0[i].x, A0[i].y, 0)))
     ob.shape_key_add(name='rest'); kb = ob.shape_key_add(name='start')
     rnd = P.R
-    for i, p in enumerate(pose0): w = world(p); kb.data[i].co = w + Vector((0, 0, 0.010 * math.sin(w.x * 23 + 1) * math.cos(w.y * 19) + 0.004 * rnd.random()))
+    for i, p in enumerate(pose0): w = world(p); kb.data[i].co = w + (Vector((0, 0.006 * math.sin(w.x * 23 + 1) * math.cos(w.z * 19) * (i not in sewn), 0)) if hang else Vector((0, 0, 0.010 * math.sin(w.x * 23 + 1) * math.cos(w.y * 19) + 0.004 * rnd.random())))
     ob.active_shape_key_index = 1; kb.value = 1.0
     # colliders: floor, two sides and the hem push the cloth into folds, then let go
     def plane(name, size, loc, rot=(0, 0, 0)):
         bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot); o = bpy.context.object; o.scale = size; bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         md = o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = 0.004; o.collision.cloth_friction = 12; return o
-    fl = plane('floor', (3, 3, 0.2), (0, 0, -0.1)); cols = [fl]
-    for nm, size, p0, p1, p2 in (('l', (1.2, 0.1, 0.5), (0, 0.42, 0.25), (0, 0.292, 0.25), (0, 0.6, 0.25)), ('r', (1.2, 0.1, 0.5), (0, -0.42, 0.25), (0, -0.298, 0.25), (0, -0.6, 0.25)), ('h', (0.1, 1.2, 0.5), (-0.46, 0, 0.25), (-0.375, 0.0, 0.25), (-0.7, 0, 0.25)), ('c', (0.1, 1.2, 0.5), (0.50, 0, 0.25), (0.40, 0, 0.25), (0.7, 0, 0.25))):
-        o = plane(nm, size, p0); cols.append(o)
-        for fr, q in ((1, p0), (12, p0), (62, p1), (70, p1), (84, p2)): o.location = q; o.keyframe_insert('location', frame=fr)
+    if hang:                                                                                              # the wall and the bar of the hanger
+        fl = plane('wall', (3, 0.2, 3), (0, 0.1, 0)); cols = [fl]
+        for sx in (-1, 1):
+            for (x0, z0), (x1, z1) in (((0, -HY), (0.075, -HY - 0.004)), ((0.075, -HY - 0.004), (0.195, -HY - 0.036))):
+                a_, b_ = Vector((sx * x0, -HZ, z0)), Vector((sx * x1, -HZ, z1)); bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.0105, depth=(b_ - a_).length, location=(a_ + b_) / 2); o = bpy.context.object; o.rotation_euler = (b_ - a_).to_track_quat('Z', 'Y').to_euler(); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = 0.003; o.collision.cloth_friction = 20; cols.append(o)
+        seam = {i for i in sewn if 0.09 <= abs(V2[i].x) < 0.20 and V2[i].y > 0.655}; vg0 = ob.vertex_groups.new(name='pin'); [vg0.add([i], 1.0, 'REPLACE') for i in seam]
+    else:
+        fl = plane('floor', (3, 3, 0.2), (0, 0, -0.1)); cols = [fl]
+        for nm, size, p0, p1, p2 in (('l', (1.2, 0.1, 0.5), (0, 0.42, 0.25), (0, 0.292, 0.25), (0, 0.6, 0.25)), ('r', (1.2, 0.1, 0.5), (0, -0.42, 0.25), (0, -0.298, 0.25), (0, -0.6, 0.25)), ('h', (0.1, 1.2, 0.5), (-0.46, 0, 0.25), (-0.375, 0.0, 0.25), (-0.7, 0, 0.25)), ('c', (0.1, 1.2, 0.5), (0.50, 0, 0.25), (0.40, 0, 0.25), (0.7, 0, 0.25))):
+            o = plane(nm, size, p0); cols.append(o)
+            for fr, q in ((1, p0), (12, p0), (62, p1), (70, p1), (84, p2)): o.location = q; o.keyframe_insert('location', frame=fr)
     def cloth(o, end, rest=None, pin=None):
         md = o.modifiers.new('cl', 'CLOTH'); c = md.settings; c.quality = 9; c.mass = 0.30; c.air_damping = 1.5; c.tension_stiffness = 22; c.compression_stiffness = 12; c.shear_stiffness = 9; c.bending_stiffness = 4.5; c.tension_damping = 12; c.compression_damping = 12; c.shear_damping = 9; c.bending_damping = 1.5
         q = md.collision_settings; q.collision_quality = 4; q.distance_min = 0.004; q.use_self_collision = True; q.self_distance_min = 0.0045; q.self_friction = 6; md.point_cache.frame_start = 1; md.point_cache.frame_end = end
@@ -421,13 +432,18 @@ def jacket(pack=None, name='jacket', fabk=None, link=None):
         dg = bpy.context.evaluated_depsgraph_get(); m = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); return m
     def snap(nm):
         sc.render.engine = 'BLENDER_WORKBENCH'; sc.render.resolution_x, sc.render.resolution_y = 480, 400; sc.display.shading.light = 'STUDIO'; sc.display.shading.show_cavity = True
-        if not sc.camera: c = bpy.data.objects.new('dc', bpy.data.cameras.new('dc')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 42; c.location = (0.35, -0.9, 1.5); c.rotation_euler = (Vector((0, 0, 0)) - c.location).to_track_quat('-Z', 'Y').to_euler()
+        if not sc.camera: c = bpy.data.objects.new('dc', bpy.data.cameras.new('dc')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 42; c.location = (0.5, -1.7, 0.0) if hang else (0.35, -0.9, 1.5); c.rotation_euler = (Vector((0, 0, -0.45 if hang else 0)) - c.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = os.path.join(CACHE, 'prev', 'dbg', nm + '.png'); bpy.ops.render.render(write_still=True)
-    sc.frame_start = 1; sc.frame_end = 200; t0 = time.time(); cloth(ob, 130, 'rest'); mA = run(ob, 130); coA = [v.co.copy() for v in mA.vertices]
+    sc.frame_start = 1; sc.frame_end = 200; t0 = time.time(); md = cloth(ob, 130, 'rest', 'pin' if hang else None)
+    if hang: md.settings.use_sewing_springs = True; md.settings.sewing_force_max = 6.0
+    mA = run(ob, 130); coA = [v.co.copy() for v in mA.vertices]
     print('jacket A', round(time.time() - t0), 's', [round(max(c[i] for c in coA) - min(c[i] for c in coA), 3) for i in range(3)], flush=True)
     # pose B: the wearer's left front is pinned along the zip and carried over to the side; the other sleeve slides off
-    for o in cols[1:]: bpy.data.objects.remove(o, do_unlink=True)
-    ob2 = bpy.data.objects.new('jkB', me.copy()); sc.collection.objects.link(ob2); ob2.shape_key_clear()
+    for o in cols[1:] if not hang else ob.children: bpy.data.objects.remove(o, do_unlink=True)
+    me_b = me.copy()
+    if hang:                                                                                              # unzipped: the threads between the fronts go
+        bm_ = bmesh.new(); bm_.from_mesh(me_b); [bm_.edges.remove(e) for e in list(bm_.edges) if not e.link_faces]; bm_.to_mesh(me_b); bm_.free()
+    ob2 = bpy.data.objects.new('jkB', me_b); sc.collection.objects.link(ob2); ob2.shape_key_clear()
     ob2.shape_key_add(name='rest'); kb = ob2.shape_key_add(name='start')
     for i, v in enumerate(A0): ob2.data.shape_keys.key_blocks['rest'].data[i].co = world(Vector((v.x, v.y, 0)))
     for i, c in enumerate(coA): kb.data[i].co = c
@@ -435,17 +451,21 @@ def jacket(pack=None, name='jacket', fabk=None, link=None):
     grab = {front[(i, 1)]: 1.0 for i in centre if 0.06 < V2[i].y < 0.62}
     for i, p in enumerate(V2):
         if i not in centre and 0 < p.x < 0.05 and 0.06 < p.y < 0.62: grab[front[(i, 1)]] = 1.0
+    if hang: grab = {k: 1.0 for k in grab if A0[k].y < 0.46}
     slv = {i for i, v in enumerate(A0) if v.x > 0.42 and v.y < 0.30}                                     # that side's sleeve end is carried along first
-    vg = ob2.vertex_groups.new(name='pin'); mid = sum((coA[i] for i in grab), Vector()) / len(grab); ms = sum((coA[i] for i in slv), Vector()) / len(slv)
-    for i in list(grab) + list(slv): vg.add([i], 1.0, 'REPLACE')
-    def hook(ids, m0, keys):
+    vg = ob2.vertex_groups.get('pin') or ob2.vertex_groups.new(name='pin'); mid = sum((coA[i] for i in grab), Vector()) / len(grab); ms = sum((coA[i] for i in slv), Vector()) / max(1, len(slv))
+    if hang: slv = set()
+    for i in list(grab) + list(slv) + (list(seam) if hang else []): vg.add([i], 1.0, 'REPLACE')
+    def hook(ids, m0, keys, ax=0):
         e = bpy.data.objects.new('hk', None); sc.collection.objects.link(e); e.location = m0; g = ob2.vertex_groups.new(name='h' + str(len(ob2.vertex_groups))); [g.add([i], 1.0, 'REPLACE') for i in ids]
         bpy.context.view_layer.update(); h = ob2.modifiers.new('hk', 'HOOK'); h.object = e; h.vertex_group = g.name; h.strength = 1.0; h.matrix_inverse = e.matrix_world.inverted()
-        for fr, dl, rx in keys: e.location = m0 + Vector(dl); e.rotation_euler = (rx, 0, 0); e.keyframe_insert('location', frame=fr); e.keyframe_insert('rotation_euler', frame=fr)
+        for fr, dl, rx in keys: e.location = m0 + Vector(dl); e.rotation_euler = tuple(rx if q_ == ax else 0 for q_ in range(3)); e.keyframe_insert('location', frame=fr); e.keyframe_insert('rotation_euler', frame=fr)
         return e
     out = 1 if sum(world(A0[i]).y for i in grab) >= 0 else -1; out = 1                                       # x > 0 in the pattern = +y in Blender
-    hs = [hook(list(slv), ms, ((1, (0, 0, 0), 0), (14, (0.0, 0.06, 0.16), -0.5), (34, (0.02, 0.24, 0.13), -1.6), (48, (0.02, 0.27, 0.03), -2.2))),
-          hook(list(grab), mid, ((1, (0, 0, 0), 0), (22, (0, 0, 0.0), 0), (44, (0.0, 0.13, 0.17), -1.3), (66, (0.0, 0.27, 0.06), -2.5), (78, (0.0, 0.28, 0.018), -2.9)))]
+    if hang: hs = [hook(list(grab), mid, ((1, (0, 0, 0), 0), (24, (-0.06, -0.17, 0.005), -0.7), (50, (-0.26, -0.15, 0.01), -1.9), (76, (-0.34, -0.035, 0.0), -2.75)), 2)]
+    else: hs = [hook(list(slv), ms, ((1, (0, 0, 0), 0), (14, (0.0, 0.06, 0.16), -0.5), (34, (0.02, 0.24, 0.13), -1.6), (48, (0.02, 0.27, 0.03), -2.2))),
+                hook(list(grab), mid, ((1, (0, 0, 0), 0), (22, (0, 0, 0.0), 0), (44, (0.0, 0.13, 0.17), -1.3), (66, (0.0, 0.27, 0.06), -2.5), (78, (0.0, 0.28, 0.018), -2.9)))]
+    ob.hide_render = True
     cloth(ob2, 110, 'rest', 'pin'); mB = run(ob2, 110); coB = [v.co.copy() for v in mB.vertices]
     print('jacket B', round(time.time() - t0), 's', [round(max(c[i] for c in coB) - min(c[i] for c in coB), 3) for i in range(3)], flush=True)
     nbr = [set() for _ in verts]
@@ -456,10 +476,11 @@ def jacket(pack=None, name='jacket', fabk=None, link=None):
             co = [c + (sum((co[j] for j in nbr[i]), Vector()) / len(nbr[i]) - c) * w for i, c in enumerate(co)]
         return co
     coA = relax(coA); coB = relax(coB)
-    for o in hs + [fl]: bpy.data.objects.remove(o, do_unlink=True)
+    for o in hs + (cols if hang else [fl]): bpy.data.objects.remove(o, do_unlink=True)
     c0 = Vector([(max(c[i] for c in coA) + min(c[i] for c in coA)) / 2 for i in range(3)]); zmin = min(c.z for c in coA); fit = min(1.0, 0.74 / (max(c.x for c in coA) - min(c.x for c in coA)), 0.54 / (max(c.y for c in coA) - min(c.y for c in coA)))
+    if hang: c0 = Vector((0, 0, 0)); zmin = -9.0; fit = 1.0
     for tag_, m, co, part in (('A', mA, coA, 'body'), ('B', mB, coB, 'open')):
-        me2 = me.copy() if False else bpy.data.meshes.new('jk' + tag_); me2.from_pydata([Vector(((c.x - c0.x) * fit, (c.y - c0.y) * fit, max(0.001, (c.z - zmin) * fit))) for c in co], [], faces)
+        me2 = me.copy() if False else bpy.data.meshes.new('jk' + tag_); me2.from_pydata([Vector(((c.x - c0.x) * fit, (c.y - c0.y) * fit, (c.z if hang else max(0.001, (c.z - zmin) * fit)))) for c in co], [], faces)
         l2 = me2.uv_layers.new(name='src'); b = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['src'].data.foreach_get('uv', b); l2.data.foreach_set('uv', b); me2.materials.append(lin); me2.materials.append(fab)
         o = bpy.data.objects.new('jacket' + tag_, me2); sc.collection.objects.link(o); mark_sharp(me2, 181)
         md = o.modifiers.new('sol', 'SOLIDIFY'); md.thickness = 0.004; md.offset = 1; md.use_flip_normals = False; md.material_offset = 1; md.use_rim = True; md.material_offset_rim = 1; apply_mods(o); mark_sharp(o.data, 181)

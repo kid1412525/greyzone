@@ -545,4 +545,14 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
   return grid;
 }
 
+/** 上着のポケット: keys and keycards turn up here more than anywhere else (containers only; what enemies carry is rolled without it). */
+export const POCKET_KEY = 0.5, CARD_SHARE = 0.5;
+export function pocketKey(grid, rnd = Math.random) {
+  if (rnd() >= POCKET_KEY) return null; const W = new Map();
+  for (const t of Object.values(LOOT_TABLES)) for (const [id, w] of t.items || []) if (ITEMS[id]?.type === 'key' && !ITEMS[id].retired) W.set(id, Math.max(W.get(id) || 0, rateWeight(id, w)));
+  const card = rnd() < CARD_SHARE, L = [...W].filter(([id]) => !!ITEMS[id].card === card), pool = L.length ? L : [...W]; let r = rnd() * pool.reduce((s, e) => s + e[1], 0);
+  for (const [id, w] of pool) if ((r -= w) <= 0) { const it = newItem(id); if (!grid.autoAdd(it)) { const x = grid.items.find((q) => ITEMS[q.id]?.type !== 'key'); if (!x) return null; grid.remove(x); if (!grid.autoAdd(it)) return null; } return id; }
+  return null;
+}
+
 export { ITEMS, def };

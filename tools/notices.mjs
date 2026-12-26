@@ -3,7 +3,7 @@
 // Each sheet is drawn once, aged a little (yellowed edges, folds, a stain, faded colours) and packed into one picture per map.
 import fs from 'node:fs';
 import { chromium } from 'playwright';
-const D = 'docs/duet/posters/', O = 'public/textures/notices/', L = JSON.parse(fs.readFileSync(D + 'posters.json', 'utf8')), W = 2048, cells = {};
+const O = 'public/textures/notices/', L = ['docs/duet/posters/', 'docs/duet/posters2/'].flatMap((D) => JSON.parse(fs.readFileSync(D + 'posters.json', 'utf8')).map((q) => ({ ...q, D }))), W = 2048, cells = {};
 fs.mkdirSync(O, { recursive: true });
 const b = await chromium.launch(), p = await b.newPage();
 for (const map of [...new Set(L.map((q) => q.map))]) {
@@ -27,7 +27,7 @@ for (const map of [...new Set(L.map((q) => q.map))]) {
       g.restore();
     }
     return c.toDataURL('image/webp', 0.86);
-  }, { own: own.map((q) => ({ ...q, svg: fs.readFileSync(D + q.file).toString('base64') })), W, H });
+  }, { own: own.map((q) => ({ ...q, svg: fs.readFileSync(q.D + q.file).toString('base64') })), W, H });
   const d = Buffer.from(url.split(',')[1], 'base64'); fs.writeFileSync(O + map + '.webp', d); console.log(map, W, H, (d.length / 1024).toFixed(0) + ' KB');
   cells[map] = { w: W, h: H, at: Object.fromEntries(own.map((q) => [q.file.replace(/^[a-z]+_|\.svg$/g, ''), [q.x, q.y, q.w, q.h]])) };
 }

@@ -56,7 +56,7 @@ export const REAL_ATTACH = {
   md_mag9s: { mesh: 'drum9', name: 'D-50 9mm 50連ドラム', short: 'D-50 9mm', model: 'drum', magTo: { w_vk5: 50, w_oboro: 50, w_rx9: 50, w_vector: 50, w_mpx: 50 }, desc: '9mm用の50連ドラム。どの短機関銃でも50発になる。' },
   md_drum556: { mesh: 'drum556', name: 'D-60 5.56mm 60連ドラム', short: 'D-60' },
   md_supp68: { name: 'SOCOM68 サプレッサー', short: 'SOCOM68', suppMM: [157, 38], desc: 'M7で使える6.8mm用の消音器。発砲音を抑えつつ反動と弾のばらつきも軽減する。' },
-  md_mag68_45: { mesh: 'drum68', name: 'M7 D-50 50連ドラム', short: 'D-50 6.8', model: 'drum', magTo: { w_m7: 50 }, desc: 'M7に付ける50連ドラム（標準25発→50発）。操作速度は−1だけ。' },
+  md_mag68_45: { mesh: 'mag68_45', fit: true, name: 'M7 45連ワイドマガジン', short: '45連 6.8', magTo: { w_m7: 45 }, desc: 'M7専用の45連マガジン（標準25発→45発）。中で弾を4列に並べるので、差し込み口から下が太い。操作速度は−1だけ。' },
   md_mag762: { mesh: 'mag762', fit: true, meshFor: { w_br762: 'mag762_30', w_mk20: 'mag762_30', w_fal: 'mag762_30' }, name: 'PMAG LR/SR 7.62mm 拡張マガジン', short: 'PMAG 7.62', desc: '7.62mm武器の拡張マガジン。M110とM1Aは20発、MK17・MK20・FALは30発になる。' },
   md_m7_supp: { name: 'M7専用 SLX68 サプレッサー「無音」', short: '無音', suppMM: [178, 44], desc: 'M7のために作られた消音器。発砲音は11m先でもう聞こえず、反動は4割以上消える。威力と弾速も伸び、付けたほうが銃が軽く振れる。【至宝】' },
   md_m7_optic: { name: 'M7専用 M157 1–8倍射撃統制スコープ「天眼」', short: '天眼' },

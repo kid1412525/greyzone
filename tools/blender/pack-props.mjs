@@ -8,7 +8,7 @@ const [inp, out] = process.argv.slice(2);
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(inp);
-for (const n of doc.getRoot().listNodes()) if (n.getMesh()) n.setExtras({ pivot: n.getTranslation().map((v) => +v.toFixed(5)), name: n.getName() });
+for (const n of doc.getRoot().listNodes()) if (n.getMesh()) n.setExtras({ pivot: n.getTranslation().map((v) => +v.toFixed(5)), name: n.getName().replace(/\.\d{3}$/, '') });   // Blender numbers a name it already knows ("jacket_w.005")
 await doc.transform(dedup(), prune(), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14, quantizationVolume: 'mesh' }));
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 await io.write(out, doc);

@@ -342,10 +342,7 @@ export const ITEMS = {
   a_556tr: { name: '5.56mm 曳光弾「流星」', short: '556 TR', type: 'ammo', rarity: 'uncommon', caliber: '5.56', w: 1, h: 1, stack: 60, price: 260, dmg: 56, pen: 34, tracer: true, mark: 'tracer', tracerRGB: [1.0, 0.32, 0.18], tag: '曳光', botW: 0.8, color: '#79b35e', desc: '弾底に発光剤を詰めた曳光弾。弾道が常に見えるので修正射撃がしやすい。FMJよりやや貫通力が高い。' },
   a_556m: { name: '5.56mm 徹甲弾「穿」', short: '556 M', type: 'ammo', rarity: 'epic', caliber: '5.56', w: 1, h: 1, stack: 60, price: 1100, dmg: 45, pen: 56, minLv: 20, mark: 'ap2', tag: '最高貫通', botW: 0.25, color: '#a873e0', desc: 'タングステン芯の最上級5.56mm徹甲弾。重装甲すら貫くが、非常に高価で肉体へのダメージは控えめ。' },
   a_762sp: { name: '7.62mm SP「猛」', short: '762 SP', type: 'ammo', rarity: 'common', caliber: '7.62', w: 1, h: 1, stack: 60, price: 130, dmg: 102, pen: 20, bleed: 0.55, mark: 'sp', tag: '出血↑', botW: 1, color: '#ecebe3', desc: '狩猟用のソフトポイント7.62mm弾。非装甲の相手なら一撃で倒し得るが、装甲には弱い。' },
-  a_68fmj: { name: '6.8x51mm FMJ', short: '6.8 FMJ', type: 'ammo', rarity: 'epic', caliber: '6.8', w: 1, h: 1, stack: 60, price: 1400, dmg: 84, pen: 66, minLv: 25, mark: 'ap2', tag: '最強クラス', botW: 0.25, color: '#a873e0', desc: 'M7専用の6.8x51mm高圧弾。通常弾ながら威力は5.56mm・7.62mmの最上級弾を上回り、貫通力でも引けを取らない。' },
-  a_68std: { name: '6.8x51mm 標準弾', short: '6.8 STD', type: 'ammo', rarity: 'common', caliber: '6.8', w: 1, h: 1, stack: 60, price: 140, dmg: 70, pen: 38, minLv: 10, color: '#ecebe3', desc: 'M7用の標準的な6.8x51mm弾。' },
-  a_68ap: { name: '6.8x51mm AP', short: '6.8 AP', type: 'ammo', rarity: 'uncommon', caliber: '6.8', w: 1, h: 1, stack: 60, price: 380, dmg: 66, pen: 48, minLv: 15, color: '#79b35e', desc: '貫通力を高めた6.8x51mm徹甲弾。' },
-  a_68ss: { name: '6.8x51mm 鋼芯弾', short: '6.8 SS', type: 'ammo', rarity: 'rare', caliber: '6.8', w: 1, h: 1, stack: 60, price: 800, dmg: 64, pen: 58, minLv: 20, color: '#4f93d8', desc: '硬化鋼芯の6.8x51mm弾。中級の防具に有効。' },
+  a_68fmj: { name: '6.8x51mm FMJ', short: '6.8 FMJ', type: 'ammo', rarity: 'epic', caliber: '6.8', w: 1, h: 1, stack: 60, price: 1400, dmg: 84, pen: 66, minLv: 25, mark: 'ap2', tag: '最強クラス', botW: 0.25, color: '#a873e0', desc: 'M7専用の6.8x51mm高圧弾。威力は5.56mm・7.62mmの最上級弾を上回り、貫通力でも引けを取らない。' },
   a_68hyb: { name: '6.8x51mm Hybrid', short: '6.8 Hybrid', type: 'ammo', caliber: '6.8', w: 1, h: 1, stack: 60, price: 3600, dmg: 96, pen: 76, minLv: 30, rarity: 'legendary', mark: 'ap2', tag: '最高ランク', botW: 0.15, color: '#f0782e', desc: '鋼と真鍮の複合薬莢で超高圧を実現した6.8x51mmハイブリッド弾。小銃弾では最強で、伝説級の防具すら撃ち抜く。' },
   a_762m: { name: '7.62mm 鋼芯徹甲弾「金剛」', short: '762 M', type: 'ammo', rarity: 'epic', caliber: '7.62', w: 1, h: 1, stack: 60, price: 1600, dmg: 68, pen: 64, minLv: 25, mark: 'ap2', tag: '最高貫通', botW: 0.25, color: '#a873e0', desc: '硬化鋼芯の7.62mm徹甲弾。重装甲にも有効。' },
   a_11hp: { name: '.44マグナム HP「牡丹」', short: '.44 HP', type: 'ammo', rarity: 'common', caliber: '11m', w: 1, h: 1, stack: 60, price: 110, dmg: 112, pen: 12, bleed: 0.65, mark: 'hp', tag: '出血↑', botW: 1, color: '#ecebe3', desc: '大きく開くマグナム用ホローポイント。素肌への一撃は致命的だが、装甲には弾かれる。' },
@@ -554,10 +551,10 @@ export const ITEMS = {
   l_cig: { name: '煙草のカートン', type: 'loot', w: 1, h: 2, price: 9500, color: '#c04a3a', desc: '' },
   l_whiskey: { name: '高級ウイスキー', type: 'loot', w: 1, h: 2, price: 33000, color: '#a0602a', desc: '' },
   l_tools: { name: '工具セット', type: 'loot', w: 2, h: 1, price: 15500, color: '#a03030', desc: '' },
-  l_paint: { name: '油彩画「灰の聖母」', type: 'loot', w: 3, h: 3, price: 4000000, rarity: 4, bulky: true, color: '#7a5a2e', desc: '戦前の美術館から消えた名画。重くかさばるが、とんでもない値が付く。' },
-  l_diamond: { name: 'ダイヤモンド「紅涙」', short: 'ダイヤ', type: 'loot', w: 1, h: 1, price: 12000000, rarity: 5, color: '#e8323c', desc: '拳ほどの原石から削り出された大粒のダイヤ。1マスに収まる至宝で、見つかればそれだけで一財産になる。' },
-  l_scroll: { name: '古い掛け軸', type: 'loot', w: 2, h: 3, price: 2200000, rarity: 4, bulky: true, color: '#8a7a52', desc: '名のある絵師の掛け軸。丸めても場所を取る。' },
-  l_statue: { name: '黄金の仏像', type: 'loot', w: 3, h: 3, price: 4000000, rarity: 4, bulky: true, color: '#c9a23a', desc: '寺から持ち出された金の像。両手で抱えるほど大きい。' },
+  l_paint: { name: '油彩画「灰の聖母」', type: 'loot', w: 3, h: 3, price: 10000000, rarity: 4, bulky: true, color: '#7a5a2e', desc: '戦前の美術館から消えた名画。重くかさばるが、とんでもない値が付く。' },
+  l_diamond: { name: 'ダイヤモンド「紅涙」', short: 'ダイヤ', type: 'loot', w: 1, h: 1, price: 120000000, rarity: 5, color: '#e8323c', desc: '拳ほどの原石から削り出された大粒のダイヤ。1マスに収まる至宝で、見つかればそれだけで一財産になる。' },
+  l_scroll: { name: '古い掛け軸', type: 'loot', w: 2, h: 3, price: 6000000, rarity: 4, bulky: true, color: '#8a7a52', desc: '名のある絵師の掛け軸。丸めても場所を取る。' },
+  l_statue: { name: '黄金の仏像', type: 'loot', w: 3, h: 3, price: 12000000, rarity: 4, bulky: true, color: '#c9a23a', desc: '寺から持ち出された金の像。両手で抱えるほど大きい。' },
   l_gpu: { name: '演算カード', type: 'loot', w: 2, h: 1, price: 250000, color: '#2a3a2a', desc: '' },
   l_scanner: { name: '医療用スキャナー', type: 'loot', w: 2, h: 1, price: 94000, color: '#e0e6ea', desc: '' },
   l_battery: { name: '車載バッテリー', type: 'loot', w: 2, h: 2, price: 19000, color: '#2a2a2a', desc: '' },
@@ -593,7 +590,7 @@ export const ITEMS = {
   l_thermal: { name: 'サーマル撮像モジュール', type: 'loot', w: 2, h: 1, price: 210000, color: '#2a2a30', desc: '熱源を映す撮像素子。兵器屋が血眼で探している。' },
   l_vaccine: { name: '試作ワクチン', type: 'loot', w: 1, h: 1, price: 280000, color: '#6ad0e0', desc: '研究所から持ち出された試作ワクチン。冷えたまま保たれている。' },
   l_coins: { name: '古金貨のコレクション', type: 'loot', w: 1, h: 1, price: 520000, color: '#d8a830', desc: '革袋に収められた古い金貨の数々。' },
-  l_egg: { name: '宝飾の卵「灰燼」', short: '宝飾卵', type: 'loot', w: 2, h: 2, price: 1800000, color: '#c83a4a', desc: '金と宝石で飾られた工芸品の卵。持ち出せれば一生遊んで暮らせる。' },
+  l_egg: { name: '宝飾の卵「灰燼」', short: '宝飾卵', type: 'loot', w: 2, h: 2, price: 4000000, color: '#c83a4a', desc: '金と宝石で飾られた工芸品の卵。持ち出せれば一生遊んで暮らせる。' },
   // boss-only valuables (src/bosses.js)
   l_cmdkey: { name: '指揮官の暗号認証キー', short: '認証キー', type: 'loot', w: 1, h: 1, price: 245000, bossOnly: true, color: '#8a1f1a', desc: '指揮官「轟鉄」が首から下げていた暗号認証キー。区画の物流網を握る鍵として高値で取引される。【ボス限定】' },
   l_optic: { name: '試作照準コアユニット', short: '照準コア', type: 'loot', w: 2, h: 1, price: 186000, bossOnly: true, color: '#3c5a6a', desc: '狙撃手「鶚」のスコープから外した試作の光学演算コア。【ボス限定】' },
@@ -632,6 +629,8 @@ for (const d of Object.values(ITEMS)) {
 // is touched (price0 stays), so colours / loyalty locks do not move.
 //  - 伝説 weapons ×0.5 (smooth the 伝説→至宝 jump), other 伝説 gear (armor/helmet/rig/backpack/mod) ×1.3
 //  - 極希少 / 伝説 ammo ×2 (explicit `rarity`, so the colour is unchanged; price0 keeps the old price)
+// guns only a boss carries: dearer than any gold gun of the shops (2026-12-26). The colour stays: it comes from price0 / rarity.
+const BOSS_GUN_PRICE = { w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000 };
 export function applyEconTune(rarityOf) {
   if (applyEconTune.done) return;
   applyEconTune.done = true;
@@ -644,13 +643,14 @@ export function applyEconTune(rarityOf) {
     else if (r === 4 && (d.type === 'armor' || d.type === 'helmet' || d.type === 'rig' || d.type === 'backpack' || d.type === 'mod')) d.price = nicePrice(d.price * 1.3);
     else if (d.type === 'ammo' && (r === 3 || r === 4)) { d.rarity = r; if (d.price0 == null) d.price0 = d.price; d.price = Math.round(d.price * 2); }
   }
+  for (const [id, p] of Object.entries(BOSS_GUN_PRICE)) { const d = ITEMS[id]; if (d) { d.price0 ??= d.price; d.price = p; } }
 }
 
 export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金', repairkit: '修理キット' };
 
 // Loot tables: [itemId, weight, [minCount, maxCount]?]
 /** Retired ammo ids -> kept id (same caliber, nearest tier). Applied on item creation and save load. */
-export const AMMO_ALIAS = { a_9hp: 'a_9fmj', a_556sp: 'a_556fmj', a_762sub: 'a_762fmj', a_84m: 'a_84tr', a_12bird: 'a_12buck', a_84sp: 'a_84fmj' };
+export const AMMO_ALIAS = { a_9hp: 'a_9fmj', a_556sp: 'a_556fmj', a_762sub: 'a_762fmj', a_84m: 'a_84tr', a_12bird: 'a_12buck', a_84sp: 'a_84fmj', a_68std: 'a_68fmj', a_68ap: 'a_68fmj', a_68ss: 'a_68fmj' };   // 6.8 mm: only purple and gold are left
 export const normId = (id) => AMMO_ALIAS[id] || id;
 /** Deep-rewrite retired ammo ids found in string values of a loaded save (in place). */
 export function migrateAmmoIds(o) {

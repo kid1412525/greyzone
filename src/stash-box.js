@@ -54,7 +54,7 @@ export const BOX_ITEMS = {
     name: '貴重品金庫「黒鉄」', short: '黒鉄', en: 'VALUABLES SAFE', type: 'box', accept: 'loot', vendor: 'karasu',
     w: 2, h: 2, gw: 5, gh: 13, price: 1200000, minLv: 18, rarity: 3, keepSize: true, noSell: true,
     color: '#2c2f33', look: 'safe',
-    desc: 'ダイヤル錠付きの耐火金庫。貴重品・素材・現金を5×13マス分（3×3の大物も入る）収納できる。倉庫専用。',
+    desc: 'ダイヤル錠付きの耐火金庫。貴重品・素材・現金を5×13マス分（3×3の大物も入る）収納できる。弾薬も置ける。倉庫専用。',
   },
   sbox_bulk: {
     name: '汎用大型コンテナ「大蔵」', short: '大蔵', en: 'BULK CONTAINER', type: 'box', accept: 'any', vendor: 'iwatsubame',

@@ -17,6 +17,7 @@ import { styleOf } from './maps/interior.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)
 import { notices } from './maps/notices.js';
 import { toWall } from './maps/to-wall.js';
+import { hangJackets } from './maps/hang.js';
 import { addTrims } from './maps/trim.js';   // window sashes, jambs, plinths, coping, interior finish
 import { floorOf } from './maps/interior.js';   // room styles
 import { Traces } from './maps/traces.js';   // photo decals
@@ -178,6 +179,7 @@ export class World {
     this.dressing?.();   // map: small things without colliders (src/maps/outskirts-story.js)
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
     toWall(this);   // lockers, shelves, vending machines: back against the wall (src/maps/to-wall.js)
+    try { hangJackets(this); } catch (e) { console.error('[hang]', e); }   // jackets that can be searched hang on the walls (src/maps/hang.js)
     try { notices(this); } catch (e) { console.error('[notices]', e); }   // sheets pinned to the walls (src/maps/notices.js)
     if (!this.ownLight) yardMarks(this);   // wheel tracks, boot prints, painted bays (src/maps/yardwork.js)
     this._ghost = false; this.settle?.(); buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
@@ -381,17 +383,18 @@ export class World {
   }
 
   /** Stairs climbing in +dir. dir: 'n','s','e','w'. Starts at (x,z) bottom, width w, total rise. */
-  stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete', run = 0.32) {
+  stairs(x, z, dir, w, rise, y0 = 0, mat = 'concrete', run = 0.32, o = {}) {      // o.nose: colour of a board along the edge of each step (looks only)
     const steps = Math.ceil(rise / 0.24), sr = rise / steps;
     const prevTag = this._tag; this._tag = 'stairs';
     for (let i = 0; i < steps; i++) {
       const top = y0 + (i + 1) * sr;
       const d0 = i * run, d1 = (i + 1) * run;
-      if (dir === 'n') this.B(x - w / 2, y0, z - d1, x + w / 2, top, z - d0, mat);
-      if (dir === 's') this.B(x - w / 2, y0, z + d0, x + w / 2, top, z + d1, mat);
-      if (dir === 'e') this.B(x + d0, y0, z - w / 2, x + d1, top, z + w / 2, mat);
-      if (dir === 'w') this.B(x - d1, y0, z - w / 2, x - d0, top, z + w / 2, mat);
+      if (dir === 'n') this.B(x - w / 2, y0, z - d1, x + w / 2, top, z - d0, mat, o);
+      if (dir === 's') this.B(x - w / 2, y0, z + d0, x + w / 2, top, z + d1, mat, o);
+      if (dir === 'e') this.B(x + d0, y0, z - w / 2, x + d1, top, z + w / 2, mat, o);
+      if (dir === 'w') this.B(x - d1, y0, z - w / 2, x - d0, top, z + w / 2, mat, o);
     }
+    if (o.nose && (dir === 'n' || dir === 's')) for (let i = 0; i < steps; i++) { const s = dir === 'n' ? -1 : 1, t = y0 + (i + 1) * sr, a = z + s * (i * run - 0.022), b = z + s * ((i + 1) * run); this.B(x - w / 2, t - 0.034, a, x + w / 2 + 0.022, t + 0.003, b, mat, { ...o, color: o.nose, collide: false }); }
     this._tag = prevTag;
     return steps * run;
   }

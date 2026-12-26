@@ -10,6 +10,8 @@ import { ITEMS } from './items.js';
 export const HIGH_RATE_CHANCE = 0.15;              // share of normal raids that are high-rate
 const MULT = [0.55, 0.9, 1.7, 2.6, 3.2, 3.2];      // weight × per tier: 一般 / 良品 / 希少 / 極希少 / 伝説 / 至宝
 
+export const HIGH_RATE_BOSS = 0.25;                // … and of boss raids: there the reward case is richer too (boss-raid.js fillCache)
+
 let on = false;
 export const highRate = () => on;
 export function setHighRate(v) { on = !!v; }

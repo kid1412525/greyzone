@@ -533,9 +533,11 @@ function yard(w, K) {
   digger(K, ex, Y + 0.025, ez, ya); for (const q of [-0.78, 0, 0.78]) { dg(-1.45, q, 0.56, 0, 1.9); dg(-0.55, q, 0.56, 0, 1.85); dg(0.35, q, 0.52, 0, q > 0.5 ? 2.8 : 1.65); dg(1.3, q, 0.5, 0, 0.82); } dg(5.3, -0.12, 0.5, 0.9, 2.15); K.cov(ex - 1.7, ez - 1.6, ex + 1.7, ez + 1.6, false);
   // fence + gate along the valley road, lamps, drums, loot
   K.rail([[-36.8, Y, -70], [-36.8, Y, -48]], { h: 1.8, rails: [1.8, 0.9, 0.1], step: 2.75, mesh: true, color: RAILC }); K.rail([[-36.8, Y, -43], [-36.8, Y, -19]], { h: 1.8, rails: [1.8, 0.9, 0.1], step: 3, mesh: true, color: RAILC });
-  K.sign('工事関係者以外 立入禁止', -36.76, Y + 1.3, -47, 'e', 1.6, 0.5, { bg: '#f2f0e6', fg: '#b02a1e', off: 0.06 });
+  K.sign('工事関係者以外 立入禁止', -36.76, Y + 1.3, -49.375, 'e', 1.6, 0.5, { bg: '#f2f0e6', fg: '#b02a1e', off: 0.06 });
+  // stout gate posts and the two leaves, swung into the yard and left open
+  for (const [z, s] of [[-48, -1], [-43, 1]]) { St.box(-36.89, Y, z - 0.09, -36.71, Y + 2.0, z + 0.09, '#5d6663'); K.rail([[-36.9, Y, z], [-39.1, Y, z + s * 1.1]], { h: 1.75, rails: [1.75, 0.9, 0.15], step: 1.25, mesh: true, collide: false, color: RAILC }); turned(w, -38, Y, z + s * 0.55, Math.atan2(s * 1.1, 2.2), 2.46, 1.75, 0.1, 'metal', { visible: false, noBullet: true }); }
   for (const [x, z, c] of [[-43.2, -53.2, '#3d5a7a'], [-42.4, -53.6, '#3d5a7a'], [-42.9, -52.4, '#b02a1e']]) { K.drum(x, Y, z, c); w.C(x, Y, z, 0.6, 0.9, 0.6, 'metal', { visible: false }); }
-  K.streetLamp(-37.6, Y, -45.5, -1, 0); K.streetLamp(-51, Y, -33, 1, 0); K.streetLamp(-44, Y, -64, 0, 1);
+  K.streetLamp(-37.6, Y, -51.6, -1, 0); K.streetLamp(-51, Y, -33, 1, 0); K.streetLamp(-44, Y, -64, 0, 1);
   w.lootAt('crate', -44, Y, -44, 0.3); w.lootAt('toolbox', -39, Y, -36.6); w.lootAt('crate', -48, Y, -66, 0.6); w.lootAt('weaponbox', -46.2, Y, -53.2, PI / 2); w.lootAt('toolbox', -38, Y, -62.6);
   w.lootAt('military', -47.65, Y + 2.6, -51.29, PI);
   const st = STAIRS[2]; void st;

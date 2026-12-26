@@ -33,7 +33,7 @@ import { gridKind, noAmmoMsg } from '../rig-supply.js';
 import { stashToolsHTML, applyStashView, handleStashToolsClick } from './stash-tools.js';   // stash sort / filter / search
 import { loadoutBarHTML, handleLoadoutBarClick } from './loadout-bar.js';
 import { footprint } from '../inventory.js';
-import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids, installedBoxes, boxAccepts } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
+import { isBox, usedCells, boxTipRows, boxQuickMove, boxMenuLabel, stashGrids, installedBoxes, boxAccepts, boxAcceptOf } from '../stash-box.js';   // stash boxes 倉庫拡張ボックス
 import { stashPanelHTML, handleStashTabClick, stashTabTarget, openBoxTab, isStashBoxGrid, railCells, stashBoxes, removeBoxFromSlot } from './stash-tabs.js';
 import { installBox } from '../stash-box.js';
 import { prefs } from '../settings.js';
@@ -1197,7 +1197,7 @@ export class InventoryUI {
       const ud = def(under);
       if (ud.stack && under.id === it.id && under.count < ud.stack) return { kind: 'merge', target: under, valid: true, rect: urect, label: '結合 MERGE' };
       if ((ud.type === 'backpack' || ud.type === 'rig' || ud.type === 'case' || ud.type === 'box') && under.grid) {
-        const ok = from.grid !== under.grid && this.allowedIn(under.grid, it) && this.canAdd(under.grid, it);
+        const ok = from.grid !== under.grid && this.dropIn(under.grid, it) && this.canAdd(under.grid, it);
         return { kind: 'into', target: under, valid: ok, rect: urect, label: ud.type === 'case' ? 'ケースへ INTO CASE' : ud.type === 'box' ? 'ボックスへ INTO BOX' : 'バッグへ INTO BAG' };
       }
       if (ud.type === 'weapon' && def(it).type === 'mod') return { kind: 'modinto', target: under, valid: modFits(under, it), rect: urect, label: '装着 ATTACH' };
@@ -1210,9 +1210,9 @@ export class InventoryUI {
     const w = unit ? 1 : this.drag.rot ? d.h : d.w, h = unit ? 1 : this.drag.rot ? d.w : d.h;
     const px = unit ? cx : Math.round((x - this.drag.offX - ox) / cell);
     const py = unit ? cy : Math.round((y - this.drag.offY - oy) / cell);
-    const valid = this.allowedIn(grid, it) && grid.fits(it, px, py, this.drag.rot, it);
+    const valid = this.dropIn(grid, it) && grid.fits(it, px, py, this.drag.rot, it);
     // auto-rotate: doesn't fit this way round but does turned 90° over the cell under the cursor → drop it rotated
-    if (!valid && !unit && d.w !== d.h && this.allowedIn(grid, it)) {
+    if (!valid && !unit && d.w !== d.h && this.dropIn(grid, it)) {
       const r2 = !this.drag.rot, w2 = r2 ? d.h : d.w, h2 = r2 ? d.w : d.h;
       let best = null;
       for (let yy = cy - h2 + 1; yy <= cy; yy++) for (let xx = cx - w2 + 1; xx <= cx; xx++) {
@@ -1224,7 +1224,7 @@ export class InventoryUI {
     }
     // loose swap: no item right under the cursor → the single item overlapping the drop footprint
     let swapWith = under && under !== it ? under : null;
-    if (!valid && this.allowedIn(grid, it)) {
+    if (!valid && this.swapIn(grid, it)) {
       const hit = new Set();
       for (let yy = py; yy < py + h; yy++) for (let xx = px; xx < px + w; xx++) {
         const o = xx >= 0 && yy >= 0 && xx < grid.w && yy < grid.h ? grid.at(xx, yy) : null;
@@ -1438,6 +1438,11 @@ export class InventoryUI {
     return raidBag || nestAllowed(kind, it);   // no bag-in-bag (container-rules.js) — except in a backpack during a raid
   }
 
+  /** A swap may leave anything but bags and boxes in a storage box, whatever it is meant for (2026-12-26: rounds in the valuables safe): nobody wants to look for another place first. */
+  swapIn(grid, it) { return this.allowedIn(grid, it) || (!!boxAcceptOf(gridKind(this.profile, grid, this.loot?.grid)) && !it.grid && boxAccepts('any', it)); }
+  /** Put down by hand: rounds go into the valuables safe too. */
+  dropIn(grid, it) { return this.allowedIn(grid, it) || (def(it).type === 'ammo' && boxAcceptOf(gridKind(this.profile, grid, this.loot?.grid)) === 'loot'); }
+
   /** Is `grid` the inside of a bag / rig that lies in the stash (or a stash box), i.e. not worn? */
   isStoredBagGrid(grid) {
     const p = this.profile;
@@ -1531,7 +1536,7 @@ export class InventoryUI {
   /** Swap `it` with several items under its drop footprint: `it` goes to (px,py), they go where `it` was (or anywhere in that grid). */
   gridSwapMany(it, from, unders, grid, rot, px, py, commit) {
     if (!from?.grid || unders.includes(it) || unders.some((u) => u.grid && (u.grid === from.grid || holdsGrid(u, from.grid)))) return false;
-    if (!this.allowedIn(grid, it) || unders.some((u) => !this.allowedIn(from.grid, u))) return false;
+    if (!this.swapIn(grid, it) || unders.some((u) => !this.swapIn(from.grid, u))) return false;
     const g = from.grid, sA = { x: it.x, y: it.y, rot: it.rot };
     const snap = unders.map((u) => ({ u, x: u.x, y: u.y, rot: u.rot }));
     this.detach(it, from);
@@ -1565,9 +1570,9 @@ export class InventoryUI {
   gridSwap(it, from, under, grid, rot, px, py, commit) {
     if (!from || it === under) return false;
     if (under.grid && from.grid === under.grid) return false;   // bag into itself
-    if (!this.allowedIn(grid, it)) return false;
+    if (!this.swapIn(grid, it)) return false;
     if (from.slot && !slotAccepts(from.slot, under)) return false;
-    if (from.grid && !this.allowedIn(from.grid, under)) return false;
+    if (from.grid && !this.swapIn(from.grid, under)) return false;
     const sA = { x: it.x, y: it.y, rot: it.rot }, sB = { x: under.x, y: under.y, rot: under.rot };
     this.detach(it, from);
     grid.remove(under);
@@ -2169,15 +2174,23 @@ export class InventoryUI {
     return true;
   }
 
+  /** すべて外す: every part goes to where a single one would; stops when there is no room left. */
+  stripMods(w) {
+    const L = MOD_SLOTS.filter((s) => w.mods?.[s]); let n = 0; for (const s of L) { if (!this.unmountMod(w, s)) break; n++; }
+    if (n) toast(n < L.length ? `アタッチメントを ${n} 個外した（残り ${L.length - n} 個）` : `アタッチメントをすべて外した（${n} 個）`, 'good');
+    return n;
+  }
+
+  /** true when the part came off and found a place. */
   unmountMod(w, slot) {
     const loc = this.locate(w);
     const m = detachMod(w, slot);
-    if (!m) return;
+    if (!m) return false;
     if (!this.stowItem(m, loc?.grid && !this.isLoot(loc.grid) ? loc.grid : null)) {
       w.mods[slot] = m;
       if (m.excess) { for (const r of m.excess) addRounds(w, r.id, r.n); delete m.excess; }
       toast('外したパーツを置く空きがない', 'warn');
-      return;
+      return false;
     }
     if (m.excess) {
       const pieces = m.excess.flatMap((r) => newStacks(r.id, r.n));
@@ -2186,6 +2199,7 @@ export class InventoryUI {
     }
     this.sfx('mag_out');
     this.changed();
+    return true;
   }
 
   splitStack(it) {
@@ -2422,6 +2436,8 @@ export class InventoryUI {
       if (!ammo.length) add('装填', 'LOAD', null, { disabled: true, value: this.mode === 'raid' ? 'リグに弾なし' : '弾薬なし' });
       for (const [id, n] of ammo) add(`装填 — ${def(id).short || def(id).name}`, 'LOAD', () => this.loadWeapon(it, id), { value: fmt(n) });
       if (it.loaded > 0) add('弾抜き', 'UNLOAD', () => this.unloadWeapon(it), { value: `${it.loaded}` });
+      const parts = MOD_SLOTS.filter((s) => it.mods?.[s]).length;
+      if (parts > 1) add('アタッチメントをすべて外す', 'STRIP', () => this.stripMods(it), { value: `${parts}個` });
       for (const s of MOD_SLOTS) {
         const m = it.mods?.[s];
         if (m) add(`取り外し — ${def(m).short || def(m).name}`, 'DETACH', () => this.unmountMod(it, s), { value: MOD_SLOT_LABEL[s] });

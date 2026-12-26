@@ -83,6 +83,7 @@ export function openQuickMod(inv, w, opts = {}) {
   el.innerHTML = `<div class="gz-qm">
     <div class="gz-qm-h"><b data-qm-name></b><em>${sb ? 'RANGE ARMORY · 全パーツ自由' : 'QUICK MODDING'}</em>
       ${sb ? (opts.onBack ? '<button class="gz-qm-btn" data-qm-reselect title="武器庫の一覧に戻る">◂ 武器を選び直す</button>' : '') : '<button class="gz-qm-btn" data-qm-full title="改造画面（3Dプレビュー・スキン）を開く">詳細<em>FULL</em> ▸</button>'}
+      <button class="gz-qm-btn gz-qm-strip" data-qm-strip title="付いているアタッチメントを一度に全部外す">すべて外す<em>STRIP</em></button>
       <button class="gz-qm-x" data-qm-close title="閉じる（Esc）">✕</button></div>
     <div class="gz-qm-body"><div class="gz-qm-stage" data-qm-stage></div><div class="gz-qm-side" data-qm-side></div></div>
     <div class="gz-qm-stats" data-qm-stats></div>
@@ -122,6 +123,7 @@ export function closeQuickMod(inv) {
 function render(st) {
   const { w, el } = st, d = def(w);
   el.querySelector('[data-qm-name]').textContent = d.name;
+  el.querySelector('[data-qm-strip]').disabled = !MOD_SLOTS.some((s) => w.mods?.[s]);
   const stage = el.querySelector('[data-qm-stage]');
   const slots = slotsFor(w).filter((s) => anyFits(w, s));
   const have = Object.fromEntries(slots.map((s) => { const c = candidates(st, s); return [s, st.sandbox ? c.all.length : c.owned.reduce((n, o) => n + o.n, 0)]; }));
@@ -282,6 +284,10 @@ function onClick(st, e) {
   if (t.closest('[data-qm-close]') || t === st.el) { userClose(st); return; }
   if (t.closest('[data-qm-full]')) { closeQuickMod(inv); inv.openGunsmith(w); return; }
   if (t.closest('[data-qm-reselect]')) { closeQuickMod(inv); st.onBack?.(); return; }
+  if (t.closest('[data-qm-strip]')) {
+    if (st.sandbox) { for (const s of MOD_SLOTS) if (w.mods?.[s]) detachMod(w, s); inv.sfx?.('mag_out'); } else inv.stripMods(w);
+    done(st); return;
+  }
   const rm = t.closest('[data-qm-detach-slot]');
   if (rm) { if (st.sandbox) detachMod(w, rm.dataset.qmDetachSlot); else inv.unmountMod(w, rm.dataset.qmDetachSlot); inv.sfx?.('mag_in'); done(st, st.slot); return; }
   const fr = t.closest('[data-qm-free]');

@@ -19,7 +19,7 @@ const sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 /** Where the gun goes before anything moves it, and the lens for it. vm: ViewModel, s: its state of this frame. */
 export function frameGun(vm, s, pistol) {
   const W = pistol ? FRAME.workP : FRAME.work, H = pistol ? FRAME.hipP : FRAME.hip, A = pistol ? FRAME.aimP : FRAME.aim, G = vm.gun, F = vm.frame ||= { p: new THREE.Vector3(), rx: 0, ry: 0, rz: 0, fov: 52, back: 0, work: 0, base: 52 };
-  const busy = Math.max(s.reload >= 0 ? 1 : 0, vm.tubeK || 0, vm.medK || 0, vm._iw || 0, vm.sprint || 0, s.stance ? Math.max(s.stance.crawl || 0, s.stance.dip || 0) : 0, G.bolt && s.pump >= 0 ? 1 : 0);
+  const busy = Math.max(s.reload >= 0 ? 1 : 0, vm.tubeK || 0, vm.medK || 0, vm._iw || 0, vm.sprint || 0, s.stance ? Math.max(s.stance.crawl || 0, s.stance.dip || 0) : 0, G.bolt && s.pump >= 0 && !(vm.hold?.ball && s.pump > 0.84) ? 1 : 0);
   F.work = damp(F.work, Math.min(1, busy), 9, s.dt); const w = sm(F.work), k = vm.ads;
   F.p.set(lerp(H.p[0], W.p[0], w), lerp(H.p[1], W.p[1], w), lerp(H.p[2], W.p[2], w));
   F.rx = lerp(H.r[0], W.r[0], w) * (1 - k); F.ry = lerp(H.r[1], W.r[1], w) * (1 - k); F.rz = lerp(H.r[2], W.r[2], w) * (1 - k);

@@ -3,7 +3,7 @@
 //
 // Owns:
 //   - the in-raid EffectComposer chain (buildComposer) :
-//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → wet floors (fx/wet.js) → battle effects (fx/puffs.js) → world DOF
+//       world RenderPass → [thermal (thermal.js, lazy @1)] → GTAO (world only) → steady (fx/steady.js) → wet floors (fx/wet.js) → battle effects (fx/puffs.js) → world DOF
 //       → viewmodel RenderPass → bloom → OutputPass → grade → [NVG (weather.js)] → FXAA | SMAA
 //     AO and DOF only ever see the world: the viewmodel is drawn after them with a cleared depth.
 //   - graphics presets + per-option overrides (settings.js prefs gfxAO / gfxShadow / gfxDOF / gfxGrain)
@@ -33,6 +33,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { prefs } from './settings.js';
 import { FXPass } from './fx/puffs.js';
 import { WetPass } from './fx/wet.js';
+import { SteadyPass } from './fx/steady.js';
 
 // ------------------------------------------------------------------ presets
 // ao: 0 off / 1 short steps / 2 long steps (both at half size, src/fx/ao.js)
@@ -224,7 +225,7 @@ class WorldDOFPass extends Pass {
 // ------------------------------------------------------------------ composer
 /**
  * Build the in-raid composer. Sets game.composer / bloom / grade / viewPass (names other modules use)
- * plus game.post = { world, ao, wet, fx, dof, view, vao, bloom, output, grade, fxaa, smaa }.
+ * plus game.post = { world, ao, steady, wet, fx, dof, view, vao, bloom, output, grade, fxaa, smaa }.
  */
 export function buildComposer(game) {
   const r = game.renderer;
@@ -240,6 +241,8 @@ export function buildComposer(game) {
   const ao = new AOPass(game.camera, world);   // shade in creases and corners (src/fx/ao.js)
   ao.enabled = false;
   comp.addPass(ao);
+  const steady = new SteadyPass(game.camera, world);   // thin blades and wires stop blinking while you move (src/fx/steady.js)
+  comp.addPass(steady);
   const wet = new WetPass(game, world);   // what wet floors mirror (src/fx/wet.js)
   comp.addPass(wet);
   const fx = new FXPass(game, world);   // smoke, fire, sparks, marks (src/fx/puffs.js)
@@ -274,7 +277,7 @@ export function buildComposer(game) {
   game.bloom = bloom;
   game.grade = grade;
   game.viewPass = vp;
-  game.post = { world, ao, wet, fx, dof, view: vp, vao, bloom, output, grade, fxaa, smaa };
+  game.post = { world, ao, steady, wet, fx, dof, view: vp, vao, bloom, output, grade, fxaa, smaa };
   return comp;
 }
 
@@ -436,7 +439,7 @@ export class Gfx {
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
     P.ao.enabled = this.cfg.ao > 0 && !thermal; { const k = g.world?.aoK; P.ao.near = k ? k[0] : 1; P.ao.wide = k ? k[1] : 0.85; if (k && k[0] + k[1] < 0.02) P.ao.enabled = false; }      // world.aoK: a map that brings its own baked corners asks for less, or for none
-    P.vao.enabled = this.cfg.ao > 1 && P.view.enabled && !!g.vm?.root.visible; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
+    P.vao.enabled = this.cfg.ao > 1 && P.view.enabled && !!g.vm?.root.visible; P.steady.enabled = !thermal && !touchMode && g.settings?.quality !== 'low'; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;
@@ -466,7 +469,7 @@ export class Gfx {
 
   /** Enabled composer passes (for the report / debug). */
   describe() {
-    const names = new Map([['world', 'RenderPass(world)'], ['ao', 'AO'], ['wet', 'Wet'], ['fx', 'FX'], ['dof', 'WorldDOF'], ['view', 'RenderPass(viewmodel)'], ['bloom', 'UnrealBloom'], ['output', 'OutputPass'], ['grade', 'Grade'], ['fxaa', 'FXAA'], ['smaa', 'SMAA']]);
+    const names = new Map([['world', 'RenderPass(world)'], ['ao', 'AO'], ['steady', 'Steady'], ['wet', 'Wet'], ['fx', 'FX'], ['dof', 'WorldDOF'], ['view', 'RenderPass(viewmodel)'], ['bloom', 'UnrealBloom'], ['output', 'OutputPass'], ['grade', 'Grade'], ['fxaa', 'FXAA'], ['smaa', 'SMAA']]);
     const P = this.game.post, rev = new Map(Object.entries(P).map(([k, v]) => [v, k]));
     return this.game.composer.passes.map((p) => {
       const k = rev.get(p);

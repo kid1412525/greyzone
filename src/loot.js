@@ -1,9 +1,10 @@
 // Lootable container props placed from world.loot entries.
 import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
-import { generateLoot } from './inventory.js';
+import { pocketKey, generateLoot } from './inventory.js';
 import { canvasTexture } from './utils.js';
 import { placeLoot, seatOf } from './maps/loot-fix.js';
+import { wallSpot, PEG } from './maps/hang.js';
 import { PropBatch, propParts, propMaterial } from './prop-models.js';   // Blender containers (public/models/props/loot.glb)
 
 const M = {};
@@ -47,7 +48,7 @@ function bx(g, m, w, h, d, x = 0, y = 0, z = 0) {
 // size [w,h,d] for collision & interaction
 const SIZE = {
   crate: [0.9, 0.62, 0.62], toolbox: [0.55, 0.3, 0.28], medcase: [0.6, 0.38, 0.4], weaponbox: [1.3, 0.32, 0.5],
-  jacket: [0.7, 0.18, 0.5], safe: [0.7, 0.8, 0.65], computer: [0.22, 0.48, 0.5], filing: [0.55, 1.3, 0.6], military: [1.1, 0.55, 0.6],
+  jacket: [0.7, 0.18, 0.5], safe: [0.7, 0.8, 0.65], computer: [0.22, 0.48, 0.5], filing: [0.55, 1.3, 0.6], server: [0.58, 1.62, 0.64], military: [1.1, 0.55, 0.6],
 };
 
 // A hinged part: pivot group at (x,y,z); the mesh hangs off it. open() animates pivot.rotation / position.
@@ -57,16 +58,20 @@ const INSIDE = new THREE.MeshStandardMaterial({ color: '#141412', roughness: 1 }
 // Blender container: empty pivots (body, lid, door, drawers…) carry instances of the shared batch; same hinges and motion as the boxes below.
 const LOOT_LOOK = { space: '_sp' };   // maps with a container set of their own (public/models/props/loot_sp.glb); missing models fall back to the normal ones
 const PART_OPEN = { lid: { rx: -1.95 }, door: { ry: -1.7 }, side: { dx: 0.175, rz: 0.335 }, d0: { dz: 0.28 }, d2: { dz: 0.34 } };
-function glbModel(type, name = type) {   // name: the look ("crate", or "crate_sp" on the space base)
-  const g = new THREE.Group(), opens = [], [w, h, d] = SIZE[type], parts = propParts(name);
-  if (parts.has('open')) {   // jacket: two poses of one cloth, blended by a morph target
+/** The closed and the searched pose of a jacket as one shape with a morph target. */
+function morphOf(parts) {
     const a = parts.get('body').lods[0], b = parts.get('open').lods[0];
     if (!a.morphAttributes.position && a.attributes.position.count === b.attributes.position.count) {
       a.morphTargetsRelative = true;
       for (const k of ['position', 'normal']) { const A = a.attributes[k], B = b.attributes[k], D = new Float32Array(A.count * 3); for (let i = 0; i < A.count; i++) { D[i * 3] = B.getX(i) - A.getX(i); D[i * 3 + 1] = B.getY(i) - A.getY(i); D[i * 3 + 2] = B.getZ(i) - A.getZ(i); } a.morphAttributes[k] = [new THREE.BufferAttribute(D, 3)]; }
     }
-    const me = new THREE.Mesh(a, propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me);
-    if (a.morphAttributes.position) opens.push({ o: me, morph: 1 });
+    return a;
+}
+function glbModel(type, name = type) {   // name: the look ("crate", or "crate_sp" on the space base)
+  const g = new THREE.Group(), opens = [], [w, h, d] = SIZE[type], parts = propParts(name);
+  if (parts.has('open')) {   // jacket: two poses of one cloth, blended by a morph target
+    const me = new THREE.Mesh(morphOf(parts), propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me);
+    if (me.geometry.morphAttributes.position) opens.push({ o: me, morph: 1 });
   } else for (const [name, q] of parts) {
     const o = hinge(g, q.pivot.x, q.pivot.y, q.pivot.z);
     o.userData.part = name; o.userData.bb = q.lods[0].boundingBox;
@@ -79,6 +84,19 @@ function glbModel(type, name = type) {   // name: the look ("crate", or "crate_s
   if (type === 'computer') bx(g, mats().led, 0.007, 0.007, 0.004, 0.045, 0.2415, d / 2 + 0.002);
   g.userData.opens = opens; g.userData.type = name;
   return g;
+}
+
+/** What a container looks like: a searchable server cabinet is no filing cabinet (props_server.py), though the maps place both as 'filing'. */
+const lookOf = (l) => (l.type === 'filing' && (l.table || '').endsWith('server') ? 'server' : l.type);
+
+/** A jacket on its hanger at the wall (tools/blender/props_coat.py): zipped up, or one front turned back once it was searched. Origin: the wall behind the peg. */
+function hungModel(batch) {
+  const name = 'jacket_w' + (batch?.suffix || ''), parts = batch?.has(name) && propParts(name), g = new THREE.Group();
+  if (parts) {
+    const me = new THREE.Mesh(morphOf(parts), propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me); const o = hinge(g, 0, 0, 0); o.userData.part = 'hook'; g.userData.type = name; g.userData.opens = [{ o: me, morph: 1 }]; return g;
+  }
+  const m = mats(); bx(g, m.steel, 0.05, 0.08, 0.09, 0, -0.03, 0.045); bx(g, m.cloth, 0.50, 0.68, 0.13, 0, -0.80, 0.09); for (const s of [-1, 1]) bx(g, m.cloth, 0.12, 0.62, 0.11, s * 0.31, -0.80, 0.09);
+  const flap = hinge(g, -0.24, 0, 0.158); bx(flap, m.cloth, 0.24, 0.6, 0.012, 0.12, -0.78, 0); g.userData.opens = [{ o: flap, ry: -1.9 }]; return g;
 }
 
 function model(type, batch = null) {
@@ -128,6 +146,10 @@ function model(type, batch = null) {
       opens.push({ o: side, dx: 0.175, rz: 0.335 });   // leaning against the case
       bx(g, m.led, 0.02, 0.02, 0.01, 0.05, h * 0.85, d / 2 + 0.001);
       break;
+    }
+    case 'server': {
+      bx(g, INSIDE, w, h, d * 0.94, 0, 0, -d * 0.03); for (let i = 0; i < 9; i++) { bx(g, m.steel, w * 0.8, 0.1, 0.01, 0, 0.14 + i * 0.155, d * 0.445); for (let k = 0; k < 5; k++) bx(g, m.led, 0.012, 0.012, 0.006, -0.18 + k * 0.05, 0.19 + i * 0.155, d * 0.455); }
+      const p = hinge(g, -w / 2, 0, d / 2 - 0.02); for (const x of [0.02, w - 0.02]) bx(p, INSIDE, 0.04, h - 0.08, 0.02, x, 0.06, 0); for (const y of [0.07, h * 0.52, h - 0.06]) bx(p, INSIDE, w - 0.02, 0.04, 0.02, w / 2, y, 0); opens.push({ o: p, ry: -1.7 }); break;
     }
     case 'filing': {
       bx(g, m.grey, w, h, d);
@@ -200,7 +222,7 @@ function fitOpen(g, list, phys) {
 }
 
 /** Animate a container model to its searched (opened) look, or back (open=false). */
-function setOpened(g, open, instant = false, phys = null) {
+export function setOpened(g, open, instant = false, phys = null) {
   g?.userData.led?.color.set(open ? '#30ff60' : '#ff3020').multiplyScalar(1.3);   // safe status lamp
   const list = g?.userData.opens; if (!list?.length) return;
   for (const e of list) { const o = e.o; o.userData.base ??= { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; }
@@ -264,6 +286,9 @@ function tapeFaces(g, type) {
   tapeFit.set(key, F); return F;
 }
 
+/** Where a hung jacket is searched: the middle of its chest. */
+const hungPos = (l) => new THREE.Vector3(l.x + Math.sin(l.rot) * 0.16, l.y + l.hang - 0.42, l.z + Math.cos(l.rot) * 0.16);
+
 export class LootContainers {
   constructor(scene, phys, world) {
     this.list = []; this.phys = phys; this.world = world;
@@ -271,15 +296,15 @@ export class LootContainers {
     const batch = this.batch = new PropBatch(world.quality); batch.suffix = LOOT_LOOK[world.mapId] || '';
     for (const l0 of world.loot) {
       const l = placeLoot(world.mapId, l0);   // facing / clipping corrections (src/maps/loot-fix.js)
-      const g = model(l.type, batch);
-      g.position.set(l.x, l.y, l.z); g.rotation.y = l.rot; seat(world, g, l.y, l.type, l.fitted);
+      const g = l.hang ? hungModel(batch) : model(lookOf(l), batch);
+      g.position.set(l.x, l.y, l.z); g.rotation.y = l.rot; if (l.hang) { g.position.y += l.hang; g.userData.lift = l.hang; } else seat(world, g, l.y, l.type, l.fitted);
       group.add(g); batchParts(batch, g);
-      const [w, h, d] = SIZE[l.type];
+      const [w, h, d] = SIZE[lookOf(l)];
       const c = Math.abs(Math.cos(l.rot)), s = Math.abs(Math.sin(l.rot));
       const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2;
       if (h > 0.25) g.userData.box = phys.addBox(l.x - hx, l.y, l.z - hz, l.x + hx, l.y + h, l.z + hz, l.type === 'crate' || l.type === 'jacket' ? 'wood' : 'metal', { noNav: h < 0.4 });
       this.list.push({
-        kind: 'container', type: l.type, table: l.table, title: LOOT_TABLES[l.table || l.type].name, pos: new THREE.Vector3(l.x, l.y + h * 0.6, l.z),
+        kind: 'container', type: l.type, table: l.table, title: LOOT_TABLES[l.table || l.type].name, pos: l.hang ? hungPos(l) : new THREE.Vector3(l.x, l.y + h * 0.6, l.z), hang: l.hang || 0,
         grid: null, revealed: null, searchTime: l.type === 'safe' ? 1.6 : 1, model: g,
       });
     }
@@ -307,12 +332,12 @@ export class LootContainers {
       if (!phys.free(x, z, 0.5, y + 0.05, y + 1.7)) continue;   // nothing in the way (walls, shelves, props)
       if (Math.abs(phys.groundAt(x, z, 0.3, y + 0.3) - y) > 0.12) continue;   // same floor under it (no ledges / holes)
       if (taken.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.1 * 1.1 && Math.abs(p.y - y) < 1.5)) continue;
-      const type = pickType(), rot = openSide(phys, x, y, z, rnd() * Math.PI * 2);
-      const g = model(type, this.batch);
-      g.position.set(x, y, z); g.rotation.y = rot; seat(this.world, g, y, type);
+      let type = pickType(), s = null; if (type === 'jacket') { s = wallSpot(this.world, x, y, z, this.world.hangSolid || [], taken.map((p) => [p.x, y, p.z]), 4); if (!s) type = 'toolbox'; }
+      const rot = s ? s.rot : openSide(phys, x, y, z, rnd() * Math.PI * 2), g = s ? hungModel(this.batch) : model(type, this.batch);
+      if (s) { g.position.set(s.x, s.y + PEG, s.z); g.userData.lift = PEG; } else g.position.set(x, y, z); g.rotation.y = rot; if (!s) seat(this.world, g, y, type);
       this.group.add(g); batchParts(this.batch, g);
       const h = SIZE[type][1];
-      const c = { kind: 'container', type, table: type, title: LOOT_TABLES[type].name, pos: new THREE.Vector3(x, y + h * 0.6, z),
+      const c = { kind: 'container', type, table: type, title: LOOT_TABLES[type].name, pos: s ? hungPos({ ...s, hang: PEG }) : new THREE.Vector3(x, y + h * 0.6, z), hang: s ? PEG : 0,
         grid: null, revealed: null, searchTime: 1, model: g, extra: true };
       this.list.push(c); taken.push(c.pos);
     }
@@ -349,7 +374,7 @@ export class LootContainers {
   }
 
   prepare(c) {
-    if (!c.grid) { c.grid = generateLoot(c.table || c.type); c.revealed = new Set(); }
+    if (!c.grid) { c.grid = generateLoot(c.table || c.type); if (c.type === 'jacket') pocketKey(c.grid); c.revealed = new Set(); }
     if (!c.opened) { c.opened = true; this.seal(c, false); setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
   }

@@ -677,7 +677,7 @@ function aiCaptain(c, b, dt, tgt, face, hurt) {
         if (hdist(o.pos, b.pos) > 85 || !o.hostileTo(T)) continue;
         o.hear({ x: b.lastSeen.x, y: b.lastSeen.y, z: b.lastSeen.z }, 999, T); n++;
       }
-      if (isPlayer(g, T)) g.hud.toast?.('汽笛が鳴った — 港じゅうの敵が貨物船に集まってくる', 'warn');
+      if (isPlayer(g, T)) g.hud.toast?.('汽笛が鳴った — まわりの敵がこちらへ向かってくる', 'warn');
     }
     c.orderT = rand(2, 3.5);
   }

@@ -37,7 +37,7 @@ export function addContact(w, parent) {
     put(_p.x + x * c + z * s, y, _p.z - x * s + z * c, _e.y, hx, hz, k, m);
   }
   for (const l0 of w.loot) {                                             // under the container as it is really put down (facing and place corrected)
-    const l = placeLoot(w.mapId, l0), d = LOOT[l.type], y = l.y || 0; if (!d) continue;
+    const l = placeLoot(w.mapId, l0), d = LOOT[l.type], y = l.y || 0; if (!d || l.hang) continue;
     const [x, z, lift] = seatOf(w, l.type, l.x, y, l.z, l.rot || 0, l.fitted); put(x, y + lift, z, l.rot || 0, d[0], d[1], d[2] ?? 0.62, d[3] ?? 0.17);
   }
   for (const r of w.recs) {                                              // code-built boxes standing on the ground

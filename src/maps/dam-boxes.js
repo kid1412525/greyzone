@@ -162,9 +162,9 @@ const KINDS = {
 };
 
 const SETS = new Map();
-/** Give a container of src/loot.js its look. Safe to call again: a dressed box is left alone. */
+/** Give a container of src/loot.js its look. Safe to call again: a dressed box is left alone, and so are hung jackets and server cabinets: models of their own. */
 export function dressBox(K, c) {
-  const g = c.model; if (!g || g.userData.dm) return; g.userData.dm = true; const make = KINDS[c.type], P = g.position; if (!make) return;
+  const g = c.model; if (!g || g.userData.dm || c.hang || g.userData.type === 'server') return; g.userData.dm = true; const make = KINDS[c.type], P = g.position; if (!make) return;
   const v = Math.abs(Math.round(P.x * 31 + P.z * 17 + P.y * 7)) % 3, key = c.type + v; let S = SETS.get(key); if (!S) { S = make(mulberry32(700 + v * 13 + c.type.length * 101), v).map(([to, k]) => [to, k.out()]); SETS.set(key, S); }
   g.traverse((o) => { if (o.isMesh && o.material !== g.userData.led) o.visible = false; });
   const near = (g.userData.near = []); for (const [to, L] of S) { const p = to < 0 ? g : g.userData.opens[to]?.o; if (!p) continue; for (const [k, geo] of L) { const m = new THREE.Mesh(geo, k === 'label' ? labelMat() : K.M[k]); m.userData.deco = true; m.receiveShadow = true; m.castShadow = false; if (k === 'label') { m.renderOrder = 2; near.push(m); } p.add(m); } }

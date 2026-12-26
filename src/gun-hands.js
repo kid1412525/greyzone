@@ -195,7 +195,7 @@ export function updateGunHands(vm, s) {
   if (br > 0.001 && H.knob) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.ball || H.boltHold || (H.boltHold = boltHand());
-    R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), _h), br, H.ball ? H.ball.f : 'knob', H.ball ? clamp((br - 0.55) / 0.35, 0, 1) : br); if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e, 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
+    R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), _h), br, H.ball ? H.ball.f : 'knob', H.ball ? clamp((br - 0.55) / 0.35, 0, 1) : br); if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e + ((vm._bPrev ?? 0) > 0.5 ? 0.0045 * clamp(1 - G.bolt.rotation.z / 0.6, 0, 1) : 0), 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
   }
   if (H.mag?.s) {      // a hand that lay along the side goes out round the edge of the chassis, not through it, and settles on the grip only when the fingers are back in place
     const c = br > 0.001 ? Math.sin(Math.PI * br) ** 0.6 : 0, w = H.round = Math.max(c, damp(H.round || 0, 0, 16, dt)), k = 4 * off * (1 - off);

@@ -83,9 +83,15 @@ function search(o, F, near) {
   let R = null; for (let i = 0; i < 36; i++) { const u = Math.abs(F.b.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), e = u.addScaledVector(F.b, -u.dot(F.b)).normalize().applyAxisAngle(F.b, i * Math.PI / 18), q = bladeQ(F.b, e), c = local(o, F, q) + (near ? 0.5 * q.angleTo(near) ** 2 : 0); if (!R || c < R[1]) R = [q, c]; }
   return refine((q) => local(o, F, q) + (near ? 0.5 * q.angleTo(near) ** 2 : 0), R[0]);
 }
+/** How the knife is held in its guard (tools/melee-blows.mjs: 戦闘ナイフ, I): the model for every forward grip. */
+const KNIFE = { b: [-0.371, 0.799, -0.474], e: [0.770, -0.021, -0.637] };
 /** Rest pose [x, y, z, azimuth, elevation, (edge az, el)] or an explicit [x, y, z, b, e] → { p, q }. */
 export function rest(o, P, near) {
   if (P.q) return P; const p = new V3(P[0], P[1], P[2]);
+  if (P.fist) {      // the hand turned as it holds the knife (KNIFE below), then only as far as the blade has to point elsewhere
+    const b = new V3(P[3], P[4], P[5]).normalize(), q = bladeQ(new V3(...KNIFE.b), new V3(...KNIFE.e)).multiply(gripOf('b:knife').q).multiply(o.grip.q.clone().invert()); q.premultiply(new Q4().setFromUnitVectors(bladeOf(q), b)); const F = { p, b, wb: 5, edge: edgeOf(q), we: 2, lead: 0, slide: o.slideRest || 0, hold: 0, flat: 6, fl: 0.5 };
+    return { p, q: refine((x) => local(o, F, x), q)[0] };
+  }
   if (P.length === 9) {      // given in full: only brought inside what the wrist can do
     const b = new V3(...P.slice(3, 6)).normalize(), e = new V3(...P.slice(6, 9)).normalize(), F = { p, b, wb: 5, edge: e, we: 0.8, lead: 0, slide: o.slideRest || 0, hold: o.gripL ? 1 : 0, flat: o.flat ?? 14, fl: o.show || 0.54 };
     return { p, q: refine((q) => local(o, F, q), bladeQ(b, e))[0] };
@@ -199,10 +205,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // `settled` (melee-blows.mjs): the guard as it was set by eye afterwards. The ends of a blow that lie in the guard are carried over to it, the blow itself stays.
   const rnd = (v) => +(+r3(v)), unit = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
   for (const [name, W] of Object.entries(all)) {
-    const N = WEAPONS[name].settled; if (!N) continue; const G = W.guard.map(rnd), D = N.map((x, i) => x - G[i]), same = (k) => Math.max(...G.map((x, i) => Math.abs(x - rnd(k[i + 1])))) < 0.004;
+    let N = WEAPONS[name].settled; if (!N) continue; if (N.fist) { const R = rest({ grip: gripOf('b:' + name) }, N); N = [...R.p.toArray(), ...bladeOf(R.q).toArray(), ...edgeOf(R.q).toArray()].map(rnd); } const [ca, cb] = WEAPONS[name].carry || [0.16, 0.2], Qk = (v) => bladeQ(new V3(...v.slice(3, 6)), new V3(...v.slice(6, 9))), G = W.guard.map(rnd), turn = Qk(N).multiply(Qk(G).invert()), still = new Q4(), D = N.map((x, i) => x - G[i]), same = (k) => Math.max(...G.map((x, i) => Math.abs(x - rnd(k[i + 1])))) < 0.004;
     for (const c of Object.values(W)) {
       if (!c.w) continue; const a = same(c.w[0]), b = same(c.w.at(-1));
-      c.w = c.w.map(([u, ...v]) => { u = rnd(u); const k = Math.max(a ? 1 - sm(clamp(u / 0.16, 0, 1)) : 0, b ? 1 - sm(clamp((1 - u) / 0.2, 0, 1)) : 0); if (k <= 0) return [u, ...v]; const p = v.map((x, i) => rnd(x) + D[i] * k); return [u, ...p.slice(0, 3), ...unit(p.slice(3, 6)), ...unit(p.slice(6, 9))]; });
+      c.w = c.w.map(([u, ...v]) => { u = rnd(u); const k = Math.max(a ? 1 - sm(clamp(u / ca, 0, 1)) : 0, b ? 1 - sm(clamp((1 - u) / cb, 0, 1)) : 0); if (k <= 0) return [u, ...v]; const p = v.slice(0, 3).map((x, i) => rnd(x) + D[i] * k), q0 = still.clone().slerp(turn, k).multiply(Qk(v)), F = { p: new V3(...p), b: bladeOf(q0), wb: 4, lead: 0, slide: 0, hold: 0, lim: 0.8 }, q = k < 1 && WEAPONS[name].settled.fist ? refine((x) => local({ grip: gripOf('b:' + name) }, F, x) + 1.6 * x.angleTo(q0) ** 2, q0, 0.08)[0] : q0; return [u, ...p, ...bladeOf(q).toArray(), ...edgeOf(q).toArray()]; });
     }
     W.guard = N;
   }

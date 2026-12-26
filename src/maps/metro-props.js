@@ -432,10 +432,11 @@ export function makeKit(w, rt) {
       }
       // stairs + rails
       if (st) {
+        const SM = st.wood && w.props.on ? ['board', 0.32, { color: st.wood, nose: '#7a5c3c', surface: 'wood' }] : ['concrete'];
         for (let k = 0; k < top; k++) {
           const ln = lane(k), cx = (ln.a + ln.b) / 2;
-          if (k % 2 === 0) w.stairs(cx, st.sz, 'n', SW, fh, k * fh, 'concrete');
-          else w.stairs(cx, st.sz - run, 's', SW, fh, k * fh, 'concrete');
+          if (k % 2 === 0) w.stairs(cx, st.sz, 'n', SW, fh, k * fh, ...SM);
+          else w.stairs(cx, st.sz - run, 's', SW, fh, k * fh, ...SM);
         }
         for (let L = 0; L <= top; L++) {
           const y = L * fh;

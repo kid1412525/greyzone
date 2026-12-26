@@ -6,6 +6,10 @@
 .gz-qm-h em, .gz-qm em { font-style: normal; font-size: 9px; letter-spacing: 0.18em; color: #8c8a7e; margin-left: 5px; }
 .gz-qm-btn { margin-left: auto; background: rgba(217, 164, 65, 0.12); border: 1px solid rgba(217, 164, 65, 0.5); color: #f0d79a; padding: 5px 10px; cursor: pointer; font: inherit; }
 .gz-qm-btn:hover { background: rgba(217, 164, 65, 0.25); }
+.gz-qm-strip { margin-left: 8px; background: rgba(208, 96, 62, 0.12); border-color: rgba(208, 96, 62, 0.55); color: #f0b7a2; }
+.gz-qm-strip:hover { background: rgba(208, 96, 62, 0.28); }
+.gz-qm-strip:disabled { opacity: 0.35; cursor: default; background: none; }
+.gz-qm-h > em + .gz-qm-strip { margin-left: auto; }
 .gz-qm-x { background: none; border: 1px solid rgba(255, 255, 255, 0.15); color: #bbb; width: 28px; height: 26px; cursor: pointer; }
 .gz-qm-x:hover { color: #fff; border-color: #d0603e; }
 .gz-qm-body { display: grid; grid-template-columns: 1fr 318px; gap: 8px; margin: 6px 10px; }

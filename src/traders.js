@@ -49,7 +49,7 @@ const premium = (d) => !d.bossOnly && !has(['loot', 'key', 'case', 'melee', 'box
 // sells(d) → bool · ll(d) → loyalty needed · rate(d) → sell rate (share of item value) at LL1
 export const TRADERS = [
   {
-    id: 'haisagi', name: '補給屋「灰鷺」', short: '灰鷺', en: 'QUARTERMASTER', role: '武器・弾薬・アタッチメント', giver: 'haisagi',
+    id: 'haisagi', name: '補給屋「灰鷺」', short: '灰鷺', en: 'QUARTERMASTER', role: '武器・近接武器・弾薬・投擲物・アタッチメント', giver: 'haisagi',
     blurb: '拠点の古株の補給担当。銃と弾が回れば文句はない。長い付き合いの客には倉庫の奥の箱を開けてくれる。',
     color: '#9aa39a', markup: 1,
     sells: (d) => has(['weapon', 'ammo', 'mod', 'throwable', 'melee'], d.type),

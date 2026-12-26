@@ -25,8 +25,9 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // goldN: night. Level of the surroundings below which it is night and above which it is not · share of the light that is left then · share of `low` such a metal takes (it needs no help to be seen) ·
 // goldS: the sun on it. Share of its glare that is kept · where that levels off: a broad blaze over a whole side hides the metal, a clean light on the edges and curves shows it ·
 // goldB: in the hands. How fast the reflection changes along the gun (what is around stands near, not at infinity) · light left where the shooter's own body is reflected · light and depth of colour of a blasted face, whose grains throw the light at each other ·
+// goldP: what stands round the player, so that something travels over the gun when one turns. How far walls and woods rise over the skyline · difference between ground in the sun and in shade · between cloud and blue · how soft their edges get on a blasted face ·
 // hand: first-person scene, whose sky light has no reflection of its own, so the surroundings stand in for it (set by GunPass) · world: everywhere else
-export const GUN_LOOK = { trim: 1.7, crown: { value: 1.8 }, grain: { value: 1.2 }, fine: { value: 1.8 }, dot: { value: 1 }, sheen: { value: new THREE.Vector3(0.12, 0.60, 1.0) }, head: 0.5, near: 1, pupil: 1.9, wide: 22, gold: { value: new THREE.Vector4(0.36, 2.3, 9.0, 0.30) }, goldN: { value: new THREE.Vector4(0.095, 0.15, 0.30, 0.62) }, goldS: { value: new THREE.Vector2(0.20, 1.0) }, goldB: { value: new THREE.Vector4(4.0, 0.50, 0.84, 0.36) },      // sheen: brightest gloss of flat black, of flat bare metal, of thin edges (blued steel: a third of bare metal); 1 = a white card in the same light · head: shadow of the shooter on them when aiming · near: softness of the parts right before the eye then
+export const GUN_LOOK = { trim: 1.7, crown: { value: 1.8 }, grain: { value: 1.2 }, fine: { value: 1.8 }, dot: { value: 1 }, sheen: { value: new THREE.Vector3(0.12, 0.60, 1.0) }, head: 0.5, near: 1, pupil: 1.9, wide: 22, gold: { value: new THREE.Vector4(0.36, 2.3, 9.0, 0.30) }, goldN: { value: new THREE.Vector4(0.095, 0.15, 0.30, 0.62) }, goldS: { value: new THREE.Vector2(0.20, 1.0) }, goldB: { value: new THREE.Vector4(4.0, 0.50, 0.84, 0.36) }, goldP: { value: new THREE.Vector4(0.30, 2.9, 2.9, 0.55) },      // sheen: brightest gloss of flat black, of flat bare metal, of thin edges (blued steel: a third of bare metal); 1 = a white card in the same light · head: shadow of the shooter on them when aiming · near: softness of the parts right before the eye then
   hand: { key: 1, direct: [0.5, 0.44, 0.5], lamp: [0.65, 0.3], env: [0.9, 0.8, 1.0], graze: [1.2, 1.0], grey: 0.9, top: [0.85, 1.35], lift: 2.6, low: 0.5 }, world: { key: 1, direct: [0.8, 0.55, 0.8], lamp: [0, 0], env: [1.1, 0.7, 1.0], graze: [0.9, 0.6], grey: 0.4, top: [0.8, 1.5], lift: 1, low: 0 } };
 /** What stands around the player, for metals that show nothing else (gold, brass). It is fixed to the world: turn, and light and dark wander over the gun. hand-light.js fills it from the rays it sends out anyway.
  *  m: view -> world · open: how open the skyline is in eight directions (every 45°, from 0.2 rad) · sun: direction and strength of its glow in the sky · roof: 0 open sky … 1 ceiling · l0: the nearest lamp, direction and strength, c0 its colour */
@@ -87,7 +88,7 @@ function dropMap() {
 // ---------------- metal and polymer ----------------
 const V_PARS = 'attribute vec4 _micro;\nvarying vec4 vMicro;\nvarying vec3 vGunP, vGunN;\n';
 const F_PARS = `uniform sampler2D uGrain; uniform float uGrainK, uFine; uniform vec2 uGraze, uTop, uLamp; uniform vec3 uSpec, uEnvL, uMood; uniform mat3 normalMatrix; uniform sampler2D uDrops; uniform float uWet; uniform vec3 uFace, uSheen;
-varying vec4 vMicro; varying vec3 vGunP, vGunN; uniform vec4 uGold, uGoldN; uniform float uGoldK; uniform vec2 uGoldS; uniform vec4 uGoldB; float gGold = 0.0, gAo = 1.0, gDrop = 0.0, gHead = 1.0, gEdge = 0.0, gBlack = 0.0;      // gBlack: 1 = a black finish, 0 = a light one
+varying vec4 vMicro; varying vec3 vGunP, vGunN; uniform vec4 uGold, uGoldN; uniform float uGoldK; uniform vec2 uGoldS; uniform vec4 uGoldB; float gNight = 0.0, gUpw = 0.0, gGold = 0.0, gAo = 1.0, gDrop = 0.0, gHead = 1.0, gEdge = 0.0, gBlack = 0.0;      // gBlack: 1 = a black finish, 0 = a light one
 float gunLee(vec3 l, vec3 n) { return clamp(dot(n, l) + 3.0 * gAo * gAo - 1.0, 0.0, 1.0); }      // sun and muzzle flash only reach the bottom of a groove or the inside of a tube when they shine straight in
 vec3 gunGrain(float ph) {      // slope of the grain in gun space, taken on the plane the surface faces most. ph: phosphated steel, its crystals are coarse; anodised aluminium looks nearly smooth
   vec3 a = abs(vGunN), q = vGunP * ${(1 / TILE).toFixed(3)} * uFine; bool x = a.x > a.y && a.x > a.z, y = !x && a.y > a.z;
@@ -103,24 +104,26 @@ vec3 gunDrops(out float film) {      // slope of the drops in gun space; gDrop: 
   s *= 0.62; return x ? vec3(0.0, s.y, s.x) : y ? vec3(s.x, 0.0, s.y) : vec3(s, 0.0); }
 `;
 const PLACE_GL = `
-uniform mat3 uP_m; uniform float uP_open[8]; uniform vec4 uP_sun, uP_l0; uniform vec3 uP_c0; uniform float uP_roof, uCrown;
+uniform mat3 uP_m; uniform float uP_open[8]; uniform vec4 uP_sun, uP_l0; uniform vec3 uP_c0; uniform float uP_roof, uCrown; uniform vec4 uGoldP;
 /** How bright the surroundings are in the direction d of the world, as a share of the mean light: ground, what stands on the skyline, the bright strip over it, the sky with the glow round the sun. lamp: light of the nearest lamps in the same mirror. */
+float gunMass(float az, float a, float b, float c, float e) { return smoothstep(-e, e, sin(az * a + c) + 0.8 * sin(az * b - 1.7 * c) + 0.12); }      // things that stand side by side round the player: here one, there none, with an edge between them
 float gunPlace(vec3 d, float rough, out vec3 lamp) {
-  float az = atan(d.z, d.x), t = mod((az - 0.2) / 0.785398, 8.0), f = fract(t), w = mix(0.035, 0.30, rough); int i = int(t); f = f * f * (3.0 - 2.0 * f);
-  float a = 0.0, b = 0.0; for (int k = 0; k < 8; k++) { if (k == i) a = uP_open[k]; if (k == (i == 7 ? 0 : i + 1)) b = uP_open[k]; } float open = mix(a, b, f);
-  float line = mix(0.46, 0.04, open) + 0.045 * sin(az * 3.0 + 0.8) + 0.030 * sin(az * 7.0 + 2.1), sun = dot(normalize(d.xz + 1e-4), normalize(uP_sun.xz + 1e-4)) * 0.5 + 0.5, u = d.y;
-  float day = uP_sun.w, cl = sin(az * 2.0 + u * 5.0 + 0.6) * 0.6 + sin(az * 3.0 - u * 7.0 + 2.0) * 0.4, pt = sin(az * 3.0 + 1.0) * 0.6 + sin(az * 5.0 - u * 6.0) * 0.4;      // clouds; patches of earth, grass and shade
-  float ground = mix(uGold.x * 1.90, uGold.x * 0.95, smoothstep(0.05, 0.85, -u)) * (1.0 + 0.34 * pt) * mix(1.0, 0.70 + 0.65 * sun, day), wall = uGold.x * (0.28 + 0.55 * open) * (1.0 + 0.25 * sin(az * 5.0 + 1.0));
-  float sky = mix(1.0, 0.58, smoothstep(0.30, 0.95, u)) * (1.0 + mix(0.12, 0.34, day) * cl) * mix(1.0, 0.42 + 0.95 * sun * sun, day * (1.0 - 0.5 * smoothstep(0.6, 1.0, u))); sky += uGold.y * exp(-pow((u - line - 0.13) / (0.05 + 0.75 * w), 2.0)) * mix(0.55, 0.12 + 1.15 * sun * sun, day) * (0.35 + 0.65 * open);
-  sky += 2.2 * day * pow(max(0.0, dot(d, uP_sun.xyz)), mix(40.0, 6.0, rough)); sky = mix(sky, 0.62 + 0.95 * open + 0.18 * sin(az * 4.0), uP_roof);
-  float e = mix(ground, wall, smoothstep(-0.6 * w - 0.02, 0.6 * w + 0.02, u)); e = mix(e, sky, smoothstep(-w, w, u - line));
+  float az = atan(d.z, d.x), t = mod((az - 0.2) / 0.785398, 8.0), f = fract(t), w = mix(0.030, 0.26, rough), e1 = 0.10 + uGoldP.w * rough; int i = int(t); f = f * f * (3.0 - 2.0 * f);
+  float a = 0.0, b = 0.0; for (int k = 0; k < 8; k++) { if (k == i) a = uP_open[k]; if (k == (i == 7 ? 0 : i + 1)) b = uP_open[k]; } float open = mix(a, b, f), u = d.y, day = uP_sun.w;
+  float mass = gunMass(az, 5.0, 8.0, 0.8, e1), cloud = gunMass(az + 0.55 * u, 3.0, 7.0, 2.3, e1), field = gunMass(az - 0.45 * u, 4.0, 9.0, 1.4, e1);      // wall or wood on the skyline · cloud · ground in the sun or in shade
+  float line = mix(0.42, 0.02, open) + uGoldP.x * mass, sun = dot(normalize(d.xz + 1e-4), normalize(uP_sun.xz + 1e-4)) * 0.5 + 0.5;
+  float gk = pow(uGoldP.y, mix(0.55, 1.0, day));      // (without a sun the ground is more even)
+  float ground = mix(uGold.x * 1.90, uGold.x * 0.95, smoothstep(0.05, 0.85, -u)) * mix(1.0 / gk, gk, field) * mix(1.0, 0.70 + 0.65 * sun, day), wall = uGold.x * mix(0.62, 0.20, mass) * (0.6 + 0.6 * open);
+  float sky = mix(1.12, 0.72, smoothstep(0.30, 0.95, u)) * mix(1.0 / uGoldP.z, pow(uGoldP.z, 0.45), cloud) * mix(1.0, 0.36 + 1.05 * sun * sun, day * (1.0 - 0.5 * smoothstep(0.6, 1.0, u))); sky += uGold.y * exp(-pow((u - line - 0.09) / (0.04 + 0.62 * w), 2.0)) * mix(0.60, 0.14 + 1.25 * sun * sun, day) * (0.35 + 0.65 * open) * mix(1.0, 0.45, mass);
+  sky += 2.2 * day * pow(max(0.0, dot(d, uP_sun.xyz)), mix(40.0, 6.0, rough)); sky = mix(sky, (0.62 + 0.95 * open) * mix(0.62, 1.38, gunMass(az, 4.0, 7.0, 0.3, e1)), uP_roof);
+  float e = mix(ground, wall, smoothstep(-0.6 * w - 0.02, 0.6 * w + 0.02, u)); e = mix(e, sky, smoothstep(-0.8 * w, 0.8 * w, u - line));
   float p = mix(260.0, 9.0, smoothstep(0.04, 0.55, rough)), g = mix(1.6, 0.35, smoothstep(0.04, 0.55, rough)); lamp = uP_c0 * uP_l0.w * g * pow(max(0.0, dot(d, uP_l0.xyz)), p);
   return e;
 }
 `;
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', 'directLight.color *= gunLee( directLight.direction, geometryNormal ) * uFace.x * gHead;\n\t\tRE_Direct( directLight,');
 function skinShader(sh) {
-  sh.uniforms.uGrain = { value: grainMap() }; sh.uniforms.uGrainK = GUN_LOOK.grain; sh.uniforms.uEnvL = LEVEL.env; sh.uniforms.uSpec = LEVEL.direct; sh.uniforms.uLamp = LEVEL.lamp; sh.uniforms.uGraze = LEVEL.graze; sh.uniforms.uMood = LEVEL.mood; sh.uniforms.uTop = LEVEL.top; sh.uniforms.uFine = GUN_LOOK.fine; sh.uniforms.uDrops = { value: dropMap() }; sh.uniforms.uWet = LEVEL.wet; sh.uniforms.uFace = LEVEL.face; sh.uniforms.uSheen = GUN_LOOK.sheen; sh.uniforms.uCrown = GUN_LOOK.crown; sh.uniforms.uGold = GUN_LOOK.gold; sh.uniforms.uGoldN = GUN_LOOK.goldN; sh.uniforms.uGoldK = { value: this?.userData.allGold && !this.userData.paint ? 1 : GUN_LOOK.trim }; sh.uniforms.uGoldS = GUN_LOOK.goldS; sh.uniforms.uGoldB = GUN_LOOK.goldB; for (const k in PLACE) sh.uniforms['uP_' + k] = PLACE[k];
+  sh.uniforms.uGrain = { value: grainMap() }; sh.uniforms.uGrainK = GUN_LOOK.grain; sh.uniforms.uEnvL = LEVEL.env; sh.uniforms.uSpec = LEVEL.direct; sh.uniforms.uLamp = LEVEL.lamp; sh.uniforms.uGraze = LEVEL.graze; sh.uniforms.uMood = LEVEL.mood; sh.uniforms.uTop = LEVEL.top; sh.uniforms.uFine = GUN_LOOK.fine; sh.uniforms.uDrops = { value: dropMap() }; sh.uniforms.uWet = LEVEL.wet; sh.uniforms.uFace = LEVEL.face; sh.uniforms.uSheen = GUN_LOOK.sheen; sh.uniforms.uCrown = GUN_LOOK.crown; sh.uniforms.uGold = GUN_LOOK.gold; sh.uniforms.uGoldN = GUN_LOOK.goldN; sh.uniforms.uGoldK = { value: this?.userData.allGold && !this.userData.paint ? 1 : GUN_LOOK.trim }; sh.uniforms.uGoldS = GUN_LOOK.goldS; sh.uniforms.uGoldB = GUN_LOOK.goldB; sh.uniforms.uGoldP = GUN_LOOK.goldP; for (const k in PLACE) sh.uniforms['uP_' + k] = PLACE[k];
   sh.vertexShader = V_PARS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMicro = _micro; vGunP = position; vGunN = normal;');
   sh.fragmentShader = F_PARS + PLACE_GL + sh.fragmentShader
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -136,7 +139,7 @@ function skinShader(sh) {
   #endif
   { float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), gd = smoothstep(0.55, 0.90, metalnessFactor) * smoothstep(0.42, 0.68, 1.0 - lo / max(hi, 1e-3)) * smoothstep(0.06, 0.18, hi);      // gold: no large face is truly flat. Polished by hand it is a little crowned and wavy, so what it shows runs across it; blasted and polished lie farther apart than the picture alone gives
     if (gd > 0.0) { vec3 a = abs(vGunN), q = vGunP; float sd = smoothstep(0.55, 0.85, a.x), tp = smoothstep(0.55, 0.85, a.y), z = q.z * 23.0 + q.y * 9.0; vec3 cr = vec3(0.0, sd * clamp((q.y - 0.018) * 3.4, -0.20, 0.20), sd * 0.060 * sin(z) + (sd + tp) * 0.030 * sin(z * 2.3 + 1.7)) + vec3(tp * clamp(q.x * 6.0, -0.16, 0.16), sd * 0.022 * sin(z * 1.7 + q.y * 60.0), 0.0); normal = normalize(normal + normalMatrix * cr * gd * uCrown);
-      float m = texture2D(uGrain, vec2(q.z, q.y + q.x) * 1.9).r + texture2D(uGrain, vec2(q.y - q.x, q.z) * 5.3).r - 1.0, bl = smoothstep(0.24, 0.38, roughnessFactor); roughnessFactor = mix(roughnessFactor, clamp(mix(roughnessFactor * 0.72, roughnessFactor * 1.12 + 0.035 * m, bl), 0.05, 1.0), gd); } }
+      float m = texture2D(uGrain, vec2(q.z, q.y + q.x) * 1.9).r + texture2D(uGrain, vec2(q.y - q.x, q.z) * 5.3).r - 1.0, bl = smoothstep(0.24, 0.38, roughnessFactor); roughnessFactor = mix(roughnessFactor, clamp(mix(roughnessFactor * 0.64, roughnessFactor * 1.18 + 0.035 * m, bl), 0.05, 1.0), gd); } }
   if (uWet > 0.004) { float film; vec3 ds = gunDrops(film); diffuseColor.rgb *= 1.0 - 0.20 * film; roughnessFactor *= 1.0 - 0.30 * film;
     normal = normalize(mix(normal, gFlat * sqrt(max(0.05, 1.0 - dot(ds, ds))) + normalMatrix * ds, gDrop)); roughnessFactor = mix(roughnessFactor, 0.13, gDrop); metalnessFactor *= 1.0 - gDrop; diffuseColor.rgb *= 1.0 - 0.22 * gDrop; }`)
     .replace('#include <lights_fragment_begin>', LIGHTS)
@@ -155,6 +158,8 @@ function skinShader(sh) {
   float sp = dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, lm) / gc, k = inversesqrt(1.0 + sp * sp); vec3 am = vec3(k);
   if (gGold > 0.0) am *= mix(vec3(1.0), mix(vec3(1.0, 0.82, 0.54), vec3(1.0), smoothstep(0.0, 0.62, sp * mix(1.0, uGold.z, gGold))), uGold.w * gGold);      // light that has gone from gold to gold and back turns amber, then brown
   if (gGold > 0.0) { float Lo = dot((reflectedLight.directSpecular + reflectedLight.indirectSpecular) * am, lm); am *= mix(vec3(1.0), vec3(0.95, 1.10, 1.02), gGold * smoothstep(0.30, 0.02, Lo)); }      // the picture turns dim gold into copper: hold its hue
+  if (gGold > 0.0) { vec3 c = (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * am; float q = c.g / max(c.r, 1e-5), l = dot(c, lm), nt = gGold * gNight; am.g *= mix(1.0, clamp(q, mix(mix(0.60, 0.66, uP_roof), 0.52, gLamp), 0.685) / max(q, 1e-3), gGold);      // under red walls no copper, under green light no lemon: the hue of gold stays between two bounds, a little redder beside a sodium lamp
+    vec3 tint = mix(vec3(1.0), vec3(0.86, 0.97, 1.55), nt * (0.55 + 0.45 * smoothstep(0.2, 0.8, gUpw))); am *= tint; }      // at night the eye sees less colour, and what looks up shows the blue of the sky
   reflectedLight.directSpecular *= am; reflectedLight.indirectSpecular *= am; }`)
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
   float gDark = uMood.z * smoothstep(0.42, 0.10, envMapIntensity); vec3 gKey = vec3(1.0); float gLamp = 0.0;
@@ -167,6 +172,7 @@ function skinShader(sh) {
   #if NUM_HEMI_LIGHTS > 0
   if (gGold > 0.0) { float nr = smoothstep(1.6, 0.8, vViewPosition.z), bl = smoothstep(0.24, 0.40, material.roughness), rg = material.roughness; vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * uGoldB.x * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
     float env; vec3 lampR; env = gunPlace(uP_m * rr, rg, lampR); float body = gGold * nr * smoothstep(0.62, 0.96, dot(rr, vec3(0.0, -0.28, 0.96))), night = mix(uGoldN.z * uGoldK + (1.6 - uGoldN.z * uGoldK) * gLamp, 0.74, smoothstep(uGoldN.x, uGoldN.y, envMapIntensity));
+    gUpw = (uP_m * geometryNormal).y; gNight = (1.0 - smoothstep(uGoldN.x, uGoldN.y, envMapIntensity)) * (1.0 - uP_roof) * (1.0 - gLamp); env *= (1.0 + 0.38 * smoothstep(0.30, 0.55, gUpw) * (1.0 - smoothstep(0.84, 0.96, gUpw))) * (1.0 - 0.24 * gNight * (1.0 - gEdge));      // the slope over the flank looks into the open sky: the brightest line of the gun
     radiance *= mix(1.0, env * night, gGold) * mix(vec3(1.0), gKey, gGold * gLamp); radiance += lampR * gGold * gHead; radiance *= mix(1.0, uGoldB.y, body) * mix(vec3(1.0), uGoldB.z * mix(vec3(1.0), vec3(1.0, 0.90, 0.70), uGoldB.w), gGold * bl); }
   { vec3 sk = hemisphereLights[0].skyColor, gd = hemisphereLights[0].groundColor; float a = sk.x + sk.y + sk.z, b = gd.x + gd.y + gd.z, up = dot(geometryNormal, hemisphereLights[0].direction) * clamp((a - b) / max(a + b, 1e-4) * 1.25, -1.0, 1.0), k = mix(uTop.x * (1.0 + 1.3 * gDark), uTop.y, smoothstep(-0.15, 0.95, up));      // on the moon the light comes back from the ground
     irradiance = mix(irradiance, vec3(dot(irradiance, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.95), uMood.x) * k * gKey; radiance *= mix(k, 1.0, 0.25 + 0.75 * gDrop); }
@@ -184,14 +190,13 @@ function gunMaterial(m) {
 // ---------------- blades ----------------
 // Bare steel shows nothing but its surroundings: dark ground, a bright strip over the skyline, paler sky overhead. What the hand holds stands near, so the reflection runs along the blade and
 // travels over it as the wrist turns; the rougher the face, the softer its borders. Never less than what a grey card would give back in the same place: no black cut-outs against the sky.
-// x: what the ground gives · y: the strip over the skyline · z: share of the light around that a blade always returns · w: share left at night (it must not shine by itself)
-const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.30, 1.9, 0.80, 0.45) };
+// x: what the ground gives · y: the strip over the skyline · z: share of the light around that a blade always returns · w: share left at night, bluish like the sky (it must not shine by itself)
+const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.26, 1.7, 0.80, 0.29) };
 const STEEL_BLADES = /^melee:(knife|balisong|oboro)$/;
 function steelShader(sh) {
   sh.uniforms.uSteel = STEEL_LOOK;
-  sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.44, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 3.4 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
-    float u = dot(rr, hemisphereLights[0].direction), env = mix(uSteel.x, 1.0, smoothstep(-w, w, u - 0.02)) * mix(1.0, 0.66, smoothstep(0.40, 1.0, u)) + uSteel.y * (1.0 - 0.75 * material.roughness) * exp(-pow((u - 0.16) / (0.03 + 0.8 * w), 2.0)), day = mix(uSteel.w, 1.0, smoothstep(0.08, 0.34, envMapIntensity));
-    vec3 lm = vec3(0.2126, 0.7152, 0.0722); radiance = mix(radiance, max(radiance, vec3(dot(irradiance + iblIrradiance, lm) * RECIPROCAL_PI * uSteel.z)) * env * day, st); }
+  sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.32, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 4.6 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
+    float u = dot(rr, hemisphereLights[0].direction), env = mix(uSteel.x, 1.0, smoothstep(-w, w, u - 0.02)) * mix(1.0, 0.66, smoothstep(0.40, 1.0, u)) + uSteel.y * (1.0 - 0.75 * material.roughness) * exp(-pow((u - 0.16) / (0.03 + 0.8 * w), 2.0)), dk = smoothstep(0.08, 0.34, envMapIntensity); vec3 day = mix(uSteel.w * vec3(0.72, 0.95, 1.45), vec3(1.0), dk), lm = vec3(0.2126, 0.7152, 0.0722); radiance = mix(radiance, max(radiance, vec3(dot(irradiance + iblIrradiance, lm) * RECIPROCAL_PI * uSteel.z)) * env * day, st); }
   if (gGold > 0.0) { float nr = `);
 }
 
