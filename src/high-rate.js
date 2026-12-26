@@ -48,6 +48,12 @@ export function mapKeyFactor(id) {
   return d && d.type === 'key' && d.map && d.map !== curMap ? OFF_MAP_KEY : 1;
 }
 
+// ---- マップの難しさとレア度 (asked for 2026-12-27: the harder the map, the rarer the finds, only a little). Containers only (inventory.js):
+// what enemies wear is left as it was. Steps follow the danger stars and the level of the map (maps/index.js).
+export const MAP_STEP = { outskirts: 0, facility: 1, metro: 2, harbor: 3, dam: 3, space: 4 };
+const STEP_K = [0, 0, 0.03, 0.05, 0.07, 0.08];     // per step, by rarity tier: 一般 / 良品 / 希少 / 極希少 / 伝説 / 至宝
+export const mapRare = (id) => (id && typeof id === 'string' && ITEMS[id] && ITEMS[id].type !== 'melee' ? 1 + (MAP_STEP[curMap] || 0) * STEP_K[rarityOf(id)] : 1);
+
 /** Weight of a loot / gear entry for the current raid (high-rate and raid tier multiply; null = "nothing" entries). */
 export function rateWeight(id, w) {
   const T = RAID_TIERS[tier];
