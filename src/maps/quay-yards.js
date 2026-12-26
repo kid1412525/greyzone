@@ -46,9 +46,13 @@ export function quayWork(w, K) {
   hang(-49.0, 4.10, -2.6, 5.48, 0.6); L.day(-49.0, 3.95, -2.6, 19, 21); hang(-37.0, 4.10, -20.0, 5.48, 0.6, 'tlampD'); L.day(-37.0, 3.95, -20.0, 15, 19);
   // 第二冷蔵庫: behind the strips of the dock door
   hang(28.5, 3.75, -70.2, 5.38, 0.5); L.spot(28.5, 3.05, -69.9, 15, 18);
-  { const P = pools(w); w.late(() => P.done()); hang(28.5, 3.24, -66.1, 3.5, 0.62, 'ttube'); L.spot(28.5, 3.05, -66.1, 8, 11); P.door(28.5, -67.7, 0, 1, 2.0, 7.5, 1.5, '#dbe9f2', 0.30); P.spot(28.5, -65.9, 3.6, 0.8, '#d6e6f2'); P.wall('x', -67.84, 28.5, 2.2, 5.2, 2.3, 1, 1.0, '#d6e6f2');
+  { const P = pools(w); w.late(() => P.done()); // a batten as they are sold: channel with a dented hood, a tube between two sockets, hung from the canopy, its conduit along the sheets to the wall
+    const bx = (a, b, c, d, e, f, col, m = 'paint') => w.B(28.5 + a, b, -66.1 + c, 28.5 + d, e, -66.1 + f, m, m === 'paint' ? { ...NC, color: col } : NC);
+    bx(-0.68, 3.285, -0.045, 0.68, 3.345, 0.045, '#a9aca4'); for (const s of [-1, 1]) { bx(-0.68, 3.272, s > 0 ? 0.045 : -0.125, 0.68, 3.286, s > 0 ? 0.125 : -0.045, '#8f928a'); bx(-0.68, 3.232, s > 0 ? 0.118 : -0.125, 0.68, 3.272, s > 0 ? 0.125 : -0.118, '#7b6a58'); bx(s * 0.645 - 0.018, 3.215, -0.024, s * 0.645 + 0.018, 3.285, 0.024, '#d2d2c8'); bx(s * 0.48 - 0.006, 3.345, -0.006, s * 0.48 + 0.006, 3.5, 0.006, '#3c4143'); }
+    bx(-0.627, 3.222, -0.015, 0.627, 3.252, 0.015, '', 'ttube'); bx(-0.10, 3.345, -0.05, 0.10, 3.40, 0.05, '#7d817c'); bx(-0.010, 3.40, -0.010, 0.010, 3.5, 0.010, '#5c6060'); bx(-0.010, 3.478, -1.74, 0.010, 3.498, 0.010, '#5c6060'); L.spot(28.5, 3.05, -66.1, 8, 11); P.door(28.5, -67.7, 0, 1, 2.0, 7.5, 1.5, '#dbe9f2', 0.30); P.spot(28.5, -65.9, 3.6, 0.8, '#d6e6f2'); P.wall('x', -67.84, 28.5, 2.2, 5.2, 2.3, 1, 1.0, '#d6e6f2');
     // what was being loaded when they left
-    w.solid('forklift', 33.7, 0, -62.2, Math.PI, { tint: '#a89f88' }, true); w.solid('pallet', 24.3, 0, -65.2, 0.05, {}, true); w.solid('load_wrap', 24.3, 0.15, -65.2, 0.05, {}, true); w.solid('platscale', 30.95, 0, -64.35, Math.PI / 2, {}, true); }
+    w.solid('forklift', 24.32, 0, -63.42, Math.PI + 0.02, { tint: '#cbbfa6' }, true);      // forks under the load, half way through the job; the way along the containers is free
+    w.solid('pallet', 24.3, 0, -65.2, 0.05, {}, true); w.solid('load_wrap', 24.3, 0.15, -65.2, 0.05, {}, true); w.solid('platscale', 30.95, 0, -64.35, Math.PI / 2, { dye: 1, tint: '#8f8a78' }, true); }
   // クレーン下: on the leg one walks past
   overDoor(w, 20.6, 3.05, -3.5, 0, 1, 9, 15);
   // 船揚場: the shipwright's shed; a davit on the edge of the quay, tubs beside the planks

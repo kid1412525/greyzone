@@ -97,7 +97,7 @@ export function dressMap(w, K, Dr, M, ROADS, tint, holes, rectMinus) {
   facilityWork(w); honkanWork(w); snowWork(w);
   w.settle = () => { motorPoolSnow(w); honkanSnow(w); snowYards(w); facilityMarks(w); pools(w).done(); drifts(w, { kind: 'snow', h: [0.05, 0.36], wd: [0.6, 1.9], gaps: 0.34, rings: false }); };                                     // snow one can see the thickness of
   w.dampGround = false;                                                  // it is frozen outside
-  w.skyOver = { night: { top: '#04070e', horizon: '#2c3b59', fog: '#192234', bg: '#192234', clearTop: '#050914', clearHorizon: '#304162', clearFog: '#1b263b', hemi: 0.60 } };
+  w.skyOver = { night: { top: '#04070e', horizon: '#2c3b59', fog: '#192234', bg: '#192234', clearTop: '#050914', clearHorizon: '#304162', clearFog: '#1b263b', hemi: 0.80 } };
   w.sunOver = { day: { sunDir: [-0.62, 0.42, 0.66], skySun: [-0.62, 0.24, 0.66] }, dusk: { sunDir: [-0.90, 0.16, 0.40], skySun: [-0.90, 0.06, 0.40] } };
 }
 

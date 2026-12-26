@@ -42,7 +42,9 @@ function sheetMaterial() {
     fragmentShader: `uniform sampler2D tN; varying vec3 vW; varying vec4 vB, vE, vK, vF;${WET_GLSL}
       void main() {
         vec4 e = vec4(vW.xz - vB.xy, vB.zw - vW.xz) / max(vE, vec4(0.001)); float m = clamp(min(min(e.x, e.y), min(e.z, e.w)), 0.0, 1.0);      // distance to the four sides, each with its own soft width
-        float w; if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
+        float w; if (vF.x > 2.5) {      // one puddle in a hollow: round in the large, its shore frayed by the grain of the ground; deepest in the middle
+          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); float n = texture2D(tN, vW.xz / 5.3 + vK.y).r * 0.55 + texture2D(tN, vW.zx / 1.9 + vK.y * 1.7).g * 0.32 + texture2D(tN, vW.xz / 0.7).r * 0.13; w = vK.x + 0.62 * (1.0 - dot(q, q)) + (n - 0.5) * vF.w - 1.3 * smoothstep(0.80, 1.0, max(abs(q.x), abs(q.y)));
+        } else if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
           vec2 q = vF.x < 1.5 ? vW.xz : vW.zx; float n = texture2D(tN, vec2(q.x / 11.3, q.y / 2.9) + vK.y).r * 0.55 + texture2D(tN, vec2(q.x / 2.9, q.y / 1.1) + vK.y * 1.7).g * 0.33 + texture2D(tN, q / 0.9 + 0.37).r * 0.12; w = vK.x + (n - 0.5) * vF.w + 0.5 * (1.0 - smoothstep(0.0, vF.z, abs(q.y - vF.y)));
         } else w = wetField(tN, vW.xz, vK.x, vK.y); w -= (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
         float film = smoothstep(0.28, 0.50, w), pool = smoothstep(0.60, 0.80, w), rim = smoothstep(0.24, 0.32, w) * (1.0 - smoothstep(0.32, 0.46, w));
@@ -57,6 +59,7 @@ function sheetMaterial() {
  *  edge   soft width of the borders in metres: a number or [west, north, east, south]; 0 where the water meets a wall
  *  dark   0 … 1 how much the floor darkens · shine 0 … 1 strength of the mirror image · seed shifts the pattern
  *  flow   [1 = along x | 2 = along z, where it collects (the other coordinate), how far it reaches from there, how uneven 0 … 2]: a corridor with a fall to one side
+ *         [3, 0, 1, how frayed]: a single puddle that fills the rectangle as an ellipse
  *  h(x,z) height function for uneven ground (the sheet then follows it on a 1 m grid)
  */
 export function wetSheets(list, order = 2.2) {

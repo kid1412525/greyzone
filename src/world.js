@@ -343,8 +343,9 @@ export class World {
   /** A model with a collider measured from it (quarter turns), 画質 中・高 only: the tools of a trade that the old look never had. low: does not block the paths of the bots. Returns whether it stands there. */
   solid(name, x, y, z, yaw = 0, o = {}, low = false) {
     if (!this.props.has(name)) return false; const B = propBox(name), c = Math.round(Math.cos(yaw)), s = Math.round(Math.sin(yaw)), P = [[B.min.x, B.min.z], [B.max.x, B.max.z]].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
-    this.props.add(name, x, y, z, yaw, o);
-    this.late(() => this.phys.addBox(Math.min(P[0][0], P[1][0]), y, Math.min(P[0][1], P[1][1]), Math.max(P[0][0], P[1][0]), y + B.max.y, Math.max(P[0][1], P[1][1]), 'metal', { noNav: low })); return true;
+    this.props.add(name, x, y, z, yaw, o); const M = modelBoxes(name, x, y, z, yaw, o);
+    if (M) this.late(() => { for (const b of M) this.phys.addBox(...b, 'metal', { noNav: low }); });      // vehicles: piece by piece, or a forklift stops rounds above its forks
+    else this.late(() => this.phys.addBox(Math.min(P[0][0], P[1][0]), y, Math.min(P[0][1], P[1][1]), Math.max(P[0][0], P[1][0]), y + B.max.y, Math.max(P[0][1], P[1][1]), 'metal', { noNav: low })); return true;
   }
   /** One model for one old look. */
   model(name, x, y, z, yaw, legacy, o = {}) { return this.look(name, legacy, (place) => place(name, x, y, z, yaw, o)); }

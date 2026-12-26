@@ -138,7 +138,7 @@ export function buildOutskirts(w) {
     [79, -96, 87, -84.5, 0, []], [97, -96, 105, -84.5, 0, []], [87, -96, 97, -84.5, 0, [[92, -87.4]]], [79, -84.5, 105, -80, 0, [[95.25, -82.25]]], [79, -96, 95, -80, 3.7, [[91, -84]]], [95, -96, 105, -88, 3.7, [[100, -92]]], [95, -88, 105, -80, 3.7, []], [133, 131, 142, 139, 0, []]];
   w.lampOff = (l) => { for (const [x0, z0, x1, z1, y, on] of ROOMS) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1 && Math.abs(l.y0 - y) < 0.6) return !on.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2.4); return halls(l); };
   const halls = (l) => ((l.bay && l.x > -33 && l.x < 29 && l.z > -10 && l.z < 22) || (l.x > 97 && l.x < 111 && l.z > 114 && l.z < 123) ? OFF.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2) : null);
-  w.skyOver = { night: { top: '#04070e', horizon: '#2a3850', fog: '#171f2c', bg: '#171f2c', clearTop: '#050914', clearHorizon: '#2d3d5a', clearFog: '#192332', hemi: 0.50 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
+  w.skyOver = { night: { top: '#04070e', horizon: '#2a3850', fog: '#171f2c', bg: '#171f2c', clearTop: '#050914', clearHorizon: '#2d3d5a', clearFog: '#192332', hemi: 0.74 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
   w.sunOver = { day: { sunDir: [-0.74, 0.50, 0.42], skySun: [-0.74, 0.30, 0.42] }, dusk: { sunDir: [-0.92, 0.17, 0.30], skySun: [-0.92, 0.07, 0.30] } };
   const K = makeKit(w);
   K.inPaved = inPaved; w.grassAt = grassAt;

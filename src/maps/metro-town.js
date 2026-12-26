@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { Marks } from './marks.js';
 import { townLights } from './town-models.js';
+import { tavernRail } from './tavern-paper.js';
 import { addLockedRoom } from '../doors.js';
 import { FH, D, WIN, rectMinus, spans } from './metro-props.js';
 import { M_HALF, UGR, RAMP, CRATER, COLLAPSE, metroHeight, inR } from './metro.js';
@@ -627,8 +628,7 @@ function shades(w) {
 function izakaya(w) {
   const P = (n, x, y, z, a = 0, o) => w.props.add(n, x, y, z, a, o), tr = w.traces, CEIL = 3.1, BEAM = 2.93, NC = { collide: false };
   for (const z of [-62.3, -59.62, -57.4, -54.6]) w.B(z < -58.4 ? 28.15 : 29.5, BEAM, z - 0.075, 37.85, CEIL + 0.02, z + 0.075, 'board', { ...NC, color: '#2a1a10', surface: 'wood' });
-  for (const x of [32.95, 35.02]) P('tanzaku', x, BEAM - 0.475, -59.545, 0);             // the menu, on the beam over the bar, towards the guests
-  P('tanzaku', 37.822, 1.62, -59.2 + 0.35, -PI / 2);
+  tavernRail(w);                                                                         // the menu strips, the menu sheet and what is written on the blackboard: tavern-paper.js
   for (const [n, x, a] of [['chochin', 31.6, 0.12], ['chochin_b', 33.05, -0.3], ['chochin', 34.5, -0.1], ['chochin_b', 35.95, 0.5]]) { P(n, x, BEAM - 0.10, -57.4, a); w.B(x - 0.0075, BEAM - 0.11, -57.4075, x + 0.0075, BEAM, -57.396, 'metal', NC); }
   P('hood', 36.1, CEIL, -60.15);
   w.B(31.86, BEAM - 0.030, -59.545, 36.10, BEAM + 0.002, -59.515, 'board', { ...NC, color: '#8a6a3c', surface: 'wood' }); for (let x = 32.0; x < 36.1; x += 1.0) w.B(x - 0.012, BEAM - 0.034, -59.55, x + 0.012, BEAM + 0.055, -59.51, 'metal', NC);      // the rail the menu hangs from
@@ -672,14 +672,19 @@ function infill(w, K) {
   K.building(IZA);
   K.fascia('f_izakaya', 's', -51.85, 33.5, 2.9, 3.4); if (!w.props.on) K.noren('n_sake', 's', -51.85, 33.5, 2.2, 1.8); K.sideSign('v_izakaya', 's', -51.85, 29, 4.4, 0.55);
   for (const x of [31.2, 32.0, 35.0, 35.8]) { K.lantern(x, 2.2, -51.5, 0.34, x === 32.0 || x === 35.0, 0.05); K.fb('s', -51.85, x - 0.012, x + 0.012, 2.46, 2.485, 0, 0.37, 'metal', NC); }
-  K.crates(30.2, -51.5, 4, 11); K.crates(30.8, -51.5, 2, 12); K.fascia('f_izakaya', 'n', -64.15, 33, 2.9, 3.0);
+  if (w.props.has('beercase') && w.props.has('beercase_e')) for (const [x, z, n, full] of [[30.18, -51.52, 5, 1], [30.72, -51.50, 3, 0], [29.64, -51.55, 2, 1]]) {      // empties for the brewery's lorry, the top ones never taken in
+    for (let i = 0; i < n; i++) w.props.add(full && i === n - 1 ? 'beercase' : 'beercase_e', x + 0.02 * (w.hash(i, x) - 0.5), 0.022 + i * 0.235, z + 0.02 * (w.hash(x, i) - 0.5), (i % 2 ? PI : 0) + 0.05 * (w.hash(i, n) - 0.5)); w.late(() => w.phys.addBox(x - 0.24, 0, z - 0.19, x + 0.24, 0.022 + n * 0.235, z + 0.19, 'metal', { noNav: true })); }
+  else { K.crates(30.2, -51.5, 4, 11); K.crates(30.8, -51.5, 2, 12); }
+  K.fascia('f_izakaya', 'n', -64.15, 33, 2.9, 3.0);
   K.block({ x0: 38.2, z0: -64, x1: 46, z1: -52, h: 6.6, mat: 'mplaster', color: '#a8949a', shops: 'sn', faces: 'nse', signs: ['f_snack', 'f_mahjong', 'f_kissa'], seed: 21, roof: 'flat' });
   for (const x of [40, 41.6, 43.2, 44.8]) K.lantern(x, 2.25, -51.55, 0.34, x === 43.2);
   K.aboard('p_beer', 44.6, -51.2, 'x'); K.trash(47.2, -50.6, 5, 7); K.acUnit('s', -52, 45.2, 0.05, true);
-  for (let x = 28.6; x < 46; x += 4.4) K.g.wire(x, 3.6, -52, x + 0.6, 3.5, -48.1, 0.25);
-  for (let i = 0; i < 9; i++) K.lantern(29.4 + i * 1.9, 3.25 - Math.sin((i / 8) * PI) * 0.2, -50 + (i % 2 ? 0.05 : -0.05), 0.28, [1, 4, 5].includes(i));
-  K.g.wire(28.2, 3.6, -50, 46, 3.6, -50, 0.25);
-  alley(24, -52, 50, -48); alley(24, -66, 28, -52, '#74726a'); alley(46, -48, 50, -24, '#74726a'); K.litter(36, -50, 2.4); K.stain(42, -49.6, 2.2);
+  // wires from wall to wall, each end on an iron with an insulator; the row of lanterns hangs between the first and the last of them
+  const iron = (x, y, z, s) => { w.B(x - 0.02, y - 0.05, Math.min(z, z + s * 0.10), x + 0.02, y - 0.01, Math.max(z, z + s * 0.10), 'metal', { collide: false, color: '#5a5650' }); w.B(x - 0.05, y - 0.10, Math.min(z, z + s * 0.012), x + 0.05, y + 0.06, Math.max(z, z + s * 0.012), 'metal', { collide: false, color: '#4c4843' }); w.B(x - 0.026, y - 0.03, z + s * 0.10 - 0.026, x + 0.026, y + 0.05, z + s * 0.10 + 0.026, 'paint', { collide: false, color: '#c9c4b4' }); }, across = (x, y, x2, y2, sag) => { iron(x, y, -51.85, 1); iron(x2, y2, -48.15, -1); K.g.wire(x, y, -51.75, x2, y2, -48.25, sag); };
+  across(30.45, 3.72, 30.45, 3.72, 0.12); across(33.0, 3.78, 33.6, 3.60, 0.25); across(37.4, 3.78, 37.9, 3.60, 0.25); across(41.8, 3.78, 42.4, 3.60, 0.25); across(45.75, 3.72, 45.75, 3.72, 0.12);
+  for (let i = 0; i < 9; i++) K.lantern(31.0 + i * 1.8, 3.25 - Math.sin((i / 8) * PI) * 0.2, -50 + (i % 2 ? 0.05 : -0.05), 0.28, [1, 4, 5].includes(i));
+  K.g.wire(30.45, 3.6, -50, 45.75, 3.6, -50, 0.25);
+  alley(24, -52, 50, -48); alley(24, -66, 28, -52, '#74726a'); alley(46, -48, 50, -24, '#74726a'); K.litter(36, -50, 2.4);
   G.puddle(33, 0.03, -49.2, 1.2, 0.6); G.puddle(47.6, 0.03, -40, 0.8, 1.6);
   K.acUnit('e', 46.15, -30, 0.05, true); K.acUnit('e', 46.15, -31.2, 0.05, true); K.bin(47, -27, '#3a4a6a'); K.cardboard(46.9, -45.4, 0, 2); K.drum(49.2, -46.6, 0, '#3a3a3a');
 

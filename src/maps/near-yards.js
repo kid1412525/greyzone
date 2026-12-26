@@ -9,7 +9,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { lightVolumeShader, fewLights } from '../light-volume.js';
 import { propBox } from '../prop-models.js';
-import { blanket, blanketH, clods, Field } from './blanket.js';
+import { blanket, blanketH, clods, crown, caps, Field } from './blanket.js';
+import { lying } from './blanket-yards.js';
 import { netWall, netHeap, tub, floats } from './harbor-work.js';
 import { townLights, into } from './town-models.js';
 import { cartons } from './cartons.js';
@@ -62,7 +63,8 @@ export function shakoWork(w) {
   // what was still to go on the pickup: two loads side by side, in line with its tail
   w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 3, nz: 2, seed: 2, gone: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
   w.solid('compressor', 107.42, 0.04, 24.0, 0, {}, true); w.solid('gascyl', 107.5, 0.04, 22.6, 0.3, {}, true);
-  const P = pools(w); P.door(104.75, 26.55, 0, 1, 2.5, 5.2, 1.6, '#ffc488', 0.30); P.spot(104.6, 24.4, 2.2, 0.7, '#ffc88c'); P.wall('x', 26.52, 101.75, 1.4, 0.9, 1.7, 1, 0.8, '#ffbe78'); P.wall('x', 26.52, 107.75, 1.4, 0.9, 1.7, 1, 0.8, '#ffbe78');
+  const P = pools(w); P.door(104.75, 26.55, 0, 1, 2.5, 5.6, 1.9, '#ffc488', 3.1, 0.36); P.spot(104.6, 24.4, 2.2, 0.7, '#ffc88c', 0.6);
+  w.solid('suitcase_a', 112.55, 0.03, 30.35, 0.5, { dye: 1, tint: '#6b3a30' }, true);      // stood ready behind the pickup, and nobody came back for it
 }
 export function shakoAsh(w) {
   if (!w.props.on) return; const R = SHAKO, F = new Field(w), doors = [0, 1, 2, 3].map((i) => 98.15 + i * 6.6);
@@ -72,18 +74,38 @@ export function shakoAsh(w) {
   const depth = (x, z) => {
     const dw = z - 26.72, dd = Math.min(...doors.map((c) => Math.abs(x - c))), pier = sm(2.2, 2.7, dd), q = F.near(x, z); if (q <= 0) return -0.02;
     let d = 0.040 + 0.055 * (F.n(x, z, 3.6) - 0.46) + 0.020 * (F.n(x, z, 1.0, 1) - 0.5); d -= 0.060 * sm(0.50, 0.74, F.n(x, z, 5.4, 2));
-    d += (0.10 + 0.16 * F.n(x, 1.5, 1.7, 3)) * Math.exp(-dw / 0.45) * pier; d -= 0.05 * (1 - sm(0.2, 1.6, dw)) * (1 - pier);
-    if (q < 1.3) d += 0.11 * Math.exp(-q / 0.24) * (0.4 + 1.1 * F.n(x, z, 0.6, 8)); d -= 0.10 * (1 - rim(x, z, [R[0], 0, R[2], R[3]], 2.6)); return F.driven(x, z, d);
+    d += (0.14 + 0.26 * F.n(x, 1.5, 1.7, 3)) * Math.exp(-((Math.max(0, dw) / (0.42 + 0.5 * F.n(x, 4.5, 2.6, 4))) ** 1.3)) * pier; d -= 0.05 * (1 - sm(0.2, 1.6, dw)) * (1 - pier);
+    if (q < 1.3) d += 0.15 * Math.exp(-q / 0.28) * (0.4 + 1.1 * F.n(x, z, 0.6, 8)); d -= 0.10 * (1 - rim(x, z, [R[0], 0, R[2], R[3]], 2.6)); return F.driven(x, z, d);
   };
   blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.22, kind: 'ash', depth });
+  // blown in through the open bays: thick over the sill, then tongues along the floor
+  for (const i of [0, 1, 2]) { const x0 = 95.25 + 6.6 * i, x1 = x0 + 5.8, G = new Field(w); G.things(x0, 21, x1, 26.7); blanket(w, { x0, z0: 21.6, x1, z1: 26.72, step: 0.13, kind: 'ash', depth: (x, z) => { const v = 26.5 - z, mid = Math.abs(x - x0 - 2.9), q = G.near(x, z); if (q <= 0.02) return -0.02;
+    const lane = G.n(x + 0.22 * v, z * 0.22, 0.42, 21 + i) * 0.65 + G.n(x + 0.3 * v, z * 0.3, 1.1, 22 + i) * 0.6; let d = -0.010 + 0.040 * Math.exp(-Math.max(0, v) / 0.75) + 0.034 * sm(0.52, 0.86, lane) * Math.exp(-Math.max(0, v) / 1.9) + 0.030 * Math.exp(-q / 0.16) * Math.exp(-Math.max(0, v) / 1.7); d -= 0.05 * sm(2.3, 2.75, mid) * sm(0.1, 0.6, v); d *= i ? 1 : 0.8; return (Math.min(x - x0, x1 - x) < 0.05 || z < 21.8) ? -0.02 : d; } }); }
+  // … and on everything that looks up: thick in the open, a film on the car and the shelves inside
+  const rolling = (m) => /^(car|pickup|van)/.test(m);
+  crown(w, 'ash', lying(w, R, /^(pickup|car|van|load_|pallet|drum|toolcart|suitcase|tyre|dumpster)/), { h: (m) => (rolling(m) ? 0.030 : 0.024), drop: (m) => (rolling(m) ? 1.05 : 0.16) });
+  crown(w, 'ash', lying(w, [95, 18, 121, 26.6], /^(car|drum|compressor|tarpheap)/), { h: 0.013, drop: (m) => (rolling(m) ? 0.85 : 0.12) });
+  caps(w, 'ash', [0, 1, 2, 3].flatMap((i) => [[1.36, 0.016], [1.96, 0.020]].map(([y, h]) => [95.21 + 6.6 * i, 21.02, 95.59 + 6.6 * i, 25.48, y, h])));
+  closedNotice(w, 108.42, 1.72);
+}
+/** The order that closed the yard, pasted on the pier between two bays. */
+function closedNotice(w, x, y) {
+  const hit = w.phys.raycast(x, y, 28, 0, 0, -1, 2.5); if (!hit) return; const z = 28 - hit.t + 0.006, c = document.createElement('canvas'); c.width = 512; c.height = 724; const g = c.getContext('2d'), F = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif', t = (s, X, Y, px, wt = 600, col = '#24221e') => { g.font = `${wt} ${px}px ${F}`; g.fillStyle = col; g.fillText(s, X, Y); }; g.textBaseline = 'middle';
+  g.fillStyle = '#cfc8b2'; g.fillRect(0, 0, 512, 724); g.fillStyle = '#8f2a1e'; g.fillRect(24, 24, 464, 132); g.textAlign = 'center'; t('封 鎖', 256, 92, 96, 800, '#e6dfcb'); t('告 示', 256, 200, 44); g.textAlign = 'left';
+  ['降灰の濃度が基準を超えたため、', '本日十八時をもって車庫前の', '区画を封鎖する。'].forEach((s, i) => t(s, 44, 264 + i * 42, 29)); ['一、許可のない立入りを禁ずる', '一、車両は鍵を付けたまま残すこと', '一、手荷物は一人一つまで', '一、避難は北検問所へ'].forEach((s, i) => t(s, 44, 416 + i * 44, 26, 500)); t('第七物流区画 管理棟', 196, 632, 27); g.strokeStyle = 'rgba(150,34,24,.72)'; g.lineWidth = 5; g.strokeRect(410, 654, 48, 48); t('管', 419, 679, 30, 700, 'rgba(150,34,24,.72)');
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${i % 3 ? '96,82,56' : '60,58,52'},${0.03 + 0.07 * w.hash(i, 3)})`; g.beginPath(); g.ellipse(w.hash(i, 1) * 512, w.hash(i, 2) * 724, 8 + 60 * w.hash(i, 4), 6 + 40 * w.hash(i, 5), i, 0, 7); g.fill(); } for (let i = 0; i < 26; i++) { const X = w.hash(i, 6) * 512, l = 120 + 500 * w.hash(i, 7), e = g.createLinearGradient(0, 0, 0, l); e.addColorStop(0, 'rgba(66,62,54,.22)'); e.addColorStop(1, 'rgba(66,62,54,0)'); g.fillStyle = e; g.fillRect(X, 0, 2 + 10 * w.hash(i, 8), l); }
+  g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(512, 724); g.lineTo(512, 610); g.lineTo(486, 640); g.lineTo(470, 676); g.lineTo(428, 700); g.lineTo(410, 724); g.fill();      // a corner gone
+  const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; const G = new THREE.PlaneGeometry(0.50, 0.707, 4, 6), p = G.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / 0.5, b = p.getY(i) / 0.707; p.setZ(i, 0.018 * Math.max(0, -a - b - 0.35) ** 2 * 4 + 0.003 * Math.sin(b * 9 + a * 4)); } G.computeVertexNormals();
+  const o = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: m, roughness: 0.93, alphaTest: 0.5, side: THREE.DoubleSide })); o.position.set(x, y, z + 0.003); o.rotation.z = -0.018; o.receiveShadow = true; o.name = 'closed notice'; w.objects.add(o);
 }
 
 // ---------------------------------------------------------------- 本館正面
 export const HONKAN = [-30, -15.78, 26, 8];
 export function honkanWork(w) { if (!w.props.on) return; const L = townLights(w), P = pools(w), g = (x, z) => w.traces.ground?.(x, z) || 0; L.spot(0, 2.7, -14.6, 12, 15); /* the batten under the porch */
-  P.door(0, -15.7, 0, 1, 1.6, 7.5, 0.62, '#ffc588', 0.34); P.wall('x', -15.78, 0, 2.3, 4.8, 2.6, 1, 1.3, '#ffc27c'); P.door(-9, -15.7, 0, 1, 1.1, 3.6, 0.25, '#ffcf98', 0.3); P.wall('x', -15.78, -9, 1.6, 1.7, 1.25, 1, 2.0, '#ffc27c');      // somebody left the desk lamp on
-  // it ran on its own power at the end: the set stands by the wall, a lamp on a tripod shows the way to the tent
-  w.solid('genset', 13.0, g(13.0, -14.4), -14.4, 0, {}, true); w.solid('worklight', -4.9, g(-4.9, -10.2), -10.2, -2.3, {}, true); L.spot(-5.4, g(-4.9, -10.2) + 1.6, -9.8, 3.5, 9); L.halo(-5.1, g(-4.9, -10.2) + 1.62, -10.0, 1.6, '#ffe2b4', 1.5); P.spot(-7.0, -8.7, 3.4, 0.12, '#ffcf94');
+  P.door(0, -15.7, 0, 1, 1.6, 7.5, 0.80, '#ffc588', 3.0); P.wall('x', -15.78, 0, 2.3, 4.8, 2.6, 1, 1.3, '#ffc27c'); P.door(-9, -15.7, 0, 1, 1.1, 3.6, 0.25, '#ffcf98', 2.6); P.wall('x', -15.78, -9, 1.6, 1.7, 1.25, 1, 2.0, '#ffc27c');      // somebody left the desk lamp on
+  // it ran on its own power at the end: the set stands by the wall, a lamp on a tripod lights the steps and the way in
+  w.solid('genset', 13.0, g(13.0, -14.4), -14.4, 0, {}, true); const lx = 7.35, lz = -12.35, ly = g(lx, lz); w.solid('worklight', lx, ly, lz, -2.98, {}, true); L.spot(lx - 0.55, ly + 1.58, lz + 0.1, 11, 15); L.halo(lx - 0.22, ly + 1.60, lz + 0.04, 1.9, '#ffe2b4', 1.7); P.spot(lx - 3.0, lz + 0.7, 4.0, 0.55, '#ffd29a');      // beside the way, not in it
+  (w.cords ||= []).push([[11.33, g(11.3, -14.0), -13.95], [lx, ly, lz]]);
   // the guards burned pallets in a drum: cold now, the snow gone round it, what was left to burn beside it
   w.solid('drum', -8.3, g(-8.3, -10.2), -10.2, 0.7, { tint: '#5a3a28' }, true); for (let i = 0; i < 2; i++) w.solid('pallet', -9.9 + 0.05 * i, g(-9.9, -11.2) + 0.15 * i, -11.2 - 0.04 * i, 0.25 + 0.06 * i, {}, true);
 }
@@ -97,10 +119,15 @@ export function honkanSnow(w) {
     d -= 0.17 * sm(4.6, 2.9, Math.abs(x - 0.2) + 0.7 * (F.n(x, z, 1.1, 30) - 0.5)) * sm(-16, -13, z);                                      // the road was cleared …
     for (const e of [-4.7, 5.0]) d += (0.12 + 0.26 * F.n(z, e, 2.1, 31)) * Math.exp(-(((x - e - 0.5 * (F.n(z, e, 1.4, 32) - 0.5)) / 0.62) ** 2)) * sm(-11.4, -9.6, z) * (e > 0 ? sm(-4.6, -3.2, z) : 1);      // … and the banks stayed
     d += (0.22 + 0.30 * F.n(x, 1.5, 2.3, 3)) * Math.exp(-((dw / (0.7 + 0.6 * F.n(x, 4.5, 3.1, 4))) ** 1.35)) * sm(4.2, 5.4, Math.abs(x));
-    if (q < 1.6) d += 0.18 * Math.exp(-q / 0.34) * (0.6 + 0.8 * F.n(x, z, 0.7, 8)); d -= (0.10 + 0.10 * F.n(x, z, 0.9, 51)) * Math.exp(-(((x + 4.4) / 2.6) ** 2 + ((z + 9.4) / 1.9) ** 2)); d -= 0.26 * Math.exp(-(((x + 8.3) ** 2 + (z + 10.2) ** 2) / (1.0 + 0.5 * F.n(x, z, 0.8, 50)))); d -= 0.24 * (1 - rim(x, z, [R[0], -99, R[2], R[3]], 3.4)); return F.driven(x, z, d);
+    if (q < 1.6) d += 0.18 * Math.exp(-q / 0.34) * (0.6 + 0.8 * F.n(x, z, 0.7, 8)); const e = Math.hypot(x + 8.3, z + 10.2) + 0.34 * (F.n(x, z, 0.8, 50) - 0.5); d -= 0.13 * (1 - sm(0.45, 1.25, e)) - 0.035 * Math.exp(-(((e - 1.28) / 0.17) ** 2)); d -= 0.24 * (1 - rim(x, z, [R[0], -99, R[2], R[3]], 3.4));
+    // away from the cleared road nothing wears through to the ground: trodden and thawed snow freezes to a grey crust
+    const o = F.driven(x, z, d), off = sm(4.3, 5.3, Math.abs(x - 0.2)) * sm(0.2, 1.4, rim(x, z, [R[0], -99, R[2], R[3]], 1.4) * 1.4), least = off * (0.030 + 0.022 * F.n(x, z, 0.5, 52)); if (o[0] < least) o[0] = least; o[1] = Math.max(o[1], 0.62 * (1 - sm(0.35, 1.0, e))); return o;
   };
   blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.25, kind: 'snow', depth });
   const C = [], h = (i, k) => w.hash(i, k, 43); for (let i = 0; i < 70; i++) { const e = i % 2 ? -4.7 : 5.0, x = e + (e > 0 ? -1 : 1) * (0.5 + 0.8 * h(i, 1) ** 1.5), z = (e > 0 ? -3.2 : -9.4) + (e > 0 ? 10 : 16) * h(i, 2); if (F.near(x, z) < 0.2) continue; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, 0.02 + 0.055 * h(i, 3) ** 2, h(i, 4) < 0.3 ? 0.6 : 0]); } clods(w, 'snow', C);
+  // what looks up is white: the canopy, the board over it, the sills, the set, the pallets, the drum's rim, the bags
+  const L = [[-3.97, -15.68, 3.97, -13.63, 3.25, 0.13]]; for (const q of w.windows || []) if (q.axis === 'x' && Math.abs(q.fixed + 16) < 0.3 && q.a > -36 && q.b < 36 && q.y0 > 0.4 && q.y0 < 9) L.push([q.a - 0.11, -15.79, q.b + 0.11, -15.615, q.y0, 0.055]); caps(w, 'snow', L);
+  crown(w, 'snow', lying(w, [R[0], -15.7, R[2], R[3]], /^(genset|pallet|sandbags|barrier|drum|tarpheap|load_|crate)/), { h: (m) => (m === 'genset' ? 0.10 : /drum/.test(m) ? 0.035 : 0.075), drop: (m) => (m === 'genset' ? 1.9 : 0.16) });
 }
 
 // ---------------------------------------------------------------- 北の路地
