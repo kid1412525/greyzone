@@ -4,6 +4,7 @@
 // w,h = grid size (cells). price = base trader value (credits ₵).
 // ============================================================
 
+import { GUN_DMG } from './hp-scale.js';
 import { BARREL_ITEMS, BARREL_LOOT } from './barrels.js';
 import { ATTACH_EXTRA, ATTACH_LOOT, applyAttachTweaks } from './attach-extra.js';   // foregrips / suppressor variants / thin-rim optics   // weapon-specific barrels (mod slot 'barrel')
 
@@ -675,6 +676,8 @@ export function applyEconTune(rarityOf) {
   }
   for (const [id, p] of Object.entries(NEW_PRICE)) { const d = ITEMS[id]; if (d) { d.price0 ??= d.price; if (d.maxDur) d.repairPrice = d.price; d.price = p; } }      // repairPrice: mending costs what it did (repair.js)
 }
+
+for (const d of Object.values(ITEMS)) if (d.type === 'ammo' && d.dmg) d.dmg = Math.round(d.dmg * GUN_DMG * 10) / 10;
 
 export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金', repairkit: '修理キット' };
 

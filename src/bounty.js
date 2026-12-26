@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { ITEMS } from './items.js';
 import { raidTier } from './high-rate.js';
 import { rarityOf } from './rarity.js';
-import { Health } from './combat.js';
+import { foeHealth } from './combat.js';
 import { newItem } from './inventory.js';
 import { corpseStow } from './corpse-loot.js';
 import { rateWeight } from './high-rate.js';
@@ -169,7 +169,7 @@ export function bountyOnPopulate(mgr, world, playerSpawn, upgradeBotAmmo) {
   const tag = BOUNTY_TAGS[tier] || BOUNTY_TAGS.normal, name = genName();
   const [h0, h1] = HP_MUL[tier] || HP_MUL.normal;
   b.name = name; b.bounty = true;
-  b.health = new Health(b.K.hp * rnd(h0, h1));
+  b.health = foeHealth(b.K.hp * rnd(h0, h1), b.K.boss);
   b.aimMul = 0.6;
   upgradeGear(b, tier, upgradeBotAmmo);
   b.bountyDress = dressBounty;
@@ -180,7 +180,7 @@ export function bountyOnPopulate(mgr, world, playerSpawn, upgradeBotAmmo) {
   for (let i = 0; i < nG; i++) {
     const a = (i / nG) * Math.PI + rnd(0, 1.2);
     const e = mgr.spawn('mercenary', b.pos.x + Math.cos(a) * 3.2, b.pos.z + Math.sin(a) * 3.2, home);
-    if (e) { e.guardOf = name; e.aimMul = 0.85; e.health = new Health(e.K.hp * 1.2); }
+    if (e) { e.guardOf = name; e.aimMul = 0.85; e.health = foeHealth(e.K.hp * 1.2); }
   }
   const ang = Math.atan2(b.pos.x, -b.pos.z);   // 0 = north (−z), clockwise
   const dir = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][Math.round(((ang + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8];

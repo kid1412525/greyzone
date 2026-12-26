@@ -43,7 +43,7 @@ export const brTime = (mapId) => mapMeta(mapId).time || 20 * 60;
 export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
 export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
-export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
+export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.25, 1.2], gokuhi: [1.5, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
 export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
 const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / 赤) weapons
 export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [1.04, 1.3], gokuhi: [1.76, 2.2] };   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
@@ -52,8 +52,8 @@ const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* /
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '通常 · 現金と物資',
-  kimitsu: 'マップ全体が機密 · 体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
-  gokuhi: 'マップ全体が極秘 · 体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
+  kimitsu: 'マップ全体が機密 · 体力×1.25 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
+  gokuhi: 'マップ全体が極秘 · 体力×1.5 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
@@ -307,7 +307,7 @@ function next(dir) {
   const S = guest && !at ? null : dir.spawnSquad(id, P, at && { x: at.x, z: at.z }, { escortAdd: 1 + (BR_TIER_ESC[R.tier] || 0), hpMul: 1.25, tier: R.tier });
   if (!S) { R.queue.splice(k, 1); R.k--; R.wait = 0.5; return; }
   if (has('escort')) S.reinforce(S.escorts.length);
-  toughen(S.boss, (has('tough') ? 1.5 : 1) * (last ? 1.3 : 1));
+  if (has('tough')) toughen(S.boss, 1.5);
   R.squads.push(S); R.now = S; R.enter = 0.6;
 }
 

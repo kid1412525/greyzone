@@ -18,7 +18,7 @@ export function setHighRate(v) { on = !!v; }
 
 // ---- 作戦難度 (raid tier): ノーマル / 機密 / 極秘 — chosen in the map select (ui/map-select.js).
 // Higher tiers roll rarer loot and better-equipped enemies (bots.js wpick: fewer "no armor / no helmet"
-// rolls, rarer gear). Bosses get more HP (bosses.js TIER_HP: 機密 ×1.5 / 極秘 ×2, escorts ×1.2 / ×1.4). Entry needs a minimum gear value (GEAR).
+// rolls, rarer gear). Bosses get more HP (bosses.js TIER_HP: 機密 ×1.25 / 極秘 ×1.5, escorts ×1.2 / ×1.4). Entry needs a minimum gear value (GEAR).
 export const RAID_TIERS = {
   normal: { id: 'normal', jp: 'ノーマル', en: 'NORMAL', min: 0, mult: null, nullK: 1 },
   kimitsu: { id: 'kimitsu', jp: '機密', en: 'CLASSIFIED', min: 750000, mult: [0.55, 0.9, 1.7, 2.6, 3.2, 3.2], nullK: 0.4 },   // ≈ high-rate
