@@ -118,8 +118,10 @@ if (!touchMode) {
 	#endif
 	${c.slice(b)}`;
 }
-/** Walls, ground and models: what is turned away from the sun asks for no shadow (its samples are most of the cost of a wall under an overcast sky). Not for materials that let light through (skin, leaves). */
-export function fewLights(sh) {
+/** turn: people (src/chars): cloth is lit a little beyond the edge of the shade, and one look into the volume close to the skin is enough.
+ * Walls, ground and models: what is turned away from the sun asks for no shadow (its samples are most of the cost of a wall under an overcast sky). Not for materials that let light through (skin, leaves). */
+export function fewLights(sh, turn = 0) {
+  const near = turn ? '0.40' : '0.85';
   const c = THREE.ShaderChunk.lights_fragment_begin, sun = 'getDirectionalLightInfo( directionalLight, directLight );', at = c.indexOf(sun), re = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
   if (at < 0) return;      // three.js changed: keep its own text
   // Rooms: near walls and under ceilings the shadow map lets the sun through (its bias is thicker than a roof). Where the volume sees no sky at all there is no sun either — and nothing to look up.
@@ -129,9 +131,9 @@ export function fewLights(sh) {
   vec4 lvPre = vec4( 1.0, 0.0, 0.5, 0.5 ); float lvSun = 1.0;
   if ( uLVOn > 0.0 ) {
     vec3 lvM = inverseTransformDirection( geometryNormal, viewMatrix ); float lvW = 1.0 - smoothstep( 0.3, 0.6, abs( lvM.y ) );
-    vec3 lvQ = mix( cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + lvM * 0.85 + vec3( 0.0, 0.12 - 0.45 * lvW, 0.0 ), uLVP.xyz, uLVP.w );
+    vec3 lvQ = mix( cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + lvM * ${near} + vec3( 0.0, 0.12 - ${turn ? '0.0' : '0.45'} * lvW, 0.0 ), uLVP.xyz, uLVP.w );
     lvPre = texture( uLV, ( ( lvQ - uLVa ) * uLVb ).xzy );
-    if ( vViewPosition.z < 60.0 && lvW > 0.5 && lvPre.r < 0.6 && lvPre.r > 0.0 && uLVP.w < 0.5 ) lvPre.r = min( lvPre.r, texture( uLV, ( ( lvQ + lvM * 0.6 - vec3( 0.0, 0.45, 0.0 ) - uLVa ) * uLVb ).xzy ).r ); // a wall takes no light from the cell behind it or above the roof
+${turn ? '' : `    if ( vViewPosition.z < 60.0 && lvW > 0.5 && lvPre.r < 0.6 && lvPre.r > 0.0 && uLVP.w < 0.5 ) lvPre.r = min( lvPre.r, texture( uLV, ( ( lvQ + lvM * 0.6 - vec3( 0.0, 0.45, 0.0 ) - uLVa ) * uLVb ).xzy ).r ); // a wall takes no light from the cell behind it or above the roof`}
     lvSun = mix( 1.0, smoothstep( 0.004, 0.034, lvPre.r ), uLVOn );
   }
 #endif
@@ -140,7 +142,7 @@ export function fewLights(sh) {
   directLight.color *= lvSun; directLight.visible = directLight.visible && lvSun > 0.0;
 #endif
 `; if (k < 0 || k > at) return;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () => c.slice(0, k) + pre + c.slice(k, at) + sun + ' directLight.visible = dot( geometryNormal, directLight.direction ) > 0.0;' + dim + c.slice(at + sun.length).replace(re, `if ( directLight.visible ) { vec3 spec0 = reflectedLight.directSpecular; ${re}
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () => c.slice(0, k) + pre + c.slice(k, at) + sun + ' directLight.visible = dot( geometryNormal, directLight.direction ) > ' + turn.toFixed(2) + ';' + dim + c.slice(at + sun.length).replace(re, `if ( directLight.visible ) { vec3 spec0 = reflectedLight.directSpecular; ${re}
 #ifdef LV_PRE
  reflectedLight.directSpecular = mix( spec0, reflectedLight.directSpecular, uLVSun );
 #endif

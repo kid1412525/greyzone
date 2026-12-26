@@ -17,8 +17,10 @@ import { flatten, followBones } from './chars/hitbox.js';
 import { Contact } from './chars/contact.js';
 import { turn } from './chars/turn.js';
 import { newCast, suitParts, suitKind } from './chars/wardrobe.js';
-import { place } from './chars/assets.js';
+import { LIGHT, place } from './chars/assets.js';
+import { fewLights, lightVolumeShader } from './light-volume.js';
 import { scavNeutral, scavProvoke } from './scav.js';   // scavenger raid mode: neutral drifters
+LIGHT.patch = (sh) => { lightVolumeShader(sh); fewLights(sh, -0.3); const lamp = 'RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'; sh.fragmentShader = sh.fragmentShader.replace(lamp, `\n#ifdef GZ_FAR\nreflectedLight.directDiffuse += lvI.color * material.diffuseContribution * RECIPROCAL_PI * saturate( dot( geometryNormal, lvI.direction ) );   // no glints to be seen from there\n#else\n${lamp}\n#endif\n`); };   // -0.3: cloth lets light creep a little around the edge
 
 // faction: scav = drifters + boss + guards ; pmc = mercenaries
 export const KINDS = {
@@ -367,7 +369,7 @@ export class Bot {
   body() {
     if (this.v || !DATA.ready || this.suitWait) return; const g = this.mgr.game, o = makeOutfit(this), late = missing(o.list); if (late) { loadMore(late); return; } charAtlas(g.renderer, g.quality?.pbr === false);
     try { this.v = new CharView({ root: this.m.root, list: o.list, bind: o.bind, gun: this.weapon, shape: o.shape, style: o.style, soft: true }); if (o.scale) this.m.root.scale.setScalar(o.scale); } catch (e) { console.warn('[chars]', this.kind, e); DATA.ready = false; return; }
-    this.marks = [[this.glint, 5, 0, 0.10, 0.13], [this.laserEmitter, 26, 0, 0.06, -0.55]].filter((e) => e[0]); for (const e of this.marks) this.m.root.add(e[0]); this.laserEmitter?.scale.setScalar(0.011);   // light points of the marksmen ride on the head / the rifle
+    this.marks = [[this.glint, 26, 0, this.v.gun?.sight?.y ?? 0.114, -0.30], [this.laserEmitter, 26, 0, 0.06, -0.55]].filter((e) => e[0]); for (const e of this.marks) this.m.root.add(e[0]); this.laserEmitter?.scale.setScalar(0.011);   // light points of the marksmen ride on the rifle (front lens of the scope, laser)
     flatten(this.m); if (!this.alive || this.downed) this.fall('thorax');
   }
   /** Distance to the camera, corrected for the zoom, and whether the picture quality is low. */
