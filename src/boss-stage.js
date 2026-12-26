@@ -95,12 +95,12 @@ export function mood(g, name) { const W = g.weather; if (!W || W.mood === name) 
 let SHELLS = [];
 const SHELL = () => ({ ...ITEMS.t_frag, blast: 90, blastR: 5, fragR: 10, fragDmg: 13, fragPen: 12 });
 export function shelling(g, st, dt, boss) {
-  const P = g.player; st.cd = (st.cd ?? 5) - dt;
+  const P = g.player; st.cd = (st.cd ?? 14) - dt;
   if (st.cd <= 0) {
     const roof = P.dead || P.downed || g.phys.raycast(P.pos.x, P.pos.y + 1.9, P.pos.z, 0, 1, 0, 45);
     if (roof) st.cd = 1.5;
     else {
-      st.cd = rand(9, 12); g.weather?.thunder?.(1.6);
+      st.cd = rand(24, 30); g.weather?.thunder?.(1.6);      // was every 9–12 s: far too often (2026-12-26)
       const v = P.vel || { x: 0, z: 0 };
       for (let i = 0; i < 3; i++) {
         const a = rand(0, 6.28), r = i ? rand(4.5, 8) : 0, x = P.pos.x + v.x * (i ? 0.8 : 0.35) + Math.sin(a) * r, z = P.pos.z + v.z * (i ? 0.8 : 0.35) + Math.cos(a) * r;

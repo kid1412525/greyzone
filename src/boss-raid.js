@@ -324,7 +324,7 @@ function update(dir, dt) {
     else if (!S) { R.wait -= dt; if (R.wait <= 0) next(dir); }
     else if (R.k === R.queue.length - 1 && !R.phase2 && !introOn() && S.boss.health.total < S.boss.health.max * 0.5) {
       R.phase2 = true; const n = S.reinforce(2 + (BR_TIER_ESC[R.tier] || 0)); mood(g, 'storm'); g.audio.sfx('boss_sting'); g.camShake?.(0.5);
-      S.boss.aimMul = (S.boss.aimMul || 1) * 0.8; R.shell ||= {}; R.shell.cd = 3.5; S.bark?.('angry', true); g.hud.toast(`${S.boss.name} — 増援 ${n} 人と砲撃を呼んだ`, 'warn');
+      S.boss.aimMul = (S.boss.aimMul || 1) * 0.8; R.shell ||= {}; R.shell.cd = 6; S.bark?.('angry', true); g.hud.toast(`${S.boss.name} — 増援 ${n} 人と砲撃を呼んだ`, 'warn');
     }
     if (R.shell && (R.now || R.shell.cd < 3)) shelling(g, R.shell, dt, R.now?.boss || null);
   }

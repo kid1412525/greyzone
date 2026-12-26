@@ -539,7 +539,7 @@ export const ITEMS = {
   m_band2: { name: '圧迫止血帯「結」', short: '止血帯', type: 'med', w: 1, h: 1, uses: 4, price: 38000, minLv: 5, stopBleed: true, bandHeal: 67, useTime: 1.2, color: '#a873e0', fxText: '止血時に体力+15', desc: '包帯の上位互換。強く締めて素早く止血し、4回使える。止血のたびに体力も少し戻る。[4]' },
   m_band3: { name: '再生ドレッシング「金繕」', short: '金繕', type: 'med', w: 1, h: 1, uses: 8, price: 72000, minLv: 12, stopBleed: true, bandHeal: 156, useTime: 0.8, color: '#e8c03a', fxText: '止血時に体力+35', desc: '「結」の上位互換。傷口に貼るだけで止血と組織再生を促す金糸入りの被覆材。8回使え、処置は一瞬。[4]' },
   // 回復: 応急キット(緑) → 大型医療キット「千寿」(紫) → 戦術医療キット「不死鳥」(金)
-  m_kit3: { name: '戦術医療キット「不死鳥」', short: '不死鳥', type: 'med', w: 2, h: 1, uses: 4470, price: 110000, minLv: 14, heal: 4470, stopBleed: true, restore: true, useTime: 3.0, color: '#e8c03a', desc: '「千寿」の上位互換。総回復量1000、処置も速く、止血に加えて骨折まで治す。[5]' },
+  m_kit3: { name: '戦術医療キット「不死鳥」', short: '不死鳥', type: 'med', w: 2, h: 1, uses: 4470, price: 110000, minLv: 14, heal: 4470, stopBleed: true, restore: true, autoPain: 90, useTime: 3.0, color: '#e8c03a', desc: '「千寿」の上位互換。総回復量1000、処置も速く、止血に加えて骨折まで治す。[5]' },
   // 外科: 外科キット(青) → 外科キット「鉗子」(紫) → 高度外科キット「白衣」(金)
   m_surg3: { name: '外科キット「鉗子」', short: '鉗子', type: 'med', w: 2, h: 1, uses: 5, price: 46000, minLv: 8, restore: true, stopBleed: true, useTime: 6.0, color: '#a873e0', desc: '外科キットの上位互換。骨折の治療（5回）に止血も加わり、処置も速い。[6]' },
   // 鎮痛: 鎮痛剤(灰) → 強力鎮痛剤「無痛」(紫) → 鎮痛アンプル「鎮魂」(金)
@@ -652,9 +652,9 @@ for (const d of Object.values(ITEMS)) {
 // guns only a boss carries: dearer than any gold gun of the shops (2026-12-26). Everything else that had been raised with them went back to its old price
 // when the player asked for it. The colour stays: it comes from price0 / rarity.
 const NEW_PRICE = { w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000 };
-// 2026-12-26, agreed with the player: purple valuables ×1.5, gold ones ×2, medicine −40 % to buy and to sell. Not the bosses' things (bossOnly, medal) and
+// 2026-12-26, agreed with the player: purple valuables ×1.5, gold ones ×2, medicine −40 % to buy and to sell. Bosses' guns and gear stay; not
 // not the moon rock, whose price was named by the player.
-const FIXED_PRICE = new Set(['l_bossmedal', 'l_moonrock']);
+const FIXED_PRICE = new Set(['l_moonrock']);
 export function applyEconTune(rarityOf) {
   if (applyEconTune.done) return;
   applyEconTune.done = true;
@@ -668,8 +668,9 @@ export function applyEconTune(rarityOf) {
     else if (d.type === 'ammo' && (r === 3 || r === 4)) { d.rarity = r; if (d.price0 == null) d.price0 = d.price; d.price = Math.round(d.price * 2); }
   }
   for (const [id, d] of Object.entries(ITEMS)) {
-    if (!(d.price > 0) || FIXED_PRICE.has(id) || d.bossOnly) continue;
-    const k = d.type === 'med' ? 0.6 : d.type === 'loot' ? [1, 1, 1, 1.5, 2, 1][r0[id]] : 1;
+    if (!(d.price > 0) || FIXED_PRICE.has(id)) continue;
+    const k = d.type === 'loot' && (d.bossOnly || id === 'l_bossmedal') ? 2.5 :      // the bosses' things ×2.5, agreed 2026-12-26
+      d.bossOnly ? 1 : d.type === 'med' ? 0.6 : d.type === 'loot' ? [1, 1, 1, 1.5, 2, 1][r0[id]] : 1;
     if (k !== 1) { d.price0 ??= d.price; d.price = nicePrice(d.price * k); }
   }
   for (const [id, p] of Object.entries(NEW_PRICE)) { const d = ITEMS[id]; if (d) { d.price0 ??= d.price; if (d.maxDur) d.repairPrice = d.price; d.price = p; } }      // repairPrice: mending costs what it did (repair.js)

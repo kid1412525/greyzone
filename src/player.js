@@ -1,4 +1,4 @@
-import { hpn } from './hp-scale.js';
+import { hpn, HP_K } from './hp-scale.js';
 import { kitsLeft, kitUsed } from './boss-rules.js';
 import { introOn } from './boss-stage.js';
 import { goDown, hurtDown } from './player-down.js';
@@ -32,6 +32,7 @@ import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, q
 import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
 
 // 医薬品の系統（紫・金の上位互換を含む）— 処置ロジックを共有する
+const PAIN_FEE = 50;   // what a kit with autoPain pays for the painkiller, on the scale of 100
 const MED_KIND = { m_band: 'band', m_band2: 'band', m_band3: 'band', m_kit: 'kit', m_kit2: 'kit', m_kit3: 'kit', m_surg: 'surg', m_surg2: 'surg', m_surg3: 'surg', m_pain: 'pain', m_pain2: 'pain', m_pain3: 'pain' };
 const medKind = (id) => MED_KIND[id] || null;
 const MED_HOLD = { m_pain3: 'stim' };   // 見た目の動きだけ: アンプル「鎮魂」は錠剤ではなく注射
@@ -200,8 +201,11 @@ export class Player {
       const rp = d.restore ? H.restoreOne() : null;   // 不死鳥: also repairs one disabled part (before healing)
       kitUsed(); const used = H.heal(item.uses);
       H.bleeding = false;
-      consume(Math.max(1, Math.round(used)));
-      this.toast(`+${hpn(used)} 回復${rp ? `・${PART_LABEL[rp]}の骨折を治した` : ''}`, 'good');
+      // 不死鳥: with no painkiller running, 50 of what the kit holds is traded for one (autoPain = seconds)
+      const fee = Math.round(PAIN_FEE / HP_K), pain = d.autoPain && !(H.painkiller > 0) && item.uses - Math.round(used) >= fee;
+      if (pain) H.painkiller = d.autoPain;
+      consume(Math.max(1, Math.round(used)) + (pain ? fee : 0));
+      this.toast(`+${hpn(used)} 回復${rp ? `・${PART_LABEL[rp]}の骨折を治した` : ''}${pain ? `・鎮痛${d.autoPain}秒` : ''}`, 'good');
     } else if (kind === 'surg' && !d.stopBleed) { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}の骨折を治した`, 'good'); } }
     else if (kind === 'surg') {   // 外科キット「鉗子」 / 「白衣」: restore one part + stop bleeding (+ short painkiller) (HP healing: 大型医療キット)
       const msg = [];
@@ -714,6 +718,8 @@ export class Player {
       }
       if (controls && input.pressed('reload') && !this.reload && !this.med && !this.ammoMenu) {
         const types = supplyAmmoTypes(g.profile, d.caliber, g);
+        // the wheel comes up whenever there is a choice: also with one kind in the bag while another is in the gun (gold loaded, purple carried)
+        if (it.loaded > 0 && types.length && !types.includes(it.ammoType)) types.unshift(it.ammoType);
         if (types.length >= 2) this.ammoMenu = { t: 0, open: false, types, vx: 0, vy: 0, sel: Math.max(0, types.indexOf(it.ammoType)) };
         else this.startReload();
       }
@@ -730,7 +736,8 @@ export class Player {
         } else {
           const pick = A.open ? A.types[A.sel] : null;
           this.closeAmmoMenu();
-          this.startReload(pick);
+          // the kind that is in the gun, with none of it left in the bag, was chosen: leave the gun as it is
+          if (!(pick && pick === it.ammoType && !supplyAmmoCount(g.profile, pick, g))) this.startReload(pick);
         }
       }
       // reload progress

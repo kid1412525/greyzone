@@ -229,7 +229,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       if (d.healPool) { R('修復回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`); R('回復量', 'HP POOL', `${hpPool(it.pool ?? d.healPool, d.healPool)} / ${hpPool(d.healPool)}`); }
       else if (d.heal) R('回復量', 'HP POOL', `${hpPool(it.uses, d.uses)} / ${hpPool(d.uses)}`);
       else if (d.uses > 1) R('使用回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`);
-      R('効果', 'EFFECT', [d.heal && '体力回復', d.stopBleed && '止血', d.restore && '骨折を治す', d.painkiller && `鎮痛 ${d.painkiller}秒`, d.fxText].filter(Boolean).join('・'));
+      R('効果', 'EFFECT', [d.heal && '体力回復', d.stopBleed && '止血', d.restore && '骨折を治す', d.painkiller && `鎮痛 ${d.painkiller}秒`, d.autoPain && `鎮痛が切れていれば耐久50と引き換えに鎮痛 ${d.autoPain}秒`, d.fxText].filter(Boolean).join('・'));
       R('使用時間', 'USE TIME', `${d.useTime}s`);
       break;
     case 'cash':
@@ -1227,16 +1227,16 @@ export class InventoryUI {
     // loose swap: no item right under the cursor → the single item overlapping the drop footprint
     let swapWith = under && under !== it ? under : null;
     if (!valid && this.swapIn(grid, it)) {
-      const hit = new Set();
-      for (let yy = py; yy < py + h; yy++) for (let xx = px; xx < px + w; xx++) {
+      const hit = new Set(), qx = clamp(px, 0, Math.max(0, grid.w - w)), qy = clamp(py, 0, Math.max(0, grid.h - h));   // held over the edge: the nearest place inside
+      for (let yy = qy; yy < qy + h; yy++) for (let xx = qx; xx < qx + w; xx++) {
         const o = xx >= 0 && yy >= 0 && xx < grid.w && yy < grid.h ? grid.at(xx, yy) : null;
         if (o && o !== it) hit.add(o);
       }
       if (!swapWith && hit.size === 1) swapWith = [...hit][0];
       // several small items under the drop (e.g. two 1×1 under a 1×2) → swap them all into the space the dragged item leaves
-      if (hit.size > 1 && hit.size <= 6 && from?.grid && ![...hit].some((o) => this.uidMap.get(o.uid)?.hidden)) {
+      if ((hit.size > 1 || (hit.size === 1 && (qx !== px || qy !== py))) && hit.size <= 20 && from?.grid && ![...hit].some((o) => this.uidMap.get(o.uid)?.hidden)) {
         const list = [...hit];
-        if (this.gridSwapMany(it, from, list, grid, this.drag.rot, px, py, false)) return { kind: 'gswap', grid, key, unders: list, x: px, y: py, valid: true, label: '入替 SWAP', rect: { left: ox + px * cell, top: oy + py * cell, width: w * cell, height: h * cell } };
+        if (this.gridSwapMany(it, from, list, grid, this.drag.rot, qx, qy, false)) return { kind: 'gswap', grid, key, unders: list, x: qx, y: qy, valid: true, label: '入替 SWAP', rect: { left: ox + qx * cell, top: oy + qy * cell, width: w * cell, height: h * cell } };
       }
     }
     if (!valid && swapWith && !this.uidMap.get(swapWith.uid)?.hidden) {
@@ -1553,8 +1553,10 @@ export class InventoryUI {
         let spot = null;
         for (let y = sA.y; y < sA.y + ah && !spot; y++) for (let x = sA.x; x < sA.x + aw && !spot; x++) for (const r of [u.rot, !u.rot]) if (!spot && g.fits(u, x, y, r)) spot = { x, y, rot: r };
         spot = spot || g.findSpot(u);
+        let into = g;
+        if (!spot) for (const x of [...this.profile.carryGrids(), this.mode === 'stash' ? this.profile.stash : null]) if (x && x !== g && x !== grid && x !== u.grid && this.allowedIn(x, u) && (spot = x.findSpot(u))) { into = x; break; }
         if (!spot) { ok = false; break; }
-        g.place(u, spot.x, spot.y, spot.rot); placed.push(u);
+        into.place(u, spot.x, spot.y, spot.rot); placed.push([u, into]);
       }
     }
     if (ok && commit) {
@@ -1562,7 +1564,7 @@ export class InventoryUI {
       if (this.isLoot(g)) for (const u of unders) this.loot.revealed?.add(u.uid);
       return true;
     }
-    for (const u of placed) g.remove(u);
+    for (const [u, into] of placed) into.remove(u);
     grid.remove(it);
     for (const s of snap) { Object.assign(s.u, { x: s.x, y: s.y, rot: s.rot }); grid.items.push(s.u); }
     Object.assign(it, sA); this.reattach(it, from);

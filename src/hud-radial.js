@@ -24,6 +24,7 @@ export function medInfo(d) {
   if (d.stopBleed) tags.push([d.bandHeal ? `止血 · 体力+${hpn(d.bandHeal)}` : '止血', C.bleed]);
   if (d.restore) tags.push(['骨折を治す', C.surg]);
   if (d.painkiller) tags.push([`鎮痛 ${secText(d.painkiller)}`, C.pain]);
+  if (d.autoPain) tags.push([`鎮痛 ${secText(d.autoPain)}（耐久50）`, C.pain]);
   if (d.fx) tags.push([d.fxTag || '効果', fx.cleanse ? C.clean : fx.unburden ? C.light : C.stam]);
   const cat = d.heal > 0 ? ['回復', C.heal] : d.restore ? ['外科', C.surg] : d.painkiller ? ['鎮痛', C.pain] : d.stopBleed ? ['止血', C.bleed]
     : fx.cleanse ? ['状態異常', C.clean] : fx.unburden ? ['軽量化', C.light] : fx.stamina || fx.stim ? ['スタミナ', C.stam] : ['医薬品', C.misc];
