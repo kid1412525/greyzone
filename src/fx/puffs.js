@@ -36,7 +36,7 @@ export function loadFxTextures(low) {
 }
 
 // ------------------------------------------------------------------ particles
-const DEF = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0.2, s1: 0.4, ease: 2, rot: 0, rotV: 0, life: 1, delay: 0, kind: PUFF, f0: CLOUD, f1: 0, fps: 9, fpow: 1, r: 1, g: 1, b: 1, a: 1, er: 0, eg: 0, eb: 0, eFade: 0, grav: 0, drag: 0, wind: 0, soft: 0.35, stretch: 0, grow: 0, fin: 0.08, fout: 0.45, lit: 1, near: 0.7, gy: -1e4, bounce: 0, nx: 0, ny: 0, nz: 0, arc: false, hold: false, dead: false };      // arc: a stretched puff keeps pointing the way it flies
+const DEF = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0.2, s1: 0.4, ease: 2, rot: 0, rotV: 0, life: 1, delay: 0, kind: PUFF, f0: CLOUD, f1: 0, fps: 9, fpow: 1, r: 1, g: 1, b: 1, a: 1, er: 0, eg: 0, eb: 0, eFade: 0, grav: 0, drag: 0, wind: 0, soft: 0.35, stretch: 0, grow: 0, fin: 0.08, fout: 0.45, lit: 1, near: 0.7, gy: -1e4, bounce: 0, nx: 0, ny: 0, nz: 0, arc: false, hold: false, dead: false, body: 0 };      // arc: a stretched puff keeps pointing the way it flies · body: 0 … 1, the puff is part of one big cloud (smokeCloud): it gives up its own round outline and light for those of the cloud; such a puff cannot glow, so eg then says how far the pattern has risen and eb how flat the puff lies
 const STRIDE = 24;
 
 const VS = `
@@ -48,17 +48,20 @@ const VS = `
       vec3 d = (viewMatrix * vec4(a5.xyz, 0.0)).xyz * a1.z, s = cross(d, c.xyz); float l = length(s); if (kind < 0.5) end = smoothstep(0.16, 0.62, l / max(1e-5, a1.z * length(c.xyz))); s = l > 1e-5 ? s / l : vec3(1.0, 0.0, 0.0);      // end: a spout seen from its tip would be squeezed into wires
      
       c.xyz += d * (kind > 3.5 ? vUv.x - 1.0 : vUv.x) + s * q.y * size * (kind < 0.5 ? 0.28 + 0.72 * vUv.x : 1.0);      // smoke: a spout, narrow at its foot
-    } else { c.xy += vec2(q.x * a1.x - q.y * a1.y, q.x * a1.y + q.y * a1.x) * size; if (kind < 0.5) vCn = (viewMatrix * vec4(a5.xyz, 0.0)).xyz; }
+    } else { q = vec2(q.x * a1.x - q.y * a1.y, q.x * a1.y + q.y * a1.x) * size; if (a1.z < 0.0 && kind < 0.5) q *= vec2(1.0 + a3.z, 1.0 - a3.z); c.xy += q; if (kind < 0.5) vCn = (viewMatrix * vec4(a5.xyz, 0.0)).xyz; }
     vGl = vec3(0.0); vLd = vec3(0.0); float lw = 1e-5; for (int i = 0; i < 6; i++) { vec3 e = uLp[i] - a0.xyz; float d2 = dot(e, e); vec3 l = uLc[i] / (1.0 + (d2 + a0.w * a0.w * 0.14) * 0.55); if (i > 2) l /= 1.0 + 0.5 * max(l.r, max(l.g, l.b)); vGl += l; lw += l.g; vLd += e * (l.g / sqrt(d2 + a0.w * a0.w * 0.12 + 1e-4)); }
     vLd = (viewMatrix * vec4(vLd / lw, 0.0)).xyz;       // where the lamps are, on average
     vC = a2; vC.a *= end; vE = a3; vF = a4; vN = vec3(a1.xy, kind); vVP = c.xyz; vNear = a5.w; gl_Position = projectionMatrix * c;
+    if (kind < 0.5 && a1.z < 0.0) { vN.z = a1.z; vE.xyz = a0.xyz + vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x) * q.x + vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y) * q.y - vec3(0.0, a3.y, 0.0); }      // part of a cloud: where in the world this corner is
     if (kind > 4.5) { vCn = (viewMatrix * vec4(a0.xyz, 1.0)).xyz; vN = vec3(a0.w, a1.z, kind); vLd = vec3(a5.x, 0.0, a5.z) - vec3(1.0, 0.0, 1.0); vVP = vec3(q * 2.0 * uTan, -1.0); gl_Position = vec4(q * 2.0, 0.0, 1.0); }
   }`;
 const FS = `
   #include <packing>
   uniform sampler2D tPuff, tBoom, tFlash; uniform highp sampler2D tDepth; uniform vec2 uInv; uniform float uNearZ, uFarZ, uFogD; uniform vec3 uAmb, uSun, uSunV, uUpV, uXV, uFogC;
   varying vec2 vUv; varying vec3 vN, vVP, vGl, vCn, vLd; varying vec4 vC, vE, vF; varying float vNear;
-  vec2 cell(float n, float s, float f) { float r = floor(f / n); return (vec2(f - r * n, -r - 1.0) + clamp(vUv, 0.006, 0.994)) * s + vec2(0.0, 1.0); }
+  const mat3 TURN = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);      // between the octaves of the cloud pattern, so that it has no grain
+  vec2 cell(float n, float s, float f, vec2 u) { float r = floor(f / n); return (vec2(f - r * n, -r - 1.0) + clamp(u, 0.006, 0.994)) * s + vec2(0.0, 1.0); }
+  vec2 cell(float n, float s, float f) { return cell(n, s, f, vUv); }
   void main() {
     if (vN.z > 4.5) {       // density 1 - r² inside an ellipsoid, summed along the line of sight up to whatever stands there
       float d = texture2D(tDepth, gl_FragCoord.xy * uInv).r, sz = d >= 1.0 ? 1e6 : -perspectiveDepthToViewZ(d, uNearZ, uFarZ); vec3 r = normalize(vVP), o = -vCn; float q = 1.0 / vN.y - 1.0; vec3 zv = cross(uXV, uUpV); o = (o + uUpV * dot(o, uUpV) * q + uXV * dot(o, uXV) * vLd.x + zv * dot(o, zv) * vLd.z) / vN.x; vec3 e = (r + uUpV * dot(r, uUpV) * q + uXV * dot(r, uXV) * vLd.x + zv * dot(r, zv) * vLd.z) / vN.x;
@@ -70,11 +73,18 @@ const FS = `
     if (soft <= 0.001) discard;
     float k = vN.z, a = 0.0; vec3 col = vec3(0.0), em = vec3(0.0);
     if (k < 0.5) {
-      vec4 t = mix(texture2D(tPuff, cell(8.0, 0.125, vF.x)), texture2D(tPuff, cell(8.0, 0.125, vF.y)), vF.z); a = t.a * vC.a; vec2 w = abs(vUv - 0.5) * 2.0; a *= 1.0 - smoothstep(0.80, 0.99, max(w.x, w.y)); if (a < 0.002) discard;
-      vec2 n = (t.gb * 2.0 - 1.0) * 1.15; n = vec2(n.x * vN.x - n.y * vN.y, n.x * vN.y + n.y * vN.x); vec3 N = normalize(vec3(n, sqrt(max(0.06, 1.0 - dot(n, n)))) + vCn * 1.3);
-      float df = clamp(dot(N, uSunV) * 0.62 + 0.42, 0.0, 1.0), up = dot(N, uUpV) * 0.5 + 0.5, through = pow(clamp(dot(normalize(vVP), uSunV), 0.0, 1.0), 7.0) * (1.0 - t.a) * 1.3;
-      vec3 L = uAmb * (0.52 + 0.66 * up) + uSun * (df * df * 1.12 + through); float sh = 0.42 + 0.70 * t.r, gl = clamp(dot(N, vLd) * 0.5 + 0.5, 0.0, 1.0);
-      col = vC.rgb * sh * (mix(vec3(1.0), L, vF.w) + vGl * (0.32 + 1.3 * gl * gl)); em = vE.rgb * t.a * t.r * t.r;
+      float e = max(0.0, -k), cut = 1.0, dim = 1.0; vec2 u = vUv, bump = vec2(0.0); vec3 em0 = vE.rgb;
+      if (e > 0.0) {       // one pattern in the world for all puffs of the cloud: it bends and eats their edges in the same places, so they tear along common lines and no single disc is left
+        vec3 P = TURN * vE.xyz, A = sin(P.yzx * 1.15 + 1.4 * sin(P.zxy * 0.83 + vec3(0.0, 2.1, 4.2))); P = TURN * P; vec3 B = sin(P.yzx * 2.7 + 1.7 * A.zxy + 1.2 * sin(P.zxy * 2.1)); P = TURN * P; vec3 G = sin(P.yzx * 5.9 + 1.6 * B.zxy + 1.3 * sin(P.zxy * 4.7)); em0 = vec3(0.0);
+        vec2 b = A.xy * 0.05 + B.xy * 0.02 + G.xy * 0.007; u += vec2(b.x * vN.x + b.y * vN.y, b.y * vN.x - b.x * vN.y) * e;
+        bump = (A.xy * 0.2 + B.xy * 0.2 + G.xy * 0.08) * e; dim = 1.0 + e * (A.z * 0.07 + B.z * 0.08);
+        cut = 1.0 - e * smoothstep(0.17, 1.15, length(vUv - 0.5) * 2.0 + (A.z * 0.45 + B.z * 0.4 + G.z * 0.15) * 0.8); if (cut < 0.003) discard;
+      }
+      vec4 t = mix(texture2D(tPuff, cell(8.0, 0.125, vF.x, u)), texture2D(tPuff, cell(8.0, 0.125, vF.y, u)), vF.z); a = min(1.0, t.a * vC.a) * cut; vec2 w = abs(vUv - 0.5) * 2.0; a *= 1.0 - smoothstep(0.80, 0.99, max(w.x, w.y)); if (a < 0.002) discard;
+      vec2 n = (t.gb * 2.0 - 1.0) * (1.15 - 0.75 * e); n = vec2(n.x * vN.x - n.y * vN.y, n.x * vN.y + n.y * vN.x) + bump; vec3 N = normalize(vec3(n, sqrt(max(0.06, 1.0 - dot(n, n)))) + vCn * 1.3);
+      float df = clamp(dot(N, uSunV) * 0.62 + 0.42, 0.0, 1.0), up = dot(N, uUpV) * 0.5 + 0.5, through = pow(clamp(dot(normalize(vVP), uSunV), 0.0, 1.0), 7.0) * 1.3 * mix(1.0 - t.a, 0.18 + 0.6 * smoothstep(0.3, 0.9, length(vCn.xy)) * (1.0 - 0.5 * a), e);
+      vec3 L = uAmb * (0.52 + 0.66 * up) + uSun * (df * df * 1.12 + through); float sh = (0.42 + 0.70 * t.r) * dim, gl = clamp(dot(N, vLd) * 0.5 + 0.5, 0.0, 1.0);
+      col = vC.rgb * sh * (mix(vec3(1.0), L, vF.w) + vGl * (0.32 + 1.3 * gl * gl)); em = em0 * t.a * t.r * t.r;
     } else if (k < 1.5) {
       vec4 t = mix(texture2D(tBoom, cell(5.0, 0.19970703, vF.x)), texture2D(tBoom, cell(5.0, 0.19970703, vF.y)), vF.z); a = t.a * vC.a; if (a < 0.002) discard;
       float f = clamp((t.r - t.b * 1.1) * 3.4, 0.0, 1.0); col = vC.rgb * t.rgb * (1.0 - f) * (uAmb + uSun * 0.7 + vGl) * 2.4; em = vE.rgb * t.rgb * f * vC.a;
@@ -126,7 +136,7 @@ export class Puffs {
       if (!p.hold) { if (t < p.fin) a *= t / p.fin; if (t > p.fout) { const q = (1 - t) / (1 - p.fout); a *= q * q * (3 - 2 * q); } if (p.eFade) e2 = Math.max(0, 1 - p.t / p.eFade); else if (t > p.fout) e2 = (1 - t) / (1 - p.fout); }
       if (p.kind === PUFF) { if (p.f0 === BURST) { const f = Math.min(14.999, (p.f1 + (15 - p.f1) * Math.pow(t, p.fpow))); fa = BURST + Math.floor(f); fb = fa + 1; fm = f - Math.floor(f); } else { const f = p.f1 + Math.max(0, p.t) * p.fps, i = Math.floor(f); fa = p.f0 + i % 16; fb = p.f0 + (i + 1) % 16; fm = f - i; } }
       else if (p.kind === BOOM) { const f = Math.min(23.999, p.f1 + (24 - p.f1) * Math.pow(t, p.fpow)); fa = Math.floor(f); fb = fa + 1; fm = f - fa; }
-      let st = p.kind === PUFF ? p.stretch * s / p.s1 : p.stretch, vx = p.nx, vy = p.ny, vz = p.nz; if (p.kind === STREAK) { const v = Math.hypot(p.vx, p.vy, p.vz) || 1; vx = p.vx / v; vy = p.vy / v; vz = p.vz / v; st = Math.min(st, p.grow ? v * p.grow : 1e3, v * Math.max(0, p.t) + 0.02); }
+      let st = p.kind === PUFF ? (p.body ? -p.body : p.stretch * s / p.s1) : p.stretch, vx = p.nx, vy = p.ny, vz = p.nz; if (p.kind === STREAK) { const v = Math.hypot(p.vx, p.vy, p.vz) || 1; vx = p.vx / v; vy = p.vy / v; vz = p.vz / v; st = Math.min(st, p.grow ? v * p.grow : 1e3, v * Math.max(0, p.t) + 0.02); }
       const S = p.kind <= BOOM || p.kind === FOG || s > 0.6 ? S0 : S1, A = S.A, n = S.n * STRIDE; S.n++; if (p.kind === FOG) this.cover += 1; else if (S === S0) { const q = s / (half * Math.max(0.4, p.d)); this.cover += Math.min(1.2, q * q / as); }
       A[n] = p.x; A[n + 1] = p.y; A[n + 2] = p.z; A[n + 3] = s; A[n + 4] = Math.cos(p.rot); A[n + 5] = Math.sin(p.rot); A[n + 6] = st; A[n + 7] = p.kind; A[n + 8] = p.r; A[n + 9] = p.g; A[n + 10] = p.b; A[n + 11] = hot ? 0 : a; A[n + 12] = p.er * e2; A[n + 13] = p.eg * e2; A[n + 14] = p.eb * e2; A[n + 15] = Math.max(0.01, p.soft); A[n + 16] = fa; A[n + 17] = fb; A[n + 18] = fm; A[n + 19] = p.lit; A[n + 20] = vx; A[n + 21] = vy; A[n + 22] = vz; A[n + 23] = p.near;
     }
