@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { Marks } from './marks.js';
 import { stencils } from './lettering.js';
+import { coopWork } from './near-yards.js';
+import { quayWork } from './quay-yards.js';
 
 const PI = Math.PI, NC = { collide: false }, STEEL = '#59625f', SALT = [0.36, 0.355, 0.335], RUST = [0.150, 0.066, 0.028], WETD = [0.030, 0.032, 0.030];
 
@@ -36,6 +38,14 @@ export function netWall(w, axis, fixed, a0, a1, y, out, { y0 = 0.04, foot = 0.5,
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); add(w, g, netM, 'net');
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: n / 2 + 1 }, (_, i) => new THREE.Vector3(...at(a0 + L * i * 2 / n, y - sag(i * 2), 0.055)))); add(w, new THREE.TubeGeometry(curve, n, 0.011, 5), ropeM, 'rope');
   floats(w, F, col); for (let i = 0; i <= hooks; i++) { const a = a0 + L * i / hooks; X ? w.B(a - 0.012, y - 0.03, Math.min(fixed, fixed + out * 0.075), a + 0.012, y + 0.02, Math.max(fixed, fixed + out * 0.075), 'metal', NC) : w.B(Math.min(fixed, fixed + out * 0.075), y - 0.03, a - 0.012, Math.max(fixed, fixed + out * 0.075), y + 0.02, a + 0.012, 'metal', NC); }
+}
+/** Nets thrown down in a heap: a dark lumpy body, meshes and a few floats over it. rx, rz half sizes, h height. */
+export function netHeap(w, x, z, rx, rz, h, col = '#4a3826') {
+  mats(); const n = 22, m = 9, at = (a, t, e) => { const b = 1 + 0.13 * Math.sin(a * 3 + 1.3) + 0.09 * Math.sin(a * 5 + t * 5) + 0.07 * Math.sin(a * 9 + t * 9), r = Math.sin(t * PI / 2) ** 0.85 * b; return [x + Math.cos(a) * r * (rx + e), h * Math.max(0, Math.cos(t * PI / 2)) ** 0.8 * (1 + 0.10 * Math.sin(a * 2 + t * 6) * t * (1 - t) * 4) + e * (1 - t), z + Math.sin(a) * r * (rz + e)]; }, V = (e) => { const P = [], U = [], I = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { P.push(...at(i % n / n * 6.2832, j / m, e)); U.push(i / n * 26, j / m * 8); }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * (n + 1) + i, q = p + n + 1; I.push(p, p + 1, q, p + 1, q + 1, q); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+  add(w, V(0), new THREE.MeshStandardMaterial({ color: col, roughness: 1 }), 'netbody' + col); add(w, V(0.035), netM, 'net');
+  floats(w, Array.from({ length: h < 0.4 ? 0 : 13 }, (_, i) => at(Math.round((i * 0.41 + 0.3) * n / 6.2832) % n / n * 6.2832, Math.round(m * (0.35 + 0.4 * w.hash(i, x, 1))) / m, 0.02)), '#8c5a2a', 0.075);      // half sunk into the net
+  w.late(() => w.phys.addBox(x - rx * 0.9, 0, z - rz * 0.9, x + rx * 0.9, h * 0.75, z + rz * 0.9, 'wood', { noNav: true }));
 }
 /** Cork and plastic floats on a head rope: [x, y, z]. */
 export function floats(w, L, col = '#8a7a34', r = 0.052) {
@@ -70,7 +80,7 @@ export function fishMarketWork(w, K) {
   [[-52, -14.6, 'bay_a1'], [-44, -14.6, 'bay_a2'], [-36, -14.6, 'bay_a3'], [-52, -5.7, 'bay_b1'], [-44, -5.7, 'bay_b2'], [-36, -5.7, 'bay_b3']].forEach(([x, z, k]) => w.traces.floor(k, x, z, 1.5, 0.75, 0, { y: g, a: 0.7 }));
   // nets along the back wall and beside the platform, heaps, floats
   netWall(w, 'x', z0 + 0.15, -44.2, -42.1, 2.7, 1); netWall(w, 'x', z0 + 0.15, -38.4, -33.0, 2.9, 1, { foot: 0.62, col: '#8c5a2a' }); netWall(w, 'z', x1 - 0.15, -16.4, -9.8, 2.7, -1, { col: '#8a7a34' });
-  w.solid('netheap', -29.3, g, -23.4, 0.7, {}, true); w.solid('netheap', -58.9, g, -10.6, 2.2, {}, true); P('buoy', -57.4, g, -27.0, 0.6, { s: [0.55, 0.55, 0.55] });
+  netHeap(w, -29.15, -23.4, 0.72, 0.95, 0.62, '#4a3826'); netHeap(w, -58.9, -10.6, 0.68, 0.95, 0.60, '#2b2a27'); P('buoy', -57.4, g, -27.0, 0.6, { s: [0.55, 0.55, 0.55] });
   P('hose', -59.86, 1.2, -13.0, PI / 2, {}); P('brooms', -59.78, g, -12.6, PI / 2); P('platscale', -44.0, g, -26.6, 0); P('stripcurtain', -28.0, 0, -19.5, PI / 2, { s: [1, 1, 1] });
   // the auction: board of prices, clock, boards over the lots
   P('clock', -47.5, 3.35, z0 + 0.17, 0); w.B(-49.6, 1.75, z0 + 0.15, -45.4, 2.95, z0 + 0.19, 'paint', { ...NC, color: '#1d2a25' }); w.B(-49.66, 1.69, z0 + 0.15, -45.34, 1.75, z0 + 0.22, 'wood', NC); w.B(-49.66, 2.95, z0 + 0.15, -45.34, 3.01, z0 + 0.21, 'wood', NC);
@@ -123,7 +133,7 @@ export function harborWork(w, K) {
   gutter(w, 20.6, -63.7, 38.6, -63.7, 0.008, 0.34); for (const x of [26.4, 30.6]) { line(w, x, -63.2, x, -52.5, 0.12); } line(w, 22.4, -52.4, 34.6, -52.4, 0.12); w.traces.floor('bay_a1', 24.3, -55.2, 1.7, 0.85, 0, { a: 0.6 }); w.traces.floor('bay_a2', 28.5, -55.2, 1.7, 0.85, 0, { a: 0.6 }); w.traces.floor('bay_a3', 32.7, -55.2, 1.7, 0.85, 0, { a: 0.6 });
   wet(28.4, -65.6, 2.6, 1.5, 0.1, 0.75); wet(27.6, -61.4, 1.5, 2.6, 0.2, 0.6); wet(33.6, -61.8, 2.2, 1.0, -0.2, 0.5); wet(24.2, -58.6, 1.3, 2.3, 0.1, 0.5); salt(31.2, -58.6, 1.7, 0.9, 0.4, 0.42); salt(26.2, -56.2, 1.9, 0.7, 0.1, 0.36); salt(23.6, -62.4, 1.4, 0.45, 0, 0.45); rust(35.6, -64.0, 0.7, 0.6, 0, 0.5); rust(22.4, -64.0, 0.6, 0.5, 0, 0.5);
   for (const x of [22.3, 35.7]) for (const s of [-1, 1]) { L.push({ stripes: 0.2, h: 0.9, at: [x, 0.75, -64.6 + s * 0.104], f: s > 0 ? 's' : 'n', wear: 0.6 }); }
-  { const s = [['#3f5a70', 34.2, -66.9], ['#8b7a42', 23.6, -66.9]]; for (const [c, x, z] of s) { w.C(x, 0, z, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, z, 1.6, 1.1, 0.95, c); } P('hose', 25.6, -67.84, 0, {}, 1.2); P('brooms', 31.0, -67.8, 0); S('netheap', 38.4, -66.8, 0.5); }
+  { const s = [['#3f5a70', 34.2, -66.9], ['#8b7a42', 23.6, -66.9]]; for (const [c, x, z] of s) { w.C(x, 0, z, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, z, 1.6, 1.1, 0.95, c); } P('hose', 25.6, -67.84, 0, {}, 1.2); P('brooms', 31.0, -67.8, 0); netHeap(w, 38.4, -66.75, 0.95, 0.70, 0.60, '#6e4a26'); }
   T('車両停止位置', 24.4, 2.35, -67.84, 's', 0.16, { board: Y }); T('庫内 −25℃  扉はすぐ閉める', 32.9, 2.45, -67.84, 's', 0.15, { board: N }); T('立入禁止', 32.9, 2.1, -67.84, 's', 0.15, { board: R });
 
   // --- 第一倉庫 and the port gate
@@ -131,9 +141,9 @@ export function harborWork(w, K) {
   rust(7.5, -54.0, 2.8, 0.55, 0, 0.45); for (const s of [-1.55, 2.55]) L.push({ stripes: 0.3, h: 1.0, at: [s, 0.65, -63.838], f: 's', wear: 0.5 }); T('構内徐行 8km/h', -5.6, 2.2, -63.838, 's', 0.2, { board: Y }); T('火気厳禁', 6.4, 2.3, -63.838, 's', 0.26, { board: R }); coil(w, -8.4, -62.9, 0.42, 0, 0.6); S('tarpheap', -7.0, -62.6, 0.1); P('brooms', 4.4, -63.78, 0);
 
   // --- 漁協の庭: nets out to dry, floats, the ice house, the washing place
-  iceHouse(w, -49.5, -56, 2.4, 1.4, 1.9, L); netWall(w, 'x', -61.85, -35.8, -31.0, 2.55, 1, { foot: 0.6, col: '#8c5a2a' }); netWall(w, 'z', -46.15, -72.8, -66.4, 2.6, -1, { foot: 0.6 }); S('netheap', -44.8, -60.9, 0.8); S('buoy', -31.2, -60.9, 0.5); P('buoy', -32.4, -60.8, 2.1, { s: [0.62, 0.62, 0.62] }); coil(w, -33.6, -60.6, 0.4, 0, 2.4);
+  iceHouse(w, -49.5, -56, 2.4, 1.4, 1.9, L); netWall(w, 'x', -61.85, -35.8, -31.0, 2.55, 1, { foot: 0.6, col: '#8c5a2a' }); netWall(w, 'z', -46.15, -72.8, -66.4, 2.6, -1, { foot: 0.6 }); S('buoy', -31.2, -60.9, 0.5); P('buoy', -32.4, -60.8, 2.1, { s: [0.62, 0.62, 0.62] }); coil(w, -33.6, -60.6, 0.4, 0, 2.4);
   floats(w, [0, 1, 2, 3, 4, 5, 6].map((i) => [-39.9 - 0.21 * (i % 4) - (i > 3 ? 0.1 : 0), 0.11 + (i > 3 ? 0.17 : 0), -61.62 + 0.03 * (i % 2)]), '#8c5a2a', 0.11); gutter(w, -46, -60.0, -30.4, -60.0, 0.008, 0.26);
-  wet(-49.2, -54.2, 2.0, 1.1, 0.1, 0.7); wet(-40.8, -57.4, 2.4, 1.0, 0.1, 0.6); wet(-45, -52.4, 2.8, 1.2, 0.3, 0.45); wet(-35.6, -54.2, 1.6, 2.2, 0.2, 0.45); salt(-42.6, -55.4, 1.8, 0.8, 0.4, 0.42); salt(-37.8, -58.8, 1.6, 0.5, 0, 0.45); salt(-48, -59.6, 1.5, 0.7, 0.5, 0.42); salt(-32.4, -52.4, 1.9, 0.9, 0.9, 0.36);
+  coopWork(w); quayWork(w, K);
   T('網干場  通り抜け注意', -34.0, 2.95, -61.83, 's', 0.17, { board: Y }); T('氷  貝  網  持込は受付へ', -43.9, 2.45, -61.83, 's', 0.13, { board: N });
 
   // --- クレーン下の岸壁: what the sea does to the feet of steel, the rails, the ropes
@@ -144,14 +154,14 @@ export function harborWork(w, K) {
 
   // --- 船揚場: weed and rust under the hulls, bottom paint, ropes, nets
   for (const dz of [-4, 0, 4]) rust(-108, 30 + dz, 2.0, 0.7, 0, 0.45); M.blob(-105.6, G, 28.4, 1.5, 0.7, 0.3, 0.5, { film: [0.16, 0.035, 0.022], rag: 1 }); M.blob(-105.2, G, 32.6, 1.0, 0.5, 0.9, 0.45, { film: [0.16, 0.035, 0.022], rag: 1 });
-  coil(w, -104.2, 26.6, 0.46, 0, 1.0); coil(w, -86.0, 8.4, 0.44, 0, 3.0); S('netheap', -103.9, 36.4, 0.9); S('netheap', -102.6, 37.6, 2.4); S('buoy', -104.4, 38.4, 1.0); P('buoy', -103.2, 39.2, 2.8, { s: [0.6, 0.6, 0.6] }); netWall(w, 'x', 41.85, -118.2, -112.6, 2.7, -1, { foot: 0.6 });
-  for (const [x, z, a, b, r] of [[-101, 28, 2.6, 1.3, 0.4], [-96, 20, 2.2, 1.6, 0], [-98, 38, 3.0, 1.2, 0.2], [-92, 10, 2.4, 1.2, 0.3], [-104, 47.6, 2.4, 1.5, 0]]) wet(x, z, a, b, r, 0.5); for (const [x, z, a, b, r] of [[-99.6, 32.6, 2.2, 1.0, 0.6], [-94.6, 15.4, 1.8, 0.9, 0.2], [-101.6, 44.6, 1.6, 0.8, 0.1], [-88, 9.8, 2.0, 0.8, 0]]) salt(x, z, a, b, r, 0.42);
+  coil(w, -104.2, 26.6, 0.46, 0, 1.0); coil(w, -86.0, 8.4, 0.44, 0, 3.0); netHeap(w, -103.9, 36.4, 1.15, 0.80, 0.78, '#4a3826'); netHeap(w, -102.5, 37.7, 0.80, 1.05, 0.56, '#6e4a26'); S('buoy', -104.4, 38.4, 1.0); P('buoy', -103.2, 39.2, 2.8, { s: [0.6, 0.6, 0.6] }); netWall(w, 'x', 41.85, -118.2, -112.6, 2.7, -1, { foot: 0.6 });
+  for (const [x, z, a, b, r] of [[-96, 20, 2.2, 1.6, 0], [-98, 38, 3.0, 1.2, 0.2], [-92, 10, 2.4, 1.2, 0.3], [-104, 47.6, 2.4, 1.5, 0]]) wet(x, z, a, b, r, 0.5); for (const [x, z, a, b, r] of [[-99.6, 32.6, 2.2, 1.0, 0.6], [-94.6, 15.4, 1.8, 0.9, 0.2], [-101.6, 44.6, 1.6, 0.8, 0.1], [-88, 9.8, 2.0, 0.8, 0]]) salt(x, z, a, b, r, 0.42);
   T('上架中  下に入るな', -88, 1.75, 6.714, 's', 0.17, { board: Y });
 
   S('tarpheap', -47.1, -78.2, PI / 2); P('buoy', -46.75, -65.7, 0.7, { s: [0.55, 0.55, 0.55] }); gutter(w, -46.75, -79.6, -46.75, -61.9, 0.008, 0.26); wet(-48.6, -70, 1.5, 3.2, 0.1, 0.5); wet(-50.2, -64.2, 1.3, 2.4, 0.3, 0.45); salt(-47.8, -74.6, 0.7, 1.6, 0.1, 0.42);
 
   // --- 海岸道路の西口: where people arrive
-  S('netheap', -80.2, -24.6, 0.4); S('netheap', -88.8, -19.8, 2.0); S('buoy', -79.4, -26.2, 0.6); P('buoy', -79.0, -27.4, 2.2, { s: [0.6, 0.6, 0.6] }); coil(w, -87.6, -25.0, 0.45, 0, 1.4); coil(w, -96.0, -20.6, 0.42, 0, 3.6); wet(-84, -25.2, 3.4, 1.2, 0, 0.5); rust(-84, -27, 2.6, 0.6, 0, 0.4); salt(-90.4, -26.6, 2.0, 1.0, 0.4, 0.42);
+  netHeap(w, -80.2, -24.5, 1.10, 0.80, 0.70, '#2b2a27'); netHeap(w, -88.8, -19.8, 0.80, 1.05, 0.62, '#6e4a26'); S('buoy', -79.4, -26.2, 0.6); P('buoy', -79.0, -27.4, 2.2, { s: [0.6, 0.6, 0.6] }); coil(w, -87.6, -25.0, 0.45, 0, 1.4); coil(w, -96.0, -20.6, 0.42, 0, 3.6); wet(-84, -25.2, 3.4, 1.2, 0, 0.5); rust(-84, -27, 2.6, 0.6, 0, 0.4); salt(-90.4, -26.6, 2.0, 1.0, 0.4, 0.42);
   T('船揚場  関係者以外立入禁止', -70.156, 2.3, -20, 'w', 0.18, { board: Y }); netWall(w, 'z', -70.15, -18.0, -9.0, 2.7, -1, { foot: 0.6, col: '#8c5a2a' });
   for (const [x, z, a, b, r] of [[-97, -33.6, 3.4, 0.7, 0], [-84, -33.4, 2.8, 0.6, 0], [-76, -46.8, 3.0, 0.7, 0], [-92, -46.9, 2.6, 0.6, 0]]) salt(x, z, a, b, r, 0.42); for (const [x, z, a, b, r] of [[-90, -32.2, 2.8, 1.2, 0.2], [-78, -31.6, 3.0, 1.3, 0], [-66, -31.8, 2.4, 1.0, 0.1]]) wet(x, z, a, b, r, 0.5);
   M.done(); stencils(w, L, 2048, 1024); flush(w);

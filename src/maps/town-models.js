@@ -9,18 +9,20 @@ import { propBox } from '../prop-models.js';
 
 /** What still burns outdoors after eleven years: lamp heads, vending machines, paper lanterns, bare bulbs. Looks only; the spill of light comes from World.lampSpots (light-volume.js). */
 export function townLights(w) {
-  if (!w.props?.on) return { spot() {}, halo() {}, head() {}, bulbs() {}, wall() {} };
+  if (!w.props?.on) return { spot() {}, day() {}, halo() {}, head() {}, bulbs() {}, wall() {} };
   const M = w.M;
   if (!M.tlamp) {
     M.tlamp = new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 2.6, roughness: 0.4 });
     M.ttube = new THREE.MeshStandardMaterial({ color: '#e4ecee', emissive: new THREE.Color('#dcefff'), emissiveIntensity: 1.8, roughness: 0.4 });
-    (w.powerMats ||= []).push(M.tlamp, M.ttube); M.tlampN = M.tlamp.clone(); (w.nightMats ||= []).push(M.tlampN);      // street lamps on a light switch: dark by day
+    (w.powerMats ||= []).push(M.tlamp, M.ttube); M.tlampN = M.tlamp.clone(); (w.nightMats ||= []).push(M.tlampN); M.tlampD = M.tlamp;      // street lamps on a light switch: dark by day
   }
   const NC = { collide: false };
   const L = {
     /** p: power, r: reach (m), shaded: a hood throws the light down */
     spot(x, y, z, p, r, shaded = false, night = false) {      // night: switched off by day
       if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, shaded, 1, shaded && y > 3.5 ? Math.min(46, y * 2.5 + 1) : 9, y > 10 ? 1 : 0, night]); },
+    /** Burns by day only: after dark other lamps stand for it. */
+    day(x, y, z, p, r) { if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, false, 1, 9, 0, false, true]); },
     halo(x, y, z, s, col = '#ffd9a0', k = 2.2) { if (w._ghost) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o); },
     /** Glowing lens under a street-lamp head at (x, y, z), wx by wz metres. */
     head(x, y, z, wx, wz, p = 6, r = 16) { w.B(x - wx / 2, y - 0.02, z - wz / 2, x + wx / 2, y, z + wz / 2, 'tlampN', NC); L.spot(x, y - 0.12, z, p, r, true, true); L.halo(x, y - 0.06, z, 3.0); },

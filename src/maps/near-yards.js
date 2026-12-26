@@ -1,0 +1,88 @@
+// ============================================================
+// GREYZONE — four yards one stands in: 車庫前 (旧第七物流区画), 本館正面 (北方研究施設), 北の路地 (霧ヶ崎旧市街), 漁協の庭 (灰浦港).
+// Each has three things: one lamp that burns inside or over its door, a ground with a height or a sheen of its own, and one big shape beside the way.
+//   …Work(w)   while the map is built (lamps, big shapes: they stand in the way like everything else)      …Snow / …Ash(w)   w.settle
+// Off in 画質「低」 and on phones.
+// ============================================================
+import { blanket, blanketH, clods, Field } from './blanket.js';
+import { netWall, netHeap, tub, floats } from './harbor-work.js';
+import { townLights, into } from './town-models.js';
+import { cartons } from './cartons.js';
+
+const NC = { collide: false }, H = Math.PI / 2;
+const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const rim = (x, z, R, e) => sm(0, e, Math.min(x - R[0], z - R[1], R[2] - x, R[3] - z));
+
+/** Hooded lamp on an arm over a door: burns by day, too. */
+export function overDoor(w, x, y, z, nx, nz, p, r) {
+  const L = townLights(w), X = x + nx * 0.48, Z = z + nz * 0.48; w.B(Math.min(x, X) - 0.02, y + 0.10, Math.min(z, Z) - 0.02, Math.max(x, X) + 0.02, y + 0.14, Math.max(z, Z) + 0.02, 'paint', { ...NC, color: '#3c4143' });
+  w.B(X - 0.19, y, Z - 0.19, X + 0.19, y + 0.10, Z + 0.19, 'paint', { ...NC, color: '#43484a' }); w.B(X - 0.10, y - 0.07, Z - 0.10, X + 0.10, y, Z + 0.10, 'tlamp', NC); L.spot(X, y - 0.16, Z, p, r, false); L.halo(X, y - 0.05, Z, 2.2, '#ffcf8c', 1.5);
+}
+
+// ---------------------------------------------------------------- 車庫前
+export const SHAKO = [93.5, 26.72, 129.3, 39.2];
+export function shakoWork(w) {
+  if (!w.props.on) return; townLights(w).spot(104.75, 2.48, 23.4, 8.5, 12);      // the ceiling lamp that hangs there, burning by day
+  // what was still to go on the pickup: two loads side by side, in line with its tail
+  w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 5, nz: 2, seed: 2, gone: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
+}
+export function shakoAsh(w) {
+  if (!w.props.on) return; const R = SHAKO, F = new Field(w), doors = [0, 1, 2, 3].map((i) => 98.15 + i * 6.6);
+  F.wheels([[104.75, 24], [104.75, 28.6], [105.8, 32.8], [109.4, 36.2], [120, 37.0], [131, 37.0]], { gauge: 1.45, wd: 0.42, k: 1, ridge: 0.022, bed: 0.002 });
+  F.wheels([[92, 37.2], [101, 36.6], [108, 36.9], [118, 37.8], [131, 38.2]], { gauge: 1.6, wd: 0.5, k: 0.95, ridge: 0.016, bed: 0.003 }).wheels([[111.35, 24], [111.3, 29], [109.6, 33.2], [103, 36.0], [92, 36.2]], { gauge: 1.45, wd: 0.4, k: 0.9, ridge: 0.016, bed: 0.003 });
+  F.feet([[99, 27.4], [104, 28.6], [111, 28.4], [118, 28.0], [126, 29]], { wd: 0.9, k: 0.85, bed: 0.003 }); F.things(...R);
+  const depth = (x, z) => {
+    const dw = z - 26.72, dd = Math.min(...doors.map((c) => Math.abs(x - c))), pier = sm(2.2, 2.7, dd), q = F.near(x, z); if (q <= 0) return -0.02;
+    let d = 0.040 + 0.055 * (F.n(x, z, 3.6) - 0.46) + 0.020 * (F.n(x, z, 1.0, 1) - 0.5); d -= 0.060 * sm(0.50, 0.74, F.n(x, z, 5.4, 2));
+    d += (0.10 + 0.16 * F.n(x, 1.5, 1.7, 3)) * Math.exp(-dw / 0.45) * pier; d -= 0.05 * (1 - sm(0.2, 1.6, dw)) * (1 - pier);
+    if (q < 1.3) d += 0.11 * Math.exp(-q / 0.24) * (0.4 + 1.1 * F.n(x, z, 0.6, 8)); d -= 0.10 * (1 - rim(x, z, [R[0], 0, R[2], R[3]], 2.6)); return F.driven(x, z, d);
+  };
+  blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.22, kind: 'ash', depth });
+}
+
+// ---------------------------------------------------------------- 本館正面
+export const HONKAN = [-30, -15.78, 26, 8];
+export function honkanWork(w) { if (!w.props.on) return; townLights(w).spot(0, 2.7, -14.6, 12, 15); /* the batten under the porch */ }
+export function honkanSnow(w) {
+  if (!w.props.on) return; const R = HONKAN, F = new Field(w);
+  F.wheels([[-1.9, 10], [-1.7, 2], [-0.8, -5], [1.4, -9.2], [6.4, -10.6], [14, -10.2], [28, -10.4]], { gauge: 1.9, wd: 0.55, k: 1, ridge: 0.07, bed: 0.012 }).wheels([[2.2, 10], [2.2, 0], [3.6, -5.4], [9, -7.2], [28, -7.0]], { gauge: 1.8, wd: 0.5, k: 0.85, ridge: 0.04, bed: 0.014, old: 0.3 });
+  F.feet([[0, -16], [-0.3, -12], [-2.6, -8.6], [-8, -6.2], [-18, -4.6], [-32, -4]], { wd: 1.5, k: 0.95, bed: 0.022 }).feet([[-1.4, -11], [-3.4, -8.2], [-8.4, -5.9], [-18, -4.4], [-32, -3.8]], { wd: 1.1, k: 0.8, bed: 0.02 }).feet([[0.4, -16], [0.6, -10], [0.2, -2], [0, 9]], { wd: 1.3, k: 0.95, bed: 0.012 }); F.things(...R);
+  const depth = (x, z) => {
+    const dw = z + 15.78, q = F.near(x, z); if (q <= 0) return -0.02; if (Math.abs(x) < 3.9 && z < -12.2) return F.driven(x, z, 0.05 * F.n(x, z, 0.7, 12) * sm(-14.6, -12.2, z) - 0.012);      // nothing falls under the porch
+    let d = 0.17 + 0.12 * (F.n(x, z, 3.4) - 0.42) + 0.035 * (F.n(x, z, 0.9, 1) - 0.5); { const u = x * 0.80 + z * 0.60, v = z * 0.80 - x * 0.60, r = F.n(u, v * 0.30, 0.62, 21) * 0.65 + F.n(u, v * 0.42, 1.5, 22) * 0.55; d += 0.06 * (sm(0.42, 0.66, r) - 0.45); }
+    d -= 0.17 * sm(4.6, 2.9, Math.abs(x - 0.2) + 0.7 * (F.n(x, z, 1.1, 30) - 0.5)) * sm(-16, -13, z);                                      // the road was cleared …
+    for (const e of [-4.7, 5.0]) d += (0.12 + 0.26 * F.n(z, e, 2.1, 31)) * Math.exp(-(((x - e - 0.5 * (F.n(z, e, 1.4, 32) - 0.5)) / 0.62) ** 2)) * sm(-11.4, -9.6, z) * (e > 0 ? sm(-4.6, -3.2, z) : 1);      // … and the banks stayed
+    d += (0.22 + 0.30 * F.n(x, 1.5, 2.3, 3)) * Math.exp(-((dw / (0.7 + 0.6 * F.n(x, 4.5, 3.1, 4))) ** 1.35)) * sm(4.2, 5.4, Math.abs(x));
+    if (q < 1.6) d += 0.18 * Math.exp(-q / 0.34) * (0.6 + 0.8 * F.n(x, z, 0.7, 8)); d -= 0.24 * (1 - rim(x, z, [R[0], -99, R[2], R[3]], 3.4)); return F.driven(x, z, d);
+  };
+  blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.25, kind: 'snow', depth });
+  const C = [], h = (i, k) => w.hash(i, k, 43); for (let i = 0; i < 170; i++) { const e = i % 2 ? -4.7 : 5.0, x = e + (e > 0 ? -1 : 1) * (0.5 + 0.8 * h(i, 1) ** 1.5), z = (e > 0 ? -3.2 : -9.4) + (e > 0 ? 10 : 16) * h(i, 2); if (F.near(x, z) < 0.2) continue; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, 0.03 + 0.10 * h(i, 3) ** 2.2, h(i, 4) < 0.3 ? 0.6 : 0]); } clods(w, 'snow', C);
+}
+
+// ---------------------------------------------------------------- 北の路地
+export function alleyWork(w) {
+  if (!w.props.on) return; overDoor(w, -14.2, 2.70, -84.0, -1, 0, 11, 15);
+  // a small truck, loaded for the way out and left
+  const x = -24.95, z = -80.6, g = w.traces.ground?.(x, z) || 0; w.solid('keitruck', x, g, z, Math.PI, { tint: '#c9c9bf' }, true); into((...a) => w.props.add(...a), 'load_mix', x, g + 0.655, z + 0.78, H, 1.35, 0.95, 1.25);
+}
+
+// ---------------------------------------------------------------- the other five places of the town: one lamp each, inside or over the door
+export function townLamps(w) {
+  if (!w.props.on) return; const L = townLights(w), hang = (x, y, z, top) => { w.B(x - 0.30, y, z - 0.10, x + 0.30, y + 0.06, z + 0.10, 'tlamp', NC); w.B(x - 0.02, y + 0.06, z - 0.02, x + 0.02, top, z + 0.02, 'paint', { ...NC, color: '#3c4143' }); };
+  overDoor(w, -19.2, 2.52, 10.95, 0, -1, 11, 14);                                                   // 大通り: the side door of the cleaner's
+  hang(8.5, 2.72, -49.3, 3.38); L.spot(8.5, 2.6, -49.3, 15, 16);                                   // きりや: over the first tables
+  hang(-31.4, 2.95, -36.5, 3.58); L.spot(-31.4, 2.8, -36.5, 17, 17);                                // キリマート: over the till
+}
+
+// ---------------------------------------------------------------- 漁協の庭
+export function coopWork(w) {
+  if (!w.props.on) return; overDoor(w, -37.5, 2.30, -61.85, 0, 1, 5.5, 13); netHeap(w, -43.5, -60.75, 1.45, 0.95, 1.05, '#4a3826');
+  // the drying frame east of the door: three posts, two rails, nets over them down to the ground
+  const z = -58.2, xs = [-35.2, -32.6, -30.0]; for (const x of xs) { w.B(x - 0.05, 0, z - 0.05, x + 0.05, 2.95, z + 0.05, 'wood', { color: '#6f6352' }); for (const s of [-1, 1]) w.B(x - 0.03, 0, z + s * 0.55 - 0.03, x + 0.03, 0.9, z + s * 0.55 + 0.03, 'wood', { ...NC, color: '#6f6352' }); w.B(x - 0.03, 0.82, z - 0.58, x + 0.03, 0.90, z + 0.58, 'wood', { ...NC, color: '#6f6352' }); }
+  for (const y of [2.80, 1.75]) w.B(-35.3, y, z - 0.035, -29.9, y + 0.07, z + 0.035, 'wood', { ...NC, color: '#7a6c58' });
+  netWall(w, 'x', z + 0.04, -35.1, -32.7, 2.80, 1, { foot: 0.6, y0: 0, col: '#8c5a2a' }); netWall(w, 'x', z + 0.04, -32.5, -30.1, 2.80, 1, { foot: 0.7, y0: 0, col: '#8d8a7c' }); netWall(w, 'x', z - 0.04, -34.6, -30.3, 2.78, -1, { foot: 0.5, y0: 0, col: '#8c5a2a' });
+  w.late(() => w.phys.addBox(-35.3, 0, z - 0.5, -29.9, 1.2, z + 0.5, 'wood', { noNav: true, noBullet: true }));
+  // tubs waiting for the lorry, two high
+  for (const [x, zz, y, c] of [[-38.4, -53.4, 0, '#3f5a70'], [-38.4, -53.4, 0.98, '#8b7a42'], [-36.7, -53.3, 0, '#8b7a42']]) { w.C(x, y, zz, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, zz, 1.6, 1.1, 0.95, c, y); }
+  floats(w, [0, 1, 2, 3, 4].map((i) => [-37.15 + 0.22 * i, 1.04, -53.3 + 0.12 * (i % 2)]), '#8c5a2a', 0.10);
+}

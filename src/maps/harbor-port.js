@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
-import { fishMarketWork, harborWork, tub } from './harbor-work.js';
+import { fishMarketWork, harborWork, tub, netHeap } from './harbor-work.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
 const PI = Math.PI, NC = { collide: false };
@@ -170,9 +170,9 @@ function wear(w) {
   const AREAS = [[-94, -5, -22, 9, 1], [-14, -7, 90, 9, 1.2], [44, -112, 118, -48, 1], [-18, -33, 90, -10, 0.8], [95, 14, 118, 98, 1], [-94, 91, 56, 98, 0.9], [-118, 12, -98, 98, 0.8], [-116, -98, -28, -47, 0.8], [-48, -34, -22, 9, 0.8]];
   for (const [x0, z0, x1, z1, k] of AREAS) {
     const A = (x1 - x0) * (z1 - z0), at = (n, r, f) => { for (let i = 0; i < A / n * k; i++) { const x = x0 + Rn() * (x1 - x0), z = z0 + Rn() * (z1 - z0), q = Rn(), p = Rn(), s = Rn(); if (free(x, z, r)) f(x, z, q, p, s); } };
-    at(46, 1.2, (x, z, q, p, s) => t.floor('crack_' + 'abcd'[Math.floor(q * 4)], x, z, 2.6 + 2.4 * s, 1.3 + 1.2 * s, p * 6.28, { y: 0, a: 0.35 + 0.35 * q, tint: [1.25, 1.12, 0.86], flip: s < 0.5 }));
+    at(46, 1.2, (x, z, q, p, s) => (x > -52 && x < -28 && z > -62 && z < -47) || t.floor('crack_' + 'abcd'[Math.floor(q * 4)], x, z, 2.6 + 2.4 * s, 1.3 + 1.2 * s, p * 6.28, { y: 0, a: 0.35 + 0.35 * q, tint: [1.25, 1.12, 0.86], flip: s < 0.5 }));
     at(420, 1.0, (x, z, q, p, s) => t.floor('hole_' + 'abcd'[Math.floor(q * 4)], x, z, 0.7 + 0.9 * s, 0.7 + 0.9 * s, p * 6.28, { y: 0, a: 0.8, tint: [0.62, 0.70, 0.95] }));
-    at(120, 0.8, (x, z, q, p, s) => { if (q < 0.5) t.floor('ring', x, z, 0.5 + 0.8 * s, 0.45 + 1.3 * q, p * 6.28, { y: 0, a: 0.12 + 0.3 * q }); });
+    at(120, 0.8, (x, z, q, p, s) => { if (q < 0) t.floor('ring', x, z, 0.5 + 0.8 * s, 0.45 + 1.3 * q, p * 6.28, { y: 0, a: 0.12 + 0.3 * q }); });
     at(130, 1.0, (x, z, q, p, s) => t.floor('soot', x, z, 0.7 + 1.9 * s * s, 0.6 + 1.7 * s * q, p * 6.28, { y: 0, a: 0.30 + 0.35 * q, tint: [0.7, 0.66, 0.6] }));   // oil
     at(260, 2.0, (x, z, q, p, s) => t.floor('skid', x, z, 4.5 + 3 * s, 2.2 + q, (p < 0.7 ? 0 : 1.57) + (q - 0.5) * 0.5, { y: 0, a: 0.35 + 0.25 * s }));
   }
@@ -331,7 +331,8 @@ function village(w, K, T) {
   });
   // net shed (open front) and the tackle shop
   T.bld({ x0: -115, z0: -78, x1: -101, z1: -68, h: 3.4, mat: 'hb_corr', color: '#7d8a80', roof: 'gable', ridge: 'x', roofColor: '#4a4f55', doors: { s: [{ at: -108, w: 8, h: 2.8 }] }, floorMat: 'concreteDark', slabMat: 'wood' });
-  for (let i = 0; i < 4; i++) w.model('netheap', -113.6 + i * 1.5, 0, -76.6, i * 1.7, () => { K.cyl(-113.6 + i * 1.5, 0, -76.6, 0.55, 0.7, ['#3a5a4a', '#5a5a3a', '#2a4a5a', '#6a4a2a'][i], { seg: 9 }); w.C(-113.6 + i * 1.5, 0, -76.6, 1.0, 0.7, 1.0, 'wood', { visible: false }); }, { s: [0.55, 1.1, 0.7] });
+  if (w.props.on) [['#4a3826', 0.62], ['#2b2a27', 0.86], ['#6e4a26', 0.56], ['#3f372c', 0.74]].forEach(([c, h], i) => netHeap(w, -113.6 + i * 1.5, -76.75, 0.74, 0.86, h, c));
+  else for (let i = 0; i < 4; i++) w.model('netheap', -113.6 + i * 1.5, 0, -76.6, i * 1.7, () => { K.cyl(-113.6 + i * 1.5, 0, -76.6, 0.55, 0.7, ['#3a5a4a', '#5a5a3a', '#2a4a5a', '#6a4a2a'][i], { seg: 9 }); w.C(-113.6 + i * 1.5, 0, -76.6, 1.0, 0.7, 1.0, 'wood', { visible: false }); }, { s: [0.55, 1.1, 0.7] });
   w.C(-103, 0, -75, 1.6, 1.2, 3.0, 'wood'); w.lootAt('crate', -106.4, 0, -76.8); w.lootAt('toolbox', -103, 1.2, -75); w.lootAt('crate', -112, 0, -70.2, 0.6);
   H(-82, -78, -70, -68, { n: [{ at: -75.5 }], s: [{ at: -75.5 }] }, { n: [{ at: -79.5, w: 2.2 }], s: [{ at: -79.5, w: 2.2 }] }, () => {   // 釣具店
     w.B(-81.6, 0, -73.6, -77.8, 1.0, -72.8, 'wood'); w.C(-70.8, 0, -73, 0.5, 1.9, 5, 'wood');

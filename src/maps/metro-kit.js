@@ -437,7 +437,7 @@ function kitMats(w) {
     shutter: surf('#b6bab4', OV.shutter, 'metal', { filter: 'grayscale(0.4) brightness(1.3)', rough: 0.65, metal: 0.3, tint: 1.3, normal: 0.4 }),
     pave: surf('#a9a59a', OV.pave, 'concrete', { filter: 'grayscale(0.5) brightness(1.15)', tint: 1.0, tiles: 2 }),
     tunnel: surf('#8a8a84', OV.tunnel, 'concrete_dark', { filter: 'brightness(1.5)', tint: 1.0 }),
-    kawara: new THREE.MeshStandardMaterial({ map: kawara, vertexColors: true, roughness: 0.55, metalness: 0.2 }),   // see below
+    kawara: new THREE.MeshStandardMaterial({ map: kawara, vertexColors: true, roughness: 0.50, metalness: 0 }),   // see below
     glass: new THREE.MeshStandardMaterial({ color: '#1e2a2e', roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.42, depthWrite: false }),
     puddle: new THREE.MeshStandardMaterial({ color: '#1a1e1f', roughness: 0.05, metalness: 0.35, vertexColors: true, transparent: true, opacity: 0.66, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     wire: new THREE.LineBasicMaterial({ color: '#0e0e10' }),
@@ -446,7 +446,7 @@ function kitMats(w) {
     box: inst({ roughness: 0.95, metalness: 0, map: w.M.concreteDark.map }),
     slope: new THREE.MeshStandardMaterial({ map: w.M.concrete.map, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
   };
-  registerSurface(_mats.kawara, 'kawara', { uvm: 1.3, normal: 1, compose: (img) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'); g.filter = 'grayscale(0.72) brightness(1.35)'; g.drawImage(img, 0, 0, 1024, 1024); return cv; } });
+  registerSurface(_mats.kawara, 'kawara', { uvm: 1.3, normal: 1, compose: (img) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'); g.filter = 'grayscale(0.72) brightness(2.3)'; g.drawImage(img, 0, 0, 1024, 1024); return cv; } });
   for (const [m, kind] of [['plaster', 'wall'], ['siding', 'wall'], ['corr', 'sheet'], ['shutter', 'sheet'], ['pave', 'floor'], ['tunnel', 'wall'], ['kawara', 'paint'], ['slope', 'asphalt']]) weatherSurface(_mats[m], kind);
   return _mats;
 }
@@ -482,7 +482,7 @@ export class MetroKit {
     this.M = kitMats(w);
     Object.assign(w.M, { mplaster: this.M.plaster, msiding: this.M.siding, mcorr: this.M.corr, mshutter: this.M.shutter, mpave: this.M.pave, mtunnel: this.M.tunnel, mline: this.M.line });
     this.q = { o: [], b: [], g: [] };          // decal quads per layer: flat arrays [pos(12) uv(8) nrm(3) col(3)]
-    this.gl = []; this.pd = []; this.pa = []; this.rf = { p: [], n: [], u: [], c: [] }; this.sp = { p: [], n: [], u: [], c: [] }; this.wr = [];
+    this.gl = []; this.pd = []; this.pa = []; this.rf = { p: [], n: [], u: [], c: [] }; this.sp = { p: [], n: [], u: [], c: [] }; this.ge = { p: [], n: [], u: [], c: [] }; this.wr = [];
     this.cables = w.props.on ? new Wires(w) : null;
     this.in = { cyl: [], cone: [], bike: [], blob: [], box: [] };
   }
@@ -546,6 +546,13 @@ export class MetroKit {
     const uw = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 3, uh = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) / 3;
     this._quad(a, b, c, d, col, uw, uh, this.sp);
   }
+  /** Gable end a → b with its top at t: weatherboards, a barge board along each slope. o: which way is out. */
+  _end(a, b, t, o) {
+    const L = Math.hypot(b[0] - a[0], b[2] - a[2]), h = t[1] - a[1], k = 0.34 + 0.10 * this.w.hash(a[0], a[2], 6), col = [k, k * 0.86, k * 0.70], R = this.ge;
+    this._tri(a, b, t, col, [0, 0], [L * 0.5, 0], [L * 0.25, h * 0.5], R);
+    const m = (p, e, d = 0) => [p[0] + o[0] * e, p[1] + d, p[2] + o[2] * e], dk = [0.17, 0.145, 0.12];
+    for (const [p, q] of [[a, t], [t, b]]) { this._quad(m(p, 1, -0.22), m(q, 1, -0.22), m(q, 1, 0.03), m(p, 1, 0.03), dk, 2, 0.12, R); this._quad(m(p, 0, -0.22), m(q, 0, -0.22), m(q, 1, -0.22), m(p, 1, -0.22), dk, 2, 0.02, R); }
+  }
   /** Tiled gable roof over a footprint (already including the overhang). axis = direction of the ridge. Visual only. */
   gable(x0, z0, x1, z1, y, rise, axis = 'x', color = '#8a8f92', endColor = '#3a342c') {
     _c.set(color); const col = [_c.r, _c.g, _c.b]; _c.set(endColor); const ec = [_c.r, _c.g, _c.b];
@@ -554,16 +561,14 @@ export class MetroKit {
       const zm = (z0 + z1) / 2, sl = Math.hypot(zm - z0, rise), L = x1 - x0;
       this._quad([x0, y, z1], [x1, y, z1], [x1, y + rise, zm], [x0, y + rise, zm], col, L / T, sl / T);
       this._quad([x1, y, z0], [x0, y, z0], [x0, y + rise, zm], [x1, y + rise, zm], col, L / T, sl / T);
-      this._tri([x0, y, z0], [x0, y, z1], [x0, y + rise, zm], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
-      this._tri([x1, y, z1], [x1, y, z0], [x1, y + rise, zm], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
+      this._end([x0, y, z0], [x0, y, z1], [x0, y + rise, zm], [-0.03, 0, 0]); this._end([x1, y, z1], [x1, y, z0], [x1, y + rise, zm], [0.03, 0, 0]);
       this._quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], ec, 0.01, 0.01);   // soffit
       this.w.B(x0 - 0.05, y + rise - 0.1, zm - 0.18, x1 + 0.05, y + rise + 0.16, zm + 0.18, 'concreteDark', { noNav: true, color: '#5a5f62' });   // ridge
     } else {
       const xm = (x0 + x1) / 2, sl = Math.hypot(xm - x0, rise), L = z1 - z0;
       this._quad([x0, y, z0], [x0, y, z1], [xm, y + rise, z1], [xm, y + rise, z0], col, L / T, sl / T);
       this._quad([x1, y, z1], [x1, y, z0], [xm, y + rise, z0], [xm, y + rise, z1], col, L / T, sl / T);
-      this._tri([x1, y, z0], [x0, y, z0], [xm, y + rise, z0], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
-      this._tri([x0, y, z1], [x1, y, z1], [xm, y + rise, z1], ec, [0.01, 0.01], [0.01, 0.01], [0.01, 0.01]);
+      this._end([x1, y, z0], [x0, y, z0], [xm, y + rise, z0], [0, 0, -0.03]); this._end([x0, y, z1], [x1, y, z1], [xm, y + rise, z1], [0, 0, 0.03]);
       this._quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], ec, 0.01, 0.01);
       this.w.B(xm - 0.18, y + rise - 0.1, z0 - 0.05, xm + 0.18, y + rise + 0.16, z1 + 0.05, 'concreteDark', { noNav: true, color: '#5a5f62' });
     }
@@ -613,6 +618,12 @@ export class MetroKit {
       g.setAttribute('position', new THREE.Float32BufferAttribute(R.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(R.n, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(R.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(R.c, 3));
       add(new THREE.Mesh(g, this.M.kawara), true);
+    }
+    if (this.ge.p.length) {
+      const g = new THREE.BufferGeometry(), R = this.ge;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(R.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(R.n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(R.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(R.c, 3));
+      add(new THREE.Mesh(g, this.M.siding), true);
     }
     if (this.sp.p.length) {
       const g = new THREE.BufferGeometry(), R = this.sp;
