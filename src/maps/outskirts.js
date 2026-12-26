@@ -10,7 +10,7 @@
 // locked rooms (doors.js), boss spots and the office roof perch (bosses.js, boss-roster.js),
 // the generator (-100,-96), the boss-raid cache (16,-26) and the street-lamp spots (weather.js).
 // ============================================================
-import { depotAsh } from './blanket-yards.js';
+import { depotAsh, depotClosed } from './blanket-yards.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { terrainH, onTerrain, HILLS, BERMS } from '../terrain.js';
@@ -164,7 +164,7 @@ export function buildOutskirts(w) {
   scatter(w, K);
   nature(w, K);
   w.settle = () => depotAsh(w);
-  w.ash = { color: [0.190, 0.172, 0.142], dust: [0.150, 0.136, 0.113], roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
+  w.ash = { color: [0.205, 0.196, 0.178], dust: [0.160, 0.151, 0.136], at: (x, z) => -0.15 * Math.max(0, Math.min(1, Math.min(x + 36, 33 - x, z - 21, 42 - z) / 3 + 0.4)), roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
     lanes: [...LANES.map((p) => ({ pts: smoothPath(p), w: 1.7, k: 0.6 })), { pts: [[-2, 34], [-2, 17], [-1.6, 6], [-0.6, -10], [0, -26]], w: 1.5, k: 0.72 }, { pts: [[-31, -1.6], [28, -1.6]], w: 1.0, k: 0.5 }, { pts: [[-31, 11.4], [14, 11.4]], w: 1.0, k: 0.5 },
       { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }, { pts: [[-118, 125.2], [-74, 125.2]], w: 1.7, k: 0.72 }] };   // ash everywhere but where people went (src/ash.js)
   w.damp = { haze: 1, areas: [
@@ -172,7 +172,7 @@ export function buildOutskirts(w) {
       [78, -76, 107, -64, 0.62], [94, 94, 116, 113.7, 0.62], [100, 65.3, 108, 94, 0.52],                                                                                                                  // car park, forecourt
       [-116, 8, -52, 52, 0.52, { yard: 1, edge: 6 }], [-134, -134, -90, -90, 0.50, { yard: 1, edge: 5 }], [92, -52, 118, -18, 0.48, { yard: 1, edge: 4 }], [-150, 109, -28, 111, 0.54, { y: 0.06, edge: 0.5 }],      // yards, between the tracks
       [-12.2, -2.4, -7.8, 2.6, 0.62, { y: 0.046, in: 1 }], [-11.6, 10.2, -7.4, 14.6, 0.58, { y: 0.046, in: 1 }], [-26, 9.6, -21, 14.6, 0.62, { y: 0.046, in: 1 }], [4.6, -1.8, 8.8, 2.8, 0.58, { y: 0.046, in: 1 }], [3.6, 10.4, 8.4, 15, 0.58, { y: 0.046, in: 1 }], [18.2, -1.6, 22.6, 2.8, 0.6, { y: 0.046, in: 1 }],   // under the skylights
-      [-33, 23.4, 29, 34, 0.72, { yard: 1, edge: [2, 2, 2, 0.5] }], [-9, 33, 12, 41, 0.64, { yard: 1, edge: [3, 0.6, 3, 2] }],                                                                                                                                             // the southern yard of the warehouse, down to the drain
+      [-33, 23.4, 29, 34, 0.54, { yard: 1, edge: [2, 2, 2, 0.5] }], [-9, 33, 12, 41, 0.56, { yard: 1, edge: [3, 0.6, 3, 2] }],                                                                                                                                             // the southern yard of the warehouse, down to the drain
       [-1.2, 1.5, 4.6, 15.5, 0.56, { y: 0.046, in: 1, edge: [1.2, 3, 1.6, 4] }],                                                                                                                     // the long leak over the middle aisle
       [-4.6, 21, 4.0, 33.4, 0.50, { y: 0.046, in: 1, edge: [2, 4, 2, 0.4] }], [-4.4, -23.4, 3.6, -10, 0.48, { y: 0.046, in: 1, edge: [2, 0.4, 2, 5] }],                                                                         // blown in through the gates
       [31.2, 96.2, 36.8, 100.8, 0.52, { y: 0.046, in: 1 }], [134, 132.4, 141, 138, 0.42, { y: 0.046, in: 1 }]],                                                                                            // pump room, server room under the leak
@@ -328,6 +328,7 @@ function warehouse(w, K) {
   }
   for (const [bx, bz] of [[-6.9, -10.9], [2.9, -10.9], [10.1, -10.9], [17.9, -10.9], [-6.9, 22.9], [2.9, 22.9]]) K.bollard(bx, bz);
   K.sign('第七物流 中央倉庫', -2, 8.25, z0 - 0.2, 'n', 7, 'blue', 'ZONE 7 CENTRAL WAREHOUSE — A'); K.sign('第七物流 中央倉庫', -2, 7.6, z1 + 0.2, 's', 7, 'blue', 'ZONE 7 CENTRAL WAREHOUSE — A');
+  depotClosed(w); if (w.props.on) K.sign('立入禁止', -8.85, 1.62, z1 + 0.165, 's', 1.5, 'red', '封鎖区域 — RESTRICTED');
   if (w.props.on) for (const [lx, ly, lz, p, r] of [[-2, 4.95, z0 - 1.7, 2.2, 8], [14, 4.95, z0 - 1.7, 2.2, 8], [35, 4.97, 1.0, 2.8, 10], [35, 4.97, 12.6, 2.8, 10], [-2, 4.96, z1 + 0.62, 4.6, 12]]) {   // lamps under the canopies, over the southern gate and in the covered dock
     w.B(lx - 0.6, ly - 0.09, lz - 0.17, lx + 0.6, ly - 0.03, lz + 0.17, lx === 35 ? 'olampOff' : 'olampN', { collide: false }); K.lampBody(lx, ly - 0.09, lz); (w.lampSpots ||= []).push([lx, ly - 0.2, lz, p, r, true, undefined, undefined, 0, lx !== 35]);
   }
@@ -425,7 +426,7 @@ function warehouse(w, K) {
   for (const tx of [-24, -8.5, 4.5, 20]) {
     w.B(tx - 0.1, 8.5, z0 + 0.15, tx + 0.1, 8.66, z1 - 0.15, 'paint', { color: '#5a4038', collide: false });
     w.B(tx - 0.1, 9.3, z0 + 0.15, tx + 0.1, 9.46, z1 - 0.15, 'paint', { color: '#5a4038', collide: false });
-    for (let tz = z0 + 2; tz < z1 - 1; tz += 4) { K.beam('ometal', tx, 8.6, tz, tx, 9.4, tz + 2, 0.08, '#5a4038'); K.beam('ometal', tx, 9.4, tz + 2, tx, 8.6, tz + 4, 0.08, '#5a4038'); }
+    for (let tz = z0 + 2; tz < z1 - 1; tz += 4) { K.beam('ometal', tx, 8.6, tz, tx, 9.4, tz + 2, 0.08, '#5a4038'); if (tz + 2 < z1 - 0.6) K.beam('ometal', tx, 9.4, tz + 2, tx, 8.6, Math.min(tz + 4, z1 - 0.2), 0.08, '#5a4038'); }
   }
   // overhead crane across the middle aisle: it stopped with a crate on the hook
   K.crane(-8.02, 4.02, z0 + 0.4, z1 - 0.4, 8.32, 3.4, -0.6, [-8.5, 4.5], [-3, 6, 15]);

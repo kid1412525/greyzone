@@ -155,7 +155,7 @@ export class IndoorLights {
       } else if (s.lamp) s.k = Math.min(1, s.k + dt * 3);
       let f = 1;
       if (s.lamp?.flk) { const x = this.t * 9 + s.lamp.ph; f = Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1; }
-      s.L.intensity = POWER * (LV.uLVOn.value > 0 ? 0.55 / EYE.K : 1) * s.k * f * this.power;   // the light volume carries the rest
+      s.L.intensity = POWER * (LV.uLVOn.value > 0 ? 0.55 / EYE.K : 1) * s.k * f * this.power * (s.lamp?.open ? 0.85 : 1);   // the light volume carries the rest
     }
   }
 }
