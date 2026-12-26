@@ -3,6 +3,7 @@
 // One lamp in or over each door, one or two shapes taller than a man beside the way. The water they shine on: w.damp in src/maps/harbor.js.
 //   quayWork(w, K)   while the map is built      Off in 画質「低」 and on phones.
 // ============================================================
+import { pools } from './pools.js';
 import * as THREE from 'three';
 import { townLights } from './town-models.js';
 import { overDoor } from './near-yards.js';
@@ -44,7 +45,10 @@ export function quayWork(w, K) {
   // 魚市場: the light over the first lots is the one that still burns white, one more lets the back wall be seen
   hang(-49.0, 4.10, -2.6, 5.48, 0.6); L.day(-49.0, 3.95, -2.6, 19, 21); hang(-37.0, 4.10, -20.0, 5.48, 0.6, 'tlampD'); L.day(-37.0, 3.95, -20.0, 15, 19);
   // 第二冷蔵庫: behind the strips of the dock door
-  hang(28.5, 3.75, -70.2, 5.38, 0.5); L.spot(28.5, 3.05, -69.9, 8, 18);
+  hang(28.5, 3.75, -70.2, 5.38, 0.5); L.spot(28.5, 3.05, -69.9, 15, 18);
+  { const P = pools(w); w.late(() => P.done()); hang(28.5, 3.24, -66.1, 3.5, 0.62, 'ttube'); L.spot(28.5, 3.05, -66.1, 8, 11); P.door(28.5, -67.7, 0, 1, 2.0, 7.5, 1.5, '#dbe9f2', 0.30); P.spot(28.5, -65.9, 3.6, 0.8, '#d6e6f2'); P.wall('x', -67.84, 28.5, 2.2, 5.2, 2.3, 1, 1.0, '#d6e6f2');
+    // what was being loaded when they left
+    w.solid('forklift', 33.7, 0, -62.2, Math.PI, { tint: '#a89f88' }, true); w.solid('pallet', 24.3, 0, -65.2, 0.05, {}, true); w.solid('load_wrap', 24.3, 0.15, -65.2, 0.05, {}, true); w.solid('platscale', 30.95, 0, -64.35, Math.PI / 2, {}, true); }
   // クレーン下: on the leg one walks past
   overDoor(w, 20.6, 3.05, -3.5, 0, 1, 9, 15);
   // 船揚場: the shipwright's shed; a davit on the edge of the quay, tubs beside the planks

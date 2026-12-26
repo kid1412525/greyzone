@@ -80,11 +80,11 @@ const ITEM = {
 const VAR = { bookshelf: ['bookshelf_a', 'bookshelf_a', 'bookshelf_b'] };
 
 // What was left behind when the place was given up: along the walls (low, or right against the wall, so nothing needs a collider) and
-// flat on the floor. [styles, things, decals]. 旧第七 has its own list (src/maps/outskirts-story.js).
+// flat on the floor (no luggage: that belongs to the queue at 北検問所 and the taxi rank). [styles, things, decals]. 旧第七 has its own list (src/maps/outskirts-story.js).
 const LEFT = [
-  [/^(office|open|chief|files|relay|relayroom|guard|server|meeting|foyer|booth|signal|vault)$/, ['files', 'boxes_open', 'papers', 'foldchair', 'suitcase_a', 'files', 'litter', 'duffel'], ['papers_a', 'papers_b', 'papers_b', 'cards']],
-  [/^(ward|clinic|lab|bath)$/, ['blankets', 'trashbag', 'boxes_open', 'litter', 'waterpack', 'duffel', 'foldchair', 'blankets'], ['papers_b', 'glass', 'cards', 'papers_a']],
-  [/^(bunk|hotel|washitsu|waiting|lobby|temple)$/, ['futon', 'suitcase_a', 'blankets', 'duffel', 'waterpack', 'suitcase_b', 'litter', 'randoseru', 'files'], ['papers_b', 'cards']],
+  [/^(office|open|chief|files|relay|relayroom|guard|server|meeting|foyer|booth|signal|vault)$/, ['files', 'boxes_open', 'papers', 'foldchair', 'cartonflat', 'files', 'litter', 'trashbag'], ['papers_a', 'papers_b', 'papers_b', 'cards']],
+  [/^(ward|clinic|lab|bath)$/, ['blankets', 'trashbag', 'boxes_open', 'litter', 'waterpack', 'cartonflat', 'foldchair', 'blankets'], ['papers_b', 'glass', 'cards', 'papers_a']],
+  [/^(bunk|hotel|washitsu|waiting|lobby|temple)$/, ['futon', 'cartonflat', 'blankets', 'trashbag', 'waterpack', 'papers', 'litter', 'boots', 'files'], ['papers_b', 'cards']],
   [/^cold$/, ['pcrate', 'boxes_open', 'cables', 'pcrate'], ['mud']],
   [/^(canteen|izakaya|shop|market|arcade|goods)$/, ['trashbag', 'boxes_open', 'pcrate', 'litter', 'trashbag', 'waterpack', 'foldchair', 'boxes_open'], ['cards', 'papers_b', 'glass', 'cards']],
 ];
