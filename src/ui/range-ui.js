@@ -48,7 +48,7 @@ export function enterRange(game) {
   game.doors?.reset();
   game.bots.clear();
   game.effects.clear?.();
-  game.throwables.clear();
+  game.throwables.clear(); game.bullets = [];
   const sp = game.world.playerSpawns[0];
   game.spawnPoint = null;
   game.player.spawn(sp.x, sp.z, sp.yaw);
@@ -81,7 +81,7 @@ export function exitRange(game) {
   game.input.exitLock();
   game.world.rt?.stop?.();
   game.bots.clear();
-  game.throwables.clear();
+  game.throwables.clear(); game.bullets = [];
   game.effects.clear?.();
   game.vm.setWeapon(null, null);
   game.grade.uniforms.uDark.value = 0;

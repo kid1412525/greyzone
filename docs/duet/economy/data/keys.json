@@ -1,0 +1,596 @@
+[
+ {
+  "map": "dam",
+  "key": "key_dm_boat",
+  "name": "艇庫の鍵",
+  "rar": 1,
+  "rarity": "良品",
+  "buy": 624000,
+  "sell": 234452,
+  "uses": 150,
+  "normal": {
+   "now": 1828047,
+   "after": 437889
+  },
+  "kimitsu": {
+   "now": 2550663,
+   "after": 709737
+  },
+  "gokuhi": {
+   "now": 3412873,
+   "after": 1085141
+  }
+ },
+ {
+  "map": "dam",
+  "key": "key_dm_tool",
+  "name": "発電所 工具庫の鍵",
+  "rar": 1,
+  "rarity": "良品",
+  "buy": 792000,
+  "sell": 297574,
+  "uses": 150,
+  "normal": {
+   "now": 1782010,
+   "after": 398076
+  },
+  "kimitsu": {
+   "now": 2480116,
+   "after": 639796
+  },
+  "gokuhi": {
+   "now": 3308563,
+   "after": 978225
+  }
+ },
+ {
+  "map": "dam",
+  "key": "key_dm_203",
+  "name": "職員宿舎203号室の鍵",
+  "rar": 1,
+  "rarity": "良品",
+  "buy": 2000000,
+  "sell": 275030,
+  "uses": 150,
+  "normal": {
+   "now": 3896935,
+   "after": 1529086
+  },
+  "kimitsu": {
+   "now": 6449296,
+   "after": 3274001
+  },
+  "gokuhi": {
+   "now": 8363799,
+   "after": 4354284
+  }
+ },
+ {
+  "map": "facility",
+  "key": "key_fac_arc",
+  "name": "研究棟 資料室の鍵",
+  "rar": 1,
+  "rarity": "良品",
+  "buy": 3500000,
+  "sell": 288557,
+  "uses": 150,
+  "normal": {
+   "now": 6081369,
+   "after": 3398023
+  },
+  "kimitsu": {
+   "now": 10567702,
+   "after": 6639768
+  },
+  "gokuhi": {
+   "now": 15244369,
+   "after": 10172348
+  }
+ },
+ {
+  "map": "metro",
+  "key": "key_met_pawn",
+  "name": "質屋「丸八」金庫室の鍵",
+  "rar": 1,
+  "rarity": "良品",
+  "buy": 3500000,
+  "sell": 261504,
+  "uses": 150,
+  "normal": {
+   "now": 4246512,
+   "after": 3088101
+  },
+  "kimitsu": {
+   "now": 9417140,
+   "after": 7835601
+  },
+  "gokuhi": {
+   "now": 12679377,
+   "after": 10632136
+  }
+ },
+ {
+  "map": "dam",
+  "key": "kc_dm_relay",
+  "name": "継電器室カード〈青〉",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 1870000,
+  "sell": 766478,
+  "uses": 200,
+  "normal": {
+   "now": 2845598,
+   "after": 907213
+  },
+  "kimitsu": {
+   "now": 4284043,
+   "after": 1517165
+  },
+  "gokuhi": {
+   "now": 5967255,
+   "after": 2267850
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_gas",
+  "name": "給油所 裏倉庫の鍵",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 2250000,
+  "sell": 631217,
+  "uses": 250,
+  "normal": {
+   "now": 1892565,
+   "after": 1123879
+  },
+  "kimitsu": {
+   "now": 3694554,
+   "after": 2645364
+  },
+  "gokuhi": {
+   "now": 4854495,
+   "after": 3520154
+  }
+ },
+ {
+  "map": "harbor",
+  "key": "kc_hb_cold",
+  "name": "冷凍室カード〈青〉",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 2500000,
+  "sell": 721391,
+  "uses": 200,
+  "normal": {
+   "now": 1915495,
+   "after": 1188230
+  },
+  "kimitsu": {
+   "now": 3599368,
+   "after": 2660248
+  },
+  "gokuhi": {
+   "now": 4655408,
+   "after": 3466469
+  }
+ },
+ {
+  "map": "space",
+  "key": "kc_sp_med",
+  "name": "薬品庫カード〈青〉",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 2500000,
+  "sell": 856652,
+  "uses": 200,
+  "normal": {
+   "now": 2643019,
+   "after": 2172617
+  },
+  "kimitsu": {
+   "now": 5882050,
+   "after": 5370449
+  },
+  "gokuhi": {
+   "now": 7632550,
+   "after": 7084590
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_gar",
+  "name": "第5ガレージのシャッター鍵",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 3000000,
+  "sell": 811565,
+  "uses": 200,
+  "normal": {
+   "now": 2232853,
+   "after": 860651
+  },
+  "kimitsu": {
+   "now": 2958907,
+   "after": 1155075
+  },
+  "gokuhi": {
+   "now": 3787563,
+   "after": 1506561
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "kc_white",
+  "name": "変電所制御室カード〈白〉",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 4000000,
+  "sell": 789022,
+  "uses": 200,
+  "normal": {
+   "now": 3456648,
+   "after": 2712356
+  },
+  "kimitsu": {
+   "now": 7189636,
+   "after": 6209809
+  },
+  "gokuhi": {
+   "now": 9287915,
+   "after": 8148440
+  }
+ },
+ {
+  "map": "metro",
+  "key": "kc_met_sig",
+  "name": "信号制御室カード〈緑〉",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 4500000,
+  "sell": 757461,
+  "uses": 160,
+  "normal": {
+   "now": 3032399,
+   "after": 2589521
+  },
+  "kimitsu": {
+   "now": 6810061,
+   "after": 6131154
+  },
+  "gokuhi": {
+   "now": 9329014,
+   "after": 8421377
+  }
+ },
+ {
+  "map": "facility",
+  "key": "kc_fac_srv",
+  "name": "研究棟サーバー室カード〈青〉",
+  "rar": 2,
+  "rarity": "希少",
+  "buy": 6500000,
+  "sell": 834109,
+  "uses": 160,
+  "normal": {
+   "now": 4625040,
+   "after": 3558367
+  },
+  "kimitsu": {
+   "now": 8414686,
+   "after": 6660449
+  },
+  "gokuhi": {
+   "now": 12663818,
+   "after": 10125060
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_whs",
+  "name": "倉庫管理室の鍵",
+  "rar": 3,
+  "rarity": "極希少",
+  "buy": 3750000,
+  "sell": 959609,
+  "uses": 250,
+  "normal": {
+   "now": 4345599,
+   "after": 1709637
+  },
+  "kimitsu": {
+   "now": 7204623,
+   "after": 3572207
+  },
+  "gokuhi": {
+   "now": 9628917,
+   "after": 4836639
+  }
+ },
+ {
+  "map": "dam",
+  "key": "kc_dm_ops",
+  "name": "操作室カード〈黄〉",
+  "rar": 3,
+  "rarity": "極希少",
+  "buy": 9500000,
+  "sell": 2376174,
+  "uses": 160,
+  "normal": {
+   "now": 4670428,
+   "after": 2005438
+  },
+  "kimitsu": {
+   "now": 7682629,
+   "after": 3992398
+  },
+  "gokuhi": {
+   "now": 10300560,
+   "after": 5404970
+  }
+ },
+ {
+  "map": "harbor",
+  "key": "kc_hb_bond",
+  "name": "保税庫カード〈黄〉",
+  "rar": 3,
+  "rarity": "極希少",
+  "buy": 11000000,
+  "sell": 2193391,
+  "uses": 160,
+  "normal": {
+   "now": 3690284,
+   "after": 2957724
+  },
+  "kimitsu": {
+   "now": 7369924,
+   "after": 6426586
+  },
+  "gokuhi": {
+   "now": 9432950,
+   "after": 8342810
+  }
+ },
+ {
+  "map": "space",
+  "key": "kc_sp_vault",
+  "name": "試料保管庫カード〈黄〉",
+  "rar": 3,
+  "rarity": "極希少",
+  "buy": 22500000,
+  "sell": 2558957,
+  "uses": 160,
+  "normal": {
+   "now": 3518254,
+   "after": 3331914
+  },
+  "kimitsu": {
+   "now": 7409033,
+   "after": 7206847
+  },
+  "gokuhi": {
+   "now": 9935859,
+   "after": 9725909
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_arm",
+  "name": "駐屯地 武器庫の鍵",
+  "rar": 4,
+  "rarity": "伝説",
+  "buy": 9000000,
+  "sell": 2855978,
+  "uses": 120,
+  "normal": {
+   "now": 1278750,
+   "after": 1231765
+  },
+  "kimitsu": {
+   "now": 1712928,
+   "after": 1618020
+  },
+  "gokuhi": {
+   "now": 2162787,
+   "after": 2012744
+  }
+ },
+ {
+  "map": "facility",
+  "key": "kc_fac_bio",
+  "name": "検体保管庫カード〈紫〉",
+  "rar": 4,
+  "rarity": "伝説",
+  "buy": 17500000,
+  "sell": 4021217,
+  "uses": 120,
+  "normal": {
+   "now": 5328445,
+   "after": 4242117
+  },
+  "kimitsu": {
+   "now": 11788235,
+   "after": 10287113
+  },
+  "gokuhi": {
+   "now": 14004886,
+   "after": 12278760
+  }
+ },
+ {
+  "map": "metro",
+  "key": "kc_met_ops",
+  "name": "保線指令室カード〈橙〉",
+  "rar": 4,
+  "rarity": "伝説",
+  "buy": 17500000,
+  "sell": 3747043,
+  "uses": 120,
+  "normal": {
+   "now": 7338611,
+   "after": 4660142
+  },
+  "kimitsu": {
+   "now": 12618286,
+   "after": 9078658
+  },
+  "gokuhi": {
+   "now": 17030323,
+   "after": 12664625
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "kc_yellow",
+  "name": "保管庫キーカード〈黄〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 20000000,
+  "sell": 5483478,
+  "uses": 200,
+  "normal": {
+   "now": 5637720,
+   "after": 3897781
+  },
+  "kimitsu": {
+   "now": 11292114,
+   "after": 8940825
+  },
+  "gokuhi": {
+   "now": 14548250,
+   "after": 11680262
+  }
+ },
+ {
+  "map": "harbor",
+  "key": "kc_hb_capt",
+  "name": "船長室カード〈赤〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 21000000,
+  "sell": 6625870,
+  "uses": 100,
+  "normal": {
+   "now": 6198157,
+   "after": 4995196
+  },
+  "kimitsu": {
+   "now": 13056964,
+   "after": 11602025
+  },
+  "gokuhi": {
+   "now": 16789111,
+   "after": 15151012
+  }
+ },
+ {
+  "map": "dam",
+  "key": "kc_dm_gauge",
+  "name": "計測室カード〈赤〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 21000000,
+  "sell": 7082826,
+  "uses": 100,
+  "normal": {
+   "now": 2626900,
+   "after": 1584537
+  },
+  "kimitsu": {
+   "now": 4789089,
+   "after": 3297939
+  },
+  "gokuhi": {
+   "now": 6553399,
+   "after": 4431655
+  }
+ },
+ {
+  "map": "space",
+  "key": "kc_sp_cmd",
+  "name": "司令官室カード〈赤〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 26500000,
+  "sell": 7768261,
+  "uses": 100,
+  "normal": {
+   "now": 8550583,
+   "after": 8550583
+  },
+  "kimitsu": {
+   "now": 14910390,
+   "after": 14910390
+  },
+  "gokuhi": {
+   "now": 23938487,
+   "after": 23938487
+  }
+ },
+ {
+  "map": "metro",
+  "key": "kc_met_suite",
+  "name": "ホテル特別室カード〈金〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 37500000,
+  "sell": 12337826,
+  "uses": 100,
+  "normal": {
+   "now": 10785547,
+   "after": 9407121
+  },
+  "kimitsu": {
+   "now": 17946985,
+   "after": 16142548
+  },
+  "gokuhi": {
+   "now": 27848552,
+   "after": 25570155
+  }
+ },
+ {
+  "map": "facility",
+  "key": "kc_fac_dir",
+  "name": "所長室カード〈黒〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 40000000,
+  "sell": 13251739,
+  "uses": 100,
+  "normal": {
+   "now": 11281377,
+   "after": 9640793
+  },
+  "kimitsu": {
+   "now": 18773640,
+   "after": 16537466
+  },
+  "gokuhi": {
+   "now": 28900197,
+   "after": 26079621
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "kc_red",
+  "name": "サーバー室キーカード〈赤〉",
+  "rar": 5,
+  "rarity": "至宝",
+  "buy": 50000000,
+  "sell": 14165652,
+  "uses": 100,
+  "normal": {
+   "now": 8745143,
+   "after": 8274741
+  },
+  "kimitsu": {
+   "now": 15803084,
+   "after": 15291483
+  },
+  "gokuhi": {
+   "now": 22530236,
+   "after": 21982276
+  }
+ }
+]

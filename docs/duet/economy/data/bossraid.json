@@ -1,0 +1,200 @@
+[
+ {
+  "map": "outskirts",
+  "tier": "normal",
+  "fee": 563000,
+  "cash": 214939,
+  "cache": 5025352,
+  "cacheMed": 2759894,
+  "bosses": 6592038,
+  "cacheAfter": 4236472,
+  "bossesAfter": 6352997
+ },
+ {
+  "map": "facility",
+  "tier": "normal",
+  "fee": 675000,
+  "cash": 255725,
+  "cache": 5491071,
+  "cacheMed": 2840367,
+  "bosses": 10106750,
+  "cacheAfter": 4932796,
+  "bossesAfter": 8628716
+ },
+ {
+  "map": "metro",
+  "tier": "normal",
+  "fee": 750000,
+  "cash": 284181,
+  "cache": 4069056,
+  "cacheMed": 2925429,
+  "bosses": 7784132,
+  "cacheAfter": 3649536,
+  "bossesAfter": 6684788
+ },
+ {
+  "map": "harbor",
+  "tier": "normal",
+  "fee": 825000,
+  "cash": 314588,
+  "cache": 5023349,
+  "cacheMed": 2975033,
+  "bosses": 9998113,
+  "cacheAfter": 4483315,
+  "bossesAfter": 7317637
+ },
+ {
+  "map": "dam",
+  "tier": "normal",
+  "fee": 900000,
+  "cash": 337238,
+  "cache": 4159288,
+  "cacheMed": 2920502,
+  "bosses": 8930540,
+  "cacheAfter": 3643357,
+  "bossesAfter": 6900862
+ },
+ {
+  "map": "space",
+  "tier": "normal",
+  "fee": 975000,
+  "cash": 362547,
+  "cache": 4643222,
+  "cacheMed": 2981701,
+  "bosses": 10082956,
+  "cacheAfter": 3929256,
+  "bossesAfter": 7953175
+ },
+ {
+  "map": "outskirts",
+  "tier": "kimitsu",
+  "fee": 1313000,
+  "cash": 1250952,
+  "cache": 14131921,
+  "cacheMed": 13849429,
+  "bosses": 11389989,
+  "cacheAfter": 9750412,
+  "bossesAfter": 9928945
+ },
+ {
+  "map": "facility",
+  "tier": "kimitsu",
+  "fee": 1575000,
+  "cash": 1452246,
+  "cache": 13034319,
+  "cacheMed": 12614504,
+  "bosses": 14754129,
+  "cacheAfter": 9238445,
+  "bossesAfter": 12310440
+ },
+ {
+  "map": "metro",
+  "tier": "kimitsu",
+  "fee": 1750000,
+  "cash": 1635607,
+  "cache": 14073129,
+  "cacheMed": 12698132,
+  "bosses": 11934345,
+  "cacheAfter": 10784717,
+  "bossesAfter": 9457643
+ },
+ {
+  "map": "harbor",
+  "tier": "kimitsu",
+  "fee": 1925000,
+  "cash": 1792367,
+  "cache": 14049897,
+  "cacheMed": 14114374,
+  "bosses": 13718084,
+  "cacheAfter": 10037097,
+  "bossesAfter": 9946655
+ },
+ {
+  "map": "dam",
+  "tier": "kimitsu",
+  "fee": 2100000,
+  "cash": 1957690,
+  "cache": 13922733,
+  "cacheMed": 14282122,
+  "bosses": 13688538,
+  "cacheAfter": 9744470,
+  "bossesAfter": 9905421
+ },
+ {
+  "map": "space",
+  "tier": "kimitsu",
+  "fee": 2275000,
+  "cash": 2122673,
+  "cache": 14824623,
+  "cacheMed": 14617684,
+  "bosses": 13368966,
+  "cacheAfter": 10646360,
+  "bossesAfter": 10616809
+ },
+ {
+  "map": "outskirts",
+  "tier": "gokuhi",
+  "fee": 3000000,
+  "cash": 4208983,
+  "cache": 25865384,
+  "cacheMed": 24682459,
+  "bosses": 15929097,
+  "cacheAfter": 19467704,
+  "bossesAfter": 13069369
+ },
+ {
+  "map": "facility",
+  "tier": "gokuhi",
+  "fee": 3600000,
+  "cash": 5021066,
+  "cache": 25913952,
+  "cacheMed": 24253385,
+  "bosses": 19061219,
+  "cacheAfter": 19664146,
+  "bossesAfter": 14944722
+ },
+ {
+  "map": "metro",
+  "tier": "gokuhi",
+  "fee": 4000000,
+  "cash": 5541058,
+  "cache": 26686426,
+  "cacheMed": 25284438,
+  "bosses": 15878918,
+  "cacheAfter": 20242494,
+  "bossesAfter": 11997875
+ },
+ {
+  "map": "harbor",
+  "tier": "gokuhi",
+  "fee": 4400000,
+  "cash": 6193922,
+  "cache": 28437562,
+  "cacheMed": 26991019,
+  "bosses": 18098389,
+  "cacheAfter": 21493333,
+  "bossesAfter": 12539478
+ },
+ {
+  "map": "dam",
+  "tier": "gokuhi",
+  "fee": 4800000,
+  "cash": 6664911,
+  "cache": 28283966,
+  "cacheMed": 26947600,
+  "bosses": 17114507,
+  "cacheAfter": 21292183,
+  "bossesAfter": 12126601
+ },
+ {
+  "map": "space",
+  "tier": "gokuhi",
+  "fee": 5200000,
+  "cash": 7151177,
+  "cache": 29046364,
+  "cacheMed": 27048659,
+  "bosses": 18114767,
+  "cacheAfter": 22139267,
+  "bossesAfter": 13356053
+ }
+]

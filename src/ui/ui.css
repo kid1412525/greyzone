@@ -222,7 +222,7 @@ em { font-style: normal; }
 .gz-health-na em { font-size: 9px; letter-spacing: .2em; color: var(--gz-faint); }
 .gz-body { width: 70px; height: 140px; flex: none; filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.8)); }
 .gz-hp-part { stroke: rgba(0, 0, 0, 0.85); stroke-width: 1.2; transition: fill .3s; }
-.gz-hp-part.gz-dead { stroke: #8a2a22; stroke-dasharray: 2 2; }
+.gz-hp-part.gz-dead { stroke: #ff5a48; stroke-width: 2; stroke-dasharray: 3 2; }
 .gz-hp-list { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gz-hp-total { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 3px; margin-bottom: 2px; border-bottom: 1px solid var(--gz-line); }
 .gz-hp-total span { font-size: 11px; font-weight: 700; }

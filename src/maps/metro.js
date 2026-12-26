@@ -97,7 +97,7 @@ const MET_KEYS = {
   kc_met_suite: {
     name: 'ホテル特別室カード〈金〉', short: '金カード', type: 'key', card: true, map: 'metro', tier: 3, w: 1, h: 1, uses: 100, price: 2700000, noTrade: true, buyMul: 2.2,
     opens: 'met_suite', opensName: 'ホテル霧ヶ崎4階 特別室', area: '霧ヶ崎旧市街', color: '#c9a23a',
-    desc: 'ホテル霧ヶ崎の最上階・特別室を開く最上級カード。闇市の「夜鷹」で買える（買い取りはしない）。逃げ遅れた資産家が持ち込んだ最高機密金庫が二基、封を切られぬまま残る。',
+    desc: 'ホテル霧ヶ崎の最上階・特別室を開く最上級カード。闇市の「夜鷹」で買える。逃げ遅れた資産家が持ち込んだ最高機密金庫が二基、封を切られぬまま残る。',
   },
 };
 const MET_KEY_DROPS = {

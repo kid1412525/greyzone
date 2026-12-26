@@ -1,0 +1,5 @@
+// 1出撃で手に入る鍵の数と、開けられる回数が変更前（回数10倍の前）の何倍か。実行: node keysupply.mjs <出力先>
+import fs from 'node:fs';const A={normal:[14,2,.5,.5],kimitsu:[18,3,1,1],gokuhi:[22,3,2,1.5]},ex={normal:0,kimitsu:.35,gokuhi:.7};
+for(const t in A){const P=JSON.parse(fs.readFileSync(`${process.argv[2]}/raw/pools-${t}.json`));const c=(k,f)=>P[k].reduce((s,x)=>s+x.filter(i=>i[2]===f).length,0)/P[k].length;let p=0,n=0;
+for(const m of ['outskirts','facility','metro','harbor','dam','space']){const L=JSON.parse(fs.readFileSync(`${process.argv[2]}/raw/containers-${m}.json`)).list,l=L.filter(x=>!x.room);const w=L.length*ex[t];const T=l.length+w;let a=0,b=0;for(const x of l){const k=x.type==='jacket'?x.table+'+':x.table;a+=c(k,5);b+=c(k,1)}a+=w*.4*c('jacket+',5);b+=w*(.4*c('jacket+',1)+.267*c('toolbox',1)+.2*c('medcase',1));p+=a/T*A[t][0]/6;n+=b/T*A[t][0]/6}
+n+=A[t][1]*c('c:drifter',1)+A[t][2]*c('c:mercenary',1)+A[t][3]*c('c:guard',1);const u={normal:10,kimitsu:5,gokuhi:2.5}[t];console.log(t,'ポケットの鍵',p.toFixed(2),'ほか',n.toFixed(2),'開けられる回数 前比 今',u,'案',((p*.2+n)*u/(p+n)).toFixed(1))}

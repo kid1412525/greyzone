@@ -1,0 +1,12152 @@
+[
+ {
+  "cat": "武器",
+  "id": "w_px9",
+  "name": "M17 自動拳銃",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_vk5",
+  "name": "MP5 短機関銃",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 57600,
+  "priceLL4": 51840,
+  "sell": 42991,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_kr556",
+  "name": "M4A1 カービン",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 104400,
+  "priceLL4": 93960,
+  "sell": 77922,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_s12",
+  "name": "M870 ポンプ散弾銃",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 37800,
+  "priceLL4": 34020,
+  "sell": 28213,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_mr762",
+  "name": "M110 マークスマンライフル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 122400,
+  "priceLL4": 110160,
+  "sell": 91357,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_rv11",
+  "name": "M29 マグナムリボルバー",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 51052,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_rx9",
+  "name": "マイクロUZI",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 64800,
+  "priceLL4": 58320,
+  "sell": 48365,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_br762",
+  "name": "MK17 バトルライフル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 172800,
+  "priceLL4": 155520,
+  "sell": 131603,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_m7",
+  "name": "M7 次世代分隊ライフル",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 3,
+  "needLv": 30,
+  "priceLL1": 10000000,
+  "priceLL4": 9000000,
+  "sell": 2467565,
+  "back": 0.247,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.1,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.6,
+   "mid": 1.2,
+   "late": 0.6
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_lr84",
+  "name": "AWM ボルトアクション狙撃銃",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 212400,
+  "priceLL4": 191160,
+  "sell": 161763,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_lm556",
+  "name": "M249 軽機関銃",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 212400,
+  "priceLL4": 191160,
+  "sell": 161763,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_sa12",
+  "name": "サイガ12 セミオート散弾銃",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 97200,
+  "priceLL4": 87480,
+  "sell": 72548,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_vector",
+  "name": "Vector 短機関銃",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 176400,
+  "priceLL4": 158760,
+  "sell": 134345,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_mpx",
+  "name": "MPX 短機関銃「黒鷺」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 558000,
+  "priceLL4": 502200,
+  "sell": 424970,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_g36c",
+  "name": "G36C カービン",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_hk416",
+  "name": "HK416A5「白鷹」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 792000,
+  "priceLL4": 712800,
+  "sell": 603183,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_m1014",
+  "name": "M1014 セミオート散弾銃",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 165600,
+  "priceLL4": 149040,
+  "sell": 126120,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_usas",
+  "name": "USAS-12「轟」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 486000,
+  "priceLL4": 437400,
+  "sell": 370135,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_m1a",
+  "name": "M1A セミオートライフル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 48600,
+  "priceLL4": 43740,
+  "sell": 36274,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_fal",
+  "name": "FAL バトルライフル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 111600,
+  "priceLL4": 100440,
+  "sell": 83296,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_mk20",
+  "name": "MK20 SSR「隼」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 864000,
+  "priceLL4": 777600,
+  "sell": 658017,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_deagle",
+  "name": "デザートイーグル .44",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_44carb",
+  "name": ".44 マグナムカービン「猟犬」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 158400,
+  "priceLL4": 142560,
+  "sell": 120637,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_raitei",
+  "name": ".44 カスタムリボルバー「雷帝」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 378000,
+  "priceLL4": 340200,
+  "sell": 287883,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_t5000",
+  "name": "T-5000 狙撃銃",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 41400,
+  "priceLL4": 37260,
+  "sell": 30900,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_trg42",
+  "name": "TRG-42 狙撃銃",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 97200,
+  "priceLL4": 87480,
+  "sell": 72548,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_ssg08",
+  "name": "SSG 08 狙撃銃「金鵄」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 792000,
+  "priceLL4": 712800,
+  "sell": 603183,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_mrad",
+  "name": "MRAD 狙撃銃「天穹」",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 3,
+  "needLv": 30,
+  "priceLL1": 7500000,
+  "priceLL4": 6750000,
+  "sell": 1713587,
+  "back": 0.228,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 2.7,
+   "mid": 0.9,
+   "late": 0.5
+  }
+ },
+ {
+  "cat": "武器",
+  "id": "w_kb",
+  "name": "PDW-R 個人防衛火器「紅蜂」",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 3,
+  "needLv": 30,
+  "priceLL1": 8500000,
+  "priceLL4": 7650000,
+  "sell": 2056304,
+  "back": 0.242,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.9,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.1,
+   "mid": 1.1,
+   "late": 0.5
+  }
+ },
+ {
+  "cat": "修理キット",
+  "id": "rk_armor",
+  "name": "アーマー修理キット",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 93600,
+  "priceLL4": 84240,
+  "sell": 71285,
+  "back": 0.762,
+  "unit": "150回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "修理キット",
+  "id": "rk_helmet",
+  "name": "ヘルメット修理キット",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 50400,
+  "priceLL4": 45360,
+  "sell": 37617,
+  "back": 0.746,
+  "unit": "80回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_karambit",
+  "name": "カランビット「鴉爪」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1920000,
+  "priceLL4": 1728000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_balisong",
+  "name": "バタフライナイフ「揚羽」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1440000,
+  "priceLL4": 1296000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_tanto",
+  "name": "タントー「黒鉄」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 2400000,
+  "priceLL4": 2160000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 0.9,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_bowie",
+  "name": "ボウイナイフ「荒鷲」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 2160000,
+  "priceLL4": 1944000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_machete",
+  "name": "マチェテ「野分」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 2880000,
+  "priceLL4": 2592000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_tomahawk",
+  "name": "トマホーク「戦斧」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 4080000,
+  "priceLL4": 3672000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.5,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "近接武器",
+  "id": "w_hotblade",
+  "name": "赫灼刃 HX-9",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 9600000,
+  "priceLL4": 8640000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.5,
+   "mid": 1.2,
+   "late": 0.6
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_9fmj",
+  "name": "9x19mm FMJ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 66,
+  "priceLL4": 59,
+  "sell": 49,
+  "back": 0.742,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_9ap",
+  "name": "9x19mm AP",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 504,
+  "priceLL4": 454,
+  "sell": 376,
+  "back": 0.746,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_556fmj",
+  "name": "5.56mm FMJ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 168,
+  "priceLL4": 151,
+  "sell": 125,
+  "back": 0.744,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_556ap",
+  "name": "5.56mm AP",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 624,
+  "priceLL4": 562,
+  "sell": 466,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_762fmj",
+  "name": "7.62mm FMJ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 360,
+  "priceLL4": 324,
+  "sell": 269,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_762ap",
+  "name": "7.62mm AP",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 912,
+  "priceLL4": 821,
+  "sell": 681,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_11jsp",
+  "name": ".44マグナム JSP",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 312,
+  "priceLL4": 281,
+  "sell": 233,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_11ap",
+  "name": ".44マグナム AP",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 768,
+  "priceLL4": 691,
+  "sell": 573,
+  "back": 0.746,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_84fmj",
+  "name": ".338ラプア FMJ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 1320,
+  "priceLL4": 1188,
+  "sell": 985,
+  "back": 0.746,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_84ap",
+  "name": ".338ラプア AP",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 17280,
+  "priceLL4": 15552,
+  "sell": 13160,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_12buck",
+  "name": "12ゲージ バックショット",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 108,
+  "priceLL4": 97,
+  "sell": 81,
+  "back": 0.75,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_12slug",
+  "name": "12ゲージ スラッグ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 288,
+  "priceLL4": 259,
+  "sell": 215,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_9sub",
+  "name": "9x19mm 亜音速弾「囁」",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 228,
+  "priceLL4": 205,
+  "sell": 170,
+  "back": 0.746,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_9ss",
+  "name": "9x19mm 鋼芯弾「錐」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 3960,
+  "priceLL4": 3564,
+  "sell": 3016,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_556tr",
+  "name": "5.56mm 曳光弾「流星」",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 312,
+  "priceLL4": 281,
+  "sell": 233,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_556m",
+  "name": "5.56mm 徹甲弾「穿」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 3960,
+  "priceLL4": 3564,
+  "sell": 3016,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_762sp",
+  "name": "7.62mm SP「猛」",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 156,
+  "priceLL4": 140,
+  "sell": 116,
+  "back": 0.744,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_68fmj",
+  "name": "6.8x51mm FMJ",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 5040,
+  "priceLL4": 4536,
+  "sell": 3838,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_68hyb",
+  "name": "6.8x51mm Hybrid",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 12960,
+  "priceLL4": 11664,
+  "sell": 9870,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_762m",
+  "name": "7.62mm 鋼芯徹甲弾「金剛」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 5760,
+  "priceLL4": 5184,
+  "sell": 4387,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_11hp",
+  "name": ".44マグナム HP「牡丹」",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 132,
+  "priceLL4": 119,
+  "sell": 99,
+  "back": 0.75,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_11sc",
+  "name": ".44マグナム 硬芯弾「鉄槌」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 15,
+  "priceLL1": 4320,
+  "priceLL4": 3888,
+  "sell": 3290,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_84hyb",
+  "name": ".338ラプア Hybrid「神威」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 35280,
+  "priceLL4": 31752,
+  "sell": 26869,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_84tr",
+  "name": ".338ラプア 曳光弾「彗星」",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2400,
+  "priceLL4": 2160,
+  "sell": 1791,
+  "back": 0.746,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_12fl",
+  "name": "12ゲージ フレシェット「針雨」",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 576,
+  "priceLL4": 518,
+  "sell": 430,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_12sabot",
+  "name": "12ゲージ 徹甲サボ「破城」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 3960,
+  "priceLL4": 3564,
+  "sell": 3016,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_47fmj",
+  "name": "4.7x30mm FMJ",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 576,
+  "priceLL4": 518,
+  "sell": 430,
+  "back": 0.747,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_47ap",
+  "name": "4.7x30mm AP",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 4320,
+  "priceLL4": 3888,
+  "sell": 3290,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "弾薬",
+  "id": "a_47hyb",
+  "name": "4.7x30mm Hybrid",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 10800,
+  "priceLL4": 9720,
+  "sell": 8225,
+  "back": 0.762,
+  "unit": "1発",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_soft",
+  "name": "ソフトアーマーベスト",
+  "rarity": "良品",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 21496,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_plate",
+  "name": "プレートキャリア",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 93600,
+  "priceLL4": 84240,
+  "sell": 69861,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_heavy",
+  "name": "重装甲ボディアーマー",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 225600,
+  "priceLL4": 203040,
+  "sell": 171816,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_inner",
+  "name": "隠匿インナーベスト「薄衣」",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 17400,
+  "priceLL4": 15660,
+  "sell": 12987,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_patrol",
+  "name": "警備用防弾ベスト「番犬」",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 55800,
+  "priceLL4": 50220,
+  "sell": 41648,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_assault",
+  "name": "突撃用アーマー「鋼鬣」",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 147600,
+  "priceLL4": 132840,
+  "sell": 112411,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_elite",
+  "name": "精鋭用プレートキャリア「隼」",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 504000,
+  "priceLL4": 453600,
+  "sell": 383843,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_fortress",
+  "name": "重防護スーツ「不動」",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 748800,
+  "priceLL4": 673920,
+  "sell": 570282,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_police",
+  "name": "警察用防護ベスト「盾」",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 51052,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_scout",
+  "name": "偵察用アーマー「疾風」",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 172800,
+  "priceLL4": 155520,
+  "sell": 131603,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_samurai",
+  "name": "肩部装甲付きアーマー「鎧武者」",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 248400,
+  "priceLL4": 223560,
+  "sell": 189180,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ボディアーマー",
+  "id": "ar_asura",
+  "name": "強化外骨格アーマー「阿修羅」",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 1216800,
+  "priceLL4": 1095120,
+  "sell": 926708,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_bump",
+  "name": "軽量防護ヘルメット",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 11760,
+  "priceLL4": 10584,
+  "sell": 8777,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_ball",
+  "name": "防弾ヘルメット",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_cap",
+  "name": "防弾キャップ",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_fast",
+  "name": "高機動ヘルメット「隼」",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 172800,
+  "priceLL4": 155520,
+  "sell": 131603,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_maska",
+  "name": "重装ヘルメット「鉄面」",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 433200,
+  "priceLL4": 389880,
+  "sell": 329923,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_heavy",
+  "name": "重装フェイスシールド付ヘルメット",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 140400,
+  "priceLL4": 126360,
+  "sell": 106928,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "ヘルメット",
+  "id": "hm_nv2",
+  "name": "暗視ヘルメット NV-2",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 111600,
+  "priceLL4": 100440,
+  "sell": 83296,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_sling",
+  "name": "スリングバッグ",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 13200,
+  "priceLL4": 11880,
+  "sell": 9852,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_tac",
+  "name": "タクティカルパック",
+  "rarity": "良品",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 40200,
+  "priceLL4": 36180,
+  "sell": 30004,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_large",
+  "name": "大型遠征リュック",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 94800,
+  "priceLL4": 85320,
+  "sell": 70757,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_waist",
+  "name": "ウエストスリング「雀」",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 8640,
+  "priceLL4": 7776,
+  "sell": 6449,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_roll",
+  "name": "ロールトップパック「蓑虫」",
+  "rarity": "良品",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 25800,
+  "priceLL4": 23220,
+  "sell": 19257,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_assault",
+  "name": "中型アサルトパック「猟犬」",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 49200,
+  "priceLL4": 44280,
+  "sell": 36722,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_raid",
+  "name": "大型強襲リュック「山猫」",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 78000,
+  "priceLL4": 70200,
+  "sell": 58217,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_carbon",
+  "name": "カーボンシェルパック「鴉」",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 15,
+  "priceLL1": 170400,
+  "priceLL4": 153360,
+  "sell": 129776,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "バックパック",
+  "id": "bp_frame",
+  "name": "背負子式フレームパック「大鷲」",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 315600,
+  "priceLL4": 284040,
+  "sell": 240359,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_prism",
+  "name": "GLx 2倍プリズムサイト",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 34200,
+  "priceLL4": 30780,
+  "sell": 25526,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_6x",
+  "name": "VX-Freedom 2–7倍スコープ",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 79200,
+  "priceLL4": 71280,
+  "sell": 60318,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_comp",
+  "name": "Mod 0 コンペンセイター",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 30600,
+  "priceLL4": 27540,
+  "sell": 22839,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_flash",
+  "name": "Vortex G6-A2 フラッシュハイダー",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 11760,
+  "priceLL4": 10584,
+  "sell": 8777,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stubby",
+  "name": "BGV-MK46K スタビーグリップ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 12600,
+  "priceLL4": 11340,
+  "sell": 9404,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_hstop",
+  "name": "M-LOK ハンドストップ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 9960,
+  "priceLL4": 8964,
+  "sell": 7434,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mag556_40",
+  "name": "PMAG 40 5.56mm 40連マガジン",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_fixed",
+  "name": "A2 固定ストック",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 21496,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_adj",
+  "name": "CTR 伸縮ストック",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 23400,
+  "priceLL4": 21060,
+  "sell": 17465,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_heavy",
+  "name": "PRS GEN3 精密ストック",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_pistol",
+  "name": "USW 折りたたみ拳銃ストック",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 27000,
+  "priceLL4": 24300,
+  "sell": 20152,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_skel",
+  "name": "Minimalist 軽量ストック",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 32400,
+  "priceLL4": 29160,
+  "sell": 24183,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_fold",
+  "name": "Gen 3-M 折りたたみアダプター",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 2,
+  "priceLL1": 14400,
+  "priceLL4": 12960,
+  "sell": 10748,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_cqb",
+  "name": "MOE SL-K 短型ストック",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 3,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_cheek",
+  "name": "MBA-4 頬当て付き伸縮ストック",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 43200,
+  "priceLL4": 38880,
+  "sell": 32243,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_pad",
+  "name": "SpecOps 反動吸収ストック",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 54000,
+  "priceLL4": 48600,
+  "sell": 40304,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_stk_sniper",
+  "name": "PRS GEN3＋BT13 後脚付き狙撃ストック",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 121200,
+  "priceLL4": 109080,
+  "sell": 92305,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_laser",
+  "name": "CMR-201 レーザーサイト",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 21600,
+  "priceLL4": 19440,
+  "sell": 16122,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_light",
+  "name": "X300U タクティカルライト",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_combo",
+  "name": "X400U レーザー＆ライト複合",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_reddot",
+  "name": "Micro T-2 ドットサイト",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_holo",
+  "name": "EXPS3 ホロサイト",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_4x",
+  "name": "TR24 1–4倍ショートスコープ",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 57600,
+  "priceLL4": 51840,
+  "sell": 42991,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_8x",
+  "name": "Mark 4 MR/T 2.5–8倍スコープ",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 135600,
+  "priceLL4": 122040,
+  "sell": 103272,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_lpvo6",
+  "name": "Razor Gen II-E 1–6倍スコープ「疾風」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 10,
+  "priceLL1": 159600,
+  "priceLL4": 143640,
+  "sell": 121550,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_12x",
+  "name": "PM II 3–12倍スコープ「遠見」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 261600,
+  "priceLL4": 235440,
+  "sell": 199233,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_16x",
+  "name": "ATACR 4–16倍狙撃スコープ「星見」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 393600,
+  "priceLL4": 354240,
+  "sell": 299763,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_th13",
+  "name": "ECHO3 1–6倍サーマルサイト「狐火」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 458400,
+  "priceLL4": 412560,
+  "sell": 349115,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_th28",
+  "name": "ThOR 4 2–8倍サーマルスコープ「熱眼」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 667200,
+  "priceLL4": 600480,
+  "sell": 508136,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp9",
+  "name": "Obsidian 9 サプレッサー",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 29557,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp556",
+  "name": "SOCOM556-RC2 サプレッサー",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp762",
+  "name": "SOCOM762-RC2 サプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 121200,
+  "priceLL4": 109080,
+  "sell": 92305,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_brake",
+  "name": "M4-72 マズルブレーキ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 27000,
+  "priceLL4": 24300,
+  "sell": 20152,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_vgrip",
+  "name": "RIS バーティカルグリップ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 15600,
+  "priceLL4": 14040,
+  "sell": 11643,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_agrip",
+  "name": "AFG-2 アングルグリップ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 21600,
+  "priceLL4": 19440,
+  "sell": 16122,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_basic",
+  "name": "RVG フォアグリップ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 6360,
+  "priceLL4": 5724,
+  "sell": 4747,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_half",
+  "name": "KAG ハーフアングルグリップ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 27000,
+  "priceLL4": 24300,
+  "sell": 20152,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_heavy",
+  "name": "SHIFT アルミフォアグリップ",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 43200,
+  "priceLL4": 38880,
+  "sell": 32243,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_bipod",
+  "name": "GPS-02 二脚内蔵グリップ",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 50400,
+  "priceLL4": 45360,
+  "sell": 37617,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_pg_std",
+  "name": "A2 ピストルグリップ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 5400,
+  "priceLL4": 4860,
+  "sell": 4030,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_pg_ergo",
+  "name": "MOE ピストルグリップ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 3,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_pg_cqb",
+  "name": "MOE-K2 CQBグリップ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 5,
+  "priceLL1": 19800,
+  "priceLL4": 17820,
+  "sell": 14778,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_pg_rubber",
+  "name": "OverMolded ラバーグリップ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 21600,
+  "priceLL4": 19440,
+  "sell": 16122,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_pg_heavy",
+  "name": "Enforcer アルミグリップ",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_pg_thumb",
+  "name": "Alpha サムレスト付き精密グリップ",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mag9p",
+  "name": "拳銃用 延長マガジン",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 12600,
+  "priceLL4": 11340,
+  "sell": 9404,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mag9s",
+  "name": "D-50 9mm 50連ドラム",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 21496,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_drum556",
+  "name": "D-60 5.56mm 60連ドラム",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 50400,
+  "priceLL4": 45360,
+  "sell": 37617,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp68",
+  "name": "SOCOM68 サプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 327600,
+  "priceLL4": 294840,
+  "sell": 249498,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mag68_45",
+  "name": "M7 45連ワイドマガジン",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 280800,
+  "priceLL4": 252720,
+  "sell": 213856,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mag762",
+  "name": "PMAG LR/SR 7.62mm 拡張マガジン",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 37800,
+  "priceLL4": 34020,
+  "sell": 28213,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_m7_supp",
+  "name": "M7専用 SLX68 サプレッサー「無音」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 15120000,
+  "priceLL4": 13608000,
+  "sell": 11515304,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.7,
+   "mid": 0.7,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.5,
+   "mid": 1.9,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_m7_optic",
+  "name": "M7専用 M157 1–8倍射撃統制スコープ「天眼」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 14400000,
+  "priceLL4": 12960000,
+  "sell": 10966957,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.6,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.2,
+   "mid": 1.8,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_m7_grip",
+  "name": "M7専用 VG Mod 3 フォアグリップ「鎮」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 13680000,
+  "priceLL4": 12312000,
+  "sell": 10418609,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.5,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5,
+   "mid": 1.7,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_m7_pg",
+  "name": "M7専用 Granite グリップ「掌」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 12960000,
+  "priceLL4": 11664000,
+  "sell": 9870261,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.4,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.7,
+   "mid": 1.6,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_m7_stock",
+  "name": "M7専用 SPEAR 折りたたみ伸縮ストック「盤石」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 14400000,
+  "priceLL4": 12960000,
+  "sell": 10966957,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.6,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.2,
+   "mid": 1.8,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mrad_supp",
+  "name": "MRAD専用 AM338 サプレッサー「寂」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 14040000,
+  "priceLL4": 12636000,
+  "sell": 10692783,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.5,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.1,
+   "mid": 1.7,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mrad_optic",
+  "name": "MRAD専用 PM II 3–27倍精密スコープ「千里眼」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 15120000,
+  "priceLL4": 13608000,
+  "sell": 11515304,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.7,
+   "mid": 0.7,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.5,
+   "mid": 1.9,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mrad_grip",
+  "name": "MRAD専用 S-BRM 二脚「楔」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 13320000,
+  "priceLL4": 11988000,
+  "sell": 10144435,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.5,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.9,
+   "mid": 1.7,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mrad_pg",
+  "name": "MRAD専用 Elite 垂直グリップ「掌握」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 12600000,
+  "priceLL4": 11340000,
+  "sell": 9596087,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.4,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.6,
+   "mid": 1.6,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mrad_stock",
+  "name": "MRAD専用 純正折りたたみ調整ストック「岩」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 14400000,
+  "priceLL4": 12960000,
+  "sell": 10966957,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.6,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.2,
+   "mid": 1.8,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_kb_supp",
+  "name": "紅蜂専用 P-90 サプレッサー「羽音」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 12960000,
+  "priceLL4": 11664000,
+  "sell": 9870261,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.4,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.7,
+   "mid": 1.6,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_kb_optic",
+  "name": "紅蜂専用 HHS 1倍／3倍切替サイト「複眼」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 13680000,
+  "priceLL4": 12312000,
+  "sell": 10418609,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.5,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5,
+   "mid": 1.7,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_kb_tac",
+  "name": "紅蜂専用 DBAL-PL レーザー＆ライト複合「毒針」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 12240000,
+  "priceLL4": 11016000,
+  "sell": 9321913,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.3,
+   "mid": 0.5,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.5,
+   "mid": 1.5,
+   "late": 0.7
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_kb_stock",
+  "name": "紅蜂専用 P90 延長床尾パッド「腹節」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 13320000,
+  "priceLL4": 11988000,
+  "sell": 10144435,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.5,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.9,
+   "mid": 1.7,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_kb_mag",
+  "name": "紅蜂専用 P90型 80連マガジン「蜂群」",
+  "rarity": "至宝",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 12600000,
+  "priceLL4": 11340000,
+  "sell": 9596087,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.4,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.6,
+   "mid": 1.6,
+   "late": 0.8
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp84",
+  "name": "SOCOM338-Ti サプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 159600,
+  "priceLL4": 143640,
+  "sell": 121550,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_mag762_20",
+  "name": "D-50 LR/SR 7.62mm 50連ドラム",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 82800,
+  "priceLL4": 74520,
+  "sell": 63060,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_tube",
+  "name": "MXT +3 延長チューブ",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_vstab",
+  "name": "BGV-MK46 フォアグリップ「垂直」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_balance",
+  "name": "M-LOK フォアエンドウェイト「重心」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 82800,
+  "priceLL4": 74520,
+  "sell": 63060,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_fg_hip",
+  "name": "GripStop K ショートグリップ「即応」",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_c9",
+  "name": "Omega 9K 短型サプレッサー",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_h9",
+  "name": "Wolfman 9mm ヘビーサプレッサー",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_c556",
+  "name": "SOCOM556-MINI2 短型サプレッサー",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 43200,
+  "priceLL4": 38880,
+  "sell": 32243,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_h556",
+  "name": "SOCOM556-MG2 ヘビーサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 130800,
+  "priceLL4": 117720,
+  "sell": 99617,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_c762",
+  "name": "SOCOM762-MINI2 短型サプレッサー",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_h762",
+  "name": "Sandman-L ヘビーサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 182400,
+  "priceLL4": 164160,
+  "sell": 138915,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_h84",
+  "name": "AML338 ヘビーサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 258000,
+  "priceLL4": 232200,
+  "sell": 196491,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_multi",
+  "name": "Omega 36M マルチ口径サプレッサー",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 82800,
+  "priceLL4": 74520,
+  "sell": 63060,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_ti9",
+  "name": "Ti-RANT 9 チタンサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 159600,
+  "priceLL4": 143640,
+  "sell": 121550,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_ti556",
+  "name": "FLOW 556 Ti チタンサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 280800,
+  "priceLL4": 252720,
+  "sell": 213856,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_ti762",
+  "name": "ULTRA 7 チタンサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 22,
+  "priceLL1": 351600,
+  "priceLL4": 316440,
+  "sell": 267777,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_supp_ti68",
+  "name": "TiTrex 300Ti チタンサプレッサー",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 492000,
+  "priceLL4": 442800,
+  "sell": 374704,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_dot_open",
+  "name": "SRO オープンドットサイト「蜻蛉」",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 21496,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_prism_slim",
+  "name": "BRAVO3 3倍プリズムサイト「薄暮」",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 79200,
+  "priceLL4": 71280,
+  "sell": 60318,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "md_lpvo_slim",
+  "name": "Conquest V4 1–4倍スコープ「薄氷」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 168000,
+  "priceLL4": 151200,
+  "sell": 127948,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_px9_s",
+  "name": "M17 3.9インチ コンパクトバレル",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 10800,
+  "priceLL4": 9720,
+  "sell": 8061,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_px9_l",
+  "name": "M17 5.3インチ 延長バレル",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 17400,
+  "priceLL4": 15660,
+  "sell": 12987,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_px9_m",
+  "name": "M17 4.7インチ 競技用バレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_vk5_s",
+  "name": "MP5 4.5インチ ショートバレル",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_vk5_l",
+  "name": "MP5 11インチ ロングバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 5,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_vk5_f",
+  "name": "MP5 8.9インチ フルート軽量バレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 32400,
+  "priceLL4": 29160,
+  "sell": 24183,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kr556_s",
+  "name": "M4A1 11.5インチ 短縮バレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kr556_l",
+  "name": "M4A1 18インチ ロングバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 29557,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kr556_m",
+  "name": "M4A1 16インチ 精密マッチバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 57600,
+  "priceLL4": 51840,
+  "sell": 42991,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_s12_s",
+  "name": "M870 14インチ 短銃身",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 12600,
+  "priceLL4": 11340,
+  "sell": 9404,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_s12_l",
+  "name": "M870 26インチ ロングバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 19800,
+  "priceLL4": 17820,
+  "sell": 14778,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_s12_m",
+  "name": "M870 20インチ ライフルドバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 9,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 21496,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mr762_s",
+  "name": "M110 16インチ カービンバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 32400,
+  "priceLL4": 29160,
+  "sell": 24183,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mr762_l",
+  "name": "M110 22インチ ヘビーバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 50400,
+  "priceLL4": 45360,
+  "sell": 37617,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mr762_m",
+  "name": "M110 20インチ フルート精密バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 75600,
+  "priceLL4": 68040,
+  "sell": 57577,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_rv11_s",
+  "name": "M29 4インチ 短銃身",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_rv11_l",
+  "name": "M29 8.4インチ ロングバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 27000,
+  "priceLL4": 24300,
+  "sell": 20152,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_rx9_s",
+  "name": "マイクロUZI 3.5インチ 短縮バレル",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 14400,
+  "priceLL4": 12960,
+  "sell": 10748,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_rx9_l",
+  "name": "マイクロUZI 6インチ 延長バレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 5,
+  "priceLL1": 21600,
+  "priceLL4": 19440,
+  "sell": 16122,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_br762_s",
+  "name": "MK17 13インチ CQCバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 29557,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_br762_l",
+  "name": "MK17 20インチ ロングバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_br762_m",
+  "name": "MK17 16インチ 精密マッチバレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 15,
+  "priceLL1": 86400,
+  "priceLL4": 77760,
+  "sell": 65802,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m7_s",
+  "name": "M7 13インチ 短縮バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 327600,
+  "priceLL4": 294840,
+  "sell": 249498,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m7_l",
+  "name": "M7 20インチ ロングバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 445200,
+  "priceLL4": 400680,
+  "sell": 339062,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m7_m",
+  "name": "M7 16インチ 精密フルートバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 608400,
+  "priceLL4": 547560,
+  "sell": 463354,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_lr84_s",
+  "name": "AWM 20インチ 短縮バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 54000,
+  "priceLL4": 48600,
+  "sell": 40304,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_lr84_l",
+  "name": "AWM 27インチ ヘビーバレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 86400,
+  "priceLL4": 77760,
+  "sell": 65802,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_lr84_m",
+  "name": "AWM 26インチ フルート精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 164400,
+  "priceLL4": 147960,
+  "sell": 125206,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_lm556_s",
+  "name": "M249 14インチ 短銃身",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 36000,
+  "priceLL4": 32400,
+  "sell": 26870,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_lm556_l",
+  "name": "M249 20.5インチ ヘビーバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 54000,
+  "priceLL4": 48600,
+  "sell": 40304,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_sa12_s",
+  "name": "サイガ12 14インチ 短銃身",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 18000,
+  "priceLL4": 16200,
+  "sell": 13435,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_sa12_l",
+  "name": "サイガ12 22インチ ロングバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 27000,
+  "priceLL4": 24300,
+  "sell": 20152,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kongo_s",
+  "name": "AA-12 13インチ 短縮バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 72000,
+  "priceLL4": 64800,
+  "sell": 54835,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kongo_l",
+  "name": "AA-12 18インチ ロングバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 121200,
+  "priceLL4": 109080,
+  "sell": 92305,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hisame_s",
+  "name": "MK22 20インチ 短縮バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 140400,
+  "priceLL4": 126360,
+  "sell": 106928,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hisame_m",
+  "name": "MK22 26インチ フルート精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 223200,
+  "priceLL4": 200880,
+  "sell": 169988,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_oboro_s",
+  "name": "MP5SD 4.5インチ 短縮一体型バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 15,
+  "priceLL1": 54000,
+  "priceLL4": 48600,
+  "sell": 40304,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_oboro_l",
+  "name": "MP5SD 8.9インチ 延長一体型バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_vector_s",
+  "name": "Vector 5.5インチ 短縮バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 36000,
+  "priceLL4": 32400,
+  "sell": 26870,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_vector_l",
+  "name": "Vector 8インチ ロングバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 50400,
+  "priceLL4": 45360,
+  "sell": 37617,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_vector_m",
+  "name": "Vector 6.5インチ 精密バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mpx_s",
+  "name": "MPX 6インチ 短縮バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 54000,
+  "priceLL4": 48600,
+  "sell": 40304,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mpx_l",
+  "name": "MPX 10インチ ロングバレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 75600,
+  "priceLL4": 68040,
+  "sell": 57577,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mpx_f",
+  "name": "MPX 8インチ フルート軽量バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 121200,
+  "priceLL4": 109080,
+  "sell": 92305,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_g36c_s",
+  "name": "G36C 7.5インチ 短縮バレル",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 16200,
+  "priceLL4": 14580,
+  "sell": 12091,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_g36c_l",
+  "name": "G36K 12.5インチ ロングバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 27000,
+  "priceLL4": 24300,
+  "sell": 20152,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_g36c_m",
+  "name": "G36C 9インチ 精密バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 29557,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hk416_s",
+  "name": "HK416 10.4インチ 短縮バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 72000,
+  "priceLL4": 64800,
+  "sell": 54835,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hk416_l",
+  "name": "HK416 16.5インチ ロングバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 121200,
+  "priceLL4": 109080,
+  "sell": 92305,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hk416_m",
+  "name": "HK416 14.5インチ 精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 22,
+  "priceLL1": 145200,
+  "priceLL4": 130680,
+  "sell": 110583,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1014_s",
+  "name": "M1014 14インチ 短銃身",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 25200,
+  "priceLL4": 22680,
+  "sell": 18809,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1014_l",
+  "name": "M1014 22インチ ロングバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 29557,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1014_m",
+  "name": "M1014 20インチ ライフルドバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 54000,
+  "priceLL4": 48600,
+  "sell": 40304,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_usas_s",
+  "name": "USAS-12 14インチ 短銃身",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_usas_l",
+  "name": "USAS-12 22インチ ロングバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 126000,
+  "priceLL4": 113400,
+  "sell": 95961,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1a_s",
+  "name": "M1A 18インチ スカウトバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 36000,
+  "priceLL4": 32400,
+  "sell": 26870,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1a_l",
+  "name": "M1A 25インチ ヘビーバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 57600,
+  "priceLL4": 51840,
+  "sell": 42991,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1a_m",
+  "name": "M1A 22インチ 競技用バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 72000,
+  "priceLL4": 64800,
+  "sell": 54835,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_fal_s",
+  "name": "FAL 16.3インチ パラバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 29557,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_fal_l",
+  "name": "FAL 23インチ 重銃身",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_fal_m",
+  "name": "FAL 21インチ フルート軽量バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 79200,
+  "priceLL4": 71280,
+  "sell": 60318,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mk20_s",
+  "name": "MK20 16インチ 短縮バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 164400,
+  "priceLL4": 147960,
+  "sell": 125206,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mk20_l",
+  "name": "MK20 24インチ ヘビーバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 229200,
+  "priceLL4": 206280,
+  "sell": 174557,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mk20_f",
+  "name": "MK20 20インチ フルート精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 292800,
+  "priceLL4": 263520,
+  "sell": 222995,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_deagle_l",
+  "name": "DE 10インチ ロングバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 30600,
+  "priceLL4": 27540,
+  "sell": 22839,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_deagle_m",
+  "name": "DE 6インチ 精密バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 43200,
+  "priceLL4": 38880,
+  "sell": 32243,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_deagle_s",
+  "name": "DE 4.5インチ ショートバレル",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 18000,
+  "priceLL4": 16200,
+  "sell": 13435,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_44carb_s",
+  "name": "猟犬 12.5インチ 短縮バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_44carb_l",
+  "name": "猟犬 20インチ ロングバレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_44carb_m",
+  "name": "猟犬 16.5インチ 精密バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 82800,
+  "priceLL4": 74520,
+  "sell": 63060,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_raitei_s",
+  "name": "雷帝 4インチ 短銃身",
+  "rarity": "良品",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 6,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 21496,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_raitei_l",
+  "name": "雷帝 8.4インチ ロングバレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 46800,
+  "priceLL4": 42120,
+  "sell": 34930,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_raitei_m",
+  "name": "雷帝 6.5インチ 精密バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 61200,
+  "priceLL4": 55080,
+  "sell": 45678,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_t5000_s",
+  "name": "T-5000 20インチ 短縮バレル",
+  "rarity": "希少",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 4,
+  "priceLL1": 43200,
+  "priceLL4": 38880,
+  "sell": 32243,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_t5000_l",
+  "name": "T-5000 27インチ ヘビーバレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 10,
+  "priceLL1": 68400,
+  "priceLL4": 61560,
+  "sell": 52093,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_t5000_f",
+  "name": "T-5000 24インチ フルート精密バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 82800,
+  "priceLL4": 74520,
+  "sell": 63060,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_trg42_s",
+  "name": "TRG-42 24インチ 短縮バレル",
+  "rarity": "極希少",
+  "trader": "灰鷺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 72000,
+  "priceLL4": 64800,
+  "sell": 54835,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_trg42_l",
+  "name": "TRG-42 29インチ ヘビーバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 16,
+  "priceLL1": 145200,
+  "priceLL4": 130680,
+  "sell": 110583,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_trg42_f",
+  "name": "TRG-42 27インチ フルート精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 182400,
+  "priceLL4": 164160,
+  "sell": 138915,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_ssg08_s",
+  "name": "SSG 08 24インチ 短縮バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 182400,
+  "priceLL4": 164160,
+  "sell": 138915,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_ssg08_l",
+  "name": "SSG 08 29インチ ヘビーバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 261600,
+  "priceLL4": 235440,
+  "sell": 199233,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_ssg08_f",
+  "name": "SSG 08 27インチ フルート精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 327600,
+  "priceLL4": 294840,
+  "sell": 249498,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mrad_s",
+  "name": "MRAD 20インチ 短縮バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 22,
+  "priceLL1": 211200,
+  "priceLL4": 190080,
+  "sell": 160849,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mrad_l",
+  "name": "MRAD 26インチ ヘビーバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 304800,
+  "priceLL4": 274320,
+  "sell": 232134,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mrad_f",
+  "name": "MRAD 24インチ フルート精密バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 374400,
+  "priceLL4": 336960,
+  "sell": 285141,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kb_s",
+  "name": "紅蜂 4.5インチ 短縮バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 22,
+  "priceLL1": 258000,
+  "priceLL4": 232200,
+  "sell": 196491,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kb_l",
+  "name": "紅蜂 8インチ 延長バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 351600,
+  "priceLL4": 316440,
+  "sell": 267777,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kr556_g",
+  "name": "M4A1 14.5インチ 冷間鍛造バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 130800,
+  "priceLL4": 117720,
+  "sell": 99617,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mr762_g",
+  "name": "M110 20インチ カーボン巻きバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 22,
+  "priceLL1": 182400,
+  "priceLL4": 164160,
+  "sell": 138915,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_br762_g",
+  "name": "MK17 18インチ ポリゴナルバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 22,
+  "priceLL1": 201600,
+  "priceLL4": 181440,
+  "sell": 153537,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_lr84_g",
+  "name": "AWM 27インチ カーボンヘビーバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 280800,
+  "priceLL4": 252720,
+  "sell": 213856,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hk416_g",
+  "name": "HK416 14.5インチ 冷間鍛造バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 211200,
+  "priceLL4": 190080,
+  "sell": 160849,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m1a_g",
+  "name": "M1A 22インチ カーボン巻きバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 145200,
+  "priceLL4": 130680,
+  "sell": 110583,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_fal_g",
+  "name": "FAL 21インチ 冷間鍛造バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 164400,
+  "priceLL4": 147960,
+  "sell": 125206,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mk20_g",
+  "name": "MK20 20インチ ポリゴナルバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 304800,
+  "priceLL4": 274320,
+  "sell": 232134,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mrad_g",
+  "name": "MRAD 26インチ カーボン長銃身",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 351600,
+  "priceLL4": 316440,
+  "sell": 267777,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_trg42_g",
+  "name": "TRG-42 27インチ ポリゴナルバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 258000,
+  "priceLL4": 232200,
+  "sell": 196491,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_ssg08_g",
+  "name": "SSG 08 27インチ ポリゴナルバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 27,
+  "priceLL1": 386400,
+  "priceLL4": 347760,
+  "sell": 294280,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_t5000_g",
+  "name": "T-5000 24インチ 冷間鍛造バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 20,
+  "priceLL1": 150000,
+  "priceLL4": 135000,
+  "sell": 114239,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_hisame_g",
+  "name": "MK22 26インチ カーボン長銃身",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 26,
+  "priceLL1": 327600,
+  "priceLL4": 294840,
+  "sell": 249498,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_m7_g",
+  "name": "M7 16インチ 冷間鍛造バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 30,
+  "priceLL1": 655200,
+  "priceLL4": 589680,
+  "sell": 498997,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_mpx_g",
+  "name": "MPX 8インチ 冷間鍛造バレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 24,
+  "priceLL1": 211200,
+  "priceLL4": 190080,
+  "sell": 160849,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "アタッチメント",
+  "id": "br_kb_g",
+  "name": "紅蜂 5.5インチ ポリゴナルバレル",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 4,
+  "needLv": 28,
+  "priceLL1": 421200,
+  "priceLL4": 379080,
+  "sell": 320783,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_belt",
+  "name": "ベルトポーチ",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 9360,
+  "priceLL4": 8424,
+  "sell": 6986,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_chest",
+  "name": "チェストリグ",
+  "rarity": "良品",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 24600,
+  "priceLL4": 22140,
+  "sell": 18361,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_tac",
+  "name": "タクティカルリグ",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 49200,
+  "priceLL4": 44280,
+  "sell": 36722,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_harness",
+  "name": "軽量チェストハーネス「燕巣」",
+  "rarity": "一般",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 15600,
+  "priceLL4": 14040,
+  "sell": 11643,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_panel",
+  "name": "スクエアパネルリグ「升」",
+  "rarity": "良品",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 31800,
+  "priceLL4": 28620,
+  "sell": 23735,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_assault",
+  "name": "大容量アサルトリグ「百足」",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 75000,
+  "priceLL4": 67500,
+  "sell": 55978,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_raider",
+  "name": "突撃チェストリグ「蜂巣」",
+  "rarity": "希少",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 66000,
+  "priceLL4": 59400,
+  "sell": 49261,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "リグ",
+  "id": "rig_spider",
+  "name": "大型レイドリグ「女郎蜘蛛」",
+  "rarity": "極希少",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 138000,
+  "priceLL4": 124200,
+  "sell": 105100,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_band",
+  "name": "包帯",
+  "rarity": "良品",
+  "trader": "白樺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2760,
+  "priceLL4": 2484,
+  "sell": 2074,
+  "back": 0.751,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_kit",
+  "name": "応急キット",
+  "rarity": "希少",
+  "trader": "白樺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 15000,
+  "priceLL4": 13500,
+  "sell": 11272,
+  "back": 0.751,
+  "unit": "895回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_surg",
+  "name": "外科キット",
+  "rarity": "希少",
+  "trader": "白樺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 32400,
+  "priceLL4": 29160,
+  "sell": 24347,
+  "back": 0.751,
+  "unit": "4回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_surg2",
+  "name": "高度外科キット「白衣」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 129600,
+  "priceLL4": 116640,
+  "sell": 98703,
+  "back": 0.762,
+  "unit": "7回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_pain",
+  "name": "鎮痛剤",
+  "rarity": "良品",
+  "trader": "白樺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 6480,
+  "priceLL4": 5832,
+  "sell": 4869,
+  "back": 0.751,
+  "unit": "4回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_gel",
+  "name": "糖質ジェル「一息」",
+  "rarity": "良品",
+  "trader": "白樺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 4080,
+  "priceLL4": 3672,
+  "sell": 3066,
+  "back": 0.751,
+  "unit": "2回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_stim2",
+  "name": "強化持久剤「迅雷」",
+  "rarity": "極希少",
+  "trader": "白樺",
+  "needLL": 2,
+  "needLv": 8,
+  "priceLL1": 73200,
+  "priceLL4": 65880,
+  "sell": 55749,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_clear",
+  "name": "感覚回復点鼻薬「澄」",
+  "rarity": "良品",
+  "trader": "白樺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 9000,
+  "priceLL4": 8100,
+  "sell": 6763,
+  "back": 0.751,
+  "unit": "2回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_light",
+  "name": "装備軽量化剤「羽衣」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 10,
+  "priceLL1": 90600,
+  "priceLL4": 81540,
+  "sell": 69000,
+  "back": 0.762,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_clear2",
+  "name": "万能解除注射「白紙」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 121200,
+  "priceLL4": 109080,
+  "sell": 92305,
+  "back": 0.762,
+  "unit": "3回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_band3",
+  "name": "再生ドレッシング「金繕」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 78000,
+  "priceLL4": 70200,
+  "sell": 59404,
+  "back": 0.762,
+  "unit": "8回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_kit3",
+  "name": "戦術医療キット「不死鳥」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 118800,
+  "priceLL4": 106920,
+  "sell": 90477,
+  "back": 0.762,
+  "unit": "4470回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "医薬品",
+  "id": "m_pain3",
+  "name": "鎮痛アンプル「鎮魂」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 81600,
+  "priceLL4": 73440,
+  "sell": 62146,
+  "back": 0.762,
+  "unit": "8回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "投擲物",
+  "id": "t_frag",
+  "name": "破片手榴弾 RG-7「柘榴」",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 11760,
+  "priceLL4": 10584,
+  "sell": 8777,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "投擲物",
+  "id": "t_smoke",
+  "name": "発煙弾 SM-3「霞」",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 7440,
+  "priceLL4": 6696,
+  "sell": 5553,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "投擲物",
+  "id": "t_flash",
+  "name": "閃光弾 FB-1「白夜」",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 9120,
+  "priceLL4": 8208,
+  "sell": 6807,
+  "back": 0.746,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "投擲物",
+  "id": "t_knife",
+  "name": "投げナイフ「燕」",
+  "rarity": "一般",
+  "trader": "灰鷺",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2880,
+  "priceLL4": 2592,
+  "sell": 2150,
+  "back": 0.747,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_bolts",
+  "name": "ネジの束",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 3120,
+  "priceLL4": 2808,
+  "sell": 2392,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_wire",
+  "name": "銅線ロール",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 5040,
+  "priceLL4": 4536,
+  "sell": 3864,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_fuse",
+  "name": "電気ヒューズ",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 4560,
+  "priceLL4": 4104,
+  "sell": 3496,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_tape",
+  "name": "ダクトテープ",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 7440,
+  "priceLL4": 6696,
+  "sell": 5704,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_circuit",
+  "name": "回路基板",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 15000,
+  "priceLL4": 13500,
+  "sell": 11500,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_lens",
+  "name": "光学レンズ",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 22080,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_chain",
+  "name": "金のネックレス",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 34800,
+  "priceLL4": 31320,
+  "sell": 26680,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_hdd",
+  "name": "暗号化ドライブ",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 73800,
+  "priceLL4": 66420,
+  "sell": 56580,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_watch",
+  "name": "金の懐中時計",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 139200,
+  "priceLL4": 125280,
+  "sell": 106720,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_docs",
+  "name": "機密文書ファイル",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 172800,
+  "priceLL4": 155520,
+  "sell": 132480,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_cig",
+  "name": "煙草のカートン",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 11400,
+  "priceLL4": 10260,
+  "sell": 8740,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_whiskey",
+  "name": "高級ウイスキー",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 39600,
+  "priceLL4": 35640,
+  "sell": 30360,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_tools",
+  "name": "工具セット",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 18600,
+  "priceLL4": 16740,
+  "sell": 14260,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_paint",
+  "name": "油彩画「灰の聖母」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 12000000,
+  "priceLL4": 10800000,
+  "sell": 9200000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.3,
+   "mid": 0.5,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.4,
+   "mid": 1.5,
+   "late": 0.7
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_diamond",
+  "name": "ダイヤモンド「紅涙」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 144000000,
+  "priceLL4": 129600000,
+  "sell": 110400000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 15.7,
+   "mid": 6.4,
+   "late": 3.1
+  },
+  "extractsAfter": {
+   "early": 52.5,
+   "mid": 17.9,
+   "late": 8.7
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_scroll",
+  "name": "古い掛け軸",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 7200000,
+  "priceLL4": 6480000,
+  "sell": 5520000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 2.6,
+   "mid": 0.9,
+   "late": 0.4
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_statue",
+  "name": "黄金の仏像",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 14400000,
+  "priceLL4": 12960000,
+  "sell": 11040000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 1.6,
+   "mid": 0.6,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 5.2,
+   "mid": 1.8,
+   "late": 0.9
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_gpu",
+  "name": "演算カード",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 600000,
+  "priceLL4": 540000,
+  "sell": 460000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_scanner",
+  "name": "医療用スキャナー",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 225600,
+  "priceLL4": 203040,
+  "sell": 172960,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_battery",
+  "name": "車載バッテリー",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 22800,
+  "priceLL4": 20520,
+  "sell": 17480,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_fuel",
+  "name": "燃料缶",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 27600,
+  "priceLL4": 24840,
+  "sell": 21160,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_radio",
+  "name": "軍用無線機",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 84600,
+  "priceLL4": 76140,
+  "sell": 64860,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_matches",
+  "name": "マッチ箱",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2160,
+  "priceLL4": 1944,
+  "sell": 1656,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_candle",
+  "name": "ロウソクの束",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 1800,
+  "priceLL4": 1620,
+  "sell": 1380,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_soap",
+  "name": "固形石鹸",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2640,
+  "priceLL4": 2376,
+  "sell": 2024,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_pliers",
+  "name": "ペンチ",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 6480,
+  "priceLL4": 5832,
+  "sell": 4968,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_plug",
+  "name": "点火プラグ",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 5760,
+  "priceLL4": 5185,
+  "sell": 4416,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_cord",
+  "name": "延長コード",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 9120,
+  "priceLL4": 8208,
+  "sell": 6992,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_drill",
+  "name": "電動ドリル",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 19800,
+  "priceLL4": 17819,
+  "sell": 15180,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_coffee",
+  "name": "インスタントコーヒー",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 13200,
+  "priceLL4": 11880,
+  "sell": 10120,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_ram",
+  "name": "メモリモジュール",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 17400,
+  "priceLL4": 15660,
+  "sell": 13340,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_powerbank",
+  "name": "モバイルバッテリー",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 15601,
+  "priceLL4": 14040,
+  "sell": 11960,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_tea",
+  "name": "高級茶葉の缶",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 21600,
+  "priceLL4": 19440,
+  "sell": 16560,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_tube",
+  "name": "真空管",
+  "rarity": "良品",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 14400,
+  "priceLL4": 12960,
+  "sell": 11040,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_ssd",
+  "name": "ソリッドステートドライブ",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 31200,
+  "priceLL4": 28080,
+  "sell": 23920,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_lighter",
+  "name": "銀のライター",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 28800,
+  "priceLL4": 25920,
+  "sell": 22080,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_sake",
+  "name": "大吟醸の一升瓶",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 37200,
+  "priceLL4": 33480,
+  "sell": 28520,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_ampoule",
+  "name": "抗生物質アンプル",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 33600,
+  "priceLL4": 30240,
+  "sell": 25760,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_motor",
+  "name": "小型モーター",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 26400,
+  "priceLL4": 23760,
+  "sell": 20240,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_map",
+  "name": "区画の詳細地図",
+  "rarity": "希少",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 32400,
+  "priceLL4": 29160,
+  "sell": 24840,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_ring",
+  "name": "金の指輪",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 70200,
+  "priceLL4": 63180,
+  "sell": 53820,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_laptop",
+  "name": "ノートPC",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 82800,
+  "priceLL4": 74520,
+  "sell": 63480,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_defib",
+  "name": "携帯除細動器",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 79200,
+  "priceLL4": 71280,
+  "sell": 60720,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_satphone",
+  "name": "衛星電話",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 86400,
+  "priceLL4": 77760,
+  "sell": 66240,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_ledger",
+  "name": "闇取引の帳簿",
+  "rarity": "極希少",
+  "trader": "鴉",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 66600,
+  "priceLL4": 59940,
+  "sell": 51060,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_rolex",
+  "name": "高級腕時計",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 220800,
+  "priceLL4": 198720,
+  "sell": 169280,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_goldbar",
+  "name": "金の延べ棒",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 384000,
+  "priceLL4": 345600,
+  "sell": 294400,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_chip",
+  "name": "軍用暗号チップ",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 312000,
+  "priceLL4": 280800,
+  "sell": 239200,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_thermal",
+  "name": "サーマル撮像モジュール",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 504000,
+  "priceLL4": 453600,
+  "sell": 386400,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_vaccine",
+  "name": "試作ワクチン",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 672000,
+  "priceLL4": 604800,
+  "sell": 515200,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_coins",
+  "name": "古金貨のコレクション",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1248000,
+  "priceLL4": 1123200,
+  "sell": 956800,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_egg",
+  "name": "宝飾の卵「灰燼」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 4800000,
+  "priceLL4": 4320000,
+  "sell": 3680000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.7,
+   "mid": 0.6,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_cmdkey",
+  "name": "指揮官の暗号認証キー",
+  "rarity": "伝説",
+  "trader": "夜鷹",
+  "needLL": 4,
+  "needLv": 1,
+  "priceLL1": 956280,
+  "priceLL4": 860652,
+  "sell": 563960,
+  "back": 0.59,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_optic",
+  "name": "試作照準コアユニット",
+  "rarity": "伝説",
+  "trader": "夜鷹",
+  "needLL": 4,
+  "needLv": 1,
+  "priceLL1": 725400,
+  "priceLL4": 652860,
+  "sell": 427800,
+  "back": 0.59,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "倉庫拡張ボックス",
+  "id": "sbox_throw",
+  "name": "投擲物ケース「礫箱」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 6,
+  "priceLL1": 264000,
+  "priceLL4": 237600,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "倉庫拡張ボックス",
+  "id": "sbox_ammo",
+  "name": "弾薬保管箱「鉛蔵」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 8,
+  "priceLL1": 384000,
+  "priceLL4": 345600,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "倉庫拡張ボックス",
+  "id": "sbox_med",
+  "name": "医療保管箱「薬匣」",
+  "rarity": "伝説",
+  "trader": "白樺",
+  "needLL": 3,
+  "needLv": 12,
+  "priceLL1": 540000,
+  "priceLL4": 486000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "倉庫拡張ボックス",
+  "id": "sbox_parts",
+  "name": "部品ラック箱「鉄棚」",
+  "rarity": "伝説",
+  "trader": "灰鷺",
+  "needLL": 3,
+  "needLv": 14,
+  "priceLL1": 720000,
+  "priceLL4": 648000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "倉庫拡張ボックス",
+  "id": "sbox_valu",
+  "name": "貴重品金庫「黒鉄」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 18,
+  "priceLL1": 1440000,
+  "priceLL4": 1296000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "倉庫拡張ボックス",
+  "id": "sbox_bulk",
+  "name": "汎用大型コンテナ「大蔵」",
+  "rarity": "至宝",
+  "trader": "岩燕",
+  "needLL": 4,
+  "needLv": 25,
+  "priceLL1": 5040000,
+  "priceLL4": 4536000,
+  "sell": null,
+  "back": null,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.6,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.8,
+   "mid": 0.6,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "bt_tag1",
+  "name": "賞金首の認識票",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1824000,
+  "priceLL4": 1641600,
+  "sell": 1398400,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "bt_tag2",
+  "name": "賞金首の認識票【機密】",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 3792000,
+  "priceLL4": 3412800,
+  "sell": 2907200,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.4,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "bt_tag3",
+  "name": "賞金首の認識票【極秘】",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 7596000,
+  "priceLL4": 6836400,
+  "sell": 5823600,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 2.8,
+   "mid": 0.9,
+   "late": 0.5
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_whs",
+  "name": "倉庫管理室の鍵",
+  "rarity": "極希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 3750000,
+  "priceLL4": 3375000,
+  "sell": 959609,
+  "back": 0.256,
+  "unit": "250回分",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.4,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_gas",
+  "name": "給油所 裏倉庫の鍵",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2250000,
+  "priceLL4": 2025000,
+  "sell": 631217,
+  "back": 0.281,
+  "unit": "250回分",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_gar",
+  "name": "第5ガレージのシャッター鍵",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 3000000,
+  "priceLL4": 2700000,
+  "sell": 811565,
+  "back": 0.271,
+  "unit": "200回分",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.1,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_arm",
+  "name": "駐屯地 武器庫の鍵",
+  "rarity": "伝説",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 9000000,
+  "priceLL4": 8100000,
+  "sell": 2855978,
+  "back": 0.317,
+  "unit": "120回分",
+  "extractsNow": {
+   "early": 1,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.3,
+   "mid": 1.1,
+   "late": 0.5
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_white",
+  "name": "変電所制御室カード〈白〉",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 4000000,
+  "priceLL4": 3600000,
+  "sell": 789022,
+  "back": 0.197,
+  "unit": "200回分",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.5,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_yellow",
+  "name": "保管庫キーカード〈黄〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 20000000,
+  "priceLL4": 18000000,
+  "sell": 5483478,
+  "back": 0.274,
+  "unit": "200回分",
+  "extractsNow": {
+   "early": 2.2,
+   "mid": 0.9,
+   "late": 0.4
+  },
+  "extractsAfter": {
+   "early": 7.3,
+   "mid": 2.5,
+   "late": 1.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_red",
+  "name": "サーバー室キーカード〈赤〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 50000000,
+  "priceLL4": 45000000,
+  "sell": 14165652,
+  "back": 0.283,
+  "unit": "100回分",
+  "extractsNow": {
+   "early": 5.5,
+   "mid": 2.2,
+   "late": 1.1
+  },
+  "extractsAfter": {
+   "early": 18.2,
+   "mid": 6.2,
+   "late": 3
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_crow",
+  "name": "黄金の鴉像「金烏」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 2880000,
+  "priceLL4": 2592000,
+  "sell": 2208000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_mask",
+  "name": "翡翠の能面「泣女」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 2160000,
+  "priceLL4": 1944000,
+  "sell": 1656000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_globe",
+  "name": "真鍮の天球儀",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1800000,
+  "priceLL4": 1620000,
+  "sell": 1380000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_katana",
+  "name": "古刀「灰切」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 3840000,
+  "priceLL4": 3456000,
+  "sell": 2944000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.4,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_crown",
+  "name": "旧王朝の宝冠",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 6000000,
+  "priceLL4": 5400000,
+  "sell": 4600000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.7,
+   "mid": 0.3,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 2.2,
+   "mid": 0.7,
+   "late": 0.4
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_medal",
+  "name": "英雄勲章「白鷹」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1440000,
+  "priceLL4": 1296000,
+  "sell": 1104000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_vase",
+  "name": "青磁の壺「雨過天青」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 3360000,
+  "priceLL4": 3024000,
+  "sell": 2576000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.2,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "col_musicbox",
+  "name": "宝石箱オルゴール「夜想」",
+  "rarity": "至宝",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1920000,
+  "priceLL4": 1728000,
+  "sell": 1472000,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "道具",
+  "id": "lockpick",
+  "name": "ピッキングツール",
+  "rarity": "良品",
+  "trader": "岩燕",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 30000,
+  "priceLL4": 27000,
+  "sell": 12539,
+  "back": 0.418,
+  "unit": "5回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "道具",
+  "id": "lockpick_pro",
+  "name": "高級ピッキングセット",
+  "rarity": "伝説",
+  "trader": "岩燕",
+  "needLL": 3,
+  "needLv": 6,
+  "priceLL1": 240000,
+  "priceLL4": 216000,
+  "sell": 65802,
+  "back": 0.274,
+  "unit": "8回分",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_met_pawn",
+  "name": "質屋「丸八」金庫室の鍵",
+  "rarity": "良品",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 3500000,
+  "priceLL4": 3150000,
+  "sell": 261504,
+  "back": 0.075,
+  "unit": "150回分",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.3,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_met_sig",
+  "name": "信号制御室カード〈緑〉",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 4500000,
+  "priceLL4": 4050000,
+  "sell": 757461,
+  "back": 0.168,
+  "unit": "160回分",
+  "extractsNow": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.6,
+   "mid": 0.6,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_met_ops",
+  "name": "保線指令室カード〈橙〉",
+  "rarity": "伝説",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 17500000,
+  "priceLL4": 15750000,
+  "sell": 3747043,
+  "back": 0.214,
+  "unit": "120回分",
+  "extractsNow": {
+   "early": 1.9,
+   "mid": 0.8,
+   "late": 0.4
+  },
+  "extractsAfter": {
+   "early": 6.4,
+   "mid": 2.2,
+   "late": 1.1
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_met_suite",
+  "name": "ホテル特別室カード〈金〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 37500000,
+  "priceLL4": 33750000,
+  "sell": 12337826,
+  "back": 0.329,
+  "unit": "100回分",
+  "extractsNow": {
+   "early": 4.1,
+   "mid": 1.7,
+   "late": 0.8
+  },
+  "extractsAfter": {
+   "early": 13.7,
+   "mid": 4.7,
+   "late": 2.3
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_hb_cold",
+  "name": "冷凍室カード〈青〉",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2500000,
+  "priceLL4": 2250000,
+  "sell": 721391,
+  "back": 0.289,
+  "unit": "200回分",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 0.9,
+   "mid": 0.3,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_hb_bond",
+  "name": "保税庫カード〈黄〉",
+  "rarity": "極希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 11000000,
+  "priceLL4": 9900000,
+  "sell": 2193391,
+  "back": 0.199,
+  "unit": "160回分",
+  "extractsNow": {
+   "early": 1.2,
+   "mid": 0.5,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 4,
+   "mid": 1.4,
+   "late": 0.7
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_hb_capt",
+  "name": "船長室カード〈赤〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 21000000,
+  "priceLL4": 18900000,
+  "sell": 6625870,
+  "back": 0.316,
+  "unit": "100回分",
+  "extractsNow": {
+   "early": 2.3,
+   "mid": 0.9,
+   "late": 0.4
+  },
+  "extractsAfter": {
+   "early": 7.6,
+   "mid": 2.6,
+   "late": 1.3
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_fac_srv",
+  "name": "研究棟サーバー室カード〈青〉",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 6500000,
+  "priceLL4": 5850000,
+  "sell": 834109,
+  "back": 0.128,
+  "unit": "160回分",
+  "extractsNow": {
+   "early": 0.7,
+   "mid": 0.3,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 2.4,
+   "mid": 0.8,
+   "late": 0.4
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_fac_bio",
+  "name": "検体保管庫カード〈紫〉",
+  "rarity": "伝説",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 17500000,
+  "priceLL4": 15750000,
+  "sell": 4021217,
+  "back": 0.23,
+  "unit": "120回分",
+  "extractsNow": {
+   "early": 1.9,
+   "mid": 0.8,
+   "late": 0.4
+  },
+  "extractsAfter": {
+   "early": 6.4,
+   "mid": 2.2,
+   "late": 1.1
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_fac_dir",
+  "name": "所長室カード〈黒〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 40000000,
+  "priceLL4": 36000000,
+  "sell": 13251739,
+  "back": 0.331,
+  "unit": "100回分",
+  "extractsNow": {
+   "early": 4.4,
+   "mid": 1.8,
+   "late": 0.8
+  },
+  "extractsAfter": {
+   "early": 14.6,
+   "mid": 5,
+   "late": 2.4
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_fac_arc",
+  "name": "研究棟 資料室の鍵",
+  "rarity": "良品",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 3500000,
+  "priceLL4": 3150000,
+  "sell": 288557,
+  "back": 0.082,
+  "unit": "150回分",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.3,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_dm_relay",
+  "name": "継電器室カード〈青〉",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 1870000,
+  "priceLL4": 1683000,
+  "sell": 766478,
+  "back": 0.41,
+  "unit": "200回分",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_dm_ops",
+  "name": "操作室カード〈黄〉",
+  "rarity": "極希少",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 9500000,
+  "priceLL4": 8550000,
+  "sell": 2376174,
+  "back": 0.25,
+  "unit": "160回分",
+  "extractsNow": {
+   "early": 1,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.5,
+   "mid": 1.2,
+   "late": 0.6
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_dm_gauge",
+  "name": "計測室カード〈赤〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 21000000,
+  "priceLL4": 18900000,
+  "sell": 7082826,
+  "back": 0.337,
+  "unit": "100回分",
+  "extractsNow": {
+   "early": 2.3,
+   "mid": 0.9,
+   "late": 0.4
+  },
+  "extractsAfter": {
+   "early": 7.6,
+   "mid": 2.6,
+   "late": 1.3
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_dm_boat",
+  "name": "艇庫の鍵",
+  "rarity": "良品",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 624000,
+  "priceLL4": 561600,
+  "sell": 234452,
+  "back": 0.376,
+  "unit": "150回分",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_dm_203",
+  "name": "職員宿舎203号室の鍵",
+  "rarity": "良品",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2000000,
+  "priceLL4": 1800000,
+  "sell": 275030,
+  "back": 0.138,
+  "unit": "150回分",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "key_dm_tool",
+  "name": "発電所 工具庫の鍵",
+  "rarity": "良品",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 792000,
+  "priceLL4": 712800,
+  "sell": 297574,
+  "back": 0.376,
+  "unit": "150回分",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_moonrock",
+  "name": "月の石（玄武岩）",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 126000,
+  "priceLL4": 113400,
+  "sell": 96600,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_moonice",
+  "name": "月氷の試料筒",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 348000,
+  "priceLL4": 313200,
+  "sell": 266800,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_he3",
+  "name": "ヘリウム3 セル",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 1104000,
+  "priceLL4": 993600,
+  "sell": 846400,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_spacefood",
+  "name": "宇宙食パック",
+  "rarity": "一般",
+  "trader": "鴉",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 10800,
+  "priceLL4": 9721,
+  "sell": 8280,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "貴重品",
+  "id": "l_visor",
+  "name": "金蒸着バイザー",
+  "rarity": "伝説",
+  "trader": "鴉",
+  "needLL": 3,
+  "needLv": 1,
+  "priceLL1": 220800,
+  "priceLL4": 198720,
+  "sell": 169280,
+  "back": 0.767,
+  "unit": "1個",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_sp_med",
+  "name": "薬品庫カード〈青〉",
+  "rarity": "希少",
+  "trader": "夜鷹",
+  "needLL": 1,
+  "needLv": 1,
+  "priceLL1": 2500000,
+  "priceLL4": 2250000,
+  "sell": 856652,
+  "back": 0.343,
+  "unit": "200回分",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 0.9,
+   "mid": 0.3,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_sp_vault",
+  "name": "試料保管庫カード〈黄〉",
+  "rarity": "極希少",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 22500000,
+  "priceLL4": 20250000,
+  "sell": 2558957,
+  "back": 0.114,
+  "unit": "160回分",
+  "extractsNow": {
+   "early": 2.5,
+   "mid": 1,
+   "late": 0.5
+  },
+  "extractsAfter": {
+   "early": 8.2,
+   "mid": 2.8,
+   "late": 1.4
+  }
+ },
+ {
+  "cat": "鍵",
+  "id": "kc_sp_cmd",
+  "name": "司令官室カード〈赤〉",
+  "rarity": "至宝",
+  "trader": "夜鷹",
+  "needLL": 2,
+  "needLv": 1,
+  "priceLL1": 26500000,
+  "priceLL4": 23850000,
+  "sell": 7768261,
+  "back": 0.293,
+  "unit": "100回分",
+  "extractsNow": {
+   "early": 2.9,
+   "mid": 1.2,
+   "late": 0.6
+  },
+  "extractsAfter": {
+   "early": 9.7,
+   "mid": 3.3,
+   "late": 1.6
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gen1",
+  "name": "発電機 Lv1",
+  "priceLL1": 25000,
+  "priceLL4": 25000,
+  "note": "素材を全部買うと ＋₵9,312 · 電力供給開始 — 作業台・資金端末・通信室が建設可能に",
+  "withMats": 34312,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gen2",
+  "name": "発電機 Lv2",
+  "priceLL1": 90000,
+  "priceLL4": 90000,
+  "note": "素材を全部買うと ＋₵40,739 · 高出力化 — 上位施設（Lv2）が建設可能に",
+  "withMats": 130739,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gen3",
+  "name": "発電機 Lv3",
+  "priceLL1": 220000,
+  "priceLL4": 220000,
+  "note": "素材を全部買うと ＋₵104,761 · 安定化電源 — 製作時間 −25%・資金端末の生産 +25%",
+  "withMats": 324761,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gen4",
+  "name": "発電機 Lv4",
+  "priceLL1": 450000,
+  "priceLL4": 450000,
+  "note": "素材を全部買うと ＋₵149,575 · 大容量発電 — 製作時間 −35%・資金端末の生産 +40%",
+  "withMats": 599575,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gen5",
+  "name": "発電機 Lv5",
+  "priceLL1": 900000,
+  "priceLL4": 900000,
+  "note": "素材を全部買うと ＋₵391,103 · 独立電源網 — 製作時間 −45%・資金端末の生産 +60%",
+  "withMats": 1291103,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "stash1",
+  "name": "倉庫拡張 Lv1",
+  "priceLL1": 40000,
+  "priceLL4": 40000,
+  "note": "素材を全部買うと ＋₵13,269 · 倉庫 10×75（+30行）",
+  "withMats": 53269,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "stash2",
+  "name": "倉庫拡張 Lv2",
+  "priceLL1": 150000,
+  "priceLL4": 150000,
+  "note": "素材を全部買うと ＋₵44,579 · 倉庫 10×115（+40行）",
+  "withMats": 194579,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "stash3",
+  "name": "倉庫拡張 Lv3",
+  "priceLL1": 400000,
+  "priceLL4": 400000,
+  "note": "素材を全部買うと ＋₵79,849 · 倉庫 10×170（+55行）",
+  "withMats": 479849,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "stash4",
+  "name": "倉庫拡張 Lv4",
+  "priceLL1": 800000,
+  "priceLL4": 800000,
+  "note": "素材を全部買うと ＋₵102,197 · 倉庫 10×230（+60行）",
+  "withMats": 902197,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "stash5",
+  "name": "倉庫拡張 Lv5",
+  "priceLL1": 1500000,
+  "priceLL4": 1500000,
+  "note": "素材を全部買うと ＋₵141,075 · 倉庫 10×300（+70行）",
+  "withMats": 1641075,
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.6,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "med1",
+  "name": "医務室 Lv1",
+  "priceLL1": 35000,
+  "priceLL4": 35000,
+  "note": "素材を全部買うと ＋₵12,571 · 出撃ごとに 包帯×1 を支給",
+  "withMats": 47571,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "med2",
+  "name": "医務室 Lv2",
+  "priceLL1": 120000,
+  "priceLL4": 120000,
+  "note": "素材を全部買うと ＋₵43,533 · 支給：包帯＋鎮痛剤 · 作業台で外科キットが製作可能に",
+  "withMats": 163533,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "med3",
+  "name": "医務室 Lv3",
+  "priceLL1": 280000,
+  "priceLL4": 280000,
+  "note": "素材を全部買うと ＋₵247,932 · 支給：応急キット＋包帯＋鎮痛剤",
+  "withMats": 527932,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "med4",
+  "name": "医務室 Lv4",
+  "priceLL1": 600000,
+  "priceLL4": 600000,
+  "note": "素材を全部買うと ＋₵313,116 · 支給：応急キット＋包帯×2＋鎮痛剤＋糖質ジェル",
+  "withMats": 913116,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "med5",
+  "name": "医務室 Lv5",
+  "priceLL1": 1200000,
+  "priceLL4": 1200000,
+  "note": "素材を全部買うと ＋₵360,840 · 支給：外科キット＋応急キット＋包帯×2＋鎮痛剤",
+  "withMats": 1560840,
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.6,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "bench1",
+  "name": "作業台 Lv1",
+  "priceLL1": 50000,
+  "priceLL4": 50000,
+  "note": "素材を全部買うと ＋₵24,094 · 基本弾薬・包帯を製作",
+  "withMats": 74094,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "bench2",
+  "name": "作業台 Lv2",
+  "priceLL1": 160000,
+  "priceLL4": 160000,
+  "note": "素材を全部買うと ＋₵60,411 · 徹甲弾・医薬品・サプレッサーを製作",
+  "withMats": 220411,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "bench3",
+  "name": "作業台 Lv3",
+  "priceLL1": 350000,
+  "priceLL4": 350000,
+  "note": "素材を全部買うと ＋₵154,810 · 光学機器・狙撃用徹甲弾を製作",
+  "withMats": 504810,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "bench4",
+  "name": "作業台 Lv4",
+  "priceLL1": 750000,
+  "priceLL4": 750000,
+  "note": "素材を全部買うと ＋₵142,588 · 紫（極希少）の弾薬を製作",
+  "withMats": 892588,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "bench5",
+  "name": "作業台 Lv5",
+  "priceLL1": 1600000,
+  "priceLL4": 1600000,
+  "note": "素材を全部買うと ＋₵486,551 · 金（伝説）の弾薬を製作",
+  "withMats": 2086551,
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "fund1",
+  "name": "資金端末 Lv1",
+  "priceLL1": 90000,
+  "priceLL4": 90000,
+  "note": "素材を全部買うと ＋₵110,463 · ₵300/分 を生産（上限 ₵30,000）",
+  "withMats": 200463,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "fund2",
+  "name": "資金端末 Lv2",
+  "priceLL1": 240000,
+  "priceLL4": 240000,
+  "note": "素材を全部買うと ＋₵186,821 · ₵800/分 を生産（上限 ₵96,000）",
+  "withMats": 426821,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "fund3",
+  "name": "資金端末 Lv3",
+  "priceLL1": 500000,
+  "priceLL4": 500000,
+  "note": "素材を全部買うと ＋₵725,171 · ₵2,000/分 を生産（上限 ₵240,000）",
+  "withMats": 1225171,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "fund4",
+  "name": "資金端末 Lv4",
+  "priceLL1": 1000000,
+  "priceLL4": 1000000,
+  "note": "素材を全部買うと ＋₵1,224,529 · ₵3,500/分 を生産（上限 ₵420,000）",
+  "withMats": 2224529,
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "fund5",
+  "name": "資金端末 Lv5",
+  "priceLL1": 2000000,
+  "priceLL4": 2000000,
+  "note": "素材を全部買うと ＋₵2,082,396 · ₵6,000/分 を生産（上限 ₵720,000）",
+  "withMats": 4082396,
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.5,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "intel1",
+  "name": "通信室 Lv1",
+  "priceLL1": 70000,
+  "priceLL4": 70000,
+  "note": "素材を全部買うと ＋₵91,839 · 保険返却が即時に · 保険料 13%→10.4% · 返却率 45%",
+  "withMats": 161839,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "intel2",
+  "name": "通信室 Lv2",
+  "priceLL1": 220000,
+  "priceLL4": 220000,
+  "note": "素材を全部買うと ＋₵278,778 · 返却率 55% · 保険料 7.8%",
+  "withMats": 498778,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "intel3",
+  "name": "通信室 Lv3",
+  "priceLL1": 350000,
+  "priceLL4": 350000,
+  "note": "素材を全部買うと ＋₵360,840 · 返却率 60% · 保険料 6.5%",
+  "withMats": 710840,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "intel4",
+  "name": "通信室 Lv4",
+  "priceLL1": 700000,
+  "priceLL4": 700000,
+  "note": "素材を全部買うと ＋₵127,458 · 返却率 65% · 保険料 5.2%",
+  "withMats": 827458,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "intel5",
+  "name": "通信室 Lv5",
+  "priceLL1": 1300000,
+  "priceLL4": 1300000,
+  "note": "素材を全部買うと ＋₵515,652 · 返却率 70% · 保険料 3.9%",
+  "withMats": 1815652,
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "repair1",
+  "name": "修理台 Lv1",
+  "priceLL1": 45000,
+  "priceLL4": 45000,
+  "note": "素材を全部買うと ＋₵24,094 · 倉庫で防具を修理できる（修理で最大耐久 −10%）",
+  "withMats": 69094,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "repair2",
+  "name": "修理台 Lv2",
+  "priceLL1": 140000,
+  "priceLL4": 140000,
+  "note": "素材を全部買うと ＋₵55,405 · 修理費 −30% · 最大耐久の減少 −6%",
+  "withMats": 195405,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "repair3",
+  "name": "修理台 Lv3",
+  "priceLL1": 320000,
+  "priceLL4": 320000,
+  "note": "素材を全部買うと ＋₵83,225 · 修理費 −50% · 最大耐久の減少 −3%",
+  "withMats": 403225,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "repair4",
+  "name": "修理台 Lv4",
+  "priceLL1": 600000,
+  "priceLL4": 600000,
+  "note": "素材を全部買うと ＋₵102,430 · 修理費 −60% · 最大耐久の減少 −1.5%",
+  "withMats": 702430,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "repair5",
+  "name": "修理台 Lv5",
+  "priceLL1": 1100000,
+  "priceLL4": 1100000,
+  "note": "素材を全部買うと ＋₵110,346 · 修理費 −70% · 最大耐久が減らない",
+  "withMats": 1210346,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gym1",
+  "name": "トレーニング室 Lv1",
+  "priceLL1": 60000,
+  "priceLL4": 60000,
+  "note": "素材を全部買うと ＋₵16,295 · 装備による移動速度低下 −20%",
+  "withMats": 76295,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gym2",
+  "name": "トレーニング室 Lv2",
+  "priceLL1": 180000,
+  "priceLL4": 180000,
+  "note": "素材を全部買うと ＋₵48,653 · 装備による移動速度低下 −40%",
+  "withMats": 228653,
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gym3",
+  "name": "トレーニング室 Lv3",
+  "priceLL1": 420000,
+  "priceLL4": 420000,
+  "note": "素材を全部買うと ＋₵107,087 · 装備による移動速度低下 −60%",
+  "withMats": 527087,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gym4",
+  "name": "トレーニング室 Lv4",
+  "priceLL1": 600000,
+  "priceLL4": 600000,
+  "note": "素材を全部買うと ＋₵105,923 · 装備による移動速度低下 −70%",
+  "withMats": 705923,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "拠点の設備",
+  "id": "gym5",
+  "name": "トレーニング室 Lv5",
+  "priceLL1": 1100000,
+  "priceLL4": 1100000,
+  "note": "素材を全部買うと ＋₵135,604 · 装備による移動速度低下 −80%",
+  "withMats": 1235604,
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "護衛（1出撃）",
+  "id": "rookie",
+  "name": "雛鳥（新兵）",
+  "priceLL1": 30000,
+  "priceLL4": 30000,
+  "note": "Lv1 · 生きて一緒に脱出すると現金 ₵900 ほどと品 1 点が戻る",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "護衛（1出撃）",
+  "id": "assault",
+  "name": "疾風（突撃手）",
+  "priceLL1": 150000,
+  "priceLL4": 150000,
+  "note": "Lv3 · 生きて一緒に脱出すると現金 ₵3,800 ほどと品 1 点が戻る",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "護衛（1出撃）",
+  "id": "medic",
+  "name": "白樺（衛生兵）",
+  "priceLL1": 180000,
+  "priceLL4": 180000,
+  "note": "Lv5 · 生きて一緒に脱出すると現金 ₵4,500 ほどと品 1 点が戻る",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "護衛（1出撃）",
+  "id": "marksman",
+  "name": "梟（狙撃手）",
+  "priceLL1": 500000,
+  "priceLL4": 500000,
+  "note": "Lv10 · 生きて一緒に脱出すると現金 ₵7,200 ほどと品 2 点が戻る",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "護衛（1出撃）",
+  "id": "gunner",
+  "name": "岩壁（機関銃手）",
+  "priceLL1": 1000000,
+  "priceLL4": 1000000,
+  "note": "Lv18 · 生きて一緒に脱出すると現金 ₵11,500 ほどと品 2 点が戻る",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "berserker",
+  "name": "狂戦士",
+  "priceLL1": 1500000,
+  "priceLL4": 1500000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "raven",
+  "name": "夜鴉",
+  "priceLL1": 600000,
+  "priceLL4": 600000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "desert",
+  "name": "砂漠迷彩",
+  "priceLL1": 250000,
+  "priceLL4": 250000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "woodland",
+  "name": "森林迷彩",
+  "priceLL1": 250000,
+  "priceLL4": 250000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "urban",
+  "name": "都市デジタル",
+  "priceLL1": 320000,
+  "priceLL4": 320000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "glacier",
+  "name": "氷河",
+  "priceLL1": 400000,
+  "priceLL4": 400000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "tiger",
+  "name": "虎縞",
+  "priceLL1": 450000,
+  "priceLL4": 450000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "rust",
+  "name": "錆鉄",
+  "priceLL1": 300000,
+  "priceLL4": 300000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "crimson",
+  "name": "血紅",
+  "priceLL1": 550000,
+  "priceLL4": 550000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "銃の塗装",
+  "id": "gilded",
+  "name": "金箔",
+  "priceLL1": 2500000,
+  "priceLL4": 2500000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 0.9,
+   "mid": 0.3,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "近接の塗装",
+  "id": "damascus",
+  "name": "ダマスカス",
+  "priceLL1": 800000,
+  "priceLL4": 800000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "近接の塗装",
+  "id": "kurokin",
+  "name": "黒金",
+  "priceLL1": 1800000,
+  "priceLL4": 1800000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "近接の塗装",
+  "id": "bloodrust",
+  "name": "血錆",
+  "priceLL1": 450000,
+  "priceLL4": 450000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "近接の塗装",
+  "id": "frost",
+  "name": "氷結",
+  "priceLL1": 700000,
+  "priceLL4": 700000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "近接の塗装",
+  "id": "neon",
+  "name": "ネオン",
+  "priceLL1": 950000,
+  "priceLL4": 950000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "garland",
+  "name": "電飾ガーランド",
+  "priceLL1": 350000,
+  "priceLL4": 350000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "lantern",
+  "name": "紅提灯",
+  "priceLL1": 1200000,
+  "priceLL4": 1200000,
+  "note": "Lv10",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "neon",
+  "name": "ネオン看板「灰域」",
+  "priceLL1": 2800000,
+  "priceLL4": 2800000,
+  "note": "Lv15",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1,
+   "mid": 0.3,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "lamp",
+  "name": "暖色フロアランプ",
+  "priceLL1": 450000,
+  "priceLL4": 450000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "alert",
+  "name": "回転警告灯",
+  "priceLL1": 300000,
+  "priceLL4": 300000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "poster_recruit",
+  "name": "募兵ポスター",
+  "priceLL1": 200000,
+  "priceLL4": 200000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "poster_tour",
+  "name": "観光ポスター",
+  "priceLL1": 280000,
+  "priceLL4": 280000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "flag",
+  "name": "部隊旗",
+  "priceLL1": 650000,
+  "priceLL4": 650000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "opmap",
+  "name": "大型作戦地図",
+  "priceLL1": 1500000,
+  "priceLL4": 1500000,
+  "note": "Lv8",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "clock",
+  "name": "壁掛け時計",
+  "priceLL1": 400000,
+  "priceLL4": 400000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "boar",
+  "name": "猪の剥製",
+  "priceLL1": 3800000,
+  "priceLL4": 3800000,
+  "note": "Lv20",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.4,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "rug_mil",
+  "name": "軍用ラグ",
+  "priceLL1": 250000,
+  "priceLL4": 250000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "rug_persia",
+  "name": "ペルシャ絨毯",
+  "priceLL1": 2200000,
+  "priceLL4": 2200000,
+  "note": "Lv12",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "rug_bear",
+  "name": "熊の毛皮",
+  "priceLL1": 7500000,
+  "priceLL4": 7500000,
+  "note": "Lv30",
+  "extractsNow": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 2.7,
+   "mid": 0.9,
+   "late": 0.5
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "carpet",
+  "name": "レッドカーペット",
+  "priceLL1": 4200000,
+  "priceLL4": 4200000,
+  "note": "Lv18",
+  "extractsNow": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.5,
+   "mid": 0.5,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "sofa",
+  "name": "革張りソファ",
+  "priceLL1": 1500000,
+  "priceLL4": 1500000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "chester",
+  "name": "チェスターフィールド",
+  "priceLL1": 9500000,
+  "priceLL4": 9500000,
+  "note": "Lv35",
+  "extractsNow": {
+   "early": 1,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.5,
+   "mid": 1.2,
+   "late": 0.6
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "armchair",
+  "name": "アームチェア",
+  "priceLL1": 700000,
+  "priceLL4": 700000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "arcade",
+  "name": "アーケード筐体",
+  "priceLL1": 4500000,
+  "priceLL4": 4500000,
+  "note": "Lv15",
+  "extractsNow": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.6,
+   "mid": 0.6,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "jukebox",
+  "name": "ジュークボックス",
+  "priceLL1": 3200000,
+  "priceLL4": 3200000,
+  "note": "Lv10",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.2,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "plant",
+  "name": "観葉植物",
+  "priceLL1": 220000,
+  "priceLL4": 220000,
+  "note": "",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "fridge",
+  "name": "冷蔵庫",
+  "priceLL1": 800000,
+  "priceLL4": 800000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "sandbag",
+  "name": "サンドバッグ",
+  "priceLL1": 550000,
+  "priceLL4": 550000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "aquarium",
+  "name": "熱帯魚の水槽",
+  "priceLL1": 12000000,
+  "priceLL4": 12000000,
+  "note": "Lv25",
+  "extractsNow": {
+   "early": 1.3,
+   "mid": 0.5,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.4,
+   "mid": 1.5,
+   "late": 0.7
+  }
+ },
+ {
+  "cat": "模様替え",
+  "id": "heron",
+  "name": "黄金の灰鷺像",
+  "priceLL1": 20000000,
+  "priceLL4": 20000000,
+  "note": "Lv40",
+  "extractsNow": {
+   "early": 2.2,
+   "mid": 0.9,
+   "late": 0.4
+  },
+  "extractsAfter": {
+   "early": 7.3,
+   "mid": 2.5,
+   "late": 1.2
+  }
+ },
+ {
+  "cat": "鍵ポーチの拡張",
+  "id": "key5x2",
+  "name": "5×2（区分ごと）",
+  "priceLL1": 600000,
+  "priceLL4": 600000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "鍵ポーチの拡張",
+  "id": "key5x3",
+  "name": "5×3（区分ごと）",
+  "priceLL1": 1500000,
+  "priceLL4": 1500000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "鍵ポーチの拡張",
+  "id": "key8x3",
+  "name": "8×3（区分ごと）",
+  "priceLL1": 4000000,
+  "priceLL4": 4000000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.5,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "鍵ポーチの拡張",
+  "id": "key9x4",
+  "name": "9×4（区分ごと）",
+  "priceLL1": 12000000,
+  "priceLL4": 12000000,
+  "note": "",
+  "extractsNow": {
+   "early": 1.3,
+   "mid": 0.5,
+   "late": 0.3
+  },
+  "extractsAfter": {
+   "early": 4.4,
+   "mid": 1.5,
+   "late": 0.7
+  }
+ },
+ {
+  "cat": "鍵ポーチの拡張",
+  "id": "key10x5",
+  "name": "10×5（区分ごと）",
+  "priceLL1": 30000000,
+  "priceLL4": 30000000,
+  "note": "",
+  "extractsNow": {
+   "early": 3.3,
+   "mid": 1.3,
+   "late": 0.6
+  },
+  "extractsAfter": {
+   "early": 10.9,
+   "mid": 3.7,
+   "late": 1.8
+  }
+ },
+ {
+  "cat": "金庫（セキュアポーチ）の拡張",
+  "id": "sec3x2",
+  "name": "3×2",
+  "priceLL1": 3500000,
+  "priceLL4": 3500000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.3,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "金庫（セキュアポーチ）の拡張",
+  "id": "sec3x3",
+  "name": "3×3",
+  "priceLL1": 8500000,
+  "priceLL4": 8500000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.9,
+   "mid": 0.4,
+   "late": 0.2
+  },
+  "extractsAfter": {
+   "early": 3.1,
+   "mid": 1.1,
+   "late": 0.5
+  }
+ },
+ {
+  "cat": "金庫（セキュアポーチ）の拡張",
+  "id": "sec4x3",
+  "name": "4×3",
+  "priceLL1": 100000000,
+  "priceLL4": 100000000,
+  "note": "",
+  "extractsNow": {
+   "early": 10.9,
+   "mid": 4.4,
+   "late": 2.1
+  },
+  "extractsAfter": {
+   "early": 36.4,
+   "mid": 12.5,
+   "late": 6.1
+  }
+ },
+ {
+  "cat": "金庫（セキュアポーチ）の拡張",
+  "id": "sec5x3",
+  "name": "5×3",
+  "priceLL1": 400000000,
+  "priceLL4": 400000000,
+  "note": "",
+  "extractsNow": {
+   "early": 43.7,
+   "mid": 17.7,
+   "late": 8.5
+  },
+  "extractsAfter": {
+   "early": 145.7,
+   "mid": 49.8,
+   "late": 24.3
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "outskirts/normal",
+  "name": "旧第七物流区画 ノーマル",
+  "priceLL1": 563000,
+  "priceLL4": 563000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "outskirts/kimitsu",
+  "name": "旧第七物流区画 機密",
+  "priceLL1": 1313000,
+  "priceLL4": 1313000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "outskirts/gokuhi",
+  "name": "旧第七物流区画 極秘",
+  "priceLL1": 3000000,
+  "priceLL4": 3000000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.1,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "facility/normal",
+  "name": "北方研究施設 ノーマル",
+  "priceLL1": 675000,
+  "priceLL4": 675000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "facility/kimitsu",
+  "name": "北方研究施設 機密",
+  "priceLL1": 1575000,
+  "priceLL4": 1575000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.6,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "facility/gokuhi",
+  "name": "北方研究施設 極秘",
+  "priceLL1": 3600000,
+  "priceLL4": 3600000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.3,
+   "mid": 0.4,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "metro/normal",
+  "name": "霧ヶ崎旧市街 ノーマル",
+  "priceLL1": 750000,
+  "priceLL4": 750000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "metro/kimitsu",
+  "name": "霧ヶ崎旧市街 機密",
+  "priceLL1": 1750000,
+  "priceLL4": 1750000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.6,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "metro/gokuhi",
+  "name": "霧ヶ崎旧市街 極秘",
+  "priceLL1": 4000000,
+  "priceLL4": 4000000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.4,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.5,
+   "mid": 0.5,
+   "late": 0.2
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "harbor/normal",
+  "name": "灰浦港 ノーマル",
+  "priceLL1": 825000,
+  "priceLL4": 825000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "harbor/kimitsu",
+  "name": "灰浦港 機密",
+  "priceLL1": 1925000,
+  "priceLL4": 1925000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.7,
+   "mid": 0.2,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "harbor/gokuhi",
+  "name": "灰浦港 極秘",
+  "priceLL1": 4400000,
+  "priceLL4": 4400000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.6,
+   "mid": 0.5,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "dam/normal",
+  "name": "灰沢ダム ノーマル",
+  "priceLL1": 900000,
+  "priceLL4": 900000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.3,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "dam/kimitsu",
+  "name": "灰沢ダム 機密",
+  "priceLL1": 2100000,
+  "priceLL4": 2100000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "dam/gokuhi",
+  "name": "灰沢ダム 極秘",
+  "priceLL1": 4800000,
+  "priceLL4": 4800000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.5,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.7,
+   "mid": 0.6,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "space/normal",
+  "name": "宇宙基地「灰ノ海」 ノーマル",
+  "priceLL1": 975000,
+  "priceLL4": 975000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.1,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.4,
+   "mid": 0.1,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "space/kimitsu",
+  "name": "宇宙基地「灰ノ海」 機密",
+  "priceLL1": 2275000,
+  "priceLL4": 2275000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.2,
+   "mid": 0.1,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0.8,
+   "mid": 0.3,
+   "late": 0.1
+  }
+ },
+ {
+  "cat": "討伐戦の参加費",
+  "id": "space/gokuhi",
+  "name": "宇宙基地「灰ノ海」 極秘",
+  "priceLL1": 5200000,
+  "priceLL4": 5200000,
+  "note": "",
+  "extractsNow": {
+   "early": 0.6,
+   "mid": 0.2,
+   "late": 0.1
+  },
+  "extractsAfter": {
+   "early": 1.9,
+   "mid": 0.6,
+   "late": 0.3
+  }
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_rasetsu",
+  "name": "AA-12改「羅刹」フルオート散弾銃",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "AA-12「金剛」フルオート散弾銃×1、「金剛」の外骨格動力核×1、灰域討伐章×4"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_hakko",
+  "name": "MK22改「白虹」狙撃銃",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "MK22「氷雨」狙撃銃×1、試作照準コアユニット×1、灰域討伐章×4"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_yoiyami",
+  "name": "MP5SD改「宵闇」消音短機関銃",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "MP5SD「朧」消音短機関銃×1、指揮官の暗号認証キー×1、灰域討伐章×4"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_s_rasetsu",
+  "name": "塗装「羅刹」",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×2、ボスの遺品（どれでも）×2"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_s_hakko",
+  "name": "塗装「白虹」",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×2、ボスの遺品（どれでも）×2"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_s_yoiyami",
+  "name": "塗装「宵闇」",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×2、ボスの遺品（どれでも）×2"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_s_shuryo",
+  "name": "塗装「首領狩り」",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×5、ボスの遺品（どれでも）×3"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_poster",
+  "name": "手配書「討伐済」",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×1、ボスの遺品（どれでも）×1"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_flag",
+  "name": "討伐旗",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×2、ボスの遺品（どれでも）×1"
+ },
+ {
+  "cat": "討伐工房",
+  "id": "f_neon",
+  "name": "ネオン看板「討伐」",
+  "priceLL1": 0,
+  "priceLL4": 0,
+  "note": "灰域討伐章×3、ボスの遺品（どれでも）×2"
+ },
+ {
+  "cat": "日替わり依頼の交換",
+  "id": "reroll",
+  "name": "1回目",
+  "priceLL1": 5000,
+  "priceLL4": 5000,
+  "note": "1回ごとに ＋₵5,000",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "略奪者の待機時間の短縮",
+  "id": "scavskip",
+  "name": "満額（15分）",
+  "priceLL1": 37500,
+  "priceLL4": 37500,
+  "note": "残り1分につき ₵2,500",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ },
+ {
+  "cat": "有料の脱出地点",
+  "id": "paid",
+  "name": "所持現金から",
+  "priceLL1": 15000,
+  "priceLL4": 15000,
+  "note": "マップにより ₵15,000〜20,000",
+  "extractsNow": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  },
+  "extractsAfter": {
+   "early": 0,
+   "mid": 0,
+   "late": 0
+  }
+ }
+]

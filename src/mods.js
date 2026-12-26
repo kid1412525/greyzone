@@ -48,7 +48,7 @@ export function specialText(m, bolt = false) {
   if (m.rpmMul) out.push(bolt ? `ボルト操作 ${pc(m.rpmMul)}` : `連射速度 ${pc(m.rpmMul)}`);
   if (m.reloadMul) out.push(`装填時間 ${pc(m.reloadMul)}`);
   if (m.pierce) out.push(`同レベル防具への貫通 +${Math.round(m.pierce * 100)}%`);
-  if (m.autoZero) out.push('弾道補正（狙った所に着弾）');
+  if (m.autoZero) out.push('弾道補正（弾の落ちを自動で補う）');
   return out;
 }
 

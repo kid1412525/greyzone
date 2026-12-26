@@ -16,7 +16,7 @@ import { clamp, rand, pick } from '../utils.js';
 
 // ------------------------------------------------------------------ items
 const NEW = {
-  l_moonrock: { name: '月の石（玄武岩）', short: '月の石', type: 'loot', w: 1, h: 1, price: 105000, price0: 68000, color: '#8d8a83', desc: '灰ノ海の溶岩が冷えて固まった黒い玄武岩。細かい気泡の跡が残る。地球では研究者も収集家も値を惜しまない。' },
+  l_moonrock: { name: '月の石（玄武岩）', short: '月の石', type: 'loot', w: 1, h: 1, price: 250000, price0: 68000, color: '#8d8a83', desc: '灰ノ海の溶岩が冷えて固まった黒い玄武岩。細かい気泡の跡が残る。地球では研究者も収集家も値を惜しまない。' },
   l_moonice: { name: '月氷の試料筒', short: '月氷', type: 'loot', w: 1, h: 2, price: 290000, price0: 145000, color: '#9fd0e6', desc: '採掘クレーターの永久影から掘り出した氷の柱。断熱筒の中で40億年ぶんの塵ごと凍っている。' },
   l_he3: { name: 'ヘリウム3 セル', short: 'He-3', type: 'loot', w: 1, h: 2, price: 920000, price0: 460000, color: '#d9a441', desc: '月の砂を焼いて集めたヘリウム3の高圧セル。核融合炉の燃料として、この1本で街ひとつが一晩明るくなる。' },
   l_spacefood: { name: '宇宙食パック', short: '宇宙食', type: 'loot', w: 1, h: 1, price: 9000, color: '#c9cdd0', desc: '銀色の袋に入った凍結乾燥の五目ご飯。湯を入れる口が付いている。味は悪くない、と前の持ち主の走り書き。' },

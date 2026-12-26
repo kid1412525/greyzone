@@ -101,7 +101,7 @@ function panelHTML(game) {
     ${mmSeg('mmMarks', '金庫と鍵部屋の印', 'SAFES & LOCKED DOORS', [[true, '出す', 'SHOW'], [false, '出さない', 'HIDE']])}
     ${slider('mmOpacity', 'ミニマップの濃さ', 'MINIMAP OPACITY')}
     <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
-    ${onOff('autoCards', '出撃時に持っている鍵・カードキーを1つずつ鍵ポーチへ入れる', 'AUTO KEYCARDS ON DEPLOY')}
+    ${onOff('autoKeys', '出撃時に持っている鍵・カードキーを1つずつ鍵ポーチへ入れる', 'AUTO KEYCARDS ON DEPLOY')}
     <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>
       <div class="gz-seg" data-secmin>${[[0, 'オフ', 'OFF'], [20000, '2万', '20K'], [50000, '5万', '50K'], [100000, '10万', '100K'], [200000, '20万', '200K']].map(([v, jp, en]) =>
         `<button class="${(prefs.secureMin ?? 50000) === v ? 'gz-active' : ''}" data-secv="${v}">${jp}<em>${en}</em></button>`).join('')}</div>

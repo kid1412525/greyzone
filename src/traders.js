@@ -242,6 +242,7 @@ export function lockLabel(profile, id) { const o = bestOffer(id, profile); retur
 export const bestUnit = (id, profile = _last) => bestOffer(id, profile)?.unit ?? Infinity;
 
 // ------------------------------------------------------------ selling
+const KEY_SELL_CAP = 0.8;   // 鍵・カードの売値は買値の8割まで
 const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : Math.min(SELL_MAX, SELL_MIN + Math.max(0, t.rate(d) - 0.45) / 0.23 * SELL_SPREAD + SELL_BONUS(ll)));
 function valueAt(it, t, ll) {
   const d = ITEMS[it?.id];
@@ -250,6 +251,7 @@ function valueAt(it, t, ll) {
   let own = itemValue({ ...it, grid: null, mods: null, loaded: 0 });
   if (d.type === 'loot') own += marketSellDelta({ id: it.id, count: it.count });
   let v = own * rateOf(t, d, ll);
+  if (d.type === 'key' && SHELF[it.id]) v = Math.min(v, SHELF[it.id] * KEY_SELL_CAP * (d.uses > 1 ? (it.uses ?? d.uses) / d.uses : 1));
   if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) if (ITEMS[r.id]) v += ITEMS[r.id].price * r.n * rateOf(t, ITEMS[r.id], ll);
   if (it.mods) for (const m of Object.values(it.mods)) if (m) v += valueAt(m, t, ll);
   if (it.grid) for (const c of it.grid.items) v += valueAt(c, t, ll);
