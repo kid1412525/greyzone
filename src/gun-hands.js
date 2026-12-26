@@ -195,7 +195,7 @@ export function updateGunHands(vm, s) {
   if (br > 0.001 && H.knob) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.ball || H.boltHold || (H.boltHold = boltHand());
-    const turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), fg = H.ball ? clamp((br - 0.55) / 0.35, 0, 1) : br;
+    const turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), fg = H.ball ? clamp((br - 0.80) / 0.20, 0, 1) : br;
     R.mix(onto(b, _v, turn, _h), br, H.ball ? H.ball.f : 'knob', fg);
     if (H.ball?.pull) { const bb = vm._bPrev ?? 0, a = sm01(clamp((bb - 0.12) / 0.10, 0, 1)), c = sm01(clamp((bb - 0.43) / 0.11, 0, 1)); if (a > 0.001) R.mix(onto(H.ball.pull, _v, turn, _h), a * br, H.ball.pull.f, a * fg); if (c > 0.001) R.mix(onto(H.ball.push, _v, turn, _h), c * br, H.ball.push.f, c * fg); }      // lifted, hooked back, shoved home: three shapes, changed where the bolt stands still
     if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e, 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
@@ -237,8 +237,9 @@ export function updateGunHands(vm, s) {
       if (m > 0.385) L.mix(on(H.mag, G.mag), 1, H.mag.f, 1);
     } else {
       const k = seg(m, 0.005, 0.105);
-      const sit = H.mag.s ? 1 - seg(G.mag.position.distanceTo(vm.magBase), 0.012, 0.055) : 0;      // a flush magazine: while it sits in its well the fingers lie on the housing round it, and close on it as it comes out
-      L.mix(magH, k, H.magOpen, seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.085, 0.130)).mix(null, 0, H.mag.s, sit * seg(m, 0.085, 0.130)).mix(null, 0, H.magOpen, H.mag.s ? sit * (seg(m, 0.135, 0.16) - seg(m, 0.61, 0.64)) : 0);
+      const gone = H.mag.s ? G.mag.position.distanceTo(vm.magBase) : 0, sit = H.mag.s ? 1 - (m < 0.4 ? seg(gone, 0.050, 0.095) : seg(gone, 0.085, 0.140)) : 0, down = seg(gone, 0.012, 0.055), rim = H.mag.s ? { ...H.mag.s, thumb: H.mag.s.thumb.map((q, i) => q + (H.mag.f.thumb[i] - q) * down) } : null;      // a flush magazine: while it sits in its well the fingers lie on the housing round it, and close on it as it comes out (the thumb goes down first)
+      L.mix(magH, k, H.magOpen, seg(m, 0.0, 0.05)).mix(null, 0, H.mag.f, seg(m, 0.085, 0.130)).mix(null, 0, rim, sit * seg(m, 0.040, 0.095));
+      if (rim && m > 0.4) { const e = seg(gone, 0.012, 0.030) * (1 - seg(gone, 0.055, 0.085)); L.nudge(-0.002 * e, -0.005 * e, -0.008 * e); }      // pushed home from the heel of the hand: the root of the thumb stays clear of the corner of the housing
       const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge((-0.020 - 1.3 * fat) * a, G.topMag ? 0.045 * a : (-0.030 - 0.7 * fat) * a, 0);        // round the magazine well (a magazine on top: from above)
     }
     if (m > 0.62) {
@@ -267,6 +268,7 @@ export function updateGunHands(vm, s) {
   if (vm._lhK > 0.01) { vm._lhK = m >= 0 ? 0 : damp(vm._lhK, 0, 13, dt); L.mix(inGun(vm._lhF), sm01(vm._lhK)); }
   if (m >= 0) { _m.copy(vm.root.matrixWorld).invert().multiply(G.group.matrixWorld); vm._lhV.p.copy(L.at.p).applyMatrix4(_m); vm._lhV.q.setFromRotationMatrix(_m).multiply(L.at.q); }
   if (MH) L.mix(inGun(MH.L), mk, MH.lf, mk);
+  if (H.mag?.s && m > 0.10 && m < 0.615) rate = 160;      // the hand holds the magazine: it may not trail behind it, or the fingers go through it
   L.end(dt, { rate, squeeze: vm.kickZ > 0.01 ? 0.7 : 0 });
   if (vm.kind === 'revolver' && m > 0.15 && m < 0.66) {      // where the pads of thumb and index are, seen from the hand
     L.updateWorldMatrix(true, true); const a = L.bone.thumb3.localToWorld(_v.set(0, -0.008, -0.018)), b = L.bone.index3.localToWorld(_v2.set(0, -0.008, -0.015));
