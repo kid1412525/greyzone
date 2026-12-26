@@ -14,7 +14,7 @@ import { revolverLeft, brassFall } from './revolver-motion.js';
 import { breakSetup, chamberAt } from './break-action.js';
 import { medHands, medProps, medSolve } from './med-hands.js';
 /** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
-const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10), LOW = new THREE.Vector3(-0.02, -0.34, -0.02), _sh = new THREE.Vector3();      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
+const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10), LOW = new THREE.Vector3(-0.02, -0.34, -0.02), _sh = new THREE.Vector3(), REACH = new THREE.Vector3(-0.04, -0.34, 0.02), _shR = new THREE.Vector3();      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
 const OUTER = new Set(['battle_m7', 'rifle']);
 const DRUM_REST = new Set(['pdw', 'smg_vector']);      // the off hand has no room beside a drum on these: it carries the drum itself
 
@@ -195,7 +195,7 @@ export function updateGunHands(vm, s) {
   if (br > 0.001 && H.knob) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.ball || H.boltHold || (H.boltHold = boltHand());
-    R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, 0.35), _h), br, H.ball ? H.ball.f : 'knob', H.ball ? clamp((br - 0.45) / 0.5, 0, 1) : br); if (H.ball) R.mix(null, 0, 'reach', Math.sin(Math.PI * br) * 0.7);
+    R.mix(onto(b, _v, _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), _h), br, H.ball ? H.ball.f : 'knob', H.ball ? clamp((br - 0.55) / 0.35, 0, 1) : br); if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e, 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
   }
   if (H.mag?.s) {      // a hand that lay along the side goes out round the edge of the chassis, not through it, and settles on the grip only when the fingers are back in place
     const c = br > 0.001 ? Math.sin(Math.PI * br) ** 0.6 : 0, w = H.round = Math.max(c, damp(H.round || 0, 0, 16, dt)), k = 4 * off * (1 - off);
@@ -206,7 +206,7 @@ export function updateGunHands(vm, s) {
   const med = s.med && s.med.dur ? (vm._med = s.med) : (vm.medK || 0) > 0.02 ? vm._med : null, mk = med ? sm01(vm.medK || 0) : 0, MH = med ? medHands(med, L, s, vm.bob) : null;
   const inGun = (h) => { _m.copy(G.group.matrixWorld).invert().multiply(vm.root.matrixWorld); _h2.p.copy(h.p).applyMatrix4(_m); _h2.q.setFromRotationMatrix(_m).multiply(h.q); return _h2; };
   if (MH) R.mix(inGun(MH.R), mk, MH.rf, mk);
-  R.end(dt, { trigger: vm.trigK || 0, squeeze: vm.kickZ > 0.01 ? 1 : MH ? MH.squeeze : 0 });
+  R.end(dt, { ...(H.ball && br > 0.001 ? { rate: 70 } : null), trigger: vm.trigK || 0, squeeze: vm.kickZ > 0.01 ? 1 : MH ? MH.squeeze : 0 });
   // ---- left hand
   const rest = H.lAnchor ? onto(H.l, H.lAnchor.position, H.lTurns ? H.lAnchor.quaternion : null, _h) : _h.p.copy(H.l.p) && _h.q.copy(H.l.q) && _h;
   if (m < 0 && vm.recoil) { rest.p.z += vm.recoil.handZ; rest.p.y += vm.recoil.handY; }      // the fore-end jumps in the support hand, the hand follows
@@ -239,9 +239,9 @@ export function updateGunHands(vm, s) {
       const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge((-0.020 - 1.3 * fat) * a, G.topMag ? 0.045 * a : (-0.030 - 0.7 * fat) * a, 0);        // round the magazine well (a magazine on top: from above)
     }
     if (m > 0.62) {
-      const back = seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
+      const back = H.mag.s ? seg(m, 0.625, 0.715) : seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
       const work = pistol ? H.slide : H.charge;
-      L.mix(null, 0, H.magOpen, (seg(m, 0.622, 0.65) - seg(m, 0.70, 0.76)) * 0.8);
+      L.mix(null, 0, H.magOpen, (seg(m, 0.622, 0.65) - (H.mag.s ? seg(m, 0.690, 0.735) : seg(m, 0.70, 0.76))) * 0.8);
       if (empty && H.tap) {      // off the magazine, a hand's breadth of swing, the slap, straight on to the fore-end
         const go = seg(m, 0.65, 0.77), hit = seg(m, 0.805, 0.85) * (1 - seg(m, 0.856, 0.90)), home = seg(m, 0.880, 0.975), c = Math.sin(Math.PI * home) * (home < 1 ? 1 : 0);
         const b = Math.sin(Math.PI * go) * (go < 1 ? 1 : 0); L.nudge((-0.030 - 1.1 * fat) * Math.min(1, 2 * go) * (1 - go), 0, 0);
@@ -253,7 +253,7 @@ export function updateGunHands(vm, s) {
         if (pistol) _v.z = (vm.slideHold || 0) + (vm.slideTug || 0) + 0.010 * tug; L.mix(onto(work, _v, null, _h2), go, 'hook', seg(m, 0.72, 0.765)).nudge((G.topMag ? -0.095 : -0.045 - 1.3 * fat) * b, (G.topMag ? 0.035 : -0.01) * b, 0);
         L.mix(null, 0, 'open', (seg(m, 0.848, 0.856) - seg(m, 0.90, 0.95)) * 0.55);             // let go: it flies home (the fingers just clear the knob, no waving)
         L.mix(rest, home, H.l.f, seg(m, 0.92, 0.985)).nudge((-0.035 - 1.3 * fat) * c, -0.030 * c, 0);
-      } else if (H.mag.s) L.mix(rest, back, H.magOpen, seg(m, 0.65, 0.68)).mix(null, 0, H.l.f, seg(m, 0.752, 0.80)).nudge(-0.012 * a, (-0.020 - 0.012 * (1 - back)) * Math.min(1, 4 * back * (1 - back)), 0);      // from under the housing to under the fore-end, open until it is there
+      } else if (H.mag.s) L.mix(rest, back, H.magOpen, seg(m, 0.625, 0.65)).mix(null, 0, H.l.f, seg(m, 0.700, 0.740)).nudge(-0.012 * a, (-0.020 - 0.012 * (1 - back)) * Math.min(1, 4 * back * (1 - back)), 0);      // from under the housing to under the fore-end, open until it is there
       else L.mix(rest, back, H.l.f, seg(m, 0.70, 0.78)).nudge((G.topMag ? -0.075 : -0.030 - 1.3 * fat) * a, (G.topMag ? 0.040 : -0.028) * a, 0);
     }
     rate = 40;
@@ -277,7 +277,7 @@ export function updateGunHands(vm, s) {
   if (G.chg) G.chg.position.z = G.chg.userData.z + pulled;
   vm.slideTug = pistol ? pulled * 0.14 : H.tap ? (m >= 0 && s.reloadEmpty ? BOLT_BACK * (1 - clamp((m - 0.85) / 0.018, 0, 1)) : 0) : G.chg && G.slide ? pulled : 0;
   // reaching across a magazine for the handle the elbow goes out, or the sleeve would lie in it
-  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.hold.ball && m >= 0 ? _sh.copy(vm.hold.wide ? WIDE : SUPPORT).lerp(LOW, seg(m, 0, 0.11) - seg(m, 0.655, 0.78)) : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
+  if (MH) { medSolve(R, vm.root, dt, mk, med.kind); medSolve(L, vm.root, dt, mk, med.kind); } else { R.solve(vm.root, H.ball && br > 0.001 ? { swivel: true, dt, shift: _shR.copy(REACH).multiplyScalar(br) } : { swivel: true, dt }); L.solve(vm.root, { swivel: true, dt, shift: load ? load : vm.hold.ball && m >= 0 ? _sh.copy(vm.hold.wide ? WIDE : SUPPORT).lerp(LOW, seg(m, 0, 0.11) - seg(m, 0.625, 0.725)) : vm.kind === 'pistol' || vm.kind === 'revolver' ? undefined : vm.hold.wide || (m > 0.66 && m < 0.9 && (s.reloadEmpty || vm.hold.lid) && !H.over && !H.tap) ? WIDE : SUPPORT }); }
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();

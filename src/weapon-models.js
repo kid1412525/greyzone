@@ -85,7 +85,7 @@ function lazyImages(parser) {
   parser.textureLoader = new TextureLoader(o.manager).setCrossOrigin(o.crossOrigin).setRequestHeader(o.requestHeader);
   return { name: 'GZ_lazy_images' };
 }
-const ready = (scene, k) => { prep(scene); dressGunScene(scene, /^melee:(knife|balisong|oboro)$/.test(k)); if (NECK[k] && !two(k)) neck(scene, NECK[k]); };
+const ready = (scene, k) => { prep(scene); dressGunScene(scene, k); if (NECK[k] && !two(k)) neck(scene, NECK[k]); };
 /** Set by main.js, so that taking up a gun never stalls the picture. texture(t): puts one texture on the graphics card (called between two frames) · ready(scene): resolves when the card can draw everything in it without stopping to think (warm.js). */
 export const uploader = { texture: null, ready: null };
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'], frame = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });

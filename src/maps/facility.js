@@ -1255,7 +1255,7 @@ function vehicleHall(w, K, Dr) {
     ops: { s: [big(52), big(68), D(60, 1.3)], n: [WIN(50, 3, 4.6, 6.0), WIN(62, 3, 4.6, 6.0), WIN(74, 3, 4.6, 6.0), D(70, 1.3)], w: [D(24, 1.4), WIN(18, 3, 4.6, 6.0), WIN(30, 3, 4.6, 6.0)], e: [WIN(24, 4, 4.6, 6.0)] },
   });
   w.B(x0 - 0.2, h + 0.3, z0 - 0.2, x1 + 0.2, h + 0.42, z1 + 0.2, 'snow', SNOW);
-  Dr.sign('車両整備棟', 'MOTOR POOL', 60, 5.9, z1 + 0.165, 's', 4.0, 'dark');
+  Dr.sign('車両整備棟', 'MOTOR POOL', 58.95, 6.0, z1 + 0.165, 's', 4.0, 'dark');
   w.vehicle(52, 26, 0, 'truck'); w.vehicle(68, 25, 0, 'apc');
   // inspection bay + workbenches + tyres + crane beam
   w.B(60, 0.03, 15, 64, 0.04, 22, 'hazard', { collide: false, uvs: 0.5 });
@@ -1271,7 +1271,8 @@ function vehicleHall(w, K, Dr) {
   // office corner (NW)
   w.shell(44.3, 12.3, 50, 18, 0, 3, { style: 'site', mat: 'concrete', t: 0.15, roofMat: 'concreteDark', floor: false, ops: { e: [D(15.5, 1.0, 2.1)], s: [WIN(47, 2, 1.0, 2.0)] } });
   K.desk(46.5, 0, 13.2); w.lootAt('computer', 46.0, 0.75, 13.1); w.lootAt('filing', 49.3, 0, 17.55, PI);
-  Dr.drift(52, 0, 35.2, 3.2, 1.6, 0.3, 0); Dr.drift(68, 0, 35.4, 3.0, 1.4, 0.3, 0); Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.6, 0.45);
+  if (!w.props.on) { Dr.drift(52, 0, 35.2, 3.2, 1.6, 0.3, 0); Dr.drift(68, 0, 35.4, 3.0, 1.4, 0.3, 0); }   // (画質 中・高: src/maps/blanket-yards.js)
+  Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.6, 0.45);
   w.pois.push({ x: 60, z: 30 }, { x: 62, z: 18 });
 }
 

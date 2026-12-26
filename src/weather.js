@@ -120,15 +120,17 @@ const NVGShader = {
     }`,
 };
 
+const ROOF_N = 64, ROOF_C = 0.6;      // the highest thing over each 60 cm of ground around the camera (Weather.scanRoofs), wrapped like a tile
 const RAIN_VS = `
   attribute vec3 aSeed; attribute float aEnd;
-  uniform float uTime, uLen; uniform vec3 uCam, uBox, uVel;
+  uniform float uTime, uLen; uniform vec3 uCam, uBox, uVel; uniform highp sampler2D uRoof;
   varying float vA;
   void main(){
     vec3 p = aSeed * uBox + uVel * uTime;
     vec3 rel = mod(p - uCam + uBox * 0.5, uBox) - uBox * 0.5;
     vec3 w = uCam + rel - uVel * uLen * aEnd;
     vA = (1.0 - aEnd * 0.85) * smoothstep(uBox.x * 0.5, uBox.x * 0.2, length(rel.xz)) * smoothstep(0.4, 2.0, length(rel));
+    if (uCam.y + rel.y < texture2D(uRoof, (floor((uCam.xz + rel.xz) / ${ROOF_C.toFixed(2)}) + 0.5) / ${ROOF_N}.0).r) vA = 0.0;      // under a roof it is dry; the rain behind the window stays
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   }`;
 const RAIN_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vA; void main(){ gl_FragColor = vec4(uColor, vA * uOpacity); }`;
@@ -466,9 +468,10 @@ export class Weather {
     geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false,
-      uniforms: { uTime: { value: 0 }, uLen: { value: 0.045 }, uCam: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(34, 22, 34) }, uVel: { value: new THREE.Vector3(1.6, -17, 0.9) }, uColor: { value: new THREE.Color('#aab4be') }, uOpacity: { value: 0.32 } },
+      uniforms: { uTime: { value: 0 }, uLen: { value: 0.045 }, uCam: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(34, 22, 34) }, uVel: { value: new THREE.Vector3(1.6, -17, 0.9) }, uColor: { value: new THREE.Color('#aab4be') }, uOpacity: { value: 0.32 }, uRoof: { value: this.roofTex = new THREE.DataTexture(new Float32Array(ROOF_N * ROOF_N).fill(1e4), ROOF_N, ROOF_N, THREE.RedFormat, THREE.FloatType) } },
       vertexShader: RAIN_VS, fragmentShader: RAIN_FS,
     });
+    this.roofTex.wrapS = this.roofTex.wrapT = THREE.RepeatWrapping; this.roofTex.needsUpdate = true; this.roofKey = new Int32Array(ROOF_N * ROOF_N); this.roofAt = 0; this.roofWorld = null;
     this.rain = new THREE.LineSegments(geo, mat);
     this.rain.frustumCulled = false; this.rain.visible = false;
     this.game.scene.add(this.rain);
@@ -489,12 +492,24 @@ export class Weather {
     this.game.scene.add(this.splash);
   }
 
+  /** Heights of what catches the rain, a few cells per frame; a cell that has never been looked at counts as covered. */
+  scanRoofs(cam) {
+    const g = this.game, N = ROOF_N, A = this.roofTex.image.data, K = this.roofKey, cx = Math.floor(cam.position.x / ROOF_C), cz = Math.floor(cam.position.z / ROOF_C), top = cam.position.y + 60, md = (a) => ((a % N) + N) % N;
+    if (this.roofWorld !== g.world) { this.roofWorld = g.world; K.fill(-1); A.fill(1e4); this.roofTex.needsUpdate = true; }
+    let n = 0; for (let s = 0; s < N * N && n < 110; s++) {
+      const q = this.roofAt = (this.roofAt + 1) % (N * N), i = cx - N / 2 + q % N, j = cz - N / 2 + Math.floor(q / N), k = md(j) * N + md(i), key = (i + 16384) * 32768 + j + 16384; if (K[k] === key) continue;
+      const x = (i + 0.5) * ROOF_C, z = (j + 0.5) * ROOF_C, hit = g.phys.raycast(x, top, z, 0, -1, 0, 160); K[k] = key; A[k] = Math.max(hit ? top - hit.t : -1e3, terrainH(x, z)); n++;
+    }
+    if (n) this.roofTex.needsUpdate = true;
+  }
+
   updateRain(dt, cam) {
+    this.scanRoofs(cam);
     const g = this.game, ru = this.rain.material.uniforms;
     ru.uTime.value = g.time; ru.uCam.value.copy(cam.position);
     // under a roof? (indoorK, see update) fade the streaks and muffle the rain bed
     const night = this.isNight;
-    ru.uOpacity.value = (night ? 0.5 : 0.32) * (1 - this.indoorK * 0.85);
+    ru.uOpacity.value = (night ? 0.5 : 0.32) * (1 - this.indoorK * 0.3);
     // splashes near the camera
     const su = this.splash.material.uniforms;
     su.uTime.value = g.time;

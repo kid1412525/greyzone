@@ -23,7 +23,8 @@ const TONE = { panel: ['#fff1d8', '#ffe6c6'], batten: ['#f0f7e4', '#eef2d6'], st
 // Point lights cast no shadows, so a lamp would also light the floor above it. Ceiling lamps carry the room left above them (m) in the fraction of their
 // range (RANGE + gap / 100); there the light ends, and the ceiling itself gets less than the floor (housings and shades throw the light down).
 THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('light.visible = ( light.color != vec3( 0.0 ) );', `float lampGap = ( pointLight.distance - ${RANGE.toFixed(1)} ) * 100.0;
-		if ( lampGap > 0.04 && lampGap < 2.1 ) { float lampUp = - dot( lVector, viewMatrix[ 1 ].xyz ); light.color *= mix( 1.0, 0.13, smoothstep( 0.0, 0.14, lampUp ) ) * ( 1.0 - smoothstep( lampGap + 0.05, lampGap + 0.16, lampUp ) ); }
+		float lampOpen = step( 2.5, lampGap ); lampGap -= 3.0 * lampOpen;
+		if ( lampGap > 0.04 && lampGap < 2.1 ) { float lampUp = - dot( lVector, viewMatrix[ 1 ].xyz ); light.color *= mix( 1.0, 0.13 + 0.27 * lampOpen, smoothstep( 0.0, 0.14, lampUp ) ) * ( 1.0 - smoothstep( lampGap + 0.05, lampGap + 0.16, lampUp ) ); }
 		light.visible = ( light.color != vec3( 0.0 ) );`);
 
 /** Where the ceiling lamps of a room hang: [[x, z], …] (same grid as addRoom). */
@@ -47,7 +48,7 @@ export class IndoorLights {
     const put = (list, geo, mt, dy, shadow) => {
       if (!list.length) return null;
       const im = new THREE.InstancedMesh(geo, mt, list.length); im.castShadow = false; im.receiveShadow = !!shadow;
-      const glow = mt === mat || mt === this.mat2, c = new THREE.Color();
+      const glow = mt === mat || mt === this.mat2 || mt === this.mat3, c = new THREE.Color();
       list.forEach((l, i) => { m.makeTranslation(l.x, l.y, l.z); if (l.rot) m.multiply(rot.makeRotationY(Math.PI / 2)); if (l.hang) m.multiply(rot.makeTranslation(-0.6, 0.02, 0)).multiply(rot.makeRotationFromEuler(new THREE.Euler(l.hang * 0.25, 0, -l.hang))).multiply(rot.makeTranslation(0.6, -0.02, 0)); m.multiply(rot.makeTranslation(0, dy, 0)); im.setMatrixAt(i, m); if (glow) im.setColorAt(i, l.dead ? c.set('#2c2c2a') : c.set(TONE[l.kind]?.[0] || '#ffe6c0')); });
       world.objects.add(im); return im;
     };
@@ -58,8 +59,13 @@ export class IndoorLights {
       const bat = of('batten'); put(bat, box(1.26, 0.075, 0.17), wh, 0.045, true); this.mesh = put(bat, box(1.16, 0.035, 0.085), mat, 0);
       const st = of('strip'); put(st, mergeGeometries([box(1.52, 0.05, 0.24, 0, 0.03), box(1.52, 0.09, 0.012, 0, 0, 0.125), box(1.52, 0.09, 0.012, 0, 0, -0.125), ...[-0.6, 0.6].map((x) => cyl(0.006, 0.9, 0.5, x, 0, 0.006, 5))]), wh, 0, true); put(st, mergeGeometries([box(1.46, 0.034, 0.034, 0, -0.012, 0.06), box(1.46, 0.034, 0.034, 0, -0.012, -0.06)]), mat, 0);
       const pd = of('pendant'); if (pd.length) {
-        const enamel = new THREE.MeshStandardMaterial({ color: '#2f4a3e', roughness: 0.35, metalness: 0.2 }), inner = new THREE.MeshStandardMaterial({ color: '#dedccf', roughness: 0.5, emissive: '#ffdca8', emissiveIntensity: 0.35 });
-        put(pd, mergeGeometries([lathe([[0.215, -0.10], [0.20, -0.085], [0.12, -0.035], [0.05, 0.0], [0.045, 0.07], [0, 0.075]]), cyl(0.006, 0.62, 0.38, 0, 0, 0.006, 6), cyl(0.045, 0.03, 0.69)]), enamel, 0, true); put(pd, lathe([[0, 0.0], [0.045, -0.006], [0.115, -0.042], [0.195, -0.090], [0.21, -0.10]]), inner, 0); put(pd, new THREE.SphereGeometry(0.05, 14, 10).translate(0, -0.07, 0), mat, 0);
+        const enamel = new THREE.MeshStandardMaterial({ color: '#2f4a3e', roughness: 0.35, metalness: 0.2 });
+        const shade = lathe([[0.215, -0.10], [0.20, -0.085], [0.12, -0.035], [0.05, 0.0], [0.045, 0.07], [0, 0.075]]), short = pd.filter((l) => !l.open), low = pd.filter((l) => l.open);
+        put(short, mergeGeometries([shade, cyl(0.006, 0.62, 0.38, 0, 0, 0.006, 6), cyl(0.045, 0.03, 0.69)]), enamel, 0, true);
+        for (const l of low) put([l], mergeGeometries([shade, cyl(0.006, l.top - l.y - 0.07, (l.top - l.y + 0.07) / 2, 0, 0, 0.006, 6), cyl(0.045, 0.03, l.top - l.y - 0.015)]), enamel, 0, true);
+        const bowl = lathe([[0.05, -0.004], [0.075, -0.018], [0.115, -0.042], [0.155, -0.066], [0.195, -0.090], [0.21, -0.10]]), bc = []; for (let i = 0; i < bowl.attributes.position.count; i++) { const r = Math.hypot(bowl.attributes.position.getX(i), bowl.attributes.position.getZ(i)), k = 1.05 - 0.80 * Math.min(1, (r - 0.05) / 0.16) ** 0.7; bc.push(k, k * 0.92, k * 0.80); } bowl.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3));
+        this.mat3 = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(0.80, 0.80, 0.80), toneMapped: false }); put(pd, bowl, this.mat3, 0);   // the white inside of the shade: painted light, or the lamp 20 cm away would burn it out
+        put(pd, new THREE.SphereGeometry(0.05, 14, 10).translate(0, -0.07, 0), mat, 0);
       }
       const cg = of('cage'); if (cg.length) {
         const rib = (a) => new THREE.TorusGeometry(0.098, 0.005, 5, 14, Math.PI).rotateZ(Math.PI).rotateY(a).translate(0, -0.03, 0);
@@ -74,7 +80,7 @@ export class IndoorLights {
       const bay = of('bay'); put(bay, hasBay ? new THREE.SphereGeometry(0.285, 22, 7, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38).scale(1, 0.62, 1) : new THREE.CylinderGeometry(0.17, 0.17, 0.02, 20), mat, hasBay ? -1.028 : 0);   // glass bowl in the mouth of the reflector
       if (hasBay) for (const l of bay) world.props.add('baylamp', l.x, l.y + 0.1 - 1.2, l.z, l.ph, { s: [1.15, 0.88, 1.15] });
     }
-    this.mat = mat; this.matBase = mat.color.clone(); this.matBase2 = this.mat2?.color.clone();
+    this.mat = mat; this.matBase = mat.color.clone(); this.matBase2 = this.mat2?.color.clone(); this.matBase3 = this.mat3?.color.clone();
     // light pool
     const n = world.quality?.pbr === false ? 2 : 4   /* 画質「低」 (main.js QUALITY) */;
     this.pool = [];
@@ -93,6 +99,7 @@ export class IndoorLights {
     this.power = k;
     for (const m of this.w.powerMats || []) m.emissiveIntensity = (m.userData.lit ??= m.emissiveIntensity) * (0.03 + 0.97 * k);   // canopy and door lamps
     if (this.mat) this.mat.color.copy(this.matBase).multiplyScalar(0.04 + 0.96 * k);
+    if (this.mat3) this.mat3.color.copy(this.matBase3).multiplyScalar(0.05 + 0.95 * k);
     if (this.mat2) this.mat2.color.copy(this.matBase2).multiplyScalar(0.06 + 0.94 * k);
   }
 
@@ -102,6 +109,10 @@ export class IndoorLights {
     const S = styleOf(r), kind = r.tent ? 'strip' : S?.lamp && (S.lamp !== 'bay' || h > 5) ? S.lamp : h > 5 ? 'bay' : 'batten', drop = { strip: h > 4 ? 0.95 : 0.3, pendant: h > 4 ? 0.95 : 0.72 }[kind] || 0, G = 0.6;
     const sp = Math.max(SPACING, h * 1.25), nx = Math.max(1, Math.round(w / sp)), nz = Math.max(1, Math.round(d / sp));
     let k = 0; const first = this.lamps.length;
+    if (S?.lampAt && this.w.props?.on) {                                 // hung where the light was wanted, on cords as long as it takes; paper, wood and low ceilings around them take more of the light than a hall does
+      for (const [dx, dz, dy, dead] of S.lampAt) { const x = x0 + dx, z = z0 + dz, y = y0 + dy, t = this.w.phys?.raycast(x, y + 0.3, z, 0, 1, 0, 6)?.t; this.lamps.push({ x, z, y, kind, p: 0.62, r: 7.5, rot: false, top: t ? y + 0.3 + t : y0 + h, y0, dead: !!dead, open: 1, flk: false, ph: Math.random() * 100 }); }
+      return;
+    }
     for (let i = 0; i < nx && k < MAX_PER_ROOM; i++) for (let j = 0; j < nz && k < MAX_PER_ROOM; j++, k++) {
       let x = x0 + (i + 0.5) * (w / nx), z = z0 + (j + 0.5) * (d / nz); const turn = kind === 'panel' ? w > d : d > w;
       if (kind === 'panel') { x = turn ? (Math.floor(x / G) + 0.5) * G : Math.round(x / G) * G; z = turn ? Math.round(z / G) * G : (Math.floor(z / G) + 0.5) * G; }   // on the grid of the ceiling panels
@@ -140,7 +151,7 @@ export class IndoorLights {
     for (const s of this.pool) {
       if (s.want !== s.lamp) {   // fade out, then jump to the new lamp
         s.k = Math.max(0, s.k - dt * 6);
-        if (s.k <= 0) { s.lamp = s.want; if (s.lamp) { s.L.position.set(s.lamp.x, s.lamp.y - 0.15, s.lamp.z); s.L.color.set(TONE[s.lamp.kind]?.[1] || '#ffd9a8'); s.L.distance = RANGE + 0.01 * Math.min(2, Math.max(0.05, s.lamp.top - s.lamp.y + 0.15)); } else s.L.position.set(0, -50, 0); }
+        if (s.k <= 0) { s.lamp = s.want; if (s.lamp) { s.L.position.set(s.lamp.x, s.lamp.y - 0.15, s.lamp.z); s.L.color.set(TONE[s.lamp.kind]?.[1] || '#ffd9a8'); s.L.distance = RANGE + 0.01 * Math.min(2, Math.max(0.05, s.lamp.top - s.lamp.y + 0.15)) + (s.lamp.open ? 0.03 : 0); } else s.L.position.set(0, -50, 0); }
       } else if (s.lamp) s.k = Math.min(1, s.k + dt * 3);
       let f = 1;
       if (s.lamp?.flk) { const x = this.t * 9 + s.lamp.ph; f = Math.sin(x) * Math.sin(x * 2.7) > 0.55 ? 0.25 : 1; }

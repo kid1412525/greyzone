@@ -752,7 +752,7 @@ export class Player {
           }
           if (R.done && !R.live && (k > 0.88 || (!R.cock && d.model !== 'revolver'))) R.live = true;      // a round in the chamber: it can fire at once; an empty gun has to be cocked first, a revolver closed
           if (R.sfx === 2) {
-            if (R.cock && d.modes.includes('bolt')) { if (k > 0.7) { R.sfx = 4; g.audio.sfx('bolt'); } }   // bolt action: work the bolt (weapons.js)
+            if (R.cock && d.modes.includes('bolt')) { if (k > (g.vm.hold?.ball ? 0.757 : 0.7)) { R.sfx = 4; g.audio.sfx('bolt'); } }   // bolt action: work the bolt (weapons.js)
             else if (R.cock) { if (k > (pistol ? 0.76 : 0.78)) { R.sfx = 3; if (!g.vm.hold?.tap) g.audio.sfx('charge_pull', { pitch: pistol ? 1.3 : 1 }); } }   // コッキング: pull the handle / slide back
             else if (k > (g.vm.hold?.lid ? 0.79 : 0.85)) { R.sfx = 4; if (pistol) g.audio.sfx('reload_end'); else if (g.vm.hold?.lid) g.audio.sfx('reload_end', { volume: 0.4 }); }      // (belt guns: the feed cover clicks shut)
           }
@@ -768,10 +768,13 @@ export class Player {
         if (this.pumpT === 0) {
           const bolt = d.modes.includes('bolt');
           setTimeout(() => g.audio.sfx(bolt ? 'bolt' : 'pump'), bolt ? 180 : 120);
-          // bolt action ejects the spent case while cycling
-          if (bolt) setTimeout(() => { if (this.dead || g.state !== 'raid') return; const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const cp = this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); cp.y -= 0.1; g.effects.casing(cp, r.clone().multiplyScalar(rand(1.5, 2.5)).add(new THREE.Vector3(0, rand(1.5, 2.5), 0)), d.caliber); }, 450);
         }
-        this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
+        const p0 = this.pumpT; this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
+        // a bolt action throws the spent case out when the bolt comes to its stop: out of the port, up, to the right and a little back
+        if (d.modes.includes('bolt') && d.casing !== false && p0 < 0.47 && this.pumpT >= 0.47 && !this.dead) {
+          const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), port = g.effects.gunPoint?.(g, 'eject'), cp = port || this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); if (!port) cp.y -= 0.1;
+          g.effects.casing(cp, r.multiplyScalar(rand(0.35, 0.7)).add(new THREE.Vector3(0, rand(2.2, 2.7), 0)).addScaledVector(this.forward, rand(0.2, 0.5)), d.caliber);
+        }
         if (this.pumpT >= 1) this.pumpT = -1;
       }
       // fire
