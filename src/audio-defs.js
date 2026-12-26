@@ -209,12 +209,13 @@ export const MUSIC = {
   lobby: { sets: ['mus_lobby_a', 'mus_lobby_b', 'mus_lobby_c'], lv: -5.5 },        // one after the other, only the one that plays is in memory
   explore: { sets: ['mus_explore_low', 'mus_explore_mid', 'mus_explore_far'], lv: -10 },
   combat: { sets: ['mus_combat_low', 'mus_combat_high'], lv: -11 },
+  boss: { sets: ['mus_bossraid_low', 'mus_bossraid_high', 'mus_bossraid_fin'], lv: -11 },      // ボスレイド; the third layer is for the second form of the last boss
 };
 
 export const LOAD_FIRST = ['ui', 'mus_lobby_a', 'amb_hideout'];
 export const LOAD_NEXT = ['ir', 'guns1', 'hands', 'steps', 'hits', 'foley', 'guns2', 'foes', 'voice', 'boom', 'stings', 'spots'];
 /** … and only into the browser's cache: what a raid needs besides, by map. */
-export const LATER = ['mus_explore', 'mus_combat', 'tail_in', 'tail_urban', 'tail_field', 'tail_snow', 'tail_deep', 'spots_deep', 'amb_shell'];
+export const LATER = ['mus_explore', 'mus_combat', 'mus_bossraid', 'tail_in', 'tail_urban', 'tail_field', 'tail_snow', 'tail_deep', 'spots_deep', 'amb_shell'];
 
 /**
  * Ambience sets. out / in: loops [file, level]; spots: things that sound now and then somewhere around the listener:

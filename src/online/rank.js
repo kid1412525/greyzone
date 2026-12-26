@@ -8,7 +8,7 @@ import { netWorth } from '../stash-box.js';
 import { ranked } from '../ranked.js';
 
 const KEY = 'greyzone_online_v1';
-export const KINDS = [['asset', '総資産', '₵'], ['rank', 'ランク', 'RP'], ['cash', '現金', '₵'], ['score', 'シーズン', 'pt'], ['best', '最高収益', '₵'], ['kills', '撃破', '人'], ['boss', 'ボス', '体'], ['extracts', '脱出', '回']];
+export const KINDS = [['asset', '総資産', '₵'], ['rank', 'ランク', 'RP'], ['cash', '現金', '₵'], ['score', 'シーズン', 'pt'], ['best', '最高収益', '₵'], ['kills', '撃破', '人'], ['boss', 'ボス', '体'], ['hunt', '討伐タイム', ''], ['extracts', '脱出', '回']];
 
 const conf = () => (typeof window !== 'undefined' && window.gzOnlineTest) || ONLINE;     // window.gzOnlineTest: a local stand-in server (tests)
 export const onlineReady = () => !!(conf().url && conf().key);
@@ -44,8 +44,18 @@ export async function submit(profile, who = me()) {
   const a = { p_id: who.id, p_secret: who.secret, p_name: who.name, p_season: s.n, p_score: n(seasonScore(profile)), p_raids: n(t.raids), p_extracts: n(t.extracts), p_kills: n(t.kills), p_boss: n(t.boss), p_best: n(t.bestHaul), p_net: n(t.net) };
   try { await rpc('gz_submit', { ...a, p_rank: ranked(profile).rp, p_asset: n(netWorth(profile)), p_cash: n(profile.money) }); }
   catch (e) { if (!e.old) throw e; await rpc('gz_submit', a); }   // the server still has the first setup.sql
+  await sendHunts(profile, who, s.n);
   return true;
 }
+/** The boss-raid times of the season that the server does not have yet: profile.bossRaid.sea = { n, t: { 'map/tier': [tenths, pay, sent] } } (written by src/boss-raid.js). */
+async function sendHunts(profile, who, n) {
+  const L = profile.bossRaid?.sea; if (L?.n !== n) return;
+  for (const [k, v] of Object.entries(L.t || {})) {
+    if (v[2] === who.id) continue; const [map, tier] = k.split('/');
+    try { await rpc('gz_hunt_put', { p_id: who.id, p_secret: who.secret, p_season: n, p_map: map, p_tier: tier, p_t: v[0], p_pay: v[1] }); v[2] = who.id; } catch (e) { if (e.old) return; console.info('[online]', e.message); }
+  }
+}
+export const hunts = (season, map, tier) => rpc('gz_hunts', { p_season: season, p_map: map, p_tier: tier, p_id: me()?.id || null });
 /** Join (or change the name). Kept only when the server took it. */
 export async function join(profile, name) {
   const ok = cleanName(name); if (!ok) throw new Error('名前は2〜12文字。記号は - _ ・ だけ使える');
@@ -55,7 +65,7 @@ export async function join(profile, name) {
 /** Take the own entry off the ranking and forget it. */
 export async function leave() { const w = me(); if (w) await rpc('gz_leave', { p_id: w.id, p_secret: w.secret }); try { localStorage.removeItem(KEY); } catch (e) { /* */ } }
 /** Rows of a table: [{ rank, name, value, you }], best first; the own row is added when it lies further down. */
-export const NEW_KINDS = ['asset', 'rank', 'cash'];   // need the second version of setup.sql
+export const NEW_KINDS = ['asset', 'rank', 'cash', 'hunt'];   // need the second / third version of setup.sql
 export const top = (season, kind) => rpc(NEW_KINDS.includes(kind) ? 'gz_board' : 'gz_top', { p_season: season, p_kind: kind, p_id: me()?.id || null });
 /** After a raid: send quietly (a missing connection must never disturb the result screen). */
 export function afterRaid(game) { if (!onlineReady() || !me() || game.rangeMode) return; submit(game.profile).catch((e) => console.info('[online]', e.message)); }

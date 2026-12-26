@@ -19,7 +19,8 @@ const CARBON = { dmgMul: 1.04, rangeMul: 1.28, velMul: 1.08, spread: 0.94, recoi
 const POLY = { dmgMul: 1.07, rangeMul: 1.2, velMul: 1.1, spread: 0.92, recoil: 0.95, ergo: -3, stability: 2, balance: -1, model: 'barrel_match', w: 3, h: 1, color: '#46433a' };   // ポリゴナルライフリング
 const ULTRA = { dmgMul: 1.2, rangeMul: 1.7, velMul: 1.25, spread: 0.74, recoil: 0.8, pierce: 0.2, ergo: 9, stability: 8, balance: 10, model: 'barrel_match', w: 3, h: 1, color: '#3a2024', noTrade: true };   // 至宝: 超硬合金 + 全域最適化
 
-const B = (wid, kind, name, short, price, minLv, desc, extra = {}) => ({ name, short, type: 'mod', slot: 'barrel', only: [wid], keepSize: true, ...kind, price, ...(minLv ? { minLv } : {}), desc, ...extra });
+const TWIN = { w_kongo: ['w_rasetsu'], w_hisame: ['w_byakuya'], w_oboro: ['w_gesshoku'] };      // 討伐工房: the same gun, the same barrels
+const B = (wid, kind, name, short, price, minLv, desc, extra = {}) => ({ name, short, type: 'mod', slot: 'barrel', only: [wid, ...(TWIN[wid] || [])], keepSize: true, ...kind, price, ...(minLv ? { minLv } : {}), desc, ...extra });
 
 export const BARREL_ITEMS = {
   // M17 pistol (stock 4.7")

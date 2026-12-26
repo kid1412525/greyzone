@@ -12,7 +12,7 @@ import './decor-ui.css';
 
 // ------------------------------------------------------------ icons (inline SVG, 48×48)
 const S = (body) => `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-const ICON = {
+export const ICON = {
   garland: S('<path d="M3 12 Q13 24 24 12 Q35 24 45 12" stroke="#8a8f84" stroke-width="1.5"/>' + [[8, 17, '#ffd27a'], [14, 19.5, '#ff5a40'], [20, 17.5, '#5aff7a'], [28, 17.5, '#5a9aff'], [34, 19.5, '#ffd27a'], [40, 17, '#ff5a40']].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 3}" r="2.6" fill="${c}"/>`).join('') + '<path d="M3 30 Q13 42 24 30 Q35 42 45 30" stroke="#8a8f84" stroke-width="1.5"/>' + [[10, 37, '#5a9aff'], [18, 38, '#ffd27a'], [30, 38, '#5aff7a'], [38, 37, '#ff5a40']].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 2}" r="2.6" fill="${c}"/>`).join('')),
   lantern: S('<path d="M24 3v6" stroke="#8a8f84" stroke-width="1.5"/><rect x="18" y="8" width="12" height="4" rx="1" fill="#2a2420"/><ellipse cx="24" cy="24" rx="12" ry="13" fill="#e8442a"/><path d="M13 24h22M15 18h18M15 30h18" stroke="#7a1a10" stroke-width="1"/><rect x="18" y="36" width="12" height="4" rx="1" fill="#2a2420"/><path d="M24 40v6" stroke="#e8442a" stroke-width="2"/>'),
   neon: S('<rect x="3" y="11" width="42" height="26" rx="2" fill="#111116" stroke="#3a3a44"/><text x="24" y="30" text-anchor="middle" font-size="15" font-weight="900" fill="#ff5fb0" font-family="sans-serif">灰域</text><path d="M9 33h30" stroke="#4fe0ff" stroke-width="1.5"/>'),
@@ -39,6 +39,7 @@ const ICON = {
   aquarium: S('<rect x="5" y="9" width="38" height="24" fill="#1e6a90" stroke="#111" stroke-width="2"/><rect x="5" y="9" width="38" height="3" fill="#bfe8ff"/><path d="M8 33q2-8 0-12M13 33q-1-6 1-9M37 33q2-8 0-11" stroke="#3a9a5a" stroke-width="1.6"/><path d="M19 20l5 3-5 3zM24 23a4 2.6 0 1 0 0-.1" fill="#ff7a2a"/><path d="M29 16l4 2-4 2zM33 18a3 2 0 1 0 0-.1" fill="#ffd23a"/><rect x="5" y="33" width="38" height="11" fill="#1a1612"/>'),
   heron: S('<rect x="14" y="38" width="20" height="6" fill="#d8d6d0"/><rect x="12" y="36" width="24" height="3" fill="#2a2a2c"/><path d="M22 36v-8M26 36v-8" stroke="#d8aa45" stroke-width="1.5"/><ellipse cx="24" cy="24" rx="6" ry="5" fill="#d8aa45" transform="rotate(-25 24 24)"/><path d="M27 21q4-6 1-10t-2-5" stroke="#d8aa45" stroke-width="3"/><path d="M26 6l12 2-12 1z" fill="#e8c060"/>'),
 };
+ICON.flag_hunt = ICON.flag; ICON.poster_hunt = ICON.poster_recruit; ICON.neon_hunt = ICON.neon;
 
 // ------------------------------------------------------------ mount
 const room = (h) => h.game?.room3d || null;
@@ -75,6 +76,7 @@ export function mountDecor(host, h) {
     let act;
     if (on) act = `<span class="dc-tag">配置中</span><button type="button" class="gz-btn" data-dc-off="${d.id}">外す</button>`;
     else if (own) act = `<button type="button" class="gz-btn gz-btn-primary" data-dc-on="${d.id}">配置</button>`;
+    else if (d.forge) act = '<span class="dc-price">討伐工房で製作</span>';
     else if (lock) act = `<span class="dc-price">₵ ${fmt(d.price)}</span><button type="button" class="gz-btn" disabled>Lv${lock}で解放</button>`;
     else act = `<span class="dc-price${poor ? ' dc-poor' : ''}">₵ ${fmt(d.price)}</span><button type="button" class="gz-btn gz-btn-primary" data-dc-buy="${d.id}"${poor ? ' disabled title="資金が足りない"' : ''}>購入</button>`;
     const cls = `dc-card${on ? ' dc-on' : own ? ' dc-own' : ''}${lock ? ' dc-lock' : ''}${h.decorSel === d.id ? ' dc-sel' : ''}`;

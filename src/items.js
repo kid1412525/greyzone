@@ -229,6 +229,26 @@ export const ITEMS = {
     color: '#3a2226', desc: '機関部を後方に収めた次世代ブルパップPDW。上部に載る半透明の50連マガジンと専用の4.7x30mm高速弾で、毎分900発の連射を最小限の反動で撃ち続けられる。標準弾でも貫通力は5.56mm徹甲弾に迫る。【至宝】',
   },
 
+  // ---- 討伐工房 (src/boss-forge.js): made from what the bosses of a boss raid leave behind, never found, never sold. Same guns as their bosses' (glb), one step above them.
+  w_rasetsu: {
+    glb: 'autoshot_aa12', name: 'AA-12改「羅刹」フルオート散弾銃', short: '羅刹', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 900000, rarity: 'mythic',
+    caliber: '12g', mag: 20, rpm: 400, modes: ['auto', 'semi'], magFed: true, recoil: 1.25, spread: 0.0082, adsZoom: 1.3, ergo: 60, model: 'autoshot',
+    reloadTime: 3.0, noMods: ['mag'], sound: 'autoshot', noTrade: true, bossOnly: true, skin: 'r_rasetsu',
+    color: '#5a1f1c', desc: '「金剛」の散弾銃を討伐工房で組み直した一丁。機関部を磨き直して連射が上がり、反動は素直になった。毎分400発の散弾が正面を塗り潰す。【至宝 — 討伐工房】',
+  },
+  w_byakuya: {
+    glb: 'sniper_mk22', name: 'MK22改「白夜」狙撃銃', short: '白夜', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1100000, rarity: 'mythic',
+    caliber: '8.4', mag: 10, rpm: 125, modes: ['semi'], recoil: 2.05, spread: 0.00105, adsZoom: 1.6, ergo: 47, model: 'sniper', optic: 'md_8x',
+    reloadTime: 2.8, sound: 'sniper', noTrade: true, bossOnly: true, skin: 'r_byakuya',
+    color: '#d8dfe6', desc: '「氷雨」の狙撃銃に試作の照準コアを組み込んだ一丁。.338を半自動で撃ちながら、二発目の狙いがほとんど逃げない。【至宝 — 討伐工房】',
+  },
+  w_gesshoku: {
+    glb: 'smg_sd', name: 'MP5SD改「月蝕」消音短機関銃', short: '月蝕', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 850000, rarity: 'mythic',
+    caliber: '9x19', mag: 40, rpm: 1120, modes: ['auto', 'semi'], recoil: 0.38, spread: 0.0070, adsZoom: 1.4, ergo: 97, model: 'smg',
+    reloadTime: 1.8, sound: 'pdw', noTrade: true, bossOnly: true, skin: 'r_gesshoku',
+    color: '#1d1a26', desc: '「朧」の消音短機関銃を討伐工房で詰め直した一丁。毎分1120発でも銃口が跳ねず、音は布を裂く程度。【至宝 — 討伐工房】',
+  },
+
   // ---- repair kits (src/repair.js kitRepair): drag onto armor / helmet, or right-click the armor → 修理キットで修理. it.uses = points left
   rk_armor: { name: 'アーマー修理キット', short: '修理A', type: 'repairkit', kit: 'armor', uses: 150, w: 2, h: 1, price: 52000, color: '#4a4a3a', desc: 'ボディアーマーと装甲リグ用の修理キット。合計150ポイント分の耐久を直せる。マッチ中専用（拠点での修理は修理台で行う）。修理台より最大耐久が多く減る。' },
   rk_helmet: { name: 'ヘルメット修理キット', short: '修理H', type: 'repairkit', kit: 'helmet', uses: 80, w: 1, h: 1, price: 28000, color: '#3d4a5a', desc: 'ヘルメット用の修理キット。合計80ポイント分の耐久を直せる。マッチ中専用（拠点での修理は修理台で行う）。修理台より最大耐久が多く減る。' },

@@ -123,7 +123,7 @@ export class Recorded {
       const keep = new Set(this._mapFiles(this.scene.map));      // long files of other places are freed (the browser cache still has them)
       for (const f of [...this.bank.files.keys()]) if (/^(amb_|tail_|mus_lobby|thunder|space|spots_)/.test(f) && !keep.has(f)) this.bank.drop(f);
     } else {
-      for (const f of [...this.bank.files.keys()]) if (/^(amb_|tail_|mus_explore|mus_combat|thunder|space|spots_|foes)/.test(f) && f !== 'amb_hideout') this.bank.drop(f);
+      for (const f of [...this.bank.files.keys()]) if (/^(amb_|tail_|mus_explore|mus_combat|mus_bossraid|thunder|space|spots_|foes)/.test(f) && f !== 'amb_hideout') this.bank.drop(f);
       const P = MUSIC.lobby.sets;
       this.bank.load([P[this.lob % P.length], 'amb_hideout'], true);
     }
@@ -674,9 +674,9 @@ export class Recorded {
   /** level −1 none, 0 lobby, 1 exploration, 2 combat, 3 death. Returns the synth layers that must stay silent.
    *  Only the music that plays is decoded (12 MB each): the other one sleeps, and `_loaded` comes back here when it is awake. */
   music(level, sting) {
-    const e = this.e, B = this.bank, want = { lobby: level === 0, explore: level === 1, combat: level === 2 };
-    const FILE = { explore: 'mus_explore', combat: 'mus_combat' };
-    const IN = { lobby: 0.6, explore: 2, combat: 0.05 }, OUT = { lobby: 2.5, explore: 2.5, combat: 4.5 }, got = {};
+    const e = this.e, B = this.bank, want = { lobby: level === 0, explore: level === 1, combat: level === 2 && !e.bossMusic, boss: level === 2 && !!e.bossMusic };
+    const FILE = { explore: 'mus_explore', combat: 'mus_combat', boss: 'mus_bossraid' };
+    const IN = { lobby: 0.6, explore: 2, combat: 0.05, boss: 0.4 }, OUT = { lobby: 2.5, explore: 2.5, combat: 4.5, boss: 3.5 }, got = {};
     for (const k of Object.keys(want)) {
       const have = !!B && (k === 'lobby' ? !!this.mus.lobby || MUSIC.lobby.sets.some((n) => B.has(n)) : MUSIC[k].sets.every((n) => B.has(n)));
       const nap = !have && !!B?.asleep(FILE[k]), wait = k === 'explore' && nap;      // (exploration begins with silence anyway: it wakes up shortly before its first note)
@@ -692,15 +692,16 @@ export class Recorded {
           L.after(w - 3, () => { B.nap('mus_combat'); B.load(['mus_explore'], true); });
           this._musExplore(L, f, w);
         }
+        else if (k === 'boss') { this._musBoss(L, f); L.after(9, () => { B.nap('mus_explore'); B.nap('mus_combat'); }); }
         else {
           this._musCombat(L, f);
           L.after(9, () => B.nap('mus_explore'));
           if (B.has('mus_hit')) this._musOne('mus_hit', -15, PICKUP);         // the first downbeat, half a second after the first shot
         }
-        this._fought = k === 'combat';
+        this._fought = k === 'combat' || k === 'boss';
       } else if (!want[k] && this.mus[k]) {
         const L = this.mus[k], t = e.ctx.currentTime;
-        if (k === 'combat' && level !== 3) L.lp.frequency.setTargetAtTime(420, t, 1.4);     // the fight drains away
+        if ((k === 'combat' || k === 'boss') && level !== 3) L.lp.frequency.setTargetAtTime(420, t, 1.4);     // the fight drains away
         L.stop(level === 3 ? 0.6 : OUT[k]);
         delete this.mus[k];
       }
@@ -771,6 +772,13 @@ export class Recorded {
     this._loop(L, hi, L.hi, at); L.hi.connect(L.gap);
   }
 
+  /** ボスレイド: the march of the bosses, from its first bar. e.bossMusic 2 (the last boss has called his people): the third layer comes in. */
+  _musBoss(L, dest) {
+    const G = MUSIC.boss.sets.map((n, i) => { const g = L.gainNode(i === 2 ? 0 : 1); this._loop(L, n, g, 0); return g; });
+    L.gap = L.filter('peaking', 630, 0.45); L.gap.connect(dest); for (const g of G) g.connect(L.gap);
+    L.fin = G[2]; L.t0 = this.e.ctx.currentTime;
+  }
+
   /** Shots, blasts and hits heat the fight up; it cools by half in eight quiet seconds. */
   warm(x) {
     const t = this.e.ctx?.currentTime || 0;
@@ -782,10 +790,11 @@ export class Recorded {
   /** Combat music in three strengths: 1 drums and basses behind a door, 2 open with the brass half there (this is how it begins), 3 everything.
    *  Two seconds after the last shot its middle (200 Hz - 2 kHz) steps back by 5 dB: that is when one listens for where the others have gone. */
   _mixMusic(now) {
-    const L = this.mus.combat;
+    const L = this.mus.combat || this.mus.boss;
     if (!L) return;
     const calm = now - (this.heard ?? -9) > 2 && now - L.t0 > 4;
     if (calm !== L.calm) { L.calm = calm; L.gap.gain.setTargetAtTime(calm ? -6 : 0, now, calm ? 0.5 : 0.15); }
+    if (L.fin) { const v = this.e.bossMusic === 2 ? 1 : 0; if (v !== L.lvl) { L.lvl = v; L.fin.gain.setTargetAtTime(v, now, 0.8); } return; }
     if (now - L.t0 < 8 && this.heatNow(now) < 0.95) return;
     const h = this.heatNow(now), was = L.lvl, v = was === 1 ? (h > 1.5 ? 3 : h > 0.5 ? 2 : 1) : was === 2 ? (h > 1.5 ? 3 : h < 0.28 ? 1 : 2) : h < 0.28 ? 1 : h < 0.95 ? 2 : 3;
     if (v === was) return;

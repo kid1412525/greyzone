@@ -52,6 +52,7 @@ FILES = {
     'mus_lobby_c': (['mus/lobby_c*'], 2, 92, 92, 32000, 24000),
     'mus_explore': (['mus/explore_*'], 2, 66, 68, 16000, 16000),
     'mus_combat': (['mus/combat_*', 'sting/hit*'], 2, 76, 76, 16000, 16000),
+    'mus_bossraid': (['mus/bossraid_*'], 2, 72, 72, 16000, 16000),
     'amb_rain': (['bed/rain_*'], 2, 84, 80, 20000, 20000),
     'amb_blizzard': (['bed/blizzard_*'], 2, 76, 72, 24000, 16000),
 }

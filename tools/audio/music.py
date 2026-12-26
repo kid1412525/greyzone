@@ -447,6 +447,91 @@ def combat():
     return dict(zip(('_low', '_high'), stems(L, -19)))
 
 
+def bossraid():
+    """ボスレイド: 92 bpm, a heavy march in triplets (12/8), 16 bars in three layers: low = giant drums and basses, high = the theme in the brass and the upper
+    strings, fin = the second form of the last boss (quick violas and violins, tenor drums, a second horn line above the theme).
+    Bars 1-4 the drums walk alone with the basses · 5-8 the theme low in the trombones · 9-12 it climbs, horns answer · 13-15 everything leans on the half step · 16 a breath, the last beat picks up."""
+    b = 60 / 92
+    s = b / 3
+    bar = 4 * b
+    T = 16 * bar
+    st, dr, br, hi, qs, td, hn2 = (Bus(T + 6) for _ in range(7))
+    r = rng(57)
+    root = ['D', 'D', 'D', 'Eb', 'D', 'D', 'Bb', 'A', 'D', 'C', 'Bb', 'A', 'G', 'Bb', 'A', 'D']
+    LV = [-2.5, -2, -1.5, -1, -1, -.5, -.5, 0, -.5, 0, 0, .5, .5, 1, 1, -2]
+    up = {'D': 'Eb', 'Eb': 'F', 'Bb': 'C', 'A': 'Bb', 'C': 'Db', 'G': 'Ab'}
+    fifth = {'D': 'A', 'Eb': 'Bb', 'Bb': 'F', 'A': 'E', 'C': 'G', 'G': 'D'}
+    fl = lambda q: m({'Db': 'C#', 'Ab': 'G#'}.get(q[:-1], q[:-1]) + q[-1]) if q[:-1] in ('Db', 'Ab') else m(q)
+    lo = lambda q: q + ('2' if q in ('D', 'Eb', 'C') else '1')
+    # basses: long-short-short, the flat second leans on every fourth beat
+    for i, c in enumerate(root):
+        P = [(0, c, 1), (2, c, .5), (3, c, .75), (5, c, .5), (6, c, .9), (8, c, .5), (9, up[c], .85), (10, up[c], .5), (11, c, .55)]
+        for k, q, v in (P if i != 15 else P[:4]):
+            t = i * bar + k * s + r.normal(0, .005)
+            n = fl(lo(q))
+            st.add(hit('cbs', n, v * .9, .2, i + k), t, -2 + LV[i], -.12)
+            st.add(hit('vcs', n + (12 if n < 36 else 0), v, .17, i + k), t + .005, -3.5 + LV[i], .22)
+        st.add(sus('cb', fl(lo(c)), bar * .96, .3, .12, .35), i * bar, -11 + LV[i])
+        if i >= 4:
+            st.add(sus('tba', fl(lo(c)) + (12 if fl(lo(c)) < 29 else 0), bar * .5, .5, .06, .4, 0), i * bar, -13 + LV[i])
+
+    def dh(f, v, t, g, p=0, pit=0):
+        dr.add(drum(f, v, pit), t + r.normal(0, .004), g, p)
+    for i in range(16):
+        P = [(0, 1), (5, .5), (6, .85), (9, .7)] if i % 2 == 0 else [(0, .95), (3, .45), (6, .85), (8, .45), (9, .75), (11, .6)]
+        for k, v in (P if i != 15 else [(0, .9), (9, .5), (10, .65), (11, .85)]):
+            dh(GIANT + ('mallet/EthnicLargeMallet_hit_ff_%d.wav' % (1 + (i + k) % 2) if v > .7 else 'mallet/EthnicLargeMallet_hit_mf_1.wav'), v, i * bar + k * s, -1 + LV[i], 0, -3)
+        if i % 4 == 0:
+            dh('VSCO 1 Percussion/drums/bass/bdrum_fff_%d.wav' % (1 + i // 4 % 2), 1, i * bar, -4, 0, -3)
+        if i in (4, 8, 12):
+            hi.add(lp(drum('VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_ff.wav', 1, -4), 4600, 1), i * bar, -17, -.2)
+        if i in (3, 7, 11):
+            hi.add(lp(drum('VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_roll2_cresc.wav', 1, -3), 4200, 1), i * bar, -22, .2)
+        if i in (0, 8):
+            hi.add(lp(drum('VSCO 1 Percussion/varMetal/Gong/gong_hit_mf.wav', 1, -6), 1900, 1), i * bar, -15, .25)
+    # theme (note, start in triplets, length)
+    theme = {4: [('D3', 0, 6), ('Eb3', 6, 3), ('D3', 9, 3)], 5: [('A2', 0, 11)], 6: [('Bb2', 0, 6), ('D3', 6, 3), ('F3', 9, 3)], 7: [('E3', 0, 6), ('C#3', 6, 5)],
+             8: [('D3', 0, 6), ('F3', 6, 3), ('A3', 9, 3)], 9: [('G3', 0, 6), ('Eb3', 6, 5)], 10: [('F3', 0, 6), ('D3', 6, 3), ('F3', 9, 3)], 11: [('E3', 0, 11)],
+             12: [('Bb3', 0, 6), ('A3', 6, 3), ('G3', 9, 3)], 13: [('F3', 0, 3), ('G3', 3, 3), ('F3', 6, 3), ('D3', 9, 3)], 14: [('E3', 0, 6), ('C#3', 6, 6)], 15: [('D3', 0, 6)]}
+    for i, L in theme.items():
+        for q, k, l in L:
+            t = i * bar + k * s
+            for inst, dn, g, p in [('tb', 0, -6, -.25), ('hn', 0, -8, .3)] + ([('tb', -12, -10, .1)] if i >= 8 else []):
+                br.add(sus(inst, fl(q) + dn, l * s * .9, .75, .06, .3, 0), t, g + LV[i] * .5, p)
+    for i, q, d in [(4, 'A4', 3.8), (8, 'D5', 2.0), (10, 'F5', 1.9), (12, 'D5', 1.9), (14, 'C#5', 1.0)]:
+        hi.add(lp(sus('vnt', fl(q), d * bar, .6, .5, .6), 3800, 1), i * bar, -21, .45)
+        hi.add(lp(sus('vat', fl(q) - 12, d * bar, .6, .5, .6), 3000, 1), i * bar, -19, -.45)
+    # second form: triplets that never rest, answered high
+    for i, c in enumerate(root):
+        n = fl(c + '3')
+        cell = [0, 7, 12, 1, 7, 12, 0, 7, 12, 1, 8, 7] if i % 4 != 3 else [0, 1, 3, 5, 7, 8, 7, 5, 3, 1, 0, 1]
+        for k, d in enumerate(cell if i != 15 else cell[:6]):
+            v = .8 if k % 3 == 0 else .5
+            t = i * bar + k * s + r.normal(0, .005)
+            qs.add(hit('vcs', n + d, v, .12, i + k), t, -7 + LV[i], -.35)
+            qs.add(hit('vns', n + d + 12, v * .8, .1, i + k), t + .006, -14 + LV[i], .4)
+        ten = lambda v, k: 'VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_%s.wav' % ('ff_%d' % (1 + (i + k) % 3) if v > .6 else 'mf_%d' % (1 + k % 4))
+        for k, v in [(3, .75), (5, .4), (9, .85), (10, .4), (11, .5)] if i != 15 else [(9, .6), (10, .75), (11, .95)]:
+            td.add(drum(ten(v, k), v, -4), i * bar + k * s + r.normal(0, .004), -6 + LV[i], .25)
+    for i, q, l in [(0, 'A3', 11), (1, 'Bb3', 11), (2, 'A3', 11), (3, 'G3', 6), (3.5, 'Bb3', 5), (5, 'D4', 6), (5.5, 'C#4', 5), (7, 'A3', 11), (9, 'Bb3', 11), (11, 'C#4', 6), (11.5, 'E4', 5), (12, 'D4', 11), (13, 'Bb3', 11), (14, 'A3', 11)]:
+        hn2.add(sus('hn', fl(q), l * s, .8, .06, .35, 0), i * bar, -8, .1)
+        hn2.add(sus('va', fl(q), l * s, .7, .1, .4), i * bar, -13, -.3)
+    low = mix([(wet(eq(st.x, ('peak', 220, 2, .8)), -14, 'small'), 0, 0), (wet(dr.x, -11, 'large'), 0, 0)])
+    top = mix([(wet(br.x, -8, 'large'), 0, 0), (wet(hi.x, -6, 'large'), 0, 0)])
+    fin = mix([(wet(qs.x, -13, 'small'), 0, 0), (wet(td.x, -12, 'large'), 0, 0), (wet(hn2.x, -8, 'large'), 0, -1)])
+    L = [low, top, fin]
+    n = max(map(len, L))
+    L = [np.pad(x, ((0, n - len(x)), (0, 0))) for x in L]
+    pk = np.abs(sum(L)).max()
+    out = []
+    for x in L:
+        x = eq(hp(centre(x), 30, 2), ('peak', 2700, -7.5, .42), ('low', 90, 1.0), ('peak', 320, -1.5, .8))      # steps stay audible, as in combat()
+        q = lp(x, 170, 2, True)
+        x = x - q + mono(q)[:, None]
+        out.append(wrap(sat(x / pk * 1.3, 1.1), T))
+    return dict(zip(('_low', '_high', '_fin'), stems(out, -19)))
+
+
 # ---------------------------------------------------------------- stings
 def _end(x, dur, lufs, fout=1.2):
     x = centre(x[:int(dur * SR)])
@@ -560,7 +645,7 @@ def boss_drum(i):
 
 
 # lobby / explore / combat: one file per piece or layer
-PIECES = {'mus/lobby': lobby, 'mus/lobby_c': lobby_c, 'mus/explore': explore, 'mus/combat': combat,
+PIECES = {'mus/lobby': lobby, 'mus/lobby_c': lobby_c, 'mus/explore': explore, 'mus/combat': combat, 'mus/bossraid': bossraid,
           'sting/deploy_0': deploy, 'sting/hit_0': combat_hit, 'sting/death_0': death, 'sting/fail_0': fail,
           'sting/extract_0': extract, 'sting/boss_in_0': boss_in, 'sting/boss_out_0': boss_out, 'sting/achieve_0': achieve}
 PIECES.update({f'sting/drum_{i}': (lambda i=i: boss_drum(i)) for i in range(4)})

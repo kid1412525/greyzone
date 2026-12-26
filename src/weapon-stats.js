@@ -20,7 +20,7 @@ const sigOf = (s, k) => s?.sig?.[k] || 0;
 // per-class defaults: falloff start (m), damage at 3× range, velocity (m/s), zero (m), stability, hip factor
 const BAL = { pistol: 60, smg: 58, rifle: 50, shotgun: 44, dmr: 42 };   // class default 重心安定性
 // per-weapon 重心安定性: heavy / long guns low, bullpup / compact / well-balanced guns high
-const BAL_W = { w_lm556: 28, w_lr84: 34, w_hisame: 36, w_kongo: 34, w_usas: 34, w_rv11: 52, w_rx9: 52, w_deagle: 42, w_bhawk: 46,
+const BAL_W = { w_lm556: 28, w_lr84: 34, w_hisame: 36, w_kongo: 34, w_rasetsu: 50, w_byakuya: 48, w_gesshoku: 76, w_usas: 34, w_rv11: 52, w_rx9: 52, w_deagle: 42, w_bhawk: 46,
   w_m1a: 40, w_fal: 46, w_br762: 44, w_trg42: 38, w_t5000: 44, w_mrad: 48, w_ssg08: 44, w_r700: 44, w_sav110: 40, w_mk20: 52,
   w_kr556: 52, w_g36c: 60, w_hk416: 58, w_m7: 62, w_mpx: 66, w_vector: 70, w_kb: 74, w_oboro: 62, w_vk5: 60, w_44carb: 54, w_raitei: 56, w_mr762: 46 };
 const CLS = {
@@ -47,6 +47,9 @@ const BASE = {
   w_kongo: { range: 25, vel: 400, stability: 54 },
   w_hisame: { range: 168, vel: 910, stability: 78, hipK: 2.7 },
   w_oboro: { range: 34, vel: 300, stability: 76, hipK: 0.72 },
+  w_rasetsu: { range: 32, vel: 440, stability: 70, hipK: 0.9 },   // 討伐工房
+  w_byakuya: { range: 186, vel: 940, stability: 84, hipK: 2.5 },
+  w_gesshoku: { range: 44, vel: 330, stability: 86, hipK: 0.62 },
   // caliber × rarity roster
   w_g17: { range: 24, vel: 360, stability: 48 },
   w_vector: { range: 28, vel: 380, stability: 70, hipK: 0.75 },

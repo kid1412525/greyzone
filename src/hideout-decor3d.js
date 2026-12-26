@@ -215,6 +215,35 @@ const ART = {
     c.fillStyle = '#e8dcb0'; c.textAlign = 'left'; c.font = `900 30px ${FONT}`; c.fillText('第七避難壕', w * 0.52, h * 0.47);
     c.fillStyle = '#c8a050'; c.font = '700 20px monospace'; c.fillText('B-07  1st', w * 0.53, h * 0.68);
   },
+  flagHunt(c, w, h) {      // a horned mask over three crossed-out marks
+    c.fillStyle = '#5c1512'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a0d0b'; c.fillRect(0, h * 0.84, w, h * 0.16);
+    c.fillStyle = '#c9a04a'; c.fillRect(0, h * 0.835, w, 4); c.fillRect(0, 0, w, 10);
+    const x = w * 0.29, y = h * 0.44; c.save(); c.translate(x, y); c.scale(1.18, 1.18); c.fillStyle = '#e6dcc0';
+    for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.beginPath(); c.moveTo(0, -46); c.lineTo(22, -48); c.quadraticCurveTo(50, -58, 46, -92); c.quadraticCurveTo(70, -62, 48, -34); c.lineTo(50, 8); c.quadraticCurveTo(44, 44, 18, 58); c.lineTo(0, 64); c.fill();
+      c.fillStyle = '#5c1512'; c.beginPath(); c.moveTo(10, -6); c.lineTo(40, -20); c.quadraticCurveTo(38, 2, 18, 4); c.fill(); c.beginPath(); c.moveTo(0, 30); c.lineTo(26, 26); c.lineTo(22, 40); c.lineTo(0, 44); c.fill();
+      c.fillStyle = '#e6dcc0'; c.beginPath(); c.moveTo(12, 29); c.lineTo(21, 27); c.lineTo(15, 43); c.fill(); c.restore(); }
+    c.fillStyle = '#5c1512'; c.beginPath(); c.moveTo(0, 6); c.lineTo(5, 20); c.lineTo(-5, 20); c.fill(); c.restore();
+    c.fillStyle = '#e6dcc0'; c.textAlign = 'left'; c.font = `900 82px ${FONT}`; c.fillText('首領', w * 0.55, h * 0.4); c.fillText('討伐', w * 0.55, h * 0.7);
+    c.fillStyle = '#c9a04a'; c.font = '700 24px monospace'; c.fillText('BOSS RAID', w * 0.555, h * 0.945);
+    c.strokeStyle = '#c9a04a'; c.lineWidth = 5; for (let i = 0; i < 3; i++) { const q = w * (0.12 + i * 0.12), r = h * 0.92; c.beginPath(); c.moveTo(q - 12, r - 12); c.lineTo(q + 12, r + 12); c.moveTo(q + 12, r - 12); c.lineTo(q - 12, r + 12); c.stroke(); }
+    grain(c, w, h, 5000, 0.14, 31);
+  },
+  hunt(c, w, h) {
+    c.fillStyle = '#cbb98f'; c.fillRect(0, 0, w, h); grain(c, w, h, 2600, 0.16, 41);
+    c.strokeStyle = '#2a2018'; c.lineWidth = 3; c.strokeRect(9, 9, w - 18, h - 18); c.fillStyle = '#2a2018'; c.textAlign = 'center';
+    c.font = `900 46px ${FONT}`; c.fillText('手配書', w / 2, 62); c.font = '700 12px monospace'; c.fillText('WANTED', w / 2, 82);
+    c.fillStyle = '#8f8263'; c.fillRect(48, 94, w - 96, 138); c.fillStyle = '#241c16';      // a man with a face shield
+    c.beginPath(); c.moveTo(60, 232); c.quadraticCurveTo(66, 184, 104, 178); c.lineTo(152, 178); c.quadraticCurveTo(190, 184, 196, 232); c.fill();
+    c.beginPath(); c.ellipse(128, 146, 30, 36, 0, 0, PI * 2); c.fill(); c.fillStyle = '#8f8263'; c.fillRect(107, 138, 42, 7);
+    c.fillStyle = '#2a2018'; c.font = `800 21px ${FONT}`; c.fillText('区域の首領 三名', w / 2, 264); c.font = `700 13px ${FONT}`; c.fillText('灰域治安組合 発行', w / 2, 342);
+    c.font = `900 22px ${FONT}`; c.fillText('生死を問わず', w / 2, 300);
+    c.save(); c.translate(w * 0.62, h * 0.55); c.rotate(-0.24); c.strokeStyle = 'rgba(176,26,18,.86)'; c.fillStyle = 'rgba(176,26,18,.88)'; c.lineWidth = 6; c.strokeRect(-76, -32, 152, 64); c.font = `900 42px ${FONT}`; c.textBaseline = 'middle'; c.fillText('討伐済', 0, 3); c.restore();
+  },
+  neonHunt(c, w, h) {
+    c.clearRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const glow = (txt, font, y, col, blur) => { c.font = font; c.shadowColor = col; for (const b of [blur, blur * 0.5]) { c.shadowBlur = b; c.fillStyle = col; c.fillText(txt, w / 2, y); } c.shadowBlur = 0; c.fillStyle = 'rgba(255,240,230,.75)'; c.fillText(txt, w / 2, y); };
+    glow('討伐', `900 96px ${FONT}`, h * 0.42, '#ff3a24', 28); glow('B O S S   R A I D', '700 26px monospace', h * 0.84, '#ffb040', 16);
+  },
   opmap(c, w, h) {
     c.fillStyle = '#cfc6a6'; c.fillRect(0, 0, w, h);
     const r = R01(21);
@@ -338,17 +367,18 @@ function lantern(K) {
   }
 }
 
-function neon(K) {
+const neon = neonSign('neon', 0xff3f9a), neon_hunt = neonSign('neonHunt', 0xff3a24);
+function neonSign(art, tint) { return function (K) {
   const D = this.D, z = 6;
   K.push(5.0, 0, z, PI);
   K.box(D.board, 1.95, 0.66, 0.03, 0, 2.55, 0.04);
   for (const x of [-0.85, 0.85]) for (const y of [2.3, 2.8]) K.cyl(this.room.M.alu, 0.012, 0.05, x, y, 0.03, { axis: 'z', seg: 6 });
-  const nm = this.texMat('neon', () => this.tex('neon', 512, 160, ART.neon), { basic: true, glow: true, o: { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.6, 1.6, 1.6) } });
+  const nm = this.texMat(art, () => this.tex(art, 512, 160, ART[art]), { basic: true, glow: true, o: { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(1.6, 1.6, 1.6) } });
   K.plane(nm, 1.9, 0.6, 0, 2.55, 0.062);
-  this.halo(K, 0xff3f9a, 0.55, 3.2, 1.7, 0, 2.55, 0.012);
+  this.halo(K, tint, 0.55, 3.2, 1.7, 0, 2.55, 0.012);
   K.pop();
   this.anims.push((t) => { const f = Math.sin(t * 0.7) > 0.97 && Math.sin(t * 31) > 0 ? 0.35 : 1; nm.color.setScalar(1.6 * f * this.pow); });
-}
+}; }
 
 function lamp(K) {
   const D = this.D, M = this.room.M, x = 6.42, z = 5.52;
@@ -394,18 +424,19 @@ function poster(key) {
   };
 }
 
-function flag(K) {
+const flag = banner('flag'), flag_hunt = banner('flagHunt');
+function banner(art) { return function (K) {
   const M = this.room.M, x = 6.85, z = 5.93;
   K.push(x, 0, z, PI);
   K.cyl(M.brass, 0.014, 1.5, 0, 2.86, 0.0, { axis: 'x', seg: 6 });
   for (const s of [-1, 1]) { K.sphere(M.brass, 0.03, s * 0.77, 2.86, 0, 8); K.box(M.steelD, 0.03, 0.06, 0.06, s * 0.6, 2.86, -0.03); }
-  const m = this.texMat('flag', () => this.tex('flag', 256, 160, ART.flag), { emap: 0.08, o: { side: THREE.DoubleSide, roughness: 0.95 } });
+  const m = this.texMat(art, () => this.tex(art, art === 'flag' ? 256 : 512, art === 'flag' ? 160 : 320, ART[art]), { emap: 0.08, o: { side: THREE.DoubleSide, roughness: 0.95 } });
   const g = new THREE.PlaneGeometry(1.32, 0.84, 14, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + 0.66) * 6.5) * 0.025 + 0.03);
   g.computeVertexNormals();
   K.put(g, m, 0, 2.43, 0);
   K.pop();
-}
+}; }
 
 function opmap(K) {
   const M = this.room.M;
@@ -756,7 +787,7 @@ function heron(K) {
 
 const BUILD = {
   garland, lantern, neon, lamp, alert,
-  poster_recruit: poster('recruit'), poster_tour: poster('tour'), flag, opmap, clock, boar,
+  poster_recruit: poster('recruit'), poster_tour: poster('tour'), poster_hunt: poster('hunt'), flag, flag_hunt, neon_hunt, opmap, clock, boar,
   rug_mil: rugTex('mil', ART.rugMil), rug_persia: rugTex('persia', ART.rugPersia), rug_bear: rugBear, carpet,
   sofa, chester, armchair, arcade, jukebox, plant: plants, fridge, sandbag, aquarium, heron,
 };

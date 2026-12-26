@@ -1,4 +1,6 @@
 import { hpn } from './hp-scale.js';
+import { kitsLeft, kitUsed } from './boss-rules.js';
+import { introOn } from './boss-stage.js';
 import { goDown, hurtDown } from './player-down.js';
 import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
@@ -123,7 +125,7 @@ export class Player {
 
   // -------------------------------------------------- damage
   hurt(part, res, from, attacker) {
-    if (this.dead || (this.game.duel && !this.game.duel.mayHurt(attacker))) return;
+    if (this.dead || introOn() || (this.game.duel && !this.game.duel.mayHurt(attacker))) return;
     if (this.downed) { hurtDown(this, res.dmg); return; }      // lying there (player-down.js)
     const H = this.health;
     const g0 = this.game, tNow = g0.time || 0;
@@ -157,6 +159,7 @@ export class Player {
     if (this.dead || this.med) return false;
     const d = wstats(item);
     if (d.type !== 'med') return false;
+    if (d.heal > 0 && kitsLeft() <= 0) { this.toast('追加条件：回復キットはもう使えない', 'warn'); return false; }
     if (this.game.wops?.blockMed(item)) return false;   // 特殊作戦 (src/weekly-ops.js)
     if (grid && !anyGrid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグかポケットの医薬品しか使えない — 移すか、インベントリで右クリック→使用', 'warn'); this.game.audio.sfx('empty_click'); return false; }
     const H = this.health;
@@ -195,7 +198,7 @@ export class Player {
     }
     else if (kind === 'kit') {   // 応急キット / 大型医療キット「千寿」 / 戦術医療キット「不死鳥」: heal from the pool (uses)
       const rp = d.restore ? H.restoreOne() : null;   // 不死鳥: also repairs one disabled part (before healing)
-      const used = H.heal(item.uses);
+      kitUsed(); const used = H.heal(item.uses);
       H.bleeding = false;
       consume(Math.max(1, Math.round(used)));
       this.toast(`+${hpn(used)} 回復${rp ? `・${PART_LABEL[rp]}の骨折を治した` : ''}`, 'good');

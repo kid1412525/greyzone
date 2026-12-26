@@ -78,7 +78,8 @@ import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that start
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
 import { FACILITIES, ensureBase, applyStash } from './base.js';
 import { BossDirector } from './bosses.js';
-import { bossRaidState } from './boss-raid.js';   // more bosses (src/boss-roster.js) + ボスレイド mode, registered into BossDirector
+import { introCamera, introOn } from './boss-stage.js';
+import { bossRaidState, bossMusic } from './boss-raid.js';   // more bosses (src/boss-roster.js) + ボスレイド mode, registered into BossDirector
 import { SquadDirector } from './squad.js';   // hireable AI squadmates (src/squad.js)
 import { spawnGuardPosts } from './guard-posts.js';
 import { Airdrop } from './airdrop.js';
@@ -608,7 +609,7 @@ class Game {
     this.showResumeHint(false); pause.classList.add('show');
   }
 
-  get controls() { return this.state === 'raid' && !this.inv.isOpen && (this.input.locked || this.forceControls) && !document.getElementById('pause').classList.contains('show'); }
+  get controls() { return this.state === 'raid' && !introOn() && !this.inv.isOpen && (this.input.locked || this.forceControls) && !document.getElementById('pause').classList.contains('show'); }
 
   // ------------------------------------------------ inventory
   toggleInventory(loot = null) {
@@ -917,10 +918,12 @@ class Game {
       if (b.state === 'combat' && d < 90) { lvl = 2; break; }
     }
     if (this.state === 'raid') {
+      const bm = bossMusic();      // ボスレイド has its own piece while a boss stands (src/boss-raid.js)
+      if (bm) lvl = 2; else if (this.audio.bossMusic) this.musicHold = 0;
       if (lvl === 2) this.musicHold = 12;
       this.musicHold -= dt;
       const want = this.musicHold > 0 ? 2 : 1;
-      if (want !== this.musicLevel) { this.musicLevel = want; this.audio.setMusic(want); }
+      if (want !== this.musicLevel || !bm !== !this.audio.bossMusic) { this.musicLevel = want; this.audio.bossMusic = bm; this.audio.setMusic(want); } else this.audio.bossMusic = bm;
       const hk = P.health.total / P.health.max;
       this.audio.setHeartbeat(clamp((0.55 - hk) * 2.2, 0, 1));
     }
@@ -949,6 +952,7 @@ class Game {
     const hk = P.health.total / P.health.max;
     this.grade.uniforms.uHurt.value = clamp((0.6 - hk) * 1.8, 0, 1) * 0.8 + (P.flinch || 0) * 0.3;
     if (this.state === 'dying') killcamCamera(this, cam);   // killcam.js camera override
+    introCamera(this, cam, dt);   // ボスレイド: a boss makes his entrance (src/boss-stage.js)
     // audio listener
     const f = P.forward;
     this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, f.x, f.y, f.z);
