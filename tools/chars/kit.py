@@ -50,11 +50,11 @@ for k, wide in (('patch', 0), ('patchL', 1)):
     else: em = sum(ss(1.0, 0.0, np.maximum(np.abs(y - q + np.abs(x) * 0.62) - 6.0, np.abs(x) - 40)) for q in (2, 26))
     em = np.clip(em, 0, 1); c = c * (1 - em) + 0.25 * (0.30 + 0.10 * coil) * em; c = c * (1 - edge) + 0.25 * (0.62 + 0.35 * coil) * edge; c *= 1 - 0.30 * np.clip(0.25 + 0.45 * low[s] + 0.25 * mid[s], 0, 1); C[s] = c[..., None]; A[s] = ss(0.8, -0.8, d); H[s] = 0.5 * tw + 1.4 * edge * coil + 1.2 * em + ss(2, -3, d) * 2.2 + 1.2 * soft[s]
 
-# ---- torn cloth: hangs in folds (light and dark lengthwise), the hem is frayed; ends of threads
+# ---- torn cloth: the folds are in the shape (painted ones looked like a striped curtain), the hem is frayed; ends of threads
 s, u, v, w, h = cell('rag'); rr = np.random.default_rng(9); fold = sum(a * np.sin(u * f * 2 * np.pi + ph + 0.8 * v) for a, f, ph in ((0.5, 5, 0.3), (0.42, 9, 1.7), (0.30, 14, 0.9), (0.18, 23, 2.2))); jag = 0.862 + 0.030 * np.sin(u * 31) + 0.024 * np.sin(u * 83 + 1) + np.interp(u[0], np.linspace(0, 1, 60), rr.uniform(-0.055, 0.045, 60))[None] + 0.010 * np.repeat(rr.normal(size=w)[None], h, 0)
 tear = np.zeros((h, w)); 
 for x0, dp, wd in ((0.12, 0.20, 0.010), (0.31, 0.11, 0.008), (0.47, 0.26, 0.012), (0.66, 0.14, 0.009), (0.83, 0.22, 0.012)): tear = np.maximum(tear, ss(wd * np.clip((v - (0.87 - dp)) / dp, 0, 1) + 0.0005, 0, np.abs(u - x0 - 0.012 * np.sin(v * 40)))*(v > 0.87 - dp))
-a = ss(0.012, -0.004, v - jag) * (1 - tear); thr = (np.repeat(rr.random(w)[None], h, 0) > 0.90) * (v < jag + 0.075 * np.repeat(rr.random(w)[None], h, 0)); a = np.maximum(a, thr * (1 - tear * 0.5)); k = 0.5 + 0.5 * np.sin(u * w * 2.2) * np.sin(v * h * 2.2); mudd = np.clip(ss(0.45, 1.0, v) * (0.55 + 0.22 * mid[s] + 0.18 * low[s]), 0, 0.85); c = 0.25 * (0.98 + 0.26 * fold + 0.12 * (k - 0.5) + 0.05 * mid[s]); c = c[..., None] * (1 - mudd[..., None] * rgb(0.42, 0.50, 0.60)); holes = ss(3.1, 3.3, mid[s] + 0.5 * ss(0.4, 0.9, v)); C[s] = c; A[s] = a * (1 - holes); H[s] = 4.2 * fold + 0.30 * k + 0.16 * mid[s] + 1.4 * soft[s]
+a = ss(0.012, -0.004, v - jag) * (1 - tear); thr = (np.repeat(rr.random(w)[None], h, 0) > 0.90) * (v < jag + 0.075 * np.repeat(rr.random(w)[None], h, 0)); a = np.maximum(a, thr * (1 - tear * 0.5)); k = 0.5 + 0.5 * np.sin(u * w * 2.2) * np.sin(v * h * 2.2); mudd = np.clip(ss(0.45, 1.0, v) * (0.55 + 0.22 * mid[s] + 0.18 * low[s]), 0, 0.85); c = 0.25 * (0.98 + 0.03 * fold + 0.12 * (k - 0.5) + 0.06 * mid[s] + 0.05 * low[s]); c = c[..., None] * (1 - mudd[..., None] * rgb(0.42, 0.50, 0.60)); C[s] = c; A[s] = a; H[s] = 0.5 * fold + 0.30 * k + 0.20 * mid[s] + 1.2 * soft[s]
 
 # ---- strands: drawn one after another, the later ones lie on top
 def strands(k, n, fn, back=0.0):

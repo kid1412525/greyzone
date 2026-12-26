@@ -195,7 +195,9 @@ function charMaterial(A, noise, far, cut) {
               wrinkle += fine * (0.0009 * (1.0 - smoothstep(0.0050, 0.0066, abs(d))) - 0.0006 * (1.0 - smoothstep(0.0, 0.0012, abs(d))) + 0.0010 * exp(-sq(d / 0.014)) * sin(st * 330.0 + 5.0 * f1));
               diffuseColor.rgb *= 1.0 - fine * (0.24 * (1.0 - smoothstep(0.0, 0.0016, abs(d))) + 0.09 * (1.0 - smoothstep(0.0, 0.0022, abs(abs(d) - 0.0066)))); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.28 + 0.006, 0.12 * stitch); wrinkle += 0.0003 * stitch; }
           }
-        } else if (cl > 0.70 && pm < 0.0095) { if (vBind.z < -0.13 && vBind.y > 0.85 && !arm) { float cr = abs(2.0 * n3(vec3(vBind.x * 11.0 + 0.6 * vBind.y, vBind.y * 21.0 + 5.0 * vBind.x * sign(vBind.x), vBind.z * 9.0) + seed) - 1.0), cv = 1.0 - smoothstep(0.0, 0.34, cr), ca = (1.0 - smoothstep(0.0045, 0.0095, pm)) * smoothstep(-0.130, -0.150, vBind.z); wrinkle += ca * 0.0058 * smoothstep(0.0, 0.7, cr); diffuseColor.rgb *= 1.0 - 0.26 * ca * cv; }
+        } else if (cl > 0.70 && pm < 0.0095) { if (vBind.z < -0.10 && abs(cl - 0.9686) < 0.004) {   // cloth that hangs free: long soft folds that run down from the shoulders, a few crushed places
+            float cr = abs(2.0 * n3(vec3(vBind.x * 10.0 + 0.9 * vBind.y, vBind.y * 1.5, vBind.z * 5.0) + seed) - 1.0), hu = smoothstep(0.0, 0.75, cr), ca = (1.0 - smoothstep(0.0045, 0.0095, pm)) * smoothstep(1.44, 1.20, vBind.y) * smoothstep(-0.100, -0.150, vBind.z); wrinkle += ca * (0.0075 * hu + 0.0016 * f1); diffuseColor.rgb *= 1.0 - 0.20 * ca * (1.0 - smoothstep(0.0, 0.42, cr));
+          } else if (vBind.z < -0.13 && vBind.y > 0.85 && !arm) { float cr = abs(2.0 * n3(vec3(vBind.x * 11.0 + 0.6 * vBind.y, vBind.y * 21.0 + 5.0 * vBind.x * sign(vBind.x), vBind.z * 9.0) + seed) - 1.0), cv = 1.0 - smoothstep(0.0, 0.34, cr), ca = (1.0 - smoothstep(0.0045, 0.0095, pm)) * smoothstep(-0.130, -0.150, vBind.z); wrinkle += ca * 0.0058 * smoothstep(0.0, 0.7, cr); diffuseColor.rgb *= 1.0 - 0.26 * ca * cv; }
           if (fine > 0.01) { vec2 g3 = vec2(vBind.x + vBind.z, vBind.y) / 0.0056, z3 = sin(g3 * 6.2832); float wv = step(0.0, z3.x * z3.y) - 0.5; diffuseColor.rgb *= 1.0 + 0.045 * fine * nylon * wv * smoothstep(0.0, 0.5, abs(z3.x * z3.y)); } }
         if (suit > 0.5 && pm < 0.0095) { float cr = abs(2.0 * n3(vec3(vBind.x * 8.0 + 2.2 * vBind.y, (arm ? along * 17.0 : vBind.y * 15.0), vBind.z * 7.0) + seed) - 1.0), ca = (1.0 - smoothstep(0.0045, 0.0095, pm)) * (vBind.y > 0.8 ? smoothstep(0.004, 0.030, abs(ax - 0.215)) : 1.0); wrinkle += ca * 0.0062 * smoothstep(0.0, 0.8, cr); diffuseColor.rgb *= 1.0 - 0.22 * ca * (1.0 - smoothstep(0.0, 0.30, cr)); }   // padded layers: few, wide, soft creases
         float fo = min(1.0, 0.10 * body + vFold * 2.0) * (body > 0.5 ? 0.6 : 1.0) * cl; if (fo > 0.05) {   // a bent joint: soft rolls with sharp valleys between them, close to the joint and deepest on the inner side
@@ -255,7 +257,7 @@ function charMaterial(A, noise, far, cut) {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lit = totalDiffuse + totalSpecular; float L = max(lit.r, max(lit.g, lit.b)); if (L > 0.6) outgoingLight -= lit * (1.0 - (0.6 + 0.6 * (1.0 - exp((0.6 - L) / 0.6))) / L); }
       #include <opaque_fragment>`);   // faces, masks and white cloth keep their drawing in the beam of a lamp or beside a muzzle flash (no glare, no bloom)
   };
-  m.customProgramCacheKey = () => 'gz-char41' + (far ? 'f' : ''); return m;
+  m.customProgramCacheKey = () => 'gz-char42' + (far ? 'f' : ''); return m;
 }
 
 // ---------------------------------------------------------------- merging
@@ -356,7 +358,7 @@ function settle(p, B, s) {
 function clothOf(name, tex, z, u, v) {
   if (tex === 'kit' && (Math.abs(u - 0.6111) < 0.0006 || Math.abs(u - 0.6644) < 0.0006) && (Math.abs(v - 0.9524) < 0.0006 || Math.abs(v - 0.9870) < 0.0006)) return 0.17255;   // buckles
   if (/^(h_face|g_)/.test(name) || /^(hat_mask|hat_menpo|eva_v)/.test(tex)) return 0; if (name === 'h_balaclava') return 0.8; if (name === 'gl_fp') return 0.27; if (tex === 'trim') return v < 0.5 || (v < 0.75 && u < 0.5) || (v >= 0.75 && u >= 0.5 && u < 0.75) ? 0.985 : v >= 0.75 && u >= 0.25 && u < 0.5 ? 0.35 : 0.14;
-  if (tex === 'kit' && /^(bs|harness)_/.test(name) && u < 0.684 && !(u > 0.592 && v > 0.94)) return 0.8; if (tex === 'kit') return v < 0.391 ? (u < 0.586 ? 0.6 : 0.985) : v < 0.605 ? (u < 0.332 ? 0.10 : u < 0.80 ? 0.36 : 0.14) : u < 0.5 ? 0.985 : v < 0.84 && u < 0.684 ? 0.35 : v < 0.88 && u < 0.684 ? 0.6 : u > 0.592 && u < 0.684 && v < 0.94 ? 0.985 : 0.14; if (name === 'eva_fit' || (name === 'b_eva' && z > 7)) return 0.14; if (name[0] === 'b' || name === 'eva_limbs') return z === 5 ? 0.3 : z === 4 ? 0.4 : /^eva/.test(tex) ? 0.55 : 1; return 0.8;
+  if (tex === 'kit' && /^(bs|harness)_/.test(name) && u < 0.684 && !(u > 0.592 && v > 0.94)) return 0.8; if (tex === 'kit' && /^(cape|tail)/.test(name) && v < 0.391 && u >= 0.586) return 0.9686; if (tex === 'kit') return v < 0.391 ? (u < 0.586 ? 0.6 : 0.985) : v < 0.605 ? (u < 0.332 ? 0.10 : u < 0.80 ? 0.36 : 0.14) : u < 0.5 ? 0.985 : v < 0.84 && u < 0.684 ? 0.35 : v < 0.88 && u < 0.684 ? 0.6 : u > 0.592 && u < 0.684 && v < 0.94 ? 0.985 : 0.14; if (name === 'eva_fit' || (name === 'b_eva' && z > 7)) return 0.14; if (name[0] === 'b' || name === 'eva_limbs') return z === 5 ? 0.3 : z === 4 ? 0.4 : /^eva/.test(tex) ? 0.55 : 1; return 0.8;
 }
 /** Open sky around every vertex: everything worn is marked in a coarse grid, then the grid is asked a few centimetres above each surface. Gives the shadow under brims, hoods, pouches, straps and packs. */
 const GX = 46, GY = 84, GZ = 38, GC = 0.025, GO = [-0.575, -0.05, -0.50]; let GRID = null;
