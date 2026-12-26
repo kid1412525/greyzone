@@ -150,7 +150,7 @@ function thin(a, n) { if (a.length <= n) return a; const s = a.length / n, o = [
 
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1), q0 = new THREE.Quaternion();
 /** Skin matrices (canonical) of one digit for its angles. */
-function digitMats(d, a) {
+export function digitMats(d, a) {
   const H = handData(), th = d === 'thumb', out = []; let g = null;
   for (let k = 0; k < 3; k++) {
     const n = d + (k + 1), q = H.straight[n].clone();

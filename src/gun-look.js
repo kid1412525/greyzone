@@ -195,7 +195,7 @@ const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.26, 1.7, 0.80, 
 const STEEL_BLADES = /^melee:(knife|balisong|oboro)$/;
 function steelShader(sh) {
   sh.uniforms.uSteel = STEEL_LOOK;
-  sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.32, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 3.4 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
+  sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.32, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 4.6 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
     float u = dot(rr, hemisphereLights[0].direction), env = mix(uSteel.x, 1.0, smoothstep(-w, w, u - 0.02)) * mix(1.0, 0.66, smoothstep(0.40, 1.0, u)) + uSteel.y * (1.0 - 0.75 * material.roughness) * exp(-pow((u - 0.16) / (0.03 + 0.8 * w), 2.0)), dk = smoothstep(0.08, 0.34, envMapIntensity); vec3 day = mix(uSteel.w * vec3(0.72, 0.95, 1.45), vec3(1.0), dk), lm = vec3(0.2126, 0.7152, 0.0722); radiance = mix(radiance, max(radiance, vec3(dot(irradiance + iblIrradiance, lm) * RECIPROCAL_PI * uSteel.z)) * env * day, st); }
   if (gGold > 0.0) { float nr = `);
 }

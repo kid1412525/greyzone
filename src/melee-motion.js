@@ -72,7 +72,7 @@ export const at = (K, t, H) => { sample(K, t, _s); H.p.set(_s[0], _s[1], _s[2]);
 const named = (E, t, dflt) => { let r = dflt; if (E) for (const [a, n] of E) if (t >= a) r = n; return r; };
 
 /** Leftover of the previous pose, dying away without a jump in place or speed. */
-const PASS = [['pinky', 0.65, 0.35], ['ring', 1.10, 0.40], ['middle', 1.60, 0.40], ['index', 2.05, 0.30]];      // 揚羽: how far the handle has turned (rad) when it goes past each finger, and half of how long that takes
+const PASS = [['pinky', 0.68, 0.42], ['ring', 1.18, 0.46], ['middle', 1.62, 0.42], ['index', 2.05, 0.36]];      // 揚羽: how far the handle has turned (rad) when it goes past each finger, and half of how long that takes
 export class Carry {
   constructor() { this.p = new V3(); this.pv = new V3(); this.r = new V3(); this.rv = new V3(); this.lastP = new V3(); this.lastQ = new Q4(); this.vp = new V3(); this.vr = new V3(); this.y = 30; this.on = false; }
   /** target jumped: remember the difference to what was shown. T = seconds to settle. */
