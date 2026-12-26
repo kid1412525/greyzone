@@ -21,7 +21,7 @@ for (const s of ['l', 'r']) {   // the model is a right hand; mirrored in the pl
       if (b.name !== 'hand') i = ID[s + 'ForeTw'];
     } else {
       const n = +m[2] - 1, F = `${s}F${NAME[m[1]]}`; i = ID[F + n]; const p = bind(i), dir = n < 2 ? bind(i + 1).sub(p) : p.clone().sub(bind(i - 1)), ax = new V3(...(m[1] === 'thumb' ? H.thumb : H.flex[+NAME[m[1]] - 1])), p0 = new V3().setFromMatrixPosition(b.w), next = n < 2 ? new V3().setFromMatrixPosition(at(m[1] + (n + 2)).w) : null, f0 = new V3(0, 0, -1).transformDirection(b.w), a0 = new V3(-1, 0, 0).transformDirection(b.w), len = n < 2 ? dir.length() / next.distanceTo(p0) : 0.90, w = 0.93;
-      const Fc = frame(dir, ax), Ff = frame(f0, a0); M = new M4().makeTranslation(p).multiply(Fc).multiply(new M4().makeScale(len, w, s === 'l' ? -w : w)).multiply(Ff.clone().transpose()).multiply(new M4().makeTranslation(p0.clone().negate()));
+      const Fc = frame(dir, ax), Ff = frame(f0, a0); M = new M4().makeTranslation(p).multiply(Fc).multiply(new M4().makeScale(len, s === 'l' ? -w : w, w)).multiply(Ff.clone().transpose()).multiply(new M4().makeTranslation(p0.clone().negate()));
     }
     maps[k] = { M, N: new THREE.Matrix3().getNormalMatrix(M) }; to[k] = i;
   });
