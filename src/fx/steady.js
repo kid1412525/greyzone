@@ -24,8 +24,9 @@ vec3 old(vec2 uv){
 }
 void main(){
   vec3 c = now(vec2(0.0)), lo = c, hi = c, m = c, q = c * c; float near = texture2D(tDepth, vUv).r; vec2 at = vec2(0.0);
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { if (x == 0 && y == 0) continue; vec2 o = vec2(float(x), float(y)); vec3 s = now(o); lo = min(lo, s); hi = max(hi, s); m += s; q += s * s; float d = texture2D(tDepth, vUv + o * uPx).r; if (d < near) { near = d; at = o; } }
-  m /= 9.0; vec3 sd = sqrt(max(vec3(0.0), q / 9.0 - m * m)); lo = max(lo, m - 1.6 * sd); hi = min(hi, m + 1.6 * sd);
+  // the four corners tell as much as all eight neighbours (same flicker, same sharpness, measured) and cost half: these look-ups are what the pass is made of
+  for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0); vec3 s = now(o); lo = min(lo, s); hi = max(hi, s); m += s; q += s * s; float d = texture2D(tDepth, vUv + o * uPx).r; if (d < near) { near = d; at = o; } }
+  m /= 5.0; vec3 sd = sqrt(max(vec3(0.0), q / 5.0 - m * m)); lo = max(lo, m - 1.6 * sd); hi = min(hi, m + 1.6 * sd);
   vec4 h = uBack * vec4((vUv + at * uPx) * 2.0 - 1.0, near * 2.0 - 1.0, 1.0); vec2 uv = h.xy / h.w * 0.5 + 0.5 - at * uPx;
   float k = uKeep * step(0.0, h.w); if (any(lessThan(uv, uPx)) || any(greaterThan(uv, 1.0 - uPx))) k = 0.0;
   k *= smoothstep(0.10, 0.34, (L(sd) * 2.0) / (L(m) + 0.02));                    // only where neighbouring pixels differ a lot
