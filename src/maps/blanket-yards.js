@@ -78,7 +78,7 @@ export function depotAsh(w) {
   const posts = F.boxes.filter((b) => b.x1 - b.x0 < 0.5 && b.z1 - b.z0 < 0.5); F.boxes = F.boxes.filter((b) => !posts.includes(b));      // ash lies close round a post
   const depth = (x, z) => {
     const dw = z - z0; if (dw < 0) { if (x < -6.4 || x > 2.4) return -1; const into = 1 + dw / (6 + 5 * F.n(x, 2, 1.4, 12)); return into <= 0 ? -1 : F.near(x, z) <= 0 ? -0.02 : F.driven(x, z, 0.016 * into + 0.012 * (F.n(x, z, 0.8, 1) - 0.5) + 0.03 * into * Math.exp(-Math.min(x + 6.5, 2.5 - x) / 0.35) - 0.005); }
-    let d = 0.012 + 0.022 * (F.n(x, z, 3.4) - 0.40) + 0.010 * (F.n(x, z, 0.8, 1) - 0.5) - 0.012 * sm(0.55, 0.78, F.n(x, z, 6.5, 2)); const free = beside(x, gate, 0.35) * beside(x, small, 0.5);
+    let d = 0.040 + 0.055 * (F.n(x, z, 3.4) - 0.46) + 0.020 * (F.n(x, z, 0.9, 1) - 0.5) - 0.055 * sm(0.50, 0.74, F.n(x, z, 6.0, 2)); const free = beside(x, gate, 0.35) * beside(x, small, 0.5);
     d += (0.10 + 0.26 * F.n(x, 1.5, 2.9, 3) * F.n(x, 5.5, 1.2, 19)) * Math.max(0, 1 - dw / (0.60 + 1.25 * F.n(x, 4.5, 2.7, 4) + 0.35 * (F.n(x, z, 0.45, 20) - 0.5))) ** 1.35 * (0.72 + 0.56 * F.n(x, z, 0.5, 21)) * free + 0.018 * Math.exp(-dw / 2.6) * free;      // a wedge against the wall, thinning out over some metres
     const q = F.near(x, z); if (q <= 0) return -0.02; if (q < 1.4)      /* nothing under what stands there */ d += 0.085 * Math.exp(-q / 0.26) * (0.4 + 1.1 * F.n(x, z, 0.6, 8)); d -= 0.05 * (1 - rim(x, z, [R[0], -9, R[2], R[3]], 3.5));
     return F.driven(x, z, d);

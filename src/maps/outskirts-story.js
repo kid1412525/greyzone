@@ -78,7 +78,8 @@ export function outskirtsStory(w, K) {
   const log = (globalThis.__gzStory = []);
   if (w.props.has('fridge')) coolerSign(w, 98.106, 1.775, 116.2);
   /** One prop. y omitted = on the visible floor. */
-  const put = (n, x, z, yaw = 0, o = {}) => { if (!w.props.has(n)) return; const { y, ...q } = o, h = y ?? T.ground(x, z); w.props.add(n, x, h, z, yaw + (w.hash(x, z) - 0.5) * 0.12, q); log.push([n, x, h, z]); };
+  const put = (n, x, z, yaw = 0, o = {}) => { if (!w.props.has(n)) return; const { y, ...q } = o, h = y ?? T.ground(x, z); if (n === 'suitcase_a' || n === 'suitcase_b') { q.dye = 1; q.tint = ['#6b4a32', '#4b4a45', '#6e2f2a', '#7b715e', '#3c4238'][Math.floor(w.hash(x, z, 9) * 5)]; }      // no two households had the same
+    w.props.add(n, x, h, z, yaw + (w.hash(x, z) - 0.5) * 0.12, q); log.push([n, x, h, z]); };
   const F = (k, x, z, sx, sz, rot, o) => T.floor(k, x, z, sx, sz, rot, o), hh = (x, z) => w.hash(x, z, 9);
 
   // ---- 北検問所: the last queue

@@ -133,17 +133,18 @@ export function patchPropMaterial(mat, { sway = false, coarse = 0.3, scab = 0, a
             float l_ = dot( c_, vec3( 0.3333 ) ), pale_ = smoothstep( 0.10, 0.22, l_ - ( 0.67 - 0.63 * k_ ) );                  // brighter than worn paint can be: lettering, keeps its white
             f_ *= 1.0 - pale_; diffuseColor.rgb = mix( c_ * mix( vec3( 1.0 ), vProp.rgb, tm_ ), mix( pc_ * vProp.rgb, rc_, kk_ ), f_ ); tm_ = 0.0; pRust = kk_ * f_;   // tinted here: the paint only, not the rust
           }`}
+          float pSnA = vProp.a > 1.5 ? vProp.a - 2.0 : vProp.a; if ( vProp.a > 1.5 ) { diffuseColor.rgb = vec3( dot( diffuseColor.rgb, vec3( 0.34, 0.42, 0.24 ) ) * 2.4 ) * vProp.rgb; tm_ = 0.0; }      /* dyed as a whole, its own colour gone */
           diffuseColor.rgb *= mix( vec3( 1.0 ), vProp.rgb, tm_ );
           vec3 gr_ = texture2D( uPropNoise, vMapUv * 26.0 ).rgb;
           diffuseColor.rgb *= 0.90 + 0.20 * gr_.r;
           vec2 sa_ = vPropP.xz * 0.55 + vPropP.y * 0.11, sb_ = vPropP.xz * 3.1; vec4 sg_ = vec4( dFdx( sa_ ), dFdy( sa_ ) ), sh_ = vec4( dFdx( sb_ ), dFdy( sb_ ) );
-          if ( vProp.a > 0.0 ) {
+          if ( pSnA > 0.0 ) {
             vec3 wn_ = normalize( vPropN ); float ns_ = textureGrad( uPropNoise, sa_, sg_.xy, sg_.zw ).r * 0.65 + textureGrad( uPropNoise, sb_, sh_.xy, sh_.zw ).g * 0.35;
-            pSnow = vProp.a * smoothstep( 0.42, 0.74, wn_.y + ( ns_ - 0.5 ) * 0.9 );
+            pSnow = pSnA * smoothstep( 0.42, 0.74, wn_.y + ( ns_ - 0.5 ) * 0.9 );
             diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.84, 0.89 ) * ( 0.94 + 0.12 * gr_.g ), pSnow );
           }
           pWet = uPropWet * ( 1.0 - pSnow ); diffuseColor.rgb *= 1.0 - 0.34 * pWet;
-          float g_; vec2 k_ = ashAt( vPropP, normalize( vPropN ).y, g_ ) * uPropAge.y * ( 1.0 - pSnow ); if ( vProp.a < 0.0 ) k_ *= smoothstep( 0.84, 0.95, normalize( vPropN ).y );      // ridged sides: only what lies flat keeps it
+          float g_; vec2 k_ = ashAt( vPropP, normalize( vPropN ).y, g_ ) * uPropAge.y * ( 1.0 - pSnow ); if ( pSnA < 0.0 ) k_ *= smoothstep( 0.84, 0.95, normalize( vPropN ).y );      // ridged sides: only what lies flat keeps it
           if ( uAshA.w > 0.0 ) diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ) ), diffuseColor.rgb, uPropAge.x );                      // sun and dust took the colour out
           if ( k_.x + k_.y > 0.0 ) { vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.45 * uPropWet ); diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.72 ), c_, k_.x ); pSnow = max( pSnow, max( k_.x, k_.y * 0.6 ) ); } }`)
       .replace('#include <color_fragment>', '')
@@ -241,7 +242,7 @@ export class PropBatch {
   constructor(quality) { this.on = propsWanted(quality); this.items = []; this.meshes = []; this.live = null; this.cur = 0; this.near = quality?.lod ?? 1; }
   has(model) { return this.on && where.has(model); }
 
-  /** o: { tint, snow 0…1, s (scale or [x,y,z]), rx, rz, pre (shift before turning), part, far (m) } → item (its .id is valid after build()) */
+  /** o: { tint, dye (tint the whole thing, mask or not), snow 0…1, s (scale or [x,y,z]), rx, rz, pre (shift before turning), part, far (m) } → item (its .id is valid after build()) */
   add(model, x, y, z, yaw = 0, o = {}) {
     const parts = o.part ? [o.part] : null, P = propParts(model); if (!P) return null;
     const s = o.s == null ? [1, 1, 1] : Array.isArray(o.s) ? o.s : [o.s, o.s, o.s];
@@ -251,7 +252,7 @@ export class PropBatch {
       const m = new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(o.rx || 0, yaw, o.rz || 0, 'YXZ')), _s.set(...s));
       if (o.pre) m.multiply(_m.makeTranslation(...o.pre));
       if (q.pivot.lengthSq() > 0 && !o.part) m.multiply(_m.makeTranslation(q.pivot.x, q.pivot.y, q.pivot.z));
-      const it = { model, part: name, pack: where.get(model), q, m, tint: o.tint, snow: RIDGED.test(model) ? -1 : o.snow || 0, far: o.far || 0, id: -1, mesh: null, lod12: LODS.find((l) => l[0].test(model)) };
+      const it = { model, part: name, pack: where.get(model), q, m, tint: o.tint, dye: o.dye, snow: RIDGED.test(model) ? -1 : o.snow || 0, far: o.far || 0, id: -1, mesh: null, lod12: LODS.find((l) => l[0].test(model)) };
       this.items.push(it); first ||= it;
     }
     return first;
@@ -286,7 +287,7 @@ export class PropBatch {
     const g0 = it.q.lods[0], id = M.b.addInstance(M.ids.get(g0)); it.id = id; it.mesh = M.b; it.lod = 0; it.vis = true; it.geo = M.geo.get(g0); it.dark = false; M.rev++;
     M.b.setMatrixAt(id, it.m);
     if (Array.isArray(it.tint)) _c.setRGB(...it.tint); else if (it.tint != null) _c.set(it.tint); else _c.setRGB(1, 1, 1);
-    M.b.setColorAt(id, _v4.set(_c.r, _c.g, _c.b, it.snow));
+    M.b.setColorAt(id, _v4.set(_c.r, _c.g, _c.b, it.snow + (it.dye ? 2 : 0)));
     const bs = g0.boundingSphere, sc = it.m.getMaxScaleOnAxis(); _p.copy(bs.center).applyMatrix4(it.m);
     it.x = _p.x; it.y = _p.y; it.z = _p.z; it.r = bs.radius * sc; it.cull = it.far || Math.max(55, it.r * 170);
     if (!it.far && it.r < 1.6 && this.w?.rooms?.some((r) => !r.tent && it.x > r.x0 && it.x < r.x1 && it.z > r.z0 && it.z < r.z1 && it.y > r.y0 - 0.3 && it.y < r.y0 + r.h + 0.5)) it.cull = Math.min(it.cull, Math.max(38, it.r * 80));   // indoors: walls hide it from afar
@@ -296,7 +297,7 @@ export class PropBatch {
   /** One part at a world matrix (loot containers: their lids and doors move). Before build() it is queued, afterwards it takes a spare instance. */
   put(model, part, matrix, o = {}) {
     const q = propParts(model)?.get(part); if (!q || !this.on) return null;
-    const it = { pack: where.get(model), q, m: matrix.clone(), tint: o.tint, snow: RIDGED.test(model) ? -1 : o.snow || 0, far: o.far || 0, id: -1, mesh: null };
+    const it = { pack: where.get(model), q, m: matrix.clone(), tint: o.tint, dye: o.dye, snow: RIDGED.test(model) ? -1 : o.snow || 0, far: o.far || 0, id: -1, mesh: null };
     const M = this.meshes.find((m) => m.pack === it.pack);
     if (!M) { this.items.push(it); return it; }
     try { this._put(M, it); } catch (e) { return null; }   // out of spare instances
