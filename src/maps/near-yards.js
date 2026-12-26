@@ -19,6 +19,19 @@ export function overDoor(w, x, y, z, nx, nz, p, r) {
   w.B(X - 0.19, y, Z - 0.19, X + 0.19, y + 0.10, Z + 0.19, 'paint', { ...NC, color: '#43484a' }); w.B(X - 0.10, y - 0.07, Z - 0.10, X + 0.10, y, Z + 0.10, 'tlamp', NC); L.spot(X, y - 0.16, Z, p, r, false); L.halo(X, y - 0.05, Z, 2.2, '#ffcf8c', 1.5);
 }
 
+/** A battery lantern somebody left standing: base, glowing glass, cap with a handle. */
+export function lantern(w, x, y, z, p, r) {
+  if (!w.props.on) return; for (const [a, b, h, m, o] of [[0.055, 0, 0.05, 'paint', { ...NC, color: '#3e4a3c' }], [0.040, 0.05, 0.16, 'tlamp', NC], [0.055, 0.16, 0.20, 'paint', { ...NC, color: '#3e4a3c' }]]) w.B(x - a, y + b, z - a, x + a, y + h, z + a, m, o);
+  for (const s of [-1, 1]) w.B(x + s * 0.05 - 0.004, y + 0.20, z - 0.004, x + s * 0.05 + 0.004, y + 0.27, z + 0.004, 'paint', { ...NC, color: '#2a2c2c' }); w.B(x - 0.054, y + 0.265, z - 0.004, x + 0.054, y + 0.275, z + 0.004, 'paint', { ...NC, color: '#2a2c2c' });
+  const L = townLights(w); L.spot(x, y + 0.45, z, p, r); L.halo(x, y + 0.11, z, 1.1, '#ffcf8c', 1.2);
+}
+/** Light that was brought here: a generator (at g: x, y, z, yaw), its cord along the ground, a lamp on a tripod (the model stands at l already) that shines towards (to). */
+export function power(w, g, l, to) {
+  if (!w.props.on || !w.props.has('generator')) return; w.solid('generator', g[0], g[1], g[2], g[3], { tint: '#b8b2a2' }, true); const y = (x, z) => (w.traces.ground?.(x, z) || 0) + 0.012, n = 10; let q = null;
+  for (let i = 0; i <= n; i++) { const t = i / n, x = g[0] + (l[0] - g[0]) * t + 0.22 * Math.sin(t * 6.28), z = g[2] + (l[2] - g[2]) * t + 0.12 * Math.sin(t * 9.4), p = [x, y(x, z), z]; if (q) w.B(Math.min(q[0], p[0]) - 0.008, p[1] - 0.008, Math.min(q[2], p[2]) - 0.008, Math.max(q[0], p[0]) + 0.008, p[1] + 0.010, Math.max(q[2], p[2]) + 0.008, 'paint', { ...NC, color: '#1c1b18' }); q = p; }
+  const d = Math.hypot(to[0] - l[0], to[1] - l[2]) || 1, L = townLights(w), X = l[0] + (to[0] - l[0]) / d * 0.5, Z = l[2] + (to[1] - l[2]) / d * 0.5; L.spot(X, l[1] + 1.55, Z, 13, 16); L.halo(X, l[1] + 1.6, Z, 1.8, '#ffe2b4', 1.6);
+}
+
 // ---------------------------------------------------------------- 車庫前
 export const SHAKO = [93.5, 26.72, 129.3, 39.2];
 export function shakoWork(w) {
@@ -46,17 +59,17 @@ export function honkanWork(w) { if (!w.props.on) return; townLights(w).spot(0, 2
 export function honkanSnow(w) {
   if (!w.props.on) return; const R = HONKAN, F = new Field(w);
   F.wheels([[-1.9, 10], [-1.7, 2], [-0.8, -5], [1.4, -9.2], [6.4, -10.6], [14, -10.2], [28, -10.4]], { gauge: 1.9, wd: 0.55, k: 1, ridge: 0.07, bed: 0.012 }).wheels([[2.2, 10], [2.2, 0], [3.6, -5.4], [9, -7.2], [28, -7.0]], { gauge: 1.8, wd: 0.5, k: 0.85, ridge: 0.04, bed: 0.014, old: 0.3 });
-  F.feet([[0, -16], [-0.3, -12], [-2.6, -8.6], [-8, -6.2], [-18, -4.6], [-32, -4]], { wd: 1.5, k: 0.95, bed: 0.022 }).feet([[-1.4, -11], [-3.4, -8.2], [-8.4, -5.9], [-18, -4.4], [-32, -3.8]], { wd: 1.1, k: 0.8, bed: 0.02 }).feet([[0.4, -16], [0.6, -10], [0.2, -2], [0, 9]], { wd: 1.3, k: 0.95, bed: 0.012 }); F.things(...R);
+  F.feet([[0, -16], [-0.3, -12], [-2.6, -8.6], [-8, -6.2], [-18, -4.6], [-32, -4]], { wd: 1.5, k: 0.95, bed: 0.055 }).feet([[-1.4, -11], [-3.4, -8.2], [-8.4, -5.9], [-18, -4.4], [-32, -3.8]], { wd: 1.1, k: 0.8, bed: 0.055 }).feet([[0.4, -16], [0.6, -10], [0.2, -2], [0, 9]], { wd: 1.3, k: 0.95, bed: 0.05 }); F.things(...R);
   const depth = (x, z) => {
     const dw = z + 15.78, q = F.near(x, z); if (q <= 0) return -0.02; if (Math.abs(x) < 3.9 && z < -12.2) return F.driven(x, z, 0.05 * F.n(x, z, 0.7, 12) * sm(-14.6, -12.2, z) - 0.012);      // nothing falls under the porch
-    let d = 0.17 + 0.12 * (F.n(x, z, 3.4) - 0.42) + 0.035 * (F.n(x, z, 0.9, 1) - 0.5); { const u = x * 0.80 + z * 0.60, v = z * 0.80 - x * 0.60, r = F.n(u, v * 0.30, 0.62, 21) * 0.65 + F.n(u, v * 0.42, 1.5, 22) * 0.55; d += 0.06 * (sm(0.42, 0.66, r) - 0.45); }
+    let d = 0.15 + 0.045 * (F.n(x, z, 4.6) - 0.42) + 0.012 * (F.n(x, z, 0.9, 1) - 0.5); { const u = x * 0.80 + z * 0.60, v = z * 0.80 - x * 0.60, r = F.n(u, v * 0.30, 0.62, 21) * 0.65 + F.n(u, v * 0.42, 1.5, 22) * 0.55; d += 0.016 * (sm(0.42, 0.66, r) - 0.45); }
     d -= 0.17 * sm(4.6, 2.9, Math.abs(x - 0.2) + 0.7 * (F.n(x, z, 1.1, 30) - 0.5)) * sm(-16, -13, z);                                      // the road was cleared …
     for (const e of [-4.7, 5.0]) d += (0.12 + 0.26 * F.n(z, e, 2.1, 31)) * Math.exp(-(((x - e - 0.5 * (F.n(z, e, 1.4, 32) - 0.5)) / 0.62) ** 2)) * sm(-11.4, -9.6, z) * (e > 0 ? sm(-4.6, -3.2, z) : 1);      // … and the banks stayed
     d += (0.22 + 0.30 * F.n(x, 1.5, 2.3, 3)) * Math.exp(-((dw / (0.7 + 0.6 * F.n(x, 4.5, 3.1, 4))) ** 1.35)) * sm(4.2, 5.4, Math.abs(x));
     if (q < 1.6) d += 0.18 * Math.exp(-q / 0.34) * (0.6 + 0.8 * F.n(x, z, 0.7, 8)); d -= 0.24 * (1 - rim(x, z, [R[0], -99, R[2], R[3]], 3.4)); return F.driven(x, z, d);
   };
   blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.25, kind: 'snow', depth });
-  const C = [], h = (i, k) => w.hash(i, k, 43); for (let i = 0; i < 170; i++) { const e = i % 2 ? -4.7 : 5.0, x = e + (e > 0 ? -1 : 1) * (0.5 + 0.8 * h(i, 1) ** 1.5), z = (e > 0 ? -3.2 : -9.4) + (e > 0 ? 10 : 16) * h(i, 2); if (F.near(x, z) < 0.2) continue; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, 0.03 + 0.10 * h(i, 3) ** 2.2, h(i, 4) < 0.3 ? 0.6 : 0]); } clods(w, 'snow', C);
+  const C = [], h = (i, k) => w.hash(i, k, 43); for (let i = 0; i < 70; i++) { const e = i % 2 ? -4.7 : 5.0, x = e + (e > 0 ? -1 : 1) * (0.5 + 0.8 * h(i, 1) ** 1.5), z = (e > 0 ? -3.2 : -9.4) + (e > 0 ? 10 : 16) * h(i, 2); if (F.near(x, z) < 0.2) continue; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, 0.02 + 0.055 * h(i, 3) ** 2, h(i, 4) < 0.3 ? 0.6 : 0]); } clods(w, 'snow', C);
 }
 
 // ---------------------------------------------------------------- 北の路地

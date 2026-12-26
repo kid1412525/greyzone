@@ -409,7 +409,7 @@ function coldStore(w, K, T) {
   const x0 = 18, z0 = -100, x1 = 40, z1 = -68, H = 5.4, col = '#c3ccce';
   T.bld({ x0, z0, x1, z1, h: H, mat: 'hb_corr', color: col, roofColor: '#8a9092', slabMat: 'concreteDark', floorMat: 'floor',
     doors: { s: [{ at: 28.5, w: 4, h: 3.4 }], w: [{ at: -80.5 }] }, wins: { s: [{ at: 36, w: 2.4, y0: 3.4, y1: 4.4 }, { at: 21, w: 2.4, y0: 3.4, y1: 4.4 }] } });
-  K.sign('灰浦冷凍 第二冷蔵庫', 29, 4.6, z1 + 0.18, 's', 8, 0.9, { bg: '#e4eaec', fg: '#1d4a7a', sub: 'HAIURA COLD STORAGE' });
+  K.sign('灰浦冷凍 第二冷蔵庫', 29, 4.6, z1 + 0.18, 's', 8, 0.9, { bg: '#b4babb', fg: '#173c64', sub: 'HAIURA COLD STORAGE' });
   // condenser units on the roof + pipes down the east wall
   for (const [x, z] of [[24, -92], [30, -92], [36, -92]]) { w.C(x, H + 0.25, z, 3.2, 1.4, 2.2, 'metal'); K.cyl(x, H + 1.65, z, 0.8, 0.12, '#2a2c2e', { seg: 10 }); }
   for (const z of [-96, -95.4]) K.bar([40.25, 0.2, z], [40.25, H + 0.6, z], 0.14, '#5a7a8a');

@@ -35,13 +35,13 @@ export const EYE = { K: 1, in: { value: 0 } };
 /** Shared by every MeshStandardMaterial in the game. */
 export const LV = {
   uLV: { value: empty }, uLVa: { value: new THREE.Vector3() }, uLVb: { value: new THREE.Vector3(1, 1, 1) },
-  uLVOn: { value: 0 }, uLVP: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVLamp: { value: new THREE.Color(0, 0, 0) }, uLVMin: { value: 0.16 }, uLVEye: { value: 1 }, uLVOut: { value: 1 }, uLVSun: { value: 1 }, uLVKey: { value: new THREE.Vector4(0, 1, 0, 0) },   // the bright side of a closed sky: direction, strength (src/weather.js)
+  uLVOn: { value: 0 }, uLVP: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVLamp: { value: new THREE.Color(0, 0, 0) }, uLVMin: { value: 0.16 }, uLVEye: { value: 1 }, uLVOut: { value: 1 }, uLVSun: { value: 1 }, uLVFill: { value: 0 }, uLVKey: { value: new THREE.Vector4(0, 1, 0, 0) },   // the bright side of a closed sky: direction, strength (src/weather.js)
   uLVC: { value: noCone }, uLVCa: { value: new THREE.Vector4(0, 0, 1, 0) },   // cones: x, y, z of the nearest shaded lamp, strength (negative: wide canopy fitting) · origin x, z, cells per metre, on
 };
 
 const HEAD = `
 #define LV_HEAD
-uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa, uLVKey; uniform float uLVOn, uLVMin, uLVEye, uLVOut, uLVSun; float lvSeen = 1.0;`;      // lvSeen: the sky the surface sees, uLVEye: the sky at the eye
+uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa, uLVKey; uniform float uLVOn, uLVMin, uLVEye, uLVOut, uLVSun, uLVFill; float lvSeen = 1.0;`;      // lvSeen: the sky the surface sees, uLVEye: the sky at the eye
 const BODY = `
 #if defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
   if ( uLVOn > 0.0 ) {
@@ -59,6 +59,7 @@ const BODY = `
       float kf = kd > 0.0 ? 0.76 + ( 0.10 + 0.55 * kd ) * kd : 0.76 + 0.10 * kd;      /* 1 on level ground, 1.2 to 1.4 on what is turned to the bright half, 0.66 on what is turned away */
       vec3 kt = mix( vec3( 0.95, 0.99, 1.06 ), vec3( 1.05, 1.0, 0.94 ), smoothstep( - 0.2, 0.9, kd ) );
       irradiance *= mix( vec3( 1.0 ), kf * kt, kw ); iblIrradiance *= mix( vec3( 1.0 ), kf * kt, kw ); }
+    if ( uLVFill > 0.0 && uLVP.w < 0.5 ) { vec3 lvF = 1.0 + uLVFill * uLVOn * smoothstep( 0.02, 0.26, lv_.r ) * mix( vec3( 1.10, 1.0, 0.86 ), vec3( 0.88, 1.0, 1.16 ), 0.5 + 0.5 * lvN.y ); irradiance *= lvF; iblIrradiance *= lvF; }      // clear day: shade is lit by the whole blue sky, walls also by the ground in the sun
     irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
     #ifdef FX_LV
       radiance *= fxRef;                                                                                             // puddles (src/surface-fx.js)
@@ -348,7 +349,8 @@ export class LightVolume {
     const il = this.world?.indoorLights, p = il ? il.power ?? 1 : 1; this.lampP += (p - this.lampP) * Math.min(1, dt * 8);
     { const c = this.g.camera.position; LV.uLVEye.value = this.ready ? this.skyAt(c.x, c.y, c.z) : 1; }
     const K = EYE.K; LV.uLVLamp.value.setRGB(1.0, 0.84, 0.62).multiplyScalar(5.6 * this.lampP / K);
-    LV.uLVSun.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather !== 'clear' && !wx?.isNight ? 0.3 : 1;      // behind clouds the sun is no lamp: no white glare on wet concrete where one looks towards it
+    LV.uLVSun.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather !== 'clear' && !wx?.isNight ? 0.14 : 1;      // behind clouds the sun is no lamp: no white glare on wet concrete where one looks towards it
+    LV.uLVFill.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather === 'clear' && (wx?.opts?.time || 'day') === 'day' ? (this.g.world.ash?.snow ? 0.5 : 1.1) : 0;
     LV.uLVOut.value = !this.g.world?.wx && wx?.opts?.weather === 'clear' && !wx?.isNight ? 0.3 : 1;      // a lamp over a door hardly shows on a floor in full daylight
     LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.25 : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
   }

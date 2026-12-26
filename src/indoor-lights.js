@@ -116,6 +116,7 @@ export class IndoorLights {
     for (let i = 0; i < nx && k < MAX_PER_ROOM; i++) for (let j = 0; j < nz && k < MAX_PER_ROOM; j++, k++) {
       let x = x0 + (i + 0.5) * (w / nx), z = z0 + (j + 0.5) * (d / nz); const turn = kind === 'panel' ? w > d : d > w;
       if (kind === 'panel') { x = turn ? (Math.floor(x / G) + 0.5) * G : Math.round(x / G) * G; z = turn ? Math.round(z / G) * G : (Math.floor(z / G) + 0.5) * G; }   // on the grid of the ceiling panels
+      if (this.w.skyHoles?.some((q) => x > q[0] - 0.4 && x < q[2] + 0.4 && z > q[1] - 0.4 && z < q[3] + 0.4)) continue;      // the roof is gone there
       this.lamps.push({
         x, z, y: r.ceilY != null ? r.ceilY - (kind === 'panel' ? 0.004 : 0.085) : y0 + h - 0.1 - drop, kind, p: Math.max(1, (h / 3.2) ** 1.7), r: Math.max(8.5, h * 1.9),   // power / reach in the light volume (high-bay lamps)
         bay: kind === 'bay', rot: turn, top: y0 + h, y0,

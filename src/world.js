@@ -1,3 +1,4 @@
+import { around } from './around.js';
 import * as THREE from 'three';
 import { IndoorLights } from './indoor-lights.js';
 import { createNoise2D, mulberry32 } from './noise.js';
@@ -373,13 +374,13 @@ export class World {
   }
 
   /** Rectangular room/building shell. ops: {n,s,e,w}: arrays of {at (world coord along wall), w, y0, y1} */
-  shell(x0, z0, x1, z1, y0, h, { t = 0.3, mat = 'concrete', ops = {}, roof = true, floor = true, roofMat, floorMat = 'floor', roofT = 0.3, style = null, rooms = null } = {}) {   // style: src/maps/interior.js · rooms: the parts a partitioned storey consists of
+  shell(x0, z0, x1, z1, y0, h, { t = 0.3, mat = 'concrete', ops = {}, roof = true, floor = true, roofMat, floorMat = 'floor', roofT = 0.3, style = null, rooms = null, hole = null } = {}) {   // style: src/maps/interior.js · rooms: the parts a partitioned storey consists of
     this.wall('x', z0, x0 - t / 2, x1 + t / 2, y0, h, t, mat, ops.n || []);   // span the corners (no see-through slits)
     this.wall('x', z1, x0 - t / 2, x1 + t / 2, y0, h, t, mat, ops.s || []);
     this.wall('z', x0, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops.w || []);
     this.wall('z', x1, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops.e || []);
     const fl = style && floorOf(this, style); if (floor) this.B(x0, y0 - 0.02, z0, x1, y0 + 0.04, z1, fl ? fl[0] : floorMat, { collide: y0 > 0.1, ...(fl ? fl[1] : {}) });
-    if (roof) this.B(x0 - 0.3, y0 + h, z0 - 0.3, x1 + 0.3, y0 + h + roofT, z1 + 0.3, roofMat || mat);
+    if (roof) for (const r of hole ? around([x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3], hole) : [[x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3]]) this.B(r[0], y0 + h, r[1], r[2], y0 + h + roofT, r[3], roofMat || mat);
     if (roof && mat !== 'tarp') { if (rooms) this.rooms = [...(this.rooms || []), ...rooms.map((r) => ({ y0, h, ...r }))]; (this.rooms ||= []).push({ x0, z0, x1, z1, y0, h, over: 0.3, roofT, style, ...(rooms ? { shell: true } : {}) }); }   // ceiling lamps (indoor-lights.js)
   }
 
