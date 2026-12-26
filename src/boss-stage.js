@@ -42,7 +42,7 @@ export function vowsHTML() {
 
 // ------------------------------------------------------------ the entrance
 let I = null;
-const LEN = 3.8, SLOW = 0.05;
+const LEN = 3.8, SLOW = 0.0005;      // the world (and the raid clock) stands still while the camera is on him
 export const introOn = () => !!I;
 /** Somebody is shooting at the player or stands close by. */
 function busy(g) {
