@@ -4,6 +4,7 @@
 // w,h = grid size (cells). price = base trader value (credits ₵).
 // ============================================================
 
+import { GUN_DMG } from './hp-scale.js';
 import { BARREL_ITEMS, BARREL_LOOT } from './barrels.js';
 import { ATTACH_EXTRA, ATTACH_LOOT, applyAttachTweaks } from './attach-extra.js';   // foregrips / suppressor variants / thin-rim optics   // weapon-specific barrels (mod slot 'barrel')
 
@@ -229,6 +230,26 @@ export const ITEMS = {
     color: '#3a2226', desc: '機関部を後方に収めた次世代ブルパップPDW。上部に載る半透明の50連マガジンと専用の4.7x30mm高速弾で、毎分900発の連射を最小限の反動で撃ち続けられる。標準弾でも貫通力は5.56mm徹甲弾に迫る。【至宝】',
   },
 
+  // ---- 討伐工房 (src/boss-forge.js): made from what the bosses of a boss raid leave behind, never found, never sold. Same guns as their bosses' (glb), one step above them.
+  w_rasetsu: {
+    glb: 'autoshot_aa12', name: 'AA-12改「羅刹」フルオート散弾銃', short: '羅刹', type: 'weapon', slot: 'primary', cls: 'shotgun', w: 4, h: 2, price: 900000, rarity: 'mythic',
+    caliber: '12g', mag: 20, rpm: 400, modes: ['auto', 'semi'], magFed: true, recoil: 1.25, spread: 0.0082, adsZoom: 1.3, ergo: 60, model: 'autoshot',
+    reloadTime: 3.0, noMods: ['mag'], sound: 'autoshot', noTrade: true, bossOnly: true, skin: 'r_rasetsu',
+    color: '#5a1f1c', desc: '「金剛」の散弾銃を討伐工房で組み直した一丁。機関部を磨き直して連射が上がり、反動は素直になった。毎分400発の散弾が正面を塗り潰す。【至宝 — 討伐工房】',
+  },
+  w_hakko: {
+    glb: 'sniper_mk22', name: 'MK22改「白虹」狙撃銃', short: '白虹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1100000, rarity: 'mythic',
+    caliber: '8.4', mag: 10, rpm: 125, modes: ['semi'], recoil: 2.05, spread: 0.00105, adsZoom: 1.6, ergo: 47, model: 'sniper', optic: 'md_8x',
+    reloadTime: 2.8, sound: 'sniper', noTrade: true, bossOnly: true, skin: 'r_hakko',
+    color: '#d8dfe6', desc: '「氷雨」の狙撃銃に試作の照準コアを組み込んだ一丁。.338を半自動で撃ちながら、二発目の狙いがほとんど逃げない。【至宝 — 討伐工房】',
+  },
+  w_yoiyami: {
+    glb: 'smg_sd', name: 'MP5SD改「宵闇」消音短機関銃', short: '宵闇', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 850000, rarity: 'mythic',
+    caliber: '9x19', mag: 40, rpm: 1120, modes: ['auto', 'semi'], recoil: 0.38, spread: 0.0070, adsZoom: 1.4, ergo: 97, model: 'smg',
+    reloadTime: 1.8, sound: 'pdw', noTrade: true, bossOnly: true, skin: 'r_yoiyami',
+    color: '#1d1a26', desc: '「朧」の消音短機関銃を討伐工房で詰め直した一丁。毎分1120発でも銃口が跳ねず、音は布を裂く程度。【至宝 — 討伐工房】',
+  },
+
   // ---- repair kits (src/repair.js kitRepair): drag onto armor / helmet, or right-click the armor → 修理キットで修理. it.uses = points left
   rk_armor: { name: 'アーマー修理キット', short: '修理A', type: 'repairkit', kit: 'armor', uses: 150, w: 2, h: 1, price: 52000, color: '#4a4a3a', desc: 'ボディアーマーと装甲リグ用の修理キット。合計150ポイント分の耐久を直せる。マッチ中専用（拠点での修理は修理台で行う）。修理台より最大耐久が多く減る。' },
   rk_helmet: { name: 'ヘルメット修理キット', short: '修理H', type: 'repairkit', kit: 'helmet', uses: 80, w: 1, h: 1, price: 28000, color: '#3d4a5a', desc: 'ヘルメット用の修理キット。合計80ポイント分の耐久を直せる。マッチ中専用（拠点での修理は修理台で行う）。修理台より最大耐久が多く減る。' },
@@ -381,8 +402,8 @@ export const ITEMS = {
   hm_fast: { name: '高機動ヘルメット「隼」', short: '隼', type: 'helmet', armorClass: 4, maxDur: 40, w: 2, h: 2, price: 96000, minLv: 14, color: '#5a5240', desc: '耳を出したハイカット形状の軽量防弾ヘルメット。音を遮らず、ライフル弾にも耐える。' },
   hm_maska: { name: '重装ヘルメット「鉄面」', short: '鉄面', type: 'helmet', armorClass: 5, maxDur: 55, w: 2, h: 2, price: 185000, speed: -0.03, minLv: 25, color: '#2e3230', desc: '鋼鉄製の面頬付き重装ヘルメット。ほとんどのライフル弾を止める。' },
   hm_heavy: { name: '重装フェイスシールド付ヘルメット', short: 'Heavy', type: 'helmet', armorClass: 4, maxDur: 45, w: 2, h: 2, price: 78000, color: '#252825', desc: '顔面まで覆う重装ヘルメット。' },
-  // night-vision helmet: toggle the monocular with [N] (src/weather.js)
-  hm_nv2: { name: '暗視ヘルメット NV-2', short: 'NV-2', type: 'helmet', armorClass: 2, maxDur: 28, w: 2, h: 2, price: 62000, color: '#3a4236', nvg: true, desc: '暗視装置を一体化した軽量ヘルメット。[N] で暗視ゴーグルを切替える。夜間・濃霧での視界を大きく改善するが、視野周辺は暗くなる。' },
+  // night-vision helmet: toggle the monocular with [O] (src/weather.js)
+  hm_nv2: { name: '暗視ヘルメット NV-2', short: 'NV-2', type: 'helmet', armorClass: 2, maxDur: 28, w: 2, h: 2, price: 62000, color: '#3a4236', nvg: true, desc: '暗視装置を一体化した軽量ヘルメット。[O] で暗視ゴーグルを切替える。夜間・濃霧での視界を大きく改善するが、視野周辺は暗くなる。' },
 
   // ---------------- backpacks (container) ----------------
   bp_sling: { name: 'スリングバッグ', short: 'Sling', type: 'backpack', gw: 3, gh: 3, w: 2, h: 2, price: 9000, color: '#5b5141', desc: '小型の肩掛けバッグ。' },
@@ -501,10 +522,10 @@ export const ITEMS = {
 
   // ---------------- meds ----------------
   m_band: { name: '包帯', short: '包帯', type: 'med', w: 1, h: 1, uses: 1, price: 2500, heal: 0, stopBleed: true, useTime: 2.2, color: '#d8d2c0', desc: '出血を止める。[4]' },
-  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 900, price: 14000, heal: 900, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量900）。[5]' },
-  m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 4, price: 30000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '機能停止した部位を修復する（4回）。[6]' },
-  m_surg2: { name: '高度外科キット「白衣」', short: '白衣', type: 'med', w: 2, h: 1, uses: 7, price: 120000, minLv: 12, restore: true, stopBleed: true, painkiller: 90, useTime: 4.5, color: '#d8dde2', desc: '野戦病院仕様の上位外科キット。機能停止した部位の修復（7回）と止血、さらに90秒の鎮痛まで一度にこなす。処置も外科キットや「鉗子」より速い。体力の回復は大型医療キット「千寿」で。[6]' },
-  m_kit2: { name: '大型医療キット「千寿」', short: '千寿', type: 'med', w: 2, h: 1, uses: 2000, price: 46000, minLv: 6, heal: 2000, stopBleed: true, useTime: 4.0, color: '#8e2a2a', desc: '体力を回復し出血を止める大型の医療キット（総回復量2000）。応急キットの2倍以上の容量。[5]' },
+  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 895, price: 14000, heal: 895, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量200）。[5]' },
+  m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 4, price: 30000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '手足の骨折を治す（4回）。[6]' },
+  m_surg2: { name: '高度外科キット「白衣」', short: '白衣', type: 'med', w: 2, h: 1, uses: 7, price: 120000, minLv: 12, restore: true, stopBleed: true, painkiller: 90, useTime: 4.5, color: '#d8dde2', desc: '野戦病院仕様の上位外科キット。骨折の治療（7回）と止血、さらに90秒の鎮痛まで一度にこなす。処置も外科キットより速い。体力の回復は医療キットで。[6]' },
+  m_kit2: { name: '大型医療キット「千寿」', short: '千寿', type: 'med', w: 2, h: 1, uses: 1989, price: 46000, minLv: 6, heal: 1989, stopBleed: true, useTime: 4.0, color: '#8e2a2a', desc: '体力を回復し出血を止める大型の医療キット（総回復量445）。応急キットの2倍以上の容量。[5]' },
   m_pain: { name: '鎮痛剤', short: '鎮痛', type: 'med', w: 1, h: 1, uses: 4, price: 6000, painkiller: 180, useTime: 1.6, color: '#d0b040', desc: '3分間（180秒）、負傷による手ブレ・鈍足を抑える。[7]' },
   // stimulants / debuff clearing drugs (timed effects: src/med-fx.js). fxText = effect line for tooltip / trader.
   m_gel: { name: '糖質ジェル「一息」', short: '一息', type: 'med', w: 1, h: 1, uses: 2, price: 3800, useTime: 1.2, sfx: 'gel', fx: { stamina: 50, stim: { t: 20, regen: 1.5, drain: 1 } }, fxText: 'スタミナ+50・20秒 回復速度×1.5', fxTag: 'STAM +50', color: '#e0a040', desc: '吸い口付きパウチの速効性糖質ジェル。息が上がった時に一口でスタミナを持ち直す（2回分）。[8]' },
@@ -512,19 +533,19 @@ export const ITEMS = {
   m_stim2: { name: '強化持久剤「迅雷」', short: '迅雷', type: 'med', w: 1, h: 1, uses: 1, price: 68000, minLv: 8, useTime: 1.2, sfx: 'injector', fx: { stamina: 100, stim: { t: 150, regen: 3, drain: 0.25 } }, fxText: 'スタミナ全快・150秒 回復速度×3／疾走消費−75%', fxTag: 'STAM 全快 · 150s', color: '#e0662a', desc: '軍用の強化型持久剤。2分半ほぼ無尽蔵に走れ、効果が切れた後の反動もない。[8]' },
   m_clear: { name: '感覚回復点鼻薬「澄」', short: '澄', type: 'med', w: 1, h: 1, uses: 2, price: 8200, useTime: 0.9, sfx: 'nasal', fx: { cleanse: 'sensory', immune: 20 }, fxText: '閃光・耳鳴り・手の震え・倦怠・怯みを解除／20秒 感覚異常耐性', fxTag: '感覚異常解除 · 耐性20s', color: '#4ab0d0', desc: '鼻腔から吸収させる神経安定剤。閃光による眩み・耳鳴り・震え・倦怠をすぐに消し、しばらく再発を防ぐ（2回分）。[9]' },
   m_light: { name: '装備軽量化剤「羽衣」', short: '羽衣', type: 'med', w: 1, h: 1, uses: 1, price: 84000, minLv: 10, useTime: 1.4, sfx: 'injector', fx: { unburden: 180, stamina: 20 }, fxText: '180秒 アーマー・リグ・バックパックによる移動速度低下を無効（スタミナ +20）', fxTag: '装備負荷無効 180s', color: '#5fb0a8', desc: '筋出力を一時的に底上げする注射。重装備でも身軽に動けるようになる。' },
-  m_clear2: { name: '万能解除注射「白紙」', short: '白紙', type: 'med', w: 1, h: 1, uses: 3, price: 112000, minLv: 12, useTime: 1.6, sfx: 'injector', fx: { cleanse: 'all', immune: 60, numb: 90 }, fxText: '全状態異常を解除（出血・感覚異常・副作用）／90秒 部位不全を抑制／60秒 全状態異常耐性', fxTag: '全解除 · 耐性60s', color: '#9a6ad8', desc: '研究施設由来の多成分注射。出血も眩みも副作用もまとめて「白紙」に戻し、1分間あらゆる状態異常を受け付けない（3回分）。[9]' },
+  m_clear2: { name: '万能解除注射「白紙」', short: '白紙', type: 'med', w: 1, h: 1, uses: 3, price: 112000, minLv: 12, useTime: 1.6, sfx: 'injector', fx: { cleanse: 'all', immune: 60, numb: 90 }, fxText: '全状態異常を解除（出血・感覚異常・副作用）／90秒 骨折の影響を抑制／60秒 全状態異常耐性', fxTag: '全解除 · 耐性60s', color: '#9a6ad8', desc: '研究施設由来の多成分注射。出血も眩みも副作用もまとめて「白紙」に戻し、1分間あらゆる状態異常を受け付けない（3回分）。[9]' },
 
   // ---- 紫・金の医薬品（下位互換 → 上位互換のライン）----
   // 止血: 包帯(灰) → 圧迫止血帯「結」(紫) → 再生ドレッシング「金繕」(金)
-  m_band2: { name: '圧迫止血帯「結」', short: '止血帯', type: 'med', w: 1, h: 1, uses: 4, price: 38000, minLv: 5, stopBleed: true, bandHeal: 60, useTime: 1.2, color: '#a873e0', fxText: '止血時に体力+60', desc: '包帯の上位互換。強く締めて素早く止血し、4回使える。止血のたびに体力も少し戻る。[4]' },
-  m_band3: { name: '再生ドレッシング「金繕」', short: '金繕', type: 'med', w: 1, h: 1, uses: 8, price: 72000, minLv: 12, stopBleed: true, bandHeal: 150, useTime: 0.8, color: '#e8c03a', fxText: '止血時に体力+150', desc: '「結」の上位互換。傷口に貼るだけで止血と組織再生を促す金糸入りの被覆材。8回使え、処置は一瞬。[4]' },
+  m_band2: { name: '圧迫止血帯「結」', short: '止血帯', type: 'med', w: 1, h: 1, uses: 4, price: 38000, minLv: 5, stopBleed: true, bandHeal: 67, useTime: 1.2, color: '#a873e0', fxText: '止血時に体力+15', desc: '包帯の上位互換。強く締めて素早く止血し、4回使える。止血のたびに体力も少し戻る。[4]' },
+  m_band3: { name: '再生ドレッシング「金繕」', short: '金繕', type: 'med', w: 1, h: 1, uses: 8, price: 72000, minLv: 12, stopBleed: true, bandHeal: 156, useTime: 0.8, color: '#e8c03a', fxText: '止血時に体力+35', desc: '包帯の上位互換。傷口に貼るだけで止血と組織再生を促す金糸入りの被覆材。8回使え、処置は一瞬。[4]' },
   // 回復: 応急キット(緑) → 大型医療キット「千寿」(紫) → 戦術医療キット「不死鳥」(金)
-  m_kit3: { name: '戦術医療キット「不死鳥」', short: '不死鳥', type: 'med', w: 2, h: 1, uses: 4500, price: 110000, minLv: 14, heal: 4500, stopBleed: true, restore: true, useTime: 3.0, color: '#e8c03a', desc: '「千寿」の上位互換。総回復量4500、処置も速く、止血に加えて機能停止した部位まで修復する。[5]' },
+  m_kit3: { name: '戦術医療キット「不死鳥」', short: '不死鳥', type: 'med', w: 2, h: 1, uses: 4470, price: 110000, minLv: 14, heal: 4470, stopBleed: true, restore: true, autoPain: 90, useTime: 3.0, color: '#e8c03a', desc: '応急キットの上位互換。総回復量1000、処置も速く、止血に加えて骨折まで治す。[5]' },
   // 外科: 外科キット(青) → 外科キット「鉗子」(紫) → 高度外科キット「白衣」(金)
-  m_surg3: { name: '外科キット「鉗子」', short: '鉗子', type: 'med', w: 2, h: 1, uses: 5, price: 46000, minLv: 8, restore: true, stopBleed: true, useTime: 6.0, color: '#a873e0', desc: '外科キットの上位互換。部位の修復（5回）に止血も加わり、処置も速い。[6]' },
+  m_surg3: { name: '外科キット「鉗子」', short: '鉗子', type: 'med', w: 2, h: 1, uses: 5, price: 46000, minLv: 8, restore: true, stopBleed: true, useTime: 6.0, color: '#a873e0', desc: '外科キットの上位互換。骨折の治療（5回）に止血も加わり、処置も速い。[6]' },
   // 鎮痛: 鎮痛剤(灰) → 強力鎮痛剤「無痛」(紫) → 鎮痛アンプル「鎮魂」(金)
   m_pain2: { name: '強力鎮痛剤「無痛」', short: '無痛', type: 'med', w: 1, h: 1, uses: 6, price: 40000, minLv: 6, painkiller: 420, useTime: 1.2, color: '#a873e0', desc: '鎮痛剤の上位互換。7分間（420秒）、負傷による手ブレ・鈍足を抑える。6回分。[7]' },
-  m_pain3: { name: '鎮痛アンプル「鎮魂」', short: '鎮魂', type: 'med', w: 1, h: 1, uses: 8, price: 75000, minLv: 12, painkiller: 900, stopBleed: true, useTime: 0.8, color: '#e8c03a', desc: '「無痛」の上位互換。15分間（900秒）痛みを遮断し、同時に止血もする。8回分。[7]' },
+  m_pain3: { name: '鎮痛アンプル「鎮魂」', short: '鎮魂', type: 'med', w: 1, h: 1, uses: 8, price: 75000, minLv: 12, painkiller: 900, stopBleed: true, useTime: 0.8, color: '#e8c03a', desc: '鎮痛剤の上位互換。15分間（900秒）痛みを遮断し、同時に止血もする。8回分。[7]' },
   // 持久: 糖質ジェル(灰) → 持久注射「疾風」(青) → 持久注射「烈風」(紫) → 強化持久剤「迅雷」(金)
   m_stim3: { name: '持久注射「烈風」', short: '烈風', type: 'med', w: 1, h: 1, uses: 1, price: 42000, minLv: 6, useTime: 1.1, sfx: 'injector', fx: { stamina: 100, stim: { t: 100, regen: 2.5, drain: 0.35 } }, fxText: 'スタミナ全快・100秒 回復速度×2.5／疾走消費−65%', fxTag: 'STAM 全快 · 100s', color: '#a873e0', desc: '「疾風」の上位互換。効果時間と回復速度が伸びた改良型の自動注射器。[8]' },
   // 感覚解除: 点鼻薬「澄」(灰) → 点鼻薬「澄・改」(紫) → 万能解除注射「白紙」(金)
@@ -632,6 +653,9 @@ for (const d of Object.values(ITEMS)) {
 // guns only a boss carries: dearer than any gold gun of the shops (2026-12-26). Everything else that had been raised with them went back to its old price
 // when the player asked for it. The colour stays: it comes from price0 / rarity.
 const NEW_PRICE = { w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000 };
+// 2026-12-26, agreed with the player: purple valuables ×1.5, gold ones ×2, medicine −40 % to buy and to sell. Bosses' guns and gear stay; not
+// not the moon rock, whose price was named by the player.
+const FIXED_PRICE = new Set(['l_moonrock']);
 export function applyEconTune(rarityOf) {
   if (applyEconTune.done) return;
   applyEconTune.done = true;
@@ -642,10 +666,18 @@ export function applyEconTune(rarityOf) {
     const r = r0[id];
     if (d.type === 'weapon' && r === 4) d.price = nicePrice(d.price * 0.5);
     else if (r === 4 && (d.type === 'armor' || d.type === 'helmet' || d.type === 'rig' || d.type === 'backpack' || d.type === 'mod')) d.price = nicePrice(d.price * 1.3);
-    else if (d.type === 'ammo' && (r === 3 || r === 4)) { d.rarity = r; if (d.price0 == null) d.price0 = d.price; d.price = Math.round(d.price * 2); }
+    else if (d.type === 'ammo' && (r === 3 || r === 4)) { d.rarity = r; if (d.price0 == null) d.price0 = d.price; d.price = Math.round(d.price * 3); }      // purple / gold rounds: ×2, then ×1.5 (2026-12-27)
+  }
+  for (const [id, d] of Object.entries(ITEMS)) {
+    if (!(d.price > 0) || FIXED_PRICE.has(id)) continue;
+    const k = d.type === 'loot' && (d.bossOnly || id === 'l_bossmedal') ? 2.5 :      // the bosses' things ×2.5, agreed 2026-12-26
+      d.bossOnly ? 1 : d.type === 'med' ? 0.6 : d.type === 'loot' ? [1, 1, 1, 1.5, 2, 1][r0[id]] : 1;
+    if (k !== 1) { d.price0 ??= d.price; d.price = nicePrice(d.price * k); }
   }
   for (const [id, p] of Object.entries(NEW_PRICE)) { const d = ITEMS[id]; if (d) { d.price0 ??= d.price; if (d.maxDur) d.repairPrice = d.price; d.price = p; } }      // repairPrice: mending costs what it did (repair.js)
 }
+
+for (const d of Object.values(ITEMS)) if (d.type === 'ammo' && d.dmg) d.dmg = Math.round(d.dmg * GUN_DMG * 10) / 10;
 
 export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金', repairkit: '修理キット' };
 
@@ -653,6 +685,11 @@ export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon:
 /** Retired ammo ids -> kept id (same caliber, nearest tier). Applied on item creation and save load. */
 export const AMMO_ALIAS = { a_9hp: 'a_9fmj', a_556sp: 'a_556fmj', a_762sub: 'a_762fmj', a_84m: 'a_84tr', a_12bird: 'a_12buck', a_84sp: 'a_84fmj', a_68std: 'a_68fmj', a_68ap: 'a_68fmj', a_68ss: 'a_68fmj' };   // 6.8 mm: only purple and gold are left
 export const normId = (id) => AMMO_ALIAS[id] || id;
+// 薬は系統ごとに下位版と上位版の2つだけ（2026-12-27）: the middle grades are found and sold nowhere; loot lists name the lower one
+for (const id of ['m_band2', 'm_kit2', 'm_surg3', 'm_pain2', 'm_stim', 'm_stim3', 'm_clear3']) ITEMS[id].dropped = true;
+// レアリティ: 下位版は緑(1)か青(2)、上位版は紫(3)。効果が2つ分ある上位版だけ金(4)
+for (const [id, r] of Object.entries({ m_band: 1, m_kit: 2, m_surg: 2, m_pain: 1, m_gel: 1, m_clear: 1, m_band3: 4, m_kit3: 4, m_surg2: 4, m_pain3: 4, m_stim2: 3, m_clear2: 4, m_light: 4 })) ITEMS[id].medRank = r;
+
 /** Deep-rewrite retired ammo ids found in string values of a loaded save (in place). */
 export function migrateAmmoIds(o) {
   if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = o[i]; if (typeof v === 'string') { if (AMMO_ALIAS[v]) o[i] = AMMO_ALIAS[v]; } else migrateAmmoIds(v); } }
@@ -663,13 +700,15 @@ export function migrateAmmoIds(o) {
 export const LOOT_TABLES = {
   crate: { name: '木箱', gw: 4, gh: 4, rolls: [2, 5], items: [['rig_belt', 2], ['l_bolts', 10], ['l_wire', 8], ['l_fuse', 8], ['l_tape', 6], ['l_tools', 4], ['l_fuel', 2], ['l_battery', 2], ['a_9fmj', 6, [15, 40]], ['a_556fmj', 5, [15, 40]], ['a_12buck', 4, [6, 14]], ['a_11jsp', 1, [6, 12]], ['m_band', 4], ['a_9fmj', 3, [10, 30]], ['a_12buck', 4, [6, 16]], ['a_556fmj', 2, [10, 30]], ['a_762sp', 1, [6, 20]], ['rig_harness', 1.5], ['bp_waist', 1.5], ['bp_roll', 0.8], ['ar_inner', 0.8], ['l_pliers', 4], ['l_plug', 4], ['l_cord', 4], ['l_drill', 2], ['l_motor', 1.5], ['l_tube', 1.5], ['l_candle', 3]] },
   toolbox: { name: '工具箱', gw: 3, gh: 3, rolls: [1, 4], items: [['rk_armor', 1.2], ['rk_helmet', 1.5], ['md_vgrip', 2], ['md_brake', 1], ['md_pg_std', 1], ['md_fg_basic', 1], ['md_flash', 1], ['md_hstop', 1], ['md_light', 1], ['l_bolts', 10], ['l_wire', 8], ['l_fuse', 8], ['l_tape', 8], ['l_tools', 5], ['l_circuit', 3], ['l_pliers', 4], ['l_plug', 3], ['l_drill', 2.5], ['l_motor', 1.5]] },
-  medcase: { name: '医療ケース', gw: 3, gh: 3, rolls: [2, 5], items: [['m_surg2', 0.35], ['m_kit3', 0.12], ['m_kit2', 1.2], ['m_band2', 1.5], ['m_band3', 0.25], ['m_surg3', 0.7], ['m_pain2', 1.4], ['m_pain3', 0.22], ['m_stim3', 0.8], ['m_clear3', 1.0], ['m_band', 10], ['m_kit', 6], ['m_pain', 6], ['m_surg', 2], ['l_scanner', 1], ['m_gel', 5], ['m_stim', 2], ['m_clear', 4], ['m_stim2', 0.6], ['m_clear2', 0.4], ['m_light', 0.45], ['l_ampoule', 1.5], ['l_defib', 0.5], ['l_vaccine', 0.12], ['l_soap', 2]] },
+  medcase: { name: '医療ケース', gw: 3, gh: 3, rolls: [2, 5], items: [['m_surg2', 0.35], ['m_kit3', 0.12], ['m_kit', 1.2], ['m_band', 1.5], ['m_band3', 0.25], ['m_surg', 0.7], ['m_pain', 1.4], ['m_pain3', 0.22], ['m_gel', 0.8], ['m_clear', 1.0], ['m_band', 10], ['m_kit', 6], ['m_pain', 6], ['m_surg', 2], ['l_scanner', 1], ['m_gel', 5], ['m_gel', 2], ['m_clear', 4], ['m_stim2', 0.6], ['m_clear2', 0.4], ['m_light', 0.45], ['l_ampoule', 1.5], ['l_defib', 0.5], ['l_vaccine', 0.12], ['l_soap', 2]] },
   weaponbox: { name: '武器ケース', gw: 5, gh: 3, rolls: [1, 4], items: [['md_reddot', 3], ['md_holo', 2], ['md_4x', 1], ['md_lpvo6', 0.25], ['md_prism', 2], ['md_comp', 2], ['md_flash', 3], ['md_stubby', 2], ['md_hstop', 2], ['md_fg_basic', 2], ['md_pg_std', 2], ['md_pg_ergo', 1], ['md_pg_cqb', 0.8], ['md_stk_fold', 0.8], ['md_stk_cqb', 0.8], ['md_stk_skel', 0.5], ['md_fg_half', 0.4], ['md_stk_adj', 2], ['md_stk_fixed', 1], ['md_stk_pistol', 1], ['md_laser', 2], ['md_light', 3], ['md_vgrip', 3], ['md_brake', 2], ['md_supp9', 1], ['md_mag9p', 2], ['md_mag9s', 1], ['md_tube', 2], ['br_kr556_s', 0.4], ['br_vk5_s', 0.4], ['br_px9_s', 0.4], ['br_s12_s', 0.3], ['br_kr556_l', 0.2], ['br_vk5_l', 0.2], ['br_mr762_s', 0.2], ['br_sa12_s', 0.2], ['br_rx9_s', 0.2], ['w_px9', 4], ['w_vk5', 3], ['w_s12', 3], ['w_kr556', 2], ['w_mr762', 1], ['w_rv11', 2], ['w_rx9', 2], ['w_sa12', 2], ['w_br762', 1], ['a_11jsp', 3, [6, 18]], ['a_9ap', 4, [10, 30]], ['a_556fmj', 5, [20, 50]], ['a_556ap', 2, [10, 30]], ['a_762fmj', 3, [10, 30]], ['a_762ap', 1, [5, 20]], ['a_12slug', 3, [5, 15]], ['t_frag', 3], ['t_flash', 2], ['t_smoke', 2], ['t_knife', 3, [2, 4]], ['a_9sub', 2, [10, 30]], ['a_9fmj', 2, [10, 30]], ['a_556tr', 2, [15, 40]], ['a_762fmj', 1.5, [10, 24]], ['a_11hp', 1.5, [6, 18]], ['a_12fl', 2, [5, 14]], ['a_12sabot', 0.8, [4, 10]], ['a_9ss', 0.8, [10, 30]], ['rig_panel', 1], ['rig_raider', 0.4], ['ar_patrol', 0.8]] },
-  jacket: { name: '上着', gw: 2, gh: 2, rolls: [0, 3], items: [['cash', 6, [800, 9000]], ['l_cig', 2], ['m_band', 3], ['l_chain', 1], ['a_9fmj', 3, [5, 20]], ['m_pain', 2], ['a_9fmj', 1, [5, 15]], ['a_12buck', 1, [4, 10]], ['m_gel', 1.5], ['m_stim', 0.3], ['l_matches', 3], ['l_lighter', 0.8], ['l_powerbank', 1], ['l_ring', 0.3], ['l_rolex', 0.08]] },
-  safe: { name: '金庫', gw: 3, gh: 3, rolls: [1, 4], redBox: { kimitsu: 0.13, gokuhi: 0.19 }, items: [['cash', 10, [8000, 60000]], ['l_watch', 3], ['l_chain', 4], ['l_docs', 3], ['l_hdd', 2], ['l_scroll', 0.14], ['l_gpu', 0.22], ['l_paint', 0.04], ['l_statue', 0.028], ['l_diamond', 0.02], ['l_ring', 2.5], ['l_rolex', 1.2], ['l_goldbar', 0.6], ['l_coins', 0.2], ['l_ledger', 1.5], ['l_lighter', 1.5], ['l_egg', 0.012]] },   // 経済調整: 至宝 weights ×0.4, rolls -1. orange (legendary) ≈ 10% per safe
+  jacket: { name: '上着', gw: 2, gh: 2, rolls: [0, 3], items: [['cash', 6, [800, 9000]], ['l_cig', 2], ['m_band', 3], ['l_chain', 1], ['a_9fmj', 3, [5, 20]], ['m_pain', 2], ['a_9fmj', 1, [5, 15]], ['a_12buck', 1, [4, 10]], ['m_gel', 1.5], ['m_gel', 0.3], ['l_matches', 3], ['l_lighter', 0.8], ['l_powerbank', 1], ['l_ring', 0.3], ['l_rolex', 0.08]] },
+  // ダイヤは 2/3 に (2026-12-27): its weight and these targets came down together, so the other red things stay as likely
+  // redBox: 掛け軸 comes up 2/3 as often as before (2026-12-26); the total went down by just that much, so every other red thing is as likely as it was
+  safe: { name: '金庫', gw: 3, gh: 3, rolls: [1, 4], redBox: { kimitsu: 0.1036, gokuhi: 0.1523 }, items: [['cash', 10, [8000, 60000]], ['l_watch', 3], ['l_chain', 4], ['l_docs', 3], ['l_hdd', 2], ['l_scroll', 0.0933], ['l_gpu', 0.22], ['l_paint', 0.04], ['l_statue', 0.028], ['l_diamond', 0.01333], ['l_ring', 2.5], ['l_rolex', 1.2], ['l_goldbar', 0.6], ['l_coins', 0.2], ['l_ledger', 1.5], ['l_lighter', 1.5], ['l_egg', 0.012]] },   // 経済調整: 至宝 weights ×0.4, rolls -1. orange (legendary) ≈ 10% per safe
   computer: { name: 'PC本体', gw: 2, gh: 3, rolls: [1, 3], items: [['l_circuit', 10], ['l_hdd', 4], ['l_fuse', 6], ['l_gpu', 0.5], ['l_ram', 6], ['l_ssd', 3], ['l_tube', 2], ['l_chip', 0.25], ['l_laptop', 0.6]] },
   filing: { name: '書類棚', gw: 4, gh: 2, rolls: [1, 4], items: [['cash', 6, [1000, 12000]], ['l_docs', 2], ['l_hdd', 2], ['l_cig', 3], ['l_whiskey', 2], ['l_tape', 3], ['l_coffee', 2], ['l_tea', 1.5], ['l_map', 1.5], ['l_ledger', 1], ['l_sake', 1], ['l_laptop', 0.6], ['l_matches', 2], ['l_candle', 2], ['l_soap', 1.5]] },
-  military: { name: '軍用物資箱', gw: 5, gh: 4, rolls: [2, 6], items: [['bp_carbon', 0.25], ['ar_police', 1.5], ['ar_scout', 0.5], ['ar_samurai', 0.3], ['ar_asura', 0.05], ['hm_fast', 0.6], ['hm_maska', 0.2], ['rk_armor', 1.5], ['rk_helmet', 1.5], ['md_4x', 2], ['md_8x', 1], ['md_6x', 1], ['md_lpvo6', 0.6], ['md_12x', 0.35], ['md_16x', 0.15], ['md_th13', 0.08], ['md_th28', 0.05], ['md_stk_heavy', 1], ['md_combo', 1], ['md_fg_heavy', 0.4], ['md_fg_bipod', 0.3], ['md_pg_rubber', 0.6], ['md_pg_heavy', 0.5], ['md_pg_thumb', 0.25], ['md_stk_cheek', 0.4], ['md_stk_pad', 0.3], ['md_stk_sniper', 0.15], ['br_kr556_m', 0.15], ['br_mr762_l', 0.15], ['br_br762_l', 0.12], ['br_lr84_l', 0.08], ['br_lm556_l', 0.1], ['br_m7_s', 0.02], ['md_mag556_40', 2], ['md_supp556', 1], ['md_supp762', 1], ['md_agrip', 2], ['md_drum556', 1], ['md_mag762_20', 0.5], ['md_mag762', 1], ['rig_chest', 2], ['rig_tac', 1], ['a_556ap', 4, [20, 60]], ['a_762ap', 3, [10, 30]], ['a_762fmj', 4, [20, 40]], ['ar_plate', 2], ['hm_ball', 3], ['bp_tac', 2], ['l_radio', 3], ['m_kit', 3], ['m_surg', 1], ['m_stim', 0.75], ['m_stim2', 0.4], ['m_clear', 1], ['m_clear2', 0.2], ['m_surg3', 0.5], ['m_pain2', 0.6], ['m_stim3', 0.5], ['m_clear3', 0.5], ['m_band2', 0.6], ['m_kit3', 0.06], ['w_kr556', 1], ['w_mr762', 1], ['w_br762', 1], ['w_lm556', 1], ['w_lr84', 1], ['md_supp84', 1], ['t_frag', 4], ['t_smoke', 2], ['t_flash', 2], ['t_knife', 2, [2, 5]], ['a_84fmj', 2, [5, 15]], ['a_84ap', 1, [5, 10]], ['a_11ap', 1, [6, 18]], ['a_556tr', 2, [20, 50]], ['a_556m', 0.5, [10, 30]], ['a_762m', 0.4, [10, 20]], ['a_762fmj', 1, [10, 30]], ['a_84tr', 0.8, [5, 12]], ['a_84tr', 0.25, [3, 8]], ['a_11sc', 0.6, [6, 15]], ['a_12sabot', 1, [5, 12]], ['a_47fmj', 0.8, [20, 50]], ['a_47ap', 0.3, [15, 30]], ['rig_assault', 1], ['rig_raider', 1], ['rig_spider', 0.3], ['bp_assault', 1.5], ['bp_raid', 1], ['bp_frame', 0.25], ['ar_patrol', 2], ['ar_assault', 1], ['ar_elite', 0.3], ['ar_fortress', 0.15], ['l_satphone', 0.8], ['l_chip', 0.4], ['l_thermal', 0.25], ['l_map', 1.5], ['l_powerbank', 1.5]] },
+  military: { name: '軍用物資箱', gw: 5, gh: 4, rolls: [2, 6], items: [['bp_carbon', 0.25], ['ar_police', 1.5], ['ar_scout', 0.5], ['ar_samurai', 0.3], ['ar_asura', 0.05], ['hm_fast', 0.6], ['hm_maska', 0.2], ['rk_armor', 1.5], ['rk_helmet', 1.5], ['md_4x', 2], ['md_8x', 1], ['md_6x', 1], ['md_lpvo6', 0.6], ['md_12x', 0.35], ['md_16x', 0.15], ['md_th13', 0.08], ['md_th28', 0.05], ['md_stk_heavy', 1], ['md_combo', 1], ['md_fg_heavy', 0.4], ['md_fg_bipod', 0.3], ['md_pg_rubber', 0.6], ['md_pg_heavy', 0.5], ['md_pg_thumb', 0.25], ['md_stk_cheek', 0.4], ['md_stk_pad', 0.3], ['md_stk_sniper', 0.15], ['br_kr556_m', 0.15], ['br_mr762_l', 0.15], ['br_br762_l', 0.12], ['br_lr84_l', 0.08], ['br_lm556_l', 0.1], ['br_m7_s', 0.02], ['md_mag556_40', 2], ['md_supp556', 1], ['md_supp762', 1], ['md_agrip', 2], ['md_drum556', 1], ['md_mag762_20', 0.5], ['md_mag762', 1], ['rig_chest', 2], ['rig_tac', 1], ['a_556ap', 4, [20, 60]], ['a_762ap', 3, [10, 30]], ['a_762fmj', 4, [20, 40]], ['ar_plate', 2], ['hm_ball', 3], ['bp_tac', 2], ['l_radio', 3], ['m_kit', 3], ['m_surg', 1], ['m_gel', 0.75], ['m_stim2', 0.4], ['m_clear', 1], ['m_clear2', 0.2], ['m_surg', 0.5], ['m_pain', 0.6], ['m_gel', 0.5], ['m_clear', 0.5], ['m_band', 0.6], ['m_kit3', 0.06], ['w_kr556', 1], ['w_mr762', 1], ['w_br762', 1], ['w_lm556', 1], ['w_lr84', 1], ['md_supp84', 1], ['t_frag', 4], ['t_smoke', 2], ['t_flash', 2], ['t_knife', 2, [2, 5]], ['a_84fmj', 2, [5, 15]], ['a_84ap', 1, [5, 10]], ['a_11ap', 1, [6, 18]], ['a_556tr', 2, [20, 50]], ['a_556m', 0.5, [10, 30]], ['a_762m', 0.4, [10, 20]], ['a_762fmj', 1, [10, 30]], ['a_84tr', 0.8, [5, 12]], ['a_84tr', 0.25, [3, 8]], ['a_11sc', 0.6, [6, 15]], ['a_12sabot', 1, [5, 12]], ['a_47fmj', 0.8, [20, 50]], ['a_47ap', 0.3, [15, 30]], ['rig_assault', 1], ['rig_raider', 1], ['rig_spider', 0.3], ['bp_assault', 1.5], ['bp_raid', 1], ['bp_frame', 0.25], ['ar_patrol', 2], ['ar_assault', 1], ['ar_elite', 0.3], ['ar_fortress', 0.15], ['l_satphone', 0.8], ['l_chip', 0.4], ['l_thermal', 0.25], ['l_map', 1.5], ['l_powerbank', 1.5]] },
 };
 
 // the one blade small enough to be left in a pocket or a drawer (揚羽): carried out, it is unlocked like a boss's (bosses.js onRaidEnd)

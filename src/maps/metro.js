@@ -80,24 +80,24 @@ export const isUnderground = (x, z, y) => y < -1.2 && metroHeight(x, z) < -1;
 // → kc_met_suite 金 (ホテル4階 特別室). `map` = the map a key belongs to: full drop rate here, 1/3 on other maps (high-rate.js).
 const MET_KEYS = {
   key_met_pawn: {
-    name: '質屋「丸八」金庫室の鍵', short: '質屋', type: 'key', map: 'metro', w: 1, h: 1, uses: 15, price: 58000, buyMul: 2.4,
+    name: '質屋「丸八」金庫室の鍵', short: '質屋', type: 'key', map: 'metro', w: 1, h: 1, uses: 150, price: 58000, buyMul: 2.4,
     opens: 'met_pawn', opensName: '質屋 金庫室', area: '霧ヶ崎旧市街', color: '#b0884a',
     desc: '霧ヶ崎旧市街・駅北の長屋にある質屋の金庫室の鍵。質流れの貴金属と金庫が残っているという。',
   },
   kc_met_sig: {
-    name: '信号制御室カード〈緑〉', short: '緑カード', type: 'key', card: true, map: 'metro', tier: 1, w: 1, h: 1, uses: 16, price: 168000, buyMul: 2.2,
+    name: '信号制御室カード〈緑〉', short: '緑カード', type: 'key', card: true, map: 'metro', tier: 1, w: 1, h: 1, uses: 160, price: 168000, buyMul: 2.2,
     opens: 'met_signal', opensName: '地下駅 信号制御室', area: '霧ヶ崎旧市街', color: '#3a9a5a',
     desc: '霧ヶ崎駅の地下職員区画にある信号制御室の認証カード。制御盤の部品と職員の私物が手付かずのまま眠る。',
   },
   kc_met_ops: {
-    name: '保線指令室カード〈橙〉', short: '橙カード', type: 'key', card: true, map: 'metro', tier: 2, w: 1, h: 1, uses: 12, price: 820000, buyMul: 2.2,
+    name: '保線指令室カード〈橙〉', short: '橙カード', type: 'key', card: true, map: 'metro', tier: 2, w: 1, h: 1, uses: 120, price: 820000, buyMul: 2.2,
     opens: 'met_ops', opensName: '保線区事務所2階 指令室', area: '霧ヶ崎旧市街', color: '#d8782a',
     desc: '霧ヶ崎旧市街・大通り東の保線区事務所2階にある指令室の認証カード。封鎖の日に運び込まれた金庫と警備の装備が置き去りになっている。',
   },
   kc_met_suite: {
-    name: 'ホテル特別室カード〈金〉', short: '金カード', type: 'key', card: true, map: 'metro', tier: 3, w: 1, h: 1, uses: 10, price: 2700000, noTrade: true,
+    name: 'ホテル特別室カード〈金〉', short: '金カード', type: 'key', card: true, map: 'metro', tier: 3, w: 1, h: 1, uses: 100, price: 2700000, noTrade: true, buyMul: 2.2,
     opens: 'met_suite', opensName: 'ホテル霧ヶ崎4階 特別室', area: '霧ヶ崎旧市街', color: '#c9a23a',
-    desc: 'ホテル霧ヶ崎の最上階・特別室を開く最上級カード。取引不可。逃げ遅れた資産家が持ち込んだ最高機密金庫が二基、封を切られぬまま残る。',
+    desc: 'ホテル霧ヶ崎の最上階・特別室を開く最上級カード。闇市の「夜鷹」で買える（買い取りはしない）。逃げ遅れた資産家が持ち込んだ最高機密金庫が二基、封を切られぬまま残る。',
   },
 };
 const MET_KEY_DROPS = {
@@ -141,6 +141,7 @@ function mats(w) {
       lampRed: new THREE.MeshStandardMaterial({ color: '#3a1010', emissive: new THREE.Color('#ff3018'), emissiveIntensity: 1.6 }),
       ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.asphalt.map, roughness: 0.95 }),
       ramp: new THREE.MeshStandardMaterial({ color: '#6f6a62', roughness: 1 }),
+      carpet: new THREE.MeshStandardMaterial({ color: '#4a1c22', roughness: 1, envMapIntensity: 0.15 }),   // the suite's carpet: no shine
       rubble: new THREE.MeshStandardMaterial({ color: '#77746c', roughness: 1, flatShading: true }),
       rail: new THREE.MeshStandardMaterial({ color: '#8a8580', roughness: 0.35, metalness: 0.85 }),
     };
@@ -149,7 +150,7 @@ function mats(w) {
     registerSurface(MATS.ground, 'asphalt', { uvm: 6, tint: 0.95 });   // shares the asphalt map (ground UVs x / 6)
     weatherSurface(MATS.tile, 'floor'); weatherSurface(MATS.wtile, 'wtile'); weatherSurface(MATS.ground, 'asphalt');
   }
-  Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed, mground: MATS.ground, mrail: MATS.rail });
+  Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed, mcarpet: MATS.carpet, mground: MATS.ground, mrail: MATS.rail });
   return MATS;
 }
 
@@ -362,8 +363,9 @@ function underground(w, K, M, rt, rocks) {
   // lamps (platforms + tunnels)
   let li = 0;
   for (let x = -36; x <= 36; x += 6) for (const z of [-7, 7]) { if (inR(COLLAPSE, x, z)) continue; const k = (li++ * 7) % 11; K.lamp(x, CEIL - 0.42, z, false, k === 3 ? 'flk' : k === 5 || k === 8 || k === 1 ? 'off' : 'on', 0.42); }
-  for (let x = -84; x < -40; x += 10) if (x !== -64) K.lamp(x, CEIL, 0, true, x === -64 ? 'off' : x < -70 ? 'red' : x === -54 ? 'flk' : 'on');
-  for (let x = 46; x < 88; x += 10) K.lamp(x, CEIL, 1.2, true, x === 66 ? 'flk' : x === 56 ? 'off' : 'on');
+  // tunnels: lit the whole way at both ends (dead and red tubes left one side black and the other red — nobody could see in there)
+  for (let x = -84; x < -40; x += 8) K.lamp(x, CEIL, 0, true, x === -52 ? 'flk' : 'on');
+  for (let x = 46; x < 88; x += 8) K.lamp(x, CEIL, 1.2, true, x === 70 ? 'flk' : 'on');
   // signage: name boards, route map, timetable, notices, advertising
   for (const x of [-22, 2, 30]) { board('st_name', 'n', P.z1 - 0.2, x, H + 2.15, 3.0, x === 2 ? 0.55 : 0); }
   for (const x of [-22, 0, 30]) board('st_name', 's', P.z0 + 0.2, x, H + 2.15, 3.0, x === -22 ? 0.5 : 0);
@@ -541,7 +543,7 @@ function underground(w, K, M, rt, rocks) {
   uw('z', A.x1, A.z0, A.z1, [], 'mtunnel', TR, 3.2, TUN);
   w.B(A.x0, TR + 3.2, A.z0, A.x1, CEIL, A.z1, 'concrete');
   w.lootAt('military', -77, TR, -7.4); w.lootAt('crate', -79.3, TR, -5.0, PI / 2); w.lootAt('medcase', -74.7, TR, -7.5);
-  K.lamp(-77, TR + 3.2, -6, false, 'red');
+  K.lamp(-77, TR + 3.2, -6, false, 'on');
   w.lootAt('crate', -46, TR, 3.3, 0.1); w.lootAt('toolbox', -70, TR, -3.5);
   // derailed maintenance car (cover in the tunnel)
   w.B(-52, TR, -3.6, -46, TR + 0.7, -0.4, 'rust'); w.B(-52, TR + 0.7, -3.6, -46, TR + 2.4, -0.4, 'paint', { color: '#c8a020' });
@@ -585,7 +587,7 @@ function underground(w, K, M, rt, rocks) {
   for (let i = 0; i < 6; i++) w.B(76.12 + i * 0.24, H + 1.3 + (i % 2) * 0.3, -18.9, 76.24 + i * 0.24, H + 1.4 + (i % 2) * 0.3, -18.87, i % 3 ? 'mlampRed' : 'mlampOn', NC);
   w.lootAt('toolbox', 77.8, H, -6.0); w.lootAt('computer', 76.8, H + 0.75, -12.4, -PI / 2); K.desk(77.4, H, -12.5, true);
   w.lootAt('crate', 64.8, H, -5.2, 0.3); w.lootAt('safe', 81.2, H, -15.0, -PI / 2);
-  K.lamp(70, CEIL, -12.5, false, 'flk'); K.lamp(78, CEIL, -9, true, 'on'); K.lamp(80.6, CEIL, -17, false, 'red');
+  K.lamp(70, CEIL, -12.5, false, 'flk'); K.lamp(78, CEIL, -9, true, 'on'); K.lamp(80.6, CEIL, -17, false, 'on');
   K.drum(80.8, -5.2, H, '#6a5a2a'); K.drum(79.9, -5.0, H, '#2a4a6a'); G.puddle(75, H, -6.5, 1.4, 0.8);
   stairway(w, K, UGR.SC, 'n', 'concrete');
 }
@@ -835,13 +837,13 @@ export class MetroRuntime {
     const hemi = g.weather?.findHemi?.(), W = g.weather?.cur;
     if (hemi && W) {
       const base = W.rain ? hemi.intensity : W.hemi;
-      if (this.ugK > 0.005 || this.hemiTouched) { hemi.intensity = base * lerp(1, 0.07, this.ugK); this.hemiTouched = this.ugK > 0.005; }
+      if (this.ugK > 0.005 || this.hemiTouched) { hemi.intensity = base * lerp(1, 0.16, this.ugK); this.hemiTouched = this.ugK > 0.005; }
     }
     // the sun and the (image based) environment light do not reach below the slab either
     const sun = this.w.sun;
     if (sun && W) { if (this.sunBase == null || !this.ugTouched) this.sunBase = sun.intensity; if (this.ugK > 0.005 || this.ugTouched) { sun.intensity = this.sunBase * lerp(1, 0.15, this.ugK); this.ugTouched = this.ugK > 0.005; } }
     if (g.scene && this.envBase == null) this.envBase = g.scene.environmentIntensity ?? 1;
-    if (g.scene && (this.ugK > 0.005 || this.envTouched)) { if (!this.envTouched) this.envBase = g.scene.environmentIntensity ?? 1; g.scene.environmentIntensity = this.envBase * lerp(1, 0.12, this.ugK); this.envTouched = this.ugK > 0.005; }
+    if (g.scene && (this.ugK > 0.005 || this.envTouched)) { if (!this.envTouched) this.envBase = g.scene.environmentIntensity ?? 1; g.scene.environmentIntensity = this.envBase * lerp(1, 0.24, this.ugK); this.envTouched = this.ugK > 0.005; }
     if (this.ugK > 0.01 && g.weather?.active) g.renderer.toneMappingExposure *= lerp(1, 0.92, this.ugK);
     // flickering tubes
     // a tired tube: steady for seconds, then a short stutter (never a single dark frame out of nowhere: that reads as a rendering fault)

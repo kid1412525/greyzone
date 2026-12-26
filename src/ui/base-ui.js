@@ -267,6 +267,7 @@ export function mountBase(body, hideout) {
 }
 
 // ------------------------------------------------------------ workbench recipe picker
+import { openForge } from './boss-forge-ui.js';
 function openRecipes(p, onDone, hideout) {
   const wrap = document.createElement('div');
   wrap.className = 'gz-modal-wrap';
@@ -287,6 +288,7 @@ function openRecipes(p, onDone, hideout) {
   }).join('');
   wrap.innerHTML = `<div class="gz-modal bz-modal">
     <div class="gz-modal-title">作業台 — 製作<em>WORKBENCH</em></div>
+    <div class="gz-forge-link"><span>ボスレイドの討伐章と遺品から作る専用品</span><button class="gz-btn" data-forge>討伐工房を開く</button></div>
     <div class="bz-modal-body">${rows()}</div>
     <div class="gz-modal-sub" style="padding-top:10px">素材は倉庫から消費される。製作は実時間で進み、完成品は受取ボックスに届く。一度に1つまで。</div>
     <div class="gz-modal-btns"><button class="gz-btn" data-a="close">閉じる / CLOSE</button></div></div>`;
@@ -295,6 +297,7 @@ function openRecipes(p, onDone, hideout) {
   wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
   wrap.addEventListener('click', (e) => {
     if (e.target === wrap || e.target.closest('[data-a="close"]')) { close(); return; }
+    if (e.target.closest('[data-forge]')) { close(); openForge(hideout.game || { profile: p }, hideout); return; }
     const rb = e.target.closest('[data-rc-buy]'), r1 = e.target.closest('[data-bz-buy1]');
     if (rb || r1) {
       const list = rb ? shortfall(recipeInfo(p, RECIPES.find((x) => x.id === rb.dataset.rcBuy)).items) : [{ id: r1.dataset.bzBuy1, n: 1 }];

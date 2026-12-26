@@ -11,6 +11,7 @@ function limbs(m) {
   if (m.limbs) return; m.limbs = []; for (const o of [m.armR, m.armL]) if (o) o.userData.noHit = true;
   const add = (g, part, e) => { const o = new THREE.Mesh(g, M0); o.userData.arm = part; m.px.add(o); m.limbs.push({ o, ...e }); };
   for (const [part, u] of [['armR', B.rUp], ['armL', B.lUp]]) { for (const [i, j, w, e0, e1] of ARM) add(CYL, part, { a: u + i, b: u + j, w, e0, e1 }); add(SPH, part, { h: u + 2 }); }
+  m.legs.forEach((l, i) => { for (const o of l.shin.children) if (o.geometry?.type === 'BoxGeometry' && Math.abs(o.position.y + 0.42) < 0.01) o.userData.noHit = true; add(BOX, i ? 'legR' : 'legL', { foot: i ? B.rFoot : B.lFoot, s: i ? -1 : 1 }); });   // the shoe turns with the foot, not with the shin
   if (m.head) { m.shell = new THREE.Mesh(CYL, M0); m.shell.visible = false; m.head.add(m.shell); }
   for (const t of TRUNK) add(t === 'hips' ? SPH : CYL, 'torso', { t }); SLAB.forEach((s, i) => add(CYL, 'torso', { t: 'slab', i })); add(BOX, 'torso', { t: 'pack' }); add(BOX, 'torso', { t: 'plate' });
 }
@@ -26,6 +27,7 @@ function headgear(m, R) {
   if (F) { F.scale.set(Math.min(0.22, Math.max(J.x, T.x * 0.9) * 2.16), Math.min(0.26, Math.max(0.22, (T.y - y) * 2)), Math.min(0.24, (J.f - J.b) * 1.04)); F.position.z = Math.max(-0.02, Math.min(0.02, (J.f + J.b) / 2 - z)); }
   const on = (m.shell.visible = J.x > 0.108); if (on) { m.shell.scale.set(J.x * 2, J.h || 0.215, J.f - J.b); m.shell.position.set(0, -0.012, (J.f + J.b) / 2 - z); }
 }
+const SHOE = [0.137, 0.047, 0.052, 0.100, 0.104, 0.280], TOE_L = new THREE.Quaternion().setFromAxisAngle(UP, 0.235), TOE_R = new THREE.Quaternion().setFromAxisAngle(UP, -0.235);   // middle (x, y, z) and size of a shoe with its sole at rest (m), turned out like the feet
 const THIGH = 0.085;   // radius of the plain thigh in bots.js
 const ONE = { chest: [1, 1], hips: [1, 1], neck: 1 }, f = new V3(), a = new V3(), d = new V3();
 export function followBones(m, R) {
@@ -44,6 +46,7 @@ export function followBones(m, R) {
       if (l.t === 'plate') { const K = W?.plate; if (!(o.visible = !!K)) continue; const i = B.spine2, b = R.b[i]; o.quaternion.copy(D[i]); o.position.copy(P[i]).add(d.set(0, (K.y0 + K.y1) / 2 - b.y, (K.z0 + K.z1) / 2 - b.z).applyQuaternion(D[i])); o.scale.set(K.x * 2, K.y1 - K.y0, K.z1 - K.z0); continue; }   // the large shape of a boss (boss-shape.js)
       const K = W?.pack; if (!(o.visible = !!K)) continue; const i = B.bag, z = -0.12, b = R.b[i]; o.quaternion.copy(D[i]); o.position.copy(P[i]).add(d.set(0, (K.y0 + K.y1) / 2 - b.y, (K.z + z) / 2 - b.z).applyQuaternion(D[i])); o.scale.set(K.x * 1.9, K.y1 - K.y0, z - K.z); continue;
     }
+    if (l.foot) { const i = l.foot, b = R.b[i]; l.o.position.copy(P[i]).add(d.set(l.s * SHOE[0] - b.x, SHOE[1] - b.y, SHOE[2] - b.z).applyQuaternion(D[i])); l.o.quaternion.copy(D[i]).multiply(l.s > 0 ? TOE_L : TOE_R); l.o.scale.set(SHOE[3], SHOE[4], SHOE[5]); continue; }
     if (l.h !== undefined) { const c = d.copy(P[l.h]).sub(P[l.h - 1]).normalize(); l.o.position.copy(P[l.h]).addScaledVector(c, 0.06); l.o.scale.setScalar(HAND); continue; }
     d.copy(P[l.b]).sub(P[l.a]); const n = d.length() || 1e-3; d.multiplyScalar(1 / n); a.copy(P[l.a]).addScaledVector(d, (n + l.e1 - l.e0) / 2); along(l.o, a, d, Math.abs(d.y) > 0.95 ? f.set(0, 0, 1) : UP); l.o.scale.set(l.w * k, n + l.e0 + l.e1, l.w * k);
   }

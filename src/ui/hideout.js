@@ -2,6 +2,7 @@
 // GREYZONE — hideout (main menu): loadout, trader, record,
 // settings, deploy and post-raid result screen.
 // ============================================================
+import { hpn, hpPool } from '../hp-scale.js';
 import { rarityColor, rarityOf } from '../rarity.js';
 import './ui.css';
 import './hideout-polish.css';
@@ -29,6 +30,8 @@ import { openRaidDetail } from './raid-log-ui.js';
 import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
 import { mountMenuButton } from './title-menu.js';   // メインメニューへ戻るボタン
 import { mountDuelButton } from './duel-ui.js';
+import { mountRanking } from './online-rank.js';
+import { onlineReady } from '../online/rank.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -44,6 +47,7 @@ const TABS = [
   ['tasks', '依頼', 'TASKS'],
   ['base', '拠点', 'BASE'],
   ['record', '記録', 'RECORD'],
+  ['ranking', 'ランキング', 'RANKING'],
   ['settings', '設定', 'SETTINGS'],
 ];
 
@@ -72,17 +76,17 @@ export function keyStats(d) {
   const s = (k, v) => `<i>${k}</i>${v}`;
   switch (d.type) {
     case 'weapon': return [s('CAL', esc(CALIBERS[d.caliber])), s('MAG', d.mag), s('RPM', d.rpm), d.modes.map((m) => MODE_LABEL[m] || m).join('/'), gradeText(d)].filter(Boolean).join(' · ');
-    case 'melee': return [s('SLASH', d.slash[0]), s(d.chop ? 'CHOP' : 'STAB', `${d.stab[0]}/${d.stab[1]}`), s('SPD', `${Math.round((d.spd || 1) * 100)}%`), s('REACH', `${(1.9 + (d.reach || 0)).toFixed(1)}m`)].join(' · ');
-    case 'ammo': return [s('DMG', d.pellets ? `${d.dmg}×${d.pellets}` : d.dmg), s('LV', 'Lv' + (rarityOf(d) + 1)), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
+    case 'melee': return [s('SLASH', hpn(d.slash[0])), s(d.chop ? 'CHOP' : 'STAB', `${hpn(d.stab[0])}/${d.stab[1]}`), s('SPD', `${Math.round((d.spd || 1) * 100)}%`), s('REACH', `${(1.9 + (d.reach || 0)).toFixed(1)}m`)].join(' · ');
+    case 'ammo': return [s('DMG', d.pellets ? `${hpn(d.dmg)}×${d.pellets}` : hpn(d.dmg)), s('LV', 'Lv' + (rarityOf(d) + 1)), s('PEN', d.pen), s('PACK', `×${buyCount(d)}`), d.tag ? esc(d.tag) : ''].filter(Boolean).join(' · ');
     case 'armor': case 'helmet': return [s('LV', 'Lv' + (rarityOf(d) + 1)), s('DUR', d.maxDur), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : (d.type === 'helmet' ? 'HEADWEAR' : 'BODY')].join(' · ');
     case 'mod': return [s('SLOT', { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' }[d.slot]), d.ergo ? s('操作速度', `${d.ergo > 0 ? '+' : ''}${d.ergo}`) : '', d.hip ? s('HIP', `${Math.round((d.hip - 1) * 100)}%`) : '', d.light ? 'ライト' : '', d.laser ? 'レーザー' : '', d.recoil ? s('RECOIL', `${Math.round((d.recoil - 1) * 100)}%`) : '', d.magAdd ? s('MAG', `+${d.magAdd}`) : '', d.adsZoom ? s('ZOOM', `${(d.scope ? d.adsZoom * 1.6 : d.adsZoom).toFixed(1)}x`) : '', d.suppressed ? '消音' : ''].filter(Boolean).join(' · ');
     case 'rig': return [d.pouches ? s('POUCH', `${d.pouches.length}`) : s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.pouches ? d.pouches.reduce((n, q) => n + q[2] * q[3], 0) : d.gw * d.gh}マス`), d.armorClass ? s('LV', 'Lv' + (rarityOf(d) + 1)) : 'RIG', d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
     case 'backpack': return [s('GRID', `${d.gw}×${d.gh}`), s('CAP', `${d.gw * d.gh}マス`), s('SIZE', `${d.w}×${d.h}`), d.speed ? s('SPD', `${Math.round(d.speed * 100)}%`) : ''].filter(Boolean).join(' · ');
-    case 'throwable': return { frag: [s('BLAST', d.blast), s('RADIUS', `${d.blastR}m`), s('FUSE', `${d.fuse}s`)], smoke: [s('SMOKE', `${d.smokeDur}s`), s('RADIUS', `${d.smokeR}m`), '視線遮断'], flash: [s('BLIND', '〜5s'), s('RADIUS', `${d.flashR}m`), s('FUSE', `${d.fuse}s`)], knife: [s('DMG', d.dmg), s('PEN', d.pen), s('STACK', d.stack), '回収可'] }[d.kind].join(' · ');
+    case 'throwable': return { frag: [s('BLAST', hpn(d.blast)), s('RADIUS', `${d.blastR}m`), s('FUSE', `${d.fuse}s`)], smoke: [s('SMOKE', `${d.smokeDur}s`), s('RADIUS', `${d.smokeR}m`), '視線遮断'], flash: [s('BLIND', '〜5s'), s('RADIUS', `${d.flashR}m`), s('FUSE', `${d.fuse}s`)], knife: [s('DMG', hpn(d.dmg)), s('PEN', d.pen), s('STACK', d.stack), '回収可'] }[d.kind].join(' · ');
     case 'case': return [s('SLOTS', `${d.gw * d.gh}枠`), s('SIZE', `${d.w}×${d.h}`), '鍵・カードは1枠'].join(' · ');
     case 'box': return boxKeyStats(d);   // stash boxes (stash-box.js)
     case 'key': return [s('OPENS', esc(d.opensName || '')), esc(d.area || ''), s('USES', d.uses), d.card ? 'キーカード' : '物理鍵'].join(' · ');
-    case 'med': return [d.heal ? s('HP', d.heal) : '', d.stopBleed ? '止血' : '', d.restore ? '部位修復' : '', d.painkiller ? `鎮痛 ${d.painkiller}s` : '', d.fxTag ? s('FX', esc(d.fxTag)) : '', s('TIME', `${d.useTime}s`)].filter(Boolean).join(' · ');
+    case 'med': return [d.heal ? s('HP', hpPool(d.heal)) : '', d.stopBleed ? '止血' : '', d.restore ? '骨折を治す' : '', d.painkiller ? `鎮痛 ${d.painkiller}s` : '', d.fxTag ? s('FX', esc(d.fxTag)) : '', s('TIME', `${d.useTime}s`)].filter(Boolean).join(' · ');
     case 'loot': {
       const use = new Set();
       for (const f of FACILITIES) for (const L of f.levels) if (L.items?.some(([id]) => ITEMS[id] === d)) use.add(f.name);
@@ -159,7 +163,7 @@ export class Hideout {
       <header class="gz-hd-header">
         <div class="gz-logo"><b>GREY<i>ZONE</i></b><span>灰域脱出</span></div>
         <nav class="gz-tabs" ${resultMode ? 'style="visibility:hidden"' : ''}>
-          ${TABS.map(([k, jp, en]) => `<button class="gz-tab" data-tab="${k}"><b>${jp}</b><em>${en}</em></button>`).join('')}
+          ${TABS.filter(([k]) => k !== 'ranking' || onlineReady()).map(([k, jp, en]) => `<button class="gz-tab" data-tab="${k}"><b>${jp}</b><em>${en}</em></button>`).join('')}
         </nav>
         <div class="gz-hd-right">
           ${levelBadgeHTML(this.profile)}
@@ -287,6 +291,8 @@ export class Hideout {
       mountRecord(body, this);
       mountAchievements(body, this);
       mountSeason(body.querySelector('[data-rec-season]') || body, this);   // src/ui/season-ui.js
+    } else if (tab === 'ranking') {
+      mountRanking(body, this);   // src/ui/online-rank.js
     } else if (tab === 'settings') {
       body.innerHTML = this.settingsHTML();
       mountSettingsUI(body, this.game, (n) => this.sfx(n));   // aim / audio / key bindings (settings-ui.js)

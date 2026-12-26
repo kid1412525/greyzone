@@ -818,7 +818,7 @@ Object.assign(LOOT, {
     else { put('l_watch'); put('cash', { count: Math.round(rand(60000, 100000)) }); }
     put('a_9ss', { count: Math.round(rand(30, 50)) });
     put('t_smoke'); put('t_flash');
-    put('m_stim'); if (Math.random() < 0.4) put('l_docs');
+    put('m_gel'); if (Math.random() < 0.4) put('l_docs');
   },
   kur({ put }) {
     // his FAL and plate carrier are on the corpse → trophy sextant, AP rounds, the smuggler's takings

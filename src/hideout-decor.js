@@ -53,6 +53,10 @@ export const DECOR = [
   { id: 'poster_recruit', cat: 'wall', slot: 'poster', name: '募兵ポスター', en: 'RECRUIT POSTER', price: 200000, lv: 0, blurb: '「灰域はキミを待っている」' },
   { id: 'poster_tour', cat: 'wall', slot: 'poster', name: '観光ポスター', en: 'TRAVEL POSTER', price: 280000, lv: 0, blurb: '「ようこそ灰域へ」皮肉の効いた一枚。' },
   { id: 'flag', cat: 'wall', slot: 'flag', name: '部隊旗', en: 'UNIT FLAG', price: 650000, lv: 0, blurb: '第七避難壕の部隊章。' },
+  // 討伐工房 (src/boss-forge.js): not for money
+  { id: 'flag_hunt', cat: 'wall', slot: 'flag', name: '討伐旗', en: 'HUNT BANNER', price: 0, lv: 0, forge: true, blurb: '三人の首領を討った者の旗。' },
+  { id: 'poster_hunt', cat: 'wall', slot: 'poster', name: '手配書「討伐済」', en: 'WANTED — CLOSED', price: 0, lv: 0, forge: true, blurb: '首領の手配書に朱の判。' },
+  { id: 'neon_hunt', cat: 'light', slot: 'neon', name: 'ネオン看板「討伐」', en: 'NEON SIGN', price: 0, lv: 0, forge: true, blurb: '赤く脈打つネオン管。' },
   { id: 'opmap', cat: 'wall', slot: 'map', name: '大型作戦地図', en: 'WALL MAP', price: 1500000, lv: 8, blurb: '西の壁一面の区域図。' },
   { id: 'clock', cat: 'wall', slot: 'clock', name: '壁掛け時計', en: 'WALL CLOCK', price: 400000, lv: 0, blurb: '今の時刻を指す。' },
   { id: 'boar', cat: 'wall', slot: 'mount', name: '猪の剥製', en: 'MOUNTED BOAR', price: 3800000, lv: 20, blurb: '作業台の上の狩猟記念品。' },
@@ -111,6 +115,7 @@ export function buyDecor(p, id) {
   if (!d || !p) return { ok: false, why: 'この品はない' };
   const s = ensureDecor(p);
   if (s.owned.includes(id)) return { ok: false, why: '購入済み' };
+  if (d.forge) return { ok: false, why: '討伐工房で製作する' };
   const lock = decorLockLv(p, id);
   if (lock) return { ok: false, why: `レベル${lock}で購入できる` };
   if ((p.money || 0) < d.price) return { ok: false, why: '資金が足りない' };

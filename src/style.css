@@ -433,7 +433,7 @@ body.gz-tm-open #loading > * { visibility: hidden; }   /* the title is up: nothi
 .h-timer-flash .h-timer-v { animation: h-timer-flash 0.5s steps(1) 6; }
 @keyframes h-timer-flash { 0% { color: #ff5a4a; } 50% { color: inherit; } }
 /* キル時の命中部位・距離 (hud.killInfo) */
-.h-killinfo { position: absolute; left: 50%; top: calc(50% + 136px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; pointer-events: none; z-index: 20;
+.h-killinfo { position: absolute; left: 50%; top: calc(50% + 112px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; pointer-events: none; z-index: 20;
   padding: 3px 12px; background: rgba(0, 0, 0, .45); border-left: 2px solid #d65a4a; animation: h-ki 2s ease-out forwards; white-space: nowrap; }
 .h-killinfo em { font-style: normal; font-size: 10px; letter-spacing: .25em; color: #e07a6a; }
 .h-killinfo b { font-size: 16px; color: #f0e6d6; letter-spacing: .06em; }

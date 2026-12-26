@@ -88,6 +88,8 @@ function glbModel(type, name = type) {   // name: the look ("crate", or "crate_s
 
 /** What a container looks like: a searchable server cabinet is no filing cabinet (props_server.py), though the maps place both as 'filing'. */
 const lookOf = (l) => (l.type === 'filing' && (l.table || '').endsWith('server') ? 'server' : l.type);
+// the small computers on the server table are not racks: they get their own name
+const titleOf = (l) => (l.type === 'computer' && (l.table || '').endsWith('server') ? '高性能PC' : LOOT_TABLES[l.table || l.type].name);
 
 /** A jacket on its hanger at the wall (tools/blender/props_coat.py): zipped up, or one front turned back once it was searched. Origin: the wall behind the peg. */
 function hungModel(batch) {
@@ -304,7 +306,7 @@ export class LootContainers {
       const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2;
       if (h > 0.25) g.userData.box = phys.addBox(l.x - hx, l.y, l.z - hz, l.x + hx, l.y + h, l.z + hz, l.type === 'crate' || l.type === 'jacket' ? 'wood' : 'metal', { noNav: h < 0.4 });
       this.list.push({
-        kind: 'container', type: l.type, table: l.table, title: LOOT_TABLES[l.table || l.type].name, pos: l.hang ? hungPos(l) : new THREE.Vector3(l.x, l.y + h * 0.6, l.z), hang: l.hang || 0,
+        kind: 'container', type: l.type, table: l.table, title: titleOf(l), pos: l.hang ? hungPos(l) : new THREE.Vector3(l.x, l.y + h * 0.6, l.z), hang: l.hang || 0,
         grid: null, revealed: null, searchTime: l.type === 'safe' ? 1.6 : 1, model: g,
       });
     }

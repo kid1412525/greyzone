@@ -76,11 +76,11 @@ export const FACILITIES = [
     id: 'intel', name: '通信室', en: 'COMMS ROOM', glyph: 'intel',
     desc: '保険業者との回線。保険の条件が良くなる。',
     levels: [
-      { money: 70000, items: [['l_radio', 1], ['l_wire', 2]], req: { gen: 1 }, time: 60, eff: '保険返却が即時に · 保険料 13%→10.4% · 返却率 75%' },
-      { money: 220000, items: [['l_docs', 1], ['l_circuit', 2], ['l_radio', 1]], req: { gen: 2 }, time: 300, eff: '返却率 90% · 保険料 7.8%' },
-      { money: 350000, items: [['l_radio', 2], ['l_docs', 1], ['l_circuit', 2]], req: { gen: 2 }, time: 600, eff: '返却率 92% · 保険料 6.5%' },
-      { money: 700000, items: [['l_satphone', 1], ['l_circuit', 3]], req: { gen: 3 }, time: 1200, eff: '返却率 95% · 保険料 5.2%' },
-      { money: 1300000, items: [['l_satphone', 1], ['l_chip', 1], ['l_ledger', 2]], req: { gen: 4 }, time: 2400, eff: '返却率 97% · 保険料 3.9%' },
+      { money: 70000, items: [['l_radio', 1], ['l_wire', 2]], req: { gen: 1 }, time: 60, eff: '保険返却が即時に · 保険料 13%→10.4% · 返却率 45%' },
+      { money: 220000, items: [['l_docs', 1], ['l_circuit', 2], ['l_radio', 1]], req: { gen: 2 }, time: 300, eff: '返却率 55% · 保険料 7.8%' },
+      { money: 350000, items: [['l_radio', 2], ['l_docs', 1], ['l_circuit', 2]], req: { gen: 2 }, time: 600, eff: '返却率 60% · 保険料 6.5%' },
+      { money: 700000, items: [['l_satphone', 1], ['l_circuit', 3]], req: { gen: 3 }, time: 1200, eff: '返却率 65% · 保険料 5.2%' },
+      { money: 1300000, items: [['l_satphone', 1], ['l_chip', 1], ['l_ledger', 2]], req: { gen: 4 }, time: 2400, eff: '返却率 70% · 保険料 3.9%' },
     ],
   },
   {

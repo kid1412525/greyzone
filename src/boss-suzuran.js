@@ -128,6 +128,6 @@ BOSSES.szr = {
   },
 };
 LOOT.szr = ({ put }) => {
-  put('l_suzuran'); put('a_9ap', { count: Math.round(rand(40, 60)) }); put('cash', { count: Math.round(rand(40000, 90000)) }); put('m_surg2'); put(pick(['m_stim2', 'm_clear2', 'm_pain3'])); if (Math.random() < 0.5) put('m_kit2');
+  put('l_suzuran'); put('a_9ap', { count: Math.round(rand(40, 60)) }); put('cash', { count: Math.round(rand(40000, 90000)) }); put('m_surg2'); put(pick(['m_stim2', 'm_clear2', 'm_pain3'])); if (Math.random() < 0.5) put('m_kit');
   if (Math.random() < 0.3) put('kc_fac_bio'); if (Math.random() < 0.06) put('kc_fac_dir');   // 検体保管庫カード〈紫〉 / 所長室カード〈黒〉
 };

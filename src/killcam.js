@@ -6,6 +6,7 @@
 //    (slow motion, desaturated, camera flies from the death spot to the killer)
 //  - showDeathRecap(): injects the recap into the post-raid result screen
 // ============================================================
+import { hpn } from './hp-scale.js';
 import * as THREE from 'three';
 import { ITEMS } from './items.js';
 import { PART_LABEL } from './combat.js';
@@ -202,12 +203,12 @@ function recapHTML(R) {
   const rows = (R.log || []).map((e) => `<tr class="${e.penetrated && e.protectedBy ? 'kr-pen' : ''}">
       <td>${Math.floor(e.t / 60)}:${String(Math.floor(e.t % 60)).padStart(2, '0')}</td>
       <td>${esc(PART_LABEL[e.part] || e.part)}</td>
-      <td class="kr-dmg">${e.dmg}${e.raw !== e.dmg ? `<small>/${e.raw}</small>` : ''}</td>
+      <td class="kr-dmg">${hpn(e.dmg)}${e.raw !== e.dmg ? `<small>/${hpn(e.raw)}</small>` : ''}</td>
       <td>${esc(e.ammo || '—')}</td>
       <td>${e.protectedBy ? (e.penetrated ? '<b class="kc-bad">貫通</b>' : '<b class="kc-ok">防護</b>') : '—'}</td>
       <td>${esc(e.who?.name || '不明')}${e.dist != null ? `<small>${e.dist}m</small>` : ''}</td></tr>`).join('');
   return `<div class="kr-recap">
-    <h4>死亡記録<em>DEATH RECAP</em><span>被弾 ${R.hits} 回 · 総ダメージ ${R.totalDmg}</span></h4>
+    <h4>死亡記録<em>DEATH RECAP</em><span>被弾 ${R.hits} 回 · 総ダメージ ${hpn(R.totalDmg)}</span></h4>
     <div class="kr-grid">
       <div class="kr-killer">
         <span>あなたを倒した相手<em>KILLED BY</em></span>
@@ -219,7 +220,7 @@ function recapHTML(R) {
         <div><span>武器</span><b>${esc(R.weapon || '—')}</b></div>
         <div><span>弾薬</span><b>${esc(R.ammo || '—')}</b></div>
         <div><span>距離</span><b>${R.dist != null ? `${R.dist} m` : '—'}</b></div>
-        <div><span>致命部位</span><b>${esc(R.partLabel || '—')}${R.lastDmg ? ` · ${R.lastDmg} dmg` : ''}</b></div>
+        <div><span>致命部位</span><b>${esc(R.partLabel || '—')}${R.lastDmg ? ` · ${hpn(R.lastDmg)} dmg` : ''}</b></div>
         <div><span>防護</span><b>${prot}</b></div>
       </div>
     </div>

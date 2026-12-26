@@ -1,3 +1,6 @@
+import { hpn, HP_K } from './hp-scale.js';
+import { kitsLeft, kitUsed } from './boss-rules.js';
+import { introOn } from './boss-stage.js';
 import { goDown, hurtDown } from './player-down.js';
 import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
@@ -6,7 +9,7 @@ import { wayShut } from './vault-sight.js';
 import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
-import { Health, PART_LABEL } from './combat.js';
+import { PlayerHealth, PLAYER_HIT, PART_LABEL } from './combat.js';
 import { carriedAmmoTypes, takeAmmo, newItem, newStacks, findMed, countAmmo, meleeItem } from './inventory.js';
 import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
@@ -29,6 +32,7 @@ import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, q
 import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
 
 // 医薬品の系統（紫・金の上位互換を含む）— 処置ロジックを共有する
+const PAIN_FEE = 50;   // what a kit with autoPain pays for the painkiller, on the scale of 100
 const MED_KIND = { m_band: 'band', m_band2: 'band', m_band3: 'band', m_kit: 'kit', m_kit2: 'kit', m_kit3: 'kit', m_surg: 'surg', m_surg2: 'surg', m_surg3: 'surg', m_pain: 'pain', m_pain2: 'pain', m_pain3: 'pain' };
 const medKind = (id) => MED_KIND[id] || null;
 const MED_HOLD = { m_pain3: 'stim' };   // 見た目の動きだけ: アンプル「鎮魂」は錠剤ではなく注射
@@ -36,6 +40,7 @@ const MED_HOLD = { m_pain3: 'stim' };   // 見た目の動きだけ: アンプ�
 
 const GUNSHOT_KIND = { pistol: 'pistol', smg: 'smg', rifle: 'rifle', shotgun: 'shotgun', dmr: 'dmr' };
 
+const WINDED = 30;    // 息切れから走れるようになるスタミナ
 export class Player {
   constructor(game) {
     this.game = game;
@@ -49,11 +54,11 @@ export class Player {
     this.leanK = 0;
     this.eyeY = 1.62;
     this.stamina = 100; this.staminaDelay = 0;
-    this.health = new Health();
+    this.health = new PlayerHealth();
     this.slot = 'primary';
     this.fireCd = 0; this.reload = null; this.pumpT = -1; this.switchT = 0;
     this.med = null;
-    this.adsK = 0; this.sprintK = 0;
+    this.adsK = 0; this.sprintK = 0; this.tac = false; this.tacK = 0;
     this.stepAcc = 0;
     this.grounded = true;
     this.dead = false;
@@ -68,8 +73,8 @@ export class Player {
     this._gym = null;   // re-read the トレーニング室 level each raid
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0;
-    this.health = new Health();
-    this.stamina = 100; this.dead = false; this.downed = null; this.downs = 0; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
+    this.health = new PlayerHealth();
+    this.stamina = 100; this.winded = false; this.dead = false; this.downed = null; this.downs = 0; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
     this.crouch = false; this.kills = 0; resetStance(this);
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
@@ -122,34 +127,34 @@ export class Player {
 
   // -------------------------------------------------- damage
   hurt(part, res, from, attacker) {
-    if (this.dead || (this.game.duel && !this.game.duel.mayHurt(attacker))) return;
+    if (this.dead || introOn() || (this.game.duel && !this.game.duel.mayHurt(attacker))) return;
     if (this.downed) { hurtDown(this, res.dmg); return; }      // lying there (player-down.js)
     const H = this.health;
     const g0 = this.game, tNow = g0.time || 0;
-    // anti one-shot: a vital part (head/thorax) that is still fairly healthy can't be taken out by a single hit.
-    // It is left at 1 hp, and a short grace window (not refreshable) absorbs the rest of the same burst.
-    let dmg = res.dmg;
-    if ((part === 'head' || part === 'thorax') && dmg > 0) {
-      const P = H.parts[part];
+    // anti one-shot: a body that is still fairly healthy can't be taken out by a single hit.
+    // It is left at 1 HP, and a short grace window (not refreshable) absorbs the rest of the same burst.
+    const full = res.dmg * (PLAYER_HIT[part] || 1), sum = H.total, one = H.max / 100; let dmg = full;
+    if (dmg > 0 && !g0.duel && dmg >= sum) {
       const grace = tNow < (this.guardUntil || 0);
-      if (!g0.duel && P.hp > 0 && dmg >= P.hp && (grace || (P.hp > 1 && P.hp >= P.max * 0.4))) {
-        dmg = Math.max(0, P.hp - 1);
-        if (!grace) {
-          this.guardUntil = tNow + 0.35;
-          g0.hud.flash?.('rgba(255,40,30,0.45)');
-          this.toast(part === 'head' ? '致命傷を回避 — 頭部 危険' : '致命傷を回避 — 胸部 危険', 'warn');
-        }
+      if (grace || sum >= H.max * 0.4) {
+        dmg = Math.max(0, sum - one);
+        if (!grace) { this.guardUntil = tNow + 0.35; g0.hud.flash?.('rgba(255,40,30,0.45)'); this.toast('致命傷を回避 — 体力 残りわずか', 'warn'); }
       }
     }
+    const whole = !H.blacked(part);
     H.damage(part, dmg);
-    try { recordPlayerHit(this, part, res, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
+    if (whole && H.blacked(part) && !H.dead) this.toast(`${PART_LABEL[part]}を骨折した`, 'warn');
+    try { recordPlayerHit(this, part, { ...res, dmg: full }, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
     if (res.bleed && !H.bleeding && !fxBlocks(this, 'bleed')) { H.bleeding = true; this.toast('出血している！', 'warn'); }
     const g = this.game;
     g.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : res.protectedBy && !res.penetrated ? 'impact_armor' : 'hit_player', { volume: 1 });
     g.hud.damageFrom(from, this.pos, this.yaw, res.dmg);
     this.flinch = Math.min(1, this.flinch + res.dmg / 40);
-    this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
-    this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
+    // the view is only knocked up by a round to the head or a bare arm / hand; legs, the body and anything armour took leave the aim alone
+    if (part === 'head' || ((part === 'armL' || part === 'armR') && res.protectedBy !== 'armor')) {
+      this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
+      this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
+    }
     fxOnHit(this, part, res);   // med-fx.js: concussion tremor / immunity
     if (H.dead && !goDown(this, attacker, part, false)) { this.dead = true; g.onPlayerDeath(attacker, part); }
   }
@@ -159,15 +164,16 @@ export class Player {
     if (this.dead || this.med) return false;
     const d = wstats(item);
     if (d.type !== 'med') return false;
+    if (d.heal > 0 && kitsLeft() <= 0) { this.toast('追加条件：回復キットはもう使えない', 'warn'); return false; }
     if (this.game.wops?.blockMed(item)) return false;   // 特殊作戦 (src/weekly-ops.js)
     if (grid && !anyGrid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグかポケットの医薬品しか使えない — 移すか、インベントリで右クリック→使用', 'warn'); this.game.audio.sfx('empty_click'); return false; }
     const H = this.health;
     const anyDamaged = H.total < H.max - 0.5;
-    const anyBlacked = Object.values(H.parts).some((p) => p.hp <= 0);
+    const anyBlacked = H.injured;
     if (medKind(item.id) === 'band') { if (!H.bleeding) { this.toast('出血していない'); return false; } }
     if (medKind(item.id) === 'kit' && !anyDamaged && !H.bleeding && !(d.restore && anyBlacked)) { this.toast('治療の必要がない'); return false; }
     if (medKind(item.id) === 'surg') {
-      if (!d.stopBleed && !anyBlacked) { this.toast('機能停止した部位がない'); return false; }
+      if (!d.stopBleed && !anyBlacked) { this.toast('骨折していない'); return false; }
       if (d.stopBleed && !anyBlacked && !H.bleeding) { this.toast('治療の必要がない'); return false; }
     }
     if (d.fx && !fxCanUse(this, d)) return false;
@@ -193,18 +199,21 @@ export class Player {
     if (kind === 'band') {   // 包帯 / 止血帯「結」 / ドレッシング「金繕」
       H.bleeding = false;
       const hp = d.bandHeal ? Math.round(H.heal(d.bandHeal)) : 0;
-      consume(1); this.toast(hp > 0 ? `止血した（+${hp}）` : '止血した', 'good');
+      consume(1); this.toast(hp > 0 ? `止血した（+${hpn(hp)}）` : '止血した', 'good');
     }
     else if (kind === 'kit') {   // 応急キット / 大型医療キット「千寿」 / 戦術医療キット「不死鳥」: heal from the pool (uses)
       const rp = d.restore ? H.restoreOne() : null;   // 不死鳥: also repairs one disabled part (before healing)
-      const used = H.heal(item.uses);
+      kitUsed(); const used = H.heal(item.uses);
       H.bleeding = false;
-      consume(Math.max(1, Math.round(used)));
-      this.toast(`+${Math.round(used)} 回復${rp ? `・${PART_LABEL[rp]}を修復` : ''}`, 'good');
-    } else if (kind === 'surg' && !d.stopBleed) { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}を修復した`, 'good'); } }
+      // 不死鳥: with no painkiller running, 50 of what the kit holds is traded for one (autoPain = seconds)
+      const fee = Math.round(PAIN_FEE / HP_K), pain = d.autoPain && !(H.painkiller > 0) && item.uses - Math.round(used) >= fee;
+      if (pain) H.painkiller = d.autoPain;
+      consume(Math.max(1, Math.round(used)) + (pain ? fee : 0));
+      this.toast(`+${hpn(used)} 回復${rp ? `・${PART_LABEL[rp]}の骨折を治した` : ''}${pain ? `・鎮痛${d.autoPain}秒` : ''}`, 'good');
+    } else if (kind === 'surg' && !d.stopBleed) { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}の骨折を治した`, 'good'); } }
     else if (kind === 'surg') {   // 外科キット「鉗子」 / 「白衣」: restore one part + stop bleeding (+ short painkiller) (HP healing: 大型医療キット)
       const msg = [];
-      const p = H.restoreOne(); if (p) msg.push(`${PART_LABEL[p]}を修復`);
+      const p = H.restoreOne(); if (p) msg.push(`${PART_LABEL[p]}の骨折を治した`);
       if (H.bleeding) { H.bleeding = false; msg.push('止血'); }
       if (p) { consume(1); if (d.painkiller) H.painkiller = Math.max(H.painkiller, d.painkiller); }
       this.toast(msg.join('・') || '処置した', 'good');
@@ -343,9 +352,9 @@ export class Player {
     if (this.dead || this.med) return;
     const H = this.health, prof = this.game.profile;
     const have = (id) => findSupplyMed(prof, (d, it) => it.id === id, this.game);
-    const blacked = Object.values(H.parts).some((p) => p.hp <= 0);
+    const blacked = H.injured;
     const limbPain = (H.blacked('legL') || H.blacked('legR') || H.blacked('armL') || H.blacked('armR')) && !(H.painkiller > 0);
-    const damaged = Object.values(H.parts).some((p) => p.hp > 0 && p.hp < p.max - 0.5);   // HP a medkit can still restore
+    const damaged = H.total < H.max - 0.5;   // HP a medkit can still restore
     const plan = [];
     if (H.bleeding) plan.push(...(damaged ? ['m_kit', 'm_kit2', 'm_kit3', 'm_band', 'm_band2', 'm_band3'] : ['m_band', 'm_band2', 'm_band3', 'm_kit', 'm_kit2', 'm_kit3']));   // bleeding + hurt: medkit first (stops it and heals at once)
     if (damaged) plan.push('m_kit', 'm_kit2', 'm_kit3');               // then HP first (before painkillers / surgery)
@@ -468,7 +477,7 @@ export class Player {
   spreadNow(d = this.item && wstats(this.item), a = this.item && ITEMS[this.item.ammoType]) {
     if (!d || d.type !== 'weapon') return 0;
     const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5;
-    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) *   // 腰撃ち精度 → ADS accuracy
+    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) * (1 - 0.6 * (this.tacK || 0)) *   // 腰撃ち精度 → ADS accuracy
       (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stanceAim(this).spread;
   }
 
@@ -492,7 +501,7 @@ export class Player {
       g.fireBullet(this.eye.clone(), dir, it.ammoType, this, d, i === 0);
     }
     const braced = d.bipod && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone
-    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
+    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
     const rec = d.recoil * recK, recV = (d.recoilV ?? d.recoil) * recK, recH = (d.recoilH ?? d.recoil) * recK;   // コントロール: 縦反動 / 横反動
     const kickP = recV * 0.0105 * rand(0.85, 1.15);
     this.pitch += kickP; this.recoilDebt += kickP * 0.75; this.recMul = recoverMulOf(d);   // 重心安定性: recovery speed
@@ -574,12 +583,15 @@ export class Player {
     const legPen = H.legPenalty;
     const melee = d?.cls === 'melee';
     const ads = controls && input.down('ads') && !!d && !melee && !this.med && this.sprintK < 0.5 && !g.throwables?.busy && !stanceBusy(this);   // RMB = underhand while holding a throwable; no ADS while going prone / getting up
-    let sprint = controls && input.down('sprint') && ax.y > 0 && this.stamina > 1 && legPen < 0.5 && !ads && !this.crouch && !this.med && !(input.down('fire') && it && it.loaded > 0);
+    // タクティカルスタンス: [N] switches it on and off. Aiming then holds the gun canted instead of looking through the sights
+    if (controls && d && !melee && input.pressed('tac')) { this.tac = !this.tac; this.toast(this.tac ? 'タクティカルスタンス：オン（構えると斜め持ち）' : 'タクティカルスタンス：オフ'); g.audio.sfx('firemode'); }
+    const aim = ads && !this.tac;      // the eye behind the sights
+    let sprint = controls && input.down('sprint') && ax.y > 0 && !this.winded && legPen < 0.5 && !ads && !this.crouch && !this.med && !(input.down('fire') && it && it.loaded > 0);
     if (sprint && stanceNoSprint(this)) sprint = false;
     if (sprint && this.crouch) this.crouch = false;
     let speed = this.crouch ? 1.6 : sprint ? 5.7 : 3.4;
     if (controls && input.down('walk')) speed = Math.min(speed, 1.6);
-    if (ads) speed *= d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
+    if (ads) speed *= this.tac ? 0.92 : d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
     if (ax.y < 0) speed *= 0.75;
     if (this.med) speed *= 0.5;
     if (inWater(this.pos.x, this.pos.y, this.pos.z)) speed *= 0.62;   // wading through the creek
@@ -615,7 +627,8 @@ export class Player {
       this.fallV = this.vel.y;
     }
 
-    // stamina
+    // stamina — 使い切ると息切れ: 走れない間に回復し、WINDED まで戻ればキーを押したままでまた走れる
+    if (this.stamina <= 1) this.winded = true; else if (this.stamina >= WINDED) this.winded = false;
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (!this.grounded && !this.vault) { /* in the air (long jumps in low gravity): the legs do no work, nothing is spent and nothing comes back */ }
     else if (sprint && hs > 3) { this.stamina = Math.max(0, this.stamina - 4.3 * skillMult(g.profile, 'stamina') * fxMul(this, 'drain') * dt); this.staminaDelay = 1.0; } // ~3x endurance (drain 4.3/s); fxMul = stimulant / fatigue (med-fx.js)
@@ -626,10 +639,11 @@ export class Player {
     else this.sprintOutT = Math.max(0, (this.sprintOutT || 0) - dt);
     // ergonomics: higher ergo = faster to aim down sights
     const ergoK = ergoOf(d) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
-    this.adsK = damp(this.adsK, ads ? 1 : 0, 12 * ergoK, dt);
-    updateScopeZoom(this, ads, dt, controls);
+    this.adsK = damp(this.adsK, aim ? 1 : 0, 12 * ergoK, dt);
+    this.tacK = damp(this.tacK, ads && this.tac ? 1 : 0, 14 * ergoK, dt);
+    updateScopeZoom(this, aim, dt, controls);
     if (ads !== !!this._adsWas) { this._adsWas = ads; if (d && it) g.audio.sfx('ads_in', { volume: ads ? 1 : 0.6, pitch: ads ? 1 : 0.92 }); }   // sling and sleeve
-    this.updateSway(dt, ads, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
+    this.updateSway(dt, aim, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
     if (controls && input.pressed('light')) {
       if (d?.light) { this.lightOn = !this.lightOn; g.audio.sfx('uiClick'); }
       else this.toast('ライトが付いていない');
@@ -713,6 +727,8 @@ export class Player {
       }
       if (controls && input.pressed('reload') && !this.reload && !this.med && !this.ammoMenu) {
         const types = supplyAmmoTypes(g.profile, d.caliber, g);
+        // the wheel comes up whenever there is a choice: also with one kind in the bag while another is in the gun (gold loaded, purple carried)
+        if (it.loaded > 0 && types.length && !types.includes(it.ammoType)) types.unshift(it.ammoType);
         if (types.length >= 2) this.ammoMenu = { t: 0, open: false, types, vx: 0, vy: 0, sel: Math.max(0, types.indexOf(it.ammoType)) };
         else this.startReload();
       }
@@ -729,7 +745,8 @@ export class Player {
         } else {
           const pick = A.open ? A.types[A.sel] : null;
           this.closeAmmoMenu();
-          this.startReload(pick);
+          // the kind that is in the gun, with none of it left in the bag, was chosen: leave the gun as it is
+          if (!(pick && pick === it.ammoType && !supplyAmmoCount(g.profile, pick, g))) this.startReload(pick);
         }
       }
       // reload progress
@@ -775,7 +792,7 @@ export class Player {
         // a bolt action throws the spent case out when the bolt comes to its stop: out of the port, up, to the right and a little back
         if (d.modes.includes('bolt') && d.casing !== false && p0 < (g.vm?.hold?.ball ? 0.54 : 0.47) && this.pumpT >= (g.vm?.hold?.ball ? 0.54 : 0.47) && !this.dead) {
           const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), port = g.effects.gunPoint?.(g, 'eject'), cp = port || this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); if (!port) cp.y -= 0.1;
-          g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1)).add(new THREE.Vector3(0, rand(1.05, 1.3), 0)).addScaledVector(this.forward, rand(-0.25, 0.0)), d.caliber);
+          g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1) * (g.vm?.hold?.ball ? 1.45 : 1)).add(new THREE.Vector3(0, rand(1.05, 1.3), 0)).addScaledVector(this.forward, rand(-0.25, 0.0)), d.caliber);
         }
         if (this.pumpT >= 1) this.pumpT = -1;
       }
@@ -806,7 +823,7 @@ export class Player {
     // ---- viewmodel
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
-      dt, t: g.time, ads: this.adsK > 0.01 ? (ads ? 1 : 0) : 0, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
+      dt, t: g.time, ads: this.adsK > 0.01 ? (aim ? 1 : 0) : 0, tac: this.tacK, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
       mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, reloadRounds: this.reload?.rounds, med: this.med ? { t: this.med.t, dur: this.med.dur, id: this.med.item.id, left: this.med.item.uses, of: this.med.d.uses, kind: MED_HOLD[this.med.item.id] || medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),

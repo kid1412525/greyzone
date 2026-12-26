@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { DATA } from './assets.js';
 
-export const B = { pelvis: 0, spine: 1, spine1: 2, spine2: 3, neck: 4, head: 5, lClav: 6, lUp: 7, lFore: 8, lHand: 9, rClav: 10, rUp: 11, rFore: 12, rHand: 13, lThigh: 14, lCalf: 15, lFoot: 16, lToe: 17, rThigh: 18, rCalf: 19, rFoot: 20, rToe: 21, lForeTw: 22, rForeTw: 23, lUpSw: 24, rUpSw: 25, gun: 26, mag: 27, skFL: 28, skFR: 29, skBL: 30, skBR: 31, cape1: 32, cape2: 33, coatL: 34, coatR: 35, bag: 36, lF: 37, rF: 52 };   // lF, rF: first of 15 finger bones (thumb, index … little finger, three joints each)
+export const B = { pelvis: 0, spine: 1, spine1: 2, spine2: 3, neck: 4, head: 5, lClav: 6, lUp: 7, lFore: 8, lHand: 9, rClav: 10, rUp: 11, rFore: 12, rHand: 13, lThigh: 14, lCalf: 15, lFoot: 16, lToe: 17, rThigh: 18, rCalf: 19, rFoot: 20, rToe: 21, lForeTw: 22, rForeTw: 23, lUpSw: 24, rUpSw: 25, gun: 26, mag: 27, skFL: 28, skFR: 29, skBL: 30, skBR: 31, cape1: 32, cape2: 33, coatL: 34, coatR: 35, bag: 36, lF: 37, rF: 52, cyl: 67 };   // lF, rF: first of 15 finger bones (thumb, index … little finger, three joints each)
 export const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20, 8, 12, 6, 10, -1, 26, 0, 0, 0, 0, 3, 32, 0, 0, 3]; for (const [f, h] of [[B.lF, B.lHand], [B.rF, B.rHand]]) for (let k = 0; k < 15; k++) PARENT[f + k] = k % 3 ? f + k - 1 : h;
-export const N = 67, BODY = 22;
+PARENT[67] = 26; export const N = 68, BODY = 22;
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
 export const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
 const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new Q4(), _m = new THREE.Matrix4();
@@ -27,7 +27,7 @@ export class Rig {
   constructor(bind = DATA.J.bind, shape = null) {
     const base = DATA.J.bind, n = bind.length / 3, hand = (i) => (i >= B.rF ? B.rHand : B.lHand), at = (a, i) => new V3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
     const b = this.b = Array.from({ length: N }, (_, i) => (i < n ? at(bind, i) : i < B.lF ? new V3() : at(base, i).sub(at(base, hand(i))).add(at(bind, hand(i))))), y = b[B.pelvis].y;
-    b[B.skFL].set(0.10, y + 0.06, 0.07); b[B.skFR].set(-0.10, y + 0.06, 0.07); b[B.skBL].set(0.10, y + 0.06, -0.10); b[B.skBR].set(-0.10, y + 0.06, -0.10); b[B.coatL].set(0.165, y + 0.06, -0.01); b[B.coatR].set(-0.165, y + 0.06, -0.01); b[B.gun].set(0, 3, 0); b[B.mag].set(0, 3, 0); b[B.cape1].set(0, 1.40, -0.12); b[B.cape2].set(0, 1.02, -0.17); b[B.bag].copy(b[B.spine2]).add(_a.set(0, 0.12, -0.10));
+    b[B.skFL].set(0.10, y + 0.06, 0.07); b[B.skFR].set(-0.10, y + 0.06, 0.07); b[B.skBL].set(0.10, y + 0.06, -0.10); b[B.skBR].set(-0.10, y + 0.06, -0.10); b[B.coatL].set(0.165, y + 0.06, -0.01); b[B.coatR].set(-0.165, y + 0.06, -0.01); b[B.gun].set(0, 3, 0); b[B.mag].set(0, 3, 0); b[B.cyl].set(0, 3, 0); b[B.cape1].set(0, 1.40, -0.12); b[B.cape2].set(0, 1.02, -0.17); b[B.bag].copy(b[B.spine2]).add(_a.set(0, 0.12, -0.10));
     this.off = PARENT.map((p, i) => (p < 0 ? b[i].clone() : b[i].clone().sub(b[p]))); this.L = PARENT.map(() => new Q4()); this.D = PARENT.map(() => new Q4()); this.P = b.map((q) => q.clone()); this.S = null; if (shape) this.broad(shape);
     this.m = new Float32Array(ROWS * 80); this.skeleton = new RigSkeleton(this.m); this.len = {}; for (const s of ['l', 'r']) { const d = (p, q) => b[B[s + p]].distanceTo(b[B[s + q]]); this.len[s] = { up: d('Up', 'Fore'), fore: d('Fore', 'Hand'), thigh: d('Thigh', 'Calf'), calf: d('Calf', 'Foot') }; } this.matrices();
   }
@@ -49,7 +49,10 @@ export class Rig {
   }
   /** Turns bone i so that its rest direction points along dir and its rest bend side towards side. */
   aim(i, dir, side) { const R = (this.rest ||= new Map()); let r = R.get(i); if (!r) { const y = this.b[i + 1].clone().sub(this.b[i]).normalize(), s = (i >= B.lThigh ? new V3(0, 0, 1) : new V3(0, 0, -1)); s.addScaledVector(y, -s.dot(y)).normalize(); r = basis(new Q4(), y, s).invert(); R.set(i, r); } const y = _y.copy(dir).normalize(), s = _s.copy(side).addScaledVector(y, -side.dot(y)).normalize(); basis(this.D[i], y, s).multiply(r); }
+  /** Cylinder of a revolver: swung out to the left on its crane by a (0 = closed, it is one with the weapon). */
+  crane() { const { P, D } = this, a = this.swing || 0; D[B.cyl].copy(D[B.gun]); P[B.cyl].copy(P[B.gun]); if (a < 1e-3) return; const q = _q.setFromAxisAngle(Z, a), c = _a.set(-0.005, 0.024, 0), o = _b.copy(c).applyQuaternion(q); P[B.cyl].add(c.sub(o).applyQuaternion(D[B.gun])); D[B.cyl].multiply(q); }
   matrices() {
+    this.crane();
     const { P, D, b, m, S } = this; for (let i = 0; i < N; i++) {
       const q = D[i], p = P[i], r = b[i], k = S && S[i], x = q.x, y = q.y, z = q.z, w = q.w, x2 = x + x, y2 = y + y, z2 = z + z, xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2, o = i * 16;
       let a0 = 1 - yy - zz, a1 = xy + wz, a2 = xz - wy, b0 = xy - wz, b1 = 1 - xx - zz, b2 = yz + wx, c0 = xz + wy, c1 = yz - wx, c2 = 1 - xx - yy;

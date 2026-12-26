@@ -145,5 +145,5 @@ BOSSES.mgr = {
   },
 };
 LOOT.mgr = ({ put }) => {
-  put('l_mogura'); put('a_11ap', { count: Math.round(rand(24, 40)) }); put('cash', { count: Math.round(rand(40000, 90000)) }); put('m_kit2'); put(pick(['m_surg', 'm_pain3', 'l_watch'])); if (Math.random() < 0.5) put('t_smoke');
+  put('l_mogura'); put('a_11ap', { count: Math.round(rand(24, 40)) }); put('cash', { count: Math.round(rand(40000, 90000)) }); put('m_kit'); put(pick(['m_surg', 'm_pain3', 'l_watch'])); if (Math.random() < 0.5) put('t_smoke');
 };

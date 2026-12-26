@@ -30,8 +30,8 @@ export const FX_INFO = {
 const STATE_INFO = {
   bleed: { glyph: '血', jp: '出血', en: 'BLEEDING', kind: 'debuff' },
   pk: { glyph: '鎮', jp: '鎮痛', en: 'PAINKILLER', kind: 'buff' },
-  leg: { glyph: '脚', jp: '脚部損傷', en: 'LEG', kind: 'debuff' },
-  arm: { glyph: '腕', jp: '腕部損傷', en: 'ARM', kind: 'debuff' },
+  leg: { glyph: '脚', jp: '脚を骨折', en: 'LEG', kind: 'debuff' },
+  arm: { glyph: '腕', jp: '腕を骨折', en: 'ARM', kind: 'debuff' },
   blind: { glyph: '眩', jp: '閃光', en: 'BLINDED', kind: 'debuff' },
   deaf: { glyph: '耳', jp: '耳鳴り', en: 'TINNITUS', kind: 'debuff' },
   winded: { glyph: '息', jp: '息切れ', en: 'WINDED', kind: 'warn' },
@@ -125,7 +125,7 @@ export function applyMedFX(p, d) {
     }
     out.push(f.cleanse === 'all' ? '全状態異常を解除' : '感覚異常を解除');
   }
-  if (f.numb) { p.health.painkiller = Math.max(p.health.painkiller, f.numb); out.push(`部位不全を抑制 ${f.numb}秒`); }
+  if (f.numb) { p.health.painkiller = Math.max(p.health.painkiller, f.numb); out.push(`骨折の影響を抑制 ${f.numb}秒`); }
   if (f.unburden) { addFx(p, 'unburden', { dur: f.unburden, src: d.short || d.name }); out.push(`装備の移動低下を無効 ${f.unburden}秒`); }
   if (f.immune) { addFx(p, 'immune', { dur: f.immune, all: f.cleanse === 'all' }); out.push(`耐性 ${f.immune}秒`); }
   return out.join(' · ');
@@ -133,11 +133,6 @@ export function applyMedFX(p, d) {
 
 /** Called right after the player takes a hit. */
 export function fxOnHit(p, part, res) {
-  // a round stopped by the helmet rattles you: short concussion tremor
-  if (part === 'head' && res.protectedBy === 'helmet' && !res.penetrated) {
-    const had = active(p, 'tremor');
-    if (addFx(p, 'tremor', { dur: 7, amp: 0.006, src: '脳震盪' }) && !had) p.toast('脳震盪 — 手が震える', 'warn');
-  }
   if (fxBlocks(p, 'flinch')) p.flinch = 0;
 }
 
@@ -190,7 +185,7 @@ export function statusList(p) {
   if (tw?.blind > 0.05) push('blind', STATE_INFO.blind, tw.blind, Math.max(tw.blindDur || tw.blind, tw.blind));
   F.deafDur = tw?.deaf > 0.3 ? Math.max(F.deafDur || 0, tw.deaf) : 0;
   if (F.deafDur) push('deaf', STATE_INFO.deaf, tw.deaf, F.deafDur);
-  for (const k of ['tremor', 'fatigue']) { const e = active(p, k); if (e) push(k, { ...FX_INFO[k], jp: k === 'tremor' && e.src === '脳震盪' ? '脳震盪' : FX_INFO[k].jp }, e.t, e.dur); }
+  for (const k of ['tremor', 'fatigue']) { const e = active(p, k); if (e) push(k, { ...FX_INFO[k], jp: FX_INFO[k].jp }, e.t, e.dur); }
   if (p.stamina < 8) push('winded', STATE_INFO.winded);
   if (H.painkiller > 0) push('pk', STATE_INFO.pk, H.painkiller, F.pkDur || H.painkiller);
   for (const k of ['stim', 'immune', 'unburden']) { const e = active(p, k); if (e) push(k, { ...FX_INFO[k], jp: k === 'immune' ? (e.all ? '全耐性' : '感覚耐性') : FX_INFO[k].jp }, e.t, e.dur); }

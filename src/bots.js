@@ -4,10 +4,11 @@ import { makeCorpse } from './corpse-loot.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
-import { Health, PART_LABEL, ammoLv } from './combat.js';
+import { PART_LABEL, ammoLv, foeHealth } from './combat.js';
 import { newItem, Grid, generateLoot } from './inventory.js';
 import { clamp, damp, wrapAngle, rand, pick, lerp } from './utils.js';
 import { smokeBlocksLOS } from './throwables.js';
+import { bulletSpeed } from './weapon-stats.js';
 import { coverCandidates } from './cover.js';
 import { bountyOnPopulate } from './bounty.js';   // 傭兵の賞金首 (named bounty target)
 import { RaiderDirector, debugRaiders } from './bot-raider.js';   // 漁り屋の傭兵 (state 'raid')
@@ -17,8 +18,10 @@ import { flatten, followBones } from './chars/hitbox.js';
 import { Contact } from './chars/contact.js';
 import { turn } from './chars/turn.js';
 import { newCast, suitParts, suitKind } from './chars/wardrobe.js';
-import { place } from './chars/assets.js';
+import { LIGHT, place } from './chars/assets.js';
+import { fewLights, lightVolumeShader } from './light-volume.js';
 import { scavNeutral, scavProvoke } from './scav.js';   // scavenger raid mode: neutral drifters
+LIGHT.patch = (sh) => { lightVolumeShader(sh); fewLights(sh, -0.3); const lamp = 'RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'; sh.fragmentShader = sh.fragmentShader.replace(lamp, `\n#ifdef GZ_FAR\nreflectedLight.directDiffuse += lvI.color * material.diffuseContribution * RECIPROCAL_PI * saturate( dot( geometryNormal, lvI.direction ) );   // no glints to be seen from there\n#else\n${lamp}\n#endif\n`); };   // -0.3: cloth lets light creep a little around the edge
 
 // faction: scav = drifters + boss + guards ; pmc = mercenaries
 export const KINDS = {
@@ -157,7 +160,7 @@ export class Bot {
     this.name = this.K.name;
     this.pos = new THREE.Vector3(x, 0, z); this.vel = new THREE.Vector3();
     this.yaw = rand(-Math.PI, Math.PI); this.aimPitch = 0; this.spin = { v: 0, wait: 0 }; this.yawGoal = null;
-    this.health = new Health(this.K.hp * (this.game.wopsHpMul || 1));   // 特殊作戦「敵が重装」(src/weekly-ops.js)
+    this.health = foeHealth(this.K.hp * (this.game.wopsHpMul || 1), this.K.boss);   // 特殊作戦「敵が重装」(src/weekly-ops.js)
     this.home = home || { x, z };
     // equipment
     const wid = wpick(this.K.weapons);
@@ -367,7 +370,7 @@ export class Bot {
   body() {
     if (this.v || !DATA.ready || this.suitWait) return; const g = this.mgr.game, o = makeOutfit(this), late = missing(o.list); if (late) { loadMore(late); return; } charAtlas(g.renderer, g.quality?.pbr === false);
     try { this.v = new CharView({ root: this.m.root, list: o.list, bind: o.bind, gun: this.weapon, shape: o.shape, style: o.style, soft: true }); if (o.scale) this.m.root.scale.setScalar(o.scale); } catch (e) { console.warn('[chars]', this.kind, e); DATA.ready = false; return; }
-    this.marks = [[this.glint, 5, 0, 0.10, 0.13], [this.laserEmitter, 26, 0, 0.06, -0.55]].filter((e) => e[0]); for (const e of this.marks) this.m.root.add(e[0]);   // light points of the marksmen ride on the head / the rifle
+    this.marks = [[this.glint, 26, 0, this.v.gun?.sight?.y ?? 0.114, -0.30], [this.laserEmitter, 26, 0, 0.06, -0.55]].filter((e) => e[0]); for (const e of this.marks) this.m.root.add(e[0]); this.laserEmitter?.scale.setScalar(0.011);   // light points of the marksmen ride on the rifle (front lens of the scope, laser)
     flatten(this.m); if (!this.alive || this.downed) this.fall('thorax');
   }
   /** Distance to the camera, corrected for the zoom, and whether the picture quality is low. */
@@ -400,7 +403,7 @@ export class Bot {
     items.push(...extra.items);
     if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
     if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
-    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_stim', 'm_stim3', 'm_clear3'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
+    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_gel', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_gel', 'm_gel', 'm_clear'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel'])));   // stimulants (med-fx.js)
     this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
   }
 
@@ -463,6 +466,10 @@ export class Bot {
     const pellets = ITEMS[w.ammoType].pellets || 1;
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(dir, up).normalize();
     up.crossVectors(right, dir);
+    if (this.target?.vel) {   // 弾が届くまでに動く分を、だいたい先読みする
+      const t = dist / bulletSpeed(wd, w.ammoType) * 0.7;
+      dir.set(dx + this.target.vel.x * t, tgt.y - eye.y, dz + this.target.vel.z * t).normalize();
+    }
     const base = dir.clone().addScaledVector(right, rand(-1, 1) * err).addScaledVector(up, rand(-1, 1) * err * 0.8).normalize();
     const muzzle = eye.clone(); muzzle.y -= 0.12;
     for (let i = 0; i < pellets; i++) {
@@ -487,7 +494,19 @@ export class Bot {
   }
 
   // ------------------------------------------------ update
+  /** Nobody starts a raid inside a locked room: a spawn that landed in one stands outside its door instead. */
+  keepOutOfRooms() {
+    this.roomChecked = true;
+    const D = this.mgr.game.doors, r = D?.shutIn?.(this.pos);
+    if (!r) return;
+    const nav = this.mgr.nav, k = nav.nearestWalkable(r.center.x + r.outward[0] * 2, r.center.z + r.outward[1] * 2, 6);
+    if (k < 0) return;
+    const c = nav.center(k);
+    this.pos.x = c.x; this.pos.z = c.z; this.home = c; this.path = null; this.m.root.position.copy(this.pos);
+  }
+
   update(dt) {
+    if (!this.roomChecked) this.keepOutOfRooms();
     const g = this.mgr.game;
     if (!this.alive) { this.updateDead(dt); return; }
     if (this.downed) { this.ctl?.updateDowned?.(this, dt); return; }   // 瀕死の味方: 倒れたまま出血 (src/squad.js)

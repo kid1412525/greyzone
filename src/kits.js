@@ -40,7 +40,7 @@ export const KITS = [
       helmet: { id: 'hm_ball' }, armor: { id: 'ar_plate' }, rig: { id: 'rig_raider' }, backpack: { id: 'bp_assault' },
     },
     rig: [I('a_556ap', 60), I('a_556ap', 60), I('a_11jsp', 24), I('m_band', 2), I('m_kit', 2), I('m_pain', 1)],
-    pockets: [I('m_surg', 1), I('m_stim', 1)],
+    pockets: [I('m_surg', 1), I('m_gel', 1)],
   },
   {
     id: 'kit_marksman', name: '狙撃手', minLv: 15, melee: 'w_knife', blurb: '.338ラプア狙撃銃＋8倍スコープ・消音',

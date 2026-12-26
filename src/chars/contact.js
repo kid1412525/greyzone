@@ -15,7 +15,7 @@ export class Contact {
   /** Once per frame, after everybody has been posed. */
   frame(bots, camera, low) {
     this.n = 0; if (!low) for (const b of bots) {
-      const v = b.v; if (!v || b.rank > 23 || !b.m.root.visible) continue; const d = camera.position.distanceTo(b.pos), f = Math.min(1, (34 - d) / 10); if (f <= 0) continue; const s = b.m.root.scale.x;
+      const v = b.v; if (!v || b.rank > 23 || !b.m.root.visible) continue; const d = camera.position.distanceTo(b.pos), f = Math.min(1, (62 - d) / 16); if (f <= 0) continue; const s = b.m.root.scale.x;
       if (v.rag) { for (const [i, a, w, k] of [[0, 0.40, 0.26, 0.55], [3, 0.42, 0.30, 0.60], [5, 0.20, 0.17, 0.5]]) { v.world(i, _p); v.world(i === 5 ? 3 : i ? 0 : 3, _q); const g = (v.rag.g?.[i === 5 ? 4 : i ? 2 : 0] ?? 0) * s + (b.fell?.y ?? b.pos.y), h = _p.y - g; this.put(_p.x, g, _p.z, _q.x - _p.x, _q.z - _p.z, a * s, w * s, k * f * Math.max(0, 1 - Math.max(0, h - 0.16) / 0.5)); } continue; }
       const F = [B.lFoot, B.rFoot].map((i, n) => { const p = v.world(i, n ? _q : _p); return [p.x, p.y - 0.105 * s, p.z]; }), T = [B.lToe, B.rToe].map((i) => { const p = v.world(i, _s); return [p.x, p.z]; }), lo = Math.min(F[0][1], F[1][1]);
       for (let i = 0; i < 2; i++) { const [x, y, z] = F[i], lift = y - lo, dx = T[i][0] - x, dz = T[i][1] - z, l = Math.hypot(dx, dz) || 1, step = lift < 0.24 && b.vel.lengthSq() < 0.05; this.put(x + dx / l * 0.055, step ? y : lo, z + dz / l * 0.055, dx, dz, 0.215 * s, 0.115 * s, 0.72 * f * (step ? 1 : Math.max(0, 1 - lift / 0.16))); }

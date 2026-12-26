@@ -22,7 +22,8 @@ const REQ_BM = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 8, rep: 400000, tasks: 
 export const MAX_LL = 4;
 const DISCOUNT = [0, 0, 0.03, 0.06, 0.1];     // buy-price discount by LL
 const SELL_BONUS = (ll) => (ll - 1) * 0.015;  // sell-rate bonus by LL
-const SELL_LIFT = 0.15;                       // flat lift on every trader's base sell rate (best LL1 ≈ 75–83% of value)
+// 売値は表示額の 85〜95%（2026-12-26）: a trader's own base rate (0.45 … 0.68) places it inside the band, LL adds on top
+const SELL_MIN = 0.85, SELL_MAX = 0.95, SELL_SPREAD = 0.07;
 
 const TRADEABLE = (d) => !!d && !d.noTrade && !d.retired && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
 const has = (arr, t) => arr.includes(t);
@@ -101,7 +102,8 @@ const reqOf = (t) => t.req || REQ_STD;
 export function tradersFor(id) {
   const d = ITEMS[id];
   if (!d) return [];
-  if (!TRADEABLE(d)) return [];
+  if (d.card && d.noTrade && !d.retired) return ['yotaka'];      // top keycards: the black market sells them, nobody buys them back
+  if (!TRADEABLE(d) || d.dropped) return [];      // dropped: middle-grade medicines, no longer stocked (owned ones still sell and work)
   if (d.type === 'box') return TRADER[d.vendor] ? [d.vendor] : ['iwatsubame'];   // stash boxes (stash-box.js): one themed trader each
   const out = TRADERS.filter((t) => t.sells(d)).map((t) => t.id);
   if (!out.length && TRADEABLE(d) && !d.bossOnly) out.push(FALLBACK);
@@ -197,11 +199,22 @@ export function recordTrade(profile, tid, amount, kind = 'buy') {
 }
 
 // ------------------------------------------------------------ buying
+// 値上げ（2026-12-27）: shelf price at LL1, in ten-thousands of yen. Only what is paid changes: `price` (sale value,
+// drop rates, colour, lock-picking difficulty) stays as it was.
+const SHELF = Object.fromEntries(Object.entries({
+  key_gas: 225, key_whs: 375, key_gar: 300, key_arm: 900, kc_white: 400, kc_yellow: 2000, kc_red: 5000,
+  key_fac_arc: 350, kc_fac_srv: 650, kc_fac_bio: 1750, kc_fac_dir: 4000, key_met_pawn: 350, kc_met_sig: 450, kc_met_ops: 1750, kc_met_suite: 3750,
+  kc_hb_cold: 250, kc_hb_bond: 1100, kc_hb_capt: 2100, key_dm_203: 200, kc_dm_ops: 950, kc_dm_gauge: 2100,
+  kc_sp_med: 250, kc_sp_vault: 2250, kc_sp_cmd: 2650,
+  key_dm_boat: 62.4, key_dm_tool: 79.2, kc_dm_relay: 187,
+  lockpick: 3, lockpick_pro: 24, w_m7: 1000, w_kb: 850, w_mrad: 750,
+}).map(([id, v]) => [id, v * 10000]));
 /** Unit price (per round for ammo) at trader `tid` for this profile's loyalty. */
 export function buyUnit(tid, id, profile = _last) {
   const t = TRADER[tid], d = ITEMS[id];
   if (!t || !d) return Infinity;
   const disc = DISCOUNT[profile ? loyalty(profile, tid) : 1];
+  if (SHELF[id]) return Math.round(SHELF[id] * (1 - disc));
   return Math.max(1, Math.round(d.price * (d.buyMul || 1.2) * (t.markupFor ? t.markupFor(d) : t.markup) * marketBuyMult(d) * (1 - disc)));
 }
 
@@ -229,7 +242,7 @@ export function lockLabel(profile, id) { const o = bestOffer(id, profile); retur
 export const bestUnit = (id, profile = _last) => bestOffer(id, profile)?.unit ?? Infinity;
 
 // ------------------------------------------------------------ selling
-const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : t.rate(d) + SELL_LIFT + SELL_BONUS(ll));
+const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : Math.min(SELL_MAX, SELL_MIN + Math.max(0, t.rate(d) - 0.45) / 0.23 * SELL_SPREAD + SELL_BONUS(ll)));
 function valueAt(it, t, ll) {
   const d = ITEMS[it?.id];
   if (!d) return 0;

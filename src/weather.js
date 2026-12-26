@@ -57,6 +57,11 @@ const T = {
     fogColor: '#1b222b', fogDensity: 0.036, light: 0.5,
   },
 };
+// ボスレイド: a red evening under a closed deck; a storm for the last half of the last boss.
+const MOOD = {
+  raid: { top: '#3a3036', horizon: '#a8735a', fog: '#6b5047', bg: '#6b5047', hemiSky: '#c9ab9c', hemiGround: '#3d302a', hemi: 1.3, sun: '#ff9a5c', sunI: 2.6, density: 0.0066, exposure: 1.2, env: 0.34 },
+  storm: { top: '#2c2329', horizon: '#94533e', fog: '#5c423b', bg: '#5c423b', hemiSky: '#bd9a90', hemiGround: '#332725', hemi: 1.45, sun: '#ff7a44', sunI: 2.4, density: 0.0052, exposure: 1.32, env: 0.4 },
+};
 // Weather modifiers on top of the time-of-day base.
 const W = {
   clear: { sun: 1.4, hemi: 0.9, dens: 0.6, exp: 1.0, vis: 1.05, stars: 1 },
@@ -94,7 +99,7 @@ export function resolveOpts(o = {}) {
 }
 
 // ------------------------------------------------------------------ NVG item
-// ITEMS.hm_nv2 (items.js) is a helmet with an integrated night-vision monocular (toggle with [N]).
+// ITEMS.hm_nv2 (items.js) is a helmet with an integrated night-vision monocular (toggle with [O]).
 // It's sold by the trader (armor category) and can rarely be found in military crates.
 try { const mi = LOOT_TABLES.military?.items; if (ITEMS.hm_nv2 && mi && !mi.some((e) => e[0] === 'hm_nv2')) mi.push(['hm_nv2', 1]); } catch (e) { /* */ }
 
@@ -184,7 +189,7 @@ export class Weather {
 
   /** Called from startRaid. opts: {time, weather} with 'random' allowed. Returns the label. */
   begin(opts) {
-    const o = resolveOpts({ ...DEFAULT_OPTS, ...(opts || {}) });
+    const o = this.mood ? { time: 'dusk', weather: 'overcast' } : resolveOpts({ ...DEFAULT_OPTS, ...(opts || {}) });   // mood: ボスレイド (src/boss-stage.js)
     this.active = true;
     this.nvgOn = false; this.nvgK = 0;
     this.lastShotT = -99; this.flashT = 0; this.flashA = 0;
@@ -192,13 +197,13 @@ export class Weather {
     this.apply(o);
     this.mountHUD();
     this.updateHUD();
-    if (this.hasNVG()) setTimeout(() => this.active && this.game.hud.toast(this.isNight ? '暗視装置を装備中 — [N] で暗視ゴーグルを切替' : '暗視装置 [N] で切替', 'info'), 3200);
+    if (this.hasNVG()) setTimeout(() => this.active && this.game.hud.toast(this.isNight ? '暗視装置を装備中 — [O] で暗視ゴーグルを切替' : '暗視装置 [O] で切替', 'info'), 3200);
     return this.label;
   }
 
   /** Back to menu: restore the classic look, stop rain audio. */
   end() {
-    this.active = false;
+    this.active = false; this.mood = null;
     this.nvgOn = false; this.nvgK = 0;
     this.nvgPass.enabled = false;
     this.apply(DEFAULT_OPTS);
@@ -242,7 +247,7 @@ export class Weather {
     const g = this.game, world = g.world, scene = g.scene;
     this.opts = { time: o.time, weather: o.weather };
     g.night = o.time === 'night';
-    const t = { ...T[o.time], ...world.skyOver?.[o.time] }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
+    const t = { ...T[o.time], ...world.skyOver?.[o.time], ...(this.active && MOOD[this.mood]) }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
     // colors
     let top = col(t.top), hor = col(t.horizon), fog = col(t.fog), bg = col(t.bg), dens = t.density * w.dens;
     if (o.weather === 'clear') { top = col(t.clearTop); hor = col(t.clearHorizon); fog = col(t.clearFog); bg = fog.clone(); }
