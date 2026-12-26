@@ -91,7 +91,7 @@ function helmet(out, it, o) {
 }
 function bag(out, it, o, arm = 0) {
   const d = it && ITEMS[it.id]; if (!d) return; const c = o.bag || soft(d.color || '#4c533d'), cells = (d.gw || 3) * (d.gh || 3), L = d.look, n = it.id === 'bp_sling' ? 'bp_sling' : it.id === 'bp_misago' ? 'bp_long' : L ? 'bp_' + ({ waist: 'waist', roll: 'roll', assault: 'assault', raid: 'raid', carbon: 'carbon', frame: 'frame' }[L] || 'tac') : cells >= 30 ? 'bp_large' : 'bp_tac', w = who(out), a = arm > 1 ? 2 : arm, st = shade(c, 0.55);
-  out.push({ ...p(n, { 1: c, 2: st, 3: o.roll || shade(c, 0.8), 4: '#3a3a38', 5: '#6a5a3c', 6: o.mark ? cloth(o.mark).all : shade(c, 1.12) }), back: n === 'bp_waist' ? 0 : (DATA.J.back?.[w + a] || 0) + (arm === 3 ? 0.024 : 0) }); if (n !== 'bp_waist') out.push(p(`${n === 'bp_sling' ? 'bl' : 'bs'}_${w}${a || ''}`, { 1: st, 2: st, 3: DARK }));
+  out.push({ ...p(n, { 1: c, 2: st, 3: o.roll || shade(c, 0.8), 4: '#3a3a38', 5: '#6a5a3c', 6: o.mark ? cloth(o.mark).all : shade(c, 1.12) }), back: n === 'bp_waist' ? 0 : (DATA.J.back?.[w + a] || 0) + (arm === 3 ? 0.024 : 0) }); if (n !== 'bp_waist') out.push(p(`${n === 'bp_sling' ? 'bl' : 'bs'}_${w}${a || ''}`, { 1: shade(c, 0.38), 2: shade(c, 0.66), 3: DARK }));
 }
 const wearAll = (out, b, o = {}) => { const a = o.arm = armour(out, b.armor, o); rig(out, b.rig, a, o); const h = o.noHelmet ? false : helmet(out, b.helmet, o); if (!o.noBag) bag(out, b.bag, o, a); return h; };
 /** Cloth of the marks (orange, teal, gold): worn fabric that only shows the light falling on it. Without the limit it would stand out in the dark as if it glowed. */
