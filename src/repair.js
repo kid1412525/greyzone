@@ -23,7 +23,7 @@ export function repairQuote(it, lv = 1) {
   if (missing < 0.5) return null;
   const loss = Math.min(Math.ceil(missing * BENCH[lv].loss), Math.max(0, cap - Math.ceil(d.maxDur * MIN_CAP)));
   const to = cap - loss;
-  const cost = Math.max(100, Math.round((d.price || 10000) / d.maxDur * missing * COST_K * BENCH[lv].cost / 10) * 10);
+  const cost = Math.max(100, Math.round((d.repairPrice || d.price || 10000) / d.maxDur * missing * COST_K * BENCH[lv].cost / 10) * 10);
   return { cost, to, loss, cap };
 }
 

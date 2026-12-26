@@ -62,7 +62,7 @@ const dayLabel = (day) => { const d = new Date(day * DAY_MS); return `${d.getUTC
 export function marketCat(id) {
   const d = ITEMS[id];
   if (!d || d.type !== 'loot') return null;
-  return CAT_OF[id] || (d.price >= 40000 ? 'valu' : 'tools');
+  return CAT_OF[id] || ((d.price0 ?? d.price) >= 40000 ? 'valu' : 'tools');
 }
 
 /** Category events of a day: [{cat, kind:'spike'|'crash', amt}] */

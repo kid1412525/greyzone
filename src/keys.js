@@ -73,7 +73,7 @@ export function deriveSafeTable(id, { cards = [], redMul = 1, cash = null, ...ov
   if (LOOT_TABLES[id]) return LOOT_TABLES[id];
   const base = LOOT_TABLES.lk_safe;
   const items = base.items.filter((e) => ITEMS[e[0]]?.type !== 'key').map((e) => {
-    const d = ITEMS[e[0]], red = d && d.type !== 'cash' && (d.price >= 1000000 || d.rarity === 5);
+    const d = ITEMS[e[0]], red = d && d.type !== 'cash' && ((d.price0 ?? d.price) >= 1000000 || d.rarity === 5);
     if (e[0] === 'cash' && cash) return ['cash', e[1], cash];
     return red && redMul !== 1 ? [e[0], e[1] * redMul, ...e.slice(2)] : e.slice();
   });

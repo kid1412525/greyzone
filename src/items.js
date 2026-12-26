@@ -629,8 +629,15 @@ for (const d of Object.values(ITEMS)) {
 // is touched (price0 stays), so colours / loyalty locks do not move.
 //  - 伝説 weapons ×0.5 (smooth the 伝説→至宝 jump), other 伝説 gear (armor/helmet/rig/backpack/mod) ×1.3
 //  - 極希少 / 伝説 ammo ×2 (explicit `rarity`, so the colour is unchanged; price0 keeps the old price)
-// guns only a boss carries: dearer than any gold gun of the shops (2026-12-26). The colour stays: it comes from price0 / rarity.
-const BOSS_GUN_PRICE = { w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000 };
+// What a find is worth (物価の見直し, 2026-12-26, agreed with the player): gold loot about ×3, purple loot about ×2, boss trophies 1.2–1.5 M, what a boss
+// wears or carries 1.5–1.8 M, red guns and red armour above that. Keys and cards stay. The colour stays: it comes from price0 / rarity. (Lunar goods: maps/space-game.js)
+const NEW_PRICE = {
+  w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000, w_mrad: 3000000, w_kb: 3400000, w_m7: 4000000,
+  ar_bastion: 1800000, hm_kongo: 1500000, ar_crimson: 3000000, hm_crimson: 2100000, rig_crimson: 1500000,
+  l_orihime: 1500000, l_sekimori: 1450000, l_kongo: 1400000, l_fuka: 1400000, l_yamanari: 1350000, l_kuroshio: 1300000, l_suzuran: 1300000, l_mogura: 1300000, l_bossmedal: 1200000,
+  l_coins: 1500000, l_vaccine: 840000, l_gpu: 750000, l_cmdkey: 730000, l_thermal: 630000, l_optic: 560000, l_goldbar: 480000, l_chip: 390000, l_scanner: 280000, l_rolex: 270000, l_docs: 210000, l_watch: 170000,
+  l_satphone: 100000, l_radio: 98000, l_laptop: 96000, l_defib: 92000, l_hdd: 86000, l_ring: 82000, l_ledger: 80000,
+};
 export function applyEconTune(rarityOf) {
   if (applyEconTune.done) return;
   applyEconTune.done = true;
@@ -643,7 +650,7 @@ export function applyEconTune(rarityOf) {
     else if (r === 4 && (d.type === 'armor' || d.type === 'helmet' || d.type === 'rig' || d.type === 'backpack' || d.type === 'mod')) d.price = nicePrice(d.price * 1.3);
     else if (d.type === 'ammo' && (r === 3 || r === 4)) { d.rarity = r; if (d.price0 == null) d.price0 = d.price; d.price = Math.round(d.price * 2); }
   }
-  for (const [id, p] of Object.entries(BOSS_GUN_PRICE)) { const d = ITEMS[id]; if (d) { d.price0 ??= d.price; d.price = p; } }
+  for (const [id, p] of Object.entries(NEW_PRICE)) { const d = ITEMS[id]; if (d) { d.price0 ??= d.price; if (d.maxDur) d.repairPrice = d.price; d.price = p; } }      // repairPrice: mending costs what it did (repair.js)
 }
 
 export const TYPE_LABEL = { mod: 'アタッチメント', rig: 'リグ', weapon: '武器', melee: '近接武器', throwable: '投擲物', ammo: '弾薬', armor: 'ボディアーマー', helmet: 'ヘルメット', backpack: 'バックパック', med: '医薬品', loot: '貴重品', cash: '現金', repairkit: '修理キット' };
