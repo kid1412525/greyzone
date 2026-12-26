@@ -573,7 +573,7 @@ export const ITEMS = {
   l_whiskey: { name: '高級ウイスキー', type: 'loot', w: 1, h: 2, price: 33000, color: '#a0602a', desc: '' },
   l_tools: { name: '工具セット', type: 'loot', w: 2, h: 1, price: 15500, color: '#a03030', desc: '' },
   l_paint: { name: '油彩画「灰の聖母」', type: 'loot', w: 3, h: 3, price: 10000000, rarity: 4, bulky: true, color: '#7a5a2e', desc: '戦前の美術館から消えた名画。重くかさばるが、とんでもない値が付く。' },
-  l_diamond: { name: 'ダイヤモンド「紅涙」', short: 'ダイヤ', type: 'loot', w: 1, h: 1, price: 120000000, rarity: 5, color: '#e8323c', desc: '拳ほどの原石から削り出された大粒のダイヤ。1マスに収まる至宝で、見つかればそれだけで一財産になる。' },
+  l_diamond: { name: 'ダイヤモンド「紅涙」', short: 'ダイヤ', type: 'loot', w: 1, h: 1, price: 340000000, rarity: 5, color: '#e8323c', desc: '拳ほどの原石から削り出された大粒のダイヤ。1マスに収まる至宝で、見つかればそれだけで一財産になる。' },
   l_scroll: { name: '古い掛け軸', type: 'loot', w: 2, h: 3, price: 6000000, rarity: 4, bulky: true, color: '#8a7a52', desc: '名のある絵師の掛け軸。丸めても場所を取る。' },
   l_statue: { name: '黄金の仏像', type: 'loot', w: 3, h: 3, price: 12000000, rarity: 4, bulky: true, color: '#c9a23a', desc: '寺から持ち出された金の像。両手で抱えるほど大きい。' },
   l_gpu: { name: '演算カード', type: 'loot', w: 2, h: 1, price: 250000, color: '#2a3a2a', desc: '' },
