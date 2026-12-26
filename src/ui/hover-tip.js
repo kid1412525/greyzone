@@ -9,7 +9,7 @@ import { ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
 import { tooltipHTML, TIP_DELAY } from './inventory-ui.js';
 
-const SKIP = '[data-uid], [data-rd-tip], .gz-tt, input, textarea, select';
+const SKIP = '[data-uid], [data-rd-tip], .dc-row, .gz-tt, input, textarea, select';      // .dc-row: the check before a raid; the tip of a new item would lie on the repair buttons and show full durability
 const MAX_UP = 5;   // how far up from the cursor a row / card may be to count as "on" its single icon
 
 /** Element under the cursor → item id (or ''). */
