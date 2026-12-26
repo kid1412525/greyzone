@@ -769,11 +769,11 @@ export class Player {
       if (this.pumpT >= 0) {
         if (this.pumpT === 0) {
           const bolt = d.modes.includes('bolt');
-          setTimeout(() => g.audio.sfx(bolt ? 'bolt' : 'pump'), bolt ? 180 : 120);
+          setTimeout(() => g.audio.sfx(bolt ? 'bolt' : 'pump'), bolt ? (g.vm?.hold?.ball ? 255 : 180) : 120);
         }
         const p0 = this.pumpT; this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
         // a bolt action throws the spent case out when the bolt comes to its stop: out of the port, up, to the right and a little back
-        if (d.modes.includes('bolt') && d.casing !== false && p0 < 0.47 && this.pumpT >= 0.47 && !this.dead) {
+        if (d.modes.includes('bolt') && d.casing !== false && p0 < (g.vm?.hold?.ball ? 0.54 : 0.47) && this.pumpT >= (g.vm?.hold?.ball ? 0.54 : 0.47) && !this.dead) {
           const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), port = g.effects.gunPoint?.(g, 'eject'), cp = port || this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); if (!port) cp.y -= 0.1;
           g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1)).add(new THREE.Vector3(0, rand(1.05, 1.3), 0)).addScaledVector(this.forward, rand(-0.25, 0.0)), d.caliber);
         }
