@@ -31,10 +31,10 @@ export const SKINS = {
   // 討伐工房 (src/boss-forge.js): made from boss materials only
   r_rasetsu: { name: '羅刹', en: 'RAKSHASA', price: 0, ach: true, forge: true, unlock: '討伐工房で製作', pattern: 'kintsugi', base: '#160d0c', accent: '#c4281e', icon: '#d0453a', rough: 0.34, metal: 0.8,
     desc: '黒漆の地に、血の色の継ぎ目が走る。討ち取った首領の遺品から写した塗り。【討伐工房】' },
-  r_byakuya: { name: '白夜', en: 'WHITE NIGHT', price: 0, ach: true, forge: true, unlock: '討伐工房で製作', pattern: 'kintsugi', base: '#d3d9de', accent: '#b98f3c', icon: '#e6e2d2', rough: 0.36, metal: 0.45,
-    desc: '白磁のような地に金の継ぎ目。沈まない陽の下で撃つ者の塗り。【討伐工房】' },
-  r_gesshoku: { name: '月蝕', en: 'ECLIPSE', price: 0, ach: true, forge: true, unlock: '討伐工房で製作', pattern: 'damascus', base: '#2c2836', accent: '#0d0b12', icon: '#8a7fb0', rough: 0.24, metal: 0.88,
-    desc: '欠けた月の縁のように、角度でだけ光る黒紫の積層鋼。【討伐工房】' },
+  r_hakko: { name: '白虹', en: 'WHITE HALO', price: 0, ach: true, forge: true, unlock: '討伐工房で製作', pattern: 'kintsugi', base: '#d3d9de', accent: '#b98f3c', icon: '#e6e2d2', rough: 0.36, metal: 0.45,
+    desc: '白磁のような地に金の継ぎ目。日を貫く白い虹になぞらえた塗り。【討伐工房】' },
+  r_yoiyami: { name: '宵闇', en: 'DEEP DUSK', price: 0, ach: true, forge: true, unlock: '討伐工房で製作', pattern: 'damascus', base: '#2c2836', accent: '#0d0b12', icon: '#8a7fb0', rough: 0.24, metal: 0.88,
+    desc: '日の落ちた空の縁のように、角度でだけ光る黒紫の積層鋼。【討伐工房】' },
   r_shuryo: { name: '首領狩り', en: 'BOSS HUNTER', price: 0, ach: true, forge: true, unlock: '討伐工房で製作', pattern: 'filigree', base: '#3a1512', accent: '#c9a04a', icon: '#c9803a', rough: 0.3, metal: 0.85,
     desc: '深紅の鉄に金の唐草。三人の首領を続けて討った者だけが名乗れる。【討伐工房】' },
   // weapon mastery rewards (src/mastery.js MASTERY_SKINS) and season wipe rewards (src/seasons.js) — not for sale (ach: true)

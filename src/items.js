@@ -236,16 +236,16 @@ export const ITEMS = {
     reloadTime: 3.0, noMods: ['mag'], sound: 'autoshot', noTrade: true, bossOnly: true, skin: 'r_rasetsu',
     color: '#5a1f1c', desc: '「金剛」の散弾銃を討伐工房で組み直した一丁。機関部を磨き直して連射が上がり、反動は素直になった。毎分400発の散弾が正面を塗り潰す。【至宝 — 討伐工房】',
   },
-  w_byakuya: {
-    glb: 'sniper_mk22', name: 'MK22改「白夜」狙撃銃', short: '白夜', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1100000, rarity: 'mythic',
+  w_hakko: {
+    glb: 'sniper_mk22', name: 'MK22改「白虹」狙撃銃', short: '白虹', type: 'weapon', slot: 'primary', cls: 'dmr', w: 5, h: 1, price: 1100000, rarity: 'mythic',
     caliber: '8.4', mag: 10, rpm: 125, modes: ['semi'], recoil: 2.05, spread: 0.00105, adsZoom: 1.6, ergo: 47, model: 'sniper', optic: 'md_8x',
-    reloadTime: 2.8, sound: 'sniper', noTrade: true, bossOnly: true, skin: 'r_byakuya',
+    reloadTime: 2.8, sound: 'sniper', noTrade: true, bossOnly: true, skin: 'r_hakko',
     color: '#d8dfe6', desc: '「氷雨」の狙撃銃に試作の照準コアを組み込んだ一丁。.338を半自動で撃ちながら、二発目の狙いがほとんど逃げない。【至宝 — 討伐工房】',
   },
-  w_gesshoku: {
-    glb: 'smg_sd', name: 'MP5SD改「月蝕」消音短機関銃', short: '月蝕', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 850000, rarity: 'mythic',
+  w_yoiyami: {
+    glb: 'smg_sd', name: 'MP5SD改「宵闇」消音短機関銃', short: '宵闇', type: 'weapon', slot: 'primary', cls: 'smg', w: 3, h: 2, price: 850000, rarity: 'mythic',
     caliber: '9x19', mag: 40, rpm: 1120, modes: ['auto', 'semi'], recoil: 0.38, spread: 0.0070, adsZoom: 1.4, ergo: 97, model: 'smg',
-    reloadTime: 1.8, sound: 'pdw', noTrade: true, bossOnly: true, skin: 'r_gesshoku',
+    reloadTime: 1.8, sound: 'pdw', noTrade: true, bossOnly: true, skin: 'r_yoiyami',
     color: '#1d1a26', desc: '「朧」の消音短機関銃を討伐工房で詰め直した一丁。毎分1120発でも銃口が跳ねず、音は布を裂く程度。【至宝 — 討伐工房】',
   },
 

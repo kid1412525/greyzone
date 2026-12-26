@@ -13,11 +13,11 @@ export const RELICS = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamana
 /** give: item | skin | decor. need: [id, n]; id 'relic' = any relic. */
 export const FORGE = [
   { id: 'f_rasetsu', item: 'w_rasetsu', need: [['w_kongo', 1], ['l_kongo', 1], ['l_bossmedal', 4]] },
-  { id: 'f_byakuya', item: 'w_byakuya', need: [['w_hisame', 1], ['l_optic', 1], ['l_bossmedal', 4]] },
-  { id: 'f_gesshoku', item: 'w_gesshoku', need: [['w_oboro', 1], ['l_cmdkey', 1], ['l_bossmedal', 4]] },
+  { id: 'f_hakko', item: 'w_hakko', need: [['w_hisame', 1], ['l_optic', 1], ['l_bossmedal', 4]] },
+  { id: 'f_yoiyami', item: 'w_yoiyami', need: [['w_oboro', 1], ['l_cmdkey', 1], ['l_bossmedal', 4]] },
   { id: 'f_s_rasetsu', skin: 'r_rasetsu', need: [['l_bossmedal', 2], ['relic', 2]] },
-  { id: 'f_s_byakuya', skin: 'r_byakuya', need: [['l_bossmedal', 2], ['relic', 2]] },
-  { id: 'f_s_gesshoku', skin: 'r_gesshoku', need: [['l_bossmedal', 2], ['relic', 2]] },
+  { id: 'f_s_hakko', skin: 'r_hakko', need: [['l_bossmedal', 2], ['relic', 2]] },
+  { id: 'f_s_yoiyami', skin: 'r_yoiyami', need: [['l_bossmedal', 2], ['relic', 2]] },
   { id: 'f_s_shuryo', skin: 'r_shuryo', need: [['l_bossmedal', 5], ['relic', 3]] },
   { id: 'f_poster', decor: 'poster_hunt', need: [['l_bossmedal', 1], ['relic', 1]] },
   { id: 'f_flag', decor: 'flag_hunt', need: [['l_bossmedal', 2], ['relic', 1]] },
