@@ -283,7 +283,9 @@ class AllyCtl {
     const D = this.dir, mem = this.mem;
     b.updateDead(dt);                       // reuse the fall pose (deathT stops at 1.2)
     b.hurtT -= dt; b.moveDir = null; b.visible = false;
-    mem.downT -= dt;
+    // while somebody's hands are on him the bleeding clock stands still (else he dies half way through being got up)
+    const tended = (D.rv?.mem === mem && D.game.time - D.rv.heldAt < 0.2) || D.members.some((o) => { const h = o.bot; return o !== mem && !o.downed && h?.alive && h.ctl?.reviving === mem && h.ctl.reviveAcc > 0 && Math.hypot(h.pos.x - b.pos.x, h.pos.z - b.pos.z) < 1.6; });
+    if (!tended) mem.downT -= dt;
     if (!mem.selfUp) { mem.selfT = (mem.selfT || 0) + dt * (D.hotT > 0 ? 0.4 : 1); if (mem.selfT >= SELF_UP_T) { mem.selfUp = true; D.revive(mem, b); return; } }      // ties it off and gets up, once per raid (slower under fire)
     if (mem.downT <= 0) D.realDie(mem, null, 'thorax', true);
   }
@@ -458,7 +460,7 @@ export class SquadDirector {
     const R = this.rv;
     if (hp < R.hp - 0.01) R.t = 0;   // got hurt → progress lost
     R.hp = hp;
-    if (controls && I.down('interact')) R.t += dt;
+    if (controls && I.down('interact')) { R.t += dt; R.heldAt = g.time; }
     else R.t = Math.max(0, R.t - dt * 2);   // released → drains
     if (R.t >= REVIVE_T) { this.rv = null; this.revive(best, P); return ''; }
     const k = Math.round(R.t / REVIVE_T * 100), last = (best.revives || 0) >= MAX_REVIVES - 1;
