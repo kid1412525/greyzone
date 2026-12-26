@@ -27,9 +27,9 @@ const guardOf = (S, t) => at(t, S.idle.w[0].slice(1));
 const L = (P, k) => (P === LOW ? [at(0, LOW), at(1, LOW)] : [at(0, P), at(0.12, P), at((k || 0.36) + 0.05, AWAY), at((k || 0.36) + 0.22, AWAY), at(1, P)]);
 
 /** A weapon tossed up and caught again: from the pose A to the pose Z ([x, y, z, blade, edge]) in the time ta..tb, h high, turning over n times (− = backwards, away from the eye) about its balance c (m ahead of the origin), and far away from the eye at the top. */
-const tossed = (A, Z, ta, tb, h, n, c, far = 0, m = 26) => Array.from({ length: m + 1 }, (_, i) => {
+const tossed = (A, Z, ta, tb, h, n, c, far = 0, near = 0, m = 26) => Array.from({ length: m + 1 }, (_, i) => {
   const u = i / m, P = A.map((x, j) => x + (Z[j] - x) * u), l = Math.hypot(P[3], P[4], P[5]), b = [P[3] / l, P[4] / l, P[5] / l], d = P[6] * b[0] + P[7] * b[1] + P[8] * b[2], e0 = [P[6] - d * b[0], P[7] - d * b[1], P[8] - d * b[2]], k = Math.hypot(...e0), e = e0.map((x) => x / k), a = n * TAU * u, C = Math.cos(a), S = Math.sin(a);
-  const B = b.map((x, j) => x * C + e[j] * S), E = e.map((x, j) => x * C - b[j] * S); return [ta + (tb - ta) * u, P[0] + b[0] * c - B[0] * c, P[1] + b[1] * c - B[1] * c + 4 * h * u * (1 - u), P[2] + b[2] * c - B[2] * c - 4 * far * u * (1 - u), ...B, ...E];
+  const B = b.map((x, j) => x * C + e[j] * S), E = e.map((x, j) => x * C - b[j] * S); return [ta + (tb - ta) * u, P[0] + b[0] * c - B[0] * c, P[1] + b[1] * c - B[1] * c + 4 * h * u * (1 - u), P[2] + b[2] * c - B[2] * c - 4 * far * u * (1 - u) + near * Math.sin(Math.PI * Math.max(0, (u - 0.6) / 0.4)), ...B, ...E];
 });
 /** The same clip with pauses taken out: every [a, b] (progress) is shortened to the share k of itself. */
 const shorten = (clip, cuts, k = 0.5) => {
@@ -62,7 +62,7 @@ export const SETS = {};
     inspect: { dur: 2.45, own: true, lf: [[0, 'guard']], cues: [[0.165, 'knife_swing', { volume: 0.22, pitch: 1.7 }], [0.315, 'firemode', { volume: 0.26, pitch: 0.7 }]],
       w: [G(0), [0.09, 0.084, -0.160, -0.400, -0.40, 0.70, -0.59, -0.513, -0.705, -0.489], [0.150, ...UPW], [0.19, 0.070, -0.104, -0.414, ...PLATE], [0.245, 0.070, -0.112, -0.415, ...PLATE], [0.285, 0.070, -0.092, -0.413, ...PLATE], [0.312, ...DOWNW], [0.330, 0.070, -0.114, -0.412, ...PLATE], [0.362, 0.071, -0.150, -0.410, ...PLATE], [0.42, 0.076, -0.118, -0.396, ...SIDE], [0.54, 0.080, -0.098, -0.376, ...SIDE], [0.655, 0.084, -0.106, -0.374, ...BACK], [0.84, 0.086, -0.098, -0.374, ...BACK], G(1)],
       l: [at(0, GUARD), at(0.10, LOW), at(0.90, LOW), at(1, GUARD)],
-      air: tossed(UPW, DOWNW, 0.150, 0.312, 0.18, -1, 0.05, 0.10), airK: [[0, 0], [0.150, 0], [0.156, 1], [0.308, 1], [0.314, 0], [1, 0]], rf: [[0, null], [0.146, 'catch'], [0.312, null]] },
+      air: tossed(UPW, DOWNW, 0.150, 0.312, 0.18, -1, 0.05, 0.10, 0.045), airK: [[0, 0], [0.150, 0], [0.156, 1], [0.308, 1], [0.314, 0], [1, 0]], rf: [[0, null], [0.146, 'catch'], [0.312, null]], take: { from: 0.19, at: 0.312, f: [['index', 0.5], ['middle', 0], ['ring', 1], ['pinky', 2], ['thumb', 3]] } },
   };
 }
 
@@ -233,7 +233,7 @@ export const SETS = {};
     run: { w: [[0, 0.140, -0.095, -0.420, -0.74, -0.62, 0.05]], l: [[0, -0.20, -0.315, -0.34, 0.25, 0.50, -0.83, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
     draw: { dur: 0.80,      // comes up beside the hip already turning on the finger, and the fist shuts on it
       w: [[0, 0.127, -0.215, -0.380, ...FACE], [0.26, 0.082, -0.090, -0.440, ...FACE], [0.54, 0.092, -0.060, -0.440, ...FACE], G(1)], l: [[0, -0.12, -0.33, -0.36, 0.5, 0.4, -0.75, 0.1, 0.9, 0.4], at(0.6, OPEN), at(1, OPEN)],
-      sp: [[0, 2 * TAU, 0, 0, 0, 0], [0.62, 0.20 * TAU, 0, 0, 0, 0], [0.76, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]], rf: [[0, 'orbit'], [0.75, null]] },
+      sp: [[0, 2 * TAU, 0, 0, 0, 0], [0.585, 0.20 * TAU, 0, 0, 0, 0], [0.715, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]], rf: [[0, 'orbit'], [0.715, null]], take: { from: 0.50, at: 0.71, wide: 0.42, f: [['middle', 0], ['ring', 1], ['pinky', 2], ['thumb', 3]] } },
     light: [B('oboro', 'L1', { l: L(OPEN, 0.36) }), B('oboro', 'L2', { l: L(OPEN, 0.36) }), B('oboro', 'L3', { l: L(OPEN, 0.38) }), B('oboro', 'L4', { l: L(OPEN, 0.38) })],
     heavy: B('oboro', 'H', {
       l: [at(0, LOW), at(1, LOW)] }),

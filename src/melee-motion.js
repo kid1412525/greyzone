@@ -72,6 +72,7 @@ export const at = (K, t, H) => { sample(K, t, _s); H.p.set(_s[0], _s[1], _s[2]);
 const named = (E, t, dflt) => { let r = dflt; if (E) for (const [a, n] of E) if (t >= a) r = n; return r; };
 
 /** Leftover of the previous pose, dying away without a jump in place or speed. */
+const WIDE = [-0.10, -0.12, -0.16, 0.12, 0.10];      // the thumb out of the way of a handle that is on its way in
 export class Carry {
   constructor() { this.p = new V3(); this.pv = new V3(); this.r = new V3(); this.rv = new V3(); this.lastP = new V3(); this.lastQ = new Q4(); this.vp = new V3(); this.vr = new V3(); this.y = 30; this.on = false; }
   /** target jumped: remember the difference to what was shown. T = seconds to settle. */
@@ -292,6 +293,18 @@ export class MeleeRig {
     }
   }
 
+  /** A handle comes into the hand: clip.take = { from, at, f: [[finger, frames after it lies in the palm]] }. From `from` on the fingers named stand open round the place where it will lie;
+   *  at `at` it is there, and they shut on it one after the other. */
+  _take(R, clip, k) {
+    const { from, at: seat, f, wide = 0.8 } = clip.take, n = 60 * (clip.dur || this.dur || 0.5), u = (k - seat) * n, T = R.tgt, g = this.grip.f; if (k < from || u > 12) return false;
+    const v = smooth(clamp((k - from) * n / 5, 0, 1));
+    for (const [d, late] of f) {
+      const w = smooth(clamp((u - late) / 2.6, 0, 1)), th = d === 'thumb', A = T[d], G = g[d];
+      for (let i = 0; i < A.length; i++) { const open = th ? G[i] + (WIDE[i] - G[i]) * wide : Math.max(i ? 0.12 : -0.3, G[i] - [0, 0.86, 0.72, 0.30][i]); A[i] = u < 0 ? A[i] + (open - A[i]) * v : open + (A[i] - open) * w; }
+    }
+    return true;
+  }
+
   /** Butterfly knife: the hand feels the loose handle. The wrist runs against its swing, dips as it comes home, and gives under a knife caught out of the air. */
   _recoil(G, dt) {
     const R = this.rc ||= { a: 0, v: 0, y: 0, vy: 0, air: 0 }; if (dt <= 0) return;
@@ -312,10 +325,10 @@ export class MeleeRig {
     if (R) {
       onto(this.grip, G.p, G.q, H);
       if (this.rs) H.p.add(_v.set(0, 0, this.rs).applyQuaternion(G.q));
-      R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1); if (this.fold) this._fingers(R, rf, clip, k, dt);
+      R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1); if (this.fold) this._fingers(R, rf, clip, k, dt); const tk = clip.take && this._take(R, clip, k);
       const mk = this.mh ? smooth(this.medK) : 0; if (mk) R.mix(this.mh.R, mk, this.mh.rf, mk);      // a medicine in the hand: before end(), which moves the fingers
       const swinging = s.swing >= 0; const w0 = this.handQ0 ||= new Q4().copy(H.q), wx = dt > 0 ? toRot(_q.copy(w0).invert().multiply(H.q), _v).x / dt : 0; w0.copy(H.q);
-      R.end(dt, { squeeze: mk ? this.mh.squeeze * mk : swinging && !rf ? 1 : 0, rate: rf ? 48 : 30, clench: swinging && !rf ? this._clench(s) : 0, ripple: this.fold && !(clip.air && swinging) ? 0.3 : 1, drag: rf ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
+      R.end(dt, { squeeze: mk ? this.mh.squeeze * mk : swinging && !rf ? 1 : 0, rate: tk ? 90 : rf ? 48 : 30, clench: swinging && !rf ? this._clench(s) : 0, ripple: tk ? 0 : this.fold && !(clip.air && swinging) ? 0.3 : 1, drag: rf && !tk ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
       if (this.mh) { medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
       else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift, free: clip.free ? sample(clip.free, k, _s)[0] : 0 });
       if (this.give.w < 0.99999) {                    // the wrist gives: hand and weapon turn about it
