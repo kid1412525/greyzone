@@ -293,7 +293,6 @@ export function healthHTML(h) {
   const P = h.parts;
   const color = (p) => {
     if (!p) return '#222';
-    if (p.broken) return '#0a0a0a';
     const r = clamp(p.hp / p.max, 0, 1);
     return `hsl(${Math.round(r * 98)}, ${42 + (1 - r) * 18}%, ${30 + r * 8}%)`;
   };
@@ -313,7 +312,7 @@ export function healthHTML(h) {
     const p = P[k] || { hp: 0, max: 1 };
     tot += partHp(k, p);
     const r = clamp(p.hp / p.max, 0, 1);
-    return `<div class="gz-hp-row${dead(p)}"><span>${PART_LABEL[k][0]}<em>${PART_LABEL[k][1]}</em></span>
+    return `<div class="gz-hp-row${dead(p)}"><span>${PART_LABEL[k][0]}<em>${p.broken ? '骨折' : PART_LABEL[k][1]}</em></span>
       <div class="gz-hp-bar"><i style="width:${r * 100}%;background:${color(p)}"></i></div><b>${Math.ceil(partHp(k, p) - 1e-6)}<small>/${BODY[k]}</small></b></div>`;
   }).join('');
   const chips = [];
