@@ -176,6 +176,7 @@ class Game {
 
     const canvas = document.getElementById('game');
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    r.debug.checkShaderErrors = !import.meta.env?.PROD;   // the published game does not stop to ask the card how each program went
     r.localClippingEnabled = true;      // a blade in a body ends at the skin (melee-motion.js SKIN)
     r.setPixelRatio(this.quality.pr);
     r.setSize(window.innerWidth, window.innerHeight);

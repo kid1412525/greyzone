@@ -13,7 +13,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { dofRender } from './postfx.js';   // menu depth of field
-import { drawAll } from './warm.js';
+import { drawAll, kindOf } from './warm.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FAC, FACILITIES, ensureBase } from './base.js';
 import { ITEMS } from './items.js';
@@ -157,6 +157,16 @@ class Kit {
 
 function disposeTree(o) {
   o.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
+}
+
+// The card's programs for the room stay: a program lives as long as one material that uses it, so the first material of every kind is never
+// disposed. Without this the whole room was built anew at every way home and the game stood still right after getting out of a raid.
+const KEPT = new Set();
+function keepPrograms(scene) {
+  scene.traverse((o) => {
+    if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
+    for (const m of [].concat(o.material || [])) { const k = o.geometry ? kindOf(o, m) : m.type; if (!KEPT.has(k)) { KEPT.add(k); m.dispose = () => {}; } }
+  });
 }
 
 // ------------------------------------------------------------ the room
@@ -1847,6 +1857,7 @@ class Room {
     this.walkStop();
     this.ac?.abort(); this.ac = null;
     this.dead = true;
+    keepPrograms(this.scene);
     try { this.hall?.dispose(); } catch (e) { console.error('[hideout3d] collection hall', e); }
     this.hall = null;
     try { this.npcs?.dispose(); } catch (e) { console.error('[hideout3d] traders', e); }
