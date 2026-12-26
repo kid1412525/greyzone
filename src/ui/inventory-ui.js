@@ -250,7 +250,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('種別', 'KIND', d.card ? 'キーカード' : '物理鍵');
       R('残り使用回数', 'USES', `${Math.round(u)} / ${d.uses}`, u / d.uses < 0.3 ? 'gz-bad' : '');
       R('1回の解錠', 'PER UNLOCK', 'ノーマル1・機密2・極秘4回分');
-      if (d.noTrade) R('取引', 'TRADE', '商人は扱わない', 'gz-bad');
+      if (d.noTrade) R('取引', 'TRADE', '闇市「夜鷹」で買える', 'gz-bad');
       break;
     }
     case 'melee': {
