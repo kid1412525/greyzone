@@ -10,6 +10,7 @@
 // locked rooms (doors.js), boss spots and the office roof perch (bosses.js, boss-roster.js),
 // the generator (-100,-96), the boss-raid cache (16,-26) and the street-lamp spots (weather.js).
 // ============================================================
+import { depotAsh } from './blanket-yards.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { terrainH, onTerrain, HILLS, BERMS } from '../terrain.js';
@@ -162,7 +163,8 @@ export function buildOutskirts(w) {
   utilities(w, K);
   scatter(w, K);
   nature(w, K);
-  w.ash = { roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
+  w.settle = () => depotAsh(w);
+  w.ash = { color: [0.190, 0.172, 0.142], dust: [0.150, 0.136, 0.113], roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
     lanes: [...LANES.map((p) => ({ pts: smoothPath(p), w: 1.7, k: 0.6 })), { pts: [[-2, 34], [-2, 17], [-1.6, 6], [-0.6, -10], [0, -26]], w: 1.5, k: 0.72 }, { pts: [[-31, -1.6], [28, -1.6]], w: 1.0, k: 0.5 }, { pts: [[-31, 11.4], [14, 11.4]], w: 1.0, k: 0.5 },
       { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }, { pts: [[-118, 125.2], [-74, 125.2]], w: 1.7, k: 0.72 }] };   // ash everywhere but where people went (src/ash.js)
   w.damp = { haze: 1, areas: [
@@ -170,6 +172,7 @@ export function buildOutskirts(w) {
       [78, -76, 107, -64, 0.62], [94, 94, 116, 113.7, 0.62], [100, 65.3, 108, 94, 0.52],                                                                                                                  // car park, forecourt
       [-116, 8, -52, 52, 0.52, { yard: 1, edge: 6 }], [-134, -134, -90, -90, 0.50, { yard: 1, edge: 5 }], [92, -52, 118, -18, 0.48, { yard: 1, edge: 4 }], [-150, 109, -28, 111, 0.54, { y: 0.06, edge: 0.5 }],      // yards, between the tracks
       [-12.2, -2.4, -7.8, 2.6, 0.62, { y: 0.046, in: 1 }], [-11.6, 10.2, -7.4, 14.6, 0.58, { y: 0.046, in: 1 }], [-26, 9.6, -21, 14.6, 0.62, { y: 0.046, in: 1 }], [4.6, -1.8, 8.8, 2.8, 0.58, { y: 0.046, in: 1 }], [3.6, 10.4, 8.4, 15, 0.58, { y: 0.046, in: 1 }], [18.2, -1.6, 22.6, 2.8, 0.6, { y: 0.046, in: 1 }],   // under the skylights
+      [-33, 23.4, 29, 34, 0.72, { yard: 1, edge: [2, 2, 2, 0.5] }], [-9, 33, 12, 41, 0.64, { yard: 1, edge: [3, 0.6, 3, 2] }],                                                                                                                                             // the southern yard of the warehouse, down to the drain
       [-1.2, 1.5, 4.6, 15.5, 0.56, { y: 0.046, in: 1, edge: [1.2, 3, 1.6, 4] }],                                                                                                                     // the long leak over the middle aisle
       [-4.6, 21, 4.0, 33.4, 0.50, { y: 0.046, in: 1, edge: [2, 4, 2, 0.4] }], [-4.4, -23.4, 3.6, -10, 0.48, { y: 0.046, in: 1, edge: [2, 0.4, 2, 5] }],                                                                         // blown in through the gates
       [31.2, 96.2, 36.8, 100.8, 0.52, { y: 0.046, in: 1 }], [134, 132.4, 141, 138, 0.42, { y: 0.046, in: 1 }]],                                                                                            // pump room, server room under the leak
@@ -225,6 +228,7 @@ function roads(w, K) {
   for (let i = 0; i < 7; i++) L(-4.4 + i * 1.3, 47, -3.8 + i * 1.3, 50, '#b0ac98');
   if (w.props.on) {                                                      // painted letters, on the left-hand lanes
     const T = w.traces, f = (k, x, z, sx, sz, r) => T.floor(k, x, z, sx, sz, r, { a: 0.92 });
+    f('tomare', -2, 30.6, 3.0, 4.2, 0, { a: 0.9 }); f('arrow', 0.9, 25.6, 1.0, 4.0, PI, { a: 0.8 });                                   // before the southern gate of the central warehouse
     f('tomare', 2.5, 42.4, 3.0, 4.0, PI); f('tomare', -2.5, 70.2, 3.0, 4.0, 0); f('tomare', -2.5, -34.6, 3.0, 4.0, 0); f('tomare', 2.5, -69.6, 3.0, 4.0, PI);
     f('joko', -2.5, -133.5, 2.4, 4.6, 0); f('joko', 2.5, 84, 2.4, 4.6, PI); f('joko', -84, 57.9, 2.4, 4.6, -PI / 2); f('kmh20', 2.5, -140.5, 2.0, 4.0, PI); f('kmh20', -2.5, 141.5, 2.4, 5.4, 0); f('kmh20', 96, 61.9, 2.0, 4.0, PI / 2); f('kmh20', -38, -45.9, 2.0, 4.0, PI / 2);
     f('arrow', -14, 57.9, 1.1, 4.4, -PI / 2); f('arrow', 16, 61.9, 1.1, 4.4, PI / 2); f('arrow_l', -22, -42.0, 2.2, 4.4, -PI / 2); f('arrow', 30, -58.2, 1.1, 4.4, -PI / 2);
@@ -301,7 +305,7 @@ function warehouse(w, K) {
   const hi = (at) => ({ at, w: 3, y0: 6.6, y1: 8.4 });
   const opsN = [big(-2, 9), big(-20), big(14), D(-29), D(24)], opsS = [big(-2, 9), D(-22), D(20)], opsW = [D(0)], opsE = [big(6, 8)];
   K.shell(x0, z0, x1, z1, 0, h, {
-    style: 'hall', mat: 'container', color: WC, uvs: 0.4, t: 0.3, roofMat: 'metal', holes: [-24, -10, 6, 20].flatMap((sx) => [0, 12].map((sz) => [sx - 1.85, sz - 0.65, sx + 1.85, sz + 0.65])),
+    style: 'hall', mat: w.props.on ? 'metal' : 'container', color: w.props.on ? '#8b979a' : WC, uvs: 0.4, t: 0.3, roofMat: 'metal', holes: [-24, -10, 6, 20].flatMap((sx) => [0, 12].map((sz) => [sx - 1.85, sz - 0.65, sx + 1.85, sz + 0.65])),
     ops: { n: [...opsN, hi(-26), hi(-11), hi(6), hi(22)], s: [...opsS, hi(-12), hi(8), hi(25)], w: [...opsW, hi(12), hi(-6)], e: [...opsE, hi(-4), hi(16)] },
   });
   // concrete plinth + dark eave band (visual trim, broken at the doors)
@@ -324,7 +328,7 @@ function warehouse(w, K) {
   }
   for (const [bx, bz] of [[-6.9, -10.9], [2.9, -10.9], [10.1, -10.9], [17.9, -10.9], [-6.9, 22.9], [2.9, 22.9]]) K.bollard(bx, bz);
   K.sign('第七物流 中央倉庫', -2, 8.25, z0 - 0.2, 'n', 7, 'blue', 'ZONE 7 CENTRAL WAREHOUSE — A'); K.sign('第七物流 中央倉庫', -2, 7.6, z1 + 0.2, 's', 7, 'blue', 'ZONE 7 CENTRAL WAREHOUSE — A');
-  if (w.props.on) for (const [lx, ly, lz, p, r] of [[-2, 4.95, z0 - 1.7, 2.2, 8], [14, 4.95, z0 - 1.7, 2.2, 8], [35, 4.97, 1.0, 2.8, 10], [35, 4.97, 12.6, 2.8, 10], [-2, 4.96, z1 + 0.62, 2.0, 7.5]]) {   // lamps under the canopies, over the southern gate and in the covered dock
+  if (w.props.on) for (const [lx, ly, lz, p, r] of [[-2, 4.95, z0 - 1.7, 2.2, 8], [14, 4.95, z0 - 1.7, 2.2, 8], [35, 4.97, 1.0, 2.8, 10], [35, 4.97, 12.6, 2.8, 10], [-2, 4.96, z1 + 0.62, 4.6, 12]]) {   // lamps under the canopies, over the southern gate and in the covered dock
     w.B(lx - 0.6, ly - 0.09, lz - 0.17, lx + 0.6, ly - 0.03, lz + 0.17, lx === 35 ? 'olampOff' : 'olampN', { collide: false }); K.lampBody(lx, ly - 0.09, lz); (w.lampSpots ||= []).push([lx, ly - 0.2, lz, p, r, true, undefined, undefined, 0, lx !== 35]);
   }
   if (w.props.on) { w.B(-2.7, 4.93, z1 + 0.16, -2.62, 4.99, z1 + 0.80, 'paint', { color: '#33383a', collide: false }); w.B(-1.38, 4.93, z1 + 0.16, -1.30, 4.99, z1 + 0.80, 'paint', { color: '#33383a', collide: false }); }

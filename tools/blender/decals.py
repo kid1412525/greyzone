@@ -562,6 +562,47 @@ def lb_radio(im, d):
     for i in range(9): d.rectangle([40 + i * 94, 340, 118 + i * 94, 400], fill=(206, 202, 184, 255)); text(d, (79 + i * 94, 370), ('正門', '本部', '塔一', '塔二', '塔三', '塔四', '検疫', '屋上', '地下')[i], font('jp', 28), (30, 30, 30, 255))
 
 
+# ---------------------------------------------------------------- the tavern (props_tavern.py tv_*; every word invented)
+def _brush(im, seed, amt=0.10): return erode(im, seed, amt, 3)
+TANZAKU = [('もつ煮込み', '四八〇円'), ('焼鳥 五本', '六五〇円'), ('おでん', '一五〇円ヨリ'), ('肉じゃが', '四二〇円'), ('塩さば', '五五〇円'), ('冷奴', '二八〇円'), ('だし巻玉子', '四五〇円'), ('いか一夜干し', '六〇〇円'), ('漬物盛合せ', '三五〇円'), ('お茶漬', '三八〇円'), ('熱燗 二合', '六八〇円')]
+@reg(1980, 420)
+def tv_menu(im, d):
+    """Eleven paper strips, one every 180 px."""
+    R = random.Random(8)
+    for i, (n, p) in enumerate(TANZAKU):
+        x = 90 + i * 180; y = 46 + R.uniform(-6, 6); s = min(62, 292 / len(n.replace(' ', '')))
+        for c in n:
+            if c == ' ': y += s * 0.35; continue
+            if c == 'ー': d.line([x, y + s * 0.1, x + 3, y + s * 0.85], fill=INK, width=6)
+            else: text(d, (x + R.uniform(-2, 2), y + s * 0.5), c, font('min', int(s)), INK); text(d, (x + 1.5, y + s * 0.5), c, font('min', int(s)), INK)
+            y += s
+        for j, c in enumerate(p): text(d, (x - 58, 372 - (len(p) - 1 - j) * 25), c, font('min', 24), (150, 30, 22, 255))
+    _brush(im, 201)
+@reg(560, 800)
+def tv_osusume(im, d):
+    w, y, r = (222, 220, 208, 255), (222, 196, 92, 255), (222, 128, 112, 255); text(d, (280, 70), '本日のおすすめ', font('maru', 62), y); d.line([50, 118, 510, 122], fill=w, width=4)
+    for i, (n, p) in enumerate((('ぶり大根', '580'), ('かき酢', '620'), ('白子ポン酢', '680'), ('里芋の煮物', '420'), ('地酒 灰沢', '750'))): text(d, (54, 178 + i * 88), n, font('maru', 54), w, 'lm'); text(d, (508, 180 + i * 88), p, font('maru', 48), w, 'rm')
+    d.line([50, 626, 510, 622], fill=w, width=3); text(d, (280, 672), '本日 八時にて閉店', font('maru', 46), r); text(d, (280, 738), '皆さま お気をつけて', font('maru', 42), r); erode(im, 203, 0.22, 3)
+@reg(300, 420)
+def tv_sake(im, d): text(d, (150, 210), '酒', font('min', 270), (22, 16, 14, 255)); _brush(im, 205)
+@reg(240, 480)
+def tv_oden(im, d): [text(d, (120, 90 + i * 150), c, font('min', 150), (22, 16, 14, 255)) for i, c in enumerate('おでん')]; _brush(im, 206)
+def _label(im, d, name, sub, bg, ink, bar=None):
+    w, h = im.size; d.rectangle([0, 0, w, h], fill=bg); d.rectangle([8, 8, w - 9, h - 9], outline=ink, width=3)
+    if bar: d.rectangle([8, h - 74, w - 9, h - 9], fill=bar)
+    s = min(118, (h - 110) / len(name)); [text(d, (w / 2, 30 + s * (i + 0.5)), c, font('min', int(s)), ink) for i, c in enumerate(name)]; text(d, (w / 2, h - 42), sub, font('min', 30), (240, 234, 214, 255) if bar else ink)
+@reg(260, 340)
+def tv_lb0(im, d): _label(im, d, '灰沢', '純米 一升', (222, 214, 192, 255), INK, (120, 26, 22, 255))
+@reg(260, 340)
+def tv_lb1(im, d): _label(im, d, '霧ヶ崎', '本醸造', (34, 44, 74, 255), (226, 214, 170, 255))
+@reg(260, 340)
+def tv_lb2(im, d): _label(im, d, '白鷺', '吟醸', (228, 226, 216, 255), (30, 60, 84, 255), (30, 60, 84, 255))
+@reg(260, 340)
+def tv_lb3(im, d): _label(im, d, '芋 黒潮', '本格焼酎', (30, 26, 24, 255), (214, 176, 90, 255), (150, 40, 26, 255))
+@reg(700, 200)
+def tv_beer(im, d): text(d, (350, 84), '霧ヶ崎ビール', font('jp', 104), (232, 226, 206, 255)); text(d, (350, 164), 'KIRIGASAKI BREWERY', font('din', 52), (232, 226, 206, 255)); erode(im, 207, 0.28)
+
+
 if __name__ == '__main__':
     if not sys.argv[1:] or 'jacket' in sys.argv: [f(k, *a) for k in 'ch' for f, a in ((_jacket, ()), (_jacket, (True,)), (_tubes, ()))]
     sys.argv = [a for a in sys.argv if a != 'jacket'] or sys.argv[:1]

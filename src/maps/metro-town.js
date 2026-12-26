@@ -568,6 +568,25 @@ function carPark(w, K) {
   K.anchors.push([x0, 2 * fh + 0.8, z0], [x0, 2 * fh + 0.8, z1], [x1, 2 * fh + 0.8, z1]);
 }
 
+/** 酒処 かすみ, ground floor: a low boarded room under three beams. Everything hangs from a beam, stands on the bar, the floor or against a wall. */
+function izakaya(w) {
+  const P = (n, x, y, z, a = 0, o) => w.props.add(n, x, y, z, a, o), tr = w.traces, CEIL = 3.1, BEAM = 2.93, NC = { collide: false };
+  for (const z of [-62.3, -59.62, -57.4, -54.6]) w.B(z < -58.4 ? 28.15 : 29.5, BEAM, z - 0.075, 37.85, CEIL + 0.02, z + 0.075, 'board', { ...NC, color: '#2a1a10', surface: 'wood' });
+  for (const x of [32.95, 35.02]) P('tanzaku', x, BEAM - 0.475, -59.545, 0);             // the menu, on the beam over the bar, towards the guests
+  P('tanzaku', 37.822, 1.62, -59.2 + 0.35, -PI / 2);
+  for (const [n, x, a] of [['chochin', 31.6, 0.12], ['chochin_b', 33.05, -0.3], ['chochin', 34.5, -0.1], ['chochin_b', 35.95, 0.5]]) { P(n, x, BEAM - 0.10, -57.4, a); w.B(x - 0.004, BEAM - 0.11, -57.404, x + 0.004, BEAM, -57.396, 'metal', NC); }
+  P('hood', 36.1, CEIL, -60.15);
+  for (const [n, x, z, a] of [['counterset_a', 32.15, -59.86, 0], ['counterset_b', 33.25, -59.90, 0.1], ['counterset_a', 35.08, -59.86, 0], ['dishes', 32.75, -60.36, 0.2], ['dishes', 33.7, -60.38, -0.5]]) P(n, x, 1.05, z, a);
+  w.solid('tableup', 36.9, 0.04, -53.15, 0); w.solid('tableup', 30.95, 0.04, -56.2, PI / 2); w.solid('barchair', 35.35, 0.04, -55.35, -PI / 2, {}, true);
+  w.late(() => w.phys.addBox(35.85, 0.72, -55.36, 36.95, 1.22, -54.64, 'wood', { noNav: true }));
+  for (const [x, z, a, n] of [[31.2, -63.63, 0, 3], [30.7, -63.62, 0.03, 4], [37.15, -63.63, 0, 2]]) { for (let i = 0; i < n; i++) P(i < n - 1 ? 'beercase_e' : 'beercase', x, 0.04 + i * 0.235, z, a + (i % 2 ? 0.02 : -0.01)); w.late(() => w.phys.addBox(x - 0.24, 0, z - 0.19, x + 0.24, 0.04 + n * 0.235, z + 0.19, 'metal', { noNav: true })); }
+  P('osusume', 28.178, 1.15, -60.6, PI / 2);
+  if (!tr?.on) return;                                                                    // forty years of frying: black over the grill and under the ceiling, thinner with every metre
+  const G = [0.55, 0.42, 0.28];
+  tr.wall('soot', 'x', -63.822, 34.0, 37.8, 0.9, 3.1, 1, 0.8, { tint: G }); tr.wall('soot', 'z', 37.822, -63.7, -58.4, 0.7, 3.1, -1, 0.9, { tint: G }); tr.wall('leak_b', 'z', 37.822, -61.4, -59.4, 1.5, 3.1, -1, 0.75, { tint: G });
+  tr.wall('leak_c', 'x', -63.822, 30.0, 31.9, 1.7, 3.1, 1, 0.6, { tint: G }); tr.wall('leak_a', 'z', 28.178, -63.6, -61.2, 1.5, 3.1, 1, 0.6, { tint: G }); tr.wall('leak_d', 'z', 37.822, -57.2, -54.9, 1.8, 3.1, -1, 0.55, { tint: G });
+}
+
 // ------------------------------------------------------------ infill: shop rows, drinking alley, shotengai passage
 function infill(w, K) {
   const G = K.g;
@@ -580,9 +599,13 @@ function infill(w, K) {
     inside: (L, y) => {
       if (L === 0) {
         K.counter(31.6, -60.5, 37.2, -59.7, 0, '#3a2a1e'); for (let x = 32.2; x <= 36.8; x += 1.15) K.stool(x, 0, -58.9);
-        K.shelf(31.6, -63.4, 2.6, 0, 2.0, 0.5, '#3a2a1e'); K.table(36.4, 0, -55, 1.2, 1.2); K.stool(35.4, 0, -55, '#3a3a3a'); K.stool(36.4, 0, -56, '#3a3a3a');
-        for (const x of [32.4, 34.6, 36.6]) K.lantern(x, 2.5, -59.3, 0.3, false, 0.42);
-        if (w.props.has('sakeshelf')) { w.props.add('sakeshelf', 33.62, 1.12, -63.70, 0, { s: [0.92, 1, 1] }); w.props.add('yakidai', 36.1, 1.05, -60.15, PI); }   // the grill and the kept bottles
+        const bar = w.props.has('backbar') && !w._ghost, sz = bar ? -63.58 : -63.4;
+        w.look('backbar', () => K.shelf(31.6, sz, 2.6, 0, 2.0, 0.5, '#3a2a1e'), (put) => put('backbar', 32.9, 0.04, sz, 0));
+        w.look('tableup', () => { K.table(36.4, 0, -55, 1.2, 1.2); K.stool(35.4, 0, -55, '#3a3a3a'); K.stool(36.4, 0, -56, '#3a3a3a'); }, (put) => put('tableup', 36.4, 0.04, -55, 0.04));
+        w.look('chochin', () => { for (const x of [32.4, 34.6, 36.6]) K.lantern(x, 2.5, -59.3, 0.3, false, 0.42); }, () => {});
+        if (w.props.has('yakidai')) w.props.add('yakidai', 36.1, 1.05, -60.15, PI);          // the grill
+        if (w.props.has('sakeshelf')) { if (bar) w.props.add('sakeshelf', 37.70, 1.45, -62.0, -PI / 2); else w.props.add('sakeshelf', 33.62, 1.12, -63.70, 0, { s: [0.92, 1, 1] }); }   // the kept bottles
+        if (bar) izakaya(w);
         w.lootAt('jacket', 34.4, 1.0, -60.1, 0.4); w.lootAt('crate', 37.2, 0, -62.6, 0.2); K.fd('p_beer', 'w', 37.85, -57.4, 1.6, 0.8);
       } else { K.tatami(31.2, -63.6, 37.6, -53, y); K.table(34.5, y, -60, 1.4, 0.9, 0.36); K.table(34.5, y, -56, 1.4, 0.9, 0.36); w.lootAt('medcase', 37.2, y, -63.2); w.lootAt('jacket', 34.5, y + 0.36, -56, 1.2); }
     },
