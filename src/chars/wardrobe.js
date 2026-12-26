@@ -186,7 +186,7 @@ export const LOOK = {
   /** 「鱶」: a canvas diving suit with rubber cuffs and lead boots (copper helmet, weights and harpoon gun: boss-fuka.js); his free divers in black rubber, hood and mask, one white band. */
   diver(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#23272b', pants: '#1e2225', gloves: '#1a1c1e', armour: '#2c3234', helmet: '#33393b', rig: '#2b3032', bag: '#30383a', band: '#a9a89e', both: true, boots: '#17181a', noHat: true, knee: false, body: { build: { strong: 2, mid: 2, tall: 1 }, dirt: [0.2, 0.4] } }); if (!o.has) o.list.push(p('hood', '#1f2326')); o.list.push(p('gog_snow', { 1: [0.05, 0.10, 0.11], 2: '#8a7a2a', 3: '#17181a' })); return o; }
-    const out = [p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#2b241c') }), p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#3a2f24');
+    const out = [{ ...p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#4a3f30') }), weave: 2 }, p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#3a2f24');
     return body({ bind: 'overall', list: out }, r, { build: [1.07, { wide: 1.14, chest: [1.12, 1.12], belly: [1.12, 1.18], hips: [1.12, 1.12], arm: 1.20, leg: 1.18, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.5, 0.6], more: { wide: 1.5, neck: 0.06, kneel: 0 } });
   },
   /** 「堰守」: old work clothes and rubber boots (sedge hat, straw cape, gate key: boss-sekimori.js); his water wardens in dark blue rain gear, hoods up, pale blue bands. */
