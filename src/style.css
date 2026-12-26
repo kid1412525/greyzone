@@ -64,8 +64,9 @@ body.gz-tm-open #loading > * { visibility: hidden; }   /* the title is up: nothi
 .h-tier-kimitsu { color: #f0e6ff; background: linear-gradient(90deg, #6a3aa8, #9b59d0); }
 .h-tier-gokuhi { color: #1a0606; background: linear-gradient(90deg, #d9a441, #e8323c); box-shadow: 0 0 10px rgba(232, 50, 60, 0.45); }
 .h-braidtag { display: none; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #fff1e6; background: linear-gradient(90deg, #7a1f1a, #c9483b); }
-.h-braidtag.on { display: inline-block; }
-.h-hirate em, .h-braidtag em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
+.h-braidtag.on, .h-ranked.on { display: inline-block; }
+.h-ranked { display: none; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e8f1ff; background: linear-gradient(90deg, #274a86, #4f83c9); }
+.h-hirate em, .h-braidtag em, .h-ranked em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
 @keyframes h-hirate { 50% { filter: brightness(1.25); } }
 .h-timer-v.low { color: #e05a4a; }
 .h-extracts { position: absolute; top: 70px; right: 22px; min-width: 230px; opacity: 0; transition: opacity 0.3s; background: linear-gradient(90deg, transparent, rgba(0,0,0,0.45)); padding: 8px 0 8px 18px; }

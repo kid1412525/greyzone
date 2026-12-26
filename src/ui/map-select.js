@@ -3,6 +3,7 @@
 // openMapSelect(game) → Promise<mapId | null>. The last choice is remembered (localStorage)
 // and shown on the DEPLOY button (deployInfoHTML). Map metadata: src/maps/index.js.
 // ============================================================
+import { ranked, rankOf, rankedOn, setRankedOn } from '../ranked.js';
 import { MAPS, MAP_ORDER, DEFAULT_MAP, mapMeta } from '../maps/index.js';
 import { preloadMap } from '../map-preload.js';
 import { raidConditionsHTML, bindRaidConditions } from './raid-conditions.js';
@@ -101,7 +102,11 @@ function tierHTML(game) {
   if (!game?.profile) return '';
   const gv = gearValue(game);
   if (RAID_TIERS[tierSel].min > gv) tierSel = 'normal';
-  return `<div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値 ₵ ${fmt(gv)}</span></div>
+  const k = ranked(game.profile), rk = rankOf(k.rp), on = rankedOn();
+  return `<div class="gz-ms-tier gz-ms-rk${on ? ' on' : ''}"><div class="gz-ms-rk-t"><b>ランクマッチ<em>RANKED</em></b><small>脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る（通常の出撃だけ）</small></div>
+    <div class="gz-ms-rk-n"><b style="color:${rk.color}">${rk.name}</b><small>${fmt(k.rp)} RP · 参加費 ${rk.fee || 'なし'}</small></div>
+    <button class="gz-ms-rk-sw" role="switch" aria-checked="${on}" aria-label="ランクマッチ" data-ranked><i></i><span>${on ? 'オン' : 'オフ'}</span></button></div>
+  <div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値 ₵ ${fmt(gv)}</span></div>
     <div class="gz-ms-tier-row">${RAID_TIER_ORDER.map((id) => {
       const T = RAID_TIERS[id], lock = T.min > gv;
       return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === tierSel ? ' sel' : ''}${lock ? ' lock' : ''}" data-tier="${id}" ${lock ? 'disabled' : ''}>
@@ -156,6 +161,7 @@ export function openMapSelect(game, { sfx } = {}) {
       wrap.remove();
       if (v) saveMap(v);
       commitWeeklyChoice(game, v ? wopsBox?.choice() : null);   // 特殊作戦 (src/weekly-ops.js); boss raid / scav runs clear it first
+      if (game) game.rankedChoice = !!v && rankedOn();
       if (game) game.raidTierChoice = v && RAID_TIERS[tierSel].min <= gearValue(game) ? tierSel : 'normal';   // read by Game.startRaid
       // keep the header chips (time / weather) in sync with changes made here
       const box = document.querySelector('.gz-hideout [data-rc]');
@@ -166,6 +172,8 @@ export function openMapSelect(game, { sfx } = {}) {
     wrap.addEventListener('click', (e) => {
       const c = e.target.closest('[data-map]');
       if (c) { pick(c.dataset.map); return; }
+      const rb = e.target.closest('[data-ranked]');
+      if (rb) { const on = !rankedOn(); setRankedOn(on); rb.setAttribute('aria-checked', on); rb.querySelector('span').textContent = on ? 'オン' : 'オフ'; rb.closest('.gz-ms-rk').classList.toggle('on', on); sfx?.('uiClick'); return; }
       const tb = e.target.closest('[data-tier]');
       if (tb) {
         if (tb.disabled) return;

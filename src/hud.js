@@ -28,7 +28,7 @@ export class HUD {
       <div class="h-vignette"></div><div class="h-flash"></div><div class="h-bleed"></div>
       <div class="h-scope"><div class="h-scope-ret"></div></div>
       <canvas class="h-compass" width="520" height="44"></canvas>
-      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-braidtag">ボスレイド<em>BOSS RAID</em></div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div></div>
+      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-braidtag">ボスレイド<em>BOSS RAID</em></div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div><div class="h-ranked">ランク<em>RANKED</em></div></div>
       <div class="h-extracts"></div>
       <div class="h-dot"></div><div class="h-xh"><i></i><i></i><i></i><i></i></div><div class="h-hit"></div>
       <div class="h-dmg"></div>
@@ -110,6 +110,7 @@ export class HUD {
   progress(label, dur) { this.progT = { label, dur, t: 0 }; this.el.progL.textContent = label; }
 
   /** ボスレイド tag under the raid timer (boss-raid.js). */
+  setRanked(on) { this.root?.querySelector('.h-ranked')?.classList.toggle('on', !!on); }
   setBossRaid(on) { this.root?.querySelector('.h-braidtag')?.classList.toggle('on', !!on); }
   /** ハイレートマッチ tag under the raid timer (high-rate.js). */
   setHighRate(on) { this.root?.querySelector('.h-hirate')?.classList.toggle('on', !!on); }

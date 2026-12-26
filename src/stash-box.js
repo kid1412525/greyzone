@@ -139,6 +139,8 @@ export function uninstallBox(p, box) {
 export const boxGridsIn = (p) => installedBoxes(p).map((it) => it.grid);
 /** The stash followed by every installed box grid (stock lookups: loadout prep, quick load …). */
 export const stashGrids = (p) => (p?.stash ? [p.stash, ...boxGridsIn(p)] : []);
+/** 総資産: cash + stash (with its boxes) + everything carried. */
+export const netWorth = (p) => Math.round((p.money || 0) + stashGrids(p).reduce((a, g) => a + g.value(), 0) + p.carriedValue());
 
 /** Tooltip rows [jp, en, valueHTML, cls] for a box instance. */
 export function boxTipRows(it) {

@@ -4,6 +4,7 @@
 // dialog (WIPE with backup + double confirmation, or CONTINUE) and the
 // season line on the raid result screen.
 // ============================================================
+import { ranked, rankOf } from '../ranked.js';
 import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
@@ -107,6 +108,7 @@ function seasonPanelHTML(p) {
             <div class="gz-ss-big"><span>シーズンスコア<em>SCORE</em></span><b>${fmt(b.total)}</b></div>
             <div class="gz-ss-big"><span>順位<em>RANK</em></span><b>#${me.rank}<small>/${board.length}</small></b>${delta ? `<i class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</i>` : ''}</div>
           </div>
+          ${rankedHTML(p)}
           <h5 class="gz-ss-h">スコア内訳<em>SCORE BREAKDOWN</em></h5>
           <div class="gz-ss-brs">${rows}<div class="gz-ss-br total"><span>合計<em>TOTAL</em></span><i></i><b>${fmt(b.total)}</b></div></div>
           <h5 class="gz-ss-h">シーズン報酬<em>REWARDS</em><small>現在の順位: ${tier.jp}</small></h5>
@@ -149,6 +151,12 @@ function masteryPanelHTML(p) {
 }
 
 // ------------------------------------------------------------ result screen line
+/** ランクマッチの現在地. */
+function rankedHTML(p) {
+  const k = ranked(p), r = rankOf(k.rp), f = r.next ? (k.rp - r.from) / (r.next - r.from) : 1;
+  return `<h5 class="gz-ss-h">ランクマッチ<em>RANKED</em><small>出撃画面でオン・オフを切り替える</small></h5>
+    <div class="gz-rk" style="--c:${r.color}"><b>${r.name}</b><i>${fmt(k.rp)} RP</i><div><u style="width:${(f * 100).toFixed(1)}%"></u></div><small>${r.next ? `次まで ${fmt(r.next - k.rp)} RP` : '最上位'} · ${k.games} 戦 ${k.wins} 脱出 · 最高 ${fmt(k.best)} RP</small></div>`;
+}
 export function seasonResultUI(root, res) {
   snoozed = false;
   if (!root || !res) return;
@@ -160,6 +168,10 @@ export function seasonResultUI(root, res) {
   el.innerHTML = `<span>シーズン${res.n}<em>SEASON</em></span><b>+${fmt(res.gain)} pt</b><i>スコア ${fmt(res.after)}</i>
     <i>順位 #${res.rank}${d ? ` <u class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</u>` : ''}</i>`;
   card.after(el);
+  const k = res.ranked; if (!k) return;
+  const r = document.createElement('div'); r.className = 'gz-ss-res gz-rk-res';
+  r.innerHTML = `<span>ランクマッチ<em>RANKED</em></span><b class="${k.delta < 0 ? 'down' : ''}">${k.delta < 0 ? '−' : '+'}${fmt(Math.abs(k.delta))} RP</b><i style="color:${k.rank.color}">${k.rank.name}${k.move ? ` <u class="${k.move > 0 ? 'up' : 'down'}">${k.move > 0 ? '▲ 昇格' : '▼ 降格'}</u>` : ''}</i><i>${fmt(k.after)} RP</i><small>${k.rows.map(([n, v]) => `${n} ${v < 0 ? '−' : '+'}${Math.abs(v)}`).join(' · ')}</small>`;
+  el.after(r);
 }
 
 // ------------------------------------------------------------ end-of-season dialog
