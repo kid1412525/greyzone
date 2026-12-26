@@ -387,6 +387,7 @@ em { font-style: normal; }
 .gz-toast-good { border-left-color: var(--gz-green); color: #d8ecc4; }
 .gz-toast.gz-out { opacity: 0; transform: translateY(6px); }
 body:has(#map.show) #gz-toasts { left: 20px; top: 20px; bottom: auto; transform: none; align-items: flex-start; max-width: max(240px, calc((100vw - 100vh) / 2 + 10px)); }   /* tactical map open: beside it, not over its legend */
+@media (max-height: 820px) { body:has(.h-killinfo) #gz-toasts { bottom: 40px; gap: 3px; } }   /* low screens: four toasts reached up to the headshot line */
 body.gz-radial-on #gz-toasts { opacity: .12; }   /* ammo / med wheel: the lower choices sit where the toasts are */
 @keyframes gz-toast-in { from { opacity: 0; transform: translateY(8px); } }
 
@@ -2413,8 +2414,9 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-br-in .bar { height: 0; background: #000; } .gz-br-in.cine .bar { height: 11vh; animation: gzBrBar .45s ease-out; } @keyframes gzBrBar { from { height: 0; } }
 .gz-br-in .card { position: absolute; left: 7vw; bottom: 17vh; padding: 14px 0 14px 22px; border-left: 4px solid #c9483b; color: #f2e6d2; text-shadow: 0 2px 14px #000, 0 0 3px #000; animation: gzBrCard .6s .15s cubic-bezier(.2, .8, .2, 1) both; } @keyframes gzBrCard { from { opacity: 0; transform: translateX(-36px); } }
 .gz-br-in:not(.cine) .card { left: 50%; bottom: auto; top: 17vh; padding: 10px 30px; border: 0; text-align: center; animation-name: gzBrCard2; background: linear-gradient(90deg, transparent, rgba(10, 6, 5, .82) 22%, rgba(10, 6, 5, .82) 78%, transparent); translate: -50% 0; } @keyframes gzBrCard2 { from { opacity: 0; } }
+.gz-br-in.cine .card::before { content: ''; position: absolute; z-index: -1; inset: -40px -120px -40px -7vw; background: radial-gradient(ellipse at 30% 60%, rgba(8, 6, 5, .62), rgba(8, 6, 5, .34) 45%, transparent 72%); }   /* readable on snow */
 .gz-br-in small { display: block; font-size: 14px; letter-spacing: .26em; color: #ff8a70; } .gz-br-in em { font-style: normal; margin-left: 12px; font-size: 10px; letter-spacing: .32em; opacity: .75; }
-.gz-br-in b { display: block; margin: 4px 0 2px; font-size: clamp(30px, 4.6vw, 64px); line-height: 1.15; letter-spacing: .1em; } .gz-br-in:not(.cine) b { font-size: 30px; } .gz-br-in span { display: block; font-size: 16px; letter-spacing: .14em; } .gz-br-in u { display: block; margin-top: 5px; font-size: 12.5px; text-decoration: none; color: #cdbfa8; }
+.gz-br-in b { display: block; margin: 4px 0 2px; font-size: clamp(30px, 4.6vw, 64px); line-height: 1.15; letter-spacing: .1em; } .gz-br-in:not(.cine) b { font-size: 30px; } .gz-br-in span { display: block; font-size: 16px; letter-spacing: .14em; } .gz-br-in u { display: block; margin-top: 5px; font-size: 14px; text-decoration: none; color: #e6dac4; }
 .gz-br-in.last .card { border-color: #f0bf5c; } .gz-br-in.last small { color: #f0bf5c; } .gz-br-in p { position: absolute; right: 26px; bottom: 3.6vh; margin: 0; font-size: 12px; color: #a8a294; }
 body.gz-br-cine #hud { opacity: 0; } body.gz-br-blind #gz-minimap { display: none !important; }
 .h-brbar { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: min(560px, 44vw); pointer-events: none; color: #f2e6d2; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
