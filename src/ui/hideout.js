@@ -544,7 +544,7 @@ export class Hideout {
       this.busy = false;
       if (!ok) return;
     }
-    this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n) }); this.busy = false;
+    this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n), onRepair: () => this.onInvChange() }); this.busy = false;
     if (!checked || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
