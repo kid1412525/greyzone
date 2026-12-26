@@ -237,6 +237,8 @@ class Game {
       getHealth: () => this.player.health.toUI(),
       onDrop: (it) => { const pile = this.state === 'raid' ? this.ground.drop(it) : null; if (pile && !this.inv.loot) this.inv.loot = pile; return !!pile; },   // 地面に捨てる
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
+      getRaidFound: () => (this.state === 'raid' && this.startUids ? this.foundWorth() : 0),
+      ownPiece: (from, part) => { if (this.state === 'raid' && this.startUids?.has(from.uid)) this.startUids.add(part.uid); },   // split off / unloaded from one's own thing
       onClose: () => this.onInvClosed(),
       onDragLoad: (w, ammo, grid) => this.dragLoad(w, ammo, grid),   // raid: ammo dragged onto a gun (any bag)
       getReload: () => { const P = this.player, R = P?.reload; return R?.src && P.item ? { uid: P.item.uid, k: R.shotgun ? 0.5 : R.t / R.dur } : null; },
@@ -443,7 +445,8 @@ class Game {
     if (!this.storyRun) this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
     if (!this.storyRun) this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();
-    for (const it of this.allCarried()) this.startUids.add(it.uid);
+    const own = (it) => { this.startUids.add(it.uid); for (const m of Object.values(it.mods || {})) if (m) own(m); };   // fitted parts too: taking one off does not make it loot
+    this.allCarried().forEach(own);
     this.startValue = P.carriedValue();
     this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
@@ -481,6 +484,20 @@ class Game {
     for (const s of SLOTS) walk(this.profile.equip[s]);
     for (const g of [this.profile.pockets, this.profile.secure, this.profile.keys]) for (const it of g?.items || []) walk(it);   // key pouch too: a key found in the raid goes straight there and must still count as found (図鑑・持ち帰り品)
     return out;
+  }
+
+  /** What is carried that was not brought in (fitted parts included): only this rising is shown as earnings. */
+  foundWorth() {
+    const P = this.profile; let v = 0;
+    const walk = (it) => {
+      if (!it) return;
+      if (!this.startUids.has(it.uid)) { v += itemValue(it); return; }
+      for (const c of it.grid?.items || []) walk(c);
+      for (const m of Object.values(it.mods || {})) walk(m);
+    };
+    for (const s of SLOTS) walk(P.equip[s]);
+    for (const g of [P.pockets, P.secure, P.keys]) for (const it of g?.items || []) walk(it);
+    return v;
   }
 
   endRaid(status, extra = {}) {

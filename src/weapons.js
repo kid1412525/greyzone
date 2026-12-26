@@ -1473,7 +1473,7 @@ export class ViewModel {
       rx -= c * 0.12 + dp * 0.25; ry += c * 0.22; rz += c * 0.38 + dp * 0.15;
     }
     // タクティカルスタンス: brought in toward the middle and rolled so the sights lie over to the left
-    { const k = this.tac = damp(this.tac || 0, s.tac || 0, 16, s.dt); if (k > 0.001) { const short = PISTOLS.has(this.kind); pos.x -= k * (short ? 0.02 : 0.05); pos.y += k * (short ? 0.045 : 0.07); rz += k * (short ? 0.62 : 0.5); ry += k * 0.05; } }
+    { const k = this.tac = damp(this.tac || 0, s.tac || 0, 16, s.dt); if (k > 0.001) { pos.x -= k * 0.035; pos.y += k * 0.018; pos.z -= k * 0.085; rz += k * 0.74; ry += k * 0.045; } }
     this.holder.position.copy(pos);
     this.holder.rotation.set(rx, ry, rz);
     if (this.armR) updateGunHands(this, s);
