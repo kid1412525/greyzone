@@ -5,6 +5,7 @@
 // One mesh, one texture. They stand in the way (a box collider each). Off in 画質「低」 and on phones.
 // ============================================================
 import * as THREE from 'three';
+import { caps } from './blanket.js';
 
 const W = 0.58, H = 0.40, D = 0.42;      // one carton
 let mat = null;
@@ -33,17 +34,17 @@ function material() {
 }
 
 export function cartons(w, list) {
-  if (!w.props?.on || w._ghost) return; const P = [], N = [], U = [], C = [], I = [];
-  const face = (p, n, cell, g, uv = [0, 0, 1, 1]) => { const s = P.length / 3; for (const q of p) { P.push(...q); N.push(...n); } const cx = cell % 4, cy = cell >> 2, m = 0.008; for (const [a, b] of [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]) U.push((cx + m + a * (1 - 2 * m)) / 4, 1 - (cy + m + (1 - b) * (1 - 2 * m)) / 2); for (let i = 0; i < 4; i++) { const k = g * (i < 2 ? 0.80 : 1); C.push(k, k, k * 0.98); } I.push(s, s + 1, s + 2, s, s + 2, s + 3); };
+  if (!w.props?.on || w._ghost) return; const P = [], N = [], U = [], C = [], I = [], ash = [];
+  const face = (p, n, cell, g, uv = [0, 0, 1, 1]) => { const s = P.length / 3; for (const q of p) { P.push(...q); N.push(...n); } const cx = cell % 4, cy = cell >> 2, m = 0.008; for (const [a, b] of [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]) U.push((cx + m + a * (1 - 2 * m)) / 4, 1 - (cy + m + (1 - b) * (1 - 2 * m)) / 2); for (let i = 0; i < 4; i++) { const k = g * (i < 2 ? 0.80 : 1); C.push(k * 0.62, k * 0.71, k * 0.86); }      /* the brown has gone out of the board */ I.push(s, s + 1, s + 2, s, s + 2, s + 3); };
   for (const { x, z, y = 0, nx = 2, ny = 4, nz = 2, q = 0, seed = 1, gone = 0, strap = true } of list) {
     const c = Math.cos(q * Math.PI / 2), s = Math.sin(q * Math.PI / 2), L = nx * W, B = nz * D, h = (a, b) => w.hash(seed * 3.7 + a, a * 1.9 + b, 3 + b), X = (u, v) => [x + u * c + v * s, z - u * s + v * c], nn = (u, v) => [u * c + v * s, 0, -u * s + v * c]; let i = 0;
     for (let k = 0; k < ny; k++) for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { i++; if (k === ny - 1 && a * nz + b >= nx * nz - gone) continue;
       const r = (h(i, 1) - 0.5) * 0.05, cr = Math.cos(r), sr = Math.sin(r), u0 = (a + 0.5 - nx / 2) * W + (h(i, 2) - 0.5) * 0.014, v0 = (b + 0.5 - nz / 2) * D + (h(i, 3) - 0.5) * 0.014, sag = 0.006 * h(i, 4) * (ny - k), y0 = y + k * H - 0.001, y1 = y0 + H - (k === ny - 1 ? sag * 0.5 : 0), e = 0.004 + 0.004 * h(i, 5), hw = W / 2 - e, hd = D / 2 - e, g = 0.80 + 0.26 * h(i, 6);
-      const p = (u, v, yy) => { const [px, pz] = X(u0 + u * cr + v * sr, v0 - u * sr + v * cr); return [px, yy, pz]; }, wet = k === 0 && h(i, 9) < 0.6, F1 = wet ? 6 : h(i, 7) < 0.45 ? 0 : h(i, 7) < 0.8 ? 1 : 2, E = h(i, 8) < 0.55 ? 3 : 4;
+      const dent = (u, v, up) => (up ? h(i, 20 + (u > 0 ? 1 : 0) + (v > 0 ? 2 : 0)) ** 3 * (k ? 0.045 : 0.09) : 0), p = (u, v, yy) => { const up = yy > y0 + 0.1, bulge = up ? 1 - 0.25 * dent(u, v, 1) : 1 + (k ? 0 : 0.03), [px, pz] = X(u0 + (u * cr + v * sr) * bulge, v0 + (v * cr - u * sr) * bulge); return [px, yy - (up ? dent(u, v, 1) : 0), pz]; }, wet = k === 0 || h(i, 9) < 0.22, F1 = wet ? 6 : h(i, 7) < 0.45 ? 0 : h(i, 7) < 0.8 ? 1 : 2, E = h(i, 8) < 0.55 ? 3 : 4;
       face([p(-hw, hd, y0), p(hw, hd, y0), p(hw, hd, y1), p(-hw, hd, y1)], nn(sr, cr), F1, g); face([p(hw, -hd, y0), p(-hw, -hd, y0), p(-hw, -hd, y1), p(hw, -hd, y1)], nn(-sr, -cr), F1, g); face([p(hw, hd, y0), p(hw, -hd, y0), p(hw, -hd, y1), p(hw, hd, y1)], nn(cr, -sr), E, g * 0.96); face([p(-hw, -hd, y0), p(-hw, hd, y0), p(-hw, hd, y1), p(-hw, -hd, y1)], nn(-cr, sr), E, g * 0.96);
-      if (k === ny - 1 || k === ny - 2 && gone) face([p(-hw, hd, y1), p(hw, hd, y1), p(hw, -hd, y1), p(-hw, -hd, y1)], [0, 1, 0], 5, g * 1.05); }
+      if (k === ny - 1 || k === ny - 2 && gone) face([p(-hw, hd, y1), p(hw, hd, y1), p(hw, -hd, y1), p(-hw, -hd, y1)], [0, 1, 0], 5, g * 1.05), !(q & 1) && ash.push([...X(u0 - hw + 0.03, v0 - hd + 0.03), ...X(u0 + hw - 0.03, v0 + hd - 0.03), y1 - 0.012, 0.030 + 0.030 * h(i, 11)]); }
     if (strap) for (const u of [-L * 0.27, L * 0.29]) { const k = 0.011, t = y + (ny - (gone ? 1 : 0)) * H + 0.004, b = B / 2 + 0.010, S = (p, n) => face(p, n, 7, 0.32, [0.3, 0.3, 0.4, 0.4]), Q = (uu, v, yy) => { const [px, pz] = X(uu, v); return [px, yy, pz]; }; S([Q(u - k, b, y), Q(u + k, b, y), Q(u + k, b, t), Q(u - k, b, t)], nn(0, 1)); S([Q(u + k, -b, y), Q(u - k, -b, y), Q(u - k, -b, t), Q(u + k, -b, t)], nn(0, -1)); S([Q(u - k, b, t), Q(u + k, b, t), Q(u + k, -b, t), Q(u - k, -b, t)], [0, 1, 0]); }
     const hx = (q & 1 ? B : L) / 2, hz = (q & 1 ? L : B) / 2; w.late(() => w.phys.addBox(x - hx, y, z - hz, x + hx, y + ny * H, z + hz, 'wood', {}));
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new THREE.Mesh(g, material()); m.name = 'cartons'; m.castShadow = m.receiveShadow = true; w.objects.add(m);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new THREE.Mesh(g, material()); m.name = 'cartons'; m.castShadow = m.receiveShadow = true; w.objects.add(m); if (ash.length) caps(w, 'ash', ash);
 }
