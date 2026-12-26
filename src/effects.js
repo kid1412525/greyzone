@@ -201,8 +201,8 @@ export class Effects {
     const B = this.barrel; if (!B || B.heat <= 0) return; B.t += dt; if (B.t < 0.14) return; B.heat -= dt * 4; const k = Math.min(1, B.heat / 6); if (k <= 0 || g.vm?.root?.visible === false) return; B.acc += dt * 34; if (B.acc < 1) return; const p = this.gunPoint(g); if (!p || this.vac(p)) { B.heat = B.acc = 0; return; }
     while (B.acc > 1) { B.acc -= 1; this.puffs.emit({ kind: PUFF, f0: WISPY, f1: rand(0, 16), fps: 9, rot: rand(0, TAU), rotV: rand(-0.8, 0.8), x: p.x + rand(-0.004, 0.004), y: p.y + rand(0, 0.01), z: p.z + rand(-0.004, 0.004), vx: rand(-0.04, 0.04), vy: rand(0.22, 0.42), vz: rand(-0.04, 0.04), r: 0.64, g: 0.63, b: 0.62, a: (0.15 + 0.30 * k) * (1 - 0.6 * (g.player?.adsK || 0)), life: rand(0.8, 1.7), s0: 0.022, s1: rand(0.11, 0.25), ease: 1.4, drag: 0.5, grav: -0.12, wind: 0.35, soft: 0.02, near: 0.3, fin: 0.12, fout: 0.25 }); }
   }
-  tracer(from, to, color) {
-    const d = to.clone().sub(from), dist = d.length(); if (dist < 2) return; d.divideScalar(dist); const c = color || [1, 0.75, 0.4], k = color ? 7 : 1.6, v = 380, L = Math.min(color ? 6.5 : 4, dist * 0.45);
+  tracer(from, to, color, speed = 380) {
+    const d = to.clone().sub(from), dist = d.length(); if (dist < 2) return; d.divideScalar(dist); const c = color || [1, 0.75, 0.4], k = color ? 7 : 1.6, v = speed, L = Math.min(color ? 6.5 : 4, dist * 0.45);
     this.puffs.emit({ kind: STREAK, x: from.x, y: from.y, z: from.z, vx: d.x * v, vy: d.y * v, vz: d.z * v, er: c[0] * k, eg: c[1] * k, eb: c[2] * k, a: 0, life: dist / v, fin: 0, fout: 1.1, s0: color ? 0.03 : 0.014, s1: color ? 0.03 : 0.014, stretch: L, soft: 0.05, near: 0.3 });
   }
   casing(pos, vel, caliber) { this.bits.casing(pos, vel, caliber); }

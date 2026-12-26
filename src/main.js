@@ -50,7 +50,7 @@ import { downTick, clearDown } from './player-down.js';
 import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
-import { ballisticsOf, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
+import { ballisticsOf, bulletSpeed, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
 const BULLET_STEPS = [0, 12, 30, 60, 100, 150, 210, 280, 350, 420];
 import { wstats } from './mods.js';
 import { InventoryUI, uiConfirm } from './ui/inventory-ui.js';
@@ -404,6 +404,7 @@ class Game {
     try { this.glass.prepare(this.world); } catch (e) { console.error('[glass]', e); }   // window panes (src/glass.js)
     this.bots.clear();
     this.effects.clear?.();
+    this.bullets = [];
     this.throwables.clear();
     // spawn
     const sp = (this.storyRun && this.story.spawnPoint()) || (this.scavRun && scavSpawn(this)) || this.world.playerSpawns[Math.floor(Math.random() * this.world.playerSpawns.length)];
@@ -713,23 +714,45 @@ class Game {
     }
   }
 
-  /** Hitscan bullet. shooter: player or bot. */
+  /** A round leaves the muzzle and flies (bulletSpeed, weapon-stats.js). shooter: player or bot. */
   fireBullet(origin, dir, ammoId, shooter, wdef, withFx = true) {
     const range = 420;
     const P = this.player; if (this.duel && shooter === P) this.duel.shot(origin, dir, ammoId, wdef);
-    // ballistic trace (weapon-stats.js): the round follows a gravity arc in straight segments; sights are zeroed
-    // to the class default (bots hold over for their target's distance). Faster rounds = flatter arc.
+    // gravity arc; sights are zeroed to the class default (bots hold over for their target's distance). Faster rounds = flatter arc.
     const BL = ballisticsOf(wdef);
     let zero = BL.zero;
     if (shooter !== P && shooter.target?.pos) zero = clamp(Math.hypot(shooter.target.pos.x - origin.x, shooter.target.pos.z - origin.z), 5, range);
     else if (shooter === P && wdef?.autoZero && P.adsK > 0.6) zero = clamp(aimRange(this, origin, dir, range) || range, 5, range);   // 弾道補正 of the signature optics: zeroed to whatever the reticle is on
-    const kG = 4.905 / (BL.vel * BL.vel);
-    let hit = null, wall = null, segO = origin, segD = dir, segT = range;
+    const b = { origin: origin.clone(), dir: dir.clone(), ammoId, shooter, wdef, withFx, zero, kG: 4.905 / (BL.vel * BL.vel), speed: bulletSpeed(wdef, ammoId), s: 0, range, whizzed: false };
+    if (withFx) {   // the streak flies at the round's own speed, as far as the world lets it
+      const sa = new THREE.Vector3(), sd = new THREE.Vector3(), end = origin.clone();
+      for (let i = 1; i < BULLET_STEPS.length; i++) {
+        this.arcPoint(b, BULLET_STEPS[i - 1], sa); this.arcPoint(b, BULLET_STEPS[i], sd).sub(sa); const L = sd.length(); sd.divideScalar(L);
+        const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
+        end.copy(sa).addScaledVector(sd, w ? w.t : L); if (w) break;
+      }
+      this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB, b.speed);
+    }
+    if (!this.stepBullet(b, b.speed / 60)) (this.bullets ||= []).push(b);   // the first stretch at once: point blank stays instant
+  }
+
+  arcPoint(b, t, out) { out.copy(b.origin).addScaledVector(b.dir, t); out.y += b.kG * (b.zero * t - t * t); return out; }
+
+  stepBullets(dt) {
+    const list = this.bullets; if (!list?.length) return;
+    let n = 0;
+    for (let i = 0; i < list.length; i++) { const b = list[i]; if (!this.stepBullet(b, b.speed * dt)) list[n++] = b; }   // in firing order
+    list.length = n;
+  }
+
+  /** Fly one round `dist` further, against everything where it stands now. True when the round is spent. */
+  stepBullet(b, dist) {
+    const P = this.player, { shooter, dir } = b;
     const sa = new THREE.Vector3(), sb = new THREE.Vector3(), sd = new THREE.Vector3();
-    for (let i = 1; i < BULLET_STEPS.length; i++) {
-      const t0 = BULLET_STEPS[i - 1], t1 = BULLET_STEPS[i];
-      sa.copy(origin).addScaledVector(dir, t0); sa.y += kG * (zero * t0 - t0 * t0);
-      sb.copy(origin).addScaledVector(dir, t1); sb.y += kG * (zero * t1 - t1 * t1);
+    const stop = Math.min(b.range, b.s + dist);
+    while (b.s < stop) {
+      const t1 = Math.min(stop, b.s + 12);
+      this.arcPoint(b, b.s, sa); this.arcPoint(b, t1, sb);
       sd.subVectors(sb, sa); const L = sd.length(); sd.divideScalar(L);
       const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
       let mT = w ? w.t : L, h0 = null;
@@ -737,17 +760,33 @@ class Game {
         const h = rayHumanoid(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT, P.hitPos || P.pos, P.facing, P.hitStance ?? P.crouchK);   // lean-shifted / prone hitbox (stance.js)
         if (h) { h0 = { ...h, ent: P }; mT = h.t; }
       }
-      for (const b of this.bots.bots) {
-        if (!b.alive || b === shooter || (b.net && !b.shown)) continue;
-        if (shooter !== P && shooter.faction === b.faction) continue;   // allies don't shoot through each other: rough check only
-        const h = rayBot(b, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT);   // against the visible model (src/bot-hit.js)
-        if (h && h.t < mT) { h0 = { ...h, ent: b }; mT = h.t; }
+      for (const bt of this.bots.bots) {
+        if (!bt.alive || bt === shooter || (bt.net && !bt.shown)) continue;
+        if (shooter !== P && shooter.faction === bt.faction) continue;   // allies don't shoot through each other: rough check only
+        const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT);   // against the visible model (src/bot-hit.js)
+        if (h && h.t < mT) { h0 = { ...h, ent: bt }; mT = h.t; }
       }
-      if (h0 || w || i === BULLET_STEPS.length - 1) { hit = h0; wall = w; segO = sa.clone(); segD = sd.clone(); segT = mT; break; }
+      if (this.glass?.panes.length) this.glass.hitSegment(sa, sd, mT);   // rounds shatter window panes on the way (src/glass.js)
+      // near-miss on the player (suppression)
+      if (!b.whizzed && shooter !== P && shooter.faction !== P.faction && P.alive && h0?.ent !== P) {
+        const t = (P.eye.x - sa.x) * sd.x + (P.eye.y - sa.y) * sd.y + (P.eye.z - sa.z) * sd.z;
+        if (t >= 0 && t <= mT && b.s + t > 3) {
+          const cp = sa.clone().addScaledVector(sd, t), d = cp.distanceTo(P.eye);
+          if (d < 3) { b.whizzed = true; if (b.withFx) this.audio.sfx('whiz', { pos: cp, volume: clamp(1.4 - d / 3, 0.2, 1) }); this.camShake(0.08); }
+        }
+      }
+      if (h0 || w) { this.landBullet(b, h0, w, sa, sd, mT); return true; }
+      b.s = t1;
     }
+    if (b.s < b.range) return false;
+    this.landBullet(b, null, null, sa, sd, sa.distanceTo(sb));
+    return true;
+  }
+
+  landBullet(b, hit, wall, segO, segD, segT) {
+    const P = this.player, { origin, dir, ammoId, shooter, wdef, withFx } = b;
     const end = segO.clone().addScaledVector(segD, segT);
-    const maxT = origin.distanceTo(end);   // straight-line distance (falloff, near-miss checks below)
-    if (this.glass?.panes.length) { const gd = end.clone().sub(origin); const gl = gd.length(); if (gl > 0) this.glass.hitSegment(origin, gd.divideScalar(gl), gl); }   // rounds shatter window panes on the way (src/glass.js)
+    const maxT = origin.distanceTo(end);   // straight-line distance (falloff, hearing)
     if (shooter === P) kitShot(origin, dir, maxT, ammoId, P);   // lamps, drones and other gear of the bosses (src/boss-kit.js)
     if (hit) {
       const e = hit.ent;
@@ -770,23 +809,12 @@ class Game {
     } else if (wall) {
       this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx, hitPower(ITEMS[ammoId]?.caliber));
     }
-    if (withFx && (ITEMS[ammoId]?.tracer || Math.random() < (shooter === P ? 0.3 : 0.5))) this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB);
-    // near-miss on player & bots (suppression, alerting)
-    if (shooter !== P && shooter.faction !== P.faction && P.alive && (!hit || hit.ent !== P)) {
-      const t = clamp((P.eye.x - origin.x) * dir.x + (P.eye.y - origin.y) * dir.y + (P.eye.z - origin.z) * dir.z, 0, maxT);
-      const cp = origin.clone().addScaledVector(dir, t);
-      const d = cp.distanceTo(P.eye);
-      if (d < 3 && t > 3) {
-        if (withFx) this.audio.sfx('whiz', { pos: cp, volume: clamp(1.4 - d / 3, 0.2, 1) });
-        this.camShake(0.08);
-      }
-    }
     if (shooter === P) {
-      for (const b of this.bots.bots) {
-        if (!b.alive || (hit && hit.ent === b)) continue;
-        const t = clamp((b.pos.x - origin.x) * dir.x + (b.pos.y + 1.3 - origin.y) * dir.y + (b.pos.z - origin.z) * dir.z, 0, maxT);
+      for (const bt of this.bots.bots) {
+        if (!bt.alive || (hit && hit.ent === bt)) continue;
+        const t = clamp((bt.pos.x - origin.x) * dir.x + (bt.pos.y + 1.3 - origin.y) * dir.y + (bt.pos.z - origin.z) * dir.z, 0, maxT);
         const cp = origin.clone().addScaledVector(dir, t);
-        if (cp.distanceTo(_tmp.set(b.pos.x, b.pos.y + 1.3, b.pos.z)) < 4) b.hear(P.pos, Infinity, P);
+        if (cp.distanceTo(_tmp.set(bt.pos.x, bt.pos.y + 1.3, bt.pos.z)) < 4) bt.hear(P.pos, Infinity, P);
       }
     }
   }
@@ -857,6 +885,7 @@ class Game {
     const lim = (this.world.half || HALF) + 2.6;
     P.pos.x = clamp(P.pos.x, -lim, lim); P.pos.z = clamp(P.pos.z, -lim, lim);
     this.bots.update(dt);
+    this.stepBullets(dt);
     this.throwables.update(dt, controls && this.state === 'raid');
     this.doors?.update(dt);
     this.xrules.update(dt); this.airdrop.update(dt); this.mapEvents.update(dt);   // src/extract-rules.js, src/airdrop.js

@@ -8,6 +8,7 @@ import { PART_LABEL, ammoLv, foeHealth } from './combat.js';
 import { newItem, Grid, generateLoot } from './inventory.js';
 import { clamp, damp, wrapAngle, rand, pick, lerp } from './utils.js';
 import { smokeBlocksLOS } from './throwables.js';
+import { bulletSpeed } from './weapon-stats.js';
 import { coverCandidates } from './cover.js';
 import { bountyOnPopulate } from './bounty.js';   // 傭兵の賞金首 (named bounty target)
 import { RaiderDirector, debugRaiders } from './bot-raider.js';   // 漁り屋の傭兵 (state 'raid')
@@ -465,6 +466,10 @@ export class Bot {
     const pellets = ITEMS[w.ammoType].pellets || 1;
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(dir, up).normalize();
     up.crossVectors(right, dir);
+    if (this.target?.vel) {   // 弾が届くまでに動く分を、だいたい先読みする
+      const t = dist / bulletSpeed(wd, w.ammoType) * 0.7;
+      dir.set(dx + this.target.vel.x * t, tgt.y - eye.y, dz + this.target.vel.z * t).normalize();
+    }
     const base = dir.clone().addScaledVector(right, rand(-1, 1) * err).addScaledVector(up, rand(-1, 1) * err * 0.8).normalize();
     const muzzle = eye.clone(); muzzle.y -= 0.12;
     for (let i = 0; i < pellets; i++) {
