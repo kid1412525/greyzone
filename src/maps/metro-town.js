@@ -492,7 +492,7 @@ function buildings(w, K) {
       for (const [x, z] of [[70, 41.6], [73, 41.6], [83, 21]]) { w.C(x, 0, z, 1.2, 0.14, 1.0, 'wood', NC); w.C(x, 0.14, z, 1.1, 1.0, 1.0, 'wood'); }
       if (w.props.on) {      // a wholesaler's: scale and goods by the stairs, chequer plate on the gallery, one lamp under it
         w.B(62, 3.2, 39, 85.85, 3.206, 43.85, 'paint', { collide: false, color: '#5a605f' }); for (let x = 63.5; x < 85; x += 1.5) w.B(x - 0.006, 3.2, 39, x + 0.006, 3.208, 43.85, 'paint', { collide: false, color: '#2f3433' });
-        w.solid('platscale', 69.6, 0.04, 37.6, PI); for (const [n, x, z] of [['load_sacks', 72.2, 43.0], ['load_boxes', 80.4, 43.1], ['load_sacks', 82.0, 43.1]]) w.solid(n, x, 3.206, z, 0);
+        w.solid('platscale', 69.6, 0.04, 37.6, PI, { dye: 1, tint: '#8f8a78' }); for (const [n, x, z] of [['load_sacks', 72.2, 43.0], ['load_boxes', 80.4, 43.1], ['load_sacks', 82.0, 43.1]]) w.solid(n, x, 3.206, z, 0);
         const LT = townLights(w); for (const x of [66, 76, 83]) { w.B(x - 0.09, 2.86, 40.9, x + 0.09, 3.0, 41.1, 'paint', { collide: false, color: '#43484a' }); w.B(x - 0.07, 2.83, 40.93, x + 0.07, 2.86, 41.07, 'tlamp', { collide: false }); LT.spot(x, 2.75, 41, 2.0, 9); LT.halo(x, 2.8, 41, 1.0, '#ffcf8c', 1.2); }
       }
       w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 3.2, 41.8);
@@ -681,7 +681,7 @@ function infill(w, K) {
   for (const x of [40, 41.6, 43.2, 44.8]) K.lantern(x, 2.25, -51.55, 0.34, x === 43.2);
   K.aboard('p_beer', 44.6, -51.2, 'x'); K.trash(47.2, -50.6, 5, 7); K.acUnit('s', -52, 45.2, 0.05, true);
   // wires from wall to wall, each end on an iron with an insulator; the row of lanterns hangs between the first and the last of them
-  const iron = (x, y, z, s) => { w.B(x - 0.02, y - 0.05, Math.min(z, z + s * 0.10), x + 0.02, y - 0.01, Math.max(z, z + s * 0.10), 'metal', { collide: false, color: '#5a5650' }); w.B(x - 0.05, y - 0.10, Math.min(z, z + s * 0.012), x + 0.05, y + 0.06, Math.max(z, z + s * 0.012), 'metal', { collide: false, color: '#4c4843' }); w.B(x - 0.026, y - 0.03, z + s * 0.10 - 0.026, x + 0.026, y + 0.05, z + s * 0.10 + 0.026, 'paint', { collide: false, color: '#c9c4b4' }); }, across = (x, y, x2, y2, sag) => { iron(x, y, -51.85, 1); iron(x2, y2, -48.15, -1); K.g.wire(x, y, -51.75, x2, y2, -48.25, sag); };
+  const iron = (x, y, z, s) => { w.B(x - 0.02, y - 0.05, Math.min(z, z + s * 0.10), x + 0.02, y - 0.01, Math.max(z, z + s * 0.10), 'metal', { collide: false, color: '#5a5650' }); w.B(x - 0.05, y - 0.10, Math.min(z, z + s * 0.012), x + 0.05, y + 0.06, Math.max(z, z + s * 0.012), 'metal', { collide: false, color: '#4c4843' }); w.B(x - 0.026, y - 0.03, z + s * 0.10 - 0.026, x + 0.026, y + 0.05, z + s * 0.10 + 0.026, 'paint', { collide: false, color: '#c9c4b4' }); }, across = (x, y, x2, y2, sag) => { const zw = x > 40 ? -52.0 : -51.85;      /* the house after the tavern stands a hand further back */ iron(x, y, zw, 1); iron(x2, y2, -48.15, -1); K.g.wire(x, y, zw + 0.10, x2, y2, -48.25, sag); };
   across(30.45, 3.72, 30.45, 3.72, 0.12); across(33.0, 3.78, 33.6, 3.60, 0.25); across(37.4, 3.78, 37.9, 3.60, 0.25); across(41.8, 3.78, 42.4, 3.60, 0.25); across(45.75, 3.72, 45.75, 3.72, 0.12);
   for (let i = 0; i < 9; i++) K.lantern(31.0 + i * 1.8, 3.25 - Math.sin((i / 8) * PI) * 0.2, -50 + (i % 2 ? 0.05 : -0.05), 0.28, [1, 4, 5].includes(i));
   K.g.wire(30.45, 3.6, -50, 45.75, 3.6, -50, 0.25);

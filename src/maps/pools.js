@@ -18,8 +18,8 @@ function material() {
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // (alpha says how wet a place is: src/fx/wet.js)
     vertexShader: 'attribute vec4 aP, aQ; attribute vec3 color; varying vec4 vP, vQ; varying vec3 vC; void main(){ vP = aP; vQ = aQ; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: `uniform float uOn, uDay; varying vec4 vP, vQ; varying vec3 vC;      // aP: across, out (m) · half width, length   aQ: strength, depth of the lamp, kind (0 door, 1 round), what the day leaves
-      void main() { float m; if ( vQ.z < 0.5 ) { float v = max( vP.y, 0.0 ), t = v / ( vQ.y + v ), c = vP.x * ( 1.0 - t ), h = 1.15 * t + 0.03;      // seen from here the lamp and the lit ceiling stand behind the opening like a window: how much of it is left
-          m = clamp( ( min( c + h, vP.z ) - max( c - h, - vP.z ) ) / ( 2.0 * h ), 0.0, 1.0 ); m = m * m * ( 3.0 - 2.0 * m ); float q = v / vP.w; m *= ( 1.0 - smoothstep( 0.25, 1.0, q ) ) / ( 1.0 + 5.0 * q * q ) * smoothstep( -0.35, 0.05, vP.y ); }
+      void main() { float m; if ( vQ.z < 0.5 ) { float v = max( vP.y, 0.0 ), t = v / ( vQ.y + v ), c = vP.x * ( 1.0 - t ), h = 1.15 * t + 0.12;      // seen from here the lamp and the lit ceiling stand behind the opening like a window: how much of it is left
+          m = clamp( ( min( c + h, vP.z ) - max( c - h, - vP.z ) ) / ( 2.0 * h ), 0.0, 1.0 ); m = m * m * ( 3.0 - 2.0 * m ); float q = v / vP.w; m *= ( 1.0 - smoothstep( 0.25, 1.0, q ) ) / ( 1.0 + 5.0 * q * q ) * smoothstep( -0.12, 0.22, vP.y ); }
         else { float r = length( vP.xy ); m = max( 0.0, 1.0 - r ); m = m * m * ( 1.0 + 0.9 * r ); }
         m *= vQ.x * uOn * mix( 1.0, vQ.w, uDay ); if ( m < 0.004 ) discard; gl_FragColor = vec4( vC * m, 1.0 ); }` });
   mat.emissiveIntensity = 1; return mat;      // src/indoor-lights.js turns this down with the power

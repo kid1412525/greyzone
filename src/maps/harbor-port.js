@@ -424,7 +424,7 @@ function coldStore(w, K, T) {
   w.look(['fishbox', 'evaporator'], () => w.C(39.38, 0, -76, 0.85, 2.05, 4.4, 'metal'), (put) => { for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) { const h = w.hash(i, k, 3); put('fishbox', 39.42 + (h - 0.5) * 0.04, k * 0.262, -77.6 + i * 1.07, PI / 2 + (w.hash(i, k, 4) - 0.5) * 0.08 + (h < 0.5 ? PI : 0)); } });   // empties by the wall
   if (w.props.has('evaporator')) {                                             // what makes it a cold store: unit coolers under the ceiling, strips in the dock door, saw, scale and the last catch
     for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const x of [27.5, 29.5]) w.props.add('stripcurtain', x, 3.4, -68.22, 0, { s: [1, x < 28 ? 0.52 : 0.44, 1] }); w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
-    w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2);
+    w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2, { dye: 1, tint: '#8f8a78' });
     if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
     for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.4 + (z + 79) * 0.15, 0.852, z, 0.03);
   } w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });

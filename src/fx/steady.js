@@ -30,9 +30,9 @@ void main(){
   vec4 h = uBack * vec4((vUv + at * uPx) * 2.0 - 1.0, near * 2.0 - 1.0, 1.0); vec2 uv = h.xy / h.w * 0.5 + 0.5 - at * uPx;
   float k = uKeep * step(0.0, h.w); if (any(lessThan(uv, uPx)) || any(greaterThan(uv, 1.0 - uPx))) k = 0.0;
   k *= smoothstep(0.10, 0.34, (L(sd) * 2.0) / (L(m) + 0.02));                    // only where neighbouring pixels differ a lot
-  gl_FragColor = vec4(k > 0.004 ? mix(c, clamp(old(uv), lo, hi), k) : c, 1.0);
+  gl_FragColor = vec4(k > 0.004 ? mix(c, clamp(old(uv), lo, hi), k) : c, texture2D(tNow, vUv).a);      // alpha says how wet the floor is (src/fx/wet.js): hand it on
 }`;
-const COPY = 'uniform sampler2D tOld; varying vec2 vUv; void main(){ vec3 c = texture2D(tOld, vUv).rgb; gl_FragColor = vec4(c / max(1e-3, 1.0 - max(max(c.r, c.g), c.b)), 1.0); }';
+const COPY = 'uniform sampler2D tOld; varying vec2 vUv; void main(){ vec4 c = texture2D(tOld, vUv); gl_FragColor = vec4(c.rgb / max(1e-3, 1.0 - max(max(c.r, c.g), c.b)), c.a); }';
 
 const _m = new THREE.Matrix4();
 export class SteadyPass extends Pass {

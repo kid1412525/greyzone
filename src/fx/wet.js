@@ -43,12 +43,14 @@ function sheetMaterial() {
       void main() {
         vec4 e = vec4(vW.xz - vB.xy, vB.zw - vW.xz) / max(vE, vec4(0.001)); float m = clamp(min(min(e.x, e.y), min(e.z, e.w)), 0.0, 1.0);      // distance to the four sides, each with its own soft width
         float w; if (vF.x > 2.5) {      // one puddle in a hollow: round in the large, its shore frayed by the grain of the ground; deepest in the middle
-          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); float n = texture2D(tN, vW.xz / 5.3 + vK.y).r * 0.55 + texture2D(tN, vW.zx / 1.9 + vK.y * 1.7).g * 0.32 + texture2D(tN, vW.xz / 0.7).r * 0.13; w = vK.x + 0.62 * (1.0 - dot(q, q)) + (n - 0.5) * vF.w - 1.3 * smoothstep(0.80, 1.0, max(abs(q.x), abs(q.y)));
+          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); float n = texture2D(tN, vW.xz / 5.3 + vK.y).r * 0.55 + texture2D(tN, vW.zx / 1.9 + vK.y * 1.7).g * 0.32 + texture2D(tN, vW.xz / 0.7).r * 0.13; w = vK.x + 0.62 * (1.0 - dot(q, q)) + (n - 0.5) * vF.w - 1.3 * smoothstep(0.80, 1.0, max(abs(q.x), abs(q.y))); w = w > 0.62 ? 0.62 + (w - 0.62) * 3.2 : w;      // (a puddle has a shore: the water ends within a hand's width, the damp round it fades)
+         
         } else if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
           vec2 q = vF.x < 1.5 ? vW.xz : vW.zx; float n = texture2D(tN, vec2(q.x / 11.3, q.y / 2.9) + vK.y).r * 0.55 + texture2D(tN, vec2(q.x / 2.9, q.y / 1.1) + vK.y * 1.7).g * 0.33 + texture2D(tN, q / 0.9 + 0.37).r * 0.12; w = vK.x + (n - 0.5) * vF.w + 0.5 * (1.0 - smoothstep(0.0, vF.z, abs(q.y - vF.y)));
         } else w = wetField(tN, vW.xz, vK.x, vK.y); w -= (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
         float film = smoothstep(0.28, 0.50, w), pool = smoothstep(0.60, 0.80, w), rim = smoothstep(0.24, 0.32, w) * (1.0 - smoothstep(0.32, 0.46, w));
         vec3 c = mix(vec3(1.0), mix(vec3(0.60, 0.585, 0.56), vec3(0.44, 0.425, 0.39), pool), film) * (1.0 - 0.10 * rim);
+        if (vF.x > 2.5) c = mix(vec3(1.0), mix(vec3(0.78, 0.77, 0.75), vec3(0.30, 0.30, 0.29), pool), film);      // clear water over dirt: dark, the damp shore much lighter
         gl_FragColor = vec4(mix(vec3(1.0), c, vK.z), 1.0 - (0.34 * film + 0.66 * pool) * vK.w);
       }` });
 }
@@ -125,6 +127,7 @@ const TRACE = `
     if (lay < 0) { if (uOut < 0) return uSky * smoothstep(-0.05, 0.4, r.y); return textureLod(tP, vec3(octUV(r), float(uOut)), lod).rgb; }
     C = texelFetch(tB, ivec2(2, lay), 0).xyz; vec3 d = boxDir(p, r, B0, B1, C); dist = distance(p, C + d); return textureLod(tP, vec3(octUV(d), float(lay)), lod).rgb * g;
   }
+  uniform float uWater;
   void main() {
     gl_FragColor = vec4(0.0, 0.0, 0.0, -1.0); ivec2 q = ivec2((gl_FragCoord.xy - 0.5) * uSc), qb = q; float a = 1.0;
     for (int i = 0; i < 4; i++) { ivec2 o = q + ivec2(i & 1, i >> 1); float v = texelFetch(tC, o, 0).a; if (v < a) { a = v; qb = o; } }      // the wettest of the four pixels under this one
@@ -132,11 +135,11 @@ const TRACE = `
     vec2 uv0 = (vec2(qb) + 0.5) / uFull; vec4 h = uInv * vec4(vec3(uv0, d0) * 2.0 - 1.0, 1.0); vec3 P = h.xyz / h.w, V = P - uEye; float D = length(V); V /= D; if (V.y > -0.004) return;
     // the surface: slow waves on deep water, the uneven floor under a thin film, drops. What is too fine for a pixel becomes blur.
     float pool = smoothstep(0.34, 0.95, wet), foot = D / uFocal / max(0.05, -V.y), k1 = 1.0 - smoothstep(0.05, 0.30, foot), k2 = 1.0 - smoothstep(0.018, 0.10, foot);
-    vec2 g1 = texture2D(tN, P.xz / 2.9 + uT * vec2(0.0031, 0.0017)).ba + texture2D(tN, P.zx / 1.7 - uT * vec2(0.0023, 0.0037)).ba - 1.0, g2 = texture2D(tN, P.xz / 0.61 + vec2(0.2, uT * 0.006)).ba - 0.5; float A1 = mix(0.020, 0.017, pool), A2 = mix(0.034, 0.021, pool);
+    vec2 g1 = texture2D(tN, P.xz / 2.9 + uT * vec2(0.0031, 0.0017)).ba + texture2D(tN, P.zx / 1.7 - uT * vec2(0.0023, 0.0037)).ba - 1.0, g2 = texture2D(tN, P.xz / 0.61 + vec2(0.2, uT * 0.006)).ba - 0.5; float A1 = mix(0.020, 0.017, pool), A2 = mix(0.034, 0.021, pool), calm = 1.0 - 0.72 * pool * uWater; A1 *= calm; A2 *= calm;      // a puddle in a yard lies still
     vec2 g = g1 * A1 * k1 + g2 * A2 * k2; float lost = A1 * (1.0 - k1) * 0.5 + A2 * (1.0 - k2) * 0.5;
     if (uDrip > 0.0 && D < 14.0) { vec2 c = floor(P.xz / 2.3); if (h21(c + 3.1) < uDrip) g += rings(P.xz, 2.3, 0.42, 0.33) * 0.085 * pool; } if (uRain > 0.0 && D < 12.0) g += (rings(P.xz, 0.37, 0.11, 1.5) + rings(P.zx + 0.19, 0.29, 0.10, 1.9)) * 0.07 * pool * uRain;
     vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), R = reflect(V, N); R.y = max(R.y, 0.012); R = normalize(R);
-    float c0 = clamp(-dot(V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - c0, 5.0); F *= mix(0.55, 1.0, pool) * smoothstep(0.02, 0.30, wet) / max(wet, 0.30);      // (the composite multiplies by wet again)
+    float c0 = clamp(-dot(V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - c0, 5.0); F = mix(F, 0.055 + 0.945 * pow(1.0 - c0, 3.1), pool * uWater); F *= mix(0.55, 1.0, pool) * smoothstep(0.02, 0.30, wet) / max(wet, 0.30);      // (the composite multiplies by wet again)
     float rough = mix(0.085, 0.0035, pool) + lost * 1.5;
     // follow the ray through the picture
     vec3 col = vec3(0.0); float got = 0.0, hd = 0.0;
@@ -147,7 +150,7 @@ const TRACE = `
       float len = length(sd.xy * uFull); if (len > 3.0) { float t0 = 2.5 / len, pt = t0, j = ign(gl_FragCoord.xy + uSeed), pw = 1.0 / s0.z; bool hit = false; float th = 0.0;
         for (int i = 0; i < STEPS; i++) { float f = (float(i) + 0.35 + j * 0.65) / float(STEPS), t = t0 + (1.0 - t0) * f * (0.35 + 0.65 * f); vec3 s = s0 + sd * t; float w = 1.0 / s.z, zs = lin(textureLod(tD, s.xy, 0.0).r); th = 0.10 + abs(w - pw) * 1.6 + zs * 0.012; if (w > zs + 0.02 && w - zs < th) { hit = true; float lo = pt, hi = t; for (int b = 0; b < 5; b++) { float m = (lo + hi) * 0.5; vec3 v = s0 + sd * m; if (1.0 / v.z > lin(textureLod(tD, v.xy, 0.0).r) + 0.015) hi = m; else lo = m; } pt = hi; break; } pt = t; pw = w; }
         vec3 s = s0 + sd * (hit ? pt : 1.0); if (!hit && tm >= 1.0 && textureLod(tD, s.xy, 0.0).r >= 1.0) hit = true;      // ran off into the open sky inside the picture
-        if (hit) { vec2 e = smoothstep(vec2(0.0), vec2(0.035, 0.05), min(s.xy, 1.0 - s.xy)); got = e.x * e.y; col = min(textureLod(tC, s.xy, 0.0).rgb, vec3(14.0)); hd = abs(1.0 / s.z - a0.w) / max(0.15, abs(dot(R, normalize(vec3(uVP[0][3], uVP[1][3], uVP[2][3]))))); hd = min(hd, 60.0); } } }
+        if (hit) { vec2 e = smoothstep(vec2(0.0), vec2(0.035, 0.05), min(s.xy, 1.0 - s.xy)); got = e.x * e.y; col = min(textureLod(tC, s.xy, 0.0).rgb, vec3(mix(14.0, 3.0, uWater))); hd = abs(1.0 / s.z - a0.w) / max(0.15, abs(dot(R, normalize(vec3(uVP[0][3], uVP[1][3], uVP[2][3]))))); hd = min(hd, 60.0); } } }
     #endif
     if (got < 0.999) { float pd; vec3 pc = min(probe(P + vec3(0.0, 0.05, 0.0), R, clamp(log2(rough * uLod), 0.0, 5.0), pd), vec3(14.0)); col = mix(pc, col, got); hd = mix(pd, hd, got); }
     if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
@@ -173,7 +176,7 @@ export class WetPass extends Pass {
   constructor(game, worldPass) {
     super(); this.game = game; this.worldPass = worldPass; this.needsSwap = false; this.level = 2; this.off = false; this.A = target(); this.B = target(); this.w = this.h = 4;
     const v2 = () => new THREE.Vector2();
-    this.U = { tC: { value: null }, tN: { value: wetNoise() }, tD: { value: null }, tP: { value: blankArray() }, tB: { value: blankBox() }, uFull: { value: v2() }, uSc: { value: v2() }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color(0.2, 0.22, 0.25) }, uNF: { value: v2() }, uFocal: { value: 500 }, uT: { value: 0 }, uDrip: { value: 0 }, uRain: { value: 0 }, uGain: { value: 1.45 }, uSeed: { value: 0 }, uLod: { value: 60 }, uBox: { value: new Array(NB).fill(-1) }, uOut: { value: -1 } };
+    this.U = { tC: { value: null }, tN: { value: wetNoise() }, tD: { value: null }, tP: { value: blankArray() }, tB: { value: blankBox() }, uFull: { value: v2() }, uSc: { value: v2() }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color(0.2, 0.22, 0.25) }, uNF: { value: v2() }, uFocal: { value: 500 }, uT: { value: 0 }, uDrip: { value: 0 }, uRain: { value: 0 }, uGain: { value: 1.45 }, uSeed: { value: 0 }, uLod: { value: 60 }, uWater: { value: 0 }, uBox: { value: new Array(NB).fill(-1) }, uOut: { value: -1 } };
     this.trace = [0, 22, 40, 11].map((n) => full(this.U, TRACE, { STEPS: n }));
     this.blurV = full({ t: { value: this.A.texture }, uPx: { value: v2() }, uK: { value: 1 }, uMax: { value: 26 } }, BLUR, { TAPS: 7 }); this.blurL = full(this.blurV.material.uniforms, BLUR, { TAPS: 4 }); this.blurH = full({ t: { value: this.B.texture }, uPx: { value: v2() }, uK: { value: 0.22 }, uMax: { value: 7 } }, BLUR, { TAPS: 3 });
     this.over = full({ t: { value: this.A.texture } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(max(texture2D(t, vUv).rgb, vec3(0.0)), 1.0); }', {}, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
@@ -185,7 +188,7 @@ export class WetPass extends Pass {
   render(renderer, writeBuffer, readBuffer) {
     const g = this.game, W = g.world, tgt = this.worldPass.target, cam = g.camera; if (!this.level || this.off || !W || !tgt?.depthTexture || !this.seen(cam)) return;
     const lite = this.level === 2 && !!W.damp; if (lite !== !!this.lite) { this.lite = lite; this.setSize(this.w, this.h); }      // 画質「中」 on the maps with a sky: a third of the picture's size, short rays
-    const U = this.U, pr = W.probes, ac = renderer.autoClear, H = this.A.height; renderer.autoClear = false; U.tC.value = readBuffer.texture; U.tD.value = tgt.depthTexture; U.uFull.value.set(readBuffer.width, readBuffer.height); U.uSc.value.set(readBuffer.width / this.A.width, readBuffer.height / this.A.height); U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); U.uNF.value.set(cam.near, cam.far); U.uFocal.value = H * 0.5 * cam.projectionMatrix.elements[5]; U.uT.value = (g.time || 0) % 3600; U.uDrip.value = W.drip || 0; U.uRain.value = g.weather?.cur?.rain ? 1 : 0;
+    const U = this.U, pr = W.probes, ac = renderer.autoClear, H = this.A.height; renderer.autoClear = false; U.tC.value = readBuffer.texture; U.tD.value = tgt.depthTexture; U.uFull.value.set(readBuffer.width, readBuffer.height); U.uSc.value.set(readBuffer.width / this.A.width, readBuffer.height / this.A.height); U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); U.uNF.value.set(cam.near, cam.far); U.uFocal.value = H * 0.5 * cam.projectionMatrix.elements[5]; U.uT.value = (g.time || 0) % 3600; U.uDrip.value = W.drip || 0; U.uWater.value = W.damp ? 1 : 0;      /* standing water under a sky: seen from standing height, too, it shows the house and not only the bottom */ U.uRain.value = g.weather?.cur?.rain ? 1 : 0;
     if (pr) { U.tP.value = pr.texture; U.tB.value = pr.box; const e = U.uEye.value, L = pr.near ||= []; L.length = 0; pr.list.forEach((q, i) => { if (!q.ok || q.out) return; L.push([Math.hypot(Math.max(q.b0[0] - e.x, 0, e.x - q.b1[0]), Math.max(q.b0[1] - e.y, 0, e.y - q.b1[1]) * 2, Math.max(q.b0[2] - e.z, 0, e.z - q.b1[2])), i]); }); L.sort((a, b) => a[0] - b[0]); for (let i = 0; i < NB; i++) U.uBox.value[i] = L[i] ? L[i][1] : -1; const o = pr.list.findIndex((q) => q.out && q.ok); U.uOut.value = o; U.uLod.value = pr.size * 0.5; } else { U.tP.value = blankArray(); U.tB.value = blankBox(); U.uBox.value.fill(-1); U.uOut.value = -1; }
     const fog = g.scene.fog; if (fog) U.uSky.value.copy(fog.color);
     // water is only ever seen below the horizon: leave the rest of the picture alone (the margin is for the blur and a tilted head)
