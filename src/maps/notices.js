@@ -7,7 +7,7 @@ import { CELLS } from './notices-cells.js';
 
 // name: [x, y of the middle, z, quarter turns (0 looks to +z, 1 +x, 2 −z, 3 −x), more walls [x, z, turns] …]. The sheet goes to the nearest free piece of that wall.
 const AT = {
-  outskirts: { loading_steps: [-7, 1.94, 21.846, 2], forklift_check: [-10.2, 1.84, 21.846, 2], duty_table: [23.5, 1.62, 15.114, 0], freight_counter: [-88.5, 2.72, 136.836, 2], jack_work: [107.746, 1.62, 22, 3], hand_flags: [-148, 4.72, 128.921, 2, [-148.5, 124.114, 0], [-150.886, 126.5, 1], [-146.114, 126.5, 3]] },
+  outskirts: { loading_steps: [-7, 1.94, 21.846, 2], forklift_check: [-10.2, 1.84, 21.846, 2], duty_table: [23.5, 1.62, 15.114, 0], freight_counter: [-88.5, 2.72, 136.836, 2], jack_work: [107.746, 1.62, 22, 3], hand_flags: [-85.164, 2.72, 131.5, 3, [-88.5, 129.164, 0], [-92.911, 133, 1], [-90.6, 136.836, 2]] },
   facility: { decon_steps: [22, 1.62, -39.623, 2], chemical_storage: [-29.5, 1.62, -36.123, 2], escape_map: [5.886, 1.66, -26, 3, [-5.886, -26, 1]], entry_pass: [-20.114, 1.62, -24, 3], menu: [19.877, 1.62, -25, 3], frostbite: [21.5, 5.82, -36.123, 2] },
   metro: { yearend_sale: [-31.5, 1.80, 43.846, 2], station_map: [-4, -3.38, -10.204, 2], bath_prices: [-73.896, 1.62, 31, 1], izakaya_menu: [29.554, 1.62, -57, 1], hotel_floors: [45.836, 1.62, -36.5, 3], garbage_days: [18.114, 1.62, 33.5, 1] },
   harbor: { tide_table: [-38, 1.62, -71.886, 0], crane_signals: [113.836, 1.62, -47.5, 3], entry_notice: [82, 1.62, -21.886, 0], freezer_rules: [39.771, 1.62, -78.5, 3], auction_times: [-59.871, 1.62, -13, 1], life_jacket: [9, 5.92, 11.129, 0] },

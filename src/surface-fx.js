@@ -110,13 +110,21 @@ const FORM = `
 const SHEETS = `
   if ( fxUp < 0.4 ) {
     vec2 p = vec2( fxAl, fxP.y + 0.35 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ); float i = floor( p.x / 0.914 ), f = p.x / 0.914 - i, h = fxH( vec2( i, 3.7 ) + floor( fxN.xz * 2.0 + 0.5 ) * 5.0 ), a = max( w.x, w.y );
-    float hg = fxH( vec2( floor( ( i + 2.0 * floor( h * 1.4 ) ) / 5.0 ), 9.1 ) + floor( fxN.xz * 2.0 + 0.5 ) * 5.0 ); diffuseColor.rgb *= mix( vec3( 1.0 ), hg < 0.22 ? vec3( 0.70, 0.71, 0.70 ) : hg > 0.86 ? vec3( 1.26, 1.24, 1.17 ) : vec3( 0.92 + 0.18 * hg ), uFX );      // renewed a few sheets at a time
-    diffuseColor.rgb *= 1.0 + ( ( h - 0.5 ) * 0.22 - step( 0.93, h ) * 0.16 ) * uFX;
-    diffuseColor.rgb *= 1.0 - ( 0.50 * fxLn( min( f, 1.0 - f ) * 0.914, 0.0028, w.x ) + 0.40 * fxLn( abs( fract( p.y / 3.75 ) - 0.5 ) * 3.75, 0.004, w.y ) ) * uFX;
-    vec2 q = p / vec2( 0.2286, 1.25 ), c = ( fract( q ) - 0.5 ) * vec2( 0.2286, 1.25 ); float k = fxH( floor( q ) + 1.7 ), r = length( c );
+    // every sheet has its own past: renewed a few at a time (upper and lower course apart), chalked by the sun, swapped for one of another colour, rusting through from its lower edge and from the lap
+    float side = dot( floor( fxN.xz * 2.0 + 0.5 ), vec2( 5.0, 9.0 ) ), cy = p.y / 3.75 - 0.5, course = floor( cy ), run5 = floor( ( i + 2.0 * floor( h * 1.4 ) ) / 5.0 ); float hg = fxH( vec2( run5, 9.1 + course * 3.0 ) + side ), hs = fxH( vec2( i, 21.0 + course * 7.0 ) + side ), hv = fxH( vec2( i, 57.0 + course * 5.0 ) + side );
+    float lum = dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ); vec3 chalk = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.03, 1.0, 0.94 ), 0.55 ) * 1.34;
+    vec3 sheet = hg < 0.26 ? diffuseColor.rgb * vec3( 0.72, 0.74, 0.76 ) : hg > 0.74 ? chalk : diffuseColor.rgb * ( 0.92 + 0.18 * hg );
+    sheet = hs > 0.955 ? vec3( lum ) * vec3( 1.62, 1.56, 1.42 ) : hs > 0.915 ? vec3( lum ) * vec3( 1.50, 0.92, 0.66 ) : hs < 0.05 ? sheet * vec3( 0.60, 0.64, 0.70 ) : sheet;      // bare zinc · red primer · a dark spare
+    sheet *= 1.0 + ( hv - 0.5 ) * 0.26; diffuseColor.rgb = mix( diffuseColor.rgb, sheet, uFX );
+    float ly = ( fract( cy ) ) * 3.75, joint = fxLn( min( f, 1.0 - f ) * 0.914, 0.0028, w.x ), lap = fxLn( min( ly, 3.75 - ly ), 0.005, w.y ); diffuseColor.rgb *= 1.0 - ( 0.55 * joint + 0.55 * lap ) * uFX;
+    diffuseColor.rgb *= 1.0 - 0.16 * exp( - f * 0.914 * 16.0 ) * uFX;                                         // the shadow and the dirt beside every lap
+    if ( vViewPosition.z < 70.0 ) { float e1 = texture2D( uPropNoise, vec2( fxAl * 1.3 + 0.2, p.y * 0.21 ) ).r, e2 = texture2D( uPropNoise, vec2( fxAl * 4.7, p.y * 0.9 + 0.3 ) ).g, bad = smoothstep( 0.44, 0.72, fxH( vec2( i, 83.0 + course ) + side ) * 0.6 + fx1.b * 0.5 );
+      float under = 3.75 - ly, gyb = p.y - 0.35, bleed = exp( - under * ( 2.6 - 1.7 * e1 ) ) * smoothstep( 0.36, 0.60, e1 * 0.6 + e2 * 0.4 ), foot = exp( - max( 0.0, gyb - 0.9 ) * 3.0 ) * smoothstep( 0.40, 0.62, e1 * 0.55 + e2 * 0.45 ), edge = exp( - f * 0.914 * 30.0 ) * smoothstep( 0.46, 0.62, e2 );
+      float ru = clamp( ( bleed * 0.95 + foot * 0.85 + edge * 0.5 ) * bad, 0.0, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.150, 0.062, 0.026 ), vec3( 0.255, 0.120, 0.050 ), e2 ), ru * 0.85 * uFX ); }
+    if ( a < 0.040 ) { vec2 q = p / vec2( 0.2286, 1.25 ), c = ( fract( q ) - 0.5 ) * vec2( 0.2286, 1.25 ); float k = fxH( floor( q ) + 1.7 ), r = length( c );
     float hd = ( 1.0 - smoothstep( 0.010 - a * 0.5, 0.010 + a * 0.5, r ) ) * min( 1.0, 0.018 / a ) * smoothstep( 0.012, 0.005, a );      // (a grid of dots from afar)
     float rn = step( 0.35, k ) * exp( - abs( c.x ) * mix( 150.0, 60.0, k ) ) * smoothstep( 0.012, -0.02, c.y ) * smoothstep( -0.75 * k, -0.02, c.y ) * min( 1.0, 0.05 / a ) * smoothstep( 0.040, 0.012, a ) * smoothstep( 0.42, 0.62, fx2.g * 0.5 + fx1.r * 0.5 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.185, 0.078, 0.031 ), clamp( rn * ( 0.35 + 0.65 * k ) + hd * 0.7, 0.0, 1.0 ) * 0.78 * uFX );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.185, 0.078, 0.031 ), clamp( rn * ( 0.35 + 0.65 * k ) + hd * 0.7, 0.0, 1.0 ) * 0.78 * uFX ); }
   }
 `;
 const FLOOR = `
@@ -230,6 +238,17 @@ const TILES = `
     #endif
   }
 `;
+// 15 cm quarry tiles laid in cement: every one burnt a little differently, chipped corners, black fat in the joints; dull where people walked, slick where nobody did
+const QUARRY = `
+  vec3 tdN = vec3( 0.0 );
+  { vec2 q = fxP.xz / 0.152, i = floor( q ), f = q - i, w = fwidth( fxP.xz ), e = min( f, 1.0 - f ) * 0.152; float fr = ( 1.0 - smoothstep( 0.25, 0.9, max( w.x, w.y ) / 0.152 ) ) * uFX, h1 = fxH( i + 0.5 ), h2 = fract( h1 * 57.31 + 0.17 ), h3 = fract( h1 * 91.7 + h2 * 13.3 );
+    diffuseColor.rgb *= 1.0 + ( ( h1 - 0.5 ) * 0.46 + ( texture2D( uPropNoise, fxP.xz * 3.1 + h2 ).r - 0.5 ) * 0.5 ) * fr; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.22, 0.92, 0.76 ), step( 0.72, h2 ) * 0.8 * fr ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.50, 0.54, 0.58 ), step( 0.90, h3 ) * fr );
+    float chip = length( e ) - 0.006 - 0.016 * step( 0.80, h3 ) * h2, j = max( max( fxLn( e.x, 0.0042, w.x ), fxLn( e.y, 0.0042, w.y ) ), smoothstep( 0.002 + w.x, - 0.002, chip ) );
+    float fat = smoothstep( 0.40, 0.68, fx1.g * 0.5 + fx2.r * 0.5 ), walk = smoothstep( 0.42, 0.62, fx1.r * 0.55 + fx2.g * 0.45 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.115, 0.102, 0.084 ), vec3( 0.026, 0.022, 0.018 ), fat ), j * uFX ); diffuseColor.rgb *= 1.0 - ( 0.42 * fat + 0.20 * exp( - min( e.x, e.y ) * 110.0 ) * fr ) * uFX;
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.165, 0.148, 0.120 ), walk * 0.26 * uFX ); fxDull = max( walk * 0.75, j * 0.9 ); fxGloss = fat * 0.9 * ( 1.0 - j ) * uFX;
+    vec2 t = vec2( h2, h3 ) - 0.5, r = step( e, vec2( 0.010 ) ) * sign( f - 0.5 ) * ( 1.0 - e / 0.010 ); tdN = vec3( t.x * 0.05 + r.x * 0.55, 0.0, t.y * 0.05 + r.y * 0.55 ) * fr; }
+`;
 const CEIL = `
   { vec2 q = fxP.xz / 0.6, i = floor( q ), f = q - i, w = fwidth( fxP.xz ) / 0.6; float fr = ( 1.0 - smoothstep( 0.3, 1.0, max( w.x, w.y ) ) ) * uFX;
     float h1 = fxH( i ), h2 = fract( h1 * 57.31 + 0.17 ), h3 = fract( h1 * 91.7 + h2 * 13.3 ), in_ = step( 0.035, min( min( f.x, 1.0 - f.x ), min( f.y, 1.0 - f.y ) ) );
@@ -295,7 +314,7 @@ const KIND = {
   wall: { code: W_, tone: 1, streak: 1, foot: 1, rust: 0.5, lime: 0.8 }, brick: { code: BRICK + W_, tone: 1, streak: 1, foot: 1, rust: 0.35, lime: 1.2 }, conc: { pre: FORM_UV, code: W_ + FORM, def: '#define FX_TIES\n', tone: 0.9, streak: 1, foot: 1, rust: 0.7, lime: 1, maps: 'panel' }, concd: { pre: FORM_UV, code: W_ + FORM, tone: 0.9, streak: 1, foot: 1, rust: 0.6, lime: 1, maps: 'panel' },
   paint: { code: W_, tone: 0.75, streak: 0.75, foot: 0.75, rust: 0.30, lime: 0.25, pud: 0 }, prim: { code: W_, tone: 0.85, streak: 0, foot: 0, rust: 0, lime: 0, pud: 0 }, sheet: { code: W_, tone: 0.8, streak: 1.05, foot: 0.9, rust: 1, pud: 0 }, siding: { code: SHEETS + W_, tone: 0.8, streak: 0.95, foot: 0.95, rust: 0.9, pud: 0 },
   slab: { code: FLOOR + WATER + JOINTS, tone: 0.8, brk: 0.35, pud: 0.7 }, vinyl: { code: TILES, def: '#define FX_TILE 0.303\n' }, check: { code: TILES, def: '#define FX_TILE 0.303\n#define FX_CHECK\n' }, carpet: { code: TILES, def: '#define FX_TILE 0.5\n#define FX_CARPET\n#define FX_PILE 9.0\n' },
-  stone: { code: FLOOR + STONES + WATER, def: '#define FX_BUMP\n', ash: 0.7, tone: 0.9, brk: 0.3, pud: 0.35 }, webs: { code: WEBS }, ceil: { code: CEIL, flat: 1 }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
+  stone: { code: FLOOR + STONES + WATER, def: '#define FX_BUMP\n', ash: 0.7, tone: 0.9, brk: 0.3, pud: 0.35 }, webs: { code: WEBS }, quarry: { code: QUARRY, def: '#define FX_BUMP\n' }, ceil: { code: CEIL, flat: 1 }, board: { code: BOARDS + W_, tone: 0.6, streak: 0.35, foot: 0.7, maps: 'board', pud: 0 }, wbrick: { code: WBRICK + W_, tone: 0.5, streak: 0.7, foot: 0.8, lime: 0.5 }, wtile: { code: W_, tone: 0.45, streak: 0.9, foot: 0.8, rust: 0.4 },
   floor: { code: FLOOR + WATER, tone: 0.8, brk: 0.35, pud: 0.7 }, asphalt: { code: FLOOR + TRENCH + WATER, tone: 0.9, brk: 0.8, pud: 1, copy: 0.87 }, ground: { code: FLOOR + WATER, ash: 0.7, tone: 1.1, brk: 1, pud: 0.75 }, mud: { code: FLOOR + MUD, def: '#define FX_BUMP\n', ash: 0, tone: 0.9, brk: 1 },
 };
 

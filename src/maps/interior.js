@@ -8,6 +8,7 @@
 //   wall   dado = two-tone paint · plain · board = boarded wainscot + plaster · tile = tiled wainscot + paint ·
 //          wbrick = painted brick · lime = whitewash up to 1.5 m · raw = bare wall · (sheet-metal walls always get girts)
 //   floor  [material, colour] of World.M (used by World.shell / K.shell, or laid as a thin sheet: room.sheet = [[x0,z0,x1,z1]…])
+//   lampAt  [[dx, dz, height, dead], …] from the corner of the room: lamps hung where the light was wanted instead of on a grid
 //   ceil   suspended ceiling (60 cm panels) wherever there is a slab above                lamp   see indoor-lights.js
 //   hang   things for the walls, best place first come; run: pipes / cabletray under the ceiling
 // ============================================================
@@ -19,7 +20,7 @@ const OFFICE = ['bookshelf*2', 'wboard', 'wallshelf', 'hooks', 'clock', 'calenda
 export const STYLES = {
   // 霧ヶ崎旧市街
   washitsu: { wall: ['lime', '#b4a88c'], floor: ['board', '#83694a'], soffit: ['board', '#a48c6a'], lamp: 'pendant', blind: 'curtain', hang: ['calendar', 'clock', 'hooks', 'wallshelf', 'cartonflat'] }, temple: { wall: ['board', '#6a4a30', '#a89878'], floor: ['board', '#7a5c40'], soffit: ['board', '#6e5438'], lamp: 'pendant', hang: ['calendar', 'clock'] },
-  izakaya: { wall: ['board', '#5e4028', '#b49a70'], floor: ['slab', '#8c857a'], soffit: ['board', '#6a4c32'], lamp: 'pendant', blind: 'curtain', hang: ['wallshelf*2', 'poster_e', 'calendar', 'cooler', 'clock', 'poster_c', 'flyer'] }, hotel: { wall: ['board', '#7a5a40', '#c8b48e'], floor: ['carpet', '#74463c'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['hydrant', 'clock', 'deadplant', 'poster_c', 'hooks', 'deadplant'] },
+  izakaya: { wall: ['board', '#4c301c', '#a4865a'], floor: ['quarry', '#6e4a3a'], soffit: ['board', '#7a5636'], lamp: 'pendant', lampAt: [[4.05, 4.05, 1.93], [5.40, 4.05, 1.95], [6.75, 4.05, 1.93], [8.25, 8.85, 1.90]], blind: 'curtain', hang: ['clock', 'calendar', 'poster_c', 'flyer'] }, hotel: { wall: ['board', '#7a5a40', '#c8b48e'], floor: ['carpet', '#74463c'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['hydrant', 'clock', 'deadplant', 'poster_c', 'hooks', 'deadplant'] },
   arcade: { wall: ['dado', '#3d3a45', '#77737a', '#26242b'], floor: ['carpet', '#4a474c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
   bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
   // halls (steel sheds)

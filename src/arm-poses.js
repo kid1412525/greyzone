@@ -41,6 +41,8 @@ export const FINGERS = {
   flipIn: { thumb: [0.35, 0.33, 0.07, 0.61, 0.24], index: [0.02, 0.62, 0.62, 0.42], middle: [-0.02, 0.95, 0.95, 0.55], ring: [-0.05, 1.08, 1.02, 0.55], pinky: [-0.09, 1.18, 1.00, 0.45] },
   ring: { thumb: [-0.10, 0, -0.05, 0.15, 0.10], index: [0.02, 0.62, 0.95, 0.50], middle: [0.02, 0.42, 0.55, 0.30], ring: [-0.04, 0.40, 0.50, 0.28], pinky: [-0.12, 0.38, 0.46, 0.26] },
   // handle spinning on the index finger
+  // 朧月: a closed fist, only the index laid out through the ring; the claw runs round outside the knuckles (goes with `clear` of the set: worked out together, nothing passes through anything)
+  orbit: { thumb: [0.30, 0.30, 0.30, 0.70, 0.60], index: [0.20, 1.25, 0.30, 0.19], middle: [0.02, 1.30, 1.45, 0.90], ring: [-0.04, 1.38, 1.45, 0.90], pinky: [-0.10, 1.42, 1.40, 0.85] },
   twirl: { thumb: [-0.05, 0.1, 0.0, 0.25, 0.20], index: [0.02, 0.70, 1.05, 0.60], middle: [0.02, 0.62, 0.70, 0.36], ring: [-0.04, 0.60, 0.62, 0.32], pinky: [-0.12, 0.56, 0.56, 0.30] },
   // round a grenade
   ball: { thumb: [-0.02, 0.35, 0.05, 0.35, 0.30], index: [0.10, 0.62, 0.72, 0.40], middle: [0.01, 0.68, 0.78, 0.44], ring: [-0.08, 0.78, 0.82, 0.46], pinky: [-0.18, 0.86, 0.80, 0.44] },

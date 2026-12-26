@@ -669,7 +669,7 @@ class Game {
 
   onNoise(pos, radius, src = this.player) { this.bots.onNoise(pos, radius * (this.weather ? this.weather.noiseFactor(radius, src) : 1), src); }
 
-  onPlayerShot(eye, suppressed, noiseMul = 1) { this.bots.onNoise(this.player.pos, (suppressed ? 28 * noiseMul : 90) * (ITEMS[this.player.item?.ammoType]?.subsonic ? 0.6 : 1), this.player); }   // subsonic ammo: smaller alert radius
+  onPlayerShot(eye, suppressed, noiseMul = 1) { this.bots.loud = true; this.bots.onNoise(this.player.pos, (suppressed ? 28 * noiseMul : 90) * (ITEMS[this.player.item?.ammoType]?.subsonic ? 0.6 : 1), this.player); }   // subsonic ammo: smaller alert radius
 
   onPlayerDeath(attacker, part, bled) {
     if (this.state !== 'raid') return;

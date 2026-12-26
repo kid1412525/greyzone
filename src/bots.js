@@ -248,6 +248,7 @@ export class Bot {
     let best = null, bestScore = Infinity;
     for (const e of mgr.targets()) {
       if (e === this || !e.alive || e.downed || !this.hostileTo(e)) continue;   // downed squadmates (src/squad.js) aren't targets
+      if (e.faction === 'player' && this.target !== e && mgr.calm()) continue;      // just dropped in: nobody has noticed the squad yet
       const tp = e.chestPos(_v2);
       const dx = tp.x - eye.x, dy = tp.y - eye.y, dz = tp.z - eye.z;
       const dist = Math.hypot(dx, dy, dz);
@@ -783,11 +784,14 @@ export class Bots {
 
   /** Initial population for a raid. */
   populate(world, playerSpawn) {
+    this.loud = false;
     const far = (p, d) => Math.hypot(p.x - playerSpawn.x, p.z - playerSpawn.z) > d;
     // boss camp
     // (on 旧第七物流区画 the camp's old fixed 'boss' is superseded by the rolled boss squads in src/bosses.js; its guards stay)
     const rolledBosses = (world.mapId || 'outskirts') === 'outskirts';
-    for (const s of world.botSpawns) if (s.kind !== 'boss' || !rolledBosses) this.spawn(s.kind, s.x, s.z, { x: s.x, z: s.z, camp: true });
+    // a post one would look straight at when dropping in is left empty this time: its people stand at another one
+    const P = this.game.phys, up = (p, h) => P.groundAt(p.x, p.z, 0.3, 40) + h, stare = (s) => !far(s, 75) && (!far(s, 30) || P.los(playerSpawn.x, up(playerSpawn, 1.6), playerSpawn.z, s.x, up(s, 1.5), s.z)), posts = world.botSpawns.filter((s) => !stare(s));
+    for (const s of world.botSpawns) if (s.kind !== 'boss' || !rolledBosses) { let q = s; if (stare(s) && posts.length) { const o = pick(posts); q = { x: o.x + rand(-4, 4), z: o.z + rand(-4, 4) }; } this.spawn(s.kind, q.x, q.z, { x: q.x, z: q.z, camp: true }); }
     // drifters at POIs
     const pois = world.pois.filter((p) => far(p, 55));
     const nDrift = this.game.settings?.botCount ?? 9;
@@ -814,7 +818,9 @@ export class Bots {
     return pois.filter((p) => Math.hypot(p.x - bot.home.x, p.z - bot.home.z) < 70);
   }
 
-  onNoise(pos, radius, src) { for (const b of this.bots) b.hear(pos, radius, src); }
+  /** The first seconds of a sortie: enemies do not spot the player's side until somebody of it opens fire (or hits one of them). */
+  calm() { const g = this.game; return !this.loud && !g.storyRun && !g.rangeMode && g.state === 'raid' && g.raidT < 10; }
+  onNoise(pos, radius, src) { if (radius >= 60 && src?.faction === 'player') this.loud = true; for (const b of this.bots) b.hear(pos, radius, src); }
 
   /** Ray vs all bots (alive only). Returns {t, part, bot} */
   update(dt) {

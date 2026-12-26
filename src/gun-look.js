@@ -178,12 +178,27 @@ function skinShader(sh) {
     irradiance = mix(irradiance, vec3(dot(irradiance, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.95), uMood.x) * k * gKey; radiance *= mix(k, 1.0, 0.25 + 0.75 * gDrop); }
   #endif
   radiance = mix(radiance, vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.95), uMood.x) * gEnv * gKey; material.specularF90 = gGraze / max(gEnv, 1e-3); material.specularColor = mix(material.specularColor, vec3(0.04), step(metalnessFactor, 0.999));`);
+  if (this?.userData.steel) steelShader(sh);
   if (this?.userData.paint) paintShader(sh, this.userData.paint);
 }
 
 /** The material of a baked gun, with the grain added. */
 function gunMaterial(m) {
-  m.userData.gun = true; m.onBeforeCompile = skinShader; m.customProgramCacheKey = () => (m.userData.paint ? 'gun-paint' + (m.userData.paint.emissiveMap ? 'g' : '') : 'gun'); return m;
+  m.userData.gun = true; m.onBeforeCompile = skinShader; m.customProgramCacheKey = () => (m.userData.paint ? 'gun-paint' + (m.userData.paint.emissiveMap ? 'g' : '') : 'gun') + (m.userData.steel ? '-steel' : ''); return m;
+}
+
+// ---------------- blades ----------------
+// Bare steel shows nothing but its surroundings: dark ground, a bright strip over the skyline, paler sky overhead. What the hand holds stands near, so the reflection runs along the blade and
+// travels over it as the wrist turns; the rougher the face, the softer its borders. Never less than what a grey card would give back in the same place: no black cut-outs against the sky.
+// x: what the ground gives · y: the strip over the skyline · z: share of the light around that a blade always returns · w: share left at night (it must not shine by itself)
+const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.30, 1.9, 0.80, 0.45) };
+const STEEL_BLADES = /^melee:(knife|balisong|oboro)$/;
+function steelShader(sh) {
+  sh.uniforms.uSteel = STEEL_LOOK;
+  sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.44, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 3.4 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
+    float u = dot(rr, hemisphereLights[0].direction), env = mix(uSteel.x, 1.0, smoothstep(-w, w, u - 0.02)) * mix(1.0, 0.66, smoothstep(0.40, 1.0, u)) + uSteel.y * (1.0 - 0.75 * material.roughness) * exp(-pow((u - 0.16) / (0.03 + 0.8 * w), 2.0)), day = mix(uSteel.w, 1.0, smoothstep(0.08, 0.34, envMapIntensity));
+    vec3 lm = vec3(0.2126, 0.7152, 0.0722); radiance = mix(radiance, max(radiance, vec3(dot(irradiance + iblIrradiance, lm) * RECIPROCAL_PI * uSteel.z)) * env * day, st); }
+  if (gGold > 0.0) { float nr = `);
 }
 
 // ---------------- skins: the pattern lies under the wear ----------------
@@ -268,7 +283,7 @@ export function dressGunScene(scene, k) {
       o.renderOrder = -1; return;
     }
     if (n !== 'gun' || !o.geometry.attributes._micro) return;
-    if (!seen.has(m)) { seen.add(m); gunMaterial(m); if (sight) (m.defines ||= {}).OPTIC = ''; m.userData.allGold = k === 'sniper_ssg08'; }
+    if (!seen.has(m)) { seen.add(m); if (STEEL_BLADES.test(k)) m.userData.steel = true; gunMaterial(m); if (sight) (m.defines ||= {}).OPTIC = ''; m.userData.allGold = k === 'sniper_ssg08'; }
   });
 }
 
