@@ -74,7 +74,7 @@ export class VCursor {
   }
 
   handle(e) {
-    if (e.__gzV || !e.isTrusted) return;   // our own synthetic events pass through
+    if (e.__gzV || (!e.isTrusted && !e.__gzW)) return;   // our own synthetic events pass through
     e.stopImmediatePropagation();
     if (e.type !== 'wheel') e.preventDefault();
     const bit = (b) => (b === 0 ? 1 : b === 2 ? 2 : b === 1 ? 4 : 0);

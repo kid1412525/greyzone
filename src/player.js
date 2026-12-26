@@ -1,3 +1,4 @@
+import { hpn } from './hp-scale.js';
 import { goDown, hurtDown } from './player-down.js';
 import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
@@ -6,7 +7,7 @@ import { wayShut } from './vault-sight.js';
 import { gymRelief } from './base.js';   // トレーニング室
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
-import { Health, PART_LABEL } from './combat.js';
+import { PlayerHealth, PLAYER_HIT, PART_LABEL } from './combat.js';
 import { carriedAmmoTypes, takeAmmo, newItem, newStacks, findMed, countAmmo, meleeItem } from './inventory.js';
 import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
@@ -49,7 +50,7 @@ export class Player {
     this.leanK = 0;
     this.eyeY = 1.62;
     this.stamina = 100; this.staminaDelay = 0;
-    this.health = new Health();
+    this.health = new PlayerHealth();
     this.slot = 'primary';
     this.fireCd = 0; this.reload = null; this.pumpT = -1; this.switchT = 0;
     this.med = null;
@@ -68,7 +69,7 @@ export class Player {
     this._gym = null;   // re-read the トレーニング室 level each raid
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0;
-    this.health = new Health();
+    this.health = new PlayerHealth();
     this.stamina = 100; this.dead = false; this.downed = null; this.downs = 0; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
     this.crouch = false; this.kills = 0; resetStance(this);
     const p = this.game.profile;
@@ -126,23 +127,20 @@ export class Player {
     if (this.downed) { hurtDown(this, res.dmg); return; }      // lying there (player-down.js)
     const H = this.health;
     const g0 = this.game, tNow = g0.time || 0;
-    // anti one-shot: a vital part (head/thorax) that is still fairly healthy can't be taken out by a single hit.
-    // It is left at 1 hp, and a short grace window (not refreshable) absorbs the rest of the same burst.
-    let dmg = res.dmg;
-    if ((part === 'head' || part === 'thorax') && dmg > 0) {
-      const P = H.parts[part];
+    // anti one-shot: a body that is still fairly healthy can't be taken out by a single hit.
+    // It is left at 1 HP, and a short grace window (not refreshable) absorbs the rest of the same burst.
+    const full = res.dmg * (PLAYER_HIT[part] || 1), sum = H.total, one = H.max / 100; let dmg = full;
+    if (dmg > 0 && !g0.duel && dmg >= sum) {
       const grace = tNow < (this.guardUntil || 0);
-      if (!g0.duel && P.hp > 0 && dmg >= P.hp && (grace || (P.hp > 1 && P.hp >= P.max * 0.4))) {
-        dmg = Math.max(0, P.hp - 1);
-        if (!grace) {
-          this.guardUntil = tNow + 0.35;
-          g0.hud.flash?.('rgba(255,40,30,0.45)');
-          this.toast(part === 'head' ? '致命傷を回避 — 頭部 危険' : '致命傷を回避 — 胸部 危険', 'warn');
-        }
+      if (grace || sum >= H.max * 0.4) {
+        dmg = Math.max(0, sum - one);
+        if (!grace) { this.guardUntil = tNow + 0.35; g0.hud.flash?.('rgba(255,40,30,0.45)'); this.toast('致命傷を回避 — 体力 残りわずか', 'warn'); }
       }
     }
+    const whole = !H.blacked(part);
     H.damage(part, dmg);
-    try { recordPlayerHit(this, part, res, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
+    if (whole && H.blacked(part) && !H.dead) this.toast(`${PART_LABEL[part]}を骨折した`, 'warn');
+    try { recordPlayerHit(this, part, { ...res, dmg: full }, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
     if (res.bleed && !H.bleeding && !fxBlocks(this, 'bleed')) { H.bleeding = true; this.toast('出血している！', 'warn'); }
     const g = this.game;
     g.audio.sfx(res.protectedBy === 'helmet' ? 'impact_helmet' : res.protectedBy && !res.penetrated ? 'impact_armor' : 'hit_player', { volume: 1 });
@@ -163,11 +161,11 @@ export class Player {
     if (grid && !anyGrid && !isSupplyGrid(this.game.profile, grid, this.game)) { this.toast('レイド中はリグかポケットの医薬品しか使えない — 移すか、インベントリで右クリック→使用', 'warn'); this.game.audio.sfx('empty_click'); return false; }
     const H = this.health;
     const anyDamaged = H.total < H.max - 0.5;
-    const anyBlacked = Object.values(H.parts).some((p) => p.hp <= 0);
+    const anyBlacked = H.injured;
     if (medKind(item.id) === 'band') { if (!H.bleeding) { this.toast('出血していない'); return false; } }
     if (medKind(item.id) === 'kit' && !anyDamaged && !H.bleeding && !(d.restore && anyBlacked)) { this.toast('治療の必要がない'); return false; }
     if (medKind(item.id) === 'surg') {
-      if (!d.stopBleed && !anyBlacked) { this.toast('機能停止した部位がない'); return false; }
+      if (!d.stopBleed && !anyBlacked) { this.toast('骨折していない'); return false; }
       if (d.stopBleed && !anyBlacked && !H.bleeding) { this.toast('治療の必要がない'); return false; }
     }
     if (d.fx && !fxCanUse(this, d)) return false;
@@ -193,18 +191,18 @@ export class Player {
     if (kind === 'band') {   // 包帯 / 止血帯「結」 / ドレッシング「金繕」
       H.bleeding = false;
       const hp = d.bandHeal ? Math.round(H.heal(d.bandHeal)) : 0;
-      consume(1); this.toast(hp > 0 ? `止血した（+${hp}）` : '止血した', 'good');
+      consume(1); this.toast(hp > 0 ? `止血した（+${hpn(hp)}）` : '止血した', 'good');
     }
     else if (kind === 'kit') {   // 応急キット / 大型医療キット「千寿」 / 戦術医療キット「不死鳥」: heal from the pool (uses)
       const rp = d.restore ? H.restoreOne() : null;   // 不死鳥: also repairs one disabled part (before healing)
       const used = H.heal(item.uses);
       H.bleeding = false;
       consume(Math.max(1, Math.round(used)));
-      this.toast(`+${Math.round(used)} 回復${rp ? `・${PART_LABEL[rp]}を修復` : ''}`, 'good');
-    } else if (kind === 'surg' && !d.stopBleed) { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}を修復した`, 'good'); } }
+      this.toast(`+${hpn(used)} 回復${rp ? `・${PART_LABEL[rp]}の骨折を治した` : ''}`, 'good');
+    } else if (kind === 'surg' && !d.stopBleed) { const p = H.restoreOne(); if (p) { consume(1); this.toast(`${PART_LABEL[p]}の骨折を治した`, 'good'); } }
     else if (kind === 'surg') {   // 外科キット「鉗子」 / 「白衣」: restore one part + stop bleeding (+ short painkiller) (HP healing: 大型医療キット)
       const msg = [];
-      const p = H.restoreOne(); if (p) msg.push(`${PART_LABEL[p]}を修復`);
+      const p = H.restoreOne(); if (p) msg.push(`${PART_LABEL[p]}の骨折を治した`);
       if (H.bleeding) { H.bleeding = false; msg.push('止血'); }
       if (p) { consume(1); if (d.painkiller) H.painkiller = Math.max(H.painkiller, d.painkiller); }
       this.toast(msg.join('・') || '処置した', 'good');
@@ -343,9 +341,9 @@ export class Player {
     if (this.dead || this.med) return;
     const H = this.health, prof = this.game.profile;
     const have = (id) => findSupplyMed(prof, (d, it) => it.id === id, this.game);
-    const blacked = Object.values(H.parts).some((p) => p.hp <= 0);
+    const blacked = H.injured;
     const limbPain = (H.blacked('legL') || H.blacked('legR') || H.blacked('armL') || H.blacked('armR')) && !(H.painkiller > 0);
-    const damaged = Object.values(H.parts).some((p) => p.hp > 0 && p.hp < p.max - 0.5);   // HP a medkit can still restore
+    const damaged = H.total < H.max - 0.5;   // HP a medkit can still restore
     const plan = [];
     if (H.bleeding) plan.push(...(damaged ? ['m_kit', 'm_kit2', 'm_kit3', 'm_band', 'm_band2', 'm_band3'] : ['m_band', 'm_band2', 'm_band3', 'm_kit', 'm_kit2', 'm_kit3']));   // bleeding + hurt: medkit first (stops it and heals at once)
     if (damaged) plan.push('m_kit', 'm_kit2', 'm_kit3');               // then HP first (before painkillers / surgery)

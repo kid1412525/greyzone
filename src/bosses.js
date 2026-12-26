@@ -12,7 +12,7 @@ import { KINDS, upgradeBotAmmo } from './bots.js';
 import { ITEMS } from './items.js';
 import { Grid, newItem } from './inventory.js';
 import { resolveHit, Health } from './combat.js';
-import { clamp, damp, rand, pick, shuffle, glowTexture } from './utils.js';
+import { clamp, damp, rand, pick, shuffle, canvasTexture } from './utils.js';
 import { raidTier } from './high-rate.js';
 import { bossCollectDrop } from './collectibles.js';   // コレクション品 rare corpse drop
 import { collectBossKill } from './collection.js';   // コレクション: kills per boss and difficulty
@@ -184,8 +184,8 @@ function decorate(b, look, isBoss) {
         add(torso, 'box', [moss, moss2, moss3][i % 3], 0.035, rand(0.18, 0.3), 0.025, s * (0.06 + k * 0.17), 0.5 - k * 0.25, -0.2 + (i % 3) * 0.03, rand(-0.3, 0.3), 0, s * rand(0.1, 0.5));
       }
       // scope glint (screen-space sprite, faded by the angle to the player)
-      const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xdff2ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, sizeAttenuation: false, opacity: 0 }));
-      glint.scale.setScalar(0.05); glint.position.set(-0.06, 0.02, 0.3); glint.renderOrder = 5;
+      const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTexture(), color: new THREE.Color(0xdff2ff).multiplyScalar(2.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, sizeAttenuation: false, opacity: 0 }));
+      glint.scale.setScalar(0.014); glint.position.set(-0.06, 0.02, 0.3); glint.renderOrder = 5;
       head.add(glint); b.glint = glint;
     } else {
       const tan = m(0x6b6446, 0.95);
@@ -524,6 +524,7 @@ class BossCtl {
     if (P && !this.reloc) {
       const dx = P.pos.x - b.pos.x, dz = P.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1;
       const dot = (dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)) / d;
+      gl.scale.setScalar(0.013 + 0.010 * clamp((d - 12) / 60, 0, 1));   // a lens of 5 cm, not a ball around the head: small near by, from far as large as it takes to be noticed
       o = clamp((dot - 0.94) / 0.06, 0, 1) * (fighting ? 1 : 0.45) * (0.75 + 0.25 * Math.sin(g.time * 7.3 + Math.sin(g.time * 2.1) * 3)) * (d > 12 ? 1 : 0.3);
     }
     gl.material.opacity = damp(gl.material.opacity, o, 10, dt);
@@ -634,6 +635,16 @@ class BossCtl {
 export function rollBossIds(mapId) {
   const pool = Object.values(BOSSES).filter((d) => (d.map || 'outskirts') === mapId);
   return shuffle(pool.filter((d) => Math.random() < d.chance)).slice(0, MAX_BOSSES[mapId] ?? 1).map((d) => d.id);
+}
+
+let _flare = null;
+/** Sun or lamp in the front lens of a scope: a hard point, four thin rays. */
+function flareTexture() {
+  return (_flare ||= canvasTexture(128, (c, w) => {
+    const h = w / 2; c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(h, h, 0, h, h, h * 0.42); g.addColorStop(0, '#fff'); g.addColorStop(0.24, '#fff'); g.addColorStop(0.42, 'rgba(255,255,255,0.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w);
+    for (const [a, l, b] of [[0.12, 1, 2.2], [0.12 + Math.PI / 2, 0.62, 1.8]]) for (const s of [1, -1]) { c.save(); c.translate(h, h); c.rotate(a); c.scale(s, 1); const k = c.createLinearGradient(0, 0, h * l, 0); k.addColorStop(0, 'rgba(255,255,255,0.9)'); k.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = k; c.beginPath(); c.moveTo(0, -b); c.lineTo(h * l, 0); c.lineTo(0, b); c.fill(); c.restore(); }
+  }));
 }
 
 export class BossDirector {

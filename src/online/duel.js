@@ -16,7 +16,7 @@ import { clamp, damp } from '../utils.js';
 import { holdProfile, giveBackProfile } from '../ui/range-ui.js';
 import { toast } from '../ui/inventory-ui.js';
 
-export const ARENAS = { outskirts: { name: '旧第七物流区画', x: 0, z: 0, r: 46 }, metro: { name: '霧ヶ崎旧市街', x: 0, z: 0, r: 44 }, harbor: { name: '灰浦港', x: 0, z: 0, r: 48 } };
+export const ARENAS = { outskirts: { name: '旧第七物流区画', x: 0, z: 0, r: 46 }, metro: { name: '霧ヶ崎旧市街', x: 0, z: 0, r: 44 }, harbor: { name: '灰浦港 コンテナ置き場', x: 80, z: -78, r: 36 } };
 export const GOALS = [5, 10, 20];
 export const RULES = () => ({ map: 'outskirts', gear: 'kit', goal: 10 });
 const RESPAWN = 4, SHIELD = 2, LATE = 0.1, RATE = 1 / 20, TIME = 10 * 60;
@@ -92,7 +92,7 @@ export class Duel {
     g.bots.clear(); g.effects.clear?.(); g.throwables.clear(); g.ground.clear(); g.extracts = []; g.extracting = null; g.xrules.list = []; g.xrules.gen = null; g.squad.members = [];
     g.startUids = new Set(g.allCarried().map((it) => it.uid)); g.startValue = P.carriedValue(); g.dyingT = 0; g.killedBy = null; g.deathRecap = null; g.killcam = null; g.slowMo = 1; g.raidKills = []; g.raidTrail = []; g.spawnPoint = null;
     this.spots(); this.wall(); this.rise(true);
-    g.hud.show(true); g.hud.hintT = 0; g.hud.root?.classList.add('gz-duel-mode'); g.audio.init(); g.audio.setWorld(g); g.audio.setAmbience('raid'); g.audio.setMusic(-1); g.musicLevel = -1; g.musicHold = 0; g.weather?.begin({ time: 'day', weather: 'clear' });
+    g.hud.show(true); g.hud.hintT = 0; g.hud.root?.classList.add('gz-duel-mode'); g.audio.init(); g.audio.setWorld(g); g.audio.setAmbience('raid'); g.audio.setMusic(-1); g.musicLevel = -1; g.musicHold = 0; g.weather?.begin({ time: 'day', weather: 'overcast' });
     const ab = document.querySelector('#pause [data-abandon]'); if (ab) { this.ab = ab.innerHTML; ab.textContent = '対戦から抜ける（拠点へ）'; }
     g.warmGuns?.(); g.input.requestLock(); this.board(); this.link.on.msg = (f, m) => this.hear(f, m); this.link.on.peers = (l, gone) => this.peers(l, gone); this.link.on.lost = (t) => { toast(t, 'bad'); this.leave(); };
     this.peers(this.link.list()); g.hud.toast(`対戦開始 — 先に${this.rules.goal}回倒した人の勝ち`, 'info');
@@ -183,7 +183,8 @@ export class Duel {
 
   // ---------------------------------------------------------------- every frame (main.js updateRaid)
   tick(dt) {
-    const g = this.game, P = g.player, A = this.A; this.t += dt; if (this.shield > 0) this.shield -= dt; this.ring.material.uniforms.uEye.value.copy(P.eye);
+    if (this.link.isHost && !this.over && (this.askT = (this.askT || 0) - dt) <= 0) { this.askT = 2; for (const [id, b] of this.rivals) if (!b.met) this.link.send({ k: 'cfg', r: this.rules, on: true }, id); }   // somebody in the room who is not on the ground yet: the game is running, he can join
+       const g = this.game, P = g.player, A = this.A; this.t += dt; if (this.shield > 0) this.shield -= dt; this.ring.material.uniforms.uEye.value.copy(P.eye);
     if (!this.over && this.rivals.size) { const was = Math.ceil(this.left); this.left -= dt; if (Math.ceil(this.left) !== was) this.board(); if (this.left <= 0 && this.link.isHost) { const l = Object.entries(this.score).sort((a, b) => b[1].k - a[1].k), w = l[1] && l[0][1].k === l[1][1].k ? null : l[0][0]; this.link.send({ k: 'end', w, y: '時間切れ' }); this.finish(w, '時間切れ'); } }
     const dx = P.pos.x - A.x, dz = P.pos.z - A.z, d = Math.hypot(dx, dz), R = A.r - 0.5; if (d > R) { P.pos.x = A.x + dx / d * R; P.pos.z = A.z + dz / d * R; if (!(this.warned > this.t)) { this.warned = this.t + 4; g.hud.toast('ここから先は対戦の範囲の外', 'warn'); } }
     if (this.deadT > 0) { this.deadT -= dt; g.grade.uniforms.uDark.value = damp(g.grade.uniforms.uDark.value, 0.62, 6, dt); if (!this.over) this.say(`<b>${esc(this.killer)}</b><p>復帰まで ${Math.max(1, Math.ceil(this.deadT))}</p>`); if (this.deadT <= 0 && !this.over) this.rise(); }

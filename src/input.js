@@ -22,6 +22,8 @@ const BIND = {
   help: ['KeyL'],
   // lockpicking (src/lockpick.js): hold at a locked door
   pick: ['KeyP'],
+  // MacBook: turn the scroll direction round (src/wheel.js)
+  wheelInvert: ['Comma'],
 };
 
 export class Input {

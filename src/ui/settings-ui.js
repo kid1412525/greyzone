@@ -6,7 +6,7 @@ import { fullscreenHTML, bindFullscreen } from '../tab-guard.js';
 // own settings HTML; everything here is self-contained (own listeners).
 // ============================================================
 import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
-import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo } from '../settings.js';
+import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo, bindKey } from '../settings.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { redeemCoupon } from '../coupons.js';
@@ -90,6 +90,7 @@ function panelHTML(game) {
       <div class="gz-seg" data-pref-seg="invertY">${[[false, 'オフ', 'OFF'], [true, 'オン', 'ON']].map(([v, jp, en]) =>
         `<button class="${prefs.invertY === v ? 'gz-active' : ''}" data-pref-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
       <output>${prefs.invertY ? 'ON' : 'OFF'}</output></div>
+    ${onOff('wheelInvert', `ホイールの向きを反転（MacBook 向け・[${bindKey('wheelInvert')}] でも切替）`, 'INVERT SCROLL WHEEL')}
     ${slider('fov', '視野角', 'FIELD OF VIEW')}
     ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}

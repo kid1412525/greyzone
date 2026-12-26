@@ -12,7 +12,7 @@ const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
 const beside = (x, ops, soft) => { let d = 99; for (const [a, b] of ops) d = Math.min(d, Math.max(a - x, x - b)); return sm(-0.05, soft, d); };
 const rim = (x, z, R, e) => sm(0, e, Math.min(x - R[0], z - R[1], R[2] - x, R[3] - z));
 /** Things of these models inside R that look up: [x0, z0, x1, z1, top] of their boxes (only what stands square to the axes). */
-const tops = (w, R, names) => { const o = []; for (const it of [...w.props.items, ...w.props.meshes.flatMap((m) => m.items)]) { if (!names.test(it.model)) continue; const b = it.q.lods[0].boundingBox.clone().applyMatrix4(it.m); if (b.max.x > R[0] && b.min.x < R[2] && b.max.z > R[1] && b.min.z < R[3] && b.max.y < 2.6) o.push([b.min.x, b.min.z, b.max.x, b.max.z, b.max.y, it.model]); } return o; };
+export const tops = (w, R, names) => { const o = []; for (const it of [...w.props.items, ...w.props.meshes.flatMap((m) => m.items)]) { if (!names.test(it.model)) continue; const b = it.q.lods[0].boundingBox.clone().applyMatrix4(it.m); if (b.max.x > R[0] && b.min.x < R[2] && b.max.z > R[1] && b.min.z < R[3] && b.max.y < 2.6) o.push([b.min.x, b.min.z, b.max.x, b.max.z, b.max.y, it.model]); } return o; };
 
 // ---------------------------------------------------------------- 車両整備棟: the last trucks left by the west door; only the small door was still dug out afterwards
 export const MOTOR_YARD = [40, 33.4, 85, 53];

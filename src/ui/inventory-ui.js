@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
 import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
 import { roundsOf, addRounds, takeTop, isMixed, canLoad, mustEmpty } from '../mag-mix.js';
 import { armorCoversArms } from '../combat.js';
@@ -124,7 +125,7 @@ export function itemBadge(it) {
   if (d.type === 'armor' || d.type === 'helmet') return `${Math.round(it.dur)}/${capOf(it)}`;
   if (d.type === 'rig' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
   if (d.type === 'rig' && d.maxDur) return `${Math.round(it.dur)}/${capOf(it)}`;
-  if (d.type === 'med' && d.uses > 1) return `${Math.round(it.uses)}/${d.uses}`;
+  if (d.type === 'med' && d.uses > 1) return d.heal > 0 && !d.healPool ? `${hpPool(it.uses, d.uses)}/${hpPool(d.uses)}` : `${Math.round(it.uses)}/${d.uses}`;
   if (d.type === 'key') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
   if (d.type === 'repairkit' || d.type === 'tool') return `${Math.round(it.uses ?? d.uses)}/${d.uses}`;
   if (d.type === 'backpack' && it.grid?.items.length) return `▣ ${it.grid.items.length}`;
@@ -187,7 +188,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
     }
     case 'ammo':
       R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
-      R('ダメージ', 'DAMAGE', d.pellets ? `${d.dmg} × ${d.pellets}` : d.dmg);
+      R('ダメージ', 'DAMAGE', d.pellets ? `${hpn(d.dmg)} × ${d.pellets}` : hpn(d.dmg));
       R('弾Lv', 'AMMO LEVEL', `<i class="gz-pk-lv" style="--rar:${rarityColor(d)}">Lv${rarityOf(d) + 1}</i> <small>${rarityOf(d) > 0 ? `Lv${rarityOf(d) + 1} 弾: Lv${rarityOf(d)}以下の防具を貫通` : 'Lv1 弾: Lv1の防具は一部だけ貫通'}</small>`);
       if (d.tag) R('特性', 'TRAIT', esc(d.tag), 'gz-hi');
       R('数量', 'QUANTITY', `${fmt(it.count)} / ${fmt(d.stack)}`);
@@ -225,10 +226,10 @@ export function tooltipHTML(it, { sell = false } = {}) {
       if (d.speed) R('移動速度', 'MOVE SPEED', `${Math.round(d.speed * 100)}%`, 'gz-bad');
       break;
     case 'med':
-      if (d.healPool) { R('修復回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`); R('回復量', 'HP POOL', `${Math.round(it.pool ?? d.healPool)} / ${d.healPool}`); }
-      else if (d.heal) R('回復量', 'HP POOL', `${Math.round(it.uses)} / ${d.uses}`);
+      if (d.healPool) { R('修復回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`); R('回復量', 'HP POOL', `${hpPool(it.pool ?? d.healPool, d.healPool)} / ${hpPool(d.healPool)}`); }
+      else if (d.heal) R('回復量', 'HP POOL', `${hpPool(it.uses, d.uses)} / ${hpPool(d.uses)}`);
       else if (d.uses > 1) R('使用回数', 'USES', `${Math.round(it.uses)} / ${d.uses}`);
-      R('効果', 'EFFECT', [d.heal && '体力回復', d.stopBleed && '止血', d.restore && '部位修復', d.painkiller && `鎮痛 ${d.painkiller}秒`, d.fxText].filter(Boolean).join('・'));
+      R('効果', 'EFFECT', [d.heal && '体力回復', d.stopBleed && '止血', d.restore && '骨折を治す', d.painkiller && `鎮痛 ${d.painkiller}秒`, d.fxText].filter(Boolean).join('・'));
       R('使用時間', 'USE TIME', `${d.useTime}s`);
       break;
     case 'cash':
@@ -253,8 +254,8 @@ export function tooltipHTML(it, { sell = false } = {}) {
     }
     case 'melee': {
       const pct = (v) => `${Math.round(v * 100)}%`;
-      R('斬撃', 'SLASH', `${d.slash[0]} <small>貫通 ${d.slash[1]}</small>`);
-      R(d.chop ? '叩き割り' : '刺突', d.chop ? 'CHOP' : 'STAB', `${d.stab[0]} <small>貫通 ${d.stab[1]}</small>`, 'gz-hi');
+      R('斬撃', 'SLASH', `${hpn(d.slash[0])} <small>貫通 ${d.slash[1]}</small>`);
+      R(d.chop ? '叩き割り' : '刺突', d.chop ? 'CHOP' : 'STAB', `${hpn(d.stab[0])} <small>貫通 ${d.stab[1]}</small>`, 'gz-hi');
       R('振りの速さ', 'SPEED', pct(d.spd || 1), (d.spd || 1) > 1 ? 'gz-hi' : (d.spd || 1) < 1 ? 'gz-bad' : '');
       R('リーチ', 'REACH', `${(1.9 + (d.reach || 0)).toFixed(1)} m`, (d.reach || 0) > 0 ? 'gz-hi' : '');
       R('不意打ち', 'SNEAK ATTACK', `×${(d.sneak || 2.6).toFixed(1)}`, (d.sneak || 2.6) > 2.6 ? 'gz-hi' : '');
@@ -291,11 +292,11 @@ export function healthHTML(h) {
   const P = h.parts;
   const color = (p) => {
     if (!p) return '#222';
-    if (p.hp <= 0) return '#0a0a0a';
+    if (p.broken) return '#0a0a0a';
     const r = clamp(p.hp / p.max, 0, 1);
     return `hsl(${Math.round(r * 98)}, ${42 + (1 - r) * 18}%, ${30 + r * 8}%)`;
   };
-  const dead = (p) => (p && p.hp <= 0 ? ' gz-dead' : '');
+  const dead = (p) => (p && p.broken ? ' gz-dead' : '');
   const shapes = {
     head: '<ellipse cx="50" cy="19" rx="11" ry="13"/>',
     thorax: '<path d="M34 37 Q50 33 66 37 L69 44 L67 78 L33 78 L31 44 Z"/>',
@@ -306,23 +307,24 @@ export function healthHTML(h) {
     legR: '<path d="M65 107 Q58 111 51 110 L52 150 L54 192 L64 192 L65 150 Z"/>',
   };
   const svgParts = PARTS.map((k) => `<g class="gz-hp-part${dead(P[k])}" data-part="${k}" fill="${color(P[k])}">${shapes[k]}</g>`).join('');
-  let tot = 0, totMax = 0;
+  let tot = 0;
   const rows = PARTS.map((k) => {
     const p = P[k] || { hp: 0, max: 1 };
-    tot += Math.max(0, p.hp); totMax += p.max;
+    tot += partHp(k, p);
     const r = clamp(p.hp / p.max, 0, 1);
     return `<div class="gz-hp-row${dead(p)}"><span>${PART_LABEL[k][0]}<em>${PART_LABEL[k][1]}</em></span>
-      <div class="gz-hp-bar"><i style="width:${r * 100}%;background:${color(p)}"></i></div><b>${Math.max(0, Math.round(p.hp))}<small>/${p.max}</small></b></div>`;
+      <div class="gz-hp-bar"><i style="width:${r * 100}%;background:${color(p)}"></i></div><b>${Math.ceil(partHp(k, p) - 1e-6)}<small>/${BODY[k]}</small></b></div>`;
   }).join('');
   const chips = [];
   if (h.bleeding) chips.push('<span class="gz-chip gz-chip-red">出血<em>BLEEDING</em></span>');
+  if (PARTS.some((k) => P[k]?.broken)) chips.push('<span class="gz-chip gz-chip-red">骨折<em>FRACTURE</em></span>');
   if (h.painkiller > 0) chips.push(`<span class="gz-chip gz-chip-amber">鎮痛<em>${Math.ceil(h.painkiller)}s</em></span>`);
   if (typeof h.energy === 'number') chips.push(`<span class="gz-chip">体力<em>${Math.round(h.energy)}</em></span>`);
   if (!chips.length) chips.push('<span class="gz-chip gz-chip-ok">安定<em>STABLE</em></span>');
   return `<div class="gz-health">
     <svg class="gz-body" viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg">${svgParts}</svg>
     <div class="gz-hp-list">
-      <div class="gz-hp-total"><span>総体力<em>HEALTH</em></span><b>${Math.round(tot)}<small>/${totMax}</small></b></div>
+      <div class="gz-hp-total"><span>総体力<em>HEALTH</em></span><b>${Math.ceil(tot - 1e-6)}<small>/100</small></b></div>
       ${rows}
       <div class="gz-chips">${chips.join('')}</div>
     </div></div>`;
@@ -748,7 +750,7 @@ export class InventoryUI {
         : mlock ? `<button disabled>${esc(mlock)} 解放</button>` : `<button data-melee-buy="${id}" ${p.money < cost ? 'disabled' : ''}>購入 ₵ ${fmt(cost)}</button>`;
       return `<div class="gz-mp-row${cur ? ' gz-cur' : ''}${own ? '' : ' gz-locked'}" style="--tint:${rarityColor(d)}">
         <div class="gz-mp-ico">${itemIcon(d)}</div>
-        <div class="gz-mp-name"><b>${esc(d.name)}</b><span>斬撃 ${d.slash[0]}/${d.slash[1]} · ${d.chop ? '叩き割り' : '刺突'} ${d.stab[0]}/${d.stab[1]} · 速さ ${pct(d.spd)} · リーチ ${(1.9 + (d.reach || 0)).toFixed(1)}m · 不意打ち ×${(d.sneak || 2.6).toFixed(1)}${d.bleed ? ` · 出血 ${pct(d.bleed)}` : ''}</span><small>${esc(d.desc || '')}</small>${meleeSkinStripHTML(p, id, own, raid)}</div>
+        <div class="gz-mp-name"><b>${esc(d.name)}</b><span>斬撃 ${hpn(d.slash[0])}/${d.slash[1]} · ${d.chop ? '叩き割り' : '刺突'} ${hpn(d.stab[0])}/${d.stab[1]} · 速さ ${pct(d.spd)} · リーチ ${(1.9 + (d.reach || 0)).toFixed(1)}m · 不意打ち ×${(d.sneak || 2.6).toFixed(1)}${d.bleed ? ` · 出血 ${pct(d.bleed)}` : ''}</span><small>${esc(d.desc || '')}</small>${meleeSkinStripHTML(p, id, own, raid)}</div>
         <div class="gz-mp-btn">${btn}</div></div>`;
     }).join('');
     const el = document.createElement('div');
@@ -1742,13 +1744,13 @@ export class InventoryUI {
         .sort(([ia, a], [ib, b]) => rarityOf(ia) - rarityOf(ib) || a.pen - b.pen).map(([id, a]) => {   // low rank (Lv1 white) at the top
         const have = this.countIn(carried, id), loaded = w.ammoType === id && w.loaded > 0;
         const btn = `<button class="gz-pk-load" data-pk-load="${slot}:${id}" title="この弾を${esc(d.short || d.name)}に装填">${loaded ? (w.loaded < st.mag ? '補充' : isMixed(w) ? '入替' : '装填済') : w.loaded > 0 && w.loaded < st.mag ? '上に足す' : '装填'}</button>`;
-        return { hide: !loaded && hideRow(id, have), html: pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${a.dmg}×${a.pellets}` : a.dmg} · PEN ${a.pen} · <span class="gz-pk-unit">₵ ${fmt(unitBuy(id, p))}/発</span>`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded, false, id) };
+        return { hide: !loaded && hideRow(id, have), html: pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${hpn(a.dmg)}×${a.pellets}` : hpn(a.dmg)} · PEN ${a.pen} · <span class="gz-pk-unit">₵ ${fmt(unitBuy(id, p))}/発</span>`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded, false, id) };
       });
       return `<div class="gz-pk-gun"><span>${esc(d.short || d.name)}</span><em>${esc(CALIBERS[d.caliber] || d.caliber)} · 装填 ${w.loaded || 0}/${st.mag}${w.loaded ? ` ${roundsOf(w).reverse().map((r) => esc(def(r.id).short) + (isMixed(w) ? `×${r.n}` : '')).join(' → ')}` : ''}</em></div>${sect('ammo:' + slot, rows)}`;
     }).join('');
     // meds in three groups: HP回復 (heal) · 怪我の治療 (bleeding / broken parts / pain) · 体強化 (stims & drugs, fx)
     const medKind = (m) => (m.fx ? 'boost' : m.heal > 0 ? 'heal' : 'treat');
-    const medWhat = (m) => [m.heal > 0 ? `HP ${fmt(m.healPool || m.heal)}` : '', m.stopBleed ? '止血' : '', m.restore ? `部位修復${m.uses > 1 ? ` ${m.uses}回` : ''}` : '', m.painkiller ? `鎮痛 ${m.painkiller}秒` : '', m.fx && m.fxText ? esc(m.fxText.split(/[・。]/)[0]) : ''].filter(Boolean).join('・');
+    const medWhat = (m) => [m.heal > 0 ? `HP ${fmt(hpPool(m.healPool || m.heal))}` : '', m.stopBleed ? '止血' : '', m.restore ? `骨折を治す${m.uses > 1 ? ` ${m.uses}回` : ''}` : '', m.painkiller ? `鎮痛 ${m.painkiller}秒` : '', m.fx && m.fxText ? esc(m.fxText.split(/[・。]/)[0]) : ''].filter(Boolean).join('・');
     const medRows = (kind) => Object.entries(ITEMS).filter(([, m]) => m.type === 'med' && !m.retired && medKind(m) === kind).map(([id, m]) => {
       const have = this.countIn(carried, id);
       return { hide: hideRow(id, have), html: pkRow(m.name, `<span class="gz-pk-what">${medWhat(m)}</span> · ₵ ${fmt(unitBuy(id, p))}`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '個', subBtn(id, 1, have) + addBtn(id, 1), false, true, id) };
@@ -1770,7 +1772,7 @@ export class InventoryUI {
       <div class="gz-pk-sec">弾薬 AMMO</div>${S.ammo || '<div class="gz-pk-none">銃を装備していない</div>'}
       <div class="gz-pk-sec">投擲物 GRENADES</div>${S.throw || '<div class="gz-pk-none">—</div>'}
       <div class="gz-pk-sec">HP回復 HEALING</div>${S.heal || '<div class="gz-pk-none">—</div>'}
-      <div class="gz-pk-sec">怪我の治療 TREATMENT<small>止血・部位修復・鎮痛</small></div>${S.treat || '<div class="gz-pk-none">—</div>'}
+      <div class="gz-pk-sec">怪我の治療 TREATMENT<small>止血・骨折・鎮痛</small></div>${S.treat || '<div class="gz-pk-none">—</div>'}
       <div class="gz-pk-sec">体強化・薬剤 BOOSTS<small>スタミナ・状態解除・軽量化など</small></div>${S.boost || '<div class="gz-pk-none">—</div>'}
     </div>`;
   }

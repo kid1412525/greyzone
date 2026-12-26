@@ -6,6 +6,7 @@
 // 履歴 = raidLogHTML (raid-log-ui.js), 実績 = mountAchievements (goals-ui.js), シーズン = mountSeason (season-ui.js).
 // ============================================================
 import './record.css';
+import { netWorth } from '../stash-box.js';
 import { ITEMS } from '../items.js';
 import { RARITY, rarityOf } from '../rarity.js';
 import { MAP_ORDER, mapMeta } from '../maps/index.js';
@@ -35,7 +36,7 @@ function overviewHTML(p) {
   const s = p.stats || {};
   const raids = s.raids || 0, surv = s.survived || 0, kills = s.kills || 0, deaths = s.deaths || 0;
   const rate = raids ? surv / raids : 0;
-  const net = p.money + p.stash.value() + p.carriedValue();
+  const net = netWorth(p);
   const profit = s.totalProfit || 0;
   const cell = (jp, en, val, sub = '', cls = '') => `<div class="gz-rc-cell ${cls}"><span>${jp}<em>${en}</em></span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const R = extractRecords(p);

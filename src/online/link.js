@@ -39,6 +39,7 @@ export class Link {
   /** me: what the others are told about this player ({ name, … }). */
   constructor(code, me, on = {}) {
     this.code = code; this.id = rid(); this.me = me; this.on = on; this.peers = new Map(); this.t0 = Date.now(); this.closed = false; this.full = false;
+    this.away = () => this.close(); window.addEventListener('pagehide', this.away);      // a closed tab says goodbye
     this.ch = channel(code); this.ch.onmsg = (o) => this.hear(o); this.ch.onclose = (t) => { if (!this.direct()) this.fail(t); };
     this.ch.onopen = () => { this.open = true; this.hello(); };
     this.tick = setInterval(() => this.pulse(), 1000);
@@ -82,7 +83,7 @@ export class Link {
     p[c.label] = c;
     c.onmessage = (e) => { p.seen = performance.now(); try { this.take(p, JSON.parse(e.data)); } catch (err) { console.warn('[link]', err); } };
     c.onopen = () => { if (p.fast?.readyState === 'open' && p.sure?.readyState === 'open' && !p.ok) { p.ok = true; this.on.peers?.(this.list()); } };
-    c.onclose = () => { p.ok = false; };
+    c.onclose = () => { p.ok = false; p.cut = true; };
   }
   async call(p) { const pc = this.pc(p); this.wire(p, pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 })); this.wire(p, pc.createDataChannel('sure')); await pc.setLocalDescription(await pc.createOffer()); this.ch.send({ k: 'sig', f: this.id, t: p.id, d: { s: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } } }); }
   async sig(p, d) {
@@ -110,9 +111,9 @@ export class Link {
   pulse() {
     const now = performance.now(), slept = now - (this.pulsed || now); this.pulsed = now; this.beat = (this.beat || 0) + 1;
     if (slept > 2500) for (const p of this.peers.values()) p.seen = Math.max(p.seen, now - 2000);      // it was I who stood still (building a map): their messages are still waiting to be read
-    for (const p of [...this.peers.values()]) { if (now - p.seen > (p.ok ? 45000 : 20000)) this.drop(p); else if (this.beat % 2 === 0) this.to(p, { k: 'ping', t: now }); }
+    for (const p of [...this.peers.values()]) { if (now - p.seen > (p.ok ? 45000 : p.cut ? 8000 : 20000)) this.drop(p); else if (this.beat % 2 === 0) this.to(p, { k: 'ping', t: now }); }
     if (this.open && this.beat % 5 === 0 && this.peers.size < MAX_PEERS - 1) this.hello();
   }
   drop(p) { if (!this.peers.delete(p.id)) return; try { p.pc?.close(); } catch (e) { /* */ } this.on.peers?.(this.list(), p.id); }
-  close() { if (this.closed) return; this.closed = true; clearInterval(this.tick); try { this.ch.send({ k: 'bye', f: this.id }); } catch (e) { /* */ } for (const p of this.peers.values()) try { p.pc?.close(); } catch (e) { /* */ } this.peers.clear(); setTimeout(() => this.ch.close(), 60); }
+  close() { if (this.closed) return; this.closed = true; window.removeEventListener('pagehide', this.away); clearInterval(this.tick); try { this.ch.send({ k: 'bye', f: this.id }); } catch (e) { /* */ } for (const p of this.peers.values()) try { p.pc?.close(); } catch (e) { /* */ } this.peers.clear(); setTimeout(() => this.ch.close(), 60); }
 }

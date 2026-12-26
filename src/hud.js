@@ -1,4 +1,5 @@
 // In-raid HUD (DOM). Everything lives inside #hud.
+import { partHp } from './hp-scale.js';
 import { whenOpen } from './ready.js';
 import { roundsOf } from './mag-mix.js';
 import { def, ITEMS } from './items.js';
@@ -28,7 +29,7 @@ export class HUD {
       <div class="h-vignette"></div><div class="h-flash"></div><div class="h-bleed"></div>
       <div class="h-scope"><div class="h-scope-ret"></div></div>
       <canvas class="h-compass" width="520" height="44"></canvas>
-      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-braidtag">ボスレイド<em>BOSS RAID</em></div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div></div>
+      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-braidtag">ボスレイド<em>BOSS RAID</em></div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div><div class="h-ranked">ランク<em>RANKED</em></div></div>
       <div class="h-extracts"></div>
       <div class="h-dot"></div><div class="h-xh"><i></i><i></i><i></i><i></i></div><div class="h-hit"></div>
       <div class="h-dmg"></div>
@@ -110,6 +111,7 @@ export class HUD {
   progress(label, dur) { this.progT = { label, dur, t: 0 }; this.el.progL.textContent = label; }
 
   /** ボスレイド tag under the raid timer (boss-raid.js). */
+  setRanked(on) { this.root?.querySelector('.h-ranked')?.classList.toggle('on', !!on); }
   setBossRaid(on) { this.root?.querySelector('.h-braidtag')?.classList.toggle('on', !!on); }
   /** ハイレートマッチ tag under the raid timer (high-rate.js). */
   setHighRate(on) { this.root?.querySelector('.h-hirate')?.classList.toggle('on', !!on); }
@@ -193,15 +195,15 @@ export class HUD {
     } else E.extracts.style.opacity = 0;
     // health
     const H = P.health;
-    let tot = 0, max = 0;
+    let tot = 0;
     for (const p of PARTS) {
-      const pp = H.parts[p]; tot += pp.hp; max += pp.max;
+      const pp = H.parts[p]; tot += partHp(p, pp);
       const k = pp.hp / pp.max;
       const el = E.parts[p];
       el.firstChild.style.height = `${k * 100}%`;
-      el.className = `h-part h-${p} ${k <= 0 ? 'black' : k < 0.35 ? 'crit' : k < 0.7 ? 'hurt' : ''}`;
+      el.className = `h-part h-${p} ${H.blacked(p) ? 'black' : k < 0.35 ? 'crit' : k < 0.7 ? 'hurt' : ''}`;
     }
-    E.hpNum.textContent = `${Math.ceil(tot)} / ${max}`;
+    E.hpNum.textContent = `${Math.ceil(tot - 1e-6)} / 100`;
     for (const k in E.gear) {      // durability of what is worn now (an armored rig counts as armor, player.js)
       const it = P[k], el = E.gear[k], cap = it ? maxDurOf(it) : 0, d = it ? Math.max(0, Math.min(cap, Math.ceil(it.dur))) : 0, v = it ? `${d}/${cap}` : '';
       if (el._v === v) continue; el._v = v;
@@ -211,8 +213,8 @@ export class HUD {
     let st = '';
     if (H.bleeding) st += '<span class="st-bleed">出血</span>';
     if (H.painkiller > 0) st += `<span class="st-pk">鎮痛 ${Math.ceil(H.painkiller)}s</span>`;
-    if (H.legPenalty > 0) st += '<span class="st-frac">脚部損傷</span>';
-    if (H.armPenalty > 0) st += '<span class="st-frac">腕部損傷</span>';
+    if (H.legPenalty > 0) st += '<span class="st-frac">脚を骨折</span>';
+    if (H.armPenalty > 0) st += '<span class="st-frac">腕を骨折</span>';
     if (P.ail) for (const a of P.ail) st += `<span class="st-frac">${a}</span>`;   // clouds of the map bosses (boss-kit.js)
     if (E.status._v !== st) { E.status.innerHTML = st; E.status._v = st; }
     E.stam.style.width = `${P.stamina}%`;
@@ -254,7 +256,7 @@ export class HUD {
     this.flashA = Math.max(0, this.flashA - dt * 3);
     const gu = this.game.grade.uniforms.uDesat; gu.value = Math.max(0, gu.value - dt * 0.6);
     E.flash.style.opacity = this.flashA;
-    const hk = tot / max;
+    const hk = tot / 100;
     E.vignette.style.opacity = clamp((0.75 - hk) * 1.6, 0, 0.85);
     E.bleed.style.opacity = H.bleeding ? 0.35 + Math.sin(g.time * 4) * 0.15 : 0;
     // scope

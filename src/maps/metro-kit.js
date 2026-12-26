@@ -150,7 +150,7 @@ const DECALS = [
   ['f_pawn', 384, 96, sign('#1d2c4a', '#f0e8d0', '丸八質店', 'PAWN SHOP MARUHACHI — 高価買取', { mark: mark.maru('質', '#f0e8d0', '#1d2c4a'), f: MI })],
   ['f_diner', 384, 96, sign('#e8dcc0', '#5a2a1a', 'お食事処 きりや', '定食・丼・麺類', { f: MI, border: '#5a2a1a', sf: GO })],
   ['f_hotel', 448, 96, sign('#3a1418', '#e0c070', 'ホテル霧ヶ崎', 'HOTEL KIRIGASAKI', { f: MI, border: '#e0c070' })],
-  ['f_conbini', 448, 96, sign('#f2f2ec', '#1a6a3a', 'キリマート', 'KIRI MART — 年中無休', { band: '#e07a1a', top: '#1a6a3a', subc: '#fff' })],
+  ['f_conbini', 448, 96, sign('#f2f2ec', '#1a6a3a', 'キリマート', 'KIRI MART — 年中無休', { band: '#e07a1a', top: '#1a6a3a', subc: '#1a4a2a' })],
   ['f_koban', 384, 96, sign('#f0f0ea', '#1a2a5a', '霧ヶ崎駅前交番', 'KOBAN — POLICE BOX', { border: '#1a2a5a' })],
   ['f_sento', 384, 96, sign('#22305a', '#f4f0e0', '霧の湯', '天然温泉・サウナ', { f: MI, mark: mark.maru('ゆ', '#f4f0e0', '#22305a'), sf: GO })],
   ['f_arcade', 384, 96, sign('#3a1a5a', '#f0d020', 'ゲーム キング', 'GAME KING — VIDEO & MEDAL', { band: '#c8206a' })],

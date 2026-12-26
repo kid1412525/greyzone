@@ -17,7 +17,7 @@ const okRules = (r) => ({ map: ARENAS[r?.map] ? r.map : 'outskirts', gear: r?.ge
 
 export function mountDuelButton(hideout) {
   const at = hideout.root.querySelector('.gz-range-btn'); if (!onlineReady() || !at || hideout.root.querySelector('[data-duel]')) return;
-  const b = document.createElement('button'); b.className = 'gz-range-btn'; b.dataset.duel = '1'; b.title = '友だちとオンラインで撃ち合う。装備は減らない'; b.innerHTML = '<b>対戦</b><em>VERSUS</em>'; at.before(b);
+  const b = document.createElement('button'); b.className = 'gz-range-btn'; b.dataset.duel = '1'; b.title = '友だちとオンラインで撃ち合う。装備は減らない'; b.innerHTML = '<b>対戦</b><em>VERSUS</em>'; const two = document.createElement('div'); two.className = 'gz-hd-two'; at.before(two); two.append(b, at);
   b.addEventListener('click', (e) => { e.stopPropagation(); if (hideout.busy || hideout.mode !== 'menu') return; hideout.sfx?.('uiClick'); openRoom(hideout); }, { signal: hideout.ac?.signal });
 }
 

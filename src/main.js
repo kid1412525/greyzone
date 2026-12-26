@@ -1,4 +1,6 @@
+import './wheel.js';   // ホイールの向きを反転: must stay the first import
 import { kitShot } from './boss-kit.js';
+import { rankedStart, rankedEnd } from './ranked.js';   // ランクマッチ
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
@@ -443,6 +445,8 @@ class Game {
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
     if (!this.storyRun) metaRaidStart(this);   // season stats + weapon mastery
+    { const on = rankedStart(this, !!this.rankedChoice && !this.scavRun && !this.storyRun && !this.rangeMode && !bossRaidState()); this.rankedChoice = false; this.hud.setRanked?.(on);   // ランクマッチ (src/ranked.js)
+      if (on) setTimeout(() => this.state === 'raid' && this.hud.toast('ランクマッチ — 脱出・撃破・持ち帰りでポイントが増える', 'info'), 3400); }
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
     this.dyingT = 0; this.killedBy = null;
     this.deathRecap = null; this.killcam = null; this.slowMo = 1; this.player.hitLog = [];   // killcam.js
@@ -515,6 +519,7 @@ class Game {
     try { collectRaid(P, { status, map: this.world.mapId || 'outskirts', profit, kept, kills: this.player.kills }); } catch (e) { console.error('[collection]', e); }   // コレクション (src/collection.js)
     const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
     const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
+    if (seasonRes) seasonRes.ranked = rankedEnd(this, status, status === 'survived' ? gained : 0, tierWas);
     rankAfterRaid(this);   // online ranking (src/online/rank.js; does nothing until a server is set up and the player joined)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
@@ -684,7 +689,7 @@ class Game {
     this.state = 'dying';
     this.dyingT = 0;
     document.getElementById('pause').classList.remove('show'); this.showResumeHint(false); closeRaidSettings();
-    this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の損傷（出血・負傷）`;
+    this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の負傷・出血`;
     try { killcamStart(this, attacker, part, bled); } catch (e) { console.warn(e); }   // death recap + killcam (src/killcam.js)
     this.inv.close();
     this.audio.sfx('death');

@@ -8,8 +8,7 @@ import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { skinDef, skinSwatch } from '../skins.js';
-import { mountOnlineRank } from './online-rank.js';
-import {
+import { seasonNo,
   ensureSeason, rollSeason, seasonInfo, seasonNow, seasonFrac, scoreBreakdown, leaderboard, RANK_TIERS, rankTier, rankRewardOf, wipeRewardOf,
   starBonus, MAX_STARS, RIVAL_COUNT, resolveContinue, backupProfile, applyWipe, listBackups, readBackup, restoreBackup, downloadJSON,
 } from '../seasons.js';
@@ -48,7 +47,6 @@ export function mountSeason(body, hideout) {
   if (head) head.after(wrap); else host.prepend(wrap);
   const render = () => {
     wrap.innerHTML = seasonPanelHTML(p) + masteryPanelHTML(p);
-    mountOnlineRank(wrap, hideout);
     const me = wrap.querySelector('.gz-ss-row.you');
     const box = wrap.querySelector('.gz-ss-board');
     // the player's row is sticky → measure its slot from the previous row
@@ -83,10 +81,10 @@ function seasonPanelHTML(p) {
       <b>${r.rank}</b><span>${esc(r.call)}<em>${esc(r.jp)}</em></span><small>${r.style ? r.style[0] : '—'}</small><i>${fmt(r.score)}</i></div>`).join('');
   const tiers = RANK_TIERS.map((t, i) => {
     const lo = i ? RANK_TIERS[i - 1].max + 1 : 1, hi = t.max === Infinity ? RIVAL_COUNT + 1 : t.max;
-    return `<div class="gz-ss-tier${t === tier ? ' on' : ''}"><span>${lo === hi ? `${lo}位` : `${lo}–${hi}位`}</span><b class="gz-tier-${t.tier}">${t.tier ? `称号「第${s.n}期 ${t.jp}」` : '—'}</b><i>₵ ${fmt(t.money)}</i></div>`;
+    return `<div class="gz-ss-tier${t === tier ? ' on' : ''}"><span>${lo === hi ? `${lo}位` : `${lo}–${hi}位`}</span><b class="gz-tier-${t.tier}">${t.tier ? `称号「第${seasonNo(s.n)}シーズン ${t.jp}」` : '—'}</b><i>₵ ${fmt(t.money)}</i></div>`;
   }).join('');
   const hist = s.history.length ? s.history.map((h) => `<div class="gz-ss-hist">
-      <b>第${h.n}期</b><span>「${esc(h.jp)}」<em>${esc(h.en)}</em></span><i>#${h.rank}<small>/${h.of}</small></i><i>${fmt(h.score)} pt</i>
+      <b>第${seasonNo(h.n)}シーズン</b><span>「${esc(h.jp)}」<em>${esc(h.en)}</em></span><i>#${h.rank}<small>/${h.of}</small></i><i>${fmt(h.score)} pt</i>
       <span class="gz-ss-choice ${h.choice}">${h.choice === 'wipe' ? 'ワイプ' : h.choice === 'auto' ? '継続（自動）' : '継続'}</span><small>${h.title ? esc(h.title) : ''}</small></div>`).join('')
     : '<div class="gz-ss-none">まだ終了したシーズンはない</div>';
   const bks = listBackups();
@@ -94,15 +92,15 @@ function seasonPanelHTML(p) {
       <button class="gz-btn" data-ss-dl="${esc(k.key)}">ダウンロード</button><button class="gz-btn" data-ss-restore="${esc(k.key)}">復元</button></div>`).join('') : '';
   const P = s.pending;
   return `<section class="gz-panel gz-ss-panel">
-    <header class="gz-ph"><span class="gz-ph-jp">シーズン</span><span class="gz-ph-en">SEASON ${s.n}</span>
+    <header class="gz-ph"><span class="gz-ph-jp">シーズン</span><span class="gz-ph-en">SEASON ${seasonNo(s.n)}</span>
       <span class="gz-ph-extra">${ymd(si.start)} – ${ymd(si.end - 1)} · 残り <b class="${soon ? 'gz-ss-soon' : ''}">${left(msLeft)}</b></span></header>
     <div class="gz-pb">
-      ${P ? `<div class="gz-ss-pending"><b>第${P.n}期「${esc(P.jp)}」が終了した</b><span>最終順位 #${P.rank} / ${P.of} · ${fmt(P.score)} pt — ワイプするか継続するかを選んで報酬を受け取る</span><button class="gz-btn gz-btn-primary" data-ss-decide>選択する / DECIDE</button></div>` : ''}
+      ${P ? `<div class="gz-ss-pending"><b>第${seasonNo(P.n)}シーズン「${esc(P.jp)}」が終了した</b><span>最終順位 #${P.rank} / ${P.of} · ${fmt(P.score)} pt — ワイプするか継続するかを選んで報酬を受け取る</span><button class="gz-btn gz-btn-primary" data-ss-decide>選択する / DECIDE</button></div>` : ''}
       ${soon ? `<div class="gz-ss-warn">シーズン終了まで残り ${left(msLeft)} — 終了後にワイプ（初期化）か継続かを選択できる（自動でワイプされることはない）</div>` : ''}
       <div class="gz-ss-grid">
         <div class="gz-ss-left">
           <div class="gz-ss-hero">
-            <div class="gz-ss-name"><small>第${s.n}期</small><b>「${esc(si.jp)}」</b><em>${esc(si.en)}</em>
+            <div class="gz-ss-name"><small>第${seasonNo(s.n)}シーズン</small><b>「${esc(si.jp)}」</b><em>${esc(si.en)}</em>
               <div class="gz-meter"><i style="width:${(seasonFrac(s.n) * 100).toFixed(1)}%"></i></div></div>
             <div class="gz-ss-big"><span>シーズンスコア<em>SCORE</em></span><b>${fmt(b.total)}</b></div>
             <div class="gz-ss-big"><span>順位<em>RANK</em></span><b>#${me.rank}<small>/${board.length}</small></b>${delta ? `<i class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'}${Math.abs(delta)}</i>` : ''}</div>
@@ -116,7 +114,7 @@ function seasonPanelHTML(p) {
             <small>シーズン終了時にワイプ（初期化）を選ぶと、順位報酬に加えて獲得。古参の星1つごとに 熟練度XP +5% · ワイプ後の初期資金 +₵25,000（最大${MAX_STARS}）。</small></div>
         </div>
         <div class="gz-ss-right">
-          <h5 class="gz-ss-h">ランキング<em>LEADERBOARD</em><small>オフライン — 他のオペレーターは模擬</small></h5>
+          <h5 class="gz-ss-h">シーズン報酬の順位<em>REWARD STANDING</em><small>相手は模擬。オンラインの順位は上の「ランキング」</small></h5>
           <div class="gz-ss-board">${boardHTML}</div>
           <div class="gz-ss-me">古参の星 ${stars(s.stars)}<small>熟練度XP +${Math.round(sb.masteryXP * 100)}% · ワイプ ${s.wipes} 回</small></div>
         </div>
@@ -157,9 +155,13 @@ export function seasonResultUI(root, res) {
   const d = res.rank0 - res.rank;
   const el = document.createElement('div');
   el.className = 'gz-ss-res';
-  el.innerHTML = `<span>シーズン${res.n}<em>SEASON</em></span><b>+${fmt(res.gain)} pt</b><i>スコア ${fmt(res.after)}</i>
+  el.innerHTML = `<span>第${seasonNo(res.n)}シーズン<em>SEASON</em></span><b>+${fmt(res.gain)} pt</b><i>スコア ${fmt(res.after)}</i>
     <i>順位 #${res.rank}${d ? ` <u class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</u>` : ''}</i>`;
   card.after(el);
+  const k = res.ranked; if (!k) return;
+  const r = document.createElement('div'); r.className = 'gz-ss-res gz-rk-res';
+  r.innerHTML = `<span>ランクマッチ<em>RANKED</em></span><b class="${k.delta < 0 ? 'down' : ''}">${k.delta < 0 ? '−' : '+'}${fmt(Math.abs(k.delta))} RP</b><i style="color:${k.rank.color}">${k.rank.name}${k.move ? ` <u class="${k.move > 0 ? 'up' : 'down'}">${k.move > 0 ? '▲ 昇格' : '▼ 降格'}</u>` : ''}</i><i>${fmt(k.after)} RP</i><small>${k.rows.map(([n, v]) => `${n} ${v < 0 ? '−' : '+'}${Math.abs(v)}`).join(' · ')}</small>`;
+  el.after(r);
 }
 
 // ------------------------------------------------------------ end-of-season dialog
@@ -177,7 +179,7 @@ export function openSeasonEnd(hideout) {
   const sfx = (n) => hideout.sfx?.(n);
 
   const views = {
-    choose: () => `<div class="gz-modal-title">第${P.n}期「${esc(P.jp)}」終了<em>SEASON ${P.n} COMPLETE</em></div>
+    choose: () => `<div class="gz-modal-title">第${seasonNo(P.n)}シーズン「${esc(P.jp)}」終了<em>SEASON ${seasonNo(P.n)} COMPLETE</em></div>
       <div class="gz-ss-end-head"><div><span>最終順位<em>FINAL RANK</em></span><b>#${P.rank}<small>/${P.of}</small></b></div>
         <div><span>スコア<em>SCORE</em></span><b>${fmt(P.score)}</b></div>
         <div><span>順位報酬<em>RANK REWARD</em></span><b class="sm">₵ ${fmt(rr.money)}</b>${titleChip(rr.title)}</div></div>
@@ -226,7 +228,7 @@ export function openSeasonEnd(hideout) {
       if (!backup) return;
       try { applyWipe(game, { backupKey: backup.key }); } catch (err) { console.error(err); toast('ワイプに失敗した（データは変更されていない）', 'warn'); return; }
       close();
-      toast(`第${P.n}期の報酬を受け取り、ワイプした — 新たな出撃へ`, 'good');
+      toast(`第${seasonNo(P.n)}シーズンの報酬を受け取り、ワイプした — 新たな出撃へ`, 'good');
       hideout.tab = 'loadout';
       hideout.show();
       return;
@@ -235,7 +237,7 @@ export function openSeasonEnd(hideout) {
       const got = resolveContinue(p);
       try { game.saveProfile?.(); } catch (err) { /* */ }
       close();
-      if (got) toast(`第${P.n}期の順位報酬 ₵${fmt(got.money)}${got.title ? `・称号「${got.title.jp}」` : ''} を受け取った`, 'good');
+      if (got) toast(`第${seasonNo(P.n)}シーズンの順位報酬 ₵${fmt(got.money)}${got.title ? `・称号「${got.title.jp}」` : ''} を受け取った`, 'good');
       hideout.updateHeader?.();
       if (hideout.tab === 'record') hideout.setTab('record', true);
     }

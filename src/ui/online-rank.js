@@ -1,21 +1,29 @@
 // ============================================================
-// GREYZONE — the online table in 記録 → シーズン. It takes the place of the simulated one; a switch brings that back.
-// Hidden completely while src/online/config.js is empty.
+// GREYZONE — the tab ランキング of the hideout: the online table, the ranked match, the own numbers. Not there while src/online/config.js is empty.
 // ============================================================
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
-import { ensureSeason } from '../seasons.js';
-import { onlineReady, me, join, leave, submit, top, KINDS } from '../online/rank.js';
+import { ensureSeason, rollSeason, seasonInfo, seasonNo, seasonScore } from '../seasons.js';
+import { netWorth } from '../stash-box.js';
+import { ranked, rankOf } from '../ranked.js';
+import { me, join, leave, submit, top, KINDS, NEW_KINDS } from '../online/rank.js';
 
-let view = 'online', kind = 'score';
-const val = (k, v) => { const u = KINDS.find((x) => x[0] === k)[2]; return u === '₵' ? `₵ ${fmt(v)}` : `${fmt(v)} ${u}`; };
+let kind = 'asset', old = false;   // old: the server does not know NEW_KINDS yet
+const val = (k, v) => { const u = KINDS.find((x) => x[0] === k)[2]; if (k === 'rank') { const r = rankOf(v); return `<u style="color:${r.color}">${r.name}</u> ${fmt(v)}`; } return u === '₵' ? `₵ ${fmt(v)}` : `${fmt(v)} ${u}`; };
 
-/** wrap: the season panel. Called after every drawing of it. */
-export function mountOnlineRank(wrap, hideout) {
-  if (!onlineReady()) return;
-  const box = wrap.querySelector('.gz-ss-board'), head = box?.previousElementSibling; if (!box || !head) return;
-  const p = hideout.profile, bots = head.querySelector('small');
-  const bar = document.createElement('div'); bar.className = 'gz-or-bar'; head.after(bar);
-  const pane = document.createElement('div'); pane.className = 'gz-or'; box.after(pane);
+/** ランクマッチの現在地. */
+function rankedHTML(p) {
+  const k = ranked(p), r = rankOf(k.rp), f = r.next ? (k.rp - r.from) / (r.next - r.from) : 1;
+  return `<h5 class="gz-ss-h">ランクマッチ<em>RANKED</em><small>出撃画面でオン・オフを切り替える</small></h5>
+    <div class="gz-rk" style="--c:${r.color}"><b>${r.name}</b><i>${fmt(k.rp)} RP</i><div><u style="width:${(f * 100).toFixed(1)}%"></u></div><small>${r.next ? `次まで ${fmt(r.next - k.rp)} RP` : '最上位'} · ${k.games} 戦 ${k.wins} 脱出 · 最高 ${fmt(k.best)} RP</small></div>`;
+}
+/** The tab ランキング of the hideout: the online table on the left, where I stand on the right. */
+export function mountRanking(body, hideout) {
+  const p = hideout.profile; rollSeason(p); const s = ensureSeason(p), si = seasonInfo(s.n);
+  const day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; }, line = (jp, v) => `<div class="gz-ss-br"><span>${jp}</span><i></i><b>${v}</b></div>`;
+  body.innerHTML = `<div class="gz-record gz-rkp"><div class="gz-rec-head"><b>ランキング</b><em>RANKING</em><span>第${seasonNo(s.n)}シーズン「${esc(si.jp)}」 ${day(si.start)} – ${day(si.end - 1)}</span></div>
+    <div class="gz-rkp-g"><section class="gz-panel gz-or"></section><section class="gz-panel gz-rkp-me">${rankedHTML(p)}
+      <h5 class="gz-ss-h">自分の成績<em>MY RECORD</em></h5><div class="gz-ss-brs">${line('総資産', `₵ ${fmt(netWorth(p))}`)}${line('現金', `₵ ${fmt(p.money)}`)}${line('シーズンスコア', `${fmt(seasonScore(p))} pt`)}${line('最高収益（1出撃）', `₵ ${fmt(s.stats.bestHaul)}`)}${line('撃破', `${fmt(s.stats.kills)} 人`)}${line('ボス', `${fmt(s.stats.boss)} 体`)}${line('脱出', `${fmt(s.stats.extracts)} 回`)}</div></section></div></div>`;
+  const pane = body.querySelector('.gz-or');
   let turn = 0;
   const table = async () => {
     const my = ++turn, list = pane.querySelector('.gz-or-list'); if (!list) return;
@@ -23,21 +31,17 @@ export function mountOnlineRank(wrap, hideout) {
     try {
       const rows = await top(ensureSeason(p).n, kind); if (my !== turn || !list.isConnected) return;
       list.innerHTML = rows.length ? rows.map((r) => `<div class="gz-ss-row${r.you ? ' you' : ''}${r.rank <= 3 ? ` top${r.rank}` : ''}"><b>${+r.rank}</b><span>${esc(r.name)}</span><small>${r.you ? 'あなた' : ''}</small><i>${val(kind, +r.value)}</i></div>`).join('') : '<div class="gz-ss-none">まだ誰も載っていない。最初の一人になれる。</div>';
-    } catch (e) { if (my === turn) list.innerHTML = `<div class="gz-ss-none">${esc(e.message)}<br><button class="gz-btn" data-or-again>もう一度</button></div>`; }
+    } catch (e) { if (e.old && !old) { old = true; kind = 'score'; draw(); return; } if (my === turn) list.innerHTML = `<div class="gz-ss-none">${esc(e.message)}<br><button class="gz-btn" data-or-again>もう一度</button></div>`; }
   };
   const draw = () => {
-    const on = view === 'online', who = me();
-    box.hidden = on; pane.hidden = !on; if (bots) bots.hidden = on;
-    bar.innerHTML = `<div><button data-or-view="online" class="${on ? 'on' : ''}">オンライン</button><button data-or-view="bots" class="${on ? '' : 'on'}">模擬（報酬用）</button></div>`;
-    if (!on) return;
-    pane.innerHTML = `<div class="gz-or-kinds">${KINDS.map(([k, jp]) => `<button data-or-kind="${k}" class="${k === kind ? 'on' : ''}">${jp}</button>`).join('')}</div>
+    const who = me();
+    pane.innerHTML = `<div class="gz-or-kinds">${KINDS.filter(([k]) => !old || !NEW_KINDS.includes(k)).map(([k, jp]) => `<button data-or-kind="${k}" class="${k === kind ? 'on' : ''}">${jp}</button>`).join('')}</div>
       <div class="gz-ss-board gz-or-list"></div>
       <form class="gz-or-me"><label>${who ? '表示名' : '名前を決めると参加できる'}<input name="n" maxlength="12" autocomplete="off" spellcheck="false" placeholder="2〜12文字" value="${esc(who?.name || '')}"></label>
         <button class="gz-btn${who ? '' : ' gz-btn-primary'}">${who ? '名前を変える' : '参加する'}</button>${who ? '<button type="button" class="gz-btn" data-or-leave>参加をやめる</button>' : ''}
-        <small>送るのは名前と今シーズンの成績だけ。本名は使わない。</small></form>`;
+        <small>送るのは名前・今シーズンの成績・総資産・現金だけ。本名は使わない。</small></form>`;
     table();
   };
-  bar.addEventListener('click', (e) => { const b = e.target.closest('[data-or-view]'); if (!b) return; hideout.sfx('uiClick'); view = b.dataset.orView; draw(); });
   pane.addEventListener('keydown', (e) => e.stopPropagation());      // typing a name must not trigger the keys of the hideout
   pane.addEventListener('click', async (e) => {
     const k = e.target.closest('[data-or-kind]'); if (k) { hideout.sfx('uiClick'); kind = k.dataset.orKind; for (const b of pane.querySelectorAll('[data-or-kind]')) b.classList.toggle('on', b === k); table(); return; }
@@ -51,5 +55,5 @@ export function mountOnlineRank(wrap, hideout) {
     try { const w = await join(p, e.target.n.value); toast(first ? `「${w.name}」で参加した` : `表示名を「${w.name}」に変えた`, 'good'); draw(); } catch (err) { toast(err.message, 'bad'); b.disabled = false; }
   });
   draw();
-  if (view === 'online' && me()) submit(p).then(table).catch(() => { /* the table itself says when the server is away */ });
+  if (me()) submit(p).then(table).catch(() => { /* the table itself says when the server is away */ });
 }
