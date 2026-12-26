@@ -15,7 +15,7 @@
 // Hooks: main.js startRaid / updateRaid / onBotKilled / endRaid, bots.js hostileTo / hurt,
 // ui/map-select.js (deploy choice), ui/hideout.js deploy().
 // ============================================================
-import { Grid, Profile, SLOTS, newItem, serializeItem, deserializeItem, itemValue } from './inventory.js';
+import { Grid, wideGrid, Profile, SLOTS, newItem, serializeItem, deserializeItem, itemValue } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { mailPush, MAIL_SRC } from './base.js';
 import { raidXP } from './progress.js';
@@ -242,7 +242,7 @@ export function scavRecover(P) {
     const h = JSON.parse(raw);
     for (const s of SLOTS) P.equip[s] = deserializeItem(h.equip?.[s]);
     if (h.pockets) P.pockets = Grid.fromJSON(h.pockets);
-    if (h.secure) P.secure = Grid.fromJSON(h.secure);
+    if (h.secure) P.secure = wideGrid(Grid.fromJSON(h.secure));
     ensureIns(P).policy = h.policy ?? null;
     P.save();
     clearKeys();

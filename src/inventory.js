@@ -100,6 +100,14 @@ export function sellValue(it) {
 }
 
 // ------------------------------------------------------------
+/** A pouch that is taller than wide, turned on its side (2×3 → 3×2). Every item is turned with it, so everything still fits. */
+export function wideGrid(g) {
+  if (g.h <= g.w || g.parts) return g;
+  [g.w, g.h] = [g.h, g.w];
+  for (const it of g.items) { [it.x, it.y] = [it.y, it.x]; it.rot = !it.rot; }
+  return g;
+}
+
 export class Grid {
   constructor(w, h) { this.w = w; this.h = h; this.items = []; }
 
@@ -339,7 +347,7 @@ export class Profile {
     for (const s of SLOTS) p.equip[s] = deserializeItem(o.equip?.[s]);
     if (o.pockets?.w) p.pockets = Grid.fromJSON(o.pockets);
     if (p.pockets.h === 1 && p.pockets.w < 5) p.pockets.w = 5;   // pockets grew to 5 cells (old saves: widen, items stay)
-    if (o.secure?.w) p.secure = Grid.fromJSON(o.secure);
+    if (o.secure?.w) p.secure = wideGrid(Grid.fromJSON(o.secure));
     p.keys = loadKeys(o.keys); for (const it of p.keys.left || []) if (!p.stash.autoAdd(it)) p.keys.items.push(it); delete p.keys.left;      // (never seen: the sections are larger than the old pouch)
     p.boxes = Array.isArray(o.boxes) ? o.boxes.map((b) => deserializeItem(b)).filter(Boolean) : [];
     p.lastLoadout = o.lastLoadout && o.lastLoadout.equip ? o.lastLoadout : null;

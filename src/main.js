@@ -86,6 +86,7 @@ import { scavRecover, scavSpawn, scavRaidStart, scavTick, scavKill, scavSettle, 
 import { killcamStart, killcamUpdate, killcamCamera, showDeathRecap } from './killcam.js';   // death recap + killcam
 import { metaRaidStart, metaKill, metaHit, metaRaidEnd } from './seasons.js';   // season score + weapon mastery (src/seasons.js, src/mastery.js)
 import { seasonResultUI } from './ui/season-ui.js';
+import { afterRaid as rankAfterRaid } from './online/rank.js';
 import { clamp, damp, lerp, rand, shuffle } from './utils.js';
 import { touchMode, installTouchViewport, fullscreenBroken } from './touch-mode.js';   // スマホ対応 (タッチモード)
 import { PhotoMode } from './photo-mode.js';   // フォトモード (F9 / pause menu)
@@ -514,6 +515,7 @@ class Game {
     try { collectRaid(P, { status, map: this.world.mapId || 'outskirts', profit, kept, kills: this.player.kills }); } catch (e) { console.error('[collection]', e); }   // コレクション (src/collection.js)
     const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
     const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
+    rankAfterRaid(this);   // online ranking (src/online/rank.js; does nothing until a server is set up and the player joined)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
