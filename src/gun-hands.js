@@ -14,7 +14,7 @@ import { revolverLeft, brassFall } from './revolver-motion.js';
 import { breakSetup, chamberAt } from './break-action.js';
 import { medHands, medProps, medSolve } from './med-hands.js';
 /** Long guns are held side on: the left shoulder comes forward, the elbow hangs under the gun and the forearm rises beside it. (added to SHOULDER.l) */
-const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10), LOW = new THREE.Vector3(-0.10, -0.22, -0.34), _sh = new THREE.Vector3(), REACH = new THREE.Vector3(-0.04, -0.34, 0.02), _shR = new THREE.Vector3();      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
+const SUPPORT = new THREE.Vector3(0.05, 0.09, -0.20), WIDE = new THREE.Vector3(-0.13, 0.00, -0.10), LOW = new THREE.Vector3(-0.20, -0.17, -0.30), _sh = new THREE.Vector3(), REACH = new THREE.Vector3(-0.04, -0.34, 0.02), _shR = new THREE.Vector3();      // WIDE: hand far back on a deep hand guard — the elbow goes out, the forearm comes in from the lower left
 const OUTER = new Set(['battle_m7', 'rifle']);
 const DRUM_REST = new Set(['pdw', 'smg_vector']);      // the off hand has no room beside a drum on these: it carries the drum itself
 
@@ -34,7 +34,7 @@ const CHARGE = {};
 const _cache = new Map();
 export function fitted(key) {
   if (_cache.has(key)) return _cache.get(key);
-  const g = GRIPS[key], h = g ? { p: V(...g.p), q: new THREE.Quaternion(...g.q), f: g.f, i: g.i, s: g.s, at: g.at } : null; if (g?.off) h.off = { p: V(...g.off.p), q: new THREE.Quaternion(...g.off.q), f: g.off.f }; if (g?.via) { h.via = g.via; h.mid = g.mid; } if (g?.pull) for (const k of ['pull', 'push']) if (g[k]) h[k] = { p: V(...g[k].p), q: new THREE.Quaternion(...g[k].q), f: g[k].f };
+  const g = GRIPS[key], h = g ? { p: V(...g.p), q: new THREE.Quaternion(...g.q), f: g.f, i: g.i, s: g.s, at: g.at } : null; if (g?.off) h.off = { p: V(...g.off.p), q: new THREE.Quaternion(...g.off.q), f: g.off.f }; if (g?.via) { h.via = g.via; h.mid = g.mid; h.lay = g.lay; } if (g?.pull || g?.push) for (const k of ['pull', 'push']) if (g[k]) h[k] = { p: V(...g[k].p), q: new THREE.Quaternion(...g[k].q), f: g[k].f };
   _cache.set(key, h);
   return h;
 }
@@ -195,7 +195,7 @@ export function updateGunHands(vm, s) {
   if (br > 0.001 && H.knob) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.ball || H.boltHold || (H.boltHold = boltHand());
-    const lk = H.ball ? sm01(clamp((vm._boltW - 0.785) / 0.045, 0, 1)) : 0, turn2 = _q2.setFromAxisAngle(_v2.set(0, 0, 1), -0.50 * lk).multiply(_q.copy(G.bolt.quaternion).slerp(_q0, 0.55)), turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), go = H.ball?.push && vm._boltW > 0.80, fg = go ? 1 : H.ball ? clamp((br - 0.80) / 0.20, 0, 1) : br; if (go) for (const d in LET) LET[d].base = R.tgt[d].slice();
+    const lk = H.ball ? sm01(clamp((vm._boltW - 0.735) / 0.085, 0, 1)) : 0, turn2 = _q2.setFromAxisAngle(_v2.set(0, 0, 1), (H.ball?.lay ?? -0.50) * lk).multiply(_q.copy(G.bolt.quaternion).slerp(_q0, 0.55)), turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), go = H.ball?.push && vm._boltW > 0.80, fg = go ? 1 : H.ball ? clamp((br - 0.80) / 0.20, 0, 1) : br; if (go) for (const d in LET) LET[d].base = R.tgt[d].slice();
     R.mix(onto(b, _v, turn, _h), br, H.ball ? H.ball.f : 'knob', fg);
     if (H.ball?.pull) { const bb = vm._bPrev ?? 0, a = sm01(clamp((bb - 0.12) / 0.10, 0, 1)), c = sm01(clamp((bb - 0.415) / 0.185, 0, 1)) * (1 - sm01(clamp(vm.ads * 2 - 0.4, 0, 1))); if (a > 0.001) { R.mix(onto(H.ball.pull, _v, turn, _h), a * br, H.ball.pull.f, a * fg); const o = Math.sin(Math.PI * a) * br; R.nudge(0.008 * o, 0, 0); } if (c > 0.001) rollOver(R, H.ball, _v, turn2, c, br, lk); }      // lifted, hooked back, shoved home: three shapes, changed where the bolt stands still. (Aiming, the hand stays the low hook under the line of sight: only the gun tells of the stroke. Laying the handle down the wrist turns over with it, so that the thumb stays outside the stock)
     if (go) {      // letting go: the little finger first, the thumb last, over a fifteenth of a second; the palm still lies on the ball when the first ones lift
@@ -245,10 +245,15 @@ export function updateGunHands(vm, s) {
       if (rim && m > 0.4) { const e = seg(gone, 0.012, 0.030) * (1 - seg(gone, 0.055, 0.085)); L.nudge(-0.002 * e, -0.005 * e, -0.008 * e); }      // pushed home from the heel of the hand: the root of the thumb stays clear of the corner of the housing
       const a = Math.sin(Math.PI * k) * (m < 0.2 ? 1 : 0); L.nudge((-0.020 - 1.3 * fat) * a, G.topMag ? 0.045 * a : (-0.030 - 0.7 * fat) * a, 0);        // round the magazine well (a magazine on top: from above)
     }
+    const U = H.mag.push;
+    if (U && m > 0.5) {      // the magazine stands in its well: the hand goes round its corner, draws back a little and drives it home with the heel of the palm, and stays under it for a moment
+      const u = seg(m, 0.540, 0.586), b = Math.sin(Math.PI * u) * (u < 1 ? 1 : 0), gap = 0.017 * (seg(m, 0.560, 0.588) - seg(m, 0.592, 0.602));
+      L.mix(on(U, G.mag), u, U.f, u).nudge(-0.022 * b, -0.026 * b - gap, 0);
+    }
     if (m > 0.62) {
-      const back = H.mag.s ? seg(m, 0.625, 0.715) : seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
+      const back = U ? seg(m, 0.642, 0.732) : H.mag.s ? seg(m, 0.625, 0.715) : seg(m, 0.645, 0.76), a = Math.sin(Math.PI * back);
       const work = pistol ? H.slide : H.charge;
-      L.mix(null, 0, H.magOpen, (seg(m, 0.622, 0.65) - (H.mag.s ? seg(m, 0.650, 0.705) : seg(m, 0.70, 0.76))) * (H.mag.s ? 0.12 : 0.8));
+      if (!U) L.mix(null, 0, H.magOpen, (seg(m, 0.622, 0.65) - (H.mag.s ? seg(m, 0.650, 0.705) : seg(m, 0.70, 0.76))) * (H.mag.s ? 0.12 : 0.8));
       if (empty && H.tap) {      // off the magazine, a hand's breadth of swing, the slap, straight on to the fore-end
         const go = seg(m, 0.65, 0.77), hit = seg(m, 0.805, 0.85) * (1 - seg(m, 0.856, 0.90)), home = seg(m, 0.880, 0.975), c = Math.sin(Math.PI * home) * (home < 1 ? 1 : 0);
         const b = Math.sin(Math.PI * go) * (go < 1 ? 1 : 0); L.nudge((-0.030 - 1.1 * fat) * Math.min(1, 2 * go) * (1 - go), 0, 0);
@@ -260,7 +265,7 @@ export function updateGunHands(vm, s) {
         if (pistol) _v.z = (vm.slideHold || 0) + (vm.slideTug || 0) + 0.010 * tug; L.mix(onto(work, _v, null, _h2), go, 'hook', seg(m, 0.72, 0.765)).nudge((G.topMag ? -0.095 : -0.045 - 1.3 * fat) * b, (G.topMag ? 0.035 : -0.01) * b, 0);
         L.mix(null, 0, 'open', (seg(m, 0.848, 0.856) - seg(m, 0.90, 0.95)) * 0.55);             // let go: it flies home (the fingers just clear the knob, no waving)
         L.mix(rest, home, H.l.f, seg(m, 0.92, 0.985)).nudge((-0.035 - 1.3 * fat) * c, -0.030 * c, 0);
-      } else if (H.mag.s) L.mix(rest, back, 'relaxed', seg(m, 0.625, 0.665)).mix(null, 0, H.l.f, seg(m, 0.700, 0.740)).nudge(-0.012 * a, (-0.020 - 0.012 * (1 - back)) * Math.min(1, 4 * back * (1 - back)), 0);      // from under the housing to under the fore-end, at rest on the way: half closed, never spread
+      } else if (H.mag.s) L.mix(rest, back, 'relaxed', seg(m, U ? 0.642 : 0.625, U ? 0.680 : 0.665)).mix(null, 0, H.l.f, seg(m, U ? 0.715 : 0.700, U ? 0.752 : 0.740)).nudge(-0.012 * a, (-0.020 - 0.012 * (1 - back)) * Math.min(1, 4 * back * (1 - back)), 0);      // from under the housing to under the fore-end, at rest on the way: half closed, never spread
       else L.mix(rest, back, H.l.f, seg(m, 0.70, 0.78)).nudge((G.topMag ? -0.075 : -0.030 - 1.3 * fat) * a, (G.topMag ? 0.040 : -0.028) * a, 0);
     }
     rate = 40;
@@ -271,7 +276,7 @@ export function updateGunHands(vm, s) {
   if (vm._lhK > 0.01) { vm._lhK = m >= 0 ? 0 : damp(vm._lhK, 0, 13, dt); L.mix(inGun(vm._lhF), sm01(vm._lhK)); }
   if (m >= 0) { _m.copy(vm.root.matrixWorld).invert().multiply(G.group.matrixWorld); vm._lhV.p.copy(L.at.p).applyMatrix4(_m); vm._lhV.q.setFromRotationMatrix(_m).multiply(L.at.q); }
   if (MH) L.mix(inGun(MH.L), mk, MH.lf, mk);
-  if (H.mag?.s && m > 0.10 && m < 0.615) rate = 160;      // the hand holds the magazine: it may not trail behind it, or the fingers go through it
+  if (H.mag?.s && m > 0.10 && m < (H.mag.push ? 0.642 : 0.615)) rate = 160;      // the hand holds the magazine: it may not trail behind it, or the fingers go through it
   L.end(dt, { rate, squeeze: vm.kickZ > 0.01 ? 0.7 : 0 });
   if (vm.kind === 'revolver' && m > 0.15 && m < 0.66) {      // where the pads of thumb and index are, seen from the hand
     L.updateWorldMatrix(true, true); const a = L.bone.thumb3.localToWorld(_v.set(0, -0.008, -0.018)), b = L.bone.index3.localToWorld(_v2.set(0, -0.008, -0.015));
