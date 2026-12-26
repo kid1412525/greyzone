@@ -4,6 +4,11 @@
 //   …Work(w)   while the map is built (lamps, big shapes: they stand in the way like everything else)      …Snow / …Ash(w)   w.settle
 // Off in 画質「低」 and on phones.
 // ============================================================
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { lightVolumeShader, fewLights } from '../light-volume.js';
+import { propBox } from '../prop-models.js';
 import { blanket, blanketH, clods, Field } from './blanket.js';
 import { netWall, netHeap, tub, floats } from './harbor-work.js';
 import { townLights, into } from './town-models.js';
@@ -27,9 +32,26 @@ export function lantern(w, x, y, z, p, r) {
 }
 /** Light that was brought here: a generator (at g: x, y, z, yaw), its cord along the ground, a lamp on a tripod (the model stands at l already) that shines towards (to). */
 export function power(w, g, l, to) {
-  if (!w.props.on || !w.props.has('generator')) return; w.solid('generator', g[0], g[1], g[2], g[3], { tint: '#b8b2a2' }, true); const y = (x, z) => (w.traces.ground?.(x, z) || 0) + 0.012, n = 10; let q = null;
-  for (let i = 0; i <= n; i++) { const t = i / n, x = g[0] + (l[0] - g[0]) * t + 0.22 * Math.sin(t * 6.28), z = g[2] + (l[2] - g[2]) * t + 0.12 * Math.sin(t * 9.4), p = [x, y(x, z), z]; if (q) w.B(Math.min(q[0], p[0]) - 0.008, p[1] - 0.008, Math.min(q[2], p[2]) - 0.008, Math.max(q[0], p[0]) + 0.008, p[1] + 0.010, Math.max(q[2], p[2]) + 0.008, 'paint', { ...NC, color: '#1c1b18' }); q = p; }
+  if (!w.props.on || !w.props.has('generator')) return; w.solid('generator', g[0], g[1], g[2], g[3], { dye: 1, tint: [2.5, 1.45, 0.62] }, true); (w.gens ||= []).push(g); (w.cords ||= []).push([g, l]);
   const d = Math.hypot(to[0] - l[0], to[1] - l[2]) || 1, L = townLights(w), X = l[0] + (to[0] - l[0]) / d * 0.5, Z = l[2] + (to[1] - l[2]) / d * 0.5; L.spot(X, l[1] + 1.55, Z, 13, 16); L.halo(X, l[1] + 1.6, Z, 1.8, '#ffe2b4', 1.6);
+}
+
+/** What is painted on it: a red tank, light panels with louvres. In plain black it fell apart into loose dark plates as soon as snow or ash lay on its top. */
+function housing(w) {
+  const L = [], c = new THREE.Color(), B = propBox('generator'), W = B.max.x - B.min.x, D = B.max.z - B.min.z, T = B.max.y, cx = (B.min.x + B.max.x) / 2, cz = (B.min.z + B.max.z) / 2;
+  for (const [x, y, z, yaw] of w.gens || []) {
+    const M = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z), box = (a, h, d, r, X, Y, Z, col) => { const g = new RoundedBoxGeometry(a, h, d, 3, r); g.translate(X, Y, Z).applyMatrix4(M); c.set(col); const n = g.attributes.position.count, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); L.push(g.toNonIndexed()); };
+    box(W * 0.80, T * 0.34, D * 0.84, 0.05, cx, T * 0.87, cz, '#5e2618'); box(W * 0.82, 0.016, D * 0.86, 0.007, cx, T * 0.80, cz, '#461d13'); box(0.085, 0.035, 0.085, 0.016, cx - W * 0.16, T * 1.04 + 0.014, cz, '#26282a');
+    for (const s of [-1, 1]) { box(W * 0.62, T * 0.40, 0.03, 0.012, cx, T * 0.42, cz + s * (D * 0.46), '#8d8877'); for (let i = 0; i < 5; i++) box(W * 0.24, 0.010, 0.012, 0.004, cx + W * 0.15, T * (0.30 + i * 0.055), cz + s * (D * 0.46 + 0.014), '#2c2d2c'); box(W * 0.16, 0.07, 0.012, 0.004, cx - W * 0.18, T * 0.46, cz + s * (D * 0.46 + 0.013), '#a8953c'); }
+  }
+  if (!L.length) return; const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }); mt.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); }; mt.customProgramCacheKey = () => 'housing'; const m = new THREE.Mesh(mergeGeometries(L), mt); m.name = 'housing'; m.castShadow = m.receiveShadow = true; w.objects.add(m); w.gens = null;
+}
+/** … the cord, once it is known what lies on the ground: from the socket down, in a loose bow over snow or ash, up a leg of the tripod. */
+export function cords(w) {
+  if (!w.cords?.length) return; const L = [];
+  for (const [g, l] of w.cords) { const P = [], y = (x, z) => w.traces.ground(x, z) + blanketH(w.blankets || [], x, z) + 0.014, dx = l[0] - g[0], dz = l[2] - g[2], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, s0 = 0.36; P.push(new THREE.Vector3(g[0] + ux * s0, g[1] + 0.30, g[2] + uz * s0));
+    for (let i = 0; i <= 12; i++) { const t = i / 12, k = s0 + 0.16 + (d - s0 - 0.26) * t, o = 0.34 * Math.sin(t * Math.PI) + 0.10 * Math.sin(t * 9.4), x = g[0] + ux * k - uz * o, z = g[2] + uz * k + ux * o; P.push(new THREE.Vector3(x, y(x, z), z)); } P.push(new THREE.Vector3(l[0] - ux * 0.03, l[1] + 0.55, l[2] - uz * 0.03), new THREE.Vector3(l[0], l[1] + 1.30, l[2])); L.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, false, 'centripetal'), 44, 0.011, 5)); }
+  const m = new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ color: '#b5501c', roughness: 0.7 })); m.name = 'cords'; m.castShadow = false; m.receiveShadow = true; w.objects.add(m); w.cords = null; housing(w);
 }
 
 // ---------------------------------------------------------------- 車庫前

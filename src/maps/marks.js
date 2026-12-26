@@ -32,12 +32,12 @@ function materials() {
 }
 
 export class Marks {
-  constructor(w) { this.w = w; this.on = !!w.props?.on; this.S = [[], [], [], []]; this.F = [[], [], [], []]; }
+  constructor(w) { this.w = w; this.on = !!w.props?.on; this.S = [[], [], [], []]; this.W = [[], [], [], []]; this.F = [[], [], [], []]; }
   quad(L, p, m, c, n = [0, 1, 0]) { for (const i of [0, 1, 2, 0, 2, 3]) { L[0].push(...p[i]); L[1].push(...m[i]); L[2].push(...c); L[3].push(...n); } }
   /** Shade on a wall face: along a0…a1, y0…y1, out = ±1 the side it looks to; k0 strength at y0, k1 at y1. */
   wall(axis, fixed, a0, a1, y0, y1, out, k0, k1, c = [0.004, 0.005, 0.006]) {
     if (!this.on) return; const f = fixed + out * 0.012, X = axis === 'x', q = (a, y) => (X ? [a, y, f] : [f, y, a]), ccw = X ? out > 0 : out < 0, n = X ? [0, 0, out] : [out, 0, 0], [a, b] = ccw ? [a0, a1] : [a1, a0];
-    this.quad(this.S, [q(a, y0), q(b, y0), q(b, y1), q(a, y1)], [[0, 0, 0, k0], [0, 0, 0, k0], [0, 0, 0, k1], [0, 0, 0, k1]], c, n);
+    this.quad(this.W, [q(a, y0), q(b, y0), q(b, y1), q(a, y1)], [[0, 0, 0, k0], [0, 0, 0, k0], [0, 0, 0, k1], [0, 0, 0, k1]], c, n);
   }
   /** Shade on a floor (up = 1) or a ceiling (up = -1): strength at the four corners x0z0, x1z0, x1z1, x0z1. */
   floor(x0, z0, x1, z1, y, k, up = 1, c = [0.004, 0.005, 0.006]) {
@@ -52,13 +52,13 @@ export class Marks {
   /** Spot on a wall face. */
   spot(axis, fixed, a, y, ha, hy, out, k, { film = null, rag = 0.6 } = {}) {
     if (!this.on) return; const f = fixed + out * 0.012, X = axis === 'x', ccw = X ? out > 0 : out < 0, P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [ccw ? u : -u, v]);
-    this.quad(film ? this.F : this.S, P.map(([u, v]) => (X ? [a + u * ha, y + v * hy, f] : [f, y + v * hy, a + u * ha])), P.map(([u, v]) => [u, v, rag, k]), film || [0.004, 0.005, 0.006], X ? [0, 0, out] : [out, 0, 0]);
+    this.quad(film ? this.F : this.W, P.map(([u, v]) => (X ? [a + u * ha, y + v * hy, f] : [f, y + v * hy, a + u * ha])), P.map(([u, v]) => [u, v, rag, k]), film || [0.004, 0.005, 0.006], X ? [0, 0, out] : [out, 0, 0]);
   }
   done() {
     if (!this.on) return; materials();
-    for (const [L, m, o] of [[this.F, filmM, 0.7], [this.S, shadeM, 0.8]]) {
+    for (const [L, m, o] of [[this.W, shadeM, 0.45], [this.F, filmM, 0.7], [this.S, shadeM, 0.8]]) {
       if (!L[0].length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L[0], 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(L[1], 4)); g.setAttribute('color', new THREE.Float32BufferAttribute(L[2], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L[3], 3));
-      const q = new THREE.Mesh(g, m); q.name = m.name; q.renderOrder = o; q.receiveShadow = m === filmM; q.castShadow = false; this.w.objects.add(q);
+      const q = new THREE.Mesh(g, m); /* what is on a wall comes before the ash that lies in front of it (blanket.js: 0.5), what is on the floor after */ q.name = m.name; q.renderOrder = o; q.receiveShadow = m === filmM; q.castShadow = false; this.w.objects.add(q);
     }
   }
 }

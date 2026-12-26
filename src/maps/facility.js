@@ -480,7 +480,7 @@ function ground(w, M) {
     const k = clamp((m - F_HALF - 5) / 12, 0, 1);
     p.setY(i, m < F_HALF + 3 ? -8 : Math.max(-0.3, (m - F_HALF - 5) * 0.3 + nz(x * 0.03, z * 0.03) * 2.5 * k));
     buv.setXY(i, x / 8, -z / 8);
-    const t = tint(x, z, 0.5);
+    const t = tint(x, z, 0.5); t.multiplyScalar(1 - 0.42 * clamp((m - F_HALF - 14) / 26, 0, 1) * (0.75 + 0.35 * nz(x * 0.05 + 9, z * 0.05)));      // under the trees it is darker than the sky behind them
     bc[i * 3] = t.r; bc[i * 3 + 1] = t.g; bc[i * 3 + 2] = t.b;
   }
   bg.setAttribute('color', new THREE.BufferAttribute(bc, 3));
@@ -510,7 +510,7 @@ function ground(w, M) {
 function roads(w, K, Dr) {
   const R = mulberry32(8123);
   const r = (x0, z0, x1, z1) => w.B(x0, 0, z0, x1, 0.03, z1, 'asphalt', { collide: false, uvs: 0.12 });
-  for (const [a, b, c, d] of ROADS) r(a, b, c, d);
+  for (const [a, b, c, d] of ROADS) r(a, b, c, d); r(-83.3, -27.86, -76.7, -25.99);      // … and up to the gate of the first store
   for (let z = -10; z < 114; z += 9) w.B(-0.12, 0.03, z, 0.12, 0.035, z + 4, 'paint', { collide: false, color: '#c8c090' });
   for (let x = -100; x < 104; x += 9) w.B(x, 0.03, 43.88, x + 4, 0.035, 44.12, 'paint', { collide: false, color: '#c8c090' });
   for (let x = -58; x < -38; x += 3) w.B(x, 0.03, -2, x + 0.12, 0.035, 4.5, 'paint', { collide: false, color: '#d8d8d0' });   // parking bays
@@ -1373,7 +1373,7 @@ function dormitory(w, K, Dr) {
   w.B(x0, y2, z1 + 1.5, -84, y2 + 1.0, z1 + 1.6, 'paint', { color: '#5a5f55' });
   w.B(x0, y2, z1, x0 + 0.1, y2 + 1.0, z1 + 1.6, 'paint', { color: '#5a5f55' });
   w.stairs(-84 + Math.ceil(y2 / 0.24) * 0.32, z1 + 0.8, 'w', 1.2, y2);
-  Dr.sign('職員宿舎', 'DORMITORY', -74, 2.75, z1 + 0.165, 's', 1.6, 'dark');
+  Dr.sign('職員宿舎', 'DORMITORY', -74, 3.22, z1 + 0.165, 's', 1.6, 'dark');
   // beds, lockers, loot
   for (const [bx, y] of [[-90, 0], [-82, 0], [-74, 0], [-90, y2], [-82, y2], [-74, y2]]) { K.as('cot', 1, bx, y, -96.6, 2.0, 0.52, 0.95, () => { w.C(bx, y, -96.6, 2.0, 0.5, 1.0, 'paint', { color: '#5a5f52' }); w.C(bx - 0.7, y + 0.5, -96.6, 0.5, 0.1, 0.8, 'paint', { color: '#d8d8cc', collide: false }); }); K.as('locker', 0, bx + 2.6, y, -97.4, 1.0, 1.9, 0.6, () => w.C(bx + 2.6, y, -97.4, 1.0, 1.9, 0.6, 'paint', { color: '#4a5560' }), { tint: '#7d8a94' }); }
   w.lootAt('jacket', -90, 0.5, -96.6, 0.3); w.lootAt('jacket', -74, 0.5, -96.6, 1.0); w.lootAt('medcase', -86.5, 0, -92.0);
@@ -1583,7 +1583,8 @@ function forest(w) {
   const pts = [];
   for (let i = 0; i < 700; i++) {
     const a = R() * PI * 2, r = F_HALF + 8 + R() * 70;
-    const x = Math.cos(a) * r * 1.25, z = Math.sin(a) * r * 1.25;
+    let x = Math.cos(a) * r * 1.25, z = Math.sin(a) * r * 1.25;
+    { const q = Math.max(Math.abs(x), Math.abs(z)); if (q > 226) { const s = (190 + 36 * w.hash(x, z, 9)) / q; x *= s; z *= s; } }      // (the ground ends at 230 m)
     const m = Math.max(Math.abs(x), Math.abs(z));
     if (m < F_HALF + 7) continue;
     const k = clamp((m - F_HALF - 5) / 12, 0, 1);
