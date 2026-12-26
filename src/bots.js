@@ -402,7 +402,7 @@ export class Bot {
     items.push(...extra.items);
     if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
     if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
-    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_stim', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_stim', 'm_stim3', 'm_clear3'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_stim'])));   // stimulants (med-fx.js)
+    if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_gel', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_gel', 'm_gel', 'm_clear'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel'])));   // stimulants (med-fx.js)
     this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
   }
 
@@ -489,7 +489,19 @@ export class Bot {
   }
 
   // ------------------------------------------------ update
+  /** Nobody starts a raid inside a locked room: a spawn that landed in one stands outside its door instead. */
+  keepOutOfRooms() {
+    this.roomChecked = true;
+    const D = this.mgr.game.doors, r = D?.shutIn?.(this.pos);
+    if (!r) return;
+    const nav = this.mgr.nav, k = nav.nearestWalkable(r.center.x + r.outward[0] * 2, r.center.z + r.outward[1] * 2, 6);
+    if (k < 0) return;
+    const c = nav.center(k);
+    this.pos.x = c.x; this.pos.z = c.z; this.home = c; this.path = null; this.m.root.position.copy(this.pos);
+  }
+
   update(dt) {
+    if (!this.roomChecked) this.keepOutOfRooms();
     const g = this.mgr.game;
     if (!this.alive) { this.updateDead(dt); return; }
     if (this.downed) { this.ctl?.updateDowned?.(this, dt); return; }   // 瀕死の味方: 倒れたまま出血 (src/squad.js)

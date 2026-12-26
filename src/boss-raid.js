@@ -220,7 +220,7 @@ function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(CASE_GUNS));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });
-  add(pick(['m_surg3', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
+  add(pick(['m_surg', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
   return grid;
 }
 

@@ -25,7 +25,7 @@ export const POSTS = {
     { x: -24, y: F2, z: -24, yaw: N, kind: 'drifter', p: 0.6 },
     { x: 26, y: F2, z: -24, yaw: N, kind: 'drifter', p: 0.55 },
     { x: 21, y: F2, z: -42, yaw: S, kind: 'drifter', p: 0.45 },
-    { x: 4, y: F2, z: -41, yaw: S, kind: 'guard', p: 0.4, arc: 0.5 },
+    { x: 3, y: F2, z: -34.6, yaw: E, kind: 'guard', p: 0.4, arc: 0.5 },     // outside the director's office (its door is locked)
     // roof — helipad sentry + corner lookout
     { x: -14, y: RF, z: -31, yaw: S, to: { x: 14, z: -31 }, kind: 'guard', p: 0.6 },
     { x: -31, y: RF, z: -49, yaw: E, kind: 'drifter', p: 0.45, arc: 1.1 },

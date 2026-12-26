@@ -59,6 +59,7 @@ export function rarityOf(x) {
   const d = resolve(x);
   if (!d) return 0;
   if (LEGACY_TYPES.has(d.type)) return legacyTier(d);
+  if (d.medRank != null) return d.medRank;   // medicines: colour by grade, not by price (items.js)
   // 物価調整 raised gear prices only: the colour still comes from the pre-raise price (items.js price0)
   const price = +(d.price0 != null ? d.price0 : d.price) || 0;
   if (d.type !== 'cash' && price >= MYTHIC_PRICE) return 5;   // ₵1M+ is always 至宝 (red), whatever its listed tier
