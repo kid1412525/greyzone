@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
+import { quayWork } from './quay-yards.js';
 import { fishMarketWork, harborWork, tub, netHeap } from './harbor-work.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
@@ -145,7 +146,7 @@ export function buildPort(w, K, rt) {
   breakwater(w, K, T, rt);
   flats(w, K, T);
   perimeter(w, K, T);
-  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); }
+  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); } else quayWork(w, K);
 }
 
 /** Lamp head of the plain look (low quality, phones): dark by day, on after dark. */
@@ -423,7 +424,7 @@ function coldStore(w, K, T) {
   for (const [x, z] of [[22, -74], [22, -79], [34.5, -74], [34.5, -79]]) { T.table(x, z, 3.0, 1.2, 0, 0.85); }
   w.look(['fishbox', 'evaporator'], () => w.C(39.38, 0, -76, 0.85, 2.05, 4.4, 'metal'), (put) => { for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) { const h = w.hash(i, k, 3); put('fishbox', 39.42 + (h - 0.5) * 0.04, k * 0.262, -77.6 + i * 1.07, PI / 2 + (w.hash(i, k, 4) - 0.5) * 0.08 + (h < 0.5 ? PI : 0)); } });   // empties by the wall
   if (w.props.has('evaporator')) {                                             // what makes it a cold store: unit coolers under the ceiling, strips in the dock door, saw, scale and the last catch
-    for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const x of [27.5, 29.5]) w.props.add('stripcurtain', x, 3.4, -68.22, 0, { s: [1, x < 28 ? 0.52 : 0.44, 1] }); w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
+    for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const [x, wd, h] of [[27.02, 0.50, 1.45], [28.42, 0.86, 0.46], [29.98, 0.50, 1.41]]) w.props.add('stripcurtain', x, 3.4, -68.22 - (h < 1 ? 0.03 : 0), 0, { s: [wd, h, 1] });      /* down to the floor at the sides; where the forklift goes they hang in shreds */ w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
     w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2, { dye: 1, tint: '#8f8a78' });
     if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
     for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.4 + (z + 79) * 0.15, 0.852, z, 0.03);

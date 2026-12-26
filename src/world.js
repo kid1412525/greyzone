@@ -41,14 +41,13 @@ export const hillH = (x, z) => Math.max(0, (Math.max(Math.abs(x), Math.abs(z)) -
 
 // ---------------- procedural textures ----------------
 function noiseTex(seed, base, opts = {}) {
-  const nz = createNoise2D(seed);
+  const vn = (x, y, p, o) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), h = (a, b) => { const s = Math.sin(((a % p) + p) % p * 127.1 + ((b % p) + p) % p * 311.7 + seed * 74.7 + o * 19.3) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; }; return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };      // on a lattice that closes at the edges (a plane folded into the picture gave every wall the same mirrored swirl)
   const { size = 256, contrast = 0.35, speck = 20, lines = null, repeat = 1 } = opts;
   return canvasTexture(size, (ctx, w, h) => {
     const img = ctx.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const a = (x / w) * Math.PI * 2, b = (y / h) * Math.PI * 2;
-      let s = 0, amp = 0.5, f = 1.2;
-      for (let o = 0; o < 4; o++) { s += amp * nz(Math.cos(a) * f + Math.sin(b) * f * 0.7, Math.sin(a) * f + Math.cos(b) * f * 0.7); f *= 2.1; amp *= 0.5; }
+      let s = 0, amp = 0.5, p = 3;
+      for (let o = 0; o < 5; o++) { s += amp * vn(x / w * p, y / h * p, p, o); p *= 2; amp *= 0.56; }
       let k = 1 + s * contrast + (Math.random() - 0.5) * speck / 255;
       if (lines) k *= lines(x, y, w, h);
       const i = (y * w + x) * 4;
@@ -63,7 +62,7 @@ function makeMaterials() {
   const M = {};
   M.concrete = new THREE.MeshStandardMaterial({ map: noiseTex(1, [150, 148, 140], { contrast: 0.25, post: (c, w, h) => { c.strokeStyle = 'rgba(40,40,40,0.25)'; c.lineWidth = 2; c.strokeRect(0, 0, w, h); for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(60,55,45,${Math.random() * 0.12})`; c.fillRect(Math.random() * w, Math.random() * h * 0.3, 6 + Math.random() * 20, h); } } }), roughness: 0.92 });
   M.concreteDark = new THREE.MeshStandardMaterial({ map: noiseTex(2, [98, 98, 96], { contrast: 0.3 }), roughness: 0.95 });
-  M.brick = new THREE.MeshStandardMaterial({ map: noiseTex(3, [128, 70, 52], { contrast: 0.2, lines: (x, y, w, h) => { const row = Math.floor(y / (h / 8)); const off = row % 2 ? w / 8 : 0; return ((y % (h / 8)) < 2 || ((x + off) % (w / 4)) < 2) ? 0.6 : 1; } }), roughness: 0.9 });
+  M.brick = new THREE.MeshStandardMaterial({ map: noiseTex(3, [124, 84, 68], { size: 512, contrast: 0.22, lines: (x, y, w, h) => { const n = 48, m = 16, row = Math.floor(y / h * n), q = x / w * m + (row % 2) * 0.5, col = Math.floor(q) % m, s = Math.sin(row * 41.3 + col * 17.7) * 4375.5; return (y / h * n) % 1 < 0.16 || q % 1 < 0.045 ? 1.18 : 0.72 + 0.44 * (s - Math.floor(s)); } }), roughness: 0.9 });      // 4 m of wall: 48 courses of 16 bricks
   M.metal = new THREE.MeshStandardMaterial({ map: noiseTex(4, [120, 126, 128], { contrast: 0.18, lines: (x, y, w) => 0.82 + 0.18 * Math.abs(Math.sin((x / w) * Math.PI * 12)), post: (c, w, h) => { for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(110,60,30,${Math.random() * 0.25})`; c.fillRect(Math.random() * w, Math.random() * h, 4 + Math.random() * 30, 4 + Math.random() * 60); } } }), roughness: 0.65, metalness: 0.45 });
   M.container = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(5, [220, 220, 220], { contrast: 0.12, lines: (x, y, w) => 0.78 + 0.22 * Math.abs(Math.sin((x / w) * Math.PI * 10)), post: (c, w, h) => { for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(90,50,20,${Math.random() * 0.35})`; c.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 18, 3 + Math.random() * 40); } } }), roughness: 0.7, metalness: 0.3 });
   M.paint = new THREE.MeshStandardMaterial({ vertexColors: true, map: noiseTex(6, [230, 230, 230], { contrast: 0.1 }), roughness: 0.6, metalness: 0.25 });

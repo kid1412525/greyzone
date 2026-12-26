@@ -3,6 +3,7 @@
 // One lamp in or over each door, one or two shapes taller than a man beside the way. The water they shine on: w.damp in src/maps/harbor.js.
 //   quayWork(w, K)   while the map is built      Off in 画質「低」 and on phones.
 // ============================================================
+import { plain } from './near-yards.js';
 import { pools } from './pools.js';
 import * as THREE from 'three';
 import { townLights } from './town-models.js';
@@ -40,7 +41,7 @@ function wrack(w, K, pts) {
 }
 
 export function quayWork(w, K) {
-  if (!w.props.on) return; const L = townLights(w);
+  if (!w.props.on) { plain(w, 24.32, 0, -63.42, [[-0.60, 0.18, -0.95, 0.60, 1.15, 1.25, '#b08a2c'], [-0.62, 0.0, 0.55, 0.62, 0.62, 1.10, '#26282a'], [-0.62, 0.0, -0.95, 0.62, 0.62, -0.40, '#26282a'], [-0.55, 1.15, 0.72, 0.55, 2.10, 0.78, '#2a2d2f'], [-0.55, 1.15, -0.72, 0.55, 2.10, -0.66, '#2a2d2f'], [-0.60, 2.10, -0.78, 0.60, 2.18, 0.84, '#2a2d2f'], [-0.48, 0.05, -1.22, 0.48, 2.10, -1.06, '#33373a'], [-0.42, 0.06, -2.05, -0.28, 0.12, -1.22, '#33373a'], [0.28, 0.06, -2.05, 0.42, 0.12, -1.22, '#33373a']]); return; } const L = townLights(w);
   const hang = (x, y, z, top, wd = 0.34, m = 'tlamp') => { w.B(x - wd, y, z - 0.10, x + wd, y + 0.06, z + 0.10, m, NC); for (const s of [-1, 1]) w.B(x + s * wd * 0.7 - 0.012, y + 0.06, z - 0.012, x + s * wd * 0.7 + 0.012, top, z + 0.012, 'paint', { ...NC, color: '#3c4143' }); };
   // 魚市場: the light over the first lots is the one that still burns white, one more lets the back wall be seen
   hang(-49.0, 4.10, -2.6, 5.48, 0.6); L.day(-49.0, 3.95, -2.6, 19, 21); hang(-37.0, 4.10, -20.0, 5.48, 0.6, 'tlampD'); L.day(-37.0, 3.95, -20.0, 15, 19);

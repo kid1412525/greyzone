@@ -1,0 +1,65 @@
+// ============================================================
+// GREYZONE — 灰浦港, front of the second cold store: the sliding doors of the dock (insulated leaves on a rail), the condensing units on the wall with their lagged pipes,
+// and what twenty winters of salt wind did to the sheets: rust from every screw, sill and roof edge, the foot eaten away, salt where the spray dried.
+//   coldFront(w, K, M, L)   from harborWork: M = its Marks, L = its stencils
+// Looks only: the leaves lie flat on the wall, the units hang above head height. Off in 画質「低」 and on phones.
+// ============================================================
+import { townLights } from './town-models.js';
+import { pools } from './pools.js';
+
+const NC = { collide: false }, F = -67.85, SALT = [0.40, 0.395, 0.37];
+const RUSTS = [[0.150, 0.062, 0.026], [0.098, 0.040, 0.020], [0.200, 0.092, 0.038], [0.062, 0.030, 0.019]];
+
+export function coldFront(w, K, M, L) {
+  const h = (a, b) => w.hash(a * 7.3 + 11, b * 3.1 + 5, 29), T = w.traces, B = (x0, y0, z0, x1, y1, z1, color, m = 'paint') => w.B(x0, y0, z0, x1, y1, z1, m, { ...NC, color, surface: 'metal' });
+  const drip = (x, y, len, wd, k, c = 0) => { M.spot('x', F, x, y - len * 0.42, wd, len * 0.62, 1, k, { film: RUSTS[c % 4], rag: 0.7 }); };      // widest at the top, thinning out below: two marks, the upper one short
+  const inDoor = (x) => x > 24.2 && x < 32.8;
+
+  // after dark: a lamp on the neighbour's wall across the lane, one on the corner of this one, so that a man there stands against something
+  { const N = townLights(w), P = pools(w); N.wall(12.16, 3.3, -67.5, 1, 0, 5.5, 14); N.wall(18.7, 3.6, F, 0, 1, 3.4, 11); P.wall('z', 12.16, -67.5, 2.0, 4.6, 2.6, 1, 1.5, '#ffd6a0', 0.02, 0); P.spot(14.2, -67.0, 3.4, 0.9, '#ffd6a0', 0); }
+
+  // --- two leaves, pushed open: aluminium frame, dented skin, black gasket, kick plate gone brown; rail, hangers, stops
+  const zb = F + 0.03, zf = F + 0.145;
+  B(24.05, 3.37, F + 0.02, 32.95, 3.46, F + 0.075, '#7c7f7a'); B(24.05, 3.35, F + 0.075, 32.95, 3.385, F + 0.12, '#686b66'); for (const x of [24.05, 32.90]) B(x, 3.32, F, x + 0.05, 3.48, F + 0.15, '#4b4a45');
+  for (let x = 24.6; x < 32.9; x += 1.15) B(x - 0.03, 3.36, F, x + 0.03, 3.485, F + 0.03, '#5a5850');
+  for (const [a, b, s] of [[24.33, 26.42, 1], [30.58, 32.67, -1]]) {
+    B(a, 0.10, zb, b, 3.24, zf - 0.02, '#b9beb9'); for (const [p, q, r, t] of [[a, 0.08, a + 0.07, 3.26], [b - 0.07, 0.08, b, 3.26], [a, 0.08, b, 0.15], [a, 3.18, b, 3.26]]) B(p, q, zb, r, t, zf, '#8b908d');
+    B(a + 0.07, 0.15, zf - 0.02, b - 0.07, 0.72, zf - 0.008, '#77756b'); B(s > 0 ? b : a - 0.035, 0.08, zb, s > 0 ? b + 0.035 : a, 3.26, zf - 0.03, '#17191a');
+    for (const y of [1.18, 2.22]) B(a + 0.07, y, zf - 0.02, b - 0.07, y + 0.035, zf - 0.010, '#9aa09b');
+    for (const x of [a + 0.35, b - 0.35]) { B(x - 0.045, 3.12, zf - 0.02, x + 0.045, 3.36, zf + 0.004, '#5c5b55'); B(x - 0.055, 3.375, F + 0.08, x + 0.055, 3.445, F + 0.125, '#3a3a37'); }
+    const hx = s > 0 ? b - 0.24 : a + 0.24; B(hx - 0.05, 1.32, zf - 0.01, hx + 0.05, 1.62, zf + 0.012, '#5f625e'); B(hx - 0.018, 1.36, zf + 0.055, hx + 0.018, 1.58, zf + 0.075, '#2d2f2f'); for (const y of [1.36, 1.55]) B(hx - 0.018, y, zf + 0.01, hx + 0.018, y + 0.03, zf + 0.06, '#2d2f2f');
+    B(a, 0.0, F + 0.05, b, 0.035, F + 0.09, '#4e4a42');
+    // what runs down it
+    const D = (x, y, len, wd, k, c, film) => M.spot('x', zf - 0.030, x, y - len * 0.42, wd, len * 0.62, 1, k, { film: film || RUSTS[c], rag: 0.8 });
+    for (let i = 0; i < 9; i++) D(a + 0.12 + (b - a - 0.24) * h(i, a), i < 3 ? 3.14 : i < 6 ? 2.20 : 1.16, 0.25 + 0.75 * h(i, a + 1), 0.022 + 0.05 * h(i, a + 2), 0.55 + 0.4 * h(i, 3), i % 4);
+    for (let i = 0; i < 6; i++) M.spot('x', zf - 0.018, a + 0.2 + (b - a - 0.4) * h(i, a + 7), 0.26 + 0.26 * h(i, 8), 0.12 + 0.2 * h(i, 9), 0.10 + 0.14 * h(i, 10), 1, 0.85, { film: RUSTS[i % 2], rag: 1.4 });
+    M.spot('x', zf - 0.028, (a + b) / 2, 0.86, (b - a) * 0.5, 0.16, 1, 0.75, { film: SALT, rag: 5 }); M.wall('x', zf - 0.018, a + 0.07, b - 0.07, 0.15, 0.5, 1, 0.55, 0);
+    M.spot('x', zf - 0.028, hx - s * 0.05, 1.40, 0.30, 0.34, 1, 0.45, { film: [0.055, 0.050, 0.042], rag: 1 });      // forty hands a day
+    T.wall('rust', 'x', zf - 0.030, s > 0 ? a : b - 0.5, s > 0 ? a + 0.5 : b, 1.9, 3.2, 1, 0.8, { flip: s < 0, tint: [0.80, 0.46, 0.26] });
+  }
+
+  // --- condensing units, on brackets above head height; lagged pipes to the roof and along under the eaves
+  for (const [x, s] of [[19.35, 1], [39.0, -1]]) {
+    if (w.props.has('aircon')) w.props.add('aircon', x, 2.34, F + 0.34, 0, { s: [1.42, 1.38, 1.5], tint: '#c2beb0' }); for (const d of [-0.5, 0.5]) { B(x + d - 0.025, 2.67, F, x + d + 0.025, 2.72, F + 0.62, '#5b4a3c'); B(x + d - 0.025, 2.36, F, x + d + 0.025, 2.72, F + 0.05, '#5b4a3c'); K.rod([x + d, 2.40, F + 0.05], [x + d, 2.68, F + 0.50], 0.014, 0.014, '#5b4a3c', { seg: 6 }); }
+    const px = x + s * 0.86; for (const [o, r, c] of [[0, 0.050, '#8f8c80'], [0.13, 0.034, '#6c6a62']]) { K.rod([px + s * o, 2.88, F + 0.10], [px + s * o, 5.05, F + 0.10], r, r, c, { seg: 8 }); K.rod([px + s * o, 2.88, F + 0.10], [x + s * 0.66, 2.88, F + 0.10 + o], r, r, c, { seg: 8 }); } for (const y of [3.0, 3.9, 4.8]) B(Math.min(px - s * 0.07, px + s * 0.19), y, F, Math.max(px - s * 0.07, px + s * 0.19), y + 0.035, F + 0.16, '#4e4a44');
+    B(px - 0.015, 0.30, F + 0.01, px + 0.015, 2.86, F + 0.04, '#7d7b70');      // the drain
+    for (const d of [-0.5, 0.5]) for (let i = 0; i < 2; i++) drip(x + d + 0.03 * i, 2.36, 0.7 + 0.9 * h(d, x + i), 0.05 + 0.03 * i, 0.95, i); for (let i = 0; i < 4; i++) drip(x - 0.5 + 0.33 * i, 2.66, 0.5 + 0.8 * h(i, x), 0.05, 0.6, i); M.spot('x', F, px, 0.30, 0.22, 0.34, 1, 0.8, { film: SALT, rag: 5 });
+  }
+  { const y = 4.98; K.rod([20.22, y, F + 0.10], [24.9, y, F + 0.10], 0.05, 0.05, '#8f8c80', { seg: 8 }); K.rod([33.1, y, F + 0.10], [38.15, y, F + 0.10], 0.05, 0.05, '#8f8c80', { seg: 8 }); for (const x of [21.6, 23.2, 24.8, 33.2, 34.9, 36.6]) { B(x - 0.02, y - 0.09, F, x + 0.02, y + 0.07, F + 0.16, '#4e4a44'); drip(x, y - 0.08, 0.35 + 0.5 * h(x, 2), 0.04, 0.8, 1); } for (const x of [24.9, 33.1]) K.rod([x, y, F + 0.10], [x, y, F - 0.05], 0.05, 0.05, '#8f8c80', { seg: 8 }); }
+
+  // --- rust. From the roof edge: heavy where two sheets meet; from three rows of screws; from sills, sign and canopy; the foot
+  for (let i = 0, x = 18.12; x < 39.95; i++, x += 0.32 + 0.62 * h(i, 40)) { const k = h(i, 41), under = x > 24.8 && x < 33.2; drip(x, 5.36, 0.30 + (under ? 0.45 : 1.7) * k * k, 0.035 + 0.075 * h(i, 42), 0.55 + 0.45 * h(i, 43), Math.floor(4 * h(i, 44))); if (k > 0.55 && !under) T.wall('rust', 'x', F, x - 0.22, x + 0.26, 5.36 - 1.1 - 1.1 * h(i, 45), 5.36, 1, 0.95, { flip: i % 2, tint: [0.80, 0.44, 0.24] }); }
+  for (const [y, n] of [[4.05, 26], [2.86, 34], [1.52, 34]]) for (let i = 0; i < n; i++) { const x = 18.2 + 21.6 * h(i, y * 10), k = h(i, y * 10 + 1); if (inDoor(x) || x > 24 && x < 33.5 && y > 4) continue; const c = Math.floor(4 * h(i, y + 6)); M.spot('x', F, x, y, 0.028 + 0.02 * k, 0.03 + 0.02 * k, 1, 1, { film: RUSTS[3], rag: 0.8 }); drip(x, y + 0.01, 0.16 + 1.15 * k * k, 0.018 + 0.04 * h(i, y + 7), 0.55 + 0.45 * h(i, y + 8), c); }
+  for (const [a, b, y] of [[19.8, 22.2, 3.38], [34.8, 37.2, 3.38]]) for (let i = 0; i < 9; i++) drip(a + (b - a) * (i < 3 ? 0.02 + 0.03 * i : i < 6 ? 0.98 - 0.03 * (i - 3) : h(i, a)), y, 0.4 + 1.1 * h(i, a + 1), 0.03 + 0.04 * h(i, a + 2), 0.8, i % 4);
+  for (const [a, b] of [[18.05, 24.3], [32.7, 39.95]]) {
+    // eaten away from below: a torn edge that climbs higher where a lap holds the water, almost black at the ground
+    const foot = (hy, k, film, sd) => { let x = a, y = hy * (0.5 + h(0, sd)); for (let i = 1; x < b - 0.01; i++) { const x1 = Math.min(b, x + 0.16 + 0.30 * h(i, sd + 1)), y1 = hy * (0.35 + 1.5 * h(i, sd + 2) ** 2), z = F + 0.013; M.quad(M.F, [[x, 0, z], [x1, 0, z], [x1, y1, z], [x, y, z]], [[0, 0, 1.45, k], [0, 0, 1.45, k], [0, 0, 1.45, 0], [0, 0, 1.45, 0]], film, [0, 0, 1]); x = x1; y = y1; } };
+    foot(0.95, 0.80, RUSTS[2], a + 50); foot(0.62, 1.05, RUSTS[0], a + 54); foot(0.24, 1.4, RUSTS[3], a + 58);
+    for (let i = 0; i < 7; i++) M.spot('x', F, a + 0.3 + (b - a - 0.6) * h(i, a + 53), 0.30 + 0.2 * h(i, a + 55), 0.05 + 0.05 * h(i, 56), 0.35 + 0.3 * h(i, 57), 1, 0.8, { film: RUSTS[i % 3], rag: 1.4 });
+    for (let i = 0, x = a + 0.5; x < b - 0.3; i++, x += 0.8 + 0.7 * h(i, a + 60)) { const y = 0.36 + 0.26 * h(i, a + 61); M.spot('x', F, x, y, 0.60 + 0.35 * h(i, a + 62), 0.13 + 0.14 * h(i, a + 63), 1, 0.46, { film: SALT, rag: 2 - 0.02 }); M.spot('x', F, x + 0.3, y + 0.14, 0.40, 0.22 + 0.2 * h(i, a + 64), 1, 0.26, { film: SALT, rag: 1.4 }); if (i % 2) M.spot('x', F, x + 0.2, y + 0.02, 0.62, 0.20, 1, 0.42, { film: SALT, rag: 5 }); }      // the white rim, above what the wet has eaten
+    M.wall('x', F, a, b, 0, 0.34, 1, 0.45, 0, [0.030, 0.014, 0.008]);
+  }
+  // the canopy: its fascia and posts bleed, too
+  for (let i = 0; i < 24; i++) { const x = 22.1 + 13.8 * h(i, 70); M.spot('x', -64.4, x, 3.575, 0.05 + 0.09 * h(i, 71), 0.075, 1, 0.9, { film: RUSTS[i % 4], rag: 1 }); }
+  for (const x of [22.3, 35.7]) for (const s of [-1, 1]) { M.spot('x', -64.6 + s * 0.10, x, 3.1, 0.09, 0.55, s, 0.85, { film: RUSTS[0], rag: 1.1 }); M.spot('x', -64.6 + s * 0.10, x, 0.16, 0.10, 0.30, s, 1, { film: RUSTS[1], rag: 1.1 }); M.spot('z', x + s * 0.10, -64.6, 0.18, 0.10, 0.34, s, 1, { film: RUSTS[0], rag: 1.1 }); M.spot('z', x + s * 0.10, -64.6, 2.9, 0.09, 0.7, s, 0.8, { film: RUSTS[2], rag: 1.1 }); }
+}

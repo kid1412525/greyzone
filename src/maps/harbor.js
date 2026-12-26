@@ -217,6 +217,7 @@ export function buildHarbor(w) {
   w.skyOver = { night: { top: '#04070e', horizon: '#283853', fog: '#151e2d', bg: '#151e2d', clearHorizon: '#2c3e5c', clearFog: '#18222f', hemi: 1.05, sunI: 0.75, env: 0.09 } };
   // the sun stands over the sea to the south-west: cranes and boats against the light, warm walls when one comes back from the flats
   w.sunOver = { day: { sunDir: [-0.62, 0.40, 0.67], skySun: [-0.62, 0.22, 0.67] }, dusk: { sunDir: [-0.86, 0.15, 0.48], skySun: [-0.86, 0.06, 0.48] } };
+  w.softSun = [0.42, 15];      // under the closed sky hardly a shadow with an edge (src/postfx.js)
   // standing water: the coast road, the aprons, the hosed-down floor of the fish market, leaks in the two warehouses, the lower deck
   w.damp = { haze: 1.2, near: 22, areas: [
     [-119, -46, 119, -34, 0.20, { flow: [1, -35.2, 2.2, 1.5] }], [-96, -6, -20, 9.4, 0.22, { flow: [1, 7.4, 1.9, 1.5] }], [-52, 2.2, -41, 7.0, 0.44, { edge: [2.6, 0.3, 2.6, 2.4] }], [-18, -8, 90, 9.4, 0.22, { flow: [1, 1.6, 2.4, 1.5] }], [-20, -33, 58, -9, 0.20, { flow: [1, -21, 3, 1.5] }], [40, -64, 118, -47, 0.20, { flow: [1, -55, 2.6, 1.5] }], [58, -112, 74, -65, 0.20, { flow: [2, 66, 2.2, 1.5] }], [88, -112, 100, -65, 0.20, { flow: [2, 94, 2, 1.5] }], [42, -33, 64, -9, 0.45],

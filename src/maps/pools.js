@@ -30,7 +30,7 @@ export function pools(w) {
   const L = [], C = (c) => new THREE.Color(c), P = {
     door(x, z, nx, nz, hw, len, k, col = '#ffd09a', deep = 2.4, day = 1) { L.push({ t: 0, x, z, nx, nz, hw, len, k, c: C(col), deep, day }); },
     spot(x, z, r, k, col = '#ffd09a', day = 1) { L.push({ t: 1, x, z, r, k, c: C(col), day }); },
-    wall(axis, fixed, a, y, ra, ry, out, k, col = '#ffd09a', y0 = 0.02) { L.push({ t: 2, axis, fixed, a, y, ra, ry, out, k, c: C(col), y0 }); },
+    wall(axis, fixed, a, y, ra, ry, out, k, col = '#ffd09a', y0 = 0.02, day = 1, thru = false) { L.push({ t: 2, axis, fixed, a, y, ra, ry, out, k, c: C(col), y0, day, thru }); },
     done() {
       if (!L.length || w._ghost) return; const A = { p: [], P: [], Q: [], c: [] }, I = [], put = (p, a, q, c) => { A.p.push(...p); A.P.push(...a); A.Q.push(...q); A.c.push(c.r, c.g, c.b); };
       const y = (x, z) => w.traces.ground(x, z) + blanketH(w.blankets || [], x, z) + 0.022;
@@ -38,7 +38,9 @@ export function pools(w) {
       for (const l of L) {
         if (l.t === 0) { const W = l.hw * (1 + l.len / l.deep) + 0.8, u = [-l.nz, l.nx]; grid(Math.ceil(W * 2 / 0.35), Math.ceil((l.len + 0.35) / 0.35), (s, t) => { const a = (s * 2 - 1) * W, v = -0.35 + t * (l.len + 0.35), x = l.x + u[0] * a + l.nx * v, z = l.z + u[1] * a + l.nz * v; put([x, y(x, z), z], [a, v, l.hw, l.len], [l.k, l.deep, 0, l.day], l.c); }); }
         else if (l.t === 1) { const n = Math.ceil(l.r * 2 / 0.35); grid(n, n, (s, t) => { const a = s * 2 - 1, b = t * 2 - 1, x = l.x + a * l.r, z = l.z + b * l.r; put([x, y(x, z), z], [a, b, 0, 0], [l.k, 0, 1, l.day ?? 1], l.c); }); }
-        else { const f = l.fixed + l.out * 0.02, y0 = Math.max(l.y0, l.y - l.ry), y1 = l.y + l.ry; grid(2, 2, (s, t) => { const a = s * 2 - 1, Y = y0 + (y1 - y0) * t; put(l.axis === 'x' ? [l.a + a * l.ra, Y, f] : [f, Y, l.a + a * l.ra], [a, (Y - l.y) / l.ry, 0, 0], [l.k, 0, 1, l.day ?? 1], l.c); }); }
+        else { const f = l.fixed + l.out * 0.02, y0 = Math.max(l.y0, l.y - l.ry), y1 = l.y + l.ry, holes = l.thru ? [] : [...(w.windows || []), ...(w.doorways || [])].filter((o) => o.axis === l.axis && Math.abs(o.fixed - l.fixed) < 0.35);      // not over an opening: what stands behind a pane is not lit by a lamp out here
+          let R = [[l.a - l.ra, y0, l.a + l.ra, y1]]; for (const o of holes) R = R.flatMap(([p, q, r, t]) => { const A = Math.max(p, o.a), B = Math.min(r, o.b), D = Math.max(q, o.y0), E = Math.min(t, o.y1); return A >= B || D >= E ? [[p, q, r, t]] : [[p, q, A, t], [B, q, r, t], [A, q, B, D], [A, E, B, t]].filter((k) => k[2] - k[0] > 0.01 && k[3] - k[1] > 0.01); });
+          for (const [p, q, r, t] of R) grid(1, 1, (s, v) => { const A = p + (r - p) * s, Y = q + (t - q) * v; put(l.axis === 'x' ? [A, Y, f] : [f, Y, A], [(A - l.a) / l.ra, (Y - l.y) / l.ry, 0, 0], [l.k, 0, 1, l.day ?? 1], l.c); }); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(A.P, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(A.Q, 4)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.setIndex(I);
       const m = material().clone(); m.side = THREE.DoubleSide; m.emissiveIntensity = 1; (w.powerMats ||= []).push(m); const o = new THREE.Mesh(g, m); o.name = 'pools'; o.renderOrder = 2.6; o.castShadow = o.receiveShadow = false; o.userData.noStatic = true;

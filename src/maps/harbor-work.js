@@ -9,6 +9,7 @@ import { Marks } from './marks.js';
 import { stencils } from './lettering.js';
 import { coopWork } from './near-yards.js';
 import { quayWork } from './quay-yards.js';
+import { coldFront } from './cold-front.js';
 
 const PI = Math.PI, NC = { collide: false }, STEEL = '#59625f', SALT = [0.36, 0.355, 0.335], RUST = [0.150, 0.066, 0.028], WETD = [0.030, 0.032, 0.030];
 
@@ -141,10 +142,10 @@ export function harborWork(w, K) {
   // --- 第二冷蔵庫: melt water from the bay runs to a gutter, lanes for the lorries, what was being loaded
   gutter(w, 20.6, -63.7, 38.6, -63.7, 0.008, 0.34); for (const x of [26.4, 30.6]) { line(w, x, -63.2, x, -52.5, 0.12); } line(w, 22.4, -52.4, 34.6, -52.4, 0.12); w.traces.floor('bay_a1', 24.3, -55.2, 1.7, 0.85, 0, { a: 0.6 }); w.traces.floor('bay_a2', 28.5, -55.2, 1.7, 0.85, 0, { a: 0.6 }); w.traces.floor('bay_a3', 32.7, -55.2, 1.7, 0.85, 0, { a: 0.6 });
   wet(28.4, -65.6, 2.6, 1.5, 0.1, 0.75);  salt(31.2, -58.6, 1.7, 0.9, 0.4, 0.42); salt(26.2, -56.2, 1.9, 0.7, 0.1, 0.36); salt(23.6, -62.4, 1.4, 0.45, 0, 0.45); rust(35.6, -64.0, 0.7, 0.6, 0, 0.5); rust(22.4, -64.0, 0.6, 0.5, 0, 0.5);
-  for (const [a, y, ha, hy, k] of [[19.4, 1.5, 0.16, 1.1, 0.7], [20.9, 1.0, 0.22, 0.9, 0.8], [24.9, 2.3, 0.10, 1.0, 0.6], [25.9, 1.1, 0.20, 0.8, 0.8], [31.3, 1.9, 0.12, 1.2, 0.65], [34.4, 1.0, 0.24, 0.9, 0.8], [35.1, 2.6, 0.09, 0.8, 0.55], [37.6, 1.4, 0.18, 1.1, 0.7], [39.0, 0.9, 0.2, 0.8, 0.75]]) M.spot('x', -67.85, a, y, ha, hy, 1, k, { film: [0.105, 0.046, 0.022], rag: 1.2 });      // from the screws down, sheet by sheet
+  coldFront(w, K, M, L);      // the front itself: src/maps/cold-front.js
   for (const x of [22.3, 35.7]) for (const s of [-1, 1]) { L.push({ stripes: 0.2, h: 0.9, at: [x, 0.75, -64.6 + s * 0.104], f: s > 0 ? 's' : 'n', wear: 0.6 }); }
-  { const s = [['#3f5a70', 34.2, -66.9], ['#8b7a42', 23.6, -66.9]]; for (const [c, x, z] of s) { w.C(x, 0, z, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, z, 1.6, 1.1, 0.95, c); } P('hose', 25.6, -67.84, 0, {}, 1.2); P('brooms', 31.0, -67.8, 0); netHeap(w, 38.4, -66.75, 0.95, 0.70, 0.60, '#6e4a26'); }
-  T('車両停止位置', 24.4, 2.92, -67.84, 's', 0.16, { board: Y }); T('庫内 −25℃  扉はすぐ閉める', 32.9, 2.45, -67.84, 's', 0.15, { board: N }); T('立入禁止', 32.9, 2.1, -67.84, 's', 0.15, { board: R });
+  { const s = [['#3f5a70', 34.2, -66.9], ['#8b7a42', 23.6, -66.9]]; for (const [c, x, z] of s) { w.C(x, 0, z, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, z, 1.6, 1.1, 0.95, c); } P('hose', 23.75, -67.84, 0, {}, 1.2); P('brooms', 33.05, -67.8, 0); netHeap(w, 38.4, -66.75, 0.95, 0.70, 0.60, '#6e4a26'); }
+  T('車両停止位置', 23.35, 2.72, -67.84, 's', 0.16, { board: Y }); T('庫内 −25℃  扉はすぐ閉める', 34.1, 2.45, -67.84, 's', 0.13, { board: N }); T('立入禁止', 34.1, 2.12, -67.84, 's', 0.14, { board: R });
 
   // --- 第一倉庫 and the port gate
   line(w, -1.6, -63.4, -1.6, -58.6, 0.12); line(w, 2.6, -63.4, 2.6, -48.6, 0.12); wet(0.5, -61.2, 1.6, 2.4, 0.1, 0.5); wet(-5.2, -51.8, 3.2, 1.2, 0.1, 0.5); wet(4.6, -52.2, 2.4, 1.3, -0.3, 0.5); salt(-1.2, -50.4, 2.6, 1.0, 0.2, 0.40); salt(9.8, -53.4, 2.2, 0.8, 0, 0.38); salt(-8.6, -60.4, 1.6, 1.0, 0.8, 0.38);
