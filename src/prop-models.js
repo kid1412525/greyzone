@@ -349,6 +349,7 @@ export class PropBatch {
 
   /** Levels of detail: a slice of the objects every frame. */
   update(cam, k = 1) {
+    this.each?.(cam);
     const far = k * (0.5 + 0.5 * this.near); k *= this.near;      // 画質「中」 (main.js QUALITY): the coarser levels take over sooner
     for (const M of this.meshes) {
       const L = M.items, n = L.length; if (!n) continue;

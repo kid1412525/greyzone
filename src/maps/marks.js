@@ -14,10 +14,15 @@ let shadeM = null, filmM = null;
 const patch = (lit) => (sh) => {
   if (lit) { lightVolumeShader(sh); fewLights(sh); } propNoise(); sh.uniforms.uPropNoise = PROP_UNIFORMS.uPropNoise;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; varying vec4 vM; varying vec3 vMp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM = aM; vMp = position;');
-  // aM: x, y across the mark (-1 … 1; 0, 0 all over: a plain quad whose strength is given at its corners) · z how ragged its edge is · w strength
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; varying vec3 vMp; uniform sampler2D uPropNoise;').replace('#include <color_fragment>', `#include <color_fragment>
+  // aM: x, y across the mark (-1 … 1; 0, 0 all over: a plain quad whose strength is given at its corners) · z how ragged its edge is (+2 the sole of a shoe, +4 dried salt with a rim, +6 standing damp that shines) · w strength
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; varying vec3 vMp; uniform sampler2D uPropNoise; float vPool = 0.0;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.27, smoothstep( 0.06, 0.55, vPool ) );').replace('#include <color_fragment>', `#include <color_fragment>
+    if ( vM.w < 0.012 || dot( vM.xy, vM.xy ) > 1.75 && vM.z < 3.5 ) discard;
     { vec2 mq = vMp.xz + vMp.y * vec2( 0.7, 0.4 ); vec3 mA = texture2D( uPropNoise, mq * 0.9 ).rgb, mB = texture2D( uPropNoise, mq * 5.1 + 0.3 ).rgb;
-      float mr = length( vM.xy ) + ( ( mA.r - 0.5 ) * 0.9 + ( mB.g - 0.5 ) * 0.5 ) * vM.z, ma = vM.w * ( 1.0 - smoothstep( 0.35, 1.0, mr ) ); ma *= ( 1.0 - vM.z * 0.55 * mB.r ) * ( 1.0 - smoothstep( 0.72, 1.0, max( abs( vM.x ), abs( vM.y ) ) ) );      // (never cut off by the edge of its own square)
+      vec2 bq = vM.xy; float crust = step( 3.5, vM.z ) * step( vM.z, 5.5 ), pool = step( 5.5, vM.z ), shoe = step( 1.5, vM.z ) * step( vM.z, 3.5 ), sole = min( length( vec2( bq.x / 0.86, ( bq.y - 0.34 ) / 0.62 ) ), length( vec2( bq.x / 0.66, ( bq.y + 0.70 ) / 0.28 ) ) ), ragK = vM.z - 2.0 * shoe - 4.0 * crust - 6.0 * pool; float mr = mix( length( vM.xy ), sole * 0.86, shoe ) + ( ( mA.r - 0.5 ) * 0.9 + ( mB.g - 0.5 ) * 0.5 ) * ragK, ma = vM.w * ( 1.0 - smoothstep( 0.35, 1.0, mr ) ); ma *= ( 1.0 - ragK * 0.55 * mB.r ) * ( 1.0 - smoothstep( 0.72, 1.0, max( abs( vM.x ), abs( vM.y ) ) ) );      // (never cut off by the edge of its own square)
+      if ( vM.z > 3.5 ) { vec3 mC = texture2D( uPropNoise, mq * 0.31 + 0.6 ).rgb;
+      float cr = length( vM.xy ) + ( mA.g - 0.5 ) * 0.55 + ( mC.r - 0.5 ) * 0.7 + ( mB.g - 0.5 ) * 0.16, edge = 1.0 - smoothstep( 0.80, 0.98, max( abs( vM.x ), abs( vM.y ) ) );
+      ma = mix( ma, vM.w * edge * ( 1.0 - smoothstep( 0.66, 0.70, cr ) ) * ( 0.08 + 0.62 * smoothstep( 0.46, 0.66, cr ) * ( 0.4 + 1.1 * mC.g ) + 0.50 * smoothstep( 0.46, 0.66, mA.r * 0.6 + mB.b * 0.45 ) ) * ( 0.25 + 1.0 * mB.r ), crust );      /* dried salt: a rim where the water stood, grains and tongues inside */
+      ma = mix( ma, vM.w * edge * ( 1.0 - smoothstep( 0.46, 0.72, cr ) ), pool ); vPool = pool * ma; }
       diffuseColor.a *= clamp( ma, 0.0, 1.0 ); if ( diffuseColor.a < 0.010 ) discard; }`);
 };
 function materials() {

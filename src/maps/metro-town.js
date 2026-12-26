@@ -5,6 +5,8 @@
 // blocks, utility poles + wires and street clutter. Underground lives in metro.js.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
+import { townWork, townMarks } from './town-work.js';
+import { drifts } from './drifts.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { Marks } from './marks.js';
@@ -29,6 +31,7 @@ export function buildTown(w, K, rocks) {
   perimeter(w, K);
   utilities(w, K);
   scatter(w, K, rocks);
+  if (w.props.on) { townWork(w); w.settle = () => { townMarks(w); drifts(w, { kind: 'silt', h: [0.015, 0.07], wd: [0.25, 0.9], gaps: 0.48, wind: [0.4, 0.5], tall: 0.7, ds: 1.1 }); }; }
 }
 
 /** Generic exterior clutter on an enterable building: downpipes, condensers, meters, streaks. */
@@ -114,7 +117,7 @@ function plaza(w, K) {
   // planters (two with trees), benches
   for (const [x, z, tree] of [[-16, -30, 0], [16, -30, 0], [-16, -40, 1], [16, -40, 1], [-8, -14, 0], [8, -14, 0]]) {
     w.C(x, 0, z, 3.2, 0.7, 1.4, 'concrete'); w.C(x, 0.7, z, 3.0, 0.06, 1.2, 'paint', { color: '#3a3226', collide: false });
-    if (tree) K.tree(x, z, 6.5, 'leaf', x); else for (let i = 0; i < 4; i++) G.inst('blob', x - 1.1 + i * 0.75, 0.95, z + (i % 2 ? 0.15 : -0.15), 0.9, 0.7 + (i % 3) * 0.15, 0.9, ['#3a5230', '#4a5a2a', '#34482c'][i % 3], i);
+    if (tree) K.tree(x, z, 6.5, 'leaf', x); else if (w.props.has('bush_a') && w.props.has('bush_b')) for (const [d, n, k] of [[-0.86, 'bush_b', 0.60], [0.08, 'bush_a', 0.56], [0.95, 'bush_b', 0.50]]) w.props.add(n, x + d, 0.72, z, x * 1.7 + d * 5, { s: k * (0.9 + 0.3 * w.hash(x, d)), tint: '#a39a68' }); else for (let i = 0; i < 4; i++) G.inst('blob', x - 1.1 + i * 0.75, 0.95, z + (i % 2 ? 0.15 : -0.15), 0.9, 0.7 + (i % 3) * 0.15, 0.9, ['#3a5230', '#4a5a2a', '#34482c'][i % 3], i);
   }
   for (const [x, z] of [[-16, -28.4], [16, -28.4], [-8, -15.6], [8, -15.6]]) { w.C(x, 0, z, 2.2, 0.44, 0.5, 'wood', { noNav: true }); }
   // bus shelter + stop
@@ -582,7 +585,7 @@ function closedUp(w) {
   }
   wd(31.55, 2.12, z - 0.075, 35.45, 2.19, z + 0.03, '#38261a'); wd(31.55, 0.040, z - 0.06, 32.5, 0.056, z + 0.02, '#38261a'); wd(34.5, 0.040, z - 0.06, 35.45, 0.056, z + 0.02, '#38261a');      // head and sill they run in
   // the curtain, rolled round its pole
-  const G = [], q = new THREE.Vector3(37.60, 1.78, -52.22), p = new THREE.Vector3(37.34, 0.045, -52.52), d = q.clone().sub(p), L = d.length(), put = (g, c, y) => { g.translate(0, y, 0); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); m.position.copy(p); m.castShadow = m.receiveShadow = true; m.name = 'noren rolled'; G.push(m); };
+  const G = [], q = new THREE.Vector3(37.60, 1.78, -52.22), p = new THREE.Vector3(37.34, 0.045, -52.52), d = q.clone().sub(p), L = d.length(), put = (g, c, y) => { g.translate(0, y, 0); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); m.position.copy(p); m.receiveShadow = true; m.name = 'noren rolled'; G.push(m); };
   put(new THREE.CylinderGeometry(0.014, 0.014, L, 8), '#6b4a2a', L / 2);
   { const g = new THREE.CylinderGeometry(0.052, 0.058, L - 0.34, 18, 14), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), t = Math.atan2(z, x), k = 1 + 0.10 * Math.sin(t * 3 + y * 7) + 0.07 * Math.sin(t * 5 - y * 11) - 0.16 * Math.exp(-(((Math.abs(y) - 0.42) / 0.035) ** 2)); a.setX(i, x * k); a.setZ(i, z * k); } g.computeVertexNormals(); put(g, '#1b2536', L / 2 + 0.02); }
   for (const y of [-0.42, 0.42]) put(new THREE.CylinderGeometry(0.053, 0.053, 0.022, 14), '#a89c80', L / 2 + 0.02 + y);
@@ -612,9 +615,10 @@ function shades(w) {
   M.floor(28.15, -63.85, 37.85, -63.2, Y + 0.001, [0.6, 0.6, 0, 0]); M.floor(37.2, -63.85, 37.85, -52.15, Y + 0.001, [0, 0.55, 0.55, 0]);
   // soot on the ceiling, fan-shaped from the grill
   M.blob(36.0, 3.088, -60.6, 2.6, 2.4, 0.3, 0.72, { rag: 0.7, up: -1 }); M.blob(34.0, 3.088, -61.4, 2.4, 1.8, 0, 0.42, { rag: 0.8, up: -1 });
-  for (const [x, z, a, b, r, k] of [[36.9, -56.8, 1.3, 1.6, 0.2, 0.44], [36.5, -53.4, 1.6, 1.3, 0.6, 0.46], [30.6, -54.6, 1.4, 1.9, 0.1, 0.46], [31.0, -57.4, 1.2, 1.1, 0.8, 0.40], [29.3, -61.2, 1.3, 2.2, 0, 0.46], [35.0, -57.4, 1.5, 0.7, 0.3, 0.26], [32.0, -63.0, 2.6, 0.7, 0, 0.42], [36.7, -61.8, 1.1, 1.2, 0, 0.36]]) dust(x, z, a, b, r, k);
+  for (const [x, z, a, b, r, k] of [[36.9, -54.5, 1.05, 1.45, 0.1, 0.48], [30.6, -55.7, 1.0, 1.4, 0.1, 0.46]]) dust(x, z, a, b, r, k);
   for (const [x, a, k] of [[32.6, 1.1, 0.30], [35.0, 1.3, 0.26], [36.6, 0.8, 0.24]]) M.blob(x, 1.0525, -60.1, a, 0.42, 0, k, { film: [0.20, 0.18, 0.15], rag: 1 });
-  for (const [x, z, a, b] of [[32.15, -59.86, 0.27, 0.15], [33.25, -59.90, 0.27, 0.15], [35.08, -59.86, 0.27, 0.15], [32.75, -60.36, 0.24, 0.16], [33.7, -60.38, 0.24, 0.16], [36.1, -60.15, 0.62, 0.34], [34.4, -60.1, 0.36, 0.26]]) M.blob(x, 1.0535, z, a, b, 0, 0.55, { rag: 0.05 });
+  for (const [x, z, a, b] of [[32.15, -59.86, 0.27, 0.15], [35.08, -59.86, 0.27, 0.15], [36.1, -60.15, 0.62, 0.34], [34.4, -60.1, 0.36, 0.26]]) M.blob(x, 1.0535, z, a, b, 0, 0.55, { rag: 0.05 });
+  for (const [x, z] of [[33.10, -60.34], [33.50, -60.36], [33.88, -60.33]]) M.blob(x, 1.0555, z, 0.15, 0.12, 0, 0.5, { rag: 0.05 });
   M.spot('x', -59.68, 33.4, 0.55, 0.6, 0.35, 1, 0.35, { film: [0.03, 0.022, 0.016], rag: 1 }); M.spot('x', -59.68, 35.9, 0.5, 0.7, 0.4, 1, 0.4, { film: [0.03, 0.022, 0.016], rag: 1 });
   M.done();
 }
@@ -623,9 +627,12 @@ function izakaya(w) {
   for (const z of [-62.3, -59.62, -57.4, -54.6]) w.B(z < -58.4 ? 28.15 : 29.5, BEAM, z - 0.075, 37.85, CEIL + 0.02, z + 0.075, 'board', { ...NC, color: '#2a1a10', surface: 'wood' });
   for (const x of [32.95, 35.02]) P('tanzaku', x, BEAM - 0.475, -59.545, 0);             // the menu, on the beam over the bar, towards the guests
   P('tanzaku', 37.822, 1.62, -59.2 + 0.35, -PI / 2);
-  for (const [n, x, a] of [['chochin', 31.6, 0.12], ['chochin_b', 33.05, -0.3], ['chochin', 34.5, -0.1], ['chochin_b', 35.95, 0.5]]) { P(n, x, BEAM - 0.10, -57.4, a); w.B(x - 0.004, BEAM - 0.11, -57.404, x + 0.004, BEAM, -57.396, 'metal', NC); }
+  for (const [n, x, a] of [['chochin', 31.6, 0.12], ['chochin_b', 33.05, -0.3], ['chochin', 34.5, -0.1], ['chochin_b', 35.95, 0.5]]) { P(n, x, BEAM - 0.10, -57.4, a); w.B(x - 0.0075, BEAM - 0.11, -57.4075, x + 0.0075, BEAM, -57.396, 'metal', NC); }
   P('hood', 36.1, CEIL, -60.15);
-  for (const [n, x, z, a] of [['counterset_a', 32.15, -59.86, 0], ['counterset_b', 33.25, -59.90, 0.1], ['counterset_a', 35.08, -59.86, 0], ['dishes', 32.75, -60.36, 0.2], ['dishes', 33.7, -60.38, -0.5]]) P(n, x, 1.05, z, a);
+  w.B(31.86, BEAM - 0.030, -59.545, 36.10, BEAM + 0.002, -59.515, 'board', { ...NC, color: '#8a6a3c', surface: 'wood' }); for (let x = 32.0; x < 36.1; x += 1.0) w.B(x - 0.012, BEAM - 0.034, -59.55, x + 0.012, BEAM + 0.055, -59.51, 'metal', NC);      // the rail the menu hangs from
+  for (const [n, x, z, a] of [['counterset_a', 32.15, -59.86, 0], ['counterset_a', 35.08, -59.86, 0]]) P(n, x, 1.05, z, a);
+  for (const [x, z, a] of [[33.10, -60.34, 0.2], [33.50, -60.36, -0.5], [33.88, -60.33, 1.1]]) P('dishes', x, 1.133, z, a, { rx: PI });      // washed and turned over
+  w.B(32.90, 1.050, -60.47, 34.08, 1.054, -60.20, 'paint', { ...NC, color: '#b9b4a2', surface: 'cloth' });
   w.solid('tableup', 36.9, 0.04, -53.15, 0); w.solid('tableup', 30.95, 0.04, -56.2, PI / 2); w.solid('barchair', 35.35, 0.04, -55.35, -PI / 2, {}, true);
   w.late(() => w.phys.addBox(35.85, 0.72, -55.36, 36.95, 1.22, -54.64, 'wood', { noNav: true }));
   for (const [x, z, a, n] of [[31.2, -63.63, 0, 3], [30.7, -63.62, 0.03, 4], [37.15, -63.63, 0, 2]]) { for (let i = 0; i < n; i++) P(i < n - 1 ? 'beercase_e' : 'beercase', x, 0.04 + i * 0.235, z, a + (i % 2 ? 0.02 : -0.01)); w.late(() => w.phys.addBox(x - 0.24, 0, z - 0.19, x + 0.24, 0.04 + n * 0.235, z + 0.19, 'metal', { noNav: true })); }

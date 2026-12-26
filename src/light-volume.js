@@ -70,26 +70,26 @@ const BODY = `
             vec3 cP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec4 lc = texelFetch( uLVC, clamp( ivec2( floor( ( cP.xz - uLVCa.xy ) * uLVCa.z ) ), ivec2( 0 ), textureSize( uLVC, 0 ) - 1 ), 0 );
             if ( lc.w != 0.0 ) { bool far_ = lc.x > 5000.0; if ( far_ ) lc.x -= 10000.0; vec3 cD = lc.xyz - cP; float c2 = dot( cD, cD ), cc = cD.y / sqrt( c2 );
               float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.38, 0.92, cc ); if ( far_ ) { co = smoothstep( 0.52, 1.0, cc ); co *= co; }      // (high masts: a pool that dies away from its middle)
-              if ( co > 0.0 ) { lvCc = uLVLamp * ( abs( lc.w ) / ( c2 + 6.0 ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn ); lvCd = cD / sqrt( c2 ); } }
+              if ( co > 0.0 ) { lvCc = uLVLamp * ( ( lc.w > 0.0 || far_ ? abs( lc.w ) / ( c2 + 6.0 ) : 0.62 * abs( lc.w ) / ( c2 + 2.2 ) ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn ); lvCd = cD / sqrt( c2 ); } }
           }
-          float lvK = lvC.g * 1.05, lvJ = lvCc.g, lvW1 = max( dot( lvN, lvL ), 0.0 ) * lvK, lvW2 = max( dot( lvN, lvCd ), 0.0 ) * lvJ; vec3 lvM_ = lvL * ( lvK + 1e-5 ) + lvCd * lvJ; lvM_ = lvW1 + lvW2 > 0.0 ? normalize( lvM_ ) : lvL; lvI.color = uLVLamp / max( uLVLamp.g, 1e-5 ) * min( ( lvW1 + lvW2 ) / max( dot( lvN, lvM_ ), 0.08 ), ( lvK + lvJ ) * 1.5 ); lvI.direction = normalize( ( viewMatrix * vec4( lvM_, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+          vec3 lvM_ = lvL; lvI.color = lvC * 1.05;
+          if ( lvCc.g > 0.0 ) { float lvK = lvC.g * 1.05, lvJ = lvCc.g, lvW1 = max( dot( lvN, lvL ), 0.0 ) * lvK, lvG = dot( lvN, lvCd ), lvW2 = ( max( lvG, 0.0 ) + 0.34 * smoothstep( 0.02, 0.26, lvG ) * ( 1.0 - abs( lvN.y ) ) ) * lvJ; lvM_ = lvL * ( lvK + 1e-5 ) + lvCd * lvJ; lvM_ = lvW1 + lvW2 > 0.0 ? normalize( lvM_ ) : lvL; lvI.color = uLVLamp / max( uLVLamp.g, 1e-5 ) * min( ( lvW1 + lvW2 ) / max( dot( lvN, lvM_ ), 0.08 ), ( lvK + lvJ ) * 1.5 ); }
+          lvI.direction = normalize( ( viewMatrix * vec4( lvM_, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
       #endif
     }
   }
 #endif
 `;
-// Mist fills the open air, not the rooms: the way through a building counts for a tenth. (Where the end one looks at sees little sky, or the eye stands inside, the way there is felt out in four steps.)
+// Mist fills the open air, not the rooms: up to 16 m of the way at either end counts for a tenth where that end stands under a roof. Told from the sky the surface and the eye see:
+// feeling the way out step by step cost 3 % of every frame, in the open too. (The #include stays: src/maps/dam-ground.js puts its own mist in its place.)
 const FOG = `
-#ifdef USE_FOG
-  vec3 lvClear = gl_FragColor.rgb;
+#if defined( USE_FOG ) && defined( FOG_EXP2 )
+  float lvFd = vFogDepth - 0.9 * min( vFogDepth, 16.0 * uLVOn * ( 2.0 - smoothstep( 0.06, 0.34, lvSeen ) - smoothstep( 0.06, 0.34, uLVEye ) ) );
+  #define vFogDepth lvFd
 #endif
 #include <fog_fragment>
 #if defined( USE_FOG ) && defined( FOG_EXP2 )
-  if ( min( lvSeen, uLVEye ) < 0.42 && uLVOn > 0.0 && uLVP.w < 0.5 && fogDensity * vFogDepth > 0.07 ) {
-    vec3 fV = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz, fE = cameraPosition;
-    { float fO = 0.0; for ( int i = 0; i < 4; i ++ ) fO += smoothstep( 0.10, 0.42, texture( uLV, ( ( fE + fV * ( float( i ) + 0.5 ) / 4.0 - uLVa ) * uLVb ).xzy ).r );
-      float fD = fogDensity * vFogDepth * mix( 1.0, 0.10 + 0.90 * fO / 4.0, uLVOn * smoothstep( 0.07, 0.16, fogDensity * vFogDepth ) ); gl_FragColor.rgb = mix( lvClear, fogColor, 1.0 - exp( - fD * fD ) ); }
-  }
+  #undef vFogDepth
 #endif
 `;
 /** Add the volume to a compiled standard material (also called by src/prop-models.js, whose materials have their own patch). */
@@ -242,7 +242,7 @@ export class LightVolume {
       rt.dispose(); q.material.dispose(); q.dispose(); if (this.job !== J) return;
       const { nx, ny, nz, cols } = J, D = new Uint8Array(nx * ny * nz * 4).fill(128);
       for (let y = 0; y < ny; y++) { const ox = (y % cols) * nx, oz = Math.floor(y / cols) * nz; for (let z = 0; z < nz; z++) { let s = ((oz + z) * W + ox) * 4, t = (y * nz + z) * nx * 4; for (let x = 0; x < nx; x++, s += 4, t += 4) { D[t] = px[s]; D[t + 1] = 0; } } }
-      this.fill(D, J); J.D = D; J.lamps = this.lampJobs(J);
+      this.fill(D, J); this.bounce(D, J); J.D = D; J.lamps = this.lampJobs(J);
     }).catch((e) => { console.warn('[light volume]', e); this.free(); });
     r.setRenderTarget(keep);
   }
@@ -256,6 +256,17 @@ export class LightVolume {
       const i = I(x, y, z); if (src[i] > 2) continue;
       let s = 0, n = 0; for (const j of [i - 4, i + 4, i - nx * 4, i + nx * 4, y + 1 < ny ? i + nx * nz * 4 : -1]) if (j >= 0 && src[j] > 2) { s += src[j]; n++; }
       if (n && !indoors(A.x + (x + 0.5) * CELL, A.y + (y + 0.5) * CELL, A.z + (z + 0.5) * CELL)) D[i] = s / n * 0.8;
+    }
+  }
+
+  /** What the floor by a door or a window throws back: under a roof the light comes from below, off snow most of all. */
+  bounce(D, { nx, ny, nz, A }) {
+    const w = this.g.world, back = w.ash?.snow ? 0.62 : 0.40, c = (v, a) => Math.floor((v - a) / CELL);
+    for (const r of w.rooms || []) {
+      if (r.tent || r.h < 2.4 || r.x1 - r.x0 < 2.5 || r.z1 - r.z0 < 2.5) continue; const x0 = Math.max(1, c(r.x0 + 0.3, A.x)), x1 = Math.min(nx - 2, c(r.x1 - 0.3, A.x)), z0 = Math.max(1, c(r.z0 + 0.3, A.z)), z1 = Math.min(nz - 2, c(r.z1 - 0.3, A.z)), yf = Math.max(0, c(r.y0 + 0.75, A.y)), yt = Math.min(ny - 1, c(r.y0 + r.h - 0.2, A.y)), W = x1 - x0 + 1, Z = z1 - z0 + 1; if (W < 2 || Z < 2 || yt <= yf) continue;
+      const F = new Float32Array(W * Z), G = new Float32Array(W * Z), R = 3; for (let z = 0; z < Z; z++) for (let x = 0; x < W; x++) F[z * W + x] = D[((yf * nz + z + z0) * nx + x + x0) * 4];
+      for (let z = 0; z < Z; z++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let i = -R; i <= R; i++) { const q = Math.max(0, Math.min(W - 1, x + i)), k = R + 1 - Math.abs(i); s += F[z * W + q] * k; n += k; } G[z * W + x] = s / n; }
+      for (let z = 0; z < Z; z++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let i = -R; i <= R; i++) { const q = Math.max(0, Math.min(Z - 1, z + i)), k = R + 1 - Math.abs(i); s += G[q * W + x] * k; n += k; } const b = s / n * back; for (let y = yf + 1; y <= yt; y++) { const i = ((y * nz + z + z0) * nx + x + x0) * 4, v = b * (1 - 0.35 * (y - yf) / (yt - yf)); if (v > D[i]) D[i] = v; } }
     }
   }
 

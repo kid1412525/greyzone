@@ -154,7 +154,7 @@ export function portModels(w, T) {
   swap('drum', 'drum', (put, x, z, color = '#3a5a6a', y = 0) => put('drum', x, y, z, H(x, z) * 6.28, { tint: color }));
   swap('crate', ['shipcrate', 'shipcrate_mil'], (put, x, z, s = 1.2, h = s, y0 = 0, color = null) => into(put, H(x, z) < 0.75 ? 'shipcrate' : 'shipcrate_mil', x, y0, z, Math.floor(H(x, z, 1) * 4) * PI / 2, s, h, s, { tint: color }));
   swap('boat', ['boat', 'boat_cabin'], (put, x, z, along, len, y, color = '#d8d6cc', cabin = false) => { const k = len / 7, c = { '#3a5a6a': '#6a94a6', '#2a3a44': '#4c6674' }[color]; put(cabin ? 'boat_cabin' : 'boat', x, y, z, along === 'x' ? PI / 2 : 0, { tint: c || color, s: [k, Math.min(1.25, Math.max(0.95, 0.35 + 0.65 * k)), k], rz: y < -0.5 ? (H(x, z) - 0.5) * 0.1 : 0 }); });
-  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0)); });
+  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { (w.fishStacks ||= []).push([x, z, n, y0]); for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0)); });
   swap('bollard', 'mooring', (put, x, z, y = 0) => put('mooring', x, y, z, H(x, z) * 6.28, { s: [0.95, 1.02, 0.95] }));
   return T;
 }
