@@ -379,7 +379,7 @@ export class MeleeRig {
   /** The handle that flies round leaves a thin smear behind it: three faint copies between this frame and the one before. The one that is held never does. */
   _smear(dt) {
     const J = this.fold.bite, v = this.foV[1], on = dt > 0 && Math.abs(v) > 11; if (!this.smear) {
-      if (!on) return; const latch = this.fold.latch, at = latch.parent; latch.removeFromParent(); this.smear = [0.26, 0.17, 0.09].map((o, i) => { const g = J.clone(true), m = SMEAR[i] ||= new THREE.MeshStandardMaterial({ color: '#59606a', metalness: 0.55, roughness: 0.5, transparent: true, opacity: o, depthWrite: false }); g.traverse((x) => { if (x.isMesh) { x.material = m; x.castShadow = x.receiveShadow = false; x.renderOrder = 2; } }); J.parent.add(g); return g; }); at.add(latch);
+      if (!on) return; const latch = this.fold.latch, at = latch.parent; latch.removeFromParent(); this.smear = [0.13, 0.085, 0.045].map((o, i) => { const g = J.clone(true), m = SMEAR[i] ||= new THREE.MeshStandardMaterial({ color: '#59606a', metalness: 0.55, roughness: 0.5, transparent: true, opacity: o, depthWrite: false }); g.traverse((x) => { if (x.isMesh) { x.material = m; x.castShadow = x.receiveShadow = false; x.renderOrder = 2; } }); J.parent.add(g); return g; }); at.add(latch);
     }
     for (let i = 0; i < 3; i++) { const g = this.smear[i], a = J.rotation.x - v / 60 * (i + 1) * 0.36; g.visible = on && a > 0 && a < Math.PI; g.rotation.x = a; }
   }
