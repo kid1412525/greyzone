@@ -353,8 +353,8 @@ export class MeleeRig {
     if (this.airK > 0) { this.A2.p.copy(G.p); this.A2.q.copy(G.q); G = lerpH(this.A2, this.A, this.airK); }
     _q.setFromAxisAngle(_v.set(1, 0, 0), P[0]).multiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), P[1]));
     const clr = this.set.clear; if (clr) {      // on the ring: once it is loose the knife rides out on the finger and leans away, clear of palm and cuff
-      const k = smooth(clamp((Math.abs(Math.atan2(Math.sin(P[0]), Math.cos(P[0]))) - 0.25) / 0.75, 0, 1)); if (k > 0) _q.multiply(_q2.setFromAxisAngle(_v.set(0, 1, 0), clr[1] * k));
-      _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q)); _v.x += clr[0] * k;
+      const k = smooth(clamp((Math.abs(Math.atan2(Math.sin(P[0]), Math.cos(P[0]))) - 0.25) / 0.75, 0, 1)); if (k > 0) if (clr.axis) _q.premultiply(_q2.identity().slerp(_q3.setFromUnitVectors(_v.set(1, 0, 0), _v2.set(...clr.axis).normalize()), k)); else _q.multiply(_q2.setFromAxisAngle(_v.set(0, 1, 0), clr[1] * k));
+      _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q)); if (clr.axis) _v.addScaledVector(_v2.set(...clr.out), k); else _v.x += clr[0] * k;
     } else _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q));
     _v.x += P[2]; _v.y += P[3]; _v.z += P[4];
     W.p.copy(G.p).add(_v.applyQuaternion(G.q)); W.q.copy(G.q).multiply(_q);

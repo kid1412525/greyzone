@@ -34,7 +34,7 @@ export const SETS = {};
 {
   const I = BLOWS.knife.guard, G = (t) => at(t, I);
   SETS.knife = {
-    grip: 'r_saber', gripTilt: [-0.34, -0.22], weight: 0.8, stop: 0.028, feel: { push: 0.004, freq: 98, die: 30, amp: 0.7, rock: 0.02, pull: 0.006 }, punch: 0.7, stow: [0.08, -0.38, 1.05], settle: 0.15, breathe: { rate: 1.5, amp: 0.9 }, pivot: [0, 0.004, -0.09],
+    grip: 'r_saber', gripTilt: [-0.34, -0.22], weight: 0.8, stop: 0.028, feel: { push: 0.004, freq: 98, die: 30, amp: 0.7, rock: 0.02, pull: 0.006 }, punch: 0.7, stow: [0.08, -0.54, 1.35], settle: 0.15, breathe: { rate: 1.5, amp: 0.9 }, pivot: [0, 0.004, -0.09],
     off: { pommel: { hand: [0, 0.002, 0.070, -0.30, -0.95, 0, 0, 0, -1], f: 'press' } },
     idle: { w: [G(0)], l: [at(0, GUARD)], lf: [[0, 'guard']] },
     run: { w: [[0, 0.170, -0.120, -0.385, -0.45, 0.42, -0.79]], l: [[0, -0.18, -0.315, -0.34, 0.25, 0.55, -0.80, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
@@ -43,7 +43,7 @@ export const SETS = {};
       l: [[0, -0.16, -0.36, -0.28, 0.35, 0.70, -0.5, 0.75, -0.30, 0.4], [0.5, -0.17, -0.27, -0.31, 0.35, 0.80, -0.45, 0.75, -0.30, 0.40], at(1, GUARD)] },
     light: [B('knife', 'L1', { l: L(GUARD, 0.36) }), B('knife', 'L2', { l: L(GUARD, 0.36) }), B('knife', 'L3', { l: L(GUARD, 0.38) })],      // 右上 → 左下, back along the line, and the point
     alt: B('knife', 'L1b', { l: L(GUARD, 0.36) }),
-    heavy: B('knife', 'H', { l: [at(0, GUARD), [0.20, -0.170, -0.110, -0.420, 0.25, 0.80, -0.55, 0.10, -0.55, -0.83], [0.40, -0.140, -0.070, -0.470, 0.22, 0.78, -0.58, 0.10, -0.55, -0.83], [0.44, -0.165, -0.115, -0.430, 0.22, 0.78, -0.58, 0.20, -0.55, -0.80], at(0.495, AWAY), at(0.68, AWAY), at(1, GUARD)] }),      // the off hand pulls back past the hip as the point goes in
+    heavy: B('knife', 'H', { l: [at(0, GUARD), [0.20, -0.170, -0.110, -0.420, 0.25, 0.80, -0.55, 0.10, -0.55, -0.83], [0.42, -0.150, -0.090, -0.450, 0.22, 0.78, -0.58, 0.10, -0.55, -0.83], [0.526, -0.158, -0.104, -0.430, 0.24, 0.76, -0.60, 0.16, -0.55, -0.82], [0.60, -0.160, -0.112, -0.420, 0.24, 0.76, -0.60, 0.16, -0.55, -0.82], at(0.75, AWAY), at(1, GUARD)] }),      // the off hand keeps the measure until the point is home
     fidget: { every: [8, 14], dur: 1.0, w: [G(0), [0.3, 0.140, -0.128, -0.395, -0.547, 0.719, -0.428, 0.705, 0.121, -0.699], [0.6, 0.145, -0.120, -0.395, -0.191, 0.883, -0.429, 0.758, -0.145, -0.636], G(1)] },
     inspect: { dur: 2.9, lf: [[0, 'guard'], [0.56, 'reach']], cues: [[0.17, 'knife_swing', { volume: 0.25, pitch: 1.7 }], [0.46, 'firemode', { volume: 0.3, pitch: 0.7 }]],   // tossed end over end, caught, flat and edge
       w: [G(0), [0.10, 0.085, -0.170, -0.400, -0.30, 0.66, -0.68], [0.17, 0.075, -0.120, -0.405, -0.62, 0.64, -0.45, -0.60, -0.74, -0.30], [0.30, 0.080, -0.155, -0.405, -0.72, 0.60, -0.35, -0.56, -0.80, -0.20], [0.44, 0.075, -0.160, -0.405, -0.66, 0.60, -0.45, -0.60, -0.75, -0.28], [0.50, 0.060, -0.185, -0.400, -0.45, 0.55, -0.70], [0.62, 0.080, -0.100, -0.370, -0.791, 0.500, -0.352, 0.548, 0.324, -0.771], [0.8, 0.095, -0.104, -0.375, -0.650, 0.643, -0.406, 0.470, -0.080, -0.879], G(1)],
@@ -211,21 +211,23 @@ export const SETS = {};
 {
   const I = BLOWS.oboro.guard, G = (t) => at(t, I);
   const OPEN = [-0.190, -0.370, -0.320, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
+  const FACE = [-0.665, -0.743, -0.070, -0.588, 0.579, -0.565], MID = [-0.691, -0.719, 0.073, -0.672, 0.602, -0.432];      // the circle of the ring flat to the eye: in the guard, before the chest
   SETS.oboro = {
-    grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], clear: [0.008, -0.22], stow: [0.20, -0.36, 0.25],
+    grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], clear: { out: [0.0267, -0.0234, 0.0019], axis: [0.85, -0.52, 0.01] }, stow: [0.22, -0.52, 0.25],
     off: {},
     idle: { w: [G(0)], l: [at(0, OPEN)], lf: [[0, 'reach']] },
     run: { w: [[0, 0.140, -0.095, -0.420, -0.74, -0.62, 0.05]], l: [[0, -0.20, -0.315, -0.34, 0.25, 0.50, -0.83, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
-    draw: { dur: 0.80, w: [[0, -0.080, -0.191, -0.360, -0.60, -0.75, 0.10], [0.28, 0.000, -0.150, -0.440, -0.79, -0.61, -0.10, -0.09, 0.28, -0.95], [0.52, 0.085, -0.092, -0.410, -0.64, -0.66, -0.38, -0.17, 0.61, -0.77], G(1)], l: [[0, -0.12, -0.33, -0.36, 0.5, 0.4, -0.75, 0.1, 0.9, 0.4], at(0.6, OPEN), at(1, OPEN)],
-      sp: [[0, 3 * TAU, 0, 0, 0, 0], [0.70, 0.4 * TAU, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]], rf: [[0, 'ring'], [0.90, null]] },
+    draw: { dur: 0.80,      // comes up beside the hip already turning on the finger, and the fist shuts on it
+      w: [[0, 0.150, -0.340, -0.360, -0.497, -0.866, -0.052, -0.694, 0.433, -0.576], [0.30, 0.176, -0.136, -0.402, -0.614, -0.788, -0.043, -0.646, 0.533, -0.546], [0.64, 0.162, -0.072, -0.412, ...FACE], G(1)], l: [[0, -0.12, -0.33, -0.36, 0.5, 0.4, -0.75, 0.1, 0.9, 0.4], at(0.6, OPEN), at(1, OPEN)],
+      sp: [[0, 2 * TAU, 0, 0, 0, 0], [0.62, 0.20 * TAU, 0, 0, 0, 0], [0.76, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]], rf: [[0, 'orbit'], [0.75, null]] },
     light: [B('oboro', 'L1', { l: L(OPEN, 0.36) }), B('oboro', 'L2', { l: L(OPEN, 0.36) }), B('oboro', 'L3', { l: L(OPEN, 0.38) }), B('oboro', 'L4', { l: L(OPEN, 0.38) })],
     heavy: B('oboro', 'H', {
       l: [at(0, LOW), at(1, LOW)] }),
-    fidget: { every: [4, 8], dur: 1.5, w: [G(0), [0.3, 0.175, -0.125, -0.410, -0.63, -0.69, -0.37, 0.33, 0.20, -0.92], [0.7, 0.155, -0.140, -0.410, -0.74, -0.59, -0.33, 0.14, 0.35, -0.93], G(1)], sp: [[0, 0, 0, 0, 0, 0], [0.15, 0.3, 0, 0, 0, 0], [0.90, -TAU, 0, 0, 0, 0], [1, -TAU, 0, 0, 0, 0]], rf: [[0, 'ring'], [0.88, null]] },
-    inspect: { dur: 3.8, lf: [[0, 'reach']], cues: [[0.06, 'knife_swing', { volume: 0.2, pitch: 2.1 }], [0.38, 'knife_swing', { volume: 0.2, pitch: 1.7 }], [0.70, 'knife_swing', { volume: 0.22, pitch: 2.2 }]],   // drawn across in one long orbit, held against the light, and set turning again
-      w: [G(0), [0.1, 0.060, -0.060, -0.400, -0.38, -0.86, -0.34, -0.79, 0.49, -0.36], [0.26, -0.030, -0.070, -0.410, -0.34, -0.88, -0.32, -0.82, 0.45, -0.35], [0.42, 0.060, -0.055, -0.400, -0.37, -0.86, -0.35, -0.79, 0.49, -0.37], [0.52, 0.045, -0.050, -0.380, -0.84, -0.54, -0.07, -0.48, 0.80, -0.36], [0.66, 0.045, -0.050, -0.380, -0.89, -0.44, -0.09, -0.15, 0.50, -0.85], [0.76, 0.060, -0.060, -0.400, -0.38, -0.86, -0.34, -0.79, 0.49, -0.36], [0.92, 0.120, -0.110, -0.405, -0.56, -0.78, -0.29, -0.57, 0.62, -0.54], G(1)],
+    fidget: { every: [4, 8], dur: 1.5, w: [G(0), [0.3, 0.166, -0.078, -0.410, -0.614, -0.788, -0.043, -0.646, 0.533, -0.546], [0.7, 0.150, -0.084, -0.412, ...FACE], G(1)], sp: [[0, 0, 0, 0, 0, 0], [0.10, 0, 0, 0, 0, 0], [0.20, -0.7, 0, 0, 0, 0], [0.80, -TAU + 0.3, 0, 0, 0, 0], [0.86, -TAU, 0, 0, 0, 0], [1, -TAU, 0, 0, 0, 0]], rf: [[0, null], [0.08, 'orbit'], [0.86, null]] },
+    inspect: { dur: 3.8, lf: [[0, 'reach']], cues: [[0.08, 'knife_swing', { volume: 0.2, pitch: 2.1 }], [0.36, 'knife_swing', { volume: 0.2, pitch: 1.7 }], [0.74, 'knife_swing', { volume: 0.22, pitch: 2.2 }]],   // carried across in one long orbit and back, stopped dead, the flat rolled through the light from one side to the other, and set turning again
+      w: [G(0), [0.10, 0.090, -0.128, -0.450, ...MID], [0.26, 0.040, -0.134, -0.456, ...MID], [0.43, 0.066, -0.096, -0.430, ...MID], [0.52, 0.084, -0.052, -0.400, -0.691, -0.719, 0.073, -0.448, 0.347, -0.824], [0.61, 0.084, -0.046, -0.398, ...MID], [0.69, 0.084, -0.054, -0.400, -0.691, -0.719, 0.073, -0.719, 0.694, 0.040], [0.78, 0.086, -0.116, -0.445, ...MID], [0.92, 0.130, -0.096, -0.424, ...FACE], G(1)],
       l: [at(0, OPEN), at(0.10, LOW), at(0.90, LOW), at(1, OPEN)],
-      sp: [[0, 0, 0, 0, 0, 0], [0.06, 0, 0, 0, 0, 0], [0.24, -2 * TAU, 0, 0, 0, 0], [0.42, 0, 0, 0, 0, 0], [0.70, 0, 0, 0, 0, 0], [0.92, -4 * TAU, 0, 0, 0, 0], [1, -4 * TAU, 0, 0, 0, 0]], rf: [[0, 'ring'], [0.43, null], [0.69, 'ring'], [0.90, null]] },
+      sp: [[0, 0, 0, 0, 0, 0], [0.06, 0, 0, 0, 0, 0], [0.24, -2 * TAU, 0, 0, 0, 0], [0.42, 0, 0, 0, 0, 0], [0.72, 0, 0, 0, 0, 0], [0.92, -2 * TAU, 0, 0, 0, 0], [1, -2 * TAU, 0, 0, 0, 0]], rf: [[0, null], [0.05, 'orbit'], [0.42, null], [0.715, 'orbit'], [0.915, null]] },
   };
 }
 
@@ -254,12 +256,12 @@ export const SETS = {};
 // follows it round and comes home under the fingers, and the knife turns once in the hand before the fist closes. The off hand stays loose and low: this is a one-handed knife.
 {
   const I = BLOWS.balisong.guard, G = (t) => at(t, I), PI = Math.PI;
-  const PINCH = [0, -0.75, -0.008, -0.005, 0];      // the knife between the pads of thumb and forefinger (tools/melee-blows.mjs)
+  const PINCH = [0, -0.75, -0.0071, -0.0187, 0.0034];      // the knife between the pads of thumb and forefinger (tools/melee-blows.mjs)
   const LOOSE = [-0.175, -0.345, -0.300, 0.35, 0.62, -0.68, 0.80, -0.40, 0.30];
   const TURN = (x, y, z) => [x, y, z, -0.046, 0.899, -0.436, -0.647, -0.359, -0.672];      // between the fist and the open hand: the forearm turns the way it can, thumb over the top (the short way round would wring the wrist)
   const FACE = [0.28, 0.83, -0.48, -0.90, 0.42, 0.14], PALM = [0.80, 0.42, -0.43, -0.42, 0.90, 0.10], SHOWN = [0.42, 0.84, -0.34, -0.86, 0.50, 0.10], UP = [0.86, 0.10, -0.50, -0.46, 0.30, -0.80];      // the open hand held up before the eyes; the open hand turned up like a tray
   SETS.balisong = {
-    grip: 'r_hammer', weight: 0.6, stop: 0.024, feel: { push: 0.003, pull: 0.008, twist: 0.06, stay: 0.8, back: 18, freq: 118, die: 34, amp: 0.6, rock: 0.03 }, punch: 0.5, settle: 0.16, breathe: { rate: 1.75, amp: 0.8 }, pivot: [0, 0, 0.009], stowFold: [[0, 0, 0], [0.10, 0, 0], [0.42, 0, PI + 0.6], [0.78, PI + 0.5, PI + 0.6], [1, PI + 0.5, PI + 0.6]],
+    grip: 'r_hammer', weight: 0.6, stop: 0.024, feel: { push: 0.003, pull: 0.008, twist: 0.06, stay: 0.8, back: 18, freq: 118, die: 34, amp: 0.6, rock: 0.03 }, punch: 0.5, settle: 0.16, breathe: { rate: 1.75, amp: 0.8 }, pivot: [0, 0, 0.009], stow: [0.06, -0.54, 1.2], stowFold: [[0, 0, 0], [0.10, 0, 0], [0.42, 0, PI + 0.6], [0.78, PI + 0.5, PI + 0.6], [1, PI + 0.5, PI + 0.6]],
     off: {},
     idle: { w: [G(0)], l: [at(0, LOOSE)], lf: [[0, 'relaxed']] },
     run: { w: [[0, 0.176, -0.112, -0.388, -0.62, 0.62, -0.48]], l: [[0, -0.18, -0.315, -0.34, 0.25, 0.55, -0.80, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
