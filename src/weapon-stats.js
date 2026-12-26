@@ -111,6 +111,12 @@ export function ballisticsOf(wdef) {
   return weaponBase(wdef);
 }
 
+/** 飛んでいく弾の速さ (m/s): 銃ごとの現実の初速。亜音速弾は音速より下。 */
+export function bulletSpeed(wdef, ammoId) {
+  const v = ballisticsOf(wdef).vel;
+  return ITEMS[ammoId]?.subsonic ? Math.min(v, 310) : v;
+}
+
 /** Damage multiplier at distance (m): full up to the falloff start, linear down to minK at 3× range. */
 export function falloffMul(wdef, dist) {
   const B = ballisticsOf(wdef);

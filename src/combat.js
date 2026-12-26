@@ -1,3 +1,4 @@
+import { FOE_HP, BOSS_HP } from './hp-scale.js';
 // Body-part health, armor penetration, hitboxes.
 import { rarityOf } from './rarity.js';
 import { ITEMS } from './items.js';
@@ -127,6 +128,9 @@ export class PlayerHealth extends Health {
   }
   restoreOne() { const p = LIMBS.find((q) => this.broken[q]); if (!p) return null; this.broken[p] = false; const q = this.parts[p]; q.hp = Math.max(q.hp, Math.round(q.max * 0.33)); return p; }
 }
+
+/** Body of an enemy (or of a mate who came along): m = its kind's share. */
+export const foeHealth = (m, boss) => new Health(m * FOE_HP * (boss ? BOSS_HP : 1));
 
 const _lv = {};
 /** Ammo level 1–5 (rarity tier + 1); cached per id. */

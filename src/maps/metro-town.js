@@ -279,7 +279,7 @@ function buildings(w, K) {
             { type: 'medcase', x: 43.2, z: -47.3 }, { type: 'jacket', x: 35.4, z: -43.4, rot: 0.4 },
           ],
           props: () => {
-            w.B(30.2, y + 0.012, -47.8, 45.8, y + 0.02, -38.1, 'paint', { collide: false, color: '#5a2228' });   // carpet
+            w.B(30.2, y + 0.03, -47.8, 45.8, y + 0.045, -38.1, 'mcarpet', { collide: false });   // carpet (clear of the boards under it: at their height it shimmered)
             K.bed(33, y, -45.9, true, '#e8e0d0'); w.C(35.3, y, -47.3, 0.6, 0.55, 0.5, 'wood', { noNav: true }); w.C(44.9, y, -43, 0.6, 1.9, 1.6, 'wood');
             K.desk(30.9, y, -41.4, true); K.sofa(38.4, y, -43.6, true, '#3a2a40'); K.table(38.4, y, -42.3, 1.2, 0.6, 0.4);
             K.lamp(38, (L + 1) * FH - 0.3, -43, false, 'on');
@@ -648,7 +648,8 @@ function izakaya(w) {
 // ------------------------------------------------------------ infill: shop rows, drinking alley, shotengai passage
 function infill(w, K) {
   const G = K.g;
-  const alley = (x0, z0, x1, z1, c = '#7d7a70') => w.B(x0, 0, z0, x1, 0.022, z1, 'mpave', { collide: false, color: c, uvs: 0.5 });
+  // the paving is cut round the stairwells: laid over one, the stair looks walled off though it can be walked (A3, 2026-12-27)
+  const alley = (x0, z0, x1, z1, c = '#7d7a70') => { for (const q of rectMinus({ x0, z0, x1, z1 }, [UGR.SB, UGR.SD])) w.B(q.x0, 0, q.z0, q.x1, 0.022, q.z1, 'mpave', { collide: false, color: c, uvs: 0.5 }); };
   // ---- 飲み屋横丁 north of the hotel: izakaya (2F, enterable) + snack bars (solid)
   const IZA = {
     x0: 28, z0: -64, x1: 38, z1: -52, floors: 2, mat: 'msiding', color: '#4a3c30', trim: '#1e1814', roof: 'gable', ridge: 'x', shut: 0.6,

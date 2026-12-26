@@ -145,7 +145,7 @@ export function collectBossKill(P, bossId, tier = 'normal', t = 0) {
 
 // ------------------------------------------------------------ queries (all derived live)
 export const collCatOf = (d) => CAT_OF_TYPE[d?.type] || 'other';
-export const isCollectible = (id) => { const d = ITEMS[id]; return !!d && !d.retired && !NOT_ITEMS.has(d.type); };
+export const isCollectible = (id) => { const d = ITEMS[id]; return !!d && !d.retired && !d.dropped && !NOT_ITEMS.has(d.type); };
 export const hasItem = (P, id) => !!ensureCollection(P).items[id] || (ITEMS[id]?.type === 'melee' && (P?.melee?.owned || []).includes(id));
 
 /** Every collectible item: [{ id, d, cat, r, got, at }] sorted by category → rarity → name. */

@@ -99,7 +99,7 @@ export function resolveOpts(o = {}) {
 }
 
 // ------------------------------------------------------------------ NVG item
-// ITEMS.hm_nv2 (items.js) is a helmet with an integrated night-vision monocular (toggle with [N]).
+// ITEMS.hm_nv2 (items.js) is a helmet with an integrated night-vision monocular (toggle with [O]).
 // It's sold by the trader (armor category) and can rarely be found in military crates.
 try { const mi = LOOT_TABLES.military?.items; if (ITEMS.hm_nv2 && mi && !mi.some((e) => e[0] === 'hm_nv2')) mi.push(['hm_nv2', 1]); } catch (e) { /* */ }
 
@@ -197,7 +197,7 @@ export class Weather {
     this.apply(o);
     this.mountHUD();
     this.updateHUD();
-    if (this.hasNVG()) setTimeout(() => this.active && this.game.hud.toast(this.isNight ? '暗視装置を装備中 — [N] で暗視ゴーグルを切替' : '暗視装置 [N] で切替', 'info'), 3200);
+    if (this.hasNVG()) setTimeout(() => this.active && this.game.hud.toast(this.isNight ? '暗視装置を装備中 — [O] で暗視ゴーグルを切替' : '暗視装置 [O] で切替', 'info'), 3200);
     return this.label;
   }
 

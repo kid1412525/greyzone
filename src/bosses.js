@@ -11,13 +11,13 @@ import * as THREE from 'three';
 import { KINDS, upgradeBotAmmo } from './bots.js';
 import { ITEMS } from './items.js';
 import { Grid, newItem } from './inventory.js';
-import { resolveHit, Health } from './combat.js';
+import { resolveHit, foeHealth } from './combat.js';
 import { clamp, damp, rand, pick, shuffle, canvasTexture } from './utils.js';
 import { raidTier } from './high-rate.js';
 import { bossCollectDrop } from './collectibles.js';   // コレクション品 rare corpse drop
 import { collectBossKill } from './collection.js';   // コレクション: kills per boss and difficulty
 // 作戦難度: boss / escort HP multipliers (機密 / 極秘 bosses soak noticeably more)
-const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.5, escort: 1.2 }, gokuhi: { boss: 2.0, escort: 1.4 } };
+const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.25, escort: 1.2 }, gokuhi: { boss: 1.5, escort: 1.4 } };
 
 /** Boss id → its own boss-only red-tier backpack (items.js bp_*), dropped at BOSS_BAG_CHANCE per kill. */
 export const BOSS_BAG = { cmd: 'bp_goutetsu', snp: 'bp_misago', brt: 'bp_onikuma', kng: 'bp_kongo', hsm: 'bp_hisame', obr: 'bp_oboro' };
@@ -711,7 +711,7 @@ export class BossDirector {
     }
     boss.boss = d.id;
     const TH = TIER_HP[opts.tier || raidTier()] || TIER_HP.normal;   // opts.tier: boss raid difficulty   // 機密 / 極秘: tougher bosses (and escorts)
-    if (TH.boss !== 1) boss.health = new Health(boss.K.hp * TH.boss);
+    if (TH.boss !== 1) boss.health = foeHealth(boss.K.hp * TH.boss, true);
     if (opts.tier) upgradeBotAmmo(boss, opts.tier);   // boss-raid difficulty: +1 enemy ammo level (bots.js)
     decorate(boss, d.look, true);
     const n = d.escorts[0] + Math.floor(Math.random() * (d.escorts[1] - d.escorts[0] + 1)) + (opts.escortAdd || 0);
@@ -728,7 +728,7 @@ export class BossDirector {
       }
       if (!e) continue;
       e.escortOf = d.id;
-      if (opts.hpMul || TH.escort !== 1) e.health = new Health(e.K.hp * (opts.hpMul || 1) * TH.escort);
+      if (opts.hpMul || TH.escort !== 1) e.health = foeHealth(e.K.hp * (opts.hpMul || 1) * TH.escort);
       if (opts.tier) upgradeBotAmmo(e, opts.tier);
       decorate(e, d.look, false);
       escorts.push(e);

@@ -30,7 +30,7 @@ const ACTION_INFO = {
   primary: ['gear', 'メイン武器', 'PRIMARY'], secondary: ['gear', 'サブ武器', 'SECONDARY'], melee: ['gear', '近接武器', 'MELEE'],
   med1: ['gear', '包帯 / 救急キット', 'BANDAGE / MEDKIT'], med2: ['gear', '自動回復', 'AUTO HEAL'], med3: ['gear', '手術キット', 'SURGICAL KIT'], med4: ['gear', '鎮痛剤', 'PAINKILLER'],
   med5: ['gear', 'スタミナ回復剤', 'STIMULANT'], med6: ['gear', 'デバフ解除薬', 'DEBUFF CLEAR'],
-  light: ['gear', 'ライト', 'FLASHLIGHT'], nvg: ['gear', '暗視ゴーグル', 'NIGHT VISION'],
+  light: ['gear', 'ライト', 'FLASHLIGHT'], nvg: ['gear', '暗視ゴーグル', 'NIGHT VISION'], tac: ['gear', 'タクティカルスタンス', 'TACTICAL STANCE'],
   interact: ['other', '調べる / 拾う', 'INTERACT'], inventory: ['other', 'インベントリ', 'INVENTORY'], extracts: ['other', '脱出地点の表示', 'EXTRACTS'],
   help: ['other', '操作一覧を表示（長押し）', 'SHOW KEYS'], map: ['other', 'マップ', 'MAP'], pause: ['other', 'メニュー（固定）', 'PAUSE'],
   pick: ['other', 'ピッキング（長押し）', 'LOCKPICK'], wheelInvert: ['other', 'ホイール反転の切替', 'FLIP SCROLL WHEEL'],
@@ -175,5 +175,5 @@ export function hintHTML(full = false) {
   if (!full) return [k('inventory', 'インベントリ'), k('interact', '調べる'), k('map', 'マップ'), k('extracts', '脱出地点'), more].filter(Boolean).join('　');
   return [k('inventory', 'インベントリ'), k('extracts', '脱出地点'), k('interact', '調べる'), k('map', 'マップ'), k('melee', '近接武器'),
     k('med2', '自動回復'), (BIND.med1?.length ? `[${[bindKey('med1'), bindKey('med3'), bindKey('med4')].join('/')}] 医薬品` : ''), (BIND.med5?.length && BIND.med6?.length ? `[${bindKey('med5')}/${bindKey('med6')}] 強化・解除薬` : ''),
-    k('prone', '伏せ'), k('light', 'ライト'), k('mode', '射撃モード'), k('inspect', '武器を眺める'), k('throw', '投擲'), k('nvg', '暗視')].filter(Boolean).join('　');
+    k('prone', '伏せ'), k('light', 'ライト'), k('mode', '射撃モード'), k('inspect', '武器を眺める'), k('throw', '投擲'), k('nvg', '暗視'), k('tac', 'タクティカル')].filter(Boolean).join('　');
 }

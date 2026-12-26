@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { canvasTexture } from './utils.js';
 import { ITEMS } from './items.js';
+import { raidTier } from './high-rate.js';
 import { ensureVaultTable } from './keys.js';
 import './bounty.js';   // 賞金首の認識票 (bt_tag1-3) — register before any profile
 import { pickInteract, pickUpdate, pickCancel } from './lockpick.js';   // ピッキング
@@ -69,6 +70,10 @@ function shutterTexture() {
  *   loot: [{ type, table?, x, y, z, rot }], props(world, room)?
  * }
  */
+/** 1回の解錠で減る使用回数: ノーマル 1 / 機密 2 / 極秘 4 */
+const UNLOCK_COST = { normal: 1, kimitsu: 2, gokuhi: 4 };
+const unlockCost = () => UNLOCK_COST[raidTier()] ?? 1;
+
 export function addLockedRoom(world, def) {
   const y0 = def.y0 ?? 0, h = def.h ?? 3.2, t = def.t ?? 0.25, mat = def.mat || 'concrete';
   const door = { w: 1.2, h: 2.2, kind: 'hinged', color: '#5a6068', ...def.door };
@@ -256,7 +261,7 @@ export class Doors {
     let best = null;
     const walk = (g) => {
       for (const it of g.items) {
-        if (it.id === id && (!best || (it.uses ?? 99) < (best.it.uses ?? 99))) best = { it, grid: g };
+        if (it.id === id && (!best || (it.uses ?? ITEMS[id].uses) < (best.it.uses ?? ITEMS[id].uses))) best = { it, grid: g };
         if (it.grid) walk(it.grid);
       }
     };
@@ -309,14 +314,14 @@ export class Doors {
     }
     if (k) {
       const left = k.it.uses ?? kd.uses;
-      return `<kbd>F</kbd> ${r.name}を${r.card ? 'カードで' : ''}開ける<em>（${kd.short || kd.name} 残り${left}回）</em>`;
+      return `<kbd>F</kbd> ${r.name}を${r.card ? 'カードで' : ''}開ける<em>（${kd.short || kd.name} 残り${left}回${unlockCost() > 1 ? `・今回${unlockCost()}回分` : ''}）</em>`;
     }
     return `<kbd>F</kbd> ${r.name}<em>（施錠 — ${kd.name}が必要）</em>${lp.html}`;
   }
 
   unlock(r, k) {
     const d = ITEMS[k.it.id];
-    k.it.uses = (k.it.uses ?? d.uses) - 1;
+    k.it.uses = (k.it.uses ?? d.uses) - unlockCost();
     if (k.it.uses <= 0) {
       k.grid.remove(k.it);
       this.game.hud.toast(`${d.name}を使用 — 摩耗して使えなくなった`, 'warn');

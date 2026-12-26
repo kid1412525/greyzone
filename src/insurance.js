@@ -23,7 +23,7 @@ import { baseLevel, mailPush, medbayAfterRaid, syncBase } from './base.js';
 const SESSION = (globalThis.__gzInsSession ??= Math.random().toString(36).slice(2));
 
 const FEE = [0.13, 0.104, 0.078, 0.065, 0.052, 0.039];   // 経済調整 ×1.3
-const CHANCE = [0.70, 0.75, 0.90, 0.92, 0.95, 0.97];
+const CHANCE = [0.40, 0.45, 0.55, 0.60, 0.65, 0.70];
 const DELAY = [1, 0, 0, 0, 0, 0];         // raids until the claim reaches the mailbox
 
 export function ensureIns(p) {

@@ -32,7 +32,7 @@ import { MAPS, mapMeta } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
 import { RAID_TIERS, RAID_TIER_ORDER, highRate, HIGH_RATE_BOSS } from './high-rate.js';
 import { COLLECT_IDS } from './collectibles.js';
-import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, shelling, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
+import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
 import { ensureSeason } from './seasons.js';
 import { openForge } from './ui/boss-forge-ui.js';
 import { BR, rulesReset } from './boss-rules.js';
@@ -41,19 +41,19 @@ export const BR_LEVEL = 20;
 /** A boss raid lasts as long as any other sortie on that map. */
 export const brTime = (mapId) => mapMeta(mapId).time || 20 * 60;
 export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
-export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
+export const BR_TIER_FEE = { normal: 1.5, kimitsu: 3.5, gokuhi: 8 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
-export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.5, 1.2], gokuhi: [2, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
+export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.25, 1.2], gokuhi: [1.5, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
 export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
 const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / 赤) weapons
-export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [1.04, 1.3], gokuhi: [1.76, 2.2] };   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
+export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [0.743, 0.929], gokuhi: [1.1, 1.375] };      // fee ↑, the cash in the case stays the same amount   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
 export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
 const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '通常 · 現金と物資',
-  kimitsu: 'マップ全体が機密 · 体力×1.5 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
-  gokuhi: 'マップ全体が極秘 · 体力×2.0 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
+  kimitsu: 'マップ全体が機密 · 体力×1.25 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
+  gokuhi: 'マップ全体が極秘 · 体力×1.5 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
 };
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
@@ -113,7 +113,7 @@ export function bossRaidDeployHTML(game, mapId) {
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><button class="gz-btn gz-forge-open" data-forge title="討伐章とボスの遺品から、専用の武器・塗装・飾りを作る">討伐工房</button><small>${esc(m?.name || '')}</small></b>
-      <span title="ボス3体と順番に戦う · 最後は区域の首領（体力が半分を切ると増援と砲撃） · 一般の敵は少ない · 全員倒すと報酬ケースが開く\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 3連戦 · 制限 ${mmss(brTime(mapId))} · 全撃破で報酬</span>
+      <span title="ボス3体と順番に戦う · 最後は区域の首領（体力が半分を切ると増援） · 一般の敵は少ない · 全員倒すと報酬ケースが開く\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 3連戦 · 制限 ${mmss(brTime(mapId))} · 全撃破で報酬</span>
       <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
       <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回 · <i title="ハイレートになると高レアの物資が出やすく、報酬ケースに赤などの品が1点増え、現金は1.5倍">ハイレート ${Math.round(HIGH_RATE_BOSS * 100)}%</i></span>${locked ? '' : vowsHTML()}</div>
     ${locked
@@ -220,7 +220,7 @@ function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
   try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(CASE_GUNS));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });
-  add(pick(['m_surg3', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
+  add(pick(['m_surg', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));
   return grid;
 }
 
@@ -291,7 +291,7 @@ function start(dir, spawn) {
   // roster: two guests in any order, then the boss of the place
   const queue = [...shuffle((EXTRA[mapId] || []).slice()).slice(0, 2), ...(HOME[mapId] || [])].filter((id) => BOSSES[id]);
   const culled = cullBots(g, new Set()), vows = vowsChosen(), pay = vowPay(vows), has = (id) => vows.includes(id);
-  R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, shell: has('shell') ? {} : null, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[mapId] || null, newBest: false };
+  R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[mapId] || null, newBest: false };
   BR.noDown = has('down'); BR.kits = has('meds') ? KIT_LIMIT : Infinity; document.body.classList.toggle('gz-br-blind', has('blind')); R.halve = has('time'); document.body.classList.add('gz-br-on');
   g.weather && (g.weather.mood = 'raid');      // weather.begin comes later in Game.startRaid
   R.cache = placeCache(g, mapId);
@@ -307,7 +307,7 @@ function next(dir) {
   const S = guest && !at ? null : dir.spawnSquad(id, P, at && { x: at.x, z: at.z }, { escortAdd: 1 + (BR_TIER_ESC[R.tier] || 0), hpMul: 1.25, tier: R.tier });
   if (!S) { R.queue.splice(k, 1); R.k--; R.wait = 0.5; return; }
   if (has('escort')) S.reinforce(S.escorts.length);
-  toughen(S.boss, (has('tough') ? 1.5 : 1) * (last ? 1.3 : 1));
+  if (has('tough')) toughen(S.boss, 1.5);
   R.squads.push(S); R.now = S; R.enter = 0.6;
 }
 
@@ -324,9 +324,8 @@ function update(dir, dt) {
     else if (!S) { R.wait -= dt; if (R.wait <= 0) next(dir); }
     else if (R.k === R.queue.length - 1 && !R.phase2 && !introOn() && S.boss.health.total < S.boss.health.max * 0.5) {
       R.phase2 = true; const n = S.reinforce(2 + (BR_TIER_ESC[R.tier] || 0)); mood(g, 'storm'); g.audio.sfx('boss_sting'); g.camShake?.(0.5);
-      S.boss.aimMul = (S.boss.aimMul || 1) * 0.8; R.shell ||= {}; R.shell.cd = 3.5; S.bark?.('angry', true); g.hud.toast(`${S.boss.name} — 増援 ${n} 人と砲撃を呼んだ`, 'warn');
+      S.boss.aimMul = (S.boss.aimMul || 1) * 0.8; S.bark?.('angry', true); g.hud.toast(`${S.boss.name} — 増援 ${n} 人を呼んだ`, 'warn');
     }
-    if (R.shell && (R.now || R.shell.cd < 3)) shelling(g, R.shell, dt, R.now?.boss || null);
   }
   R.hudT -= dt;
   if (R.hudT <= 0) { R.hudT = 0.2; renderHud(g); bossBar(R, R.wait); }

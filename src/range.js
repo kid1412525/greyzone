@@ -11,6 +11,7 @@
 //  • Exit door at the back [F] (or Esc → pause menu) returns to the hideout.
 // Hit detection wraps game.fireBullet for the player's shots while the range is active.
 // ============================================================
+import { FOE_HP } from './hp-scale.js';
 import { hpn } from './hp-scale.js';
 import { falloffMul } from './weapon-stats.js';   // damage falloff on dummies
 import * as THREE from 'three';
@@ -238,7 +239,7 @@ export class RangeRuntime {
     const prot = res.protectedBy ? (res.penetrated ? `${res.protectedBy === 'helmet' ? 'ヘルメット' : 'アーマー'}貫通` : `${res.protectedBy === 'helmet' ? 'ヘルメット' : 'アーマー'}で阻止`) : '防具なし';
     const col = part === 'head' ? '#ff6a50' : res.penetrated ? '#ffe2a0' : '#9ac8ff';
     this.record({ target: d.name, dist, part: PART_LABEL[part] || part, dmg: res.dmg, pen: prot, ammo: a.short || a.name || '—' }, point, first, col, `${hpn(res.dmg)}${part === 'head' ? ' 頭' : ''}`);
-    const dead = (d.dmg.head || 0) >= 35 || (d.dmg.thorax || 0) >= 85 || d.total >= 320;
+    const dead = (d.dmg.head || 0) >= 35 * FOE_HP || (d.dmg.thorax || 0) >= 85 * FOE_HP || d.total >= 320 * FOE_HP;
     if (dead) { d.up = false; d.downT = 2.6; g.hud?.killFeed?.(`${d.name} — 撃破（${PART_LABEL[part] || ''}）`); }
     this.drillHit(d);
   }

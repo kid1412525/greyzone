@@ -110,8 +110,8 @@ function makeObj(tk, r, L, id, weekly) {
   const lv = 1 + Math.min(1, L * 0.03);
   const round = (v, s) => Math.max(s, Math.round(v / s) * s);
   o.rw = weekly
-    ? { money: round(90000 * k * lv, 5000), xp: round(2600 * k * lv, 50), items: [] }
-    : { money: round(14000 * k * lv, 500), xp: round(420 * k * lv, 10), items: [] };
+    ? { money: round(180000 * k * lv, 5000), xp: round(2600 * k * lv, 50), items: [] }
+    : { money: round(28000 * k * lv, 500), xp: round(420 * k * lv, 10), items: [] };
   const pool = (weekly ? ITEM_POOL_W : ITEM_POOL_D).filter(([iid]) => ITEMS[iid]);
   const roll = r();
   if (pool.length && (weekly || roll < 0.55)) o.rw.items.push(pool[Math.floor(r() * pool.length)]);

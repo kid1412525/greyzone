@@ -11,7 +11,7 @@ import { countAmmo } from './inventory.js';
 import { supplyAmmoCount } from './rig-supply.js';
 import { wstats } from './mods.js';
 import { capOf as maxDurOf } from './repair.js';
-import { hintHTML } from './settings.js';
+import { hintHTML, bindKey } from './settings.js';
 import { SoundHud } from './sound-hud.js';
 import { radialHTML, radialCenterHTML } from './hud-radial.js';   // 弾種 / 医薬品 radial menus
 import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
@@ -121,7 +121,7 @@ export class HUD {
     host.querySelector('.h-timewarn')?.remove();
     const el = document.createElement('div');
     el.className = `h-timewarn${min <= 1 ? ' h-tw-last' : ''}`;
-    el.innerHTML = `<b>残り ${min}分</b><em>${min} MINUTE${min > 1 ? 'S' : ''} REMAINING</em><small>${min <= 1 ? '時間切れで脱出失敗（MIA）— すぐに脱出地点へ' : '脱出地点を確認 [O]'}</small>`;
+    el.innerHTML = `<b>残り ${min}分</b><em>${min} MINUTE${min > 1 ? 'S' : ''} REMAINING</em><small>${min <= 1 ? '時間切れで脱出失敗（MIA）— すぐに脱出地点へ' : `脱出地点を確認 [${bindKey('extracts')}]`}</small>`;
     host.appendChild(el);
     setTimeout(() => el.remove(), 4200);
     const t = host.querySelector('.h-timer');
