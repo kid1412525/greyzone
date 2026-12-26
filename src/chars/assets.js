@@ -132,7 +132,7 @@ function charMaterial(A, noise, far, cut) {
   const m = new THREE.MeshStandardMaterial({ map: A.c.texture, normalMap: A.n.texture, roughness: 1, metalness: 0, alphaTest: cut ? 0.4 : 0 }); m.name = 'char'; if (far) m.defines.GZ_FAR = '';
   m.onBeforeCompile = (s) => {
     LIGHT.patch?.(s);   // people stand in the same light as the room: sky seen through doors, lamps, no sun through roofs
-    if (!s.fragmentShader.includes('uLVOn')) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nconst float lvSeen = 1.0;');   // (touch devices)
+    if (!s.fragmentShader.includes('float lvSeen')) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nconst float lvSeen = 1.0;');   // (touch devices)
     s.uniforms.uDust = DUST; s.uniforms.uSoil = SOIL; s.uniforms.uWet = WET; s.uniforms.uTop = TOP; s.uniforms.uUnder = UNDER; s.uniforms.uNoise = { value: noise }; s.uniforms.uFolds = FOLDS;
     // centroid: a pixel that a triangle only touches reads inside it. Otherwise it reaches over the edge of its picture into the next one, and every seam gets a row of white dots
     for (const [k, c] of [['vertexShader', 'uv_pars_vertex'], ['fragmentShader', 'uv_pars_fragment']]) s[k] = s[k].replace(`#include <${c}>`, THREE.ShaderChunk[c].replace(/varying vec2 v(Map|NormalMap)Uv/g, 'centroid varying vec2 v$1Uv'));
