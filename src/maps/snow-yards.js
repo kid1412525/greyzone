@@ -21,7 +21,7 @@ export const lessSnow = (x, z) => { let k = 0; for (const r of ALL) if (x > r[0]
 export function snowWork(w) {
   if (!w.props.on) return; const L = townLights(w), G = (x, z) => w.traces.ground?.(x, z) || 0;
   power(w, [5.95, G(5.95, 97.3), 97.3, 0.1], [5.7, G(5.7, 98.6), 98.6], [4.2, 104]);      // 守衛所: a lamp on a tripod, with its generator
-  lantern(w, -76.75, G(-76.4, 71.2) + 0.705, 71.25, 9, 11);      // 検疫テント: a lantern on the table where names were taken
+  lantern(w, -76.75, G(-76.4, 71.2) + 0.722, 71.25, 9, 11);      // 検疫テント: a lantern on the table where names were taken
   /* 第一倉庫: no lamp. A sheet of the roof has come down behind the gate (src/maps/facility.js), the sky stands in the hole */ L.day(-77.4, 4.6, -31.8, 15, 17);
   L.spot(-74, 2.55, -86.9, 11, 14); w.B(-74.3, 2.66, -87.0, -73.7, 2.72, -86.8, 'tlamp', { collide: false }); w.B(-74.02, 2.72, -86.92, -73.98, 3.4, -86.88, 'paint', { collide: false, color: '#3c4143' });      // 宿舎: the hall
   L.spot(-61.7, 2.1, 3.0, 5, 9); w.B(-61.76, 2.12, 2.94, -61.64, 2.24, 3.06, 'tlamp', { collide: false }); w.B(-61.71, 2.24, 2.99, -61.69, 2.56, 3.01, 'paint', { collide: false, color: '#1c1d1e' });      // the open container by the road
