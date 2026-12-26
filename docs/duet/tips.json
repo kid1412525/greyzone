@@ -1,0 +1,422 @@
+[
+  {
+    "id": "all-01",
+    "text": "PC：立つかしゃがんで狙うとき、Shiftを押し続けると照準が安定する。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:4; src/player.js:828-836; src/player.js:838-846; src/stance.js:75"
+  },
+  {
+    "id": "all-02",
+    "text": "PC：5キーは今の状態に合う薬を自動で使う。長押しで選べる。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:6; src/player.js:340-358; src/player.js:677-701"
+  },
+  {
+    "id": "all-03",
+    "text": "PC：リグとポケットに同じ口径の弾が2種類あれば、R長押しで選べる。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:4; src/player.js:712-731; src/rig-supply.js:17-31"
+  },
+  {
+    "id": "all-04",
+    "text": "PC：治療は右クリックで中止できる。薬は減らない。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:4; src/player.js:790-793; src/player.js:183-200"
+  },
+  {
+    "id": "all-05",
+    "text": "PC：Gで構え、右クリックを押したままGを離すと、近くへ下手投げ。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:11; src/throwables.js:913-926; src/throwables.js:205"
+  },
+  {
+    "id": "all-06",
+    "text": "PC：左Altを押しながら歩くと、足音が敵に届きにくくなる。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:7; src/player.js:579; src/player.js:645"
+  },
+  {
+    "id": "all-07",
+    "text": "PC：地図（M）をクリックすると、目印を3つまで置ける。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/input.js:7; src/map.js:45; src/map.js:232-248"
+  },
+  {
+    "id": "all-08",
+    "text": "スマホ：スティックを前へいっぱいに倒すと走る。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/ui/touch-controls.js:67-73; src/player.js:575-578"
+  },
+  {
+    "id": "all-09",
+    "text": "スマホ：「射撃」を押したまま指を動かすと、狙いも動かせる。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/ui/touch-controls.js:85-86; src/ui/touch-controls.js:129-132"
+  },
+  {
+    "id": "all-10",
+    "text": "スマホ：「回復」はタップで自動、長押しで薬を選べる。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/ui/touch-controls.js:95; src/ui/touch-controls.js:129-134; src/player.js:677-701"
+  },
+  {
+    "id": "all-11",
+    "text": "スマホ：「メニュー」から、ボタンの配置を変えられる。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/ui/touch-controls.js:105; src/ui/touch-controls.js:141-146"
+  },
+  {
+    "id": "all-12",
+    "text": "メニューを開いていても、作戦の時間は止まらない。",
+    "map": "all",
+    "tag": "操作",
+    "source": "src/main.js:964-967; src/main.js:825; src/main.js:888"
+  },
+  {
+    "id": "all-13",
+    "text": "出血は放っておいても止まらない。包帯か応急キットで止めよう。",
+    "map": "all",
+    "tag": "回復",
+    "source": "src/combat.js:74-85; src/player.js:191-199; src/items.js:506-507"
+  },
+  {
+    "id": "all-14",
+    "text": "薬はリグかポケットへ。自動回復はバックパックの薬を使わない。",
+    "map": "all",
+    "tag": "回復",
+    "source": "src/rig-supply.js:17-21; src/player.js:340-358"
+  },
+  {
+    "id": "all-15",
+    "text": "体力が0になった部位は、応急キットでは戻らない。外科キットを使おう。",
+    "map": "all",
+    "tag": "回復",
+    "source": "src/combat.js:54-72; src/player.js:196-202; src/items.js:507-508"
+  },
+  {
+    "id": "all-16",
+    "text": "片脚の体力が0になると走れない。鎮痛剤が効いている間は走れる。",
+    "map": "all",
+    "tag": "回復",
+    "source": "src/combat.js:89; src/player.js:575; src/items.js:511"
+  },
+  {
+    "id": "all-17",
+    "text": "治療中は歩く速さが半分になる。物陰に入ってから始めよう。",
+    "map": "all",
+    "tag": "回復",
+    "source": "src/player.js:582"
+  },
+  {
+    "id": "all-18",
+    "text": "鍵ポーチに入れた鍵は、倒れても失わない。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/main.js:491-497; src/inventory.js:427-430"
+  },
+  {
+    "id": "all-19",
+    "text": "鍵は扉を開けるたびに残り回数が減り、0になると消える。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/doors.js:317-324"
+  },
+  {
+    "id": "all-20",
+    "text": "鍵のかかった部屋の中からは、鍵がなくても扉を開けられる。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/doors.js:296-299"
+  },
+  {
+    "id": "all-21",
+    "text": "カード式の扉はピッキングできない。合うカードが必要だ。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/lockpick.js:136-139; src/doors.js:300-308"
+  },
+  {
+    "id": "all-22",
+    "text": "ピッキングは失敗しても、道具の残り回数が1つ減る。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/lockpick.js:103-121"
+  },
+  {
+    "id": "all-23",
+    "text": "金庫の場所は、最初から地図に印が付いている。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/map.js:294-308"
+  },
+  {
+    "id": "all-24",
+    "text": "セキュアポーチに武器や防具は入らない。小さな貴重品を入れよう。",
+    "map": "all",
+    "tag": "鍵と金庫",
+    "source": "src/container-rules.js:58-64"
+  },
+  {
+    "id": "all-25",
+    "text": "倒れた味方は、60秒以内に近くで蘇生すれば助けられる。",
+    "map": "all",
+    "tag": "護衛",
+    "source": "src/squad.js:28; src/squad.js:278-281; src/squad.js:437-453"
+  },
+  {
+    "id": "all-26",
+    "text": "脱出のとき味方が近くにいると、見つけた品を分けてくれる。",
+    "map": "all",
+    "tag": "護衛",
+    "source": "src/squad.js:587-602; src/main.js:514"
+  },
+  {
+    "id": "all-27",
+    "text": "衛生兵を雇うと、戦いが静まったときに手当てしてくれる。",
+    "map": "all",
+    "tag": "護衛",
+    "source": "src/squad.js:43-47; src/squad.js:227-250"
+  },
+  {
+    "id": "all-28",
+    "text": "倒れた味方に自分の弾が当たると、助けられる時間が縮む。",
+    "map": "all",
+    "tag": "護衛",
+    "source": "src/squad.js:370-376"
+  },
+  {
+    "id": "all-29",
+    "text": "ボスと護衛はこちらの位置を伝え合う。1人に見つかれば全員が構える。",
+    "map": "all",
+    "tag": "護衛",
+    "source": "src/bosses.js:279-288; src/bosses.js:327-334"
+  },
+  {
+    "id": "all-30",
+    "text": "弾Lvが防具Lvより低いと、防具が壊れるまで守られた部位に効かない。",
+    "map": "all",
+    "tag": "装甲と弾",
+    "source": "src/combat.js:99-103; src/combat.js:115-135"
+  },
+  {
+    "id": "all-31",
+    "text": "どのアーマーも脚は守らない。硬い敵には脚を狙うのも手だ。",
+    "map": "all",
+    "tag": "装甲と弾",
+    "source": "src/combat.js:120-123; src/combat.js:26-38"
+  },
+  {
+    "id": "all-32",
+    "text": "弾倉に別の弾を足すと、後から足した弾が先に出る。",
+    "map": "all",
+    "tag": "装甲と弾",
+    "source": "src/mag-mix.js:22-26; src/mag-mix.js:16-18; src/player.js:433; src/player.js:749-751"
+  },
+  {
+    "id": "all-33",
+    "text": "弾はリグかポケットへ。普通のリロードはバックパックの弾を使わない。",
+    "map": "all",
+    "tag": "装甲と弾",
+    "source": "src/rig-supply.js:17-31; src/player.js:427-431"
+  },
+  {
+    "id": "all-34",
+    "text": "外れた弾でも、敵のすぐ近くを通ると気づかれる。",
+    "map": "all",
+    "tag": "装甲と弾",
+    "source": "src/main.js:771-777; src/bots.js:291-306"
+  },
+  {
+    "id": "all-35",
+    "text": "開いている脱出地点に7秒いれば脱出できる。途中で出ると数え直しになる。",
+    "map": "all",
+    "tag": "脱出",
+    "source": "src/main.js:97; src/main.js:873-881"
+  },
+  {
+    "id": "all-36",
+    "text": "「背負い物不可」の脱出口は、バックパックを外せば通れる。",
+    "map": "all",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:60; src/extract-rules.js:205; src/extract-rules.js:260"
+  },
+  {
+    "id": "all-37",
+    "text": "有料の脱出口に払うのは、持ち歩いている現金だけだ。",
+    "map": "all",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:69-88; src/extract-rules.js:314-324"
+  },
+  {
+    "id": "all-38",
+    "text": "「終盤開放」の脱出口は、残り時間が6分になると開く。",
+    "map": "all",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:62; src/extract-rules.js:204; src/extract-rules.js:261-264"
+  },
+  {
+    "id": "all-39",
+    "text": "しゃがむと敵に見つかる距離が縮む。伏せるともっと縮む。",
+    "map": "all",
+    "tag": "こつ",
+    "source": "src/bots.js:254-259"
+  },
+  {
+    "id": "all-40",
+    "text": "敵は、割れていない窓ガラスの向こうの相手を見つけられない。",
+    "map": "all",
+    "tag": "こつ",
+    "source": "src/bots.js:276-281; src/glass.js:173-176"
+  },
+  {
+    "id": "all-41",
+    "text": "近接武器を手に持つと、歩くのも走るのも速くなる。",
+    "map": "all",
+    "tag": "こつ",
+    "source": "src/player.js:573; src/player.js:578-584"
+  },
+  {
+    "id": "all-42",
+    "text": "破片手榴弾は、構えてから約3.5秒で爆発する。持ちすぎに注意。",
+    "map": "all",
+    "tag": "こつ",
+    "source": "src/throwables.js:185; src/throwables.js:914-924; src/items.js:538"
+  },
+  {
+    "id": "outskirts-01",
+    "text": "駐屯地の発電機を動かすと、電動搬入ゲートから脱出できる。",
+    "map": "outskirts",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:26; src/extract-rules.js:274-291; src/extract-rules.js:308"
+  },
+  {
+    "id": "outskirts-02",
+    "text": "涸れ沢の水に入ると足が遅くなり、伏せることもできない。",
+    "map": "outskirts",
+    "tag": "こつ",
+    "source": "src/terrain.js:27-28; src/terrain.js:115-118; src/player.js:583; src/stance.js:41"
+  },
+  {
+    "id": "outskirts-03",
+    "text": "管理棟屋上の「鶚」は、1、2発撃つと場所を変える。",
+    "map": "outskirts",
+    "tag": "こつ",
+    "source": "src/bosses.js:111-114; src/bosses.js:462-472; src/bosses.js:485"
+  },
+  {
+    "id": "facility-01",
+    "text": "地下1階の非常電源を入れると、地下搬出トンネルから脱出できる。",
+    "map": "facility",
+    "tag": "脱出",
+    "source": "src/maps/facility.js:1741-1744; src/maps/facility.js:1757-1801; src/maps/facility.js:1886"
+  },
+  {
+    "id": "facility-02",
+    "text": "回収ヘリは現金₵20,000で呼ぶ。40秒で着き、90秒だけ待つ。",
+    "map": "facility",
+    "tag": "脱出",
+    "source": "src/maps/facility.js:37; src/maps/facility.js:1769-1782; src/maps/facility.js:1808-1828"
+  },
+  {
+    "id": "facility-03",
+    "text": "研究棟屋上の「氷雨」は、赤い光を当ててから撃つ。すぐ隠れよう。",
+    "map": "facility",
+    "tag": "こつ",
+    "source": "src/boss-roster.js:290; src/boss-roster.js:388-405; src/boss-roster.js:741-744"
+  },
+  {
+    "id": "metro-01",
+    "text": "裏通りの闇タクシーは、現金₵15,000を払うと脱出に使える。",
+    "map": "metro",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:34; src/extract-rules.js:314-324"
+  },
+  {
+    "id": "metro-02",
+    "text": "「土竜」は音と湯気の出る点検口から現れる。上に立てば塞げる。",
+    "map": "metro",
+    "tag": "こつ",
+    "source": "src/boss-mogura.js:84-87"
+  },
+  {
+    "id": "metro-03",
+    "text": "鈴つきの針金は、しゃがんでゆっくり歩けば鳴らずに越えられる。",
+    "map": "metro",
+    "tag": "こつ",
+    "source": "src/boss-mogura.js:65-75"
+  },
+  {
+    "id": "harbor-01",
+    "text": "クレーン電源の発電機を動かすと、東埠頭の電動通用門が開く。",
+    "map": "harbor",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:42; src/extract-rules.js:274-291"
+  },
+  {
+    "id": "harbor-02",
+    "text": "灯台下の密航船は、現金₵18,000を払うと脱出に使える。",
+    "map": "harbor",
+    "tag": "脱出",
+    "source": "src/extract-rules.js:40; src/extract-rules.js:314-324"
+  },
+  {
+    "id": "harbor-03",
+    "text": "干潟の「鱶」は、水のない所に上がると狙いが甘くなる。",
+    "map": "harbor",
+    "tag": "こつ",
+    "source": "src/boss-fuka.js:71; src/bots.js:458"
+  },
+  {
+    "id": "space-01",
+    "text": "外では酸素が減る。与圧区画に入るか、酸素ステーションで補給しよう。",
+    "map": "space",
+    "tag": "こつ",
+    "source": "src/maps/space-rt.js:188-190; src/maps/space-play.js:19-23; src/maps/space-play.js:55; src/maps/space-play.js:81"
+  },
+  {
+    "id": "space-02",
+    "text": "太陽フレアの警報から45秒で放射線が届く。空気のある与圧区画へ入ろう。",
+    "map": "space",
+    "tag": "こつ",
+    "source": "src/maps/space-events.js:28-34"
+  },
+  {
+    "id": "space-03",
+    "text": "冷却ポンプ2台、原子炉の順に起動すると、射出カプセルで脱出できる。",
+    "map": "space",
+    "tag": "脱出",
+    "source": "src/maps/space-play.js:25-27; src/maps/space-play.js:34-37; src/maps/space-play.js:47; src/maps/space-play.js:52"
+  },
+  {
+    "id": "dam-01",
+    "text": "発電所の中央制御室で電源を入れると、ダムの昇降機が動く。",
+    "map": "dam",
+    "tag": "こつ",
+    "source": "src/maps/dam.js:467-473; src/maps/dam.js:487; src/maps/dam.js:554-557"
+  },
+  {
+    "id": "dam-02",
+    "text": "巻上機室で放流操作をすると、警報の40秒後に作業艇で脱出できる。",
+    "map": "dam",
+    "tag": "脱出",
+    "source": "src/maps/dam.js:157-158; src/maps/dam.js:475-480; src/maps/dam.js:549-574"
+  },
+  {
+    "id": "dam-03",
+    "text": "「山鳴」の仕掛け爆薬は、離れた所から撃てば片付けられる。",
+    "map": "dam",
+    "tag": "こつ",
+    "source": "src/boss-yamanari.js:46; src/boss-yamanari.js:65; src/boss-yamanari.js:86-87; src/boss-yamanari.js:79"
+  }
+]

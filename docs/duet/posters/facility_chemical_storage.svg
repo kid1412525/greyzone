@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" lang="ja" viewBox="0 0 724 512" width="724" height="512" font-family="sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>薬品の保管</title>
+<rect x="0" y="0" width="724" height="512" fill="#e9ebe4"/>
+<rect x="0" y="0" width="724" height="104" fill="#7a2a22"/>
+<text x="26" y="83.5" font-size="82" fill="#f2f0e8" font-weight="700">薬品の保管</text>
+<text x="698" y="42.3" font-size="23" fill="#f2f0e8" text-anchor="end">○ 同じ棚に置ける</text>
+<text x="698" y="79.4" font-size="26" fill="#f2f0e8" text-anchor="end" font-weight="700">× 棚を分ける</text>
+<rect x="130" y="120" width="64" height="40" fill="#c8a020" stroke="#f2f0e8" stroke-width="2"/>
+<text x="162" y="146.8" font-size="19" fill="#f2f0e8" text-anchor="middle" font-weight="700">酸</text>
+<rect x="22" y="160" width="108" height="54" fill="#c8a020" stroke="#f2f0e8" stroke-width="2"/>
+<text x="76" y="196" font-size="25" fill="#f2f0e8" text-anchor="middle" font-weight="700">酸</text>
+<rect x="130" y="160" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="162" cy="187" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="194" y="160" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M214.0 175.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258" y="160" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M278.0 175.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="322" y="160" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M342.0 175.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="160" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M406.0 175.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="160" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M470.0 175.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="120" width="64" height="40" fill="#2f5d8a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="226" y="145.2" font-size="14.5" fill="#f2f0e8" text-anchor="middle" font-weight="700">アルカリ</text>
+<rect x="22" y="214" width="108" height="54" fill="#2f5d8a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="76" y="250" font-size="25" fill="#f2f0e8" text-anchor="middle" font-weight="700">アルカリ</text>
+<rect x="130" y="214" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M150.0 229.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="214" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="226" cy="241" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="258" y="214" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M278.0 229.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="322" y="214" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M342.0 229.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="214" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M406.0 229.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="214" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="482" cy="241" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="258" y="120" width="64" height="40" fill="#b3261e" stroke="#f2f0e8" stroke-width="2"/>
+<text x="290" y="146.8" font-size="19" fill="#f2f0e8" text-anchor="middle" font-weight="700">引火性</text>
+<rect x="22" y="268" width="108" height="54" fill="#b3261e" stroke="#f2f0e8" stroke-width="2"/>
+<text x="76" y="304" font-size="25" fill="#f2f0e8" text-anchor="middle" font-weight="700">引火性</text>
+<rect x="130" y="268" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M150.0 283.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="268" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M214.0 283.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258" y="268" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="290" cy="295" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="322" y="268" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M342.0 283.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="268" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M406.0 283.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="268" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M470.0 283.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="322" y="120" width="64" height="40" fill="#d8752a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="354" y="146.8" font-size="19" fill="#f2f0e8" text-anchor="middle" font-weight="700">酸化剤</text>
+<rect x="22" y="322" width="108" height="54" fill="#d8752a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="76" y="358" font-size="25" fill="#f2f0e8" text-anchor="middle" font-weight="700">酸化剤</text>
+<rect x="130" y="322" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M150.0 337.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="322" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M214.0 337.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258" y="322" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M278.0 337.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="322" y="322" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="354" cy="349" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="386" y="322" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M406.0 337.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="322" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M470.0 337.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="120" width="64" height="40" fill="#3a6a4a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="418" y="146.8" font-size="19" fill="#f2f0e8" text-anchor="middle" font-weight="700">禁水性</text>
+<rect x="22" y="376" width="108" height="54" fill="#3a6a4a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="76" y="412" font-size="25" fill="#f2f0e8" text-anchor="middle" font-weight="700">禁水性</text>
+<rect x="130" y="376" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M150.0 391.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="376" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M214.0 391.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258" y="376" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M278.0 391.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="322" y="376" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M342.0 391.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="376" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="418" cy="403" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="450" y="376" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M470.0 391.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="120" width="64" height="40" fill="#4a3a5a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="482" y="146.8" font-size="19" fill="#f2f0e8" text-anchor="middle" font-weight="700">毒物</text>
+<rect x="22" y="430" width="108" height="54" fill="#4a3a5a" stroke="#f2f0e8" stroke-width="2"/>
+<text x="76" y="466" font-size="25" fill="#f2f0e8" text-anchor="middle" font-weight="700">毒物</text>
+<rect x="130" y="430" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M150.0 445.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="194" y="430" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="226" cy="457" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="258" y="430" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M278.0 445.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="322" y="430" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M342.0 445.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="386" y="430" width="64" height="54" fill="#f2f0e8" stroke="#8b8d88" stroke-width="1.5"/>
+<path d="M406.0 445.0l24 24m0 -24l-24 24" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="430" width="64" height="54" fill="#d3e2d2" stroke="#8b8d88" stroke-width="1.5"/>
+<circle cx="482" cy="457" r="14" fill="none" stroke="#14704a" stroke-width="5"/>
+<rect x="530" y="120" width="172" height="364" fill="#f2f0e8" stroke="#25343a" stroke-width="3"/>
+<text x="616" y="156.8" font-size="30" fill="#7a2a22" text-anchor="middle" font-weight="700">決まり</text>
+<path d="M544 174L688 174" stroke="#8b8d88" stroke-width="2" fill="none"/>
+<text x="544" y="205" font-size="25" fill="#1f2226" font-weight="700">鍵</text>
+<text x="544" y="232.2" font-size="20" fill="#33373c">二人で開ける</text>
+<path d="M544 250L688 250" stroke="#8b8d88" stroke-width="2" fill="none"/>
+<text x="544" y="281" font-size="25" fill="#1f2226" font-weight="700">台帳</text>
+<text x="544" y="308.2" font-size="20" fill="#33373c">出した量を書く</text>
+<path d="M544 326L688 326" stroke="#8b8d88" stroke-width="2" fill="none"/>
+<text x="544" y="357" font-size="25" fill="#1f2226" font-weight="700">ラベル</text>
+<text x="544" y="384.2" font-size="20" fill="#33373c">無い瓶は触らず</text>
+<path d="M544 402L688 402" stroke="#8b8d88" stroke-width="2" fill="none"/>
+<text x="544" y="433" font-size="25" fill="#1f2226" font-weight="700">地震</text>
+<text x="544" y="460.2" font-size="20" fill="#33373c">扉に鎖をかける</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozZWFiZTgwZS02MWU3LTQ0MzUtYTkyMy04MjlkZjZiNWUyMDQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDqAHExOfLYWuuwgYME9kucAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2NDEwN2NhOC0xZGFhLTQwMzktYWJmOC1lYjI0OTQ0MTA0OWRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo90tET10jOTX4RVmfFd3zeAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggX39TjqH/qe9aR6NZKfqKTbb6OE+9f8gPJ+Phy3be6FOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaE6H1FhAYr/e2ypOOXGvlxkAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHh+NiTksPLY3a7+EyUMBj/TyM+cqr4ZljeuUkTNbZluZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTArZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjNlYWJlODBlLTYxZTctNDQzNS1hOTIzLTgyOWRmNmI1ZTIwNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjAxOGQxMjI0LTg4YTctNGRhYi04N2U4LTdmZjhhOWFkYmUzMnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBff1OOof+p71pHo1kp+opNtvo4T71/yA8n4+HLdt7oU6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggFHVNP7kAzd9OUUXMQ7y9pmw/Tbri+iCFENF1TWJaSPCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggVlqZHsiehSJVCtkJ312u7a7DdWck1Nxpt8dzVTUn5kZ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQKCz/B3gDAVCpMoS2fVM4tPQaFiXsBLuCMKxrbqAV4C9Ujh24LmJ+7VmRfmwAMC5pSK+oHs3ZRkVxOJghAl6ibs=</c2pa:manifest></metadata></svg>

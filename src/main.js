@@ -2,6 +2,7 @@ import { kitShot } from './boss-kit.js';
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
+import { showTips, hideTips } from './tips.js';   // 豆知識 on the loading screen
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { drawAll } from './warm.js';
 import { warmSight } from './vault-sight.js';
@@ -356,7 +357,7 @@ class Game {
   needMap(mapId) { if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId); }
   /** Before every sortie, behind the cover: fetch what the map, the guns and the people need, build the map, wait for its surfaces. 25 s at most (slow line: the rest changes over later, as before). Call uncover() once the raid runs. */
   async prepareRaid(mapId) {
-    cover('区域データを構築中…'); const end = performance.now() + 25000;
+    cover('区域データを構築中…'); showTips(mapId); const end = performance.now() + 25000;
     try {
       preloadProps(this.quality); this.fetchGear();
       await within(Promise.all([awaitMap(mapId, 25000), preloadWeaponModels(), propsReady(), loadChars()]), end);
@@ -365,7 +366,7 @@ class Game {
     } catch (e) { console.error('[ready]', e); }
   }
   async uncover() { if (this.state === 'raid') this.settling = { yaw: 0, gaps: [], n: 0, hold: true };      // nothing is drawn and no time passes until the card is ready
-    await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } return uncover(); }
+    await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } hideTips(); return uncover(); }
   /** Behind the cover, before the clock runs: everything the card has to do for the first time. The first look around used to build its programs and send its pictures one by one, a jolt for each. So: all programs of the map at once, one turn of the camera, then wait until the frames come evenly. 25 s at most. */
   async settle() {
     if (this.state !== 'raid' || !this.composer) return; const r = this.renderer, t0 = performance.now(), end = t0 + 25000, S = this.settling ||= { yaw: 0, gaps: [], n: 0, hold: true }; note('描画を準備中…');
@@ -927,7 +928,7 @@ class Game {
     cam.rotation.set(pitch + vc.x + (Math.random() - 0.5) * sh * 0.05, P.yaw + vc.y + (Math.random() - 0.5) * sh * 0.05, roll + vc.z);
     const it = P.item, d = it ? wstats(it) : null;
     const scoped = this.hud.update(dt, { timeLeft: this.timeLeft, extracts: this.extracts, prompt, extracting: this.extracting && this.extracting.left > 0 ? this.extracting : null });
-    const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x
+    const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, d.glassZoom || 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x
     const fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fovBase() + P.sprintK * 4) / 2) / zoom) * 180 / Math.PI;   // fovBase: settings.js
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     this.vm.root.visible = !scoped && this.state === 'raid';

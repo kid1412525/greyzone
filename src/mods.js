@@ -116,7 +116,7 @@ export function wstats(w) {
     if (slot === 'barrel') s.barrelModel = m.model;
     if (m.ergo) s.ergo = (s.ergo || 50) + m.ergo;
     if (m.magAdd) s.mag = m.magTo?.[s._wid] ?? s.mag + m.magAdd;   // magTo: real capacity per gun (real-attachments.js)
-    if (m.adsZoom) s.adsZoom = m.adsZoom;
+    if (m.adsZoom) { s.adsZoom = m.adsZoom; if (m.scope === false) s.glassZoom = m.adsZoom; }   // glassZoom: prism sights magnify as written (main.js caps the rest at 1.6x)
     if (m.scope !== undefined) s.scope = m.scope;
     if (m.suppressed) s.suppressed = true;
     if (m.noiseMul) s.noiseMul *= m.noiseMul;   // suppressor variants: how far the shot carries

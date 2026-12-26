@@ -1,0 +1,194 @@
+[
+ {
+  "file": "outskirts_loading_steps.svg",
+  "map": "outskirts",
+  "title": "荷役の手順",
+  "room": "中央倉庫",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "outskirts_forklift_check.svg",
+  "map": "outskirts",
+  "title": "フォークリフト始業点検表",
+  "room": "B棟 仮置場",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "outskirts_duty_table.svg",
+  "map": "outskirts",
+  "title": "当番表",
+  "room": "休憩室",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "outskirts_freight_counter.svg",
+  "map": "outskirts",
+  "title": "貨物の受付",
+  "room": "貨物取扱所",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "outskirts_jack_work.svg",
+  "map": "outskirts",
+  "title": "ジャッキ作業",
+  "room": "整備工場",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "outskirts_hand_flags.svg",
+  "map": "outskirts",
+  "title": "手旗の合図",
+  "room": "信号所",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "facility_decon_steps.svg",
+  "map": "facility",
+  "title": "除染の手順",
+  "room": "除染室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "facility_chemical_storage.svg",
+  "map": "facility",
+  "title": "薬品の保管",
+  "room": "薬品庫",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "facility_escape_map.svg",
+  "map": "facility",
+  "title": "避難経路図 1階",
+  "room": "受付",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "facility_entry_pass.svg",
+  "map": "facility",
+  "title": "入構証",
+  "room": "警備室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "facility_menu.svg",
+  "map": "facility",
+  "title": "今週の献立",
+  "room": "食堂",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "facility_frostbite.svg",
+  "map": "facility",
+  "title": "凍傷に注意",
+  "room": "医務室",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "metro_yearend_sale.svg",
+  "map": "metro",
+  "title": "歳末大売出し",
+  "room": "市場",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "metro_station_map.svg",
+  "map": "metro",
+  "title": "構内のご案内",
+  "room": "改札口",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "metro_bath_prices.svg",
+  "map": "metro",
+  "title": "入浴料金",
+  "room": "銭湯",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "metro_izakaya_menu.svg",
+  "map": "metro",
+  "title": "お品書き",
+  "room": "飲み屋横丁",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "metro_hotel_floors.svg",
+  "map": "metro",
+  "title": "館内のご案内",
+  "room": "ホテル",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "metro_garbage_days.svg",
+  "map": "metro",
+  "title": "ごみの出し方",
+  "room": "集合住宅",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "harbor_tide_table.svg",
+  "map": "harbor",
+  "title": "潮位表",
+  "room": "漁協",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "harbor_crane_signals.svg",
+  "map": "harbor",
+  "title": "クレーンの合図",
+  "room": "コンテナターミナル",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "harbor_entry_notice.svg",
+  "map": "harbor",
+  "title": "入港の届け出",
+  "room": "港湾事務所",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "harbor_freezer_rules.svg",
+  "map": "harbor",
+  "title": "閉じ込め防止",
+  "room": "冷凍倉庫",
+  "w": 512,
+  "h": 724
+ },
+ {
+  "file": "harbor_auction_times.svg",
+  "map": "harbor",
+  "title": "せり時間表",
+  "room": "魚市場",
+  "w": 724,
+  "h": 512
+ },
+ {
+  "file": "harbor_life_jacket.svg",
+  "map": "harbor",
+  "title": "救命胴衣の着け方",
+  "room": "貨物船 第八灰浦丸",
+  "w": 512,
+  "h": 724
+ }
+]

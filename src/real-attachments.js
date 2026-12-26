@@ -77,7 +77,7 @@ export const REAL_ATTACH = {
   md_mag762_20: { mesh: 'drum762', name: 'D-50 LR/SR 7.62mm 50連ドラム', short: 'D-50 7.62', model: 'drum', magTo: { w_mr762: 50, w_m1a: 50, w_br762: 50, w_mk20: 50, w_fal: 50 }, desc: '7.62mm用の50連ドラム。どの銃でも50発になる。拡張マガジンより重く、取り回しがわずかに落ちる。' },
   md_tube: { name: 'MXT +3 延長チューブ', short: 'MXT +3' },
   md_fg_vstab: { name: 'BGV-MK46 フォアグリップ「垂直」', short: '垂直' },
-  md_fg_balance: { name: 'M-LOK フォアエンドウェイト「重心」', short: '重心', desc: 'ハンドガードに付ける鋼の重り。縦反動が減り、視点を振ったときの銃のブレや連射後の照準の戻りが良くなる(重心安定性)。操作速度は少し落ちる。' },
+  md_fg_balance: { name: 'M-LOK フォアエンドウェイト「重心」', short: '重心', desc: 'ハンドガードに付ける鋼の重り。縦反動が減り、視点を振ったときの銃のブレや連射後の照準の戻りが良くなる（重心安定性）。操作速度は少し落ちる。' },
   md_fg_hip: { name: 'GripStop K ショートグリップ「即応」', short: '即応' },
   md_supp_c9: { name: 'Omega 9K 短型サプレッサー', short: 'Omega 9K', suppMM: [115, 38] },
   md_supp_h9: { name: 'Wolfman 9mm ヘビーサプレッサー', short: 'Wolfman', suppMM: [190, 41], suppMMp: [130, 41], suppFins: 0 },
