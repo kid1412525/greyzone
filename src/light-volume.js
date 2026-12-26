@@ -76,7 +76,8 @@ const BODY = `
           }
           vec3 lvM_ = lvL; lvI.color = lvC * 1.05;
           if ( lvCc.g > 0.0 ) { float lvK = lvC.g * 1.05, lvJ = lvCc.g, lvW1 = max( dot( lvN, lvL ), 0.0 ) * lvK, lvG = dot( lvN, lvCd ), lvW2 = ( max( lvG, 0.0 ) + 0.34 * smoothstep( 0.02, 0.26, lvG ) * ( 1.0 - abs( lvN.y ) ) ) * lvJ; lvM_ = lvL * ( lvK + 1e-5 ) + lvCd * lvJ; lvM_ = lvW1 + lvW2 > 0.0 ? normalize( lvM_ ) : lvL; lvI.color = uLVLamp / max( uLVLamp.g, 1e-5 ) * min( ( lvW1 + lvW2 ) / max( dot( lvN, lvM_ ), 0.08 ), ( lvK + lvJ ) * 1.5 ); }
-          lvI.direction = normalize( ( viewMatrix * vec4( lvM_, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+          lvI.direction = normalize( ( viewMatrix * vec4( lvM_, 0.0 ) ).xyz ); lvI.visible = true; vec3 lvR = reflectedLight.directSpecular; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+          lvR = reflectedLight.directSpecular - lvR; reflectedLight.directSpecular -= lvR * ( 1.0 - 1.0 / ( 1.0 + 9.0 * smoothstep( 0.03, 0.16, lv_.r ) * max( lvR.g, 0.0 ) ) ); }      /* in the open a lamp lies on a wet floor as a soft streak, never as a white burn */
       #endif
     }
   }
