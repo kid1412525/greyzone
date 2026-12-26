@@ -16,7 +16,7 @@ import { clamp, damp } from '../utils.js';
 import { holdProfile, giveBackProfile } from '../ui/range-ui.js';
 import { toast } from '../ui/inventory-ui.js';
 
-export const ARENAS = { outskirts: { name: '旧第七物流区画', x: 0, z: 0, r: 46 }, metro: { name: '霧ヶ崎旧市街', x: 0, z: 0, r: 44 }, harbor: { name: '灰浦港', x: 0, z: 0, r: 48 } };
+export const ARENAS = { outskirts: { name: '旧第七物流区画', x: 0, z: 0, r: 46 }, metro: { name: '霧ヶ崎旧市街', x: 0, z: 0, r: 44 }, harbor: { name: '灰浦港 コンテナ置き場', x: 80, z: -78, r: 36 } };
 export const GOALS = [5, 10, 20];
 export const RULES = () => ({ map: 'outskirts', gear: 'kit', goal: 10 });
 const RESPAWN = 4, SHIELD = 2, LATE = 0.1, RATE = 1 / 20, TIME = 10 * 60;
@@ -92,7 +92,7 @@ export class Duel {
     g.bots.clear(); g.effects.clear?.(); g.throwables.clear(); g.ground.clear(); g.extracts = []; g.extracting = null; g.xrules.list = []; g.xrules.gen = null; g.squad.members = [];
     g.startUids = new Set(g.allCarried().map((it) => it.uid)); g.startValue = P.carriedValue(); g.dyingT = 0; g.killedBy = null; g.deathRecap = null; g.killcam = null; g.slowMo = 1; g.raidKills = []; g.raidTrail = []; g.spawnPoint = null;
     this.spots(); this.wall(); this.rise(true);
-    g.hud.show(true); g.hud.hintT = 0; g.hud.root?.classList.add('gz-duel-mode'); g.audio.init(); g.audio.setWorld(g); g.audio.setAmbience('raid'); g.audio.setMusic(-1); g.musicLevel = -1; g.musicHold = 0; g.weather?.begin({ time: 'day', weather: 'clear' });
+    g.hud.show(true); g.hud.hintT = 0; g.hud.root?.classList.add('gz-duel-mode'); g.audio.init(); g.audio.setWorld(g); g.audio.setAmbience('raid'); g.audio.setMusic(-1); g.musicLevel = -1; g.musicHold = 0; g.weather?.begin({ time: 'day', weather: 'overcast' });
     const ab = document.querySelector('#pause [data-abandon]'); if (ab) { this.ab = ab.innerHTML; ab.textContent = '対戦から抜ける（拠点へ）'; }
     g.warmGuns?.(); g.input.requestLock(); this.board(); this.link.on.msg = (f, m) => this.hear(f, m); this.link.on.peers = (l, gone) => this.peers(l, gone); this.link.on.lost = (t) => { toast(t, 'bad'); this.leave(); };
     this.peers(this.link.list()); g.hud.toast(`対戦開始 — 先に${this.rules.goal}回倒した人の勝ち`, 'info');
