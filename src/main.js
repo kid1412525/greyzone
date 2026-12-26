@@ -627,6 +627,7 @@ class Game {
   openLoot(target) {
     if (target.kind === 'container') this.containers.prepare(target);
     if (!target.revealed) target.revealed = new Set();
+    if (target.kind === 'corpse' && target.bot) this.searchedBody = target.bot;
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)
     target.title = target.title || target.name;
     this.audio.sfx(target.type === 'safe' ? 'safe_open' : 'search', { kind: SEARCH_SOUND[target.type] || (target.kind === 'corpse' ? 'body' : 'bag') }); this.inv._rustleT = performance.now();
@@ -634,6 +635,7 @@ class Game {
   }
 
   onInvClosed() {
+    this.searchedBody?.toCrate?.(); this.searchedBody = null;
     this.vcursor?.stop();
     this.audio.setMuffle(0);
     if (this.state === 'raid') {
@@ -858,6 +860,7 @@ class Game {
     // nearest the view ray and require the ray to pass within ~0.4 m of it
     let tMax = -1;
     for (const b of this.bots.bots) if (!b.alive && b.loot) {
+      if (b.crate) { if (Math.abs(b.pos.x - eye.x) < 3 && Math.abs(b.pos.z - eye.z) < 3) consider(b.loot, _tmp.set(b.pos.x, b.crate.position.y + 0.18, b.pos.z).clone()); continue; }
       if (Math.abs(b.pos.x - eye.x) > 3 || Math.abs(b.pos.z - eye.z) > 3) continue;
       const A = _ca.set(b.pos.x, b.pos.y + 0.15, b.pos.z);
       const B = b.m?.head ? b.m.head.getWorldPosition(_cb) : _cb.set(b.pos.x, b.pos.y + 1.6, b.pos.z);

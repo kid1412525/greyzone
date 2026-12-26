@@ -1,6 +1,7 @@
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
 import { rateWeight, raidTier } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
+import { corpseCrate } from './corpse-crate.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
 import { ITEMS, def } from './items.js';
@@ -681,10 +682,17 @@ export class Bot {
     if (this.moveDir) {
       this.stuckT += dt;
       if (this.stuckT > 2) {
-        if (this.pos.distanceTo(this.lastPos) < 0.6) { this.path = null; if (this.state === 'patrol') this.setState('idle'); }
+        if (this.pos.distanceTo(this.lastPos) < 0.6) {
+          // walking into something: step off to the side (or back) for a moment, then look for the way again
+          const nav = this.mgr.nav, a = Math.atan2(this.moveDir.x, this.moveDir.z), s = Math.random() < 0.5 ? 1 : -1;
+          const off = [s * Math.PI / 2, -s * Math.PI / 2, Math.PI].map((d) => a + d).find((d) => nav.lineWalkable(this.pos.x, this.pos.z, this.pos.x + Math.sin(d) * 1.6, this.pos.z + Math.cos(d) * 1.6));
+          if (off !== undefined) { this.side = { x: Math.sin(off), z: Math.cos(off), speed: 2.2 }; this.sideT = 0.8; }
+          this.path = null; if (this.state === 'patrol') this.setState('idle');
+        }
         this.stuckT = 0; this.lastPos.copy(this.pos);
       }
     }
+    if (this.sideT > 0) { this.sideT -= dt; this.moveDir = this.side; }
 
     // locomotion
     let tvx = 0, tvz = 0;
@@ -745,7 +753,16 @@ export class Bot {
     if (this.hurtT > 0) m.torso.rotation.z = Math.sin(this.hurtT * 30) * 0.06; else m.torso.rotation.z = 0;
   }
 
+  /** The player has been through this body: a case takes its place, holding what was left. */
+  toCrate() {
+    if (this.alive || this.crate || !this.loot) return;
+    const c = corpseCrate(), phys = this.mgr.game.phys;
+    c.position.set(this.pos.x, phys.groundAt(this.pos.x, this.pos.z, 0.1, this.pos.y + 0.4), this.pos.z); c.rotation.y = this.yaw || 0;
+    this.mgr.group.add(c); this.crate = c; this.m.root.visible = false;
+  }
+
   updateDead(dt) {
+    if (this.crate) return;
     if (!this.v) this.body();
     if (this.v) { if (!this.v.rag) this.fall('thorax'); const R = this.v.rag, { dist, low } = this.sight(); if (R.done) { this.v.detail(dist, low, this.rank); if (!this.alive && !this.pooled) { this.pooled = true; if (!this.suit) { const c = this.v.world(3); this.mgr.game.effects.bloodPool?.(c.x, this.mgr.game.phys.groundAt(c.x, c.z, 0.1, c.y + 0.2), c.z); } } if (this.suit && !this.alive && !this.lampOff) { this.lampOff = true; this.v.dress(suitParts(suitKind(this), false), this.weapon); } return; } this.v.step(dt, null, dist, low, this.rank); followBones(this.m, this.v.rig); const P = this.v.rig.P[0], w = this.fell, cy = Math.cos(w.yaw), sy = Math.sin(w.yaw); this.pos.x = w.x + w.scale * (P.x * cy + P.z * sy); this.pos.z = w.z + w.scale * (-P.x * sy + P.z * cy); this.pos.y = this.mgr.game.phys.groundAt(this.pos.x, this.pos.z, 0.1, w.y + Math.max(0, P.y)); return; }
     if (this.deathT > 1.2) { if (!this.pooled) { this.pooled = true; const c = this.m.torso.getWorldPosition(new THREE.Vector3()); this.mgr.game.effects.bloodPool?.(c.x, this.pos.y, c.z); } return; }
@@ -764,7 +781,7 @@ export class Bot {
     this.mgr.game.phys.moveCharacter(this.pos, this.vel, dt, 0.2, 0.5);
   }
 
-  dispose() { this.v?.dispose(); this.v = null; this.mgr.group.remove(this.m.root); }
+  dispose() { this.v?.dispose(); this.v = null; this.mgr.group.remove(this.m.root); if (this.crate) this.mgr.group.remove(this.crate); }
 }
 
 const KICK = { pistol: 0.85, smg: 0.7, rifle: 1, dmr: 1.6, shotgun: 2.4 };   // how hard a shot goes through the body (1 = assault rifle)
