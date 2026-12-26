@@ -111,10 +111,10 @@ export function ballisticsOf(wdef) {
   return weaponBase(wdef);
 }
 
-/** 飛んでいく弾の速さ (m/s)。金・赤の銃はとても速く、それ以外は目で追える程度に遅くする。 */
+/** 飛んでいく弾の速さ (m/s): 銃ごとの現実の初速。亜音速弾は音速より下。 */
 export function bulletSpeed(wdef, ammoId) {
-  const d = ITEMS[wdef?.id] || wdef;
-  return ballisticsOf(wdef).vel * (d && rarityOf(d) >= 4 ? 1.3 : 0.4) * (ITEMS[ammoId]?.subsonic ? 0.8 : 1);
+  const v = ballisticsOf(wdef).vel;
+  return ITEMS[ammoId]?.subsonic ? Math.min(v, 310) : v;
 }
 
 /** Damage multiplier at distance (m): full up to the falloff start, linear down to minK at 3× range. */
