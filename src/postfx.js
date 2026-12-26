@@ -253,8 +253,8 @@ export function buildComposer(game) {
   const vp = new GunPass(game.viewScene, game.viewCam, () => (smaa.enabled ? 4 : 0), () => (dof.enabled ? dof.params.periph : 0), () => (game.weather?.cur?.rain ? 1 - game.weather.indoorK : 0), () => game.player?.adsK || 0, () => game.vm?.frame);      // 「高」 draws the hands and guns with 4 samples per pixel
   vp.clear = false; vp.clearDepth = true;
   comp.addPass(vp);
-  const vao = new AOPass(game.viewCam, vp, { reach: [0.030, 0.110], near: 1.0, wide: 0.7, tol: [0.006, 0.0012] });   // the same for the hands: where fingers, grip and gun meet
-  vao.enabled = false;
+  const vao = new AOPass(game.viewCam, vp, { reach: [0.034, 0.110], near: 1.35, wide: 0, tol: [0.006, 0.0012], over: true });   // the same for the hands: where fingers, grip and gun meet (few steps, only over the hands, gone while aiming: the gun is out of focus then)
+  vao.enabled = false; vp.depth = () => vao.enabled;
   comp.addPass(vao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.4, 1.0);
   const hp = bloom.materialHighPassFilter;
@@ -372,7 +372,7 @@ export class Gfx {
     menuDofOn = cfg.dof;
     if (P) {
       P.ao.enabled = cfg.ao > 0;
-      P.ao.setLevel(cfg.ao); P.vao.setLevel(cfg.ao);
+      P.ao.setLevel(cfg.ao); P.vao.setLevel(0);
       P.fxaa.enabled = cfg.aa !== 'smaa';
       P.smaa.enabled = cfg.aa === 'smaa';
       if (!cfg.dof) P.dof.enabled = false;
@@ -439,7 +439,7 @@ export class Gfx {
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)
     const thermal = g.composer.passes.some((p) => p.enabled && p.hotMats);
     P.ao.enabled = this.cfg.ao > 0 && !thermal; { const k = g.world?.aoK; P.ao.near = k ? k[0] : 1; P.ao.wide = k ? k[1] : 0.85; if (k && k[0] + k[1] < 0.02) P.ao.enabled = false; }      // world.aoK: a map that brings its own baked corners asks for less, or for none
-    P.vao.enabled = this.cfg.ao > 1 && P.view.enabled && !!g.vm?.root.visible; P.steady.enabled = !thermal && !touchMode && g.settings?.quality !== 'low'; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
+    P.vao.fade = 1 - Math.min(1, (g.player?.adsK || 0) * 1.25); P.vao.enabled = this.cfg.ao > 1 && P.view.enabled && !!g.vm?.root.visible && P.vao.fade > 0; P.steady.enabled = !thermal && !touchMode && g.settings?.quality !== 'low'; P.wet.off = thermal; if (g.effects) g.effects.hot = thermal;
     // ---- world DOF: only ADS periphery / inspect / killcam, never in hip-fire gameplay
     let want = 0;
     const D = P.dof.params;

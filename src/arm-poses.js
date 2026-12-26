@@ -37,12 +37,11 @@ export const FINGERS = {
   cap: { thumb: [0.30, 0.10, 0.10, 0.36, 0.30], index: [0.08, 0.56, 0.66, 0.34], middle: [0.0, 0.62, 0.72, 0.38], ring: [-0.08, 0.68, 0.74, 0.40], pinky: [-0.18, 0.72, 0.70, 0.38] },      // palm on a pommel, fingers laid over the other fist
   press: { thumb: [-0.10, 0, -0.05, 0.12, 0.10], index: [0.05, 0.16, 0.20, 0.10], middle: [0.0, 0.18, 0.20, 0.10], ring: [-0.05, 0.20, 0.22, 0.12], pinky: [-0.12, 0.24, 0.24, 0.14] },
   // index finger through a karambit's ring, the rest open while the blade runs round it
-  // 揚羽: the thumb presses one handle flat on the forefinger, its tail along the palm; the other three lie open beside the plane the loose handle flies in (fitted against that plane; the knife rolls over in the hand for it, melee-blows.js PINCH)
-  flip: { thumb: [0.387, 0.353, 0.165, 0.423, 0.413], index: [-0.071, 0.12, 0.75, 0.40], middle: [-0.045, 0.36, 0.78, 0.48], ring: [0.0, 0.56, 0.95, 0.55], pinky: [0.07, 0.76, 1.10, 0.60] },
-  // the others let go and close together, the forefinger a little behind: never one finger alone hooked over the handles
-  flipOut: { thumb: [0.387, 0.353, 0.165, 0.423, 0.413], index: [-0.071, 0.02, 0.10, 0.08], middle: [-0.045, -0.22, 0.52, 0.34], ring: [0.0, -0.28, 0.62, 0.38], pinky: [0.07, -0.30, 0.72, 0.42] },      // out of the way of the handle that flies round: each finger only while it goes past (melee-motion.js: _part)
-  flipGo: { thumb: [0.387, 0.353, 0.165, 0.423, 0.413], index: [-0.05, 0.25, 0.55, 0.32], middle: [-0.03, 0.62, 0.82, 0.48], ring: [0, 0.80, 0.98, 0.55], pinky: [0.04, 0.98, 1.05, 0.55] },
-  flipIn: { thumb: [0.35, 0.33, 0.07, 0.61, 0.24], index: [0.02, 0.62, 0.62, 0.42], middle: [-0.02, 0.95, 0.95, 0.55], ring: [-0.05, 1.08, 1.02, 0.55], pinky: [-0.09, 1.18, 1.00, 0.45] },
+  // 揚羽: held like a key — one handle flat on the side of the bent forefinger, the thumb on it just behind the pin, the other three curled under them. The loose handle flies round above the fist and never meets a finger
+  flip: { thumb: [0.056, 0.22, 0.26, 0.34, 0.44], index: [-0.08, 0.62, 1.02, 0.50], middle: [-0.02, 0.95, 1.15, 0.55], ring: [0, 1.12, 1.22, 0.55], pinky: [0.03, 1.25, 1.22, 0.50] },
+  // on the way from the fist to that hold, and back
+  flipGo: { thumb: [0.25, 0.20, 0.05, 0.40, 0.45], index: [0.02, 0.95, 1.20, 0.50], middle: [0.04, 1.10, 1.30, 0.60], ring: [0.02, 1.22, 1.35, 0.65], pinky: [0, 1.32, 1.40, 0.65] },
+  flipIn: { thumb: [0.30, 0.18, 0.10, 0.45, 0.45], index: [0.06, 0.80, 1.05, 0.50], middle: [0.06, 1.00, 1.20, 0.60], ring: [0.03, 1.15, 1.30, 0.65], pinky: [0, 1.28, 1.36, 0.65] },
   ring: { thumb: [-0.10, 0, -0.05, 0.15, 0.10], index: [0.02, 0.62, 0.95, 0.50], middle: [0.02, 0.42, 0.55, 0.30], ring: [-0.04, 0.40, 0.50, 0.28], pinky: [-0.12, 0.38, 0.46, 0.26] },
   // handle spinning on the index finger
   // 朧月: a closed fist, only the index laid out through the ring; the claw runs round outside the knuckles (goes with `clear` of the set: worked out together, nothing passes through anything)

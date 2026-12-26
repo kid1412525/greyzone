@@ -191,13 +191,14 @@ function gunMaterial(m) {
 // Bare steel shows nothing but its surroundings: dark ground, a bright strip over the skyline, paler sky overhead. What the hand holds stands near, so the reflection runs along the blade and
 // travels over it as the wrist turns; the rougher the face, the softer its borders. Never less than what a grey card would give back in the same place: no black cut-outs against the sky.
 // x: what the ground gives · y: the strip over the skyline · z: share of the light around that a blade always returns · w: share left at night, bluish like the sky (it must not shine by itself)
-const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.26, 1.7, 0.80, 0.29) };
+const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.36, 1.7, 0.80, 0.40) };
 const STEEL_BLADES = /^melee:(knife|balisong|oboro)$/;
 function steelShader(sh) {
   sh.uniforms.uSteel = STEEL_LOOK;
   sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.32, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 4.6 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
     float u = dot(rr, hemisphereLights[0].direction), env = mix(uSteel.x, 1.0, smoothstep(-w, w, u - 0.02)) * mix(1.0, 0.66, smoothstep(0.40, 1.0, u)) + uSteel.y * (1.0 - 0.75 * material.roughness) * exp(-pow((u - 0.16) / (0.03 + 0.8 * w), 2.0)), dk = smoothstep(0.08, 0.34, envMapIntensity); vec3 day = mix(uSteel.w * vec3(0.72, 0.95, 1.45), vec3(1.0), dk), lm = vec3(0.2126, 0.7152, 0.0722); radiance = mix(radiance, max(radiance, vec3(dot(irradiance + iblIrradiance, lm) * RECIPROCAL_PI * uSteel.z)) * env * day, st); }
-  if (gGold > 0.0) { float nr = `);
+  if (gGold > 0.0) { float nr = `).replace('  float sp = dot(reflectedLight.directSpecular + ', `  gc *= mix(1.0, 0.45, smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop));      // full sun on a satin face: bright steel, not white paper
+  float sp = dot(reflectedLight.directSpecular + `);
 }
 
 // ---------------- skins: the pattern lies under the wear ----------------
@@ -328,15 +329,16 @@ export class GunPass extends RenderPass {
   dispose() { this.free(); this.copy.dispose(); this.soft.dispose(); this.quad.dispose(); this.back.geometry.dispose(); this.back.material.dispose(); }
   render(renderer, write, read) { this.soak(); level(GUN_LOOK.hand); LEVEL.face.value.y = GUN_LOOK.head * this.aim(); LEVEL.face.value.z = this.camera.position.z; this.draw(renderer, read); level(GUN_LOOK.world); LEVEL.face.value.y = LEVEL.face.value.z = 0; }
   soak() { const t = performance.now() / 1000, dt = this.t ? Math.min(1, t - this.t) : 1e3, w = GUN_LOOK.wet ?? this.wet(), v = LEVEL.wet; this.t = t; v.value += (w - v.value) * (1 - Math.exp(-dt / (w > v.value ? 5 : 40))); if (v.value < 0.004) v.value = 0; }      // wet in a few seconds, dry again in a minute or two
+  /** depth(): whether the pass behind this one (AOPass) wants the distances; then target = where they are, box = the pixels they are good for (null = all). */
   draw(renderer, read) {
-    const S = this.scene, cam = this.camera, auto = renderer.autoClear, n = this.renderToScreen ? 0 : this.samples(); let near = this.renderToScreen ? 0 : this.near() * GUN_LOOK.near; if (near < 0.02) near = 0; renderer.autoClear = false;
-    if (!n && !near) { this.free(); renderer.setRenderTarget(this.renderToScreen ? null : read); renderer.clearDepth(); renderer.render(S, cam); renderer.autoClear = auto; return; }
+    this.target = this.box = null; const deep = !this.renderToScreen && !!this.depth?.(), S = this.scene, cam = this.camera, auto = renderer.autoClear, n = this.renderToScreen ? 0 : this.samples(); let near = this.renderToScreen ? 0 : this.near() * GUN_LOOK.near; if (near < 0.02) near = 0; renderer.autoClear = false;
+    if (!n && !near) { this.free(); renderer.setRenderTarget(this.renderToScreen ? null : read); renderer.clearDepth(); renderer.render(S, cam); renderer.autoClear = auto; if (deep && read.depthTexture) this.target = read; return; }
     const W = read.width, H = read.height; if (this.rt && this.rt.samples !== n) this.free();
     if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: n, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); this.rt.texture.name = 'gun'; }
     const rt = this.rt, own = S.matrixWorldAutoUpdate; if (rt.width !== W || rt.height !== H) rt.setSize(W, H);
     if (cam.parent === null) cam.updateMatrixWorld(); S.updateMatrixWorld(); const c = this.cut ? this.cover(W, H) : null; if (c === 0) { renderer.autoClear = auto; return; }
     for (const t of [rt, read]) { t.scissorTest = !!c; if (c) t.scissor.set(...c); else t.scissor.set(0, 0, t.width, t.height); }
-    rt.resolveDepthBuffer = near > 0; this.back.material.uniforms.t.value = read.texture; S.children.unshift(this.back); S.matrixWorldAutoUpdate = false; renderer.setRenderTarget(rt); renderer.clearDepth();
+    rt.resolveDepthBuffer = near > 0 || deep; if (deep) { this.target = rt; this.box = c; } this.back.material.uniforms.t.value = read.texture; S.children.unshift(this.back); S.matrixWorldAutoUpdate = false; renderer.setRenderTarget(rt); renderer.clearDepth();
     if (near) stencil(true); try { renderer.render(S, cam); } finally { if (near) stencil(false); S.children.splice(S.children.indexOf(this.back), 1); S.matrixWorldAutoUpdate = own; }
     if (near) {
       const U = this.soft.uniforms, k = H / 1080, P = cam.projectionMatrix.elements, F = this.frame(), q = P[5] * 0.488 * k * near; let o = null; S.traverseVisible((x) => { if (x.material?.userData?.ret) o = x; }); _m.copy(cam.matrixWorld).invert(); U.t.value = rt.texture; U.d.value = rt.depthTexture; U.px.value.set(1 / W, 1 / H); U.uT.value.set(1 / P[0], 1 / P[5]); U.Rm.value = (F?.focus && !F.beyond ? GUN_LOOK.wide : 15) * k; U.n.value = cam.near; U.f.value = cam.far;
