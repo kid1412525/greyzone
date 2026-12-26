@@ -156,7 +156,7 @@ function nightBox(w, x0, y0, z0, x1, y1, z1) {
 function lights(w, K) {
   const L = townLights(w), hood = (x, y, z, wx, wz) => w.B(x - wx / 2, y, z - wz / 2, x + wx / 2, y + 0.09, z + wz / 2, 'paint', { collide: false, color: '#43484a' });
   for (const [x, z] of [[46, -72], [77, -109], [108, -66]]) { for (const dx of [-0.8, 0.8]) L.halo(x + dx, 17.6, z, 4.2, '#f4f0e0', 2.4); L.spot(x, 17.5, z, 32, 36, true, true); }      // yard masts
-  for (const x of [-1.7, 1.7]) { L.wall(x, 5.95, -45.35, 0, 1, 0.9, 12, 1.0); K.bar([x, 4.9, -45.47], [x, 6.09, -45.47], 0.05, '#3c4143'); K.bar([x, 6.07, -45.49], [x, 6.07, -45.33], 0.05, '#3c4143'); }                                      // the port sign
+  for (const x of [-1.7, 1.7]) { L.wall(x, 5.95, -45.35, 0, 1, 0.9, 12, 1.0); K.bar([x, 4.3, -45.5], [x, 6.09, -45.5], 0.05, '#3c4143'); K.bar([x, 6.07, -45.52], [x, 6.07, -45.33], 0.05, '#3c4143'); }                                      // the port sign
   L.wall(-55.5, 3.7, -28.15, 0, -1, 6, 15); L.wall(-70.15, 2.9, -4.5, -1, 0, 7, 17); L.wall(0.5, 4.75, -63.85, 0, 1, 6, 15); L.wall(28.5, 3.85, -67.85, 0, 1, 5, 13); L.wall(12.15, 4.6, -80.5, 1, 0, 4, 11);      // doors one has to find
   for (const x of [22, 31]) { hood(x, 13.55, 1.6, 0.5, 0.4); w.B(x - 0.2, 13.5, 1.45, x + 0.2, 13.55, 1.75, 'tlampN', { collide: false }); K.bar([x, 13.6, 1.6], [x, 14.1, 1.6], 0.05, '#4a3230'); L.halo(x, 13.4, 1.6, 2.6, '#f4f0e0'); } L.spot(26.5, 13.3, 1.6, 17, 26, true, true);      // under the girder of crane 1
   for (const [x, y, z] of [[17.5, DECK + 2.6, 10.5], [36.5, DECK + 2.6, 10.5]]) { K.rod([x + 1.7, DECK, z - 0.3], [x + 1.7, y + 0.1, z - 0.3], 0.03, 0.03, '#5a5e5c'); K.rod([x + 1.7, y + 0.1, z - 0.3], [x + 1.2, y + 0.1, z - 0.3], 0.02, 0.02, '#5a5e5c'); hood(x + 1.2, y + 0.02, z - 0.3, 0.26, 0.26); w.B(x + 1.12, y - 0.05, z - 0.38, x + 1.28, y + 0.02, z - 0.22, 'tlampN', { collide: false }); L.spot(x + 1.2, y - 0.1, z - 0.3, 2.6, 9, false, true); L.halo(x + 1.2, y - 0.02, z - 0.3, 1.4); }      // gangways
@@ -258,6 +258,7 @@ function roads(w, K, T) {
   w.vehicle(-20.5, -62, 0, 'car'); w.vehicle(96, -12, 0, 'van');
   for (const [x, z] of [[-96, -43], [-30, -37], [30, -43], [88, -37]]) { w.C(x, 0, z, 2.4, 0.85, 0.6, 'concreteDark'); }
   T.lampPost(-90, -45.2, 7); T.lampPost(-40, -45.2, 7); T.lampPost(12, -45.2, 7); T.lampPost(60, -45.2, 7); T.lampPost(104, -34.8, 7);
+  w.B(-2.7, 4.21, -45.47, 2.7, 5.65, -45.41, 'paint', { collide: false, color: '#6d7274' });   // the board itself: the lettering is on its front only
   K.sign('灰浦港', 0, 5.2, -45.4, 's', 5.4, 0.9, { bg: '#1d4a7a', sub: 'HAIURA PORT' });
   K.sign('← 魚市場　　コンテナ埠頭 →', 0, 4.46, -45.4, 's', 5.4, 0.5, { bg: '#e6e3d6', fg: '#1d2f45' });
   for (const x of [-2.5, 2.5]) K.cyl(x, 0, -45.6, 0.1, 5.7, '#5a5e60', { seg: 6 });
