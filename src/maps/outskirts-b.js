@@ -259,6 +259,7 @@ export function railYard(w, K) {
       if (kind !== 'loco') for (const bx of [-4.06, -3.74, 3.74, 4.06]) for (const s of [-1, 1]) {      // bogie springs: thick dark coils between two seats, not bright rings in the air
         const X = x + bx, Z = z + s * 1.02; K.cyl('ometal', X, 0.36, Z, X, 0.42, Z, 0.125, '#1d1e1f', 10); K.cyl('ometal', X, 0.75, Z, X, 0.80, Z, 0.125, '#1d1e1f', 10); K.cyl('ometal', X, 0.42, Z, X, 0.75, Z, 0.082, '#101112', 10); for (let i = 0; i < 4; i++) K.cyl('ometal', X, 0.445 + i * 0.078, Z, X, 0.490 + i * 0.078, Z, 0.112, '#33302d', 10);
       }
+      if (kind === 'gondola') { const q = turn ? -1 : 1; w.C(x + q * 2.85, 1.0, z, 6.9, 0.15, 2.76, 'dirt', { visible: false, noNav: true }); w.C(x - q * 4.1, 1.0, z, 3.6, 0.60, 1.7, 'dirt', { visible: false, noNav: true }); }      // the ballast in it: low at one end, heaped at the other
       if (kind === 'flat') place(w.props.has('container40') ? 'container40' : WM[kind], x, 1.02, z, PI / 2, { tint: color, s: [1, 1, 1.006] });      // its load (collider: wagonBox)
       if (kind === 'boxopen') { place('shipcrate', x - 4.6, 1.02, z + 0.5, 0, { s: 0.75 }); place('shipcrate', x + 4.9, 1.02, z - 0.4, PI / 2, { s: 0.83 }); for (const s of [-1, 1]) place('shipcrate', x, 0, z + s * 2.06, 0, { s: [0.83, 0.42, 0.73] }); }
     });
@@ -315,7 +316,8 @@ export function railYard(w, K) {
   wagon(-124, 119, 'boxopen', '#4a5a3a'); wagon(-98, 119, 'box', '#4a5a3a'); wagon(-70, 119, 'gondola', '#5a3a2a'); wagon(-40, 119, 'flat', '#8a2d22');
   wagon(-128, 107, 'tank', '#3d4144'); wagon(-114, 107, 'tank', '#8a7a52'); wagon(-64, 107, 'box', '#6a4a3a');
   if (w.props.on) wagonLetters(w, lettered);
-  w.lootAt('crate', cx - 17, 1.0, cz - 3); w.lootAt('military', cx + 25, 1.0, cz + 3, 0.2);
+  if (w.props.has('wagon_gondola')) { const low = (x, z) => x + (w.hash(x, z) < 0.5 ? -2.8 : 2.8); w.lootAt('crate', low(-112, 113), 1.15, 112.7); w.lootAt('military', low(-70, 119), 1.15, 118.8, 0.2); }      // on the low end of the ballast, not under it
+  else { w.lootAt('crate', cx - 17, 1.0, cz - 3); w.lootAt('military', cx + 25, 1.0, cz + 3, 0.2); }
   w.lootAt('crate', -124, 1.0, 119.6, 0.3);
   // level crossing at the west gap
   w.B(-161, 0.05, 104.6, -155, 0.27, 121.4, 'wood', { collide: false, uvs: 0.6 });

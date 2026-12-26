@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
-import { fishMarketWork, harborWork, tub } from './harbor-work.js';
+import { fishMarketWork, harborWork, tub, netHeap } from './harbor-work.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
 const PI = Math.PI, NC = { collide: false };
@@ -331,7 +331,8 @@ function village(w, K, T) {
   });
   // net shed (open front) and the tackle shop
   T.bld({ x0: -115, z0: -78, x1: -101, z1: -68, h: 3.4, mat: 'hb_corr', color: '#7d8a80', roof: 'gable', ridge: 'x', roofColor: '#4a4f55', doors: { s: [{ at: -108, w: 8, h: 2.8 }] }, floorMat: 'concreteDark', slabMat: 'wood' });
-  for (let i = 0; i < 4; i++) w.model('netheap', -113.6 + i * 1.5, 0, -76.6, i * 1.7, () => { K.cyl(-113.6 + i * 1.5, 0, -76.6, 0.55, 0.7, ['#3a5a4a', '#5a5a3a', '#2a4a5a', '#6a4a2a'][i], { seg: 9 }); w.C(-113.6 + i * 1.5, 0, -76.6, 1.0, 0.7, 1.0, 'wood', { visible: false }); }, { s: [0.55, 1.1, 0.7] });
+  if (w.props.on) [['#4a3826', 0.62], ['#2b2a27', 0.86], ['#6e4a26', 0.56], ['#3f372c', 0.74]].forEach(([c, h], i) => netHeap(w, -113.6 + i * 1.5, -76.75, 0.74, 0.86, h, c));
+  else for (let i = 0; i < 4; i++) w.model('netheap', -113.6 + i * 1.5, 0, -76.6, i * 1.7, () => { K.cyl(-113.6 + i * 1.5, 0, -76.6, 0.55, 0.7, ['#3a5a4a', '#5a5a3a', '#2a4a5a', '#6a4a2a'][i], { seg: 9 }); w.C(-113.6 + i * 1.5, 0, -76.6, 1.0, 0.7, 1.0, 'wood', { visible: false }); }, { s: [0.55, 1.1, 0.7] });
   w.C(-103, 0, -75, 1.6, 1.2, 3.0, 'wood'); w.lootAt('crate', -106.4, 0, -76.8); w.lootAt('toolbox', -103, 1.2, -75); w.lootAt('crate', -112, 0, -70.2, 0.6);
   H(-82, -78, -70, -68, { n: [{ at: -75.5 }], s: [{ at: -75.5 }] }, { n: [{ at: -79.5, w: 2.2 }], s: [{ at: -79.5, w: 2.2 }] }, () => {   // 釣具店
     w.B(-81.6, 0, -73.6, -77.8, 1.0, -72.8, 'wood'); w.C(-70.8, 0, -73, 0.5, 1.9, 5, 'wood');

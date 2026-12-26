@@ -382,7 +382,7 @@ export class Weather {
     for (const e of world.extracts || []) {
       if (e.y != null || e.noLamp) continue;   // underground / rooftop extracts (facility map) get no pole lamp
       const d = Math.hypot(e.x, e.z) || 1;
-      spots.push({ x: e.x - (e.x / d) * 3.2, z: e.z - (e.z / d) * 3.2, flood: true });
+      spots.push(e.lamp ? { x: e.lamp[0], z: e.lamp[1], flood: true } : { x: e.x - (e.x / d) * 3.2, z: e.z - (e.z / d) * 3.2, flood: true });      // lamp: beside the way where the pole would stand in the middle of it
     }
     if ((world.extracts || []).some((e) => e.name === '北検問所')) spots.push({ x: 7, z: 48 }, { x: -7, z: 72 }, { x: 62, z: 53.5 });
     const poleMat = new THREE.MeshStandardMaterial({ color: '#3b3d3c', roughness: 0.7, metalness: 0.5 });

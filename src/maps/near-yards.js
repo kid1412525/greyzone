@@ -7,13 +7,14 @@
 import { blanket, blanketH, clods, Field } from './blanket.js';
 import { netWall, netHeap, tub, floats } from './harbor-work.js';
 import { townLights, into } from './town-models.js';
+import { cartons } from './cartons.js';
 
 const NC = { collide: false }, H = Math.PI / 2;
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const rim = (x, z, R, e) => sm(0, e, Math.min(x - R[0], z - R[1], R[2] - x, R[3] - z));
 
 /** Hooded lamp on an arm over a door: burns by day, too. */
-function overDoor(w, x, y, z, nx, nz, p, r) {
+export function overDoor(w, x, y, z, nx, nz, p, r) {
   const L = townLights(w), X = x + nx * 0.48, Z = z + nz * 0.48; w.B(Math.min(x, X) - 0.02, y + 0.10, Math.min(z, Z) - 0.02, Math.max(x, X) + 0.02, y + 0.14, Math.max(z, Z) + 0.02, 'paint', { ...NC, color: '#3c4143' });
   w.B(X - 0.19, y, Z - 0.19, X + 0.19, y + 0.10, Z + 0.19, 'paint', { ...NC, color: '#43484a' }); w.B(X - 0.10, y - 0.07, Z - 0.10, X + 0.10, y, Z + 0.10, 'tlamp', NC); L.spot(X, y - 0.16, Z, p, r, false); L.halo(X, y - 0.05, Z, 2.2, '#ffcf8c', 1.5);
 }
@@ -23,7 +24,7 @@ export const SHAKO = [93.5, 26.72, 129.3, 39.2];
 export function shakoWork(w) {
   if (!w.props.on) return; townLights(w).spot(104.75, 2.48, 23.4, 8.5, 12);      // the ceiling lamp that hangs there, burning by day
   // what was still to go on the pickup: two loads side by side, in line with its tail
-  w.fit('load_wrap', 0, 111.95, 0, 33.35, 1.25, 1.95, 1.2, 'paint', { color: '#8a8d86' }); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
+  w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 5, nz: 2, seed: 2, gone: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
 }
 export function shakoAsh(w) {
   if (!w.props.on) return; const R = SHAKO, F = new Field(w), doors = [0, 1, 2, 3].map((i) => 98.15 + i * 6.6);
@@ -63,6 +64,14 @@ export function alleyWork(w) {
   if (!w.props.on) return; overDoor(w, -14.2, 2.70, -84.0, -1, 0, 11, 15);
   // a small truck, loaded for the way out and left
   const x = -24.95, z = -80.6, g = w.traces.ground?.(x, z) || 0; w.solid('keitruck', x, g, z, Math.PI, { tint: '#c9c9bf' }, true); into((...a) => w.props.add(...a), 'load_mix', x, g + 0.655, z + 0.78, H, 1.35, 0.95, 1.25);
+}
+
+// ---------------------------------------------------------------- the other five places of the town: one lamp each, inside or over the door
+export function townLamps(w) {
+  if (!w.props.on) return; const L = townLights(w), hang = (x, y, z, top) => { w.B(x - 0.30, y, z - 0.10, x + 0.30, y + 0.06, z + 0.10, 'tlamp', NC); w.B(x - 0.02, y + 0.06, z - 0.02, x + 0.02, top, z + 0.02, 'paint', { ...NC, color: '#3c4143' }); };
+  overDoor(w, -19.2, 2.52, 10.95, 0, -1, 11, 14);                                                   // 大通り: the side door of the cleaner's
+  hang(8.5, 2.72, -49.3, 3.38); L.spot(8.5, 2.6, -49.3, 15, 16);                                   // きりや: over the first tables
+  hang(-31.4, 2.95, -36.5, 3.58); L.spot(-31.4, 2.8, -36.5, 17, 17);                                // キリマート: over the till
 }
 
 // ---------------------------------------------------------------- 漁協の庭
