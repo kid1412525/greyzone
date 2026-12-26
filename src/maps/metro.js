@@ -141,6 +141,7 @@ function mats(w) {
       lampRed: new THREE.MeshStandardMaterial({ color: '#3a1010', emissive: new THREE.Color('#ff3018'), emissiveIntensity: 1.6 }),
       ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.asphalt.map, roughness: 0.95 }),
       ramp: new THREE.MeshStandardMaterial({ color: '#6f6a62', roughness: 1 }),
+      carpet: new THREE.MeshStandardMaterial({ color: '#4a1c22', roughness: 1, envMapIntensity: 0.15 }),   // the suite's carpet: no shine
       rubble: new THREE.MeshStandardMaterial({ color: '#77746c', roughness: 1, flatShading: true }),
       rail: new THREE.MeshStandardMaterial({ color: '#8a8580', roughness: 0.35, metalness: 0.85 }),
     };
@@ -149,7 +150,7 @@ function mats(w) {
     registerSurface(MATS.ground, 'asphalt', { uvm: 6, tint: 0.95 });   // shares the asphalt map (ground UVs x / 6)
     weatherSurface(MATS.tile, 'floor'); weatherSurface(MATS.wtile, 'wtile'); weatherSurface(MATS.ground, 'asphalt');
   }
-  Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed, mground: MATS.ground, mrail: MATS.rail });
+  Object.assign(w.M, { mtile: MATS.tile, mwtile: MATS.wtile, mlampOn: MATS.lampOn, mlampFlk: MATS.lampFlk, mlampOff: MATS.lampOff, mlampRed: MATS.lampRed, mcarpet: MATS.carpet, mground: MATS.ground, mrail: MATS.rail });
   return MATS;
 }
 

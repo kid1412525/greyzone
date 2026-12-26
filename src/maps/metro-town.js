@@ -279,7 +279,7 @@ function buildings(w, K) {
             { type: 'medcase', x: 43.2, z: -47.3 }, { type: 'jacket', x: 35.4, z: -43.4, rot: 0.4 },
           ],
           props: () => {
-            w.B(30.2, y + 0.012, -47.8, 45.8, y + 0.02, -38.1, 'paint', { collide: false, color: '#5a2228' });   // carpet
+            w.B(30.2, y + 0.03, -47.8, 45.8, y + 0.045, -38.1, 'mcarpet', { collide: false });   // carpet (clear of the boards under it: at their height it shimmered)
             K.bed(33, y, -45.9, true, '#e8e0d0'); w.C(35.3, y, -47.3, 0.6, 0.55, 0.5, 'wood', { noNav: true }); w.C(44.9, y, -43, 0.6, 1.9, 1.6, 'wood');
             K.desk(30.9, y, -41.4, true); K.sofa(38.4, y, -43.6, true, '#3a2a40'); K.table(38.4, y, -42.3, 1.2, 0.6, 0.4);
             K.lamp(38, (L + 1) * FH - 0.3, -43, false, 'on');

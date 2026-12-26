@@ -49,12 +49,12 @@ export const ROSTER = {
     K: { weapons: [['w_rx9', 2], ['w_vk5', 1]], armor: [['ar_patrol', 2], ['ar_soft', 1]], helmet: [['hm_ball', 1]], aim: 0.038, react: [0.35, 0.6], view: 46, hp: 1.45, burst: [2, 4], courage: 0.6, color: 0x4a4e44, pants: 0x34372f },
   },
   marksman: {
-    callsign: '梟', en: 'OWL', role: '狙撃手', aid: 750, roleEn: 'MARKSMAN', tier: 3, price: 72000, lv: 10,
+    callsign: '梟', en: 'OWL', role: '狙撃手', aid: 750, roleEn: 'MARKSMAN', tier: 3, price: 180000, cut: 72000, lv: 10,
     desc: '遠距離の精密射撃。視界が広く、敵を先に見つける。',
     K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.3, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
   },
   gunner: {
-    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', aid: 1200, roleEn: 'GUNNER', tier: 4, price: 115000, lv: 18,
+    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', aid: 1200, roleEn: 'GUNNER', tier: 4, price: 350000, cut: 115000, lv: 18,
     desc: '軽機関銃と重装甲。制圧射撃で敵を釘付けにする。',
     K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 2], ['ar_assault', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.026, react: [0.25, 0.45], view: 55, hp: 1.8, burst: [6, 12], courage: 1, color: 0x33372f, pants: 0x262922 },
   },
@@ -609,7 +609,7 @@ export class SquadDirector {
             if (P.stash.autoAdd(it)) share.push(ITEMS[it.id]?.name || it.id);
             else { const v = Math.round((ITEMS[it.id]?.price || 5000) * 0.6); P.money += v; share.push(`₵${v.toLocaleString()}（倉庫満杯のため換金）`); }
           }
-          const cash = Math.round(m.r.price * 0.1 * (1 + m.kills * 0.5) / 100) * 100;   // small cut of what they found
+          const cash = Math.round((m.r.cut || m.r.price) * 0.1 * (1 + m.kills * 0.5) / 100) * 100;   // small cut of what they found
           if (cash > 0) { P.money += cash; share.push(`₵${cash.toLocaleString()}`); }
         }
       }

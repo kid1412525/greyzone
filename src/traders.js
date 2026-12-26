@@ -199,11 +199,21 @@ export function recordTrade(profile, tid, amount, kind = 'buy') {
 }
 
 // ------------------------------------------------------------ buying
+// 値上げ（2026-12-27）: shelf price at LL1, in ten-thousands of yen. Only what is paid changes: `price` (sale value,
+// drop rates, colour, lock-picking difficulty) stays as it was.
+const SHELF = Object.fromEntries(Object.entries({
+  key_gas: 45, key_whs: 75, key_gar: 60, key_arm: 180, kc_white: 80, kc_yellow: 400, kc_red: 1000,
+  key_fac_arc: 70, kc_fac_srv: 130, kc_fac_bio: 350, kc_fac_dir: 800, key_met_pawn: 70, kc_met_sig: 90, kc_met_ops: 350, kc_met_suite: 750,
+  kc_hb_cold: 50, kc_hb_bond: 220, kc_hb_capt: 420, key_dm_203: 40, kc_dm_ops: 190, kc_dm_gauge: 420,
+  kc_sp_med: 50, kc_sp_vault: 450, kc_sp_cmd: 530,
+  lockpick: 3, lockpick_pro: 24, w_m7: 1000, w_kb: 850, w_mrad: 750,
+}).map(([id, v]) => [id, v * 10000]));
 /** Unit price (per round for ammo) at trader `tid` for this profile's loyalty. */
 export function buyUnit(tid, id, profile = _last) {
   const t = TRADER[tid], d = ITEMS[id];
   if (!t || !d) return Infinity;
   const disc = DISCOUNT[profile ? loyalty(profile, tid) : 1];
+  if (SHELF[id]) return Math.round(SHELF[id] * (1 - disc));
   return Math.max(1, Math.round(d.price * (d.buyMul || 1.2) * (t.markupFor ? t.markupFor(d) : t.markup) * marketBuyMult(d) * (1 - disc)));
 }
 
