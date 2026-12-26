@@ -254,7 +254,10 @@ export class Weather {
     const sun = world.sun;
     sun.color.set(t.sun); sun.intensity = t.sunI * w.sun;
     world.sunDir.set(...(so?.sunDir || t.sunDir)).normalize();
+    { const k = g.lightVol?.enabled && !world.wx ? { overcast: 0.62, rain: 0.5, fog: 0.3 }[o.weather] || 0 : 0, K = LV.uLVKey.value, d = world.sunDir, l = Math.hypot(d.x, d.z) || 1;      // closed sky: the light comes from its bright half (src/light-volume.js), not from a sun with hard shadows
+      K.set(d.x / l * 0.8, 0.6, d.z / l * 0.8, o.time === 'night' ? 0 : k); if (K.w && o.weather === 'overcast') { sun.intensity *= 0.42; if (hemi) hemi.intensity *= 1.85; } else if (K.w && o.weather === 'rain' && hemi) hemi.intensity *= 1.25; }
     g.renderer.toneMappingExposure = t.exposure * w.exp;
+    g.lightVol?.retime();
     this.envBase = t.env * (w.env ?? 1);
     EYE.K = world.wx || !g.lightVol?.enabled ? 1 : { day: 2.1, dusk: 1.6, night: 1 }[o.time] ?? 1;   // a map with its own light model keeps its own exposure
     this.skySun = so?.skySun || t.skySun; this.turnEnv();
@@ -381,7 +384,7 @@ export class Weather {
     const headMat = new THREE.MeshStandardMaterial({ color: '#222', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0, roughness: 0.4 });
     this.lampHeadMat = headMat;
     const poleGeo = new THREE.CylinderGeometry(0.07, 0.1, 5.2, 6), armGeo = new THREE.BoxGeometry(0.08, 0.08, 1.1), headGeo = new THREE.BoxGeometry(0.42, 0.14, 0.6);
-    const glowMat = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ffcf90').multiplyScalar(3.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    const glowMat = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ffcf90').multiplyScalar(3.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
     this.lampGlowMat = glowMat;
     for (const s of spots) {
       const y = terrainH(s.x, s.z);
@@ -420,9 +423,9 @@ export class Weather {
         if (w.axis === 'x') { p.set(a, yc, w.fixed); q.identity(); } else { p.set(w.fixed, yc, a); q.setFromAxisAngle(up, Math.PI / 2); }
         sc.set(w.b - w.a - 0.05, w.y1 - w.y0 - 0.05, 1);
         m.compose(p, q, sc); mesh.setMatrixAt(i, m);
-        // a furnished room with working lamps shows through the glass by itself: only a breath of glow there
+        // a furnished room with working lamps shows through the glass by itself: no glow of its own
         const inside = world.props?.on && (world.rooms || []).some((r) => !r.tent && yc > r.y0 && yc < r.y0 + r.h && [-0.7, 0.7].some((d) => { const wx = w.axis === 'x' ? a : w.fixed + d, wz = w.axis === 'x' ? w.fixed + d : a; return wx > r.x0 && wx < r.x1 && wz > r.z0 && wz < r.z1; }));
-        mesh.setColorAt(i, tone.setScalar(inside ? 0.22 : 1));
+        mesh.setColorAt(i, tone.setScalar(inside ? 0.02 : 1));
       });
       mesh.frustumCulled = false;
       mesh.visible = false;

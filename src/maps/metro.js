@@ -178,6 +178,7 @@ export function buildMetro(w) {
   const K = townModels(w, makeKit(w, rt));
   w.half = M_HALF;
   w.rt = rt;
+  w.skyOver = { night: { top: '#04070e', horizon: '#283853', fog: '#151e2d', bg: '#151e2d', clearHorizon: '#2c3e5c', clearFog: '#18222f', hemi: 0.50 } };
   w.mapView = MAP_VIEW;
   rt.ensurePool();
   rt.navMasks = [UGR.SA, UGR.SB, UGR.SC, UGR.SD, UGR.SH, CRATER, COLLAPSE].map((r) => ({ x0: r.x0 - 0.6, z0: r.z0 - 0.6, x1: r.x1 + 0.6, z1: r.z1 + 0.6 }));
@@ -359,8 +360,8 @@ function underground(w, K, M, rt, rocks) {
   railsAt(-88, 88, -2); railsAt(-88, 88, 2);
   // lamps (platforms + tunnels)
   let li = 0;
-  for (let x = -36; x <= 36; x += 6) for (const z of [-7, 7]) { if (inR(COLLAPSE, x, z)) continue; const k = (li++ * 7) % 11; K.lamp(x, CEIL - 0.42, z, false, k === 3 ? 'flk' : k === 5 || k === 8 || k === 1 ? 'off' : 'on'); }
-  for (let x = -84; x < -40; x += 10) K.lamp(x, CEIL, 0, true, x === -64 ? 'off' : x < -70 ? 'red' : x === -54 ? 'flk' : 'on');
+  for (let x = -36; x <= 36; x += 6) for (const z of [-7, 7]) { if (inR(COLLAPSE, x, z)) continue; const k = (li++ * 7) % 11; K.lamp(x, CEIL - 0.42, z, false, k === 3 ? 'flk' : k === 5 || k === 8 || k === 1 ? 'off' : 'on', 0.42); }
+  for (let x = -84; x < -40; x += 10) if (x !== -64) K.lamp(x, CEIL, 0, true, x === -64 ? 'off' : x < -70 ? 'red' : x === -54 ? 'flk' : 'on');
   for (let x = 46; x < 88; x += 10) K.lamp(x, CEIL, 1.2, true, x === 66 ? 'flk' : x === 56 ? 'off' : 'on');
   // signage: name boards, route map, timetable, notices, advertising
   for (const x of [-22, 2, 30]) { board('st_name', 'n', P.z1 - 0.2, x, H + 2.15, 3.0, x === 2 ? 0.55 : 0); }
@@ -460,7 +461,7 @@ function underground(w, K, M, rt, rocks) {
   K.fd('p_ad2', 'n', -10.2, -0.5, H + 1.7, 1.6, undefined, { out: 0.005 }); K.fb('n', -12.4, -4.2, 3.2, H + 2.0, H + 2.2, 0, 0.02, 'paint', { collide: false, color: '#e8e0c8' });
   for (let i = 0; i < 5; i++) w.C(-3.4 + i * 1.4, H + 1.05, -11.2, 0.5, 0.22, 0.4, 'paint', { collide: false, color: ['#c8a040', '#b83a2a', '#e8e0d0', '#3a6a9a', '#8a5a2a'][i] });
   w.lootAt('crate', 4.3, H, -11.0, 0.3); w.lootAt('crate', 22.8, H, -11.2, 0.4);
-  for (let x = -18; x <= 18; x += 6) for (const z of [-22, -13]) K.lamp(x, CEIL - 0.42, z, false, (x + z) % 4 === 0 ? 'off' : x === 6 && z === -22 ? 'flk' : 'on');
+  for (let x = -18; x <= 18; x += 6) for (const z of [-22, -13]) K.lamp(x, CEIL - 0.42, z, false, (x + z) % 4 === 0 ? 'off' : x === 6 && z === -22 ? 'flk' : 'on', 0.42);
   board('p_evac', 'w', T.x1 - 0.2, -18, H + 1.8, 0.9); board('st_notice', 'w', T.x1 - 0.2, -16.6, H + 1.8, 0.9); board('p_ad3', 'w', T.x1 - 0.2, -13, H + 1.9, 1.8); board('p_ad1', 'e', T.x0 + 0.2, -20, H + 1.9, 1.9, 0.3);
   K.fd('st_staff', 'e', T.x0 + 0.2, -14.5, H + 2.98, 1.2); K.fd('st_green', 's', T.z0 + 0.2, 3.2, H + 2.9, 0.9, undefined, { glow: 0.9 });
   K.vending(23.4, -14, 'w', 'vm_red', H); K.vending(23.4, -15.2, 'w', 'vm_tabako', H);
@@ -566,7 +567,7 @@ function underground(w, K, M, rt, rocks) {
   for (let x = 84.2; x < 87.3; x += 0.45) w.B(x, CEIL - 0.08, -1.3, x + 0.08, CEIL - 0.03, 1.3, 'rust', NC);
   for (let y = TR + 0.4; y < CEIL; y += 0.35) w.B(87.4, y, -0.4, 87.6, y + 0.05, 0.4, 'rust', NC);
   for (const z of [-0.45, 0.45]) w.B(87.4, TR, z - 0.03, 87.6, CEIL, z + 0.03, 'rust', NC);
-  K.lamp(85, CEIL - 0.3, 2.6, true, 'on'); K.fd('st_green', 'w', TE.x1 - 0.2, -2.6, TR + 2.6, 0.9, undefined, { glow: 0.9 });
+  K.lamp(85, CEIL - 0.3, 2.6, true, 'on', 0.3); K.fd('st_green', 'w', TE.x1 - 0.2, -2.6, TR + 2.6, 0.9, undefined, { glow: 0.9 });
   // substation room
   const Mr = UGR.MR;
   uw('x', Mr.z0, Mr.x0 - 0.2, Mr.x1 + 0.2, [hi(80, 3.6)], 'concrete');

@@ -101,7 +101,7 @@ function mats(w) {
 
   M.ofence = chainMat();
   M.ogravel = new THREE.MeshStandardMaterial({ vertexColors: true, map: gravel, roughness: 1 });
-  registerSurface(M.ogravel, 'gravel', { uvm: 4 }); weatherSurface(M.ogravel, 'ground');
+  registerSurface(M.ogravel, 'gravel', { uvm: 4 }); weatherSurface(M.ogravel, 'stone');
   M.ometal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.45 });
   M.omatte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
   M.oroof = new THREE.MeshStandardMaterial({ vertexColors: true, map: M.container.map, roughness: 0.72, metalness: 0.3, side: THREE.DoubleSide });
@@ -110,7 +110,7 @@ function mats(w) {
   M.ograss = new THREE.MeshStandardMaterial({ map: grass, alphaTest: 0.5, roughness: 1 });
   M.ogrime = new THREE.MeshBasicMaterial({ map: grime, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
   M.oglass = new THREE.MeshStandardMaterial({ color: '#1c2428', roughness: 0.12, metalness: 0.85 });
-  M.olampOff = new THREE.MeshStandardMaterial({ color: '#d8d6c8', emissive: new THREE.Color('#fff0d0'), emissiveIntensity: w.props.on ? 1.7 : 0.25, roughness: 0.4 }); (w.powerMats ||= []).push(M.olampOff);
+  M.olampOff = new THREE.MeshStandardMaterial({ color: '#d8d6c8', emissive: new THREE.Color('#fff0d0'), emissiveIntensity: w.props.on ? 1.7 : 0.25, roughness: 0.4 }); (w.powerMats ||= []).push(M.olampOff); M.olampN = M.olampOff.clone(); (w.nightMats ||= []).push(M.olampN);   // street lamps and masts: on a light switch, dark by day
   M.obulb = new THREE.MeshStandardMaterial({ color: '#fff2d8', emissive: new THREE.Color('#ffdba2'), emissiveIntensity: 5, roughness: 0.3 }); w.powerMats.push(M.obulb);
   M.oredlamp = new THREE.MeshStandardMaterial({ color: '#3a1010', emissive: new THREE.Color('#ff2a18'), emissiveIntensity: 1.4 });
   return M;
@@ -749,18 +749,18 @@ export function makeKit(w) {
   };
   /** Soft halo around a lamp, shown after dark only. weather.js drives its opacity (0..1), so the strength is in the colour; haloTexture stays soft where a plain gradient turns into a hard-edged ball. */
   K.halo = (x, y, z, s = 1.6, col = '#ffd9a0') => {
-    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(2.2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y, z); o.scale.setScalar(s * 2.6); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
+    if (!w.props.on) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(2.2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); o.position.set(x, y, z); o.scale.setScalar(s * 2.6); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
   };
   /** Street lamp on an arm from an existing pole at (x, z), reaching (dx, dz) out. Looks only. */
   K.lampArm = (x, z, dx, dz, h = 6.2, p = 7, r = 17) => {
     if (!w.props.on) return; const X = x + dx, Z = z + dz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux);
-    K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); K.rbox('olampOff', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
-    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1))]); K.halo(X, h - 0.05, Z, 1.1);
+    K.beam('ometal', x, h - 0.45, z, X - ux * 0.25, h + 0.06, Z - uz * 0.25, 0.05, '#5b605f'); K.rbox('ometal', X, h + 0.05, Z, 0.62, 0.12, 0.24, yaw, '#6b706e'); K.rbox('olampN', X, h - 0.022, Z, 0.44, 0.03, 0.17, yaw, '#ffffff');
+    (w.lampSpots ||= []).push([X, h - 0.15, Z, p, r, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1)), 0, true]); K.halo(X, h - 0.05, Z, 1.1);
   };
   /** Red obstruction light; its glow shows after dark. */
   K.beacon = (x, y, z, s = 1.5, col = '#ff3020') => {
     K.cyl('ometal', x, y - 0.12, z, x, y, z, 0.05, '#3a3c3d', 8); K.mesh('oredlamp', 'cyl10', x, y + 0.06, z, 0.055, 0.12, 0.055, '#ffffff'); if (!w.props.on) return;
-    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); o.position.set(x, y + 0.06, z); o.scale.setScalar(s * 1.6); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); o.position.set(x, y + 0.06, z); o.scale.setScalar(s * 1.6); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o);
   };
   /** Barrier boom in red and white bands (looks only). */
   K.boom = (x0, y0, z0, x1, y1, z1, t = 0.09) => { const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), n = Math.max(1, Math.round(L / 0.5)), p = (k) => [x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, z0 + (z1 - z0) * k / n]; for (let i = 0; i < n; i++) K.beam('ometal', ...p(i), ...p(i + 1), t, i % 2 ? '#c4c0b2' : '#9a3326'); };
@@ -789,9 +789,9 @@ export function makeKit(w) {
   /** Flood-light mast (unlit prop) — h metres. */
   K.mast = (x, z, h = 9, yaw = 0, lit = 0) => {
     if (lit && w.props.on) {
-      const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1))]);
+      const c = Math.cos(yaw), s = -Math.sin(yaw); (w.lampSpots ||= []).push([x, h - 0.1, z, lit, 24, true, 1, Math.min(46, Math.max(9, h * 2.5 + 1)), 0, true]);
       const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, yaw, 0, 'YXZ')));   // the lamps look to +z, turned down by 0.55
-      for (const q of [-0.52, 0.52]) { const at = (d) => [x + c * q + Math.sin(yaw) * (0.03 + 0.853 * d), 9.37 * h / 9 - 0.523 * d, z + s * q + Math.cos(yaw) * (0.03 + 0.853 * d)]; K.mesh('olampOff', 'box', ...at(0.092), 0.40, 0.30, 0.012, '#ffffff', e.x, e.y, e.z); K.halo(...at(0.17), 1.25); } }   // glowing lens; the halo sits in front of it, clear of the cooling fins
+      for (const q of [-0.52, 0.52]) { const at = (d) => [x + c * q + Math.sin(yaw) * (0.03 + 0.853 * d), 9.37 * h / 9 - 0.523 * d, z + s * q + Math.cos(yaw) * (0.03 + 0.853 * d)]; K.mesh('olampN', 'box', ...at(0.092), 0.40, 0.30, 0.012, '#ffffff', e.x, e.y, e.z); K.halo(...at(0.17), 1.25); } }   // glowing lens; the halo sits in front of it, clear of the cooling fins
     w.model('mast', x, 0, z, yaw, () => {
     K.cyl('ometal', x, 0, z, x, h, z, 0.11, '#55595a', 6);
     K.rbox('ometal', x, h + 0.1, z, 1.6, 0.12, 0.12, yaw, '#3a3d3e');

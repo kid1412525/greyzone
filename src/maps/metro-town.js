@@ -52,10 +52,10 @@ function streets(w, K) {
   for (const [a, b] of [[-90, -66], [-56, 90]]) w.B(a, 0, -8.16, b, 0.13, -8, 'mplaster', { collide: false, color: '#8a887e' });
   w.B(-90, 0, 8, 90, 0.13, 8.16, 'mplaster', { collide: false, color: '#8a887e' });
   // avenue markings: double centre line, lane dashes, crossings, stop lines
-  const avGaps = [[CRATER.x0 - 2, CRATER.x1 + 2]];
+  const avGaps = [[CRATER.x0 - 2, CRATER.x1 + 2]], cross = [-0.5, 60.5]; if (w.props.on) avGaps.push([-6, 5], [55, 66]);      // the centre line ends at the stop lines
   for (const [a, b] of spans(-88, 88, avGaps)) { line(a, -0.24, b, -0.1, '#c8b040'); line(a, 0.1, b, 0.24, '#c8b040'); }
-  for (let x = -88; x < 86; x += 7) for (const z of [-4, 4]) { if (x > CRATER.x0 - 5 && x < CRATER.x1 + 2) continue; if (z < 0 && x > COLLAPSE.x0 - 4 && x < COLLAPSE.x1 + 1) continue; if (Rn() < 0.12) continue; line(x, z - 0.08, x + 3.2, z + 0.08); }
-  for (const cx of [-0.5, 60.5]) { for (let i = -3; i <= 3; i++) line(cx + i * 1.0 - 0.28, -7.4, cx + i * 1.0 + 0.28, 7.4, '#d8d6cc'); line(cx - 5.2, -7.6, cx - 4.8, -0.4); line(cx + 4.8, 0.4, cx + 5.2, 7.6); }
+  for (let x = -88; x < 86; x += 7) for (const z of [-4, 4]) { if (x > CRATER.x0 - 5 && x < CRATER.x1 + 2) continue; if (z < 0 && x > COLLAPSE.x0 - 4 && x < COLLAPSE.x1 + 1) continue; if (Rn() < 0.12 || (w.props.on && cross.some((c) => x < c + 5.2 && x + 3.2 > c - 5.2))) continue; line(x, z - 0.08, x + 3.2, z + 0.08); }
+  for (const cx of cross) { if (w.props.on) for (let z = -7.35; z < 7.2; z += 0.98) line(cx - 2, z, cx + 2, z + 0.47, '#d8d6cc'); else for (let i = -3; i <= 3; i++) line(cx + i * 1.0 - 0.28, -7.4, cx + i * 1.0 + 0.28, 7.4, '#d8d6cc'); line(cx - 5.2, -7.6, cx - 4.8, -0.4); line(cx + 4.8, 0.4, cx + 5.2, 7.6); }
   // side streets: gutters with gratings, edge lines, 止まれ
   const zSpans = { w: spans(-76, 60, [[-72, -66], [-10, 10], [50, 56]]), e: spans(-90, 60, [[-72, -66], [-10, 10], [50, 56]]) };
   for (const [xa, xb, key] of [[-54, -48, 'w'], [50, 56, 'e']]) for (const [a, b] of zSpans[key]) {
@@ -124,7 +124,7 @@ function plaza(w, K) {
   K.counter(18, -22, 22, -19, 0, '#7a3a2a'); w.B(17.8, 2.4, -22.2, 22.2, 2.58, -18.8, 'paint', { color: '#a84a3a', surface: 'metal' });
   for (const [x, z] of [[18, -22], [22, -22], [18, -19], [22, -19]]) w.C(x, 0, z, 0.12, 2.4, 0.12, 'metal', NC);
   w.B(18, 1.05, -22, 22, 2.4, -21.9, 'mshutter', { color: '#a09a88', surface: 'metal' }); K.fascia('f_tabako', 's', -18.8, 20, 2.14, 2.0);
-  K.vending(23.2, -21.3, 'w', 'vm_tabako'); K.vending(23.2, -20.1, 'w', 'vm_red');
+  K.vending(21.45, -22.4, 'n', 'vm_tabako'); K.vending(18.7, -22.4, 'n', 'vm_red');
   w.lootAt('crate', 20, 0, -23.0, 0.2);
   // clock post, notice board, phone booth, post box, bike parking
   G.inst('cyl', -6, 0, -42, 0.22, 4.2, 0.22, '#3a4a50'); w.C(-6, 0, -42, 0.26, 4.2, 0.26, 'metal', { visible: false, noNav: true });
@@ -238,7 +238,7 @@ function buildings(w, K) {
     },
   };
   K.building(DINER); dress(K, DINER, 'ne', 7);
-  K.fascia('f_diner', 's', -47.85, 8.5, 2.95, 4.2); K.awning('s', -47.85, 5.6, 22.6, 2.5, 1.1, '#7a3a2a'); K.lantern(6.6, 2.05, -47.3, 0.34, true); K.lantern(10.4, 2.05, -47.3);
+  K.fascia('f_diner', 's', -47.85, 8.5, 2.95, 4.2); K.awning('s', -47.85, 5.6, 22.6, 2.5, 1.1, '#7a3a2a'); K.lantern(6.6, 2.05, -47.3, 0.34, true, 0.24); K.lantern(10.4, 2.05, -47.3, 0.34, false, 0.24);
   K.aboard('p_beer', 11.6, -46.6, 'x'); K.crates(22.6, -47.3, 3, 2); K.crates(23.2, -47.3, 2, 3); K.sideSign('v_sake', 's', -47.85, 23.2, 4.6, 0.55);
 
   // ---- N3 hotel (4F + roof) with the basement stair to the station link corridor
@@ -254,7 +254,7 @@ function buildings(w, K) {
     },
     inside: (L, y) => {
       if (L === 0) {
-        K.counter(32, -46.2, 38, -45.2, 0, '#5a3a2a'); w.B(31.6, 0, -47.8, 38.4, 2.2, -47.5, 'wood'); K.fd('f_hotel', 's', -47.5, 35, 2.5, 3.2);
+        K.counter(32, -46.2, 38, -45.2, 0, '#5a3a2a'); w.B(31.6, 0, -47.8, 38.4, 2.2, -47.5, 'wood'); if (w.props.has('keyrack')) { for (const x of [33.6, 35.0]) w.props.add('keyrack', x, 1.02, -47.39, 0); w.props.add('frontset', 36.75, 1.05, -45.72, 0.04); w.props.add('frontset', 32.9, 1.05, -45.72, 0, { s: [0.7, 1, 1] }); w.solid('chair', 34.2, 0.012, -46.75, 0, {}, true); } K.fd('f_hotel', 's', -47.5, 35, 2.5, 3.2);
         K.sofa(40.2, 0, -40.2, true); K.sofa(38.2, 0, -31, false); K.table(40.2, 0, -38.9, 1.2, 0.6, 0.4);
         w.lootAt('computer', 35, 1.0, -45.7, PI); w.lootAt('filing', 30.8, 0, -47.0, PI / 2); w.lootAt('jacket', 40.2, 0.42, -40.2, 0.3);
         K.fd('st_exC', 'e', 30.15, -31, 2.5, 2.2); K.fd('p_evac', 'w', 45.85, -38, 1.6, 0.8); K.pots(44.6, -45.6, 2, 'z', 4);
@@ -311,7 +311,7 @@ function buildings(w, K) {
         w.B(66.4, 0, -19.63, 72.4, 0.48, -19.17, 'metal', { visible: false, noNav: true }); w.B(66.9, 0.45, -19.6, 71.9, 0.88, -19.2, 'metal', { visible: false, noNav: true });
       }
       if (L === 1) {
-        K.desk(68, y, -30); K.desk(68, y, -24.5); K.desk(80, y, -26, true); K.lockers(84.2, y, -15, 3, true);
+        K.desk(68, y, -30); K.desk(68, y, -24.5); K.desk(80, y, -26, true); K.lockers(84.2, y, -14.42, 3, true, undefined, true);
         w.lootAt('computer', 67.6, y + 0.75, -30.1); w.lootAt('filing', 73.4, y, -33.4); w.lootAt('jacket', 66.4, y, -27.2, 0.6);
         K.fd('st_route', 's', -33.85, 80, y + 1.8, 3.0);
         // east half = 保線指令室 (locked, mid-tier keycard of this map): its west wall + card door come from addLockedRoom
@@ -345,7 +345,7 @@ function buildings(w, K) {
     doors: [{ side: 's', at: -77, w: 3.0, h: 2.6 }], wins: { n: false, e: false, w: false, s: [] },
     inside: () => {
       w.C(-77, 0, -60, 4, 1.0, 1.4, 'wood'); w.C(-77, 1.0, -60.2, 1.4, 1.5, 0.9, 'paint', { color: '#a8863a' }); w.C(-77, 2.5, -60.2, 0.7, 0.6, 0.6, 'paint', { collide: false, color: '#b8963a' });
-      for (const x of [-79.2, -74.8]) { G.inst('cyl', x, 1.0, -59.8, 0.16, 0.9, 0.16, '#b8963a'); }
+      for (const x of [-79.2, -74.8]) { G.inst('cyl', x, 0, -59.8, 0.16, 1.9, 0.16, '#b8963a'); }
       w.lootAt('jacket', -78.6, 1.0, -59.7, 0.1); w.lootAt('crate', -83.2, 0, -51.0); w.lootAt('safe', -71.0, 0, -61.2, -PI / 2);
       K.tatami(-83.6, -58.4, -70.4, -50.6, 0);
     },
@@ -391,7 +391,7 @@ function buildings(w, K) {
   };
   K.building(WH); dress(K, WH, 'nw', 10);
   K.blockWall(-88, -10.9, -82.8, -10.9, 1.5); K.blockWall(-78.2, -10.9, -72.5, -10.9, 1.5);   // gap at the front door K.blockWall(-70.4, -27, -70.4, -18.2, 1.5); K.pots(-71.4, -14.4, 3, 'z', 7); K.bikes(-71, -21.4, 2, 'z', 12);
-  K.fb('s', -11.85, -79, -74, 1.9, 1.94, 0.6, 0.64, 'metal', NC); K.fd('g_laundry', 's', -11.85, -76.5, 1.46, 2.2, 0.95, { out: 0.62 });
+  K.fb('s', -11.85, -79, -74, 1.9, 1.94, 0.6, 0.64, 'metal', NC); for (const e of [-78.9, -74.13]) K.fb('s', -11.85, e, e + 0.03, 1.87, 1.9, 0, 0.66, 'metal', NC); K.fd('g_laundry', 's', -11.85, -76.5, 1.46, 2.2, 0.95, { out: 0.62 });
 
   // ---- S1 covered market (1F)
   const MARKET = {
@@ -410,6 +410,7 @@ function buildings(w, K) {
         for (let i = 0; i < 5; i++) w.C(x - 1.5 + i * 0.75, 0.95, z + ((i + k) % 2 ? 0.3 : -0.3), 0.6, 0.18 + ((i * 7 + k) % 3) * 0.08, 0.5, 'paint', { collide: false, color: g[i % 3] });
         }, (put) => {
           put('stall', x, 0, z, z === 26 ? PI : 0);
+          if (names[k % 4] === 'f_book' && z === 26 && w.props.has('bookbox')) { for (let i = 0; i < 12; i++) if (w.hash(i, k, 8) > 0.14) put('bookbox', x - 1.62 + (i % 6) * 0.65, 0.945, z + (i < 6 ? -0.42 : 0.30), i < 6 ? PI : 0); return; }
           for (let i = 0; i < 6; i++) { const px = x - 1.6 + i * 0.64, pz = z + ((i + k) % 2 ? 0.36 : -0.36); if (w.hash(px, pz) < 0.24 || [[-40, 26], [-26, 33], [-33, 39]].some(([a, b]) => Math.hypot(a - px, b - pz) < 0.85)) continue; put('producebox', px, 0.945, pz, (w.hash(px, pz, 1) - 0.5) * 0.3 + (w.hash(px, pz, 2) < 0.5 ? PI : 0)); }
         });
         if (z === 26) G.dec2(names[k % 4], x, 2.08, z - 1.1, 'x', 2.2, 0.5, 0.02);
@@ -475,12 +476,17 @@ function buildings(w, K) {
   // ---- SE warehouse (1F, tall) with a mezzanine along the south wall
   const WARE = {
     x0: 60, z0: 18, x1: 86, z1: 44, floors: 1, fh: 6.5, mat: 'mcorr', color: '#7a8a9a', trim: '#2a3a4a', roofProps: false,
-    doors: [{ side: 'w', at: 31, w: 4.5, h: 4.2 }, { side: 'n', at: 74.5, w: 2.0 }, { side: 'e', at: 30.5, w: 2.0 }], wins: { s: false, w: false, n: [], e: [] },
+    doors: [{ side: 'w', at: 31, w: 4.5, h: 4.2 }, { side: 'n', at: 74.5, w: 2.0 }, { side: 'e', at: 30.5, w: 2.0 }], wins: { s: false, w: false, n: [], e: [] }, lit: [0],
     inside: () => {
       for (const z of [24, 30]) K.shelf(64, z, 18, 0, 3.2, 1.2, '#2f5a8a');
       w.B(62, 3.0, 39, 85.85, 3.2, 43.85, 'metal'); for (const x of [62.2, 70, 78, 85.6]) w.C(x, 0, 39.15, 0.16, 3.0, 0.16, 'metal', { noNav: true });
       w.stairs(62.3, 38.2, 'e', 1.4, 3.2, 0, 'metal'); K.rail(67.2, 38.97, 85.85, 39.03, 3.2); K.rail(62.0, 37.46, 66.8, 37.52, 3.2, 0.0); K.rail(66.8, 37.46, 66.86, 38.95, 3.2);
       for (const [x, z] of [[70, 41.6], [73, 41.6], [83, 21]]) { w.C(x, 0, z, 1.2, 0.14, 1.0, 'wood', NC); w.C(x, 0.14, z, 1.1, 1.0, 1.0, 'wood'); }
+      if (w.props.on) {      // a wholesaler's: scale and goods by the stairs, chequer plate on the gallery, one lamp under it
+        w.B(62, 3.2, 39, 85.85, 3.206, 43.85, 'paint', { collide: false, color: '#5a605f' }); for (let x = 63.5; x < 85; x += 1.5) w.B(x - 0.006, 3.2, 39, x + 0.006, 3.208, 43.85, 'paint', { collide: false, color: '#2f3433' });
+        w.solid('platscale', 69.6, 0.04, 37.6, PI); for (const [n, x, z] of [['load_sacks', 72.2, 43.0], ['load_boxes', 80.4, 43.1], ['load_sacks', 82.0, 43.1]]) w.solid(n, x, 3.206, z, 0);
+        const LT = townLights(w); for (const x of [66, 76, 83]) { w.B(x - 0.09, 2.86, 40.9, x + 0.09, 3.0, 41.1, 'paint', { collide: false, color: '#43484a' }); w.B(x - 0.07, 2.83, 40.93, x + 0.07, 2.86, 41.07, 'tlamp', { collide: false }); LT.spot(x, 2.75, 41, 2.0, 9); LT.halo(x, 2.8, 41, 1.0, '#ffcf8c', 1.2); }
+      }
       w.lootAt('crate', 72, 1.55, 24.0); w.lootAt('weaponbox', 84, 3.2, 41.8);
       w.B(71.78, 1.50, 24.6, 72.82, 1.546, 25.24, 'wood', { collide: false }); w.late(() => w.phys.addBox(71.78, 1.44, 24.6, 72.82, 1.546, 25.24, 'wood', { noNav: true })); for (const x of [71.9, 72.66]) { w.B(x, 1.45, 24.6, x + 0.04, 1.50, 25.2, 'metal', { collide: false }); for (let i = 0; i < 6; i++) w.B(x, 1.02 + i * 0.075, 24.6 + i * 0.09, x + 0.04, 1.09 + i * 0.075, 24.72 + i * 0.09, 'metal', { collide: false }); }   // a tray on brackets in front of the rack: that crate stands on it (src/maps/loot-fix.js)
       w.lootAt('crate', 79, 0, 34.2, 0.2); w.lootAt('toolbox', 62.0, 0, 19.0); w.lootAt('military', 77, 3.2, 42.4); w.lootAt('crate', 66, 3.2, 42.6, 0.3);
@@ -557,7 +563,7 @@ function carPark(w, K) {
   K.fd('f_parking', 'w', x0 - 0.125, -52, fh + 0.58, 6.4, undefined, { out: 0.016 }); K.fd('f_parking', 's', z1 + 0.125, 76, 2 * fh + 0.58, 6.4, undefined, { out: 0.016 });
   // pay booth + raised barrier arm on the street side
   w.C(58.4, 0, -58, 1.3, 2.3, 1.3, 'paint', { color: '#c8c4b4' }); w.C(58.4, 2.3, -58, 1.5, 0.1, 1.5, 'paint', { collide: false, color: '#1d4f9a' }); G.glass(57.74, 1.0, -58.5, 57.76, 2.0, -57.5);
-  w.C(59.4, 0, -56.6, 0.3, 1.0, 0.3, 'paint', { color: '#d8a020', noNav: true }); G.inst('box', 59.4, 2.6, -55.2, 0.08, 0.1, 3.4, '#d8d4c8', 0, -0.9, 0);
+  w.C(59.4, 0, -56.6, 0.3, 1.0, 0.3, 'paint', { color: '#d8a020', noNav: true }); G.inst('box', 59.4, 2.24, -55.56, 0.08, 0.1, 3.4, '#d8d4c8', 0, -0.9, 0);
   K.roadSign('p_nobike', 59.2, -41.2, 'w', 1.8, 0.5); K.stain(72, -50, 3, fh + 0.014); K.stain(80, -56, 2.6, 0.03); K.stain(66, -52, 3, 2 * fh + 0.014); G.puddle(78, 2 * fh + 0.012, -57, 1.8, 1.2);
   K.anchors.push([x0, 2 * fh + 0.8, z0], [x0, 2 * fh + 0.8, z1], [x1, 2 * fh + 0.8, z1]);
 }
@@ -575,14 +581,15 @@ function infill(w, K) {
       if (L === 0) {
         K.counter(31.6, -60.5, 37.2, -59.7, 0, '#3a2a1e'); for (let x = 32.2; x <= 36.8; x += 1.15) K.stool(x, 0, -58.9);
         K.shelf(31.6, -63.4, 2.6, 0, 2.0, 0.5, '#3a2a1e'); K.table(36.4, 0, -55, 1.2, 1.2); K.stool(35.4, 0, -55, '#3a3a3a'); K.stool(36.4, 0, -56, '#3a3a3a');
-        for (const x of [32.4, 34.6, 36.6]) K.lantern(x, 2.5, -59.3, 0.3);
+        for (const x of [32.4, 34.6, 36.6]) K.lantern(x, 2.5, -59.3, 0.3, false, 0.42);
+        if (w.props.has('sakeshelf')) { w.props.add('sakeshelf', 33.62, 1.12, -63.70, 0, { s: [0.92, 1, 1] }); w.props.add('yakidai', 36.1, 1.05, -60.15, PI); }   // the grill and the kept bottles
         w.lootAt('jacket', 34.4, 1.0, -60.1, 0.4); w.lootAt('crate', 37.2, 0, -62.6, 0.2); K.fd('p_beer', 'w', 37.85, -57.4, 1.6, 0.8);
       } else { K.tatami(31.2, -63.6, 37.6, -53, y); K.table(34.5, y, -60, 1.4, 0.9, 0.36); K.table(34.5, y, -56, 1.4, 0.9, 0.36); w.lootAt('medcase', 37.2, y, -63.2); w.lootAt('jacket', 34.5, y + 0.36, -56, 1.2); }
     },
   };
   K.building(IZA);
   K.fascia('f_izakaya', 's', -51.85, 33.5, 2.9, 3.4); K.noren('n_sake', 's', -51.85, 33.5, 2.2, 1.8); K.sideSign('v_izakaya', 's', -51.85, 29, 4.4, 0.55);
-  for (const x of [31.2, 32.0, 35.0, 35.8]) K.lantern(x, 2.2, -51.5, 0.34, x === 32.0 || x === 35.0);
+  for (const x of [31.2, 32.0, 35.0, 35.8]) { K.lantern(x, 2.2, -51.5, 0.34, x === 32.0 || x === 35.0, 0.05); K.fb('s', -51.85, x - 0.012, x + 0.012, 2.46, 2.485, 0, 0.37, 'metal', NC); }
   K.crates(30.2, -51.5, 4, 11); K.crates(30.8, -51.5, 2, 12); K.fascia('f_izakaya', 'n', -64.15, 33, 2.9, 3.0);
   K.block({ x0: 38.2, z0: -64, x1: 46, z1: -52, h: 6.6, mat: 'mplaster', color: '#a8949a', shops: 'sn', faces: 'nse', signs: ['f_snack', 'f_mahjong', 'f_kissa'], seed: 21, roof: 'flat' });
   for (const x of [40, 41.6, 43.2, 44.8]) K.lantern(x, 2.25, -51.55, 0.34, x === 43.2);
@@ -605,7 +612,7 @@ function infill(w, K) {
     },
   };
   K.building(RAMEN);
-  K.fascia('f_ramen', 's', -12.85, 33.2, 2.85, 4.4); K.noren('n_ramen', 's', -12.85, 33.5, 2.2, 1.8); K.lantern(31.6, 2.0, -12.4); K.lantern(35.4, 2.0, -12.4, 0.34, true);
+  K.fascia('f_ramen', 's', -12.85, 33.2, 2.85, 4.4); K.noren('n_ramen', 's', -12.85, 33.5, 2.2, 1.8); K.lantern(31.6, 2.0, -12.4, 0.34, false, 0.05); K.lantern(35.4, 2.0, -12.4, 0.34, true, 0.05); for (const x of [31.6, 35.4]) K.fb('s', -12.85, x - 0.012, x + 0.012, 2.26, 2.285, 0, 0.47, 'metal', NC);
   w.B(30.2, 3.3, -19.8, 35.8, 3.36, -13.2, 'mcorr', { collide: false, color: '#8a7a6a' }); K.acUnit('n', -20.15, 34.6, 0.05, true);
   K.block({ x0: 36.2, z0: -20, x1: 46, z1: -13, h: 3.7, mat: 'mplaster', color: '#b4b09c', shops: 's', faces: 'sne', signs: ['f_denki', 'f_clean', 'f_cycle'], seed: 22, roof: 'flat', bay: 3.3 });
   alley(30, -24, 46, -20, '#74726a'); K.trash(44.4, -22.9, 4, 8); K.bikes(38.6, -20.9, 3, 'x', 16); K.crates(30.6, -23.4, 3, 4); G.puddle(41, 0.03, -22, 1.4, 0.6); K.litter(35, -22, 1.8);
@@ -636,7 +643,7 @@ function infill(w, K) {
   // arcade roof over the passage + lanterns + banner
   w.B(-11.4, 3.5, 31.3, 3.4, 3.58, 34.7, 'mcorr', { color: '#b8b48a', surface: 'metal' });
   for (const x of [-11.2, -4, 3.2]) { w.B(x - 0.06, 0, 31.52, x + 0.06, 3.5, 31.64, 'metal', NC); w.B(x - 0.06, 0, 34.36, x + 0.06, 3.5, 34.48, 'metal', NC); w.B(x - 0.06, 3.3, 31.5, x + 0.06, 3.5, 34.5, 'metal', NC); }
-  for (let i = 0; i < 7; i++) K.lantern(-10 + i * 2.1, 3.1, 33, 0.3, i === 5);
+  for (let i = 0; i < 7; i++) K.lantern(-10 + i * 2.1, 3.1, 33, 0.3, i === 5, 0.2);
   townLights(w).bulbs([-10.8, 3.45, 32.1], [3.0, 3.45, 32.1], 5, [1, 2], 1.6, 8, (...a) => K.g.wire(...a));
   w.B(-11.5, 3.6, 32.4, -11.3, 4.5, 33.6, 'paint', { collide: false, color: '#2a2a28' }); G.dec('f_market', -11.5, 4.05, 33, 'w', 1.1, 0.8); G.dec('f_market', 3.5, 4.05, 33, 'e', 1.1, 0.8); w.B(3.3, 3.6, 32.4, 3.5, 4.5, 33.6, 'paint', { collide: false, color: '#2a2a28' });
   alley(-14, 20, -11, 50); alley(3, 22, 6, 50); alley(-11, 31.5, 3, 34.5, '#8a877c'); alley(-14, 44, 30, 50, '#74726a');
@@ -649,7 +656,7 @@ function infill(w, K) {
   // barber pole
   K.g.inst('cyl', 21.6, 1.0, 10.7, 0.2, 0.9, 0.2, '#e8e8e0'); K.g.inst('cyl', 21.6, 1.25, 10.7, 0.21, 0.14, 0.21, '#c8201c'); K.g.inst('cyl', 21.6, 1.55, 10.7, 0.21, 0.14, 0.21, '#1a3a8a'); w.B(21.5, 0, 10.6, 21.7, 1.0, 10.8, 'metal', { noNav: true });
   K.block({ x0: -58.5, z0: 21, x1: -55, z1: 33, h: 3.5, mat: 'msiding', color: '#6f5a42', shops: 'e', faces: 'nsew', signs: ['f_tabako', 'f_kome', 'f_cycle'], seed: 27, roof: 'gable', ridge: 'z', bay: 4 });
-  K.vending(-54.6, 34, 'e', 'vm_tabako'); alley(-62, 20, -58.5, 44, '#74726a'); K.trash(-60.6, 21.4, 4, 12); K.acUnit('w', -58.5, 30, 0.05, true);
+  K.vending(-54.6, 32.5, 'e', 'vm_tabako'); alley(-62, 20, -58.5, 44, '#74726a'); K.trash(-60.6, 21.4, 4, 12); K.acUnit('w', -58.5, 30, 0.05, true);
 
   // ---- loading yards: maintenance office (north side of the avenue) and warehouse (south side)
   K.fence(57.2, -12.6, 62, -12.6, 1.9, '#8a9088'); K.fence(76, -12.6, 88, -12.6, 1.9, '#8a9088');
@@ -875,7 +882,7 @@ function scatter(w, K, rocks) {
   for (let i = 0; i < 26; i++) rocks.push([-68 + Rn() * 14, 0.07, -27.5 + Rn() * 2 + (Rn() < 0.3 ? 31 : 0), 0.12 + Rn() * 0.22]);
   K.crack(-70, -6, 5); K.crack(-52, -14, 4, 0, 2); K.crack(-61, 6.4, 4.4, 0, 4);
   // vending machines, bins and bikes against walls
-  K.vending(-47.3, -58, 'w', 'vm_red'); K.vending(57.3, 24, 'w', 'vm_blue'); K.vending(-25.3, -47.3, 's', 'vm_blue'); K.vending(47.2, -34.4, 'e', 'vm_red'); K.vending(61.3, -37.4, 'n', 'vm_red');
+  K.vending(-47.3, -58, 'w', 'vm_red'); K.vending(59.44, 23.75, 'w', 'vm_blue'); K.vending(-23.55, -47.45, 's', 'vm_blue'); K.vending(47.2, -34.4, 'e', 'vm_red'); K.vending(62.55, -34.55, 'n', 'vm_red');
   K.bikes(-47.2, -34, 4, 'z', 31); K.bikes(57.2, -27, 3, 'z', 32); K.bikes(-56, 14.4, 4, 'x', 33); K.bikes(20.6, -47, 3, 'x', 34); K.bikes(57.3, 34.6, 4, 'z', 35);
   K.trash(-28.6, -52, 5, 21); K.trash(25.2, -60, 4, 22); K.trash(-47.2, -48, 4, 23); K.trash(57.2, -45, 5, 24); K.trash(-56.2, -28.4, 4, 25); K.trash(48.6, 44, 4, 26);
   K.crates(-25.2, -55, 3, 31); K.crates(25, -55.6, 4, 32); K.cardboard(-28.4, -34, 0, 11); K.cardboard(26.8, -40, 0, 12); K.bin(-27, -48.8, '#3a5a3a'); K.bin(27.2, -27.4, '#3a4a6a'); K.bin(49, 12, '#3a5a3a');

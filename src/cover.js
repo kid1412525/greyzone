@@ -235,7 +235,7 @@ const KINDS = {
       build(P, F) {
         const zf = -(ret + T) / 2, H = (i) => F.w.hash(F.cx + i * 1.7, F.cz - i * 0.9), fine = F.w.props.has('brick_a');
         // broken courses on a stepped top (the box edges would read as battlements): loose brick-sized boxes, looks only
-        const teeth = (x0, x1, y, z0, z1, k) => { if (fine) for (let c = 0, a0 = x0, a1 = x1; c < 3; c++) { a0 += H(k + c) * 0.16; a1 -= H(k + c + 7) * 0.16; for (let x = a0, i = 0; x < a1 - 0.08; i++) { const l = Math.min(0.215, a1 - x); if (H(k + c * 5 + i) > 0.25 + c * 0.2) P(x + 0.004, y + c * 0.066, z0 + (H(k + i) < 0.3 ? 0.13 : 0.01), x + l - 0.004, y + c * 0.066 + 0.06, z1 - (H(k + i + 3) < 0.3 ? 0.13 : 0.01), 'brick', { uvs: 0.5, collide: false }); x += 0.223; } } };
+        const teeth = (x0, x1, y, z0, z1, k) => { if (fine) for (let c = 0, a0 = x0, a1 = x1, under = [[x0, x1]], laid; c < 3; c++, under = laid) { laid = []; a0 += H(k + c) * 0.16; a1 -= H(k + c + 7) * 0.16; for (let x = a0, i = 0; x < a1 - 0.08; i++) { const l = Math.min(0.215, a1 - x); if (H(k + c * 5 + i) > 0.25 + c * 0.2 && under.some(([p, q]) => Math.min(q, x + l) - Math.max(p, x) > l * 0.5) && laid.push([x, x + l])) P(x + 0.004, y + c * 0.066, z0 + (H(k + i) < 0.3 ? 0.13 : 0.01), x + l - 0.004, y + c * 0.066 + 0.06, z1 - (H(k + i + 3) < 0.3 ? 0.13 : 0.01), 'brick', { uvs: 0.5, collide: false }); x += 0.223; } } };
         P(-L / 2 - 0.1, 0, zf - 0.08, L / 2 + 0.1, 0.14, zf + T + 0.08, 'concreteDark', { collide: false });   // footing
         for (const [a, b] of hs) {
           const t = ((a + b) / 2 / L) * peak + 0.5;                     // 0 → 1 toward the standing corner
@@ -371,7 +371,7 @@ export function addCover(w) {
     const F = {
       w, cx, cz, q, tr,
       drum(lx, y, lz, color) { const [x, z] = tr(lx, lz); w.model('drum', x, y, z, w.hash(x, z) * 6.283, () => { if (!w._ghost) drums.push([x, y, z, color]); }, { tint: color }); },
-      spool(lx, lz, stand) { const [x, z] = tr(lx, lz); w.model('spool', x, stand ? 0.5 : 0, z, stand ? w.hash(x, z) * 6.283 : -q * Math.PI / 2, () => { if (!w._ghost) spools.push([x, z, stand, q % 2]); }, stand ? { rx: -Math.PI / 2, pre: [0, -0.85, 0] } : {}); },
+      spool(lx, lz, stand) { const [x, z] = tr(lx, lz); w.model('spool', x, stand ? 0.5 : 0, z, stand ? w.hash(x, z) * 6.283 : -q * Math.PI / 2, () => { if (!w._ghost) spools.push([x, z, stand, q % 2]); }, stand ? { rx: -Math.PI / 2, pre: [0, -0.85, 0] } : { snow: 0 }); },      // (lying: snow would only catch in the grooves of its boards)
       /** Blender model(s) in the local frame; legacy() keeps the boxes (src/world.js look / model). */
       model(name, lx, y, lz, lyaw, legacy, o = {}) { const [x, z] = tr(lx, lz); return w.model(name, x, y, z, lyaw - q * Math.PI / 2 + (o.flip && w.hash(x, z) < 0.5 ? Math.PI : 0), legacy, o); },
       look(names, legacy, add) { return w.look(names, legacy, (place) => add((name, lx, y, lz, lyaw, o) => { const [x, z] = tr(lx, lz); place(name, x, y, z, lyaw - q * Math.PI / 2, o); })); },

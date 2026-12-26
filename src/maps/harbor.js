@@ -198,7 +198,7 @@ function mats(w) {
       water: seaMat(),
     };
     registerSurface(MATS.ground, 'slab', { uvm: 6, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.ground, 'slab');
-    registerSurface(MATS.mud, 'ground', { uvm: 8, tint: [0.98, 0.98, 1.06], normal: 0.5 }); weatherSurface(MATS.mud, 'mud');
+    registerSurface(MATS.mud, 'ground', { uvm: 8, tint: [1.42, 1.38, 1.42], normal: 0.5 }); weatherSurface(MATS.mud, 'mud');
   }
   w.M.hb_ground = MATS.ground;
   return MATS;
@@ -214,6 +214,7 @@ export function buildHarbor(w) {
   w.rt = rt;
   w.mapView = MAP_VIEW;
 
+  w.skyOver = { night: { top: '#04070e', horizon: '#283853', fog: '#151e2d', bg: '#151e2d', clearHorizon: '#2c3e5c', clearFog: '#18222f', hemi: 0.62 } };
   // the sun stands over the sea to the south-west: cranes and boats against the light, warm walls when one comes back from the flats
   w.sunOver = { day: { sunDir: [-0.62, 0.40, 0.67], skySun: [-0.62, 0.22, 0.67] }, dusk: { sunDir: [-0.86, 0.15, 0.48], skySun: [-0.86, 0.06, 0.48] } };
   // standing water: the coast road, the aprons, the hosed-down floor of the fish market, leaks in the two warehouses, the lower deck

@@ -209,7 +209,7 @@ export function placeRocks(w, blocked) {
   const g = mulberry32(88), out = [], big = [];
   const push = (x, z, s, k = Math.floor(g() * 5)) => {
     if (blocked(x, z, s) || inPit(x, z, s)) return false;
-    const h = groundH(x, z), sink = s * lerp(0.10, 0.34, g()), r = { x, y: h - sink * ROCK_H[k], z, s, k, ry: g() * 6.283, tx: (g() - 0.5) * 0.5, tz: (g() - 0.5) * 0.5, sy: lerp(0.75, 1.15, g()) }; out.push(r); if (s > 0.42) big.push(r); return true;
+    let lo = 1e9; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) lo = Math.min(lo, groundH(x + p * s, z + q * s)); const h = Math.min(groundH(x, z), lo + (s > 1 ? s * 0.12 : -0.06)), sink = s * lerp(0.10, 0.34, g()), r = { x, y: h - sink * ROCK_H[k], z, s, k, ry: g() * 6.283, tx: (g() - 0.5) * 0.5, tz: (g() - 0.5) * 0.5, sy: lerp(0.75, 1.15, g()) }; out.push(r); if (s > 0.42) big.push(r); return true;
   };
   for (const c of CRATERS) { if (c.r < 3 || c.age > 0.75) continue; const n = Math.round(c.r * (1.5 - c.age) * 1.7); for (let i = 0; i < n; i++) { const a = g() * 6.283, d = c.r * lerp(0.75, 1.9, Math.pow(g(), 1.5)); push(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, Math.min(2.6, 0.16 * Math.pow(1 - g(), -0.62) * (0.7 + c.r * 0.05))); } }
   for (let i = 0; i < 30; i++) { const a = g() * 6.283, d = MINE.R * lerp(0.94, 1.35, g()); push(MINE.x + Math.cos(a) * d, MINE.z + Math.sin(a) * d, 0.25 * Math.pow(1 - g(), -0.6)); }

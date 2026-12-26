@@ -27,7 +27,8 @@ export function addContact(w, parent) {
   for (const it of w.props.items) {
     const n = it.model; if (it.part !== 'body' && propParts(n)?.has('body') || SKIP.test(n)) continue;
     it.m.decompose(_p, _q, _s); _e.setFromQuaternion(_q, 'YXZ'); if (Math.abs(_e.x) > 0.3 || Math.abs(_e.z) > 0.3) continue;
-    const b = it.q.lods[0].boundingBox, x = (b.min.x + b.max.x) / 2 * _s.x, z = (b.min.z + b.max.z) / 2 * _s.z, c = Math.cos(_e.y), s = Math.sin(_e.y), y = _p.y + (b.min.y + it.q.pivot.y * 0) * _s.y;
+    let b = it.q.lods[0].boundingBox; if (n === 'car_wreck_b') { b = b.clone(); b.min.x = -b.max.x; }      // its open door throws no shadow of a whole car
+    const x = (b.min.x + b.max.x) / 2 * _s.x, z = (b.min.z + b.max.z) / 2 * _s.z, c = Math.cos(_e.y), s = Math.sin(_e.y), y = _p.y + (b.min.y + it.q.pivot.y * 0) * _s.y;
     let hx = (b.max.x - b.min.x) / 2 * _s.x, hz = (b.max.z - b.min.z) / 2 * _s.z, k = 0.62, m = 0.16 + 0.10 * Math.min(1.6, (b.max.y - b.min.y) * _s.y);
     if (/^(ceildebris|cables|files|papers|litter|sticks|toolspread|rubbish|tableset)/.test(n)) continue;                                // bits lying about: their bounding box is no footprint
     if (/^(cone_b|files|archive|planks|pipestack|jerrycan|duffel|chunk|rock)/.test(n)) { k = 0.42; m = 0.09; }

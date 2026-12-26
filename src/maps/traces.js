@@ -29,6 +29,7 @@ const RECT = {
 let mat = null, job = null;
 
 /** Start loading the atlas (idempotent; called with the Blender props). */
+const OLD = { papers_a: [[0.50, 0.49, 0.45], 0.72], papers_b: [[0.46, 0.45, 0.42], 0.66] };
 export function preloadTraces(q) {
   if (job || !propsWanted(q)) return job;
   const L = new THREE.TextureLoader();
@@ -73,6 +74,8 @@ export class Traces {
   }
   /** Flat on the floor, sx × sz metres, turned by rot. o: { y (floor height), a (opacity), tint, flip } */
   floor(kind, x, z, sx, sz = sx, rot = 0, o = {}) {
+    if (kind === 'cards') return;      // torn cardboard: read as things to pick up
+    if (OLD[kind] && !o.tint) o = { ...o, a: (o.a ?? 1) * OLD[kind][1], tint: OLD[kind][0] };   // nothing on a floor may look like something to pick up
     if (!this.on) return;
     const y = (o.y ?? this.ground(x, z)) + 0.010, c = Math.cos(rot), s = Math.sin(rot), q = (a, b) => [x + a * c + b * s, y, z - a * s + b * c], hx = sx / 2, hz = sz / 2;
     this.quad(kind, [q(-hx, hz), q(hx, hz), q(hx, -hz), q(-hx, -hz)], [0, 1, 0], o.a ?? 1, o.tint, o.flip);

@@ -724,7 +724,7 @@ export function scatterNature(w, K) {
   for (let i = 0, n = 0; i < 5000 && n < 40; i++) {
     const x = (R() - 0.5) * 258, z = (R() - 0.5) * 258; if (canopyG(x, z) < 0.5 || blocked(x, z, 3.6)) continue; slopeAt(x, z, _s); if (_s.s > 0.9 || _s.s < 0.12) continue; const L = 1.2 + R() * 1.3, yaw = Math.atan2(-_s.x, -_s.z) + (R() - 0.5) * 0.3, ux = Math.cos(yaw), uz = -Math.sin(yaw), r = 0.17 + R() * 0.1;
     let ok = true; for (let q = -1; q <= 1; q += 0.5) if (!clear(x + ux * L * q, z + uz * L * q, 0.42)) { ok = false; break; } if (!ok) continue; const ya = ground(x - ux * L, z - uz * L), yb = ground(x + ux * L, z + uz * L), h = Math.max(ground(x, z), (ya + yb) / 2); if (Math.abs(ya - yb) > 0.9) continue;
-    K.inst.log.push([x, h + r * 0.6, z, L, r, r * 1.05, yaw, 0, 0.9]); for (let q = -0.8; q <= 0.81; q += 0.4) w.C(x + ux * L * q, h - 0.2, z + uz * L * q, 0.5, r * 1.6 + 0.2, 0.5, 'wood', { visible: false, noNav: true }); n++;
+    K.inst.log.push([x, h + r * 0.15, z, L, r, r * 1.05, yaw, 0, 0.9]); for (let q = -0.8; q <= 0.81; q += 0.4) w.C(x + ux * L * q, h - 0.2, z + uz * L * q, 0.5, r * 1.6 + 0.2, 0.5, 'wood', { visible: false, noNav: true }); n++;
   }
   w.dmStats.rocks = K.inst.rock.length; w.dmStats.stumps = K.inst.stump.length; w.dmStats.logs = K.inst.log.length;
 }

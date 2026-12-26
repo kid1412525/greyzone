@@ -161,7 +161,7 @@ export function plantUnder(w, K) {
   // ---- evergreen shrubs and self-sown cedars under and beside the trees
   lattice(2.6, (x, z, h, u, c, rd) => {
     if (rd < 1.4 || c < 0.1 || gravelPad(x, z) || pad(x, z, 'housing')) return; slopeAt(x, z, S); if (S.s > 1.2 || u > (c < 0.6 ? 0.5 : 0.24) * (0.35 + thick(x - 40, z)) * 1.2 || !free(x, z, h, 0.55)) return;
-    const v = R(); put('cross', v < 0.2 && c < 0.75 ? 'naegi' : v < 0.4 && c > 0.35 ? 'aoki' : 'shrub', x, h - 0.06, z, big() * (v < 0.2 ? 0.8 : 0.95), { slope: v >= 0.2 });
+    const v = R(); put('cross', v < 0.2 && c < 0.75 ? 'naegi' : v < 0.4 && c > 0.35 ? 'aoki' : 'shrub', x, h - 0.08 - Math.min(0.16, S.s * 0.16), z, big() * (v < 0.2 ? 0.8 : 0.95), { slope: v >= 0.2 });
   });
   // ---- ivy on retaining walls and old concrete: the builders leave [x0, z0, x1, z1, foot y, height, nx, nz] strips in K.ivy
   for (const [x0, z0, x1, z1, y, h, nx, nz, dens = 1] of K.ivy || []) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 0.75); for (let i = 0; i < n; i++) { const f = (i + R()) / n, q = n1((x0 + f * (x1 - x0)) * 0.13, (z0 + f * (z1 - z0)) * 0.13 + 30); if (q * 0.6 + 0.45 > dens || R() > 0.8) continue; const s = 0.8 + R() * 0.7, sy = Math.min(h, (0.7 + R() * 1.3)); out.wall.push([lerp(x0, x1, f) + nx * (0.03 + R() * 0.05), y - 0.05, lerp(z0, z1, f) + nz * (0.03 + R() * 0.05), s, sy, Math.atan2(nx, nz), 2, 2, 50, 0.9, 0.9 + R() * 0.2, 0.85, 0, 0]); } }

@@ -193,7 +193,7 @@ function deckhouse(w, K, T) {
   T.bld({ x0: 5, z0, x1, z1, y0: L3, h: 2.6, mat: 'hb_hull', color: WHITE, t: 0.25, floor: false, roofColor: '#8a8880', slabMat: 'hb_deck',
     doors: { w: [{ at: 16.5, h: 2.1 }] }, wins: { e: [{ at: 14, w: 4, y0: 1.0, y1: 2.0 }, { at: 20, w: 4, y0: 1.0, y1: 2.0 }], n: [{ at: 8, w: 3, y0: 1.0, y1: 2.0 }, { at: 12.5, w: 3, y0: 1.0, y1: 2.0 }], s: [{ at: 12, w: 3, y0: 1.0, y1: 2.0 }] } });
   T.rail(8.8, 21.1, 13.1, 21.1, L3, 0.95); T.rail(13.1, 21.1, 13.1, 22.8, L3, 0.95);
-  w.B(13.9, L3, 12.4, 14.6, L3 + 1.0, 21.6, 'paint', { color: '#3a4046', surface: 'metal' }); K.cyl(13.4, L3 + 0.9, 17, 0.45, 0.08, '#6a4a2a', { axis: 'x', seg: 10 });
+  w.B(13.9, L3, 12.4, 14.6, L3 + 1.0, 21.6, 'paint', { color: '#3a4046', surface: 'metal' }); K.cyl(13.4, L3 + 0.9, 17, 0.45, 0.08, '#6a4a2a', { axis: 'x', seg: 10 }); K.bar([13.4, L3 + 0.9, 17], [13.95, L3 + 0.9, 17], 0.07, '#4a4a46');
   T.table(6.2, 13, 1.2, 2.4, L3, 0.85);
   w.lootAt('computer', 14.2, L3 + 1.0, 14); w.lootAt('jacket', 6.2, L3 + 0.85, 13); w.lootAt('weaponbox', 7, L3, 22.3); w.lootAt('filing', 5.7, L3, 19.6, PI / 2);
   T.rail(-1.2, 10.8, 5, 10.8, L3); T.rail(-1.2, 23.2, 5, 23.2, L3); T.rail(-1.2, 10.8, -1.2, 23.2, L3);

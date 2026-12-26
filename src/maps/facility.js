@@ -24,6 +24,7 @@ import { addLockedRoom } from '../doors.js';
 import { deriveSafeTable } from '../keys.js';
 import { chainMat } from './outskirts-kit.js';
 import { dressKit, dressMap, dressGround, dressForest, dressTank, onBench } from './facility-dress.js';   // models, room finishes, snow and water (画質 中・高)
+import { townLights } from './town-models.js';
 import { makeDress } from './facility-kit.js';   // merged / instanced dressing (pipes, drifts, rubble, signs, glows)
 
 export const F_HALF = 110;
@@ -178,7 +179,7 @@ function mats(w) {
       carpet: new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 1 }),
       hazard: new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.7 }),
       pane: new THREE.MeshStandardMaterial({ color: '#9fc0c8', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
-      tankGlow: new THREE.MeshStandardMaterial({ color: '#16302c', emissive: new THREE.Color('#2fd8b0'), emissiveIntensity: 0.55, roughness: 0.2, transparent: true, opacity: 0.72, depthWrite: false }),
+      tankGlow: new THREE.MeshStandardMaterial({ color: '#2a2817', emissive: new THREE.Color('#a89a58'), emissiveIntensity: 0.40, roughness: 0.2, transparent: true, opacity: 0.72, depthWrite: false }),
       screen: new THREE.MeshStandardMaterial({ color: '#0a0e12', emissive: new THREE.Color('#4a86c8'), emissiveIntensity: 0.5, roughness: 0.3 }),
       ramp: new THREE.MeshStandardMaterial({ color: '#7a7a76', roughness: 0.95 }),
       tank: new THREE.MeshStandardMaterial({ color: '#a9aea6', roughness: 0.6, metalness: 0.4 }),
@@ -321,7 +322,7 @@ function makeKit(w, Dr) {
       if (axis === 'x') Dr.cyl(a0, y, f1, r, a1 - a0, color, 'x', 8); else if (axis === 'z') Dr.cyl(f1, y, a0, r, a1 - a0, color, 'z', 8); else Dr.cyl(a0, y, a1, r, f1, color, 'y', 8);
     },
     papers(x0, z0, x1, z1, y, n = 8) {
-      for (let i = 0; i < n; i++) { const s = R() < 0.5; w.C(x0 + R() * (x1 - x0), y + 0.022 + i * 0.0006, z0 + R() * (z1 - z0), s ? 0.21 : 0.3, 0.004, s ? 0.3 : 0.21, 'paint', { color: R() < 0.8 ? '#dcd9cc' : '#b8a888', collide: false }); }
+      for (let i = 0; i < n; i++) { const s = R() < 0.5; w.C(x0 + R() * (x1 - x0), y + 0.022 + i * 0.0006, z0 + R() * (z1 - z0), s ? 0.21 : 0.3, 0.004, s ? 0.3 : 0.21, 'paint', { color: R() < 0.8 ? '#8f8c80' : '#7f7460', collide: false }); }
     },
     shards(x0, z0, x1, z1, y, n = 8) {
       for (let i = 0; i < n; i++) w.C(x0 + R() * (x1 - x0), y + 0.024, z0 + R() * (z1 - z0), 0.08 + R() * 0.2, 0.006, 0.06 + R() * 0.16, 'pane', NC);
@@ -496,7 +497,7 @@ function ground(w, M) {
   ramp.receiveShadow = true;
   w.objects.add(ramp);
   for (let z = z0 + 1.5; z < z1 - 0.5; z += 1.6) {   // anti-slip grooves (visual)
-    const y = facilityHeight(0, z) + 0.02;
+    const y = facilityHeight((x0 + x1) / 2, z + 0.06) - 0.02;   // on the slope
     w.B(x0 + 0.4, y, z, x1 - 0.4, y + 0.03, z + 0.12, 'paint', { collide: false, color: '#c8a020' });
   }
   w.B(MB.x0, L_B1 - 0.1, MB.z0, MB.x1, L_B1, MB.z1, 'concreteDark', { collide: false, uvs: 0.18 });
@@ -618,7 +619,7 @@ function researchBuilding(w, K, M, rt, Dr) {
     props: (ww) => {
 K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-34.5, -33.4]) { ww.C(fx, B1, -51.35, 1.0, 2.0, 0.8, 'paint', { color: '#e4e6e0' }); ww.C(fx + 0.36, B1 + 0.9, -50.93, 0.04, 0.5, 0.03, 'metal', NC); } });   // cold storage
       K.as('labbench', 1, -35.45, B1, -47.9, 0.7, 0.9, 4.8, () => ww.B(-35.8, B1, -50.3, -35.1, B1 + 0.9, -45.5, 'paint', { color: '#d0d3cc' }), { rep: true });                                 // sample bench
-      for (const tz of [-48.4, -47.4]) { ww.C(-35.45, B1 + 0.9, tz, 0.36, 0.5, 0.36, 'tankGlow', NC); Dr.glow(-35.45, B1 + 1.2, tz, '#1fae90'); }   // sample jars
+      for (const tz of [-48.4, -47.4]) { ww.C(-35.45, B1 + 0.9, tz, 0.36, 0.5, 0.36, 'tankGlow', NC); Dr.glow(-35.45, B1 + 1.2, tz, '#8f8a5a'); }   // sample jars
       ww.B(-35.8, B1 + 0.013, -51.8, -32.8, B1 + 0.024, -42.4, w.props.on ? 'vinyl' : 'lino', { collide: false, uvs: 0.25, ...(w.props.on ? { color: '#8f958c' } : {}) });
       ww.B(-32.82, B1 + 0.005, -47.9, -32.6, B1 + 0.012, -46.1, 'hazard', { collide: false, uvs: 1 });               // threshold
       K.lamp(-34.3, B1 + WH, -47, true); K.light(-34.3, -47, B1, WH - 0.02);
@@ -786,7 +787,7 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   for (const bx of [-4.6, 4.6]) K.as('bench', 0, bx, F, -17.6, 2.2, 0.45, 0.6, () => w.C(bx, F, -17.6, 2.2, 0.45, 0.6, 'paint', { color: '#5a4a3a' }));
   for (const sx of [-2.6, 2.6]) K.as('gatepost', 0, sx, F, -22.6, 0.3, 1.05, 1.45, () => { w.C(sx, F, -22.6, 0.25, 1.0, 1.4, 'paint', { color: '#70767a' }); w.C(sx, F + 1.0, -22.6, 0.3, 0.05, 1.45, 'paint', { collide: false, color: '#2a2e30' }); });   // security gates
   K.as('gatepost', 0, 0, F, -22.6, 0.3, 1.05, 1.45, () => w.C(0, F, -22.6, 0.25, 1.0, 1.4, 'paint', { color: '#70767a' }));
-  K.as('vending', 0, -5.3, F, -29.5, 0.95, 1.9, 0.8, () => { w.C(-5.3, F, -29.5, 0.9, 1.9, 0.8, 'paint', { color: '#2e4a6a' }); w.C(-5.3, F + 0.7, -29.08, 0.7, 1.0, 0.02, 'paint', { collide: false, color: '#10161c' }); });        // vending machine
+  K.as('vending', 1, -5.48, F, -29.5, 0.8, 1.9, 0.95, () => { w.C(-5.48, F, -29.5, 0.8, 1.9, 0.9, 'paint', { color: '#2e4a6a' }); w.C(-5.06, F + 0.7, -29.5, 0.02, 1.0, 0.7, 'paint', { collide: false, color: '#10161c' }); });        // vending machine
   K.as('deadplant', 0, 5.2, F, -30.8, 0.8, 1.35, 0.7, () => { w.C(5.2, F, -30.8, 0.7, 0.5, 0.7, 'paint', { color: '#6a5a48' }); Dr.cyl(5.2, F + 0.5, -30.8, 0.03, 0.9, '#4a3a2a', 'y', 5); });                                             // dead plant
   for (const gx of [-1.5, 1.5]) w.B(gx - 0.03, F + 2.3, -16.05, gx + 0.03, F + 2.8, -15.95, 'paint', { collide: false, color: '#2b3033' });
   w.B(-1.6, F + 2.3, -16.03, 1.6, F + 2.8, -15.97, 'pane', NC);
@@ -804,10 +805,10 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   K.as('counter', 3, 19.3, F, -24, 0.95, 1.05, 6, () => { w.C(19.3, F, -24, 0.9, 1.0, 6, 'paint', { color: '#8a8f88' }); w.C(19.3, F + 1.0, -24, 1.0, 0.05, 6.1, 'paint', { collide: false, color: '#c4c8c2' }); }, { rep: true, tint: '#aeb2ac' });
   for (const tz of [-26.2, -25, -22]) w.C(19.3, F + 1.05, tz, 0.42, w.props.on ? 0.018 : 0.06, 0.32, 'paint', { collide: false, color: w.props.on ? '#7d8a80' : '#b08a4a' });   // trays
   for (const [vx, vc] of [[7.0, '#8a2a22'], [8.0, '#d0d2cc']]) K.as(vx < 7.5 || !w.props.has('fridge') ? 'vending' : 'vending_b', 0, vx, F, -31.4, 0.95, 1.9, 0.75, () => w.C(vx, F, -31.4, 0.9, 1.9, 0.7, 'paint', { color: vc }));   // vending machines
-  w.B(15.2, F, -25.8, 17.6, F + 0.5, -23.4, 'concreteDark'); w.B(15.7, F + 0.5, -25.3, 17.1, F + 1.0, -23.9, 'concreteDark');
-  Dr.rubble(16.4, F + 0.5, -24.6, 1.5, 20, 0.2); Dr.rubble(16.4, F, -24.6, 2.4, 16, 0.16);
+  w.look('slabfall', () => { w.B(15.2, F, -25.8, 17.6, F + 0.5, -23.4, 'concreteDark'); w.B(15.7, F + 0.5, -25.3, 17.1, F + 1.0, -23.9, 'concreteDark'); }, (put) => put('slabfall', 16.3, F, -24.6, 0));   // the bay of the rest room that fell
+  Dr.rubble(16.4, w.props.has('slabfall') ? F : F + 0.5, -24.6, 1.5, 20, 0.2); Dr.rubble(16.4, F, -24.6, 2.4, 16, 0.16);
   w.lootAt('jacket', 13.5, F + 0.75, -21, 2.0); w.lootAt('crate', 8.2, F, -17.2); w.lootAt('crate', 18.8, F, -17.4, 0.4);
-  K.as('fridge', 3, 19.48, F, -19.75, 0.72, 1.85, 0.8, () => w.C(19.48, F, -19.75, 0.72, 1.85, 0.8, 'paint', { color: '#d4d6d0' }));
+  K.as('fridge', 3, 19.48, F, -21.5, 0.72, 1.85, 0.8, () => w.C(19.48, F, -21.5, 0.72, 1.85, 0.8, 'paint', { color: '#d4d6d0' }));
   if (w.props.on) for (const [n, x, y, z, yaw] of [['cookset', 19.3, 1.05, -23.5, -PI / 2], ['cookset', 19.25, 1.05, -26.6, -PI / 2 + 0.2], ['bedroll', 6.75, 0, -20.4, 0.08], ['bedroll', 6.75, 0, -22.6, -0.05], ['duffel', 6.5, 0, -21.5, PI / 2], ['waterpack', 6.5, 0, -23.9, PI / 2], ['trashbag', 9.0, 0, -31.45, 0.4], ['trashbag', 9.6, 0, -31.5, 2.0]]) if (w.props.has(n)) w.props.add(n, x, F + y, z, yaw);   // the last people of the station slept and cooked here
   K.lamp(13, F + WH, -24); K.light(11, -24.5, F); S('配膳口', 'KITCHEN', 19.88, F + 2.5, -24, 'w', 1.2);
   // equipment storage + loading dock
@@ -844,10 +845,10 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   for (const [tx, st] of [[26.2, 1], [27.6, 1], [29, 0]]) {   // specimen tanks (the last one is smashed)
     const tk = (fn) => K.as(st ? 'spectank' : 'spectank_b', 0, tx, F, -50.9, 1.0, st ? 2.32 : 0.86, 1.0, fn);
     tk(() => { Dr.cyl(tx, F, -50.9, 0.5, 0.35, '#3a4046', 'y', 12); w.C(tx, F, -50.9, 0.9, st ? 2.3 : 0.4, 0.9, 'metal', { visible: false }); if (st) { w.C(tx, F + 0.35, -50.9, 0.72, 1.7, 0.72, 'tankGlow', NC); Dr.cyl(tx, F + 2.05, -50.9, 0.5, 0.25, '#3a4046', 'y', 12); } });
-    if (st) { Dr.glow(tx, F + 1.2, -50.9, '#1fae90'); }
+    if (st) { Dr.glow(tx, F + 1.2, -50.9, '#8f8a5a'); if (w.props.on) { const M = new THREE.Mesh(new THREE.CylinderGeometry(0.394, 0.394, 1.55, 30, 1, true), (w.M.murk ||= new THREE.MeshStandardMaterial({ color: '#3a3620', roughness: 0.16 }))); M.position.set(tx, F + 1.215, -50.9); M.receiveShadow = true; w.objects.add(M); } }   // preserving fluid gone brown: the blue-green of the game belongs to the inspection tape
     else { K.shards(28.2, -50.6, 29.8, -49.4, F, 12); w.C(tx, F + 0.35, -50.9, 0.72, 0.3, 0.72, 'pane', NC); }
   }
-  K.as('fumehood', 0, 11.2, F, -41, 1.4, 2.1, 0.9, () => { w.C(11.2, F, -41, 1.4, 2.1, 0.9, 'paint', { color: '#cfd2cc' }); w.C(11.2, F + 1.0, -40.53, 1.2, 0.8, 0.02, 'pane', NC); });   // biosafety cabinet
+  K.as('fumehood', 1, 10.58, F, -41, 0.9, 2.1, 1.4, () => { w.C(10.58, F, -41, 0.9, 2.1, 1.4, 'paint', { color: '#cfd2cc' }); w.C(11.05, F + 1.0, -41, 0.02, 0.8, 1.2, 'pane', NC); });   // biosafety cabinet
   K.chair(15, F, -42.8, PI); K.chair(24, F, -45.3, 0, true); K.papers(11, -50, 27, -40, F, 12);
   Dr.drift(24.4, F, -51.2, 1.6, 0.7, 0.2); Dr.drift(14.5, F, -51.3, 1.3, 0.9, 0.2);
   w.lootAt('medcase', 17.5, F + 0.91, -44); w.lootAt('computer', 26.0, F + 0.91, -44.2); w.lootAt('medcase', 11.0, F, -47.0, PI / 2);
@@ -939,6 +940,7 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
     K.as('ivstand', 0, bx + 0.7, S2, -51.2, 0.5, 1.9, 0.5, () => { Dr.cyl(bx + 0.7, S2, -51.2, 0.02, 1.8, '#b8bcb8', 'y', 5); w.C(bx + 0.7, S2 + 1.55, -51.2, 0.12, 0.22, 0.05, 'pane', NC); });   // IV stand
   }
   for (const cx of [15.5, 19.5, 23.5]) K.as('curtain', 1, cx, S2 + 0.3, -50.3, 0.12, 1.75, 2.6, () => w.C(cx, S2 + 0.3, -50.3, 0.04, 1.7, 2.6, 'paint', { color: '#8fb0a4' }), { rep: true, tint: '#9db8ac' });   // curtains
+  for (const cx of [15.5, 19.5, 23.5]) { for (const z of [-51.58, -49.02]) { w.B(cx - 0.015, S2, z - 0.015, cx + 0.015, S2 + 2.06, z + 0.015, 'metal', NC); w.B(cx - 0.22, S2, z - 0.02, cx + 0.22, S2 + 0.03, z + 0.02, 'metal', NC); } w.B(cx - 0.012, S2 + 2.03, -51.58, cx + 0.012, S2 + 2.055, -49.02, 'metal', NC); }   // on stands
   K.as('locker', 0, 30.8, S2, -51.3, 2.4, 1.9, 0.6, () => { w.C(30.8, S2, -51.3, 2.4, 1.9, 0.6, 'paint', { color: '#e0e2dc' }); for (const gx of [30.2, 31.4]) w.C(gx, S2 + 0.9, -50.99, 1.0, 0.9, 0.012, 'pane', NC); }, { rep: true, tint: '#d8dcd4' });
   K.desk(27, S2, -37.2, false, 1); K.chair(27, S2, -38.2, 0); K.as('hospbed', 1, 15, S2, -40.5, 1.9, 0.98, 0.7, () => { w.C(15, S2, -40.5, 1.9, 0.8, 0.7, 'paint', { color: '#c9ccc6' }); w.C(15, S2 + 0.8, -40.5, 1.9, 0.08, 0.7, 'paint', { collide: false, color: '#5d7a86' }); });
   K.chair(22.5, S2, -42, 0, true); K.papers(11, -48, 31, -37, S2, 12); Dr.drift(22, S2, -51.3, 1.4, 0.8, 0.2); K.shards(15, -51.6, 29, -50.9, S2, 10);
@@ -1054,7 +1056,7 @@ K.as('fridge', 0, -33.95, B1, -51.35, 2.1, 2.0, 0.8, () => { for (const fx of [-
   for (const [qx, qz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) w.C(qx, 0, qz, 0.56, L_RF + 1.0, 0.56, 'concreteDark', NC);
   for (const [px, pz] of [[-12, z1 + 0.3], [12.5, z1 + 0.3], [-30.5, z0 - 0.3], [-3, z0 - 0.3], [9, z0 - 0.3], [x0 - 0.3, -44], [x1 + 0.3, -46.5]]) Dr.cyl(px, 0.1, pz, 0.07, L_RF + 0.6, '#4a4f50', 'y', 6);
   // wall-mounted condensers (above head height), door lamps, signs
-  for (const [ax, az, sx] of [[-20, z0 - 0.5, 0], [6, z0 - 0.5, 0], [x1 + 0.5, -47, 1], [x0 - 0.5, -24, 1]]) K.as('aircon', sx ? (ax > 0 ? 1 : 3) : az < MB.z0 ? 2 : 0, ax, 2.9, az, sx ? 0.5 : 1.1, 0.8, sx ? 1.1 : 0.5, () => w.C(ax, 2.9, az, sx ? 0.6 : 1.1, 0.8, sx ? 1.1 : 0.6, 'metal', NC));
+  for (const [ax, az, sx] of [[-20, z0 - 0.44, 0], [6, z0 - 0.44, 0], [x1 + 0.44, -47, 1], [x0 - 0.44, -24, 1]]) K.as('aircon', sx ? (ax > 0 ? 1 : 3) : az < MB.z0 ? 2 : 0, ax, 2.9, az, sx ? 0.5 : 1.1, 0.8, sx ? 1.1 : 0.5, () => w.C(ax, 2.9, az, sx ? 0.6 : 1.1, 0.8, sx ? 1.1 : 0.6, 'metal', NC));
   for (const [lx, lz] of [[14.5, z0 - 0.3], [28, z1 + 0.3], [x0 - 0.3, -33.5], [0, -13.7]]) { w.C(lx, lz === -13.7 ? 2.9 : 2.75, lz, 0.4, 0.1, 0.25, 'lamp', NC); Dr.glow(lx, 2.6, lz, '#ffe6b8', true); }
   S('搬入口', 'LOADING', 28, 3.6, z1 + 0.215, 's', 2.0, 'blue'); S('第二実験室 通用口', '関係者以外立入禁止', 14.5, 2.7, z0 - 0.215, 'n', 1.6, 'red');
   S('非常口', 'EXIT', x0 - 0.215, 2.7, -33.5, 'w', 1.0, 'green'); S('地下駐車場', 'B1 PARKING ▼', -28, 1.5, z1 + 0.215, 's', 2.4, 'blue');
@@ -1187,6 +1189,14 @@ function perimeter(w, K, Dr) {
   block(-H - 5, 58, -H - 4.5, 62); block(-H - 5, 58.2, -H, 58.6); block(-H - 5, 61.4, -H, 61.8);
   // floodlight masts (lamp heads light up with the emergency power)
   for (const [fx, fz, dx, dz] of [[5.8, 78, -1, 0], [-5.8, 22, 1, 0], [-38, -14.5, -1, 0], [42, 33, 1, 0], [-52, -27.5, -1, 0], [42, -66, 0, 1], [-53, -66, 0, 1], [8, -66, 0, 1], [-52, 52, -1, 0], [54, 52, 1, 0]]) K.flood(fx, fz, 7, dx, dz);
+  // solar lamps on their own batteries, where one has to choose a way in the dark: the crossings, the main door
+  const L = townLights(w), NCc = (color) => ({ collide: false, color });
+  for (const [x, z, dx] of [[-5.6, 38.2, 1], [-52.6, 49.4, 1], [42.0, 34.6, -1]]) {
+    Dr.cyl(x, 0, z, 0.055, 5.2, '#7d8486', 'y', 8); w.C(x, 0, z, 0.18, 2.0, 0.18, 'metal', { visible: false }); w.C(x, 5.2, z, 0.62, 0.035, 0.46, 'paint', NCc('#141b2a')); w.C(x, 3.4, z, 0.2, 0.34, 0.16, 'paint', NCc('#8c9290'));
+    const X = x + dx * 0.55; w.B(Math.min(x, X), 4.86, z - 0.02, Math.max(x, X), 4.9, z + 0.02, 'paint', NCc('#7d8486'));
+    w.C(X, 4.84, z, 0.4, 0.07, 0.2, 'paint', NCc('#b9bdb8')); if (w.props.on) L.head(X, 4.83, z, 0.32, 0.13, 3.6, 18);
+  }
+  L.wall(0, 2.86, -15.72, 0, 1, 2.6, 13);
 }
 
 function towers(w, Dr) {
@@ -1253,7 +1263,7 @@ function vehicleHall(w, K, Dr) {
   w.lootAt('toolbox', 55.2, 0.9, 13.2); w.lootAt('toolbox', 58.4, 0.9, 13.3);
   w.look('tyre', () => { for (let i = 0; i < 4; i++) Dr.cyl(78.6, i * 0.32, 14 + (i % 2) * 0.1, 0.45, 0.3, '#151515', 'y', 12); w.B(78.1, 0, 13.5, 79.1, 1.28, 14.6, 'paint', { visible: false }); }, (place) => { for (let i = 0; i < 4; i++) place('tyre', 78.6 + (i % 2) * 0.05, i * 0.30, 14 + (i % 2) * 0.1, i * 1.7, { s: [1.24, 1.5, 1.24] }); });
   w.note([x0 + 0.3, 6.28, 24], [x1 - 0.3, 6.28, 24], 0.25);
-  w.look(['crane_beam', 'crane_hoist'], () => { w.B(x0 + 0.3, 6.1, 23.7, x1 - 0.3, 6.5, 24.3, 'paint', { collide: false, color: '#c8a020' }); w.C(61, 5.2, 24, 0.5, 0.9, 0.5, 'paint', { collide: false, color: '#2a2e30' }); }, (place) => { K.into(place, 'crane_beam', 0, 62, 6.0, 24, 35.4, 0.57, 0.5, { rep: true }); place('crane_hoist', 61, 6.05, 24, 0, {}); });
+  w.look(['crane_beam', 'crane_hoist'], () => { w.B(x0 + 0.3, 6.1, 23.7, x1 - 0.3, 6.5, 24.3, 'paint', { collide: false, color: '#c8a020' }); w.C(61, 5.2, 24, 0.5, 0.9, 0.5, 'paint', { collide: false, color: '#2a2e30' }); }, (place) => { K.into(place, 'crane_beam', 0, 62, 6.0, 24, 35.4, 0.57, 0.5, { rep: true }); place('crane_hoist', 61, 6.57, 24, 0, {}); });
   K.drum(65.5, 0, 13.3, '#35506a'); K.drum(66.3, 0, 13.4, '#7a3a2a'); K.drum(65.9, 0, 14.1, '#35506a');
   w.B(57, 0.03, 27, 60, 0.036, 31, 'paint', { collide: false, color: '#1c1c1e' });   // oil stain
   K.rack(72, 13.0, 6, 0, 2.6);
@@ -1416,13 +1426,14 @@ function quarantineCamp(w, K, Dr) {
   // 指揮所: map table and radio · 第一病棟: drips by the cots · store tent: relief goods that were never handed out
   K.as('longtable', 1, cx + 5.2, 0, cz + 8.2, 0.8, 0.75, 1.9, () => w.C(cx + 5.2, 0, cz + 8.2, 0.8, 0.75, 1.9, 'wood'));
   K.as('load_boxes', 0, cx + 5.6, 0, cz - 10.4, 1.2, 1.1, 1.1, () => w.C(cx + 5.6, 0, cz - 10.4, 1.2, 1.1, 1.1, 'wood')); K.as('load_wrap', 1, cx + 10.5, 0, cz - 10.4, 1.1, 0.8, 1.2, () => w.C(cx + 10.5, 0, cz - 10.4, 1.1, 0.8, 1.2, 'wood'));
-  if (w.props.on) for (const [n, x, y, z, yaw] of [['fieldradio', 5.15, 0.75, 7.8, PI / 2], ['files', 5.2, 0.75, 8.6, 1.4], ['foldchair', 6.2, 0, 8.7, -1.7], ['foldchair', 6.15, 0, 7.6, -1.2], ['duffel', 10.4, 0, 10.1, 0.05], ['jerrycan', 11.15, 0, 7.2, 1.4], ['jerrycan', 11.15, 0, 6.85, 1.5],
+  if (w.props.on) for (const [n, x, y, z, yaw] of [['fieldradio', 5.15, 0.75, 7.8, PI / 2], ['files', 5.2, 0.75, 8.6, 1.4], ['foldchair', 5.2, 0, 9.75, PI], ['duffel', 10.4, 0, 10.1, 0.05],
     ['ivstand', -12.15, 0, -7.2, 0], ['ivstand', -5.85, 0, -7.2, 0], ['blankets', -9.0, 0, -11.1, 0], ['foldchair', -10.4, 0, -8.6, 2.0], ['trashbag', -12.0, 0, -10.9, 0.5], ['waterpack', -8.2, 0, -11.1, 0.1],
     ['ivstand', -12.15, 0, 8.4, 0], ['bedroll', -6.4, 0, 8.6, 0.06], ['bedroll', -7.4, 0, 8.9, -0.08], ['blankets', -10.4, 0, 5.95, 0], ['trashbag', -5.95, 0, 6.0, 1.0], ['stretcher', -6.0, 0, 7.6, 0],
     ['waterpack', 11.0, 0, -8.3, PI / 2], ['waterpack', 11.0, 0, -7.6, PI / 2], ['blankets', 11.05, 0, -9.05, PI / 2], ['boxes_open', 5.1, 0, -7.45, PI / 2]]) if (w.props.has(n)) w.props.add(n, cx + x, 0.03 + y, cz + z, yaw);
+  w.solid('suitrack', cx + 8.05, 0.03, cz + 5.98, 0);   // what one wore to go in
   for (const [bx, bz] of [[cx - 1, cz], [cx + 1.5, cz + 0.6]]) K.drum(bx, 0, bz, '#c8a020');
   w.C(cx + 0.2, 0, cz - 1.6, 0.9, 0.5, 0.9, 'rust', { noNav: true }); Dr.rubble(cx + 0.2, 0.5, cz - 1.6, 0.3, 6, 0.1);   // fire barrel pit
-  Dr.sign('検疫区画', '許可なき立入を禁ず', cx - 3.6, 1.7, cz - 18.02, 'n', 1.8, 'red'); w.C(cx - 3.6, 1.15, cz - 17.9, 0.1, 0.95, 0.1, 'metal', { collide: false });
+  Dr.sign('検疫区画', '許可なき立入を禁ず', cx - 3.6, 1.7, cz - 18.02, 'n', 1.8, 'red'); w.C(cx - 3.6, 0, cz - 17.9, 0.1, 2.1, 0.1, 'metal', { collide: false });
   Dr.sign('第一病棟', 'WARD 1', cx - 9, 2.2, cz - 6.44, 's', 1.2, 'green'); Dr.sign('指揮所', 'COMMAND', cx + 8, 2.2, cz + 10.56, 's', 1.2, 'dark');
   w.container(cx + 24, cz + 10, 'z', 12.2, '#d8d8d0', 0, true); w.B(cx + 22.83, 2.6, cz + 3.95, cx + 25.17, 2.7, cz + 16.05, 'snow', SNOW);
   w.lootAt('medcase', cx + 24, 0.06, cz + 5.5);
@@ -1446,7 +1457,16 @@ function northYard(w, K, M, Dr) {
   Dr.sign('燃料', '火気厳禁', -30, 2.4, -78.92, 's', 2.0, 'red'); Dr.sign('燃料', '火気厳禁', -14, 2.4, -81.92, 's', 1.6, 'red');
   // transfer pumps under the pipe rack: suction from each tank, delivery up to the rack
   for (const [px, tz, dx] of [[-34.6, -80.6, 1], [-10.6, -83.4, -1]]) {
-    w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete'); w.C(px, 0.12, -77.7, 1.6, 0.75, 0.6, 'metal', { visible: false });
+    w.C(px, 0, -77.7, 2.1, 0.12, 1.2, 'concrete');
+    if (w.props.has('oilpump') && w.props.has('gatevalve')) {
+      const sx = px + dx * 1.32, vx = px + dx * 0.55, vz = -77.7 + dx * 0.17, pc = '#5f6864', st = (x, z, h) => { w.C(x, 0, z, 0.24, 0.02, 0.24, 'metal', { collide: false }); w.C(x, 0.02, z, 0.07, h - 0.02, 0.07, 'metal', { collide: false }); w.C(x, h - 0.02, z, 0.22, 0.03, 0.10, 'metal', { collide: false }); };
+      w.C(px, 0.12, -77.7, 1.8, 0.95, 0.66, 'metal', { visible: false }); w.props.add('oilpump', px, 0.12, -77.7, dx > 0 ? 0 : PI);
+      Dr.cyl(Math.min(px + dx * 0.80, sx), 0.54, -77.7, 0.09, 0.52, pc, 'x', 16); K.pipe('z', tz, -77.7, sx, 0.54, 0.09, pc); Dr.cyl(sx, 0.54, -77.78, 0.115, 0.16, pc, 'z', 16);   // suction: a run on stands with its gate valve, an elbow to the pump
+      w.props.add('gatevalve', sx, 0.54, -78.9, PI / 2); st(sx, -78.35, 0.45); st(sx, -79.5, 0.45);
+      K.pipe('y', vx, vz, 2.63, 1.15, 0.075, pc); K.pipe('z', vz, -73.95, vx, 3.78, 0.075, pc); Dr.cyl(vx - 0.03, 2.2, vz, 0.12, 0.06, '#4a504e', 'x', 14); Dr.cyl(vx, 1.75, vz, 0.13, 0.03, '#4a504e', 'y', 16); Dr.cyl(vx, 1.79, vz, 0.13, 0.03, '#4a504e', 'y', 16);
+      Dr.cyl(vx, 3.72, vz, 0.10, 0.14, pc, 'y', 14); continue;
+    }
+    w.C(px, 0.12, -77.7, 1.6, 0.75, 0.6, 'metal', { visible: false });
     w.C(px, 0.12, -77.7, 1.6, 0.10, 0.5, 'metal', { collide: false }); for (const fx of [-0.5, -0.05]) w.C(px - dx * fx, 0.22, -77.7, 0.10, 0.12, 0.36, 'metal', { collide: false });   // base frame, feet of the motor
     Dr.cyl(px + dx * 0.05 - 0.36, 0.56, -77.7, 0.21, 0.72, '#4f6a5c', 'x', 20); for (let k = 0; k < 7; k++) Dr.cyl(px + dx * 0.05 - 0.30 + k * 0.095, 0.56, -77.7, 0.235, 0.02, '#465f53', 'x', 20);   // finned motor
     Dr.cyl(px + dx * 0.55 - 0.11, 0.54, -77.7, 0.30, 0.22, '#5d6f86', 'x', 24); Dr.cyl(px - dx * 0.40 - 0.09, 0.56, -77.7, 0.09, 0.18, '#b0722a', 'x', 12); w.C(px + dx * 0.02, 0.77, -77.7, 0.24, 0.13, 0.2, 'metal', { collide: false });   // volute, coupling, terminal box
@@ -1510,8 +1530,9 @@ function southYard(w, K, M, Dr) {
   for (const [x, z] of [[-14, 58], [14, 66], [-10, 30], [12, 24]]) { K.bags(x - 2, z - 0.5, x + 2, z + 0.5, 1.1); w.B(x - 1.9, 1.1, z - 0.4, x + 1.9, 1.16, z + 0.4, 'snow', SNOW); }
   // crashed helicopter wreck (cover): fuselage, broken tail boom, rotor blades in the snow
   w.C(-30, 0, 54, 2.4, 2.0, 7, 'paint', { color: '#3c4436' }); w.C(-30, 2.0, 54, 2.2, 0.12, 6.6, 'snow', SNOW);
-  w.C(-30, 0.6, 62.5, 0.7, 0.8, 5, 'paint', { color: '#3c4436' }); w.C(-30, 1.4, 62.5, 0.6, 0.08, 4.8, 'snow', SNOW);
-  w.C(-30, 1.2, 50.45, 2.0, 0.7, 0.06, 'paint', { collide: false, color: '#16191a' }); w.C(-30.2, 1.4, 64.8, 0.12, 1.5, 0.8, 'paint', { collide: false, color: '#3c4436' });
+  w.C(-30, -0.06, 62.5, 0.7, 0.8, 5, 'paint', { color: '#3c4436' }); w.C(-30, 0.74, 62.5, 0.6, 0.08, 4.8, 'snow', SNOW);   // the boom broke off and lies in the snow
+ 
+  w.C(-30, 1.2, 50.45, 2.0, 0.7, 0.06, 'paint', { collide: false, color: '#16191a' }); w.C(-30.2, 0.7, 64.8, 0.12, 1.5, 0.8, 'paint', { collide: false, color: '#3c4436' });
   w.B(-35.5, 0.02, 52.6, -31.3, 0.12, 52.95, 'paint', { collide: false, color: '#1a1c1c' }); w.B(-28.7, 0.02, 55.2, -24.2, 0.12, 55.55, 'paint', { collide: false, color: '#1a1c1c' });
   w.B(-33, 0.01, 49, -27, 0.03, 60, 'paint', { collide: false, color: '#2a2a28' });   // scorched ground
   Dr.rubble(-30, 0, 56, 5, 26, 0.14); Dr.drift(-31.6, 0, 55, 0.9, 3.4, 0.4, 0);
@@ -1672,13 +1693,13 @@ export class FacilityRuntime {
     H.visible = false; H.rotation.y = 0.4;
     this.heli = H; this.padPos = new THREE.Vector3(0, L_RF, -34);
     w.objects.add(H);
-    this.padBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#40ff70').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    this.padBeacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#40ff70').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     this.padBeacon.position.set(0, L_RF + 0.4, -34); this.padBeacon.scale.setScalar(4); this.padBeacon.visible = false;
     w.objects.add(this.padBeacon);
   }
 
   beaconAt(x, y, z) {
-    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ff3020').multiplyScalar(4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
     b.position.set(x, y, z); b.scale.setScalar(3.6); this.w.objects.add(b);
     this.w.beacon = b;   // World.update blinks it
   }

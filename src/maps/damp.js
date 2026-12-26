@@ -45,7 +45,7 @@ export class Damp {
   haze(e, out) {
     if (EYE.in.value < 0.04 && (this.opts?.time || 'day') === 'day') return 0;      // in the open by day no lamp shows in the air
     const c = LV.uLVLamp.value; if (c.r < 0.01) return 0; const q = [c.r / 5.6, c.g / 5.6, c.b / 5.6];
-    for (const l of this.w.lampSpots || []) if (Math.abs(l[0] - e.x) + Math.abs(l[2] - e.z) < (this.w.quality?.lod < 1 ? 26 : 40)) out.push({ key: l, p: l, c: q, d: l[5] ? [0, -1, 0] : null, r: Math.min(9, l[4]), I: Math.min(6, l[3]) });
+    for (const l of this.w.lampSpots || []) if (!(l[9] && this.opts?.time === 'day') && Math.abs(l[0] - e.x) + Math.abs(l[2] - e.z) < (this.w.quality?.lod < 1 ? 26 : 40)) out.push({ key: l, p: l, c: q, d: l[5] ? [0, -1, 0] : null, r: Math.min(9, l[4]), I: Math.min(6, l[3]) });
     const o = this.opts || {}; return (AIR[o.weather] ?? 0.0026) * this.d.haze;
   }
 }

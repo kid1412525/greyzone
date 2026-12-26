@@ -99,7 +99,7 @@ export class IndoorLights {
   addRoom(r) {
     const { x0, z0, x1, z1, y0, h } = r, w = x1 - x0, d = z1 - z0;
     if (w * d < 6 || h < 2 || r.shell) return;                         // shell: its parts are listed as rooms of their own
-    const S = styleOf(r), kind = S?.lamp && (S.lamp !== 'bay' || h > 5) ? S.lamp : h > 5 ? 'bay' : 'batten', drop = { strip: h > 4 ? 0.95 : 0.3, pendant: h > 4 ? 0.95 : 0.72 }[kind] || 0, G = 0.6;
+    const S = styleOf(r), kind = r.tent ? 'strip' : S?.lamp && (S.lamp !== 'bay' || h > 5) ? S.lamp : h > 5 ? 'bay' : 'batten', drop = { strip: h > 4 ? 0.95 : 0.3, pendant: h > 4 ? 0.95 : 0.72 }[kind] || 0, G = 0.6;
     const sp = Math.max(SPACING, h * 1.25), nx = Math.max(1, Math.round(w / sp)), nz = Math.max(1, Math.round(d / sp));
     let k = 0; const first = this.lamps.length;
     for (let i = 0; i < nx && k < MAX_PER_ROOM; i++) for (let j = 0; j < nz && k < MAX_PER_ROOM; j++, k++) {
@@ -111,7 +111,8 @@ export class IndoorLights {
         flk: Math.random() < 0.12, ph: Math.random() * 100,
       });
     }
-    const mine = this.lamps.slice(first), off = this.w.lampOff, hang = () => { if (!this.w.hash || /^(cage|bay|pendant)$/.test(kind)) return; for (const l of mine) if (l.dead && r.x1 - r.x0 > 2.5 && this.w.hash(l.x, l.z, 8) < 0.34) l.hang = 0.28 + 0.38 * this.w.hash(l.z, l.x, 9); };   // some of the dead ones came down at one end
+    if (kind === 'pendant' || kind === 'strip') for (const l of this.lamps.slice(first)) { const t = this.w.phys?.raycast(l.x, l.y + 0.05, l.z, 0, 1, 0, drop + 0.8)?.t, d = t ? t + 0.05 - drop : 0; if (d > 0.01 && d < 0.6) l.y += d; }   // cords and chains end at the ceiling that is really there
+    const mine = this.lamps.slice(first), off = this.w.lampOff, hang = () => { if (!this.w.hash || /^(cage|bay|pendant|strip)$/.test(kind)) return; for (const l of mine) if (l.dead && r.x1 - r.x0 > 2.5 && this.w.hash(l.x, l.z, 8) < 0.34) l.hang = 0.28 + 0.38 * this.w.hash(l.z, l.x, 9); };   // some of the dead ones came down at one end
     if (off && mine.some((l) => off(l) != null)) { for (const l of mine) l.dead = !!off(l); hang(); return; }   // a map may choose them itself
     const out = this.w.props?.on ? Math.floor(mine.length * (r.dead ?? DEAD[this.w.mapId] ?? 0) * (kind === 'bay' ? 0.7 : 1) + 0.3) : 0;
     if (out && this.w.hash) for (const l of [...mine].sort((a, b) => this.w.hash(b.x, b.z, 5) - this.w.hash(a.x, a.z, 5)).slice(0, Math.min(out, mine.length - 1))) l.dead = true;

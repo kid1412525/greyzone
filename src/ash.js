@@ -15,11 +15,11 @@ import * as THREE from 'three';
 import { terrainH } from './terrain.js';
 
 const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
-export const ASH = { uAsh: { value: none }, uAshA: { value: new THREE.Vector4(0, 0, 1, 0) }, uAshC: { value: new THREE.Color() }, uAshI: { value: new THREE.Color() }, uAshT: { value: 0.66 } };   // origin x, z · 1 / size · strength (0 = off)
+export const ASH = { uAsh: { value: none }, uAshA: { value: new THREE.Vector4(0, 0, 1, 0) }, uAshC: { value: new THREE.Color() }, uAshI: { value: new THREE.Color() }, uAshT: { value: 0.66 }, uAshS: { value: 0 }, uEave: { value: none } };   // uAshS: 1 = snow (thickness one sees, a wet rim) · uEave: height of the eaves over each half metre / 25.5 (what runs down a wall starts there)   // origin x, z · 1 / size · strength (0 = off)
 
 /** ashAt → x: covered, y: thin film. Needs uPropNoise; uses the light volume when the shader has it. */
 export const ASH_GLSL = `
-uniform sampler2D uAsh; uniform vec4 uAshA; uniform vec3 uAshC, uAshI; uniform float uAshT; float ashIn = 0.0;      // ashIn: 1 = under a roof
+uniform sampler2D uAsh; uniform vec4 uAshA; uniform vec3 uAshC, uAshI; uniform float uAshT, uAshS; float ashIn = 0.0, ashV = 0.0;      // ashIn: 1 = under a roof
 vec3 ashColor() { return mix( uAshC, uAshI, ashIn ); }
 vec2 ashAt( vec3 p, float ny, out float grain ) {
   grain = 0.5; if ( uAshA.w <= 0.0 || ny < 0.42 ) return vec2( 0.0 );
@@ -27,14 +27,22 @@ vec2 ashAt( vec3 p, float ny, out float grain ) {
   vec3 a = texture2D( uPropNoise, p.xz * 0.17 + p.y * 0.031 ).rgb, b = texture2D( uPropNoise, p.xz * 1.31 + 0.4 ).rgb, c = vec3( 0.5 ); if ( vViewPosition.z < 30.0 ) c = texture2D( uPropNoise, p.xz * 7.3 ).rgb; grain = c.r * 0.6 + b.b * 0.4;
   ashIn = max( m.b * ( 1.0 - step( m.a * 25.5 - 5.9, p.y ) ), step( up, -1.2 ) ); float hi = mix( uAshT, 0.66, ashIn ) + 0.05 * clamp( up, 0.0, 4.0 ); hi *= 1.0 - ( 0.26 + 0.18 * smoothstep( 1.8, 2.8, up ) ) * ashIn; hi = mix( hi, m.r, lvl );
   float v = hi + ( a.r - 0.5 ) * 0.85 + ( b.g - 0.5 ) * 0.50 + ( c.g - 0.5 ) * 0.22, s = smoothstep( 0.44, 0.86, ny ) * uAshA.w;
-  return vec2( smoothstep( 0.48, 0.70, v ) * 0.90, clamp( hi * ( 0.62 - 0.18 * ashIn ) + ( a.g - 0.5 ) * 0.6, 0.0, 0.62 ) ) * s;
+  ashV = v * step( 0.001, s ); return vec2( smoothstep( 0.48, 0.70, v ) * 0.90, clamp( hi * ( 0.62 - 0.18 * ashIn ) + ( a.g - 0.5 ) * 0.6, 0.0, 0.62 ) ) * s;
 }
 `;
 
 const CELL = 0.5;
+/** How high the building over each half metre reaches: whatever is big enough to have a wall. */
+function eaves(w) {
+  const h = (w.half || 165) + 6, n = Math.ceil(2 * h / CELL), E = new Uint8Array(n * n), c = (v) => Math.max(0, Math.min(n, Math.round((v + h) / CELL)));
+  const put = (x0, z0, x1, z1, y) => { const v = Math.max(0, Math.min(255, y * 10)); for (let j = c(z0); j < c(z1); j++) for (let i = c(x0); i < c(x1); i++) if (E[j * n + i] < v) E[j * n + i] = v; };
+  for (const b of w.phys.boxes) if (!b.terrain && b.y1 > 2.2 && b.y1 < 25 && b.x1 - b.x0 > 2 && b.z1 - b.z0 > 2 && b.x1 - b.x0 < 200 && b.z1 - b.z0 < 200) put(b.x0, b.z0, b.x1, b.z1, b.y1);
+  for (const r of w.rooms || []) put(r.x0, r.z0, r.x1, r.z1, r.y0 + r.h);
+  const t = new THREE.DataTexture(E, n, n, THREE.RedFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; ASH.uEave.value = t; ASH.uAshA.value.set(-h, -h, 1 / (n * CELL), 0);
+}
 /** Work out the picture for a finished world (about 0.1 s). */
 export function buildAsh(w) {
-  ASH.uAshA.value.w = 0; const o = w.ash; if (!o || !w.props?.on) return;
+  ASH.uAshA.value.w = 0; ASH.uAshS.value = 0; if (ASH.uEave.value !== none) ASH.uEave.value.dispose(); ASH.uEave.value = none; if (!w.props?.on || w.ownLight || w.mapId === 'space') return; eaves(w); const o = w.ash; if (!o) return;
   const h = (w.half || 165) + 6, n = Math.ceil(2 * h / CELL), N = n * n, D = new Float32Array(N).fill(99), Y = new Float32Array(N), I = new Uint8Array(N), H = new Float32Array(N), W = new Float32Array(N).fill(1);
   const c = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + h) / CELL)));
   for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) { const y = terrainH((i + 1) * CELL - h, (j + 1) * CELL - h); for (const k of [j * n + i, j * n + i + 1, (j + 1) * n + i, (j + 1) * n + i + 1]) if (k < N) Y[k] = y; }
@@ -59,5 +67,5 @@ export function buildAsh(w) {
   const P = new Uint8Array(N * 4), base = o.base ?? 0.46;
   for (let k = 0; k < N; k++) { const d = D[k], a = ((I[k] ? 0.31 + 0.40 * Math.exp(-d / 0.45) : base + 0.46 * Math.exp(-d / 0.9) + (o.at ? o.at((k % n + 0.5) * CELL - h, (Math.floor(k / n) + 0.5) * CELL - h) : 0)) + E[k]) * W[k]; P[k * 4] = Math.max(0, Math.min(255, a * 255)); P[k * 4 + 1] = Math.max(0, Math.min(255, (Y[k] + 6) * 10)); P[k * 4 + 2] = I[k] * 255; P[k * 4 + 3] = Math.max(0, Math.min(255, (H[k] + 6) * 10)); }
   const t = new THREE.DataTexture(P, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-  if (ASH.uAsh.value !== none) ASH.uAsh.value.dispose(); ASH.uAsh.value = t; ASH.uAshA.value.set(-h, -h, 1 / (n * CELL), o.k ?? 1); ASH.uAshT.value = o.tops ?? 0.66; ASH.uAshI.value.setRGB(...(o.dust || o.color || [0.205, 0.195, 0.178])); ASH.uAshC.value.setRGB(...(o.color || [0.205, 0.195, 0.178]));
+  if (ASH.uAsh.value !== none) ASH.uAsh.value.dispose(); ASH.uAsh.value = t; ASH.uAshA.value.set(-h, -h, 1 / (n * CELL), o.k ?? 1); ASH.uAshT.value = o.tops ?? 0.66; ASH.uAshS.value = o.snow ? 1 : 0; ASH.uAshI.value.setRGB(...(o.dust || o.color || [0.205, 0.195, 0.178])); ASH.uAshC.value.setRGB(...(o.color || [0.205, 0.195, 0.178]));
 }
