@@ -134,8 +134,8 @@ function signTex(info, name) {
     c.fillStyle = '#1c2024'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#d9a441'; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
     c.fillStyle = '#e6e2d6'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = 'bold 50px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; c.fillText(name, W / 2, H * 0.36, W - 30);
-    c.font = 'bold 34px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; c.fillStyle = '#f0bf5c'; c.fillText(`${info.tag} / ${info.en}`, W / 2, H * 0.7, W - 30);
+    c.font = 'bold 50px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; const taxi = /タクシー/.test(name); c.fillText(taxi ? 'タクシーのりば' : name, W / 2, H * 0.36, W - 30);
+    c.font = 'bold 34px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif'; c.fillStyle = '#f0bf5c'; c.fillText(taxi ? '前払い・現金のみ' : `${info.tag} / ${info.en}`, W / 2, H * 0.7, W - 30);
   }, { w: 512, h: 160 });
 }
 function lamp(color) {

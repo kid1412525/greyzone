@@ -62,9 +62,9 @@ const WALL = `
       float run = smoothstep( 0.50, 0.76, s1 * 0.55 + q2.g * 0.50 ) * mix( 0.45, 1.25, heavy ) + smoothstep( 0.52, 0.68, q3.r ) * smoothstep( 0.44, 0.62, q2.r ) * ( 0.15 + 0.65 * heavy );
       // out of doors the water comes off the eaves: under every leak in the gutter a tongue of dirt, longest where most ran down (uEave: src/ash.js). A dark strip under the edge the rain never reaches
       float ev = texture2D( uEave, ( fxP.xz - fxN.xz * 0.7 - uAshA.xy ) * uAshA.z ).r * 25.5, dn = ev - fxP.y, eK = step( 1.0, ev ) * smoothstep( - 0.42, - 0.36 + 1.25 * smoothstep( 0.34, 0.66, q2.r * 0.6 + q3.g * 0.4 ), dn ) * fxSky;
-      if ( eK > 0.01 ) { run *= 1.0 - 0.62 * eK; float ew = fwidth( fxAl ), wob = ( q3.g - 0.5 ) * 0.10 + ( q2.r - 0.5 ) * 0.16, sd = floor( fxN.x * 2.0 + 0.5 ) * 7.0 + floor( ev ) * 3.0;
+      if ( eK > 0.01 ) { run *= 1.0 - 0.93 * eK; float ew = fwidth( fxAl ), wob = ( q3.g - 0.5 ) * 0.10 + ( q2.r - 0.5 ) * 0.16, sd = floor( fxN.x * 2.0 + 0.5 ) * 7.0 + floor( ev ) * 3.0;
         for ( int i = 0; i < 2; i ++ ) { float cw = i == 0 ? 1.37 : 0.43, X = ( fxAl + wob ) / cw + float( i ) * 0.37, id = floor( X ), h = fxH( vec2( id, sd + float( i ) * 11.0 ) ), h2 = fract( h * 57.31 ), len = ( i == 0 ? 1.2 : 0.35 ) + ( i == 0 ? 5.0 : 2.6 ) * h2 * h2, t = clamp( dn / len, 0.0, 1.0 );
-          float wd = mix( 0.34, 0.10, sqrt( t ) ) * ( 0.5 + 0.8 * h2 ), q = abs( X - id - 0.35 - 0.3 * fract( h * 91.7 ) );
+          float wd = mix( 0.27, 0.035, sqrt( t ) ) * ( 0.5 + 0.8 * h2 ), q = abs( X - id - 0.35 - 0.3 * fract( h * 91.7 ) );
           run += step( h, 0.52 ) * smoothstep( wd, wd * 0.25, q ) * ( 1.0 - t * t ) * ( 0.70 + 0.55 * ( q3.r - 0.3 ) ) * ( i == 0 ? 0.95 : 0.70 ) * eK * smoothstep( 0.5, 0.12, ew / cw ); }
         run += 0.45 * smoothstep( 0.55, 0.0, dn + ( q2.g - 0.5 ) * 0.5 ) * eK; }
       diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.40, 0.39, 0.36 ), min( 1.0, run * open_ * FX_STREAK ) * uFX );
@@ -72,7 +72,7 @@ const WALL = `
       float rs = smoothstep( 0.56, 0.68, q2.r * 0.60 + q3.g * 0.40 ) * smoothstep( 0.50, 0.63, fx1.g ) * FX_RUST;                          // rust
       diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.200, 0.088, 0.036 ) * ( 0.55 + 0.9 * q3.r ), min( 1.0, rs ) * 0.80 * uFX );
       float lm = smoothstep( 0.565, 0.66, q3.r * 0.45 + q2.g * 0.55 ) * smoothstep( 0.50, 0.62, wz.g ) * FX_LIME;                            // lime
-      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.47, 0.46, 0.42 ), min( 1.0, lm ) * 0.55 * uFX );
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.47, 0.46, 0.42 ), min( 1.0, lm ) * 0.26 * uFX );
       float in0 = step( -0.6, gy ), h0 = mix( 0.05, 1.20, smoothstep( 0.42, 0.66, wz.g ) ) + ( fx2.r - 0.5 ) * 0.9 + ( q2.r - 0.5 ) * 0.45;    // how high the damp climbed
       float dm = smoothstep( h0 + 0.18, h0 - 0.62, gy + ( q3.g - 0.5 ) * 0.30 ) * in0, rim = exp( - pow( ( gy - h0 ) * 5.0, 2.0 ) ) * in0 * smoothstep( 0.42, 0.62, fx2.g );      // it fades upwards; a tide mark only here and there
       diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.61, 0.52 ), dm * uFX * FX_FOOT ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.76, 0.69, 0.57 ), rim * 0.7 * uFX * FX_FOOT );
