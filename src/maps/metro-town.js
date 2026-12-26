@@ -648,7 +648,8 @@ function izakaya(w) {
 // ------------------------------------------------------------ infill: shop rows, drinking alley, shotengai passage
 function infill(w, K) {
   const G = K.g;
-  const alley = (x0, z0, x1, z1, c = '#7d7a70') => w.B(x0, 0, z0, x1, 0.022, z1, 'mpave', { collide: false, color: c, uvs: 0.5 });
+  // the paving is cut round the stairwells: laid over one, the stair looks walled off though it can be walked (A3, 2026-12-27)
+  const alley = (x0, z0, x1, z1, c = '#7d7a70') => { for (const q of rectMinus({ x0, z0, x1, z1 }, [UGR.SB, UGR.SD])) w.B(q.x0, 0, q.z0, q.x1, 0.022, q.z1, 'mpave', { collide: false, color: c, uvs: 0.5 }); };
   // ---- 飲み屋横丁 north of the hotel: izakaya (2F, enterable) + snack bars (solid)
   const IZA = {
     x0: 28, z0: -64, x1: 38, z1: -52, floors: 2, mat: 'msiding', color: '#4a3c30', trim: '#1e1814', roof: 'gable', ridge: 'x', shut: 0.6,
