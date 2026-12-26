@@ -222,7 +222,7 @@ export class Throwables {
   /** The fingers are open and the arm is out: the thing itself leaves the hand, from where it is on the screen, and joins its real path within a few pictures. */
   launch(A) {
     const g = this.game, F = A.fly; A.fly = null;
-    const st = this.launchState(F.kind, A.under), p = this.spawn(F.id, st.pos, st.vel, g.player, isFinite(F.fuse) ? Math.max(0.02, F.fuse - A.t) : F.fuse);
+    const st = this.launchState(F.kind, A.under), p = this.spawn(F.id, st.pos, st.vel, g.player, isFinite(F.fuse) ? Math.max(0.02, F.fuse - A.t) : F.fuse); g.duel?.thrown(p);
     if (!this.armR || !this.arm.visible || !g.camera) return;
     const cam = g.camera, o = this.armItem.position.clone(); o.z *= Math.tan(26 * Math.PI / 180) / Math.tan(cam.fov * Math.PI / 360);      // the hands are drawn with a 52° lens: same place, same size through this one
     p.from = o.applyQuaternion(cam.quaternion).add(cam.position).sub(p.pos); p.join = 0; p.joinT = A.under ? 0.28 : 0.20;
