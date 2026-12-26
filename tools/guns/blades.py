@@ -68,8 +68,8 @@ def knife():
     e, sw = near(low), near(clip); hone = lambda P: ss(3.0, 2.7, e(P)) * ss(-68, -71, P[:, 2]); grain = np.random.default_rng(4)
     def honed(P, N, c): return np.maximum(hone(P), .9 * ss(3.4, 2.9, np.min([np.hypot(P[:, 2] - z + 2.6, P[:, 1] - y) for z, y in teeth], 0)) * ss(.35, .75, np.abs(N[:, 1]) + np.abs(N[:, 2])) * (P[:, 1] < -9))
     def draw(P, N): return .55 * ss(.6, .9, np.abs(N[:, 0])) * ss(-90, -130, P[:, 2])      # rubbed by the sheath
-    A('blade', bl, 'phos', col=lin(74, 74, 73), me=.80, ro=.47, own=True, h=.16, tol=.022, dens=1.5, wear=1.0, chip=1.6, scr=.9, dirt=.7, grain=(4, 70, .42), scuff=draw, sang=.06, bevel=.25, smear=[*LIFE2(74, 74, 73, .47), (lambda P, N, c: np.clip(.90 + .10 * c['mi'] + .08 * c['fi'], 0, 1) * ss(15.4, 14.8, e(P)) * ss(-72, -77, P[:, 2]), lin(128, 129, 129), .25, .88), (honed, STEEL, *KEEN)],
-      cuts=[('x-', (-104, 2), (-148, -5), .22, .9), ('x-', (-168, 9), (-197, 2), .18, .7), ('x+', (-96, -3), (-139, 1), .2, .8), ('x+', (-180, -4), (-205, -8), .16, .8), *carried(21, 18, -205, -80, -9, 13, odd=True), *carried(22, 5, -170, -80, -13, 14, .55, odd=True)])
+    A('blade', bl, 'phos', col=lin(74, 74, 73), me=.80, ro=.47, own=True, h=.16, tol=.022, dens=1.5, wear=1.0, chip=1.6, scr=.45, dirt=.5, **QUIET, grain=(4, 70, .30), scuff=draw, sang=.06, bevel=.25, smear=[*LIFE2(74, 74, 73, .47), (lambda P, N, c: np.clip(.90 + .10 * c['mi'] + .08 * c['fi'], 0, 1) * ss(15.4, 14.8, e(P)) * ss(-72, -77, P[:, 2]), lin(128, 129, 129), .25, .88), oiled(-68, 6), (lambda P, N, c: .60 * ss(2.4, .6, np.abs(np.abs(P[:, 1] - 7.6) - 3.2)) * ss(-78, -84, P[:, 2]) * ss(-152, -146, P[:, 2]) * ss(-.5, .4, c['mi']), lin(43, 39, 35), .56, .35), (honed, STEEL, *KEEN)],
+      cuts=[('x-', (-104, 2), (-148, -5), .22, .9), ('x-', (-168, 9), (-197, 2), .18, .7), ('x+', (-96, -3), (-139, 1), .2, .8), ('x+', (-180, -4), (-205, -8), .16, .8), *carried(21, 8, -205, -80, -9, 13, odd=True), *worn(23, -206, -82, -10, 13)])
     # guard: a bar 5 mm thick at the tang, thinner and bent towards the point at its ends, slotted for the tang
     gd = ext(path([(-5.4, 28.6, 5.2), (5.4, 28.6, 5.2), (7.6, 17, 9), (12.2, 7, 8), (12.2, -7, 8), (7.6, -17, 9), (5.4, -28.6, 5.2), (-5.4, -28.6, 5.2), (-7.6, -17, 9), (-12.2, -7, 8), (-12.2, 7, 8), (-7.6, 17, 9)], .5), 'z', -59.4, -54.6, 1.3).warp(lambda x, y, z: (x, y, z + 4.2 * mx.maximum(0, (mx.abs(y) - 9) / 19.6) ** 2), 'bend', [-12.2, -28.6, -64.5], [12.2, 28.6, -54.4])
     gd = gd.cut(box(-2.75, 2.75, -13.7, 16.5, -62, -57.4, .5), .35)
@@ -83,8 +83,8 @@ def knife():
     tn = lambda P: tone[np.searchsorted(seams, P[:, 2])]      # every washer is cut from another hide
     def washer(P, N, c): return np.clip(.55 * tn(P) + .20 * c['mi'], 0, .85)
     def pale(P, N, c): return np.clip(-.55 * tn(P) + .20 * c['mi'], 0, .85)
-    def joint(P, N, c): return .62 * ss(.26, .06, np.abs(P[:, 2][:, None] - seams[None]).min(1))
-    A('washers', lt, 'leather', own=True, col=lin(43, 30, 23), ro=.66, sides=40, tol=.13, fine=fine, h=.3, dens=1.2, smear=[(washer, lin(28, 20, 16), .58, 0), (pale, lin(62, 42, 31), .72, 0), (joint, lin(20, 13, 10), .85, 0), (lambda P, N, c: .50 * ss(-.2, .6, c['lo'] + .4 * c['mi']) * ss(44, 18, np.abs(P[:, 2])), lin(28, 20, 16), .44, 0), (lambda P, N, c: .4 * ss(.45, .9, c['e']) , lin(68, 49, 38), .72, 0)], hand=lambda P, N: .8 * ss(34, 10, np.abs(P[:, 2] - 2)))
+    def joint(P, N, c): return .85 * ss(.42, .08, np.abs(P[:, 2][:, None] - seams[None]).min(1))
+    A('washers', lt, 'leather', own=True, col=lin(47, 36, 29), ro=.70, sides=40, tol=.13, fine=fine, h=.3, dens=1.2, smear=[(washer, lin(30, 24, 20), .62, 0), (pale, lin(60, 47, 38), .76, 0), (joint, lin(14, 11, 9), .88, 0), (lambda P, N, c: .50 * ss(-.2, .6, c['lo'] + .4 * c['mi']) * ss(44, 18, np.abs(P[:, 2])), lin(26, 20, 16), .42, 0), (lambda P, N, c: .75 * ss(4.6, 1.2, np.abs(P[:, 2][:, None] - np.array(cutz)[None]).min(1)) * ss(-.7, .3, c['mi']), lin(17, 14, 12), .80, 0), (lambda P, N, c: .62 * ss(.40, .85, c['e'] + .3 * c['mi']), lin(108, 80, 60), .66, 0)], hand=lambda P, N: .8 * ss(34, 10, np.abs(P[:, 2] - 2)))
     A('rings', slim.grow(.18), 'fibre', sides=40, h=.3, lod=False)
     for z0, z1, a, b in ((-54.7, -53.1, 12.0, 14.9), (49.3, 51.2, 12.1, 15.0)): A(f'spacer{z0}', oval('z', [(z0, a, b, 0), (z1, a, b, 0)], .35), 'fibre', sides=40, h=.22)
     # cap: turned steel, held by a pin through the tang; the end of the tang shows, peened over
@@ -178,6 +178,15 @@ def carried(seed, n, z0, z1, y0, y1, tilt=.10, odd=False):
     q = np.random.default_rng(seed); o = []
     for i in range(n): l = q.uniform(7, 44) * q.uniform(.5, 1) if odd else q.uniform(9, 38); z = q.uniform(z0 + l, z1); y = q.uniform(y0, y1); d = q.normal(tilt, .05) * l; o.append(('x-' if i % 2 else 'x+', (z, y), (z - l, y + d), float(q.uniform(*((.06, .17) if odd else (.08, .15)))), float(q.uniform(*((.3, .75) if odd else (.35, .6))))))
     return o
+
+
+def worn(seed, z0, z1, y0, y1, tilt=.0):
+    """eight or so scratches a face that one still reads at arm's length: one to three centimetres, no two alike"""
+    q = np.random.default_rng(seed); o = []
+    for i in range(17): l = q.uniform(10, 31); z = q.uniform(z0 + l, z1); y = q.uniform(y0, y1); o.append(('x-' if i % 2 else 'x+', (z, y), (z - l, y + q.normal(tilt, .16) * l), float(q.uniform(.17, .34)), float(q.uniform(.55, .95))))
+    return o
+def oiled(z, w=5.0, k=.78): return (lambda P, N, c: k * ss(z - w - 3, z - w + 2, P[:, 2] - 3.2 * c['mi'] - 1.6 * c['fi']) * ss(-.9, .1, c['mi'] + .5 * c['fi']), lin(43, 39, 35), .58, .30)      # old oil in the corner under the guard
+QUIET = dict(micro=(.12, 0, 0))      # no even grain over the whole face
 
 
 BRASS_ = dict(own=True, col=np.array([.56, .37, .15]), ro=.27, me=.80, wear=.4, chip=0, scr=.8, dirt=.6, smear=[(lambda P, N, c: .60 * ss(-.35, .75, c['mi'] + .8 * c['lo'] - .5 * c['e']), lin(92, 66, 38), .46, .55), (lambda P, N, c: .30 * ss(.3, .9, c['fi']), lin(66, 50, 32), .55, .4)])      # handled brass: brown where nobody rubs it
@@ -387,35 +396,41 @@ def karambit():
 
 
 # ------------------------------------------------------------------------------------------------ 朧月
+OZ, OY, OR = 56.0, -13.0, 13.5      # the ring of the moon claw: where, and how wide
+FRAME_O = [*curve((-44, 13.5), ('q', (-4, 17.5), (30, 7.5)), ('q', (40, 3.5), (45, -2)), n=16), (43, -12), (40.5, -20), (38, -23.5, 3), (33, -17.6, 6), (25, -16.8, 5), (17, -13.8, 7), (8.5, -17.6, 5), (0.5, -14.8, 7), (-8, -18.9, 5), *curve((-18, -17.5), ('q', (-30, -19), (-34, -30)), ('q', (-44, -22), (-44, -8)), n=8)]
+SCALE_O = [*curve((-36, 11.5), ('q', (-3, 15.2), (29, 5.5)), ('q', (38, 1), (38.5, -6)), n=14), (37, -14, 3), (32, -14.8, 5), (25, -14.2, 5), (17, -11.4, 7), (8.5, -15.1, 5), (.5, -12.4, 7), (-8, -16.3, 5), *curve((-18, -15), ('q', (-30, -15), (-36, -6)), n=8)]
+
+
 def oboro():
     """the moon behind thin cloud: a crescent of folded steel, its layers only a breath apart, plain and bright along the edge, a new moon cut through it; grip of polished black horn between iron mounts, the ring itself a crescent of worn iron"""
-    g = Gun('m_oboro'); A = g.add; tip = (-166.0, -60.0); up = cubic((-36, 13.0), (-88, 41), (-172, 30), tip); lo = cubic((-36, -11.5), (-76, 2.5), (-134, 2), tip)
-    u_, v_ = np.array(lo[-6][:2]), np.array(lo[-1][:2]); past = v_ + (v_ - u_) / np.linalg.norm(v_ - u_) * 60      # the line of the edge runs on past the point, so that the grind does not stop short of it
+    g = Gun('m_oboro'); A = g.add; tip = (-166.0, -60.0); up = cubic((-36, 13.0), (-88, 41), (-172, 30), tip, 108); lo = cubic((-36, -11.5), (-76, 2.5), (-134, 2), tip, 108)      # fine enough that the curve shows no corners
+    u_, v_ = np.array(lo[-16][:2]), np.array(lo[-1][:2]); past = v_ + (v_ - u_) / np.linalg.norm(v_ - u_) * 60      # the line of the edge runs on past the point, so that the grind does not stop short of it
     bl = ground(path([*up, *lo[::-1]], .05), [*lo, (float(past[0]), float(past[1]))], 80, 2.2, 14.0, 2.6, .52, -47.0, 4.0, hollow=.45)
     moon = lambda z, y, R, r, dz, dy, w: S(lambda p: mx.maximum(mx.maximum(hyp(p[2] - z, p[1] - y) - R, r - hyp(p[2] - z - dz, p[1] - y - dy)), mx.abs(p[0]) - w), [-w, y - R, z - R], [w, y + R, z + R], D._key('moon', D._r((z, y, R, r, dz, dy, w))))
     bl = bl.cham(moon(-80, 12.8, 8.0, 7.1, 3.6, 2.0, 20), .35)
-    line = ribbon(beside(up[4:33], 2.9), 1.25); bl, li = inlay(bl, line, .55, .12, 1.0); e = near(lo)
+    line = ribbon(beside(up[12:97], 2.9), 1.25); bl, li = inlay(bl, line, .55, .12, 1.0); e = near(lo)
     hone = lambda P, N, c: ss(1.5, 1.3, e(P) * (1 + .2 * c['mi'])) * ss(-46.5, -48.5, P[:, 2]); bevl = lambda P, N, c: np.clip(.90 + .12 * c['mi'], 0, 1) * ss(8.6, 8.1, e(P)) * ss(-46.5, -48.5, P[:, 2])
     dull = lambda P, N, c: .62 * bevl(P, N, c) * ss(-.15, .65, c['lo'] + .6 * c['mi'])      # stones leave a face cloudy
     fold = lambda P, N, c: .40 * damask(P * np.array([1, 1.0, .8], 'f4'), 53, .40) * ss(8.0, 9.2, e(P)) * ss(-.7, .2, c['lo'])      # the layers: fine, uneven, told apart by their shine more than by their colour
-    A('blade', bl, 'phos', col=lin(82, 84, 87), me=.80, ro=.43, own=True, h=.17, tol=.026, dens=1.6, wear=.75, chip=1.1, scr=.75, dirt=.45, bevel=.30, smear=[*LIFE2(82, 84, 87, .43), (fold, lin(98, 99, 101), .32, .84), (bevl, lin(110, 112, 113), .30, .86), (dull, lin(86, 88, 90), .42, .84), grime(-44, 6), (hone, STEEL, *KEEN)], cuts=[*carried(31, 20, -150, -56, -4, 24, odd=True)])
+    way = lambda P: ss(-52, -150, P[:, 2])      # from the root to the point: browned and dull where it is never honed, brighter towards the belly
+    A('blade', bl, 'phos', col=lin(58, 60, 63), me=.84, ro=.42, own=True, h=.17, tol=.017, dens=1.6, wear=.75, chip=1.1, scr=.35, dirt=.4, **QUIET, grain=(4, 60, .30), bevel=.30, smear=[*LIFE2(58, 60, 63, .42), (lambda P, N, c: .75 * way(P) * ss(-.6, .5, c['lo'] + .5 * c['mi'] + .3), lin(84, 86, 89), .34, .88), (lambda P, N, c: .60 * (1 - way(P)) * ss(-.5, .6, c['lo'] + .6 * c['mi']), lin(43, 43, 44), .50, .74), (fold, lin(86, 88, 91), .30, .86), (bevl, lin(142, 143, 143), .22, .88), (dull, lin(112, 113, 114), .34, .86), oiled(-46, 6), (hone, STEEL, *KEEN)], cuts=[*carried(31, 7, -150, -56, -4, 24, odd=True), *worn(33, -150, -56, -2, 24, .12)])
     silver = dict(own=True, col=lin(112, 109, 104), ro=.36, me=.82, wear=.7, chip=.6, scr=1.2, smear=[(lambda P, N, c: .6 * ss(-.2, .7, c['mi'] + .8 * c['lo']), lin(70, 66, 60), .52, .66)]); A('light', li, 'satin', h=.2, tol=.06, **{**silver, 'col': lin(150, 146, 138), 'ro': .26, 'smear': []})      # a thread of silver along the back
-    fr = ext(path(FRAME, .6), 'x', -2.2, 2.2, .5).fuse(tube('x', (-4, 55), 18.4, 15.0, -2.4, 2.4, .9), 1.4).cut(cyl('x', (-4, 55), 15.0, -9, 9, .1), .1); A('frame', fr, 'fit', col=lin(50, 49, 47), me=.42, ro=.36, own=True, h=.24, tol=.045, wear=.6, chip=.8)
+    fr = ext(path(FRAME_O, .6), 'x', -2.2, 2.2, .5).fuse(tube('x', (OY, OZ), OR + 3.4, OR, -2.4, 2.4, .9), 1.8).cut(cyl('x', (OY, OZ), OR, -9, 9, .1), .1); A('frame', fr, 'fit', col=lin(50, 49, 47), me=.42, ro=.36, own=True, h=.24, tol=.045, wear=.6, chip=.8)
     # a slim steel ring for the finger; round it lies the moon, thick behind, its horns reaching forward to the grip
-    wd = lambda z: 2.6 + 1.4 * smooth((z - 46) / 26); cres = lambda p: mx.maximum(hyp(p[2] - 57.6, p[1] + 4) - 22.8, 19.0 - hyp(p[2] - 51.8, p[1] + 4)); rg = S(lambda p: smax(cres(p), mx.abs(p[0]) - wd(p[2]), 1.6), [-4.3, -31, 33], [4.3, 23, 87], 'moonring4')
-    ar = lambda r0, r1, m, k: S(lambda p: mx.maximum(mx.maximum(mx.abs(hyp(p[2] - 57.6, p[1] + 4) - 20.4) - r1, 55 - p[2]), mx.abs(mx.abs(p[0]) - (wd(p[2]) - r0)) - m), rg.lo, rg.hi, k); rg = rg.cut(ar(0, .55, .55, 'mrc4'), .08); gi = ar(.40, .50, .30, 'mrl4')
-    A('ring', rg, 'satin', h=.22, tol=.045, dens=1.4, **{**silver, 'col': lin(74, 77, 80), 'ro': .40, 'smear': [(lambda P, N, c: .6 * ss(-.2, .7, c['mi'] + .8 * c['lo']), lin(54, 56, 59), .50, .74), (lambda P, N, c: .9 * ss(20.3, 19.5, np.hypot(P[:, 2] - 51.8, P[:, 1] + 4)), lin(158, 158, 156), .24, .86)]}); A('ring light', gi, 'satin', h=.2, tol=.06, **{**silver, 'col': lin(150, 146, 138), 'ro': .26, 'smear': []})
+    wd = lambda z: 2.6 + 1.4 * smooth((z - 47) / 26); cres = lambda p: mx.maximum(hyp(p[2] - 58.4, p[1] - OY) - 21.2, 17.5 - hyp(p[2] - 53.0, p[1] - OY)); rg = S(lambda p: smax(cres(p), mx.abs(p[0]) - wd(p[2]), 1.6), [-4.3, OY - 26, 33], [4.3, OY + 26, 87], 'moonring5')
+    ar = lambda r0, r1, m, k: S(lambda p: mx.maximum(mx.maximum(mx.abs(hyp(p[2] - 58.4, p[1] - OY) - 18.9) - r1, 55 - p[2]), mx.abs(mx.abs(p[0]) - (wd(p[2]) - r0)) - m), rg.lo, rg.hi, k); rg = rg.cut(ar(0, .55, .55, 'mrc5'), .08); gi = ar(.40, .50, .30, 'mrl5')
+    A('ring', rg, 'satin', h=.22, tol=.045, dens=1.4, **{**silver, 'col': lin(74, 77, 80), 'ro': .40, 'smear': [(lambda P, N, c: .6 * ss(-.2, .7, c['mi'] + .8 * c['lo']), lin(54, 56, 59), .50, .74), (lambda P, N, c: .9 * ss(18.8, 18.0, np.hypot(P[:, 2] - 53.0, P[:, 1] - OY)), lin(158, 158, 156), .24, .86)]}); A('ring light', gi, 'satin', h=.2, tol=.06, **{**silver, 'col': lin(150, 146, 138), 'ro': .26, 'smear': []})
     vein = lambda P, i: wood_grain(P[:, [0, 2, 1]] * np.array([1, .22, .8], 'f4'))[i]      # buffalo horn: black, a few streaks that let light in where it was cut
-    sc = ext(path(SCALE, .5), 'x', 2.25, 7.1, 3.2).both(ext(path([(-28.5, -40), (-28.5, 40), (30.5, 40), (30.5, -40)], .1), 'x', 0, 20, .1), .3).mir()
+    sc = ext(path(SCALE_O, .5), 'x', 2.25, 7.1, 3.2).both(ext(path([(-28.5, -40), (-28.5, 40), (30.5, 40), (30.5, -40)], .1), 'x', 0, 20, .1), .3).mir()
     A('horn', sc, 'wood', col=lin(23, 22, 21), ro=.29, h=.24, tol=.045, dens=1.4, dirt=.3, smear=[(lambda P, N, c: .16 * vein(P, 0), lin(42, 38, 34), .27, 0.0), (lambda P, N, c: .10 * vein(P, 1), lin(62, 54, 45), .30, 0.0), (lambda P, N, c: .34 * ss(23, 30, np.abs(P[:, 2] - 1)) * ss(.35, .9, vein(P, 0) + .3 * c['mi']), lin(92, 78, 60), .28, 0.0)], hand=lambda P, N: .5 * ss(30, 8, np.abs(P[:, 2])))
-    mt = ext(path(SCALE, .5), 'x', 2.25, 7.4, 2.4)
+    mt = ext(path(SCALE_O, .5), 'x', 2.25, 7.4, 2.4)
     for n, a, b in (('front mount', -40, -28.9), ('rear mount', 30.9, 44)): q = mt.both(half('z', a, 1), .1).both(half('z', b, -1), .5).mir(); A(n, q, 'satin', h=.2, tol=.045, dens=1.3, **silver)
-    for z in (-34.6, 36.4): A(f'rivet{z}', pin('x', (-1.5 if z < 0 else -3.0, z), 1.9, -7.75, 7.75, .5), 'steel', h=.16, chip=.7)
+    for z in (-34.6, 36.4): A(f'rivet{z}', pin('x', (-1.5 if z < 0 else -4.6, z), 1.9, -7.75, 7.75, .5), 'steel', h=.16, chip=.7)
     # phases of the moon let into the horn
     for i, (z, k) in enumerate(((-16, 1.25), (1, 0), (18, -1.25))):
         d = moon(z, -1.0, 3.6, 3.1 if k else 0.01, k * 1.35 if k else 90, .5, 7.32); A(f'phase{i}', d & half('x', 5.5, 1) | (d & half('x', -5.5, -1)), 'satin', h=.17, lod=False, **silver)
     g.marks.append(Mark('blade', (-2.2, 4.2, -61), (0, 0, 1), (0, 1, 0), size=(12, 6), items=[('t', '朧月', 0, 0, 3.2, 'jp')], depth=.16, hires=False, **STRUCK))
-    u = g.use; u('touch', (0, -4, 77), r=15, only='ring'); u('hand', (0, 0, -20), (0, 0, 26), r=17, only='horn'); u('dust', (0, 0, -42), r=12, k=.4)
+    u = g.use; u('touch', (0, OY, 78), r=15, only='ring'); u('hand', (0, 0, -20), (0, 0, 26), r=17, only='horn'); u('dust', (0, 0, -42), r=12, k=.4)
     g.at = {'tip': (0, -30.0, -170.0)}; return g
 
 
@@ -434,8 +449,8 @@ def balisong():
     solid = solid.cut(cyl('x', (AY, ZP), 4.0, -20, 20, .1), .1).cut(box(-2.1, 2.1, -1, 8, 66.5, 90, .3), .3)
     gold = lambda P, N, c: np.maximum.reduce([ss(1.15, .85, r(np.stack([P[:, 0], np.abs(P[:, 1]), P[:, 2]], 1))) for r in rims]) * ss(4.6, 5.0, np.abs(P[:, 0]))
     tail = lambda P: ss(-14, 56, P[:, 2] + 3 * np.sin(P[:, 1] * .8)); scale_ = lambda P: .5 + .5 * np.sin(P[:, 2] * 3.3 + 2.0 * np.sin(P[:, 1] * 1.9)) * np.sin(P[:, 1] * 3.6)
-    paint = [(lambda P, N, c: .8 * tail(P) * (.55 + .45 * scale_(P)), lin(70, 77, 90), .34, .60), (lambda P, N, c: .75 * ss(.55, 1, tail(P)) * ss(-.2, .7, c['mi'] + .4), lin(86, 84, 94), .34, .60), (lambda P, N, c: .7 * ss(5.0, 4.4, np.abs(P[:, 0])), lin(30, 27, 28), .5, .3), (lambda P, N, c: .95 * ss(.30, .62, c['e'] + .34 * c['mi']), lin(142, 143, 145), .28, .66), (gold, lin(146, 112, 56), .30, .62), (lambda P, N, c: .85 * gold(P, N, c) * ss(.42, .80, c['e'] + .45 * c['mi'] + .2 * c['fi']), lin(140, 142, 144), .27, .68)]
-    fin = dict(col=lin(48, 50, 57), me=.42, ro=.42, own=True, h=.2, tol=.036, dens=1.5, wear=.6, chip=.8, scr=.7, keep=True, smear=paint)
+    paint = [(lambda P, N, c: .8 * tail(P) * (.55 + .45 * scale_(P)), lin(58, 57, 57), .36, .58), (lambda P, N, c: .75 * ss(.55, 1, tail(P)) * ss(-.2, .7, c['mi'] + .4), lin(70, 68, 67), .36, .58), (lambda P, N, c: .7 * ss(5.0, 4.4, np.abs(P[:, 0])), lin(26, 24, 22), .52, .3), (lambda P, N, c: .96 * ss(.34, .60, c['e'] + .42 * c['mi'] + .34 * c['lo']), lin(146, 144, 140), .27, .68), (gold, lin(120, 96, 58), .36, .60), (lambda P, N, c: .85 * gold(P, N, c) * ss(.42, .80, c['e'] + .45 * c['mi'] + .2 * c['fi']), lin(140, 142, 144), .27, .68)]
+    fin = dict(col=lin(37, 35, 33), me=.42, ro=.38, own=True, h=.2, tol=.036, dens=1.5, wear=.6, chip=.8, scr=.7, keep=True, smear=paint)
     hw = solid; dn = solid.mir_y() if hasattr(solid, 'mir_y') else S(lambda p, a=solid: a.f((p[0], -p[1], p[2])), [solid.lo[0], -solid.hi[1], solid.lo[2]], [solid.hi[0], -solid.lo[1], solid.hi[2]], D._key('flipy', solid.key))
     A('held handle', hw, 'fit', **fin); A('bite handle', dn, 'fit', part='bite', **fin)
     for s, part in ((1, 'body'), (-1, 'bite')):
@@ -446,7 +461,7 @@ def balisong():
     bl = ground(path([*top, *low[::-1], (-57, -8.8)], .05), [(-57, -8.8), *low], 50, 1.5, 11.0, 2.0, .42, -67.5, 3.2, swedge=(clip, -40, 5.5, .38), taper=.82, hollow=.25)
     ear = lambda s: ext(path([(ZP - 5.4 * math.cos(a), s * (AY + 5.4 * math.sin(a))) for a in np.linspace(.5, 4.05, 22)] + [(ZP - 9, s * -3)], .4), 'x', -1.5, 1.5, .2); bl = bl | (ear(1) | ear(-1) | ext(path([(-60, 8.8), (-53, 6), (ZP + 1, 1), (ZP + 1, -1), (-53, -6), (-60, -8.8)], .4), 'x', -1.5, 1.5, .1)); bl = bl.cut(cyl('x', (AY, ZP), 1.7, -9, 9, .1), .1).cut(cyl('x', (-AY, ZP), 1.7, -9, 9, .1), .1).cut(cyl('x', (-9.6, -65.4), 1.9, -9, 9, .1), .2)
     e = near(low); hone = lambda P, N, c: ss(2.1, 1.9, e(P) * (1 + .24 * c['mi'] + .10 * c['fi'])) * ss(-67, -69, P[:, 2])
-    A('blade', bl, 'phos', part='blade', col=lin(88, 88, 88), me=.82, ro=.42, own=True, h=.16, tol=.024, dens=1.7, wear=.8, chip=1.3, scr=.85, dirt=.6, bevel=.25, grain=(4, 60, .40), smear=[*LIFE2(88, 88, 88, .42), (lambda P, N, c: np.clip(.92 + .10 * c['mi'] + .06 * c['fi'], 0, 1) * ss(11.2, 10.8, e(P)) * ss(-67, -70, P[:, 2]), lin(132, 133, 133), .24, .88), grime(-58, 6), (hone, STEEL, *KEEN)], cuts=[*carried(9, 18, -140, -68, -7, 7, odd=True), ('x-', (-88, 1), (-112, -3), .14, .8), ('x+', (-96, -2), (-124, 3), .14, .8)])
+    A('blade', bl, 'phos', part='blade', col=lin(88, 88, 88), me=.82, ro=.42, own=True, h=.16, tol=.024, dens=1.7, wear=.8, chip=1.3, scr=.4, dirt=.5, **QUIET, bevel=.25, grain=(4, 60, .30), smear=[*LIFE2(88, 88, 88, .42), (lambda P, N, c: np.clip(.92 + .10 * c['mi'] + .06 * c['fi'], 0, 1) * ss(11.2, 10.8, e(P)) * ss(-67, -70, P[:, 2]), lin(132, 133, 133), .24, .88), oiled(-64, 5), (hone, STEEL, *KEEN)], cuts=[*carried(9, 7, -140, -68, -7, 7, odd=True), *worn(11, -142, -70, -7, 7), ('x-', (-88, 1), (-112, -3), .14, .8), ('x+', (-96, -2), (-124, 3), .14, .8)])
     for z in (ZP - 8.0, ZP + 7.2): A(f'stop{z}', pin('x', (0, z), 1.6, -3.7 if z < ZP else -3.4, 3.7 if z < ZP else 3.4, .3), 'steel', part='blade', h=.15)
     # T latch on the tail of the loose handle
     tz = 70.6; o = [(-2.6, -1.0), (-1.0, -2.7), (1.2, -2.6), (4.0, -1.8), (12.5, -1.6), (14.0, -.6), (14.0, .6), (12.5, 1.6), (4.0, 1.8), (1.2, 2.6), (-1.0, 2.7), (-2.6, 1.0)]
