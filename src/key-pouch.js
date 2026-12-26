@@ -7,8 +7,9 @@
 import { ITEMS } from './items.js';
 import { Grid } from './inventory.js';
 
-/** Size of ONE section, in the order you buy them (the first is free). */
-export const KEY_SIZES = [{ w: 4, h: 2, cost: 0 }, { w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 6, h: 4, cost: 4000000 }, { w: 6, h: 6, cost: 12000000 }, { w: 6, h: 8, cost: 30000000 }];
+/** Size of ONE section, in the order you buy them (the first is free). They grow sideways, so a section never needs scrolling; a save with the old
+ *  tall sizes (6×4, 6×6, 6×8) is laid out again by loadKeys. */
+export const KEY_SIZES = [{ w: 4, h: 2, cost: 0 }, { w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 8, h: 3, cost: 4000000 }, { w: 9, h: 4, cost: 12000000 }, { w: 10, h: 5, cost: 30000000 }];
 export const KEY_ANY = 'any';
 const ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space'];
 

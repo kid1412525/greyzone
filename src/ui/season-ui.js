@@ -8,6 +8,7 @@ import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { skinDef, skinSwatch } from '../skins.js';
+import { mountOnlineRank } from './online-rank.js';
 import {
   ensureSeason, rollSeason, seasonInfo, seasonNow, seasonFrac, scoreBreakdown, leaderboard, RANK_TIERS, rankTier, rankRewardOf, wipeRewardOf,
   starBonus, MAX_STARS, RIVAL_COUNT, resolveContinue, backupProfile, applyWipe, listBackups, readBackup, restoreBackup, downloadJSON,
@@ -47,6 +48,7 @@ export function mountSeason(body, hideout) {
   if (head) head.after(wrap); else host.prepend(wrap);
   const render = () => {
     wrap.innerHTML = seasonPanelHTML(p) + masteryPanelHTML(p);
+    mountOnlineRank(wrap, hideout);
     const me = wrap.querySelector('.gz-ss-row.you');
     const box = wrap.querySelector('.gz-ss-board');
     // the player's row is sticky → measure its slot from the previous row

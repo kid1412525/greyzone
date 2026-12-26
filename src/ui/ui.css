@@ -217,7 +217,7 @@ em { font-style: normal; }
 .gz-slot.gz-drop-ok { border-color: var(--gz-green); }
 
 /* ------------------------------------------------------------ health */
-.gz-health { display: flex; gap: 12px; align-items: stretch; width: calc(var(--cell) * 6); }
+.gz-health { display: flex; gap: 12px; align-items: stretch; width: calc(var(--cell) * 6); min-width: 252px; }
 .gz-health-na { flex-direction: column; align-items: center; padding: 20px; color: var(--gz-dim); font-size: 12px; }
 .gz-health-na em { font-size: 9px; letter-spacing: .2em; color: var(--gz-faint); }
 .gz-body { width: 70px; height: 140px; flex: none; filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.8)); }
@@ -2354,5 +2354,15 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-ktabs button.on { color: var(--gz-amber-2); background: rgba(217, 164, 65, .14); border-color: rgba(217, 164, 65, .7); }
 .gz-ktabs b { margin-left: 5px; font-family: var(--gz-mono); font-size: 10.5px; }
 .gz-ktabs b:empty { display: none; }
-.gz-kwin { overflow: hidden; width: calc(6 * var(--cell) + 2px); max-width: 100%; height: calc(var(--kh) * var(--cell) + 2px); }
+.gz-kwin { overflow: hidden; width: calc(var(--kw, 6) * var(--cell) + 2px); max-width: 100%; height: calc(var(--kh) * var(--cell) + 2px); }
 .gz-kwin > .gz-grid { margin-top: calc(var(--ky) * var(--cell) * -1); }
+
+/* online ranking (online-rank.js) */
+.gz-or-bar { display: flex; margin: 0 0 6px; } .gz-or-bar > div, .gz-or-kinds { display: flex; flex-wrap: wrap; border: 1px solid var(--gz-line-2); }
+.gz-or-bar button, .gz-or-kinds button { flex: 1 1 auto; padding: 6px 12px; border: 0; background: transparent; color: var(--gz-dim); font: inherit; font-size: 12px; cursor: pointer; }
+.gz-or-bar button.on, .gz-or-kinds button.on { background: rgba(217, 164, 65, .16); color: var(--gz-amber-2); }
+.gz-or-kinds { margin-bottom: 6px; } .gz-or-list { max-height: 330px; min-height: 120px; } .gz-or-list .gz-ss-row { grid-template-columns: 34px 1fr 48px auto; } .gz-or-list .gz-ss-none { text-align: center; line-height: 2.2; }
+.gz-or-me { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; } .gz-or-me label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--gz-dim); }
+.gz-or-me input { width: 170px; padding: 6px 8px; border: 1px solid var(--gz-line-2); background: rgba(0, 0, 0, .35); color: var(--gz-text); font: inherit; font-size: 13px; }
+.gz-or-me .gz-btn { padding: 6px 12px; font-size: 12px; } .gz-or-me small { flex-basis: 100%; color: var(--gz-dim); font-size: 11px; }
+.gz-ss-board[hidden], .gz-or[hidden] { display: none; }
