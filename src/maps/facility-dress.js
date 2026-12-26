@@ -7,6 +7,8 @@
 // Off in 画質「低」 and on phones: then facility.js looks as it always did.
 // ============================================================
 import { motorPoolSnow, MOTOR_YARD } from './blanket-yards.js';
+import { drifts } from './drifts.js';
+import { facilityWork, facilityMarks } from './facility-work.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { propBox, propNoise, PROP_UNIFORMS } from '../prop-models.js';
@@ -89,7 +91,8 @@ export function dressMap(w, K, Dr, M, ROADS, tint, holes, rectMinus) {
     W(-4.6, -21, 4.6, -16.2, 0.62, { y: 0.028 }), W(-30, -51.8, -19, -46, 0.62, { y: 0.028 }), W(-35.9, -35.8, -30, -32.2, 0.6, { y: 0.028 }), W(29, -35.8, 35.9, -32.2, 0.55, { y: 0.028 }), W(-12, -35.8, -3, -32.2, 0.5, { y: 0.028 }), W(12.5, -28, 19.5, -21, 0.52, { y: 0.028 }), W(23, -22, 33, -16.2, 0.55, { y: 0.028 }), W(20, -48, 28, -41, 0.44, { y: 0.028 }),
     W(-20, -35.8, -8, -32.2, 0.5, { y: 4.228 }), W(18, -50, 28, -44, 0.45, { y: 4.228 }), W(46, 26, 74, 36, 0.52, { y: 0.046 }), W(-84, -36, -72, -28, 0.5, { y: 0.046 })],
   rooms: [[-35.8, -4.2, -51.8, -0.1, -0.4, -16.2, -16, -2.3, -34], [14.1, -4.2, -51.8, 32.6, -0.4, -36.1], [-5.9, 0, -31.9, 5.9, 3.8, -16.2, 0, 1.8, -21], [-32.6, 0, -51.8, -10.1, 3.8, -36.1], [-16.9, 0, -35.9, 16.9, 3.8, -32.1], [44, 0, 12, 80, 7, 36, 61, 2, 30]] };
-  w.settle = () => motorPoolSnow(w);                                     // snow one can see the thickness of
+  facilityWork(w);
+  w.settle = () => { motorPoolSnow(w); facilityMarks(w); drifts(w, { kind: 'snow', h: [0.05, 0.36], wd: [0.6, 1.9], gaps: 0.34 }); };                                     // snow one can see the thickness of
   w.dampGround = false;                                                  // it is frozen outside
   w.skyOver = { night: { top: '#04070e', horizon: '#2c3b59', fog: '#192234', bg: '#192234', clearTop: '#050914', clearHorizon: '#304162', clearFog: '#1b263b', hemi: 0.60 } };
   w.sunOver = { day: { sunDir: [-0.62, 0.42, 0.66], skySun: [-0.62, 0.24, 0.66] }, dusk: { sunDir: [-0.90, 0.16, 0.40], skySun: [-0.90, 0.06, 0.40] } };
