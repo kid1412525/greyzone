@@ -80,7 +80,7 @@ function armour(out, it, o) {
 function rig(out, it, arm, o) {
   const d = it && ITEMS[it.id]; if (!d) return; const c = o.rig || soft(d.color || '#4a4a3a'), id = it.id, big = /assault|raider|spider|crimson|bulwark/.test(id), P = (n, t = c) => out.push({ ...p(n, t), push: DATA.J.push?.[n]?.[out[0].part.slice(2) + Math.min(2, arm || 0)] || 0 });
   if (id === 'rig_belt') { out.push(p('belt_' + who(out), { 1: shade(c, 0.65), 2: c, 3: DARK })); P('p_side'); P('p_butt'); return; }
-  if (arm < 2) out.push(p('harness_' + who(out) + (arm === 1 ? 1 : ''), { 1: shade(c, 0.7), 3: DARK })); if (id === 'rig_harness') { P('p_chest'); P('p_low'); return; } if (id === 'rig_panel') { P('p_low'); P('p_radio', { 1: c, all: '#3b3c37' }); return; }
+  if (arm < 2) out.push(p('harness_' + who(out) + (arm === 1 ? 1 : ''), { 1: shade(c, 0.7), 3: DARK })); if (id === 'rig_harness') { P('p_chest'); P('p_low'); return; } if (id === 'rig_panel') { P('p_low'); P('p_radio', { 1: c, 2: '#3b3c37', 3: '#3b3c37', 4: '#3b3c37' }); return; }
   if (arm < 3) P('p_mags'); if (id !== 'rig_chest' || arm === 3) P('p_low'); if (big) { P('p_side'); if (arm < 3) P('p_chest'); }
 }
 const BAND = { hm_ball: 'hb_ach', hm_nv2: 'hb_ach', hm_heavy: 'hb_ach', hm_fast: 'hb_fast', hm_bump: 'hb_bump' };
@@ -91,7 +91,7 @@ function helmet(out, it, o) {
 }
 function bag(out, it, o, arm = 0) {
   const d = it && ITEMS[it.id]; if (!d) return; const c = o.bag || soft(d.color || '#4c533d'), cells = (d.gw || 3) * (d.gh || 3), L = d.look, n = it.id === 'bp_sling' ? 'bp_sling' : it.id === 'bp_misago' ? 'bp_long' : L ? 'bp_' + ({ waist: 'waist', roll: 'roll', assault: 'assault', raid: 'raid', carbon: 'carbon', frame: 'frame' }[L] || 'tac') : cells >= 30 ? 'bp_large' : 'bp_tac', w = who(out), a = arm > 1 ? 2 : arm, st = shade(c, 0.55);
-  out.push({ ...p(n, { 1: c, 2: st, 3: o.roll || shade(c, 0.8), 4: '#3a3a38', 5: '#6a5a3c', 6: o.mark ? cloth(o.mark).all : shade(c, 1.12) }), back: n === 'bp_waist' ? 0 : (DATA.J.back?.[w + a] || 0) + (arm === 3 ? 0.024 : 0) }); if (n !== 'bp_waist') out.push(p(`${n === 'bp_sling' ? 'bl' : 'bs'}_${w}${a || ''}`, { 1: st, 2: st, 3: DARK }));
+  out.push({ ...p(n, { 1: c, 2: st, 3: o.roll || shade(c, 0.8), 4: '#3a3a38', 5: '#6a5a3c', 6: o.mark ? cloth(o.mark).all : shade(c, 1.12) }), back: n === 'bp_waist' ? 0 : (DATA.J.back?.[w + a] || 0) + (arm === 3 ? 0.024 : 0) }); if (n !== 'bp_waist') out.push(p(`${n === 'bp_sling' ? 'bl' : 'bs'}_${w}${a || ''}`, { 1: shade(c, 0.38), 2: shade(c, 0.66), 3: DARK }));
 }
 const wearAll = (out, b, o = {}) => { const a = o.arm = armour(out, b.armor, o); rig(out, b.rig, a, o); const h = o.noHelmet ? false : helmet(out, b.helmet, o); if (!o.noBag) bag(out, b.bag, o, a); return h; };
 /** Cloth of the marks (orange, teal, gold): worn fabric that only shows the light falling on it. Without the limit it would stand out in the dark as if it glowed. */
@@ -186,7 +186,7 @@ export const LOOK = {
   /** 「鱶」: a canvas diving suit with rubber cuffs and lead boots (copper helmet, weights and harpoon gun: boss-fuka.js); his free divers in black rubber, hood and mask, one white band. */
   diver(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#23272b', pants: '#1e2225', gloves: '#1a1c1e', armour: '#2c3234', helmet: '#33393b', rig: '#2b3032', bag: '#30383a', band: '#a9a89e', both: true, boots: '#17181a', noHat: true, knee: false, body: { build: { strong: 2, mid: 2, tall: 1 }, dirt: [0.2, 0.4] } }); if (!o.has) o.list.push(p('hood', '#1f2326')); o.list.push(p('gog_snow', { 1: [0.05, 0.10, 0.11], 2: '#8a7a2a', 3: '#17181a' })); return o; }
-    const out = [p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#2b241c') }), p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#3a2f24');
+    const out = [{ ...p('b_overall', { 1: '#6c6048', 2: '#6c6048', 3: '#5f5540', 4: '#26282a', 5: glove('#4a3f30') }), weave: 2 }, p('h_balaclava', '#17130f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' }), p('bs_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#3a2f24');
     return body({ bind: 'overall', list: out }, r, { build: [1.07, { wide: 1.14, chest: [1.12, 1.12], belly: [1.12, 1.18], hips: [1.12, 1.12], arm: 1.20, leg: 1.18, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.5, 0.6], more: { wide: 1.5, neck: 0.06, kneel: 0 } });
   },
   /** 「堰守」: old work clothes and rubber boots (sedge hat, straw cape, gate key: boss-sekimori.js); his water wardens in dark blue rain gear, hoods up, pale blue bands. */
