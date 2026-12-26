@@ -151,7 +151,7 @@ export function mark(o) { MARKS.push(o); return o; }
 export function unmark(o) { const i = MARKS.indexOf(o); if (i >= 0) MARKS.splice(i, 1); }
 /** A round of the player flew from `a` along `d` for `len` metres (main.js fireBullet). */
 export function kitShot(a, d, len, ammo, by) {
-  let best = null, bt = len; for (const o of MARKS) { const x = o.x - a.x, y = o.y - a.y, z = o.z - a.z, t = x * d.x + y * d.y + z * d.z; if (t < 0 || t > bt) continue; if (x * x + y * y + z * z - t * t < o.r * o.r) { best = o; bt = t; } } best?.hit(ammo, by);
+  let best = null, bt = len; for (const o of MARKS) { const x = o.x - a.x, y = o.y - a.y, z = o.z - a.z, t = x * d.x + y * d.y + z * d.z; if (t < 0 || t > bt) continue; if (x * x + y * y + z * z - t * t < o.r * o.r) { best = o; bt = t; } } best?.hit(ammo, by); return !!best;
 }
 
 // ---------------------------------------------------------------- every frame, start and end of a raid

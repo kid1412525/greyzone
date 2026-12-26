@@ -89,7 +89,7 @@ export class Duel {
     const g = this.game, P = g.profile; holdProfile(g); g.rangeMode = true; g.duel = this; g.exitRange = () => this.leave(); g.openRangeArmory = null; this.scav = g.scavRun; g.scavRun = false;
     if (this.rules.gear === 'kit' || (!P.equip.primary && !P.equip.secondary)) wearKit(P, this.kit); this.outfit = pack(P);
     g.hideout.hide(); g.state = 'raid'; g.raidT = 0; g.timeLeft = 5999; g.containers.reset(); g.doors?.reset(); try { g.glass.prepare(g.world); } catch (e) { console.warn('[glass]', e); }
-    g.bots.clear(); g.effects.clear?.(); g.throwables.clear(); g.ground.clear(); g.extracts = []; g.extracting = null; g.xrules.list = []; g.xrules.gen = null; g.squad.members = [];
+    g.bots.clear(); g.effects.clear?.(); g.throwables.clear(); g.ground.clear(); g.bullets = []; g.extracts = []; g.extracting = null; g.xrules.list = []; g.xrules.gen = null; g.squad.members = [];
     g.startUids = new Set(g.allCarried().map((it) => it.uid)); g.startValue = P.carriedValue(); g.dyingT = 0; g.killedBy = null; g.deathRecap = null; g.killcam = null; g.slowMo = 1; g.raidKills = []; g.raidTrail = []; g.spawnPoint = null;
     this.spots(); this.wall(); this.rise(true);
     g.hud.show(true); g.hud.hintT = 0; g.hud.root?.classList.add('gz-duel-mode'); g.audio.init(); g.audio.setWorld(g); g.audio.setAmbience('raid'); g.audio.setMusic(-1); g.musicLevel = -1; g.musicHold = 0; g.weather?.begin({ time: 'day', weather: 'overcast' });
@@ -99,7 +99,7 @@ export class Duel {
   }
   leave() {
     const g = this.game; if (g.duel !== this) return; g.duel = null; clearTimeout(this.endT); const won = this.over;
-    g.inv.close(); g.map.toggle(false); g.input.exitLock(); g.bots.clear(); g.throwables.clear(); g.effects.clear?.(); g.vm.setWeapon(null, null); g.grade.uniforms.uDark.value = 0; g.player.dead = false; g.hud.root?.classList.remove('gz-duel-mode');
+    g.inv.close(); g.map.toggle(false); g.input.exitLock(); g.bots.clear(); g.throwables.clear(); g.bullets = []; g.effects.clear?.(); g.vm.setWeapon(null, null); g.grade.uniforms.uDark.value = 0; g.player.dead = false; g.hud.root?.classList.remove('gz-duel-mode');
     this.ring?.removeFromParent(); this.ring?.geometry.dispose(); this.ring?.material.dispose(); this.el?.remove(); this.msg?.remove();
     const ab = document.querySelector('#pause [data-abandon]'); if (ab && this.ab != null) ab.innerHTML = this.ab;
     giveBackProfile(g); g.rangeMode = false; g.scavRun = this.scav; g.showResumeHint?.(false); g.toMenu(); if (this.link.closed) toast('対戦から戻った — 装備と持ち物は元のまま', 'info'); this.onLeave?.(won);

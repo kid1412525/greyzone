@@ -107,7 +107,7 @@ export function checkMasterySkins(profile) {
 
 // ------------------------------------------------------------ raid hooks (called from seasons.js metaKill / metaHit, player.js reload)
 const curGunId = (game) => {
-  const P = game?.player, it = P?.item;
+  const P = game?.shot || game?.player, it = P?.item;
   if (!it || game.killSrc === 'throw' || P.slot === 'melee') return null;
   return isMasteryWeapon(it.id) ? it.id : null;
 };

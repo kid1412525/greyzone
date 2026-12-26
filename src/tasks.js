@@ -376,9 +376,9 @@ export function raidStart(game) {
 
 export function raidKill(game, bot, part) {
   const profile = game.profile, pl = game.player;
-  const d = pl.item ? ITEMS[pl.item.id] : null;
+  const held = game.shot || pl, d = held.item ? ITEMS[held.item.id] : null;
   const thrown = game.killSrc === 'throw';   // grenade / throwing knife (set by throwables.js)
-  const cls = thrown ? 'throw' : d?.cls || (pl.slot === 'melee' ? 'melee' : null);
+  const cls = thrown ? 'throw' : d?.cls || (held.slot === 'melee' ? 'melee' : null);
   const melee = cls === 'melee';
   const head = part === 'head';
   let xp = KILL_XP[bot.kind] ?? 150;

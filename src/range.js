@@ -183,6 +183,7 @@ export class RangeRuntime {
     const g = this.game;
     if (g && this._fireHooked) {
       if (this._prevFire) Object.defineProperty(g, 'fireBullet', this._prevFire); else delete g.fireBullet;
+      delete g.rangeStep;
       this._fireHooked = false;
     }
     this.hud?.remove(); this.hud = null;
@@ -196,28 +197,28 @@ export class RangeRuntime {
     const orig = game.fireBullet;
     const self = this;
     game.fireBullet = function (origin, dir, ammoId, shooter, wdef, withFx = true) {
-      if (game.rangeMode && shooter === game.player) { try { self.onShot(origin, dir, ammoId, withFx); } catch (e) { console.warn(e); } }
+      if (game.rangeMode && shooter === game.player && withFx) self.shots++;
       return orig.call(this, origin, dir, ammoId, shooter, wdef, withFx);
     };
+    game.rangeStep = (b, sa, sd, mT, w) => (game.rangeMode ? self.onStep(b, sa, sd, mT, w) : false);   // 的への当たりは弾が届いた時
     this._fireHooked = true;
   }
 
   // ---------------- hits
-  onShot(o, dir, ammoId, first) {
-    const g = this.game;
-    if (first) this.shots++;
-    const wall = g.phys.raycast(o.x, o.y, o.z, dir.x, dir.y, dir.z, 420);
-    let maxT = wall ? wall.t : 420, hitD = null, hp = null;
+  /** One stretch of a round in flight. True when a dummy stopped it. */
+  onStep(b, sa, sd, mT, wall) {
+    let maxT = mT, hitD = null, hp = null;
     for (const d of this.dummies) {
       if (!d.up || d.k < 0.85) continue;
-      const h = rayHumanoid(o.x, o.y, o.z, dir.x, dir.y, dir.z, maxT, d.pos, 0, 0);
+      const h = rayHumanoid(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, maxT, d.pos, 0, 0);
       if (h && h.t < maxT) { maxT = h.t; hitD = d; hp = h; }
     }
-    const point = o.clone().addScaledVector(dir, maxT);
-    if (hitD) return this.hitDummy(hitD, hp.part, ammoId, maxT, point, first);
-    const plate = wall?.box?.rangeTarget;
-    if (plate) return this.hitPlate(plate, ammoId, wall.t, point, first);
-    if (first && this.drill.state === 'run') this.drill.misses++;
+    if (hitD) { this.hitDummy(hitD, hp.part, b.ammoId, b.s + maxT, sa.clone().addScaledVector(sd, maxT), b.withFx); return true; }
+    if (!wall) return false;
+    const plate = wall.box?.rangeTarget;
+    if (plate) this.hitPlate(plate, b.ammoId, b.s + wall.t, sa.clone().addScaledVector(sd, wall.t), b.withFx);
+    else if (b.withFx && this.drill.state === 'run') this.drill.misses++;
+    return false;
   }
 
   hitPlate(p, ammoId, dist, point, first) {
