@@ -350,7 +350,7 @@ export const ITEMS = {
   a_762ap: { name: '7.62mm AP', short: '762 AP', type: 'ammo', rarity: 'rare', caliber: '7.62', w: 1, h: 1, stack: 60, price: 760, dmg: 74, pen: 55, color: '#4f93d8', desc: 'FMJより貫通力の高い7.62mm徹甲弾。重装甲には止められる。' },
   a_11jsp: { name: '.44マグナム JSP', short: '.44 JSP', type: 'ammo', rarity: 'uncommon', caliber: '11m', w: 1, h: 1, stack: 60, price: 260, dmg: 92, pen: 24, color: '#79b35e', desc: '.44口径用の重い弾頭。非装甲目標に大打撃。' },
   a_11ap: { name: '.44マグナム AP', short: '.44 AP', type: 'ammo', rarity: 'rare', caliber: '11m', w: 1, h: 1, stack: 60, price: 640, dmg: 80, pen: 40, color: '#4f93d8', desc: '貫通力を高めた.44マグナム弾。' },
-  a_84fmj: { name: '.338ラプア FMJ', short: '.338 FMJ', type: 'ammo', rarity: 'uncommon', caliber: '8.4', w: 1, h: 1, stack: 60, price: 1100, dmg: 135, pen: 48, color: '#79b35e', desc: '狙撃銃用の大型ライフル弾。胴体への一撃で致命傷になり得る。' },
+  a_84fmj: { name: '.338ラプア FMJ', short: '.338 FMJ', type: 'ammo', rarity: 'rare', caliber: '8.4', w: 1, h: 1, stack: 60, price: 1100, dmg: 135, pen: 48, color: '#4f93d8', desc: '狙撃銃用の大型ライフル弾。胴体への一撃で致命傷になり得る。' },
   a_84ap: { name: '.338ラプア AP', short: '.338 AP', type: 'ammo', rarity: 'epic', caliber: '8.4', w: 1, h: 1, stack: 60, price: 4800, dmg: 120, pen: 68, color: '#a873e0', desc: '重装甲すら撃ち抜く.338徹甲弾。' },
   a_12buck: { name: '12ゲージ バックショット', short: '12 Buck', type: 'ammo', rarity: 'common', caliber: '12g', w: 1, h: 1, stack: 60, price: 90, dmg: 34, pen: 4, pellets: 8, color: '#ecebe3', desc: '8粒の散弾。非装甲目標に絶大な威力。' },
   a_12slug: { name: '12ゲージ スラッグ', short: '12 Slug', type: 'ammo', rarity: 'uncommon', caliber: '12g', w: 1, h: 1, stack: 60, price: 240, dmg: 150, pen: 34, color: '#79b35e', desc: '単発の重い弾頭。' },
@@ -652,7 +652,9 @@ for (const d of Object.values(ITEMS)) {
 //  - 極希少 / 伝説 ammo ×2 (explicit `rarity`, so the colour is unchanged; price0 keeps the old price)
 // guns only a boss carries: dearer than any gold gun of the shops (2026-12-26). Everything else that had been raised with them went back to its old price
 // when the player asked for it. The colour stays: it comes from price0 / rarity.
-const NEW_PRICE = { w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000 };
+const NEW_PRICE = { w_oboro: 1500000, w_kongo: 1700000, w_hisame: 1800000,
+  // 2026-12-27, agreed with the player: what the three red guns of the shops are worth (they sell for 85-95 % of it), the 9 SS round, the brake and one fore grip
+  w_m7: 5000000, w_kb: 4250000, w_mrad: 3750000, a_9ss: 2000, md_brake: 30000, md_fg_vstab: 30000 };
 // 2026-12-26, agreed with the player: purple valuables ×1.5, gold ones ×2, medicine −40 % to buy and to sell. Bosses' guns and gear stay; not
 // not the moon rock, whose price was named by the player.
 const FIXED_PRICE = new Set(['l_moonrock']);

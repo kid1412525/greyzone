@@ -93,6 +93,6 @@ export function radialCenterHTML(o, { med, loaded }) {
   const lv = ammoLv(o.id), ac = tierColor(o.id);
   return `<em class="h-rad-cat" style="--ac:${ac}"><i class="h-rad-lv" style="--ac:${ac}">Lv${lv}</i>${d.tag ? esc(d.tag) : '弾薬'}</em>
     <b class="h-rad-name">${esc(d.name)}</b>
-    <div class="h-rad-stats"><span>DMG<b>${d.pellets ? `${hpn(d.dmg)}×${d.pellets}` : hpn(d.dmg)}</b></span><span>PEN<b>${d.pen}</b></span></div>
+    <div class="h-rad-stats"><span>DMG<b>${d.pellets ? `${hpn(d.dmg)}×${d.pellets}` : hpn(d.dmg)}</b></span></div>
     <small>所持 ${o.n} 発${o.id === loaded ? ' <span>·</span> <u>装填中</u>' : ''}</small>`;
 }
