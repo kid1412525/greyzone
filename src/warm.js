@@ -23,14 +23,21 @@ export function samplesOf(roots, known = new Set(), swap = (o) => o.material) {
   return L;
 }
 
-/** Send every picture of the scene to the card, a few at a time, then draw all of it once into a few pixels, also what lies behind the camera: afterwards nothing on the map is new to the card. stop(): time is up. */
-export async function drawAll(renderer, scene, camera, like, stop) {
+/** Send every picture of the scene to the card, a few at a time, then draw all of it once into a few pixels, also what lies behind the camera: afterwards nothing on the map is new to the card. stop(): time is up. slice: that many kinds of surface a picture instead of all at once (the game goes on between them). */
+export async function drawAll(renderer, scene, camera, like, stop, slice = 0) {
   const T = new Set(), M = new Set(), was = []; let t = performance.now(); const t0 = t;
   scene.traverseVisible((o) => { for (const m of [].concat(o.material || [])) if (!M.has(m)) { M.add(m); for (const k in m) if (m[k]?.isTexture && !m[k].isRenderTargetTexture) T.add(m[k]); for (const u of Object.values(m.uniforms || {})) if (u?.value?.isTexture && !u.value.isRenderTargetTexture) T.add(u.value); } });
   for (const x of T) { if (stop()) return null; if (x.image && x.version > 0) renderer.initTexture(x); if (performance.now() - t > 25) { await frame(); t = performance.now(); } }
+  const G = []; if (slice) { const N = new Map(); scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) { const k = [].concat(o.material)[0]; N.has(k) ? N.get(k).push(o) : N.set(k, [o]); } }); for (const L of N.values()) { if (!G.length || G.at(-1).n >= slice) G.push({ n: 0, L: [] }); G.at(-1).n++; G.at(-1).L.push(...L); } }
   const target = new THREE.WebGLRenderTarget(8, 8, { type: like.texture.type, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }), rt = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate, t1 = performance.now();
   scene.traverseVisible((o) => { if (o.isMesh && o.material) { was.push([o, o.frustumCulled, o.perObjectFrustumCulled]); o.frustumCulled = false; if (o.isBatchedMesh) o.perObjectFrustumCulled = false; } });
-  try { renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = au; for (const [o, f, p] of was) { o.frustumCulled = f; if (o.isBatchedMesh) o.perObjectFrustumCulled = p; } target.depthTexture.dispose(); target.dispose(); }
+  const once = () => { const r = renderer.getRenderTarget(), u = renderer.shadowMap.autoUpdate; try { renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(r); renderer.shadowMap.autoUpdate = u; } };
+  try {
+    if (!G.length) once(); else for (const g of G) {      // the others are put on a layer the camera does not see, only while this picture is drawn
+      if (stop()) break; const own = new Set(g.L), off = []; for (const q of G) for (const o of q.L) if (!own.has(o)) { off.push([o, o.layers.mask]); o.layers.mask = 0; }
+      try { once(); } finally { for (const [o, m] of off) o.layers.mask = m; } await frame();
+    }
+  } finally { renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = au; for (const [o, f, p] of was) { o.frustumCulled = f; if (o.isBatchedMesh) o.perObjectFrustumCulled = p; } target.depthTexture.dispose(); target.dispose(); }
   return { textures: T.size, send: Math.round(t1 - t0), draw: Math.round(performance.now() - t1) };
 }
 

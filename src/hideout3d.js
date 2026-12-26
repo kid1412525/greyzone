@@ -13,6 +13,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { dofRender } from './postfx.js';   // menu depth of field
+import { drawAll } from './warm.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FAC, FACILITIES, ensureBase } from './base.js';
 import { ITEMS } from './items.js';
@@ -204,21 +205,19 @@ class Room {
     this.decorCam = null;
     this.hall = new CollectionHall(this);   // gallery hall behind the east wall (src/collection3d.js)
     try { this.hall.build(); } catch (e) { console.error('[hideout3d] collection hall', e); }
-    this.precompile();
   }
 
   /** Compile the hall's shader variants in the background (parallel compile) so entering it doesn't stall. */
-  precompile() {
+  async precompile() {
     const R = this.R;
     if (!R?.compileAsync || !R.extensions?.has?.('KHR_parallel_shader_compile')) return;
     const prev = R.getRenderTarget();
     try {
       if (!this.pcRT) this.pcRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });   // same variant as the DOF colour pass
       R.setRenderTarget(this.pcRT);
-      R.compileAsync(this.scene, this.cam)?.catch?.(() => {});
-      R.setRenderTarget(null);
-      R.compileAsync(this.scene, this.cam)?.catch?.(() => {});
-    } catch (e) { /* best effort */ } finally { R.setRenderTarget(prev); }
+      const p = R.compileAsync(this.scene, this.cam); R.setRenderTarget(prev); await p;      // one kind after the other: three.js waits only for the kind it was asked for last
+      if (this.dead) return; const now = R.getRenderTarget(); R.setRenderTarget(null); const q = R.compileAsync(this.scene, this.cam); R.setRenderTarget(now); await q;
+    } catch (e) { /* best effort */ } finally { if (R.getRenderTarget() === this.pcRT) R.setRenderTarget(prev); }
   }
 
   get profile() { return this.game.profile; }
@@ -1015,9 +1014,9 @@ class Room {
       c.fillStyle = '#d9a441'; c.fillRect(0, 14, w, 6); c.fillRect(0, h - 20, w, 6);
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#f1e6c8'; c.font = `900 ${t ? 110 : 96}px ${FONT}`;
-      c.fillText(t ? t.jp : '灰域脱出', w / 2, h / 2 - 22);
+      c.fillText(t ? t.jp : '称号なし', w / 2, h / 2 - 22);
       c.fillStyle = '#e0b860'; c.font = '700 40px monospace';
-      c.fillText(t ? t.en : 'GREYZONE // NO TITLE', w / 2, h / 2 + 72);
+      c.fillText(t ? t.en : 'NO TITLE', w / 2, h / 2 + 72);
     });
   }
 
@@ -1135,7 +1134,19 @@ class Room {
     if (Math.abs(cam.fov - c.fov) > 0.01 || Math.abs(cam.aspect - asp) > 1e-3) { cam.fov = c.fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
   }
 
+  /**
+   * The first picture of a new room (coming home from a raid, 2026-12-26: the screen stood still for it). Its programs are built beside the game and its
+   * pictures sent a few at a time; nothing of it is drawn before that, the shell stands on black meanwhile. 8 s at most.
+   */
+  async warm() {
+    const R = this.R, end = performance.now() + 8000, late = () => this.dead || performance.now() > end, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    R.setRenderTarget(null); R.clear(); await wait(120); if (this.dead) return;      // the result sheet comes first
+    this.updateLights(0.001); await Promise.race([this.precompile(), wait(8000)]); if (late()) return;
+    const like = this.pcRT || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); await drawAll(R, this.scene, this.cam, like, late, 10); if (like !== this.pcRT) like.dispose();
+  }
+
   frame(dt) {
+    if (!this.open) { if (!this.opening) { this.opening = true; this.warm().catch((e) => console.warn('[hideout3d] warm', e)).finally(() => { this.open = true; }); } return false; }
     const now = performance.now();
     this.acc += dt;
     this.sigT -= dt;

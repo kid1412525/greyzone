@@ -8,8 +8,7 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 /* ---------- loading ---------- */
 #loading { position: fixed; inset: 0; z-index: 100; background: #0a0b0a; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #d6d5c8; font-family: var(--hud-font); transition: opacity 0.6s; }
 #loading.done { opacity: 0; pointer-events: none; }
-.l-logo { font-size: 64px; letter-spacing: 0.35em; font-weight: 700; padding-left: 0.35em; }
-.l-sub { font-size: 18px; letter-spacing: 1.2em; color: #d9a441; margin: 4px 0 30px; padding-left: 1.2em; }
+body.gz-tm-open #loading > * { visibility: hidden; }   /* the title is up: nothing of the loading screen shines through behind it */
 .l-bar { width: 260px; height: 2px; background: rgba(255,255,255,0.1); overflow: hidden; }
 .l-bar i { display: block; height: 100%; width: 40%; background: #d9a441; animation: lb 1.1s ease-in-out infinite; }
 @keyframes lb { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
@@ -64,7 +63,9 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-tier em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
 .h-tier-kimitsu { color: #f0e6ff; background: linear-gradient(90deg, #6a3aa8, #9b59d0); }
 .h-tier-gokuhi { color: #1a0606; background: linear-gradient(90deg, #d9a441, #e8323c); box-shadow: 0 0 10px rgba(232, 50, 60, 0.45); }
-.h-hirate em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
+.h-braidtag { display: none; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #fff1e6; background: linear-gradient(90deg, #7a1f1a, #c9483b); }
+.h-braidtag.on { display: inline-block; }
+.h-hirate em, .h-braidtag em { font-style: normal; font-size: 8px; letter-spacing: 0.25em; margin-left: 6px; opacity: 0.8; }
 @keyframes h-hirate { 50% { filter: brightness(1.25); } }
 .h-timer-v.low { color: #e05a4a; }
 .h-extracts { position: absolute; top: 70px; right: 22px; min-width: 230px; opacity: 0; transition: opacity 0.3s; background: linear-gradient(90deg, transparent, rgba(0,0,0,0.45)); padding: 8px 0 8px 18px; }
@@ -108,6 +109,13 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-armL { left: 63px; top: 25px; width: 13px; height: 56px; } .h-armR { left: 8px; top: 25px; width: 13px; height: 56px; }
 .h-legL { left: 43px; top: 91px; width: 17px; height: 58px; } .h-legR { left: 24px; top: 91px; width: 17px; height: 58px; }
 .h-hp-num { position: absolute; left: 96px; top: 30px; font-size: 22px; font-variant-numeric: tabular-nums; }
+/* helmet and body armor: durability beside the health number (hud.js) */
+.h-gear { position: absolute; left: 96px; top: 66px; width: 118px; display: flex; flex-direction: column; gap: 9px; font-size: 13px; font-variant-numeric: tabular-nums; --c: #d6d5c8; }
+.h-gear > div { display: grid; grid-template-columns: 20px 1fr; column-gap: 7px; align-items: center; color: var(--c); }
+.h-gear svg { width: 20px; height: 20px; grid-row: 1 / 3; fill: currentColor; opacity: 0.9; }
+.h-gear span { line-height: 15px; white-space: nowrap; } .h-gear small { font-size: 10px; color: #a3a599; }
+.h-gear i { height: 3px; background: rgba(255,255,255,0.14); } .h-gear i b { display: block; height: 100%; background: currentColor; }
+.h-gear .mid { --c: #e2b54c; } .h-gear .low { --c: #f0705c; } .h-gear .none { --c: rgba(214,213,200,0.42); } .h-gear .none i { visibility: hidden; }
 .h-status { position: absolute; left: 96px; top: 62px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
 .h-status span { padding: 1px 6px; background: rgba(0,0,0,0.4); border-left: 2px solid; }
 .st-bleed { border-color: #c9483b !important; color: #ff8a7a; } .st-pk { border-color: #8fbf5f !important; color: #b8e08a; } .st-frac { border-color: #d9a441 !important; color: #f0bf5c; }
@@ -377,12 +385,12 @@ kbd { font-family: inherit; display: inline-block; padding: 0 5px; margin-right:
 .h-snd-c.f { --c: 96,168,255; }   /* squadmates */
 
 /* ---------------- boss raid HUD + sniper laser warning (src/boss-raid.js, src/boss-roster.js) ---------------- */
-.h-braid { position: absolute; left: 18px; top: 18px; width: 262px; padding: 7px 10px 8px; pointer-events: none; font-size: 12px; color: #d6d2c4;
+.h-braid { position: absolute; left: 18px; top: 18px; width: 286px; padding: 7px 10px 8px; pointer-events: none; font-size: 12px; color: #d6d2c4;
   background: linear-gradient(90deg, rgba(12,9,8,.8), rgba(12,9,8,.45)); border-left: 2px solid #c9483b; border-top: 1px solid rgba(201,72,59,.35); }
 .h-braid-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 5px; }
-.h-braid-head b { color: #e0695a; font-size: 12.5px; letter-spacing: .12em; font-weight: 600; }
+.h-braid-head b { color: #e0695a; font-size: 12.5px; letter-spacing: .12em; font-weight: 600; white-space: nowrap; }
 .h-braid-head b em { font-style: normal; font-size: 8.5px; letter-spacing: .26em; color: #8f9285; margin-left: 6px; }
-.h-braid-head span { font-variant-numeric: tabular-nums; color: #f2e6d2; font-size: 12px; letter-spacing: .06em; }
+.h-braid-head span { white-space: nowrap; font-variant-numeric: tabular-nums; color: #f2e6d2; font-size: 12px; letter-spacing: .06em; }
 .h-braid-row { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 8px; margin: 3px 0; }
 .h-braid-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f0e4cf; font-size: 11.5px; }
 .h-braid-row i { display: block; height: 5px; background: rgba(255,255,255,.1); border: 1px solid rgba(201,72,59,.35); }

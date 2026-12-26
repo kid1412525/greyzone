@@ -1,3 +1,4 @@
+import { goDown, hurtDown } from './player-down.js';
 import { addRounds, takeTop, settle, canLoad, mustEmpty } from './mag-mix.js';
 import { rarityOf } from './rarity.js';   // melee signature FX only for epic+
 import { rayBot } from './bot-hit.js';
@@ -68,7 +69,7 @@ export class Player {
     this.pos.set(x, 0, z); this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0;
     this.health = new Health();
-    this.stamina = 100; this.dead = false; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
+    this.stamina = 100; this.dead = false; this.downed = null; this.downs = 0; this.med = null; this.lightOn = false; this.vault = null; this.vaultHint = null; this.reload = null; this.pumpT = -1; this.closeAmmoMenu?.(); this.closeMedMenu?.();
     this.crouch = false; this.kills = 0; resetStance(this);
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
@@ -122,6 +123,7 @@ export class Player {
   // -------------------------------------------------- damage
   hurt(part, res, from, attacker) {
     if (this.dead) return;
+    if (this.downed) { hurtDown(this, res.dmg); return; }      // lying there (player-down.js)
     const H = this.health;
     const g0 = this.game, tNow = g0.time || 0;
     // anti one-shot: a vital part (head/thorax) that is still fairly healthy can't be taken out by a single hit.
@@ -149,7 +151,7 @@ export class Player {
     this.pitch += rand(0.01, 0.03) * (res.dmg / 20);
     this.yaw += rand(-0.02, 0.02) * (res.dmg / 20);
     fxOnHit(this, part, res);   // med-fx.js: concussion tremor / immunity
-    if (H.dead) { this.dead = true; g.onPlayerDeath(attacker, part); }
+    if (H.dead && !goDown(this, attacker, part, false)) { this.dead = true; g.onPlayerDeath(attacker, part); }
   }
 
   // -------------------------------------------------- meds
@@ -523,7 +525,7 @@ export class Player {
     const H = this.health;
     if (this.dead) { if (this.ammoMenu) this.closeAmmoMenu(); return; }
     H.update(dt);
-    if (H.dead && !this.dead) { this.dead = true; g.onPlayerDeath(null, H.killedPart, true); return; }
+    if (H.dead && !this.dead && !this.downed && !goDown(this, null, H.killedPart, true)) { this.dead = true; g.onPlayerDeath(null, H.killedPart, true); return; }
     updateFX(this, dt);   // med-fx.js: buff/debuff timers, tremor, HUD status icons
 
     // ---- look
@@ -538,7 +540,7 @@ export class Player {
         const sel = Math.round(ang / (Math.PI * 2 / n)) % n;
         if (sel !== A.sel) { A.sel = sel; g.hud.radialSel(sel); g.audio.sfx('uiClick', { volume: 0.4 }); }
       }
-    } else if (controls) {
+    } else if (controls || (this.downed && g.controls)) {
       const it = this.item, d = it ? wstats(it) : null;
       const zoom = d ? lerp(1, Math.max(1, d.adsZoom), this.adsK) : 1;   // low-power variable optics never speed aim up
       const sens = g.settings.sens * 0.0021 / zoom, LM = lookMul(this.adsK);   // settings.js: ADS multiplier / invert Y

@@ -1,5 +1,5 @@
 // ============================================================
-// GREYZONE: notices pinned to the walls of four maps — loading steps, menus, tide table, evacuation plan … (drawn as SVG in docs/duet/posters,
+// GREYZONE: notices pinned to the walls of the maps — loading steps, menus, tide table, evacuation plan … (drawn as SVG in docs/duet/posters and posters2,
 // packed by tools/notices.mjs). One mesh and one picture per map. The walls were measured in the finished rooms (paint, tiles and boards stand out differently).
 // ============================================================
 import * as THREE from 'three';
@@ -11,6 +11,9 @@ const AT = {
   facility: { decon_steps: [22, 1.62, -39.623, 2], chemical_storage: [-29.5, 1.62, -36.123, 2], escape_map: [5.886, 1.66, -26, 3, [-5.886, -26, 1]], entry_pass: [-20.114, 1.62, -24, 3], menu: [19.877, 1.62, -25, 3], frostbite: [21.5, 5.82, -36.123, 2] },
   metro: { yearend_sale: [-31.5, 1.80, 43.846, 2], station_map: [-4, -3.38, -10.204, 2], bath_prices: [-73.896, 1.62, 31, 1], izakaya_menu: [29.554, 1.62, -57, 1], hotel_floors: [45.836, 1.62, -36.5, 3], garbage_days: [18.114, 1.62, 33.5, 1] },
   harbor: { tide_table: [-38, 1.62, -71.886, 0], crane_signals: [113.836, 1.62, -47.5, 3], entry_notice: [82, 1.62, -21.886, 0], freezer_rules: [39.771, 1.62, -78.5, 3], auction_times: [-59.871, 1.62, -13, 1], life_jacket: [9, 5.92, 11.129, 0] },
+  space: { suit_check: [-2, 1.6, -60.42, 1, [-2, -59.42, 1]], base_map: [-3.516, 1.6, -58, 0, [3.684, -58, 0]], food_prep: [-32.24, 1.5, 2.301, 0, [-34, 3.68, 1]], harvest_guide: [27.983, 1.65, -17, 0], solar_flare: [-59.12, 1.7, 2.3, 0, [-62, 11.48, 1]], reactor_restart: [-18.62, 1.65, 30.3, 0, [-12.42, 30.3, 0]] },
+  dam: { turbine_start: [40, -2.85, -77, 0, [40, -53, 2], [25.2, -65, 1], [54.8, -65, 3]],
+    meal_times: [-88, 15.65, -43.7, 0, [-92, -40, 1], [-84, -40, 3], [-88, -36.7, 2]], water_level: [-103.85, 41.2, 25, 1, [-92.1, 25, 3], [-100.4, 20.5, 0], [-98, 29.85, 2]] },
 };
 const LONG = 0.707 / 724;      // metres per pixel of the sheet: 50 × 71 cm
 
@@ -24,7 +27,7 @@ function freeSpot(w, boxes, [x0, y, z0, q0, ...more], W, H) {
       if (![[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].every(([u, v]) => { const t = w.phys.raycast(x + s * 0.3 + c * u, y + v, z + c * 0.3 - s * u, -s, 0, -c, 0.75); return t && Math.abs(t.t - D) < 0.02; })) continue;
       const ex = Math.abs(c) * hw, ez = Math.abs(s) * hw, x1 = x - ex + Math.min(0, s) * 0.45 - 0.02 * Math.abs(s), x2 = x + ex + Math.max(0, s) * 0.45 + 0.02 * Math.abs(s), z1 = z - ez + Math.min(0, c) * 0.45 - 0.02 * Math.abs(c), z2 = z + ez + Math.max(0, c) * 0.45 + 0.02 * Math.abs(c);
       if (boxes.some((b) => b.max.x > x1 && b.min.x < x2 && b.max.z > z1 && b.min.z < z2 && b.max.y > y - hh && b.min.y < y + hh)) continue;
-      if (w.loot.some((l) => l.x > x1 - 0.4 && l.x < x2 + 0.4 && l.z > z1 - 0.4 && l.z < z2 + 0.4 && (l.y || 0) < y && (l.y || 0) + (/filing|safe|locker/.test(l.type) ? 1.4 : 0.7) > y - hh)) continue;
+      if (w.loot.some((l) => l.x > x1 - 0.4 && l.x < x2 + 0.4 && l.z > z1 - 0.4 && l.z < z2 + 0.4 && (l.y || 0) < y && (l.y || 0) + (l.hang ? 1.85 : /filing|safe|locker/.test(l.type) ? 1.4 : 0.7) > y - hh)) continue;
       return [x, z, q];
     }
   }
@@ -32,12 +35,12 @@ function freeSpot(w, boxes, [x0, y, z0, q0, ...more], W, H) {
 }
 
 export function notices(w) {
-  const at = AT[w.mapId], C = CELLS[w.mapId]; if (!at || !w.props?.on) return;
+  const at = AT[w.mapId], C = CELLS[w.mapId]; if (!at || !w.props || (!w.props.on && !w.ownLight)) return;
   const boxes = w.props.items.filter((it) => it.q && !/^(fir|bush|weed|snag|track|towerroof|tent)/.test(it.model || '')).map((it) => it.q.lods[0].boundingBox.clone().applyMatrix4(it.m));
   const P = [], U = [], I = [], NX = 4, NY = 6;
   for (const [name, place] of Object.entries(at)) {
     const cell = C.at[name], spot = cell && freeSpot(w, boxes, place, cell[2] * LONG, cell[3] * LONG); if (!spot) { console.info('[notices] no free wall for', name); continue; }
-    const [x, z, q] = spot, y = place[1];
+    const [x, z, q] = spot, y = place[1]; (w.noticeAt ||= []).push([name, x, y, z, q]);
     const s = [0, 1, 0, -1][q], c = [1, 0, -1, 0][q];                                        // out of the wall: (s, c); to the right on the sheet: (c, −s)
     const [cx, cy, cw, ch] = cell, W = cw * LONG, H = ch * LONG, o = P.length / 3, h = w.hash(x * 1.7, z * 0.9), tilt = (h - 0.5) * 0.03, lift = [w.hash(x, 3), w.hash(z, 5)].map((k) => (k > 0.45 ? 0.006 + 0.016 * k : 0.001));   // nobody pins a sheet quite straight; loose lower corners curl
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {

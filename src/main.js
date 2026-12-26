@@ -8,7 +8,7 @@ import { drawAll } from './warm.js';
 import { warmSight } from './vault-sight.js';
 import { rayBot } from './bot-hit.js';   // enemy hits on the visible model
 import { aimRange } from './optics.js';   // range finder of the signature optics
-import { setHighRate, highRate, HIGH_RATE_CHANCE, setRaidTier, raidTier, raidTierDef, setRaidMap, setMeleeSeen } from './high-rate.js';
+import { setHighRate, highRate, HIGH_RATE_CHANCE, HIGH_RATE_BOSS, setRaidTier, raidTier, raidTierDef, setRaidMap, setMeleeSeen } from './high-rate.js';
 import { Tutorial } from './tutorial.js';
 import { StoryMode } from './story/story-mode.js';   // ストーリーモード (別セーブ・別プロフィール: src/story/)
 import { openRaidSettings, closeRaidSettings } from './ui/raid-settings.js';
@@ -44,6 +44,7 @@ import { Minimap } from './minimap.js';   // HUD minimap
 import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
 import { SEARCH_SOUND } from './audio-defs.js';
+import { downTick, clearDown } from './player-down.js';
 import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -415,7 +416,7 @@ class Game {
     this.ground.clear();
     if (!this.storyRun) this.tutorial?.onRaidStart();
     this.extracting = null;
-    setHighRate(!this.scavRun && !this.storyRun && !this.rangeMode && Math.random() < HIGH_RATE_CHANCE);   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
+    setHighRate(!this.scavRun && !this.storyRun && !this.rangeMode && Math.random() < (this.bossRaidPending ? HIGH_RATE_BOSS : HIGH_RATE_CHANCE));   // ハイレートマッチ (high-rate.js): rolled before bots / containers roll their loot
     this.hud.setHighRate?.(highRate());
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range runs are always ノーマル, a boss raid runs at its own 難度 (loot, enemies and events too, not only the bosses)
     { const want = this.scavRun || this.storyRun || this.rangeMode ? 'normal' : (this.bossRaidPending ? this.bossRaidTier : this.raidTierChoice) || 'normal';
@@ -430,6 +431,7 @@ class Game {
     if (!this.storyRun) spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
     if (!this.storyRun) this.squad.onRaidStart();   // hired squadmates spawn next to the player (src/squad.js)
     if (!this.storyRun) this.bosses.onRaidStart(sp);   // roll boss squads + intel hint
+    this.hud.setBossRaid?.(!this.storyRun && !!bossRaidState());
     if (!this.storyRun && !bossRaidState()) this.bots.populateBounty(this.world, sp);   // 賞金首: not in a boss raid; after the bosses (keeps away from them, src/bounty.js)
     if (!this.storyRun) this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
     if (!this.storyRun) this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
@@ -447,7 +449,7 @@ class Game {
     this.hud.show(true);
     this.hud.hintT = 14;
     this.hud.showExtracts(9);
-    if (highRate()) setTimeout(() => this.state === 'raid' && this.hud.toast('ハイレートマッチ — このマッチはレアリティの高いアイテムが出やすい', 'good'), 1800);
+    if (highRate()) setTimeout(() => this.state === 'raid' && this.hud.toast(bossRaidState() ? 'ハイレートのボスレイド — 高レアの物資が出やすく、報酬ケースも豪華になる' : 'ハイレートマッチ — このマッチはレアリティの高いアイテムが出やすい', 'good'), 1800);
     this.hud.weaponChanged(this.player.item);
     this.audio.init();
     this.audio.setWorld(this);   // surroundings for reverb / ambience / floor materials (audio-scene.js)
@@ -474,6 +476,7 @@ class Game {
 
   endRaid(status, extra = {}) {
     if (this.state !== 'raid' && this.state !== 'dying') return;
+    clearDown(this);
     this.minimap?.destroy(); this.minimap = null;
     if (this.world.mapId === 'space') this.world.rt?.hud?.(this, false, true);   // 酸素の表示を片付ける (src/maps/space-play.js)
     const tierWas = raidTier();
@@ -828,9 +831,10 @@ class Game {
         this.hud.timeWarn?.(m); this.audio.sfx('keycard_deny'); setTimeout(() => this.audio.sfx('keycard_deny'), 260);
         if (m === 1) setTimeout(() => this.audio.sfx('keycard_deny'), 520);
       } }
-    const controls = this.controls;
+    downTick(this, dt, this.controls);   // 瀕死の自分 (src/player-down.js)
+    const controls = this.controls && !P.downed;
     if (this.state === 'raid') {
-      const menu = document.getElementById('pause').classList.contains('show'); if (I.pressed('inventory') && !P.dead && !menu) this.toggleInventory();
+      const menu = document.getElementById('pause').classList.contains('show'); if (I.pressed('inventory') && !P.dead && !P.downed && !menu) this.toggleInventory();
       if (I.pressed('extracts')) this.hud.showExtracts(7);
       if (I.pressed('map') && !this.inv.isOpen && !menu) this.map.toggle();
       if (this.inv.isOpen && this.map.open) this.map.toggle(false);
@@ -852,7 +856,7 @@ class Game {
     if (this.storyRun) this.story.update(dt);   // objectives / radio / doc props (src/story/story-mode.js)   // boss raid HUD / cache, boss music, laser warning (src/boss-raid.js)
 
     let prompt = '';
-    if (this.state === 'raid' && !this.inv.isOpen) {
+    if (this.state === 'raid' && !this.inv.isOpen && !P.downed) {
       const rvp = this.squad.revivePrompt(dt, controls);   // 瀕死の味方を長押しで蘇生 (src/squad.js)
       const t = rvp ? null : this.findInteract();
       const storyPrompt = rvp || (this.storyRun ? this.story.interact(controls && I.pressed('interact')) : '');   // 資料 (src/story/story-mode.js)
@@ -873,7 +877,7 @@ class Game {
     if (this.state === 'raid') {   // extraction + time-out run with the inventory open too
       // extraction
       let inZone = null;
-      for (const e of this.extracts) if (e.open && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < e.r + 1.5 && (e.y == null || Math.abs(P.pos.y - e.y) < 2.5)) inZone = e;
+      for (const e of this.extracts) if (e.open && !P.downed && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < e.r + 1.5 && (e.y == null || Math.abs(P.pos.y - e.y) < 2.5)) inZone = e;
       if (inZone) {
         if (!this.extracting || this.extracting.e !== inZone) { this.extracting = { e: inZone, name: inZone.name, left: EXTRACT_TIME, tick: EXTRACT_TIME }; this.audio.sfx('extract_start'); }
         this.extracting.left -= dt;
@@ -923,6 +927,7 @@ class Game {
       cam.position.y = lerp(P.eye.y, P.pos.y + 0.25, e);
       roll += e * 1.2; pitch = lerp(pitch, -0.2, e);
     }
+    if (P.downed) { const e = clamp(P.downed.age / 0.9, 0, 1); roll += 0.32 * e * (2 - e); }      // on the side
     const sh = this.shake * this.shake;
     const vc = this.vm.cam;   // melee swings turn the picture a little (never the aim)
     cam.rotation.set(pitch + vc.x + (Math.random() - 0.5) * sh * 0.05, P.yaw + vc.y + (Math.random() - 0.5) * sh * 0.05, roll + vc.z);
@@ -931,7 +936,7 @@ class Game {
     const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, d.glassZoom || 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x
     const fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fovBase() + P.sprintK * 4) / 2) / zoom) * 180 / Math.PI;   // fovBase: settings.js
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    this.vm.root.visible = !scoped && this.state === 'raid';
+    this.vm.root.visible = !scoped && this.state === 'raid' && !P.downed;
     // grade
     const hk = P.health.total / P.health.max;
     this.grade.uniforms.uHurt.value = clamp((0.6 - hk) * 1.8, 0, 1) * 0.8 + (P.flinch || 0) * 0.3;

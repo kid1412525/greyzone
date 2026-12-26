@@ -721,12 +721,14 @@ class Pack:
         except Exception: pass
         sc.render.resolution_x, sc.render.resolution_y = res; sc.view_settings.view_transform = 'AgX'; look_scene(sc)
         cam = bpy.data.cameras.new('c'); cam.lens = 55; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.clip_end = 900
+        low = min(v.co.z for o in P.objs for v in o.data.vertices)
+        if low < -0.05: [o.data.transform(Matrix.Translation((0, 0, 0.6 - low))) for o in P.objs]              # what hangs on a wall has its origin above it
         groups = {}
         for o in P.objs: groups.setdefault(o['part'].split('.')[0] if P.outs else P.name, []).append(o)
         for gname, G in groups.items():
             if P.outs and getattr(P, 'only', None) and gname not in P.only: continue
             vs = [v.co for o in G for v in o.data.vertices]; mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)]); c = (mn + mx) / 2; r = (mx - mn).length / 2
-            vw = list(getattr(P, 'views', views)) + ([views[0]] if P.twins else [])
+            vw = list(getattr(P, 'views', views)) + ([list(getattr(P, 'views', views))[0]] if P.twins else [])
             for k, (az, el) in enumerate(vw):
                 for o in P.objs: o.hide_render = o not in G or (o['part'] in P.twins) != (bool(P.twins) and k == len(vw) - 1)
                 d = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))); co.location = c + d * r * 3.5; co.rotation_euler = (c - co.location).to_track_quat('-Z', 'Y').to_euler()
@@ -758,7 +760,7 @@ class Pack:
         for q in dl: q.select_set(q in self.objs)
         bpy.context.view_layer.objects.active = self.objs[0]
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=4.0 / P.tile, shape_method='CONCAVE' if sum(tris_of(o) for o in self.objs) < 30000 else 'AABB', scale=True)
+        bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=getattr(P, 'margin', 4.0) / P.tile, shape_method='CONCAVE' if sum(tris_of(o) for o in self.objs) < 30000 else 'AABB', scale=True)
         bpy.ops.object.mode_set(mode='OBJECT')
 
     def bake(self, P, ao_samples=48):

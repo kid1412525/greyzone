@@ -17,6 +17,7 @@ import { styleOf } from './maps/interior.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)
 import { notices } from './maps/notices.js';
 import { toWall } from './maps/to-wall.js';
+import { hangJackets } from './maps/hang.js';
 import { addTrims } from './maps/trim.js';   // window sashes, jambs, plinths, coping, interior finish
 import { floorOf } from './maps/interior.js';   // room styles
 import { Traces } from './maps/traces.js';   // photo decals
@@ -178,6 +179,7 @@ export class World {
     this.dressing?.();   // map: small things without colliders (src/maps/outskirts-story.js)
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
     toWall(this);   // lockers, shelves, vending machines: back against the wall (src/maps/to-wall.js)
+    try { hangJackets(this); } catch (e) { console.error('[hang]', e); }   // jackets that can be searched hang on the walls (src/maps/hang.js)
     try { notices(this); } catch (e) { console.error('[notices]', e); }   // sheets pinned to the walls (src/maps/notices.js)
     if (!this.ownLight) yardMarks(this);   // wheel tracks, boot prints, painted bays (src/maps/yardwork.js)
     this._ghost = false; this.settle?.(); buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);

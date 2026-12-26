@@ -9,6 +9,7 @@
 // 瀕死 (downed): at 0 HP an ally goes down for BLEED_T s instead of dying (max MAX_REVIVES revives per raid). Enemies ignore it,
 // further hits only shorten the time left, hold [F] within 1.8 m for REVIVE_T s to get it up (every ally does it for the other, the medic faster).
 // Two allies look after each other: while one bandages, gets the other up or lies on the ground, his mate stands between him and the enemy.
+// The player is got up in the same way on going down while a mate is alive (src/player-down.js).
 // Everybody carries bandages and a kit (aid = HP they can restore on themselves): hurt or bleeding they break contact, get out of sight, crouch and
 // patch themselves up. Downed and left in peace for SELF_UP_T s, they get back up by themselves (once a raid).
 // Dead allies drop nothing (contract gear) and never count as player kills; their kills don't count for tasks.
@@ -21,6 +22,7 @@ import { playerLevel } from './progress.js';
 import { bindKey } from './settings.js';
 import { clamp, rand, pick } from './utils.js';
 import { terrainH } from './terrain.js';
+import { getUp } from './player-down.js';
 
 const MAX_HIRE = 2;
 const STORE = 'greyzone_squad';
@@ -132,6 +134,7 @@ class AllyCtl {
 
   /** The mate to be covered right now: downed, bandaging, or bent over somebody (within 25 m). */
   ward(b) {
+    const P = this.dir.game.player; if (P.downed && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 30) return P.pos;
     for (const m of this.dir.members) { const o = m.bot; if (!o || o === b || !o.alive || Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) > 25) continue; if (m.downed || (o.ctl.care && !o.ctl.care.pt) || o.ctl.reviving) return o.pos; }
     return null;
   }
@@ -230,7 +233,7 @@ class AllyCtl {
     if (!(mem[key] > 0) || D.hotT > 0 || D.order === 'move') { this.healing = null; return false; }
     const need = (h) => h.bleeding || h.total < h.max - 6;
     let who = null;
-    if (key === 'medic' && P.alive && need(P.health) && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 30) who = P;
+    if (key === 'medic' && P.alive && !P.downed && need(P.health) && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 30) who = P;
     else for (const m of D.members) if (m.bot && m.bot.alive && m.bot !== b && !m.downed && need(m.bot.health) && (key === 'medic' || this.shape(m.bot) < 0.85 || !(m.aid > 0)) && m.bot.pos.distanceTo(b.pos) < 30) { who = m.bot; break; }
     if (!who) { if (this.healing) { this.healing = null; D.radio(mem, '処置完了。'); } return false; }
     if (this.healing !== who) { this.healing = who; this.healAcc = 0; D.radio(mem, who === P ? '治療する、動くな。' : `${who.name}の手当てをする。`); }
@@ -257,9 +260,11 @@ class AllyCtl {
   reviveDuty(b, dt) {
     const D = this.dir, mem = this.mem;
     let who = null;
-    if (!(b.health.bleeding && this.shape(b) < 0.5)) for (const m of D.members) if (m.downed && m.bot !== b && (D.hotT <= 0 || m.downT < 14 || !this.exposed(b, m.bot.pos)) && !D.members.some((o) => o !== mem && o.bot?.ctl?.reviving === m) && m.bot.pos.distanceTo(b.pos) < 40 && (!who || m.bot.pos.distanceTo(b.pos) < who.bot.pos.distanceTo(b.pos))) who = m;
+    const P = D.game.player, you = P.downed ? (D.you = Object.assign(D.you || { isPlayer: true, bot: P }, { downed: true, downT: P.downed.t })) : null;      // the player comes first, and from further away
+    if (you && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) < 120 && (D.hotT <= 0 || you.downT < 26 || !this.exposed(b, P.pos)) && !D.members.some((o) => o !== mem && !o.downed && o.bot?.alive && o.bot.ctl?.reviving === you)) who = you;
+    else if (!(b.health.bleeding && this.shape(b) < 0.5)) for (const m of D.members) if (m.downed && m.bot !== b && (D.hotT <= 0 || m.downT < 14 || !this.exposed(b, m.bot.pos)) && !D.members.some((o) => o !== mem && o.bot?.ctl?.reviving === m) && m.bot.pos.distanceTo(b.pos) < 40 && (!who || m.bot.pos.distanceTo(b.pos) < who.bot.pos.distanceTo(b.pos))) who = m;
     if (!who) { this.reviving = null; return false; }
-    if (this.reviving !== who) { this.reviving = who; this.reviveAcc = 0; D.radio(mem, `${who.bot.name}、今行く！ 持ちこたえろ。`); }
+    if (this.reviving !== who) { this.reviving = who; this.reviveAcc = 0; D.radio(mem, who.isPlayer ? pick(['待ってろ、今起こす！', 'しっかりしろ、すぐ行く！']) : `${who.bot.name}、今行く！ 持ちこたえろ。`); }
     const d = Math.hypot(who.bot.pos.x - b.pos.x, who.bot.pos.z - b.pos.z);
     this.healFace = { x: who.bot.pos.x, z: who.bot.pos.z, y: who.bot.pos.y + 0.3 };
     if (d > 1.4) { steer(b, this.st, who.bot.pos.x, who.bot.pos.z, clamp(d, 1.5, 4.8), dt); return true; }
@@ -267,9 +272,10 @@ class AllyCtl {
     this.reviveAcc += dt;
     if (this.sndR === undefined || (this.sndR -= dt) <= 0) { this.sndR = 2.4; D.game.audio.sfx('bandage', { pos: who.bot.pos, volume: 0.7 }); }
     if (D.hotT > 0) b.wantCrouch = true; b.fireCd = Math.max(b.fireCd || 0, 0.25);
-    if (this.reviveAcc >= (mem.medic != null ? MEDIC_REVIVE_T : BUDDY_REVIVE_T)) { this.reviving = null; D.revive(who, b); }
+    if (this.reviveAcc >= this.reviveT()) { this.reviving = null; if (who.isPlayer) { getUp(P, b); D.radio(mem, pick(['立てるか？ まだ終わってないぞ。', 'よし、動けるな。離れるなよ。'])); } else D.revive(who, b); }
     return true;
   }
+  reviveT() { return this.mem.medic != null ? MEDIC_REVIVE_T : BUDDY_REVIVE_T; }
 
   /** Called by bots.js update() while `downed`: lie there, bleed out, then die for real. */
   updateDowned(b, dt) {
@@ -432,6 +438,9 @@ export class SquadDirector {
     this.radio(mem, pick(['助かった、まだやれる。', '感謝する。戦線に復帰する。', '立てる…行こう。']));
     this.renderPanel(true);
   }
+
+  /** The player went down (player-down.js). */
+  onPlayerDown() { const m = this.alive[0]; if (m) this.radio(m, pick(['やられたか！ 援護する！', '味方が倒れた！ 持ちこたえろ！'])); }
 
   /** main.js prompt hook: hold [F] near a downed ally for REVIVE_T s. Returns prompt html ('' if nothing to revive). */
   revivePrompt(dt, controls) {

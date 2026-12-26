@@ -24,9 +24,9 @@ function eligible(game) {
   for (const c of game.containers.list) {
     if (c.type === 'safe' || c.table === 'safe' || c.needKey) continue;
     if (!c.model || !c.pos) continue;   // event crates (airdrop / convoy) carry no static model
-    const p = c.model.position;
+    const p = c.model.position, py = p.y - (c.hang || 0);
     if (rooms.some((r) => p.x > r.rect.x0 - 0.8 && p.x < r.rect.x1 + 0.8 && p.z > r.rect.z0 - 0.8 && p.z < r.rect.z1 + 0.8)) continue;
-    if (Math.abs(p.y - terrainH(p.x, p.z)) > 0.7) continue;   // upper / lower floors: the ground nav cannot lead there
+    if (Math.abs(py - terrainH(p.x, p.z)) > 0.7) continue;   // upper / lower floors: the ground nav cannot lead there
     out.push(c);
   }
   return out;
@@ -113,7 +113,7 @@ export class RaiderCtl {
     const cand = [];
     for (const c of list) {
       if (c.opened || c._claim || this.black.has(c)) continue;
-      if (!c.model || Math.abs(c.model.position.y - bot.pos.y) > 1.5) continue;
+      if (!c.model || Math.abs(c.model.position.y - (c.hang || 0) - bot.pos.y) > 1.5) continue;
       if (Math.hypot(c.pos.x - P.x, c.pos.z - P.z) < 2.5) continue;
       cand.push({ c, d: Math.hypot(c.pos.x - bot.pos.x, c.pos.z - bot.pos.z) });
     }

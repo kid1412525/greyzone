@@ -9,11 +9,16 @@ import { toast } from './ui/inventory-ui.js';
 import { countAmmo } from './inventory.js';
 import { supplyAmmoCount } from './rig-supply.js';
 import { wstats } from './mods.js';
+import { capOf as maxDurOf } from './repair.js';
 import { hintHTML } from './settings.js';
 import { SoundHud } from './sound-hud.js';
 import { radialHTML, radialCenterHTML } from './hud-radial.js';   // 弾種 / 医薬品 radial menus
 import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
 
+const GEAR_ICON = {
+  helmet: '<svg viewBox="0 0 20 20"><path d="M2.4 12.2C2.2 6.600 5.600 2.800 10.200 2.800s7.600 3.600 7.600 8v1.900h-6.300l-1.300 2.300H7.700l-.9-2.300H2.400z"/><path d="M12.300 13.900h4.900l-.9 2.500h-4.800z" opacity=".6"/></svg>',
+  armor: '<svg viewBox="0 0 20 20"><path d="M5.200 2.200h2.500c.4 1.500 1.200 2.200 2.300 2.200s1.900-.7 2.300-2.200h2.500l.5 4.300 1.700 1.700v8.200c-2 1-4.500 1.400-7 1.400s-5-.4-7-1.400V8.200l1.700-1.700z"/></svg>',
+};
 const MODE = { semi: '単発', auto: '連射', pump: 'ポンプ', bolt: 'ボルト', burst: '点射' };
 
 export class HUD {
@@ -23,7 +28,7 @@ export class HUD {
       <div class="h-vignette"></div><div class="h-flash"></div><div class="h-bleed"></div>
       <div class="h-scope"><div class="h-scope-ret"></div></div>
       <canvas class="h-compass" width="520" height="44"></canvas>
-      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div></div>
+      <div class="h-timer"><div class="h-timer-label">RAID TIME</div><div class="h-timer-v">20:00</div><div class="h-braidtag">ボスレイド<em>BOSS RAID</em></div><div class="h-hirate">ハイレート<em>HIGH RATE</em></div><div class="h-tier"></div></div>
       <div class="h-extracts"></div>
       <div class="h-dot"></div><div class="h-xh"><i></i><i></i><i></i><i></i></div><div class="h-hit"></div>
       <div class="h-dmg"></div>
@@ -34,6 +39,7 @@ export class HUD {
       <div class="h-health">
         <div class="h-body">${PARTS.map((p) => `<div class="h-part h-${p}" data-p="${p}"><i></i></div>`).join('')}</div>
         <div class="h-hp-num"></div>
+        <div class="h-gear">${['helmet', 'armor'].map((k) => `<div class="none" data-g="${k}">${GEAR_ICON[k]}<span></span><i><b></b></i></div>`).join('')}</div>
         <div class="h-status"></div>
         <div class="h-stam"><i></i></div>
       </div>
@@ -49,6 +55,7 @@ export class HUD {
       wname: q('.h-wname'), ammo: q('.h-ammo b'), reserve: q('.h-ammo span'), wmode: q('.h-wmode'),
       radial: q('.h-radial'),
       vignette: q('.h-vignette'), flash: q('.h-flash'), bleed: q('.h-bleed'), scope: q('.h-scope'), kill: q('.h-killfeed'), hint: q('.h-hint'),
+      gear: Object.fromEntries(['helmet', 'armor'].map((k) => [k, q(`.h-gear [data-g=${k}]`)])),
       parts: Object.fromEntries(PARTS.map((p) => [p, q(`.h-${p}`)])),
     };
     this.ctx = this.el.compass.getContext('2d');
@@ -102,6 +109,8 @@ export class HUD {
 
   progress(label, dur) { this.progT = { label, dur, t: 0 }; this.el.progL.textContent = label; }
 
+  /** ボスレイド tag under the raid timer (boss-raid.js). */
+  setBossRaid(on) { this.root?.querySelector('.h-braidtag')?.classList.toggle('on', !!on); }
   /** ハイレートマッチ tag under the raid timer (high-rate.js). */
   setHighRate(on) { this.root?.querySelector('.h-hirate')?.classList.toggle('on', !!on); }
   /** 残り時間の警告 (5分 / 3分 / 1分): big banner in the upper middle + the timer flashes. */
@@ -193,6 +202,12 @@ export class HUD {
       el.className = `h-part h-${p} ${k <= 0 ? 'black' : k < 0.35 ? 'crit' : k < 0.7 ? 'hurt' : ''}`;
     }
     E.hpNum.textContent = `${Math.ceil(tot)} / ${max}`;
+    for (const k in E.gear) {      // durability of what is worn now (an armored rig counts as armor, player.js)
+      const it = P[k], el = E.gear[k], cap = it ? maxDurOf(it) : 0, d = it ? Math.max(0, Math.min(cap, Math.ceil(it.dur))) : 0, v = it ? `${d}/${cap}` : '';
+      if (el._v === v) continue; el._v = v;
+      const f = cap ? d / cap : 0; el.className = !cap ? 'none' : f < 0.25 ? 'low' : f < 0.55 ? 'mid' : '';
+      el.children[1].innerHTML = cap ? `${d} <small>/ ${cap}</small>` : 'なし'; el.children[2].firstChild.style.width = `${f * 100}%`;
+    }
     let st = '';
     if (H.bleeding) st += '<span class="st-bleed">出血</span>';
     if (H.painkiller > 0) st += `<span class="st-pk">鎮痛 ${Math.ceil(H.painkiller)}s</span>`;

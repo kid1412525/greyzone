@@ -29,7 +29,7 @@ export class TitleMenu {
     el.className = 'gz-tm';
     document.body.appendChild(el);
     document.body.classList.add('gz-tm-open');
-    el.innerHTML = '<canvas></canvas><div class="gz-tm-vig"></div><div class="gz-tm-scr"></div><div class="gz-tm-ver">GREYZONE // 灰域脱出</div>';
+    el.innerHTML = '<canvas></canvas><div class="gz-tm-vig"></div><div class="gz-tm-scr"></div>';
     this.startAsh(el.querySelector('canvas'));
     this._key = (e) => this.onKey(e);
     window.addEventListener('keydown', this._key, true);

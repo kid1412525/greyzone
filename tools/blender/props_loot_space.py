@@ -98,11 +98,14 @@ def filing():
         while z < 0.22: P.box(-0.20 + R.uniform(-0.02, 0.02), y0 + 0.033, z, 0.19 + R.uniform(-0.03, 0.02), y0 + R.uniform(0.17, 0.22), z + 0.055, (m['pouch'], m['white']('sp_in'), m['blue'], m['white']('sp_in'))[R.randrange(4)], bev=0.008); z += 0.068
 
 
+CREW = (dict(base=(0.026, 0.066, 0.165), keep=0.45, rough=0.84, nstr=0.7, noisec=0.14, grime=0.34, aod=0.05, bump=0.0012, bumpsc=42, over=dict(img=decal('jacketsp_c'), h=decal('jacketsp_h'), su=3.0, sv=0.8, d=0.0035)),
+        dict(base=(0.52, 0.53, 0.52), keep=0.4, rough=0.8, nstr=0.5, grime=0.35, aod=0.05, over=dict(img=decal('jackettb_c'), h=decal('jackettb_h'), su=3.0, sv=0.8, d=0.004)))
+
+
 def jacket():
     """Crew jacket thrown on the floor (the cloth of props_loot.jacket): blue with a grey yoke, orange cuffs and reflective tape;
     its lining is the cooling layer worn under a space suit, rows of thin water tubes, which shows once it has been searched."""
-    PL.jacket(K, 'jacket_sp', dict(base=(0.026, 0.066, 0.165), keep=0.45, rough=0.84, nstr=0.7, noisec=0.14, grime=0.34, aod=0.05, bump=0.0012, bumpsc=42, over=dict(img=decal('jacketsp_c'), h=decal('jacketsp_h'), su=3.0, sv=0.8, d=0.0035)),
-              dict(base=(0.52, 0.53, 0.52), keep=0.4, rough=0.8, nstr=0.5, grime=0.35, aod=0.05, over=dict(img=decal('jackettb_c'), h=decal('jackettb_h'), su=3.0, sv=0.8, d=0.004)))
+    PL.jacket(K, 'jacket_sp', *CREW)
 
 
 if __name__ == '__main__': K.run({'crate_sp': crate, 'toolbox_sp': toolbox, 'medcase_sp': medcase, 'weaponbox_sp': weaponbox, 'military_sp': military, 'safe_sp': safe, 'computer_sp': computer, 'filing_sp': filing, 'jacket_sp': jacket}, ARGS)

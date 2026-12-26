@@ -4,7 +4,7 @@ export const TWO_GUNS = new Set(['autoshot', 'autoshot_aa12', 'autoshot_usas', '
   'pdw', 'pistol', 'pistol_deagle', 'pistol_g17', 'revolver', 'revolver_bhawk', 'revolver_raitei', 'rifle', 'rifle_44carb', 
   'rifle_g36c', 'rifle_hk416', 'shotgun', 'shotgun_db', 'shotgun_m1014', 'smg', 'smg_kb', 'smg_mpx', 'smg_sd', 'smg_vector', 
   'sniper', 'sniper_mk22', 'sniper_mrad', 'sniper_r700', 'sniper_sav110', 'sniper_ssg08', 'sniper_t5000', 'sniper_trg42']);
-export const TWO_PARTS = new Set(['agrip', 'agrip_half', 'barrel_long', 'barrel_match', 'barrel_short', 'brake', 'combo', 'comp', 'drum556', 'drum68', 'drum762', 
+export const TWO_PARTS = new Set(['agrip', 'agrip_half', 'barrel_long', 'barrel_match', 'barrel_short', 'brake', 'combo', 'comp', 'drum556', 'mag68_45', 'drum762', 
   'drum9', 'h_band', 'h_band2', 'h_band3', 'h_clear', 'h_clear2', 'h_clear3', 'h_gel', 'h_kit', 'h_kit2', 'h_kit3', 'h_light', 
   'h_pain', 'h_pain2', 'h_pain3', 'h_stim', 'h_stim2', 'h_stim3', 'h_surg', 'h_surg2', 'h_surg3', 'hider', 'holo', 'hstop', 
   'laser', 'light', 'mag556_40', 'mag762', 'mag762_30', 'mag9p', 'opendot', 'pg_cqb', 'pg_ergo', 'pg_heavy', 'pg_rubber', 'pg_std', 
@@ -17,7 +17,7 @@ export const TWO_PARTS = new Set(['agrip', 'agrip_half', 'barrel_long', 'barrel_
 export const TWO_BLADES = new Set(['balisong', 'bowie', 'hotblade', 'karambit', 'knife', 'machete', 'oboro', 'sledge', 'tanto', 'tomahawk', 'tsurara']);
 // every close-combat weapon and every attachment that has a model of its own
 export const BLADE_FILES = ['balisong', 'bowie', 'hotblade', 'karambit', 'knife', 'machete', 'oboro', 'sledge', 'tanto', 'tomahawk', 'tsurara'];
-export const PART_FILES = ['agrip', 'agrip_half', 'barrel_long', 'barrel_match', 'barrel_short', 'brake', 'combo', 'comp', 'drum556', 'drum68', 'drum762', 
+export const PART_FILES = ['agrip', 'agrip_half', 'barrel_long', 'barrel_match', 'barrel_short', 'brake', 'combo', 'comp', 'drum556', 'mag68_45', 'drum762', 
   'drum9', 'g_ammo', 'g_battery', 'g_card', 'g_cash', 'g_cig', 'g_circuit', 'g_coffee', 'g_defib', 'g_fuel', 'g_goldbar', 'g_hdd', 
   'g_key', 'g_laptop', 'g_radio', 'g_sake', 'g_tape', 'g_tea', 'g_tools', 'g_whiskey', 'g_wire', 'h_band', 'h_band2', 'h_band3', 
   'h_clear', 'h_clear2', 'h_clear3', 'h_gel', 'h_kit', 'h_kit2', 'h_kit3', 'h_light', 'h_pain', 'h_pain2', 'h_pain3', 'h_stim', 

@@ -171,7 +171,7 @@ export class Hideout {
         </div>
       </header>
       <main class="gz-hd-body" data-body></main>
-      <footer class="gz-hd-foot"><span>GREYZONE <b>//</b> 灰域脱出 · OPERATOR TERMINAL</span><span data-foot></span></footer>
+      <footer class="gz-hd-foot"><span></span><span data-foot></span></footer>
     </div>`;
     this.root.addEventListener('click', (e) => this.onClick(e), sig);
     this.root.addEventListener('input', (e) => this.onInput(e), sig);
@@ -184,7 +184,8 @@ export class Hideout {
     mountRaidConditions(this);   // time of day / weather picker next to DEPLOY (src/ui/raid-conditions.js)
     if (!resultMode) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
     if (!resultMode) mountMenuButton(this);   // メインメニュー (src/ui/title-menu.js)
-    roomEnter(this);   // 3D room behind the shell (src/hideout3d.js)
+    // 3D room behind the shell (src/hideout3d.js); after a raid the result sheet is shown first, then the room is put together
+    if (resultMode && !this.game?.room3d) setTimeout(() => { if (this.root.style.display !== 'none' && !this.game?.room3d && this.game?.state === 'menu') roomEnter(this); }, 80); else roomEnter(this);
   }
 
   /** Result screen: numbers marked data-count roll up from 0 (same easing as the funds counter). */

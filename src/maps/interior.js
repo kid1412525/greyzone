@@ -159,7 +159,7 @@ export function interior(w, rooms, T) {
     const T2 = f.W.t / 2, d0 = T2 + 0.03, d1 = T2 + Math.max(0.38, depth + 0.2), [xa, za] = at(f.W, f.out, a - hw, d0), [xb, zb] = at(f.W, f.out, a + hw, d1), x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), z0 = Math.min(za, zb), z1 = Math.max(za, zb);
     if (y0 - r.y0 < 0.05) y0 = r.y0 + 0.16;                              // stands on the floor: the floor itself is no obstacle
     for (const b of phys.near((x0 + x1) / 2, (z0 + z1) / 2, hw + 0.4)) if (b.x1 > x0 && b.x0 < x1 && b.z1 > z0 && b.z0 < z1 && b.y1 > y0 + 0.03 && b.y0 < y1 - 0.03) return false;
-    for (const l of w.loot) if (l.x > x0 - 0.45 && l.x < x1 + 0.45 && l.z > z0 - 0.45 && l.z < z1 + 0.45 && (l.y || 0) < y1 && (l.y || 0) + (l.type === 'filing' || l.type === 'safe' ? 1.35 : 0.7) > y0) return false;
+    for (const l of w.loot) if (l.x > x0 - 0.45 && l.x < x1 + 0.45 && l.z > z0 - 0.45 && l.z < z1 + 0.45 && (l.y || 0) < y1 && (l.y || 0) + (l.type === 'filing' || l.type === 'safe' ? (l.table === 'lk_server' ? 1.7 : 1.35) : 0.7) > y0) return false;
     for (const b of boxes(r)) if (b.max.x > x0 && b.min.x < x1 && b.max.z > z0 && b.min.z < z1 && b.max.y > y0 && b.min.y < y1) return false;
     for (const k of [-0.9, 0, 0.9]) { const [x, z] = at(f.W, f.out, a + hw * k, T2 + 0.1), n = f.W.axis === 'x' ? [0, -f.out] : [-f.out, 0]; if (!phys.raycast(x, (y0 + y1) / 2, z, n[0], 0, n[1], 0.25)) return false; }
     return true;
