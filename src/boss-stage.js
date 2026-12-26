@@ -17,11 +17,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // ------------------------------------------------------------ vows
 export const KIT_LIMIT = 3;
 export const VOWS = [
-  { id: 'escort', jp: '護衛2倍', pay: 25, note: 'ボスごとの護衛が2倍になる' },
-  { id: 'tough', jp: 'ボスの体力1.5倍', pay: 25, note: '3体とも体力が1.5倍になる' },
+  { id: 'escort', jp: '護衛2倍', pay: 35, note: 'ボスごとの護衛が2倍になる' },
+  { id: 'tough', jp: 'ボスの体力1.5倍', pay: 35, note: '3体とも体力が1.5倍になる' },
   { id: 'time', jp: '制限時間 半分', pay: 20, note: '出撃時間が半分になる' },
   { id: 'meds', jp: `回復キット ${KIT_LIMIT}回まで`, pay: 20, note: `体力を回復するキットを使えるのは${KIT_LIMIT}回だけ` },
-  { id: 'down', jp: '倒れたら終わり', pay: 15, note: '味方がいても起こしてもらえない' },
+  { id: 'down', jp: '倒れたら終わり', pay: 20, note: '味方がいても起こしてもらえない' },
   { id: 'blind', jp: 'ミニマップなし', pay: 10, note: 'ミニマップが表示されない（[M]の地図は使える）' },
 ];
 const KEY = 'greyzone_br_vows';
