@@ -357,6 +357,7 @@ export class MeleeRig {
       _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q)); if (clr.axis) _v.addScaledVector(_v2.set(...clr.out), k); else _v.x += clr[0] * k;
     } else _v.copy(this.pivot).sub(_v2.copy(this.pivot).applyQuaternion(_q));
     _v.x += P[2]; _v.y += P[3]; _v.z += P[4];
+    const rg = this.set.regrip; if (rg && P[1]) { const k = clamp(Math.abs(P[1]) / 0.75, 0, 1); _q2.identity().slerp(_q3.set(...rg.q), k); _v.applyQuaternion(_q2).addScaledVector(_v2.set(...rg.p), k); _q.premultiply(_q2); }      // out of the palm and between thumb and forefinger
     W.p.copy(G.p).add(_v.applyQuaternion(G.q)); W.q.copy(G.q).multiply(_q);
     return W;
   }
