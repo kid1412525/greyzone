@@ -1395,7 +1395,7 @@ export class ViewModel {
       this.mfx?.update(dt, s, this.melee.trail, this.melee.path);
       const gl = this.gun.glowLight;
       const dk = 1 - Math.min(1, (this.root.parent?.environmentIntensity ?? 0.5) / 0.36);      // a dark place: the muzzle light, idle with a blade in hand, stands in for the sky behind the arm so that its upper edge still reads
-      this.light.color.set('#5a7090'); this.light.distance = 1.4; this.light.position.set(0.10, 0.30, -0.80); this.light.intensity = 1.5 * dk; this.glowL.intensity = gl ? gl.intensity : 0;
+      this.light.color.set('#4a6cb4'); this.light.distance = 1.5; this.light.position.set(0.04, 0.32, -0.82); this.light.intensity = 2.1 * dk; this.glowL.intensity = gl ? gl.intensity : 0;
       if (gl) { this.glowL.distance = gl.reach; gl.getWorldPosition(this.glowL.position); this.glowL.color.copy(gl.color); }
       return;
     }
