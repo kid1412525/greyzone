@@ -183,7 +183,8 @@ export class Duel {
 
   // ---------------------------------------------------------------- every frame (main.js updateRaid)
   tick(dt) {
-    const g = this.game, P = g.player, A = this.A; this.t += dt; if (this.shield > 0) this.shield -= dt; this.ring.material.uniforms.uEye.value.copy(P.eye);
+    if (this.link.isHost && !this.over && (this.askT = (this.askT || 0) - dt) <= 0) { this.askT = 2; for (const [id, b] of this.rivals) if (!b.met) this.link.send({ k: 'cfg', r: this.rules, on: true }, id); }   // somebody in the room who is not on the ground yet: the game is running, he can join
+       const g = this.game, P = g.player, A = this.A; this.t += dt; if (this.shield > 0) this.shield -= dt; this.ring.material.uniforms.uEye.value.copy(P.eye);
     if (!this.over && this.rivals.size) { const was = Math.ceil(this.left); this.left -= dt; if (Math.ceil(this.left) !== was) this.board(); if (this.left <= 0 && this.link.isHost) { const l = Object.entries(this.score).sort((a, b) => b[1].k - a[1].k), w = l[1] && l[0][1].k === l[1][1].k ? null : l[0][0]; this.link.send({ k: 'end', w, y: '時間切れ' }); this.finish(w, '時間切れ'); } }
     const dx = P.pos.x - A.x, dz = P.pos.z - A.z, d = Math.hypot(dx, dz), R = A.r - 0.5; if (d > R) { P.pos.x = A.x + dx / d * R; P.pos.z = A.z + dz / d * R; if (!(this.warned > this.t)) { this.warned = this.t + 4; g.hud.toast('ここから先は対戦の範囲の外', 'warn'); } }
     if (this.deadT > 0) { this.deadT -= dt; g.grade.uniforms.uDark.value = damp(g.grade.uniforms.uDark.value, 0.62, 6, dt); if (!this.over) this.say(`<b>${esc(this.killer)}</b><p>復帰まで ${Math.max(1, Math.ceil(this.deadT))}</p>`); if (this.deadT <= 0 && !this.over) this.rise(); }

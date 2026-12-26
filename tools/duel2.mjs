@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { takeSlot } from './slot.mjs';
 const [url, out, map = 'outskirts'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true }); await takeSlot();
 const B = await chromium.launch({ args: ['--use-angle=metal', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
-const C = await B.newContext({ viewport: { width: 960, height: 540 } }); await C.addInitScript(() => { window.gzOnlineTest = { local: true, url: 'x', key: 'x' }; });
+const C = await B.newContext({ viewport: { width: 960, height: 540 } }); if (!process.env.REAL) await C.addInitScript(() => { window.gzOnlineTest = { local: true, url: 'x', key: 'x' }; });
 const sl = (t) => new Promise((r) => setTimeout(r, t)), P = []; let err = 0;
 for (const n of ['A', 'B']) { const p = await C.newPage(); p.on('console', (m) => { if (m.type() === 'error') { err++; console.log(n, 'ERR', m.text().slice(0, 300)); } }); p.on('pageerror', (e) => { err++; console.log(n, 'PAGEERR', e.message, e.stack?.slice(0, 500)); }); await p.goto(url); await p.waitForFunction(() => window.game?.titleMenu, null, { timeout: 90000 }); await sl(2500); await p.evaluate(() => { const g = window.game; g.titleMenu?.dismiss?.(); g.forceControls = true; document.querySelectorAll('.gz-modal-wrap').forEach((e) => e.remove()); g.hideout.show(); }); P.push(p); }
 const [a, b] = P, ev = (p, f, x) => p.evaluate(f, x), shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
