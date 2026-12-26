@@ -303,7 +303,7 @@ class Game {
     let n = 0;
     for (const id of Object.keys(ITEMS)) if (ITEMS[id].type === 'melee' && !m.owned.includes(id)) { m.owned.push(id); n++; }
     const sk = P.skins || (P.skins = []);
-    for (const id of [...Object.keys(SKINS), ...Object.keys(MELEE_SKINS)]) if (!sk.includes(id)) { sk.push(id); n++; }
+    for (const id of [...Object.keys(SKINS), ...Object.keys(MELEE_SKINS)]) if (!sk.includes(id) && !SKINS[id]?.forge) { sk.push(id); n++; }   // forge: made in the 討伐工房 only
     P.save();
     return n;
   }

@@ -37,7 +37,7 @@ export function forge(p, rid) {
   const r = FORGE.find((x) => x.id === rid); if (!r || !forgeState(p, r).ok) return { ok: false, why: '素材が足りない' };
   const used = [];
   for (const [id, n] of r.need) { let left = n; for (const [G, it] of cheap(pool(p, id))) { if (left <= 0) break; const c = it.count || 1, t = Math.min(c, left); left -= t; if (t < c) it.count = c - t; else G.remove(it); used.push(it.id); } }
-  if (r.item) mailPush(p, Object.assign(newItem(r.item), { skin: ITEMS[r.item].skin }), 'bench');
+  if (r.item) { mailPush(p, Object.assign(newItem(r.item), { skin: ITEMS[r.item].skin }), 'bench'); if (!p.skins.includes(ITEMS[r.item].skin)) p.skins.push(ITEMS[r.item].skin); }   // its finish comes with it
   else if (r.skin) p.skins.push(r.skin);
   else { const s = ensureDecor(p); s.owned.push(r.decor); s.on[DECOR_BY_ID[r.decor].slot] = r.decor; }
   return { ok: true, used };

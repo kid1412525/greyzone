@@ -39,7 +39,7 @@ export const ICON = {
   aquarium: S('<rect x="5" y="9" width="38" height="24" fill="#1e6a90" stroke="#111" stroke-width="2"/><rect x="5" y="9" width="38" height="3" fill="#bfe8ff"/><path d="M8 33q2-8 0-12M13 33q-1-6 1-9M37 33q2-8 0-11" stroke="#3a9a5a" stroke-width="1.6"/><path d="M19 20l5 3-5 3zM24 23a4 2.6 0 1 0 0-.1" fill="#ff7a2a"/><path d="M29 16l4 2-4 2zM33 18a3 2 0 1 0 0-.1" fill="#ffd23a"/><rect x="5" y="33" width="38" height="11" fill="#1a1612"/>'),
   heron: S('<rect x="14" y="38" width="20" height="6" fill="#d8d6d0"/><rect x="12" y="36" width="24" height="3" fill="#2a2a2c"/><path d="M22 36v-8M26 36v-8" stroke="#d8aa45" stroke-width="1.5"/><ellipse cx="24" cy="24" rx="6" ry="5" fill="#d8aa45" transform="rotate(-25 24 24)"/><path d="M27 21q4-6 1-10t-2-5" stroke="#d8aa45" stroke-width="3"/><path d="M26 6l12 2-12 1z" fill="#e8c060"/>'),
 };
-ICON.flag_hunt = ICON.flag; ICON.poster_hunt = ICON.poster_recruit; ICON.neon_hunt = ICON.neon;
+ICON.flag_hunt = ICON.flag.replace('#2f3524', '#7a1a16'); ICON.poster_hunt = ICON.poster_recruit; ICON.neon_hunt = ICON.neon.replace('灰域', '討伐').replace('#ff5fb0', '#ff5a40').replace('#4fe0ff', '#ffb040');
 
 // ------------------------------------------------------------ mount
 const room = (h) => h.game?.room3d || null;

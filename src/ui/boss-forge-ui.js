@@ -9,7 +9,7 @@ import { itemIcon } from './icons.js';
 import { ICON as DECOR_ICON } from './decor-ui.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 
-const GROUPS = [['item', '専用武器', 'WEAPONS', '完成品は拠点の受取ボックスに届く'], ['skin', '専用の塗装', 'FINISHES', 'すべての銃に塗れる'], ['decor', '拠点の飾り', 'HIDEOUT', '作ると拠点に置かれる']];
+const GROUPS = [['item', '専用武器', 'WEAPONS', '完成品は受取ボックスに届く · 同じ塗装も使えるようになる'], ['skin', '専用の塗装', 'FINISHES', 'すべての銃に塗れる'], ['decor', '拠点の飾り', 'HIDEOUT', '作ると拠点に置かれる']];
 const pic = (r) => (r.item ? `<i class="gun">${itemIcon({ id: r.item, skin: ITEMS[r.item].skin })}</i>` : r.skin ? `<i class="sw" style="background-image:url(${skinSwatch(r.skin)})"></i>` : `<i class="de">${DECOR_ICON?.[r.decor] || ''}</i>`);
 const text = (r) => (r.item ? ITEMS[r.item].desc : r.skin ? SKINS[r.skin].desc : `${DECOR_BY_ID[r.decor].blurb}（${DECOR_SLOTS[DECOR_BY_ID[r.decor].slot].jp}）`);
 
