@@ -15,6 +15,7 @@ const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildM
 import { canvasTexture, clamp, glowTexture } from './utils.js';
 import { styleOf } from './maps/interior.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)
+import { notices } from './maps/notices.js';
 import { toWall } from './maps/to-wall.js';
 import { addTrims } from './maps/trim.js';   // window sashes, jambs, plinths, coping, interior finish
 import { floorOf } from './maps/interior.js';   // room styles
@@ -175,6 +176,7 @@ export class World {
     this.dressing?.();   // map: small things without colliders (src/maps/outskirts-story.js)
     this.furnish?.();   // wall pieces, desk tops, goods on shelves (src/maps/interior.js)
     toWall(this);   // lockers, shelves, vending machines: back against the wall (src/maps/to-wall.js)
+    try { notices(this); } catch (e) { console.error('[notices]', e); }   // sheets pinned to the walls (src/maps/notices.js)
     if (!this.ownLight) yardMarks(this);   // wheel tracks, boot prints, painted bays (src/maps/yardwork.js)
     this._ghost = false; buildAsh(this); if (!this.ownLight) addContact(this, this.objects); this.traces.build(this.objects);
     if (globalThis.__gzDiag) globalThis.__gzDoorDiag = this.doorBlockers().map(({ r, d }) => ({ box: [r.x0, r.y0, r.z0, r.x1, r.y1, r.z1].map((v) => +v.toFixed(2)), vis: !!r.bt || !!r.loot, col: !!r.pb || !!r.loot, door: [d.axis, +d.fixed.toFixed(2), +d.a.toFixed(2), +d.b.toFixed(2), +d.y0.toFixed(2)], stk: r.stk }));
