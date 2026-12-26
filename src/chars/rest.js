@@ -9,6 +9,9 @@ import { clamp, sm } from './rig.js';
 const D = Math.PI / 180, rnd = (a, b) => a + Math.random() * (b - a), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), RUN = 0.62, NB = 16;
 const HAND = 0.030, near = (a, lo, hi) => { const m = (lo + hi) / 2; return clamp(m + wrap(a - m), lo, hi); };
 
+/** Second bone of a limb: at least m away from the direction of the first. */
+const bent = (a, b, m, way = 1) => (Math.abs(b - a) >= m ? b : a + (Math.abs(b - a) > 0.06 ? Math.sign(b - a) : way) * m);
+
 export class Rest {
   constructor(d) {
     this.d = d; const { x } = d, X = (i) => [x[i * 3], x[i * 3 + 1], x[i * 3 + 2]], mid = (a, b) => [(x[a * 3] + x[b * 3]) / 2, (x[a * 3 + 1] + x[b * 3 + 1]) / 2, (x[a * 3 + 2] + x[b * 3 + 2]) / 2];
@@ -58,7 +61,7 @@ export class Rest {
     const hy = beam(0, 1, cx, cz, L.hip, this.hipRoll, r[0], pack * 0.12); let run = L.trunk * 0.98, sy = 0; for (let k = 0; k < 3; k++) { sy = beam(2, 3, cx + u[0] * run, cz + u[1] * run, L.sho, this.roll, r[2], pack * 0.62); if (sy < hy - L.trunk * 0.75) { const e = hy - L.trunk * 0.75 - sy; T[7] += e; T[10] += e; sy += e; } run = Math.sqrt(Math.max(0.04, L.trunk ** 2 - Math.min(sy - hy, L.trunk * 0.85) ** 2)); }
     { const mx = (T[0] + T[3]) * 0.26 + (T[6] + T[9]) * 0.24, mz = (T[2] + T[5]) * 0.26 + (T[8] + T[11]) * 0.24, c = kind === 'side' ? 0.05 * (dice[0] - 0.7) : 0, g = this.gy(mx, mz); G[15] = g; this.put(15, mx + w[0] * side * c, Math.max(g + r[15] * (kind === 'side' ? 1.2 : 0.95) + pack * 0.4, (hy + sy) / 2 - 0.03), mz + w[1] * side * c); }
     // head: hangs from the neck until it lies on something
-    { const m = [(T[6] + T[9]) / 2, sy, (T[8] + T[11]) / 2], k = this.neck, dx = u[0] + w[0] * (kind === 'side' ? side * 0.25 : k), dz = u[1] + w[1] * (kind === 'side' ? side * 0.25 : k); this.put(5, ...m); this.lay(5, 4, L.head, dx, dz, r[4], 0, kind === 'side' ? 0.40 : kind === 'front' && this.roll > -66 ? 0.5 : 0.72); }   // the neck gives only so far: on the side the head lies on the arm
+    { const m = [(T[6] + T[9]) / 2, sy, (T[8] + T[11]) / 2], k = this.neck, dx = u[0] + w[0] * (kind === 'side' ? side * 0.25 : k), dz = u[1] + w[1] * (kind === 'side' ? side * 0.25 : k); this.put(5, ...m); this.lay(5, 4, L.head, dx, dz, r[4], 0, kind === 'side' ? 0.40 : kind === 'front' && this.roll > -66 ? 0.5 : kind === 'back' ? 0.56 : 0.72); }   // the neck gives only so far: on the side the head lies on the arm
     for (const s of [0, 1]) this.arm(s, sy); for (const s of [0, 1]) this.leg(s);
   }
   /** out: across the trunk, the way this limb goes. On the side both arms and both legs go to the front. */
@@ -67,11 +70,13 @@ export class Rest {
     if (kind === 'side') {
       const under = T[S * 3 + 1] < T[(5 - S) * 3 + 1], x = d.x, e0 = (x[E * 3] - x[S * 3]) * this.w[0] + (x[E * 3 + 2] - x[S * 3 + 2]) * this.w[1], h0 = (x[H * 3] - x[S * 3]) * this.w[0] + (x[H * 3 + 2] - x[S * 3 + 2]) * this.w[1], back = (this.behind[s] ??= (e0 * 0.6 + h0) * this.s < -0.10), o = back ? -this.s : this.s; let a, b;   // an arm that is behind the back stays there
       if (back) { a = this.pick(S, E, o, 10 * D, (under ? 62 : 48) * D, q); b = a + near(this.pick(E, H, o, a - 30 * D, a + 25 * D, q + 1) - a, -30 * D, 25 * D); } else if (under) { a = this.pick(S, E, o, 55 * D, 150 * D, q); b = a + near(this.pick(E, H, o, a - 20 * D, a + 95 * D, q + 1) - a, -20 * D, 95 * D); } else { a = this.pick(S, E, o, 18 * D, 105 * D, q); b = a + near(this.pick(E, H, o, a - 10 * D, a + 80 * D, q + 1) - a, -10 * D, 80 * D); }
+      b = bent(a, b, (back ? 20 : mix(27, 50, dice[q + 2])) * D, back ? -1 : 1);
       this.lay(S, E, L.arm[0], ...this.dir(a, o), r[5] + (under ? 0 : 0.01), 0, under ? 0.93 : 0.84); this.lay(E, H, L.arm[1], ...this.dir(b, o), HAND); return;
     }
     // half on the front: the arm below lies back along the trunk or out, the upper one falls to the front
     if (kind === 'back' && this.belly === s) { this.lay(S, E, L.arm[0], ...this.dir(mix(22, 48, dice[q]) * D, out0), r[5]); const g = this.gy(T[45], T[47]), X = mix(T[45], (T[0] + T[3]) / 2, 0.25) + (T[S * 3] - T[(5 - S) * 3]) * 0.12, Z = mix(T[47], (T[2] + T[5]) / 2, 0.25) + (T[S * 3 + 2] - T[(5 - S) * 3 + 2]) * 0.12, Y = T[46] + 0.125, e = E * 3, dx = X - T[e], dy = Y - T[e + 1], dz = Z - T[e + 2], l = Math.hypot(dx, dy, dz) || 1, k = L.arm[1] / l; this.G[H] = g; this.put(H, T[e] + dx * k, T[e + 1] + dy * k, T[e + 2] + dz * k); return; }
     const a = this.pick(S, E, out0, 14 * D, (kind === 'back' ? 125 : 150) * D, q), k = sm((a / D - 14) / 70), k2 = sm((a / D - 95) / 55), lo = mix(mix(-6, -72, k), -20, k2) * D, hi = mix(mix(30, 98, k), 84, k2) * D; let b = a + near(this.pick(E, H, out0, a + lo, a + hi, q + 1) - a, lo, hi);
+    b = bent(a, b, mix(27, 50, dice[q + 2]) * D);   // no arm lies there like a stick
     this.lay(S, E, L.arm[0], ...this.dir(a, out0), r[5]); for (let n = 0; n < 6; n++) { this.lay(E, H, L.arm[1], ...this.dir(b, out0), HAND); const X0 = T[H * 3] - T[45], Z0 = T[H * 3 + 2] - T[47], al = X0 * this.u[0] + Z0 * this.u[1], ac = (X0 * this.w[0] + Z0 * this.w[1]) * out0, hd = Math.hypot(T[H * 3] - T[12], T[H * 3 + 2] - T[14]); if ((Math.abs(al) < 0.40 && ac < 0.21)) b += 9 * D; else if (hd < 0.17) b -= 9 * D; else break; }
   }
   leg(s) {
@@ -81,6 +86,7 @@ export class Rest {
       this.lay(A, K, L.leg[0], ...this.dir(a, o), r[9], 0, 0.9); this.lay(K, F, L.leg[1], ...this.dir(b, o), r[11]); const p = this.dir(b + 62 * D, o); tx = p[0]; tz = p[1]; ty = 0.0;
     } else {
       const frog = dice[q + 2] < 0.36 && (dice[17] < 0.5 ? 0 : 1) === s, back = kind === 'back'; a = this.pick(A, K, out, (frog ? 34 : 2) * D, (frog ? 78 : 30) * D, q); const lo = (back && !frog ? -30 : -8) * D, hi = a + (frog ? 46 : 14) * D; b = a - near(a - this.pick(K, F, out, a - hi, a - lo, q + 1), lo, hi);
+      b = bent(a, b, (dice[18] < 0.5 ? 0 : 1) === s ? mix(20, 34, dice[19]) * D : 9 * D, -1);   // one knee always gives
       this.lay(A, K, L.leg[0], ...this.dir(a, out), r[9]); this.lay(K, F, L.leg[1], ...this.dir(b, out), r[11] + (back ? 0 : 0.012));
       if (back) { const p = this.dir(b + 78 * D, out), g = this.dir(b, out); tx = p[0] * 0.8 + g[0] * 0.3; tz = p[1] * 0.8 + g[1] * 0.3; ty = 0.75 + 0.5 * dice[q + 3]; } else { const k = dice[q + 3] < 0.7 ? 58 : -50, p = this.dir(b + k * D, out); tx = p[0]; tz = p[1]; ty = -0.12; }
     }
@@ -94,6 +100,7 @@ export class Rest {
     for (let i = 4; i < 15; i++) { const a = i * 3 + 1, y = Math.max(T[a], X0[a]); if (x[a] > y) x[a] = y; }   // no limb swings up any more
     if (pull > 0) { const q = pull * pull * 0.10 + (t > 0.58 ? 0.2 : 0); for (let i = 0; i < NB * 3; i++) x[i] += (T[i] - x[i]) * q; }
     let far = 0; for (let i = 0; i < NB; i++) { const a = i * 3; let l = 0; for (let c = 0; c < 3; c++) l += (x[a + c] - X0[a + c]) ** 2; l = Math.sqrt(l); const m = (t < 0.2 ? 8 : 5.5) * h; if (l > m) for (let c = 0; c < 3; c++) x[a + c] = X0[a + c] + (x[a + c] - X0[a + c]) * m / l; far = Math.max(far, Math.abs(x[a] - T[a]) + Math.abs(x[a + 1] - T[a + 1]) + Math.abs(x[a + 2] - T[a + 2])); }   // nothing is thrown into its place
+    for (let i = 5; i < 15; i++) { const a = i * 3 + 1, up = 0.9 * h; if (x[a] > X0[a] + up) x[a] = X0[a] + up; }   // a leg that ends one step higher is drawn up, not thrown
     for (let i = 0; i < NB * 3; i++) { const q = clamp((x[i] - X0[i]) / h, -5, 5); v[i] += (q - v[i]) * 0.5; o[i] = X0[i]; } return t > RUN && far < 0.006 || t > 1.1;
   }
 }

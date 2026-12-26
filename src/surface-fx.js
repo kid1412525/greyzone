@@ -61,7 +61,7 @@ const WALL = `
       float heavy = smoothstep( 0.40, 0.62, wz.r );
       float run = smoothstep( 0.50, 0.76, s1 * 0.55 + q2.g * 0.50 ) * mix( 0.45, 1.25, heavy ) + smoothstep( 0.52, 0.68, q3.r ) * smoothstep( 0.44, 0.62, q2.r ) * ( 0.15 + 0.65 * heavy );
       // out of doors the water comes off the eaves: under every leak in the gutter a tongue of dirt, longest where most ran down (uEave: src/ash.js). A dark strip under the edge the rain never reaches
-      float ev = texture2D( uEave, ( fxP.xz - fxN.xz * 0.7 - uAshA.xy ) * uAshA.z ).r * 25.5, dn = ev - fxP.y, eK = step( 1.0, ev ) * step( - 0.4, dn ) * fxSky;
+      float ev = texture2D( uEave, ( fxP.xz - fxN.xz * 0.7 - uAshA.xy ) * uAshA.z ).r * 25.5, dn = ev - fxP.y, eK = step( 1.0, ev ) * smoothstep( - 0.42, - 0.36 + 1.25 * smoothstep( 0.34, 0.66, q2.r * 0.6 + q3.g * 0.4 ), dn ) * fxSky;
       if ( eK > 0.01 ) { run *= 1.0 - 0.62 * eK; float ew = fwidth( fxAl ), wob = ( q3.g - 0.5 ) * 0.10 + ( q2.r - 0.5 ) * 0.16, sd = floor( fxN.x * 2.0 + 0.5 ) * 7.0 + floor( ev ) * 3.0;
         for ( int i = 0; i < 2; i ++ ) { float cw = i == 0 ? 1.37 : 0.43, X = ( fxAl + wob ) / cw + float( i ) * 0.37, id = floor( X ), h = fxH( vec2( id, sd + float( i ) * 11.0 ) ), h2 = fract( h * 57.31 ), len = ( i == 0 ? 1.2 : 0.35 ) + ( i == 0 ? 5.0 : 2.6 ) * h2 * h2, t = clamp( dn / len, 0.0, 1.0 );
           float wd = mix( 0.34, 0.10, sqrt( t ) ) * ( 0.5 + 0.8 * h2 ), q = abs( X - id - 0.35 - 0.3 * fract( h * 91.7 ) );
@@ -111,16 +111,16 @@ const SHEETS = `
   if ( fxUp < 0.4 ) {
     vec2 p = vec2( fxAl, fxP.y + 0.35 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ); float i = floor( p.x / 0.914 ), f = p.x / 0.914 - i, h = fxH( vec2( i, 3.7 ) + floor( fxN.xz * 2.0 + 0.5 ) * 5.0 ), a = max( w.x, w.y );
     // every sheet has its own past: renewed a few at a time (upper and lower course apart), chalked by the sun, swapped for one of another colour, rusting through from its lower edge and from the lap
-    float side = dot( floor( fxN.xz * 2.0 + 0.5 ), vec2( 5.0, 9.0 ) ), cy = p.y / 3.75 - 0.5, course = floor( cy ), run5 = floor( ( i + 2.0 * floor( h * 1.4 ) ) / 5.0 ); float hg = fxH( vec2( run5, 9.1 + course * 3.0 ) + side ), hs = fxH( vec2( i, 21.0 + course * 7.0 ) + side ), hv = fxH( vec2( i, 57.0 + course * 5.0 ) + side );
+    float side = dot( floor( fxN.xz * 2.0 + 0.5 ), vec2( 5.0, 9.0 ) ), cy = p.y / 3.75 - 0.5, course = floor( cy ), run5 = floor( ( i + 2.0 * floor( h * 1.4 ) ) / 5.0 ); float hg = fxH( vec2( run5, 9.1 + course * 3.0 * step( 0.74, fxH( vec2( run5, 4.4 ) + side ) ) ) + side ), hs = fxH( vec2( i, 21.0 + course * 7.0 ) + side ), hv = fxH( vec2( i, 57.0 + course * 5.0 ) + side );
     float lum = dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ); vec3 chalk = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.03, 1.0, 0.94 ), 0.35 ) * 1.13;
     vec3 sheet = hg < 0.26 ? diffuseColor.rgb * vec3( 0.88, 0.89, 0.90 ) : hg > 0.74 ? chalk : diffuseColor.rgb * ( 0.92 + 0.18 * hg );
     sheet = hs > 0.993 ? vec3( lum ) * vec3( 1.62, 1.56, 1.42 ) : hs > 0.986 ? vec3( lum ) * vec3( 1.36, 0.95, 0.74 ) : hs < 0.012 ? sheet * vec3( 0.72, 0.75, 0.80 ) : sheet;      // bare zinc · red primer · a dark spare
     sheet *= 1.0 + ( hv - 0.5 ) * 0.15; diffuseColor.rgb = mix( diffuseColor.rgb, sheet, uFX );
     float ly = ( fract( cy ) ) * 3.75, joint = fxLn( min( f, 1.0 - f ) * 0.914, 0.0028, w.x ), lap = fxLn( min( ly, 3.75 - ly ), 0.005, w.y ); diffuseColor.rgb *= 1.0 - ( 0.55 * joint + 0.55 * lap ) * uFX;
     diffuseColor.rgb *= 1.0 - 0.16 * exp( - f * 0.914 * 16.0 ) * uFX;                                         // the shadow and the dirt beside every lap
-    if ( vViewPosition.z < 48.0 ) { vec2 e0 = texture2D( uPropNoise, vec2( fxAl * 1.9 + 0.2, p.y * 0.12 ) ).rg; float e1 = e0.r, e2 = texture2D( uPropNoise, vec2( fxAl * 4.7, p.y * 0.9 + 0.3 ) ).g, bad = smoothstep( 0.34, 0.66, fxH( vec2( i, 83.0 + course ) + side ) * 0.6 + fx1.b * 0.5 );
-      float under = 3.75 - ly, gyb = p.y - 0.35, bleed = exp( - under * ( 2.6 - 1.7 * e1 ) ) * smoothstep( 0.36, 0.60, e1 * 0.6 + e2 * 0.4 ), run = e0.g, tear = smoothstep( 0.54, 0.72, run ) * exp( - under * 0.55 ) * step( 0.02, under ), foot = exp( - max( 0.0, gyb - 0.9 ) * 3.0 ) * smoothstep( 0.40, 0.62, e1 * 0.55 + e2 * 0.45 ), edge = exp( - f * 0.914 * 30.0 ) * smoothstep( 0.46, 0.62, e2 );
-      float ru = clamp( ( bleed * 0.95 + tear * 0.75 + foot * 0.85 + edge * 0.6 ) * bad, 0.0, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.150, 0.062, 0.026 ), vec3( 0.255, 0.120, 0.050 ), e2 ), ru * 0.85 * uFX ); }
+    if ( vViewPosition.z < 48.0 ) { vec2 e0 = texture2D( uPropNoise, vec2( fxAl * 1.9 + 0.2, p.y * 0.12 ) ).rg; float e1 = e0.r, e2 = texture2D( uPropNoise, vec2( fxAl * 4.7, p.y * 0.9 + 0.3 ) ).g, hr = fxH( vec2( i, 83.0 + course ) + side ), bad = smoothstep( 0.62, 0.86, hr * 0.62 + fx1.b * 0.5 ), low = smoothstep( 0.52, 0.80, fxH( vec2( i, 31.0 ) + side ) * 0.5 + fx2.b * 0.55 );
+      float under = 3.75 - ly, gyb = p.y - 0.35, bleed = exp( - under * ( 3.4 - 1.7 * e1 - 1.5 * hv ) ) * smoothstep( 0.36, 0.60, e1 * 0.6 + e2 * 0.4 ), run = e0.g, tear = smoothstep( 0.54, 0.72, run ) * exp( - under * ( 0.30 + 1.6 * hv * hv ) ) * step( 0.02, under ), foot = exp( - max( 0.0, gyb - 0.9 ) * 3.0 ) * smoothstep( 0.40, 0.62, e1 * 0.55 + e2 * 0.45 ), edge = exp( - f * 0.914 * 30.0 ) * smoothstep( 0.46, 0.62, e2 );
+      float ru = clamp( ( bleed * 0.95 + tear * 0.85 + edge * 0.6 ) * bad + foot * 0.85 * low, 0.0, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.150, 0.062, 0.026 ), vec3( 0.255, 0.120, 0.050 ), e2 ), ru * 0.85 * uFX ); }
     if ( a < 0.040 ) { vec2 q = p / vec2( 0.2286, 1.25 ), c = ( fract( q ) - 0.5 ) * vec2( 0.2286, 1.25 ); float k = fxH( floor( q ) + 1.7 ), r = length( c );
     float hd = ( 1.0 - smoothstep( 0.010 - a * 0.5, 0.010 + a * 0.5, r ) ) * min( 1.0, 0.018 / a ) * smoothstep( 0.012, 0.005, a );      // (a grid of dots from afar)
     float rn = step( 0.35, k ) * exp( - abs( c.x ) * mix( 150.0, 60.0, k ) ) * smoothstep( 0.012, -0.02, c.y ) * smoothstep( -0.75 * k, -0.02, c.y ) * min( 1.0, 0.05 / a ) * smoothstep( 0.040, 0.012, a ) * smoothstep( 0.42, 0.62, fx2.g * 0.5 + fx1.r * 0.5 );
@@ -295,8 +295,9 @@ const BOARDS = `
 const ASHES = `
   { float g_; vec2 k_ = ashAt( fxP, fxN.y, g_ ) * ( 1.0 - fxPud ) * uFX * FX_ASH; if ( k_.x + k_.y > 0.0 ) {
       if ( uAshS > 0.5 && ashIn < 0.5 ) { float far = smoothstep( 90.0, 30.0, vViewPosition.z ), th = ashV + ( g_ - 0.5 ) * 0.10;      // snow: thin and see-through at its rim, the ground dark and wet just outside it, older and greyer where it is shallow
-        k_.x = smoothstep( 0.44, 0.86, th ) * ( 0.80 + 0.20 * smoothstep( 0.5, 0.66, th ) ) * uFX; k_.y *= 0.55; float wr = smoothstep( 0.24, 0.46, th ) * ( 1.0 - k_.x );
-        diffuseColor.rgb *= 1.0 - 0.38 * wr; fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; } vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
+        k_.x = smoothstep( 0.46, 0.57, th ) * ( 0.86 + 0.14 * smoothstep( 0.5, 0.66, th ) ) * uFX; k_.y *= 0.55; float wr = smoothstep( 0.24, 0.46, th ) * ( 1.0 - k_.x );
+        diffuseColor.rgb *= 1.0 - 0.38 * wr; fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; }
+      else if ( ashIn < 0.5 ) { float th = ashV + ( g_ - 0.5 ) * 0.16; k_.x = smoothstep( 0.50, 0.62, th ) * 0.94 * uFX; diffuseColor.rgb *= 1.0 - 0.30 * smoothstep( 0.40, 0.52, th ) * ( 1.0 - k_.x ); fxSnowV = smoothstep( 0.48, 0.95, th ) * 0.42 * smoothstep( 60.0, 20.0, vViewPosition.z ); } /* ash: dry, a clear edge one sees the thickness of */  vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
       diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.62 ), c_, k_.x ); fxAsh = k_.x; fxDull = max( fxDull, max( k_.x, k_.y * 0.8 ) * ( 1.0 - fxWet ) ); fxGloss *= 1.0 - max( k_.x, k_.y ); } }
 `;
 const ROUGH = `

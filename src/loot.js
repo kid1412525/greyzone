@@ -70,7 +70,7 @@ function morphOf(parts) {
 function glbModel(type, name = type) {   // name: the look ("crate", or "crate_sp" on the space base)
   const g = new THREE.Group(), opens = [], [w, h, d] = SIZE[type], parts = propParts(name);
   if (parts.has('open')) {   // jacket: two poses of one cloth, blended by a morph target
-    const me = new THREE.Mesh(morphOf(parts), propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me);
+    const me = new THREE.Mesh(morphOf(parts), propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me); g.userData.cloth = me;
     if (me.geometry.morphAttributes.position) opens.push({ o: me, morph: 1 });
   } else for (const [name, q] of parts) {
     const o = hinge(g, q.pivot.x, q.pivot.y, q.pivot.z);
@@ -309,6 +309,8 @@ export class LootContainers {
       });
     }
     batch.build(group, Math.ceil(world.loot.length * 1.5));   // spare instances for addExtras()
+    // coats are single meshes of 7,800 triangles without coarser levels: far ones cast no shadow (a dozen of them were a third of everything drawn into the shadow map)
+    batch.each = (cam) => { /* crates of an event (airdrop, convoy, boss case) have no model of their own */ for (const c of this.list) { const o = c.model?.userData.cloth; if (o) { const p = c.model.position; o.castShadow = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2 < 324; } } };
     world.propBatches?.push(batch); this.tapes();
   }
 

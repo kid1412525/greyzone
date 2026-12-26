@@ -84,12 +84,12 @@ function search(o, F, near) {
   return refine((q) => local(o, F, q) + (near ? 0.5 * q.angleTo(near) ** 2 : 0), R[0]);
 }
 /** How the knife is held in its guard (tools/melee-blows.mjs: 戦闘ナイフ, I): the model for every forward grip. */
-const KNIFE = { b: [-0.371, 0.799, -0.474], e: [0.770, -0.021, -0.637] };
+const KNIFE = { b: [-0.371, 0.799, -0.474], e: [0.770, -0.021, -0.637], q: [-0.4242, 0.0985, -0.1386, 0.8895] };      // q: the hold it was set with (戦闘ナイフ itself is held turned in the fist since)
 /** Rest pose [x, y, z, azimuth, elevation, (edge az, el)] or an explicit [x, y, z, b, e] → { p, q }. */
 export function rest(o, P, near) {
   if (P.q) return P; const p = new V3(P[0], P[1], P[2]);
   if (P.fist) {      // the hand turned as it holds the knife (KNIFE below), then only as far as the blade has to point elsewhere
-    const b = new V3(P[3], P[4], P[5]).normalize(), q = bladeQ(new V3(...KNIFE.b), new V3(...KNIFE.e)).multiply(gripOf('b:knife').q).multiply(o.grip.q.clone().invert()); q.premultiply(new Q4().setFromUnitVectors(bladeOf(q), b)); const F = { p, b, wb: 5, edge: edgeOf(q), we: 2, lead: 0, slide: o.slideRest || 0, hold: 0, flat: 6, fl: 0.5 };
+    const b = new V3(P[3], P[4], P[5]).normalize(), q = bladeQ(new V3(...KNIFE.b), new V3(...KNIFE.e)).multiply(new Q4(...KNIFE.q)).multiply(o.grip.q.clone().invert()); q.premultiply(new Q4().setFromUnitVectors(bladeOf(q), b)); const F = { p, b, wb: 5, edge: edgeOf(q), we: 2, lead: 0, slide: o.slideRest || 0, hold: 0, flat: 6, fl: 0.5 };
     return { p, q: refine((x) => local(o, F, x), q)[0] };
   }
   if (P.length === 9) {      // given in full: only brought inside what the wrist can do

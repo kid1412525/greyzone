@@ -336,7 +336,7 @@ const payTrader = (p, id, spent) => { const o = bestOffer(id, p); if (o && spent
 /** Price of the 3×3 secure container upgrade (deliberately absurd). */
 export const SECURE_UP_COST = 8500000;
 /** Secure container sizes you can buy in order (2×2 is the start). */
-export const SECURE_UP = [{ w: 2, h: 3, cost: 3500000 }, { w: 3, h: 3, cost: SECURE_UP_COST }];
+export const SECURE_UP = [{ w: 3, h: 2, cost: 3500000 }, { w: 3, h: 3, cost: SECURE_UP_COST }, { w: 5, h: 3, cost: 500000000 }];
 const secureNext = (p) => SECURE_UP.find((u) => u.w * u.h > p.secure.w * p.secure.h) || null;
 const KEY_TAB = { outskirts: '物流区画', facility: '研究施設', metro: '旧市街', harbor: '灰浦港', space: '宇宙基地', any: '共通' };
 const keyTabName = (m) => KEY_TAB[m] || MAPS[m]?.name || m;
@@ -580,7 +580,7 @@ export class InventoryUI {
     const W = window.innerWidth, H = window.innerHeight;
     // middle column width in cells: widest of rig / backpack / pockets (wide rigs & big packs exist)
     const eq = this.profile.equip;
-    const midW = Math.max(5, eq.rig?.grid?.w || 0, eq.backpack?.grid?.w || 0, this.profile.pockets?.w || 0);
+    const midW = Math.max(5, eq.rig?.grid?.w || 0, eq.backpack?.grid?.w || 0, this.profile.pockets?.w || 0, this.profile.secure?.w || 0, this.profile.keys?.w || 0);
     let c;
     if (this.mode === 'raid') {
       const lw = Math.max(5, ...lootGrids(this.loot).map((x) => x.grid.w));
@@ -866,7 +866,7 @@ export class InventoryUI {
   keysHTML(g) {
     if (!g.parts.some((q) => q.map === this.keyTab)) { const m = this.mode === 'raid' ? raidMap() : null; this.keyTab = g.parts.find((q) => q.map === m)?.map || g.parts.find((q) => g.items.some((it) => it.y >= q.y && it.y < q.y + q.h))?.map || g.parts[0].map; }
     const q = g.parts.find((p) => p.map === this.keyTab), n = (p) => g.items.filter((it) => it.y >= p.y && it.y < p.y + p.h).length;
-    return `<div class="gz-ktabs">${g.parts.map((p) => { const c = n(p); return `<button class="${p === q ? 'on' : ''}" data-ktab="${esc(p.map)}" title="${esc(p.map === KEY_ANY ? 'どのマップの鍵でも入る' : MAPS[p.map]?.name || p.map)}">${esc(keyTabName(p.map))}<b>${c || ''}</b></button>`; }).join('')}</div><div class="gz-kwin" style="--kh:${q.h};--ky:${q.y}">${this.gridHTML('keys', g)}</div>`;
+    return `<div class="gz-ktabs">${g.parts.map((p) => { const c = n(p); return `<button class="${p === q ? 'on' : ''}" data-ktab="${esc(p.map)}" title="${esc(p.map === KEY_ANY ? 'どのマップの鍵でも入る' : MAPS[p.map]?.name || p.map)}">${esc(keyTabName(p.map))}<b>${c || ''}</b></button>`; }).join('')}</div><div class="gz-kwin" style="--kw:${q.w};--kh:${q.h};--ky:${q.y}">${this.gridHTML('keys', g)}</div>`;
   }
   /** Show another section without drawing the screen again (also in the middle of a drag). */
   showKeyTab(map) {

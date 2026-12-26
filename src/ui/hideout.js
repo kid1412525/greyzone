@@ -28,6 +28,7 @@ import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新�
 import { openRaidDetail } from './raid-log-ui.js';
 import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
 import { mountMenuButton } from './title-menu.js';   // メインメニューへ戻るボタン
+import { mountDuelButton } from './duel-ui.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
@@ -183,6 +184,7 @@ export class Hideout {
     this.updateHeader();
     mountRaidConditions(this);   // time of day / weather picker next to DEPLOY (src/ui/raid-conditions.js)
     if (!resultMode) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
+    if (!resultMode) mountDuelButton(this);   // online duel (src/ui/duel-ui.js)
     if (!resultMode) mountMenuButton(this);   // メインメニュー (src/ui/title-menu.js)
     // 3D room behind the shell (src/hideout3d.js); after a raid the result sheet is shown first, then the room is put together
     if (resultMode && !this.game?.room3d) setTimeout(() => { if (this.root.style.display !== 'none' && !this.game?.room3d && this.game?.state === 'menu') roomEnter(this); }, 80); else roomEnter(this);
@@ -544,7 +546,7 @@ export class Hideout {
       this.busy = false;
       if (!ok) return;
     }
-    this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n) }); this.busy = false;
+    this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n), onRepair: () => this.onInvChange() }); this.busy = false;
     if (!checked || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;

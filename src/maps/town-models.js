@@ -9,18 +9,20 @@ import { propBox } from '../prop-models.js';
 
 /** What still burns outdoors after eleven years: lamp heads, vending machines, paper lanterns, bare bulbs. Looks only; the spill of light comes from World.lampSpots (light-volume.js). */
 export function townLights(w) {
-  if (!w.props?.on) return { spot() {}, halo() {}, head() {}, bulbs() {}, wall() {} };
+  if (!w.props?.on) return { spot() {}, day() {}, halo() {}, head() {}, bulbs() {}, wall() {} };
   const M = w.M;
   if (!M.tlamp) {
     M.tlamp = new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 2.6, roughness: 0.4 });
     M.ttube = new THREE.MeshStandardMaterial({ color: '#e4ecee', emissive: new THREE.Color('#dcefff'), emissiveIntensity: 1.8, roughness: 0.4 });
-    (w.powerMats ||= []).push(M.tlamp, M.ttube); M.tlampN = M.tlamp.clone(); (w.nightMats ||= []).push(M.tlampN);      // street lamps on a light switch: dark by day
+    (w.powerMats ||= []).push(M.tlamp, M.ttube); M.tlampN = M.tlamp.clone(); (w.nightMats ||= []).push(M.tlampN); M.tlampD = M.tlamp;      // street lamps on a light switch: dark by day
   }
   const NC = { collide: false };
   const L = {
     /** p: power, r: reach (m), shaded: a hood throws the light down */
     spot(x, y, z, p, r, shaded = false, night = false) {      // night: switched off by day
       if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, shaded, 1, shaded && y > 3.5 ? Math.min(46, y * 2.5 + 1) : 9, y > 10 ? 1 : 0, night]); },
+    /** Burns by day only: after dark other lamps stand for it. */
+    day(x, y, z, p, r) { if (!w._ghost) (w.lampSpots ||= []).push([x, y, z, p, r, false, 1, 9, 0, false, true]); },
     halo(x, y, z, s, col = '#ffd9a0', k = 2.2) { if (w._ghost) return; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color(col).multiplyScalar(k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.visible = false; w.objects.add(o); (w.nightGlows ||= []).push(o); },
     /** Glowing lens under a street-lamp head at (x, y, z), wx by wz metres. */
     head(x, y, z, wx, wz, p = 6, r = 16) { w.B(x - wx / 2, y - 0.02, z - wz / 2, x + wx / 2, y, z + wz / 2, 'tlampN', NC); L.spot(x, y - 0.12, z, p, r, true, true); L.halo(x, y - 0.06, z, 3.0); },
@@ -154,7 +156,7 @@ export function portModels(w, T) {
   swap('drum', 'drum', (put, x, z, color = '#3a5a6a', y = 0) => put('drum', x, y, z, H(x, z) * 6.28, { tint: color }));
   swap('crate', ['shipcrate', 'shipcrate_mil'], (put, x, z, s = 1.2, h = s, y0 = 0, color = null) => into(put, H(x, z) < 0.75 ? 'shipcrate' : 'shipcrate_mil', x, y0, z, Math.floor(H(x, z, 1) * 4) * PI / 2, s, h, s, { tint: color }));
   swap('boat', ['boat', 'boat_cabin'], (put, x, z, along, len, y, color = '#d8d6cc', cabin = false) => { const k = len / 7, c = { '#3a5a6a': '#6a94a6', '#2a3a44': '#4c6674' }[color]; put(cabin ? 'boat_cabin' : 'boat', x, y, z, along === 'x' ? PI / 2 : 0, { tint: c || color, s: [k, Math.min(1.25, Math.max(0.95, 0.35 + 0.65 * k)), k], rz: y < -0.5 ? (H(x, z) - 0.5) * 0.1 : 0 }); });
-  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0)); });
+  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { (w.fishStacks ||= []).push([x, z, n, y0]); for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0)); });
   swap('bollard', 'mooring', (put, x, z, y = 0) => put('mooring', x, y, z, H(x, z) * 6.28, { s: [0.95, 1.02, 0.95] }));
   return T;
 }

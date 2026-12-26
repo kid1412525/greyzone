@@ -122,7 +122,7 @@ export class Player {
 
   // -------------------------------------------------- damage
   hurt(part, res, from, attacker) {
-    if (this.dead) return;
+    if (this.dead || (this.game.duel && !this.game.duel.mayHurt(attacker))) return;
     if (this.downed) { hurtDown(this, res.dmg); return; }      // lying there (player-down.js)
     const H = this.health;
     const g0 = this.game, tNow = g0.time || 0;
@@ -132,7 +132,7 @@ export class Player {
     if ((part === 'head' || part === 'thorax') && dmg > 0) {
       const P = H.parts[part];
       const grace = tNow < (this.guardUntil || 0);
-      if (P.hp > 0 && dmg >= P.hp && (grace || (P.hp > 1 && P.hp >= P.max * 0.4))) {
+      if (!g0.duel && P.hp > 0 && dmg >= P.hp && (grace || (P.hp > 1 && P.hp >= P.max * 0.4))) {
         dmg = Math.max(0, P.hp - 1);
         if (!grace) {
           this.guardUntil = tNow + 0.35;

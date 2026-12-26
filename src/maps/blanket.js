@@ -16,7 +16,9 @@ import { smoothPath } from './traces.js';
 
 const KIND = {      // clean colour · where it is thin, old, driven over · grain (relief) · sparkle
   snow: { top: [0.435, 0.470, 0.520], low: [0.135, 0.132, 0.128], grain: 2.1, spark: 1, mix: 0.030 },
-  ash: { top: [0.208, 0.193, 0.169], low: [0.128, 0.119, 0.103], film: 1, grain: 1.3, spark: 0, mix: 0.008, rim: 0.034 },
+  ash: { top: [0.196, 0.174, 0.142], low: [0.112, 0.099, 0.080], film: 1, grain: 2.6, spark: 0, mix: 0.016, rim: 0.012 },
+  sand: { top: [0.365, 0.338, 0.278], low: [0.190, 0.170, 0.136], film: 1, grain: 1.2, spark: 0, mix: 0.012, rim: 0.022 },      // salt and sand off the shore
+  silt: { top: [0.098, 0.082, 0.060], low: [0.050, 0.043, 0.034], film: 1, grain: 2.0, spark: 0, mix: 0.014, rim: 0.020 },      // leaves and mud the rain left
 };
 const mats = new Map();
 function material(kind) {
@@ -28,16 +30,16 @@ function material(kind) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vB, vT, vBp; uniform sampler2D uPropNoise; uniform float uPropWet; float bH = 0.0, bThin = 0.0;`)
       .replace('#include <color_fragment>', `
-      { vec3 a = texture2D( uPropNoise, vBp.xz * 0.23 + vBp.y * 0.05 ).rgb, b = texture2D( uPropNoise, vBp.zx * 1.17 + 0.4 ).rgb, c = texture2D( uPropNoise, vBp.xz * 5.3 + 0.2 ).rgb, d = c.gbr;
+      { vec3 a = texture2D( uPropNoise, vBp.xz * 0.23 + vBp.y * 0.05 ).rgb, b = texture2D( uPropNoise, ${K.spark ? 'vBp.zx * 1.17 + 0.4' : 'mat2( 0.79, 0.61, - 0.61, 0.79 ) * vBp.xz * 0.93 + a.rg * 0.55'} ).rgb, c = texture2D( uPropNoise, ${K.spark ? 'vBp.xz * 5.3 + 0.2' : 'mat2( 0.42, 0.91, - 0.91, 0.42 ) * vBp.xz * 3.9 + a.gb * 1.3'} ).rgb, d = c.gbr;      /* ash lies in the open for yards: turned and shifted by the broad patches, or one sees the picture repeat */
         float near = smoothstep( 18.0, 5.0, vViewPosition.z ); if ( near > 0.0 ) d = texture2D( uPropNoise, vBp.zx * 19.0 ).rgb;
         float fine = ( c.r - 0.5 ) * 0.6 + ( d.g - 0.5 ) * 0.4 * near, th = vB.x + ( ( a.g - 0.5 ) * 1.5 + ( b.r - 0.5 ) * 1.3 + fine * ${K.spark ? '1.0' : '1.6'} ) * ${K.mix.toFixed(3)};
         diffuseColor.a = smoothstep( 0.0, ${(K.rim || 0.009).toFixed(4)}, th ); ${K.spark ? 'if ( diffuseColor.a < 0.08 + 0.84 * d.b ) discard; diffuseColor.a = 1.0;' : 'diffuseColor.a *= 0.94; if ( diffuseColor.a < 0.05 ) discard;'}      // its rim breaks up along the noise, crumb by crumb
         bThin = 1.0 - smoothstep( ${K.spark ? '0.004' : '0.008'}, ${K.spark ? (K.mix * 1.5).toFixed(3) : '0.075'}, th ); float dirt = clamp( vB.y + ( a.r - 0.5 ) * 0.7 * step( 0.02, vB.y ) + ( b.g - 0.5 ) * 0.5 * step( 0.02, vB.y ), 0.0, 1.0 );
         vec3 top = ${v(K.top)} * ( 0.90 + 0.22 * ( b.b * 0.4 + c.b * 0.6 ) ) * ( 0.80 + 0.40 * a.r );
-        float rip = sin( ( vBp.x * 0.83 + vBp.z * 0.55 ) * 21.0 + ( a.r + b.g ) * 9.0 ) * smoothstep( 0.40, 0.62, a.b );      // what the wind drew into the crust
+        float rip = ${K.spark ? 'sin( ( vBp.x * 0.83 + vBp.z * 0.55 ) * 21.0 + ( a.r + b.g ) * 9.0 ) * smoothstep( 0.40, 0.62, a.b )' : 'mix( sin( ( vBp.x * 0.83 + vBp.z * 0.55 ) * 17.0 + ( a.r * 2.0 + b.g ) * 8.0 ), sin( ( vBp.x * 0.24 - vBp.z * 0.97 ) * 27.0 + ( a.g * 2.0 + b.r ) * 7.0 ), smoothstep( 0.42, 0.56, a.r ) ) * smoothstep( 0.50, 0.68, a.b )'};      // what the wind drew into the crust
         diffuseColor.rgb = mix( mix( top, ${v(K.low)} * ( 0.7 + 0.8 * c.r ), dirt * 0.80 ), ${v(K.low)} * ( 0.75 + 0.6 * c.g ), bThin * ${K.spark ? '0.72' : '0.60'} ) * clamp( 1.0 + vB.z, 0.45, 1.25 ) * ( 1.0 - 0.45 * uPropWet );
         float tread = 0.0; if ( vT.z > 0.01 && vViewPosition.z < 34.0 ) { float worn = smoothstep( 0.30, 0.55, a.g * 0.5 + b.b * 0.5 ), bar = abs( fract( vT.x / 0.17 + abs( vT.y ) * 2.4 * sign( vT.y ) + 0.25 * step( 0.0, vT.y ) ) - 0.5 ) * 2.0; tread = ( smoothstep( 0.30, 0.55, bar ) - 0.5 ) * ( 1.0 - smoothstep( 0.17, 0.23, abs( vT.y ) ) ) * smoothstep( 0.35, 0.8, vT.z ) * ${K.spark ? '1.0' : '0.0'} * worn * smoothstep( 34.0, 14.0, vViewPosition.z ); diffuseColor.rgb *= 1.0 - 0.42 * tread; }      // the lugs of a tyre, broken off where the snow fell in again
-        bH = tread * 0.009 + ( ( b.r - 0.5 ) * 0.020 + ( c.r - 0.5 ) * 0.010 + ( d.r - 0.5 ) * 0.0035 * near + rip * ${K.spark ? '0.0022' : '0.0008'} * near * ( 1.0 - dirt ) ) * ${K.grain.toFixed(2)} * ( 0.45 + 0.8 * dirt + 0.4 * bThin ); ${K.spark ? `
+        bH = tread * 0.009 + ( ( b.r - 0.5 ) * 0.020 + ( c.r - 0.5 ) * 0.010 + ( d.r - 0.5 ) * 0.0035 * near + rip * ${K.spark ? '0.0022' : '0.0030'} * near * ( 1.0 - dirt ) ) * ${K.grain.toFixed(2)} * ( 0.45 + 0.8 * dirt + 0.4 * bThin ); ${K.spark ? `
         float sp = step( 0.985, texture2D( uPropNoise, floor( vBp.xz * 260.0 ) / 128.0 + 0.004 ).b ) * smoothstep( 9.0, 2.5, vViewPosition.z ) * ( 1.0 - dirt ); diffuseColor.rgb += sp * 0.22;` : ''} }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( roughness, 0.40, bThin * ' + (kind === 'snow' ? '0.8' : '0.15') + ' );')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -50,6 +52,8 @@ const mesh = (w, kind, P, B, I, N, Q) => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(Q || new Float32Array(P.length), 3)); g.setIndex(I); if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); else g.computeVertexNormals();
   const o = new THREE.Mesh(g, material(kind)); o.name = 'blanket'; o.receiveShadow = true; o.castShadow = false; o.renderOrder = KIND[kind].film ? 0.5 : -1; w.objects.add(o); return o;      // before the ground: what lies under it is not shaded at all
 };
+/** A surface worked out elsewhere (src/maps/drifts.js): positions, aB, indices. */
+export const drape = (w, kind, P, B, I) => mesh(w, kind, P, B, I);
 /** Height of the floor one sees at (x, z). */
 const floorAt = (w, x, z) => { let y = terrainH(x, z); for (const r of w.slabs || []) if (r[4] < 0.5 && r[4] > y && x > r[0] && x < r[2] && z > r[1] && z < r[3]) y = r[4]; for (const r of w.rooms || []) if (!r.tent && r.y0 < 0.3 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) y = Math.max(y, r.y0 + 0.042); return y; };
 

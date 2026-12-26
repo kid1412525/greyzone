@@ -401,7 +401,7 @@ export function buildFacility(w) {
   if (rt.glowPower) rt.glowPower.visible = false;
 
   w.extracts = [
-    { name: '正門ゲート', x: 0, z: 110.6, r: 4.5 },
+    { name: '正門ゲート', x: 0, z: 110.6, r: 4.5, lamp: [-6.9, 108.6] },
     { name: '東フェンスの破れ目', x: 110.6, z: -80, r: 2.8 },
     { name: '西の排水路', x: -110.6, z: 60, r: 2.8 },
     { name: '地下搬出トンネル', x: 23, z: -109.5, y: L_B1, r: 3, cond: 'power', noLamp: true },

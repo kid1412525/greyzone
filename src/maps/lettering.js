@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 const KIND = {   // at: centre of the lettering in the wagon's frame · size · height of the side wall at x (ribs stand out)
   box: { at: [-4.35, 2.15], size: [1.9, 0.736], z: (x) => rib(x, -6.45, -1.40, 6, 0.05, 1.477, 1.503), type: 'ワキ', load: '30t', own: '22.3t', to: '灰域貨物', no: 5400 },
-  gondola: { at: [-3.95, 1.86], size: [1.7, 0.658], z: (x) => rib(x, -6.42, 6.42, 8, 0.07, 1.471, 1.533), type: 'トキ', load: '36t', own: '16.0t', to: '第七貨物駅', no: 25100 },
+  gondola: { at: [-4.013, 1.86], size: [1.40, 0.542], z: (x) => rib(x, -6.42, 6.42, 8, 0.07, 1.471, 1.533), type: 'トキ', load: '36t', own: '16.0t', to: '第七貨物駅', no: 25100 },
   flat: { at: [-4.35, 0.905], size: [0.52, 0.20], z: () => 1.444, type: 'チキ', load: '37t', own: '18.4t', to: '灰域貨物', no: 5500 },
   tank: { at: [-4.62, 2.52], size: [1.72, 0.666], r: (x) => (Math.abs(Math.abs(x) - 3.6) < 0.06 ? 1.362 : 1.345), type: 'タキ', load: '43t', own: '17.2t', to: '軽油専用', no: 43000 },
 };

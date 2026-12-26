@@ -30,6 +30,8 @@ export const WEATHERS = {
 };
 export const DEFAULT_OPTS = { time: 'day', weather: 'overcast' };   // == the original look of the game
 
+/** How much of the open sky's light is left where a share r of it is seen: the curve of the light volume's shader. */
+const skyLit = (r) => { const t = Math.max(0, Math.min(1, (r + 0.12) / 0.38)); return Math.max(0, r) ** 0.42 * t * t * (3 - 2 * t); };
 // Base (overcast) look per time of day. Colors are sRGB hex; dirs are unnormalized.
 // day/overcast reproduces the values that used to be hard-coded in world.js / main.js exactly.
 const T = {
@@ -256,12 +258,13 @@ export class Weather {
     const sun = world.sun;
     sun.color.set(t.sun); sun.intensity = t.sunI * w.sun;
     world.sunDir.set(...(so?.sunDir || t.sunDir)).normalize();
-    { const k = g.lightVol?.enabled && !world.wx ? { overcast: 0.62, rain: 0.5, fog: 0.3 }[o.weather] || 0 : 0, K = LV.uLVKey.value, d = world.sunDir, l = Math.hypot(d.x, d.z) || 1;      // closed sky: the light comes from its bright half (src/light-volume.js), not from a sun with hard shadows
-      K.set(d.x / l * 0.8, 0.6, d.z / l * 0.8, o.time === 'night' ? 0 : k); if (K.w && o.weather === 'overcast') { sun.intensity *= 0.42; if (hemi) hemi.intensity *= 1.85; } else if (K.w && o.weather === 'rain' && hemi) hemi.intensity *= 1.25; }
+    { const k = g.lightVol?.enabled && !world.wx ? { overcast: 1, rain: 0.8, fog: 0.4 }[o.weather] || 0 : 0, K = LV.uLVKey.value, d = world.sunDir, l = Math.hypot(d.x, d.z) || 1;      // closed sky: the light comes from its bright half (src/light-volume.js), not from a sun with hard shadows
+      K.set(d.x / l * 0.8, 0.6, d.z / l * 0.8, o.time === 'night' ? 0 : k); if (K.w && o.weather === 'overcast') { sun.intensity *= 2.0; if (hemi) hemi.intensity *= 1.8; } else if (K.w && o.weather === 'rain' && hemi) hemi.intensity *= 1.25;
+      if (g.lightVol?.enabled && !world.wx && o.weather === 'clear' && o.time !== 'night') { sun.intensity *= 1.4; if (hemi) hemi.intensity *= 1.2; } }
     g.renderer.toneMappingExposure = t.exposure * w.exp;
     g.lightVol?.retime();
     this.envBase = t.env * (w.env ?? 1);
-    EYE.K = world.wx || !g.lightVol?.enabled ? 1 : { day: 2.1, dusk: 1.6, night: 1 }[o.time] ?? 1;   // a map with its own light model keeps its own exposure
+    EYE.K = world.wx || !g.lightVol?.enabled ? 1 : { day: 1.85, dusk: 1.5, night: 1 }[o.time] ?? 1;   // a map with its own light model keeps its own exposure
     this.skySun = so?.skySun || t.skySun; this.turnEnv();
     scene.environmentIntensity = this.envBase * this.mapEnv();
     this.cur = {
@@ -305,7 +308,7 @@ export class Weather {
   updateEye(dt, cam) {
     const lv = this.game.lightVol, K = lv?.on ? EYE.K : 1, p = cam.position; let r = 1;
     if (K > 1) { cam.getWorldDirection(_v); const h = lv.skyAt(p.x, p.y, p.z), at = (s) => Math.min(h, lv.skyAt(p.x + _v.x * s, p.y, p.z + _v.z * s)); r = h * 0.25 + at(3) * 0.30 + at(8) * 0.45; }   // it takes in what lies ahead, too
-    const t = Math.max(0, Math.min(1, (r - 0.11) / 0.40)), want = 1 - t * t * (3 - 2 * t);
+    const t = Math.max(0, Math.min(1, (r - 0.11) / 0.48)), want = 1 - t * t * (3 - 2 * t);
     const jump = !this._eyeP || this._eyeK !== K || this._eyeP.distanceToSquared(p) > 9; this._eyeK = K; (this._eyeP ||= new THREE.Vector3()).copy(p);
     EYE.in.value = jump ? want : damp(EYE.in.value, want, want > EYE.in.value ? 1.7 : 2.8, dt);
     return this.eye = 1 + (K - 1) * EYE.in.value;
@@ -379,7 +382,7 @@ export class Weather {
     for (const e of world.extracts || []) {
       if (e.y != null || e.noLamp) continue;   // underground / rooftop extracts (facility map) get no pole lamp
       const d = Math.hypot(e.x, e.z) || 1;
-      spots.push({ x: e.x - (e.x / d) * 3.2, z: e.z - (e.z / d) * 3.2, flood: true });
+      spots.push(e.lamp ? { x: e.lamp[0], z: e.lamp[1], flood: true } : { x: e.x - (e.x / d) * 3.2, z: e.z - (e.z / d) * 3.2, flood: true });      // lamp: beside the way where the pole would stand in the middle of it
     }
     if ((world.extracts || []).some((e) => e.name === '北検問所')) spots.push({ x: 7, z: 48 }, { x: -7, z: 72 }, { x: 62, z: 53.5 });
     const poleMat = new THREE.MeshStandardMaterial({ color: '#3b3d3c', roughness: 0.7, metalness: 0.5 });
@@ -561,7 +564,7 @@ export class Weather {
     const f = (h, s, day) => (h * hemi.intensity + s * k) / day;
     const r = f(hemi.color.r, sun.color.r, 1.27), g = f(hemi.color.g, sun.color.g, 1.2), b = f(hemi.color.b, sun.color.b, 1.12), m = (r + g + b) / 3;
     const o = (v) => Math.min(1.15, Math.max(0.02, (0.5 * v + 0.5 * m) ** 1.35));   // half the tint, a little darker than linear: night smoke stays a dim shape
-    const lv = this.game.lightVol, cp = this.game.camera.position, mn = LV.uLVMin.value, sk = lv?.on ? 1 + (mn + (1 - mn) * lv.skyAt(cp.x, cp.y - 0.3, cp.z) ** 0.52 - 1) * lv.on : 1, lk = lv?.on ? 1 / EYE.K : 1;
+    const lv = this.game.lightVol, cp = this.game.camera.position, mn = LV.uLVMin.value, sk = lv?.on ? 1 + (mn + (1 - mn) * skyLit(lv.skyAt(cp.x, cp.y - 0.3, cp.z)) - 1) * lv.on : 1, lk = lv?.on ? 1 / EYE.K : 1;
     fx.setLight(_air.setRGB(o(r), o(g), o(b)).multiplyScalar(sk));
     // battle effects (src/fx): what a white surface would send back from the sky and from the sun
     const sc = this.game.scene, env = this.game.world?.wx?.airEven ?? (sc.environment ? 0.55 * sk * (sc.environmentIntensity ?? 1) : 0), L = fx.lampAt?.(sc, this.game.camera.position), hi = hemi.intensity * sk / Math.PI, gc = hemi.groundColor || hemi.color, si = (sun.intensity / Math.PI) * (1 - this.indoorK * 0.94), am = (a, c) => (a * 0.65 + c * 0.35) * hi + env;

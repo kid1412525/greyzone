@@ -72,7 +72,7 @@ export const at = (K, t, H) => { sample(K, t, _s); H.p.set(_s[0], _s[1], _s[2]);
 const named = (E, t, dflt) => { let r = dflt; if (E) for (const [a, n] of E) if (t >= a) r = n; return r; };
 
 /** Leftover of the previous pose, dying away without a jump in place or speed. */
-const PASS = [['pinky', 0.68, 0.42], ['ring', 1.18, 0.46], ['middle', 1.62, 0.42], ['index', 2.05, 0.36]];      // 揚羽: how far the handle has turned (rad) when it goes past each finger, and half of how long that takes
+const WIDE = [-0.10, -0.12, -0.16, 0.12, 0.10];      // the thumb out of the way of a handle that is on its way in
 export class Carry {
   constructor() { this.p = new V3(); this.pv = new V3(); this.r = new V3(); this.rv = new V3(); this.lastP = new V3(); this.lastQ = new Q4(); this.vp = new V3(); this.vr = new V3(); this.y = 30; this.on = false; }
   /** target jumped: remember the difference to what was shown. T = seconds to settle. */
@@ -277,28 +277,46 @@ export class MeleeRig {
     G.p.x += j * 0.010 * J[0]; G.p.y += j * 0.010 * J[1]; G.p.z += j * 0.010 * J[2]; G.q.premultiply(_q.setFromAxisAngle(_v.set(0.6, 0.3, 1).normalize(), j * (B.rock ?? 0.03)));
   }
 
+  /** Butterfly knife: the fingers do the work. A new hold is taken up one finger after another — each lets go, reaches and shuts, the little one first (on the way back the forefinger first) —
+   *  and the three that are free open before the loose handle comes by and shut behind it, again from the little finger up. */
+  _fingers(R, rf, clip, k, dt) {
+    const N = this.fg ||= { now: rf, t: 99, from: null, o: [0, 0, 0] }, T = R.tgt; if (rf !== N.now) { N.now = rf; N.t = 0; N.from = Object.fromEntries(Object.entries(R.cur).map(([d, a]) => [d, a.slice()])); }
+    N.t += dt * 60; const n = 60 * (clip.dur || this.dur || 0.5);
+    if (rf && clip.fold) for (let j = 0; j < 3; j++) {      // j: middle, ring, little finger
+      let o = 0; const ahead = 4 + 0.6 * j, after = 4.5 - 1.5 * j; for (let f = -after; f <= ahead; f += 1) {
+        const a = clamp(sample(clip.fold, clamp(k + f / n, 0, 1), _s)[1], 0, Math.PI), b = clamp(sample(clip.fold, clamp(k + (f - 1) / n, 0, 1), _s)[1], 0, Math.PI), c = (1 - smooth(clamp((Math.min(a, b) - 0.35) / 0.75, 0, 1))) * smooth(clamp((Math.abs(a - b) * 60 - 4) / 6, 0, 1)); if (c > o) o = c;
+      }
+      const d = ['middle', 'ring', 'pinky'][j]; T[d][1] -= 0.44 * o; T[d][2] -= 0.36 * o; if (!j) { T.index[2] -= 0.12 * o; T.thumb[3] += 0.08 * o; }
+    }
+    if (N.t < 14 && N.from) for (const [d, a, b] of [['pinky', 0, 6], ['ring', 1.6, 4.4], ['middle', 3.2, 2.8], ['index', 5.0, 0], ['thumb', 3.6, 7.0]]) {
+      const w = smooth(clamp((N.t - (rf ? a : b)) / 5, 0, 1)), up = Math.sin(Math.PI * w) * (d === 'thumb' ? 0.16 : 0.5); T[d].forEach((x, i, A) => { A[i] = N.from[d][i] + (x - N.from[d][i]) * w; }); if (d === 'thumb') T[d][3] -= up; else { T[d][1] -= up; T[d][2] -= 0.7 * up; }
+    }
+  }
+
+  /** A handle comes into the hand: clip.take = { from, at, f: [[finger, frames after it lies in the palm]] }. From `from` on the fingers named stand open round the place where it will lie;
+   *  at `at` it is there, and they shut on it one after the other. */
+  _take(R, clip, k) {
+    const { from, at: seat, f, wide = 0.8 } = clip.take, n = 60 * (clip.dur || this.dur || 0.5), u = (k - seat) * n, T = R.tgt, g = this.grip.f; if (k < from || u > 12) return false;
+    const v = smooth(clamp((k - from) * n / 5, 0, 1));
+    for (const [d, late] of f) {
+      const w = smooth(clamp((u - late) / 2.6, 0, 1)), th = d === 'thumb', A = T[d], G = g[d];
+      for (let i = 0; i < A.length; i++) { const open = th ? G[i] + (WIDE[i] - G[i]) * wide : Math.max(i ? 0.12 : -0.3, G[i] - [0, 0.86, 0.72, 0.30][i]); A[i] = u < 0 ? A[i] + (open - A[i]) * v : open + (A[i] - open) * w; }
+    }
+    return true;
+  }
+
   /** Butterfly knife: the hand feels the loose handle. The wrist runs against its swing, dips as it comes home, and gives under a knife caught out of the air. */
   _recoil(G, dt) {
     const R = this.rc ||= { a: 0, v: 0, y: 0, vy: 0, air: 0 }; if (dt <= 0) return;
     const caught = R.air > 0.5 && this.airK <= 0.5; R.air = this.airK; if (caught) R.vy -= 0.62;
     if (this.clk) { R.v += clamp(this.clk, -60, 60) * 0.045; this.clk = 0; }
-    const want = -clamp(this.foV[1] * 0.0042, -0.085, 0.085) * (1 - this.airK), n = 3, d = Math.min(dt, 0.034) / n;
+    const want = -clamp(this.foV[1] * 0.0056, -0.165, 0.165) * (1 - this.airK), n = 3, d = Math.min(dt, 0.034) / n;
     for (let i = 0; i < n; i++) { R.v += ((want - R.a) * 900 - 26 * R.v) * d; R.a += R.v * d; R.vy += (-R.y * 420 - 24 * R.vy) * d; R.y += R.vy * d; }
     G.p.y += R.y;
     if (Math.abs(R.a) > 1e-4) {      // about the wrist joint, hand and knife together
-      onto(this.grip, G.p, G.q, this.tmp); _v.copy(WRIST).applyQuaternion(this.tmp.q).add(this.tmp.p); _v2.set(1, 0, 0).applyQuaternion(G.q); _q2.setFromAxisAngle(_v2, clamp(R.a, -0.20, 0.20));
+      onto(this.grip, G.p, G.q, this.tmp); _v.copy(WRIST).applyQuaternion(this.tmp.q).add(this.tmp.p); _v2.set(1, 0, 0).applyQuaternion(G.q); _q2.setFromAxisAngle(_v2, clamp(R.a, -0.24, 0.24));
       G.p.sub(_v).applyQuaternion(_q2).add(_v); G.q.premultiply(_q2);
     }
-  }
-
-  /** Fingers of a hand that lets the loose handle fly round: bent, and lifted one after the other, little finger first, only while the handle (or the blade) goes past them. */
-  _part() {
-    const F = this.pf ||= structuredClone(FINGERS.flip), A = FINGERS.flip, B = FINGERS.flipOut;
-    for (const [n, c, w] of PASS) {
-      let u = 0; for (let i = 0; i < 2; i++) { const a = this.fo[i], v = this.foV[i] * 0.03; if (a < 0.06 && v < 0.05) continue; u = Math.max(u, 1 - smooth(clamp((Math.max(Math.min(a, a + v) - c, c - Math.max(a, a + v), 0) - w) / 0.35, 0, 1))); }
-      for (let j = 0; j < 4; j++) F[n][j] = A[n][j] + (B[n][j] - A[n][j]) * u;
-    }
-    return F;
   }
 
   /** Hands on the frame G (view space), weapon in the hand. */
@@ -307,10 +325,10 @@ export class MeleeRig {
     if (R) {
       onto(this.grip, G.p, G.q, H);
       if (this.rs) H.p.add(_v.set(0, 0, this.rs).applyQuaternion(G.q));
-      R.begin(H, this.grip.f); let rf = named(clip.rf, k, null); if (rf === 'flip' && this.fold) rf = this._part(); if (rf) R.mix(null, 0, rf, 1);
+      R.begin(H, this.grip.f); const rf = named(clip.rf, k, null); if (rf) R.mix(null, 0, rf, 1); if (this.fold) this._fingers(R, rf, clip, k, dt); const tk = clip.take && this._take(R, clip, k);
       const mk = this.mh ? smooth(this.medK) : 0; if (mk) R.mix(this.mh.R, mk, this.mh.rf, mk);      // a medicine in the hand: before end(), which moves the fingers
       const swinging = s.swing >= 0; const w0 = this.handQ0 ||= new Q4().copy(H.q), wx = dt > 0 ? toRot(_q.copy(w0).invert().multiply(H.q), _v).x / dt : 0; w0.copy(H.q);
-      R.end(dt, { squeeze: mk ? this.mh.squeeze * mk : swinging && !rf ? 1 : 0, rate: rf ? 48 : 30, clench: swinging && !rf ? this._clench(s) : 0, ripple: this.fold && !(clip.air && swinging) ? 0.3 : 1, drag: rf && rf !== 'flipIn' ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
+      R.end(dt, { squeeze: mk ? this.mh.squeeze * mk : swinging && !rf ? 1 : 0, rate: tk ? 90 : rf ? 48 : 30, clench: swinging && !rf ? this._clench(s) : 0, ripple: tk ? 0 : this.fold && !(clip.air && swinging) ? 0.3 : 1, drag: rf && !tk ? clamp(wx, -16, 16) : 0 });      // (a hand that lets the knife play does not clench)
       if (this.mh) { medSolve(R, this.vm.root, dt, mk, this.med.kind); this.give.identity(); }
       else R.solve(this.vm.root, { swivel: true, dt, give: this.give, shift: this.shift, free: clip.free ? sample(clip.free, k, _s)[0] : 0 });
       if (this.give.w < 0.99999) {                    // the wrist gives: hand and weapon turn about it

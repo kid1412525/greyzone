@@ -51,8 +51,8 @@ export function motorPoolSnow(w) {
 
   const M = new Marks(w), Y = (x, z) => w.traces.ground(x, z) + blanketH(w.blankets, x, z) + 0.012;
   // two people walked: out of the small door to where the truck waited, and once round to the other gate
-  const walk = (pts, k, seed) => { const P = F.feet(pts, { k: 0 }).paths.pop().P; let i = 0, acc = 0; for (let a = 1; a < P.length; a++) { const ex = P[a][0] - P[a - 1][0], ez = P[a][1] - P[a - 1][1], l = Math.hypot(ex, ez) || 1e-6; acc += l; if (acc < 0.36) continue; acc = 0; i++; const s = i % 2 ? 0.13 : -0.13, x = P[a][0] - ez / l * s + 0.05 * (h(i, seed) - 0.5), z = P[a][1] + ex / l * s, yaw = Math.atan2(ex, ez) + 0.16 * Math.sign(s); M.blob(x, Y, z, 0.062, 0.150, yaw, k, { rag: 0.25 }); M.blob(x + ex / l * 0.05, Y, z + ez / l * 0.05, 0.045, 0.07, yaw, k * 0.5, { rag: 0.2 }); } };
-  walk([[59.9, 37.6], [59.4, 40.0], [57.6, 42.2], [54.6, 43.4]], 0.62, 51); walk([[60.2, 37.6], [60.6, 39.6], [62.6, 40.6], [65.8, 40.2], [67.4, 38.0]], 0.55, 52); walk([[60.0, 38.4], [58.8, 41.4], [55.6, 44.6], [50.6, 45.6], [44.4, 46.6]], 0.5, 53); walk([[46.2, 37.8], [46.6, 40.2], [48.6, 42.0], [51.4, 41.6]], 0.6, 54);
+  const walk = (pts, k, seed) => { const P = F.feet(pts, { k: 0 }).paths.pop().P; let i = 0, acc = 0; for (let a = 1; a < P.length; a++) { const ex = P[a][0] - P[a - 1][0], ez = P[a][1] - P[a - 1][1], l = Math.hypot(ex, ez) || 1e-6; acc += l; if (acc < 0.36) continue; acc = 0; i++; const s = i % 2 ? 0.13 : -0.13, x = P[a][0] - ez / l * s + 0.05 * (h(i, seed) - 0.5), z = P[a][1] + ex / l * s, yaw = Math.atan2(ex, ez) + 0.16 * Math.sign(s); M.blob(x, Y, z, 0.075, 0.185, yaw, Math.min(0.85, k * 1.35), { rag: 2.08 }); } };
+  walk([[59.95, 36.5], [59.9, 37.6], [59.4, 40.0], [57.6, 42.2], [54.6, 43.4]], 0.62, 51); walk([[60.15, 36.5], [60.2, 37.6], [60.6, 39.6], [62.6, 40.6], [65.8, 40.2], [67.4, 38.0]], 0.55, 52); walk([[60.0, 38.4], [58.8, 41.4], [55.6, 44.6], [50.6, 45.6], [44.4, 46.6], [40.8, 47.4]], 0.5, 53); walk([[46.2, 37.8], [46.6, 40.2], [48.6, 42.0], [51.4, 41.6]], 0.6, 54);
   // eaves, canopies, foot of the wall, soot over the gates
   M.wall('x', z0, 43.85, 80.15, 6.1, 7.36, 1, 0, 0.78);
   for (const [a, b] of [[43.85, 48.5], [55.5, 59.35], [60.65, 64.5], [71.5, 80.15]]) M.wall('x', z0, a, b, 0.05, 1.5, 1, 0.42, 0);
@@ -65,7 +65,7 @@ export function motorPoolSnow(w) {
   const lit = w.M.doorLamp || new THREE.MeshStandardMaterial({ color: '#f4e6c8', emissive: new THREE.Color('#ffc987'), emissiveIntensity: 2.6, roughness: 0.4 }), body = new THREE.MeshStandardMaterial({ color: '#4b5153', roughness: 0.7 }), box = (x, y, z, a, b, c, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); q.position.set(x, y, z); q.castShadow = false; q.name = 'batten'; w.objects.add(q); };
   if (!w.M.doorLamp) (w.powerMats ||= []).push(lit); w.lampSpots ||= [];
   for (const [x, p] of [[52, 4.4], [68, 2.6]]) { box(x, 5.36, z0 + 0.26, 1.24, 0.07, 0.16, body); box(x, 5.31, z0 + 0.26, 1.16, 0.035, 0.10, lit); for (const s of [-0.5, 0.5]) box(x + s, 5.42, z0 + 0.26, 0.05, 0.08, 0.05, body); w.lampSpots.push([x, 5.22, z0 + 0.36, p, 11, true, 1, 12, 0, true]); }
-  if (!w.lampSpots.some((l) => Math.abs(l[0] - 60) < 0.4 && Math.abs(l[2] - z0) < 0.8)) { box(60, 2.50, z0 + 0.08, 0.11, 0.13, 0.095, lit); w.lampSpots.push([60, 2.45, z0 + 0.34, 2.0, 7, true]); }
+  if (!w.lampSpots.some((l) => Math.abs(l[0] - 60) < 0.4 && Math.abs(l[2] - z0) < 0.8)) { box(60, 2.50, z0 + 0.08, 0.11, 0.13, 0.095, lit); w.lampSpots.push([60, 2.45, z0 + 0.34, 1.0, 7, true]); }
   box(71.4, 5.96, 24, 1.24, 0.08, 0.16, body); box(71.4, 5.905, 24, 1.16, 0.035, 0.10, lit); w.lampSpots.push([71.4, 5.8, 24, 3.4, 12, true, 1, 14]);
 }
 
@@ -78,15 +78,16 @@ export function depotAsh(w) {
   const posts = F.boxes.filter((b) => b.x1 - b.x0 < 0.5 && b.z1 - b.z0 < 0.5); F.boxes = F.boxes.filter((b) => !posts.includes(b));      // ash lies close round a post
   const depth = (x, z) => {
     const dw = z - z0; if (dw < 0) { if (x < -6.4 || x > 2.4) return -1; const into = 1 + dw / (6 + 5 * F.n(x, 2, 1.4, 12)); return into <= 0 ? -1 : F.near(x, z) <= 0 ? -0.02 : F.driven(x, z, 0.016 * into + 0.012 * (F.n(x, z, 0.8, 1) - 0.5) + 0.03 * into * Math.exp(-Math.min(x + 6.5, 2.5 - x) / 0.35) - 0.005); }
-    let d = 0.012 + 0.022 * (F.n(x, z, 3.4) - 0.40) + 0.010 * (F.n(x, z, 0.8, 1) - 0.5) - 0.012 * sm(0.55, 0.78, F.n(x, z, 6.5, 2)); const free = beside(x, gate, 0.35) * beside(x, small, 0.5);
-    d += (0.10 + 0.11 * F.n(x, 1.5, 2.9, 3)) * Math.max(0, 1 - dw / (0.75 + 0.75 * F.n(x, 4.5, 2.7, 4))) ** 1.6 * free + 0.018 * Math.exp(-dw / 2.6) * free;      // a wedge against the wall, thinning out over some metres
-    const q = F.near(x, z); if (q <= 0) return -0.02; if (q < 1.4)      /* nothing under what stands there */ d += 0.045 * Math.exp(-q / 0.20) * (0.5 + F.n(x, z, 0.6, 8)); d -= 0.05 * (1 - rim(x, z, [R[0], -9, R[2], R[3]], 3.5));
+    let d = 0.040 + 0.055 * (F.n(x, z, 3.4) - 0.46) + 0.020 * (F.n(x, z, 0.9, 1) - 0.5) - 0.055 * sm(0.50, 0.74, F.n(x, z, 6.0, 2)); const free = beside(x, gate, 0.35) * beside(x, small, 0.5);
+    d += (0.10 + 0.26 * F.n(x, 1.5, 2.9, 3) * F.n(x, 5.5, 1.2, 19)) * Math.max(0, 1 - dw / (0.60 + 1.25 * F.n(x, 4.5, 2.7, 4) + 0.35 * (F.n(x, z, 0.45, 20) - 0.5))) ** 1.35 * (0.72 + 0.56 * F.n(x, z, 0.5, 21)) * free + 0.018 * Math.exp(-dw / 2.6) * free;      // a wedge against the wall, thinning out over some metres
+    const q = F.near(x, z); if (q <= 0) return -0.02; if (q < 1.4)      /* nothing under what stands there */ d += 0.085 * Math.exp(-q / 0.26) * (0.4 + 1.1 * F.n(x, z, 0.6, 8)); d -= 0.05 * (1 - rim(x, z, [R[0], -9, R[2], R[3]], 3.5));
     return F.driven(x, z, d);
   };
   blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.2, kind: 'ash', depth });
   const L = [...[-12, 8, 25].map((c) => [c - 1.57, 22.16, c + 1.57, 22.36, 6.602, 0.06]), [-6.75, 22.2, 2.75, 22.42, 4.86, 0.07]];
   for (const [a, b, c, d, y, n] of tops(w, [R[0], 22.3, R[2], R[3]], /^(pallet|load_|crate|drum|boxes)/)) if (y > 0.25) L.push([a + 0.02, b + 0.02, c - 0.02, d - 0.02, y - 0.004, /load|boxes/.test(n) ? 0.022 : 0.012]);
   caps(w, 'ash', L);
+  { const C = [], h = (i, k) => w.hash(i, k, 71); for (let i = 0; i < 210; i++) { const x = -33 + 62 * h(i, 1); if (x > -7 && x < 3 || F.n(x, 1.5, 2.9, 3) < 0.36) continue; const z = z0 + 0.35 + 1.3 * h(i, 2) ** 0.8; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, 0.012 + 0.045 * h(i, 3) ** 2.4, 0]); } clods(w, 'ash', C); }      // what broke off its edge
 
   const M = new Marks(w), g = (x, z) => w.traces.ground(x, z) + blanketH(w.blankets, x, z) + 0.008;
   M.wall('x', z0, -33.1, 29.1, 7.6, 9.35, 1, 0, 0.72); for (const [a, b] of [[-33.1, -22.7], [-21.3, -6.7], [2.7, 19.3], [20.7, 29.1]]) M.wall('x', z0 + 0.03, a, b, 0.02, 1.1, 1, 0.40, 0);
@@ -94,6 +95,9 @@ export function depotAsh(w) {
   M.floor(-6.4, 17.5, 2.4, 22.0, 0.047, [0.0, 0.0, 0.42, 0.42]);
   for (const b of F.boxes) if (b.z0 > 22.3 && b.x1 - b.x0 < 6 && b.y0 < 0.2) M.blob((b.x0 + b.x1) / 2, g, (b.z0 + b.z1) / 2, (b.x1 - b.x0) / 2 + 0.42, (b.z1 - b.z0) / 2 + 0.42, 0, 0.62, { rag: 0.08 });
   for (const b of posts) M.blob((b.x0 + b.x1) / 2, g, (b.z0 + b.z1) / 2, 0.30, 0.30, 0, 0.55, { rag: 0.1 });
+  { let k = 0; for (const p of [[[-21.9, 22.6], [-21.2, 25.6], [-14, 28.0], [-7, 25.4], [-3.4, 22.4], [-3.0, 17]], [[19.9, 22.6], [19.2, 25.0], [10, 27.0], [2.6, 25.0], [0.6, 21], [0.4, 16]], [[-9.6, 25.6], [-8.2, 26.4], [-5.0, 26.0], [-2.6, 30], [-1.4, 38.6]]]) { const P = F.feet(p, { k: 0 }).paths.pop().P; let i = 0, acc = 0; for (let a = 1; a < P.length; a++) { const ex = P[a][0] - P[a - 1][0], ez = P[a][1] - P[a - 1][1], l = Math.hypot(ex, ez) || 1e-6; acc += l; if (acc < 0.36) continue; acc = 0; i++; k++; const s = i % 2 ? 0.13 : -0.13, x = P[a][0] - ez / l * s, z = P[a][1] + ex / l * s; M.blob(x, g, z, 0.072, 0.18, Math.atan2(ex, ez) + 0.14 * Math.sign(s), 0.55 + 0.2 * w.hash(k, 5), { rag: 2.10 }); } } }
+  // the light over the gate way inside: what one walks towards
+  (w.lampSpots ||= []).push([-2, 7.2, 16.67, 4.2, 14, true, 1.5, 15]);
   const oil = { film: [0.020, 0.018, 0.016], rag: 0.8 }; for (const [x, z, a, b, r, k] of [[-1.6, 27.4, 0.5, 0.8, 0.3, 0.55], [-3.1, 24.6, 0.35, 0.4, 1, 0.5], [0.4, 31.2, 0.4, 0.6, 2, 0.4]]) M.blob(x, g, z, a, b, r, k, oil);
   M.done();
 }
@@ -108,6 +112,7 @@ export function motorPoolWork(w) {
   P('tyre', 54.5, g, 24.6, 0.4); P('rim', 54.35, g, 28.0, 0.2, {}); P('jerrycan', 62.95, g, 35.52, 0.1); P('jerrycan_red', 62.95, g, 35.26, -0.1); w.solid('drum', 62.45, g, 35.36, 0.4, { tint: '#6a4a34' });
   P('toolspread', 55.0, g, 27.4, 0.5); P('cone', 50.2, g, 32.2, 0.3); P('cone', 53.9, g, 32.3, 1.1);
   for (const x of [49.9, 54.1, 65.9, 70.1]) for (const [a, b] of [[19.6, 23.4], [23.6, 27.0], [27.3, 29.2], [29.5, 33.4]]) w.B(x - 0.05, g, a, x + 0.05, g + 0.003, b, 'paint', { collide: false, color: '#8c7a3a' });      // the bays, worn through at places
+  for (let i = 0; i <= 6; i++) w.B(79.74, 4.6, 22 + i * 4 / 6 - 0.022, 79.80, 6.0, 22 + i * 4 / 6 + 0.022, 'metal', { collide: false }); for (const y of [4.6, 5.28, 5.96]) w.B(79.735, y, 22, 79.805, y + 0.045, 26, 'metal', { collide: false });      // the panes of the east window
   const S = (t, x, y, z, f, h, o) => ({ t, at: [x, y, z], f, h, rib: 0.19, wear: 0.75, ...o });
   stencils(w, [S('1', 46.3, 3.3, 36.155, 's', 1.5), S('2', 73.6, 3.3, 36.155, 's', 1.5), S('1', 53.6, 4.0, 12.155, 's', 1.1), S('2', 68.2, 4.0, 12.155, 's', 1.1), S('頭上注意', 61, 6.25, 23.69, 'n', 0.22, { rib: 0, col: '#1c1b18' }), S('高さ制限 4.8m', 52, 5.42, 36.155, 's', 0.3, { wear: 0.8 }), S('火気厳禁', 65.9, 1.75, 12.155, 's', 0.2, { rib: 0, board: ['#d9d6c8', '#a3261c', '#a3261c'] }), S('工具は元の場所へ', 56.5, 2.35, 12.155, 's', 0.17, { rib: 0, board: ['#d9d6c8', '#1f3b57', '#1f3b57'] })], 1024, 1024);
 }

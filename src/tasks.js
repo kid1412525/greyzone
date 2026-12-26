@@ -122,7 +122,7 @@ export const TASKS = [
   { id: 'br3', giver: 'yotaka', title: '機密の回収', en: 'CLASSIFIED', req: { tasks: ['br2'] },
     desc: '金庫か書類棚に眠っている機密文書と暗号化ドライブが要る。現地で探しても、よそから買っても構わない。中身が本物ならそれでいい。',
     obj: [{ type: 'hand', item: 'l_docs', n: 1 }, { type: 'hand', item: 'l_hdd', n: 1 }],
-    reward: { money: 270000, xp: 2000, items: [['md_4x', 1]] } },
+    reward: { money: 90000, xp: 2000, items: [['md_4x', 1]] } },
   { id: 'br4', giver: 'yotaka', title: '狙撃手の目', en: "MARKSMAN'S EYE", req: { tasks: ['br3'], level: 6 },
     desc: '遠くから一発で黙らせる腕が欲しい。狙撃銃で頭を撃ち抜け。',
     obj: [{ type: 'kill', n: 4, cls: ['dmr'], head: true }],
@@ -151,7 +151,7 @@ export const TASKS = [
   { id: 'dm5', giver: 'yotaka', title: '不発処理', en: 'MISFIRE', req: { tasks: ['dm3'], level: 22 },
     desc: 'このダムの岩盤を割った発破師「山鳴」が、谷底の資材置き場を火薬庫にして居座っている。隠れた相手には発破を投げ込んでくる。同じ物陰に長居するな。奴を仕留めて、腰の発破器を持ち帰れ。',
     obj: [{ type: 'kill', n: 1, kind: 'b_yamanari' }, { type: 'hand', item: 'l_yamanari', n: 1 }],
-    reward: { money: 1250000, xp: 8500, items: [['kc_dm_ops', 1], ['a_12sabot', 40]] } },
+    reward: { money: 380000, xp: 8500, items: [['kc_dm_ops', 1], ['a_12sabot', 40]] } },
   // ---- 灰浦港 (maps/harbor.js)
   { id: 'hb1', giver: 'yotaka', title: '引き潮の港', en: 'LOW TIDE', req: { level: 15 },
     desc: '灰浦港の潮が引いて、座礁した貨物船まで歩いて行けるようになった。貨物船、防波堤の灯台、魚市場——誰が居座っているのか見てこい。',
@@ -168,7 +168,7 @@ export const TASKS = [
   { id: 'hb4', giver: 'yotaka', title: '黒潮を沈めろ', en: 'SINK THE CAPTAIN', req: { tasks: ['hb3'], level: 20 },
     desc: '第八灰浦丸の船長「黒潮」は、沖の取引地点を六分儀の裏に刻んでいる。奴を仕留めて、その六分儀を持ち帰れ。汽笛が鳴ったら港じゅうが敵になると思え。',
     obj: [{ type: 'kill', n: 1, kind: 'b_kuroshio' }, { type: 'hand', item: 'l_kuroshio', n: 1 }],
-    reward: { money: 1150000, xp: 8000, items: [['kc_hb_bond', 1], ['a_762m', 40]] } },
+    reward: { money: 350000, xp: 8000, items: [['kc_hb_bond', 1], ['a_762m', 40]] } },
   // ---- 宇宙基地「灰ノ海」 (maps/space.js)
   { id: 'sp1', giver: 'yotaka', title: '応答のない基地', en: 'NO ANSWER', req: { level: 22 },
     desc: '月の「灰ノ海」に建つ基地が、ひと月前から黙ったままだ。中央ドーム、管制棟、採掘クレーター——何が残っていて、誰が居座っているのか見てこい。外に出るときは酸素の残りから目を離すな。',
@@ -177,7 +177,7 @@ export const TASKS = [
   { id: 'sp2', giver: 'shirakaba', title: '月からの試料', en: 'LUNAR SAMPLES', req: { tasks: ['sp1'] },
     desc: '月の氷には、地球では育たない薬の材料が閉じ込められているらしいの。氷の試料筒をひとつ、それと月の石をふたつ。溶かさずに持ち帰って。',
     obj: [{ type: 'hand', item: 'l_moonice', n: 1 }, { type: 'hand', item: 'l_moonrock', n: 2 }],
-    reward: { money: 320000, xp: 4000, items: [['kc_sp_med', 1], ['m_surg2', 1]] } },
+    reward: { money: 140000, xp: 4000, items: [['kc_sp_med', 1], ['m_surg2', 1]] } },
   { id: 'sp3', giver: 'haisagi', title: '軌道への近道', en: 'SHORTCUT TO ORBIT', req: { tasks: ['sp1'], level: 25 },
     desc: '基地の東に、荷物を軌道へ撃ち上げる磁気の大砲がある。止まった原子炉を起こせば、まだ動くはずだ。人間が乗っても平気かどうか——試してきてくれ。',
     obj: [{ type: 'visit', area: 'spReactor' }, { type: 'extract', n: 1, via: 'マスドライバー射出カプセル' }],
@@ -185,7 +185,7 @@ export const TASKS = [
   { id: 'sp4', giver: 'yotaka', title: '蝕を終わらせろ', en: 'END THE ECLIPSE', req: { tasks: ['sp3'], level: 28 },
     desc: '基地を乗っ取ったのは、船外班を率いる重装兵「月蝕」だ。低い重力を使って、頭の上から降ってくる。奴の黒いバイザーを持ち帰れ。中に、通信が途絶えた日の記録が残っている。',
     obj: [{ type: 'kill', n: 1, kind: 'b_gesshoku' }, { type: 'hand', item: 'l_gesshoku', n: 1 }],
-    reward: { money: 1400000, xp: 10000, items: [['kc_sp_cmd', 1], ['l_he3', 1]] } },
+    reward: { money: 450000, xp: 10000, items: [['kc_sp_cmd', 1], ['l_he3', 1]] } },
 ];
 export const TASK = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 
