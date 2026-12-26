@@ -23,6 +23,7 @@ import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
 import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
 import './boss-fuka.js';      // 灰浦港: 潜水夫「鱶」
 import './boss-sekimori.js';  // 灰沢ダム: 水門番「堰守」
+import './boss-shape.js';     // the large shape that tells a boss from his escorts
 import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
 import { Grid, newItem, newStacks, generateLoot } from './inventory.js';

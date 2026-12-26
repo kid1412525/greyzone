@@ -12,7 +12,7 @@ function limbs(m) {
   const add = (g, part, e) => { const o = new THREE.Mesh(g, M0); o.userData.arm = part; m.px.add(o); m.limbs.push({ o, ...e }); };
   for (const [part, u] of [['armR', B.rUp], ['armL', B.lUp]]) { for (const [i, j, w, e0, e1] of ARM) add(CYL, part, { a: u + i, b: u + j, w, e0, e1 }); add(SPH, part, { h: u + 2 }); }
   if (m.head) { m.shell = new THREE.Mesh(CYL, M0); m.shell.visible = false; m.head.add(m.shell); }
-  for (const t of TRUNK) add(t === 'hips' ? SPH : CYL, 'torso', { t }); SLAB.forEach((s, i) => add(CYL, 'torso', { t: 'slab', i })); add(BOX, 'torso', { t: 'pack' });
+  for (const t of TRUNK) add(t === 'hips' ? SPH : CYL, 'torso', { t }); SLAB.forEach((s, i) => add(CYL, 'torso', { t: 'slab', i })); add(BOX, 'torso', { t: 'pack' }); add(BOX, 'torso', { t: 'plate' });
 }
 /** Takes the shapes out of the scene and makes every group a direct child, so that each can be placed on its own. */
 export function flatten(m) { const p = m.px; p.removeFromParent(); limbs(m); for (const o of [m.torso, m.head, m.arms, m.armR, m.armL, ...m.legs.flatMap((l) => [l.thigh, l.shin])]) if (o) p.add(o); m.body.rotation.set(0, 0, 0); }
@@ -41,6 +41,7 @@ export function followBones(m, R) {
       if (l.t === 'neck') { d.copy(P[B.head]).sub(P[B.neck]).normalize(); f.set(0, 0, 1).applyQuaternion(D[B.neck]); along(o, a.copy(P[B.neck]).addScaledVector(d, 0.005), d, f); o.scale.set(0.125 * S.neck, 0.13, 0.135 * S.neck); continue; }
       if (l.t === 'hips') { o.quaternion.copy(D[B.pelvis]); o.position.copy(P[B.pelvis]).add(d.set(0, 0.060, 0).applyQuaternion(D[B.pelvis])); o.scale.set(0.375 * S.hips[0], 0.30, 0.31 * S.hips[1]); continue; }
       if (l.t === 'slab') { const [i, y0, y1] = SLAB[l.i], q = W?.slabs?.[l.i] || [0.175, 0.13, -0.13], w = l.i === 2 ? S.chest : l.i ? S.belly || S.chest : S.hips, x = Math.min(0.26, q[0]) * w[0], z1 = q[1] * w[1], z0 = q[2] * w[1]; o.quaternion.copy(D[i]); o.position.copy(P[i]).add(d.set(0, (y0 + y1) / 2 - R.b[i].y, (z0 + z1) / 2 - R.b[i].z).applyQuaternion(D[i])); o.scale.set(x * 2.04, y1 - y0 + 0.02, (z1 - z0) * 1.04); continue; }
+      if (l.t === 'plate') { const K = W?.plate; if (!(o.visible = !!K)) continue; const i = B.spine2, b = R.b[i]; o.quaternion.copy(D[i]); o.position.copy(P[i]).add(d.set(0, (K.y0 + K.y1) / 2 - b.y, (K.z0 + K.z1) / 2 - b.z).applyQuaternion(D[i])); o.scale.set(K.x * 2, K.y1 - K.y0, K.z1 - K.z0); continue; }   // the large shape of a boss (boss-shape.js)
       const K = W?.pack; if (!(o.visible = !!K)) continue; const i = B.bag, z = -0.12, b = R.b[i]; o.quaternion.copy(D[i]); o.position.copy(P[i]).add(d.set(0, (K.y0 + K.y1) / 2 - b.y, (K.z + z) / 2 - b.z).applyQuaternion(D[i])); o.scale.set(K.x * 1.9, K.y1 - K.y0, z - K.z); continue;
     }
     if (l.h !== undefined) { const c = d.copy(P[l.h]).sub(P[l.h - 1]).normalize(); l.o.position.copy(P[l.h]).addScaledVector(c, 0.06); l.o.scale.setScalar(HAND); continue; }
