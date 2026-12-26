@@ -188,16 +188,31 @@ function gunMaterial(m) {
 }
 
 // ---------------- blades ----------------
-// Bare steel shows nothing but its surroundings: dark ground, a bright strip over the skyline, paler sky overhead. What the hand holds stands near, so the reflection runs along the blade and
-// travels over it as the wrist turns; the rougher the face, the softer its borders. Never less than what a grey card would give back in the same place: no black cut-outs against the sky.
-// x: what the ground gives · y: the strip over the skyline · z: share of the light around that a blade always returns · w: share left at night, bluish like the sky (it must not shine by itself)
-const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.36, 1.7, 0.80, 0.40) };
+// Bare steel shows nothing but its surroundings, and no ground face is truly flat: what it shows lies across it in bands. One rule for all three blades:
+//   the pane of sky in the reflection covers about a third of the length and has soft borders on a satin face, sharper ones on the slope; the rest of the face looks at the ground;
+//   the bands are tied to the world and to the turn of the hand: a few degrees of the wrist and they run along the blade. Flat and slope look different ways, so that theirs never lie side by side;
+//   the honed line gives back whatever light there is, always the brightest thing on the blade, at night the only one.
+// x: face away from the sky · y: face in the band · z: the honed line (all as shares of the light a white card would give back there) · w: share left at night
+const STEEL_LOOK = GUN_LOOK.steel = { value: new THREE.Vector4(0.33, 1.05, 1.25, 0.50) }, STEEL_BAND = GUN_LOOK.steelB = { value: new THREE.Vector4(0.80, 1.60, 5.2, 0.34) };      // bands: turns of the pattern per radian to the side, per unit up; per metre of blade; share of the length in the sky
 const STEEL_BLADES = /^melee:(knife|balisong|oboro)$/;
 function steelShader(sh) {
-  sh.uniforms.uSteel = STEEL_LOOK;
-  sh.fragmentShader = 'uniform vec4 uSteel;\n' + sh.fragmentShader.replace('  if (gGold > 0.0) { float nr = ', `  { float st = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop), nr = smoothstep(1.6, 0.8, vViewPosition.z), w = mix(0.02, 0.32, material.roughness); vec3 rr = normalize(reflect(-geometryViewDir, geometryNormal) + nr * 4.6 * (-vViewPosition - vec3(0.05, -0.10, -0.42)));
-    float u = dot(rr, hemisphereLights[0].direction), env = mix(uSteel.x, 1.0, smoothstep(-w, w, u - 0.02)) * mix(1.0, 0.66, smoothstep(0.40, 1.0, u)) + uSteel.y * (1.0 - 0.75 * material.roughness) * exp(-pow((u - 0.16) / (0.03 + 0.8 * w), 2.0)), dk = smoothstep(0.08, 0.34, envMapIntensity); vec3 day = mix(uSteel.w * vec3(0.72, 0.95, 1.45), vec3(1.0), dk), lm = vec3(0.2126, 0.7152, 0.0722); radiance = mix(radiance, max(radiance, vec3(dot(irradiance + iblIrradiance, lm) * RECIPROCAL_PI * uSteel.z)) * env * day, st); }
-  if (gGold > 0.0) { float nr = `).replace('  float sp = dot(reflectedLight.directSpecular + ', `  gc *= mix(1.0, 0.45, smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - gGold) * (1.0 - gDrop));      // full sun on a satin face: bright steel, not white paper
+  sh.uniforms.uSteel = STEEL_LOOK; sh.uniforms.uSteelB = STEEL_BAND;
+  sh.fragmentShader = 'uniform vec4 uSteel, uSteelB; float gSteel = 0.0, gHone = 0.0, gBand = 0.0, gSky = 0.0;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{ float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); gSteel = smoothstep(0.50, 0.74, metalnessFactor) * (1.0 - smoothstep(0.42, 0.68, 1.0 - lo / max(hi, 1e-3))) * (1.0 - gDrop); } gHone = gSteel * smoothstep(0.27, 0.19, roughnessFactor);
+  diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.965, 1.0, 1.055), 0.85 * gSteel);      // no beige: bare steel is grey, a shade to the blue
+  #include <lights_physical_fragment>`).replace('  if (gGold > 0.0) { float nr = ', `  if (gSteel > 0.0) { vec3 rr = uP_m * reflect(-geometryViewDir, normalize(mix(nonPerturbedNormal, geometryNormal, 0.35))); float rg = material.roughness, e = mix(0.05, 0.22, smoothstep(0.15, 0.50, rg));
+    float ph = atan(rr.z, rr.x) * uSteelB.x + rr.y * uSteelB.y + (vGunP.z + 0.55 * vGunP.y) * uSteelB.z, t = abs(fract(ph) - 0.5) * 2.0, t2 = abs(fract(ph * 2.0 + 0.31) - 0.5) * 2.0;      // t: 0 in the middle of the band, 1 half way to the next
+    gBand = max(1.0 - smoothstep(uSteelB.w - e, uSteelB.w + e, t), 0.38 * (1.0 - smoothstep(0.10, 0.10 + e, t2)));
+    vec3 lw = vec3(0.2126, 0.7152, 0.0722), sky = hemisphereLights[0].skyColor;
+  #ifdef USE_ENVMAP
+    sky += getIBLIrradiance(hemisphereLights[0].direction);
+  #endif
+    float dk = smoothstep(0.08, 0.34, envMapIntensity), up = smoothstep(-0.9, 0.6, rr.y), wh = dot(irradiance + iblIrradiance, lw) * RECIPROCAL_PI, ws = gSky = max(wh, 0.85 * dot(sky, lw) * RECIPROCAL_PI), face = mix(uSteel.x * mix(wh, ws, 0.5), uSteel.y * ws, gBand) * mix(0.80, 1.05, up);      // what lies in the band comes from the sky, whichever way the face looks
+    vec3 cool = mix(vec3(0.72, 0.95, 1.40), vec3(0.98, 1.0, 1.03), dk); radiance = mix(radiance, cool * mix(face * mix(uSteel.w, 1.0, dk), uSteel.z * mix(wh, ws, 0.6), gHone), gSteel); }
+  if (gGold > 0.0) { float nr = `).replace('  float sp = dot(reflectedLight.directSpecular + ', `  if (gSteel > 0.0) { vec3 ds = reflectedLight.directSpecular; ds = mix(ds, dot(ds, lm) * vec3(0.98, 1.0, 1.02), 0.7); reflectedLight.directSpecular = mix(reflectedLight.directSpecular, ds * mix(mix(0.22, 1.0, gBand), 1.0, gHone), gSteel); float w = gSky;
+  #if NUM_DIR_LIGHTS > 0
+    w += 0.35 * dot(directionalLights[0].color, lm) * RECIPROCAL_PI;
+  #endif
+    gc = mix(gc, max(w, 1e-5) * mix(0.62, 1.5, gHone), gSteel); }      // the sun too lies on a face in bands: bright steel, not white paper
   float sp = dot(reflectedLight.directSpecular + `);
 }
 
