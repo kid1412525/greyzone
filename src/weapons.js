@@ -1445,7 +1445,11 @@ export class ViewModel {
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (ball) {      // turned to the left, so the hand on the ball stays in the picture from the first touch to the last; the stroke jerks the gun back, the lock-up throws it forward
         const k = this._boltReach = _sm(clamp(w / 0.135, 0, 1)) * (1 - _sm(clamp((w - 0.865) / 0.135, 0, 1))), a = k * (1 - 0.45 * this.ads), pb = this._bPrev ?? 1; this._bPrev = b;
-        rz += a * 0.36 + 0.05 * lift * a; ry += a * 0.13; rx += a * 0.05 + 0.030 * pull * a; pos.x -= a * 0.075; pos.y += a * 0.050; pos.z -= a * (0.045 - 0.014 * pull);
+        // the gun answers a moment after the hand: the weight coming onto the ball dips the right side, then the action is laid over to the left and held out in front, low, so that ball, handle and port stay in the picture and the fist stays small;
+        // the end of the stroke hauls five kilos back and the muzzle up, closing shoves them forward
+        const bl = clamp((w - 0.030 - 0.17) / 0.68, 0, 1), pl = Math.min(1, Math.max(0, (bl - 0.17) / 0.27) ** 1.35) * (1 - Math.min(1, Math.max(0, (bl - 0.53) / 0.27) ** 1.5)), out = _sm(clamp(w / 0.30, 0, 1)) * (1 - _sm(clamp((w - 0.70) / 0.30, 0, 1))) * (1 - 0.6 * this.ads);
+        const touch = _sm(clamp((w - 0.06) / 0.12, 0, 1)) * (1 - _sm(clamp((w - 0.20) / 0.16, 0, 1))), stop = pl ** 3, shut = _sm(clamp((w - 0.60) / 0.16, 0, 1)) * (1 - _sm(clamp((w - 0.80) / 0.14, 0, 1)));
+        rz += out * 0.21 - a * 0.060 * touch - 0.030 * a * shut; ry += out * 0.10; rx += out * 0.045 + a * (0.026 * stop - 0.012 * shut); pos.x -= out * 0.070; pos.y -= out * 0.012 + a * (0.006 * touch + 0.004 * stop); pos.z += -out * (0.145 + 0.040 * pl) + a * (0.013 * stop - 0.007 * shut);
         if (pb < 0.44 && b >= 0.44 && b < 0.8) jolt(this, 0.055, 0.78, 0.38); if (pb < 0.80 && b >= 0.80 && b < 1) jolt(this, -0.060, -0.92, -0.46);
       } else if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
