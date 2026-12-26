@@ -3,15 +3,12 @@
 //  • 登場場面: the camera cuts to the boss who has just come, time nearly stands still, bars and a name card (any key skips it).
 //    Nobody is taken out of a fight or out of a bag for it: then only the card is shown.
 //  • 空: a red evening for the whole raid, a thunderstorm once the last boss is half beaten (src/weather.js `mood`).
-//  • 大ボスの第二形態: at half his health he calls more people and shells the place where the player stands. A ring on the ground fills up before
-//    each round lands; under a roof nothing comes down.
+//  • 大ボスの第二形態: at half his health he calls more people.
 //  • 誓約 (VOWS): handicaps chosen before the start, each raises the reward.
 // ============================================================
 import * as THREE from 'three';
-import { ITEMS } from './items.js';
 import { MAPS } from './maps/index.js';
-import { clamp, rand } from './utils.js';
-import { ring } from './boss-kit.js';
+import { clamp } from './utils.js';
 
 // a guest does not stand in the quarter his own map gives him
 const placeOf = (d, g) => { const m = g.world?.mapId || g.mapId; return !m || (d.map || 'outskirts') === m ? d.area || '' : `${MAPS[m]?.name || ''}に現れた`; };
@@ -22,7 +19,6 @@ export const KIT_LIMIT = 3;
 export const VOWS = [
   { id: 'escort', jp: '護衛2倍', pay: 25, note: 'ボスごとの護衛が2倍になる' },
   { id: 'tough', jp: 'ボスの体力1.5倍', pay: 25, note: '3体とも体力が1.5倍になる' },
-  { id: 'shell', jp: '最初から砲撃', pay: 25, note: '1体目から砲撃が降る（屋根の下には落ちない）' },
   { id: 'time', jp: '制限時間 半分', pay: 20, note: '出撃時間が半分になる' },
   { id: 'meds', jp: `回復キット ${KIT_LIMIT}回まで`, pay: 20, note: `体力を回復するキットを使えるのは${KIT_LIMIT}回だけ` },
   { id: 'down', jp: '倒れたら終わり', pay: 15, note: '味方がいても起こしてもらえない' },
@@ -91,29 +87,7 @@ export function introCamera(g, cam, dt) {
 // ------------------------------------------------------------ sky
 export function mood(g, name) { const W = g.weather; if (!W || W.mood === name) return; W.mood = name; if (W.active) { W.apply({ time: 'dusk', weather: name === 'storm' ? 'rain' : 'overcast' }); W.updateHUD(); } }
 
-// ------------------------------------------------------------ shells
-let SHELLS = [];
-const SHELL = () => ({ ...ITEMS.t_frag, blast: 90, blastR: 5, fragR: 10, fragDmg: 13, fragPen: 12 });
-export function shelling(g, st, dt, boss) {
-  const P = g.player; st.cd = (st.cd ?? 14) - dt;
-  if (st.cd <= 0) {
-    const roof = P.dead || P.downed || g.phys.raycast(P.pos.x, P.pos.y + 1.9, P.pos.z, 0, 1, 0, 45);
-    if (roof) st.cd = 1.5;
-    else {
-      st.cd = rand(24, 30); g.weather?.thunder?.(1.6);      // was every 9–12 s: far too often (2026-12-26)
-      const v = P.vel || { x: 0, z: 0 };
-      for (let i = 0; i < 3; i++) {
-        const a = rand(0, 6.28), r = i ? rand(4.5, 8) : 0, x = P.pos.x + v.x * (i ? 0.8 : 0.35) + Math.sin(a) * r, z = P.pos.z + v.z * (i ? 0.8 : 0.35) + Math.cos(a) * r;
-        if (g.phys.raycast(x, P.pos.y + 1.9, z, 0, 1, 0, 45)) continue;      // roof over that spot
-        const y = g.phys.groundAt(x, z, 0.2, P.pos.y + 1.2); if (!isFinite(y) || Math.abs(y - P.pos.y) > 3) continue;
-        const life = 2.3 + i * 0.35; ring(g, x, y, z, 4.2, '#ff5030', life); SHELLS.push({ x, y, z, t: life, boss });
-      }
-      if (!st.told) { st.told = true; g.hud.toast('砲撃が来る — 地面の赤い輪から離れろ（屋根の下は安全）', 'warn'); }
-    }
-  }
-  for (const s of [...SHELLS]) { s.t -= dt; if (s.t > 0) continue; SHELLS.splice(SHELLS.indexOf(s), 1); g.throwables.explodeFrag(new THREE.Vector3(s.x, s.y + 0.1, s.z), SHELL(), s.boss); }
-}
-export function stageReset(g) { endIntro(g); SHELLS = []; if (g.weather) g.weather.mood = null; document.body.classList.remove('gz-br-blind'); document.querySelectorAll('.gz-br-in').forEach((e) => e.remove()); }
+export function stageReset(g) { endIntro(g); if (g.weather) g.weather.mood = null; document.body.classList.remove('gz-br-blind'); document.querySelectorAll('.gz-br-in').forEach((e) => e.remove()); }
 
 /** More or less health for somebody who already stands there. */
 export function toughen(b, m) { for (const p of Object.values(b.health.parts)) { p.hp *= m; p.max *= m; } }

@@ -32,7 +32,7 @@ import { MAPS, mapMeta } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
 import { RAID_TIERS, RAID_TIER_ORDER, highRate, HIGH_RATE_BOSS } from './high-rate.js';
 import { COLLECT_IDS } from './collectibles.js';
-import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, shelling, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
+import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
 import { ensureSeason } from './seasons.js';
 import { openForge } from './ui/boss-forge-ui.js';
 import { BR, rulesReset } from './boss-rules.js';
@@ -113,7 +113,7 @@ export function bossRaidDeployHTML(game, mapId) {
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><button class="gz-btn gz-forge-open" data-forge title="討伐章とボスの遺品から、専用の武器・塗装・飾りを作る">討伐工房</button><small>${esc(m?.name || '')}</small></b>
-      <span title="ボス3体と順番に戦う · 最後は区域の首領（体力が半分を切ると増援と砲撃） · 一般の敵は少ない · 全員倒すと報酬ケースが開く\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 3連戦 · 制限 ${mmss(brTime(mapId))} · 全撃破で報酬</span>
+      <span title="ボス3体と順番に戦う · 最後は区域の首領（体力が半分を切ると増援） · 一般の敵は少ない · 全員倒すと報酬ケースが開く\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 3連戦 · 制限 ${mmss(brTime(mapId))} · 全撃破で報酬</span>
       <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
       <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回 · <i title="ハイレートになると高レアの物資が出やすく、報酬ケースに赤などの品が1点増え、現金は1.5倍">ハイレート ${Math.round(HIGH_RATE_BOSS * 100)}%</i></span>${locked ? '' : vowsHTML()}</div>
     ${locked
@@ -291,7 +291,7 @@ function start(dir, spawn) {
   // roster: two guests in any order, then the boss of the place
   const queue = [...shuffle((EXTRA[mapId] || []).slice()).slice(0, 2), ...(HOME[mapId] || [])].filter((id) => BOSSES[id]);
   const culled = cullBots(g, new Set()), vows = vowsChosen(), pay = vowPay(vows), has = (id) => vows.includes(id);
-  R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, shell: has('shell') ? {} : null, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[mapId] || null, newBest: false };
+  R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[mapId] || null, newBest: false };
   BR.noDown = has('down'); BR.kits = has('meds') ? KIT_LIMIT : Infinity; document.body.classList.toggle('gz-br-blind', has('blind')); R.halve = has('time'); document.body.classList.add('gz-br-on');
   g.weather && (g.weather.mood = 'raid');      // weather.begin comes later in Game.startRaid
   R.cache = placeCache(g, mapId);
@@ -324,9 +324,8 @@ function update(dir, dt) {
     else if (!S) { R.wait -= dt; if (R.wait <= 0) next(dir); }
     else if (R.k === R.queue.length - 1 && !R.phase2 && !introOn() && S.boss.health.total < S.boss.health.max * 0.5) {
       R.phase2 = true; const n = S.reinforce(2 + (BR_TIER_ESC[R.tier] || 0)); mood(g, 'storm'); g.audio.sfx('boss_sting'); g.camShake?.(0.5);
-      S.boss.aimMul = (S.boss.aimMul || 1) * 0.8; R.shell ||= {}; R.shell.cd = 6; S.bark?.('angry', true); g.hud.toast(`${S.boss.name} — 増援 ${n} 人と砲撃を呼んだ`, 'warn');
+      S.boss.aimMul = (S.boss.aimMul || 1) * 0.8; S.bark?.('angry', true); g.hud.toast(`${S.boss.name} — 増援 ${n} 人を呼んだ`, 'warn');
     }
-    if (R.shell && (R.now || R.shell.cd < 3)) shelling(g, R.shell, dt, R.now?.boss || null);
   }
   R.hudT -= dt;
   if (R.hudT <= 0) { R.hudT = 0.2; renderHud(g); bossBar(R, R.wait); }
