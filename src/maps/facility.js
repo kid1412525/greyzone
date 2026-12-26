@@ -68,9 +68,9 @@ const FAC_KEYS = {
     desc: '北方研究施設・地下駐車場の奥、西階段裏にある検体保管庫の認証カード。凍結された検体と研究班の金庫、警備隊の物資が封じられている。',
   },
   kc_fac_dir: {
-    name: '所長室カード〈黒〉', short: '黒カード', type: 'key', card: true, map: 'facility', tier: 3, w: 1, h: 1, uses: 10, price: 2900000, noTrade: true,
+    name: '所長室カード〈黒〉', short: '黒カード', type: 'key', card: true, map: 'facility', tier: 3, w: 1, h: 1, uses: 10, price: 2900000, noTrade: true, buyMul: 2.2,
     opens: 'fac_director', opensName: '研究棟2階 所長室', area: '北方研究施設', color: '#565b66',
-    desc: '北方研究施設・研究棟2階の所長室を開く最上級カード。取引不可。撤収の夜に所長が運び出せなかった最高機密金庫が二基、手付かずで残る。',
+    desc: '北方研究施設・研究棟2階の所長室を開く最上級カード。闇市の「夜鷹」で買える（買い取りはしない）。撤収の夜に所長が運び出せなかった最高機密金庫が二基、手付かずで残る。',
   },
   key_fac_arc: {
     name: '研究棟 資料室の鍵', short: '資料室', type: 'key', map: 'facility', w: 1, h: 1, uses: 15, price: 64000, buyMul: 2.4,

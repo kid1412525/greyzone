@@ -102,6 +102,7 @@ const reqOf = (t) => t.req || REQ_STD;
 export function tradersFor(id) {
   const d = ITEMS[id];
   if (!d) return [];
+  if (d.card && d.noTrade && !d.retired) return ['yotaka'];      // top keycards: the black market sells them, nobody buys them back
   if (!TRADEABLE(d) || d.dropped) return [];      // dropped: middle-grade medicines, no longer stocked (owned ones still sell and work)
   if (d.type === 'box') return TRADER[d.vendor] ? [d.vendor] : ['iwatsubame'];   // stash boxes (stash-box.js): one themed trader each
   const out = TRADERS.filter((t) => t.sells(d)).map((t) => t.id);

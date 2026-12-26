@@ -49,9 +49,9 @@ export const KEY_ITEMS = {
     desc: '事務所棟の北にある別棟保管庫のカードリーダーに対応する。高級金庫と機密データが眠る。',
   },
   kc_red: {
-    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 10, price: 3100000, noTrade: true,
+    name: 'サーバー室キーカード〈赤〉', short: 'KC赤', type: 'key', card: true, map: 'outskirts', tier: 3, w: 1, h: 1, uses: 10, price: 3100000, noTrade: true, buyMul: 2.2,
     opens: 'server', opensName: '無線局 サーバー室', area: '無線塔', color: '#c03030',
-    desc: '無線塔の東にある通信局サーバー室を開く最上級カード。取引不可。区域で最も価値ある物資が保管されている。',
+    desc: '無線塔の東にある通信局サーバー室を開く最上級カード。闇市の「夜鷹」で買える（買い取りはしない）。区域で最も価値ある物資が保管されている。',
   },
 };
 
