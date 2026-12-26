@@ -22,7 +22,7 @@ const DARK = '#1b1c1d', STRAP = '#2a2b27';
 /** Skin and other pale things are drawn a quarter darker than they were painted: bright spots pull the eye away from the shape. */
 const PALE = 0.187, head = (face, k = 1) => { const c = [PALE * k * 1.02, PALE * k, PALE * k * 0.98]; return { part: 'h_' + face, tint: { 0: c, all: c } }; };
 /** Hands in the colour of the face. */
-const skin = (face) => Object.assign((DATA.J.heads[face] || [0.80, 0.58, 0.45]).map((v) => +(PALE * v ** 2.2).toFixed(4)), { bare: true });
+const skin = (face) => Object.assign((DATA.J.heads[face] || [0.80, 0.58, 0.45]).map((v, i) => +(PALE * v ** 2.2 * [1.10, 0.95, 0.80][i]).toFixed(4)), { bare: true });   // the blood under the skin that the faces get in the shader
 /** Gloves: the hands are painted in skin colours, so the hue of the skin has to be taken out of the cloth colour. */
 const lift = (h, lo) => { _c.set(h); const d = lo - (_c.r * 0.30 + _c.g * 0.59 + _c.b * 0.11); if (d > 0) _c.setRGB(_c.r + d, _c.g + d, _c.b + d); return '#' + _c.getHexString(); };
 const glove = (h) => hex(lift(h, 0.034)).map((v, i) => +(v * 0.25 / [0.442, 0.212, 0.125][i]).toFixed(4));

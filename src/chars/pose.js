@@ -49,7 +49,7 @@ export class Pose {
     this.mk = 0; this.a = 0; this.back = false; this.ph = Math.random(); this.sp = 0; this.cr = 0; this.aim = 0; this.pitch = 0; this.run = 0; this.idleT = Math.random() * 40; this.idle = Math.random() < 0.5 ? 'idle1' : 'idle2'; this.blade = 0; this.hip = 0.873; this.own = habits(style);
     this.F = [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, on: false, t: 1, fx: 0, fz: 0, fy: 0, tx: 0, tz: 0, ty: 0, dur: 0.3, ox: 0, oz: 0, lock: false, lx: 0, lz: 0, g: 0, gp: 0, out: new V3(), rot: new Q4() })); this.fresh = true; this.bulk = 0; this.yawV = 0; this.lastYaw = 0; this.kneel = 0; this.gunP = new V3(); this.gunQ = new Q4(); this.head = { yaw: 0, pitch: 0, lead: 0 }; this.foreZ = null; this.lowered = 0; this.off = 0;
     this.re = new React(); this.sg = { t: 9, k: 0, x: 0, z: 0 }; this.lag = { y: 0, v: 0, w: null, x: 0, vx: 0 }; this.pack = { y: 0, v: 0, r: 0, vr: 0 }; this.pocket = POCKET.clone(); this.pull = 0; this.press = 0;
-    this.H = ['l', 'r'].map((side) => ({ side, T: new V3(), Q: new Q4(), pole: new V3(), want: new Float32Array(16), a: Float32Array.from(HAND.relax), q: null }));
+    this.H = ['l', 'r'].map((side) => ({ side, T: new V3(), Q: new Q4(), pole: new V3(), want: new Float32Array(17), a: Float32Array.from([...HAND.relax, 0]), q: null }));
   }
   /** s: x y z yaw scale · vx vz (world m/s) · crouch 0..1 · aim 0..1 · pitch (up +) · goal: direction the person wants to look in (the body follows) · lookYaw lookPitch (head when relaxed) · gun (see GUN) · ground(x, z) -> height (near people) · reload -1 | 0..1 · pose: clip name for scripted poses */
   step(dt, s) {

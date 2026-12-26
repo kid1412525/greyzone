@@ -1,6 +1,6 @@
 // ============================================================
 // GREYZONE — people: hands. Every finger has three joints (rig.js B.lF, B.rF). A hand is 16 angles:
-//   index, middle, ring, little finger [base, middle, tip] · thumb [base, middle, tip] · swing of the thumb across the palm
+//   index, middle, ring, little finger [base, middle, tip] · thumb [base, middle, tip] · swing of the thumb across the palm · a 17th, if there: index finger spread away from the others
 // Hands that hold something are closed until the fingers touch it (grasp), so they fit any weapon.
 // ============================================================
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ const V3 = THREE.Vector3, Q4 = THREE.Quaternion, RAD = Math.PI / 180, _q = new Q
 export const HAND = {
   fire: S(20, 34, 14, 58, 78, 42, 62, 80, 42, 66, 82, 42, 18, 22, 18, 34),        // pistol grip, finger on the trigger
   safe: S(2, 8, 6, 58, 78, 42, 62, 80, 42, 66, 82, 42, 18, 22, 18, 34),           // pistol grip, finger straight along the frame
-  over: S(46, 48, 24, 48, 52, 26, 52, 54, 26, 54, 54, 26, 4, 8, 6, 12),           // over the firing hand of a pistol
+  over: S(46, 48, 24, 48, 52, 26, 52, 54, 26, 54, 54, 26, 26, 24, 20, -22),           // over the firing hand of a pistol
   relax: S(14, 24, 14, 20, 30, 16, 26, 34, 18, 32, 38, 20, 6, 14, 12, 10),
   limp: S(16, 30, 16, 26, 38, 20, 34, 42, 22, 38, 46, 24, 4, 12, 14, 6),
   open: S(4, 10, 6, 4, 8, 6, 6, 10, 8, 8, 14, 10, -4, 4, 4, -4),
@@ -30,7 +30,7 @@ export function fingers(R, side, a) {
   const { D, P, off } = R, H = (DATA.J.hands[side].v ||= { flex: DATA.J.hands[side].flex.map((e) => new V3(...e).normalize()), thumb: new V3(...DATA.J.hands[side].thumb).normalize(), swing: new V3(...DATA.J.hands[side].swing).normalize(), palm: new V3(...DATA.J.hands[side].palm).normalize() }), h = B[side + 'Hand'], f0 = B[side + 'F'];
   const joint = (i, p, ax, r) => { D[i].copy(D[p]).multiply(axisQ(ax, r, _q)); P[i].copy(off[i]).applyQuaternion(D[p]).add(P[p]); };
   D[f0].copy(D[h]).multiply(axisQ(H.swing, a[15], _q)).multiply(axisQ(H.thumb, a[12], _q)); P[f0].copy(off[f0]).applyQuaternion(D[h]).add(P[h]); joint(f0 + 1, f0, H.thumb, a[13]); joint(f0 + 2, f0 + 1, H.thumb, a[14]);
-  for (let k = 0; k < 4; k++) { const i = f0 + 3 + k * 3; D[i].copy(D[h]).multiply(axisQ(H.palm, CLOSE[k] * (side === 'l' ? 1 : -1), _q)).multiply(axisQ(H.flex[k], a[k * 3], _q)); P[i].copy(off[i]).applyQuaternion(D[h]).add(P[h]); joint(i + 1, i, H.flex[k], a[k * 3 + 1]); joint(i + 2, i + 1, H.flex[k], a[k * 3 + 2]); }
+  for (let k = 0; k < 4; k++) { const i = f0 + 3 + k * 3; D[i].copy(D[h]).multiply(axisQ(H.palm, (k ? CLOSE[k] : CLOSE[0] + (a[16] || 0)) * (side === 'l' ? 1 : -1), _q)).multiply(axisQ(H.flex[k], a[k * 3], _q)); P[i].copy(off[i]).applyQuaternion(D[h]).add(P[h]); joint(i + 1, i, H.flex[k], a[k * 3 + 1]); joint(i + 2, i + 1, H.flex[k], a[k * 3 + 2]); }
 }
 /** Bar with rounded edges along the barrel: what a hand under the handguard feels. */
 export const bar = (y, hw, hh, c = 0.009) => (p) => { const a = Math.abs(p.x) - hw + c, b = Math.abs(p.y - y) - hh + c; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - c; };
@@ -47,4 +47,4 @@ export function grasp(R, side, HQ, T, sdf, along = false, r = 0.0085) {
   if (along) { bend(f0, 0, 12, 16, -28); bend(f0 + 1, 1, 13, 34, -6); bend(f0 + 2, 2, 14, 30, -4); R.D[h].copy(D); R.P[h].copy(P); return a; }
   a[12] = -6 * RAD; bend(f0, 0, 15, 52); bend(f0, 0, 12, 34, -6); bend(f0 + 1, 1, 13, 48); bend(f0 + 2, 2, 14, 46); R.D[h].copy(D); R.P[h].copy(P); return a;
 }
-export const mixHand = (o, a, b, t) => { for (let i = 0; i < 16; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
+export const mixHand = (o, a, b, t) => { for (let i = 0; i < 16; i++) o[i] = a[i] + (b[i] - a[i]) * t; if (o.length > 16) o[16] = (a[16] || 0) + ((b[16] || 0) - (a[16] || 0)) * t; return o; };

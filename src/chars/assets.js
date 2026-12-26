@@ -157,7 +157,7 @@ function charMaterial(A, noise, far, cut) {
           faceOil = skin * fr * max(max(0.95 * exp(-sq(fp.x / 0.034) - sq((fp.y - 0.042) / 0.020)), exp(-sq(fp.x / 0.013) - sq((fp.y + 0.026) / 0.030))), max(0.85 * exp(-sq(fp.x / 0.021) - sq((fp.y + 0.072) / 0.008)), 0.45 * exp(-sq((fp.x - 0.044) / 0.016) - sq((fp.y + 0.020) / 0.011)))); faceOil *= 0.65 + 0.7 * f2; }
         dirt = (dirt + 0.30 * smoothstep(0.10, 0.34, length(spN.xy - 0.5))) * vWear.y * (0.30 + 1.15 * mix(0.6 * f1 + 0.4 * f2, 0.34 + 0.30 * f1, smoothstep(0.30, 0.38, cl) * (1.0 - smoothstep(0.42, 0.50, cl))));
         dirtG = min(1.0, dirt + 0.5 * f2); { float f0 = n3(vBind * 8.5 + seed * 0.7), fab = smoothstep(0.3, 0.6, cl); diffuseColor.rgb *= 1.0 + fab * (0.14 * (f0 - 0.5) + 0.12 * (f1 - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11))) * 1.15 + 0.003, fab * (1.0 - spN.a) * 0.15 * smoothstep(0.55, 0.85, f0)); } diffuseColor.rgb *= mix(1.0, mix(0.84, 1.09, smoothstep(0.70, 1.20, vBind.y)), step(0.05, cl));   // sun has bleached the upper half
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.70 + 0.55 * f2), min(0.78, dirt) * max(min(1.0, cl * 2.3), 0.42 * bare));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.70 + 0.55 * f2), min(0.78, dirt) * max(min(1.0, cl * 2.3), 0.20 * bare));
         if (uDust > 0.0) { float du = uDust * smoothstep(0.50, 0.06, vBind.y + 0.16 * (f1 - 0.5)) * (0.18 + 1.05 * smoothstep(0.34, 0.66, 0.65 * f1 + 0.35 * f2)) + uDust * 0.22 * exp(-sq((vBind.y - 0.50) / 0.05)) * smoothstep(0.0, 0.06, vBind.z) * f2; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.078, 0.076, 0.072) * (0.80 + 0.40 * f2), min(0.72, du) * (1.0 - spN.a)); }
         #ifndef GZ_FAR
         vec2 w = vMapUv * vec2(4096.0, ${(4096 * R / U).toFixed(1)}); float px = max(length(dFdx(w)), length(dFdy(w))), nearby = smoothstep(0.28, 0.5, cl) * (1.0 - smoothstep(0.16, 0.62, px));
@@ -242,7 +242,7 @@ function charMaterial(A, noise, far, cut) {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 lit = totalDiffuse + totalSpecular; float L = max(lit.r, max(lit.g, lit.b)); if (L > 0.6) outgoingLight -= lit * (1.0 - (0.6 + 0.6 * (1.0 - exp((0.6 - L) / 0.6))) / L); }
       #include <opaque_fragment>`);   // faces, masks and white cloth keep their drawing in the beam of a lamp or beside a muzzle flash (no glare, no bloom)
   };
-  m.customProgramCacheKey = () => 'gz-char37' + (far ? 'f' : ''); return m;
+  m.customProgramCacheKey = () => 'gz-char38' + (far ? 'f' : ''); return m;
 }
 
 // ---------------------------------------------------------------- merging
