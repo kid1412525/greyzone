@@ -274,8 +274,9 @@ export class Arm extends THREE.Group {
     const inv = _m3.copy(toView).invert(), side = _e.crossVectors(dir, pole), E = this.elbow, v = _c;
     const aim = (f) => { E.copy(S).addScaledVector(dir, x).addScaledVector(pole, hh * Math.cos(f)).addScaledVector(side, hh * Math.sin(f)); return v.copy(E).sub(W).normalize().transformDirection(inv); };
     if (o.swivel) {
+      // (slack: the elbow hangs and the wrist gives way instead)
       // comfort of the wrist, against how far the elbow swings out — and it must not come up in front of the eyes
-      const cost = (f) => { this._strain(aim(f)); const up = Math.max(0, E.y + 0.24) * (1 - (o.free || 0)), near = Math.max(0, E.z + 0.46); return this.strain * this.strain + 0.10 * f * f + 0.6 * Math.max(0, this.strain - 0.8) + 60 * up * near + 10 * up * up; };
+      const cost = (f) => { this._strain(aim(f)); const up = Math.max(0, E.y + 0.24) * (1 - (o.free || 0)), near = Math.max(0, E.z + 0.46); return this.strain * this.strain * (1 - (o.slack || 0)) + (0.10 + 0.5 * (o.slack || 0)) * f * f + 0.6 * Math.max(0, this.strain - 0.8) + 60 * up * near + 10 * up * up; };
       let best = 1e9, bf = 0;
       for (let i = -7; i <= 7; i++) { const c = cost(i * 0.2); if (c < best) { best = c; bf = i * 0.2; } }
       // between the samples, then no faster than an arm can turn
