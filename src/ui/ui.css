@@ -2394,13 +2394,13 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 @media (max-width: 900px) { .gz-rkp-g { grid-template-columns: 1fr; } }
 .gz-rkp .gz-ss-br { grid-template-columns: 1fr auto; } .gz-rkp .gz-ss-br > i { display: none; } .gz-rkp .gz-ss-br b { white-space: nowrap; }
 
-/* header: 出撃 is never cut off. Below 1700 px the two side buttons stand on top of each other, then the lesser numbers go */
+/* header: 出撃 is never cut off. Below 1785 px the two side buttons stand on top of each other, then the lesser numbers go */
 .gz-hideout .gz-hd-right > .gz-deploy { flex: none; } .gz-hd-two { display: flex; gap: 14px; }
-@media (max-width: 1780px) { .gz-hideout .gz-deploy-info { display: none; } }
-@media (max-width: 1700px) {
+@media (max-width: 1915px) { .gz-hideout .gz-deploy-info { display: none; } }
+@media (max-width: 1785px) {
   .gz-hd-two { flex-direction: column; gap: 4px; } .gz-hd-two .gz-range-btn { height: 26px; padding: 0 14px; clip-path: none; } .gz-hd-two .gz-range-btn b { font-size: 12.5px; letter-spacing: .1em; } .gz-hd-two .gz-range-btn em { display: none; }
 }
-@media (max-width: 1500px) {
+@media (max-width: 1620px) {
   .gz-hideout .gz-tab { padding: 0 8px; } .gz-hideout .gz-money.gz-gear { display: none; } .gz-hideout .gz-tm-btn-menu em { display: none; } .gz-hideout .gz-tm-btn-menu { padding-left: 10px; padding-right: 10px; font-size: 12px; letter-spacing: 0; }
 }
 @media (max-width: 1240px) {
