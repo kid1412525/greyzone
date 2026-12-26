@@ -8,7 +8,7 @@ import { Marks } from './marks.js';
 import { stencils } from './lettering.js';
 import { line } from './harbor-work.js';
 
-const H = Math.PI / 2, ASH = [0.262, 0.247, 0.219], RUST = [0.120, 0.058, 0.028], OIL = [0.018, 0.017, 0.015], DAMP = [0.034, 0.035, 0.034], NC = { collide: false };
+const H = Math.PI / 2, ASH = [0.158, 0.142, 0.117], RUST = [0.120, 0.058, 0.028], OIL = [0.018, 0.017, 0.015], DAMP = [0.034, 0.035, 0.034], NC = { collide: false };
 const YEL = ['#c9b54a', '#1c1b18', '#1c1b18'], RED = ['#d9d6c8', '#a3261c', '#a3261c'], BLU = ['#d9d6c8', '#1f3b57', '#1f3b57'], PAPER = ['#cfcab8', '#22211e', null];
 
 export function zoneWork(w) {

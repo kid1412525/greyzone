@@ -13,6 +13,7 @@
 import { depotAsh, depotClosed } from './blanket-yards.js';
 import { drifts } from './drifts.js';
 import { zoneWork, zoneMarks } from './zone7-work.js';
+import { shakoWork, shakoAsh, SHAKO } from './near-yards.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { terrainH, onTerrain, HILLS, BERMS } from '../terrain.js';
@@ -165,9 +166,9 @@ export function buildOutskirts(w) {
   utilities(w, K);
   scatter(w, K);
   nature(w, K);
-  zoneWork(w);
-  w.settle = () => { depotAsh(w); zoneMarks(w); drifts(w, { kind: 'ash', h: [0.03, 0.19], wd: [0.45, 1.5] }); };
-  w.ash = { color: [0.262, 0.247, 0.219], dust: [0.180, 0.169, 0.150], tops: 0.80, at: (x, z) => -0.06 * Math.max(0, Math.min(1, Math.min(x + 36, 33 - x, z - 21, 42 - z) / 3 + 0.4)), roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
+  zoneWork(w); shakoWork(w);
+  w.settle = () => { depotAsh(w); shakoAsh(w); zoneMarks(w); drifts(w, { kind: 'ash', h: [0.03, 0.19], wd: [0.45, 1.5] }); };
+  w.ash = { color: [0.158, 0.142, 0.117], dust: [0.180, 0.169, 0.150], tops: 0.80, at: (x, z) => (x > SHAKO[0] && x < SHAKO[2] && z > SHAKO[1] && z < SHAKO[3] ? -0.30 * Math.min(1, Math.min(x - SHAKO[0], SHAKO[2] - x, SHAKO[3] - z) / 2) : 0) - 0.06 * Math.max(0, Math.min(1, Math.min(x + 36, 33 - x, z - 21, 42 - z) / 3 + 0.4)), roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
     lanes: [...LANES.map((p) => ({ pts: smoothPath(p), w: 1.7, k: 0.6 })), { pts: [[-2, 34], [-2, 17], [-1.6, 6], [-0.6, -10], [0, -26]], w: 1.5, k: 0.72 }, { pts: [[-31, -1.6], [28, -1.6]], w: 1.0, k: 0.5 }, { pts: [[-31, 11.4], [14, 11.4]], w: 1.0, k: 0.5 },
       { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }, { pts: [[-118, 125.2], [-74, 125.2]], w: 1.7, k: 0.72 }] };   // ash everywhere but where people went (src/ash.js)
   w.damp = { haze: 1, areas: [

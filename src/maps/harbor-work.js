@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { Marks } from './marks.js';
 import { stencils } from './lettering.js';
+import { coopWork } from './near-yards.js';
 
 const PI = Math.PI, NC = { collide: false }, STEEL = '#59625f', SALT = [0.36, 0.355, 0.335], RUST = [0.150, 0.066, 0.028], WETD = [0.030, 0.032, 0.030];
 
@@ -36,6 +37,14 @@ export function netWall(w, axis, fixed, a0, a1, y, out, { y0 = 0.04, foot = 0.5,
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); add(w, g, netM, 'net');
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: n / 2 + 1 }, (_, i) => new THREE.Vector3(...at(a0 + L * i * 2 / n, y - sag(i * 2), 0.055)))); add(w, new THREE.TubeGeometry(curve, n, 0.011, 5), ropeM, 'rope');
   floats(w, F, col); for (let i = 0; i <= hooks; i++) { const a = a0 + L * i / hooks; X ? w.B(a - 0.012, y - 0.03, Math.min(fixed, fixed + out * 0.075), a + 0.012, y + 0.02, Math.max(fixed, fixed + out * 0.075), 'metal', NC) : w.B(Math.min(fixed, fixed + out * 0.075), y - 0.03, a - 0.012, Math.max(fixed, fixed + out * 0.075), y + 0.02, a + 0.012, 'metal', NC); }
+}
+/** Nets thrown down in a heap: a dark lumpy body, meshes and a few floats over it. rx, rz half sizes, h height. */
+export function netHeap(w, x, z, rx, rz, h, col = '#4a3826') {
+  mats(); const n = 22, m = 9, at = (a, t, e) => { const b = 1 + 0.13 * Math.sin(a * 3 + 1.3) + 0.09 * Math.sin(a * 5 + t * 5) + 0.07 * Math.sin(a * 9 + t * 9), r = Math.sin(t * PI / 2) ** 0.85 * b; return [x + Math.cos(a) * r * (rx + e), h * Math.max(0, Math.cos(t * PI / 2)) ** 0.8 * (1 + 0.10 * Math.sin(a * 2 + t * 6) * t * (1 - t) * 4) + e * (1 - t), z + Math.sin(a) * r * (rz + e)]; }, V = (e) => { const P = [], U = [], I = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { P.push(...at(i % n / n * 6.2832, j / m, e)); U.push(i / n * 26, j / m * 8); }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * (n + 1) + i, q = p + n + 1; I.push(p, p + 1, q, p + 1, q + 1, q); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+  add(w, V(0), new THREE.MeshStandardMaterial({ color: col, roughness: 1 }), 'netbody' + col); add(w, V(0.035), netM, 'net');
+  floats(w, Array.from({ length: 13 }, (_, i) => at(Math.round((i * 0.41 + 0.3) * n / 6.2832) % n / n * 6.2832, Math.round(m * (0.35 + 0.4 * w.hash(i, x, 1))) / m, 0.02)), '#8c5a2a', 0.075);      // half sunk into the net
+  w.late(() => w.phys.addBox(x - rx * 0.9, 0, z - rz * 0.9, x + rx * 0.9, h * 0.75, z + rz * 0.9, 'wood', { noNav: true }));
 }
 /** Cork and plastic floats on a head rope: [x, y, z]. */
 export function floats(w, L, col = '#8a7a34', r = 0.052) {
@@ -131,9 +140,9 @@ export function harborWork(w, K) {
   rust(7.5, -54.0, 2.8, 0.55, 0, 0.45); for (const s of [-1.55, 2.55]) L.push({ stripes: 0.3, h: 1.0, at: [s, 0.65, -63.838], f: 's', wear: 0.5 }); T('構内徐行 8km/h', -5.6, 2.2, -63.838, 's', 0.2, { board: Y }); T('火気厳禁', 6.4, 2.3, -63.838, 's', 0.26, { board: R }); coil(w, -8.4, -62.9, 0.42, 0, 0.6); S('tarpheap', -7.0, -62.6, 0.1); P('brooms', 4.4, -63.78, 0);
 
   // --- 漁協の庭: nets out to dry, floats, the ice house, the washing place
-  iceHouse(w, -49.5, -56, 2.4, 1.4, 1.9, L); netWall(w, 'x', -61.85, -35.8, -31.0, 2.55, 1, { foot: 0.6, col: '#8c5a2a' }); netWall(w, 'z', -46.15, -72.8, -66.4, 2.6, -1, { foot: 0.6 }); S('netheap', -44.8, -60.9, 0.8); S('buoy', -31.2, -60.9, 0.5); P('buoy', -32.4, -60.8, 2.1, { s: [0.62, 0.62, 0.62] }); coil(w, -33.6, -60.6, 0.4, 0, 2.4);
+  iceHouse(w, -49.5, -56, 2.4, 1.4, 1.9, L); netWall(w, 'x', -61.85, -35.8, -31.0, 2.55, 1, { foot: 0.6, col: '#8c5a2a' }); netWall(w, 'z', -46.15, -72.8, -66.4, 2.6, -1, { foot: 0.6 }); S('buoy', -31.2, -60.9, 0.5); P('buoy', -32.4, -60.8, 2.1, { s: [0.62, 0.62, 0.62] }); coil(w, -33.6, -60.6, 0.4, 0, 2.4);
   floats(w, [0, 1, 2, 3, 4, 5, 6].map((i) => [-39.9 - 0.21 * (i % 4) - (i > 3 ? 0.1 : 0), 0.11 + (i > 3 ? 0.17 : 0), -61.62 + 0.03 * (i % 2)]), '#8c5a2a', 0.11); gutter(w, -46, -60.0, -30.4, -60.0, 0.008, 0.26);
-  wet(-49.2, -54.2, 2.0, 1.1, 0.1, 0.7); wet(-40.8, -57.4, 2.4, 1.0, 0.1, 0.6); wet(-45, -52.4, 2.8, 1.2, 0.3, 0.45); wet(-35.6, -54.2, 1.6, 2.2, 0.2, 0.45); salt(-42.6, -55.4, 1.8, 0.8, 0.4, 0.42); salt(-37.8, -58.8, 1.6, 0.5, 0, 0.45); salt(-48, -59.6, 1.5, 0.7, 0.5, 0.42); salt(-32.4, -52.4, 1.9, 0.9, 0.9, 0.36);
+  coopWork(w);
   T('網干場  通り抜け注意', -34.0, 2.95, -61.83, 's', 0.17, { board: Y }); T('氷  貝  網  持込は受付へ', -43.9, 2.45, -61.83, 's', 0.13, { board: N });
 
   // --- クレーン下の岸壁: what the sea does to the feet of steel, the rails, the ropes

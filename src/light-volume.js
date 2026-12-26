@@ -53,10 +53,12 @@ const BODY = `
       vec4 lv_ = texture( uLV, ( ( lvP - uLVa ) * uLVb ).xzy );
     #endif
     lvSeen = lv_.r;
-    float lvS = mix( 1.0, mix( uLVMin, 1.0, pow( lv_.r, 0.52 ) ), uLVOn );
+    float lvS = mix( 1.0, mix( uLVMin, 1.0, pow( lv_.r, 0.42 ) * smoothstep( - 0.12, 0.26, lv_.r ) ), uLVOn );
     if ( uLVKey.w > 0.0 ) {                                                                                          // clouds: no sun, but one half of the sky is brighter. What is turned to it is lit, what is turned away or stands under eaves and behind houses sinks
-      float kd = uLVP.w > 0.5 ? 0.0 : max( dot( lvN, uLVKey.xyz ), - 0.10 ) - 0.10, kb = smoothstep( 0.10, 0.34, lv_.r ) * ( 1.0 - smoothstep( 0.42, 0.92, lv_.r ) );
-      lvS *= mix( 1.0, ( 1.0 + uLVKey.w * kd ) * ( 1.0 - 0.20 * uLVKey.w * kb ), uLVOn ); }
+      float kd = dot( lvN, uLVKey.xyz ), kw = uLVKey.w * smoothstep( 0.05, 0.32, lv_.r ) * uLVOn * step( uLVP.w, 0.5 );
+      float kf = kd > 0.0 ? 0.76 + ( 0.10 + 0.55 * kd ) * kd : 0.76 + 0.10 * kd;      /* 1 on level ground, 1.2 to 1.4 on what is turned to the bright half, 0.66 on what is turned away */
+      vec3 kt = mix( vec3( 0.95, 0.99, 1.06 ), vec3( 1.05, 1.0, 0.94 ), smoothstep( - 0.2, 0.9, kd ) );
+      irradiance *= mix( vec3( 1.0 ), kf * kt, kw ); iblIrradiance *= mix( vec3( 1.0 ), kf * kt, kw ); }
     irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
     #ifdef FX_LV
       radiance *= fxRef;                                                                                             // puddles (src/surface-fx.js)

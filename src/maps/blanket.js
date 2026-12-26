@@ -16,7 +16,7 @@ import { smoothPath } from './traces.js';
 
 const KIND = {      // clean colour · where it is thin, old, driven over · grain (relief) · sparkle
   snow: { top: [0.435, 0.470, 0.520], low: [0.135, 0.132, 0.128], grain: 2.1, spark: 1, mix: 0.030 },
-  ash: { top: [0.272, 0.256, 0.227], low: [0.172, 0.160, 0.140], film: 1, grain: 2.6, spark: 0, mix: 0.016, rim: 0.012 },
+  ash: { top: [0.196, 0.174, 0.142], low: [0.112, 0.099, 0.080], film: 1, grain: 2.6, spark: 0, mix: 0.016, rim: 0.012 },
   sand: { top: [0.365, 0.338, 0.278], low: [0.190, 0.170, 0.136], film: 1, grain: 1.2, spark: 0, mix: 0.012, rim: 0.022 },      // salt and sand off the shore
   silt: { top: [0.098, 0.082, 0.060], low: [0.050, 0.043, 0.034], film: 1, grain: 2.0, spark: 0, mix: 0.014, rim: 0.020 },      // leaves and mud the rain left
 };

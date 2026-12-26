@@ -295,7 +295,7 @@ const BOARDS = `
 const ASHES = `
   { float g_; vec2 k_ = ashAt( fxP, fxN.y, g_ ) * ( 1.0 - fxPud ) * uFX * FX_ASH; if ( k_.x + k_.y > 0.0 ) {
       if ( uAshS > 0.5 && ashIn < 0.5 ) { float far = smoothstep( 90.0, 30.0, vViewPosition.z ), th = ashV + ( g_ - 0.5 ) * 0.10;      // snow: thin and see-through at its rim, the ground dark and wet just outside it, older and greyer where it is shallow
-        k_.x = smoothstep( 0.44, 0.86, th ) * ( 0.80 + 0.20 * smoothstep( 0.5, 0.66, th ) ) * uFX; k_.y *= 0.55; float wr = smoothstep( 0.24, 0.46, th ) * ( 1.0 - k_.x );
+        k_.x = smoothstep( 0.46, 0.57, th ) * ( 0.86 + 0.14 * smoothstep( 0.5, 0.66, th ) ) * uFX; k_.y *= 0.55; float wr = smoothstep( 0.24, 0.46, th ) * ( 1.0 - k_.x );
         diffuseColor.rgb *= 1.0 - 0.38 * wr; fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; }
       else if ( ashIn < 0.5 ) { float th = ashV + ( g_ - 0.5 ) * 0.16; k_.x = smoothstep( 0.50, 0.62, th ) * 0.94 * uFX; diffuseColor.rgb *= 1.0 - 0.30 * smoothstep( 0.40, 0.52, th ) * ( 1.0 - k_.x ); fxSnowV = smoothstep( 0.48, 0.95, th ) * 0.42 * smoothstep( 60.0, 20.0, vViewPosition.z ); } /* ash: dry, a clear edge one sees the thickness of */  vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
       diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.62 ), c_, k_.x ); fxAsh = k_.x; fxDull = max( fxDull, max( k_.x, k_.y * 0.8 ) * ( 1.0 - fxWet ) ); fxGloss *= 1.0 - max( k_.x, k_.y ); } }

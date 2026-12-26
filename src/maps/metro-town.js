@@ -6,6 +6,7 @@
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
 import { townWork, townMarks } from './town-work.js';
+import { alleyWork } from './near-yards.js';
 import { drifts } from './drifts.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
@@ -31,7 +32,7 @@ export function buildTown(w, K, rocks) {
   perimeter(w, K);
   utilities(w, K);
   scatter(w, K, rocks);
-  if (w.props.on) { townWork(w); w.settle = () => { townMarks(w); drifts(w, { kind: 'silt', h: [0.015, 0.07], wd: [0.25, 0.9], gaps: 0.48, wind: [0.4, 0.5], tall: 0.7, ds: 1.1 }); }; }
+  if (w.props.on) { townWork(w); alleyWork(w); w.settle = () => { townMarks(w); drifts(w, { kind: 'silt', h: [0.015, 0.07], wd: [0.25, 0.9], gaps: 0.48, wind: [0.4, 0.5], tall: 0.7, ds: 1.1 }); }; }
 }
 
 /** Generic exterior clutter on an enterable building: downpipes, condensers, meters, streaks. */
