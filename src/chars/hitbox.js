@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { B } from './rig.js';
 const V3 = THREE.Vector3, _y = new V3(), _z = new V3(), _x = new V3(), _m = new THREE.Matrix4(), UP = new V3(0, 1, 0);
 // An arm is an upper arm, a forearm and a hand, each on its own bone: one straight shape from shoulder to hand lay across the chest and the face of a man who aims.
-const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), SPH = new THREE.SphereGeometry(0.5, 6, 5), M0 = new THREE.MeshBasicMaterial();
+const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), SPH = new THREE.SphereGeometry(0.5, 6, 5), BALL = new THREE.SphereGeometry(0.5, 12, 10), M0 = new THREE.MeshBasicMaterial();
 const ARM = [[0, 1, 0.115, 0, 0.02], [1, 2, 0.088, 0, 0]], HAND = 0.105;      // from joint, to joint, thickness (m), lengthened at either end (m)
 // The trunk is more than a barrel: the hips, the line of the shoulders, the neck, and what is worn on chest and back (Rig.worn, measured on the clothes themselves: see Wear.hull).
 const TRUNK = ['hips', 'yoke', 'neck'], SLAB = [[B.spine, 0.99, 1.13], [B.spine1, 1.13, 1.28], [B.spine2, 1.28, 1.42]], BOX = new THREE.BoxGeometry(1, 1, 1);   // the slices as in view.js
@@ -20,14 +20,17 @@ export function flatten(m) { const p = m.px; p.removeFromParent(); limbs(m); for
 function along(o, at, y, f) { _z.copy(f).addScaledVector(y, -f.dot(y)).normalize(); _x.crossVectors(y, _z); o.quaternion.setFromRotationMatrix(_m.makeBasis(_x, y, _z)); o.position.copy(at); }
 /** The head as large as what is worn on it: the upper half reaches to the edge of helmet, hood or skull; a helmet that is as wide at the jaw as above (steel pots, welding shields, space suits) gets a drum, a ball would miss its corners. */
 function headgear(m, R) {
-  const W = m.gear = R.worn, T = W?.top, J = W?.jaw; if (!T || !m.hat || !m.shell) return; const z = R.b[B.head].z + 0.012, g = (m.hat0 ||= { s: m.hat.scale.clone(), z: m.hat.position.z }), sz = Math.max(g.s.z, (T.f - T.b) * 1.02);
-  m.hat.scale.set(Math.max(g.s.x, Math.min(0.135, T.x) * 2.04), g.s.y, sz); m.hat.position.z = sz > g.s.z ? (T.f + T.b) / 2 - z : g.z; const on = (m.shell.visible = J.x > 0.108); if (on) { m.shell.scale.set(J.x * 2, J.h || 0.215, J.f - J.b); m.shell.position.set(0, -0.012, (J.f + J.b) / 2 - z); }
+  const W = m.gear = R.worn, T = W?.top, J = W?.jaw; m.headN = m.head.children.length; if (!T || !m.shell) return; const z = R.b[B.head].z + 0.012, y = R.b[B.head].y + 0.095, sz = (T.f - T.b) * 1.14, F = m.skin;
+  if (!m.cap) { m.cap = new THREE.Mesh(BALL, M0); m.head.add(m.cap); m.headN++; } for (const o of m.head.children) if (o !== m.cap && o !== m.shell && o !== F) o.traverse((q) => { q.userData.noHit = true; }); m._hit = null;   // helmets and caps of the simple figure are far wider than the ones that are drawn
+  m.cap.scale.set(Math.min(0.135, T.x) * 2.26, Math.min(0.28, Math.max(0.12, (T.y - y - 0.05) * 2.24)), sz); m.cap.position.set(0, 0.05, (T.f + T.b) / 2 - z);   // as wide, as long and as high as the hair, cap, hood or helmet that is drawn
+  if (F) { F.scale.set(Math.min(0.22, Math.max(J.x, T.x * 0.9) * 2.16), Math.min(0.26, Math.max(0.22, (T.y - y) * 2)), Math.min(0.24, (J.f - J.b) * 1.04)); F.position.z = Math.max(-0.02, Math.min(0.02, (J.f + J.b) / 2 - z)); }
+  const on = (m.shell.visible = J.x > 0.108); if (on) { m.shell.scale.set(J.x * 2, J.h || 0.215, J.f - J.b); m.shell.position.set(0, -0.012, (J.f + J.b) / 2 - z); }
 }
 const THIGH = 0.085;   // radius of the plain thigh in bots.js
 const ONE = { chest: [1, 1], hips: [1, 1], neck: 1 }, f = new V3(), a = new V3(), d = new V3();
 export function followBones(m, R) {
   if (R.shape && m.built !== R.shape) { m.built = R.shape; const { chest, belly, arm, leg } = R.shape; m.torso.scale.set((chest[0] + belly[0]) / 2, 1, (chest[1] + belly[1]) / 2); m.arms.scale.set(arm, 1, arm); m.armW = arm; for (const l of m.legs) { l.thigh.scale.set(leg * 1.1, 1, leg * 1.1); l.shin.scale.set((1 + leg) / 2, 1, (1 + leg) / 2); } }
-  if (m.gear !== R.worn) { headgear(m, R); const leg = R.shape?.leg || 1, k = leg * Math.min(1.25, Math.max(1.06, (R.worn?.thigh || 0) / THIGH)); for (const l of m.legs) l.thigh.scale.set(k, 1, k); }
+  if (m.gear !== R.worn || m.headN !== m.head.children.length) { headgear(m, R); const leg = R.shape?.leg || 1, k = R.worn?.thigh ? Math.min(1.25, Math.max(0.92, R.worn.thigh / THIGH)) * leg : leg * 1.06; for (const l of m.legs) l.thigh.scale.set(k, 1, k); }
   const { P, D } = R, r = m.root, p = m.px; p.position.copy(r.position); p.quaternion.copy(r.quaternion); p.scale.copy(r.scale);
   f.set(0, 0, 1).applyQuaternion(D[B.spine2]); d.copy(P[B.neck]).sub(P[0]).normalize(); a.copy(P[0]).addScaledVector(d, 0.03); along(m.torso, a, d, f);
   m.arms.position.copy(a).addScaledVector(d, 0.5); m.arms.quaternion.copy(m.torso.quaternion); f.set(0, 0.095, 0.012).applyQuaternion(D[B.head]); m.head.position.copy(P[B.head]).add(f); m.head.quaternion.copy(D[B.head]);
