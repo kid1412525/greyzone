@@ -41,12 +41,12 @@ export const BR_LEVEL = 20;
 /** A boss raid lasts as long as any other sortie on that map. */
 export const brTime = (mapId) => mapMeta(mapId).time || 20 * 60;
 export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
-export const BR_TIER_FEE = { normal: 1.5, kimitsu: 2.5, gokuhi: 5 };            // 難度ごとの参加費倍率
+export const BR_TIER_FEE = { normal: 1.5, kimitsu: 3.5, gokuhi: 8 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
 export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.25, 1.2], gokuhi: [1.5, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
 export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
 const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / 赤) weapons
-export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [1.04, 1.3], gokuhi: [1.76, 2.2] };   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
+export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [0.743, 0.929], gokuhi: [1.1, 1.375] };      // fee ↑, the cash in the case stays the same amount   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
 export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
 const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig

@@ -338,7 +338,7 @@ const payTrader = (p, id, spent) => { const o = bestOffer(id, p); if (o && spent
 /** Price of the 3×3 secure container upgrade (deliberately absurd). */
 export const SECURE_UP_COST = 8500000;
 /** Secure container sizes you can buy in order (2×2 is the start). */
-export const SECURE_UP = [{ w: 3, h: 2, cost: 3500000 }, { w: 3, h: 3, cost: SECURE_UP_COST }, { w: 5, h: 3, cost: 500000000 }];
+export const SECURE_UP = [{ w: 3, h: 2, cost: 3500000 }, { w: 3, h: 3, cost: SECURE_UP_COST }, { w: 4, h: 3, cost: 100000000 }, { w: 5, h: 3, cost: 400000000 }];
 const secureNext = (p) => SECURE_UP.find((u) => u.w * u.h > p.secure.w * p.secure.h) || null;
 const KEY_TAB = { outskirts: '物流区画', facility: '研究施設', metro: '旧市街', harbor: '灰浦港', space: '宇宙基地', any: '共通' };
 const keyTabName = (m) => KEY_TAB[m] || MAPS[m]?.name || m;
