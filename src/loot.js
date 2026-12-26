@@ -65,7 +65,7 @@ function glbModel(type, name = type) {   // name: the look ("crate", or "crate_s
       a.morphTargetsRelative = true;
       for (const k of ['position', 'normal']) { const A = a.attributes[k], B = b.attributes[k], D = new Float32Array(A.count * 3); for (let i = 0; i < A.count; i++) { D[i * 3] = B.getX(i) - A.getX(i); D[i * 3 + 1] = B.getY(i) - A.getY(i); D[i * 3 + 2] = B.getZ(i) - A.getZ(i); } a.morphAttributes[k] = [new THREE.BufferAttribute(D, 3)]; }
     }
-    const me = new THREE.Mesh(a, propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me);
+    const me = new THREE.Mesh(a, propMaterial(name)); me.castShadow = me.receiveShadow = true; g.add(me); g.userData.cloth = me;
     if (a.morphAttributes.position) opens.push({ o: me, morph: 1 });
   } else for (const [name, q] of parts) {
     const o = hinge(g, q.pivot.x, q.pivot.y, q.pivot.z);
@@ -284,6 +284,8 @@ export class LootContainers {
       });
     }
     batch.build(group, Math.ceil(world.loot.length * 1.5));   // spare instances for addExtras()
+    // coats are single meshes of 7,800 triangles without coarser levels: far ones cast no shadow (a dozen of them were a third of everything drawn into the shadow map)
+    batch.each = (cam) => { for (const c of this.list) { const o = c.model.userData.cloth; if (o) { const p = c.model.position; o.castShadow = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2 < 324; } } };
     world.propBatches?.push(batch); this.tapes();
   }
 

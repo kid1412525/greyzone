@@ -72,24 +72,24 @@ const BODY = `
               float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.38, 0.92, cc ); if ( far_ ) { co = smoothstep( 0.52, 1.0, cc ); co *= co; }      // (high masts: a pool that dies away from its middle)
               if ( co > 0.0 ) { lvCc = uLVLamp * ( ( lc.w > 0.0 || far_ ? abs( lc.w ) / ( c2 + 6.0 ) : 0.62 * abs( lc.w ) / ( c2 + 2.2 ) ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn ); lvCd = cD / sqrt( c2 ); } }
           }
-          float lvK = lvC.g * 1.05, lvJ = lvCc.g, lvW1 = max( dot( lvN, lvL ), 0.0 ) * lvK, lvG = dot( lvN, lvCd ), lvW2 = ( max( lvG, 0.0 ) + 0.34 * smoothstep( 0.02, 0.26, lvG ) * ( 1.0 - abs( lvN.y ) ) ) * lvJ; vec3 lvM_ = lvL * ( lvK + 1e-5 ) + lvCd * lvJ; lvM_ = lvW1 + lvW2 > 0.0 ? normalize( lvM_ ) : lvL; lvI.color = uLVLamp / max( uLVLamp.g, 1e-5 ) * min( ( lvW1 + lvW2 ) / max( dot( lvN, lvM_ ), 0.08 ), ( lvK + lvJ ) * 1.5 ); lvI.direction = normalize( ( viewMatrix * vec4( lvM_, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+          vec3 lvM_ = lvL; lvI.color = lvC * 1.05;
+          if ( lvCc.g > 0.0 ) { float lvK = lvC.g * 1.05, lvJ = lvCc.g, lvW1 = max( dot( lvN, lvL ), 0.0 ) * lvK, lvG = dot( lvN, lvCd ), lvW2 = ( max( lvG, 0.0 ) + 0.34 * smoothstep( 0.02, 0.26, lvG ) * ( 1.0 - abs( lvN.y ) ) ) * lvJ; lvM_ = lvL * ( lvK + 1e-5 ) + lvCd * lvJ; lvM_ = lvW1 + lvW2 > 0.0 ? normalize( lvM_ ) : lvL; lvI.color = uLVLamp / max( uLVLamp.g, 1e-5 ) * min( ( lvW1 + lvW2 ) / max( dot( lvN, lvM_ ), 0.08 ), ( lvK + lvJ ) * 1.5 ); }
+          lvI.direction = normalize( ( viewMatrix * vec4( lvM_, 0.0 ) ).xyz ); lvI.visible = true; RE_Direct( lvI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
       #endif
     }
   }
 #endif
 `;
-// Mist fills the open air, not the rooms: the way through a building counts for a tenth. (Where the end one looks at sees little sky, or the eye stands inside, the way there is felt out in four steps.)
+// Mist fills the open air, not the rooms: up to 16 m of the way at either end counts for a tenth where that end stands under a roof. Told from the sky the surface and the eye see:
+// feeling the way out step by step cost 3 % of every frame, in the open too. (The #include stays: src/maps/dam-ground.js puts its own mist in its place.)
 const FOG = `
-#ifdef USE_FOG
-  vec3 lvClear = gl_FragColor.rgb;
+#if defined( USE_FOG ) && defined( FOG_EXP2 )
+  float lvFd = vFogDepth - 0.9 * min( vFogDepth, 16.0 * uLVOn * ( 2.0 - smoothstep( 0.06, 0.34, lvSeen ) - smoothstep( 0.06, 0.34, uLVEye ) ) );
+  #define vFogDepth lvFd
 #endif
 #include <fog_fragment>
 #if defined( USE_FOG ) && defined( FOG_EXP2 )
-  if ( min( lvSeen, uLVEye ) < 0.42 && uLVOn > 0.0 && uLVP.w < 0.5 && fogDensity * vFogDepth > 0.07 ) {
-    vec3 fV = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz, fE = cameraPosition;
-    { float fO = 0.0; for ( int i = 0; i < 4; i ++ ) fO += smoothstep( 0.10, 0.42, texture( uLV, ( ( fE + fV * ( float( i ) + 0.5 ) / 4.0 - uLVa ) * uLVb ).xzy ).r );
-      float fD = fogDensity * vFogDepth * mix( 1.0, 0.10 + 0.90 * fO / 4.0, uLVOn * smoothstep( 0.07, 0.16, fogDensity * vFogDepth ) ); gl_FragColor.rgb = mix( lvClear, fogColor, 1.0 - exp( - fD * fD ) ); }
-  }
+  #undef vFogDepth
 #endif
 `;
 /** Add the volume to a compiled standard material (also called by src/prop-models.js, whose materials have their own patch). */
