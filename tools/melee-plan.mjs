@@ -129,7 +129,7 @@ export const strikeOf = (p, q, st) => p.clone().addScaledVector(bladeOf(q), st[0
 export function spinOf(o, B, f) {
   if (!B.sp) return null; const f0 = -B.k * B.n, f1 = (1 - B.k) * B.n, s = sample(B.spC ||= B.sp.map((x) => [x[0] === 'start' ? f0 : x[0] === 'end' ? f1 : x[0], ...x.slice(1)]), f, []);
   const q = new Q4().setFromAxisAngle(new V3(1, 0, 0), s[0]).multiply(new Q4().setFromAxisAngle(new V3(0, 0, 1), s[1])), d = new V3(s[2], s[3], s[4]);
-  if (o.clear) { const k = sm(clamp((Math.abs(Math.atan2(Math.sin(s[0]), Math.cos(s[0]))) - 0.25) / 0.75, 0, 1)); q.premultiply(new Q4().slerp(new Q4().setFromUnitVectors(new V3(1, 0, 0), new V3(...o.clear.axis).normalize()), k)); d.addScaledVector(new V3(...o.clear.out), k); }      // (as in melee-motion.js: _held)
+  if (o.clear) { const k = sm(clamp((Math.abs(Math.atan2(Math.sin(s[0]), Math.cos(s[0]))) - 0.05) / 0.45, 0, 1)); q.premultiply(new Q4().slerp(new Q4().setFromUnitVectors(new V3(1, 0, 0), new V3(...o.clear.axis).normalize()), k)); d.addScaledVector(new V3(...o.clear.out), k); }      // (as in melee-motion.js: _held)
   return { q, d };
 }
 /** The striking part as [along, across] of the grip frame, wherever the weapon has turned to at frame f. */

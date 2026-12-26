@@ -213,7 +213,7 @@ export const SETS = {};
   const OPEN = [-0.190, -0.370, -0.320, 0.30, 0.75, -0.58, 0.55, -0.55, -0.62];
   const FACE = [-0.665, -0.743, -0.070, -0.588, 0.579, -0.565], MID = [-0.691, -0.719, 0.073, -0.672, 0.602, -0.432];      // the circle of the ring flat to the eye: in the guard, before the chest
   SETS.oboro = {
-    grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], clear: { out: [0.0267, -0.0234, 0.0019], axis: [0.85, -0.52, 0.01] }, stow: [0.22, -0.52, 0.25],
+    grip: 'r_ring', weight: 0.7, stop: 0.026, feel: { push: 0.015, twist: 0.08, stay: 0.7, back: 16, freq: 60, die: 34, amp: 0.25, rock: 0.01 }, punch: 0.6, settle: 0.24, breathe: { rate: 0.9, amp: 1.8 }, pivot: [0, -0.004, 0.055], clear: { out: [0.0267, -0.0234, 0.0019], axis: [0.70, -0.52, 0.48] }, stow: [0.22, -0.52, 0.25],
     off: {},
     idle: { w: [G(0)], l: [at(0, OPEN)], lf: [[0, 'reach']] },
     run: { w: [[0, 0.140, -0.095, -0.420, -0.74, -0.62, 0.05]], l: [[0, -0.20, -0.315, -0.34, 0.25, 0.50, -0.83, 0.90, -0.30, 0.20]], lf: [[0, 'guard']] },
