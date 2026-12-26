@@ -22,6 +22,7 @@ import { floorOf } from './maps/interior.js';   // room styles
 import { Traces } from './maps/traces.js';   // photo decals
 import { buildAsh } from './ash.js';
 import { blanketH } from './maps/blanket.js';
+import { driftH } from './maps/drifts.js';
 import { Damp } from './maps/damp.js';
 import { FX as SFX } from './surface-fx.js';
 import { yardMarks } from './maps/yardwork.js';
@@ -230,8 +231,8 @@ export class World {
   }
   /** Height one sees at (x, z) where one walks at height y: roads, gravel and paint are thin sheets without collision lying on the ground. */
   skin(x, z, y) {
-    if (!this.sheets) return this.mounds || this.blankets ? this.mound(x, z, y) ?? y : y; if (!this._skin || this._skinN !== this.sheets.length) { this._skin = new Map(); this._skinN = this.sheets.length; for (const s of this.sheets) for (let i = Math.floor(s[0] / 8); i <= Math.floor(s[2] / 8); i++) for (let j = Math.floor(s[1] / 8); j <= Math.floor(s[3] / 8); j++) { const k = i * 4096 + j; if (!this._skin.has(k)) this._skin.set(k, []); this._skin.get(k).push(s); } }
-    let r = y; for (const s of this._skin.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && s[4] < y + 0.05 && s[5] > r && s[5] < y + 0.12) r = s[5]; const m = this.mounds || this.blankets ? this.mound(x, z, y) : null; return m != null && m > r ? m : r;
+    if (!this.sheets) return this.mounds || this.blankets || this.driftH ? this.mound(x, z, y) ?? y : y; if (!this._skin || this._skinN !== this.sheets.length) { this._skin = new Map(); this._skinN = this.sheets.length; for (const s of this.sheets) for (let i = Math.floor(s[0] / 8); i <= Math.floor(s[2] / 8); i++) for (let j = Math.floor(s[1] / 8); j <= Math.floor(s[3] / 8); j++) { const k = i * 4096 + j; if (!this._skin.has(k)) this._skin.set(k, []); this._skin.get(k).push(s); } }
+    let r = y; for (const s of this._skin.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) if (x > s[0] && x < s[2] && z > s[1] && z < s[3] && s[4] < y + 0.05 && s[5] > r && s[5] < y + 0.12) r = s[5]; const m = this.mounds || this.blankets || this.driftH ? this.mound(x, z, y) : null; return m != null && m > r ? m : r;
   }
   /** What stops a round and a foot in a gable roof that is drawn as two slopes: flat layers about 15 cm high, each as wide as the roof is halfway up the layer (never more than a hand beyond the slope). */
   slope(x0, z0, x1, z1, y, rise, axis, surface = 'concrete', end = 0) {   // end: how far the tiles stick out over the gables (nothing solid there)
@@ -294,7 +295,7 @@ export class World {
   C(cx, y0, cz, w, h, d, mat, o) { return this.B(cx - w / 2, y0, cz - d / 2, cx + w / 2, y0 + h, cz + d / 2, mat, o); }
   /** Top of the snow mound at (x, z), or null: mounds are soft heaps without collision ([x, y, z, half width, height, half depth, cos, sin] in this.mounds). */
   mound(x, z, y) {
-    const lies = this.blankets && y < 0.7 ? blanketH(this.blankets, x, z) : 0; if (lies) return y + lies;      // src/maps/blanket.js
+    const lies = this.blankets && y < 0.7 ? blanketH(this.blankets, x, z) : 0; if (lies) return y + lies; if (this.driftH && y < 0.7) { const d = driftH(this, x, z); if (d) return y + d * 0.8; }      // src/maps/blanket.js
     const M = this.mounds; if (!M) return null; if (!this._mnd || this._mndN !== M.length) { this._mnd = new Map(); this._mndN = M.length; for (const m of M) { const r = Math.max(m[3], m[5]); for (let i = Math.floor((m[0] - r) / 8); i <= Math.floor((m[0] + r) / 8); i++) for (let j = Math.floor((m[2] - r) / 8); j <= Math.floor((m[2] + r) / 8); j++) { const k = i * 4096 + j; if (!this._mnd.has(k)) this._mnd.set(k, []); this._mnd.get(k).push(m); } } }
     let r = null; for (const m of this._mnd.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []) { const a = x - m[0], b = z - m[2], u = (a * m[6] - b * m[7]) / m[3], v = (a * m[7] + b * m[6]) / m[5], q = u * u + v * v; if (q < 0.92 && Math.abs(m[1] - y) < 0.6) { const h = m[1] + m[4] * Math.sqrt(1 - q); if (h > y - 0.01 && (r == null || h > r)) r = h; } } return r;
   }

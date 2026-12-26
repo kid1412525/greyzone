@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
+import { fishMarketWork, harborWork, tub } from './harbor-work.js';
+import { drifts } from './drifts.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
 const PI = Math.PI, NC = { collide: false };
@@ -144,7 +146,7 @@ export function buildPort(w, K, rt) {
   breakwater(w, K, T, rt);
   flats(w, K, T);
   perimeter(w, K, T);
-  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); }
+  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); w.settle = () => drifts(w, { kind: 'sand', h: [0.03, 0.17], wd: [0.45, 1.6], gaps: 0.40, wind: [0.2, -0.8] }); }
 }
 
 /** Lamp head of the plain look (low quality, phones): dark by day, on after dark. */
@@ -369,7 +371,7 @@ function coop(w, K, T) {
   K.sign('灰浦漁業協同組合', -38, 2.75, -61.82, 's', 6.4, 0.8, { bg: '#22405a', sub: 'HAIURA FISHERIES CO-OP' });
   K.cyl(-32, F2 + 3.15, -78, 0.05, 4.5, '#8a8d8f', { seg: 5 });
   // yard between the co-op and the road: ice chest, pallets
-  w.C(-49.5, 0, -56, 2.4, 1.9, 1.4, 'paint', { color: '#d4dadc', surface: 'metal' }); w.C(-33, 0, -56.5, 1.2, 0.9, 1.2, 'wood'); w.C(-33, 0.9, -56.5, 1.0, 0.5, 1.0, 'wood');
+  w.C(-49.5, 0, -56, 2.4, 1.9, 1.4, 'paint', { color: '#d4dadc', surface: 'metal', visible: !w.props.on }); w.C(-33, 0, -56.5, 1.2, 0.9, 1.2, 'wood'); w.C(-33, 0.9, -56.5, 1.0, 0.5, 1.0, 'wood');
   T.fishbox(-41, -58.4, 4); T.fishbox(-42.2, -58.4, 2); w.lootAt('crate', -46.4, 0, -59);
 }
 
@@ -554,7 +556,7 @@ function market(w, K, T) {
   w.B(x0, H - 1.2, z1 - 0.15, x1, H, z1 + 0.15, 'hb_corr', { color: col });                 // fascia over the open side
   for (let x = x0 + 6; x < x1; x += 6) { w.C(x, 0, z1, 0.4, H - 1.2, 0.4, 'concrete'); }
   for (const z of [-16, -7]) for (let x = -52; x < x1; x += 12) w.C(x, 0, z, 0.4, H, 0.4, 'concrete');
-  w.B(x0, -0.02, z0, x1, 0.04, z1, 'floor', NC);
+  w.B(x0, -0.02, z0, x1, 0.04, z1, w.props.on ? 'slab' : 'floor', NC);
   w.B(x0 - 0.5, H, z0 - 0.5, x1 + 0.5, H + 0.25, z1 + 1.2, 'hb_corr', { color: '#59605f' });
   K.gable(x0, z0, x1, z1 + 0.8, H + 0.25, 2.2, 'x', '#4f5655', col, 0.6);
   (w.rooms ||= []).push({ x0: -58, z0, x1, z1, y0: 0, h: H });
@@ -580,12 +582,13 @@ function market(w, K, T) {
   for (const [x, z] of [[-51, -18], [-43, -9], [-36, -18], [-52, -1.5], [-31, 0.2], [-44, -25.6], [-34, -26]]) T.fishbox(x, z, 4);
   for (const [x, z] of [[-57, -8], [-57, -5.4]]) { w.C(x, 0, z, 2.4, 0.16, 1.2, 'wood', { noNav: true }); for (let i = 0; i < 2; i++) K.cyl(x - 1.0, 0.44, z - 0.3 + i * 0.6, 0.28, 2.0, '#4a5a66', { axis: 'x', seg: 8, rTop: 0.07 }); }
   w.B(-50, 0, -27.4, -45, 0.5, -25.2, 'wood'); w.C(-47.5, 0.5, -26.6, 0.8, 1.1, 0.6, 'wood');
-  for (const [x, z] of [[-30.6, -13], [-58.6, 0.4], [-41, 0.6]]) { w.C(x, 0, z, 1.0, 0.95, 1.6, 'paint', { color: '#3d6b4a', surface: 'metal' }); }
+  for (const [x, z, c] of [[-30.6, -13, '#3f5a70'], [-58.6, 0.4, '#8b7a42'], [-41, 0.6, '#3f5a70']]) { w.C(x, 0, z, 1.0, 0.95, 1.6, 'paint', { color: '#3d6b4a', surface: 'metal', visible: !w.props.on }); if (w.props.on) tub(w, x, z, 1.0, 1.6, 0.95, c); }
   w.lootAt('crate', -30.4, 0, -26.6); w.lootAt('jacket', -47, 0.85, -13); w.lootAt('jacket', -47.5, 0.5, -25.8); w.lootAt('crate', -57, 0, -1.4, 0.4); w.lootAt('toolbox', -33.5, 0.85, -4); w.lootAt('medcase', -39, 0.85, -22); w.lootAt('crate', -58.6, 0.95, 0.4);
   // quay in front: reefer truck, ice chest, crates, parked forklift
   w.vehicle(-62, 6.2, PI / 2, 'van'); w.vehicle(-36, 6, 0, 'forklift'); T.fishbox(-48, 5, 5); T.fishbox(-46.8, 5, 5); T.fishbox(-47.4, 6, 3); T.crate(-26, 5, 1.2); T.crate(-24.6, 5.4, 1.0, 0.7);
   // back yard (north): bins, pallets
   w.C(-66, 0, -31, 3.4, 1.5, 1.6, 'paint', { color: '#2a4a5a', surface: 'metal' }); w.C(-48, 0, -30.6, 1.2, 1.0, 1.2, 'wood'); w.C(-33, 0, -30.8, 2.4, 0.9, 1.2, 'wood');
+  fishMarketWork(w, K);
 }
 
 // ------------------------------------------------------------ harbour office (east end of the quay)
@@ -676,6 +679,10 @@ function boatYard(w, K, T) {
   T.boat(-88, 20.5, 'z', 7, harborHeight(-88, 20.5) + 0.05, '#c6ccd0');
   for (const [x, z, c] of [[-100, 14], [-99.2, 14.8, '#6a3a2a'], [-116, 24, '#b0892e'], [-98.6, 56]]) T.drum(x, z, c);
   T.crate(-101, 42, 1.2); T.crate(-101, 43.3, 1.0, 0.7); T.crate(-117, 62, 1.3); w.C(-104, 0, 88, 2.4, 0.85, 0.6, 'concreteDark'); w.C(-100, 0, 76, 0.6, 0.85, 2.4, 'concreteDark');
+  if (w.props.on) {   // boats hauled up beside the coast road, and what the co-op keeps in its lane
+    T.boat(-84, -27, 'x', 7, 0.5, '#b9c2bf'); for (const dx of [-2, 2]) w.C(-84 + dx, 0, -27, 0.3, 0.5, 2.2, 'wood'); T.boat(-92.5, -22, 'x', 6, 0.5, '#9db0b4'); for (const dx of [-1.6, 1.6]) w.C(-92.5 + dx, 0, -22, 0.3, 0.5, 2.0, 'wood');
+    T.fishbox(-46.75, -75.6, 5); T.fishbox(-46.75, -76.7, 3); T.drum(-46.6, -64.0, '#3a5a6a'); T.drum(-46.65, -64.8, '#6a3a2a');
+  }
   w.vehicle(-114, 12, PI / 2, 'car'); w.lootAt('crate', -117, 1.3, 62); w.lootAt('jacket', -101, 1.2, 42); w.lootAt('crate', -116, 0, 92, 0.4);
   // timber stacks
   for (const [x, z] of [[-102, 22], [-117, 70]]) for (let i = 0; i < 3; i++) {
