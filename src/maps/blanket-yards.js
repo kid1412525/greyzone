@@ -3,7 +3,7 @@
 // Each one tells what happened there: who drove in and out, which door was dug free, where the wind heaped it up.
 // ============================================================
 import * as THREE from 'three';
-import { blanket, blanketH, caps, clods, icicles, Field } from './blanket.js';
+import { blanket, blanketH, caps, clods, crown, icicles, Field } from './blanket.js';
 import { Marks } from './marks.js';
 import { stencils } from './lettering.js';
 
@@ -12,6 +12,7 @@ const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
 const beside = (x, ops, soft) => { let d = 99; for (const [a, b] of ops) d = Math.min(d, Math.max(a - x, x - b)); return sm(-0.05, soft, d); };
 const rim = (x, z, R, e) => sm(0, e, Math.min(x - R[0], z - R[1], R[2] - x, R[3] - z));
 /** Things of these models inside R that look up: [x0, z0, x1, z1, top] of their boxes (only what stands square to the axes). */
+export const lying = (w, R, names) => [...w.props.items, ...w.props.meshes.flatMap((m) => m.items)].filter((it) => { const e = it.m.elements; return names.test(it.model) && e[12] > R[0] && e[12] < R[2] && e[14] > R[1] && e[14] < R[3] && e[13] < 2.4; });
 export const tops = (w, R, names) => { const o = []; for (const it of [...w.props.items, ...w.props.meshes.flatMap((m) => m.items)]) { if (!names.test(it.model)) continue; const b = it.q.lods[0].boundingBox.clone().applyMatrix4(it.m); if (b.max.x > R[0] && b.min.x < R[2] && b.max.z > R[1] && b.min.z < R[3] && b.max.y < 2.6) o.push([b.min.x, b.min.z, b.max.x, b.max.z, b.max.y, it.model]); } return o; };
 
 // ---------------------------------------------------------------- 車両整備棟: the last trucks left by the west door; only the small door was still dug out afterwards
@@ -39,7 +40,7 @@ export function motorPoolSnow(w) {
   };
   blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.22, kind: 'snow', depth });
   const L = [[43.74, 35.3, 80.26, 36.44, 7.41, 0.34]]; for (const [a, b] of doors) L.push([a - 0.19, z0 - 0.01, b + 0.19, z0 + 0.41, 5.64, 0.17]);
-  for (const [a, b, c, d, y] of tops(w, R, /^(pallet|load_|barrier|sandbags|drum|cratestack|planks|board|gascyl)/)) if (y > 0.25) L.push([a + 0.015, b + 0.015, c - 0.015, d - 0.015, y - 0.01, Math.min(0.11, 0.3 * Math.min(c - a, d - b))]);
+  crown(w, 'snow', lying(w, R, /^(pallet|load_|barrier|sandbags|drum|cratestack|planks|board|gascyl)/), { h: (m) => (/drum|gascyl|planks/.test(m) ? 0.06 : 0.095) });
   caps(w, 'snow', L); icicles(w, [[43.8, 36.42, 80.2, 36.42, 7.41, 0.62], ...doors.map(([a, b]) => [a - 0.18, z0 + 0.385, b + 0.18, z0 + 0.385, 5.60, 0.34])]);
   // lumps: along the ruts, where the shovel worked, under the roof edge
   const C = [], h = (i, k) => w.hash(i, k, 41), put = (x, z, s, dirt = 0) => { if (x < R[0] + 1 || x > R[2] - 1 || z > R[3] - 1 || F.near(x, z) < 0.15) return; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, s, dirt]); };
