@@ -24,7 +24,7 @@ export const SHAKO = [93.5, 26.72, 129.3, 39.2];
 export function shakoWork(w) {
   if (!w.props.on) return; townLights(w).spot(104.75, 2.48, 23.4, 8.5, 12);      // the ceiling lamp that hangs there, burning by day
   // what was still to go on the pickup: two loads side by side, in line with its tail
-  w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 5, nz: 2, seed: 2, gone: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
+  w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 3, nz: 2, seed: 2, gone: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
 }
 export function shakoAsh(w) {
   if (!w.props.on) return; const R = SHAKO, F = new Field(w), doors = [0, 1, 2, 3].map((i) => 98.15 + i * 6.6);
@@ -82,7 +82,7 @@ export function coopWork(w) {
   for (const y of [2.80, 1.75]) w.B(-35.3, y, z - 0.035, -29.9, y + 0.07, z + 0.035, 'wood', { ...NC, color: '#7a6c58' });
   netWall(w, 'x', z + 0.04, -35.1, -32.7, 2.80, 1, { foot: 0.6, y0: 0, col: '#8c5a2a' }); netWall(w, 'x', z + 0.04, -32.5, -30.1, 2.80, 1, { foot: 0.7, y0: 0, col: '#8d8a7c' }); netWall(w, 'x', z - 0.04, -34.6, -30.3, 2.78, -1, { foot: 0.5, y0: 0, col: '#8c5a2a' });
   w.late(() => w.phys.addBox(-35.3, 0, z - 0.5, -29.9, 1.2, z + 0.5, 'wood', { noNav: true, noBullet: true }));
-  // tubs waiting for the lorry, two high
-  for (const [x, zz, y, c] of [[-38.4, -53.4, 0, '#3f5a70'], [-38.4, -53.4, 0.98, '#8b7a42'], [-36.7, -53.3, 0, '#8b7a42']]) { w.C(x, y, zz, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, zz, 1.6, 1.1, 0.95, c, y); }
-  floats(w, [0, 1, 2, 3, 4].map((i) => [-37.15 + 0.22 * i, 1.04, -53.3 + 0.12 * (i % 2)]), '#8c5a2a', 0.10);
+  // tubs waiting for the lorry, beside the crates
+  for (const [x, zz, y, c] of [[-35.45, -55.1, 0, '#3f5a70'], [-35.45, -56.35, 0, '#8b7a42']]) { w.C(x, y, zz, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, zz, 1.6, 1.1, 0.95, c, y); }
+  floats(w, [0, 1, 2, 3, 4].map((i) => [-35.9 + 0.22 * i, 1.04, -56.35 + 0.12 * (i % 2)]), '#8c5a2a', 0.10);
 }
