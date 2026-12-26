@@ -391,7 +391,7 @@ class Game {
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
-    if (prefs.autoCards && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
+    if (prefs.autoKeys && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
     preloadProps(this.quality);
     this.needMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
