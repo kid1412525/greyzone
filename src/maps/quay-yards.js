@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { townLights } from './town-models.js';
 import { overDoor } from './near-yards.js';
-import { tub } from './harbor-work.js';
+import { tub, floats } from './harbor-work.js';
 
 const NC = { collide: false };
 const sea = (base) => (y) => (y < 0.22 ? '#39402f' : y < 0.46 ? '#5b6150' : y < 0.62 ? '#7c7d72' : base);      // weed, the wet band, the salt line, dry
@@ -17,10 +17,25 @@ function tetra(w, K, x, z, a, { y = 0, tip = 0, col = '#c4c4b8' } = {}) {
   for (const d of [[0, 1, 0], [0.943, -1 / 3, 0], [-0.4715, -1 / 3, 0.8165], [-0.4715, -1 / 3, -0.8165]]) { v.set(...d).applyEuler(R); const P = (t) => [c[0] + v.x * t, c[1] + v.y * t, c[2] + v.z * t], o = { seg: 16, mat: 'wall' }, k = y ? col : sea(col); K.rod(c, P(L - 0.07), 0.50, r1 + 0.01, k, { ...o, rings: 9 }); K.rod(P(L - 0.07), P(L), r1 + 0.01, r1 - 0.06, k, o); }
   w.C(x, y, z, 1.7, 0.75, 1.7, 'concrete', { visible: false }); w.C(x, y + 0.75, z, 0.85, 1.25, 0.85, 'concrete', { visible: false });
 }
-/** Log from a raft: straight, sawn off at both ends, grey. Lies on the ground. */
-function log(w, K, x, z, a, len, r) {
-  const u = [Math.cos(a), Math.sin(a)], P = (t) => [x + u[0] * len * t, r, z + u[1] * len * t]; K.rod(P(-0.5), P(0.5), r, r * 0.86, '#a39c90', { seg: 12, mat: 'wall', rings: 3 }); for (const [t, k, s] of [[-0.5, 1, -1], [0.5, 0.86, 1]]) { const e = P(t); K.rod(e, [e[0] + s * u[0] * 0.006, e[1], e[2] + s * u[1] * 0.006], r * k * 0.9, r * k * 0.9, '#d8c8a6', { seg: 12 }); }
-  for (const t of [-0.34, 0, 0.34]) w.C(x + u[0] * len * t, 0, z + u[1] * len * t, 0.4, r * 2, 0.4, 'wood', { visible: false, noNav: true });
+/** Smooth tube through points, its girth and colour from functions of 0 … 1; the grain runs along it. */
+function trunk(K, pts, R, col, { n = 48, seg = 22, end = 0.2 } = {}) {
+  if (K.w._ghost) return; const C = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), F = (K.rf['wall#'] ||= { p: [], u: [], c: [], n: [] }), G = [], T = new THREE.Vector3(), U = new THREE.Vector3(), V = new THREE.Vector3(), L = C.getLength();
+  for (let i = 0; i <= n; i++) { const t = i / n, p = C.getPointAt(t); C.getTangentAt(t, T); U.set(0, 1, 0).addScaledVector(T, -T.y).normalize(); if (U.lengthSq() < 0.1) U.set(1, 0, 0); V.crossVectors(T, U).normalize(); const row = []; for (let k = 0; k <= seg; k++) { const a = (k / seg) * 6.2832, r = R(t, a), x = Math.cos(a), y = Math.sin(a); row.push([[p.x + (U.x * x + V.x * y) * r, p.y + (U.y * x + V.y * y) * r, p.z + (U.z * x + V.z * y) * r], [U.x * x + V.x * y, U.y * x + V.y * y, U.z * x + V.z * y], [k / seg * 0.55, t * L / 9], K._rgb(col(t, a))]); } G.push(row); }
+  const put = (v, m) => { F.p.push(...v[0]); F.n.push(...(m || v[1])); F.u.push(...v[2]); F.c.push(...v[3]); };
+  for (let i = 0; i < n; i++) for (let k = 0; k < seg; k++) { const a = G[i][k], b = G[i][k + 1], c = G[i + 1][k + 1], d = G[i + 1][k]; for (const v of [a, b, c, a, c, d]) put(v); }
+  for (const [i, s] of [[0, -1], [n, 1]]) { const m = C.getTangentAt(i / n).multiplyScalar(s).toArray(), p = C.getPointAt(i / n).addScaledVector(new THREE.Vector3(...m), end * R(i / n, 0)).toArray(), o = [p, m, [0.2, 0.2], K._rgb('#a09a8c')]; for (let k = 0; k < seg; k++) { const a = G[i][k], b = G[i][k + 1]; for (const v of s > 0 ? [o, a, b] : [o, b, a]) put(v, m); } }
+}
+/** Tree the sea brought: bleached, one long bend, a butt that spreads in the ridges its roots grew from, thin and splintered at the top, half sunk where it lies. a: where the thin end points */
+function driftwood(w, K, x, z, a, len, r, { root = true, bend = 0.045, stubs = [] } = {}) {
+  const u = [Math.cos(a), Math.sin(a)], h = (i) => w.hash(i, x, z), S = (t) => bend * len * Math.sin(t * 2.6) + 0.012 * len * Math.sin(t * 9 + x), g = (t) => r * (1.10 - 0.72 * t) * (root ? (1 + 0.34 * Math.exp(-t * 10)) * Math.min(1, 0.42 + t * 17) : 1), P = (t, y, s = 0) => [x + u[0] * len * (t - 0.5) - u[1] * (S(t) + s), y, z + u[1] * len * (t - 0.5) + u[0] * (S(t) + s)];
+  const R = (t, q) => g(t) * (1 + (root ? 0.30 * Math.exp(-t * 11) * (0.38 * Math.sin(q * 5 + 0.6) + 0.30 * Math.sin(q * 3 + 2) + 0.16 * Math.sin(q * 2 + 1)) : 0) + 0.07 * Math.sin(q * 3 + t * 4) + 0.05 * Math.abs(Math.sin(q * 3 - t * 3 + 1)) + 0.03 * Math.sin(t * 31 + q) + 0.10 * Math.exp(-(((t - 0.44) / 0.03) ** 2)) * (1 + Math.cos(q - 1)) + 0.09 * Math.exp(-(((t - 0.71) / 0.025) ** 2)) * (1 + Math.cos(q + 1.4))), tone = ['#8d8a80', '#a3a096', '#aeaba1', '#b8b5ab', '#98958b'], col = (t, q) => tone[Math.floor(w.hash(Math.round((q % 6.28 + t * 0.5) * 2.2), Math.round(t * 3), 91) * 4.99)];
+  trunk(K, Array.from({ length: 9 }, (_, i) => P(i / 8, g(i / 8) * 0.74 + (i > 5 ? (i - 5) * 0.02 : 0))), R, col, { end: 0.35 });
+  for (const [t, s, l] of stubs) { const y = g(t) * 0.8, k = g(t) * 0.42; trunk(K, [P(t, y), P(t + 0.02, y + l * 0.30, s * l * 0.4), P(t + 0.07, y + l * 0.42, s * l)], (v) => k * (1 - 0.6 * v), col, { n: 8, seg: 9, end: 0.8 }); }
+  for (const t of [0.12, 0.37, 0.62, 0.87]) { const p = P(t, 0); w.C(p[0], 0, p[2], 0.42, g(t) * 1.7, 0.42, 'wood', { visible: false, noNav: true }); }
+}
+/** What the highest tide left: a crooked line of weed, ribbons curled into each other. pts: [x, z, how many, how wide] (the wet stain under it: harbor-work.js) */
+function wrack(w, K, pts) {
+  pts.forEach(([x, z, n = 9, s = 0.5], i) => { for (let j = 0; j < n * 2; j++) { const h = (k) => w.hash(i * 31 + j, k, 77), a = h(1) * 6.28, l = s * (0.10 + 0.22 * h(2)), tw = (h(5) - 0.5) * 3.4, c = h(7) < 0.3 ? '#443a22' : '#26281a'; let p = [x + (h(3) - 0.5) * s * 1.6, 0.012, z + (h(4) - 0.5) * s * 0.55]; for (let k = 0; k < 4; k++) { const b = a + tw * k / 3, e = [p[0] + Math.cos(b) * l * 0.5, 0.012 + (k < 3 ? 0.022 * h(8 + k) : 0), p[2] + Math.sin(b) * l * 0.5], q = [0.011, 0.015, 0.014, 0.009, 0.003]; K.rod(p, e, q[k], q[k + 1], c, { seg: 4, caps: false }); p = e; } } });
 }
 
 export function quayWork(w, K) {
@@ -40,6 +55,8 @@ export function quayWork(w, K) {
   for (const [x, z, y, c] of [[-104.0, 20.9, 0, '#3f5a70']]) { w.C(x, y, z, 1.6, 0.95, 1.1, 'paint', { visible: false }); tub(w, x, z, 1.6, 1.1, 0.95, c, y); }
   // 海岸道路の西口: breakers in a row on the edge of the quay, waiting to be set; along the kerb what the last storm left
   for (const [x, z, a] of [[-93.2, 8.35, 0.3], [-91.0, 8.5, 1.5], [-84.6, 8.4, 2.5], [-82.4, 8.5, 0.9], [-80.2, 8.35, 1.9]]) tetra(w, K, x, z, a, { col: ['#b8b9ad', '#a9aaa0', '#c0c0b4'][Math.floor(w.hash(x, z) * 3)] });
-  log(w, K, -88.6, -30.7, 0.10, 4.4, 0.17); log(w, K, -88.2, -30.2, -0.06, 3.1, 0.13); log(w, K, -86.6, -31.3, 0.42, 2.3, 0.11);
+  tetra(w, K, -95.4, -25.4, 2.1, { col: '#b8b9ad' });      // one was set down here already; the way past it is free on both sides
+  driftwood(w, K, -87.9, -30.9, 0.16 + Math.PI, 4.6, 0.19, { stubs: [[0.44, 0.9, 0.46], [0.71, -0.8, 0.24]] }); driftwood(w, K, -83.0, -32.6, -0.30, 2.3, 0.085, { root: false, bend: 0.07 });
+  wrack(w, K, [[-93.6, -28.6, 7, 0.4], [-91.9, -29.3, 12, 0.6], [-90.4, -29.5, 8, 0.45], [-88.6, -29.7, 14, 0.7], [-86.6, -30.3, 9, 0.5], [-85.2, -30.6, 13, 0.6], [-83.0, -30.9, 8, 0.45], [-81.4, -31.6, 10, 0.55]]); floats(w, [[-91.2, 0.10, -29.25], [-84.6, 0.10, -30.35], [-84.3, 0.10, -30.5]], '#8c5a2a', 0.10);
   hang(-67.6, 3.0, -4.5, 5.48, 0.3, 'tlampD'); L.day(-67.6, 2.85, -4.5, 9, 9);      // the hall behind the back door
 }

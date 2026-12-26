@@ -176,7 +176,7 @@ function plaza(w, K) {
     },
   });
   K.fascia('f_conbini', 'e', -29.85, -36, 3.12, 7.6); K.fascia('f_conbini', 's', -29.85, -38.4, 3.12, 6.4);
-  K.vending(-43.0, -29.45, 's', 'vm_red'); K.vending(-44.1, -29.45, 's', 'vm_blue'); K.bin(-29.5, -34.6, '#4a5a6a'); K.aboard('p_beer', -28.9, -39, 'z');
+  K.vending(-43.0, -29.45, 's', 'vm_red'); K.vending(-44.1, -29.45, 's', 'vm_blue'); K.bin(-29.5, -34.6, '#4a5a6a'); K.aboard('p_onigiri', -28.9, -39, 'z');
   K.acUnit('n', -42.15, -40, 0.05, true); K.acUnit('n', -42.15, -38.8, 0.05, true); K.trash(-44, -42.9, 5, 2);
   dress(K, { x0: -46, z0: -42, x1: -30, z1: -30, floors: 1, fh: 3.6 }, 'nw', 4);
 }
@@ -878,7 +878,7 @@ function perimeter(w, K) {
     // gap: barricade + invisible blocker behind the extract
     for (const [g0, g1] of gaps[side]) {
       const blk = { visible: false, noBullet: true };
-      if (side === 'n') { w.B(g0, 0, -H - 8, g1, 6, -H - 7, 'concrete', blk); w.B(g0, 0, -H - 5, g0 + 2, 1.1, -H - 4, 'concrete'); K.fence(g0 + 2.6, -H - 5.5, g1, -H - 5.5, 2.2); G.dec('p_keepout', g0 + 5.4, 1.4, -H - 5.46, 's', 1.4); }
+      if (side === 'n') { w.B(g0, 0, -H - 8, g1, 6, -H - 7, 'concrete', blk); w.B(g0, 0, -H - 5, g0 + 2, 1.1, -H - 4, 'concrete'); K.fence(g0 + 2.6, -H - 5.5, g1, -H - 5.5, 2.2); G.dec('p_keepout', g0 + 4.0, 1.4, -H - 5.46, 's', 1.4); }
       if (side === 's') { w.B(g0, 0, H + 7, g1, 6, H + 8, 'concrete', blk); w.B(g1 - 2, 0, H + 4, g1, 1.1, H + 5, 'concrete'); K.fence(g0, H + 5.5, g1 - 2.6, H + 5.5, 2.2); G.dec('p_keepout', g0 + 2.6, 1.4, H + 5.46, 'n', 1.4); }
       if (side === 'w') { w.B(-H - 8, 0, g0, -H - 7, 6, g1, 'concrete', blk); K.fence(-H - 5.5, g0, -H - 5.5, g1 - 2.4, 2.2); G.dec('p_keepout', -H - 5.46, 1.4, g0 + 2.6, 'e', 1.4); }
       if (side === 'e') { w.B(H + 7, 0, g0, H + 8, 6, g1, 'concrete', blk); for (const z of [-3, 3]) w.C(H + 4, 0, z, 0.6, 0.9, 2.2, 'concrete'); }
