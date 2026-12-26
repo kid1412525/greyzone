@@ -82,7 +82,7 @@ export function footprint(it, grid) {
 
 export function isStackable(it) { return !!def(it).stack; }
 
-const KEY_SELL = 5;   // 鍵・カードの買値を5倍にしたので、価値（売値）も5倍
+const KEY_SELL = 12.5;   // 鍵・カードの価値: 買値の値上げ分の5倍に、売値の見直しの2.5倍（売値の上限は traders.js）
 /** Total trader value of an instance (including loaded ammo & container contents). */
 export function itemValue(it) {
   const d = def(it);
@@ -560,7 +560,7 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
 }
 
 /** 上着のポケット: keys and keycards turn up here more than anywhere else (containers only; what enemies carry is rolled without it). */
-export const POCKET_KEY = 0.5, CARD_SHARE = 0.5;
+export const POCKET_KEY = 0.25, CARD_SHARE = 0.5;
 export function pocketKey(grid, rnd = Math.random) {
   if (rnd() >= POCKET_KEY) return null; const W = new Map();
   for (const t of Object.values(LOOT_TABLES)) for (const [id, w] of t.items || []) if (ITEMS[id]?.type === 'key' && !ITEMS[id].retired) W.set(id, Math.max(W.get(id) || 0, rateWeight(id, w)));
