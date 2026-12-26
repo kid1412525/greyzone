@@ -16,6 +16,7 @@
 // open ramp and the tunnel.
 // ============================================================
 import * as THREE from 'three';
+import { motorPoolWork } from './blanket-yards.js';
 import { createNoise2D, mulberry32 } from '../noise.js';
 import { canvasTexture, haloTexture, clamp, lerp, shuffle } from '../utils.js';
 import { registerSurface } from '../surfaces.js';   // PBR texture sets (medium/high quality)
@@ -1273,6 +1274,7 @@ function vehicleHall(w, K, Dr) {
   K.desk(46.5, 0, 13.2); w.lootAt('computer', 46.0, 0.75, 13.1); w.lootAt('filing', 49.3, 0, 17.55, PI);
   if (!w.props.on) { Dr.drift(52, 0, 35.2, 3.2, 1.6, 0.3, 0); Dr.drift(68, 0, 35.4, 3.0, 1.4, 0.3, 0); }   // (画質 中・高: src/maps/blanket-yards.js)
   Dr.driftLine('x', z0 - 0.9, x0, x1, 0, 1.6, 0.45);
+  motorPoolWork(w);
   w.pois.push({ x: 60, z: 30 }, { x: 62, z: 18 });
 }
 

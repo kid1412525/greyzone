@@ -5,7 +5,9 @@
 // blocks, utility poles + wires and street clutter. Underground lives in metro.js.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
+import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
+import { Marks } from './marks.js';
 import { townLights } from './town-models.js';
 import { addLockedRoom } from '../doors.js';
 import { FH, D, WIN, rectMinus, spans } from './metro-props.js';
@@ -569,6 +571,53 @@ function carPark(w, K) {
 }
 
 /** 酒処 かすみ, ground floor: a low boarded room under three beams. Everything hangs from a beam, stands on the bar, the floor or against a wall. */
+/** 休業: the lattice doors pushed half shut, the notice beside them, the shop curtain taken in and stood in the corner. */
+function closedUp(w) {
+  const NC = { collide: false }, wd = (x0, y0, z0, x1, y1, z1, c = '#4a3220') => w.B(x0, y0, z0, x1, y1, z1, 'board', { ...NC, color: c, surface: 'wood' }), z = -52.24, T = 0.034;
+  for (const [a, b] of [[31.68, 32.64], [34.36, 35.32]]) {
+    wd(a, 0.05, z - T, a + 0.055, 2.12, z); wd(b - 0.055, 0.05, z - T, b, 2.12, z); wd(a, 2.05, z - T, b, 2.12, z); wd(a, 0.05, z - T, b, 0.50, z); wd(a + 0.05, 0.12, z - T - 0.004, b - 0.05, 0.43, z - T, '#5a3e28'); wd(a, 1.10, z - T, b, 1.135, z);
+    for (let i = 1; i < 9; i++) { const x = a + 0.055 + (b - a - 0.11) * i / 9; wd(x - 0.006, 0.50, z - T, x + 0.006, 2.05, z - T + 0.014); }
+    w.B(a + 0.05, 0.50, z - 0.014, b - 0.05, 2.05, z - 0.009, 'paint', { ...NC, color: '#8d9690', surface: 'glass' });
+    w.late(() => w.phys.addBox(a, 0.04, z - T, b, 2.12, z, 'wood', { noNav: true }));
+  }
+  wd(31.55, 2.12, z - 0.075, 35.45, 2.19, z + 0.03, '#38261a'); wd(31.55, 0.040, z - 0.06, 32.5, 0.056, z + 0.02, '#38261a'); wd(34.5, 0.040, z - 0.06, 35.45, 0.056, z + 0.02, '#38261a');      // head and sill they run in
+  // the curtain, rolled round its pole
+  const G = [], q = new THREE.Vector3(37.60, 1.78, -52.22), p = new THREE.Vector3(37.34, 0.045, -52.52), d = q.clone().sub(p), L = d.length(), put = (g, c, y) => { g.translate(0, y, 0); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); m.position.copy(p); m.castShadow = m.receiveShadow = true; m.name = 'noren rolled'; G.push(m); };
+  put(new THREE.CylinderGeometry(0.014, 0.014, L, 8), '#6b4a2a', L / 2);
+  { const g = new THREE.CylinderGeometry(0.052, 0.058, L - 0.34, 18, 14), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), t = Math.atan2(z, x), k = 1 + 0.10 * Math.sin(t * 3 + y * 7) + 0.07 * Math.sin(t * 5 - y * 11) - 0.16 * Math.exp(-(((Math.abs(y) - 0.42) / 0.035) ** 2)); a.setX(i, x * k); a.setZ(i, z * k); } g.computeVertexNormals(); put(g, '#1b2536', L / 2 + 0.02); }
+  for (const y of [-0.42, 0.42]) put(new THREE.CylinderGeometry(0.053, 0.053, 0.022, 14), '#a89c80', L / 2 + 0.02 + y);
+  for (const m of G) w.objects.add(m);
+  // the notice, on the wall outside beside the door
+  const c = document.createElement('canvas'); c.width = 256; c.height = 362; const g = c.getContext('2d'); g.fillStyle = '#d9d2bd'; g.fillRect(0, 0, 256, 362); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(110,88,54,${0.02 + 0.05 * w.hash(i, 3)})`; g.beginPath(); g.arc(w.hash(i, 1) * 256, w.hash(i, 2) * 362, 6 + 40 * w.hash(i, 4), 0, 7); g.fill(); }
+  g.fillStyle = '#23201c'; g.textAlign = 'center'; g.textBaseline = 'middle'; const col = (s, x, y, px, st) => { g.font = `700 ${px}px "Hiragino Mincho ProN", "Noto Serif JP", serif`; [...s].forEach((k, i) => g.fillText(k, x, y + i * st)); }; col('お知らせ', 216, 46, 32, 36); col('避難指示により', 158, 40, 27, 32); col('当分のあいだ', 116, 40, 27, 32); col('休業いたします', 74, 40, 27, 32); col('店主', 30, 262, 25, 30);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mk = (x, y, z, r) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.297, 0.42), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 })); m.position.set(x, y, z); m.rotation.set(0, r, 0.02); m.receiveShadow = true; w.objects.add(m); };
+  mk(35.0, 1.55, -51.835, 0); mk(34.86, 1.56, z - T - 0.008, PI);
+  // the menu cards on the bar
+  const c2 = document.createElement('canvas'); c2.width = 192; c2.height = 256; const m = c2.getContext('2d'); m.fillStyle = '#1b1a26'; m.fillRect(0, 0, 192, 256); m.strokeStyle = '#8c7440'; m.lineWidth = 3; m.strokeRect(9, 9, 174, 238); m.fillStyle = '#c9b685'; m.textAlign = 'center'; m.textBaseline = 'middle'; const line = (s, x, y, px, st) => { m.font = `600 ${px}px "Hiragino Mincho ProN", "Noto Serif JP", serif`; [...s].forEach((k, i) => m.fillText(k, x, y + i * st)); };
+  line('お飲物', 158, 46, 27, 32); line('麦酒　五八〇', 118, 36, 19, 24); line('冷酒　六二〇', 90, 36, 19, 24); line('焼酎　四八〇', 62, 36, 19, 24); line('梅酒　四八〇', 34, 36, 19, 24);
+  const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 8; const cm = new THREE.MeshStandardMaterial({ map: t2, roughness: 0.55 });
+  for (const x of [32.15, 35.08]) for (const s of [1, -1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.144, 0.19), cm), a = 0.25 + (s < 0 ? PI : 0), e = 0.0197; q.rotation.set(-0.17, a, 0, 'YXZ'); q.position.set(x + 0.18 + Math.sin(a) * e, 1.1515, -59.89 + Math.cos(a) * e); q.receiveShadow = true; w.objects.add(q); }
+}
+/** What stands on the floor and the counter sits in its own shade; dust everywhere but where people went. */
+function shades(w) {
+  const M = new Marks(w), Y = 0.047, dust = (x, z, a, b, r, k) => M.blob(x, Y, z, a, b, r, k, { film: [0.175, 0.158, 0.130], rag: 1 });
+  M.floor(31.6, -59.72, 37.2, -59.25, Y + 0.002, [0.72, 0.72, 0, 0]); M.floor(31.6, -61.0, 37.2, -60.48, Y + 0.002, [0, 0, 0.7, 0.7]); M.floor(31.1, -60.5, 31.62, -59.7, Y + 0.002, [0, 0.7, 0.7, 0]);
+  M.wall('x', -59.68, 31.6, 37.2, 0.62, 0.90, 1, 0, 0.62); M.wall('x', -59.68, 31.6, 37.2, 0.05, 0.42, 1, 0.5, 0);      // under the overhang, and the kicked foot of it
+  for (const y of [0.2025, 0.112]) { const e = y > 0.2 ? 0.020 : 0.014; M.floor(31.58, -59.702, 37.22, -59.70 + e, y, [0.85, 0.85, 0.85, 0.85]); M.floor(31.58, -60.5 - e, 37.22, -60.498, y, [0.85, 0.85, 0.85, 0.85]); M.floor(31.6 - e, -60.5, 31.602, -59.7, y, [0.85, 0.85, 0.85, 0.85]); }      // the ledges lie in the shade of the top
+  M.wall('x', -60.52, 31.6, 37.2, 0.62, 0.90, -1, 0, 0.62); M.wall('z', 31.58, -60.5, -59.7, 0.62, 0.90, -1, 0, 0.62);
+  for (let x = 32.2; x <= 36.8; x += 1.15) M.blob(x, Y + 0.002, -58.9, 0.30, 0.30, 0, 0.6, { rag: 0.05 });
+  for (const [x, z, a, b] of [[36.4, -55, 0.95, 0.75], [36.9, -53.15, 0.95, 0.75], [30.95, -56.2, 0.75, 0.95], [35.35, -55.35, 0.34, 0.34], [31.2, -63.63, 0.36, 0.30], [30.7, -63.62, 0.36, 0.30], [37.15, -63.63, 0.36, 0.30]]) M.blob(x, Y + 0.002, z, a, b, 0, 0.62, { rag: 0.05 });
+  // walls meet the floor and the ceiling
+  for (const [a, x0, x1, f, o] of [['x', 28.15, 37.85, -63.83, 1], ['z', -63.85, -52.15, 37.83, -1], ['z', -63.85, -58.3, 28.17, 1]]) { M.wall(a, f, x0, x1, 0.05, 0.40, o, 0.55, 0); M.wall(a, f, x0, x1, 2.5, 3.08, o, 0, 0.5); }
+  M.floor(28.15, -63.85, 37.85, -63.2, Y + 0.001, [0.6, 0.6, 0, 0]); M.floor(37.2, -63.85, 37.85, -52.15, Y + 0.001, [0, 0.55, 0.55, 0]);
+  // soot on the ceiling, fan-shaped from the grill
+  M.blob(36.0, 3.088, -60.6, 2.6, 2.4, 0.3, 0.72, { rag: 0.7, up: -1 }); M.blob(34.0, 3.088, -61.4, 2.4, 1.8, 0, 0.42, { rag: 0.8, up: -1 });
+  for (const [x, z, a, b, r, k] of [[36.9, -56.8, 1.3, 1.6, 0.2, 0.44], [36.5, -53.4, 1.6, 1.3, 0.6, 0.46], [30.6, -54.6, 1.4, 1.9, 0.1, 0.46], [31.0, -57.4, 1.2, 1.1, 0.8, 0.40], [29.3, -61.2, 1.3, 2.2, 0, 0.46], [35.0, -57.4, 1.5, 0.7, 0.3, 0.26], [32.0, -63.0, 2.6, 0.7, 0, 0.42], [36.7, -61.8, 1.1, 1.2, 0, 0.36]]) dust(x, z, a, b, r, k);
+  for (const [x, a, k] of [[32.6, 1.1, 0.30], [35.0, 1.3, 0.26], [36.6, 0.8, 0.24]]) M.blob(x, 1.0525, -60.1, a, 0.42, 0, k, { film: [0.20, 0.18, 0.15], rag: 1 });
+  for (const [x, z, a, b] of [[32.15, -59.86, 0.27, 0.15], [33.25, -59.90, 0.27, 0.15], [35.08, -59.86, 0.27, 0.15], [32.75, -60.36, 0.24, 0.16], [33.7, -60.38, 0.24, 0.16], [36.1, -60.15, 0.62, 0.34], [34.4, -60.1, 0.36, 0.26]]) M.blob(x, 1.0535, z, a, b, 0, 0.55, { rag: 0.05 });
+  M.spot('x', -59.68, 33.4, 0.55, 0.6, 0.35, 1, 0.35, { film: [0.03, 0.022, 0.016], rag: 1 }); M.spot('x', -59.68, 35.9, 0.5, 0.7, 0.4, 1, 0.4, { film: [0.03, 0.022, 0.016], rag: 1 });
+  M.done();
+}
 function izakaya(w) {
   const P = (n, x, y, z, a = 0, o) => w.props.add(n, x, y, z, a, o), tr = w.traces, CEIL = 3.1, BEAM = 2.93, NC = { collide: false };
   for (const z of [-62.3, -59.62, -57.4, -54.6]) w.B(z < -58.4 ? 28.15 : 29.5, BEAM, z - 0.075, 37.85, CEIL + 0.02, z + 0.075, 'board', { ...NC, color: '#2a1a10', surface: 'wood' });
@@ -581,6 +630,7 @@ function izakaya(w) {
   w.late(() => w.phys.addBox(35.85, 0.72, -55.36, 36.95, 1.22, -54.64, 'wood', { noNav: true }));
   for (const [x, z, a, n] of [[31.2, -63.63, 0, 3], [30.7, -63.62, 0.03, 4], [37.15, -63.63, 0, 2]]) { for (let i = 0; i < n; i++) P(i < n - 1 ? 'beercase_e' : 'beercase', x, 0.04 + i * 0.235, z, a + (i % 2 ? 0.02 : -0.01)); w.late(() => w.phys.addBox(x - 0.24, 0, z - 0.19, x + 0.24, 0.04 + n * 0.235, z + 0.19, 'metal', { noNav: true })); }
   P('osusume', 28.178, 1.15, -60.6, PI / 2);
+  closedUp(w); shades(w);
   if (!tr?.on) return;                                                                    // forty years of frying: black over the grill and under the ceiling, thinner with every metre
   const G = [0.55, 0.42, 0.28];
   tr.wall('soot', 'x', -63.822, 34.0, 37.8, 0.9, 3.1, 1, 0.8, { tint: G }); tr.wall('soot', 'z', 37.822, -63.7, -58.4, 0.7, 3.1, -1, 0.9, { tint: G }); tr.wall('leak_b', 'z', 37.822, -61.4, -59.4, 1.5, 3.1, -1, 0.75, { tint: G });
@@ -595,7 +645,7 @@ function infill(w, K) {
   const IZA = {
     x0: 28, z0: -64, x1: 38, z1: -52, floors: 2, mat: 'msiding', color: '#4a3c30', trim: '#1e1814', roof: 'gable', ridge: 'x', shut: 0.6,
     doors: [{ side: 's', at: 33.5, w: 2.0 }, { side: 'n', at: 35.5, w: 2.0 }], wins: { s: [WIN(30.4, 1.4, 1.0, 2.2)], n: [], w: false, e: false },
-    stairs: { sx: 28.15, sz: -53.5 }, lit: [0], balconies: [{ side: 'n', L: 1, a0: 30.6, a1: 37, doors: [32.5], color: '#5a4a3a' }],
+    stairs: { sx: 28.15, sz: -53.5, wood: '#4c3423' }, lit: [0], balconies: [{ side: 'n', L: 1, a0: 30.6, a1: 37, doors: [32.5], color: '#5a4a3a' }],
     inside: (L, y) => {
       if (L === 0) {
         K.counter(31.6, -60.5, 37.2, -59.7, 0, '#3a2a1e'); for (let x = 32.2; x <= 36.8; x += 1.15) K.stool(x, 0, -58.9);
@@ -606,12 +656,12 @@ function infill(w, K) {
         if (w.props.has('yakidai')) w.props.add('yakidai', 36.1, 1.05, -60.15, PI);          // the grill
         if (w.props.has('sakeshelf')) { if (bar) w.props.add('sakeshelf', 37.70, 1.45, -62.0, -PI / 2); else w.props.add('sakeshelf', 33.62, 1.12, -63.70, 0, { s: [0.92, 1, 1] }); }   // the kept bottles
         if (bar) izakaya(w);
-        w.lootAt('jacket', 34.4, 1.0, -60.1, 0.4); w.lootAt('crate', 37.2, 0, -62.6, 0.2); K.fd('p_beer', 'w', 37.85, -57.4, 1.6, 0.8);
+        w.lootAt('jacket', 34.4, 1.0, -60.1, 0.4); w.lootAt('crate', 37.2, 0, -62.6, 0.2); K.fd('p_beer', 'w', 37.85, -57.4, w.props.on ? 1.86 : 1.6, 0.8);
       } else { K.tatami(31.2, -63.6, 37.6, -53, y); K.table(34.5, y, -60, 1.4, 0.9, 0.36); K.table(34.5, y, -56, 1.4, 0.9, 0.36); w.lootAt('medcase', 37.2, y, -63.2); w.lootAt('jacket', 34.5, y + 0.36, -56, 1.2); }
     },
   };
   K.building(IZA);
-  K.fascia('f_izakaya', 's', -51.85, 33.5, 2.9, 3.4); K.noren('n_sake', 's', -51.85, 33.5, 2.2, 1.8); K.sideSign('v_izakaya', 's', -51.85, 29, 4.4, 0.55);
+  K.fascia('f_izakaya', 's', -51.85, 33.5, 2.9, 3.4); if (!w.props.on) K.noren('n_sake', 's', -51.85, 33.5, 2.2, 1.8); K.sideSign('v_izakaya', 's', -51.85, 29, 4.4, 0.55);
   for (const x of [31.2, 32.0, 35.0, 35.8]) { K.lantern(x, 2.2, -51.5, 0.34, x === 32.0 || x === 35.0, 0.05); K.fb('s', -51.85, x - 0.012, x + 0.012, 2.46, 2.485, 0, 0.37, 'metal', NC); }
   K.crates(30.2, -51.5, 4, 11); K.crates(30.8, -51.5, 2, 12); K.fascia('f_izakaya', 'n', -64.15, 33, 2.9, 3.0);
   K.block({ x0: 38.2, z0: -64, x1: 46, z1: -52, h: 6.6, mat: 'mplaster', color: '#a8949a', shops: 'sn', faces: 'nse', signs: ['f_snack', 'f_mahjong', 'f_kissa'], seed: 21, roof: 'flat' });

@@ -65,9 +65,9 @@ const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
  * list: { t: text, at: [x, y, z] on the surface, f: 'n' | 's' | 'e' | 'w' (the way it looks), h: height of the letters (m) }
  *   col: colour · wear 0…1 · rib: pitch (m) of a corrugated wall, its ridges lose the paint first · stripes: [width] instead of t · board: [background, letters, rim] = a plate, cross: 1 = green cross in the middle (「安全 ✚ 第一」)
  */
-export function stencils(w, list) {
+export function stencils(w, list, W = 2048, H = 2048) {
   if (!list.length) return null;
-  const W = 2048, H = 2048, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), F = '"Hiragino Kaku Gothic StdN", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif', P = [], N = [], U = [], I = [], cells = new Map(); let px = 4, py = 4, row = 0;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), F = '"Hiragino Kaku Gothic StdN", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif', P = [], N = [], U = [], I = [], cells = new Map(); let px = 4, py = 4, row = 0;
   const alloc = (cw, ch) => { if (px + cw > W - 4) { px = 4; py += row + 6; row = 0; } if (py + ch > H - 4) return null; const r = [px, py, cw, ch]; px += cw + 6; row = Math.max(row, ch); return r; };
   const draw = (q, n) => {
     const h1 = (i) => w.hash(n * 5.3 + i * 0.71, i * 1.37 - n * 2.9), res = Math.min(150, Math.max(40, 150 * Math.sqrt(q.h))) / q.h, wear = q.wear ?? 0.5;            // pixels per metre
