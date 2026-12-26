@@ -80,7 +80,7 @@ function armour(out, it, o) {
 function rig(out, it, arm, o) {
   const d = it && ITEMS[it.id]; if (!d) return; const c = o.rig || soft(d.color || '#4a4a3a'), id = it.id, big = /assault|raider|spider|crimson|bulwark/.test(id), P = (n, t = c) => out.push({ ...p(n, t), push: DATA.J.push?.[n]?.[out[0].part.slice(2) + Math.min(2, arm || 0)] || 0 });
   if (id === 'rig_belt') { out.push(p('belt_' + who(out), { 1: shade(c, 0.65), 2: c, 3: DARK })); P('p_side'); P('p_butt'); return; }
-  if (arm < 2) out.push(p('harness_' + who(out) + (arm === 1 ? 1 : ''), { 1: shade(c, 0.7), 3: DARK })); if (id === 'rig_harness') { P('p_chest'); P('p_low'); return; } if (id === 'rig_panel') { P('p_low'); P('p_radio', { 1: c, all: '#3b3c37' }); return; }
+  if (arm < 2) out.push(p('harness_' + who(out) + (arm === 1 ? 1 : ''), { 1: shade(c, 0.7), 3: DARK })); if (id === 'rig_harness') { P('p_chest'); P('p_low'); return; } if (id === 'rig_panel') { P('p_low'); P('p_radio', { 1: c, 2: '#3b3c37', 3: '#3b3c37', 4: '#3b3c37' }); return; }
   if (arm < 3) P('p_mags'); if (id !== 'rig_chest' || arm === 3) P('p_low'); if (big) { P('p_side'); if (arm < 3) P('p_chest'); }
 }
 const BAND = { hm_ball: 'hb_ach', hm_nv2: 'hb_ach', hm_heavy: 'hb_ach', hm_fast: 'hb_fast', hm_bump: 'hb_bump' };
