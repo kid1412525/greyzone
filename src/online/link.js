@@ -108,8 +108,9 @@ export class Link {
     if (far && (weight || this.nth % 4 === 0)) for (const p of this.peers.values()) if (!p.ok) this.ch.send({ k: 'm', f: this.id, t: p.id, d: m });
   }
   pulse() {
-    const now = performance.now(); this.beat = (this.beat || 0) + 1;
-    for (const p of [...this.peers.values()]) { if (now - p.seen > 12000) this.drop(p); else if (this.beat % 2 === 0) this.to(p, { k: 'ping', t: now }); }
+    const now = performance.now(), slept = now - (this.pulsed || now); this.pulsed = now; this.beat = (this.beat || 0) + 1;
+    if (slept > 2500) for (const p of this.peers.values()) p.seen = Math.max(p.seen, now - 2000);      // it was I who stood still (building a map): their messages are still waiting to be read
+    for (const p of [...this.peers.values()]) { if (now - p.seen > (p.ok ? 45000 : 20000)) this.drop(p); else if (this.beat % 2 === 0) this.to(p, { k: 'ping', t: now }); }
     if (this.open && this.beat % 5 === 0 && this.peers.size < MAX_PEERS - 1) this.hello();
   }
   drop(p) { if (!this.peers.delete(p.id)) return; try { p.pc?.close(); } catch (e) { /* */ } this.on.peers?.(this.list(), p.id); }

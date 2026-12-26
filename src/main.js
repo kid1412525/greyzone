@@ -678,6 +678,7 @@ class Game {
 
   onPlayerDeath(attacker, part, bled) {
     if (this.state !== 'raid') return;
+    if (this.duel) { this.duel.died(attacker, part); return; }   // online duel (src/online/duel.js)
     if (this.rangeMode) { this.exitRange?.(); return; }   // shooting range (src/ui/range-ui.js)
     this.map.toggle(false);
     this.state = 'dying';
@@ -709,7 +710,7 @@ class Game {
   /** Hitscan bullet. shooter: player or bot. */
   fireBullet(origin, dir, ammoId, shooter, wdef, withFx = true) {
     const range = 420;
-    const P = this.player;
+    const P = this.player; if (this.duel && shooter === P) this.duel.shot(origin, dir, ammoId, wdef);
     // ballistic trace (weapon-stats.js): the round follows a gravity arc in straight segments; sights are zeroed
     // to the class default (bots hold over for their target's distance). Faster rounds = flatter arc.
     const BL = ballisticsOf(wdef);
@@ -726,12 +727,12 @@ class Game {
       sd.subVectors(sb, sa); const L = sd.length(); sd.divideScalar(L);
       const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
       let mT = w ? w.t : L, h0 = null;
-      if (shooter !== P && P.alive && this.state === 'raid' && shooter.faction !== P.faction) {   // squadmates' rounds never hit the player
+      if (shooter !== P && !shooter.net && P.alive && this.state === 'raid' && shooter.faction !== P.faction) {   // (net: another player says himself what he hit) squadmates' rounds never hit the player
         const h = rayHumanoid(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT, P.hitPos || P.pos, P.facing, P.hitStance ?? P.crouchK);   // lean-shifted / prone hitbox (stance.js)
         if (h) { h0 = { ...h, ent: P }; mT = h.t; }
       }
       for (const b of this.bots.bots) {
-        if (!b.alive || b === shooter) continue;
+        if (!b.alive || b === shooter || (b.net && !b.shown)) continue;
         if (shooter !== P && shooter.faction === b.faction) continue;   // allies don't shoot through each other: rough check only
         const h = rayBot(b, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT);   // against the visible model (src/bot-hit.js)
         if (h && h.t < mT) { h0 = { ...h, ent: b }; mT = h.t; }
@@ -787,7 +788,7 @@ class Game {
   // ------------------------------------------------ per-frame raid logic
   findInteract() {
     const P = this.player, eye = P.eye, f = P.forward;
-    let best = null, bestS = Infinity;
+    let best = null, bestS = Infinity; if (this.duel) return null;
     const consider = (o, pos) => {
       const dx = pos.x - eye.x, dy = pos.y - eye.y, dz = pos.z - eye.z;
       const d = Math.hypot(dx, dy, dz);
@@ -834,14 +835,14 @@ class Game {
         if (m === 1) setTimeout(() => this.audio.sfx('keycard_deny'), 520);
       } }
     downTick(this, dt, this.controls);   // 瀕死の自分 (src/player-down.js)
-    const controls = this.controls && !P.downed;
+    const controls = this.controls && !P.downed && !P.dead;
     if (this.state === 'raid') {
       const menu = document.getElementById('pause').classList.contains('show'); if (I.pressed('inventory') && !P.dead && !P.downed && !menu) this.toggleInventory();
       if (I.pressed('extracts')) this.hud.showExtracts(7);
       if (I.pressed('map') && !this.inv.isOpen && !menu) this.map.toggle();
       if (this.inv.isOpen && this.map.open) this.map.toggle(false);
     }
-    P.update(dt, I, controls && this.state === 'raid');
+    P.update(dt, I, controls && this.state === 'raid'); if (this.duel) this.duel.tick(dt); if (this.state !== 'raid' && this.state !== 'dying') return;
     if (!this.storyRun) { tasksRaidTick(this, dt); updateRaidTasks(this); }
     this.ground.update();
     this.tutorial?.tick(dt);
@@ -862,7 +863,7 @@ class Game {
       const rvp = this.squad.revivePrompt(dt, controls);   // 瀕死の味方を長押しで蘇生 (src/squad.js)
       const t = rvp ? null : this.findInteract();
       const storyPrompt = rvp || (this.storyRun ? this.story.interact(controls && I.pressed('interact')) : '');   // 資料 (src/story/story-mode.js)
-      const doorPrompt = storyPrompt || (t ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || ''));
+      const doorPrompt = storyPrompt || (t || this.duel ? '' : (this.doors?.interact(controls && I.pressed('interact')) || this.world.rt?.interact(this, controls && I.pressed('interact')) || this.airdrop.interact(controls && I.pressed('interact')) || this.xrules.interact(controls && I.pressed('interact')) || ''));
       if (doorPrompt) prompt = doorPrompt;
       else if (t) {
         const all = lootGrids(t).flatMap((x) => x.grid?.items || []);   // corpses: gear + rig / bag / pocket contents

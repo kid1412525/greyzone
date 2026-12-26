@@ -10,7 +10,7 @@ import { ITEMS } from '../items.js';
 import { newItem, serializeItem, deserializeItem, meleeItem, SLOTS } from '../inventory.js';
 import { Bot } from '../bots.js';
 import { Health, PARTS, PART_LABEL } from '../combat.js';
-import { wstats } from '../weapon-stats.js';
+import { wstats } from '../mods.js';
 import { KITS } from '../kits.js';
 import { clamp, damp } from '../utils.js';
 import { holdProfile, giveBackProfile } from '../ui/range-ui.js';
@@ -25,8 +25,12 @@ const num = (v, lo, hi) => (Number.isFinite(+v) ? clamp(+v, lo, hi) : lo);
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 
 const kitItem = (o) => { const it = newItem(o.id, { loaded: o.loaded, ...(o.ammoType ? { ammoType: o.ammoType } : {}) }); for (const [s, id] of Object.entries(o.mods || {})) (it.mods ||= {})[s] = newItem(typeof id === 'string' ? id : id.id); return it; };
+/** Everybody wears the same protection and loads rounds of the same level (3 against 3: five to the chest, three to the head with a rifle); only the guns differ. */
+const FAIR = { '9x19': 'a_9ap', '5.56': 'a_556ap', '7.62': 'a_762ap', '8.4': 'a_84tr', '11m': 'a_11ap' }, WEAR = { helmet: { id: 'hm_ball' }, armor: { id: 'ar_patrol' }, rig: { id: 'rig_tac' }, backpack: { id: 'bp_tac' } };
+const fairAmmo = (id) => FAIR[ITEMS[id]?.caliber] || id;
 /** Put a ready-made kit on (nothing is bought: the profile is a copy anyway). */
-function wearKit(P, kit) {
+function wearKit(P, k) {
+  const gun = (o) => ({ ...o, ammoType: fairAmmo(o.ammoType) }), kit = { equip: { ...WEAR, primary: gun(k.equip.primary), secondary: gun(k.equip.secondary) }, rig: [...(k.rig || []).filter((o) => ITEMS[o.id].type === 'ammo').map((o) => ({ ...o, id: fairAmmo(o.id) })), { id: 'm_band', n: 2 }, { id: 'm_kit', n: 1 }], pockets: [{ id: 't_frag', n: 1 }, { id: 't_smoke', n: 1 }] };
   for (const s of SLOTS) P.equip[s] = kit.equip[s] ? kitItem(kit.equip[s]) : null;
   P.pockets.items = []; for (const o of kit.rig || []) P.equip.rig?.grid.autoAdd(newItem(o.id, { count: o.n })) || P.equip.backpack?.grid.autoAdd(newItem(o.id, { count: o.n }));
   for (const o of kit.pockets || []) P.pockets.autoAdd(newItem(o.id, { count: o.n }));
@@ -113,7 +117,7 @@ export class Duel {
   wall() {
     const A = this.A, h = 5, G = new THREE.CylinderGeometry(A.r, A.r, h, 96, 1, true), M = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { uEye: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 vP; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: 'uniform vec3 uEye; varying vec3 vP; varying vec2 vU; void main(){ float d=distance(uEye,vP), near=smoothstep(16.,3.,d), s=step(.5,fract((vU.x*180.+vU.y*3.))); float a=(1.-vU.y)*(1.-vU.y)*(.05+near*(.12+.22*s)); gl_FragColor=vec4(.95,.55,.16,a); }' });
+      fragmentShader: 'uniform vec3 uEye; varying vec3 vP; varying vec2 vU; void main(){ float d=distance(uEye,vP), near=smoothstep(16.,3.,d), s=step(.5,fract((vU.x*180.+vU.y*3.))); float a=(1.-vU.y)*(1.-vU.y)*(.03+near*(.12+.22*s)); gl_FragColor=vec4(.95,.55,.16,a); }' });
     this.ring = new THREE.Mesh(G, M); this.ring.position.set(A.x, h / 2 + (this.game.phys.groundAt(A.x, A.z, 0.3, 40) > 1 ? 0 : 0), A.z); this.ring.renderOrder = 5; this.game.scene.add(this.ring);
   }
 
@@ -141,10 +145,12 @@ export class Duel {
   hear(from, m) {
     const g = this.game, P = g.player; let b = this.rivals.get(from); if (!b || g.duel !== this) return;
     if (m.k === 'st') {
+      if (!b.met) { b.met = true; this.sent = ''; }      // he is on the ground now and can hear: tell him what I carry
+      if ((m.n | 0) < (b.life | 0) || !b.alive && (m.n | 0) === (b.life | 0)) return; if ((m.n | 0) > (b.life | 0)) b = this.again(b, from, m.n | 0);      // a late message of the life before
       const t = num(m.t, 0, 1e9), now = performance.now() / 1000, sk = now - t; if (b.skew === undefined || Math.abs(sk - b.skew) > 1.5) { b.skew = sk; b.snaps.length = 0; } else b.skew += (sk - b.skew) * (sk < b.skew ? 0.3 : 0.02);
       const l = b.snaps[b.snaps.length - 1]; if (l && t <= l.t) return; const A = this.A, q = m.p || []; b.snaps.push({ t, x: num(q[0], A.x - A.r - 4, A.x + A.r + 4), y: num(q[1], -30, 60), z: num(q[2], A.z - A.r - 4, A.z + A.r + 4), w: num(m.w, -7, 7), p: num(m.v, -1.6, 1.6), c: num(m.c, 0, 1), f: m.f | 0 }); if (b.snaps.length > 40) b.snaps.shift();
-    } else if (m.k === 'gear') b.wear(m);
-    else if (m.k === 'up') { if (!b.alive) { const G = b; g.bots.bots = g.bots.bots.filter((x) => x !== G); G.dispose(); b = rival(this, from, this.name(from)); this.rivals.set(from, b); if (G.gear) b.wear(G.gear); } b.life = m.n | 0; b.snaps.length = 0; }
+    } else if (m.k === 'gear') { b.gear = m; b.wear(m); }
+    else if (m.k === 'up') { if ((m.n | 0) > (b.life | 0)) this.again(b, from, m.n | 0); }
     else if (m.k === 'sh') this.shown(b, m);
     else if (m.k === 'thr') { const d = ITEMS[m.i]; if (d?.type === 'throwable' && g.throwables.live.length < 40) g.throwables.spawn(m.i, new THREE.Vector3(...m.o.map((v) => num(v, -999, 999))), new THREE.Vector3(...m.v.map((v) => num(v, -60, 60))), b, m.f ? num(m.f, 0.02, 9) : undefined); }
     else if (m.k === 'hit') {
@@ -153,6 +159,11 @@ export class Duel {
     } else if (m.k === 'die') { if (b.alive && (m.n | 0) >= (b.life | 0)) { b.alive = false; b.deathT = 0; b.fall(PARTS.includes(m.p) ? m.p : 'thorax'); b.vel.set(0, 0, 0); b.fallDir = 1; g.audio.sfx('death', { pos: b.eyePos(new THREE.Vector3()) }); this.count(from, typeof m.by === 'string' ? m.by : null, m.p); } }
     else if (m.k === 'sc') { if (from !== this.link.host) return; for (const [id, s] of Object.entries(m.s || {}).slice(0, 8)) if (this.score[id]) this.score[id] = { k: num(s.k, 0, 999), d: num(s.d, 0, 999) }; if (m.l) this.left = num(m.l, 0, TIME); this.board(); }
     else if (m.k === 'end') { if (from === this.link.host) this.finish(m.w, m.y); }
+  }
+  /** Back on his feet: a new body somewhere else, in the same clothes. */
+  again(b, id, life) {
+    const g = this.game; if (!b.alive) { const o = b; g.bots.bots = g.bots.bots.filter((x) => x !== o); o.dispose(); b = rival(this, id, this.name(id)); this.rivals.set(id, b); b.met = true; if (o.gear) { b.gear = o.gear; b.wear(o.gear); } }
+    b.life = life; b.snaps.length = 0; return b;
   }
   /** A round of somebody else: flash, sound, trace and where it struck. */
   shown(b, m) {
@@ -178,7 +189,7 @@ export class Duel {
     if (this.deadT > 0) { this.deadT -= dt; g.grade.uniforms.uDark.value = damp(g.grade.uniforms.uDark.value, 0.62, 6, dt); if (!this.over) this.say(`<b>${esc(this.killer)}</b><p>復帰まで ${Math.max(1, Math.ceil(this.deadT))}</p>`); if (this.deadT <= 0 && !this.over) this.rise(); }
     else if (P.health.dead && !P.dead) this.died(null, P.health.killedPart || 'thorax');
     this.sendT += dt; if (this.sendT < RATE) return; this.sendT %= RATE; if (P.dead) return;
-    this.link.fast({ k: 'st', t: r3(performance.now() / 1000), p: [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], w: r3(wrap(P.facing)), v: r3(P.pitch), c: r2(P.crouchK), f: (P.adsK > 0.4 ? 1 : 0) | (P.reload ? 2 : 0) | (this.shield > 0 ? 4 : 0) });
+    this.link.fast({ k: 'st', n: this.life, t: r3(performance.now() / 1000), p: [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], w: r3(wrap(P.facing)), v: r3(P.pitch), c: r2(P.crouchK), f: (P.adsK > 0.4 ? 1 : 0) | (P.reload ? 2 : 0) | (this.shield > 0 ? 4 : 0) });
     const q = g.profile.equip, w = P.slot === 'melee' ? null : P.item, id = [this.life, w?.uid, JSON.stringify(w?.mods || 0), q.armor?.uid, q.helmet?.uid, q.rig?.uid, q.backpack?.uid, Math.round(P.armor?.dur || 0), Math.round(q.helmet?.dur || 0)].join(); if (id === this.sent) return; this.sent = id;
     const bare = (it) => { if (!it) return null; const s = serializeItem(it); delete s.grid; delete s.uid; return s; }, a = P.armor; this.link.send({ k: 'gear', w: bare(w), a: bare(a), h: bare(q.helmet), r: bare(q.rig), b: bare(q.backpack) });
   }
@@ -193,7 +204,7 @@ export class Duel {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function css() {
   if (document.getElementById('gz-duel-css')) return; const s = document.createElement('style'); s.id = 'gz-duel-css';
-  s.textContent = `#gz-duel{position:fixed;right:22px;top:96px;z-index:30;width:210px;font-size:14px;color:#ecead9;background:rgba(10,12,11,.62);border:1px solid rgba(236,234,217,.18);pointer-events:none;font-variant-numeric:tabular-nums}
+  s.textContent = `#gz-duel{position:fixed;right:22px;top:22px;z-index:30;width:210px;font-size:14px;color:#ecead9;background:rgba(10,12,11,.62);border:1px solid rgba(236,234,217,.18);pointer-events:none;font-variant-numeric:tabular-nums}
 #gz-duel>div{display:grid;grid-template-columns:1fr 34px 34px;gap:4px;padding:5px 10px;border-top:1px solid rgba(236,234,217,.1)}#gz-duel>div:first-child{border-top:0;grid-template-columns:1fr auto;color:#c9c6b4;font-size:12.5px}#gz-duel b{text-align:right}#gz-duel i{font-style:normal;text-align:right;color:#a5a291}#gz-duel .me{background:rgba(217,164,65,.18);color:#f3c768}#gz-duel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gz-duel-msg{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:41;text-align:center;color:#f1ece2;text-shadow:0 2px 12px #000;pointer-events:none}#gz-duel-msg b{font-size:34px;letter-spacing:.06em}#gz-duel-msg b.win{color:#f3c768}#gz-duel-msg p{margin:8px 0 0;font-size:17px}#gz-duel-msg[hidden]{display:none}`;
   document.head.appendChild(s);

@@ -830,7 +830,7 @@ export class Bots {
     this.raiders.update(dt);
     // scav waves: occasional new drifters spawn far from the player
     this.waveT += dt;
-    if (this.waveT > 150 && this.alive.length < 14) {
+    if (this.waveT > 150 && !this.game.duel && this.alive.length < 14) {
       this.waveT = 0;
       const pp = this.game.player.pos;
       const cand = this.game.world.pois.filter((p) => Math.hypot(p.x - pp.x, p.z - pp.z) > 70);

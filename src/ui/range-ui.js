@@ -21,12 +21,21 @@ try {
 
 let snapshot = null, savedScav = false, abandonText = null;
 
+/** Put the profile aside (also on the disk, for a tab that is closed inside) … and take it back exactly as it was. The online duel uses the same (src/online/duel.js). */
+export function holdProfile(game) {
+  const P = game.profile; try { P.save(); } catch (e) { /* */ }
+  snapshot = JSON.stringify(P.toJSON());
+  try { localStorage.setItem(SNAP_KEY, snapshot); } catch (e) { /* */ }
+}
+export function giveBackProfile(game) {
+  if (snapshot) { try { game.profile = Profile.fromJSON(JSON.parse(snapshot)); game.profile.save(); } catch (e) { console.error(e); } }
+  snapshot = null; try { localStorage.removeItem(SNAP_KEY); } catch (e) { /* */ }
+}
+
 export function enterRange(game) {
   if (!game || game.state !== 'menu' || game.rangeMode) return false;
   const P = game.profile;
-  try { P.save(); } catch (e) { /* */ }
-  snapshot = JSON.stringify(P.toJSON());
-  try { localStorage.setItem(SNAP_KEY, snapshot); } catch (e) { /* */ }
+  holdProfile(game);
   game.rangeMode = true;
   game.exitRange = () => exitRange(game);
   game.openRangeArmory = () => openRangeArmory(game);
@@ -82,11 +91,7 @@ export function exitRange(game) {
   if (ab && abandonText != null) ab.innerHTML = abandonText;
   abandonText = null;
   // the profile exactly as it was before entering (ammo, meds, durability, XP, stats …)
-  if (snapshot) {
-    try { game.profile = Profile.fromJSON(JSON.parse(snapshot)); game.profile.save(); } catch (e) { console.error(e); }
-  }
-  snapshot = null;
-  try { localStorage.removeItem(SNAP_KEY); } catch (e) { /* */ }
+  giveBackProfile(game);
   game.rangeMode = false;
   game.openRangeArmory = null;
   game.scavRun = savedScav;
