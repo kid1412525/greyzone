@@ -22,9 +22,11 @@ export class Health {
   get total() { let s = 0; for (const p of PARTS) s += this.parts[p].hp; return s; }
   get max() { let s = 0; for (const p of PARTS) s += this.parts[p].max; return s; }
   blacked(p) { return this.parts[p].hp <= 0; }
+  /** Something only a surgical kit can mend. */
+  get injured() { return PARTS.some((p) => this.blacked(p)); }
 
   /** Apply damage to a part with overflow spreading (non-vital blacked parts spread 70% to the rest). */
-  damage(part, dmg) {
+  damage(part, dmg, soft = false) {
     if (this.dead || dmg <= 0) return;
     const P = this.parts[part];
     if (P.hp > 0) {
@@ -79,8 +81,8 @@ export class Health {
       if (this.bleedAcc >= 1) {
         const n = Math.floor(this.bleedAcc); this.bleedAcc -= n;
         const nonVital = ['stomach', 'armL', 'armR', 'legL', 'legR'].filter((p) => this.parts[p].hp > 0);
-        if (nonVital.length) this.damage(nonVital[Math.floor(Math.random() * nonVital.length)], n);
-        else this.damage('thorax', n);
+        if (nonVital.length) this.damage(nonVital[Math.floor(Math.random() * nonVital.length)], n, true);
+        else this.damage('thorax', n, true);
       }
     }
   }
@@ -91,9 +93,39 @@ export class Health {
 
   toUI() {
     const parts = {};
-    for (const p of PARTS) parts[p] = { hp: Math.ceil(this.parts[p].hp), max: this.parts[p].max };
+    for (const p of PARTS) parts[p] = { hp: this.parts[p].hp, max: this.parts[p].max, broken: !!this.broken?.[p] };
     return { parts, bleeding: this.bleeding, painkiller: this.painkiller };
   }
+}
+
+/** Limbs can break; nothing else on the body can. */
+export const LIMBS = ['armL', 'armR', 'legL', 'legR'];
+/** What a hit costs the player by where it lands (the enemy keeps its own rule: head or chest at zero = dead). */
+export const PLAYER_HIT = { head: 2.5, thorax: 1.4 };
+
+/**
+ * The player: one body of 100 HP (hp-scale.js), dead only when all of it is gone. A hit always costs what it is worth: what its part cannot take, the rest of the body does.
+ * Injuries are two: bleeding, and a broken arm or leg (a hit that empties the limb). A fracture slows and shakes, it costs no HP and kills nobody; kits fill the HP up again, the bone waits for the surgical kit.
+ */
+export class PlayerHealth extends Health {
+  constructor() { super(); this.broken = {}; }
+  blacked(p) { return !!this.broken[p]; }
+  damage(part, dmg, soft = false) {
+    if (this.dead || !(dmg > 0)) return;
+    const P = this.parts[part], k = Math.min(P.hp, dmg); P.hp -= k; let left = dmg - k;
+    if (P.hp <= 0 && !soft && LIMBS.includes(part)) this.broken[part] = true;
+    for (let n = 0; left > 1e-4 && n < 8; n++) {
+      const L = PARTS.filter((p) => this.parts[p].hp > 0); if (!L.length) break;
+      const each = left / L.length; for (const p of L) { const q = this.parts[p], t = Math.min(q.hp, each); q.hp -= t; left -= t; }
+    }
+    if (this.total <= 1e-3) this.die(part);
+  }
+  heal(amount) {
+    let used = 0; const L = PARTS.filter((p) => this.parts[p].hp < this.parts[p].max).sort((a, b) => this.parts[a].hp / this.parts[a].max - this.parts[b].hp / this.parts[b].max);
+    for (const p of L) { const q = this.parts[p], k = Math.min(q.max - q.hp, amount - used); q.hp += k; used += k; if (used >= amount) break; }
+    return used;
+  }
+  restoreOne() { const p = LIMBS.find((q) => this.broken[q]); if (!p) return null; this.broken[p] = false; const q = this.parts[p]; q.hp = Math.max(q.hp, Math.round(q.max * 0.33)); return p; }
 }
 
 const _lv = {};

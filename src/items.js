@@ -501,10 +501,10 @@ export const ITEMS = {
 
   // ---------------- meds ----------------
   m_band: { name: '包帯', short: '包帯', type: 'med', w: 1, h: 1, uses: 1, price: 2500, heal: 0, stopBleed: true, useTime: 2.2, color: '#d8d2c0', desc: '出血を止める。[4]' },
-  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 900, price: 14000, heal: 900, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量900）。[5]' },
-  m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 4, price: 30000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '機能停止した部位を修復する（4回）。[6]' },
-  m_surg2: { name: '高度外科キット「白衣」', short: '白衣', type: 'med', w: 2, h: 1, uses: 7, price: 120000, minLv: 12, restore: true, stopBleed: true, painkiller: 90, useTime: 4.5, color: '#d8dde2', desc: '野戦病院仕様の上位外科キット。機能停止した部位の修復（7回）と止血、さらに90秒の鎮痛まで一度にこなす。処置も外科キットや「鉗子」より速い。体力の回復は大型医療キット「千寿」で。[6]' },
-  m_kit2: { name: '大型医療キット「千寿」', short: '千寿', type: 'med', w: 2, h: 1, uses: 2000, price: 46000, minLv: 6, heal: 2000, stopBleed: true, useTime: 4.0, color: '#8e2a2a', desc: '体力を回復し出血を止める大型の医療キット（総回復量2000）。応急キットの2倍以上の容量。[5]' },
+  m_kit: { name: '応急キット', short: '応急', type: 'med', w: 2, h: 1, uses: 895, price: 14000, heal: 895, stopBleed: true, useTime: 3.2, color: '#b03a3a', desc: '体力を回復し出血を止める（総回復量200）。[5]' },
+  m_surg: { name: '外科キット', short: '外科', type: 'med', w: 2, h: 1, uses: 4, price: 30000, restore: true, useTime: 7.5, color: '#3a7ab0', desc: '手足の骨折を治す（4回）。[6]' },
+  m_surg2: { name: '高度外科キット「白衣」', short: '白衣', type: 'med', w: 2, h: 1, uses: 7, price: 120000, minLv: 12, restore: true, stopBleed: true, painkiller: 90, useTime: 4.5, color: '#d8dde2', desc: '野戦病院仕様の上位外科キット。骨折の治療（7回）と止血、さらに90秒の鎮痛まで一度にこなす。処置も外科キットや「鉗子」より速い。体力の回復は大型医療キット「千寿」で。[6]' },
+  m_kit2: { name: '大型医療キット「千寿」', short: '千寿', type: 'med', w: 2, h: 1, uses: 1989, price: 46000, minLv: 6, heal: 1989, stopBleed: true, useTime: 4.0, color: '#8e2a2a', desc: '体力を回復し出血を止める大型の医療キット（総回復量445）。応急キットの2倍以上の容量。[5]' },
   m_pain: { name: '鎮痛剤', short: '鎮痛', type: 'med', w: 1, h: 1, uses: 4, price: 6000, painkiller: 180, useTime: 1.6, color: '#d0b040', desc: '3分間（180秒）、負傷による手ブレ・鈍足を抑える。[7]' },
   // stimulants / debuff clearing drugs (timed effects: src/med-fx.js). fxText = effect line for tooltip / trader.
   m_gel: { name: '糖質ジェル「一息」', short: '一息', type: 'med', w: 1, h: 1, uses: 2, price: 3800, useTime: 1.2, sfx: 'gel', fx: { stamina: 50, stim: { t: 20, regen: 1.5, drain: 1 } }, fxText: 'スタミナ+50・20秒 回復速度×1.5', fxTag: 'STAM +50', color: '#e0a040', desc: '吸い口付きパウチの速効性糖質ジェル。息が上がった時に一口でスタミナを持ち直す（2回分）。[8]' },
@@ -512,16 +512,16 @@ export const ITEMS = {
   m_stim2: { name: '強化持久剤「迅雷」', short: '迅雷', type: 'med', w: 1, h: 1, uses: 1, price: 68000, minLv: 8, useTime: 1.2, sfx: 'injector', fx: { stamina: 100, stim: { t: 150, regen: 3, drain: 0.25 } }, fxText: 'スタミナ全快・150秒 回復速度×3／疾走消費−75%', fxTag: 'STAM 全快 · 150s', color: '#e0662a', desc: '軍用の強化型持久剤。2分半ほぼ無尽蔵に走れ、効果が切れた後の反動もない。[8]' },
   m_clear: { name: '感覚回復点鼻薬「澄」', short: '澄', type: 'med', w: 1, h: 1, uses: 2, price: 8200, useTime: 0.9, sfx: 'nasal', fx: { cleanse: 'sensory', immune: 20 }, fxText: '閃光・耳鳴り・手の震え・倦怠・怯みを解除／20秒 感覚異常耐性', fxTag: '感覚異常解除 · 耐性20s', color: '#4ab0d0', desc: '鼻腔から吸収させる神経安定剤。閃光による眩み・耳鳴り・震え・倦怠をすぐに消し、しばらく再発を防ぐ（2回分）。[9]' },
   m_light: { name: '装備軽量化剤「羽衣」', short: '羽衣', type: 'med', w: 1, h: 1, uses: 1, price: 84000, minLv: 10, useTime: 1.4, sfx: 'injector', fx: { unburden: 180, stamina: 20 }, fxText: '180秒 アーマー・リグ・バックパックによる移動速度低下を無効（スタミナ +20）', fxTag: '装備負荷無効 180s', color: '#5fb0a8', desc: '筋出力を一時的に底上げする注射。重装備でも身軽に動けるようになる。' },
-  m_clear2: { name: '万能解除注射「白紙」', short: '白紙', type: 'med', w: 1, h: 1, uses: 3, price: 112000, minLv: 12, useTime: 1.6, sfx: 'injector', fx: { cleanse: 'all', immune: 60, numb: 90 }, fxText: '全状態異常を解除（出血・感覚異常・副作用）／90秒 部位不全を抑制／60秒 全状態異常耐性', fxTag: '全解除 · 耐性60s', color: '#9a6ad8', desc: '研究施設由来の多成分注射。出血も眩みも副作用もまとめて「白紙」に戻し、1分間あらゆる状態異常を受け付けない（3回分）。[9]' },
+  m_clear2: { name: '万能解除注射「白紙」', short: '白紙', type: 'med', w: 1, h: 1, uses: 3, price: 112000, minLv: 12, useTime: 1.6, sfx: 'injector', fx: { cleanse: 'all', immune: 60, numb: 90 }, fxText: '全状態異常を解除（出血・感覚異常・副作用）／90秒 骨折の影響を抑制／60秒 全状態異常耐性', fxTag: '全解除 · 耐性60s', color: '#9a6ad8', desc: '研究施設由来の多成分注射。出血も眩みも副作用もまとめて「白紙」に戻し、1分間あらゆる状態異常を受け付けない（3回分）。[9]' },
 
   // ---- 紫・金の医薬品（下位互換 → 上位互換のライン）----
   // 止血: 包帯(灰) → 圧迫止血帯「結」(紫) → 再生ドレッシング「金繕」(金)
-  m_band2: { name: '圧迫止血帯「結」', short: '止血帯', type: 'med', w: 1, h: 1, uses: 4, price: 38000, minLv: 5, stopBleed: true, bandHeal: 60, useTime: 1.2, color: '#a873e0', fxText: '止血時に体力+60', desc: '包帯の上位互換。強く締めて素早く止血し、4回使える。止血のたびに体力も少し戻る。[4]' },
-  m_band3: { name: '再生ドレッシング「金繕」', short: '金繕', type: 'med', w: 1, h: 1, uses: 8, price: 72000, minLv: 12, stopBleed: true, bandHeal: 150, useTime: 0.8, color: '#e8c03a', fxText: '止血時に体力+150', desc: '「結」の上位互換。傷口に貼るだけで止血と組織再生を促す金糸入りの被覆材。8回使え、処置は一瞬。[4]' },
+  m_band2: { name: '圧迫止血帯「結」', short: '止血帯', type: 'med', w: 1, h: 1, uses: 4, price: 38000, minLv: 5, stopBleed: true, bandHeal: 67, useTime: 1.2, color: '#a873e0', fxText: '止血時に体力+15', desc: '包帯の上位互換。強く締めて素早く止血し、4回使える。止血のたびに体力も少し戻る。[4]' },
+  m_band3: { name: '再生ドレッシング「金繕」', short: '金繕', type: 'med', w: 1, h: 1, uses: 8, price: 72000, minLv: 12, stopBleed: true, bandHeal: 156, useTime: 0.8, color: '#e8c03a', fxText: '止血時に体力+35', desc: '「結」の上位互換。傷口に貼るだけで止血と組織再生を促す金糸入りの被覆材。8回使え、処置は一瞬。[4]' },
   // 回復: 応急キット(緑) → 大型医療キット「千寿」(紫) → 戦術医療キット「不死鳥」(金)
-  m_kit3: { name: '戦術医療キット「不死鳥」', short: '不死鳥', type: 'med', w: 2, h: 1, uses: 4500, price: 110000, minLv: 14, heal: 4500, stopBleed: true, restore: true, useTime: 3.0, color: '#e8c03a', desc: '「千寿」の上位互換。総回復量4500、処置も速く、止血に加えて機能停止した部位まで修復する。[5]' },
+  m_kit3: { name: '戦術医療キット「不死鳥」', short: '不死鳥', type: 'med', w: 2, h: 1, uses: 4470, price: 110000, minLv: 14, heal: 4470, stopBleed: true, restore: true, useTime: 3.0, color: '#e8c03a', desc: '「千寿」の上位互換。総回復量1000、処置も速く、止血に加えて骨折まで治す。[5]' },
   // 外科: 外科キット(青) → 外科キット「鉗子」(紫) → 高度外科キット「白衣」(金)
-  m_surg3: { name: '外科キット「鉗子」', short: '鉗子', type: 'med', w: 2, h: 1, uses: 5, price: 46000, minLv: 8, restore: true, stopBleed: true, useTime: 6.0, color: '#a873e0', desc: '外科キットの上位互換。部位の修復（5回）に止血も加わり、処置も速い。[6]' },
+  m_surg3: { name: '外科キット「鉗子」', short: '鉗子', type: 'med', w: 2, h: 1, uses: 5, price: 46000, minLv: 8, restore: true, stopBleed: true, useTime: 6.0, color: '#a873e0', desc: '外科キットの上位互換。骨折の治療（5回）に止血も加わり、処置も速い。[6]' },
   // 鎮痛: 鎮痛剤(灰) → 強力鎮痛剤「無痛」(紫) → 鎮痛アンプル「鎮魂」(金)
   m_pain2: { name: '強力鎮痛剤「無痛」', short: '無痛', type: 'med', w: 1, h: 1, uses: 6, price: 40000, minLv: 6, painkiller: 420, useTime: 1.2, color: '#a873e0', desc: '鎮痛剤の上位互換。7分間（420秒）、負傷による手ブレ・鈍足を抑える。6回分。[7]' },
   m_pain3: { name: '鎮痛アンプル「鎮魂」', short: '鎮魂', type: 'med', w: 1, h: 1, uses: 8, price: 75000, minLv: 12, painkiller: 900, stopBleed: true, useTime: 0.8, color: '#e8c03a', desc: '「無痛」の上位互換。15分間（900秒）痛みを遮断し、同時に止血もする。8回分。[7]' },

@@ -689,7 +689,7 @@ class Game {
     this.state = 'dying';
     this.dyingT = 0;
     document.getElementById('pause').classList.remove('show'); this.showResumeHint(false); closeRaidSettings();
-    this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の損傷（出血・負傷）`;
+    this.killedBy = attacker ? `${attacker.name} — ${PART_LABEL[part] || ''}` : `${PART_LABEL[part] || '負傷'}の負傷・出血`;
     try { killcamStart(this, attacker, part, bled); } catch (e) { console.warn(e); }   // death recap + killcam (src/killcam.js)
     this.inv.close();
     this.audio.sfx('death');

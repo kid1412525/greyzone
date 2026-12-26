@@ -2365,7 +2365,6 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-or-me { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; } .gz-or-me label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--gz-dim); }
 .gz-or-me input { width: 170px; padding: 6px 8px; border: 1px solid var(--gz-line-2); background: rgba(0, 0, 0, .35); color: var(--gz-text); font: inherit; font-size: 13px; }
 .gz-or-me .gz-btn { padding: 6px 12px; font-size: 12px; } .gz-or-me small { flex-basis: 100%; color: var(--gz-dim); font-size: 11px; }
-.gz-ss-board[hidden], .gz-or[hidden] { display: none; }
 
 /* online duel: the room (duel-ui.js) */
 .gz-du { width: min(620px, 94vw); max-height: 92vh; overflow-y: auto; } .gz-du .gz-modal-title { position: relative; } .gz-du-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; background: transparent; color: var(--gz-dim); font-size: 15px; cursor: pointer; } .gz-du-x:hover { color: var(--gz-text); }
@@ -2390,3 +2389,21 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-rk div { grid-column: 1 / -1; height: 6px; background: rgba(255, 255, 255, .08); } .gz-rk u { display: block; height: 100%; background: var(--c); } .gz-rk small { grid-column: 1 / -1; font-size: 11px; color: var(--gz-dim); }
 .gz-rk-res { flex-wrap: wrap; gap: 4px 16px; border-color: #4f83c9; background: rgba(39, 74, 134, .18); } .gz-rk-res b.down { color: var(--gz-red); } .gz-rk-res small { color: var(--gz-dim); font-size: 11px; }
 .gz-or-list u { text-decoration: none; font-family: var(--gz-font); margin-right: 6px; }
+.gz-rkp-g { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 14px; align-items: start; } .gz-rkp-g > section { padding: 14px; } .gz-rkp .gz-or-list { max-height: calc(100vh - 380px); min-height: 220px; }
+.gz-rkp .gz-or-kinds button { padding: 9px 10px; font-size: 13px; } .gz-rkp .gz-or-list .gz-ss-row { padding: 7px 12px; font-size: 13px; } .gz-rkp-me > .gz-ss-h:first-child { margin-top: 0; }
+@media (max-width: 900px) { .gz-rkp-g { grid-template-columns: 1fr; } }
+.gz-rkp .gz-ss-br { grid-template-columns: 1fr auto; } .gz-rkp .gz-ss-br > i { display: none; } .gz-rkp .gz-ss-br b { white-space: nowrap; }
+
+/* header: 出撃 is never cut off. Below 1785 px the two side buttons stand on top of each other, then the lesser numbers go */
+.gz-hideout .gz-hd-right > .gz-deploy { flex: none; } .gz-hd-two { display: flex; gap: 14px; }
+@media (max-width: 1915px) { .gz-hideout .gz-deploy-info { display: none; } }
+@media (max-width: 1785px) {
+  .gz-hd-two { flex-direction: column; gap: 4px; } .gz-hd-two .gz-range-btn { height: 26px; padding: 0 14px; clip-path: none; } .gz-hd-two .gz-range-btn b { font-size: 12.5px; letter-spacing: .1em; } .gz-hd-two .gz-range-btn em { display: none; }
+}
+@media (max-width: 1620px) {
+  .gz-hideout .gz-tab { padding: 0 8px; } .gz-hideout .gz-money.gz-gear { display: none; } .gz-hideout .gz-tm-btn-menu em { display: none; } .gz-hideout .gz-tm-btn-menu { padding-left: 10px; padding-right: 10px; font-size: 12px; letter-spacing: 0; }
+}
+@media (max-width: 1240px) {
+  .gz-hideout .gz-tab { padding: 0 6px; } .gz-hideout .gz-tab b { font-size: 13px; letter-spacing: 0; } .gz-hideout .gz-hd-header { gap: 8px; } .gz-hideout .gz-hd-right { gap: 7px; } .gz-hideout .gz-logo { padding-right: 8px; } .gz-hideout .gz-logo b { font-size: 17px; letter-spacing: .12em; } .gz-hideout .gz-logo span, .gz-hideout .gz-lvbadge .gz-lv-ttl { display: none; }
+  .gz-hideout .gz-money b { font-size: 14px !important; } .gz-hideout .gz-deploy { padding: 0 12px 0 10px; } .gz-hideout .gz-deploy-main b { font-size: 17px; }
+}
