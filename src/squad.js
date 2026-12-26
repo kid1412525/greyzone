@@ -34,27 +34,27 @@ const BLEED_T = 60, REVIVE_T = 4, MEDIC_REVIVE_T = 3.5, BUDDY_REVIVE_T = 5.5, MA
 // K: bot kind definition registered into bots.js KINDS as `ally_<id>`.
 export const ROSTER = {
   rookie: {
-    callsign: '雛鳥', en: 'FLEDGLING', role: '新兵', aid: 500, roleEn: 'ROOKIE', tier: 1, price: 9000, lv: 1,
+    callsign: '雛鳥', en: 'FLEDGLING', role: '新兵', aid: 500, roleEn: 'ROOKIE', tier: 1, price: 30000, cut: 9000, lv: 1,
     desc: '安価な見習い。装備は軽く腕も未熟だが、弾除けにはなる。',
     K: { weapons: [['w_vk5', 3], ['w_s12', 2], ['w_px9', 1]], armor: [['ar_soft', 3], ['ar_inner', 1]], helmet: [['hm_bump', 1]], aim: 0.05, react: [0.45, 0.8], view: 40, hp: 1.25, burst: [1, 3], courage: 0.5, color: 0x55584a, pants: 0x3a3c34 },
   },
   assault: {
-    callsign: '疾風', en: 'GALE', role: '突撃手', aid: 900, roleEn: 'ASSAULT', tier: 2, price: 38000, lv: 3,
+    callsign: '疾風', en: 'GALE', role: '突撃手', aid: 900, roleEn: 'ASSAULT', tier: 2, price: 150000, cut: 38000, lv: 3,
     desc: '前に出て撃ち合う突撃要員。カービンと板入りベスト。',
     K: { weapons: [['w_kr556', 4], ['w_rx9', 1]], armor: [['ar_plate', 2], ['ar_patrol', 1]], helmet: [['hm_ball', 1]], aim: 0.032, react: [0.3, 0.55], view: 50, hp: 1.5, burst: [3, 6], courage: 0.85, color: 0x3c4436, pants: 0x2c3128 },
   },
   medic: {
-    callsign: '白樺', en: 'BIRCH', role: '衛生兵', aid: 900, roleEn: 'MEDIC', tier: 2, price: 45000, lv: 5,
+    callsign: '白樺', en: 'BIRCH', role: '衛生兵', aid: 900, roleEn: 'MEDIC', tier: 2, price: 180000, cut: 45000, lv: 5,
     desc: '戦闘が止むと駆け寄って治療・止血してくれる（治療量に上限あり）。', medic: 260,
     K: { weapons: [['w_rx9', 2], ['w_vk5', 1]], armor: [['ar_patrol', 2], ['ar_soft', 1]], helmet: [['hm_ball', 1]], aim: 0.038, react: [0.35, 0.6], view: 46, hp: 1.45, burst: [2, 4], courage: 0.6, color: 0x4a4e44, pants: 0x34372f },
   },
   marksman: {
-    callsign: '梟', en: 'OWL', role: '狙撃手', aid: 750, roleEn: 'MARKSMAN', tier: 3, price: 180000, cut: 72000, lv: 10,
+    callsign: '梟', en: 'OWL', role: '狙撃手', aid: 750, roleEn: 'MARKSMAN', tier: 3, price: 500000, cut: 72000, lv: 10,
     desc: '遠距離の精密射撃。視界が広く、敵を先に見つける。',
     K: { weapons: [['w_mr762', 3], ['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], aim: 0.012, react: [0.35, 0.6], view: 95, hp: 1.3, burst: [1, 2], courage: 0.7, color: 0x4e5338, pants: 0x3a3e2b },
   },
   gunner: {
-    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', aid: 1200, roleEn: 'GUNNER', tier: 4, price: 350000, cut: 115000, lv: 18,
+    callsign: '岩壁', en: 'BULWARK', role: '機関銃手', aid: 1200, roleEn: 'GUNNER', tier: 4, price: 1000000, cut: 115000, lv: 18,
     desc: '軽機関銃と重装甲。制圧射撃で敵を釘付けにする。',
     K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 2], ['ar_assault', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.026, react: [0.25, 0.45], view: 55, hp: 1.8, burst: [6, 12], courage: 1, color: 0x33372f, pants: 0x262922 },
   },

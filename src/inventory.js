@@ -82,12 +82,14 @@ export function footprint(it, grid) {
 
 export function isStackable(it) { return !!def(it).stack; }
 
+const KEY_SELL = 5;   // 鍵・カードの買値を5倍にしたので、価値（売値）も5倍
 /** Total trader value of an instance (including loaded ammo & container contents). */
 export function itemValue(it) {
   const d = def(it);
   let v = d.price * (d.stack ? it.count : 1);
   if (it.dur !== undefined && d.maxDur) v *= 0.35 + 0.65 * (it.dur / d.maxDur);
   if ((d.type === 'med' || d.type === 'key') && d.uses > 1) v *= (it.uses ?? d.uses) / d.uses;
+  if (d.type === 'key') v *= KEY_SELL;
   if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) v += (ITEMS[r.id]?.price || 0) * r.n;
   if (it.grid) v += it.grid.items.reduce((s, c) => s + itemValue(c), 0);
   if (it.mods) for (const m of Object.values(it.mods)) if (m) v += itemValue(m);
