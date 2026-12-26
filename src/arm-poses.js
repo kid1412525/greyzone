@@ -30,19 +30,23 @@ export const FINGERS = {
   // right thumb on the magazine release
   release: { thumb: [-0.12, 0.25, 0.05, 0.10, 0.05] },
   // flat hand: palm on a spine or a pommel
+  // under a knife that has just been let go: fingers together and a little hooked, ready to shut on the handle
+  catch: { thumb: [0.02, 0.10, 0.02, 0.24, 0.20], index: [0.02, 0.36, 0.58, 0.34], middle: [0.0, 0.40, 0.64, 0.38], ring: [-0.05, 0.46, 0.66, 0.40], pinky: [-0.11, 0.52, 0.64, 0.38] },
+  // laid on a shoulder to hold it: the grip deepens towards the little finger
+  hold: { thumb: [0.36, 0.10, 0.12, 0.34, 0.30], index: [0.03, 0.40, 0.56, 0.32], middle: [0.0, 0.52, 0.66, 0.38], ring: [-0.05, 0.64, 0.74, 0.42], pinky: [-0.10, 0.76, 0.80, 0.46] },
   cap: { thumb: [0.30, 0.10, 0.10, 0.36, 0.30], index: [0.08, 0.56, 0.66, 0.34], middle: [0.0, 0.62, 0.72, 0.38], ring: [-0.08, 0.68, 0.74, 0.40], pinky: [-0.18, 0.72, 0.70, 0.38] },      // palm on a pommel, fingers laid over the other fist
   press: { thumb: [-0.10, 0, -0.05, 0.12, 0.10], index: [0.05, 0.16, 0.20, 0.10], middle: [0.0, 0.18, 0.20, 0.10], ring: [-0.05, 0.20, 0.22, 0.12], pinky: [-0.12, 0.24, 0.24, 0.14] },
   // index finger through a karambit's ring, the rest open while the blade runs round it
   // 揚羽: the thumb presses one handle flat on the forefinger, its tail along the palm; the other three lie open beside the plane the loose handle flies in (fitted against that plane; the knife rolls over in the hand for it, melee-blows.js PINCH)
-  flip: { thumb: [0.387, 0.353, 0.111, 0.609, 0.145], index: [-0.071, 0.168, 0.03, 0.173], middle: [-0.045, 0.40, 0.36, 0.20], ring: [0.0, 0.62, 0.52, 0.30], pinky: [0.07, 0.84, 0.62, 0.34] },
+  flip: { thumb: [0.387, 0.353, 0.165, 0.423, 0.413], index: [-0.071, 0.12, 0.75, 0.40], middle: [-0.045, 0.36, 0.78, 0.48], ring: [0.0, 0.56, 0.95, 0.55], pinky: [0.07, 0.76, 1.10, 0.60] },
   // the others let go and close together, the forefinger a little behind: never one finger alone hooked over the handles
-  flipOut: { thumb: [0.387, 0.353, 0.111, 0.609, 0.145], index: [-0.071, 0.13, 0, 0], middle: [-0.045, 0.02, 0, 0], ring: [0.0, 0.04, 0, 0], pinky: [0.09, 0.06, 0, 0] },      // out of the way of the handle that flies round: each finger only while it goes past (melee-motion.js: _part)
-  flipGo: { thumb: [0.387, 0.353, 0.111, 0.609, 0.145], index: [-0.05, 0.25, 0.20, 0.18], middle: [-0.03, 0.62, 0.60, 0.32], ring: [0, 0.80, 0.72, 0.40], pinky: [0.04, 0.98, 0.78, 0.42] },
+  flipOut: { thumb: [0.387, 0.353, 0.165, 0.423, 0.413], index: [-0.071, 0.02, 0.10, 0.08], middle: [-0.045, -0.22, 0.52, 0.34], ring: [0.0, -0.28, 0.62, 0.38], pinky: [0.07, -0.30, 0.72, 0.42] },      // out of the way of the handle that flies round: each finger only while it goes past (melee-motion.js: _part)
+  flipGo: { thumb: [0.387, 0.353, 0.165, 0.423, 0.413], index: [-0.05, 0.25, 0.55, 0.32], middle: [-0.03, 0.62, 0.82, 0.48], ring: [0, 0.80, 0.98, 0.55], pinky: [0.04, 0.98, 1.05, 0.55] },
   flipIn: { thumb: [0.35, 0.33, 0.07, 0.61, 0.24], index: [0.02, 0.62, 0.62, 0.42], middle: [-0.02, 0.95, 0.95, 0.55], ring: [-0.05, 1.08, 1.02, 0.55], pinky: [-0.09, 1.18, 1.00, 0.45] },
   ring: { thumb: [-0.10, 0, -0.05, 0.15, 0.10], index: [0.02, 0.62, 0.95, 0.50], middle: [0.02, 0.42, 0.55, 0.30], ring: [-0.04, 0.40, 0.50, 0.28], pinky: [-0.12, 0.38, 0.46, 0.26] },
   // handle spinning on the index finger
   // 朧月: a closed fist, only the index laid out through the ring; the claw runs round outside the knuckles (goes with `clear` of the set: worked out together, nothing passes through anything)
-  orbit: { thumb: [0.30, 0.30, 0.30, 0.70, 0.60], index: [0.20, 1.25, 0.30, 0.19], middle: [0.02, 1.30, 1.45, 0.90], ring: [-0.04, 1.38, 1.45, 0.90], pinky: [-0.10, 1.42, 1.40, 0.85] },
+  orbit: { thumb: [0.30, 0.30, 0.30, 0.70, 0.60], index: [0.25, 1.10, 0.60, 0.30], middle: [0.02, 1.62, 1.85, 1.15], ring: [-0.04, 1.66, 1.85, 1.15], pinky: [-0.10, 1.68, 1.80, 1.10] },
   twirl: { thumb: [-0.05, 0.1, 0.0, 0.25, 0.20], index: [0.02, 0.70, 1.05, 0.60], middle: [0.02, 0.62, 0.70, 0.36], ring: [-0.04, 0.60, 0.62, 0.32], pinky: [-0.12, 0.56, 0.56, 0.30] },
   // round a grenade
   ball: { thumb: [-0.02, 0.35, 0.05, 0.35, 0.30], index: [0.10, 0.62, 0.72, 0.40], middle: [0.01, 0.68, 0.78, 0.44], ring: [-0.08, 0.78, 0.82, 0.46], pinky: [-0.18, 0.86, 0.80, 0.44] },

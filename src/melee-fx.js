@@ -26,7 +26,7 @@ export const MELEE_FX = {
   balisong: { name: '鱗粉', trail: '#9aa6ff', glow: '#8f9cff', glowK: 1.2, rate: 0, hit: 'scales' },      // 揚羽: no glow of its own; a pinch of dust off a wing where it bites
   // boss trophies keyed by their item `motion` (they share a model kind with a buyable blade)
   tsurara: { name: '氷華', trail: '#c4ecff', glow: '#9fe4ff', glowK: 1.4, idle: 'frost', rate: 3, hit: 'shatter' },
-  oboro: { name: '朧月', trail: '#b49cff', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 1.6, hit: 'crescent' },
+  oboro: { name: '朧月', soft: 0.55, trail: '#d2d3dc', glow: '#a98cff', glowK: 1.5, idle: 'haze', rate: 1.6, hit: 'crescent' },
 };
 
 /** Blades without a signature: only the air they cut. */
