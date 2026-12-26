@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { clamp, damp } from './utils.js';
 import { ITEMS } from './items.js';
 import { holdOf, onto, newHold, handQ } from './arm-rig.js';
-import { POSES } from './arm-poses.js';
+import { POSES, FINGERS } from './arm-poses.js';
 import { GRIPS } from './arm-grips.js';
 import { sharedGeometry } from './weapon-models.js';
 import { revolverLeft, brassFall } from './revolver-motion.js';
@@ -195,14 +195,17 @@ export function updateGunHands(vm, s) {
   if (br > 0.001 && H.knob) {
     _v.copy(H.knob).applyQuaternion(G.bolt.quaternion).add(G.bolt.position);
     const b = H.ball || H.boltHold || (H.boltHold = boltHand());
-    const turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), fg = H.ball ? clamp((br - 0.80) / 0.20, 0, 1) : br;
+    const turn = _q.copy(G.bolt.quaternion).slerp(_q0, H.ball ? 0.55 : 0.35), go = H.ball?.push && vm._boltW > 0.80, fg = go ? 1 : H.ball ? clamp((br - 0.80) / 0.20, 0, 1) : br; if (go) for (const d in LET) LET[d].base = R.tgt[d].slice();
     R.mix(onto(b, _v, turn, _h), br, H.ball ? H.ball.f : 'knob', fg);
-    if (H.ball?.pull) { const bb = vm._bPrev ?? 0, a = sm01(clamp((bb - 0.12) / 0.10, 0, 1)), c = sm01(clamp((bb - 0.455) / 0.145, 0, 1)); if (a > 0.001) { R.mix(onto(H.ball.pull, _v, turn, _h), a * br, H.ball.pull.f, a * fg); const o = Math.sin(Math.PI * a) * br; R.nudge(0.008 * o, 0, 0); } if (c > 0.001) R.mix(onto(H.ball.push, _v, turn, _h), c * br, H.ball.push.f, c * fg); if (c > 0.001 && c < 0.999) { const o = Math.sin(Math.PI * c) * br; R.nudge(0.012 * o, 0.016 * o, 0.012 * o); } }      // lifted, hooked back, shoved home: three shapes, changed where the bolt stands still
-    if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e, 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
+    if (H.ball?.pull) { const bb = vm._bPrev ?? 0, a = sm01(clamp((bb - 0.12) / 0.10, 0, 1)), c = sm01(clamp((bb - 0.455) / 0.145, 0, 1)) * (1 - sm01(clamp(vm.ads * 2 - 0.4, 0, 1))); if (a > 0.001) { R.mix(onto(H.ball.pull, _v, turn, _h), a * br, H.ball.pull.f, a * fg); const o = Math.sin(Math.PI * a) * br; R.nudge(0.008 * o, 0, 0); } if (c > 0.001) R.mix(onto(H.ball.push, _v, turn, _h), c * br, H.ball.push.f, c * fg); if (c > 0.001 && c < 0.999) { const o = Math.sin(Math.PI * c) * br; R.nudge(0.012 * o, 0.016 * o, 0.012 * o); } }      // lifted, hooked back, shoved home: three shapes, changed where the bolt stands still. (Aiming, the hand stays the low hook under the line of sight: only the gun tells of the stroke)
+    if (go) {      // letting go: the little finger first, the thumb last, over a fifteenth of a second; the palm still lies on the ball when the first ones lift
+      for (const d in LET) { const L = LET[d], k = sm01((vm._boltW - 0.866 - L.at) / 0.048), t = R.tgt[d], open = FINGERS.reach[d], on = sm01(1 - br); for (let i = 0; i < t.length; i++) t[i] += (open[i] + (L.base[i] - open[i]) * on - t[i]) * k; }
+      const o = Math.sin(Math.PI * br); R.nudge(0.030 * o, 0.006 * o, 0.010 * o);
+    } else if (H.ball) { const o = Math.sin(Math.PI * br), e = Math.sqrt(o); R.mix(null, 0, 'reach', o * 0.8).nudge(0.034 * e, 0.004 * e, 0.004 * e); }      // on and off the ball: open, and a finger's breadth away from the handle
   }
   if (H.mag?.s) {      // a hand that lay along the side goes out round the edge of the chassis, not through it, and settles on the grip only when the fingers are back in place
-    const c = br > 0.001 ? Math.sin(Math.PI * br) ** 0.6 : 0, w = H.round = Math.max(c, damp(H.round || 0, 0, 16, dt)), k = 4 * off * (1 - off);
-    if (c > 0.001) R.mix(null, 0, 'reach', 0.85 * c);
+    const lets = vm._boltW > 0.80 && H.ball?.push, c = br > 0.001 ? Math.sin(Math.PI * br) ** (lets ? 1.2 : 0.6) : 0, w = H.round = Math.max(c, damp(H.round || 0, 0, 16, dt)), k = 4 * off * (1 - off);
+    if (c > 0.001 && !lets) R.mix(null, 0, 'reach', 0.85 * c);
     R.nudge(0.038 * w + 0.0018 * k + 0.0004 * off, 0, 0.006 * w);
   }
   // treating: both hands leave the gun (it hangs), view space → gun space
@@ -212,7 +215,7 @@ export function updateGunHands(vm, s) {
   R.end(dt, { ...(H.ball && br > 0.001 ? { rate: 70 } : null), trigger: vm.trigK || 0, squeeze: vm.kickZ > 0.01 ? 1 : MH ? MH.squeeze : 0 });
   // ---- left hand
   const rest = H.lAnchor ? onto(H.l, H.lAnchor.position, H.lTurns ? H.lAnchor.quaternion : null, _h) : _h.p.copy(H.l.p) && _h.q.copy(H.l.q) && _h;
-  if (m < 0 && vm.recoil) { rest.p.z += vm.recoil.handZ; rest.p.y += vm.recoil.handY; }      // the fore-end jumps in the support hand, the hand follows
+  if (m < 0 && vm.recoil) { rest.p.z += vm.recoil.handZ; rest.p.y += vm.recoil.handY; if (H.ball && vm._downL) { rest.p.y += 0.0035 * vm._downL; rest.p.z += 0.0025 * vm._downL; } }      // the fore-end jumps in the support hand, the hand follows
   L.begin(rest, H.l.f);
   const on = (hold, grp, out = _h2) => onto(hold, grp.position, grp.quaternion, out);
   const pouch = () => { _m.copy(G.group.matrixWorld).invert().multiply(vm.root.matrixWorld); _h2.p.copy(POUCH).applyMatrix4(_m); _h2.q.setFromRotationMatrix(_m).multiply(POUCH_Q); return _h2; };
@@ -286,6 +289,7 @@ export function updateGunHands(vm, s) {
   medProps(med, R, L, mk);
 }
 const _q0 = new THREE.Quaternion();
+const LET = { pinky: { at: 0 }, ring: { at: 0.009 }, middle: { at: 0.018 }, index: { at: 0.026 }, thumb: { at: 0.032 } };      // when each finger leaves the ball, as a share of the whole cycle
 
 /** What the off hand brings from the belt between thumb and finger: a shotgun shell / a single revolver round (the speedloader sits on the axis of the cylinder: revolver-motion.js). */
 let ROUNDS = null;

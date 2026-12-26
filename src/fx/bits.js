@@ -32,13 +32,15 @@ const SHAPES = {
   glass: { geo: () => mergeGeometries([shard(31, 1, 0.07, 0.62)]), max: 160, mat: { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.5, flatShading: true } },
   c9: { geo: () => brass(0.0192, 0.0049, 0.0048, 1, 1), max: 40, brass: true }, c556: { geo: () => brass(0.0447, 0.0048, 0.0032, 0.78, 0.865), max: 48, brass: true }, c762: { geo: () => brass(0.0512, 0.0060, 0.0044, 0.76, 0.86), max: 36, brass: true }, c84: { geo: () => brass(0.0692, 0.0075, 0.0049, 0.785, 0.835, 1), max: 24, brass: true, rough: 0.36, tint: '#cb9c55' }, c12: { geo: hull, max: 24, brass: true },
 };
+/** A spent case glints, it does not shine: whatever the sun does on it stays under a white wall in the sun, so no halo grows round it. */
+const calm = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '{ float hi = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= 0.75 / max(0.75, hi); }\n#include <opaque_fragment>'); };
 export const CASE_OF = { '9x19': 'c9', '11m': 'c9', '5.56': 'c556', '6.8': 'c762', '7.62': 'c762', '8.4': 'c84', '12g': 'c12' };
 const CASE_K = { '11m': 1.45, '6.8': 0.98 };
 
 export class Bits {
   constructor(scene, audio) { this.scene = scene; this.audio = audio; this.S = {}; this.grav = 9.8; for (const k in SHAPES) this.shape(k); }   // all at once: their shaders are ready before the first shot
   shape(k) {
-    let s = this.S[k]; if (s) return s; const D = SHAPES[k], g = D.geo(), mat = D.brass ? new THREE.MeshStandardMaterial({ color: D.tint || '#d9b266', vertexColors: true, metalness: k === 'c12' ? 0.25 : 0.95, roughness: D.rough || (k === 'c12' ? 0.5 : 0.27) }) : new THREE.MeshStandardMaterial({ color: '#ffffff', ...D.mat });
+    let s = this.S[k]; if (s) return s; const D = SHAPES[k], g = D.geo(), mat = D.brass ? new THREE.MeshStandardMaterial({ color: D.tint || '#d9b266', vertexColors: true, metalness: k === 'c12' ? 0.25 : 0.95, roughness: D.rough || (k === 'c12' ? 0.5 : 0.27) }) : new THREE.MeshStandardMaterial({ color: '#ffffff', ...D.mat }); if (D.brass) mat.onBeforeCompile = calm;
     const m = new THREE.InstancedMesh(g, mat, D.max); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (!D.brass) m.setColorAt(0, _c.set(1, 1, 1)); this.scene.add(m); return (this.S[k] = { m, L: [], i: 0, max: D.max, brass: !!D.brass, dirty: false });
   }
   /** Throw one piece. size: scale (chips: metres across; cases: 1), gy: floor below it. */
