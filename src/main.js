@@ -429,7 +429,7 @@ class Game {
     this.hud.setHighRate?.(highRate());
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range runs are always ノーマル, a boss raid runs at its own 難度 (loot, enemies and events too, not only the bosses)
     { const want = this.scavRun || this.storyRun || this.rangeMode ? 'normal' : (this.bossRaidPending ? this.bossRaidTier : this.raidTierChoice) || 'normal';
-      setRaidTier(P.gearValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
+      setRaidTier(P.entryValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     setMeleeSeen(this.profile.melee?.owned);
     setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
     this.hud.setRaidTier?.(raidTier());

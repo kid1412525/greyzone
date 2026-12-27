@@ -92,7 +92,7 @@ function card(id, sel, lv) {
 // ---- 作戦難度 ノーマル / 機密 / 極秘 (high-rate.js RAID_TIERS): needs a minimum gear value (GEAR)
 const TIER_KEY = 'greyzone_raid_tier';
 let tierSel = (() => { try { return localStorage.getItem(TIER_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
-const gearValue = (game) => { try { return game.profile.gearValue(); } catch (e) { return 0; } };
+const gearValue = (game) => { try { return game.profile.entryValue(); } catch (e) { return 0; } };
 const TIER_NOTE = {
   normal: '通常の作戦。',
   kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。ボスの体力 ×1.25（護衛 ×1.2）。',
@@ -111,7 +111,7 @@ function tierHTML(game) {
   if (!game?.profile) return '';
   const gv = gearValue(game);
   if (RAID_TIERS[tierSel].min > gv) tierSel = 'normal';
-  return `<div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値 ₵ ${fmt(gv)}</span></div>
+  return `<div class="gz-ms-tier"><div class="gz-ms-tier-h">作戦難度<em>RAID TIER</em><span>現在の装備価値（武器・頭・胴・リグ・バッグ本体）₵ ${fmt(gv)}</span></div>
     <div class="gz-ms-tier-row">${RAID_TIER_ORDER.map((id) => {
       const T = RAID_TIERS[id], lock = T.min > gv;
       return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === tierSel ? ' sel' : ''}${lock ? ' lock' : ''}" data-tier="${id}" ${lock ? 'disabled' : ''}>

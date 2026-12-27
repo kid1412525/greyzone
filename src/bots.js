@@ -62,27 +62,20 @@ const altAmmo = (cal, base, pmc) => {
   return pool.length ? wpick(pool) : null;
 };
 
-/** 機密 / 極秘: enemies load ammo one level higher within the same caliber (capped at the caliber's best). Idempotent. */
-const _upCache = {};
+/** 機密 / 極秘: enemies load ammo one level higher within the same caliber; 絶密: gold. Idempotent.
+ *  Gold (Lv5) is for the bosses, their guards and the mercenaries; everyone else stops at purple and only now and then carries it. Never red. */
+const GOLD_SOMETIMES = 0.1;
 export function upgradeBotAmmo(bot, tier = raidTier()) {
   if (tier !== 'kimitsu' && tier !== 'gokuhi' && tier !== 'zetsumitsu') return;
   const w = bot.weapon; if (!w?.ammoType || bot._ammoUp) return;
   bot._ammoUp = true;
-  const cur = w.ammoType;
-  if (tier === 'zetsumitsu') {   // Lv5 (gold), or the best the calibre has below that
-    const cal = ITEMS[cur].caliber, all = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) <= 5 && !AMMO_ALIAS[k]);
-    const top = Math.max(...all.map(ammoLv));
-    if (top > ammoLv(cur)) w.ammoType = pick(all.filter((k) => ammoLv(k) === top));
-    return;
-  }
-  if (!(cur in _upCache)) {
-    const cal = ITEMS[cur].caliber, lv = ammoLv(cur);
-    const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) > lv && ammoLv(k) <= 5);   // 赤の弾は敵に持たせない
-    const next = pool.length ? Math.min(...pool.map(ammoLv)) : 0;
-    _upCache[cur] = next ? pool.filter((k) => ammoLv(k) === next) : null;
-  }
-  const c = _upCache[cur];
-  if (c) w.ammoType = pick(c);
+  const cur = w.ammoType, lv = ammoLv(cur), cal = ITEMS[cur].caliber;
+  const elite = bot.K?.boss || bot.faction !== 'scav' || bot.kind === 'guard' || bot.kind?.startsWith('e_');
+  const cap = elite || Math.random() < GOLD_SOMETIMES ? 5 : 4;
+  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && !AMMO_ALIAS[k] && ammoLv(k) > lv && ammoLv(k) <= cap);
+  if (!pool.length) return;
+  const want = (tier === 'zetsumitsu' ? Math.max : Math.min)(...pool.map(ammoLv));
+  w.ammoType = pick(pool.filter((k) => ammoLv(k) === want));
 }
 
 // ---------------------------------------------------------------- model

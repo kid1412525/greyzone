@@ -188,7 +188,7 @@ function buildCache(g, x, z) {
 
 /** Gear-value gate (same thresholds as the normal raid tiers). */
 export const brGearMin = (tier) => RAID_TIERS[tier]?.min || 0;
-const gearOf = (P) => { try { return P.gearValue(); } catch (e) { return 0; } };
+const gearOf = (P) => { try { return P.entryValue(); } catch (e) { return 0; } };
 
 /** Weighted pick from RED_EXTRA: the dedicated mods (md_m7_* / md_mrad_* / md_kb_*) weigh RED_MOD_W, everything else 1. */
 export const RED_EXTRA_WEIGHTS = RED_EXTRA.map((id) => [id, /^md_(m7|mrad|kb)_|^br_\w+_x$/.test(id) ? RED_MOD_W : 1]);   // br_*_x: 赤の究極バレル (src/barrels.js)

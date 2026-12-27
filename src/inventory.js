@@ -431,6 +431,13 @@ export class Profile {
   }
 
   /** Value of what is at risk in a raid (equipment + pockets); the secure pouch and key pouch are never lost, so they don't count. */
+  /** What the entry requirement of a raid tier counts: the six worn things only, without what the rig and bag hold or what is in the pockets. */
+  entryValue() {
+    let v = 0;
+    for (const s of SLOTS) { const it = this.equip[s]; if (it) v += itemValue(it.grid ? { ...it, grid: null } : it); }
+    return v;
+  }
+
   gearValue() {
     let v = 0;
     for (const s of SLOTS) if (this.equip[s]) v += itemValue(this.equip[s]);
