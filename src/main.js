@@ -49,8 +49,11 @@ import { SEARCH_SOUND } from './audio-defs.js';
 import { downTick, clearDown } from './player-down.js';
 import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
 import { ITEMS, def } from './items.js';
+import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
 import { ballisticsOf, bulletSpeed, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
+// 赤の銃の弾は敵を抜ける: how many more enemies behind the first one a round reaches, and what each body takes off it
+const RED_PIERCE = 2, PIERCE_KEEP = 0.75;
 const BULLET_STEPS = [0, 12, 30, 60, 100, 150, 210, 280, 350, 420];
 import { wstats } from './mods.js';
 import { InventoryUI, uiConfirm } from './ui/inventory-ui.js';
@@ -749,13 +752,14 @@ class Game {
     const speed = bulletSpeed(wdef, ammoId);
     const b = { origin: origin.clone(), dir: dir.clone(), ammoId, shooter, wdef, withFx, zero, kG: 4.905 / (speed * speed), speed, s: 0, range, whizzed: false,
       from: shooter.pos.clone(), held: shooter === P ? { item: P.item, slot: P.slot } : null, kit: false, heard: null };   // 撃った時の場所と手の武器
+    b.pierce = shooter === P && typeof ammoId === 'string' && P.item && rarityOf(P.item) === 5 ? RED_PIERCE : 0; b.keep = 1; b.passed = null;
     if (withFx) {   // the streak flies at the round's own speed, as far as the world lets it
       const sa = new THREE.Vector3(), sd = new THREE.Vector3(), end = origin.clone();
       for (let i = 1; i < BULLET_STEPS.length; i++) {
         this.arcPoint(b, BULLET_STEPS[i - 1], sa); this.arcPoint(b, BULLET_STEPS[i], sd).sub(sa); const L = sd.length(); sd.divideScalar(L);
         const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
         let mT = w ? w.t : L, body = false;
-        for (const bt of this.bots.bots) { if (!bt.alive || bt === shooter || (bt.net && !bt.shown) || shooter.faction === bt.faction) continue; const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT); if (h && h.t < mT) { mT = h.t; body = true; } }   // the streak does not run on through a body
+        if (!b.pierce) for (const bt of this.bots.bots) { if (!bt.alive || bt === shooter || (bt.net && !bt.shown) || shooter.faction === bt.faction) continue; const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT); if (h && h.t < mT) { mT = h.t; body = true; } }   // the streak does not run on through a body
         end.copy(sa).addScaledVector(sd, mT); if (w || body) break;
       }
       this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB, b.speed);
@@ -792,7 +796,7 @@ class Game {
         if (h) { h0 = { ...h, ent: P }; mT = h.t; }
       }
       for (const bt of this.bots.bots) {
-        if (!bt.alive || bt === shooter || (bt.net && !bt.shown)) continue;
+        if (!bt.alive || bt === shooter || (bt.net && !bt.shown) || b.passed?.has(bt)) continue;
         if (shooter !== P && shooter.faction === bt.faction) continue;   // allies don't shoot through each other: rough check only
         const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT);   // against the visible model (src/bot-hit.js)
         if (h && h.t < mT) { h0 = { ...h, ent: bt }; mT = h.t; }
@@ -816,7 +820,12 @@ class Game {
         }
         if (this.rangeStep?.(b, sa, sd, mT, w)) return true;
       }
-      if (h0 || w) { this.landBullet(b, h0, w, sa, sd, mT); return true; }
+      if (h0 || w) {
+        const res = this.landBullet(b, h0, w, sa, sd, mT);
+        if (!(h0 && b.pierce > 0 && res?.penetrated)) return true;   // armour that stops it stops it
+        b.pierce--; b.keep *= PIERCE_KEEP; (b.passed ||= new Set()).add(h0.ent);
+        continue;   // the same stretch again, without the one it has been through
+      }
       b.s = t1;
     }
     if (b.s < b.range) return false;
@@ -826,12 +835,13 @@ class Game {
 
   landBullet(b, hit, wall, segO, segD, segT) {
     const P = this.player, { origin, dir, ammoId, shooter, wdef, withFx } = b;
+    let out = null;
     const end = segO.clone().addScaledVector(segD, segT);
     const maxT = origin.distanceTo(end);   // straight-line distance (falloff, hearing)
     if (shooter === P) this.shot = b.held;   // kills and mastery go to the gun that fired (tasks.js, mastery.js)
     if (hit) {
       const e = hit.ent;
-      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance
+      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT) * (b.keep ?? 1), wdef?.pierce || 0);   // damage falloff with distance
       if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
       const own = e === P;      // the player's own body: sparks, lint and mist would burst right before the eye and white out the picture, shot after shot (the red edge, the arc and the sound tell it)
       if (res.protectedBy && res.blocked) {
@@ -845,12 +855,14 @@ class Game {
       }
       e.hitAt = { t: this.time, p: end, dx: segD.x, dz: segD.z, k: typeof ammoId === 'string' && ITEMS[ammoId]?.pellets ? 2.2 : 1.7 };   // falls and bleeds from here (src/chars)
       e.hurt(hit.part, res, shooter.pos, shooter);
+      out = res;
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
       this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx, hitPower(ITEMS[ammoId]?.caliber));
     }
     this.shot = null;
+    return out;
   }
 
   // ------------------------------------------------ per-frame raid logic
