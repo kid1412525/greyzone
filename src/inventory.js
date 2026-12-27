@@ -546,7 +546,7 @@ function redBoost(tableName, t) {
 export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
   const t = LOOT_TABLES[tableName];
   const grid = new Grid(t.gw, t.gh);
-  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
+  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus + (raidTier() === 'zetsumitsu' ? 2 : 0);   // 絶密: fuller containers
   const redK = redBoost(tableName, t);
   const picked = [];
   for (let i = 0; i < rolls; i++) {
