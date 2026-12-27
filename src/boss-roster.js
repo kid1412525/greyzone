@@ -58,7 +58,7 @@ Object.assign(KINDS, {
   },
   b_kuroshio: {
     name: '密輸船長「黒潮」', faction: 'scav', hp: 2.1, aim: 0.02, react: [0.18, 0.35], view: 70, color: 0x1b2433, pants: 0x161b24, head: 0x8f6f58,
-    weapons: [['w_fal', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_762ap',
+    weapons: [['w_mk20', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_762ap',
     hat: 'cap', burst: [3, 5], courage: 1, boss: true,
   },
   e_kuroshio: {

@@ -20,7 +20,7 @@ import { kitAdd, BONE as B, S3, piece, build, free, halo, wearProp, ail, wearDow
 Object.assign(KINDS, {
   b_orihime: {
     name: '整備主任「織女」', faction: 'scav', hp: 2.2, aim: 0.025, react: [0.2, 0.38], view: 70, color: 0xc9c5ba, pants: 0xb9b5aa, head: 0x2a2620,
-    weapons: [['w_kr556', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
+    weapons: [['w_hk416', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
     hat: 'helmet', burst: [3, 6], courage: 0.85, boss: true,
   },
   e_orihime: {

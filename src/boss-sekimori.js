@@ -22,7 +22,7 @@ import { PUFF, DOT, STREAK, CLOUD, WISPY, RAGGED, BURST } from './fx/puffs.js';
 Object.assign(KINDS, {
   b_sekimori: {
     name: '水門番「堰守」', faction: 'scav', hp: 2.3, aim: 0.021, react: [0.2, 0.38], view: 62, color: 0x4a5148, pants: 0x32373a, head: 0x8a6650,
-    weapons: [['w_br762', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_762ap',
+    weapons: [['w_mk20', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_762ap',
     hat: 'helmet', burst: [3, 5], courage: 0.95, boss: true,
   },
   e_sekimori: {

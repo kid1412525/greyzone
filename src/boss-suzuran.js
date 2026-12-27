@@ -21,7 +21,7 @@ import { kitAdd, BONE as B, S3, piece, build, free, halo, wearProp, cloud, ring,
 Object.assign(KINDS, {
   b_suzuran: {
     name: '調合師「鈴蘭」', faction: 'scav', hp: 2.1, aim: 0.026, react: [0.22, 0.42], view: 56, color: 0x8a8050, pants: 0x6d663f, head: 0x20231f,
-    weapons: [['w_vector', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_9ap',
+    weapons: [['w_mpx', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_9ap',
     hat: 'hood', burst: [4, 8], courage: 0.9, boss: true,
   },
   e_suzuran: {

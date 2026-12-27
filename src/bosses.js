@@ -57,7 +57,7 @@ export function brWear(L, S) {
 const BOSS_KINDS = {
   b_goutetsu: {
     name: '指揮官「轟鉄」', faction: 'scav', hp: 2.0, aim: 0.02, react: [0.2, 0.4], view: 62, color: 0x24272a, pants: 0x1d1f21, head: 0x86644e,
-    weapons: [['w_lm556', 1]], armor: [['ar_bastion', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
+    weapons: [['w_hk416', 1]], armor: [['ar_bastion', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
     hat: 'helmet', burst: [6, 12], courage: 1, boss: true,
   },
   e_goutetsu: {
@@ -67,7 +67,7 @@ const BOSS_KINDS = {
   },
   b_misago: {
     name: '狙撃手「鶚」', faction: 'scav', hp: 1.5, aim: 0.005, react: [0.35, 0.6], view: 150, color: 0x4a5236, pants: 0x3a3f2c, head: 0x8a6c55,
-    weapons: [['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84hyb',
+    weapons: [['w_ssg08', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84hyb',
     hat: 'hood', burst: [1, 1], courage: 0.8, boss: true,
   },
   e_misago: {
@@ -77,7 +77,7 @@ const BOSS_KINDS = {
   },
   b_onikuma: {
     name: '処刑人「鬼熊」', faction: 'scav', hp: 2.4, aim: 0.03, react: [0.15, 0.3], view: 46, color: 0x4a2e22, pants: 0x2b211b, head: 0x7a5a46,
-    weapons: [['w_sa12', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_12buck',
+    weapons: [['w_usas', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_12buck',
     hat: 'helmet', burst: [2, 3], courage: 1, boss: true,
   },
   e_onikuma: {

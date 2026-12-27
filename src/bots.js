@@ -38,7 +38,7 @@ export const KINDS = {
   },
   boss: {
     name: '隊長「鉄壁」', faction: 'scav', hp: 1.7, aim: 0.024, react: [0.25, 0.45], view: 55, color: 0x2a2d2a, pants: 0x222420, head: 0x8a6650,
-    weapons: [['w_kr556', 1], ['w_lm556', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
+    weapons: [['w_hk416', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
     hat: 'helmet', burst: [3, 7], courage: 1, boss: true,
   },
   guard: {
