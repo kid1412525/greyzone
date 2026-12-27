@@ -26,7 +26,7 @@ export const RAID_TIERS = {
   zetsumitsu: { id: 'zetsumitsu', jp: '絶密', en: 'BLACK OPS', min: 5000000, mult: [0.2, 0.7, 3, 8, 14, 14], nullK: 0.08 },   // every enemy in class 5–6 with gold rounds (asked for 2026-12-27)
 };
 export const RAID_TIER_ORDER = ['normal', 'kimitsu', 'gokuhi', 'zetsumitsu'];
-export const BOSS_RAID_TIERS = RAID_TIER_ORDER.slice(0, 3);   // the boss raid keeps its three (fees and cases are set for those)
+export const BOSS_RAID_TIERS = RAID_TIER_ORDER;
 let tier = 'normal';
 export const raidTier = () => tier;
 export const raidTierDef = (t = tier) => RAID_TIERS[t] || RAID_TIERS.normal;
