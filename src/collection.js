@@ -230,7 +230,7 @@ export const shelfLevelOf = (n) => { let lv = 0; while (lv < SHELF_MAX && n >= S
 
 function shelfRec(P) { const c = ensureCollection(P); c.shelf = obj(c.shelf); return c.shelf; }
 
-/** Copies of `id` at hand, the stash first (stash + storage boxes), then what is carried (rig, pockets, backpack, secure pouch, key pouch); bag contents included:
+/** Copies of `id` at hand, the stash first (stash + storage boxes), then what is carried (rig, pockets, backpack, secure pouch — never the 鍵ポーチ); bag contents included:
  *  [{ it, grid, fir, units, why, carry }] (why = reason it can't be used, carry = not in the stash) */
 export function shelfCandidates(P, id) {
   const out = [];
@@ -245,7 +245,7 @@ export function shelfCandidates(P, id) {
     }
   };
   for (const g of stashGrids(P)) walk(g, false);
-  for (const g of P.carryGrids?.() || []) walk(g, true);
+  for (const g of P.carryGrids?.() || []) if (g !== P.keys) walk(g, true);   // 鍵ポーチの鍵は使うために入れてあるので飾らない
   return out;
 }
 
@@ -359,7 +359,7 @@ export function shelfItemCheck(P, it) {
   const st = shelfState(P, it.id);
   if (st.max) return '最大レベル';
   const c = shelfCandidates(P, it.id).find((x) => x.it === it);
-  if (!c) return '倉庫にも持ち物にもない';
+  if (!c) return P.keys?.items.includes(it) ? '鍵ポーチの中の物は飾れない' : '倉庫にも持ち物にもない';
   if (c.why) return c.why;
   if (st.firNeeded && !it.fir) return '1個目は出撃で持ち帰った物が必要';
   return '';
