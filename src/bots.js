@@ -1,6 +1,6 @@
 import { rarityOf } from './rarity.js';
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
-import { rateWeight, raidTier } from './high-rate.js';
+import { rateWeight, raidTier, highRate } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
 import { corpseCrate } from './corpse-crate.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
@@ -187,6 +187,7 @@ export class Bot {
         if (!(hid && armorLv(hid) >= 5)) hid = 'hm_maska';
       } else { aid = wpick([['ar_heavy', 1], ['ar_samurai', 1], ['ar_assault', 1]]); hid = wpick([['hm_heavy', 1], ['hm_fast', 1]]); }
     }
+    if (raidTier() === 'zetsumitsu' && this.K.boss && Math.random() < (highRate() ? 0.25 : 0.15)) { aid = 'ar_crimson'; hid = 'hm_crimson'; }   // 絶密: now and then a boss is in red (ハイレート more often)
     this.armor = aid ? newItem(aid, { dur: Math.round(ITEMS[aid].maxDur * rand(0.6, 1)) }) : null;
     this.helmet = hid ? newItem(hid, { dur: Math.round(ITEMS[hid].maxDur * rand(0.6, 1)) }) : null;
     // chest rig with spare ammo (lootable)
