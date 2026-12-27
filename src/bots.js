@@ -417,6 +417,8 @@ export class Bot {
     if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
     if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
     if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_gel', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_gel', 'm_gel', 'm_clear'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel'])));   // stimulants (med-fx.js)
+    // what comes off an enemy is battered: it was whole while worn, on the body it turns out to have 35–70 % left (a boss raid's ノーマル / 機密 lower it further: bosses.js brWear)
+    if (this.faction !== 'player') for (const o of [this.armor, this.helmet, this.rig]) if (o?.dur !== undefined && ITEMS[o.id].maxDur) o.dur = Math.min(o.dur, Math.round(ITEMS[o.id].maxDur * rand(0.35, 0.7)));
     this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
   }
 

@@ -38,7 +38,7 @@ export function brWear(L, S) {
   const P = BR_LOOT[S.tier] || BR_LOOT.normal;
   for (const o of L.grid.items) {
     const d = ITEMS[o.id];
-    if (d && WEAR_TYPES.has(d.type) && d.maxDur && o.dur !== undefined) o.dur = Math.round(d.maxDur * rand(P.wear[0], P.wear[1]));
+    if (d && WEAR_TYPES.has(d.type) && d.maxDur && o.dur !== undefined) o.dur = Math.min(o.dur, Math.round(d.maxDur * rand(P.wear[0], P.wear[1])));
   }
   if (P.misc >= 1) return;
   for (const { key, grid } of lootGrids(L)) {
