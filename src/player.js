@@ -797,9 +797,10 @@ export class Player {
         }
         const p0 = this.pumpT; this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
         // a bolt action throws the spent case out when the bolt comes to its stop: out of the port, up, to the right and a little back
-        if (d.modes.includes('bolt') && d.casing !== false && p0 < (g.vm?.hold?.ball ? 0.54 : 0.47) && this.pumpT >= (g.vm?.hold?.ball ? 0.54 : 0.47) && !this.dead) {
+        if (d.modes.includes('bolt') && d.casing !== false && p0 < (g.vm?.hold?.ball ? 0.505 : 0.47) && this.pumpT >= (g.vm?.hold?.ball ? 0.505 : 0.47) && !this.dead) {
           const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), port = g.effects.gunPoint?.(g, 'eject'), cp = port || this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); if (!port) cp.y -= 0.1;
-          g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1) * (g.vm?.hold?.ball ? 1.45 : 1)).add(new THREE.Vector3(0, rand(1.05, 1.3), 0)).addScaledVector(this.forward, rand(-0.25, 0.0)), d.caliber);
+          const over = !!g.vm?.hold?.ball, aim = this.adsK > 0.5, o = g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1) * (aim ? 1.6 : 1)).add(new THREE.Vector3(0, over && !aim ? rand(2.35, 2.6) : rand(1.05, 1.3), 0)).addScaledVector(this.forward, aim ? rand(0.3, 0.6) : rand(-0.25, 0.0)), d.caliber);      // (a hand on a ball stands right beside the port: the case goes over it)
+          if (over) o.w = rand(30, 42); if (aim) o.hide = 0.11;      // aiming, it would pass a hand's breadth from the eye, as big as the sun: it is seen from an arm's length on
         }
         if (this.pumpT >= 1) this.pumpT = -1;
       }

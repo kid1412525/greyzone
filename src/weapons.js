@@ -50,6 +50,7 @@ function mats() {
   MAT.lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4d8').multiplyScalar(2) });
   MAT.lampOff = new THREE.MeshStandardMaterial({ color: '#8d9298', metalness: 0.75, roughness: 0.22 });   // reflector behind its glass, light switched off
   MAT.trit = new THREE.MeshStandardMaterial({ color: '#d3e0c6', metalness: 0, roughness: 0.55, emissive: '#4dff7c', emissiveIntensity: 0.10 });   // luminous point of a sight: pale paint by day, a weak green glow in the dark
+  MAT.tritG = MAT.trit.clone(); MAT.tritG.color.set('#4fd06a');      // (金鵄: green by day as well)
   MAT.brass = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.9, roughness: 0.3 });
   return MAT;
 }
@@ -407,7 +408,7 @@ function irons(G, [y, zr, zf, comb], kind) {
 
 function buildGun(kind, variant) {
   const glb = window.__gzProceduralGuns ? null : ((variant && seen(getWeaponGLB(variant, !!NEAR), variant)) || seen(getWeaponGLB(kind, !!NEAR), kind));   // flag: debug/compare the fallback
-  if (glb) { const M0 = mats(), G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; G.variant = variant; if (at && !G.sightDn) irons(G, at, variant || kind); if (NEAR && kind !== 'revolver') sightDots(G, glb, M0.trit, kind === 'pistol', kind === 'pistol' && !variant ? 0.0019 : undefined); return G; }
+  if (glb) { const M0 = mats(), G = buildGunGLB(kind, glb), at = OLD_SCOPE[variant || kind]; G.variant = variant; if (variant === 'sniper_ssg08') G.group.traverse((o) => { if (o.material === M0.trit) o.material = M0.tritG; }); if (at && !G.sightDn) irons(G, at, variant || kind); if (NEAR && kind !== 'revolver') sightDots(G, glb, variant === 'sniper_ssg08' ? M0.tritG : M0.trit, kind === 'pistol', kind === 'pistol' && !variant ? 0.0019 : undefined); return G; }
   const M = mats();
   const g = new THREE.Group();
   const out = { group: g, muzzle: new THREE.Object3D(), mag: new THREE.Group(), stock: new THREE.Group(), pump: null, sightY: 0.07, sightZ: -0.1, eject: new THREE.Vector3(0.03, 0.05, -0.05) };
@@ -623,6 +624,8 @@ const PISTOLS = new Set(['pistol', 'revolver']);
 // player.js: mag_out 0.20, mag_in 0.62, reload_end 0.85 (empty / pistols) — the key frames line up with them.
 // Moves the gun and the magazine; the hands follow on the same timeline (gun-hands.js).
 /** Short spring "jolts" (mag seated, slide dropped, shell pushed in): position y / pitch / roll. */
+/** The bolt of a rifle held by its ball, 0 shut … 1 back, over the share b of the work: hauled back in a tenth of a second, still for as long while the hand turns over on the ball, shoved home. */
+const stroke = (b) => Math.min(1, Math.max(0, (b - 0.17) / 0.25) ** 1.35) * (1 - Math.min(1, Math.max(0, (b - 0.59) / 0.21) ** 1.5));
 function jolt(vm, y, p, r = 0) { vm.jyv = (vm.jyv || 0) + y; vm.jpv = (vm.jpv || 0) + p; vm.jrv = (vm.jrv || 0) + r; }
 // magazine offsets from its seat [m, x, y, z, tip, roll] (gun space): stripped out, carried to the belt, a fresh one brought up,
 // nose in, rocked straight, slammed home. It is below the screen while old and new change places (0.375-0.39).
@@ -630,7 +633,7 @@ const MAG_BOX = [[0.12, 0, 0, 0, 0, 0], [0.15, 0, -0.008, 0.001, 0.02, 0], [0.21
   [0.39, -0.10, -0.36, 0.12, 0.70, 0.3], [0.455, -0.045, -0.165, 0.052, 0.42, 0.14], [0.54, -0.003, -0.078, 0.021, 0.22, 0.02], [0.585, 0, -0.030, 0.005, 0.03, 0], [0.604, 0, -0.027, 0.004, 0.02, 0], [0.62, 0, 0, 0, 0, 0]];
 // a flush magazine in a long housing (金鵄): the hand is out of the picture for a moment only
 const MAG_FLUSH = [[0.12, 0, 0, 0, 0, 0], [0.15, 0, -0.010, 0.001, 0.02, 0], [0.225, -0.004, -0.095, 0.022, 0.16, 0.03], [0.342, -0.045, -0.150, 0.050, 0.40, 0.2], [0.375, -0.10, -0.36, 0.13, 0.85, 0.35],
-  [0.389, -0.10, -0.36, 0.12, 0.70, 0.3], [0.418, -0.045, -0.150, 0.048, 0.40, 0.14], [0.535, -0.003, -0.078, 0.021, 0.22, 0.02], [0.585, 0, -0.030, 0.005, 0.03, 0], [0.604, 0, -0.027, 0.004, 0.02, 0], [0.62, 0, 0, 0, 0, 0]];
+  [0.389, -0.10, -0.36, 0.12, 0.70, 0.3], [0.418, -0.045, -0.150, 0.048, 0.40, 0.14], [0.530, -0.003, -0.078, 0.021, 0.22, 0.02], [0.576, 0, -0.038, 0.006, 0.04, 0], [0.594, 0, -0.0335, 0.005, 0.03, 0], [0.603, 0, -0.026, 0.004, 0.02, 0], [0.612, 0, -0.012, 0.002, 0.01, 0], [0.619, 0, 0, 0, 0, 0]];
 // magazine inside a long grip (kind 'pdw'): no rocking while any of it is still in the well (97 mm deep)
 const MAG_GRIP = [[0.12, 0, 0, 0, 0, 0], [0.15, 0, -0.008, 0, 0, 0], [0.225, 0, -0.112, 0, 0, 0], [0.30, -0.045, -0.20, 0.045, 0.34, 0.18], [0.375, -0.10, -0.38, 0.13, 0.85, 0.35],
   [0.39, -0.10, -0.38, 0.12, 0.70, 0.3], [0.455, -0.030, -0.20, 0.030, 0.24, 0.10], [0.515, 0, -0.114, 0, 0, 0], [0.585, 0, -0.030, 0, 0, 0], [0.604, 0, -0.027, 0, 0, 0], [0.62, 0, 0, 0, 0, 0]];
@@ -708,16 +711,16 @@ function reloadPose(vm, s, pos, rx, ry, rz) {
     if (cross(0.15)) jolt(vm, 0.01, 0.06, 0.05);     // catch released
     if (cross(0.62)) jolt(vm, -0.035, -0.22, 0.1);   // pressed home: the gun dips under the palm
   } else if (ball) {      // five kilos: it sinks with the pull, hangs heavy on one arm while the other is away, is driven up by the new magazine and comes to rest late
-    const tug = seg(m, 0.115, 0.165) - seg(m, 0.175, 0.265), away = seg(m, 0.20, 0.36) - seg(m, 0.40, 0.56), push = seg(m, 0.535, 0.600) - seg(m, 0.615, 0.70), sw = seg(m, 0.10, 0.2) - seg(m, 0.62, 0.72), a = m * 21;
+    const tug = seg(m, 0.115, 0.165) - seg(m, 0.175, 0.265), away = seg(m, 0.20, 0.36) - seg(m, 0.40, 0.56), push = seg(m, 0.535, 0.600) - seg(m, 0.622, 0.70), sw = seg(m, 0.10, 0.2) - seg(m, 0.62, 0.72), a = m * 21;
     pos.y += -0.016 * tug - 0.020 * away + 0.012 * push + 0.0030 * sw * Math.sin(a * 0.9); pos.x += 0.0035 * sw * Math.sin(a * 0.55 + 0.7); pos.z += 0.010 * away;
     rx += -0.055 * tug - 0.075 * away + 0.045 * push + 0.012 * sw * Math.sin(a * 0.8 + 0.4); rz += 0.050 * tug + 0.085 * away - 0.035 * push + 0.014 * sw * Math.sin(a * 0.62); ry += 0.030 * away;
     { const meet = seg(m, 0.385, 0.53) - seg(m, 0.55, 0.61), drop = seg(m, 0.25, 0.375) - seg(m, 0.385, 0.50); pos.y += 0.008 * meet - 0.010 * drop; rx += 0.045 * meet - 0.030 * drop; rz -= 0.060 * meet - 0.030 * drop; ry += 0.035 * meet; }      // it never hangs still: the muzzle goes on sinking while one arm holds it, then the well is turned to meet the magazine
     if (cross(0.15)) jolt(vm, 0.10, 0.45, -0.30);      // it lets go: the gun springs up
-    if (cross(0.60)) { vm._seatT = 0; jolt(vm, 0.30, 0.95, -0.60); } if (m < 0.55 || m > 0.80) vm._seatT = 9; else vm._seatT = (vm._seatT ?? 9) + s.dt;      // seated: a knock from below that throws the gun up within a twentieth of a second and is gone after a fifth
-    { const q = vm._seatT, e = q < 0.050 ? Math.sin(q / 0.050 * 1.5708) : q < 0.30 ? Math.exp(-(q - 0.050) / 0.050) * Math.cos((q - 0.050) * 22) : 0; pos.y += 0.017 * e; rx += 0.040 * e; rz -= 0.026 * e; pos.z += 0.004 * e; }
+    if (cross(0.619)) { vm._seatT = 0; jolt(vm, 0.54, 1.75, -1.10); } if (m < 0.55 || m > 0.80) vm._seatT = 9; else vm._seatT = (vm._seatT ?? 9) + s.dt;      // seated: a knock from below that throws the gun up within a twentieth of a second and is gone after a fifth
+    { const q = vm._seatT, e = q < 0.050 ? Math.sin(q / 0.050 * 1.5708) : q < 0.30 ? Math.exp(-(q - 0.050) / 0.050) * Math.cos((q - 0.050) * 22) : 0; pos.y += 0.030 * e; rx += 0.074 * e; rz -= 0.048 * e; pos.z += 0.006 * e; }
     { const bk = seg(m, 0.625, 0.70) - (empty ? seg(m, 0.735, 0.84) : seg(m, 0.80, 0.97)); pos.z += (empty ? 0.016 : 0.042) * bk; pos.x += 0.010 * bk; pos.y -= 0.006 * bk; }      // drawn in to the shoulder while the hand goes forward: they meet half way, and the arm never has to stretch
     if (!empty && cross(0.945)) jolt(vm, -0.09, -0.38, 0.30);      // it sinks a little past the hip and comes up into it
-    if (cross(0.635)) jolt(vm, -0.16, -0.60, 0.48);      // and falls back into the hand that has gone forward
+    if (cross(0.635)) jolt(vm, -0.27, -1.02, 0.80);      // and falls back into the hand that has gone forward
   } else {
     if (cross(0.15)) jolt(vm, -0.06, -0.22, 0.14);  // mag release: it comes away with a tug
     if (cross(0.60)) jolt(vm, 0.20, 0.55, -0.30);      // seated: the heel of the hand drives it home and the whole gun jumps
@@ -1422,7 +1425,7 @@ export class ViewModel {
     pos.x += sp * -0.02; pos.y += sp * (this.mdef?.slot === 'secondary' ? 0.02 : -0.005); pos.z += sp * -0.01;      // low ready across the body: both hands and the receiver stay in the picture
     rx += sp * -0.36; ry += sp * 0.78; rz += sp * 0.30;
     { const r = sp * Math.min(1, s.move) * (s.grounded ? 1 : 0.2); rz += Math.sin(this.bob + 0.35) * 0.066 * r; ry += Math.sin(this.bob + 0.1) * 0.045 * r; rx += (0.020 * stp.arc - 0.050 * stp.land) * r; pos.x += Math.sin(this.bob) * 0.006 * r; }      // a figure of eight, the gun rolling 3-5 degrees with the shoulders
-    { const e = this.root.parent?.environmentIntensity ?? 0.5; if (MAT?.trit) MAT.trit.emissiveIntensity = damp(MAT.trit.emissiveIntensity, 0.10 + 0.50 * clamp((0.20 - e) / 0.14, 0, 1), 6, s.dt); }      // the luminous points of the sights: paint by day, a small green light where it is dark
+    { const e = this.root.parent?.environmentIntensity ?? 0.5; if (MAT?.trit) { const k = clamp((0.20 - e) / 0.14, 0, 1); MAT.trit.emissiveIntensity = damp(MAT.trit.emissiveIntensity, 0.10 + 0.50 * k, 6, s.dt); MAT.tritG.emissiveIntensity = damp(MAT.tritG.emissiveIntensity, 0.22 + 0.55 * k, 6, s.dt); } }      // the luminous points of the sights: paint by day, a small green light where it is dark
     // reload pose (reloadPose below): staged mag swap / shell loading / revolver dump, with impact jolts
     const o0 = [pos.x, pos.y, pos.z, rx, ry, rz], R = reloadPose(this, s, pos, rx, ry, rz); rx = R[0]; ry = R[1]; rz = R[2];
     if (s.reloadPhase != null) this._rlOff = null;      // tube guns ease out by themselves (tubeK)
@@ -1440,21 +1443,22 @@ export class ViewModel {
       // bolt action: lift the handle, pull it back, push it forward, lock it down
       const ball = this.hold?.ball, w = !ball ? 0 : s.pump >= 0 ? clamp(s.pump, 0, 1) : s.reload >= 0 && s.reloadEmpty ? (s.reload > 0.715 ? 0.13 + 0.87 * clamp((s.reload - 0.715) / 0.245, 0, 1) : 0) : 1;      // (hand on a ball: the first sixth of the time belongs to the recoil, then the hand goes over, takes hold, works the bolt and leaves)
       const b = ball ? clamp((w - 0.30) / 0.545, 0, 1) || (w > 0.5 ? 1 : 0) : s.pump >= 0 ? clamp(s.pump, 0, 1) : s.reload >= 0 && s.reloadEmpty && s.reloadPhase == null ? clamp((s.reload - 0.7) / 0.2, 0, 1) || 1 : 1;   // empty mag reload: work the bolt at the end
-      const lift = ball ? _sm(clamp(b / 0.2, 0, 1)) * (1 - _sm(clamp((b - 0.81) / 0.19, 0, 1))) : b < 0.2 ? b / 0.2 : b < 0.8 ? 1 : 1 - (b - 0.8) / 0.2;
-      const pull = ball ? Math.min(1, Math.max(0, (b - 0.17) / 0.27) ** 1.35) * (1 - Math.min(1, Math.max(0, (b - 0.54) / 0.26) ** 1.5)) : b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
+      const lift = ball ? _sm(clamp(b / 0.2, 0, 1)) * (1 - clamp((b - 0.81) / 0.19, 0, 1) ** 2.3) : b < 0.2 ? b / 0.2 : b < 0.8 ? 1 : 1 - (b - 0.8) / 0.2;
+      const pull = ball ? stroke(b) : b < 0.2 ? 0 : b < 0.5 ? (b - 0.2) / 0.3 : b < 0.8 ? 1 - (b - 0.5) / 0.3 : 0;
       this.gun.bolt.rotation.z = lift * 1.2;
       this.gun.bolt.position.z = (this.gun.bolt.userData.z ?? 0.03) + pull * (this.gun.sightDn && !this.gun.ironsDn ? 0.105 : 0.07);      // the remade rifles have the travel of a long cartridge
       if (this.item && !ITEMS[this.item.id].modes?.includes('bolt')) { this.gun.bolt.rotation.z = Math.max(this.gun.bolt.rotation.z, 1.2 * clamp(rc.slide * 3, 0, 1)); this.gun.bolt.position.z += clamp((rc.slide - 0.33) / 0.67, 0, 1) * 0.09; }      // 氷雨: self-loading, the bolt runs back with every shot
       this._boltReach = _sm(clamp(b / 0.15, 0, 1)) * (1 - _sm(clamp((b - 0.82) / 0.16, 0, 1))); this._boltPull = pull;
       if (ball) {      // turned to the left, so the hand on the ball stays in the picture from the first touch to the last; the stroke jerks the gun back, the lock-up throws it forward
-        const k = this._boltReach = _sm(clamp((w - 0.135) / 0.125, 0, 1)) * (1 - _sm(clamp((w - 0.900) / 0.100, 0, 1))), a = k * (1 - 0.45 * this.ads), pb = this._bPrev ?? 1; this._bPrev = b;
+        const k = this._boltReach = _sm(clamp((w - 0.135) / 0.125, 0, 1)) * (1 - _sm(clamp((w - 0.898) / 0.102, 0, 1))), a = k * (1 - 0.45 * this.ads), pb = this._bPrev ?? 1; this._bPrev = b; this._boltW = w;
         // the gun answers a moment after the hand: the weight coming onto the ball dips the right side, then the action is laid over to the left and held out in front, low, so that ball, handle and port stay in the picture and the fist stays small;
         // the end of the stroke hauls five kilos back and the muzzle up, closing shoves them forward
-        const bl = clamp((w - 0.030 - 0.30) / 0.545, 0, 1), pl = Math.min(1, Math.max(0, (bl - 0.17) / 0.27) ** 1.35) * (1 - Math.min(1, Math.max(0, (bl - 0.54) / 0.26) ** 1.5)), tail = this._boltTail = w < 1 ? 0 : Math.min(1, (this._boltTail || 0) + s.dt), w2 = w + tail / 0.88, want = _sm(clamp((w - 0.13) / 0.22, 0, 1)) * (1 - _sm(clamp((w2 - 0.885) / 0.19, 0, 1))), oq = this._boltOut = w < 1 || this._boltOut > 0.001 ? Math.max(want, (this._boltOut || 0) - s.dt / 0.12) : 0, out = oq * (1 - 0.6 * this.ads), dn = clamp((w - 0.812) / 0.034, 0, 1), bk = clamp((w2 - 0.885) / 0.11, 0, 1), down = Math.sin(dn * Math.PI / 2) * (bk > 0 ? Math.exp(-3.2 * bk) * Math.cos(bk * 4.7) * (1 - bk) : 1);      // down: the handle against its stop. The hand stays on the ball for another twentieth of a second, the gun leans over with it and comes back
-        const touch = _sm(clamp((w - 0.22) / 0.07, 0, 1)) * (1 - _sm(clamp((w - 0.31) / 0.10, 0, 1))), up = Math.sin(Math.PI * clamp((w - 0.30) / 0.17, 0, 1)), stop = pl ** 3, shut = _sm(clamp((w - 0.62) / 0.14, 0, 1)) * (1 - _sm(clamp((w - 0.80) / 0.14, 0, 1)));
-        rz += out * 0.21 + a * 0.048 * up - a * 0.060 * touch - 0.030 * a * shut - 0.045 * (1 - 0.3 * this.ads) * down; ry += out * 0.10; rx += out * 0.045 + a * (0.026 * stop - 0.012 * shut); pos.x -= out * 0.070; pos.y -= out * 0.012 + a * (0.006 * touch + 0.004 * stop) + 0.005 * down; pos.z += -out * (0.132 + 0.034 * pl) + a * (0.013 * stop - 0.007 * shut);
-        { const o = this.ads * _sm(clamp((w - 0.16) / 0.20, 0, 1)) * (1 - _sm(clamp((w - 0.80) / 0.20, 0, 1))); rz -= o * 0.46; pos.y -= o * (0.054 + 0.012 * pl); pos.x += o * 0.012; pos.z -= o * (0.060 + 0.090 * pl); }      // aiming: the eye stays on the target, the gun sinks out of the line of sight and is laid to the right, so the hand works below it and never comes before the eye
-        if (pb < 0.44 && b >= 0.44 && b < 0.8) jolt(this, 0.090, 1.25, 0.55); if (pb < 0.80 && b >= 0.80 && b < 1) jolt(this, -0.090, -1.30, -0.50); if (pb < 0.985 && b >= 0.985 && w < 0.95) jolt(this, -0.060, -0.30, -1.00);      // against the stop · home · the handle thrown down: each a hard knock of a twentieth of a second that swings out
+        const bl = clamp((w - 0.030 - 0.30) / 0.545, 0, 1), pl = stroke(bl), tail = this._boltTail = w < 1 ? 0 : Math.min(1, (this._boltTail || 0) + s.dt), w2 = w + tail / 0.88, want = _sm(clamp((w - 0.13) / 0.22, 0, 1)) * (1 - _sm(clamp((w2 - 0.885) / 0.19, 0, 1))), oq = this._boltOut = w < 1 || this._boltOut > 0.001 ? Math.max(want, (this._boltOut || 0) - s.dt / 0.12) : 0, out = oq * (1 - this.ads), dn = clamp((w - 0.814) / 0.030, 0, 1), bk = clamp((w2 - 0.852) / 0.16, 0, 1), down = dn * dn * (3 - 2 * dn) * (bk > 0 ? Math.exp(-2.2 * bk) * Math.cos(bk * 3.7) * (1 - bk) : 1), late = this._downL = damp(this._downL || 0, down, 34, dt);      // down: the handle against its stop. The gun is thrown over to the right in one picture, swings back past the middle within a twelfth of a second and settles; the fore-end hand follows a picture or two behind (gun-hands.js)
+        const touch = _sm(clamp((w - 0.22) / 0.07, 0, 1)) * (1 - _sm(clamp((w - 0.31) / 0.10, 0, 1))), up = Math.sin(Math.PI * clamp((w - 0.30) / 0.17, 0, 1)), stop = pl ** 3, shut = _sm(clamp((w - 0.645) / 0.12, 0, 1)) * (1 - _sm(clamp((w - 0.80) / 0.14, 0, 1)));
+        rz += out * 0.21 + a * 0.048 * up - a * 0.060 * touch - 0.030 * a * shut - 0.175 * down * (1 - this.ads); ry += out * 0.10; rx += out * 0.045 + a * (0.034 * stop - 0.016 * shut) - 0.021 * down; pos.x -= out * 0.070; pos.y -= out * 0.012 + a * (0.006 * touch + 0.004 * stop) + 0.012 * down * (1 - 0.6 * this.ads); pos.x += 0.004 * down * (1 - this.ads); pos.z += -out * (0.132 + 0.034 * pl) + a * (0.021 * stop - 0.010 * shut);
+        if (this.ads > 0.001) { const t = clamp((w - 0.80) / 0.20, 0, 1) - 1, o = this.ads * _sm(clamp((w - 0.16) / 0.20, 0, 1)) * -(2.1 * t * t * t + 1.1 * t * t), q = pl * pl * (3 - 2 * pl), up2 = _sm(clamp((w - 0.30) / 0.09, 0, 1)) * (1 - _sm(clamp((w - 0.40) / 0.12, 0, 1))), push = shut * (1 - q), D = down * this.ads;
+          rz += o * (-0.17 + 0.105 * up2) - 0.080 * D; rx += o * (0.040 * q - 0.022 * push) - 0.004 * D; pos.y -= o * (0.026 - 0.005 * up2 + 0.002 * q) + 0.004 * D; pos.x += o * (0.010 - 0.010 * up2 + 0.003 * q) + 0.005 * D; pos.z += o * (-0.105 + 0.040 * q - 0.030 * push); }      // aiming: the eye stays on the target. The gun sinks a finger's breadth, far enough for the hand to work below the line of sight, near enough for the ring to stay in the picture; it rolls to the left as the handle comes up, jumps back and noses up with the haul, runs forward and dips with the shove, is thrown to the right as the handle goes down; then one small swing past the middle and still
+        const jk = 1 - 0.55 * this.ads; if (pb < 0.42 && b >= 0.42 && b < 0.8) jolt(this, 0.110 * jk, 1.60 * jk, 0.70 * jk); if (pb < 0.80 && b >= 0.80 && b < 1) jolt(this, -0.100 * jk, -1.45 * jk, -0.55 * jk); if (pb < 0.985 && b >= 0.985 && w < 0.95) jolt(this, -0.050 * jk, -0.30 * jk, -0.45 * jk);      // against the stop · home · the handle thrown down: each a hard knock of a twentieth of a second that swings out
       } else if (s.pump >= 0) { const k = Math.sin(clamp(s.pump, 0, 1) * Math.PI); rz -= k * 0.3; rx += k * 0.09; pos.y += k * 0.03; pos.x -= k * 0.035; }   // roll the action toward the eye so the hand working the bolt shows
     }
     if (this.gun.slide) this.gun.slide.position.z = -0.07 + rc.slide * 0.036 * (s.magEmpty ? 0 : 1) + (s.reload >= 0 ? (this.slideHold || 0) + (this.slideTug || 0) : s.magEmpty ? (PISTOLS.has(this.kind) ? 0.035 : this.hold?.tap ? BOLT_BACK : 0) : 0);   // slide locks back on the last round and stays there through an empty reload
