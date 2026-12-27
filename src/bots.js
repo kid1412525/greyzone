@@ -1,3 +1,4 @@
+import { rarityOf } from './rarity.js';
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
 import { rateWeight, raidTier } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
@@ -163,7 +164,12 @@ export class Bot {
     this.health = foeHealth(this.K.hp * (this.game.wopsHpMul || 1) * (raidTier() === 'zetsumitsu' && this.faction !== 'player' && !this.K.boss ? 1.3 : 1), this.K.boss);   // 特殊作戦「敵が重装」(src/weekly-ops.js)
     this.home = home || { x, z };
     // equipment
-    const wid = wpick(this.K.weapons);
+    let guns = this.K.weapons;
+    if (raidTier() === 'zetsumitsu' && this.faction !== 'player') {   // 絶密: no cheap gun under gold rounds — 紫 or better (流民: 青 or better)
+      const floor = isElite(this) ? 3 : 2, good = guns.filter(([w]) => rarityOf(w) >= floor);
+      guns = good.length ? good : [['w_br762', 1], ['w_vector', 1], ['w_m1014', 1]];
+    }
+    const wid = wpick(guns);
     const wd = ITEMS[wid];
     this.weapon = newItem(wid, { loaded: wd.mag });
     if (wd.optic && (this.K.glass || Math.random() < 0.5)) this.weapon.mods = { sight: newItem(wd.optic) };      // rifles come with iron sights; those who live by them carry a scope
