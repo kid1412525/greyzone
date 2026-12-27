@@ -21,7 +21,7 @@ function when(t, long = false) {
   return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
 const mmss = (t) => `${p2(Math.floor((t || 0) / 60))}:${p2(Math.floor((t || 0) % 60))}`;
-const tierTag = (r) => (r.tier === 'kimitsu' ? ' <i class="gz-rl-tier gz-rl-t-kimitsu">機密</i>' : r.tier === 'gokuhi' ? ' <i class="gz-rl-tier gz-rl-t-gokuhi">極秘</i>' : '');
+const tierTag = (r) => (r.tier === 'kimitsu' ? ' <i class="gz-rl-tier gz-rl-t-kimitsu">機密</i>' : r.tier === 'gokuhi' ? ' <i class="gz-rl-tier gz-rl-t-gokuhi">極秘</i>' : r.tier === 'zetsumitsu' ? ' <i class="gz-rl-tier gz-rl-t-zetsumitsu">絶密</i>' : '');
 const signed = (v) => `${(v || 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(v || 0))}`;
 const whereOf = (r) => (r.status === 'survived' ? (r.extract ? `${esc(r.extract)} から脱出` : '脱出') : r.status === 'killed' ? `死因: ${esc(r.killedBy || '不明')}` : '時間切れ');
 

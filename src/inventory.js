@@ -517,7 +517,7 @@ function weightedPick(list, rnd, redK = 1) {
  */
 const _redK = new Map();
 function redBoost(tableName, t) {
-  const target = t.redBox?.[raidTier()];
+  const target = raidTier() === 'zetsumitsu' ? t.redBox?.gokuhi && Math.min(0.75, t.redBox.gokuhi * 1.3) : t.redBox?.[raidTier()];
   if (!target) return 1;
   const key = tableName + ':' + raidTier() + (highRate() ? ':hr' : '') + ':' + (raidMap() || '');   // per map: other maps' keys weigh 1/3 (high-rate.js)
   if (_redK.has(key)) return _redK.get(key);

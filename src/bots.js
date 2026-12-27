@@ -4,7 +4,7 @@ import { makeCorpse } from './corpse-loot.js';
 import { corpseCrate } from './corpse-crate.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
-import { ITEMS, def } from './items.js';
+import { ITEMS, def, AMMO_ALIAS } from './items.js';
 import { PART_LABEL, ammoLv, foeHealth } from './combat.js';
 import { newItem, Grid, generateLoot } from './inventory.js';
 import { clamp, damp, wrapAngle, rand, pick, lerp } from './utils.js';
@@ -57,7 +57,7 @@ const wpick = (list) => {
 };
 // non-default ammo for bots: weighted by def.botW (older AP/slug defs default 1.5); drifters never carry premium (minLv >= 15) rounds
 const altAmmo = (cal, base, pmc) => {
-  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && k !== base && (pmc || (ITEMS[k].minLv || 0) < 15))
+  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && k !== base && ammoLv(k) <= 4 && !AMMO_ALIAS[k] && (pmc || (ITEMS[k].minLv || 0) < 15))
     .map((k) => [k, ITEMS[k].botW ?? 1.5]);
   return pool.length ? wpick(pool) : null;
 };
@@ -65,13 +65,19 @@ const altAmmo = (cal, base, pmc) => {
 /** 機密 / 極秘: enemies load ammo one level higher within the same caliber (capped at the caliber's best). Idempotent. */
 const _upCache = {};
 export function upgradeBotAmmo(bot, tier = raidTier()) {
-  if (tier !== 'kimitsu' && tier !== 'gokuhi') return;
+  if (tier !== 'kimitsu' && tier !== 'gokuhi' && tier !== 'zetsumitsu') return;
   const w = bot.weapon; if (!w?.ammoType || bot._ammoUp) return;
   bot._ammoUp = true;
   const cur = w.ammoType;
+  if (tier === 'zetsumitsu') {   // Lv5 (gold), or the best the calibre has below that
+    const cal = ITEMS[cur].caliber, all = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) <= 5 && !AMMO_ALIAS[k]);
+    const top = Math.max(...all.map(ammoLv));
+    if (top > ammoLv(cur)) w.ammoType = pick(all.filter((k) => ammoLv(k) === top));
+    return;
+  }
   if (!(cur in _upCache)) {
     const cal = ITEMS[cur].caliber, lv = ammoLv(cur);
-    const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) > lv);
+    const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) > lv && ammoLv(k) <= 5);   // 赤の弾は敵に持たせない
     const next = pool.length ? Math.min(...pool.map(ammoLv)) : 0;
     _upCache[cur] = next ? pool.filter((k) => ammoLv(k) === next) : null;
   }
@@ -175,7 +181,11 @@ export class Bot {
     }
     upgradeBotAmmo(this);   // 機密 / 極秘: +1 ammo level
     this.wdef = wd;
-    const aid = wpick(this.K.armor), hid = wpick(this.K.helmet);
+    let aid = wpick(this.K.armor), hid = wpick(this.K.helmet);
+    if (raidTier() === 'zetsumitsu' && this.faction !== 'player') {   // 絶密: nobody comes lightly dressed
+      if (!(ITEMS[aid]?.armorClass >= 6)) aid = wpick([['ar_fortress', 1], ['ar_asura', 1]]);
+      if (!(ITEMS[hid]?.armorClass >= 5)) hid = 'hm_maska';
+    }
     this.armor = aid ? newItem(aid, { dur: Math.round(ITEMS[aid].maxDur * rand(0.6, 1)) }) : null;
     this.helmet = hid ? newItem(hid, { dur: Math.round(ITEMS[hid].maxDur * rand(0.6, 1)) }) : null;
     // chest rig with spare ammo (lootable)
@@ -460,7 +470,7 @@ export class Bot {
     // fire
     const dist = Math.hypot(dx, tgt.y - eye.y, dz);
     const mv = this.target?.vel ? Math.hypot(this.target.vel.x, this.target.vel.z) : 0;
-    let err = this.K.aim * (this.aimMul || 1) * (1 + dist / 45) * (1 + mv * 0.12) * lerp(2.2, 1, this.focus) * (this.hurtT > 0 ? 1.8 : 1) * (this.moveDir ? 1.4 : 1);
+    let err = this.K.aim * (this.aimMul || 1) * (raidTier() === 'zetsumitsu' && this.faction !== 'player' ? 0.75 : 1) * (1 + dist / 45) * (1 + mv * 0.12) * lerp(2.2, 1, this.focus) * (this.hurtT > 0 ? 1.8 : 1) * (this.moveDir ? 1.4 : 1);
     if (g.difficulty) err *= g.difficulty;
     if (this.blindT > 0) err *= 7;   // flashbanged: spraying blind
     const dir = new THREE.Vector3(dx, tgt.y - eye.y, dz).normalize();
@@ -528,7 +538,7 @@ export class Bot {
           this.awareness += seen.rear ? 0.2 : (this.state === 'combat' ? 1 : clamp(18 / seen.dist, 0.12, 2)) * 0.5;
         }
         if (this.awareness >= 1 || (seen.dist < 6 && !seen.rear)) {
-          if (!this.visible) { this.reactT = this.state === 'combat' ? rand(0.1, 0.25) : rand(this.K.react[0], this.K.react[1]); }
+          if (!this.visible) { this.reactT = this.state === 'combat' ? rand(0.1, 0.25) : rand(this.K.react[0], this.K.react[1]); if (raidTier() === 'zetsumitsu' && this.faction !== 'player') this.reactT *= 0.75; }
           this.visible = true;
           this.target = seen.e;
           this.lastSeen = { x: seen.x, y: seen.y, z: seen.z };

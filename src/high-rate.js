@@ -23,8 +23,10 @@ export const RAID_TIERS = {
   normal: { id: 'normal', jp: 'ノーマル', en: 'NORMAL', min: 0, mult: null, nullK: 1 },
   kimitsu: { id: 'kimitsu', jp: '機密', en: 'CLASSIFIED', min: 750000, mult: [0.55, 0.9, 1.7, 2.6, 3.2, 3.2], nullK: 0.4 },   // ≈ high-rate
   gokuhi: { id: 'gokuhi', jp: '極秘', en: 'TOP SECRET', min: 2500000, mult: [0.3, 0.8, 2.9, 6.8, 10, 10], nullK: 0.12 },     // ≈ twice that
+  zetsumitsu: { id: 'zetsumitsu', jp: '絶密', en: 'BLACK OPS', min: 5000000, mult: [0.2, 0.7, 3, 8, 14, 14], nullK: 0.08 },   // every enemy in class 5–6 with gold rounds (asked for 2026-12-27)
 };
-export const RAID_TIER_ORDER = ['normal', 'kimitsu', 'gokuhi'];
+export const RAID_TIER_ORDER = ['normal', 'kimitsu', 'gokuhi', 'zetsumitsu'];
+export const BOSS_RAID_TIERS = RAID_TIER_ORDER.slice(0, 3);   // the boss raid keeps its three (fees and cases are set for those)
 let tier = 'normal';
 export const raidTier = () => tier;
 export const raidTierDef = (t = tier) => RAID_TIERS[t] || RAID_TIERS.normal;

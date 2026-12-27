@@ -135,9 +135,17 @@ export const RECIPES = [
   { id: 'r_68fmj', lv: 4, out: ['a_68fmj', 40], items: [['l_bolts', 4], ['l_circuit', 2], ['l_fuse', 2]], time: 45 },
   { id: 'r_47ap', lv: 4, out: ['a_47ap', 40], items: [['l_bolts', 4], ['l_circuit', 1], ['l_fuse', 2]], time: 35 },
   // Lv5 — 金（伝説）弾薬: about an hour or more
-  { id: 'r_68hyb', lv: 5, out: ['a_68hyb', 30], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
-  { id: 'r_84hyb', lv: 5, out: ['a_84hyb', 20], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ssd', 1], ['l_tools', 2]], time: 90 },
-  { id: 'r_47hyb', lv: 5, out: ['a_47hyb', 30], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
+  { id: 'r_9g', lv: 5, out: ['a_9g', 40], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 50 },
+  { id: 'r_556g', lv: 5, out: ['a_556g', 40], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 55 },
+  { id: 'r_762g', lv: 5, out: ['a_762g', 30], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 60 },
+  { id: 'r_11g', lv: 5, out: ['a_11g', 30], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 50 },
+  { id: 'r_12apz', lv: 5, out: ['a_12apz', 30], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 50 },
+  { id: 'r_84g', lv: 5, out: ['a_84g', 20], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 70 },
+  { id: 'r_68g', lv: 5, out: ['a_68g', 30], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 60 },
+  { id: 'r_47g', lv: 5, out: ['a_47g', 30], items: [['l_bolts', 5], ['l_circuit', 2], ['l_tools', 1]], time: 55 },
+  { id: 'r_68hyb', lv: 5, out: ['a_68hyb', 15], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
+  { id: 'r_84hyb', lv: 5, out: ['a_84hyb', 10], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ssd', 1], ['l_tools', 2]], time: 90 },
+  { id: 'r_47hyb', lv: 5, out: ['a_47hyb', 15], items: [['l_bolts', 6], ['l_circuit', 3], ['l_ram', 1], ['l_tools', 1]], time: 60 },
 ];
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 

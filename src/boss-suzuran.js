@@ -64,7 +64,7 @@ function release(g, b, c) {
 // ---------------------------------------------------------------- how he fights
 AI.brewer = function aiBrewer(c, b, dt, tgt) {
   const S = c.squad, g = b.game, P = g.player, hp = b.health.total, struck = c.hp0 !== undefined && hp < c.hp0 - 0.5; c.hp0 = hp;
-  c.flaskCd = (c.flaskCd ?? rand(2.5, 4)) - dt; c.coldCd = (c.coldCd ?? 2) - dt; c.careCd = (c.careCd ?? 5) - dt; c.vials = c.vials ?? (S.tier === 'gokuhi' ? 6 : S.tier === 'kimitsu' ? 5 : 4);
+  c.flaskCd = (c.flaskCd ?? rand(2.5, 4)) - dt; c.coldCd = (c.coldCd ?? 2) - dt; c.careCd = (c.careCd ?? 5) - dt; c.vials = c.vials ?? (S.tier === 'zetsumitsu' ? 7 : S.tier === 'gokuhi' ? 6 : S.tier === 'kimitsu' ? 5 : 4);
   if (c.wind) {       // the arm is up: no shooting, slow steps
     c.wind.t -= dt; const h = b.v?.world(B.lHand) || b.eyePos(new THREE.Vector3()); c.wind.mesh.position.copy(h); b.reactT = Math.max(b.reactT, 0.2); b.moveDir = null; if (c.wind.t <= 0) release(g, b, c); return c.wind ? c.wind.to : tgt || undefined;
   }

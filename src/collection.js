@@ -136,7 +136,7 @@ export function collectItems(P, ids) {
 export function collectBossKill(P, bossId, tier = 'normal', t = 0) {
   if (!bossId) return;
   const c = ensureCollection(P);
-  const k = TIER_KEYS.has(tier) ? tier : 'normal';
+  const k = tier === 'zetsumitsu' ? 'gokuhi' : TIER_KEYS.has(tier) ? tier : 'normal';   // 絶密 kills count in the 極秘 column
   const b = (c.boss[bossId] = obj(c.boss[bossId])), e = (b[k] = obj(b[k]));
   e.n = (e.n | 0) + 1;
   if (!e.first) e.first = Date.now();

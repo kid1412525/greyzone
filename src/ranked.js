@@ -9,7 +9,7 @@ const KEY = 'greyzone_ranked', KEEP_MAX = 2000;
 export const RANKS = [
   { jp: 'ブロンズ', min: 0, fee: 0, color: '#c08a5a' }, { jp: 'シルバー', min: 300, fee: 15, color: '#b9c2c9' }, { jp: 'ゴールド', min: 800, fee: 25, color: '#e2b955' },
   { jp: 'プラチナ', min: 1500, fee: 35, color: '#7fd0c4' }, { jp: 'ダイヤ', min: 2500, fee: 45, color: '#8fb4f0' }, { jp: '灰王', min: 4000, fee: 60, color: '#f06a52' }];
-const TIER = { normal: 1, kimitsu: 1.25, gokuhi: 1.5 };
+const TIER = { normal: 1, kimitsu: 1.25, gokuhi: 1.5, zetsumitsu: 1.8 };
 
 export const rankedOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
 export const setRankedOn = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* */ } };

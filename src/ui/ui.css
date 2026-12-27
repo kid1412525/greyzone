@@ -2264,7 +2264,7 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-ms-tier-h { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--gz-text, #e8e4d8); margin-bottom: 8px; }
 .gz-ms-tier-h em { font-style: normal; font-size: 9px; letter-spacing: .25em; color: var(--gz-faint); }
 .gz-ms-tier-h span { margin-left: auto; font-size: 11px; color: var(--gz-dim); font-variant-numeric: tabular-nums; }
-.gz-ms-tier-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gz-ms-tier-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .gz-ms-tbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; background: rgba(20, 21, 20, .9); border: 1px solid var(--gz-line-2); color: #ddd8c8; font: inherit; cursor: pointer; text-align: left; }
 .gz-ms-tbtn b { font-size: 15px; letter-spacing: .1em; } .gz-ms-tbtn em { font-style: normal; font-size: 9px; letter-spacing: .25em; opacity: .7; }
 .gz-ms-tbtn small { font-size: 10.5px; color: var(--gz-dim); }
@@ -2276,7 +2276,8 @@ img.gz-thumb { object-fit: contain; pointer-events: none; user-select: none; dis
 .gz-ms-tbtn.lock small { color: #d0533f; }
 .gz-ms-tier-note { margin-top: 7px; font-size: 11px; color: var(--gz-dim); }
 .gz-rl-tier { font-style: normal; font-size: 10px; padding: 0 5px; margin-left: 4px; }
-.gz-rl-t-kimitsu { color: #f0e6ff; background: #7a45b8; } .gz-rl-t-gokuhi { color: #1a0606; background: #e0503a; }
+.gz-rl-t-kimitsu { color: #f0e6ff; background: #7a45b8; } .gz-rl-t-gokuhi { color: #1a0606; background: #e0503a; } .gz-rl-t-zetsumitsu { color: #f4d27a; background: #0b0b0c; }
+.gz-ms-t-zetsumitsu b { color: #f4d27a; } .gz-ms-t-zetsumitsu.sel { border-color: #d9a441; box-shadow: inset 0 0 0 1px #d9a441, 0 0 14px rgba(217, 164, 65, .4); background: rgba(10, 10, 11, .95); }
 .gz-res-stat b.gz-counting, .gz-res-ledger b.gz-counting { color: #9fe07a; text-shadow: 0 0 12px rgba(143, 191, 95, .55); }
 .gz-inv-profit { position: relative; }
 .gz-inv-profit.gz-counting b { color: #9fe07a; text-shadow: 0 0 12px rgba(143, 191, 95, .55); }

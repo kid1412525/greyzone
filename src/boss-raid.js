@@ -30,7 +30,7 @@ import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
 import { MAPS, mapMeta } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
-import { RAID_TIERS, RAID_TIER_ORDER, highRate, HIGH_RATE_BOSS } from './high-rate.js';
+import { RAID_TIERS, BOSS_RAID_TIERS, highRate, HIGH_RATE_BOSS } from './high-rate.js';
 import { COLLECT_IDS } from './collectibles.js';
 import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
 import { ensureSeason } from './seasons.js';
@@ -109,7 +109,7 @@ export function bossRaidDeployHTML(game, mapId) {
   const locked = lv < BR_LEVEL, gv = gearOf(P), gLock = brGearMin(selTier) > gv, poor = P.money < fee;
   const best = rec.best3[selTier]?.[mapId];
   const cl = selTier === 'normal' ? rec.cleared[mapId] || 0 : rec.clearedBy[selTier]?.[mapId] || 0;
-  const tabs = RAID_TIER_ORDER.map((id) => { const min = brGearMin(id), lk = min > gv;
+  const tabs = BOSS_RAID_TIERS.map((id) => { const min = brGearMin(id), lk = min > gv;
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><button class="gz-btn gz-forge-open" data-forge title="討伐章とボスの遺品から、専用の武器・塗装・飾りを作る">討伐工房</button><small>${esc(m?.name || '')}</small></b>
@@ -130,7 +130,7 @@ export function bindBossRaidBox(wrap, game) {
     const v = e.target.closest('[data-vow]'), b = e.target.closest('[data-btier]');
     if (v) toggleVow(v.dataset.vow);
     else if (!b) return;
-    else selTier = RAID_TIERS[b.dataset.btier] ? b.dataset.btier : 'normal';
+    else selTier = BOSS_RAID_TIERS.includes(b.dataset.btier) ? b.dataset.btier : 'normal';
     const cur = wrap.querySelector('.gz-ms-card.sel')?.dataset.map;
     if (cur) api.refresh(cur);
   });
@@ -281,7 +281,7 @@ function start(dir, spawn) {
   const pend = g.bossRaidPending;
   g.bossRaidPending = null;
   if (!pend || pend !== mapId || g.scavRun || g.rangeMode) return false;
-  const tier = RAID_TIERS[g.bossRaidTier] ? g.bossRaidTier : 'normal';
+  const tier = BOSS_RAID_TIERS.includes(g.bossRaidTier) ? g.bossRaidTier : 'normal';
   g.bossRaidTier = null;
   const P = g.profile, fee = brFee(mapId, tier);
   if (P.money < fee) { g.hud.toast('参加費が足りないため通常の出撃になった', 'warn'); return false; }

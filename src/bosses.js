@@ -17,7 +17,7 @@ import { raidTier } from './high-rate.js';
 import { bossCollectDrop } from './collectibles.js';   // コレクション品 rare corpse drop
 import { collectBossKill } from './collection.js';   // コレクション: kills per boss and difficulty
 // 作戦難度: boss / escort HP multipliers (機密 / 極秘 bosses soak noticeably more)
-const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.25, escort: 1.2 }, gokuhi: { boss: 1.5, escort: 1.4 } };
+const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.25, escort: 1.2 }, gokuhi: { boss: 1.5, escort: 1.4 }, zetsumitsu: { boss: 2, escort: 1.7 } };
 
 /** Boss id → its own boss-only red-tier backpack (items.js bp_*), dropped at BOSS_BAG_CHANCE per kill. */
 export const BOSS_BAG = { cmd: 'bp_goutetsu', snp: 'bp_misago', brt: 'bp_onikuma', kng: 'bp_kongo', hsm: 'bp_hisame', obr: 'bp_oboro' };
@@ -30,6 +30,7 @@ export const BR_LOOT = {
   normal: { wear: [0.05, 0.3], misc: 0.3, cash: 0.4, bag: 0.05 },
   kimitsu: { wear: [0.4, 0.85], misc: 0.8, cash: 0.9, bag: 0.1 },
   gokuhi: { wear: [0.85, 1], misc: 1, cash: 1, bag: 0.2 },
+  zetsumitsu: { wear: [0.9, 1], misc: 1, cash: 1, bag: 0.25 },
 };
 const WEAR_TYPES = new Set(['armor', 'helmet', 'rig']);
 /** Boss-raid corpse: worn gear + thinner pockets at lower difficulty (call before the boss-specific loot is stowed). */

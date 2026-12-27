@@ -433,8 +433,8 @@ class Game {
     setMeleeSeen(this.profile.melee?.owned);
     setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
     this.hud.setRaidTier?.(raidTier());
-    { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
-    if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
+    { const n = this.containers.addExtras(this.phys, raidTier() === 'zetsumitsu' ? 0.9 : raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
+    if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'zetsumitsu' ? '絶密作戦 — 敵は全員クラス5〜6の装甲とLv5の弾' : raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
     if (!this.storyRun) weeklyRaidStart(this, this.world.mapId || 'outskirts');   // 特殊作戦: (before the bots spawn: enemy HP rule) activate the chosen weekly operation (src/weekly-ops.js)
     if (!this.storyRun) this.bots.populate(this.world, sp);   // story: enemies come from the mission objectives
     if (!this.storyRun) spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
