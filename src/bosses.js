@@ -67,7 +67,7 @@ const BOSS_KINDS = {
   },
   b_misago: {
     name: '狙撃手「鶚」', faction: 'scav', hp: 1.5, aim: 0.005, react: [0.35, 0.6], view: 150, color: 0x4a5236, pants: 0x3a3f2c, head: 0x8a6c55,
-    weapons: [['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
+    weapons: [['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84hyb',
     hat: 'hood', burst: [1, 1], courage: 0.8, boss: true,
   },
   e_misago: {
@@ -621,7 +621,7 @@ class BossCtl {
       if (Math.random() < 0.15) put('l_gpu');
     } else if (id === 'snp') {
       put('l_optic');
-      put('a_84ap', { count: Math.round(rand(10, 20)) });
+      put('a_84hyb', { count: Math.round(rand(10, 20)) });
       put(Math.random() < 0.5 ? 'md_8x' : 'md_supp84');
       if (Math.random() < 0.4) put('l_lens');
       put('m_kit');
