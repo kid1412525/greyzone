@@ -583,7 +583,7 @@ export const ITEMS = {
   l_tools: { name: '工具セット', type: 'loot', w: 2, h: 1, price: 15500, color: '#a03030', desc: '' },
   l_paint: { name: '油彩画「灰の聖母」', type: 'loot', w: 3, h: 3, price: 10000000, rarity: 4, bulky: true, color: '#7a5a2e', desc: '戦前の美術館から消えた名画。重くかさばるが、とんでもない値が付く。' },
   l_diamond: { name: 'ダイヤモンド「紅涙」', short: 'ダイヤ', type: 'loot', w: 1, h: 1, price: 340000000, rarity: 5, color: '#e8323c', desc: '拳ほどの原石から削り出された大粒のダイヤ。1マスに収まる至宝で、見つかればそれだけで一財産になる。' },
-  l_scroll: { name: '古い掛け軸', type: 'loot', w: 2, h: 3, price: 6000000, rarity: 4, bulky: true, color: '#8a7a52', desc: '名のある絵師の掛け軸。丸めても場所を取る。' },
+  l_scroll: { name: '古い掛け軸', type: 'loot', w: 2, h: 3, price: 9000000, rarity: 4, bulky: true, color: '#8a7a52', desc: '名のある絵師の掛け軸。丸めても場所を取る。' },
   l_statue: { name: '黄金の仏像', type: 'loot', w: 3, h: 3, price: 12000000, rarity: 4, bulky: true, color: '#c9a23a', desc: '寺から持ち出された金の像。両手で抱えるほど大きい。' },
   l_gpu: { name: '演算カード', type: 'loot', w: 2, h: 1, price: 250000, color: '#2a3a2a', desc: '' },
   l_scanner: { name: '医療用スキャナー', type: 'loot', w: 2, h: 1, price: 94000, color: '#e0e6ea', desc: '' },
@@ -620,7 +620,7 @@ export const ITEMS = {
   l_thermal: { name: 'サーマル撮像モジュール', type: 'loot', w: 2, h: 1, price: 210000, color: '#2a2a30', desc: '熱源を映す撮像素子。兵器屋が血眼で探している。' },
   l_vaccine: { name: '試作ワクチン', type: 'loot', w: 1, h: 1, price: 280000, color: '#6ad0e0', desc: '研究所から持ち出された試作ワクチン。冷えたまま保たれている。' },
   l_coins: { name: '古金貨のコレクション', type: 'loot', w: 1, h: 1, price: 520000, color: '#d8a830', desc: '革袋に収められた古い金貨の数々。' },
-  l_egg: { name: '宝飾の卵「灰燼」', short: '宝飾卵', type: 'loot', w: 2, h: 2, price: 4000000, color: '#c83a4a', desc: '金と宝石で飾られた工芸品の卵。持ち出せれば一生遊んで暮らせる。' },
+  l_egg: { name: '宝飾の卵「灰燼」', short: '宝飾卵', type: 'loot', w: 2, h: 2, price: 6000000, color: '#c83a4a', desc: '金と宝石で飾られた工芸品の卵。持ち出せれば一生遊んで暮らせる。' },
   // boss-only valuables (src/bosses.js)
   l_cmdkey: { name: '指揮官の暗号認証キー', short: '認証キー', type: 'loot', w: 1, h: 1, price: 245000, bossOnly: true, color: '#8a1f1a', desc: '指揮官「轟鉄」が首から下げていた暗号認証キー。区画の物流網を握る鍵として高値で取引される。【ボス限定】' },
   l_optic: { name: '試作照準コアユニット', short: '照準コア', type: 'loot', w: 2, h: 1, price: 186000, bossOnly: true, color: '#3c5a6a', desc: '狙撃手「鶚」のスコープから外した試作の光学演算コア。【ボス限定】' },

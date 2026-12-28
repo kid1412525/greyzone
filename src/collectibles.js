@@ -11,21 +11,21 @@ import './keys.js';   // lk_safe table must exist before the drop entries are ad
 import { raidTier } from './high-rate.js';
 
 export const COLLECT_ITEMS = {
-  col_crow: { name: '黄金の鴉像「金烏」', short: '金烏', type: 'loot', w: 2, h: 2, price: 2400000, rarity: 5, collect: true, look: 'bird', color: '#d8a820',
+  col_crow: { name: '黄金の鴉像「金烏」', short: '金烏', type: 'loot', w: 2, h: 2, price: 4200000, rarity: 5, collect: true, look: 'bird', color: '#d8a820',
     desc: '三本足の鴉を象った黄金の像。灰が降る前、屋敷の床の間に鎮座していたという。瞳の紅玉だけが、いまも光を返す。' },
-  col_mask: { name: '翡翠の能面「泣女」', short: '泣女', type: 'loot', w: 2, h: 2, price: 1800000, rarity: 5, collect: true, look: 'mask', color: '#4aa88a',
+  col_mask: { name: '翡翠の能面「泣女」', short: '泣女', type: 'loot', w: 2, h: 2, price: 3500000, rarity: 5, collect: true, look: 'mask', color: '#4aa88a',
     desc: '一枚の翡翠から彫り出された能面。傾けると泣いているようにも笑っているようにも見える。劇場の地下金庫で見つかった。' },
-  col_globe: { name: '真鍮の天球儀', short: '天球儀', type: 'loot', w: 2, h: 2, price: 1500000, rarity: 5, collect: true, look: 'globe', color: '#b8923a',
+  col_globe: { name: '真鍮の天球儀', short: '天球儀', type: 'loot', w: 2, h: 2, price: 3000000, rarity: 5, collect: true, look: 'globe', color: '#b8923a',
     desc: '星の運行を刻んだ真鍮の天球儀。観測所の主が最後まで手放さなかった。環はまだ滑らかに回る。' },
-  col_katana: { name: '古刀「灰切」', short: '灰切', type: 'loot', w: 4, h: 1, price: 3200000, rarity: 5, collect: true, look: 'sword', color: '#c8ccd2',
+  col_katana: { name: '古刀「灰切」', short: '灰切', type: 'loot', w: 4, h: 1, price: 5000000, rarity: 5, collect: true, look: 'sword', color: '#c8ccd2',
     desc: '灰の中でも錆びなかったと伝わる古刀。拵えは朽ちたが、刃文は今も冴えている。刀掛けごと封じられていた。' },
-  col_crown: { name: '旧王朝の宝冠', short: '宝冠', type: 'loot', w: 2, h: 2, price: 5000000, rarity: 5, collect: true, look: 'crown', color: '#e0b830',
+  col_crown: { name: '旧王朝の宝冠', short: '宝冠', type: 'loot', w: 2, h: 2, price: 7000000, rarity: 5, collect: true, look: 'crown', color: '#e0b830',
     desc: '滅んだ王朝の戴冠式で使われた宝冠。大粒の宝石が散りばめられている。軍の保管庫の最奥に、布に包まれて眠っていた。' },
   col_medal: { name: '英雄勲章「白鷹」', short: '白鷹', type: 'loot', w: 1, h: 1, price: 1200000, rarity: 5, collect: true, look: 'medal', color: '#e8e4d4',
     desc: '最高位の武勲に贈られた白鷹の勲章。授かった将校の遺品箱から出てきた。小さいが、重みは別格だ。' },
-  col_vase: { name: '青磁の壺「雨過天青」', short: '青磁壺', type: 'loot', w: 2, h: 3, price: 2800000, rarity: 5, collect: true, keepSize: true, bulky: true, look: 'vase', color: '#8cc4b0',
+  col_vase: { name: '青磁の壺「雨過天青」', short: '青磁壺', type: 'loot', w: 2, h: 3, price: 7500000, rarity: 5, collect: true, keepSize: true, bulky: true, look: 'vase', color: '#8cc4b0',
     desc: '雨上がりの空の色と讃えられた青磁の壺。ひび一つなく残っていたのは奇跡に近い。割らずに持ち出せ。' },
-  col_musicbox: { name: '宝石箱オルゴール「夜想」', short: '夜想', type: 'loot', w: 2, h: 2, price: 1600000, rarity: 5, collect: true, look: 'musicbox', color: '#7a3a5a',
+  col_musicbox: { name: '宝石箱オルゴール「夜想」', short: '夜想', type: 'loot', w: 2, h: 2, price: 3200000, rarity: 5, collect: true, look: 'musicbox', color: '#7a3a5a',
     desc: '蓋を開くと夜想曲が流れる宝石箱。ゼンマイはまだ生きている。金庫の奥で、止まったはずの旋律を奏でていた。' },
 };
 
