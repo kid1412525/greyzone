@@ -11,6 +11,7 @@
 | `ambient.py` `space.py` | 環境音の繰り返しと単発、宇宙基地 |
 | `music.py` | 曲（VSCO 2 CE の楽器で演奏したオリジナル） |
 | `pack.py` | 1本ずつの音をまとめて Opus / AAC にし、位置の表（マニフェスト）を書く |
+| `real.py` | 合成音しか無かった音と、電子音を重ねていた UI 音を録音だけで作り直したもの（`x_ui` `x_world`、セット名 `r_*`）。素材の取得も行う。`pack.py` / `credits.py` を回した後はもう一度実行する |
 | `credits.py` | `public/audio/CREDITS.txt` と、ゲーム内に出す CC BY の一覧 `src/audio-credits.js` |
 
 ```

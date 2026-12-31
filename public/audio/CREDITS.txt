@@ -1954,3 +1954,192 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://freesound.org/s/348826/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: gallery, spot_pour, tunnel, valley
+
+================================================================================
+3. Sounds added later (tools/audio/real.py): x_ui, x_world
+================================================================================
+- buzzer.wav
+    author: 011-_11919_1-1011111
+    source: https://freesound.org/s/332563/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: card_deny
+- Single Bird Chirp 2
+    author: alegemaate
+    source: https://freesound.org/s/233254/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_bird
+- 29_Disparo_Arpon.wav
+    author: ChristianAnd
+    source: https://freesound.org/s/468854/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_shot
+- R19-39-Steam Hiss.wav
+    author: craigsmith
+    source: https://freesound.org/s/479296/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: mg_rattle, sk_shut, sz_ampoule
+- G44-02-Air Raid Siren.wav
+    author: craigsmith
+    source: https://freesound.org/s/438696/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_siren, sk_siren
+- Flood Water
+    author: EilasSFX
+    source: https://freesound.org/s/665139/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sk_valve, sk_wave
+- metal elevator door close
+    author: gamedog74
+    source: https://freesound.org/s/432495/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_clunk, power, sk_shut
+- Lift #4 (engine)
+    author: himura.kazuto
+    source: https://freesound.org/s/742725/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_lift
+- tubular bell.wav
+    author: johnnyguitar01
+    source: https://freesound.org/s/418424/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: reveal5
+- switch big breaker metal click on, off.flac
+    author: kyles
+    source: https://freesound.org/s/451933/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: card_ok, dm_clunk, ex_start, fk_wind, nvg_off, nvg_on, power
+- hum electric transformer in large room2.flac
+    author: kyles
+    source: https://freesound.org/s/453445/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_hum, power
+- welder sparks good detail1 short weld.flac
+    author: kyles
+    source: https://freesound.org/s/453689/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: or_beam, power
+- splash body dive into water pool.flac
+    author: kyles
+    source: https://freesound.org/s/637823/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_splash, sk_wave
+- waterfall wide reservoir water treatment plant close splashy movement4.flac
+    author: kyles
+    source: https://freesound.org/s/453683/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_roar, sk_wave
+- water river stream close nearby bright fast good detail.flac
+    author: kyles
+    source: https://freesound.org/s/637959/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: dm_river
+- welding.wav
+    author: labailey
+    source: https://freesound.org/s/79696/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: or_beam, or_mend
+- Disposable Camera Powerup
+    author: LexzachGames
+    source: https://freesound.org/s/432265/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: nvg_off, nvg_on, or_charge
+- Nikon D5100 DSLR Focus beep and shutter release.wav
+    author: louis0118
+    source: https://freesound.org/s/467880/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: laser
+- clinking of bottles
+    author: Luisa_Sanchez
+    source: https://freesound.org/s/816964/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sz_ampoule, sz_glass
+- PIN beep
+    author: LukaCafuka
+    source: https://freesound.org/s/759010/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: card_ok
+- Vial Breakage
+    author: magnuswaker
+    source: https://freesound.org/s/530116/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sz_ampoule
+- Leaky_Pipe_Valve_Turn.wav
+    author: mickyman5000
+    source: https://freesound.org/s/340643/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sk_valve
+- Stretch - Short
+    author: NearTheAtmoshphere
+    source: https://freesound.org/s/676988/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_wind
+- Drone Beep and Fly Away
+    author: qubodup
+    source: https://freesound.org/s/854646/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: or_chirp, or_down
+- Bubbles 001.wav
+    author: ristooooo1
+    source: https://freesound.org/s/539823/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_bubbles
+- Metal_Hatch_Small_Open_03
+    author: Rudmer_Rotteveel
+    source: https://freesound.org/s/718445/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: mg_lid, mg_rattle, or_down
+- Walkie Talkie power on
+    author: SEF7
+    source: https://freesound.org/s/701327/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ex_start
+- Walkie Talkie radio static
+    author: SEF7
+    source: https://freesound.org/s/701330/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: radio_blip, radio_static
+- Walkie Talkie button press tone
+    author: SEF7
+    source: https://freesound.org/s/701314/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: radio_blip
+- Rubber_Squeak_Type_03_192_Mono.wav
+    author: Sonicquinn
+    source: https://freesound.org/s/528419/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_shot, fk_wind
+- Referee whistle blow, gymnasium.wav
+    author: SpliceSound
+    source: https://freesound.org/s/218318/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: bl_whistle
+- Tick Tock
+    author: StarNinjas37
+    source: https://freesound.org/s/547305/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: ex_tick
+- bell1.wav
+    author: Tairblenn
+    source: https://freesound.org/s/549898/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: mg_bell
+- bell2.wav
+    author: Tairblenn
+    source: https://freesound.org/s/549897/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: mg_bell
+- Water Splash in Lake 02.wav
+    author: vero.marengere
+    source: https://freesound.org/s/524512/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_splash
+- Manhole Cover Moving
+    author: WolfpackBrickfilms
+    source: https://freesound.org/s/708772/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: mg_lid
+- VSCO 2: Community Edition (glockenspiel, harp, triangle, wind chimes, cymbal, wood block, ratchet)
+    author: Versilian Studios LLC. / Sam Gossner
+    source: https://github.com/sgossner/VSCO-2-CE
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: fk_wind, reveal0, reveal1, reveal2, reveal3, reveal4, reveal5
