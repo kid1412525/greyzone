@@ -70,7 +70,7 @@ export function buildLaunch(w) {
   w.damp = { haze: 1.1, near: 26, areas: [
     [48.05, -80, 59.95, -34.4, 0.66, wet], [28.3, -51.7, 45.7, -34.3, 0.50, { y: 0.012, in: 1, edge: 0.4 }], [62.3, -51.7, 79.7, -34.3, 0.62, { y: 0.012, in: 1, edge: 0.3 }], [28.3, -31.7, 45.7, -20.3, 0.36, { y: 0.012, in: 1, edge: 0.6 }],
     [12, -45.8, 27.9, -42.2, 0.62, { y: 0.012, in: 1, edge: 0.4 }], [80.1, -45.8, 96, -42.2, 0.62, { y: 0.012, in: 1, edge: 0.4 }],
-    [-83.6, -45.4, -60.6, 1.4, 0.40, { y: 0.046, in: 1, edge: 0.8, shine: 0.9 }],
+    [-83.6, -45.4, -60.6, 1.4, 0.30, { y: 0.046, in: 1, edge: 3.5, shine: 0.6, dark: 0.7 }],
     [25, -53, 47.4, 9, 0.46, { y: PAD_Y + 0.006 }], [60.6, -53, 83, 9, 0.46, { y: PAD_Y + 0.006 }], [47.4, -9, 60.6, 9, 0.44, { y: PAD_Y + 0.006 }],
     [-118, 30.4, 106, 37.6, 0.50], [-45.6, -84, -38.4, 30, 0.48], [-45.6, 38, -38.4, 120, 0.48], [12, -103.6, 100, -98.4, 0.48], [100.4, -98, 105.6, 30, 0.46], [97, 67, 117, 101, 0.50, { yard: 1 }], [-66, -97, 11, -89, 0.46, { yard: 1 }], [-59.5, -45, -46.5, 1, 0.46, { yard: 1 }]],
   rooms: [[28, 0, -52, 46, 4.4, -34, 38, 1.8, -42], [62, 0, -52, 80, 4.4, -34, 71, 1.8, -42], [28, 0, -32, 46, 4.4, -20], [-84, 0, -46, -60, 24, 2, -74, 2.6, -16]] };
@@ -136,7 +136,7 @@ export class LaunchRuntime {
     { x: 64, y: 11, z: -12, yaw: E, to: { x: 64, z: -34 }, kind: 'drifter', p: 0.5, arc: 1.2 },        // launcher deck, east side
     { x: 53.6, y: 15, z: -12.8, yaw: N, kind: 'guard', p: 0.45, arc: 1.4 },                              // umbilical tower, second level
     { x: -88, y: 5.25, z: -30, yaw: E, to: { x: -88, z: -12 }, kind: 'drifter', p: 0.55 },               // assembly building: gallery over the high bay
-    { x: -84, y: 4.65, z: 62, yaw: N, to: { x: -70, z: 62 }, kind: 'guard', p: 0.6 },                    // firing room
+    { x: -68.6, y: 4.65, z: 60, yaw: W, to: { x: -68.6, z: 80 }, kind: 'guard', p: 0.6 },                    // firing room
     { x: 20, y: 3.6, z: 96, yaw: N, kind: 'drifter', p: 0.4, arc: 1.3 },                                // press stand, top row
   ];
 }
@@ -145,7 +145,7 @@ export class LaunchRuntime {
 export const MAP_VIEW = {
   title: 'CAPE AMANO LAUNCH SITE — TACTICAL MAP',
   grid: { start: -125, step: 50, count: 5 },
-  areas: [['組立棟', -82, -22], ['衛星整備棟', -90, 12], ['発射管制棟', -74, 72], ['射点', 54, -4], ['火炎溝', 54, -62], ['液体水素タンク', 100, -98], ['液体酸素タンク', 98, 50], ['火薬庫', -28, -108], ['アンテナ丘', -101, -102], ['消防車庫', -28, 46], ['発電棟', 16, 46], ['報道席', 24, 98], ['揚陸岸壁', 106, 76], ['クローラー道路', -28, -22], ['給水塔', 6, -72]],
+  areas: [['組立棟', -82, -22], ['衛星整備棟', -90, 12], ['発射管制棟', -74, 72], ['射点', 73, 0], ['火炎溝', 54, -62], ['液体水素タンク', 100, -98], ['液体酸素タンク', 98, 50], ['火薬庫', -28, -108], ['アンテナ丘', -101, -102], ['消防車庫', -28, 46], ['発電棟', 16, 58], ['報道席', 24, 98], ['揚陸岸壁', 106, 76], ['クローラー道路', -28, -22], ['給水塔', 6, -72]],
   roads: [[-125, 30, 108, 38], [-46, -84, -38, 125], [10, -104, 106, -98], [100, -98, 106, 66], [-60, -32, -16, -12]],
   drawExtra(c, mv) {
     const X = (x) => mv.wx(x), Z = (z) => mv.wz(z), box = (r) => [X(r.x0), Z(r.z0), X(r.x1) - X(r.x0), Z(r.z1) - Z(r.z0)]; c.save();
@@ -154,7 +154,7 @@ export const MAP_VIEW = {
     c.fillStyle = 'rgba(10,10,12,0.55)'; c.fillRect(...box(TRENCH)); c.fillRect(...box(TRENCH_RAMP)); c.fillStyle = 'rgba(200,160,32,0.35)'; c.fillRect(...box(RAMP_W)); c.fillRect(...box(TRENCH_RAMP));
     c.strokeStyle = 'rgba(120,170,200,0.85)'; c.setLineDash([4, 3]); for (const r of [ROOM_A, ROOM_B, ROOM_C]) c.strokeRect(...box(r)); c.setLineDash([]);
     c.font = '600 11px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-    for (const [x, z, t] of [[4, -22, '搬入斜路'], [54, -90, '火炎溝の口'], [18, -44, '射点地下 西口'], [90, -44, '射点地下 東口']]) { const px = X(x), pz = Z(z); c.fillStyle = 'rgba(0,0,0,0.7)'; c.beginPath(); c.arc(px, pz, 5, 0, 6.3); c.fill(); c.strokeStyle = '#d8b040'; c.lineWidth = 1.4; c.beginPath(); c.arc(px, pz, 5, 0, 6.3); c.stroke(); mv.label(c, t, px + 8, pz + 4, '#e0c070'); }
+    for (const [x, z, t] of [[4, -22, '搬入斜路'], [54, -90, '火炎溝の口'], [18, -44, '西口'], [90, -44, '']]) { const px = X(x), pz = Z(z); c.fillStyle = 'rgba(0,0,0,0.7)'; c.beginPath(); c.arc(px, pz, 5, 0, 6.3); c.fill(); c.strokeStyle = '#d8b040'; c.lineWidth = 1.4; c.beginPath(); c.arc(px, pz, 5, 0, 6.3); c.stroke(); if (t === '西口') { c.textAlign = 'right'; mv.label(c, t, px - 8, pz + 4, '#e0c070'); c.textAlign = 'left'; } else if (t) mv.label(c, t, px + 8, pz + 4, '#e0c070'); }
     c.restore();
   },
 };

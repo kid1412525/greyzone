@@ -95,20 +95,33 @@ const SEA_T = { value: 0 };
 export const seaTime = (t) => { SEA_T.value = t; };
 /** Open sea behind the reef: three sets of swell in the normals, foam where it runs up the stones. */
 function seaMat() {
-  const m = new THREE.MeshStandardMaterial({ color: '#1c2b30', roughness: 0.10, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color: '#1d3138', roughness: 0.17, metalness: 0 });
   m.onBeforeCompile = (sh) => {
     lightVolumeShader(sh); sh.uniforms.uSeaT = SEA_T;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = ( modelMatrix * vec4( position, 1.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSeaT; varying vec3 vSea;\nfloat sh2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }\nfloat sn2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( sh2( i ), sh2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( sh2( i + vec2( 0.0, 1.0 ) ), sh2( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }')
       .replace('#include <normal_fragment_maps>', `
-      { vec2 P = vSea.xz, Q = P + vec2( sn2( P * 0.11 ), sn2( P * 0.13 + 7.0 ) ) * 5.0; float pw = max( length( dFdx( P ) ), length( dFdy( P ) ) ), k = 0.42, A = 0.12; vec2 s = vec2( 0.0 );
-        for ( int i = 0; i < 9; i ++ ) { float a = 3.05 + 1.25 * sin( float( i ) * 2.4 + 0.7 ), f = 1.0 - smoothstep( 0.5, 1.8, pw * k ); vec2 d = vec2( cos( a ), sin( a ) ); s += d * cos( dot( d, Q ) * k - sqrt( 9.8 * k ) * uSeaT * 0.8 + float( i ) * 1.9 ) * A * f; k *= 1.55; A *= 0.86; }
-        s *= mix( 0.35, 1.2, sn2( P * 0.035 + 3.0 ) );
+      { vec2 P = vSea.xz, Q = P + vec2( sn2( P * 0.11 ), sn2( P * 0.13 + 7.0 ) ) * 5.0; float pw = max( length( dFdx( P ) ), length( dFdy( P ) ) ), k = 0.34, A = 0.075; vec2 s = vec2( 0.0 );
+        for ( int i = 0; i < 10; i ++ ) { float a = 3.05 + 1.25 * sin( float( i ) * 2.4 + 0.7 ), f = 1.0 - smoothstep( 0.5, 1.8, pw * k ); vec2 d = vec2( cos( a ), sin( a ) ); s += d * cos( dot( d, Q ) * k - sqrt( 9.8 * k ) * uSeaT * 0.8 + float( i ) * 1.9 ) * A * f; k *= 1.62; A *= 0.99; }
+        float gust = sn2( P * 0.021 + vec2( uSeaT * 0.05, 3.0 ) ) * 0.6 + sn2( P * 0.07 - uSeaT * 0.04 ) * 0.4; s *= mix( 0.45, 1.25, gust );
+        /* white horses: short torn crests that come and go, only where the wind lies; shallow water is green */
+        vec2 C = P * vec2( 0.34, 0.085 ) + vec2( uSeaT * 0.33, sn2( P * 0.06 ) * 2.0 ); float cr = sn2( C ) * 0.62 + sn2( C * 2.7 + 5.0 ) * 0.38, life = sn2( floor( C * 0.5 ) + floor( uSeaT * 0.23 ) ), fo = smoothstep( 0.80 - 0.10 * gust, 0.90 - 0.08 * gust, cr ) * smoothstep( 0.35, 0.7, sn2( P * 1.7 + uSeaT * 0.2 ) + 0.18 ) * ( 1.0 - smoothstep( 50.0, 300.0, vViewPosition.z ) );
+        diffuseColor.rgb = mix( mix( vec3( 0.050, 0.105, 0.100 ), diffuseColor.rgb, smoothstep( 116.0, 142.0, P.x + 6.0 * gust ) ), vec3( 0.62, 0.66, 0.66 ), fo * 0.75 ); roughnessFactor = mix( roughnessFactor, 0.85, fo );
         normal = normalize( ( viewMatrix * vec4( normalize( vec3( - s.x, 1.0, - s.y ) ), 0.0 ) ).xyz ); }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.24, clamp( vViewPosition.z / 140.0, 0.0, 1.0 ) );');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.34, clamp( vViewPosition.z / 220.0, 0.0, 1.0 ) );');
   };
   m.name = 'puddle: sea'; m.customProgramCacheKey = () => 'gz-launch-sea'; return m;
 }
+
+/** Where the swell runs up the revetment: a ribbon of torn foam along the water's edge that breathes with the waves. */
+function surf(w) {
+  if (!w.props.on) return; const p = [], u = [], idx = []; let k = 0;
+  for (let z = -186; z <= 186; z += 2) { const s = shoreX(z), q = inQ(z); for (const [d, v] of [[2.9, 0], [5.4, 0.5], [9.5, 1]]) { p.push(q ? s + 0.05 + v * 3 : s + d, q ? SEA_Y + 0.03 : Math.max(SEA_Y + 0.03, -d * 0.42 + 0.05), z); u.push(z, v); } if (k) { const b = k * 3; for (const j of [0, 1]) idx.push(b - 3 + j, b + j, b - 2 + j, b - 2 + j, b + j, b + 1 + j); } k++; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { g.setIndex(idx.slice().reverse()); g.computeVertexNormals(); }
+  SURF ||= (() => { const m = new THREE.MeshStandardMaterial({ color: '#c9d0cf', roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.onBeforeCompile = (sh) => { lightVolumeShader(sh); sh.uniforms.uSeaT = SEA_T; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSf = uv;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSeaT; varying vec2 vSf; float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); } float n2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h2( i + vec2( 0.0, 1.0 ) ), h2( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }').replace('#include <map_fragment>', `{ float z = vSf.x, v = vSf.y, w = 0.5 + 0.5 * sin( uSeaT * 0.62 + n2( vec2( z * 0.07, 1.0 ) ) * 9.0 ), lip = 0.12 + 0.30 * ( 1.0 - w ) + 0.10 * n2( vec2( z * 0.6, uSeaT * 0.15 ) ); vec2 q = vec2( z * 1.6, v * 9.0 - uSeaT * 0.25 ); float net = abs( n2( q ) - 0.5 ) + abs( n2( q * 2.3 + 3.0 ) - 0.5 ) * 0.6; float a = smoothstep( lip - 0.03, lip + 0.02, v ) * ( smoothstep( lip + 0.16, lip, v ) * 0.75 + smoothstep( 0.20, 0.05, net ) * ( 1.0 - smoothstep( 0.35, 1.0, v ) ) * 0.8 ); diffuseColor.a *= clamp( a, 0.0, 0.92 ); }`); }; m.customProgramCacheKey = () => 'gz-launch-surf'; return m; })();
+  const m = new THREE.Mesh(g, SURF); m.receiveShadow = true; m.renderOrder = 1.2; m.name = 'surf'; w.objects.add(m);
+}
+let SURF = null;
 
 /** The drawn ground: concrete, soil and beach as three meshes on a 2 m grid, the sea, and what stands on the horizon. */
 export function ground(w, K) {
@@ -137,8 +150,8 @@ export function ground(w, K) {
   layer((x, z) => !isHard(x, z) && x < shoreX(z), launchHeight, soilTint, M.soil, 8);
   layer((x, z) => x >= shoreX(z) && x < shoreX(z) + 60 && !inQ(z), launchHeight, (c, x, z, y) => c.set(y < SEA_Y + 0.5 ? '#3d3c34' : '#777264').multiplyScalar(1.5), M.grit, 4);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 2000, 1, 1).rotateX(-Math.PI / 2), seaMat()); sea.position.set(LN_HALF - 20 + 750, SEA_Y, 0); sea.receiveShadow = true; w.objects.add(sea); sea.userData.noLV = true;
-  hills(w, K);
-  w.grassAt = (x, z, out) => { if (isHard(x, z) || Math.abs(x) > 150 || Math.abs(z) > 150 || x > shoreX(z) - 5) return false; const a = nz(x * 0.021, z * 0.021) * 0.5 + 0.5; out.d = clamp(0.35 + a * 0.9, 0, 1); out.dry = clamp(0.75 - a * 0.5, 0, 1); out.s = 0.8 + a * 0.5; return out; };
+  surf(w); hills(w, K);
+  w.grassAt = (x, z, out) => { if (isHard(x, z) || Math.abs(x) > 150 || Math.abs(z) > 150 || x > shoreX(z) - 5) return false; const a = nz(x * 0.021, z * 0.021) * 0.5 + 0.5, b = nz(x * 0.11 + 7, z * 0.11) * 0.5 + 0.5, e = nz(x * 0.33, z * 0.33 + 9) * 0.5 + 0.5, q = a * 0.55 + b * 0.75 + e * 0.35 - 0.62; out.d = clamp(q * 3.2, 0, 1); out.dry = clamp(1.15 - b * 1.1 - q * 0.35, 0.05, 1); out.s = 0.55 + clamp(q, 0, 0.8) * 1.35; return out; };      // mats that thin out to bare sand: thick and green in their middle, low and dry at the rim
 }
 
 /** Wooded ridge on the landward sides (west, north, south): one continuous line each, foot to shoulder to crest. */

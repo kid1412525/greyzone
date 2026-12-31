@@ -25,6 +25,7 @@ export const STYLES = {
   bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
   // halls (steel sheds)
   // 天ノ岬射場: the high bay (its lamps hang on the cranes, not on a ceiling forty metres up) and the firing room
+  ln_foyer: { wall: ['board', '#7d6244', '#cfc8b6'], floor: ['vinyl', '#a39c8b'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'board', 'clock', 'poster_c', 'hydrant', 'cooler', 'deadplant', 'flyer', 'flyer'] }, ln_canteen: { wall: ['tile', '#cdcfc4', '#d2c7a8', '#8a5a34'], floor: ['vinyl', '#94896f'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['kitchen', 'cooler', 'board', 'clock', 'calendar', 'brooms', 'poster_e', 'cartonflat', 'flyer'] },
   highbay: { lamp: 'bay', lampAt: [], hang: [] }, firing: { wall: ['dado', '#6f8088', '#c8c8bc', '#333f46'], floor: ['vinyl', '#858a86'], ceil: 1, lamp: 'panel', hang: ['mapboard', 'wboard', 'clock', 'dboard', 'cooler', 'bookshelf*2', 'hydrant', 'poster_d'] },
   hall: { lamp: 'bay', hang: SHED, run: ['cabletray', 4.95], duct: 6.3 }, shed: { lamp: 'strip', hang: ['hydrant', 'dboard', 'cartonflat', 'poster_a', 'brooms', 'board', 'hooks', 'poster_d', 'cartonflat'], run: ['pipes', 4.45] }, goods: { lamp: 'bay', hang: ['board', 'poster_e', 'cartonflat', 'dboard', 'brooms', 'hose', 'poster_a', 'clock', 'cartonflat'], run: ['cabletray', 4.6] },
   // offices

@@ -82,7 +82,7 @@ function card(id, sel, lv) {
     <div class="gz-ms-prev">${PREVIEW[id] || m.preview || ''}<span class="gz-ms-check">選択中</span></div>
     <div class="gz-ms-body">
       <div class="gz-ms-name"><b>${esc(m.name)}</b><em>${esc(m.en)}</em></div>
-      <p>${esc(m.desc)}</p>
+      <p>${esc(m.short || m.desc)}</p>
       <div class="gz-ms-facts"><span class="${under ? 'warn' : ''}">Lv.${m.level}+${under ? ' 未到達' : ''}</span><span>${mmss(m.time)}</span><span class="gz-ms-threat" title="危険度">${stars}</span></div>
       <div class="gz-ms-tags">${m.features.slice(0, 3).map((f) => `<span>${esc(f)}</span>`).join('')}</div>
     </div>

@@ -9,6 +9,7 @@ import { weatherSurface } from '../surface-fx.js';
 import { addLockedRoom } from '../doors.js';
 import { launchHeight, topH, retain, lids, CUTS, PAD, PAD_Y, TRENCH, TRENCH_RAMP, TRENCH_Y, STAIR_L, STAIR_R, LAND_L, LAND_R, ROOM_A, ROOM_B, ROOM_C, PASS_W, PASS_E, DOOR_A, DOOR_B, DOOR_C, LID } from './launch-ground.js';
 
+import { pump, flange, valve, wheel, gauge, hangers, gutter, tubes, table, place, sheetOf, bunkerRoom } from './launch-rooms.js';
 import { floodMats, floodStands, floodLit, lit, list } from './launch-flood.js';
 
 const PI = Math.PI, NC = { collide: false };
@@ -144,7 +145,7 @@ function trench(w, K, T) {
   T.mark('排炎方向　北', W1, 0.9, -51.6, 'w', 0.6, '#c9a53a', 3.4); T.mark('危険　頭上注意', W0, 0.9, -51.6, 'e', 0.6, '#c9a53a', 3.4);
   if (w.traces.on) for (const [x, o] of [[W0, 1], [W1, -1]]) for (let z = -80; z < -41; z += 4) w.traces.wall('moss_a', 'z', x, z, z + 4, Y, Y + 0.55 + w.hash(z, x) * 0.4, o, 0.9, { flip: w.hash(z, 5) > 0.5, tint: [0.42, 0.38, 0.30] });
   // what was washed down: grit, a cone, planks; lamps along the wall that still burn
-  if (w.props.on) { w.props.add('rubble', 57.5, Y, -44.2, 1.2, { s: 0.55 }); w.props.add('cone', 53.2, Y, -61, 0.4, { rz: 1.4, pre: [0, 0.1, 0] }); }
+  if (w.props.on) { w.props.add('rubble', 53.6, Y, -44.2, 1.2, { s: 0.55 }); w.props.add('cone', 53.2, Y, -61, 0.4, { rz: 1.4, pre: [0, 0.1, 0] }); }
   for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -31, 1]]) bulkhead(w, K, T, x, -0.6, z, d, 0, 6.5, 14, 0.35); for (const [x, z, d] of [[W0, -20, 1], [W1, -14, -1], [W1, -26, -1]]) bulkhead(w, K, T, x, 2.6, z, d, 0, 8, 16, 3.0);
   K.sign('火炎溝　立入禁止', 54, 4.6, -54.02, 'n', 5.0, 0.8, { bg: '#b8a03a', fg: '#23221e', off: 0.02 });
   w.lootAt('toolbox', 52.9, Y, -36.4, 0.4); w.lootAt('crate', 49.2, Y, -64, PI / 2); w.lootAt('jacket', 58.6, Y, -61.5, 0.8);
@@ -182,14 +183,6 @@ function deflector(w, P, x0, x1) {
   const m = new THREE.Mesh(g, DEF); m.receiveShadow = true; m.name = 'deflector'; w.objects.add(m);
 }
 
-/** Deluge pump: ribbed motor, guarded coupling, volute with its flange, on a plinth 2.8 × 1.5 m (shaft along x, discharge up at x + 0.85). */
-function pump(w, K, x, y, z) {
-  w.C(x, y, z, 2.8, 0.35, 1.5, 'concrete'); const q = y + 0.35; w._free = true; w.B(x - 1.25, q, z - 0.42, x + 1.25, q + 0.14, z + 0.42, 'hb_hull', { ...NC, color: '#3c4446' });
-  K.rod([x - 1.15, q + 0.62, z], [x - 0.05, q + 0.62, z], 0.40, 0.40, '#4a6a5c'); for (let i = 0; i < 9; i++) K.rod([x - 1.05 + i * 0.11, q + 0.62, z], [x - 1.02 + i * 0.11, q + 0.62, z], 0.455, 0.455, '#3f5c50'); K.rod([x - 1.27, q + 0.62, z], [x - 1.15, q + 0.62, z], 0.34, 0.41, '#2e3a36'); w.B(x - 0.8, q + 0.95, z - 0.2, x - 0.4, q + 1.18, z + 0.2, 'paint', { ...NC, color: '#46655a' }); for (const s of [-0.9, -0.3]) w.B(x + s - 0.08, q + 0.1, z - 0.36, x + s + 0.08, q + 0.4, z + 0.36, 'paint', { ...NC, color: '#3f5c50' });
-  w.B(x - 0.02, q + 0.36, z - 0.24, x + 0.36, q + 0.86, z + 0.24, 'paint', { ...NC, color: '#b5902e' }); K.rod([x + 0.36, q + 0.62, z], [x + 0.62, q + 0.62, z], 0.16, 0.30, '#33506a'); K.rod([x + 0.62, q + 0.62, z], [x + 1.0, q + 0.62, z], 0.52, 0.52, '#3f5f72'); K.rod([x + 1.0, q + 0.62, z], [x + 1.34, q + 0.62, z], 0.24, 0.20, '#3f5f72'); K.rod([x + 1.30, q + 0.62, z], [x + 1.37, q + 0.62, z], 0.32, 0.32, '#8b8c86'); K.rod([x + 0.85, q + 1.0, z], [x + 0.85, q + 1.2, z], 0.2, 0.2, '#3f5f72'); K.rod([x + 0.85, q + 1.15, z], [x + 0.85, q + 1.22, z], 0.3, 0.3, '#8b8c86'); w.B(x + 0.6, q + 0.1, z - 0.3, x + 1.0, q + 0.3, z + 0.3, 'hb_hull', { ...NC, color: '#3c4446' }); w._free = false;
-  w.B(x - 1.27, q, z - 0.46, x + 1.37, q + 1.1, z + 0.46, 'metal', { visible: false });
-}
-
 // ------------------------------------------------------------ rooms inside the mound
 function rooms(w, K, T, rt) {
   const H = PAD_Y - LID, lining = (r, d) => T.room({ x0: r.x0 + 0.1, z0: r.z0 + 0.1, x1: r.x1 - 0.1, z1: r.z1 - 0.1, h: H, mat: 'concrete', t: 0.2, slab: false, floor: false, ...d });
@@ -209,14 +202,17 @@ function rooms(w, K, T, rt) {
   T.crate(43.8, -36.4, 1.1); T.crate(43.7, -37.7, 0.9, 0.7); T.drum(29.3, -47.8, '#5a6a4a');
   w.lootAt('computer', 31.6, 0.75, -36.1, PI); w.lootAt('toolbox', 34.2, 0, -35.0, PI); w.lootAt('filing', 45.24, 0, -47.6, -PI / 2); w.lootAt('crate', 44.7, 0, -40.2, -PI / 2); w.lootAt('medcase', 29.0, 0, -39.2, PI / 2);
   // B: three deluge pumps on plinths, a manifold as thick as a man, the big valve
-  for (let i = 0; i < 3; i++) { const z = -49.6 + i * 1.0, x = 66 + i * 4.4; pump(w, K, x, 0, -48.6); T.pipe([[x + 0.85, 1.5, -48.6], [x + 0.85, 2.0, -48.6], [x + 0.85, 2.9, -50.6]], 0.2, '#3f5f72'); T.mark(`P-${i + 1}`, x, 0.18, -47.84, 's', 0.2, '#d8d4c6', 0.8); }
+  for (let i = 0; i < 3; i++) { const z = -49.6 + i * 1.0, x = 66 + i * 4.4; pump(w, K, x, 0, -48.6); T.pipe([[x + 0.85, 1.55, -48.6], [x + 0.85, 2.9, -48.6], [x + 0.85, 2.9, -50.3]], 0.2, '#3f5f72'); valve(w, K, x + 0.85, 2.9, -49.62, 'z', 0.2); gauge(w, K, x + 1.12, 2.08, -48.6, 0, 1, 0.09, 0.02 + i * 0.03); T.mark(`P-${i + 1}`, x, 0.18, -47.84, 's', 0.2, '#d8d4c6', 0.8); }
   T.pipe([[62.4, 2.9, -50.6], [79.6, 2.9, -50.6]], 0.42, '#3f5f72'); T.pipe([[62.4, 2.9, -50.6], [62.4, 2.9, -46.2]], 0.3, '#3f5f72');
-  const V = { x: 70, y: 0, z: -40.2 }; rt.valve = V; w.C(V.x, 0, V.z, 1.1, 0.4, 1.1, 'concrete'); K.rod([V.x, 0.4, V.z], [V.x, 1.15, V.z], 0.34, 0.34, '#3f5f72'); K.rod([V.x - 1.6, 0.75, V.z], [V.x + 1.6, 0.75, V.z], 0.3, 0.3, '#3f5f72'); K.rod([V.x, 1.15, V.z], [V.x, 1.5, V.z], 0.05, 0.05, '#77797a'); w._free = true; for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, b = (i + 1) / 16 * PI * 2; K.rod([V.x + Math.cos(a) * 0.36, 1.46, V.z + Math.sin(a) * 0.36], [V.x + Math.cos(b) * 0.36, 1.46, V.z + Math.sin(b) * 0.36], 0.028, 0.028, '#a03a2c'); if (i % 4 === 0) K.rod([V.x, 1.46, V.z], [V.x + Math.cos(a) * 0.36, 1.46, V.z + Math.sin(a) * 0.36], 0.02, 0.02, '#a03a2c'); } w._free = false;
-  w.B(V.x - 0.5, 0.4, V.z - 0.4, V.x + 0.5, 1.5, V.z + 0.4, 'metal', { visible: false }); for (const s of [-1, 1]) T.pipe([[V.x + s * 1.6, 0.75, V.z], [V.x + s * 1.6, 0.0, V.z]], 0.3, '#3f5f72');
+  const V = { x: 70, y: 0, z: -40.2 }; rt.valve = V; w.C(V.x, 0, V.z, 1.1, 0.4, 1.1, 'concrete'); w._free = true; K.rod([V.x - 1.7, 0.75, V.z], [V.x + 1.7, 0.75, V.z], 0.3, 0.3, '#3f5f72', { seg: 32 }); K.rod([V.x, 0.4, V.z], [V.x, 1.12, V.z], 0.40, 0.34, '#3f5f72', { seg: 32 }); w._free = false; flange(w, K, V.x, 1.13, V.z, 'y', 0.27, { n: 12 }); for (const s of [-1, 1]) { flange(w, K, V.x + s * 0.62, 0.75, V.z, 'x', 0.3, { n: 14 }); w._free = true; K.bar([V.x + s * 0.16, 1.16, V.z], [V.x + s * 0.07, 1.42, V.z], 0.05, '#33506a'); w._free = false; } wheel(w, K, V.x, 1.47, V.z, 0.38, '#b0402e', 0.32); gauge(w, K, V.x + 0.95, 1.3, V.z, 0, 1, 0.1, 0.08); gauge(w, K, V.x - 0.95, 1.3, V.z, 0, 1, 0.1, 0.72); T.hazard(V.x - 1.2, V.z + 0.9, V.x + 1.2, V.z + 1.02, 0.046, 0.12);
+  w.B(V.x - 0.5, 0.4, V.z - 0.4, V.x + 0.5, 1.5, V.z + 0.4, 'metal', { visible: false }); for (const s of [-1, 1]) { T.pipe([[V.x + s * 1.5, 0.75, V.z], [V.x + s * 2.5, 0.75, V.z], [V.x + s * 2.5, -0.2, V.z]], 0.3, '#3f5f72'); flange(w, K, V.x + s * 2.5, 0.09, V.z, 'y', 0.3, { n: 14 }); }
+  hangers(w, K, [63.8, 69.0, 73.2, 77.6].map((x) => [x, 2.9, -50.6, 'x']), 0.42, H); hangers(w, K, [[79.35, 2.9, -46.0, 'z'], [79.35, 2.9, -38.0, 'z'], [62.4, 2.9, -47.6, 'z']], 0.3, H); flange(w, K, 71.4, 2.9, -50.6, 'x', 0.42, { n: 18 }); flange(w, K, 75.6, 2.9, -50.6, 'x', 0.42, { n: 18 });
+  gutter(w, K, T, 'x', -47.2, 62.8, 79.2); gutter(w, K, T, 'z', 73.6, -47.0, -34.9); for (const [x, z] of [[66.5, -46.4], [74.4, -46.4], [67.0, -38.6], [76.4, -38.6]]) tubes(w, K, T, x, 3.35, z, 'x', H, 5.2, 11);
+  for (const [x, z] of [[32, -47.0], [41.5, -47.0], [32, -37.6], [41.5, -37.6]]) tubes(w, K, T, x, 3.2, z, 'x', H, 4.6, 10, x !== 41.5 || z > -40);
   K.sign('消音注水 主弁', 70, 2.4, -34.32, 'n', 2.4, 0.5, { bg: '#24506a' });
   back('powerpanel', 64.4, -34.55, 2); back('powerpanel', 65.4, -34.55, 2); back('compressor', 78.6, -37.2, 3); T.drum(63.2, -37.4, '#3a5a6a'); T.drum(63.9, -36.8, '#6a4a2a');
   w.lootAt('toolbox', 74.6, 0, -34.9, PI); w.lootAt('crate', 78.9, 0, -48.8, -PI / 2); w.lootAt('jacket', 62.9, 0, -40.8, PI / 2);
-  for (const [x, z] of [[33, -51.7], [41, -51.7]]) bulkhead(w, K, T, x, 3.1, -51.8, 0, 1, 2.2, 8);
+  for (const x of [33, 41]) bulkhead(w, K, T, x, 3.1, -51.8, 0, 1, 2.2, 8, 0.9); for (const [x, z, n] of [[62.2, -40.2, 1], [79.8, -47.4, -1]]) bulkhead(w, K, T, x, 2.75, z, n, 0, 3, 9, 1.2);
 
   // both rooms: downstand beams on pilasters, numbers on the walls, the second row of cabinets
   for (const [r, id, zs] of [[ROOM_A, 'A', [-48.4, -39.6]], [ROOM_B, 'B', [-46.9, -39.6]], [ROOM_C, 'C', [-28.4, -23.8]]]) {
@@ -225,7 +221,7 @@ function rooms(w, K, T, rt) {
   }
   T.mark('射点地下 A', 34, 2.75, -51.8, 's', 0.62, '#cfc9b6', 3.4); T.mark('射点地下 B', 74.5, 2.2, -34.2, 'n', 0.62, '#cfc9b6', 3.4);
   for (let i = 0; i < 4; i++) back('rack42', 32.4 + i * 0.82, -45.6, 0); for (let i = 0; i < 4; i++) back('rack42', 32.4 + i * 0.82, -44.5, 2); for (let i = 0; i < 3; i++) back('battrack', 40.2 + i * 1.5, -36.0, 2); back('floorac', 28.9, -50.9, 0); back('console', 30.2, -40.2, 0); back('console', 31.5, -40.2, 0);
-  pump(w, K, 77.4, 0, -40.4); T.pipe([[78.25, 1.5, -40.4], [78.25, 2.9, -40.4], [79.6, 2.9, -40.4]], 0.2, '#3f5f72'); T.pipe([[79.35, 2.9, -50.6], [79.35, 2.9, -34.6]], 0.3, '#3f5f72'); T.table?.(66.4, -37.0, 2.0, 0.8); back('toolchest', 66.8, -34.6, 2); back('gasbottle', 79.4, -36.0, 3); back('spool', 64.6, -44.6, 0, { s: 0.7 }); T.crate(74.2, -37.2, 1.0); T.crate(75.3, -37.0, 0.8, 0.7, 0);
+  pump(w, K, 77.4, 0, -40.4); T.pipe([[78.25, 1.55, -40.4], [78.25, 2.9, -40.4], [79.2, 2.9, -40.4]], 0.2, '#3f5f72'); T.pipe([[79.35, 2.9, -50.6], [79.35, 2.9, -34.6]], 0.3, '#3f5f72'); { const t = table(w, K, 66.4, 0.04, -37.0, 2.0, 0.8); place(w, K, 66.0, t, -36.9, 0, 1, 0.35); if (w.props.on) { w.props.add('toolspread', 66.9, t, -37.0, 0.3); for (let i = 0; i < 4; i++) sheetOf(K, 65.7 + i * 0.16, t + 0.002 + i * 0.001, -37.1 + (i % 2) * 0.09, i * 0.5, i * 0.23); } } back('toolchest', 66.8, -34.6, 2); back('gasbottle', 79.4, -36.0, 3); back('spool', 64.6, -44.6, 0, { s: 0.7 }); T.crate(74.2, -37.2, 1.0); T.crate(75.3, -37.0, 0.8, 0.7, 0);
 
   // C (red card): the reserve command post
   const r = ROOM_C;
@@ -239,7 +235,7 @@ function rooms(w, K, T, rt) {
       K.sign('予備指令室', 37, 2.75, -33.98, 'n', 1.7, 0.34, { bg: '#7a2a22' });
     },
   });
-  w.rooms.push({ x0: r.x0 + 0.2, z0: r.z0 + 0.2, x1: r.x1 - 0.2, z1: r.z1 - 0.2, y0: 0, h: H, style: 'bunker', base: 0.04 });
+  w.rooms.push({ x0: r.x0 + 0.2, z0: r.z0 + 0.2, x1: r.x1 - 0.2, z1: r.z1 - 0.2, y0: 0, h: H, style: 'bunker', base: 0.04 }); bunkerRoom(w, K, T, H);
 }
 
 // ------------------------------------------------------------ mobile launcher: a steel box on six posts

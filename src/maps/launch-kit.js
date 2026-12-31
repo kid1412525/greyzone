@@ -51,17 +51,23 @@ export function launchTools(w, K) {
   };
   /** Insulated line on trestles between points at the height of the pipe; every bend has a collar. o: { r, col, legs: spacing or 0 } */
   T.pipe = (pts, r = 0.16, col = '#b7b6ae', { legs = 0, ground = 0 } = {}) => {
-    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); w._free = true; K.rod(a, b, r, r, col); w._free = false;
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), cut = (j) => (j > 0 && j < pts.length - 1 ? Math.min(r * 2.4, 0.42 * Math.min(...[-1, 0].map((e) => Math.hypot(...pts[j + e].map((v, q) => v - pts[j + e + 1][q]))))) : 0), on = (k) => a.map((v, j) => v + (b[j] - v) * k / l), sg = { seg: r >= 0.4 ? 40 : r > 0.19 ? 28 : r > 0.1 ? 18 : 10 }; w._free = true; K.rod(on(cut(i - 1)), on(l - cut(i)), r, r, col, sg);
+      if (i < pts.length - 1) { const d = pts[i + 1], m = Math.hypot(...d.map((v, j) => v - b[j])), c = cut(i), p0 = on(l - c), p2 = b.map((v, j) => v + (d[j] - v) * c / m), q = (t) => b.map((v, j) => p0[j] * (1 - t) ** 2 + 2 * v * t * (1 - t) + p2[j] * t * t), n = r > 0.1 ? 9 : 5; T.tube(Array.from({ length: n + 1 }, (_, k) => q(k / n)), r * 1.004, col, r >= 0.4 ? 36 : r > 0.19 ? 26 : r > 0.1 ? 16 : 10); if (r > 0.12) for (const [e, g] of [[p0, a], [p2, d]]) { const L = Math.hypot(...g.map((v, j) => v - e[j])), h = (t) => e.map((v, j) => v + (g[j] - v) * t / L); K.rod(h(0), h(0.05), r * 1.3, r * 1.3, '#8b8c86', sg); K.rod(h(0.055), h(0.105), r * 1.3, r * 1.3, '#8b8c86', sg); } } w._free = false;
       // a slanting line gets short boxes, so that nothing is hit in the empty corner of one long box
       { const slant = [0, 1, 2].filter((j) => Math.abs(b[j] - a[j]) > 0.5).length > 1, n = slant ? Math.ceil(l / 1.0) : 1, at = (k) => a.map((v, j) => v + (b[j] - v) * k / n); for (let k = 0; k < n; k++) { const p = at(k), q = at(k + 1); w.B(Math.min(p[0], q[0]) - r * 0.85, Math.min(p[1], q[1]) - r * 0.85, Math.min(p[2], q[2]) - r * 0.85, Math.max(p[0], q[0]) + r * 0.85, Math.max(p[1], q[1]) + r * 0.85, Math.max(p[2], q[2]) + r * 0.85, 'metal', { visible: false }); } }
-      if (r > 0.12) for (let s = 3; s < l - 1; s += 6) { const t = s / l, e = 0.06 / l, q = (k) => a.map((v, j) => v + (b[j] - v) * k); w._free = true; K.rod(q(t - e), q(t + e), r * 1.28, r * 1.28, '#8b8c86'); w._free = false; }
-      if (i < pts.length - 1) { w._free = true; K.rod([b[0], b[1] - r, b[2]], [b[0], b[1] + r, b[2]], r * 1.15, r * 1.15, col); w._free = false; }
+      if (r > 0.12) for (let s = 3; s < l - 1; s += 6) { const t = s / l, e = 0.06 / l, q = (k) => a.map((v, j) => v + (b[j] - v) * k); w._free = true; K.rod(q(t - e), q(t + e), r * 1.28, r * 1.28, '#8b8c86', { seg: r > 0.19 ? 28 : 14 }); w._free = false; }
       if (legs && Math.abs(a[1] - b[1]) < 1) for (let s = legs / 2; s < l; s += legs) { const t = s / l, p = a.map((v, j) => v + (b[j] - v) * t), g = typeof ground === 'function' ? ground(p[0], p[2]) : ground; if (p[1] - g < 0.3) continue; K.bar([p[0], g, p[2]], [p[0], p[1] - r, p[2]], 0.14, '#6b6f6c'); w.C(p[0], g - 0.1, p[2], 0.45, 0.22, 0.45, 'concrete', NC); } }
+  };
+  /** One smooth tube through a row of points (bends, hoses): rings that turn with the line, no gaps at the joints. */
+  T.tube = (pts, r, col, seg = 14) => {
+    if (w._ghost) return; const C = K._rgb(col).slice(), V = pts.map((p) => new THREE.Vector3(...p)), n = V.length, tan = V.map((_, i) => V[Math.min(n - 1, i + 1)].clone().sub(V[Math.max(0, i - 1)]).normalize()), u = new THREE.Vector3(Math.abs(tan[0].y) < 0.9 ? 0 : 1, Math.abs(tan[0].y) < 0.9 ? 1 : 0, 0), rings = [];
+    for (let i = 0; i < n; i++) { u.addScaledVector(tan[i], -u.dot(tan[i])).normalize(); const v = new THREE.Vector3().crossVectors(tan[i], u); rings.push(Array.from({ length: seg + 1 }, (_, k) => { const a = k / seg * PI * 2, N = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a)); return [V[i].clone().addScaledVector(N, r), N]; })); }
+    for (let i = 1; i < n; i++) for (let k = 0; k < seg; k++) for (const [a, b] of [[i - 1, k], [i - 1, k + 1], [i, k + 1], [i - 1, k], [i, k + 1], [i, k]]) { const [q, N] = rings[a][b]; K.p.push(q.x, q.y, q.z); K.n.push(N.x, N.y, N.z); K.c.push(...C); }
   };
   /** Heavy hose hanging between two points, a clamp at both ends. */
   T.hose = (a, b, sag, r = 0.13, col = '#1f2121', n = 10) => {
     const P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], f = w._free; w._free = true;
-    for (let i = 0; i < n; i++) K.rod(P(i / n), P((i + 1) / n + 0.004), r, r, col, { caps: i === 0 || i === n - 1, seg: 10 }); for (const [t, u] of [[0, 0.03], [0.97, 1]]) K.rod(P(t), P(u), r * 1.45, r * 1.45, '#8b8c86', { seg: 12 }); w._free = f;
+    T.tube(Array.from({ length: n + 3 }, (_, i) => P(i / (n + 2))), r, col, 12); for (const [t, u] of [[0, 0.03], [0.97, 1]]) K.rod(P(t), P(u), r * 1.45, r * 1.45, '#8b8c86', { seg: 12 }); w._free = f;
   };
   /** Rack for several lines: portals every `step` m along x or z, beam at y. */
   T.rack2 = (axis, fixed, a0, a1, wd, y, step = 7, ground = () => 0) => {
@@ -102,7 +108,7 @@ export function launchTools(w, K) {
   /** Worn stencil paint: letters straight on a wall, or bent over anything: at(u, v) → [x, y, z, nx, ny, nz], u to the right, v up. All of them share one picture. */
   const ST = { list: [], p: [], n: [], u: [], c: [] }; T.st = ST;
   T.stencil = (text, at, col = '#d8d4c6', nu = 1, nv = 1) => {
-    let q = ST.list.indexOf(text); if (q < 0) { q = ST.list.length; ST.list.push(text); } const C = new THREE.Color(col), u0 = (q % 4) / 4, v0 = 1 - (Math.floor(q / 4) + 1) / 12, P = (i, j) => { const a = at(i / nu, j / nv); return { a, t: [u0 + (0.004 + 0.992 * i / nu) / 4, v0 + (0.02 + 0.96 * j / nv) / 12] }; };
+    let q = ST.list.indexOf(text); if (q < 0) { q = ST.list.length; ST.list.push(text); } const C = new THREE.Color(col), u0 = (q % 4) / 4, v0 = 1 - (Math.floor(q / 4) + 1) / 18, P = (i, j) => { const a = at(i / nu, j / nv); return { a, t: [u0 + (0.004 + 0.992 * i / nu) / 4, v0 + (0.02 + 0.96 * j / nv) / 18] }; };
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const V = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; for (const k of [0, 1, 2, 0, 2, 3]) { const { a, t } = V[k]; ST.p.push(a[0], a[1], a[2]); ST.n.push(a[3], a[4], a[5]); ST.u.push(...t); ST.c.push(C.r, C.g, C.b); } }
   };
   /** The same on a flat wall that looks n / s / e / w; (x, y, z) = middle, wd = width of the whole field (letters fill its height). */
@@ -118,14 +124,14 @@ export function launchTools(w, K) {
   T.finish = () => {
     if (FM.i.length) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', FM.p, 3], ['normal', FM.n, 3], ['color', FM.c, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(FM.i); const mt = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.92 }); mt.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); }; mt.customProgramCacheKey = () => 'ln-film'; const m = new THREE.Mesh(g, mt); m.receiveShadow = true; m.renderOrder = 0.8; m.name = 'film'; w.objects.add(m); }
     if (!ST.p.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', ST.p, 3], ['normal', ST.n, 3], ['uv', ST.u, 2], ['color', ST.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
-    if (ST.list.length > 48) console.warn('[launch] stencil sheet full');
+    if (ST.list.length > 72) console.warn('[launch] stencil sheet full');
     const map = canvasTexture(2048, (c, W, H) => {
-      const cw = W / 4, ch = H / 12, R = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const cw = W / 4, ch = H / 18, R = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
       ST.list.forEach((s, i) => { const x = (i % 4) * cw, y = Math.floor(i / 4) * ch; c.font = `900 ${Math.round(ch * 0.80)}px "Bahnschrift","DIN Condensed","Hiragino Kaku Gothic StdN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif`; c.fillText(s, x + cw / 2, y + ch * 0.54, cw - 10); });
       c.globalCompositeOperation = 'destination-out';      // paint that has flaked: many small chips, some long scratches, a few bare patches
-      for (let i = 0; i < 26000; i++) { const r = 0.6 + R() * R() * R() * R() * 11; c.fillStyle = `rgba(0,0,0,${0.35 + R() * 0.65})`; c.beginPath(); const px = R() * W, py = R() * H, n = 5 + Math.floor(R() * 4), t = R() * 3, e = 0.35 + R() * 0.8; for (let k = 0; k < n; k++) { const a = k / n * 6.28, q = r * (0.45 + R() * 0.9), X = Math.cos(a) * q, Z = Math.sin(a) * q * e; c.lineTo(px + X * Math.cos(t) - Z * Math.sin(t), py + X * Math.sin(t) + Z * Math.cos(t)); } c.fill(); }
-      for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(0,0,0,${0.2 + R() * 0.5})`; c.fillRect(R() * W, R() * H, 1 + R() * 2.5, 8 + R() * 70); }
-    }, { w: 2048, h: 2048 }); map.anisotropy = 8;
+      for (let i = 0; i < 39000; i++) { const r = 0.6 + R() * R() * R() * R() * 11; c.fillStyle = `rgba(0,0,0,${0.35 + R() * 0.65})`; c.beginPath(); const px = R() * W, py = R() * H, n = 5 + Math.floor(R() * 4), t = R() * 3, e = 0.35 + R() * 0.8; for (let k = 0; k < n; k++) { const a = k / n * 6.28, q = r * (0.45 + R() * 0.9), X = Math.cos(a) * q, Z = Math.sin(a) * q * e; c.lineTo(px + X * Math.cos(t) - Z * Math.sin(t), py + X * Math.sin(t) + Z * Math.cos(t)); } c.fill(); }
+      for (let i = 0; i < 1350; i++) { c.fillStyle = `rgba(0,0,0,${0.2 + R() * 0.5})`; c.fillRect(R() * W, R() * H, 1 + R() * 2.5, 8 + R() * 70); }
+    }, { w: 2048, h: 3072 }); map.anisotropy = 8;
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, roughness: 0.9 })); m.receiveShadow = true; m.renderOrder = 1.5; m.name = 'stencils'; w.objects.add(m);
   };
   /** Wall whose top runs in a straight line from h0 (at a0) to h1 (at a1): drawn as one piece, solid in steps of a metre. */
