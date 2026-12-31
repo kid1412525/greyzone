@@ -50,7 +50,9 @@ export function launchTools(w, K) {
   };
   /** Insulated line on trestles between points at the height of the pipe; every bend has a collar. o: { r, col, legs: spacing or 0 } */
   T.pipe = (pts, r = 0.16, col = '#b7b6ae', { legs = 0, ground = 0 } = {}) => {
-    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); K.rod(a, b, r, r, col);
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); w._free = true; K.rod(a, b, r, r, col); w._free = false;
+      // a slanting line gets short boxes, so that nothing is hit in the empty corner of one long box
+      { const slant = [0, 1, 2].filter((j) => Math.abs(b[j] - a[j]) > 0.5).length > 1, n = slant ? Math.ceil(l / 1.0) : 1, at = (k) => a.map((v, j) => v + (b[j] - v) * k / n); for (let k = 0; k < n; k++) { const p = at(k), q = at(k + 1); w.B(Math.min(p[0], q[0]) - r * 0.85, Math.min(p[1], q[1]) - r * 0.85, Math.min(p[2], q[2]) - r * 0.85, Math.max(p[0], q[0]) + r * 0.85, Math.max(p[1], q[1]) + r * 0.85, Math.max(p[2], q[2]) + r * 0.85, 'metal', { visible: false }); } }
       if (r > 0.12) for (let s = 3; s < l - 1; s += 6) { const t = s / l, e = 0.06 / l, q = (k) => a.map((v, j) => v + (b[j] - v) * k); w._free = true; K.rod(q(t - e), q(t + e), r * 1.28, r * 1.28, '#8b8c86'); w._free = false; }
       if (i < pts.length - 1) { w._free = true; K.rod([b[0], b[1] - r, b[2]], [b[0], b[1] + r, b[2]], r * 1.15, r * 1.15, col); w._free = false; }
       if (legs && Math.abs(a[1] - b[1]) < 1) for (let s = legs / 2; s < l; s += legs) { const t = s / l, p = a.map((v, j) => v + (b[j] - v) * t), g = typeof ground === 'function' ? ground(p[0], p[2]) : ground; if (p[1] - g < 0.3) continue; K.bar([p[0], g, p[2]], [p[0], p[1] - r, p[2]], 0.14, '#6b6f6c'); w.C(p[0], g - 0.1, p[2], 0.45, 0.22, 0.45, 'concrete', NC); } }

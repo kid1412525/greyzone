@@ -218,7 +218,7 @@ function tower(w, K, T) {
   w.B(53, B, z1 - 1.9, 55, B + 13, z1 - 0.2, 'metal', { visible: false });
   w.lootAt('weaponbox', 51.3, B + H, z0 + 0.66, PI); w.lootAt('medcase', 56.8, B + 2 * H, z0 + 0.9, 0); w.lootAt('computer', 54.4, B + 2 * H, z1 - 2.6, PI);
   // a lamp on every landing, red lights at the corners of the top; they glow after dark
-  w._free = true; if (w.props.on) { for (let k = 3; k < N; k++) for (const [a, b] of [[x0 + 0.5, z0 + 0.35], [x1 - 0.5, z0 + 0.35], [x0 + 0.35, z1 - 1.2]]) if (w.hash(k, a) > 0.22) w.B(a - 0.5, B + k * H + H - 0.46, b - 0.07, a + 0.5, B + k * H + H - 0.32, b + 0.07, 'tlampN', { ...NC, color: '#fff' }); } w._free = false;
+  w._free = true; if (w.props.on) { for (let k = 3; k < N; k++) for (const [a, b] of [[x0 + 0.5, z0 + 0.35], [x1 - 0.5, z0 + 0.35], [x0 + 0.9, z1 - 0.3], [x1 - 0.9, z1 - 0.3]]) if (w.hash(k, a) > 0.22) w.B(a - 0.5, B + k * H + H - 0.46, b - 0.07, a + 0.5, B + k * H + H - 0.32, b + 0.07, 'tlampN', { ...NC, color: '#fff' }); } w._free = false;
   T.L.halo(54, Y + 9.3, -10.5, 3, '#ff5a40', 2.4); for (const y of [B + 3.2, B + 7.2]) { bulkhead(w, K, T, x0 + 0.6, y, z0 + 0.5, 0, -1, 4, 13); }
 }
 
@@ -264,7 +264,7 @@ function rocket(w, K) {
 
 // ------------------------------------------------------------ yard masts with lamps, one at every corner of the mound that has no lightning mast
 function masts(w, K, T) {
-  for (const [x, z] of [[27, -50.5], [30, -8]]) { K.rod([x, PAD_Y, z], [x, PAD_Y + 17, z], 0.22, 0.12, '#6f7470', { seg: 10 }); w.C(x, PAD_Y - 0.1, z, 0.9, 0.5, 0.9, 'concrete'); w._free = true; for (const d of [-0.8, 0, 0.8]) { w.B(x + d - 0.28, PAD_Y + 16.8, z - 0.2, x + d + 0.28, PAD_Y + 17.2, z + 0.24, 'paint', { ...NC, color: '#4a4e4b' }); w.B(x + d - 0.22, PAD_Y + 16.78, z - 0.14, x + d + 0.22, PAD_Y + 16.8, z + 0.18, w.props.on ? 'tlampN' : 'paint', { ...NC, color: '#ddd' }); } w._free = false; T.L.halo(x, PAD_Y + 16.7, z, 4.4, '#f6efdc', 2.4); T.L.spot(x, PAD_Y + 16.5, z, 34, 38, true, true); }
+  for (const [x, z] of [[27, -50.5], [30, -8]]) { K.rod([x, PAD_Y, z], [x, PAD_Y + 17, z], 0.22, 0.12, '#6f7470', { seg: 10 }); w.C(x, PAD_Y - 0.1, z, 0.9, 0.5, 0.9, 'concrete'); w.C(x, PAD_Y + 0.4, z, 0.4, 16.4, 0.4, 'metal', { visible: false, noNav: true }); w._free = true; for (const d of [-0.8, 0, 0.8]) { w.B(x + d - 0.28, PAD_Y + 16.8, z - 0.2, x + d + 0.28, PAD_Y + 17.2, z + 0.24, 'paint', { ...NC, color: '#4a4e4b' }); w.B(x + d - 0.22, PAD_Y + 16.78, z - 0.14, x + d + 0.22, PAD_Y + 16.8, z + 0.18, w.props.on ? 'tlampN' : 'paint', { ...NC, color: '#ddd' }); } w._free = false; T.L.halo(x, PAD_Y + 16.7, z, 4.4, '#f6efdc', 2.4); T.L.spot(x, PAD_Y + 16.5, z, 34, 38, true, true); }
   if (K.wires) for (const [a, b] of [[[29, 65, 5], [79, 65, 5]], [[79, 65, 5], [79, 65, -49]], [[29, 65, 5], [79, 65, -49]]]) K.wires.add(a, b, 2.2, 0.03, '#2b2c2d');
 }
 
