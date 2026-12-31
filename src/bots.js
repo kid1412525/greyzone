@@ -720,7 +720,7 @@ export class Bot {
     this.vel.y -= (g.world.gravityAt?.(this.pos) ?? 13) * dt;   // maps with low gravity (宇宙基地)
     const res = g.phys.moveCharacter(this.pos, this.vel, dt, this.radius, 1.75 - this.crouch * 0.5);
     if (res.grounded) this.vel.y = 0;
-    this.crouch = damp(this.crouch, this.wantCrouch && (this.state === 'combat' || this.state === 'cover' || this.state === 'raid') ? 1 : 0, 6, dt);
+    this.crouch = damp(this.crouch, (this.wantCrouch && (this.state === 'combat' || this.state === 'cover' || this.state === 'raid')) || (this.kneel && this.state === 'escort') ? 1 : 0, 6, dt);
     if (faceTarget) {
       const a = Math.atan2(faceTarget.x - this.pos.x, faceTarget.z - this.pos.z);
       this.yawGoal = a; this.yaw = turn(this.spin, this.yaw, a, this.state === 'combat', dt);

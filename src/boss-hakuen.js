@@ -98,6 +98,7 @@ kitAdd({
 BOSSES.hkn = {
   id: 'hkn', map: 'launch', kind: 'b_hakuen', escortKind: 'e_hakuen', escorts: [2, 4], chance: 0.34, ai: 'igniter', look: 'igniter', voice: 0.8,
   title: '秒読みを止めた技師', en: 'THE MAN WHO STOPPED THE COUNT', area: '射点', music: 0.92, leash: 34,
+  slots: [{ a: 2.0, r: 3.4, look: 1.5 }, { a: -2.6, r: 5.2, look: -2.2, kneel: true }, { a: -0.9, r: 4.4, look: -0.9 }, { a: 0.7, r: 6.2, look: 0.5, kneel: true }],   // a loose diamond, two of them down on a knee
   spots: [{ x: 36, z: -4 }, { x: 74, z: -8 }, { x: 32, z: 3 }, { x: 74, z: 4 }],
   onDeath(c) { if (c.wind) { free(c.wind.mesh); c.wind = null; } dropTank(c); },
   lines: {

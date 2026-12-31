@@ -118,7 +118,8 @@ export function launchTools(w, K) {
   /** Film of colour over a surface: four corners with a colour and an opacity each (pour joints, slabs of another shade, dirt at a foot). One mesh. */
   const FM = { p: [], n: [], c: [], i: [] };
   T.film = (P, col, al) => {
-    if (!w.props.on) return; const A = new THREE.Vector3(...P[0]), n = new THREE.Vector3(...P[1]).sub(A).cross(new THREE.Vector3(...P[2]).sub(A)).normalize(), c = new THREE.Color(col), b = FM.p.length / 3, f = n.y < -0.001 ? -1 : 1;
+    if (!w.props.on) return; const n = new THREE.Vector3(...P[2]).sub(new THREE.Vector3(...P[0])).cross(new THREE.Vector3(...P[3]).sub(new THREE.Vector3(...P[1])));   // from the diagonals: right for a corner piece with two equal points too
+    if (n.lengthSq() < 1e-8) return; n.normalize(); const c = new THREE.Color(col), b = FM.p.length / 3, f = n.y < -0.001 ? -1 : 1;
     P.forEach((q, k) => { FM.p.push(...q); FM.n.push(n.x * f, n.y * f, n.z * f); FM.c.push(c.r, c.g, c.b, Array.isArray(al) ? al[k] : al); }); FM.i.push(...(f > 0 ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2]));
   };
   T.finish = () => {
