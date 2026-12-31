@@ -81,7 +81,7 @@ function trench(w, K, T) {
   if (w.traces.on) for (const [x, o] of [[W0, 1], [W1, -1]]) for (let z = -80; z < -41; z += 4) w.traces.wall('moss_a', 'z', x, z, z + 4, Y, Y + 0.55 + w.hash(z, x) * 0.4, o, 0.9, { flip: w.hash(z, 5) > 0.5, tint: [0.42, 0.38, 0.30] });
   // what was washed down: grit, a cone, planks; lamps along the wall that still burn
   if (w.props.on) { w.props.add('rubble', 57.5, Y, -44.2, 1.2, { s: 0.55 }); w.props.add('cone', 53.2, Y, -61, 0.4, { rz: 1.4, pre: [0, 0.1, 0] }); }
-  for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -30, 1]]) bulkhead(w, K, T, x + d * (z > -40 ? 0.12 : 0), -0.6, z, d, 0, 3.4, 11); for (const [x, z, d] of [[W0, -21, 1], [W1, -17, -1], [W1, -27, -1]]) bulkhead(w, K, T, x + d * 0.12, 3.6, z, d, 0, 4.2, 13);
+  for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -30, 1]]) bulkhead(w, K, T, x + d * (z > -40 ? 0.12 : 0), -0.6, z, d, 0, 6.5, 14); for (const [x, z, d] of [[W0, -21, 1], [W1, -17, -1], [W1, -27, -1]]) bulkhead(w, K, T, x + d * 0.12, 3.6, z, d, 0, 8, 16);
   K.sign('火炎溝　立入禁止', 54, 4.6, -54.02, 'n', 5.0, 0.8, { bg: '#b8a03a', fg: '#23221e', off: 0.02 });
   w.lootAt('toolbox', 52.9, Y, -36.4, 0.4); w.lootAt('crate', 49.2, Y, -64, PI / 2); w.lootAt('jacket', 58.6, Y, -61.5, 0.8);
 }
@@ -217,6 +217,8 @@ function tower(w, K, T) {
   w._free = false;
   w.B(53, B, z1 - 1.9, 55, B + 13, z1 - 0.2, 'metal', { visible: false });
   w.lootAt('weaponbox', 51.3, B + H, z0 + 0.66, PI); w.lootAt('medcase', 56.8, B + 2 * H, z0 + 0.9, 0); w.lootAt('computer', 54.4, B + 2 * H, z1 - 2.6, PI);
+  // a lamp on every landing, red lights at the corners of the top; they glow after dark
+  w._free = true; if (w.props.on) { for (let k = 3; k < N; k++) for (const [a, b] of [[x0 + 0.5, z0 + 0.35], [x1 - 0.5, z0 + 0.35], [x0 + 0.35, z1 - 1.2]]) if (w.hash(k, a) > 0.22) w.B(a - 0.5, B + k * H + H - 0.46, b - 0.07, a + 0.5, B + k * H + H - 0.32, b + 0.07, 'tlampN', { ...NC, color: '#fff' }); } w._free = false;
   T.L.halo(54, Y + 9.3, -10.5, 3, '#ff5a40', 2.4); for (const y of [B + 3.2, B + 7.2]) { bulkhead(w, K, T, x0 + 0.6, y, z0 + 0.5, 0, -1, 4, 13); }
 }
 
@@ -239,12 +241,19 @@ function rocketMat() {
     for (let i = 0; i < 420; i++) { const x = R() * W, y = Y([0.98, 0.84, 0.72, 0.575, 0.5, 0.385, 0.27][Math.floor(R() * 7)]) + 4, l = 60 + R() * R() * 620, g = c.createLinearGradient(0, y, 0, y + l), a = 0.05 + R() * 0.20; g.addColorStop(0, `rgba(44,36,26,${a})`); g.addColorStop(1, 'rgba(44,36,26,0)'); c.fillStyle = g; c.fillRect(x, y, 3 + R() * 16, l); }      // eleven years of rain and gull droppings
     for (let i = 0; i < 46; i++) { const x = R() * W, y = Y(0.06 + R() * 0.64), s = 8 + R() * 34; c.fillStyle = `rgba(206,196,170,${0.35 + R() * 0.4})`; c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28, r = s * (0.5 + R() * 0.6); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6); } c.fill(); }      // foam broken off down to the primer
   });
-  map.anisotropy = 8; RM = new THREE.MeshStandardMaterial({ map, roughness: 0.72, metalness: 0.04 }); weatherSurface(RM, 'prim'); return RM;
+  map.anisotropy = 8; RM = new THREE.MeshStandardMaterial({ map, roughness: 0.72, metalness: 0.04 }); weatherSurface(RM, 'prim');
+  // after dark the floodlights of the mound stand on the vehicle: the same picture, brighter from below and from four sides (glows by itself, costs no lamp)
+  RM.emissiveMap = canvasTexture(1024, (c, W, H) => {
+    c.drawImage(map.image, 0, 0, W, H); const im = c.getImageData(0, 0, W, H), d = im.data;
+    for (let j = 0; j < H; j++) { const v = 1 - j / H, up = 0.16 + 0.95 * Math.exp(-(((v - 0.30) / 0.30) ** 2)) + 0.30 * Math.exp(-(((v - 0.86) / 0.12) ** 2)); for (let i = 0; i < W; i++) { const a = i / W * Math.PI * 2, s = 0.30 + 0.70 * Math.max(0, Math.cos(2 * a + 0.7)) ** 1.4, k = Math.min(1, up * s), o = (j * W + i) * 4; d[o] *= k; d[o + 1] *= k * 0.97; d[o + 2] *= k * 0.88; } }
+    c.putImageData(im, 0, 0);
+  });
+  RM.emissive = new THREE.Color('#ffffff'); RM.emissiveIntensity = 1.15; return RM;
 }
 function rocket(w, K) {
   const { x, z, y } = ROCKET, L = 47.5, R0 = 2.6, prof = [[0.0, 0], [2.35, 0], [R0, 1.4], [R0, 23.6], [2.62, 23.7], [2.62, 27.3], [R0, 27.4], [R0, 34.2], [2.78, 35.0], [2.78, 40.2], [2.62, 42.2], [2.2, 44.2], [1.55, 45.9], [0.75, 47.1], [0.25, 47.45], [0, 47.5]];
   const lathe = (P, seg, v0 = 0, v1 = 1, h = L) => { const g = new THREE.LatheGeometry(P.map(([r, q]) => new THREE.Vector2(r, q)), seg), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setY(i, v0 + (v1 - v0) * p.getY(i) / h); return g; };
-  const add = (g, px, py, pz) => { const m = new THREE.Mesh(g, rocketMat()); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; w.objects.add(m); return m; };
+  const add = (g, px, py, pz) => { const m = new THREE.Mesh(g, rocketMat()); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; w.objects.add(m); return m; }; { const m = rocketMat(); w.nightMats ||= []; if (!w.nightMats.includes(m)) w.nightMats.push(m); }
   add(lathe(prof, 56), x, y, z).rotation.y = PI * 0.75;
   // strap-on boosters: white, soot at the skirt (their picture is the fairing's part)
   const bp = [[0, 0], [1.5, 0], [1.25, 1.6], [1.25, 13.6], [1.05, 15.2], [0.6, 16.6], [0.12, 17.4], [0, 17.45]];

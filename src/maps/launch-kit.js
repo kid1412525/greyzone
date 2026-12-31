@@ -21,10 +21,12 @@ export function launchTools(w, K) {
     if (walls.includes('s')) w.wall('x', z1, x0 - t / 2, x1 + t / 2, y0, h, t, mat, ops('s'), o);
     if (walls.includes('w')) w.wall('z', x0, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops('w'), o);
     if (walls.includes('e')) w.wall('z', x1, z0 + t / 2, z1 - t / 2, y0, h, t, mat, ops('e'), o);
-    if (floor) for (const q of minus([x0, z0, x1, z1], floorHole)) w.B(q[0], y0 - 0.02, q[1], q[2], y0 + 0.04, q[3], floorMat, { collide: y0 > 0.1 });
+    if (floor) for (const q of minus([x0, z0, x1, z1], floorHole)) w.B(q[0], y0 - 0.02, q[1], q[2], y0 + (y0 > 0.1 ? 0.002 : 0.04), q[3], floorMat, { collide: y0 > 0.1 });
     if (slab) for (const q of minus([x0 - over, z0 - over, x1 + over, z1 + over], hole)) w.B(q[0], y0 + h, q[1], q[2], y0 + h + 0.25, q[3], 'concreteDark', { color: slabColor });
-    (w.rooms ||= []).push({ x0, z0, x1, z1, y0, h, style, base: y0 > 0.1 ? 0 : 0.04, ...(style && floor && !floorHole ? { sheet: [[x0 + 0.15, z0 + 0.15, x1 - 0.15, z1 - 0.15]] } : {}), ...(dead != null ? { dead } : {}) });
+    (w.rooms ||= []).push({ x0, z0, x1, z1, y0, h, style, base: y0 > 0.1 ? 0 : 0.04, ...(style && floor ? { sheet: minus([x0 + 0.15, z0 + 0.15, x1 - 0.15, z1 - 0.15], floorHole) } : {}), ...(dead != null ? { dead } : {}) });
   };
+  // the harbour's posts are lit by a list of its own places; here two in three still burn
+  { const post = T.lampPost; T.lampPost = (x, z, h = 7, y = 0) => { post(x + 0.001, z, h, y); if (w.props.on && w.hash(x, z, 7) < 0.66) L.head(x + 1.05, y + h - 0.02, z, 0.46, 0.22, 10, 21); }; }
   /** Box edges as rolled sections: flanges and web read at a few metres, a plain bar further up. */
   T.beam = (a, b, s, color) => K.bar(a, b, s, color);
   /** Square lattice mast: legs taper from r0 to r1 (half widths), n bays with crossed braces, painted red and white in bands. Solid at the foot, looks only above. */
