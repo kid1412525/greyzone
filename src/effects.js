@@ -31,7 +31,7 @@ const SURF = {
   glass: { mark: 'glass', ms: [0.20, 0.30], ref: [0.4, 0.42, 0.43], dust: [0.7, 0.74, 0.76], jet: 0.3, haze: 0.25, bits: ['glass', 9, 16, 0.008, 0.035], bitC: [0.62, 0.72, 0.72], grains: 12, hot: 0, sfx: 'impact_concrete' },
 };
 /** Open ground per map (roads: World.paved). */
-const GROUND = { facility: 'snow', metro: 'asphalt', harbor: 'asphalt', space: 'regolith' };
+const GROUND = { facility: 'snow', metro: 'asphalt', harbor: 'asphalt', space: 'regolith', launch: 'asphalt' };
 // Muzzle flames: cells of flash.webp (side views, front views), length of the flame, brightness, smoke.
 export const FLAME = { rifle: [[0, 3], [4, 7], 0.44, 1, 1], pistol: [[8, 9], [10, 11], 0.36, 0.6, 0.8], shotgun: [[12, 13], [14, 15], 0.61, 0.95, 2] };
 export const flameOf = (cls) => FLAME[cls === 'shotgun' ? 'shotgun' : cls === 'pistol' || cls === 'smg' || cls === 'revolver' ? 'pistol' : 'rifle'];

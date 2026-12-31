@@ -294,6 +294,16 @@ export const AMBIENCE = {
     ],
     war: 0,
   },
+  // 天ノ岬射場: wind and sea over a wide open range, sheet halls that tick in the sun (the map itself plays the swell and the relief valves: ln_…)
+  launch: {
+    out: ['amb_harbor', -13], in: ['amb_hull', -15], fans: 1,
+    spots: [
+      { set: 'gull', gap: [35, 95], r: [35, 90], y: [10, 26], lv: -20, ref: 16, where: 'out' },
+      { set: 'spot_vent', gap: [60, 160], r: [6, 20], y: [1, 4], lv: -25, ref: 5, where: 'in' },
+      { set: 'spot_drip', gap: [14, 40], r: [2, 12], y: [0, 3], lv: -23, ref: 3, where: 'in' },
+    ],
+    war: 1,
+  },
   harbor: {
     out: ['amb_harbor', -10], in: ['amb_hull', -12], fans: 1,
     spots: [

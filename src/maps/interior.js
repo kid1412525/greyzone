@@ -24,6 +24,8 @@ export const STYLES = {
   arcade: { wall: ['dado', '#3d3a45', '#77737a', '#26242b'], floor: ['carpet', '#4a474c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
   bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
   // halls (steel sheds)
+  // 天ノ岬射場: the high bay (its lamps hang on the cranes, not on a ceiling forty metres up) and the firing room
+  highbay: { lamp: 'bay', lampAt: [], hang: [] }, firing: { wall: ['dado', '#6f8088', '#c8c8bc', '#333f46'], floor: ['vinyl', '#858a86'], ceil: 1, lamp: 'panel', hang: ['mapboard', 'wboard', 'clock', 'dboard', 'cooler', 'bookshelf*2', 'hydrant', 'poster_d'] },
   hall: { lamp: 'bay', hang: SHED, run: ['cabletray', 4.95], duct: 6.3 }, shed: { lamp: 'strip', hang: ['hydrant', 'dboard', 'cartonflat', 'poster_a', 'brooms', 'board', 'hooks', 'poster_d', 'cartonflat'], run: ['pipes', 4.45] }, goods: { lamp: 'bay', hang: ['board', 'poster_e', 'cartonflat', 'dboard', 'brooms', 'hose', 'poster_a', 'clock', 'cartonflat'], run: ['cabletray', 4.6] },
   // offices
   site: { wall: ['dado', '#8b9690', '#cdc9bb', '#59625e'], floor: ['vinyl', '#8f958a'], ceil: 1, lamp: 'panel', blind: 'blind', hang: OFFICE },

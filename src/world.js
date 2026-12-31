@@ -9,10 +9,11 @@ import { buildMetro, metroHeight } from './maps/metro.js';   // third map (src/m
 import { buildHarbor, harborHeight } from './maps/harbor.js';   // fourth map (src/maps/harbor.js)
 import { buildDam, damHeight } from './maps/dam.js';   // fifth map (src/maps/dam.js)
 import { IndoorLights as DamLights } from './maps/dam-lights.js';
+import { buildLaunch, launchHeight } from './maps/launch.js';   // 天ノ岬射場 (src/maps/launch.js)
 import { buildSpace, spaceHeight } from './maps/space.js';   // 宇宙基地 (src/maps/space.js)
 import { buildRange, rangeHeight } from './range.js';   // hideout shooting range (src/range.js)
 import { buildOutskirts, groundTint } from './maps/outskirts.js';   // first map (src/maps/outskirts.js)
-const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], dam: [buildDam, damHeight], space: [buildSpace, spaceHeight], range: [buildRange, rangeHeight] };
+const MAP_BUILDERS = { facility: [buildFacility, facilityHeight], metro: [buildMetro, metroHeight], harbor: [buildHarbor, harborHeight], dam: [buildDam, damHeight], space: [buildSpace, spaceHeight], launch: [buildLaunch, launchHeight], range: [buildRange, rangeHeight] };
 import { canvasTexture, clamp, glowTexture } from './utils.js';
 import { styleOf } from './maps/interior.js';
 import { addCover } from './cover.js';   // cover props pass (遮蔽物)

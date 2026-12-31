@@ -21,6 +21,7 @@ import './boss-yamanari.js';   // 灰沢ダム: 発破師「山鳴」
 import { kitUpdate, kitReset } from './boss-kit.js';   // clouds, marks and gear of the map bosses
 import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
 import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
+import './boss-hakuen.js';    // 天ノ岬射場: 推進薬技師「白炎」
 import './boss-fuka.js';      // 灰浦港: 潜水夫「鱶」
 import './boss-sekimori.js';  // 灰沢ダム: 水門番「堰守」
 import './boss-shape.js';     // the large shape that tells a boss from his escorts
@@ -40,7 +41,7 @@ import { BR, rulesReset } from './boss-rules.js';
 export const BR_LEVEL = 20;
 /** A boss raid lasts as long as any other sortie on that map. */
 export const brTime = (mapId) => mapMeta(mapId).time || 20 * 60;
-export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
+export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000, launch: 650000 };   // ノーマル (was 150k / 180k / 200k)
 export const BR_TIER_FEE = { normal: 1.5, kimitsu: 3.5, gokuhi: 8, zetsumitsu: 16 };            // 難度ごとの参加費倍率
 export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2, zetsumitsu: 3 };               // 護衛の追加人数
 export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.25, 1.2], gokuhi: [1.5, 1.4], zetsumitsu: [2, 1.7] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
@@ -58,18 +59,19 @@ const TIER_NOTE = {
 };
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
-const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'] };   // no two maps have the same three; exactly two = always these
+const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'], launch: ['hkn'] };
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'], launch: ['snp', 'szr'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
   harbor: [{ x: 88, z: -58 }, { x: -50, z: 6 }, { x: -84, z: -62 }, { x: 108, z: 62 }, { x: 0, z: 95 }, { x: 60, z: -20 }],   // quay level (maps/harbor.js)
   dam: [{ x: -92, z: 40 }, { x: 80, z: 40 }, { x: 14, z: -60 }, { x: 46, z: -100 }, { x: -70, z: -66 }, { x: -40, z: -40 }, { x: 108, z: -30 }],   // open ground at every level (maps/dam.js)
+  launch: [{ x: 4, z: -22 }, { x: -70, z: 34 }, { x: 80, z: 34 }, { x: -28, z: -80 }, { x: 60, z: 70 }, { x: 102, z: -66 }],   // roads and yards (maps/launch.js)
   space: [{ x: 0, z: 97 }, { x: -60, z: 30 }, { x: 96, z: -48 }, { x: 88, z: 52 }, { x: -84, z: 12 }],   // outdoors (maps/space.js)
 };
-const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 } };   // dam: middle of the crest road
+const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 }, launch: { x: 44, z: 14 } };   // dam: middle of the crest road
 const WAIT = 25, FIRST = 6;   // seconds to the next boss, to the first one
-const SOUVENIR = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura'];
+const SOUVENIR = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_hakuen'];
 const CULL = 0.65;          // share of drifters / mercenaries removed
 
 const mmss = (t) => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };

@@ -25,7 +25,7 @@ import { PROP_UNIFORMS } from './prop-models.js';
 import { FX } from './surface-fx.js';
 
 const CELL = 1.25, DIRS = 40, PER_FRAME = 4, DEPTH_RES = 1536;
-const Y_RANGE = { outskirts: [-1.5, 14], facility: [-5.5, 15], metro: [-8, 16], harbor: [-3.5, 17], range: [-1, 6] };
+const Y_RANGE = { outskirts: [-1.5, 14], facility: [-5.5, 15], metro: [-8, 16], harbor: [-3.5, 17], launch: [-4, 17], range: [-1, 6] };
 const OFF = /[?&]nolv\b/.test(globalThis.location?.search || '');
 
 const noCone = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType); noCone.needsUpdate = true;
@@ -168,7 +168,7 @@ const cellShader = {
 };
 const copyShader = { uniforms: { t: { value: null } }, vertexShader: cellShader.vertexShader, fragmentShader: 'uniform sampler2D t; void main(){ gl_FragColor = vec4( clamp( texelFetch( t, ivec2( gl_FragCoord.xy ), 0 ).r, 0.0, 1.0 ), 0.0, 0.0, 1.0 ); }' };
 
-const WET = { harbor: 0.42, metro: 0.40, outskirts: 0.26 };   // how wet everything still is under the clouds after the last shower (uPropWet; 1 = rain falling)
+const WET = { harbor: 0.42, metro: 0.40, outskirts: 0.26, launch: 0.32 };   // how wet everything still is under the clouds after the last shower (uPropWet; 1 = rain falling)
 
 export class LightVolume {
   constructor(game) {

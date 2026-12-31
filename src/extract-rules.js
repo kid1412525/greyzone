@@ -53,6 +53,12 @@ DEFS.dam = [   // 灰沢ダム (src/maps/dam.js) — its 4th condition (放流�
   { cond: 'nobag', name: '減勢工の排水暗渠', x: -17.6, z: 4, r: 2.6 },
   { cond: 'late', name: '管理所の最終便', x: -90, z: 33.4, r: 4.5, mins: 6 },
 ];
+DEFS.launch = [   // 天ノ岬射場 (src/maps/launch.js)
+  { cond: 'paid', name: '浜の密漁船', x: 107.5, z: -46, r: 3.4, cost: 20000 },
+  { cond: 'nobag', name: '西柵の破れ目', x: -121.5, z: -72, r: 2.6 },
+  { cond: 'power', name: '南西の電動通用門', x: -101, z: 121, r: 3.5, gen: { x: 9, z: 52, name: '第二発電棟の発電機' } },
+  { cond: 'late', name: '射点前の最終回収便', x: 58, z: 27, r: 4.5, mins: 6 },
+];
 const GENERIC = ['paid', 'nobag', 'power', 'late'];
 
 export const COND_INFO = {
