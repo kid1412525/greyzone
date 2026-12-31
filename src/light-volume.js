@@ -352,7 +352,7 @@ export class LightVolume {
     { const c = this.g.camera.position; LV.uLVEye.value = this.ready ? this.skyAt(c.x, c.y, c.z) : 1; }
     const K = EYE.K; LV.uLVLamp.value.setRGB(1.0, 0.84, 0.62).multiplyScalar(5.6 * this.lampP / K);
     LV.uLVSun.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather !== 'clear' && !wx?.isNight ? 0.14 : 1;      // behind clouds the sun is no lamp: no white glare on wet concrete where one looks towards it
-    LV.uLVFill.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather === 'clear' && (wx?.opts?.time || 'day') === 'day' ? (this.g.world.ash?.snow ? 0.5 : 1.1) : 0;
+    LV.uLVFill.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather === 'clear' && (wx?.opts?.time || 'day') === 'day' ? (this.g.world.skyFill ?? (this.g.world.ash?.snow ? 0.5 : 1.1)) : 0;      // skyFill: a map may ask for deeper shade
     LV.uLVOut.value = !this.g.world?.wx && wx?.opts?.weather === 'clear' && !wx?.isNight ? 0.3 : 1;      // a lamp over a door hardly shows on a floor in full daylight
     LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.25 : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
   }

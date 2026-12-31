@@ -398,7 +398,7 @@ export class Gfx {
     const sh = sun.shadow;
     if (sh.mapSize.x !== Q.size) { sh.mapSize.set(Q.size, Q.size); sh.map?.dispose(); sh.map = null; }
     const e = Q.extent;
-    Object.assign(sh.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 240 });
+    Object.assign(sh.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 130 + (g.world.sunReach || 110) });      // sunReach: a map with a tall tower under a low sun looks further up the ray
     sh.camera.updateProjectionMatrix();
     const texel = (2 * e) / Q.size;
     sh.radius = Q.radius; this.radius0 = Q.radius;
@@ -424,7 +424,7 @@ export class Gfx {
     const px = Math.round(_c.dot(_x) / t) * t, py = Math.round(_c.dot(_y) / t) * t, pz = _c.dot(dir);
     _c.copy(_x).multiplyScalar(px).addScaledVector(_y, py).addScaledVector(dir, pz);
     sun.target.position.copy(_c);
-    sun.position.copy(_c).addScaledVector(dir, 110);
+    sun.position.copy(_c).addScaledVector(dir, W.sunReach || 110);
     sun.target.updateMatrixWorld();
   }
 

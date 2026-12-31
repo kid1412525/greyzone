@@ -7,9 +7,11 @@ import { canvasTexture } from '../utils.js';
 import { mulberry32 } from '../noise.js';
 import { weatherSurface } from '../surface-fx.js';
 import { addLockedRoom } from '../doors.js';
+import { padFloor } from './launch-deck.js';
 import { launchHeight, topH, retain, lids, CUTS, PAD, PAD_Y, TRENCH, TRENCH_RAMP, TRENCH_Y, STAIR_L, STAIR_R, LAND_L, LAND_R, ROOM_A, ROOM_B, ROOM_C, PASS_W, PASS_E, DOOR_A, DOOR_B, DOOR_C, LID } from './launch-ground.js';
 
 import { pump, flange, valve, wheel, gauge, hangers, gutter, tubes, table, place, sheetOf, bunkerRoom } from './launch-rooms.js';
+import { YARD } from './launch-shade.js';
 import { floodMats, floodStands, floodLit, lit, list } from './launch-flood.js';
 
 const PI = Math.PI, NC = { collide: false };
@@ -18,11 +20,11 @@ export const DECK = { x0: 40, z0: -38, x1: 68, z1: -6, y: 11, under: 7.8, hole: 
 const TOWER = { x0: 50, z0: -14, x1: 58, z1: -7 };
 
 export function buildPad(w, K, T, rt) {
-  floodMats(w, K); mound(w, K, T); slopes(w, K, T); trench(w, K, T); rooms(w, K, T, rt); lit(K, () => { launcher(w, K, T, rt); tower(w, K, T); rocket(w, K, T); }); floodStands(w, K, T); pools(w);
+  floodMats(w, K); mound(w, K, T); padFloor(w, K, T); slopes(w, K, T); trench(w, K, T); rooms(w, K, T, rt); lit(K, () => { launcher(w, K, T, rt); tower(w, K, T); rocket(w, K, T); }); floodStands(w, K, T); pools(w);
   // lightning masts: thick enough to read against the sky, a working platform, red obstruction lights at two heights and on the spike
   for (const [x, z] of [[29, 5], [79, 5], [79, -49]]) { lit(K, () => { T.mast(x, PAD_Y, z, 60, 2.6, 0.5, 16, { leg: 0.24, brace: 0.115 }); w._free = true; K.rod([x, 64.9, z], [x, 71, z], 0.11, 0.03, '#b9b8b0'); for (const [y, r] of [[35, 1.65], [64.9, 0.75]]) { K.quad([x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r], '#5d625e'); for (const h of [0.55, 1.05]) for (const [a, b, c, d] of [[-r, -r, r, -r], [r, -r, r, r], [r, r, -r, r], [-r, r, -r, -r]]) K.bar([x + a, y + h, z + b], [x + c, y + h, z + d], 0.06, '#a8443a');  for (const a of [-r, r]) for (const b of [-r, r]) K.bar([x + a, y, z + b], [x + a, y + 1.05, z + b], 0.06, '#a8443a'); K.bar([x - r, y + 0.02, z], [x + r, y + 0.02, z], 0.12, '#8a8f8a'); K.bar([x, y + 0.02, z - r], [x, y + 0.02, z + r], 0.12, '#8a8f8a'); } w._free = false; });
     for (const [y, r, s] of [[35, 1.65, 3.4], [64.9, 0.75, 4.2]]) for (const q of [-1, 1]) beacon(w, K, T, x + q * r, y + 1.05, z + q * r, s); }
-  masts(w, K, T); farm(w, K, T); waterTower(w, K, T);
+  lit(K, () => masts(w, K, T)); farm(w, K, T); waterTower(w, K, T);
 }
 
 // ------------------------------------------------------------ earthwork
@@ -405,7 +407,9 @@ function rocket(w, K, T) {
 
 // ------------------------------------------------------------ yard masts with lamps, one at every corner of the mound that has no lightning mast
 function masts(w, K, T) {
-  for (const [x, z] of [[27, -50.5], [30, -8]]) { K.rod([x, PAD_Y, z], [x, PAD_Y + 17, z], 0.22, 0.12, '#6f7470', { seg: 10 }); w.C(x, PAD_Y - 0.1, z, 0.9, 0.5, 0.9, 'concrete'); w.C(x, PAD_Y + 0.4, z, 0.4, 16.4, 0.4, 'metal', { visible: false, noNav: true }); w._free = true; for (const d of [-0.8, 0, 0.8]) { w.B(x + d - 0.28, PAD_Y + 16.8, z - 0.2, x + d + 0.28, PAD_Y + 17.2, z + 0.24, 'paint', { ...NC, color: '#4a4e4b' }); w.B(x + d - 0.22, PAD_Y + 16.78, z - 0.14, x + d + 0.22, PAD_Y + 16.8, z + 0.18, w.props.on ? 'tlampN' : 'paint', { ...NC, color: '#ddd' }); } w._free = false; T.L.halo(x, PAD_Y + 16.7, z, 4.4, '#f6efdc', 2.4); T.L.spot(x, PAD_Y + 16.5, z, 34, 38, true, true); }
+  for (const [x, z] of [[27, -50.5], [30, -8]]) { K.rod([x, PAD_Y, z], [x, PAD_Y + 17, z], 0.22, 0.12, '#6f7470', { seg: 10 }); w.C(x, PAD_Y - 0.1, z, 0.9, 0.5, 0.9, 'concrete'); w.C(x, PAD_Y + 0.4, z, 0.4, 15.4, 0.4, 'metal', { visible: false, noNav: true }); w._free = true; for (const d of [-0.8, 0, 0.8]) { w.B(x + d - 0.28, PAD_Y + 16.8, z - 0.2, x + d + 0.28, PAD_Y + 17.2, z + 0.24, 'paint', { ...NC, color: '#4a4e4b' }); w.B(x + d - 0.22, PAD_Y + 16.78, z - 0.14, x + d + 0.22, PAD_Y + 16.8, z + 0.18, w.props.on ? 'tlampN' : 'paint', { ...NC, color: '#ddd' }); } w._free = false; T.L.halo(x, PAD_Y + 16.7, z, 4.4, '#f6efdc', 2.4); T.L.spot(x + 1.1, PAD_Y + 16.5, z + (z < -30 ? 1.1 : -0.2), 60, 40, true, true); }
+  // the three lightning masts carry a bracket of lamps each at the same height: the whole top of the mound lies in their light
+  for (const [x, z, h] of YARD.slice(2)) { const m = x < 54 ? 29 : 79, s = Math.sign(x - m), y = PAD_Y + h; w._free = true; K.bar([m + s * 1.6, y + 0.25, z], [x + s * 0.3, y + 0.25, z], 0.12, '#6f7470'); K.bar([m + s * 1.7, y - 1.1, z], [x - s * 0.2, y + 0.2, z], 0.08, '#6f7470'); K.bar([x, y + 0.25, z - 1.1], [x, y + 0.25, z + 1.1], 0.1, '#6f7470'); for (const d of [-0.8, 0, 0.8]) { w.B(x - 0.22, y + 0.02, z + d - 0.27, x + 0.22, y + 0.2, z + d + 0.27, 'paint', { ...NC, color: '#4a4e4b' }); w.B(x - 0.16, y, z + d - 0.21, x + 0.16, y + 0.02, z + d + 0.21, w.props.on ? 'tlampN' : 'paint', { ...NC, color: '#ddd' }); } w._free = false; T.L.halo(x, y - 0.1, z, 4.2, '#f6efdc', 2.2); T.L.spot(x, y - 0.3, z, 52, 38, true, true); }
   if (K.wires) for (const [a, b] of [[[29, 65, 5], [79, 65, 5]], [[79, 65, 5], [79, 65, -49]], [[29, 65, 5], [79, 65, -49]]]) K.wires.add(a, b, 2.2, 0.03, '#2b2c2d');
 }
 

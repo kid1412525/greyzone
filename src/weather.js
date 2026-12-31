@@ -247,7 +247,7 @@ export class Weather {
     const g = this.game, world = g.world, scene = g.scene;
     this.opts = { time: o.time, weather: o.weather };
     g.night = o.time === 'night';
-    const t = { ...T[o.time], ...world.skyOver?.[o.time], ...(this.active && MOOD[this.mood]) }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
+    const t = { ...T[o.time], ...world.skyOver?.[o.time], ...world.skyOver?.[o.time + '/' + o.weather], ...(this.active && MOOD[this.mood]) }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
     // colors
     let top = col(t.top), hor = col(t.horizon), fog = col(t.fog), bg = col(t.bg), dens = t.density * w.dens;
     if (o.weather === 'clear') { top = col(t.clearTop); hor = col(t.clearHorizon); fog = col(t.clearFog); bg = fog.clone(); }

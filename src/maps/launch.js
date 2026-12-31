@@ -19,6 +19,7 @@ import { HarborKit } from './harbor-kit.js';
 import { launchTools } from './launch-kit.js';
 import { ground, launchHeight, topH, seaTime, shoreX, LN_HALF, PAD, PAD_Y, TRENCH, TRENCH_RAMP, TRENCH_Y, SEA_Y, RAMP_W, ROOM_A, ROOM_B, ROOM_C, CUTS, inR } from './launch-ground.js';
 import { buildPad } from './launch-pad.js';
+import { groundShade, shadeUpdate, handLamps } from './launch-shade.js';
 import { buildBase } from './launch-base.js';
 
 export { launchHeight };
@@ -58,12 +59,13 @@ export function buildLaunch(w) {
   const K = new HarborKit(w), rt = new LaunchRuntime(w), T = launchTools(w, K);
   w.half = LN_HALF; w.rt = rt; w.mapView = MAP_VIEW;
   // sea air: a paler, warmer sky than the harbour; the sun stands over the sea so that tower and rocket are lit from the south-east and cast their shadow down the crawlerway
-  w.skyOver = { night: { top: '#050a14', horizon: '#2c3a4e', fog: '#161d28', bg: '#161d28', clearHorizon: '#30435e', clearFog: '#1a2430', hemi: 0.62 } };
-  w.sunOver = { day: { sunDir: [0.58, 0.46, 0.52], skySun: [0.58, 0.28, 0.52] }, dusk: { sunDir: [-0.80, 0.16, 0.42], skySun: [-0.80, 0.07, 0.42] } };
+  w.skyFill = 0.30; w.sunReach = 175;      // a low hard sun: warm where it falls, blue in the shade, shadows as long as the tower asks for
+  w.skyOver = { 'night/clear': { hemi: 0.80, sunI: 0.62 }, 'day/clear': { sun: '#ffe3c0', sunI: 4.0, hemiSky: '#8fb2e4', hemiGround: '#6a5946', hemi: 0.86, env: 0.30, exposure: 0.98, vm: 1.0 }, night: { top: '#050a14', horizon: '#2c3a4e', fog: '#161d28', bg: '#161d28', clearHorizon: '#30435e', clearFog: '#1a2430', hemi: 0.62 } };
+  w.sunOver = { day: { sunDir: [0.66, 0.38, 0.50], skySun: [0.66, 0.26, 0.50] }, dusk: { sunDir: [-0.80, 0.16, 0.42], skySun: [-0.80, 0.07, 0.42] } };
   ground(w, K);
   buildPad(w, K, T, rt);
   buildBase(w, K, T, rt);
-  T.finish(); K.finish();
+  T.finish(); K.finish(); groundShade(w); handLamps(w);
 
   // standing water: the trench never dries, the rooms in the mound leak, asphalt and concrete keep puddles after rain
   const wet = { y: TRENCH_Y + 0.006, in: 1, edge: [0.3, 1.5, 0.3, 0.6] };
@@ -115,7 +117,7 @@ export class LaunchRuntime {
   }
 
   update(dt) {
-    this.t += dt; seaTime(this.t); const g = this.game; if (!g || (g.state !== 'raid' && g.state !== 'dying')) return;
+    this.t += dt; seaTime(this.t); const g = this.game; if (g) shadeUpdate(g); if (!g || (g.state !== 'raid' && g.state !== 'dying')) return;
     const P = g.player.pos;
     if (this.delugeT > 0) {
       this.delugeT -= dt; this.flow = damp(this.flow, this.delugeT > 2 ? 1 : 0, 2, dt); if ((this.sndT = (this.sndT || 0) - dt) <= 0) { this.sndT = 2.2; g.audio.sfx('ln_deluge', { pos: new THREE.Vector3(54, 4, -24) }); }

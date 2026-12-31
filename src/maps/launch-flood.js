@@ -47,7 +47,7 @@ export function floodMats(w, K) {
   if (!SET) {
     const mk = (s, set, opts, kind, part) => { const m = new THREE.MeshStandardMaterial({ map: s.map, vertexColors: true, roughness: s.roughness, metalness: s.metalness, side: s.side }); if (set) registerSurface(m, set, opts); weatherSurface(m, kind); return floodLit(m, part); };
     SET = {
-      ln_steel: mk(K.M.solid, null, null, 'prim', 'TOWER'), ln_hull: mk(K.M.hull, 'steel_paint', { tint: 1.5, metal: 0.25 }, 'sheet'), ln_deck: mk(K.M.deck, 'steel_paint', { tint: 1.35, metal: 0.25 }, 'paint', 'TOWER'), ln_corr: mk(K.M.corr, 'container', { tint: 1.0, metal: 0.2 }, 'siding', 'TOWER'),
+      ln_steel: mk(K.M.solid, null, null, 'prim', 'TOWER'), ln_hull: mk(K.M.hull, 'steel_paint', { tint: 2.5, metal: 0.12 }, 'sheet'), ln_deck: mk(K.M.deck, 'steel_paint', { tint: 1.9, metal: 0.12 }, 'paint', 'TOWER'), ln_corr: mk(K.M.corr, 'container', { tint: 1.0, metal: 0.2 }, 'siding', 'TOWER'),
     };
   }
   Object.assign(w.M, SET); list(w, ...Object.values(SET));

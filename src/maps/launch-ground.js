@@ -136,7 +136,7 @@ export function ground(w, K) {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; w.objects.add(m); return m;
   };
   const gA = hexc('#6a6452'), gB = hexc('#585b45'), gC = hexc('#867a64');
-  const cPad = hexc('#9c968a'), cSlope = hexc('#a89c86'), cYard = hexc('#7d7b74'), cBurn = hexc('#4a443d'), cOld = hexc('#66645e'), low = (x, z) => CUTS.some((q) => inR(q.r, x, z) && q.lid && topH(x, z) !== q.y);
+  const cPad = hexc('#979590'), cSlope = hexc('#a29c91'), cYard = hexc('#7d7b74'), cBurn = hexc('#4a443d'), cOld = hexc('#66645e'), low = (x, z) => CUTS.some((q) => inR(q.r, x, z) && q.lid && topH(x, z) !== q.y);
   const hardTint = (c, x, z, y) => {
     const k = cn(x * 0.05, z * 0.05) * 0.5 + 0.5; c.copy(cYard).lerp(cOld, k * 0.8);
     if (slopeOf(x, z)) { c.copy(y > PAD_Y - 0.1 ? cPad : cSlope).lerp(cOld, k * 0.45); const b = clamp(1 - Math.hypot((x - 54) / 20, (z + 34) / 34), 0, 1); c.lerp(cBurn, Math.min(0.8, b * 1.5)); }
