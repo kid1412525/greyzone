@@ -107,7 +107,7 @@ function registerWorldSurfaces(M) {
   R(M.ground, 'ground', { uvm: 8 });                         // base repeat = 8 m per tile (see buildEnvironment)
 }
 
-const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', webs: 'concrete', carpet: 'concrete', rust: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
+const MAT_SURFACE = { concrete: 'concrete', concreteDark: 'concrete', brick: 'concrete', metal: 'metal', container: 'metal', paint: 'metal', wood: 'wood', asphalt: 'concrete', sandbag: 'dirt', tarp: 'wood', floor: 'concrete', slab: 'concrete', vinyl: 'concrete', vinylcheck: 'concrete', webs: 'concrete', carpet: 'concrete', rust: 'metal', ln_hull: 'metal', ln_deck: 'metal', ln_corr: 'metal', dm_steel: 'metal', dm_siding: 'wood', dm_cedar: 'wood', dm_plank: 'wood', dm_tatami: 'wood' };
 
 // ---------------- geometry batching ----------------
 class Batch {

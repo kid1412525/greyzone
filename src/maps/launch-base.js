@@ -337,7 +337,7 @@ function yards(w, K, T) {
   for (const [x, z, q] of [[30, -14.4, 1], [30, -29.6, 1], [70, -24, 1], [74, -4, 0], [34, 2, 0], [72, -30, 0], [40, -46, 1]]) block(x, z, q, 5);
   for (const [x, z] of [[-8, -46], [-2, 6], [8, 14], [-24, 6], [16, -72], [36, -76], [70, -76], [-70, 40]]) { if (w.props.has('pipestack')) w.solid('pipestack', x, 0, z, 0); else w.C(x, 0, z, 3, 1.1, 1.4, 'metal'); }
   for (const [x, z] of [[-6, -50], [40, -80], [66, 60], [-30, 100]]) { if (w.props.has('spool')) w.look('spool', () => w.C(x, 0, z, 1.5, 1.4, 1.5, 'wood'), (put) => put('spool', x, 0, z, w.hash(x, z) * 6)); else w.C(x, 0, z, 1.5, 1.4, 1.5, 'wood'); }
-  for (const [x, z] of [[-14, -40], [-12.8, -40.4], [-13.4, -39], [36, 20], [37.2, 20.6], [72, 66], [-56, -56], [-55, -55]]) T.drum(x, z, ['#5a6a4a', '#6a4a2a', '#3a5a6a'][Math.floor(w.hash(x, z) * 3)]);
+  for (const [x, z] of [[-14, -40], [-12.8, -40.4], [-13.4, -39], [36, 25.4], [37.2, 26], [72, 66], [-56, -56], [-55, -55]]) T.drum(x, z, ['#5a6a4a', '#6a4a2a', '#3a5a6a'][Math.floor(w.hash(x, z) * 3)]);
   for (const [x, z] of [[-48, 28], [-20, 28.6], [12, 28.6], [44, 28.6], [76, 28.6], [-48.4, -40], [-48.4, 66], [-48.4, 98], [98.4, -36], [98.4, -92], [40, -96.4], [-80, 28.6]]) T.lampPost(x, z, 8);
   w.lootAt('toolbox', -12.2, 0, -37.6, 0.5); w.lootAt('crate', -62.4, 0, -55.6, 0); w.lootAt('crate', 23.5, 0, -84, PI / 2); w.lootAt('jacket', 66, 0, 73, 0.3); w.lootAt('medcase', 76.4, 0, 68, PI / 2); w.lootAt('crate', -83.8, 0, 106, PI / 2); w.lootAt('toolbox', 34, 0, -92.2, PI); w.lootAt('jacket', -19, 0, 77.4, 0.2);
 }

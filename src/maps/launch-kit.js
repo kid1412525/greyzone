@@ -7,6 +7,7 @@ import { makeTools } from './harbor-port.js';
 import { townLights } from './town-models.js';
 import { canvasTexture } from '../utils.js';
 import { mulberry32 } from '../noise.js';
+import { lightVolumeShader, fewLights } from '../light-volume.js';
 
 const PI = Math.PI, NC = { collide: false };
 const minus = (r, h) => (!h ? [r] : [[r[0], r[1], r[2], h[1]], [r[0], h[3], r[2], r[3]], [r[0], h[1], h[0], h[3]], [h[2], h[1], r[2], h[3]]].filter((q) => q[2] - q[0] > 0.01 && q[3] - q[1] > 0.01));
@@ -57,6 +58,11 @@ export function launchTools(w, K) {
       if (i < pts.length - 1) { w._free = true; K.rod([b[0], b[1] - r, b[2]], [b[0], b[1] + r, b[2]], r * 1.15, r * 1.15, col); w._free = false; }
       if (legs && Math.abs(a[1] - b[1]) < 1) for (let s = legs / 2; s < l; s += legs) { const t = s / l, p = a.map((v, j) => v + (b[j] - v) * t), g = typeof ground === 'function' ? ground(p[0], p[2]) : ground; if (p[1] - g < 0.3) continue; K.bar([p[0], g, p[2]], [p[0], p[1] - r, p[2]], 0.14, '#6b6f6c'); w.C(p[0], g - 0.1, p[2], 0.45, 0.22, 0.45, 'concrete', NC); } }
   };
+  /** Heavy hose hanging between two points, a clamp at both ends. */
+  T.hose = (a, b, sag, r = 0.13, col = '#1f2121', n = 10) => {
+    const P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], f = w._free; w._free = true;
+    for (let i = 0; i < n; i++) K.rod(P(i / n), P((i + 1) / n + 0.004), r, r, col, { caps: i === 0 || i === n - 1, seg: 10 }); for (const [t, u] of [[0, 0.03], [0.97, 1]]) K.rod(P(t), P(u), r * 1.45, r * 1.45, '#8b8c86', { seg: 12 }); w._free = f;
+  };
   /** Rack for several lines: portals every `step` m along x or z, beam at y. */
   T.rack2 = (axis, fixed, a0, a1, wd, y, step = 7, ground = () => 0) => {
     for (let a = a0; a <= a1 + 0.01; a += step) { const P = (s, h) => (axis === 'x' ? [a, h, fixed + s * wd / 2] : [fixed + s * wd / 2, h, a]); for (const s of [-1, 1]) { const g = ground(P(s, 0)[0], P(s, 0)[2]); K.bar(P(s, g), P(s, y), 0.2, '#6f7470'); w.C(P(s, 0)[0], g - 0.2, P(s, 0)[2], 0.6, 0.35, 0.6, 'concrete', NC); } K.bar(P(-1.15, y), P(1.15, y), 0.18, '#6f7470'); K.bar(P(-1, y - 0.9), P(-0.45, y - 0.05), 0.09, '#6f7470'); K.bar(P(1, y - 0.9), P(0.45, y - 0.05), 0.09, '#6f7470'); }
@@ -103,7 +109,14 @@ export function launchTools(w, K) {
   T.mark = (text, x, y, z, face, h, col, wd = h * 5) => { const N = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[face], r = { s: [1, 0], n: [-1, 0], e: [0, -1], w: [0, 1] }[face]; T.stencil(text, (u, v) => [x + r[0] * (u - 0.5) * wd + N[0] * 0.016, y + (v - 0.5) * h, z + r[1] * (u - 0.5) * wd + N[1] * 0.016, N[0], 0, N[1]], col); };
   /** … and on a floor, read by somebody who looks along (dx, dz). */
   T.markF = (text, x, y, z, dx, dz, h, col, wd = h * 5) => T.stencil(text, (u, v) => [x - dz * (u - 0.5) * wd + dx * (v - 0.5) * h, y + 0.012, z + dx * (u - 0.5) * wd + dz * (v - 0.5) * h, 0, 1, 0], col);
+  /** Film of colour over a surface: four corners with a colour and an opacity each (pour joints, slabs of another shade, dirt at a foot). One mesh. */
+  const FM = { p: [], n: [], c: [], i: [] };
+  T.film = (P, col, al) => {
+    if (!w.props.on) return; const A = new THREE.Vector3(...P[0]), n = new THREE.Vector3(...P[1]).sub(A).cross(new THREE.Vector3(...P[2]).sub(A)).normalize(), c = new THREE.Color(col), b = FM.p.length / 3, f = n.y < -0.001 ? -1 : 1;
+    P.forEach((q, k) => { FM.p.push(...q); FM.n.push(n.x * f, n.y * f, n.z * f); FM.c.push(c.r, c.g, c.b, Array.isArray(al) ? al[k] : al); }); FM.i.push(...(f > 0 ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2]));
+  };
   T.finish = () => {
+    if (FM.i.length) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', FM.p, 3], ['normal', FM.n, 3], ['color', FM.c, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(FM.i); const mt = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.92 }); mt.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); }; mt.customProgramCacheKey = () => 'ln-film'; const m = new THREE.Mesh(g, mt); m.receiveShadow = true; m.renderOrder = 0.8; m.name = 'film'; w.objects.add(m); }
     if (!ST.p.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', ST.p, 3], ['normal', ST.n, 3], ['uv', ST.u, 2], ['color', ST.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
     if (ST.list.length > 48) console.warn('[launch] stencil sheet full');
     const map = canvasTexture(2048, (c, W, H) => {
