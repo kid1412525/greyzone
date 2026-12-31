@@ -11,7 +11,7 @@ const b = await chromium.launch({ args: ['--use-angle=metal', '--use-gl=angle', 
 try {
   await p.addInitScript(() => { window.__gzBake = true; }); await p.goto(sv.resolvedUrls.local[0] + '?test'); await p.waitForFunction(() => window.game?.hideout, null, { timeout: 90000 });
   const L = await p.evaluate(async () => { const M = await import('/src/weapon-models.js'), T = await import('/src/ui/weapon-thumbs.js'); await M.preloadWeaponModels(); await document.fonts?.ready; return T.bakeIcons(); });
-  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); const F = {}; let n = 0;
+  fs.mkdirSync(dir, { recursive: true });   // the old pictures stay: a page left open since the last release still asks for them const F = {}; let n = 0;
   for (const [id, u] of L) { const d = Buffer.from(u.split(',')[1], 'base64'); if (d.length < 300) console.log('EMPTY?', id, d.length); F[id] = h(d); n += d.length; fs.writeFileSync(path.join(dir, `${id}.${F[id]}.webp`), d); }
   fs.writeFileSync(list, fs.readFileSync(list, 'utf8').replace(/ICON_SRC = '.*'/, `ICON_SRC = '${src}'`).replace(/ICON_FILES = \{[^}]*\}/, `ICON_FILES = ${JSON.stringify(F)}`)); console.log(L.length, 'pictures', (n / 1e6).toFixed(2), 'MB');
 } finally { await b.close(); await sv.close(); }

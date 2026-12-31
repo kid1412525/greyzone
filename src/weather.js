@@ -772,14 +772,8 @@ export class Weather {
 
   nvgSound(on) {
     const A = this.game.audio;
-    if (!A?.ctx || !A.ui) return;
-    try {
-      const c = A.ctx, t = c.currentTime + 0.01;
-      const o = c.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(on ? 5200 : 7400, t); o.frequency.exponentialRampToValueAtTime(on ? 7800 : 3000, t + 0.5);
-      const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.025, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-      o.connect(g); g.connect(A.ui); o.start(t); o.stop(t + 0.65);
-      A.sfx?.('uiClick');
-    } catch (e) { /* */ }
+    if (!A?.ctx) return;
+    A.sfx?.(on ? 'nvg_on' : 'nvg_off');      // recorded (tools/audio/real.py)
+    A.sfx?.('uiClick');
   }
 }

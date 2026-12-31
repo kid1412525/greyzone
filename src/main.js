@@ -49,8 +49,11 @@ import { SEARCH_SOUND } from './audio-defs.js';
 import { downTick, clearDown } from './player-down.js';
 import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
 import { ITEMS, def } from './items.js';
+import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
 import { ballisticsOf, bulletSpeed, falloffMul } from './weapon-stats.js';   // bullet drop + damage falloff
+// 赤の銃の弾は敵を抜ける: how many more enemies behind the first one a round reaches, and what each body takes off it
+const RED_PIERCE = 2, PIERCE_KEEP = 0.75;
 const BULLET_STEPS = [0, 12, 30, 60, 100, 150, 210, 280, 350, 420];
 import { wstats } from './mods.js';
 import { InventoryUI, uiConfirm } from './ui/inventory-ui.js';
@@ -176,6 +179,7 @@ class Game {
 
     const canvas = document.getElementById('game');
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    r.debug.checkShaderErrors = !import.meta.env?.PROD;   // the published game does not stop to ask the card how each program went
     r.localClippingEnabled = true;      // a blade in a body ends at the skin (melee-motion.js SKIN)
     r.setPixelRatio(this.quality.pr);
     r.setSize(window.innerWidth, window.innerHeight);
@@ -236,6 +240,8 @@ class Game {
       getHealth: () => this.player.health.toUI(),
       onDrop: (it) => { const pile = this.state === 'raid' ? this.ground.drop(it) : null; if (pile && !this.inv.loot) this.inv.loot = pile; return !!pile; },   // 地面に捨てる
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
+      getRaidFound: () => (this.state === 'raid' && this.startUids ? this.foundWorth() : 0),
+      ownPiece: (from, part) => { if (this.state === 'raid' && this.startUids?.has(from.uid)) this.startUids.add(part.uid); },   // split off / unloaded from one's own thing
       onClose: () => this.onInvClosed(),
       onDragLoad: (w, ammo, grid) => this.dragLoad(w, ammo, grid),   // raid: ammo dragged onto a gun (any bag)
       getReload: () => { const P = this.player, R = P?.reload; return R?.src && P.item ? { uid: P.item.uid, k: R.shotgun ? 0.5 : R.t / R.dur } : null; },
@@ -426,12 +432,12 @@ class Game {
     this.hud.setHighRate?.(highRate());
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range runs are always ノーマル, a boss raid runs at its own 難度 (loot, enemies and events too, not only the bosses)
     { const want = this.scavRun || this.storyRun || this.rangeMode ? 'normal' : (this.bossRaidPending ? this.bossRaidTier : this.raidTierChoice) || 'normal';
-      setRaidTier(P.gearValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
+      setRaidTier(P.entryValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     setMeleeSeen(this.profile.melee?.owned);
     setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
     this.hud.setRaidTier?.(raidTier());
-    { const n = this.containers.addExtras(this.phys, raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
-    if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
+    { const n = this.containers.addExtras(this.phys, raidTier() === 'zetsumitsu' ? 0.9 : raidTier() === 'gokuhi' ? 0.7 : raidTier() === 'kimitsu' ? 0.35 : 0); if (n) console.info('[raidTier] extra containers', n); }   // 機密 +35% / 極秘 +70% 漁り場所 (src/loot.js)
+    if (raidTier() !== 'normal') setTimeout(() => this.hud.toast?.(raidTier() === 'zetsumitsu' ? '絶密作戦 — 敵は精鋭。ボス・護衛・傭兵は金の装備と弾' : raidTier() === 'gokuhi' ? '極秘作戦 — 高レア物資と重装備の敵が多い' : '機密作戦 — レア物資と上質な装備の敵が多い', 'warn'), 1200);
     if (!this.storyRun) weeklyRaidStart(this, this.world.mapId || 'outskirts');   // 特殊作戦: (before the bots spawn: enemy HP rule) activate the chosen weekly operation (src/weekly-ops.js)
     if (!this.storyRun) this.bots.populate(this.world, sp);   // story: enemies come from the mission objectives
     if (!this.storyRun) spawnGuardPosts(this);   // sentries on floors the ground nav can't reach (src/guard-posts.js)
@@ -442,7 +448,8 @@ class Game {
     if (!this.storyRun) this.mapEvents.start();   // roll the in-raid map events (src/map-events.js)
     if (!this.storyRun) this.airdrop.start();   // after the bosses: a boss raid gets its own two drops (src/airdrop.js)
     this.startUids = new Set();
-    for (const it of this.allCarried()) this.startUids.add(it.uid);
+    const own = (it) => { this.startUids.add(it.uid); for (const m of Object.values(it.mods || {})) if (m) own(m); };   // fitted parts too: taking one off does not make it loot
+    this.allCarried().forEach(own);
     this.startValue = P.carriedValue();
     this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
@@ -480,6 +487,20 @@ class Game {
     for (const s of SLOTS) walk(this.profile.equip[s]);
     for (const g of [this.profile.pockets, this.profile.secure, this.profile.keys]) for (const it of g?.items || []) walk(it);   // key pouch too: a key found in the raid goes straight there and must still count as found (図鑑・持ち帰り品)
     return out;
+  }
+
+  /** What is carried that was not brought in (fitted parts included): only this rising is shown as earnings. */
+  foundWorth() {
+    const P = this.profile; let v = 0;
+    const walk = (it) => {
+      if (!it) return;
+      if (!this.startUids.has(it.uid)) { v += itemValue(it); return; }
+      for (const c of it.grid?.items || []) walk(c);
+      for (const m of Object.values(it.mods || {})) walk(m);
+    };
+    for (const s of SLOTS) walk(P.equip[s]);
+    for (const g of [P.pockets, P.secure, P.keys]) for (const it of g?.items || []) walk(it);
+    return v;
   }
 
   endRaid(status, extra = {}) {
@@ -627,6 +648,7 @@ class Game {
   openLoot(target) {
     if (target.kind === 'container') this.containers.prepare(target);
     if (!target.revealed) target.revealed = new Set();
+    if (target.kind === 'corpse' && target.bot) this.searchedBody = target.bot;
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)
     target.title = target.title || target.name;
     this.audio.sfx(target.type === 'safe' ? 'safe_open' : 'search', { kind: SEARCH_SOUND[target.type] || (target.kind === 'corpse' ? 'body' : 'bag') }); this.inv._rustleT = performance.now();
@@ -634,6 +656,7 @@ class Game {
   }
 
   onInvClosed() {
+    this.searchedBody?.toCrate?.(); this.searchedBody = null;
     this.vcursor?.stop();
     this.audio.setMuffle(0);
     if (this.state === 'raid') {
@@ -729,13 +752,14 @@ class Game {
     const speed = bulletSpeed(wdef, ammoId);
     const b = { origin: origin.clone(), dir: dir.clone(), ammoId, shooter, wdef, withFx, zero, kG: 4.905 / (speed * speed), speed, s: 0, range, whizzed: false,
       from: shooter.pos.clone(), held: shooter === P ? { item: P.item, slot: P.slot } : null, kit: false, heard: null };   // 撃った時の場所と手の武器
+    b.pierce = shooter === P && typeof ammoId === 'string' && P.item && rarityOf(P.item) === 5 ? RED_PIERCE : 0; b.keep = 1; b.passed = null;
     if (withFx) {   // the streak flies at the round's own speed, as far as the world lets it
       const sa = new THREE.Vector3(), sd = new THREE.Vector3(), end = origin.clone();
       for (let i = 1; i < BULLET_STEPS.length; i++) {
         this.arcPoint(b, BULLET_STEPS[i - 1], sa); this.arcPoint(b, BULLET_STEPS[i], sd).sub(sa); const L = sd.length(); sd.divideScalar(L);
         const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
         let mT = w ? w.t : L, body = false;
-        for (const bt of this.bots.bots) { if (!bt.alive || bt === shooter || (bt.net && !bt.shown) || shooter.faction === bt.faction) continue; const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT); if (h && h.t < mT) { mT = h.t; body = true; } }   // the streak does not run on through a body
+        if (!b.pierce) for (const bt of this.bots.bots) { if (!bt.alive || bt === shooter || (bt.net && !bt.shown) || shooter.faction === bt.faction) continue; const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT); if (h && h.t < mT) { mT = h.t; body = true; } }   // the streak does not run on through a body
         end.copy(sa).addScaledVector(sd, mT); if (w || body) break;
       }
       this.effects.tracer(origin.clone().addScaledVector(dir, 1.5), end, ITEMS[ammoId]?.tracerRGB, b.speed);
@@ -772,7 +796,7 @@ class Game {
         if (h) { h0 = { ...h, ent: P }; mT = h.t; }
       }
       for (const bt of this.bots.bots) {
-        if (!bt.alive || bt === shooter || (bt.net && !bt.shown)) continue;
+        if (!bt.alive || bt === shooter || (bt.net && !bt.shown) || b.passed?.has(bt)) continue;
         if (shooter !== P && shooter.faction === bt.faction) continue;   // allies don't shoot through each other: rough check only
         const h = rayBot(bt, sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, mT);   // against the visible model (src/bot-hit.js)
         if (h && h.t < mT) { h0 = { ...h, ent: bt }; mT = h.t; }
@@ -796,7 +820,12 @@ class Game {
         }
         if (this.rangeStep?.(b, sa, sd, mT, w)) return true;
       }
-      if (h0 || w) { this.landBullet(b, h0, w, sa, sd, mT); return true; }
+      if (h0 || w) {
+        const res = this.landBullet(b, h0, w, sa, sd, mT);
+        if (!(h0 && b.pierce > 0 && res?.penetrated)) return true;   // armour that stops it stops it
+        b.pierce--; b.keep *= PIERCE_KEEP; (b.passed ||= new Set()).add(h0.ent);
+        continue;   // the same stretch again, without the one it has been through
+      }
       b.s = t1;
     }
     if (b.s < b.range) return false;
@@ -806,12 +835,13 @@ class Game {
 
   landBullet(b, hit, wall, segO, segD, segT) {
     const P = this.player, { origin, dir, ammoId, shooter, wdef, withFx } = b;
+    let out = null;
     const end = segO.clone().addScaledVector(segD, segT);
     const maxT = origin.distanceTo(end);   // straight-line distance (falloff, hearing)
     if (shooter === P) this.shot = b.held;   // kills and mastery go to the gun that fired (tasks.js, mastery.js)
     if (hit) {
       const e = hit.ent;
-      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT), wdef?.pierce || 0);   // damage falloff with distance
+      const res = resolveHit(ammoId, hit.part, e.armor, e.helmet, falloffMul(wdef, maxT) * (b.keep ?? 1), wdef?.pierce || 0);   // damage falloff with distance
       if (typeof ammoId === 'string') res.ammo = ammoId;   // death recap (killcam.js)
       const own = e === P;      // the player's own body: sparks, lint and mist would burst right before the eye and white out the picture, shot after shot (the red edge, the arc and the sound tell it)
       if (res.protectedBy && res.blocked) {
@@ -825,12 +855,14 @@ class Game {
       }
       e.hitAt = { t: this.time, p: end, dx: segD.x, dz: segD.z, k: typeof ammoId === 'string' && ITEMS[ammoId]?.pellets ? 2.2 : 1.7 };   // falls and bleeds from here (src/chars)
       e.hurt(hit.part, res, shooter.pos, shooter);
+      out = res;
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
       this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx, hitPower(ITEMS[ammoId]?.caliber));
     }
     this.shot = null;
+    return out;
   }
 
   // ------------------------------------------------ per-frame raid logic
@@ -858,6 +890,7 @@ class Game {
     // nearest the view ray and require the ray to pass within ~0.4 m of it
     let tMax = -1;
     for (const b of this.bots.bots) if (!b.alive && b.loot) {
+      if (b.crate) { if (Math.abs(b.pos.x - eye.x) < 3 && Math.abs(b.pos.z - eye.z) < 3) consider(b.loot, _tmp.set(b.pos.x, b.crate.position.y + 0.18, b.pos.z).clone()); continue; }
       if (Math.abs(b.pos.x - eye.x) > 3 || Math.abs(b.pos.z - eye.z) > 3) continue;
       const A = _ca.set(b.pos.x, b.pos.y + 0.15, b.pos.z);
       const B = b.m?.head ? b.m.head.getWorldPosition(_cb) : _cb.set(b.pos.x, b.pos.y + 1.6, b.pos.z);

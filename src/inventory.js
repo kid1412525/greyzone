@@ -9,7 +9,7 @@ import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
 import { rarityOf } from './rarity.js';
-import { rateWeight, raidTier, highRate, raidMap, sawMelee } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
+import { rateWeight, raidTier, highRate, raidMap, sawMelee, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -431,6 +431,13 @@ export class Profile {
   }
 
   /** Value of what is at risk in a raid (equipment + pockets); the secure pouch and key pouch are never lost, so they don't count. */
+  /** What the entry requirement of a raid tier counts: the six worn things only, without what the rig and bag hold or what is in the pockets. */
+  entryValue() {
+    let v = 0;
+    for (const s of SLOTS) { const it = this.equip[s]; if (it) v += itemValue(it.grid ? { ...it, grid: null } : it); }
+    return v;
+  }
+
   gearValue() {
     let v = 0;
     for (const s of SLOTS) if (this.equip[s]) v += itemValue(this.equip[s]);
@@ -503,7 +510,7 @@ export function findMed(profile, pred) {
 /** Red (至宝) prize for the redBox target: red tier, but not keys / keycards (their own drop rates stay). */
 const isRedPrize = (id) => rarityOf(id) === 5 && ITEMS[id]?.type !== 'key';
 function weightedPick(list, rnd, redK = 1) {
-  const W = (e) => rateWeight(e[0], e[1]) * (redK !== 1 && isRedPrize(e[0]) ? redK : 1);
+  const W = (e) => rateWeight(e[0], e[1]) * mapRare(e[0]) * (redK !== 1 && isRedPrize(e[0]) ? redK : 1);
   const total = list.reduce((s, e) => s + W(e), 0);
   let r = rnd() * total;
   for (const e of list) { r -= W(e); if (r <= 0) return e; }
@@ -517,12 +524,12 @@ function weightedPick(list, rnd, redK = 1) {
  */
 const _redK = new Map();
 function redBoost(tableName, t) {
-  const target = t.redBox?.[raidTier()];
+  const target = raidTier() === 'zetsumitsu' ? t.redBox?.gokuhi && Math.min(0.75, t.redBox.gokuhi * 1.3) : t.redBox?.[raidTier()];
   if (!target) return 1;
   const key = tableName + ':' + raidTier() + (highRate() ? ':hr' : '') + ':' + (raidMap() || '');   // per map: other maps' keys weigh 1/3 (high-rate.js)
   if (_redK.has(key)) return _redK.get(key);
   let R = 0, N = 0;
-  for (const e of t.items) { const w = rateWeight(e[0], e[1]); if (isRedPrize(e[0])) R += w; else N += w; }
+  for (const e of t.items) { const w = rateWeight(e[0], e[1]) * mapRare(e[0]); if (isRedPrize(e[0])) R += w; else N += w; }
   let k = 1;
   if (R > 0 && N > 0) {
     const [a, b] = t.rolls;
@@ -539,7 +546,7 @@ function redBoost(tableName, t) {
 export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
   const t = LOOT_TABLES[tableName];
   const grid = new Grid(t.gw, t.gh);
-  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
+  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus + (raidTier() === 'zetsumitsu' ? 2 : 0);   // 絶密: fuller containers
   const redK = redBoost(tableName, t);
   const picked = [];
   for (let i = 0; i < rolls; i++) {

@@ -33,3 +33,9 @@
 .tr-role b { font-size: 10.5px; letter-spacing: .02em; }
 .tr-card-n em { letter-spacing: .08em !important; }
 @media (max-width: 1400px) { .tr-card-n em { font-size: 6.5px; letter-spacing: .02em !important; } }
+
+/* keys and keycards: which ones one has */
+.tr-keyf { display: flex; gap: 4px; margin: 0 0 8px; }
+.tr-keyf .gz-cat-tab em { margin-left: 5px; font-style: normal; opacity: .7; }
+.tr-own { font-style: normal; margin-right: 6px; padding: 0 5px; border: 1px solid #6f9d52; color: #a9d487; font-size: 11px; }
+.tr-own.tr-none { border-color: #b98a3c; color: #e0b262; }

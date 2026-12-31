@@ -94,7 +94,7 @@ export class Recorded {
     const e = this.e;
     if (this.bank || !e.ctx || !Object.keys(FILES).length) return;
     this.bank = new SampleBank(e.ctx, { lite: e.lite || touchMode, onLoad: (f) => this._loaded(f) });
-    const first = LOAD_FIRST.filter((f) => !this.game || f === 'ui');
+    const first = LOAD_FIRST.filter((f) => !this.game || f === 'ui' || f === 'x_ui');
     if (this.game) first.unshift('guns1', 'hands', 'steps', 'ir', ...this._mapFiles(this.scene.map));
     this.bank.load(first).then(() => this.bank.load(LOAD_NEXT)).then(() => this.bank.fetchAhead(LATER));
   }

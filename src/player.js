@@ -477,7 +477,7 @@ export class Player {
   spreadNow(d = this.item && wstats(this.item), a = this.item && ITEMS[this.item.ammoType]) {
     if (!d || d.type !== 'weapon') return 0;
     const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5;
-    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) * (1 - 0.6 * (this.tacK || 0)) *   // 腰撃ち精度 → ADS accuracy
+    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) * (1 - 0.55 * (this.tacK || 0)) *   // 腰撃ち精度 → ADS accuracy
       (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stanceAim(this).spread;
   }
 
@@ -583,15 +583,22 @@ export class Player {
     const legPen = H.legPenalty;
     const melee = d?.cls === 'melee';
     const ads = controls && input.down('ads') && !!d && !melee && !this.med && this.sprintK < 0.5 && !g.throwables?.busy && !stanceBusy(this);   // RMB = underhand while holding a throwable; no ADS while going prone / getting up
-    // タクティカルスタンス: [N] switches it on and off. Aiming then holds the gun canted instead of looking through the sights
-    if (controls && d && !melee && input.pressed('tac')) { this.tac = !this.tac; this.toast(this.tac ? 'タクティカルスタンス：オン（構えると斜め持ち）' : 'タクティカルスタンス：オフ'); g.audio.sfx('firemode'); }
-    const aim = ads && !this.tac;      // the eye behind the sights
+    // タクティカルスタンス (as in Delta Force): needs a laser on a long gun. [N] switches it on and off; while on, the gun is
+    // held canted without any button — between hip fire and the sights. RMB still looks through the sights as always.
+    const canTac = !!d?.laser && !melee && d.cls !== 'pistol';
+    if (controls && d && !melee && input.pressed('tac')) {
+      if (!this.tac && !canTac) this.toast('タクティカルスタンスは、レーザーを付けた長物の銃で使える');
+      else { this.tac = !this.tac; this.toast(this.tac ? 'タクティカルスタンス：オン' : 'タクティカルスタンス：オフ'); g.audio.sfx('firemode'); }
+    }
+    const aim = ads;      // the eye behind the sights
+    const tacOn = this.tac && canTac && !ads;
     let sprint = controls && input.down('sprint') && ax.y > 0 && !this.winded && legPen < 0.5 && !ads && !this.crouch && !this.med && !(input.down('fire') && it && it.loaded > 0);
     if (sprint && stanceNoSprint(this)) sprint = false;
     if (sprint && this.crouch) this.crouch = false;
     let speed = this.crouch ? 1.6 : sprint ? 5.7 : 3.4;
     if (controls && input.down('walk')) speed = Math.min(speed, 1.6);
-    if (ads) speed *= this.tac ? 0.92 : d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
+    if (ads) speed *= d ? adsMoveMul(d) : 0.6;   // 操作速度: faster aimed walk
+    else if (tacOn && !sprint) speed *= 0.92;
     if (ax.y < 0) speed *= 0.75;
     if (this.med) speed *= 0.5;
     if (inWater(this.pos.x, this.pos.y, this.pos.z)) speed *= 0.62;   // wading through the creek
@@ -640,7 +647,7 @@ export class Player {
     // ergonomics: higher ergo = faster to aim down sights
     const ergoK = ergoOf(d) * masteryMult(g.profile, it?.id, 'ads');   // + weapon mastery
     this.adsK = damp(this.adsK, aim ? 1 : 0, 12 * ergoK, dt);
-    this.tacK = damp(this.tacK, ads && this.tac ? 1 : 0, 14 * ergoK, dt);
+    this.tacK = damp(this.tacK, tacOn && !sprint && !this.reload && !this.med ? 1 : 0, 18, dt);   // quick, and the same for every gun (操作速度 has no say)
     updateScopeZoom(this, aim, dt, controls);
     if (ads !== !!this._adsWas) { this._adsWas = ads; if (d && it) g.audio.sfx('ads_in', { volume: ads ? 1 : 0.6, pitch: ads ? 1 : 0.92 }); }   // sling and sleeve
     this.updateSway(dt, aim, hs, melee ? null : d, input, controls);   // 安定性: aim sway / hold breath (moves the real point of aim)
@@ -790,9 +797,10 @@ export class Player {
         }
         const p0 = this.pumpT; this.pumpT += dt / (d.modes.includes('bolt') ? d.cycle || 1 : 0.6);
         // a bolt action throws the spent case out when the bolt comes to its stop: out of the port, up, to the right and a little back
-        if (d.modes.includes('bolt') && d.casing !== false && p0 < (g.vm?.hold?.ball ? 0.54 : 0.47) && this.pumpT >= (g.vm?.hold?.ball ? 0.54 : 0.47) && !this.dead) {
+        if (d.modes.includes('bolt') && d.casing !== false && p0 < (g.vm?.hold?.ball ? 0.505 : 0.47) && this.pumpT >= (g.vm?.hold?.ball ? 0.505 : 0.47) && !this.dead) {
           const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), port = g.effects.gunPoint?.(g, 'eject'), cp = port || this.eye.clone().addScaledVector(r, 0.12).addScaledVector(this.forward, 0.3); if (!port) cp.y -= 0.1;
-          g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1) * (g.vm?.hold?.ball ? 1.45 : 1)).add(new THREE.Vector3(0, rand(1.05, 1.3), 0)).addScaledVector(this.forward, rand(-0.25, 0.0)), d.caliber);
+          const over = !!g.vm?.hold?.ball, aim = this.adsK > 0.5, o = g.effects.casing(cp, r.multiplyScalar(rand(1.7, 2.1) * (aim ? 1.6 : 1)).add(new THREE.Vector3(0, over && !aim ? rand(2.35, 2.6) : rand(1.05, 1.3), 0)).addScaledVector(this.forward, aim ? rand(0.3, 0.6) : rand(-0.25, 0.0)), d.caliber);      // (a hand on a ball stands right beside the port: the case goes over it)
+          if (over) o.w = rand(30, 42); if (aim) o.hide = 0.11;      // aiming, it would pass a hand's breadth from the eye, as big as the sun: it is seen from an arm's length on
         }
         if (this.pumpT >= 1) this.pumpT = -1;
       }
@@ -823,7 +831,7 @@ export class Player {
     // ---- viewmodel
     const inspect = updateInspect(this, dt, input, controls, { ads, sprint });   // [V] weapon inspect (inspect.js)
     g.vm.update({
-      dt, t: g.time, ads: this.adsK > 0.01 ? (aim ? 1 : 0) : 0, tac: this.tacK, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
+      dt, t: g.time, ads: this.adsK > 0.01 ? (aim ? 1 : 0) : 0, tac: inspect >= 0 ? 0 : this.tacK, sprint: this.sprintK * (this.reload || this.med || inspect >= 0 ? 0.15 : 1), move: clamp(hs / 3.4, 0, 1.6),
       mdx: m.dx, mdy: m.dy, inertia: this.item ? this._inertia(this.item) : 1, reload: this.reload ? this.reloadAnimK() : -1, reloadPhase: this.reload?.phase, reloadEmpty: !!this.reload?.empty, reloadRounds: this.reload?.rounds, med: this.med ? { t: this.med.t, dur: this.med.dur, id: this.med.item.id, left: this.med.item.uses, of: this.med.d.uses, kind: MED_HOLD[this.med.item.id] || medKind(this.med.item.id) || (this.med.d.sfx === 'gel' || this.med.d.sfx === 'nasal' ? 'face' : this.med.d.fx ? 'stim' : 'pain') } : null, magEmpty: !!(this.item && (this.item.loaded || 0) === 0),
       swing: this.swing ? this.swing.t / this.swing.dur : -1, heavy: this.swing?.heavy, combo: this.swing?.combo || 0, round: this.swing?.round || 0,
       pump: this.pumpT, switching: this.switchT > 0.2 || this.vault ? 1 : 0, lean: this.leanK, grounded: this.grounded, inspect, stance: stanceVM(this, hs),

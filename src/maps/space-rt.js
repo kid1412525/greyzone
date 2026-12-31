@@ -140,7 +140,18 @@ export class SpaceRuntime {
     this.zone = z; this.inside = z > 0; this.cullT = (this.cullT || 0) - dt; if (this.cullT <= 0) { this.cullT = 0.2; this.K.cull(g.camera.position, z > 0, g.containers?.list, Zn.id); } this.zoneLight = z ? Zn.light * lerp(0.2, 1, U.uPow.value[z]) : 0.5;
     if (g.state !== 'raid' && g.state !== 'dying') return;
     const A = this.actors = []; for (const e of g.bots.targets()) if (e.alive !== false && !e.dead) { A.push(e.pos); if (!e._suit && e.m) this.suitUp?.(e); }
-    this._locks(dt, P.pos); for (const D of this.doors) this._door(D, dt, A); this._pressure(dt, g); this._power(dt); this._oxygen(dt, g, z); this.tick?.(dt, g);
+    this._locks(dt, P.pos); for (const D of this.doors) this._door(D, dt, A); this._clearDoorways(dt, g); this._pressure(dt, g); this._power(dt); this._oxygen(dt, g, z); this.tick?.(dt, g);
+  }
+
+  /** Nobody stands about in a doorway: someone who stopped right in front of a door walks a few metres off. Bosses and their escorts keep their own posts. */
+  _clearDoorways(dt, g) {
+    for (const b of g.bots.bots) {
+      if (!b.alive || b.downed || b.ctl || b.state !== 'idle') { b.doorT = 0; continue; }
+      const D = this.doors.find((E) => Math.abs(E.y0 - b.pos.y) < 1.5 && Math.hypot(E.x - b.pos.x, E.z - b.pos.z) < 2.2);
+      if (!D || (b.doorT = (b.doorT || 0) + dt) < 1.5) { if (!D) b.doorT = 0; continue; }
+      b.doorT = 0; const nav = b.mgr.nav;
+      for (let n = 0; n < 8; n++) { const p = nav.randomWalkable(Math.random, b.pos.x, b.pos.z, 9); if (p && !this.doors.some((E) => Math.hypot(E.x - p.x, E.z - p.z) < 3) && b.goTo(p.x, p.z)) { b.setState('patrol'); break; } }
+    }
   }
 
   _near(D, A, r = 1.9) { const w = D.w / 2 + 0.35; for (const p of A) { const dx = Math.abs(p.x - D.x), dz = Math.abs(p.z - D.z), dy = p.y - D.y0; if (dy < -0.9 || dy > 2) continue; if (D.axis === 'x' ? dx < w && dz < r : dz < w && dx < r) return p; } return null; }
@@ -159,7 +170,9 @@ export class SpaceRuntime {
       const r = L.rect, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, far = Math.hypot(pp.x - cx, pp.z - cz) > 34; const at = (D) => this._near(D, this.actors, 1.7);
       if (L.state === 'cycle') { L.t += dt * (far ? 8 : 1); const e = clamp(L.t / 2.6, 0, 1); L.p = lerp(L.from, L.to, e); if (e >= 1) { L.state = 'idle'; L.allow = L.to ? L.inner : L.outer; L.wait = 0; this.sfx('sp_lockready', L.allow, 1, 22); } }
       else { const good = L.p > 0.5 ? L.inner : L.outer, other = good === L.inner ? L.outer : L.inner, a = at(good), b = at(other); L.allow = good;
-        if (b && !a) { L.wait = (L.wait || 0) + dt; if (L.wait > 0.12) { L.allow = null; if (good.k <= 0.01) { L.state = 'cycle'; L.t = 0; L.from = L.p; L.to = L.p > 0.5 ? 0 : 1; this.sfx(L.to ? 'sp_fill' : 'sp_vent', { x: cx, y0: L.y0, z: cz, h: 2 }, 1, 24); this.vent?.(L); } } } else L.wait = 0; }
+        // somebody left standing at the open side must not keep the other side shut for ever (the player at the open door still comes first)
+        const hog = a && b && a !== b && a !== pp; L.hog = hog ? (L.hog || 0) + dt : 0;
+        if (b && (!a || L.hog > 3)) { L.wait = (L.wait || 0) + dt; if (L.wait > 0.12) { L.allow = null; if (good.k <= 0.01) { L.state = 'cycle'; L.t = 0; L.from = L.p; L.to = L.p > 0.5 ? 0 : 1; this.sfx(L.to ? 'sp_fill' : 'sp_vent', { x: cx, y0: L.y0, z: cz, h: 2 }, 1, 24); this.vent?.(L); } } } else L.wait = 0; }
       this.zAir[L.zoneId] = L.p;
     }
   }

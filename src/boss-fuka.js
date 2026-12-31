@@ -22,7 +22,7 @@ import { kitAdd, BONE as B, S3, piece, build, free, wearProp, slow, ail, hdist, 
 Object.assign(KINDS, {
   b_fuka: {
     name: '潜水夫「鱶」', faction: 'scav', hp: 2.2, aim: 0.024, react: [0.22, 0.42], view: 60, color: 0x6a5436, pants: 0x5a4830, head: 0x8a5a30,
-    weapons: [['w_br762', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_762ap',
+    weapons: [['w_mk20', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_762ap',
     hat: 'helmet', burst: [2, 4], courage: 1, boss: true,
   },
   e_fuka: {

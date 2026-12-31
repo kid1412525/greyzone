@@ -205,7 +205,7 @@ export class Effects {
     const d = to.clone().sub(from), dist = d.length(); if (dist < 2) return; d.divideScalar(dist); const c = color || [1, 0.75, 0.4], k = color ? 7 : 1.6, v = speed, L = Math.min(color ? 6.5 : 4, dist * 0.45);
     this.puffs.emit({ kind: STREAK, x: from.x, y: from.y, z: from.z, vx: d.x * v, vy: d.y * v, vz: d.z * v, er: c[0] * k, eg: c[1] * k, eb: c[2] * k, a: 0, life: dist / v, fin: 0, fout: 1.1, s0: color ? 0.03 : 0.014, s1: color ? 0.03 : 0.014, stretch: L, soft: 0.05, near: 0.3 });
   }
-  casing(pos, vel, caliber) { this.bits.casing(pos, vel, caliber); }
+  casing(pos, vel, caliber) { return this.bits.casing(pos, vel, caliber); }
 
   // ------------------------------------------------------------ explosions
   /** Fragmentation grenade and similar. size 1 = grenade. */

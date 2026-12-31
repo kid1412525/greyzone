@@ -35,11 +35,11 @@ const NICK = ['黒狗', '灰鴉', '赤蛇', '鉄面', '片目', '夜叉', '白�
 const SURN = ['三上', '久世', '堂島', '鳴海', '霧島', '矢吹', '榊原', '日向', '氷室', '黒川', '朽木', '鷲尾', '志波', '狭山', '兜', '十河'];
 const genName = () => `“${NICK[Math.floor(Math.random() * NICK.length)]}” ${SURN[Math.floor(Math.random() * SURN.length)]}`;
 
-export const BOUNTY_CHANCE = { normal: 0.25, kimitsu: 0.4, gokuhi: 0.55 };
-const HP_MUL = { normal: [1.6, 1.75], kimitsu: [1.7, 1.9], gokuhi: [1.85, 2.0] };
+export const BOUNTY_CHANCE = { normal: 0.25, kimitsu: 0.4, gokuhi: 0.55, zetsumitsu: 0.65 };
+const HP_MUL = { normal: [1.6, 1.75], kimitsu: [1.7, 1.9], gokuhi: [1.85, 2.0], zetsumitsu: [2.1, 2.3] };
 const BOSS_CLEAR = 60;   // m between the bounty's camp and any boss
-const AMMO_UP = { normal: 1, kimitsu: 2, gokuhi: 3 };
-const BEST_OF = { normal: 3, kimitsu: 4, gokuhi: 5 };
+const AMMO_UP = { normal: 1, kimitsu: 2, gokuhi: 3, zetsumitsu: 4 };
+const BEST_OF = { normal: 3, kimitsu: 4, gokuhi: 5, zetsumitsu: 6 };
 const forced = () => { const q = new URLSearchParams(location.search).get('bounty'); return q === '1' ? true : q === '0' ? false : window.gzBounty?.force ?? null; };
 export const bountyRoll = (tier = raidTier()) => { const f = forced(); return f != null ? f : Math.random() < (BOUNTY_CHANCE[tier] ?? BOUNTY_CHANCE.normal); };
 window.gzBounty ||= { force: null };
@@ -166,7 +166,7 @@ export function bountyOnPopulate(mgr, world, playerSpawn, upgradeBotAmmo) {
   const home = { x: at.x, z: at.z, camp: true };
   const b = mgr.spawn('mercenary', at.x, at.z, home);
   if (!b) return null;
-  const tag = BOUNTY_TAGS[tier] || BOUNTY_TAGS.normal, name = genName();
+  const tag = BOUNTY_TAGS[tier === 'zetsumitsu' ? 'gokuhi' : tier] || BOUNTY_TAGS.normal, name = genName();
   const [h0, h1] = HP_MUL[tier] || HP_MUL.normal;
   b.name = name; b.bounty = true;
   b.health = foeHealth(b.K.hp * rnd(h0, h1), b.K.boss);

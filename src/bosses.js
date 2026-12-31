@@ -17,7 +17,7 @@ import { raidTier } from './high-rate.js';
 import { bossCollectDrop } from './collectibles.js';   // コレクション品 rare corpse drop
 import { collectBossKill } from './collection.js';   // コレクション: kills per boss and difficulty
 // 作戦難度: boss / escort HP multipliers (機密 / 極秘 bosses soak noticeably more)
-const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.25, escort: 1.2 }, gokuhi: { boss: 1.5, escort: 1.4 } };
+const TIER_HP = { normal: { boss: 1, escort: 1 }, kimitsu: { boss: 1.25, escort: 1.2 }, gokuhi: { boss: 1.5, escort: 1.4 }, zetsumitsu: { boss: 2, escort: 1.7 } };
 
 /** Boss id → its own boss-only red-tier backpack (items.js bp_*), dropped at BOSS_BAG_CHANCE per kill. */
 export const BOSS_BAG = { cmd: 'bp_goutetsu', snp: 'bp_misago', brt: 'bp_onikuma', kng: 'bp_kongo', hsm: 'bp_hisame', obr: 'bp_oboro' };
@@ -30,6 +30,7 @@ export const BR_LOOT = {
   normal: { wear: [0.05, 0.3], misc: 0.3, cash: 0.4, bag: 0.05 },
   kimitsu: { wear: [0.4, 0.85], misc: 0.8, cash: 0.9, bag: 0.1 },
   gokuhi: { wear: [0.85, 1], misc: 1, cash: 1, bag: 0.2 },
+  zetsumitsu: { wear: [0.9, 1], misc: 1, cash: 1, bag: 0.25 },
 };
 const WEAR_TYPES = new Set(['armor', 'helmet', 'rig']);
 /** Boss-raid corpse: worn gear + thinner pockets at lower difficulty (call before the boss-specific loot is stowed). */
@@ -37,7 +38,7 @@ export function brWear(L, S) {
   const P = BR_LOOT[S.tier] || BR_LOOT.normal;
   for (const o of L.grid.items) {
     const d = ITEMS[o.id];
-    if (d && WEAR_TYPES.has(d.type) && d.maxDur && o.dur !== undefined) o.dur = Math.round(d.maxDur * rand(P.wear[0], P.wear[1]));
+    if (d && WEAR_TYPES.has(d.type) && d.maxDur && o.dur !== undefined) o.dur = Math.min(o.dur, Math.round(d.maxDur * rand(P.wear[0], P.wear[1])));
   }
   if (P.misc >= 1) return;
   for (const { key, grid } of lootGrids(L)) {
@@ -56,7 +57,7 @@ export function brWear(L, S) {
 const BOSS_KINDS = {
   b_goutetsu: {
     name: '指揮官「轟鉄」', faction: 'scav', hp: 2.0, aim: 0.02, react: [0.2, 0.4], view: 62, color: 0x24272a, pants: 0x1d1f21, head: 0x86644e,
-    weapons: [['w_lm556', 1]], armor: [['ar_bastion', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
+    weapons: [['w_hk416', 1]], armor: [['ar_bastion', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
     hat: 'helmet', burst: [6, 12], courage: 1, boss: true,
   },
   e_goutetsu: {
@@ -66,7 +67,7 @@ const BOSS_KINDS = {
   },
   b_misago: {
     name: '狙撃手「鶚」', faction: 'scav', hp: 1.5, aim: 0.005, react: [0.35, 0.6], view: 150, color: 0x4a5236, pants: 0x3a3f2c, head: 0x8a6c55,
-    weapons: [['w_lr84', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
+    weapons: [['w_ssg08', 1]], glass: true, armor: [['ar_plate', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84hyb',
     hat: 'hood', burst: [1, 1], courage: 0.8, boss: true,
   },
   e_misago: {
@@ -76,7 +77,7 @@ const BOSS_KINDS = {
   },
   b_onikuma: {
     name: '処刑人「鬼熊」', faction: 'scav', hp: 2.4, aim: 0.03, react: [0.15, 0.3], view: 46, color: 0x4a2e22, pants: 0x2b211b, head: 0x7a5a46,
-    weapons: [['w_sa12', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_12buck',
+    weapons: [['w_usas', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_12buck',
     hat: 'helmet', burst: [2, 3], courage: 1, boss: true,
   },
   e_onikuma: {
@@ -620,7 +621,7 @@ class BossCtl {
       if (Math.random() < 0.15) put('l_gpu');
     } else if (id === 'snp') {
       put('l_optic');
-      put('a_84ap', { count: Math.round(rand(10, 20)) });
+      put('a_84hyb', { count: Math.round(rand(10, 20)) });
       put(Math.random() < 0.5 ? 'md_8x' : 'md_supp84');
       if (Math.random() < 0.4) put('l_lens');
       put('m_kit');

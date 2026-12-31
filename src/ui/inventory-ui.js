@@ -606,9 +606,10 @@ export class InventoryUI {
     const el = () => this.root.querySelector('[data-profit]');
     const set = (v) => { const b = el(); if (!b) return; const r = Math.round(v); b.textContent = `${r >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r))}`; b.className = r >= 0 ? 'gz-pos' : 'gz-neg'; };
     if (target == null) { cancelAnimationFrame(this._profitRaf); this._profitRaf = 0; this._profitShown = null; this._profitTo = null; return; }
-    const from = this._profitShown;
-    if (from == null || target <= from) { cancelAnimationFrame(this._profitRaf); this._profitRaf = 0; this._profitTo = null; this._profitShown = target; set(target); return; }
+    const from = this._profitShown, found = this.opts.getRaidFound?.() ?? 0, gained = found > (this._foundLast ?? 0);
+    this._foundLast = found;      // picking one's own things up again brings the number back without a "+₵"
     if (this._profitTo === target && this._profitRaf) { set(this._profitShown); el()?.parentElement.classList.add('gz-counting'); return; }   // re-rendered mid count
+    if (from == null || target <= from || !gained) { cancelAnimationFrame(this._profitRaf); this._profitRaf = 0; this._profitTo = null; this._profitShown = target; set(target); return; }
     cancelAnimationFrame(this._profitRaf);
     const start = from, diff = target - start, t0 = performance.now();
     const dur = Math.min(2200, 650 + Math.log10(1 + diff) * 230);
@@ -1746,7 +1747,7 @@ export class InventoryUI {
         .sort(([ia, a], [ib, b]) => rarityOf(ia) - rarityOf(ib) || a.pen - b.pen).map(([id, a]) => {   // low rank (Lv1 white) at the top
         const have = this.countIn(carried, id), loaded = w.ammoType === id && w.loaded > 0;
         const btn = `<button class="gz-pk-load" data-pk-load="${slot}:${id}" title="この弾を${esc(d.short || d.name)}に装填">${loaded ? (w.loaded < st.mag ? '補充' : isMixed(w) ? '入替' : '装填済') : w.loaded > 0 && w.loaded < st.mag ? '上に足す' : '装填'}</button>`;
-        return { hide: !loaded && hideRow(id, have), html: pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${hpn(a.dmg)}×${a.pellets}` : hpn(a.dmg)} · PEN ${a.pen} · <span class="gz-pk-unit">₵ ${fmt(unitBuy(id, p))}/発</span>`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded, false, id) };
+        return { hide: !loaded && hideRow(id, have), html: pkRow(a.short || a.name, `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i> DMG ${a.pellets ? `${hpn(a.dmg)}×${a.pellets}` : hpn(a.dmg)} · <span class="gz-pk-unit">₵ ${fmt(unitBuy(id, p))}/発</span>`, `倉庫 ${stockOf(id)}${have ? ` · <span class="${rigN(id) < have ? 'gz-pk-out' : ''}">リグ ${rigN(id)}</span>` : ''}`, have, '発', subBtn(id, 30, have) + addBtn(id, 30) + btn, loaded, false, id) };
       });
       return `<div class="gz-pk-gun"><span>${esc(d.short || d.name)}</span><em>${esc(CALIBERS[d.caliber] || d.caliber)} · 装填 ${w.loaded || 0}/${st.mag}${w.loaded ? ` ${roundsOf(w).reverse().map((r) => esc(def(r.id).short) + (isMixed(w) ? `×${r.n}` : '')).join(' → ')}` : ''}</em></div>${sect('ammo:' + slot, rows)}`;
     }).join('');
@@ -1965,7 +1966,7 @@ export class InventoryUI {
 
   async sellItem(it, tid = null, asked = false) {
     if (this.mode !== 'stash') return;   // trader tab or the stash on the loadout tab (right-click → 売却)
-    if (unsellable(it)) { this.sfx('uiClick'); toast(def(it).type === 'case' ? `${def(it).name} は中身の鍵・カードを出してから売却できます` : `${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
+    if (unsellable(it)) { this.sfx('uiClick'); toast(def(it).type === 'case' ? `${def(it).name} は中身の鍵・カードを出してから売却できます` : def(it).type === 'box' && !def(it).noSell ? `${def(it).name} は中身を出してから売却できます` : `${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
     if (!asked && !(await this.confirmCollection([it], sellOffer(noLoad(it), this.profile, tid || this.sellTo).price))) return;
     if (this.mode !== 'stash') return;
     const from = this.locate(it);
@@ -2037,12 +2038,12 @@ export class InventoryUI {
 
   /** Take the magazine apart, top kind first, into the grids. False = some did not fit and stay in the gun. */
   emptyInto(w, grids) {
-    for (const r of roundsOf(w).reverse()) { if (!this.stowRounds(r.id, r.n, grids)) return false; takeTop(w, r.n); }
+    for (const r of roundsOf(w).reverse()) { if (!this.stowRounds(r.id, r.n, grids, w)) return false; takeTop(w, r.n); }
     return true;
   }
 
   /** Put `n` loose rounds into the given grids (in order), split into stacks. All or nothing: false = no room, nothing changed. */
-  stowRounds(id, n, grids) {
+  stowRounds(id, n, grids, from = null) {
     const gs = [...new Set(grids)].filter(Boolean);
     const snap = gs.map((g) => [g, g.items.map((o) => [o, o.count, o.x, o.y, o.rot])]);
     for (const pc of newStacks(id, n)) {
@@ -2052,6 +2053,7 @@ export class InventoryUI {
         return false;
       }
       if (this.isLoot(g) && g.has(pc)) this.loot.revealed?.add(pc.uid);
+      if (from) this.opts.ownPiece?.(from, pc);
     }
     return true;
   }
@@ -2215,6 +2217,7 @@ export class InventoryUI {
     if (!spot) { toast('分割する空きがない', 'warn'); return; }
     from.grid.place(part, spot.x, spot.y, spot.rot);
     it.count -= half;
+    this.opts.ownPiece?.(it, part);
     if (this.isLoot(from.grid)) this.loot.revealed?.add(part.uid);
     this.sfx('itemDrop');
     this.changed();

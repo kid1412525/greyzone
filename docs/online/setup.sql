@@ -71,7 +71,7 @@ begin
   select secret into s from public.gz_player where id = p_id;
   if s is null or s <> encode(sha256(convert_to(p_secret, 'UTF8')), 'hex') then raise exception 'gz:owner'; end if;
   if p_season is null or p_season not between cur - 1 and cur + 1 then raise exception 'gz:season'; end if;
-  if p_map is null or p_map not in ('outskirts', 'facility', 'metro', 'harbor', 'dam', 'space') or p_tier is null or p_tier not in ('normal', 'kimitsu', 'gokuhi')
+  if p_map is null or p_map not in ('outskirts', 'facility', 'metro', 'harbor', 'dam', 'space') or p_tier is null or p_tier not in ('normal', 'kimitsu', 'gokuhi', 'zetsumitsu')
     or p_t is null or p_t not between 450 and 36000 or p_pay is null or p_pay not between 0 and 200 then raise exception 'gz:range'; end if;
   insert into public.gz_hunt as h (id, season, map, tier, t, pay) values (p_id, p_season, p_map, p_tier, p_t, p_pay)
   on conflict (id, season, map, tier) do update set t = excluded.t, pay = excluded.pay, at = now() where excluded.t < h.t;

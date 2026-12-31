@@ -71,7 +71,7 @@ function shutterTexture() {
  * }
  */
 /** 1回の解錠で減る使用回数: ノーマル 1 / 機密 2 / 極秘 4 */
-const UNLOCK_COST = { normal: 1, kimitsu: 2, gokuhi: 4 };
+const UNLOCK_COST = { normal: 1, kimitsu: 2, gokuhi: 4, zetsumitsu: 6 };
 const unlockCost = () => UNLOCK_COST[raidTier()] ?? 1;
 
 export function addLockedRoom(world, def) {

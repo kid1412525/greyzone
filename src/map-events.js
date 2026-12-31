@@ -253,7 +253,7 @@ class Convoy {
     // cargo case: no key, a few seconds to open
     const lx = CASE_LOCAL[0], lz = CASE_LOCAL[2];
     const cp = new THREE.Vector3(x + lx * c + lz * s, y + CASE_LOCAL[1], z - lx * s + lz * c);
-    const tier = raidTier(), bonus = tier === 'gokuhi' ? 4 : tier === 'kimitsu' ? 2 : 0;
+    const tier = raidTier(), bonus = tier === 'zetsumitsu' ? 5 : tier === 'gokuhi' ? 4 : tier === 'kimitsu' ? 2 : 0;
     ensureConvoyTable();
     this.container = {
       kind: 'container', type: 'convoy', table: 'convoy', title: '輸送車の積荷', name: '輸送車の積荷',
@@ -268,7 +268,7 @@ class Convoy {
   spawnGuards(tier) {
     const g = this.game, p = this.pos;
     const n = 3 + Math.floor(Math.random() * 3) + (tier === 'gokuhi' ? 0 : 0);
-    const gear = tier === 'gokuhi' ? [['ar_fortress', 'hm_heavy'], ['ar_elite', 'hm_fast']] : tier === 'kimitsu' ? [['ar_elite', 'hm_fast'], ['ar_assault', 'hm_heavy']] : [['ar_assault', 'hm_fast'], ['ar_plate', 'hm_ball']];
+    const gear = tier === 'gokuhi' || tier === 'zetsumitsu' ? [['ar_fortress', 'hm_heavy'], ['ar_elite', 'hm_fast']] : tier === 'kimitsu' ? [['ar_elite', 'hm_fast'], ['ar_assault', 'hm_heavy']] : [['ar_assault', 'hm_fast'], ['ar_plate', 'hm_ball']];
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rand(-0.4, 0.4), r = rand(5, 8.5);
       const kind = i % 3 === 2 || (tier !== 'normal' && i % 2 === 1) ? 'mercenary' : 'guard';

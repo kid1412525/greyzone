@@ -30,7 +30,7 @@ import { Grid, newItem, newStacks, generateLoot } from './inventory.js';
 import { playerLevel } from './progress.js';
 import { MAPS, mapMeta } from './maps/index.js';
 import { clamp, rand, pick, shuffle } from './utils.js';
-import { RAID_TIERS, RAID_TIER_ORDER, highRate, HIGH_RATE_BOSS } from './high-rate.js';
+import { RAID_TIERS, BOSS_RAID_TIERS, highRate, HIGH_RATE_BOSS } from './high-rate.js';
 import { COLLECT_IDS } from './collectibles.js';
 import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
 import { ensureSeason } from './seasons.js';
@@ -41,19 +41,20 @@ export const BR_LEVEL = 20;
 /** A boss raid lasts as long as any other sortie on that map. */
 export const brTime = (mapId) => mapMeta(mapId).time || 20 * 60;
 export const BR_FEE = { outskirts: 375000, facility: 450000, metro: 500000, harbor: 550000, dam: 600000, space: 650000 };   // ノーマル (was 150k / 180k / 200k)
-export const BR_TIER_FEE = { normal: 1.5, kimitsu: 3.5, gokuhi: 8 };            // 難度ごとの参加費倍率
-export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2 };               // 護衛の追加人数
-export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.25, 1.2], gokuhi: [1.5, 1.4] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
+export const BR_TIER_FEE = { normal: 1.5, kimitsu: 3.5, gokuhi: 8, zetsumitsu: 16 };            // 難度ごとの参加費倍率
+export const BR_TIER_ESC = { normal: 0, kimitsu: 1, gokuhi: 2, zetsumitsu: 3 };               // 護衛の追加人数
+export const BR_TIER_HP = { normal: [1, 1], kimitsu: [1.25, 1.2], gokuhi: [1.5, 1.4], zetsumitsu: [2, 1.7] };   // [ボス, 護衛] 体力倍率 (= bosses.js TIER_HP)
 export const brFee = (mapId, tier = 'normal') => Math.round((BR_FEE[mapId] || BR_FEE.outskirts) * (BR_TIER_FEE[tier] || 1) / 1000) * 1000;
 const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / 赤) weapons
-export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [0.743, 0.929], gokuhi: [1.1, 1.375] };      // fee ↑, the cash in the case stays the same amount   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
-export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
+export const BR_CASH_MULT = { normal: [0.29, 0.37], kimitsu: [0.743, 0.929], gokuhi: [1.1, 1.375], zetsumitsu: [1.15, 1.45] };      // fee ↑, the cash in the case stays the same amount   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
+export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1, zetsumitsu: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
 const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
   normal: '通常 · 現金と物資',
   kimitsu: 'マップ全体が機密 · 体力×1.25 · 護衛+1 · 赤1点（武器20%）＋コレクション品40%',
   gokuhi: 'マップ全体が極秘 · 体力×1.5 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
+  zetsumitsu: 'マップ全体が絶密 · 体力×2 · 護衛+3 · 赤武器＋赤4点＋コレクション品確定',
 };
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
@@ -109,7 +110,7 @@ export function bossRaidDeployHTML(game, mapId) {
   const locked = lv < BR_LEVEL, gv = gearOf(P), gLock = brGearMin(selTier) > gv, poor = P.money < fee;
   const best = rec.best3[selTier]?.[mapId];
   const cl = selTier === 'normal' ? rec.cleared[mapId] || 0 : rec.clearedBy[selTier]?.[mapId] || 0;
-  const tabs = RAID_TIER_ORDER.map((id) => { const min = brGearMin(id), lk = min > gv;
+  const tabs = BOSS_RAID_TIERS.map((id) => { const min = brGearMin(id), lk = min > gv;
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
   return `<div class="gz-braid-box${locked ? ' locked' : ''}" data-braid-box>
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><button class="gz-btn gz-forge-open" data-forge title="討伐章とボスの遺品から、専用の武器・塗装・飾りを作る">討伐工房</button><small>${esc(m?.name || '')}</small></b>
@@ -130,7 +131,7 @@ export function bindBossRaidBox(wrap, game) {
     const v = e.target.closest('[data-vow]'), b = e.target.closest('[data-btier]');
     if (v) toggleVow(v.dataset.vow);
     else if (!b) return;
-    else selTier = RAID_TIERS[b.dataset.btier] ? b.dataset.btier : 'normal';
+    else selTier = BOSS_RAID_TIERS.includes(b.dataset.btier) ? b.dataset.btier : 'normal';
     const cur = wrap.querySelector('.gz-ms-card.sel')?.dataset.map;
     if (cur) api.refresh(cur);
   });
@@ -187,7 +188,7 @@ function buildCache(g, x, z) {
 
 /** Gear-value gate (same thresholds as the normal raid tiers). */
 export const brGearMin = (tier) => RAID_TIERS[tier]?.min || 0;
-const gearOf = (P) => { try { return P.gearValue(); } catch (e) { return 0; } };
+const gearOf = (P) => { try { return P.entryValue(); } catch (e) { return 0; } };
 
 /** Weighted pick from RED_EXTRA: the dedicated mods (md_m7_* / md_mrad_* / md_kb_*) weigh RED_MOD_W, everything else 1. */
 export const RED_EXTRA_WEIGHTS = RED_EXTRA.map((id) => [id, /^md_(m7|mrad|kb)_|^br_\w+_x$/.test(id) ? RED_MOD_W : 1]);   // br_*_x: 赤の究極バレル (src/barrels.js)
@@ -200,6 +201,7 @@ function pickRedExtra(rnd) {
 /** Red (至宝) rewards by difficulty: 機密 = 1 red item (+20% red weapon), 極秘 = red weapon + 2 red items. Exported for tests. */
 export function redRewards(tier, rnd = Math.random) {
   const pk = (a) => a[Math.floor(rnd() * a.length)];
+  if (tier === 'zetsumitsu') return [pk(RED_WEAPONS), pickRedExtra(rnd), pickRedExtra(rnd), pickRedExtra(rnd), pickRedExtra(rnd)];
   if (tier === 'gokuhi') return [pk(RED_WEAPONS), pickRedExtra(rnd), pickRedExtra(rnd)];
   if (tier === 'kimitsu') return rnd() < 0.2 ? [pk(RED_WEAPONS), pickRedExtra(rnd)] : [pickRedExtra(rnd)];
   return [];
@@ -281,7 +283,7 @@ function start(dir, spawn) {
   const pend = g.bossRaidPending;
   g.bossRaidPending = null;
   if (!pend || pend !== mapId || g.scavRun || g.rangeMode) return false;
-  const tier = RAID_TIERS[g.bossRaidTier] ? g.bossRaidTier : 'normal';
+  const tier = BOSS_RAID_TIERS.includes(g.bossRaidTier) ? g.bossRaidTier : 'normal';
   g.bossRaidTier = null;
   const P = g.profile, fee = brFee(mapId, tier);
   if (P.money < fee) { g.hud.toast('参加費が足りないため通常の出撃になった', 'warn'); return false; }

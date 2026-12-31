@@ -38,7 +38,7 @@ Object.assign(KINDS, {
   },
   b_hisame: {
     name: '狙撃手「氷雨」', faction: 'scav', hp: 1.5, aim: 0.004, react: [0.3, 0.5], view: 170, color: 0xd6dadb, pants: 0xc2c6c6, head: 0x9a7a62,
-    weapons: [['w_hisame', 1]], glass: true, armor: [['ar_elite', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84ap',
+    weapons: [['w_hisame', 1]], glass: true, armor: [['ar_elite', 1]], helmet: [['hm_ball', 1]], ammo: 'a_84hyb',
     hat: 'hood', burst: [1, 1], courage: 0.8, boss: true,
   },
   e_hisame: {
@@ -58,7 +58,7 @@ Object.assign(KINDS, {
   },
   b_kuroshio: {
     name: '密輸船長「黒潮」', faction: 'scav', hp: 2.1, aim: 0.02, react: [0.18, 0.35], view: 70, color: 0x1b2433, pants: 0x161b24, head: 0x8f6f58,
-    weapons: [['w_fal', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_762ap',
+    weapons: [['w_mk20', 1]], armor: [['ar_elite', 1]], helmet: [[null, 1]], ammo: 'a_762ap',
     hat: 'cap', burst: [3, 5], courage: 1, boss: true,
   },
   e_kuroshio: {
@@ -807,7 +807,7 @@ Object.assign(LOOT, {
   hsm({ put, owned }) {
     if (!owned('w_tsurara')) put('w_tsurara');
     else { put('l_optic'); put('cash', { count: Math.round(rand(60000, 100000)) }); }
-    put('a_84ap', { count: Math.round(rand(10, 18)) }); put('a_84tr', { count: Math.round(rand(6, 12)) });
+    put('a_84hyb', { count: Math.round(rand(10, 18)) }); put('a_84tr', { count: Math.round(rand(6, 12)) });
     put(Math.random() < 0.5 ? 'md_12x' : 'md_supp84');
     put('m_kit');
   },

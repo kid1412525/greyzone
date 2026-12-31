@@ -23,8 +23,10 @@ export const RAID_TIERS = {
   normal: { id: 'normal', jp: 'ノーマル', en: 'NORMAL', min: 0, mult: null, nullK: 1 },
   kimitsu: { id: 'kimitsu', jp: '機密', en: 'CLASSIFIED', min: 750000, mult: [0.55, 0.9, 1.7, 2.6, 3.2, 3.2], nullK: 0.4 },   // ≈ high-rate
   gokuhi: { id: 'gokuhi', jp: '極秘', en: 'TOP SECRET', min: 2500000, mult: [0.3, 0.8, 2.9, 6.8, 10, 10], nullK: 0.12 },     // ≈ twice that
+  zetsumitsu: { id: 'zetsumitsu', jp: '絶密', en: 'BLACK OPS', min: 5000000, mult: [0.12, 0.5, 2.8, 9, 19, 19], nullK: 0.08 },   // every enemy in class 5–6 with gold rounds (asked for 2026-12-27)
 };
-export const RAID_TIER_ORDER = ['normal', 'kimitsu', 'gokuhi'];
+export const RAID_TIER_ORDER = ['normal', 'kimitsu', 'gokuhi', 'zetsumitsu'];
+export const BOSS_RAID_TIERS = RAID_TIER_ORDER;
 let tier = 'normal';
 export const raidTier = () => tier;
 export const raidTierDef = (t = tier) => RAID_TIERS[t] || RAID_TIERS.normal;
@@ -42,11 +44,20 @@ let meleeSeen = new Set();
 export const setMeleeSeen = (ids) => { meleeSeen = new Set(ids || []); };
 export const sawMelee = (id) => meleeSeen.add(id);
 /** Drop-weight factor of an item on the current raid map (1 unless it is another map's key). */
+// どのマップの鍵がどれだけ出るか: the first map's keys lie in the common tables with far more weight than the others' (43 of 100 keys found
+// were its own, with 7 of the 27). Weight by home map so each key is about as likely as any other; how many keys turn up stays the same.
+export const HOME_K = { outskirts: 0.6, facility: 1.1, metro: 1.12, harbor: 1.17, dam: 1.9, space: 1.3 };
 export function mapKeyFactor(id) {
   if (!curMap) return 1;
   const d = ITEMS[id];
   return d && d.type === 'key' && d.map && d.map !== curMap ? OFF_MAP_KEY : 1;
 }
+
+// ---- マップの難しさとレア度 (asked for 2026-12-27: the harder the map, the rarer the finds, only a little). Containers only (inventory.js):
+// what enemies wear is left as it was. Steps follow the danger stars and the level of the map (maps/index.js).
+export const MAP_STEP = { outskirts: 0, facility: 1, metro: 2, harbor: 3, dam: 3, space: 4 };
+const STEP_K = [0, 0, 0.03, 0.05, 0.07, 0.08];     // per step, by rarity tier: 一般 / 良品 / 希少 / 極希少 / 伝説 / 至宝
+export const mapRare = (id) => (id && typeof id === 'string' && ITEMS[id] && ITEMS[id].type !== 'melee' ? 1 + (MAP_STEP[curMap] || 0) * STEP_K[rarityOf(id)] : 1);
 
 /** Weight of a loot / gear entry for the current raid (high-rate and raid tier multiply; null = "nothing" entries). */
 export function rateWeight(id, w) {
@@ -54,6 +65,7 @@ export function rateWeight(id, w) {
   if (!id || typeof id !== 'string') return id == null ? w * T.nullK : w;
   if (ITEMS[id]?.type === 'melee') return meleeSeen.has(id) ? 0 : w;   // a blade in a drawer (揚羽) is an unlock: rare in every tier, never a second time
   w *= mapKeyFactor(id);
+  if (ITEMS[id]?.type === 'key') w *= HOME_K[ITEMS[id].map || 'outskirts'] ?? 1;
   if (ITEMS[id]?.card) w *= CARD_K;
   const r = rarityOf(id);
   if (T.mult) w *= T.mult[r];

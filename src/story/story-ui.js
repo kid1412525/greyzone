@@ -12,33 +12,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmtT = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const mapName = (c) => mapMeta(c.map)?.name || c.area;
 
-// ------------------------------------------------------------ radio sounds (synthesised, no assets)
-function noiseBurst(game, dur, { gain = 0.14, freq = 1900, q = 0.9, crackle = true } = {}) {
-  try {
-    const a = game.audio; if (!a?.ctx || !a.noiseBuf) return;
-    const c = a.ctx, t = c.currentTime;
-    const src = c.createBufferSource(); src.buffer = a.noiseBuf; src.loop = true; src.playbackRate.value = 1.3;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
-    const g = c.createGain(); g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.05);
-    if (crackle) for (let x = 0.1; x < dur; x += 0.07 + Math.random() * 0.12) g.gain.setValueAtTime(gain * (0.25 + Math.random() * 0.9), t + x);
-    g.gain.linearRampToValueAtTime(0, t + dur);
-    src.connect(bp); bp.connect(g); g.connect(a.ui || a.master || c.destination);
-    src.start(t); src.stop(t + dur + 0.05);
-  } catch (e) { /* audio optional */ }
-}
+// ------------------------------------------------------------ radio sounds (recorded: tools/audio/real.py)
 /** 無線資料を開いたときの雑音 */
-export function radioStatic(game, dur = 2.2) { noiseBurst(game, dur, { gain: 0.16, freq: 1700, q: 0.7 }); }
+export function radioStatic(game) { game.audio?.sfx('radio_static'); }
 /** 無線字幕が出るときの短いノイズ + ピッ */
-export function radioBlip(game) {
-  noiseBurst(game, 0.28, { gain: 0.1, freq: 2300, q: 1.1 });
-  try {
-    const a = game.audio, c = a.ctx; if (!c) return;
-    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + 0.3;
-    o.type = 'square'; o.frequency.value = 1320; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.08);
-    o.connect(g); g.connect(a.ui || a.master || c.destination); o.start(t); o.stop(t + 0.1);
-  } catch (e) { /* */ }
-}
+export function radioBlip(game) { game.audio?.sfx('radio_blip'); }
 
 function layer(cls) {
   const d = document.createElement('div');

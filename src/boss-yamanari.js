@@ -19,7 +19,7 @@ import { rand, pick, glowTexture } from './utils.js';
 Object.assign(KINDS, {
   b_yamanari: {
     name: '発破師「山鳴」', faction: 'scav', hp: 2.3, aim: 0.026, react: [0.2, 0.4], view: 62, color: 0x5c5238, pants: 0x34352e, head: 0x8a6650,
-    weapons: [['w_sa12', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_12sabot',
+    weapons: [['w_usas', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_12sabot',
     hat: 'helmet', burst: [2, 4], courage: 0.95, boss: true,
   },
   e_yamanari: {

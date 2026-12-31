@@ -188,6 +188,24 @@ window.addEventListener(WEAPON_MODELS_EVENT, () => {
 
 storedIcons().then((L) => { for (const [k, blob] of L) if (!cache.has(k)) { cacheSet(k, URL.createObjectURL(blob)); waitingModels.delete(k); pendingSnap.delete(k); queued.delete(k); swapIn(k); } }).catch(() => {});
 
+// A picture that will not load (a file of an earlier release on a page left open, a saved picture the browser lost) must never show as a
+// broken image: it is hidden at once and drawn again here.
+if (typeof document !== 'undefined') document.addEventListener('error', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLImageElement) || !el.classList.contains('gz-thumb')) return;
+  const src = el.getAttribute('src') || '', file = /icons\/([^/]+)\.[0-9a-f]{8}\.webp$/.exec(src);
+  let k = el.getAttribute('data-gzt') || '';
+  if (file) { delete ICON_FILES[file[1]]; k ||= `${file[1]}|||${ITEMS[file[1]]?.glb || ''}`; }
+  for (const [key, url] of cache) if (url === src) { k = key; cache.delete(key); }
+  for (const [key, url] of lastUrl) if (url === src) lastUrl.delete(key);
+  const [id, mods, skin] = k.split('|'), d = ITEMS[id];
+  el.style.visibility = 'hidden';
+  if (!d) return;
+  el.setAttribute('data-gzt', k);
+  if (cache.has(k)) return swapIn(k);
+  enqueue(k, { id, skin: skin || undefined, mods: mods ? Object.fromEntries(mods.split(',').map((x) => x.split('='))) : undefined }, d, id);
+}, true);
+
 /** Markup for a weapon icon: the rendered <img> when cached, else an empty cell tagged for the later swap. */
 export function weaponThumbIcon(item, d, svgFallback) {
   if (failed || typeof document === 'undefined' || !d) return svgFallback;

@@ -93,7 +93,7 @@ function layNear(g, b) { if (WIRES.length > 9) return; const nav = b.mgr.nav, a 
 function nearHatch(g, b) { let best = null, bl = 24; for (const h of [...HATCH].sort((p, q) => hdist(p, b.pos) - hdist(q, b.pos)).slice(0, 4)) { if (h.warn || hdist(h, b.pos) > bl || (g.player && hdist(h, g.player.pos) < 2.5)) continue; const w = b.mgr.nav.findPath(b.pos.x, b.pos.z, h.x, h.z, 3000); if (!w) continue; let l = 0, p = b.pos; for (const q of w) { l += hdist(p, q); p = q; } if (l < bl) { bl = l; best = h; } } return best; }
 
 AI.burrow = function aiBurrow(c, b, dt, tgt) {
-  const S = c.squad, g = b.game; if (!c.laid) { c.laid = true; layHatches(g, b); wiresAround(g, b, S.tier === 'gokuhi' ? 8 : S.tier === 'kimitsu' ? 7 : 5); c.mark = b.health.total; }
+  const S = c.squad, g = b.game; if (!c.laid) { c.laid = true; layHatches(g, b); wiresAround(g, b, S.tier === 'zetsumitsu' ? 9 : S.tier === 'gokuhi' ? 8 : S.tier === 'kimitsu' ? 7 : 5); c.mark = b.health.total; }
   c.digCd = (c.digCd ?? 5) - dt; const hp = b.health.total, max = b.health.max; if (!c.angry && hp < max * 0.45) { c.angry = true; c.digCd = Math.min(c.digCd, 1); S.bark('angry', true); }
   if (c.rise) { c.rise.t += dt; b.moveDir = null; b.reactT = Math.max(b.reactT, 0.25); if (c.rise.t > 0.55) { c.rise.h.want = 0; lampCol(c.rise.h, 0x46d08a); c.rise = null; } return b.lastSeen || tgt || undefined; }
   if (c.go) {      // on the way to a hatch, then half a second to lift it: the moment to hit him

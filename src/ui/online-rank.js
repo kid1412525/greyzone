@@ -7,11 +7,11 @@ import { netWorth } from '../stash-box.js';
 import { ranked, rankOf } from '../ranked.js';
 import { me, join, leave, submit, top, hunts, KINDS, NEW_KINDS } from '../online/rank.js';
 import { MAPS } from '../maps/index.js';
-import { RAID_TIERS, RAID_TIER_ORDER } from '../high-rate.js';
+import { RAID_TIERS, BOSS_RAID_TIERS } from '../high-rate.js';
 
 let hMap = 'outskirts', hTier = 'normal';
 const time = (t) => `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, '0')}.${t % 10}`;
-const huntBar = () => `<div class="gz-or-kinds">${Object.values(MAPS).filter((m) => m.id !== 'range').map((m) => `<button data-or-map="${m.id}" class="${m.id === hMap ? 'on' : ''}">${esc(m.name)}</button>`).join('')}</div><div class="gz-or-kinds">${RAID_TIER_ORDER.map((t) => `<button data-or-tier="${t}" class="${t === hTier ? 'on' : ''}">${RAID_TIERS[t].jp}</button>`).join('')}</div><small class="gz-or-hn">ボスレイドで3体すべてを倒すまでの時間。+% は選んだ追加条件。</small>`;
+const huntBar = () => `<div class="gz-or-kinds">${Object.values(MAPS).filter((m) => m.id !== 'range').map((m) => `<button data-or-map="${m.id}" class="${m.id === hMap ? 'on' : ''}">${esc(m.name)}</button>`).join('')}</div><div class="gz-or-kinds">${BOSS_RAID_TIERS.map((t) => `<button data-or-tier="${t}" class="${t === hTier ? 'on' : ''}">${RAID_TIERS[t].jp}</button>`).join('')}</div><small class="gz-or-hn">ボスレイドで3体すべてを倒すまでの時間。+% は選んだ追加条件。</small>`;
 const ALL = ['asset', 'rank', 'cash'];   // shown side by side (まとめて)
 let kind = 'all', old = false;   // old: the server does not know NEW_KINDS yet
 const val = (k, v) => { const u = KINDS.find((x) => x[0] === k)[2]; if (k === 'rank') { const r = rankOf(v); return `<u style="color:${r.color}">${r.name}</u> ${fmt(v)}`; } return u === '₵' ? `₵ ${fmt(v)}` : `${fmt(v)} ${u}`; };

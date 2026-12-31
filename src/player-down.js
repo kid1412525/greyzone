@@ -50,7 +50,9 @@ export function clearDown(g) { if (el) { el.remove(); el = null; last = ''; } if
 export function downTick(g, dt, use) {
   const P = g.player, D = P.downed; if (!D) return; if (g.state !== 'raid') { clearDown(g); return; }
   if (P.health.dead) { calmBody(P); D.t -= 1; }                                 // no air, a fall
-  D.age += dt; D.t -= dt; const all = mates(g); D.give = use && g.input.down('interact') ? D.give + dt : 0;
+  D.age += dt; const all = mates(g); D.give = use && g.input.down('interact') ? D.give + dt : 0;
+  const tended = all.some((q) => { const c = q.bot.ctl; return c?.reviving?.isPlayer && c.reviveAcc > 0 && Math.hypot(q.bot.pos.x - P.pos.x, q.bot.pos.z - P.pos.z) < 1.6; });
+  if (!tended) D.t -= dt;      // the clock stands still while a mate is at work on one
   if (D.t <= 0 || !all.length || D.give >= GIVE_T) { die(P); return; }
   g.grade.uniforms.uDark.value = clamp(D.age / 0.6, 0, 1) * (0.26 + 0.10 * Math.sin(D.age * 3.2) + 0.22 * clamp(1 - D.t / 15, 0, 1));
   const m = all.find((q) => q.bot.ctl?.reviving?.isPlayer), d = m ? Math.hypot(m.bot.pos.x - P.pos.x, m.bot.pos.z - P.pos.z) : 0, k = m && d < 1.6 ? clamp(m.bot.ctl.reviveAcc / m.bot.ctl.reviveT(), 0, 1) : 0;

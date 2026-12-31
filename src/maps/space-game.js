@@ -45,7 +45,7 @@ export function lunarTables() { for (const [t, l] of Object.entries(LUNAR)) { co
 
 // ------------------------------------------------------------------ boss: 船外重装兵「月蝕」
 Object.assign(KINDS, {
-  b_gesshoku: { name: '船外重装兵「月蝕」', faction: 'scav', hp: 2.6, aim: 0.024, react: [0.18, 0.34], view: 78, color: 0x2a2731, pants: 0x211f27, head: 0x15131a, weapons: [['w_lm556', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', hat: 'helmet', burst: [5, 10], courage: 1, boss: true },
+  b_gesshoku: { name: '船外重装兵「月蝕」', faction: 'scav', hp: 2.6, aim: 0.024, react: [0.18, 0.34], view: 78, color: 0x2a2731, pants: 0x211f27, head: 0x15131a, weapons: [['w_hk416', 1]], armor: [['ar_elite', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', hat: 'helmet', burst: [5, 10], courage: 1, boss: true },
   e_gesshoku: { name: '月蝕の船外班', faction: 'scav', hp: 1.3, aim: 0.029, react: [0.25, 0.48], view: 58, color: 0xb9b6ae, pants: 0xa5a29a, head: 0x2a2620, weapons: [['w_kr556', 3], ['w_g36c', 2], ['w_br762', 1], ['w_vector', 1]], armor: [['ar_plate', 2], ['ar_assault', 1]], helmet: [['hm_ball', 1], ['hm_heavy', 1]], hat: 'helmet', burst: [2, 5], courage: 0.92 },
 });
 BOSS_KINDS.b_gesshoku = '月蝕'; BOSS_BAG.gsk = 'bp_gesshoku';

@@ -130,7 +130,7 @@ export class HUD {
   /** 作戦難度 chip under the raid timer (機密 / 極秘; hidden for ノーマル). */
   setRaidTier(t) {
     const el = this.root?.querySelector('.h-tier'); if (!el) return;
-    const L = { kimitsu: ['機密', 'CLASSIFIED'], gokuhi: ['極秘', 'TOP SECRET'] }[t];
+    const L = { kimitsu: ['機密', 'CLASSIFIED'], gokuhi: ['極秘', 'TOP SECRET'], zetsumitsu: ['絶密', 'BLACK OPS'] }[t];
     el.className = `h-tier${L ? ` on h-tier-${t}` : ''}`; el.innerHTML = L ? `${L[0]}<em>${L[1]}</em>` : '';
   }
 

@@ -1,10 +1,12 @@
+import { rarityOf } from './rarity.js';
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
-import { rateWeight, raidTier } from './high-rate.js';
+import { rateWeight, raidTier, highRate } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
+import { corpseCrate } from './corpse-crate.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
-import { ITEMS, def } from './items.js';
-import { PART_LABEL, ammoLv, foeHealth } from './combat.js';
+import { ITEMS, def, AMMO_ALIAS } from './items.js';
+import { PART_LABEL, ammoLv, foeHealth, armorLv } from './combat.js';
 import { newItem, Grid, generateLoot } from './inventory.js';
 import { clamp, damp, wrapAngle, rand, pick, lerp } from './utils.js';
 import { smokeBlocksLOS } from './throwables.js';
@@ -37,7 +39,7 @@ export const KINDS = {
   },
   boss: {
     name: '隊長「鉄壁」', faction: 'scav', hp: 1.7, aim: 0.024, react: [0.25, 0.45], view: 55, color: 0x2a2d2a, pants: 0x222420, head: 0x8a6650,
-    weapons: [['w_kr556', 1], ['w_lm556', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
+    weapons: [['w_hk416', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap',
     hat: 'helmet', burst: [3, 7], courage: 1, boss: true,
   },
   guard: {
@@ -56,26 +58,25 @@ const wpick = (list) => {
 };
 // non-default ammo for bots: weighted by def.botW (older AP/slug defs default 1.5); drifters never carry premium (minLv >= 15) rounds
 const altAmmo = (cal, base, pmc) => {
-  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && k !== base && (pmc || (ITEMS[k].minLv || 0) < 15))
+  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && k !== base && ammoLv(k) <= 4 && !AMMO_ALIAS[k] && (pmc || (ITEMS[k].minLv || 0) < 15))
     .map((k) => [k, ITEMS[k].botW ?? 1.5]);
   return pool.length ? wpick(pool) : null;
 };
 
-/** 機密 / 極秘: enemies load ammo one level higher within the same caliber (capped at the caliber's best). Idempotent. */
-const _upCache = {};
+/** 機密 / 極秘: enemies load ammo one level higher within the same caliber; 絶密: gold. Idempotent.
+ *  Gold (Lv5) is for the bosses, their guards and the mercenaries; everyone else stops at purple and only now and then carries it. Never red. */
+const GOLD_SOMETIMES = 0.1;
+const isElite = (b) => b.K?.boss || b.faction !== 'scav' || b.kind === 'guard' || !!b.kind?.startsWith('e_');   // bosses, their guards, mercenaries (and the player's own squad)
 export function upgradeBotAmmo(bot, tier = raidTier()) {
-  if (tier !== 'kimitsu' && tier !== 'gokuhi') return;
+  if (tier !== 'kimitsu' && tier !== 'gokuhi' && tier !== 'zetsumitsu') return;
   const w = bot.weapon; if (!w?.ammoType || bot._ammoUp) return;
   bot._ammoUp = true;
-  const cur = w.ammoType;
-  if (!(cur in _upCache)) {
-    const cal = ITEMS[cur].caliber, lv = ammoLv(cur);
-    const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && ammoLv(k) > lv);
-    const next = pool.length ? Math.min(...pool.map(ammoLv)) : 0;
-    _upCache[cur] = next ? pool.filter((k) => ammoLv(k) === next) : null;
-  }
-  const c = _upCache[cur];
-  if (c) w.ammoType = pick(c);
+  const cur = w.ammoType, lv = ammoLv(cur), cal = ITEMS[cur].caliber;
+  const cap = isElite(bot) || Math.random() < GOLD_SOMETIMES ? 5 : 4;
+  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === cal && !AMMO_ALIAS[k] && ammoLv(k) > lv && ammoLv(k) <= cap);
+  if (!pool.length) return;
+  const want = (tier === 'zetsumitsu' ? Math.max : Math.min)(...pool.map(ammoLv));
+  w.ammoType = pick(pool.filter((k) => ammoLv(k) === want));
 }
 
 // ---------------------------------------------------------------- model
@@ -160,10 +161,15 @@ export class Bot {
     this.name = this.K.name;
     this.pos = new THREE.Vector3(x, 0, z); this.vel = new THREE.Vector3();
     this.yaw = rand(-Math.PI, Math.PI); this.aimPitch = 0; this.spin = { v: 0, wait: 0 }; this.yawGoal = null;
-    this.health = foeHealth(this.K.hp * (this.game.wopsHpMul || 1), this.K.boss);   // 特殊作戦「敵が重装」(src/weekly-ops.js)
+    this.health = foeHealth(this.K.hp * (this.game.wopsHpMul || 1) * (raidTier() === 'zetsumitsu' && this.faction !== 'player' && !this.K.boss ? 1.3 : 1), this.K.boss);   // 特殊作戦「敵が重装」(src/weekly-ops.js)
     this.home = home || { x, z };
     // equipment
-    const wid = wpick(this.K.weapons);
+    let guns = this.K.weapons;
+    if (raidTier() === 'zetsumitsu' && this.faction !== 'player') {   // 絶密: no cheap gun under gold rounds — 紫 or better (流民: 青 or better)
+      const floor = isElite(this) ? 3 : 2, good = guns.filter(([w]) => rarityOf(w) >= floor);
+      guns = good.length ? good : [['w_br762', 1], ['w_vector', 1], ['w_m1014', 1]];
+    }
+    const wid = wpick(guns);
     const wd = ITEMS[wid];
     this.weapon = newItem(wid, { loaded: wd.mag });
     if (wd.optic && (this.K.glass || Math.random() < 0.5)) this.weapon.mods = { sight: newItem(wd.optic) };      // rifles come with iron sights; those who live by them carry a scope
@@ -174,7 +180,14 @@ export class Bot {
     }
     upgradeBotAmmo(this);   // 機密 / 極秘: +1 ammo level
     this.wdef = wd;
-    const aid = wpick(this.K.armor), hid = wpick(this.K.helmet);
+    let aid = wpick(this.K.armor), hid = wpick(this.K.helmet);
+    if (raidTier() === 'zetsumitsu' && this.faction !== 'player') {   // 絶密: bosses, guards and mercenaries in gold; the rest in purple, now and then gold
+      if (isElite(this) || Math.random() < GOLD_SOMETIMES) {
+        if (!(aid && armorLv(aid) >= 5)) aid = wpick([['ar_elite', 1], ['ar_fortress', 1], ['ar_asura', 1]]);
+        if (!(hid && armorLv(hid) >= 5)) hid = 'hm_maska';
+      } else { aid = wpick([['ar_heavy', 1], ['ar_samurai', 1], ['ar_assault', 1]]); hid = wpick([['hm_heavy', 1], ['hm_fast', 1]]); }
+    }
+    if (raidTier() === 'zetsumitsu' && this.K.boss && Math.random() < (highRate() ? 0.25 : 0.15)) { aid = 'ar_crimson'; hid = 'hm_crimson'; }   // 絶密: now and then a boss is in red (ハイレート more often)
     this.armor = aid ? newItem(aid, { dur: Math.round(ITEMS[aid].maxDur * rand(0.6, 1)) }) : null;
     this.helmet = hid ? newItem(hid, { dur: Math.round(ITEMS[hid].maxDur * rand(0.6, 1)) }) : null;
     // chest rig with spare ammo (lootable)
@@ -255,7 +268,7 @@ export class Bot {
       const tp = e.chestPos(_v2);
       const dx = tp.x - eye.x, dy = tp.y - eye.y, dz = tp.z - eye.z;
       const dist = Math.hypot(dx, dy, dz);
-      let range = this.K.view * (this.K.boss ? 1 : 0.65);   // regular enemies spot you from a shorter distance
+      let range = this.K.view * (this.K.boss ? 1 : 0.65) * (raidTier() === 'zetsumitsu' && this.faction !== 'player' ? 1.2 : 1);   // regular enemies spot you from a shorter distance
       if (e.crouchAmount > 0.5) range *= 0.7;
       if (e.proneK > 0.5) range *= 0.6;   // prone: much harder to spot (stance.js)
       range *= mgr.game.weather ? mgr.game.weather.visionFactor(e, this) : (mgr.game.night ? 0.6 : 1);   // light & fog (src/weather.js)
@@ -404,6 +417,8 @@ export class Bot {
     if (this.K.boss) { items.push(newItem('l_docs')); items.push(newItem('cash', { count: Math.round(rand(40000, 90000)) })); }
     if (this.faction === 'pmc' && Math.random() < 0.5) items.push(newItem(pick(['m_kit', 'm_band', 'm_pain'])));
     if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_gel', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_gel', 'm_gel', 'm_clear'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel'])));   // stimulants (med-fx.js)
+    // what comes off an enemy is battered: it was whole while worn, on the body it turns out to have 35–70 % left (a boss raid's ノーマル / 機密 lower it further: bosses.js brWear)
+    if (this.faction !== 'player') for (const o of [this.armor, this.helmet, this.rig]) if (o?.dur !== undefined && ITEMS[o.id].maxDur) o.dur = Math.min(o.dur, Math.round(ITEMS[o.id].maxDur * rand(0.35, 0.7)));
     this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
   }
 
@@ -459,7 +474,7 @@ export class Bot {
     // fire
     const dist = Math.hypot(dx, tgt.y - eye.y, dz);
     const mv = this.target?.vel ? Math.hypot(this.target.vel.x, this.target.vel.z) : 0;
-    let err = this.K.aim * (this.aimMul || 1) * (1 + dist / 45) * (1 + mv * 0.12) * lerp(2.2, 1, this.focus) * (this.hurtT > 0 ? 1.8 : 1) * (this.moveDir ? 1.4 : 1);
+    let err = this.K.aim * (this.aimMul || 1) * (raidTier() === 'zetsumitsu' && this.faction !== 'player' ? 0.6 : 1) * (1 + dist / 45) * (1 + mv * 0.12) * lerp(2.2, 1, this.focus) * (this.hurtT > 0 ? 1.8 : 1) * (this.moveDir ? 1.4 : 1);
     if (g.difficulty) err *= g.difficulty;
     if (this.blindT > 0) err *= 7;   // flashbanged: spraying blind
     const dir = new THREE.Vector3(dx, tgt.y - eye.y, dz).normalize();
@@ -527,7 +542,7 @@ export class Bot {
           this.awareness += seen.rear ? 0.2 : (this.state === 'combat' ? 1 : clamp(18 / seen.dist, 0.12, 2)) * 0.5;
         }
         if (this.awareness >= 1 || (seen.dist < 6 && !seen.rear)) {
-          if (!this.visible) { this.reactT = this.state === 'combat' ? rand(0.1, 0.25) : rand(this.K.react[0], this.K.react[1]); }
+          if (!this.visible) { this.reactT = this.state === 'combat' ? rand(0.1, 0.25) : rand(this.K.react[0], this.K.react[1]); if (raidTier() === 'zetsumitsu' && this.faction !== 'player') this.reactT *= 0.6; }
           this.visible = true;
           this.target = seen.e;
           this.lastSeen = { x: seen.x, y: seen.y, z: seen.z };
@@ -681,10 +696,17 @@ export class Bot {
     if (this.moveDir) {
       this.stuckT += dt;
       if (this.stuckT > 2) {
-        if (this.pos.distanceTo(this.lastPos) < 0.6) { this.path = null; if (this.state === 'patrol') this.setState('idle'); }
+        if (this.pos.distanceTo(this.lastPos) < 0.6) {
+          // walking into something: step off to the side (or back) for a moment, then look for the way again
+          const nav = this.mgr.nav, a = Math.atan2(this.moveDir.x, this.moveDir.z), s = Math.random() < 0.5 ? 1 : -1;
+          const off = [s * Math.PI / 2, -s * Math.PI / 2, Math.PI].map((d) => a + d).find((d) => nav.lineWalkable(this.pos.x, this.pos.z, this.pos.x + Math.sin(d) * 1.6, this.pos.z + Math.cos(d) * 1.6));
+          if (off !== undefined) { this.side = { x: Math.sin(off), z: Math.cos(off), speed: 2.2 }; this.sideT = 0.8; }
+          this.path = null; if (this.state === 'patrol') this.setState('idle');
+        }
         this.stuckT = 0; this.lastPos.copy(this.pos);
       }
     }
+    if (this.sideT > 0) { this.sideT -= dt; this.moveDir = this.side; }
 
     // locomotion
     let tvx = 0, tvz = 0;
@@ -745,7 +767,16 @@ export class Bot {
     if (this.hurtT > 0) m.torso.rotation.z = Math.sin(this.hurtT * 30) * 0.06; else m.torso.rotation.z = 0;
   }
 
+  /** The player has been through this body: a case takes its place, holding what was left. */
+  toCrate() {
+    if (this.alive || this.crate || !this.loot) return;
+    const c = corpseCrate(), phys = this.mgr.game.phys;
+    c.position.set(this.pos.x, phys.groundAt(this.pos.x, this.pos.z, 0.1, this.pos.y + 0.4), this.pos.z); c.rotation.y = this.yaw || 0;
+    this.mgr.group.add(c); this.crate = c; this.m.root.visible = false;
+  }
+
   updateDead(dt) {
+    if (this.crate) return;
     if (!this.v) this.body();
     if (this.v) { if (!this.v.rag) this.fall('thorax'); const R = this.v.rag, { dist, low } = this.sight(); if (R.done) { this.v.detail(dist, low, this.rank); if (!this.alive && !this.pooled) { this.pooled = true; if (!this.suit) { const c = this.v.world(3); this.mgr.game.effects.bloodPool?.(c.x, this.mgr.game.phys.groundAt(c.x, c.z, 0.1, c.y + 0.2), c.z); } } if (this.suit && !this.alive && !this.lampOff) { this.lampOff = true; this.v.dress(suitParts(suitKind(this), false), this.weapon); } return; } this.v.step(dt, null, dist, low, this.rank); followBones(this.m, this.v.rig); const P = this.v.rig.P[0], w = this.fell, cy = Math.cos(w.yaw), sy = Math.sin(w.yaw); this.pos.x = w.x + w.scale * (P.x * cy + P.z * sy); this.pos.z = w.z + w.scale * (-P.x * sy + P.z * cy); this.pos.y = this.mgr.game.phys.groundAt(this.pos.x, this.pos.z, 0.1, w.y + Math.max(0, P.y)); return; }
     if (this.deathT > 1.2) { if (!this.pooled) { this.pooled = true; const c = this.m.torso.getWorldPosition(new THREE.Vector3()); this.mgr.game.effects.bloodPool?.(c.x, this.pos.y, c.z); } return; }
@@ -764,7 +795,7 @@ export class Bot {
     this.mgr.game.phys.moveCharacter(this.pos, this.vel, dt, 0.2, 0.5);
   }
 
-  dispose() { this.v?.dispose(); this.v = null; this.mgr.group.remove(this.m.root); }
+  dispose() { this.v?.dispose(); this.v = null; this.mgr.group.remove(this.m.root); if (this.crate) this.mgr.group.remove(this.crate); }
 }
 
 const KICK = { pistol: 0.85, smg: 0.7, rifle: 1, dmr: 1.6, shotgun: 2.4 };   // how hard a shot goes through the body (1 = assault rifle)

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap'];
 /** Everything about a mesh that asks for a program of its own: the material and the layout of the vertices. */
-function kindOf(o, m) {
+export function kindOf(o, m) {
   const g = o.geometry, A = Object.keys(g.attributes).sort().map((k) => { const a = g.attributes[k]; return `${k}${a.itemSize}${(a.array || a.data?.array)?.constructor.name}${a.normalized ? 'n' : ''}${a.isInterleavedBufferAttribute ? a.data.stride + '/' + a.offset : ''}`; });
   return [m.type, m.customProgramCacheKey?.(), m.transparent, m.side, m.blending, m.depthWrite, m.alphaTest > 0, m.alphaToCoverage, m.vertexColors, m.flatShading, MAPS.filter((k) => m[k]), !!o.isSkinnedMesh, !!g.index, A].join('|');
 }
