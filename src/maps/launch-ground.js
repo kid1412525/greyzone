@@ -76,6 +76,8 @@ export const HARD = [R(-104, -46, -60, 2), R(-119, 22, -112, 28), R(-60, -46, -4
 const slopeOf = (x, z) => { const d = Math.max(PAD.x0 - x, x - PAD.x1, PAD.z0 - z, z - PAD.z1); return d < 12.1; };
 export const isHard = (x, z) => slopeOf(x, z) || (x > RAMP_W.x0 - 44 && x < RAMP_W.x1 && z > RAMP_W.z0 && z < RAMP_W.z1) || x > shoreX(z) - 5 || HARD.some((r) => inR(r, x, z)) || inR(TRENCH_RAMP, x, z) || inR(TRENCH, x, z) || CUTS.some((c) => inR(c.r, x, z));
 
+/** Rough mineral ground under a low sun: at a grazing angle the plain model turns it into a mirror. */
+export function dull(m, k) { const f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = function (sh, r) { f?.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('vec3 totalSpecular = reflectedLight.directSpecular', `vec3 totalSpecular = ${k.toFixed(2)} * reflectedLight.directSpecular`); }; m.customProgramCacheKey = function () { return key.call(this) + 'dull' + k; }; return m; }
 let MATS = null;
 function mats(w) {
   if (!MATS) {
@@ -84,9 +86,9 @@ function mats(w) {
       soil: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map.clone(), roughness: 1 }),
       grit: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.asphalt.map.clone(), roughness: 1 }),
     };
-    registerSurface(MATS.hard, 'slab', { uvm: 6, rough: 1.75, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.hard, 'slab');
-    registerSurface(MATS.soil, 'ground', { uvm: 8, tint: [1.5, 1.5, 1.4] }); weatherSurface(MATS.soil, 'ground');
-    registerSurface(MATS.grit, 'gravel', { uvm: 4, tint: [1.9, 1.85, 1.75] }); weatherSurface(MATS.grit, 'ground');
+    registerSurface(MATS.hard, 'slab', { uvm: 6, rough: 1.75, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.hard, 'slab'); dull(MATS.hard, 0.3);
+    registerSurface(MATS.soil, 'ground', { uvm: 8, tint: [1.32, 1.36, 1.40] }); weatherSurface(MATS.soil, 'ground');
+    registerSurface(MATS.grit, 'gravel', { uvm: 4, tint: [1.9, 1.85, 1.75] }); weatherSurface(MATS.grit, 'ground'); dull(MATS.grit, 0.12);
   }
   w.M.ln_hard = MATS.hard; w.M.ln_grit = MATS.grit; return MATS;
 }
@@ -108,9 +110,10 @@ function seaMat() {
         vec2 C = P * vec2( 0.34, 0.085 ) + vec2( uSeaT * 0.33, sn2( P * 0.06 ) * 2.0 ); float cr = sn2( C ) * 0.62 + sn2( C * 2.7 + 5.0 ) * 0.38, life = sn2( floor( C * 0.5 ) + floor( uSeaT * 0.23 ) ), fo = smoothstep( 0.80 - 0.10 * gust, 0.90 - 0.08 * gust, cr ) * smoothstep( 0.35, 0.7, sn2( P * 1.7 + uSeaT * 0.2 ) + 0.18 ) * ( 1.0 - smoothstep( 50.0, 300.0, vViewPosition.z ) );
         diffuseColor.rgb = mix( mix( vec3( 0.050, 0.105, 0.100 ), diffuseColor.rgb, smoothstep( 116.0, 142.0, P.x + 6.0 * gust ) ), vec3( 0.62, 0.66, 0.66 ), fo * 0.75 ); roughnessFactor = mix( roughnessFactor, 0.85, fo );
         normal = normalize( ( viewMatrix * vec4( normalize( vec3( - s.x, 1.0, - s.y ) ), 0.0 ) ).xyz ); }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.34, clamp( vViewPosition.z / 220.0, 0.0, 1.0 ) );');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.34, clamp( vViewPosition.z / 220.0, 0.0, 1.0 ) );')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, 0.88 * smoothstep( 160.0, 1100.0, length( vSea - cameraPosition ) ) );      /* the far water dissolves into the sky */\n#endif');
   };
-  m.name = 'puddle: sea'; m.customProgramCacheKey = () => 'gz-launch-sea'; return m;
+  m.name = 'puddle: sea'; m.customProgramCacheKey = () => 'gz-launch-sea2'; return m;
 }
 
 /** Where the swell runs up the revetment: a ribbon of torn foam along the water's edge that breathes with the waves. */
@@ -135,7 +138,7 @@ export function ground(w, K) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; w.objects.add(m); return m;
   };
-  const gA = hexc('#6a6452'), gB = hexc('#585b45'), gC = hexc('#867a64');
+  const gA = hexc('#6a6452'), gB = hexc('#585b45'), gC = hexc('#7f7768');
   const cPad = hexc('#979590'), cSlope = hexc('#a29c91'), cYard = hexc('#7d7b74'), cBurn = hexc('#4a443d'), cOld = hexc('#66645e'), low = (x, z) => CUTS.some((q) => inR(q.r, x, z) && q.lid && topH(x, z) !== q.y);
   const hardTint = (c, x, z, y) => {
     const k = cn(x * 0.05, z * 0.05) * 0.5 + 0.5; c.copy(cYard).lerp(cOld, k * 0.8);
@@ -151,16 +154,30 @@ export function ground(w, K) {
   layer((x, z) => x >= shoreX(z) && x < shoreX(z) + 60 && !inQ(z), launchHeight, (c, x, z, y) => c.set(y < SEA_Y + 0.5 ? '#3d3c34' : '#777264').multiplyScalar(1.5), M.grit, 4);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 2000, 1, 1).rotateX(-Math.PI / 2), seaMat()); sea.position.set(LN_HALF - 20 + 750, SEA_Y, 0); sea.receiveShadow = true; w.objects.add(sea); sea.userData.noLV = true;
   surf(w); hills(w, K);
-  w.grassAt = (x, z, out) => { if (isHard(x, z) || Math.abs(x) > 150 || Math.abs(z) > 150 || x > shoreX(z) - 5) return false; const a = nz(x * 0.021, z * 0.021) * 0.5 + 0.5, b = nz(x * 0.11 + 7, z * 0.11) * 0.5 + 0.5, e = nz(x * 0.33, z * 0.33 + 9) * 0.5 + 0.5, q = a * 0.55 + b * 0.75 + e * 0.35 - 0.62; out.d = clamp(q * 3.2, 0, 1); out.dry = clamp(1.15 - b * 1.1 - q * 0.35, 0.05, 1); out.s = 0.55 + clamp(q, 0, 0.8) * 1.35; return out; };      // mats that thin out to bare sand: thick and green in their middle, low and dry at the rim
+  w.grassAt = (x, z, out) => { if (isHard(x, z) || Math.abs(x) > 150 || Math.abs(z) > 150 || x > shoreX(z) - 5) return false; const a = nz(x * 0.021, z * 0.021) * 0.5 + 0.5, b = nz(x * 0.11 + 7, z * 0.11) * 0.5 + 0.5, e = nz(x * 0.33, z * 0.33 + 9) * 0.5 + 0.5, near = isHard(x + 1.6, z) || isHard(x - 1.6, z) || isHard(x, z + 1.6) || isHard(x, z - 1.6), q = a * 0.55 + b * 0.75 + e * 0.35 - 0.55 + (near ? 0.12 + e * 0.35 : 0) + clamp((x - 88) / 20, 0, 1) * 0.16; out.d = clamp(q * 3.2, 0, 1); out.dry = clamp(1.15 - b * 1.1 - q * 0.35, 0.05, 1); out.s = 0.55 + clamp(q, 0, 0.8) * 1.35; return out; };      // mats that thin out to bare sand: thick and green in their middle, low and dry at the rim
 }
 
 /** Wooded ridge on the landward sides (west, north, south): one continuous line each, foot to shoulder to crest. */
 function hills(w, K) {
-  const col = ['#46503e', '#4b5542', '#414b3b'], h = (t, s) => 20 + cn(t * 0.011, s) * 10 + cn(t * 0.04, s + 5) * 3.5;
-  const strip = (P, s, i0, i1) => { for (let i = i0; i < i1; i++) { const a = -260 + i * 20, b = a + 20, q = [h(a, s), h(b, s)]; K.quad(P(a, 0), P(a, 1, q[0] * 0.55), P(b, 1, q[1] * 0.55), P(b, 0), col[i % 3]); K.quad(P(a, 1, q[0] * 0.55), P(a, 2, q[0]), P(b, 2, q[1]), P(b, 1, q[1] * 0.55), col[(i + 1) % 3]); } };
-  const D = [168, 200, 262];
-  strip((t, k, y = -1) => [-D[k], y, -t], 3.1, 0, 26); strip((t, k, y = -1) => [t, y, -D[k]], 8.7, 0, 18); strip((t, k, y = -1) => [-t, y, D[k]], 14.2, 8, 26);
+  const P = [], C = [], I = [], c = new THREE.Color(), lerp = (a, b, t) => a + (b - a) * t, near = ['#2f3a2a', '#3d4a33', '#4c553c', '#5a5f45'].map((q) => new THREE.Color(q)), haze = new THREE.Color('#7d8f9b');
+  /* a ridge: pt(t, d) → x, z; rows from the foot to behind the crest; canopy = how rough the crowns make it; far = how much air lies before it */
+  const ridge = (pt, t0, t1, st, d0, d1, H, seed, canopy, far, rows = 11) => {
+    const n = Math.round((t1 - t0) / st), base = P.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= rows; j++) {
+      const t = t0 + i * st, k = j / rows, d = lerp(d0, d1, k), top = H * (0.62 + cn(t * 0.0065, seed) * 0.36 + cn(t * 0.019, seed + 5) * 0.17), prof = Math.sin(Math.min(1, k * 1.18) * Math.PI * 0.5) ** 0.85, spur = cn(t * 0.024, seed + 9 + k * 0.7) * 0.22 * Math.sin(k * Math.PI), [x, z] = pt(t + cn(j * 3.1, i * 0.7) * st * 0.35, d);
+      const y = -1.5 + top * Math.max(0, prof + spur) + (j ? cn(i * 1.7, j * 2.3 + seed) * canopy * (0.5 + k) : 0); P.push(x, y, z);
+      const g = clamp(0.5 + cn(t * 0.03, k * 4 + seed) * 0.4 + cn(i * 0.9, j * 1.3) * 0.35, 0, 0.999) * 3, q = Math.floor(g); c.copy(near[q]).lerp(near[Math.min(3, q + 1)], g - q).multiplyScalar(0.72 + 0.4 * k + spur * 0.8).lerp(haze, far * (1 - 0.35 * k)); C.push(c.r, c.g, c.b);
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const q = base + i * (rows + 1) + j; I.push(q, q + 1, q + rows + 1, q + 1, q + rows + 2, q + rows + 1); }
+  };
+  // wooded foothills on the three landward sides, then the mountains behind them, one paler than the other
+  const W = (t, d) => [-d, -t], N = (t, d) => [t, -d], S2 = (t, d) => [-t, d];
+  ridge(W, -270, 270, 5, 170, 268, 26, 3.1, 2.6, 0.10); ridge(N, -270, 108, 5, 170, 268, 24, 8.7, 2.6, 0.10); ridge(S2, -100, 270, 5, 170, 268, 24, 14.2, 2.6, 0.10);
+  ridge(W, -560, 560, 14, 360, 520, 74, 21.3, 5, 0.52, 7); ridge(N, -560, 150, 14, 360, 520, 62, 27.9, 5, 0.52, 7); ridge(S2, -140, 560, 14, 360, 520, 58, 33.4, 5, 0.52, 7);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, HILLS ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.name = 'ridges'; m.castShadow = m.receiveShadow = false; w.objects.add(m);
+  // a bulk carrier waiting in the roads
+  { const x = 560, z = 120, f = w._free; w._free = true; const B = (a0, y0, a1, y1, wd, col) => w.B(x - wd / 2, SEA_Y + y0, z + a0, x + wd / 2, SEA_Y + y1, z + a1, 'paint', { collide: false, color: col }); B(-62, -1, 60, 8, 20, '#4a3a38'); B(-62, 8, 60, 9.2, 20.4, '#6f6a62'); B(-58, 9, -46, 24, 18, '#a8a89f'); B(-54, 24, -48, 30, 5, '#8a5a48'); for (let i = 0; i < 4; i++) B(-34 + i * 23, 9, -32.6 + i * 23, 24, 1.4, '#8d8f86'); B(56, 8, 64, 12, 12, '#4a3a38'); w._free = f; }
 }
+let HILLS = null;
 
 /** Retaining walls: a box on the high side of every sheer edge of a rectangle, as high as the ground beside it. skip: [[side, from, to, y0 of the opening's top], …] */
 export function retain(w, r, y0, mat = 'concrete', o = {}, skip = [], t = 0.6) {
