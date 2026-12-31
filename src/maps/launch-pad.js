@@ -25,7 +25,8 @@ function mound(w, K, T) {
   const C = { uvs: 0.25 };
   lids(w);
   for (const r of [ROOM_A, ROOM_B, ROOM_C]) retain(w, r, -0.1, 'concrete', C, [], 0.5);
-  retain(w, PASS_W, -0.1, 'concrete', C, [['e', -46, -42]]); retain(w, PASS_E, -0.1, 'concrete', C, [['w', -46, -42]]);
+  retain(w, PASS_W, -0.1, 'concrete', C, [['e', -46, -42], ['n', 10, 24, 99], ['s', 10, 24, 99]]); retain(w, PASS_E, -0.1, 'concrete', C, [['w', -46, -42], ['n', 84, 98, 99], ['s', 84, 98, 99]]);
+  for (const [a, b] of [[11.6, 24], [96.4, 84]]) for (const [f0, f1] of [[-46.5, -46], [-42, -41.5]]) T.slopeWall('x', f0, f1, a, b, -0.1, 0.12, 5.12);      // the walls of the cuts, their coping as straight as the slope
   // portals: a frame round the mouth, a lamp and the name of the place over it
   for (const [x, s, t] of [[24, -1, '射点地下 A室 機械・制御'], [84, 1, '射点地下 B室 注水ポンプ']]) {
     w.B(x - 0.35, 0, -46.7, x + 0.35, 5.5, -45.7, 'concrete'); w.B(x - 0.35, 0, -42.3, x + 0.35, 5.5, -41.3, 'concrete'); w.B(x - 0.35, 3.6, -45.7, x + 0.35, 5.5, -42.3, 'concrete');
@@ -49,10 +50,10 @@ function trench(w, K, T) {
   for (const [x, d, q] of [[W0, -1, DOOR_A], [W1, 1, DOOR_B]]) {
     const A = Math.min(x, x + d * 0.6), B = Math.max(x, x + d * 0.6), seg = (z0, z1, y0, y1, m = 'concrete', o = {}) => w.B(A, y0, z0, B, y1, z1, m, o);
     seg(-54, q.z0, Y - 0.2, PAD_Y); seg(q.z1, -10, Y - 0.2, PAD_Y); seg(q.z0, q.z1, Y - 0.2, 0); seg(q.z0, q.z1, 2.6, PAD_Y);
-    for (let z = -66; z < -54; z += 1) seg(z, z + 1, Y - 0.2, Math.max(0, PAD_Y * (z + 66) / 12)); seg(-80, -66, Y - 0.2, 0);
+    seg(-80, -54, Y - 0.2, 0);
     for (let z = -96; z < -80; z += 2) seg(z, z + 2, Y * (z + 98) / 16 - 0.3, 0.02);
     // the sloping coping over the stepped wall
-    const f = x + d * 0.0; K.sheet('concrete', d < 0 ? [[f + 0.02, -0.02, -66], [f + 0.02, -0.02, -54], [f + 0.02, 5.02, -54]] : [[f - 0.02, -0.02, -54], [f - 0.02, -0.02, -66], [f - 0.02, 5.02, -54]], '#ffffff', 0, 1);
+    const f = x + d * 0.0; T.slopeWall('z', A, B, -66, -54, -0.2, 0.08, 5.02);
     const H = (z) => topH(x + d * 0.4, z); T.railG('z', x + d * 0.35, -94, -54, H); T.railG('z', x + d * 0.35, -53.6, -10, () => PAD_Y);
     // brick lining and what eleven tests left on it
     for (let z = -40; z < -10; z += 3) { const hy = w.hash(z, x); w.B(d < 0 ? x : x - 0.12, Y, z, d < 0 ? x + 0.12 : x, PAD_Y - 0.5 - (hy < 0.25 ? 0.9 : 0), z + 3, 'wbrick', { color: ['#8d7a62', '#80705c', '#947e63', '#74675a'][Math.floor(hy * 4)], noNav: true }); }
@@ -80,7 +81,7 @@ function trench(w, K, T) {
   if (w.traces.on) for (const [x, o] of [[W0, 1], [W1, -1]]) for (let z = -80; z < -41; z += 4) w.traces.wall('moss_a', 'z', x, z, z + 4, Y, Y + 0.55 + w.hash(z, x) * 0.4, o, 0.9, { flip: w.hash(z, 5) > 0.5, tint: [0.42, 0.38, 0.30] });
   // what was washed down: grit, a cone, planks; lamps along the wall that still burn
   if (w.props.on) { w.props.add('rubble', 57.5, Y, -44.2, 1.2, { s: 0.55 }); w.props.add('cone', 53.2, Y, -61, 0.4, { rz: 1.4, pre: [0, 0.1, 0] }); }
-  for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -30, 1]]) bulkhead(w, K, T, x + d * (z > -40 ? 0.12 : 0), -0.6, z, d, 0, 3.4, 11);
+  for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -30, 1]]) bulkhead(w, K, T, x + d * (z > -40 ? 0.12 : 0), -0.6, z, d, 0, 3.4, 11); for (const [x, z, d] of [[W0, -21, 1], [W1, -17, -1], [W1, -27, -1]]) bulkhead(w, K, T, x + d * 0.12, 3.6, z, d, 0, 4.2, 13);
   K.sign('火炎溝　立入禁止', 54, 4.6, -54.02, 'n', 5.0, 0.8, { bg: '#b8a03a', fg: '#23221e', off: 0.02 });
   w.lootAt('toolbox', 52.9, Y, -36.4, 0.4); w.lootAt('crate', 49.2, Y, -64, PI / 2); w.lootAt('jacket', 58.6, Y, -61.5, 0.8);
 }
@@ -88,6 +89,14 @@ function trench(w, K, T) {
 export function bulkhead(w, K, T, x, y, z, nx, nz, p = 3, r = 10) {
   const X = x + nx * 0.12, Z = z + nz * 0.12; w.B(X - 0.1 - Math.abs(nz) * 0.05, y - 0.08, Z - 0.1 - Math.abs(nx) * 0.05, X + 0.1 + Math.abs(nz) * 0.05, y + 0.08, Z + 0.1 + Math.abs(nx) * 0.05, 'paint', { ...NC, color: '#4b4f4c' });
   w.B(X + nx * 0.08 - 0.05 - Math.abs(nz) * 0.04, y - 0.06, Z + nz * 0.08 - 0.05 - Math.abs(nx) * 0.04, X + nx * 0.08 + 0.05 + Math.abs(nz) * 0.04, y + 0.04, Z + nz * 0.08 + 0.05 + Math.abs(nx) * 0.04, w.props.on ? 'tlamp' : 'paint', { ...NC, color: '#ffe2b0' }); T.L.spot(X + nx * 0.35, y, Z + nz * 0.35, p, r);
+}
+
+/** Deluge pump: ribbed motor, guarded coupling, volute with its flange, on a plinth 2.8 × 1.5 m (shaft along x, discharge up at x + 0.85). */
+function pump(w, K, x, y, z) {
+  w.C(x, y, z, 2.8, 0.35, 1.5, 'concrete'); const q = y + 0.35; w._free = true; w.B(x - 1.25, q, z - 0.42, x + 1.25, q + 0.14, z + 0.42, 'hb_hull', { ...NC, color: '#3c4446' });
+  K.rod([x - 1.15, q + 0.62, z], [x - 0.05, q + 0.62, z], 0.40, 0.40, '#4a6a5c'); for (let i = 0; i < 9; i++) K.rod([x - 1.05 + i * 0.11, q + 0.62, z], [x - 1.02 + i * 0.11, q + 0.62, z], 0.455, 0.455, '#3f5c50'); K.rod([x - 1.27, q + 0.62, z], [x - 1.15, q + 0.62, z], 0.34, 0.41, '#2e3a36'); w.B(x - 0.8, q + 0.95, z - 0.2, x - 0.4, q + 1.18, z + 0.2, 'paint', { ...NC, color: '#46655a' }); for (const s of [-0.9, -0.3]) w.B(x + s - 0.08, q + 0.1, z - 0.36, x + s + 0.08, q + 0.4, z + 0.36, 'paint', { ...NC, color: '#3f5c50' });
+  w.B(x - 0.02, q + 0.36, z - 0.24, x + 0.36, q + 0.86, z + 0.24, 'paint', { ...NC, color: '#b5902e' }); K.rod([x + 0.36, q + 0.62, z], [x + 0.62, q + 0.62, z], 0.16, 0.30, '#33506a'); K.rod([x + 0.62, q + 0.62, z], [x + 1.0, q + 0.62, z], 0.52, 0.52, '#3f5f72'); K.rod([x + 1.0, q + 0.62, z], [x + 1.34, q + 0.62, z], 0.24, 0.20, '#3f5f72'); K.rod([x + 1.30, q + 0.62, z], [x + 1.37, q + 0.62, z], 0.32, 0.32, '#8b8c86'); K.rod([x + 0.85, q + 1.0, z], [x + 0.85, q + 1.2, z], 0.2, 0.2, '#3f5f72'); K.rod([x + 0.85, q + 1.15, z], [x + 0.85, q + 1.22, z], 0.3, 0.3, '#8b8c86'); w.B(x + 0.6, q + 0.1, z - 0.3, x + 1.0, q + 0.3, z + 0.3, 'hb_hull', { ...NC, color: '#3c4446' }); w._free = false;
+  w.B(x - 1.27, q, z - 0.46, x + 1.37, q + 1.1, z + 0.46, 'metal', { visible: false });
 }
 
 // ------------------------------------------------------------ rooms inside the mound
@@ -109,7 +118,7 @@ function rooms(w, K, T, rt) {
   T.crate(43.8, -36.4, 1.1); T.crate(43.7, -37.7, 0.9, 0.7); T.drum(29.3, -47.8, '#5a6a4a');
   w.lootAt('computer', 31.6, 0.75, -36.1, PI); w.lootAt('toolbox', 34.2, 0, -35.0, PI); w.lootAt('filing', 45.3, 0, -48.4, -PI / 2); w.lootAt('crate', 44.7, 0, -40.2, -PI / 2); w.lootAt('medcase', 29.0, 0, -39.2, PI / 2);
   // B: three deluge pumps on plinths, a manifold as thick as a man, the big valve
-  for (let i = 0; i < 3; i++) { const z = -49.6 + i * 1.0, x = 66 + i * 4.4; w.C(x, 0, -48.6, 2.8, 0.35, 1.5, 'concrete'); if (w.props.has('pumpset')) w.look('pumpset', () => w.C(x, 0.35, -48.6, 2.2, 1.1, 1.0, 'metal'), (put) => put('pumpset', x, 0.35, -48.6, 0, { s: 1.25 })); else w.C(x, 0.35, -48.6, 2.2, 1.1, 1.0, 'metal'); T.pipe([[x, 1.2, -48.9], [x, 1.2, -50.6], [x, 2.9, -50.6]], 0.26, '#3f5f72'); }
+  for (let i = 0; i < 3; i++) { const z = -49.6 + i * 1.0, x = 66 + i * 4.4; pump(w, K, x, 0, -48.6); T.pipe([[x + 0.85, 1.5, -48.6], [x + 0.85, 2.0, -48.6], [x + 0.85, 2.9, -50.6]], 0.2, '#3f5f72'); T.mark(`P-${i + 1}`, x, 0.18, -47.84, 's', 0.2, '#d8d4c6', 0.8); }
   T.pipe([[62.4, 2.9, -50.6], [79.6, 2.9, -50.6]], 0.42, '#3f5f72'); T.pipe([[62.4, 2.9, -50.6], [62.4, 2.9, -46.2]], 0.3, '#3f5f72');
   const V = { x: 70, y: 0, z: -40.2 }; rt.valve = V; w.C(V.x, 0, V.z, 1.1, 0.4, 1.1, 'concrete'); K.rod([V.x, 0.4, V.z], [V.x, 1.15, V.z], 0.34, 0.34, '#3f5f72'); K.rod([V.x - 1.6, 0.75, V.z], [V.x + 1.6, 0.75, V.z], 0.3, 0.3, '#3f5f72'); K.rod([V.x, 1.15, V.z], [V.x, 1.5, V.z], 0.05, 0.05, '#77797a'); w._free = true; for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, b = (i + 1) / 16 * PI * 2; K.rod([V.x + Math.cos(a) * 0.36, 1.46, V.z + Math.sin(a) * 0.36], [V.x + Math.cos(b) * 0.36, 1.46, V.z + Math.sin(b) * 0.36], 0.028, 0.028, '#a03a2c'); if (i % 4 === 0) K.rod([V.x, 1.46, V.z], [V.x + Math.cos(a) * 0.36, 1.46, V.z + Math.sin(a) * 0.36], 0.02, 0.02, '#a03a2c'); } w._free = false;
   w.B(V.x - 0.5, 0.4, V.z - 0.4, V.x + 0.5, 1.5, V.z + 0.4, 'metal', { visible: false }); for (const s of [-1, 1]) T.pipe([[V.x + s * 1.6, 0.75, V.z], [V.x + s * 1.6, 0.0, V.z]], 0.3, '#3f5f72');
@@ -125,7 +134,7 @@ function rooms(w, K, T, rt) {
   }
   T.mark('射点地下 A', 34, 2.75, -51.8, 's', 0.62, '#cfc9b6', 3.4); T.mark('射点地下 B', 74.5, 2.2, -34.2, 'n', 0.62, '#cfc9b6', 3.4);
   for (let i = 0; i < 4; i++) back('rack42', 32.4 + i * 0.82, -45.6, 0); for (let i = 0; i < 4; i++) back('rack42', 32.4 + i * 0.82, -44.5, 2); for (let i = 0; i < 3; i++) back('battrack', 40.2 + i * 1.5, -36.0, 2); back('floorac', 28.9, -50.9, 0); back('console', 30.2, -40.2, 0); back('console', 31.5, -40.2, 0);
-  back('gatevalve', 76.4, -46.0, 0); back('oilpump', 77.6, -40.2, 1); back('toolchest', 66.8, -34.6, 2); back('gasbottle', 79.4, -36.0, 3); back('spool', 64.6, -44.6, 0, { s: 0.7 }); T.crate(74.2, -37.2, 1.0); T.crate(75.3, -37.0, 0.8, 0.7, 0);
+  pump(w, K, 77.4, 0, -40.4); T.pipe([[78.25, 1.5, -40.4], [78.25, 2.9, -40.4], [79.6, 2.9, -40.4]], 0.2, '#3f5f72'); T.pipe([[79.35, 2.9, -50.6], [79.35, 2.9, -34.6]], 0.3, '#3f5f72'); T.table?.(66.4, -37.0, 2.0, 0.8); back('toolchest', 66.8, -34.6, 2); back('gasbottle', 79.4, -36.0, 3); back('spool', 64.6, -44.6, 0, { s: 0.7 }); T.crate(74.2, -37.2, 1.0); T.crate(75.3, -37.0, 0.8, 0.7, 0);
 
   // C (red card): the reserve command post
   const r = ROOM_C;
