@@ -98,6 +98,8 @@ function assembly(w, K, T, rt) {
   fairing(w, K, -71.6, -6.4); w.vehicle(-79.4, -17.6, 0, 'forklift'); M('hoist', -63.4, -7, 0); T.crate(-81.4, 0.2, 1.2); T.crate(-81.6, -1.3, 1.0, 0.9); M('srvrack', -62.0, -1.2, 3); M('srvrack', -62.0, -2.1, 3); w.lootAt('computer', -62.4, 0, -4.6, -PI / 2); w.lootAt('crate', -78.4, 0, 1.0, PI);
   for (const z of [-28.6, -15.4]) T.hazard(-83, z, -60.8, z + 0.24, 0.045); T.hazard(-83, -26.4, -65.2, -26.16, 0.045);
   w.rooms.push({ x0: mid + 0.15, z0: z0 + 0.2, x1: x1 - 0.2, z1: z1 - 0.2, y0: 0, h: h - 0.2, style: 'highbay', base: 0.04 });
+  // paint on the walls and the floor: bay numbers a storey high, the parking lines of the stages
+  T.mark('5', x1 - 0.32, 9, -13, 'w', 7, '#a9aca6', 9); T.mark('4', x1 - 0.32, 9, -36, 'w', 7, '#a9aca6', 9); T.mark('頭上注意', mid + 0.16, 4.25, -20, 'e', 0.7, '#c9a53a', 3.2); T.mark('搬入路　駐車禁止', mid + 0.16, 2.2, -16.4, 'e', 0.5, '#c9a53a', 3.4); T.markF('5号機', -72, 0.05, -13.4, 0, -1, 1.7, '#c9c4b2', 6); T.markF('立入禁止', -72, 0.05, -24.9, 0, -1, 1.1, '#b9a03a', 5);
   // what still burns in there: two high lamps, sodium lamps under the first platform, tubes at the shop doors
   for (const [x, z] of [[-72, -9], [-66, -22]]) { w._free = true; K.rod([x, 24, z], [x, 37, z], 0.02, 0.02, '#2b2c2d'); K.rod([x, 23.4, z], [x, 24, z], 0.34, 0.12, '#4a4e4b'); w.B(x - 0.2, 23.36, z - 0.2, x + 0.2, 23.42, z + 0.2, w.props.on ? 'tlamp' : 'paint', { ...NC, color: '#eee' }); w._free = false; T.L.spot(x, 23, z, 46, 30, true); }
   for (const [x, z] of [[-78, -42], [-66, -31], [-78, -29]]) bulkhead(w, K, T, x, f2 - 0.55, z, 0, 0, 4.5, 12); for (const z of [-34.5, -10.5]) bulkhead(w, K, T, mid + 0.15, 4.0, z, 1, 0, 3.6, 11); for (const x of [-78, -66]) bulkhead(w, K, T, x, f2 + 5.1, -45.7, 0, 1, 3.4, 11);
@@ -105,7 +107,7 @@ function assembly(w, K, T, rt) {
 /** Half of a payload fairing, open side down, on a yellow trolley. */
 function fairing(w, K, x, z) {
   const L = 11, r = 2.3, n = 18, m = 14, R = (t) => r * (t < 0.6 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - 0.6) / 0.42) ** 2))); w._free = true;
-  const F = K.rf['solid#'] ||= { p: [], u: [], c: [], n: [] }, tri = (P, inn) => { const [a, b, c] = P, u = b.map((v, i) => v - a[i]), v = c.map((q, i) => q - a[i]), nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...nn) || 1; for (const p of P) { F.p.push(...p); F.n.push(...nn.map((q) => q / l)); F.u.push(p[0] / 4, p[1] / 4); F.c.push(...(inn ? [0.30, 0.28, 0.22] : [0.58, 0.575, 0.54])); } };
+  const F = K.rf['solid#'] ||= { p: [], u: [], c: [], n: [] }, tri = (P, inn) => { const [a, b, c] = P, u = b.map((v, i) => v - a[i]), v = c.map((q, i) => q - a[i]), nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...nn) || 1; for (const p of P) { F.p.push(...p); { const t = (p[0] - x + L / 2) / L, q = [t > 0.6 ? (t - 0.6) * 1.9 : 0, p[1] - 1.25, p[2] - z], m2 = (Math.hypot(...q) || 1) * (inn ? -1 : 1); F.n.push(...q.map((v) => v / m2)); } F.u.push(p[0] / 4, p[1] / 4); F.c.push(...(inn ? [0.30, 0.28, 0.22] : [0.58, 0.575, 0.54])); } };
   const at = (i, j) => { const t = i / m, a = (j / n) * PI, q = R(t); return [x - L / 2 + t * L, 1.25 + Math.sin(a) * q, z + Math.cos(a) * q]; };
   for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); tri([a, c, b]); tri([a, d, c]); tri([a, b, c], 1); tri([a, c, d], 1); }
   for (const s of [-1, 1]) K.bar([x - L / 2, 1.1, z + s * 2.1], [x + L / 2 - 1, 1.1, z + s * 2.1], 0.22, '#a8892f'); for (let i = 0; i < 5; i++) { const a = x - L / 2 + 0.3 + i * 2.4; K.bar([a, 1.0, z - 2.1], [a, 1.0, z + 2.1], 0.18, '#a8892f'); for (const s of [-1, 1]) if (i % 2 === 0) { K.bar([a, 0.3, z + s * 1.9], [a, 1.0, z + s * 1.9], 0.16, '#a8892f'); K.rod([a, 0.22, z + s * 1.9 - 0.08], [a, 0.22, z + s * 1.9 + 0.08], 0.22, 0.22, '#222425'); } }
@@ -207,7 +209,7 @@ function magazines(w, K, T) {
     const H = 3.8; retain(w, { x0: x - 4, z0: -110, x1: x + 4, z1: -98 }, -0.1, 'concrete', {}, [['s', x - 4, x + 4]], 0.5);
     T.room({ x0: x - 3.9, z0: -109.9, x1: x + 3.9, z1: -97.9, h: H, mat: 'concrete', t: 0.2, walls: 'nwes', slab: false, floor: false, doors: { s: [{ at: x + 0.5, w: 3, h: 2.9 }] }, style: i === 1 ? 'armory' : 'stock' });
     // head wall and wings holding back the turf
-    w.B(x - 4.6, -0.1, -98.6, x - 4, 5.0, -97.8, 'concrete'); w.B(x + 4, -0.1, -98.6, x + 4.6, 5.0, -97.8, 'concrete'); w.B(x - 4.6, H, -98.6, x + 4.6, 5.0, -97.8, 'concrete'); for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const a = x + s * (4.6 + k), y = Math.max(0.3, topH(a + s, -98.2) + 0.45); w.B(Math.min(a, a + s), -0.1, -98.4, Math.max(a, a + s), y, -97.9, 'concrete'); }
+    w.B(x - 4.6, -0.1, -98.6, x - 4, 5.0, -97.8, 'concrete'); w.B(x + 4, -0.1, -98.6, x + 4.6, 5.0, -97.8, 'concrete'); w.B(x - 4.6, H, -98.6, x + 4.6, 5.0, -97.8, 'concrete'); for (const s of [-1, 1]) T.slopeWall('x', -98.4, -97.9, x + s * 4.6, x + s * 13.6, -0.1, 4.9, 0.5);
     T.railG('x', -98.2, x - 4.5, x + 4.5, () => 5.0); K.sign(['第一火薬庫', '第二火薬庫', '第三火薬庫'][i], x + 0.5, 4.4, -97.8, 's', 3.6, 0.7, { bg: '#7a2a22' }); T.L.wall(x + 0.5, 3.35, -97.8, 0, 1, 4.5, 13);
     // the leaf of the blast door, slid aside
     w.B(x - 3.5, 0, -97.66, x - 1.3, 3.0, -97.44, 'hb_hull', { color: '#6d6a4c' }); for (const y of [0.5, 1.5, 2.5]) w.B(x - 3.5, y, -97.46, x - 1.3, y + 0.14, -97.38, 'hb_hull', { ...NC, color: '#57553e' }); K.bar([x - 3.7, 3.12, -97.55], [x + 2.4, 3.12, -97.55], 0.14, '#4c4f4c');
@@ -234,7 +236,7 @@ function antennaHill(w, K, T) {
 function fireStation(w, K, T) {
   const x0 = -36, x1 = -12, z0 = 44, z1 = 60;
   T.room({ x0, z0, x1, z1, h: 5.2, mat: 'hb_corr', color: '#b8b2a6', floorMat: 'slab', doors: { n: [{ at: -31.5, w: 4.6, h: 4 }, { at: -24, w: 4.6, h: 4 }, { at: -16.5, w: 4.6, h: 4 }], s: [{ at: -14.5, w: 2, h: 2.3 }] }, wins: { w: [{ at: 52, w: 4, y0: 1.4, y1: 2.8 }], s: [{ at: -26, w: 5, y0: 1.4, y1: 2.8 }] }, style: 'garage_a' });
-  K.gable(x0, z0, x1, z1, 5.45, 2.0, 'x', '#5d6462', '#b8b2a6', 0.4, 'corr'); K.sign('消防・救難', -24, 4.65, z0 - 0.15, 'n', 6.0, 0.8, { bg: '#7a2a22' });
+  K.gable(x0, z0, x1, z1, 5.45, 2.0, 'x', '#5d6462', '#b8b2a6', 0.4, 'corr'); K.sign('消防・救難', -20.25, 2.7, z0 - 0.15, 'n', 2.5, 0.6, { bg: '#7a2a22' });
   for (const [x, up] of [[-31.5, 1.0], [-16.5, 3.1]]) w.B(x - 2.3, up, z0 + 0.2, x + 2.3, 4.1, z0 + 0.3, 'hb_corr', { color: '#8f3c32' }); w.B(-26.3, 3.6, z0 + 0.2, -21.7, 4.1, z0 + 0.3, 'hb_corr', { color: '#8f3c32' });
   w.model('boxtruck', -31.5, 0, 52, PI, () => { w.C(-31.5, 0.4, 52, 2.4, 2.7, 7.6, 'paint', { color: '#8a2f28' }); }, { tint: '#8a2f28' });
   const M = (n, x, z, q, o) => w.solid(n, x, 0, z, q * PI / 2, o); for (let i = 0; i < 5; i++) M('locker', -27.2 + i * 0.95, 59.4, 2); M('compressor', -20.4, 58.8, 2); M('shelf', -12.7, 52, 3); w.lootAt('medcase', -19.0, 0, 59.2, PI); w.lootAt('crate', -12.9, 0, 47.4, -PI / 2); w.lootAt('jacket', -23.8, 0, 57.4, 0.6); w.lootAt('toolbox', -35.2, 0, 57.8, PI / 2);
@@ -243,7 +245,7 @@ function fireStation(w, K, T) {
 function powerHouse(w, K, T) {
   const x0 = 2, x1 = 28, z0 = 44, z1 = 60; T.room({ x0, z0, x1, z1, h: 5.4, mat: 'hb_wall', color: '#aeaca0', doors: { n: [{ at: 8.5, w: 3, h: 3 }], s: [{ at: 22.5, w: 2, h: 2.3 }], e: [{ at: 48.5, w: 2, h: 2.3 }] }, wins: { n: [{ at: 15, w: 3, y0: 2.4, y1: 3.8 }, { at: 21, w: 3, y0: 2.4, y1: 3.8 }], s: [{ at: 8, w: 3, y0: 2.4, y1: 3.8 }, { at: 14, w: 3, y0: 2.4, y1: 3.8 }] }, style: 'plant' });
   for (const [a, b, c, d] of [[x0 - 0.3, z0 - 0.3, x1 + 0.3, z0], [x0 - 0.3, z1, x1 + 0.3, z1 + 0.3], [x0 - 0.3, z0, x0, z1], [x1, z0, x1 + 0.3, z1]]) w.B(a, 5.65, b, c, 6.2, d, 'concrete');
-  K.sign('第二発電棟', 8.5, 3.6, z0 - 0.15, 'n', 3.4, 0.6, { bg: '#2f4a3a' }); T.L.wall(8.5, 3.15, z0 - 0.15, 0, -1, 5, 14);
+  K.sign('第二発電棟', 8.5, 4.35, z0 - 0.15, 'n', 3.4, 0.6, { bg: '#2f4a3a' }); T.L.wall(8.5, 3.15, z0 - 0.15, 0, -1, 5, 14);
   for (const z of [49.6, 54.8]) { w.C(15, 0, z, 6, 0.3, 2.6, 'concrete'); if (w.props.has('genset')) w.look('genset', () => w.C(15, 0.3, z, 4.6, 2.4, 1.8, 'metal'), (put) => put('genset', 15, 0.3, z, 0)); else w.C(15, 0.3, z, 4.6, 2.4, 1.8, 'metal'); T.pipe([[13.4, 2.7, z], [13.4, 7.4, z]], 0.2, '#6a4a38'); }
   for (let i = 0; i < 6; i++) w.solid('powerpanel', 22 + i * 0.95 - 0.5, 0, 44.55, 0); w.solid('toolchest', 3.0, 0, 52, PI / 2); T.drum(3, 57, '#6a4a2a'); T.drum(3.7, 57.6, '#3a5a6a'); w.lootAt('toolbox', 3.0, 0, 48.8, PI / 2); w.lootAt('crate', 26.8, 0, 58.8, PI); w.lootAt('filing', 27.3, 0, 52.4, -PI / 2);
   // substation yard to the east
@@ -252,7 +254,7 @@ function powerHouse(w, K, T) {
 
 // ------------------------------------------------------------ press stand with the count-down clock
 function press(w, K, T) {
-  const x0 = 6, x1 = 36; for (let i = 0; i < 6; i++) { w.B(x0, i ? i * 0.6 - 0.16 : 0, 86 + i * 2, x1, (i + 1) * 0.6, 88 + i * 2, 'hb_deck', { color: '#747972' }); if (i < 5) for (const [a, b] of [[x0 + 0.6, 19.4], [22.6, x1 - 0.6]]) { w.B(a, (i + 1) * 0.6 + 0.4, 87.2 + i * 2, b, (i + 1) * 0.6 + 0.46, 87.6 + i * 2, 'wood', { noNav: true, color: '#8a7a5e' }); w._free = true; for (let q = a + 0.3; q < b; q += 2.4) K.bar([q, (i + 1) * 0.6, 87.4 + i * 2], [q, (i + 1) * 0.6 + 0.4, 87.4 + i * 2], 0.07, '#565b56'); w._free = false; } w.B(20, i * 0.6, 86 + i * 2 - 0.4, 22, i * 0.6 + 0.3, 86 + i * 2, 'hb_deck', { color: '#8a8456' }); }
+  const x0 = 6, x1 = 36; for (let i = 0; i < 6; i++) { w.B(x0, i ? i * 0.6 - 0.16 : 0, 86 + i * 2, x1, (i + 1) * 0.6, 88 + i * 2, 'hb_deck', { color: '#a5a99f' }); if (i < 5) for (const [a, b] of [[x0 + 0.6, 19.4], [22.6, x1 - 0.6]]) { w.B(a, (i + 1) * 0.6 + 0.4, 87.2 + i * 2, b, (i + 1) * 0.6 + 0.46, 87.6 + i * 2, 'wood', { noNav: true, color: '#a8987a' }); w._free = true; for (let q = a + 0.3; q < b; q += 2.4) K.bar([q, (i + 1) * 0.6, 87.4 + i * 2], [q, (i + 1) * 0.6 + 0.4, 87.4 + i * 2], 0.07, '#565b56'); w._free = false; } w.B(20, i * 0.6, 86 + i * 2 - 0.4, 22, i * 0.6 + 0.3, 86 + i * 2, 'hb_deck', { color: '#8a8456' }); }
   for (let x = x0; x <= x1; x += 5) w.B(x - 0.15, 0, 88, x + 0.15, 0.45, 97.9, 'hb_hull', { ...NC, color: '#4f5450' }); T.rail2(x0, 97.9, x1, 97.9, 3.6); for (const x of [x0, x1]) for (let i = 0; i < 6; i++) T.rail2(x, 86 + i * 2, x, 88 + i * 2, (i + 1) * 0.6);
   w.B(x0, 0, 97.8, x1, 3.2, 98, 'hb_corr', { color: '#7e8785' });
   // clock: black board on two posts, amber figures, stopped nine seconds before

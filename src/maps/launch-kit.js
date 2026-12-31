@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { makeTools } from './harbor-port.js';
 import { townLights } from './town-models.js';
+import { canvasTexture } from '../utils.js';
+import { mulberry32 } from '../noise.js';
 
 const PI = Math.PI, NC = { collide: false };
 const minus = (r, h) => (!h ? [r] : [[r[0], r[1], r[2], h[1]], [r[0], h[3], r[2], r[3]], [r[0], h[1], h[0], h[3]], [h[2], h[1], r[2], h[3]]].filter((q) => q[2] - q[0] > 0.01 && q[3] - q[1] > 0.01));
@@ -42,7 +44,7 @@ export function launchTools(w, K) {
     w._free = true;
     for (const dy of [0.05, 1.05]) for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2, b = (i + 1) / 32 * PI * 2, R = r + 0.9; K.bar([x + Math.cos(a) * R, cy + dy, z + Math.sin(a) * R], [x + Math.cos(b) * R, cy + dy, z + Math.sin(b) * R], 0.05, '#c9a12e'); if (dy < 1) { K.bar([x + Math.cos(a) * R, cy, z + Math.sin(a) * R], [x + Math.cos(a) * R, cy + 1.05, z + Math.sin(a) * R], 0.045, '#c9a12e'); K.quad([x + Math.cos(a) * r, cy, z + Math.sin(a) * r], [x + Math.cos(b) * r, cy, z + Math.sin(b) * r], [x + Math.cos(b) * R, cy, z + Math.sin(b) * R], [x + Math.cos(a) * R, cy, z + Math.sin(a) * R], '#6c6f6c'); } }
     K.rod([x, cy + r - 0.1, z], [x, cy + r + 1.6, z], 0.5, 0.5, '#b9b8b0'); K.rod([x, cy + r + 1.4, z], [x + 2.2, cy + r + 1.4, z], 0.12, 0.12, '#9fa09a'); w._free = false;
-    if (text) K.sign(text, x + (face === 'e' ? r * 0.995 : face === 'w' ? -r * 0.995 : 0), cy - r * 0.02, z + (face === 's' ? r * 0.995 : face === 'n' ? -r * 0.995 : 0), face, r * 0.75, r * 0.2, { bg: '#c4c3bb', fg: '#8a2f28' });
+    if (text) for (const k of [0, 1]) { const a0 = { e: 0, s: PI / 2, w: PI, n: -PI / 2 }[face] + k * PI; T.stencil(text, (u, v) => { const a = a0 - (u - 0.5) * 2.1, e = 0.22 + (v - 0.5) * 0.42, c = Math.cos(e), N = [Math.cos(a) * c, Math.sin(e), Math.sin(a) * c]; return [x + N[0] * (r + 0.02), cy + r * 0.02 + N[1] * (r + 0.02), z + N[2] * (r + 0.02), ...N]; }, '#a3281e', 18, 4); }
   };
   /** Insulated line on trestles between points at the height of the pipe; every bend has a collar. o: { r, col, legs: spacing or 0 } */
   T.pipe = (pts, r = 0.16, col = '#b7b6ae', { legs = 0, ground = 0 } = {}) => {
@@ -86,6 +88,34 @@ export function launchTools(w, K) {
     if (!w.props.on) { w.B(x0, y, z0, x1, y + 0.006, z1, 'paint', { ...NC, color: '#a88f36' }); return; }
     const X = x1 - x0 > z1 - z0, L = X ? x1 - x0 : z1 - z0; w.B(x0, y, z0, x1, y + 0.006, z1, 'paint', { ...NC, color: '#9c8434' });
     for (let a = 0; a < L - 0.3; a += 0.9) { const e = Math.min(L, a + 0.45), k = wd * 0.8, P = X ? [[x0 + a, z1], [x0 + e, z1], [Math.min(x1, x0 + e + k), z0], [Math.min(x1, x0 + a + k), z0]] : [[x0, z0 + a], [x0, z0 + e], [x1, Math.min(z1, z0 + e + k)], [x1, Math.min(z1, z0 + a + k)]]; if (w.hash(x0 + a, z0) < 0.12) continue; K.quad(...P.map(([a_, b_]) => [a_, y + 0.009, b_]), '#26251f'); }
+  };
+  /** Worn stencil paint: letters straight on a wall, or bent over anything: at(u, v) → [x, y, z, nx, ny, nz], u to the right, v up. All of them share one picture. */
+  const ST = { list: [], p: [], n: [], u: [], c: [] }; T.st = ST;
+  T.stencil = (text, at, col = '#d8d4c6', nu = 1, nv = 1) => {
+    let q = ST.list.indexOf(text); if (q < 0) { q = ST.list.length; ST.list.push(text); } const C = new THREE.Color(col), u0 = (q % 4) / 4, v0 = 1 - (Math.floor(q / 4) + 1) / 12, P = (i, j) => { const a = at(i / nu, j / nv); return { a, t: [u0 + (0.004 + 0.992 * i / nu) / 4, v0 + (0.02 + 0.96 * j / nv) / 12] }; };
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const V = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; for (const k of [0, 1, 2, 0, 2, 3]) { const { a, t } = V[k]; ST.p.push(a[0], a[1], a[2]); ST.n.push(a[3], a[4], a[5]); ST.u.push(...t); ST.c.push(C.r, C.g, C.b); } }
+  };
+  /** The same on a flat wall that looks n / s / e / w; (x, y, z) = middle, wd = width of the whole field (letters fill its height). */
+  T.mark = (text, x, y, z, face, h, col, wd = h * 5) => { const N = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[face], r = { s: [1, 0], n: [-1, 0], e: [0, -1], w: [0, 1] }[face]; T.stencil(text, (u, v) => [x + r[0] * (u - 0.5) * wd + N[0] * 0.016, y + (v - 0.5) * h, z + r[1] * (u - 0.5) * wd + N[1] * 0.016, N[0], 0, N[1]], col); };
+  /** … and on a floor, read by somebody who looks along (dx, dz). */
+  T.markF = (text, x, y, z, dx, dz, h, col, wd = h * 5) => T.stencil(text, (u, v) => [x - dz * (u - 0.5) * wd + dx * (v - 0.5) * h, y + 0.012, z + dx * (u - 0.5) * wd + dz * (v - 0.5) * h, 0, 1, 0], col);
+  T.finish = () => {
+    if (!ST.p.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', ST.p, 3], ['normal', ST.n, 3], ['uv', ST.u, 2], ['color', ST.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+    if (ST.list.length > 48) console.warn('[launch] stencil sheet full');
+    const map = canvasTexture(2048, (c, W, H) => {
+      const cw = W / 4, ch = H / 12, R = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      ST.list.forEach((s, i) => { const x = (i % 4) * cw, y = Math.floor(i / 4) * ch; c.font = `900 ${Math.round(ch * 0.80)}px "Bahnschrift","DIN Condensed","Hiragino Kaku Gothic StdN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif`; c.fillText(s, x + cw / 2, y + ch * 0.54, cw - 10); });
+      c.globalCompositeOperation = 'destination-out';      // paint that has flaked: many small chips, some long scratches, a few bare patches
+      for (let i = 0; i < 26000; i++) { const r = 0.6 + R() * R() * R() * 9; c.fillStyle = `rgba(0,0,0,${0.35 + R() * 0.65})`; c.beginPath(); c.ellipse(R() * W, R() * H, r, r * (0.4 + R() * 0.8), R() * 3, 0, 6.3); c.fill(); }
+      for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(0,0,0,${0.2 + R() * 0.5})`; c.fillRect(R() * W, R() * H, 1 + R() * 2.5, 8 + R() * 70); }
+    }, { w: 2048, h: 2048 }); map.anisotropy = 8;
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, roughness: 0.9 })); m.receiveShadow = true; m.renderOrder = 1.5; m.name = 'stencils'; w.objects.add(m);
+  };
+  /** Wall whose top runs in a straight line from h0 (at a0) to h1 (at a1): drawn as one piece, solid in steps of a metre. */
+  T.slopeWall = (axis, f0, f1, a0, a1, yb, h0, h1) => {
+    const X = axis === 'x', P = (a, y, f) => (X ? [a, y, f] : [f, y, a]), n = Math.max(1, Math.round(Math.abs(a1 - a0))), lo = Math.min(a0, a1), S = (q) => { K.sheet('concrete', q, '#ffffff', X ? 1 : 0, X ? 0 : 1); K.sheet('concrete', [...q].reverse(), '#ffffff', X ? 1 : 0, X ? 0 : 1); };
+    for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, y = Math.min(h0 + (h1 - h0) * i / n, h0 + (h1 - h0) * (i + 1) / n); const A = P(Math.min(p, q), yb, f0), D = P(Math.max(p, q), y, f1); w.B(A[0], yb, A[2], D[0], Math.max(yb + 0.05, y), D[2], 'concrete', { visible: false }); }
+    void lo; for (const f of [f0, f1]) S([P(a0, yb, f), P(a1, yb, f), P(a1, h1, f), P(a0, h0, f)]); K.sheet('concrete', [P(a0, h0, f0), P(a0, h0, f1), P(a1, h1, f1), P(a1, h1, f0)], '#ffffff', X ? 1 : 0, X ? 0 : 1); K.sheet('concrete', [P(a1, h1, f0), P(a1, h1, f1), P(a0, h0, f1), P(a0, h0, f0)], '#ffffff', X ? 1 : 0, X ? 0 : 1); K.sheet('concrete', [P(a1, yb, f0), P(a1, yb, f1), P(a1, h1, f1), P(a1, h1, f0)], '#ffffff', X ? 0 : 1, X ? 1 : 0); K.sheet('concrete', [P(a1, h1, f0), P(a1, h1, f1), P(a1, yb, f1), P(a1, yb, f0)], '#ffffff', X ? 0 : 1, X ? 1 : 0);
   };
   T.minus = minus; return T;
 }
