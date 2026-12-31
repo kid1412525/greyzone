@@ -24,7 +24,7 @@ export function buildPad(w, K, T, rt) {
 function mound(w, K, T) {
   const C = { uvs: 0.25 };
   lids(w);
-  for (const r of [ROOM_A, ROOM_B, ROOM_C]) retain(w, r, -0.1, 'concrete', C, [], 0.5);
+  for (const [r, k] of [[ROOM_A, [['w', -46, -42, 3.6], ['e', DOOR_A.z0, DOOR_A.z1, 2.6], ['s', DOOR_C.x0, DOOR_C.x1, 2.4]]], [ROOM_B, [['e', -46, -42, 3.6], ['w', DOOR_B.z0, DOOR_B.z1, 2.6]]], [ROOM_C, [['n', DOOR_C.x0, DOOR_C.x1, 2.4]]]]) retain(w, r, -0.1, 'concrete', C, k, 0.5);
   retain(w, PASS_W, -0.1, 'concrete', C, [['e', -46, -42], ['n', 10, 24, 99], ['s', 10, 24, 99]]); retain(w, PASS_E, -0.1, 'concrete', C, [['w', -46, -42], ['n', 84, 98, 99], ['s', 84, 98, 99]]);
   for (const [a, b] of [[11.6, 24], [96.4, 84]]) for (const [f0, f1] of [[-46.5, -46], [-42, -41.5]]) T.slopeWall('x', f0, f1, a, b, -0.1, 0.12, 5.12);      // the walls of the cuts, their coping as straight as the slope
   // portals: a frame round the mouth, a lamp and the name of the place over it
@@ -54,7 +54,7 @@ function trench(w, K, T) {
     for (let z = -96; z < -80; z += 2) seg(z, z + 2, Y * (z + 98) / 16 - 0.3, 0.02);
     // the sloping coping over the stepped wall
     const f = x + d * 0.0; T.slopeWall('z', A, B, -66, -54, -0.2, 0.08, 5.02);
-    const H = (z) => topH(x + d * 0.4, z); T.railG('z', x + d * 0.35, -94, -54, H); T.railG('z', x + d * 0.35, -53.6, -10, () => PAD_Y);
+    const H = (z) => topH(x + d * 0.4, z); T.railG('z', x + d * 0.35, -94, -54, H); T.railG('z', x + d * 0.35, -49.2, -10, () => PAD_Y);
     // brick lining and what eleven tests left on it
     for (let z = -40; z < -10; z += 3) { const hy = w.hash(z, x); w.B(d < 0 ? x : x - 0.12, Y, z, d < 0 ? x + 0.12 : x, PAD_Y - 0.5 - (hy < 0.25 ? 0.9 : 0), z + 3, 'wbrick', { color: ['#8d7a62', '#80705c', '#947e63', '#74675a'][Math.floor(hy * 4)], noNav: true }); }
     if (w.traces.on) for (let z = -52; z < -10; z += 2.7) { const h = w.hash(z, x, 2), out = -d, fx = z > -40 ? x - d * 0.12 : x; w.traces.wall('soot', 'z', fx, z, z + 3.6 + h * 2, Y + h, Y + 5 + h * 2, out, 0.75, { flip: h > 0.5 }); w.traces.wall('leak_' + 'abcd'[Math.floor(h * 4)], 'z', fx, z + h, z + h + 2.4, Y + 0.3, PAD_Y - 0.6, out, 0.8); if (h > 0.6) w.traces.wall('peel', 'z', fx, z, z + 1.8, Y + 1 + h, Y + 3 + h, out, 0.8); }
@@ -116,7 +116,7 @@ function rooms(w, K, T, rt) {
   for (const z of [-48.9, -37.6]) { w.C(37, 3.55, z, 17, 0.06, 0.5, 'hb_deck', { ...NC, color: '#7c807b' }); w.C(37, 3.6, z + 0.22, 17, 0.1, 0.02, 'paint', { ...NC, color: '#6e726d' }); for (let i = 0; i < 5; i++) K.rod([28.6, 3.63 + (i % 2) * 0.03, z - 0.18 + i * 0.08], [45.4, 3.63 + (i % 2) * 0.03, z - 0.18 + i * 0.08], 0.03, 0.03, ['#1d1e1f', '#2a2623', '#35302a'][i % 3]); }
   w.C(37, 0, -43.2, 1.0, H, 1.0, 'concrete'); T.hazard(36.3, -43.9, 37.7, -43.7, 0.045); T.pipe([[28.4, 2.95, -34.6], [45.6, 2.95, -34.6]], 0.14, '#8a3a30'); T.pipe([[28.4, 2.6, -34.55], [45.6, 2.6, -34.55]], 0.09, '#9a9a92');
   T.crate(43.8, -36.4, 1.1); T.crate(43.7, -37.7, 0.9, 0.7); T.drum(29.3, -47.8, '#5a6a4a');
-  w.lootAt('computer', 31.6, 0.75, -36.1, PI); w.lootAt('toolbox', 34.2, 0, -35.0, PI); w.lootAt('filing', 45.3, 0, -48.4, -PI / 2); w.lootAt('crate', 44.7, 0, -40.2, -PI / 2); w.lootAt('medcase', 29.0, 0, -39.2, PI / 2);
+  w.lootAt('computer', 31.6, 0.75, -36.1, PI); w.lootAt('toolbox', 34.2, 0, -35.0, PI); w.lootAt('filing', 45.24, 0, -47.6, -PI / 2); w.lootAt('crate', 44.7, 0, -40.2, -PI / 2); w.lootAt('medcase', 29.0, 0, -39.2, PI / 2);
   // B: three deluge pumps on plinths, a manifold as thick as a man, the big valve
   for (let i = 0; i < 3; i++) { const z = -49.6 + i * 1.0, x = 66 + i * 4.4; pump(w, K, x, 0, -48.6); T.pipe([[x + 0.85, 1.5, -48.6], [x + 0.85, 2.0, -48.6], [x + 0.85, 2.9, -50.6]], 0.2, '#3f5f72'); T.mark(`P-${i + 1}`, x, 0.18, -47.84, 's', 0.2, '#d8d4c6', 0.8); }
   T.pipe([[62.4, 2.9, -50.6], [79.6, 2.9, -50.6]], 0.42, '#3f5f72'); T.pipe([[62.4, 2.9, -50.6], [62.4, 2.9, -46.2]], 0.3, '#3f5f72');
@@ -141,7 +141,7 @@ function rooms(w, K, T, rt) {
   addLockedRoom(w, {
     id: 'ln_bunker', name: '射点地下 予備指令室', key: 'kc_ln_bunker', x0: r.x0 + 0.1, z0: r.z0 + 0.1, x1: r.x1 - 0.1, z1: r.z1 - 0.1, y0: 0, h: H, t: 0.2, walls: 'nsew', roof: false, floor: false, mat: 'concrete',
     door: { side: 'n', at: 37, w: 1.4, h: 2.2, color: '#5c6a58' },
-    loot: [{ type: 'safe', table: 'lk_safe', x: 28.9, z: -30.9, rot: PI / 2 }, { type: 'safe', table: 'lk_safe', x: 28.9, z: -29.7, rot: PI / 2 }, { type: 'weaponbox', table: 'lk_weapons', x: 31.6, z: -20.8, rot: PI }, { type: 'weaponbox', table: 'lk_weapons', x: 33.4, z: -20.8, rot: PI }, { type: 'military', table: 'lk_military', x: 45.2, z: -29.4, rot: -PI / 2 }, { type: 'military', table: 'lk_military', x: 45.2, z: -27.6, rot: -PI / 2 }, { type: 'crate', table: 'lk_cache', x: 44.9, z: -21.4, rot: -PI / 2 }, { type: 'computer', x: 37.0, y: 0.78, z: -25.4, rot: 0 }],
+    loot: [{ type: 'safe', table: 'lk_safe', x: 28.9, z: -30.9, rot: PI / 2 }, { type: 'safe', table: 'lk_safe', x: 28.9, z: -29.7, rot: PI / 2 }, { type: 'weaponbox', table: 'lk_weapons', x: 31.6, z: -20.8, rot: PI }, { type: 'weaponbox', table: 'lk_weapons', x: 33.4, z: -20.8, rot: PI }, { type: 'military', table: 'lk_military', x: 45.26, z: -29.6, rot: -PI / 2 }, { type: 'military', table: 'lk_military', x: 45.2, z: -27.6, rot: -PI / 2 }, { type: 'crate', table: 'lk_cache', x: 44.9, z: -21.4, rot: -PI / 2 }, { type: 'computer', x: 37.0, y: 0.78, z: -25.4, rot: 0 }],
     props: () => {
       w.model('bigdesk', 37, 0, -25.6, 0, () => w.C(37, 0, -25.6, 1.9, 0.78, 1.0, 'wood')); if (w.props.has('bosschair')) w.props.add('bosschair', 37.1, 0, -27.1, 0.3);
       for (let i = 0; i < 4; i++) w.solid('console', 35.2 + i * 1.22, 0, -20.75, PI); for (let i = 0; i < 3; i++) w.solid('srvrack', 28.75, 0, -25.6 + i * 0.95, PI / 2);
@@ -201,21 +201,22 @@ function tower(w, K, T) {
   }
   w._free = false; for (const c of C) w.C(c[0], B, c[1], 0.44, 13, 0.44, 'metal', { visible: false });
   // lower levels one can climb: two floors with the stair changing sides
-  const lv = (k, hole, sx, dir, sz) => { const y = B + k * H; T.deck(x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1, y, { hole }); T.steel(sx, sz, dir, 1.3, H, y - H, { run: 0.30 });
+  const lv = (k, hole, sx, dir, sz) => { const y = B + k * H; T.deck(x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1, y, { hole }); T.steel(sx, sz, dir, 1.3, H, y - H, { run: 0.25 });
     T.rail2(x0 + 0.2, z0 + 0.2, x1 - 0.2, z0 + 0.2, y); T.rail2(x0 + 0.2, z1 - 0.2, x1 - 0.2, z1 - 0.2, y); T.rail2(x0 + 0.2, z0 + 0.2, x0 + 0.2, z1 - 0.2, y); T.rail2(x1 - 0.2, z0 + 0.2, x1 - 0.2, z1 - 0.2, y); };
-  lv(1, [x1 - 1.9, z1 - 6.3, x1 - 0.4, z1 - 1.2], x1 - 1.15, 'n', z1 - 1.0); lv(2, [x0 + 0.4, z1 - 6.3, x0 + 1.9, z1 - 1.2], x0 + 1.15, 'n', z1 - 1.0);
-  T.rail2(x1 - 2.0, z1 - 5.4, x1 - 2.0, z1 - 0.8, B + H); T.rail2(x0 + 2.0, z1 - 5.4, x0 + 2.0, z1 - 0.8, B + 2 * H);
+  // first flight north along the east side, second south along the west side, a metre of deck before and after each
+  lv(1, [x1 - 1.9, z1 - 4.9, x1 - 0.4, z1 - 0.5], x1 - 1.15, 'n', z1 - 0.6); lv(2, [x0 + 0.4, z0 + 1.3, x0 + 1.9, z0 + 5.6], x0 + 1.15, 's', z0 + 1.3);
+  T.rail2(x1 - 2.0, z1 - 4.9, x1 - 2.0, z1 - 0.3, B + H); T.rail2(x0 + 2.0, z0 + 1.3, x0 + 2.0, z0 + 5.6, B + 2 * H); T.rail2(x0 + 0.3, z0 + 1.2, x0 + 2.0, z0 + 1.2, B + 2 * H);
   w.B(x0, B + 3 * H - 0.2, z0, x1, B + 3 * H, z1, 'hb_deck', { color: '#5d625e' });
   // lift shaft, risers and cable ladders up the back
   w._free = true; w.B(53, B, z1 - 1.9, 55, B + N * H + 2.6, z1 - 0.2, 'hb_corr', { ...NC, color: '#8c918c' }); for (let i = 0; i < 5; i++) K.rod([56 + i * 0.32, B, z1 - 0.05], [56 + i * 0.32, B + (N - 1 - i) * H, z1 - 0.05], 0.09 + (i % 2) * 0.05, 0.09 + (i % 2) * 0.05, ['#b7b6ae', '#7a3a30', '#b7b6ae', '#3f5f72', '#8b8c86'][i]);
   // service arms: trusses reaching the rocket, a bellows at the end; the top one swung away
-  const arm = (y, x, ze, half = 0.9, col = '#7c847f') => { const n = 4; for (const s of [-half, half]) for (const dy of [0, 1.9]) K.bar([x + s, y + dy, z0], [x + s, y + dy, ze], 0.16, col); for (let i = 0; i < n; i++) { const a = z0 + (ze - z0) * i / n, b = z0 + (ze - z0) * (i + 1) / n; for (const s of [-half, half]) { K.bar([x + s, y, a], [x + s, y + 1.9, b], 0.09, col); K.bar([x + s, y, b], [x + s, y + 1.9, b], 0.09, col); } K.bar([x - half, y, b], [x + half, y, b], 0.1, col); } w.B(x - half, y - 0.05, ze, x + half, y, z0, 'hb_deck', { ...NC, color: '#5d625e' }); K.rod([x, y + 1, ze], [x, y + 1, ze - 0.5], 0.75, 0.6, '#35373a'); };
+  const az = z0 + 0.45, arm = (y, x, ze, half = 0.9, col = '#7c847f') => { const n = 4; for (const s of [-half, half]) for (const dy of [0, 1.9]) K.bar([x + s, y + dy, az], [x + s, y + dy, ze], 0.16, col); for (let i = 0; i < n; i++) { const a = az + (ze - az) * i / n, b = az + (ze - az) * (i + 1) / n; for (const s of [-half, half]) { K.bar([x + s, y, a], [x + s, y + 1.9, b], 0.09, col); K.bar([x + s, y, b], [x + s, y + 1.9, b], 0.09, col); } K.bar([x - half, y, b], [x + half, y, b], 0.1, col); } w.B(x - half, y - 0.05, ze, x + half, y, az, 'hb_deck', { ...NC, color: '#5d625e' }); K.rod([x, y + 1, ze], [x, y + 1, ze - 0.5], 0.75, 0.6, '#35373a'); };
   arm(B + 21, 54, -20.6); arm(B + 33, 54, -20.9, 0.9); arm(B + 40, 52.4, -20.4, 0.6, red);
   // hammerhead crane on top
   const Y = B + N * H; K.rod([54, Y, -10.5], [54, Y + 5, -10.5], 0.7, 0.6, red, { seg: 12 }); for (const s of [-0.5, 0.5]) { K.bar([54 + s, Y + 5, -4], [54 + s, Y + 5, -26], 0.2, red); K.bar([54 + s, Y + 6.2, -7], [54 + s, Y + 6.2, -14], 0.16, red); } for (let z = -25; z < -4; z += 2) K.bar([53.5, Y + 5, z], [54.5, Y + 5, z + 1], 0.09, red); w.B(53, Y + 4.4, -5.2, 55, Y + 5.6, -3.8, 'concrete', NC); K.bar([54, Y + 9, -10.5], [54, Y + 5.2, -24], 0.07, '#4a3a34'); K.bar([54, Y + 9, -10.5], [54, Y + 5.2, -5], 0.07, '#4a3a34'); K.bar([54, Y + 5, -10.5], [54, Y + 9, -10.5], 0.3, red); K.bar([54, Y + 5, -20], [54, Y - 2, -20], 0.05, '#1c1c1c');
   w._free = false;
   w.B(53, B, z1 - 1.9, 55, B + 13, z1 - 0.2, 'metal', { visible: false });
-  w.lootAt('weaponbox', 51.0, B + H, z0 + 1.0, 0); w.lootAt('medcase', 56.8, B + 2 * H, z0 + 0.9, 0); w.lootAt('computer', 54.4, B + 2 * H, z1 - 2.6, PI);
+  w.lootAt('weaponbox', 51.3, B + H, z0 + 0.66, PI); w.lootAt('medcase', 56.8, B + 2 * H, z0 + 0.9, 0); w.lootAt('computer', 54.4, B + 2 * H, z1 - 2.6, PI);
   T.L.halo(54, Y + 9.3, -10.5, 3, '#ff5a40', 2.4); for (const y of [B + 3.2, B + 7.2]) { bulkhead(w, K, T, x0 + 0.6, y, z0 + 0.5, 0, -1, 4, 13); }
 }
 
@@ -290,7 +291,7 @@ function waterTower(w, K, T) {
   const g = new THREE.LatheGeometry([[0, 0], [1.4, 0.1], [3.4, 1.2], [5.0, 2.9], [5.7, 5.0], [5.7, 7.4], [5.0, 9.0], [3.2, 10.2], [1.2, 10.7], [0, 10.8]].map(([r, y]) => new THREE.Vector2(r, y)), 40), p = g.attributes.position, nn = g.attributes.normal, I = g.index, F = K.rf['solid#'] ||= { p: [], u: [], c: [], n: [] }, A = new THREE.Color('#bfbfb7'), B = new THREE.Color('#6f6a5c'), c = new THREE.Color();
   for (let i = 0; i < I.count; i++) { const k = I.getX(i); c.copy(A).lerp(B, Math.max(0, 0.6 - p.getY(k) / 6)); F.p.push(x + p.getX(k), H + p.getY(k), z + p.getZ(k)); F.n.push(nn.getX(k), nn.getY(k), nn.getZ(k)); F.u.push(0, p.getY(k) / 4); F.c.push(c.r, c.g, c.b); }
   w._free = true; K.rod([x, 0, z], [x, H + 0.3, z], 0.85, 0.85, '#a3a59e'); w._free = false; w.disc(x, z, 0.85, 0, H); w.C(x, 0, z, 2.6, 0.4, 2.6, 'concrete');
-  K.sign('消音注水塔', x, H + 6.2, z + 5.72, 's', 5.2, 1.3, { bg: '#bdbdb5', fg: '#2f4c60', off: 0.05 });
+  for (const a0 of [PI / 2, -PI / 2, PI]) T.stencil('消音注水塔', (u, v) => { const a = a0 - (u - 0.5) * 1.7; return [x + Math.cos(a) * 5.73, H + 5.15 + v * 2.1, z + Math.sin(a) * 5.73, Math.cos(a), 0, Math.sin(a)]; }, '#2f4c60', 16, 1);
   T.pipe([[x, 0.9, z + 0.6], [x, 0.9, z + 10], [30, 0.9, -64.6]], 0.5, '#8f938d'); T.pipe([[30, 0.9, -64.6], [38, 6.0, -53.4], [38, 6.0, -44], [41, 6.4, -39]], 0.5, '#8f938d', {});
   w.lootAt('toolbox', 9.4, 0, -76.4, -PI / 2);
 }

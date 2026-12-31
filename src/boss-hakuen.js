@@ -98,7 +98,7 @@ kitAdd({
 BOSSES.hkn = {
   id: 'hkn', map: 'launch', kind: 'b_hakuen', escortKind: 'e_hakuen', escorts: [2, 4], chance: 0.34, ai: 'igniter', look: 'igniter', voice: 0.8,
   title: '秒読みを止めた技師', en: 'THE MAN WHO STOPPED THE COUNT', area: '射点', music: 0.92, leash: 34,
-  spots: [{ x: 36, z: -4 }, { x: 74, z: -8 }, { x: 74, z: -40 }, { x: 30, z: -40 }],
+  spots: [{ x: 36, z: -4 }, { x: 74, z: -8 }, { x: 32, z: 3 }, { x: 74, z: 4 }],
   onDeath(c) { if (c.wind) { free(c.wind.mesh); c.wind = null; } dropTank(c); },
   lines: {
     engage: ['射点は立入禁止だ。……誰の許可で来た。', '秒読みは私が止めた。もう一度動かす気はない。', '火気厳禁だ。私以外はな。'],
