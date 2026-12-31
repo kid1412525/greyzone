@@ -108,7 +108,7 @@ export function launchTools(w, K) {
   /** Worn stencil paint: letters straight on a wall, or bent over anything: at(u, v) → [x, y, z, nx, ny, nz], u to the right, v up. All of them share one picture. */
   const ST = { list: [], p: [], n: [], u: [], c: [] }; T.st = ST;
   T.stencil = (text, at, col = '#d8d4c6', nu = 1, nv = 1) => {
-    let q = ST.list.indexOf(text); if (q < 0) { q = ST.list.length; ST.list.push(text); } const C = new THREE.Color(col), u0 = (q % 4) / 4, v0 = 1 - (Math.floor(q / 4) + 1) / 18, P = (i, j) => { const a = at(i / nu, j / nv); return { a, t: [u0 + (0.004 + 0.992 * i / nu) / 4, v0 + (0.02 + 0.96 * j / nv) / 18] }; };
+    let q = ST.list.indexOf(text); if (q < 0) { q = ST.list.length; ST.list.push(text); } const C = new THREE.Color(col), u0 = (q % 4) / 4, v0 = 1 - (Math.floor(q / 4) + 1) / 26, P = (i, j) => { const a = at(i / nu, j / nv); return { a, t: [u0 + (0.004 + 0.992 * i / nu) / 4, v0 + (0.02 + 0.96 * j / nv) / 26] }; };
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const V = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; for (const k of [0, 1, 2, 0, 2, 3]) { const { a, t } = V[k]; ST.p.push(a[0], a[1], a[2]); ST.n.push(a[3], a[4], a[5]); ST.u.push(...t); ST.c.push(C.r, C.g, C.b); } }
   };
   /** The same on a flat wall that looks n / s / e / w; (x, y, z) = middle, wd = width of the whole field (letters fill its height). */
@@ -125,14 +125,14 @@ export function launchTools(w, K) {
   T.finish = () => {
     if (FM.i.length) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', FM.p, 3], ['normal', FM.n, 3], ['color', FM.c, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(FM.i); const mt = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.92 }); mt.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); sh.fragmentShader = sh.fragmentShader.replace('vec3 totalSpecular = reflectedLight.directSpecular', 'vec3 totalSpecular = 0.2 * reflectedLight.directSpecular'); }; mt.customProgramCacheKey = () => 'ln-film'; const m = new THREE.Mesh(g, mt); m.receiveShadow = true; m.renderOrder = 0.8; m.name = 'film'; w.objects.add(m); }
     if (!ST.p.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', ST.p, 3], ['normal', ST.n, 3], ['uv', ST.u, 2], ['color', ST.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
-    if (ST.list.length > 72) console.warn('[launch] stencil sheet full');
+    if (ST.list.length > 104) console.warn('[launch] stencil sheet full');
     const map = canvasTexture(2048, (c, W, H) => {
-      const cw = W / 4, ch = H / 18, R = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const cw = W / 4, ch = H / 26, R = mulberry32(77); c.clearRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
       ST.list.forEach((s, i) => { const x = (i % 4) * cw, y = Math.floor(i / 4) * ch; c.font = `900 ${Math.round(ch * 0.80)}px "Bahnschrift","DIN Condensed","Hiragino Kaku Gothic StdN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif`; c.fillText(s, x + cw / 2, y + ch * 0.54, cw - 10); });
       c.globalCompositeOperation = 'destination-out';      // paint that has flaked: many small chips, some long scratches, a few bare patches
       for (let i = 0; i < 39000; i++) { const r = 0.6 + R() * R() * R() * R() * 11; c.fillStyle = `rgba(0,0,0,${0.35 + R() * 0.65})`; c.beginPath(); const px = R() * W, py = R() * H, n = 5 + Math.floor(R() * 4), t = R() * 3, e = 0.35 + R() * 0.8; for (let k = 0; k < n; k++) { const a = k / n * 6.28, q = r * (0.45 + R() * 0.9), X = Math.cos(a) * q, Z = Math.sin(a) * q * e; c.lineTo(px + X * Math.cos(t) - Z * Math.sin(t), py + X * Math.sin(t) + Z * Math.cos(t)); } c.fill(); }
       for (let i = 0; i < 1350; i++) { c.fillStyle = `rgba(0,0,0,${0.2 + R() * 0.5})`; c.fillRect(R() * W, R() * H, 1 + R() * 2.5, 8 + R() * 70); }
-    }, { w: 2048, h: 3072 }); map.anisotropy = 8;
+    }, { w: 2048, h: 4096 }); map.anisotropy = 8;
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, roughness: 0.9 })); m.receiveShadow = true; m.renderOrder = 1.5; m.name = 'stencils'; w.objects.add(m);
   };
   /** Wall whose top runs in a straight line from h0 (at a0) to h1 (at a1): drawn as one piece, solid in steps of a metre. */
