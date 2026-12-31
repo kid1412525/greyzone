@@ -25,4 +25,8 @@ export const AUDIO_CC_BY = [
   ["klankbeeld", "Bump against metal plate 01 170704_1197.wav", "https://freesound.org/s/396940/", "CC-BY 3.0"],
   ["klankbeeld", "Deep thunder clap 01.wav", "https://freesound.org/s/321164/", "CC-BY 3.0"],
   ["LittleRobotSoundFactory", "Footstep_Water_00.wav", "https://freesound.org/s/270423/", "CC-BY 3.0"],
+  ["bmccoy2", "MaineBuoyBellNortheast Harbor.WAV", "https://freesound.org/s/162657/", "CC-BY 4.0"],
+  ["bumpelsnake", "pressure6.wav", "https://freesound.org/s/456607/", "CC-BY 4.0"],
+  ["Jon5515", "old fashioned geiger counter clicks", "https://freesound.org/s/870330/", "CC-BY 4.0"],
+  ["pcaeldries", "SailboatsOnTheBeach.mp3", "https://freesound.org/s/36045/", "CC-BY 4.0"],
 ];

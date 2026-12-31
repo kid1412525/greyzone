@@ -2143,3 +2143,187 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://github.com/sgossner/VSCO-2-CE
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: fk_wind, reveal0, reveal1, reveal2, reveal3, reveal4, reveal5
+
+================================================================================
+4. Recordings that replaced synthesized sounds (tools/audio/real_space.py): space, spots, spots_deep, spots_sea, amb_space_*
+================================================================================
+- Start-up Sound - U.S. Army M1A1 Tank - Gas Turbine Engine.mp3
+    author: adr1911
+    source: https://freesound.org/s/542582/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_launch, sp_reactor
+- Relay and loud click
+    author: bassmosphere
+    source: https://freesound.org/s/384701/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_relay
+- 170722_MediumFerry_BelowDeck_R.wav
+    author: blaukreuz
+    source: https://freesound.org/s/398851/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_low
+- MaineBuoyBellNortheast Harbor.WAV
+    author: bmccoy2
+    source: https://freesound.org/s/162657/
+    licence: CC-BY  https://creativecommons.org/licenses/by/4.0
+    used in: buoy
+- pressure6.wav
+    author: bumpelsnake
+    source: https://freesound.org/s/456607/
+    licence: CC-BY  https://creativecommons.org/licenses/by/4.0
+    used in: sp_jet, sp_launch, sp_vent
+- BiLevel Cab Car cabin buzzer
+    author: chungus43A
+    source: https://freesound.org/s/745668/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_o2low
+- S29-08 Navy ship classic danger whistle siren.wav
+    author: craigsmith
+    source: https://freesound.org/s/675782/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_alarm
+- Steam_trap_short_burst.wav
+    author: Engineer_815
+    source: https://freesound.org/s/520071/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
+- Retail Hand Inventory Scanner Ping 1
+    author: Filmscore
+    source: https://freesound.org/s/823078/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_scan
+- northern-depart.wav
+    author: gadzooks
+    source: https://freesound.org/s/348851/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_launch
+- metal elevator door close
+    author: gamedog74
+    source: https://freesound.org/s/432495/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door, sp_fill, sp_launch, sp_lockdoor, sp_power, sp_reactor, sp_vent
+- pump steady.wav
+    author: gecop
+    source: https://freesound.org/s/568860/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_low, sp_core, sp_pump
+- A320 Double Chime.wav
+    author: JOHNNYFIVE
+    source: https://freesound.org/s/457922/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_lockready
+- old fashioned geiger counter clicks
+    author: Jon5515
+    source: https://freesound.org/s/870330/
+    licence: CC-BY  https://creativecommons.org/licenses/by/4.0
+    used in: sp_geiger
+- Room Tone, Soft Ventilation
+    author: Kinoton
+    source: https://freesound.org/s/393574/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_in
+- hum electric transformer in large room2.flac
+    author: kyles
+    source: https://freesound.org/s/453445/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_in, sp_core, sp_power, spot_relay
+- switch big breaker metal click on, off.flac
+    author: kyles
+    source: https://freesound.org/s/451933/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_fill, sp_lockdoor, sp_power, sp_radio, sp_scan, sp_vent
+- machine clicks or breaker box switches button.flac
+    author: kyles
+    source: https://freesound.org/s/453302/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_launch, sp_power, spot_relay
+- welder sparks good detail1 short weld.flac
+    author: kyles
+    source: https://freesound.org/s/453689/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_power
+- room tone large industrial ventilation fan like inflated building.flac
+    author: kyles
+    source: https://freesound.org/s/453546/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_in, amb_space_low
+- Disposable Camera Powerup
+    author: LexzachGames
+    source: https://freesound.org/s/432265/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_launch
+- Computer Fan
+    author: magnus589
+    source: https://freesound.org/s/184565/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_out, sp_power
+- Leaky_Pipe_Valve_Turn.wav
+    author: mickyman5000
+    source: https://freesound.org/s/340643/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_lockdoor
+- ferry engine room2.wav
+    author: mrmayo
+    source: https://freesound.org/s/74915/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_in, amb_space_low, sp_core, sp_reactor
+- Air Return Vent (loop)
+    author: NickTayloe
+    source: https://freesound.org/s/843295/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: spot_vent
+- document-scanner-belt-01.flac
+    author: pbimal
+    source: https://freesound.org/s/555163/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_scan
+- SailboatsOnTheBeach.mp3
+    author: pcaeldries
+    source: https://freesound.org/s/36045/
+    licence: CC-BY  https://creativecommons.org/licenses/by/4.0
+    used in: spot_rig
+- air_brakes_loud_fade_out.wav
+    author: rabbydaw
+    source: https://freesound.org/s/504865/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_fill, sp_jet, sp_launch, sp_reactor, sp_vent
+- Document scanner: scanning (G3)
+    author: robni7
+    source: https://freesound.org/s/680717/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_scan
+- Slidingdoor open 3 times.WAV
+    author: Sandermotions
+    source: https://freesound.org/s/234303/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
+- Walkie Talkie radio static
+    author: SEF7
+    source: https://freesound.org/s/701330/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: amb_space_out, sp_radio
+- Walkie Talkie power on
+    author: SEF7
+    source: https://freesound.org/s/701327/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_radio
+- Train Air Brake 01.wav
+    author: totalcult
+    source: https://freesound.org/s/388568/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_fill, sp_lockdoor
+- Compressed Air-Short-9
+    author: wavecal22
+    source: https://freesound.org/s/753138/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_jet
+- Manhole Cover Moving
+    author: WolfpackBrickfilms
+    source: https://freesound.org/s/708772/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_lockdoor
+- Tilt Train Door Open 2B
+    author: Yoyodaman234
+    source: https://freesound.org/s/349140/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: sp_door
