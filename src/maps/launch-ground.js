@@ -84,7 +84,7 @@ function mats(w) {
       soil: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map.clone(), roughness: 1 }),
       grit: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.asphalt.map.clone(), roughness: 1 }),
     };
-    registerSurface(MATS.hard, 'slab', { uvm: 6, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.hard, 'slab');
+    registerSurface(MATS.hard, 'slab', { uvm: 6, rough: 1.75, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.hard, 'slab');
     registerSurface(MATS.soil, 'ground', { uvm: 8, tint: [1.5, 1.5, 1.4] }); weatherSurface(MATS.soil, 'ground');
     registerSurface(MATS.grit, 'gravel', { uvm: 4, tint: [1.9, 1.85, 1.75] }); weatherSurface(MATS.grit, 'ground');
   }

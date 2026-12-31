@@ -186,6 +186,24 @@ export function bunkerRoom(w, K, T, H) {
   M('bunk', 44.6, -24.9, 3); M('bunk', 42.2, -31.0, 0); M('partition', 42.9, -25.8, 1); M('partition', 42.9, -24.6, 1); M('locker', 40.2, -31.5, 0); M('locker', 34.0, -31.5, 0); M('locker', 33.05, -31.5, 0); M('shelf', 30.9, -31.4, 0); M('archive', 28.65, -27.9, 1); M('battrack', 30.4, -20.75, 2); M('gunrack', 40.9, -20.55, 2); M('workbench', 42.9, -20.9, 2); M('floorac', 28.8, -21.6, 1); M('ammobox', 41.2, -28.2, 1); M('pbox', 40.4, -30.4, 0); P('cookset', 43.0, 0.80, -20.9, 0.3); P('waterpack', 43.9, 0.04, -26.6, 0.4); P('duffel', 43.6, 0.04, -24.0, 1.1); P('blankets', 41.9, 0.04, -29.8, 0.6); P('files', 36.0, 0.04, -24.3, 0.7); P('cables', 35.0, 0.04, -22.4, 0.2); P('logbooks', 37.6, 0.79, -25.6, 0.3); P('suitcase_b', 30.0, 0.04, -28.9, 0.5);
   fallenPaper(w, K, 36.2, 0.046, -27.6, 1.3, 14, 7);
 }
+/** Computer room: ladder trays with their looms over the three rows and a drop to every rack, strip lights in the aisles, two floor tiles up where somebody was pulling cable, the operators' consoles, tape cabinets, batteries and coolers round the walls. */
+export function serverRoom(w, K, T) {
+  const Y = 2.5, rows = [59.2, 62.2, 65.2], X0 = -95.4, X1 = -84.6, col = ['#2b2d30', '#33506b', '#8a6a2a', '#3a3c3f', '#5c2a26']; const f0 = w._free; w._free = true;
+  const tray = (a, b, along) => { const P = (t, s, y) => (along === 'x' ? [t, y, a.z + s] : [a.x + s, y, t]), t0 = along === 'x' ? a.x : a.z, t1 = along === 'x' ? b.x : b.z; for (const s of [-0.22, 0.22]) K.bar(P(t0, s, Y), P(t1, s, Y), 0.05, '#8b908c'); for (let t = t0 + 0.2; t < t1; t += 0.45) K.bar(P(t, -0.22, Y - 0.01), P(t, 0.22, Y - 0.01), 0.025, '#8b908c'); for (let t = t0 + 0.6; t < t1; t += 2.4) for (const s of [-0.22, 0.22]) K.rod(P(t, s, Y), P(t, s, 4.2), 0.008, 0.008, '#55595a', { seg: 5 });
+    for (let c = 0; c < 6; c++) { const pts = []; for (let t = t0 + 0.05; t <= t1; t += 1.2) pts.push(P(t, -0.15 + c * 0.06 + (w.hash(t, c, 3) - 0.5) * 0.035, Y + 0.035 + (c % 2) * 0.02)); T.tube(pts, 0.021, col[c % 5], 5); } };
+  for (const z of rows) tray({ x: X0, z }, { x: X1, z }, 'x'); tray({ x: X1 + 0.1, z: 57.2 }, { x: X1 + 0.1, z: 69.6 }, 'z');
+  if (w.props.on) for (const z of rows) for (let i = 0; i < 7; i++) { const x = -92.6 + i, k = w.hash(i, z, 4); T.tube([[x + 0.1, Y + 0.02, z - 0.18], [x + 0.12, Y - 0.16, z - 0.27 - k * 0.1], [x + 0.05 + k * 0.1, 2.12, z - 0.2], [x + 0.05, 1.98, z - 0.15]], 0.028, col[(i + z | 0) % 5], 6); if (k > 0.5) T.tube([[x - 0.16, Y + 0.02, z - 0.18], [x - 0.2, Y - 0.2, z - 0.3], [x - 0.15, 1.98, z - 0.15]], 0.02, col[(i * 3) % 5], 6); }
+  // two tiles of the raised floor out, leaning on a rack end; cable in the pit
+  for (const [x, z] of [[-83.6, 60.6], [-83.0, 60.6]]) T.film([[x - 0.29, 0.046, z - 0.29], [x + 0.29, 0.046, z - 0.29], [x + 0.29, 0.046, z + 0.29], [x - 0.29, 0.046, z + 0.29]], '#0c0e0f', 0.95);
+  for (let c = 0; c < 5; c++) T.tube([[-83.95, 0.05, 60.42 + c * 0.08], [-83.4, 0.065, 60.5 + c * 0.05], [-82.75, 0.05, 60.38 + c * 0.1]], 0.018, col[c], 5); T.tube([[-82.9, 0.06, 60.7], [-82.5, 0.09, 61.0], [-82.0, 0.065, 60.7], [-81.9, 0.065, 61.3], [-82.5, 0.07, 61.5]], 0.018, col[2], 6);
+  w._free = f0;
+  for (const [o, t] of [[[-82.1, 0.045, 60.2], 0], [[-82.05, 0.075, 60.24], 0.2]]) board(K, o, 0.59, 0.59, 0.03, t, 0, 0, '#7b888e', '#4c5558');
+  for (const [x, z, on] of [[-92, 60.7, true], [-88, 60.7, true], [-92, 63.7, false], [-88, 63.7, true], [-90, 57.6, true], [-79.4, 63.6, true], [-79.4, 59.4, false]]) tubes(w, K, T, x, 2.75, z, 'x', 4.2, 4.2, 9, on);
+  if (!w.props.on) return; const M = (n, x, z, q) => w.props.has(n) && w.solid(n, x, 0, z, q * PI / 2), P = (n, x, y, z, r, o) => w.props.has(n) && w.props.add(n, x, y, z, r, o);
+  for (let i = 0; i < 4; i++) M('console', -81.6 + i * 1.22, 62.2, 0); for (const [x, z, r] of [[-81.4, 63.3, PI], [-79.2, 63.5, PI + 0.5], [-77.6, 63.9, 2.2]]) P('foldchair', x, 0.04, z, r);
+  for (let i = 0; i < 3; i++) M('archive', -84.0 + i * 0.95, 56.75, 0); M('floorac', -74.65, 60.6, 3); M('floorac', -74.65, 67.2, 3); M('battrack', -83.4, 69.3, 2); M('battrack', -81.6, 69.3, 2); M('workbench', -78.6, 69.3, 2); P('cables', -81.6, 0.04, 58.8, 0.6); P('files', -78.0, 0.04, 60.4, 1.1); P('pbox', -76.0, 0.04, 69.2, 0.2); P('cables', -85.2, 0.04, 67.0, 1.4);
+  fallenPaper(w, K, -79.6, 0.046, 65.4, 1.5, 16, 31); K.sign('計算機室　空調停止時 立入制限', -74.17, 2.55, 63.5, 'w', 2.4, 0.3, { bg: '#2c4250' });
+}
 /** Sheets swept off a desk. */
 export function fallenPaper(w, K, x, y, z, R, n, seed) { const f = w._free; w._free = true; for (let i = 0; i < n; i++) { const a = w.hash(seed + i, 1) * 6.28, d = R * w.hash(seed + i, 2); sheetOf(K, x + Math.cos(a) * d, y + i * 0.0006, z + Math.sin(a) * d, w.hash(seed + i, 3) * 6.28, w.hash(seed + i, 4)); } w._free = f; }
 
