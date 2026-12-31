@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { terrainH } from './terrain.js';
 
 const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
-export const ASH = { uAsh: { value: none }, uAshA: { value: new THREE.Vector4(0, 0, 1, 0) }, uAshC: { value: new THREE.Color() }, uAshI: { value: new THREE.Color() }, uAshT: { value: 0.66 }, uAshS: { value: 0 }, uEave: { value: none } };   // uAshS: 1 = snow (thickness one sees, a wet rim) · uEave: height of the eaves over each half metre / 25.5 (what runs down a wall starts there)   // origin x, z · 1 / size · strength (0 = off)
+const open_ = new THREE.DataTexture(new Uint8Array([0, 255, 0, 255]), 1, 1); open_.needsUpdate = true;      // no eaves, nothing near
+export const ASH = { uAsh: { value: none }, uAshA: { value: new THREE.Vector4(0, 0, 1, 0) }, uAshC: { value: new THREE.Color() }, uAshI: { value: new THREE.Color() }, uAshT: { value: 0.66 }, uAshS: { value: 0 }, uEave: { value: open_ } };   // uAshS: 1 = snow (thickness one sees, a wet rim) · uEave (25 cm, read r unfiltered): r = height of the eaves / 25.5 (what runs down a wall starts there) · g = metres to the nearest thing that stands on the ground / 2.55 · b = ( height of that ground + 6 ) / 25.5   // origin x, z · 1 / size · strength (0 = off)
 
 /** ashAt → x: covered, y: thin film. Needs uPropNoise; uses the light volume when the shader has it. */
 export const ASH_GLSL = `
@@ -38,11 +39,28 @@ function eaves(w) {
   const put = (x0, z0, x1, z1, y) => { const v = Math.max(0, Math.min(255, y * 10)); for (let j = c(z0); j < c(z1); j++) for (let i = c(x0); i < c(x1); i++) if (E[j * n + i] < v) E[j * n + i] = v; };
   for (const b of w.phys.boxes) if (!b.terrain && b.y1 > 2.2 && b.y1 < 25 && b.x1 - b.x0 > 2 && b.z1 - b.z0 > 2 && b.x1 - b.x0 < 200 && b.z1 - b.z0 < 200) put(b.x0, b.z0, b.x1, b.z1, b.y1);
   for (const r of w.rooms || []) put(r.x0, r.z0, r.x1, r.z1, r.y0 + r.h);
-  const t = new THREE.DataTexture(E, n, n, THREE.RedFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; ASH.uEave.value = t; ASH.uAshA.value.set(-h, -h, 1 / (n * CELL), 0);
+  const t = new THREE.DataTexture(nearby(w, h, n, E), n * 2, n * 2); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; ASH.uEave.value = t; ASH.uAshA.value.set(-h, -h, 1 / (n * CELL), 0);
 }
+/** Next to that: how far it is to the nearest wall, crate, car. Dirt gathers there and less of the sky gets in (NEAR_GLSL: floors in src/surface-fx.js, snow and ash in src/maps/blanket.js). */
+function nearby(w, h, n0, E) {
+  const s = CELL / 2, n = n0 * 2, N = n * n, D = new Float32Array(N).fill(9), Y = new Float32Array(N), O = new Uint8Array(N * 4), c = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + h) / s)));
+  for (let j = 0; j < n; j += 4) for (let i = 0; i < n; i += 4) { const y = terrainH((i + 2) * s - h, (j + 2) * s - h); for (let b = j; b < j + 4 && b < n; b++) for (let a = i; a < i + 4 && a < n; a++) Y[b * n + a] = y; }
+  const fill = (x0, z0, x1, z1, f) => { for (let j = c(z0), J = c(z1 - 0.01); j <= J; j++) for (let i = c(x0), I = c(x1 - 0.01); i <= I; i++) f(j * n + i); };
+  for (const q of w.slabs || []) if (q[4] < 1.6) fill(q[0], q[1], q[2], q[3], (k) => { if (q[4] > Y[k]) Y[k] = q[4]; });
+  for (const r of w.rooms || []) if (r.y0 < 1.6 && r.y0 > -1) fill(r.x0, r.z0, r.x1, r.z1, (k) => { Y[k] = Math.max(Y[k], r.y0 + 0.04); });
+  for (const b of w.phys.boxes) if (!b.terrain && b.y1 - b.y0 > 0.25 && b.x1 - b.x0 < 200 && b.z1 - b.z0 < 200) fill(b.x0, b.z0, b.x1, b.z1, (k) => { if (b.y0 < Y[k] + 0.35 && b.y1 > Y[k] + 0.30) D[k] = 0; });
+  const g = s * 1.414, at = (i, j) => (i < 0 || j < 0 || i >= n || j >= n ? 9 : D[j * n + i]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i; if (D[k]) D[k] = Math.min(D[k], at(i - 1, j) + s, at(i, j - 1) + s, at(i - 1, j - 1) + g, at(i + 1, j - 1) + g); }
+  for (let j = n - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) { const k = j * n + i; if (D[k]) D[k] = Math.min(D[k], at(i + 1, j) + s, at(i, j + 1) + s, at(i + 1, j + 1) + g, at(i - 1, j + 1) + g); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, o = k * 4; O[o] = E[(j >> 1) * n0 + (i >> 1)]; O[o + 1] = Math.min(255, D[k] * 100); O[o + 2] = Math.max(0, Math.min(255, (Y[k] + 6) * 10)); O[o + 3] = 255; }
+  return O;
+}
+/** nearAt( p ) → metres to the nearest thing on this floor (2.55: none, or another storey) */
+export const NEAR_GLSL = `
+float nearAt( vec3 p ) { vec3 e = texture2D( uEave, ( p.xz - uAshA.xy ) * uAshA.z ).rgb; return mix( 2.55, e.g * 2.55, 1.0 - smoothstep( 0.45, 0.75, abs( p.y - e.b * 25.5 + 6.0 ) ) ); }`;
 /** Work out the picture for a finished world (about 0.1 s). */
 export function buildAsh(w) {
-  ASH.uAshA.value.w = 0; ASH.uAshS.value = 0; if (ASH.uEave.value !== none) ASH.uEave.value.dispose(); ASH.uEave.value = none; if (!w.props?.on || w.ownLight || w.mapId === 'space') return; eaves(w); const o = w.ash; if (!o) return;
+  ASH.uAshA.value.w = 0; ASH.uAshS.value = 0; if (ASH.uEave.value !== open_) ASH.uEave.value.dispose(); ASH.uEave.value = open_; if (!w.props?.on || w.ownLight || w.mapId === 'space') return; eaves(w); const o = w.ash; if (!o) return;
   const h = (w.half || 165) + 6, n = Math.ceil(2 * h / CELL), N = n * n, D = new Float32Array(N).fill(99), Y = new Float32Array(N), I = new Uint8Array(N), H = new Float32Array(N), W = new Float32Array(N).fill(1);
   const c = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + h) / CELL)));
   for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) { const y = terrainH((i + 1) * CELL - h, (j + 1) * CELL - h); for (const k of [j * n + i, j * n + i + 1, (j + 1) * n + i, (j + 1) * n + i + 1]) if (k < N) Y[k] = y; }

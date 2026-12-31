@@ -4,6 +4,8 @@
 //   coldFront(w, K, M, L)   from harborWork: M = its Marks, L = its stencils
 // Looks only: the leaves lie flat on the wall, the units hang above head height. Off in 画質「低」 and on phones.
 // ============================================================
+import * as THREE from 'three';
+import { lightVolumeShader, fewLights } from '../light-volume.js';
 import { townLights } from './town-models.js';
 import { pools } from './pools.js';
 
@@ -62,4 +64,20 @@ export function coldFront(w, K, M, L) {
   // the canopy: its fascia and posts bleed, too
   for (let i = 0; i < 24; i++) { const x = 22.1 + 13.8 * h(i, 70); M.spot('x', -64.4, x, 3.575, 0.05 + 0.09 * h(i, 71), 0.075, 1, 0.9, { film: RUSTS[i % 4], rag: 1 }); }
   for (const x of [22.3, 35.7]) for (const s of [-1, 1]) { M.spot('x', -64.6 + s * 0.10, x, 3.1, 0.09, 0.55, s, 0.85, { film: RUSTS[0], rag: 1.1 }); M.spot('x', -64.6 + s * 0.10, x, 0.16, 0.10, 0.30, s, 1, { film: RUSTS[1], rag: 1.1 }); M.spot('z', x + s * 0.10, -64.6, 0.18, 0.10, 0.34, s, 1, { film: RUSTS[0], rag: 1.1 }); M.spot('z', x + s * 0.10, -64.6, 2.9, 0.09, 0.7, s, 0.8, { film: RUSTS[2], rag: 1.1 }); }
+}
+
+/** The strips in the dock door: soft PVC one sees through, yellow with age, scratched milky in the middle, grey with what the wheels threw up at the foot. L = [[x0, x1, how long], …]; one draw call. */
+export function plasticStrips(w, top, z, L) {
+  if (w._ghost) return; const h = (a, b) => w.hash(a * 5.1 + 3, b * 2.7, 61), P = [], U = [], C = [], I = [], M = 4, N = 9; let n = 0;
+  for (const [x0, x1, len] of L) for (let x = x0; x < x1 - 0.06; x += 0.165) { n++; if (h(n, 1) < (len < 2 ? 0.28 : 0.05)) continue; const wd = 0.205, l = len * (len < 2 ? 0.45 + 0.85 * h(n, 2) : h(n, 2) < 0.12 ? 0.62 : 0.95 + 0.05 * h(n, 3)), out = (n % 2 ? 0.014 : -0.014), lean = 0.16 * (h(n, 4) - 0.5), twist = 0.10 * (h(n, 5) - 0.5), o = P.length / 3, sh = 0.80 + 0.30 * h(n, 6), col = Math.floor(h(n, 7) * 4) / 4;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= M; i++) { const u = i / M, t = j / N, b = Math.sin(u * Math.PI), cut = j === N ? 0.05 * (h(n, 20 + i) - 0.5) : 0; P.push(x + wd * u + lean * t * t * 0.6, top - l * t + cut, z + out + 0.022 * b * (0.4 + t) + twist * (u - 0.5) * t + lean * 0.5 * t * t); U.push(col + u * 0.25, (top - l * t) / 3.4); C.push(sh, sh, sh * 0.96); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < M; i++) { const a = o + j * (M + 1) + i, b = a + M + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } }
+  // (v = metres above the floor / 3.4: dirt belongs to a height, not to the end of a strip)
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const g = c.getContext('2d'), D = g.createImageData(512, 1024), r = (a, b, k) => w.hash(a, b, k), nz = (x, y, s, k) => { const X = x / s, Y = y / s, i = Math.floor(X), j = Math.floor(Y), f = X - i, q = Y - j, u = f * f * (3 - 2 * f), v = q * q * (3 - 2 * q); return (r(i, j, k) * (1 - u) + r(i + 1, j, k) * u) * (1 - v) + (r(i, j + 1, k) * (1 - u) + r(i + 1, j + 1, k) * u) * v; };
+  for (let y = 0; y < 1024; y++) for (let x = 0; x < 512; x++) { const t = 1 - y / 1024, u = (x % 128) / 128, k = (x >> 7) + 70, m = 3.4 * t, blot = nz(x, y * 0.5, 34, k), fine = nz(x, y * 0.10, 5, k + 9), foot = Math.max(0, 1 - m / (0.55 + 0.8 * blot)), rub = Math.exp(-(((m - 1.15) / 0.75) ** 2)) * (0.35 + 0.65 * fine), edge = Math.exp(-Math.min(u, 1 - u) * 22), i = (y * 512 + x) * 4, d = Math.min(1, foot * 1.15 + 0.25 * edge * blot);
+    D.data[i] = 158 - 76 * d + 34 * rub; D.data[i + 1] = 162 - 88 * d + 32 * rub; D.data[i + 2] = 143 - 90 * d + 40 * rub; D.data[i + 3] = 255 * Math.min(0.94, 0.15 + 0.10 * blot + 0.18 * rub + 0.62 * d + 0.26 * edge); }
+  g.putImageData(D, 0, 0); const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8; T.flipY = true;
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); G.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({ map: T, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.28 }); m.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); }; m.customProgramCacheKey = () => 'pvc-strips'; m.name = 'pvc strips';
+  const o = new THREE.Mesh(G, m); o.name = 'pvc strips'; o.receiveShadow = true; o.renderOrder = 2.7; w.objects.add(o);
 }

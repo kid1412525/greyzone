@@ -43,14 +43,14 @@ function sheetMaterial() {
       void main() {
         vec4 e = vec4(vW.xz - vB.xy, vB.zw - vW.xz) / max(vE, vec4(0.001)); float m = clamp(min(min(e.x, e.y), min(e.z, e.w)), 0.0, 1.0);      // distance to the four sides, each with its own soft width
         float w; if (vF.x > 2.5) {      // one puddle in a hollow: round in the large, its shore frayed by the grain of the ground; deepest in the middle
-          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); float n = texture2D(tN, vW.xz / 5.3 + vK.y).r * 0.55 + texture2D(tN, vW.zx / 1.9 + vK.y * 1.7).g * 0.32 + texture2D(tN, vW.xz / 0.7).r * 0.13; w = vK.x + 0.62 * (1.0 - dot(q, q)) + (n - 0.5) * vF.w - 1.3 * smoothstep(0.80, 1.0, max(abs(q.x), abs(q.y))); w = w > 0.62 ? 0.62 + (w - 0.62) * 3.2 : w;      // (a puddle has a shore: the water ends within a hand's width, the damp round it fades)
+          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); float n = texture2D(tN, vW.xz / 5.3 + vK.y).r * 0.55 + texture2D(tN, vW.zx / 1.9 + vK.y * 1.7).g * 0.32 + texture2D(tN, vW.xz / 0.7).r * 0.13; w = vK.x + 0.62 * (1.0 - dot(q, q)) + (n - 0.5) * vF.w - 1.3 * smoothstep(0.80, 1.0, max(abs(q.x), abs(q.y))); w = w > 0.62 ? 0.62 + (w - 0.62) * 1.9 : w;      // (a puddle has a shore: the water ends within a hand's width, the damp round it fades)
          
         } else if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
           vec2 q = vF.x < 1.5 ? vW.xz : vW.zx; float n = texture2D(tN, vec2(q.x / 11.3, q.y / 2.9) + vK.y).r * 0.55 + texture2D(tN, vec2(q.x / 2.9, q.y / 1.1) + vK.y * 1.7).g * 0.33 + texture2D(tN, q / 0.9 + 0.37).r * 0.12; w = vK.x + (n - 0.5) * vF.w + 0.5 * (1.0 - smoothstep(0.0, vF.z, abs(q.y - vF.y)));
         } else w = wetField(tN, vW.xz, vK.x, vK.y); w -= (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
         float film = smoothstep(0.28, 0.50, w), pool = smoothstep(0.60, 0.80, w), rim = smoothstep(0.24, 0.32, w) * (1.0 - smoothstep(0.32, 0.46, w));
         vec3 c = mix(vec3(1.0), mix(vec3(0.60, 0.585, 0.56), vec3(0.44, 0.425, 0.39), pool), film) * (1.0 - 0.10 * rim);
-        if (vF.x > 2.5) c = mix(vec3(1.0), mix(vec3(0.78, 0.77, 0.75), vec3(0.30, 0.30, 0.29), pool), film);      // clear water over dirt: dark, the damp shore much lighter
+        if (vF.x > 2.5) c = mix(vec3(1.0), mix(vec3(0.60, 0.59, 0.57), vec3(0.30, 0.30, 0.29), pool), film);      // clear water over dirt: dark, the damp shore much lighter
         gl_FragColor = vec4(mix(vec3(1.0), c, vK.z), 1.0 - (0.34 * film + 0.66 * pool) * vK.w);
       }` });
 }

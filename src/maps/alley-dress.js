@@ -9,7 +9,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lightVolumeShader, fewLights } from '../light-volume.js';
 
-const lit = (m, key) => { m.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); }; m.customProgramCacheKey = () => key; m.name = key; return m; };
+// the bulb in it: hot behind the paper where one looks through towards the middle, a hoop's shadow every few centimetres, dim at the shoulders
+const CORE = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float t_ = clamp( ( vMapUv.y - 0.6667 ) * 3.0, 0.0, 1.0 ), q_ = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), y_ = ( t_ - 0.46 ) / 0.30, c_ = exp( - y_ * y_ ) * pow( q_, 5.0 ), rb_ = abs( fract( t_ * 15.0 ) - 0.5 ) * 2.0;
+    totalEmissiveRadiance *= ( 0.34 + 0.42 * q_ + 1.55 * c_ ) * ( 1.0 - 0.30 * smoothstep( 0.55, 1.0, rb_ ) ) * mix( vec3( 1.0 ), vec3( 1.0, 1.22, 1.25 ), c_ ); }`); };
+const lit = (m, key, more) => { m.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); more?.(sh); }; m.customProgramCacheKey = () => key; m.name = key; return m; };
 const rnd = (seed) => { let i = seed; return () => { i += 1; const s = Math.sin(i * 12.9898 + seed * 4.13) * 43758.5453; return s - Math.floor(s); }; };
 const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
@@ -26,7 +30,7 @@ const lanternTex = () => (paperT ||= tex(1024, 1536, (c, W, H) => { const Q = H 
     c.restore(); }); }));
 export function lanterns(w) {
   if (!w.props?.on || w._ghost || !w._lanterns?.length) return; const T = lanternTex(), on = [], off = [], P = new THREE.Vector3(), N = 16, M = 11;
-  for (const [x, y, z, s, burns] of w._lanterns) { const h = w.hash(x * 3.3, z * 2.1, 8), k = burns ? 0 : h < 0.42 ? 2 : 1, R = s * 0.45, Hh = s * 0.56, g = new THREE.BufferGeometry(), A = [], U = [], C = [], I = [], yaw = Math.round(h * 4) * Math.PI / 2 + (h - 0.5) * 0.5, tilt = k === 2 ? 0.16 + 0.1 * h : (h - 0.5) * 0.08, wob = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, tilt * 0.6)).setPosition(x, y, z), g0 = burns ? 1 : 0.78 + 0.3 * h;
+  for (const [x, y, z, s, burns] of w._lanterns) { const h = w.hash(x * 3.3, z * 2.1, 8), k = burns ? 0 : h < 0.42 ? 2 : 1, R = s * 0.45, Hh = s * 0.56, g = new THREE.BufferGeometry(), A = [], U = [], C = [], I = [], yaw = (z < -51 && z > -53 ? 0.98 : Math.PI / 2) + (h - 0.5) * 0.24, tilt = k === 2 ? 0.16 + 0.1 * h : (h - 0.5) * 0.08, wob = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, tilt * 0.6)).setPosition(x, y, z), g0 = burns ? 1 : 0.78 + 0.3 * h;
     const put = (r, a, yy, u, v, c) => { P.set(Math.cos(a) * r, yy, -Math.sin(a) * r).applyMatrix4(wob); A.push(P.x, P.y, P.z); U.push(u, v); C.push(c, c, c); };
     for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const t = j / M * 2 - 1, a = i / N * 6.2832, r = R * (0.46 + 0.54 * Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 2.6))) * (k === 2 && t < 0 ? 1 - 0.14 * Math.cos(a * 2 + h * 9) * -t : 1), low = k === 2 ? -0.10 * s * Math.max(0, -t) * (1 + Math.sin(a + h * 7)) * 0.5 : 0; put(r, a, t * Hh + low, i / N, 1 - (k + (1 - (t + 1) / 2) * 0.98 + 0.01) / 3, g0); }
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -34,7 +38,7 @@ export function lanterns(w) {
     for (const e of [-1, 1]) { const y0 = e * Hh - 0.012 * s, y1 = y0 + e * s * 0.10, o = A.length / 3; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832; for (const [r, yy] of [[R * 0.50, y0], [R * 0.50, y1], [R * (e > 0 ? 0 : 0.40), y1]]) put(r, a, yy, 0.25, 1 - 0.51 / 3, 0.10); } for (let i = 0; i < N; i++) for (const q of [0, 1]) { const a = o + i * 3 + q, b = a + 3; e > 0 ? I.push(a, b, a + 1, b, b + 1, a + 1) : I.push(a, a + 1, b, b, a + 1, b + 1); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); (burns ? on : off).push(g); }
   const o = { map: T, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.86 };
-  if (on.length) { const m = lit(new THREE.MeshStandardMaterial({ ...o, emissive: new THREE.Color('#ff8a50'), emissiveMap: T, emissiveIntensity: 1.25 }), 'lantern-lit'); (w.powerMats ||= []).push(m); const q = new THREE.Mesh(mergeGeometries(on), m); q.name = 'lanterns'; w.objects.add(q); }
+  if (on.length) { const m = lit(new THREE.MeshStandardMaterial({ ...o, emissive: new THREE.Color('#ff8a50'), emissiveMap: T, emissiveIntensity: 1.25 }), 'lantern-lit', CORE); (w.powerMats ||= []).push(m); const q = new THREE.Mesh(mergeGeometries(on), m); q.name = 'lanterns'; w.objects.add(q); }
   if (off.length) { const q = new THREE.Mesh(mergeGeometries(off), lit(new THREE.MeshStandardMaterial(o), 'lantern-dark')); q.name = 'lanterns'; q.receiveShadow = true; w.objects.add(q); } w._lanterns = null;
 }
 
