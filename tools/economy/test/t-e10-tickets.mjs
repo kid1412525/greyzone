@@ -1,6 +1,6 @@
 // E10 無料チケット: 支給、時計戻し、上限、消費、貸した品が残らない（売る道が無い）、自分の装備は戻る。
 import { test, done, assert, ITEMS, Profile, Grid, newItem, load, itemValue } from './h.mjs';
-const T = await load('tickets.js'), S = await load('econ-save.js'), I = await load('inventory.js'), M = await load('mag-mix.js'), K = await load('keycase.js'), E = await load('economy.js');
+const T = await load('tickets.js'), S = await load('econ-save.js'), I = await load('inventory.js'), M = await load('mag-mix.js'), A = await load('achievements.js'), K = await load('keycase.js'), E = await load('economy.js');
 const DAY = 86400000, t0 = new Date(2027, 0, 1, 12).getTime();
 const prof = () => { const p = Profile.starter(); p.econ = S.newEcon(t0); return p; };
 const all = (p) => { const out = []; const walk = (it) => { if (!it) return; out.push(it); Object.values(it.mods || {}).forEach(walk); it.grid?.items.forEach(walk); }; for (const s of I.SLOTS) walk(p.equip[s]); for (const g of [p.pockets, p.secure, p.keys, p.stash]) g?.items.forEach(walk); return out; };
@@ -66,5 +66,11 @@ await test('自分で拾った同じ弾・薬・部品は引かれない（弾�
   assert.equal(loose, 40 + 10);   // 拾った 40 + 貸し銃に込めた自分の 10
   const g = xs.find((x) => x.uid === other.uid); assert.equal(g.loaded, 3); assert.equal(g.ammoType, 'a_9ap');
   assert.equal(xs.filter((x) => x.id === 'm_band' && !x.loan).length >= 1, true);
+});
+await test('難度は券の上限まで選べる（下げられる・上げられない）。白金以上の実績で上級が1枚', () => {
+  assert.deepEqual([T.ticketTier('mid', 'normal'), T.ticketTier('mid', 'gokuhi'), T.ticketTier('high', null), T.ticketTier('low', 'kimitsu')], ['normal', 'kimitsu', 'gokuhi', 'normal']);
+  const p = prof(); T.refreshTickets(p, t0); const game = { profile: p }; assert.ok(T.beginTicket(game, 'low', 'gokuhi')); assert.equal(game.ticketRun.tier, 'normal'); T.settleTicket(game);
+  const q = prof(); A.checkAchievements(q, { silent: true }); assert.equal(q.econ.ticket?.high || 0, 0);   // 初回（過去の分）は配らない
+  q.stats.picks = 100; const got = A.checkAchievements(q, { silent: true }); assert.ok(got.some((a) => a.id === 'pick4')); assert.equal(q.econ.ticket.high, got.filter((a) => a.tier >= 4).length);
 });
 done('E10 無料チケット');

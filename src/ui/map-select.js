@@ -141,7 +141,6 @@ export function openMapSelect(game, { sfx } = {}) {
             <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
             ${tierHTML(game)}
             ${scavDeployHTML(game)}
-            ${ticketBoxHTML(game)}
           </div>
           <div class="gz-ms-col gz-ms-col-r">
             <div data-sq-slot></div>
@@ -150,6 +149,7 @@ export function openMapSelect(game, { sfx } = {}) {
         </div>
       </div>
       <div class="gz-ms-foot">
+        ${ticketBoxHTML(game)}
         ${rankedHTML(game)}
         <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
       </div>

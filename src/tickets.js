@@ -16,6 +16,12 @@ export const TICKET = {
   mid: { name: '中級チケット', tier: 'kimitsu', cap: 3 },
   high: { name: '上級チケット', tier: 'gokuhi', cap: 2 },
 };
+/** その券で選べる難度（上限まで）。want が上限より上・未指定なら上限。 */
+const TIER_ORDER = ['normal', 'kimitsu', 'gokuhi'];
+export function ticketTier(kind, want) {
+  const max = TIER_ORDER.indexOf(TICKET[kind].tier), i = TIER_ORDER.indexOf(want);
+  return TIER_ORDER[i < 0 ? max : Math.min(i, max)];
+}
 const HOLD_KEY = saveKey('greyzone_ticket_hold');
 const DAY = 86400000;
 const dayNo = (t) => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
@@ -40,6 +46,13 @@ export function grantHigh(p, week) {
   const t = ensureTickets(p);
   if (!t || t.weeks.includes(week)) return false;
   t.weeks = [...t.weeks.slice(-7), week];
+  if (t.high < TICKET.high.cap) t.high++; else t.highWait++;
+  return true;
+}
+/** 指定の実績（白金・紅）の解除ごとに上級を1枚。満杯なら受け取り待ち。 */
+export function grantHighBonus(p) {
+  const t = ensureTickets(p);
+  if (!t) return false;
   if (t.high < TICKET.high.cap) t.high++; else t.highWait++;
   return true;
 }
@@ -124,7 +137,7 @@ const holdOf = (p) => { const equip = {}; for (const s of SLOTS) equip[s] = seri
 const clearHold = () => { try { localStorage.removeItem(HOLD_KEY); } catch (e) { /* */ } };
 
 /** 自分の装備を預けて貸し出し装備に替える。書けなければ false。 */
-export function beginTicket(game, kind) {
+export function beginTicket(game, kind, want) {
   const p = game.profile;
   if (!(ensureTickets(p)?.[kind] > 0)) return false;
   try { p.save(); localStorage.setItem(HOLD_KEY, JSON.stringify(holdOf(p))); } catch (e) { console.error(e); return false; }
@@ -133,7 +146,7 @@ export function beginTicket(game, kind) {
   for (const s of SLOTS) p.equip[s] = kit.equip[s] || null;
   p.pockets = kit.pockets;
   ensureIns(p).policy = null;   // 貸した品は保険の対象外
-  game.ticketRun = { kind, tier: TICKET[kind].tier, held, id };
+  game.ticketRun = { kind, tier: ticketTier(kind, want), held, id };
   return true;
 }
 

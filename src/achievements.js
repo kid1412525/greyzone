@@ -7,6 +7,7 @@
 // whose title is equipped. Rewards: titles, money, melee skins (src/skins.js a_*).
 // ============================================================
 import { earn } from './econ-funds.js';
+import { grantHighBonus } from './tickets.js';
 import { ensureProgress, playerLevel, on, notify } from './progress.js';
 import { TASKS } from './tasks.js';
 import { FACILITIES } from './base.js';
@@ -371,6 +372,7 @@ export function checkAchievements(profile, { silent = false } = {}) {
       if (achValue(profile, a) >= achNeed(a, profile)) { grant(profile, a); got.push(a); }
     }
   }
+  if (!retro) for (const a of got) if (a.tier >= 4) grantHighBonus(profile);   // 上級チケットの実績支給（白金・紅。過去の分は配らない）
   if (retro) g.retro = true;
   if (got.length && !silent) {
     try { onUnlock?.(got, { retro }); } catch (e) { console.error(e); }

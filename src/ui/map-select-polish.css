@@ -59,6 +59,13 @@
 /* footer: always visible */
 .gz-ms .gz-ms-foot { flex: none; display: flex; justify-content: flex-end; padding: 0 18px; border-top: 1px solid var(--gz-line); background: rgba(14, 16, 15, 1); }
 .gz-ms .gz-ms-foot .gz-modal-btns { padding: 10px 0; }
+.gz-ms .gz-ms-tk { display: flex; flex-direction: column; gap: 4px; justify-content: center; margin-right: auto; padding: 6px 12px 6px 0; min-width: 0; }
+.gz-ms .gz-ms-tk-t { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; }
+.gz-ms .gz-ms-tk-t em { font-style: normal; font-size: 9px; letter-spacing: .2em; opacity: .55; margin-left: 5px; }
+.gz-ms .gz-ms-tk-t small { font-size: 10px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gz-ms .gz-ms-tk-b { display: flex; gap: 5px; align-items: center; font-size: 11px; }
+.gz-ms .gz-ms-tk-b .gz-btn { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
+.gz-ms .gz-ms-tk-b select { background: #151816; color: inherit; border: 1px solid var(--gz-line); font: inherit; padding: 2px 4px; }
 
 @media (max-width: 1000px) {
   .gz-ms .gz-ms-list { grid-template-columns: 1fr; }
