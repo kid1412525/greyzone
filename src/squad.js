@@ -16,6 +16,7 @@
 // ============================================================
 import { sellValue } from './inventory.js';
 import { earn, spend } from './econ-funds.js';
+import { addShare } from './raid-ledger.js';
 import { hpPool } from './hp-scale.js';
 import * as THREE from 'three';
 import { KINDS } from './bots.js';
@@ -610,7 +611,7 @@ export class SquadDirector {
           let picked = generateLoot('jacket', Math.random, n).items.filter((it) => it.id !== 'cash').slice(0, n);
           if (!picked.length) picked = [newItem(pick(['m_band', 'm_pain', 'l_bolts'].filter((id) => ITEMS[id])) || 'm_band')];
           for (const it of picked) {
-            if (P.stash.autoAdd(it)) share.push(ITEMS[it.id]?.name || it.id);
+            if (P.stash.autoAdd(it)) { addShare(P, sellValue(it)); share.push(ITEMS[it.id]?.name || it.id); }
             else { const v = sellValue(it); earn(P, v, 'escort-share'); share.push(`₵${v.toLocaleString()}（倉庫満杯のため換金）`); }
           }
           const cash = Math.round((m.r.cut || m.r.price) * 0.1 * (1 + m.kills * 0.5) / 100) * 100;   // small cut of what they found

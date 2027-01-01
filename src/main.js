@@ -600,7 +600,7 @@ class Game {
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     { const op = specialSettle(this, status); if (op) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`特別作戦「${op.name}」達成。称号「${op.title}」を得た`, 'good')), 2400); }
-    { const show = sinkSettle(this, status); if (show) setTimeout(() => playExitShow(show), 300); }   // 有料の脱出演出 (src/sinks.js)
+    { const show = sinkSettle(this, status); if (show) setTimeout(() => playExitShow(show), 300); else if (this.exitShowShort) { const s = this.exitShowShort; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`脱出演出の料金が ₵${s.toLocaleString()} 足りないため、演出は行わなかった（料金は引いていない）`, 'warn')), 1500); } }   // 有料の脱出演出 (src/sinks.js)
     const issued = !!(this.scavRun || this.ticketRun);
     const ledgerNow = ledgerCarried(P), ledgerEnd = units(ledgerNow);
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
@@ -613,12 +613,14 @@ class Game {
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
       if (cashIn > 0) { earn(P, cashIn, 'cash'); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
+    let ledgerSum = null;   // 下の整理(バッグの中身を倉庫へ出す)より前に数える
+    try { ledgerSum = ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P), late: replaceCost(baseRes?.ins?.late || []) }); } catch (e) { console.error('[ledger]', e); }
     try { fixNesting(this.profile); autoInstallBoxes(this.profile); } catch (e) { console.error(e); }   // bags / rigs / stash boxes packed during the raid → unpacked to the stash (boxes → free install slot)
     let ledgerRec = null;
     try {
-      ledgerRec = addRecord(P, { at: Date.now(), status, map: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal',
+      ledgerRec = ledgerSum && addRecord(P, { at: Date.now(), status, map: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal',
         worn: this.startEntry || 0, brought: this.startValue || 0, unsold: endValue,
-        ...ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P), late: replaceCost(baseRes?.ins?.late || []) }) });
+        ...ledgerSum });
       if (ledgerRec && P.raidLog?.[0]) P.raidLog[0].net = ledgerRec.net;
     } catch (e) { console.error('[ledger]', e); }
     this.profile.save();

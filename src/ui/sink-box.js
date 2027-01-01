@@ -5,6 +5,8 @@ const yen = (n) => `₵${n.toLocaleString('ja-JP')}`;
 let pending = { intel: false, show: '' };
 export const resetSinkChoice = () => { pending = { intel: false, show: '' }; };
 export const takeSinkChoice = () => { const v = pending; resetSinkChoice(); return v; };
+/** いまの選択（消さずに見る。費用の表示用） */
+export const sinkChoice = () => ({ ...pending });
 
 export function sinkBoxHTML(game) {
   if (!game?.profile?.econ) return '';

@@ -108,7 +108,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(document.activeElement?.dataset?.a !== 'cancel'); }   // Tab to 取消 + Enter = cancel
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; done(document.activeElement?.dataset?.a !== 'cancel' && !wrap.querySelector('[data-a="ok"]').disabled); }   // Tab to 取消 + Enter = cancel
     };
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {

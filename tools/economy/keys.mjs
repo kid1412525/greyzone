@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as L from './lib.mjs';
+import { UNLOCK, opensOf } from './key-uses.mjs';
 const { ITEMS, Inv, HR, reseed, mean, man, table, log, load, ROOT, DATA } = L;
 const E = await load('economy.js'), S = await load('supply.js'), { ECON_TABLE } = await load('econ-table.js');
 const MAPS = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space', 'launch'], N = +(process.env.ECON_N || 1500), T = +(process.env.ECON_T || 60000);
@@ -16,7 +17,7 @@ const ONLY = process.env.ECON_KEYS?.split(',');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'econ-')), W = {};
 for (const m of MAPS) { const f = `${tmp}/${m}.json`; execFileSync(process.execPath, [ROOT + '/tools/economy/world.mjs', m, f]); W[m] = JSON.parse(fs.readFileSync(f)); }
 fs.rmSync(tmp, { recursive: true });
-const CAP = (ITEMS.bp_tac.gw * ITEMS.bp_tac.gh + 5 + 6) * 0.9, SECURE = 4, UNLOCK = { normal: 1, kimitsu: 2, gokuhi: 4, zetsumitsu: 6 };
+const CAP = (ITEMS.bp_tac.gw * ITEMS.bp_tac.gh + 5 + 6) * 0.9, SECURE = 4;
 const GEAR = new Set(['weapon', 'armor', 'helmet', 'rig', 'backpack', 'mod']);
 const rec = (it) => { const d = ITEMS[it.id], v = d.type === 'cash' ? it.count : Inv.sellValue(it.grid ? { ...it, grid: null } : it); return [(E.sellBase(it.id) || 0) >= 5000000 || it.id === 'l_diamond' ? 0 : v, d.w * d.h, GEAR.has(d.type) ? 1 : 0]; };
 const memo = new Map();
@@ -62,12 +63,12 @@ export function keyStats(map, tier, r, price, uses, live, cfg = {}, trials = T) 
   const down = cfg.down ?? d0, k = cfg.k ?? k0, q = cfg.q ?? (b0?.q || 0), th = S.THEMES[S.ROOM_THEME[r.key]];
   const boxes = W[map].list.filter((x) => x.room === r.id), open = W[map].list.filter((x) => !x.room);
   const x = extras(map, tier, boxes, open, [down, k], live, q > 0 ? { items: ti >= 3 ? th.top : ti === 2 ? th.hi : th.items, q } : null, trials), m = x.reduce((a, b) => a + b, 0) / x.length;
-  const unlocks = Math.floor(uses / UNLOCK[tier]);
+  const unlocks = opensOf(uses, tier);
   reseed(`keys:life:${map}:${r.id}:${tier}`);
   let won = 0; const P = 4000;
   for (let p = 0; p < P; p++) { let s = 0; for (let i = 0; i < unlocks; i++) s += x[Math.floor(Math.random() * x.length)]; if (s >= price) won++; }
-  // 回収に要る割合 = 元が取れるまでに使う回数 ÷ 全回数（難度が高いと1回の開錠で 2・4・6 回分を使う）
-  return { extra: m, unlocks, pct: m > 0 ? (price * UNLOCK[tier]) / (m * uses) : Infinity, winners: unlocks ? won / P : 0, down, k, q };
+  // 回収に要る割合 = 元が取れるまでの開錠回数 ÷ 実際に開けられる回数（残り1以上あれば開くので切り上げ）
+  return { extra: m, unlocks, pct: m > 0 ? price / (m * unlocks) : Infinity, winners: unlocks ? won / P : 0, down, k, q };
 }
 export const KEYS = MAPS.flatMap((m) => W[m].rooms.map((r) => ({ map: m, r, key: r.key }))).filter((x) => !ONLY || ONLY.includes(x.key));
 if (process.argv[1]?.endsWith('keys.mjs')) {
@@ -80,7 +81,7 @@ if (process.argv[1]?.endsWith('keys.mjs')) {
     data.push({ map, key, price, uses, normal50: t[0], kimitsu50: t[1], gokuhi50: t[2], zetsumitsu50: t[3], live45: low });
   }
   fs.writeFileSync(`${DATA}/${OUT}.json`, JSON.stringify(data, null, 1));
-  fs.writeFileSync(`${DATA}/${OUT}.md`, `# 鍵の回収に要る使用回数の割合（自動）\n\n\`node tools/economy/keys.mjs --out ${OUT}\`。種 ${L.SEED}、箱の標本 ${N}、試行 ${T}。「追加純益」は1回の開錠で鍵なしより多く持ち帰る売値の期待値（万₵、括弧内）。「回収に要る割合」= 鍵代 × 1回で減る回数（1・2・4・6） ÷ (追加純益 × 全回数)。目標40〜50%。「黒字」は全回数を使い切った人（端数の回数は使わない）のうち合計が鍵代以上になる割合で、別の指標。500万以上の品とダイヤは除く。普通の箱と入れ替える（時間は同じ）仮定で、部屋までの移動や危険の差は入れていない。\n\n`
+  fs.writeFileSync(`${DATA}/${OUT}.md`, `# 鍵の回収に要る使用回数の割合（自動）\n\n\`node tools/economy/keys.mjs --out ${OUT}\`。種 ${L.SEED}、箱の標本 ${N}、試行 ${T}。「追加純益」は1回の開錠で鍵なしより多く持ち帰る売値の期待値（万₵、括弧内）。「回収に要る割合」= 鍵代 ÷ (追加純益 × 開けられる回数)。開けられる回数 = 使用回数 ÷ 1回で減る回数（1・2・4・6）の切り上げ。目標40〜50%。「黒字」は開けられる回数を使い切った人のうち合計が鍵代以上になる割合で、別の指標。500万以上の品とダイヤは除く。普通の箱と入れ替える（時間は同じ）仮定で、部屋までの移動や危険の差は入れていない。\n\n`
     + table(['マップ', '鍵', '鍵代', '回数', '部屋の組', 'ノーマル', '機密', '極秘', '絶密', '生還45% N', 'K', 'G', 'Z', '黒字 N', 'K', 'G', 'Z'], rows));
   log(fs.readFileSync(`${DATA}/${OUT}.md`, 'utf8'));
   process.exit(0);

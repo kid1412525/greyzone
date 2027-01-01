@@ -17,12 +17,14 @@ import { uiNew } from './theme.js';
 import { touchMode } from '../touch-mode.js';
 import { shellHTML, updateShell, shellClick, fitBody, mountNewButton } from './shell.js';   // 新しい外枠
 import { mountHome, mountChara, homeClick, bindStage } from './home.js';
+import { mountRebuy } from './rebuy.js';
 import { itemIcon } from './icons.js';
 import { mountSettingsUI, muteBtn } from './settings-ui.js';
 import { prefs as gzPrefs } from '../settings.js';
 import { mountBase } from './base-ui.js';
 import { FACILITIES, RECIPES } from '../base.js';
 import { insuranceDialog } from './insurance-ui.js';
+import { deployQuote, shortReason } from '../deploy-quote.js';
 import { deployCheck } from './deploy-check.js';   // 防具の耐久・金庫の中身の警告
 import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } from './tasks-ui.js';
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
@@ -159,6 +161,7 @@ export class Hideout {
     const body = this.root.querySelector('[data-body]');
     body.innerHTML = this.resultHTML(result);
     this.countUpResult(body);   // マッチ結果の数字もロビーの資金と同じく増えていく
+    mountRebuy(this, body, result);   // 死亡前の装備の買い直し
     const st = result.status;
     this.sfx(st === 'survived' ? 'buy' : 'uiClick');
   }
@@ -590,13 +593,17 @@ export class Hideout {
     }
     this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n), onRepair: () => this.onInvChange() }); this.busy = false;
     if (!checked || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
+    // 最後の確認（修理で資金が減った後など）: 必ず引かれる費用が払えないなら、何も払わずに戻る
+    const bossPending = this.game?.bossRaidPending === mapId;
+    const quote = deployQuote(p, { mode: bossPending ? 'boss' : special ? 'ops' : 'normal', map: mapId, tier: bossPending ? this.game.bossRaidTier : this.game?.raidTierChoice || 'normal', special, ...sink });
+    if (quote.short) { if (this.game) this.game.weeklyOpChoice = null; this.sfx('uiError'); toast(shortReason(quote), 'warn'); return; }
     if (special) {
       const op = specialOp(special);
       this.busy = true; const ok = await uiConfirm(`特別作戦「${op.name}」の入場料 ₵${op.fee.toLocaleString('ja-JP')} を払って出撃しますか？`, { title: '入場料', titleEn: 'ENTRY FEE', ok: '支払って出撃', sub: '払うのは出撃が始まった時。死んでも戻らない。' }); this.busy = false;
       if (!ok || this.mode !== 'menu') return;
       if (this.game) { this.game.weeklyOpChoice = null; this.game.specialChoice = special; }
     }
-    this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
+    this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n), reserve: quote.fixed }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
     if (this.game) this.game.sinkChoice = sink;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }
