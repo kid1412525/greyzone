@@ -54,6 +54,8 @@ import { migrateEcon } from './econ-migrate.js';
 import { applyKeyUses } from './economy.js';
 import { drawDiamond, placeDiamond, endDiamond } from './diamond.js';
 import { drawJackpot, placeJackpot } from './jackpot.js';
+import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts } from './raid-ledger.js';
+import { ledgerResultUI } from './ui/ledger-ui.js';
 import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
@@ -481,6 +483,7 @@ class Game {
     const own = (it) => { this.startUids.add(it.uid); for (const m of Object.values(it.mods || {})) if (m) own(m); };   // fitted parts too: taking one off does not make it loot
     this.allCarried().forEach(own);
     this.startValue = P.carriedValue();
+    this.startUnits = units(ledgerCarried(P));   // 収支の記録 (src/raid-ledger.js)
     this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
@@ -559,7 +562,7 @@ class Game {
     this.map.toggle(false);
     this.input.exitLock();
     const found = this.allCarried().filter((it) => !this.startUids.has(it.uid));
-    const wasScav = !!this.scavRun;   // scavSettle() clears scavRun
+    const wasScav = !!this.scavRun, wasTicket = !!this.ticketRun;   // scavSettle() clears scavRun
     let kept = found;
     if (status !== 'survived') {
       const secure = new Set();
@@ -587,6 +590,8 @@ class Game {
     rankAfterRaid(this);   // online ranking (src/online/rank.js; does nothing until a server is set up and the player joined)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
+    const issued = !!(this.scavRun || this.ticketRun);
+    const ledgerNow = ledgerCarried(P), ledgerEnd = units(ledgerNow);
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
     if (this.ticketRun) { const r = settleTicket(this); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`貸し出し装備を返却した。拾った品 ${r.moved}点を倉庫へ${r.mailed ? `（${r.mailed}点は郵便受け）` : ''}`, 'info')), 900); }   // 無料チケット
     let wopsRes = null; try { wopsRes = weeklyRaidSettle(this, status, { foundValue: status === 'survived' ? gained : 0, kills: this.player.kills, xp: progress.xp }); } catch (e) { console.error('[weekly-ops]', e); }   // 特殊作戦ボーナス (src/weekly-ops.js)
@@ -598,6 +603,11 @@ class Game {
       if (cashIn > 0) { earn(P, cashIn, 'cash'); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
     try { fixNesting(this.profile); autoInstallBoxes(this.profile); } catch (e) { console.error(e); }   // bags / rigs / stash boxes packed during the raid → unpacked to the stash (boxes → free install slot)
+    let ledgerRec = null;
+    try {
+      ledgerRec = addRecord(P, { at: Date.now(), status, map: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal',
+        ...ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P) }) });
+    } catch (e) { console.error('[ledger]', e); }
     this.profile.save();
     if (dia?.first) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('ダイヤモンド「紅涙」を初めて持ち帰った', 'good')), 2000);
     this.bots.clear();
@@ -624,6 +634,7 @@ class Game {
     showAfterRaid(this.hideout.root, baseRes);
     if (wopsRes) showWeeklyResult(this.hideout.root, wopsRes);
     if (scavRes) scavResultUI(this.hideout.root, scavRes);
+    ledgerResultUI(this.hideout.root, ledgerRec);
     seasonResultUI(this.hideout.root, seasonRes);
     this.slowMo = 1; if (this.killcam) this.killcam.on = false;
     if (status === 'killed') showDeathRecap(this.hideout.root, this.deathRecap);   // killcam.js

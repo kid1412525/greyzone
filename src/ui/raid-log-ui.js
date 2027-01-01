@@ -1,6 +1,7 @@
 // GREYZONE — 持ち帰り履歴 UI (record tab): the raid list, and the detail sheet that shows the
 // loadout exactly as it was brought out (equipment, rig / backpack / pockets / secure pouch grids
 // with their item positions). Data: src/raid-log.js (profile.raidLog[i].snap).
+import { ledgerHTML } from './ledger-ui.js';
 import { ITEMS, def } from '../items.js';
 import { Grid, containerGrid, sizeOf, itemValue } from '../inventory.js';
 import { rarityColor } from '../rarity.js';
@@ -43,7 +44,7 @@ export function raidLogHTML(p) {
       <span class="gz-rl-p ${(r.profit || 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${signed(r.profit)}</span>
     </button>`;
   }).join('');
-  return `<div class="gz-rlog">
+  return `${ledgerHTML(p)}<div class="gz-rlog">
     <h4>持ち帰り履歴<em>EXTRACTION LOG</em><span>${log.length ? `直近 ${log.length} 回 · 合計 ₵ ${fmt(total)} · 行をクリックで詳細` : ''}</span></h4>
     ${rows || '<div class="gz-rl-none">まだ記録がない。出撃して持ち帰った物資がここに残る（直近50回）。</div>'}
   </div>`;
