@@ -11,7 +11,9 @@ import { BIND } from './input.js';
 export const SETTINGS_KEY = 'greyzone_settings_v1';
 export const PREF_DEFAULTS = { homeV2: false, uiNew: true, uiScale: 1, fxLevel: 'std', homeFx: true, hudOp: {}, hudSz: {}, lootHud: 'flash', tabHide: {}, trackTasks: [],   // 新しい画面 (src/ui/theme.js, hud-new.js, tab-stats.js)
   adsSens: 1, invertY: false, wheelInvert: false, fov: 72, sfxVol: 1, musicVol: 0.5, ambVol: 0.35, gunVol: 1, stepVol: 1, voiceVol: 1, uiVol: 1, mutes: {}, leanToggle: false, soundHud: true, soundHudOpacity: 0.85, mmOn: true, mmSize: 'm', mmRotate: true, mmMarks: true, mmOpacity: 0.85,   // mm*: HUD minimap (src/minimap.js)
-  touchMode: 'auto', touchSens: 1, touchLayout: {}, touchOpacity: 1, gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', gfxBlood: 'on', audioQ: 'auto', secureMin: 50000, autoFullscreen: true, autoKeys: true, rareFx: true };   // autoKeys: 出撃時にカードキーを1枚ずつ鍵ポーチへ (keycards.js)   // autoFullscreen: 出撃時に全画面 (tab-guard.js — keyboard lock so Ctrl+数字 / Ctrl+W stay in the game)   // secureMin: raid F-pickup sends items worth ≥ this to the secure pouch first (0 = off)   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
+  touchMode: 'auto', touchSens: 1, touchLayout: {}, touchOpacity: 1, gfxAO: 'auto', gfxShadow: 'auto', gfxDOF: 'auto', gfxGrain: 'auto', gfxBlood: 'on', audioQ: 'auto', secureMin: 50000, autoFullscreen: true, autoKeys: true, rareFx: true,
+  // 感度と射撃の見た目（照準・視点）。見た目の値は弾の飛び方・反動の強さを変えない
+  hipSens: 1, fireSens: 1, sensX: 1, sensY: 1, zoomSens2: 1, zoomSens4: 1, zoomSens8: 1, fxShake: 0.5, fxKick: 1, fxSway: 1, fxShot: 'std' };   // autoKeys: 出撃時にカードキーを1枚ずつ鍵ポーチへ (keycards.js)   // autoFullscreen: 出撃時に全画面 (tab-guard.js — keyboard lock so Ctrl+数字 / Ctrl+W stay in the game)   // secureMin: raid F-pickup sends items worth ≥ this to the secure pouch first (0 = off)   // audioQ: 'auto' | 'high' | 'lite' (audio.js setLite)   // leanToggle: stance.js, soundHud*: sound-hud.js, gfx*: postfx.js ('auto' = follow the quality preset)
 export const prefs = { ...PREF_DEFAULTS };
 let overrides = {};
 const DEFAULT_BIND = {};
@@ -138,10 +140,16 @@ export function setPref(k, v) {
   saveSettings();
   if (k === 'rareFx') globalThis.document?.documentElement.classList.toggle('gz-norarefx', !v);   // src/ui/diamond-fx.js
 }
-/** Look multipliers: ADS sensitivity blends in with aim progress; invert Y flips pitch. */
-export function lookMul(adsK = 0) {
-  const m = 1 + ((+prefs.adsSens || 1) - 1) * Math.min(1, Math.max(0, adsK));
-  return { x: m, y: m * (prefs.invertY ? -1 : 1) };
+/** 「照準・視点」の初期化で戻す項目（通常感度は game.settings.sens なので画面側で戻す） */
+export const LOOK_KEYS = ['adsSens', 'hipSens', 'fireSens', 'sensX', 'sensY', 'zoomSens2', 'zoomSens4', 'zoomSens8', 'invertY', 'fov', 'fxShake', 'fxKick', 'fxSway', 'fxShot'];
+export function resetLook() { for (const k of LOOK_KEYS) prefs[k] = PREF_DEFAULTS[k]; saveSettings(); }
+/** 覗いた倍率ごとの感度の項目（2倍未満は ADS 感度だけ） */
+export const zoomSensKey = (zoom) => (zoom >= 8 ? 'zoomSens8' : zoom >= 4 ? 'zoomSens4' : zoom >= 2 ? 'zoomSens2' : null);
+/** Look multipliers: hip / ADS (+ per magnification) blend with aim progress, firing adds its own, then horizontal / vertical; invert Y flips pitch. */
+export function lookMul(adsK = 0, zoom = 1, firing = false) {
+  const k = Math.min(1, Math.max(0, adsK)), n = (key) => +prefs[key] || 1, zk = zoomSensKey(zoom);
+  const hip = n('hipSens'), m = (hip + (n('adsSens') * (zk ? n(zk) : 1) - hip) * k) * (firing ? n('fireSens') : 1);
+  return { x: m * n('sensX'), y: m * n('sensY') * (prefs.invertY ? -1 : 1) };
 }
 export const fovBase = () => +prefs.fov || 72;
 /** Push SFX / music volumes into the audio engine (it stores them until its context exists). */

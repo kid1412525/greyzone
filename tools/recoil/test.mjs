@@ -390,6 +390,20 @@ for (const rate of [3, 6]) {
   }
   ok('予想図: 連射の各発の縦が実際の反動と一致（乱数を平均にした時）', worst < 0.001, `差 最大 ${worst.toExponential(1)}度`);
 }
+// ---------------- 感度と見た目の設定 ----------------
+{
+  const { prefs, lookMul, resetLook, PREF_DEFAULTS } = await import('../../src/settings.js');
+  ok('設定の初期値: 画面揺れは半分、感度の倍率はすべて1', prefs.fxShake === 0.5 && [lookMul(0), lookMul(1, 4, true), lookMul(0.5, 8)].every((m) => m.x === 1 && m.y === 1));
+  const kicks = () => { const S = setup({ id: 'w_fal' }); for (let i = 0; i < 40; i++) S.step(1 / 60, { fire: true, press: i === 0 }); return JSON.stringify(S.g.recoilLog.map((k) => [k.p, k.y])) + S.P.pitch; };
+  const base = kicks();
+  Object.assign(prefs, { fxShake: 0, fxKick: 0, fxSway: 0, fxShot: 'lite' });
+  ok('見た目の設定を変えても反動と視点は同じ', kicks() === base);
+  Object.assign(prefs, { hipSens: 0.5, adsSens: 0.8, zoomSens4: 0.5, fireSens: 0.6, sensX: 1.2, sensY: 0.7 });
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  ok('感度: 腰だめ・ADS・倍率別・射撃中・縦横が掛かる', near(lookMul(0, 4).x, 0.6) && near(lookMul(1, 1.25).x, 0.96) && near(lookMul(1, 4).x, 0.48) && near(lookMul(1, 4, true).y, 0.168), JSON.stringify(lookMul(1, 4, true)));
+  resetLook();
+  ok('初期化で全部戻る', ['fxShake', 'fxKick', 'fxSway', 'fxShot', 'hipSens', 'adsSens', 'zoomSens4', 'fireSens', 'sensX', 'sensY'].every((k) => prefs[k] === PREF_DEFAULTS[k]));
+}
 (await import('./master.mjs')).default(ok);
 process.stdout.write(bad ? `失敗 ${bad} 件\n` : '全部通った\n');
 process.exit(bad ? 1 : 0);

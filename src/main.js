@@ -1095,10 +1095,11 @@ class Game {
       roll += e * 1.2; pitch = lerp(pitch, -0.2, e);
     }
     if (P.downed) { const e = clamp(P.downed.age / 0.9, 0, 1); roll += 0.32 * e * (2 - e); }      // on the side
-    const sh = this.shake * this.shake;
     const vc = this.vm.cam;   // melee swings turn the picture a little (never the aim)
-    cam.rotation.set(pitch + vc.x + (Math.random() - 0.5) * sh * 0.05, P.yaw + vc.y + (Math.random() - 0.5) * sh * 0.05, roll + vc.z);
     const it = P.item, d = it ? wstats(it) : null;
+    // 画面揺れ（設定で調整、初期値は半分）。覗いている間は中心（＝弾の向き）をずらさず傾きだけにし、倍率が高いほど小さくする
+    const sh = this.shake * this.shake * prefs.fxShake * 0.05, off = sh * (1 - P.adsK);
+    cam.rotation.set(pitch + vc.x + (Math.random() - 0.5) * off, P.yaw + vc.y + (Math.random() - 0.5) * off, roll + vc.z + (Math.random() - 0.5) * sh * P.adsK / Math.max(1, d?.adsZoom || 1));
     const scoped = this.hud.update(dt, { timeLeft: this.timeLeft, extracts: this.extracts, prompt, extracting: this.extracting && this.extracting.left > 0 ? this.extracting : null });
     const zoom = d ? (scoped ? d.adsZoom * 1.6 : lerp(1, clamp(d.adsZoom, 1, d.glassZoom || 1.6), P.adsK)) : 1;   // variable optics (optics.js) may go below 1.6x
     const fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fovBase() + P.sprintK * 4) / 2) / zoom) * 180 / Math.PI;   // fovBase: settings.js

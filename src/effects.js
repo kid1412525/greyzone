@@ -192,7 +192,7 @@ export class Effects {
   }
   /** World side of the player's own shot: light on the surroundings, smoke in front of the barrel (the flame itself: src/fx/gunflame.js). */
   ownShot(pos, dir, wd) {
-    const F = flameOf(wd?.cls), sup = wd?.suppressed; if (!sup) this.flashLight(pos, 30 * F[3] * (wd?.rpm >= 750 ? 0.6 : 1), 0.05, '#ffb469', 22); if (this.vac(pos)) return;
+    const F = flameOf(wd?.cls), sup = wd?.suppressed, lite = prefs.fxShot === 'lite'; if (!sup) this.flashLight(pos, 30 * F[3] * (wd?.rpm >= 750 ? 0.6 : 1) * (lite ? 0.4 : 1 + 0.4 * this.openDark(pos)), 0.05, '#ffb469', 22); if (this.vac(pos) || lite) { if (lite) this.barrel = null; return; }
     const B = (this.barrel ||= { heat: 0, t: 0, acc: 0 }); B.heat = Math.min(13, B.heat + (sup ? 1.7 : 1) * (F[4] > 1.5 ? 2.5 : 1)); B.t = 0;
     for (let i = 0; i < 2; i++) this.puffs.emit({ kind: PUFF, f0: i ? WISPY : RAGGED, f1: rand(0, 16), fps: 16, rot: rand(0, TAU), rotV: rand(-1, 1), x: pos.x + dir.x * 0.08, y: pos.y + dir.y * 0.08, z: pos.z + dir.z * 0.08, vx: dir.x * rand(1.6, 4) + rand(-0.3, 0.3), vy: dir.y * 3 + rand(0.05, 0.45), vz: dir.z * rand(1.6, 4) + rand(-0.3, 0.3), r: 0.62, g: 0.61, b: 0.59, a: rand(0.2, 0.34) * Math.min(1.6, F[4]), life: rand(0.35, 0.8), s0: 0.05, s1: rand(0.28, 0.5) * (F[4] > 1.5 ? 1.5 : 1), drag: 5, grav: -0.2, wind: 0.9, soft: 0.12, near: 0.45, fin: 0.04, fout: 0.15 });
   }
