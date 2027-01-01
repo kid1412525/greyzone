@@ -7,11 +7,12 @@
 // A snapshot left behind by a closed tab is restored on the next boot (before Profile.load).
 // ============================================================
 import { Profile } from '../inventory.js';
+import { saveKey } from '../econ-save.js';
 import { toast } from './inventory-ui.js';
 import { openRangeArmory } from './range-armory.js';   // 武器庫: all weapons / all parts
 
-const SAVE_KEY = 'greyzone_profile_v1';      // inventory.js save slot
-const SNAP_KEY = 'greyzone_range_snapshot';
+const SAVE_KEY = saveKey('greyzone_profile_v1');      // inventory.js save slot (?testsave は別の名前)
+const SNAP_KEY = saveKey('greyzone_range_snapshot');
 
 // boot recovery: the tab was closed inside the range → put the pre-range profile back
 try {
