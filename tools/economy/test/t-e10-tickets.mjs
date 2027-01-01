@@ -1,6 +1,6 @@
 // E10 無料チケット: 支給、時計戻し、上限、消費、貸した品が残らない（売る道が無い）、自分の装備は戻る。
 import { test, done, assert, ITEMS, Profile, Grid, newItem, load, itemValue } from './h.mjs';
-const T = await load('tickets.js'), S = await load('econ-save.js'), I = await load('inventory.js'), K = await load('keycase.js'), E = await load('economy.js');
+const T = await load('tickets.js'), S = await load('econ-save.js'), I = await load('inventory.js'), M = await load('mag-mix.js'), K = await load('keycase.js'), E = await load('economy.js');
 const DAY = 86400000, t0 = new Date(2027, 0, 1, 12).getTime();
 const prof = () => { const p = Profile.starter(); p.econ = S.newEcon(t0); return p; };
 const all = (p) => { const out = []; const walk = (it) => { if (!it) return; out.push(it); Object.values(it.mods || {}).forEach(walk); it.grid?.items.forEach(walk); }; for (const s of I.SLOTS) walk(p.equip[s]); for (const g of [p.pockets, p.secure, p.keys, p.stash]) g?.items.forEach(walk); return out; };
@@ -43,5 +43,28 @@ await test('読み込み直しても自分の装備が戻る（チケットは�
   assert.equal(JSON.stringify(I.SLOTS.map((s) => q.equip[s]?.id)), own);
   assert.equal(all(q).filter((x) => x.loan).length, 0);
   assert.equal(q.econ.ticket.low, 0);
+});
+await test('自分で拾った同じ弾・薬・部品は引かれない（弾倉の混在・分割も）', () => {
+  const p = prof(); T.refreshTickets(p, t0);
+  const game = { profile: p };
+  assert.ok(T.beginTicket(game, 'low'));
+  const gun = p.equip.primary, loanId = gun.ammoType, bag = p.equip.backpack.grid;
+  assert.equal(loanId, 'loan_a_9ap');
+  assert.ok(ITEMS[loanId].loanOnly && !Object.keys(ITEMS).includes(loanId));
+  // 拾った同じ弾 40 発と包帯、貸し弾の分割、銃に自分の弾 10 発を上から足す、拾った銃に貸し弾を入れる
+  assert.ok(bag.autoAdd(newItem('a_9ap', { count: 40 })));
+  assert.ok(bag.autoAdd(newItem('m_band')));
+  assert.ok(p.secure.autoAdd(newItem(loanId, { count: 5 })));
+  assert.equal(E.refValue(newItem(loanId, { count: 30 })), 0); assert.ok(K.unsellable(newItem(loanId)));
+  gun.loaded -= 10; M.addRounds(gun, 'a_9ap', 10);
+  const other = newItem('w_vk5', { loaded: 12, ammoType: loanId }); M.addRounds(other, 'a_9ap', 3); assert.ok(bag.autoAdd(other));
+  T.settleTicket(game);
+  const xs = all(p);
+  assert.equal(xs.filter((x) => x.loan || ITEMS[x.id]?.loanOnly).length, 0);
+  assert.ok(xs.every((x) => !ITEMS[x.ammoType]?.loanOnly && (x.under || []).every((u) => !ITEMS[u.id]?.loanOnly)));
+  const loose = xs.filter((x) => x.id === 'a_9ap').reduce((n, x) => n + x.count, 0);
+  assert.equal(loose, 40 + 10);   // 拾った 40 + 貸し銃に込めた自分の 10
+  const g = xs.find((x) => x.uid === other.uid); assert.equal(g.loaded, 3); assert.equal(g.ammoType, 'a_9ap');
+  assert.equal(xs.filter((x) => x.id === 'm_band' && !x.loan).length >= 1, true);
 });
 done('E10 無料チケット');
