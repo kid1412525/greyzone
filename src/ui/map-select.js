@@ -10,7 +10,7 @@ import { raidConditionsHTML, bindRaidConditions } from './raid-conditions.js';
 import { playerLevel } from '../progress.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き脱出 / 空中補給 rows
 import { ticketBoxHTML, ticketClick, takeTicketChoice } from './ticket-box.js';
-import { specialBoxHTML, specialClick, takeSpecialChoice } from './special-box.js';
+import { specialBoxHTML, specialClick, takeSpecialChoice, hardClick } from './special-box.js';
 import { sinkBoxHTML, sinkClick, resetSinkChoice, sinkChoice } from './sink-box.js';
 import { deployQuote, shortReason } from '../deploy-quote.js';
 import { costHTML } from './deploy-cost.js';
@@ -223,7 +223,8 @@ export function openMapSelect(game, { sfx } = {}) {
         refreshBf();
         sfx?.('uiClick'); return;
       }
-      if (sinkClick(e.target)) { sfx?.('uiClick'); return; }
+      if (hardClick(e.target)) { sfx?.('uiClick'); return; }
+      if (sinkClick(e.target, sel, costs)) { sfx?.('uiClick'); costs(); return; }
       { const op = specialClick(e.target); if (op) { sfx?.('uiClick'); wopsBox?.clear(); pick(op.map); deployAs('ops', { special: op.id }); return; } }
       if (ticketClick(e.target)) { sfx?.('uiClick'); wopsBox?.clear(); done(sel); return; }
       const a = e.target.closest('[data-a]')?.dataset.a;

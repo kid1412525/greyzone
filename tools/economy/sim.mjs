@@ -62,12 +62,13 @@ const LAYER = { 初心者: { boxes: [4, 9], live: 0.30, boss: 0.03, drop: 0.15, 
 const KILL = { normal: { drifter: 2, mercenary: 0.5, guard: 0.5 }, kimitsu: { drifter: 3, mercenary: 1, guard: 1 }, gokuhi: { drifter: 3, mercenary: 2, guard: 1.5 }, zetsumitsu: { drifter: 3, mercenary: 2.5, guard: 2 } }, SECURE = { normal: 4, kimitsu: 6, gokuhi: 9, zetsumitsu: 9 };
 const pois = (x) => { const f = Math.floor(x); return f + (Math.random() < x - f ? 1 : 0); }, BOSSES = Object.entries(Bosses.BOSSES);
 const RED_GUN = new Set(['w_m7', 'w_mrad', 'w_kb']);
-function raid(layer, tier, live, bare = false) {
+function raid(layer, tier, live, bare = false, hunt = false) {
   const A = LAYER[layer], Q = POOL[tier], m = pick(MAPS), all = W[m].list, open = all.filter((l) => !l.room), ex = Math.round(all.length * EXTRA[tier]), S = [];
   const n = A.boxes[0] + Math.floor(Math.random() * (A.boxes[1] - A.boxes[0] + 1)), used = new Set();
   for (let i = 0; i < n; i++) { let j, k = 0; do j = Math.floor(Math.random() * (open.length + ex)); while (used.has(j) && k++ < 20); used.add(j); let l = open[j]; if (!l) { const r = Math.random() * 7.5, t = r < 3 ? 'jacket' : r < 5 ? 'toolbox' : r < 6.5 ? 'medcase' : 'weaponbox'; l = { type: t, table: t }; } S.push(['箱', pick(Q[tableOf(l)])]); }
   for (const [k, x] of Object.entries(KILL[tier])) for (let c = pois(x * A.kill); c > 0; c--) S.push(['敵', pick(Q['c:' + k])]);
   const up = BOSSES.filter(([, d]) => (d.map || 'outskirts') === m && Math.random() < d.chance).slice(0, m === 'outskirts' ? 2 : 1); for (const [id] of up) if (Math.random() < A.boss) { S.push(['ボス', pick(Q['b:' + id])]); for (let c = 0; c < 2; c++) S.push(['ボス', pick(Q['e:' + id])]); }
+  if (hunt && !S.some((x) => x[0] === 'ボス')) { const [id] = pick(BOSSES.filter(([, d]) => (d.map || 'outskirts') === m)); S.push(['ボス', pick(Q['b:' + id])]); for (let c = 0; c < 2; c++) S.push(['ボス', pick(Q['e:' + id])]); }   // 指名討伐: 首領と護衛が必ず出る
   if (Math.random() < (Bounty.BOUNTY_CHANCE[tier] || 0) * A.boss) S.push(['ボス', pick(Q.tag)], ['ボス', pick(Q['c:mercenary'])]);
   { const c = A.drop / 2.45, b = Math.random() < 0.5 ? 0 : 1; [1, 1, 0.45].forEach((w, i) => { if (Math.random() < w && Math.random() < c) S.push(['空中補給', pick(Q[i === b ? 'airdrop*' : 'airdrop'])]); }); }
   if (m !== 'space' && Math.random() < A.convoy) S.push(['輸送車', pick(Q.convoy)]);
@@ -93,6 +94,7 @@ function run(layer, tier, live) {
   const S = (f, s) => Math.round(f(s));
   return { live, winMean: S(mean, win.map((x) => x.haul)), winMed: S((v) => quant(v, 0.5), win.map((x) => x.haul)), winBig: S(mean, win.map((x) => x.big)), keyShare: mean(win.map((x) => x.keys)) / mean(win.map((x) => x.haul)), deadNet: S(mean, dead.map((x) => x.net)), netMean: S(mean, a.map((x) => x.net)), netMed: S((v) => quant(v, 0.5), a.map((x) => x.net)), guns, src };
 }
+if (process.argv.includes('--sinks')) { await (await import('./sinks-plan.mjs')).run({ raid, LAYER, KIT, TIERS }); process.exit(0); }   // 使い道の案と試算（ECO-018）
 if (process.argv.includes('--split')) {
   // 純益の内訳（指示「絶密の純益の原因」）: 敵の装備・鍵・通常の戦利品に分ける。値は変えない。
   const rows = [];

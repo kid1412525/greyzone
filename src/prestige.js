@@ -2,7 +2,7 @@
 // GREYZONE — 超高額の名品・限定塗装・手袋と袖の色・展示室の内装（経済アップデート E12）。見た目だけで、強さは変わらない。
 // 買った物は profile.econ.prestige に残り、1つにつき1回だけ引き落とす。
 // ============================================================
-import { spend } from './econ-funds.js';
+import { spend, purchase } from './econ-funds.js';
 import { addTitleSource } from './achievements.js';
 
 export const PRESTIGE = [
@@ -32,6 +32,40 @@ export const HALL = [
   { id: 'hl_navy', name: '展示室の内装「群青」', price: 5000000, color: '#14306a' },
   { id: 'hl_gold', name: '展示室の内装「金箔」', price: 100000000, color: '#8a6a1c' },
 ];
+// ---- 週替わりの記念銘板（通し番号つき・性能なし）。月曜 0:00（日本時間）に名前が入れ替わる。各段、週に1点。
+export const WEEKLY_PRICES = [30000000, 100000000, 300000000];
+export const WEEKLY_RANK = ['銅の銘板', '銀の銘板', '金の銘板'];
+const THEMES = ['第七区の夜明け', '灰沢の水音', '北方の白夜', '霧ヶ崎の鐘', '灰浦の灯台', '軌道の残光', '天ノ岬の風', '復興の朝市', '名も無き碑', '帰還の旗'];
+const DAY = 86400000;
+export const weekNo = (now = Date.now()) => Math.floor((now + 9 * 3600000 + 3 * DAY) / (7 * DAY));   // 1970-01-01 は木曜
+export const weeklyGoods = (now = Date.now()) => { const week = weekNo(now); return WEEKLY_PRICES.map((price, tier) => ({ id: `wk_${week}_${tier}`, week, tier, price, name: `${WEEKLY_RANK[tier]}「${THEMES[week % THEMES.length]}」` })); };
+export const ownedWeekly = (p) => p?.econ?.weekly || [];
+export function buyWeekly(p, id, now = Date.now()) {
+  const g = weeklyGoods(now).find((x) => x.id === id);
+  if (!g || !p.econ || ownedWeekly(p).some((x) => x.id === id) || !(p.money >= g.price)) return false;
+  purchase(p, { id, cost: g.price });
+  (p.econ.weekly ||= []).push({ id, name: g.name, tier: g.tier, serial: ownedWeekly(p).length + 1, at: now });
+  return true;
+}
+// ---- 復興事業への出資。見返りのお金・品はない。口数の段階で称号が付く。
+export const DONATE_UNIT = 10000000;
+export const DONATE_STAGES = [
+  { n: 1, title: '出資者', town: '瓦礫の撤去が始まった' },
+  { n: 5, title: '井戸を掘った人', town: '水場が戻った' },
+  { n: 15, title: '灯りの支援者', town: '通りに灯りがついた' },
+  { n: 40, title: '町の後見人', town: '市場と診療所が開いた' },
+  { n: 100, title: '復興の立役者', town: '灰域に町が戻った' },
+];
+export const donated = (p) => p?.econ?.donate || 0;
+export function donate(p) {
+  if (!p?.econ || !(p.money >= DONATE_UNIT)) return false;
+  purchase(p, { id: 'donate', cost: DONATE_UNIT });
+  p.econ.donate = donated(p) + 1;
+  return true;
+}
+addTitleSource((p) => ownedWeekly(p).map((x) => ({ id: x.id, jp: x.name.replace(/^.*「(.*)」$/, '$1の記念者'), en: 'LIMITED', tier: 4 })));
+addTitleSource((p) => DONATE_STAGES.filter((s) => donated(p) >= s.n).map((s) => ({ id: `dn_${s.n}`, jp: s.title, en: 'RECONSTRUCTION', tier: 4 })));
+
 const ALL = [...PRESTIGE, ...LIMITED, ...OUTFITS, ...HALL];
 export const ownedPrestige = (p) => p?.econ?.prestige || [];
 export function buyPrestige(p, id) {

@@ -153,7 +153,7 @@ export class Minimap {
       if (m.opened || !place(m.pos.x, m.pos.z, true)) continue;
       c.fillStyle = '#ffd84a'; c.strokeStyle = '#000'; c.lineWidth = 1.2 * u;
       c.beginPath(); c.arc(this._x, this._y, 5 * u, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = '#000'; c.font = `700 ${Math.round(8 * u)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('¥', this._x, this._y + 0.5 * u);
+      c.fillStyle = '#000'; c.font = `700 ${Math.round(8 * u)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.icon || '¥', this._x, this._y + 0.5 * u);
     }
     // airdrops (src/airdrop.js)
     for (const a of g.airdrop?.list || []) {

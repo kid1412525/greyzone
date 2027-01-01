@@ -61,8 +61,14 @@ export const ROSTER = {
     desc: '軽機関銃と重装甲。制圧射撃で敵を釘付けにする。',
     K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 2], ['ar_assault', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.026, react: [0.25, 0.45], view: 55, hp: 1.8, burst: [6, 12], courage: 1, color: 0x33372f, pants: 0x262922 },
   },
+  elite: {
+    callsign: '黒鷲', en: 'BLACK EAGLE', role: '上級護衛', aid: 1500, roleEn: 'ELITE GUARD', tier: 4, price: 1000000, cut: 0, lv: 1, noShare: true,
+    desc: '少し丈夫な精鋭の護衛。黒と金の装備と専用の掛け声。戦利品は持ち帰らない。',
+    lines: { join: '黒鷲、護衛に就く。背中は預かった。', follow: ['影のように付く。', '鷲の目で見ている。'], hold: ['ここは一歩も通さない。', '持ち場は守り切る。'], move: ['先行する、道は開ける。', '鷲が飛ぶ、続け。'] },
+    K: { weapons: [['w_lm556', 1]], armor: [['ar_heavy', 1]], helmet: [['hm_heavy', 1]], ammo: 'a_556ap', aim: 0.02, react: [0.22, 0.4], view: 60, hp: 2.1, burst: [4, 10], courage: 1, color: 0x17181a, pants: 0x101112 },
+  },
 };
-export const ROSTER_ORDER = ['rookie', 'assault', 'medic', 'marksman', 'gunner'];
+export const ROSTER_ORDER = ['rookie', 'assault', 'medic', 'marksman', 'gunner', 'elite'];
 export const TIER_LABEL = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
 for (const [id, r] of Object.entries(ROSTER)) {
   KINDS['ally_' + id] = { name: `「${r.callsign}」`, faction: 'player', head: 0x8a6c55, hat: 'helmet', ...r.K };
@@ -80,9 +86,9 @@ export { MAX_HIRE };
 const MAT = new Map();
 const mat = (c, e = 0) => { const k = c + ':' + e; if (!MAT.has(k)) MAT.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: e ? c : 0, emissiveIntensity: e })); return MAT.get(k); };
 const BOX = new THREE.BoxGeometry(1, 1, 1);
-function decorate(b) {
+function decorate(b, elite) {
   const { torso, head } = b.m;
-  const band = (parent, x, y, z, sx, sy, sz, e = 0) => { const o = new THREE.Mesh(BOX, mat(0x4fb8ac, e)); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
+  const band = (parent, x, y, z, sx, sy, sz, e = 0) => { const o = new THREE.Mesh(BOX, mat(elite ? 0xc9a24a : 0x4fb8ac, e)); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
   band(torso, 0.2, 0.46, 0.0, 0.05, 0.07, 0.16);      // left shoulder IFF patch
   band(torso, -0.2, 0.46, 0.0, 0.05, 0.07, 0.16);
   band(head, 0, 0.2, -0.1, 0.06, 0.04, 0.06, 1.6);   // helmet IR strobe (glows)
@@ -354,7 +360,7 @@ export class SquadDirector {
     }
     if (this.members.length) {
       P.save();
-      setTimeout(() => this.radio(this.members[0], `${this.members.length > 1 ? '部隊' : '単独'}合流、指示を待つ。`), 1800);
+      setTimeout(() => this.radio(this.members[0], this.members[0].r.lines?.join || `${this.members.length > 1 ? '部隊' : '単独'}合流、指示を待つ。`), 1800);
     }
     this.ensureEl();
     this.renderPanel(true);
@@ -370,7 +376,7 @@ export class SquadDirector {
     b.awareness = 0;
     b.ctl = new AllyCtl(this, mem, slot);
     b.setState('squad');
-    decorate(b);
+    decorate(b, mem.id === 'elite');
     // friendly fire from the player: damage applies, warning instead of retaliation (hostileTo(player) is false)
     const hurt = b.hurt.bind(b);
     b.hurt = (part, res, from, attacker) => {
@@ -539,7 +545,8 @@ export class SquadDirector {
     for (const m of al) { m.bot.ctl.st.path = null; if (m.bot.state === 'squad') m.bot.moveDir = null; }
     g.audio.sfx('firemode', { volume: 0.7 });
     const lines = { follow: ['了解、ついて行く。', '追従する。', '後ろは任せろ。'], hold: ['了解、ここで待機する。', 'この位置を守る。', '待機、周囲警戒。'], move: ['了解、指定地点へ向かう。', '移動する、援護頼む。', '前進する。'] }[kind];
-    this.radio(pick(al), pick(lines));
+    const who = al.find((m) => m.r.lines) || pick(al);
+    this.radio(who, pick(who.r.lines?.[kind] || lines));
     this.renderPanel(true);
   }
 
@@ -605,8 +612,8 @@ export class SquadDirector {
       const share = [];
       if (status === 'survived' && b.alive && !m.downed) {   // downed at extraction = left behind
         const near = Math.hypot(b.pos.x - pl.pos.x, b.pos.z - pl.pos.z) < 18 || (ex && Math.hypot(b.pos.x - ex.x, b.pos.z - ex.z) < ex.r + 8);
-        if (near) {
-          fate = 'out';
+        if (near) fate = 'out';
+        if (near && !m.r.noShare) {
           const n = m.r.tier >= 3 ? 2 : 1;
           let picked = generateLoot('jacket', Math.random, n).items.filter((it) => it.id !== 'cash').slice(0, n);
           if (!picked.length) picked = [newItem(pick(['m_band', 'm_pain', 'l_bolts'].filter((id) => ITEMS[id])) || 'm_band')];

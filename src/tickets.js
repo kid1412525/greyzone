@@ -3,10 +3,10 @@
 // 状態は profile.econ.ticket。貸した品には loan を付け、出撃が終わったら全部取り上げる（売る道が無い）。
 // 自分の装備は別に預かって、終わったら戻す（読み込み直しても戻る）。
 // ============================================================
-import { Grid, SLOTS, newItem, newStacks, serializeItem, deserializeItem } from './inventory.js';
+import { sellValue, Grid, SLOTS, newItem, newStacks, serializeItem, deserializeItem } from './inventory.js';
 import { ITEMS } from './items.js';
 import { attachMod } from './mods.js';
-import { saveKey } from './econ-save.js';
+import { saveKey, KIT_COST } from './econ-save.js';
 import { ensureIns } from './insurance.js';
 import { mailPush } from './base.js';
 import { roundsOf } from './mag-mix.js';
@@ -40,6 +40,16 @@ export function refreshTickets(p, now = Date.now()) {
   if (d > t.midDay) { t.mid = Math.min(TICKET.mid.cap, t.mid + Math.floor(d / 3) - Math.floor(t.midDay / 3)); t.midDay = d; }
   while (t.highWait > 0 && t.high < TICKET.high.cap) { t.high++; t.highWait--; }
   return t.low + t.mid + t.high !== before;
+}
+/** 緊急支給: 現金と倉庫の売値を足しても装備をそろえられず、初級チケットも無い時に、1日1枚。渡したら true。
+ *  貸し出し装備なので売れない。拾った品は自分の物になる。 */
+export function emergencyTicket(p, now = Date.now()) {
+  const t = ensureTickets(p);
+  if (!t || t.low > 0 || !(p.money < KIT_COST) || dayNo(now) <= (t.aidDay || 0)) return false;
+  const stock = (p.stash?.items || []).reduce((a, it) => a + (sellValue(it) || 0), 0);
+  if (p.money + stock >= KIT_COST) return false;
+  t.low = 1; t.aidDay = dayNo(now);
+  return true;
 }
 /** 週間依頼を全部終えた週に1枚。満杯なら受け取り待ち。 */
 export function grantHigh(p, week) {

@@ -326,8 +326,8 @@ export class MapView {
       if (m.opened) continue;
       const x = this.wx(m.pos.x), y = this.wz(m.pos.z);
       c.fillStyle = '#ffd84a'; c.strokeStyle = '#000'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = '#000'; c.textAlign = 'center'; c.font = '700 11px sans-serif'; c.fillText('¥', x, y + 4); c.textAlign = 'left';
-      this.label(c, `偵察 ${Math.round(Math.hypot(m.pos.x - P.pos.x, m.pos.z - P.pos.z))}m`, x + 10, y + 4, '#ffd84a');
+      c.fillStyle = '#000'; c.textAlign = 'center'; c.font = '700 11px sans-serif'; c.fillText(m.icon || '¥', x, y + 4); c.textAlign = 'left';
+      this.label(c, `偵察 ${m.label ? `${m.label} ` : ''}${Math.round(Math.hypot(m.pos.x - P.pos.x, m.pos.z - P.pos.z))}m`, x + 10, y + 4, '#ffd84a');
     }
     // マップピン
     for (const pin of this.pins) {

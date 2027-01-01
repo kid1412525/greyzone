@@ -90,7 +90,7 @@ export function toast(msg, kind = 'info') {
 }
 
 /** Styled confirm dialog. Resolves true/false. */
-export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok = '実行 / CONFIRM', cancel = '取消 / CANCEL', danger = false, sub = '' } = {}) {
+export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok = '実行 / CONFIRM', cancel = '取消 / CANCEL', danger = false, sub = '', safe = false } = {}) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'gz-modal-wrap';
@@ -119,7 +119,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
     });
     window.addEventListener('keydown', onKey, true);
     document.body.appendChild(wrap);
-    wrap.querySelector('[data-a="ok"]').focus();
+    wrap.querySelector(safe ? '[data-a="cancel"]' : '[data-a="ok"]').focus();   // safe: Enter では進まない（お金が足りなくなる確認など）
   });
 }
 

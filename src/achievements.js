@@ -75,6 +75,10 @@ const V = {
   haul: (p) => Math.max(0, st(p).bestHaul || 0),
   money: (p) => p.money || 0,
   sinkSpent: (p) => p.econ?.sink?.spent || 0,   // 任意の支出 (src/sinks.js)
+  hunts: (p) => p.econ?.sink?.hunts || 0,   // 指名討伐 (src/sinks.js)
+  sopClears: (p) => Object.values(p.econ?.sop || {}).reduce((a, r) => a + (r.clears || 0), 0),   // 特別作戦の生還回数 (src/special-op.js)
+  donations: (p) => p.econ?.donate || 0,   // 復興事業 (src/prestige.js)
+  plaques: (p) => (p.econ?.weekly || []).length,   // 週替わりの記念銘板
   diaFound: (p) => (p.econ?.dia?.first?.found || st(p).diamonds > 0 ? 1 : 0),   // ダイヤを初めて見つけた (src/diamond.js)
   diamonds: (p) => st(p).diamonds || 0,   // ダイヤモンド「紅涙」持ち帰り数 (src/raid-log.js)
   search: (p, g) => g.s.search,
@@ -195,6 +199,10 @@ const BASE = [
   A('sink1', 'economy', 1, '道楽', 'INDULGENCE', '有料の手配と刻印に通算 ₵1,000,000 使う', 'sinkSpent', 1000000, { title: ['道楽者', 'BIG SPENDER'] }),
   A('sink2', 'economy', 2, '大盤振る舞い', 'LAVISH', '有料の手配と刻印に通算 ₵10,000,000 使う', 'sinkSpent', 10000000, { title: ['大盤振る舞い', 'LAVISH'] }),
   A('sink3', 'economy', 3, '灰域の後援者', 'PATRON', '有料の手配と刻印に通算 ₵100,000,000 使う', 'sinkSpent', 100000000, { title: ['後援者', 'PATRON'] }),
+  A('hunt1', 'economy', 1, '名指しの依頼', 'CONTRACT HUNTER', '指名討伐を 5 回手配する', 'hunts', 5, { title: ['指名屋', 'HUNTER'] }),
+  A('sop1', 'economy', 3, '作戦通', 'OPERATOR', '特別作戦から通算 10 回生還する', 'sopClears', 10, { title: ['作戦通', 'OPERATOR'] }),
+  A('donate1', 'economy', 3, '町を建て直す', 'REBUILDER', '復興事業に通算 15 口出資する', 'donations', 15, { title: ['再建者', 'REBUILDER'] }),
+  A('plaque1', 'economy', 2, '銘板蒐集', 'PLAQUE COLLECTOR', '週替わりの記念銘板を 3 点手に入れる', 'plaques', 3, { title: ['銘板の主', 'CURATOR'] }),
   // exploration
   A('search1', 'explore', 1, '漁り屋', 'SCAVENGER', 'コンテナ・死体から物資を 100 点発見する', 'search', 100, { money: 15000 }),
   A('search2', 'explore', 2, '物資の嗅覚', 'BLOODHOUND', 'コンテナ・死体から物資を 1,000 点発見する', 'search', 1000, { title: ['探索者', 'PATHFINDER'] }),

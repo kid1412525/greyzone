@@ -19,6 +19,8 @@ import { diamondRecordHTML } from './diamond-fx.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { lastMap } from './map-select.js';
 import { weeklyRecordHTML } from '../weekly-ops.js';   // 特殊作戦の記録
+import { SPECIAL_OPS, specialRecord } from '../special-op.js';
+import { ownedWeekly, donated, DONATE_UNIT } from '../prestige.js';
 import { shelfListHTML, shelfOnly, setShelfOnly, shelfNowCount } from './shelf-list.js';
 import * as H3D from '../hideout3d.js';   // roomCollection(on) is optional → called defensively
 
@@ -67,6 +69,8 @@ function overviewHTML(p) {
       </div>
     </section>
     ${weeklyRecordHTML(p)}
+    <section class="gz-rc-sec"><h4>特別作戦と出資<em>SPECIAL / FUNDING</em><span>指名討伐 ${p.econ?.sink?.hunts || 0} 回 ・ 復興出資 ${donated(p)} 口（₵${(donated(p) * DONATE_UNIT).toLocaleString('ja-JP')}） ・ 記念銘板 ${ownedWeekly(p).length} 点</span></h4>
+      <div class="gz-rc-table">${SPECIAL_OPS.map((o) => { const r = specialRecord(p, o.id); return `<div class="gz-rc-row" style="grid-template-columns:minmax(150px,2fr) 1fr 1fr 1fr"><b>${o.name}</b><span>生還 ${r.clears} 回</span><span>最短 ${r.best ? `${Math.floor(r.best / 60)}:${String(r.best % 60).padStart(2, '0')}` : '—'}</span><span>追加条件 ${r.hard} 回</span></div>`; }).join('')}${ownedWeekly(p).map((w) => `<div class="gz-rc-row" style="grid-template-columns:minmax(150px,2fr) 1fr"><b>${w.name}</b><span>第${w.serial}号</span></div>`).join('')}</div></section>
     <section class="gz-rc-sec"><h4>マップ別<em>BY MAP</em><span>脱出・最高収益は累計 / 生還率は直近の出撃</span></h4>${mapTableHTML(p)}</section>`;
 }
 

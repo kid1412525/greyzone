@@ -13,11 +13,13 @@ import { raidConditionsHTML, bindRaidConditions } from './raid-conditions.js';
 import { briefingHTML } from './raid-briefing.js';
 import { weeklyOpsHTML, bindWeeklyOps, commitWeeklyChoice, currentOps, RULES } from '../weekly-ops.js';
 import { scavDeployHTML, bindScavBox, scavCooldownLeft } from '../scav.js';
-import { specialBoxHTML, specialClick, takeSpecialChoice } from './special-box.js';
+import { specialBoxHTML, specialClick, takeSpecialChoice, hardClick } from './special-box.js';
 import { ticketBoxHTML, ticketClick, takeTicketChoice } from './ticket-box.js';
 import { SPECIAL_OPS } from '../special-op.js';
 import { TICKET } from '../tickets.js';
 import { sinkBoxHTML, sinkClick, resetSinkChoice, sinkChoice } from './sink-box.js';
+import { LOW_FUNDS } from '../sinks.js';
+import { ensureTickets, refreshTickets, emergencyTicket } from '../tickets.js';
 import { deployQuote, COST_ROWS } from '../deploy-quote.js';
 import { costHTML } from './deploy-cost.js';
 import { bossRaidDeployHTML, bindBossRaidBox, BR_LEVEL, brFee } from '../boss-raid.js';
@@ -50,7 +52,8 @@ export function openSortie(game, { sfx } = {}) {
     let lv = 1; try { lv = playerLevel(P); } catch (e) { /* */ }
     const gear = () => { try { return P.entryValue(); } catch (e) { return 0; } };
     let tier = raidTier(P); preloadMap(sel);
-    takeTicketChoice(); takeSpecialChoice(); resetSinkChoice();   // 前に開いた時の選択は残さない
+    takeTicketChoice(); takeSpecialChoice(); resetSinkChoice();
+    if (refreshTickets(P) | emergencyTicket(P)) P.save?.();   // 前に開いた時の選択は残さない
     const wrap = document.createElement('div'); wrap.className = 'gz-modal-wrap so-wrap';
     wrap.innerHTML = `<section class="so" role="dialog" aria-modal="true" aria-label="出撃先を選ぶ">
       <header class="so-top"><button class="so-back" data-a="cancel" title="拠点へ戻る (Esc)">${icon('back')}<span>戻る</span></button><h2>出撃先を選ぶ</h2>
@@ -99,13 +102,13 @@ export function openSortie(game, { sfx } = {}) {
       if (mode === 'boss') { const t = bossTier(); lock = lv < BR_LEVEL ? lockLevel(BR_LEVEL, lv) : RAID_TIERS[t].min > gear() ? lockGear(RAID_TIERS[t].min, gear()) : ''; }
       if (mode === 'ops' && !SPECIAL_OPS.some((o) => o.id === special) && !wops?.choice()) lock = lockHTML('右の一覧から作戦を選ぶ');
       if (mode === 'ticket' && !ticket) lock = lockHTML('右の欄でチケットを選ぶ');
-      if (!lock && q.short) { const why = [q.rows.entry && '参加費', q.rows.admission && '入場料', q.rows.escort && '護衛費', q.rows.intel && '偵察情報費'].filter(Boolean).join('＋'); lock = lockHTML(`資金が ${money(q.short)} 足りない`, `${why} ${money(q.fixed)}・所持 ${money(q.money)}`); }
+      if (!lock && q.short) { const why = [q.rows.entry && '参加費', q.rows.admission && '入場料', q.rows.escort && '護衛費', q.rows.intel && '偵察情報費', q.rows.hunt && '指名討伐費'].filter(Boolean).join('＋'); lock = lockHTML(`資金が ${money(q.short)} 足りない`, `${why} ${money(q.fixed)}・所持 ${money(q.money)}`); }
       return { lock, q }; };
     const goBox = () => { const s = state(), el = $('[data-so-go]'), k = ranked(P), rk = rankOf(k.rp), on = rankedOn(), rkOk = mode === 'normal' || mode === 'boss' || mode === 'ops';
       const sub = mode === 'ops' ? (special ? SPECIAL_OPS.find((o) => o.id === special).name : opShort(wop())) : mode === 'ticket' && ticket ? TICKET[ticket].name : mode === 'normal' || mode === 'boss' ? RAID_TIERS[mode === 'boss' ? bossTier() : tier].jp : '';
       const keep = document.activeElement?.dataset?.a === 'ok';
       $('[data-so-cost]').innerHTML = `<h3 class="u-h2">${icon('stash')}出撃費用</h3>${costHTML(s.q)}`;
-      el.innerHTML = `<div class="so-cost">${s.lock || `<p>出撃時合計 <b class="u-price">${s.q.total ? money(s.q.total) : 'なし'}</b></p>${s.q.total ? `<small class="so-br">${COST_ROWS.filter(([k]) => s.q.rows[k]).map(([k, n]) => `${n} ${money(s.q.rows[k])}`).join('・')}</small>` : ''}<small>出撃後の所持金 ${money(s.q.after)}${s.q.show ? `・生還時に追加 ${money(s.q.show.fee)}` : ''}</small>${s.q.shortIns ? `<small class="so-w">保険料まで払うには ${money(s.q.shortIns)} 不足</small>` : ''}`}
+      el.innerHTML = `<div class="so-cost">${s.lock || `<p>出撃時合計 <b class="u-price">${s.q.total ? money(s.q.total) : 'なし'}</b></p>${s.q.total ? `<small class="so-br">${COST_ROWS.filter(([k]) => s.q.rows[k]).map(([k, n]) => `${n} ${money(s.q.rows[k])}`).join('・')}</small>` : ''}<small>出撃後の所持金 ${money(s.q.after)}${s.q.show ? `・生還時に追加 ${money(s.q.show.fee)}` : ''}</small>${s.q.shortIns ? `<small class="so-w">保険料まで払うには ${money(s.q.shortIns)} 不足</small>` : ''}`}${mode === 'normal' && P.money < LOW_FUNDS && ensureTickets(P)?.low > 0 ? `<small class="so-w">資金が少ない。初級チケットの貸し出し装備なら、倒れても失う物がない（残り${ensureTickets(P).low}枚）。<button class="gz-btn" data-a="aid">チケットで出る</button></small>` : ''}
         ${rkOk ? `<button class="so-rk${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-ranked title="脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る。現在 ${esc(rk.name)} ${Math.round(k.rp)} RP"><i></i><span>ランクマッチ<small>${on ? `参加費 ${rk.fee || 0} RP` : 'オフ'}</small></span></button>` : ''}</div>
         <button class="u-btn pri so-ok" data-a="ok" ${s.lock ? 'disabled' : ''}><span>出撃する</span><small>${esc(mapMeta(sel).name)}${sub ? `・${esc(sub)}` : ''}</small></button>`;
       if (keep) el.querySelector('[data-a=ok]')?.focus(); };
@@ -138,7 +141,8 @@ export function openSortie(game, { sfx } = {}) {
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
       const q = (s) => e.target.closest(s); let b;
-      if (sinkClick(e.target)) { goBox(); click(); return; }
+      if (hardClick(e.target)) { click(); return; }
+      if (sinkClick(e.target, sel, goBox)) { goBox(); click(); return; }
       if ((b = q('.so-map'))) return pick(b.dataset.map);
       if ((b = q('[data-mode]'))) return setMode(b.dataset.mode);
       if ((b = q('[data-tier]'))) { if (b.disabled) return; tier = b.dataset.tier; setRaidTier(tier); info(); foot(); click(); return; }
@@ -147,6 +151,7 @@ export function openSortie(game, { sfx } = {}) {
       if ((b = q('[data-ticket]'))) { if (b.disabled) return; ticket = ticket === b.dataset.ticket ? null : b.dataset.ticket; foot(); click(); return; }
       const a = q('[data-a]')?.dataset.a;
       if (a === 'ok') go(); else if (a === 'cancel') { click(); done(null); }
+      else if (a === 'aid') { setMode('ticket'); ticket = 'low'; foot(); }
       else if (a === 'gear') { click(); done(null); game.hideout?.setTab('gear'); }
       else if (a === 'scavskip') { click(); scav.action(a); $('[data-so-money]').textContent = money(P.money); foot(); }
     }, { signal });

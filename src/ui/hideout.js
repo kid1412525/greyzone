@@ -25,6 +25,7 @@ import { mountBase } from './base-ui.js';
 import { FACILITIES, RECIPES } from '../base.js';
 import { insuranceDialog } from './insurance-ui.js';
 import { deployQuote, shortReason } from '../deploy-quote.js';
+import { fundsWarning, warningText } from '../sinks.js';
 import { deployCheck } from './deploy-check.js';   // 防具の耐久・金庫の中身の警告
 import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } from './tasks-ui.js';
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
@@ -43,7 +44,7 @@ import { mountRanking } from './online-rank.js';
 import { onlineReady } from '../online/rank.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeTicketChoice } from './ticket-box.js';
-import { takeSpecialChoice } from './special-box.js';
+import { takeSpecialChoice, takeSpecialHard } from './special-box.js';
 import { specialOp } from '../special-op.js';
 import { RAID_TIERS } from '../high-rate.js';
 import { TICKET, beginTicket, settleTicket, ticketTier } from '../tickets.js';
@@ -575,7 +576,7 @@ export class Hideout {
     const p = this.profile;
     this.sfx('uiClick');
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
-    const scav = takeScavChoice(), ticket = takeTicketChoice(), special = takeSpecialChoice(), sink = takeSinkChoice();
+    const scav = takeScavChoice(), ticket = takeTicketChoice(), special = takeSpecialChoice(), hard = takeSpecialHard(), sink = takeSinkChoice();
     if (this.game) this.game.specialChoice = null;
     if (!mapId || this.mode !== 'menu') return;
     if (ticket) { await this.deployTicket(ticket.kind, mapId, ticket.tier); return; }
@@ -597,11 +598,19 @@ export class Hideout {
     const bossPending = this.game?.bossRaidPending === mapId;
     const quote = deployQuote(p, { mode: bossPending ? 'boss' : special ? 'ops' : 'normal', map: mapId, tier: bossPending ? this.game.bossRaidTier : this.game?.raidTierChoice || 'normal', special, ...sink });
     if (quote.short) { if (this.game) this.game.weeklyOpChoice = null; this.sfx('uiError'); toast(shortReason(quote), 'warn'); return; }
+    {   // 任意の支出で、装備をそろえ直すお金が残らなくなる時は確かめる
+      const show = quote.show?.fee || 0, opt = quote.rows.admission + quote.rows.escort + quote.rows.intel + quote.rows.hunt + show;
+      const warn = opt && fundsWarning(p, quote.fixed + show);
+      if (warn) {
+        this.busy = true; const ok = await uiConfirm(`任意の手配に ₵${opt.toLocaleString('ja-JP')} を使います。このまま出撃しますか？`, { title: '資金の確認', titleEn: 'LOW FUNDS', ok: '支払って出撃', cancel: '戻って見直す', sub: warningText(warn), danger: true, safe: true }); this.busy = false;
+        if (!ok || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
+      }
+    }
     if (special) {
       const op = specialOp(special);
       this.busy = true; const ok = await uiConfirm(`特別作戦「${op.name}」の入場料 ₵${op.fee.toLocaleString('ja-JP')} を払って出撃しますか？`, { title: '入場料', titleEn: 'ENTRY FEE', ok: '支払って出撃', sub: '払うのは出撃が始まった時。死んでも戻らない。' }); this.busy = false;
       if (!ok || this.mode !== 'menu') return;
-      if (this.game) { this.game.weeklyOpChoice = null; this.game.specialChoice = special; }
+      if (this.game) { this.game.weeklyOpChoice = null; this.game.specialChoice = special; this.game.specialHard = hard; }
     }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n), reserve: quote.fixed }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
