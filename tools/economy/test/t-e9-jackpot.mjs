@@ -11,7 +11,7 @@ await test('10種の大きさ・値段・色・説明・アイコン・展示モ
   assert.equal(J.JACKPOT_IDS.length, 10);
   for (const [id, [w, h, v]] of Object.entries(WANT)) {
     const d = ITEMS[id];
-    assert.deepEqual([d.w, d.h], [w, h], id); assert.equal(E.sellBase(id), v, id); assert.equal(E.buyAmount(id), Infinity, id);
+    assert.deepEqual([d.w, d.h], [w, h], id); assert.equal(E.sellBase(id), v, id); assert.equal(E.refPrice(id), v, id); assert.equal(E.buyAmount(id), Infinity, id);
     assert.equal(Rar.rarityOf(id), 5, id); assert.ok(d.desc); assert.ok(JACKPOT_ICON[id]().startsWith('<svg'));
     assert.ok(models.includes(`  ${id}(k, m, d)`), id + ' の展示モデル');
     assert.ok(C.isCollectible(id) && C.isDisplayable(id), id);

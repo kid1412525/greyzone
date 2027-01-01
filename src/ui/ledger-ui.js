@@ -28,6 +28,7 @@ export function ledgerResultUI(root, r) {
   if (!card || !r) return;
   const el = document.createElement('div');
   el.className = 'gz-rlog';
-  el.innerHTML = `<h4>今回の収支<em>NET</em><span>${signed(r.net)}</span></h4>${tbl(['持ち帰り（未売却の評価）', '大物', '現金', '失った装備', '弾と薬', '修理', '保険料', '参加費'], [[yen(r.found), yen(r.big), yen(r.cash), yen(r.lost), yen(r.used), yen(r.repair), yen(r.insurance), yen(r.fee)]])}`;
-  card.appendChild(el);
+  el.innerHTML = `<h4>収支の内訳（売値で計算）<em>NET</em><span>${signed(r.net)}</span></h4>${tbl(['持ち帰り（未売却の評価）', '大物', '現金', '失った装備', '弾と薬', '修理', '保険料', '参加費'], [[yen(r.found), yen(r.big), yen(r.cash), yen(r.lost), yen(r.used), yen(r.repair), yen(r.insurance), yen(r.fee)]])}`;
+  const at = card.querySelector('.gz-res-ledger');
+  if (at) at.after(el); else card.appendChild(el);
 }
