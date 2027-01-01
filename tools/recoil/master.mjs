@@ -1,13 +1,24 @@
 // MASTER CUSTOM の判定・一式ボーナス・反動10%（本物の mods.js と player.js）。test.mjs が呼ぶ。
 import { ITEMS, run, seed, mods } from './rig.mjs';
 const MC = await import('../../src/master-custom.js');
-const { MASTER_PARTS } = await import('../../src/master-parts.js');
+const { MASTER_PARTS, MASTER_FORGE } = await import('../../src/master-parts.js');
+const { PART_FILES, TWO_PARTS } = await import('../../src/gun-files.js');
+const { heldModel } = await import('../../src/master-flag.js');
+const { ECON_TABLE } = await import('../../src/econ-table.js');
+const { FORGE, RELICS } = await import('../../src/boss-forge.js');
 const { isSignature, modFits, wstats, signatureSet, masterState } = mods;
 
 export default function (ok) {
   const ids = Object.keys(MC.MASTER);
   ok('MASTER: 公開前は伏せている', MC.MASTER_LIVE === false && !MC.isMasterLive());
   ok('MASTER: 新しい部品はゲームの品一覧に入っていない', Object.keys(MASTER_PARTS).length === 15 && Object.keys(MASTER_PARTS).every((k) => !ITEMS[k]));
+  const P15 = Object.entries(MASTER_PARTS);
+  ok('MASTER: 15点とも専用のモデル（手元用と軽い版）があり、公開前は先読みしない', P15.every(([, m]) => PART_FILES.includes(m.mesh) && TWO_PARTS.has(m.mesh) && heldModel(m.mesh)) && !heldModel('x_m7_grip'), P15.filter(([, m]) => !TWO_PARTS.has(m.mesh)).map(([k]) => k).join(' '));
+  ok('MASTER: 15点とも値段の表に行があり、店に並ばない', P15.every(([k]) => ECON_TABLE[k] && ECON_TABLE[k][1] === null && ECON_TABLE[k][2] === 41800 && ECON_TABLE[k][3] === 5));
+  ok('MASTER: 公開前は討伐工房に出ない', !FORGE.some((r) => MASTER_PARTS[r.part]));
+  const sum = (gun) => { const R = MASTER_FORGE.filter((r) => MASTER_PARTS[r.part].only[0] === gun), N = {}; for (const r of R) for (const [k, n] of r.need) N[k] = (N[k] || 0) + n; return { n: R.length, cost: R.reduce((a, r) => a + r.cost, 0), N }; };
+  const SRC = { w_rasetsu: ['w_kongo', 'l_kongo'], w_hakko: ['w_hisame', 'l_optic'], w_yoiyami: ['w_oboro', 'l_cmdkey'] };
+  ok('MASTER: 製作は1丁分で討伐章6・90万・元の銃1・遺品5', Object.entries(SRC).every(([g, [w, l]]) => { const s = sum(g); return s.n === 5 && s.cost === 900000 && s.N.l_bossmedal === 6 && s.N[w] === 1 && s.N[l] === 3 && s.N.relic === 2 && RELICS.includes(l) && ITEMS[w]; }));
   Object.assign(ITEMS, MASTER_PARTS);   // ここから先の試験だけで使う
   const gun = (id, extra = {}, skip = 0) => ({ id, uid: 1, mods: { ...Object.fromEntries(Object.entries(MC.MASTER[id].need).slice(skip).map(([s, p]) => [s, { id: p }])), ...extra } });
   const all = ids.flatMap((id) => Object.entries(MC.MASTER[id].need).map(([slot, p]) => [id, slot, p]));

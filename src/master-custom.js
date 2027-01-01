@@ -1,10 +1,11 @@
 // MASTER CUSTOM: 赤武器に専用パーツを必要な全部位へ付けた状態。判定と一式ボーナスの切り替えだけ（決定は docs の MASTER CUSTOM 節）。
-// 6丁の制作と検証が終わるまで MASTER_LIVE は false（効果も表示も出ない）。新しい15点のデータは master-parts.js（まだゲームに読ませない）。
+// 6丁の検証が終わるまで MASTER_LIVE（master-flag.js）は false（効果も表示も出ない）。新しい15点のデータは master-parts.js。
 import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';
 import { weaponId } from './weapon-stats.js';
+import { MASTER_LIVE } from './master-flag.js';
 
-export const MASTER_LIVE = false;
+export { MASTER_LIVE };
 let live = MASTER_LIVE;
 export const isMasterLive = () => live;
 /** テストだけが使う */

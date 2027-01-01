@@ -1,9 +1,10 @@
-// 羅刹・白虹・宵闇の専用パーツ15点のデータ（討伐工房で作る予定。非売・抽選に出ない）。性能は案。
-// まだゲームのどこからも読まない: ITEMS に入れるのは、3Dモデル・アイコン・値段の表の行がそろってから（MASTER CUSTOM の公開準備）。
+// 羅刹・白虹・宵闇の専用パーツ15点のデータ（討伐工房だけで作る。非売・抽選に出ない）。
+// items.js が MASTER_LIVE（master-flag.js）のときだけ ITEMS に入れる。モデル: public/models/mods/x_*.glb（tools/guns/parts_mc.py）、値段の行: docs/economy/prices.csv。
 const SET = { w_rasetsu: ['shotgun', '12g', '#5a1f1c'], w_hakko: ['dmr', '8.4', '#3a4450'], w_yoiyami: ['smg', '9x19', '#241f33'] };
+const MESH = { barrel: 'barrel', grip: 'grip', pgrip: 'pg', stock: 'stock', tactical: 'tac', muzzle: 'supp', mag: 'mag' };      // 部位 → ファイル名 x_<銃>_<これ>.glb
 const P = (gun, slot, model, short, name, stats, desc) => {
   const [cls, , color] = SET[gun];
-  return { name, short, type: 'mod', slot, only: [gun], fits: [cls], model, w: slot === 'barrel' || slot === 'stock' || slot === 'muzzle' ? 2 : 1, h: 1,
+  return { name, short, type: 'mod', slot, only: [gun], fits: [cls], model, mesh: `x_${gun.slice(2)}_${MESH[slot]}`, w: slot === 'barrel' || slot === 'stock' || slot === 'muzzle' ? 2 : 1, h: 1,
     price: 7000000, rarity: 'legendary', noTrade: true, color, desc: `${desc}【至宝】`, ...stats };
 };
 const cal = (gun) => ({ caliber: SET[gun][1] });
@@ -30,3 +31,12 @@ export const MASTER_PARTS = {
   md_yoiyami_mag: P('w_yoiyami', 'mag', 'extmag', '夜長', '宵闇専用 60連マガジン「夜長」', { ...cal('w_yoiyami'), magAdd: 20, reloadMul: 0.9, w: 1, h: 2 }, '60発を収める宵闇専用の弾倉。'),
   md_yoiyami_stock: P('w_yoiyami', 'stock', 'stk_fixed', '宵待', '宵闇専用 ストック「宵待」', { recoil: 0.68, stability: 22, holdAdd: 2, hip: 0.64, ergo: 24, balance: 8 }, '反動を受け流す宵闇専用のストック。'),
 };
+
+// 討伐工房の製作。1丁分で討伐章6・製作費90万・元のボス銃1・遺品5（自分の3と、どれでもよい2）。銃身がいちばん重い。
+const SRC = { w_rasetsu: ['w_kongo', 'l_kongo'], w_hakko: ['w_hisame', 'l_optic'], w_yoiyami: ['w_oboro', 'l_cmdkey'] };
+const OWN_RELIC = new Set(['md_rasetsu_grip', 'md_rasetsu_stock', 'md_hakko_supp', 'md_hakko_stock', 'md_yoiyami_supp', 'md_yoiyami_mag']);      // 看板の2点はその銃の遺品、ほかの2点はどの遺品でもよい
+export const MASTER_FORGE = Object.entries(MASTER_PARTS).map(([part, m]) => {
+  const [gun, relic] = SRC[m.only[0]], id = 'f_' + part.replace(/^(md|br)_/, '');
+  return m.slot === 'barrel' ? { id, part, cost: 300000, need: [[gun, 1], [relic, 1], ['l_bossmedal', 2]] }
+    : { id, part, cost: 150000, need: [[OWN_RELIC.has(part) ? relic : 'relic', 1], ['l_bossmedal', 1]] };
+});

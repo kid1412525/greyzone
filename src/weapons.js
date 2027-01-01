@@ -793,6 +793,13 @@ function slideSight(G, front, dz) {
  *  procedural guns get a barrel extension. The muzzle anchor (and m0) follow the new tip. */
 function mountBarrel(G, k, mods, M, m0) {
   const bar = mods.barrel && ITEMS[mods.barrel.id];
+  const whole = G.barrel && ownFile(bar) ? modGLB(bar, M, G.skinId) : null, tip = whole?.getObjectByName('muzzle');
+  if (tip) {      // 専用の銃身（mods/x_<銃>_barrel.glb）: 伸び縮みさせず、銃の銃身と制退器にそっくり入れ替わる。原点 = 銃身の付け根
+    G.barrel.visible = false; if (G.mdev) G.mdev.visible = false;
+    whole.position.copy(G.barrel.position); G.group.add(whole); G.barrelMod = whole; G.mdev = whole.getObjectByName('mdev') || null;
+    G.muzzle.position.copy(G.barrel.position).add(tip.position); m0.copy(G.muzzle.position);
+    return;
+  }
   const f = bar && BARREL_F[bar.model];
   if (!f) return;                                   // no / unknown barrel model: leave the gun as built
   const p = G.muzzle.position, g = G.group;
@@ -1138,7 +1145,7 @@ function mountModMeshes(G, k, item) {
   mountBarrel(G, k, mods, M, m0); anchors.muzzle.copy(m0);
   anchors.barrel = G.barrelMod ? new THREE.Vector3(m0.x, m0.y, (Math.min(G.barrelMod.position.z, G.barrel ? G.barrel.position.z : G.barrelMod.position.z) + m0.z) / 2) : G.barrel ? new THREE.Vector3(m0.x, m0.y, (G.barrel.position.z + (G.mdev ? G.mdev.position.z : m0.z)) / 2) : m0.clone().add(new THREE.Vector3(0, 0, 0.08));
   const muz = mods.muzzle && ITEMS[mods.muzzle.id];
-  if (muz && !(muz.model === 'supp' && G.src?.getObjectByName('supp_built'))) {      // MP5SD: the suppressor is part of the barrel
+  if (muz && (ownFile(muz) || !(muz.model === 'supp' && G.src?.getObjectByName('supp_built')))) {      // MP5SD: the suppressor is part of the barrel (its own sleeve 衣擦れ goes over it)
     const p = G.muzzle.position;
     const xs = own(muz);
     if (xs) {                                        // integral suppressor: slides over the muzzle device, muzzle moves to its cap

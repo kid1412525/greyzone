@@ -448,7 +448,7 @@ export function fitAll(lab, only = null, parts = null) {
   // ---- grip mods, on a reference gun: from the pistol-grip mount / the foregrip's own centre
   for (const [mid, m] of Object.entries(ITEMS)) {
     if (m.type !== 'mod' || (m.slot !== 'grip' && m.slot !== 'pgrip') || !m.model || (parts && !parts.includes(m.slot === 'grip' ? 'l' : 'r'))) continue;
-    const host = m.only?.[0] || 'w_kr556', name = m.model + (m.variant ? '_' + m.variant : ''); if (seen.has(name) || (only && !only.test(name))) continue;
+    const host = m.only?.[0] || 'w_kr556', name = m.mesh || m.model + (m.variant ? '_' + m.variant : ''); if (seen.has(name) || (only && !only.test(name))) continue;
     give(host, { [m.slot]: mid }, {}, 2); const G = vm.gun, gg = G.group;
     if (m.slot === 'pgrip') {
       if (G.pgModel !== name) continue; seen.add(name);
