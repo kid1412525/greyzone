@@ -19,10 +19,10 @@ import { HarborKit } from './harbor-kit.js';
 import { launchTools } from './launch-kit.js';
 import { ground, launchHeight, topH, seaTime, shoreX, LN_HALF, PAD, PAD_Y, TRENCH, TRENCH_RAMP, TRENCH_Y, SEA_Y, RAMP_W, ROOM_A, ROOM_B, ROOM_C, CUTS, inR } from './launch-ground.js';
 import { buildPad } from './launch-pad.js';
-import { groundShade, shadeUpdate, handLamps } from './launch-shade.js';
+import { groundShade, shadeUpdate, handLamps, skyIn } from './launch-shade.js';
 import { buildBase } from './launch-base.js';
-import { floors, footprints, contact } from './launch-detail.js';
-import { armour, groves } from './launch-coast.js';
+import { floors, footprints, contact, stains } from './launch-detail.js';
+import { armour, groves, verges } from './launch-coast.js';
 
 export { launchHeight };
 
@@ -65,13 +65,13 @@ export function buildLaunch(w) {
   w.skyFill = 0.30; w.sunReach = 175;      // a low hard sun: warm where it falls, blue in the shade, shadows as long as the tower asks for
   w.skyOver = { 'night/clear': { hemi: 1.55, sunI: 0.95, hemiSky: '#7f98c4', hemiGround: '#4a4a48' }, 'day/clear': { sun: '#ffe3c0', sunI: 3.55, hemiSky: '#8fb2e4', hemiGround: '#6a5946', hemi: 0.86, env: 0.30, exposure: 0.98, vm: 1.0 }, night: { top: '#050a14', horizon: '#2c3a4e', fog: '#161d28', bg: '#161d28', clearHorizon: '#30435e', clearFog: '#1a2430', hemi: 0.62 } };
   w.sunOver = { day: { sunDir: [0.66, 0.38, 0.50], skySun: [0.66, 0.26, 0.50] }, dusk: { sunDir: [-0.80, 0.16, 0.42], skySun: [-0.80, 0.07, 0.42] } };
-  w.roomLight = { amb: 0.52, min: 0.62, soft: 0.85, panel: [0.55, 0.42] };      // rooms: islands of light under the fittings that burn, dusk between them
+  w.roomLight = { amb: 0.52, min: 0.85, soft: 0.85, panel: [0.55, 0.42], spill: 0.55, back: 0.090, hand: 2.6, body: 0.62, bounce: 1.7 };      // rooms: islands of light under the fittings that burn, dusk between them
   const heard = w.props.on ? footprints(w) : null; floors(w);
   ground(w, K);
   buildPad(w, K, T, rt);
   buildBase(w, K, T, rt);
-  armour(w); groves(w, [...SPAWNS.map(([, x, z]) => [x, z, 7]), [-121, 34, 9], [82, -121, 9], [-30, 121, 9], [-101, 124, 9], [-124, -72, 8]]); heard?.();
-  w.late(() => { contact(w, T); T.finish(); }); K.finish(); groundShade(w); handLamps(w);
+  armour(w); groves(w, [...SPAWNS.map(([, x, z]) => [x, z, 7]), [-121, 34, 9], [82, -121, 9], [-30, 121, 9], [-101, 124, 9], [-124, -72, 8]]); heard?.(); verges(w, T);
+  w.late(() => { contact(w, T); stains(w, T); T.finish(); skyIn(w); }); K.finish(); groundShade(w); handLamps(w);
 
   // standing water: the trench never dries, the rooms in the mound leak, asphalt and concrete keep puddles after rain
   const wet = { y: TRENCH_Y + 0.006, in: 1, edge: [0.3, 1.5, 0.3, 0.6] };

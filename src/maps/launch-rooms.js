@@ -60,6 +60,7 @@ export function gutter(w, K, T, axis, fixed, a0, a1, y = 0.046, wd = 0.34) {
 }
 /** Two tubes in a tin trough hung from the ceiling; still burning. */
 export function tubes(w, K, T, x, y, z, axis, top, p = 5, r = 11, on = true) {
+  (w._hang ||= []).push([x, top, z, axis, on]);
   const X = axis === 'x', L = 0.62, B = (a, b, c, d, y0, y1, m, col) => (X ? w.B(x + a, y0, z + c, x + b, y1, z + d, m, { ...NC, color: col }) : w.B(x + c, y0, z + a, x + d, y1, z + b, m, { ...NC, color: col })); B(-L - 0.04, L + 0.04, -0.13, 0.13, y, y + 0.03, 'paint', '#a9aba2'); B(-L - 0.04, L + 0.04, -0.045, 0.045, y + 0.03, y + 0.09, 'paint', '#8d8f88'); const f = w._free; w._free = true;
   for (const s of [-0.075, 0.075]) K.rod(X ? [x - L, y - 0.03, z + s] : [x + s, y - 0.03, z - L], X ? [x + L, y - 0.03, z + s] : [x + s, y - 0.03, z + L], 0.018, 0.018, on ? '#ffffff' : '#b5b8b4', on && w.props.on ? { mat: 'ttube#t', seg: 8 } : { seg: 8 }); for (const s of [-L * 0.8, L * 0.8]) K.rod(X ? [x + s, y + 0.06, z] : [x, y + 0.06, z + s], X ? [x + s, top, z] : [x, top, z + s], 0.008, 0.008, '#4a4d4a', { seg: 5 }); w._free = f; if (on && p > 0.1 && w.props.on && !w._ghost) (w.lampSpots ||= []).push([x, y - 0.12, z, p * 0.62, r, true, Math.min(1, 2.4 / Math.sqrt(p)) * 0.42, Math.max(6, (y % 4.65) * 2.5 + 1), 0, false]);      // an open reflector: the light lies under it
 }

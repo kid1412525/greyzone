@@ -112,7 +112,7 @@ export function interior(w, rooms, T) {
     const out = []; for (const q of rows) { const p = out.find((o) => o[0] === q[0] && o[1] === q[1] && o[3] === q[2]); if (p) p[3] = q[3]; else out.push(q); }
     const X = (i) => Math.min(r.x1, Math.max(r.x0, i * G)), Z = (j) => Math.min(r.z1, Math.max(r.z0, j * G)), cov = (x, z) => out.some((o) => x > o[0] * G && x < o[1] * G && z > o[2] * G && z < o[3] * G), f = { color: '#a9a69c', ...nc }, top = r.y0 + r.h;
     for (const o of out) {
-      w.B(X(o[0]), y, Z(o[2]), X(o[1]), y + 0.012, Z(o[3]), S.ceil ? 'ceil' : S.soffit[0], { ...nc, color: S.ceil ? '#cfccc2' : S.soffit[1], ...(S.ceil || S.soffit[0] !== 'paint' ? {} : { uvs: 0.33 }) }); if (!S.ceil) continue;
+      w.B(X(o[0]), y, Z(o[2]), X(o[1]), y + 0.012, Z(o[3]), S.ceil ? (w.M.ln_ceil ? 'ln_ceil' : 'ceil') : S.soffit[0], { ...nc, color: S.ceil ? '#cfccc2' : S.soffit[1], ...(S.ceil || S.soffit[0] !== 'paint' ? {} : { uvs: 0.33 }) }); if (!S.ceil) continue;
       // the edge of the ceiling around a stairwell
       for (let i = o[0]; i < o[1]; i++) for (const [j, d] of [[o[2], -1], [o[3], 1]]) { const z = j * G; if (z > r.z0 + 0.3 && z < r.z1 - 0.3 && !cov((i + 0.5) * G, z + d * 0.3)) w.B(X(i), y - 0.02, z - 0.012, X(i + 1), top, z + 0.012, 'paint', f); }
       for (let j = o[2]; j < o[3]; j++) for (const [i, d] of [[o[0], -1], [o[1], 1]]) { const x = i * G; if (x > r.x0 + 0.3 && x < r.x1 - 0.3 && !cov(x + d * 0.3, (j + 0.5) * G)) w.B(x - 0.012, y - 0.02, Z(j), x + 0.012, top, Z(j + 1), 'paint', f); }

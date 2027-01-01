@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { registerSurface } from '../surfaces.js';
 import { weatherSurface } from '../surface-fx.js';
+import { dull } from './launch-ground.js';
 
 const N = (uv) => `texture2D( uPropNoise, ${uv} )`, near = 'float lnNear = 1.0 - smoothstep( 14.0, 46.0, vViewPosition.z ), lnMid = 1.0 - smoothstep( 18.0, 60.0, vViewPosition.z ); const mat2 lnA = mat2( 0.809, 0.588, -0.588, 0.809 ), lnB = mat2( 0.438, -0.899, 0.899, 0.438 );';
 const CODE = {
@@ -19,7 +20,13 @@ const CODE = {
     float worn = smoothstep( 0.49, 0.62, m.g * 0.42 + f.g * 0.40 + g.g * 0.18 ), st = smoothstep( 0.45, 0.57, g.r ); diffuseColor.rgb *= mix( 1.0, mix( 0.66, 1.16, st ), worn * ( 0.35 + 0.65 * lnNear ) );
     float moss = sl * smoothstep( 2.6, 0.2, fxP.y ) * smoothstep( 0.46, 0.60, f.g * 0.42 + b.r * 0.40 + g.r * 0.18 ) * step( -0.5, fxP.y ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.055, 0.066, 0.028 ), moss * 0.62 );
     float oil = ( 1.0 - sl ) * smoothstep( 0.575, 0.625, m.r * 0.5 + f.g * 0.5 ); diffuseColor.rgb *= 1.0 - 0.42 * oil;
-    lnH = ( worn * ( st * 0.010 - 0.010 ) + f.r * 0.010 + g.g * 0.0022 ) * lnNear; fxDull = max( fxDull, worn * 0.7 ); lnR = - oil * 0.30; }`,
+    lnH = ( worn * ( st * 0.010 - 0.010 ) + f.r * 0.010 + g.g * 0.0022 ) * lnNear; fxDull = max( fxDull, worn * 0.7 ); lnR = - oil * 0.30;
+    float lnC = 1.0 - smoothstep( 5.0, 15.0, vViewPosition.z );
+    if ( lnC > 0.0 ) { vec4 p1 = ${N('lnA * q * 13.0')}, p2 = ${N('lnB * q * 29.0')}; float pit = smoothstep( 0.60, 0.70, p1.g * 0.5 + p2.r * 0.5 ), agg = smoothstep( 0.52, 0.66, p2.g ) * worn; diffuseColor.rgb *= 1.0 + lnC * ( ( p2.r - 0.5 ) * 0.34 + agg * 0.26 - pit * 0.42 ); lnH += lnC * ( ( p1.r - 0.5 ) * 0.0035 + p2.g * 0.0022 - pit * 0.0045 + agg * 0.0020 ); }
+    if ( fxP.y > -0.6 && lnMid > 0.0 && ( sl > 0.5 || fxP.y > 4.9 ) ) {      /* joints every six metres: a groove with broken lips, packed with dirt */
+      float j1 = abs( fract( al / 6.0 + 0.5 ) - 0.5 ) * 6.0, j2 = sl > 0.5 ? 9.0 : abs( fract( fxP.x / 6.0 + 0.5 ) - 0.5 ) * 6.0; if ( sl < 0.5 ) j1 = abs( fract( fxP.z / 6.0 + 0.5 ) - 0.5 ) * 6.0; float j = min( j1, j2 ) - 0.022 - 0.085 * smoothstep( 0.54, 0.66, g.r * 0.6 + f.r * 0.4 ) - 0.016 * g.g, gv = smoothstep( 0.012, -0.012, j ), lip = smoothstep( 0.16, 0.0, j );
+      diffuseColor.rgb *= 1.0 - lip * 0.20 * lnMid; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.030, 0.026, 0.020 ) * ( 0.6 + g.b ), gv * 0.92 * lnMid ); lnH -= smoothstep( 0.045, -0.02, j ) * 0.030 * lnNear; } }`,
+  ceil: `{ vec2 q = fxP.xz; float a = ${N('q * 0.043 + 0.2')}.r, b = ${N('q * 0.9')}.g; diffuseColor.rgb *= mix( vec3( 0.90, 0.88, 0.84 ), vec3( 1.05 ), smoothstep( 0.40, 0.60, a * 0.7 + b * 0.3 ) ); }`,
   soil: `{ ${near} vec2 q = fxP.xz; vec4 m = ${N('q * 0.031 + 0.07')}, f = ${N('lnA * q * 0.27 + 0.4')} * 0.6 + ${N('lnB * q * 0.83')} * 0.4, g = mix( vec4( 0.5 ), ${N('lnB * q * 1.7')} * 0.6 + ${N('lnA * q * 3.9')} * 0.4, lnMid ), h = mix( vec4( 0.5 ), ${N('lnA * q * 4.7')} * 0.5 + ${N('lnB * q * 7.9')} * 0.5, lnNear );
     float sod = smoothstep( 0.44, 0.53, m.r * 0.55 + f.r * 0.45 ), gr = smoothstep( 0.51, 0.57, m.g * 0.5 + f.g * 0.5 ) * ( 1.0 - sod * 0.75 );
     vec3 turf = mix( vec3( 0.050, 0.068, 0.022 ), vec3( 0.135, 0.140, 0.058 ), smoothstep( 0.42, 0.58, g.r * 0.45 + h.g * 0.25 + f.g * 0.30 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, turf * ( 0.70 + 0.6 * f.g ), sod * 0.86 );
@@ -36,6 +43,7 @@ export function detail(m, kind) {
   if (m.userData.lnDetail) return m; m.userData.lnDetail = kind; const old = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (sh, r) {
     old?.call(this, sh, r); if (!sh.fragmentShader.includes('fxP = cameraPosition')) return;
+    if (kind === 'ceil') sh.fragmentShader = sh.fragmentShader.replace('float wv = fx1.r', 'float wv = -1.0 + fx1.r');      // no rings at random: stains() puts them where water came through
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat lnH = 0.0, lnR = 0.0;').replace('#include <roughnessmap_fragment>', `if ( uFX > 0.5 ) ${CODE[kind]}\n#include <roughnessmap_fragment>`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   roughnessFactor = clamp( roughnessFactor + lnR, 0.16, 1.0 );
@@ -48,7 +56,9 @@ let FL = null;
 /** Floors of the rooms: the sheet goods of the other maps with lanes, wax and stains of their own. */
 export function floors(w) {
   if (!FL) { FL = {}; for (const [k, of, n] of [['ln_vinyl', 'vinyl', 0.35], ['ln_webs', 'webs', 0.2]]) { const s = w.M[of], m = new THREE.MeshStandardMaterial({ vertexColors: true, map: s.map.clone(), roughness: 0.60 }); registerSurface(m, 'paint', { normal: n }); weatherSurface(m, of); FL[k] = detail(m, 'floor'); } }
-  Object.assign(w.M, FL);
+  if (!FL.ln_ceil && w.M.ceil) { const s = w.M.ceil, m = s.clone(); m.userData = {}; m.onBeforeCompile = THREE.MeshStandardMaterial.prototype.onBeforeCompile; registerSurface(m, 'ceil'); weatherSurface(m, 'ceil'); FL.ln_ceil = detail(m, 'ceil'); }
+  if (!FL.asphalt) { const s = w.M.asphalt, m = s.clone(); m.userData = {}; m.onBeforeCompile = THREE.MeshStandardMaterial.prototype.onBeforeCompile; registerSurface(m, 'asphalt', { uvm: 6, tint: 0.75 }); weatherSurface(m, 'asphalt'); FL.asphalt = dull(m, 0.14); }      // old, grey, rough: against the low sun it is no mirror
+  w.M = { ...w.M, ...FL };      // a list of its own: the other maps keep their asphalt
 }
 
 /** Small things without a collider: where chairs and bags stand. Returns the function that ends the listening. */
@@ -63,13 +73,31 @@ export function contact(w, T) {
     const A = [[a[0], a[1]], [a[2], a[1]], [a[2], a[3]], [a[0], a[3]]], B = [[b[0] + d * 0.5, b[1] + d * 0.5], [b[2] - d * 0.5, b[1] + d * 0.5], [b[2] - d * 0.5, b[3] - d * 0.5], [b[0] + d * 0.5, b[3] - d * 0.5]];
     Q(A[0], A[1], A[2], A[3], k); for (let e = 0; e < 4; e++) { const f = (e + 1) % 4, m = [(A[e][0] + A[f][0]) / 2, (A[e][1] + A[f][1]) / 2], o = e === 0 ? [m[0], b[1]] : e === 1 ? [b[2], m[1]] : e === 2 ? [m[0], b[3]] : [b[0], m[1]], along = (p) => (e % 2 ? [o[0], p[1]] : [p[0], o[1]]); Q(A[e], A[f], along(A[f]), along(A[e]), [k, k, 0, 0]); Q(A[f], along(A[f]), B[f], e === 0 ? [b[2], A[f][1]] : e === 1 ? [A[f][0], b[3]] : e === 2 ? [b[0], A[f][1]] : [A[f][0], b[1]], [k, 0, 0, 0]); } n++;
   };
+  const under = (x0, z0, x1, z1, y) => { const X = [x0 - 0.34, x0 + 0.16, x1 - 0.16, x1 + 0.34], Z = [z0 - 0.34, z0 + 0.16, z1 - 0.16, z1 + 0.34]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = (a, b) => (a > 0 && a < 3 && b > 0 && b < 3 ? 0.66 : 0), V = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]; if (i !== 1 && j !== 1 && (i + j) % 4 !== 0) V.push(V.shift()); T.film(V.map(([a, b]) => [X[a], y, Z[b]]), C, V.map(([a, b]) => k(a, b))); } n++; };
   for (const b of w.phys.boxes) {
     const sx = b.x1 - b.x0, sz = b.z1 - b.z0, h = b.y1 - b.y0; if (b.terrain || sx < 0.22 || sz < 0.22 || sx > 9 || sz > 9 || h < 0.3) continue; const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, key = [x, z, b.y0].map((v) => v.toFixed(1)).join(); if (seen.has(key)) continue;
+    { const t = rooms.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && b.y0 > r.y0 + 0.35 && b.y1 < r.y0 + 1.25); if (t && h < 0.7) { seen.add(key); under(b.x0, b.z0, b.x1, b.z1, t.y0 + (t.base ?? 0.04) + 0.0055); continue; } }      // a table top: the whole floor below lies in its shade
     const r = at(x, b.y0 + 0.02, z); if (r) { const base = r.y0 + (r.base ?? 0.04); if (b.y0 > r.y0 + 0.75 || b.y0 < r.y0 - 0.1) continue; seen.add(key); mat(b.x0, b.z0, b.x1, b.z1, Math.max(b.y0, base) + 0.006, Math.min(h, 2), 0.78); }
     else if (h < 4 && (Math.abs(b.y0) < 0.08 || Math.abs(b.y0 - 5) < 0.08) && Math.min(sx, sz) > 0.4) { seen.add(key); mat(b.x0, b.z0, b.x1, b.z1, b.y0 + 0.026, Math.min(h, 2), 0.62); }
   }
   for (const [x, y, z, R] of w._feet || []) { const r = at(x, y + 0.02, z), Y = Math.max(y, r ? r.y0 + (r.base ?? 0.04) : y) + 0.007; for (let i = 0; i < 8; i++) { const p = (k, q) => [x + Math.cos(k * Math.PI / 4) * R * q, Y, z + Math.sin(k * Math.PI / 4) * R * q]; T.film([p(i, 0), p(i, 0.55), p(i + 1, 0.55), p(i + 1, 0)], C, [0.66, 0.5, 0.5, 0.66]); T.film([p(i, 0.55), p(i, 1.25), p(i + 1, 1.25), p(i + 1, 0.55)], C, [0.5, 0, 0, 0.5]); } n++; }
   return n;
+}
+
+/** Ceilings: water came through where a fitting was screwed in, along the wall with the windows and under the joints of the slab; faint, with a soft rim. */
+export function stains(w, T) {
+  if (!w.props.on) return; const h = (a, b, c = 0) => w.hash(a, b, c), hang = w._hang || [];
+  const blot = (r, x, z, R, k, ex = 1, ez = 1) => {
+    const y = r.ceilY - 0.004, N = 18, cl = (v, a, b) => Math.max(a, Math.min(b, v)), P = (i, q) => { const a = (i % N) / N * Math.PI * 2, e = R * q * (0.72 + 0.34 * h(i % N, x, z) + 0.22 * Math.sin(a * 2 + x) + 0.12 * Math.sin(a * 3 + z)); return [cl(x + Math.cos(a) * e * ex, r.x0 + 0.03, r.x1 - 0.03), y, cl(z + Math.sin(a) * e * ez, r.z0 + 0.03, r.z1 - 0.03)]; };
+    for (const [q0, q1, a0, a1, c] of [[0, 0.5, 0.36, 0.30, '#3a2a18'], [0.5, 0.82, 0.30, 0.46, '#38270f'], [0.82, 1.04, 0.46, 0, '#33220f'], [0.6, 1.45, 0.16, 0, '#4a3a24']]) for (let i = 0; i < N; i++) T.film([P(i, q0), P(i + 1, q0), P(i + 1, q1), P(i, q1)], c, [a0 * k, a0 * k, a1 * k, a1 * k], true);
+  };
+  for (const r of w.rooms || []) {
+    if (!r.ceilY || r.x1 - r.x0 < 2.5) continue; const mine = hang.filter((l) => l[0] > r.x0 && l[0] < r.x1 && l[2] > r.z0 && l[2] < r.z1 && Math.abs(l[1] - r.ceilY) < 0.8);
+    for (const [x, , z, ax, on] of mine) for (const s of [-0.5, 0.5]) { const k = h(x + s, z, 71); if (k > (on ? 0.62 : 0.25)) blot(r, x + (ax === 'x' ? s : 0), z + (ax === 'x' ? 0 : s), 0.32 + k * 0.62, on ? 0.75 : 1); }      // round the rods the fittings hang from
+    // … and under the joint of two slabs: a row of spots that thins out
+    { const X = r.x1 - r.x0 > r.z1 - r.z0, a0 = X ? r.x0 : r.z0, a1 = X ? r.x1 : r.z1, b0 = X ? r.z0 : r.x0, b1 = X ? r.z1 : r.x1, c = a0 + (a1 - a0) * (0.35 + h(r.x0, r.z0, 78) * 0.35); for (let b = b0 + 0.8; b < b1 - 0.6; b += 1.1 + h(b, c, 79) * 1.6) { const k = h(c, b, 80) * (1 - (b - b0) / (b1 - b0) * 0.6); if (k > 0.3) blot(r, X ? c : b, X ? b : c, 0.25 + k * 0.75, 0.8, X ? 0.7 : 1.4, X ? 1.4 : 0.7); } }
+    for (const q of w.windows || []) { const m = (q.a + q.b) / 2, X = q.axis === 'x', f = q.fixed; if (q.y0 < r.y0 || q.y1 > r.y0 + r.h || (X ? m < r.x0 || m > r.x1 || Math.min(Math.abs(f - r.z0), Math.abs(f - r.z1)) > 0.5 : m < r.z0 || m > r.z1 || Math.min(Math.abs(f - r.x0), Math.abs(f - r.x1)) > 0.5) || h(m, f, 76) < 0.55) continue; const s = X ? (Math.abs(f - r.z0) < 0.5 ? 1 : -1) : Math.abs(f - r.x0) < 0.5 ? 1 : -1, o = f + s * 0.25; blot(r, X ? m + 0.5 : o, X ? o : m + 0.5, 0.7 + h(m, f, 77) * 0.5, 0.8, X ? 1.5 : 0.7, X ? 0.7 : 1.5); }
+  }
 }
 
 /** SIDE: the four slopes of launch-pad.js. Each joint gets a step, the corners of some slabs are gone, grass has taken root in the seams. */
