@@ -8,6 +8,7 @@ const P = (gun, slot, model, short, name, stats, desc) => {
 };
 const cal = (gun) => ({ caliber: SET[gun][1] });
 // 専用の銃身の共通部分: 同じ銃に付く普通の銃身のどれにも、どの項目でも負けない（専用品の決まり）
+// 例外は「薄月」の威力だけ: 2027-01-02 のユーザー決定で威力の加点なし（普通の延長バレルは +6%）。射程+35%・貫通+5%・弾速+10% は検証中の候補値
 const BAR = { velMul: 1.1, spread: 0.85, ergo: 9, stability: 8, balance: 5, keepSize: true };
 
 export const MASTER_PARTS = {
@@ -24,7 +25,7 @@ export const MASTER_PARTS = {
   md_hakko_stock: P('w_hakko', 'stock', 'stk_heavy', '根雪', '白虹専用 ストック「根雪」', { recoil: 0.58, spread: 0.92, stability: 26, holdAdd: 4, hip: 0.62, ergo: 22, balance: 10 }, '息を長く止められる白虹専用のストック。'),
 
   md_yoiyami_supp: P('w_yoiyami', 'muzzle', 'supp', '衣擦れ', '宵闇専用 消音器「衣擦れ」', { ...cal('w_yoiyami'), suppressed: true, noiseMul: 0.3, recoil: 0.68, spread: 0.86, ergo: 5, balance: 8 }, '衣擦れほどの音しか残さない宵闇専用の消音器。'),
-  br_yoiyami_x: P('w_yoiyami', 'barrel', 'barrel', '薄月', '宵闇専用 銃身「薄月」', { ...BAR, dmgMul: 1.07, rangeMul: 1.35, pierce: 0.05, recoil: 0.9 }, '威力・射程・貫通を伸ばす宵闇専用の銃身。'),
+  br_yoiyami_x: P('w_yoiyami', 'barrel', 'barrel', '薄月', '宵闇専用 銃身「薄月」', { ...BAR, rangeMul: 1.35, pierce: 0.05, recoil: 0.9 }, '射程・貫通・弾速を伸ばす宵闇専用の銃身。'),
   md_yoiyami_grip: P('w_yoiyami', 'grip', 'vgrip', '影踏み', '宵闇専用 フォアグリップ「影踏み」', { recoilV: 0.64, recoilH: 0.7, hip: 0.7, spread: 0.9, stability: 12, ergo: 16, balance: 18 }, '構えが速くなる宵闇専用のグリップ。'),
   md_yoiyami_mag: P('w_yoiyami', 'mag', 'extmag', '夜長', '宵闇専用 60連マガジン「夜長」', { ...cal('w_yoiyami'), magAdd: 20, reloadMul: 0.9, w: 1, h: 2 }, '60発を収める宵闇専用の弾倉。'),
   md_yoiyami_stock: P('w_yoiyami', 'stock', 'stk_fixed', '宵待', '宵闇専用 ストック「宵待」', { recoil: 0.68, stability: 22, holdAdd: 2, hip: 0.64, ergo: 24, balance: 8 }, '反動を受け流す宵闇専用のストック。'),
