@@ -13,6 +13,7 @@ import { itemMatches, FILTERS } from '../stash-sort.js';
 import { def } from '../items.js';
 import { uiNew, moneyShort } from './theme.js';
 import { shownStashGrid } from './stash-tabs.js';
+import { manageButtonsHTML, selBarHTML } from './stash-manage.js';   // 統合・選択・一括移動・比較・印
 import { sellWarnIn } from '../collection.js';   // 図鑑未登録 / まだ飾っていない品は確認に明記
 
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
@@ -35,10 +36,11 @@ const sfState = (ui) => (ui.sf ||= { cat: 'all', q: '', mode: 'type', undo: null
 /** Toolbar row (empty outside the hideout). */
 export function sellToolsHTML(ui) {
   if (ui.mode !== 'stash' || !ui.profile) return '';
+  if (ui.sel?.size) return selBarHTML(ui);
   return `<div class="gz-sell-row">
     <button class="gz-sf-chip${priceOn() ? ' gz-on' : ''}" data-sell-price title="倉庫のアイテムに売値（₵）を表示する">売値表示<em>${priceOn() ? 'ON' : 'OFF'}</em></button>
-    <button class="gz-sell-bulk" data-sell-bulk disabled title="上の種類チップで選んだ種類をまとめて売る">まとめて売る</button>
-    <span class="gz-sell-note">種類を選んでから実行 · 中身入りの鞄・装備中の物は対象外</span>
+    <button class="gz-sell-bulk" data-sell-bulk disabled title="上の種類チップで選んだ種類をまとめて売る（中身入りの鞄・装備中・お気に入り・ロック中は対象外）">まとめて売る</button>
+    ${manageButtonsHTML(ui)}
   </div>`;
 }
 
@@ -48,7 +50,7 @@ export function bulkCandidates(ui) {
   if (s.cat === 'all') return [];
   return shownStashGrid(ui).items.filter((it) => {
     const d = def(it);
-    return d && itemMatches(it, s.cat, (s.q || '').trim()) && !unsellable(it) && d.type !== 'box' && d.type !== 'cash' && !(it.grid && it.grid.items.length);
+    return d && itemMatches(it, s.cat, (s.q || '').trim()) && !unsellable(it) && !it.fav && d.type !== 'box' && d.type !== 'cash' && !(it.grid && it.grid.items.length);
   });
 }
 
@@ -100,7 +102,7 @@ async function bulkSell(ui) {
   const g = shownStashGrid(ui), per = {};
   let sold = 0, gain = 0;
   for (const { it } of rows) {
-    if (!g.has(it)) continue;   // moved meanwhile
+    if (!g.has(it) || unsellable(it)) continue;   // moved or locked meanwhile
     ui.sellUnload(it);
     const o = sellOffer(it, ui.profile, ui.sellTo);   // no room for the rounds → they are sold with the gun
     g.remove(it);

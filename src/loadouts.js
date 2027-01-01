@@ -13,7 +13,7 @@
 import { spend, purchase, buyRoom, notePurchase } from './econ-funds.js';
 import { takeTop, isMixed } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
-import { Profile, newItem, newStacks, SLOTS, slotAccepts, ownsMelee } from './inventory.js';
+import { Profile, newItem, newStacks, SLOTS, slotAccepts, ownsMelee, sameMark } from './inventory.js';
 import { MOD_SLOTS, modFits, attachMod, wstats } from './mods.js';
 import { nestAllowed } from './container-rules.js';
 import { boxGridsIn } from './stash-box.js';
@@ -27,6 +27,7 @@ MAIL_SRC.fix ??= ['整理', 'REARRANGED'];
 /** Best trader offer (traders.js): unit price per round for ammo; locked by level / loyalty. */
 const offer = (p, id) => { try { return bestOffer(id, p); } catch (e) { return null; } };
 const locked = (p, id) => (ITEMS[id]?.minLv || 0) > playerLevel(p);
+const marksOf = (it) => ({ ...(it.fav ? { fav: true } : {}), ...(it.locked ? { locked: true } : {}) });
 const qty = (it) => (def(it).stack ? it.count : 1);
 const nameOf = (id) => ITEMS[id]?.short || ITEMS[id]?.name || id;
 
@@ -188,7 +189,7 @@ function runBody(p, lo, dry, no, trades) {
       if (it.id !== id) continue;
       if (def(it).stack) {
         const k = Math.min(it.count, n);
-        if (k === it.count) { L.splice(L.indexOf(it), 1); out.push(it); } else { it.count -= k; out.push(newItem(id, { count: k })); }
+        if (k === it.count) { L.splice(L.indexOf(it), 1); out.push(it); } else { it.count -= k; out.push(Object.assign(newItem(id, { count: k }), marksOf(it))); }
         n -= k;
       } else { L.splice(L.indexOf(it), 1); out.push(it); n -= 1; }
     }
@@ -276,7 +277,7 @@ function runBody(p, lo, dry, no, trades) {
       }
       if (d.stack && pieces.length > 1) {   // merge into one stack like the preset had
         const head = pieces[0];
-        for (const pc of pieces.slice(1)) { const room = d.stack - head.count, k = Math.min(room, pc.count); head.count += k; pc.count -= k; }
+        for (const pc of pieces.slice(1)) { const room = sameMark(head, pc) ? d.stack - head.count : 0, k = Math.min(room, pc.count); head.count += k; pc.count -= k; }
         pieces = pieces.filter((pc) => pc.count > 0);
       }
       pieces.forEach((pc, i) => {

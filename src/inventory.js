@@ -102,6 +102,9 @@ export function wideGrid(g) {
   return g;
 }
 
+/** お気に入り (fav) と売却ロック (locked) の印が同じ山どうしだけをまとめる（まとめると片方の印が消えるため）。 */
+export const sameMark = (a, b) => !a.fav === !b.fav && !a.locked === !b.locked;
+
 export class Grid {
   constructor(w, h) { this.w = w; this.h = h; this.items = []; }
 
@@ -159,7 +162,7 @@ export class Grid {
     const d = def(it);
     if (d.stack) {
       for (const o of this.items) {
-        if (o.id !== it.id || o === it) continue;
+        if (o.id !== it.id || o === it || !sameMark(o, it)) continue;
         const room = d.stack - o.count;
         if (room <= 0) continue;
         const n = Math.min(room, it.count);
@@ -221,7 +224,7 @@ export class Grid {
   /** Try to merge `it` onto stack `target` (same id). Returns leftover count. */
   static mergeStack(it, target) {
     const d = def(it);
-    if (!d.stack || it.id !== target.id || it === target) return it.count;
+    if (!d.stack || it.id !== target.id || it === target || !sameMark(it, target)) return it.count;
     const n = Math.min(d.stack - target.count, it.count);
     target.count += n; it.count -= n;
     return it.count;

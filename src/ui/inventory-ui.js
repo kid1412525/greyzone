@@ -33,7 +33,10 @@ import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, attachMod, detachMod, 
 import { STATS_ALL as STATS, stats5, gradeOf, gradeText } from '../weapon-stats.js';   // five player-facing weapon stats
 import { marketTagHTML } from '../market.js';   // daily market trend tag on sell price
 import { bestUnit, bestOffer, traderLocked, lockLabel, recordTrade, sellOffer, sellOffers, TRADER } from '../traders.js';   // multiple traders + loyalty
-import { unsellable } from '../keycase.js';
+import { unsellable, hasLock } from '../keycase.js';
+import { markHTML, toggleMark, openCompare, openMarkScreen, closeManage } from './stash-manage.js';   // お気に入り・ロック・比較
+import { sameMark } from '../inventory.js';
+import { mailPush } from '../base.js';
 import { barHTML, setHTML } from './stat-bar.js';
 import { modFxRowsHTML } from './mod-fx.js';   // attachment buff/debuff display   // key cases can't be sold
 import { capCells, pouchSummary, nestAllowed, nestReason } from '../container-rules.js';   // rig pouches / bag footprint / no bag-in-bag
@@ -89,6 +92,8 @@ export function toast(msg, kind = 'info') {
   setTimeout(() => el.classList.add('gz-out'), 2200);
   setTimeout(() => el.remove(), 2600);
 }
+
+const marksOf = (it) => ({ ...(it.fav ? { fav: true } : {}), ...(it.locked ? { locked: true } : {}) });   // 分けた山にも印を引き継ぐ
 
 /** Styled confirm dialog. Resolves true/false. */
 export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok = '実行 / CONFIRM', cancel = '取消 / CANCEL', danger = false, sub = '', safe = false } = {}) {
@@ -154,7 +159,7 @@ export function itemInnerHTML(it, { rot = it.rot } = {}) {
   const sk = d.type === 'weapon' && it.skin && SKINS[it.skin];
   return `<div class="gz-ico${rot ? ' gz-rot' : ''}"${sk ? ` style="color:${sk.icon}"` : ''}>${itemIcon(it)}</div>${sk ? `<div class="gz-iskin" title="スキン: ${esc(sk.name)}"></div>` : ''}
     <div class="gz-iname">${esc(d.short || d.name)}</div>
-    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}`;
+    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}${markHTML(it)}`;
 }
 
 /** Armor class chip: prominent "防弾 N" shield for armored rigs, a small class tag for body armor / helmets. */
@@ -433,6 +438,7 @@ export class InventoryUI {
     this.root.addEventListener('pointerleave', () => this.hideTip(), sig);
     window.addEventListener('pointermove', (e) => this.onMove(e), sig);
     window.addEventListener('pointerup', (e) => this.onUp(e), sig);
+    window.addEventListener('pointercancel', () => this.cancelDrag(), sig);
     window.addEventListener('pointerdown', (e) => { if (this.menu && !this.menu.contains(e.target)) this.hideMenu(); }, { capture: true, signal: this.ac.signal });
     window.addEventListener('keydown', (e) => this.onKey(e), sig);
     window.addEventListener('blur', () => this.cancelDrag(), sig);
@@ -479,6 +485,7 @@ export class InventoryUI {
 
   close() {
     this.closeMeleePick?.();
+    closeManage();
     closeQuickMod(this);
     this._ra?.close();   // 射撃場の武器庫 (range-armory.js)
     if (!this._open) return;
@@ -993,6 +1000,7 @@ export class InventoryUI {
   }
 
   onUp(e) {
+    if ((this.drag || this.box || this.press) && e.button !== 0) return;   // 右・中ボタンを離しても、掴んでいる品は置かない
     if (this.box) { this.boxEnd(); return; }
     if (this.drag) { this.finishDrag(e.clientX, e.clientY); return; }
     const p = this.press;
@@ -1007,6 +1015,7 @@ export class InventoryUI {
   }
 
   onDbl(e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // 修飾キー付きは1回目のクリックで処理済み（続けて別の品を動かさない）
     const el = e.target.closest('.gz-item');
     if (!el) return;
     const info = this.uidMap.get(el.dataset.uid);
@@ -1033,6 +1042,8 @@ export class InventoryUI {
   }
 
   onKey(e) {
+    const tg = e.target;   // 入力欄や確認の窓を開いている間は、後ろの品を動かさない
+    if (e.key !== 'Escape' && (tg?.tagName === 'INPUT' || tg?.tagName === 'TEXTAREA' || tg?.tagName === 'SELECT' || tg?.isContentEditable || document.querySelector('.gz-modal-wrap'))) return;
     if (e.code === 'KeyR' && this.drag) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -1359,6 +1370,7 @@ export class InventoryUI {
 
   // ---------------------------------------------------------- data ops
   changed() {
+    this.hideMenu();   // 開いたままのメニューは、動いた後の品を指している
     this.render();
     try { this.opts.onChange?.(); } catch (e) { console.error(e); }
   }
@@ -1415,7 +1427,7 @@ export class InventoryUI {
   /** Put `it` into the open container / corpse (corpse: gear / rig / bag / pockets by type). `skip` = grids to avoid. */
   lootAdd(it, skip = []) {
     const L = this.loot;
-    if (!L?.grid) return false;
+    if (!L?.grid || hasLock(it)) return false;
     const gs = lootTargets(L, it).filter((g) => !skip.includes(g) && g !== it.grid);
     for (const g of gs) if (this.allowedIn(g, it) && this.atomicAdd(g, it)) { L.revealed?.add(it.uid); return true; }
     if (isCorpse(L) && !skip.includes(L.pockets)) {   // corpse pockets grow so nothing is ever lost
@@ -1460,6 +1472,7 @@ export class InventoryUI {
   /** Non-empty backpacks may only live in the stash or a loot container; never inside their own grid. */
   allowedIn(grid, it) {
     if (this.mode === 'stash' && this.isStoredBagGrid(grid)) return false;   // lobby: bags / rigs lying in the stash take nothing in
+    if (this.isLoot(grid) && hasLock(it)) return false;   // ロック中の品はコンテナへ手放せない
     const kind = gridKind(this.profile, grid, this.loot?.grid);
     const raidBag = this.raidBagNest(kind, it);
     if (it.grid) {
@@ -1494,6 +1507,7 @@ export class InventoryUI {
 
   /** Why `it` may not go into `grid` (nesting rule), or null. */
   nestWhy(grid, it) {
+    if (this.isLoot(grid) && hasLock(it)) return 'ロック中の品はコンテナに入れられない';
     if (this.mode === 'stash' && this.isStoredBagGrid(grid)) return '倉庫に置いたバッグ・リグには入れられない（装備してから入れる）';
     if (grid && this.raidBagNest(gridKind(this.profile, grid, this.loot?.grid), it)) return null;
     return grid ? nestReason(gridKind(this.profile, grid, this.loot?.grid), it) : null;
@@ -1503,7 +1517,7 @@ export class InventoryUI {
     const d = def(it);
     if (d.stack) {
       let room = 0;
-      for (const o of grid.items) if (o.id === it.id && o !== it) room += Math.max(0, d.stack - o.count);
+      for (const o of grid.items) if (o.id === it.id && o !== it && sameMark(o, it)) room += Math.max(0, d.stack - o.count);
       if (room >= it.count) return true;
     }
     return !!grid.findSpot(it);
@@ -1664,11 +1678,18 @@ export class InventoryUI {
       if (it.id !== id) continue;
       if (def(it).stack) {
         const k = Math.min(it.count, n);
-        if (k === it.count) { g.remove(it); pieces.push(it); } else { it.count -= k; pieces.push(newItem(id, { count: k })); }
+        if (k === it.count) { g.remove(it); pieces.push(it); } else { it.count -= k; pieces.push(Object.assign(newItem(id, { count: k }), marksOf(it))); }
         n -= k;
       } else { g.remove(it); pieces.push(it); n -= 1; }
     }
     return pieces;
+  }
+
+  /** 置き場がない品は消さない: 拠点では受取箱、出撃中は足元へ。 */
+  overflow(it) {
+    if (this.mode === 'stash') { mailPush(this.profile, it, 'fix'); toast(`${def(it).short || def(it).name} は空きがないので受取箱へ`, 'warn'); return; }
+    if (this.opts.onDrop?.(it)) { toast(`${def(it).short || def(it).name} は空きがないので足元へ`, 'warn'); return; }
+    this.profile.pockets.forceAdd(it);
   }
 
   /** Bring n of `id` into the carried grids: stash stock first, the trader for the rest. */
@@ -1689,7 +1710,7 @@ export class InventoryUI {
       const isBuy = !!pc._buy; delete pc._buy;
       const c = cnt(pc);
       if (order.some((g) => this.atomicAdd(g, pc))) { if (isBuy) bought += c; else moved += c; }
-      else { noRoom = true; if (!isBuy) this.atomicAdd(p.stash, pc); }
+      else { noRoom = true; if (!isBuy && !this.atomicAdd(p.stash, pc)) this.overflow(pc); }
     }
     const spent = bought * unitBuy(id, p);
     purchase(p, { id, n: bought, cost: spent, tid: bestOffer(id, p)?.tid });
@@ -1713,7 +1734,7 @@ export class InventoryUI {
     const p = this.profile;
     const grids = [p.equip.backpack?.grid, p.pockets, p.equip.rig?.grid, p.secure].filter(Boolean);
     const pieces = this.takeFrom(grids, id, n);
-    for (const pc of pieces) if (!this.atomicAdd(p.stash, pc)) { this.stowItem(pc, null); toast('倉庫に空きがない', 'warn'); }
+    for (const pc of pieces) if (!this.atomicAdd(p.stash, pc)) { if (!this.stowItem(pc, null)) this.overflow(pc); toast('倉庫に空きがない', 'warn'); }
     if (pieces.length) this.sfx('itemDrop');
     this.changed();
   }
@@ -1872,7 +1893,7 @@ export class InventoryUI {
         for (const g of pool) {
           if (g === from.grid || !this.allowedIn(g, it)) continue;
           for (const o of g.items) {
-            if (o === it || o.id !== it.id) continue;
+            if (o === it || o.id !== it.id || !sameMark(o, it)) continue;
             const n = Math.min(d.stack - o.count, it.count);
             if (n > 0) { o.count += n; it.count -= n; topped += n; }
             if (it.count <= 0) break;
@@ -1995,11 +2016,13 @@ export class InventoryUI {
 
   async sellItem(it, tid = null, asked = false) {
     if (this.mode !== 'stash') return;   // trader tab or the stash on the loadout tab (right-click → 売却)
+    if (hasLock(it)) { this.sfx('uiClick'); toast(`${def(it).name} はロック中 — 右クリックでロックを外すと売却できます`, 'warn'); return; }
+    if (it.grid?.items.length && ['backpack', 'rig'].includes(def(it).type)) { this.sfx('uiClick'); toast(`${def(it).name} は中身を出してから売却できます`, 'warn'); return; }   // 中身ごと消えるのを防ぐ
     if (unsellable(it)) { this.sfx('uiClick'); toast(def(it).type === 'case' ? `${def(it).name} は中身の鍵・カードを出してから売却できます` : def(it).type === 'box' && !def(it).noSell ? `${def(it).name} は中身を出してから売却できます` : `${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
     if (!asked && !(await this.confirmCollection([it], sellOffer(noLoad(it), this.profile, tid || this.sellTo).price))) return;
     if (this.mode !== 'stash') return;
     const from = this.locate(it);
-    if (!from) return;
+    if (!from || unsellable(it)) return;   // 確認の間にロックされた・動いた
     const back = this.sellUnload(it);   // rounds in the magazine go back to the stash, not to the trader
     const so = sellOffer(it, this.profile, tid || this.sellTo), v = so.price;   // chosen trader, else the best bid (src/traders.js)
     this.detach(it, from);
@@ -2185,6 +2208,7 @@ export class InventoryUI {
 
   /** Attach mod (coming from `from`) to weapon w; a replaced mod goes where the new one came from. */
   mountMod(w, mod, from) {
+    if (from.grid && !from.grid.has(mod)) return false;   // 古いメニューからの装着で部品が増えないように
     if (!modFits(w, mod)) { toast('この武器には装着できない', 'warn'); return false; }
     const sx = mod.x, sy = mod.y, srot = mod.rot;
     this.detach(mod, from);
@@ -2204,7 +2228,7 @@ export class InventoryUI {
     const cap = wstats(w).mag;
     if ((w.loaded || 0) > cap) {   // a smaller magazine went in: the rounds that no longer fit go back to the bags
       const loc = this.locate(w), p = this.profile;
-      for (const r of takeTop(w, w.loaded - cap)) if (!this.stowRounds(r.id, r.n, [loc?.grid, ...p.carryGrids(), this.mode === 'stash' ? p.stash : null, ...lootGrids(this.loot).map((x) => x.grid)])) toast('余った弾を置く空きがない（破棄）', 'warn');
+      for (const r of takeTop(w, w.loaded - cap)) if (!this.stowRounds(r.id, r.n, [loc?.grid, ...p.carryGrids(), this.mode === 'stash' ? p.stash : null, ...lootGrids(this.loot).map((x) => x.grid)])) for (const pc of newStacks(r.id, r.n)) this.overflow(pc);
     }
     return true;
   }
@@ -2230,7 +2254,7 @@ export class InventoryUI {
     if (m.excess) {
       const pieces = m.excess.flatMap((r) => newStacks(r.id, r.n));
       delete m.excess;
-      if (pieces.filter((pc) => !this.stowItem(pc, loc?.grid)).length) toast('余った弾を置く空きがない（破棄）', 'warn');
+      for (const pc of pieces) if (!this.stowItem(pc, loc?.grid)) this.overflow(pc);
     }
     this.sfx('mag_out');
     this.changed();
@@ -2241,7 +2265,7 @@ export class InventoryUI {
     const from = this.locate(it);
     if (!from?.grid || it.count < 2) return;
     const half = Math.floor(it.count / 2);
-    const part = newItem(it.id, { count: half });
+    const part = Object.assign(newItem(it.id, { count: half }), marksOf(it));
     const spot = from.grid.findSpot(part);
     if (!spot) { toast('分割する空きがない', 'warn'); return; }
     from.grid.place(part, spot.x, spot.y, spot.rot);
@@ -2271,10 +2295,10 @@ export class InventoryUI {
       if (this._open) this.sellMany(items, true);
       return;
     }
-    if (unsellable(it)) { this.sellItem(it); return; }   // shows why it can't be sold
+    if (unsellable(it) || (it.grid?.items.length && ['backpack', 'rig'].includes(def(it).type))) { this.sellItem(it); return; }   // shows why it can't be sold
     const so = sellOffer(noLoad(it), this.profile, this.sellTo);
     if (sellWarnIn(this.profile, [it]).any) { if (!(await this.confirmCollection([it], so.price))) return; }
-    else if (so.price >= 100000 && !(await uiConfirm(`「${def(it).name}」を${TRADER[so.tid].short}に売却しますか？`, { title: '売却', titleEn: 'SELL', ok: `売却 +₵ ${fmt(so.price)}` }))) return;
+    else if ((it.fav || so.price >= 100000) && !(await uiConfirm(`「${def(it).name}」を${TRADER[so.tid].short}に売却しますか？${it.fav ? '（お気に入り）' : ''}`, { title: '売却', titleEn: 'SELL', ok: `売却 +₵ ${fmt(so.price)}` }))) return;
     if (this._open && this.locate(it)) this.sellItem(it, null, true);
   }
 
@@ -2355,13 +2379,15 @@ export class InventoryUI {
     let n = 0;
     for (const it of items) {
       const from = this.locate(it);
-      if (!from) continue;
+      if (!from || hasLock(it)) continue;
       this.detach(it, from);
       let ok = false;
       try { ok = !!this.opts.onDrop?.(it); } catch (e) { console.error(e); }
       if (ok) n++; else this.reattach(it, from);
     }
+    const kept = items.filter(hasLock).length;
     this.sel?.clear();
+    if (kept) toast(`ロック中の ${kept} 点は捨てない`, 'warn');
     if (n) { this.sfx('itemDrop'); toast(`${n} 点を地面に捨てた（F で拾える）`, 'good'); }
     this.changed();
   }
@@ -2370,14 +2396,14 @@ export class InventoryUI {
   async sellMany(items, asked = false) {
     if (this.mode !== 'stash') return;
     if (!asked) {
-      const ok = items.filter((x) => !unsellable(x) && !(x.grid && x.grid.items.length));
+      const ok = items.filter((x) => !unsellable(x) && !x.fav && !(x.grid && x.grid.items.length));
       if (!(await this.confirmCollection(ok, ok.reduce((t, x) => t + sellOffer(noLoad(x), this.profile, this.sellTo).price, 0)))) return;
       if (this.mode !== 'stash') return;
     }
     let total = 0, n = 0, skip = 0;
     for (const it of items) {
       const from = this.locate(it);
-      if (!from || from.slot || unsellable(it) || (it.grid && it.grid.items.length)) { skip++; continue; }
+      if (!from || from.slot || unsellable(it) || (items.length > 1 && it.fav) || (it.grid && it.grid.items.length)) { skip++; continue; }
       this.sellUnload(it);
       const so = sellOffer(it, this.profile, this.sellTo);
       this.detach(it, from);
@@ -2393,11 +2419,14 @@ export class InventoryUI {
   showSelMenu(x, y) {
     const items = this.selItems();
     this.hideMenu(); this.hideTip();
-    const sellable = this.mode === 'stash' ? items.filter((it) => { const l = this.locate(it); return l && !l.slot && !unsellable(it) && !(it.grid && it.grid.items.length); }) : [];
+    const sellable = this.mode === 'stash' ? items.filter((it) => { const l = this.locate(it); return l && !l.slot && !unsellable(it) && !it.fav && !(it.grid && it.grid.items.length); }) : [];
     const total = sellable.reduce((s, it) => s + sellOffer(noLoad(it), this.profile, this.sellTo).price, 0);
     const entries = [
       { jp: `まとめて移動（${items.length}点）`, en: 'MOVE ALL · F', fn: () => this.quickMoveSel() },
       ...(this.mode === 'stash' ? [{ jp: `まとめて売却（${sellable.length}点）`, en: 'SELL ALL', fn: async () => { if (sellWarnIn(this.profile, sellable).any ? await this.confirmCollection(sellable, total) : await uiConfirm(`選択中の ${sellable.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` })) this.sellMany(sellable, true); }, disabled: !sellable.length, value: `₵ ${fmt(total)}` }] : []),
+      { jp: 'お気に入り 切替', en: 'FAVORITE', fn: () => toggleMark(this, items, 'fav') },
+      { jp: '売却ロック 切替', en: 'LOCK', fn: () => toggleMark(this, items, 'locked') },
+      ...(items.length === 2 ? [{ jp: '2点を比較', en: 'COMPARE', fn: () => openCompare(this, items) }] : []),
       ...(this.mode === 'raid' && this.opts.onDrop ? [{ jp: `まとめて地面に捨てる（${items.length}点）`, en: 'DROP ALL', fn: () => this.dropItems(items), danger: true }] : []),
       { jp: '選択解除', en: 'CLEAR · Esc', fn: () => this.clearSel() },
     ];
@@ -2518,7 +2547,14 @@ export class InventoryUI {
       const why = shelfItemCheck(this.profile, it), st = shelfState(this.profile, it.id);
       add(`コレクションに飾る（Lv ${st.lv} → ${Math.min(3, st.lv + 1)}）`, 'DISPLAY', () => this.displayItem(it), why ? { disabled: true, value: why } : { value: st.toNext > 1 ? `あと${st.toNext}個` : '' });
     }
-    if (this.mode === 'raid' && this.opts.onDrop && loc) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true });
+    if (this.mode === 'raid' && this.opts.onDrop && loc) add('地面に捨てる', 'DROP', () => this.dropItems([it]), { danger: true, disabled: hasLock(it), value: hasLock(it) ? 'ロック中' : '' });
+    if (loc && it.uid !== meleeItem(this.profile).uid) {   // お気に入り・ロック・比較
+      add(it.fav ? 'お気に入りを外す' : 'お気に入りにする', 'FAVORITE', () => toggleMark(this, [it], 'fav'), { value: it.fav ? '★' : '☆' });
+      add(it.locked ? 'ロックを外す' : '売却ロック', 'LOCK', () => toggleMark(this, [it], 'locked'), { value: it.locked ? '🔒' : '' });
+      const a = this.cmpItem && this.cmpItem !== it && this.locate(this.cmpItem) ? this.cmpItem : null;
+      if (a) add(`「${def(a).short || def(a).name}」と比較`, 'COMPARE', () => openCompare(this, [a, it]));
+      add('比較の相手に選ぶ', 'PICK FOR COMPARE', () => { this.cmpItem = it; toast(`比較: もう1つの品を右クリック →「${def(it).short || def(it).name}」と比較`, 'info'); });
+    }
     if (!entries.length) add('操作なし', 'NO ACTIONS', null, { disabled: true });
 
     const m = document.createElement('div');

@@ -10,6 +10,7 @@ import { stowIntoBoxes } from '../stash-box.js';
 import { sortStash, undoSort, usedRows, matchState, FILTERS, SORT_MODES } from '../stash-sort.js';
 import { shownStashGrid } from './stash-tabs.js';   // main stash or the stash box shown via the tab rail
 import { sellToolsHTML, markSellUI, handleSellClick } from './sell-tools.js';   // 売値表示 / まとめて売る
+import { handleManageClick } from './stash-manage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -76,7 +77,7 @@ export function applyStashView(ui) {
 
 /** Root click delegation. Returns true when the click was handled. */
 export function handleStashToolsClick(e, ui) {
-  if (handleSellClick(e, ui)) return true;
+  if (handleSellClick(e, ui) || handleManageClick(e, ui)) return true;
   const t = e.target.closest('[data-sf-sort], [data-sf-undo], [data-sf-cat], [data-sf-clear]');
   if (!t || t.disabled || !ui.root.contains(t)) return false;
   const s = stateOf(ui), p = ui.profile;

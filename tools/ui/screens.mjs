@@ -21,6 +21,52 @@ export const SCREENS = [
   { id: 'tab', run: async (T) => { await raid(T); await T.ev(() => { const g = window.game, c = g.containers.list.find((c) => c.type !== 'jacket' && !c.grid) || g.containers.list[0]; g.openLoot(c); }); await T.wait(7000); await T.shot('32_tab_loot'); if (T.sz === '1280x720') await T.audit('32_tab_loot', '#inv-root'); await T.ev(() => window.game.inv.close()); await T.wait(300); await T.ev(async () => { const g = window.game, M = await import('/src/inventory.js'), bp = g.profile.equip.backpack.grid; for (const id of ['l_gpu', 'l_watch', 'l_gold']) { try { bp.autoAdd(M.newItem(id)); } catch (e) { /* */ } } g.inv.open({ profile: g.profile, mode: 'raid' }); }); await T.wait(1800); await T.shot('33_tab'); await T.ev(() => window.game.inv.close()); } },
   // 漁っている最中と、持ち物が満杯の Tab
   { id: 'tabfull', extra: true, run: async (T) => { await raid(T); await T.ev(async () => { const g = window.game, M = await import('/src/inventory.js'), P = g.profile; for (const gr of [P.equip.backpack.grid, P.equip.rig.grid, P.pockets, P.secure]) for (const id of ['l_gpu', 'l_watch', 'm_band', 'l_gold', 'l_bolts']) for (let i = 0; i < 60; i++) { try { if (!gr.autoAdd(M.newItem(id))) break; } catch (e) { break; } } const c = g.containers.list.find((c) => c.type !== 'jacket' && !c.grid) || g.containers.list[0]; g.openLoot(c); }); await T.wait(7000); await T.shot('34_tab_full'); if (T.sz === '1280x720') await T.audit('34_tab_full', '#inv-root'); await T.ev(() => window.game.inv.close()); } },
+  // 倉庫整理を実際のマウスとキーで操作して、消失・重複が無いか確かめる
+  { id: 'stashmg', extra: true, run: async (T) => { const say = (n, v) => console.log(`[stash] ${n}: ${typeof v === 'string' ? v : JSON.stringify(v)}`), p = T.page;
+    const mid = (sel) => T.ev((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length), b = e?.getBoundingClientRect(); return b && [b.left + b.width / 2, b.top + b.height / 2]; }, sel);
+    const uidOf = (id, i = 0) => T.ev(([id, i]) => window.game.profile.stash.items.filter((x) => x.id === id)[i]?.uid, [id, i]);
+    const tile = async (uid) => { await T.ev((u) => document.querySelector(`.gz-item[data-uid="${u}"]`)?.scrollIntoView({ block: 'center' }), uid); await T.wait(200); return mid(`.gz-item[data-uid="${uid}"]`); };
+    // 全部の場所の「品ごとの個数」。移動・整理の前後で変わらないこと
+    const census = () => T.ev(() => { const P = window.game.profile, c = {}; const add = (it) => { if (!it) return; c[it.id] = (c[it.id] || 0) + (it.count || 1); if (it.grid) it.grid.items.forEach(add); Object.values(it.mods || {}).forEach(add); }; Object.values(P.equip).forEach(add); for (const g of [P.stash, P.pockets, P.secure, P.keys]) g?.items.forEach(add); (P.boxes || []).forEach(add); return JSON.stringify(Object.entries(c).sort()); });
+    const press = async (sel) => { await p.mouse.click(...await mid(sel)); await T.wait(500); };
+    const menu = async (uid, re) => { await p.mouse.click(...await tile(uid), { button: 'right' }); await T.wait(300); const ok = await T.ev((r) => { const b = [...document.querySelectorAll('.gz-menu-item')].find((x) => new RegExp(r).test(x.textContent) && !x.disabled); b?.click(); return !!b; }, re); await T.wait(500); return ok; };
+    await T.ev(async () => { const g = window.game, M = await import('/src/inventory.js'), P = g.profile; for (const n of [7, 11]) { const it = M.newItem('a_9fmj', { count: n }), s = P.stash.findSpot(it); P.stash.place(it, s.x, s.y, s.rot); } g.hideout.setTab('loadout', true); }); await T.wait(1500);
+    const c0 = await census(); await T.shot('00_before'); await T.audit('00_before', '.gz-panel-stash');
+    await press('[data-mg=merge]'); say('統合で個数が同じ', (await census()) === c0);
+    const gpu = await uidOf('l_gpu'), watch = await uidOf('l_watch'), gold = await uidOf('l_bolts');
+    say('右クリックでロック', await menu(gpu, '売却ロック')); say('右クリックでお気に入り', await menu(watch, 'お気に入りにする'));
+    await T.shot('01_marks'); const money = () => T.ev(() => window.game.profile.money), has = (u) => T.ev((u) => window.game.profile.stash.items.some((i) => i.uid === u), u);
+    let m = await money();
+    await p.mouse.move(...await tile(gpu)); await p.mouse.move(...await tile(gpu)); await T.wait(700); await p.keyboard.press('KeyG'); await T.wait(600); say('ロック品は G で売れない', (await has(gpu)) && (await money()) === m);
+    { const a = await tile(gpu); await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] - 30, a[1] - 30, { steps: 3 }); await p.mouse.move(4, 4, { steps: 8 }); await p.mouse.up(); await T.wait(600); say('ロック品は外へ捨てられない', (await has(gpu)) && (await money()) === m); }
+    // 右ボタンを離しても掴んだ品は置かれない
+    { const a = await tile(gold); await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] + 20, a[1] + 20, { steps: 4 }); await p.mouse.down({ button: 'right' }); await p.mouse.up({ button: 'right' }); await T.wait(200); say('右クリックで掴んだ品が落ちない', await T.ev(() => !!window.game.hideout.invLoadout.drag)); await p.keyboard.press('Escape'); await p.mouse.up(); await T.wait(300); say('Esc で取り消して個数が同じ', (await census()) === c0); }
+    // 全選択 → 帯 → 一括移動(持ち物へ・倉庫へ)
+    await press('[data-sf-cat=ammo]'); await press('[data-mg=all]'); await T.shot('02_selected'); await T.audit('02_selected', '.gz-panel-stash');
+    await press('[data-mg=move]'); await T.shot('03_movemenu'); await T.ev(() => [...document.querySelectorAll('.gz-menu-item')].find((b) => /バックパックへ/.test(b.textContent))?.click()); await T.wait(700); say('一括移動で個数が同じ', (await census()) === c0); await T.shot('04_moved'); await press('[data-sf-cat=all]');
+    // 全選択してまとめ売り: ロックとお気に入りは残る
+    await press('[data-sf-cat=loot]'); await press('[data-mg=all]'); await press('[data-mg=menu]'); await T.ev(() => [...document.querySelectorAll('.gz-menu-item')].find((b) => /まとめて売却/.test(b.textContent))?.click()); await T.wait(700); await T.shot('05_sell_confirm'); await T.ev(() => document.querySelector('.gz-modal-wrap [data-a=ok]')?.click()); await T.wait(900);
+    say('まとめ売りでロックとお気に入りは残る', (await has(gpu)) && (await has(watch))); say('まとめ売りで代金が入った', (await money()) > m); await press('[data-sf-cat=all]');
+    // マス単価順
+    const c1 = await census(); await press('[data-sf-sort=cell]'); say('マス単価順で個数が同じ', (await census()) === c1); await T.shot('06_sort_cell');
+    // 比較
+    const a1 = await uidOf('w_vk5'), a2 = await uidOf('w_hk416'); say('比較の相手に選ぶ', await menu(a1, '比較の相手')); say('比較を開く', await menu(a2, 'と比較')); await T.shot('07_compare'); await T.audit('07_compare', '.gz-modal-wrap'); await p.keyboard.press('Escape'); await T.wait(300);
+    // 設定画面
+    await press('[data-mg=marks]'); await T.shot('08_markscreen'); await T.audit('08_markscreen', '.gz-modal-wrap'); await p.click('.gz-mk-row:nth-child(1) [data-mk^="locked"]'); await T.wait(300); say('設定画面でロック', await T.ev(() => document.querySelector('.gz-mk-row [data-mk^="locked"]').classList.contains('on')));
+    await p.keyboard.press('KeyB'); await p.keyboard.press('KeyG'); await T.wait(400); say('窓の後ろはキーで動かない', (await census()) === c1); await p.click('[data-mk-only]'); await T.wait(300); await T.shot('09_markonly'); await p.keyboard.press('Escape'); await T.wait(300); say('Esc で閉じる', await T.ev(() => !document.querySelector('.gz-modal-wrap')));
+    // Shift を押したままダブルクリックしても、別の品は動かない
+    { const u = await uidOf('l_wire') || await uidOf('w_s12'); const a = await tile(u), c = await T.ev(() => window.game.profile.stash.items.length); await p.keyboard.down('Shift'); await p.mouse.dblclick(...a); await p.keyboard.up('Shift'); await T.wait(600); say('Shift+ダブルクリックで減るのは多くて2品', c - await T.ev(() => window.game.profile.stash.items.length)); say('個数が同じ', (await census()) === c1); }
+    // トレーダー画面
+    await T.ev(() => window.game.hideout.setTab('trader', true)); await T.wait(1500); await T.shot('10_trader'); await T.audit('10_trader', '.gz-panel-stash');
+    await T.ev(() => window.game.hideout.setTab('gear', true)); await T.wait(1500); await p.mouse.move(640, 8); await T.wait(500); await T.shot('11_gear'); await T.audit('11_gear', '.gz-panel-stash, .gs');
+    // 再読み込み後も印が残る
+    await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => window.game?.state === 'menu', null, { timeout: 60000 }); say('再読込後の印', await T.ev(() => window.game.profile.stash.items.filter((i) => i.locked || i.fav).map((i) => `${i.id}:${i.fav ? 'F' : ''}${i.locked ? 'L' : ''}`)));
+    // 出撃中: ロック品は捨てられず、コンテナへ入れられない
+    await T.ev(async () => { const g = window.game, P = g.profile, M = await import('/src/inventory.js'); const it = M.newItem('l_gpu'); it.locked = true; P.equip.backpack.grid.items.length = 0; P.equip.backpack.grid.autoAdd(it); P.equip.backpack.grid.autoAdd(M.newItem('l_bolts')); g.hideout.show(); }); await T.wait(1000); await raid(T);
+    await T.ev(() => { const g = window.game, c = g.containers.list.find((c) => c.type !== 'jacket' && !c.grid) || g.containers.list[0]; g.openLoot(c); }); await T.wait(5000);
+    const bpu = await T.ev(() => window.game.profile.equip.backpack.grid.items.find((i) => i.locked).uid), inBag = () => T.ev((u) => window.game.profile.equip.backpack.grid.items.some((i) => i.uid === u), bpu), c2 = await census();
+    await p.mouse.move(...await tile(bpu)); await p.mouse.move(...await tile(bpu)); await T.wait(900); await p.keyboard.press('KeyG'); await T.wait(500); say('出撃中: G で捨てられない', await inBag());
+    await p.keyboard.press('KeyF'); await T.wait(600); say('出撃中: F でコンテナへ入らない', await inBag()); say('出撃中の個数が同じ', (await census()) === c2); await T.shot('12_raid_locked'); await T.ev(() => window.game.inv.close()); } },
   { id: 'result', run: async (T) => { await raid(T); await T.ev(() => { window.game.endRaid('survived', { extractName: '北門ゲート' }); }); await T.wait(4200); await T.shot('40_result'); await T.ev(click('button', '拠点へ戻る')); await T.wait(1500); await raid(T); await T.ev(() => { window.game.endRaid('killed', {}); }); await T.wait(4200); await T.shot('41_death'); await T.ev(click('button', '拠点へ戻る')); await T.wait(900); } },
   // 新しい出撃画面から実際に押して出撃し、戦闘に入れるか
   { id: 'flow', extra: true, run: async (T) => { const say = (t) => console.log('[flow] ' + t), st = () => T.ev(() => window.game.state); await T.ev(() => { window.game.hideout.setTab('home', true); }); await T.wait(600); await T.page.click('.hm-go .u-btn'); await T.wait(900); say('出撃画面 ' + await T.ev(() => !!document.querySelector('.so')));

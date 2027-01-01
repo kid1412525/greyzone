@@ -275,7 +275,7 @@ function walkStash(profile, fn) {
 /** Found-in-raid items of an id available in the stash / carried gear (count). */
 export function firCount(profile, id) {
   let n = 0;
-  walkStash(profile, (it) => { if (it.id === id && !it.grid?.items.length) n++; });   // bought items count too (no found-in-raid rule)
+  walkStash(profile, (it) => { if (it.id === id && !it.locked && !it.grid?.items.length) n++; });   // bought items count too (no found-in-raid rule)
   return n;
 }
 
@@ -302,7 +302,7 @@ export function handOver(profile, id, i) {
   let need = o.n - (st.p[i] || 0), given = 0;
   if (need <= 0) return 0;
   walkStash(profile, (it, grid) => {
-    if (need <= 0 || it.id !== o.item || it.grid?.items.length) return;
+    if (need <= 0 || it.id !== o.item || it.locked || it.grid?.items.length) return;
     grid.remove(it);
     need--; given++;
   });

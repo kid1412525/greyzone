@@ -239,7 +239,7 @@ export function shelfCandidates(P, id) {
     for (const it of g?.items || []) {
       if (it.id === id) {
         const d = ITEMS[id];
-        const why = it.grid && it.grid.items.length ? '中身を空にしてから' : '';
+        const why = it.locked ? 'ロック中' : it.grid && it.grid.items.length ? '中身を空にしてから' : '';
         out.push({ it, grid: g, fir: !!it.fir, units: d.stack ? it.count || 0 : 1, why, carry });
       }
       if (it.grid) walk(it.grid, carry);
