@@ -475,18 +475,16 @@ export class Hideout {
       <div class="gz-res-stats">
         <div class="gz-res-stat"><span>生存時間<em>TIME</em></span><b>${mmss(r.time)}</b></div>
         <div class="gz-res-stat"><span>撃破<em>KILLS</em></span><b>${fmt(r.kills || 0)}</b></div>
-        <div class="gz-res-stat ${(r.profit ?? 0) >= 0 ? 'gz-hi' : 'gz-neg'}"><span>今回の収支<em>RAID PROFIT</em></span><b data-count="${Math.max(0, r.profit ?? 0)}" data-pre="${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ">${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
+        <div class="gz-res-stat ${(r.net ?? 0) >= 0 ? 'gz-hi' : 'gz-neg'}"><span>今回の純益<em>NET（売値）</em></span><b ${r.net >= 0 ? `data-count="${r.net}" data-pre="+₵ "` : ''}>${r.net == null ? '—' : `${r.net >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.net))}`}</b></div>
         <div class="gz-res-stat"><span>経験値<em>EXPERIENCE</em></span><b ${r.xp != null ? `data-count="${r.xp}" data-pre="+"` : ''}>${r.xp != null ? `+${fmt(r.xp)}` : '—'}</b></div>
       </div>
       ${resultProgressHTML(r.progress)}
       ${this.resultNewsHTML()}
       <div class="gz-res-ledger">
-        <div><span>持ち込み価値<em>BROUGHT IN</em></span><b>₵ ${fmt(r.startValue || 0)}</b></div>
+        <div><span>持ち込み評価額<em>BROUGHT IN</em></span><b>₵ ${fmt(r.startValue || 0)}</b></div>
         <i>→</i>
-        <div><span>持ち帰り価値<em>BROUGHT OUT</em></span><b data-count="${r.endValue || 0}" data-pre="₵ ">₵ ${fmt(r.endValue || 0)}</b></div>
-        <i>=</i>
-        <div class="${(r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}"><span>収支<em>PROFIT</em></span><b data-count="${Math.max(0, r.profit ?? 0)}" data-pre="${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ">${(r.profit ?? 0) >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(r.profit ?? 0))}</b></div>
-        <div class="gz-led-note"><span>うち発見物<em>FOUND</em></span><b>₵ ${fmt(r.foundValue || 0)}</b><small>収支には使った弾薬・医薬品の消費も含まれる</small></div>
+        <div><span>未売却評価額<em>UNSOLD VALUE</em></span><b data-count="${r.endValue || 0}" data-pre="₵ ">₵ ${fmt(r.endValue || 0)}</b></div>
+        <div class="gz-led-note"><span>うち発見物<em>FOUND</em></span><b>₵ ${fmt(r.foundValue || 0)}</b><small>評価額は売るまで収入にならない。収支は下の内訳（売値）</small></div>
       </div>
       ${r.routeImg ? `<div class="gz-res-route">
         <h4>移動経路<em>ROUTE</em><span><i class="rr-line"></i>移動経路 <i class="rr-sp"></i>降下地点 <i class="rr-kill"></i>撃破 <i class="rr-head"></i>ヘッドショット ${ok ? '<i class="rr-ok"></i>脱出地点' : '<i class="rr-dead"></i>死亡・消息不明地点'}</span></h4>

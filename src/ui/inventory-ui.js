@@ -680,7 +680,7 @@ export class InventoryUI {
       html = `<div class="gz-inv gz-inv-raid${this._enter ? ' gz-enter' : ''}" style="--cell:${this.cell}px">
         <div class="gz-inv-top">
           <div class="gz-inv-title"><b>インベントリ</b><em>INVENTORY</em></div>
-          <div class="gz-inv-metas">${(() => { const pr = this.opts.getRaidProfit?.(); this._profitTarget = pr; if (pr == null) return ''; const v = this._profitShown ?? pr; return `<div class="gz-inv-meta gz-inv-profit" data-profit-box><span>今回の収支<em>RAID PROFIT</em></span><b data-profit class="${v >= 0 ? 'gz-pos' : 'gz-neg'}">${v >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(Math.round(v)))}</b></div>`; })()}
+          <div class="gz-inv-metas">${(() => { const pr = this.opts.getRaidProfit?.(); this._profitTarget = pr; if (pr == null) return ''; const v = this._profitShown ?? pr; return `<div class="gz-inv-meta gz-inv-profit" data-profit-box><span>持ち物の評価増減<em>VALUE CHANGE</em></span><b data-profit class="${v >= 0 ? 'gz-pos' : 'gz-neg'}">${v >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(Math.round(v)))}</b></div>`; })()}
           <div class="gz-inv-meta"><span>所持品価値<em>CARRIED VALUE</em></span><b>₵ ${fmt(p.carriedValue())}</b></div></div>
         </div>
         <div class="gz-inv-cols">

@@ -54,7 +54,7 @@ import { migrateEcon } from './econ-migrate.js';
 import { applyKeyUses } from './economy.js';
 import { drawDiamond, placeDiamond, endDiamond } from './diamond.js';
 import { drawJackpot, placeJackpot } from './jackpot.js';
-import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts } from './raid-ledger.js';
+import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts, replaceCost } from './raid-ledger.js';
 import { ledgerResultUI } from './ui/ledger-ui.js';
 import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
 import { ITEMS, def } from './items.js';
@@ -484,6 +484,7 @@ class Game {
     this.allCarried().forEach(own);
     this.startValue = P.carriedValue();
     this.startUnits = units(ledgerCarried(P));   // 収支の記録 (src/raid-ledger.js)
+    this.startEntry = P.entryValue();
     this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
@@ -606,7 +607,9 @@ class Game {
     let ledgerRec = null;
     try {
       ledgerRec = addRecord(P, { at: Date.now(), status, map: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal',
-        ...ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P) }) });
+        worn: this.startEntry || 0, brought: this.startValue || 0, unsold: endValue,
+        ...ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P), late: replaceCost(baseRes?.ins?.late || []) }) });
+      if (ledgerRec && P.raidLog?.[0]) P.raidLog[0].net = ledgerRec.net;
     } catch (e) { console.error('[ledger]', e); }
     this.profile.save();
     if (dia?.first) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('ダイヤモンド「紅涙」を初めて持ち帰った', 'good')), 2000);
@@ -628,7 +631,7 @@ class Game {
     if (status === 'survived') this.audio.sfx('extract_done'); else this.audio.sfx('raid_end_fail');
     this.hideout.showResult({
       status, extractName: extra.extractName, killedBy: this.killedBy, foundItems: kept,
-      startValue: this.startValue, endValue, profit, foundValue: gained,
+      startValue: this.startValue, endValue, net: ledgerRec?.net ?? null, foundValue: gained,
       kills: this.player.kills, time: this.raidT, routeImg, carriedValue: status === 'survived' ? gained : this.startValue, xp: progress.xp, progress,
     });
     showAfterRaid(this.hideout.root, baseRes);

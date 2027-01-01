@@ -37,7 +37,7 @@ function overviewHTML(p) {
   const raids = s.raids || 0, surv = s.survived || 0, kills = s.kills || 0, deaths = s.deaths || 0;
   const rate = raids ? surv / raids : 0;
   const net = netWorth(p);
-  const profit = s.totalProfit || 0;
+  const profit = p.econ?.sum?.net || 0;
   const cell = (jp, en, val, sub = '', cls = '') => `<div class="gz-rc-cell ${cls}"><span>${jp}<em>${en}</em></span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const R = extractRecords(p);
   const rare = R.rare?.id && ITEMS[R.rare.id] ? R.rare : null;
@@ -48,7 +48,7 @@ function overviewHTML(p) {
       ${cell('出撃', 'RAIDS', fmt(raids), `生還 ${fmt(surv)} · 死亡 ${fmt(deaths)} · イベント遭遇 ${fmt(s.mapEvents || 0)} · 輸送車強奪 ${fmt(s.convoyLoot || 0)}`)}
       ${cell('生還率', 'SURVIVAL', pct(rate), '', 'gz-hi')}
       ${cell('撃破', 'KILLS', fmt(kills), `K/D ${(kills / Math.max(1, deaths)).toFixed(2)} · ボス ${fmt(s.bossKills || 0)}`)}
-      ${cell('累計収支', 'PROFIT', `${profit >= 0 ? '+' : '−'}₵${fmt(Math.abs(profit))}`, '', profit >= 0 ? 'gz-hi' : '')}
+      ${cell('累計純益（売値）', 'NET', `${profit >= 0 ? '+' : '−'}₵${fmt(Math.abs(profit))}`, '', profit >= 0 ? 'gz-hi' : '')}
       ${cell('総資産', 'NET WORTH', `₵${fmt(net)}`, `倉庫 ${p.stash.items.length} 点`, 'gz-hi')}
     </div>
     <section class="gz-rc-sec"><h4>持ち帰りの記録<em>BEST RAIDS</em></h4>

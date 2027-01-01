@@ -19,6 +19,7 @@ export function ledgerHTML(p) {
     ${tbl(HEAD, [line('直近10戦', stats(L.slice(0, 10))), line('直近50戦', stats(L))])}
     ${tbl(HEAD, groupBy(L, 'tier').map(([k, s]) => line(tierName(k), s)))}
     ${tbl(HEAD, groupBy(L, 'map').map(([k, s]) => line(mapMeta(k).name, s)))}
+    ${tbl(['直近の出撃', '純益', '保険の後着', '参加判定額', '総持込額', '実売額'], L.slice(0, 10).map((r, i) => [`${i + 1}回前`, signed(r.net), yen(r.late || 0), yen(r.worn || 0), yen(r.brought || 0), yen(r.sold || 0)]))}
     ${tbl(['日付', '資産（現金＋持ち物の評価）'], assets)}
     ${d && (d.found || d.out) ? `<div style="font-size:12px">ダイヤ: 発見 ${d.found} · 持ち帰り ${d.out} · 死亡保護 ${d.saved}${d.first.found?.raids ? ` · 初発見は ${d.first.found.raids} 出撃目` : ''}</div>` : ''}
   </div>`;
@@ -28,7 +29,9 @@ export function ledgerResultUI(root, r) {
   if (!card || !r) return;
   const el = document.createElement('div');
   el.className = 'gz-rlog';
-  el.innerHTML = `<h4>収支の内訳（売値で計算）<em>NET</em><span>${signed(r.net)}</span></h4>${tbl(['持ち帰り（未売却の評価）', '大物', '現金', '失った装備', '弾と薬', '修理', '保険料', '参加費'], [[yen(r.found), yen(r.big), yen(r.cash), yen(r.lost), yen(r.used), yen(r.repair), yen(r.insurance), yen(r.fee)]])}`;
+  el.innerHTML = `<h4>収支の内訳（売値で計算）<em>NET</em><span>${signed(r.net)}</span></h4>${tbl(['持ち帰り（売値）', '大物', '現金', '保険の後着', '失った装備（買い直し）', '弾と薬', '修理', '保険料', '参加費'], [[yen(r.found), yen(r.big), yen(r.cash), yen(r.late || 0), yen(r.lost), yen(r.used), yen(r.repair), yen(r.insurance), yen(r.fee)]])}
+    ${tbl(['参加判定額', '総持込額', '未売却評価額', '実売額'], [[yen(r.worn || 0), yen(r.brought || 0), yen(r.unsold || 0), yen(r.sold || 0)]])}
+    <div style="font-size:11px;opacity:.65">実売額はこの出撃のあとに実際に売った額（記録タブに反映）。下の4つは純益に足さない。</div>`;
   const at = card.querySelector('.gz-res-ledger');
   if (at) at.after(el); else card.appendChild(el);
 }

@@ -41,7 +41,7 @@ export function raidLogHTML(p) {
       <span class="gz-rl-top">${top}</span>
       <span class="gz-rl-k">撃破 ${fmt(r.kills || 0)}</span>
       <span class="gz-rl-v">₵ ${fmt(r.value || 0)}</span>
-      <span class="gz-rl-p ${(r.profit || 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${signed(r.profit)}</span>
+      <span class="gz-rl-p ${(r.net ?? r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}" title="${r.net != null ? '純益（売値）' : '旧記録: 評価額の増減'}">${signed(r.net ?? r.profit)}</span>
     </button>`;
   }).join('');
   return `${ledgerHTML(p)}<div class="gz-rlog">
@@ -114,9 +114,9 @@ function detailHTML(r) {
   return `<div class="gz-rd-card">
     <div class="gz-rd-head">
       <div class="gz-rd-meta"><span>${esc(mapMeta(r.map).name)}${tierTag(r)}${r.scav ? '・略奪者' : ''}</span><span>${when(r.at, true)}</span><span class="gz-rl-st ${st[2]}">${st[0]}</span><span>${whereOf(r)}</span></div>
-      <div class="gz-rd-total">持ち帰り価値<b>₵ ${fmt(r.value || 0)}</b></div>
+      <div class="gz-rd-total">未売却評価額<b>₵ ${fmt(r.value || 0)}</b></div>
       <div class="gz-rd-stats">
-        <div><span>収支<em>PROFIT</em></span><b class="${(r.profit || 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${signed(r.profit)}</b></div>
+        <div><span>${r.net != null ? '純益（売値）' : '評価額の増減'}<em>${r.net != null ? 'NET' : 'VALUE'}</em></span><b class="${(r.net ?? r.profit ?? 0) >= 0 ? 'gz-pos' : 'gz-neg'}">${signed(r.net ?? r.profit)}</b></div>
         <div><span>撃破<em>KILLS</em></span><b>${fmt(r.kills || 0)}</b></div>
         <div><span>生存時間<em>TIME</em></span><b>${mmss(r.time)}</b></div>
         <div><span>発見物<em>FOUND</em></span><b>${fmt((r.items || []).reduce((s, x) => s + (ITEMS[x.id]?.stack ? 1 : x.n), 0))} 点</b></div>

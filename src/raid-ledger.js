@@ -14,6 +14,7 @@ const KEEP = 50, DAYS = 120;
 /** 出撃の前後に払ったお金の分類（次の記録に入れる） */
 const COST_KINDS = { insurance: 'insurance', repair: 'repair', fee: 'fee', escort: 'fee', 'escort-share': 'fee' };
 onMoney((p, delta, kind) => {
+  if (kind === 'sell' && delta > 0 && p.econ?.ledger?.[0]) p.econ.ledger[0].sold = (p.econ.ledger[0].sold || 0) + delta;   // 実売額: 直前の出撃のあとに実際に売った額
   const k = COST_KINDS[kind];
   if (!k || !p.econ || delta >= 0) return;
   const pend = (p.econ.pend ||= {});
@@ -43,7 +44,9 @@ const unitCost = (id) => { const b = buyAmount(id); return Number.isFinite(b) ? 
  * 出撃の前後から1件の収支を作る（純粋な計算）。
  * start / end = units()、startUids = 持ち込んだ品の uid、endItems = 持ち帰って残った品（平らに）、lose = 失った物を数えるか（貸し出し・略奪者は false）
  */
-export function settle({ start, end, startUids, endItems, cashIn = 0, lose = true, costs = {} }) {
+/** 品を買い直すのにかかる額（失った装備と同じ数え方） */
+export const replaceCost = (items) => [...units(items)].reduce((a, [id, n]) => a + Math.round(unitCost(id) * n), 0);
+export function settle({ start, end, startUids, endItems, cashIn = 0, lose = true, costs = {}, late = 0 }) {
   const found = new Map();
   let foundValue = 0, big = 0;
   const walk = (it) => {
@@ -70,7 +73,7 @@ export function settle({ start, end, startUids, endItems, cashIn = 0, lose = tru
     if (SUPPLIES.has(ITEMS[id].type)) used += v; else lost += v;
   }
   const repair = costs.repair || 0, insurance = costs.insurance || 0, fee = costs.fee || 0;
-  return { found: foundValue, big, cash: cashIn, lost, used, repair, insurance, fee, net: foundValue + big + cashIn - lost - used - repair - insurance - fee };
+  return { found: foundValue, big, cash: cashIn, lost, used, repair, insurance, fee, late, net: foundValue + big + cashIn + late - lost - used - repair - insurance - fee };
 }
 
 export function ensureLedger(P) {

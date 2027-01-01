@@ -82,12 +82,12 @@ export function buyPolicy(p, slots) {
 export function settleInsurance(p, carried, status) {
   const s = ensureIns(p);
   const terms = insTerms(p);
-  const out = { returned: [], lost: [], queued: [], arrived: [] };
+  const out = { returned: [], lost: [], queued: [], arrived: [], late: [] };   // late = 今回手元に戻った品（収支の「保険の後着」）
   // 1) older claims tick down one raid and may arrive now
   for (const c of s.claims) c.left = (c.left | 0) - 1;
   for (const c of s.claims.filter((c) => c.left <= 0)) {
     const it = deserializeItem(c.item);
-    if (it) { mailPush(p, it, 'ins'); out.arrived.push(it.id); }
+    if (it) { mailPush(p, it, 'ins'); out.arrived.push(it.id); out.late.push(it); }
   }
   s.claims = s.claims.filter((c) => c.left > 0);
   // 2) the policy for this raid
@@ -100,7 +100,7 @@ export function settleInsurance(p, carried, status) {
     const it = deserializeItem(e.snap);
     if (!it) continue;
     if (Math.random() < terms.chance) {
-      if (terms.delay <= 0) { mailPush(p, it, 'ins'); out.returned.push(it.id); }
+      if (terms.delay <= 0) { mailPush(p, it, 'ins'); out.returned.push(it.id); out.late.push(it); }
       else { s.claims.push({ item: serializeItem(it), left: terms.delay, slot: e.slot }); out.queued.push(it.id); }
     } else out.lost.push(it.id);
   }

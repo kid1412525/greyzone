@@ -7,7 +7,7 @@ const buy = (id, n = 1) => { const b = E.buyAmount(id); return (Number.isFinite(
 const run = (brought, ended, o = {}) => R.settle({ start: R.units(brought), end: R.units(ended), startUids: new Set(flat(brought).map((x) => x.uid)), endItems: ended, ...o });
 const flat = (list) => list.flatMap((it) => [it, ...Object.values(it.mods || {}).filter(Boolean), ...(it.grid ? flat(it.grid.items) : [])]);
 const ammo = (n) => newItem('a_9fmj', { count: n });
-const ZERO = { found: 0, big: 0, cash: 0, lost: 0, used: 0, repair: 0, insurance: 0, fee: 0, net: 0 };
+const ZERO = { found: 0, big: 0, cash: 0, lost: 0, used: 0, repair: 0, insurance: 0, fee: 0, late: 0, net: 0 };
 
 await test('1 持ち込んだだけで帰る: 全部0', () => { const b = [newItem('w_px9', { loaded: 15, ammoType: 'a_9fmj' }), ammo(60), newItem('m_band')]; assert.deepEqual(run(b, b), ZERO); });
 await test('2 拾った戦利品は売値', () => { const b = [newItem('m_band')], x = newItem('l_chain'); const r = run(b, [...b, x]); assert.equal(r.found, sell('l_chain')); assert.equal(r.net, sell('l_chain')); });
@@ -27,5 +27,12 @@ await test('出撃前後の支払いは次の記録に入り、明細は50件・
   assert.equal(p.econ.ledger.length, 50); assert.equal(p.econ.sum.n, 60); assert.equal(p.econ.sum.net, 1770); assert.equal(p.econ.assets.length, 1);
   assert.equal(R.stats(p.econ.ledger.slice(0, 10)).median, 55);   // 50..59 の中央値 54.5 → 55
   assert.equal(Profile.fromJSON(JSON.parse(JSON.stringify(p.toJSON()))).econ.ledger.length, 50);
+});
+await test('保険の後着は別の欄で純益に足し、実売額は直前の出撃に積む', () => {
+  const cost = R.replaceCost([newItem('w_px9')]);
+  const r = R.settle({ start: new Map(), end: new Map(), startUids: new Set(), endItems: [], late: cost });
+  assert.ok(cost > 0); assert.equal(r.late, cost); assert.equal(r.net, cost);
+  const p = { money: 0, econ: { ledger: [{ net: 0 }] } };
+  F.earn(p, 500, 'sell'); F.earn(p, 100, 'reward'); assert.equal(p.econ.ledger[0].sold, 500);
 });
 done('E11 収支の記録');
