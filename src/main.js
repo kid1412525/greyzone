@@ -140,7 +140,7 @@ class Game {
     this.time = 0;
     this.state = 'boot';
     this.maxDt = 0.05;
-    this.forceControls = /[?&]test/.test(location.search);
+    this.forceControls = /[?&]test(?![a-z])/i.test(location.search);   // ?testsave はセーブを分けるだけ（操作はふだんと同じ）
     this.shake = 0;
     let warned = -1e9;   // storage full / blocked: say so instead of losing the progress in silence
     Profile.onSaveFail = () => { const t = performance.now(); if (t - warned < 60000) return; warned = t; import('./ui/inventory-ui.js').then((m) => m.toast('セーブできなかった — ブラウザの保存領域が一杯か、保存が禁止されている。設定の「セーブの引っ越し」で書き出しておくと安全', 'bad')); };
@@ -373,7 +373,8 @@ class Game {
       document.body?.appendChild?.(tag);
     }
   }
-  saveProfile() { this.profile.save(); }
+  /** 画面からの保存。出撃中は全体を保存しない（拾った物を持ったままタブを閉じられないように）。 */
+  saveProfile() { if (this.state !== 'raid' && this.state !== 'dying') this.profile.save(); }
   resetProfile() { this.profile = Profile.reset(); this.profile.save(); }
 
   // ------------------------------------------------ states
@@ -675,10 +676,12 @@ class Game {
     });
     document.addEventListener('pointerlockerror', () => {
       if (this.state !== 'raid' || this.inv.isOpen || this.forceControls || this.photo?.active) return;
+      if (this.input.locked) return;   // 取れた後に届いた、前の要求の失敗の知らせ（ポーズにしない）
       const now = performance.now();
       if (now < (this._lockRetry || 0)) {   // refused right after Esc (~1.25 s in Chrome): stay on the hint and ask again
         this.showResumeHint(true);
-        setTimeout(() => { if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !pause.classList.contains('show')) this.input.requestLock(); }, 200);
+        clearTimeout(this._lockTimer);   // 1回の要求で失敗の知らせは2回届く。予約は1つだけ（重ねると要求が倍々に増える）
+        this._lockTimer = setTimeout(() => { if (this.state === 'raid' && !this.input.locked && !this.inv.isOpen && !pause.classList.contains('show')) this.input.requestLock(); }, 200);
       } else if (now < (this.lockGraceUntil || 0)) this.showResumeHint(true);
       else pause.classList.add('show');
     });
@@ -860,7 +863,10 @@ class Game {
     while (b.s < stop) {
       const t1 = Math.min(stop, b.s + 12);
       this.arcPoint(b, b.s, sa); this.arcPoint(b, t1, sb);
-      sd.subVectors(sb, sa); const L = sd.length(); sd.divideScalar(L);
+      sd.subVectors(sb, sa); const L = sd.length();
+      // 射程の端では丸め誤差で長さ0の区切りができる。向きが NaN になると当たりの比較が全部素通りし、どこにいても命中する（被弾 NaN の原因）
+      if (!(L > 1e-6)) { b.s = t1; continue; }
+      sd.divideScalar(L);
       const w = this.phys.raycast(sa.x, sa.y, sa.z, sd.x, sd.y, sd.z, L);
       let mT = w ? w.t : L, h0 = null;
       if (shooter !== P && !shooter.net && P.alive && this.state === 'raid' && shooter.faction !== P.faction) {   // (net: another player says himself what he hit) squadmates' rounds never hit the player

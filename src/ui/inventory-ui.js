@@ -802,7 +802,7 @@ export class InventoryUI {
     const p = this.profile, n = keysNext(p);
     if (!n || !p.keys) return;
     const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `マップごとの枠が、それぞれ ${p.keys.parts[0].w}×${p.keys.parts[0].h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
-    if (!ok) return;
+    if (!ok || keysNext(p) !== n) return;   // 確認が重なった時に、同じ値段で次の段階まで買わない
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     spend(p, n.cost, 'stash');
     for (const it of resizeKeys(p.keys, p.keys.lv + 1)) if (!p.stash.autoAdd(it)) p.keys.items.push(it);
@@ -815,7 +815,7 @@ export class InventoryUI {
     const p = this.profile, n = secureNext(p);
     if (!n) return;
     const ok = await uiConfirm(`セキュアポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '金庫の購入', titleEn: `SECURE CONTAINER ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない枠が ${p.secure.w}×${p.secure.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
-    if (!ok) return;
+    if (!ok || secureNext(p) !== n) return;   // 確認が重なった時の二重支払いを防ぐ
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     spend(p, n.cost, 'stash');
     p.secure.w = Math.max(n.w, p.secure.w); p.secure.h = Math.max(n.h, p.secure.h);

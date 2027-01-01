@@ -11,7 +11,7 @@ import { toast } from './inventory-ui.js';
 import { openRangeArmory } from './range-armory.js';   // 武器庫: all weapons / all parts
 import { saveKey } from '../econ-save.js';   // テスト用セーブの控えは本番と別の名前にする
 
-const SAVE_KEY = saveKey('greyzone_profile_v1');      // inventory.js save slot
+const SAVE_KEY = saveKey('greyzone_profile_v1');      // inventory.js save slot (?testsave は別の名前)
 const SNAP_KEY = saveKey('greyzone_range_snapshot');
 
 // boot recovery: the tab was closed inside the range → put the pre-range profile back
