@@ -74,7 +74,7 @@ export class Training {
     if (this.running || !enterRange(g, { quiet: true })) return false;
     this.equip(g.profile);
     const P = g.player, rt = g.world.rt;
-    P.spawn(0, 3, 0);
+    P.spawn(1.3, 3, 0);
     rt.inf = false; rt.shots = 0; rt.hits = 0;
     const box = this.makeBox(g);
     this.s = { i: -1, done: new Set(), skipped: new Set(), t: 0, turned: 0, yaw: P.yaw, boxDist: 99, exitDist: 99, hits: 0, reloaded: false, wasReload: null, took: false, kitReady: false, secured: false, healed: false, hurtAt: null, sawMap: false, box, loot: new Set(box.grid.items.map((it) => it.uid)), quit: 0, beam: this.makeBeam(g) };
@@ -130,9 +130,13 @@ export class Training {
   }
 
   makeBeam(g) {
-    const m = new THREE.MeshBasicMaterial({ color: '#46e070', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(EXIT.r, EXIT.r, 3, 28, 1, true), m);
-    beam.position.set(EXIT.x, 1.5, EXIT.z); beam.visible = false; g.world.objects.add(beam);
+    const mat = (opacity) => new THREE.MeshBasicMaterial({ color: '#46e070', transparent: true, opacity, depthWrite: false });
+    const beam = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(EXIT.r, EXIT.r, 2.4, 28, 1, true), mat(0.2));   // 表の面だけ: 中に入ると画面が緑にならない
+    wall.position.y = 1.2;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(EXIT.r - 0.18, EXIT.r, 40).rotateX(-Math.PI / 2), mat(0.75));
+    ring.position.y = 0.09;
+    beam.add(wall, ring); beam.position.set(EXIT.x, 0, EXIT.z); beam.visible = false; g.world.objects.add(beam);
     return beam;
   }
 
@@ -220,7 +224,7 @@ export class Training {
       buttons: [['skip', 'この手順を飛ばす'], ['quit', '訓練をやめる']],
     });
     const el = this.panel.el; el.classList.toggle('in-inv', !!this.game.inv?.isOpen);
-    el.style.visibility = this.game.map?.open ? 'hidden' : '';
+    el.style.visibility = this.game.map?.open || (touchMode && this.game.extracting) ? 'hidden' : '';   // 狭い画面は脱出の秒読みを隠さない
   }
 
   // ------------------------------------------------ 終了
@@ -261,7 +265,7 @@ export class Training {
     const rows = r.items.map((x) => `<tr><td>${x.name}${x.secure ? '（金庫ポーチ）' : ''}</td><td>${yen(x.value)}</td></tr>`).join('') || '<tr><td>持ち帰った品はない</td><td>₵0</td></tr>';
     const head = (line) => `<div class="npc-top">${npcHidden() ? '' : portraitHTML()}<div><h3>脱出成功</h3><span>${line}</span></div></div>`;
     say('sell');
-    const v = this.dialog(`${head('持ち帰った品は倉庫に残る。商人に売ると資金になる。')}
+    const v = this.dialog(`${head('実戦では、持ち帰った品を商人に売ると資金になる。')}
       <table>${rows}<tr><td>使った弾 ${r.used}発</td><td>${yen(-r.ammoCost)}</td></tr></table>
       <div class="npc-row"><button class="left" data-a="close">閉じる</button><button class="pri" data-a="sell">売ってみる（練習）</button></div>`, (a) => {
       if (a !== 'sell') { this.closeDialog(); return; }

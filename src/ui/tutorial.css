@@ -13,7 +13,7 @@
 .tut-btns button:hover { border-color: #f0bf5c; }
 .tut-btns .tut-next { background: #f0bf5c; color: #1a1408; border-color: #f0bf5c; font-weight: 700; }
 .tut-btns .tut-skip { margin-right: auto; background: none; border-color: transparent; color: #8d877a; }
-.tut-card kbd, .tut-raid kbd { display: inline-block; min-width: 1.4em; padding: 0 5px; margin: 0 2px; border: 1px solid #6a6150; border-bottom-width: 2px; border-radius: 3px; background: #22252a; color: #f2e6c4; font: 600 11.5px/1.5 var(--gz-mono, monospace); text-align: center; }
+.tut-card kbd { display: inline-block; min-width: 1.4em; padding: 0 5px; margin: 0 2px; border: 1px solid #6a6150; border-bottom-width: 2px; border-radius: 3px; background: #22252a; color: #f2e6c4; font: 600 11.5px/1.5 var(--gz-mono, monospace); text-align: center; }
 
 .tut-who { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .tut-who b { color: #d9b56a; font-size: 13px; }

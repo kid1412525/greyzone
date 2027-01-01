@@ -1,6 +1,6 @@
 /* 教官の通信枠・訓練の一覧・訓練後の確認 */
 .npc-radio { position: fixed; display: flex; gap: 10px; box-sizing: border-box; width: min(360px, 44vw); padding: 10px 12px; background: rgba(9, 10, 12, .86); border-left: 3px solid #d9b56a; color: #e9e5d9; font-size: 14px; line-height: 1.55; pointer-events: none; z-index: 40; }
-.npc-radio.raid { left: 18px; top: 120px; }
+.npc-radio.raid { left: 18px; top: 120px; width: 310px; }
 .npc-radio.train { left: 18px; top: 96px; z-index: 9100; }
 /* 持ち物を開いている間は、品の枠を隠さないように右下へ細く出す */
 .npc-radio.train.in-inv { left: auto; right: 10px; top: auto; bottom: 36px; width: min(330px, 26vw); }
@@ -51,3 +51,12 @@ body.gz-training #hud .h-extracts { display: block !important; }
   .npc-line { font-size: 13px; } .npc-novoice { display: none; }
   .npc-dlg ol { columns: 3; }
 }
+/* タッチ: 左の操作ボタンを隠さないよう、上の中央に細く出す */
+html.gz-touch .npc-radio.train:not(.in-inv) { left: 50%; transform: translateX(-50%); top: 38px; width: 400px; padding: 5px 8px; font-size: 13px; }
+html.gz-touch .npc-radio.train .npc-face { width: 36px; height: 36px; } html.gz-touch .npc-radio.train .npc-face svg { width: 30px; height: 30px; }
+html.gz-touch .npc-radio.train .npc-line { margin: 2px 0; font-size: 13px; }
+html.gz-touch .npc-radio.train .npc-novoice { display: none; }
+html.gz-touch .npc-radio.train .npc-goal { margin-top: 2px; padding: 2px 6px; }
+html.gz-touch .npc-radio.train .npc-btns { margin-top: 4px; justify-content: flex-end; }
+html.gz-touch .npc-radio.train .npc-btns button { min-height: 30px; padding: 2px 10px; white-space: nowrap; font-size: 13px; }
+html.gz-touch body.gz-training #hud .h-extracts { margin-top: 48px; }
