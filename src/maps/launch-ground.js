@@ -14,6 +14,7 @@ import { clamp } from '../utils.js';
 import { registerSurface } from '../surfaces.js';
 import { weatherSurface } from '../surface-fx.js';
 import { lightVolumeShader } from '../light-volume.js';
+import { detail } from './launch-detail.js';
 
 export const LN_HALF = 125;
 export const PAD_Y = 5, TRENCH_Y = -3, SEA_Y = -2.0, LID = 0.6;
@@ -86,8 +87,8 @@ function mats(w) {
       soil: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.ground.map.clone(), roughness: 1 }),
       grit: new THREE.MeshStandardMaterial({ vertexColors: true, map: w.M.asphalt.map.clone(), roughness: 1 }),
     };
-    registerSurface(MATS.hard, 'slab', { uvm: 6, rough: 1.75, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.hard, 'slab'); dull(MATS.hard, 0.3);
-    registerSurface(MATS.soil, 'ground', { uvm: 8, tint: [1.32, 1.36, 1.40] }); weatherSurface(MATS.soil, 'ground');
+    registerSurface(MATS.hard, 'slab', { uvm: 6, rough: 1.75, tint: [4.5, 4.4, 4.2] }); weatherSurface(MATS.hard, 'slab'); detail(MATS.hard, 'hard'); dull(MATS.hard, 0.3);
+    registerSurface(MATS.soil, 'ground', { uvm: 8, tint: [1.32, 1.36, 1.40] }); weatherSurface(MATS.soil, 'ground'); detail(MATS.soil, 'soil');
     registerSurface(MATS.grit, 'gravel', { uvm: 4, tint: [1.9, 1.85, 1.75] }); weatherSurface(MATS.grit, 'ground'); dull(MATS.grit, 0.12);
   }
   w.M.ln_hard = MATS.hard; w.M.ln_grit = MATS.grit; return MATS;
@@ -104,16 +105,22 @@ function seaMat() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSeaT; varying vec3 vSea;\nfloat sh2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }\nfloat sn2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( sh2( i ), sh2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( sh2( i + vec2( 0.0, 1.0 ) ), sh2( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }')
       .replace('#include <normal_fragment_maps>', `
       { vec2 P = vSea.xz, Q = P + vec2( sn2( P * 0.11 ), sn2( P * 0.13 + 7.0 ) ) * 5.0; float pw = max( length( dFdx( P ) ), length( dFdy( P ) ) ), k = 0.34, A = 0.075; vec2 s = vec2( 0.0 );
-        for ( int i = 0; i < 10; i ++ ) { float a = 3.05 + 1.25 * sin( float( i ) * 2.4 + 0.7 ), f = 1.0 - smoothstep( 0.5, 1.8, pw * k ); vec2 d = vec2( cos( a ), sin( a ) ); s += d * cos( dot( d, Q ) * k - sqrt( 9.8 * k ) * uSeaT * 0.8 + float( i ) * 1.9 ) * A * f; k *= 1.62; A *= 0.99; }
+        for ( int i = 0; i < 10; i ++ ) { float a = 3.05 + 1.70 * sin( float( i ) * 2.4 + 0.7 ), f = 1.0 - smoothstep( 0.5, 1.8, pw * k ); vec2 d = vec2( cos( a ), sin( a ) ); if ( f > 0.01 ) s += d * cos( dot( d, Q ) * k - sqrt( 9.8 * k ) * uSeaT * 0.8 + float( i ) * 1.9 ) * A * f * ( 0.25 + 1.5 * sn2( P * k * 0.42 + float( i ) * 7.3 - d * uSeaT * 0.25 ) ); k *= 1.62; A *= 0.99; }
         float gust = sn2( P * 0.021 + vec2( uSeaT * 0.05, 3.0 ) ) * 0.6 + sn2( P * 0.07 - uSeaT * 0.04 ) * 0.4; s *= mix( 0.45, 1.25, gust );
         /* white horses: short torn crests that come and go, only where the wind lies; shallow water is green */
-        vec2 C = P * vec2( 0.34, 0.085 ) + vec2( uSeaT * 0.33, sn2( P * 0.06 ) * 2.0 ); float cr = sn2( C ) * 0.62 + sn2( C * 2.7 + 5.0 ) * 0.38, life = sn2( floor( C * 0.5 ) + floor( uSeaT * 0.23 ) ), fo = smoothstep( 0.80 - 0.10 * gust, 0.90 - 0.08 * gust, cr ) * smoothstep( 0.35, 0.7, sn2( P * 1.7 + uSeaT * 0.2 ) + 0.18 ) * ( 1.0 - smoothstep( 50.0, 300.0, vViewPosition.z ) );
-        diffuseColor.rgb = mix( mix( vec3( 0.050, 0.105, 0.100 ), diffuseColor.rgb, smoothstep( 116.0, 142.0, P.x + 6.0 * gust ) ), vec3( 0.62, 0.66, 0.66 ), fo * 0.75 ); roughnessFactor = mix( roughnessFactor, 0.85, fo );
+        vec2 W = vec2( sn2( P * 0.045 + 3.0 ), sn2( P * 0.045 + 11.0 ) ) * 9.0, C = mat2( 0.94, -0.34, 0.34, 0.94 ) * ( P + W ) * vec2( 0.17, 0.105 ) + vec2( uSeaT * 0.20, 0.0 );
+        float cr = sn2( C ) * 0.55 + sn2( C * 2.3 + 5.0 ) * 0.30 + sn2( C * 5.1 ) * 0.15, lace = sn2( P * 1.3 + W + uSeaT * 0.15 ) * 0.6 + sn2( P * 3.1 - uSeaT * 0.2 ) * 0.4, fo = smoothstep( 0.70 - 0.08 * gust, 0.80 - 0.06 * gust, cr ) * smoothstep( 0.42, 0.62, lace ) * ( 1.0 - smoothstep( 60.0, 320.0, vViewPosition.z ) );
+        /* the swell breaks on the armour and runs back in threads */
+        float q0 = P.x - ( P.y > 66.0 && P.y < 102.0 ? 118.0 : 114.6 ), br = 0.5 + 0.5 * sin( uSeaT * 0.62 + sn2( vec2( P.y * 0.07, 1.0 ) ) * 9.0 ), reach = 4.0 + 5.5 * br + 3.0 * sn2( vec2( P.y * 0.23, uSeaT * 0.1 ) ), th = abs( sn2( P * 0.85 + W * 0.4 ) - 0.5 ) + abs( sn2( P * 2.1 + 4.0 ) - 0.5 ) * 0.5;
+        float shore = q0 < 16.0 ? smoothstep( 0.24, 0.07, th ) * smoothstep( reach + 5.0, reach - 3.0, q0 ) + smoothstep( 3.4, 0.6, q0 ) * smoothstep( 0.30, 0.58, lace ) : 0.0; fo = max( fo, clamp( shore, 0.0, 1.0 ) * 0.9 );
+        float deep = smoothstep( 116.0, 150.0, P.x + 9.0 * gust ), sw = sn2( P * vec2( 0.055, 0.021 ) + W * 0.02 - vec2( uSeaT * 0.045, 0.0 ) );
+        diffuseColor.rgb = mix( mix( vec3( 0.040, 0.092, 0.086 ), diffuseColor.rgb, deep ) * ( 0.78 + 0.44 * sw ), vec3( 0.58, 0.62, 0.62 ), fo * 0.85 ); roughnessFactor = mix( roughnessFactor, 0.85, fo );
         normal = normalize( ( viewMatrix * vec4( normalize( vec3( - s.x, 1.0, - s.y ) ), 0.0 ) ).xyz ); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.34, clamp( vViewPosition.z / 220.0, 0.0, 1.0 ) );')
+      .replace('vec3 totalSpecular = reflectedLight.directSpecular', 'reflectedLight.directSpecular *= 1.15 / ( 1.0 + 0.55 * max( reflectedLight.directSpecular.g, 0.0 ) );      /* the path of the sun glitters, it does not burn */\n vec3 totalSpecular = reflectedLight.directSpecular')
       .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, 0.88 * smoothstep( 160.0, 1100.0, length( vSea - cameraPosition ) ) );      /* the far water dissolves into the sky */\n#endif');
   };
-  m.name = 'puddle: sea'; m.customProgramCacheKey = () => 'gz-launch-sea2'; return m;
+  m.name = 'puddle: sea'; m.customProgramCacheKey = () => 'gz-launch-sea4'; return m;
 }
 
 /** Where the swell runs up the revetment: a ribbon of torn foam along the water's edge that breathes with the waves. */
@@ -138,7 +145,7 @@ export function ground(w, K) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = true; w.objects.add(m); return m;
   };
-  const gA = hexc('#6a6452'), gB = hexc('#585b45'), gC = hexc('#7f7768');
+  const gA = hexc('#5f6146'), gB = hexc('#4f5a38'), gC = hexc('#776f5c');
   const cPad = hexc('#979590'), cSlope = hexc('#a29c91'), cYard = hexc('#7d7b74'), cBurn = hexc('#4a443d'), cOld = hexc('#66645e'), low = (x, z) => CUTS.some((q) => inR(q.r, x, z) && q.lid && topH(x, z) !== q.y);
   const hardTint = (c, x, z, y) => {
     const k = cn(x * 0.05, z * 0.05) * 0.5 + 0.5; c.copy(cYard).lerp(cOld, k * 0.8);
@@ -154,7 +161,7 @@ export function ground(w, K) {
   layer((x, z) => x >= shoreX(z) && x < shoreX(z) + 60 && !inQ(z), launchHeight, (c, x, z, y) => c.set(y < SEA_Y + 0.5 ? '#3d3c34' : '#777264').multiplyScalar(1.5), M.grit, 4);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 2000, 1, 1).rotateX(-Math.PI / 2), seaMat()); sea.position.set(LN_HALF - 20 + 750, SEA_Y, 0); sea.receiveShadow = true; w.objects.add(sea); sea.userData.noLV = true;
   surf(w); hills(w, K);
-  w.grassAt = (x, z, out) => { if (isHard(x, z) || Math.abs(x) > 150 || Math.abs(z) > 150 || x > shoreX(z) - 5) return false; const a = nz(x * 0.021, z * 0.021) * 0.5 + 0.5, b = nz(x * 0.11 + 7, z * 0.11) * 0.5 + 0.5, e = nz(x * 0.33, z * 0.33 + 9) * 0.5 + 0.5, near = isHard(x + 1.6, z) || isHard(x - 1.6, z) || isHard(x, z + 1.6) || isHard(x, z - 1.6), q = a * 0.55 + b * 0.75 + e * 0.35 - 0.55 + (near ? 0.12 + e * 0.35 : 0) + clamp((x - 88) / 20, 0, 1) * 0.16; out.d = clamp(q * 3.2, 0, 1); out.dry = clamp(1.15 - b * 1.1 - q * 0.35, 0.05, 1); out.s = 0.55 + clamp(q, 0, 0.8) * 1.35; return out; };      // mats that thin out to bare sand: thick and green in their middle, low and dry at the rim
+  w.grassAt = (x, z, out) => { if (isHard(x, z) || Math.abs(x) > 150 || Math.abs(z) > 150 || x > shoreX(z) - 5) return false; const a = nz(x * 0.021, z * 0.021) * 0.5 + 0.5, b = nz(x * 0.11 + 7, z * 0.11) * 0.5 + 0.5, e = nz(x * 0.33, z * 0.33 + 9) * 0.5 + 0.5, near = isHard(x + 1.6, z) || isHard(x - 1.6, z) || isHard(x, z + 1.6) || isHard(x, z - 1.6), q = a * 0.55 + b * 0.75 + e * 0.35 - 0.34 + (near ? 0.12 + e * 0.35 : 0) + clamp((x - 88) / 20, 0, 1) * 0.16; out.d = clamp(q * 3.2, 0, 1); out.dry = clamp(1.15 - b * 1.1 - q * 0.35, 0.05, 1); out.s = 0.55 + clamp(q, 0, 0.8) * 1.35; return out; };      // mats that thin out to bare sand: thick and green in their middle, low and dry at the rim
 }
 
 /** Wooded ridge on the landward sides (west, north, south): one continuous line each, foot to shoulder to crest. */
@@ -173,6 +180,11 @@ function hills(w, K) {
   const W = (t, d) => [-d, -t], N = (t, d) => [t, -d], S2 = (t, d) => [-t, d];
   ridge(W, -270, 270, 5, 170, 268, 26, 3.1, 2.6, 0.10); ridge(N, -270, 108, 5, 170, 268, 24, 8.7, 2.6, 0.10); ridge(S2, -100, 270, 5, 170, 268, 24, 14.2, 2.6, 0.10);
   ridge(W, -560, 560, 14, 360, 520, 74, 21.3, 5, 0.52, 7); ridge(N, -560, 150, 14, 360, 520, 62, 27.9, 5, 0.52, 7); ridge(S2, -140, 560, 14, 360, 520, 58, 33.4, 5, 0.52, 7);
+  ridge(W, -420, 420, 9, 262, 372, 46, 41.7, 4, 0.30, 8); ridge(N, -420, 126, 9, 262, 372, 40, 47.1, 4, 0.30, 8); ridge(S2, -124, 420, 9, 262, 372, 38, 53.9, 4, 0.30, 8);
+  ridge(W, -820, 820, 22, 600, 800, 128, 61.3, 7, 0.74, 6); ridge(N, -820, 210, 22, 600, 800, 112, 67.7, 7, 0.74, 6); ridge(S2, -190, 820, 22, 600, 800, 98, 73.1, 7, 0.74, 6);
+  // headlands that run out into the sea on both sides, two islands on the horizon: tapered to nothing at their ends
+  const isle = (t0, t1, d0, d1, H, seed, far) => { const b = P.length / 3; ridge((t, d) => [d, t], t0, t1, 9, d0, d1, H, seed, 2.2, far, 6); for (let q = b; q < P.length / 3; q++) { const k = (P[q * 3 + 2] - t0) / (t1 - t0); P[q * 3 + 1] = SEA_Y - 2 + (P[q * 3 + 1] - SEA_Y + 2) * Math.sin(Math.PI * clamp(k, 0, 1)) ** 0.7; } };
+  isle(-560, -250, 240, 420, 34, 81.9, 0.46); isle(300, 620, 300, 480, 30, 87.3, 0.50); isle(-330, -120, 760, 850, 36, 93.1, 0.76); isle(-60, 40, 860, 930, 22, 97.7, 0.82);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, HILLS ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.name = 'ridges'; m.castShadow = m.receiveShadow = false; w.objects.add(m);
   // a bulk carrier waiting in the roads
   { const x = 560, z = 120, f = w._free; w._free = true; const B = (a0, y0, a1, y1, wd, col) => w.B(x - wd / 2, SEA_Y + y0, z + a0, x + wd / 2, SEA_Y + y1, z + a1, 'paint', { collide: false, color: col }); B(-62, -1, 60, 8, 20, '#4a3a38'); B(-62, 8, 60, 9.2, 20.4, '#6f6a62'); B(-58, 9, -46, 24, 18, '#a8a89f'); B(-54, 24, -48, 30, 5, '#8a5a48'); for (let i = 0; i < 4; i++) B(-34 + i * 23, 9, -32.6 + i * 23, 24, 1.4, '#8d8f86'); B(56, 8, 64, 12, 12, '#4a3a38'); w._free = f; }

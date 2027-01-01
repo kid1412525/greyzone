@@ -3,6 +3,7 @@
 // water tower, lightning masts (called from launch.js).
 // ============================================================
 import * as THREE from 'three';
+import { slabs } from './launch-detail.js';
 import { canvasTexture } from '../utils.js';
 import { mulberry32 } from '../noise.js';
 import { weatherSurface } from '../surface-fx.js';
@@ -49,6 +50,12 @@ function mound(w, K, T) {
   for (const x of [43, 65]) w.B(x - 0.7, PAD_Y - 0.05, -40, x + 0.7, PAD_Y + 0.05, -4, 'rust', NC);
 }
 
+/** Emergency lamp on a short post: a steel box with a wired glass that looks at (nx, nz); it burns after dark whatever else has failed. */
+export function bollard(w, K, T, x, y, z, nx, nz, p = 5, r = 14) {
+  const X = Math.abs(nx) > 0.5, B = (o0, o1, a, y0, y1, m, col) => { const A = [x + nx * o0 - (X ? 0 : a), z + nz * o0 - (X ? a : 0)], C = [x + nx * o1 + (X ? 0 : a), z + nz * o1 + (X ? a : 0)]; w.B(Math.min(A[0], C[0]), y + y0, Math.min(A[1], C[1]), Math.max(A[0], C[0]), y + y1, Math.max(A[1], C[1]), m, { collide: false, color: col }); };
+  w.C(x, y - 0.25, z, 0.34, 0.33, 0.34, 'concrete', { collide: false }); K.rod([x, y, z], [x, y + 0.95, z], 0.05, 0.05, '#6b706b'); B(-0.10, 0.09, 0.17, 0.86, 1.14, 'paint', '#8a7a2c'); B(0.09, 0.115, 0.135, 0.90, 1.10, w.props.on ? 'tlampN' : 'paint', '#ffe2b0'); w._free = true; for (const a of [0.95, 1.05]) B(0.112, 0.128, 0.16, a - 0.008, a + 0.008, 'paint', '#3a3d39'); w._free = false; B(-0.12, 0.20, 0.19, 1.14, 1.165, 'paint', '#5c5f58');
+  w.B(x - 0.15, y - 0.2, z - 0.15, x + 0.15, y + 1.16, z + 0.15, 'metal', { visible: false, noNav: true }); T.L.spot(x + nx * 0.6, y + 1.05, z + nz * 0.6, p, r, false, true); T.L.halo(x + nx * 0.16, y + 1.0, z + nz * 0.16, 1.1, '#ffd9a0', 1.5);
+}
 /** Red obstruction light: a base, a ribbed red glass, a cap. */
 function beacon(w, K, T, x, y, z, s = 3) {
   w._free = true; K.rod([x, y, z], [x, y + 0.14, z], 0.13, 0.13, '#4a4e4b'); K.rod([x, y + 0.42, z], [x, y + 0.48, z], 0.14, 0.09, '#4a4e4b'); if (w.props.on) { w.M.ln_red ||= REDM ||= new THREE.MeshStandardMaterial({ color: '#7a1c14', emissive: new THREE.Color('#ff2a14'), emissiveIntensity: 5, roughness: 0.35 }); list(w, w.M.ln_red); K.rod([x, y + 0.14, z], [x, y + 0.42, z], 0.12, 0.12, '#ffffff', { mat: 'ln_red#t', caps: false, seg: 12 }); } else K.rod([x, y + 0.14, z], [x, y + 0.42, z], 0.12, 0.12, '#8a241a'); w._free = false; T.L.halo(x, y + 0.28, z, s, '#ff4a30', 2.2);
@@ -65,6 +72,11 @@ const SIDE = {      // P(a, d): a along the edge, d metres down the slope (0 = k
 const STEPS = [['s', 44], ['s', 70], ['e', 0], ['w', 0], ['n', 43]];
 const GAPS = { n: [38, 72.6], s: [81], e: [], w: [] };
 function slopes(w, K, T) {
+  slabs(w, K, T, SIDE);
+  // emergency lamps along the foot of the mound, turned to the slope, and up both sides of the crawlerway
+  for (const [id, S] of Object.entries(SIDE)) for (let a = S.a0 - 5; a <= S.a1 + 6; a += 15) { if (S.in(a) || S.in(a + 2) || S.in(a - 2) || STEPS.some((q) => q[0] === id && Math.abs(q[1] - a) < 2.2)) continue; const p = S.P(a, 13.35), n = S.P(a, 12); bollard(w, K, T, p[0], 0, p[2], Math.sign(Math.round(n[0] - p[0])), Math.sign(Math.round(n[2] - p[2])), 6, 15); }
+  for (const x of [-36, -24, -12, 2, 16]) for (const [z, n] of [[-33.2, 1], [-10.8, -1]]) bollard(w, K, T, x, topH(x, z), z, 0, n, 8, 17);
+  for (const z of [-112, -88, -64, -28, -2, 24, 52, 108]) bollard(w, K, T, 110.0, 0, z, -1, 0, 7, 17);      // … and along the sea wall
   const HW = 1.2;
   for (const [id, S] of Object.entries(SIDE)) {
     const cut = (a) => S.in(a), st = STEPS.filter((q) => q[0] === id).map((q) => q[1]), J = [0, id === 's' ? 2 : 6, id === 's' ? 8 : 12, 12], rows = id === 's' ? [[0, 2], [2, 8], [8, 12]] : [[0, 6], [6, 12]], line = (p, q, wd, a, up) => { const v = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...v), n = up ? S.P(0, 1).map((k, i) => k - S.P(0, 0)[i]) : S.P(1, 0).map((k, i) => k - S.P(0, 0)[i]), m = Math.hypot(...n), o = n.map((k) => k / m * wd / 2); if (l > 0.05) T.film([p.map((k, i) => k - o[i]), q.map((k, i) => k - o[i]), q.map((k, i) => k + o[i]), p.map((k, i) => k + o[i])], '#1d1a16', a); };
@@ -121,7 +133,7 @@ function trench(w, K, T) {
     { const X = x - d * 0.013, f = (z0, z1, y0, y1, a, c = '#171410') => T.film([[X, y0, z0], [X, y0, z1], [X, y1, z1], [X, y1, z0]], c, a);
       for (const y of [Y + 2.4, Y + 4.8]) { f(-54, -46, y - 0.03, y + 0.03, 0.7); f(-40, -10, y - 0.03, y + 0.03, 0.7); } for (let z = -37; z < -10; z += 6) f(z - 0.025, z + 0.025, Y, PAD_Y - 0.5, 0.6); f(-80, -54, Y + 2.37, Y + 2.43, 0.7); for (let z = -78; z < -54; z += 6) f(z - 0.025, z + 0.025, Y, Math.min(0, 0), 0.6);
       for (let z = -39.2; z < -10.5; z += 1.5) for (const y of [Y + 0.7, Y + 1.8, Y + 3.1, Y + 4.2, Y + 5.5, Y + 6.6]) if (w.hash(z, y, x) > 0.2) f(z - 0.035, z + 0.035, y - 0.035, y + 0.035, 0.85);
-      for (let z = -40; z < -10; z += 6) { const h = w.hash(z, x, 6); f(z + 0.35, z + 5.65, Y, PAD_Y - 0.5, [0.42, 0.42, 0.10 + h * 0.12, 0.10 + h * 0.12], '#1b1510'); } f(-40, -14, Y, Y + 3.2, [0.5, 0.5, 0, 0], '#120e0b'); }
+      for (let z = -40; z < -10; z += 6) { const h = w.hash(z, x, 6); f(z + 0.35, z + 5.65, Y, PAD_Y - 0.5, [0.30, 0.30, 0.04 + h * 0.10, 0.04 + h * 0.10], '#1b1510'); } f(-40, -14, Y, Y + 3.2, [0.36, 0.36, 0, 0], '#120e0b'); }
     if (w.traces.on) for (let z = -52; z < -10; z += 2.7) { const h = w.hash(z, x, 2), out = -d, fx = x; w.traces.wall('soot', 'z', fx, z, z + 3.6 + h * 2, Y + h, Y + 5 + h * 2, out, 0.75, { flip: h > 0.5 }); w.traces.wall('leak_' + 'abcd'[Math.floor(h * 4)], 'z', fx, z + h, z + h + 2.4, Y + 0.3, PAD_Y - 0.6, out, 0.8); if (h > 0.5) w.traces.wall('peel', 'z', fx, z, z + 1.8, Y + 1 + h, Y + 3 + h, out, 0.8); }
     if (w.traces.on) for (let z = -80; z < -54; z += 3.1) { const h = w.hash(z, x, 3); w.traces.wall('leak_' + 'abcd'[Math.floor(h * 4)], 'z', x, z, z + 2.6, Y + 0.2, Math.max(-0.1, topH(x + d, z) - 0.1), -d, 0.8); if (h > 0.5) w.traces.wall('moss_a', 'z', x, z, z + 2.6, Y, Y + 0.9, -d, 0.8); }
   }
@@ -148,7 +160,7 @@ function trench(w, K, T) {
   if (w.traces.on) for (const [x, o] of [[W0, 1], [W1, -1]]) for (let z = -80; z < -41; z += 4) w.traces.wall('moss_a', 'z', x, z, z + 4, Y, Y + 0.55 + w.hash(z, x) * 0.4, o, 0.9, { flip: w.hash(z, 5) > 0.5, tint: [0.42, 0.38, 0.30] });
   // what was washed down: grit, a cone, planks; lamps along the wall that still burn
   if (w.props.on) { w.props.add('rubble', 53.6, Y, -44.2, 1.2, { s: 0.55 }); w.props.add('cone', 53.2, Y, -61, 0.4, { rz: 1.4, pre: [0, 0.1, 0] }); }
-  for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -31, 1]]) bulkhead(w, K, T, x, -0.6, z, d, 0, 6.5, 14, 0.35); for (const [x, z, d] of [[W0, -20, 1], [W1, -14, -1], [W1, -26, -1]]) bulkhead(w, K, T, x, 2.6, z, d, 0, 8, 16, 3.0);
+  for (const [x, z, d] of [[W0, -60, 1], [W1, -72, -1], [W1, -36.5, -1], [W0, -38.5, 1], [W0, -31, 1]]) bulkhead(w, K, T, x, -0.6, z, d, 0, 9, 17, 0.35); for (const [x, z, d] of [[W0, -52.6, 1], [W1, -52.6, -1], [W1, -47.6, -1], [W0, -66, 1], [W1, -63, -1]]) bulkhead(w, K, T, x, z < -60 ? -0.75 : 2.2, z, d, 0, 10, 16, z < -60 ? 0.3 : 2.0); for (const [x, z, d] of [[W0, -20, 1], [W1, -14, -1], [W1, -26, -1]]) bulkhead(w, K, T, x, 2.6, z, d, 0, 8, 16, 3.0);
   K.sign('火炎溝　立入禁止', 54, 4.6, -54.02, 'n', 5.0, 0.8, { bg: '#b8a03a', fg: '#23221e', off: 0.02 });
   w.lootAt('toolbox', 52.9, Y, -36.4, 0.4); w.lootAt('crate', 49.2, Y, -64, PI / 2); w.lootAt('jacket', 58.6, Y, -61.5, 0.8);
 }
@@ -359,7 +371,7 @@ function rocketMat() {
   if (RM) return RM; const R = mulberry32(9041);
   const map = canvasTexture(2048, (c, W, H) => {
     const Y = (v) => H * (1 - v), band = (v0, v1, col) => { c.fillStyle = col; c.fillRect(0, Y(v1), W, Y(v0) - Y(v1)); };
-    band(0, 0.055, '#6d6a62'); band(0.055, 0.50, '#a8743f'); band(0.50, 0.575, '#d2d0c8'); band(0.575, 0.72, '#ad7a45'); band(0.72, 1, '#d6d4cc');
+    band(0, 0.055, '#6d6a62'); band(0.055, 0.50, '#a8743f'); band(0.50, 0.575, '#a9a79e'); band(0.575, 0.72, '#9c6c3c'); band(0.72, 1, '#aeaca3');      // painted white eleven years ago: under a low sun a fresh white has no form left
     for (let i = 0; i < 12; i++) for (let j = 0; j < 14; j++) { const v0 = 0.055 + j * 0.0475; if (v0 > 0.70 || (v0 > 0.47 && v0 < 0.57)) continue; c.fillStyle = `rgba(${R() < 0.55 ? '74,40,18' : '226,176,118'},${R() * 0.20})`; c.fillRect(i * W / 12, Y(v0 + 0.0475), W / 12, H * 0.0475); c.fillStyle = 'rgba(66,38,20,0.30)'; c.fillRect(i * W / 12, Y(v0 + 0.0475), 3, H * 0.0475); c.fillRect(i * W / 12, Y(v0), W / 12, 2); }      // sprayed in fields, every batch cured to another brown
     for (let i = 0; i < 60; i++) { const x = R() * W, y = Y(0.06 + R() * 0.66), r = 60 + R() * 220, q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${R() < 0.6 ? '88,46,20' : '232,190,138'},${0.10 + R() * 0.18})`); q.addColorStop(1, 'rgba(120,70,34,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
     for (let i = 0; i < 10; i++) for (const [v0, v1] of [[0.72, 0.785], [0.785, 0.85], [0.85, 0.92]]) { c.fillStyle = `rgba(${R() < 0.6 ? '96,92,82' : '255,255,250'},${R() * 0.13})`; c.fillRect(i * W / 10, Y(v1), W / 10, Y(v0) - Y(v1)); c.fillStyle = 'rgba(70,66,58,0.35)'; c.fillRect(i * W / 10, Y(v1), 2, Y(v0) - Y(v1)); }
@@ -462,7 +474,7 @@ function farm(w, K, T) {
 function waterTower(w, K, T) {
   const x = 6, z = -74, H = 30, n = 6, P = (i, y) => { const a = (i + 0.5) / n * PI * 2, r = 5.6 - 1.4 * y / H; return [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; };
   for (let i = 0; i < n; i++) { K.rod(P(i, 0), P(i, H), 0.34, 0.28, '#a9aba4', { seg: 12 }); const f = P(i, 0); w.C(f[0], -0.1, f[2], 1.4, 0.5, 1.4, 'concrete'); w._free = true; for (const [a, b] of [[0.4, 10], [10, 20], [20, 29]]) { K.bar(P(i, a), P(i + 1, b), 0.09, '#8b8e87'); K.bar(P(i + 1, a), P(i, b), 0.09, '#8b8e87'); K.bar(P(i, b), P(i + 1, b), 0.18, '#a9aba4'); } w._free = false; }
-  const g = new THREE.LatheGeometry([[0, 0], [1.4, 0.1], [3.4, 1.2], [5.0, 2.9], [5.7, 5.0], [5.7, 7.4], [5.0, 9.0], [3.2, 10.2], [1.2, 10.7], [0, 10.8]].map(([r, y]) => new THREE.Vector2(r, y)), 40), p = g.attributes.position, nn = g.attributes.normal, I = g.index, F = K.rf['solid#'] ||= { p: [], u: [], c: [], n: [] }, A = new THREE.Color('#bfbfb7'), B = new THREE.Color('#6f6a5c'), c = new THREE.Color();
+  const g = new THREE.LatheGeometry([[0, 0], [1.4, 0.1], [3.4, 1.2], [5.0, 2.9], [5.7, 5.0], [5.7, 7.4], [5.0, 9.0], [3.2, 10.2], [1.2, 10.7], [0, 10.8]].map(([r, y]) => new THREE.Vector2(r, y)), 40), p = g.attributes.position, nn = g.attributes.normal, I = g.index, F = K.rf['solid#'] ||= { p: [], u: [], c: [], n: [] }, A = new THREE.Color('#9f9e95'), B = new THREE.Color('#6f6a5c'), c = new THREE.Color();
   for (let i = 0; i < I.count; i++) { const k = I.getX(i); c.copy(A).lerp(B, Math.max(0, 0.6 - p.getY(k) / 6)); F.p.push(x + p.getX(k), H + p.getY(k), z + p.getZ(k)); F.n.push(nn.getX(k), nn.getY(k), nn.getZ(k)); F.u.push(0, p.getY(k) / 4); F.c.push(c.r, c.g, c.b); }
   w._free = true; K.rod([x, 0, z], [x, H + 0.3, z], 0.85, 0.85, '#a3a59e'); w._free = false; w.disc(x, z, 0.85, 0, H); w.C(x, 0, z, 2.6, 0.4, 2.6, 'concrete');
   for (const a0 of [PI / 2, -PI / 2, PI]) T.stencil('消音注水塔', (u, v) => { const a = a0 - (u - 0.5) * 1.7; return [x + Math.cos(a) * 5.73, H + 5.15 + v * 2.1, z + Math.sin(a) * 5.73, Math.cos(a), 0, Math.sin(a)]; }, '#2f4c60', 16, 1);

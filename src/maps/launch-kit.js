@@ -39,7 +39,7 @@ export function launchTools(w, K) {
     for (const c of C) { w.C(x + c[0] * r0, y - 0.3, z + c[1] * r0, 1.0, 0.75, 1.0, 'concrete'); for (let k = 0; k < Math.min(n, 3); k++) { const a = P(k, c), b = P(k + 1, c); w.B(Math.min(a[0], b[0]) - leg / 2, a[1], Math.min(a[2], b[2]) - leg / 2, Math.max(a[0], b[0]) + leg / 2, b[1], Math.max(a[2], b[2]) + leg / 2, 'metal', { visible: false }); } }
   };
   /** White sphere on eight legs with crossed ties, a belt walk, a stair up its side: liquid hydrogen or oxygen. */
-  T.sphere = (x, z, r, cy, { text = '', col = '#c9c8c0', face = 's' } = {}) => {
+  T.sphere = (x, z, r, cy, { text = '', col = '#9d9b92', face = 's' } = {}) => {
     const g = new THREE.SphereGeometry(r, 48, 32), p = g.attributes.position, nn = g.attributes.normal, I = g.index, F = K.rf['solid#'] ||= { p: [], u: [], c: [], n: [] }, c = new THREE.Color(col), dirt = new THREE.Color('#7f7a6c');
     for (let i = 0; i < I.count; i++) { const k = I.getX(i), px = p.getX(k), py = p.getY(k), pz = p.getZ(k), a = Math.atan2(pz, px), q = c.clone().lerp(dirt, Math.max(0, -py / r) * 0.55); F.p.push(x + px, cy + py, z + pz); F.n.push(nn.getX(k), nn.getY(k), nn.getZ(k)); F.u.push(a * r / 4, py / 4); F.c.push(q.r, q.g, q.b); }
     for (let k = 0; k < 7; k++) { const y0 = cy - r + (k / 7) * 2 * r, y1 = y0 + 2 * r / 7, m = Math.min(Math.abs(y0 - cy), Math.abs(y1 - cy)), rr = Math.sqrt(Math.max(0.1, r * r - (y0 < cy && y1 > cy ? 0 : m * m))) * 0.96; w.disc(x, z, rr, y0, y1 - y0); }

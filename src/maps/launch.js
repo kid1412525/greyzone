@@ -21,6 +21,8 @@ import { ground, launchHeight, topH, seaTime, shoreX, LN_HALF, PAD, PAD_Y, TRENC
 import { buildPad } from './launch-pad.js';
 import { groundShade, shadeUpdate, handLamps } from './launch-shade.js';
 import { buildBase } from './launch-base.js';
+import { floors, footprints, contact } from './launch-detail.js';
+import { armour, groves } from './launch-coast.js';
 
 export { launchHeight };
 
@@ -55,21 +57,26 @@ registerSfx('ln_vent', { prio: 1, reverb: 0.3, gain: 0.35, vary: 0.08, ref: 12, 
 registerSfx('ln_deluge', { prio: 5, reverb: 0.4, gain: 0.9, vary: 0, ref: 26, fn(v, t) { v.nb(t, { type: 'lowpass', f: 900, q: 0.4, a: 0.8, hold: 2.6, d: 1.4, g: 0.5 }); v.nb(t, { type: 'highpass', f: 2400, a: 1.0, hold: 2.4, d: 1.4, g: 0.10 }); } });
 registerSfx('ln_valve', { prio: 4, reverb: 0.3, gain: 0.7, vary: 0.03, ref: 8, fn(v, t) { v.tone(t, { type: 'triangle', f: 240, f2: 150, a: 0.01, d: 0.25, g: 0.25 }); v.nb(t + 0.1, { type: 'bandpass', f: 700, q: 2, a: 0.1, hold: 0.5, d: 0.5, g: 0.2 }); } });
 
+const SPAWNS = [['正門前', -116, 44], ['アンテナ丘のふもと', -118, -84], ['火薬庫の裏', -66, -118], ['北の道路', 40, -118], ['水素タンクの北', 104, -112], ['酸素タンクの浜', 106, 24], ['揚陸岸壁', 104, 98], ['報道席の南', 20, 116], ['見学道路', -46, 116], ['管制棟の裏', -116, 100]];
 export function buildLaunch(w) {
   const K = new HarborKit(w), rt = new LaunchRuntime(w), T = launchTools(w, K);
   w.half = LN_HALF; w.rt = rt; w.mapView = MAP_VIEW;
   // sea air: a paler, warmer sky than the harbour; the sun stands over the sea so that tower and rocket are lit from the south-east and cast their shadow down the crawlerway
   w.skyFill = 0.30; w.sunReach = 175;      // a low hard sun: warm where it falls, blue in the shade, shadows as long as the tower asks for
-  w.skyOver = { 'night/clear': { hemi: 0.80, sunI: 0.62 }, 'day/clear': { sun: '#ffe3c0', sunI: 4.0, hemiSky: '#8fb2e4', hemiGround: '#6a5946', hemi: 0.86, env: 0.30, exposure: 0.98, vm: 1.0 }, night: { top: '#050a14', horizon: '#2c3a4e', fog: '#161d28', bg: '#161d28', clearHorizon: '#30435e', clearFog: '#1a2430', hemi: 0.62 } };
+  w.skyOver = { 'night/clear': { hemi: 1.55, sunI: 0.95, hemiSky: '#7f98c4', hemiGround: '#4a4a48' }, 'day/clear': { sun: '#ffe3c0', sunI: 3.55, hemiSky: '#8fb2e4', hemiGround: '#6a5946', hemi: 0.86, env: 0.30, exposure: 0.98, vm: 1.0 }, night: { top: '#050a14', horizon: '#2c3a4e', fog: '#161d28', bg: '#161d28', clearHorizon: '#30435e', clearFog: '#1a2430', hemi: 0.62 } };
   w.sunOver = { day: { sunDir: [0.66, 0.38, 0.50], skySun: [0.66, 0.26, 0.50] }, dusk: { sunDir: [-0.80, 0.16, 0.42], skySun: [-0.80, 0.07, 0.42] } };
+  w.roomLight = { amb: 0.52, min: 0.62, soft: 0.85, panel: [0.55, 0.42] };      // rooms: islands of light under the fittings that burn, dusk between them
+  const heard = w.props.on ? footprints(w) : null; floors(w);
   ground(w, K);
   buildPad(w, K, T, rt);
   buildBase(w, K, T, rt);
-  T.finish(); K.finish(); groundShade(w); handLamps(w);
+  armour(w); groves(w, [...SPAWNS.map(([, x, z]) => [x, z, 7]), [-121, 34, 9], [82, -121, 9], [-30, 121, 9], [-101, 124, 9], [-124, -72, 8]]); heard?.();
+  w.late(() => { contact(w, T); T.finish(); }); K.finish(); groundShade(w); handLamps(w);
 
   // standing water: the trench never dries, the rooms in the mound leak, asphalt and concrete keep puddles after rain
   const wet = { y: TRENCH_Y + 0.006, in: 1, edge: [0.3, 1.5, 0.3, 0.6] };
   w.damp = { haze: 1.1, near: 26, areas: [
+    [-83.4, 57.0, -74.6, 69.2, 0.34, { y: 0.047, in: 1, edge: 1.2, shine: 0.8, dark: 0.7 }], [-95.4, 70.6, -74.6, 83.4, 0.24, { y: 0.047, in: 1, edge: 1.5, shine: 0.7, dark: 0.6 }], [-73.4, 56.6, -52.6, 83.4, 0.22, { y: 0.047, in: 1, edge: 1.5, shine: 0.7, dark: 0.6 }],
     [48.05, -80, 59.95, -34.4, 0.66, wet], [28.3, -51.7, 45.7, -34.3, 0.50, { y: 0.012, in: 1, edge: 0.4 }], [62.3, -51.7, 79.7, -34.3, 0.62, { y: 0.012, in: 1, edge: 0.3 }], [28.3, -31.7, 45.7, -20.3, 0.36, { y: 0.012, in: 1, edge: 0.6 }],
     [12, -45.8, 27.9, -42.2, 0.62, { y: 0.012, in: 1, edge: 0.4 }], [80.1, -45.8, 96, -42.2, 0.62, { y: 0.012, in: 1, edge: 0.4 }],
     [-83.6, -45.4, -60.6, 1.4, 0.30, { y: 0.046, in: 1, edge: 3.5, shine: 0.6, dark: 0.7 }],
@@ -83,7 +90,7 @@ export function buildLaunch(w) {
     { name: '東の揚陸岸壁', x: 112, z: 92, r: 3.5 },
     { name: '南の見学道路', x: -30, z: 121, r: 3.5 },
   ];
-  w.playerSpawns = [['正門前', -116, 44], ['アンテナ丘のふもと', -118, -84], ['火薬庫の裏', -66, -118], ['北の道路', 40, -118], ['水素タンクの北', 104, -112], ['酸素タンクの浜', 106, 24], ['揚陸岸壁', 104, 98], ['報道席の南', 20, 116], ['見学道路', -46, 116], ['管制棟の裏', -116, 100]]
+  w.playerSpawns = SPAWNS
     .map(([name, x, z]) => ({ name, x, z, yaw: Math.atan2(x, z) }));
   w.pois.push(...[[-100, 34], [-52, 34], [-20, 34], [30, 34], [72, 34], [102, 34], [-46, -62], [-46, 12], [-42, 70], [-42, 104], [-28, -22], [2, -22], [20, -22], [36, -4], [72, -8], [72, -40], [36, -48], [54, 4], [54, -66], [54, -88], [37, -43], [71, -43], [104, -44], [-70, -22], [-70, -40], [-70, -4], [-88, -38], [-94, -10], [-82, 14], [-72, 78], [-80, 64.6], [-60, 62], [-28, -92], [-50, -104], [-6, -104], [-100, -100], [24, -100], [88, -100], [104, -66], [104, 8], [102, 52], [106, 84], [16, 50], [-28, 52], [24, 83], [60, 70], [70, 100]].map(([x, z]) => ({ x, z })));
   w.botSpawns.push({ x: -52, z: 40, kind: 'guard' }, { x: 30, z: -36, kind: 'guard' });

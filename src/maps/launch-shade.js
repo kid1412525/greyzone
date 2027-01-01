@@ -42,14 +42,14 @@ ${MASS.map((b) => `            v *= 1.0 - ${b[6].toFixed(2)} * box( P, d, ${v3(b
             v = mix( 1.0, v, far ); }
         } else {
           float s = 0.0, n = 0.0; vec3 p = P + vec3( 0.0, 0.05, 0.0 );
-          ${YARD.map(([x, z, h]) => `{ vec3 d = ${v3(x, PAD_Y + h, z)} - p; float w = 1.0 / ( dot( d, d ) + 40.0 ); w *= w; float o = 1.0; if ( dot( d, d ) < 4900.0 ) { ${NEAR.map((b) => `o *= 1.0 - box1( p, d, ${v3(...b.slice(0, 3))}, ${v3(...b.slice(3))} );`).join(' ')} } s += w * o; n += w; float cs = d.y / sqrt( dot( d, d ) ); gain += o * ( 0.18 * cs + 0.72 * cs * cs * cs * cs ) * 1000.0 / ( dot( d, d ) + 170.0 ) * smoothstep( 4900.0, 1200.0, dot( d, d ) ); }`).join('\n          ')}
-          ${FLOODS.map(([x, z]) => { const f = [54 - x, -20 - z], l = Math.hypot(...f), a = x + f[0] / l * 1.4, b = z + f[1] / l * 1.4; return `{ vec3 d = ${v3(a, PAD_Y + 2.4, b)} - p; float q = dot( d.xz, d.xz ), c = - dot( d.xz, vec2( ${(f[0] / l).toFixed(3)}, ${(f[1] / l).toFixed(3)} ) ) / ( sqrt( q ) + 0.4 ); if ( q < 900.0 && c > - 0.2 ) { float o = 1.0; ${NEAR.map((b) => `o *= 1.0 - box1( p, d, ${v3(...b.slice(0, 3))}, ${v3(...b.slice(3))} );`).join(' ')} gain += o * 5.0 * smoothstep( - 0.2, 0.9, c ) / ( 1.0 + q * 0.018 ) * ( 1.0 - q / 900.0 ); } }`; }).join('\n          ')}
-          v = n > 0.0 ? s / n : 1.0;
+          ${YARD.map(([x, z, h]) => `{ vec3 d = ${v3(x, PAD_Y + h, z)} - p; float w = 1.0 / ( dot( d, d ) + 40.0 ); w *= w; float o = 1.0; if ( dot( d, d ) < 4900.0 ) { ${NEAR.map((b) => `o *= 1.0 - box1( p, d, ${v3(...b.slice(0, 3))}, ${v3(...b.slice(3))} );`).join(' ')} } s += w * o; n += w; float cs = d.y / sqrt( dot( d, d ) ); float rg = smoothstep( 0.56, 0.68, cs ); gain += o * ( 0.05 * cs * cs + rg * ( 0.34 + 0.9 * smoothstep( 0.66, 1.0, cs ) ) + 0.10 * smoothstep( 0.55, 0.64, cs ) * ( 1.0 - smoothstep( 0.66, 0.76, cs ) ) ) * 470.0 / ( dot( d, d ) + 150.0 ) * smoothstep( 4900.0, 1200.0, dot( d, d ) ); }`).join('\n          ')}
+          ${FLOODS.map(([x, z]) => { const f = [54 - x, -20 - z], l = Math.hypot(...f), a = x + f[0] / l * 1.4, b = z + f[1] / l * 1.4; return `{ vec3 d = ${v3(a, PAD_Y + 2.4, b)} - p; float q = dot( d.xz, d.xz ), c = - dot( d.xz, vec2( ${(f[0] / l).toFixed(3)}, ${(f[1] / l).toFixed(3)} ) ) / ( sqrt( q ) + 0.4 ); if ( q < 900.0 && c > - 0.2 ) { float o = 1.0; ${NEAR.map((b) => `o *= 1.0 - box1( p, d, ${v3(...b.slice(0, 3))}, ${v3(...b.slice(3))} );`).join(' ')} gain += o * 2.4 * smoothstep( - 0.2, 0.9, c ) / ( 1.0 + q * 0.018 ) * ( 1.0 - q / 900.0 ); } }`; }).join('\n          ')}
+          v = n > 0.0 ? s / n : 1.0; v = mix( mix( 1.0, v, 0.35 ), v, smoothstep( 4.2, 4.9, P.y ) );      /* only the top of the mound lives from the masts: slopes and trench keep the light they have */
         }
         float fog = ( 1.0 - exp( - uFog * uFog * D * D ) );
         if ( uDay > 0.5 ) { gl_FragColor = vec4( mix( vec3( 1.0 ), dark, ( 1.0 - v ) * uK * ( 1.0 - fog ) ), 0.0 ); return; }
         /* after dark the ground under the moon is all but black: the lamps add light of their own on the drawn ground (rgb) and lift what is there (alpha) */
-        gain = 1.15 * gain / ( 1.0 + gain * 0.95 );
+        gain = 1.22 * gain / ( 1.0 + gain * 0.62 );
         float k = uK * ( 1.0 - fog ), m = 0.62 + 0.38 * vn( P.xz * 0.55 ) + 0.26 * ( vn( P.xz * 3.1 ) - 0.5 ) + 0.16 * ( vn( P.xz * 17.0 ) - 0.5 );
         gl_FragColor = vec4( vec3( 1.10, 0.92, 0.66 ) * gain * m * uAdd * k, mix( 1.0, 0.14, ( 1.0 - v ) * k ) * ( 1.0 + gain * 0.4 * k ) );
       }`,
