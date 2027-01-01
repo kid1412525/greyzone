@@ -50,11 +50,13 @@ export function build(csv) {
     const value = Number((/評価([\d,]+)/.exec(r.note)?.[1] || '').replace(/,/g, '') || 0);
     // 基準価値: 案買値 → 備考の評価額 → 案売値 ÷ その分類の売値/買値の中央値（固定品は売値そのもの）
     const ref = FIXED.has(r.id) ? r.sell : r.buy ?? (value || (r.sell ? Math.round(r.sell / (ratio[r.cat] || 0.4)) : 0));
-    out[r.id] = [ref, redLoot ? null : r.buy, r.sell, color, FIXED.has(r.id) ? 1 : 0];
+    const uses = r.cat === '鍵' ? Number(/→(\d+)回/.exec(r.note)?.[1]) : 0;
+    if (r.cat === '鍵' && !uses) errors.push(`${r.id}: 新しい使用回数が備考にない`);
+    out[r.id] = [ref, redLoot ? null : r.buy, r.sell, color, FIXED.has(r.id) ? 1 : 0, ...(uses ? [uses] : [])];
   }
   if (errors.length) throw new Error(errors.join('\n'));
   return '// 自動生成: node tools/economy/build-prices.mjs（元は docs/economy/prices.csv）。手で直さない。\n'
-    + '// id: [基準価値, 店頭価格(null=非売), 基準買取(null=換金不可), 表示の色 0白…5赤, 固定価格]\n'
+    + '// id: [基準価値, 店頭価格(null=非売), 基準買取(null=換金不可), 表示の色 0白…5赤, 固定価格, 鍵の使用回数]\n'
     + 'export const ECON_TABLE = {\n'
     + Object.entries(out).map(([id, v]) => `  ${id}: ${JSON.stringify(v)},`).join('\n') + '\n};\n';
 }

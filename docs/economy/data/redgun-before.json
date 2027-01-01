@@ -1,0 +1,18 @@
+{
+ "normal:airdrop": 0.0514,
+ "normal:convoy": 0.04825,
+ "normal:lk_weapons": 0.0196,
+ "normal:lk_military": 0.0065,
+ "kimitsu:airdrop": 0.065125,
+ "kimitsu:convoy": 0.081825,
+ "kimitsu:lk_weapons": 0.0304,
+ "kimitsu:lk_military": 0.00915,
+ "gokuhi:airdrop": 0.0791,
+ "gokuhi:convoy": 0.12575,
+ "gokuhi:lk_weapons": 0.04175,
+ "gokuhi:lk_military": 0.01445,
+ "zetsumitsu:airdrop": 0.126375,
+ "zetsumitsu:convoy": 0.19235,
+ "zetsumitsu:lk_weapons": 0.107275,
+ "zetsumitsu:lk_military": 0.0254
+}

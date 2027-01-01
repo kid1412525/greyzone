@@ -441,11 +441,11 @@ class AirdropOne {
 }
 
 // ---- 作戦難度の確定枠: one of the two guaranteed drops carries a sure-fire prize.
-// 機密 → a gold (伝説) gun; 極秘 → a red (至宝) gun or an M7 exclusive attachment. Picked evenly.
+// 機密 → a gold (伝説) gun; 極秘 → a red exclusive attachment. Picked evenly.
 const tradeableGun = (d) => d && d.type === 'weapon' && !d.bossOnly && !d.noTrade && !d.retired && d.price > 0;
 function bonusPool(tier) {
   if (tier === 'kimitsu') return Object.keys(ITEMS).filter((id) => tradeableGun(ITEMS[id]) && rarityOf(id) === 4);
-  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => (tradeableGun(ITEMS[id]) && rarityOf(id) === 5) || /^md_(m7|mrad|kb)_/.test(id));
+  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => /^md_(m7|mrad|kb)_/.test(id));   // 赤い銃は通常枠からだけ
   return [];
 }
 /** 難度 the crate is rolled at: a boss raid's own tier (ノーマル / 機密 / 極秘), else the raid's 作戦難度. */

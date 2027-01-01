@@ -7,7 +7,8 @@ import { loadKeys, saveKeys } from './key-pouch.js';
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
-import { refValue, sellAmount } from './economy.js';
+import { refValue, sellAmount, tuneKey } from './economy.js';
+import { tableK, redGunK, scaleRolls } from './supply.js';
 import { saveKey, newEcon, OLD_KEY_USES } from './econ-save.js';
 import { rarityOf } from './rarity.js';
 import { rateWeight, raidTier, highRate, raidMap, sawMelee, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
@@ -23,6 +24,7 @@ const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2
 export function newItem(id, opts = {}) {
   id = normId(id);
   if (opts.ammoType) opts = { ...opts, ammoType: normId(opts.ammoType) };
+  tuneKey(id);
   const d = ITEMS[id];
   if (!d) throw new Error('unknown item ' + id);
   const it = { uid: nextUid(), id, count: 1, rot: false, x: 0, y: 0 };
@@ -168,6 +170,15 @@ export class Grid {
     const s = this.findSpot(it) || this.repackFor(it);
     if (!s) return false;
     return this.place(it, s.x, s.y, s.rot);
+  }
+
+  /** 入らない時は箱を広げて入れる（中身を黙って消さない）。 */
+  forceAdd(it) {
+    if (this.autoAdd(it)) return true;
+    const d = def(it);
+    this.w = Math.max(this.w, d.w);
+    for (let i = 0; i < 24; i++) { this.h++; if (this.autoAdd(it)) return true; }
+    return false;
   }
 
   /**
@@ -552,14 +563,16 @@ function redBoost(tableName, t) {
   return k;
 }
 
-export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
+export function generateLoot(tableName, rnd = Math.random, bonus = 0, roomK = 1) {
   const t = LOOT_TABLES[tableName];
-  const grid = new Grid(t.gw, t.gh);
-  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus + (raidTier() === 'zetsumitsu' ? 2 : 0);   // 絶密: fuller containers
+  const grid = new Grid(t.gw, t.gh), tier = raidTier();
+  const base = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
+  const rolls = scaleRolls(base, tableK(tableName, tier) * roomK, rnd) + (tier === 'zetsumitsu' ? 2 : 0);   // 絶密: 追加の2抽選
   const redK = redBoost(tableName, t);
+  const list = t.items.map((e) => { const k = redGunK(e[0], tableName, tier); return k === 1 ? e : [e[0], e[1] * k, ...e.slice(2)]; });
   const picked = [];
   for (let i = 0; i < rolls; i++) {
-    const e = weightedPick(t.items, rnd, redK);
+    const e = weightedPick(list, rnd, redK);
     const [id, , range] = e;
     const d = ITEMS[id];
     if (d.type === 'melee') sawMelee(id);
@@ -570,13 +583,14 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0) {
     picked.push(newItem(id, opts));
   }
   // red prizes go in first so a bulky one is never squeezed out by the rest of the roll
-  picked.sort((a, b) => isRedPrize(b.id) - isRedPrize(a.id));
-  for (const it of picked) grid.autoAdd(it);
+  const area = (it) => def(it).w * def(it).h;
+  picked.sort((a, b) => isRedPrize(b.id) - isRedPrize(a.id) || area(b) - area(a));
+  for (const it of picked) grid.forceAdd(it);
   return grid;
 }
 
 /** 上着のポケット: keys and keycards turn up here more than anywhere else (containers only; what enemies carry is rolled without it). */
-export const POCKET_KEY = 0.25, CARD_SHARE = 0.5;
+export const POCKET_KEY = 0.125, CARD_SHARE = 0.5;
 export function pocketKey(grid, rnd = Math.random) {
   if (rnd() >= POCKET_KEY) return null; const W = new Map();
   for (const t of Object.values(LOOT_TABLES)) for (const [id, w] of t.items || []) if (ITEMS[id]?.type === 'key' && !ITEMS[id].retired) W.set(id, Math.max(W.get(id) || 0, rateWeight(id, w)));

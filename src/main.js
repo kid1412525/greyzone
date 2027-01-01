@@ -51,6 +51,7 @@ import { downTick, clearDown } from './player-down.js';
 import { Profile, SLOTS, sellValue, meleeItem } from './inventory.js';
 import { TEST_SAVE, saveKey, openRaid, closeRaid, recoverOpen } from './econ-save.js';
 import { migrateEcon } from './econ-migrate.js';
+import { applyKeyUses } from './economy.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -111,6 +112,7 @@ const BASE_FOV = 72;
 
 // colour grade shader: src/postfx.js (GradeShader)
 
+applyKeyUses();   // 鍵の使用回数（値段の表）。全部の鍵が登録された後
 function loadSettings() {
   const d = { sens: 1, vol: 0.8, quality: touchMode ? 'low' : 'medium', crosshair: true };   // タッチ端末は初期値を軽く (画質プリセット「低」+ postfx.js の自動は軽量設定)
   try { return { ...d, ...JSON.parse(localStorage.getItem('greyzone_settings') || '{}') }; } catch (e) { return d; }

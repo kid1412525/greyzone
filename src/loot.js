@@ -1,10 +1,9 @@
 import { ITEMS } from './items.js';
-import { ensureVaultTable } from './keys.js';
-import { raidTier } from './high-rate.js';
 // Lootable container props placed from world.loot entries.
 import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
 import { pocketKey, generateLoot } from './inventory.js';
+import { ROOM, DOWNGRADE, roomKeyOf } from './supply.js';
 import { canvasTexture } from './utils.js';
 import { placeLoot, seatOf } from './maps/loot-fix.js';
 import { wallSpot, PEG } from './maps/hang.js';
@@ -92,11 +91,6 @@ function glbModel(type, name = type) {   // name: the look ("crate", or "crate_s
 /** What a container looks like: a searchable server cabinet is no filing cabinet (props_server.py), though the maps place both as 'filing'. */
 const lookOf = (l) => (l.type === 'filing' && (l.table || '').endsWith('server') ? 'server' : l.type);
 // the small computers on the server table are not racks: they get their own name
-/** 最高機密金庫 standing in for the safe `id`; the keys that safe could hold stay in it. */
-function blackSafe(id) {
-  const z = 'zs_' + id, v = ensureVaultTable();
-  return (LOOT_TABLES[z] ||= { ...v, items: [...v.items, ...(LOOT_TABLES[id]?.items || []).filter((e) => ITEMS[e[0]]?.type === 'key')] }), z;
-}
 const titleOf = (l) => (l.type === 'computer' && (l.table || '').endsWith('server') ? '高性能PC' : LOOT_TABLES[l.table || l.type].name);
 
 /** A jacket on its hanger at the wall (tools/blender/props_coat.py): zipped up, or one front turned back once it was searched. Origin: the wall behind the peg. */
@@ -386,8 +380,11 @@ export class LootContainers {
   }
 
   prepare(c) {
-    if (!c.grid && c.type === 'safe' && raidTier() === 'zetsumitsu') { c.table = blackSafe(c.table || c.type); c.title = LOOT_TABLES[c.table].name; }   // 絶密: every safe is a 最高機密金庫
-    if (!c.grid) { c.grid = generateLoot(c.table || c.type); if (c.type === 'jacket') pocketKey(c.grid); c.revealed = new Set(); }
+    if (!c.grid) {
+      const name = c.table || c.type, room = ROOM[roomKeyOf(this.world.lockedRooms, c.pos)];   // 鍵の部屋は鍵ごとに中身を合わせる
+      c.grid = generateLoot((room?.[0] && DOWNGRADE[name]) || name, Math.random, 0, room?.[1] ?? 1);
+      if (c.type === 'jacket') pocketKey(c.grid); c.revealed = new Set();
+    }
     if (!c.opened) { c.opened = true; this.seal(c, false); setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
   }

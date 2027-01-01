@@ -50,6 +50,7 @@ const RED_WEAPONS = ['w_m7', 'w_mrad', 'w_kb'];   // rarityOf === 5 (至宝 / �
 export const BR_CASH_MULT = { normal: [0.27, 0.33], kimitsu: [0.36, 0.44], gokuhi: [0.45, 0.55], zetsumitsu: [0.54, 0.66] };
 export const BR_CASH_CAP = 0.9;      // 補正を足しても参加費の90%まで   // 報酬ケースの現金 = 参加費 × この範囲（難度別）
 export const BR_COLLECT_CHANCE = { normal: 0, kimitsu: 0.4, gokuhi: 1, zetsumitsu: 1 };   // 報酬ケースのコレクション品 (src/collectibles.js)
+export const BR_RED_GUN = { kimitsu: 0.15, gokuhi: 0.55, zetsumitsu: 1 };   // 赤い銃の専用枠
 const RED_MOD_W = 0.25;                   // 専用赤改造パーツ (md_m7_* / md_mrad_* / md_kb_*) の抽選重み（他の赤アイテム = 1）
 const RED_EXTRA = ['l_egg', 'l_scroll', 'sbox_valu', 'md_m7_grip', 'md_m7_pg', 'md_m7_stock', 'md_m7_optic', 'md_m7_supp', 'md_mrad_grip', 'md_mrad_pg', 'md_mrad_stock', 'md_mrad_optic', 'md_mrad_supp', 'md_kb_supp', 'md_kb_optic', 'md_kb_tac', 'md_kb_stock', 'md_kb_mag', 'br_m7_x', 'br_mrad_x', 'br_mk20_x', 'l_paint', 'ar_crimson', 'hm_crimson', 'rig_crimson'];   // + 紅蓮 armor / helmet / rig
 const TIER_NOTE = {
@@ -58,7 +59,7 @@ const TIER_NOTE = {
   gokuhi: 'マップ全体が極秘 · 体力×1.5 · 護衛+2 · 赤武器＋赤2点＋コレクション品確定',
   zetsumitsu: 'マップ全体が絶密 · 体力×2 · 護衛+3 · 赤武器＋赤4点＋コレクション品確定',
 };
-const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
+const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei'];   // 赤い銃は redRewards の専用枠だけ
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
 const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'] };   // no two maps have the same three; exactly two = always these
@@ -203,16 +204,17 @@ function pickRedExtra(rnd) {
 /** Red (至宝) rewards by difficulty: 機密 = 1 red item (+20% red weapon), 極秘 = red weapon + 2 red items. Exported for tests. */
 export function redRewards(tier, rnd = Math.random) {
   const pk = (a) => a[Math.floor(rnd() * a.length)];
-  if (tier === 'zetsumitsu') return [pk(RED_WEAPONS), pickRedExtra(rnd), pickRedExtra(rnd), pickRedExtra(rnd), pickRedExtra(rnd)];
-  if (tier === 'gokuhi') return [pk(RED_WEAPONS), pickRedExtra(rnd), pickRedExtra(rnd)];
-  if (tier === 'kimitsu') return rnd() < 0.2 ? [pk(RED_WEAPONS), pickRedExtra(rnd)] : [pickRedExtra(rnd)];
-  return [];
+  const gun = () => (rnd() < (BR_RED_GUN[tier] || 0) ? [pk(RED_WEAPONS)] : []);
+  if (tier === 'zetsumitsu') return [...gun(), pickRedExtra(rnd), pickRedExtra(rnd)];
+  if (tier === 'gokuhi') return [...gun(), pickRedExtra(rnd)];
+  if (tier === 'kimitsu') return [...gun(), ...(rnd() < 0.5 ? [pickRedExtra(rnd)] : [])];
+  return rnd() < 0.1 ? [pickRedExtra(rnd)] : [];
 }
 
 /** hr: high-rate boss raid — one red item more (ノーマル: every other time, else a gold or red weapon) and half as much cash again. */
-function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
+export function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
   const grid = new Grid(8, 8);
-  const add = (id, o) => { if (ITEMS[id]) grid.autoAdd(newItem(id, o)); };
+  const add = (id, o) => { if (ITEMS[id]) grid.forceAdd(newItem(id, o)); };
   for (const id of redRewards(tier)) add(id);
   if (hr) add(tier !== 'normal' || Math.random() < 0.5 ? pickRedExtra(Math.random) : pick(CASE_GUNS));
   if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
@@ -220,8 +222,8 @@ function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
   if (pay >= 50) add(pick(SOUVENIR));
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
-  for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * Math.min(BR_CASH_CAP, rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal)) * (hr ? 1.5 : 1) * (1 + pay / 100))) / 1000) * 1000)) grid.autoAdd(pc);   // in stacks, whatever a stack holds
-  try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (grid.autoAdd(it)) n++; } } catch (e) { /* table missing */ }
+  for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * Math.min(BR_CASH_CAP, rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal)) * (hr ? 1.5 : 1) * (1 + pay / 100))) / 1000) * 1000)) grid.forceAdd(pc);   // in stacks, whatever a stack holds
+  try { const t = generateLoot('airdrop'); let n = 0; for (const it of shuffle(t.items.slice())) { if (n >= 4) break; if (RED_WEAPONS.includes(it.id)) continue; if (grid.forceAdd(it)) n++; } } catch (e) { /* table missing */ }
   if (tier === 'normal' && Math.random() < 0.12) add(pick(CASE_GUNS));   // boss cache: rare legendary weapon
   add(pick(['a_84tr', 'a_762m', 'a_556m', 'a_47ap']), { count: 30 });
   add(pick(['m_surg', 'm_surg2', 'm_stim2', 'm_clear2', 'm_kit3', 'm_pain3', 'm_band3']));

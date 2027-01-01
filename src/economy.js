@@ -28,6 +28,12 @@ export const shopPrice = (id) => priceRow(id)[1];
 export const sellBase = (id) => priceRow(id)[2];
 /** 換金できない品（近接武器・収納ボックスなど） */
 export const noCash = (id) => !!ECON_TABLE[id] && ECON_TABLE[id][2] == null;
+/** 鍵の使用回数を表の値にする（新しく手に入る鍵だけ短くなる。持っている鍵の残りはそのまま） */
+export function tuneKey(id) {
+  const d = ITEMS[id], n = ECON_TABLE[id]?.[5];
+  if (d && n && d.uses !== n) d.uses = n;
+}
+export const applyKeyUses = () => { for (const id in ECON_TABLE) tuneKey(id); };
 export const isFixed = (id) => !!priceRow(id)[4];
 /** 表示の色を上書きする番号（今の色と違う品だけ使う） */
 export const tableColor = (id) => priceRow(id)[3];

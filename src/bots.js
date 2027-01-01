@@ -2,6 +2,7 @@ import { rarityOf } from './rarity.js';
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
 import { rateWeight, raidTier, highRate } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
+import { SUPPLY } from './supply.js';
 import { corpseCrate } from './corpse-crate.js';
 import { dressBot } from './bot-gear-look.js';   // enemy looks follow their gear
 import * as THREE from 'three';
@@ -419,7 +420,9 @@ export class Bot {
     if (Math.random() < (this.faction === 'pmc' ? 0.3 : 0.1)) items.push(newItem(pick(this.faction === 'pmc' ? ['m_gel', 'm_clear', 'm_gel', 'm_gel', 'm_stim2', 'm_clear', 'm_gel', 'm_clear', 'm_gel', 'm_gel', 'm_gel', 'm_clear'] : ['m_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel', 'm_gel'])));   // stimulants (med-fx.js)
     // what comes off an enemy is battered: it was whole while worn, on the body it turns out to have 35–70 % left (a boss raid's ノーマル / 機密 lower it further: bosses.js brWear)
     if (this.faction !== 'player') for (const o of [this.armor, this.helmet, this.rig]) if (o?.dur !== undefined && ITEMS[o.id].maxDur) o.dur = Math.min(o.dur, Math.round(ITEMS[o.id].maxDur * rand(0.35, 0.7)));
-    this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, this.armor, this.helmet, this.rig, this.bag], items });   // bag chosen at spawn (visible on the model)
+    const drop = this.K.boss ? 0 : SUPPLY[raidTier()]?.corpseDrop || 0, keep = (o) => !o || !drop || rarityOf(o.id) >= 5 || ITEMS[o.id].type === 'key' || ITEMS[o.id].bounty || ITEMS[o.id].bossOnly || Math.random() >= drop;
+    if (drop) for (let i = items.length - 1; i >= 0; i--) if (!keep(items[i])) items.splice(i, 1);
+    this.loot = makeCorpse({ name: this.name + 'の死体', pos: this.pos, bot: this, gear: [w, keep(this.armor) ? this.armor : null, keep(this.helmet) ? this.helmet : null, keep(this.rig) ? this.rig : null, keep(this.bag) ? this.bag : null], items });   // bag chosen at spawn (visible on the model)
   }
 
   seekCover() {
