@@ -66,7 +66,7 @@ const _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE
 /** main.js, after the normal camera: the picture belongs to the boss. */
 export function introCamera(g, cam, dt) {
   if (!I) return; const B = I.S.boss, J = g.input.just;
-  I.t += dt / (g.slowMo || 1);
+  I.t += Math.min(0.1, dt / (g.slowMo || 1));   // the frame it starts in still has the full dt: without the limit the picture was over at once
   if (I.t >= LEN || g.state !== 'raid' || (I.t > 0.3 && (J.has('Space') || J.has('Enter') || J.has('Mouse0')))) { endIntro(g); return; }
   const k = I.t / LEN, e = 1 - (1 - k) ** 3, tall = 1.36 * (B.m?.root?.scale?.y || 1), a = I.a0 + I.side * (0.62 - 0.5 * e), r = 4.6 - 1.7 * e;
   I.look.set(B.pos.x, B.pos.y + tall * (0.78 + 0.22 * e), B.pos.z);
