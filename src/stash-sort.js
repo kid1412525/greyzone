@@ -8,13 +8,14 @@
 // Pure logic — no DOM.
 // ============================================================
 import { def } from './items.js';
-import { sizeOf, itemValue } from './inventory.js';
+import { sizeOf, itemValue, sameMark } from './inventory.js';
 import { rarityOf } from './rarity.js';
 
 export const SORT_MODES = {
   type: ['種類', 'TYPE'],
   rarity: ['レア度', 'RARITY'],
   value: ['価値', 'VALUE'],
+  cell: ['マス単価', 'PER SLOT'],
 };
 
 const TYPE_ORDER = ['weapon', 'mod', 'ammo', 'throwable', 'armor', 'helmet', 'rig', 'backpack', 'med', 'key', 'case', 'box', 'loot', 'cash'];   // box = stash box (stash-box.js)
@@ -22,12 +23,36 @@ const typeRank = (t) => { const i = TYPE_ORDER.indexOf(t); return i < 0 ? TYPE_O
 const area = (it) => { const d = def(it); return d.w * d.h; };
 const tie = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : (b.count || 1) - (a.count || 1));
 
+const perCell = (it) => itemValue(it) / area(it);
+
 const COMPARE = {
+  cell: (a, b) => perCell(b) - perCell(a) || itemValue(b) - itemValue(a) || tie(a, b),
   type: (a, b) => typeRank(def(a).type) - typeRank(def(b).type) || rarityOf(b) - rarityOf(a) || area(b) - area(a) || tie(a, b),
   rarity: (a, b) => rarityOf(b) - rarityOf(a) || itemValue(b) - itemValue(a) || area(b) - area(a) || tie(a, b),
   value: (a, b) => itemValue(b) - itemValue(a) || area(b) - area(a) || tie(a, b),
   size: (a, b) => area(b) - area(a) || Math.max(def(b).w, def(b).h) - Math.max(def(a).w, def(a).h) || tie(a, b),
 };
+
+/**
+ * 同じ品の統合: 端数の山を先の山へ寄せ、空になった山を消す。印（お気に入り・ロック）が違う山は混ぜない。
+ * 合計の個数は変わらない。減った山の数を返す。
+ */
+export function mergeStacks(grid) {
+  const order = [...grid.items].sort((a, b) => a.y - b.y || a.x - b.x);
+  let removed = 0;
+  for (let i = 0; i < order.length; i++) {
+    const head = order[i], d = def(head);
+    if (!d.stack || !grid.items.includes(head)) continue;
+    for (let j = order.length - 1; j > i && head.count < d.stack; j--) {
+      const o = order[j];
+      if (o.id !== head.id || !sameMark(o, head) || !grid.items.includes(o)) continue;
+      const n = Math.min(d.stack - head.count, o.count);
+      head.count += n; o.count -= n;
+      if (o.count <= 0) { grid.remove(o); removed++; }
+    }
+  }
+  return removed;
+}
 
 /** Rows actually used (lowest occupied row + 1). */
 export function usedRows(grid) {
@@ -86,7 +111,8 @@ export function sortStash(grid, mode = 'type') {
   const before = usedRows(grid);
   const snap = snapshot(grid);
   const items = [...grid.items];
-  const cmp = COMPARE[mode] || COMPARE.type;
+  const base = COMPARE[mode] || COMPARE.type;
+  const cmp = (a, b) => !!b.fav - !!a.fav || base(a, b);   // お気に入りは先頭
   const tries = [[...items].sort(cmp), [...items].sort(COMPARE.size)];
   let best = null;
   for (const order of tries) {
@@ -126,6 +152,7 @@ export function undoSort(grid, undo) {
 // ------------------------------------------------------------ filter / search
 export const FILTERS = [
   ['all', '全て', 'ALL', null],
+  ['fav', '★', 'FAVORITE', null],
   ['weapon', '武器', 'WPN', ['weapon']],
   ['ammo', '弾薬', 'AMMO', ['ammo']],
   ['gear', '装具', 'GEAR', ['armor', 'helmet', 'rig', 'backpack', 'repairkit']],
@@ -146,6 +173,7 @@ export function itemMatches(it, cat = 'all', q = '') {
   if (!d) return false;
   const types = FILTER_TYPES[cat];
   if (types && !types.includes(d.type)) return false;
+  if (cat === 'fav' && !it.fav) return false;
   if (q) {
     const n = norm(q);
     if (!norm(d.name).includes(n) && !norm(d.short).includes(n) && !norm(it.id).includes(n)) return false;

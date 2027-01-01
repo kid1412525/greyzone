@@ -221,7 +221,7 @@ function stashItems(p, fn) {
   const walk = (g) => { for (const it of [...g.items]) { fn(it, g); if (it.grid) walk(it.grid); } };
   for (const g of stashGrids(p)) walk(g);
 }
-const usable = (it) => { const d = def(it); return !(d.type === 'med' && d.uses > 1 && it.uses < d.uses); };
+const usable = (it) => { const d = def(it); return !it.locked && !(d.type === 'med' && d.uses > 1 && it.uses < d.uses); };
 
 /** How many of `id` the player has in the stash (stack counts; partially used meds don't count). */
 export function haveCount(p, id) {
