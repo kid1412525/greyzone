@@ -3,15 +3,28 @@
 // shotKick / weaponMul: 固有パターンと部品の倍率（段階2から使う。今のゲームはまだ呼ばない）。
 
 const RISE = 0.014;        // 1発の跳ねが視点に乗る時定数（0.05秒で97%）
-const FLICK_T = 0.12;      // この短い間に大きく振ったかを見る
-export const FLICK = 3 * Math.PI / 180;   // これ以上振ったら、戻りをやめる
+// 「別の敵へ振った」: 速い動き（SWING_SPEED 度/秒より上）が、向きつきの合計で SWING_ANGLE 度を超えた時。
+// 動く敵を追う速さ（60度/秒くらいまで）や、小刻みな往復では当たらない。
+const SPEED_T = 0.05, SWING_SPEED = 75, SWING_ANGLE = 6;
 
 export class AimRecoil {
-  /** flick: 「大きく振った」とみなす角度（ゲームはラジアン） */
-  constructor(flick = FLICK) { this.flickAt = flick; this.reset(); }
-  reset() { this.pend = [0, 0]; this.out = [0, 0]; this.ret = [0, 0]; this.vel = [0, 0]; this.since = 9; this.n = 0; this.flick = 0; }
+  /** deg: 呼ぶ側の単位での1度（ゲームはラジアン） */
+  constructor(deg = Math.PI / 180) { this.deg = deg; this.reset(); }
+  reset() { this.pend = [0, 0]; this.out = [0, 0]; this.ret = [0, 0]; this.vel = [0, 0]; this.fast = [0, 0]; this.swing = [0, 0]; this.since = 9; this.n = 0; this.settling = false; }
+  /** 戻りを終える。まだ視点に乗っていない跳ね(pend)の他は、何も持ち越さない（次の連射で前の分まで引かないように） */
+  _drop() { for (let i = 0; i < 2; i++) { this.ret[i] = this.vel[i] = 0; this.out[i] = -this.pend[i]; } }
+  /** dt 秒の間に moved だけ自分で動いた。速さと、速く動いた量の両方で「振った」を見る（どの FPS でも同じ） */
+  _flicked(dt, moved) {
+    const keep = Math.exp(-dt / SPEED_T), k = (SPEED_T / dt) * (1 - keep);
+    for (let i = 0; i < 2; i++) this.fast[i] = this.fast[i] * keep + moved[i] * k;
+    const quick = Math.hypot(...this.fast) / SPEED_T > SWING_SPEED * this.deg;
+    for (let i = 0; i < 2; i++) this.swing[i] = quick ? this.swing[i] + moved[i] : 0;
+    return Math.hypot(...this.swing) > SWING_ANGLE * this.deg;
+  }
   /** 撃った瞬間。k: [縦, 横]。G: { ret: 自動で戻る割合 } */
   shot(k, G) {
+    if (this.settling) for (let i = 0; i < 2; i++) this.out[i] = this.ret[i] - this.pend[i];   // 戻りの途中で撃ち直した: 戻さないと決まった分は持ち越さない
+    this.settling = false;
     for (let i = 0; i < 2; i++) { this.pend[i] += k[i]; this.ret[i] += k[i] * G.ret; this.vel[i] = 0; }
     this.since = 0; this.n++;
   }
@@ -21,26 +34,27 @@ export class AimRecoil {
     this.vel[i] = x && to / x > 0 ? this.vel[i] * to / x : 0;   // 速さも同じ割合で減らす（行き過ぎない）
     this.ret[i] = to;
   }
-  /** dt 秒進める。mouse: [縦, 横] この間にプレイヤーが動かした角度。G: { omega }。戻り値: 視点に足す角度 */
-  step(dt, mouse, G, delay) {
-    const add = [0, 0], risen = 1 - Math.exp(-dt / RISE), t0 = this.since;
-    this.flick *= Math.exp(-dt / FLICK_T);
+  /**
+   * dt 秒進める。mouse: [縦, 横] プレイヤーが動かした角度。frame: その mouse が動いた時間（フレームの長さ。
+   * 発射で区切った途中の呼び出しは mouse なし・frame なし）。G: { omega }。戻り値: 視点に足す角度
+   */
+  step(dt, mouse, G, delay, frame = 0) {
+    const add = [0, 0], free = [0, 0], risen = 1 - Math.exp(-dt / RISE), t0 = this.since;
     for (let i = 0; i < 2; i++) {
       const rise = this.pend[i] * risen; this.pend[i] -= rise; this.out[i] += rise; add[i] += rise;
-      let free = mouse[i];
+      free[i] = mouse[i];
       const m = mouse[i], total = this.out[i] + this.pend[i], s = Math.sign(total);
       if (m * s < 0) {                          // 反動と逆へ動かした: その分は、もう戻さない
         const c = Math.min(Math.abs(m), Math.abs(total));
-        this.out[i] -= s * c; free = m + s * c;
+        this.out[i] -= s * c; free[i] = m + s * c;
       } else if (m && t0 > delay) {             // 戻っている途中に逆らった: 本人の操作を優先
         this._clip(i, this.ret[i] - Math.sign(this.ret[i]) * Math.min(Math.abs(m), Math.abs(this.ret[i])));
       }
-      this.flick += Math.abs(free);             // 抑える動き以外の量
       const lim = this.out[i] + this.pend[i], r = this.ret[i];
       // 減らすだけ。一度 0 になった戻り（振った・逆らった・抑えきった）は、埋め戻さない
       if (r && (Math.sign(r) !== Math.sign(lim) || Math.abs(r) > Math.abs(lim))) this._clip(i, Math.sign(r) === Math.sign(lim) ? lim : 0);
     }
-    if (this.flick > this.flickAt) { this.ret[0] = this.ret[1] = this.vel[0] = this.vel[1] = 0; }   // 別の敵へ振った
+    if (frame > 0 && this._flicked(frame, free)) this._drop();      // 抑える動き以外で大きく速く動いた
     this.since = t0 + dt;
     const h = this.since - Math.max(t0, delay);   // 待ち時間がフレームの途中で終わっても正確に
     if (this.since > delay) {
@@ -50,13 +64,18 @@ export class AimRecoil {
         this.vel[i] = (v - w * q * h) * e; this.ret[i] = nx;
         const d = nx - x; this.out[i] += d; add[i] += d;
       }
+      const end = 0.001 * this.deg;
+      if ([0, 1].every((i) => Math.abs(this.ret[i]) < end && Math.abs(this.vel[i]) < end * 20 && Math.abs(this.pend[i]) < end)) this._drop();   // 戻り終わり
     } else this.vel[0] = this.vel[1] = 0;
+    this.settling = this.since > delay;
     return add;
   }
 }
 
-/** 戻り始めるまでの時間: 連射できる銃は撃つ間隔より必ず長い。ボルト・ポンプは固定 */
-export const recoverDelay = (G, rpm, manual) => (manual ? G.delay : Math.max(G.delay, 1.25 * 60 / rpm));
+/** 戻り始めるまでの時間: 連射できる銃は撃つ間隔より必ず長い。単発だけの銃は固定の短い時間 */
+export const recoverDelay = (G, rpm, single) => (single ? G.delay : Math.max(G.delay, 1.25 * 60 / rpm));
+/** 単発の半自動: 最速で連打しても、次の弾までに大半が戻る速さにする（待ちの後に残る時間で決め、45 まで） */
+export const recoverOmega = (omega, rpm, delay, tap) => (tap ? Math.max(omega, Math.min(2.7 / Math.max(0.001, 60 / rpm - delay), 45)) : omega);
 
 /** 1発の反動（段階2）。G: 銃のデータ, n: 連射の何発目か(0始まり), W: 武器側の倍率, C: 共通の倍率, rnd: 乱数 */
 export function shotKick(G, n, W, C, rnd) {

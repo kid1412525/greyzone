@@ -25,8 +25,8 @@ import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { wantMed } from './med-models.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
-import { AimRecoil, recoverDelay } from './recoil-core.js';
-import { recoilOf, isHandCycled } from './recoil-data.js';
+import { AimRecoil, recoverDelay, recoverOmega } from './recoil-core.js';
+import { recoilOf, isHandCycled, isSingleShot } from './recoil-data.js';
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
 import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
@@ -490,9 +490,9 @@ export class Player {
 
   setForward() { this.forward.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
-  /** 反動を h 秒進めて視点に足す (recoil-core.js)。mouse: [縦, 横] このフレームにプレイヤーが動かした角度。 */
-  advanceRecoil(h, mouse = NO_MOUSE) {
-    const R = this.aimKick, add = R.step(h, mouse, this.recoilG, this.recoilWait), want = this.pitch + add[0];
+  /** 反動を h 秒進めて視点に足す (recoil-core.js)。mouse: [縦, 横] このフレームにプレイヤーが動かした角度、frame: そのフレームの秒数。 */
+  advanceRecoil(h, mouse = NO_MOUSE, frame = 0) {
+    const R = this.aimKick, add = R.step(h, mouse, this.recoilG, this.recoilWait, frame), want = this.pitch + add[0];
     this.yaw += add[1];
     this.pitch = clamp(want, -1.45, 1.45);
     R.out[0] += this.pitch - want;      // 上下の限界で止まった分は、戻さない
@@ -527,8 +527,9 @@ export class Player {
     this.hDrift = prevShot < 0.3 ? clamp((this.hDrift || 0) * 0.85 + rand(-0.55, 0.55), -1, 1) : rand(-0.4, 0.4);
     const kickY = (this.hDrift * 0.8 + rand(-0.35, 0.35)) * recH * 0.0042;
     const G = recoilOf(d);
-    this.recoilG = { ret: G.ret, omega: G.omega * recoverMulOf(d), delay: G.delay };   // 重心安定性: recovery speed
-    this.recoilWait = recoverDelay(G, d.rpm, isHandCycled(d));
+    const single = isSingleShot(d);
+    this.recoilWait = recoverDelay(G, d.rpm, single);
+    this.recoilG = { ret: G.ret, omega: recoverOmega(G.omega * recoverMulOf(d), d.rpm, this.recoilWait, single && !isHandCycled(d)) };   // 重心安定性: recovery speed
     g.recoilLog?.push({ p: kickP, y: kickY, t: g.time - age, n: this.aimKick.n });   // 射撃場が配列を置いた時だけ記録する
     this.aimKick.shot([kickP, kickY], this.recoilG);      // 視点には advanceRecoil() が数フレームで乗せる
     this.lastKick = { p: kickP, y: kickY };   // test hook
@@ -828,15 +829,15 @@ export class Player {
       }
       // fire
       const mode = g.wops ? g.wops.fireMode(it.mode || d.modes[0]) : (it.mode || d.modes[0]);
-      const canFire = (!this.reload || this.reload.live) && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 0 && controls && !g.throwables?.busy;
+      const canFire = (!this.reload || this.reload.live) && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 1e-9 && controls && !g.throwables?.busy;
       const trigger = mode === 'auto' ? (input.down('fire') || input.pressed('fire')) : input.pressed('fire');
       held = controls && mode === 'auto' && input.down('fire');
       if (trigger && canFire) {
         if (it.loaded > 0) {
           // 引きっぱなしで間隔がフレームの途中に明けた時は、その時刻に撃つ。引き直した時は今撃つ（貯めない）
           if (!(held && this.trigHeld && !ready)) this.fireCd = 0;
-          for (let n = 0; n < 8 && this.fireCd <= 0 && it.loaded > 0 && this.pumpT < 0; n++) {
-            const age = Math.min(dt - done, -this.fireCd);
+          for (let n = 0; n < 8 && this.fireCd <= 1e-9 && it.loaded > 0 && this.pumpT < 0; n++) {
+            const age = clamp(-this.fireCd, 0, dt - done);
             this.advanceRecoil(dt - done - age); done = dt - age;      // 発射の時刻まで反動を進めてから撃つ
             this.fire(age);
             if (!held) break;
@@ -846,7 +847,7 @@ export class Player {
     }
 
     this.trigHeld = held;
-    this.advanceRecoil(dt - done, mouse);
+    this.advanceRecoil(dt - done, mouse, dt);
 
     // ---- meds
     if (this.med) {

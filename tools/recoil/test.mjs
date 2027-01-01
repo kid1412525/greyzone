@@ -11,7 +11,7 @@ const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^
 // ---------------- 計算だけ（設計の試作の確認を本番ファイルで。単位は度） ----------------
 const M4 = { v: 0.45, h: 0.2, first: 1.25, ramp: 4, peak: 1.15, sustain: 0.85, ret: 0.8, omega: 13, delay: 0.1, pv: { loop: 0, pts: [1, 1.05, 1, 0.95] }, ph: { loop: 8, pts: [0, 0.1, 0.25, 0.4, 0.5, 0.5, 0.4, 0.2, -0.1, -0.35, -0.5, -0.5, -0.3, -0.05, 0.2, 0.4, 0.5, 0.4, 0.2, 0] } };
 function sim(W, seedN = 7) {
-  const A = new AimRecoil(3), r = rng(seedN), view = [0, 0], at = [];
+  const A = new AimRecoil(1), r = rng(seedN), view = [0, 0], at = [];
   for (let k = 0; k < 20 * 20 + 400; k++) {
     if (k % 20 === 0 && k / 20 < 20) { at.push([...view]); const q = shotKick(M4, A.n, W, 1, r); A.shot([q.p, q.y], M4); }
     const a = A.step(1 / 240, [0, 0], M4, recoverDelay(M4, 720)); view[0] += a[0]; view[1] += a[1];
@@ -28,8 +28,8 @@ function sim(W, seedN = 7) {
 // ---------------- データ ----------------
 const missing = guns.filter((id) => !AIM_RECOIL[id]), extra = Object.keys(AIM_RECOIL).filter((id) => !ITEMS[id]);
 ok(`データ: 全${guns.length}丁がそろっている`, guns.length === 35 && !missing.length && !extra.length, [...missing, ...extra].join(' '));
-ok('データ: 値が範囲内', Object.values(AIM_RECOIL).every((G) => G.ret >= 0.5 && G.ret <= 1 && G.omega >= 4 && G.omega <= 25 && (G.delay === 0.1 || G.delay === 0.25)));
-ok('データ: 手で送る銃の指定が銃の定義と合う', guns.every((id) => (AIM_RECOIL[id].delay === 0.25) === ITEMS[id].modes.some((m) => m === 'bolt' || m === 'pump')));
+ok('データ: 値が範囲内', Object.values(AIM_RECOIL).every((G) => G.ret >= 0.5 && G.ret <= 1 && G.omega >= 4 && G.omega <= 25 && [0.1, 0.12, 0.25].includes(G.delay)));
+ok('データ: 待ち時間の区分が銃の定義と合う（auto 0.1 / 単発の半自動 0.12 / ボルト・ポンプ 0.25）', guns.every((id) => AIM_RECOIL[id].delay === (ITEMS[id].modes.includes('auto') ? 0.1 : ITEMS[id].modes.some((m) => m === 'bolt' || m === 'pump') ? 0.25 : 0.12)));
 ok('データ: 表に無い銃も既定値で動く', recoilOf({ _wid: 'w_new', modes: ['auto'] }).omega > 0);
 
 // ---------------- 本物の player.js: FPS に依存しない ----------------
@@ -102,7 +102,7 @@ const FPS = [30, 60, 90, 120, 144];
 }
 // 連射中は戻りが入らない / 戻りは滑らか
 {
-  for (const id of ['w_kr556', 'w_br762', 'w_m1a']) {
+  for (const id of ['w_kr556', 'w_br762', 'w_mpx']) {
     const a = run({ id, mode: 'auto', fps: 240 }), lastT = a.log.at(-1).t, burst = a.tr.filter((x) => x[0] <= lastT);
     ok(`${id}: 連射中は下がらない`, burst.every((x, i) => !i || x[1] >= burst[i - 1][1] - 1e-9));
     const S = a.tr.filter((x) => x[0] > lastT + 0.1), vel = S.slice(1).map((x, i) => (S[i][1] - x[1]) * 240 * DEG), vm = Math.max(...vel);
@@ -118,6 +118,87 @@ const FPS = [30, 60, 90, 120, 144];
   const T = run({ id: 'w_kr556', tail: 0.15 }), t0 = T.P.pitch; T.step(1 / 60, { right: 10 / DEG });
   for (let i = 0; i < 120; i++) T.step(1 / 60);
   ok('大きく振ったら戻りを止める', Math.abs(T.P.pitch - t0) * DEG < 0.05, `下がり ${((t0 - T.P.pitch) * DEG).toFixed(2)}度`);
+}
+// ---------------- 前の分を持ち越さない（独立レビューの指摘） ----------------
+/** 反動が続いているプレイヤーに、n 発を撃たせる。pull: 撃ち始めの狙いへ戻し続ける。戻り値: 撃ち始めから見た一番下と最後（度） */
+function burst(S, n, { pull = false, fps = 60, rest = 0, ref = S.P.pitch } = {}) {
+  const dt = 1 / fps, from = S.g.recoilLog.length; let low = 0, t = 0, i = 0;
+  while (S.g.recoilLog.length < from + n || t < rest) {
+    const firing = S.g.recoilLog.length < from + n; if (!firing) t += dt;
+    const down = pull && (firing || S.P.sinceShot < 0.12) ? Math.max(0, S.P.pitch - ref) * (1 - Math.exp(-dt / 0.06)) : 0;
+    S.step(dt, { fire: firing, press: firing && i++ === 0, down });
+    low = Math.min(low, S.P.pitch - ref);
+  }
+  return low * DEG;
+}
+/** right 度を seconds 秒かけて振る */
+function swipe(S, deg, seconds, fps) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) S.step(1 / fps, { right: deg / DEG / n }); }
+{
+  let low = 0;
+  for (const fps of FPS) {
+    const S = setup({ id: 'w_kr556' });
+    burst(S, 12, { fps }); swipe(S, 15, 0.12, fps);
+    low = Math.min(low, burst(S, 20, { pull: true, fps, rest: 2 }));
+  }
+  ok('抑えず12発→横へ15度→20発抑える: 撃ち始めより下がらない（0.1度未満）', low > -0.1, `一番下 ${low.toFixed(3)}度`);
+  let after = 0, during = 0;
+  for (const fps of [30, 60, 144]) {
+    const S = setup({ id: 'w_kr556' });
+    for (let i = 0; i < 4; i++) burst(S, 12, { fps, rest: 1.5 });
+    after = Math.min(after, burst(S, 20, { pull: true, fps, rest: 2 }));
+    const Q = setup({ id: 'w_kr556' }), aim = Q.P.pitch;      // 戻り切る前に撃ち直す: 一番初めの狙いより下へは行かない
+    for (let i = 0; i < 4; i++) burst(Q, 12, { fps, rest: 0.2 });
+    const start = (Q.P.pitch - aim) * DEG, low = burst(Q, 20, { pull: true, fps, rest: 2 });
+    during = Math.min(during, start + low, (Q.P.pitch - aim) * DEG);
+  }
+  ok('抑えず連射を繰り返した後（戻り終わり）に抑える: 下がらない', after > -0.1, `一番下 ${after.toFixed(3)}度`);
+  ok('抑えず連射を繰り返した直後に抑える: 最初の狙いより下がらない', during > -0.1, `最初の狙いから一番下 ${during.toFixed(3)}度`);
+}
+// ---------------- 追うのと振るのを分ける ----------------
+for (const fps of FPS) {
+  const drop = (rate, swipeDeg = 0) => {      // 20発撃って1.5秒。戻って下がった量（度）
+    const S = setup({ id: 'w_kr556' }), dt = 1 / fps; let i = 0, t = 0;
+    while (t < 1.5) {
+      const firing = S.g.recoilLog.length < 20; if (!firing) t += dt;
+      S.step(dt, { fire: firing, press: firing && i++ === 0, right: rate / DEG * dt });
+    }
+    return S;
+  };
+  const still = drop(0).P.pitch;
+  const diff = [20, 30, 60].map((r) => Math.abs(drop(r).P.pitch - still) * DEG);
+  ok(`${fps}FPS: 20・30・60度/秒で追っても戻る`, diff.every((x) => x < 0.1), `止めた時との差 ${diff.map((x) => x.toFixed(3)).join(' / ')}度`);
+  let fell = 0;
+  for (const [deg, sec] of [[15, 0.12], [-15, 0.15], [15, 0]]) {
+    const S = setup({ id: 'w_kr556' }); burst(S, 20, { fps }); swipe(S, deg, sec, fps);
+    const p = S.P.pitch; for (let k = 0; k < fps * 1.5; k++) S.step(1 / fps); fell = Math.max(fell, (p - S.P.pitch) * DEG);
+  }
+  ok(`${fps}FPS: 素早い15度の振りで戻りが止まる`, fell < 0.05, `振った後の下がり ${fell.toFixed(3)}度`);
+}
+// ---------------- 単発だけの銃の連打 ----------------
+// 改修前(186e8511)で、最速で引き直した時の8発目を撃つ瞬間の高さ（度、60FPS）
+const BEFORE = { w_px9: 0.74, w_mr762: 1.64, w_rv11: 2.01, w_sa12: 0.98, w_m1014: 1.03, w_m1a: 1.72, w_mk20: 1.27, w_deagle: 2.29, w_44carb: 1.23, w_raitei: 1.37, w_hakko: 1.68, w_hisame: 2.13 };
+{
+  /** period 秒ごと（0 = 撃てるようになり次第）に引き直して、8発目を撃つ時の高さ（度） */
+  const eighth = (id, fps, period = 0) => {
+    const S = setup({ id }), dt = 1 / fps; let i = 0;
+    while (S.dirs.length < 8 && i < 2000) { const press = period ? i % Math.round(period * fps) === 0 : i === 0 || S.P.fireCd - dt <= 1e-9; S.step(dt, { fire: press, press }); i++; }
+    return S.dirs[7][0] * DEG;
+  };
+  const ids = Object.keys(BEFORE);
+  ok('単発だけの半自動の銃を全部見ている', guns.filter((id) => AIM_RECOIL[id].delay === 0.12).join() === guns.filter((id) => id in BEFORE).join());
+  let spread = 0;
+  for (const id of ids) {
+    const period = Math.ceil(60 / ITEMS[id].rpm * 6 - 1e-9) / 6;   // どの FPS でも同じ時刻に引ける間隔
+    const h = FPS.map((f) => eighth(id, f, period)); spread = Math.max(spread, Math.max(...h) - Math.min(...h));
+  }
+  ok('単発連打（同じ間隔）: 30〜144FPSで8発目の高さが同じ', spread < 0.01, `差 最大 ${spread.toExponential(1)}度`);
+  let worst = 0, where = '';
+  for (const id of ids) {
+    const h = FPS.map((f) => eighth(id, f));
+    for (const x of h) if (x / BEFORE[id] > worst) { worst = x / BEFORE[id]; where = id; }
+    process.stdout.write(`   ${id} 最速連打の8発目: 改修前 ${BEFORE[id].toFixed(2)}度 → ${FPS.map((f, k) => `${f}FPS ${h[k].toFixed(2)}`).join(' / ')}\n`);
+  }
+  ok('単発を最速で連打しても8発目は改修前の1.6倍以内', worst <= 1.6, `最大 ${worst.toFixed(2)}倍 ${where}`);
 }
 // 上の限界 / 持ち替え
 {
