@@ -25,7 +25,7 @@ import { mountBase } from './base-ui.js';
 import { FACILITIES, RECIPES } from '../base.js';
 import { insuranceDialog } from './insurance-ui.js';
 import { deployQuote, shortReason } from '../deploy-quote.js';
-import { fundsWarning, warningText } from '../sinks.js';
+import { fundsWarning, warningText, LOW_FUNDS } from '../sinks.js';
 import { deployCheck } from './deploy-check.js';   // 防具の耐久・金庫の中身の警告
 import { renderTasksTab, levelBadgeHTML, updateLevelBadge, resultProgressHTML } from './tasks-ui.js';
 import { mountAchievements } from './goals-ui.js';   // 実績・称号 panel in the record tab
@@ -47,7 +47,7 @@ import { takeTicketChoice } from './ticket-box.js';
 import { takeSpecialChoice, takeSpecialHard } from './special-box.js';
 import { specialOp } from '../special-op.js';
 import { RAID_TIERS } from '../high-rate.js';
-import { TICKET, beginTicket, settleTicket, ticketTier } from '../tickets.js';
+import { TICKET, beginTicket, settleTicket, ticketTier, ensureTickets, refreshTickets, emergencyTicket } from '../tickets.js';
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
 import { marketTagHTML, mountMarketPanel } from '../market.js';   // daily market (相場の変動)
@@ -555,10 +555,10 @@ export class Hideout {
   }
 
   /** 無料チケットの出撃。装備の確認・保険は出さない（貸し出し装備）。 */
-  async deployTicket(kind, mapId, tier) {
+  async deployTicket(kind, mapId, tier, asked = false) {
     const T = TICKET[kind];
     this.busy = true;
-    const ok = await uiConfirm(`${T.name}を1枚使い、貸し出し装備で出撃します。自分の装備は持ち込みません。難度は${RAID_TIERS[ticketTier(kind, tier)].jp}。`, { title: '出撃確認', titleEn: 'FREE TICKET', ok: '出撃 / DEPLOY', sub: mapMeta(mapId).name });
+    const ok = asked || await uiConfirm(`${T.name}を1枚使い、貸し出し装備で出撃します。自分の装備は持ち込みません。難度は${RAID_TIERS[ticketTier(kind, tier)].jp}。`, { title: '出撃確認', titleEn: 'FREE TICKET', ok: '出撃 / DEPLOY', sub: mapMeta(mapId).name });
     this.busy = false;
     if (!ok || this.mode !== 'menu') return;
     if (this.game) this.game.weeklyOpChoice = null;
@@ -571,10 +571,29 @@ export class Hideout {
     } catch (e) { console.error(e); settleTicket(this.game); throw e; } finally { this.game.uncover?.(); }
   }
 
+  /** 資金が少ない時は、出撃の前に支給装備（初級チケット）を出す。1回押せば装備して出撃する。自分の持ち物は動かさず、戻ると元どおり。
+   *  出撃したら true。断った時は false（いつもの出撃画面へ）。 */
+  async offerAid() {
+    const p = this.profile;
+    if (!p.econ) return false;
+    if (refreshTickets(p) | emergencyTicket(p)) p.save();
+    const left = ensureTickets(p).low;
+    if (!(p.money < LOW_FUNDS && left > 0)) return false;
+    const mapId = lastMap();
+    this.busy = true;
+    const ok = await uiConfirm(`資金が少ないので、初級チケットを1枚使い、支給装備で出撃できます（所持${left}枚）。銃・防具・弾・医薬品はそろっています。`, { title: '支給装備', titleEn: 'SUPPLY KIT', ok: '支給装備で出撃', cancel: '自分の装備で準備する', sub: `${mapMeta(mapId).name}・ノーマル。倒れても自分の持ち物は失わない（預けて、帰ったら元に戻る）。拾った品は自分の物になる。` });
+    this.busy = false;
+    if (!ok || this.mode !== 'menu') return false;
+    await this.deployTicket('low', mapId, 'normal', true);
+    return true;
+  }
+
   async deploy() {
     if (this.busy) return;
     const p = this.profile;
     this.sfx('uiClick');
+    if (await this.offerAid()) return;
+    if (this.mode !== 'menu') return;
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
     const scav = takeScavChoice(), ticket = takeTicketChoice(), special = takeSpecialChoice(), hard = takeSpecialHard(), sink = takeSinkChoice();
     if (this.game) this.game.specialChoice = null;

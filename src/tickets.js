@@ -46,8 +46,10 @@ export function refreshTickets(p, now = Date.now()) {
 export function emergencyTicket(p, now = Date.now()) {
   const t = ensureTickets(p);
   if (!t || t.low > 0 || !(p.money < KIT_COST) || dayNo(now) <= (t.aidDay || 0)) return false;
-  const stock = (p.stash?.items || []).reduce((a, it) => a + (sellValue(it) || 0), 0);
-  if (p.money + stock >= KIT_COST) return false;
+  // 倉庫・箱・装備中・ポケット・金庫を全部数える（品を移して装備が無いふりをしても券は出ない）
+  const worth = (it) => (it ? (sellValue(it) || 0) + (it.grid?.items || []).reduce((a, x) => a + worth(x), 0) : 0);
+  const held = [...(p.stash?.items || []), ...(p.boxes || []), ...Object.values(p.equip || {}), ...(p.pockets?.items || []), ...(p.secure?.items || [])];
+  if (p.money + held.reduce((a, it) => a + worth(it), 0) >= KIT_COST) return false;
   t.low = 1; t.aidDay = dayNo(now);
   return true;
 }

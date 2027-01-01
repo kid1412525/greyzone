@@ -46,10 +46,11 @@ export async function run({ raid, LAYER, KIT, TIERS }) {
     ['全部買う 改善後・確認を無視', ALL, { help: true }],
   ];
   const LOW = SK.LOW_FUNDS, res = {};
-  for (const layer of Object.keys(LAYER)) for (const [who, o, m] of CASES) {
+  const simulate = (layer, who, o, m) => {
     reseed(`sinks:${layer}`);
     const at = AT.map(() => []), t = { income: 0, one: 0, rec: 0, cosRec: 0, donate: 0, broke: 0, bare: 0, bareRaids: 0, loan: 0, hunts: 0 };
     for (let p = 0; p < P; p++) {
+      const uses = m.help && (p % 10) < (m.follow ?? 1) * 10;   // 支給装備の提示を受ける人の割合
       let money = 300000, next = 0, broke = false, bare = false, stock = 1, aid = -1;
       for (let i = 1; i <= AT.at(-1); i++) {
         if (i > 1 && (i - 1) % 5 === 0) stock = Math.min(5, stock + 1);   // 初級チケット: 1日(=5出撃)に1枚、5枚まで
@@ -57,7 +58,7 @@ export async function run({ raid, LAYER, KIT, TIERS }) {
         for (const x of TIERS) if (money * 0.3 >= cost(x) && money >= MIN[x] + KIT[x].use) tier = x;
         if (money < cost('normal')) broke = true;
         let loan = false;
-        if (m.help && money < LOW) {   // 低資金の案内（無料券をすすめる）と緊急支給（券が無くて装備も買えない時、1日1枚）
+        if (uses && money < LOW) {   // 低資金の案内（無料券をすすめる）と緊急支給（券が無くて装備も買えない時、1日1枚）
           if (!stock && money < cost('normal') && aid !== Math.floor((i - 1) / 5)) { stock = 1; aid = Math.floor((i - 1) / 5); }
           if (stock) { stock--; loan = true; tier = 'normal'; t.loan++; }
         }
@@ -91,6 +92,12 @@ export async function run({ raid, LAYER, KIT, TIERS }) {
     }
     res[`${layer}/${who}`] = { at: at.map((a) => [quant(a, 0.1), quant(a, 0.5), quant(a, 0.9)]), t };
     log(layer, who, `破産 ${(t.broke * 100 / P).toFixed(1)}% 手ぶら ${(t.bare * 100 / P).toFixed(1)}%`, res[`${layer}/${who}`].at.map((x) => man(x[1])).join(' / '));
+    return res[`${layer}/${who}`];
+  };
+  for (const layer of Object.keys(LAYER)) for (const [who, o, m] of CASES) simulate(layer, who, o, m);
+  const followRows = [];
+  for (const layer of ['初心者', '一般']) for (const [who, o, guard] of [['使わない', null, false], ['見た目なし', NOCOS, true], ['ふつう', MID, true], ['全部買う', ALL, true]]) {
+    followRows.push([layer, who, ...[0, 0.2, 0.5, 1].map((f) => { const { t } = simulate(layer, `${who} 使用率${f * 100}%`, o, { help: true, guard, follow: f }); return `${(t.broke * 100 / P).toFixed(1)}%（${(t.bare * 100 / P).toFixed(1)}%）`; })]);
   }
 
   // 指名討伐で増える収入（1回分）と料金
@@ -117,9 +124,12 @@ export async function run({ raid, LAYER, KIT, TIERS }) {
 
 - 繰り返し: 偵察情報（脱出・敵情の種類を追加）、上級護衛、指名討伐、特別作戦の再挑戦と「極限作戦」（1億）、週替わりの記念銘板（3,000万/1億/3億）、復興事業への出資（1口1,000万）、脱出演出。
 - 一度きり: 赤武器の専用パーツの値上げ（決定済みの値段。M7本体90万）、討伐工房の蜂群（15万）。
-- 資金不足対策: ①支払うと所持金が「装備2回分（最低${man(LOW, 0)}万）」を下回る時に確認 ②低資金の時に初級チケットを案内 ③装備も買えず券も無い時は緊急支給（1日1枚）。
+- 資金不足対策: ①支払うと所持金が「装備2回分（最低${man(LOW, 0)}万）」を下回る時に確認 ②低資金の時に支給装備（初級チケット）を出撃前に自動で提示（1回押すと出撃） ③装備も買えず券も無い時は緊急支給（1日1枚）。
 - 未実装: MASTER CUSTOM 保険、見た目の新規3D品、女性キャラ向け、羅刹・白虹・宵闇の専用パーツ（3Dが無い）。
 
+## 支給装備を使う人の割合ごとの破産率（カッコ内は装備なしで出た人の割合）
+
+${table(['腕前', '支出', '使用率0%', '20%', '50%', '100%'], followRows)}
 ## 破産率と内訳（1000出撃、1人あたり平均。金額は万₵）
 
 ${table(['腕前', '条件', '破産率（一度でも装備代未満）', '装備なしで出た人', '装備なしの出撃数', '無料・支給の出撃数', '1出撃の収入', '一度きり', '繰り返し（遊び）', '繰り返し（見た目）', '出資', '指名討伐の回数'], brk)}
@@ -133,7 +143,7 @@ ${table(['腕前', '難度', '料金', '増える収入', '回収率'], huntRows
 
 - 各 ${P} 人 × 1000 出撃、新規 30万から。抽選と値段はゲームの関数、行動は sim.mjs の LAYER。収入には超高額品・ダイヤ・大当たり・依頼などを含む。
 - 「改善前」は承認前の案（指名討伐 100/200/400/800万、追加収入を数えない、支援なし）。初級チケットは改善前には使わない仮定（これまでの試算と同じ）、改善後は低資金の人が案内どおり使う仮定。初級チケットは1日（5出撃）1枚・5枚まで。
-- 改善後の破産率は「低資金の人が案内どおり無料券を使う」に大きく依存する。誰も使わなければ「使わない」の行（一般 34%前後）に戻る。使う人の割合に比例するので、一般層が30%以下になるには低資金の人のおよそ2割が使えばよい（直線で見た目安、実測していない）。支払い前の確認の効果は、この試算ではほぼ出ない。
+- 低資金（50万未満）で出撃しようとすると支給装備が自動で提示され、1回押すと出撃する。上の表は提示を受ける人の割合ごと。「改善後」の行は全員が受ける場合。
 - 「確認」は、出た人が支払いをやめる仮定。「確認を無視」は全員がそのまま払う場合。
 - 繰り返しは所持金の5%以内の物だけ。頻度は 見た目なし/ふつう/全部 で、偵察 50/50/80%、上級護衛 20/20/50%、指名討伐 10/10/5回に1回、特別作戦 20/20/10回に1回。
 - 指名討伐は首領と護衛が必ず出て戦利品を取る。偵察は intel.md の実測の回収率を足す。上級護衛の収入増は数えない。

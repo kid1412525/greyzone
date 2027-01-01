@@ -32,7 +32,7 @@ await test('支払い前の資金の確認', () => {
   assert.equal(K.fundsWarning(p, 0), null);
 });
 await test('緊急支給は装備をそろえられない人に1日1枚', () => {
-  const p = mk(1000); p.stash.items.length = 0;
+  const p = mk(1000); p.stash.items.length = 0; for (const k of Object.keys(p.equip)) p.equip[k] = null; p.pockets.items.length = 0; p.secure.items.length = 0; p.boxes = [];
   const t = TK.ensureTickets(p); t.low = 0; t.aidDay = 0;
   const now = new Date(2027, 0, 5, 12).getTime();
   assert.equal(TK.emergencyTicket(p, now), true); assert.equal(t.low, 1);
@@ -41,6 +41,14 @@ await test('緊急支給は装備をそろえられない人に1日1枚', () => 
   t.low = 0; p.money = 300000; assert.equal(TK.emergencyTicket(p, now + 2 * 86400000), false);
   p.money = 0; p.stash.autoAdd(Inv.newItem('l_goldbar')); p.stash.autoAdd(Inv.newItem('w_hk416'));
   assert.equal(TK.emergencyTicket(p, now + 3 * 86400000), false);
+});
+await test('装備中や箱に品がある人には緊急支給しない', () => {
+  const now = new Date(2027, 0, 5, 12).getTime();
+  for (const put of [(p) => { p.equip.primary = Inv.newItem('w_m7'); }, (p) => { const bag = Inv.newItem('bp_frame'); bag.grid.autoAdd(Inv.newItem('w_m7')); p.boxes = [bag]; }]) {
+    const p = mk(0); p.stash.items.length = 0; for (const k of Object.keys(p.equip)) p.equip[k] = null; p.pockets.items.length = 0; p.secure.items.length = 0; p.boxes = [];
+    put(p); const t = TK.ensureTickets(p); t.low = 0; t.aidDay = 0;
+    assert.equal(TK.emergencyTicket(p, now), false);
+  }
 });
 await test('週替わりの銘板は週に各1点。出資は口数で称号', () => {
   const p = mk(100000000), now = new Date(2027, 0, 5, 12).getTime(), [a] = P.weeklyGoods(now);

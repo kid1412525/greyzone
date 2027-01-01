@@ -15,7 +15,7 @@ const fees = (t) => `ノーマル${yen(t.normal)}・機密${yen(t.kimitsu)}・�
 export function sinkBoxHTML(game) {
   if (!game?.profile?.econ) return '';
   return `<div class="gz-scav-box" data-sink-box><div class="gz-scav-info"><b>有料の手配<em>OPTIONAL SERVICES</em></b>
-    <span>偵察情報は1出撃に1種類（${INTEL_KINDS.map((k) => `${k.name}: ${k.desc}`).join('／')}。料金は ${fees(INTEL_FEE)}）。指名討伐はこのマップのボスを1体、必ず出現させる（${fees(HUNT_FEE)}）。どちらも出撃開始時に支払う。脱出演出は見た目だけで、生還した時に支払う。</span></div>
+    <span>偵察情報（1出撃に1種類）: ${INTEL_KINDS.map((k) => `<br>・${k.name} … ${k.desc}`).join('')}<br>料金 ${fees(INTEL_FEE)}<br><br>指名討伐: このマップのボス1体を必ず出現させる。<br>料金 ${fees(HUNT_FEE)}<br><br>偵察と指名討伐は出撃開始時、脱出演出（見た目だけ）は生還した時に支払う。</span></div>
     <div>${INTEL_KINDS.map((k) => `<button class="gz-btn" data-sink="intel:${k.id}" aria-pressed="false">偵察: ${k.name}</button>`).join(' ')} <button class="gz-btn" data-sink="hunt" aria-pressed="false">指名討伐: 指名しない</button> ${SHOWS.map((s) => `<button class="gz-btn" data-sink="${s.id}" aria-pressed="false" ${game.profile.money >= s.fee ? '' : 'disabled'}>${s.name} ${yen(s.fee)}</button>`).join(' ')}</div></div>`;
 }
 function paint(box) {
