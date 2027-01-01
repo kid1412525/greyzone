@@ -143,7 +143,7 @@ kitAdd({
 BOSSES.tob = {
   id: 'tob', map: 'launch', kind: 'b_tobi', escortKind: 'e_tobi', escorts: [2, 3], chance: 0.3, ai: 'recovery', look: 'recovery', voice: 0.84,
   title: '落ちた物を必ず拾う男', en: 'THE RECOVERY CHIEF', area: '揚陸岸壁', music: 0.94, leash: 30,
-  spots: [{ x: 104, z: 84 }, { x: -28, z: 51 }, { x: 60, z: 70 }],      // 揚陸岸壁 · 消防車庫の前庭 · 岸壁へ下る道の脇
+  spots: [{ x: 104, z: 84 }, { x: -24, z: 35.5 }, { x: 60, z: 70 }],      // 揚陸岸壁 · 消防車庫の前の道 · 岸壁へ下る道の脇
   onDeath(c) { c.aim?.line?.free(); c.aim = null; c.reel = c.swing = c.stun = 0; },
   lines: {
     engage: ['落ちた物は、俺が拾う。……お前もな。', '海に落ちた段は十七。全部、引き上げた。', '逃げるなよ。綱は二十七メートルある。'],
