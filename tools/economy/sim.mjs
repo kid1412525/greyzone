@@ -75,11 +75,14 @@ function raid(layer, tier, live, bare = false) {
   const seen = alive ? S : S.slice(0, Math.floor(Math.random() * (S.length + 1)));
   const K = KIT[tier], cap = ((bare ? 0 : K.cells) + 5 + 6) * 0.9, guns = {}, I = [];   // bare = 装備なし（ポケットと保護だけ）
   let keys = 0, cash = 0, v = 0, big = 0, sc = 0, su = 0, usedC = 0; const src = {};
-  for (const [s, b] of seen) for (const x of b) { if (RED_GUN.has(x[3])) guns[s] = (guns[s] || 0) + 1; if (x[2] === 6) big += x[0]; else { src[s] = (src[s] || 0) + x[0]; if (x[2] === 1) keys += x[0]; else if (x[2] === 2) cash += x[0]; else I.push(x); } }
-  I.sort((a, b) => b[0] / b[1] - a[0] / a[1]); for (const x of I) if (usedC + x[1] <= cap) { usedC += x[1]; v += x[0]; }
-  for (const x of [...I].sort((a, b) => b[0] - a[0])) if (x[2] !== 4 && su + x[1] <= SECURE[tier]) { su += x[1]; sc += x[0]; }
-  if (bare) return { alive, net: alive ? keys + cash + v : keys + sc };
-  return alive ? { alive, haul: keys + cash + v, keys, big, guns, src, net: keys + cash + v - K.ins - K.use * 0.6 - K.repair } : { alive, haul: keys + sc, keys, big, guns, src, net: keys + sc - K.ins - K.gear * 0.6 - K.use };
+  for (const [s, b] of seen) for (const x of b) { if (RED_GUN.has(x[3])) guns[s] = (guns[s] || 0) + 1; if (x[2] === 6) big += x[0]; else { src[s] = (src[s] || 0) + x[0]; if (x[2] === 1) keys += x[0]; else if (x[2] === 2) cash += x[0]; else I.push([x[0], x[1], x[2], x[3], s]); } }
+  const part = { 敵の装備: 0, 敵のその他: 0, 箱など: 0 }, of = (x) => (x[4] === '敵' || x[4] === 'ボス' ? (x[2] === 4 ? '敵の装備' : '敵のその他') : '箱など'), took = new Set();
+  I.sort((a, b) => b[0] / b[1] - a[0] / a[1]); for (const x of I) if (usedC + x[1] <= cap) { usedC += x[1]; v += x[0]; took.add(x); }
+  for (const x of [...I].sort((a, b) => b[0] - a[0])) if (x[2] !== 4 && su + x[1] <= SECURE[tier]) { su += x[1]; sc += x[0]; if (!alive) part[of(x)] += x[0]; }
+  if (alive) for (const x of took) part[of(x)] += x[0];
+  part.鍵 = keys; part.現金 = alive ? cash : 0; part.出費 = -(alive ? K.ins + K.use * 0.6 + K.repair : K.ins + K.gear * 0.6 + K.use);
+  if (bare) return { alive, part, net: alive ? keys + cash + v : keys + sc };
+  return alive ? { alive, part, haul: keys + cash + v, keys, big, guns, src, net: keys + cash + v - K.ins - K.use * 0.6 - K.repair } : { alive, part, haul: keys + sc, keys, big, guns, src, net: keys + sc - K.ins - K.gear * 0.6 - K.use };
 }
 const R = { seed: L.SEED, n: N, m: M, kit: KIT, raids: {}, boxes: {}, cases: {} };
 function run(layer, tier, live) {
@@ -90,7 +93,19 @@ function run(layer, tier, live) {
   const S = (f, s) => Math.round(f(s));
   return { live, winMean: S(mean, win.map((x) => x.haul)), winMed: S((v) => quant(v, 0.5), win.map((x) => x.haul)), winBig: S(mean, win.map((x) => x.big)), keyShare: mean(win.map((x) => x.keys)) / mean(win.map((x) => x.haul)), deadNet: S(mean, dead.map((x) => x.net)), netMean: S(mean, a.map((x) => x.net)), netMed: S((v) => quant(v, 0.5), a.map((x) => x.net)), guns, src };
 }
-for (const tier of TIERS) {
+if (process.argv.includes('--split')) {
+  // 純益の内訳（指示「絶密の純益の原因」）: 敵の装備・鍵・通常の戦利品に分ける。値は変えない。
+  const rows = [];
+  for (const layer of ['一般', '中級']) for (const tier of TIERS) {
+    reseed(`raid:${layer}@${LAYER[layer].live}/${tier}`);
+    const a = Array.from({ length: M }, () => raid(layer, tier, LAYER[layer].live)), p = (k) => mean(a.map((x) => x.part[k]));
+    rows.push([layer, TN[tier], ...['敵の装備', '敵のその他', '鍵', '箱など', '現金', '出費'].map((k) => man(p(k))), man(mean(a.map((x) => x.net)))]);
+  }
+  fs.writeFileSync(`${DATA}/${OUT}.md`, `# 通常出撃の純益の内訳（自動）\n\n\`node tools/economy/sim.mjs --split --out ${OUT}\`。1出撃あたりの平均（死亡した回も含む）、万₵。500万以上の品とダイヤは除く。「箱など」は箱・空中補給・輸送車、「現金」は出所を問わない。鍵の部屋は開けない。\n\n` + table(['層', '難度', '敵の装備', '敵のその他', '鍵', '箱など', '現金', '出費', '純益'], rows));
+  log(fs.readFileSync(`${DATA}/${OUT}.md`, 'utf8'));
+  process.exit(0);
+}
+if (!process.argv.includes('--surplus')) for (const tier of TIERS) {
   for (const layer of Object.keys(LAYER)) R.raids[`${layer}/${tier}`] = run(layer, tier, LAYER[layer].live);
   for (const live of [0.45, 0.5]) R.raids[`一般@${live * 100}/${tier}`] = run('一般', tier, live);
   for (const k of Object.keys(POOL[tier])) if (k !== 'case') R.boxes[`${tier}/${k}`] = Math.round(mean(POOL[tier][k].map((b) => b.reduce((s, x) => s + (x[2] === 6 ? 0 : x[0]), 0))));
@@ -130,6 +145,86 @@ if (process.argv.includes('--assets')) {
   fs.writeFileSync(`${DATA}/${OUT}-assets.json`, JSON.stringify(out, null, 1));
   fs.writeFileSync(`${DATA}/${OUT}-assets.md`, `# 資産の推移（自動）\n\n\`node tools/economy/sim.mjs --assets --out ${OUT}\`。各 ${P} 人 × 1000 出撃。単位は万₵、中央値 (下位10%〜上位10%)。破産率はノーマル装備を一度でも買えなくなった人の割合。1時間あたりは 1 出撃 12 分の仮定。修理・拠点・塗装などの任意の出費は含まない。\n\n`
     + table(['層', '条件', ...AT.map((n) => `${n}回`), '破産率', '復帰（出撃・中央値）', '死亡した回の純益', '1時間あたり純益'], lines));
+}
+if (process.argv.includes('--surplus')) {
+  // お金が余る原因の調査（指示書「UI 改修」4-3）。値は変えない。仮定は文中と docs/economy/surplus.md に書く。
+  const BR = await load('boss-raid.js'), B = await load('base.js'), PR = await load('prestige.js'), Mk2 = L.Mk;
+  const AT = [10, 50, 100, 300], P = +(process.env.ECON_P || 400), PER_DAY = 5, MIN = { normal: 0, kimitsu: 300000, gokuhi: 750000, zetsumitsu: 1500000 };
+  const cost = (t) => KIT[t].gear + KIT[t].use, LAY = ['初心者', '一般', '中級', '上級', '最上級'];
+  // 1出撃あたりの内訳（層 × 難度）
+  const parts = {}, brk = [];
+  for (const layer of ['一般', '中級']) for (const tier of TIERS) {
+    reseed(`surplus:parts:${layer}:${tier}`);
+    const a = Array.from({ length: M }, () => raid(layer, tier, LAYER[layer].live)), K = KIT[tier], live = LAYER[layer].live;
+    const win = a.filter((x) => x.alive), rate = win.length / a.length, e = (f) => a.reduce((s, x) => s + f(x), 0) / a.length;
+    const haul = e((x) => (x.alive ? x.haul : 0)), dead = e((x) => (x.alive ? 0 : x.haul)), keys = e((x) => x.keys * (x.alive ? 1 : 1));
+    const gross = (k) => e((x) => (x.alive ? x.src?.[k] || 0 : 0)), tot = ['箱', '敵', 'ボス', '空中補給', '輸送車'].reduce((s, k) => s + gross(k), 0);
+    const share = (ks) => (haul * ks.reduce((s, k) => s + gross(k), 0)) / Math.max(1, tot);
+    const costs = K.ins + e((x) => (x.alive ? K.use * 0.6 + K.repair : K.gear * 0.6 + K.use));
+    const big = e((x) => (x.alive ? x.big : 0)), dia = rate * 0.0052 * 12000000, net = e((x) => x.net);
+    parts[`${layer}/${tier}`] = { rate, box: share(['箱']), foe: share(['敵']), boss: share(['ボス']), drop: share(['空中補給', '輸送車']), dead, keys, costs, ins: K.ins, insBack: K.gear * 0.4 * (1 - rate), big, dia, net, deadNet: mean(a.filter((x) => !x.alive).map((x) => x.net)) };
+    const q = parts[`${layer}/${tier}`];
+    brk.push([layer, TN[tier], man(q.box), man(q.foe), man(q.boss), man(q.drop), man(q.dead), man(q.keys), man(q.costs), man(q.net), man(q.big), man(q.dia), man((q.net + q.big + q.dia) * 5), man(q.deadNet), man(q.insBack - q.ins)]);
+  }
+  // 出撃以外（1日 = 5出撃 = 1時間と置く）
+  const goalsDay = 3 * 25000 + (3 * 175000) / 7, terminal = 100000, opsFirst = (3 * 160000) / 7, side = (goalsDay + terminal + opsFirst) / PER_DAY;
+  const facil = B.FACILITIES.reduce((s, f) => s + f.levels.reduce((a, l) => a + (l.money || 0), 0), 0), pres = [PR.PRESTIGE, PR.LIMITED, PR.OUTFITS, PR.HALL].map((l) => l.reduce((a, x) => a + x.price, 0));
+  // 資産の推移
+  const starter = L.Inv.Profile.starter(), starterHold = [...starter.stash.items, ...Object.values(starter.equip).filter(Boolean)].reduce((s, it) => s + L.Inv.sellValue(it), 0);
+  const PEOPLE = [['新規', 300000, starterHold], ['既存富裕層（仮定: 現金5,000万+持ち物5,000万）', 50000000, 50000000], ['開発データ（配布 2.1億）', 210000000, 0], ['開発データ+テスト用クーポン（12.1億）', 1210000000, 0]];
+  function walk(tag, layer, money0, hold, o) {
+    reseed(`surplus:${tag}:${layer}`);
+    const cash = AT.map(() => []), total = AT.map(() => []); let netSum = 0, raids = 0;
+    for (let p = 0; p < P; p++) {
+      let money = money0, i = 0;
+      for (i = 1; i <= AT.at(-1); i++) {
+        let tier = 'normal';
+        if (!o.normalOnly) for (const t of TIERS) if (money * 0.3 >= cost(t) && money >= MIN[t] + KIT[t].use) tier = t;
+        const poor = money < cost('normal'), live = LAYER[layer].live;
+        let r = raid(layer, tier, live, poor), n = r.net;
+        if (poor) n = r.alive ? (r.haul ?? r.net) : (r.keys ?? r.net);
+        else if (o.yieldK && o.yieldK[tier] && r.alive) n -= r.haul * (1 - o.yieldK[tier]);
+        if (r.alive && o.big) n += (r.big || 0) + (Math.random() < 0.0052 ? 12000000 : 0);
+        if (o.side) n += side;
+        if (o.ops && r.alive) n += Math.min(200000, (r.haul || 0) * 0.5);
+        money = Math.max(0, money + n); netSum += n; raids++;
+        const k = AT.indexOf(i); if (k >= 0) { cash[k].push(money); total[k].push(money + hold); }
+      }
+    }
+    return { cash: cash.map((a) => [quant(a, 0.1), quant(a, 0.5), quant(a, 0.9)]), total: total.map((a) => quant(a, 0.5)), perHour: (netSum / raids) * PER_DAY };
+  }
+  const q3 = (x) => `${man(x[1])} (${man(x[0])}〜${man(x[2])})`, cols = AT.map((n) => `${n}回 現金`), tcols = AT.map((n) => `${n}回 総資産`);
+  const traj = [], sens = [], data = { parts, side, facil, pres };
+  for (const [who, m0, hold] of PEOPLE) for (const layer of who === '新規' ? LAY : ['一般', '中級']) for (const big of [true, false]) {
+    const w = walk(`${who}:${big}`, layer, m0, hold, { big, side: true });
+    traj.push([who, layer, big ? 'あり' : 'なし', ...w.cash.map(q3), ...w.total.map(man), man(w.perHour)]);
+    data[`${who}/${layer}/${big ? 'big' : 'nobig'}`] = w;
+  }
+  const SC = [['現状', {}], ['出撃以外の収入なし', { side: false }], ['超高額品とダイヤなし', { big: false }], ['ノーマルだけで遊ぶ', { normalOnly: true }], ['毎回 特殊作戦(×2)で出る', { ops: true }], ['案A: 機密以上の脱出売上 -10%', { yieldK: { kimitsu: 0.9, gokuhi: 0.9, zetsumitsu: 0.9 } }], ['案B: 絶密の脱出売上だけ -20%', { yieldK: { zetsumitsu: 0.8 } }], ['案C: 極秘 -10%・絶密 -25%', { yieldK: { gokuhi: 0.9, zetsumitsu: 0.75 } }]];
+  for (const layer of ['一般', '中級']) for (const [name, o] of SC) { const w = walk('sens', layer, 300000, starterHold, { big: true, side: true, ...o }); sens.push([layer, name, ...w.cash.map(q3), man(w.perHour)]); data[`sens/${layer}/${name}`] = w; }
+  // ボスレイドと鍵
+  const br = TIERS.map((t) => { reseed('surplus:boss:' + t); const K = KIT[t], cap = (K.cells + 11) * 0.9, ids = Object.keys(Bosses.BOSSES), fee = BR.brFee('outskirts', t); let win = 0; const T2 = 4000;
+    for (let i = 0; i < T2; i++) { const I = [...pick(POOL[t].case)]; for (let k = 0; k < 3; k++) { const id = pick(ids); I.push(...pick(POOL[t]['b:' + id]), ...pick(POOL[t]['e:' + id]), ...pick(POOL[t]['e:' + id])); }
+      I.sort((a, b) => b[0] / b[1] - a[0] / a[1]); let u = 0; for (const x of I) if (x[2] !== 6 && u + x[1] <= cap) { u += x[1]; win += x[0]; } }
+    const ok = win / T2 - K.ins - K.use - K.repair, ng = -K.ins - K.gear * 0.6 - K.use; return [TN[t], man(fee), man(win / T2), man(ok - fee), man(ng - fee), man((ok + ng) / 2 - fee), man(0.3 * ok + 0.7 * ng - fee)]; });
+  const keyRows = JSON.parse(fs.readFileSync(`${DATA}/keys-after.json`)).map((k) => [ITEMS[k.key].name, man(k.price), man(k.normal50.extra), k.normal50.unlocks, man(k.normal50.extra * k.normal50.unlocks - k.price)]);
+  // 相場の再評価（売らなければ現金は増えない）
+  const HOLD = ['l_goldbar', 'l_rolex', 'l_gpu', 'l_docs', 'l_chain', 'l_watch', 'l_hdd', 'l_statue', 'l_ring', 'l_coins'].filter((id) => ITEMS[id]);
+  const vals = []; for (let d = 0; d < 120; d++) { Mk2.setMarketDate(new Date(2027, 0, 1 + d, 12)); vals.push(HOLD.reduce((s, id) => s + L.Inv.sellValue(newItem(id)), 0)); }
+  Mk2.setMarketDate(new Date(2026, 11, 27, 12));
+  const mkt = { items: HOLD.length, min: Math.min(...vals), mean: mean(vals), max: Math.max(...vals) };
+  data.market = mkt;
+  fs.writeFileSync(`${DATA}/surplus.json`, JSON.stringify(data, null, 1));
+  fs.writeFileSync(`${DATA}/surplus-tables.md`, `# お金の出入り（自動）\n\n\`node tools/economy/sim.mjs --surplus\`。種 ${L.SEED}、箱1種 ${N} 回、内訳は各 ${M} 出撃、推移は各 ${P} 人。単位は万₵。1時間 = 5出撃（1出撃12分の仮定）。\n`
+    + `\n## 1出撃あたりの内訳\n\n箱〜鍵は脱出して持ち帰る分の期待値（箱・敵などの比は容量で捨てる前の比で割り振り。鍵は内数）。「出費」= 保険料+弾薬と医療+修理+死亡時の装備損。「純益」は超高額品とダイヤを除く。\n\n` + table(['層', '難度', '箱', '敵', 'ボス', '空中補給・輸送車', '死亡時に保護した分', '鍵(内数)', '出費', '純益', '超高額品', 'ダイヤ', '1時間の純益(全部込み)', '死亡した回の収支', '保険の損益'], brk)
+    + `\n## 出撃以外（1時間 = 1日分と置いた上限）\n\n- 日替わり・週替わりの依頼: ${man(goalsDay)}/日\n- 資金端末: 最大 ${man(terminal)}/日（拠点を建てた場合の上限）\n- 特殊作戦の初回報酬: ${man(opsFirst)}/日（週3件）\n- 合計 ${man(side)}/出撃として推移に足した\n- 無料券で浮く出費（上限）: 初級 ${man(parts['一般/normal'].costs)}/日、中級 ${man(parts['一般/kimitsu'].costs / 3)}/日\n- 特殊作戦の査定は繰り返せる: 生還1回で min(20万, 持ち帰り品×(倍率-1)×0.5) + 撃破 2,500×(倍率-1)\n- 一度きり: 任務 205.5万、実績 202.5万\n- 使い道（一度きり）: 拠点施設 ${man(facil)}、名品 ${man(pres[0])}、限定塗装 ${man(pres[1])}、衣装色 ${man(pres[2])}、展示室内装 ${man(pres[3])}\n`
+    + `\n## 資産の推移（現金 中央値(下位10%〜上位10%)、総資産 中央値）\n\n` + table(['対象', '層', '500万以上の品とダイヤ', ...cols, ...tcols, '1時間の純益'], traj)
+    + `\n## 原因の切り分けと案（新規から開始）\n\n` + table(['層', '条件', ...cols, '1時間の純益'], sens)
+    + `\n## ボスレイド1回\n\n討伐ケースと、ボス3体・護衛6人の落とし物を全部あさると仮定。かばんの容量で打ち切り。弾薬と医療は通常の出撃と同じと置いた（実際は多く使うので上限寄り）\n\n` + table(['難度', '参加費', '持ち帰り（かばんの容量まで）', '成功した回の収支', '失敗した回の収支', '成功率50%の期待', '成功率30%の期待'], br)
+    + `\n## 鍵の部屋（ノーマル、全回数を使った期待値）\n\n` + table(['鍵', '鍵代', '1回の追加純益', '回数', '鍵1本の期待損益'], keyRows)
+    + `\n## 相場の再評価\n\n戦利品 ${mkt.items} 品を1つずつ持ったままの評価額（120日）: 最小 ${man(mkt.min)}、平均 ${man(mkt.mean)}、最大 ${man(mkt.max)}。現金は売るまで増えない。\n`);
+  log(fs.readFileSync(`${DATA}/surplus-tables.md`, 'utf8'));
+  process.exit(0);
 }
 const rows = [];
 for (const tier of TIERS) for (const k of [...Object.keys(LAYER), '一般@45', '一般@50']) { const r = R.raids[`${k}/${tier}`]; rows.push([TN[tier], k, man(r.winMean), man(r.winMed), man(TARGET[tier]), `${Math.round(r.keyShare * 100)}%`, man(r.deadNet), man(r.netMean), man(r.netMed)]); }

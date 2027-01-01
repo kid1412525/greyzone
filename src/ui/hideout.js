@@ -2,6 +2,7 @@
 // GREYZONE — hideout (main menu): loadout, trader, record,
 // settings, deploy and post-raid result screen.
 // ============================================================
+import { takeSinkChoice } from './sink-box.js';
 import { buyAmount } from '../economy.js';
 import { purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool } from '../hp-scale.js';
@@ -571,7 +572,7 @@ export class Hideout {
     const p = this.profile;
     this.sfx('uiClick');
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
-    const scav = takeScavChoice(), ticket = takeTicketChoice(), special = takeSpecialChoice();
+    const scav = takeScavChoice(), ticket = takeTicketChoice(), special = takeSpecialChoice(), sink = takeSinkChoice();
     if (this.game) this.game.specialChoice = null;
     if (!mapId || this.mode !== 'menu') return;
     if (ticket) { await this.deployTicket(ticket.kind, mapId, ticket.tier); return; }
@@ -597,6 +598,7 @@ export class Hideout {
     }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
+    if (this.game) this.game.sinkChoice = sink;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }
     this.game.wantFullscreen?.(); this.busy = true; await this.game.prepareRaid?.(mapId); this.busy = false;   // everything the first picture needs (src/ready.js)
     try {

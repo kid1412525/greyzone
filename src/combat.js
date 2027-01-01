@@ -151,7 +151,8 @@ export function profileLv(a) { return a.lv ?? (a.pen < 20 ? 1 : a.pen < 30 ? 2 :
 export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1, pierce = 0) {
   const isId = typeof ammoId === 'string';
   const a = isId ? ITEMS[ammoId] : ammoId;
-  const base = a.dmg * dmgScale;
+  let base = a?.dmg * dmgScale;
+  if (!Number.isFinite(base)) { console.warn('resolveHit: ダメージが数値でない', ammoId, dmgScale); base = 0; }   // NaN は視点と防具の耐久を壊す
   let prot = null;
   if ((part === 'thorax' || part === 'stomach') && armor && armor.dur > 0) prot = armor;
   else if ((part === 'armL' || part === 'armR') && armor && armor.dur > 0 && armorCoversArms(armor) && Math.random() < 0.85) prot = armor;   // purple+ armor: arm plates / sleeves (85% coverage)
@@ -168,7 +169,7 @@ export function resolveHit(ammoId, part, armor, helmet, dmgScale = 1, pierce = 0
     prot.dur = Math.max(0, prot.dur - base * 0.35 * M);
   }
   const dmg = base * mul;
-  const bleed = dmg > 0 && dmg > 18 && Math.random() < (a.bleed ?? 0.32);
+  const bleed = dmg > 0 && dmg > 18 && Math.random() < (a?.bleed ?? 0.32);
   return { dmg, protectedBy: prot ? (part === 'head' ? 'helmet' : 'armor') : null, penetrated: mul > 0, blocked, partial, bleed };
 }
 

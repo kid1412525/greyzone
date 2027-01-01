@@ -3,6 +3,7 @@ import { PRESTIGE, LIMITED, OUTFITS, HALL, ownedPrestige, buyPrestige, useLook, 
 import { tintArms } from '../arm-rig.js';
 import { equipTitle, currentTitle } from '../achievements.js';
 import { uiConfirm, toast } from './inventory-ui.js';
+import { openPrestige3D } from './prestige-3d.js';
 
 const yen = (v) => `₵ ${v.toLocaleString('ja-JP')}`;
 export function mountPrestige(host, hideout) {
@@ -17,16 +18,18 @@ export function mountPrestige(host, hideout) {
   const render = () => {
     const have = ownedPrestige(p), cur = currentTitle(p)?.id;
     host.innerHTML = `<h4>超高額コレクション <small>${PRESTIGE.filter((x) => have.includes(x.id)).length} / ${PRESTIGE.length}</small></h4>
-      ${grid(PRESTIGE.map((x) => `${card(x, `<div style="opacity:.7;margin-top:4px">称号「${x.title}」</div>`)}${have.includes(x.id) ? `<button class="gz-btn" data-title="${x.id}" ${cur === x.id ? 'disabled' : ''}>${cur === x.id ? '装着中' : '称号を付ける'}</button>` : buyBtn(x)}</article>`).join(''))}
+      ${grid(PRESTIGE.map((x) => `${card(x, `<div style="opacity:.7;margin-top:4px">称号「${x.title}」</div><button class="gz-btn" data-view3d="${x.id}" style="margin-top:8px">3Dで見る</button>`)}${have.includes(x.id) ? `<button class="gz-btn" data-title="${x.id}" ${cur === x.id ? 'disabled' : ''}>${cur === x.id ? '装着中' : '称号を付ける'}</button>` : buyBtn(x)}</article>`).join(''))}
       <h4>限定塗装 <small>武器の改造画面で適用</small></h4>
       ${grid(LIMITED.map((x) => `${card(x, '')}${have.includes(x.id) ? '<button class="gz-btn" disabled>所持</button>' : buyBtn(x)}</article>`).join(''))}
       <h4>衣装 <small>手袋と袖の色（見た目だけ）</small></h4>${grid(looks(OUTFITS, 'outfit'))}
-      <h4>展示室の内装 <small>コレクションルームの台座の布（次に読み込んだ時から）</small></h4>${grid(looks(HALL, 'hall'))}`;
+      <h4>展示室の内装 <small>コレクションルームの敷物・腰壁・台座の布（次に読み込んだ時から）</small></h4>${grid(looks(HALL, 'hall'))}`;
   };
   host.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-title]'), b = e.target.closest('[data-buy]'), u = e.target.closest('[data-use]');
     if (t) { equipTitle(p, t.dataset.title); p.save(); hideout.updateHeader?.(); render(); }
     if (u) { useLook(p, u.dataset.key, u.dataset.use || null); tintArms(outfitColor(p)); p.save(); render(); }
+    const v3 = e.target.closest('[data-view3d]');
+    if (v3) { openPrestige3D(v3.dataset.view3d, PRESTIGE.find((x) => x.id === v3.dataset.view3d).name); return; }
     if (!b) return;
     const x = [...PRESTIGE, ...LIMITED, ...OUTFITS, ...HALL].find((v) => v.id === b.dataset.buy);
     if (!(await uiConfirm(`${x.name}を ${yen(x.price)} で購入しますか？`, { title: '購入確認', titleEn: 'PURCHASE', ok: '購入 / BUY' }))) return;

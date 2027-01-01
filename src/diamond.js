@@ -69,6 +69,13 @@ export function endDiamond(profile, status, carried, secured = new Set()) {
   return { lost: true };
 }
 
+/** 発見の記録だけを保存する。出撃中に全部を保存しない。 */
+export const saveFound = (profile) => profile.patchSave?.((o) => {
+  if (!o.econ) return;
+  o.econ.dia = JSON.parse(JSON.stringify(profile.econ.dia));
+  if (o.econ.open) o.econ.open.seen = true;
+});
+
 /** 右上の細い帯を2秒。操作も視界も止めない。 */
 export function diamondBanner(doc = globalThis.document) {
   if (!doc?.body) return;

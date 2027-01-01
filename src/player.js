@@ -128,6 +128,7 @@ export class Player {
   // -------------------------------------------------- damage
   hurt(part, res, from, attacker) {
     if (this.dead || introOn() || (this.game.duel && !this.game.duel.mayHurt(attacker))) return;
+    if (!Number.isFinite(res.dmg)) { console.warn('hurt: ダメージが数値でない', part, res, attacker?.def?.name); return; }
     if (this.downed) { hurtDown(this, res.dmg); return; }      // lying there (player-down.js)
     const H = this.health;
     const g0 = this.game, tNow = g0.time || 0;

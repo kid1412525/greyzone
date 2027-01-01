@@ -33,6 +33,7 @@ const CAT_OF = {
   l_cord: 'elec', l_ram: 'elec', l_tube: 'elec', l_motor: 'elec', l_satphone: 'elec', l_thermal: 'elec',
   l_ssd: 'intel', l_map: 'intel', l_laptop: 'intel', l_ledger: 'intel', l_chip: 'intel',
   l_lighter: 'valu', l_sake: 'valu', l_ring: 'valu', l_rolex: 'valu', l_goldbar: 'valu', l_coins: 'valu', l_egg: 'valu',
+  l_turbo: 'tools', l_ecu: 'elec', l_carbatt: 'energy', l_catalyst: 'valu', l_caliper: 'tools', l_plc: 'elec', l_servo: 'elec', l_carbide: 'tools', l_gyro: 'valu', l_sonar: 'elec', l_chrono: 'valu', l_vhf: 'elec',
   l_ampoule: 'medtech', l_defib: 'medtech', l_vaccine: 'medtech',
 };
 const SWING = 0.1;        // 日替わり ±10%
