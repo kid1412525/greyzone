@@ -25,7 +25,7 @@ import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { wantMed } from './med-models.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
-import { AimRecoil, recoverDelay, recoverOmega, gunPattern, shotKick } from './recoil-core.js';
+import { AimRecoil, recoverDelay, recoverOmega, gunPattern, shotKick, FIRST_CAP } from './recoil-core.js';
 import { recoilOf, isHandCycled, isSingleShot, patternOf } from './recoil-data.js';
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
@@ -523,11 +523,11 @@ export class Player {
     const rec = d.recoil * recK;
     // 銃ごとの固定パターン: 大きさは銃の素の反動値、部品の効きは wstats の縦・横との比（コントロール: 縦反動 / 横反動）
     const base = ITEMS[d._wid]?.recoil || d.recoil;
-    const path = gunPattern(patternOf(d._wid), base * 0.0105, Math.PI / 180, isSingleShot(d) ? 5 : 20);
+    const mode = it.mode || d.modes[0], single = isSingleShot(d, g.wops ? g.wops.fireMode(mode) : mode);   // 今の射撃モードで決める
+    const path = gunPattern(patternOf(d._wid), base * 0.0105, Math.PI / 180, d.mag, isSingleShot(d) ? 5 : 20, single ? FIRST_CAP.single : FIRST_CAP.auto);
     const q = shotKick(path, this.aimKick.n, { v: (d.recoilV ?? d.recoil) / base, h: (d.recoilH ?? d.recoil) / base, first: 1 }, recK, Math.random);
     const kickP = q.p, kickY = -q.y;   // パターンは右が＋、yaw は左が＋
     const G = recoilOf(d);
-    const mode = it.mode || d.modes[0], single = isSingleShot(d, g.wops ? g.wops.fireMode(mode) : mode);   // 今の射撃モードで決める
     this.recoilWait = recoverDelay(G, d.rpm, single);
     this.recoilG = { ret: G.ret, omega: recoverOmega(G.omega * recoverMulOf(d), d.rpm, this.recoilWait, single && !isHandCycled(d)) };   // 重心安定性: recovery speed
     g.recoilLog?.push({ p: kickP, y: kickY, t: g.time - age, n: this.aimKick.n });   // 射撃場が配列を置いた時だけ記録する

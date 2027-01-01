@@ -79,15 +79,21 @@ export const recoverOmega = (omega, rpm, delay, tap) => (tap ? Math.max(omega, M
 
 const envAt = (G, n, first) => (n === 0 ? G.first * first : n < G.ramp ? 1 + (G.peak - 1) * n / G.ramp : G.sustain + (G.peak - G.sustain) * Math.exp(-(n - G.ramp) / 4));
 
+/** 1発目の縦の上限（改修前の1発の平均との比）: 単発で撃つ時 / フルオート */
+export const FIRST_CAP = { single: 1.1, auto: 1.15 };
 /**
  * 表の値（recoil-data.js の PATTERN）を、1発の角度まで直す。v: この銃の1発の縦（呼ぶ側の単位）, deg: その単位での1度,
- * shots: 大きさと曲がりを測る発数。初弾・山・落ち着きの形を付けても、shots 発の縦の合計は v × shots のまま。
+ * mag: 弾倉の弾数, shots: 横の曲がりを測る発数, cap: 1発目の上限。
+ * 弾倉を撃ち切った時の縦の合計は v × mag のまま（初弾を上限で決めて、残りの発で合わせる）。
  */
-export function gunPattern(raw, v, deg, shots) {
+export function gunPattern(raw, v, deg, mag, shots, cap) {
+  const w = (n) => 0.7 * at(raw.pv, n) + 0.3, first = Math.min(raw.first, cap / w(0));
   let sum = 0, x = 0, far = 0;
-  for (let n = 0; n < shots; n++) { const e = envAt(raw, n, 1); sum += e; x += 0.7 * e * at(raw.ph, n); far = Math.max(far, Math.abs(x)); }
-  const k = shots / sum, side = far ? raw.bend / (far * k * raw.h) : 0;
-  return { ...raw, v: v * k, h: raw.h * deg * k, ph: { loop: raw.ph.loop, pts: raw.ph.pts.map((p) => p * side) } };
+  for (let n = 1; n < mag; n++) sum += envAt(raw, n, 1) * w(n);
+  const k = sum ? (mag - first * w(0)) / sum : 1;
+  for (let n = 0; n < shots; n++) { x += 0.7 * (n ? envAt(raw, n, 1) : first / k) * at(raw.ph, n); far = Math.max(far, Math.abs(x)); }
+  const side = far ? raw.bend / (far * raw.h) : 0;
+  return { ...raw, first: first / k, v: v * k, h: raw.h * deg, ph: { loop: raw.ph.loop, pts: raw.ph.pts.map((p) => p * side) } };
 }
 
 /** 1発の反動。G: 銃のデータ, n: 連射の何発目か(0始まり), W: 武器側の倍率, C: 共通の倍率, rnd: 乱数 */
