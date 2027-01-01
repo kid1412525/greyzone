@@ -31,6 +31,7 @@ import './boss-kumabachi.js';   // 灰沢ダム: 蜂飼い「熊蜂」
 import './boss-rashin.js';      // 宇宙基地: 磁場技師「羅針」
 import './boss-tenbin.js';      // 宇宙基地: 重力技師「天秤」
 import './boss-nowaki.js';      // 天ノ岬射場: 気象班長「野分」
+import './boss-tobi.js';        // 天ノ岬射場: 回収班長「鳶」
 import './boss-shape.js';     // the large shape that tells a boss from his escorts
 import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
@@ -68,7 +69,7 @@ const TIER_NOTE = {
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'], launch: ['hkn'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn'], harbor: ['fka', 'yak'], dam: ['skm', 'kmb'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn'], harbor: ['fka', 'yak'], dam: ['skm', 'kmb'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk', 'tob'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
 const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 }, launch: { x: 44, z: 14 } };   // dam: middle of the crest road
 const WAIT = 25, FIRST = 6;   // seconds to the next boss, to the first one
 const CULL = 0.65;          // share of drifters / mercenaries removed

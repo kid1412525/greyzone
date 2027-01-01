@@ -912,6 +912,10 @@ const LOOT = {
   l_nowaki: () => svg(50, 50, `
     <path d="M25 20 v20" stroke="#9aa0a0" stroke-width="3"/><path d="M16 46 h18 l-3 -6 h-12z" fill="#3a4146"/><g stroke="#aeb4b4" stroke-width="2"><path d="M25 19 L9 25"/><path d="M25 19 L41 25"/><path d="M25 19 L25 7"/></g><ellipse cx="25" cy="19" rx="4" ry="3" fill="#2f3539"/>
     <g fill="#b5361f"><path d="M4 21 a7 7 0 0 0 9 11 z"/><path d="M46 21 a7 7 0 0 1 -9 11 z"/><path d="M18 3.5 a7 6 0 0 0 14 0 z"/></g><g fill="#5a1a10"><ellipse cx="8.5" cy="26.5" rx="7" ry="2.4" transform="rotate(51 8.5 26.5)"/><ellipse cx="41.5" cy="26.5" rx="7" ry="2.4" transform="rotate(-51 41.5 26.5)"/><ellipse cx="25" cy="3.8" rx="7" ry="2.1"/></g><path d="M6 40 q6 -3 11 0 M33 36 q6 -3 12 0" fill="none" stroke="#9fc8da" stroke-width="1.5" stroke-linecap="round"/>`),
+  // 「鳶」の遺品 (天ノ岬射場 boss, src/boss-tobi.js)
+  l_tobi: () => svg(50, 50, `
+    <path d="M25 13 v24" stroke="#8d9494" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="8" r="5" fill="none" stroke="#a9afaf" stroke-width="2.6"/><rect x="21" y="15" width="8" height="6" rx="1.5" fill="#c9541c"/>
+    <g fill="none" stroke="#9aa1a1" stroke-width="4" stroke-linecap="round"><path d="M25 37 q-3 9 -11 7 q-9 -3 -8 -14"/><path d="M25 37 q3 9 11 7 q9 -3 8 -14"/></g><g fill="none" stroke="#6f7676" stroke-width="3.4" stroke-linecap="round"><path d="M25 37 q-1 6 -5 5 q-4 -2 -4 -9"/><path d="M25 37 q1 6 5 5 q4 -2 4 -9"/></g><g fill="#c6caca"><path d="M3.4 31 L6.5 22 L9 31z"/><path d="M41 31 L43.5 22 L46.6 31z"/></g><path d="M25 3 q8 -4 13 1 q4 5 9 1" fill="none" stroke="#7a7f7f" stroke-width="1.8"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
