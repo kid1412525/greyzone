@@ -11,7 +11,7 @@ import { Grid } from './inventory.js';
  *  tall sizes (6×4, 6×6, 6×8) is laid out again by loadKeys. */
 export const KEY_SIZES = [{ w: 4, h: 2, cost: 0 }, { w: 5, h: 2, cost: 600000 }, { w: 5, h: 3, cost: 1500000 }, { w: 8, h: 3, cost: 4000000 }, { w: 9, h: 4, cost: 12000000 }, { w: 10, h: 5, cost: 30000000 }];
 export const KEY_ANY = 'any';
-const ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space'];
+const ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space', 'launch'];
 
 /** Sections, top to bottom: the maps that have keys (a new map appears by itself), then 共通. */
 export function keySections() {

@@ -194,6 +194,12 @@ export const LOOK = {
     const o = soldier(b, r, { face: 'face_h', top: '#34434e', pants: '#2a343c', gloves: '#6b5a3c', armour: '#39423c', noHelmet: true, noHat: true, noBag: true, band: '#b08d2e', both: true, boots: '#1e1b17', high: 1, body: { build: [0.99, { wide: 1.16, chest: [1.16, 1.14], belly: [1.10, 1.16], hips: [1.08, 1.08], arm: 1.20, leg: 1.12, neck: 1.10 }], stand: { crouched: 1 }, dirt: [0.9, 1], more: { ...HUNCH, wide: 1.5, kneel: 0 } } });
     o.list.push(p('hm_bump', { 1: '#9a8a4c', 3: DARK }), p('caplamp', { 1: '#1c1d1e', 2: [0.62, 0.57, 0.42] }), p('gog_snow', { 1: [0.05, 0.07, 0.06], 2: '#3a3a32', 3: '#1b1c1a' }), p('facecloth', '#7a7262')); return o;
   },
+  /** 「白炎」: the aluminised fire-entry suit of the pad crew (hood, flask of oxygen and launch key: boss-hakuen.js); his ground crew in burnt orange with silver bands. */
+  igniter(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#7a3a1e', pants: '#6a3320', gloves: '#2a2c2d', armour: '#3c4142', helmet: '#c9c6bb', rig: '#33383a', bag: '#454a4b', band: '#b9bebe', both: true, boots: '#1b1c1d', noHat: true, high: 0.8, body: { build: { mid: 2, square: 1, tall: 1, strong: 1 }, dirt: [0.5, 0.8] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#c4c1b4', 3: DARK })); o.list.push(p('facecloth', '#4a4d4c')); return o; }
+    const out = [{ ...p('b_overall', { 1: '#a3a7a6', 2: '#a3a7a6', 3: '#8f9493', 4: '#26282a', 5: glove('#8d9291') }), weave: 1 }, p('h_balaclava', '#17181a'), p('belt_overall', { 1: '#2a2c2d', 2: '#2a2c2d', 3: '#9a9d9c' }), p('bs_overall', { 1: '#2a2c2d', 2: '#2a2c2d', 3: '#9a9d9c' })]; gloved(out, '#8d9291');
+    return body({ bind: 'overall', list: out }, r, { build: [1.08, { wide: 1.12, chest: [1.10, 1.10], belly: [1.10, 1.14], hips: [1.10, 1.10], arm: 1.18, leg: 1.16, neck: 1.05 }], stand: { ready: 1 }, dirt: [0.4, 0.5], more: { wide: 1.35, neck: 0.05, kneel: 0 } });
+  },
   /** 「鱶」: a canvas diving suit with rubber cuffs and lead boots (copper helmet, weights and harpoon gun: boss-fuka.js); his free divers in black rubber, hood and mask, one white band. */
   diver(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#23272b', pants: '#1e2225', gloves: '#1a1c1e', armour: '#2c3234', helmet: '#33393b', rig: '#2b3032', bag: '#30383a', band: '#a9a89e', both: true, boots: '#17181a', noHat: true, knee: false, body: { build: { strong: 2, mid: 2, tall: 1 }, dirt: [0.2, 0.4] } }); if (!o.has) o.list.push(p('hood', '#1f2326')); o.list.push(p('gog_snow', { 1: [0.05, 0.10, 0.11], 2: '#8a7a2a', 3: '#17181a' })); return o; }

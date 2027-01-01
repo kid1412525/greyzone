@@ -53,6 +53,12 @@ DEFS.dam = [   // 灰沢ダム (src/maps/dam.js) — its 4th condition (放流�
   { cond: 'nobag', name: '減勢工の排水暗渠', x: -17.6, z: 4, r: 2.6 },
   { cond: 'late', name: '管理所の最終便', x: -90, z: 33.4, r: 4.5, mins: 6 },
 ];
+DEFS.launch = [   // 天ノ岬射場 (src/maps/launch.js)
+  { cond: 'paid', name: '浜の密漁船', x: 107.5, z: -46, r: 3.4, cost: 20000, stack: true },
+  { cond: 'nobag', name: '西柵の破れ目', x: -121.5, z: -72, r: 2.6 },
+  { cond: 'power', name: '南西の電動通用門', x: -101, z: 121, r: 3.5, gen: { x: 9, z: 52, name: '第二発電棟の発電機' } },
+  { cond: 'late', name: '射点前の最終回収便', x: 58, z: 27, r: 4.5, mins: 6 },
+];
 const GENERIC = ['paid', 'nobag', 'power', 'late'];
 
 export const COND_INFO = {
@@ -199,7 +205,7 @@ export class ExtractRules {
       const p = this.snap(d.x, d.z);
       if (!p) continue;
       const info = COND_INFO[d.cond];
-      const e = { name: d.name, x: p.x, z: p.z, r: d.r || 3.5, cond: d.cond, special: true, tag: info.tag, desc: info.desc(d), open: false, lockLabel: info.tag };
+      const e = { name: d.name, x: p.x, z: p.z, r: d.r || 3.5, cond: d.cond, special: true, tag: info.tag, desc: info.desc(d), open: false, lockLabel: info.tag, stack: !!d.stack };
       if (d.cond === 'paid') { e.cost = d.cost || 15000; e.lockLabel = `要 ${fmtC(e.cost)}`; }
       if (d.cond === 'late') { e.openAt = Math.min((d.mins || 6) * 60, total * 0.4); }
       if (d.cond === 'nobag') e.open = !g.profile.equip.backpack;
@@ -351,6 +357,7 @@ export class ExtractRules {
     c.font = '600 10px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     for (const e of this.list) {
       const x = mv.wx(e.x), y = mv.wz(e.z), s = mv.size;
+      if (e.stack && !e.open) continue;      // the map writes name and price below the ring
       const right = x > s * 0.7;
       c.textAlign = right ? 'right' : 'left';
       mv.label(c, `［${e.tag}］${e.open ? '開放中' : ''}`, right ? x - 12 : x + 12, y + (y < 20 ? 30 : 18), e.open ? '#9fc77a' : '#d9a441');

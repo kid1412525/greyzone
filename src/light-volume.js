@@ -25,7 +25,7 @@ import { PROP_UNIFORMS } from './prop-models.js';
 import { FX } from './surface-fx.js';
 
 const CELL = 1.25, DIRS = 40, PER_FRAME = 4, DEPTH_RES = 1536;
-const Y_RANGE = { outskirts: [-1.5, 14], facility: [-5.5, 15], metro: [-8, 16], harbor: [-3.5, 17], range: [-1, 6] };
+const Y_RANGE = { outskirts: [-1.5, 14], facility: [-5.5, 15], metro: [-8, 16], harbor: [-3.5, 17], launch: [-4, 17], range: [-1, 6] };
 const OFF = /[?&]nolv\b/.test(globalThis.location?.search || '');
 
 const noCone = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType); noCone.needsUpdate = true;
@@ -35,13 +35,13 @@ export const EYE = { K: 1, in: { value: 0 } };
 /** Shared by every MeshStandardMaterial in the game. */
 export const LV = {
   uLV: { value: empty }, uLVa: { value: new THREE.Vector3() }, uLVb: { value: new THREE.Vector3(1, 1, 1) },
-  uLVOn: { value: 0 }, uLVP: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVLamp: { value: new THREE.Color(0, 0, 0) }, uLVMin: { value: 0.16 }, uLVEye: { value: 1 }, uLVOut: { value: 1 }, uLVSun: { value: 1 }, uLVFill: { value: 0 }, uLVKey: { value: new THREE.Vector4(0, 1, 0, 0) },   // the bright side of a closed sky: direction, strength (src/weather.js)
+  uLVOn: { value: 0 }, uLVP: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVLamp: { value: new THREE.Color(0, 0, 0) }, uLVMin: { value: 0.16 }, uLVEye: { value: 1 }, uLVOut: { value: 1 }, uLVSun: { value: 1 }, uLVFill: { value: 0 }, uLVAmb: { value: 1 }, uLVRoom: { value: new THREE.Vector4(0, 0, 0, 0) }, uLVBody: { value: 0 }, uLVKey: { value: new THREE.Vector4(0, 1, 0, 0) },   // the bright side of a closed sky: direction, strength (src/weather.js)
   uLVC: { value: noCone }, uLVCa: { value: new THREE.Vector4(0, 0, 1, 0) },   // cones: x, y, z of the nearest shaded lamp, strength (negative: wide canopy fitting) · origin x, z, cells per metre, on
 };
 
 const HEAD = `
 #define LV_HEAD
-uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa, uLVKey; uniform float uLVOn, uLVMin, uLVEye, uLVOut, uLVSun, uLVFill; float lvSeen = 1.0;`;      // lvSeen: the sky the surface sees, uLVEye: the sky at the eye
+uniform highp sampler3D uLV; uniform highp sampler2D uLVC; uniform vec3 uLVa, uLVb, uLVLamp; uniform vec4 uLVP, uLVCa, uLVKey; uniform float uLVOn, uLVMin, uLVEye, uLVOut, uLVSun, uLVFill, uLVAmb, uLVBody; uniform vec4 uLVRoom; float lvSeen = 1.0;`;      // lvSeen: the sky the surface sees, uLVEye: the sky at the eye
 const BODY = `
 #if defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
   if ( uLVOn > 0.0 ) {
@@ -60,20 +60,30 @@ const BODY = `
       vec3 kt = mix( vec3( 0.95, 0.99, 1.06 ), vec3( 1.05, 1.0, 0.94 ), smoothstep( - 0.2, 0.9, kd ) );
       irradiance *= mix( vec3( 1.0 ), kf * kt, kw ); iblIrradiance *= mix( vec3( 1.0 ), kf * kt, kw ); }
     if ( uLVFill > 0.0 && uLVP.w < 0.5 ) { vec3 lvF = 1.0 + uLVFill * uLVOn * smoothstep( 0.02, 0.26, lv_.r ) * mix( vec3( 1.10, 1.0, 0.86 ), vec3( 0.88, 1.0, 1.16 ), 0.5 + 0.5 * lvN.y ); irradiance *= lvF; iblIrradiance *= lvF; }      // clear day: shade is lit by the whole blue sky, walls also by the ground in the sun
+    if ( uLVRoom.w > 0.0 && uLVP.w < 0.5 ) { vec3 lvB = 1.0 + uLVRoom.w * uLVOn * smoothstep( 0.015, 0.20, lv_.r ) * ( 0.5 - 0.5 * lvN.y ) * vec3( 1.16, 1.0, 0.80 ); irradiance *= lvB; iblIrradiance *= lvB; }      // ground in the sun throws warm light up under decks and on to walls in the shade
+    float lvBody = uLVBody > 0.0 && uLVP.w < 0.5 ? 1.0 - uLVBody * ( 1.0 - smoothstep( 0.06, 0.30, lv_.r ) ) * smoothstep( 0.3, 0.8, lvN.y ) * smoothstep( 3.3, 1.5, length( ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xz ) ) * smoothstep( 0.9, 1.3, dot( vec4( vViewPosition, 0.0 ), vec4( viewMatrix[ 1 ].xyz, 0.0 ) ) ) : 1.0;      // whoever looks also stands in the light: the floor at the own feet is shaded
     irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
+    if ( uLVRoom.y > 0.0 && uLVP.w < 0.5 ) irradiance += uLVLamp * ( uLVRoom.y * uLVOn * ( 1.0 - smoothstep( 0.06, 0.30, lv_.r ) ) * ( 1.15 - 0.35 * abs( lvN.y ) ) );      // what has gone round a lit room many times: no wall sinks to black
+    if ( uLVRoom.x > 0.0 && uLVP.w < 0.5 && uLVCa.w > 0.5 && lvN.y < 0.35 ) {      // the fitting lights the ceiling it hangs from and the wall beside it
+      vec3 sP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec2 sQ = sP.xz + lvN.xz * 0.6 - uLVCa.xy, sF = fract( sQ - 0.5 ); ivec2 sI = ivec2( floor( sQ - 0.5 ) ), sM = textureSize( uLVC, 0 ) - 1; float sS = 0.0;
+      for ( int i = 0; i < 4; i ++ ) { ivec2 o = ivec2( i & 1, i >> 1 ); vec4 lc = texelFetch( uLVC, clamp( sI + o, ivec2( 0 ), sM ), 0 ); if ( lc.w == 0.0 || lc.x > 5000.0 ) continue; vec3 cD = lc.xyz - sP; float c2 = dot( cD, cD ), cv = lvN.y < -0.5 ? 0.62 : max( dot( lvN, cD ) / sqrt( c2 + 0.01 ), 0.0 );
+        sS += cv * smoothstep( 20.0, 0.0, c2 ) * ( 0.30 / ( c2 + 0.22 ) + 0.75 / ( c2 + 3.0 ) ) * ( o.x > 0 ? sF.x : 1.0 - sF.x ) * ( o.y > 0 ? sF.y : 1.0 - sF.y ); }
+      irradiance += uLVLamp * ( sS * uLVRoom.x * uLVOn ); }
+    if ( uLVRoom.w > 0.0 && uLVP.w < 0.5 ) irradiance += uLVRoom.w * 0.26 * uLVOn * vec3( 1.10, 1.0, 0.84 ) * ( 0.62 - 0.38 * lvN.y ) * ( 1.0 - smoothstep( 0.10, 0.40, lv_.r ) );
+    irradiance *= lvBody; iblIrradiance *= lvBody;
     #ifdef FX_LV
       radiance *= fxRef;                                                                                             // puddles (src/surface-fx.js)
     #endif
     if ( lv_.g > 0.003 ) {
-      vec2 lvD = ( lv_.ba * 255.0 - 128.0 ) / 127.0; float lvO = mix( 1.0, uLVOut, smoothstep( 0.03, 0.16, lv_.r ) ); vec3 lvC = uLVLamp * ( lv_.g * uLVOn * lvO ), lvL = normalize( vec3( lvD.x, sqrt( max( 0.0, 1.0 - dot( lvD, lvD ) ) ), lvD.y ) );
-      irradiance += lvC * mix( 0.33 - 0.05 * lvN.y, 0.50 + 0.20 * lvN.y, uLVP.w );                                                  // light thrown back by the room · the gun lives in another space: from everywhere
+      vec2 lvD = ( lv_.ba * 255.0 - 128.0 ) / 127.0; float lvO = mix( 1.0, uLVOut, smoothstep( 0.03, 0.16, lv_.r ) ); vec3 lvC = uLVLamp * ( lv_.g * uLVOn * lvO * lvBody ), lvL = normalize( vec3( lvD.x, sqrt( max( 0.0, 1.0 - dot( lvD, lvD ) ) ), lvD.y ) );
+      irradiance += lvC * mix( ( 0.33 - 0.05 * lvN.y ) * uLVAmb, 0.50 + 0.20 * lvN.y, uLVP.w );                                                  // light thrown back by the room · the gun lives in another space: from everywhere
       #ifdef RE_Direct
         if ( uLVP.w < 0.5 ) { IncidentLight lvI; vec3 lvCc = vec3( 0.0 ), lvCd = vec3( 0.0 );                         // the pool under a shade and what the room throws back arrive as one light: half the work
           if ( uLVCa.w > 0.5 ) {                                                                                     // the cone of the nearest shaded lamp
-            vec3 cP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec4 lc = texelFetch( uLVC, clamp( ivec2( floor( ( cP.xz - uLVCa.xy ) * uLVCa.z ) ), ivec2( 0 ), textureSize( uLVC, 0 ) - 1 ), 0 );
+            vec3 cP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec4 lc = texelFetch( uLVC, clamp( ivec2( floor( ( cP.xz + lvN.xz * ( uLVRoom.x > 0.0 ? 0.6 : 0.0 ) - uLVCa.xy ) * uLVCa.z ) ), ivec2( 0 ), textureSize( uLVC, 0 ) - 1 ), 0 );
             if ( lc.w != 0.0 ) { bool far_ = lc.x > 5000.0; if ( far_ ) lc.x -= 10000.0; vec3 cD = lc.xyz - cP; float c2 = dot( cD, cD ), cc = cD.y / sqrt( c2 );
               float co = lc.w > 0.0 ? smoothstep( 0.875, 0.975, cc ) + 0.07 * smoothstep( 0.30, 0.90, cc ) : smoothstep( 0.38, 0.92, cc ); if ( far_ ) { co = smoothstep( 0.52, 1.0, cc ); co *= co; }      // (high masts: a pool that dies away from its middle)
-              if ( co > 0.0 ) { lvCc = uLVLamp * ( ( lc.w > 0.0 || far_ ? abs( lc.w ) / ( c2 + 6.0 ) : 0.62 * abs( lc.w ) / ( c2 + 2.2 ) ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn * lvO ); lvCd = cD / sqrt( c2 ); } }
+              if ( co > 0.0 ) { lvCc = uLVLamp * ( ( lc.w > 0.0 || far_ ? abs( lc.w ) / ( c2 + 6.0 ) : 0.62 * abs( lc.w ) / ( c2 + 2.2 ) ) * co * smoothstep( 0.006, 0.05, lv_.g ) * uLVOn * lvO * lvBody ); lvCd = cD / sqrt( c2 ); } }
           }
           vec3 lvM_ = lvL; lvI.color = lvC * 1.05;
           if ( lvCc.g > 0.0 ) { float lvK = lvC.g * 1.05, lvJ = lvCc.g, lvW1 = max( dot( lvN, lvL ), 0.0 ) * lvK, lvG = dot( lvN, lvCd ), lvW2 = ( max( lvG, 0.0 ) + 0.34 * smoothstep( 0.02, 0.26, lvG ) * ( 1.0 - abs( lvN.y ) ) ) * lvJ; lvM_ = lvL * ( lvK + 1e-5 ) + lvCd * lvJ; lvM_ = lvW1 + lvW2 > 0.0 ? normalize( lvM_ ) : lvL; lvI.color = uLVLamp / max( uLVLamp.g, 1e-5 ) * min( ( lvW1 + lvW2 ) / max( dot( lvN, lvM_ ), 0.08 ), ( lvK + lvJ ) * 1.5 ); }
@@ -168,7 +178,7 @@ const cellShader = {
 };
 const copyShader = { uniforms: { t: { value: null } }, vertexShader: cellShader.vertexShader, fragmentShader: 'uniform sampler2D t; void main(){ gl_FragColor = vec4( clamp( texelFetch( t, ivec2( gl_FragCoord.xy ), 0 ).r, 0.0, 1.0 ), 0.0, 0.0, 1.0 ); }' };
 
-const WET = { harbor: 0.42, metro: 0.40, outskirts: 0.26 };   // how wet everything still is under the clouds after the last shower (uPropWet; 1 = rain falling)
+const WET = { harbor: 0.42, metro: 0.40, outskirts: 0.26, launch: 0.32 };   // how wet everything still is under the clouds after the last shower (uPropWet; 1 = rain falling)
 
 export class LightVolume {
   constructor(game) {
@@ -284,7 +294,8 @@ export class LightVolume {
   lampJobs(J) {
     const L = [], w = this.world;
     const cone = (x, y, z, k, r) => C.push([x, y, z, k, r]), C = [];
-    for (const l of w.indoorLights?.lamps || []) if (!l.dead) { L.push([l.x, l.y - (l.bay ? 0.9 : 0.2), l.z, (l.p || 1) * (l.bay ? 1.15 : 0.95), l.r || 8.5, l.bay ? 2 : 1]); if (l.bay) { const H = l.y - 0.9 - l.y0; cone(l.x, l.y - 0.9, l.z, 0.82 * (H * H + 6), 6.5); } if (l.open) cone(l.x, l.y - 0.02, l.z, -9.5, 4.4); }   // bay lamps: deep reflectors, the volume only holds what the floor throws back
+    const pan = w.roomLight?.panel;      // flush panels that throw a pool: [share of the light that fills the room, strength of the pool]
+    for (const l of w.indoorLights?.lamps || []) if (!l.dead && pan && l.kind === 'panel') { const H = l.y - l.y0; L.push([l.x, l.y - 0.2, l.z, (l.p || 1) * pan[0], l.r || 8.5, 1]); cone(l.x, l.y - 0.05, l.z, -pan[1] * (H * H + 2.2), H * 2.5 + 1); } else if (!l.dead) { L.push([l.x, l.y - (l.bay ? 0.9 : 0.2), l.z, (l.p || 1) * (l.bay ? 1.15 : 0.95), l.r || 8.5, l.bay ? 2 : 1]); if (l.bay) { const H = l.y - 0.9 - l.y0; cone(l.x, l.y - 0.9, l.z, 0.82 * (H * H + 6), 6.5); } if (l.open) cone(l.x, l.y - 0.02, l.z, -9.5, 4.4); }   // bay lamps: deep reflectors, the volume only holds what the floor throws back
     const day = this.day0; for (const l of w.lampSpots || []) { if (day ? l[9] : l[10]) continue; L.push(l[5] ? [l[0], l[1], l[2], l[3] * 0.62, l[4], true] : l); if (l[5]) cone(l[0] + (l[8] ? 10000 : 0), l[1], l[2], -0.17 * l[3] * (l[6] ?? 1) * 27, l[7] ?? 9); }   // maps with fittings of their own: [x, y, z, power, range, shaded, strength of the cone, how far from its foot the cone reaches (m): 2.5 times its height + 1, or its edge shows, 1 = a high mast: narrower, softer]
     this.cones(C);
     return { L, i: 0, acc: new Float32Array(J.nx * J.ny * J.nz), dx: new Float32Array(J.nx * J.ny * J.nz), dz: new Float32Array(J.nx * J.ny * J.nz) };
@@ -306,10 +317,22 @@ export class LightVolume {
 
   publish() {
     const J = this.job, { nx, ny, nz, D } = J;
-    const Q = J.lamps; if (Q) for (let i = 0; i < Q.acc.length; i++) { const a = Q.acc[i]; if (a > 0) { D[i * 4 + 1] = Math.min(255, a * 150); D[i * 4 + 2] = 128 + Q.dx[i] / a * 126; D[i * 4 + 3] = 128 + Q.dz[i] / a * 126; } }
+    const Q = J.lamps; if (Q && this.world.roomLight?.soft) this.soften(Q, J, this.world.roomLight.soft); if (Q) for (let i = 0; i < Q.acc.length; i++) { const a = Q.acc[i]; if (a > 0) { D[i * 4 + 1] = Math.min(255, a * 150); D[i * 4 + 2] = 128 + Q.dx[i] / a * 126; D[i * 4 + 3] = 128 + Q.dz[i] / a * 126; } }
     const t = new THREE.Data3DTexture(D, nx, nz, ny); t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
     this.tex?.dispose(); this.tex = t; LV.uLV.value = t; LV.uLVa.value.copy(J.A); LV.uLVb.value.set(1 / (nx * CELL), 1 / (ny * CELL), 1 / (nz * CELL));
     this.sky = { D, nx, ny, nz, A: J.A }; this.freeJob(); this.job = null; this.ready = true;
+  }
+
+  /** What walls and floor throw on to each other: takes the hard steps of the coarse grid out of a room (a low wall before a lamp is no black cloud on the wall behind it). */
+  soften(Q, { nx, ny, nz, A }, k) {
+    const c = (v, a) => Math.floor((v - a) / CELL), N = [Q.acc, Q.dx, Q.dz];
+    for (const r of this.world.rooms || []) {
+      const x0 = Math.max(0, c(r.x0 + 0.3, A.x)), x1 = Math.min(nx - 1, c(r.x1 - 0.3, A.x)), z0 = Math.max(0, c(r.z0 + 0.3, A.z)), z1 = Math.min(nz - 1, c(r.z1 - 0.3, A.z)), y0 = Math.max(0, c(r.y0 + 0.2, A.y)), y1 = Math.min(ny - 1, c(r.y0 + r.h - 0.2, A.y)); if (r.tent || x1 <= x0 || z1 <= z0) continue;
+      for (const F of N) for (const [d, lo, hi, of] of [[1, x0, x1, 'x'], [nx, z0, z1, 'z'], [nx * nz, y0, y1, 'y']]) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+        if (of === 'x') { const b = (y * nz + z) * nx; let p = F[b + x0]; for (let x = x0; x <= x1; x++) { const i = b + x, o = F[i]; F[i] = o * (1 - k) + k * (p + o + F[x < x1 ? i + 1 : i]) / 3; p = o; } }
+        else { const at = of === 'z' ? z : y; if (at !== lo) continue; for (let x = x0; x <= x1; x++) { let i = (y * nz + z) * nx + x, p = F[i]; for (let q = lo; q <= hi; q++, i += d) { const o = F[i]; F[i] = o * (1 - k) + k * (p + o + F[q < hi ? i + d : i]) / 3; p = o; } } }
+      }
+    }
   }
 
   /** Which shaded lamp lights a spot: one texel per metre holds the nearest one that isn't behind a wall. */
@@ -352,9 +375,10 @@ export class LightVolume {
     { const c = this.g.camera.position; LV.uLVEye.value = this.ready ? this.skyAt(c.x, c.y, c.z) : 1; }
     const K = EYE.K; LV.uLVLamp.value.setRGB(1.0, 0.84, 0.62).multiplyScalar(5.6 * this.lampP / K);
     LV.uLVSun.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather !== 'clear' && !wx?.isNight ? 0.14 : 1;      // behind clouds the sun is no lamp: no white glare on wet concrete where one looks towards it
-    LV.uLVFill.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather === 'clear' && (wx?.opts?.time || 'day') === 'day' ? (this.g.world.ash?.snow ? 0.5 : 1.1) : 0;
+    LV.uLVFill.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather === 'clear' && (wx?.opts?.time || 'day') === 'day' ? (this.g.world.skyFill ?? (this.g.world.ash?.snow ? 0.5 : 1.1)) : 0;      // skyFill: a map may ask for deeper shade
     LV.uLVOut.value = !this.g.world?.wx && wx?.opts?.weather === 'clear' && !wx?.isNight ? 0.3 : 1;      // a lamp over a door hardly shows on a floor in full daylight
-    LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.25 : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
+    const R = this.g.world?.roomLight; LV.uLVAmb.value = R?.amb ?? 1; LV.uLVRoom.value.set(R?.spill || 0, R?.back || 0, 0, wx?.opts?.weather === 'clear' && !wx?.isNight ? (R?.bounce || 0) * (1 - 0.9 * EYE.in.value) : 0); LV.uLVBody.value = R?.body || 0;      // roomLight { amb, min, soft, panel, spill, back, hand, body, bounce }: a map whose rooms live from islands of light under the lamps
+    LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.25 * (R?.min ?? 1) : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
   }
   /** All at once (tests / photo tools). */
   async now() { this.begin(); while (this.job) { this.update(0.016); await new Promise((r) => setTimeout(r, 0)); } LV.uLVOn.value = 1; }

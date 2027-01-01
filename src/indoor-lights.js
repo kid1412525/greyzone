@@ -16,7 +16,7 @@ const MAX_PER_ROOM = 24;   // big halls: high-bay lamps further apart (see addRo
 const RANGE = 9;         // light distance (m)
 const PICK_R2 = 18 * 18; // only lamps this close to the camera get a light
 const POWER = 14;        // PointLight intensity (decay 2)
-const DEAD = { outskirts: 0.42, facility: 0.36, metro: 0.40, harbor: 0.42 };   // share of the fittings that no longer burn (every room keeps at least one): light and dark parts in a room
+const DEAD = { outskirts: 0.42, facility: 0.36, metro: 0.40, harbor: 0.42, launch: 0.42 };   // share of the fittings that no longer burn (every room keeps at least one): light and dark parts in a room
 // colour of the glowing part, colour of the light: old tubes are greenish white, bulbs yellow
 const TONE = { panel: ['#fff1d8', '#ffe6c6'], batten: ['#f0f7e4', '#eef2d6'], strip: ['#f2f6e2', '#f1f1d4'], bay: ['#fff0d0', '#ffe8c4'], pendant: ['#ffcd8c', '#ffbf78'], cage: ['#ffc884', '#ffb970'] };
 

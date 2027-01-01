@@ -15,8 +15,10 @@ export function townLights(w) {
   if (!M.tlamp) {
     M.tlamp = new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 2.6, roughness: 0.4 });
     M.ttube = new THREE.MeshStandardMaterial({ color: '#e4ecee', emissive: new THREE.Color('#dcefff'), emissiveIntensity: 1.8, roughness: 0.4 });
-    (w.powerMats ||= []).push(M.tlamp, M.ttube); M.tlampN = M.tlamp.clone(); (w.nightMats ||= []).push(M.tlampN); M.tlampD = M.tlamp;      // street lamps on a light switch: dark by day
+    M.tlampN = M.tlamp.clone(); M.tlampD = M.tlamp;      // street lamps on a light switch: dark by day
   }
+  // the materials outlive the world: every new world has to list them again, or their lamps stay as the last raid left them
+  for (const [L, m] of [[w.powerMats ||= [], M.tlamp], [w.powerMats, M.ttube], [w.nightMats ||= [], M.tlampN]]) if (!L.includes(m)) L.push(m);
   const NC = { collide: false };
   const L = {
     /** p: power, r: reach (m), shaded: a hood throws the light down */

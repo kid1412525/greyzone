@@ -866,6 +866,11 @@ const LOOT = {
     <path d="M25 12 C16 2 34 2 25 12" fill="none" stroke="#7a2f24" stroke-width="2.2"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="#8a6234"/><path d="M13 14 L18 9 H32 L37 14 V44 Q37 46 35 46 H15 Q13 46 13 44 Z" fill="none" stroke="#c29a5e" stroke-width="1.4"/>
     <circle cx="25" cy="14" r="2.4" fill="#20160c"/><g stroke="#6d4a24" stroke-width="1" fill="none"><path d="M16 16 q2 14 0 28"/><path d="M33.6 15 q-1.6 15 .4 29"/></g>
     <g stroke="#2a170a" stroke-width="2.1" fill="none" stroke-linecap="square"><path d="M18 21 h5.4 v5.6 h-5.4 z M18 21 v19 M32 21 h-5.4 v5.6 h5.4 z M32 21 v19"/><path d="M20.6 31 h8.8 M20 35 h10 M23 31 v4 q0 3 -2.4 5 M27.4 31 v9"/></g>`),
+  // 「白炎」の発射鍵 (天ノ岬射場 boss, src/boss-hakuen.js)
+  l_hakuen: () => svg(50, 100, `
+    <path d="M25 22 C2 4 48 4 25 22" fill="none" stroke="#8d9294" stroke-width="2" stroke-dasharray="2.4 1.3"/><circle cx="25" cy="34" r="13" fill="#b08a34"/><circle cx="25" cy="34" r="13" fill="none" stroke="#e6c670" stroke-width="1.6"/><circle cx="25" cy="25.4" r="2.8" fill="#1d1a12"/>
+    <path d="M17 36 h16 M18.4 40 h13" stroke="#6c5118" stroke-width="1.6"/><path d="M16 31 l18 9" stroke="#6c5118" stroke-width="1"/><rect x="21.4" y="46" width="7.2" height="43" rx="1.6" fill="#b08a34"/><path d="M23 48 v39" stroke="#e6c670" stroke-width="1.2"/><path d="M28 74 h8 v5 h-4 v3 h4 v6 h-8 z" fill="#96722a"/><rect x="19.6" y="47" width="10.8" height="4" rx="1" fill="#8a6a28"/>
+    <rect x="30" y="53" width="13" height="19" rx="1.4" fill="#a02a1e" transform="rotate(9 36 62)"/><path d="M33 59 l8 1.2 M32.4 63 l8 1.2 M32 67 l5 .8" stroke="#f0d8c8" stroke-width="1.1"/>`),
   // 「鱶」の兜の覗き窓 (灰浦港 boss, src/boss-fuka.js)
   l_fuka: () => svg(50, 50, `
     <circle cx="25" cy="25" r="20" fill="#7a4a24"/><circle cx="25" cy="25" r="20" fill="none" stroke="#c98a50" stroke-width="2"/><circle cx="25" cy="25" r="13.4" fill="#5a3416"/><circle cx="25" cy="25" r="11.8" fill="#22414a"/>
