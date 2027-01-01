@@ -14,6 +14,7 @@ import { armorCoversArms } from '../combat.js';
 import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js';
 import { rarityColor } from '../rarity.js';
 import './ui.css';
+import { masterFrameHTML, masterNameHTML, masterPanelHTML } from './master-ui.js';
 import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
 import { Grid, newItem, newStacks, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
 import { itemIcon, slotGlyph } from './icons.js';
@@ -154,7 +155,7 @@ export function itemInnerHTML(it, { rot = it.rot } = {}) {
   const sk = d.type === 'weapon' && it.skin && SKINS[it.skin];
   return `<div class="gz-ico${rot ? ' gz-rot' : ''}"${sk ? ` style="color:${sk.icon}"` : ''}>${itemIcon(it)}</div>${sk ? `<div class="gz-iskin" title="スキン: ${esc(sk.name)}"></div>` : ''}
     <div class="gz-iname">${esc(d.short || d.name)}</div>
-    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}`;
+    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}${d.type === 'weapon' ? masterFrameHTML(it) : ''}`;
 }
 
 /** Armor class chip: prominent "防弾 N" shield for armored rigs, a small class tag for body armor / helmets. */
@@ -280,9 +281,10 @@ export function tooltipHTML(it, { sell = false } = {}) {
   { const ct = collectTipRow(it.id); if (ct) rows.push(ct); }
   const perCell = Math.round(itemValue(it) / (d.w * d.h));
   return `<div class="gz-tt-head" style="--tint:${rarityColor(d)}">
-      <div class="gz-tt-name">${esc(d.name)}</div>
+      <div class="gz-tt-name">${esc(d.name)}${d.type === 'weapon' ? masterNameHTML(it) : ''}</div>
       <div class="gz-tt-type">${d.type === 'rig' && d.armorClass ? '防弾リグ<em>ARMORED RIG</em>' : `${esc(TYPE_LABEL[d.type] || d.type)}<em>${TYPE_EN[d.type] || ''}</em>`}${rarityTagHTML(it)}<span>${d.w}×${d.h}</span></div>
     </div>
+    ${d.type === 'weapon' ? masterPanelHTML(it, { compact: true }) : ''}
     ${d.desc ? `<div class="gz-tt-desc">${esc(d.desc)}</div>` : ''}
     ${rows.length ? `<div class="gz-tt-rows">${rows.join('')}</div>` : ''}
     <div class="gz-tt-val"><span>${uiNew() ? '購入額' : '価値'}<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>

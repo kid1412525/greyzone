@@ -306,6 +306,7 @@ export class Profile {
     this.decor = null;       // 拠点の模様替え { owned: [id], on: { slot: id } } (src/hideout-decor.js ensureDecor; plain JSON)
     this.coll = null;        // コレクション: 図鑑・展示棚・ボス討伐帳・記録 (src/collection.js ensureCollection; plain JSON)
     this.econ = null;        // 経済 (src/econ-save.js; plain JSON)
+    this.master = null;      // MASTER CUSTOM の完成履歴と初回の記録 (src/master-record.js)
   }
 
   static starter() {
@@ -335,7 +336,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, econ: this.econ, kit900: true, ironSights: true, key10: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, econ: this.econ, master: this.master, kit900: true, ironSights: true, key10: true };
   }
 
   static fromJSON(o) {
@@ -356,6 +357,7 @@ export class Profile {
     const p = new Profile();
     p.money = Number.isFinite(+o.money) ? +o.money : 0;
     p.skins = Array.isArray(o.skins) ? o.skins : [];
+    p.master = o.master && typeof o.master === 'object' ? o.master : null;   // 公開前でも残す
     p.econ = o.econ && typeof o.econ === 'object' && !Array.isArray(o.econ) ? o.econ : null;
     p.kit = o.kit && typeof o.kit === 'object' ? o.kit : null;
     if (o.stash?.w) p.stash = Grid.fromJSON(o.stash);   // a part that is missing from the save starts empty; the rest is kept

@@ -5,6 +5,7 @@
 // Hooked from stash-tools.js (sellToolsHTML in the toolbar, markSellUI after markStash,
 // handleSellClick in the click handler). Logic only; styles at the end of ui.css.
 // ============================================================
+import { isMasterDone } from './master-ui.js';
 import { earn } from '../econ-funds.js';
 import { uiConfirm, toast } from './inventory-ui.js';
 import { sellOffer, TRADER, recordTrade } from '../traders.js';
@@ -45,10 +46,10 @@ export function sellToolsHTML(ui) {
 /** Items the bulk sell would take: top-level, sellable, not box/cash, bags only when empty. */
 export function bulkCandidates(ui) {
   const s = sfState(ui);
-  if (s.cat === 'all') return [];
+  if (s.cat === 'all' || s.cat === 'master') return [];   // MASTER CUSTOM はまとめ売りしない
   return shownStashGrid(ui).items.filter((it) => {
     const d = def(it);
-    return d && itemMatches(it, s.cat, (s.q || '').trim()) && !unsellable(it) && d.type !== 'box' && d.type !== 'cash' && !(it.grid && it.grid.items.length);
+    return d && itemMatches(it, s.cat, (s.q || '').trim()) && !unsellable(it) && d.type !== 'box' && d.type !== 'cash' && !isMasterDone(it) && !(it.grid && it.grid.items.length);
   });
 }
 
@@ -76,7 +77,7 @@ export function markSellUI(ui) {
   const btn = root.querySelector('[data-sell-bulk]');
   if (btn) {
     const s = sfState(ui);
-    if (s.cat === 'all') { btn.disabled = true; btn.innerHTML = 'まとめて売る<em>種類を選択</em>'; return; }
+    if (s.cat === 'all' || s.cat === 'master') { btn.disabled = true; btn.innerHTML = 'まとめて売る<em>種類を選択</em>'; return; }
     const list = bulkCandidates(ui), total = list.reduce((a, it) => a + (offerOf(ui, it)?.price || 0), 0);
     btn.disabled = !list.length;
     btn.innerHTML = list.length ? `${catName(s.cat)}をまとめて売る<em>${list.length}点 · ₵ ${fmt(total)}</em>` : `${catName(s.cat)}をまとめて売る<em>対象なし</em>`;

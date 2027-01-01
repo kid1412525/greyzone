@@ -78,6 +78,7 @@ import { TitleMenu } from './ui/title-menu.js';   // title screen + main menu
 import { roomFrame } from './hideout3d.js';   // 3D hideout room behind the hideout UI
 import { fovBase, applyAudioPrefs, bindKey, prefs } from './settings.js';
 import { afterRaid } from './insurance.js';
+import { masterKill } from './master-fx.js';
 import { showAfterRaid } from './ui/base-ui.js';
 import { raidStart as tasksRaidStart, raidKill as tasksRaidKill, raidTick as tasksRaidTick, raidEnd as tasksRaidEnd } from './tasks.js';
 import { updateRaidTasks } from './ui/tasks-ui.js';
@@ -810,6 +811,7 @@ class Game {
       const dist = Math.hypot(bot.pos.x - this.player.pos.x, (bot.pos.y || 0) - (this.player.pos.y || 0), bot.pos.z - this.player.pos.z);
       this.hud.killFeed(`${bot.name} を倒した — ${PART_LABEL[part] || ''} · ${Math.round(dist)}m`);
       this.hud.killInfo?.(PART_LABEL[part] || '—', dist, part === 'head');   // 命中部位・距離 (hud.js)
+      masterKill(this, bot);   // MASTER CUSTOM の専用キルエフェクト
       (this.raidKills ||= []).push({ x: bot.pos.x, z: bot.pos.z, head: part === 'head' });   // route map on the result screen
     }
   }

@@ -16,6 +16,7 @@ import { spend } from './econ-funds.js';
 import { def } from './items.js';
 import { SLOTS, itemValue, serializeItem, deserializeItem } from './inventory.js';
 import { baseLevel, mailPush, medbayAfterRaid, syncBase } from './base.js';
+import { isMasterGun, masterBasis, MASTER_FEE, MASTER_DELAY } from './master-loot.js';   // MASTER CUSTOM の完成品は別の条件（公開後だけ）
 
 // Policies are only honoured within the browser session that bought them:
 // a page reload mid-raid restores the pre-raid save (gear intact), so a stale
@@ -52,14 +53,24 @@ function snapshot(it) {
 
 /** Value covered by insurance (item + attached mods; no ammo, no container contents). */
 export function insuredValue(it) {
+  if (isMasterGun(it)) return masterBasis(it);
   const s = deserializeItem(snapshot(it));
   return s ? itemValue(s) : 0;
 }
-export function insFee(p, it) { return Math.max(100, Math.round(insuredValue(it) * insTerms(p).fee / 10) * 10); }
+export function insFee(p, it) { return Math.max(100, Math.round(insuredValue(it) * insTermsFor(p, it).fee / 10) * 10); }
+/** その品の条件。MASTER CUSTOM: 保険料20%・返還は通常と同じ率（40〜50%）・2出撃後 */
+export function insTermsFor(p, it) { const T = insTerms(p); return isMasterGun(it) ? { ...T, fee: MASTER_FEE, delay: MASTER_DELAY, master: true } : T; }
 
 /** Insurable equipped slots for the deploy dialog. */
 export function insurableSlots(p) {
   return SLOTS.filter((s) => p.equip[s]).map((s) => ({ slot: s, item: p.equip[s], fee: insFee(p, p.equip[s]), value: insuredValue(p.equip[s]) }));
+}
+
+/** 完成品の控えは部品を写しで持つ（出撃中に外した部品が控えから消えたり、戻って二重にならないように） */
+function policyEntry(r) {
+  const e = { uid: r.item.uid, slot: r.slot, snap: snapshot(r.item) };
+  if (isMasterGun(r.item)) { e.master = true; e.snap = JSON.parse(JSON.stringify(e.snap)); }
+  return e;
 }
 
 /** Buy coverage for `slots` (called at deploy). Returns the fee charged or -1 when funds are short. */
@@ -71,7 +82,7 @@ export function buyPolicy(p, slots) {
   if (!rows.length) { s.policy = null; return 0; }
   if (p.money < total) return -1;
   spend(p, total, 'insurance');
-  s.policy = { token: SESSION, t: Date.now(), items: rows.map((r) => ({ uid: r.item.uid, slot: r.slot, snap: snapshot(r.item) })) };
+  s.policy = { token: SESSION, t: Date.now(), items: rows.map((r) => policyEntry(r)) };
   return total;
 }
 
@@ -95,13 +106,17 @@ export function settleInsurance(p, carried, status) {
   s.policy = null;
   if (!pol || pol.token !== SESSION || status === 'survived') return out;   // extracted: missing gear was thrown away on purpose
   const have = new Set(carried.map((it) => it.uid));
+  for (const it of carried) for (const m of Object.values(it.mods || {})) if (m) have.add(m.uid);
   for (const e of pol.items) {
     if (have.has(e.uid)) continue;                           // came home: nothing to claim
+    // 完成品: 手元に残った専用品（外して持ち帰った分）は返さない（複製を防ぐ）
+    if (e.master) for (const [k, m] of Object.entries(e.snap.mods || {})) if (m && have.has(m.uid)) delete e.snap.mods[k];
     const it = deserializeItem(e.snap);
     if (!it) continue;
+    const delay = e.master ? MASTER_DELAY : terms.delay;
     if (Math.random() < terms.chance) {
-      if (terms.delay <= 0) { mailPush(p, it, 'ins'); out.returned.push(it.id); out.late.push(it); }
-      else { s.claims.push({ item: serializeItem(it), left: terms.delay, slot: e.slot }); out.queued.push(it.id); }
+      if (delay <= 0) { mailPush(p, it, 'ins'); out.returned.push(it.id); out.late.push(it); }
+      else { s.claims.push({ item: serializeItem(it), left: delay, slot: e.slot }); out.queued.push(it.id); }
     } else out.lost.push(it.id);
   }
   return out;

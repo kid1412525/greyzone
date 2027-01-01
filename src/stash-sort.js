@@ -10,6 +10,8 @@
 import { def } from './items.js';
 import { sizeOf, itemValue } from './inventory.js';
 import { rarityOf } from './rarity.js';
+import { isMasterLive, masterStateOf } from './master-custom.js';
+import { modFits } from './mods.js';
 
 export const SORT_MODES = {
   type: ['種類', 'TYPE'],
@@ -135,6 +137,7 @@ export const FILTERS = [
   ['mod', 'パーツ', 'MOD', ['mod']],
   ['throw', '投擲', 'THR', ['throwable']],
   ['box', '収納箱', 'BOX', ['box']],   // stash boxes (stash-box.js)
+  ['master', 'マスター', 'MASTER CUSTOM', ['weapon']],   // 完成品だけ（公開後に出る）
 ];
 const FILTER_TYPES = Object.fromEntries(FILTERS.map((f) => [f[0], f[3]]));
 
@@ -146,6 +149,7 @@ export function itemMatches(it, cat = 'all', q = '') {
   if (!d) return false;
   const types = FILTER_TYPES[cat];
   if (types && !types.includes(d.type)) return false;
+  if (cat === 'master' && !(isMasterLive() && masterStateOf(it, modFits).done)) return false;
   if (q) {
     const n = norm(q);
     if (!norm(d.name).includes(n) && !norm(d.short).includes(n) && !norm(it.id).includes(n)) return false;

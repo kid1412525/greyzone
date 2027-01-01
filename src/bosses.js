@@ -6,6 +6,7 @@
 //   brute     「鬼熊」 — never hides, charges with a shotgun and bashes at contact range
 // Escorts walk in formation around their boss, follow it into investigations, join its fights and avenge it.
 // Also: distinct looks on the bot model, voice barks + subtitles, HUD banner, intel hint, boss-only loot.
+import { rollMasterDrop } from './master-loot.js';
 import { corpseStow, finishCorpse, lootGrids } from './corpse-loot.js';
 import * as THREE from 'three';
 import { KINDS, upgradeBotAmmo } from './bots.js';
@@ -636,6 +637,8 @@ class BossCtl {
       put('m_pain');
     } else LOOT[id]?.({ put, grid, g, b, S, owned: (mid) => !!g.profile.melee?.owned?.includes(mid) });
     if (BOSS_BAG[id] && Math.random() < (S.br ? (BR_LOOT[S.tier] || BR_LOOT.normal).bag : BOSS_BAG_CHANCE)) put(BOSS_BAG[id]);   // rare drop: this boss's own red-tier backpack
+    const mc = rollMasterDrop({ boss: id, tier: S.tier, profile: g.profile, raid: S.dir });   // MASTER CUSTOM の完成品（絶密 0.5%・公開まで出ない）
+    if (mc) corpseStow(b.loot, mc);
     bossCollectDrop((cid) => put(cid), S.tier);   // rare: one collection trophy (by the squad's difficulty — 討伐 keeps raidTier normal)
     finishCorpse(b.loot);
     b.loot.name = `${b.name}の死体`;

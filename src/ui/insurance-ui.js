@@ -5,7 +5,7 @@
 import { rarityColor } from '../rarity.js';
 import { def } from '../items.js';
 import { SLOT_LABEL } from '../inventory.js';
-import { ensureIns, insTerms, insurableSlots, buyPolicy } from '../insurance.js';
+import { ensureIns, insTerms, insTermsFor, insurableSlots, buyPolicy } from '../insurance.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 
@@ -27,7 +27,7 @@ export function insuranceDialog(p, { sfx = () => {}, sub = '', reserve = 0 } = {
         return `<label class="iz-row" data-iz-row="${r.slot}" style="--tint:${rarityColor(d)}">
           <input type="checkbox" data-iz="${r.slot}" ${sel.has(r.slot) ? 'checked' : ''}><span class="iz-box"></span>
           <i class="iz-ico">${itemIcon(r.item)}</i>
-          <span class="iz-name"><small>${esc(SLOT_LABEL[r.slot] || r.slot)}</small><b>${esc(d.name)}</b></span>
+          <span class="iz-name"><small>${esc(SLOT_LABEL[r.slot] || r.slot)}</small><b>${esc(d.name)}</b>${(M => (M.master ? `<small class="gz-mc-title">MASTER CUSTOM: 保険料 ${M.fee * 100}%・返却率 ${Math.round(M.chance * 100)}%・${M.delay}出撃後</small>` : ''))(insTermsFor(p, r.item))}</span>
           <span class="iz-val">価値 ₵ ${fmt(r.value)}</span>
           <span class="iz-fee">₵ ${fmt(r.fee)}</span></label>`;
       }).join('')}</div>

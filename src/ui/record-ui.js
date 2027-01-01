@@ -5,6 +5,9 @@
 // new items, bosses, maps and categories show up here without touching this file.
 // 履歴 = raidLogHTML (raid-log-ui.js), 実績 = mountAchievements (goals-ui.js), シーズン = mountSeason (season-ui.js).
 // ============================================================
+import { itemIcon } from './icons.js';
+import { MASTER, isMasterLive } from '../master-custom.js';
+import { MASTER_REWARDS, ALL_TITLE, masterCount, allMaster } from '../master-record.js';
 import './record.css';
 import { netWorth } from '../stash-box.js';
 import { ITEMS } from '../items.js';
@@ -99,9 +102,20 @@ function collectionHTML(p) {
       <button class="gz-btn gz-btn-primary gz-rc-shelf" data-rec-coll>コレクションルームへ<em>COLLECTION ROOM</em></button>
     </section>
     ${diamondRecordHTML(p)}
+    ${masterRecordHTML(p)}
     <section class="gz-rc-sec"><h4>展示一覧<em>DISPLAY LIST</em><span>緑の行 = 今すぐ飾れる ・ クリックでコレクションルームへ</span></h4><div data-rec-shelf>${shelfListHTML(p, { compact: true })}</div></section>
     <section class="gz-rc-sec"><h4>カテゴリ別<em>BY CATEGORY</em></h4><div class="gz-rc-cats">${cats}</div></section>
     <section class="gz-rc-sec"><h4>ボス討伐<em>BOSS LEDGER</em><span class="gz-rc-bts">${tiers}</span></h4>${bossTableHTML(p)}</section>`;
+}
+
+// MASTER CUSTOM の図鑑と完成履歴（公開後だけ）。銃を失っても残る
+function masterRecordHTML(p) {
+  if (!isMasterLive()) return '';
+  const first = p.master?.first || {}, hist = p.master?.history || [], ids = Object.keys(MASTER);
+  const cells = ids.map((id) => `<div class="gz-mc-cell${first[id] ? ' done' : ''}"><div class="gz-mc-ico">${itemIcon({ id, mods: {}, skin: first[id] ? MASTER_REWARDS[id].skin : undefined })}</div><b>${esc(ITEMS[id]?.short || ITEMS[id]?.name || id)}</b>${first[id] ? `称号「${esc(MASTER_REWARDS[id].title[0])}」<br>初完成 ${day(first[id])}` : '未完成'}</div>`).join('');
+  const rows = hist.map((h) => `<div><span>${day(h.at)}</span><b>${esc(ITEMS[h.id]?.name || h.id)}</b><span>${h.from === 'boss' ? 'ボスから回収' : '自分で完成'}</span></div>`).join('');
+  return `<section class="gz-rc-sec"><h4>MASTER CUSTOM 図鑑<em>${masterCount(p)} / ${ids.length}</em>${allMaster(p) ? `<span>特別称号「${ALL_TITLE[0]}」</span>` : ''}</h4><div class="gz-mc-rec">${cells}</div>
+    <div class="gz-mc-hist">${rows || '<div><span>完成履歴はまだ無い</span></div>'}</div></section>`;
 }
 
 function bossTableHTML(p) {

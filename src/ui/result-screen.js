@@ -8,6 +8,7 @@ import { rarityColor } from '../rarity.js';
 import { mapMeta } from '../maps/index.js';
 import { RAID_TIERS } from '../high-rate.js';
 import { BIG_LOOT, gaps } from '../raid-track.js';
+import { isMasterDone, crownSVG } from './master-ui.js';
 import { statsHTML } from './result-stats.js';
 import { itemIcon } from './icons.js';
 import { uiNew, money } from './theme.js';
@@ -26,6 +27,7 @@ function lootHTML({ kept, stats }) {
   const home = new Set((kept || []).map((it) => it.uid));
   const picked = [...(stats?.loot || [])].sort((a, b) => b.v - a.v);
   const rows = [top ? lootRow('持ち帰った中で最高額', top.it.id, top.v) : '<div class="rs-none">持ち帰った戦利品はない（弾・現金を除く）</div>'];
+  for (const it of (kept || []).filter(isMasterDone)) rows.unshift(lootRow(`${crownSVG} MASTER CUSTOM`, it.id, ownSell(it), '専用の完成品を持ち帰った').replace('rs-loot', 'rs-loot gz-mc-panel done'));
   for (const l of picked.slice(0, 6)) rows.push(lootRow('高額品の取得', l.id, l.v, home.has(l.uid) ? '持ち帰った' : '持ち帰れなかった'));
   if (picked.length > 6) rows.push(`<div class="rs-none">ほか ${picked.length - 6} 点</div>`);
   return `<section class="rs-sec u-panel"><h4>戦利品<span>高額品は売値 ${money(BIG_LOOT)} 以上</span></h4>${rows.join('')}</section>`;
