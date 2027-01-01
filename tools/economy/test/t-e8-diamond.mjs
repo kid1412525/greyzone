@@ -40,4 +40,16 @@ await test('はずれの出撃には出ない。死亡はセキュアなら保�
 await test('各層1万人で初発見の平均 180〜220', () => {
   for (const k of Object.keys(LAYERS)) { const r = firstFind(k, 10000); assert.ok(r.mean >= 180 && r.mean <= 220, `${k} ${r.mean}`); assert.equal(r.miss, 0); }
 });
+await test('発見の保存は記録だけ（出撃中に拾った品は保存されない）', () => {
+  localStorage.removeItem('greyzone_profile_v1'); localStorage.removeItem('greyzone_econ_rev');
+  const p = Profile.load(); S.openRaid(p, { map: 'outskirts', tier: 'normal', mode: 'normal' }); D.drawDiamond(p, () => 0); p.save();
+  const money = p.money, n = p.stash.items.length;
+  const b = box(), gem = D.placeDiamond(p, b);
+  p.money += 12345; p.stash.autoAdd(newItem('l_statue'));   // 出撃中の持ち物の変化
+  assert.ok(D.foundDiamond(p, gem)); assert.equal(D.saveFound(p), true);
+  const q = Profile.load();
+  assert.equal(q.money, money); assert.equal(q.stash.items.length, n);
+  assert.equal(q.econ.dia.found, 1); assert.equal(q.econ.open.seen, true);
+  p.save(); assert.equal(Profile.load().money, money + 12345, '後の保存は通る');
+});
 done('E8 ダイヤ');

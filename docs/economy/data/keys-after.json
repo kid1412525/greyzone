@@ -1,0 +1,1202 @@
+[
+ {
+  "map": "outskirts",
+  "key": "key_whs",
+  "price": 190000,
+  "uses": 35,
+  "room": [
+   0,
+   0.63
+  ],
+  "normal50": {
+   "extra": 24779.755083333333,
+   "unlocks": 35,
+   "pct": 0.2190728443568291,
+   "winners": 0.8155
+  },
+  "normal45": {
+   "extra": 25048.79418333333,
+   "unlocks": 35,
+   "pct": 0.21671987037936646,
+   "winners": 0.8295
+  },
+  "kimitsu50": {
+   "extra": 47520.53781666666,
+   "unlocks": 17,
+   "pct": 0.23519242630110598,
+   "winners": 0.7215
+  },
+  "gokuhi50": {
+   "extra": 100343.73593333333,
+   "unlocks": 8,
+   "pct": 0.23668642371237897,
+   "winners": 0.71025
+  },
+  "zetsumitsu50": {
+   "extra": 391813.52901666664,
+   "unlocks": 5,
+   "pct": 0.09698491038675591,
+   "winners": 0.882
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_gar",
+  "price": 135000,
+  "uses": 35,
+  "room": [
+   0,
+   0.87
+  ],
+  "normal50": {
+   "extra": -7160.253183333333,
+   "unlocks": 35,
+   "pct": null,
+   "winners": 0.21825
+  },
+  "normal45": {
+   "extra": -7307.947933333333,
+   "unlocks": 35,
+   "pct": null,
+   "winners": 0.20225
+  },
+  "kimitsu50": {
+   "extra": -24871.20675,
+   "unlocks": 17,
+   "pct": null,
+   "winners": 0.079
+  },
+  "gokuhi50": {
+   "extra": -74377.07813333333,
+   "unlocks": 8,
+   "pct": null,
+   "winners": 0.03825
+  },
+  "zetsumitsu50": {
+   "extra": -217266.8965,
+   "unlocks": 5,
+   "pct": null,
+   "winners": 0.0125
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_gas",
+  "price": 115000,
+  "uses": 35,
+  "room": [
+   0,
+   0.56
+  ],
+  "normal50": {
+   "extra": 11198.068083333334,
+   "unlocks": 35,
+   "pct": 0.29341795935359466,
+   "winners": 0.64525
+  },
+  "normal45": {
+   "extra": 11477.612633333334,
+   "unlocks": 35,
+   "pct": 0.28627157847895124,
+   "winners": 0.64725
+  },
+  "kimitsu50": {
+   "extra": 26805.3563,
+   "unlocks": 17,
+   "pct": 0.2523639606444232,
+   "winners": 0.58375
+  },
+  "gokuhi50": {
+   "extra": 47721.39185,
+   "unlocks": 8,
+   "pct": 0.30122759296677976,
+   "winners": 0.542
+  },
+  "zetsumitsu50": {
+   "extra": 212076.95713333334,
+   "unlocks": 5,
+   "pct": 0.10845119767320992,
+   "winners": 0.73975
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "key_arm",
+  "price": 340000,
+  "uses": 20,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 38560.56931666667,
+   "unlocks": 20,
+   "pct": 0.44086486017342724,
+   "winners": 0.82675
+  },
+  "normal45": {
+   "extra": 34962.6694,
+   "unlocks": 20,
+   "pct": 0.48623289616438725,
+   "winners": 0.79125
+  },
+  "kimitsu50": {
+   "extra": 33552.8918,
+   "unlocks": 10,
+   "pct": 1.0133254743783366,
+   "winners": 0.52125
+  },
+  "gokuhi50": {
+   "extra": -12390.750183333334,
+   "unlocks": 5,
+   "pct": null,
+   "winners": 0.19375
+  },
+  "zetsumitsu50": {
+   "extra": -153526.71923333334,
+   "unlocks": 3,
+   "pct": null,
+   "winners": 0.08275
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "kc_white",
+  "price": 270000,
+  "uses": 25,
+  "room": [
+   0,
+   0.3
+  ],
+  "normal50": {
+   "extra": 41521.54183333334,
+   "unlocks": 25,
+   "pct": 0.26010594797637787,
+   "winners": 0.8515
+  },
+  "normal45": {
+   "extra": 42283.45306666667,
+   "unlocks": 25,
+   "pct": 0.25541906388231966,
+   "winners": 0.8725
+  },
+  "kimitsu50": {
+   "extra": 66414.95996666666,
+   "unlocks": 12,
+   "pct": 0.3387790945186542,
+   "winners": 0.6595
+  },
+  "gokuhi50": {
+   "extra": 108272.47481666667,
+   "unlocks": 6,
+   "pct": 0.41561809754692175,
+   "winners": 0.60825
+  },
+  "zetsumitsu50": {
+   "extra": 699988.1939333334,
+   "unlocks": 4,
+   "pct": 0.09643019780191989,
+   "winners": 0.92925
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "kc_yellow",
+  "price": 950000,
+  "uses": 16,
+  "room": [
+   0,
+   0.69
+  ],
+  "normal50": {
+   "extra": 196420.85956666668,
+   "unlocks": 16,
+   "pct": 0.30228459508318,
+   "winners": 0.99025
+  },
+  "normal45": {
+   "extra": 191714.86121666667,
+   "unlocks": 16,
+   "pct": 0.30970473349427674,
+   "winners": 0.991
+  },
+  "kimitsu50": {
+   "extra": 309379.51015,
+   "unlocks": 8,
+   "pct": 0.38383278822319256,
+   "winners": 0.8805
+  },
+  "gokuhi50": {
+   "extra": 568710.4040833333,
+   "unlocks": 4,
+   "pct": 0.4176114913579092,
+   "winners": 0.7915
+  },
+  "zetsumitsu50": {
+   "extra": 1433548.7722166667,
+   "unlocks": 2,
+   "pct": 0.3313455455481416,
+   "winners": 0.711
+  }
+ },
+ {
+  "map": "outskirts",
+  "key": "kc_red",
+  "price": 3200000,
+  "uses": 10,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 843278.3001333333,
+   "unlocks": 10,
+   "pct": 0.37947140339008345,
+   "winners": 0.9965
+  },
+  "normal45": {
+   "extra": 791519.5803833334,
+   "unlocks": 10,
+   "pct": 0.40428563983852916,
+   "winners": 0.99675
+  },
+  "kimitsu50": {
+   "extra": 1131504.4831,
+   "unlocks": 5,
+   "pct": 0.5656186162396655,
+   "winners": 0.8255
+  },
+  "gokuhi50": {
+   "extra": 1898469.8318166668,
+   "unlocks": 2,
+   "pct": 0.842784000664863,
+   "winners": 0.546
+  },
+  "zetsumitsu50": {
+   "extra": 2487506.5307333334,
+   "unlocks": 1,
+   "pct": 1.2864287833876034,
+   "winners": 0.427
+  }
+ },
+ {
+  "map": "facility",
+  "key": "kc_fac_bio",
+  "price": 920000,
+  "uses": 16,
+  "room": [
+   0,
+   0.5
+  ],
+  "normal50": {
+   "extra": 183012.64896666666,
+   "unlocks": 16,
+   "pct": 0.3141859337300389,
+   "winners": 0.98
+  },
+  "normal45": {
+   "extra": 176208.98885,
+   "unlocks": 16,
+   "pct": 0.3263170646132449,
+   "winners": 0.978
+  },
+  "kimitsu50": {
+   "extra": 253431.56036666667,
+   "unlocks": 8,
+   "pct": 0.453771423865351,
+   "winners": 0.81175
+  },
+  "gokuhi50": {
+   "extra": 443562.4119666667,
+   "unlocks": 4,
+   "pct": 0.5185290588087168,
+   "winners": 0.696
+  },
+  "zetsumitsu50": {
+   "extra": 1344541.90105,
+   "unlocks": 2,
+   "pct": 0.3421239603174656,
+   "winners": 0.73025
+  }
+ },
+ {
+  "map": "facility",
+  "key": "kc_fac_srv",
+  "price": 290000,
+  "uses": 25,
+  "room": [
+   1,
+   1
+  ],
+  "normal50": {
+   "extra": 48162.98426666667,
+   "unlocks": 25,
+   "pct": 0.24084886301425254,
+   "winners": 0.9005
+  },
+  "normal45": {
+   "extra": 47165.90693333333,
+   "unlocks": 25,
+   "pct": 0.24594035722446775,
+   "winners": 0.8975
+  },
+  "kimitsu50": {
+   "extra": 60985.733616666665,
+   "unlocks": 12,
+   "pct": 0.3962675405131506,
+   "winners": 0.79525
+  },
+  "gokuhi50": {
+   "extra": 132111.39108333332,
+   "unlocks": 6,
+   "pct": 0.3658528832146321,
+   "winners": 0.79975
+  },
+  "zetsumitsu50": {
+   "extra": 364054.55285,
+   "unlocks": 4,
+   "pct": 0.19914597807508233,
+   "winners": 0.85975
+  }
+ },
+ {
+  "map": "facility",
+  "key": "key_fac_arc",
+  "price": 160000,
+  "uses": 35,
+  "room": [
+   0,
+   0.35
+  ],
+  "normal50": {
+   "extra": 32890.05303333333,
+   "unlocks": 35,
+   "pct": 0.1389912192234999,
+   "winners": 0.74575
+  },
+  "normal45": {
+   "extra": 31567.0018,
+   "unlocks": 35,
+   "pct": 0.14481668548669618,
+   "winners": 0.768
+  },
+  "kimitsu50": {
+   "extra": 44721.422066666666,
+   "unlocks": 17,
+   "pct": 0.2104531625101756,
+   "winners": 0.63725
+  },
+  "gokuhi50": {
+   "extra": 109958.56558333333,
+   "unlocks": 8,
+   "pct": 0.18188669426432974,
+   "winners": 0.667
+  },
+  "zetsumitsu50": {
+   "extra": 825856.57135,
+   "unlocks": 5,
+   "pct": 0.03874764833279788,
+   "winners": 0.957
+  }
+ },
+ {
+  "map": "facility",
+  "key": "kc_fac_dir",
+  "price": 3100000,
+  "uses": 10,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 884395.7385,
+   "unlocks": 10,
+   "pct": 0.35052181563627016,
+   "winners": 0.99925
+  },
+  "normal45": {
+   "extra": 846457.1052666666,
+   "unlocks": 10,
+   "pct": 0.36623237972860784,
+   "winners": 0.9985
+  },
+  "kimitsu50": {
+   "extra": 1059427.5362166667,
+   "unlocks": 5,
+   "pct": 0.5852217153181508,
+   "winners": 0.7755
+  },
+  "gokuhi50": {
+   "extra": 1793676.9012166667,
+   "unlocks": 2,
+   "pct": 0.8641467139085203,
+   "winners": 0.48675
+  },
+  "zetsumitsu50": {
+   "extra": 2544829.6614166666,
+   "unlocks": 1,
+   "pct": 1.2181561882119367,
+   "winners": 0.413
+  }
+ },
+ {
+  "map": "metro",
+  "key": "kc_met_sig",
+  "price": 240000,
+  "uses": 25,
+  "room": [
+   0,
+   0.24
+  ],
+  "normal50": {
+   "extra": 34170.3951,
+   "unlocks": 25,
+   "pct": 0.2809449516725079,
+   "winners": 0.8045
+  },
+  "normal45": {
+   "extra": 34052.23201666667,
+   "unlocks": 25,
+   "pct": 0.28191984582101215,
+   "winners": 0.79675
+  },
+  "kimitsu50": {
+   "extra": 44189.51688333333,
+   "unlocks": 12,
+   "pct": 0.45259603205898064,
+   "winners": 0.57875
+  },
+  "gokuhi50": {
+   "extra": 79930.31955,
+   "unlocks": 6,
+   "pct": 0.500435882468582,
+   "winners": 0.517
+  },
+  "zetsumitsu50": {
+   "extra": 722003.5838166666,
+   "unlocks": 4,
+   "pct": 0.0831020805780867,
+   "winners": 0.942
+  }
+ },
+ {
+  "map": "metro",
+  "key": "key_met_pawn",
+  "price": 150000,
+  "uses": 35,
+  "room": [
+   1,
+   1
+  ],
+  "normal50": {
+   "extra": 7972.337666666666,
+   "unlocks": 35,
+   "pct": 0.5375731015048936,
+   "winners": 0.628
+  },
+  "normal45": {
+   "extra": 7630.5263,
+   "unlocks": 35,
+   "pct": 0.561653825334995,
+   "winners": 0.60775
+  },
+  "kimitsu50": {
+   "extra": 7708.117716666667,
+   "unlocks": 17,
+   "pct": 1.144706105445986,
+   "winners": 0.55475
+  },
+  "gokuhi50": {
+   "extra": 11784.73545,
+   "unlocks": 8,
+   "pct": 1.5910412312225473,
+   "winners": 0.53425
+  },
+  "zetsumitsu50": {
+   "extra": 85785.926,
+   "unlocks": 5,
+   "pct": 0.34970771312767546,
+   "winners": 0.71125
+  }
+ },
+ {
+  "map": "metro",
+  "key": "kc_met_suite",
+  "price": 2800000,
+  "uses": 10,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 896462.5861833333,
+   "unlocks": 10,
+   "pct": 0.31233874599507033,
+   "winners": 0.99925
+  },
+  "normal45": {
+   "extra": 843444.647,
+   "unlocks": 10,
+   "pct": 0.3319719924667445,
+   "winners": 0.99975
+  },
+  "kimitsu50": {
+   "extra": 1070592.4524666667,
+   "unlocks": 5,
+   "pct": 0.5230748626237264,
+   "winners": 0.834
+  },
+  "gokuhi50": {
+   "extra": 1822051.97425,
+   "unlocks": 2,
+   "pct": 0.768364470270544,
+   "winners": 0.544
+  },
+  "zetsumitsu50": {
+   "extra": 2615672.8013833333,
+   "unlocks": 1,
+   "pct": 1.07047028149667,
+   "winners": 0.44675
+  }
+ },
+ {
+  "map": "metro",
+  "key": "kc_met_ops",
+  "price": 850000,
+  "uses": 16,
+  "room": [
+   0,
+   0.47
+  ],
+  "normal50": {
+   "extra": 183341.25348333333,
+   "unlocks": 16,
+   "pct": 0.2897602093946049,
+   "winners": 0.99
+  },
+  "normal45": {
+   "extra": 178105.59218333333,
+   "unlocks": 16,
+   "pct": 0.29827811327403847,
+   "winners": 0.9905
+  },
+  "kimitsu50": {
+   "extra": 252523.19283333333,
+   "unlocks": 8,
+   "pct": 0.4207534318248763,
+   "winners": 0.85875
+  },
+  "gokuhi50": {
+   "extra": 438646.1812,
+   "unlocks": 4,
+   "pct": 0.4844451156936232,
+   "winners": 0.72525
+  },
+  "zetsumitsu50": {
+   "extra": 1330522.3346333334,
+   "unlocks": 2,
+   "pct": 0.3194234241224683,
+   "winners": 0.744
+  }
+ },
+ {
+  "map": "harbor",
+  "key": "kc_hb_cold",
+  "price": 175000,
+  "uses": 25,
+  "room": [
+   0,
+   0.69
+  ],
+  "normal50": {
+   "extra": 19733.620433333333,
+   "unlocks": 25,
+   "pct": 0.35472456884677117,
+   "winners": 0.68875
+  },
+  "normal45": {
+   "extra": 18909.3823,
+   "unlocks": 25,
+   "pct": 0.37018660308115936,
+   "winners": 0.67875
+  },
+  "kimitsu50": {
+   "extra": 25457.011416666668,
+   "unlocks": 12,
+   "pct": 0.572861169547406,
+   "winners": 0.463
+  },
+  "gokuhi50": {
+   "extra": 56156.21091666666,
+   "unlocks": 6,
+   "pct": 0.5193845202616806,
+   "winners": 0.434
+  },
+  "zetsumitsu50": {
+   "extra": 199428.15323333335,
+   "unlocks": 4,
+   "pct": 0.2193772508579166,
+   "winners": 0.5975
+  }
+ },
+ {
+  "map": "harbor",
+  "key": "kc_hb_bond",
+  "price": 680000,
+  "uses": 16,
+  "room": [
+   0,
+   0.68
+  ],
+  "normal50": {
+   "extra": 123636.05355,
+   "unlocks": 16,
+   "pct": 0.34375086214485534,
+   "winners": 0.956
+  },
+  "normal45": {
+   "extra": 116057.21053333333,
+   "unlocks": 16,
+   "pct": 0.36619870324897547,
+   "winners": 0.94125
+  },
+  "kimitsu50": {
+   "extra": 167268.35461666668,
+   "unlocks": 8,
+   "pct": 0.5081654578045964,
+   "winners": 0.65275
+  },
+  "gokuhi50": {
+   "extra": 301305.8176,
+   "unlocks": 4,
+   "pct": 0.5642108119720554,
+   "winners": 0.52775
+  },
+  "zetsumitsu50": {
+   "extra": 821721.0850833333,
+   "unlocks": 2,
+   "pct": 0.41376570003131846,
+   "winners": 0.5805
+  }
+ },
+ {
+  "map": "harbor",
+  "key": "kc_hb_capt",
+  "price": 1900000,
+  "uses": 10,
+  "room": [
+   0,
+   1.46
+  ],
+  "normal50": {
+   "extra": 519618.27896666666,
+   "unlocks": 10,
+   "pct": 0.36565303356502676,
+   "winners": 0.99575
+  },
+  "normal45": {
+   "extra": 497284.67586666666,
+   "unlocks": 10,
+   "pct": 0.38207491447201425,
+   "winners": 0.99525
+  },
+  "kimitsu50": {
+   "extra": 783701.5141166666,
+   "unlocks": 5,
+   "pct": 0.4848784813543577,
+   "winners": 0.8185
+  },
+  "gokuhi50": {
+   "extra": 1449341.3192666667,
+   "unlocks": 2,
+   "pct": 0.6554701693598842,
+   "winners": 0.553
+  },
+  "zetsumitsu50": {
+   "extra": 2273410.691833333,
+   "unlocks": 1,
+   "pct": 0.8357486866870474,
+   "winners": 0.4325
+  }
+ },
+ {
+  "map": "dam",
+  "key": "kc_dm_gauge",
+  "price": 1400000,
+  "uses": 10,
+  "room": [
+   0,
+   2.99
+  ],
+  "normal50": {
+   "extra": 308566.27623333334,
+   "unlocks": 10,
+   "pct": 0.4537112794987811,
+   "winners": 0.97575
+  },
+  "normal45": {
+   "extra": 293639.5581,
+   "unlocks": 10,
+   "pct": 0.47677499893363307,
+   "winners": 0.97
+  },
+  "kimitsu50": {
+   "extra": 454401.42466666666,
+   "unlocks": 5,
+   "pct": 0.6161952511601354,
+   "winners": 0.72
+  },
+  "gokuhi50": {
+   "extra": 813483.0706166667,
+   "unlocks": 2,
+   "pct": 0.860497317380385,
+   "winners": 0.43
+  },
+  "zetsumitsu50": {
+   "extra": 1128177.7209166666,
+   "unlocks": 1,
+   "pct": 1.2409392368273968,
+   "winners": 0.27225
+  }
+ },
+ {
+  "map": "dam",
+  "key": "key_dm_tool",
+  "price": 65000,
+  "uses": 35,
+  "room": [
+   0,
+   1.18
+  ],
+  "normal50": {
+   "extra": -11121.673266666667,
+   "unlocks": 35,
+   "pct": null,
+   "winners": 0.132
+  },
+  "normal45": {
+   "extra": -11618.6407,
+   "unlocks": 35,
+   "pct": null,
+   "winners": 0.1245
+  },
+  "kimitsu50": {
+   "extra": -25086.368416666668,
+   "unlocks": 17,
+   "pct": null,
+   "winners": 0.1185
+  },
+  "gokuhi50": {
+   "extra": -76385.39751666666,
+   "unlocks": 8,
+   "pct": null,
+   "winners": 0.03875
+  },
+  "zetsumitsu50": {
+   "extra": -206820.9163,
+   "unlocks": 5,
+   "pct": null,
+   "winners": 0.03775
+  }
+ },
+ {
+  "map": "dam",
+  "key": "kc_dm_relay",
+  "price": 165000,
+  "uses": 25,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 13231.17245,
+   "unlocks": 25,
+   "pct": 0.4988220072666349,
+   "winners": 0.6505
+  },
+  "normal45": {
+   "extra": 13442.120583333333,
+   "unlocks": 25,
+   "pct": 0.4909939588090909,
+   "winners": 0.64625
+  },
+  "kimitsu50": {
+   "extra": 11906.626083333333,
+   "unlocks": 12,
+   "pct": 1.154819165712022,
+   "winners": 0.537
+  },
+  "gokuhi50": {
+   "extra": 23071.975733333333,
+   "unlocks": 6,
+   "pct": 1.1919221967743863,
+   "winners": 0.548
+  },
+  "zetsumitsu50": {
+   "extra": 85581.56631666666,
+   "unlocks": 4,
+   "pct": 0.4819963197140823,
+   "winners": 0.6685
+  }
+ },
+ {
+  "map": "dam",
+  "key": "kc_dm_ops",
+  "price": 640000,
+  "uses": 16,
+  "room": [
+   0,
+   1.29
+  ],
+  "normal50": {
+   "extra": 130185.69533333334,
+   "unlocks": 16,
+   "pct": 0.30725341903027203,
+   "winners": 0.981
+  },
+  "normal45": {
+   "extra": 124098.20025,
+   "unlocks": 16,
+   "pct": 0.3223253836028134,
+   "winners": 0.976
+  },
+  "kimitsu50": {
+   "extra": 199956.25045,
+   "unlocks": 8,
+   "pct": 0.40008751824441907,
+   "winners": 0.83975
+  },
+  "gokuhi50": {
+   "extra": 340646.2353,
+   "unlocks": 4,
+   "pct": 0.46969548880847417,
+   "winners": 0.7325
+  },
+  "zetsumitsu50": {
+   "extra": 654469.1334333334,
+   "unlocks": 2,
+   "pct": 0.4889459008116788,
+   "winners": 0.64875
+  }
+ },
+ {
+  "map": "dam",
+  "key": "key_dm_203",
+  "price": 90000,
+  "uses": 35,
+  "room": [
+   0,
+   0.51
+  ],
+  "normal50": {
+   "extra": 19564.6363,
+   "unlocks": 35,
+   "pct": 0.13143247500228622,
+   "winners": 0.80125
+  },
+  "normal45": {
+   "extra": 18233.767983333335,
+   "unlocks": 35,
+   "pct": 0.1410256274939441,
+   "winners": 0.77975
+  },
+  "kimitsu50": {
+   "extra": 22970.158566666665,
+   "unlocks": 17,
+   "pct": 0.23047806273054752,
+   "winners": 0.60975
+  },
+  "gokuhi50": {
+   "extra": 54136.0268,
+   "unlocks": 8,
+   "pct": 0.20780985722432072,
+   "winners": 0.60425
+  },
+  "zetsumitsu50": {
+   "extra": 329305.94506666664,
+   "unlocks": 5,
+   "pct": 0.054660416156033786,
+   "winners": 0.88225
+  }
+ },
+ {
+  "map": "dam",
+  "key": "key_dm_boat",
+  "price": 55000,
+  "uses": 35,
+  "room": [
+   0,
+   1.21
+  ],
+  "normal50": {
+   "extra": -7708.74815,
+   "unlocks": 35,
+   "pct": null,
+   "winners": 0.2385
+  },
+  "normal45": {
+   "extra": -8756.8371,
+   "unlocks": 35,
+   "pct": null,
+   "winners": 0.2105
+  },
+  "kimitsu50": {
+   "extra": -16691.541283333332,
+   "unlocks": 17,
+   "pct": null,
+   "winners": 0.26175
+  },
+  "gokuhi50": {
+   "extra": -41431.868,
+   "unlocks": 8,
+   "pct": null,
+   "winners": 0.242
+  },
+  "zetsumitsu50": {
+   "extra": -127475.6619,
+   "unlocks": 5,
+   "pct": null,
+   "winners": 0.171
+  }
+ },
+ {
+  "map": "space",
+  "key": "kc_sp_med",
+  "price": 225000,
+  "uses": 25,
+  "room": [
+   0,
+   0.4
+  ],
+  "normal50": {
+   "extra": 27039.75881666667,
+   "unlocks": 25,
+   "pct": 0.33284320548201834,
+   "winners": 0.66375
+  },
+  "normal45": {
+   "extra": 23856.9577,
+   "unlocks": 25,
+   "pct": 0.3772484368365209,
+   "winners": 0.6315
+  },
+  "kimitsu50": {
+   "extra": 32084.89216666667,
+   "unlocks": 12,
+   "pct": 0.5843871907875561,
+   "winners": 0.4245
+  },
+  "gokuhi50": {
+   "extra": -2739.4332,
+   "unlocks": 6,
+   "pct": null,
+   "winners": 0.29975
+  },
+  "zetsumitsu50": {
+   "extra": 232558.48268333334,
+   "unlocks": 4,
+   "pct": 0.24187464310469223,
+   "winners": 0.55625
+  }
+ },
+ {
+  "map": "space",
+  "key": "kc_sp_cmd",
+  "price": 2550000,
+  "uses": 10,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 765312.8746666666,
+   "unlocks": 10,
+   "pct": 0.3331970602363977,
+   "winners": 0.99225
+  },
+  "normal45": {
+   "extra": 722831.96025,
+   "unlocks": 10,
+   "pct": 0.3527790883953239,
+   "winners": 0.992
+  },
+  "kimitsu50": {
+   "extra": 866445.7348666667,
+   "unlocks": 5,
+   "pct": 0.588611588097299,
+   "winners": 0.70425
+  },
+  "gokuhi50": {
+   "extra": 1389058.9392,
+   "unlocks": 2,
+   "pct": 0.9178876173060807,
+   "winners": 0.46275
+  },
+  "zetsumitsu50": {
+   "extra": 1544442.8765666666,
+   "unlocks": 1,
+   "pct": 1.6510808128227512,
+   "winners": 0.28375
+  }
+ },
+ {
+  "map": "space",
+  "key": "kc_sp_vault",
+  "price": 1100000,
+  "uses": 16,
+  "room": [
+   0,
+   0.4
+  ],
+  "normal50": {
+   "extra": 215764.82095,
+   "unlocks": 16,
+   "pct": 0.318633963114551,
+   "winners": 0.99375
+  },
+  "normal45": {
+   "extra": 206224.56133333335,
+   "unlocks": 16,
+   "pct": 0.3333744514014273,
+   "winners": 0.991
+  },
+  "kimitsu50": {
+   "extra": 211711.831,
+   "unlocks": 8,
+   "pct": 0.6494677191658693,
+   "winners": 0.6485
+  },
+  "gokuhi50": {
+   "extra": 210362.81253333334,
+   "unlocks": 4,
+   "pct": 1.3072652751133211,
+   "winners": 0.3
+  },
+  "zetsumitsu50": {
+   "extra": 579053.46745,
+   "unlocks": 2,
+   "pct": 0.949825933038716,
+   "winners": 0.40875
+  }
+ },
+ {
+  "map": "launch",
+  "key": "kc_ln_bunker",
+  "price": 2200000,
+  "uses": 10,
+  "room": [
+   0,
+   1.54
+  ],
+  "normal50": {
+   "extra": 597909.1205333333,
+   "unlocks": 10,
+   "pct": 0.3679488946476692,
+   "winners": 0.99875
+  },
+  "normal45": {
+   "extra": 578704.14935,
+   "unlocks": 10,
+   "pct": 0.3801597072478292,
+   "winners": 0.9975
+  },
+  "kimitsu50": {
+   "extra": 874619.20255,
+   "unlocks": 5,
+   "pct": 0.5030760801010954,
+   "winners": 0.82725
+  },
+  "gokuhi50": {
+   "extra": 1566435.6465166667,
+   "unlocks": 2,
+   "pct": 0.7022312103571604,
+   "winners": 0.548
+  },
+  "zetsumitsu50": {
+   "extra": 2300024.73665,
+   "unlocks": 1,
+   "pct": 0.9565114517873897,
+   "winners": 0.42575
+  }
+ },
+ {
+  "map": "launch",
+  "key": "kc_ln_clean",
+  "price": 230000,
+  "uses": 25,
+  "room": [
+   0,
+   0.68
+  ],
+  "normal50": {
+   "extra": 27341.194733333334,
+   "unlocks": 25,
+   "pct": 0.33648858763233613,
+   "winners": 0.782
+  },
+  "normal45": {
+   "extra": 24706.274966666668,
+   "unlocks": 25,
+   "pct": 0.3723750347801318,
+   "winners": 0.742
+  },
+  "kimitsu50": {
+   "extra": 42635.87861666667,
+   "unlocks": 12,
+   "pct": 0.44954313804557744,
+   "winners": 0.50375
+  },
+  "gokuhi50": {
+   "extra": 81551.86553333333,
+   "unlocks": 6,
+   "pct": 0.47004851553843424,
+   "winners": 0.489
+  },
+  "zetsumitsu50": {
+   "extra": 283969.82338333334,
+   "unlocks": 4,
+   "pct": 0.2024863040548511,
+   "winners": 0.6765
+  }
+ },
+ {
+  "map": "launch",
+  "key": "kc_ln_dir",
+  "price": 950000,
+  "uses": 16,
+  "room": [
+   0,
+   1
+  ],
+  "normal50": {
+   "extra": 203600.25658333334,
+   "unlocks": 16,
+   "pct": 0.29162536922294047,
+   "winners": 0.99575
+  },
+  "normal45": {
+   "extra": 191799.31921666666,
+   "unlocks": 16,
+   "pct": 0.3095683563554616,
+   "winners": 0.99525
+  },
+  "kimitsu50": {
+   "extra": 263354.8977166667,
+   "unlocks": 8,
+   "pct": 0.4509124418402065,
+   "winners": 0.778
+  },
+  "gokuhi50": {
+   "extra": 499603.6692333333,
+   "unlocks": 4,
+   "pct": 0.4753768129134351,
+   "winners": 0.6455
+  },
+  "zetsumitsu50": {
+   "extra": 995282.1326333333,
+   "unlocks": 2,
+   "pct": 0.47725160979554354,
+   "winners": 0.55775
+  }
+ }
+]

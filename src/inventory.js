@@ -395,6 +395,23 @@ export class Profile {
     return p;
   }
 
+  /** 出撃中の記録用。保存済みのセーブの一部だけを書き換える。持ち物は書かない（書くと、途中で閉じれば拾った品を持ち帰れてしまう）。 */
+  patchSave(fn) {
+    try {
+      if (seenRev != null && readRev() !== seenRev) { Profile.onStale?.(); return false; }
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const o = JSON.parse(raw);
+      fn(o);
+      localStorage.setItem(SAVE_KEY, JSON.stringify(o));
+      const next = readRev() + 1;
+      localStorage.setItem(REV_KEY, String(next));
+      if (seenRev != null) seenRev = next;
+      return true;
+    }
+    catch (e) { console.warn('save failed', e); try { Profile.onSaveFail?.(e); } catch (e2) { /* ui optional */ } return false; }
+  }
+
   /** Returns false when the browser refused to store it (Profile.onSaveFail tells the player, main.js). */
   save() {
     try {
@@ -591,6 +608,14 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0, roomK = 1)
   picked.sort((a, b) => isRedPrize(b.id) - isRedPrize(a.id) || area(b) - area(a));
   for (const it of picked) grid.forceAdd(it);
   return grid;
+}
+
+/** 鍵の部屋の上乗せ（supply.js の ROOM_BONUS）。入らないときは足さない。 */
+export function roomBonus(grid, bonus, rnd = Math.random) {
+  if (!bonus || rnd() >= bonus.p) return null;
+  const [id, , range] = weightedPick(bonus.items, rnd);
+  const it = newItem(id, range ? { count: range[0] + Math.floor(rnd() * (range[1] - range[0] + 1)) } : {});
+  return grid.autoAdd(it) ? id : null;
 }
 
 /** 上着のポケット: keys and keycards turn up here more than anywhere else (containers only; what enemies carry is rolled without it). */

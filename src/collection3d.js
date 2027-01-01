@@ -395,11 +395,12 @@ export class CollectionHall {
       c.fillStyle = 'rgba(255,255,255,.9)';
       for (const [w2, h2] of [[30, 2], [2, 30]]) { const gg = c.createLinearGradient(32 - w2, 32 - h2, 32 + w2, 32 + h2); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(255,255,255,1)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gg; c.fillRect(32 - w2, 32 - h2, w2 * 2, h2 * 2); }
     }));
+    const hc = hallColor(this.profile);   // 展示室の内装（src/prestige.js）: 通路の敷物・腰壁・台座の布
     const carpet = tex(cvs(128, 128, (c, w, h) => {
-      c.fillStyle = '#3a0d10'; c.fillRect(0, 0, w, h);
+      c.fillStyle = hc || '#3a0d10'; c.fillRect(0, 0, w, h);
       for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.18})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       c.fillStyle = '#b08a40'; c.fillRect(0, 8, w, 3); c.fillRect(0, h - 11, w, 3);
-      c.fillStyle = '#25080a'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7);
+      c.fillStyle = hc ? 'rgba(0,0,0,.45)' : '#25080a'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7);
       c.strokeStyle = 'rgba(176,138,64,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 28); c.lineTo(w / 2 + 26, h / 2); c.lineTo(w / 2, h - 28); c.lineTo(w / 2 - 26, h / 2); c.closePath(); c.stroke();
     }, true));
     this.glowTex = glow; this.sparkTex = spark;
@@ -419,7 +420,7 @@ export class CollectionHall {
       pool: basic({ map: glow, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }),
       hit: basic({ visible: false }),
     };
-    const hc = hallColor(this.profile); if (hc) this.C.velvet.color.set(hc);   // 展示室の内装（src/prestige.js）
+    if (hc) { this.C.velvet.color.set(hc); this.C.wain.color.set(hc).multiplyScalar(0.8); }
     // model material set (passed to the model builders)
     const gem = (hex) => this.tintMat(`gem:${hex}`, () => std({ color: new THREE.Color(hex), roughness: 0.06, metalness: 0.35, emissive: new THREE.Color(hex).multiplyScalar(0.18), flatShading: true }));
     this.MM = {

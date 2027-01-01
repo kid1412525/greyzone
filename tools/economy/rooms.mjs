@@ -25,7 +25,7 @@ function ev(map, tbl, k) {
   }
   return memo.get(key);
 }
-const out = {}, rows = [];
+const out = {}, rows = [], FIXED_KEYS = ['key_arm', 'kc_dm_gauge'];
 for (const m of MAPS) {
   const open = W[m].list.filter((x) => !x.room), ordinary = mean(open.map((x) => ev(m, x.table, 1)));
   for (const r of W[m].rooms) {
@@ -42,6 +42,7 @@ for (const m of MAPS) {
       for (let i = 0; i < 7; i++) { const md = (lo + hi) / 2; if (diff(0, md) > need) hi = md; else lo = md; } k = (lo + hi) / 2;
     }
     k = Math.round(k * 100) / 100;
+    if (FIXED_KEYS.includes(r.key)) [down, k] = S.ROOM[r.key] || [0, 1];   // 容量ありの計算（keys.mjs）で合わせた鍵はここでは動かさない
     if (down || k !== 1) out[r.key] = [down, k];
     const after = diff(down, k);
     rows.push([m, ITEMS[r.key].name, uses, man(buy), man(need), man(raw), man(after), down ? 'あり' : '', k, `${Math.round(buy / Math.max(1, (after) * 0.5) / uses * 100)}%`]);

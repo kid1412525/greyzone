@@ -37,6 +37,8 @@ export function scaleRolls(n, k, rnd) {
 
 /** 鍵の部屋: { 鍵id: [格下げ, 回数の倍率] }。格下げ 1 = 金庫類を書類棚などの普通の箱にする。 */
 export const ROOM = { key_whs: [0,0.63], key_gar: [0,0.87], key_gas: [0,0.56], kc_white: [0,0.3], kc_yellow: [0,0.69], kc_fac_bio: [0,0.5], kc_fac_srv: [1,1], key_fac_arc: [0,0.35], kc_met_sig: [0,0.24], key_met_pawn: [1,1], kc_met_ops: [0,0.47], kc_hb_cold: [0,0.69], kc_hb_bond: [0,0.68], kc_hb_capt: [0,1.46], kc_dm_gauge: [0,2.99], key_dm_tool: [0,1.18], kc_dm_ops: [0,1.29], key_dm_203: [0,0.51], key_dm_boat: [0,1.21], kc_sp_med: [0,0.4], kc_sp_vault: [0,0.4], kc_ln_bunker: [0,1.54], kc_ln_clean: [0,0.68] };
+/** 鍵の部屋の上乗せ: 部屋の入れ物1個ごとに確率 p で小さい高価な品を1個足す。武器庫は銃と防具ばかりで、かばんの容量と死亡を考えると普通の箱と稼ぎが変わらないため（docs/economy/plan.md 15章）。ダイヤ・鍵・至宝は入れない。 */
+export const ROOM_BONUS = { key_arm: { p: 0.155, items: [['l_docs', 3], ['l_hdd', 3], ['l_ledger', 2], ['cash', 4, [30000, 80000]]] } };
 export const DOWNGRADE = { safe: 'filing', lk_safe: 'filing', lk_vault: 'filing', lk_server: 'computer', lk_military: 'military', lk_weapons: 'weaponbox', sp_safe: 'sp_filing', sp_safe2: 'sp_filing', sp_sample: 'sp_medcase', lk_fac_safe1: 'filing', lk_fac_safe2: 'filing', lk_met_safe1: 'filing', lk_met_safe2: 'filing' };
 
 /** 鍵の部屋にある入れ物なら、その鍵の id */

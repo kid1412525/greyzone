@@ -2,8 +2,8 @@ import { ITEMS } from './items.js';
 // Lootable container props placed from world.loot entries.
 import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
-import { pocketKey, generateLoot } from './inventory.js';
-import { ROOM, DOWNGRADE, roomKeyOf } from './supply.js';
+import { pocketKey, generateLoot, roomBonus } from './inventory.js';
+import { ROOM, ROOM_BONUS, DOWNGRADE, roomKeyOf } from './supply.js';
 import { canvasTexture } from './utils.js';
 import { placeLoot, seatOf } from './maps/loot-fix.js';
 import { wallSpot, PEG } from './maps/hang.js';
@@ -381,9 +381,9 @@ export class LootContainers {
 
   prepare(c) {
     if (!c.grid) {
-      const name = c.table || c.type, room = ROOM[roomKeyOf(this.world.lockedRooms, c.pos)];   // 鍵の部屋は鍵ごとに中身を合わせる
+      const name = c.table || c.type, key = roomKeyOf(this.world.lockedRooms, c.pos), room = ROOM[key];   // 鍵の部屋は鍵ごとに中身を合わせる
       c.grid = generateLoot((room?.[0] && DOWNGRADE[name]) || name, Math.random, 0, room?.[1] ?? 1);
-      if (c.type === 'jacket') pocketKey(c.grid); c.revealed = new Set();
+      if (c.type === 'jacket') pocketKey(c.grid); roomBonus(c.grid, ROOM_BONUS[key]); c.revealed = new Set();
     }
     if (!c.opened) { c.opened = true; this.seal(c, false); setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
