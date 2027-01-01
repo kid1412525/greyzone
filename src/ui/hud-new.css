@@ -4,7 +4,7 @@ body.u-new { --hud-sh: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .75); }
 body.u-new #hud { font-family: var(--u-font); color: var(--u-text); letter-spacing: 0; } body.u-new #hud em { letter-spacing: 0; }
 /* 左上: ミニマップ */
 body.u-new #gz-minimap { zoom: calc(var(--u-zh) * var(--hz-map)); border: 1px solid rgba(255, 255, 255, .42); box-shadow: 0 0 0 3px rgba(0, 0, 0, .4); }
-body.u-new.gz-mm-on .h-squad { top: calc(var(--gz-mm-h, 168px) * var(--u-zh) * var(--hz-map) + 36px); } body.u-new.gz-mm-on :is(.h-braid, .tut-raid) { top: calc(var(--gz-mm-h, 168px) * var(--u-zh) * var(--hz-map) + 34px); } body.u-new :is(.h-squad, .h-braid, .tut-raid) { font-size: 13px; font-family: var(--u-font); }
+body.u-new.gz-mm-on .h-squad { top: calc(var(--gz-mm-h, 168px) * var(--u-zh) * var(--hz-map) + 36px); } body.u-new.gz-mm-on :is(.h-braid, .npc-radio.raid) { top: calc(var(--gz-mm-h, 168px) * var(--u-zh) * var(--hz-map) + 34px); } body.u-new :is(.h-squad, .h-braid, .npc-radio.raid) { font-size: 13px; font-family: var(--u-font); }
 /* 上中央: コンパス */
 body.u-new #hud .h-compass { zoom: calc(var(--u-zh) * var(--hz-compass)); opacity: var(--ho-compass); }
 /* 右上の列 */

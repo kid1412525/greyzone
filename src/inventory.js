@@ -11,7 +11,7 @@ import { refValue, sellAmount, tuneKey } from './economy.js';
 import { tableK, redGunK, scaleRolls, PART_ADD, KEY_WEIGHT } from './supply.js';
 import { saveKey, newEcon, OLD_KEY_USES } from './econ-save.js';
 import { rarityOf } from './rarity.js';
-import { rateWeight, raidTier, highRate, raidMap, sawMelee, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
+import { rateWeight, raidTier, highRate, raidMap, sawMelee, meleeClaimed, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
 let _uid = 1;
 const nextUid = () => (_uid++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -276,6 +276,7 @@ const ECON_BACKUP = saveKey('greyzone_backup_econ1');   // 経済アップデー
 const REV_KEY = saveKey('greyzone_econ_rev');           // 保存の通し番号。別のタブが先に進めたら、このタブは保存しない
 let seenRev = null;
 const readRev = () => +(localStorage.getItem(REV_KEY) || 0);
+let holding = false;   // 射撃場・訓練・対戦の間は本番の保存を書き換えない（ui/range-ui.js holdProfile）
 
 export class Profile {
   constructor() {
@@ -416,6 +417,7 @@ export class Profile {
   save() {
     try {
       if (seenRev != null && readRev() !== seenRev) { Profile.onStale?.(); return false; }   // 別のタブで進んでいる
+      if (holding) return true;
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON()));
       const next = readRev() + 1;
       localStorage.setItem(REV_KEY, String(next));
@@ -424,6 +426,11 @@ export class Profile {
     }
     catch (e) { console.warn('save failed', e); try { Profile.onSaveFail?.(e); } catch (e2) { /* ui optional */ } return false; }
   }
+
+  static hold(on) { holding = !!on; }
+  /** 別のタブがこのタブより先に保存を進めた。 */
+  static isStale() { return seenRev != null && readRev() !== seenRev; }
+  static rev() { return readRev(); }
 
   static load() {
     let s = null;
@@ -583,25 +590,43 @@ function redBoost(tableName, t) {
 
 let PARTS = null;
 const partPool = () => (PARTS ||= Object.keys(ITEMS).filter((id) => ITEMS[id].type === 'mod' && !ITEMS[id].noTrade && !ITEMS[id].bossOnly && !ITEMS[id].retired && (rarityOf(id) === 2 || rarityOf(id) === 3)));
+/** 難度で重みを直した表の中身 */
+const weightedItems = (t, tableName, tier) => t.items.map((e) => { const k = redGunK(e[0], tableName, tier) * (ITEMS[e[0]]?.type === 'key' ? KEY_WEIGHT[tier] || 1 : 1); return k === 1 ? e : [e[0], e[1] * k, ...e.slice(2)]; });
+/** 表から1品引く */
+function drawItem(list, rnd, redK) {
+  const [id, , range] = weightedPick(list, rnd, redK);
+  const d = ITEMS[id];
+  if (d.type === 'melee') sawMelee(id);
+  const opts = {};
+  if (range) opts.count = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
+  // armor / helmets found in containers are brand new (full durability)
+  if (d.type === 'weapon') { opts.loaded = Math.floor(rnd() * d.mag); }
+  return newItem(id, opts);
+}
+
+/**
+ * 下読みした箱（偵察情報）を開ける時: 隠し刃をここで「出た」と記録する。
+ * 先に別の所で出ていた分は、下読みしていなければそうなったように、同じ表から引き直す。
+ */
+export function claimPreview(grid, tableName, rnd = Math.random) {
+  const t = LOOT_TABLES[tableName];
+  for (const it of [...grid.items]) {
+    if (ITEMS[it.id]?.type !== 'melee') continue;
+    if (!meleeClaimed(it.id)) { sawMelee(it.id); continue; }
+    grid.remove(it);
+    grid.forceAdd(drawItem(weightedItems(t, tableName, raidTier()), rnd, redBoost(tableName, t)));
+  }
+}
+
 export function generateLoot(tableName, rnd = Math.random, bonus = 0, roomK = 1) {
   const t = LOOT_TABLES[tableName];
   const grid = new Grid(t.gw, t.gh), tier = raidTier();
   const base = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
   const rolls = scaleRolls(base, tableK(tableName, tier) * roomK, rnd) + (tier === 'zetsumitsu' ? 2 : 0);   // 絶密: 追加の2抽選
   const redK = redBoost(tableName, t);
-  const list = t.items.map((e) => { const k = redGunK(e[0], tableName, tier) * (ITEMS[e[0]]?.type === 'key' ? KEY_WEIGHT[tier] || 1 : 1); return k === 1 ? e : [e[0], e[1] * k, ...e.slice(2)]; });
+  const list = weightedItems(t, tableName, tier);
   const picked = [];
-  for (let i = 0; i < rolls; i++) {
-    const e = weightedPick(list, rnd, redK);
-    const [id, , range] = e;
-    const d = ITEMS[id];
-    if (d.type === 'melee') sawMelee(id);
-    const opts = {};
-    if (range) opts.count = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
-    // armor / helmets found in containers are brand new (full durability)
-    if (d.type === 'weapon') { opts.loaded = Math.floor(rnd() * d.mag); }
-    picked.push(newItem(id, opts));
-  }
+  for (let i = 0; i < rolls; i++) picked.push(drawItem(list, rnd, redK));
   if (PART_ADD[tableName]) for (let i = scaleRolls(1, PART_ADD[tableName], rnd); i > 0; i--) { const pool = partPool(); picked.push(newItem(pool[Math.floor(rnd() * pool.length)])); }   // 工具箱・武器ケースの青・紫の部品
   // red prizes go in first so a bulky one is never squeezed out by the rest of the roll
   const area = (it) => def(it).w * def(it).h;

@@ -15,6 +15,7 @@ import { ensureGoals } from '../goals.js';
 import { pickMastery, MASTERY_CAP } from '../lockpick.js';   // ピッキング熟練
 import { ACHIEVEMENTS, achUnlocked, achNewCount } from '../achievements.js';
 import { raidLogHTML } from './raid-log-ui.js';
+import { diamondRecordHTML } from './diamond-fx.js';
 import { fmt, esc, toast } from './inventory-ui.js';
 import { lastMap } from './map-select.js';
 import { weeklyRecordHTML } from '../weekly-ops.js';   // 特殊作戦の記録
@@ -93,6 +94,7 @@ function collectionHTML(p) {
       <div class="gz-rc-herobar">${bar(C.pct, 'linear-gradient(90deg,#d9a441,#f0bf5c)')}<div class="gz-rc-rars">${rar}</div></div>
       <button class="gz-btn gz-btn-primary gz-rc-shelf" data-rec-coll>コレクションルームへ<em>COLLECTION ROOM</em></button>
     </section>
+    ${diamondRecordHTML(p)}
     <section class="gz-rc-sec"><h4>展示一覧<em>DISPLAY LIST</em><span>緑の行 = 今すぐ飾れる ・ クリックでコレクションルームへ</span></h4><div data-rec-shelf>${shelfListHTML(p, { compact: true })}</div></section>
     <section class="gz-rc-sec"><h4>カテゴリ別<em>BY CATEGORY</em></h4><div class="gz-rc-cats">${cats}</div></section>
     <section class="gz-rc-sec"><h4>ボス討伐<em>BOSS LEDGER</em><span class="gz-rc-bts">${tiers}</span></h4>${bossTableHTML(p)}</section>`;

@@ -17,7 +17,7 @@ await test('見積もりの合計と、実際に引かれる額が同じ（保�
   const m0 = p.money;
   IN.buyPolicy(p, IN.insurableSlots(p).map((r) => r.slot));
   for (const id of squad) F.spend(p, SQ.ROSTER[id].price, 'escort');
-  const game = { profile: p, sinkChoice: { intel: true, show: 'flare' }, containers: { list: [], roll() {} }, world: {}, specialChoice: 'sop_out', state: 'menu' };
+  const game = { profile: p, sinkChoice: { intel: true, show: 'flare' }, containers: { list: [{ kind: 'container', pos: { x: 0, y: 0, z: 0 }, grid: { items: [] } }], preview() {} }, world: {}, specialChoice: 'sop_out', state: 'menu' };
   K.sinkStart(game, 'kimitsu'); SP.specialStart(game, 'outskirts');
   assert.equal(m0 - p.money, q.total);
   assert.equal(q.after, p.money);

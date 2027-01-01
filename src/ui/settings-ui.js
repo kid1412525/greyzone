@@ -96,6 +96,7 @@ function panelHTML(game) {
     ${slider('fov', '視野角', 'FIELD OF VIEW')}
     ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
+    ${onOff('rareFx', '金・赤とダイヤの取得演出（音と光。記録は残る）', 'RARE FIND EFFECTS')}
     <div class="gz-xs-sec">ミニマップ<em>MINIMAP</em><span>画面左上の周辺地図（敵は表示されない）</span></div>
     ${onOff('mmOn', 'ミニマップを表示', 'SHOW MINIMAP')}
     ${mmSeg('mmSize', 'サイズ', 'SIZE', [['s', '小', 'S'], ['m', '中', 'M'], ['l', '大', 'L']])}
@@ -161,12 +162,14 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
   { const sv = document.createElement('div'); sv.innerHTML = saveTransferHTML(); el.append(...sv.childNodes); bindSaveTransfer(el, game); }   // セーブの書き出し / 読み込み
   if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
   { const fs = document.createElement('div'); fs.className = 'gz-set-fs'; fs.innerHTML = fullscreenHTML(); const hd = root.querySelector(':scope > .gz-rec-head'); if (hd) hd.after(fs); else root.prepend(fs); bindFullscreen(fs); }
-  { const tu = document.createElement('div'); tu.className = 'gz-set-row'; tu.innerHTML = '<label><b>チュートリアル</b><em>TUTORIAL</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ロビーの説明と、最初のレイドのやることリストをもう一度表示する</small></label><div style="display:flex;gap:8px"><button class="gz-btn" data-tut-restart>最初から見る<em>RESTART</em></button><button class="gz-btn" data-tut-hide>リストを非表示<em>HIDE</em></button></div>'; root.querySelector('.gz-set-fs')?.after(tu);
+  { const tu = document.createElement('div'); tu.className = 'gz-set-row'; tu.innerHTML = '<label><b>チュートリアル</b><em>TUTORIAL</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ロビーの説明と、最初のレイドの目標表示をもう一度出す</small></label><div style="display:flex;gap:8px"><button class="gz-btn" data-tut-restart>最初から見る<em>RESTART</em></button><button class="gz-btn" data-tut-hide>目標を非表示<em>HIDE</em></button></div>'; root.querySelector('.gz-set-fs')?.after(tu);
+    game.tutorial?.mountSettings(tu);   // 教官の訓練・表示 (src/tutorial.js)
     tu.addEventListener('click', (e) => { if (e.target.closest('[data-tut-restart]')) { sfx('uiClick'); game.tutorial?.restart(); } else if (e.target.closest('[data-tut-hide]')) { sfx('uiClick'); game.tutorial?.dismissRaid(); } }); }   // src/tutorial.js   // full screen (top of settings, easy to find) = Ctrl+W can't close the tab
   { const cp = document.createElement('div'); cp.className = 'gz-set-row'; cp.innerHTML = '<label><b>クーポンコード</b><em>COUPON CODE</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">コードを入力すると報酬を受け取れる（基本は各コード1回まで）</small></label><div style="display:flex;gap:8px;align-items:center"><input data-coupon type="text" maxlength="32" placeholder="コードを入力" autocomplete="off" spellcheck="false" style="width:170px;padding:7px 9px;background:#0d0f10;border:1px solid #3a3d3f;color:#e8e6df;font:13px/1 monospace;letter-spacing:1px;text-transform:uppercase"><button class="gz-btn" data-coupon-go>使う<em>REDEEM</em></button></div>';
     (root.querySelector('[data-tut-restart]')?.closest('.gz-set-row') || root.querySelector('.gz-set-fs'))?.after(cp);
     const inp = cp.querySelector('[data-coupon]');
     const go = () => {
+      if (game.rangeMode) { toast('射撃場・訓練の中ではクーポンは使えない', 'warn'); return; }   // 出る時にセーブが戻り、報酬が消える
       const r = redeemCoupon(game.profile, inp.value);
       sfx(r.ok ? 'buy' : 'uiClick'); toast(r.msg, r.ok ? 'good' : 'warn');
       if (r.ok) { inp.value = ''; try { game.hideout.updateHeader(true); game.hideout.refreshInventories(); } catch (e) { /* ignore */ } }

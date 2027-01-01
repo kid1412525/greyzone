@@ -34,7 +34,7 @@ for (const m of MAPS) { const f = `${tmp}/${m}.json`; execFileSync(process.execP
 fs.rmSync(tmp, { recursive: true });
 const P1 = prof(1), GEAR = new Set(['weapon', 'armor', 'helmet', 'rig', 'backpack', 'mod']);
 /** [売値, マス, 装備か, ダイヤ・大物か]  大物 = 500万以上（平均が大きく揺れるので純益からは除き、取得率だけ数える） */
-const rec = (it) => { const d = ITEMS[it.id], v = d.type === 'cash' ? it.count : T.sellOffers(it.grid ? { ...it, grid: null } : it, P1)[0].price; return [v, d.type === 'cash' ? 0 : d.w * d.h, GEAR.has(d.type), (E.sellBase(it.id) || 0) >= 5000000]; };
+const rec = (it) => { const d = ITEMS[it.id], v = d.type === 'cash' ? it.count : T.sellOffers(it.grid ? { ...it, grid: null } : it, P1)[0].price; const a = [v, d.type === 'cash' ? 0 : d.w * d.h, GEAR.has(d.type), (E.sellBase(it.id) || 0) >= 5000000]; a.item = it; return a; };   // item = 偵察の順位（ゲームの intelPick）に使う
 const g = { time: 0, settings: {}, audio: { sfx() {} }, scene: { add() {} }, profile: { melee: { owned: Object.keys(ITEMS).filter((i) => ITEMS[i].type === 'melee') } } }, mgr = { game: g, group: { add() {} }, nav: null };
 const pick = (a) => a[Math.floor(Math.random() * a.length)], pois = (x) => { const f = Math.floor(x); return f + (Math.random() < x - f ? 1 : 0); };
 const poolFor = (tier, map) => {
@@ -76,7 +76,7 @@ function walk(boxes, spawn, exit, budget, pre, rolls) {
 const STRATS = {
   none: () => [],
   A: (bx) => [...bx].sort((a, b) => b.w - a.w).slice(0, S.INTEL_MARKS),
-  B: (bx) => { const top = [...bx].sort((a, b) => b.w - a.w).slice(0, 10); for (let i = 0; i < 3; i++) { const j = i + Math.floor(Math.random() * (top.length - i)); [top[i], top[j]] = [top[j], top[i]]; } return top.slice(0, 3); },
+  B: (bx) => S.intelPick(bx.map((b) => ({ b, grid: { items: b.items.map((x) => x.item) } })), Math.random).map((c) => c.b),   // ゲームの抽選そのもの（src/sinks.js）
   // 価値の合計が最も高い円を1つ表示。中の箱はどれが当たりか分からないので近い順に全部開ける
   C: (bx) => { let best = null, bv = -1; for (const c of bx) { let v = 0; for (const b of bx) if ((b.x - c.x) ** 2 + (b.z - c.z) ** 2 < RADIUS * RADIUS) v += b.w; if (v > bv) { bv = v; best = c; } } return bx.filter((b) => (b.x - best.x) ** 2 + (b.z - best.z) ** 2 < RADIUS * RADIUS); },
   // 価値を、降下地点からの遠さとボスの出やすさで割り引いて3つ
@@ -140,7 +140,7 @@ for (const map of MAPS) {
 }
 
 // ---- 表
-const S4 = ['A', 'B', 'C', 'D'], NAMES = { none: '使わない', A: 'A 上位3箱（現状）', B: 'B 上位10から3箱', C: 'C 高価値エリア', D: 'D 距離と危険を考慮' };
+const S4 = ['A', 'B', 'C', 'D'], NAMES = { none: '使わない', A: 'A 上位3箱（以前）', B: 'B 上位10から3箱（現行）', C: 'C 高価値エリア', D: 'D 距離と危険を考慮' };
 const avg = (rows, f) => mean(rows.map(f)), of = (tier, map) => Object.entries(res).filter(([k]) => (!tier || k.endsWith('/' + tier)) && (!map || k.startsWith(map + '/'))).map(([, v]) => v);
 const pc = (v, d = 0) => `${(v * 100).toFixed(d)}%`, sm = (v) => (v >= 0 ? '+' : '') + man(v);
 const recov = (r, s) => avg(r, (x) => x[s].gross - x.none.gross) / avg(r, (x) => x[s].fee);
