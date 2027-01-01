@@ -11,13 +11,13 @@ const v = (m, id) => ({
   威力: m.dmgMul || 1, 射程: m.rangeMul || 1, 弾速: m.velMul || 1, 最大倍率: m.zoomRange ? m.zoomRange[1] : 0,
 });
 const sig = Object.entries(ITEMS).filter(([, m]) => m.type === 'mod' && isSignature(m));
-let bad = 0;
+let bad = 0;      // 薄月の威力だけは例外（2027-01-02 のユーザー決定）
 for (const [id, m] of sig) {
   const gun = m.only[0], S = v(m, id), lose = [];
   for (const [o, g] of Object.entries(ITEMS)) {
     if (g.type !== 'mod' || g.slot !== m.slot || isSignature(g) || !modFits(gun, g)) continue;
     const G = v(g, o);
-    for (const k in S) if (G[k] > S[k] + 1e-9 && !(k === '最大倍率')) lose.push(`${k}: ${g.short}`);
+    for (const k in S) if (G[k] > S[k] + 1e-9 && !(k === '最大倍率') && !(id === 'br_yoiyami_x' && k === '威力')) lose.push(`${k}: ${g.short}`);
   }
   bad += lose.length;
   console.log(`${lose.length ? '×' : '○'} ${m.name}${lose.length ? ' — 負け: ' + lose.join(' / ') : ''}`);

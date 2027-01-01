@@ -3,6 +3,7 @@ import { test, done, assert, ITEMS, Inv, load, prof } from './h.mjs';
 const MC = await load('master-custom.js'), { MASTER_PARTS } = await load('master-parts.js'), L = await load('master-loot.js'), R = await load('master-record.js');
 const Ins = await load('insurance.js'), A = await load('achievements.js'), F = await load('boss-forge.js'), UI = await load('ui/master-ui.js');
 const { newItem, Profile } = Inv;
+const { MASTER_FORGE } = await load('master-parts.js');
 const build = (id) => { const w = newItem(id); w.mods = Object.fromEntries(Object.entries(MC.MASTER[id].need).map(([s, p]) => [s, newItem(p)])); return w; };
 const mk = () => { const p = prof(); p.money = 20000000; p.master = null; for (const k of Object.keys(p.equip)) p.equip[k] = null; p.stash.items.length = 0; return p; };
 
@@ -13,7 +14,7 @@ await test('公開前: 記録・所持・保険の別条件・表示は出ない
   assert.equal(L.rollMasterDrop({ boss: 'cmd', tier: 'zetsumitsu', profile: p, raid: {}, rnd: () => 0 }), null);
   assert.ok(!Ins.insTermsFor(p, w).master); assert.equal(Ins.insTermsFor(p, w).fee, 0.13);
   assert.equal(UI.masterFrameHTML(w), ''); assert.equal(UI.masterPanelHTML(w), '');
-  assert.equal(F.masterForgeRows().length, 0);
+  assert.ok(!F.FORGE.some((r) => MASTER_PARTS[r.part]));
 });
 
 Object.assign(ITEMS, MASTER_PARTS);   // ここから先の試験だけで使う
@@ -88,7 +89,7 @@ await test('絶密の対象ボスだけ 0.5%。同じ出撃の2丁目と、持�
 });
 
 await test('新3丁の専用品の製作: 1丁ぶんで討伐章6・90万', () => {
-  const rows = F.masterForgeRows(); assert.equal(rows.length, 15);
+  const rows = MASTER_FORGE; assert.equal(rows.length, 15);
   for (const gun of ['w_rasetsu', 'w_hakko', 'w_yoiyami']) {
     const mine = rows.filter((r) => ITEMS[r.part].only[0] === gun);
     assert.equal(mine.reduce((a, r) => a + r.cost, 0), 900000);

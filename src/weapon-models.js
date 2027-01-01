@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { dressGunScene } from './gun-look.js';
 import { TWO_GUNS, TWO_PARTS, TWO_BLADES, PART_FILES, BLADE_FILES } from './gun-files.js';
 import { touchMode } from './touch-mode.js';
+import { heldModel } from './master-flag.js';
 import { TextureLoader } from 'three';
 
 export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver', 'pdw', 'sniper', 'lmg', 'autoshot',
@@ -17,7 +18,7 @@ export const GLB_KINDS = ['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'revolver'
   'dmr_m1a', 'dmr_mk20', 'battle_fal', 'revolver_bhawk', 'revolver_raitei', 'smg_kb', 'smg_sd'];
 export const MELEE_GLB_KINDS = BLADE_FILES;   // public/models/melee/<kind>.glb: baked like the guns (tools/guns/blades.py), in two files; older ones (named materials, no bake) come from tools/blender/melee.py
 // attachment GLBs (public/models/mods/<model>[_<variant>].glb, x_<gun>_<slot>.glb): origin = the mount point
-export const MOD_GLB_NAMES = PART_FILES;
+export const MOD_GLB_NAMES = PART_FILES.filter((n) => !heldModel(n));
 // first-person arm (tools/blender/hand.py): one skinned right arm, posed and mirrored by arm-rig.js
 const ARM_FILE = 'arms/arm';
 const ALIAS = { battle: 'battle_mk17' };   // kinds without their own file (items always name a variant)

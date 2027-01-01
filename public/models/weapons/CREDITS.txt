@@ -52,6 +52,7 @@ KA-42（sniper_trg42.glb）、KA-5（sniper_t5000.glb）、OS-7（sniper_r700.gl
   銃床  "Magpul CTR Stock.jpg"  NobuttoO、"M16A2 noBG.jpg"  Armémuseum（スウェーデン軍事博物館）、CC BY-SA 4.0
 
 MP5（smg.glb）、朧（smg_sd.glb）、M17（pistol.glb）、Vector（smg_vector.glb）、黒鷺（smg_mpx.glb）、マイクロ UZI（pdw.glb）、G17（pistol_g17.glb）、デザートイーグル（pistol_deagle.glb）、M29（revolver.glb）、ブラックホーク（revolver_bhawk.glb）、雷帝（revolver_raitei.glb）、汎用の付け替え部品（コンペンセイター、マズルブレーキ、フラッシュハイダー、レーザー、ライト）と、それぞれの _lo も、形・絵・刻印はすべて tools/guns の計算で作っています。製造元「北辰精機工業」と記号は架空です。
+羅刹・白虹・宵闇の専用パーツ15点（mods/x_rasetsu_…、x_hakko_…、x_yoiyami_… とその _lo）も、形・絵・刻印はすべて tools/guns/parts_mc.py の計算で作っています。外の素材は入っていません。名前（咆哮・霜息・薄月など）は架空です。
 寸法と形を見るために見た資料（中身は使っていません。どれも Wikimedia Commons）
   MP5   "MP5.jpg"  Dybdal / Mattes、CC BY-SA 3.0
         "Heckler & Koch MP5-1.jpg"  Samuli Silvennoinen（加工した版）、CC BY-SA 3.0

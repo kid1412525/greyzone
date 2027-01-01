@@ -6,6 +6,8 @@
 
 import { GUN_DMG } from './hp-scale.js';
 import { BARREL_ITEMS, BARREL_LOOT } from './barrels.js';
+import { MASTER_LIVE } from './master-flag.js';
+import { MASTER_PARTS } from './master-parts.js';
 import { ATTACH_EXTRA, ATTACH_LOOT, applyAttachTweaks } from './attach-extra.js';   // foregrips / suppressor variants / thin-rim optics   // weapon-specific barrels (mod slot 'barrel')
 
 import { applyRealAttachments } from './real-attachments.js';   // real product names, magnification, capacity, suppressor size
@@ -755,6 +757,7 @@ export const LOOT_TABLES = {
 for (const [t, w] of [['jacket', 0.05], ['toolbox', 0.10], ['filing', 0.08], ['weaponbox', 0.22], ['military', 0.12], ['safe', 0.10]]) LOOT_TABLES[t].items.push(['w_balisong', w]);
 
 // new attachments (attach-extra.js / barrels.js): 重心安定性 trims + loot-table entries (airdrop.js appends the airdrop ones)
+if (MASTER_LIVE) Object.assign(ITEMS, MASTER_PARTS);   // 羅刹・白虹・宵闇の専用パーツ（討伐工房だけ。戦利品の表には入れない）
 applyAttachTweaks(ITEMS);
 applyRealAttachments(ITEMS);
 for (const src of [ATTACH_LOOT, BARREL_LOOT]) for (const t of ['weaponbox', 'military', 'toolbox']) if (LOOT_TABLES[t] && src[t]) LOOT_TABLES[t].items.push(...src[t]);

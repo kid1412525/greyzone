@@ -228,9 +228,9 @@ export function weaponThumbIcon(item, d, svgFallback) {
 }
 
 /** tools/icons.mjs: every item with a model → [[id, webp data url]]. */
-export async function bakeIcons(quality = 0.86) {
+export async function bakeIcons(quality = 0.86, only = null) {
   if (!init()) throw new Error('no WebGL'); const out = [];
-  for (const [id, d] of Object.entries(ITEMS)) { if (!(d.type === 'weapon' || d.type === 'mod' || d.type === 'melee' || hasProp(id)) || !hasGLB(d, id)) continue; draw({ id }); out.push([id, R.domElement.toDataURL('image/webp', quality)]); }
+  for (const [id, d] of Object.entries(ITEMS)) { if (only && !only.test(id)) continue; if (!(d.type === 'weapon' || d.type === 'mod' || d.type === 'melee' || hasProp(id)) || !hasGLB(d, id)) continue; draw({ id }); out.push([id, R.domElement.toDataURL('image/webp', quality)]); }
   return out;
 }
 
