@@ -5,7 +5,7 @@
 // market hall, harbour office, east fuel pier, boat yard, breakwater + lighthouse, the flats.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
-import { plasticStrips } from './cold-front.js';
+import { plasticStrips, coldStock } from './cold-front.js';
 import { portModels, portStyle, sitModel, facade, townLights, into } from './town-models.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
@@ -430,7 +430,7 @@ function coldStore(w, K, T) {
     if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
     for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.4 + (z + 79) * 0.15, 0.852, z, 0.03);
   } w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
-  T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5);
+  T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5); coldStock(w, H);
   w.lootAt('crate', 19.2, 0, -84.4); w.lootAt('jacket', 22, 0.85, -79); w.lootAt('toolbox', 34.5, 0.85, -74); w.lootAt('medcase', 38.6, 0, -71.2); w.lootAt('crate', 24.4, 0, -69.4, 0.3);
   // machine room
   w.fit('genset', 1, 20.4, 0, -96, 2.2, 2.2, 5, 'metal'); K.cyl(23.6, 0, -98.6, 0.6, 2.6, '#5a7a8a', { seg: 10 }); w.C(23.6, 0, -98.6, 1.1, 2.6, 1.1, 'metal', { visible: false });

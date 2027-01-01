@@ -70,7 +70,7 @@ export const propNoise = () => (PROP_UNIFORMS.uPropNoise.value ||= noiseTexture(
 const RIDGED = /^(spool|hesco|drum|shipcrate)/;
 /** Tint mask, snow on top, wetness and a fine grain that hides the texel size up close. sway: plants move in the wind. */
 /** How rough each pack may look up close (the detail below suits weathered steel, concrete and boards, not desks and lockers). */
-const COARSE = { rail: 0.45, yard: 0.75, trucks: 0.7, lift: 0.35, goods: 0.7, cars: 0.45, site: 0.35, loot: 0.12, loot_sp: 0.12, indoor: 0.10, dress: 0.10 };
+const COARSE = { rail: 0.45, yard: 0.75, trucks: 0.28, lift: 0.35, goods: 0.7, cars: 0.14, site: 0.35, loot: 0.12, loot_sp: 0.12, indoor: 0.10, dress: 0.10 };
 /** How much of the soft edge between paint and rust is broken up into crisp chips and scabs (steel things; the bake is too coarse for them). */
 /** Eleven years on: [how much of the colour is left, how much ash lies on top] (maps with world.ash). What can be searched stays clean and coloured: it reads against the rest. */
 const AGE = { loot: [1, 0.30], loot_sp: [1, 0], plants: [0.95, 0.10], goods: [0.62, 1], dress: [0.66, 0.9], rooms: [0.85, 0.8], lab: [0.88, 0.7], town: [0.85, 0.85], indoor: [0.68, 1], cars: [0.80, 1], trucks: [0.82, 1], lift: [0.86, 0.8], rail: [0.9, 1], yard: [0.80, 1], site: [0.80, 1] };

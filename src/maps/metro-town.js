@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { Marks } from './marks.js';
 import { townLights } from './town-models.js';
+import { gutter, flush } from './harbor-work.js';
 import { tavernRail } from './tavern-paper.js';
 import { addLockedRoom } from '../doors.js';
 import { FH, D, WIN, rectMinus, spans } from './metro-props.js';
@@ -648,14 +649,34 @@ function izakaya(w) {
   tr.wall('leak_c', 'x', -63.822, 30.0, 31.9, 1.7, 3.1, 1, 0.6, { tint: G }); tr.wall('leak_a', 'z', 28.178, -63.6, -61.2, 1.5, 3.1, 1, 0.6, { tint: G }); tr.wall('leak_d', 'z', 37.822, -57.2, -54.9, 1.8, 3.1, -1, 0.55, { tint: G });
 }
 
+/** The drinking lane, both sides: the brick of the hotel patched with mortar, tin and boards, a grated gutter along it, lids of concrete along the other, meters, pipes, units. Nothing here stands further out than a hand below head height. */
+function laneFaces(w, K) {
+  const NC = { collide: false }, Z = -48.15, hs = (w.windows || []).filter((q) => q.axis === 'x' && Math.abs(q.fixed + 48) < 0.3 && q.y0 < 3.2).map((q) => ({ x0: q.a - 0.17, x1: q.b + 0.17, z0: q.y0 - 0.20, z1: q.y1 + 0.16 })), face = (x0, x1, y0, y1, d, mat, color, o) => { for (const q of rectMinus({ x0, x1, z0: y0, z1: y1 }, hs)) if (q.x1 - q.x0 > 0.03 && q.z1 - q.z0 > 0.03) w.B(q.x0, q.z0, Z - d, q.x1, q.z1, Z + 0.01, mat, { ...NC, color, ...o }); };
+  face(32.9, 37.9, 0.34, 2.98, 0.022, 'mplaster', '#9a9384'); face(30.05, 32.9, 0.34, 2.98, 0.030, 'mcorr', '#8b8f8c', { surface: 'metal' }); face(37.9, 39.36, 0.34, 2.30, 0.034, 'msiding', '#8f7a60'); face(37.9, 39.36, 2.30, 2.98, 0.022, 'mplaster', '#8b8477'); face(41.7, 45.9, 0.34, 2.98, 0.022, 'mplaster', '#8f897c');
+  face(32.86, 32.94, 0.34, 2.98, 0.05, 'board', '#5a4a38'); for (const x of [37.86, 39.32]) face(x, x + 0.07, 0.34, 2.33, 0.055, 'board', '#5a4a38'); face(37.9, 39.36, 2.28, 2.36, 0.06, 'board', '#5a4a38');
+  if (!w.props.on) return;
+  // the gutter under the hotel wall, lids along the other side, one of them gone
+  gutter(w, 24.3, -48.42, 46.0, -48.42, 0.030, 0.24); flush(w);
+  for (let x = 24.4, i = 0; x < 45.7; x += 0.605, i++) { const h = w.hash(i, 31), q = 70 + Math.floor(34 * h); if (x > 32.2 && x < 34.7) continue; if (h > 0.94) { w.B(x, 0.022, -51.66, x + 0.595, 0.0235, -51.30, 'paint', { ...NC, color: '#121210' }); continue; } const c = '#' + [q * 1.35, q * 1.32, q * 1.24].map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''); w.B(x, 0.015, -51.66 + 0.012 * (h - 0.5), x + 0.593, 0.034 + 0.005 * w.hash(i, 32), -51.30 + 0.012 * (h - 0.5), 'concrete', { ...NC, color: c }); for (const e of [x + 0.24]) w.B(e, 0.036, -51.50, e + 0.11, 0.0405, -51.465, 'paint', { ...NC, color: '#171714' }); }
+  // patches where the road was opened for the pipes
+  for (const [a, b, c, d, col] of [[34.3, -50.95, 36.6, -49.9, '#5f5e5c'], [28.2, -50.3, 30.9, -49.5, '#a19e97'], [41.2, -50.6, 42.4, -48.7, '#666462']]) w.B(a, 0.018, b, c, 0.0265, d, 'asphalt', { ...NC, color: col });
+  // gas and light: meters, the pipes up to them, a unit over head height with its lagged line
+  const S = -51.85, Bx = (x0, y0, z0, x1, y1, z1, color) => w.B(x0, y0, S + z0, x1, y1, S + z1, 'paint', { ...NC, color }), gas = (x, y) => { Bx(x - 0.125, y, 0.05, x + 0.125, y + 0.30, 0.20, '#8c8e86'); Bx(x - 0.135, y + 0.13, 0.045, x + 0.135, y + 0.15, 0.208, '#74766f'); Bx(x - 0.085, y + 0.185, 0.20, x + 0.085, y + 0.265, 0.209, '#2c2f2e'); Bx(x - 0.055, y + 0.210, 0.209, x + 0.030, y + 0.240, 0.2115, '#c9c6b6'); Bx(x - 0.07, y + 0.04, 0.20, x + 0.05, y + 0.10, 0.2045, '#b59a4a'); for (const s of [-0.075, 0.075]) { Bx(x + s - 0.018, y + 0.30, 0.10, x + s + 0.018, y + 0.44, 0.136, '#a39f92'); Bx(x + s - 0.026, y + 0.30, 0.092, x + s + 0.026, y + 0.33, 0.144, '#6b6a62'); } Bx(x - 0.093, 0.05, 0.02, x - 0.057, y + 0.44, 0.05, '#a39f92'); Bx(x - 0.093, y + 0.41, 0.02, x + 0.093, y + 0.446, 0.136, '#a39f92'); };
+  gas(37.0, 1.22); gas(36.5, 1.22); K.pipe('s', S, 37.45, 0.05, 6.0, '#8a867a', 0.038); K.pipe('s', S, 35.62, 0.05, 2.9, '#6f6a5f', 0.022); K.pipe('s', S, 29.35, 0.05, 6.0, '#8a867a', 0.038); K.rod?.([35.62, 2.92, S + 0.03], [37.45, 2.92, S + 0.03], 0.022, 0.022, '#6f6a5f', { seg: 6 });
+  K.acUnit('s', S, 36.75, 2.42, false); K.acUnit('n', Z, 38.55, 2.48, false); K.acUnit('n', Z, 33.9, 3.55, false); K.pipe('n', Z, 39.15, 0.05, 2.9, '#a8a392', 0.03); K.pipe('n', Z, 33.3, 0.3, 3.6, '#a8a392', 0.03); K.meter('n', Z, 32.3, 1.25);
+  // the sign has lamps of its own, two swan necks; the sky comes down between the eaves on the dark side
+  const L = townLights(w), P = pools(w); for (const x of [32.5, 34.5]) { w.B(x - 0.012, 3.50, S, x + 0.012, 3.53, S + 0.46, 'metal', NC); w.B(x - 0.07, 3.42, S + 0.38, x + 0.07, 3.50, S + 0.52, 'paint', { ...NC, color: '#2f3a36' }); w.B(x - 0.045, 3.395, S + 0.405, x + 0.045, 3.42, S + 0.495, 'tlamp', NC); L.halo(x, 3.38, S + 0.45, 0.8, '#ffcf8c', 1.0); P.wall('x', S + 0.09, x, 2.98, 1.15, 0.62, 1, 2.6, '#ffd7a0'); }
+  L.spot(33.5, 3.30, S + 0.75, 5, 6); L.spot(39.2, 2.95, -50.0, 2.2, 8, false, true);      /* after dark the lantern behind one's back reaches both walls */ P.wall('z', 28.95, -51.4, 4.4, 0.8, 1.3, 1, 0.9, '#ff9a80'); L.day(37.6, 3.2, -50.4, 2.6, 7, true); L.day(30.6, 3.2, -50.2, 2.2, 7, true); P.wall('x', S, 36.6, 1.5, 2.0, 1.3, 1, 0.35, '#ff7a50');
+}
+
 // ------------------------------------------------------------ infill: shop rows, drinking alley, shotengai passage
 function infill(w, K) {
   const G = K.g;
   // the paving is cut round the stairwells: laid over one, the stair looks walled off though it can be walked (A3, 2026-12-27)
-  const alley = (x0, z0, x1, z1, c = '#7d7a70') => { for (const q of rectMinus({ x0, z0, x1, z1 }, [UGR.SB, UGR.SD])) w.B(q.x0, 0, q.z0, q.x1, 0.022, q.z1, 'mpave', { collide: false, color: c, uvs: 0.5 }); };
+  const alley = (x0, z0, x1, z1, c = '#7d7a70', m = 'mpave') => { for (const q of rectMinus({ x0, z0, x1, z1 }, [UGR.SB, UGR.SD])) w.B(q.x0, 0, q.z0, q.x1, 0.022, q.z1, m, { collide: false, color: c, ...(m === 'mpave' ? { uvs: 0.5 } : {}) }); };
   // ---- 飲み屋横丁 north of the hotel: izakaya (2F, enterable) + snack bars (solid)
   const IZA = {
-    x0: 28, z0: -64, x1: 38, z1: -52, floors: 2, mat: 'msiding', color: '#4a3c30', trim: '#1e1814', roof: 'gable', ridge: 'x', shut: 0.6,
+    x0: 28, z0: -64, x1: 38, z1: -52, floors: 2, mat: 'msiding', color: '#665443', trim: '#2b231b', roof: 'gable', ridge: 'x', shut: 0.6,
     doors: [{ side: 's', at: 33.5, w: 2.0 }, { side: 'n', at: 35.5, w: 2.0 }], wins: { s: [WIN(30.4, 1.4, 1.0, 2.2)], n: [], w: false, e: false },
     stairs: { sx: 28.15, sz: -53.5, wood: '#4c3423' }, lit: [0], balconies: [{ side: 'n', L: 1, a0: 30.6, a1: 37, doors: [32.5], color: '#5a4a3a' }],
     inside: (L, y) => {
@@ -676,7 +697,7 @@ function infill(w, K) {
   K.fascia('f_izakaya', 's', -51.85, 33.5, 2.9, 3.4); if (!w.props.on) K.noren('n_sake', 's', -51.85, 33.5, 2.2, 1.8); K.sideSign('v_izakaya', 's', -51.85, 29, 4.4, 0.55);
   for (const x of [31.2, 32.0, 35.0, 35.8]) { K.lantern(x, 2.2, -51.5, 0.34, x === 32.0 || x === 35.0, 0.05); K.fb('s', -51.85, x - 0.012, x + 0.012, 2.46, 2.485, 0, 0.37, 'metal', NC); }
   if (w.props.has('beercase') && w.props.has('beercase_e')) for (const [x, z, n, full] of [[30.18, -51.52, 5, 1], [30.72, -51.50, 3, 0], [29.64, -51.55, 2, 1]]) {      // empties for the brewery's lorry, the top ones never taken in
-    for (let i = 0; i < n; i++) { const top = i === n - 1, k = 0.80 + 0.26 * w.hash(i + n, x * 3); w.props.add(full && top ? 'beercase' : 'beercase_e', x + 0.03 * (w.hash(i, x) - 0.5), 0.022 + i * 0.235, z + 0.03 * (w.hash(x, i) - 0.5), (i % 2 ? PI : 0) + 0.11 * (w.hash(i, n) - 0.5), full && top ? { tint: [0.74 * k, 0.66 * k, 0.60 * k] } : { dye: 1, tint: [0.56 * k, 0.375 * k, 0.115 * k] }); }      /* eleven summers: the yellow has gone */ w.late(() => w.phys.addBox(x - 0.24, 0, z - 0.19, x + 0.24, 0.022 + n * 0.235, z + 0.19, 'metal', { noNav: true })); }
+    for (let i = 0; i < n; i++) { const top = i === n - 1, k = 0.80 + 0.26 * w.hash(i + n, x * 3); w.props.add(full && top ? 'beercase' : 'beercase_e', x + 0.03 * (w.hash(i, x) - 0.5), 0.022 + i * 0.235, z + 0.03 * (w.hash(x, i) - 0.5), (i % 2 ? PI : 0) + 0.11 * (w.hash(i, n) - 0.5), full && top ? { tint: [0.74 * k, 0.66 * k, 0.60 * k] } : { dye: 1, tint: [0.40 * k, 0.300 * k, 0.135 * k] }); }      /* eleven summers: the yellow has gone */ w.late(() => w.phys.addBox(x - 0.24, 0, z - 0.19, x + 0.24, 0.022 + n * 0.235, z + 0.19, 'metal', { noNav: true })); }
   else { K.crates(30.2, -51.5, 4, 11); K.crates(30.8, -51.5, 2, 12); }
   K.fascia('f_izakaya', 'n', -64.15, 33, 2.9, 3.0);
   K.block({ x0: 38.2, z0: -64, x1: 46, z1: -52, h: 6.6, mat: 'mplaster', color: '#a8949a', shops: 'sn', faces: 'nse', signs: ['f_snack', 'f_mahjong', 'f_kissa'], seed: 21, roof: 'flat' });
@@ -687,7 +708,7 @@ function infill(w, K) {
   across(30.45, 3.72, 30.45, 3.72, 0.12); across(33.0, 3.78, 33.6, 3.60, 0.25); across(37.4, 3.78, 37.9, 3.60, 0.25); across(41.8, 3.78, 42.4, 3.60, 0.25); across(45.75, 3.72, 45.75, 3.72, 0.12);
   for (let i = 0; i < 9; i++) K.lantern(31.0 + i * 1.8, 3.25 - Math.sin((i / 8) * PI) * 0.2, -50 + (i % 2 ? 0.05 : -0.05), 0.28, (w.props.on ? [1, 5] : [1, 4, 5]).includes(i));
   K.g.wire(30.45, 3.6, -50, 45.75, 3.6, -50, 0.25);
-  alley(24, -52, 50, -48); alley(24, -66, 28, -52, '#74726a'); alley(46, -48, 50, -24, '#74726a'); if (!w.props.on) K.litter(36, -50, 2.4);
+  alley(24, -52, 50, -48, '#8d8a84', 'asphalt'); laneFaces(w, K); alley(24, -66, 28, -52, '#74726a'); alley(46, -48, 50, -24, '#74726a'); if (!w.props.on) K.litter(36, -50, 2.4);
   G.puddle(47.6, 0.03, -40, 0.8, 1.6);
   K.acUnit('e', 46.15, -30, 0.05, true); K.acUnit('e', 46.15, -31.2, 0.05, true); K.bin(47, -27, '#3a4a6a'); K.cardboard(46.9, -45.4, 0, 2); K.drum(49.2, -46.6, 0, '#3a3a3a');
 

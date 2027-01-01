@@ -22,7 +22,7 @@ function mats() {
 }
 /* one mesh per material for each half of the port (what is behind one's back is not drawn): collected here, built by flush() */
 const add = (w, g, m, n) => { const L = (w._sea ||= new Map()), half = g.attributes.position.getX(0) < 0 ? 'w' : 'e', q = L.get(n + half) || L.set(n + half, { n, m, g: [] }).get(n + half); q.g.push(g.index ? g.toNonIndexed() : g); };
-function flush(w) {
+export function flush(w) {
   for (const { n, m, g } of (w._sea || new Map()).values()) { const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const L = g.map((q) => q.attributes[k].array), a = new Float32Array(L.reduce((s, q) => s + q.length, 0)); let i = 0; for (const q of L) { a.set(q, i); i += q.length; } o.setAttribute(k, new THREE.BufferAttribute(a, k === 'uv' ? 2 : 3)); } const q = new THREE.Mesh(o, m); q.name = n; q.receiveShadow = true; w.objects.add(q); }
   w._sea = null; const all = w._floats || []; w._floats = null; for (const F of [all.filter((f) => f[0] < 0), all.filter((f) => f[0] >= 0)]) { if (!F.length) continue; const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), floatM, F.length), M = new THREE.Matrix4(), c = new THREE.Color(); F.forEach(([x, y, z, k, col, v], i) => { im.setMatrixAt(i, M.makeScale(k * 1.35, k, k).setPosition(x, y, z)); im.setColorAt(i, c.set(col).multiplyScalar(v)); }); im.name = 'floats'; im.receiveShadow = true; w.objects.add(im); }
 }
@@ -129,8 +129,8 @@ export function harborWork(w, K) {
   const salt = (x, z, a, b, r = 0, k = 0.4) => M.blob(x, G, z, a, b, r, k, { film: SALT, rag: 5 }), wet = (x, z, a, b, r = 0, k = 0.55) => M.blob(x, G, z, a, b, r, k * 0.45, { film: WETD, rag: 6.8 }), rust = (x, z, a, b, r = 0, k = 0.5) => M.blob(x, G, z, a, b, r, k, { film: RUST, rag: 0.9 });
   const T = (t, x, y, z, f, h, o) => L.push({ t, at: [x, y, z], f, h, rib: 0, wear: 0.55, ...o }), Y = ['#c9b54a', '#1c1b18', '#1c1b18'], R = ['#d9d6c8', '#a3261c', '#a3261c'], N = ['#d9d6c8', '#1f3b57', '#1f3b57'];
   // foam boxes that have stood here since the last catch: grime from below, brown where the ice melted
-  for (const [x, z, n, y0] of w.fishStacks || []) { const h = w.hash(x, z), top = y0 + n * 0.26, B = [0.040, 0.030, 0.014]; M.blob(x + 0.1 * h, top + 0.012, z, 0.40, 0.24, 0, 0.30 + 0.3 * h, { film: [0.115, 0.092, 0.055], rag: 1 });
-    for (const s of [-1, 1]) { M.wall('x', z + s * 0.30, x - 0.44, x + 0.44, y0, y0 + Math.min(1.1, n * 0.26), s, 0.62, 0.10 + 0.12 * h, B); M.wall('z', x + s * 0.475, z - 0.27, z + 0.27, y0, y0 + Math.min(1.1, n * 0.26), s, 0.62, 0.10 + 0.12 * h, B); } }
+  for (const [x, z, n, y0] of w.fishStacks || []) { const h = w.hash(x, z), top = y0 + n * 0.26, q = 0.53; M.blob(x, y0 + 0.012 + (y0 ? 0 : w.traces.ground(x, z)), z, q, 0.36, 0, 0.75, { rag: 0.05 }); M.blob(x + 0.1 * h, top + 0.012, z, 0.40, 0.24, 0, 0.30 + 0.3 * h, { film: [0.115, 0.092, 0.055], rag: 1 });
+  }      // (no shade on their sides: a plate there stood clear of the boxes, which lie a little askew)
   // the cranes: rust runs out of every joint and stands at the foot
   if (w.traces.on) for (const cx of [27, 47]) for (const lx of [cx - 6.4, cx + 6.4]) for (const lz of [-4, 7.4]) for (const [ax, f, m, o] of [['x', lz - 0.51, lx, -1], ['x', lz + 0.51, lx, 1], ['z', lx - 0.51, lz, -1], ['z', lx + 0.51, lz, 1]]) for (const [y, hy] of [[1.9, 1.35], [5.9, 2.2], [10.4, 2.0]]) for (let i = 0; i < 2; i++) { const h = w.hash(m * 3 + y, f * 7, 5 + i), a = m - 0.46 + 0.5 * i, b = a + 0.26 + 0.2 * h; if (h > 0.3) w.traces.wall('rust', ax, f, a, b, y - hy * (0.45 + 0.55 * h), y, o, 0.95, { flip: h > 0.6, tint: [0.78, 0.42, 0.22] }); }
   // 海岸道路の西口: the sand the last storm threw up, thin, in tongues along the line of weed
@@ -145,6 +145,8 @@ export function harborWork(w, K) {
   coldFront(w, K, M, L);      // the front itself: src/maps/cold-front.js
   for (const x of [22.3, 35.7]) for (const s of [-1, 1]) { L.push({ stripes: 0.2, h: 0.9, at: [x, 0.75, -64.6 + s * 0.104], f: s > 0 ? 's' : 'n', wear: 0.6 }); }
   { const s = [['#3f5a70', 34.2, -66.9], ['#8b7a42', 23.6, -66.9]]; for (const [c, x, z] of s) { w.C(x, 0, z, 1.6, 0.95, 1.1, 'paint', { visible: false, noNav: true }); tub(w, x, z, 1.6, 1.1, 0.95, c); } P('hose', 23.75, -67.84, 0, {}, 1.2); P('brooms', 33.05, -67.8, 0); netHeap(w, 38.4, -66.75, 0.95, 0.70, 0.60, '#6e4a26'); }
+  T('冷凍鮪 10本', 30.985, 0.78, -65.60, 'w', 0.135, { board: ['#cbc4ae', '#22201c', '#22201c'] }); T('灰浦漁協  要冷凍', 30.985, 0.56, -65.60, 'w', 0.07, { board: ['#cbc4ae', '#a3261c', null] });
+  T('冷凍鮪  10本', 31.50, 0.86, -64.985, 's', 0.115, { board: ['#cbc4ae', '#22201c', '#22201c'] }); T('灰浦漁協  要冷凍 −25℃', 31.50, 0.66, -64.985, 's', 0.055, { board: ['#cbc4ae', '#a3261c', null] });
   T('車両停止位置', 23.35, 2.72, -67.84, 's', 0.16, { board: Y }); T('庫内 −25℃  扉はすぐ閉める', 34.1, 2.45, -67.84, 's', 0.13, { board: N }); T('立入禁止', 34.1, 2.12, -67.84, 's', 0.14, { board: R });
 
   // --- 第一倉庫 and the port gate

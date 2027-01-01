@@ -87,13 +87,13 @@ const WALL = `
 // Cast concrete: every form panel (90 × 180 cm) took the cement its own way and shows another part of the photo, fins at the joints, plugged holes of the form ties.
 const FORM_UV = `
   vec2 fxQ = vec2( fxAl / 0.9, ( fxP.y + 0.03 ) / 1.8 ), fxI = floor( fxQ ) + floor( fxN.xz * 2.0 + 0.5 ) * 7.0; float fxK = fxH( fxI );
-  vec2 fxO = fxUp < 0.4 ? vec2( fxK, fract( fxK * 57.31 ) ) * uFX : vec2( 0.0 );
+  vec2 fxO = fxUp < 0.4 ? vec2( fxK, 0.0 ) * uFX : vec2( 0.0 );
 `;
 const FORM = `
   if ( fxUp < 0.4 ) {
     vec2 p = vec2( fxAl, fxP.y + 0.03 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ), f = fract( fxQ ), e = min( f, 1.0 - f ) * vec2( 0.9, 1.8 ); float a = max( w.x, w.y );
-    diffuseColor.rgb *= 1.0 + ( fxK - 0.5 ) * 0.20 * uFX;
-    float j = max( fxLn( e.x, 0.0020, w.x ), fxLn( e.y, 0.0024, w.y ) ), sm = exp( - min( e.x, e.y ) * 38.0 );
+    diffuseColor.rgb *= 1.0 + ( fxK - 0.5 ) * 0.07 * uFX;
+    float j = max( 0.6 * fxLn( e.x, 0.0018, w.x ), fxLn( e.y, 0.0040, w.y ) ), sm = exp( - min( e.x * 2.2, e.y ) * 30.0 );      // one lift of 1.8 m after the other: the level joint is the one you see
     diffuseColor.rgb *= 1.0 - ( 0.55 * j + 0.13 * sm ) * uFX;
     #ifdef FX_TIES
       vec2 c = ( fract( p / vec2( 0.45, 0.60 ) ) - 0.5 ) * vec2( 0.45, 0.60 ); float r = length( c ), hole = ( 1.0 - smoothstep( 0.0135 - a * 0.5, 0.0135 + a * 0.5, r ) ) * min( 1.0, 0.020 / a ) * smoothstep( 0.014, 0.006, a );
@@ -304,7 +304,7 @@ const ASHES = `
   { float g_, fxSlush = 0.0; vec2 k_ = ashAt( fxP, fxN.y, g_ ) * ( 1.0 - fxPud ) * uFX * FX_ASH; if ( k_.x + k_.y > 0.0 ) {
       if ( uAshS > 0.5 && ashIn < 0.5 ) { float far = smoothstep( 90.0, 30.0, vViewPosition.z ), th = ashV + ( g_ - 0.5 ) * 0.10;      // snow: thin and see-through at its rim, the ground dark and wet just outside it, older and greyer where it is shallow
         k_.x = smoothstep( 0.46, 0.57, th ) * ( 0.86 + 0.14 * smoothstep( 0.5, 0.66, th ) ) * uFX; k_.y *= 0.55; float wr = smoothstep( 0.24, 0.46, th ) * ( 1.0 - k_.x );
-        diffuseColor.rgb *= 1.0 - 0.38 * wr; k_.x *= 0.80 + 0.20 * smoothstep( 0.52, 0.70, th ); fxSlush = 1.0 - smoothstep( 0.50, 0.74, th + ( fx2.g - 0.5 ) * 0.10 ); fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; }
+        diffuseColor.rgb *= 1.0 - 0.52 * wr; k_.x *= 0.80 + 0.20 * smoothstep( 0.52, 0.70, th ); fxSlush = 1.0 - smoothstep( 0.50, 0.74, th + ( fx2.g - 0.5 ) * 0.10 ); fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; }
       else if ( ashIn < 0.5 ) { float th = ashV + ( g_ - 0.5 ) * 0.16; k_.x = smoothstep( 0.50, 0.62, th ) * 0.94 * uFX; diffuseColor.rgb *= 1.0 - 0.30 * smoothstep( 0.40, 0.52, th ) * ( 1.0 - k_.x ); fxSnowV = smoothstep( 0.48, 0.95, th ) * 0.42 * smoothstep( 60.0, 20.0, vViewPosition.z ); } /* ash: dry, a clear edge one sees the thickness of */  vec3 c_ = ashColor() * mix( vec3( 1.0 ), vec3( 0.44, 0.43, 0.40 ), fxSlush ) * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
       diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.62 ), c_, k_.x ); fxAsh = k_.x; fxDull = max( fxDull, max( k_.x, k_.y * 0.8 ) * ( 1.0 - fxWet ) ); fxGloss *= 1.0 - max( k_.x, k_.y ); } }
   diffuseColor.rgb *= 1.0 - 0.36 * exp( - fxNr * 1.7 ) * step( fxNr, 2.5 );      // … and half the sky is hidden there
@@ -313,7 +313,7 @@ const ROUGH = `
   roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.52, fxWet ); roughnessFactor = mix( roughnessFactor, 0.035, fxPud ); roughnessFactor = mix( roughnessFactor, 0.92, fxDull ); roughnessFactor *= 1.0 - 0.45 * fxGloss;`;
 const NORMAL = `
   normal = normalize( mix( normal, nonPerturbedNormal, clamp( fxPud * 0.96 + fxWet * 0.25 + fxAsh * 0.75 + FX_FLAT, 0.0, 1.0 ) ) );
-  if ( fxSnowV > 0.0 && fxUp > 0.8 ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ) * faceDirection, hh = fxSnowV * 0.085; vec3 gr = sign( dt ) * ( dFdx( hh ) * r1 + dFdy( hh ) * r2 );      // its thickness catches the light
+  if ( fxSnowV > 0.0 && fxUp > 0.8 ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ) * faceDirection, hh = fxSnowV * 0.135; vec3 gr = sign( dt ) * ( dFdx( hh ) * r1 + dFdy( hh ) * r2 );      // its thickness catches the light
     normal = normalize( max( abs( dt ), 1e-6 ) * normal - gr * min( 1.0, 0.9 * max( abs( dt ), 1e-6 ) / max( length( gr ), 1e-9 ) ) ); }
   #ifdef FX_BUMP
     normal = normalize( normal + ( viewMatrix * vec4( tdN, 0.0 ) ).xyz );

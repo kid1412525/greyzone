@@ -5,11 +5,12 @@
 // Off in 画質「低」 and on phones.
 // ============================================================
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { lightVolumeShader, fewLights } from '../light-volume.js';
 import { propBox } from '../prop-models.js';
-import { blanket, blanketH, clods, crown, caps, Field } from './blanket.js';
+import { blanket, blanketH, clods, crown, caps, icicles, Field } from './blanket.js';
+import { Marks } from './marks.js';
 import { lying } from './blanket-yards.js';
 import { netWall, netHeap, tub, floats } from './harbor-work.js';
 import { townLights, into } from './town-models.js';
@@ -39,6 +40,15 @@ export function power(w, g, l, to) {
   const d = Math.hypot(to[0] - l[0], to[1] - l[2]) || 1, L = townLights(w), X = l[0] + (to[0] - l[0]) / d * 0.5, Z = l[2] + (to[1] - l[2]) / d * 0.5; L.spot(X, l[1] + 1.55, Z, 13, 16); L.halo(X, l[1] + 1.6, Z, 1.8, '#ffe2b4', 1.6);
 }
 
+/** Cement bags that slid off the load or were thrown down beside it: no two lie the same way, one has burst. */
+function sacks(w, x, z) {
+  if (w._ghost) return; const c = new THREE.Color(), L = []; [[-0.16, 1.15, -0.30, 0.35, 0.05], [0.22, 1.16, 0.28, -0.55, -0.07], [-0.02, 1.26, 0.02, 1.25, 0.12], [0.86, 0.01, 0.34, 0.9, 0], [0.92, 0.01, -0.36, 2.0, 0], [0.84, 0.13, -0.02, 1.4, 0.16], [-0.25, 0.01, 0.98, 0.25, 0]].forEach(([a, y, b, yaw, tilt], n) => {
+    let g = new THREE.BoxGeometry(0.60, 0.13, 0.38, 20, 4, 14); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const p = g.attributes.position, C = new Float32Array(p.count * 3), h = (k) => w.hash(n * 3.7, k, 47), t = 0.55 + 0.25 * h(1); for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getZ(i), q = p.getY(i), e = Math.max(Math.abs(u) / 0.30, Math.abs(v) / 0.19); p.setY(i, 0.065 + q * (1.12 - 0.80 * e ** 5) + (q > 0 ? 0.014 * Math.sin(u * 19 + n * 2.1) * Math.cos(v * 15 + n) : 0)); p.setX(i, u * (1 + 0.04 * Math.sin(v * 21 + n))); p.setZ(i, v * (1 + 0.07 * Math.sin(u * 13 + n * 1.7)));
+      c.set(Math.abs(u) > 0.235 ? '#6e2d28' : Math.abs(v) < 0.05 && Math.abs(u) < 0.15 && q > 0.03 ? '#4a4840' : '#857b68').multiplyScalar(t * (q < -0.02 ? 0.62 : 1)); C.set([c.r, c.g, c.b], i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, tilt * 0.6)).setPosition(x + a, y, z + b)); L.push(g.index ? g.toNonIndexed() : g); });
+  const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }); mt.onBeforeCompile = (sh) => { lightVolumeShader(sh); fewLights(sh); }; mt.customProgramCacheKey = () => 'sacks'; const m = new THREE.Mesh(mergeGeometries(L), mt); m.name = 'sacks'; m.castShadow = m.receiveShadow = true; w.objects.add(m);
+}
+
 /** What is painted on it: a red tank, light panels with louvres. In plain black it fell apart into loose dark plates as soon as snow or ash lay on its top. */
 function housing(w) {
   const L = [], c = new THREE.Color(), B = propBox('generator'), W = B.max.x - B.min.x, D = B.max.z - B.min.z, T = B.max.y, cx = (B.min.x + B.max.x) / 2, cz = (B.min.z + B.max.z) / 2;
@@ -62,7 +72,7 @@ export const SHAKO = [93.5, 26.72, 129.3, 39.2];
 export function shakoWork(w) {
   if (!w.props.on) return; townLights(w).spot(104.75, 2.48, 23.4, 11, 13);      // the ceiling lamp that hangs there, burning by day
   // what was still to go on the pickup: two loads side by side, in line with its tail
-  w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 3, nz: 2, seed: 2, gone: 1, crush: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' });
+  w.solid('pallet', 111.95, 0, 33.35, 0, {}, true); cartons(w, [{ x: 111.95, z: 33.35, y: 0.15, nx: 2, ny: 3, nz: 2, seed: 2, gone: 1, crush: 1 }]); w.fit('load_sacks', 1, 113.5, 0, 33.5, 1.2, 1.15, 1.3, 'wood', { color: '#9a8562' }); sacks(w, 113.5, 33.5);
   w.solid('compressor', 107.42, 0.04, 24.0, 0, {}, true); w.solid('gascyl', 107.5, 0.04, 22.6, 0.3, {}, true);
   const P = pools(w); P.door(104.75, 26.55, 0, 1, 2.5, 5.6, 1.9, '#ffc488', 3.1, 0.36); P.spot(104.6, 24.4, 2.2, 0.7, '#ffc88c', 0.6);
   w.solid('suitcase_b', 112.35, -0.03, 30.45, 0.55, { tint: '#8a6a58' }, true);      // it fell open behind the pickup, and nobody came back for it: half under by now
@@ -75,12 +85,12 @@ export function shakoAsh(w) {
   F.wheels([[92, 37.2], [101, 36.6], [108, 36.9], [118, 37.8], [131, 38.2]], { gauge: 1.6, wd: 0.5, k: 0.95, ridge: 0.016, bed: 0.003 }).wheels([[111.35, 24], [111.3, 29], [109.6, 33.2], [103, 36.0], [92, 36.2]], { gauge: 1.45, wd: 0.4, k: 0.9, ridge: 0.016, bed: 0.003 });
   F.feet([[99, 27.4], [104, 28.6], [111, 28.4], [118, 28.0], [126, 29]], { wd: 0.9, k: 0.85, bed: 0.003 }); F.things(...R); F.boxes = F.boxes.filter((q) => !(112.35 > q.x0 && 112.35 < q.x1 && 30.45 > q.z0 && 30.45 < q.z1));      // the case lies in it
   // banks of its own between the tracks: a long gentle side to the wind, a steep one away from it, a crest one can follow with the eye. [middle x, z, half length, half width, height, turned]
-  const BANKS = [[100.6, 31.4, 3.4, 1.05, 0.21, 0.35], [107.6, 30.6, 2.6, 0.85, 0.17, 0.10], [115.6, 31.6, 3.0, 1.0, 0.22, 0.42], [106.6, 34.9, 2.4, 0.7, 0.14, 0.55], [113.9, 34.9, 1.7, 0.7, 0.20, 0.25], [120.6, 30.6, 3.2, 1.1, 0.24, 0.3], [97.4, 34.4, 2.6, 0.8, 0.16, 0.4], [123.6, 34.4, 2.8, 0.9, 0.18, 0.2]];
+  const BANKS = [[101.5, 27.55, 1.5, 0.55, 0.26, 0], [114.7, 27.5, 1.7, 0.55, 0.28, 0], [121.3, 27.55, 1.8, 0.6, 0.30, 0], [126.4, 28.1, 2.4, 0.9, 0.34, 0.1], [113.0, 34.9, 1.5, 0.45, 0.16, 0.05]];      // in the corners and against the piers, nowhere in the open: there the wheels and the wind keep the asphalt bare
   const banks = (x, z) => { let h = 0, dark = 0; for (const [cx, cz, a, b, k, r] of BANKS) { const dx = x - cx, dz = z - cz, c = Math.cos(r), s = Math.sin(r), u = (dx * c + dz * s) / a, v = (dz * c - dx * s) / b + 0.45 * u * u + 0.5 * (F.n(x, z, 1.5, 40) - 0.5); if (Math.abs(u) > 1.05 || Math.abs(v) > 2) continue; const e = 1 - u * u, p = v < 0 ? sm(-1.35, 0.05, v) : 1 - sm(0.0, 0.42, v); if (e > 0) { const q = k * p * e ** 0.7 * (0.75 + 0.5 * F.n(x, z, 0.9, 41)); if (q > h) { h = q; dark = v > 0 ? e * sm(0.0, 0.12, v) * 0.75 : 0; } } } return [h * sm(0.05, 0.5, F.near(x, z)), dark]; };
   const depth = (x, z) => {
     const dw = z - 26.72, dd = Math.min(...doors.map((c) => Math.abs(x - c))), pier = sm(2.2, 2.7, dd), q = F.near(x, z); if (q <= 0) return -0.02;
-    let d = 0.026 + 0.060 * (F.n(x, z, 3.6) - 0.46) + 0.020 * (F.n(x, z, 1.0, 1) - 0.5); d -= 0.060 * sm(0.50, 0.74, F.n(x, z, 5.4, 2));
-    d += (0.14 + 0.26 * F.n(x, 1.5, 1.7, 3)) * Math.exp(-((Math.max(0, dw) / (0.42 + 0.5 * F.n(x, 4.5, 2.6, 4))) ** 1.3)) * pier; d -= 0.05 * (1 - sm(0.2, 1.6, dw)) * (1 - pier);
+    let d = -0.052 + 0.016 * (F.n(x, z, 1.0, 1) - 0.5) + 0.060 * sm(0.50, 0.86, F.n(x * 0.30 + z * 0.1, z * 1.25, 1.5, 2) * 0.72 + F.n(x, z, 4.4, 5) * 0.34);
+    d += (0.22 + 0.26 * F.n(x, 1.5, 1.7, 3)) * Math.exp(-((Math.max(0, dw) / (0.46 + 0.5 * F.n(x, 4.5, 2.6, 4))) ** 1.3)) * pier; d -= 0.05 * (1 - sm(0.2, 1.6, dw)) * (1 - pier);
     if (q < 1.6) { const p = F.near(x - 0.45, z - 0.35), lee = sm(0.10, -0.45, p - q); d += 0.24 * Math.exp(-q / 0.42) * lee * (0.5 + 0.9 * F.n(x, z, 0.6, 8)) - 0.05 * Math.exp(-q / 0.25) * (1 - lee); }      // the wind came from the corner of the sheds: a tail behind everything, swept bare in front
     d -= 0.10 * (1 - rim(x, z, [R[0], 0, R[2], R[3]], 2.6)); const o = F.driven(x, z, d); o[0] -= 0.40 * Math.exp(-(((x - 107.92) / 0.62) ** 4 + ((z - 27.35) / 0.55) ** 4));      // the tyres stand on the ground, not on a white plate
     { const [h, dark] = banks(x, z); o[0] += h; if (h > 0.03) o[1] = Math.max(o[1] * (1 - 0.8 * sm(0.03, 0.10, h)), dark); const r = Math.hypot(x - 112.45, z - 30.65) + 0.35 * (F.n(x, z, 0.5, 44) - 0.5); o[0] = Math.max(o[0], 0.125 * sm(1.35, 0.25, r) - 0.004); } return o;
@@ -115,12 +125,24 @@ export function plain(w, x, y, z, B) { for (const [a, b, c, d, e, f, color] of B
 export function honkanWork(w) { if (!w.props.on) { plain(w, 13.0, w.traces.ground?.(13.0, -14.4) || 0, -14.4, [[-1.45, 0, -0.50, 1.45, 0.20, 0.50, '#2c2f2e'], [-1.35, 0.20, -0.42, 0.75, 1.10, 0.42, '#4d5b47'], [0.80, 0.20, -0.46, 1.10, 1.45, 0.46, '#4d5b47'], [-0.45, 1.10, -0.25, 0.05, 1.60, 0.25, '#8d9088']]); return; } const L = townLights(w), P = pools(w), g = (x, z) => w.traces.ground?.(x, z) || 0; L.spot(0, 2.7, -14.6, 12, 15); /* the batten under the porch */
   P.door(0, -15.7, 0, 1, 1.6, 7.5, 0.80, '#ffc588', 3.0); P.wall('x', -15.78, 0, 2.3, 4.8, 2.6, 1, 1.3, '#ffc27c', 0.02, 1, true); P.door(-9, -15.7, 0, 1, 1.1, 3.6, 0.25, '#ffcf98', 2.6); P.wall('x', -15.78, -9, 1.6, 1.7, 1.25, 1, 2.0, '#ffc27c', 0.02, 1, true);      // somebody left the desk lamp on
   // it ran on its own power at the end: the set stands by the wall, a lamp on a tripod lights the steps and the way in
-  w.solid('genset', 13.0, g(13.0, -14.4), -14.4, 0, {}, true); const lx = 7.35, lz = -12.35, ly = g(lx, lz); w.solid('worklight', lx, ly - 0.03, lz, -1.05, {}, true); lampFaces(w, lx, ly - 0.03, lz, -1.05); w._lampAt = [lx, lz]; L.spot(lx - 0.55, ly + 1.75, lz + 0.1, 2.8, 12); L.halo(lx - 0.12, ly + 1.62, lz + 0.05, 1.9, '#ffe2b4', 1.7); P.spot(lx - 3.0, lz + 0.7, 4.4, 0.55, '#ffd29a', 0.12);      // beside the way, not in it
+  w.solid('genset', 13.0, g(13.0, -14.4), -14.4, 0, {}, true); const lx = 7.35, lz = -12.35, ly = g(lx, lz); reveals(w); w.solid('worklight', lx, ly - 0.03, lz, -1.05, {}, true); lampFaces(w, lx, ly - 0.03, lz, -1.05); w._lampAt = [lx, lz]; L.spot(lx - 0.55, ly + 1.75, lz + 0.1, 2.8, 12); L.halo(lx - 0.12, ly + 1.62, lz + 0.05, 1.9, '#ffe2b4', 1.7); P.spot(lx - 3.0, lz + 0.7, 4.4, 0.55, '#ffd29a', 0.12);      // beside the way, not in it
   (w.cords ||= []).push([[11.33, g(11.3, -14.0), -13.95], [lx, ly, lz], 0.021]);
   // after dark: a lamp under the eaves on the left, the light of it on the wall and on the trodden snow in front
   L.wall(-15.2, 4.15, -15.78, 0, 1, 4.5, 17); P.wall('x', -15.78, -15.2, 3.0, 5.4, 3.4, 1, 0.9, '#ffd2a0', 0.02, 0); P.spot(-13.6, -11.8, 8.0, 1.0, '#ffd7ac', 0); P.spot(-6.0, -4.6, 6.5, 0.9, '#ffdcb8', 0);
   // the guards burned pallets in a drum: cold now, the snow gone round it, what was left to burn beside it
   w.solid('drum', -8.3, g(-8.3, -10.2), -10.2, 0.7, { tint: '#5a3a28' }, true); for (let i = 0; i < 2; i++) w.solid('pallet', -9.9 + 0.05 * i, g(-9.9, -11.2) + 0.15 * i, -11.2 - 0.04 * i, 0.25 + 0.06 * i, {}, true);
+}
+const panes = (w) => (w.windows || []).filter((q) => q.axis === 'x' && Math.abs(q.fixed + 16) < 0.3 && q.a > -36 && q.b < 36 && q.y0 > 0.4 && q.y0 < 9);
+/** A cast surround, a hand deep, round every window of the front: the glass lies in it and has a shadow of its own. */
+function reveals(w) {
+  const o = { ...NC, color: '#a8a498' }, B = (a, b, c, d, e) => w.B(a, b, -15.79, c, d, -15.78 + e, 'concrete', o); for (const q of panes(w)) { B(q.a - 0.17, q.y0 - 0.02, q.a - 0.02, q.y1 + 0.15, 0.115); B(q.b + 0.02, q.y0 - 0.02, q.b + 0.17, q.y1 + 0.15, 0.115); B(q.a - 0.02, q.y1 + 0.02, q.b + 0.02, q.y1 + 0.15, 0.115); B(q.a - 0.24, q.y1 + 0.15, q.b + 0.24, q.y1 + 0.19, 0.165); }
+}
+/** Where the water runs: from both ends of every sill and hood, off the joint under the roof over the door; the wall beneath a sill stays dark. */
+function runs(w) {
+  const M = new Marks(w), f = -15.78, D = [0.050, 0.046, 0.040], h = (a, b) => w.hash(a * 3.1, b * 1.7, 53), run = (x, y, l, wd, k, c = D) => M.spot('x', f, x, y - l * 0.42, wd, l * 0.62, 1, k, { film: c, rag: 0.7 });
+  for (const q of panes(w)) { const s = q.y0 - 0.06; M.wall('x', f, q.a - 0.1, q.b + 0.1, Math.max(0.1, s - 0.55), s, 1, 0, 0.42); for (const [x, i] of [[q.a - 0.13, 0], [q.a - 0.06, 1], [q.b + 0.06, 2], [q.b + 0.13, 3]]) run(x, s, Math.min(s - 0.1, 0.5 + 1.3 * h(x, i)), 0.035 + 0.04 * h(i, x), 0.75); for (let i = 0; i < 4; i++) run(q.a + (q.b - q.a) * h(i, q.a), s, Math.min(s - 0.1, 0.25 + 0.5 * h(q.a, i + 9)), 0.03, 0.45); M.wall('x', f + 0.012, q.a, q.b, q.y1 - 0.35, q.y1, 1, 0, 0.5);
+    run(q.a - 0.2, q.y1 + 0.15, 0.7, 0.03, 0.5); run(q.b + 0.2, q.y1 + 0.15, 0.9, 0.03, 0.5); }
+  for (const x of [-4.02, 4.02]) { run(x, 3.2, 1.9, 0.10, 0.8); run(x * 1.02, 3.1, 1.1, 0.05, 0.7, [0.10, 0.052, 0.026]); } M.wall('x', f, -36, 36, 0.02, 0.75, 1, 0.5, 0); M.done();
 }
 /** The glass of the two heads, alight (they burn by day, too: nobody was left to switch them off). */
 function lampFaces(w, x, y, z, yaw) {
@@ -133,11 +155,10 @@ export function honkanSnow(w) {
   // the way everybody took: to the tents on the left. Trodden down over its whole width, no ridge left between two rows; the prints are single ones
   const WAY = [[-0.2, -13.6], [-1.2, -10.8], [-3.6, -8.2], [-8.4, -6.0], [-18, -4.5], [-32, -3.9]], way = (x, z) => { let m = 1e9; for (let i = 1; i < WAY.length; i++) { const [ax, az] = WAY[i - 1], ex = WAY[i][0] - ax, ez = WAY[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez))); m = Math.min(m, Math.hypot(x - ax - ex * t, z - az - ez * t)); } return m; }, fire = (x, z) => Math.hypot(x + 8.0, z + 9.6);
   // (off: in deep snow everybody treads where somebody trod before, three files side by side)
-  const W = (pts, sole, o) => ({ pts, sole, ...o }), off = (k0, s = 0) => { const f = [-0.82, 0.04, 0.86].reduce((a, b) => (Math.abs(b - k0) < Math.abs(a - k0) ? b : a)), k = f + (k0 - f) * 0.30; return WAY.map(([x, z], i) => [x + 0.35 * k + s * 0.05 * Math.sin(i * 2.1 + k0 * 5), z + k + s * 0.07 * Math.sin(i * 1.7 + k0 * 9)]); }, back = (p) => [...p].reverse();
+  const W = (pts, sole, o) => ({ pts, sole, ...o }), off = (k0, s = 0) => { const f = [-0.82, 0.04, 0.86].reduce((a, b) => (Math.abs(b - k0) < Math.abs(a - k0) ? b : a)), k = f + (k0 - f) * 0.62; return WAY.map(([x, z], i) => [x + 0.35 * k + s * 0.05 * Math.sin(i * 2.1 + k0 * 5), z + k + s * 0.07 * Math.sin(i * 1.7 + k0 * 9)]); }, back = (p) => [...p].reverse();
   footprints(w, [-30, -15.4, 9, 8], [
     W(off(-0.9, 1), 2, { old: 0.9, size: 1.04, stride: 0.62 }), W(back(off(0.8, 1)), 0, { old: 0.8, stride: 0.70 }), W(off(0.1, 1), 1, { old: 0.7, size: 0.92, stride: 0.58 }), W([[1.4, -14], [1.0, -9], [2.4, -2], [3.0, 8]], 0, { old: 0.6 }),
     W([[-7.2, -7.2], [-7.6, -8.6], [-9.0, -9.2], [-9.4, -10.4], [-8.7, -11.4], [-7.4, -11.2], [-7.0, -10.0], [-7.6, -9.0], [-8.6, -8.8]], 2, { old: 0.4, stride: 0.42, wide: 0.13 }), W([[-3.2, -8.6], [-5.4, -9.6], [-7.0, -9.8], [-7.1, -10.8], [-8.2, -11.6], [-9.2, -11.0]], 0, { old: 0.3, stride: 0.5 }),
-    W(off(0.25, 1), 0, { old: 0.6, stride: 0.6 }), W(back(off(-0.3, 1)), 1, { old: 0.6, size: 0.9, stride: 0.52 }), W(off(-0.05, -1), 2, { old: 0.5, stride: 0.57 }), W(back(off(0.5, -1)), 3, { old: 0.5, size: 0.9, stride: 0.5 }),
     W(off(0.45), 3, { size: 0.84, stride: 0.54, wide: 0.075, deep: 0.026, old: 0.2 }), W(off(0.95, -1), 1, { size: 0.70, stride: 0.44, wide: 0.07, deep: 0.022, old: 0.2 }), W(off(-0.55), 0, { size: 1.06, stride: 0.74, wide: 0.12, deep: 0.042, drag: 0.4 }), W(back(off(-0.1, -1)), 2, { size: 1.0, stride: 0.66, deep: 0.038 }), W(off(-1.35, 1), 0, { stride: 0.72, deep: 0.036 }), W(back(off(1.3, 1)), 1, { size: 0.98, stride: 0.68 }),
     W([[-0.6, -14], [-0.9, -9], [-0.2, -2], [-0.8, 8]], 1, { stride: 0.7 }), W([[0.9, -14.4], [4.0, -11.2], [6.4, -11.0], [7.2, -11.4]], 0, { stride: 0.6 }), W([[6.6, -11.2], [3.0, -9.6], [0.6, -11.4]], 0, { stride: 0.78, deep: 0.04 }), W([[-2.2, -11.2], [-4.6, -12.9], [-8.6, -13.9], [-9.6, -14.2]], 2, { stride: 0.55, deep: 0.045, drag: 0.5 }), W([[-10, -14], [-11.6, -10.6], [-12.4, -6.2]], 2, { stride: 0.7, deep: 0.045, drag: 0.4 }), W([[-13.5, -4.6], [-10.2, -1.2], [-6.2, 2.4], [-3.4, 8]], 0, { size: 1.05, stride: 0.8, deep: 0.05, wide: 0.12, drag: 0.7 })]);
   F.things(...R); { const [a, b] = w._lampAt; F.boxes = F.boxes.filter((q) => !(a > q.x0 && a < q.x1 && b > q.z0 && b < q.z1)); }      // it lies between the legs of the lamp as well
@@ -146,7 +167,7 @@ export function honkanSnow(w) {
     let d = 0.15 + 0.045 * (F.n(x, z, 4.6) - 0.42) + 0.012 * (F.n(x, z, 0.9, 1) - 0.5); { const u = x * 0.80 + z * 0.60, v = z * 0.80 - x * 0.60, r = F.n(u, v * 0.30, 0.62, 21) * 0.65 + F.n(u, v * 0.42, 1.5, 22) * 0.55; d += 0.016 * (sm(0.42, 0.66, r) - 0.45); }
     d -= 0.17 * sm(4.6, 2.9, Math.abs(x - 0.2) + 0.7 * (F.n(x, z, 1.1, 30) - 0.5)) * sm(-16, -13, z);                                      // the road was cleared …
     for (const e of [-4.7, 5.0]) d += (0.12 + 0.26 * F.n(z, e, 2.1, 31)) * Math.exp(-(((x - e - 0.5 * (F.n(z, e, 1.4, 32) - 0.5)) / 0.62) ** 2)) * sm(-11.4, -9.6, z) * (e > 0 ? sm(-4.6, -3.2, z) : 1 - 0.85 * Math.exp(-(((z + 7.6) / 2.0) ** 2)));      // … and the banks stayed
-    d += (0.22 + 0.30 * F.n(x, 1.5, 2.3, 3)) * Math.exp(-((dw / (0.7 + 0.6 * F.n(x, 4.5, 3.1, 4))) ** 1.35)) * sm(4.2, 5.4, Math.abs(x)) * (0.75 + 0.9 * sm(0.52, 0.78, F.n(x, 9.5, 3.4, 60))); d += 0.10 * Math.exp(-((Math.hypot(x - w._lampAt[0], z - w._lampAt[1]) / 0.62) ** 2));
+    d += (0.34 + 0.44 * F.n(x, 1.5, 2.3, 3)) * Math.exp(-((dw / (0.8 + 0.8 * F.n(x, 4.5, 3.1, 4))) ** 1.35)) * sm(4.2, 5.4, Math.abs(x)) * (0.75 + 0.9 * sm(0.52, 0.78, F.n(x, 9.5, 3.4, 60))); d += 0.10 * Math.exp(-((Math.hypot(x - w._lampAt[0], z - w._lampAt[1]) / 0.62) ** 2));
     { const t = sm(2.5, 1.35, way(x, z) + 0.9 * (F.n(x, z, 1.1, 61) - 0.5) + 0.3 * (F.n(x, z, 0.35, 62) - 0.5)), u = sm(2.7, 1.3, fire(x, z) + 0.8 * (F.n(x, z, 0.9, 63) - 0.5)), k = Math.max(t, u * 0.8); d += k * (0.066 + 0.020 * (F.n(x, z, 0.8, 64) - 0.5) + 0.012 * (F.n(x, z, 0.3, 65) - 0.5) - d) * (0.88 + 0.12 * F.n(x, z, 1.6, 66)); }
     if (q < 1.6) d += 0.18 * Math.exp(-q / 0.34) * (0.6 + 0.8 * F.n(x, z, 0.7, 8)); const e = Math.hypot(x + 8.3, z + 10.2) + 0.34 * (F.n(x, z, 0.8, 50) - 0.5); d -= 0.13 * (1 - sm(0.45, 1.25, e)) - 0.035 * Math.exp(-(((e - 1.28) / 0.17) ** 2)); d -= 0.24 * (1 - rim(x, z, [R[0], -99, R[2], R[3]], 3.4));
     // away from the cleared road nothing wears through to the ground: trodden and thawed snow freezes to a grey crust
@@ -155,7 +176,7 @@ export function honkanSnow(w) {
   blanket(w, { x0: R[0], z0: R[1], x1: R[2], z1: R[3], step: 0.19, kind: 'snow', depth });
   const C = [], h = (i, k) => w.hash(i, k, 43); for (let i = 0; i < 70; i++) { const e = i % 2 ? -4.7 : 5.0, x = e + (e > 0 ? -1 : 1) * (0.5 + 0.8 * h(i, 1) ** 1.5), z = (e > 0 ? -3.2 : -9.4) + (e > 0 ? 10 : 16) * h(i, 2); if (F.near(x, z) < 0.2) continue; C.push([x, blanketH(w.blankets, x, z) + w.traces.ground(x, z), z, 0.02 + 0.055 * h(i, 3) ** 2, h(i, 4) < 0.3 ? 0.6 : 0]); } clods(w, 'snow', C);
   // what looks up is white: the canopy, the board over it, the sills, the set, the pallets, the drum's rim, the bags
-  const L = [[-3.97, -15.68, 3.97, -13.63, 3.25, 0.050]]; for (const q of w.windows || []) if (q.axis === 'x' && Math.abs(q.fixed + 16) < 0.3 && q.a > -36 && q.b < 36 && q.y0 > 0.4 && q.y0 < 9) L.push([q.a - 0.11, -15.79, q.b + 0.11, -15.615, q.y0, 0.055]); { const N = (x) => F.n(x, 3.3, 5.2, 70) * 0.75 + F.n(x, 7.7, 1.6, 71) * 0.4; for (let x = -35.6; x < 35.4; x += 1.9) { const hit = w.phys.raycast(x + 0.9, 30, -16.0, 0, -1, 0, 30); if (!hit || 30 - hit.t < 5) continue; const h = 0.06 + 0.46 * sm(0.42, 0.95, N(x)); L.push([x, -16.18, x + 2.1, -15.80, 30 - hit.t, h]); } }      // along the edge of the roof
+  const L = [[-3.97, -15.68, 3.97, -13.61, 3.25, 0.17]], ice = [[-3.95, -13.615, 3.95, -13.615, 3.02, 0.46]]; for (const q of panes(w)) { L.push([q.a - 0.11, -15.79, q.b + 0.11, -15.60, q.y0, 0.10], [q.a - 0.23, -15.79, q.b + 0.23, -15.625, q.y1 + 0.19, 0.075]); ice.push([q.a - 0.20, -15.635, q.b + 0.20, -15.635, q.y1 + 0.155, 0.20]); } icicles(w, ice); runs(w); { const N = (x) => F.n(x, 3.3, 5.2, 70) * 0.75 + F.n(x, 7.7, 1.6, 71) * 0.4; for (let x = -35.6; x < 35.4; x += 1.9) { const hit = w.phys.raycast(x + 0.9, 30, -16.0, 0, -1, 0, 30); if (!hit || 30 - hit.t < 5) continue; const h = 0.06 + 0.46 * sm(0.42, 0.95, N(x)); L.push([x, -16.18, x + 2.1, -15.80, 30 - hit.t, h]); } }      // along the edge of the roof
   caps(w, 'snow', L);
   crown(w, 'snow', lying(w, [R[0], -15.7, R[2], R[3]], /^(pallet|sandbags|barrier|drum|tarpheap|load_|crate)/), { h: (m) => (/drum/.test(m) ? 0.035 : m === 'pallet' ? 0.10 : 0.075) }); crown(w, 'snow', lying(w, [R[0], -15.7, R[2], R[3]], /^genset/), { h: 0.075, drop: 1.4, high: 1.62 });
 }
