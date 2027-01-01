@@ -1,4 +1,5 @@
 import { rarityOf } from './rarity.js';
+import { tally } from './raid-track.js';
 // Enemy AI: humanoid models, perception, state machine, shooting, corpses.
 import { rateWeight, raidTier, highRate } from './high-rate.js';
 import { makeCorpse } from './corpse-loot.js';
@@ -342,6 +343,7 @@ export class Bot {
       this.v.pose.hit(H.dx * cy - H.dz * sy, H.dx * sy + H.dz * cy, k, part, !!res.blocked, side); if (H.p && !res.blocked) this.v.wound(H.p, part === 'head' ? 0.07 : 0.09);
     }
     if (attacker?.faction === 'player') scavProvoke(this.mgr.game, this, 'hit');   // scav run: shooting a drifter ends neutrality
+    if (attacker && attacker === this.mgr.game.player) tally(this.mgr.game.raidStats, 'dealt', part, Math.min(res.dmg, this.health.total));   // 相手の残り体力まで
     this.health.damage(part, res.dmg);
     this.hurtT = 0.25;
     if (attacker && attacker.alive !== false && this.hostileTo(attacker)) {

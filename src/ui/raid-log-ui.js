@@ -2,6 +2,7 @@
 // loadout exactly as it was brought out (equipment, rig / backpack / pockets / secure pouch grids
 // with their item positions). Data: src/raid-log.js (profile.raidLog[i].snap).
 import { ledgerHTML } from './ledger-ui.js';
+import { statsHTML } from './result-stats.js';
 import { ITEMS, def } from '../items.js';
 import { Grid, containerGrid, sizeOf, itemValue } from '../inventory.js';
 import { rarityColor } from '../rarity.js';
@@ -123,7 +124,7 @@ function detailHTML(r) {
       </div>
       <button class="gz-rd-x" data-rd-close title="閉じる (Esc)">✕</button>
     </div>
-    <div class="gz-rd-body">${body}</div>
+    <div class="gz-rd-body">${body}${r.rs ? `<section class="rs-sec"><h4>戦闘記録</h4>${statsHTML(r.rs)}</section>` : '<p class="rs-note">戦闘記録は残っていない（古い記録、または直近10回より前）。</p>'}</div>
     <div class="gz-rd-foot"><span><b class="gz-rd-fir">発見</b> = 今回の出撃で手に入れた物</span><button class="gz-btn" data-rd-close>戻る<em>BACK</em></button></div>
   </div>`;
 }

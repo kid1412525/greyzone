@@ -1,0 +1,42 @@
+/* リザルトに足した欄。新しい画面は theme.css の色、従来の画面は今の色。 */
+.rs-wrap { display: flex; flex-direction: column; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--u-line, var(--gz-line)); }
+.rs-sec { padding: 12px 14px; border: 1px solid var(--u-line, var(--gz-line)); }
+.rs-sec h4 { margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 700; color: var(--u-gold-hi, var(--gz-amber-2)); }
+.rs-sec h4 span { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--u-sub, var(--gz-dim)); }
+.rs-sec h5 { margin: 0 0 4px; font-size: 13px; color: var(--u-sub, var(--gz-dim)); }
+.rs-sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.rs-sums div { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--u-sub, var(--gz-dim)); }
+.rs-sums b { font-size: 22px; color: var(--u-text, var(--gz-text)); font-variant-numeric: tabular-nums; }
+.rs-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; }
+@media (max-width: 900px) { .rs-cols { grid-template-columns: 1fr; } }
+.rs-tbl { width: 100%; border-collapse: collapse; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.rs-tbl th { font-weight: 400; text-align: left; color: var(--u-text, var(--gz-text)); } .rs-tbl td { color: var(--u-text, var(--gz-text)); } .rs-tbl thead th { color: var(--u-sub, var(--gz-dim)); } .rs-tbl thead th + th { text-align: right; }
+.rs-tbl td, .rs-tbl th { padding: 3px 6px; border-top: 1px solid var(--u-line, var(--gz-line)); }
+.rs-tbl td.rs-zero { color: var(--u-faint, var(--gz-faint)); }
+.rs-note { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--u-sub, var(--gz-dim)); }
+.rs-none { font-size: 13px; color: var(--u-sub, var(--gz-dim)); padding: 4px 0; }
+.rs-cause p { margin: 0; font-size: 15px; }
+.rs-loot { display: flex; align-items: center; gap: 12px; padding: 5px 0; border-top: 1px solid var(--u-line, var(--gz-line)); }
+.rs-loot i { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-bottom: 2px solid var(--tint); }
+.rs-loot i > * { max-width: 44px; max-height: 44px; }
+.rs-loot span { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.rs-loot small, .rs-loot em { font-size: 13px; font-style: normal; color: var(--u-sub, var(--gz-dim)); }
+.rs-loot b { font-size: 15px; } .rs-loot strong { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gz-res-route h4 .rs-map { margin: 0 0 0 10px; }
+.gz-res-route > .rs-note { padding: 0 4px; }
+.gz-res-foot { gap: 8px; flex-wrap: wrap; align-items: center; }
+.rs-warn { margin-right: auto; font-size: 13px; color: var(--u-warn, var(--gz-amber-2)); }
+
+/* ---- 新しい画面: 既にある欄の色と文字を揃える（英語の併記は状況の大見出しだけ） */
+body.u-new .gz-res-card { background: var(--u-panel); border-color: var(--u-line-2); font-family: var(--u-font); color: var(--u-text); }
+body.u-new .gz-res-card :is(h4, .gz-res-stat span, .gz-res-ledger span, .gz-res-tasks span) em { display: none; }
+body.u-new .gz-res-sub { font-size: 15px; color: var(--u-sub); }
+body.u-new .gz-res-card :is(.gz-res-stat span, .gz-res-ledger span, .gz-res-ledger small, .gz-res-xprow, .gz-res-xprow small, .gz-res-xpparts, .gz-res-tasks, .gz-res-tasks span, .gz-res-none) { font-size: 13px; letter-spacing: 0; color: var(--u-sub); }
+body.u-new .gz-res-card h4 { font-size: 15px; letter-spacing: .04em; color: var(--u-gold-hi); }
+body.u-new .gz-res-card h4 span { font-size: 13px; letter-spacing: 0; color: var(--u-sub); }
+body.u-new .gz-res-card .gz-rlog { padding: 10px 22px; font-size: 13px; }
+body.u-new .gz-res-card .gz-rlog :is(table, div) { font-size: 13px !important; }
+body.u-new .gz-res-card .kr-recap { font-size: 13px; }
+body.u-new .gz-res-card .kr-recap :is(h4 span, span, small, th, td) { font-size: 13px; letter-spacing: 0; }
+body.u-new .gz-res-card .kr-recap em { display: none; }
+body.u-new .gz-res-card .gz-res-foot { background: rgba(9, 9, 10, .97); }

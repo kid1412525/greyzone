@@ -190,7 +190,7 @@ export class MapView {
   }
 
   /** リザルトの移動経路: static map + the route walked, kills, spawn and where the raid ended → JPEG data URL. */
-  routeImage({ trail = [], kills = [], spawn = null, end = null, status = 'survived' } = {}, S = 560) {
+  routeImage({ trail = [], loot = [], kills = [], spawn = null, end = null, status = 'survived' } = {}, S = 560) {
     const keep = { cs: this.cs, size: this.size, dpr: this.dpr, ext: this.ext, _srects: this._srects, _rects: this._rects };
     const cv = document.createElement('canvas'); cv.width = cv.height = S;
     try {
@@ -201,13 +201,18 @@ export class MapView {
       if (trail.length > 1) {   // route: dark outline + amber line
         for (const [w, col] of [[5, 'rgba(0,0,0,0.6)'], [2.4, '#f0bf5c']]) {
           c.strokeStyle = col; c.lineWidth = w; c.lineJoin = c.lineCap = 'round';
-          c.beginPath(); trail.forEach(([x, z], i) => (i ? c.lineTo(this.wx(x), this.wz(z)) : c.moveTo(this.wx(x), this.wz(z)))); c.stroke();
+          c.beginPath(); trail.forEach((p, i) => p && (i && trail[i - 1] ? c.lineTo(this.wx(p[0]), this.wz(p[1])) : c.moveTo(this.wx(p[0]), this.wz(p[1])))); c.stroke();   // null = 記録のない区間（線を引かない）
         }
       }
       if (spawn) {   // drop-in point
         const x = this.wx(spawn.x), y = this.wz(spawn.z);
         c.fillStyle = '#8fb8d9'; c.strokeStyle = '#000'; c.lineWidth = 1.5;
         c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+      for (const l of loot) {   // 高額品を手にした場所: 黄色の◆
+        const x = this.wx(l.x), y = this.wz(l.z);
+        c.fillStyle = '#ffe066'; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 6, y); c.lineTo(x, y + 7); c.lineTo(x - 6, y); c.closePath(); c.fill(); c.stroke();
       }
       for (const k of kills) {   // kills: red X (gold for headshots)
         const x = this.wx(k.x), y = this.wz(k.z);
