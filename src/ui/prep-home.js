@@ -5,10 +5,9 @@
 // Every slot, grid and button keeps its data attributes, so dragging, menus and keys work as on the old page (inventory-ui.js).
 // ============================================================
 import './prep-home.css';
+import './restock.css';
 import { ITEMS, def } from '../items.js';
-import { wstats } from '../mods.js';
-import { rarityColor, rarityOf } from '../rarity.js';
-import { capOf } from '../repair.js';
+import { checks } from '../restock.js';
 import { mapMeta, MAP_ORDER } from '../maps/index.js';
 import { prefs, setPref } from '../settings.js';
 import { touchMode } from '../touch-mode.js';
@@ -28,30 +27,6 @@ export const homeV2 = () => (uiNew() ? PAGE.prep && !touchMode : !!prefs.homeV2 
 export const tryButtonHTML = () => (uiNew() ? '' : touchMode || innerWidth < 1180 ? '' : '<button class="ph2-try" data-ph2-on><b>新しい画面を試す</b><span>出撃準備を1画面に。いつでも戻せる</span></button>');
 
 const TABS = [['ammo', '弾薬'], ['heal', '回復'], ['treat', '治療'], ['boost', '強化'], ['throw', '投擲']];
-
-/** What a sortie needs, line by line: { k, name, note, n, unit, st: ok|low|none|opt, id (what ＋ adds), step, tab }. */
-function checks(ui) {
-  const p = ui.profile, use = [p.equip.rig?.grid, p.pockets].filter(Boolean), all = p.carryGrids(), L = [];
-  const n = (id) => ui.countIn(use, id), idsOf = (f) => Object.entries(ITEMS).filter(([, d]) => !d.retired && f(d)).map(([id]) => id), stock = (id) => ui.countIn(stashGrids(p), id);
-  if (!p.equip.primary) L.push({ k: 'gun', name: 'メイン武器', note: p.equip.secondary ? '持っていない（サブ武器だけ）' : '銃を1つも持っていない', st: p.equip.secondary ? 'low' : 'none' });
-  for (const slot of ['primary', 'secondary']) {
-    const w = p.equip[slot], d = w && def(w); if (!d?.caliber) continue;
-    const mag = wstats(w).mag || d.mag || 1, want = Math.min(slot === 'primary' ? 180 : 60, Math.ceil(mag * (slot === 'primary' ? 4 : 2) / 10) * 10), ids = idsOf((a) => a.type === 'ammo' && a.caliber === d.caliber), have = ids.reduce((a, id) => a + n(id), 0), id = w.ammoType || ids[0], a = ITEMS[id];
-    L.push({ k: 'ammo:' + slot, tab: 'ammo', name: `${d.short || d.name} の弾`, note: `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i>${esc(a?.short || '')} ・ 装填 ${w.loaded || 0}/${mag} ・ 目安 ${want}発`, n: have, unit: '発', st: !have ? 'none' : have < want ? 'low' : 'ok', id, step: 30, load: (w.loaded || 0) < mag ? `${slot}:${id}` : '' });
-  }
-  const med = (k, name, f, tab, st0 = 'none') => {
-    const ids = idsOf((d) => d.type === 'med' && f(d)), have = ids.filter((id) => n(id) > 0), c = have.reduce((a, id) => a + n(id), 0);
-    const can = ids.filter((id) => stock(id) || !traderLocked(p, id)).sort((a, b) => (stock(b) > 0) - (stock(a) > 0) || bestUnit(a, p) - bestUnit(b, p)), id = have[0] || can[0];
-    L.push({ k, tab, name, note: have.length ? have.map((i) => `${esc(ITEMS[i].short || ITEMS[i].name)}×${n(i)}`).join(' ') : id ? `＋で ${esc(ITEMS[id].short || ITEMS[id].name)}` : '', n: c, unit: '個', st: c ? 'ok' : st0, id, step: 1 });
-  };
-  med('heal', 'HPの回復', (d) => d.heal > 0 && !d.fx, 'heal'); med('bleed', '出血を止める', (d) => d.stopBleed, 'treat'); med('limb', '手足の治療', (d) => d.restore, 'treat', 'low'); med('pain', '痛み止め', (d) => d.painkiller, 'treat', 'low');
-  { const ids = idsOf((d) => d.type === 'throwable' && !d.noTrade), have = ids.filter((id) => n(id) > 0), id = have[0] || ids.find((i) => ITEMS[i].kind === 'frag' && !traderLocked(p, i)) || ids[0];
-    L.push({ k: 'throw', tab: 'throw', name: '投擲物', note: have.length ? have.map((i) => `${esc(ITEMS[i].short || ITEMS[i].name)}×${n(i)}`).join(' ') : 'なくても出撃できる', n: have.reduce((a, i) => a + n(i), 0), unit: '個', st: have.length ? 'ok' : 'opt', id, step: 1 }); }
-  const worn = ['helmet', 'armor'].map((s) => [s, p.equip[s]]), part = (s, it) => { const nm = s === 'helmet' ? 'ヘルメット' : 'アーマー'; if (!it) return s === 'armor' && p.equip.rig && def(p.equip.rig).armorClass ? null : [`${nm}なし`, 'low']; const cap = capOf(it) || def(it).maxDur, q = it.dur / cap; return q < 0.35 ? [`${nm}の耐久 ${Math.floor(it.dur)}/${Math.round(cap)}`, 'none'] : q < 0.75 ? [`${nm}の耐久 ${Math.floor(it.dur)}/${Math.round(cap)}`, 'low'] : null; };
-  const bad = worn.map(([s, it]) => part(s, it)).filter(Boolean); L.push({ k: 'armor', name: '防具', note: bad.length ? bad.map((b) => b[0]).join(' ・ ') : '耐久は十分', st: bad.some((b) => b[1] === 'none') ? 'none' : bad.length ? 'low' : 'ok' });
-  const outside = all.filter((g) => !use.includes(g) && g !== p.secure && g !== p.keys).reduce((a, g) => a + g.items.filter((it) => ['ammo', 'med'].includes(def(it).type)).length, 0);
-  return { L, outside };
-}
 
 const MARK = { ok: '✓', low: '！', none: '！', opt: '–' };
 function checkHTML(ui, C) {
@@ -84,12 +59,12 @@ export function prepHomeHTML(ui, api) {
       <div class="gz-col gz-col-b" data-scroll="colb">${B.rig}${B.bag}<div class="ph2-pouch"><div class="ph2-ptabs">${p.keys ? `<button data-ph2-pouch="keys" class="${which === 'keys' ? 'on' : ''}">鍵ポーチ</button>` : ''}<button data-ph2-pouch="secure" class="${which === 'secure' || !p.keys ? 'on' : ''}">セキュアポーチ（死んでも残る）</button></div>${which === 'keys' && p.keys ? B.keys : B.secure}</div></div>
       <div class="gz-col gz-col-c">${api.stash()}</div></div></div>`;
   }
-  const C = checks(ui), S = api.supply(), tab = ui._ph2tab || 'ammo', B = api.carry(), rows = S[tab] || '<div class="gz-pk-none">ここに出す物はない</div>';
+  const C = checks(ui.profile), S = api.supply(), tab = ui._ph2tab || 'ammo', B = api.carry(), rows = S[tab] || '<div class="gz-pk-none">ここに出す物はない</div>';
   return `<div class="gz-inv gz-inv-stash ph2 ph2-prep" style="--cell:${ui.cell}px">${top}<div class="ph2-cols">
     <div class="ph2-c1" data-scroll="ph2a"><section class="ph2-box"><h3>装備<small>枠を押すと変えられる</small></h3>${api.equip()}</section>${B.rig}</div>
-    <div class="ph2-c2"><section class="ph2-box ph2-cks"><h3>持ち込み準備<small>倉庫から出し、ない分は買う</small></h3>${checkHTML(ui, C)}${C.outside ? `<p class="ph2-warn">バックパックの弾・薬 ${C.outside}点は、そのままでは戦闘中に使えない。リグかポケットへ移す。</p>` : ''}</section>
+    <div class="ph2-c2"><section class="ph2-box ph2-cks"><h3>持ち込み準備<small>倉庫から出し、ない分は買う</small></h3><div class="rs-bar"><button data-rs="supply">弾・薬をまとめて補充</button><button data-rs="repair">まとめて修理</button></div>${checkHTML(ui, C)}${C.outside ? `<p class="ph2-warn">バックパックの弾・薬 ${C.outside}点は、そのままでは戦闘中に使えない。リグかポケットへ移す。</p>` : ''}</section>
       <section class="ph2-box ph2-more"><div class="ph2-tabs">${TABS.map(([k, jp]) => `<button data-ph2-tab="${k}" class="${tab === k ? 'on' : ''}">${jp}</button>`).join('')}</div><div class="ph2-rows" data-scroll="ph2r">${rows}</div></section></div>
-    <div class="ph2-c3" data-scroll="ph2c">${deployHTML(ui, C)}<section class="ph2-box ph2-sets"><h3>まとめて装備</h3>${loadoutBarHTML(ui)}</section></div>
+    <div class="ph2-c3" data-scroll="ph2c">${deployHTML(ui, C)}<section class="ph2-box ph2-sets"><h3>まとめて装備</h3>${loadoutBarHTML(ui, { tools: false })}</section></div>
   </div></div>`;
 }
 

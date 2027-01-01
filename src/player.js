@@ -13,6 +13,7 @@ import { PlayerHealth, PLAYER_HIT, PART_LABEL } from './combat.js';
 import { carriedAmmoTypes, takeAmmo, newItem, newStacks, findMed, countAmmo, meleeItem } from './inventory.js';
 import { supplyAmmoTypes, supplyAmmoCount, takeSupplyAmmo, findSupplyMed, isSupplyGrid, noAmmoMsg, noMedMsg, supplyGrids } from './rig-supply.js';   // raid: ammo / meds only from the rig
 import { RELOAD_TIME } from './weapons.js';
+const NO_MOUSE = [0, 0];
 const EMPTY_COCK = { rifle: 0.45, pistol: 0.3 };   // 空リロード: extra seconds for cocking the gun after the fresh mag is in
 import { wstats } from './mods.js';
 import { inWater } from './terrain.js';
@@ -24,12 +25,15 @@ import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { wantMed } from './med-models.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
+import { AimRecoil, recoverDelay, recoverOmega } from './recoil-core.js';
+import { recoilOf, isHandCycled, isSingleShot } from './recoil-data.js';
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
 import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
+import { tally, tallyShot } from './raid-track.js';
 import { recordPlayerHit } from './killcam.js';   // death recap hit log
 import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, quickStim, quickCleanse, fxUnburdened } from './med-fx.js';   // stimulants / debuff drugs + status icons
-import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
+import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceRecoil, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
 
 // 医薬品の系統（紫・金の上位互換を含む）— 処置ロジックを共有する
 const PAIN_FEE = 50;   // what a kit with autoPain pays for the painkiller, on the scale of 100
@@ -48,7 +52,7 @@ export class Player {
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.yaw = 0; this.pitch = 0;
-    this.recoilDebt = 0; this.sinceShot = 1;
+    this.aimKick = new AimRecoil(); this.recoilG = { ret: 0, omega: 12, delay: 0.1 }; this.recoilWait = 0.1; this.sinceShot = 1;
     this.radius = 0.32;
     this.crouch = false; this.crouchK = 0;
     this.leanK = 0;
@@ -79,7 +83,7 @@ export class Player {
     const p = this.game.profile;
     this.slot = p.equip.primary ? 'primary' : p.equip.secondary ? 'secondary' : 'melee';
     this.swing = null;
-    this.grounded = true; this.fallV = 0; this.guardUntil = 0; this.flinch = 0; this.recoilDebt = 0; this.eyeY = 1.62; this.leanK = 0; this.crouchK = 0; this.adsK = 0; this.sprintK = 0;   // nothing carries over from the last raid (an unfinished fall used to break a leg at spawn)
+    this.grounded = true; this.fallV = 0; this.guardUntil = 0; this.flinch = 0; this.fireCd = 0; this.trigHeld = false; this.eyeY = 1.62; this.leanK = 0; this.crouchK = 0; this.adsK = 0; this.sprintK = 0;   // nothing carries over from the last raid (an unfinished fall used to break a leg at spawn)
     this.equipCurrent();
   }
 
@@ -116,6 +120,7 @@ export class Player {
       this.slot = eq[other] ? other : 'melee';
     }
     this.swing = null;
+    this.aimKick.reset(); this.trigHeld = false;   // 持ち替え・出撃・復帰: 前の銃の反動の戻りは引き継がない
     const cur = this.item;
     this.game.vm.setWeapon(cur, cur ? wstats(cur) : null); this.game.fetchGear?.();
     this.closeAmmoMenu(); this.reload = null; this.pumpT = -1; this.switchT = 0.45;
@@ -144,6 +149,7 @@ export class Player {
     }
     const whole = !H.blacked(part);
     H.damage(part, dmg);
+    tally(g0.raidStats, 'taken', part, sum - H.total);   // 戦闘記録: 実際に減った体力
     if (whole && H.blacked(part) && !H.dead) this.toast(`${PART_LABEL[part]}を骨折した`, 'warn');
     try { recordPlayerHit(this, part, { ...res, dmg: full }, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
     if (res.bleed && !H.bleeding && !fxBlocks(this, 'bleed')) { H.bleeding = true; this.toast('出血している！', 'warn'); }
@@ -482,13 +488,25 @@ export class Player {
       (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stanceAim(this).spread;
   }
 
-  fire() {
+  setForward() { this.forward.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
+
+  /** 反動を h 秒進めて視点に足す (recoil-core.js)。mouse: [縦, 横] このフレームにプレイヤーが動かした角度、frame: そのフレームの秒数。 */
+  advanceRecoil(h, mouse = NO_MOUSE, frame = 0) {
+    const R = this.aimKick, add = R.step(h, mouse, this.recoilG, this.recoilWait, frame), want = this.pitch + add[0];
+    this.yaw += add[1];
+    this.pitch = clamp(want, -1.45, 1.45);
+    R.out[0] += this.pitch - want;      // 上下の限界で止まった分は、戻さない
+    this.setForward();
+  }
+
+  /** age: このフレームの終わりから見て何秒前に撃ったか。fireCd は呼ぶ前の端数に足す（連射速度が FPS で変わらない）。 */
+  fire(age = 0) {
     const g = this.game, it = this.item, d = wstats(it), a = ITEMS[it.ammoType];
     it.loaded--;
-    this.fireCd = 60 / d.rpm;
-    const prevShot = this.sinceShot;
-    this.sinceShot = 0;
-    const stA = stanceAim(this);   // prone: steadier recoil (stance.js)
+    tallyShot(g.raidStats, it.ammoType);
+    this.fireCd += 60 / d.rpm;
+    const prevShot = this.sinceShot - age;
+    this.sinceShot = age;
     const spread = this.spreadNow(d, a);
     const pellets = a.pellets || 1;
     const f = this.forward;
@@ -502,14 +520,18 @@ export class Player {
       g.fireBullet(this.eye.clone(), dir, it.ammoType, this, d, i === 0);
     }
     const braced = d.bipod && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone
-    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * (this.crouch ? 0.85 : 1) * (1 + this.health.armPenalty) * stA.recoil * braced;
+    const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * stanceRecoil(this) * (1 + this.health.armPenalty) * braced;
     const rec = d.recoil * recK, recV = (d.recoilV ?? d.recoil) * recK, recH = (d.recoilH ?? d.recoil) * recK;   // コントロール: 縦反動 / 横反動
     const kickP = recV * 0.0105 * rand(0.85, 1.15);
-    this.pitch += kickP; this.recoilDebt += kickP * 0.75; this.recMul = recoverMulOf(d);   // 重心安定性: recovery speed
     // horizontal drift: a random walk that builds during sustained fire, plus per-shot jitter
     this.hDrift = prevShot < 0.3 ? clamp((this.hDrift || 0) * 0.85 + rand(-0.55, 0.55), -1, 1) : rand(-0.4, 0.4);
     const kickY = (this.hDrift * 0.8 + rand(-0.35, 0.35)) * recH * 0.0042;
-    this.yaw += kickY;
+    const G = recoilOf(d);
+    const single = isSingleShot(d);
+    this.recoilWait = recoverDelay(G, d.rpm, single);
+    this.recoilG = { ret: G.ret, omega: recoverOmega(G.omega * recoverMulOf(d), d.rpm, this.recoilWait, single && !isHandCycled(d)) };   // 重心安定性: recovery speed
+    g.recoilLog?.push({ p: kickP, y: kickY, t: g.time - age, n: this.aimKick.n });   // 射撃場が配列を置いた時だけ記録する
+    this.aimKick.shot([kickP, kickY], this.recoilG);      // 視点には advanceRecoil() が数フレームで乗せる
     this.lastKick = { p: kickP, y: kickY };   // test hook
     const vk = kickMulOf(d);   // 安定性: visual recoil (viewmodel kick + camera shake)
     g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
@@ -540,6 +562,7 @@ export class Player {
 
     // ---- look
     const m = input.consumeMouse();
+    const pitch0 = this.pitch, yaw0 = this.yaw;   // プレイヤーが自分で動かした分を、下で反動の戻りから差し引く
     if (this.ammoMenu?.open || this.medMenu?.open) {
       const A = this.ammoMenu?.open ? this.ammoMenu : this.medMenu;
       A.vx += m.dx; A.vy += m.dy;
@@ -557,13 +580,9 @@ export class Player {
       this.yaw -= m.dx * sens * LM.x;
       this.pitch -= m.dy * sens * LM.y;
     }
-    // recoil recovery
     this.sinceShot += dt;
-    if (this.sinceShot > 0.12 && this.recoilDebt > 0) {
-      const r = Math.min(this.recoilDebt, dt * 0.9 * (this.recMul || 1));
-      this.pitch -= r; this.recoilDebt -= r;
-    }
     this.pitch = clamp(this.pitch, -1.45, 1.45);
+    const mouse = [this.pitch - pitch0, this.yaw - yaw0];
     this.flinch = Math.max(0, this.flinch - dt * 2);
 
     // ---- stance
@@ -682,10 +701,13 @@ export class Player {
     this.eye.copy(eyeBase).addScaledVector(side, leanDist);
     this.eye.y -= leanDist * 0.12;
     this.camRoll = -this.leanK * 0.16 * (Math.abs(leanOff) > 0.01 ? 0.35 + 0.65 * leanDist / Math.abs(leanOff) : 1) + stanceRoll(this);   // less roll when a wall stops the lean
-    this.forward.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch));
+    this.setForward();
 
     // ---- weapon logic
+    const ready = this.fireCd <= 0;      // このフレームの前から撃てる状態だった
     this.fireCd -= dt;
+    let done = 0;                        // このフレームのうち、反動を進め終えた秒数
+    let held = false;
     if (this.switchT > 0) this.switchT -= dt;
     if (controls) {
       if (input.pressed('primary')) this.switchTo('primary');
@@ -807,13 +829,25 @@ export class Player {
       }
       // fire
       const mode = g.wops ? g.wops.fireMode(it.mode || d.modes[0]) : (it.mode || d.modes[0]);
-      const canFire = (!this.reload || this.reload.live) && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 0 && controls && !g.throwables?.busy;
+      const canFire = (!this.reload || this.reload.live) && !this.med && !this.vault && !stanceBusy(this) && !this.ammoMenu?.open && this.switchT <= 0 && this.sprintK < 0.3 && !(this.sprintOutT > 0) && this.pumpT < 0 && this.fireCd <= 1e-9 && controls && !g.throwables?.busy;
       const trigger = mode === 'auto' ? (input.down('fire') || input.pressed('fire')) : input.pressed('fire');
+      held = controls && mode === 'auto' && input.down('fire');
       if (trigger && canFire) {
-        if (it.loaded > 0) this.fire();
-        else if (input.pressed('fire')) { g.audio.sfx('empty_click'); this.fireCd = 0.25; this.toast('弾切れ — [R] でリロード'); }
+        if (it.loaded > 0) {
+          // 引きっぱなしで間隔がフレームの途中に明けた時は、その時刻に撃つ。引き直した時は今撃つ（貯めない）
+          if (!(held && this.trigHeld && !ready)) this.fireCd = 0;
+          for (let n = 0; n < 8 && this.fireCd <= 1e-9 && it.loaded > 0 && this.pumpT < 0; n++) {
+            const age = clamp(-this.fireCd, 0, dt - done);
+            this.advanceRecoil(dt - done - age); done = dt - age;      // 発射の時刻まで反動を進めてから撃つ
+            this.fire(age);
+            if (!held) break;
+          }
+        } else if (input.pressed('fire')) { g.audio.sfx('empty_click'); this.fireCd = 0.25; this.toast('弾切れ — [R] でリロード'); }
       }
     }
+
+    this.trigHeld = held;
+    this.advanceRecoil(dt - done, mouse, dt);
 
     // ---- meds
     if (this.med) {

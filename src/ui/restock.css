@@ -1,0 +1,13 @@
+.rs-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.rs-bar button { flex: 1 1 auto; white-space: nowrap; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; color: #e8e2d0; background: rgba(214, 170, 80, 0.14); border: 1px solid rgba(214, 170, 80, 0.5); border-radius: 3px; }
+.rs-bar button:hover { background: rgba(214, 170, 80, 0.28); }
+.rs-short { margin: 0 0 8px; padding: 8px 10px; border: 1px solid rgba(220, 120, 80, 0.55); border-radius: 4px; background: rgba(120, 50, 30, 0.22); }
+.rs-short > b { display: block; font-size: 13px; color: #f0a080; }
+.rs-short > span { display: block; font-size: 12px; margin: 2px 0 6px; color: #e8e2d0; }
+.rs-short .rs-bar { margin: 0; }
+.rs-confirm .gz-modal-sub { max-height: min(60vh, 520px); overflow-y: auto; }
+.rs-confirm .rs-money { display: flex; justify-content: space-between; }
+.rs-confirm .rs-no { color: #f0a080; }
+.rs-confirm .gz-btn-primary:disabled { opacity: 0.4; cursor: default; }
+.rs-confirm .rs-totals { position: sticky; bottom: 0; z-index: 1; background: #0e1110; }
+.gs-rs { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; } .gs-rs .u-btn { background: rgba(10, 10, 11, .86); white-space: nowrap; }

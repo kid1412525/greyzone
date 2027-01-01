@@ -4,7 +4,8 @@
 // ============================================================
 import { engrave, ENGRAVE_FEE } from '../sinks.js';
 import { askEngrave } from './sink-box.js';
-import { foundDiamond, diamondBanner, saveFound } from '../diamond.js';
+import { foundDiamond, saveFound } from '../diamond.js';
+import { diamondDiscovered, watchRare } from './diamond-fx.js';
 import { earn, spend, purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
 import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
@@ -108,7 +109,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(document.activeElement?.dataset?.a !== 'cancel'); }   // Tab to 取消 + Enter = cancel
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; done(document.activeElement?.dataset?.a !== 'cancel' && !wrap.querySelector('[data-a="ok"]').disabled); }   // Tab to 取消 + Enter = cancel
     };
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
@@ -568,13 +569,14 @@ export class InventoryUI {
     // (no rarity hint while searching: the tier is only shown once the item is fully revealed)
     if (s.t >= s.dur) {
       L.revealed.add(s.item.uid);
-      if (foundDiamond(this.profile, s.item)) { diamondBanner(); saveFound(this.profile); }
+      const gem = foundDiamond(this.profile, s.item);
+      if (gem) { diamondDiscovered(this.profile, this.opts.audio); saveFound(this.profile); }
       trackSearch(this.profile);
       this.search = null;
       this.render();
       const el = this.root.querySelector(`[data-uid="${s.item.uid}"]`);
       el?.classList.add('gz-revealed');
-      const rs = rarityRevealSfx(s.item), rt = rarityOf(s.item);
+      const rs = !(gem && prefs.rareFx) && rarityRevealSfx(s.item), rt = rarityOf(s.item);   // ダイヤは専用の音に置き換える
       if (rt >= 2) el?.classList.add('gz-rar-reveal');
       if (rs) { try { this.opts.audio?.sfx?.(rs[0], rs[1]); } catch (e) { /* audio is optional */ } }
       // cursor resting on the item while it was being searched → show its details right away
@@ -800,7 +802,7 @@ export class InventoryUI {
     const p = this.profile, n = keysNext(p);
     if (!n || !p.keys) return;
     const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `マップごとの枠が、それぞれ ${p.keys.parts[0].w}×${p.keys.parts[0].h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
-    if (!ok) return;
+    if (!ok || keysNext(p) !== n) return;   // 確認が重なった時に、同じ値段で次の段階まで買わない
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     spend(p, n.cost, 'stash');
     for (const it of resizeKeys(p.keys, p.keys.lv + 1)) if (!p.stash.autoAdd(it)) p.keys.items.push(it);
@@ -813,7 +815,7 @@ export class InventoryUI {
     const p = this.profile, n = secureNext(p);
     if (!n) return;
     const ok = await uiConfirm(`セキュアポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '金庫の購入', titleEn: `SECURE CONTAINER ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない枠が ${p.secure.w}×${p.secure.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
-    if (!ok) return;
+    if (!ok || secureNext(p) !== n) return;   // 確認が重なった時の二重支払いを防ぐ
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     spend(p, n.cost, 'stash');
     p.secure.w = Math.max(n.w, p.secure.w); p.secure.h = Math.max(n.h, p.secure.h);
@@ -1443,10 +1445,12 @@ export class InventoryUI {
 
   /** Detach from origin, run op; restore origin if op fails. */
   moveTo(it, from, op) {
+    const took = watchRare(this, it, from);
     this.detach(it, from);
     let ok = false;
     try { ok = !!op(); } catch (e) { console.error(e); ok = false; }
     if (!ok) this.reattach(it, from);
+    took(ok);
     return ok;
   }
 

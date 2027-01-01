@@ -2,9 +2,9 @@ import { ITEMS } from './items.js';
 // Lootable container props placed from world.loot entries.
 import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
-import { pocketKey, generateLoot, roomBonus } from './inventory.js';
+import { pocketKey, generateLoot, roomBonus, claimPreview } from './inventory.js';
 import { ROOM, DOWNGRADE, roomKeyOf, roomKOf, roomBonusOf } from './supply.js';
-import { raidTier, RAID_TIER_ORDER } from './high-rate.js';
+import { raidTier, RAID_TIER_ORDER, keepMeleeSeen } from './high-rate.js';
 import { canvasTexture } from './utils.js';
 import { placeLoot, seatOf } from './maps/loot-fix.js';
 import { wallSpot, PEG } from './maps/hang.js';
@@ -319,7 +319,7 @@ export class LootContainers {
     world.propBatches?.push(batch); this.tapes();
   }
 
-  reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.opened = false; setOpened(c.model, false, true); this.seal(c, true); } }
+  reset() { for (const c of this.list) { c.grid = null; c.revealed = null; c.preview = null; c.opened = false; setOpened(c.model, false, true); this.seal(c, true); } }
 
   /** 機密 / 極秘: extra low containers on clear floor next to the map's own spots (buildings untouched, no collision). */
   addExtras(phys, share, rnd = Math.random) {
@@ -380,7 +380,7 @@ export class LootContainers {
     this.list = this.list.filter((c) => !c.extra); this.tapes();
   }
 
-  /** 中身を決める（蓋は開けない）。偵察情報（src/sinks.js）は先にここだけ呼ぶ。 */
+  /** 中身を決める（蓋は開けない）。 */
   roll(c) {
     if (!c.grid) {
       const name = c.table || c.type, key = roomKeyOf(this.world.lockedRooms, c.pos), tier = Math.max(0, RAID_TIER_ORDER.indexOf(raidTier())), room = ROOM[key] && roomKOf(key, tier);   // 鍵の部屋は鍵と難度ごとに中身を合わせる
@@ -390,8 +390,20 @@ export class LootContainers {
     return c;
   }
 
+  /**
+   * 偵察情報（src/sinks.js）の下読み: 中身は先に決まるが、隠し刃の「出た」は開けるまで記録しない。
+   * 下読みの間は Math.random を rnd に差し替える（品の番号にも使うので、引数では足りない）。ゲーム側の乱数の並びは動かない。鍵の部屋の箱は渡さない。
+   */
+  preview(c, rnd) {
+    if (c.grid) return c;
+    const game = Math.random; Math.random = rnd;
+    try { keepMeleeSeen(() => this.roll(c)); c.preview = c.table || c.type; } finally { Math.random = game; }
+    return c;
+  }
+
   prepare(c) {
     this.roll(c);
+    if (c.preview) { claimPreview(c.grid, c.preview); c.preview = null; }
     if (!c.opened) { c.opened = true; this.seal(c, false); setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
   }

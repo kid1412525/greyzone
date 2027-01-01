@@ -1,15 +1,17 @@
 // マップ選択の「偵察情報・脱出演出」の欄と、武器の刻印の入力窓。
-import { INTEL_FEE, INTEL_MARKS, SHOWS, ENGRAVE_FEE, ENGRAVE_MAX, cleanEngrave } from '../sinks.js';
+import { INTEL_FEE, INTEL_MARKS, INTEL_POOL, SHOWS, ENGRAVE_FEE, ENGRAVE_MAX, cleanEngrave } from '../sinks.js';
 
 const yen = (n) => `₵${n.toLocaleString('ja-JP')}`;
 let pending = { intel: false, show: '' };
 export const resetSinkChoice = () => { pending = { intel: false, show: '' }; };
 export const takeSinkChoice = () => { const v = pending; resetSinkChoice(); return v; };
+/** いまの選択（消さずに見る。費用の表示用） */
+export const sinkChoice = () => ({ ...pending });
 
 export function sinkBoxHTML(game) {
   if (!game?.profile?.econ) return '';
   return `<div class="gz-scav-box" data-sink-box><div class="gz-scav-info"><b>有料の手配<em>OPTIONAL SERVICES</em></b>
-    <span>偵察情報: 中身の価値が高い漁り箱${INTEL_MARKS}か所を地図に表示（出撃ごと。ノーマル${yen(INTEL_FEE.normal)}・機密${yen(INTEL_FEE.kimitsu)}・極秘${yen(INTEL_FEE.gokuhi)}・絶密${yen(INTEL_FEE.zetsumitsu)}、出撃開始時に支払う）。脱出演出は見た目だけで、生還した時に支払う。</span></div>
+    <span>偵察情報: 中身の価値が高い上位${INTEL_POOL}箱から、ランダムに${INTEL_MARKS}か所を地図に表示（鍵の部屋とボスの報酬ケースは対象外。開けた箱の印は消える。出撃ごと。ノーマル${yen(INTEL_FEE.normal)}・機密${yen(INTEL_FEE.kimitsu)}・極秘${yen(INTEL_FEE.gokuhi)}・絶密${yen(INTEL_FEE.zetsumitsu)}、出撃開始時に支払う）。脱出演出は見た目だけで、生還した時に支払う。</span></div>
     <div><button class="gz-btn" data-sink="intel" aria-pressed="false">偵察情報: 頼まない</button> ${SHOWS.map((s) => `<button class="gz-btn" data-sink="${s.id}" aria-pressed="false" ${game.profile.money >= s.fee ? '' : 'disabled'}>${s.name} ${yen(s.fee)}</button>`).join(' ')}</div></div>`;
 }
 /** 押されたら選択を切り替えて true */

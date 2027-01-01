@@ -3,6 +3,8 @@
 // 歩く必要はない。拠点を歩く「部屋を見る」も残す。人物の描画は home-actor.js。
 // ============================================================
 import './home.css';
+import { shortBoxHTML } from './restock-ui.js';
+import { handleRestock } from './loadout-bar.js';
 import { icon, moneyShort, money, lockHTML, setTheme, lockGear, moneyNeed } from './theme.js';
 import { esc } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
@@ -53,7 +55,7 @@ function equipRow(p, s) {
   if (it) { if (d.type === 'weapon') { const w = wstats(it); note = `装填 ${it.loaded || 0}/${w.mag}`; bad = !it.loaded; } else if (d.maxDur) { const c = capOf(it); note = `Lv${rarityOf(d) + 1}　耐久 ${Math.round(it.dur)}/${Math.round(c)}`; bad = it.dur / c < 0.4; } else note = `${it.grid?.items.length || 0}点 / ${d.pouches ? d.pouches.length + 'ポーチ' : (d.gw * d.gh) + 'マス'}`; }
   return `<button class="hm-eq${it ? '' : ' none'}" data-go="gear" style="--tint:${it ? rarityColor(it) : 'transparent'}"><i>${it ? itemIcon(it) : ''}</i><span><small>${SLOT_LABEL[s]}</small><b>${it ? esc(d.short || d.name) : '—'}</b><em class="${bad ? 'bad' : ''}">${note}</em></span></button>`;
 }
-const gearBox = (p) => `<section class="u-panel hm-gear"><h3 class="u-h2">${icon('gear')}装備中<small title="装備価値 ${money(p.entryValue())}（出撃の条件に使う額）">装備価値 ${moneyShort(p.entryValue())}</small></h3><div class="hm-eqs u-scroll">${SLOTS.map((s) => equipRow(p, s)).join('')}</div><div class="hm-two"><button class="u-btn sm" data-go="gear">装備を変える</button><button class="u-btn sm" data-go="prep">不足品を確認</button></div></section>`;
+const gearBox = (p) => `<section class="u-panel hm-gear"><h3 class="u-h2">${icon('gear')}装備中<small title="装備価値 ${money(p.entryValue())}（出撃の条件に使う額）">装備価値 ${moneyShort(p.entryValue())}</small></h3>${shortBoxHTML(p)}<div class="hm-eqs u-scroll">${SLOTS.map((s) => equipRow(p, s)).join('')}</div><div class="hm-two"><button class="u-btn sm" data-go="gear">装備を変える</button><button class="u-btn sm" data-go="prep">不足品を確認</button></div></section>`;
 
 // ---------------------------------------------------------------- 右: 受取・依頼・イベント
 function rewards(p) {
@@ -103,8 +105,9 @@ export function mountChara(h, body) {
 
 /** ホームとキャラのボタン。処理したら true。 */
 export function homeClick(h, e) {
-  const t = e.target.closest('[data-st], [data-go], [data-hm-map], [data-hm-tier], [data-hm-room], [data-hm-fx]'); if (!t) return false; if (h.mode !== 'menu') return true; const d = t.dataset; h.sfx('uiClick');
-  if (d.st) stageClick(h, d.st); else if (d.go === 'sortie') h.deploy(); else if (d.go) h.setTab(d.go);
+  const t = e.target.closest('[data-st], [data-go], [data-hm-map], [data-hm-tier], [data-hm-room], [data-hm-fx], [data-rs]'); if (!t) return false; if (h.mode !== 'menu') return true; const d = t.dataset; h.sfx('uiClick');
+  if (d.rs) handleRestock({ profile: h.profile, sfx: (n) => h.sfx(n), changed: () => { h.onInvChange(); h._home?.(); } }, d.rs);
+  else if (d.st) stageClick(h, d.st); else if (d.go === 'sortie') h.deploy(); else if (d.go) h.setTab(d.go);
   else if (d.hmMap) { if (MAPS[d.hmMap]) saveMap(d.hmMap); h._home?.(); } else if (d.hmTier) { if (!t.classList.contains('lock')) { setRaidTier(d.hmTier); h._home?.(); } else { const box = t.closest('.hm-go').querySelector('.hm-need'), T = RAID_TIERS[d.hmTier]; if (box) { box.className = 'hm-need full'; box.innerHTML = lockGear(T.min, h.profile.entryValue(), `${T.jp}は装備価値`); } } }
   else if ('hmRoom' in d) h.game.room3d?.setView?.(true); else if (d.hmFx) { setTheme('homeFx', d.hmFx === '1'); const a = actor(h); if (a) a.calm = 0; h._home?.(); }
   return true;

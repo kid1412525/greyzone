@@ -152,7 +152,7 @@ export function seasonResultUI(root, res) {
   const d = res.rank0 - res.rank;
   const el = document.createElement('div');
   el.className = 'gz-ss-res';
-  el.innerHTML = `<span>第${seasonNo(res.n)}シーズン<em>SEASON</em></span><b>+${fmt(res.gain)} pt</b><i>スコア ${fmt(res.after)}</i>
+  el.innerHTML = `<span>第${seasonNo(res.n)}シーズン<em>SEASON</em></span><b class="${res.gain < 0 ? 'down' : ''}">${res.gain < 0 ? '−' : '+'}${fmt(Math.abs(res.gain))} pt</b><i>スコア ${fmt(res.after)}</i>
     <i>順位 #${res.rank}${d ? ` <u class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</u>` : ''}</i>`;
   card.after(el);
   const k = res.ranked; if (!k) return;

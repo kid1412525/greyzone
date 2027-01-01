@@ -15,7 +15,8 @@ function collect() {
 }
 
 export function exportSave(game) {
-  try { game?.profile?.save?.(); } catch (e) { /* */ }
+  // 出撃中は保存し直さない（出撃を始めた時のセーブを書き出す）
+  if (game?.state !== 'raid' && game?.state !== 'dying') try { game?.profile?.save?.(); } catch (e) { /* */ }
   const blob = new Blob([JSON.stringify({ format: FORMAT, v: 1, at: new Date().toISOString(), data: collect() })], { type: 'application/json' });
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
   const a = document.createElement('a');
@@ -27,6 +28,7 @@ export function exportSave(game) {
 }
 
 export function importSave(game) {
+  if (game?.rangeMode) { toast('射撃場・訓練を出てから読み込んでください', 'warn'); return; }
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {

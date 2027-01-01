@@ -56,9 +56,9 @@ export function masteryInfo(profile, id) {
 export const masteryLevel = (profile, id) => (isMasteryWeapon(id) ? masteryInfo(profile, id).level : 1);
 
 // ------------------------------------------------------------ perks
-/** Perk values at level L. reload: −3% every 2 levels; recoil: −1%/level; ADS speed: +1.5%/level. */
+/** Perk values at level L. reload: −3% every 2 levels; recoil: up to −5% at the top level; ADS speed: +1.5%/level. */
 export function perksAt(L) {
-  return { reload: 1 - 0.03 * Math.floor(L / 2), recoil: 1 - 0.01 * (L - 1), ads: 1 + 0.015 * (L - 1) };
+  return { reload: 1 - 0.03 * Math.floor(L / 2), recoil: 1 - 0.05 * (L - 1) / (MASTERY_MAX - 1), ads: 1 + 0.015 * (L - 1) };
 }
 /** Gameplay multiplier for the given weapon (1 = no effect). key: reload | recoil | ads */
 export function masteryMult(profile, id, key) {

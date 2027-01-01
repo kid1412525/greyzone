@@ -86,7 +86,7 @@ export class Duel {
     try { this.enter(); } finally { g.uncover(); } return true;
   }
   enter() {
-    const g = this.game, P = g.profile; holdProfile(g); g.rangeMode = true; g.duel = this; g.exitRange = () => this.leave(); g.openRangeArmory = null; this.scav = g.scavRun; g.scavRun = false;
+    const g = this.game, P = g.profile; if (!holdProfile(g)) return; g.rangeMode = true; g.duel = this; g.exitRange = () => this.leave(); g.openRangeArmory = null; this.scav = g.scavRun; g.scavRun = false;
     if (this.rules.gear === 'kit' || (!P.equip.primary && !P.equip.secondary)) wearKit(P, this.kit); this.outfit = pack(P);
     g.hideout.hide(); g.state = 'raid'; g.raidT = 0; g.timeLeft = 5999; g.containers.reset(); g.doors?.reset(); try { g.glass.prepare(g.world); } catch (e) { console.warn('[glass]', e); }
     g.bots.clear(); g.effects.clear?.(); g.throwables.clear(); g.ground.clear(); g.bullets = []; g.extracts = []; g.extracting = null; g.xrules.list = []; g.xrules.gen = null; g.squad.members = [];

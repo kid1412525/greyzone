@@ -4,14 +4,14 @@ const K = await load('sinks.js'), S = await load('supply.js');
 const { newEcon } = await load('econ-save.js');
 const mk = () => { const p = prof(); p.econ ||= newEcon(Date.now()); return p; };
 const box = (id) => { const g = new Inv.Grid(6, 6); if (id) g.autoAdd(Inv.newItem(id)); return { kind: 'container', type: 'crate', pos: { x: 0, y: 0, z: 0 }, grid: null, opened: false, id, make: g }; };
-const game = (p, boxes, choice) => ({ profile: p, sinkChoice: choice, containers: { list: boxes, roll: (c) => { c.grid ||= c.make; return c; } } });
+const game = (p, boxes, choice) => ({ profile: p, sinkChoice: choice, containers: { list: boxes, preview: (c) => { c.grid ||= c.make; return c; } } });
 
 await test('偵察情報は料金を1回だけ引き、価値の高い箱を3か所選ぶ', () => {
   const p = mk(); p.money = 1000000;
   const boxes = [box('l_matches'), box('l_goldbar'), box('l_gpu'), box('l_thermal'), box()];
   const g = game(p, boxes, { intel: true });
   const marks = K.sinkStart(g, 'kimitsu');
-  assert.deepEqual(marks.map((c) => c.id).sort(), ['l_goldbar', 'l_gpu', 'l_thermal']);
+  assert.equal(new Set(marks).size, 3); assert.ok(marks.every((c) => boxes.includes(c)));   // 上位10から3つの選び方は t-e16
   assert.equal(p.money, 1000000 - K.INTEL_FEE.kimitsu);
   assert.ok(boxes.every((c) => !c.opened), '箱は開けない');
   assert.equal(K.sinkStart(g, 'kimitsu'), null);
