@@ -1,9 +1,9 @@
-// 拠点の専用展示: 一度でもダイヤを持ち帰ると、武器ラックと戦利品棚の間に台座が立つ（品は使わない。記録から出す）。
+// 拠点の専用展示: 一度でもダイヤを持ち帰ると、戦利品棚の前に台座が立つ（品は使わない。記録から出す）。
 import * as THREE from 'three';
 import { brilliantGeometry } from './diamond-model.js';
 import { diamondStats } from './diamond.js';
 
-const AT = [2.35, -4.7];   // 床の上の位置 (x, z)
+const AT = [5.5, -4.9];   // 床の上の位置 (x, z)。戦利品棚の近接の板とボスの箱のすき間（商人の立ち位置と重ねない）
 export const diamondSignature = (p) => { const s = diamondStats(p); return s.brought ? `dia${s.out}:${s.saved}:${s.found}` : ''; };
 
 function canvasTexture(w, h, draw) {
