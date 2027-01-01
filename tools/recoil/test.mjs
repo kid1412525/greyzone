@@ -1,6 +1,6 @@
 // 反動の自動テスト:  node tools/recoil/test.mjs
-import { AimRecoil, recoverDelay, shotKick, weaponMul } from '../../src/recoil-core.js';
-import { AIM_RECOIL, recoilOf } from '../../src/recoil-data.js';
+import { AimRecoil, recoverDelay, shotKick, weaponMul, gunPattern } from '../../src/recoil-core.js';
+import { AIM_RECOIL, recoilOf, PATTERN } from '../../src/recoil-data.js';
 import { ITEMS, guns, run, setup, seed, DEG, mods } from './rig.mjs';
 import { perksAt, MASTERY_MAX } from '../../src/mastery.js';
 
@@ -21,7 +21,7 @@ function sim(W, seedN = 7) {
 {
   const u = sim(weaponMul([])), m = sim(weaponMul([{ v: 0.5, h: 0.5 }, { v: 0.6 }], true));
   const r = m.slice(1).flatMap((p, i) => [p[0] / u[i + 1][0], p[1] / u[i + 1][1]]);
-  ok('計算: MASTER の倍率は縦・横とも全発でちょうど10%（段階2で使う）', r.every((x) => Math.abs(x - 0.1) < 1e-9));
+  ok('計算: MASTER の倍率は縦・横とも全発でちょうど10%（MASTER CUSTOM の公開で使う）', r.every((x) => Math.abs(x - 0.1) < 1e-9));
   ok('計算: MASTER は部品の倍率と重ならない', weaponMul([{ v: 0.3, h: 0.3 }], true).v === 0.1);
 }
 
@@ -37,14 +37,13 @@ const FPS = [30, 60, 90, 120, 144];
 {
   let worstPos = 0, worstEnd = 0, worstT = 0, worstRate = 0, where = '';
   for (const id of guns) {
-    const d = mods.wstats({ id, mods: {} }), auto = d.modes[0] === 'auto';
-    const shots = auto ? 20 : d.modes[0] === 'semi' ? 6 : 3;
-    // 単発の銃は引き直す時刻がフレームに丸まるので、間隔を決めて撃つ
+    const d = mods.wstats({ id, mods: {} }), auto = d.modes.includes('auto');
+    const shots = 20, mode = 'auto';
     const variable = () => { const j = rng(3); return () => 0.005 + j() * 0.03; };
-    const base = run({ id, shots, fps: 60 });
     if (!auto) continue;
+    const base = run({ id, shots, mode, fps: 60 });
     for (const c of [...FPS.map((fps) => ({ fps })), { dt: variable() }]) {
-      const a = run({ id, shots, ...c });
+      const a = run({ id, shots, mode, ...c });
       a.dirs.forEach((p, i) => { const e = Math.max(Math.abs(p[0] - base.dirs[i][0]), Math.abs(p[1] - base.dirs[i][1])) * DEG; if (e > worstPos) { worstPos = e; where = id; } });
       worstEnd = Math.max(worstEnd, Math.abs(a.end[0] - base.end[0]) * DEG, Math.abs(a.end[1] - base.end[1]) * DEG);
       a.log.forEach((s, i) => { worstT = Math.max(worstT, Math.abs((s.t - a.log[0].t) - (base.log[i].t - base.log[0].t))); });
@@ -175,15 +174,17 @@ for (const fps of FPS) {
   ok(`${fps}FPS: 素早い15度の振りで戻りが止まる`, fell < 0.05, `振った後の下がり ${fell.toFixed(3)}度`);
 }
 // ---------------- 単発だけの銃の連打 ----------------
-// 改修前(186e8511)で、最速で引き直した時の8発目を撃つ瞬間の高さ（度、60FPS）
-const BEFORE = { w_px9: 0.74, w_mr762: 1.64, w_rv11: 2.01, w_sa12: 0.98, w_m1014: 1.03, w_m1a: 1.72, w_mk20: 1.27, w_deagle: 2.29, w_44carb: 1.23, w_raitei: 1.37, w_hakko: 1.68, w_hisame: 2.13 };
+// 改修前(186e8511)で、最速で引き直した時の8発目を撃つ瞬間の視点の高さ（度、乱数16通りの平均。散弾の散らばりは入れない）
+const BEFORE = { w_px9: 0.75, w_mr762: 1.68, w_rv11: 2.09, w_sa12: 1.75, w_m1014: 1.62, w_m1a: 1.76, w_mk20: 1.30, w_deagle: 2.35, w_44carb: 1.26, w_raitei: 1.42, w_hakko: 1.72, w_hisame: 2.18 };
 {
-  /** period 秒ごと（0 = 撃てるようになり次第）に引き直して、8発目を撃つ時の高さ（度） */
-  const eighth = (id, fps, period = 0) => {
-    const S = setup({ id }), dt = 1 / fps; let i = 0;
-    while (S.dirs.length < 8 && i < 2000) { const press = period ? i % Math.round(period * fps) === 0 : i === 0 || S.P.fireCd - dt <= 1e-9; S.step(dt, { fire: press, press }); i++; }
-    return S.dirs[7][0] * DEG;
+  /** period 秒ごと（0 = 撃てるようになり次第）に引き直して、8発目を撃つ時の視点の高さ（度） */
+  const eighth = (id, fps, period = 0, seedN = 1) => {
+    const S = setup({ id, seed: seedN }), dt = 1 / fps, at = []; let i = 0;
+    S.g.fireBullet = (e, d, a, p, wd, first) => { if (first) at.push(S.P.pitch); };
+    while (at.length < 8 && i < 2000) { const press = period ? i % Math.round(period * fps) === 0 : i === 0 || S.P.fireCd - dt <= 1e-9; S.step(dt, { fire: press, press }); i++; }
+    return at[7] * DEG;
   };
+  const mean16 = (id, fps) => { let sum = 0; for (let k = 1; k <= 16; k++) sum += eighth(id, fps, 0, k); return sum / 16; };
   const ids = Object.keys(BEFORE);
   ok('単発だけの半自動の銃を全部見ている', guns.filter((id) => AIM_RECOIL[id].delay === 0.12).join() === guns.filter((id) => id in BEFORE).join());
   let spread = 0;
@@ -194,11 +195,69 @@ const BEFORE = { w_px9: 0.74, w_mr762: 1.64, w_rv11: 2.01, w_sa12: 0.98, w_m1014
   ok('単発連打（同じ間隔）: 30〜144FPSで8発目の高さが同じ', spread < 0.01, `差 最大 ${spread.toExponential(1)}度`);
   let worst = 0, where = '';
   for (const id of ids) {
-    const h = FPS.map((f) => eighth(id, f));
+    const h = FPS.map((f) => mean16(id, f));
     for (const x of h) if (x / BEFORE[id] > worst) { worst = x / BEFORE[id]; where = id; }
     process.stdout.write(`   ${id} 最速連打の8発目: 改修前 ${BEFORE[id].toFixed(2)}度 → ${FPS.map((f, k) => `${f}FPS ${h[k].toFixed(2)}`).join(' / ')}\n`);
   }
   ok('単発を最速で連打しても8発目は改修前の1.6倍以内', worst <= 1.6, `最大 ${worst.toFixed(2)}倍 ${where}`);
+}
+// ---------------- 連射できる銃を単発に切り替えた時 ----------------
+{
+  const dual = guns.filter((id) => ITEMS[id].modes.includes('auto') && ITEMS[id].modes.includes('semi'));
+  /** 1発撃って、跳ねの 90% が戻るまでの秒数 */
+  const back = (id, fps, o = {}) => {
+    const a = run({ id, shots: 1, mode: 'semi', fps, tail: 2, ...o }), t0 = a.log[0].t;
+    return (a.tr.find((x) => x[0] > t0 + 0.05 && x[1] <= a.peak - (a.peak - a.end[0]) * 0.9)?.[0] ?? 9) - t0;
+  };
+  let slow = 0, where = '', fpsGap = 0, high = 0;
+  for (const id of dual) {
+    const t = FPS.map((f) => back(id, f));
+    if (Math.max(...t) > slow) { slow = Math.max(...t); where = id; }
+    const period = 1 / 6, h = FPS.map((fps) => {
+      const S = setup({ id, mode: 'semi' }); let i = 0;
+      while (S.dirs.length < 8) { const press = i % Math.round(period * fps) === 0; S.step(1 / fps, { fire: press, press }); i++; }
+      return S.dirs[7][0] * DEG;
+    });
+    fpsGap = Math.max(fpsGap, Math.max(...h) - Math.min(...h));
+    const S = setup({ id, mode: 'semi' }); S.step(1 / 60, { fire: true, press: true }); high = Math.max(high, S.P.recoilWait);
+  }
+  ok(`単発に切り替えた ${dual.length} 丁: 1発の戻り（90%）が 0.25秒以内（直す前は FAL 0.51秒・MK17 0.48秒）`, slow <= 0.25, `最大 ${slow.toFixed(3)}秒 ${where}`);
+  ok('単発に切り替えた銃: 戻り始めは 0.12秒', Math.abs(high - 0.12) < 1e-9, `${high}`);
+  ok('単発に切り替えた銃の連打: 30〜144FPSで8発目の高さが同じ', fpsGap < 0.01, `差 最大 ${fpsGap.toExponential(1)}度`);
+  const S = setup({ id: 'w_fal', mode: 'auto' }); S.step(1 / 60, { fire: true, press: true });
+  ok('フルオートのままの FAL は連射用の戻り', Math.abs(S.P.recoilWait - recoverDelay(AIM_RECOIL.w_fal, ITEMS.w_fal.rpm, false)) < 1e-12 && S.P.recoilG.omega < 15, `omega ${S.P.recoilG.omega.toFixed(1)}`);
+  const W = setup({ id: 'w_fal', mode: 'auto' }); W.g.wops = { fireMode: () => 'semi', blockMed: () => false, clampMode() {} }; W.step(1 / 60, { fire: true, press: true });
+  ok('特殊作戦の「単発のみ」でも単発の戻り', Math.abs(W.P.recoilWait - 0.12) < 1e-9 && W.P.recoilG.omega > 25);
+}
+// ---------------- 固定の反動パターン ----------------
+{
+  const D = Math.PI / 180, noRnd = () => 0.5;
+  ok(`パターン: 全${guns.length}丁がそろっている`, guns.every((id) => PATTERN[id]) && Object.keys(PATTERN).every((id) => ITEMS[id]), guns.filter((id) => !PATTERN[id]).join(' '));
+  ok('パターン: 繰り返す部分は左右にほぼ均等（長い弾倉でも流れ続けない）・縦の平均は1', Object.values(PATTERN).every((p) => {
+    const tail = p.ph.pts.slice(p.ph.loop); return Math.abs(tail.reduce((a, b) => a + b, 0) / tail.length) < 0.05 && Math.abs(p.pv.pts.reduce((a, b) => a + b, 0) / p.pv.pts.length - 1) < 0.02;
+  }));
+  let over = 0, vert = 0, where = '';
+  for (const id of guns) {
+    const n = ITEMS[id].modes.includes('auto') ? 20 : 5, base = ITEMS[id].recoil * 0.0105;
+    const G = gunPattern(PATTERN[id], base, D, n); let p = 0, x = 0, far = 0;
+    for (let i = 0; i < n; i++) { const q = shotKick(G, i, { v: 1, h: 1, first: 1 }, 1, noRnd); p += q.p; x += q.y; far = Math.max(far, Math.abs(x) / D); }
+    over = Math.max(over, far - PATTERN[id].bend);
+    if (Math.abs(p / (base * n) - 1) > vert) { vert = Math.abs(p / (base * n) - 1); where = id; }
+  }
+  ok('パターン: 横へ曲がる大きさは表の bend まで（0.5度以内）', over < 1e-9 && Object.values(PATTERN).every((p) => p.bend <= 0.5));
+  ok('パターン: 縦の合計は今までと同じ大きさ（20発 / 単発の銃は5発、±3%）', vert < 0.03, `最大 ${(vert * 100).toFixed(2)}% ${where}`);
+  // 本物の player.js: 乱数が違っても同じ形になる（覚えられる）
+  const path = (seedN, fps = 60) => run({ id: 'w_br762', mode: 'auto', seed: seedN, fps }).log.map((s) => [s.p * DEG, s.y * DEG]);
+  const many = Array.from({ length: 200 }, (_, k) => path(k + 1)), mean = many[0].map((_, i) => many.reduce((a, m) => a + m[i][1], 0) / many.length);
+  ok('MK17: 横は右へ出てから左へ戻る（右は yaw の −）', mean.slice(1, 5).every((y) => y < -0.01) && mean.slice(8, 11).every((y) => y > 0.01), mean.slice(0, 11).map((y) => y.toFixed(2)).join(' '));
+  ok('MK17: 初弾は2発目より強い', many.reduce((a, m) => a + m[0][0] - m[1][0], 0) / many.length > 0.05);
+  const a = path(4, 30), b = path(4, 144);
+  ok('パターン: 同じ乱数なら 30FPS と 144FPS で各発の縦・横が同じ', a.every((s, i) => Math.abs(s[0] - b[i][0]) < 1e-9 && Math.abs(s[1] - b[i][1]) < 1e-9));
+  // 部品の効きは今までどおり（コントロールの縦・横の倍率がそのまま掛かる）
+  const vg = Object.keys(ITEMS).find((k) => k === 'md_vgrip');
+  const kick = (m) => { const S = setup({ id: 'w_kr556' }); S.w.mods = m; S.d = mods.wstats(S.w); S.step(1 / 60, { fire: true, press: true }); return { k: S.g.recoilLog[0], d: S.d }; };
+  const bare = kick({}), grip = kick({ grip: { id: vg, uid: 2, count: 1 } });
+  ok('部品: 縦・横の倍率がそのまま反動に掛かる', Math.abs(grip.k.p / bare.k.p - grip.d.recoilV / bare.d.recoilV) < 1e-9 && Math.abs(grip.k.y / bare.k.y - grip.d.recoilH / bare.d.recoilH) < 1e-9 && grip.d.recoilV < bare.d.recoilV, `縦 ${(grip.k.p / bare.k.p).toFixed(3)} 横 ${(grip.k.y / bare.k.y).toFixed(3)}`);
 }
 // 上の限界 / 持ち替え
 {

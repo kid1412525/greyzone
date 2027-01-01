@@ -25,8 +25,8 @@ import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { wantMed } from './med-models.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
-import { AimRecoil, recoverDelay, recoverOmega } from './recoil-core.js';
-import { recoilOf, isHandCycled, isSingleShot } from './recoil-data.js';
+import { AimRecoil, recoverDelay, recoverOmega, gunPattern, shotKick } from './recoil-core.js';
+import { recoilOf, isHandCycled, isSingleShot, patternOf } from './recoil-data.js';
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
 import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
@@ -505,7 +505,6 @@ export class Player {
     it.loaded--;
     tallyShot(g.raidStats, it.ammoType);
     this.fireCd += 60 / d.rpm;
-    const prevShot = this.sinceShot - age;
     this.sinceShot = age;
     const spread = this.spreadNow(d, a);
     const pellets = a.pellets || 1;
@@ -521,13 +520,14 @@ export class Player {
     }
     const braced = d.bipod && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone
     const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * stanceRecoil(this) * (1 + this.health.armPenalty) * braced;
-    const rec = d.recoil * recK, recV = (d.recoilV ?? d.recoil) * recK, recH = (d.recoilH ?? d.recoil) * recK;   // コントロール: 縦反動 / 横反動
-    const kickP = recV * 0.0105 * rand(0.85, 1.15);
-    // horizontal drift: a random walk that builds during sustained fire, plus per-shot jitter
-    this.hDrift = prevShot < 0.3 ? clamp((this.hDrift || 0) * 0.85 + rand(-0.55, 0.55), -1, 1) : rand(-0.4, 0.4);
-    const kickY = (this.hDrift * 0.8 + rand(-0.35, 0.35)) * recH * 0.0042;
+    const rec = d.recoil * recK;
+    // 銃ごとの固定パターン: 大きさは銃の素の反動値、部品の効きは wstats の縦・横との比（コントロール: 縦反動 / 横反動）
+    const base = ITEMS[d._wid]?.recoil || d.recoil;
+    const path = gunPattern(patternOf(d._wid), base * 0.0105, Math.PI / 180, isSingleShot(d) ? 5 : 20);
+    const q = shotKick(path, this.aimKick.n, { v: (d.recoilV ?? d.recoil) / base, h: (d.recoilH ?? d.recoil) / base, first: 1 }, recK, Math.random);
+    const kickP = q.p, kickY = -q.y;   // パターンは右が＋、yaw は左が＋
     const G = recoilOf(d);
-    const single = isSingleShot(d);
+    const mode = it.mode || d.modes[0], single = isSingleShot(d, g.wops ? g.wops.fireMode(mode) : mode);   // 今の射撃モードで決める
     this.recoilWait = recoverDelay(G, d.rpm, single);
     this.recoilG = { ret: G.ret, omega: recoverOmega(G.omega * recoverMulOf(d), d.rpm, this.recoilWait, single && !isHandCycled(d)) };   // 重心安定性: recovery speed
     g.recoilLog?.push({ p: kickP, y: kickY, t: g.time - age, n: this.aimKick.n });   // 射撃場が配列を置いた時だけ記録する

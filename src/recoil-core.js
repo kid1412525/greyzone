@@ -1,6 +1,6 @@
 // 反動の計算だけ（three も DOM も使わない）。角度の単位は呼ぶ側しだい（ゲームはラジアン）、時間は秒。
 // AimRecoil: 反動で視点が上がり、手で抑えた分を差し引いた残りだけが滑らかに戻る。どの FPS でも同じ結果になる。
-// shotKick / weaponMul: 固有パターンと部品の倍率（段階2から使う。今のゲームはまだ呼ばない）。
+// gunPattern / shotKick: 銃ごとの固定パターン（7割）＋乱数（3割）。weaponMul の MASTER は未使用（MASTER CUSTOM の公開まで）。
 
 const RISE = 0.014;        // 1発の跳ねが視点に乗る時定数（0.05秒で97%）
 // 「別の敵へ振った」: 速い動き（SWING_SPEED 度/秒より上）が、向きつきの合計で SWING_ANGLE 度を超えた時。
@@ -72,20 +72,33 @@ export class AimRecoil {
   }
 }
 
-/** 戻り始めるまでの時間: 連射できる銃は撃つ間隔より必ず長い。単発だけの銃は固定の短い時間 */
-export const recoverDelay = (G, rpm, single) => (single ? G.delay : Math.max(G.delay, 1.25 * 60 / rpm));
-/** 単発の半自動: 最速で連打しても、次の弾までに大半が戻る速さにする（待ちの後に残る時間で決め、45 まで） */
+/** 戻り始めるまでの時間: 連射中は撃つ間隔より必ず長い。単発で撃つ時は固定の短い時間（連射できる銃の単発も 0.12 秒） */
+export const recoverDelay = (G, rpm, single) => (single ? Math.max(G.delay, 0.12) : Math.max(G.delay, 1.25 * 60 / rpm));
+/** 単発で撃つ半自動: 最速で連打しても、次の弾までに大半が戻る速さにする（待ちの後に残る時間で決め、45 まで） */
 export const recoverOmega = (omega, rpm, delay, tap) => (tap ? Math.max(omega, Math.min(2.7 / Math.max(0.001, 60 / rpm - delay), 45)) : omega);
 
-/** 1発の反動（段階2）。G: 銃のデータ, n: 連射の何発目か(0始まり), W: 武器側の倍率, C: 共通の倍率, rnd: 乱数 */
+const envAt = (G, n, first) => (n === 0 ? G.first * first : n < G.ramp ? 1 + (G.peak - 1) * n / G.ramp : G.sustain + (G.peak - G.sustain) * Math.exp(-(n - G.ramp) / 4));
+
+/**
+ * 表の値（recoil-data.js の PATTERN）を、1発の角度まで直す。v: この銃の1発の縦（呼ぶ側の単位）, deg: その単位での1度,
+ * shots: 大きさと曲がりを測る発数。初弾・山・落ち着きの形を付けても、shots 発の縦の合計は v × shots のまま。
+ */
+export function gunPattern(raw, v, deg, shots) {
+  let sum = 0, x = 0, far = 0;
+  for (let n = 0; n < shots; n++) { const e = envAt(raw, n, 1); sum += e; x += 0.7 * e * at(raw.ph, n); far = Math.max(far, Math.abs(x)); }
+  const k = shots / sum, side = far ? raw.bend / (far * k * raw.h) : 0;
+  return { ...raw, v: v * k, h: raw.h * deg * k, ph: { loop: raw.ph.loop, pts: raw.ph.pts.map((p) => p * side) } };
+}
+
+/** 1発の反動。G: 銃のデータ, n: 連射の何発目か(0始まり), W: 武器側の倍率, C: 共通の倍率, rnd: 乱数 */
 export function shotKick(G, n, W, C, rnd) {
   const r0 = rnd() * 2 - 1, r1 = rnd() * 2 - 1;   // 毎発かならず2個引く（構成が違っても並びが揃う）
-  const env = n === 0 ? G.first * W.first : n < G.ramp ? 1 + (G.peak - 1) * n / G.ramp : G.sustain + (G.peak - G.sustain) * Math.exp(-(n - G.ramp) / 4);
+  const env = envAt(G, n, W.first);
   return { p: G.v * W.v * C * env * (0.7 * at(G.pv, n) + 0.3 * (1 + r0)), y: G.h * W.h * C * env * (0.7 * at(G.ph, n) + 0.3 * r1) };
 }
 /** 折れ線の表。最後まで行ったら loop から繰り返す */
 function at(T, n) { const L = T.pts.length; return T.pts[n < L ? n : T.loop + (n - T.loop) % (L - T.loop)]; }
-/** 武器側の倍率（段階2）。MASTER CUSTOM は部品の掛け算を捨てて 0.10 に置き換える */
+/** 武器側の倍率。MASTER CUSTOM は部品の掛け算を捨てて 0.10 に置き換える */
 export function weaponMul(parts, master, floor = 0.3) {
   if (master) return { v: 0.1, h: 0.1, first: 1 };
   const w = { v: 1, h: 1, first: 1 };
