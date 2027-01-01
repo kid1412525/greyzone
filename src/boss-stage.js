@@ -77,6 +77,7 @@ export function introCamera(g, cam, dt) {
   // nobody stands in the picture: the people between the camera and him are left out of it for these seconds
   const dx = B.pos.x - _c.x, dz = B.pos.z - _c.z, q = dx * dx + dz * dz || 1;
   for (const b of g.bots.bots) if (b !== B && b.m?.root && b.m.root.visible) { const t = ((b.pos.x - _c.x) * dx + (b.pos.z - _c.z) * dz) / q; if (t > -0.5 && t < 0.95 && Math.hypot(_c.x + dx * t - b.pos.x, _c.z + dz * t - b.pos.z) < 0.55 + 0.35 * (1 - t)) { b.m.root.visible = false; I.hid.add(b); } }
+  I.S.def.pose?.(g, B, _c);      // what floats around him makes room for the picture (boss-rashin.js)
   lamps(g, B, a);
   g.vm.root.visible = false; const U = g.grade.uniforms; U.uHurt.value = 0; U.uDark.value = I.t < 0.25 ? 1 - I.t / 0.25 : I.t > LEN - 0.3 ? (I.t - LEN + 0.3) / 0.3 : 0;
 }

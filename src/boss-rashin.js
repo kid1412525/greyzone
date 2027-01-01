@@ -75,6 +75,11 @@ function stepPlates(g, b, dt) {
     p.G.position.copy(p.p); const s = p.s; if (p.st === 'orbit' || p.st === 'stuck') { _d.set(0, 0, 1).applyQuaternion(p.G.quaternion); const l = Math.hypot(_d.x, _d.z); if (l > 0.3) { s.x = p.p.x; s.y = p.p.y; s.z = p.p.z; s.nx = _d.x / l; s.nz = _d.z / l; } else s.y = -99; } else s.y = -99;
   }
 }
+/** ボスレイドの登場場面: the world stands still, only the ring turns with the camera, so that it always looks at him through a gap. */
+function posePlates(g, b, cam) {
+  const c = b.ctl; if (!c) return; c.spin = Math.atan2(cam.x - b.pos.x, cam.z - b.pos.z) + Math.PI / N;
+  for (const p of PL) if (p.b === b && p.st === 'orbit') { const a = c.spin + (p.i * 6.2832) / N; p.p.set(b.pos.x + Math.sin(a) * R0, b.pos.y + 1.12 + 0.10 * Math.sin(p.i * 2), b.pos.z + Math.cos(a) * R0); p.G.position.copy(p.p); facing(p.G, a, -0.06, 0.07 * Math.sin(p.i * 1.7)); }
+}
 function blow(g, dmg, at) { const P = g.player; wearDown(P, 'thorax', dmg * 0.55); wearDown(P, 'stomach', dmg * 0.45); g.camShake?.(0.5); g.audio.sfx('rs_clang', { pos: at.clone(), volume: 0.8, pitch: 0.7 }); g.hud.flash?.('rgba(120,20,10,.35)'); }
 
 // ---------------------------------------------------------------- how he fights
@@ -106,6 +111,7 @@ BOSSES.rsn = {
   title: '北のない星の磁場技師', en: 'THE MAGNETICIAN', area: '精製プラント', music: 1.0, leash: 30,
   spots: [{ x: 40.5, z: 50.5 }, { x: 55.5, z: 34.5 }, { x: 79.5, z: 20 }],      // 精製プラントの前庭 · 東側 · 射出機のたもと
   onDeath(c) { c.spinT = 0; c.out = false; },
+  pose: posePlates,
   lines: {
     engage: ['方位、確定。……お前のいる方が、北だ。', '鉄を持ってきたな。銃も、弾も、血も鉄だ。', 'この星に磁場はない。だから、私が作った。'],
     shot: ['一枚、送る。', '針の指す先に立つな。', '座標固定。射出。'],
