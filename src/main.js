@@ -52,6 +52,7 @@ import { Profile, SLOTS, sellValue, meleeItem } from './inventory.js';
 import { TEST_SAVE, saveKey, openRaid, closeRaid, recoverOpen } from './econ-save.js';
 import { migrateEcon } from './econ-migrate.js';
 import { applyKeyUses } from './economy.js';
+import { drawDiamond, placeDiamond, endDiamond } from './diamond.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -503,7 +504,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); drawDiamond(P); P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -542,6 +543,13 @@ class Game {
     if (this.rangeMode) { weeklyRaidEnd(); this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     if (this.storyRun) { this.story.onRaidEnd(status, extra); return; }   // ストーリーモード: 精算・保険・タスク・記録・図鑑は一切走らせない (src/story/story-mode.js)
     const P = this.profile;
+    const dia = (() => {   // ダイヤの取得・生還・死亡保護（装備を失う前に調べる）
+      const carried = new Set(this.allCarried().map((it) => it.uid)), secured = new Set();
+      const walk = (it) => { secured.add(it.uid); it.grid?.items.forEach(walk); };
+      P.secure.items.forEach(walk); P.keys?.items.forEach(walk);
+      return endDiamond(P, status, carried, secured);
+    })();
+    P.stats.playTime = (P.stats.playTime || 0) + (this.raidT || 0);
     closeRaid(P);
     this.inv.close();
     this.map.toggle(false);
@@ -586,6 +594,7 @@ class Game {
     }
     try { fixNesting(this.profile); autoInstallBoxes(this.profile); } catch (e) { console.error(e); }   // bags / rigs / stash boxes packed during the raid → unpacked to the stash (boxes → free install slot)
     this.profile.save();
+    if (dia?.first) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('ダイヤモンド「紅涙」を初めて持ち帰った', 'good')), 2000);
     this.bots.clear();
     this.throwables.clear();
     this.mapEvents.end(); this.airdrop.end(); this.xrules.end(); this.ground.clear(); this.tutorial?.onRaidEnd(status);   // remove crate / markers / generator
@@ -673,7 +682,7 @@ class Game {
   }
 
   openLoot(target) {
-    if (target.kind === 'container') this.containers.prepare(target);
+    if (target.kind === 'container') { this.containers.prepare(target); placeDiamond(this.profile, target); }
     if (!target.revealed) target.revealed = new Set();
     if (target.kind === 'corpse' && target.bot) this.searchedBody = target.bot;
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)

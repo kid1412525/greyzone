@@ -132,6 +132,7 @@ export class RaiderCtl {
   /** Move the most valuable items (weapons and ammo included) into the haul; sometimes leave the cheap rest. */
   take(bot, g, c) {
     g.containers.prepare(c);   // generates the contents and opens the lid
+    c.botOpened = true;
     const items = [...c.grid.items].sort((a, b) => itemValue(b) - itemValue(a));
     if (!items.length) return;
     const n = Math.max(1, Math.ceil(items.length * rand(0.5, 1)));

@@ -550,6 +550,7 @@ function redBoost(tableName, t) {
   if (_redK.has(key)) return _redK.get(key);
   let R = 0, N = 0;
   for (const e of t.items) { const w = rateWeight(e[0], e[1]) * mapRare(e[0]); if (isRedPrize(e[0])) R += w; else N += w; }
+  for (const e of t.ghost || []) R += rateWeight(e[0], e[1]) * mapRare(e[0]);   // 表から外した赤（ダイヤ）の分
   let k = 1;
   if (R > 0 && N > 0) {
     const [a, b] = t.rolls;

@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { foundDiamond, diamondBanner } from '../diamond.js';
 import { earn, spend, purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
 import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
@@ -560,6 +561,7 @@ export class InventoryUI {
     // (no rarity hint while searching: the tier is only shown once the item is fully revealed)
     if (s.t >= s.dur) {
       L.revealed.add(s.item.uid);
+      if (foundDiamond(this.profile, s.item)) { diamondBanner(); this.profile.save(); }
       trackSearch(this.profile);
       this.search = null;
       this.render();
