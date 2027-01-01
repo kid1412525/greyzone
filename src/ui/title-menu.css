@@ -38,4 +38,4 @@ body.gz-tm-open #menu-root { visibility: hidden; }
 .gz-tm-item:hover b, .gz-tm-item.sel b { color: #f0bf5c; }
 .gz-tm-btn-menu { font: inherit; cursor: pointer; margin-right: 6px; padding: 6px 14px; color: #d6d5c8; background: rgba(13,15,14,.7); border: 1px solid rgba(168,176,150,.42); letter-spacing: .1em; font-size: 13px; }
 .gz-tm-btn-menu:hover { border-color: #d9a441; color: #f0bf5c; }
-.gz-tm-btn-menu em { display: block; font-style: normal; font-size: 9px; letter-spacing: .25em; color: #8f9285; }
+.gz-tm-btn-menu em { display: block; font-style: normal; font-size: max(9px, var(--fmin, 0px)); letter-spacing: .25em; color: #8f9285; }

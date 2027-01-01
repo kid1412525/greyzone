@@ -15,7 +15,7 @@ body.h3d-coll .h3d-npc-ui { display: none; }
   background: rgba(10, 12, 10, 0.8); border: 1px solid var(--gz-line-2); border-bottom: 2px solid var(--gz-amber);
 }
 .h3d-npc-tag b { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: #f2efdc; }
-.h3d-npc-tag em { font-style: normal; font-size: 9.5px; letter-spacing: .14em; color: var(--gz-amber); margin-top: 1px; }
+.h3d-npc-tag em { font-style: normal; font-size: max(9.5px, var(--fmin, 0px)); letter-spacing: .14em; color: var(--gz-amber); margin-top: 1px; }
 .h3d-npc-say {
   position: relative; max-width: 280px; padding: 6px 13px; white-space: nowrap;
   font-size: 13px; letter-spacing: .04em; color: #1a1712; background: rgba(238, 233, 216, 0.95);

@@ -78,11 +78,11 @@ const gfxRows = (game) => GFX_ROWS.map(([key, jp, en, opts]) => `<div class="gz-
 function panelHTML(game) {
   return `<div class="gz-xs" data-xs>
     <div class="gz-xs-sec">タッチ操作<em>TOUCH CONTROLS</em><span>スマホ・タブレット用の画面ボタン操作（変更するとページを再読み込みする）${touchForced ? ' ※URLの ?touch= で指定中' : ''}</span></div>
-    <div class="gz-set-row"><label><b>タッチ操作</b><em>TOUCH MODE</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">自動 = 指で操作する端末だけオン（現在: ${touchMode ? 'オン' : 'オフ'}）</small></label>
+    <div class="gz-set-row"><label><b>タッチ操作</b><em>TOUCH MODE</em><small style="display:block;color:var(--gz-dim);font-size:11px">自動 = 指で操作する端末だけオン（現在: ${touchMode ? 'オン' : 'オフ'}）</small></label>
       <div class="gz-seg" data-touch-seg>${[['auto', '自動', 'AUTO'], ['on', 'オン', 'ON'], ['off', 'オフ', 'OFF']].map(([v, jp, en]) =>
         `<button class="${(prefs.touchMode || 'auto') === v ? 'gz-active' : ''}" data-touch-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div></div>
     ${slider('touchSens', 'タッチ視点感度', 'TOUCH LOOK SENSITIVITY')}
-    <div class="gz-set-row"><label><b>ボタン配置</b><em>BUTTON LAYOUT</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ボタンの位置・大きさ・表示とボタンの濃さを変える${touchMode ? '' : '（タッチ操作オンの時だけ）'}</small></label>
+    <div class="gz-set-row"><label><b>ボタン配置</b><em>BUTTON LAYOUT</em><small style="display:block;color:var(--gz-dim);font-size:11px">ボタンの位置・大きさ・表示とボタンの濃さを変える${touchMode ? '' : '（タッチ操作オンの時だけ）'}</small></label>
       <div class="gz-seg"><button data-touch-edit${touchMode ? '' : ' disabled'}>配置を編集<em>EDIT LAYOUT</em></button></div><output></output></div>
     <div class="gz-xs-sec">グラフィック詳細<em>GRAPHICS</em><span>「自動」は上の画質プリセットに従う</span></div>
     ${gfxRows(game)}
@@ -105,7 +105,7 @@ function panelHTML(game) {
     ${slider('mmOpacity', 'ミニマップの濃さ', 'MINIMAP OPACITY')}
     <div class="gz-xs-sec">インベントリ<em>INVENTORY</em></div>
     ${onOff('autoKeys', '出撃時に持っている鍵・カードキーを1つずつ鍵ポーチへ入れる', 'AUTO KEYCARDS ON DEPLOY')}
-    <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>
+    <div class="gz-set-row"><label><b>セキュアポーチ優先</b><em>SECURE POUCH FIRST</em><small style="display:block;color:var(--gz-dim);font-size:11px">レイド中、F／Shift+クリックで拾った物がこの値段以上ならセキュアポーチに空きがあれば先に入れる</small></label>
       <div class="gz-seg" data-secmin>${[[0, 'オフ', 'OFF'], [20000, '2万', '20K'], [50000, '5万', '50K'], [100000, '10万', '100K'], [200000, '20万', '200K']].map(([v, jp, en]) =>
         `<button class="${(prefs.secureMin ?? 50000) === v ? 'gz-active' : ''}" data-secv="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
       <output data-secmin-out>${(prefs.secureMin ?? 50000) ? '₵' + (prefs.secureMin ?? 50000).toLocaleString() + '〜' : 'OFF'}</output></div>
@@ -117,7 +117,7 @@ function panelHTML(game) {
     ${volSlider('voiceVol', '└ 声（敵の叫び・息切れ）', 'VOICES', true)}
     ${volSlider('ambVol', '環境音（風・鳥など）', 'AMBIENCE')}
     ${volSlider('uiVol', 'UI音（クリック・売買）', 'UI SOUNDS')}
-    <div class="gz-set-row"><label><b>音質</b><em>AUDIO QUALITY</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">音が一気に鳴ると重い・途切れる場合は「軽量」（同時発音数・立体音響・残響を抑える）</small></label>
+    <div class="gz-set-row"><label><b>音質</b><em>AUDIO QUALITY</em><small style="display:block;color:var(--gz-dim);font-size:11px">音が一気に鳴ると重い・途切れる場合は「軽量」（同時発音数・立体音響・残響を抑える）</small></label>
       <div class="gz-seg" data-audioq>${[['auto', '自動', 'AUTO'], ['high', '標準', 'HIGH'], ['lite', '軽量', 'LITE']].map(([v, jp, en]) =>
         `<button class="${prefs.audioQ === v ? 'gz-active' : ''}" data-aq="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
       <output data-aq-out>${audioLite() ? 'LITE' : 'HIGH'}</output></div>
@@ -162,10 +162,10 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
   { const sv = document.createElement('div'); sv.innerHTML = saveTransferHTML(); el.append(...sv.childNodes); bindSaveTransfer(el, game); }   // セーブの書き出し / 読み込み
   if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
   { const fs = document.createElement('div'); fs.className = 'gz-set-fs'; fs.innerHTML = fullscreenHTML(); const hd = root.querySelector(':scope > .gz-rec-head'); if (hd) hd.after(fs); else root.prepend(fs); bindFullscreen(fs); }
-  { const tu = document.createElement('div'); tu.className = 'gz-set-row'; tu.innerHTML = '<label><b>チュートリアル</b><em>TUTORIAL</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">ロビーの説明と、最初のレイドの目標表示をもう一度出す</small></label><div style="display:flex;gap:8px"><button class="gz-btn" data-tut-restart>最初から見る<em>RESTART</em></button><button class="gz-btn" data-tut-hide>目標を非表示<em>HIDE</em></button></div>'; root.querySelector('.gz-set-fs')?.after(tu);
+  { const tu = document.createElement('div'); tu.className = 'gz-set-row'; tu.innerHTML = '<label><b>チュートリアル</b><em>TUTORIAL</em><small style="display:block;color:var(--gz-dim);font-size:11px">ロビーの説明と、最初のレイドの目標表示をもう一度出す</small></label><div style="display:flex;gap:8px"><button class="gz-btn" data-tut-restart>最初から見る<em>RESTART</em></button><button class="gz-btn" data-tut-hide>目標を非表示<em>HIDE</em></button></div>'; root.querySelector('.gz-set-fs')?.after(tu);
     game.tutorial?.mountSettings(tu);   // 教官の訓練・表示 (src/tutorial.js)
     tu.addEventListener('click', (e) => { if (e.target.closest('[data-tut-restart]')) { sfx('uiClick'); game.tutorial?.restart(); } else if (e.target.closest('[data-tut-hide]')) { sfx('uiClick'); game.tutorial?.dismissRaid(); } }); }   // src/tutorial.js   // full screen (top of settings, easy to find) = Ctrl+W can't close the tab
-  { const cp = document.createElement('div'); cp.className = 'gz-set-row'; cp.innerHTML = '<label><b>クーポンコード</b><em>COUPON CODE</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">コードを入力すると報酬を受け取れる（基本は各コード1回まで）</small></label><div style="display:flex;gap:8px;align-items:center"><input data-coupon type="text" maxlength="32" placeholder="コードを入力" autocomplete="off" spellcheck="false" style="width:170px;padding:7px 9px;background:#0d0f10;border:1px solid #3a3d3f;color:#e8e6df;font:13px/1 monospace;letter-spacing:1px;text-transform:uppercase"><button class="gz-btn" data-coupon-go>使う<em>REDEEM</em></button></div>';
+  { const cp = document.createElement('div'); cp.className = 'gz-set-row'; cp.innerHTML = '<label><b>クーポンコード</b><em>COUPON CODE</em><small style="display:block;color:var(--gz-dim);font-size:11px">コードを入力すると報酬を受け取れる（基本は各コード1回まで）</small></label><div style="display:flex;gap:8px;align-items:center"><input data-coupon type="text" maxlength="32" placeholder="コードを入力" autocomplete="off" spellcheck="false" style="width:170px;padding:7px 9px;background:#0d0f10;border:1px solid #3a3d3f;color:#e8e6df;font:13px/1 monospace;letter-spacing:1px;text-transform:uppercase"><button class="gz-btn" data-coupon-go>使う<em>REDEEM</em></button></div>';
     (root.querySelector('[data-tut-restart]')?.closest('.gz-set-row') || root.querySelector('.gz-set-fs'))?.after(cp);
     const inp = cp.querySelector('[data-coupon]');
     const go = () => {

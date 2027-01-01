@@ -3,7 +3,7 @@
 .gz-ra { width: min(1120px, 96vw); max-height: 90vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1d20, #121416); border: 1px solid rgba(120, 180, 230, 0.55); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); color: #d9d6c8; font-size: 12px; }
 .gz-ra-h { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .gz-ra-h b { font-size: 16px; color: #e6eef4; letter-spacing: 0.04em; }
-.gz-ra-h em { font-style: normal; font-size: 9px; letter-spacing: 0.18em; color: #8fc4ef; }
+.gz-ra-h em { font-style: normal; font-size: max(9px, var(--fmin, 0px)); letter-spacing: 0.18em; color: #8fc4ef; }
 .gz-ra-h span { font-size: 11px; color: #8c8a7e; }
 .gz-ra-h .gz-qm-x { margin-left: auto; }
 .gz-ra-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
@@ -19,10 +19,10 @@
 .gz-ra-ic > svg, .gz-ra-ic > .gz-svg { width: 100%; height: 100%; object-fit: contain; }
 .gz-ra-n { min-width: 0; }
 .gz-ra-n b { display: block; font-size: 12px; color: #f1ece0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gz-ra-n em { display: block; font-style: normal; font-size: 10px; color: #8c8a7e; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gz-ra-n em { display: block; font-style: normal; font-size: max(10px, var(--fmin, 0px)); color: #8c8a7e; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gz-ra-tags { display: flex; gap: 4px; margin-top: 3px; }
-.gz-ra-tags i { font-style: normal; font-size: 9.5px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, 0.18); color: #bdb9a8; }
+.gz-ra-tags i { font-style: normal; font-size: max(9.5px, var(--fmin, 0px)); padding: 0 5px; border: 1px solid rgba(255, 255, 255, 0.18); color: #bdb9a8; }
 .gz-ra-tags i.boss { border-color: #e8323c; color: #f08a8e; }
 .gz-ra-tags i.eq { border-color: #8fd06a; color: #b8e69a; }
 .gz-ra-none { padding: 20px; color: #8c8a7e; }
-.gz-ra-f { padding: 6px 12px 9px; font-size: 10.5px; color: #77756b; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.gz-ra-f { padding: 6px 12px 9px; font-size: max(10.5px, var(--fmin, 0px)); color: #77756b; border-top: 1px solid rgba(255, 255, 255, 0.06); }

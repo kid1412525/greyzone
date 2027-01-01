@@ -1,5 +1,5 @@
 /* hideout header / loadout polish (declutter pass) */
-.gz-help { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 15px; height: 15px; margin-left: 8px; border: 1px solid var(--gz-line-2, #444); border-radius: 50%; font: 700 10px/1 var(--gz-mono, monospace); color: var(--gz-dim, #999); cursor: help; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.gz-help { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 15px; height: 15px; margin-left: 8px; border: 1px solid var(--gz-line-2, #444); border-radius: 50%; font: 700 max(10px, var(--fmin, 0px))/1 var(--gz-mono, monospace); color: var(--gz-dim, #999); cursor: help; vertical-align: middle; text-transform: none; letter-spacing: 0; }
 .gz-help:hover, .gz-help:focus { color: var(--gz-amber); border-color: var(--gz-amber); outline: none; }
 .gz-ph { flex-wrap: nowrap; min-width: 0; }
 .gz-ph-jp { white-space: nowrap; flex: none; }
@@ -44,7 +44,7 @@
 .gz-pk-row .gz-pk-bot { min-width: 0; }
 .gz-resup { box-sizing: border-box; max-width: 100%; flex: none; }
 /* 「未解放 N件」 toggle */
-.gz-pk-more { display: block; width: 100%; margin: 3px 0 2px; padding: 4px 6px; background: transparent; border: 1px dashed var(--gz-line-2, rgba(255,255,255,.14)); color: var(--gz-faint); font: inherit; font-size: 10.5px; letter-spacing: .04em; text-align: left; cursor: pointer; }
+.gz-pk-more { display: block; width: 100%; margin: 3px 0 2px; padding: 4px 6px; background: transparent; border: 1px dashed var(--gz-line-2, rgba(255,255,255,.14)); color: var(--gz-faint); font: inherit; font-size: max(10.5px, var(--fmin, 0px)); letter-spacing: .04em; text-align: left; cursor: pointer; }
 .gz-pk-more:hover { color: var(--gz-amber-2); border-color: var(--gz-amber-dim); }
 /* ammo rows: keep stats on one line while they fit; on narrow screens the stats drop to a 2nd line instead of being cut */
 /* every row: line 1 = name · 購入可/不可 · carried count, line 2 = stats (wraps, never cut), line 3 = stock + buttons */
@@ -52,8 +52,8 @@
 .gz-pk-row .gz-pk-st { order: 3; flex: 1 0 100%; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
 .gz-pk-row .gz-pk-have { margin-left: auto; }
 /* 購入可 / 購入不可 / 資金不足 tags */
-.gz-pk-tag { flex: none; align-self: center; font-style: normal; font-size: 9.5px; line-height: 14px; padding: 0 5px; border: 1px solid; letter-spacing: .02em; white-space: nowrap; }
-.gz-pk-tag small { margin-left: 4px; font-size: 9px; opacity: .85; }
+.gz-pk-tag { flex: none; align-self: center; font-style: normal; font-size: max(9.5px, var(--fmin, 0px)); line-height: 14px; padding: 0 5px; border: 1px solid; letter-spacing: .02em; white-space: nowrap; }
+.gz-pk-tag small { margin-left: 4px; font-size: max(9px, var(--fmin, 0px)); opacity: .85; }
 .gz-pk-tag.ok { color: #8fd27a; border-color: rgba(143,210,122,.4); background: rgba(143,210,122,.07); }
 .gz-pk-tag.no { color: #e07a5a; border-color: rgba(224,122,90,.45); background: rgba(224,122,90,.08); }
 .gz-pk-tag.poor { color: #e2b955; border-color: rgba(226,185,85,.4); background: rgba(226,185,85,.07); }
@@ -61,7 +61,7 @@
 .gz-pk-row.locked { background: repeating-linear-gradient(135deg, rgba(224,122,90,.035) 0 6px, transparent 6px 12px); }
 
 /* 持ち物を倉庫へ (B) */
-.gz-stashall kbd { font: inherit; font-size: 10px; padding: 0 4px; margin-left: 4px; border: 1px solid rgba(0,0,0,.45); background: rgba(0,0,0,.15); }
+.gz-stashall kbd { font: inherit; font-size: max(10px, var(--fmin, 0px)); padding: 0 4px; margin-left: 4px; border: 1px solid rgba(0,0,0,.45); background: rgba(0,0,0,.15); }
 .gz-stashall:disabled kbd { border-color: #444; background: transparent; }
 
 /* result: 図鑑の新規登録 / 展示できる持ち帰り品 */

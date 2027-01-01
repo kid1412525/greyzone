@@ -75,4 +75,4 @@ body.u-fx-off.u-new .gz-hideout *, body.u-fx-off.u-new .gz-modal-wrap, body.u-fx
 /* まだ中身を作り直していない画面で、新しい外枠に合わせて直す所 */
 body.u-new .gz-lo-h { flex-wrap: nowrap; } body.u-new .gz-lo-h b { flex: 1; white-space: nowrap; font-size: 14px; letter-spacing: 0; } body.u-new .gz-lo-h em { display: none; } body.u-new .gz-lo-btn { flex: none; white-space: nowrap; font-size: 13px; }
 body.u-new .ph2-deploy { background: linear-gradient(#f0dfb4, #cdb078); } body.u-new .ph2-deploy b { font-size: 19px; letter-spacing: .04em; text-indent: 0; white-space: nowrap; } body.u-new .ph2-deploy span { font-size: 13px; opacity: .85; }
-body.u-new .gz-hideout .gz-equip .gz-slot-label { max-width: 100%; white-space: nowrap; overflow: hidden; letter-spacing: -.06em; } body.u-new .gz-hideout .gz-equip .gz-slot-armor .gz-slot-label { font-size: 9.5px; }
+body.u-new .gz-hideout .gz-equip .gz-slot-label { max-width: 100%; white-space: nowrap; overflow: hidden; letter-spacing: -.06em; } body.u-new .gz-hideout .gz-equip .gz-slot-armor .gz-slot-label { font-size: max(9.5px, var(--fmin, 0px)); }

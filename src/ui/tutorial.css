@@ -7,7 +7,7 @@
 .tut-card h3 { margin: 2px 0 6px; font-size: 18px; color: #f0bf5c; letter-spacing: .06em; }
 .tut-card p { margin: 0 0 12px; }
 .tut-card b { color: #fff3cf; }
-.tut-step { font-size: 10.5px; letter-spacing: .14em; color: #9a917a; }
+.tut-step { font-size: max(10.5px, var(--fmin, 0px)); letter-spacing: .14em; color: #9a917a; }
 .tut-btns { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
 .tut-btns button { padding: 6px 14px; background: #23272b; color: #e6e2d4; border: 1px solid #444; cursor: pointer; font: inherit; font-size: 12.5px; }
 .tut-btns button:hover { border-color: #f0bf5c; }
