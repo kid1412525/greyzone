@@ -10,7 +10,7 @@
 //    summary shown before buying is exactly what the real run will do.
 // Pure logic — no DOM. Stored in profile.loadouts (inventory.js Profile).
 // ============================================================
-import { spend, purchase } from './econ-funds.js';
+import { spend, purchase, buyRoom, notePurchase } from './econ-funds.js';
 import { takeTop, isMixed } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { Profile, newItem, newStacks, SLOTS, slotAccepts, ownsMelee } from './inventory.js';
@@ -136,11 +136,11 @@ function run(p, lo, dry = false, no = null) {
     const o = offer(p, id);
     if (!o || !Number.isFinite(o.unit)) { res.skipped.push({ id, n, why: '非売品' }); return 0; }
     if (o.locked || locked(p, id)) { res.skipped.push({ id, n, why: `${o.label || `Lv.${d.minLv}`}で解放` }); return 0; }
-    const u = o.unit, k = Math.min(n, Math.floor((p.money || 0) / u));
-    if (k < n) res.skipped.push({ id, n: n - k, why: '資金不足' });
+    const u = o.unit, room = buyRoom(p, id), k = Math.min(n, room, Math.floor((p.money || 0) / u));
+    if (k < n) res.skipped.push({ id, n: n - k, why: room < n && k === room ? '本日の購入上限' : '資金不足' });
     if (k <= 0) return 0;
     res.cost += k * u;
-    if (dry) spend(p, k * u, 'dry');   // 下見は複製したプロフィール: 枠も取引額も動かさない
+    if (dry) { spend(p, k * u, 'dry'); notePurchase(p, id, k); }   // 下見は複製したプロフィール: 枠も取引額も動かさない
     else purchase(p, { id, n: k, cost: k * u, tid: o.tid });
     const prev = res.bought.find((b) => b.id === id && b.what === what);
     if (prev) { prev.n += k; prev.cost += k * u; } else res.bought.push({ id, n: k, cost: k * u, what });

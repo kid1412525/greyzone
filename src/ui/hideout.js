@@ -3,7 +3,7 @@
 // settings, deploy and post-raid result screen.
 // ============================================================
 import { buyAmount } from '../economy.js';
-import { purchase } from '../econ-funds.js';
+import { purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool } from '../hp-scale.js';
 import { rarityColor, rarityOf } from '../rarity.js';
 import './ui.css';
@@ -351,6 +351,7 @@ export class Hideout {
     const price = buyPrice(d) * n;
     if ((d.minLv || 0) > playerLevel(p)) { toast(`レベル${d.minLv}で購入可能になる`, 'warn'); this.sfx('uiClick'); return; }
     if (p.money < price) { toast('資金が足りない', 'warn'); this.sfx('uiClick'); return; }
+    if (buyRoom(p, id) < n) { toast(limitText(id), 'warn'); this.sfx('uiClick'); return; }
     if (d.type === 'melee') {   // melee weapons are unlocks, not stash items
       if (p.melee.owned.includes(id)) { toast('すでに所持している', 'warn'); return; }
       purchase(p, { id, cost: price }); p.melee.owned.push(id); p.melee.sel = id;

@@ -4,7 +4,7 @@
 // loyalty panel and catalog, and the "sell to" switch for the stash.
 // Data / prices live in src/traders.js.
 // ============================================================
-import { purchase } from '../econ-funds.js';
+import { purchase, buyRoom, limitText } from '../econ-funds.js';
 import { ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
 import { rarityColor, rarityOf, ammoLv, RARITY } from '../rarity.js';
@@ -276,6 +276,7 @@ export function traderBuy(h, id, tid = null) {
   if (o.lockLv) { toast(`レベル${o.minLv}で購入可能になる`, 'warn'); h.sfx('uiClick'); return false; }
   if (o.lockLL) { toast(`${TRADER[o.tid].name} の信頼度 LL${o.needLL} で購入可能になる`, 'warn'); h.sfx('uiClick'); return false; }
   if (p.money < price) { toast('資金が足りない', 'warn'); h.sfx('uiClick'); return false; }
+  if (buyRoom(p, id) < n) { toast(limitText(id), 'warn'); h.sfx('uiClick'); return false; }
   if (d.type === 'melee') {   // melee weapons are unlocks, not stash items
     if (p.melee.owned.includes(id)) { toast('すでに所持している', 'warn'); return false; }
     purchase(p, { id, cost: price, tid: o.tid }); p.melee.owned.push(id); p.melee.sel = id;

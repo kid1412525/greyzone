@@ -111,6 +111,7 @@ export const sellsItem = (tid, id) => tradersFor(id).includes(tid);
 export function itemLL(tid, id) {
   const t = TRADER[tid], d = ITEMS[id];
   if (!t || !d) return 99;
+  if (d.type === 'weapon' && (id === 'w_m7' || id === 'w_mrad' || id === 'w_kb')) return MAX_LL;   // 赤い銃はどの商人でも信頼度4だけ
   return t.ll ? t.ll(d) : baseLL(d);
 }
 /** Ids stocked by a trader. */

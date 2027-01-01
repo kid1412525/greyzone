@@ -2,7 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
-import { earn, spend, purchase } from '../econ-funds.js';
+import { earn, spend, purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
 import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
 import { roundsOf, addRounds, takeTop, isMixed, canLoad, mustEmpty } from '../mag-mix.js';
@@ -1652,9 +1652,9 @@ export class InventoryUI {
     const pieces = this.takeFrom(stashGrids(p), id, n);   // stash + stash boxes
     let have = pieces.reduce((a, pc) => a + cnt(pc), 0), poor = false;
     if (have < n) {
-      const afford = tradeLocked(p, id) ? 0 : Math.max(0, Math.floor((p.money || 0) / unitBuy(id, p)));
+      const afford = tradeLocked(p, id) ? 0 : Math.max(0, Math.min(buyRoom(p, id), Math.floor((p.money || 0) / unitBuy(id, p))));
       let k = Math.min(n - have, afford);
-      if (k < n - have) poor = true;
+      if (k < n - have) { if (buyRoom(p, id) <= k) toast(limitText(id), 'warn'); else poor = true; }
       while (k > 0) { const c = d.stack ? Math.min(d.stack, k) : 1; const pc = newItem(id, { count: c }); pc._buy = true; pieces.push(pc); k -= c; }
     }
     let moved = 0, bought = 0, noRoom = false;
@@ -1702,7 +1702,8 @@ export class InventoryUI {
     let spent = 0;
     for (const pc of this.takeFrom([...stashGrids(p), ...p.carryGrids()], id, need)) { addRounds(w, id, pc.count); need -= pc.count; }
     if (need > 0) {
-      const k = tradeLocked(p, id) ? 0 : Math.min(need, Math.floor((p.money || 0) / unitBuy(id, p)));
+      const k = tradeLocked(p, id) ? 0 : Math.min(need, buyRoom(p, id), Math.floor((p.money || 0) / unitBuy(id, p)));
+      if (!tradeLocked(p, id) && buyRoom(p, id) < need) toast(limitText(id), 'warn');
       if (k > 0) { addRounds(w, id, k); spent = k * unitBuy(id, p); purchase(p, { id, n: k, cost: spent, tid: bestOffer(id, p)?.tid }); need -= k; }
     }
     this.sfx(spent ? 'buy' : 'mag_in');

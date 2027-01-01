@@ -3,7 +3,7 @@
 // hideout tab, header level badge, result-screen block and the
 // compact active-task list shown on the in-raid tactical map.
 // ============================================================
-import { purchase } from '../econ-funds.js';
+import { purchase, buyRoom, limitText } from '../econ-funds.js';
 import { rarityColor } from '../rarity.js';
 import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
@@ -251,6 +251,7 @@ export function renderTasksTab(hideout, body) {
       const name = ITEMS[o.item].name;
       const ok = await uiConfirm(`${name} ×${b.remaining} を納品しますか？`, { title: '購入して納品', titleEn: 'BUY & HAND OVER', ok: '購入して納品', sub: `不足分 ${b.missing} 点を ${TRADER[b.off.tid].name} から購入（₵ ${fmt(b.cost)}）。所持品 ${b.remaining - b.missing} 点を納品に使う。` });
       if (!ok) return;
+      if (buyRoom(profile, o.item) < b.missing) { toast(limitText(o.item), 'warn'); return; }
       // re-evaluate: state may have changed while the dialog was open
       const b2 = buyHandInfo(profile, o, st.p[i] || 0, firCount(profile, o.item));
       if (!b2.sold || (profile.money || 0) < b2.cost) { toast('資金が足りない', 'warn'); changed(); return; }
