@@ -3,7 +3,8 @@ import { ITEMS } from './items.js';
 import * as THREE from 'three';
 import { LOOT_TABLES } from './items.js';
 import { pocketKey, generateLoot, roomBonus } from './inventory.js';
-import { ROOM, ROOM_BONUS, DOWNGRADE, roomKeyOf } from './supply.js';
+import { ROOM, DOWNGRADE, roomKeyOf, roomKOf, roomBonusOf } from './supply.js';
+import { raidTier, RAID_TIER_ORDER } from './high-rate.js';
 import { canvasTexture } from './utils.js';
 import { placeLoot, seatOf } from './maps/loot-fix.js';
 import { wallSpot, PEG } from './maps/hang.js';
@@ -379,12 +380,18 @@ export class LootContainers {
     this.list = this.list.filter((c) => !c.extra); this.tapes();
   }
 
-  prepare(c) {
+  /** 中身を決める（蓋は開けない）。偵察情報（src/sinks.js）は先にここだけ呼ぶ。 */
+  roll(c) {
     if (!c.grid) {
-      const name = c.table || c.type, key = roomKeyOf(this.world.lockedRooms, c.pos), room = ROOM[key];   // 鍵の部屋は鍵ごとに中身を合わせる
+      const name = c.table || c.type, key = roomKeyOf(this.world.lockedRooms, c.pos), tier = Math.max(0, RAID_TIER_ORDER.indexOf(raidTier())), room = ROOM[key] && roomKOf(key, tier);   // 鍵の部屋は鍵と難度ごとに中身を合わせる
       c.grid = generateLoot((room?.[0] && DOWNGRADE[name]) || name, Math.random, 0, room?.[1] ?? 1);
-      if (c.type === 'jacket') pocketKey(c.grid); roomBonus(c.grid, ROOM_BONUS[key]); c.revealed = new Set();
+      if (c.type === 'jacket') pocketKey(c.grid); roomBonus(c.grid, roomBonusOf(key, tier)); c.revealed = new Set();
     }
+    return c;
+  }
+
+  prepare(c) {
+    this.roll(c);
     if (!c.opened) { c.opened = true; this.seal(c, false); setOpened(c.model, true, false, this.phys); }   // lid up / door open / drawers out once searched
     return c;
   }

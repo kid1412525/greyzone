@@ -75,11 +75,14 @@ function raid(layer, tier, live, bare = false) {
   const seen = alive ? S : S.slice(0, Math.floor(Math.random() * (S.length + 1)));
   const K = KIT[tier], cap = ((bare ? 0 : K.cells) + 5 + 6) * 0.9, guns = {}, I = [];   // bare = 装備なし（ポケットと保護だけ）
   let keys = 0, cash = 0, v = 0, big = 0, sc = 0, su = 0, usedC = 0; const src = {};
-  for (const [s, b] of seen) for (const x of b) { if (RED_GUN.has(x[3])) guns[s] = (guns[s] || 0) + 1; if (x[2] === 6) big += x[0]; else { src[s] = (src[s] || 0) + x[0]; if (x[2] === 1) keys += x[0]; else if (x[2] === 2) cash += x[0]; else I.push(x); } }
-  I.sort((a, b) => b[0] / b[1] - a[0] / a[1]); for (const x of I) if (usedC + x[1] <= cap) { usedC += x[1]; v += x[0]; }
-  for (const x of [...I].sort((a, b) => b[0] - a[0])) if (x[2] !== 4 && su + x[1] <= SECURE[tier]) { su += x[1]; sc += x[0]; }
-  if (bare) return { alive, net: alive ? keys + cash + v : keys + sc };
-  return alive ? { alive, haul: keys + cash + v, keys, big, guns, src, net: keys + cash + v - K.ins - K.use * 0.6 - K.repair } : { alive, haul: keys + sc, keys, big, guns, src, net: keys + sc - K.ins - K.gear * 0.6 - K.use };
+  for (const [s, b] of seen) for (const x of b) { if (RED_GUN.has(x[3])) guns[s] = (guns[s] || 0) + 1; if (x[2] === 6) big += x[0]; else { src[s] = (src[s] || 0) + x[0]; if (x[2] === 1) keys += x[0]; else if (x[2] === 2) cash += x[0]; else I.push([x[0], x[1], x[2], x[3], s]); } }
+  const part = { 敵の装備: 0, 敵のその他: 0, 箱など: 0 }, of = (x) => (x[4] === '敵' || x[4] === 'ボス' ? (x[2] === 4 ? '敵の装備' : '敵のその他') : '箱など'), took = new Set();
+  I.sort((a, b) => b[0] / b[1] - a[0] / a[1]); for (const x of I) if (usedC + x[1] <= cap) { usedC += x[1]; v += x[0]; took.add(x); }
+  for (const x of [...I].sort((a, b) => b[0] - a[0])) if (x[2] !== 4 && su + x[1] <= SECURE[tier]) { su += x[1]; sc += x[0]; if (!alive) part[of(x)] += x[0]; }
+  if (alive) for (const x of took) part[of(x)] += x[0];
+  part.鍵 = keys; part.現金 = alive ? cash : 0; part.出費 = -(alive ? K.ins + K.use * 0.6 + K.repair : K.ins + K.gear * 0.6 + K.use);
+  if (bare) return { alive, part, net: alive ? keys + cash + v : keys + sc };
+  return alive ? { alive, part, haul: keys + cash + v, keys, big, guns, src, net: keys + cash + v - K.ins - K.use * 0.6 - K.repair } : { alive, part, haul: keys + sc, keys, big, guns, src, net: keys + sc - K.ins - K.gear * 0.6 - K.use };
 }
 const R = { seed: L.SEED, n: N, m: M, kit: KIT, raids: {}, boxes: {}, cases: {} };
 function run(layer, tier, live) {
@@ -89,6 +92,18 @@ function run(layer, tier, live) {
   for (const x of win) for (const k in x.src) src[k] = (src[k] || 0) + x.src[k] / win.length;
   const S = (f, s) => Math.round(f(s));
   return { live, winMean: S(mean, win.map((x) => x.haul)), winMed: S((v) => quant(v, 0.5), win.map((x) => x.haul)), winBig: S(mean, win.map((x) => x.big)), keyShare: mean(win.map((x) => x.keys)) / mean(win.map((x) => x.haul)), deadNet: S(mean, dead.map((x) => x.net)), netMean: S(mean, a.map((x) => x.net)), netMed: S((v) => quant(v, 0.5), a.map((x) => x.net)), guns, src };
+}
+if (process.argv.includes('--split')) {
+  // 純益の内訳（指示「絶密の純益の原因」）: 敵の装備・鍵・通常の戦利品に分ける。値は変えない。
+  const rows = [];
+  for (const layer of ['一般', '中級']) for (const tier of TIERS) {
+    reseed(`raid:${layer}@${LAYER[layer].live}/${tier}`);
+    const a = Array.from({ length: M }, () => raid(layer, tier, LAYER[layer].live)), p = (k) => mean(a.map((x) => x.part[k]));
+    rows.push([layer, TN[tier], ...['敵の装備', '敵のその他', '鍵', '箱など', '現金', '出費'].map((k) => man(p(k))), man(mean(a.map((x) => x.net)))]);
+  }
+  fs.writeFileSync(`${DATA}/${OUT}.md`, `# 通常出撃の純益の内訳（自動）\n\n\`node tools/economy/sim.mjs --split --out ${OUT}\`。1出撃あたりの平均（死亡した回も含む）、万₵。500万以上の品とダイヤは除く。「箱など」は箱・空中補給・輸送車、「現金」は出所を問わない。鍵の部屋は開けない。\n\n` + table(['層', '難度', '敵の装備', '敵のその他', '鍵', '箱など', '現金', '出費', '純益'], rows));
+  log(fs.readFileSync(`${DATA}/${OUT}.md`, 'utf8'));
+  process.exit(0);
 }
 if (!process.argv.includes('--surplus')) for (const tier of TIERS) {
   for (const layer of Object.keys(LAYER)) R.raids[`${layer}/${tier}`] = run(layer, tier, LAYER[layer].live);

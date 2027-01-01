@@ -610,12 +610,15 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0, roomK = 1)
   return grid;
 }
 
-/** 鍵の部屋の上乗せ（supply.js の ROOM_BONUS）。入らないときは足さない。 */
+/** 鍵の部屋の上乗せ（supply.js の roomBonusOf）。q 個（端数は確率）。入れ物が足りなければ下へ伸びる。 */
 export function roomBonus(grid, bonus, rnd = Math.random) {
-  if (!bonus || rnd() >= bonus.p) return null;
-  const [id, , range] = weightedPick(bonus.items, rnd);
-  const it = newItem(id, range ? { count: range[0] + Math.floor(rnd() * (range[1] - range[0] + 1)) } : {});
-  return grid.autoAdd(it) ? id : null;
+  if (!bonus) return 0;
+  const n = Math.floor(bonus.q) + (rnd() < bonus.q % 1 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const [id, , range] = weightedPick(bonus.items, rnd);
+    grid.forceAdd(newItem(id, range ? { count: range[0] + Math.floor(rnd() * (range[1] - range[0] + 1)) } : {}));
+  }
+  return n;
 }
 
 /** 上着のポケット: keys and keycards turn up here more than anywhere else (containers only; what enemies carry is rolled without it). */

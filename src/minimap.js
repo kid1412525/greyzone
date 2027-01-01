@@ -148,6 +148,13 @@ export class Minimap {
         c.beginPath(); c.arc(x, y, 4.5 * u, 0, TAU); c.stroke();
       }
     }
+    // 偵察情報で教わった箱 (src/sinks.js)
+    for (const m of g.intelMarks || []) {
+      if (m.opened || !place(m.pos.x, m.pos.z, true)) continue;
+      c.fillStyle = '#ffd84a'; c.strokeStyle = '#000'; c.lineWidth = 1.2 * u;
+      c.beginPath(); c.arc(this._x, this._y, 5 * u, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = '#000'; c.font = `700 ${Math.round(8 * u)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('¥', this._x, this._y + 0.5 * u);
+    }
     // airdrops (src/airdrop.js)
     for (const a of g.airdrop?.list || []) {
       if (!a.lz || a.state === 'none' || a.state === 'scheduled') continue;

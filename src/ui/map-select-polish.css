@@ -116,3 +116,7 @@
 .gz-bf-dim { color: var(--gz-dim) !important; }
 @media (max-width: 1100px) { .gz-bf { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 800px) { .gz-bf-c { padding: 4px 8px; gap: 2px; } .gz-bf-row { font-size: 11px; } }
+
+/* 無料チケットとランクマッチが横に並びきらない幅では折り返す（ランクの欄が1文字ずつの縦書きにならないように） */
+.gz-ms .gz-ms-foot { flex-wrap: wrap; column-gap: 14px; }
+.gz-ms .gz-ms-foot .gz-ms-rk { flex: 1 1 380px; }

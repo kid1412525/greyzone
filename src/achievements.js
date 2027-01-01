@@ -74,6 +74,7 @@ const V = {
   meds: (p, g) => g.s.meds,
   haul: (p) => Math.max(0, st(p).bestHaul || 0),
   money: (p) => p.money || 0,
+  sinkSpent: (p) => p.econ?.sink?.spent || 0,   // 任意の支出 (src/sinks.js)
   diamonds: (p) => st(p).diamonds || 0,   // ダイヤモンド「紅涙」持ち帰り数 (src/raid-log.js)
   search: (p, g) => g.s.search,
   maps: (p, g) => MAP_ORDER.filter((id) => g.s.maps[id] > 0).length,
@@ -190,6 +191,9 @@ const BASE = [
   A('dia1', 'economy', 2, '紅涙', 'RED TEAR', 'ダイヤモンド「紅涙」を持ち帰る', 'diamonds', 1, { title: ['紅涙の主', 'RED TEAR'], money: 55000 }),
   A('dia2', 'economy', 3, '宝石王', 'GEM KING', 'ダイヤモンド「紅涙」を通算 5 個持ち帰る', 'diamonds', 5, { title: ['宝石王', 'GEM KING'], money: 100000 }),
   A('rich', 'economy', 2, '資産家', 'TYCOON', '資金 ₵1,000,000 を保有する', 'money', 1000000, { title: ['資産家', 'TYCOON'] }),
+  A('sink1', 'economy', 1, '道楽', 'INDULGENCE', '有料の手配と刻印に通算 ₵1,000,000 使う', 'sinkSpent', 1000000, { title: ['道楽者', 'BIG SPENDER'] }),
+  A('sink2', 'economy', 2, '大盤振る舞い', 'LAVISH', '有料の手配と刻印に通算 ₵10,000,000 使う', 'sinkSpent', 10000000, { title: ['大盤振る舞い', 'LAVISH'] }),
+  A('sink3', 'economy', 3, '灰域の後援者', 'PATRON', '有料の手配と刻印に通算 ₵100,000,000 使う', 'sinkSpent', 100000000, { title: ['後援者', 'PATRON'] }),
   // exploration
   A('search1', 'explore', 1, '漁り屋', 'SCAVENGER', 'コンテナ・死体から物資を 100 点発見する', 'search', 100, { money: 15000 }),
   A('search2', 'explore', 2, '物資の嗅覚', 'BLOODHOUND', 'コンテナ・死体から物資を 1,000 点発見する', 'search', 1000, { title: ['探索者', 'PATHFINDER'] }),
@@ -283,6 +287,7 @@ const SERIES = [
   ['bounty', '賞金首撃破', 'BOUNTIES', ['bnty1', 'bnty2', 'bnty3', 'bnty4']],
   ['convoy', '輸送車襲撃', 'CONVOY RAIDS', ['cvy1', 'cvy2', 'cvy3']],
   ['mapev', 'マップ内イベント遭遇', 'MAP EVENTS', ['evt1', 'evt2']],
+  ['sink', '有料の手配', 'SERVICES', ['sink1', 'sink2', 'sink3']],
   ['decor', '模様替え', 'DECOR', ['deco1', 'deco2', 'deco3', 'deco4']],
   ['bosses', 'ボス撃破数', 'BOSS KILLS', ['boss1', 'boss2', 'bk25', 'bk50', 'bk100']],
   ['surv', '生還回数', 'EXTRACTIONS', ['surv1', 'surv2', 'surv3', 'surv4', 'surv5']],

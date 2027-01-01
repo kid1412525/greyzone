@@ -54,6 +54,8 @@ import { migrateEcon } from './econ-migrate.js';
 import { applyKeyUses } from './economy.js';
 import { drawDiamond, placeDiamond, endDiamond } from './diamond.js';
 import { drawJackpot, placeJackpot } from './jackpot.js';
+import { sinkStart, sinkSettle } from './sinks.js';
+import { playExitShow } from './ui/exit-show.js';
 import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts, replaceCost } from './raid-ledger.js';
 import { ledgerResultUI } from './ui/ledger-ui.js';
 import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
@@ -516,7 +518,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const marks = sinkStart(this, raidTier()); if (marks) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`偵察情報: 価値の高い箱を${marks.length}か所、地図に黄色の「¥」で表示した`, 'info'), 4200); } { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -596,6 +598,7 @@ class Game {
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     { const op = specialSettle(this, status); if (op) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`特別作戦「${op.name}」達成。称号「${op.title}」を得た`, 'good')), 2400); }
+    { const show = sinkSettle(this, status); if (show) setTimeout(() => playExitShow(show), 300); }   // 有料の脱出演出 (src/sinks.js)
     const issued = !!(this.scavRun || this.ticketRun);
     const ledgerNow = ledgerCarried(P), ledgerEnd = units(ledgerNow);
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back

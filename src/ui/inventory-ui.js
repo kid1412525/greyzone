@@ -2,6 +2,8 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { engrave, ENGRAVE_FEE } from '../sinks.js';
+import { askEngrave } from './sink-box.js';
 import { foundDiamond, diamondBanner, saveFound } from '../diamond.js';
 import { earn, spend, purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
@@ -172,6 +174,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
   switch (d.type) {
     case 'weapon': {
       const ws = wstats(it);
+      if (it.engrave) R('刻印', 'ENGRAVING', esc(it.engrave), 'gz-hi');
       R('口径', 'CALIBER', esc(CALIBERS[d.caliber] || d.caliber));
       R('装弾数', 'MAGAZINE', ws.mag !== d.mag ? `${ws.mag}発 <small>(+${ws.mag - d.mag})</small>` : `${d.mag}発`);
       { const st = stats5(ws), b5 = stats5(wstats({ id: it.id, mods: {} }));   // 5 stats with a mini bar, delta vs stock
@@ -251,7 +254,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
       R('解錠対象', 'OPENS', esc(keyOpensText(d)), 'gz-hi');
       R('種別', 'KIND', d.card ? 'キーカード' : '物理鍵');
       R('残り使用回数', 'USES', `${Math.round(u)} / ${d.uses}`, u / d.uses < 0.3 ? 'gz-bad' : '');
-      R('1回の解錠', 'PER UNLOCK', 'ノーマル1・機密2・極秘4回分');
+      R('1回の解錠', 'PER UNLOCK', 'ノーマル1・機密2・極秘4・絶密6回分');
       if (d.noTrade) R('取引', 'TRADE', '闇市「夜鷹」で買える', 'gz-bad');
       break;
     }
@@ -2460,6 +2463,9 @@ export class InventoryUI {
         add(`装着 — ${def(m).short || def(m).name}`, 'ATTACH', () => this.mountMod(it, m, { grid: g }) && (this.sfx('mag_in'), this.changed()), { value: MOD_SLOT_LABEL[def(m).slot] });
       }
     }
+    if (d.type === 'weapon' && this.mode === 'stash' && this.profile.econ && !it.loan) add(it.engrave ? '刻印を彫り直す' : '刻印する', 'ENGRAVE', () => askEngrave(d.name, it.engrave || '').then((text) => {
+      if (text && engrave(this.profile, it, text)) { this.sfx('buy'); toast(`「${it.engrave}」と刻印した`, 'good'); this.changed(); }
+    }), { value: `₵ ${fmt(ENGRAVE_FEE)}`, disabled: this.profile.money < ENGRAVE_FEE });
     if (loc?.grid && ['weapon', 'armor', 'helmet', 'rig', 'backpack'].includes(d.type)) {
       const eq = this.profile.equip;
       const slot = d.type === 'weapon' ? (d.cls === 'pistol' ? (!eq.secondary ? 'secondary' : 'primary') : (!eq.primary ? 'primary' : 'secondary')) : d.type;

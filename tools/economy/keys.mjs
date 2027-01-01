@@ -20,11 +20,11 @@ const CAP = (ITEMS.bp_tac.gw * ITEMS.bp_tac.gh + 5 + 6) * 0.9, SECURE = 4, UNLOC
 const GEAR = new Set(['weapon', 'armor', 'helmet', 'rig', 'backpack', 'mod']);
 const rec = (it) => { const d = ITEMS[it.id], v = d.type === 'cash' ? it.count : Inv.sellValue(it.grid ? { ...it, grid: null } : it); return [(E.sellBase(it.id) || 0) >= 5000000 || it.id === 'l_diamond' ? 0 : v, d.w * d.h, GEAR.has(d.type) ? 1 : 0]; };
 const memo = new Map();
-function pool(map, tier, tbl, k, bonus) {
-  const key = `${map}/${tier}/${tbl}/${k}/${JSON.stringify(bonus || 0)}`;
+function pool(map, tier, tbl, k, bonus, n = N) {
+  const key = `${map}/${tier}/${tbl}/${k}/${JSON.stringify(bonus || 0)}/${n}`;
   if (!memo.has(key)) {
     HR.setRaidTier(tier); HR.setRaidMap(map); HR.setHighRate(false); reseed(`keys:${tier}:${tbl}`);
-    memo.set(key, Array.from({ length: N }, () => { const g = Inv.generateLoot(tbl, Math.random, 0, k); if (tbl === 'jacket') Inv.pocketKey(g); Inv.roomBonus(g, bonus); return g.items.map(rec); }));
+    memo.set(key, Array.from({ length: n }, () => { const g = Inv.generateLoot(tbl, Math.random, 0, k); if (tbl === 'jacket') Inv.pocketKey(g); Inv.roomBonus(g, bonus); return g.items.map(rec); }));
   }
   return memo.get(key);
 }
@@ -37,13 +37,13 @@ function haul(boxes, alive, cut) {
   return v;
 }
 /** 1回の開錠の追加純益の分布（標本）。room = [格下げ, 倍率] */
-export function extras(map, tier, roomBoxes, open, room, live, bonus) {
+export function extras(map, tier, roomBoxes, open, room, live, bonus, trials = T) {
   const [down, k] = room;
   const R = roomBoxes.map((x) => pool(map, tier, (down && S.DOWNGRADE[x.table]) || x.table, k, bonus));
   const O = open.map((x) => pool(map, tier, x.table, 1));
   reseed(`keys:${map}:${tier}:${live}`);
-  const out = new Float64Array(T);
-  for (let t = 0; t < T; t++) {
+  const out = new Float64Array(trials);
+  for (let t = 0; t < trials; t++) {
     const n = Math.max(R.length, 8 + Math.floor(Math.random() * 8));
     const ord = Array.from({ length: n }, () => pick(pick(O)));
     const rb = R.map((p) => pick(p));
@@ -55,29 +55,33 @@ export function extras(map, tier, roomBoxes, open, room, live, bonus) {
   }
   return out;
 }
-export function keyStats(map, tier, r, room, price, uses, live) {
+export const TIER_ORDER = ['normal', 'kimitsu', 'gokuhi', 'zetsumitsu'];
+/** cfg = { down, k, q } を省くと今の src/room-tune.js の値 */
+export function keyStats(map, tier, r, price, uses, live, cfg = {}, trials = T) {
+  const ti = TIER_ORDER.indexOf(tier), [d0, k0] = S.roomKOf(r.key, ti), b0 = S.roomBonusOf(r.key, ti);
+  const down = cfg.down ?? d0, k = cfg.k ?? k0, q = cfg.q ?? (b0?.q || 0), th = S.THEMES[S.ROOM_THEME[r.key]];
   const boxes = W[map].list.filter((x) => x.room === r.id), open = W[map].list.filter((x) => !x.room);
-  const x = extras(map, tier, boxes, open, room, live, S.ROOM_BONUS[r.key]), m = x.reduce((a, b) => a + b, 0) / x.length;
+  const x = extras(map, tier, boxes, open, [down, k], live, q > 0 ? { items: ti >= 3 ? th.top : ti === 2 ? th.hi : th.items, q } : null, trials), m = x.reduce((a, b) => a + b, 0) / x.length;
   const unlocks = Math.floor(uses / UNLOCK[tier]);
   reseed(`keys:life:${map}:${r.id}:${tier}`);
   let won = 0; const P = 4000;
   for (let p = 0; p < P; p++) { let s = 0; for (let i = 0; i < unlocks; i++) s += x[Math.floor(Math.random() * x.length)]; if (s >= price) won++; }
-  return { extra: m, unlocks, pct: m > 0 && unlocks ? price / m / unlocks : Infinity, winners: unlocks ? won / P : 0 };
+  // 回収に要る割合 = 元が取れるまでに使う回数 ÷ 全回数（難度が高いと1回の開錠で 2・4・6 回分を使う）
+  return { extra: m, unlocks, pct: m > 0 ? (price * UNLOCK[tier]) / (m * uses) : Infinity, winners: unlocks ? won / P : 0, down, k, q };
 }
 export const KEYS = MAPS.flatMap((m) => W[m].rooms.map((r) => ({ map: m, r, key: r.key }))).filter((x) => !ONLY || ONLY.includes(x.key));
 if (process.argv[1]?.endsWith('keys.mjs')) {
   const rows = [], data = [];
+  const pc = (v) => (Number.isFinite(v) ? `${Math.round(v * 100)}%` : '回収不可');
   for (const { map, r, key } of KEYS) {
-    const [, price, , , , uses] = ECON_TABLE[key], room = S.ROOM[key] || [0, 1];
-    const a = keyStats(map, 'normal', r, room, price, uses, 0.5), b = keyStats(map, 'normal', r, room, price, uses, 0.45);
-    const other = ['kimitsu', 'gokuhi', 'zetsumitsu'].map((t) => keyStats(map, t, r, room, price, uses, 0.5));
-    const pc = (v) => (Number.isFinite(v) ? `${Math.round(v * 100)}%` : '回収不可');
-    rows.push([map, ITEMS[key].name, man(price), uses, room.join('/'), man(a.extra), pc(a.pct), pc(b.pct), pc(a.winners), ...other.map((o) => pc(o.pct))]);
-    data.push({ map, key, price, uses, room, normal50: a, normal45: b, kimitsu50: other[0], gokuhi50: other[1], zetsumitsu50: other[2] });
+    const [, price, , , , uses] = ECON_TABLE[key];
+    const t = TIER_ORDER.map((x) => keyStats(map, x, r, price, uses, 0.5)), low = TIER_ORDER.map((x) => keyStats(map, x, r, price, uses, 0.45));
+    rows.push([map, ITEMS[key].name, man(price), uses, S.ROOM_THEME[key], ...t.map((a) => `${pc(a.pct)}（${man(a.extra)}）`), ...low.map((a) => pc(a.pct)), ...t.map((a) => pc(a.winners))]);
+    data.push({ map, key, price, uses, normal50: t[0], kimitsu50: t[1], gokuhi50: t[2], zetsumitsu50: t[3], live45: low });
   }
   fs.writeFileSync(`${DATA}/${OUT}.json`, JSON.stringify(data, null, 1));
-  fs.writeFileSync(`${DATA}/${OUT}.md`, `# 鍵の回収に要る使用回数の割合（自動）\n\n\`node tools/economy/keys.mjs --out ${OUT}\`。種 ${L.SEED}、箱の標本 ${N}、試行 ${T}。「追加純益」は1回の開錠で鍵なしより多く持ち帰る売値の期待値（万₵、ノーマル・生還率50%）。「回収に要る割合」= 鍵代 ÷ 追加純益 ÷ 開けられる回数（目標40〜50%）。「黒字になる人」は全回数を使い切った人のうち合計が鍵代以上になる割合で、別の指標。500万以上の品とダイヤは除く。普通の箱と入れ替える（時間は同じ）という仮定で、部屋までの移動や危険の差は入れていない。\n\n`
-    + table(['マップ', '鍵', '鍵代', '回数', '部屋（格下げ/倍率）', '追加純益', '回収に要る割合(50%)', '同(45%)', '黒字になる人(50%)', '機密', '極秘', '絶密'], rows));
+  fs.writeFileSync(`${DATA}/${OUT}.md`, `# 鍵の回収に要る使用回数の割合（自動）\n\n\`node tools/economy/keys.mjs --out ${OUT}\`。種 ${L.SEED}、箱の標本 ${N}、試行 ${T}。「追加純益」は1回の開錠で鍵なしより多く持ち帰る売値の期待値（万₵、括弧内）。「回収に要る割合」= 鍵代 × 1回で減る回数（1・2・4・6） ÷ (追加純益 × 全回数)。目標40〜50%。「黒字」は全回数を使い切った人（端数の回数は使わない）のうち合計が鍵代以上になる割合で、別の指標。500万以上の品とダイヤは除く。普通の箱と入れ替える（時間は同じ）仮定で、部屋までの移動や危険の差は入れていない。\n\n`
+    + table(['マップ', '鍵', '鍵代', '回数', '部屋の組', 'ノーマル', '機密', '極秘', '絶密', '生還45% N', 'K', 'G', 'Z', '黒字 N', 'K', 'G', 'Z'], rows));
   log(fs.readFileSync(`${DATA}/${OUT}.md`, 'utf8'));
   process.exit(0);
 }

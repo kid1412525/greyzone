@@ -677,6 +677,52 @@ const LOOT = {
     <path d="M22 48 h26" stroke="#9fd06a" stroke-width="2" stroke-dasharray="3 2"/>
     <circle cx="70" cy="48" r="9" fill="${SHADE}"/><circle cx="70" cy="48" r="3"/>
     <path d="M18 66 h64 M18 72 h64 M18 78 h64" stroke="${SHADE}" stroke-width="3"/>`),
+  // ---- 鍵の部屋の品（第5ガレージ・工具庫・艇庫）
+  l_turbo: () => svg(100, 100, `
+    <circle cx="44" cy="56" r="34" fill="#8f969c"/><circle cx="44" cy="56" r="20" fill="#3a3f45"/>
+    <path d="M44 40 q10 8 0 16 q-10 8 0 16 M28 56 q8 -10 16 0 q8 10 16 0" fill="none" stroke="#c8ced4" stroke-width="3"/><circle cx="44" cy="56" r="5" fill="#d8dee4"/>
+    <rect x="56" y="14" width="30" height="22" rx="4" fill="#6a7076"/><path d="M82 14 v22" stroke="#c84a2a" stroke-width="5"/>`),
+  l_ecu: () => svg(100, 50, `
+    <rect x="10" y="8" width="68" height="34" rx="4" fill="#30343a"/>
+    <path d="M18 14 h44 M18 20 h44 M18 26 h44" stroke="#5a6068" stroke-width="2.4"/><rect x="18" y="31" width="20" height="6" fill="#c8a83a"/>
+    <rect x="78" y="14" width="12" height="22" fill="#9a9ea2"/><path d="M90 18 h6 M90 25 h6 M90 32 h6" stroke="#d8c060" stroke-width="2"/>`),
+  l_carbatt: () => svg(100, 100, `
+    <rect x="12" y="28" width="76" height="58" rx="5" fill="#1f4a7a"/><rect x="12" y="28" width="76" height="12" fill="#163656"/>
+    <rect x="22" y="16" width="14" height="12" fill="#c84a2a"/><rect x="64" y="16" width="14" height="12" fill="#333"/>
+    <path d="M52 46 L38 66 h12 l-4 16 l18 -24 h-12 z" fill="#ffd040"/>`),
+  l_catalyst: () => svg(100, 50, `
+    <rect x="4" y="20" width="18" height="10" fill="#8a847a"/><rect x="78" y="20" width="18" height="10" fill="#8a847a"/>
+    <path d="M22 16 q8 -8 16 -8 h24 q8 0 16 8 v18 q-8 8 -16 8 h-24 q-8 0 -16 -8 z" fill="#a8a296"/>
+    <path d="M34 12 v26 M42 10 v30 M50 10 v30 M58 10 v30 M66 12 v26" stroke="${SHADE}" stroke-width="2"/>`),
+  l_caliper: () => svg(100, 50, `
+    <rect x="6" y="6" width="88" height="38" rx="4" fill="#7a2a2a"/><rect x="12" y="11" width="76" height="28" fill="#2a1a1a"/>
+    <path d="M18 20 h62" stroke="#d8dee4" stroke-width="4"/><path d="M24 20 v14 M38 20 v10" stroke="#d8dee4" stroke-width="4"/>
+    <path d="M46 20 v-5 M52 20 v-3 M58 20 v-5 M64 20 v-3 M70 20 v-5" stroke="#889" stroke-width="1.2"/><circle cx="70" cy="31" r="6" fill="none" stroke="#c8ced4" stroke-width="2.4"/>`),
+  l_plc: () => svg(50, 50, `
+    <rect x="7" y="7" width="36" height="36" rx="2" fill="#1e6a52"/><rect x="16" y="16" width="18" height="18" fill="#222"/>
+    <path d="M7 14 h9 M7 22 h9 M7 30 h9 M34 20 h9 M34 28 h9 M20 7 v9 M30 34 v9" stroke="#d8c060" stroke-width="1.8"/><circle cx="37" cy="13" r="2.4" fill="#e04a3a"/>`),
+  l_servo: () => svg(100, 50, `
+    <rect x="14" y="8" width="52" height="34" rx="3" fill="#3a3e44"/><rect x="22" y="8" width="8" height="34" fill="#c8742a"/><rect x="50" y="8" width="8" height="34" fill="#c8742a"/>
+    <rect x="66" y="14" width="10" height="22" fill="#9a9ea2"/><rect x="76" y="21" width="18" height="8" fill="#c8ced4"/><path d="M14 16 q-10 0 -8 12" fill="none" stroke="#c84a2a" stroke-width="2.4"/>`),
+  l_carbide: () => svg(50, 50, `
+    <rect x="8" y="30" width="34" height="12" rx="2" fill="#5a3a24"/>
+    <path d="M13 30 v-18 l4 -6 l4 6 v18 z M23 30 v-22 l4 -5 l4 5 v22 z M33 30 v-16 l4 -6 l4 6 v16 z" fill="#c0a848"/>
+    <path d="M15 14 l4 10 M25 12 l4 12 M35 16 l4 8" stroke="${SHADE}" stroke-width="1.4"/>`),
+  l_gyro: () => svg(100, 100, `
+    <rect x="22" y="76" width="56" height="16" rx="3" fill="#6a4a2a"/>
+    <circle cx="50" cy="46" r="34" fill="none" stroke="#b08a40" stroke-width="7"/><ellipse cx="50" cy="46" rx="34" ry="13" fill="none" stroke="#d8b860" stroke-width="3"/>
+    <circle cx="50" cy="46" r="18" fill="#efe8d2"/><path d="M50 30 l5 16 h-10 z" fill="#b03a2a"/><path d="M50 62 l5 -16 h-10 z" fill="#333"/><circle cx="50" cy="46" r="3" fill="#b08a40"/>`),
+  l_sonar: () => svg(100, 50, `
+    <rect x="10" y="5" width="80" height="40" rx="4" fill="#2a3a44"/><rect x="16" y="10" width="54" height="30" fill="#0e2a30"/>
+    <path d="M18 34 q12 -8 22 -2 t28 -6" fill="none" stroke="#5ae0b0" stroke-width="2.4"/><path d="M30 20 q5 -4 9 0 l4 -3 v6 l-4 -3 q-4 4 -9 0 z" fill="#5ae0b0"/>
+    <circle cx="80" cy="18" r="4" fill="#c8ced4"/><circle cx="80" cy="32" r="4" fill="#c8742a"/>`),
+  l_chrono: () => svg(50, 50, `
+    <rect x="5" y="10" width="40" height="34" rx="3" fill="#6a4a2a"/><circle cx="25" cy="27" r="14" fill="#d0b060"/><circle cx="25" cy="27" r="11" fill="#f4eedc"/>
+    <path d="M25 27 v-8 M25 27 l6 3" stroke="#222" stroke-width="1.8"/><path d="M5 16 h40" stroke="#d0b060" stroke-width="1.6"/>`),
+  l_vhf: () => svg(50, 100, `
+    <rect x="30" y="4" width="6" height="26" rx="2" fill="#222"/><rect x="10" y="26" width="30" height="68" rx="5" fill="#d8702a"/>
+    <rect x="15" y="34" width="20" height="18" fill="#1e2a2a"/><path d="M18 44 h14" stroke="#9fd06a" stroke-width="2"/>
+    <path d="M16 62 h18 M16 68 h18 M16 74 h18" stroke="${SHADE}" stroke-width="3"/><circle cx="19" cy="85" r="3" fill="#222"/><circle cx="31" cy="85" r="3" fill="#222"/>`),
   // ---- valuables & materials added 2026-12
   l_matches: () => svg(50, 50, `
     <rect x="8" y="14" width="34" height="24" rx="2" fill="#c8402a"/>
