@@ -56,7 +56,7 @@ export class Rig {
     const { P, D, b, m, S } = this; for (let i = 0; i < N; i++) {
       const q = D[i], p = P[i], r = b[i], k = S && S[i], x = q.x, y = q.y, z = q.z, w = q.w, x2 = x + x, y2 = y + y, z2 = z + z, xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2, o = i * 16;
       let a0 = 1 - yy - zz, a1 = xy + wz, a2 = xz - wy, b0 = xy - wz, b1 = 1 - xx - zz, b2 = yz + wx, c0 = xz + wy, c1 = yz - wx, c2 = 1 - xx - yy;
-      if (k) { const [e0, e1, e2, f0, f1, f2] = k, A0 = a0, A1 = a1, A2 = a2, B0 = b0, B1 = b1, B2 = b2; a0 = A0 * e0 + B0 * f0 + c0 * f1; a1 = A1 * e0 + B1 * f0 + c1 * f1; a2 = A2 * e0 + B2 * f0 + c2 * f1; b0 = A0 * f0 + B0 * e1 + c0 * f2; b1 = A1 * f0 + B1 * e1 + c1 * f2; b2 = A2 * f0 + B2 * e1 + c2 * f2; c0 = A0 * f1 + B0 * f2 + c0 * e2; c1 = A1 * f1 + B1 * f2 + c1 * e2; c2 = A2 * f1 + B2 * f2 + c2 * e2; }
+      if (k) { const e0 = k[0], e1 = k[1], e2 = k[2], f0 = k[3], f1 = k[4], f2 = k[5], A0 = a0, A1 = a1, A2 = a2, B0 = b0, B1 = b1, B2 = b2; a0 = A0 * e0 + B0 * f0 + c0 * f1; a1 = A1 * e0 + B1 * f0 + c1 * f1; a2 = A2 * e0 + B2 * f0 + c2 * f1; b0 = A0 * f0 + B0 * e1 + c0 * f2; b1 = A1 * f0 + B1 * e1 + c1 * f2; b2 = A2 * f0 + B2 * e1 + c2 * f2; c0 = A0 * f1 + B0 * f2 + c0 * e2; c1 = A1 * f1 + B1 * f2 + c1 * e2; c2 = A2 * f1 + B2 * f2 + c2 * e2; }
       m[o] = a0; m[o + 1] = a1; m[o + 2] = a2; m[o + 3] = 0; m[o + 4] = b0; m[o + 5] = b1; m[o + 6] = b2; m[o + 7] = 0; m[o + 8] = c0; m[o + 9] = c1; m[o + 10] = c2; m[o + 11] = 0; m[o + 12] = p.x - (a0 * r.x + b0 * r.y + c0 * r.z); m[o + 13] = p.y - (a1 * r.x + b1 * r.y + c1 * r.z); m[o + 14] = p.z - (a2 * r.x + b2 * r.y + c2 * r.z); m[o + 15] = 1;
     }
   }

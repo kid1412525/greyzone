@@ -274,6 +274,13 @@ export class DamRuntime {
     this.amb = { roar: 0, hum: 0, river: 0, misc: 6, drip: 3, siren: 0 };
   }
 
+  /** 区域を片付ける時 (World.dispose)。dm-portals の見張りは区域の組み立て後にゲームの scene へ足すので、ここで外さないと古いダムが丸ごと残り続ける。灯りの影の絵もここで返す。 */
+  dispose() {
+    this.unhook?.();
+    const V = this.portals; if (V) { V.show(); V.guard.removeFromParent(); this.portals = null; }
+    if (this.shade) { this.shade.dispose(); this.shade = null; LAMPS.tLs.value = blankShade(); }
+  }
+
   // ---------------------------------------------------------------- build-time dynamic pieces (all created once: no light / material churn in a raid)
   buildLift() {
     const w = this.w, K = this.K, M = K.M, { x0, x1, z0, z1 } = LIFT;
@@ -332,11 +339,12 @@ export class DamRuntime {
       w.objects.add(this.forest.group, this.under.group); w.scene.updateMatrixWorld(); this.stood = false; this.water.low = low; this.water.tag(w.scene, [this.forest.imp]);
       if (this.hooked) return; this.hooked = true;
       const scene = w.scene, prev = scene.onBeforeRender, V = (this.portals = new Portals(scene, w.rooms)); let t = game.time;
-      scene.onBeforeRender = (r, s, cam) => {      // pick the visible trees with the exact camera of every render (killcam, scopes…)
+      const hook = (r, s, cam) => {      // pick the visible trees with the exact camera of every render (killcam, scopes…)
         if (game.world !== w) { scene.onBeforeRender = prev; return; }
         if (this.water.busy || !this.forest || !(cam.layers.mask & 1)) return;               // the mirror pass of the lake itself; overlay passes (thermal sight)
         V.pick(cam); this.water.reflect(r, s, cam, FU, V); const now = game.time; this.forest.update(Math.max(0, Math.min(0.1, now - t)), cam, w.sun, V); this.under.update(cam, V); for (const q of this.rocks || []) q.update(cam, w.sun, V); t = now; V.hide(this.fixed, game.containers?.list);
       };
+      scene.onBeforeRender = hook; this.unhook = () => { if (scene.onBeforeRender === hook) scene.onBeforeRender = prev; };
     };
     if (forestReady() && underReady() && propsReady()) build(); else this.forestP = Promise.all([loadForest(low), loadUnder(low), loadProps().catch((e) => console.warn('[dam] props', e))]).then(build).catch((e) => console.error('[dam] assets', e));
   }

@@ -389,7 +389,7 @@ class MinHeap {
     while (i > 0) {
       const pa = (i - 1) >> 1;
       if (p[pa] <= p[i]) break;
-      [k[pa], k[i]] = [k[i], k[pa]]; [p[pa], p[i]] = [p[i], p[pa]];
+      const tk = k[pa]; k[pa] = k[i]; k[i] = tk; const tp = p[pa]; p[pa] = p[i]; p[i] = tp;   // 配列の分割代入で入れ替えると、経路探索のたびにごみが出る
       i = pa;
     }
   }
@@ -406,7 +406,7 @@ class MinHeap {
         if (l < k.length && p[l] < p[m]) m = l;
         if (r < k.length && p[r] < p[m]) m = r;
         if (m === i) break;
-        [k[m], k[i]] = [k[i], k[m]]; [p[m], p[i]] = [p[i], p[m]];
+        const tk = k[m]; k[m] = k[i]; k[i] = tk; const tp = p[m]; p[m] = p[i]; p[i] = tp;
         i = m;
       }
     }

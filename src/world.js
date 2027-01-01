@@ -204,7 +204,7 @@ export class World {
 
   /** Remove this world's meshes/lights from the scene (map switch). Physics is cleared by the caller. */
   dispose() {
-    this.disposed = true; this.wx?.dispose?.(globalThis.game);   // map with its own light model (src/maps/space-env.js)
+    this.disposed = true; this.wx?.dispose?.(globalThis.game); this.rt?.dispose?.();   // map with its own light model (src/maps/space-env.js) · map runtime (src/maps/dam.js)
     for (const o of this.sceneObjs || []) {
       this.scene.remove(o);
       o.traverse?.((m) => m.geometry?.dispose());
