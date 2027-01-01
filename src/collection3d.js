@@ -186,6 +186,72 @@ const LOOK = {
 };
 LOOK.sword.wide = true;
 const BY_ID = {
+  l_empcrown(k, m, d) {   // 黄金の帝冠 — velvet pillow, gold band, eight points, jewels
+    k.box(m.velvet, 0.26, 0.05, 0.26, 0, 0.025, 0);
+    k.cyl(m.gold, 0.11, 0.06, 0, 0.085, 0, { seg: 24 });
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2, x = Math.cos(a) * 0.108, z = Math.sin(a) * 0.108; k.cyl(m.gold, 0.016, 0.09, x, 0.16, z, { rt: 0.003, seg: 8 }); k.sphere(m.ivory, 0.01, x, 0.212, z, 8); k.sphere(i % 2 ? m.gemB : m.gemR, 0.014, x, 0.088, z, 8); }
+    for (const ry of [0, PI / 2]) k.put(new THREE.TorusGeometry(0.105, 0.008, 6, 24, PI), m.gold, 0, 0.115, 0, 0, ry, 0);
+    k.sphere(m.gemR, 0.026, 0, 0.235, 0, 12);
+  },
+  l_qbit(k, m, d) {   // 量子演算装置 — stacked gold plates with rods and a glowing core
+    k.box(m.black, 0.3, 0.04, 0.2, 0, 0.02, 0);
+    for (const [r, y] of [[0.12, 0.36], [0.095, 0.27], [0.07, 0.18]]) k.cyl(m.gold, r, 0.012, 0, y, 0, { seg: 24 });
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; k.cyl(m.gold, 0.005, 0.32, Math.cos(a) * 0.06, 0.2, Math.sin(a) * 0.06, { seg: 6 }); }
+    k.box(m.steelD, 0.07, 0.06, 0.07, 0, 0.1, 0); k.sphere(m.gem(d.color), 0.028, 0, 0.1, 0.035, 10);
+  },
+  l_dragon(k, m, d) {   // 黄金龍像 — coiled body rising to a head, holding a pearl
+    k.box(m.lacq, 0.24, 0.035, 0.18, 0, 0.018, 0);
+    for (let i = 0; i < 44; i++) { const t = i / 43, a = t * PI * 4; k.sphere(m.gold, 0.026 - t * 0.008, Math.cos(a) * (0.085 - t * 0.04), 0.06 + t * 0.26, Math.sin(a) * (0.085 - t * 0.04), 8); }
+    k.box(m.gold, 0.05, 0.045, 0.085, 0.045, 0.345, 0.015);
+    for (const s of [-1, 1]) { k.cyl(m.gold, 0.006, 0.06, 0.045 + s * 0.018, 0.39, -0.015, { rt: 0.001, seg: 6 }); k.sphere(m.gemR, 0.007, 0.045 + s * 0.02, 0.36, 0.05, 6); }
+    k.sphere(m.ivory, 0.032, 0, 0.07, 0.11, 12);
+  },
+  l_supercore(k, m, d) {   // エネルギーコア — glass-like core between two caps with rings
+    const C = m.gem(d.color);
+    for (const y of [0.03, 0.31]) { k.cyl(m.steelD, 0.09, 0.05, 0, y, 0, { seg: 18 }); k.torus(m.gold, 0.092, 0.006, 0, y, 0, PI / 2); }
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2; k.cyl(m.alu, 0.008, 0.24, Math.cos(a) * 0.075, 0.17, Math.sin(a) * 0.075, { seg: 8 }); }
+    k.sphere(C, 0.045, 0, 0.17, 0, 14);
+    for (const y of [0.11, 0.17, 0.23]) k.torus(C, y === 0.17 ? 0.068 : 0.045, 0.005, 0, y, 0, PI / 2);
+  },
+  l_regalbox(k, m, d) {   // 王家の宝石箱 — open chest full of gems
+    const B = m.tint(d.color, 0.2, 0.3);
+    k.box(B, 0.24, 0.11, 0.16, 0, 0.065, 0);
+    for (const y of [0.018, 0.115]) k.box(m.gold, 0.248, 0.012, 0.168, 0, y, 0);
+    k.box(B, 0.24, 0.025, 0.16, 0, 0.2, -0.11, 0, -1.8);
+    for (let i = 0; i < 18; i++) k.sphere([m.gemR, m.gemB, m.gold, m.ivory][i % 4], 0.02, -0.08 + (i % 6) * 0.032, 0.128 + (i % 3) * 0.006, -0.04 + Math.floor(i / 6) * 0.04, 6);
+  },
+  l_goldmask(k, m, d) {   // 黄金仮面 — mask on a stand with lapis eyes and headband
+    k.box(m.lacq, 0.16, 0.035, 0.11, 0, 0.018, 0); k.cyl(m.gold, 0.008, 0.1, 0, 0.08, -0.03, { seg: 8 });
+    k.put(SPH(1, 20, 16).scale(0.095, 0.14, 0.05), m.gold, 0, 0.24, 0);
+    for (const s of [-1, 1]) { k.put(SPH(1, 10, 8).scale(0.024, 0.012, 0.01), m.gemB, s * 0.035, 0.265, 0.047); k.box(m.gold, 0.035, 0.16, 0.02, s * 0.1, 0.21, -0.01, 0, 0, s * 0.12); }
+    k.box(m.gold, 0.02, 0.06, 0.02, 0, 0.225, 0.052);
+    for (const y of [0.325, 0.35]) k.box(m.gemB, 0.12, 0.009, 0.02, 0, y, 0.03);
+  },
+  l_atomclock(k, m, d) {   // 原子時計 — metal case with a dial and lamps
+    k.box(m.alu, 0.32, 0.18, 0.14, 0, 0.11, 0); k.box(m.black, 0.33, 0.02, 0.15, 0, 0.01, 0);
+    k.cyl(m.gold, 0.062, 0.012, -0.07, 0.115, 0.074, { axis: 'z', seg: 24 }); k.cyl(m.ivory, 0.052, 0.014, -0.07, 0.115, 0.076, { axis: 'z', seg: 24 });
+    k.box(m.black, 0.005, 0.04, 0.004, -0.07, 0.133, 0.085); k.box(m.black, 0.03, 0.005, 0.004, -0.056, 0.115, 0.085);
+    k.box(m.black, 0.12, 0.05, 0.006, 0.075, 0.14, 0.072); k.box(m.ledG, 0.09, 0.015, 0.004, 0.075, 0.14, 0.076);
+    for (let i = 0; i < 3; i++) k.sphere(i === 2 ? m.gemR : m.gold, 0.011, 0.04 + i * 0.035, 0.07, 0.072, 8);
+  },
+  l_bluesap(k, m, d) {   // 青色サファイア — tall cut stone on a claw stand
+    k.box(m.velvet, 0.11, 0.035, 0.11, 0, 0.018, 0); k.cyl(m.gold, 0.035, 0.03, 0, 0.05, 0, { rt: 0.022, seg: 10 });
+    const B = m.gem(d.color);
+    k.put(new THREE.ConeGeometry(0.052, 0.08, 6), B, 0, 0.105, 0, PI, 0, 0);
+    k.put(new THREE.CylinderGeometry(0.032, 0.052, 0.06, 6), B, 0, 0.175, 0);
+  },
+  l_eternity(k, m, d) {   // 懐中時計「永劫」 — open pocket watch on a small easel
+    k.box(m.lacq, 0.14, 0.03, 0.1, 0, 0.015, 0);
+    k.cyl(m.gold, 0.082, 0.024, 0, 0.125, 0, { axis: 'z', seg: 28 }); k.cyl(m.ivory, 0.066, 0.028, 0, 0.125, 0, { axis: 'z', seg: 28 });
+    k.box(m.black, 0.005, 0.048, 0.004, 0, 0.147, 0.017); k.box(m.black, 0.036, 0.005, 0.004, 0.017, 0.125, 0.017);
+    k.torus(m.gold, 0.018, 0.004, 0, 0.225, 0); k.cyl(m.gold, 0.082, 0.008, -0.1, 0.125, -0.03, { axis: 'z', seg: 28 });
+  },
+  l_crimsonruby(k, m, d) {   // 深紅のルビー — brilliant cut on a gold ring stand
+    k.box(m.velvet, 0.11, 0.035, 0.11, 0, 0.018, 0); k.torus(m.gold, 0.032, 0.007, 0, 0.052, 0, PI / 2);
+    const R = m.gem(d.color);
+    k.put(new THREE.ConeGeometry(0.06, 0.07, 8), R, 0, 0.09, 0, PI, 0, 0);
+    k.put(new THREE.CylinderGeometry(0.035, 0.06, 0.03, 8), R, 0, 0.14, 0);
+  },
   l_diamond(k, m, d) {   // faceted gem floating on a prong over a cushion
     k.box(m.velvet, 0.15, 0.04, 0.15, 0, 0.02, 0); k.box(m.gold, 0.154, 0.006, 0.154, 0, 0.041, 0);
     k.cyl(m.gold, 0.006, 0.06, 0, 0.07, 0, { seg: 6 });

@@ -48,11 +48,12 @@ import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
 import { SEARCH_SOUND } from './audio-defs.js';
 import { downTick, clearDown } from './player-down.js';
-import { Profile, SLOTS, sellValue, meleeItem } from './inventory.js';
+import { Profile, SLOTS, sellValue, meleeItem, newItem } from './inventory.js';
 import { TEST_SAVE, saveKey, openRaid, closeRaid, recoverOpen } from './econ-save.js';
 import { migrateEcon } from './econ-migrate.js';
 import { applyKeyUses } from './economy.js';
 import { drawDiamond, placeDiamond, endDiamond } from './diamond.js';
+import { drawJackpot, placeJackpot } from './jackpot.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -504,7 +505,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); drawDiamond(P); P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); drawDiamond(P); drawJackpot(P); P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -682,7 +683,7 @@ class Game {
   }
 
   openLoot(target) {
-    if (target.kind === 'container') { this.containers.prepare(target); placeDiamond(this.profile, target); }
+    if (target.kind === 'container') { this.containers.prepare(target); placeJackpot(this.profile, target, newItem); placeDiamond(this.profile, target); }
     if (!target.revealed) target.revealed = new Set();
     if (target.kind === 'corpse' && target.bot) this.searchedBody = target.bot;
     target.opened = true;   // the player has looked inside (HUD: the boss-body compass marker goes away)

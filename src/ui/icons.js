@@ -6,6 +6,8 @@
 // ============================================================
 import { def, ITEMS } from '../items.js';
 import { keyIconSVG } from '../keys.js';
+import '../jackpot.js';   // register 新しい赤い戦利品 before any icon lookup
+import { JACKPOT_ICON } from './jackpot-icons.js';
 import '../collectibles.js';   // register コレクション品 before any icon lookup
 import { COLLECT_ICON } from './collectible-icons.js';
 import { LOCKPICK_ICON } from '../lockpick-icons.js';   // ピッキングツール
@@ -1475,7 +1477,7 @@ const LOOT_ID = {
     <path d="M70 24 h10" stroke="#fff3b0" stroke-width="2" opacity=".7"/>`),
 };
 
-const ID_ICON = { ...ARMOR_ID, ...HELMET_ID, ...BAG_ID, ...RIG_ID, ...MOD_ID, ...MELEE_ID, ...LOOT_ID, ...COLLECT_ICON, ...BOUNTY_ICON, ...LOCKPICK_ICON };
+const ID_ICON = { ...ARMOR_ID, ...HELMET_ID, ...BAG_ID, ...RIG_ID, ...MOD_ID, ...MELEE_ID, ...LOOT_ID, ...COLLECT_ICON, ...JACKPOT_ICON, ...BOUNTY_ICON, ...LOCKPICK_ICON };
 
 /** SVG markup string for an item id / instance / def — tagged with data-tip-item="<id>" so any screen shows
  *  the item's details on hover (src/ui/hover-tip.js). */

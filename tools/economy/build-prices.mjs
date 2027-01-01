@@ -14,7 +14,7 @@ const NO_BUY = {
   解放品: words('w_knife w_onikudaki w_tsurara w_oborozuki'),
   市場に出ない: words('br_m7_x br_mrad_x br_mk20_x ar_crimson hm_crimson rig_crimson'),
   入手停止: words('m_stim m_kit2 m_band2 m_surg3 m_pain2 m_stim3 m_clear3'),
-  赤い戦利品: words('l_diamond bt_tag1 bt_tag2 bt_tag3 col_crow col_mask col_globe col_katana col_crown col_medal col_vase col_musicbox'),
+  赤い戦利品: words('l_diamond bt_tag1 bt_tag2 bt_tag3 col_crow col_mask col_globe col_katana col_crown col_medal col_vase col_musicbox l_empcrown l_qbit l_dragon l_supercore l_regalbox l_goldmask l_atomclock l_bluesap l_eternity l_crimsonruby'),
 };
 /** 市場でも信頼度でも値が動かない品 */
 const FIXED = new Set(['l_diamond']);

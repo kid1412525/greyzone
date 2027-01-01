@@ -14,6 +14,7 @@ import { raidTier } from './high-rate.js';
 import { ensureVaultTable } from './keys.js';
 import './bounty.js';   // 賞金首の認識票 (bt_tag1-3) — register before any profile
 import { pickInteract, pickUpdate, pickCancel } from './lockpick.js';   // ピッキング
+import './jackpot.js';
 import './collectibles.js';   // コレクション品 (red trophies) — must load before any profile
 
 const UNLOCK_SPEED = 1.5;   // key / card unlock + door swing 1.5× faster (player request)
