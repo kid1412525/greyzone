@@ -1,0 +1,7396 @@
+{
+ "seed": 20270101,
+ "n": 1500,
+ "maps": {
+  "outskirts": {
+   "containers": 136,
+   "locked": 43,
+   "byTable": {
+    "crate": 26,
+    "toolbox": 18,
+    "weaponbox": 7,
+    "filing": 12,
+    "computer": 9,
+    "safe": 3,
+    "jacket": 9,
+    "medcase": 4,
+    "military": 5,
+    "鍵:safe": 3,
+    "鍵:filing": 4,
+    "鍵:computer": 1,
+    "鍵:weaponbox": 2,
+    "鍵:lk_cache": 4,
+    "鍵:jacket": 2,
+    "鍵:toolbox": 4,
+    "鍵:lk_weapons": 4,
+    "鍵:lk_military": 3,
+    "鍵:crate": 1,
+    "鍵:medcase": 3,
+    "鍵:military": 1,
+    "鍵:lk_safe": 3,
+    "鍵:lk_server": 7,
+    "鍵:lk_vault": 1
+   }
+  },
+  "facility": {
+   "containers": 221,
+   "locked": 33,
+   "byTable": {
+    "鍵:lk_fac_safe2": 1,
+    "鍵:safe": 1,
+    "鍵:lk_server": 7,
+    "鍵:medcase": 4,
+    "鍵:lk_military": 3,
+    "鍵:lk_weapons": 2,
+    "jacket": 27,
+    "crate": 51,
+    "toolbox": 33,
+    "weaponbox": 7,
+    "military": 11,
+    "medcase": 18,
+    "computer": 17,
+    "filing": 17,
+    "鍵:computer": 3,
+    "鍵:lk_fac_safe1": 2,
+    "鍵:filing": 5,
+    "鍵:lk_cache": 1,
+    "鍵:lk_vault": 2,
+    "鍵:jacket": 2,
+    "safe": 7
+   }
+  },
+  "metro": {
+   "containers": 179,
+   "locked": 27,
+   "byTable": {
+    "jacket": 30,
+    "crate": 53,
+    "toolbox": 19,
+    "medcase": 14,
+    "filing": 17,
+    "computer": 9,
+    "鍵:lk_server": 5,
+    "鍵:lk_met_safe1": 2,
+    "鍵:lk_military": 3,
+    "鍵:filing": 3,
+    "鍵:toolbox": 1,
+    "military": 3,
+    "safe": 4,
+    "weaponbox": 3,
+    "鍵:safe": 2,
+    "鍵:lk_weapons": 3,
+    "鍵:lk_cache": 2,
+    "鍵:lk_vault": 2,
+    "鍵:medcase": 1,
+    "鍵:jacket": 2,
+    "鍵:lk_met_safe2": 1
+   }
+  },
+  "harbor": {
+   "containers": 195,
+   "locked": 17,
+   "byTable": {
+    "jacket": 28,
+    "crate": 57,
+    "filing": 12,
+    "medcase": 12,
+    "toolbox": 33,
+    "safe": 5,
+    "computer": 9,
+    "weaponbox": 15,
+    "military": 7,
+    "鍵:lk_cache": 5,
+    "鍵:weaponbox": 1,
+    "鍵:safe": 1,
+    "鍵:crate": 1,
+    "鍵:lk_safe": 3,
+    "鍵:lk_weapons": 2,
+    "鍵:lk_military": 2,
+    "鍵:filing": 2
+   }
+  },
+  "dam": {
+   "containers": 169,
+   "locked": 39,
+   "byTable": {
+    "toolbox": 31,
+    "jacket": 33,
+    "crate": 30,
+    "medcase": 15,
+    "鍵:safe": 3,
+    "鍵:military": 2,
+    "鍵:weaponbox": 6,
+    "鍵:computer": 3,
+    "鍵:lk_cache": 8,
+    "weaponbox": 3,
+    "military": 2,
+    "鍵:toolbox": 4,
+    "鍵:jacket": 5,
+    "鍵:crate": 2,
+    "filing": 8,
+    "computer": 5,
+    "safe": 3,
+    "鍵:filing": 3,
+    "鍵:medcase": 3
+   }
+  },
+  "space": {
+   "containers": 144,
+   "locked": 11,
+   "byTable": {
+    "sp_crate": 41,
+    "sp_computer": 18,
+    "sp_jacket": 13,
+    "sp_filing": 6,
+    "sp_medcase": 9,
+    "鍵:lk_cache": 2,
+    "鍵:lk_safe": 1,
+    "sp_toolbox": 21,
+    "weaponbox": 10,
+    "sp_military": 9,
+    "sp_safe": 6,
+    "鍵:lk_vault": 2,
+    "鍵:lk_military": 1,
+    "鍵:lk_server": 2,
+    "鍵:sp_safe2": 1,
+    "鍵:sp_sample": 2
+   }
+  }
+ },
+ "boxes": {
+  "crate": {
+   "normal": {
+    "mean": 19409,
+    "median": 17121,
+    "p90": 35997,
+    "keys": 0,
+    "red": 0,
+    "gear": 2333,
+    "diamondPer": 0,
+    "plan": 10153,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 24990,
+    "median": 23486,
+    "p90": 46736,
+    "keys": 0,
+    "red": 0,
+    "gear": 2384,
+    "diamondPer": 0,
+    "plan": 13573,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 34824,
+    "median": 32415,
+    "p90": 61180,
+    "keys": 0,
+    "red": 0,
+    "gear": 1887,
+    "diamondPer": 0,
+    "plan": 19637,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 65831,
+    "median": 66934,
+    "p90": 90677,
+    "keys": 0,
+    "red": 0,
+    "gear": 2699,
+    "diamondPer": 0,
+    "plan": 37768,
+    "planKeys": 0
+   }
+  },
+  "toolbox": {
+   "normal": {
+    "mean": 64776,
+    "median": 19007,
+    "p90": 68530,
+    "keys": 39573,
+    "red": 0,
+    "gear": 3532,
+    "diamondPer": 0,
+    "plan": 12045,
+    "planKeys": 484
+   },
+   "kimitsu": {
+    "mean": 205298,
+    "median": 30734,
+    "p90": 147538,
+    "keys": 162029,
+    "red": 0,
+    "gear": 2690,
+    "diamondPer": 0,
+    "plan": 19720,
+    "planKeys": 1575
+   },
+   "gokuhi": {
+    "mean": 305942,
+    "median": 80982,
+    "p90": 225355,
+    "keys": 224295,
+    "red": 0,
+    "gear": 1756,
+    "diamondPer": 0,
+    "plan": 33285,
+    "planKeys": 2055
+   },
+   "zetsumitsu": {
+    "mean": 701850,
+    "median": 224762,
+    "p90": 1718632,
+    "keys": 495700,
+    "red": 0,
+    "gear": 1909,
+    "diamondPer": 0,
+    "plan": 79047,
+    "planKeys": 4020
+   }
+  },
+  "medcase": {
+   "normal": {
+    "mean": 152743,
+    "median": 30839,
+    "p90": 181106,
+    "keys": 93687,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 26568,
+    "planKeys": 660
+   },
+   "kimitsu": {
+    "mean": 284224,
+    "median": 80272,
+    "p90": 287809,
+    "keys": 168672,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 56247,
+    "planKeys": 1128
+   },
+   "gokuhi": {
+    "mean": 401167,
+    "median": 158107,
+    "p90": 432412,
+    "keys": 216990,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 94692,
+    "planKeys": 1236
+   },
+   "zetsumitsu": {
+    "mean": 879826,
+    "median": 348603,
+    "p90": 847583,
+    "keys": 518546,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 187942,
+    "planKeys": 2646
+   }
+  },
+  "weaponbox": {
+   "normal": {
+    "mean": 60284,
+    "median": 42991,
+    "p90": 106878,
+    "keys": 0,
+    "red": 8709,
+    "gear": 45951,
+    "diamondPer": 0,
+    "plan": 16541,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 78046,
+    "median": 58325,
+    "p90": 145747,
+    "keys": 0,
+    "red": 9323,
+    "gear": 62037,
+    "diamondPer": 0,
+    "plan": 23064,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 120204,
+    "median": 73891,
+    "p90": 164475,
+    "keys": 0,
+    "red": 37168,
+    "gear": 74266,
+    "diamondPer": 0,
+    "plan": 36102,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 239835,
+    "median": 159359,
+    "p90": 259463,
+    "keys": 0,
+    "red": 77832,
+    "gear": 143632,
+    "diamondPer": 0,
+    "plan": 69708,
+    "planKeys": 0
+   }
+  },
+  "jacket": {
+   "normal": {
+    "mean": 348442,
+    "median": 5687,
+    "p90": 1578043,
+    "keys": 338635,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 9653,
+    "planKeys": 3616
+   },
+   "kimitsu": {
+    "mean": 738216,
+    "median": 11960,
+    "p90": 2053820,
+    "keys": 722656,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 16638,
+    "planKeys": 6701
+   },
+   "gokuhi": {
+    "mean": 1428176,
+    "median": 53360,
+    "p90": 3972554,
+    "keys": 1402564,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 28375,
+    "planKeys": 11434
+   },
+   "zetsumitsu": {
+    "mean": 4664706,
+    "median": 2464802,
+    "p90": 12480819,
+    "keys": 4584511,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 92058,
+    "planKeys": 33713
+   }
+  },
+  "jacket+": {
+   "normal": {
+    "mean": 1877303,
+    "median": 14872,
+    "p90": 5496170,
+    "keys": 1868083,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 18125,
+    "planKeys": 12430
+   },
+   "kimitsu": {
+    "mean": 2523293,
+    "median": 32480,
+    "p90": 7286956,
+    "keys": 2509306,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 24910,
+    "planKeys": 16349
+   },
+   "gokuhi": {
+    "mean": 3791342,
+    "median": 1496000,
+    "p90": 10115602,
+    "keys": 3765603,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 40139,
+    "planKeys": 22632
+   },
+   "zetsumitsu": {
+    "mean": 7300029,
+    "median": 4225898,
+    "p90": 17804805,
+    "keys": 7227969,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 98343,
+    "planKeys": 46350
+   }
+  },
+  "safe": {
+   "normal": {
+    "mean": 3139213,
+    "median": 212597,
+    "p90": 9501009,
+    "keys": 2873487,
+    "red": 93840,
+    "gear": 0,
+    "diamondPer": 0.00105,
+    "plan": 210091,
+    "planKeys": 16226
+   },
+   "kimitsu": {
+    "mean": 4851319,
+    "median": 404800,
+    "p90": 13931796,
+    "keys": 3895390,
+    "red": 755872,
+    "gear": 0,
+    "diamondPer": 0.00672,
+    "plan": 400769,
+    "planKeys": 21150
+   },
+   "gokuhi": {
+    "mean": 5887574,
+    "median": 709780,
+    "p90": 16614960,
+    "keys": 4514837,
+    "red": 1146749,
+    "gear": 0,
+    "diamondPer": 0.0101,
+    "plan": 521117,
+    "planKeys": 22501
+   },
+   "zetsumitsu": {
+    "mean": 10511424,
+    "median": 8625919,
+    "p90": 25243300,
+    "keys": 7706088,
+    "red": 2418373,
+    "gear": 0,
+    "diamondPer": 0.0241,
+    "plan": 1020188,
+    "planKeys": 36112
+   }
+  },
+  "computer": {
+   "normal": {
+    "mean": 1088544,
+    "median": 35420,
+    "p90": 1893652,
+    "keys": 1036007,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 51657,
+    "planKeys": 5407
+   },
+   "kimitsu": {
+    "mean": 2096312,
+    "median": 73416,
+    "p90": 6410731,
+    "keys": 1993983,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 91438,
+    "planKeys": 9623
+   },
+   "gokuhi": {
+    "mean": 3779746,
+    "median": 124661,
+    "p90": 13828756,
+    "keys": 3641758,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 119986,
+    "planKeys": 16503
+   },
+   "zetsumitsu": {
+    "mean": 10071546,
+    "median": 5596639,
+    "p90": 32104420,
+    "keys": 9733983,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 286232,
+    "planKeys": 41657
+   }
+  },
+  "filing": {
+   "normal": {
+    "mean": 1062196,
+    "median": 86940,
+    "p90": 2435087,
+    "keys": 1004928,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 56267,
+    "planKeys": 10016
+   },
+   "kimitsu": {
+    "mean": 1787016,
+    "median": 251161,
+    "p90": 5940435,
+    "keys": 1695109,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 93837,
+    "planKeys": 15013
+   },
+   "gokuhi": {
+    "mean": 2042685,
+    "median": 271860,
+    "p90": 6261975,
+    "keys": 1907781,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 136813,
+    "planKeys": 15604
+   },
+   "zetsumitsu": {
+    "mean": 4066612,
+    "median": 2176078,
+    "p90": 11585361,
+    "keys": 3770770,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 311463,
+    "planKeys": 26621
+   }
+  },
+  "military": {
+   "normal": {
+    "mean": 310801,
+    "median": 177793,
+    "p90": 387657,
+    "keys": 109479,
+    "red": 2147,
+    "gear": 144659,
+    "diamondPer": 0,
+    "plan": 57759,
+    "planKeys": 690
+   },
+   "kimitsu": {
+    "mean": 434585,
+    "median": 246925,
+    "p90": 524795,
+    "keys": 157079,
+    "red": 6133,
+    "gear": 202563,
+    "diamondPer": 0,
+    "plan": 77737,
+    "planKeys": 990
+   },
+   "gokuhi": {
+    "mean": 534885,
+    "median": 317998,
+    "p90": 631486,
+    "keys": 180879,
+    "red": 15149,
+    "gear": 255369,
+    "diamondPer": 0,
+    "plan": 95406,
+    "planKeys": 1140
+   },
+   "zetsumitsu": {
+    "mean": 1019307,
+    "median": 549179,
+    "p90": 1001446,
+    "keys": 452197,
+    "red": 19565,
+    "gear": 410030,
+    "diamondPer": 0,
+    "plan": 150060,
+    "planKeys": 2850
+   }
+  },
+  "lk_safe": {
+   "normal": {
+    "mean": 1943167,
+    "median": 291640,
+    "p90": 8469060,
+    "keys": 1014443,
+    "red": 642528,
+    "gear": 0,
+    "diamondPer": 0.00647,
+    "plan": 482004,
+    "planKeys": 2830
+   },
+   "kimitsu": {
+    "mean": 3362368,
+    "median": 371679,
+    "p90": 9200000,
+    "keys": 1281763,
+    "red": 1796699,
+    "gear": 0,
+    "diamondPer": 0.0236,
+    "plan": 781494,
+    "planKeys": 3520
+   },
+   "gokuhi": {
+    "mean": 4488414,
+    "median": 504159,
+    "p90": 11040000,
+    "keys": 1335075,
+    "red": 2882912,
+    "gear": 0,
+    "diamondPer": 0.0347,
+    "plan": 1056489,
+    "planKeys": 3737
+   },
+   "zetsumitsu": {
+    "mean": 7533761,
+    "median": 8625919,
+    "p90": 11040000,
+    "keys": 2059351,
+    "red": 5131208,
+    "gear": 0,
+    "diamondPer": 0.0797,
+    "plan": 1689895,
+    "planKeys": 5677
+   }
+  },
+  "lk_weapons": {
+   "normal": {
+    "mean": 274222,
+    "median": 172412,
+    "p90": 350624,
+    "keys": 0,
+    "red": 0,
+    "gear": 221697,
+    "diamondPer": 0,
+    "plan": 51911,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 341983,
+    "median": 200831,
+    "p90": 430153,
+    "keys": 0,
+    "red": 0,
+    "gear": 281170,
+    "diamondPer": 0,
+    "plan": 60531,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 410741,
+    "median": 235126,
+    "p90": 511260,
+    "keys": 0,
+    "red": 0,
+    "gear": 348662,
+    "diamondPer": 0,
+    "plan": 67693,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 859927,
+    "median": 397555,
+    "p90": 3606734,
+    "keys": 0,
+    "red": 0,
+    "gear": 755012,
+    "diamondPer": 0,
+    "plan": 113445,
+    "planKeys": 0
+   }
+  },
+  "lk_military": {
+   "normal": {
+    "mean": 380509,
+    "median": 295238,
+    "p90": 654464,
+    "keys": 0,
+    "red": 2295,
+    "gear": 293397,
+    "diamondPer": 0,
+    "plan": 81947,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 458353,
+    "median": 355050,
+    "p90": 738780,
+    "keys": 0,
+    "red": 2833,
+    "gear": 356799,
+    "diamondPer": 0,
+    "plan": 92042,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 555865,
+    "median": 430673,
+    "p90": 830063,
+    "keys": 0,
+    "red": 5469,
+    "gear": 440825,
+    "diamondPer": 0,
+    "plan": 101274,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 837886,
+    "median": 685418,
+    "p90": 1183490,
+    "keys": 0,
+    "red": 11529,
+    "gear": 673403,
+    "diamondPer": 0,
+    "plan": 134475,
+    "planKeys": 0
+   }
+  },
+  "lk_server": {
+   "normal": {
+    "mean": 325198,
+    "median": 200560,
+    "p90": 660560,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 249491,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 442327,
+    "median": 471500,
+    "p90": 942080,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 340601,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 535156,
+    "median": 528080,
+    "p90": 1033161,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 418189,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 1012366,
+    "median": 1032240,
+    "p90": 1569060,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 806679,
+    "planKeys": 0
+   }
+  },
+  "lk_cache": {
+   "normal": {
+    "mean": 66795,
+    "median": 56025,
+    "p90": 121455,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 23516,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 91039,
+    "median": 77283,
+    "p90": 165370,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 24477,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 130296,
+    "median": 123512,
+    "p90": 223440,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 28956,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 260505,
+    "median": 252123,
+    "p90": 384734,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 50461,
+    "planKeys": 0
+   }
+  },
+  "lk_vault": {
+   "normal": {
+    "mean": 2134418,
+    "median": 569782,
+    "p90": 8872480,
+    "keys": 0,
+    "red": 1619997,
+    "gear": 0,
+    "diamondPer": 0.0171,
+    "plan": 962810,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 3683615,
+    "median": 610879,
+    "p90": 9899200,
+    "keys": 0,
+    "red": 3248643,
+    "gear": 0,
+    "diamondPer": 0.0388,
+    "plan": 1316897,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 4903384,
+    "median": 964159,
+    "p90": 11253439,
+    "keys": 0,
+    "red": 4494016,
+    "gear": 0,
+    "diamondPer": 0.055,
+    "plan": 1610404,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 8029817,
+    "median": 9465880,
+    "p90": 12092480,
+    "keys": 0,
+    "red": 7416365,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2600693,
+    "planKeys": 0
+   }
+  },
+  "lk_met_safe1": {
+   "normal": {
+    "mean": 1838049,
+    "median": 283882,
+    "p90": 9200000,
+    "keys": 1032017,
+    "red": 525320,
+    "gear": 0,
+    "diamondPer": 0.00642,
+    "plan": 445663,
+    "planKeys": 4130
+   },
+   "kimitsu": {
+    "mean": 3342100,
+    "median": 388676,
+    "p90": 9606809,
+    "keys": 1156919,
+    "red": 1909061,
+    "gear": 0,
+    "diamondPer": 0.0236,
+    "plan": 800442,
+    "planKeys": 4730
+   },
+   "gokuhi": {
+    "mean": 4307296,
+    "median": 516580,
+    "p90": 9713528,
+    "keys": 1256919,
+    "red": 2787600,
+    "gear": 0,
+    "diamondPer": 0.0347,
+    "plan": 1012506,
+    "planKeys": 5013
+   },
+   "zetsumitsu": {
+    "mean": 7209469,
+    "median": 8651679,
+    "p90": 11040000,
+    "keys": 1475417,
+    "red": 5408925,
+    "gear": 0,
+    "diamondPer": 0.0797,
+    "plan": 1747686,
+    "planKeys": 6260
+   }
+  },
+  "lk_met_safe2": {
+   "normal": {
+    "mean": 2214423,
+    "median": 284608,
+    "p90": 8519200,
+    "keys": 1394862,
+    "red": 540040,
+    "gear": 0,
+    "diamondPer": 0.00645,
+    "plan": 447120,
+    "planKeys": 4297
+   },
+   "kimitsu": {
+    "mean": 3869923,
+    "median": 371679,
+    "p90": 9827609,
+    "keys": 1601028,
+    "red": 2001368,
+    "gear": 0,
+    "diamondPer": 0.0236,
+    "plan": 816767,
+    "planKeys": 5090
+   },
+   "gokuhi": {
+    "mean": 4670433,
+    "median": 486680,
+    "p90": 11040000,
+    "keys": 1543558,
+    "red": 2860157,
+    "gear": 0,
+    "diamondPer": 0.0347,
+    "plan": 1037871,
+    "planKeys": 4853
+   },
+   "zetsumitsu": {
+    "mean": 8291653,
+    "median": 8625919,
+    "p90": 11040000,
+    "keys": 2733518,
+    "red": 5225477,
+    "gear": 0,
+    "diamondPer": 0.0797,
+    "plan": 1735508,
+    "planKeys": 8323
+   }
+  },
+  "lk_fac_safe1": {
+   "normal": {
+    "mean": 1874163,
+    "median": 292560,
+    "p90": 9200000,
+    "keys": 979253,
+    "red": 611371,
+    "gear": 0,
+    "diamondPer": 0.00642,
+    "plan": 471153,
+    "planKeys": 3723
+   },
+   "kimitsu": {
+    "mean": 3533868,
+    "median": 372599,
+    "p90": 10318003,
+    "keys": 1302839,
+    "red": 1957576,
+    "gear": 0,
+    "diamondPer": 0.0236,
+    "plan": 816754,
+    "planKeys": 4900
+   },
+   "gokuhi": {
+    "mean": 4713268,
+    "median": 592480,
+    "p90": 11040000,
+    "keys": 1502107,
+    "red": 2958229,
+    "gear": 0,
+    "diamondPer": 0.0347,
+    "plan": 1067945,
+    "planKeys": 5637
+   },
+   "zetsumitsu": {
+    "mean": 7536752,
+    "median": 8651679,
+    "p90": 11040000,
+    "keys": 1993244,
+    "red": 5200515,
+    "gear": 0,
+    "diamondPer": 0.0797,
+    "plan": 1749498,
+    "planKeys": 7563
+   }
+  },
+  "lk_fac_safe2": {
+   "normal": {
+    "mean": 2359422,
+    "median": 288471,
+    "p90": 8568216,
+    "keys": 1459728,
+    "red": 618731,
+    "gear": 0,
+    "diamondPer": 0.00645,
+    "plan": 475512,
+    "planKeys": 4243
+   },
+   "kimitsu": {
+    "mean": 4199790,
+    "median": 372599,
+    "p90": 11040000,
+    "keys": 1897344,
+    "red": 2033200,
+    "gear": 0,
+    "diamondPer": 0.0236,
+    "plan": 838471,
+    "planKeys": 5503
+   },
+   "gokuhi": {
+    "mean": 4865731,
+    "median": 454020,
+    "p90": 11040000,
+    "keys": 2020435,
+    "red": 2576245,
+    "gear": 0,
+    "diamondPer": 0.0347,
+    "plan": 971758,
+    "planKeys": 5977
+   },
+   "zetsumitsu": {
+    "mean": 8518676,
+    "median": 8625919,
+    "p90": 11040000,
+    "keys": 2934086,
+    "red": 5245717,
+    "gear": 0,
+    "diamondPer": 0.0797,
+    "plan": 1723823,
+    "planKeys": 8513
+   }
+  },
+  "sp_crate": {
+   "normal": {
+    "mean": 41437,
+    "median": 19682,
+    "p90": 56114,
+    "keys": 0,
+    "red": 0,
+    "gear": 2218,
+    "diamondPer": 0,
+    "plan": 25401,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 119781,
+    "median": 33856,
+    "p90": 266257,
+    "keys": 0,
+    "red": 0,
+    "gear": 2143,
+    "diamondPer": 0,
+    "plan": 79367,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 295024,
+    "median": 252314,
+    "p90": 630610,
+    "keys": 0,
+    "red": 0,
+    "gear": 1480,
+    "diamondPer": 0,
+    "plan": 203347,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 766837,
+    "median": 731400,
+    "p90": 1150000,
+    "keys": 0,
+    "red": 0,
+    "gear": 979,
+    "diamondPer": 0,
+    "plan": 528600,
+    "planKeys": 0
+   }
+  },
+  "sp_toolbox": {
+   "normal": {
+    "mean": 83144,
+    "median": 19045,
+    "p90": 96954,
+    "keys": 41607,
+    "red": 0,
+    "gear": 3262,
+    "diamondPer": 0,
+    "plan": 21681,
+    "planKeys": 576
+   },
+   "kimitsu": {
+    "mean": 185925,
+    "median": 38364,
+    "p90": 307541,
+    "keys": 95965,
+    "red": 0,
+    "gear": 2401,
+    "diamondPer": 0,
+    "plan": 47979,
+    "planKeys": 1022
+   },
+   "gokuhi": {
+    "mean": 413438,
+    "median": 142570,
+    "p90": 887881,
+    "keys": 211910,
+    "red": 0,
+    "gear": 1536,
+    "diamondPer": 0,
+    "plan": 106959,
+    "planKeys": 1925
+   },
+   "zetsumitsu": {
+    "mean": 991462,
+    "median": 462392,
+    "p90": 1844148,
+    "keys": 501100,
+    "red": 0,
+    "gear": 1169,
+    "diamondPer": 0,
+    "plan": 260225,
+    "planKeys": 3706
+   }
+  },
+  "sp_filing": {
+   "normal": {
+    "mean": 981975,
+    "median": 109665,
+    "p90": 2306794,
+    "keys": 911855,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 63904,
+    "planKeys": 9484
+   },
+   "kimitsu": {
+    "mean": 1571761,
+    "median": 276519,
+    "p90": 4560195,
+    "keys": 1446268,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 113197,
+    "planKeys": 13030
+   },
+   "gokuhi": {
+    "mean": 1963135,
+    "median": 362480,
+    "p90": 6060495,
+    "keys": 1788729,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 159294,
+    "planKeys": 14233
+   },
+   "zetsumitsu": {
+    "mean": 3903979,
+    "median": 2129583,
+    "p90": 10702103,
+    "keys": 3510984,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 361459,
+    "planKeys": 24507
+   }
+  },
+  "sp_jacket": {
+   "normal": {
+    "mean": 310544,
+    "median": 7986,
+    "p90": 883761,
+    "keys": 292025,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 14363,
+    "planKeys": 3032
+   },
+   "kimitsu": {
+    "mean": 633701,
+    "median": 13149,
+    "p90": 2029235,
+    "keys": 586729,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 35903,
+    "planKeys": 5528
+   },
+   "gokuhi": {
+    "mean": 1184319,
+    "median": 230000,
+    "p90": 2651102,
+    "keys": 1086954,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 72299,
+    "planKeys": 8756
+   },
+   "zetsumitsu": {
+    "mean": 3120161,
+    "median": 1808043,
+    "p90": 9139946,
+    "keys": 2798153,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 233220,
+    "planKeys": 20757
+   }
+  },
+  "sp_jacket+": {
+   "normal": {
+    "mean": 1936986,
+    "median": 16829,
+    "p90": 5940435,
+    "keys": 1917689,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 24651,
+    "planKeys": 12457
+   },
+   "kimitsu": {
+    "mean": 2574543,
+    "median": 230000,
+    "p90": 7874486,
+    "keys": 2527983,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 46031,
+    "planKeys": 16055
+   },
+   "gokuhi": {
+    "mean": 3300048,
+    "median": 401354,
+    "p90": 9565648,
+    "keys": 3199910,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 85143,
+    "planKeys": 19231
+   },
+   "zetsumitsu": {
+    "mean": 5349233,
+    "median": 2486882,
+    "p90": 14161796,
+    "keys": 5047365,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 230973,
+    "planKeys": 31610
+   }
+  },
+  "sp_safe": {
+   "normal": {
+    "mean": 2866736,
+    "median": 298642,
+    "p90": 9367609,
+    "keys": 2508821,
+    "red": 93533,
+    "gear": 0,
+    "diamondPer": 0.000913,
+    "plan": 243129,
+    "planKeys": 13495
+   },
+   "kimitsu": {
+    "mean": 3876455,
+    "median": 523480,
+    "p90": 10606423,
+    "keys": 2852897,
+    "red": 690429,
+    "gear": 0,
+    "diamondPer": 0.00672,
+    "plan": 443710,
+    "planKeys": 15251
+   },
+   "gokuhi": {
+    "mean": 4835185,
+    "median": 763600,
+    "p90": 14303696,
+    "keys": 3521159,
+    "red": 955021,
+    "gear": 0,
+    "diamondPer": 0.0101,
+    "plan": 529985,
+    "planKeys": 17463
+   },
+   "zetsumitsu": {
+    "mean": 8746926,
+    "median": 8172991,
+    "p90": 19792331,
+    "keys": 5621219,
+    "red": 2488355,
+    "gear": 0,
+    "diamondPer": 0.0241,
+    "plan": 1102504,
+    "planKeys": 26291
+   }
+  },
+  "sp_military": {
+   "normal": {
+    "mean": 263041,
+    "median": 180013,
+    "p90": 387876,
+    "keys": 52360,
+    "red": 5643,
+    "gear": 149061,
+    "diamondPer": 0,
+    "plan": 60756,
+    "planKeys": 330
+   },
+   "kimitsu": {
+    "mean": 380974,
+    "median": 242970,
+    "p90": 512486,
+    "keys": 109479,
+    "red": 0,
+    "gear": 197824,
+    "diamondPer": 0,
+    "plan": 78298,
+    "planKeys": 690
+   },
+   "gokuhi": {
+    "mean": 564829,
+    "median": 310552,
+    "p90": 668108,
+    "keys": 218958,
+    "red": 8648,
+    "gear": 245189,
+    "diamondPer": 0,
+    "plan": 101550,
+    "planKeys": 1380
+   },
+   "zetsumitsu": {
+    "mean": 1001894,
+    "median": 566648,
+    "p90": 1018492,
+    "keys": 423637,
+    "red": 9936,
+    "gear": 410479,
+    "diamondPer": 0,
+    "plan": 161663,
+    "planKeys": 2670
+   }
+  },
+  "sp_computer": {
+   "normal": {
+    "mean": 1136244,
+    "median": 36340,
+    "p90": 1984054,
+    "keys": 1069476,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 58812,
+    "planKeys": 5614
+   },
+   "kimitsu": {
+    "mean": 2251313,
+    "median": 69920,
+    "p90": 6397391,
+    "keys": 2135671,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 97325,
+    "planKeys": 10485
+   },
+   "gokuhi": {
+    "mean": 3041080,
+    "median": 126500,
+    "p90": 10053043,
+    "keys": 2873261,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 133584,
+    "planKeys": 14164
+   },
+   "zetsumitsu": {
+    "mean": 9905334,
+    "median": 5603538,
+    "p90": 32047840,
+    "keys": 9491362,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 324071,
+    "planKeys": 40841
+   }
+  },
+  "sp_medcase": {
+   "normal": {
+    "mean": 126966,
+    "median": 31290,
+    "p90": 181797,
+    "keys": 65510,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 28019,
+    "planKeys": 582
+   },
+   "kimitsu": {
+    "mean": 258133,
+    "median": 82441,
+    "p90": 287033,
+    "keys": 141899,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 57924,
+    "planKeys": 948
+   },
+   "gokuhi": {
+    "mean": 556232,
+    "median": 168770,
+    "p90": 522989,
+    "keys": 373697,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 93775,
+    "planKeys": 2142
+   },
+   "zetsumitsu": {
+    "mean": 963805,
+    "median": 363396,
+    "p90": 916200,
+    "keys": 581496,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 201583,
+    "planKeys": 3012
+   }
+  },
+  "sp_safe2": {
+   "normal": {
+    "mean": 2429092,
+    "median": 623300,
+    "p90": 8872480,
+    "keys": 1191133,
+    "red": 605176,
+    "gear": 0,
+    "diamondPer": 0.00653,
+    "plan": 598332,
+    "planKeys": 5213
+   },
+   "kimitsu": {
+    "mean": 3884453,
+    "median": 1059839,
+    "p90": 11040000,
+    "keys": 1398287,
+    "red": 1830555,
+    "gear": 0,
+    "diamondPer": 0.0236,
+    "plan": 892410,
+    "planKeys": 6120
+   },
+   "gokuhi": {
+    "mean": 4662269,
+    "median": 1276500,
+    "p90": 11040000,
+    "keys": 1152292,
+    "red": 2865248,
+    "gear": 0,
+    "diamondPer": 0.0347,
+    "plan": 1145210,
+    "planKeys": 5043
+   },
+   "zetsumitsu": {
+    "mean": 7719512,
+    "median": 8679280,
+    "p90": 11040000,
+    "keys": 1786700,
+    "red": 5226029,
+    "gear": 0,
+    "diamondPer": 0.0797,
+    "plan": 1798505,
+    "planKeys": 7820
+   }
+  },
+  "sp_sample": {
+   "normal": {
+    "mean": 725411,
+    "median": 614560,
+    "p90": 1343200,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 436100,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 790782,
+    "median": 726800,
+    "p90": 1362980,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 474180,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 796570,
+    "median": 726800,
+    "p90": 1343200,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 479596,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 1374413,
+    "median": 1282480,
+    "p90": 1996400,
+    "keys": 0,
+    "red": 0,
+    "gear": 0,
+    "diamondPer": 0,
+    "plan": 826206,
+    "planKeys": 0
+   }
+  },
+  "airdrop": {
+   "normal": {
+    "mean": 1969906,
+    "median": 867787,
+    "p90": 5200924,
+    "keys": 0,
+    "red": 427213,
+    "gear": 1151874,
+    "diamondPer": 0.00533,
+    "plan": 403438,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 2257729,
+    "median": 1033089,
+    "p90": 5775054,
+    "keys": 0,
+    "red": 446729,
+    "gear": 1355584,
+    "diamondPer": 0.00688,
+    "plan": 460893,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 2662903,
+    "median": 1159875,
+    "p90": 9930930,
+    "keys": 0,
+    "red": 649439,
+    "gear": 1518521,
+    "diamondPer": 0.00811,
+    "plan": 549043,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 3915478,
+    "median": 1694737,
+    "p90": 11431892,
+    "keys": 0,
+    "red": 859208,
+    "gear": 2356683,
+    "diamondPer": 0.0127,
+    "plan": 762316,
+    "planKeys": 0
+   }
+  },
+  "airdrop*": {
+   "normal": {
+    "mean": 1936693,
+    "median": 845212,
+    "p90": 5065984,
+    "keys": 0,
+    "red": 394339,
+    "gear": 1151973,
+    "diamondPer": 0.00533,
+    "plan": 383551,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 2680411,
+    "median": 1466773,
+    "p90": 6089268,
+    "keys": 0,
+    "red": 385224,
+    "gear": 1885704,
+    "diamondPer": 0.00688,
+    "plan": 519433,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 11982719,
+    "median": 11466246,
+    "p90": 16716073,
+    "keys": 0,
+    "red": 582905,
+    "gear": 10924596,
+    "diamondPer": 0.00811,
+    "plan": 596291,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 3901339,
+    "median": 1709818,
+    "p90": 11572774,
+    "keys": 0,
+    "red": 956444,
+    "gear": 2243245,
+    "diamondPer": 0.0127,
+    "plan": 792144,
+    "planKeys": 0
+   }
+  },
+  "convoy": {
+   "normal": {
+    "mean": 1652309,
+    "median": 793694,
+    "p90": 4408568,
+    "keys": 0,
+    "red": 273885,
+    "gear": 1028438,
+    "diamondPer": 0.00492,
+    "plan": 334256,
+    "planKeys": 0
+   },
+   "kimitsu": {
+    "mean": 2853594,
+    "median": 1251911,
+    "p90": 10144130,
+    "keys": 0,
+    "red": 679176,
+    "gear": 1635790,
+    "diamondPer": 0.00635,
+    "plan": 575215,
+    "planKeys": 0
+   },
+   "gokuhi": {
+    "mean": 3869233,
+    "median": 1715081,
+    "p90": 11341502,
+    "keys": 0,
+    "red": 872522,
+    "gear": 2267802,
+    "diamondPer": 0.00748,
+    "plan": 765166,
+    "planKeys": 0
+   },
+   "zetsumitsu": {
+    "mean": 5702496,
+    "median": 2592027,
+    "p90": 13077709,
+    "keys": 0,
+    "red": 1527269,
+    "gear": 3263295,
+    "diamondPer": 0.0119,
+    "plan": 1089886,
+    "planKeys": 0
+   }
+  },
+  "c:drifter": {
+   "normal": {
+    "mean": 395302,
+    "median": 93910,
+    "p90": 1577473,
+    "keys": 300145,
+    "red": 0,
+    "gear": 72495,
+    "plan": 40811,
+    "planKeys": 3322
+   },
+   "kimitsu": {
+    "mean": 796914,
+    "median": 143048,
+    "p90": 2166231,
+    "keys": 646798,
+    "red": 0,
+    "gear": 93625,
+    "plan": 55682,
+    "planKeys": 6479
+   },
+   "gokuhi": {
+    "mean": 1515701,
+    "median": 193253,
+    "p90": 4069920,
+    "keys": 1347165,
+    "red": 0,
+    "gear": 107527,
+    "plan": 73263,
+    "planKeys": 11462
+   },
+   "zetsumitsu": {
+    "mean": 5185436,
+    "median": 3018626,
+    "p90": 12535080,
+    "keys": 4574951,
+    "red": 0,
+    "gear": 360576,
+    "plan": 191485,
+    "planKeys": 33410
+   }
+  },
+  "c:mercenary": {
+   "normal": {
+    "mean": 761710,
+    "median": 288380,
+    "p90": 2185554,
+    "keys": 458761,
+    "red": 0,
+    "gear": 232953,
+    "plan": 98532,
+    "planKeys": 5457
+   },
+   "kimitsu": {
+    "mean": 1739878,
+    "median": 831443,
+    "p90": 3706201,
+    "keys": 1188377,
+    "red": 0,
+    "gear": 310360,
+    "plan": 131350,
+    "planKeys": 11227
+   },
+   "gokuhi": {
+    "mean": 2840173,
+    "median": 2028536,
+    "p90": 7486095,
+    "keys": 2191523,
+    "red": 0,
+    "gear": 364880,
+    "plan": 164329,
+    "planKeys": 18875
+   },
+   "zetsumitsu": {
+    "mean": 7222207,
+    "median": 5516745,
+    "p90": 14990184,
+    "keys": 5170036,
+    "red": 0,
+    "gear": 1138334,
+    "plan": 349316,
+    "planKeys": 38856
+   }
+  },
+  "c:guard": {
+   "normal": {
+    "mean": 536521,
+    "median": 208943,
+    "p90": 1743976,
+    "keys": 329913,
+    "red": 0,
+    "gear": 184120,
+    "plan": 76034,
+    "planKeys": 3460
+   },
+   "kimitsu": {
+    "mean": 992734,
+    "median": 281503,
+    "p90": 2417019,
+    "keys": 722242,
+    "red": 0,
+    "gear": 213906,
+    "plan": 94107,
+    "planKeys": 6706
+   },
+   "gokuhi": {
+    "mean": 1698512,
+    "median": 380851,
+    "p90": 4192381,
+    "keys": 1383457,
+    "red": 0,
+    "gear": 242686,
+    "plan": 114665,
+    "planKeys": 11566
+   },
+   "zetsumitsu": {
+    "mean": 6224636,
+    "median": 4270736,
+    "p90": 13194029,
+    "keys": 4502122,
+    "red": 0,
+    "gear": 1179062,
+    "plan": 314464,
+    "planKeys": 33237
+   }
+  },
+  "c:boss": {
+   "normal": {
+    "mean": 1752587,
+    "median": 1192380,
+    "p90": 3171719,
+    "keys": 590368,
+    "red": 0,
+    "gear": 913737,
+    "plan": 452796,
+    "planKeys": 6516
+   },
+   "kimitsu": {
+    "mean": 2857022,
+    "median": 1588433,
+    "p90": 4890966,
+    "keys": 1432618,
+    "red": 0,
+    "gear": 1003304,
+    "plan": 482264,
+    "planKeys": 13578
+   },
+   "gokuhi": {
+    "mean": 4413904,
+    "median": 3382030,
+    "p90": 10103746,
+    "keys": 2954159,
+    "red": 0,
+    "gear": 1017371,
+    "plan": 511611,
+    "planKeys": 24726
+   },
+   "zetsumitsu": {
+    "mean": 8085007,
+    "median": 6215151,
+    "p90": 15934923,
+    "keys": 5584287,
+    "red": 0,
+    "gear": 1776774,
+    "plan": 651396,
+    "planKeys": 41520
+   }
+  },
+  "b:cmd": {
+   "normal": {
+    "mean": 2768732,
+    "median": 2069438,
+    "p90": 4294005,
+    "keys": 536454,
+    "red": 43792,
+    "gear": 1266789,
+    "plan": 738098,
+    "planKeys": 6199
+   },
+   "kimitsu": {
+    "mean": 4295573,
+    "median": 3701302,
+    "p90": 7924007,
+    "keys": 1659164,
+    "red": 179768,
+    "gear": 1360994,
+    "plan": 815298,
+    "planKeys": 15192
+   },
+   "gokuhi": {
+    "mean": 5741581,
+    "median": 4594098,
+    "p90": 11076544,
+    "keys": 2923331,
+    "red": 324760,
+    "gear": 1377200,
+    "plan": 899231,
+    "planKeys": 25474
+   },
+   "zetsumitsu": {
+    "mean": 9571430,
+    "median": 7995732,
+    "p90": 17180187,
+    "keys": 5581743,
+    "red": 767096,
+    "gear": 1828552,
+    "plan": 1171522,
+    "planKeys": 41809
+   }
+  },
+  "e:cmd": {
+   "normal": {
+    "mean": 492037,
+    "median": 283874,
+    "p90": 1101071,
+    "keys": 219774,
+    "red": 0,
+    "gear": 251442,
+    "plan": 94303,
+    "planKeys": 2891
+   },
+   "kimitsu": {
+    "mean": 996119,
+    "median": 372304,
+    "p90": 2460616,
+    "keys": 644469,
+    "red": 0,
+    "gear": 291104,
+    "plan": 114919,
+    "planKeys": 5842
+   },
+   "gokuhi": {
+    "mean": 1639343,
+    "median": 451087,
+    "p90": 4063936,
+    "keys": 1249425,
+    "red": 0,
+    "gear": 319798,
+    "plan": 133087,
+    "planKeys": 10958
+   },
+   "zetsumitsu": {
+    "mean": 6328333,
+    "median": 4450148,
+    "p90": 13078237,
+    "keys": 4501733,
+    "red": 0,
+    "gear": 1205648,
+    "plan": 312218,
+    "planKeys": 34195
+   }
+  },
+  "b:snp": {
+   "normal": {
+    "mean": 6766573,
+    "median": 6394572,
+    "p90": 8461932,
+    "keys": 603684,
+    "red": 4021593,
+    "gear": 1474892,
+    "plan": 818903,
+    "planKeys": 6673
+   },
+   "kimitsu": {
+    "mean": 7609025,
+    "median": 6745041,
+    "p90": 10366380,
+    "keys": 1353399,
+    "red": 4141479,
+    "gear": 1435502,
+    "plan": 882860,
+    "planKeys": 12906
+   },
+   "gokuhi": {
+    "mean": 9594831,
+    "median": 8271085,
+    "p90": 15611762,
+    "keys": 3030223,
+    "red": 4385288,
+    "gear": 1480805,
+    "plan": 994766,
+    "planKeys": 24940
+   },
+   "zetsumitsu": {
+    "mean": 12877631,
+    "median": 11152707,
+    "p90": 20946280,
+    "keys": 5493863,
+    "red": 4475429,
+    "gear": 2161581,
+    "plan": 1171987,
+    "planKeys": 40897
+   }
+  },
+  "e:snp": {
+   "normal": {
+    "mean": 537084,
+    "median": 244676,
+    "p90": 1795395,
+    "keys": 299280,
+    "red": 0,
+    "gear": 212626,
+    "plan": 86240,
+    "planKeys": 3667
+   },
+   "kimitsu": {
+    "mean": 1017624,
+    "median": 313888,
+    "p90": 2599883,
+    "keys": 717361,
+    "red": 0,
+    "gear": 236365,
+    "plan": 102499,
+    "planKeys": 7060
+   },
+   "gokuhi": {
+    "mean": 1612168,
+    "median": 348519,
+    "p90": 4309945,
+    "keys": 1291463,
+    "red": 0,
+    "gear": 243867,
+    "plan": 118875,
+    "planKeys": 10662
+   },
+   "zetsumitsu": {
+    "mean": 6108186,
+    "median": 4137760,
+    "p90": 13568822,
+    "keys": 4399377,
+    "red": 0,
+    "gear": 1028610,
+    "plan": 309077,
+    "planKeys": 32353
+   }
+  },
+  "b:brt": {
+   "normal": {
+    "mean": 2179194,
+    "median": 1193192,
+    "p90": 3821382,
+    "keys": 690599,
+    "red": 76544,
+    "gear": 943154,
+    "plan": 755136,
+    "planKeys": 6887
+   },
+   "kimitsu": {
+    "mean": 3261275,
+    "median": 2573286,
+    "p90": 7310982,
+    "keys": 1634017,
+    "red": 196880,
+    "gear": 945410,
+    "plan": 816772,
+    "planKeys": 14891
+   },
+   "gokuhi": {
+    "mean": 4530156,
+    "median": 3368139,
+    "p90": 10143579,
+    "keys": 2765973,
+    "red": 351624,
+    "gear": 905332,
+    "plan": 897884,
+    "planKeys": 23579
+   },
+   "zetsumitsu": {
+    "mean": 9193222,
+    "median": 7620422,
+    "p90": 16899709,
+    "keys": 6023569,
+    "red": 572976,
+    "gear": 1628806,
+    "plan": 1132156,
+    "planKeys": 45116
+   }
+  },
+  "e:brt": {
+   "normal": {
+    "mean": 408357,
+    "median": 157465,
+    "p90": 1592472,
+    "keys": 254891,
+    "red": 0,
+    "gear": 134887,
+    "plan": 61694,
+    "planKeys": 2890
+   },
+   "kimitsu": {
+    "mean": 829224,
+    "median": 197885,
+    "p90": 2207395,
+    "keys": 628617,
+    "red": 0,
+    "gear": 159325,
+    "plan": 74694,
+    "planKeys": 5798
+   },
+   "gokuhi": {
+    "mean": 1400356,
+    "median": 252869,
+    "p90": 2717674,
+    "keys": 1163326,
+    "red": 0,
+    "gear": 174853,
+    "plan": 92112,
+    "planKeys": 10182
+   },
+   "zetsumitsu": {
+    "mean": 6146256,
+    "median": 3979456,
+    "p90": 13719503,
+    "keys": 4679064,
+    "red": 0,
+    "gear": 948162,
+    "plan": 296241,
+    "planKeys": 33762
+   }
+  },
+  "b:kng": {
+   "normal": {
+    "mean": 4641171,
+    "median": 3774933,
+    "p90": 6154431,
+    "keys": 651795,
+    "red": 55200,
+    "gear": 2559301,
+    "plan": 780002,
+    "planKeys": 7510
+   },
+   "kimitsu": {
+    "mean": 5989560,
+    "median": 5487819,
+    "p90": 8821199,
+    "keys": 1631719,
+    "red": 133032,
+    "gear": 2658459,
+    "plan": 848474,
+    "planKeys": 15472
+   },
+   "gokuhi": {
+    "mean": 7587015,
+    "median": 6236306,
+    "p90": 13606261,
+    "keys": 3006844,
+    "red": 338560,
+    "gear": 2658420,
+    "plan": 940420,
+    "planKeys": 24384
+   },
+   "zetsumitsu": {
+    "mean": 11239427,
+    "median": 10054563,
+    "p90": 19117439,
+    "keys": 5799857,
+    "red": 641976,
+    "gear": 2938233,
+    "plan": 1135855,
+    "planKeys": 42289
+   }
+  },
+  "e:kng": {
+   "normal": {
+    "mean": 631695,
+    "median": 346522,
+    "p90": 1834059,
+    "keys": 302347,
+    "red": 0,
+    "gear": 306656,
+    "plan": 115650,
+    "planKeys": 3337
+   },
+   "kimitsu": {
+    "mean": 1025835,
+    "median": 409889,
+    "p90": 2418906,
+    "keys": 614518,
+    "red": 0,
+    "gear": 345678,
+    "plan": 134639,
+    "planKeys": 6024
+   },
+   "gokuhi": {
+    "mean": 1796854,
+    "median": 468286,
+    "p90": 4398261,
+    "keys": 1370987,
+    "red": 0,
+    "gear": 355143,
+    "plan": 149917,
+    "planKeys": 11657
+   },
+   "zetsumitsu": {
+    "mean": 6446038,
+    "median": 4729314,
+    "p90": 12364923,
+    "keys": 4536853,
+    "red": 0,
+    "gear": 1316284,
+    "plan": 325078,
+    "planKeys": 34415
+   }
+  },
+  "b:hsm": {
+   "normal": {
+    "mean": 8218871,
+    "median": 7883640,
+    "p90": 9938979,
+    "keys": 628657,
+    "red": 3988713,
+    "gear": 2846039,
+    "plan": 942566,
+    "planKeys": 7350
+   },
+   "kimitsu": {
+    "mean": 9197384,
+    "median": 8371314,
+    "p90": 11714068,
+    "keys": 1528012,
+    "red": 4028883,
+    "gear": 2876502,
+    "plan": 992033,
+    "planKeys": 14228
+   },
+   "gokuhi": {
+    "mean": 10920782,
+    "median": 9578585,
+    "p90": 17024804,
+    "keys": 3117590,
+    "red": 4145193,
+    "gear": 2872228,
+    "plan": 1070198,
+    "planKeys": 25619
+   },
+   "zetsumitsu": {
+    "mean": 14366761,
+    "median": 12494573,
+    "p90": 22727264,
+    "keys": 5880909,
+    "red": 4420448,
+    "gear": 3233416,
+    "plan": 1287196,
+    "planKeys": 42502
+   }
+  },
+  "e:hsm": {
+   "normal": {
+    "mean": 544784,
+    "median": 278951,
+    "p90": 1043020,
+    "keys": 274595,
+    "red": 0,
+    "gear": 245258,
+    "plan": 95056,
+    "planKeys": 2850
+   },
+   "kimitsu": {
+    "mean": 1107650,
+    "median": 347810,
+    "p90": 2599374,
+    "keys": 778667,
+    "red": 0,
+    "gear": 269158,
+    "plan": 112030,
+    "planKeys": 7403
+   },
+   "gokuhi": {
+    "mean": 1603630,
+    "median": 412319,
+    "p90": 4205398,
+    "keys": 1241515,
+    "red": 0,
+    "gear": 286265,
+    "plan": 130558,
+    "planKeys": 10895
+   },
+   "zetsumitsu": {
+    "mean": 6133859,
+    "median": 4130947,
+    "p90": 13361757,
+    "keys": 4416705,
+    "red": 0,
+    "gear": 1034951,
+    "plan": 306837,
+    "planKeys": 32525
+   }
+  },
+  "b:obr": {
+   "normal": {
+    "mean": 3385187,
+    "median": 2605613,
+    "p90": 4739071,
+    "keys": 647290,
+    "red": 70104,
+    "gear": 2004931,
+    "plan": 853278,
+    "planKeys": 7705
+   },
+   "kimitsu": {
+    "mean": 4592732,
+    "median": 4200218,
+    "p90": 7383641,
+    "keys": 1344775,
+    "red": 327704,
+    "gear": 2098048,
+    "plan": 978958,
+    "planKeys": 12269
+   },
+   "gokuhi": {
+    "mean": 6250231,
+    "median": 4932342,
+    "p90": 11788619,
+    "keys": 2898945,
+    "red": 406272,
+    "gear": 2101345,
+    "plan": 1035958,
+    "planKeys": 23951
+   },
+   "zetsumitsu": {
+    "mean": 9452906,
+    "median": 7303883,
+    "p90": 18084732,
+    "keys": 5325777,
+    "red": 678224,
+    "gear": 2563938,
+    "plan": 1250625,
+    "planKeys": 39512
+   }
+  },
+  "e:obr": {
+   "normal": {
+    "mean": 457198,
+    "median": 172413,
+    "p90": 1706678,
+    "keys": 287257,
+    "red": 0,
+    "gear": 133117,
+    "plan": 67724,
+    "planKeys": 3544
+   },
+   "kimitsu": {
+    "mean": 1076972,
+    "median": 324422,
+    "p90": 2663741,
+    "keys": 764665,
+    "red": 0,
+    "gear": 179065,
+    "plan": 83406,
+    "planKeys": 6847
+   },
+   "gokuhi": {
+    "mean": 1514258,
+    "median": 349729,
+    "p90": 3508096,
+    "keys": 1187990,
+    "red": 0,
+    "gear": 183243,
+    "plan": 95554,
+    "planKeys": 10590
+   },
+   "zetsumitsu": {
+    "mean": 6166162,
+    "median": 4113867,
+    "p90": 12930626,
+    "keys": 4691273,
+    "red": 0,
+    "gear": 959764,
+    "plan": 293226,
+    "planKeys": 34489
+   }
+  },
+  "b:kur": {
+   "normal": {
+    "mean": 6950558,
+    "median": 4446147,
+    "p90": 19027126,
+    "keys": 4260123,
+    "red": 68264,
+    "gear": 1249612,
+    "plan": 1078936,
+    "planKeys": 30243
+   },
+   "kimitsu": {
+    "mean": 8326264,
+    "median": 5814941,
+    "p90": 19425504,
+    "keys": 5111403,
+    "red": 245640,
+    "gear": 1343818,
+    "plan": 1184386,
+    "planKeys": 37961
+   },
+   "gokuhi": {
+    "mean": 10352418,
+    "median": 8276058,
+    "p90": 22093890,
+    "keys": 7031075,
+    "red": 312800,
+    "gear": 1361978,
+    "plan": 1241312,
+    "planKeys": 50679
+   },
+   "zetsumitsu": {
+    "mean": 12984571,
+    "median": 11448857,
+    "p90": 24218686,
+    "keys": 8558151,
+    "red": 489624,
+    "gear": 1922473,
+    "plan": 1414268,
+    "planKeys": 62515
+   }
+  },
+  "e:kur": {
+   "normal": {
+    "mean": 499938,
+    "median": 247232,
+    "p90": 1745457,
+    "keys": 269311,
+    "red": 0,
+    "gear": 210265,
+    "plan": 86973,
+    "planKeys": 2809
+   },
+   "kimitsu": {
+    "mean": 924628,
+    "median": 286811,
+    "p90": 2281397,
+    "keys": 645234,
+    "red": 0,
+    "gear": 234856,
+    "plan": 105616,
+    "planKeys": 6299
+   },
+   "gokuhi": {
+    "mean": 1902009,
+    "median": 369540,
+    "p90": 4700848,
+    "keys": 1571952,
+    "red": 0,
+    "gear": 255529,
+    "plan": 129791,
+    "planKeys": 12263
+   },
+   "zetsumitsu": {
+    "mean": 5747046,
+    "median": 3789622,
+    "p90": 12200990,
+    "keys": 4319684,
+    "red": 0,
+    "gear": 945754,
+    "plan": 297501,
+    "planKeys": 32294
+   }
+  },
+  "b:ymn": {
+   "normal": {
+    "mean": 7107784,
+    "median": 4609618,
+    "p90": 19265272,
+    "keys": 4265133,
+    "red": 82616,
+    "gear": 1138032,
+    "plan": 1112548,
+    "planKeys": 29943
+   },
+   "kimitsu": {
+    "mean": 8771336,
+    "median": 6512355,
+    "p90": 21044079,
+    "keys": 5627970,
+    "red": 142232,
+    "gear": 1121985,
+    "plan": 1175484,
+    "planKeys": 40016
+   },
+   "gokuhi": {
+    "mean": 10466376,
+    "median": 8808320,
+    "p90": 22002658,
+    "keys": 6979448,
+    "red": 460000,
+    "gear": 1133084,
+    "plan": 1319117,
+    "planKeys": 48708
+   },
+   "zetsumitsu": {
+    "mean": 12800550,
+    "median": 11030803,
+    "p90": 24565855,
+    "keys": 8782486,
+    "red": 517408,
+    "gear": 1562033,
+    "plan": 1420028,
+    "planKeys": 61858
+   }
+  },
+  "e:ymn": {
+   "normal": {
+    "mean": 533457,
+    "median": 268575,
+    "p90": 1793593,
+    "keys": 272118,
+    "red": 0,
+    "gear": 240801,
+    "plan": 97641,
+    "planKeys": 3180
+   },
+   "kimitsu": {
+    "mean": 1035127,
+    "median": 321242,
+    "p90": 2430640,
+    "keys": 711805,
+    "red": 0,
+    "gear": 266767,
+    "plan": 115496,
+    "planKeys": 6634
+   },
+   "gokuhi": {
+    "mean": 1574327,
+    "median": 388038,
+    "p90": 3636018,
+    "keys": 1225988,
+    "red": 0,
+    "gear": 279663,
+    "plan": 134220,
+    "planKeys": 11104
+   },
+   "zetsumitsu": {
+    "mean": 6149848,
+    "median": 4080708,
+    "p90": 13546374,
+    "keys": 4641176,
+    "red": 0,
+    "gear": 982748,
+    "plan": 301076,
+    "planKeys": 34150
+   }
+  },
+  "b:szr": {
+   "normal": {
+    "mean": 8254852,
+    "median": 3740435,
+    "p90": 14635120,
+    "keys": 5984531,
+    "red": 36248,
+    "gear": 813289,
+    "plan": 953296,
+    "planKeys": 27256
+   },
+   "kimitsu": {
+    "mean": 9153655,
+    "median": 4871911,
+    "p90": 15840161,
+    "keys": 6584850,
+    "red": 167808,
+    "gear": 873839,
+    "plan": 1025532,
+    "planKeys": 34180
+   },
+   "gokuhi": {
+    "mean": 10433745,
+    "median": 6655208,
+    "p90": 19984155,
+    "keys": 7657533,
+    "red": 345184,
+    "gear": 885247,
+    "plan": 1120793,
+    "planKeys": 41971
+   },
+   "zetsumitsu": {
+    "mean": 15116973,
+    "median": 13079937,
+    "p90": 28695303,
+    "keys": 11607928,
+    "red": 425592,
+    "gear": 1345313,
+    "plan": 1274210,
+    "planKeys": 63341
+   }
+  },
+  "e:szr": {
+   "normal": {
+    "mean": 570106,
+    "median": 200582,
+    "p90": 1960409,
+    "keys": 375162,
+    "red": 0,
+    "gear": 174979,
+    "plan": 75572,
+    "planKeys": 4097
+   },
+   "kimitsu": {
+    "mean": 966634,
+    "median": 263362,
+    "p90": 2570362,
+    "keys": 710325,
+    "red": 0,
+    "gear": 209990,
+    "plan": 94024,
+    "planKeys": 6505
+   },
+   "gokuhi": {
+    "mean": 1594048,
+    "median": 347581,
+    "p90": 4253452,
+    "keys": 1305902,
+    "red": 0,
+    "gear": 232036,
+    "plan": 113314,
+    "planKeys": 11402
+   },
+   "zetsumitsu": {
+    "mean": 6001263,
+    "median": 3773852,
+    "p90": 13355912,
+    "keys": 4612810,
+    "red": 0,
+    "gear": 874792,
+    "plan": 291205,
+    "planKeys": 34108
+   }
+  },
+  "b:mgr": {
+   "normal": {
+    "mean": 2598028,
+    "median": 1949239,
+    "p90": 3914557,
+    "keys": 637304,
+    "red": 52808,
+    "gear": 572771,
+    "plan": 937139,
+    "planKeys": 6341
+   },
+   "kimitsu": {
+    "mean": 3784217,
+    "median": 2728309,
+    "p90": 6242422,
+    "keys": 1514205,
+    "red": 137816,
+    "gear": 609756,
+    "plan": 1001877,
+    "planKeys": 14167
+   },
+   "gokuhi": {
+    "mean": 5619396,
+    "median": 4214273,
+    "p90": 11383591,
+    "keys": 3039863,
+    "red": 409768,
+    "gear": 627272,
+    "plan": 1124545,
+    "planKeys": 25458
+   },
+   "zetsumitsu": {
+    "mean": 8711868,
+    "median": 7009698,
+    "p90": 16323496,
+    "keys": 5382805,
+    "red": 468096,
+    "gear": 1016147,
+    "plan": 1251850,
+    "planKeys": 41207
+   }
+  },
+  "e:mgr": {
+   "normal": {
+    "mean": 483300,
+    "median": 181017,
+    "p90": 1744498,
+    "keys": 304444,
+    "red": 0,
+    "gear": 157587,
+    "plan": 71193,
+    "planKeys": 3716
+   },
+   "kimitsu": {
+    "mean": 956036,
+    "median": 249422,
+    "p90": 2275417,
+    "keys": 718740,
+    "red": 0,
+    "gear": 189233,
+    "plan": 89492,
+    "planKeys": 7100
+   },
+   "gokuhi": {
+    "mean": 1583812,
+    "median": 296176,
+    "p90": 3536113,
+    "keys": 1318271,
+    "red": 0,
+    "gear": 205014,
+    "plan": 103822,
+    "planKeys": 10907
+   },
+   "zetsumitsu": {
+    "mean": 6002824,
+    "median": 3919458,
+    "p90": 13928931,
+    "keys": 4614332,
+    "red": 0,
+    "gear": 878890,
+    "plan": 288158,
+    "planKeys": 34014
+   }
+  },
+  "b:fka": {
+   "normal": {
+    "mean": 6037393,
+    "median": 3929357,
+    "p90": 10830520,
+    "keys": 3371783,
+    "red": 117944,
+    "gear": 1139414,
+    "plan": 1107865,
+    "planKeys": 25640
+   },
+   "kimitsu": {
+    "mean": 7561538,
+    "median": 5232765,
+    "p90": 16621035,
+    "keys": 4441259,
+    "red": 233496,
+    "gear": 1231524,
+    "plan": 1173529,
+    "planKeys": 34387
+   },
+   "gokuhi": {
+    "mean": 8929199,
+    "median": 7616656,
+    "p90": 19008405,
+    "keys": 5572131,
+    "red": 436080,
+    "gear": 1246027,
+    "plan": 1273670,
+    "planKeys": 42921
+   },
+   "zetsumitsu": {
+    "mean": 12661562,
+    "median": 11364992,
+    "p90": 23579986,
+    "keys": 8287075,
+    "red": 598184,
+    "gear": 1732461,
+    "plan": 1457235,
+    "planKeys": 60073
+   }
+  },
+  "e:fka": {
+   "normal": {
+    "mean": 417239,
+    "median": 171970,
+    "p90": 887541,
+    "keys": 246892,
+    "red": 0,
+    "gear": 151155,
+    "plan": 67828,
+    "planKeys": 2850
+   },
+   "kimitsu": {
+    "mean": 840245,
+    "median": 214748,
+    "p90": 2200251,
+    "keys": 627214,
+    "red": 0,
+    "gear": 168785,
+    "plan": 79843,
+    "planKeys": 6268
+   },
+   "gokuhi": {
+    "mean": 1477545,
+    "median": 268408,
+    "p90": 3472990,
+    "keys": 1242390,
+    "red": 0,
+    "gear": 178551,
+    "plan": 97342,
+    "planKeys": 10535
+   },
+   "zetsumitsu": {
+    "mean": 6101486,
+    "median": 4156482,
+    "p90": 12988575,
+    "keys": 4615230,
+    "red": 0,
+    "gear": 969136,
+    "plan": 301661,
+    "planKeys": 34313
+   }
+  },
+  "b:skm": {
+   "normal": {
+    "mean": 3334336,
+    "median": 2654221,
+    "p90": 4737691,
+    "keys": 684871,
+    "red": 48760,
+    "gear": 1150183,
+    "plan": 1053515,
+    "planKeys": 7835
+   },
+   "kimitsu": {
+    "mean": 4532172,
+    "median": 3568723,
+    "p90": 7250024,
+    "keys": 1362397,
+    "red": 241040,
+    "gear": 1234071,
+    "plan": 1159728,
+    "planKeys": 13638
+   },
+   "gokuhi": {
+    "mean": 6307669,
+    "median": 4971517,
+    "p90": 12433297,
+    "keys": 2982770,
+    "red": 357144,
+    "gear": 1249619,
+    "plan": 1226256,
+    "planKeys": 24395
+   },
+   "zetsumitsu": {
+    "mean": 9660562,
+    "median": 7905350,
+    "p90": 17496197,
+    "keys": 5357327,
+    "red": 480424,
+    "gear": 1726623,
+    "plan": 1390644,
+    "planKeys": 40813
+   }
+  },
+  "e:skm": {
+   "normal": {
+    "mean": 487513,
+    "median": 194185,
+    "p90": 1662582,
+    "keys": 300224,
+    "red": 0,
+    "gear": 169693,
+    "plan": 73082,
+    "planKeys": 3607
+   },
+   "kimitsu": {
+    "mean": 982367,
+    "median": 233464,
+    "p90": 2533949,
+    "keys": 745231,
+    "red": 0,
+    "gear": 188853,
+    "plan": 86716,
+    "planKeys": 6691
+   },
+   "gokuhi": {
+    "mean": 1461787,
+    "median": 283729,
+    "p90": 3783010,
+    "keys": 1198851,
+    "red": 0,
+    "gear": 207301,
+    "plan": 105184,
+    "planKeys": 9968
+   },
+   "zetsumitsu": {
+    "mean": 5721821,
+    "median": 3783649,
+    "p90": 13019057,
+    "keys": 4331740,
+    "red": 0,
+    "gear": 879196,
+    "plan": 289510,
+    "planKeys": 33025
+   }
+  },
+  "b:ori": {
+   "normal": {
+    "mean": 6633264,
+    "median": 3394911,
+    "p90": 11218094,
+    "keys": 3871992,
+    "red": 43424,
+    "gear": 1064501,
+    "plan": 1142590,
+    "planKeys": 25710
+   },
+   "kimitsu": {
+    "mean": 8670556,
+    "median": 5405183,
+    "p90": 20511141,
+    "keys": 5493284,
+    "red": 192464,
+    "gear": 1154672,
+    "plan": 1226603,
+    "planKeys": 37333
+   },
+   "gokuhi": {
+    "mean": 9462068,
+    "median": 7735536,
+    "p90": 17147746,
+    "keys": 6068623,
+    "red": 383088,
+    "gear": 1163785,
+    "plan": 1310183,
+    "planKeys": 45097
+   },
+   "zetsumitsu": {
+    "mean": 13791179,
+    "median": 12383513,
+    "p90": 25085679,
+    "keys": 9376032,
+    "red": 661112,
+    "gear": 1626269,
+    "plan": 1531302,
+    "planKeys": 63278
+   }
+  },
+  "e:ori": {
+   "normal": {
+    "mean": 520487,
+    "median": 219517,
+    "p90": 1666286,
+    "keys": 301463,
+    "red": 0,
+    "gear": 199051,
+    "plan": 82080,
+    "planKeys": 3059
+   },
+   "kimitsu": {
+    "mean": 824166,
+    "median": 273316,
+    "p90": 2283063,
+    "keys": 561513,
+    "red": 0,
+    "gear": 223386,
+    "plan": 96803,
+    "planKeys": 5778
+   },
+   "gokuhi": {
+    "mean": 1549595,
+    "median": 332584,
+    "p90": 3427566,
+    "keys": 1253212,
+    "red": 0,
+    "gear": 241188,
+    "plan": 117502,
+    "planKeys": 10675
+   },
+   "zetsumitsu": {
+    "mean": 6138226,
+    "median": 3786987,
+    "p90": 13664416,
+    "keys": 4810538,
+    "red": 0,
+    "gear": 992282,
+    "plan": 289435,
+    "planKeys": 35410
+   }
+  },
+  "b:gsk": {
+   "normal": {
+    "mean": 9151241,
+    "median": 5635707,
+    "p90": 23044967,
+    "keys": 5259910,
+    "red": 63112,
+    "gear": 1273369,
+    "plan": 1571724,
+    "planKeys": 32984
+   },
+   "kimitsu": {
+    "mean": 10545866,
+    "median": 7738899,
+    "p90": 24117637,
+    "keys": 6345467,
+    "red": 144808,
+    "gear": 1329531,
+    "plan": 1626415,
+    "planKeys": 40760
+   },
+   "gokuhi": {
+    "mean": 12384086,
+    "median": 10381506,
+    "p90": 26206509,
+    "keys": 7838329,
+    "red": 444912,
+    "gear": 1352185,
+    "plan": 1767839,
+    "planKeys": 51909
+   },
+   "zetsumitsu": {
+    "mean": 14862057,
+    "median": 12793621,
+    "p90": 27988703,
+    "keys": 9482826,
+    "red": 525504,
+    "gear": 1828059,
+    "plan": 1896697,
+    "planKeys": 63315
+   }
+  },
+  "e:gsk": {
+   "normal": {
+    "mean": 564833,
+    "median": 273411,
+    "p90": 1783622,
+    "keys": 303702,
+    "red": 0,
+    "gear": 238905,
+    "plan": 94729,
+    "planKeys": 3564
+   },
+   "kimitsu": {
+    "mean": 1099960,
+    "median": 340471,
+    "p90": 2518535,
+    "keys": 771397,
+    "red": 0,
+    "gear": 274757,
+    "plan": 112496,
+    "planKeys": 6766
+   },
+   "gokuhi": {
+    "mean": 1639769,
+    "median": 401493,
+    "p90": 4144571,
+    "keys": 1286972,
+    "red": 0,
+    "gear": 290249,
+    "plan": 131192,
+    "planKeys": 10801
+   },
+   "zetsumitsu": {
+    "mean": 6201134,
+    "median": 4063267,
+    "p90": 14380610,
+    "keys": 4693312,
+    "red": 0,
+    "gear": 1002485,
+    "plan": 294908,
+    "planKeys": 33824
+   }
+  },
+  "zs_safe": {
+   "zetsumitsu": {
+    "mean": 16676127,
+    "median": 13181852,
+    "p90": 33313734,
+    "keys": 8772484,
+    "red": 7396125,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2469789,
+    "planKeys": 40499
+   }
+  },
+  "zs_lk_safe": {
+   "zetsumitsu": {
+    "mean": 11469751,
+    "median": 9704159,
+    "p90": 22443636,
+    "keys": 3118728,
+    "red": 7774061,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2631751,
+    "planKeys": 8550
+   }
+  },
+  "zs_lk_vault": {
+   "zetsumitsu": {
+    "mean": 8257445,
+    "median": 9492560,
+    "p90": 13032260,
+    "keys": 0,
+    "red": 7668997,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2617660,
+    "planKeys": 0
+   }
+  },
+  "zs_lk_fac_safe2": {
+   "zetsumitsu": {
+    "mean": 12386014,
+    "median": 9652639,
+    "p90": 32610879,
+    "keys": 4440162,
+    "red": 7360981,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2505421,
+    "planKeys": 12770
+   }
+  },
+  "zs_lk_fac_safe1": {
+   "zetsumitsu": {
+    "mean": 10846602,
+    "median": 9760740,
+    "p90": 19679922,
+    "keys": 2874987,
+    "red": 7401461,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2564157,
+    "planKeys": 10967
+   }
+  },
+  "zs_lk_met_safe1": {
+   "zetsumitsu": {
+    "mean": 10716299,
+    "median": 9770109,
+    "p90": 18970109,
+    "keys": 2581110,
+    "red": 7567184,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2586039,
+    "planKeys": 10783
+   }
+  },
+  "zs_lk_met_safe2": {
+   "zetsumitsu": {
+    "mean": 12418656,
+    "median": 9734979,
+    "p90": 30700120,
+    "keys": 4444507,
+    "red": 7398763,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2562080,
+    "planKeys": 13823
+   }
+  },
+  "zs_sp_safe": {
+   "zetsumitsu": {
+    "mean": 16315977,
+    "median": 11713439,
+    "p90": 32634219,
+    "keys": 8462130,
+    "red": 7361227,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2454775,
+    "planKeys": 39609
+   }
+  },
+  "zs_sp_safe2": {
+   "zetsumitsu": {
+    "mean": 12679432,
+    "median": 9785119,
+    "p90": 28942192,
+    "keys": 4673904,
+    "red": 7432128,
+    "gear": 0,
+    "diamondPer": 0.12,
+    "plan": 2540620,
+    "planKeys": 20457
+   }
+  }
+ },
+ "lostPerBox": {
+  "normal:medcase": 0.007,
+  "normal:weaponbox": 0.023,
+  "normal:jacket": 0.005,
+  "normal:safe": 0.014,
+  "normal:military": 0.115,
+  "normal:lk_safe": 0.091,
+  "normal:lk_weapons": 0.36,
+  "normal:lk_military": 0.399,
+  "normal:lk_vault": 0.01,
+  "normal:lk_met_safe1": 0.073,
+  "normal:lk_met_safe2": 0.08,
+  "normal:lk_fac_safe1": 0.074,
+  "normal:lk_fac_safe2": 0.086,
+  "normal:sp_safe": 0.007,
+  "normal:sp_military": 0.113,
+  "normal:sp_safe2": 0.091,
+  "normal:airdrop": 0.197,
+  "normal:convoy": 0.161,
+  "kimitsu:medcase": 0.019,
+  "kimitsu:weaponbox": 0.046,
+  "kimitsu:safe": 0.058,
+  "kimitsu:filing": 0.005,
+  "kimitsu:military": 0.135,
+  "kimitsu:lk_safe": 0.264,
+  "kimitsu:lk_weapons": 0.334,
+  "kimitsu:lk_military": 0.455,
+  "kimitsu:lk_vault": 0.048,
+  "kimitsu:lk_met_safe1": 0.268,
+  "kimitsu:lk_met_safe2": 0.302,
+  "kimitsu:lk_fac_safe1": 0.287,
+  "kimitsu:lk_fac_safe2": 0.298,
+  "kimitsu:sp_filing": 0.007,
+  "kimitsu:sp_safe": 0.066,
+  "kimitsu:sp_military": 0.147,
+  "kimitsu:sp_computer": 0.007,
+  "kimitsu:sp_medcase": 0.021,
+  "kimitsu:sp_safe2": 0.281,
+  "kimitsu:airdrop": 0.251,
+  "kimitsu:convoy": 0.552,
+  "gokuhi:medcase": 0.041,
+  "gokuhi:weaponbox": 0.094,
+  "gokuhi:safe": 0.091,
+  "gokuhi:computer": 0.009,
+  "gokuhi:filing": 0.009,
+  "gokuhi:military": 0.191,
+  "gokuhi:lk_safe": 0.41,
+  "gokuhi:lk_weapons": 0.361,
+  "gokuhi:lk_military": 0.522,
+  "gokuhi:lk_vault": 0.092,
+  "gokuhi:lk_met_safe1": 0.368,
+  "gokuhi:lk_met_safe2": 0.41,
+  "gokuhi:lk_fac_safe1": 0.43,
+  "gokuhi:lk_fac_safe2": 0.372,
+  "gokuhi:sp_filing": 0.007,
+  "gokuhi:sp_safe": 0.091,
+  "gokuhi:sp_military": 0.167,
+  "gokuhi:sp_computer": 0.014,
+  "gokuhi:sp_medcase": 0.043,
+  "gokuhi:sp_safe2": 0.447,
+  "gokuhi:airdrop": 0.235,
+  "gokuhi:convoy": 1.225,
+  "zetsumitsu:crate": 0.178,
+  "zetsumitsu:toolbox": 0.177,
+  "zetsumitsu:medcase": 0.543,
+  "zetsumitsu:weaponbox": 0.435,
+  "zetsumitsu:jacket": 0.262,
+  "zetsumitsu:safe": 0.523,
+  "zetsumitsu:computer": 0.305,
+  "zetsumitsu:filing": 0.114,
+  "zetsumitsu:military": 0.567,
+  "zetsumitsu:lk_safe": 1.631,
+  "zetsumitsu:lk_weapons": 1.083,
+  "zetsumitsu:lk_military": 1.465,
+  "zetsumitsu:lk_server": 0.038,
+  "zetsumitsu:lk_cache": 0.016,
+  "zetsumitsu:lk_vault": 0.438,
+  "zetsumitsu:lk_met_safe1": 1.677,
+  "zetsumitsu:lk_met_safe2": 1.631,
+  "zetsumitsu:lk_fac_safe1": 1.602,
+  "zetsumitsu:lk_fac_safe2": 1.616,
+  "zetsumitsu:sp_crate": 0.007,
+  "zetsumitsu:sp_toolbox": 0.08,
+  "zetsumitsu:sp_filing": 0.086,
+  "zetsumitsu:sp_jacket": 0.247,
+  "zetsumitsu:sp_safe": 0.61,
+  "zetsumitsu:sp_military": 0.601,
+  "zetsumitsu:sp_computer": 0.277,
+  "zetsumitsu:sp_medcase": 0.535,
+  "zetsumitsu:sp_safe2": 1.801,
+  "zetsumitsu:sp_sample": 0.045,
+  "zetsumitsu:zs_safe": 0.463,
+  "zetsumitsu:zs_lk_safe": 0.477,
+  "zetsumitsu:zs_lk_vault": 0.477,
+  "zetsumitsu:zs_lk_fac_safe2": 0.429,
+  "zetsumitsu:zs_lk_fac_safe1": 0.431,
+  "zetsumitsu:zs_lk_met_safe1": 0.475,
+  "zetsumitsu:zs_lk_met_safe2": 0.459,
+  "zetsumitsu:zs_sp_safe": 0.485,
+  "zetsumitsu:zs_sp_safe2": 0.467,
+  "zetsumitsu:airdrop": 0.609,
+  "zetsumitsu:convoy": 2.935
+ },
+ "check": [
+  [
+   "金庫",
+   "極秘",
+   "0.1625",
+   "0.1553",
+   "-4.5%"
+  ],
+  [
+   "高級金庫",
+   "極秘",
+   "0.4074",
+   "0.3495",
+   "-14.2%"
+  ],
+  [
+   "最高機密金庫",
+   "絶密",
+   "1.4125",
+   "1.0019",
+   "-29.1%"
+  ],
+  [
+   "軍用物資箱",
+   "絶密",
+   "0.0043",
+   "0.0040",
+   "-6.3%"
+  ],
+  [
+   "空中補給コンテナ",
+   "極秘",
+   "0.2271",
+   "0.2313",
+   "1.8%"
+  ]
+ ],
+ "redGenerated": {
+  "normal/outskirts": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.0574918,
+    "diamond": 0.00314995
+   },
+   "lock": {
+    "gun": 0.10684,
+    "part": 0,
+    "armor": 0.0147028,
+    "loot": 0.442127,
+    "diamond": 0.0396792
+   },
+   "drop": {
+    "gun": 0.128022,
+    "part": 0.13052,
+    "armor": 0,
+    "loot": 0.111151,
+    "diamond": 0.0137355
+   }
+  },
+  "normal/facility": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.130893,
+    "diamond": 0.00762502
+   },
+   "lock": {
+    "gun": 0.0663997,
+    "part": 0,
+    "armor": 0.0152556,
+    "loot": 0.611057,
+    "diamond": 0.0564874
+   },
+   "drop": {
+    "gun": 0.130248,
+    "part": 0.132607,
+    "armor": 0,
+    "loot": 0.112988,
+    "diamond": 0.0139581
+   }
+  },
+  "normal/metro": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.0735221,
+    "diamond": 0.00450272
+   },
+   "lock": {
+    "gun": 0.0917811,
+    "part": 0,
+    "armor": 0.0157668,
+    "loot": 0.64723,
+    "diamond": 0.0593847
+   },
+   "drop": {
+    "gun": 0.132273,
+    "part": 0.134506,
+    "armor": 0,
+    "loot": 0.114658,
+    "diamond": 0.0141606
+   }
+  },
+  "normal/harbor": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.108936,
+    "diamond": 0.00579738
+   },
+   "lock": {
+    "gun": 0.0630949,
+    "part": 0,
+    "armor": 0.0108272,
+    "loot": 0.247516,
+    "diamond": 0.0224969
+   },
+   "drop": {
+    "gun": 0.134123,
+    "part": 0.13624,
+    "armor": 0,
+    "loot": 0.116185,
+    "diamond": 0.0143456
+   }
+  },
+  "normal/dam": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.057373,
+    "diamond": 0.00347843
+   },
+   "lock": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.0603281,
+    "diamond": 0.00347843
+   },
+   "drop": {
+    "gun": 0.134123,
+    "part": 0.13624,
+    "armor": 0,
+    "loot": 0.116185,
+    "diamond": 0.0143456
+   }
+  },
+  "normal/space": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.111865,
+    "diamond": 0.0061428
+   },
+   "lock": {
+    "gun": 0.00794366,
+    "part": 0,
+    "armor": 0.00556056,
+    "loot": 0.568847,
+    "diamond": 0.0529982
+   },
+   "drop": {
+    "gun": 0.13582,
+    "part": 0.137831,
+    "armor": 0,
+    "loot": 0.117585,
+    "diamond": 0.0145153
+   }
+  },
+  "kimitsu/outskirts": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.34331,
+    "diamond": 0.0201563
+   },
+   "lock": {
+    "gun": 0.161823,
+    "part": 0,
+    "armor": 0.0217723,
+    "loot": 1.48731,
+    "diamond": 0.129789
+   },
+   "drop": {
+    "gun": 0.181814,
+    "part": 0.160909,
+    "armor": 0,
+    "loot": 0.131013,
+    "diamond": 0.0153147
+   }
+  },
+  "kimitsu/facility": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.770357,
+    "diamond": 0.0470314
+   },
+   "lock": {
+    "gun": 0.099803,
+    "part": 0,
+    "armor": 0.0224873,
+    "loot": 1.6943,
+    "diamond": 0.15512
+   },
+   "drop": {
+    "gun": 0.184163,
+    "part": 0.163111,
+    "armor": 0,
+    "loot": 0.132951,
+    "diamond": 0.0155497
+   }
+  },
+  "kimitsu/metro": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.440598,
+    "diamond": 0.0268751
+   },
+   "lock": {
+    "gun": 0.137781,
+    "part": 0,
+    "armor": 0.0231426,
+    "loot": 1.79576,
+    "diamond": 0.161839
+   },
+   "drop": {
+    "gun": 0.186279,
+    "part": 0.165095,
+    "armor": 0,
+    "loot": 0.134697,
+    "diamond": 0.0157613
+   }
+  },
+  "kimitsu/harbor": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.585556,
+    "diamond": 0.0335939
+   },
+   "lock": {
+    "gun": 0.0944005,
+    "part": 0,
+    "armor": 0.0158303,
+    "loot": 0.86486,
+    "diamond": 0.0775839
+   },
+   "drop": {
+    "gun": 0.188196,
+    "part": 0.166892,
+    "armor": 0,
+    "loot": 0.136278,
+    "diamond": 0.0159529
+   }
+  },
+  "kimitsu/dam": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.33786,
+    "diamond": 0.0201563
+   },
+   "lock": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.324281,
+    "diamond": 0.0201563
+   },
+   "drop": {
+    "gun": 0.188196,
+    "part": 0.166892,
+    "armor": 0,
+    "loot": 0.136278,
+    "diamond": 0.0159529
+   }
+  },
+  "kimitsu/space": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.672061,
+    "diamond": 0.0403126
+   },
+   "lock": {
+    "gun": 0.0115723,
+    "part": 0,
+    "armor": 0.00810058,
+    "loot": 1.3393,
+    "diamond": 0.12478
+   },
+   "drop": {
+    "gun": 0.189939,
+    "part": 0.168526,
+    "armor": 0,
+    "loot": 0.137716,
+    "diamond": 0.0161272
+   }
+  },
+  "gokuhi/outskirts": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.572806,
+    "diamond": 0.0302821
+   },
+   "lock": {
+    "gun": 0.223187,
+    "part": 0,
+    "armor": 0.0291759,
+    "loot": 2.17822,
+    "diamond": 0.189427
+   },
+   "drop": {
+    "gun": 0.355557,
+    "part": 1.03221,
+    "armor": 0,
+    "loot": 0.161651,
+    "diamond": 0.0197557
+   }
+  },
+  "gokuhi/facility": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 1.24575,
+    "diamond": 0.0706583
+   },
+   "lock": {
+    "gun": 0.136534,
+    "part": 0,
+    "armor": 0.0300135,
+    "loot": 2.45066,
+    "diamond": 0.224214
+   },
+   "drop": {
+    "gun": 0.357934,
+    "part": 1.03444,
+    "armor": 0,
+    "loot": 0.163613,
+    "diamond": 0.0199934
+   }
+  },
+  "gokuhi/metro": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.731966,
+    "diamond": 0.0403762
+   },
+   "lock": {
+    "gun": 0.188436,
+    "part": 0,
+    "armor": 0.0307754,
+    "loot": 2.60309,
+    "diamond": 0.234309
+   },
+   "drop": {
+    "gun": 0.360063,
+    "part": 1.03643,
+    "armor": 0,
+    "loot": 0.165368,
+    "diamond": 0.0202063
+   }
+  },
+  "gokuhi/harbor": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.981005,
+    "diamond": 0.0504702
+   },
+   "lock": {
+    "gun": 0.128727,
+    "part": 0,
+    "armor": 0.0209808,
+    "loot": 1.27662,
+    "diamond": 0.114263
+   },
+   "drop": {
+    "gun": 0.361979,
+    "part": 1.03823,
+    "armor": 0,
+    "loot": 0.166949,
+    "diamond": 0.0203979
+   }
+  },
+  "gokuhi/dam": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.576564,
+    "diamond": 0.0302821
+   },
+   "lock": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0.49853,
+    "diamond": 0.0302821
+   },
+   "drop": {
+    "gun": 0.361979,
+    "part": 1.03823,
+    "armor": 0,
+    "loot": 0.166949,
+    "diamond": 0.0203979
+   }
+  },
+  "gokuhi/space": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 1.08398,
+    "diamond": 0.0605643
+   },
+   "lock": {
+    "gun": 0.0152901,
+    "part": 0,
+    "armor": 0.0107031,
+    "loot": 1.92553,
+    "diamond": 0.179397
+   },
+   "drop": {
+    "gun": 0.363713,
+    "part": 1.03986,
+    "armor": 0,
+    "loot": 0.16838,
+    "diamond": 0.0205713
+   }
+  },
+  "zetsumitsu/outskirts": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 4.3439,
+    "diamond": 0.36115
+   },
+   "lock": {
+    "gun": 0.526154,
+    "part": 0,
+    "armor": 0.0577977,
+    "loot": 9.08743,
+    "diamond": 0.842684
+   },
+   "drop": {
+    "gun": 0.297301,
+    "part": 0.299803,
+    "armor": 0,
+    "loot": 0.26444,
+    "diamond": 0.0283968
+   }
+  },
+  "zetsumitsu/facility": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 9.76433,
+    "diamond": 0.842684
+   },
+   "lock": {
+    "gun": 0.312739,
+    "part": 0,
+    "armor": 0.0592203,
+    "loot": 7.7527,
+    "diamond": 0.722301
+   },
+   "drop": {
+    "gun": 0.300449,
+    "part": 0.302755,
+    "armor": 0,
+    "loot": 0.267037,
+    "diamond": 0.0287116
+   }
+  },
+  "zetsumitsu/metro": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 5.6916,
+    "diamond": 0.481534
+   },
+   "lock": {
+    "gun": 0.437296,
+    "part": 0,
+    "armor": 0.0605043,
+    "loot": 9.04481,
+    "diamond": 0.842684
+   },
+   "drop": {
+    "gun": 0.303251,
+    "part": 0.305381,
+    "armor": 0,
+    "loot": 0.269349,
+    "diamond": 0.0289918
+   }
+  },
+  "zetsumitsu/harbor": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 7.3222,
+    "diamond": 0.601917
+   },
+   "lock": {
+    "gun": 0.297908,
+    "part": 0,
+    "armor": 0.0411127,
+    "loot": 5.19004,
+    "diamond": 0.481534
+   },
+   "drop": {
+    "gun": 0.305761,
+    "part": 0.307734,
+    "armor": 0,
+    "loot": 0.271419,
+    "diamond": 0.0292428
+   }
+  },
+  "zetsumitsu/dam": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 4.38811,
+    "diamond": 0.36115
+   },
+   "lock": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 4.01526,
+    "diamond": 0.36115
+   },
+   "drop": {
+    "gun": 0.305761,
+    "part": 0.307734,
+    "armor": 0,
+    "loot": 0.271419,
+    "diamond": 0.0292428
+   }
+  },
+  "zetsumitsu/space": {
+   "open": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 8.40351,
+    "diamond": 0.722301
+   },
+   "lock": {
+    "gun": 0.0298716,
+    "part": 0,
+    "armor": 0.0209101,
+    "loot": 5.16846,
+    "diamond": 0.481534
+   },
+   "drop": {
+    "gun": 0.308022,
+    "part": 0.309854,
+    "armor": 0,
+    "loot": 0.273285,
+    "diamond": 0.0294689
+   }
+  }
+ },
+ "redPer": {
+  "normal": {
+   "airdrop": {
+    "part": 0.056,
+    "gun": 0.0526667,
+    "ammo": 0.0306667,
+    "loot": 0.0466667,
+    "diamond": 0.006
+   },
+   "airdrop*": {
+    "part": 0.058,
+    "loot": 0.0473333,
+    "ammo": 0.024,
+    "gun": 0.0506667,
+    "diamond": 0.006
+   },
+   "convoy": {
+    "part": 0.0446667,
+    "gun": 0.05,
+    "loot": 0.0326667,
+    "ammo": 0.02,
+    "diamond": 0.00666667
+   },
+   "c:drifter": {},
+   "c:mercenary": {},
+   "c:guard": {},
+   "ボス1体": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0.0652857,
+    "loot": 0.0157143,
+    "diamond": 0
+   },
+   "ボスの護衛1人": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0,
+    "diamond": 0
+   },
+   "討伐戦のケース": {
+    "gun": 0.113333,
+    "armor": 0.0306667,
+    "part": 0.0893333,
+    "ammo": 0.012,
+    "loot": 0.068,
+    "diamond": 0.004,
+    "other": 0.00933333
+   }
+  },
+  "kimitsu": {
+   "airdrop": {
+    "gun": 0.0706667,
+    "part": 0.0666667,
+    "loot": 0.0533333,
+    "diamond": 0.00933333,
+    "ammo": 0.0286667
+   },
+   "airdrop*": {
+    "gun": 0.082,
+    "part": 0.0673333,
+    "ammo": 0.028,
+    "loot": 0.0486667,
+    "diamond": 0.00533333
+   },
+   "convoy": {
+    "part": 0.084,
+    "loot": 0.078,
+    "gun": 0.078,
+    "diamond": 0.00466667,
+    "ammo": 0.038
+   },
+   "c:drifter": {},
+   "c:mercenary": {},
+   "c:guard": {},
+   "ボス1体": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0.0621429,
+    "loot": 0.0484286,
+    "diamond": 0
+   },
+   "ボスの護衛1人": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0,
+    "diamond": 0
+   },
+   "討伐戦のケース": {
+    "part": 0.506667,
+    "loot": 0.784,
+    "other": 0.110667,
+    "gun": 0.262667,
+    "armor": 0.305333,
+    "ammo": 0.0306667,
+    "diamond": 0.00266667
+   }
+  },
+  "gokuhi": {
+   "airdrop": {
+    "part": 0.0686667,
+    "gun": 0.0873333,
+    "loot": 0.0746667,
+    "diamond": 0.012,
+    "ammo": 0.0273333
+   },
+   "airdrop*": {
+    "part": 0.922,
+    "ammo": 0.0306667,
+    "gun": 0.238,
+    "diamond": 0.008,
+    "loot": 0.0646667
+   },
+   "convoy": {
+    "part": 0.122667,
+    "gun": 0.126667,
+    "loot": 0.0993333,
+    "ammo": 0.054,
+    "diamond": 0.0126667
+   },
+   "c:drifter": {},
+   "c:mercenary": {},
+   "c:guard": {},
+   "ボス1体": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0.0605714,
+    "loot": 0.0941429,
+    "diamond": 0
+   },
+   "ボスの護衛1人": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0,
+    "diamond": 0
+   },
+   "討伐戦のケース": {
+    "gun": 1.04667,
+    "armor": 0.602667,
+    "loot": 1.636,
+    "part": 0.906667,
+    "other": 0.182667,
+    "ammo": 0.0213333,
+    "diamond": 0.00266667
+   }
+  },
+  "zetsumitsu": {
+   "airdrop": {
+    "gun": 0.136,
+    "loot": 0.102667,
+    "part": 0.121333,
+    "ammo": 0.0506667,
+    "diamond": 0.0146667
+   },
+   "airdrop*": {
+    "gun": 0.113333,
+    "part": 0.127333,
+    "ammo": 0.0553333,
+    "loot": 0.112667,
+    "diamond": 0.01
+   },
+   "convoy": {
+    "gun": 0.194667,
+    "part": 0.186667,
+    "loot": 0.179333,
+    "ammo": 0.0846667,
+    "diamond": 0.0133333
+   },
+   "c:drifter": {},
+   "c:mercenary": {},
+   "c:guard": {},
+   "ボス1体": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0.408286,
+    "loot": 0.146571,
+    "diamond": 0
+   },
+   "ボスの護衛1人": {
+    "gun": 0,
+    "part": 0,
+    "armor": 0,
+    "loot": 0,
+    "diamond": 0
+   },
+   "討伐戦のケース": {
+    "gun": 1.05733,
+    "loot": 2.168,
+    "part": 1.65467,
+    "other": 0.368,
+    "armor": 1.13067,
+    "ammo": 0.0306667,
+    "diamond": 0.00533333
+   }
+  }
+ },
+ "kit": {
+  "normal": {
+   "now": {
+    "gear": 293400,
+    "use": 87480,
+    "entry": 244500,
+    "ins": 31800,
+    "repair": 31590
+   },
+   "plan": {
+    "gear": 195000,
+    "use": 36600,
+    "entry": 195000,
+    "ins": 25350,
+    "repair": 13875
+   },
+   "cells": 20,
+   "ids": [
+    "w_vk5",
+    "md_reddot",
+    "w_px9",
+    "ar_police",
+    "hm_ball",
+    "rig_chest",
+    "bp_tac"
+   ]
+  },
+  "kimitsu": {
+   "now": {
+    "gear": 924396,
+    "use": 394235,
+    "entry": 819500,
+    "ins": 106540,
+    "repair": 102670
+   },
+   "plan": {
+    "gear": 477990,
+    "use": 82485,
+    "entry": 508500,
+    "ins": 66105,
+    "repair": 36375
+   },
+   "cells": 42,
+   "ids": [
+    "w_vector",
+    "md_holo",
+    "md_supp9",
+    "md_mag9p",
+    "ar_samurai",
+    "hm_fast",
+    "rig_spider",
+    "bp_carbon"
+   ]
+  },
+  "gokuhi": {
+   "now": {
+    "gear": 2833920,
+    "use": 1008720,
+    "entry": 2624000,
+    "ins": 341120,
+    "repair": 402190
+   },
+   "plan": {
+    "gear": 936900,
+    "use": 214560,
+    "entry": 1041000,
+    "ins": 135330,
+    "repair": 79688
+   },
+   "cells": 56,
+   "ids": [
+    "w_hk416",
+    "md_lpvo6",
+    "md_supp556",
+    "md_mag556_40",
+    "ar_asura",
+    "hm_maska",
+    "rig_spider",
+    "bp_frame"
+   ]
+  },
+  "zetsumitsu": {
+   "now": {
+    "gear": 11584440,
+    "use": 2311200,
+    "entry": 7393000,
+    "ins": 961090,
+    "repair": 402190
+   },
+   "plan": {
+    "gear": 1444500,
+    "use": 331200,
+    "entry": 1605000,
+    "ins": 208650,
+    "repair": 79688
+   },
+   "cells": 56,
+   "ids": [
+    "w_m7",
+    "md_lpvo6",
+    "md_supp68",
+    "md_mag68_45",
+    "ar_asura",
+    "hm_maska",
+    "rig_spider",
+    "bp_frame"
+   ]
+  }
+ },
+ "reach": {
+  "1": {
+   "gun": [
+    "w_fal",
+    175000
+   ],
+   "worn": [
+    "ar_plate",
+    "hm_nv2",
+    "rig_assault",
+    "bp_large"
+   ],
+   "one": 402000,
+   "two": 577000
+  },
+  "2": {
+   "gun": [
+    "w_br762",
+    273000
+   ],
+   "worn": [
+    "ar_assault",
+    "hm_heavy",
+    "rig_assault",
+    "bp_large"
+   ],
+   "one": 561000,
+   "two": 834000
+  },
+  "3": {
+   "gun": [
+    "w_mk20",
+    643000
+   ],
+   "worn": [
+    "ar_asura",
+    "hm_maska",
+    "rig_spider",
+    "bp_frame"
+   ],
+   "one": 1293000,
+   "two": 1936000
+  },
+  "4": {
+   "gun": [
+    "w_m7",
+    1469000
+   ],
+   "worn": [
+    "ar_asura",
+    "hm_maska",
+    "rig_spider",
+    "bp_frame"
+   ],
+   "one": 2119000,
+   "two": 3588000
+  }
+ },
+ "assume": {
+  "layer": {
+   "初心者": {
+    "boxes": [
+     4,
+     9
+    ],
+    "live": 0.3,
+    "boss": 0.03,
+    "drop": 0.15,
+    "convoy": 0.02,
+    "kill": 0.5
+   },
+   "一般": {
+    "boxes": [
+     8,
+     15
+    ],
+    "live": 0.45,
+    "boss": 0.1,
+    "drop": 0.5,
+    "convoy": 0.05,
+    "kill": 0.8
+   },
+   "中級": {
+    "boxes": [
+     12,
+     20
+    ],
+    "live": 0.55,
+    "boss": 0.25,
+    "drop": 0.9,
+    "convoy": 0.1,
+    "kill": 1
+   },
+   "上級": {
+    "boxes": [
+     15,
+     25
+    ],
+    "live": 0.7,
+    "boss": 0.45,
+    "drop": 1.3,
+    "convoy": 0.2,
+    "kill": 1.3
+   },
+   "最上級": {
+    "boxes": [
+     20,
+     30
+    ],
+    "live": 0.75,
+    "boss": 0.6,
+    "drop": 1.8,
+    "convoy": 0.3,
+    "kill": 1.6
+   }
+  },
+  "kills": {
+   "normal": {
+    "drifter": 2,
+    "mercenary": 0.5,
+    "guard": 0.5
+   },
+   "kimitsu": {
+    "drifter": 3,
+    "mercenary": 1,
+    "guard": 1
+   },
+   "gokuhi": {
+    "drifter": 3,
+    "mercenary": 2,
+    "guard": 1.5
+   },
+   "zetsumitsu": {
+    "drifter": 3,
+    "mercenary": 2.5,
+    "guard": 2
+   }
+  },
+  "secure": {
+   "normal": 4,
+   "kimitsu": 6,
+   "gokuhi": 9,
+   "zetsumitsu": 9
+  },
+  "note": "層の生還率と箱の数は指示書の初期仮定。ボス・補給・輸送車・撃破の数はこの測定での仮定。鍵の部屋は開けない"
+ },
+ "raids": {
+  "初心者/normal": {
+   "live": 0.3,
+   "src": {
+    "箱": 174484,
+    "敵": 81399.4,
+    "箱（鍵）": 24861.4,
+    "敵（鍵）": 5960.29,
+    "空中補給": 34318.9,
+    "空中補給（赤い戦利品）": 25943.7,
+    "輸送車": 3411.86,
+    "箱（赤い戦利品）": 3316.99,
+    "ボス": 27208.3,
+    "ボス（鍵）": 474.346,
+    "ボス（赤い戦利品）": 2579.68
+   },
+   "now": {
+    "win": 5244549,
+    "winMed": 2295811,
+    "keyShare": 0.839,
+    "dead": 2137514,
+    "deadNet": 1842194,
+    "net": 2847856,
+    "netMed": 302773
+   },
+   "plan": {
+    "win": 327159,
+    "winMed": 216876,
+    "keyShare": 0.096,
+    "dead": 90787,
+    "deadNet": -88163,
+    "net": 20203,
+    "netMed": -86150
+   },
+   "diamondPerRaid": 0.00116854,
+   "redFound": {
+    "空中補給:ammo": 0.2,
+    "空中補給:part": 0.725,
+    "空中補給:gun": 0.475,
+    "空中補給:loot": 0.625,
+    "箱:loot": 0.15,
+    "ボス:loot": 0.325,
+    "ボス:armor": 0.05,
+    "ボス:ammo": 0.175,
+    "輸送車:ammo": 0.025,
+    "輸送車:part": 0.025
+   }
+  },
+  "初心者/kimitsu": {
+   "live": 0.3,
+   "src": {
+    "箱": 233247,
+    "敵": 177634,
+    "敵（鍵）": 18549.8,
+    "箱（鍵）": 39674.9,
+    "空中補給": 53874.9,
+    "輸送車": 3437.14,
+    "ボス": 20636.8,
+    "ボス（鍵）": 475.418,
+    "空中補給（赤い戦利品）": 18218.5,
+    "箱（赤い戦利品）": 26036.8,
+    "ボス（赤い戦利品）": 6795.05
+   },
+   "now": {
+    "win": 9637272,
+    "winMed": 5984183,
+    "keyShare": 0.848,
+    "dead": 4480039,
+    "deadNet": 3424626,
+    "net": 5148928,
+    "netMed": 1581937
+   },
+   "plan": {
+    "win": 534300,
+    "winMed": 420370,
+    "keyShare": 0.11,
+    "dead": 169487,
+    "deadNet": -265897,
+    "net": -72078,
+    "netMed": -241084
+   },
+   "diamondPerRaid": 0.00212934,
+   "redFound": {
+    "空中補給:gun": 0.8,
+    "輸送車:gun": 0.075,
+    "空中補給:part": 0.7,
+    "ボス:loot": 0.8,
+    "空中補給:loot": 0.475,
+    "ボス:armor": 0.05,
+    "箱:loot": 0.925,
+    "空中補給:ammo": 0.325,
+    "ボス:ammo": 0.25,
+    "輸送車:loot": 0.05,
+    "輸送車:part": 0.025
+   }
+  },
+  "初心者/gokuhi": {
+   "live": 0.3,
+   "src": {
+    "箱（鍵）": 54457.7,
+    "箱": 326464,
+    "敵": 316536,
+    "敵（鍵）": 43610.3,
+    "空中補給": 60059.9,
+    "空中補給（赤い戦利品）": 30764.7,
+    "輸送車": 8650.33,
+    "箱（赤い戦利品）": 21413.8,
+    "ボス": 22235.9,
+    "ボス（鍵）": 1415.57,
+    "ボス（赤い戦利品）": 18061.4
+   },
+   "now": {
+    "win": 17122742,
+    "winMed": 13693034,
+    "keyShare": 0.832,
+    "dead": 7702324,
+    "deadNet": 4652132,
+    "net": 8152803,
+    "netMed": 4349310
+   },
+   "plan": {
+    "win": 811870,
+    "winMed": 678635,
+    "keyShare": 0.123,
+    "dead": 283681,
+    "deadNet": -628349,
+    "net": -283237,
+    "netMed": -563640
+   },
+   "diamondPerRaid": 0.00258771,
+   "redFound": {
+    "箱:loot": 1.05,
+    "空中補給:part": 4.175,
+    "空中補給:loot": 0.7,
+    "輸送車:gun": 0.125,
+    "ボス:loot": 1,
+    "輸送車:loot": 0.075,
+    "ボス:armor": 0.075,
+    "空中補給:gun": 1.425,
+    "ボス:ammo": 0.175,
+    "空中補給:ammo": 0.15,
+    "輸送車:part": 0.025,
+    "輸送車:ammo": 0.025
+   }
+  },
+  "初心者/zetsumitsu": {
+   "live": 0.3,
+   "src": {
+    "箱": 766974,
+    "敵": 902569,
+    "敵（鍵）": 132686,
+    "箱（鍵）": 114708,
+    "空中補給": 83818.5,
+    "箱（赤い戦利品）": 174092,
+    "ボス": 35301,
+    "ボス（鍵）": 2917.48,
+    "ボス（赤い戦利品）": 18741.1,
+    "空中補給（赤い戦利品）": 34709.3,
+    "輸送車（赤い戦利品）": 3792.77,
+    "輸送車": 7868.78
+   },
+   "now": {
+    "win": 43295841,
+    "winMed": 39566338,
+    "keyShare": 0.849,
+    "dead": 20513874,
+    "deadNet": 10290920,
+    "net": 19291759,
+    "netMed": 15513068
+   },
+   "plan": {
+    "win": 1857152,
+    "winMed": 1566449,
+    "keyShare": 0.135,
+    "dead": 626756,
+    "deadNet": -779794,
+    "net": -140202,
+    "netMed": -626250
+   },
+   "diamondPerRaid": 0.0129416,
+   "redFound": {
+    "空中補給:part": 1.3,
+    "箱:loot": 5.95,
+    "空中補給:loot": 0.875,
+    "ボス:loot": 1.325,
+    "空中補給:gun": 1.35,
+    "空中補給:ammo": 0.625,
+    "ボス:armor": 0.7,
+    "輸送車:part": 0.25,
+    "ボス:ammo": 0.475,
+    "輸送車:loot": 0.1,
+    "輸送車:gun": 0.175,
+    "輸送車:ammo": 0.025
+   }
+  },
+  "一般/normal": {
+   "live": 0.45,
+   "src": {
+    "敵": 126977,
+    "箱": 299157,
+    "箱（鍵）": 44046.2,
+    "敵（鍵）": 8895.09,
+    "空中補給": 134851,
+    "ボス": 66253,
+    "ボス（鍵）": 1297.96,
+    "ボス（赤い戦利品）": 13217.3,
+    "輸送車": 12897.8,
+    "箱（赤い戦利品）": 10457.8,
+    "空中補給（赤い戦利品）": 69816.6,
+    "輸送車（赤い戦利品）": 2013.24
+   },
+   "now": {
+    "win": 9218179,
+    "winMed": 5372195,
+    "keyShare": 0.793,
+    "dead": 3886692,
+    "deadNet": 3591372,
+    "net": 6089201,
+    "netMed": 2485477
+   },
+   "plan": {
+    "win": 617150,
+    "winMed": 450444,
+    "keyShare": 0.088,
+    "dead": 170744,
+    "deadNet": -8206,
+    "net": 247504,
+    "netMed": 156704
+   },
+   "diamondPerRaid": 0.00347245,
+   "redFound": {
+    "空中補給:part": 2.45,
+    "ボス:ammo": 1.9,
+    "ボス:loot": 1.725,
+    "空中補給:loot": 1.85,
+    "箱:loot": 0.425,
+    "空中補給:gun": 1.9,
+    "ボス:armor": 0.3,
+    "空中補給:ammo": 0.875,
+    "輸送車:gun": 0.325,
+    "輸送車:part": 0.25,
+    "輸送車:loot": 0.075
+   }
+  },
+  "一般/kimitsu": {
+   "live": 0.45,
+   "src": {
+    "敵": 282822,
+    "箱": 420411,
+    "箱（鍵）": 70609.6,
+    "空中補給": 185120,
+    "敵（鍵）": 29739.8,
+    "ボス": 71786.5,
+    "ボス（鍵）": 2590.83,
+    "輸送車": 14712.6,
+    "ボス（赤い戦利品）": 25925.3,
+    "空中補給（赤い戦利品）": 70138.2,
+    "箱（赤い戦利品）": 41337,
+    "輸送車（赤い戦利品）": 7862.52
+   },
+   "now": {
+    "win": 17417915,
+    "winMed": 13508264,
+    "keyShare": 0.82,
+    "dead": 7797644,
+    "deadNet": 6742232,
+    "net": 11371276,
+    "netMed": 7771490
+   },
+   "plan": {
+    "win": 1007779,
+    "winMed": 820949,
+    "keyShare": 0.102,
+    "dead": 292957,
+    "deadNet": -142427,
+    "net": 309274,
+    "netMed": 209316
+   },
+   "diamondPerRaid": 0.00568524,
+   "redFound": {
+    "空中補給:gun": 3.05,
+    "空中補給:ammo": 0.95,
+    "ボス:ammo": 1.7,
+    "空中補給:loot": 1.85,
+    "輸送車:loot": 0.35,
+    "箱:loot": 1.575,
+    "ボス:loot": 2.9,
+    "空中補給:part": 2.9,
+    "輸送車:ammo": 0.175,
+    "輸送車:part": 0.225,
+    "輸送車:gun": 0.225,
+    "ボス:armor": 0.225
+   }
+  },
+  "一般/gokuhi": {
+   "live": 0.45,
+   "src": {
+    "箱": 607823,
+    "敵": 506614,
+    "敵（鍵）": 70558.5,
+    "箱（鍵）": 94945.2,
+    "ボス": 100649,
+    "ボス（赤い戦利品）": 64104.6,
+    "箱（赤い戦利品）": 64735.4,
+    "空中補給": 188731,
+    "ボス（鍵）": 5127.01,
+    "輸送車": 20810.8,
+    "空中補給（赤い戦利品）": 69216.8,
+    "輸送車（赤い戦利品）": 6559.93
+   },
+   "now": {
+    "win": 30691665,
+    "winMed": 27020973,
+    "keyShare": 0.797,
+    "dead": 13755897,
+    "deadNet": 10705705,
+    "net": 19157774,
+    "netMed": 15772994
+   },
+   "plan": {
+    "win": 1482720,
+    "winMed": 1264789,
+    "keyShare": 0.115,
+    "dead": 541806,
+    "deadNet": -370224,
+    "net": 314193,
+    "netMed": 243770
+   },
+   "diamondPerRaid": 0.00669245,
+   "redFound": {
+    "ボス:loot": 4.425,
+    "箱:loot": 2.825,
+    "空中補給:part": 14.95,
+    "空中補給:loot": 2.3,
+    "輸送車:gun": 0.25,
+    "空中補給:gun": 5.2,
+    "輸送車:part": 0.375,
+    "ボス:ammo": 1.925,
+    "輸送車:ammo": 0.125,
+    "ボス:armor": 0.375,
+    "空中補給:ammo": 0.875,
+    "輸送車:loot": 0.225
+   }
+  },
+  "一般/zetsumitsu": {
+   "live": 0.45,
+   "src": {
+    "箱（鍵）": 203002,
+    "箱": 1340400,
+    "敵": 1453190,
+    "敵（鍵）": 208780,
+    "ボス": 131929,
+    "ボス（鍵）": 11374.1,
+    "輸送車": 26793.3,
+    "ボス（赤い戦利品）": 77979.5,
+    "空中補給（赤い戦利品）": 149612,
+    "空中補給": 273023,
+    "箱（赤い戦利品）": 377290,
+    "輸送車（赤い戦利品）": 9346.4
+   },
+   "now": {
+    "win": 73788176,
+    "winMed": 70531832,
+    "keyShare": 0.853,
+    "dead": 34193612,
+    "deadNet": 23970658,
+    "net": 45245176,
+    "netMed": 43771009
+   },
+   "plan": {
+    "win": 3160230,
+    "winMed": 2647485,
+    "keyShare": 0.134,
+    "dead": 1028122,
+    "deadNet": -378428,
+    "net": 1000895,
+    "netMed": 814150
+   },
+   "diamondPerRaid": 0.0271483,
+   "redFound": {
+    "輸送車:part": 0.475,
+    "ボス:loot": 5.6,
+    "空中補給:loot": 3.725,
+    "空中補給:gun": 5.075,
+    "箱:loot": 13.075,
+    "空中補給:part": 4.55,
+    "ボス:armor": 1.675,
+    "輸送車:gun": 0.775,
+    "空中補給:ammo": 1.65,
+    "ボス:ammo": 1.625,
+    "輸送車:loot": 0.6,
+    "輸送車:ammo": 0.275
+   }
+  },
+  "中級/normal": {
+   "live": 0.55,
+   "src": {
+    "箱": 420694,
+    "敵": 157273,
+    "敵（鍵）": 10619.6,
+    "ボス": 194376,
+    "ボス（赤い戦利品）": 30831.9,
+    "箱（鍵）": 61319.4,
+    "空中補給": 253416,
+    "空中補給（赤い戦利品）": 71009,
+    "輸送車": 21264.9,
+    "ボス（鍵）": 4133.71,
+    "輸送車（赤い戦利品）": 8086.06,
+    "箱（赤い戦利品）": 13120.6
+   },
+   "now": {
+    "win": 13053456,
+    "winMed": 9590892,
+    "keyShare": 0.788,
+    "dead": 5710485,
+    "deadNet": 5415165,
+    "net": 9687896,
+    "netMed": 5739875
+   },
+   "plan": {
+    "win": 920344,
+    "winMed": 739894,
+    "keyShare": 0.083,
+    "dead": 263991,
+    "deadNet": 85041,
+    "net": 524740,
+    "netMed": 381444
+   },
+   "diamondPerRaid": 0.0061462,
+   "redFound": {
+    "ボス:armor": 1.075,
+    "ボス:ammo": 4.5,
+    "空中補給:part": 3.625,
+    "空中補給:ammo": 2.175,
+    "輸送車:part": 0.275,
+    "箱:loot": 0.75,
+    "空中補給:loot": 2.9,
+    "空中補給:gun": 3.375,
+    "ボス:loot": 4.8,
+    "輸送車:loot": 0.25,
+    "輸送車:ammo": 0.125,
+    "輸送車:gun": 0.375
+   }
+  },
+  "中級/kimitsu": {
+   "live": 0.55,
+   "src": {
+    "敵": 356028,
+    "箱": 577112,
+    "敵（鍵）": 37262.2,
+    "箱（鍵）": 96431.8,
+    "空中補給": 327933,
+    "ボス": 198301,
+    "ボス（鍵）": 7210.78,
+    "ボス（赤い戦利品）": 77596.7,
+    "輸送車": 28497.6,
+    "空中補給（赤い戦利品）": 111537,
+    "箱（赤い戦利品）": 67776.3,
+    "輸送車（赤い戦利品）": 8848.69
+   },
+   "now": {
+    "win": 24191862,
+    "winMed": 21096175,
+    "keyShare": 0.802,
+    "dead": 10642766,
+    "deadNet": 9587353,
+    "net": 17339273,
+    "netMed": 14043955
+   },
+   "plan": {
+    "win": 1486631,
+    "winMed": 1258630,
+    "keyShare": 0.095,
+    "dead": 440539,
+    "deadNet": 5155,
+    "net": 733059,
+    "netMed": 570841
+   },
+   "diamondPerRaid": 0.00940591,
+   "redFound": {
+    "空中補給:loot": 3.4,
+    "ボス:loot": 8.575,
+    "空中補給:part": 4.575,
+    "ボス:armor": 0.975,
+    "ボス:ammo": 4.625,
+    "輸送車:ammo": 0.2,
+    "空中補給:ammo": 1.75,
+    "空中補給:gun": 5.125,
+    "輸送車:gun": 0.5,
+    "輸送車:part": 0.575,
+    "箱:loot": 2.725,
+    "輸送車:loot": 0.325
+   }
+  },
+  "中級/gokuhi": {
+   "live": 0.55,
+   "src": {
+    "箱": 839734,
+    "箱（鍵）": 133499,
+    "敵": 634241,
+    "敵（鍵）": 90658.9,
+    "空中補給": 350543,
+    "ボス": 217740,
+    "ボス（鍵）": 11986.8,
+    "空中補給（赤い戦利品）": 141812,
+    "ボス（赤い戦利品）": 175137,
+    "箱（赤い戦利品）": 83663.7,
+    "輸送車": 43489,
+    "輸送車（赤い戦利品）": 22101.8
+   },
+   "now": {
+    "win": 44560598,
+    "winMed": 41373855,
+    "keyShare": 0.765,
+    "dead": 18705428,
+    "deadNet": 15655236,
+    "net": 31018163,
+    "netMed": 28618632
+   },
+   "plan": {
+    "win": 2170754,
+    "winMed": 1907096,
+    "keyShare": 0.109,
+    "dead": 782072,
+    "deadNet": -129958,
+    "net": 961046,
+    "netMed": 880733
+   },
+   "diamondPerRaid": 0.0112848,
+   "redFound": {
+    "ボス:loot": 13,
+    "空中補給:part": 29.9,
+    "空中補給:ammo": 2.3,
+    "空中補給:gun": 10.45,
+    "空中補給:loot": 4.9,
+    "箱:loot": 4,
+    "ボス:armor": 1.1,
+    "ボス:ammo": 4.35,
+    "輸送車:loot": 0.525,
+    "輸送車:gun": 0.85,
+    "輸送車:ammo": 0.225,
+    "輸送車:part": 0.95
+   }
+  },
+  "中級/zetsumitsu": {
+   "live": 0.55,
+   "src": {
+    "箱": 1880780,
+    "箱（鍵）": 283917,
+    "敵": 1819110,
+    "敵（鍵）": 261936,
+    "空中補給": 464117,
+    "ボス": 332871,
+    "ボス（赤い戦利品）": 205968,
+    "ボス（鍵）": 27941.1,
+    "箱（赤い戦利品）": 549805,
+    "輸送車": 55057.6,
+    "輸送車（赤い戦利品）": 44017.7,
+    "空中補給（赤い戦利品）": 245950
+   },
+   "now": {
+    "win": 100698499,
+    "winMed": 97247491,
+    "keyShare": 0.853,
+    "dead": 46997407,
+    "deadNet": 36774453,
+    "net": 70435471,
+    "netMed": 71703763
+   },
+   "plan": {
+    "win": 4415476,
+    "winMed": 3815336,
+    "keyShare": 0.13,
+    "dead": 1353411,
+    "deadNet": -53139,
+    "net": 2137713,
+    "netMed": 1987099
+   },
+   "diamondPerRaid": 0.041521,
+   "redFound": {
+    "ボス:loot": 14.775,
+    "箱:loot": 20.2,
+    "空中補給:part": 8.35,
+    "空中補給:gun": 8.525,
+    "輸送車:loot": 1.175,
+    "輸送車:ammo": 0.475,
+    "空中補給:loot": 7.275,
+    "空中補給:ammo": 3.8,
+    "ボス:armor": 5.425,
+    "ボス:ammo": 4.45,
+    "輸送車:gun": 1.125,
+    "輸送車:part": 1.375
+   }
+  },
+  "上級/normal": {
+   "live": 0.7,
+   "src": {
+    "箱": 519063,
+    "空中補給": 360300,
+    "箱（鍵）": 77361.9,
+    "敵": 204426,
+    "敵（鍵）": 14517.1,
+    "ボス": 333461,
+    "空中補給（赤い戦利品）": 155954,
+    "ボス（鍵）": 7103.87,
+    "ボス（赤い戦利品）": 61224.7,
+    "輸送車": 46309.8,
+    "箱（赤い戦利品）": 17145.4,
+    "輸送車（赤い戦利品）": 14550
+   },
+   "now": {
+    "win": 17852268,
+    "winMed": 14046305,
+    "keyShare": 0.761,
+    "dead": 7171859,
+    "deadNet": 6876539,
+    "net": 14456715,
+    "netMed": 10739392
+   },
+   "plan": {
+    "win": 1299505,
+    "winMed": 1070750,
+    "keyShare": 0.076,
+    "dead": 340383,
+    "deadNet": 161433,
+    "net": 913100,
+    "netMed": 718276
+   },
+   "diamondPerRaid": 0.00891806,
+   "redFound": {
+    "空中補給:ammo": 3.3,
+    "空中補給:loot": 4.85,
+    "ボス:loot": 10.45,
+    "ボス:ammo": 8.5,
+    "空中補給:gun": 6.2,
+    "輸送車:gun": 0.75,
+    "箱:loot": 0.9,
+    "空中補給:part": 6.85,
+    "ボス:armor": 2.075,
+    "輸送車:part": 0.575,
+    "輸送車:ammo": 0.275,
+    "輸送車:loot": 0.45
+   }
+  },
+  "上級/kimitsu": {
+   "live": 0.7,
+   "src": {
+    "敵": 461576,
+    "箱": 725932,
+    "敵（鍵）": 48726.6,
+    "箱（鍵）": 120040,
+    "空中補給（赤い戦利品）": 158031,
+    "空中補給": 464823,
+    "箱（赤い戦利品）": 87151,
+    "ボス（赤い戦利品）": 145204,
+    "ボス": 353070,
+    "ボス（鍵）": 13158.2,
+    "輸送車": 65428.9,
+    "輸送車（赤い戦利品）": 32049.4
+   },
+   "now": {
+    "win": 31464875,
+    "winMed": 28163487,
+    "keyShare": 0.786,
+    "dead": 13144961,
+    "deadNet": 12089548,
+    "net": 25344984,
+    "netMed": 22314716
+   },
+   "plan": {
+    "win": 2014459,
+    "winMed": 1758016,
+    "keyShare": 0.09,
+    "dead": 550838,
+    "deadNet": 115454,
+    "net": 1338815,
+    "netMed": 1210370
+   },
+   "diamondPerRaid": 0.0137615,
+   "redFound": {
+    "空中補給:loot": 5.425,
+    "箱:loot": 3.65,
+    "ボス:loot": 16.575,
+    "空中補給:part": 7.05,
+    "空中補給:gun": 7.55,
+    "ボス:ammo": 8.35,
+    "ボス:armor": 1.55,
+    "空中補給:ammo": 2.95,
+    "輸送車:ammo": 0.575,
+    "輸送車:loot": 1.125,
+    "輸送車:part": 0.975,
+    "輸送車:gun": 0.95
+   }
+  },
+  "上級/gokuhi": {
+   "live": 0.7,
+   "src": {
+    "箱": 1050510,
+    "箱（鍵）": 165900,
+    "ボス": 379138,
+    "敵": 820920,
+    "空中補給": 504283,
+    "ボス（鍵）": 20512,
+    "敵（鍵）": 116050,
+    "箱（赤い戦利品）": 99480.1,
+    "空中補給（赤い戦利品）": 225883,
+    "ボス（赤い戦利品）": 283381,
+    "輸送車": 87523.3,
+    "輸送車（赤い戦利品）": 48988.2
+   },
+   "now": {
+    "win": 57759929,
+    "winMed": 54901109,
+    "keyShare": 0.752,
+    "dead": 23645295,
+    "deadNet": 20595103,
+    "net": 45738135,
+    "netMed": 44282097
+   },
+   "plan": {
+    "win": 2891058,
+    "winMed": 2592137,
+    "keyShare": 0.105,
+    "dead": 1032414,
+    "deadNet": 120384,
+    "net": 1824082,
+    "netMed": 1717306
+   },
+   "diamondPerRaid": 0.0163654,
+   "redFound": {
+    "空中補給:part": 46.725,
+    "空中補給:gun": 15.6,
+    "箱:loot": 4.575,
+    "空中補給:ammo": 3.1,
+    "空中補給:loot": 8.35,
+    "ボス:loot": 23.6,
+    "輸送車:loot": 1.5,
+    "ボス:ammo": 9.525,
+    "ボス:armor": 1.95,
+    "輸送車:gun": 1.4,
+    "輸送車:part": 1.875,
+    "輸送車:ammo": 0.925
+   }
+  },
+  "上級/zetsumitsu": {
+   "live": 0.7,
+   "src": {
+    "空中補給": 681599,
+    "敵": 2356380,
+    "敵（鍵）": 343436,
+    "箱（鍵）": 352019,
+    "箱": 2378040,
+    "ボス": 576094,
+    "ボス（鍵）": 47408.1,
+    "ボス（赤い戦利品）": 363527,
+    "箱（赤い戦利品）": 585936,
+    "空中補給（赤い戦利品）": 345271,
+    "輸送車": 120273,
+    "輸送車（赤い戦利品）": 84805.4
+   },
+   "now": {
+    "win": 129611766,
+    "winMed": 125401826,
+    "keyShare": 0.853,
+    "dead": 57560551,
+    "deadNet": 47337597,
+    "net": 103302731,
+    "netMed": 107317455
+   },
+   "plan": {
+    "win": 5611783,
+    "winMed": 5136970,
+    "keyShare": 0.132,
+    "dead": 1701746,
+    "deadNet": 295196,
+    "net": 3693977,
+    "netMed": 3612650
+   },
+   "diamondPerRaid": 0.0539158,
+   "redFound": {
+    "ボス:armor": 10.875,
+    "ボス:loot": 29.825,
+    "箱:loot": 24.5,
+    "空中補給:ammo": 5.675,
+    "空中補給:part": 13.75,
+    "ボス:ammo": 7.775,
+    "空中補給:gun": 13.95,
+    "空中補給:loot": 12.75,
+    "輸送車:part": 2.65,
+    "輸送車:gun": 2.875,
+    "輸送車:ammo": 1.6,
+    "輸送車:loot": 2.85
+   }
+  },
+  "最上級/normal": {
+   "live": 0.75,
+   "src": {
+    "箱": 655022,
+    "敵": 252164,
+    "箱（鍵）": 96077.4,
+    "空中補給": 494588,
+    "敵（鍵）": 17994.4,
+    "ボス": 452496,
+    "ボス（鍵）": 10062.8,
+    "輸送車": 63574.4,
+    "空中補給（赤い戦利品）": 206546,
+    "ボス（赤い戦利品）": 84968.2,
+    "輸送車（赤い戦利品）": 20009.6,
+    "箱（赤い戦利品）": 25436
+   },
+   "now": {
+    "win": 22361744,
+    "winMed": 18611725,
+    "keyShare": 0.758,
+    "dead": 10079007,
+    "deadNet": 9783687,
+    "net": 19108513,
+    "netMed": 15261122
+   },
+   "plan": {
+    "win": 1653725,
+    "winMed": 1433801,
+    "keyShare": 0.075,
+    "dead": 424373,
+    "deadNet": 245423,
+    "net": 1253404,
+    "netMed": 1091075
+   },
+   "diamondPerRaid": 0.0121078,
+   "redFound": {
+    "ボス:armor": 2.675,
+    "空中補給:ammo": 4.15,
+    "ボス:loot": 14.65,
+    "空中補給:loot": 7.1,
+    "空中補給:part": 8.05,
+    "ボス:ammo": 11.775,
+    "空中補給:gun": 8.875,
+    "輸送車:loot": 0.7,
+    "輸送車:gun": 0.9,
+    "輸送車:part": 1.125,
+    "箱:loot": 1.475,
+    "輸送車:ammo": 0.325
+   }
+  },
+  "最上級/kimitsu": {
+   "live": 0.75,
+   "src": {
+    "箱": 913105,
+    "箱（鍵）": 146473,
+    "空中補給": 647904,
+    "敵": 563417,
+    "敵（鍵）": 59726.4,
+    "ボス": 466720,
+    "ボス（鍵）": 17351.7,
+    "ボス（赤い戦利品）": 188760,
+    "箱（赤い戦利品）": 94306,
+    "輸送車": 91080.6,
+    "空中補給（赤い戦利品）": 248596,
+    "輸送車（赤い戦利品）": 43780.5
+   },
+   "now": {
+    "win": 39048088,
+    "winMed": 36091908,
+    "keyShare": 0.776,
+    "dead": 18378710,
+    "deadNet": 17323297,
+    "net": 33458129,
+    "netMed": 31127765
+   },
+   "plan": {
+    "win": 2535332,
+    "winMed": 2219389,
+    "keyShare": 0.088,
+    "dead": 742905,
+    "deadNet": 307521,
+    "net": 1881526,
+    "netMed": 1728075
+   },
+   "diamondPerRaid": 0.0186987,
+   "redFound": {
+    "ボス:ammo": 11.4,
+    "箱:loot": 4.675,
+    "ボス:loot": 23.975,
+    "空中補給:loot": 9.075,
+    "空中補給:part": 10.55,
+    "空中補給:gun": 12.875,
+    "輸送車:loot": 1.425,
+    "輸送車:part": 1.8,
+    "輸送車:gun": 1.8,
+    "空中補給:ammo": 4.475,
+    "ボス:armor": 2.45,
+    "輸送車:ammo": 0.6
+   }
+  },
+  "最上級/gokuhi": {
+   "live": 0.75,
+   "src": {
+    "箱": 1309530,
+    "空中補給": 704370,
+    "敵": 1005390,
+    "敵（鍵）": 144713,
+    "箱（鍵）": 209914,
+    "輸送車": 124911,
+    "空中補給（赤い戦利品）": 342734,
+    "ボス": 533477,
+    "ボス（鍵）": 28727.4,
+    "箱（赤い戦利品）": 126355,
+    "ボス（赤い戦利品）": 378803,
+    "輸送車（赤い戦利品）": 56502.6
+   },
+   "now": {
+    "win": 74321502,
+    "winMed": 71320738,
+    "keyShare": 0.743,
+    "dead": 29986451,
+    "deadNet": 26936259,
+    "net": 61855097,
+    "netMed": 61879944
+   },
+   "plan": {
+    "win": 3656422,
+    "winMed": 3352729,
+    "keyShare": 0.105,
+    "dead": 1239010,
+    "deadNet": 326980,
+    "net": 2591624,
+    "netMed": 2546395
+   },
+   "diamondPerRaid": 0.0223968,
+   "redFound": {
+    "空中補給:ammo": 3.875,
+    "空中補給:part": 65.5,
+    "空中補給:gun": 23.325,
+    "ボス:loot": 31.95,
+    "箱:loot": 7.15,
+    "空中補給:loot": 11.425,
+    "輸送車:part": 2.925,
+    "輸送車:gun": 2.575,
+    "輸送車:loot": 2.1,
+    "ボス:ammo": 12.675,
+    "ボス:armor": 2.325,
+    "輸送車:ammo": 1.45
+   }
+  },
+  "最上級/zetsumitsu": {
+   "live": 0.75,
+   "src": {
+    "箱": 2941750,
+    "敵": 2901560,
+    "空中補給（赤い戦利品）": 520545,
+    "空中補給": 935766,
+    "箱（鍵）": 435204,
+    "敵（鍵）": 424503,
+    "ボス": 748896,
+    "ボス（鍵）": 60937.8,
+    "ボス（赤い戦利品）": 473549,
+    "箱（赤い戦利品）": 766842,
+    "輸送車": 165884,
+    "輸送車（赤い戦利品）": 119078
+   },
+   "now": {
+    "win": 159965891,
+    "winMed": 157547304,
+    "keyShare": 0.853,
+    "dead": 75299608,
+    "deadNet": 65076654,
+    "net": 135102474,
+    "netMed": 141034767
+   },
+   "plan": {
+    "win": 6915988,
+    "winMed": 6541404,
+    "keyShare": 0.133,
+    "dead": 2003706,
+    "deadNet": 597156,
+    "net": 5029304,
+    "netMed": 5060477
+   },
+   "diamondPerRaid": 0.0700948,
+   "redFound": {
+    "空中補給:ammo": 8.7,
+    "空中補給:part": 18.425,
+    "空中補給:loot": 18.425,
+    "ボス:loot": 39.75,
+    "空中補給:gun": 19.275,
+    "ボス:armor": 13.775,
+    "箱:loot": 34.325,
+    "輸送車:part": 4.4,
+    "ボス:ammo": 11.35,
+    "輸送車:gun": 4.75,
+    "輸送車:loot": 4.2,
+    "輸送車:ammo": 1.975
+   }
+  },
+  "一般@45/normal": {
+   "live": 0.45,
+   "src": {
+    "敵": 123105,
+    "箱": 297650,
+    "箱（鍵）": 42879.1,
+    "敵（鍵）": 8881.64,
+    "空中補給": 138123,
+    "輸送車": 7409.76,
+    "空中補給（赤い戦利品）": 56054.5,
+    "ボス（赤い戦利品）": 9623.7,
+    "ボス": 75742.6,
+    "ボス（鍵）": 1663.28,
+    "箱（赤い戦利品）": 9464.48,
+    "輸送車（赤い戦利品）": 4465.17
+   },
+   "now": {
+    "win": 8797689,
+    "winMed": 5319062,
+    "keyShare": 0.8,
+    "dead": 4034458,
+    "deadNet": 3739138,
+    "net": 6000411,
+    "netMed": 2492593
+   },
+   "plan": {
+    "win": 607198,
+    "winMed": 441312,
+    "keyShare": 0.088,
+    "dead": 170034,
+    "deadNet": -8916,
+    "net": 244964,
+    "netMed": 155133
+   },
+   "diamondPerRaid": 0.00338729,
+   "redFound": {
+    "空中補給:gun": 2.25,
+    "空中補給:part": 1.875,
+    "空中補給:loot": 1.65,
+    "ボス:loot": 1.45,
+    "空中補給:ammo": 1.025,
+    "ボス:ammo": 1.875,
+    "輸送車:gun": 0.15,
+    "箱:loot": 0.55,
+    "ボス:armor": 0.3,
+    "輸送車:loot": 0.1,
+    "輸送車:ammo": 0.075,
+    "輸送車:part": 0.15
+   }
+  },
+  "一般@45/kimitsu": {
+   "live": 0.45,
+   "src": {
+    "箱": 409798,
+    "箱（鍵）": 68052,
+    "敵": 283603,
+    "敵（鍵）": 31013,
+    "空中補給": 183557,
+    "ボス": 78952.8,
+    "ボス（赤い戦利品）": 31223.9,
+    "空中補給（赤い戦利品）": 55712.6,
+    "ボス（鍵）": 3192.19,
+    "輸送車": 15360,
+    "箱（赤い戦利品）": 41858.2,
+    "輸送車（赤い戦利品）": 3260.09
+   },
+   "now": {
+    "win": 17049889,
+    "winMed": 13484831,
+    "keyShare": 0.822,
+    "dead": 7315952,
+    "deadNet": 6260539,
+    "net": 10964291,
+    "netMed": 7496829
+   },
+   "plan": {
+    "win": 986593,
+    "winMed": 808773,
+    "keyShare": 0.104,
+    "dead": 285355,
+    "deadNet": -150029,
+    "net": 297741,
+    "netMed": 197684
+   },
+   "diamondPerRaid": 0.00553539,
+   "redFound": {
+    "ボス:loot": 3.05,
+    "空中補給:part": 2.5,
+    "空中補給:loot": 1.675,
+    "空中補給:gun": 3.425,
+    "空中補給:ammo": 1.25,
+    "箱:loot": 1.55,
+    "ボス:armor": 0.4,
+    "輸送車:loot": 0.15,
+    "ボス:ammo": 1.65,
+    "輸送車:part": 0.225,
+    "輸送車:ammo": 0.15,
+    "輸送車:gun": 0.275
+   }
+  },
+  "一般@45/gokuhi": {
+   "live": 0.45,
+   "src": {
+    "箱": 612055,
+    "敵": 509274,
+    "敵（鍵）": 70745.3,
+    "箱（鍵）": 95110.6,
+    "空中補給": 198273,
+    "ボス": 83295.6,
+    "ボス（鍵）": 4413.49,
+    "空中補給（赤い戦利品）": 106420,
+    "箱（赤い戦利品）": 62520.7,
+    "ボス（赤い戦利品）": 46854.5,
+    "輸送車": 19720.1,
+    "輸送車（赤い戦利品）": 8249.9
+   },
+   "now": {
+    "win": 30074435,
+    "winMed": 26864075,
+    "keyShare": 0.796,
+    "dead": 13740501,
+    "deadNet": 10690309,
+    "net": 18846902,
+    "netMed": 15312976
+   },
+   "plan": {
+    "win": 1498762,
+    "winMed": 1239431,
+    "keyShare": 0.114,
+    "dead": 540328,
+    "deadNet": -371702,
+    "net": 318752,
+    "netMed": 255576
+   },
+   "diamondPerRaid": 0.0067682,
+   "redFound": {
+    "空中補給:part": 14.55,
+    "空中補給:gun": 4.875,
+    "空中補給:loot": 2.65,
+    "空中補給:ammo": 0.9,
+    "ボス:loot": 3.875,
+    "箱:loot": 2.875,
+    "輸送車:gun": 0.35,
+    "ボス:ammo": 1.1,
+    "輸送車:part": 0.25,
+    "ボス:armor": 0.3,
+    "輸送車:ammo": 0.125,
+    "輸送車:loot": 0.35
+   }
+  },
+  "一般@45/zetsumitsu": {
+   "live": 0.45,
+   "src": {
+    "箱": 1355890,
+    "敵": 1451520,
+    "箱（鍵）": 199801,
+    "敵（鍵）": 210154,
+    "空中補給": 261237,
+    "ボス（赤い戦利品）": 74239.5,
+    "ボス": 109158,
+    "ボス（鍵）": 9897.84,
+    "箱（赤い戦利品）": 365388,
+    "輸送車": 29896.4,
+    "空中補給（赤い戦利品）": 143207,
+    "輸送車（赤い戦利品）": 20498.2
+   },
+   "now": {
+    "win": 73408749,
+    "winMed": 69654241,
+    "keyShare": 0.854,
+    "dead": 35038681,
+    "deadNet": 24815727,
+    "net": 44470923,
+    "netMed": 42677860
+   },
+   "plan": {
+    "win": 3140837,
+    "winMed": 2643744,
+    "keyShare": 0.134,
+    "dead": 1050588,
+    "deadNet": -355962,
+    "net": 934465,
+    "netMed": 515650
+   },
+   "diamondPerRaid": 0.0270579,
+   "redFound": {
+    "空中補給:loot": 4.3,
+    "箱:loot": 12.2,
+    "空中補給:part": 5.125,
+    "ボス:loot": 5.2,
+    "空中補給:gun": 4.25,
+    "空中補給:ammo": 2.425,
+    "ボス:ammo": 1.775,
+    "ボス:armor": 1.875,
+    "輸送車:loot": 0.55,
+    "輸送車:part": 0.55,
+    "輸送車:gun": 0.6,
+    "輸送車:ammo": 0.275
+   }
+  },
+  "一般@50/normal": {
+   "live": 0.5,
+   "src": {
+    "箱": 297792,
+    "輸送車": 13060.1,
+    "敵": 124832,
+    "敵（鍵）": 9645.61,
+    "空中補給": 137816,
+    "箱（鍵）": 45429.2,
+    "空中補給（赤い戦利品）": 54655.9,
+    "ボス": 67808.2,
+    "ボス（赤い戦利品）": 11380.5,
+    "ボス（鍵）": 1432.24,
+    "輸送車（赤い戦利品）": 6096.94,
+    "箱（赤い戦利品）": 6520.41
+   },
+   "now": {
+    "win": 9462331,
+    "winMed": 5432263,
+    "keyShare": 0.818,
+    "dead": 3817068,
+    "deadNet": 3521748,
+    "net": 6375853,
+    "netMed": 2684745
+   },
+   "plan": {
+    "win": 609130,
+    "winMed": 449006,
+    "keyShare": 0.093,
+    "dead": 175849,
+    "deadNet": -3101,
+    "net": 266911,
+    "netMed": 179308
+   },
+   "diamondPerRaid": 0.00339784,
+   "redFound": {
+    "空中補給:part": 1.8,
+    "輸送車:part": 0.15,
+    "空中補給:loot": 1.6,
+    "ボス:loot": 1.6,
+    "空中補給:gun": 2.125,
+    "ボス:ammo": 1.975,
+    "空中補給:ammo": 1.025,
+    "輸送車:loot": 0.175,
+    "箱:loot": 0.3,
+    "ボス:armor": 0.15,
+    "輸送車:gun": 0.175
+   }
+  },
+  "一般@50/kimitsu": {
+   "live": 0.5,
+   "src": {
+    "敵": 283575,
+    "箱": 425027,
+    "敵（鍵）": 29446.8,
+    "箱（鍵）": 69401.6,
+    "輸送車": 15593.8,
+    "空中補給": 170003,
+    "空中補給（赤い戦利品）": 52314.9,
+    "ボス": 73782,
+    "ボス（鍵）": 2696.81,
+    "ボス（赤い戦利品）": 24399.4,
+    "輸送車（赤い戦利品）": 8287.72,
+    "箱（赤い戦利品）": 50432
+   },
+   "now": {
+    "win": 16981938,
+    "winMed": 13552872,
+    "keyShare": 0.821,
+    "dead": 7821395,
+    "deadNet": 6765982,
+    "net": 11741459,
+    "netMed": 8303866
+   },
+   "plan": {
+    "win": 988515,
+    "winMed": 791539,
+    "keyShare": 0.103,
+    "dead": 303575,
+    "deadNet": -131809,
+    "net": 361325,
+    "netMed": 279416
+   },
+   "diamondPerRaid": 0.00564474,
+   "redFound": {
+    "空中補給:gun": 2.725,
+    "空中補給:part": 2.8,
+    "空中補給:ammo": 0.775,
+    "空中補給:loot": 1.9,
+    "ボス:loot": 2.85,
+    "輸送車:gun": 0.2,
+    "輸送車:ammo": 0.125,
+    "箱:loot": 2.1,
+    "輸送車:part": 0.375,
+    "ボス:ammo": 1.95,
+    "ボス:armor": 0.425,
+    "輸送車:loot": 0.15
+   }
+  },
+  "一般@50/gokuhi": {
+   "live": 0.5,
+   "src": {
+    "敵": 508551,
+    "敵（鍵）": 71365,
+    "箱（鍵）": 96992.5,
+    "箱": 605734,
+    "空中補給": 191916,
+    "空中補給（赤い戦利品）": 74186.4,
+    "輸送車": 20632.2,
+    "ボス": 100373,
+    "ボス（鍵）": 5237.06,
+    "ボス（赤い戦利品）": 66949.5,
+    "箱（赤い戦利品）": 68532.6,
+    "輸送車（赤い戦利品）": 9070.52
+   },
+   "now": {
+    "win": 31282782,
+    "winMed": 28082023,
+    "keyShare": 0.803,
+    "dead": 13574183,
+    "deadNet": 10523991,
+    "net": 20345577,
+    "netMed": 16647361
+   },
+   "plan": {
+    "win": 1497859,
+    "winMed": 1258881,
+    "keyShare": 0.116,
+    "dead": 513795,
+    "deadNet": -398235,
+    "net": 387249,
+    "netMed": 367016
+   },
+   "diamondPerRaid": 0.00673474,
+   "redFound": {
+    "空中補給:part": 14.55,
+    "ボス:loot": 4.775,
+    "空中補給:gun": 5.575,
+    "空中補給:loot": 2.15,
+    "輸送車:part": 0.475,
+    "空中補給:ammo": 0.85,
+    "ボス:ammo": 1.2,
+    "箱:loot": 2.8,
+    "輸送車:gun": 0.525,
+    "ボス:armor": 0.375,
+    "輸送車:loot": 0.375,
+    "輸送車:ammo": 0.225
+   }
+  },
+  "一般@50/zetsumitsu": {
+   "live": 0.5,
+   "src": {
+    "敵": 1457020,
+    "敵（鍵）": 213723,
+    "箱": 1374010,
+    "箱（鍵）": 203290,
+    "箱（赤い戦利品）": 366747,
+    "空中補給": 243461,
+    "空中補給（赤い戦利品）": 113371,
+    "ボス": 130631,
+    "ボス（鍵）": 10178.5,
+    "ボス（赤い戦利品）": 89222.1,
+    "輸送車": 28867.5,
+    "輸送車（赤い戦利品）": 21486.7
+   },
+   "now": {
+    "win": 74607648,
+    "winMed": 70940078,
+    "keyShare": 0.857,
+    "dead": 33758697,
+    "deadNet": 23535743,
+    "net": 47189316,
+    "netMed": 46542147
+   },
+   "plan": {
+    "win": 3156291,
+    "winMed": 2690668,
+    "keyShare": 0.135,
+    "dead": 1048378,
+    "deadNet": -358172,
+    "net": 1123743,
+    "netMed": 1083435
+   },
+   "diamondPerRaid": 0.027791,
+   "redFound": {
+    "箱:loot": 13.3,
+    "空中補給:part": 4.025,
+    "ボス:loot": 5.775,
+    "空中補給:loot": 4.175,
+    "ボス:ammo": 2.075,
+    "空中補給:gun": 4.375,
+    "空中補給:ammo": 1.9,
+    "ボス:armor": 1.95,
+    "輸送車:loot": 0.7,
+    "輸送車:part": 0.475,
+    "輸送車:ammo": 0.25,
+    "輸送車:gun": 0.6
+   }
+  }
+ },
+ "keys": [
+  {
+   "map": "dam",
+   "room": "貯水池 艇庫",
+   "key": "key_dm_boat",
+   "name": "艇庫の鍵",
+   "uses": 150,
+   "usesPlan": 35,
+   "buy": 624000,
+   "sell": 499200,
+   "buyPlan": 55000,
+   "sellPlan": 6600,
+   "boxes": 6,
+   "normal": {
+    "now": 2241309,
+    "plan": 106949,
+    "opensNow": 150,
+    "opensPlan": 35,
+    "payNow": 0.278409,
+    "payPlan": 0.514264
+   },
+   "kimitsu": {
+    "now": 3206890,
+    "plan": 161992,
+    "opensNow": 75,
+    "opensPlan": 18,
+    "payNow": 0.194581,
+    "payPlan": 0.339523
+   },
+   "gokuhi": {
+    "now": 4783775,
+    "plan": 252810,
+    "opensNow": 38,
+    "opensPlan": 9,
+    "payNow": 0.130441,
+    "payPlan": 0.217555
+   },
+   "zetsumitsu": {
+    "now": 9447875,
+    "plan": 523269,
+    "opensNow": 25,
+    "opensPlan": 6,
+    "payNow": 0.0660466,
+    "payPlan": 0.105108
+   }
+  },
+  {
+   "map": "dam",
+   "room": "発電所 工具庫",
+   "key": "key_dm_tool",
+   "name": "発電所 工具庫の鍵",
+   "uses": 150,
+   "usesPlan": 35,
+   "buy": 792000,
+   "sell": 633600,
+   "buyPlan": 65000,
+   "sellPlan": 7800,
+   "boxes": 6,
+   "normal": {
+    "now": 2153342,
+    "plan": 92426,
+    "opensNow": 150,
+    "opensPlan": 35,
+    "payNow": 0.3678,
+    "payPlan": 0.703265
+   },
+   "kimitsu": {
+    "now": 3127964,
+    "plan": 125466,
+    "opensNow": 75,
+    "opensPlan": 18,
+    "payNow": 0.2532,
+    "payPlan": 0.518069
+   },
+   "gokuhi": {
+    "now": 4688550,
+    "plan": 191403,
+    "opensNow": 38,
+    "opensPlan": 9,
+    "payNow": 0.168922,
+    "payPlan": 0.339598
+   },
+   "zetsumitsu": {
+    "now": 9269899,
+    "plan": 414374,
+    "opensNow": 25,
+    "opensPlan": 6,
+    "payNow": 0.0854378,
+    "payPlan": 0.156863
+   }
+  },
+  {
+   "map": "dam",
+   "room": "継電器室",
+   "key": "kc_dm_relay",
+   "name": "継電器室カード〈青〉",
+   "uses": 200,
+   "usesPlan": 25,
+   "buy": 1870000,
+   "sell": 1496000,
+   "buyPlan": 165000,
+   "sellPlan": 19800,
+   "boxes": 7,
+   "normal": {
+    "now": 4372640,
+    "plan": 204719,
+    "opensNow": 200,
+    "opensPlan": 25,
+    "payNow": 0.427659,
+    "payPlan": 0.805983
+   },
+   "kimitsu": {
+    "now": 7065228,
+    "plan": 333693,
+    "opensNow": 100,
+    "opensPlan": 13,
+    "payNow": 0.264677,
+    "payPlan": 0.494466
+   },
+   "gokuhi": {
+    "now": 10571382,
+    "plan": 489972,
+    "opensNow": 50,
+    "opensPlan": 7,
+    "payNow": 0.176893,
+    "payPlan": 0.336754
+   },
+   "zetsumitsu": {
+    "now": 23520201,
+    "plan": 1083196,
+    "opensNow": 34,
+    "opensPlan": 5,
+    "payNow": 0.0795061,
+    "payPlan": 0.152327
+   }
+  },
+  {
+   "map": "dam",
+   "room": "職員宿舎A棟 203号室",
+   "key": "key_dm_203",
+   "name": "職員宿舎203号室の鍵",
+   "uses": 150,
+   "usesPlan": 35,
+   "buy": 2000000,
+   "sell": 687576,
+   "buyPlan": 90000,
+   "sellPlan": 10800,
+   "boxes": 6,
+   "normal": {
+    "now": 6358533,
+    "plan": 351109,
+    "opensNow": 150,
+    "opensPlan": 35,
+    "payNow": 0.314538,
+    "payPlan": 0.256331
+   },
+   "kimitsu": {
+    "now": 9614937,
+    "plan": 623304,
+    "opensNow": 75,
+    "opensPlan": 18,
+    "payNow": 0.20801,
+    "payPlan": 0.144392
+   },
+   "gokuhi": {
+    "now": 12373268,
+    "plan": 857818,
+    "opensNow": 38,
+    "opensPlan": 9,
+    "payNow": 0.161639,
+    "payPlan": 0.104917
+   },
+   "zetsumitsu": {
+    "now": 29422933,
+    "plan": 3187705,
+    "opensNow": 25,
+    "opensPlan": 6,
+    "payNow": 0.0679742,
+    "payPlan": 0.0282335
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "給油所 裏倉庫",
+   "key": "key_gas",
+   "name": "給油所 裏倉庫の鍵",
+   "uses": 250,
+   "usesPlan": 35,
+   "buy": 2250000,
+   "sell": 1578043,
+   "buyPlan": 115000,
+   "sellPlan": 13800,
+   "boxes": 5,
+   "normal": {
+    "now": 3488302,
+    "plan": 284266,
+    "opensNow": 250,
+    "opensPlan": 35,
+    "payNow": 0.645013,
+    "payPlan": 0.404551
+   },
+   "kimitsu": {
+    "now": 5637179,
+    "plan": 520933,
+    "opensNow": 125,
+    "opensPlan": 18,
+    "payNow": 0.399136,
+    "payPlan": 0.220758
+   },
+   "gokuhi": {
+    "now": 7030920,
+    "plan": 711335,
+    "opensNow": 63,
+    "opensPlan": 9,
+    "payNow": 0.320015,
+    "payPlan": 0.161668
+   },
+   "zetsumitsu": {
+    "now": 19220158,
+    "plan": 2866287,
+    "opensNow": 42,
+    "opensPlan": 6,
+    "payNow": 0.117065,
+    "payPlan": 0.0401216
+   }
+  },
+  {
+   "map": "harbor",
+   "room": "冷凍室",
+   "key": "kc_hb_cold",
+   "name": "冷凍室カード〈青〉",
+   "uses": 200,
+   "usesPlan": 25,
+   "buy": 2500000,
+   "sell": 1803478,
+   "buyPlan": 175000,
+   "sellPlan": 21000,
+   "boxes": 6,
+   "normal": {
+    "now": 3419290,
+    "plan": 307335,
+    "opensNow": 200,
+    "opensPlan": 25,
+    "payNow": 0.731146,
+    "payPlan": 0.569411
+   },
+   "kimitsu": {
+    "now": 5227471,
+    "plan": 510837,
+    "opensNow": 100,
+    "opensPlan": 13,
+    "payNow": 0.478243,
+    "payPlan": 0.342575
+   },
+   "gokuhi": {
+    "now": 6433490,
+    "plan": 663724,
+    "opensNow": 50,
+    "opensPlan": 7,
+    "payNow": 0.388592,
+    "payPlan": 0.263664
+   },
+   "zetsumitsu": {
+    "now": 17763308,
+    "plan": 2728648,
+    "opensNow": 34,
+    "opensPlan": 5,
+    "payNow": 0.14074,
+    "payPlan": 0.0641343
+   }
+  },
+  {
+   "map": "space",
+   "room": "薬品庫",
+   "key": "kc_sp_med",
+   "name": "薬品庫カード〈青〉",
+   "uses": 200,
+   "usesPlan": 25,
+   "buy": 2500000,
+   "sell": 2000000,
+   "buyPlan": 225000,
+   "sellPlan": 27000,
+   "boxes": 3,
+   "normal": {
+    "now": 2076756,
+    "plan": 529037,
+    "opensNow": 200,
+    "opensPlan": 25,
+    "payNow": 1.2038,
+    "payPlan": 0.425301
+   },
+   "kimitsu": {
+    "now": 3544446,
+    "plan": 830447,
+    "opensNow": 100,
+    "opensPlan": 13,
+    "payNow": 0.705329,
+    "payPlan": 0.270938
+   },
+   "gokuhi": {
+    "now": 4749006,
+    "plan": 1114401,
+    "opensNow": 50,
+    "opensPlan": 7,
+    "payNow": 0.526426,
+    "payPlan": 0.201902
+   },
+   "zetsumitsu": {
+    "now": 11990761,
+    "plan": 2732673,
+    "opensNow": 34,
+    "opensPlan": 5,
+    "payNow": 0.208494,
+    "payPlan": 0.082337
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "第5ガレージ",
+   "key": "key_gar",
+   "name": "第5ガレージのシャッター鍵",
+   "uses": 200,
+   "usesPlan": 35,
+   "buy": 3000000,
+   "sell": 2028913,
+   "buyPlan": 135000,
+   "sellPlan": 16200,
+   "boxes": 5,
+   "normal": {
+    "now": 2616219,
+    "plan": 174182,
+    "opensNow": 200,
+    "opensPlan": 35,
+    "payNow": 1.14669,
+    "payPlan": 0.775051
+   },
+   "kimitsu": {
+    "now": 3553918,
+    "plan": 210777,
+    "opensNow": 100,
+    "opensPlan": 18,
+    "payNow": 0.844139,
+    "payPlan": 0.640487
+   },
+   "gokuhi": {
+    "now": 5098714,
+    "plan": 262027,
+    "opensNow": 50,
+    "opensPlan": 9,
+    "payNow": 0.588384,
+    "payPlan": 0.515214
+   },
+   "zetsumitsu": {
+    "now": 9765523,
+    "plan": 463079,
+    "opensNow": 34,
+    "opensPlan": 6,
+    "payNow": 0.307203,
+    "payPlan": 0.291527
+   }
+  },
+  {
+   "map": "facility",
+   "room": "資料室",
+   "key": "key_fac_arc",
+   "name": "研究棟 資料室の鍵",
+   "uses": 150,
+   "usesPlan": 35,
+   "buy": 3500000,
+   "sell": 721391,
+   "buyPlan": 160000,
+   "sellPlan": 19200,
+   "boxes": 9,
+   "normal": {
+    "now": 8571333,
+    "plan": 1009311,
+    "opensNow": 150,
+    "opensPlan": 35,
+    "payNow": 0.408338,
+    "payPlan": 0.158524
+   },
+   "kimitsu": {
+    "now": 14332110,
+    "plan": 1635937,
+    "opensNow": 75,
+    "opensPlan": 18,
+    "payNow": 0.244207,
+    "payPlan": 0.0978033
+   },
+   "gokuhi": {
+    "now": 19479031,
+    "plan": 2180345,
+    "opensNow": 38,
+    "opensPlan": 9,
+    "payNow": 0.17968,
+    "payPlan": 0.0733829
+   },
+   "zetsumitsu": {
+    "now": 42570708,
+    "plan": 4928201,
+    "opensNow": 25,
+    "opensPlan": 6,
+    "payNow": 0.0822162,
+    "payPlan": 0.0324662
+   }
+  },
+  {
+   "map": "metro",
+   "room": "質屋 金庫室",
+   "key": "key_met_pawn",
+   "name": "質屋「丸八」金庫室の鍵",
+   "uses": 150,
+   "usesPlan": 35,
+   "buy": 3500000,
+   "sell": 653761,
+   "buyPlan": 150000,
+   "sellPlan": 18000,
+   "boxes": 5,
+   "normal": {
+    "now": 6380475,
+    "plan": 787448,
+    "opensNow": 150,
+    "opensPlan": 35,
+    "payNow": 0.548549,
+    "payPlan": 0.190489
+   },
+   "kimitsu": {
+    "now": 10413457,
+    "plan": 1380056,
+    "opensNow": 75,
+    "opensPlan": 18,
+    "payNow": 0.336104,
+    "payPlan": 0.108691
+   },
+   "gokuhi": {
+    "now": 12778592,
+    "plan": 1767084,
+    "opensNow": 38,
+    "opensPlan": 9,
+    "payNow": 0.273896,
+    "payPlan": 0.0848856
+   },
+   "zetsumitsu": {
+    "now": 32579470,
+    "plan": 5531197,
+    "opensNow": 25,
+    "opensPlan": 6,
+    "payNow": 0.10743,
+    "payPlan": 0.0271189
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "倉庫管理室",
+   "key": "key_whs",
+   "name": "倉庫管理室の鍵",
+   "uses": 250,
+   "usesPlan": 35,
+   "buy": 3750000,
+   "sell": 2399022,
+   "buyPlan": 190000,
+   "sellPlan": 22800,
+   "boxes": 6,
+   "normal": {
+    "now": 7294335,
+    "plan": 376197,
+    "opensNow": 250,
+    "opensPlan": 35,
+    "payNow": 0.514098,
+    "payPlan": 0.505055
+   },
+   "kimitsu": {
+    "now": 11427025,
+    "plan": 658495,
+    "opensNow": 125,
+    "opensPlan": 18,
+    "payNow": 0.328169,
+    "payPlan": 0.288537
+   },
+   "gokuhi": {
+    "now": 15751847,
+    "plan": 883112,
+    "opensNow": 63,
+    "opensPlan": 9,
+    "payNow": 0.238067,
+    "payPlan": 0.215148
+   },
+   "zetsumitsu": {
+    "now": 38614653,
+    "plan": 3285995,
+    "opensNow": 42,
+    "opensPlan": 6,
+    "payNow": 0.0971134,
+    "payPlan": 0.0578211
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "変電所 制御室",
+   "key": "kc_white",
+   "name": "変電所制御室カード〈白〉",
+   "uses": 200,
+   "usesPlan": 25,
+   "buy": 4000000,
+   "sell": 1972554,
+   "buyPlan": 270000,
+   "sellPlan": 32400,
+   "boxes": 5,
+   "normal": {
+    "now": 3462130,
+    "plan": 823323,
+    "opensNow": 200,
+    "opensPlan": 25,
+    "payNow": 1.15536,
+    "payPlan": 0.327939
+   },
+   "kimitsu": {
+    "now": 5888048,
+    "plan": 1260128,
+    "opensNow": 100,
+    "opensPlan": 13,
+    "payNow": 0.679342,
+    "payPlan": 0.214264
+   },
+   "gokuhi": {
+    "now": 7502493,
+    "plan": 1673731,
+    "opensNow": 50,
+    "opensPlan": 7,
+    "payNow": 0.533156,
+    "payPlan": 0.161316
+   },
+   "zetsumitsu": {
+    "now": 17511083,
+    "plan": 3879401,
+    "opensNow": 34,
+    "opensPlan": 5,
+    "payNow": 0.228427,
+    "payPlan": 0.0695984
+   }
+  },
+  {
+   "map": "metro",
+   "room": "信号制御室",
+   "key": "kc_met_sig",
+   "name": "信号制御室カード〈緑〉",
+   "uses": 160,
+   "usesPlan": 25,
+   "buy": 4500000,
+   "sell": 1893652,
+   "buyPlan": 240000,
+   "sellPlan": 28800,
+   "boxes": 5,
+   "normal": {
+    "now": 3670726,
+    "plan": 845413,
+    "opensNow": 160,
+    "opensPlan": 25,
+    "payNow": 1.22592,
+    "payPlan": 0.283885
+   },
+   "kimitsu": {
+    "now": 6235094,
+    "plan": 1346642,
+    "opensNow": 80,
+    "opensPlan": 13,
+    "payNow": 0.721721,
+    "payPlan": 0.178221
+   },
+   "gokuhi": {
+    "now": 7746944,
+    "plan": 1702066,
+    "opensNow": 40,
+    "opensPlan": 7,
+    "payNow": 0.580874,
+    "payPlan": 0.141005
+   },
+   "zetsumitsu": {
+    "now": 17335013,
+    "plan": 3917702,
+    "opensNow": 27,
+    "opensPlan": 5,
+    "payNow": 0.25959,
+    "payPlan": 0.0612604
+   }
+  },
+  {
+   "map": "facility",
+   "room": "サーバー室",
+   "key": "kc_fac_srv",
+   "name": "研究棟サーバー室カード〈青〉",
+   "uses": 160,
+   "usesPlan": 25,
+   "buy": 6500000,
+   "sell": 2085272,
+   "buyPlan": 290000,
+   "sellPlan": 34800,
+   "boxes": 7,
+   "normal": {
+    "now": 6144351,
+    "plan": 1211663,
+    "opensNow": 160,
+    "opensPlan": 25,
+    "payNow": 1.05788,
+    "payPlan": 0.23934
+   },
+   "kimitsu": {
+    "now": 10856514,
+    "plan": 1866710,
+    "opensNow": 80,
+    "opensPlan": 13,
+    "payNow": 0.598719,
+    "payPlan": 0.155354
+   },
+   "gokuhi": {
+    "now": 15941623,
+    "plan": 2382381,
+    "opensNow": 40,
+    "opensPlan": 7,
+    "payNow": 0.407738,
+    "payPlan": 0.121727
+   },
+   "zetsumitsu": {
+    "now": 37918922,
+    "plan": 5195915,
+    "opensNow": 27,
+    "opensPlan": 5,
+    "payNow": 0.171418,
+    "payPlan": 0.0558131
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "駐屯地 武器庫",
+   "key": "key_arm",
+   "name": "駐屯地 武器庫の鍵",
+   "uses": 120,
+   "usesPlan": 20,
+   "buy": 9000000,
+   "sell": 7139946,
+   "buyPlan": 480000,
+   "sellPlan": 45000,
+   "boxes": 6,
+   "normal": {
+    "now": 1452781,
+    "plan": 286637,
+    "opensNow": 120,
+    "opensPlan": 20,
+    "payNow": 6.19501,
+    "payPlan": 1.67459
+   },
+   "kimitsu": {
+    "now": 1939175,
+    "plan": 370152,
+    "opensNow": 60,
+    "opensPlan": 10,
+    "payNow": 4.64115,
+    "payPlan": 1.29676
+   },
+   "gokuhi": {
+    "now": 2433603,
+    "plan": 462859,
+    "opensNow": 30,
+    "opensPlan": 5,
+    "payNow": 3.69822,
+    "payPlan": 1.03703
+   },
+   "zetsumitsu": {
+    "now": 4696708,
+    "plan": 769075,
+    "opensNow": 20,
+    "opensPlan": 4,
+    "payNow": 1.91624,
+    "payPlan": 0.624126
+   }
+  },
+  {
+   "map": "dam",
+   "room": "管理事務所 操作室",
+   "key": "kc_dm_ops",
+   "name": "操作室カード〈黄〉",
+   "uses": 160,
+   "usesPlan": 16,
+   "buy": 9500000,
+   "sell": 5940435,
+   "buyPlan": 640000,
+   "sellPlan": 45000,
+   "boxes": 8,
+   "normal": {
+    "now": 7671931,
+    "plan": 457472,
+    "opensNow": 160,
+    "opensPlan": 16,
+    "payNow": 1.23828,
+    "payPlan": 1.39899
+   },
+   "kimitsu": {
+    "now": 11952648,
+    "plan": 760709,
+    "opensNow": 80,
+    "opensPlan": 8,
+    "payNow": 0.794803,
+    "payPlan": 0.84132
+   },
+   "gokuhi": {
+    "now": 16417028,
+    "plan": 1007474,
+    "opensNow": 40,
+    "opensPlan": 4,
+    "payNow": 0.578667,
+    "payPlan": 0.635252
+   },
+   "zetsumitsu": {
+    "now": 39894465,
+    "plan": 3486516,
+    "opensNow": 27,
+    "opensPlan": 3,
+    "payNow": 0.238128,
+    "payPlan": 0.183564
+   }
+  },
+  {
+   "map": "harbor",
+   "room": "保税庫",
+   "key": "kc_hb_bond",
+   "name": "保税庫カード〈黄〉",
+   "uses": 160,
+   "usesPlan": 16,
+   "buy": 11000000,
+   "sell": 5483478,
+   "buyPlan": 680000,
+   "sellPlan": 45000,
+   "boxes": 5,
+   "normal": {
+    "now": 3726888,
+    "plan": 695645,
+    "opensNow": 160,
+    "opensPlan": 16,
+    "payNow": 2.95152,
+    "payPlan": 0.97751
+   },
+   "kimitsu": {
+    "now": 6040759,
+    "plan": 1052380,
+    "opensNow": 80,
+    "opensPlan": 8,
+    "payNow": 1.82096,
+    "payPlan": 0.646154
+   },
+   "gokuhi": {
+    "now": 7628001,
+    "plan": 1391225,
+    "opensNow": 40,
+    "opensPlan": 4,
+    "payNow": 1.44206,
+    "payPlan": 0.488778
+   },
+   "zetsumitsu": {
+    "now": 17494681,
+    "plan": 3241595,
+    "opensNow": 27,
+    "opensPlan": 3,
+    "payNow": 0.628763,
+    "payPlan": 0.209773
+   }
+  },
+  {
+   "map": "facility",
+   "room": "検体保管庫",
+   "key": "kc_fac_bio",
+   "name": "検体保管庫カード〈紫〉",
+   "uses": 120,
+   "usesPlan": 16,
+   "buy": 17500000,
+   "sell": 10053043,
+   "buyPlan": 920000,
+   "sellPlan": 45000,
+   "boxes": 8,
+   "normal": {
+    "now": 7109247,
+    "plan": 1371580,
+    "opensNow": 120,
+    "opensPlan": 16,
+    "payNow": 2.46158,
+    "payPlan": 0.670759
+   },
+   "kimitsu": {
+    "now": 11304548,
+    "plan": 2185508,
+    "opensNow": 60,
+    "opensPlan": 8,
+    "payNow": 1.54805,
+    "payPlan": 0.420955
+   },
+   "gokuhi": {
+    "now": 13592557,
+    "plan": 2687604,
+    "opensNow": 30,
+    "opensPlan": 4,
+    "payNow": 1.28747,
+    "payPlan": 0.342312
+   },
+   "zetsumitsu": {
+    "now": 34544337,
+    "plan": 7212372,
+    "opensNow": 20,
+    "opensPlan": 3,
+    "payNow": 0.506595,
+    "payPlan": 0.127559
+   }
+  },
+  {
+   "map": "metro",
+   "room": "保線指令室",
+   "key": "kc_met_ops",
+   "name": "保線指令室カード〈橙〉",
+   "uses": 120,
+   "usesPlan": 16,
+   "buy": 17500000,
+   "sell": 9367609,
+   "buyPlan": 850000,
+   "sellPlan": 45000,
+   "boxes": 9,
+   "normal": {
+    "now": 9665056,
+    "plan": 1387960,
+    "opensNow": 120,
+    "opensPlan": 16,
+    "payNow": 1.81065,
+    "payPlan": 0.61241
+   },
+   "kimitsu": {
+    "now": 14807580,
+    "plan": 2194534,
+    "opensNow": 60,
+    "opensPlan": 8,
+    "payNow": 1.18183,
+    "payPlan": 0.387326
+   },
+   "gokuhi": {
+    "now": 18559247,
+    "plan": 2770240,
+    "opensNow": 30,
+    "opensPlan": 4,
+    "payNow": 0.942926,
+    "payPlan": 0.306833
+   },
+   "zetsumitsu": {
+    "now": 44444474,
+    "plan": 7353413,
+    "opensNow": 20,
+    "opensPlan": 3,
+    "payNow": 0.39375,
+    "payPlan": 0.115593
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "機密保管庫",
+   "key": "kc_yellow",
+   "name": "保管庫キーカード〈黄〉",
+   "uses": 200,
+   "usesPlan": 16,
+   "buy": 20000000,
+   "sell": 13708696,
+   "buyPlan": 950000,
+   "sellPlan": 45000,
+   "boxes": 7,
+   "normal": {
+    "now": 7751506,
+    "plan": 1104204,
+    "opensNow": 200,
+    "opensPlan": 16,
+    "payNow": 2.58014,
+    "payPlan": 0.860348
+   },
+   "kimitsu": {
+    "now": 12605309,
+    "plan": 1791260,
+    "opensNow": 100,
+    "opensPlan": 8,
+    "payNow": 1.58663,
+    "payPlan": 0.530353
+   },
+   "gokuhi": {
+    "now": 15527977,
+    "plan": 2393069,
+    "opensNow": 50,
+    "opensPlan": 4,
+    "payNow": 1.288,
+    "payPlan": 0.39698
+   },
+   "zetsumitsu": {
+    "now": 38431798,
+    "plan": 6769547,
+    "opensNow": 34,
+    "opensPlan": 3,
+    "payNow": 0.520402,
+    "payPlan": 0.140334
+   }
+  },
+  {
+   "map": "harbor",
+   "room": "船長室",
+   "key": "kc_hb_capt",
+   "name": "船長室カード〈赤〉",
+   "uses": 100,
+   "usesPlan": 10,
+   "buy": 21000000,
+   "sell": 16564674,
+   "buyPlan": 1900000,
+   "sellPlan": 85000,
+   "boxes": 6,
+   "normal": {
+    "now": 5670055,
+    "plan": 1177649,
+    "opensNow": 100,
+    "opensPlan": 10,
+    "payNow": 3.70367,
+    "payPlan": 1.61338
+   },
+   "kimitsu": {
+    "now": 9403128,
+    "plan": 1833874,
+    "opensNow": 50,
+    "opensPlan": 5,
+    "payNow": 2.2333,
+    "payPlan": 1.03606
+   },
+   "gokuhi": {
+    "now": 12116415,
+    "plan": 2447714,
+    "opensNow": 25,
+    "opensPlan": 3,
+    "payNow": 1.73319,
+    "payPlan": 0.776234
+   },
+   "zetsumitsu": {
+    "now": 28964432,
+    "plan": 5873345,
+    "opensNow": 17,
+    "opensPlan": 2,
+    "payNow": 0.725027,
+    "payPlan": 0.323495
+   }
+  },
+  {
+   "map": "dam",
+   "room": "計測室",
+   "key": "kc_dm_gauge",
+   "name": "計測室カード〈赤〉",
+   "uses": 100,
+   "usesPlan": 10,
+   "buy": 21000000,
+   "sell": 16800000,
+   "buyPlan": 2000000,
+   "sellPlan": 85000,
+   "boxes": 6,
+   "normal": {
+    "now": 4732432,
+    "plan": 383080,
+    "opensNow": 100,
+    "opensPlan": 10,
+    "payNow": 4.43746,
+    "payPlan": 5.22084
+   },
+   "kimitsu": {
+    "now": 7642340,
+    "plan": 641962,
+    "opensNow": 50,
+    "opensPlan": 5,
+    "payNow": 2.74785,
+    "payPlan": 3.11545
+   },
+   "gokuhi": {
+    "now": 10583001,
+    "plan": 830522,
+    "opensNow": 25,
+    "opensPlan": 3,
+    "payNow": 1.98431,
+    "payPlan": 2.40812
+   },
+   "zetsumitsu": {
+    "now": 28527824,
+    "plan": 3076710,
+    "opensNow": 17,
+    "opensPlan": 2,
+    "payNow": 0.736123,
+    "payPlan": 0.650045
+   }
+  },
+  {
+   "map": "space",
+   "room": "試料保管庫",
+   "key": "kc_sp_vault",
+   "name": "試料保管庫カード〈黄〉",
+   "uses": 160,
+   "usesPlan": 16,
+   "buy": 22500000,
+   "sell": 6397391,
+   "buyPlan": 1100000,
+   "sellPlan": 45000,
+   "boxes": 4,
+   "normal": {
+    "now": 4205112,
+    "plan": 1720023,
+    "opensNow": 160,
+    "opensPlan": 16,
+    "payNow": 5.35063,
+    "payPlan": 0.639526
+   },
+   "kimitsu": {
+    "now": 5908345,
+    "plan": 2181370,
+    "opensNow": 80,
+    "opensPlan": 8,
+    "payNow": 3.80817,
+    "payPlan": 0.50427
+   },
+   "gokuhi": {
+    "now": 6790566,
+    "plan": 2522591,
+    "opensNow": 40,
+    "opensPlan": 4,
+    "payNow": 3.31342,
+    "payPlan": 0.43606
+   },
+   "zetsumitsu": {
+    "now": 16440624,
+    "plan": 4999711,
+    "opensNow": 27,
+    "opensPlan": 3,
+    "payNow": 1.36856,
+    "payPlan": 0.220013
+   }
+  },
+  {
+   "map": "space",
+   "room": "司令官室",
+   "key": "kc_sp_cmd",
+   "name": "司令官室カード〈赤〉",
+   "uses": 100,
+   "usesPlan": 10,
+   "buy": 26500000,
+   "sell": 19420652,
+   "buyPlan": 2550000,
+   "sellPlan": 85000,
+   "boxes": 4,
+   "normal": {
+    "now": 4974542,
+    "plan": 2257058,
+    "opensNow": 100,
+    "opensPlan": 10,
+    "payNow": 5.32712,
+    "payPlan": 1.12979
+   },
+   "kimitsu": {
+    "now": 8267910,
+    "plan": 3066437,
+    "opensNow": 50,
+    "opensPlan": 5,
+    "payNow": 3.20516,
+    "payPlan": 0.831584
+   },
+   "gokuhi": {
+    "now": 10897789,
+    "plan": 3740271,
+    "opensNow": 25,
+    "opensPlan": 3,
+    "payNow": 2.43169,
+    "payPlan": 0.681769
+   },
+   "zetsumitsu": {
+    "now": 18365142,
+    "plan": 6176473,
+    "opensNow": 17,
+    "opensPlan": 2,
+    "payNow": 1.44295,
+    "payPlan": 0.412857
+   }
+  },
+  {
+   "map": "metro",
+   "room": "特別室",
+   "key": "kc_met_suite",
+   "name": "ホテル特別室カード〈金〉",
+   "uses": 100,
+   "usesPlan": 10,
+   "buy": 37500000,
+   "sell": 30000000,
+   "buyPlan": 2800000,
+   "sellPlan": 85000,
+   "boxes": 8,
+   "normal": {
+    "now": 7604008,
+    "plan": 2603154,
+    "opensNow": 100,
+    "opensPlan": 10,
+    "payNow": 4.93161,
+    "payPlan": 1.07562
+   },
+   "kimitsu": {
+    "now": 11859737,
+    "plan": 3548726,
+    "opensNow": 50,
+    "opensPlan": 5,
+    "payNow": 3.16196,
+    "payPlan": 0.789016
+   },
+   "gokuhi": {
+    "now": 16036195,
+    "plan": 4360984,
+    "opensNow": 25,
+    "opensPlan": 3,
+    "payNow": 2.33846,
+    "payPlan": 0.642057
+   },
+   "zetsumitsu": {
+    "now": 28417289,
+    "plan": 7382882,
+    "opensNow": 17,
+    "opensPlan": 2,
+    "payNow": 1.31962,
+    "payPlan": 0.379256
+   }
+  },
+  {
+   "map": "facility",
+   "room": "所長室",
+   "key": "kc_fac_dir",
+   "name": "所長室カード〈黒〉",
+   "uses": 100,
+   "usesPlan": 10,
+   "buy": 40000000,
+   "sell": 32000000,
+   "buyPlan": 3100000,
+   "sellPlan": 85000,
+   "boxes": 9,
+   "normal": {
+    "now": 8666204,
+    "plan": 2659420,
+    "opensNow": 100,
+    "opensPlan": 10,
+    "payNow": 4.61563,
+    "payPlan": 1.16567
+   },
+   "kimitsu": {
+    "now": 13646753,
+    "plan": 3642563,
+    "opensNow": 50,
+    "opensPlan": 5,
+    "payNow": 2.9311,
+    "payPlan": 0.851049
+   },
+   "gokuhi": {
+    "now": 18078880,
+    "plan": 4497797,
+    "opensNow": 25,
+    "opensPlan": 3,
+    "payNow": 2.21253,
+    "payPlan": 0.689226
+   },
+   "zetsumitsu": {
+    "now": 32483901,
+    "plan": 7694345,
+    "opensNow": 17,
+    "opensPlan": 2,
+    "payNow": 1.23138,
+    "payPlan": 0.402893
+   }
+  },
+  {
+   "map": "outskirts",
+   "room": "サーバー室",
+   "key": "kc_red",
+   "name": "サーバー室キーカード〈赤〉",
+   "uses": 100,
+   "usesPlan": 10,
+   "buy": 50000000,
+   "sell": 35414130,
+   "buyPlan": 3200000,
+   "sellPlan": 85000,
+   "boxes": 9,
+   "normal": {
+    "now": 6358303,
+    "plan": 2826128,
+    "opensNow": 100,
+    "opensPlan": 10,
+    "payNow": 7.86373,
+    "payPlan": 1.13229
+   },
+   "kimitsu": {
+    "now": 10057954,
+    "plan": 3953968,
+    "opensNow": 50,
+    "opensPlan": 5,
+    "payNow": 4.97119,
+    "payPlan": 0.809314
+   },
+   "gokuhi": {
+    "now": 13034184,
+    "plan": 4926805,
+    "opensNow": 25,
+    "opensPlan": 3,
+    "payNow": 3.83607,
+    "payPlan": 0.649508
+   },
+   "zetsumitsu": {
+    "now": 26486837,
+    "plan": 9530724,
+    "opensNow": 17,
+    "opensPlan": 2,
+    "payNow": 1.88773,
+    "payPlan": 0.335756
+   }
+  }
+ ],
+ "bossRaid": {
+  "normal/outskirts": {
+   "fee": 563000,
+   "cash": 211706,
+   "now": 4939785,
+   "plan": 988699
+  },
+  "normal/facility": {
+   "fee": 675000,
+   "cash": 254511,
+   "now": 4170084,
+   "plan": 1023864
+  },
+  "normal/metro": {
+   "fee": 750000,
+   "cash": 284114,
+   "now": 4554965,
+   "plan": 1067455
+  },
+  "normal/harbor": {
+   "fee": 825000,
+   "cash": 309440,
+   "now": 4739641,
+   "plan": 1042754
+  },
+  "normal/dam": {
+   "fee": 900000,
+   "cash": 346163,
+   "now": 4540050,
+   "plan": 1187756
+  },
+  "normal/space": {
+   "fee": 975000,
+   "cash": 359538,
+   "now": 4279246,
+   "plan": 1100411
+  },
+  "kimitsu/outskirts": {
+   "fee": 1313000,
+   "cash": 1232190,
+   "now": 13600285,
+   "plan": 3104396
+  },
+  "kimitsu/facility": {
+   "fee": 1575000,
+   "cash": 1427413,
+   "now": 13473114,
+   "plan": 3325020
+  },
+  "kimitsu/metro": {
+   "fee": 1750000,
+   "cash": 1654620,
+   "now": 15507027,
+   "plan": 3673752
+  },
+  "kimitsu/harbor": {
+   "fee": 1925000,
+   "cash": 1784210,
+   "now": 15516566,
+   "plan": 3820833
+  },
+  "kimitsu/dam": {
+   "fee": 2100000,
+   "cash": 1973051,
+   "now": 15531217,
+   "plan": 3861375
+  },
+  "kimitsu/space": {
+   "fee": 2275000,
+   "cash": 2167066,
+   "now": 16520168,
+   "plan": 4277613
+  },
+  "gokuhi/outskirts": {
+   "fee": 3000000,
+   "cash": 4126280,
+   "now": 29576970,
+   "plan": 7606438
+  },
+  "gokuhi/facility": {
+   "fee": 3600000,
+   "cash": 5081400,
+   "now": 30174485,
+   "plan": 8588755
+  },
+  "gokuhi/metro": {
+   "fee": 4000000,
+   "cash": 5511224,
+   "now": 31070501,
+   "plan": 8962292
+  },
+  "gokuhi/harbor": {
+   "fee": 4400000,
+   "cash": 6104645,
+   "now": 31696673,
+   "plan": 9753241
+  },
+  "gokuhi/dam": {
+   "fee": 4800000,
+   "cash": 6689608,
+   "now": 33043101,
+   "plan": 10549451
+  },
+  "gokuhi/space": {
+   "fee": 5200000,
+   "cash": 7324136,
+   "now": 31459218,
+   "plan": 10835124
+  },
+  "zetsumitsu/outskirts": {
+   "fee": 6000000,
+   "cash": 8480256,
+   "now": 46353485,
+   "plan": 12999832
+  },
+  "zetsumitsu/facility": {
+   "fee": 7200000,
+   "cash": 10365728,
+   "now": 47668054,
+   "plan": 14945506
+  },
+  "zetsumitsu/metro": {
+   "fee": 8000000,
+   "cash": 11589880,
+   "now": 49526703,
+   "plan": 16430618
+  },
+  "zetsumitsu/harbor": {
+   "fee": 8800000,
+   "cash": 13016904,
+   "now": 50523879,
+   "plan": 17721745
+  },
+  "zetsumitsu/dam": {
+   "fee": 9600000,
+   "cash": 13490560,
+   "now": 51685040,
+   "plan": 18076640
+  },
+  "zetsumitsu/space": {
+   "fee": 10400000,
+   "cash": 15011144,
+   "now": 52566547,
+   "plan": 19843792
+  }
+ },
+ "starter": {
+  "money": 75000,
+  "netWorth": 309775,
+  "sellNow": 210594,
+  "sellPlan": 87490,
+  "entryNow": 124075,
+  "entryPlan": 121000
+ },
+ "arbitrage": [],
+ "arbitrageMax": 0.691235,
+ "craft": [
+  {
+   "id": "r_9fmj",
+   "out": "9x19mm PSO×60",
+   "buy": 7128,
+   "raw": 4400,
+   "sell": 600,
+   "shop": 1800
+  },
+  {
+   "id": "r_band",
+   "out": "包帯×2",
+   "buy": 4860,
+   "raw": 3000,
+   "sell": 1600,
+   "shop": 4000
+  },
+  {
+   "id": "r_556",
+   "out": "5.56mm RRLP×60",
+   "buy": 9396,
+   "raw": 5800,
+   "sell": 960,
+   "shop": 2700
+  },
+  {
+   "id": "r_slug",
+   "out": "12ゲージ Slug GT×20",
+   "buy": 7128,
+   "raw": 4400,
+   "sell": 920,
+   "shop": 2600
+  },
+  {
+   "id": "r_kit",
+   "out": "応急キット×1",
+   "buy": 8100,
+   "raw": 4600,
+   "sell": 2800,
+   "shop": 7000
+  },
+  {
+   "id": "r_556ap",
+   "out": "5.56mm M855×60",
+   "buy": 29646,
+   "raw": 18300,
+   "sell": 5460,
+   "shop": 15600
+  },
+  {
+   "id": "r_762ap",
+   "out": "7.62mm PS×40",
+   "buy": 34506,
+   "raw": 21300,
+   "sell": 4200,
+   "shop": 12000
+  },
+  {
+   "id": "r_supp9",
+   "out": "Obsidian 9 サプレッサー×1",
+   "buy": 22518,
+   "raw": 13900,
+   "sell": 4800,
+   "shop": 12500
+  },
+  {
+   "id": "r_surg",
+   "out": "外科キット×1",
+   "buy": 28512,
+   "raw": 16900,
+   "sell": 4800,
+   "shop": 12000
+  },
+  {
+   "id": "r_84ap",
+   "out": ".338ラプア FMJ+×30",
+   "buy": 51354,
+   "raw": 31700,
+   "sell": 10980,
+   "shop": 31350
+  },
+  {
+   "id": "r_4x",
+   "out": "TR24 1–4倍ショートスコープ×1",
+   "buy": 55890,
+   "raw": 34500,
+   "sell": 6800,
+   "shop": 18000
+  },
+  {
+   "id": "r_supp556",
+   "out": "SOCOM556-RC2 サプレッサー×1",
+   "buy": 40500,
+   "raw": 25000,
+   "sell": 8400,
+   "shop": 22000
+  },
+  {
+   "id": "r_8x",
+   "out": "Mark 4 MR/T 2.5–8倍スコープ×1",
+   "buy": 85536,
+   "raw": 52800,
+   "sell": 16500,
+   "shop": 43500
+  },
+  {
+   "id": "r_47fmj",
+   "out": "4.7x30mm FMJ ST×60",
+   "buy": 29646,
+   "raw": 18300,
+   "sell": 4920,
+   "shop": 14100
+  },
+  {
+   "id": "r_9ss",
+   "out": "9x19mm PBP×40",
+   "buy": 29646,
+   "raw": 18300,
+   "sell": 5680,
+   "shop": 16200
+  },
+  {
+   "id": "r_12sabot",
+   "out": "12ゲージ Slug AP-20×40",
+   "buy": 34182,
+   "raw": 21100,
+   "sell": 9720,
+   "shop": 27800
+  },
+  {
+   "id": "r_11sc",
+   "out": ".44マグナム AP×40",
+   "buy": 29646,
+   "raw": 18300,
+   "sell": 6920,
+   "shop": 19800
+  },
+  {
+   "id": "r_556m",
+   "out": "5.56mm M855A1×40",
+   "buy": 36774,
+   "raw": 22700,
+   "sell": 8120,
+   "shop": 23200
+  },
+  {
+   "id": "r_762m",
+   "out": "7.62mm BP×40",
+   "buy": 51354,
+   "raw": 31700,
+   "sell": 9320,
+   "shop": 26600
+  },
+  {
+   "id": "r_68fmj",
+   "out": "6.8x51mm FMJ×40",
+   "buy": 47952,
+   "raw": 29600,
+   "sell": 10160,
+   "shop": 29000
+  },
+  {
+   "id": "r_47ap",
+   "out": "4.7x30mm FMJ SX×40",
+   "buy": 33372,
+   "raw": 20600,
+   "sell": 7280,
+   "shop": 20800
+  },
+  {
+   "id": "r_9g",
+   "out": "9x19mm 7N21×40",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 12240,
+   "shop": 35000
+  },
+  {
+   "id": "r_556g",
+   "out": "5.56mm M995×40",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 17520,
+   "shop": 50000
+  },
+  {
+   "id": "r_762g",
+   "out": "7.62mm AP×30",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 15120,
+   "shop": 43200
+  },
+  {
+   "id": "r_11g",
+   "out": ".44マグナム Super×30",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 11130,
+   "shop": 31800
+  },
+  {
+   "id": "r_12apz",
+   "out": "12ゲージ Slug APZ×30",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 15750,
+   "shop": 45000
+  },
+  {
+   "id": "r_84g",
+   "out": ".338ラプア API×20",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 15760,
+   "shop": 45000
+  },
+  {
+   "id": "r_68g",
+   "out": "6.8x51mm Hybrid×30",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 16380,
+   "shop": 46800
+  },
+  {
+   "id": "r_47g",
+   "out": "4.7x30mm AP SX×30",
+   "buy": 53622,
+   "raw": 33100,
+   "sell": 11820,
+   "shop": 33750
+  },
+  {
+   "id": "r_68hyb",
+   "out": "6.8x51mm AP×15",
+   "buy": 85050,
+   "raw": 52500,
+   "sell": 16410,
+   "shop": 46875
+  },
+  {
+   "id": "r_84hyb",
+   "out": ".338ラプア AP×10",
+   "buy": 204768,
+   "raw": 126400,
+   "sell": 15750,
+   "shop": 45000
+  },
+  {
+   "id": "r_47hyb",
+   "out": "4.7x30mm Ultra SX×15",
+   "buy": 85050,
+   "raw": 52500,
+   "sell": 11820,
+   "shop": 33750
+  }
+ ],
+ "fund": [
+  [
+   1,
+   "300",
+   "30,000",
+   "100",
+   "432,000"
+  ],
+  [
+   2,
+   "800",
+   "96,000",
+   "120",
+   "1,152,000"
+  ],
+  [
+   3,
+   "2,500",
+   "240,000",
+   "96",
+   "3,600,000"
+  ],
+  [
+   4,
+   "4,900",
+   "420,000",
+   "86",
+   "7,056,000"
+  ],
+  [
+   5,
+   "9,600",
+   "720,000",
+   "75",
+   "13,824,000"
+  ]
+ ]
+}
