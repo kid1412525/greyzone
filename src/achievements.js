@@ -55,6 +55,7 @@ const V = {
   bTenbin: (p, g) => g.s.bossBy.b_tenbin || 0,   // 宇宙基地 (src/boss-tenbin.js)
   bShiranui: (p, g) => g.s.bossBy.b_shiranui || 0,   // 霧ヶ崎旧市街 (src/boss-shiranui.js)
   bKumabachi: (p, g) => g.s.bossBy.b_kumabachi || 0,   // 灰沢ダム (src/boss-kumabachi.js)
+  bNowaki: (p, g) => g.s.bossBy.b_nowaki || 0,   // 天ノ岬射場 (src/boss-nowaki.js)
   bGesshoku: (p, g) => g.s.bossBy.b_gesshoku || 0,   // 宇宙基地 (src/maps/space.js)
   wops: (p) => p.stats?.wops?.clears | 0,   // 特殊作戦 clears (src/weekly-ops.js)
   bossRaid: (p) => p.bossRaid?.clears || 0,   // ボスレイド (src/boss-raid.js)
@@ -145,6 +146,7 @@ const BASE = [
   A('bossTnb', 'boss', 2, '釣り合い', 'OFF BALANCE', '重力技師「天秤」を撃破する', 'bTenbin', 1, { title: ['地に足のついた者', 'GROUNDED'], money: 140000 }),
   A('bossSrn', 'boss', 2, '鎮火', 'FIRE OUT', '火消し頭「不知火」を撃破する', 'bShiranui', 1, { title: ['鎮火報告', 'FIRE OUT'], money: 120000 }),
   A('bossKmb', 'boss', 2, '採蜜', 'HONEY HARVEST', '蜂飼い「熊蜂」を撃破する', 'bKumabachi', 1, { title: ['刺されない人', 'UNSTUNG'], money: 130000 }),
+  A('bossNwk', 'boss', 2, '快晴', 'CLEAR SKIES', '気象班長「野分」を撃破する', 'bNowaki', 1, { title: ['風を読む者', 'WEATHERPROOF'], money: 140000 }),
   A('boss4', 'boss', 3, '七将討伐', 'SEVEN WARLORDS', '7 種類のボスを撃破する', 'bossKinds', 7, { title: ['七将殺し', 'WARLORD BANE'], money: 500000 }),
   A('boss5', 'boss', 3, '討ち漏らしなし', 'NO WARLORD LEFT', 'すべての種類のボスを撃破する', 'bossKinds', () => Object.keys(BOSS_KINDS).length, { title: ['討ち漏らしなし', 'NO WARLORD LEFT'], money: 800000 }),   // a function: the other bosses sign up in BOSS_KINDS after this file has been read, and a new boss raises the goal
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 150000 }),
@@ -360,7 +362,7 @@ function retroSeed(profile, g) {
   const s = st(profile);
   g.s.extracts = Math.max(g.s.extracts, s.survived || 0);
   g.s.boss = Math.max(g.s.boss, s.bossKills || 0);
-  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio', ymn: 'b_yamanari', gsk: 'b_gesshoku', szr: 'b_suzuran', mgr: 'b_mogura', fka: 'b_fuka', hkn: 'b_hakuen', skm: 'b_sekimori', ori: 'b_orihime', kmb: 'b_kumabachi', srn: 'b_shiranui', tnb: 'b_tenbin', rsn: 'b_rashin', yak: 'b_yako', rai: 'b_raicho' };
+  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio', ymn: 'b_yamanari', gsk: 'b_gesshoku', szr: 'b_suzuran', mgr: 'b_mogura', fka: 'b_fuka', hkn: 'b_hakuen', skm: 'b_sekimori', ori: 'b_orihime', nwk: 'b_nowaki', kmb: 'b_kumabachi', srn: 'b_shiranui', tnb: 'b_tenbin', rsn: 'b_rashin', yak: 'b_yako', rai: 'b_raicho' };
   for (const [k, n] of Object.entries(s.bossKillsBy || {})) if (BY[k]) g.s.bossBy[BY[k]] = Math.max(g.s.bossBy[BY[k]] || 0, n);
 }
 

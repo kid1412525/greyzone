@@ -242,6 +242,12 @@ export const LOOK = {
     const out = [{ ...p('b_overall', { 1: '#a39a78', 2: '#a39a78', 3: '#8d8465', 4: '#2a241c', 5: glove('#7a4f22') }), weave: 2 }, p('h_balaclava', '#14120f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#7a4f22');
     return body({ bind: 'overall', list: out }, r, { build: [1.09, { wide: 1.18, chest: [1.18, 1.16], belly: [1.18, 1.28], hips: [1.14, 1.14], arm: 1.22, leg: 1.16, neck: 1.14 }], stand: { ready: 1 }, dirt: [0.5, 0.65], more: { wide: 1.6, neck: 0.02, kneel: 0 } });
   },
+  /** 「野分」: a pale blue storm coat, hood up, orange scarf, snow goggles (mast, cups and balloons: boss-nowaki.js); his observers in the same blue, darker. */
+  weather(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#4c6a7a', pants: '#39434a', gloves: '#2c2f31', armour: '#3a444a', helmet: '#b9b8ae', rig: '#353e43', bag: '#4a555a', band: '#c2552a', both: true, boots: '#1d1e1f', noHat: true, high: 1, body: { build: { mid: 2, tall: 2, small: 1 }, dirt: [0.35, 0.6] } }); if (!o.has) o.list.push(p('hood', '#4c6a7a')); o.list.push(p('facecloth', '#2e383e')); return o; }
+    const o = soldier(b, r, { face: 'face_h', top: '#6f95a8', pants: '#333c44', gloves: '#26292b', armour: '#37424a', noHelmet: true, noHat: true, noBag: true, band: '#c9562a', both: true, boots: '#18191a', high: 1, body: { build: [1.06, { wide: 1.03, chest: [1.03, 1.04], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.02, neck: 1.0 }], stand: { ready: 1 }, dirt: [0.35, 0.5], more: { kneel: 0 } } });
+    o.list.push(p('hood', '#6f95a8'), p('beard', hair('#6a655c', 0.4)), p('gog_snow', { 1: [0.10, 0.06, 0.02], 2: '#c9562a', 3: '#1b1d1f' }), p('scarf', '#b5481f')); return o;
+  },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }
