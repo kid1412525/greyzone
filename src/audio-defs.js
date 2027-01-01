@@ -130,8 +130,8 @@ export const SAMPLES = {
   door_locked: { set: 'door_locked', lv: -18.5, ref: 3, reverb: 0.26, vary: 0.04 },
   lockpick: { set: 'lockpick', lv: -17, ref: 2.5, reverb: 0.08, vary: 0.06 },
   door_unlock: { set: 'door_unlock', lv: -17, ref: 2.5, reverb: 0.26, vary: 0.03 },
-  keycard_ok: { set: 'card_ok', lv: -12.5, ref: 3, reverb: 0.08, vary: 0 },
-  keycard_deny: { set: 'card_deny', lv: -13.5, ref: 3, reverb: 0.08, vary: 0 },
+  keycard_ok: { set: 'r_card_ok', lv: -14, ref: 3, reverb: 0.08, vary: 0 },
+  keycard_deny: { set: 'r_card_deny', lv: -15, ref: 3, reverb: 0.08, vary: 0 },
   shutter: { set: 'shutter', lv: -12, ref: 4, reverb: 0.18, vary: 0.03 },
   // ---- explosives
   explosion: { set: (o, c) => (c.d > 55 ? ['boom_far', 'boom'] : 'boom'), lv: -2.0, trim: (o, c) => (c.d > 55 ? 3.4 : 0), ref: 16, reverb: 0.20, vary: 0.05, duck: 16, eq: BLAST },
@@ -145,8 +145,8 @@ export const SAMPLES = {
   zip: { set: 'zip', lv: -18.6, ui: true, menu: true, vary: 0.03 },
   buy: { set: 'buy', lv: -16.6, ui: true, menu: true, vary: 0 },
   sell: { set: 'sell', lv: -17.6, ui: true, menu: true, vary: 0 },
-  extract_start: { set: 'ex_start', lv: -12, ui: true, vary: 0 },
-  extract_tick: { set: 'ex_tick', lv: -15, ui: true, vary: 0 },
+  extract_start: { set: 'r_ex_start', lv: -12.5, ui: true, vary: 0 },
+  extract_tick: { set: 'r_ex_tick', lv: -19, ui: true, vary: 0 },
   extract_done: { set: 'mus_extract', lv: -13.8, ui: true, vary: 0 },
   achievement: { set: 'mus_achieve', lv: -10, ui: true, vary: 0 },
   raid_start: { set: 'mus_deploy', lv: -11.7, vary: 0, reverb: 0 },
@@ -157,7 +157,7 @@ export const SAMPLES = {
   gen_pull: { set: 'gen_pull', lv: -10, ref: 3, reverb: 0.10 },
   gen_run: { set: 'gen_run', lv: -14, ref: 4, reverb: 0.10 },
   mapevent_radio: { set: 'radio', lv: -14, vary: 0 },
-  mapevent_power: { set: 'power', lv: -10, vary: 0, reverb: 0.15 },
+  mapevent_power: { set: 'r_power', lv: -10, vary: 0, reverb: 0.15 },
   boss_drum: { set: 'drum', lv: -15, ref: 14, reverb: 0.25, vary: 0.02 },
   hb_horn: { set: 'ship_horn', lv: -6, ref: 60, reverb: 0.20, vary: 0.02 },
   hb_gull: { set: 'gull', lv: -15, ref: 14, reverb: 0.10, vary: 0.06 },
@@ -193,6 +193,46 @@ export const SAMPLES = {
   sp_o2low: { set: 'sp_o2low', lv: -11, reverb: 0, vary: 0, prio: 5, ui: true },
   sp_o2fill: { set: 'sp_o2fill', lv: -12, reverb: 0, vary: 0, prio: 4, ui: true },
   sp_radio: { set: 'sp_radio', lv: -13, reverb: 0, vary: 0.02, prio: 4, ui: true },
+  // ---- searching: an item appears (rarity.js). The rarer, the longer and the more instruments; sets named r_* come from tools/audio/real.py
+  reveal0: { set: 'r_reveal0', lv: -18, ui: true },
+  reveal1: { set: 'r_reveal1', lv: -15.5, ui: true },
+  reveal2: { set: 'r_reveal2', lv: -13.5, ui: true },
+  reveal3: { set: 'r_reveal3', lv: -11.5, ui: true },
+  reveal4: { set: 'r_reveal4', lv: -9, ui: true },
+  reveal5: { set: 'r_reveal5', lv: -7, ui: true },
+  laser_lock: { set: 'r_laser', lv: -17, ui: true },
+  // night vision (weather.js) and the story's radio (story-ui.js)
+  nvg_on: { set: 'r_nvg_on', lv: -18, ui: true, vary: 0 },
+  nvg_off: { set: 'r_nvg_off', lv: -18, ui: true, vary: 0 },
+  radio_static: { set: 'r_radio_static', lv: -17, ui: true, vary: 0.02 },
+  radio_blip: { set: 'r_radio_blip', lv: -17, ui: true, vary: 0 },
+  // ---- bosses and the dam's own sounds (prio, reverb, ref, vary: those of the synth definitions)
+  fk_bubbles: { set: 'r_fk_bubbles', lv: -18 },
+  fk_splash: { set: 'r_fk_splash', lv: -9 },
+  fk_wind: { set: 'r_fk_wind', lv: -12 },
+  fk_shot: { set: 'r_fk_shot', lv: -4 },
+  mg_lid: { set: 'r_mg_lid', lv: -10 },
+  mg_rattle: { set: 'r_mg_rattle', lv: -14 },
+  mg_bell: { set: 'r_mg_bell', lv: -8 },
+  or_chirp: { set: 'r_or_chirp', lv: -17 },
+  or_charge: { set: 'r_or_charge', lv: -14 },
+  or_beam: { set: 'r_or_beam', lv: -13 },
+  or_mend: { set: 'r_or_mend', lv: -18.5 },
+  or_down: { set: 'r_or_down', lv: -13.5 },
+  sk_siren: { set: 'r_sk_siren', lv: -7 },
+  sk_valve: { set: 'r_sk_valve', lv: -16 },
+  sk_wave: { set: 'r_sk_wave', lv: -7.5 },
+  sk_shut: { set: 'r_sk_shut', lv: -14 },
+  sz_glass: { set: 'r_sz_glass', lv: -13 },
+  sz_ampoule: { set: 'r_sz_ampoule', lv: -19 },
+  bl_whistle: { set: 'r_bl_whistle', lv: -2 },
+  dm_roar: { set: 'r_dm_roar', lv: -23.5 },
+  dm_river: { set: 'r_dm_river', lv: -23.5 },
+  dm_hum: { set: 'r_dm_hum', lv: -28 },
+  dm_bird: { set: 'r_dm_bird', lv: -21 },
+  dm_siren: { set: 'r_dm_siren', lv: -16 },
+  dm_lift: { set: 'r_dm_lift', lv: -24 },
+  dm_clunk: { set: 'r_dm_clunk', lv: -15 },
   // ---- ダム (dam.js registers these; recordings where there are some)
   dm_crow: { set: 'spot_crow', lv: -18, vary: 0.05 },
   dm_drip: { set: 'spot_drip', lv: -22, vary: 0.06 },
@@ -212,8 +252,8 @@ export const MUSIC = {
   boss: { sets: ['mus_bossraid_low', 'mus_bossraid_high', 'mus_bossraid_fin'], lv: -11 },      // ボスレイド; the third layer is for the second form of the last boss
 };
 
-export const LOAD_FIRST = ['ui', 'mus_lobby_a', 'amb_hideout'];
-export const LOAD_NEXT = ['ir', 'guns1', 'hands', 'steps', 'hits', 'foley', 'guns2', 'foes', 'voice', 'boom', 'stings', 'spots'];
+export const LOAD_FIRST = ['ui', 'x_ui', 'mus_lobby_a', 'amb_hideout'];
+export const LOAD_NEXT = ['x_ui', 'ir', 'guns1', 'hands', 'steps', 'hits', 'foley', 'guns2', 'foes', 'voice', 'boom', 'stings', 'spots', 'x_world'];
 /** … and only into the browser's cache: what a raid needs besides, by map. */
 export const LATER = ['mus_explore', 'mus_combat', 'mus_bossraid', 'tail_in', 'tail_urban', 'tail_field', 'tail_snow', 'tail_deep', 'spots_deep', 'amb_shell'];
 
