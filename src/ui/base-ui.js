@@ -3,6 +3,7 @@
 // timers, workbench recipes, fund terminal, mailbox, insurance
 // status, plus the post-raid insurance/base summary block.
 // ============================================================
+import { mountPrestige } from './prestige-ui.js';
 import { purchase } from '../econ-funds.js';
 import { rarityColor } from '../rarity.js';
 import { def } from '../items.js';
@@ -156,8 +157,13 @@ export function mountBase(body, hideout) {
       </section>`;
   }
 
-  const subs = () => `<div class="bz-subs"><button type="button" data-bz-sub="fac" class="${hideout.baseSub === 'decor' ? '' : 'on'}">施設</button><button type="button" data-bz-sub="decor" class="${hideout.baseSub === 'decor' ? 'on' : ''}">模様替え</button></div>`;
+  const subs = () => `<div class="bz-subs"><button type="button" data-bz-sub="fac" class="${hideout.baseSub === 'decor' || hideout.baseSub === 'prestige' ? '' : 'on'}">施設</button><button type="button" data-bz-sub="prestige" class="${hideout.baseSub === 'prestige' ? 'on' : ''}">名品</button><button type="button" data-bz-sub="decor" class="${hideout.baseSub === 'decor' ? 'on' : ''}">模様替え</button></div>`;
   function render() {
+    if (hideout.baseSub === 'prestige') {   // 超高額の名品 (src/prestige.js)
+      root.innerHTML = `<div class="gz-rec-head"><b>拠点</b><em>BASE</em>${subs()}<span>称号が手に入る高額の名品 · 強さは変わらない</span></div><div data-pr-host></div>`;
+      mountPrestige(root.querySelector('[data-pr-host]'), hideout);
+      return;
+    }
     if (hideout.baseSub === 'decor') {   // 模様替え: the decor shop owns the view (src/ui/decor-ui.js)
       if (!root.querySelector('.dc-host')) {
         root.innerHTML = `<div class="gz-rec-head"><b>拠点</b><em>BASE</em>${subs()}<span>拠点を好きに飾る · 見た目だけ</span></div><div class="dc-host" data-dc-host></div>`;
@@ -204,15 +210,15 @@ export function mountBase(body, hideout) {
     const t = e.target;
     const sub = t.closest('[data-bz-sub]');
     if (sub) {
-      const v = sub.dataset.bzSub === 'decor' ? 'decor' : 'fac';
-      if (v === (hideout.baseSub === 'decor' ? 'decor' : 'fac')) return;
+      const v = sub.dataset.bzSub;
+      if (v === (hideout.baseSub || 'fac')) return;
       hideout.sfx('uiClick');
       if (v !== 'decor') leaveDecor(hideout);
       hideout.baseSub = v;
       render();
       return;
     }
-    if (root.querySelector('.dc-host')) return;   // the decor shop handles its own clicks
+    if (root.querySelector('.dc-host') || root.querySelector('[data-pr-host]')) return;   // the decor shop / 名品 handle their own clicks
     const b1 = t.closest('[data-bz-buy1]');
     if (b1) {
       if (buyMats(p, [{ id: b1.dataset.bzBuy1, n: 1 }])) { hideout.sfx('buy'); toast(`${itemName(b1.dataset.bzBuy1)} を購入`, 'good'); changed(); }
