@@ -28,6 +28,7 @@ export function exportSave(game) {
 }
 
 export function importSave(game) {
+  if (game?.rangeMode) { toast('射撃場・訓練を出てから読み込んでください', 'warn'); return; }
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {

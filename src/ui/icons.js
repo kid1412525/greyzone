@@ -616,7 +616,7 @@ const LOOT = {
     <path d="M26 23 L35 32" stroke="${C}" stroke-width="2.5"/>
     <rect x="12" y="37" width="26" height="4" fill="#b03a3a"/>`),
   l_diamond: () => svg(50, 50, `
-    <path d="M14 12 h22 l9 11 -20 22 -20 -22 z" fill="#e8323c"/>
+    <g class="gz-dia-mark"></g><path d="M14 12 h22 l9 11 -20 22 -20 -22 z" fill="#e8323c"/>
     <path d="M5 23 h40 M14 12 l6 11 5 -11 5 11 6 -11 M20 23 l5 22 5 -22" fill="none" stroke="#7a1018" stroke-width="1.3" opacity="0.75"/>
     <path d="M14 12 l6 11 -15 0 z" fill="#ff8a8f" opacity="0.55"/><path d="M25 12 l5 11 h-10 z" fill="#ffd0d3" opacity="0.5"/>
     <path d="M9 9 l2 -4 2 4 -2 4z M40 6 l1.5 -3 1.5 3 -1.5 3z" fill="#fff" opacity="0.85"/>`),

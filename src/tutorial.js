@@ -1,17 +1,20 @@
 // ============================================================
 // GREYZONE — tutorial (チュートリアル).
 //  * Lobby tour: first time the hideout shows, a spotlight walks through the main screens.
-//  * First-raid checklist: a HUD card lists the basic actions; each ticks off when you do it.
+//  * First-raid goals: the instructor's radio card shows the current goal only; each completes when you do it.
 // Flags in localStorage (gz_tut_lobby / gz_tut_raid); settings can restart both.
-// Hooks: main.js (construct, tick in updateRaid, onRaidStart / onRaidEnd), settings-ui.js (restart button).
+// 教官の通信枠は src/instructor.js、射撃場を使う訓練は src/training.js。
+// Hooks: main.js (construct, tick in updateRaid, onRaidStart / onRaidEnd), settings-ui.js (restart / training), shell.js (訓練).
 // ============================================================
 import { bindKey } from './settings.js';
+import { RadioPanel, INSTRUCTOR, portraitHTML, key, npcHidden, setNpcHidden, trainingRecord } from './instructor.js';
+import { TRAIN_STEP_IDS } from './instructor.js';
 import './ui/tutorial.css';
 
 const LS_LOBBY = 'gz_tut_lobby', LS_RAID = 'gz_tut_raid';
 const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
-const K = (a) => `<kbd>${bindKey(a) || a}</kbd>`;
+const K = (a) => key(a);
 
 // ------------------------------------------------------------ lobby tour
 const LOBBY_STEPS = [
@@ -21,7 +24,7 @@ const LOBBY_STEPS = [
   { sel: '[data-tab="trader"]', title: '商人', body: () => '武器・弾・装備を<b>買う</b>、拾った物を<b>売る</b>場所。取引するほど信頼度が上がり、品揃えと値段が良くなる。' },
   { sel: '[data-tab="tasks"]', title: '依頼', body: () => '商人からの依頼。達成すると<b>お金・経験値・アイテム</b>がもらえる。納品は買った物でもOK。' },
   { sel: '[data-tab="base"]', title: '拠点', body: () => '拠点の施設を強化すると、倉庫が広がったりお金を生産したりできる。' },
-  { sel: '[data-deploy]', title: '出撃', body: () => '準備ができたらここから出撃。最初のレイドでは<b>やることリスト</b>が画面左に出るので、その通りに操作してみよう。' },
+  { sel: '[data-deploy]', title: '出撃', body: () => '準備ができたらここから出撃。最初のレイドでは<b>今の目標</b>が画面左に1件ずつ出る。先に射撃場で練習したい時は「訓練を受ける」。' },
 ];
 
 class LobbyTour {
@@ -40,6 +43,7 @@ class LobbyTour {
       const a = b.dataset.tut;
       if (a === 'next') this.go(this.i + 1);
       else if (a === 'prev') this.go(this.i - 1);
+      else if (a === 'train') { this.finish(); this.game.tutorial.openTraining(); }
       else this.finish();
     });
     this.onKey = (e) => {
@@ -60,10 +64,11 @@ class LobbyTour {
     const s = LOBBY_STEPS[this.i];
     if (s.tab) { try { this.game.hideout?.setTab(s.tab); } catch (e) { /* hideout busy */ } }
     const card = this.el.querySelector('.tut-card');
-    card.innerHTML = `<div class="tut-step">チュートリアル ${this.i + 1} / ${LOBBY_STEPS.length}</div>
+    const last = this.i === LOBBY_STEPS.length - 1;
+    card.innerHTML = `<div class="tut-who">${npcHidden() ? '' : `${portraitHTML()}<b>${INSTRUCTOR.name}</b>`}<span class="tut-step">案内 ${this.i + 1} / ${LOBBY_STEPS.length}</span></div>
       <h3>${s.title}</h3><p>${s.body()}</p>
       <div class="tut-btns"><button data-tut="skip" class="tut-skip">スキップ</button>
-      ${this.i ? '<button data-tut="prev">戻る</button>' : ''}<button data-tut="next" class="tut-next">${this.i === LOBBY_STEPS.length - 1 ? 'はじめる' : '次へ ▶'}</button></div>`;
+      ${this.i ? '<button data-tut="prev">戻る</button>' : ''}<button data-tut="next" class="tut-next">${last ? 'はじめる' : '次へ ▶'}</button>${last ? '<button data-tut="train">訓練を受ける</button>' : ''}</div>`;
     this.place();
   }
 
@@ -111,19 +116,14 @@ const RAID_STEPS = [
 ];
 
 class RaidGuide {
-  constructor(game) { this.game = game; this.el = null; this.s = null; }
+  constructor(game) { this.game = game; this.panel = new RadioPanel('raid'); this.s = null; }
 
   start() {
     this.s = { done: new Set(), moved: 0, speed: 0, last: null, carried: 0, carried0: null };
-    if (!this.el) {
-      this.el = document.createElement('div');
-      this.el.className = 'tut-raid';
-      document.body.appendChild(this.el);
-    }
     this.render();
   }
 
-  stop() { this.el?.remove(); this.el = null; this.s = null; }
+  stop() { this.panel.remove(); this.s = null; }
 
   tick(dt) {
     const g = this.game, s = this.s, P = g.player, I = g.input;
@@ -133,11 +133,6 @@ class RaidGuide {
       if (d < 2) { s.moved += d; s.speed = dt > 0 ? d / dt : 0; }
     }
     s.last = { x: P.pos.x, z: P.pos.z };
-    if (this.el) {   // the tactical map has its own list on this side; re-fit when the space above / below changed (minimap size, window)
-      this.el.style.visibility = g.map?.open || g.state !== 'raid' ? 'hidden' : '';   // not over the killcam either
-      this.fitT = (this.fitT || 0) - dt;
-      if (this.fitT <= 0) { this.fitT = 0.3; const k = window.innerHeight + ':' + this.el.offsetTop + ':' + this.floor(); if (k !== this.fitK) { this.fitK = k; this.fit(); } }
-    }
     const n = g.profile.carryGrids().reduce((a, x) => a + x.items.length, 0);
     if (s.carried0 == null) s.carried0 = n;
     if (g.inv?.isOpen && g.inv.loot?.grid) s.carried = n; else s.carried0 = n, s.carried = n;   // only count picks made from a container
@@ -148,37 +143,18 @@ class RaidGuide {
       try { ok = !!st.done(s, g, I); } catch (e) { ok = false; }
       if (ok) { s.done.add(st.id); changed = true; try { g.audio?.sfx?.('uiClick', { pitch: 1.4 }); } catch (e) { /* audio optional */ } }
     }
-    if (changed) this.render();
+    this.again = (this.again || 0) - dt;
+    if (changed || this.again <= 0) { this.again = 0.5; this.render(); }   // キーの変更にも追従する
+    const el = this.panel.el;   // the tactical map has its own list on this side; not over the killcam either
+    if (el) el.style.visibility = g.map?.open || g.state !== 'raid' || g.inv?.isOpen ? 'hidden' : '';
   }
 
+  /** 今の目標を1件だけ出す。 */
   render() {
-    if (!this.el || !this.s) return;
+    if (!this.s) return;
     const cur = RAID_STEPS.find((st) => !this.s.done.has(st.id));
-    const n = RAID_STEPS.filter((st) => this.s.done.has(st.id)).length;
-    this.el.innerHTML = `<div class="tut-raid-h">チュートリアル <em>${n} / ${RAID_STEPS.length}</em></div>
-      ${cur ? `<div class="tut-raid-now">${cur.text()}</div>` : ''}
-      <ul>${RAID_STEPS.map((st) => `<li class="${this.s.done.has(st.id) ? 'ok' : st === cur ? 'cur' : ''}">${st.text()}</li>`).join('')}</ul>
-      <div class="tut-raid-f">設定からいつでも非表示 / やり直しできる</div>`;
-    this.fit();
-  }
-
-  /** Top edge of what sits below the card: the status icons (出血・脚部損傷 …) when there are any, else the health readout. */
-  floor() {
-    const fx = document.querySelector('#hud .h-fx'), hp = document.querySelector('#hud .h-health');
-    return Math.round((fx?.offsetHeight ? fx : hp)?.getBoundingClientRect().top ?? 0);
-  }
-
-  /** Small screens: keep the card clear of the health readout below it — finished steps go first, then the far-off ones. */
-  fit() {
-    const el = this.el, floor = this.floor();
-    if (!el || !floor) return;
-    const li = [...el.querySelectorAll('li')], room = floor - 12 - el.offsetTop;
-    for (const x of li) x.hidden = false;
-    if (room < 80) return;
-    for (const x of [...li.filter((q) => q.classList.contains('ok')), ...li.filter((q) => !q.classList.contains('ok') && !q.classList.contains('cur')).reverse()]) {
-      if (el.offsetHeight <= room) break;
-      x.hidden = true;
-    }
+    if (!cur) { this.panel.remove(); return; }
+    this.panel.show({ goal: cur.text(), n: this.s.done.size, total: RAID_STEPS.length, foot: '設定で非表示にできる' });
   }
 }
 
@@ -188,6 +164,26 @@ export class Tutorial {
     this.game = game;
     this.lobby = new LobbyTour(game);
     this.raid = new RaidGuide(game);
+    this.training = null;
+  }
+  /** 訓練は使う時に読み込む（起動時の読み込み順を変えない: 品の登録順が抽選の結果に関わる）。 */
+  async openTraining() {
+    if (this.lobby.el) this.lobby.finish();
+    const { Training } = await import('./training.js');
+    (this.training ||= new Training(this.game)).openMenu();
+  }
+  /** 設定の「チュートリアル」の行に、訓練と教官の表示を足す。 */
+  mountSettings(row) {
+    const r = trainingRecord(), n = TRAIN_STEP_IDS.filter((id) => r.steps[id]).length, box = row?.lastElementChild;
+    if (!box) return;
+    box.style.flexWrap = 'wrap';
+    const btn = (label, on) => { const b = document.createElement('button'); b.className = 'gz-btn'; b.textContent = label; b.addEventListener('click', (e) => { e.stopPropagation(); on(b); }); box.appendChild(b); };
+    btn('教官の訓練', () => { if (this.game.state === 'menu') this.openTraining(); else import('./ui/inventory-ui.js').then((m) => m.toast('訓練は拠点から受けられる', 'info')); });
+    const label = () => `教官の表示: ${npcHidden() ? 'オフ' : 'オン'}`;
+    btn(label(), (b) => { setNpcHidden(!npcHidden()); b.textContent = label(); this.raid.render(); });
+    const note = document.createElement('small'); note.className = 'npc-set-note';
+    note.textContent = `訓練: ${r.clears ? `修了 ${r.clears}回` : '未修了'}・達成 ${n}/${TRAIN_STEP_IDS.length}`;
+    row.firstElementChild?.appendChild(note);
   }
   /** Call when the hideout is on screen: runs the lobby tour once. */
   maybeLobby() {
@@ -196,6 +192,7 @@ export class Tutorial {
     setTimeout(() => { if (this.game.state === 'menu' && document.querySelector('[data-tab]')) this.lobby.start(); }, 600);
   }
   onRaidStart() {
+    this.training?.closeDialog();
     if (this.lobby.el) this.lobby.finish();   // never let the lobby tour linger into a raid (it would swallow Esc)
     if (/[?&]test\b/.test(location.search) && !/[?&]tut\b/.test(location.search)) return;
     if (!get(LS_RAID) && !this.game.scavRun) this.raid.start();
@@ -205,7 +202,7 @@ export class Tutorial {
     if (status === 'survived' || this.raid.s.done.size >= RAID_STEPS.length - 1) set(LS_RAID, '1');   // done once you extract (or did every basic step)
     this.raid.stop();
   }
-  tick(dt) { if (this.raid.s) this.raid.tick(dt); }
+  tick(dt) { if (this.training?.running) this.training.tick(dt); else if (this.raid.s) this.raid.tick(dt); }
   /** Settings: show both parts again. */
   restart() {
     set(LS_LOBBY, null); set(LS_RAID, null);

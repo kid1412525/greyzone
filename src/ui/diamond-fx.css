@@ -1,0 +1,38 @@
+/* ダイヤと金・赤の品の演出 (ui/diamond-fx.js)。どれも操作を受けない。 */
+.gz-item:has(.gz-dia-mark) {
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 225, 228, .28) 50%, transparent 62%) 0 0 / 300% 100%,
+    repeating-conic-gradient(from 8deg at 50% 46%, rgba(255, 90, 105, .20) 0 15deg, rgba(0, 0, 0, 0) 15deg 45deg),
+    radial-gradient(circle at 50% 46%, #7a0d20 0%, #3a0610 55%, #17040a 100%) !important;
+  box-shadow: inset 0 0 0 1px #ff6a74, inset 0 0 12px rgba(255, 60, 80, .55);
+  animation: gz-dia-sheen 4.5s linear infinite;
+}
+.gz-item.gz-rar-reveal:has(.gz-dia-mark) { animation: gz-rar-reveal 1.8s ease-out, gz-dia-sheen 4.5s linear infinite; }
+@keyframes gz-dia-sheen { 0%, 55% { background-position: 100% 0, 0 0, 0 0; } 100% { background-position: -50% 0, 0 0, 0 0; } }
+.gz-item.gz-rare-got { animation: gz-rare-got .8s ease-out; }
+.gz-item.gz-rare-got-4 { --got: #e8c03a; }
+.gz-item.gz-rare-got-5 { --got: #ff5a62; }
+@keyframes gz-rare-got { 0% { box-shadow: 0 0 0 2px var(--got), 0 0 16px var(--got); } 100% { box-shadow: 0 0 0 1px transparent, 0 0 0 transparent; } }
+
+.gz-dia-card { position: fixed; bottom: 96px; right: 0; z-index: 9999; display: flex; align-items: center; gap: 8px; padding: 6px 22px 6px 30px; pointer-events: none; color: #fff;
+  font-family: system-ui, sans-serif; background: linear-gradient(90deg, rgba(40, 2, 8, 0), rgba(40, 2, 8, .92) 22%, rgba(122, 13, 32, .92)); border-bottom: 1px solid #ff6a74;
+  animation: gz-dia-in 4.2s ease-out forwards; }
+.gz-dia-card small { display: block; font-size: 11px; letter-spacing: .2em; color: #ffb9bd; }
+.gz-dia-card b { display: block; font-size: 17px; letter-spacing: .1em; white-space: nowrap; }
+.gz-dia-card em { font-style: normal; font-size: 9px; letter-spacing: .34em; opacity: .7; }
+@keyframes gz-dia-in { 0% { opacity: 0; transform: translateX(40px); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+.gz-dia-result { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; margin: 8px 0; padding: 8px 18px; border: 1px solid #b8333f;
+  background: radial-gradient(circle at 78px 50%, rgba(232, 50, 70, .45), transparent 150px), linear-gradient(90deg, #2a060c, #14060a); color: #f4e8e6; }
+.gz-dia-result .gz-gem { grid-row: span 2; }
+.gz-dia-head small { display: block; font-size: 11px; letter-spacing: .2em; color: #ff9aa2; }
+.gz-dia-head b { display: block; font-size: 22px; letter-spacing: .12em; }
+.gz-dia-head span { font-size: 12px; opacity: .8; }
+.gz-dia-grid { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.gz-dia-grid span { display: block; font-size: 10px; opacity: .65; }
+.gz-dia-grid b { font-size: 15px; }
+.gz-dia-rec ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; }
+.gz-dia-rec li { display: flex; gap: 16px; padding: 2px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+
+:root.gz-norarefx .gz-item:has(.gz-dia-mark), :root.gz-norarefx .gz-item.gz-rar-reveal:has(.gz-rar-4), :root.gz-norarefx .gz-item.gz-rar-reveal:has(.gz-rar-5),
+:root.gz-norarefx .gz-item.gz-rare-got { animation: none; }
+@media (max-width: 640px) { .gz-dia-result { grid-template-columns: 1fr; justify-items: center; text-align: center; } .gz-dia-result .gz-gem { grid-row: auto; } }

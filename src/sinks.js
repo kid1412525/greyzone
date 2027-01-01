@@ -7,9 +7,9 @@ import { sellValue } from './inventory.js';
 import { ITEMS } from './items.js';
 import { roomKeyOf } from './supply.js';
 
-/** 偵察情報: 中身の価値が高い漁り箱を INTEL_MARKS か所、地図に出す（難度ごとの料金、1出撃ごと） */
+/** 偵察情報: 中身の価値が高い上位 INTEL_POOL 箱から、重複なしで INTEL_MARKS か所を選んで地図に出す（難度ごとの料金、1出撃ごと） */
 export const INTEL_FEE = { normal: 100000, kimitsu: 200000, gokuhi: 400000, zetsumitsu: 800000 };
-export const INTEL_MARKS = 3;
+export const INTEL_MARKS = 3, INTEL_POOL = 10;
 /** 脱出演出: 生還した時だけ払う（見た目だけ） */
 export const SHOWS = [
   { id: 'flare', name: '信号弾の見送り', fee: 100000 },
@@ -39,21 +39,35 @@ export function engrave(p, item, text) {
 }
 
 const worth = (c) => c.grid.items.reduce((a, it) => a + (ITEMS[it.id]?.type === 'cash' ? it.count || 0 : sellValue(it) || 0), 0);
+/** 偵察の抽選はゲームの乱数（Math.random）と別: 頼んでも頼まなくても、ダイヤ・敵・その後の抽選の並びは変わらない */
+const ownRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+/** 対象の箱。鍵の部屋（扉の印で分かる）、ボスレイドの報酬ケース、開けた箱は外す */
+export const intelBoxes = (game) => (game.containers?.list || []).filter((c) => c.kind === 'container' && !c.pockets && c.type !== 'bosscache' && !c.opened && !roomKeyOf(game.world?.lockedRooms || [], c.pos));
+/** 価値の高い上位 INTEL_POOL 個から、重複なしで INTEL_MARKS 個。候補が足りなければある分だけ。 */
+export function intelPick(boxes, rnd = ownRandom) {
+  const top = boxes.map((c) => [worth(c), c]).sort((a, b) => b[0] - a[0]).slice(0, INTEL_POOL).map((x) => x[1]);
+  const n = Math.min(INTEL_MARKS, top.length);
+  for (let i = 0; i < n; i++) { const j = i + Math.floor(rnd() * (top.length - i)); [top[i], top[j]] = [top[j], top[i]]; }
+  return top.slice(0, n);
+}
 /** 出撃の始め。choice = { intel, show }。略奪者・貸し出し・ストーリー・射撃場では何もしない。 */
-export function sinkStart(game, tier) {
+export function sinkStart(game, tier, rnd = ownRandom) {
   const choice = game.sinkChoice || {}, p = game.profile;
   game.sinkChoice = null; game.intelMarks = null; game.exitShow = null;
   if (game.storyRun || game.rangeMode || game.scavRun || game.ticketRun) return null;
   game.exitShow = showBy(choice.show)?.id || null;
-  if (!choice.intel || !pay(p, INTEL_FEE[tier] ?? INTEL_FEE.normal, 'intel', 'fee')) return null;
-  const boxes = (game.containers?.list || []).filter((c) => c.kind === 'container' && !c.pockets && c.type !== 'bosscache' && !c.opened && !roomKeyOf(game.world?.lockedRooms || [], c.pos));   // 鍵の部屋は扉の印で分かるので外す
-  game.intelMarks = boxes.map((c) => { game.containers.roll(c); return c; }).sort((a, b) => worth(b) - worth(a)).slice(0, INTEL_MARKS);
+  if (!choice.intel) return null;
+  const boxes = intelBoxes(game);   // 示せる箱が1つも無ければ払わない
+  if (!boxes.length || !pay(p, INTEL_FEE[tier] ?? INTEL_FEE.normal, 'intel', 'intel')) return null;
+  for (const c of boxes) game.containers.preview(c, rnd);
+  game.intelMarks = intelPick(boxes, rnd);
   return game.intelMarks;
 }
 /** 出撃の終わり。生還して払えれば演出を返す。 */
 export function sinkSettle(game, status) {
   const show = showBy(game.exitShow);
-  game.exitShow = null; game.intelMarks = null;
-  if (!show || status !== 'survived' || !pay(game.profile, show.fee, 'shows', 'fee')) return null;
+  game.exitShow = null; game.intelMarks = null; game.exitShowShort = 0;
+  if (!show || status !== 'survived') return null;
+  if (!pay(game.profile, show.fee, 'shows', 'show')) { game.exitShowShort = Math.max(0, show.fee - (game.profile?.money || 0)); return null; }
   return show;
 }

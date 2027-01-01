@@ -59,6 +59,7 @@ import { sinkStart, sinkSettle } from './sinks.js';
 import { playExitShow } from './ui/exit-show.js';
 import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts, replaceCost } from './raid-ledger.js';
 import { ledgerResultUI } from './ui/ledger-ui.js';
+import { diamondResultUI } from './ui/diamond-fx.js';
 import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
 import { specialStart, specialSettle } from './special-op.js';
 import { outfitColor } from './prestige.js';
@@ -91,6 +92,8 @@ import { installTabGuard, enterFullscreen } from './tab-guard.js';
 import { installHoverTip } from './ui/hover-tip.js';
 import { Glass } from './glass.js';   // breakable window glass   // item details on hover on every screen
 import { collectRaid } from './collection.js';   // コレクション: item compendium / extraction records
+import { newStats, trailStep, lootStep, pack as packRaid } from './raid-track.js';   // 戦闘記録
+import { showRaidReport, ownSell, gearKey } from './ui/result-screen.js';
 import { recordRaid } from './raid-log.js';   // 持ち帰り履歴   // Ctrl+W protection
 import { VCursor } from './ui/vcursor.js';   // raid inventory cursor that starts at the screen centre   // GPU check + auto quality   // one-time free stash box (倉庫拡張ボックス)
 import { ensureProgress, SKILLS, SKILL_MAX_PTS, MAX_LEVEL, xpStep } from './progress.js';
@@ -494,7 +497,7 @@ class Game {
     this.startValue = P.carriedValue();
     this.startUnits = units(ledgerCarried(P));   // 収支の記録 (src/raid-ledger.js)
     this.startEntry = P.entryValue();
-    this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0;   // マップピン / リザルトの移動経路
+    this.map.pins = []; this.raidTrail = []; this.raidKills = []; this._trailT = 0; this.raidStats = newStats(); this.startGear = gearKey(P);   // マップピン / リザルトの移動経路
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
     if (!this.storyRun) metaRaidStart(this);   // season stats + weapon mastery
@@ -521,7 +524,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const marks = sinkStart(this, raidTier()); if (marks) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`偵察情報: 価値の高い箱を${marks.length}か所、地図に黄色の「¥」で表示した`, 'info'), 4200); } { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const marks = sinkStart(this, raidTier()); if (marks) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`偵察情報: 価値の高い上位10箱から${marks.length}か所を、地図に黄色の「¥」で表示した`, 'info'), 4200); } { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -554,8 +557,8 @@ class Game {
     this.minimap?.destroy(); this.minimap = null;
     if (this.world.mapId === 'space') this.world.rt?.hud?.(this, false, true);   // 酸素の表示を片付ける (src/maps/space-play.js)
     const tierWas = raidTier();
-    let routeImg = null;   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
-    if (!this.rangeMode) try { const p = this.player.pos; routeImg = this.map.routeImage({ trail: [...(this.raidTrail || []), [p.x, p.z]], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
+    let routeImg = null, trail = this.raidTrail || [];   // リザルトの移動経路 (map.js routeImage) — drawn before the world / bots are cleared
+    if (!this.rangeMode) try { const p = this.player.pos; if (this.raidStats) lootStep(this.raidStats, this.allCarried(), this.startUids, ownSell, p.x, p.z); trail = trailStep([...trail], p.x, p.z); routeImg = this.map.routeImage({ trail, loot: this.raidStats?.loot || [], kills: this.raidKills || [], spawn: this.spawnPoint, end: { x: p.x, z: p.z }, status }); } catch (e) { console.warn(e); }
     setHighRate(false); this.hud.setHighRate?.(false); setRaidTier('normal'); this.hud.setRaidTier?.('normal'); setRaidMap(null);
     if (this.rangeMode) { weeklyRaidEnd(); this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     if (this.storyRun) { this.story.onRaidEnd(status, extra); return; }   // ストーリーモード: 精算・保険・タスク・記録・図鑑は一切走らせない (src/story/story-mode.js)
@@ -572,7 +575,7 @@ class Game {
     this.map.toggle(false);
     this.input.exitLock();
     const found = this.allCarried().filter((it) => !this.startUids.has(it.uid));
-    const wasScav = !!this.scavRun, wasTicket = !!this.ticketRun;   // scavSettle() clears scavRun
+    const wasScav = !!this.scavRun, wasTicket = !!this.ticketRun, wasBoss = !!bossRaidState();   // scavSettle() clears scavRun
     let kept = found;
     if (status !== 'survived') {
       const secure = new Set();
@@ -592,7 +595,7 @@ class Game {
     const profit = endValue - this.startValue;
     P.stats.bestHaul = Math.max(P.stats.bestHaul || 0, profit);
     P.stats.totalProfit = (P.stats.totalProfit || 0) + profit;
-    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav, tier: tierWas }); } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js) — before cash is banked / scav haul moved
+    try { recordRaid(P, { status, map: this.world.mapId || 'outskirts', extractName: extra.extractName, killedBy: this.killedBy, kills: this.player.kills, time: this.raidT, profit, kept, scav: wasScav, tier: tierWas }); const row = P.raidLog?.[0]; if (row) { row.rs = packRaid(this.raidStats, { trail, kills: this.raidKills || [], end: this.player.pos }); if (P.raidLog[10]) delete P.raidLog[10].rs; } } catch (e) { console.error('[raidLog]', e); }   // 持ち帰り履歴 (src/raid-log.js) — before cash is banked / scav haul moved
     try { collectRaid(P, { status, map: this.world.mapId || 'outskirts', profit, kept, kills: this.player.kills }); } catch (e) { console.error('[collection]', e); }   // コレクション (src/collection.js)
     const progress = tasksRaidEnd(this, status, kept, extra);   // XP, FIR marking, extract objectives
     const seasonRes = metaRaidEnd(this, status, profit);   // season score (src/seasons.js)
@@ -601,7 +604,7 @@ class Game {
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     { const op = specialSettle(this, status); if (op) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`特別作戦「${op.name}」達成。称号「${op.title}」を得た`, 'good')), 2400); }
-    { const show = sinkSettle(this, status); if (show) setTimeout(() => playExitShow(show), 300); }   // 有料の脱出演出 (src/sinks.js)
+    { const show = sinkSettle(this, status); if (show) setTimeout(() => playExitShow(show), 300); else if (this.exitShowShort) { const s = this.exitShowShort; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`脱出演出の料金が ₵${s.toLocaleString()} 足りないため、演出は行わなかった（料金は引いていない）`, 'warn')), 1500); } }   // 有料の脱出演出 (src/sinks.js)
     const issued = !!(this.scavRun || this.ticketRun);
     const ledgerNow = ledgerCarried(P), ledgerEnd = units(ledgerNow);
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
@@ -614,12 +617,14 @@ class Game {
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
       if (cashIn > 0) { earn(P, cashIn, 'cash'); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
+    let ledgerSum = null;   // 下の整理(バッグの中身を倉庫へ出す)より前に数える
+    try { ledgerSum = ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P), late: replaceCost(baseRes?.ins?.late || []) }); } catch (e) { console.error('[ledger]', e); }
     try { fixNesting(this.profile); autoInstallBoxes(this.profile); } catch (e) { console.error(e); }   // bags / rigs / stash boxes packed during the raid → unpacked to the stash (boxes → free install slot)
     let ledgerRec = null;
     try {
-      ledgerRec = addRecord(P, { at: Date.now(), status, map: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal',
+      ledgerRec = ledgerSum && addRecord(P, { at: Date.now(), status, map: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal',
         worn: this.startEntry || 0, brought: this.startValue || 0, unsold: endValue,
-        ...ledgerSettle({ start: this.startUnits || new Map(), end: ledgerEnd, startUids: this.startUids, endItems: ledgerNow, cashIn, lose: !issued, costs: takeCosts(P), late: replaceCost(baseRes?.ins?.late || []) }) });
+        ...ledgerSum });
       if (ledgerRec && P.raidLog?.[0]) P.raidLog[0].net = ledgerRec.net;
     } catch (e) { console.error('[ledger]', e); }
     this.profile.save();
@@ -650,8 +655,10 @@ class Game {
     if (scavRes) scavResultUI(this.hideout.root, scavRes);
     ledgerResultUI(this.hideout.root, ledgerRec);
     seasonResultUI(this.hideout.root, seasonRes);
+    diamondResultUI(this.hideout.root, dia, P, this.audio);   // ダイヤを持ち帰った時だけ (src/ui/diamond-fx.js)
     this.slowMo = 1; if (this.killcam) this.killcam.on = false;
     if (status === 'killed') showDeathRecap(this.hideout.root, this.deathRecap);   // killcam.js
+    try { showRaidReport(this.hideout, { status, killedBy: this.killedBy, kept, stats: this.raidStats, trail, hasRoute: !!routeImg, kills: this.player.kills, mapId: this.world.mapId || 'outskirts', tier: tierWas, mode: wasBoss ? 'boss' : wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal', startGear: this.startGear }); } catch (e) { console.error('[result]', e); }
   }
 
   // ------------------------------------------------ pause / pointer lock
@@ -979,8 +986,9 @@ class Game {
     const P = this.player, I = this.input;
     this.raidT += dt;
     if (this.state === 'raid' && (this._trailT = (this._trailT || 0) + dt) >= 1) {   // リザルトの移動経路: one point a second (skip when standing still)
-      this._trailT = 0; const T = this.raidTrail || (this.raidTrail = []), p = this.player.pos, l = T[T.length - 1];
-      if (!l || Math.hypot(l[0] - p.x, l[1] - p.z) > 1.5) T.push([p.x, p.z]);
+      this._trailT = 0; const p = this.player.pos;
+      trailStep(this.raidTrail || (this.raidTrail = []), p.x, p.z);
+      if (this.raidStats) lootStep(this.raidStats, this.allCarried(), this.startUids, ownSell, p.x, p.z);   // 高額品を手にした場所
     }
     { const before = this.timeLeft; this.timeLeft -= dt;   // 残り時間の警告: 5分 / 3分 / 1分 (hud.timeWarn)
       if (this.state === 'raid' && !this.rangeMode) for (const m of [5, 3, 1]) if (before > m * 60 && this.timeLeft <= m * 60 && this.raidT > 2) {

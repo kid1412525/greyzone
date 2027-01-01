@@ -4,7 +4,8 @@
 // ============================================================
 import { engrave, ENGRAVE_FEE } from '../sinks.js';
 import { askEngrave } from './sink-box.js';
-import { foundDiamond, diamondBanner, saveFound } from '../diamond.js';
+import { foundDiamond, saveFound } from '../diamond.js';
+import { diamondDiscovered, watchRare } from './diamond-fx.js';
 import { earn, spend, purchase, buyRoom, limitText } from '../econ-funds.js';
 import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
 import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
@@ -108,7 +109,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(document.activeElement?.dataset?.a !== 'cancel'); }   // Tab to 取消 + Enter = cancel
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; done(document.activeElement?.dataset?.a !== 'cancel' && !wrap.querySelector('[data-a="ok"]').disabled); }   // Tab to 取消 + Enter = cancel
     };
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
@@ -568,13 +569,14 @@ export class InventoryUI {
     // (no rarity hint while searching: the tier is only shown once the item is fully revealed)
     if (s.t >= s.dur) {
       L.revealed.add(s.item.uid);
-      if (foundDiamond(this.profile, s.item)) { diamondBanner(); saveFound(this.profile); }
+      const gem = foundDiamond(this.profile, s.item);
+      if (gem) { diamondDiscovered(this.profile, this.opts.audio); saveFound(this.profile); }
       trackSearch(this.profile);
       this.search = null;
       this.render();
       const el = this.root.querySelector(`[data-uid="${s.item.uid}"]`);
       el?.classList.add('gz-revealed');
-      const rs = rarityRevealSfx(s.item), rt = rarityOf(s.item);
+      const rs = !(gem && prefs.rareFx) && rarityRevealSfx(s.item), rt = rarityOf(s.item);   // ダイヤは専用の音に置き換える
       if (rt >= 2) el?.classList.add('gz-rar-reveal');
       if (rs) { try { this.opts.audio?.sfx?.(rs[0], rs[1]); } catch (e) { /* audio is optional */ } }
       // cursor resting on the item while it was being searched → show its details right away
@@ -1443,10 +1445,12 @@ export class InventoryUI {
 
   /** Detach from origin, run op; restore origin if op fails. */
   moveTo(it, from, op) {
+    const took = watchRare(this, it, from);
     this.detach(it, from);
     let ok = false;
     try { ok = !!op(); } catch (e) { console.error(e); ok = false; }
     if (!ok) this.reattach(it, from);
+    took(ok);
     return ok;
   }
 

@@ -77,7 +77,6 @@ html.gz-touch .h-weapon { right: auto; left: 50%; transform: translateX(-50%) sc
 html.gz-touch .h-killfeed { top: 22%; right: calc(14px + var(--gz-sr)); transform: scale(0.85); transform-origin: top right; }
 html.gz-touch .h-prompt { top: calc(50% + 40px); }
 html.gz-touch .h-prompt kbd { display: none; }
-html.gz-touch .tut-raid { transform: scale(0.8); transform-origin: top right; }
 
 /* ---- 一時停止 / 各種メニューのキーボード案内を隠す ---- */
 html.gz-touch #pause .p-keys, html.gz-touch #pause [data-photo], html.gz-touch #resume-hint { display: none !important; }
@@ -98,7 +97,7 @@ body.gz-touch-raid .gz-t-fs { display: none !important; }
 html.gz-touch .tw-panel { right: calc(50% + 96px); bottom: calc(8px + var(--gz-sb)); transform: scale(0.85); transform-origin: bottom right; }
 html.gz-touch .tw-tx span { display: none; }
 /* キーボード前提のチェックリストは出さない */
-html.gz-touch .tut-raid { display: none !important; }
+html.gz-touch .npc-radio.raid { display: none !important; }
 
 /* トースト通知は左右のボタンの間に収める */
 html.gz-touch #gz-toasts { max-width: 600px; }

@@ -2327,3 +2327,27 @@ Clips marked freesound.org come from the FSD50K dataset (E. Fonseca, X. Favory, 
     source: https://freesound.org/s/349140/
     licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
     used in: sp_door
+
+================================================================================
+4. Rare finds (tools/audio/dia.py): rare_*
+================================================================================
+- singing bowl - single strike 4
+    author: s-light
+    source: https://freesound.org/s/411481/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rare_dia_found, rare_dia_home
+- Single Chime
+    author: steffcaffrey
+    source: https://freesound.org/s/449946/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rare_dia_found, rare_dia_home
+- Single Chime 2
+    author: steffcaffrey
+    source: https://freesound.org/s/449947/
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rare_take4, rare_take5
+- VSCO 2: Community Edition (glockenspiel, harp, triangle)
+    author: Versilian Studios LLC. / Sam Gossner
+    source: https://github.com/sgossner/VSCO-2-CE
+    licence: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+    used in: rare_dia_found, rare_dia_home, rare_take4, rare_take5
