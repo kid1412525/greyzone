@@ -65,3 +65,8 @@ body.u-new .gz-rc-pop { background: #131315; border-color: var(--u-line-3); font
 .so-fx { margin-top: 5px !important; font-size: 13px; line-height: 1.45; color: var(--u-sub); } .so .gz-bf { gap: 11px; }
 .so-info { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
 .so-key { position: absolute; left: 8px; bottom: 6px; display: flex; gap: 10px; margin: 0; padding: 3px 9px; list-style: none; font-size: 12px; background: rgba(8, 8, 9, .82); border: 1px solid var(--u-line); } .so-key li { display: flex; align-items: center; gap: 5px; } .so-key i { width: 10px; height: 10px; }
+
+/* 有料の手配(偵察情報・脱出演出): 右の欄の幅に合わせて縦に並べる */
+.so-sink:empty { display: none; }
+.so-sink .gz-scav-box { display: block; margin: 0; }
+.so-sink .gz-scav-box .gz-btn { margin: 6px 6px 0 0; }

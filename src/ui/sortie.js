@@ -17,6 +17,7 @@ import { specialBoxHTML, specialClick, takeSpecialChoice } from './special-box.j
 import { ticketBoxHTML, ticketClick, takeTicketChoice } from './ticket-box.js';
 import { SPECIAL_OPS } from '../special-op.js';
 import { TICKET } from '../tickets.js';
+import { sinkBoxHTML, sinkClick, resetSinkChoice } from './sink-box.js';
 import { bossRaidDeployHTML, bindBossRaidBox, BR_LEVEL, brFee } from '../boss-raid.js';
 import { mountSquadPanel } from './squad-ui.js';
 import { hiredList, hireCost } from '../squad.js';
@@ -48,7 +49,7 @@ export function openSortie(game, { sfx } = {}) {
     let lv = 1; try { lv = playerLevel(P); } catch (e) { /* */ }
     const gear = () => { try { return P.entryValue(); } catch (e) { return 0; } };
     let tier = raidTier(P); preloadMap(sel);
-    takeTicketChoice(); takeSpecialChoice();   // 前に開いた時の選択は残さない
+    takeTicketChoice(); takeSpecialChoice(); resetSinkChoice();   // 前に開いた時の選択は残さない
     const wrap = document.createElement('div'); wrap.className = 'gz-modal-wrap so-wrap';
     wrap.innerHTML = `<section class="so" role="dialog" aria-modal="true" aria-label="出撃先を選ぶ">
       <header class="so-top"><button class="so-back" data-a="cancel" title="拠点へ戻る (Esc)">${icon('back')}<span>戻る</span></button><h2>出撃先を選ぶ</h2>
@@ -59,7 +60,8 @@ export function openSortie(game, { sfx } = {}) {
       <aside class="so-info u-scroll"><div class="so-mode" data-so-mode></div>
         <div class="so-sec so-cond"><h3 class="u-h2">${icon('clock')}時間帯と天候を選ぶ</h3>${game.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
         <div data-so-bf></div><div class="so-sec" data-so-loot></div>
-        <div class="so-sec so-squad"><div data-sq-slot></div></div></aside>
+        <div class="so-sec so-squad"><div data-sq-slot></div></div>
+        <div class="so-sec so-sink">${sinkBoxHTML(game)}</div></aside>
       <footer class="so-foot"><div class="so-tiers" data-so-tiers></div><div class="so-go" data-so-go></div></footer>
     </section>`;
     const $ = (s) => wrap.querySelector(s), root = $('.so');
@@ -134,6 +136,7 @@ export function openSortie(game, { sfx } = {}) {
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
       const q = (s) => e.target.closest(s); let b;
+      if (sinkClick(e.target)) { click(); return; }
       if ((b = q('.so-map'))) return pick(b.dataset.map);
       if ((b = q('[data-mode]'))) return setMode(b.dataset.mode);
       if ((b = q('[data-tier]'))) { if (b.disabled) return; tier = b.dataset.tier; setRaidTier(tier); info(); foot(); click(); return; }

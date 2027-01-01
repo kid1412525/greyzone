@@ -11,7 +11,7 @@ export const uiNew = () => prefs.uiNew !== false;
 /** 新しい画面の倍率。従来の画面では 1。 */
 export const uiZoom = () => (uiNew() ? +prefs.uiScale || 1 : 1);
 /** Tab と戦闘中の表示は、大きい倍率でも重ならない大きさまでにする。 */
-const fit = (w, h) => Math.min(uiZoom(), Math.max(1, Math.min(innerWidth / w, innerHeight / h)));
+const fit = (w, h) => (typeof innerWidth === 'number' ? Math.min(uiZoom(), Math.max(1, Math.min(innerWidth / w, innerHeight / h))) : 1);
 export const tabZoom = () => fit(1230, 640), hudZoom = () => fit(1080, 620);
 /** el の中の 1px が画面の何 px か(zoom を含む)。 */
 export function zoomOf(el) { const w = el?.offsetWidth; return w ? el.getBoundingClientRect().width / w || 1 : uiZoom(); }
