@@ -30,7 +30,6 @@ function askHunt(mapId) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'gz-modal-wrap';
-    wrap.style.zIndex = 5000;
     wrap.innerHTML = `<div class="gz-modal" role="dialog" aria-label="指名討伐" style="max-width:460px">
       <div class="gz-modal-title">指名討伐<em>CONTRACT HUNT</em></div>
       <div class="gz-modal-msg">${mapMeta(mapId).name}で必ず出現させるボスを選ぶ。料金は難度ごと（${fees(HUNT_FEE)}）で、出撃開始時に支払う。死んでも戻らない。</div>
@@ -62,7 +61,6 @@ export function askEngrave(name, current = '') {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'gz-modal-wrap';
-    wrap.style.zIndex = 5000;
     wrap.innerHTML = `<div class="gz-modal" role="dialog" aria-label="武器の刻印" style="max-width:420px">
       <div class="gz-modal-title">武器の刻印<em>ENGRAVING</em></div>
       <p data-n></p><input data-i maxlength="${ENGRAVE_MAX}" style="width:100%;box-sizing:border-box;padding:8px;background:#0e100f;color:#e6e2d6;border:1px solid #555;font-size:15px" placeholder="${ENGRAVE_MAX}文字まで">

@@ -79,7 +79,7 @@ export async function leaveFullscreen() { wishUntil = 0; disarm(); try { await (
 document.addEventListener('fullscreenchange', () => { if (current()) disarm(); });
 
 const fsLabel = () => (isFullscreen() ? '全画面をやめる<em>EXIT</em>' : '全画面にする<em>FULLSCREEN</em>');
-export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:10.5px">全画面中は Ctrl+数字・Ctrl+W などでタブが切り替わったり閉じたりしない（Chrome / Edge）。解除は Esc を2回・F11・画面の上端にマウス</small></label>
+export const fullscreenHTML = () => `<div class="gz-set-row"><label><b>全画面モード</b><em>FULLSCREEN</em><small style="display:block;color:var(--gz-dim);font-size:11px">全画面中は Ctrl+数字・Ctrl+W などでタブが切り替わったり閉じたりしない（Chrome / Edge）。解除は Esc を2回・F11・画面の上端にマウス</small></label>
   <div style="display:flex;gap:8px"><button class="gz-btn" data-fullscreen>${fsLabel()}</button></div></div>`;
 
 export function bindFullscreen(el) {

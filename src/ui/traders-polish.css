@@ -1,7 +1,7 @@
 /* trader tab declutter + rarity groups */
 .tr-card-n span { display: none; }
-.tr-card-n em { font-size: 7.5px; }
-.tr-role { display: block; margin-top: 4px; font-size: 10px; color: var(--gz-faint); }
+.tr-card-n em { font-size: max(7.5px, var(--fmin, 0px)); }
+.tr-role { display: block; margin-top: 4px; font-size: max(10px, var(--fmin, 0px)); color: var(--gz-faint); }
 .tr-role b { color: var(--gz-dim); font-weight: 500; }
 .tr-blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tr-perks { gap: 3px 6px !important; margin-top: 6px !important; }
@@ -12,15 +12,15 @@
 .tr-next-perk { display: none; }
 .gz-cat-tabs { flex-wrap: nowrap !important; gap: 3px !important; }
 .gz-cat-tabs .gz-cat-tab { flex: 0 1 auto; min-width: 0; padding: 5px 8px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.gz-cat-tabs .gz-cat-tab em { margin-left: 4px; font-size: 7.5px; letter-spacing: .1em; }
+.gz-cat-tabs .gz-cat-tab em { margin-left: 4px; font-size: max(7.5px, var(--fmin, 0px)); letter-spacing: .1em; }
 @media (max-width: 1500px) { .gz-cat-tabs .gz-cat-tab em { display: none; } }
 .tr-rar { display: flex; align-items: center; gap: 7px; margin: 10px 0 5px; font-size: 11px; color: var(--rc); }
 .tr-rar:first-child { margin-top: 2px; }
 .tr-rar i { width: 8px; height: 8px; background: var(--rc); box-shadow: 0 0 8px var(--rc); }
 .tr-rar b { font-weight: 700; letter-spacing: .12em; }
-.tr-rar em { font-style: normal; font-size: 8.5px; letter-spacing: .25em; opacity: .7; }
+.tr-rar em { font-style: normal; font-size: max(8.5px, var(--fmin, 0px)); letter-spacing: .25em; opacity: .7; }
 .tr-rar::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 55%, transparent), transparent); order: 5; }
-.tr-rar span { order: 6; font-size: 9px; color: var(--gz-faint); font-family: var(--gz-mono); }
+.tr-rar span { order: 6; font-size: max(9px, var(--fmin, 0px)); color: var(--gz-faint); font-family: var(--gz-mono); }
 .tr-row .gz-cat-icon { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 40%, transparent); }
 /* sell-to bar */
 .tr-sellto { flex-wrap: nowrap; min-width: 0; gap: 5px; }
@@ -30,9 +30,9 @@
 .tr-sellto button em { margin-left: 4px; letter-spacing: .1em; }
 .tr-sellto .tr-mkbtn { margin-left: 0 !important; }
 .tr-sellto small { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.tr-role b { font-size: 10.5px; letter-spacing: .02em; }
+.tr-role b { font-size: max(10.5px, var(--fmin, 0px)); letter-spacing: .02em; }
 .tr-card-n em { letter-spacing: .08em !important; }
-@media (max-width: 1400px) { .tr-card-n em { font-size: 6.5px; letter-spacing: .02em !important; } }
+@media (max-width: 1400px) { .tr-card-n em { font-size: max(6.5px, var(--fmin, 0px)); letter-spacing: .02em !important; } }
 
 /* keys and keycards: which ones one has */
 .tr-keyf { display: flex; gap: 4px; margin: 0 0 8px; }

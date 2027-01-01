@@ -61,6 +61,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const TYPE_EN = { mod: 'ATTACHMENT', rig: 'TACTICAL RIG', weapon: 'WEAPON', melee: 'MELEE', throwable: 'THROWABLE', ammo: 'AMMUNITION', armor: 'BODY ARMOR', helmet: 'HEADWEAR', backpack: 'BACKPACK', med: 'MEDICAL', loot: 'VALUABLE', cash: 'CURRENCY' };
+const SLOT_NARROW = { armor: 'アーマー', backpack: 'バッグ' };      // 装備欄の狭い枠に収まる呼び名
 TYPE_EN.key = 'KEY';   // keys & keycards (keys.js)
 TYPE_EN.case = 'KEY CASE';   // key cases (keycase.js)
 TYPE_EN.box = 'STORAGE BOX';   // stash boxes (stash-box.js)
@@ -668,7 +669,9 @@ export class InventoryUI {
         , keys: (p.keys ? panel('鍵ポーチ', 'KEY POUCH', this.keysHTML(p.keys), { extra: `${p.keys.parts[0].w}×${p.keys.parts[0].h}${this.mode !== 'raid' ? ` <button class="gz-secure-up" data-cards-fill title="倉庫・ボックス・キーケースにある鍵とカードキーを、種類ごとに1つずつ鍵ポーチへ入れる">鍵・カード一括</button>` : ''}${this.mode !== 'raid' && keysNext(p) ? ` <button class="gz-secure-up" data-keys-up ${p.money < keysNext(p).cost ? 'disabled' : ''}>${keysNext(p).w}×${keysNext(p).h}へ ₵${fmt(keysNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure gz-panel-keys', tip: '鍵・カード専用。死亡しても失われない。マップごとの枠に分かれ、入り切らない分は「共通」に入る。' }) : '')
         , secure: panel('セキュアポーチ', 'SECURE POUCH', this.gridHTML('secure', p.secure), { extra: `${p.secure.w}×${p.secure.h}${this.mode !== 'raid' && secureNext(p) ? ` <button class="gz-secure-up" data-secure-up ${p.money < secureNext(p).cost ? 'disabled' : ''}>${secureNext(p).w}×${secureNext(p).h}へ ₵${fmt(secureNext(p).cost)}</button>` : ''}`, cls: 'gz-panel-secure', tip: '中身は死亡しても失われない。' }) };
     };
-    const carryHTML = () => { const B = carryParts(); return `${B.rig}${B.bag}${B.keys}<div class="gz-pouch-dock">${B.secure}</div>`; };
+    // 出撃中の Tab の鍵ポーチは右の列(戦利品の下)に置く。真ん中の列の下だと 1280×720 で隠れる
+    let keysAside = '';
+    const carryHTML = () => { const B = carryParts(); if (this.mode === 'raid') keysAside = B.keys; return `${B.rig}${B.bag}${this.mode === 'raid' ? '' : B.keys}<div class="gz-pouch-dock">${B.secure}</div>`; };
     const stashHTML = () => stashPanelHTML(this, panel, stashToolsHTML(this));   // tab rail + main stash / box grid (stash-tabs.js)
 
     let html;
@@ -699,7 +702,7 @@ export class InventoryUI {
             ${panel('装備', 'EQUIPMENT', equipHTML())}
           </div>
           <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
-          <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
+          <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}${keysAside}</div>
         </div>
         <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 移動・使用 ・ 右クリック 武器の改造${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: コンテナ・死体の中身は持ち物へ移動、医薬品は使用、装備中の武器は装填、ケースは開く、それ以外は反対側へ移動。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
       </div>`;
@@ -855,7 +858,7 @@ export class InventoryUI {
     }
     const note = this.armorNoteHTML(slot);
     return `<div class="gz-slot gz-slot-${slot}${it ? ' gz-filled' : ''}${note ? ' gz-has-note' : ''}${it && def(it).type === 'rig' && def(it).armorClass ? ' gz-slot-armrig' : ''}" data-slot="${slot}"${this.mode !== 'raid' ? ' title="クリックで倉庫から選ぶ／購入"' : ''}>
-      <div class="gz-slot-label">${SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
+      <div class="gz-slot-label">${SLOT_NARROW[slot] || SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
   }
 
   /** Corpse gear laid out like the player's own equipment slots (data stays in L.grid). */
@@ -873,7 +876,7 @@ export class InventoryUI {
       const body = it
         ? `<div class="gz-item gz-in-slot gz-t-${def(it).type}${this.sel?.has(it.uid) ? ' gz-sel' : ''}" data-uid="${it.uid}" style="--tint:${rarityColor(it)}">${itemInnerHTML(it, { rot: false })}</div>`
         : `<div class="gz-slot-empty"><div class="gz-slot-glyph">${slotGlyph(slot)}</div><span>なし</span></div>`;
-      return `<div class="gz-slot gz-slot-${slot} gz-cslot${it ? ' gz-filled' : ''}"><div class="gz-slot-label">${SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
+      return `<div class="gz-slot gz-slot-${slot} gz-cslot${it ? ' gz-filled' : ''}"><div class="gz-slot-label">${SLOT_NARROW[slot] || SLOT_LABEL[slot]}<em>${SLOT_EN[slot]}</em></div>${body}</div>`;
     };
     const order = ['primary', 'secondary', 'melee', 'helmet', 'armor', 'rig', 'backpack'];
     const slots = order.filter((s) => s !== 'melee' || by.melee).map((s) => box(s, by[s]));

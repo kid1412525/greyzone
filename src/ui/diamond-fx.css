@@ -18,7 +18,7 @@
   animation: gz-dia-in 4.2s ease-out forwards; }
 .gz-dia-card small { display: block; font-size: 11px; letter-spacing: .2em; color: #ffb9bd; }
 .gz-dia-card b { display: block; font-size: 17px; letter-spacing: .1em; white-space: nowrap; }
-.gz-dia-card em { font-style: normal; font-size: 9px; letter-spacing: .34em; opacity: .7; }
+.gz-dia-card em { font-style: normal; font-size: max(9px, var(--fmin, 0px)); letter-spacing: .34em; opacity: .7; }
 @keyframes gz-dia-in { 0% { opacity: 0; transform: translateX(40px); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 
 .gz-dia-result { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; margin: 8px 0; padding: 8px 18px; border: 1px solid #b8333f;
@@ -28,7 +28,7 @@
 .gz-dia-head b { display: block; font-size: 22px; letter-spacing: .12em; }
 .gz-dia-head span { font-size: 12px; opacity: .8; }
 .gz-dia-grid { display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.gz-dia-grid span { display: block; font-size: 10px; opacity: .65; }
+.gz-dia-grid span { display: block; font-size: max(10px, var(--fmin, 0px)); opacity: .65; }
 .gz-dia-grid b { font-size: 15px; }
 .gz-dia-rec ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; }
 .gz-dia-rec li { display: flex; gap: 16px; padding: 2px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
