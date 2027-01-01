@@ -9,8 +9,8 @@ import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { skinDef, skinSwatch } from '../skins.js';
 import { seasonNo,
-  ensureSeason, rollSeason, seasonInfo, seasonNow, seasonFrac, scoreBreakdown, leaderboard, RANK_TIERS, rankTier, rankRewardOf, wipeRewardOf,
-  starBonus, MAX_STARS, RIVAL_COUNT, resolveContinue, backupProfile, applyWipe, listBackups, readBackup, restoreBackup, downloadJSON,
+  ensureSeason, rollSeason, seasonInfo, seasonNow, seasonFrac, scoreBreakdown, leaderboard, RANK_TIERS, rankTier, rankRewardOf, 
+  starBonus, MAX_STARS, RIVAL_COUNT, resolveContinue, listBackups, readBackup, restoreBackup, downloadJSON,
 } from '../seasons.js';
 import { masteryList, masteryInfo, perkText, badgeTier, BADGE, MASTERY_SKINS, MASTERY_MAX, setMasteryToast, bindMasteryGame, ensureMastery } from '../mastery.js';
 
@@ -75,7 +75,7 @@ function seasonPanelHTML(p) {
   const b = scoreBreakdown(p), board = leaderboard(p), me = board.find((r) => r.you);
   const delta = s.lastRank ? s.lastRank - me.rank : 0;
   const msLeft = si.end - now, soon = msLeft < 3 * DAY;
-  const tier = rankTier(me.rank), rr = rankRewardOf(s.n, me.rank), wr = wipeRewardOf(s.n, s.stars), sb = starBonus(s.stars);
+  const tier = rankTier(me.rank), rr = rankRewardOf(s.n, me.rank), sb = starBonus(s.stars);
   const rows = b.rows.map((r) => `<div class="gz-ss-br"><span>${r.jp}<em>${r.en}</em></span><i>${r.v}</i><b>${fmt(r.pts)}</b></div>`).join('');
   const boardHTML = board.map((r) => `<div class="gz-ss-row${r.you ? ' you' : ''}${r.rank <= 3 ? ` top${r.rank}` : ''}">
       <b>${r.rank}</b><span>${esc(r.call)}<em>${esc(r.jp)}</em></span><small>${r.style ? r.style[0] : '—'}</small><i>${fmt(r.score)}</i></div>`).join('');
@@ -85,7 +85,7 @@ function seasonPanelHTML(p) {
   }).join('');
   const hist = s.history.length ? s.history.map((h) => `<div class="gz-ss-hist">
       <b>第${seasonNo(h.n)}シーズン</b><span>「${esc(h.jp)}」<em>${esc(h.en)}</em></span><i>#${h.rank}<small>/${h.of}</small></i><i>${fmt(h.score)} pt</i>
-      <span class="gz-ss-choice ${h.choice}">${h.choice === 'wipe' ? 'ワイプ' : h.choice === 'auto' ? '継続（自動）' : '継続'}</span><small>${h.title ? esc(h.title) : ''}</small></div>`).join('')
+      <span class="gz-ss-choice ${h.choice}">${h.choice === 'wipe' ? 'ワイプ' : h.choice === 'auto' ? '受取（自動）' : '受取'}</span><small>${h.title ? esc(h.title) : ''}</small></div>`).join('')
     : '<div class="gz-ss-none">まだ終了したシーズンはない</div>';
   const bks = listBackups();
   const bkHTML = bks.length ? bks.map((k) => `<div class="gz-ss-bk"><span>${ymd(k.at)} · ${esc(k.label)}</span><small>${fmt(k.bytes / 1024)} KB</small>
@@ -95,8 +95,8 @@ function seasonPanelHTML(p) {
     <header class="gz-ph"><span class="gz-ph-jp">シーズン</span><span class="gz-ph-en">SEASON ${seasonNo(s.n)}</span>
       <span class="gz-ph-extra">${ymd(si.start)} – ${ymd(si.end - 1)} · 残り <b class="${soon ? 'gz-ss-soon' : ''}">${left(msLeft)}</b></span></header>
     <div class="gz-pb">
-      ${P ? `<div class="gz-ss-pending"><b>第${seasonNo(P.n)}シーズン「${esc(P.jp)}」が終了した</b><span>最終順位 #${P.rank} / ${P.of} · ${fmt(P.score)} pt — ワイプするか継続するかを選んで報酬を受け取る</span><button class="gz-btn gz-btn-primary" data-ss-decide>選択する / DECIDE</button></div>` : ''}
-      ${soon ? `<div class="gz-ss-warn">シーズン終了まで残り ${left(msLeft)} — 終了後にワイプ（初期化）か継続かを選択できる（自動でワイプされることはない）</div>` : ''}
+      ${P ? `<div class="gz-ss-pending"><b>第${seasonNo(P.n)}シーズン「${esc(P.jp)}」が終了した</b><span>最終順位 #${P.rank} / ${P.of} · ${fmt(P.score)} pt — 順位報酬を受け取る（持ち物・進行はそのまま）</span><button class="gz-btn gz-btn-primary" data-ss-decide>受け取る / CLAIM</button></div>` : ''}
+      ${soon ? `<div class="gz-ss-warn">シーズン終了まで残り ${left(msLeft)} — 終了後に順位報酬を受け取れる（持ち物・進行はそのまま）</div>` : ''}
       <div class="gz-ss-grid">
         <div class="gz-ss-left">
           <div class="gz-ss-hero">
@@ -109,19 +109,16 @@ function seasonPanelHTML(p) {
           <div class="gz-ss-brs">${rows}<div class="gz-ss-br total"><span>合計<em>TOTAL</em></span><i></i><b>${fmt(b.total)}</b></div></div>
           <h5 class="gz-ss-h">シーズン報酬<em>REWARDS</em><small>現在の順位: ${tier.jp}</small></h5>
           <div class="gz-ss-tiers">${tiers}</div>
-          <div class="gz-ss-wipe"><b>ワイプ報酬<em>WIPE BONUS</em></b>
-            <div>${titleChip(wr.title)}${skinChip(wr.skin)}<span class="gz-ss-skchip">古参の星 ${stars(wr.star)}</span></div>
-            <small>シーズン終了時にワイプ（初期化）を選ぶと、順位報酬に加えて獲得。古参の星1つごとに 熟練度XP +5% · ワイプ後の初期資金 +₵25,000（最大${MAX_STARS}）。</small></div>
         </div>
         <div class="gz-ss-right">
           <h5 class="gz-ss-h">シーズン報酬の順位<em>REWARD STANDING</em><small>相手は模擬。オンラインの順位は上の「ランキング」</small></h5>
           <div class="gz-ss-board">${boardHTML}</div>
-          <div class="gz-ss-me">古参の星 ${stars(s.stars)}<small>熟練度XP +${Math.round(sb.masteryXP * 100)}% · ワイプ ${s.wipes} 回</small></div>
+          <div class="gz-ss-me">古参の星 ${stars(s.stars)}<small>熟練度XP +${Math.round(sb.masteryXP * 100)}%</small></div>
         </div>
       </div>
       <h5 class="gz-ss-h">過去のシーズン<em>HISTORY</em></h5>
       <div class="gz-ss-hists">${hist}</div>
-      ${bkHTML ? `<h5 class="gz-ss-h">バックアップ<em>BACKUPS</em><small>ワイプ前に自動保存（最新3件）</small></h5><div class="gz-ss-bks">${bkHTML}</div>` : ''}
+      ${bkHTML ? `<h5 class="gz-ss-h">バックアップ<em>BACKUPS</em><small>以前の自動保存（最新3件）</small></h5><div class="gz-ss-bks">${bkHTML}</div>` : ''}
     </div>
   </section>`;
 }
@@ -168,13 +165,12 @@ export function seasonResultUI(root, res) {
 export function openSeasonEnd(hideout) {
   const game = hideout.game, p = game.profile, s = ensureSeason(p), P = s.pending;
   if (!P || document.querySelector('.gz-ss-modal')) return;
-  const rr = rankRewardOf(P.n, P.rank), wr = wipeRewardOf(P.n, s.stars);
+  const rr = rankRewardOf(P.n, P.rank);
   const wrap = document.createElement('div');
   wrap.className = 'gz-modal-wrap';
   wrap.innerHTML = '<div class="gz-modal gz-ss-modal"></div>';
   document.body.appendChild(wrap);
   const box = wrap.querySelector('.gz-ss-modal');
-  let backup = null;
   const close = () => wrap.remove();
   const sfx = (n) => hideout.sfx?.(n);
 
@@ -184,55 +180,22 @@ export function openSeasonEnd(hideout) {
         <div><span>スコア<em>SCORE</em></span><b>${fmt(P.score)}</b></div>
         <div><span>順位報酬<em>RANK REWARD</em></span><b class="sm">₵ ${fmt(rr.money)}</b>${titleChip(rr.title)}</div></div>
       <div class="gz-ss-opts">
-        <div class="gz-ss-opt wipe"><h4>ワイプ<em>WIPE — FRESH START</em></h4>
-          <ul><li class="x">倉庫・資金・装備・レベル/スキル・拠点・商人・熟練度・記録を初期化</li>
-            <li class="k">スキン・ナイフの仕上げ・実績・称号・シーズン履歴は保持</li>
-            <li class="r">順位報酬 ₵ ${fmt(rr.money)} ${titleChip(rr.title)}</li>
-            <li class="r">ワイプ報酬 ${titleChip(wr.title)} ${skinChip(wr.skin)}</li>
-            <li class="r">古参の星 ${stars(wr.star)} <small>熟練度XP +${Math.round(starBonus(wr.star).masteryXP * 100)}% · 初期資金 +₵${fmt(starBonus(wr.star).money)}</small></li></ul>
-          <button class="gz-btn gz-btn-danger" data-v="wipe1">ワイプを選ぶ / WIPE</button></div>
-        <div class="gz-ss-opt cont"><h4>継続<em>CONTINUE</em></h4>
-          <ul><li class="k">すべての進行状況をそのまま引き継ぐ</li><li class="r">順位報酬のみ: ₵ ${fmt(rr.money)} ${titleChip(rr.title)}</li><li class="x">ワイプ報酬（専用スキン・称号・古参の星）はなし</li></ul>
-          <button class="gz-btn gz-btn-primary" data-v="continue">継続する / CONTINUE</button></div>
+        <div class="gz-ss-opt cont"><h4>順位報酬<em>REWARD</em></h4>
+          <ul><li class="k">すべての進行状況をそのまま引き継ぐ</li><li class="r">順位報酬 ₵ ${fmt(rr.money)} ${titleChip(rr.title)}</li></ul>
+          <button class="gz-btn gz-btn-primary" data-v="continue">受け取る / CLAIM</button></div>
       </div>
-      <div class="gz-modal-btns"><span class="gz-ss-note">自動でワイプされることはない。あとで「記録」タブから選ぶこともできる。</span><button class="gz-btn" data-v="later">後で決める / LATER</button></div>`,
-    wipe1: () => `<div class="gz-modal-title">ワイプの確認 (1/2)<em>WIPE — CONFIRM 1 OF 2</em></div>
-      <div class="gz-modal-msg">次の内容が<b>初期状態</b>に戻る：資金・倉庫・装備・レベルとスキル・拠点（隠れ家）・商人・武器熟練度・戦績。</div>
-      <div class="gz-ss-bkbox">${backup ? `<b>バックアップ作成済み</b><span>${esc(backup.key)} · ${fmt(backup.json.length / 1024)} KB（ブラウザ内に保存）</span>
-        <button class="gz-btn" data-v="download">バックアップをダウンロード / DOWNLOAD</button>` : '<b class="bad">バックアップを作成できなかった — ワイプは実行できない</b>'}</div>
-      <label class="gz-ss-check"><input type="checkbox" data-ack> 上記が初期化されることを理解した（スキン・実績・称号は保持される）</label>
-      <div class="gz-modal-btns"><button class="gz-btn" data-v="choose">戻る / BACK</button><button class="gz-btn gz-btn-primary" data-v="wipe2" data-next disabled>次へ / NEXT</button></div>`,
-    wipe2: () => `<div class="gz-modal-title">最終確認 (2/2)<em>WIPE — FINAL CONFIRMATION</em></div>
-      <div class="gz-modal-msg">本当にワイプしますか？ この操作でプロフィールは初期化される。<br><small>元に戻したい場合は「記録」タブのバックアップから復元できる。</small></div>
-      <div class="gz-modal-btns"><button class="gz-btn" data-v="choose">やめる / CANCEL</button><button class="gz-btn gz-btn-primary gz-btn-danger" data-v="dowipe">ワイプを実行 / WIPE NOW</button></div>`,
+      <div class="gz-modal-btns"><span class="gz-ss-note">あとで「記録」タブから受け取ることもできる。</span><button class="gz-btn" data-v="later">後で決める / LATER</button></div>`,
   };
   const show = (v) => {
-    box.classList.toggle('gz-danger', v !== 'choose');
     box.innerHTML = views[v]();
     box.dataset.view = v;
   };
-  box.addEventListener('change', (e) => { if (e.target.matches('[data-ack]')) box.querySelector('[data-next]').disabled = !(e.target.checked && backup); });
   box.addEventListener('click', (e) => {
     const v = e.target.closest('[data-v]')?.dataset.v;
     if (!v) return;
     sfx('uiClick');
     if (v === 'later') { snoozed = true; close(); return; }
     if (v === 'choose') { show('choose'); return; }
-    if (v === 'wipe1') {
-      if (!backup) { try { backup = backupProfile(p, `S${P.n}`); } catch (err) { console.warn(err); backup = null; } }
-      show('wipe1'); return;
-    }
-    if (v === 'download') { if (backup) downloadJSON(backup.json, `${backup.key}.json`); return; }
-    if (v === 'wipe2') { if (backup && box.querySelector('[data-ack]')?.checked) show('wipe2'); return; }
-    if (v === 'dowipe') {
-      if (!backup) return;
-      try { applyWipe(game, { backupKey: backup.key }); } catch (err) { console.error(err); toast('ワイプに失敗した（データは変更されていない）', 'warn'); return; }
-      close();
-      toast(`第${seasonNo(P.n)}シーズンの報酬を受け取り、ワイプした — 新たな出撃へ`, 'good');
-      hideout.tab = 'loadout';
-      hideout.show();
-      return;
-    }
     if (v === 'continue') {
       const got = resolveContinue(p);
       try { game.saveProfile?.(); } catch (err) { /* */ }

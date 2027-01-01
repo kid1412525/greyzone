@@ -48,6 +48,8 @@ import { AudioEngine } from './audio.js';
 import { SEARCH_SOUND } from './audio-defs.js';
 import { downTick, clearDown } from './player-down.js';
 import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
+import { TEST_SAVE, saveKey, openRaid, closeRaid, recoverOpen } from './econ-save.js';
+import { migrateEcon } from './econ-migrate.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -126,6 +128,7 @@ class Game {
     let warned = -1e9;   // storage full / blocked: say so instead of losing the progress in silence
     Profile.onSaveFail = () => { const t = performance.now(); if (t - warned < 60000) return; warned = t; import('./ui/inventory-ui.js').then((m) => m.toast('セーブできなかった — ブラウザの保存領域が一杯か、保存が禁止されている。設定の「セーブの引っ越し」で書き出しておくと安全', 'bad')); };
     this.profile = scavRecover(Profile.load());   // a reload mid scav run gives the real loadout back (src/scav.js)
+    this.bootEconomy();
     try {   // item sizes can change between versions → re-place anything that no longer fits
       const moved = fixNesting(this.profile) + repairProfileGrids(this.profile);   // no bag-in-bag, then re-place resized items / rig pouches
       if (moved) { this.profile.save(); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`サイズが変わったアイテム ${moved} 点を整理した`, 'info')), 4200); }
@@ -135,31 +138,31 @@ class Game {
     { const m = giveStarterBox(this.profile); if (m) setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, 'good')), 3800); }   // one-time stash box gift (src/stash-box-gift.js)
     // dev-only cheats: gifts / max-out / unlock-all apply only on this PC's dev server (or with ?max).
     // The public build (GitHub Pages) starts every new player from a fresh default profile.
-    const DEV_GIFTS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]max\b/.test(location.search);
+    const DEV_GIFTS = TEST_SAVE;   // 開発用の配布はテスト用セーブだけ（本番のセーブに混ぜない）
     if (DEV_GIFTS) {
     // one-time gift requested by the player: +₵5,000,000
     try {
-      if (!localStorage.getItem('greyzone_gift_5m')) {
+      if (!localStorage.getItem(saveKey('greyzone_gift_5m'))) {
         this.profile.money += 5000000;
         this.profile.save();
-        localStorage.setItem('greyzone_gift_5m', '1');
+        localStorage.setItem(saveKey('greyzone_gift_5m'), '1');
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('資金 ₵5,000,000 を受け取った', 'good')), 1500);
       }
     } catch (e) { /* storage unavailable */ }
     // one-time "max everything" requested by the player (re-apply any time with ?max)
     try {
-      if (!localStorage.getItem('greyzone_max_v1') || /[?&]max\b/.test(location.search)) {
+      if (!localStorage.getItem(saveKey('greyzone_max_v1')) || /[?&]max\b/.test(location.search)) {
         this.maxOut();
-        localStorage.setItem('greyzone_max_v1', '1');
+        localStorage.setItem(saveKey('greyzone_max_v1'), '1');
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('レベル・スキル・隠れ家をMAX、資金 ₵10,000,000 に設定した', 'good')), 1800);
       }
     } catch (e) { /* storage unavailable */ }
     // one-time gift requested by the player: +₵200,000,000
     try {
-      if (!localStorage.getItem('greyzone_gift_200m')) {
+      if (!localStorage.getItem(saveKey('greyzone_gift_200m'))) {
         this.profile.money += 200000000;
         this.profile.save();
-        localStorage.setItem('greyzone_gift_200m', '1');
+        localStorage.setItem(saveKey('greyzone_gift_200m'), '1');
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('資金 ₵200,000,000 を受け取った', 'good')), 3400);
       }
     } catch (e) { /* storage unavailable */ }
@@ -167,8 +170,8 @@ class Game {
     // every load: all melee weapons + every gun / melee skin stay unlocked (new ones included)
     try {
       const n = this.unlockAllMelee();
-      if (!localStorage.getItem('greyzone_unlock_all_v2')) {
-        localStorage.setItem('greyzone_unlock_all_v2', '1');
+      if (!localStorage.getItem(saveKey('greyzone_unlock_all_v2'))) {
+        localStorage.setItem(saveKey('greyzone_unlock_all_v2'), '1');
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`近接武器・スキンをすべて解放した（+${n}）`, 'good')), 2600);
       }
     } catch (e) { /* storage unavailable */ }
@@ -330,6 +333,25 @@ class Game {
     P.money = 10000000;
     P.save();
   }
+  /** 起動時: 旧セーブの移行と、途中で閉じた出撃の精算。テスト用セーブ・別タブの知らせ。 */
+  bootEconomy() {
+    const say = (m, kind = 'info', at = 2000) => setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, kind)), at);
+    let stale = false;
+    Profile.onStale = () => { if (stale) return; stale = true; say('別のタブで進んでいます — このタブの変更は保存されません。再読み込みしてください', 'bad', 0); };
+    try {
+      const moved = migrateEcon(this.profile), cut = recoverOpen(this.profile);
+      if (moved === 'blocked') say('保存領域が足りず、セーブの控えを作れなかったので、値段の移行を止めた。空きを作って再読み込みしてください', 'bad');
+      else if (moved) say(`値段の見直し: 持ち物の評価 ₵${moved.oldValue.toLocaleString()} → ₵${moved.newValue.toLocaleString()}（現金と持ち物はそのまま）`, 'info', 3000);
+      if (cut) say(cut.streak > 1 ? '出撃の途中で閉じられた回が続いている（出撃数に数えた。参加費は戻らない）' : '前の出撃は途中で終了した扱いになった（装備はそのまま）', 'warn', 2600);
+      if (moved || cut) this.profile.save();
+    } catch (e) { console.error('[economy]', e); }
+    if (TEST_SAVE) {
+      const tag = document.createElement('div');
+      tag.textContent = 'テスト用セーブ';
+      tag.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:99999;padding:2px 10px;background:#b03a2a;color:#fff;font:700 11px/1.6 sans-serif;pointer-events:none;border-radius:3px';
+      document.body?.appendChild?.(tag);
+    }
+  }
   saveProfile() { this.profile.save(); }
   resetProfile() { this.profile = Profile.reset(); this.profile.save(); }
 
@@ -478,6 +500,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -516,6 +539,7 @@ class Game {
     if (this.rangeMode) { weeklyRaidEnd(); this.exitRange?.(); return; }   // shooting range: never a raid (src/ui/range-ui.js)
     if (this.storyRun) { this.story.onRaidEnd(status, extra); return; }   // ストーリーモード: 精算・保険・タスク・記録・図鑑は一切走らせない (src/story/story-mode.js)
     const P = this.profile;
+    closeRaid(P);
     this.inv.close();
     this.map.toggle(false);
     this.input.exitLock();

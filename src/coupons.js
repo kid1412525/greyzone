@@ -4,6 +4,7 @@
 // Items go into the stash, or into the hideout mailbox when the stash is full.
 // ============================================================
 import { newItem } from './inventory.js';
+import { saveKey, TEST_SAVE } from './econ-save.js';
 import { mailPush, MAIL_SRC, ensureBase, FACILITIES, fundPending, applyStash } from './base.js';
 import { ITEMS } from './items.js';
 import { ensureProgress, xpStep, MAX_LEVEL, SKILLS, SKILL_MAX_PTS } from './progress.js';
@@ -12,18 +13,18 @@ import { ensureMastery, masteryStep, MASTERY_MAX, isMasteryWeapon, checkMasteryS
 import { completeAllTasks } from './tasks.js';
 import { autoInstallBoxes } from './stash-box.js';
 
-const LS = 'greyzone_coupons';
+const LS = saveKey('greyzone_coupons');
 MAIL_SRC.coupon ??= ['クーポン', 'COUPON'];
 
 /** code → reward. money in ₵, items as [id, count] (count = stack size or number of copies). */
 export const COUPONS = {
-  GREYZONE: { money: 1000000 },
+  GREYZONE: { money: 1000000, test: true },   // test: テスト用セーブ（?testsave）でだけ使える
   WELCOME: { items: [['m_kit', 2], ['m_band', 3], ['m_pain', 1]] },
   HAIIKI: { items: [['a_556ap', 120], ['a_9ap', 60]] },
   ESCAPE: { items: [['bp_raid', 1]] },
-  ZENKAI: { money: 1000000000, maxAll: true, maxBase: true },   // 全レベルMAX + 拠点MAX + ₵10億 + 近接武器すべて
-  KYOTEN: { maxBase: true },   // 拠点の全施設MAX
-  KANSUI: { allTasks: true, repeat: true },   // 依頼をすべて完了（報酬も受け取る）。依頼は後から増えるので何度でも使える
+  ZENKAI: { money: 1000000000, maxAll: true, maxBase: true, test: true },   // 全レベルMAX + 拠点MAX + ₵10億 + 近接武器すべて
+  KYOTEN: { maxBase: true, test: true },   // 拠点の全施設MAX
+  KANSUI: { allTasks: true, repeat: true, test: true },   // 依頼をすべて完了（報酬も受け取る）。依頼は後から増えるので何度でも使える
   KUROGANE: { items: [['sbox_valu', 1]] },   // 貴重品金庫「黒鉄」（ボスレイド報酬ケースの金庫が持ち帰れなかった不具合のお詫び）
 };
 
@@ -65,6 +66,7 @@ export function redeemCoupon(profile, raw) {
   if (!code) return { ok: false, msg: 'コードを入力してください' };
   const c = COUPONS[code];
   if (!c) return { ok: false, msg: 'そのコードは無効です' };
+  if (c.test && !TEST_SAVE) return { ok: false, msg: 'このコードはテスト用セーブ専用（アドレスの末尾に ?testsave を付けて開く）' };
   const u = used();
   if (u.includes(code) && !c.repeat) return { ok: false, msg: 'このコードはもう使用済みです' };
   const got = []; let mailed = 0;

@@ -8,6 +8,7 @@ import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
 import { marketSellDelta } from './market.js';
+import { saveKey, newEcon, OLD_KEY_USES } from './econ-save.js';
 import { rarityOf } from './rarity.js';
 import { rateWeight, raidTier, highRate, raidMap, sawMelee, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
 
@@ -269,8 +270,12 @@ export function slotAccepts(slot, it) {
 
 // ------------------------------------------------------------
 // Profile (persistent between raids)
-const SAVE_KEY = 'greyzone_profile_v1';
-const BROKEN_KEY = 'greyzone_broken_save';   // copy of a save that could not be read (exported with the rest by save-transfer.js)
+const SAVE_KEY = saveKey('greyzone_profile_v1');
+const BROKEN_KEY = saveKey('greyzone_broken_save');   // copy of a save that could not be read (exported with the rest by save-transfer.js)
+const ECON_BACKUP = saveKey('greyzone_backup_econ1');   // 経済アップデート前のセーブの控え（一度だけ）
+const REV_KEY = saveKey('greyzone_econ_rev');           // 保存の通し番号。別のタブが先に進めたら、このタブは保存しない
+let seenRev = null;
+const readRev = () => +(localStorage.getItem(REV_KEY) || 0);
 
 export class Profile {
   constructor() {
@@ -299,11 +304,13 @@ export class Profile {
     this.boxes = [];         // installed stash boxes 設置スロット (src/stash-box.js; items with grids)
     this.decor = null;       // 拠点の模様替え { owned: [id], on: { slot: id } } (src/hideout-decor.js ensureDecor; plain JSON)
     this.coll = null;        // コレクション: 図鑑・展示棚・ボス討伐帳・記録 (src/collection.js ensureCollection; plain JSON)
+    this.econ = null;        // 経済 (src/econ-save.js; plain JSON)
   }
 
   static starter() {
     const p = new Profile();
     p.money = 75000;
+    p.econ = newEcon();
     const vk = newItem('w_vk5', { loaded: 30, ammoType: 'a_9fmj' });
     p.equip.primary = vk;
     p.equip.secondary = newItem('w_px9', { loaded: 15, ammoType: 'a_9fmj' });
@@ -327,7 +334,7 @@ export class Profile {
   toJSON() {
     const eq = {};
     for (const s of SLOTS) eq[s] = serializeItem(this.equip[s]);
-    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, kit900: true, ironSights: true, key10: true };
+    return { money: this.money, stash: this.stash.toJSON(), equip: eq, pockets: this.pockets.toJSON(), secure: this.secure.toJSON(), keys: saveKeys(this.keys), boxes: (this.boxes || []).map(serializeItem), stats: this.stats, skins: this.skins, kit: this.kit, melee: this.melee, base: this.base, insurance: this.insurance, progress: this.progress, scav: this.scav, traders: this.traders, goals: this.goals, loadouts: this.loadouts, lastLoadout: this.lastLoadout, gunPresets: this.gunPresets, season: this.season, mastery: this.mastery, bossRaid: this.bossRaid, raidLog: this.raidLog, decor: this.decor, coll: this.coll, econ: this.econ, kit900: true, ironSights: true, key10: true };
   }
 
   static fromJSON(o) {
@@ -337,7 +344,7 @@ export class Profile {
       walk(o); o.kit900 = true;
     }
     if (!o.key10) {   // 鍵・カードの使用回数を10倍にした: 持っている分の残り回数も一度だけ10倍
-      const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { const d = ITEMS[v.id]; if (d?.type === 'key' && typeof v.uses === 'number') v.uses = Math.min(d.uses, v.uses * 10); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
+      const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { const max = OLD_KEY_USES[v.id]; if (max && typeof v.uses === 'number') v.uses = Math.min(max, v.uses * 10); for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k]); } };
       walk(o); o.key10 = true;
     }
     if (!o.ironSights) {   // marksman rifles used to have a scope built in; it is a part now, and whoever owned such a rifle keeps one of the same power
@@ -348,6 +355,7 @@ export class Profile {
     const p = new Profile();
     p.money = Number.isFinite(+o.money) ? +o.money : 0;
     p.skins = Array.isArray(o.skins) ? o.skins : [];
+    p.econ = o.econ && typeof o.econ === 'object' && !Array.isArray(o.econ) ? o.econ : null;
     p.kit = o.kit && typeof o.kit === 'object' ? o.kit : null;
     if (o.stash?.w) p.stash = Grid.fromJSON(o.stash);   // a part that is missing from the save starts empty; the rest is kept
     for (const s of SLOTS) p.equip[s] = deserializeItem(o.equip?.[s]);
@@ -389,17 +397,29 @@ export class Profile {
 
   /** Returns false when the browser refused to store it (Profile.onSaveFail tells the player, main.js). */
   save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON())); return true; }
+    try {
+      if (seenRev != null && readRev() !== seenRev) { Profile.onStale?.(); return false; }   // 別のタブで進んでいる
+      localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON()));
+      const next = readRev() + 1;
+      localStorage.setItem(REV_KEY, String(next));
+      if (seenRev != null) seenRev = next;
+      return true;
+    }
     catch (e) { console.warn('save failed', e); try { Profile.onSaveFail?.(e); } catch (e2) { /* ui optional */ } return false; }
   }
 
   static load() {
     let s = null;
+    Profile.backupFailed = false;
     try {
+      seenRev = readRev();
       s = localStorage.getItem(SAVE_KEY);
       if (s) {
         const o = JSON.parse(s);
         if (!o?.stash && !o?.equip) throw new Error('not a profile');
+        if (!o.econ && localStorage.getItem(ECON_BACKUP) == null) {
+          try { localStorage.setItem(ECON_BACKUP, s); } catch (e2) { Profile.backupFailed = true; }   // 控えが書けない時は移行しない
+        }
         return Profile.fromJSON(o);
       }
     } catch (e) {   // unreadable save → start fresh, but keep the original: the next save overwrites the slot
@@ -409,7 +429,7 @@ export class Profile {
     return Profile.starter();
   }
 
-  static reset() { localStorage.removeItem(SAVE_KEY); return Profile.starter(); }
+  static reset() { localStorage.removeItem(SAVE_KEY); seenRev = null; return Profile.starter(); }
 
   /** Grids carried into raid (searched in this order for ammo/meds). */
   carryGrids() {

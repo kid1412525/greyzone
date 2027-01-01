@@ -1,3 +1,4 @@
+import { TEST_SAVE } from '../econ-save.js';
 // ============================================================
 // GREYZONE — online ranking (the server side is docs/online/setup.sql).
 // Nothing is sent until the player has chosen a name. An entry belongs to a random id + secret kept in this browser; no mail address, no account.
@@ -68,4 +69,5 @@ export async function leave() { const w = me(); if (w) await rpc('gz_leave', { p
 export const NEW_KINDS = ['asset', 'rank', 'cash', 'hunt'];   // need the second / third version of setup.sql
 export const top = (season, kind) => rpc(NEW_KINDS.includes(kind) ? 'gz_board' : 'gz_top', { p_season: season, p_kind: kind, p_id: me()?.id || null });
 /** After a raid: send quietly (a missing connection must never disturb the result screen). */
-export function afterRaid(game) { if (!onlineReady() || !me() || game.rangeMode) return; submit(game.profile).catch((e) => console.info('[online]', e.message)); }
+export function afterRaid(game) { if (TEST_SAVE || !onlineReady() || !me() || game.rangeMode) return;   // テスト用セーブは順位に送らない
+  submit(game.profile).catch((e) => console.info('[online]', e.message)); }

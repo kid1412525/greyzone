@@ -15,14 +15,15 @@
 // Hooks: main.js startRaid / updateRaid / onBotKilled / endRaid, bots.js hostileTo / hurt,
 // ui/map-select.js (deploy choice), ui/hideout.js deploy().
 // ============================================================
+import { saveKey } from './econ-save.js';
 import { Grid, wideGrid, Profile, SLOTS, newItem, serializeItem, deserializeItem, itemValue } from './inventory.js';
 import { ITEMS, def } from './items.js';
 import { mailPush, MAIL_SRC } from './base.js';
 import { raidXP } from './progress.js';
 import { ensureIns } from './insurance.js';
 
-const HOLD_KEY = 'greyzone_scav_hold';       // real loadout held aside during a scav run
-const BACKUP_KEY = 'greyzone_scav_backup';   // full profile JSON written before a scav run
+const HOLD_KEY = saveKey('greyzone_scav_hold');       // real loadout held aside during a scav run
+const BACKUP_KEY = saveKey('greyzone_scav_backup');   // full profile JSON written before a scav run
 const BASE_CD = 15 * 60 * 1000;              // cooldown between scav runs (real time)
 const FRIEND_CD = 3 * 60 * 1000;             // extra cooldown per neutral drifter killed
 const SKIP_PER_MIN = 2500;                   // ₵ per remaining minute to skip the cooldown
