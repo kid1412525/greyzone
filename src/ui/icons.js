@@ -899,6 +899,10 @@ const LOOT = {
   l_shiranui: () => svg(50, 50, `
     <path d="M25 30 v18" stroke="#6a4526" stroke-width="3"/><path d="M25 3 l7 7 l-7 7 l-7 -7z" fill="#e6dcc2"/><path d="M25 3 l7 7 l-7 7 l-7 -7z" fill="none" stroke="#2a2622" stroke-width="1.4"/><circle cx="25" cy="10" r="2.6" fill="#a8321e"/><rect x="12" y="17" width="26" height="5" rx="1.5" fill="#2a2622"/><rect x="12" y="18.6" width="26" height="1.6" fill="#a8321e"/>
     <g fill="#e6dcc2"><path d="M12.5 22 h3.2 l-1 17 h-3.4z"/><path d="M17 22 h3.2 l-.6 19 h-3.4z"/><path d="M21.6 22 h3 v20 h-3.4z"/><path d="M26 22 h3 l.6 20 h-3.4z"/><path d="M30.4 22 h3.2 l1 19 h-3.4z"/><path d="M34.8 22 h2.8 l1.6 17 h-3.4z"/></g><path d="M12 35 l3 .4 M20 38 h3 M31 38 h3.4" stroke="#b89a6a" stroke-width="2.4" opacity=".7"/>`),
+  // 「熊蜂」の遺品 (灰沢ダム boss, src/boss-kumabachi.js)
+  l_kumabachi: () => svg(50, 50, `
+    <path d="M12 18 L26 6 L32 13 L24 19z" fill="#8f9698"/><path d="M28 9 L40 3" stroke="#b8bcbc" stroke-width="2"/><rect x="11" y="18" width="18" height="27" rx="2.5" fill="#a9aeae"/><rect x="11" y="18" width="18" height="4" fill="#6f7678"/><path d="M14 24 v18" stroke="#dfe4e4" stroke-width="1.8" stroke-linecap="round"/><path d="M20 30 q4 2 7 0" stroke="#6f7678" stroke-width="2" fill="none"/>
+    <path d="M30 22 L41 19 V44 L30 41z" fill="#8a5a2e"/><path d="M30 26 L41 23.5 M30 31 L41 30 M30 36 L41 37" stroke="#4a2c14" stroke-width="1.4"/><path d="M41 19 h3 v25 h-3z" fill="#c29a5e"/><g><ellipse cx="42" cy="10" rx="3.4" ry="2.4" fill="#d8a42c"/><path d="M41 8 v4 M43.4 8 v4" stroke="#201a10" stroke-width="1.2"/><ellipse cx="41" cy="6.6" rx="2.6" ry="1.3" fill="#e8f0f0" opacity=".8"/></g>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
