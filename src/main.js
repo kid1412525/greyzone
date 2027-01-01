@@ -573,7 +573,7 @@ class Game {
     this.map.toggle(false);
     this.input.exitLock();
     const found = this.allCarried().filter((it) => !this.startUids.has(it.uid));
-    const wasScav = !!this.scavRun, wasTicket = !!this.ticketRun;   // scavSettle() clears scavRun
+    const wasScav = !!this.scavRun, wasTicket = !!this.ticketRun, wasBoss = !!bossRaidState();   // scavSettle() clears scavRun
     let kept = found;
     if (status !== 'survived') {
       const secure = new Set();
@@ -653,7 +653,7 @@ class Game {
     seasonResultUI(this.hideout.root, seasonRes);
     this.slowMo = 1; if (this.killcam) this.killcam.on = false;
     if (status === 'killed') showDeathRecap(this.hideout.root, this.deathRecap);   // killcam.js
-    try { showRaidReport(this.hideout, { status, killedBy: this.killedBy, kept, stats: this.raidStats, trail, hasRoute: !!routeImg, kills: this.player.kills, mapId: this.world.mapId || 'outskirts', tier: tierWas, mode: wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal', startGear: this.startGear }); } catch (e) { console.error('[result]', e); }
+    try { showRaidReport(this.hideout, { status, killedBy: this.killedBy, kept, stats: this.raidStats, trail, hasRoute: !!routeImg, kills: this.player.kills, mapId: this.world.mapId || 'outskirts', tier: tierWas, mode: wasBoss ? 'boss' : wasScav ? 'scav' : wasTicket ? 'ticket' : 'normal', startGear: this.startGear }); } catch (e) { console.error('[result]', e); }
   }
 
   // ------------------------------------------------ pause / pointer lock
