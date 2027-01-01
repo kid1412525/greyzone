@@ -199,6 +199,36 @@ export const MAPS = {
     <circle cx="21.2" cy="74.4" r="2.5" fill="none" stroke="#8fbf5f" stroke-width="1.5"/>
   </svg>`,
   },
+  launch: {
+    id: 'launch',
+    name: '天ノ岬射場',
+    en: 'CAPE AMANO LAUNCH SITE',
+    short: '岬の打ち上げ基地。秒読みは残り九秒で止まった。',
+    desc: '海に突き出した岬のロケット打ち上げ基地。秒読みが残り九秒で止まったまま、大型ロケット「鵲」四号機が射点に立ち尽くしている。盛り土の下には火炎溝と地下室、西には四十メートルの組立棟。海からの風と、開けた射線に気をつけろ。',
+    level: 24,
+    time: 25 * 60,
+    size: '250m 四方（高低差14m＋射点地下）',
+    style: '広い屋外と棟内の近距離',
+    threat: 5,
+    exfil: '8か所（通常4・うち3か所開放／条件付き4）',
+    features: ['射点に立つロケット「鵲」', '火炎溝と射点地下', '発射台と整備塔', '大型ロケット組立棟', '発射管制室', '球形の推進薬タンク', '消音注水で水煙を張る', 'クローラー道路'],
+    preview: `<svg viewBox="0 0 120 120" class="gz-ms-svg">
+    <rect x="4" y="4" width="112" height="112" fill="#3d4236"/>
+    <path d="M107 4 L116 4 L116 116 L108 116 L108 105 L115 105 L115 89 L108 89 L109 66 L106 44 L108 22Z" fill="#33505e"/>
+    <g fill="none" stroke="#6a6a62" stroke-width="3.2"><path d="M4 75.6H106M41.3 116V22M65 14.6H106M104.6 14V88"/></g>
+    <path d="M24 50.4H50L82 48" stroke="#8a7c5c" stroke-width="6" fill="none"/>
+    <path d="M66 33H100V69H66Z" fill="#5f625c" stroke="#8d9088" stroke-width=".7"/><path d="M71 38H95V64H71Z" fill="#74776f"/>
+    <path d="M81 18H87V55H81Z" fill="#23262a"/>
+    <path d="M77.6 43H91.4V57H77.6Z" fill="#8c4a34"/><circle cx="84" cy="49.4" r="2.6" fill="#e6e4dc"/><path d="M84 46.8V52M81.4 49.4H86.6" stroke="#c23b2c" stroke-width=".6"/>
+    <g stroke="#c9ccc6" stroke-width=".7"><path d="M70 34l2.4 2.4m0-2.4l-2.4 2.4M95 34l2.4 2.4m0-2.4l-2.4 2.4M95 65l2.4 2.4m0-2.4l-2.4 2.4"/></g>
+    <path d="M14 39.5H33.7V61H14Z" fill="#9aa0a0" stroke="#c4c8c6" stroke-width=".6"/><path d="M14 62H30V71H14Z" fill="#7f8c96"/>
+    <path d="M17.6 85H37V97.6H17.6Z" fill="#8d8674" stroke="#bdb59e" stroke-width=".6"/>
+    <path d="M44 80H54.6V87H44Z" fill="#8a3f36"/><path d="M61 80H72.4V87H61Z" fill="#6f7a6a"/>
+    <circle cx="97.4" cy="23.4" r="3.6" fill="#dcdcd4" stroke="#8a3a30" stroke-width=".6"/><circle cx="100.4" cy="82.6" r="3.1" fill="#dcdcd4" stroke="#3a6a8a" stroke-width=".6"/>
+    <circle cx="62.7" cy="27" r="2.6" fill="#b9bfc0"/><path d="M63 98.6H76.4V104H63Z" fill="#7b7f76"/>
+    <g fill="#5a5f52" stroke="#83887a" stroke-width=".5"><path d="M34 11H42V17H34ZM44 11H52V17H44ZM54 11H62V17H54Z"/></g><circle cx="14.8" cy="14.3" r="4" fill="#59604c" stroke="#c4c8c0" stroke-width=".7"/>
+  </svg>`,
+  },
   space: {
     id: 'space',
     name: '宇宙基地「灰ノ海」',
@@ -355,6 +385,6 @@ export const MAPS = {
   },
 };
 
-export const MAP_ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space'];
+export const MAP_ORDER = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space', 'launch'];
 export const DEFAULT_MAP = 'outskirts';
 export const mapMeta = (id) => MAPS[id] || MAPS[DEFAULT_MAP];

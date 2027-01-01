@@ -46,6 +46,12 @@ const AREA = {
   dmShrine: { name: '灰沢神社', map: 'dam', x: -92.5, z: -118, r: 8 },
   dmDamZone: { name: '灰沢ダムの堤体と天端', map: 'dam', x: 0, z: 34, r: 78 },
   dmPowerZone: { name: '灰沢発電所の周辺', map: 'dam', x: 40, z: -80, r: 48 },
+  // 天ノ岬射場 (maps/launch.js)
+  lnPad: { name: '天ノ岬射場の発射台', map: 'launch', x: 54, z: -22, r: 17, y0: 10, y1: 14 },
+  lnTrench: { name: '天ノ岬射場の火炎溝', map: 'launch', x: 54, z: -46, r: 34, y0: -4, y1: 2 },
+  lnVab: { name: '天ノ岬射場の組立棟', map: 'launch', x: -82, z: -22, r: 24 },
+  lnFiring: { name: '天ノ岬射場の発射管制室', map: 'launch', x: -74, z: 70, r: 22, y0: 4, y1: 8 },
+  lnPadZone: { name: '天ノ岬射場の射点周辺', map: 'launch', x: 54, z: -22, r: 48 },
   // 宇宙基地「灰ノ海」 (maps/space.js)
   spDome: { name: '宇宙基地の中央ドーム', map: 'space', x: 0, z: 0, r: 16 },
   spCtrl: { name: '宇宙基地の管制棟', map: 'space', x: 0, z: -46, r: 16 },
@@ -56,7 +62,7 @@ const AREA = {
 };
 const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r && (a.y0 == null || (pos.y >= a.y0 && pos.y <= a.y1));   // y0/y1: optional height band (multi-level maps)
 
-const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」', b_suzuran: '調合師「鈴蘭」', b_mogura: '保線班長「土竜」', b_fuka: '潜水夫「鱶」', b_sekimori: '水門番「堰守」', b_orihime: '整備主任「織女」' };
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」', b_hakuen: '推進薬技師「白炎」', b_suzuran: '調合師「鈴蘭」', b_mogura: '保線班長「土竜」', b_fuka: '潜水夫「鱶」', b_sekimori: '水門番「堰守」', b_orihime: '整備主任「織女」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
 const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
 
@@ -170,6 +176,23 @@ export const TASKS = [
     desc: '第八灰浦丸の船長「黒潮」は、沖の取引地点を六分儀の裏に刻んでいる。奴を仕留めて、その六分儀を持ち帰れ。汽笛が鳴ったら港じゅうが敵になると思え。',
     obj: [{ type: 'kill', n: 1, kind: 'b_kuroshio' }, { type: 'hand', item: 'l_kuroshio', n: 1 }],
     reward: { money: 125000, xp: 8000, items: [['kc_hb_bond', 1], ['a_762m', 40]] } },
+  // ---- 天ノ岬射場 (maps/launch.js)
+  { id: 'ln1', giver: 'yotaka', title: '残り九秒', en: 'T MINUS NINE', req: { level: 21 },
+    desc: '岬の射場で、秒読みが残り九秒のまま止まっている。ロケットは立ったまま、誰も近寄らない。組立棟、管制室、発射台——止めたのが機械か人間か、見て回ってこい。',
+    obj: [{ type: 'visit', area: 'lnVab' }, { type: 'visit', area: 'lnFiring' }, { type: 'visit', area: 'lnPad' }],
+    reward: { money: 30000, xp: 3300, items: [['a_556ap', 60]] } },
+  { id: 'ln2', giver: 'haisagi', title: '抜け道の下見', en: 'WAYS OFF THE CAPE', req: { tasks: ['ln1'] },
+    desc: '射場の正門は目立ちすぎる。柵の破れ目と、火炎溝の底。人目につかない通り道が生きているか確かめてくれ。柵のほうは、背負い物があると引っかかるぞ。',
+    obj: [{ type: 'visit', area: 'lnTrench' }, { type: 'extract', n: 1, via: '西柵の破れ目' }],
+    reward: { money: 45000, xp: 3800, items: [['kc_ln_clean', 1]] } },
+  { id: 'ln3', giver: 'shirakaba', title: '射点の掃除', en: 'CLEAR THE PAD', req: { tasks: ['ln1'], level: 23 },
+    desc: '推進薬の残ったロケットの足元で、毎晩のように撃ち合いがあるの。一発それたら岬ごと消えるわ。射点のまわりから武装した連中を追い払って。',
+    obj: [{ type: 'kill', n: 7, area: 'lnPadZone' }],
+    reward: { money: 65000, xp: 5000, items: [['m_surg2', 1], ['kc_ln_dir', 1]] } },
+  { id: 'ln4', giver: 'yotaka', title: '白い炎を消せ', en: 'PUT OUT THE WHITE FLAME', req: { tasks: ['ln3'], level: 26 },
+    desc: '秒読みを止めたのは推進薬の技師だった男、「白炎」だ。銀の耐熱服で、煙と火を撒きながら近づいてくる。奴を仕留めて、首から下げた発射鍵を持ち帰れ。',
+    obj: [{ type: 'kill', n: 1, kind: 'b_hakuen' }, { type: 'hand', item: 'l_hakuen', n: 1 }],
+    reward: { money: 150000, xp: 9500, items: [['kc_ln_bunker', 1], ['a_762m', 40]] } },
   // ---- 宇宙基地「灰ノ海」 (maps/space.js)
   { id: 'sp1', giver: 'yotaka', title: '応答のない基地', en: 'NO ANSWER', req: { level: 22 },
     desc: '月の「灰ノ海」に建つ基地が、ひと月前から黙ったままだ。中央ドーム、管制棟、採掘クレーター——何が残っていて、誰が居座っているのか見てこい。外に出るときは酸素の残りから目を離すな。',

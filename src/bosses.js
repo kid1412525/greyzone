@@ -141,6 +141,8 @@ const INTEL_CHANCE = 1;       // chance a spawned boss is announced at raid star
 const SLOTS = [
   { a: 2.45, r: 2.8, look: 1.1 }, { a: -2.45, r: 2.8, look: -1.1 }, { a: Math.PI, r: 4.6, look: Math.PI }, { a: 0.35, r: 4.0, look: 0.2 },
 ];
+/** Place of the i-th escort: the four of the list (or the boss's own `slots`), further ones in an outer ring between them, never on top of each other. */
+const slotOf = (d, i) => { const L = d.slots || SLOTS, s = L[i % L.length], k = Math.floor(i / L.length); return k ? { ...s, a: s.a + 0.6 * k, r: s.r + 2.2 * k, look: s.look + 0.5 * k, kneel: false } : s; };
 
 // ---------------------------------------------------------------- looks
 const MATS = new Map();
@@ -252,7 +254,7 @@ class Squad {
     this.syncT = 0; this.barkCd = 0; this.suppressT = 0;
     this.bannerT = -999; this.engaged = false; this.dead = false;
     boss.ctl = new BossCtl(this);
-    escorts.forEach((e, i) => { e.ctl = new EscortCtl(this, SLOTS[i % SLOTS.length]); });
+    escorts.forEach((e, i) => { e.ctl = new EscortCtl(this, slotOf(def, i)); });
   }
 
   get members() { return [this.boss, ...this.escorts]; }
@@ -261,7 +263,7 @@ class Squad {
   reinforce(n) {
     const B = this.boss, mgr = B.mgr || this.game.bots; let k = 0;
     for (let i = 0; i < n; i++) {
-      const sl = SLOTS[i % SLOTS.length], a = this.heading + sl.a, e = mgr.spawn(this.def.escortKind, B.pos.x + Math.sin(a) * sl.r, B.pos.z + Math.cos(a) * sl.r, B.home); if (!e) continue;
+      const sl = slotOf(this.def, i + this.escorts.filter((q) => q.alive).length - k), a = this.heading + sl.a, e = mgr.spawn(this.def.escortKind, B.pos.x + Math.sin(a) * sl.r, B.pos.z + Math.cos(a) * sl.r, B.home); if (!e) continue;
       e.escortOf = this.def.id; decorate(e, this.def.look, false); e.ctl = new EscortCtl(this, sl); e.leash = { x: this.zone.x, z: this.zone.z, r: this.zone.r + 3 }; this.escorts.push(e); k++;
     } return k;
   }
@@ -399,11 +401,12 @@ class EscortCtl {
     if (!nav.walkable(sx, sz) || !nav.lineWalkable(B.pos.x, B.pos.z, sx, sz)) { sx = B.pos.x - Math.sin(S.heading) * 1.6; sz = B.pos.z - Math.cos(S.heading) * 1.6; }
     const d = Math.hypot(sx - b.pos.x, sz - b.pos.z);
     if (d > 0.9) {
+      b.kneel = false;
       const speed = clamp(d * 0.8, 1.1, d > 8 ? 3.9 : maxSpeed);
       steer(b, this.st, sx, sz, speed, dt);
       if (b.moveDir) return null;
     }
-    b.moveDir = null;
+    b.moveDir = null; b.kneel = !!this.slot.kneel && d <= 0.9;
     const la = S.heading + this.slot.look;
     return { x: b.pos.x + Math.sin(la) * 6, z: b.pos.z + Math.cos(la) * 6 };
   }
@@ -724,7 +727,7 @@ export class BossDirector {
         const s = d.escortSpots[i % d.escortSpots.length];
         e = mgr.spawn(d.escortKind, s.x + rand(-1, 1), s.z + rand(-1, 1), { x: s.x, z: s.z, camp: true });
       } else {
-        const sl = SLOTS[i % SLOTS.length], a = boss.yaw + sl.a;
+        const sl = slotOf(d, i), a = boss.yaw + sl.a;
         e = (boss.mgr || mgr).spawn(d.escortKind, boss.pos.x + Math.sin(a) * sl.r, boss.pos.z + Math.cos(a) * sl.r, boss.home);
       }
       if (!e) continue;

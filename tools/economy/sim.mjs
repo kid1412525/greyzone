@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 const { ITEMS, LOOT_TABLES, T, Rar, HR, Inv, Base, newItem, generateLoot, prof, reseed, mean, quant, man, table, log, load, DATA, ROOT } = L;
 const Bots = await load('bots.js'), Bosses = await load('bosses.js'), Bounty = await load('bounty.js'), BR = await load('boss-raid.js'), CL = await load('corpse-loot.js'), AD = await load('airdrop.js'), E = await load('economy.js');
-const TIERS = HR.RAID_TIER_ORDER, TN = { normal: 'ノーマル', kimitsu: '機密', gokuhi: '極秘', zetsumitsu: '絶密' }, MAPS = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space'];
+const TIERS = HR.RAID_TIER_ORDER, TN = { normal: 'ノーマル', kimitsu: '機密', gokuhi: '極秘', zetsumitsu: '絶密' }, MAPS = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space', 'launch'];
 const N = +(process.env.ECON_N || 800), M = +(process.env.ECON_M || 6000);
 const OUT = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'after';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];

@@ -47,6 +47,7 @@ const V = {
   bSuzuran: (p, g) => g.s.bossBy.b_suzuran || 0,   // 北方研究施設 (src/boss-suzuran.js)
   bOrihime: (p, g) => g.s.bossBy.b_orihime || 0,   // 宇宙基地 (src/boss-orihime.js)
   bSekimori: (p, g) => g.s.bossBy.b_sekimori || 0,   // 灰沢ダム (src/boss-sekimori.js)
+  bHakuen: (p, g) => g.s.bossBy.b_hakuen || 0,   // 天ノ岬射場 (src/boss-hakuen.js)
   bFuka: (p, g) => g.s.bossBy.b_fuka || 0,   // 灰浦港 (src/boss-fuka.js)
   bMogura: (p, g) => g.s.bossBy.b_mogura || 0,   // 霧ヶ崎旧市街 (src/boss-mogura.js)
   bGesshoku: (p, g) => g.s.bossBy.b_gesshoku || 0,   // 宇宙基地 (src/maps/space.js)
@@ -136,6 +137,7 @@ const BASE = [
   A('boss5', 'boss', 3, '討ち漏らしなし', 'NO WARLORD LEFT', 'すべての種類のボスを撃破する', 'bossKinds', () => Object.keys(BOSS_KINDS).length, { title: ['討ち漏らしなし', 'NO WARLORD LEFT'], money: 90000 }),   // a function: the other bosses sign up in BOSS_KINDS after this file has been read, and a new boss raises the goal
   A('braid1', 'boss', 2, '首領討伐戦', 'BOSS RAIDER', 'ボスレイドを達成する（全ボス撃破）', 'bossRaid', 1, { title: ['討伐隊長', 'RAID LEADER'], money: 40000 }),
   A('braid2', 'boss', 3, '電撃討伐', 'BLITZ', 'ボスレイドを討伐タイム 10:00 以内で達成する', 'bossRaidFast', 1, { title: ['電撃の首狩り', 'BLITZ RAIDER'], money: 55000 }),
+  A('bossHkn', 'boss', 2, '残り九秒', 'T MINUS NINE', '推進薬技師「白炎」を撃破する', 'bHakuen', 1, { title: ['発射中止', 'LAUNCH SCRUBBED'], money: 35000 }),
   // 特殊作戦 (src/weekly-ops.js)
   A('wops1', 'combat', 1, '縛りの流儀', 'HANDICAP RUN', '特殊作戦で脱出に成功する', 'wops', 1, { money: 15000 }),
   A('wops2', 'combat', 2, '縛り上手', 'RULE BREAKER', '特殊作戦で通算 5 回脱出に成功する', 'wops', 5, { title: ['縛り上手', 'RULE BREAKER'], money: 30000 }),
@@ -347,7 +349,7 @@ function retroSeed(profile, g) {
   const s = st(profile);
   g.s.extracts = Math.max(g.s.extracts, s.survived || 0);
   g.s.boss = Math.max(g.s.boss, s.bossKills || 0);
-  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio', ymn: 'b_yamanari', gsk: 'b_gesshoku', szr: 'b_suzuran', mgr: 'b_mogura', fka: 'b_fuka', skm: 'b_sekimori', ori: 'b_orihime' };
+  const BY = { cmd: 'b_goutetsu', snp: 'b_misago', brt: 'b_onikuma', kng: 'b_kongo', hsm: 'b_hisame', obr: 'b_oboro', kur: 'b_kuroshio', ymn: 'b_yamanari', gsk: 'b_gesshoku', szr: 'b_suzuran', mgr: 'b_mogura', fka: 'b_fuka', hkn: 'b_hakuen', skm: 'b_sekimori', ori: 'b_orihime' };
   for (const [k, n] of Object.entries(s.bossKillsBy || {})) if (BY[k]) g.s.bossBy[BY[k]] = Math.max(g.s.bossBy[BY[k]] || 0, n);
 }
 

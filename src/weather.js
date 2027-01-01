@@ -158,7 +158,7 @@ const SPLASH_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vK
 
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _air = new THREE.Color(), _amb = new THREE.Color(), _sunC = new THREE.Color(), _sunD = new THREE.Vector3(), _zero = new THREE.Vector3();
 // environment (HDRI) intensity per map — the old town's narrow streets and the facility's snow glare differ
-const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8, dam: 0.95 };
+const MAP_ENV = { outskirts: 1, facility: 0.9, metro: 0.8, dam: 0.95, launch: 0.95 };
 const col = (h) => new THREE.Color(h);
 
 // ------------------------------------------------------------------ Weather
@@ -247,7 +247,7 @@ export class Weather {
     const g = this.game, world = g.world, scene = g.scene;
     this.opts = { time: o.time, weather: o.weather };
     g.night = o.time === 'night';
-    const t = { ...T[o.time], ...world.skyOver?.[o.time], ...(this.active && MOOD[this.mood]) }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
+    const t = { ...T[o.time], ...world.skyOver?.[o.time], ...world.skyOver?.[o.time + '/' + o.weather], ...(this.active && MOOD[this.mood]) }, w = (world.ownLight ? W_OWN : W)[o.weather], so = world.sunOver?.[o.time];   // a map may turn its sun: { day: { sunDir, skySun } }
     // colors
     let top = col(t.top), hor = col(t.horizon), fog = col(t.fog), bg = col(t.bg), dens = t.density * w.dens;
     if (o.weather === 'clear') { top = col(t.clearTop); hor = col(t.clearHorizon); fog = col(t.clearFog); bg = fog.clone(); }
@@ -653,7 +653,7 @@ export class Weather {
     const amp = this.isNight ? 3.2 : this.opts.time === 'dusk' ? 1.6 : 1;
     const eye = this.updateEye(dt, g.camera);
     g.renderer.toneMappingExposure = P.exposure * lerp(1, amp, this.nvgK) * eye;
-    this.setVMLight(P.vm / eye * lerp(1, this.isNight ? 2.5 : 1, this.nvgK) + (g.tac?.light && this.isNight ? 0.12 : 0));
+    this.setVMLight(P.vm / eye * lerp(1, this.isNight ? 2.5 : 1, this.nvgK) + (g.tac?.light && this.isNight ? 0.12 : 0) + (this.isNight && g.world?.roomLight?.hand ? g.world.roomLight.hand * EYE.in.value * (1 - this.nvgK) * (g.world.indoorLights?.power ?? 1) : 0));      // roomLight.hand: a lit room lights the hands too, or the floor between the arms stands out as a white lump
   }
 
   // -------------------------------------------------------------- per-frame

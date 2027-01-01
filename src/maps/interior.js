@@ -24,6 +24,9 @@ export const STYLES = {
   arcade: { wall: ['dado', '#3d3a45', '#77737a', '#26242b'], floor: ['carpet', '#4a474c'], ceil: 1, lamp: 'panel', hang: ['poster_c', 'cooler', 'poster_e', 'hydrant', 'clock', 'poster_b', 'cartonflat', 'flyer', 'flyer'] }, market: { floor: ['slab', '#b0aa9c'], lamp: 'pendant', hang: ['hydrant', 'dboard', 'cartonflat', 'hose', 'brooms', 'clock', 'cartonflat', 'poster_e', 'board'], run: ['pipes', 4.4] },
   bath: { wall: ['tile', '#c2d2d2', '#d8d2c0', '#2c5a72'], floor: ['slab', '#b4b8b2'], soffit: ['board', '#a89878'], lamp: 'pendant', hang: ['clock', 'poster_c', 'hooks', 'calendar', 'poster_e', 'brooms'] },
   // halls (steel sheds)
+  // 天ノ岬射場: the high bay (its lamps hang on the cranes, not on a ceiling forty metres up) and the firing room
+  ln_foyer: { wall: ['board', '#7d6244', '#cfc8b6'], floor: ['ln_vinyl', '#a39c8b'], ceil: 1, lamp: 'panel', blind: 'blind', hang: ['mapboard', 'deadplant', 'board', 'clock', 'poster_c', 'hydrant', 'cooler', 'deadplant', 'flyer', 'flyer'] }, ln_canteen: { wall: ['tile', '#cdcfc4', '#d2c7a8', '#8a5a34'], floor: ['ln_vinyl', '#94896f'], ceil: 1, lamp: 'panel', blind: 'curtain', hang: ['kitchen', 'cooler', 'board', 'clock', 'calendar', 'brooms', 'poster_e', 'cartonflat', 'flyer'] },
+  ln_server: { wall: ['plain', '#b6bcbd', 0, '#30383d'], floor: ['ln_webs', '#6f7d84'], ceil: 1, lamp: 'panel', hang: ['dboard'], run: ['cabletray', 2.5] }, highbay: { lamp: 'bay', lampAt: [], hang: [] }, firing: { wall: ['dado', '#6f8088', '#c8c8bc', '#333f46'], floor: ['ln_vinyl', '#858a86'], ceil: 1, lamp: 'panel', hang: ['mapboard', 'wboard', 'clock', 'dboard', 'cooler', 'bookshelf*2', 'hydrant', 'poster_d'] },
   hall: { lamp: 'bay', hang: SHED, run: ['cabletray', 4.95], duct: 6.3 }, shed: { lamp: 'strip', hang: ['hydrant', 'dboard', 'cartonflat', 'poster_a', 'brooms', 'board', 'hooks', 'poster_d', 'cartonflat'], run: ['pipes', 4.45] }, goods: { lamp: 'bay', hang: ['board', 'poster_e', 'cartonflat', 'dboard', 'brooms', 'hose', 'poster_a', 'clock', 'cartonflat'], run: ['cabletray', 4.6] },
   // offices
   site: { wall: ['dado', '#8b9690', '#cdc9bb', '#59625e'], floor: ['vinyl', '#8f958a'], ceil: 1, lamp: 'panel', blind: 'blind', hang: OFFICE },
@@ -109,7 +112,7 @@ export function interior(w, rooms, T) {
     const out = []; for (const q of rows) { const p = out.find((o) => o[0] === q[0] && o[1] === q[1] && o[3] === q[2]); if (p) p[3] = q[3]; else out.push(q); }
     const X = (i) => Math.min(r.x1, Math.max(r.x0, i * G)), Z = (j) => Math.min(r.z1, Math.max(r.z0, j * G)), cov = (x, z) => out.some((o) => x > o[0] * G && x < o[1] * G && z > o[2] * G && z < o[3] * G), f = { color: '#a9a69c', ...nc }, top = r.y0 + r.h;
     for (const o of out) {
-      w.B(X(o[0]), y, Z(o[2]), X(o[1]), y + 0.012, Z(o[3]), S.ceil ? 'ceil' : S.soffit[0], { ...nc, color: S.ceil ? '#cfccc2' : S.soffit[1], ...(S.ceil || S.soffit[0] !== 'paint' ? {} : { uvs: 0.33 }) }); if (!S.ceil) continue;
+      w.B(X(o[0]), y, Z(o[2]), X(o[1]), y + 0.012, Z(o[3]), S.ceil ? (w.M.ln_ceil ? 'ln_ceil' : 'ceil') : S.soffit[0], { ...nc, color: S.ceil ? '#cfccc2' : S.soffit[1], ...(S.ceil || S.soffit[0] !== 'paint' ? {} : { uvs: 0.33 }) }); if (!S.ceil) continue;
       // the edge of the ceiling around a stairwell
       for (let i = o[0]; i < o[1]; i++) for (const [j, d] of [[o[2], -1], [o[3], 1]]) { const z = j * G; if (z > r.z0 + 0.3 && z < r.z1 - 0.3 && !cov((i + 0.5) * G, z + d * 0.3)) w.B(X(i), y - 0.02, z - 0.012, X(i + 1), top, z + 0.012, 'paint', f); }
       for (let j = o[2]; j < o[3]; j++) for (const [i, d] of [[o[0], -1], [o[1], 1]]) { const x = i * G; if (x > r.x0 + 0.3 && x < r.x1 - 0.3 && !cov(x + d * 0.3, (j + 0.5) * G)) w.B(x - 0.012, y - 0.02, Z(j), x + 0.012, top, Z(j + 1), 'paint', f); }

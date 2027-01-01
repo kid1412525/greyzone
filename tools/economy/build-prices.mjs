@@ -10,7 +10,7 @@ const words = (s) => s.split(' ');
 // 案買値が空欄の品はすべて「店に並べない」。理由を書いていない空欄は止める（docs/economy/id-match.md の「空欄の意味」）。
 const NO_BUY = {
   廃止: words('w_g17 w_mini14 w_dbl w_r700 w_bhawk w_sav110 rig_light rig_armored rig_bulwark kcase_holder kcase_ring kcase_secure'),
-  ボス限定: words('w_kongo w_hisame w_oboro w_rasetsu w_hakko w_yoiyami ar_bastion hm_kongo bp_goutetsu bp_misago bp_onikuma bp_kongo bp_hisame bp_oboro bp_kuroshio bp_yamanari bp_gesshoku l_kongo l_kuroshio l_yamanari l_suzuran l_orihime l_sekimori l_fuka l_mogura l_bossmedal l_gesshoku'),
+  ボス限定: words('w_kongo w_hisame w_oboro w_rasetsu w_hakko w_yoiyami ar_bastion hm_kongo bp_goutetsu bp_misago bp_onikuma bp_kongo bp_hisame bp_oboro bp_kuroshio bp_yamanari bp_gesshoku l_kongo l_kuroshio l_yamanari l_suzuran l_orihime l_sekimori l_fuka l_mogura l_hakuen l_bossmedal l_gesshoku'),
   解放品: words('w_knife w_onikudaki w_tsurara w_oborozuki'),
   市場に出ない: words('br_m7_x br_mrad_x br_mk20_x ar_crimson hm_crimson rig_crimson'),
   入手停止: words('m_stim m_kit2 m_band2 m_surg3 m_pain2 m_stim3 m_clear3'),

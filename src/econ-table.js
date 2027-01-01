@@ -490,4 +490,8 @@ export const ECON_TABLE = {
   l_bluesap: [5700000,null,5700000,5,0],
   l_eternity: [5500000,null,5500000,5,0],
   l_crimsonruby: [5200000,null,5200000,5,0],
+  kc_ln_clean: [230000,230000,27000,2,0,25],
+  kc_ln_dir: [950000,950000,45000,3,0,16],
+  kc_ln_bunker: [2200000,2200000,85000,5,0,10],
+  l_hakuen: [800000,null,400000,4,0],
 };

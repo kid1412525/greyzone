@@ -258,7 +258,7 @@ function seat(world, g, y, type, fitted) {
 
 // The one mark of everything that can be searched: a strip of blue-green inspection tape round it (cases) or a seal on its front (cupboards, safes, computers).
 // Nothing else on these maps has that colour. A jacket needs none: it is the only cloth of its kind.
-const TAPED = /^(outskirts|facility|metro|harbor|dam|space)$/, TAPE = { crate: [0.37, 0.085], toolbox: [0.10, 0.045], medcase: [0.15, 0.055], weaponbox: [0.08, 0.052], military: [0.30, 0.085], safe: [0.57, 0.065, 0.5], filing: [1.16, 0.055, 0.62], computer: [0.34, 0.045, 0.7] };   // height, width, how much of the front (doors and drawers: a strip across the opening)
+const TAPED = /^(outskirts|facility|metro|harbor|dam|space|launch)$/, TAPE = { crate: [0.37, 0.085], toolbox: [0.10, 0.045], medcase: [0.15, 0.055], weaponbox: [0.08, 0.052], military: [0.30, 0.085], safe: [0.57, 0.065, 0.5], filing: [1.16, 0.055, 0.62], computer: [0.34, 0.045, 0.7] };   // height, width, how much of the front (doors and drawers: a strip across the opening)
 const NOTAG = 'computer';
 let tapeM = null; const tapeFit = new Map();
 function tapeMat() {

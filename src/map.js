@@ -259,6 +259,7 @@ export class MapView {
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.clearRect(0, 0, s, s);
     this._rects = [...(this._srects || []), ...this._iconRects()];
+    this._rects.push({ x: this.wx(P.pos.x) - 12, y: this.wz(P.pos.z) - 12, w: 24, h: 24 });   // nothing is written over the player's own arrow
     this._queue = [];   // labels are drawn after every icon, so no icon covers a name
     c.font = '600 12px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     // spawn point
@@ -274,6 +275,7 @@ export class MapView {
         const x = this.wx(e.x), y = this.wz(e.z);
         c.strokeStyle = 'rgba(170,170,160,0.8)'; c.lineWidth = 1.5; c.setLineDash([3, 3]);
         c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+        if (e.stack) { c.textAlign = 'center'; this.label(c, e.name, x, y + 22, '#b4b2a8'); this.label(c, e.lockLabel || '閉鎖', x, y + 37, '#b4b2a8'); c.textAlign = 'left'; continue; }      // on the shore: written over the water, not over the buildings
         const tx = x > s * 0.7 ? x - 12 : x + 12;
         c.textAlign = x > s * 0.7 ? 'right' : 'left';
         this.label(c, `${e.name}（${e.lockLabel || '閉鎖'}）`, tx, y + (y < 20 ? 16 : 4), '#b4b2a8');
@@ -335,6 +337,7 @@ export class MapView {
     const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
     c.fillStyle = 'rgba(240,191,92,0.18)';
     c.beginPath(); c.moveTo(x, y); c.arc(x, y, 46, Math.atan2(fz, fx) - 0.5, Math.atan2(fz, fx) + 0.5); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.arc(x, y, 12, 0, Math.PI * 2); c.fill();
     c.save(); c.translate(x, y); c.rotate(Math.atan2(fz, fx) + Math.PI / 2);
     c.fillStyle = '#f0bf5c'; c.strokeStyle = '#000'; c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.closePath(); c.fill(); c.stroke();

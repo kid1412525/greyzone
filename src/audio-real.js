@@ -101,7 +101,7 @@ export class Recorded {
 
   _mapFiles(id) {
     const A = AMBIENCE[MAP_SOUND[id]?.amb || this.scene.info.amb] || AMBIENCE.outskirts;
-    const more = id === 'harbor' ? ['spots_sea'] : /space|moon/.test(id || '') ? ['space'] : [];
+    const more = id === 'harbor' || id === 'launch' ? ['spots_sea'] : /space|moon/.test(id || '') ? ['space'] : [];
     if (A.under || (A.spots || []).some((s) => s.set === 'spot_vent')) more.push('tail_deep', 'spots_deep');       // maps that go below ground
     return [A.out?.[0], A.in?.[0], A.under?.[0], 'spots', 'tail_' + ((MAP_SOUND[id] || this.scene.info).out || 'field'), 'tail_urban', 'tail_in', ...more].filter(Boolean);
   }
