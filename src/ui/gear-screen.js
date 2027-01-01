@@ -4,6 +4,7 @@
 // 人物は src/ui/home-actor.js が [data-stage] の枠に合わせて描く。
 // ============================================================
 import './gear-screen.css';
+import './restock.css';
 import { def } from '../items.js';
 import { SLOT_LABEL, slotAccepts, itemValue, meleeItem } from '../inventory.js';
 import { rarityColor, rarityOf } from '../rarity.js';
@@ -11,6 +12,7 @@ import { wstats } from '../mods.js';
 import { capOf } from '../repair.js';
 import { itemIcon, slotGlyph } from './icons.js';
 import { loadoutBarHTML } from './loadout-bar.js';
+import { lostKit } from '../restock.js';
 import { icon, moneyShort, money, lockHTML } from './theme.js';
 import { sellOffer, tradersFor } from '../traders.js';
 import { unsellable } from '../keycase.js';
@@ -81,7 +83,7 @@ export function gearHTML(ui, api) {
     <section class="gs-doll">
       <header class="gs-h"><h2 class="u-h1">装備</h2><span class="u-sub">装備価値 <b class="u-num" title="${money(v)}（出撃の条件に使う額）">${moneyShort(v)}</b></span><button class="u-btn sm" data-ph2-on>${icon('prep')}出撃準備・不足品</button></header>
       <div class="gs-l">${slotHTML(ui, 'primary')}${slotHTML(ui, 'secondary')}${slotHTML(ui, 'melee')}</div>
-      <div class="gs-stage" data-stage><div class="gs-tools">${stageToolsHTML()}</div></div>
+      <div class="gs-stage" data-stage><div class="gs-rs"><button class="u-btn sm" data-rs="supply" title="足りない弾と医療品を補充">補充</button><button class="u-btn sm" data-rs="repair" title="防具をまとめて修理">修理</button>${lostKit(p) ? '<button class="u-btn sm" data-rs="last" title="死亡前（前回の出撃時）の装備を買い直す">前回の装備</button>' : ''}</div><div class="gs-tools">${stageToolsHTML()}</div></div>
       <div class="gs-r">${slotHTML(ui, 'helmet')}${slotHTML(ui, 'armor')}${slotHTML(ui, 'rig')}${slotHTML(ui, 'backpack')}</div>
     </section>
     ${wide ? `<section class="gs-mid"><header class="gs-h"><h2 class="u-h2">持ち物</h2></header>${carry}</section>` : ''}

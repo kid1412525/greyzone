@@ -19,7 +19,7 @@ export function specialStart(game, mapId) {
   const op = specialOp(game.specialChoice), p = game.profile;
   game.specialChoice = null; game.specialRun = null;
   if (!op || !p.econ || op.map !== mapId || game.scavRun || game.ticketRun || game.storyRun || game.rangeMode || !(p.money >= op.fee)) return null;
-  spend(p, op.fee, 'fee');
+  spend(p, op.fee, 'admission');
   game.specialRun = op.id;
   queueMicrotask(() => game.specialRun === op.id && game.state === 'raid' && ensureBoss(game, mapId));
   return op;

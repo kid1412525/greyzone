@@ -3,6 +3,7 @@
 // 純益 = 新しく持ち帰った品の売値（未売却の評価） + 持ち帰った現金
 //        − 失った装備の買い直し − 使った弾と薬 − 修理 − 保険料 − 参加費・雇用費
 // 持ち込んだ品が戻っただけの分は数えない。品は個体ではなく「同じ品の数」で比べる（分けたり積んだりしても変わらない）。
+// 結果画面の記録(settle)と出撃中の見込み(estimate)は同じ計算を通る。
 // ============================================================
 import { roundsOf } from './mag-mix.js';
 import { ITEMS } from './items.js';
@@ -12,14 +13,24 @@ import { sellValue, itemValue, SLOTS } from './inventory.js';
 
 const KEEP = 50, DAYS = 120;
 /** 出撃の前後に払ったお金の分類（次の記録に入れる） */
-const COST_KINDS = { insurance: 'insurance', repair: 'repair', fee: 'fee', escort: 'fee', 'escort-share': 'fee' };
+const COST_KINDS = { insurance: 'insurance', repair: 'repair', entry: 'entry', admission: 'admission', escort: 'escort', intel: 'intel', show: 'show', fee: 'fee', 'scav-skip': 'fee' };
+/** 参加費の欄の内訳（fee はこの合計＋古い記録の分） */
+const FEE_KEYS = ['entry', 'admission', 'escort', 'intel', 'show'];
 onMoney((p, delta, kind) => {
   if (kind === 'sell' && delta > 0 && p.econ?.ledger?.[0]) p.econ.ledger[0].sold = (p.econ.ledger[0].sold || 0) + delta;   // 実売額: 直前の出撃のあとに実際に売った額
+  if (kind === 'escort-share' && delta > 0 && p.econ) addShare(p, delta);
   const k = COST_KINDS[kind];
   if (!k || !p.econ || delta >= 0) return;
   const pend = (p.econ.pend ||= {});
   pend[k] = (pend[k] || 0) - delta;
 });
+
+/** 護衛が持ち帰ってくれた分け前（倉庫に入った品は売値）。次の記録の収入に入れる。 */
+export function addShare(p, value) {
+  if (!p.econ || !(value > 0)) return;
+  const pend = (p.econ.pend ||= {});
+  pend.share = (pend.share || 0) + Math.round(value);
+}
 
 const SUPPLIES = new Set(['ammo', 'med', 'throwable']);
 /** 品の列を「id → 数」にする。弾倉の弾・部品・中の品も数える。薬は残り回数の割合。 */
@@ -47,33 +58,60 @@ const unitCost = (id) => { const b = buyAmount(id); return Number.isFinite(b) ? 
 /** 品を買い直すのにかかる額（失った装備と同じ数え方） */
 export const replaceCost = (items) => [...units(items)].reduce((a, [id, n]) => a + Math.round(unitCost(id) * n), 0);
 export function settle({ start, end, startUids, endItems, cashIn = 0, lose = true, costs = {}, late = 0 }) {
-  const found = new Map();
-  let foundValue = 0, big = 0;
+  const stacked = new Set(), fresh = new Map(), own = [];   // fresh: 積めない新しい品 id → { n: 数, v: 売値, big: 大物の売値 }
   const walk = (it) => {
     const d = ITEMS[it.id];
     if (!d || d.type === 'cash' || it.loan || d.loanOnly) return;
-    if (d.stack) found.set(it.id, true);
-    else if (!startUids.has(it.uid)) {
-      const v = sellValue(it.grid ? { ...it, grid: null, mods: undefined, loaded: 0 } : it);
-      if ((sellBase(it.id) || 0) >= 5000000) big += v; else foundValue += v;
+    if (it.loaded > 0 && it.ammoType) for (const r of roundsOf(it)) if (!ITEMS[r.id]?.loanOnly) stacked.add(r.id);
+    if (d.stack) stacked.add(it.id);
+    else {
+      const bare = { ...it, grid: null, mods: undefined, loaded: 0 };   // 部品・弾・中の品は下で別に数える（二重に数えない）
+      if (startUids.has(it.uid)) own.push(bare);
+      else {
+        const f = fresh.get(it.id) || { n: 0, v: 0, big: 0 }, v = sellValue(bare);
+        f.n += units([bare]).get(it.id) || 0;
+        if ((sellBase(it.id) || 0) >= 5000000) f.big += v; else f.v += v;
+        fresh.set(it.id, f);
+      }
     }
     for (const m of Object.values(it.mods || {})) if (m) walk(m);
     it.grid?.items.forEach(walk);
   };
   endItems.forEach(walk);
-  for (const id of found.keys()) {   // 弾などは増えた数だけ
+  let foundValue = 0, big = 0;
+  const kept = units(own);
+  for (const [id, f] of fresh) {   // 持ち込んだ同じ品の代わりになった分は「拾った」に数えない
+    const miss = lose ? Math.max(0, (start.get(id) || 0) - (kept.get(id) || 0)) : 0;
+    const k = f.n > 0 ? Math.max(0, 1 - miss / f.n) : 1;
+    foundValue += Math.round(f.v * k); big += Math.round(f.big * k);
+  }
+  for (const id of stacked) {   // 弾などは増えた数だけ
     const n = (end.get(id) || 0) - (start.get(id) || 0);
     if (n > 0) foundValue += sellValue({ id, count: Math.round(n) });
   }
   let lost = 0, used = 0;
+  const split = {};
   if (lose) for (const [id, n] of start) {
     const miss = n - (end.get(id) || 0);
     if (miss <= 1e-9) continue;
-    const v = Math.round(unitCost(id) * miss);
-    if (SUPPLIES.has(ITEMS[id].type)) used += v; else lost += v;
+    const v = Math.round(unitCost(id) * miss), t = ITEMS[id].type;
+    if (SUPPLIES.has(t)) { used += v; split[t] = (split[t] || 0) + v; } else lost += v;
   }
-  const repair = costs.repair || 0, insurance = costs.insurance || 0, fee = costs.fee || 0;
-  return { found: foundValue, big, cash: cashIn, lost, used, repair, insurance, fee, late, net: foundValue + big + cashIn + late - lost - used - repair - insurance - fee };
+  for (const k of FEE_KEYS) if (costs[k]) split[k] = costs[k];
+  const share = costs.share || 0;
+  if (share) split.share = share;
+  const repair = costs.repair || 0, insurance = costs.insurance || 0, fee = FEE_KEYS.reduce((a, k) => a + (costs[k] || 0), costs.fee || 0);
+  return { found: foundValue, big, cash: cashIn, lost, used, repair, insurance, fee, late, ...split, net: foundValue + big + cashIn + late + share - lost - used - repair - insurance - fee };
+}
+
+/**
+ * 出撃中の見込み: いま脱出した場合(out)と、いま倒れた場合(dead)の記録を settle と同じ計算で作る。何も変えない。
+ * items = いま持っている品(carried)、safeItems = 倒れても残る品(金庫と鍵ポーチ)、show = 生還した時に払う脱出演出の料金、late = 今回届く保険の品
+ */
+export function estimate({ start, startUids, items, safeItems, costs = {}, show = 0, late = 0, lose = true }) {
+  const cashOf = (list) => { let n = 0; const w = (it) => { if (ITEMS[it.id]?.type === 'cash') n += it.count || 0; it.grid?.items.forEach(w); }; list.forEach(w); return n; };
+  const one = (list, c) => settle({ start, end: units(list), startUids, endItems: list, cashIn: cashOf(list), lose, costs: c, late });
+  return { out: one(items, show ? { ...costs, show: (costs.show || 0) + show } : costs), dead: one(safeItems, costs) };
 }
 
 export function ensureLedger(P) {

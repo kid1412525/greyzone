@@ -29,9 +29,12 @@ export function ledgerResultUI(root, r) {
   if (!card || !r) return;
   const el = document.createElement('div');
   el.className = 'gz-rlog';
-  el.innerHTML = `<h4>収支の内訳（売値で計算）<em>NET</em><span>${signed(r.net)}</span></h4>${tbl(['持ち帰り（売値）', '大物', '現金', '保険の後着', '失った装備（買い直し）', '弾と薬', '修理', '保険料', '参加費'], [[yen(r.found), yen(r.big), yen(r.cash), yen(r.late || 0), yen(r.lost), yen(r.used), yen(r.repair), yen(r.insurance), yen(r.fee)]])}
+  const other = r.fee - (r.entry || 0) - (r.admission || 0) - (r.escort || 0) - (r.intel || 0) - (r.show || 0);
+  el.innerHTML = `<h4>収支の内訳（売値で計算）<em>NET</em><span>${signed(r.net)}</span></h4>${tbl(['持ち帰り（売値）', '大物', '現金', '保険の後着', '護衛の分け前'], [[yen(r.found), yen(r.big), yen(r.cash), yen(r.late || 0), yen(r.share || 0)]])}
+    ${tbl(['失った装備（買い直し）', '弾薬', '医療品', '投げ物', '修理', '保険料'], [[yen(r.lost), yen(r.ammo || 0), yen(r.med || 0), yen(r.throwable || 0), yen(r.repair), yen(r.insurance)]])}
+    ${tbl(['参加費・入場料', '護衛費', '偵察費', '脱出演出費', ...(other ? ['その他'] : [])], [[yen((r.entry || 0) + (r.admission || 0)), yen(r.escort || 0), yen(r.intel || 0), yen(r.show || 0), ...(other ? [yen(other)] : [])]])}
     ${tbl(['参加判定額', '総持込額', '未売却評価額', '実売額'], [[yen(r.worn || 0), yen(r.brought || 0), yen(r.unsold || 0), yen(r.sold || 0)]])}
-    <div style="font-size:11px;opacity:.65">実売額はこの出撃のあとに実際に売った額（記録タブに反映）。下の4つは純益に足さない。</div>`;
+    <div style="font-size:11px;opacity:.65">実売額はこの出撃のあとに実際に売った額（記録タブに反映）。下の4つ（参加判定額・総持込額・未売却評価額・実売額）は純益に足さない。</div>`;
   const at = card.querySelector('.gz-res-ledger');
   if (at) at.after(el); else card.appendChild(el);
 }

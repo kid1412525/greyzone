@@ -17,10 +17,11 @@ import { specialBoxHTML, specialClick, takeSpecialChoice } from './special-box.j
 import { ticketBoxHTML, ticketClick, takeTicketChoice } from './ticket-box.js';
 import { SPECIAL_OPS } from '../special-op.js';
 import { TICKET } from '../tickets.js';
-import { sinkBoxHTML, sinkClick, resetSinkChoice } from './sink-box.js';
+import { sinkBoxHTML, sinkClick, resetSinkChoice, sinkChoice } from './sink-box.js';
+import { deployQuote, COST_ROWS } from '../deploy-quote.js';
+import { costHTML } from './deploy-cost.js';
 import { bossRaidDeployHTML, bindBossRaidBox, BR_LEVEL, brFee } from '../boss-raid.js';
 import { mountSquadPanel } from './squad-ui.js';
-import { hiredList, hireCost } from '../squad.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';
 import { lastMap, saveMap, raidTier, setRaidTier, TIER_NOTE, mapPreviewHTML } from './map-select.js';
 import { icon, money, moneyShort, moneyNeed, lockHTML, lockLevel, lockMoney, lockGear, uiZoom } from './theme.js';
@@ -61,7 +62,7 @@ export function openSortie(game, { sfx } = {}) {
         <div class="so-sec so-cond"><h3 class="u-h2">${icon('clock')}時間帯と天候を選ぶ</h3>${game.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
         <div data-so-bf></div><div class="so-sec" data-so-loot></div>
         <div class="so-sec so-squad"><div data-sq-slot></div></div>
-        <div class="so-sec so-sink">${sinkBoxHTML(game)}</div></aside>
+        <div class="so-sec so-sink">${sinkBoxHTML(game)}</div><div class="so-sec" data-so-cost></div></aside>
       <footer class="so-foot"><div class="so-tiers" data-so-tiers></div><div class="so-go" data-so-go></div></footer>
     </section>`;
     const $ = (s) => wrap.querySelector(s), root = $('.so');
@@ -90,20 +91,21 @@ export function openSortie(game, { sfx } = {}) {
         <div class="so-trow">${RAID_TIER_ORDER.map((id) => { const T = RAID_TIERS[id], short = T.min > gv;
           return `<button class="so-tier t-${id}${id === cur ? ' sel' : ''}" ${boss ? 'data-btier' : 'data-tier'}="${id}" ${short ? 'disabled' : ''} title="${esc(TIER_NOTE[id])}${short ? `\n装備価値 ${money(T.min)} が必要・現在 ${money(gv)}・不足 ${money(T.min - gv)}` : ''}">
             <b>${T.jp}</b>${short ? `<span class="so-tl">${icon('lock')}装備価値 ${moneyShort(T.min)}<em>あと ${moneyNeed(T.min - gv)}</em></span>` : `<span>${boss ? `参加費 ${money(brFee(sel, id))}` : T.min ? `装備価値 ${moneyShort(T.min)} 以上` : '条件なし'}</span>`}</button>`; }).join('')}</div>`; };
-    /** いま出撃できるか。{ lock: 鍵の説明, fee, feeName } */
+    /** いま出撃できるか。{ lock: 鍵の説明, q: 費用の見積もり(src/deploy-quote.js) } */
     const state = () => {
-      const squad = mode === 'normal' || mode === 'ops' || mode === 'boss' ? hireCost(hiredList()) : 0, rows = [];
-      let lock = '', fee = 0;
+      let lock = '';
+      const q = deployQuote(P, { mode, map: sel, tier: mode === 'boss' ? bossTier() : tier, special, ...sinkChoice() });
       if (mode === 'scav') { const left = scavCooldownLeft(P); if (left) lock = lockHTML('待機時間が残っている', `あと ${mmss(left / 1000)}・右の欄で短縮できる`); }
-      if (mode === 'boss') { const t = bossTier(); fee = brFee(sel, t); rows.push(['参加費', fee]); lock = lv < BR_LEVEL ? lockLevel(BR_LEVEL, lv) : RAID_TIERS[t].min > gear() ? lockGear(RAID_TIERS[t].min, gear()) : P.money < fee ? lockMoney(fee, P.money) : ''; }
-      if (mode === 'ops') { const op = SPECIAL_OPS.find((o) => o.id === special); if (op) { fee = op.fee; rows.push(['入場料', fee]); if (P.money < fee) lock = lockMoney(fee, P.money); } else if (!wops?.choice()) lock = lockHTML('右の一覧から作戦を選ぶ'); }
+      if (mode === 'boss') { const t = bossTier(); lock = lv < BR_LEVEL ? lockLevel(BR_LEVEL, lv) : RAID_TIERS[t].min > gear() ? lockGear(RAID_TIERS[t].min, gear()) : ''; }
+      if (mode === 'ops' && !SPECIAL_OPS.some((o) => o.id === special) && !wops?.choice()) lock = lockHTML('右の一覧から作戦を選ぶ');
       if (mode === 'ticket' && !ticket) lock = lockHTML('右の欄でチケットを選ぶ');
-      if (squad) rows.push(['護衛の契約料', squad]);
-      return { lock, rows, fee, squad }; };
-    const goBox = () => { const s = state(), el = $('[data-so-go]'), total = s.rows.reduce((a, r) => a + r[1], 0), k = ranked(P), rk = rankOf(k.rp), on = rankedOn(), rkOk = mode === 'normal' || mode === 'boss' || mode === 'ops';
+      if (!lock && q.short) { const why = [q.rows.entry && '参加費', q.rows.admission && '入場料', q.rows.escort && '護衛費', q.rows.intel && '偵察情報費'].filter(Boolean).join('＋'); lock = lockHTML(`資金が ${money(q.short)} 足りない`, `${why} ${money(q.fixed)}・所持 ${money(q.money)}`); }
+      return { lock, q }; };
+    const goBox = () => { const s = state(), el = $('[data-so-go]'), k = ranked(P), rk = rankOf(k.rp), on = rankedOn(), rkOk = mode === 'normal' || mode === 'boss' || mode === 'ops';
       const sub = mode === 'ops' ? (special ? SPECIAL_OPS.find((o) => o.id === special).name : opShort(wop())) : mode === 'ticket' && ticket ? TICKET[ticket].name : mode === 'normal' || mode === 'boss' ? RAID_TIERS[mode === 'boss' ? bossTier() : tier].jp : '';
       const keep = document.activeElement?.dataset?.a === 'ok';
-      el.innerHTML = `<div class="so-cost">${s.lock || `<p>費用 <b class="u-price">${total ? money(total) : 'なし'}</b></p>${s.rows.length ? `<small>${s.rows.map(([n, v]) => `${n} ${money(v)}`).join('・')}</small>` : ''}${!s.lock && total > P.money ? `<small class="so-w">資金が ${money(total - P.money)} 足りず、護衛は雇えない</small>` : ''}`}
+      $('[data-so-cost]').innerHTML = `<h3 class="u-h2">${icon('stash')}出撃費用</h3>${costHTML(s.q)}`;
+      el.innerHTML = `<div class="so-cost">${s.lock || `<p>出撃時合計 <b class="u-price">${s.q.total ? money(s.q.total) : 'なし'}</b></p>${s.q.total ? `<small class="so-br">${COST_ROWS.filter(([k]) => s.q.rows[k]).map(([k, n]) => `${n} ${money(s.q.rows[k])}`).join('・')}</small>` : ''}<small>出撃後の所持金 ${money(s.q.after)}${s.q.show ? `・生還時に追加 ${money(s.q.show.fee)}` : ''}</small>${s.q.shortIns ? `<small class="so-w">保険料まで払うには ${money(s.q.shortIns)} 不足</small>` : ''}`}
         ${rkOk ? `<button class="so-rk${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-ranked title="脱出・撃破・持ち帰りで増え、やられると参加費の分だけ減る。現在 ${esc(rk.name)} ${Math.round(k.rp)} RP"><i></i><span>ランクマッチ<small>${on ? `参加費 ${rk.fee || 0} RP` : 'オフ'}</small></span></button>` : ''}</div>
         <button class="u-btn pri so-ok" data-a="ok" ${s.lock ? 'disabled' : ''}><span>出撃する</span><small>${esc(mapMeta(sel).name)}${sub ? `・${esc(sub)}` : ''}</small></button>`;
       if (keep) el.querySelector('[data-a=ok]')?.focus(); };
@@ -136,7 +138,7 @@ export function openSortie(game, { sfx } = {}) {
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
       const q = (s) => e.target.closest(s); let b;
-      if (sinkClick(e.target)) { click(); return; }
+      if (sinkClick(e.target)) { goBox(); click(); return; }
       if ((b = q('.so-map'))) return pick(b.dataset.map);
       if ((b = q('[data-mode]'))) return setMode(b.dataset.mode);
       if ((b = q('[data-tier]'))) { if (b.disabled) return; tier = b.dataset.tier; setRaidTier(tier); info(); foot(); click(); return; }

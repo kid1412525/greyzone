@@ -45,7 +45,7 @@ export function sinkStart(game, tier) {
   game.sinkChoice = null; game.intelMarks = null; game.exitShow = null;
   if (game.storyRun || game.rangeMode || game.scavRun || game.ticketRun) return null;
   game.exitShow = showBy(choice.show)?.id || null;
-  if (!choice.intel || !pay(p, INTEL_FEE[tier] ?? INTEL_FEE.normal, 'intel', 'fee')) return null;
+  if (!choice.intel || !pay(p, INTEL_FEE[tier] ?? INTEL_FEE.normal, 'intel', 'intel')) return null;
   const boxes = (game.containers?.list || []).filter((c) => c.kind === 'container' && !c.pockets && c.type !== 'bosscache' && !c.opened && !roomKeyOf(game.world?.lockedRooms || [], c.pos));   // 鍵の部屋は扉の印で分かるので外す
   game.intelMarks = boxes.map((c) => { game.containers.roll(c); return c; }).sort((a, b) => worth(b) - worth(a)).slice(0, INTEL_MARKS);
   return game.intelMarks;
@@ -53,7 +53,8 @@ export function sinkStart(game, tier) {
 /** 出撃の終わり。生還して払えれば演出を返す。 */
 export function sinkSettle(game, status) {
   const show = showBy(game.exitShow);
-  game.exitShow = null; game.intelMarks = null;
-  if (!show || status !== 'survived' || !pay(game.profile, show.fee, 'shows', 'fee')) return null;
+  game.exitShow = null; game.intelMarks = null; game.exitShowShort = 0;
+  if (!show || status !== 'survived') return null;
+  if (!pay(game.profile, show.fee, 'shows', 'show')) { game.exitShowShort = Math.max(0, show.fee - (game.profile?.money || 0)); return null; }
   return show;
 }

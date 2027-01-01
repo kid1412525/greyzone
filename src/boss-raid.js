@@ -293,7 +293,7 @@ function start(dir, spawn) {
   g.bossRaidTier = null;
   const P = g.profile, fee = brFee(mapId, tier);
   if (P.money < fee) { g.hud.toast('参加費が足りないため通常の出撃になった', 'warn'); return false; }
-  spend(P, fee, 'fee');
+  spend(P, fee, 'entry');
   const rec = ensureBossRaid(P);
   rec.runs++;
   // roster: two others of the map in any order, then the boss of the place
