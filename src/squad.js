@@ -334,7 +334,7 @@ export class SquadDirector {
     this.clearFx();
     this.members = []; this.order = 'follow'; this.movePt = null; this.hotT = 0; this.result = null;
     this.heading = pl.yaw;
-    if (g.scavRun) { this.ensureEl(); this.renderPanel(); return; }   // scavenger runs (src/scav.js) go solo
+    if (g.scavRun || g.ticketRun) { this.ensureEl(); this.renderPanel(); return; }   // scavenger runs (src/scav.js) go solo
     const lv = playerLevel(P);
     let i = 0;
     for (const id of hiredList()) {

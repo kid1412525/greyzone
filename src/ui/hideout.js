@@ -35,6 +35,8 @@ import { mountDuelButton } from './duel-ui.js';
 import { mountRanking } from './online-rank.js';
 import { onlineReady } from '../online/rank.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
+import { takeTicketChoice } from './ticket-box.js';
+import { TICKET, beginTicket, settleTicket } from '../tickets.js';
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
 import { marketTagHTML, mountMarketPanel } from '../market.js';   // daily market (相場の変動)
@@ -536,13 +538,31 @@ export class Hideout {
     }
   }
 
+  /** 無料チケットの出撃。装備の確認・保険は出さない（貸し出し装備）。 */
+  async deployTicket(kind, mapId) {
+    const T = TICKET[kind];
+    this.busy = true;
+    const ok = await uiConfirm(`${T.name}を1枚使い、貸し出し装備で出撃します。自分の装備は持ち込みません。`, { title: '出撃確認', titleEn: 'FREE TICKET', ok: '出撃 / DEPLOY', sub: mapMeta(mapId).name });
+    this.busy = false;
+    if (!ok || this.mode !== 'menu') return;
+    if (this.game) this.game.weeklyOpChoice = null;
+    this.game.wantFullscreen?.(); this.busy = true; await this.game.prepareRaid?.(mapId); this.busy = false;
+    try {
+      if (this.mode !== 'menu' || !beginTicket(this.game, kind)) return;
+      this.hide();
+      this.game.startRaid?.(mapId);
+      if (this.game.state !== 'raid') settleTicket(this.game);   // 始まらなければ装備を戻す（チケットは減っていない）
+    } catch (e) { console.error(e); settleTicket(this.game); throw e; } finally { this.game.uncover?.(); }
+  }
+
   async deploy() {
     if (this.busy) return;
     const p = this.profile;
     this.sfx('uiClick');
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
-    const scav = takeScavChoice();
+    const scav = takeScavChoice(), ticket = takeTicketChoice();
     if (!mapId || this.mode !== 'menu') return;
+    if (ticket) { await this.deployTicket(ticket, mapId); return; }
     if (scav) { this.busy = true; const go = await deployCheck(p, { sfx: (n) => this.sfx(n), scav: true }); this.busy = false; if (!go || this.mode !== 'menu') return; }
     if (scav) { this.game.wantFullscreen?.(); this.busy = true; await this.game.prepareRaid(mapId); this.busy = false; try { startScavRun(this.game, mapId); } finally { this.game.uncover(); } return; }   // own gear stays home: no insurance / knifer prompts (src/scav.js)
     const mi = this.root.querySelector('.gz-deploy-info'); if (mi) mi.innerHTML = deployInfoHTML();

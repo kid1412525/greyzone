@@ -60,7 +60,7 @@ export function isKeyLike(x) {
 export const isCase = (x) => defOf(x)?.type === 'case';
 
 /** Items traders refuse to buy (key cases: their contents would be sold with them). */
-export const unsellable = (x) => { const d = defOf(x); return !!d && (!!d.noSell || noCash(x?.id ?? x) || ((d.type === 'case' || d.type === 'box') && !!x?.grid?.items?.length)); };   // key cases and 黒鉄 sell once emptied
+export const unsellable = (x) => { const d = defOf(x); return !!d && (!!d.noSell || !!x?.loan || noCash(x?.id ?? x) || ((d.type === 'case' || d.type === 'box') && !!x?.grid?.items?.length)); };   // key cases and 黒鉄 sell once emptied
 
 export const CASE_REFUSE = '鍵ポーチには鍵・キーカードしか入らない';   // the key pouch uses the same rule (key cases are retired)
 export const CASE_NEST = 'キーケースの中にキーケースは入れられない';

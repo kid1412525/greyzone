@@ -60,7 +60,7 @@ const countOf = (it) => (ITEMS[it.id]?.stack ? it.count || 0 : 1);
 /** 基準価値（中身・装着部品・装填弾を含む） */
 export function refValue(it) {
   const d = ITEMS[it?.id];
-  if (!d) return 0;
+  if (!d || it.loan) return 0;   // 貸し出し装備は価値なし
   if (d.type === 'cash') return it.count || 0;
   let v = refPrice(it.id) * countOf(it) * condition(it);
   if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) v += refPrice(r.id) * r.n;
@@ -75,7 +75,7 @@ export function refValue(it) {
  */
 export function sellRaw(it, coef = () => 1, day) {
   const d = ITEMS[it?.id];
-  if (!d) return 0;
+  if (!d || it.loan) return 0;   // 貸し出し装備は価値なし
   if (d.type === 'cash') return it.count || 0;
   const one = (id) => (isFixed(id) ? sellBase(id) || 0 : (sellBase(id) || 0) * market(id, day) * coef(id));
   let v = one(it.id) * countOf(it) * (isFixed(it.id) ? 1 : condition(it, true));

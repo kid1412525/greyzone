@@ -9,6 +9,7 @@
 // Raid events arrive from src/tasks.js (raidStart / raidKill / raidEnd) and the
 // progress.js 'search' / 'med' events.
 // ============================================================
+import { grantHigh } from './tickets.js';
 import { earn, spend } from './econ-funds.js';
 import { ITEMS } from './items.js';
 import { newItem, itemValue, addAllOrNone } from './inventory.js';
@@ -226,6 +227,7 @@ export function claimGoal(profile, kind, id) {
   earn(profile, o.rw.money || 0, 'reward');
   addXP(profile, o.rw.xp || 0, 'goal');
   countClaim(profile, kind);
+  if (kind === 'weekly' && g.weekly.list.every((x) => x.claimed)) grantHigh(profile, g.weekly.key);   // 上級チケット
   emit('goalclaim', kind, o);
   return { ok: true, obj: o };
 }

@@ -54,6 +54,7 @@ import { migrateEcon } from './econ-migrate.js';
 import { applyKeyUses } from './economy.js';
 import { drawDiamond, placeDiamond, endDiamond } from './diamond.js';
 import { drawJackpot, placeJackpot } from './jackpot.js';
+import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -132,7 +133,7 @@ class Game {
     this.shake = 0;
     let warned = -1e9;   // storage full / blocked: say so instead of losing the progress in silence
     Profile.onSaveFail = () => { const t = performance.now(); if (t - warned < 60000) return; warned = t; import('./ui/inventory-ui.js').then((m) => m.toast('セーブできなかった — ブラウザの保存領域が一杯か、保存が禁止されている。設定の「セーブの引っ越し」で書き出しておくと安全', 'bad')); };
-    this.profile = scavRecover(Profile.load());   // a reload mid scav run gives the real loadout back (src/scav.js)
+    this.profile = ticketRecover(scavRecover(Profile.load()));   // a reload mid scav run gives the real loadout back (src/scav.js)
     this.bootEconomy();
     try {   // item sizes can change between versions → re-place anything that no longer fits
       const moved = fixNesting(this.profile) + repairProfileGrids(this.profile);   // no bag-in-bag, then re-place resized items / rig pouches
@@ -340,6 +341,8 @@ class Game {
   }
   /** 起動時: 旧セーブの移行と、途中で閉じた出撃の精算。テスト用セーブ・別タブの知らせ。 */
   bootEconomy() {
+    // 無料チケットの支給（移行した日が起点）
+    setTimeout(() => { if (this.profile.econ && refreshTickets(this.profile)) this.profile.save(); }, 0);
     const say = (m, kind = 'info', at = 2000) => setTimeout(() => import('./ui/inventory-ui.js').then((x) => x.toast(m, kind)), at);
     let stale = false;
     Profile.onStale = () => { if (stale) return; stale = true; say('別のタブで進んでいます — このタブの変更は保存されません。再読み込みしてください', 'bad', 0); };
@@ -420,11 +423,11 @@ class Game {
   startRaid(mapId = 'outskirts') {
     const P = this.profile; this.fetchGear();
     this.wantFullscreen();   // keyboard lock in fullscreen keeps Ctrl+数字 in the game (tab-guard.js)
-    if (!this.rangeMode && !this.scavRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; P.lastLoadout.melee = null; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
+    if (!this.rangeMode && !this.scavRun && !this.ticketRun) { try { P.lastLoadout = captureLoadout(P, '前回の装備'); P.lastLoadout.id = 'last'; P.lastLoadout.melee = null; } catch (e) { console.warn('[lastLoadout]', e); } }   // 前回の装備
     if (!P.equip.primary && !P.equip.secondary) {
       // allowed, but warn: no weapon
     }
-    if (prefs.autoKeys && !this.rangeMode && !this.scavRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
+    if (prefs.autoKeys && !this.rangeMode && !this.scavRun && !this.ticketRun) { try { const msg = fillCardsMsg(fillCards(P), true); if (msg) setTimeout(() => this.hud.toast?.(msg, 'info'), 1600); } catch (e) { console.error('[autoCards]', e); } }   // カードキー一括 (src/keycards.js)
     preloadProps(this.quality);
     this.needMap(mapId);   // map select (src/maps/) · props that arrived after the world was built
     this.titleMenu?.dismiss();
@@ -459,7 +462,7 @@ class Game {
     this.hud.setHighRate?.(highRate());
     // 作戦難度 (map select): 機密 / 極秘 need the gear value; scav / range runs are always ノーマル, a boss raid runs at its own 難度 (loot, enemies and events too, not only the bosses)
     { const want = this.scavRun || this.storyRun || this.rangeMode ? 'normal' : (this.bossRaidPending ? this.bossRaidTier : this.raidTierChoice) || 'normal';
-      setRaidTier(P.entryValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
+      setRaidTier(this.ticketRun ? this.ticketRun.tier : P.entryValue() >= raidTierDef(want).min ? want : 'normal'); this.raidTierChoice = null; }
     setMeleeSeen(this.profile.melee?.owned);
     setRaidMap(this.world.mapId || 'outskirts');   // マップ別カードキー: other maps' keys drop at 1/3 (high-rate.js)
     this.hud.setRaidTier?.(raidTier());
@@ -482,7 +485,7 @@ class Game {
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
     if (!this.storyRun) metaRaidStart(this);   // season stats + weapon mastery
-    { const on = rankedStart(this, !!this.rankedChoice && !this.scavRun && !this.storyRun && !this.rangeMode); this.rankedChoice = false; this.hud.setRanked?.(on);   // ランクマッチ (src/ranked.js)
+    { const on = rankedStart(this, !!this.rankedChoice && !this.scavRun && !this.ticketRun && !this.storyRun && !this.rangeMode); this.rankedChoice = false; this.hud.setRanked?.(on);   // ランクマッチ (src/ranked.js)
       if (on) setTimeout(() => this.state === 'raid' && this.hud.toast('ランクマッチ — 脱出・撃破・持ち帰りでポイントが増える', 'info'), 3400); }
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
     this.dyingT = 0; this.killedBy = null;
@@ -505,7 +508,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); drawDiamond(P); drawJackpot(P); P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -585,6 +588,7 @@ class Game {
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back
+    if (this.ticketRun) { const r = settleTicket(this); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`貸し出し装備を返却した。拾った品 ${r.moved}点を倉庫へ${r.mailed ? `（${r.mailed}点は郵便受け）` : ''}`, 'info')), 900); }   // 無料チケット
     let wopsRes = null; try { wopsRes = weeklyRaidSettle(this, status, { foundValue: status === 'survived' ? gained : 0, kills: this.player.kills, xp: progress.xp }); } catch (e) { console.error('[weekly-ops]', e); }   // 特殊作戦ボーナス (src/weekly-ops.js)
     // cash brought home (carried, secure pouch, or moved to the stash by a scav run) goes straight into funds
     let cashIn = 0;

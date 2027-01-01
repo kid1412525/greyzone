@@ -9,6 +9,7 @@ import { preloadMap } from '../map-preload.js';
 import { raidConditionsHTML, bindRaidConditions } from './raid-conditions.js';
 import { playerLevel } from '../progress.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き脱出 / 空中補給 rows
+import { ticketBoxHTML, ticketClick, takeTicketChoice } from './ticket-box.js';
 import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
 import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';
@@ -140,6 +141,7 @@ export function openMapSelect(game, { sfx } = {}) {
             <div class="gz-ms-cond">${game?.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
             ${tierHTML(game)}
             ${scavDeployHTML(game)}
+            ${ticketBoxHTML(game)}
           </div>
           <div class="gz-ms-col gz-ms-col-r">
             <div data-sq-slot></div>
@@ -162,6 +164,7 @@ export function openMapSelect(game, { sfx } = {}) {
       refreshBf();
       sfx?.('uiClick');
     };
+    takeTicketChoice();   // 前に開いた時の選択は残さない
     const done = (v) => {
       ac.abort();
       wrap.remove();
@@ -189,6 +192,7 @@ export function openMapSelect(game, { sfx } = {}) {
         refreshBf();
         sfx?.('uiClick'); return;
       }
+      if (ticketClick(e.target)) { sfx?.('uiClick'); wopsBox?.clear(); done(sel); return; }
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a === 'bossraid') { sfx?.('uiClick'); if (bossBox?.action(sel)) { wopsBox?.clear(); done(sel); } return; }
       if (a === 'scav' || a === 'scavskip') { sfx?.('uiClick'); if (scavBox?.action(a) === 'deploy') { wopsBox?.clear(); done(sel); } return; }
