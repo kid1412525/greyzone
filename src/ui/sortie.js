@@ -22,7 +22,7 @@ import { mountSquadPanel } from './squad-ui.js';
 import { hiredList, hireCost } from '../squad.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';
 import { lastMap, saveMap, raidTier, setRaidTier, TIER_NOTE, mapPreviewHTML } from './map-select.js';
-import { icon, money, moneyShort, lockHTML, lockLevel, lockMoney, uiZoom } from './theme.js';
+import { icon, money, moneyShort, moneyNeed, lockHTML, lockLevel, lockMoney, lockGear, uiZoom } from './theme.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -36,6 +36,11 @@ const MODES = [
 const pic = (id) => `<img src="/ui/maps/${id}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nopic');this.remove()">`;
 const pips = (n) => `<span class="so-pips" title="危険度 ${n} / 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 
+/** 説明は途中で切らず、入る分の文だけ出す(全文はマウスを重ねる)。 */
+const brief = (t, max = 120) => (t.match(/[^。]+。?/g) || [t]).reduce((o, x) => (o && (o + x).length > max ? o : o + x), '');
+/** 地図の色の見方(色は tools/ui/screens.mjs の bake と揃える)。 */
+const mapKey = (id) => (id === 'space' ? '' : `<ul class="so-key">${(id === 'harbor' ? [['#2b536c', '海'], ['#5c4d36', '干潟']] : id === 'dam' || id === 'outskirts' ? [['#2b536c', '水']] : []).concat([['#3d4434', '陸'], ['#9a8a6a', '建物'], ['#77716a', '道']]).map(([c, n]) => `<li><i style="background:${c}"></i>${n}</li>`).join('')}</ul>`);
+
 export function openSortie(game, { sfx } = {}) {
   return new Promise((resolve) => {
     const P = game.profile, ac = new AbortController(), signal = ac.signal, click = () => sfx?.('uiClick');
@@ -48,8 +53,8 @@ export function openSortie(game, { sfx } = {}) {
     wrap.innerHTML = `<section class="so" role="dialog" aria-modal="true" aria-label="出撃先を選ぶ">
       <header class="so-top"><button class="so-back" data-a="cancel" title="拠点へ戻る (Esc)">${icon('back')}<span>戻る</span></button><h2>出撃先を選ぶ</h2>
         <nav class="so-modes" role="tablist">${MODES.map(([id, ic, n, d]) => `<button role="tab" data-mode="${id}" title="${d}">${icon(ic)}<span>${n}</span></button>`).join('')}</nav>
-        <div class="so-me"><span>レベル <b class="u-num">${lv}</b></span><span>資金 <b class="u-price" title="${money(P.money)}" data-so-money>${moneyShort(P.money)}</b></span></div></header>
-      <div class="so-maps u-scroll" role="listbox" aria-label="区域">${MAP_ORDER.map((id) => { const m = MAPS[id], low = lv < m.level; return `<button class="so-map gz-ms-card" role="option" data-map="${id}"><span class="so-th">${pic(id)}${mapPreviewHTML(id)}</span><span class="so-mn"><b>${esc(m.name)}</b><small class="${low ? 'low' : ''}">推奨 レベル${m.level}${low ? '・未到達' : ''}</small>${pips(m.threat)}</span></button>`; }).join('')}</div>
+        <div class="so-me"><span>レベル <b class="u-num">${lv}</b></span><span>資金 <b class="u-price" data-so-money>${money(P.money)}</b></span></div></header>
+      <div class="so-maps u-scroll" role="listbox" aria-label="区域">${MAP_ORDER.map((id) => { const m = MAPS[id], low = lv < m.level; return `<button class="so-map gz-ms-card" role="option" data-map="${id}"><span class="so-th">${pic(id)}${mapPreviewHTML(id)}</span><span class="so-mn"><b>${esc(m.name)}</b><small class="${low ? 'low' : ''}">推奨Lv${m.level}${low ? '・未到達' : ''}・${Math.round(m.time / 60)}分</small>${pips(m.threat)}</span></button>`; }).join('')}</div>
       <div class="so-big" data-so-big></div>
       <aside class="so-info u-scroll"><div class="so-mode" data-so-mode></div>
         <div class="so-sec so-cond"><h3 class="u-h2">${icon('clock')}時間帯と天候を選ぶ</h3>${game.raidOpts ? raidConditionsHTML(game.raidOpts) : ''}</div>
@@ -61,13 +66,16 @@ export function openSortie(game, { sfx } = {}) {
     const size = () => { const z = uiZoom(), w = innerWidth / z, h = innerHeight / z; root.classList.toggle('w-s', w < 1120); root.classList.toggle('w-xs', w < 920); root.classList.toggle('h-s', h < 640); root.classList.toggle('h-xs', h < 520); };
 
     // ---- 中央の地図
-    const big = () => { const m = MAPS[sel]; $('[data-so-big]').innerHTML = `<div class="so-pic">${pic(sel)}<div class="so-svg">${mapPreviewHTML(sel)}</div></div>
-      <div class="so-cap"><h3>${esc(m.name)}</h3><p>${esc(m.short || m.desc)}</p>
+    const big = () => { const m = MAPS[sel]; $('[data-so-big]').innerHTML = `<div class="so-pic">${pic(sel)}<div class="so-svg">${mapPreviewHTML(sel)}</div>${mapKey(sel)}</div>
+      <div class="so-cap"><h3>${esc(m.name)}</h3><p title="${esc(m.desc)}">${esc(brief(m.short || m.desc))}</p>
       <dl><div><dt>制限時間</dt><dd class="u-num">${mmss(m.time)}</dd></div><div><dt>推奨レベル</dt><dd class="u-num">${m.level}</dd></div><div><dt>広さ</dt><dd>${esc(m.size.replace(/（.*）/, ''))}</dd></div><div><dt>戦闘</dt><dd>${esc(m.style)}</dd></div></dl></div>`; };
     // ---- 右の情報
     const info = () => { const m = MAPS[sel];
       $('[data-so-bf]').innerHTML = briefingHTML(game, sel, tier);
-      $('.so-info .gz-bf-c:nth-child(2)')?.insertAdjacentHTML('beforeend', '<p class="so-note">推奨弾が無くても出撃できる。</p>');
+      // 時間帯と天候は上の欄と重なるので、説明だけを上の欄の下へ移して1つにまとめる
+      const dup = $('.so-info .gz-bf-c'), cond = $('.so-cond'); if (dup && cond) { cond.querySelector('.so-fx')?.remove(); cond.insertAdjacentHTML('beforeend', `<p class="so-fx">${[...dup.querySelectorAll('.gz-bf-row span')].map((e) => e.textContent).join('・')}</p>`); dup.remove(); }
+      $('.so-info .gz-bf-c:last-child')?.remove();   // 敵の傾向(戦闘距離・危険度・推奨レベル)は中央と左の一覧にある
+      $('.so-info .gz-bf-c:nth-child(1)')?.insertAdjacentHTML('beforeend', '<p class="so-note">推奨弾が無くても出撃できる。</p>');
       $('[data-so-loot]').innerHTML = `<h3 class="u-h2">${icon('stash')}戦利品と脱出</h3><dl class="so-dl"><dt>見どころ</dt><dd>${m.features.map((f) => `<span class="u-chip">${esc(f)}</span>`).join('')}</dd><dt>脱出地点</dt><dd>${esc(m.exfil)}</dd>${specialExtractInfoHTML(sel)}<dt>空中補給</dt><dd>中盤に一定の確率で投下</dd><dt>難度の内容</dt><dd>${esc(TIER_NOTE[tier])}</dd></dl>`; };
     // ---- 方式ごとの欄
     const modePane = () => { const box = $('[data-so-mode]'); box.hidden = mode === 'normal';
@@ -76,16 +84,16 @@ export function openSortie(game, { sfx } = {}) {
     const bossTier = () => wrap.querySelector('[data-braid-box] [data-btier].sel')?.dataset.btier || 'normal';
     const tierRow = () => { const el = $('[data-so-tiers]'), gv = gear(), boss = mode === 'boss', cur = boss ? bossTier() : tier;
       if (mode === 'scav' || mode === 'ticket') { const d = MODES.find((m) => m[0] === mode); el.innerHTML = `<div class="so-tnote">${icon(d[1])}<div><b>${d[2]}</b><p>${d[3]}${mode === 'scav' ? '難度は選べない。' : '難度は右の欄で選ぶ。'}</p></div></div>`; return; }
-      el.innerHTML = `<div class="so-th2"><b>難度</b><span>装備価値 <b class="u-num" title="武器・頭・胴・リグ・バッグ本体の合計">${money(gv)}</b></span><button data-a="gear">装備を変える</button></div>
+      el.innerHTML = `<div class="so-th2"><b>難度</b><span>装備価値 <b class="u-num" title="${money(gv)}（武器・頭・胴・リグ・バッグの本体と部品）">${moneyShort(gv)}</b></span><button data-a="gear">装備を変える</button></div>
         <div class="so-trow">${RAID_TIER_ORDER.map((id) => { const T = RAID_TIERS[id], short = T.min > gv;
           return `<button class="so-tier t-${id}${id === cur ? ' sel' : ''}" ${boss ? 'data-btier' : 'data-tier'}="${id}" ${short ? 'disabled' : ''} title="${esc(TIER_NOTE[id])}${short ? `\n装備価値 ${money(T.min)} が必要・現在 ${money(gv)}・不足 ${money(T.min - gv)}` : ''}">
-            <b>${T.jp}</b>${short ? `<span class="so-tl">${icon('lock')}装備価値 ${moneyShort(T.min)}<em>不足 ${money(T.min - gv)}</em></span>` : `<span>${boss ? `参加費 ${money(brFee(sel, id))}` : T.min ? `装備価値 ${moneyShort(T.min)} 以上` : '条件なし'}</span>`}</button>`; }).join('')}</div>`; };
+            <b>${T.jp}</b>${short ? `<span class="so-tl">${icon('lock')}装備価値 ${moneyShort(T.min)}<em>あと ${moneyNeed(T.min - gv)}</em></span>` : `<span>${boss ? `参加費 ${money(brFee(sel, id))}` : T.min ? `装備価値 ${moneyShort(T.min)} 以上` : '条件なし'}</span>`}</button>`; }).join('')}</div>`; };
     /** いま出撃できるか。{ lock: 鍵の説明, fee, feeName } */
     const state = () => {
       const squad = mode === 'normal' || mode === 'ops' || mode === 'boss' ? hireCost(hiredList()) : 0, rows = [];
       let lock = '', fee = 0;
       if (mode === 'scav') { const left = scavCooldownLeft(P); if (left) lock = lockHTML('待機時間が残っている', `あと ${mmss(left / 1000)}・右の欄で短縮できる`); }
-      if (mode === 'boss') { const t = bossTier(); fee = brFee(sel, t); rows.push(['参加費', fee]); lock = lv < BR_LEVEL ? lockLevel(BR_LEVEL, lv) : RAID_TIERS[t].min > gear() ? lockMoney(RAID_TIERS[t].min, gear(), '装備価値') : P.money < fee ? lockMoney(fee, P.money) : ''; }
+      if (mode === 'boss') { const t = bossTier(); fee = brFee(sel, t); rows.push(['参加費', fee]); lock = lv < BR_LEVEL ? lockLevel(BR_LEVEL, lv) : RAID_TIERS[t].min > gear() ? lockGear(RAID_TIERS[t].min, gear()) : P.money < fee ? lockMoney(fee, P.money) : ''; }
       if (mode === 'ops') { const op = SPECIAL_OPS.find((o) => o.id === special); if (op) { fee = op.fee; rows.push(['入場料', fee]); if (P.money < fee) lock = lockMoney(fee, P.money); } else if (!wops?.choice()) lock = lockHTML('右の一覧から作戦を選ぶ'); }
       if (mode === 'ticket' && !ticket) lock = lockHTML('右の欄でチケットを選ぶ');
       if (squad) rows.push(['護衛の契約料', squad]);
@@ -135,7 +143,7 @@ export function openSortie(game, { sfx } = {}) {
       const a = q('[data-a]')?.dataset.a;
       if (a === 'ok') go(); else if (a === 'cancel') { click(); done(null); }
       else if (a === 'gear') { click(); done(null); game.hideout?.setTab('gear'); }
-      else if (a === 'scavskip') { click(); scav.action(a); $('[data-so-money]').textContent = moneyShort(P.money); foot(); }
+      else if (a === 'scavskip') { click(); scav.action(a); $('[data-so-money]').textContent = money(P.money); foot(); }
     }, { signal });
     wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('.so-map'); if (c) { pick(c.dataset.map); go(); } }, { signal });
     window.addEventListener('keydown', (e) => {

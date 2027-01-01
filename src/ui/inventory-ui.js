@@ -280,7 +280,7 @@ export function tooltipHTML(it, { sell = false } = {}) {
     </div>
     ${d.desc ? `<div class="gz-tt-desc">${esc(d.desc)}</div>` : ''}
     ${rows.length ? `<div class="gz-tt-rows">${rows.join('')}</div>` : ''}
-    <div class="gz-tt-val"><span>価値<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>
+    <div class="gz-tt-val"><span>${uiNew() ? '購入額' : '価値'}<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>
     ${d.type !== 'cash' && d.w * d.h > 1 ? `<div class="gz-tt-val gz-tt-sub"><span>1マス当たり<em>PER SLOT</em></span><b>₵ ${fmt(perCell)}</b></div>` : ''}
     ${d.stack && d.type !== 'cash' && it.count > 0 ? (() => {   // stackables: price per round and per full stack
       const per = itemValue(it) / it.count, so = sell && !unsellable(it) ? sellOffer(noLoad(it)) : null, sp = so ? so.price / it.count : 0;
@@ -596,10 +596,6 @@ export class InventoryUI {
       const lw = Math.max(5, ...lootGrids(this.loot).map((x) => x.grid.w));
       const bpH = this.profile.equip.backpack?.grid.h || 3;
       const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
-      if (uiNew()) {   // 新しい Tab: 状態と装備 | リグ・ポケット・鍵 | バッグ・金庫 | 探している物 (tab-stats.css)
-        const rw = Math.max(5, eq.rig?.grid?.w || 0, this.profile.pockets?.w || 0), bw = Math.max(4, eq.backpack?.grid?.w || 0, this.profile.secure?.w || 0);
-        return Math.round(clamp(Math.min((W - 480) / (rw + bw + lw + 0.5), (H - 330) / Math.max(rgH + 1, bpH + (this.profile.secure?.h || 2))), 36, 58));
-      }
       c = Math.min((W - 170) / (8.2 + midW + lw), (H - 366) / (bpH + rgH + 2.4), (H - 430) / 6.7);      // rig, pack, pockets and secure pouch all in sight, also with the biggest pack
     } else if (this.view === 'trader') {
       c = (W * 0.5 - 70) / (10.6 + railCells(this));   // + stash tab rail
@@ -697,7 +693,7 @@ export class InventoryUI {
             ${panel('身体状態', 'VITALS', `<div data-health>${healthHTML(this.getHealth())}</div>`, { cls: 'gz-panel-health' })}
             ${panel('装備', 'EQUIPMENT', equipHTML())}
           </div>
-          ${uiNew() ? (() => { const B = carryParts(); return `<div class="gz-col gz-col-b" data-scroll="rcolb">${B.rig}${B.keys}</div><div class="gz-col gz-col-b" data-scroll="rcolb2">${B.bag}${B.secure}</div>`; })() : `<div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>`}
+          <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
           <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
         </div>
         <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 移動・使用 ・ 右クリック 武器の改造${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: コンテナ・死体の中身は持ち物へ移動、医薬品は使用、装備中の武器は装填、ケースは開く、それ以外は反対側へ移動。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
@@ -714,7 +710,7 @@ export class InventoryUI {
     } else {
       html = `<div class="gz-inv gz-inv-stash" style="--cell:${this.cell}px">
         <div class="gz-inv-cols">
-          <div class="gz-col gz-col-a" data-scroll="cola">${tryButtonHTML()}${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.gearValue())}` })}
+          <div class="gz-col gz-col-a" data-scroll="cola">${tryButtonHTML()}${loadoutBarHTML(this)}${panel('装備', 'EQUIPMENT', equipHTML(), { extra: `₵ ${fmt(p.entryValue())}` })}
             ${this.resupplyHTML()}
             <div class="gz-hint-box">F 倉庫⇄装備 ・ R 回転 ・ 右クリック メニュー${this.mode === 'stash' ? ' ・ B 持ち物を倉庫へ' : ''}${helpTip('F / Shift+クリックで倉庫⇄装備へ素早く移動。ダブルクリックでも倉庫⇄装備へ移動（装備中の武器は装填、キーケースやバッグは開く）。弾やパーツは武器へドラッグ。Ctrl+クリック／ドラッグで複数選択。')}</div></div>
           <div class="gz-col gz-col-b" data-scroll="colb">${carryHTML()}</div>

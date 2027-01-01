@@ -12,6 +12,8 @@ import { capOf } from '../repair.js';
 import { itemIcon, slotGlyph } from './icons.js';
 import { loadoutBarHTML } from './loadout-bar.js';
 import { icon, moneyShort, money, lockHTML } from './theme.js';
+import { sellOffer, tradersFor } from '../traders.js';
+import { unsellable } from '../keycase.js';
 import { itemInnerHTML, esc, toast } from './inventory-ui.js';
 import { stageToolsHTML } from './home.js';
 
@@ -45,21 +47,39 @@ function slotHTML(ui, s) {
     <div class="gs-lb"><b>${SLOT_LABEL[s]}</b>${note}</div>${body}<div class="gs-nm">${it ? esc(d.short || d.name) : ''}</div></div>`;
 }
 
+/** 別の基準の額は名前を分けて出す: 売値(倉庫の値札と同じ・一番高い商人) と 購入額(店の値段の基準。耐久で割り引く)。 */
+function pricesHTML(ui, it) {
+  const n = (label, v) => `${label} <span class="u-num" title="${money(v)}">${moneyShort(v)}</span>`, out = [];
+  if (!unsellable(it) && def(it).type !== 'cash') out.push(n('売値', sellOffer(it.loaded ? { ...it, loaded: 0 } : it, ui.profile, ui.sellTo)?.price || 0));
+  if (tradersFor(it.id).length) out.push(n('購入額', itemValue(it)));
+  return out.join('　') || n('評価額', itemValue(it));
+}
+const lvOf = (d) => (d.maxDur || d.armorClass ? rarityOf(d) + 1 : 0), cellsOf = (d) => (d.pouches ? d.pouches.reduce((a, q) => a + q[2] * q[3], 0) : (d.gw || 0) * (d.gh || 0));
+/** いまの装備と比べた差(Lv・耐久・入るマス数)。 */
+function diffHTML(ui, it, slot) {
+  const cur = ui.profile.equip[slot]; if (!cur || cur.uid === it.uid) return '';
+  const a = def(cur), b = def(it), row = (n, x, y) => `<span class="gs-d ${y > x ? 'up' : y < x ? 'down' : ''}">${n} ${x}→<b>${y}</b>${y > x ? '▲' : y < x ? '▼' : ''}</span>`, out = [];
+  if (lvOf(a) && lvOf(b)) out.push(row('Lv', lvOf(a), lvOf(b)));
+  if (a.maxDur && b.maxDur) out.push(row('耐久', Math.round(cur.dur), Math.round(it.dur)));
+  if ((slot === 'rig' || slot === 'backpack') && cellsOf(a) && cellsOf(b)) out.push(row('マス', cellsOf(a), cellsOf(b)));
+  if (a.type === 'weapon' && b.type === 'weapon') out.push(row('装弾', wstats(cur).mag, wstats(it).mag));
+  return out.length ? `<div class="gs-diff"><small>今の装備と比べて</small>${out.join('')}</div>` : '';
+}
 /** 選んだ品の帯: 装備する・できない理由・そのほかの操作。 */
 export function stripHTML(ui) {
   const it = ui._gsSel && ui.uidMap.get(ui._gsSel)?.item; if (!it || !def(it)) return `<div class="gs-strip none">${icon('turn')}<span>品を押して選ぶ。掴んで部位へ置いても装備できる。</span></div>`;
   const d = def(it), f = fits(it), p = ui.profile;
   const act = f.length ? f.map((s) => `<button class="u-btn sm pri" data-gs-eq="${s}">${f.length > 1 ? `${SLOT_LABEL[s]}に装備` : p.equip[s] ? '交換する' : '装備する'}</button>`).join('') : lockHTML('この品は身に付けられない', HOW[d.type] || '素材・貴重品は持ち運びと売却用');
-  return `<div class="gs-strip" style="--tint:${rarityColor(it)}"><i class="gs-si">${itemIcon(it)}</i><div class="gs-sn"><b>${esc(d.name)}</b><small>価値 <span class="u-num" title="${money(itemValue(it))}">${moneyShort(itemValue(it))}</span>　${d.w}×${d.h}マス</small></div><div class="gs-sa">${act}<button class="u-btn sm" data-gs-more>操作…</button></div></div>`;
+  return `<div class="gs-strip" style="--tint:${rarityColor(it)}"><i class="gs-si">${itemIcon(it)}</i><div class="gs-sn"><b>${esc(d.name)}</b><small>${pricesHTML(ui, it)}　${d.w}×${d.h}マス</small>${f.length ? diffHTML(ui, it, f[0]) : ''}</div><div class="gs-sa">${act}<button class="u-btn sm" data-gs-more>操作…</button></div></div>`;
 }
 
 export function gearHTML(ui, api) {
-  const p = ui.profile, wide = isWide(ui), tab = ui._gsTab || 'stash', B = api.carry(), v = p.gearValue();
+  const p = ui.profile, wide = isWide(ui), tab = ui._gsTab || 'stash', B = api.carry(), v = p.entryValue();
   const carry = `<div class="gs-carry" data-scroll="gsc"><div>${B.rig}${B.secure}</div><div>${B.bag}${B.keys}</div></div>`, sets = `<div class="gs-sets u-scroll" data-scroll="gss">${loadoutBarHTML(ui)}${ui.resupplyHTML()}</div>`;
   const TABS = [['stash', '倉庫'], ...(wide ? [] : [['carry', '持ち物']]), ['sets', '装備セット']], cur = TABS.some(([k]) => k === tab) ? tab : 'stash';
   return `<div class="gz-inv gs${wide ? ' wide' : ''}" style="--cell:${ui.cell}px">
     <section class="gs-doll">
-      <header class="gs-h"><h2 class="u-h1">装備</h2><span class="u-sub">装備価値 <b class="u-num" title="${money(v)}">${moneyShort(v)}</b></span><button class="u-btn sm" data-ph2-on>${icon('prep')}出撃準備・不足品</button></header>
+      <header class="gs-h"><h2 class="u-h1">装備</h2><span class="u-sub">装備価値 <b class="u-num" title="${money(v)}（出撃の条件に使う額）">${moneyShort(v)}</b></span><button class="u-btn sm" data-ph2-on>${icon('prep')}出撃準備・不足品</button></header>
       <div class="gs-l">${slotHTML(ui, 'primary')}${slotHTML(ui, 'secondary')}${slotHTML(ui, 'melee')}</div>
       <div class="gs-stage" data-stage><div class="gs-tools">${stageToolsHTML()}</div></div>
       <div class="gs-r">${slotHTML(ui, 'helmet')}${slotHTML(ui, 'armor')}${slotHTML(ui, 'rig')}${slotHTML(ui, 'backpack')}</div>

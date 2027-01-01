@@ -8,7 +8,7 @@
 // State: ui._sbTab = uid of the shown box (null = main stash), kept across re-renders.
 // ============================================================
 import { def } from '../items.js';
-import { uiNew } from './theme.js';
+import { uiNew, moneyShort } from './theme.js';
 import { itemIcon } from './icons.js';
 import { BOX_ACCEPT, isBox, usedCells, installedBoxes, boxSlots, slotsAt, BOX_SLOTS, installBox, uninstallBox } from '../stash-box.js';
 import { closeContainer } from './case-view.js';
@@ -99,7 +99,7 @@ export function stashPanelHTML(ui, panel, toolsHTML) {
   const body = `<div class="gz-sbt-wrap">${rail}<div class="gz-sbt-body" style="--mainw:${p.stash.w}">${head}${toolsHTML}<div class="gz-scroll" data-scroll="stash${box ? '-' + box.uid : ''}">${ui.gridHTML('stash', g)}</div></div></div>`;
   const extra = box
     ? `${esc((BOX_ACCEPT[def(box).accept] || BOX_ACCEPT.any)[0])} · ${usedCells(box.grid)} / ${def(box).gw * def(box).gh}マス · ₵ ${fmt(g.value())}`
-    : `${p.stash.items.length}${uiNew() ? '点・' : ' ITEMS · '}₵ ${fmt(p.stash.value())}`;
+    : uiNew() ? `<span title="倉庫の品の購入額の合計 ₵ ${fmt(p.stash.value())}">${p.stash.items.length}点・購入額 ${moneyShort(p.stash.value())}</span>` : `${p.stash.items.length} ITEMS · ₵ ${fmt(p.stash.value())}`;
   return panel(box ? `倉庫 — ${esc(def(box).short)}` : '倉庫', box ? 'STASH · BOX' : 'STASH', body, { extra, cls: `gz-panel-stash${rail ? ' gz-has-rail' : ''}` });
 }
 

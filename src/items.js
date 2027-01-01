@@ -387,9 +387,9 @@ export const ITEMS = {
   a_47g: { name: '4.7x30mm AP SX', short: '4.7 AP SX', type: 'ammo', rarity: 'legendary', caliber: '4.7', w: 1, h: 1, stack: 60, price: 3000, dmg: 44, pen: 58, minLv: 30, mark: 'ap2', tag: '高貫通', botW: 0.1, color: '#f0782e', desc: '紅蜂用の4.7x30mm徹甲弾。' },
 
   // ---------------- armor ----------------
-  ar_soft: { name: 'ソフトアーマーベスト', short: 'Soft', type: 'armor', armorClass: 2, maxDur: 50, w: 3, h: 3, price: 16000, speed: 0.0, color: '#4a5a46', desc: '軽量の防弾ベスト。拳銃弾をある程度防ぐ。' },
-  ar_plate: { name: 'プレートキャリア', short: 'Plate', type: 'armor', armorClass: 4, maxDur: 60, w: 3, h: 3, price: 52000, speed: -0.05, color: '#3c4a3a', desc: 'セラミックプレート入り。ライフル弾にも耐える。' },
-  ar_heavy: { name: '重装甲ボディアーマー', short: 'Heavy', type: 'armor', armorClass: 5, maxDur: 80, w: 3, h: 3, price: 125000, speed: -0.12, color: '#2b2f2b', desc: '高い防護力を持つ重装のアーマー。動きは重くなる。' },
+  ar_soft: { name: 'ソフトアーマーベスト', short: 'ソフト', type: 'armor', armorClass: 2, maxDur: 50, w: 3, h: 3, price: 16000, speed: 0.0, color: '#4a5a46', desc: '軽量の防弾ベスト。拳銃弾をある程度防ぐ。' },
+  ar_plate: { name: 'プレートキャリア', short: 'プレート', type: 'armor', armorClass: 4, maxDur: 60, w: 3, h: 3, price: 52000, speed: -0.05, color: '#3c4a3a', desc: 'セラミックプレート入り。ライフル弾にも耐える。' },
+  ar_heavy: { name: '重装甲ボディアーマー', short: '重装甲', type: 'armor', armorClass: 5, maxDur: 80, w: 3, h: 3, price: 125000, speed: -0.12, color: '#2b2f2b', desc: '高い防護力を持つ重装のアーマー。動きは重くなる。' },
   // look = icon variant (inner / carrier / elite / suit); minLv = player level needed to buy
   ar_inner: { name: '隠匿インナーベスト「薄衣」', short: '薄衣', type: 'armor', armorClass: 2, maxDur: 34, w: 2, h: 2, price: 9800, speed: 0.0, look: 'inner', color: '#5e6058', desc: '服の下に着込める薄型の防弾インナー。軽くて小さいが耐久度は低い。' },
   ar_patrol: { name: '警備用防弾ベスト「番犬」', short: '番犬', type: 'armor', armorClass: 3, maxDur: 55, w: 3, h: 3, price: 31000, speed: -0.02, color: '#3e4c5a', desc: '施設警備向けの硬質パネル入りベスト。拳銃弾を確実に止め、ライフル弾も時に防ぐ。' },
@@ -405,19 +405,19 @@ export const ITEMS = {
   ar_samurai: { name: '肩部装甲付きアーマー「鎧武者」', short: '鎧武者', type: 'armor', armorClass: 5, maxDur: 74, w: 3, h: 3, price: 138000, speed: -0.1, minLv: 18, look: 'assault', color: '#3a2e2a', desc: '肩から上腕までを覆う装甲板を備えた重アーマー。腕への被弾にも強い。' },
   ar_asura: { name: '強化外骨格アーマー「阿修羅」', short: '阿修羅', type: 'armor', armorClass: 6, maxDur: 100, w: 3, h: 4, price: 520000, speed: -0.1, minLv: 30, look: 'suit', color: '#2a2a30', desc: '動力補助フレームで重量を支える全身装甲。最高クラスの防護を胴と両腕に持ちながら、重防護スーツより身軽に動ける。' },
 
-  hm_bump: { name: '軽量防護ヘルメット', short: 'Bump', type: 'helmet', armorClass: 1, maxDur: 20, w: 2, h: 2, price: 6500, color: '#5a5a50', desc: '破片や打撃を防ぐ程度の軽量ヘルメット。' },
-  hm_ball: { name: '防弾ヘルメット', short: 'Ballistic', type: 'helmet', armorClass: 3, maxDur: 35, w: 2, h: 2, price: 34000, color: '#3d4637', desc: '拳銃弾を防ぐ防弾ヘルメット。' },
-  hm_cap: { name: '防弾キャップ', short: 'Cap', type: 'helmet', armorClass: 2, maxDur: 18, w: 2, h: 2, price: 9000, color: '#3e3e3a', desc: '帽子の内側に防弾シェルを仕込んだ軽装備。破片と拳銃弾をわずかに防ぐ。' },
+  hm_bump: { name: '軽量防護ヘルメット', short: '軽量帽', type: 'helmet', armorClass: 1, maxDur: 20, w: 2, h: 2, price: 6500, color: '#5a5a50', desc: '破片や打撃を防ぐ程度の軽量ヘルメット。' },
+  hm_ball: { name: '防弾ヘルメット', short: '防弾帽', type: 'helmet', armorClass: 3, maxDur: 35, w: 2, h: 2, price: 34000, color: '#3d4637', desc: '拳銃弾を防ぐ防弾ヘルメット。' },
+  hm_cap: { name: '防弾キャップ', short: 'キャップ', type: 'helmet', armorClass: 2, maxDur: 18, w: 2, h: 2, price: 9000, color: '#3e3e3a', desc: '帽子の内側に防弾シェルを仕込んだ軽装備。破片と拳銃弾をわずかに防ぐ。' },
   hm_fast: { name: '高機動ヘルメット「隼」', short: '隼', type: 'helmet', armorClass: 4, maxDur: 40, w: 2, h: 2, price: 96000, minLv: 14, color: '#5a5240', desc: '耳を出したハイカット形状の軽量防弾ヘルメット。音を遮らず、ライフル弾にも耐える。' },
   hm_maska: { name: '重装ヘルメット「鉄面」', short: '鉄面', type: 'helmet', armorClass: 5, maxDur: 55, w: 2, h: 2, price: 185000, speed: -0.03, minLv: 25, color: '#2e3230', desc: '鋼鉄製の面頬付き重装ヘルメット。ほとんどのライフル弾を止める。' },
-  hm_heavy: { name: '重装フェイスシールド付ヘルメット', short: 'Heavy', type: 'helmet', armorClass: 4, maxDur: 45, w: 2, h: 2, price: 78000, color: '#252825', desc: '顔面まで覆う重装ヘルメット。' },
+  hm_heavy: { name: '重装フェイスシールド付ヘルメット', short: '重装帽', type: 'helmet', armorClass: 4, maxDur: 45, w: 2, h: 2, price: 78000, color: '#252825', desc: '顔面まで覆う重装ヘルメット。' },
   // night-vision helmet: toggle the monocular with [O] (src/weather.js)
   hm_nv2: { name: '暗視ヘルメット NV-2', short: 'NV-2', type: 'helmet', armorClass: 2, maxDur: 28, w: 2, h: 2, price: 62000, color: '#3a4236', nvg: true, desc: '暗視装置を一体化した軽量ヘルメット。[O] で暗視ゴーグルを切替える。夜間・濃霧での視界を大きく改善するが、視野周辺は暗くなる。' },
 
   // ---------------- backpacks (container) ----------------
-  bp_sling: { name: 'スリングバッグ', short: 'Sling', type: 'backpack', gw: 3, gh: 3, w: 2, h: 2, price: 9000, color: '#5b5141', desc: '小型の肩掛けバッグ。' },
-  bp_tac: { name: 'タクティカルパック', short: 'Tactical', type: 'backpack', gw: 4, gh: 5, w: 2, h: 2, price: 28000, color: '#4c533d', desc: '中容量の戦術バックパック。' },
-  bp_large: { name: '大型遠征リュック', short: 'Large', type: 'backpack', gw: 6, gh: 6, w: 2, h: 2, price: 66000, color: '#3e4a52', desc: '大量の戦利品を持ち帰れる大型リュック。' },
+  bp_sling: { name: 'スリングバッグ', short: '肩掛け', type: 'backpack', gw: 3, gh: 3, w: 2, h: 2, price: 9000, color: '#5b5141', desc: '小型の肩掛けバッグ。' },
+  bp_tac: { name: 'タクティカルパック', short: '戦術バッグ', type: 'backpack', gw: 4, gh: 5, w: 2, h: 2, price: 28000, color: '#4c533d', desc: '中容量の戦術バックパック。' },
+  bp_large: { name: '大型遠征リュック', short: '大型リュック', type: 'backpack', gw: 6, gh: 6, w: 2, h: 2, price: 66000, color: '#3e4a52', desc: '大量の戦利品を持ち帰れる大型リュック。' },
   // look = icon variant (waist / roll / assault / raid / frame); speed = movement modifier while worn
   bp_waist: { name: 'ウエストスリング「雀」', short: '雀', type: 'backpack', gw: 4, gh: 2, w: 2, h: 2, price: 6000, look: 'waist', color: '#6a5c48', desc: '腰に回す小型スリング。容量は小さいが、軽くて安い。' },
   bp_roll: { name: 'ロールトップパック「蓑虫」', short: '蓑虫', type: 'backpack', gw: 3, gh: 5, w: 2, h: 2, price: 18000, look: 'roll', color: '#4f5a4a', desc: '細長い防水ロールトップ。銃のような長い物も、縦にすれば入る。' },
@@ -524,10 +524,10 @@ export const ITEMS = {
   ...BARREL_ITEMS,   // barrels.js: br_<weapon>_s / _l / _m|_f
 
   // ---------------- tactical rigs (container worn on the chest; searched first for ammo) ----------------
-  rig_belt: { name: 'ベルトポーチ', short: 'Belt', type: 'rig', gw: 4, gh: 1, pouches: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 2, 1]], w: 2, h: 1, price: 6500, color: '#57503f', desc: '腰に巻く小型ポーチ（1×1 ×2・2×1）。弾薬や医薬品をすぐ取り出せる。' },
-  rig_chest: { name: 'チェストリグ', short: 'Chest', type: 'rig', gw: 4, gh: 2, pouches: [[0, 0, 1, 2], [1, 0, 1, 2], [2, 0, 1, 2], [3, 0, 1, 2]], w: 2, h: 1, price: 17000, color: '#4d5540', desc: '胸部に装着するマガジンポーチ4連（1×2 ×4）。' },
-  rig_tac: { name: 'タクティカルリグ', short: 'TacRig', type: 'rig', gw: 6, gh: 3, pouches: [[0, 0, 1, 3], [1, 0, 1, 3], [2, 0, 1, 3], [3, 0, 1, 3], [4, 0, 2, 2]], w: 2, h: 1, price: 34000, color: '#3f4a3e', desc: '縦長ポーチ4つと汎用ポーチ1つの戦術リグ（1×3 ×4・2×2）。計16マス。' },
-  rig_armored: { retired: true, name: 'アーマードリグ', short: 'ArmRig', type: 'rig', gw: 4, gh: 2, pouches: [[0, 0, 2, 2], [2, 0, 1, 2], [3, 0, 1, 2]], w: 2, h: 1, price: 68000, armorClass: 3, maxDur: 45, speed: -0.03, color: '#3a3f38', desc: '防弾プレート入りのリグ。ボディアーマー未装着時は胸部・腹部を防護する。' },
+  rig_belt: { name: 'ベルトポーチ', short: '腰ポーチ', type: 'rig', gw: 4, gh: 1, pouches: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 2, 1]], w: 2, h: 1, price: 6500, color: '#57503f', desc: '腰に巻く小型ポーチ（1×1 ×2・2×1）。弾薬や医薬品をすぐ取り出せる。' },
+  rig_chest: { name: 'チェストリグ', short: '胸リグ', type: 'rig', gw: 4, gh: 2, pouches: [[0, 0, 1, 2], [1, 0, 1, 2], [2, 0, 1, 2], [3, 0, 1, 2]], w: 2, h: 1, price: 17000, color: '#4d5540', desc: '胸部に装着するマガジンポーチ4連（1×2 ×4）。' },
+  rig_tac: { name: 'タクティカルリグ', short: '戦術リグ', type: 'rig', gw: 6, gh: 3, pouches: [[0, 0, 1, 3], [1, 0, 1, 3], [2, 0, 1, 3], [3, 0, 1, 3], [4, 0, 2, 2]], w: 2, h: 1, price: 34000, color: '#3f4a3e', desc: '縦長ポーチ4つと汎用ポーチ1つの戦術リグ（1×3 ×4・2×2）。計16マス。' },
+  rig_armored: { retired: true, name: 'アーマードリグ', short: '防弾リグ', type: 'rig', gw: 4, gh: 2, pouches: [[0, 0, 2, 2], [2, 0, 1, 2], [3, 0, 1, 2]], w: 2, h: 1, price: 68000, armorClass: 3, maxDur: 45, speed: -0.03, color: '#3a3f38', desc: '防弾プレート入りのリグ。ボディアーマー未装着時は胸部・腹部を防護する。' },
   // look = icon variant (harness / panel / vest). Armored rigs protect thorax/stomach (and apply speed) only when no body armor is worn.
   rig_harness: { name: '軽量チェストハーネス「燕巣」', short: '燕巣', type: 'rig', gw: 6, gh: 1, pouches: [[0, 0, 2, 1], [2, 0, 2, 1], [4, 0, 2, 1]], w: 2, h: 1, price: 11000, look: 'harness', color: '#5c5a48', desc: '細いストラップに小型ポーチを並べた軽量ハーネス（2×1 ×3）。計6マスで、高さ1マスの物しか入らない。' },
   rig_panel: { name: 'スクエアパネルリグ「升」', short: '升', type: 'rig', gw: 3, gh: 3, pouches: [[0, 0, 2, 2], [2, 0, 1, 3], [0, 2, 2, 1]], w: 2, h: 1, price: 22000, look: 'panel', color: '#4a4e44', desc: '正方形の収納パネル。2×2の大きな物もリグに収められる。' },

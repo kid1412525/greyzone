@@ -184,14 +184,19 @@ export class HUD {
     E.timer.classList.toggle('low', s.timeLeft < 180);
     // extracts list
     this.extractShowT -= dt;
-    if (this.extractShowT > 0) {
-      E.extracts.style.opacity = Math.min(1, this.extractShowT);
+    const exAll = this.extractShowT > 0;
+    if (exAll || uiNew()) {
+      E.extracts.style.opacity = uiNew() ? 1 : Math.min(1, this.extractShowT);
       const shortLock = (t) => String(t || '閉鎖').replace('バッグ装備で不可', 'バッグ不可').replace(/^要 /, '要');
-      const rows = s.extracts.map((x) => ({ x, open: x.open !== false })).sort((a, b) => b.open - a.open);
-      E.extracts.innerHTML = '<div class="h-ex-title">脱出地点</div>' + (rows.length ? '' : '<div class="h-ex closed"><span>まだ使える脱出地点はない</span></div>') + rows.map(({ x, open }) => {
+      const far = (x) => Math.hypot(x.x - P.pos.x, x.z - P.pos.z);
+      let rows = s.extracts.map((x) => ({ x, open: x.open !== false })).sort((a, b) => b.open - a.open || (uiNew() ? far(a.x) - far(b.x) : 0));
+      if (uiNew() && !exAll) rows = rows.filter((r) => r.open).slice(0, 2);   // 普段は近い2件。O で全件
+      const more = uiNew() && !exAll ? `<div class="h-ex-more">${bindKey('extracts')} 全件</div>` : '';
+      const html = '<div class="h-ex-title">脱出地点</div>' + (rows.length ? '' : '<div class="h-ex closed"><span>まだ使える脱出地点はない</span></div>') + rows.map(({ x, open }) => {
         const d = Math.hypot(x.x - P.pos.x, x.z - P.pos.z);
         return `<div class="h-ex ${open ? '' : 'closed'}"><span>${x.name}${open && x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span>${!open && uiNew() ? lockText(shortLock(x.lockLabel)) : `<em>${open ? Math.round(d) + 'm' : shortLock(x.lockLabel)}</em>`}</div>`;
-      }).join('');
+      }).join('') + more;
+      if (html !== this._exHTML) { this._exHTML = html; E.extracts.innerHTML = html; }
       // sit right under the timer block (badge / weather row may or may not be there)
       const tb = E.timerBox.offsetTop + E.timerBox.offsetHeight + 8;
       if (uiNew()) { if (this._exTop != null) { this._exTop = null; E.extracts.style.top = ''; } } else if (this._exTop !== tb) { this._exTop = tb; E.extracts.style.top = tb + 'px'; }

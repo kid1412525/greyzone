@@ -3,6 +3,9 @@
 // ============================================================
 import './shell.css';
 import { icon, uiNew, setTheme, moneyShort, money } from './theme.js';
+import { lastMap, raidTier } from './map-select.js';
+import { mapMeta } from '../maps/index.js';
+import { RAID_TIERS } from '../high-rate.js';
 import { esc, toast } from './inventory-ui.js';
 import { levelInfo, ensureProgress } from '../progress.js';
 import { TASKS, taskStatus } from '../tasks.js';
@@ -31,7 +34,7 @@ export const shellHTML = (h, result) => {
       <div class="gz-hd-right">
         <div class="u-fund gear" title="装備価値"><span>装備価値</span><b data-gear></b></div>
         <div class="gz-money u-fund" data-money-box><span>資金</span><b data-money></b></div>
-        ${result ? '' : `<button class="u-btn pri u-top-go" data-deploy>マップ・難度を選ぶ</button>
+        ${result ? '' : `<button class="u-btn pri u-top-go" data-deploy title="マップ・難度を選んで出撃する"><b>出撃</b><small data-go-dest></small></button>
         <button class="u-btn sm" data-act="old" title="これまでの画面に戻す(設定でも変えられる)">従来の画面</button>
         <button class="u-icb" data-tab="settings" title="設定">${icon('settings')}</button><button class="u-icb" data-act="menu" title="メインメニュー">${icon('menu')}</button>`}
       </div>
@@ -51,7 +54,8 @@ export function updateShell(h) {
   const p = h.profile, root = h.root, who = root.querySelector('[data-u-who]'); if (!p || !who) return; checkAchievements(p);
   const L = levelInfo(ensureProgress(p).xp), t = currentTitle(p);
   who.innerHTML = `<b class="u-num">Lv ${L.level}</b><div class="u-xp" title="経験値 ${L.cur.toLocaleString('ja-JP')} / ${(L.need || 0).toLocaleString('ja-JP')}"><div><i style="width:${Math.round(L.frac * 100)}%"></i></div><small class="u-num">${L.need ? `経験値 ${L.cur.toLocaleString('ja-JP')} / ${L.need.toLocaleString('ja-JP')}` : '最大レベル'}</small></div>${t ? `<span class="u-title">${esc(t.jp || '')}</span>` : ''}`;
-  const g = root.querySelector('[data-gear]'); if (g) { const v = p.gearValue(); g.textContent = moneyShort(v); g.parentElement.title = `装備価値 ${money(v)}`; }
+  const g = root.querySelector('[data-gear]'); if (g) { const v = p.entryValue(); g.textContent = moneyShort(v); g.parentElement.title = `装備価値 ${money(v)}（出撃の条件に使う額。身に付けた6点の本体と部品）`; }
+  const dest = root.querySelector('[data-go-dest]'); if (dest) dest.textContent = `${mapMeta(lastMap()).name}・${RAID_TIERS[raidTier(p)].jp}`;
   const B = ensureBase(p), c = taskCounts(p), set = (k, txt, hot) => { const e = root.querySelector(`[data-badge="${k}"]`); if (!e) return; e.hidden = !txt; e.textContent = txt || ''; e.classList.toggle('hot', !!hot); };
   set('tasks', String(c.ready || c.open || ''), c.ready); set('base', fundPending(p) > 0 || B.mail?.length ? '!' : '', true); const a = achNewCount(p); set('record', a ? String(a) : '', false);
 }

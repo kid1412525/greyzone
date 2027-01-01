@@ -3,7 +3,7 @@
 // 歩く必要はない。拠点を歩く「部屋を見る」も残す。人物の描画は home-actor.js。
 // ============================================================
 import './home.css';
-import { icon, moneyShort, money, lockHTML, setTheme, lockMoney } from './theme.js';
+import { icon, moneyShort, money, lockHTML, setTheme, lockGear, moneyNeed } from './theme.js';
 import { esc } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { def } from '../items.js';
@@ -53,7 +53,7 @@ function equipRow(p, s) {
   if (it) { if (d.type === 'weapon') { const w = wstats(it); note = `装填 ${it.loaded || 0}/${w.mag}`; bad = !it.loaded; } else if (d.maxDur) { const c = capOf(it); note = `Lv${rarityOf(d) + 1}　耐久 ${Math.round(it.dur)}/${Math.round(c)}`; bad = it.dur / c < 0.4; } else note = `${it.grid?.items.length || 0}点 / ${d.pouches ? d.pouches.length + 'ポーチ' : (d.gw * d.gh) + 'マス'}`; }
   return `<button class="hm-eq${it ? '' : ' none'}" data-go="gear" style="--tint:${it ? rarityColor(it) : 'transparent'}"><i>${it ? itemIcon(it) : ''}</i><span><small>${SLOT_LABEL[s]}</small><b>${it ? esc(d.short || d.name) : '—'}</b><em class="${bad ? 'bad' : ''}">${note}</em></span></button>`;
 }
-const gearBox = (p) => `<section class="u-panel hm-gear"><h3 class="u-h2">${icon('gear')}装備中<small title="${money(p.gearValue())}">${moneyShort(p.gearValue())}</small></h3><div class="hm-eqs u-scroll">${SLOTS.map((s) => equipRow(p, s)).join('')}</div><div class="hm-two"><button class="u-btn sm" data-go="gear">装備を変える</button><button class="u-btn sm" data-go="prep">不足品を確認</button></div></section>`;
+const gearBox = (p) => `<section class="u-panel hm-gear"><h3 class="u-h2">${icon('gear')}装備中<small title="装備価値 ${money(p.entryValue())}（出撃の条件に使う額）">装備価値 ${moneyShort(p.entryValue())}</small></h3><div class="hm-eqs u-scroll">${SLOTS.map((s) => equipRow(p, s)).join('')}</div><div class="hm-two"><button class="u-btn sm" data-go="gear">装備を変える</button><button class="u-btn sm" data-go="prep">不足品を確認</button></div></section>`;
 
 // ---------------------------------------------------------------- 右: 受取・依頼・イベント
 function rewards(p) {
@@ -84,8 +84,8 @@ function sortieBox(p) {
   const id = lastMap(), m = mapMeta(id), i = MAP_ORDER.indexOf(id), n = MAP_ORDER.length, v = p.entryValue(), cur = raidTier(p), lv = playerLevel(p), next = RAID_TIER_ORDER.find((t) => RAID_TIERS[t].min > v);
   return `<section class="hm-go" style="--pic:url(${mapPic(id)})"><div class="hm-map"><button data-hm-map="${MAP_ORDER[(i + n - 1) % n]}" aria-label="前のマップ">‹</button><div><small>次の出撃</small><b>${esc(m.name)}</b><span>${Math.round(m.time / 60)}分・推奨Lv ${m.level}${lv < m.level ? '(下回っている)' : ''}</span></div><button data-hm-map="${MAP_ORDER[(i + 1) % n]}" aria-label="次のマップ">›</button></div>
     <div class="hm-tiers">${RAID_TIER_ORDER.map((t) => { const T = RAID_TIERS[t], lk = T.min > v; return `<button class="${t === cur ? 'on' : ''}${lk ? ' lock' : ''}" data-hm-tier="${t}" ${lk ? `title="装備価値 ${money(T.min)} が必要。現在 ${money(v)}・不足 ${money(T.min - v)}"` : ''}>${lk ? icon('lock') : ''}${T.jp}</button>`; }).join('')}</div>
-    ${next ? `<p class="hm-need">${icon('lock')}${RAID_TIERS[next].jp}: 装備価値があと <b class="u-num" title="${money(RAID_TIERS[next].min - v)}">${moneyShort(RAID_TIERS[next].min - v)}</b></p>` : ''}
-    <button class="u-btn pri big" data-deploy>マップ・難度を選ぶ</button></section>`;
+    ${next ? `<p class="hm-need">${icon('lock')}${RAID_TIERS[next].jp}: 装備価値があと <b class="u-num" title="${money(RAID_TIERS[next].min - v)}">${moneyNeed(RAID_TIERS[next].min - v)}</b></p>` : ''}
+    <button class="u-btn pri big hm-sortie" data-deploy title="マップ・難度を選んで出撃する"><b>出撃</b><small>${esc(m.name)}・${RAID_TIERS[cur].jp}</small></button></section>`;
 }
 
 export function mountHome(h, body) {
@@ -96,7 +96,7 @@ export function mountHome(h, body) {
 // ---------------------------------------------------------------- キャラ(いまは標準の1人だけ)
 export function mountChara(h, body) {
   const p = h.profile, draw = () => { body.innerHTML = `<div class="hm ch"><section class="u-panel ch-list"><h2 class="u-h1">キャラ</h2><button class="ch-card on"><span>${icon('chara')}</span><div><b>標準隊員</b><small>使用中</small></div></button><div class="ch-more">${lockHTML('ほかの人物は準備中', '見た目の確認が済んだ人物から追加する')}</div></section><div class="hm-stage" data-stage></div><div class="hm-tools">${stageToolsHTML()}<button class="u-btn sm" data-st="front">正面に戻す</button></div>
-    <section class="u-panel ch-info"><h3 class="u-h2">標準隊員</h3><p class="u-sub">炭色の戦闘服に、金の腕章。身に付けた頭・防具・リグ・バッグ・銃がそのまま映る。</p><p class="u-sub">見た目による能力や当たり判定の差はない。</p><dl><dt>照明</dt><dd>${lightName()}の光(実際の時刻)</dd><dt>装備価値</dt><dd class="u-num" title="${money(p.gearValue())}">${moneyShort(p.gearValue())}</dd></dl>
+    <section class="u-panel ch-info"><h3 class="u-h2">標準隊員</h3><p class="u-sub">炭色の戦闘服に、金の腕章。身に付けた頭・防具・リグ・バッグ・銃がそのまま映る。</p><p class="u-sub">見た目による能力や当たり判定の差はない。</p><dl><dt>照明</dt><dd>${lightName()}の光(実際の時刻)</dd><dt>装備価値</dt><dd class="u-num" title="${money(p.entryValue())}">${moneyShort(p.entryValue())}</dd></dl>
     <div class="ch-set"><span>人物の動き</span><div class="u-seg"><button class="${prefs.homeFx ? 'on' : ''}" data-hm-fx="1">オン</button><button class="${prefs.homeFx ? '' : 'on'}" data-hm-fx="0">オフ</button></div></div><p class="u-sub">オフにすると、呼吸・視線・しぐさを止めて負荷を下げる。</p><button class="u-btn" data-go="gear">${icon('gear')}装備を変える</button></section></div>`; mark(h); };
   h._home = draw; draw();
 }
@@ -105,7 +105,7 @@ export function mountChara(h, body) {
 export function homeClick(h, e) {
   const t = e.target.closest('[data-st], [data-go], [data-hm-map], [data-hm-tier], [data-hm-room], [data-hm-fx]'); if (!t) return false; if (h.mode !== 'menu') return true; const d = t.dataset; h.sfx('uiClick');
   if (d.st) stageClick(h, d.st); else if (d.go === 'sortie') h.deploy(); else if (d.go) h.setTab(d.go);
-  else if (d.hmMap) { if (MAPS[d.hmMap]) saveMap(d.hmMap); h._home?.(); } else if (d.hmTier) { if (!t.classList.contains('lock')) { setRaidTier(d.hmTier); h._home?.(); } else { const box = t.closest('.hm-go').querySelector('.hm-need'), T = RAID_TIERS[d.hmTier]; if (box) { box.className = 'hm-need full'; box.innerHTML = lockMoney(T.min, h.profile.entryValue(), `${T.jp}は装備価値`); } } }
+  else if (d.hmMap) { if (MAPS[d.hmMap]) saveMap(d.hmMap); h._home?.(); } else if (d.hmTier) { if (!t.classList.contains('lock')) { setRaidTier(d.hmTier); h._home?.(); } else { const box = t.closest('.hm-go').querySelector('.hm-need'), T = RAID_TIERS[d.hmTier]; if (box) { box.className = 'hm-need full'; box.innerHTML = lockGear(T.min, h.profile.entryValue(), `${T.jp}は装備価値`); } } }
   else if ('hmRoom' in d) h.game.room3d?.setView?.(true); else if (d.hmFx) { setTheme('homeFx', d.hmFx === '1'); const a = actor(h); if (a) a.calm = 0; h._home?.(); }
   return true;
 }

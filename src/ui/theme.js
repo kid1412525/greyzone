@@ -40,6 +40,15 @@ export function moneyShort(n) {
   const a = Math.abs(Math.round(n || 0)), s = n < 0 ? '−' : '';
   return a >= 1e8 ? `${s}₵${cut(a / 1e8, 2)}億` : a >= 1e4 ? `${s}₵${cut(a / 1e4, a >= 1e6 ? 0 : 1)}万` : `${s}₵${a.toLocaleString('ja-JP')}`;
 }
+/** 足りない額の短い表示。切り上げ(切り捨てた「今の値」と足すと条件に届く)。
+ * 表記の決まり: 所持金と支払う額・収支の式は全桁(money)。評価の額(装備価値・売値・購入額・回収)は万表記(moneyShort)で、正確な値は説明に出す。 */
+export function moneyNeed(n) {
+  const a = Math.max(0, Math.round(n || 0)); if (a < 1e4) return money(a);
+  const [unit, step, u] = a >= 1e8 ? [1e8, 100, '億'] : [1e4, a >= 1e6 ? 1 : 10, '万'];
+  return `₵${(Math.ceil(a / unit * step - 1e-6) / step).toLocaleString('ja-JP')}${u}`;
+}
+/** 装備価値の鍵: 条件・今の値・不足を万表記で。 */
+export const lockGear = (need, have, what = '装備価値') => lockHTML(`${what} ${moneyShort(need)} が必要`, `現在 ${moneyShort(have)}・あと ${moneyNeed(need - have)}`);
 /** 短い表示 + 正確な値の説明 */
 export const priceHTML = (n, cls = '') => `<span class="u-price ${cls}" title="${money(n)}">${moneyShort(n)}</span>`;
 export const signed = (n) => (n > 0 ? '+' : '') + money(n);
