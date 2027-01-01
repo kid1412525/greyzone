@@ -14,7 +14,7 @@ import { weaponModelsGen } from '../weapon-models.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
 
 /** Melee-only finishes first, then every gun skin. */
-export const meleeSkinIds = () => [...Object.keys(MELEE_SKINS), ...Object.keys(SKINS)];
+export const meleeSkinIds = () => [...Object.keys(MELEE_SKINS), ...Object.keys(SKINS).filter((id) => !SKINS[id].master)];
 
 // ---------------- 3D thumbnails ----------------
 const TW = 260, TH = 96;

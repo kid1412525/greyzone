@@ -2,6 +2,7 @@
 // GREYZONE — 新しいホーム(と、キャラの鑑賞)。拠点を背景に、中央へ3Dの自分。左に実装備、右に受取・追跡依頼・イベントと次の出撃。
 // 歩く必要はない。拠点を歩く「部屋を見る」も残す。人物の描画は home-actor.js。
 // ============================================================
+import { masterNameHTML } from './master-ui.js';
 import './home.css';
 import { shortBoxHTML } from './restock-ui.js';
 import { handleRestock } from './loadout-bar.js';
@@ -53,7 +54,7 @@ function stageClick(h, k) {
 function equipRow(p, s) {
   const it = p.equip[s], d = it && def(it); let note = '未装備', bad = false;
   if (it) { if (d.type === 'weapon') { const w = wstats(it); note = `装填 ${it.loaded || 0}/${w.mag}`; bad = !it.loaded; } else if (d.maxDur) { const c = capOf(it); note = `Lv${rarityOf(d) + 1}　耐久 ${Math.round(it.dur)}/${Math.round(c)}`; bad = it.dur / c < 0.4; } else note = `${it.grid?.items.length || 0}点 / ${d.pouches ? d.pouches.length + 'ポーチ' : (d.gw * d.gh) + 'マス'}`; }
-  return `<button class="hm-eq${it ? '' : ' none'}" data-go="gear" style="--tint:${it ? rarityColor(it) : 'transparent'}"><i>${it ? itemIcon(it) : ''}</i><span><small>${SLOT_LABEL[s]}</small><b>${it ? esc(d.short || d.name) : '—'}</b><em class="${bad ? 'bad' : ''}">${note}</em></span></button>`;
+  return `<button class="hm-eq${it ? '' : ' none'}" data-go="gear" style="--tint:${it ? rarityColor(it) : 'transparent'}"><i>${it ? itemIcon(it) : ''}</i><span><small>${SLOT_LABEL[s]}</small><b>${it ? esc(d.short || d.name) : '—'}${it && d.type === 'weapon' ? masterNameHTML(it) : ''}</b><em class="${bad ? 'bad' : ''}">${note}</em></span></button>`;
 }
 const gearBox = (p) => `<section class="u-panel hm-gear"><h3 class="u-h2">${icon('gear')}装備中<small title="装備価値 ${money(p.entryValue())}（出撃の条件に使う額）">装備価値 ${moneyShort(p.entryValue())}</small></h3>${shortBoxHTML(p)}<div class="hm-eqs u-scroll">${SLOTS.map((s) => equipRow(p, s)).join('')}</div><div class="hm-two"><button class="u-btn sm" data-go="gear">装備を変える</button><button class="u-btn sm" data-go="prep">不足品を確認</button></div></section>`;
 

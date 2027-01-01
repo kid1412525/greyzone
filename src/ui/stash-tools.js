@@ -7,6 +7,7 @@
 // ============================================================
 import { toast } from './inventory-ui.js';
 import { stowIntoBoxes } from '../stash-box.js';
+import { isMasterLive } from '../master-custom.js';
 import { sortStash, undoSort, usedRows, matchState, FILTERS, SORT_MODES } from '../stash-sort.js';
 import { shownStashGrid } from './stash-tabs.js';   // main stash or the stash box shown via the tab rail
 import { sellToolsHTML, markSellUI, handleSellClick } from './sell-tools.js';   // 売値表示 / まとめて売る
@@ -21,7 +22,7 @@ const say = (m, k) => toast(m, k);
 export function stashToolsHTML(ui) {
   const s = stateOf(ui);
   const sortBtns = Object.entries(SORT_MODES).map(([k, [jp, en]]) => `<button class="gz-sf-sb${s.mode === k ? ' gz-on' : ''}" data-sf-sort="${k}" title="${jp}順に並べ替えて詰める（大きい物から隙間なく）">${jp}<em>${en}</em></button>`).join('');
-  const chips = FILTERS.map(([k, jp, en]) => `<button class="gz-sf-chip${s.cat === k ? ' gz-on' : ''}" data-sf-cat="${k}" title="${en}">${jp}</button>`).join('');
+  const chips = FILTERS.filter(([k]) => k !== 'master' || isMasterLive()).map(([k, jp, en]) => `<button class="gz-sf-chip${s.cat === k ? ' gz-on' : ''}" data-sf-cat="${k}" title="${en}">${jp}</button>`).join('');
   return `<div class="gz-sf">
     <div class="gz-sf-row">
       <span class="gz-sf-l">整理<em>SORT</em></span>${sortBtns}

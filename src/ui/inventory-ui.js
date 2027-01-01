@@ -14,6 +14,7 @@ import { armorCoversArms } from '../combat.js';
 import { lootGrids, isLootGrid, lootTargets, isCorpse } from '../corpse-loot.js';
 import { rarityColor } from '../rarity.js';
 import './ui.css';
+import { isMasterDone, masterFrameHTML, masterNameHTML, masterPanelHTML } from './master-ui.js';
 import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
 import { Grid, newItem, newStacks, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
 import { itemIcon, slotGlyph } from './icons.js';
@@ -159,7 +160,7 @@ export function itemInnerHTML(it, { rot = it.rot } = {}) {
   const sk = d.type === 'weapon' && it.skin && SKINS[it.skin];
   return `<div class="gz-ico${rot ? ' gz-rot' : ''}"${sk ? ` style="color:${sk.icon}"` : ''}>${itemIcon(it)}</div>${sk ? `<div class="gz-iskin" title="スキン: ${esc(sk.name)}"></div>` : ''}
     <div class="gz-iname">${esc(d.short || d.name)}</div>
-    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}${markHTML(it)}`;
+    ${badge ? `<div class="gz-ibadge">${esc(badge)}</div>` : ''}${bar}${armorChipHTML(d)}${rarityAccentHTML(it)}${d.type === 'weapon' ? masterFrameHTML(it) : ''}${markHTML(it)}`;
 }
 
 /** Armor class chip: prominent "防弾 N" shield for armored rigs, a small class tag for body armor / helmets. */
@@ -285,9 +286,10 @@ export function tooltipHTML(it, { sell = false } = {}) {
   { const ct = collectTipRow(it.id); if (ct) rows.push(ct); }
   const perCell = Math.round(itemValue(it) / (d.w * d.h));
   return `<div class="gz-tt-head" style="--tint:${rarityColor(d)}">
-      <div class="gz-tt-name">${esc(d.name)}</div>
+      <div class="gz-tt-name">${esc(d.name)}${d.type === 'weapon' ? masterNameHTML(it) : ''}</div>
       <div class="gz-tt-type">${d.type === 'rig' && d.armorClass ? '防弾リグ<em>ARMORED RIG</em>' : `${esc(TYPE_LABEL[d.type] || d.type)}<em>${TYPE_EN[d.type] || ''}</em>`}${rarityTagHTML(it)}<span>${d.w}×${d.h}</span></div>
     </div>
+    ${d.type === 'weapon' ? masterPanelHTML(it, { compact: true }) : ''}
     ${d.desc ? `<div class="gz-tt-desc">${esc(d.desc)}</div>` : ''}
     ${rows.length ? `<div class="gz-tt-rows">${rows.join('')}</div>` : ''}
     <div class="gz-tt-val"><span>${uiNew() ? '購入額' : '価値'}<em>VALUE</em></span><b>₵ ${fmt(itemValue(it))}</b></div>
@@ -2018,6 +2020,7 @@ export class InventoryUI {
     if (this.mode !== 'stash') return;   // trader tab or the stash on the loadout tab (right-click → 売却)
     if (hasLock(it)) { this.sfx('uiClick'); toast(`${def(it).name} はロック中 — 右クリックでロックを外すと売却できます`, 'warn'); return; }
     if (it.grid?.items.length && ['backpack', 'rig'].includes(def(it).type)) { this.sfx('uiClick'); toast(`${def(it).name} は中身を出してから売却できます`, 'warn'); return; }   // 中身ごと消えるのを防ぐ
+    if (isMasterDone(it)) { this.sfx('uiClick'); toast(`${def(it).name} は MASTER CUSTOM の完成品 — 専用パーツを外すと売却できます`, 'warn'); return; }
     if (unsellable(it)) { this.sfx('uiClick'); toast(def(it).type === 'case' ? `${def(it).name} は中身の鍵・カードを出してから売却できます` : def(it).type === 'box' && !def(it).noSell ? `${def(it).name} は中身を出してから売却できます` : `${def(it).name} は売却できません（中身ごと売れてしまうのを防ぐため）`, 'warn'); return; }
     if (!asked && !(await this.confirmCollection([it], sellOffer(noLoad(it), this.profile, tid || this.sellTo).price))) return;
     if (this.mode !== 'stash') return;
@@ -2289,13 +2292,13 @@ export class InventoryUI {
   async discard(it) {
     if (this.selHas(it) && this.selItems().length > 1) {
       const items = this.selItems();
-      const total = items.reduce((t, x) => t + (unsellable(x) ? 0 : sellOffer(noLoad(x), this.profile, this.sellTo).price), 0);
+      const total = items.reduce((t, x) => t + (unsellable(x) || x.fav || isMasterDone(x) ? 0 : sellOffer(noLoad(x), this.profile, this.sellTo).price), 0);
       if (sellWarnIn(this.profile, items).any) { if (!(await this.confirmCollection(items, total))) return; }   // コレクション未登録 asks instead of the price check
       else if (total >= 100000 && !(await uiConfirm(`選択中の ${items.length} 点を売却しますか？`, { title: 'まとめて売却', titleEn: 'SELL SELECTED', ok: `売却 +₵ ${fmt(total)}` }))) return;
       if (this._open) this.sellMany(items, true);
       return;
     }
-    if (unsellable(it) || (it.grid?.items.length && ['backpack', 'rig'].includes(def(it).type))) { this.sellItem(it); return; }   // shows why it can't be sold
+    if (unsellable(it) || isMasterDone(it) || (it.grid?.items.length && ['backpack', 'rig'].includes(def(it).type))) { this.sellItem(it); return; }   // shows why it can't be sold
     const so = sellOffer(noLoad(it), this.profile, this.sellTo);
     if (sellWarnIn(this.profile, [it]).any) { if (!(await this.confirmCollection([it], so.price))) return; }
     else if ((it.fav || so.price >= 100000) && !(await uiConfirm(`「${def(it).name}」を${TRADER[so.tid].short}に売却しますか？${it.fav ? '（お気に入り）' : ''}`, { title: '売却', titleEn: 'SELL', ok: `売却 +₵ ${fmt(so.price)}` }))) return;
@@ -2396,14 +2399,14 @@ export class InventoryUI {
   async sellMany(items, asked = false) {
     if (this.mode !== 'stash') return;
     if (!asked) {
-      const ok = items.filter((x) => !unsellable(x) && !x.fav && !(x.grid && x.grid.items.length));
+      const ok = items.filter((x) => !unsellable(x) && !x.fav && !isMasterDone(x) && !(x.grid && x.grid.items.length));
       if (!(await this.confirmCollection(ok, ok.reduce((t, x) => t + sellOffer(noLoad(x), this.profile, this.sellTo).price, 0)))) return;
       if (this.mode !== 'stash') return;
     }
     let total = 0, n = 0, skip = 0;
     for (const it of items) {
       const from = this.locate(it);
-      if (!from || from.slot || unsellable(it) || (items.length > 1 && it.fav) || (it.grid && it.grid.items.length)) { skip++; continue; }
+      if (!from || from.slot || unsellable(it) || (items.length > 1 && it.fav) || isMasterDone(it) || (it.grid && it.grid.items.length)) { skip++; continue; }
       this.sellUnload(it);
       const so = sellOffer(it, this.profile, this.sellTo);
       this.detach(it, from);
@@ -2419,7 +2422,7 @@ export class InventoryUI {
   showSelMenu(x, y) {
     const items = this.selItems();
     this.hideMenu(); this.hideTip();
-    const sellable = this.mode === 'stash' ? items.filter((it) => { const l = this.locate(it); return l && !l.slot && !unsellable(it) && !it.fav && !(it.grid && it.grid.items.length); }) : [];
+    const sellable = this.mode === 'stash' ? items.filter((it) => { const l = this.locate(it); return l && !l.slot && !unsellable(it) && !it.fav && !isMasterDone(it) && !(it.grid && it.grid.items.length); }) : [];
     const total = sellable.reduce((s, it) => s + sellOffer(noLoad(it), this.profile, this.sellTo).price, 0);
     const entries = [
       { jp: `まとめて移動（${items.length}点）`, en: 'MOVE ALL · F', fn: () => this.quickMoveSel() },

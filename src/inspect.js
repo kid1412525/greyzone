@@ -7,8 +7,13 @@
 import { damp } from './utils.js';
 import { sample, seg } from './motion.js';
 import { motionSet } from './melee-motion.js';
+import { isMasterLive } from './master-custom.js';
+import { weaponId } from './weapon-stats.js';
 
 const GUN_DUR = 3.6;
+// MASTER CUSTOM の専用の確認モーション（初回完成した銃）: 掲げて両面を長く見せ、銃口を上げて締める
+const MASTER_DUR = 4.6;
+const MASTER_CUES = [[0.04, 'firemode', { volume: 0.25, pitch: 0.7 }], [0.5, 'firemode', { volume: 0.2, pitch: 1.25 }], [0.74, 'master_done', { volume: 0.22, pitch: 1.5 }]];
 const NO_MAG = new Set(['shotgun', 'revolver']);
 // sound cues: [progress, sfx, {opts}]
 const GUN_CUES = [[0.05, 'firemode', { volume: 0.25, pitch: 0.8 }], [0.66, 'mag_out', { volume: 0.45 }], [0.79, 'mag_in', { volume: 0.5 }]];
@@ -25,7 +30,9 @@ export function updateInspect(P, dt, input, controls, ctx = {}) {
   if (I && (busy || vm.kind !== I.kind || input.pressed('fire') || input.down('ads') || input.pressed('reload'))) I = P.inspect = null;
   if (!I && controls && !busy && input.pressed('inspect')) {
     const c = vm.gun.group.userData.melee ? motionSet(vm.mdef?.motion || vm.kind).inspect : null;
-    I = P.inspect = { t: 0, dur: c ? c.dur : GUN_DUR, kind: vm.kind, cue: 0, cues: c ? c.cues || [] : GUN_CUES };
+    const held = g.profile?.equip?.[P.slot], mc = !c && isMasterLive() && !!held && !!g.profile.master?.first?.[weaponId(held)];
+    vm.mcInsp = mc;
+    I = P.inspect = { t: 0, dur: c ? c.dur : mc ? MASTER_DUR : GUN_DUR, kind: vm.kind, cue: 0, cues: c ? c.cues || [] : mc ? MASTER_CUES : GUN_CUES };
   }
   if (!I) return -1;
   I.t += dt;
@@ -38,6 +45,8 @@ export function updateInspect(P, dt, input, controls, ctx = {}) {
 // holder-space offsets over the inspect: [progress, x, y, z, rx, ry, rz]
 const GUN = [[0, 0, 0, 0, 0, 0, 0], [0.18, -0.08, 0.06, -0.02, 0.1, 0.85, 0.25], [0.36, -0.08, 0.06, -0.02, 0.12, 0.95, 0.28], [0.46, -0.1, 0.06, -0.04, 0.2, -0.5, 0.6],
   [0.58, -0.1, 0.06, -0.04, 0.18, -0.55, 0.65], [0.66, -0.07, 0.05, -0.03, 0.3, 0.1, -0.7], [0.84, -0.07, 0.05, -0.03, 0.32, 0.08, -0.72], [1, 0, 0, 0, 0, 0, 0]];
+const GUN_MC = [[0, 0, 0, 0, 0, 0, 0], [0.14, -0.1, 0.09, -0.06, 0.05, 1.0, 0.1], [0.34, -0.11, 0.1, -0.07, 0.04, 1.2, 0.18], [0.48, -0.1, 0.08, -0.05, 0.15, -0.55, 0.55],
+  [0.66, -0.11, 0.09, -0.06, 0.12, -0.7, 0.75], [0.76, -0.12, 0.05, -0.02, 0.75, 0.25, -0.2], [0.88, -0.12, 0.06, -0.02, 0.8, 0.22, -0.24], [1, 0, 0, 0, 0, 0, 0]];
 const _o = [];
 
 /**
@@ -52,10 +61,10 @@ export function inspectPose(vm, s, pos, rx, ry, rz) {
   vm._iw = damp(vm._iw, active ? 1 : 0, active ? 30 : 14, s.dt);
   vm.inspMag = 0;
   if (!active && vm._iw < 0.002) return [rx, ry, rz];
-  const k = vm._ik, w = vm._iw, P = sample(GUN, k, _o);
+  const k = vm._ik, w = vm._iw, P = sample(vm.mcInsp ? GUN_MC : GUN, k, _o);
   pos.x += P[0] * w; pos.y += P[1] * w; pos.z += P[2] * w; rx += P[3] * w; ry += P[4] * w; rz += P[5] * w;
   // magazine check: down a little to see the rounds, seated again
-  if (!NO_MAG.has(vm.kind) && vm.magBase && G.mag && s.reload < 0) {
+  if (!vm.mcInsp && !NO_MAG.has(vm.kind) && vm.magBase && G.mag && s.reload < 0) {
     vm.inspMag = (seg(k, 0.595, 0.655) - seg(k, 0.84, 0.90)) * w;
     const m = (seg(k, 0.655, 0.70) - seg(k, 0.76, 0.805)) * w, up = G.topMag ? -0.45 : 1;
     if (m > 0.001) G.mag.position.set(vm.magBase.x - m * 0.01, vm.magBase.y - m * 0.07 * up, vm.magBase.z + m * 0.015);

@@ -2,6 +2,7 @@
 // GREYZONE — hideout (main menu): loadout, trader, record,
 // settings, deploy and post-raid result screen.
 // ============================================================
+import { celebrateMaster } from './master-celebrate.js';
 import { takeSinkChoice } from './sink-box.js';
 import { buyAmount } from '../economy.js';
 import { purchase, buyRoom, limitText } from '../econ-funds.js';
@@ -141,6 +142,7 @@ export class Hideout {
   // ---------------------------------------------------------- public API
   show() {
     this.mode = 'menu';
+    if (celebrateMaster(this.profile, (n) => this.sfx(n))) this.game.saveProfile?.();
     this.renderShell();
     this.setTab(this.tab, true);
     seasonOnShow(this);   // season rollover / end-of-season choice (src/ui/season-ui.js)
@@ -159,6 +161,7 @@ export class Hideout {
 
   showResult(result = {}) {
     this.mode = 'result';
+    if (celebrateMaster(this.profile, (n) => this.sfx(n))) this.game.saveProfile?.();
     this.renderShell(true);
     const body = this.root.querySelector('[data-body]');
     body.innerHTML = this.resultHTML(result);
@@ -278,6 +281,7 @@ export class Hideout {
   }
 
   onInvChange() {
+    celebrateMaster(this.profile, (n) => this.sfx(n));
     try { this.game.saveProfile?.(); } catch (e) { console.error(e); }
     this.updateHeader(true);
     if (this.tab === 'trader') this.refreshCatalog();

@@ -31,6 +31,7 @@ import { uiConfirm, toast } from './ui/inventory-ui.js';
 import { TRADERS } from './traders.js';
 import { openTrader } from './ui/traders-ui.js';   // trader characters open the 商人 tab with themselves selected
 import { addDiamondExhibit, diamondSignature } from './diamond-exhibit.js';
+import { addMasterExhibit, masterSignature } from './master-exhibit.js';
 import { RoomNPCs } from './hideout-npcs.js';       // the five traders standing at their stations
 import { RoomDecor } from './hideout-decor3d.js';   // 模様替え: decor bought in the 拠点 tab
 import { DECOR_SLOTS, DECOR_BY_ID } from './hideout-decor.js';
@@ -509,7 +510,7 @@ class Room {
     let lvl = 1; try { lvl = playerLevel(p); } catch (e) { /* */ }
     return [JSON.stringify(b.lv), b.build?.id || '', Math.round(Math.log2(1 + p.stash.value() / 5000) * 2), Math.round(Math.log2(1 + p.money / 4000) * 2),
       (p.melee?.owned || []).join(','), JSON.stringify(p.melee?.skins || {}), p.melee?.sel, w(p.equip?.primary), w(p.equip?.secondary),
-      ach, title, lvl, JSON.stringify(s.bossKillsBy || {}), s.raids || 0, s.kills || 0, s.survived || 0, weaponModelsGen(), diamondSignature(p)].join('|');
+      ach, title, lvl, JSON.stringify(s.bossKillsBy || {}), s.raids || 0, s.kills || 0, s.survived || 0, weaponModelsGen(), diamondSignature(p), masterSignature(p)].join('|');
   }
 
   clearDyn() {
@@ -539,6 +540,7 @@ class Room {
     this.buildRack(K, p);
     this.buildTrophies(K, p);
     this.diaBox = addDiamondExhibit(this, p);   // 持ち帰ったダイヤの専用展示 (src/diamond-exhibit.js)
+    this.mcBox = addMasterExhibit(this, p);   // MASTER CUSTOM の専用台座 (src/master-exhibit.js)
     if (b.build && ANCH[b.build.id]) this.buildScaffold(K, b.build.id);
     // power cabling from the generator along the ceiling
     if (lv('gen')) {
@@ -1372,7 +1374,7 @@ class Room {
   }
 
   /** Collision boxes ([x0, z0, x1, z1]) + interactables for the current room / hall. */
-  walkSigNow() { return `${this.hall?.sig || ''}|${this.decor?.sig || ''}|${!!this.diaBox}`; }
+  walkSigNow() { return `${this.hall?.sig || ''}|${this.decor?.sig || ''}|${!!this.diaBox}|${!!this.mcBox}`; }
   walkRefresh() {
     this.wSig = this.walkSigNow();
     const obs = [], ix = [];
@@ -1389,6 +1391,7 @@ class Room {
     }
     obs.push([-1.4, 1.1, 1.4, 2.3]);                                   // briefing table + chairs
     if (this.diaBox) obs.push(this.diaBox);
+    if (this.mcBox) obs.push(this.mcBox);
     for (const x of [-4.3, 1.85]) obs.push([x - 0.2, Z0, x + 0.2, Z0 + 0.3]);   // pilasters
     obs.push([X0, -0.45, X0 + 0.3, -0.05]);
     for (const c of this.npcs?.colliders || []) obs.push(c);   // traders + their station props

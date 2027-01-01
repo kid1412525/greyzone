@@ -842,6 +842,12 @@ const SFX = {
     for (const [i, f] of [130.81, 196, 261.63, 329.63, 493.88].entries()) { v.tone(t + 0.16, { type: i < 2 ? 'triangle' : 'sine', f: f * p, a: 0.16, hold: 0.25, d: 1.7, g: 0.042 }); v.tone(t + 0.16, { f: f * p, detune: 6, a: 0.2, hold: 0.25, d: 1.5, g: 0.022 }); }
     chime(v, t + 0.12, [523.25, 659.25, 783.99, 987.77, 1318.51], 0.09, 1.7, p, 0.085); glitter(v, t + 0.55, 12, 0.014, p);
   } },
+  // MASTER CUSTOM の完成: 金属の合い口が締まる音と、低い和音の上の鐘3つ。控えめ
+  master_done: { prio: 5, ui: true, reverb: 0, gain: 0.55, vary: 0, fn(v, t, p) {
+    v.click(t, 2400 * p, 0.12, 0.012); v.click(t + 0.11, 1500 * p, 0.14, 0.016);
+    for (const f of [146.83, 220, 293.66]) v.tone(t + 0.2, { type: 'triangle', f: f * p, a: 0.12, hold: 0.15, d: 1.4, g: 0.035 });
+    chime(v, t + 0.24, [587.33, 880, 1174.66], 0.06, 1.3, p, 0.16);
+  } },
   itemPick: {
     prio: 2, ui: true, reverb: 0, gain: 0.8, minGap: 0.03,
     fn(v, t, p) {

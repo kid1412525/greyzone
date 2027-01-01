@@ -17,6 +17,9 @@ import { newItem } from '../inventory.js';
 import { itemIcon } from './icons.js';
 import { spread } from './quick-mod.js';   // non-overlapping 1-D card spread
 import { SKINS, skinSwatch, skinOf } from '../skins.js';
+import { isMasterLive } from '../master-custom.js';
+import { masterPanelHTML } from './master-ui.js';
+import { weaponId } from '../weapon-stats.js';
 import { toast, uiConfirm } from './inventory-ui.js';
 import { MAX_GUN_PRESETS, ensureGunPresets, presetsFor, saveGunPreset, renameGunPreset, deleteGunPreset, defaultName, planApply } from '../gun-presets.js';   // saved builds
 import { masteryPanelHTML } from '../mastery.js';   // weapon mastery block in the stats panel
@@ -338,7 +341,7 @@ export class Gunsmith {
       return `<button class="gz-gs-sk${on ? ' on' : ''}${has ? '' : ' locked'}${!has && S && S.price > money ? ' poor' : ''}" data-skin="${id || ''}" title="${esc(S ? S.desc : '標準の仕上げ')}">
         ${sw}<span>${esc(S ? S.name : '工場出荷')}<em>${S ? S.en : 'FACTORY'}</em></span><b>${sub}</b></button>`;
     };
-    el.innerHTML = `<div class="gz-gs-sec">スキン<em>SKIN</em></div><div class="gz-gs-sk-grid">${[null, ...Object.keys(SKINS)].map(tile).join('')}</div>
+    el.innerHTML = `<div class="gz-gs-sec">スキン<em>SKIN</em></div><div class="gz-gs-sk-grid">${[null, ...Object.keys(SKINS).filter((id) => !SKINS[id].master || (isMasterLive() && SKINS[id].master === weaponId(this.weapon)))].map(tile).join('')}</div>
       <div class="gz-gs-sk-note">購入したスキンはすべての武器に無料で付け替えられる${canBuy ? '' : '（レイド中は購入不可）'}</div>`;
   }
 
@@ -503,7 +506,7 @@ export class Gunsmith {
       + (w0.mods?.sight && def(w0.mods.sight).thermal ? ' <div class="gz-gs-tag on">サーマル THERMAL</div>' : '');
     const list = MOD_SLOTS.map((s) => { const m = w0.mods?.[s]; return m ? `<div class="gz-gs-mline"><span>${MOD_SLOT_LABEL[s]}</span><b>${esc(def(m).name)}</b></div>` : ''; }).join('');
     this.el.querySelector('.gz-gs-stats').innerHTML = `
-      <div class="gz-gs-sec">性能<em>${pv ? `PREVIEW — ${pv.id ? esc(def(pv.id).name) : '取り外した場合'}` : 'PERFORMANCE'}</em></div>${html}${sup}${setHTML(w0, pv ? w : null)}
+      <div class="gz-gs-sec">性能<em>${pv ? `PREVIEW — ${pv.id ? esc(def(pv.id).name) : '取り外した場合'}` : 'PERFORMANCE'}</em></div>${masterPanelHTML(pv ? w : w0)}${html}${sup}${setHTML(w0, pv ? w : null)}
       <div class="gz-gs-sec">装着中<em>INSTALLED</em></div>${list || '<div class="gz-gs-none">なし</div>'}
       <div class="gz-gs-sec">口径<em>CALIBER</em></div><div class="gz-gs-mline"><span>${esc(CALIBERS[b.caliber] || b.caliber || '-')}</span><b>${(w0.loaded || 0)}/${now.mag} 発</b></div>${masteryPanelHTML(w0.id, this.inv.profile)}`;
   }
