@@ -51,9 +51,11 @@ export default function (ok) {
   const lose = [];
   for (const [pid, p] of Object.entries(MASTER_PARTS)) for (const [oid, o] of Object.entries(ITEMS)) {
     if (o.type !== 'mod' || o.slot !== p.slot || isSignature(o) || !modFits(p.only[0], oid)) continue;
-    const a = v(p), b = v(o), k = a.findIndex((x, i) => b[i] > x + 1e-9);
+    const a = v(p), b = v(o), k = a.findIndex((x, i) => b[i] > x + 1e-9 && !(pid === 'br_yoiyami_x' && i === 10));   // 薄月の威力だけは例外（ユーザー決定）
     if (k >= 0) lose.push(`${pid}<${oid}#${k}`);
   }
+  const U = MASTER_PARTS.br_yoiyami_x;
+  ok('MASTER: 薄月は威力の加点なし、射程+35%・貫通+5%・弾速+10%', U.dmgMul === undefined && U.rangeMul === 1.35 && U.pierce === 0.05 && U.velMul === 1.1);
   ok('MASTER: 新しい部品は普通の部品に負けない', !lose.length, lose.join(' '));
   for (const k of Object.keys(MASTER_PARTS)) delete ITEMS[k];
 }
