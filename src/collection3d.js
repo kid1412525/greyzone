@@ -20,6 +20,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ITEMS } from './items.js';
 import { RARITY, rarityOf } from './rarity.js';
 import { shelfList, shelfState, SHELF_GROUPS, SHELF_MAX, SHELF_STEPS } from './collection.js';
+import { brilliantGeometry } from './diamond-model.js';
 const haveText = (st) => `倉庫に ${st.have - st.haveCarry}個、持ち物に ${st.haveCarry}個（うち持ち帰り品 ${st.haveFir}個）`;
 import { buildWeaponModel } from './weapons.js';
 import { weaponModelsGen } from './weapon-models.js';
@@ -256,9 +257,7 @@ const BY_ID = {
   l_diamond(k, m, d) {   // faceted gem floating on a prong over a cushion
     k.box(m.velvet, 0.15, 0.04, 0.15, 0, 0.02, 0); k.box(m.gold, 0.154, 0.006, 0.154, 0, 0.041, 0);
     k.cyl(m.gold, 0.006, 0.06, 0, 0.07, 0, { seg: 6 });
-    const R = m.gem(d.color || '#e8323c');
-    k.put(new THREE.ConeGeometry(0.058, 0.065, 10), R, 0, 0.1325, 0, PI, 0, 0);
-    k.put(new THREE.CylinderGeometry(0.034, 0.058, 0.03, 10), R, 0, 0.18, 0);
+    k.put(brilliantGeometry(THREE, 0.068), m.gem(d.color || '#e8323c'), 0, 0.155, 0);   // src/diamond-model.js
   },
   l_statue(k, m) {   // golden Buddha with halo on a lotus base
     const G = m.gold;

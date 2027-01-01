@@ -59,6 +59,7 @@ import { sinkStart, sinkSettle } from './sinks.js';
 import { playExitShow } from './ui/exit-show.js';
 import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts, replaceCost } from './raid-ledger.js';
 import { ledgerResultUI } from './ui/ledger-ui.js';
+import { diamondResultUI } from './ui/diamond-fx.js';
 import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
 import { specialStart, specialSettle } from './special-op.js';
 import { outfitColor } from './prestige.js';
@@ -649,6 +650,7 @@ class Game {
     if (scavRes) scavResultUI(this.hideout.root, scavRes);
     ledgerResultUI(this.hideout.root, ledgerRec);
     seasonResultUI(this.hideout.root, seasonRes);
+    diamondResultUI(this.hideout.root, dia, P, this.audio);   // ダイヤを持ち帰った時だけ (src/ui/diamond-fx.js)
     this.slowMo = 1; if (this.killcam) this.killcam.on = false;
     if (status === 'killed') showDeathRecap(this.hideout.root, this.deathRecap);   // killcam.js
   }

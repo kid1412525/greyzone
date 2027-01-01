@@ -75,6 +75,7 @@ const V = {
   haul: (p) => Math.max(0, st(p).bestHaul || 0),
   money: (p) => p.money || 0,
   sinkSpent: (p) => p.econ?.sink?.spent || 0,   // 任意の支出 (src/sinks.js)
+  diaFound: (p) => (p.econ?.dia?.first?.found || st(p).diamonds > 0 ? 1 : 0),   // ダイヤを初めて見つけた (src/diamond.js)
   diamonds: (p) => st(p).diamonds || 0,   // ダイヤモンド「紅涙」持ち帰り数 (src/raid-log.js)
   search: (p, g) => g.s.search,
   maps: (p, g) => MAP_ORDER.filter((id) => g.s.maps[id] > 0).length,
@@ -234,6 +235,7 @@ const EXTRA = [
   A('night3', 'survival', 3, '闇の王', 'LORD OF NIGHT', '夜間の作戦から 50 回脱出する', 'night', 50, { title: ['闇の王', 'LORD OF NIGHT'] }),
   A('haul4', 'economy', 4, '大富豪', 'MAGNATE', '1 回の出撃で ₵5,000,000 の収益を上げる', 'haul', 5000000, { title: ['大富豪', 'MAGNATE'] }),
   A('haul5', 'economy', 5, '王の身代金', "KING'S RANSOM", '1 回の出撃で ₵10,000,000 の収益を上げる', 'haul', 10000000, { title: ['王の身代金', "KING'S RANSOM"] }),
+  A('dia0', 'economy', 1, '紅の光', 'CRIMSON GLINT', 'ダイヤモンド「紅涙」を初めて発見する', 'diaFound', 1, { title: ['紅の目撃者', 'CRIMSON WITNESS'] }),
   A('dia3', 'economy', 4, '宝石の主', 'GEMSTONE LORD', 'ダイヤモンド「紅涙」を通算 20 個持ち帰る', 'diamonds', 20, { title: ['宝石の主', 'GEMSTONE LORD'] }),
   A('search3', 'explore', 3, '拾得の達人', 'MASTER SCAVENGER', 'コンテナ・死体から物資を 3,000 点発見する', 'search', 3000, { title: ['拾得の達人', 'MASTER SCAVENGER'] }),
   A('search4', 'explore', 4, '灰域の掃除屋', 'SWEEPER', 'コンテナ・死体から物資を 10,000 点発見する', 'search', 10000, { title: ['灰域の掃除屋', 'SWEEPER'] }),

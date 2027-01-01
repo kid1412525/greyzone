@@ -96,6 +96,7 @@ function panelHTML(game) {
     ${slider('fov', '視野角', 'FIELD OF VIEW')}
     ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
+    ${onOff('rareFx', '金・赤とダイヤの取得演出（音と光。記録は残る）', 'RARE FIND EFFECTS')}
     <div class="gz-xs-sec">ミニマップ<em>MINIMAP</em><span>画面左上の周辺地図（敵は表示されない）</span></div>
     ${onOff('mmOn', 'ミニマップを表示', 'SHOW MINIMAP')}
     ${mmSeg('mmSize', 'サイズ', 'SIZE', [['s', '小', 'S'], ['m', '中', 'M'], ['l', '大', 'L']])}
