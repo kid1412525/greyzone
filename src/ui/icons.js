@@ -878,6 +878,11 @@ const LOOT = {
     <rect x="12" y="14" width="26" height="28" rx="3" fill="#b08a3a"/><rect x="12" y="14" width="26" height="4" rx="2" fill="#d9b45a"/><rect x="10" y="41" width="30" height="5" rx="2" fill="#6a4e1a"/>
     <circle cx="25" cy="29" r="9.4" fill="#3a2a10"/><circle cx="25" cy="29" r="7.6" fill="#2fae78"/><path d="M19.5 26 a6.5 6.5 0 0 1 7 -4" fill="none" stroke="#d8ffe8" stroke-width="1.8" stroke-linecap="round"/>
     <rect x="37" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/><rect x="8" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/>`),
+  // 「雷鳥」の遺品 (北方研究施設 boss, src/boss-raicho.js)
+  l_raicho: () => svg(50, 50, `
+    <path d="M25 3 v5" stroke="#b87a4a" stroke-width="4" stroke-linecap="round"/><ellipse cx="25" cy="9" rx="8" ry="2.6" fill="none" stroke="#c98a58" stroke-width="2"/><rect x="21" y="10" width="8" height="32" fill="#5a2f1c"/>
+    <g fill="#8a4a2a"><path d="M13 19 q12 -9 24 0 q-2 3.4 -12 3.4 t-12 -3.4z"/><path d="M12 27 q13 -9 26 0 q-2 3.4 -13 3.4 t-13 -3.4z"/><path d="M11 35 q14 -9 28 0 q-2 3.4 -14 3.4 t-14 -3.4z"/></g><g fill="none" stroke="#e0a878" stroke-width="1.3" stroke-linecap="round"><path d="M17 17.4 q4 -2.6 8 -2.6"/><path d="M16 25.4 q4 -2.8 9 -2.8"/><path d="M15 33.4 q5 -2.8 10 -2.8"/></g>
+    <rect x="18" y="41" width="14" height="5" rx="1.5" fill="#7d8488"/><path d="M41 6 l-5 8 h4 l-3 8" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linejoin="round"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>

@@ -23,6 +23,7 @@ import './boss-suzuran.js';   // 北方研究施設: 調合師「鈴蘭」
 import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
 import './boss-fuka.js';      // 灰浦港: 潜水夫「鱶」
 import './boss-sekimori.js';  // 灰沢ダム: 水門番「堰守」
+import './boss-raicho.js';      // 北方研究施設: 送電技師「雷鳥」
 import './boss-shape.js';     // the large shape that tells a boss from his escorts
 import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
@@ -34,6 +35,7 @@ import { RAID_TIERS, BOSS_RAID_TIERS, highRate, HIGH_RATE_BOSS } from './high-ra
 import { COLLECT_IDS } from './collectibles.js';
 import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
 import { ensureSeason } from './seasons.js';
+import { RELICS } from './boss-forge.js';
 import { openForge } from './ui/boss-forge-ui.js';
 import { BR, rulesReset } from './boss-rules.js';
 
@@ -59,7 +61,7 @@ const TIER_NOTE = {
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'] };   // no two maps have the same three; exactly two = always these
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
@@ -69,7 +71,6 @@ const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't
 };
 const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 } };   // dam: middle of the crest road
 const WAIT = 25, FIRST = 6;   // seconds to the next boss, to the first one
-const SOUVENIR = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura'];
 const CULL = 0.65;          // share of drifters / mercenaries removed
 
 const mmss = (t) => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -215,7 +216,7 @@ function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
   if (hr) add(tier !== 'normal' || Math.random() < 0.5 ? pickRedExtra(Math.random) : pick(CASE_GUNS));
   if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
   if (pay >= 100) add(tier !== 'normal' ? pickRedExtra(Math.random) : pick(CASE_GUNS));   // 追加条件
-  if (pay >= 50) add(pick(SOUVENIR));
+  if (pay >= 50) add(pick(RELICS));
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
   for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal)) * (hr ? 1.5 : 1) * (1 + pay / 100)) / 1000) * 1000)) grid.autoAdd(pc);   // in stacks, whatever a stack holds

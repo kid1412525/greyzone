@@ -1,5 +1,5 @@
 import './wheel.js';   // ホイールの向きを反転: must stay the first import
-import { kitShot } from './boss-kit.js';
+import { kitShot, kitStop } from './boss-kit.js';
 import { rankedStart, rankedEnd } from './ranked.js';   // ランクマッチ
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
@@ -813,6 +813,7 @@ class Game {
       }
       if (shooter === P) {
         if (!b.kit) b.kit = !!kitShot(sa, sd, mT, b.ammoId, P);   // lamps, drones and other gear of the bosses, where the round is now (src/boss-kit.js)
+        if (kitStop(sa, sd, mT, b.ammoId, P)) return true;   // steel plates in the air (src/boss-rashin.js)
         for (const bt of this.bots.bots) {   // enemies it passes hear where it was fired from
           if (!bt.alive || h0?.ent === bt || b.heard?.has(bt)) continue;
           const t = clamp((bt.pos.x - sa.x) * sd.x + (bt.pos.y + 1.3 - sa.y) * sd.y + (bt.pos.z - sa.z) * sd.z, 0, mT);

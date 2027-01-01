@@ -4,6 +4,8 @@
 //  • cloud      a low cloud on the floor that does something to whoever stands in it (it never hides anybody from the AI).
 //  • ring       a circle on the ground: "something comes down here".
 //  • flask      a thrown vessel that breaks where it lands.
+//  • bolt       an arc of electricity between two points.    sites: open, flat places for what a boss puts up round his post.
+//  • plates     steel in the air that stops the rounds of the player (screen / kitStop).
 //  • slow / ail what the player feels: slower legs, a word in the status line of the HUD.
 // Modules register with kitAdd({ update(g, dt, dir), reset(g) }); boss-raid.js calls kitUpdate / kitReset in every raid.
 // ============================================================
@@ -154,10 +156,45 @@ export function kitShot(a, d, len, ammo, by) {
   let best = null, bt = len; for (const o of MARKS) { const x = o.x - a.x, y = o.y - a.y, z = o.z - a.z, t = x * d.x + y * d.y + z * d.z; if (t < 0 || t > bt) continue; if (x * x + y * y + z * z - t * t < o.r * o.r) { best = o; bt = t; } } best?.hit(ammo, by); return !!best;
 }
 
+/** Steel that stands in the way: o: { x, y, z, nx, nz (which way it faces), w, h, hit(ammoId, shooter) }. The first one on the way of a round takes it. */
+let SCREENS = [];
+export function screen(o) { SCREENS.push(o); return o; }
+export function unscreen(o) { const i = SCREENS.indexOf(o); if (i >= 0) SCREENS.splice(i, 1); }
+/** main.js stepBullet: does a round of the player that flies from `a` along `d` for `len` metres end on a plate? */
+export function kitStop(a, d, len, ammo, by) {
+  let best = null, bt = len; for (const o of SCREENS) { const q = d.x * o.nx + d.z * o.nz; if (Math.abs(q) < 0.05) continue; const t = ((o.x - a.x) * o.nx + (o.z - a.z) * o.nz) / q; if (t < 0 || t > bt) continue; const u = (a.x + d.x * t - o.x) * o.nz - (a.z + d.z * t - o.z) * o.nx, v = a.y + d.y * t - o.y; if (Math.abs(u) < o.w / 2 && Math.abs(v) < o.h / 2) { best = o; bt = t; } }
+  best?.hit(ammo, by, new V3(a.x + d.x * bt, a.y + d.y * bt, a.z + d.z * bt)); return !!best;
+}
+
+// ---------------------------------------------------------------- electricity
+/** An arc: a hot core in a wide soft light, thrown anew twenty times a second. set(a, b, k) every frame (k = strength 0 … 1), free(). jag: how far it strays (share of its length), w: width of the light. */
+export function bolt(g, color, { n = 22, jag = 0.045, w = 0.16 } = {}) {
+  const N = n + 1, P = new Float32Array(N * 5 * 3), C = new Float32Array(N * 5 * 4), I = []; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const k = i * 5 + j; I.push(k, k + 1, k + 5, k + 1, k + 6, k + 5); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 4)); geo.setIndex(I);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 4; g.scene.add(m);
+  const col = new THREE.Color(color), off = new Float32Array(N * 2), d = new V3(), u = new V3(), v = new V3(), s = new V3(), q = new V3(), e = new V3(); let t = 0;
+  const roll = () => { const f = (c) => { const a = [0, 0]; for (let h = n, k = 1; h >= 2; h = Math.floor(h / 2), k *= 0.55) for (let i = Math.floor(h / 2); i < n; i += h) if (!a[i + 2]) a[i + 2] = rand(-1, 1) * k; let l = 0; for (let i = 0; i <= n; i++) { const x = a[i + 2] ?? null; l = x === null ? l * 0.6 + rand(-0.25, 0.25) : x; off[i * 2 + c] = l * Math.sin((i / n) * Math.PI) ** 0.5; } }; f(0); f(1); };
+  roll(); return { m, set(a, b, k = 1) {
+    m.visible = k > 0.01; if (!m.visible) return; const now = performance.now(); if (now - t > 48) { t = now; roll(); } d.subVectors(b, a); const L = d.length() || 1; d.divideScalar(L); u.set(d.z, 0, -d.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); v.crossVectors(d, u); const J = Math.min(0.55, L * jag), cam = g.camera.position, fl = 0.75 + 0.25 * Math.random();
+    for (let i = 0; i < N; i++) { q.copy(a).addScaledVector(d, (L * i) / n).addScaledVector(u, off[i * 2] * J).addScaledVector(v, off[i * 2 + 1] * J); e.subVectors(cam, q); const far = e.length(); s.crossVectors(d, e).normalize(); const core = Math.max(0.012, far * 0.0019);
+      [-w, -core, 0, core, w].forEach((o, j) => { const p = (i * 5 + j) * 3, e4 = (i * 5 + j) * 4, z = (j === 0 || j === 4 ? 0 : j === 2 ? 3.4 : 0.9) * k * fl; P[p] = q.x + s.x * o; P[p + 1] = q.y + s.y * o; P[p + 2] = q.z + s.z * o; const white = j === 2 ? 0.55 : 0; C[e4] = (col.r + (1 - col.r) * white) * z; C[e4 + 1] = (col.g + (1 - col.g) * white) * z; C[e4 + 2] = (col.b + (1 - col.b) * white) * z; C[e4 + 3] = (j === 0 || j === 4 ? 0 : j === 2 ? 1 : 0.62) * Math.min(1, k * 1.2); }); }
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; }, free() { m.parent?.remove(m); geo.dispose(); m.material.dispose(); } };
+}
+
+// ---------------------------------------------------------------- places round his post
+/** Up to n open, flat places r0 … r1 metres from where he lives, `gap` metres apart and not beside the player. open: how many of 8 directions have to be free for 8 m. */
+export function sites(g, b, n, { r0 = 6, r1 = 22, gap = 7, open = 4, dy = 2.5, tries = 320 } = {}) {
+  const nav = b.mgr.nav, H = b.home || b.pos, L = []; for (let i = 0; i < tries && L.length < n; i++) {
+    const a = rand(0, 6.28), r = rand(r0, r1), k = nav.nearestWalkable(H.x + Math.sin(a) * r, H.z + Math.cos(a) * r, 1.5); if (k < 0) continue; const c = nav.center(k); if (hdist(c, H) < r0 * 0.7 || L.some((q) => hdist(q, c) < gap) || (g.player && hdist(g.player.pos, c) < 6)) continue;
+    const y = g.phys.groundAt(c.x, c.z, 0.1, b.pos.y + 1.2); if (Math.abs(y - b.pos.y) > dy) continue; let ok = true; for (const [x, z] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) if (Math.abs(g.phys.groundAt(c.x + x, c.z + z, 0.05, y + 0.5) - y) > 0.12) ok = false; if (!ok || !nav.findPath(b.pos.x, b.pos.z, c.x, c.z, 4000)) continue;
+    let f = 0; for (let j = 0; j < 8; j++) if (!g.phys.raycast(c.x, y + 0.9, c.z, Math.sin(j * 0.785), 0, Math.cos(j * 0.785), 8)) f++; if (f >= open) L.push({ x: c.x, y, z: c.z });
+  } return L;
+}
+
 // ---------------------------------------------------------------- every frame, start and end of a raid
 export function kitUpdate(dir, dt) {
   const g = dir.game; if (g.state !== 'raid' && g.state !== 'dying') return; feel(g, dt); for (const o of PROPS) if (o.fit) { const R = o.b.v?.rig; if (R?.worn && !R.worn[o.bone + 'kit']) R.worn = { ...R.worn, ...o.fit, [o.bone + 'kit']: 1 }; } for (const m of MODS) m.update?.(g, dt, dir); if (FLASKS.length) stepFlasks(g, dt); if (CLOUDS.length) stepClouds(g, dt); if (RINGS.length) stepRings(dt);
 }
 export function kitReset(g) {
-  for (const c of [...CLOUDS]) endCloud(g, c); for (const r of [...RINGS]) dropRing(r); for (const f of FLASKS) free(f.mesh); for (const o of PROPS) free(o.G); FLASKS = []; PROPS = []; MARKS = []; FEEL.slow = FEEL.slowT = 0; FEEL.ail.clear(); if (g?.player) { g.player.slowK = 0; g.player.ail = null; } for (const m of MODS) m.reset?.(g);
+  for (const c of [...CLOUDS]) endCloud(g, c); for (const r of [...RINGS]) dropRing(r); for (const f of FLASKS) free(f.mesh); for (const o of PROPS) free(o.G); FLASKS = []; PROPS = []; MARKS = []; SCREENS = []; FEEL.slow = FEEL.slowT = 0; FEEL.ail.clear(); if (g?.player) { g.player.slowK = 0; g.player.ail = null; } for (const m of MODS) m.reset?.(g);
 }
