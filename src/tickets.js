@@ -152,7 +152,7 @@ const clearHold = () => { try { localStorage.removeItem(HOLD_KEY); } catch (e) {
 export function beginTicket(game, kind, want) {
   const p = game.profile;
   if (!(ensureTickets(p)?.[kind] > 0)) return false;
-  try { p.save(); localStorage.setItem(HOLD_KEY, JSON.stringify(holdOf(p))); } catch (e) { console.error(e); return false; }
+  try { if (p.save() === false) return false; localStorage.setItem(HOLD_KEY, JSON.stringify(holdOf(p))); } catch (e) { console.error(e); return false; }
   const held = { equip: { ...p.equip }, pockets: p.pockets, policy: ensureIns(p).policy ?? null };
   const id = `loan-${Date.now().toString(36)}`, kit = makeLoanKit(kind, id);
   for (const s of SLOTS) p.equip[s] = kit.equip[s] || null;

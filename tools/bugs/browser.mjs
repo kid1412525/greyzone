@@ -159,6 +159,52 @@ const T = {
     await ctx.close();
   },
 
+  // 2タブ: 古いタブの略奪者出撃・チケット出撃は始めない（控えを書くと、次の起動で古い装備に戻り、しまった物が増える）
+  async stale() {
+    for (const kind of ['scav', 'ticket']) {
+      const { ctx, page: old } = await open();
+      const a = await ctx.newPage(); await a.goto(base + '?testsave'); await ready(a); await a.waitForTimeout(1500);
+      const snap = () => a.evaluate(() => ({ sec: game.profile.equip.secondary?.id || null, stash: game.profile.stash.items.filter((i) => i.id === 'w_px9').length }));
+      await a.evaluate(() => { const P = game.profile, it = P.equip.secondary; P.equip.secondary = null; P.stash.autoAdd(it); P.save(); });
+      const before = await snap();
+      const began = await old.evaluate(async (kind) => {
+        if (kind === 'scav') { const S = await import('/src/scav.js'); S.ensureScav(game.profile).readyAt = 0; return S.startScavRun(game, 'outskirts'); }
+        const T = await import('/src/tickets.js'); T.ensureTickets(game.profile).low = 1; return T.beginTicket(game, 'low', 'normal');
+      }, kind);
+      await old.close(); await a.reload(); await ready(a);
+      const after = await snap();
+      ok(`stale: 古いタブの${kind === 'scav' ? '略奪者' : 'チケット'}出撃で装備が戻らない`, !began && JSON.stringify(after) === JSON.stringify(before), JSON.stringify({ began, before, after }));
+      await ctx.close();
+    }
+  },
+
+  // 一度きりの購入: 購入ボタンを二度押しして、出た確認を全部「購入」にしても、支払いは1回分
+  async pay() {
+    const { ctx, page } = await open();
+    await page.evaluate(async () => { game.profile.money = 5e9; game.hideout.show();
+      const F = await import('/src/econ-funds.js'); F.onMoney((p, d, kind) => { if (d < 0) (window.__paid ||= []).push([d, kind]); }); });   // 支払いだけを数える（実績の報酬などは除く）
+    const twice = async (name, sel, prep) => {
+      await page.evaluate(() => { document.querySelectorAll('.gz-modal-wrap').forEach((e) => e.remove()); });
+      await page.evaluate(prep); await page.waitForTimeout(600);
+      const btn = page.locator(`${sel}:not([disabled])`).first();
+      if (!(await btn.count())) return ok(`pay: ${name}`, false, 'ボタンがない');
+      await page.evaluate(() => { window.__paid = []; });
+      await btn.evaluate((b) => { b.click(); b.click(); }); await page.waitForTimeout(300);
+      const r = await page.evaluate(async () => {
+        const oks = [...document.querySelectorAll('.gz-modal-wrap [data-a="ok"]')], price = +(oks[0]?.textContent.replace(/\D/g, '') || 0);
+        for (const b of oks) { b.click(); await new Promise((q) => setTimeout(q, 150)); }
+        return { dialogs: oks.length, price };
+      });
+      const paid = await page.evaluate(() => window.__paid);
+      ok(`pay: ${name}は1回分`, paid.length === 1, JSON.stringify({ ...r, paid }));
+    };
+    await twice('模様替え', '[data-dc-buy]', () => { game.hideout.baseSub = 'decor'; game.hideout.setTab('base', true); });
+    await twice('名品', '[data-pr-host] [data-buy]', () => { game.hideout.baseSub = 'prestige'; game.hideout.setTab('base', true); });
+    await twice('近接武器', '[data-melee-buy]', () => { game.profile.melee.owned = ['w_knife']; game.profile.progress = { ...game.profile.progress, xp: 1e8 }; game.profile.traders = { legacy: true }; game.hideout.setTab('loadout', true); const ui = game.hideout.invLoadout; ui.profile = game.profile; ui.openMeleePick(); });
+    ok('pay: 例外なし', !page.errors.length, page.errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  },
+
   // 拡張の確認が2枚重なっても、支払いは1回分
   async twice() {
     const { ctx, page } = await open();

@@ -205,7 +205,7 @@ export function startScavRun(game, mapId) {
   const s = ensureScav(P);
   if (scavCooldownLeft(P)) { toast('略奪者出撃は待機中', 'warn'); return false; }
   try {
-    P.save();                                                    // real gear persisted first
+    if (P.save() === false) throw new Error('save refused');      // real gear persisted first。断られた（別のタブが先に進んだ）時に控えを書くと、次の起動で古い装備に戻る
     localStorage.setItem(BACKUP_KEY, JSON.stringify(P.toJSON()));
     localStorage.setItem(HOLD_KEY, JSON.stringify(holdLoadout(P)));
   } catch (e) { console.error(e); toast('セーブ領域に書き込めないため略奪者出撃を中止した', 'warn'); clearKeys(); return false; }
