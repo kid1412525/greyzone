@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import * as L from './lib.mjs';
 const { ITEMS, Inv, HR, reseed, mean, man, table, log, load, ROOT, DATA } = L;
 const E = await load('economy.js'), S = await load('supply.js'), { ECON_TABLE } = await load('econ-table.js');
-const MAPS = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space'], N = +(process.env.ECON_N || 1500);
+const MAPS = ['outskirts', 'facility', 'metro', 'harbor', 'dam', 'space', 'launch'], N = +(process.env.ECON_N || 1500);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'econ-')), W = {};
 for (const m of MAPS) { const f = `${tmp}/${m}.json`; execFileSync(process.execPath, [ROOT + '/tools/economy/world.mjs', m, f]); W[m] = JSON.parse(fs.readFileSync(f)); }
 fs.rmSync(tmp, { recursive: true });

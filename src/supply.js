@@ -29,7 +29,7 @@ export function scaleRolls(n, k, rnd) {
 }
 
 /** 鍵の部屋: { 鍵id: [格下げ, 回数の倍率] }。格下げ 1 = 金庫類を書類棚などの普通の箱にする。 */
-export const ROOM = { key_whs: [0,0.65], key_gas: [0,0.65], key_arm: [0,1.18], kc_white: [0,0.31], kc_yellow: [0,0.68], kc_fac_bio: [0,0.5], kc_fac_srv: [1,0.87], key_fac_arc: [1,0.87], kc_met_sig: [1,0.93], key_met_pawn: [1,0.84], kc_met_ops: [0,0.46], kc_hb_cold: [0,0.68], kc_hb_bond: [0,0.67], kc_dm_gauge: [0,2.99], key_dm_tool: [0,1.54], key_dm_203: [1,0.92], key_dm_boat: [0,1.43], kc_sp_med: [0,0.37], kc_sp_vault: [0,0.39] };
+export const ROOM = { key_whs: [0,0.65], key_gas: [0,0.65], kc_white: [0,0.3], kc_yellow: [0,0.68], kc_fac_bio: [0,0.51], kc_fac_srv: [1,0.83], key_fac_arc: [1,0.86], kc_met_sig: [1,0.95], key_met_pawn: [1,0.85], kc_met_ops: [0,0.45], kc_hb_cold: [0,0.73], kc_hb_bond: [0,0.68], kc_dm_gauge: [0,2.99], key_dm_tool: [0,1.55], key_dm_203: [1,0.91], key_dm_boat: [0,1.43], kc_sp_med: [0,0.38], kc_sp_vault: [0,0.39], kc_ln_bunker: [0,1.46], kc_ln_clean: [0,0.72] };
 export const DOWNGRADE = { safe: 'filing', lk_safe: 'filing', lk_vault: 'filing', lk_server: 'computer', lk_military: 'military', lk_weapons: 'weaponbox', sp_safe: 'sp_filing', sp_safe2: 'sp_filing', sp_sample: 'sp_medcase', lk_fac_safe1: 'filing', lk_fac_safe2: 'filing', lk_met_safe1: 'filing', lk_met_safe2: 'filing' };
 
 /** 鍵の部屋にある入れ物なら、その鍵の id */
