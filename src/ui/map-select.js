@@ -11,7 +11,11 @@ import { playerLevel } from '../progress.js';
 import { specialExtractInfoHTML } from '../extract-rules.js';   // 条件付き脱出 / 空中補給 rows
 import { ticketBoxHTML, ticketClick, takeTicketChoice } from './ticket-box.js';
 import { specialBoxHTML, specialClick, takeSpecialChoice } from './special-box.js';
-import { sinkBoxHTML, sinkClick, resetSinkChoice } from './sink-box.js';
+import { sinkBoxHTML, sinkClick, resetSinkChoice, sinkChoice } from './sink-box.js';
+import { deployQuote, shortReason } from '../deploy-quote.js';
+import { costHTML } from './deploy-cost.js';
+import { brFee, BR_LEVEL } from '../boss-raid.js';
+import { toast } from './inventory-ui.js';
 import { scavDeployHTML, bindScavBox } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { mountSquadPanel } from './squad-ui.js';   // 部隊編成 (src/squad.js)
 import { bossRaidDeployHTML, bindBossRaidBox } from '../boss-raid.js';
@@ -160,6 +164,7 @@ export function openMapSelect(game, { sfx } = {}) {
       <div class="gz-ms-foot">
         ${ticketBoxHTML(game)}
         ${rankedHTML(game)}
+        <div data-cost></div>
         <div class="gz-modal-btns"><button class="gz-btn" data-a="cancel">取消 / CANCEL</button><button class="gz-btn gz-btn-primary" data-a="ok">出撃 / DEPLOY</button></div>
       </div>
     </div>`;
@@ -174,6 +179,23 @@ export function openMapSelect(game, { sfx } = {}) {
       sfx?.('uiClick');
     };
     takeTicketChoice(); takeSpecialChoice(); resetSinkChoice();   // 前に開いた時の選択は残さない
+    /** 費用の欄。通常の出撃の合計と、ボスレイドで挑む場合の合計を出す */
+    const quote = (mode, extra = {}) => deployQuote(game.profile, { mode, map: sel, tier: raidTier(game.profile), ...sinkChoice(), ...extra });
+    const bossTier = () => wrap.querySelector('[data-braid-box] [data-btier].sel')?.dataset.btier || 'normal';
+    const costs = () => {
+      const el = wrap.querySelector('[data-cost]'); if (!el || !game?.profile) return;
+      let more = '';
+      if (lv >= BR_LEVEL) { const b = quote('boss', { tier: bossTier() }); more = `<p class="dq">ボスレイドで挑む場合 合計 <b>₵${fmt(b.total)}</b>（うち参加費 ₵${fmt(brFee(sel, bossTier()))}）・出撃後 ₵${fmt(b.after)}${b.short ? ` <span class="dq-no">${shortReason(b)}</span>` : ''}</p>`; }
+      const q = quote('normal'), why = shortReason(q);
+      el.innerHTML = costHTML(q) + (why ? `<p class="dq dq-no">${why}</p>` : '') + more;
+    };
+    /** 払えるなら出撃。払えなければ理由と不足額を出して画面に残る */
+    const deployAs = (mode, extra) => {
+      const why = game?.profile ? shortReason(quote(mode, extra)) : '';
+      if (!why) return done(sel);
+      takeSpecialChoice(); if (game) { game.bossRaidPending = null; game.bossRaidTier = null; }
+      sfx?.('uiError'); toast(why, 'warn');
+    };
     const done = (v) => {
       ac.abort();
       wrap.remove();
@@ -202,17 +224,17 @@ export function openMapSelect(game, { sfx } = {}) {
         sfx?.('uiClick'); return;
       }
       if (sinkClick(e.target)) { sfx?.('uiClick'); return; }
-      { const op = specialClick(e.target); if (op) { sfx?.('uiClick'); wopsBox?.clear(); pick(op.map); done(sel); return; } }
+      { const op = specialClick(e.target); if (op) { sfx?.('uiClick'); wopsBox?.clear(); pick(op.map); deployAs('ops', { special: op.id }); return; } }
       if (ticketClick(e.target)) { sfx?.('uiClick'); wopsBox?.clear(); done(sel); return; }
       const a = e.target.closest('[data-a]')?.dataset.a;
-      if (a === 'bossraid') { sfx?.('uiClick'); if (bossBox?.action(sel)) { wopsBox?.clear(); done(sel); } return; }
+      if (a === 'bossraid') { sfx?.('uiClick'); const t = bossTier(); if (bossBox?.action(sel)) { wopsBox?.clear(); deployAs('boss', { tier: t }); } return; }
       if (a === 'scav' || a === 'scavskip') { sfx?.('uiClick'); if (scavBox?.action(a) === 'deploy') { wopsBox?.clear(); done(sel); } return; }
-      if (a === 'ok') { sfx?.('uiClick'); done(sel); } else if (a === 'cancel' || e.target === wrap) done(null);
+      if (a === 'ok') { sfx?.('uiClick'); deployAs('normal'); } else if (a === 'cancel' || e.target === wrap) done(null);
     }, { signal: ac.signal });
-    wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-map]'); if (c) { pick(c.dataset.map); done(sel); } }, { signal: ac.signal });
+    wrap.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-map]'); if (c) { pick(c.dataset.map); deployAs('normal'); } }, { signal: ac.signal });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); }
-      else if (e.key === 'Enter') { const a = document.activeElement?.dataset?.a; if (a && a !== 'ok' && wrap.contains(document.activeElement)) return; e.preventDefault(); e.stopImmediatePropagation(); done(sel); }   // another button has the keyboard focus (取消 …) → that one
+      else if (e.key === 'Enter') { const a = document.activeElement?.dataset?.a; if (a && a !== 'ok' && wrap.contains(document.activeElement)) return; e.preventDefault(); e.stopImmediatePropagation(); deployAs('normal'); }   // another button has the keyboard focus (取消 …) → that one
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const i = MAP_ORDER.indexOf(sel), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
@@ -225,6 +247,11 @@ export function openMapSelect(game, { sfx } = {}) {
     const wopsBox = game?.profile ? bindWeeklyOps(wrap, game, { pick, getMap: () => sel, signal: ac.signal, sfx }) : null;
     const bossBox = game?.profile ? bindBossRaidBox(wrap, game) : null;   // clears any stale boss-raid choice
     mountSquadPanel(wrap, game, { signal: ac.signal, sfx });   // 部隊編成: hire AI squadmates (src/ui/squad-ui.js)
+    // 各欄の処理が済んだ後に費用を作り直す（護衛の欄はクリックを外へ伝えないので別に聞く）
+    wrap.addEventListener('click', costs, { signal: ac.signal });
+    wrap.querySelector('.sq-panel')?.addEventListener('click', costs, { signal: ac.signal });
+    window.addEventListener('keyup', costs, { signal: ac.signal });   // 矢印で区域を変えた時
+    costs();
     wrap.querySelector('[data-a="ok"]').focus();
   });
 }

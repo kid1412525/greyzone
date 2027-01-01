@@ -9,7 +9,7 @@ import { ensureIns, insTerms, insurableSlots, buyPolicy } from '../insurance.js'
 import { fmt, esc, toast } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 
-export function insuranceDialog(p, { sfx = () => {}, sub = '' } = {}) {
+export function insuranceDialog(p, { sfx = () => {}, sub = '', reserve = 0 } = {}) {   // reserve: 出撃開始時に引かれるほかの費用（残しておく）
   const ins = ensureIns(p);
   const rows = insurableSlots(p);
   if (!rows.length) { ins.policy = null; return Promise.resolve(true); }
@@ -42,14 +42,16 @@ export function insuranceDialog(p, { sfx = () => {}, sub = '' } = {}) {
     const update = () => {
       const t = total();
       wrap.querySelector('[data-iz-total]').textContent = `₵ ${fmt(t)}`;
-      wrap.querySelector('[data-iz-money]').textContent = `資金 ₵ ${fmt(p.money)}`;
-      wrap.querySelector('.iz-total').classList.toggle('iz-poor', t > p.money);
+      const short = t + reserve - p.money;
+      wrap.querySelector('[data-iz-money]').textContent = `資金 ₵ ${fmt(p.money)}${reserve ? ` ・ 出撃開始時の費用 ₵ ${fmt(reserve)}` : ''}${t && short > 0 ? ` ・ ₵ ${fmt(short)} 足りない` : ` ・ 出撃後 ₵ ${fmt(p.money - t - reserve)}`}`;
+      wrap.querySelector('.iz-total').classList.toggle('iz-poor', !!t && short > 0);
       okBtn.textContent = t ? `出撃 / DEPLOY  −₵ ${fmt(t)}` : '保険なしで出撃 / DEPLOY';
       wrap.querySelectorAll('[data-iz-row]').forEach((el) => el.classList.toggle('iz-on', sel.has(el.dataset.izRow)));
       wrap.querySelector('[data-iz-all]').textContent = sel.size === rows.length ? '全部解除 / NONE' : '全部保険 / ALL';
     };
     const done = (v) => { window.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(v); };
     const confirm = () => {
+      if (total() && total() + reserve > p.money) { toast(`資金が ₵ ${fmt(total() + reserve - p.money)} 足りない。保険を減らす`, 'warn'); sfx('uiClick'); return; }
       const fee = buyPolicy(p, [...sel]);
       if (fee < 0) { toast('資金が足りない', 'warn'); sfx('uiClick'); return; }
       if (fee > 0) { sfx('buy'); toast(`${sel.size} 点に保険をかけた  −₵ ${fmt(fee)}`, 'good'); }
