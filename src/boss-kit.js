@@ -112,7 +112,7 @@ export function ring(g, x, y, z, r, color, life) {
   const G = new THREE.Group(), rim = mk(RG.rim, 0), disc = mk(RG.disc, 0); rim.scale.setScalar(r); disc.scale.setScalar(0.05); G.add(rim, disc); G.position.set(x, y + 0.035, z); g.scene.add(G); const o = { G, rim, disc, r, t: 0, life }; RINGS.push(o); return o;
 }
 export function dropRing(o) { const i = RINGS.indexOf(o); if (i < 0) return; RINGS.splice(i, 1); o.G.parent?.remove(o.G); o.rim.material.dispose(); o.disc.material.dispose(); }
-function stepRings(dt) { for (const o of [...RINGS]) { o.t += dt; const k = clamp(o.t / o.life, 0, 1), f = clamp(o.t / 0.12, 0, 1) * clamp((o.life + 0.25 - o.t) / 0.25, 0, 1); o.rim.material.opacity = 0.8 * f; o.disc.material.opacity = 0.16 * f; o.disc.scale.setScalar(Math.max(0.05, o.r * k)); if (o.t > o.life + 0.25) dropRing(o); } }
+function stepRings(dt) { for (const o of [...RINGS]) { o.t += dt; const k = clamp(o.t / o.life, 0, 1), f = clamp(o.t / 0.12, 0, 1) * clamp((o.life + 0.25 - o.t) / 0.25, 0, 1); o.rim.material.opacity = (o.op ?? 0.8) * f; o.disc.material.opacity = 0.16 * f; o.disc.scale.setScalar(Math.max(0.05, o.r * k)); if (o.t > o.life + 0.25) dropRing(o); } }
 
 // ---------------------------------------------------------------- thrown vessels
 /** Speed that carries something from a to b in an arc without hitting anything on the way; null = no way. */

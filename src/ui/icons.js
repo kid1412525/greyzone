@@ -883,6 +883,10 @@ const LOOT = {
     <path d="M25 3 v5" stroke="#b87a4a" stroke-width="4" stroke-linecap="round"/><ellipse cx="25" cy="9" rx="8" ry="2.6" fill="none" stroke="#c98a58" stroke-width="2"/><rect x="21" y="10" width="8" height="32" fill="#5a2f1c"/>
     <g fill="#8a4a2a"><path d="M13 19 q12 -9 24 0 q-2 3.4 -12 3.4 t-12 -3.4z"/><path d="M12 27 q13 -9 26 0 q-2 3.4 -13 3.4 t-13 -3.4z"/><path d="M11 35 q14 -9 28 0 q-2 3.4 -14 3.4 t-14 -3.4z"/></g><g fill="none" stroke="#e0a878" stroke-width="1.3" stroke-linecap="round"><path d="M17 17.4 q4 -2.6 8 -2.6"/><path d="M16 25.4 q4 -2.8 9 -2.8"/><path d="M15 33.4 q5 -2.8 10 -2.8"/></g>
     <rect x="18" y="41" width="14" height="5" rx="1.5" fill="#7d8488"/><path d="M41 6 l-5 8 h4 l-3 8" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linejoin="round"/>`),
+  // 「夜光」の遺品 (灰浦港 boss, src/boss-yako.js)
+  l_yako: () => svg(50, 50, `
+    <rect x="9" y="5" width="32" height="40" rx="4" fill="#8f7a3c"/><rect x="9" y="5" width="32" height="40" rx="4" fill="none" stroke="#d8bc6a" stroke-width="1.6"/><circle cx="25" cy="25" r="15" fill="#5a6a5c"/><circle cx="25" cy="25" r="14" fill="#e8d890" opacity=".55"/>
+    <g fill="none" stroke="#f6efc4" stroke-width="1.5"><circle cx="25" cy="25" r="13"/><circle cx="25" cy="25" r="10"/><circle cx="25" cy="25" r="7.2"/></g><circle cx="25" cy="25" r="4.4" fill="#fffbe0"/><path d="M15 20 a11 11 0 0 1 7 -6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><g fill="#3a3018"><circle cx="13" cy="9" r="1.3"/><circle cx="37" cy="9" r="1.3"/><circle cx="13" cy="41" r="1.3"/><circle cx="37" cy="41" r="1.3"/></g>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
