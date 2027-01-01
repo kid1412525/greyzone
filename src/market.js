@@ -6,9 +6,10 @@
 // plus occasional one-day category events (高騰 spike / 暴落 crash).
 // Weapons, ammo, armor, meds etc. are NOT affected.
 //   sell price : x mult  (via marketSellDelta → inventory.js sellValue)
-//   buy  price : x (1 + (mult-1)/2)  — dampened so it can't be farmed
+//   buy  price : x mult（同じ日の売りと買いに同じ倍率: economy.js）
 // ============================================================
 import { ITEMS } from './items.js';
+import { ECON_TABLE } from './econ-table.js';
 
 export const MARKET_CATS = {
   tools: ['工具・資材', 'TOOLS'],
@@ -34,7 +35,9 @@ const CAT_OF = {
   l_lighter: 'valu', l_sake: 'valu', l_ring: 'valu', l_rolex: 'valu', l_goldbar: 'valu', l_coins: 'valu', l_egg: 'valu',
   l_ampoule: 'medtech', l_defib: 'medtech', l_vaccine: 'medtech',
 };
-const SWING = 0.3;        // normal daily range ±30%
+const SWING = 0.1;        // 日替わり ±10%
+const SCALE = 1 / 3;      // 旧 ±30% の波を縮める
+const unmoved = (id) => { const r = ECON_TABLE[id]; return !!r && (!!r[4] || r[3] === 5); };   // 固定品と赤い戦利品は動かさない
 const DAY_MS = 86400000;
 
 // ---------------------------------------------------------- deterministic noise
@@ -81,7 +84,7 @@ const _cache = new Map();
 /** Sell-price multiplier of item `id` on `day` (1 for non-market items). */
 export function marketMult(id, day = marketDay()) {
   const cat = marketCat(id);
-  if (!cat) return 1;
+  if (!cat || unmoved(id)) return 1;
   const key = id + '|' + day;
   let m = _cache.get(key);
   if (m != null) return m;
@@ -91,9 +94,9 @@ export function marketMult(id, day = marketDay()) {
   const item = vnoise(ih, day, 3) * 0.16;
   const catW = vnoise(ch, day, 7) * 0.12;
   const jit = (rnd(ih ^ 0x1717, day) * 2 - 1) * 0.03;
-  m = 1 + Math.max(-SWING, Math.min(SWING, trend + item + catW + jit));
-  for (const e of marketEvents(day)) if (e.cat === cat) m = e.kind === 'spike' ? Math.max(m, 1) + e.amt : Math.min(m, 1) + e.amt;
-  m = Math.round(Math.max(0.5, Math.min(1.75, m)) * 1000) / 1000;
+  m = 1 + Math.max(-SWING, Math.min(SWING, (trend + item + catW + jit) * SCALE));
+  for (const e of marketEvents(day)) if (e.cat === cat) m = e.kind === 'spike' ? Math.max(m, 1) + e.amt * SCALE : Math.min(m, 1) + e.amt * SCALE;
+  m = Math.round(Math.max(1 - SWING, Math.min(1 + SWING, m)) * 1000) / 1000;
   if (_cache.size > 4000) _cache.clear();
   _cache.set(key, m);
   return m;
@@ -108,28 +111,12 @@ export function marketInfo(id, day = marketDay()) {
 }
 
 // ---------------------------------------------------------- price hooks
-/** Extra trader value from market swings for an instance (incl. container contents). */
-export function marketSellDelta(it, day = marketDay()) {
-  if (!it) return 0;
-  let v = 0;
-  const d = ITEMS[it.id];
-  if (d && d.type === 'loot') { const m = marketMult(it.id, day); if (m !== 1) v += d.price * (d.stack ? it.count : 1) * (m - 1); }
-  if (it.grid) for (const c of it.grid.items) v += marketSellDelta(c, day);
-  return v;
-}
-
 let _defId = null;
 const idOfDef = (d) => {
   if (!d) return undefined;
   if (!_defId) { _defId = new Map(); for (const [id, x] of Object.entries(ITEMS)) { _defId.set(x, id); _defId.set('n:' + x.name, id); } }
   return _defId.get(d) || _defId.get('n:' + d.name);   // name fallback: def objects from another module instance (HMR)
 };
-/** Buy-price multiplier for an item def (trader catalog): 3/4 of the swing, loot only. */
-export function marketBuyMult(d) {
-  const id = d && idOfDef(d);
-  if (!id || d.type !== 'loot') return 1;
-  return 1 + (marketMult(id) - 1) * 0.75;   // 3/4 of the swing: keeps buy > sell even at LL4 + price spikes
-}
 
 // ---------------------------------------------------------- UI helpers
 /** Small trend tag: ▲ +12% (vs base) — for loot only, '' otherwise. Accepts an id, def or instance. */
@@ -155,13 +142,13 @@ function spark(id, day) {
 
 /** 今日の相場 panel (top movers + events). */
 export function marketPanelHTML(day = marketDay()) {
-  const ids = Object.keys(ITEMS).filter((id) => marketCat(id) && !ITEMS[id].noTrade && !ITEMS[id].retired);
+  const ids = Object.keys(ITEMS).filter((id) => marketCat(id) && !unmoved(id) && !ITEMS[id].noTrade && !ITEMS[id].retired);
   const infos = ids.map((id) => ({ id, ...marketInfo(id, day) }));
   const up = infos.filter((i) => i.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 4);
   const down = infos.filter((i) => i.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
-  const row = (i) => `<div class="mk-row ${i.pct >= 0 ? 'mk-up' : 'mk-down'}" title="${ITEMS[i.id].name}: 基準 ₵${ITEMS[i.id].price.toLocaleString()} → 買取 ×${i.mult.toFixed(2)}">
+  const row = (i) => `<div class="mk-row ${i.pct >= 0 ? 'mk-up' : 'mk-down'}" title="${ITEMS[i.id].name}: 基準 ₵${(ECON_TABLE[i.id]?.[2] ?? 0).toLocaleString()} → 買取 ×${i.mult.toFixed(2)}">
       <b>${ITEMS[i.id].short || ITEMS[i.id].name}</b>${spark(i.id, day)}<span>${i.pct >= 0 ? '+' : ''}${i.pct}%</span><small>${i.dir === 'up' ? '▲' : i.dir === 'down' ? '▼' : '■'}${i.chg >= 0 ? '+' : ''}${i.chg}</small></div>`;
-  const evs = marketEvents(day).map((e) => `<div class="mk-event mk-event-${e.kind}"><i>${e.kind === 'spike' ? '高騰' : '暴落'}</i>${MARKET_CATS[e.cat][0]}<em>${MARKET_CATS[e.cat][1]}</em><span>${e.kind === 'spike' ? '+' : ''}${Math.round(e.amt * 100)}%</span></div>`).join('');
+  const evs = marketEvents(day).map((e) => `<div class="mk-event mk-event-${e.kind}"><i>${e.kind === 'spike' ? '高騰' : '暴落'}</i>${MARKET_CATS[e.cat][0]}<em>${MARKET_CATS[e.cat][1]}</em><span>${e.kind === 'spike' ? '+' : ''}${Math.round(e.amt * SCALE * 100)}%</span></div>`).join('');
   return `<div class="mk-panel" data-market>
     <div class="mk-head"><b>今日の相場</b><em>MARKET ${dayLabel(day)}</em><span>素材・貴重品の買取価格は毎日変動する</span></div>
     ${evs}

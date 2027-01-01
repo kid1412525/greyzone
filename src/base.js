@@ -33,11 +33,11 @@ export const FACILITIES = [
     id: 'stash', name: '倉庫拡張', en: 'STORAGE', glyph: 'stash',
     desc: '倉庫の棚を増設し、保管スペースを広げる。',
     levels: [
-      { money: 40000, items: [['l_bolts', 2], ['l_tape', 1]], req: {}, time: 30, eff: '倉庫 10×75（+30行）' },
-      { money: 150000, items: [['l_bolts', 4], ['l_tape', 2], ['l_tools', 1]], req: { gen: 1 }, time: 180, eff: '倉庫 10×115（+40行）' },
-      { money: 400000, items: [['l_tools', 2], ['l_tape', 3], ['l_battery', 1]], req: { gen: 2 }, time: 480, eff: '倉庫 10×170（+55行）' },
-      { money: 800000, items: [['l_tools', 3], ['l_tape', 4], ['l_drill', 1]], req: { gen: 3 }, time: 900, eff: '倉庫 10×230（+60行）' },
-      { money: 1500000, items: [['l_tools', 4], ['l_motor', 2], ['l_cord', 2]], req: { gen: 4 }, time: 1800, eff: '倉庫 10×300（+70行）' },
+      { money: 300000, items: [['l_bolts', 2], ['l_tape', 1]], req: {}, time: 30, eff: '倉庫 10×75（+30行）' },
+      { money: 1000000, items: [['l_bolts', 4], ['l_tape', 2], ['l_tools', 1]], req: { gen: 1 }, time: 180, eff: '倉庫 10×115（+40行）' },
+      { money: 3000000, items: [['l_tools', 2], ['l_tape', 3], ['l_battery', 1]], req: { gen: 2 }, time: 480, eff: '倉庫 10×170（+55行）' },
+      { money: 8000000, items: [['l_tools', 3], ['l_tape', 4], ['l_drill', 1]], req: { gen: 3 }, time: 900, eff: '倉庫 10×230（+60行）' },
+      { money: 20000000, items: [['l_tools', 4], ['l_motor', 2], ['l_cord', 2]], req: { gen: 4 }, time: 1800, eff: '倉庫 10×300（+70行）' },
     ],
   },
   {
@@ -66,18 +66,18 @@ export const FACILITIES = [
     id: 'fund', name: '資金端末', en: 'FUND TERMINAL', glyph: 'fund',
     desc: '闇市場の自動取引端末。出撃中も放置中も実時間で資金を稼ぐ（上限あり）。',
     levels: [
-      { money: 90000, items: [['l_circuit', 2], ['l_wire', 2], ['l_hdd', 1]], req: { gen: 1 }, time: 60, eff: '₵300/分 を生産（上限 ₵30,000）' },
-      { money: 240000, items: [['l_hdd', 2], ['l_circuit', 3]], req: { gen: 2 }, time: 300, eff: '₵800/分 を生産（上限 ₵96,000）' },
-      { money: 500000, items: [['l_gpu', 1], ['l_hdd', 2]], req: { gen: 3 }, time: 600, eff: '₵2,000/分 を生産（上限 ₵240,000）' },
-      { money: 1000000, items: [['l_gpu', 2], ['l_ssd', 2]], req: { gen: 4 }, time: 1200, eff: '₵3,500/分 を生産（上限 ₵420,000）' },
-      { money: 2000000, items: [['l_gpu', 3], ['l_chip', 1], ['l_ram', 2]], req: { gen: 5 }, time: 2400, eff: '₵6,000/分 を生産（上限 ₵720,000）' },
+      { money: 90000, items: [['l_circuit', 2], ['l_wire', 2], ['l_hdd', 1]], req: { gen: 1 }, time: 60, eff: '₵50/分 を生産（日に最大 ₵100,000）' },
+      { money: 240000, items: [['l_hdd', 2], ['l_circuit', 3]], req: { gen: 2 }, time: 300, eff: '₵100/分 を生産（日に最大 ₵100,000）' },
+      { money: 500000, items: [['l_gpu', 1], ['l_hdd', 2]], req: { gen: 3 }, time: 600, eff: '₵200/分 を生産（日に最大 ₵100,000 に早く届く）' },
+      { money: 1000000, items: [['l_gpu', 2], ['l_ssd', 2]], req: { gen: 4 }, time: 1200, eff: '₵350/分 を生産（日に最大 ₵100,000 に早く届く）' },
+      { money: 2000000, items: [['l_gpu', 3], ['l_chip', 1], ['l_ram', 2]], req: { gen: 5 }, time: 2400, eff: '₵500/分 を生産（日に最大 ₵100,000 に早く届く）' },
     ],
   },
   {
     id: 'intel', name: '通信室', en: 'COMMS ROOM', glyph: 'intel',
     desc: '保険業者との回線。保険の条件が良くなる。',
     levels: [
-      { money: 70000, items: [['l_radio', 1], ['l_wire', 2]], req: { gen: 1 }, time: 60, eff: '保険返却が即時に · 保険料 13%→10.4% · 返却率 45%' },
+      { money: 70000, items: [['l_radio', 1], ['l_wire', 2]], req: { gen: 1 }, time: 60, eff: '保険返却が即時に · 返却率 42%' },
       { money: 220000, items: [['l_docs', 1], ['l_circuit', 2], ['l_radio', 1]], req: { gen: 2 }, time: 300, eff: '返却率 55% · 保険料 7.8%' },
       { money: 350000, items: [['l_radio', 2], ['l_docs', 1], ['l_circuit', 2]], req: { gen: 2 }, time: 600, eff: '返却率 60% · 保険料 6.5%' },
       { money: 700000, items: [['l_satphone', 1], ['l_circuit', 3]], req: { gen: 3 }, time: 1200, eff: '返却率 65% · 保険料 5.2%' },
@@ -151,7 +151,9 @@ export const RECIPES = [
 export const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
 const STASH_ROWS = [45, 75, 115, 170, 230, 300];   // ×2.5 (was 18/30/46/68); saves grow on load (stash-box-gift.js)
-const FUND = [null, { rate: 300, cap: 30000 }, { rate: 800, cap: 96000 }, { rate: 2000, cap: 240000 }, { rate: 3500, cap: 420000 }, { rate: 6000, cap: 720000 }];
+export const FUND_DAY_CAP = 100000;        // 全部の補正を足した1日の最大
+export const FUND_BANK_CAP = FUND_DAY_CAP * 3;   // 受け取らずに貯められる分
+const FUND = [null, { rate: 50 }, { rate: 100 }, { rate: 200 }, { rate: 350 }, { rate: 500 }];
 const MED_SUPPLY = [[], [['m_band', 1]], [['m_band', 1], ['m_pain', 1]], [['m_kit', 1], ['m_band', 1], ['m_pain', 1]],
   [['m_kit', 1], ['m_band', 2], ['m_pain', 1], ['m_gel', 1]], [['m_surg', 1], ['m_kit', 1], ['m_band', 2], ['m_pain', 1]]];
 const MAIL_CAP = 60;
@@ -307,19 +309,36 @@ export function fundSpec(p, lv = baseLevel(p, 'fund')) {
   const s = FUND[lv];
   if (!s) return null;
   const k = [1, 1, 1, 1.25, 1.4, 1.6][baseLevel(p, 'gen')] || 1;
-  return { rate: s.rate * k, cap: s.cap };
+  return { rate: s.rate * k, cap: FUND_BANK_CAP };
+}
+const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+/** fundT から今までに発生した分を日ごとに数える。{ sum, day, made }（made = 今の日に発生済みの額） */
+function accrue(b, s, t) {
+  let sum = b.fundBank || 0, day = b.fundDay || null, made = b.fundMade || 0, from = b.fundT;
+  if (!s || !from || t <= from) return { sum, day, made };
+  from = Math.max(from, t - 40 * 86400000);   // 長く開かなくても数えるのは直近だけ
+  while (from < t) {
+    const d = new Date(from), next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), to = Math.min(t, next), key = dayKey(from);
+    if (day !== key) { day = key; made = 0; }
+    const add = Math.min(s.rate * (to - from) / MIN, Math.max(0, FUND_DAY_CAP - made), Math.max(0, FUND_BANK_CAP - sum));
+    sum += add; made += add; from = to;
+  }
+  return { sum, day, made };
 }
 /** Credits waiting in the terminal right now. */
 export function fundPending(p) {
   const b = ensureBase(p);
-  const s = fundSpec(p, b.lv.fund);
-  if (!s || !b.fundT) return Math.floor(b.fundBank || 0);
-  return Math.floor(Math.min(s.cap, (b.fundBank || 0) + s.rate * (now() - b.fundT) / MIN));
+  return Math.floor(accrue(b, fundSpec(p, b.lv.fund), now()).sum + 1e-6);
+}
+/** 貯まった分を fundBank に移す（施設の段階を変える前・受け取る前） */
+export function bankFund(p) {
+  const b = ensureBase(p), t = now(), a = accrue(b, fundSpec(p, b.lv.fund), t);
+  b.fundBank = a.sum; b.fundDay = a.day; b.fundMade = a.made; b.fundT = Math.max(t, b.fundT || 0);   // 時計を戻しても数え直さない
 }
 export function collectFund(p) {
-  const n = fundPending(p);
-  const b = p.base;
-  b.fundBank = 0; b.fundT = now();
+  bankFund(p);
+  const b = p.base, n = Math.floor(b.fundBank + 1e-6);
+  b.fundBank -= n;
   earn(p, n, 'terminal');
   return n;
 }

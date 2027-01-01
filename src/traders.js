@@ -8,22 +8,19 @@
 // State: profile.traders = { buy:{tid:₵}, sell:{tid:₵}, floor:{tid:LL} }
 // `item.minLv` still applies as a minimum player level on top of loyalty.
 // ============================================================
-import { roundsOf } from './mag-mix.js';
 import { ITEMS } from './items.js';
-import { itemValue } from './inventory.js';
+import { buyAmount, sellRaw, floorYen, traderCoef, shopPrice, inTable } from './economy.js';
 import { rarityOf } from './rarity.js';
-import { marketBuyMult, marketSellDelta, marketCat } from './market.js';
+import { marketCat } from './market.js';
 import { playerLevel, ensureProgress, notify } from './progress.js';
 import { TASKS } from './tasks.js';
 
 // loyalty requirements per level (index = LL). tasks only count for traders that give tasks.
-const REQ_STD = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 5, rep: 200000, tasks: 0 }, { lv: 12, rep: 800000, tasks: 2 }, { lv: 22, rep: 2500000, tasks: 4 }];
-const REQ_BM = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 8, rep: 400000, tasks: 0 }, { lv: 18, rep: 1500000, tasks: 2 }, { lv: 30, rep: 5000000, tasks: 4 }];
+const REQ_STD = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 5, rep: 70000, tasks: 0 }, { lv: 12, rep: 270000, tasks: 2 }, { lv: 22, rep: 830000, tasks: 4 }];   // 物価に合わせて取引額は3分の1
+const REQ_BM = [null, { lv: 1, rep: 0, tasks: 0 }, { lv: 8, rep: 130000, tasks: 0 }, { lv: 18, rep: 500000, tasks: 2 }, { lv: 30, rep: 1700000, tasks: 4 }];
 export const MAX_LL = 4;
 const DISCOUNT = [0, 0, 0.03, 0.06, 0.1];     // buy-price discount by LL
-const SELL_BONUS = (ll) => (ll - 1) * 0.015;  // sell-rate bonus by LL
-// 売値は表示額の 85〜95%（2026-12-26）: a trader's own base rate (0.45 … 0.68) places it inside the band, LL adds on top
-const SELL_MIN = 0.85, SELL_MAX = 0.95, SELL_SPREAD = 0.07;
+const SELL_BONUS = (ll) => (ll - 1) * 0.02;  // 買取の上乗せ（economy.traderCoef と同じ）
 
 const TRADEABLE = (d) => !!d && !d.noTrade && !d.retired && d.price > 0 && d.type !== 'cash' && d.type !== 'meleehit';
 const has = (arr, t) => arr.includes(t);
@@ -80,7 +77,7 @@ export const TRADERS = [
   {
     id: 'yotaka', name: '情報屋「夜鷹」', short: '夜鷹', en: 'BLACK MARKET', role: '鍵・カード・闇市の高級品', giver: 'yotaka', blackMarket: true,
     blurb: '区画の噂と鍵を売る。顔を見た者はいない。上客と認めた相手にだけ、闇市の上物と指揮官級の戦利品を流す。',
-    color: '#8a6ad0', markup: 1.3, req: REQ_BM, markupFor: (d) => (d.type === 'key' || d.type === 'case' ? 1 : 1.3),   // keys at the usual price, premium goods marked up
+    color: '#8a6ad0', markup: 1, req: REQ_BM,
     sells: (d) => d.type === 'key' || d.type === 'case' || premium(d) || bossIntel(d),   // case = key case (keycase.js)
     ll: (d) => (d.type === 'key' || d.type === 'case' ? baseLL(d) : d.bossOnly ? 4 : 3),
     rate: (d) => (d.type !== 'loot' && baseRarity(d) >= 3 ? 0.66 : d.type === 'key' ? 0.62 : d.type === 'loot' && has(['intel', 'valu'], marketCat(idOf(d))) ? 0.6 : 0.45),
@@ -103,7 +100,7 @@ export function tradersFor(id) {
   const d = ITEMS[id];
   if (!d) return [];
   if (d.card && d.noTrade && !d.retired) return ['yotaka'];      // top keycards: the black market sells them, nobody buys them back
-  if (!TRADEABLE(d) || d.dropped) return [];      // dropped: middle-grade medicines, no longer stocked (owned ones still sell and work)
+  if (!TRADEABLE(d) || d.dropped || (inTable(id) && shopPrice(id) == null)) return [];   // 値段の表で非売の品は並べない      // dropped: middle-grade medicines, no longer stocked (owned ones still sell and work)
   if (d.type === 'box') return TRADER[d.vendor] ? [d.vendor] : ['iwatsubame'];   // stash boxes (stash-box.js): one themed trader each
   const out = TRADERS.filter((t) => t.sells(d)).map((t) => t.id);
   if (!out.length && TRADEABLE(d) && !d.bossOnly) out.push(FALLBACK);
@@ -199,23 +196,10 @@ export function recordTrade(profile, tid, amount, kind = 'buy') {
 }
 
 // ------------------------------------------------------------ buying
-// 値上げ（2026-12-27）: shelf price at LL1, in ten-thousands of yen. Only what is paid changes: `price` (sale value,
-// drop rates, colour, lock-picking difficulty) stays as it was.
-const SHELF = Object.fromEntries(Object.entries({
-  key_gas: 225, key_whs: 375, key_gar: 300, key_arm: 900, kc_white: 400, kc_yellow: 2000, kc_red: 5000,
-  key_fac_arc: 350, kc_fac_srv: 650, kc_fac_bio: 1750, kc_fac_dir: 4000, key_met_pawn: 350, kc_met_sig: 450, kc_met_ops: 1750, kc_met_suite: 3750,
-  kc_hb_cold: 250, kc_hb_bond: 1100, kc_hb_capt: 2100, key_dm_203: 200, kc_dm_ops: 950, kc_dm_gauge: 2100,
-  kc_sp_med: 250, kc_sp_vault: 2250, kc_sp_cmd: 2650,
-  key_dm_boat: 62.4, key_dm_tool: 79.2, kc_dm_relay: 187,
-  lockpick: 3, lockpick_pro: 24, w_m7: 1000, w_kb: 850, w_mrad: 750,
-}).map(([id, v]) => [id, v * 10000]));
 /** Unit price (per round for ammo) at trader `tid` for this profile's loyalty. */
 export function buyUnit(tid, id, profile = _last) {
-  const t = TRADER[tid], d = ITEMS[id];
-  if (!t || !d) return Infinity;
-  const disc = DISCOUNT[profile ? loyalty(profile, tid) : 1];
-  if (SHELF[id]) return Math.round(SHELF[id] * (1 - disc));
-  return Math.max(1, Math.round(d.price * (d.buyMul || 1.2) * (t.markupFor ? t.markupFor(d) : t.markup) * marketBuyMult(d) * (1 - disc)));
+  if (!TRADER[tid] || !ITEMS[id]) return Infinity;
+  return buyAmount(id, DISCOUNT[profile ? loyalty(profile, tid) : 1]);
 }
 
 /** One trader's offer for an item: { tid, id, unit, ll, needLL, minLv, lockLv, lockLL, locked, label } */
@@ -242,25 +226,12 @@ export function lockLabel(profile, id) { const o = bestOffer(id, profile); retur
 export const bestUnit = (id, profile = _last) => bestOffer(id, profile)?.unit ?? Infinity;
 
 // ------------------------------------------------------------ selling
-const KEY_SELL_CAP = 0.8;   // 鍵・カードの売値は買値の8割まで
-const rateOf = (t, d, ll) => (d.type === 'cash' ? 1 : Math.min(SELL_MAX, SELL_MIN + Math.max(0, t.rate(d) - 0.45) / 0.23 * SELL_SPREAD + SELL_BONUS(ll)));
-function valueAt(it, t, ll) {
-  const d = ITEMS[it?.id];
-  if (!d) return 0;
-  if (d.type === 'cash') return it.count || 0;
-  let own = itemValue({ ...it, grid: null, mods: null, loaded: 0 });
-  if (d.type === 'loot') own += marketSellDelta({ id: it.id, count: it.count });
-  let v = own * rateOf(t, d, ll);
-  if (d.type === 'key' && SHELF[it.id]) v = Math.min(v, SHELF[it.id] * KEY_SELL_CAP * (d.uses > 1 ? (it.uses ?? d.uses) / d.uses : 1));
-  if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) if (ITEMS[r.id]) v += ITEMS[r.id].price * r.n * rateOf(t, ITEMS[r.id], ll);
-  if (it.mods) for (const m of Object.values(it.mods)) if (m) v += valueAt(m, t, ll);
-  if (it.grid) for (const c of it.grid.items) v += valueAt(c, t, ll);
-  return v;
-}
+// 得意な品は基準買取そのまま、ほかは 0.9 倍。信頼度で最大 +0.06（鍵は 1.00 まで）
+const coefOf = (t, ll) => (id) => traderCoef(t.rate(ITEMS[id]) >= 0.6, ll, ITEMS[id]?.type);
 /** What trader `tid` pays for an instance (contents, mods and loaded ammo included). */
 export function traderSellValue(it, tid, profile = _last) {
   const t = TRADER[tid];
-  return t ? Math.round(valueAt(it, t, profile ? loyalty(profile, tid) : 1)) : 0;
+  return t && ITEMS[it?.id] ? floorYen(sellRaw(it, coefOf(t, profile ? loyalty(profile, tid) : 1))) : 0;
 }
 /** Every trader's bid for an instance, best first: [{tid, price}] */
 export function sellOffers(it, profile = _last) {

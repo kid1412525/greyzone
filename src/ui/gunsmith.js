@@ -24,7 +24,7 @@ import { STATS_ALL as STATS, stats5, statDetail } from '../weapon-stats.js';   /
 
 import { bestOffer, recordTrade } from '../traders.js';
 const idOfDef = (d) => Object.keys(ITEMS).find((k) => ITEMS[k] === d);
-const buyPriceOf = (d) => bestOffer(idOfDef(d))?.unit ?? Math.round(d.price * 1.2);   // cheapest trader at current loyalty (src/traders.js)
+const buyPriceOf = (d) => bestOffer(idOfDef(d))?.unit ?? Infinity;   // cheapest trader at current loyalty (src/traders.js)
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,12 +1,12 @@
 // Armor / helmet / armored-rig repair (hideout, right-click → 修理).
 // Each repair costs money in proportion to the missing durability and permanently lowers the item's
 // maximum durability a little (it.cap), so a heavily used vest is eventually worth replacing.
+import { refPrice } from './economy.js';
 import { spend } from './econ-funds.js';
 import { ITEMS } from './items.js';
 import { baseLevel } from './base.js';   // 修理台 (repair bench) level
 
 const def = (it) => ITEMS[it?.id] || {};
-const COST_K = 0.585;      // ₵ per point = price / maxDur × this
 const CAP_LOSS = 0.1;      // share of the repaired points lost from the cap
 const MIN_CAP = 0.3;       // never below 30% of the original maximum
 
@@ -15,7 +15,7 @@ export const repairable = (it) => { const d = def(it); return !!d.maxDur && (d.t
 export const capOf = (it) => Math.min(def(it).maxDur || 0, it?.cap ?? def(it).maxDur ?? 0);
 
 /** What a repair would do: { cost, to, loss } or null when nothing to repair. */
-const BENCH = [null, { cost: 1, loss: 0.10 }, { cost: 0.7, loss: 0.06 }, { cost: 0.5, loss: 0.03 }, { cost: 0.4, loss: 0.015 }, { cost: 0.3, loss: 0 }];   // 修理台 Lv1..5
+const BENCH = [null, { cost: 0.45, loss: 0.10 }, { cost: 0.40, loss: 0.06 }, { cost: 0.36, loss: 0.03 }, { cost: 0.33, loss: 0.015 }, { cost: 0.30, loss: 0 }];   // cost: 新品額×消耗率に掛ける割合   // 修理台 Lv1..5
 /** 修理台 level of a profile (0 = not built: no lobby repair). */
 export const benchLv = (profile) => (profile ? baseLevel(profile, 'repair') : 1);
 export function repairQuote(it, lv = 1) {
@@ -24,7 +24,7 @@ export function repairQuote(it, lv = 1) {
   if (missing < 0.5) return null;
   const loss = Math.min(Math.ceil(missing * BENCH[lv].loss), Math.max(0, cap - Math.ceil(d.maxDur * MIN_CAP)));
   const to = cap - loss;
-  const cost = Math.max(100, Math.round((d.repairPrice || d.price || 10000) / d.maxDur * missing * COST_K * BENCH[lv].cost / 10) * 10);
+  const cost = Math.max(100, Math.ceil((refPrice(it.id) || 10000) / d.maxDur * missing * BENCH[lv].cost / 10) * 10);
   return { cost, to, loss, cap };
 }
 
@@ -36,6 +36,7 @@ export function repairItem(profile, it) {
   if (!q) return { error: '修理の必要はない' };
   if ((profile.money || 0) < q.cost) return { error: `資金が足りない（₵${q.cost.toLocaleString()} 必要）` };
   spend(profile, q.cost, 'repair');
+  if (it.kd !== undefined && it.dur <= it.kd) delete it.kd;   // 跡より深く傷んでいれば、修理代が直す分を全部含む
   it.cap = q.to;
   it.dur = q.to;
   return q;
@@ -70,6 +71,7 @@ export function kitRepair(kit, it) {
   const q = kitQuote(kit, it);
   if (!q) return null;
   kit.uses = Math.max(0, (kit.uses ?? def(kit).uses) - q.pts);
+  it.kd = Math.min(it.kd ?? it.dur, it.dur);   // キットで直した跡: 売値は直す前の耐久で数える
   if (q.loss) it.cap = q.cap - q.loss;
   it.dur = q.to;
   return q;

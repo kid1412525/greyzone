@@ -26,6 +26,8 @@ export const inTable = (id) => !!ECON_TABLE[id];
 export const refPrice = (id) => priceRow(id)[0] || 0;
 export const shopPrice = (id) => priceRow(id)[1];
 export const sellBase = (id) => priceRow(id)[2];
+/** 換金できない品（近接武器・収納ボックスなど） */
+export const noCash = (id) => !!ECON_TABLE[id] && ECON_TABLE[id][2] == null;
 export const isFixed = (id) => !!priceRow(id)[4];
 /** 表示の色を上書きする番号（今の色と違う品だけ使う） */
 export const tableColor = (id) => priceRow(id)[3];
@@ -38,11 +40,12 @@ export function market(id, day) {
 }
 
 /** 耐久・残り回数による状態の係数（1を超えない） */
-export function condition(it) {
+export function condition(it, forSale = false) {
   const d = ITEMS[it.id];
   if (!d) return 0;
   let k = 1;
-  if (it.dur !== undefined && d.maxDur) k *= 0.35 + 0.65 * Math.max(0, Math.min(1, it.dur / d.maxDur));
+  const dur = forSale && it.kd !== undefined ? Math.min(it.dur, it.kd) : it.dur;
+  if (it.dur !== undefined && d.maxDur) k *= 0.35 + 0.65 * Math.max(0, Math.min(1, dur / d.maxDur));
   if (d.uses > 1 && (d.type === 'med' || d.type === 'key' || d.type === 'repairkit' || d.type === 'tool')) k *= Math.max(0, Math.min(1, (it.uses ?? d.uses) / d.uses));
   return k;
 }
@@ -69,7 +72,7 @@ export function sellRaw(it, coef = () => 1, day) {
   if (!d) return 0;
   if (d.type === 'cash') return it.count || 0;
   const one = (id) => (isFixed(id) ? sellBase(id) || 0 : (sellBase(id) || 0) * market(id, day) * coef(id));
-  let v = one(it.id) * countOf(it) * (isFixed(it.id) ? 1 : condition(it));
+  let v = one(it.id) * countOf(it) * (isFixed(it.id) ? 1 : condition(it, true));
   if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) v += one(r.id) * r.n;
   if (it.grid) for (const c of it.grid.items) v += sellRaw(c, coef, day);
   if (it.mods) for (const m of Object.values(it.mods)) if (m) v += sellRaw(m, coef, day);

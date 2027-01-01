@@ -110,9 +110,9 @@ function makeObj(tk, r, L, id, weekly) {
   const k = Math.max(0.6, Math.min(2.2, t.k(o)));
   const lv = 1 + Math.min(1, L * 0.03);
   const round = (v, s) => Math.max(s, Math.round(v / s) * s);
-  o.rw = weekly
-    ? { money: round(180000 * k * lv, 5000), xp: round(2600 * k * lv, 50), items: [] }
-    : { money: round(28000 * k * lv, 500), xp: round(420 * k * lv, 10), items: [] };
+  o.rw = weekly   // 週間 10〜25万、日替わり 1〜4万
+    ? { money: Math.max(100000, Math.min(250000, round(110000 * k * lv, 5000))), xp: round(2600 * k * lv, 50), items: [] }
+    : { money: Math.max(10000, Math.min(40000, round(18000 * k * lv, 500))), xp: round(420 * k * lv, 10), items: [] };
   const pool = (weekly ? ITEM_POOL_W : ITEM_POOL_D).filter(([iid]) => ITEMS[iid]);
   const roll = r();
   if (pool.length && (weekly || roll < 0.55)) o.rw.items.push(pool[Math.floor(r() * pool.length)]);
@@ -195,7 +195,7 @@ export function goalsReadyCount(profile) {
   const g = ensureGoals(profile);
   return [...g.daily.list, ...g.weekly.list].filter((o) => goalDone(o) && !o.claimed).length;
 }
-export const rerollCost = (profile) => 5000 * ((ensureGoals(profile).daily.rerolls || 0) + 1);
+export const rerollCost = (profile) => [0, 3000, 6000, 10000][Math.min(3, ensureGoals(profile).daily.rerolls || 0)];   // 初回は無料
 
 // ------------------------------------------------------------ actions
 function rewardItems(o) {

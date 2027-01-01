@@ -17,6 +17,7 @@
 // }
 // Written by Game.endRaid (main.js → collectRaid) and the boss kill (bosses.js → collectBossKill).
 // ============================================================
+import { refPrice } from './economy.js';
 import { ITEMS } from './items.js';
 import { rarityOf } from './rarity.js';
 import { BOSSES } from './bosses.js';
@@ -115,7 +116,7 @@ export function collectRaid(P, { status, map, profit = 0, kept = [], kills = 0 }
     if (!d) continue;
     ids.push(it.id);
     if (!c.items[it.id]) { c.items[it.id] = now; fresh.push(it.id); }
-    value += (+d.price || 0) * (d.stack ? it.count || 1 : 1);
+    value += refPrice(it.id) * (d.stack ? it.count || 1 : 1);
   }
   noteRecords(c, { at: now, map, profit, value, kills, ids, status });
   lastNews = { fresh, shown: [...new Set(ids)].filter(isDisplayable) };

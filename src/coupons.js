@@ -6,7 +6,7 @@
 import { earn } from './econ-funds.js';
 import { newItem } from './inventory.js';
 import { saveKey, TEST_SAVE } from './econ-save.js';
-import { mailPush, MAIL_SRC, ensureBase, FACILITIES, fundPending, applyStash } from './base.js';
+import { mailPush, MAIL_SRC, ensureBase, FACILITIES, bankFund, applyStash } from './base.js';
 import { ITEMS } from './items.js';
 import { ensureProgress, xpStep, MAX_LEVEL, SKILLS, SKILL_MAX_PTS } from './progress.js';
 import { ensureTraders, TRADERS, MAX_LL } from './traders.js';
@@ -53,8 +53,7 @@ function maxAll(profile) {
 /** Every hideout facility to its top level (finishes any build in progress). */
 function maxBase(profile) {
   const b = ensureBase(profile);
-  const t = Date.now();
-  b.fundBank = fundPending(profile); b.fundT = t;   // bank what the terminal made at its old level
+  bankFund(profile);   // bank what the terminal made at its old level
   b.build = null;
   for (const f of FACILITIES) b.lv[f.id] = f.levels.length;
   applyStash(profile);

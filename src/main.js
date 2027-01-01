@@ -48,7 +48,7 @@ import { Doors } from './doors.js';
 import { AudioEngine } from './audio.js';
 import { SEARCH_SOUND } from './audio-defs.js';
 import { downTick, clearDown } from './player-down.js';
-import { Profile, SLOTS, itemValue, meleeItem } from './inventory.js';
+import { Profile, SLOTS, sellValue, meleeItem } from './inventory.js';
 import { TEST_SAVE, saveKey, openRaid, closeRaid, recoverOpen } from './econ-save.js';
 import { migrateEcon } from './econ-migrate.js';
 import { ITEMS, def } from './items.js';
@@ -518,7 +518,7 @@ class Game {
     const P = this.profile; let v = 0;
     const walk = (it) => {
       if (!it) return;
-      if (!this.startUids.has(it.uid)) { v += itemValue(it); return; }
+      if (!this.startUids.has(it.uid)) { v += sellValue(it); return; }
       for (const c of it.grid?.items || []) walk(c);
       for (const m of Object.values(it.mods || {})) walk(m);
     };
@@ -557,7 +557,7 @@ class Game {
     }
     const baseRes = afterRaid(P, status, this.allCarried());   // insurance claims + medbay supplies (src/insurance.js)
     const carried = status === 'survived' ? P.carriedValue() : 0;
-    const gained = kept.filter((it) => !kept.some((o) => o.grid && o.grid.items.includes(it))).reduce((s, it) => s + itemValue(it), 0);
+    const gained = kept.filter((it) => !kept.some((o) => o.grid && o.grid.items.includes(it))).reduce((s, it) => s + sellValue(it), 0);   // 新しく持ち帰った品の売値
     P.stats.raids++;
     if (status === 'survived') P.stats.survived++; else P.stats.deaths++;
     P.stats.kills += this.player.kills;

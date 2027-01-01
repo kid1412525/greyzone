@@ -4,6 +4,7 @@
 // The player's existing save gets one free 弾薬保管箱「鉛蔵」: straight into the stash when
 // there is room, otherwise into the hideout mailbox (base.js). Guarded by a localStorage flag.
 // ============================================================
+import { refPrice } from './economy.js';
 import { earn } from './econ-funds.js';
 import { newItem, deserializeItem } from './inventory.js';
 import { mailPush, MAIL_SRC, applyStash } from './base.js';
@@ -52,7 +53,7 @@ export function retireKeyCases(profile) {
     if (profile.stash.autoAdd(k)) return;
     mailPush(profile, k, 'gift');
   };
-  const take = (c) => { cases++; refund += ITEMS[c.id]?.price || 0; for (const k of [...(c.grid?.items || [])]) homeKey(k); };
+  const take = (c) => { cases++; refund += refPrice(c.id); for (const k of [...(c.grid?.items || [])]) homeKey(k); };
   const walk = (g) => {
     if (!g?.items) return;
     for (const it of [...g.items]) {
@@ -100,7 +101,7 @@ export function retireArmoredRigs(profile) {
   const isAR = (it) => ITEMS[it?.id]?.type === 'rig' && ITEMS[it.id].retired;
   let n = 0, refund = 0, moved = 0;
   const home = (x) => { moved++; if (profile.stash.autoAdd(x)) return; mailPush(profile, x, 'gift'); };
-  const take = (r) => { n++; refund += ITEMS[r.id]?.price || 0; for (const x of [...(r.grid?.items || [])]) { r.grid.remove(x); home(x); } };
+  const take = (r) => { n++; refund += refPrice(r.id); for (const x of [...(r.grid?.items || [])]) { r.grid.remove(x); home(x); } };
   const walk = (g) => {
     if (!g?.items) return;
     for (const it of [...g.items]) {

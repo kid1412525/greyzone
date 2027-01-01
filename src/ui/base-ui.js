@@ -37,7 +37,7 @@ const dur = (sec) => {
 const itemName = (id) => def(id)?.name || id;
 
 // ---- buying missing materials with money (trader price ×1.2)
-const unitCost = (id) => bestOffer(id)?.unit ?? Math.round(def(id).price * 1.2);   // best trader offer at current loyalty (src/traders.js)
+const unitCost = (id) => bestOffer(id)?.unit ?? 0;   // best trader offer at current loyalty (src/traders.js)
 const shortfall = (items) => items.filter((m) => m.have < m.n).map((m) => ({ id: m.id, n: m.n - m.have }));
 const shortCost = (items) => shortfall(items).reduce((s, m) => s + unitCost(m.id) * m.n, 0);
 /** Buy the given [{id,n}] into the stash. Returns number of units bought (stops when broke / stash full). */

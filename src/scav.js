@@ -56,7 +56,7 @@ export function ensureScav(p) {
   return s;
 }
 export const scavCooldownLeft = (p) => Math.max(0, ensureScav(p).readyAt - Date.now());
-export const scavSkipCost = (p) => Math.ceil(scavCooldownLeft(p) / 60000) * SKIP_PER_MIN;
+export const scavSkipCost = (p) => Math.min(30000, Math.ceil(scavCooldownLeft(p) / 60000) * SKIP_PER_MIN);
 export function karmaRank(k) {
   if (k >= 6) return ['信頼', 'TRUSTED', 'good'];
   if (k >= 2) return ['顔見知り', 'KNOWN', 'good'];

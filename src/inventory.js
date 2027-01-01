@@ -7,7 +7,7 @@ import { loadKeys, saveKeys } from './key-pouch.js';
 import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
-import { marketSellDelta } from './market.js';
+import { refValue, sellAmount } from './economy.js';
 import { saveKey, newEcon, OLD_KEY_USES } from './econ-save.js';
 import { rarityOf } from './rarity.js';
 import { rateWeight, raidTier, highRate, raidMap, sawMelee, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
@@ -83,23 +83,12 @@ export function footprint(it, grid) {
 
 export function isStackable(it) { return !!def(it).stack; }
 
-const KEY_SELL = 12.5;   // 鍵・カードの価値: 買値の値上げ分の5倍に、売値の見直しの2.5倍（売値の上限は traders.js）
-/** Total trader value of an instance (including loaded ammo & container contents). */
-export function itemValue(it) {
-  const d = def(it);
-  let v = d.price * (d.stack ? it.count : 1);
-  if (it.dur !== undefined && d.maxDur) v *= 0.35 + 0.65 * (it.dur / d.maxDur);
-  if ((d.type === 'med' || d.type === 'key') && d.uses > 1) v *= (it.uses ?? d.uses) / d.uses;
-  if (d.type === 'key') v *= KEY_SELL;
-  if (d.type === 'weapon' && it.loaded && it.ammoType) for (const r of roundsOf(it)) v += (ITEMS[r.id]?.price || 0) * r.n;
-  if (it.grid) v += it.grid.items.reduce((s, c) => s + itemValue(c), 0);
-  if (it.mods) for (const m of Object.values(it.mods)) if (m) v += itemValue(m);
-  return Math.round(v);
-}
-export const SELL_RATE = 0.62;
+/** 基準価値（中身・装着部品・装填弾を含む）。参加条件・保険・総資産・並べ替えに使う。売る額は traders.js。 */
+export const itemValue = (it) => refValue(it);
+/** 商人を通さない時の売値の目安（得意でない商人の額） */
 export function sellValue(it) {
   if (def(it).type === 'cash') return it.count;
-  return Math.round((itemValue(it) + marketSellDelta(it)) * SELL_RATE);   // market.js
+  return sellAmount(it, () => 0.9);
 }
 
 // ------------------------------------------------------------
@@ -309,7 +298,7 @@ export class Profile {
 
   static starter() {
     const p = new Profile();
-    p.money = 75000;
+    p.money = 300000;
     p.econ = newEcon();
     const vk = newItem('w_vk5', { loaded: 30, ammoType: 'a_9fmj' });
     p.equip.primary = vk;
@@ -454,7 +443,7 @@ export class Profile {
   /** What the entry requirement of a raid tier counts: the six worn things only, without what the rig and bag hold or what is in the pockets. */
   entryValue() {
     let v = 0;
-    for (const s of SLOTS) { const it = this.equip[s]; if (it) v += itemValue(it.grid ? { ...it, grid: null } : it); }
+    for (const s of SLOTS) { const it = this.equip[s]; if (it) v += itemValue({ ...it, grid: null, loaded: 0 }); }   // 着ている本体と部品だけ（装填弾・中身は数えない）
     return v;
   }
 

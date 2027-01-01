@@ -2,6 +2,7 @@
 // GREYZONE — hideout (main menu): loadout, trader, record,
 // settings, deploy and post-raid result screen.
 // ============================================================
+import { buyAmount } from '../economy.js';
 import { purchase } from '../econ-funds.js';
 import { hpn, hpPool } from '../hp-scale.js';
 import { rarityColor, rarityOf } from '../rarity.js';
@@ -36,7 +37,7 @@ import { onlineReady } from '../online/rank.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
 import { playerLevel } from '../progress.js';   // trader level locks (items with minLv)
-import { marketBuyMult, marketTagHTML, mountMarketPanel } from '../market.js';   // daily market (相場の変動)
+import { marketTagHTML, mountMarketPanel } from '../market.js';   // daily market (相場の変動)
 import { mountTraderTab, refreshTraderTab, traderBuy } from './traders-ui.js';   // multiple traders + loyalty (src/traders.js)
 import * as H3D from '../hideout3d.js';
 import { roomEnter, roomLeave, roomFocus } from '../hideout3d.js';   // 3D hideout room behind the UI (src/hideout3d.js)
@@ -70,7 +71,7 @@ const MAP_NAME = '旧第七物流区画';
 const MAP_EN = 'LOGISTICS ZONE 7';
 const MODE_LABEL = { semi: '単発', auto: '連射', pump: 'ポンプ', burst: '点射', bolt: 'ボルト' };
 
-export const buyPrice = (d) => Math.round(d.price * (d.buyMul || 1.2) * marketBuyMult(d));   // loot follows the market (half swing)
+export const buyPrice = (d) => buyAmount(Object.keys(ITEMS).find((k) => ITEMS[k] === d));
 export const buyCount = (d) => (d.type === 'ammo' ? Math.max(1, Math.floor(d.stack / 2)) : 1);
 
 export function keyStats(d) {

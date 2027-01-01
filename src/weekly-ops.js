@@ -96,7 +96,7 @@ export function opsForWeek(wk = weekKey()) {
     const map = i === 0 || rnd() < 0.35 ? 'any' : MAP_ORDER[Math.floor(rnd() * MAP_ORDER.length)];
     const sum = rules.reduce((s, r) => s + RULES[r].score, 0);
     const mult = Math.min(2.5, Math.max(1.5, Math.round((1.35 + sum * 0.6) * 20) / 20));
-    const cash = Math.round((mult * 110000) / 5000) * 5000;
+    const cash = Math.round((mult * 80000) / 5000) * 5000;   // 初回 12〜20万
     const box = mult >= 2.4 ? 'sbox_valu' : BOX_ROT[(wk + i) % BOX_ROT.length];
     ops.push({ id: `${wk}-${i}`, idx: i, week: wk, rules, map, mult, reward: { cash, box } });
   }
@@ -270,7 +270,7 @@ export function weeklyRaidSettle(game, status, { foundValue = 0, kills = 0, xp =
   const res = { op, status, mult: m, ok: status === 'survived', rows: [], total: 0, xp: 0, first: null };
   if (res.ok) {
     const rec = wopsRec(P);
-    const findBonus = Math.min(600000, Math.round(foundValue * (m - 1)));
+    const findBonus = Math.min(200000, Math.round(foundValue * (m - 1) * 0.5));
     const killBonus = Math.round(kills * 2500 * (m - 1));
     const xpBonus = Math.round(xp * (m - 1));
     res.rows.push({ jp: '持ち帰り品の査定', en: 'FOUND IN RAID', note: `₵${fmt(foundValue)} × ${(m - 1).toFixed(2).replace(/0$/, '')}`, cash: findBonus });
