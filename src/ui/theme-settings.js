@@ -30,7 +30,7 @@ function html(raid) {
 export function mountThemeSettings(host, { raid = false, onSwitch, sfx } = {}) {
   const el = document.createElement('div'); host.prepend(el); const draw = () => { el.innerHTML = html(raid); }; draw();
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-ths]'); if (!b) return; const k = b.dataset.ths; let v = b.dataset.v; sfx?.('uiClick');
-    if (k === 'hudReset') { setPref('hudOp', {}); setPref('hudSz', {}); setPref('mmOpacity', 1); applyHud(); draw(); return; }
+    if (k === 'hudReset') { setPref('hudOp', {}); setPref('hudSz', {}); setPref('mmOpacity', 0.85); applyHud(); draw(); return; }
     v = v === 'true' ? true : v === 'false' ? false : k === 'uiScale' ? +v : v; if (k === 'uiNew') { if (v !== uiNew()) onSwitch ? onSwitch(v) : setTheme(k, v); return; }
     setTheme(k, v); draw(); if (k === 'uiScale') window.dispatchEvent(new Event('resize')); });
   el.addEventListener('input', (e) => { const r = e.target; if (r.dataset.thsR) { const k = r.dataset.k, v = +r.value; r.nextElementSibling.textContent = pct(v); if (r.dataset.thsR === 'op' && k === 'map') setPref('mmOpacity', v); else { const p = r.dataset.thsR === 'op' ? 'hudOp' : 'hudSz'; setPref(p, { ...prefs[p], [k]: v }); } applyHud(); } });
