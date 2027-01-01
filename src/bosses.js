@@ -715,7 +715,7 @@ export class BossDirector {
     }
     boss.boss = d.id;
     const TH = TIER_HP[opts.tier || raidTier()] || TIER_HP.normal;   // opts.tier: boss raid difficulty   // 機密 / 極秘: tougher bosses (and escorts)
-    if (TH.boss !== 1) boss.health = foeHealth(boss.K.hp * TH.boss, true);
+    if (TH.boss !== 1) boss.health = foeHealth(boss.K.hp * TH.boss * (boss.game?.wopsHpMul || 1), true);
     if (opts.tier) upgradeBotAmmo(boss, opts.tier);   // boss-raid difficulty: +1 enemy ammo level (bots.js)
     decorate(boss, d.look, true);
     const n = d.escorts[0] + Math.floor(Math.random() * (d.escorts[1] - d.escorts[0] + 1)) + (opts.escortAdd || 0);
@@ -732,7 +732,7 @@ export class BossDirector {
       }
       if (!e) continue;
       e.escortOf = d.id;
-      if (opts.hpMul || TH.escort !== 1) e.health = foeHealth(e.K.hp * (opts.hpMul || 1) * TH.escort);
+      if (opts.hpMul || TH.escort !== 1) e.health = foeHealth(e.K.hp * (opts.hpMul || 1) * TH.escort * (e.game?.wopsHpMul || 1));
       if (opts.tier) upgradeBotAmmo(e, opts.tier);
       decorate(e, d.look, false);
       escorts.push(e);

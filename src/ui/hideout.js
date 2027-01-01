@@ -566,6 +566,7 @@ export class Hideout {
     try {
       if (this.mode !== 'menu' || !beginTicket(this.game, kind, tier)) return;
       this.hide();
+      this.game.bossRaidPending = null; this.game.bossRaidTier = null;   // 支給・無料券はいつもの出撃。前に選んだボスレイドと参加費を持ち越さない
       this.game.startRaid?.(mapId);
       if (this.game.state !== 'raid') settleTicket(this.game);   // 始まらなければ装備を戻す（チケットは減っていない）
     } catch (e) { console.error(e); settleTicket(this.game); throw e; } finally { this.game.uncover?.(); }
