@@ -959,7 +959,7 @@ body.gz-radial-on #gz-toasts { opacity: .12; }   /* ammo / med wheel: the lower 
 .iz-name small { font-size: max(9.5px, var(--fmin, 0px)); color: var(--gz-faint); letter-spacing: .12em; }
 .iz-name b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iz-val { font-family: var(--gz-mono); font-size: max(10.5px, var(--fmin, 0px)); color: var(--gz-faint); }
-.iz-fee { font-family: var(--gz-mono); font-size: 13px; text-align: right; color: var(--gz-dim); }
+.iz-fee { font-family: var(--gz-mono); font-size: 13px; text-align: right; color: var(--gz-dim); white-space: nowrap; }
 .iz-on .iz-fee { color: var(--gz-amber-2); }
 .iz-note { padding-top: 8px; line-height: 1.55; }
 .dc-body { max-height: 62vh; overflow-y: auto; }

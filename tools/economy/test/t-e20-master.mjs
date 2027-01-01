@@ -97,6 +97,12 @@ await test('新3丁の専用品の製作: 1丁ぶんで討伐章6・90万', () =
   }
 });
 
+await test('どれでもよい遺品は、製作で指定される遺品を後に使う', () => {
+  const p = mk(), rid = F.FORGE.find((r) => r.id === 'f_poster').id;
+  for (const id of ['l_bossmedal', 'l_optic', 'l_suzuran']) p.stash.autoAdd(newItem(id));
+  assert.deepEqual(F.forge(p, rid).used.sort(), ['l_bossmedal', 'l_suzuran']);
+});
+
 MC.setMasterLiveForTest(false);
 for (const k of Object.keys(MASTER_PARTS)) delete ITEMS[k];
 done('t-e20-master');

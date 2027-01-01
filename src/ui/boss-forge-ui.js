@@ -32,7 +32,7 @@ export function openForge(game, hideout = game?.hideout) {
   w.addEventListener('click', async (e) => {
     e.stopPropagation(); if (e.target === w || e.target.closest('[data-a="close"]')) { close(); return; }
     const b = e.target.closest('[data-fg]'); if (!b) return; const r = FORGE.find((x) => x.id === b.dataset.fg);
-    if (!await uiConfirm(`「${nameOf(r)}」を製作しますか？`, { title: '討伐工房', titleEn: 'BOSS FORGE', ok: '製作する', sub: `${r.cost ? `製作費 ₵${r.cost.toLocaleString('ja-JP')}。` : ''}使う物：${r.need.map(([id, n]) => `${needName(id)} ×${n}`).join('、')}${r.need.some(([id]) => id === 'relic') ? '（遺品は安い物から使う）' : ''}` })) return;
+    if (!await uiConfirm(`「${nameOf(r)}」を製作しますか？`, { title: '討伐工房', titleEn: 'BOSS FORGE', ok: '製作する', sub: `${r.cost ? `製作費 ₵${r.cost.toLocaleString('ja-JP')}。` : ''}使う物：${r.need.map(([id, n]) => `${needName(id)} ×${n}`).join('、')}${r.need.some(([id]) => id === 'relic') ? '（どれでもよい遺品は、製作で指定されない物を先に、安い順に使う）' : ''}` })) return;
     const o = forge(p, r.id); if (!o.ok) { toast(o.why, 'warn'); return; }
     hideout?.sfx?.('buy'); toast(r.item || r.part ? `「${nameOf(r)}」が完成した — 受取ボックスに届いている` : `「${nameOf(r)}」が完成した`, 'good'); hideout?.onInvChange?.(); draw();
   });

@@ -35,8 +35,9 @@ export const have = (p, id) => pool(p, id).reduce((n, [, it]) => n + (it.count |
 export const owned = (p, r) => (r.skin ? p.skins.includes(r.skin) : r.decor ? ensureDecor(p).owned.includes(r.decor) : false);
 export const nameOf = (r) => (r.item || r.part ? ITEMS[r.item || r.part].name : r.skin ? `塗装「${SKINS[r.skin].name}」` : DECOR_BY_ID[r.decor].name);
 export const needName = (id) => (id === 'relic' ? 'ボスの遺品（どれでも）' : ITEMS[id].name);
-/** The relics that would go for `n` of them: the cheapest first. */
-const cheap = (L) => L.sort((a, b) => (ITEMS[a[1].id].price || 0) - (ITEMS[b[1].id].price || 0));
+/** The relics that would go for `n` of them: the ones no recipe names first (a wildcard must not eat what another piece asks for by name), then the cheapest. */
+const NAMED = new Set(FORGE.flatMap((r) => r.need.map(([id]) => id)));
+const cheap = (L) => L.sort((a, b) => NAMED.has(a[1].id) - NAMED.has(b[1].id) || (ITEMS[a[1].id].price || 0) - (ITEMS[b[1].id].price || 0));
 export function forgeState(p, r) { const need = r.need.map(([id, n]) => ({ id, n, have: have(p, id) })), own = owned(p, r); return { need, own, short: Math.max(0, (r.cost || 0) - (p.money || 0)), ok: !own && need.every((x) => x.have >= x.n) && (p.money || 0) >= (r.cost || 0) }; }
 export function forge(p, rid) {
   const r = FORGE.find((x) => x.id === rid), st = r && forgeState(p, r); if (!st?.ok) return { ok: false, why: st?.short ? '製作費が足りない' : '素材が足りない' };
