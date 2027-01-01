@@ -168,6 +168,7 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
     (root.querySelector('[data-tut-restart]')?.closest('.gz-set-row') || root.querySelector('.gz-set-fs'))?.after(cp);
     const inp = cp.querySelector('[data-coupon]');
     const go = () => {
+      if (game.rangeMode) { toast('射撃場・訓練の中ではクーポンは使えない', 'warn'); return; }   // 出る時にセーブが戻り、報酬が消える
       const r = redeemCoupon(game.profile, inp.value);
       sfx(r.ok ? 'buy' : 'uiClick'); toast(r.msg, r.ok ? 'good' : 'warn');
       if (r.ok) { inp.value = ''; try { game.hideout.updateHeader(true); game.hideout.refreshInventories(); } catch (e) { /* ignore */ } }

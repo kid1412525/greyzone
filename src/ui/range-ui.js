@@ -15,28 +15,37 @@ const SAVE_KEY = saveKey('greyzone_profile_v1');      // inventory.js save slot
 const SNAP_KEY = saveKey('greyzone_range_snapshot');
 
 // boot recovery: the tab was closed inside the range → put the pre-range profile back
+// 控えた後に別のタブが保存を進めていたら、古い控えでは戻さない。
+const SNAP_REV_KEY = `${SNAP_KEY}_rev`;
 try {
-  const s = localStorage.getItem(SNAP_KEY);
-  if (s) { localStorage.setItem(SAVE_KEY, s); localStorage.removeItem(SNAP_KEY); }
+  const s = localStorage.getItem(SNAP_KEY), r = localStorage.getItem(SNAP_REV_KEY);
+  if (s) {
+    if (r == null || +r === Profile.rev()) localStorage.setItem(SAVE_KEY, s);
+    localStorage.removeItem(SNAP_KEY); localStorage.removeItem(SNAP_REV_KEY);
+  }
 } catch (e) { /* */ }
 
 let snapshot = null, savedScav = false, abandonText = null;
 
 /** Put the profile aside (also on the disk, for a tab that is closed inside) … and take it back exactly as it was. The online duel uses the same (src/online/duel.js). */
 export function holdProfile(game) {
+  if (Profile.isStale()) { Profile.onStale?.(); return false; }   // 古いタブの内容を控えると、後で本番が巻き戻る
   const P = game.profile; try { P.save(); } catch (e) { /* */ }
   snapshot = JSON.stringify(P.toJSON());
-  try { localStorage.setItem(SNAP_KEY, snapshot); } catch (e) { /* */ }
+  try { localStorage.setItem(SNAP_KEY, snapshot); localStorage.setItem(SNAP_REV_KEY, String(Profile.rev())); } catch (e) { /* */ }
+  Profile.hold(true);
+  return true;
 }
 export function giveBackProfile(game) {
+  Profile.hold(false);
   if (snapshot) { try { game.profile = Profile.fromJSON(JSON.parse(snapshot)); game.profile.save(); } catch (e) { console.error(e); } }
-  snapshot = null; try { localStorage.removeItem(SNAP_KEY); } catch (e) { /* */ }
+  snapshot = null; try { localStorage.removeItem(SNAP_KEY); localStorage.removeItem(SNAP_REV_KEY); } catch (e) { /* */ }
 }
 
 export function enterRange(game, { quiet = false } = {}) {
   if (!game || game.state !== 'menu' || game.rangeMode) return false;
   const P = game.profile;
-  holdProfile(game);
+  if (!holdProfile(game)) return false;
   game.rangeMode = true;
   game.exitRange = () => exitRange(game);
   game.openRangeArmory = () => openRangeArmory(game);
