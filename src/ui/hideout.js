@@ -36,6 +36,8 @@ import { mountRanking } from './online-rank.js';
 import { onlineReady } from '../online/rank.js';
 import { mountRangeButton } from './range-ui.js';   // 射撃場 button next to DEPLOY (src/ui/range-ui.js)
 import { takeTicketChoice } from './ticket-box.js';
+import { takeSpecialChoice } from './special-box.js';
+import { specialOp } from '../special-op.js';
 import { RAID_TIERS } from '../high-rate.js';
 import { TICKET, beginTicket, settleTicket, ticketTier } from '../tickets.js';
 import { takeScavChoice, startScavRun } from '../scav.js';   // 略奪者として出撃 (scav run)
@@ -559,7 +561,8 @@ export class Hideout {
     const p = this.profile;
     this.sfx('uiClick');
     this.busy = true; const mapId = await openMapSelect(this.game, { sfx: (n) => this.sfx(n) }); this.busy = false;
-    const scav = takeScavChoice(), ticket = takeTicketChoice();
+    const scav = takeScavChoice(), ticket = takeTicketChoice(), special = takeSpecialChoice();
+    if (this.game) this.game.specialChoice = null;
     if (!mapId || this.mode !== 'menu') return;
     if (ticket) { await this.deployTicket(ticket.kind, mapId, ticket.tier); return; }
     if (scav) { this.busy = true; const go = await deployCheck(p, { sfx: (n) => this.sfx(n), scav: true }); this.busy = false; if (!go || this.mode !== 'menu') return; }
@@ -576,6 +579,12 @@ export class Hideout {
     }
     this.busy = true; const checked = await deployCheck(p, { sfx: (n) => this.sfx(n), onRepair: () => this.onInvChange() }); this.busy = false;
     if (!checked || this.mode !== 'menu') { if (this.game) this.game.weeklyOpChoice = null; return; }
+    if (special) {
+      const op = specialOp(special);
+      this.busy = true; const ok = await uiConfirm(`特別作戦「${op.name}」の入場料 ₵${op.fee.toLocaleString('ja-JP')} を払って出撃しますか？`, { title: '入場料', titleEn: 'ENTRY FEE', ok: '支払って出撃', sub: '払うのは出撃が始まった時。死んでも戻らない。' }); this.busy = false;
+      if (!ok || this.mode !== 'menu') return;
+      if (this.game) { this.game.weeklyOpChoice = null; this.game.specialChoice = special; }
+    }
     this.busy = true; const insured = await insuranceDialog(p, { sfx: (n) => this.sfx(n) }); this.busy = false;   // gear insurance (src/insurance.js)
     if (!insured || this.mode !== 'menu') return;
     try { this.game.saveProfile?.(); } catch (err) { console.error(err); }

@@ -52,6 +52,13 @@ export const SKINS = {
     desc: '深い青に塩の結晶が白く浮く。シーズンをやり直した者への記念品。' },
   s_verdigris: { name: '緑青', en: 'VERDIGRIS', price: 0, ach: true, unlock: 'シーズン報酬（ワイプを選択）', pattern: 'rust', base: '#3c5a4e', accent: '#7ac0a0', icon: '#5aa088', rough: 0.85, metal: 0.45,
     desc: '銅が長い年月で纏う青緑の錆。シーズンをやり直した者への記念品。' },
+  // 資金で買う限定塗装（拠点の「名品」、src/prestige.js）
+  lim_obsidian: { name: '黒曜', en: 'OBSIDIAN', price: 0, ach: true, unlock: '拠点の「名品」で購入', pattern: 'damascus', base: '#0a0a0c', accent: '#26262c', icon: '#3a3a44', rough: 0.15, metal: 0.9,
+    desc: '磨き上げた黒曜石のような鏡面。限定品。' },
+  lim_platinum: { name: '白金', en: 'PLATINUM', price: 0, ach: true, unlock: '拠点の「名品」で購入', pattern: 'filigree', base: '#cfd3d8', accent: '#5a6068', icon: '#e4e8ee', rough: 0.18, metal: 0.98,
+    desc: '白金の地に銀の唐草彫り。限定品。' },
+  lim_dawn: { name: '黎明', en: 'DAYBREAK', price: 0, ach: true, unlock: '拠点の「名品」で購入', pattern: 'kintsugi', base: '#2a1420', accent: '#ffb050', icon: '#f09850', rough: 0.28, metal: 0.85, glow: 0.8,
+    desc: '夜明けの色の地に、光の脈が走る。限定品。' },
   s_nightglass: { name: '夜硝子', en: 'NIGHTGLASS', price: 0, ach: true, unlock: 'シーズン報酬（ワイプを選択）', pattern: 'damascus', base: '#2a2440', accent: '#120f1e', icon: '#6a5aa0', rough: 0.25, metal: 0.8,
     desc: '紫紺の積層模様が硝子のように光る。シーズンをやり直した者への記念品。' },
 };

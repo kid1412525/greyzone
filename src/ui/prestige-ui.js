@@ -1,24 +1,36 @@
 // 拠点の「名品」の欄。
-import { PRESTIGE, ownedPrestige, buyPrestige } from '../prestige.js';
+import { PRESTIGE, LIMITED, OUTFITS, HALL, ownedPrestige, buyPrestige, useLook, outfitColor } from '../prestige.js';
+import { tintArms } from '../arm-rig.js';
 import { equipTitle, currentTitle } from '../achievements.js';
 import { uiConfirm, toast } from './inventory-ui.js';
 
 const yen = (v) => `₵ ${v.toLocaleString('ja-JP')}`;
 export function mountPrestige(host, hideout) {
   const p = hideout.profile;
+  const card = (x, body) => `<article class="gz-panel" style="padding:14px"><b>${x.name}</b>${body}<div style="margin:6px 0">${yen(x.price)}</div>`;
+  const buyBtn = (x) => `<button class="gz-btn gz-btn-primary" data-buy="${x.id}" ${p.money >= x.price ? '' : 'disabled'}>購入</button>`;
+  const grid = (html) => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:6px 0 14px">${html}</div>`;
+  const looks = (list, key) => list.map((x) => {
+    const has = ownedPrestige(p).includes(x.id), on = p.econ?.[key] === x.id;
+    return `${card(x, `<i style="display:block;width:100%;height:8px;margin:8px 0 0;background:${x.color}"></i>`)}${has ? `<button class="gz-btn" data-use="${on ? '' : x.id}" data-key="${key}">${on ? '外す' : '使う'}</button>` : buyBtn(x)}</article>`;
+  }).join('');
   const render = () => {
     const have = ownedPrestige(p), cur = currentTitle(p)?.id;
-    host.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:10px 0">${PRESTIGE.map((x) => `<article class="gz-panel" style="padding:14px">
-      <b>${x.name}</b><div style="opacity:.7;margin:4px 0 10px">称号「${x.title}」</div><div style="margin-bottom:8px">${yen(x.price)}</div>
-      ${have.includes(x.id) ? `<button class="gz-btn" data-title="${x.id}" ${cur === x.id ? 'disabled' : ''}>${cur === x.id ? '装着中' : '称号を付ける'}</button>` : `<button class="gz-btn gz-btn-primary" data-buy="${x.id}" ${p.money >= x.price ? '' : 'disabled'}>購入</button>`}</article>`).join('')}</div>`;
+    host.innerHTML = `<h4>超高額コレクション <small>${PRESTIGE.filter((x) => have.includes(x.id)).length} / ${PRESTIGE.length}</small></h4>
+      ${grid(PRESTIGE.map((x) => `${card(x, `<div style="opacity:.7;margin-top:4px">称号「${x.title}」</div>`)}${have.includes(x.id) ? `<button class="gz-btn" data-title="${x.id}" ${cur === x.id ? 'disabled' : ''}>${cur === x.id ? '装着中' : '称号を付ける'}</button>` : buyBtn(x)}</article>`).join(''))}
+      <h4>限定塗装 <small>武器の改造画面で適用</small></h4>
+      ${grid(LIMITED.map((x) => `${card(x, '')}${have.includes(x.id) ? '<button class="gz-btn" disabled>所持</button>' : buyBtn(x)}</article>`).join(''))}
+      <h4>衣装 <small>手袋と袖の色（見た目だけ）</small></h4>${grid(looks(OUTFITS, 'outfit'))}
+      <h4>展示室の内装 <small>コレクションルームの台座の布（次に読み込んだ時から）</small></h4>${grid(looks(HALL, 'hall'))}`;
   };
   host.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-title]'), b = e.target.closest('[data-buy]');
+    const t = e.target.closest('[data-title]'), b = e.target.closest('[data-buy]'), u = e.target.closest('[data-use]');
     if (t) { equipTitle(p, t.dataset.title); p.save(); hideout.updateHeader?.(); render(); }
+    if (u) { useLook(p, u.dataset.key, u.dataset.use || null); tintArms(outfitColor(p)); p.save(); render(); }
     if (!b) return;
-    const x = PRESTIGE.find((v) => v.id === b.dataset.buy);
+    const x = [...PRESTIGE, ...LIMITED, ...OUTFITS, ...HALL].find((v) => v.id === b.dataset.buy);
     if (!(await uiConfirm(`${x.name}を ${yen(x.price)} で購入しますか？`, { title: '購入確認', titleEn: 'PURCHASE', ok: '購入 / BUY' }))) return;
-    if (buyPrestige(p, x.id)) { p.save(); toast(`${x.name}を購入した。称号「${x.title}」が使える`, 'good'); hideout.onInvChange(); render(); }
+    if (buyPrestige(p, x.id)) { tintArms(outfitColor(p)); p.save(); toast(`${x.name}を購入した`, 'good'); hideout.onInvChange(); render(); }
   });
   render();
 }

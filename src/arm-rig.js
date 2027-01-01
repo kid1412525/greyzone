@@ -102,6 +102,8 @@ export function armMats(pre = '') {
   };
   return { glove: mk('glove'), sleeve: mk('sleeve', { side: THREE.DoubleSide }) };
 }
+/** 衣装（src/prestige.js）: 作業服の手袋と袖の色。 */
+export function tintArms(color) { const M = armMaterials(); M.glove.color.set(color); M.sleeve.color.set(color); }
 /** Work clothes, shared by all arms. Called once at start-up so the images are ready with the model. */
 export const armMaterials = () => (MATS ||= armMats());
 const ARMS = new Set(); let OUTFIT = null;

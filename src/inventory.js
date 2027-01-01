@@ -8,7 +8,7 @@ import { ITEMS, LOOT_TABLES, def, normId, migrateAmmoIds } from './items.js';
 import { cleanGunPresets } from './gun-presets.js';   // gunsmith build presets
 import { pouchesOf } from './container-rules.js';
 import { refValue, sellAmount, tuneKey } from './economy.js';
-import { tableK, redGunK, scaleRolls } from './supply.js';
+import { tableK, redGunK, scaleRolls, PART_ADD, KEY_WEIGHT } from './supply.js';
 import { saveKey, newEcon, OLD_KEY_USES } from './econ-save.js';
 import { rarityOf } from './rarity.js';
 import { rateWeight, raidTier, highRate, raidMap, sawMelee, mapRare } from './high-rate.js';   // ハイレートマッチ: rarer loot   // daily market swings for loot sell prices
@@ -564,13 +564,15 @@ function redBoost(tableName, t) {
   return k;
 }
 
+let PARTS = null;
+const partPool = () => (PARTS ||= Object.keys(ITEMS).filter((id) => ITEMS[id].type === 'mod' && !ITEMS[id].noTrade && !ITEMS[id].bossOnly && !ITEMS[id].retired && (rarityOf(id) === 2 || rarityOf(id) === 3)));
 export function generateLoot(tableName, rnd = Math.random, bonus = 0, roomK = 1) {
   const t = LOOT_TABLES[tableName];
   const grid = new Grid(t.gw, t.gh), tier = raidTier();
   const base = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1)) + bonus;
   const rolls = scaleRolls(base, tableK(tableName, tier) * roomK, rnd) + (tier === 'zetsumitsu' ? 2 : 0);   // 絶密: 追加の2抽選
   const redK = redBoost(tableName, t);
-  const list = t.items.map((e) => { const k = redGunK(e[0], tableName, tier); return k === 1 ? e : [e[0], e[1] * k, ...e.slice(2)]; });
+  const list = t.items.map((e) => { const k = redGunK(e[0], tableName, tier) * (ITEMS[e[0]]?.type === 'key' ? KEY_WEIGHT[tier] || 1 : 1); return k === 1 ? e : [e[0], e[1] * k, ...e.slice(2)]; });
   const picked = [];
   for (let i = 0; i < rolls; i++) {
     const e = weightedPick(list, rnd, redK);
@@ -583,6 +585,7 @@ export function generateLoot(tableName, rnd = Math.random, bonus = 0, roomK = 1)
     if (d.type === 'weapon') { opts.loaded = Math.floor(rnd() * d.mag); }
     picked.push(newItem(id, opts));
   }
+  if (PART_ADD[tableName]) for (let i = scaleRolls(1, PART_ADD[tableName], rnd); i > 0; i--) { const pool = partPool(); picked.push(newItem(pool[Math.floor(rnd() * pool.length)])); }   // 工具箱・武器ケースの青・紫の部品
   // red prizes go in first so a bulky one is never squeezed out by the rest of the roll
   const area = (it) => def(it).w * def(it).h;
   picked.sort((a, b) => isRedPrize(b.id) - isRedPrize(a.id) || area(b) - area(a));

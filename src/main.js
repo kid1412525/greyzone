@@ -57,6 +57,9 @@ import { drawJackpot, placeJackpot } from './jackpot.js';
 import { units, carried as ledgerCarried, settle as ledgerSettle, addRecord, takeCosts, replaceCost } from './raid-ledger.js';
 import { ledgerResultUI } from './ui/ledger-ui.js';
 import { settleTicket, ticketRecover, useTicket, refreshTickets } from './tickets.js';
+import { specialStart, specialSettle } from './special-op.js';
+import { outfitColor } from './prestige.js';
+import { tintArms } from './arm-rig.js';
 import { ITEMS, def } from './items.js';
 import { rarityOf } from './rarity.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
@@ -136,6 +139,7 @@ class Game {
     let warned = -1e9;   // storage full / blocked: say so instead of losing the progress in silence
     Profile.onSaveFail = () => { const t = performance.now(); if (t - warned < 60000) return; warned = t; import('./ui/inventory-ui.js').then((m) => m.toast('セーブできなかった — ブラウザの保存領域が一杯か、保存が禁止されている。設定の「セーブの引っ越し」で書き出しておくと安全', 'bad')); };
     this.profile = ticketRecover(scavRecover(Profile.load()));   // a reload mid scav run gives the real loadout back (src/scav.js)
+    tintArms(outfitColor(this.profile));
     this.bootEconomy();
     try {   // item sizes can change between versions → re-place anything that no longer fits
       const moved = fixNesting(this.profile) + repairProfileGrids(this.profile);   // no bag-in-bag, then re-place resized items / rig pouches
@@ -512,7 +516,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
@@ -591,6 +595,7 @@ class Game {
     rankAfterRaid(this);   // online ranking (src/online/rank.js; does nothing until a server is set up and the player joined)
     this.bosses.onRaidEnd(status);   // boss trophies carried out → melee unlocks; hide banner
     this.squad.onRaidEnd(status, extra);   // squadmates near the extract bring back a loot share (src/squad.js)
+    { const op = specialSettle(this, status); if (op) setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`特別作戦「${op.name}」達成。称号「${op.title}」を得た`, 'good')), 2400); }
     const issued = !!(this.scavRun || this.ticketRun);
     const ledgerNow = ledgerCarried(P), ledgerEnd = units(ledgerNow);
     const scavRes = this.scavRun ? scavSettle(this, status) : null;   // scav run: haul → stash, real loadout back

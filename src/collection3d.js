@@ -14,6 +14,7 @@
 // Points cloud for the sparkles, fake spotlights (additive cones / light pools), 1–2 real lights.
 // hideout3d.js owns the camera, input and the collection-mode UI; this file owns the hall.
 // ============================================================
+import { hallColor } from './prestige.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ITEMS } from './items.js';
@@ -418,6 +419,7 @@ export class CollectionHall {
       pool: basic({ map: glow, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }),
       hit: basic({ visible: false }),
     };
+    const hc = hallColor(this.profile); if (hc) this.C.velvet.color.set(hc);   // 展示室の内装（src/prestige.js）
     // model material set (passed to the model builders)
     const gem = (hex) => this.tintMat(`gem:${hex}`, () => std({ color: new THREE.Color(hex), roughness: 0.06, metalness: 0.35, emissive: new THREE.Color(hex).multiplyScalar(0.18), flatShading: true }));
     this.MM = {

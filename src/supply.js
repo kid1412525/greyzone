@@ -14,12 +14,19 @@ export const AIR_TABLES = new Set(['airdrop', 'convoy']);
 const RED_GUNS = new Set(['w_m7', 'w_mrad', 'w_kb']);
 export const RED_GUN_KEEP = 0.6;   // 変更前の自然供給に対する割合
 const LOW_TABLES = new Set(['toolbox', 'weaponbox']);   // もともと箱の目安に届かないので減らさない
-export const tableK = (name, tier) => (LOW_TABLES.has(name) ? 1 : (SUPPLY[tier] || SUPPLY.normal)[AIR_TABLES.has(name) ? 'air' : 'box']);
+export const tableK = (name, tier) => (LOW_TABLES.has(name) ? 1 : (SUPPLY[tier] || SUPPLY.normal)[AIR_TABLES.has(name) ? 'air' : 'box'] * (PART_PAYS[name] || 1));
+/** 工具箱と武器ケースに足す青・紫の部品の数（平均）。端数は確率で1つ増える。 */
+export const PART_ADD = { toolbox: 1.1, weaponbox: 2 };
+/** 足した分を引く箱（書類棚と軍用物資箱の抽選回数の倍率） */
+export const PART_PAYS = { filing: 0.6, military: 0.6 };
 /** 赤い銃の重みの倍率。回数が減った分を戻して、生成数が前の 0.6 倍になるようにする。 */
 export function redGunK(id, name, tier) {
   if (!RED_GUNS.has(id)) return 1;
   return RED_GUN_KEEP / tableK(name, tier);
 }
+
+/** 箱の表の鍵の重みの倍率。鍵の売上の割合（目標10〜20%）を、買取の上限を変えずに合わせる。上着の追加鍵（12.5%）は変えない。 */
+export const KEY_WEIGHT = { normal: 1.7, kimitsu: 1.7, gokuhi: 1.2, zetsumitsu: 1 };
 
 /** 回数の端数は確率で切り上げる。k が 1 の時は乱数を使わない。 */
 export function scaleRolls(n, k, rnd) {

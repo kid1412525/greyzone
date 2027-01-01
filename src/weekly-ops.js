@@ -232,7 +232,7 @@ export function weeklyRaidStart(game, mapId) {
   setTimeout(() => ACTIVE && game.state === 'raid' && game.hud?.toast?.(`特殊作戦「${opName(op)}」— 脱出で報酬 ×${op.mult.toFixed(2).replace(/0$/, '')}`, 'warn'), 2000);
   return op;
 }
-function ensureBoss(game, mapId) {
+export function ensureBoss(game, mapId) {
   try {
     const dir = game.bosses;
     if (dir?.squads?.some((S) => S.boss?.alive)) return;
