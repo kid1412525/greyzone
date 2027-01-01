@@ -77,7 +77,7 @@ const SPOTS = {
   settings: { p: [-5.4, 1.75, -0.2], t: [-10, 1.1, -2.6], fov: 58 },
   result: { p: [0, 1.9, 4.4], t: [0, 1.35, -6], fov: 56 },
   view: { p: [0, 2.4, 4.6], t: [0, 1.1, -3.4], fov: 68 },
-  home: { p: [0, 1.1, 0.9], t: [0, 0.98, -2.5], fov: 40 }, gear: { p: [0.8, 1.1, 1.0], t: [0.8, 0.98, -2.5], fov: 40 }, chara: { p: [0, 1.1, 0.9], t: [0, 0.98, -2.5], fov: 40 },   // 自分の3D人物 (src/ui/home-actor.js)
+  home: { p: [-0.95, 1.1, 0.9], t: [-0.95, 0.98, -2.5], fov: 40 }, gear: { p: [-0.15, 1.1, 1.0], t: [-0.15, 0.98, -2.5], fov: 40 }, chara: { p: [-0.95, 1.1, 0.9], t: [-0.95, 0.98, -2.5], fov: 40 },   // 自分の3D人物 (src/ui/home-actor.js)
   collection: { p: [8.2, 1.74, HALL.zc], t: [13.5, 1.5, HALL.zc], fov: 62 },   // in front of the doorway (the fly path into the hall passes here)
 };
 

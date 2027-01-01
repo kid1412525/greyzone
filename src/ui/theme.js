@@ -10,6 +10,9 @@ export const FX_LEVELS = [['off', 'オフ'], ['lite', '軽量'], ['std', '標準
 export const uiNew = () => prefs.uiNew !== false;
 /** 新しい画面の倍率。従来の画面では 1。 */
 export const uiZoom = () => (uiNew() ? +prefs.uiScale || 1 : 1);
+/** Tab と戦闘中の表示は、大きい倍率でも重ならない大きさまでにする。 */
+const fit = (w, h) => Math.min(uiZoom(), Math.max(1, Math.min(innerWidth / w, innerHeight / h)));
+export const tabZoom = () => fit(1230, 640), hudZoom = () => fit(1080, 620);
 /** el の中の 1px が画面の何 px か(zoom を含む)。 */
 export function zoomOf(el) { const w = el?.offsetWidth; return w ? el.getBoundingClientRect().width / w || 1 : uiZoom(); }
 /** 画面の遷移の長さ(ms)。 */
@@ -20,11 +23,12 @@ const subs = new Set();
 export const onTheme = (f) => { subs.add(f); return () => subs.delete(f); };
 export function applyTheme() {
   const b = document.body, h = document.documentElement; if (!b) return;
-  b.classList.toggle('u-new', uiNew()); h.style.setProperty('--u-z', uiZoom());
+  b.classList.toggle('u-new', uiNew()); h.style.setProperty('--u-z', uiZoom()); fitZoom();
   for (const [k] of FX_LEVELS) b.classList.toggle('u-fx-' + k, prefs.fxLevel === k);
   h.style.setProperty('--u-t', fxMs() + 'ms');
   for (const f of subs) try { f(); } catch (e) { console.error(e); }
 }
+function fitZoom() { const s = document.documentElement.style; s.setProperty('--u-zt', tabZoom()); s.setProperty('--u-zh', hudZoom()); }
 export function setTheme(k, v) { setPref(k, v); applyTheme(); }
 
 // ---------------------------------------------------------------- 金額
@@ -78,4 +82,5 @@ export const lockHTML = (need, now = '') => `<span class="u-lock">${icon('lock')
 export const lockLevel = (need, lv) => lockHTML(`レベル ${need} で解放`, `現在 レベル ${lv}・あと ${need - lv}`);
 export const lockMoney = (need, have, what = '資金') => lockHTML(`${what} ${money(need)} が必要`, `現在 ${money(have)}・不足 ${money(need - have)}`);
 
+if (typeof window !== 'undefined') window.addEventListener('resize', fitZoom);
 applyTheme(); if (typeof document !== 'undefined' && !document.body) document.addEventListener('DOMContentLoaded', applyTheme, { once: true });

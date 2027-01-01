@@ -4,7 +4,7 @@
    本文15〜17 / 補足13〜14 / 金額16〜20 / 題26〜32px。
    body.u-new の下だけに効く(従来の画面はそのまま)。
    ============================================================ */
-:root { --u-z: 1; --u-t: 200ms; }
+:root { --u-z: 1; --u-zt: 1; --u-zh: 1; --u-t: 200ms; }
 body.u-new {
   --u-bg: #09090a; --u-panel: rgba(14, 14, 16, .93); --u-panel-2: #1b1b1e; --u-panel-3: #26262a;
   --u-line: rgba(255, 255, 255, .10); --u-line-2: rgba(255, 255, 255, .20); --u-line-3: rgba(255, 255, 255, .36);
@@ -26,6 +26,7 @@ body.u-new {
 /* ---- 倍率 */
 body.u-new .gz-hideout, body.u-new #inv-root > .gz-inv, body.u-new #inv-root > .gz-cwin, body.u-new .gz-modal-wrap, body.u-new #gz-toasts,
 body.u-new .gz-tt, body.u-new .gz-menu, body.u-new .gz-ghost, body.u-new .gz-mp-wrap, body.u-new .gz-qm-wrap { zoom: var(--u-z); }
+body.u-new #inv-root > .gz-inv.gz-inv-raid { zoom: var(--u-zt); }
 body.u-new .gz-modal-wrap > .gz-modal { max-width: calc(96vw / var(--u-z)); max-height: calc(94vh / var(--u-z)); overflow: auto; }
 
 /* ---- 印・文字 */

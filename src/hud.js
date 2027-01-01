@@ -14,7 +14,7 @@ import { capOf as maxDurOf } from './repair.js';
 import { hintHTML, bindKey } from './settings.js';
 import { SoundHud } from './sound-hud.js';
 import { initHudNew, tickHudNew, lockText } from './ui/hud-new.js';   // 新しい並び・追跡依頼・拾った金額
-import { uiNew, uiZoom } from './ui/theme.js';
+import { uiNew, hudZoom } from './ui/theme.js';
 import { radialHTML, radialCenterHTML } from './hud-radial.js';   // 弾種 / 医薬品 radial menus
 import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
 
@@ -289,7 +289,7 @@ export class HUD {
   }
 
   drawCompass(yaw) {
-    const c = this.ctx, W = 520, H = 44, dpr = Math.min(3, (window.devicePixelRatio || 1) * uiZoom());
+    const c = this.ctx, W = 520, H = 44, dpr = Math.min(3, (window.devicePixelRatio || 1) * hudZoom());
     if (this._cDpr !== dpr) { this._cDpr = dpr; c.canvas.width = W * dpr; c.canvas.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }   // sharp on HiDPI / phones
     c.clearRect(0, 0, W, H);
     const grad = c.createLinearGradient(0, 0, W, 0);

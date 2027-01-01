@@ -12,7 +12,7 @@ import { buildWeaponModel, disposeModel, fetchWeapon } from '../weapons.js';
 import { weaponModelsGen } from '../weapon-models.js';
 import { prefs } from '../settings.js';
 
-const TABS = new Set(['home', 'gear', 'chara']), AT = new THREE.Vector3(0, 0, -2.5), FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
+const TABS = new Set(['home', 'gear', 'chara']), AT = new THREE.Vector3(-0.95, 0, -2.5), FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** 時間帯ごとの主光と縁の光。 */
 const hourLight = (h = new Date().getHours()) => (h >= 5 && h < 9 ? [0xffdfc0, 0x9fc0ff, '朝'] : h >= 9 && h < 16 ? [0xfff4e4, 0xbcd4ff, '昼'] : h >= 16 && h < 19 ? [0xffcf9a, 0x8fa8ff, '夕'] : [0xffe6c6, 0x86a6ff, '夜']);
@@ -23,8 +23,8 @@ export class HomeActor {
     this.room = room; this.on = false; this.v = null; this.sig = ''; this.t = 0; this.yaw = this.yawWant = 0.16; this.zoom = this.zoomWant = 0; this.aim = false; this.mx = 0; this.my = 0; this.calm = 0; this.idle = null; this.idleT = 9;
     this.g = new THREE.Group(); this.g.position.copy(AT); this.g.visible = false; room.scene.add(this.g); this.turn = new THREE.Group(); this.g.add(this.turn);
     const [k, r] = hourLight();   // 明かりは最初から置く(後から足すと部屋中の材質を作り直すことになる)
-    this.key = new THREE.SpotLight(k, 0, 9, 0.5, 0.9, 1.5); this.key.position.set(1.5, 3.1, 1.5); this.key.target.position.set(0, 1.05, AT.z); this.rim = new THREE.SpotLight(r, 0, 7, 0.62, 0.9, 1.5); this.rim.position.set(-1.7, 2.9, AT.z - 1.7); this.rim.target.position.set(0, 1.2, AT.z);
-    this.fill = new THREE.PointLight(0xf3ead8, 0, 5, 1.6); this.fill.position.set(-1.6, 1.2, AT.z + 1.9); for (const L of [this.key, this.rim, this.fill]) room.scene.add(L); room.scene.add(this.key.target, this.rim.target);
+    this.key = new THREE.SpotLight(k, 0, 9, 0.5, 0.9, 1.5); this.key.position.set(AT.x + 1.5, 3.1, AT.z + 3); this.key.target.position.set(AT.x, 1.05, AT.z); this.rim = new THREE.SpotLight(r, 0, 7, 0.62, 0.9, 1.5); this.rim.position.set(AT.x - 1.7, 2.9, AT.z - 1.7); this.rim.target.position.set(AT.x, 1.2, AT.z);
+    this.fill = new THREE.PointLight(0xf3ead8, 0, 5, 1.6); this.fill.position.set(AT.x - 1.6, 1.2, AT.z + 1.9); for (const L of [this.key, this.rim, this.fill]) room.scene.add(L); room.scene.add(this.key.target, this.rim.target);
     if (room.hi) { this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -0.0006; this.key.shadow.normalBias = 0.02; this.key.shadow.camera.near = 1; this.key.shadow.camera.far = 7; }
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), gr = c.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.45, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
     this.tex = new THREE.CanvasTexture(cv); this.mats = [new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false }), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd9c090).multiplyScalar(0.55), transparent: true, opacity: 0.55, depthWrite: false })];

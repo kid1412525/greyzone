@@ -16,7 +16,7 @@ function html(raid) {
   const n = uiNew();
   return `<section class="ths"><h3>画面と文字</h3>
     ${raid ? '' : row('画面の種類', '従来の画面へはいつでも戻せる。持ち物や進行は変わらない', seg('uiNew', [[true, '新しい画面'], [false, '従来の画面']], n))}
-    ${n ? `${row('画面の倍率', '文字とボタンの大きさ', seg('uiScale', UI_SCALES.map((v) => [v, pct(v)]), prefs.uiScale || 1))}
+    ${n ? `${row('画面の倍率', '文字とボタンの大きさ。戦闘中と持ち物画面は重ならない大きさまで', seg('uiScale', UI_SCALES.map((v) => [v, pct(v)]), prefs.uiScale || 1))}
     ${row('演出の量', '画面が切り替わる時の動き。オフは動きなし', seg('fxLevel', FX_LEVELS, prefs.fxLevel))}
     ${row('ホームの人物の動き', 'オフにすると呼吸・視線・しぐさを止めて軽くする', seg('homeFx', [[true, 'オン'], [false, 'オフ']], prefs.homeFx !== false))}
     <h3>戦闘中の表示</h3>

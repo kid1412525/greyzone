@@ -7,12 +7,12 @@ import { icon, moneyShort, money, lockHTML, setTheme, lockMoney } from './theme.
 import { esc } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { def } from '../items.js';
-import { itemValue, SLOT_LABEL } from '../inventory.js';
+import { SLOT_LABEL } from '../inventory.js';
 import { rarityColor, rarityOf } from '../rarity.js';
 import { wstats } from '../mods.js';
 import { capOf } from '../repair.js';
 import { prefs } from '../settings.js';
-import { TASKS, TASK, GIVERS, taskStatus, activeTasks, allDone, objLabel, objProgress, objN } from '../tasks.js';
+import { TASKS, TASK, taskStatus, activeTasks, objLabel, objProgress, objN } from '../tasks.js';
 import { goalsReadyCount } from '../goals.js';
 import { achNewCount } from '../achievements.js';
 import { ensureBase, fundPending } from '../base.js';

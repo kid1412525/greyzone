@@ -14,7 +14,7 @@ import './ui.css';
 import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
 import { Grid, newItem, newStacks, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
 import { itemIcon, slotGlyph } from './icons.js';
-import { uiZoom, zoomOf, uiNew, moneyShort } from './theme.js';
+import { uiZoom, tabZoom, zoomOf, uiNew, moneyShort } from './theme.js';
 import { gearHTML, gearCell, handleGearClick, pickGear, markGear, slotReason } from './gear-screen.js';   // 新しい装備画面
 import { keyOpensText } from '../keys.js';
 import { collectTipRow } from './collect-tip.js';   // コレクション品 row
@@ -587,7 +587,7 @@ export class InventoryUI {
   // ---------------------------------------------------------- rendering
   computeCell() {
     if (this.layout === 'gear' && this.mode === 'stash') return gearCell(this);
-    const Z = uiZoom(), W = this.mode !== 'raid' && uiNew() ? (this.root.clientWidth || window.innerWidth) + 44 : window.innerWidth / Z, H = window.innerHeight / Z;
+    const Z = this.mode === 'raid' ? tabZoom() : uiZoom(), W = this.mode !== 'raid' && uiNew() ? (this.root.clientWidth || window.innerWidth) + 44 : window.innerWidth / Z, H = window.innerHeight / Z;
     // middle column width in cells: widest of rig / backpack / pockets (wide rigs & big packs exist)
     const eq = this.profile.equip;
     const midW = Math.max(5, eq.rig?.grid?.w || 0, eq.backpack?.grid?.w || 0, this.profile.pockets?.w || 0, this.profile.secure?.w || 0, this.profile.keys?.w || 0);

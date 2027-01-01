@@ -7,7 +7,7 @@ import './gear-screen.css';
 import { def } from '../items.js';
 import { SLOT_LABEL, slotAccepts, itemValue, meleeItem } from '../inventory.js';
 import { rarityColor, rarityOf } from '../rarity.js';
-import { wstats, modCount } from '../mods.js';
+import { wstats } from '../mods.js';
 import { capOf } from '../repair.js';
 import { itemIcon, slotGlyph } from './icons.js';
 import { loadoutBarHTML } from './loadout-bar.js';
@@ -26,10 +26,10 @@ export function slotReason(slot, it) {
 }
 /** 品が入る部位。 */
 const fits = (it) => SLOTS.filter((s) => slotAccepts(s, it));
-const isWide = (ui) => (ui.root.clientWidth || 1196) >= 1500;
+const isWide = (ui) => (ui.root.clientWidth || 1196) >= 1640;
 /** マスの大きさ。右の板の幅から決める。 */
 export function gearCell(ui) {
-  const W = ui.root.clientWidth || 1196, w = isWide(ui) ? (W - 610 - 400 - 60) / (ui.profile.stash.w + 1.5) : (W - Math.max(300, Math.min(610, W * 0.505)) - 52) / (ui.profile.stash.w + 1.5); return Math.round(Math.max(34, Math.min(54, w)));
+  const W = ui.root.clientWidth || 1196, w = isWide(ui) ? (W - 610 - 400 - 60) / (ui.profile.stash.w + 1.5) : (W - Math.max(300, Math.min(610, W < 1000 ? 300 : W * 0.505)) - 52) / (ui.profile.stash.w + (W < 1000 ? 2.4 : 1.5)); return Math.round(Math.max(34, Math.min(54, w)));
 }
 
 function slotHTML(ui, s) {
@@ -66,7 +66,7 @@ export function gearHTML(ui, api) {
     </section>
     ${wide ? `<section class="gs-mid"><header class="gs-h"><h2 class="u-h2">持ち物</h2></header>${carry}</section>` : ''}
     <section class="gs-side">
-      <header class="gs-h"><div class="u-seg">${TABS.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-gs-tab="${k}">${n}</button>`).join('')}</div><span class="u-sub">F 倉庫⇄装備 ・ R 回転 ・ 右クリック 操作</span></header>
+      <header class="gs-h"><div class="u-seg">${TABS.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-gs-tab="${k}">${n}</button>`).join('')}</div><span class="u-sub gs-keys">F 倉庫⇄装備 ・ R 回転 ・ 右クリック 操作</span></header>
       <div class="gs-body ${cur}">${cur === 'carry' ? carry : cur === 'sets' ? sets : api.stash()}</div>
       <div data-gs-strip>${stripHTML(ui)}</div>
     </section>

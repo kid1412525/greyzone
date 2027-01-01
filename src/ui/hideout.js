@@ -267,7 +267,7 @@ export class Hideout {
     if (f) {
       const used = p.stash.items.reduce((s, it) => { const z = sizeOf(it); return s + z.w * z.h; }, 0);
       const bx = boxCellsIn(p.stash);   // stash boxes: cells used / total inside them
-      f.textContent = `STASH ${used} / ${p.stash.w * p.stash.h} マス使用${bx.cap ? ` · ボックス内 ${bx.used} / ${bx.cap} マス` : ''} · 倉庫価値 ₵ ${fmt(p.stash.value())}`;
+      f.textContent = `${uiNew() ? '倉庫' : 'STASH'} ${used} / ${p.stash.w * p.stash.h} マス使用${bx.cap ? ` · ボックス内 ${bx.used} / ${bx.cap} マス` : ''} · 倉庫価値 ₵ ${fmt(p.stash.value())}`;
     }
   }
 
