@@ -26,11 +26,13 @@ export const countIn = (grids, id) => grids.reduce((a, g) => a + g.items.reduce(
 export function checks(p) {
   const use = [p.equip.rig?.grid, p.pockets].filter(Boolean), all = p.carryGrids(), L = [];
   const n = (id) => countIn(use, id), idsOf = (f) => Object.entries(ITEMS).filter(([, d]) => !d.retired && f(d)).map(([id]) => id), stock = (id) => countIn(stashGrids(p), id);
+  const ammoIds = (cal) => idsOf((a) => a.type === 'ammo' && a.caliber === cal), taken = {};   // taken: 同じ弾を使う前の銃が受け持つ発数（MP5とM17などを二重に数えない）
   if (!p.equip.primary) L.push({ k: 'gun', name: 'メイン武器', note: p.equip.secondary ? '持っていない（サブ武器だけ）' : '銃を1つも持っていない', st: p.equip.secondary ? 'low' : 'none' });
   for (const slot of ['primary', 'secondary']) {
     const w = p.equip[slot], d = w && def(w); if (!d?.caliber) continue;
-    const mag = wstats(w).mag || d.mag || 1, want = Math.min(slot === 'primary' ? 180 : 60, Math.ceil(mag * (slot === 'primary' ? 4 : 2) / 10) * 10), ids = idsOf((a) => a.type === 'ammo' && a.caliber === d.caliber), have = ids.reduce((a, id) => a + n(id), 0), id = w.ammoType || ids[0], a = ITEMS[id];
-    L.push({ k: 'ammo:' + slot, tab: 'ammo', name: `${d.short || d.name} の弾`, note: `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i>${esc(a?.short || '')} ・ 装填 ${w.loaded || 0}/${mag} ・ 目安 ${want}発`, n: have, unit: '発', st: !have ? 'none' : have < want ? 'low' : 'ok', id, step: 30, load: (w.loaded || 0) < mag ? `${slot}:${id}` : '' });
+    const mag = wstats(w).mag || d.mag || 1, want = Math.min(slot === 'primary' ? 180 : 60, Math.ceil(mag * (slot === 'primary' ? 4 : 2) / 10) * 10), ids = ammoIds(d.caliber), pool = ids.reduce((a, id) => a + n(id), 0), have = Math.max(0, pool - (taken[d.caliber] || 0)), id = w.ammoType || ids[0], a = ITEMS[id];
+    L.push({ k: 'ammo:' + slot, tab: 'ammo', name: `${d.short || d.name} の弾`, note: `<i class="gz-pk-lv" style="--rar:${rarityColor(id)}">Lv${rarityOf(id) + 1}</i>${esc(a?.short || '')} ・ 目安 ${want}発${d.caliber in taken ? '（メインの分を除く）' : ''}`, n: have, unit: '発', st: !have ? 'none' : have < want ? 'low' : 'ok', id, step: 30, load: (w.loaded || 0) < mag ? `${slot}:${id}` : '' });
+    taken[d.caliber] = (taken[d.caliber] || 0) + want;
   }
   const med = (k, name, f, tab, st0 = 'none') => {
     const ids = idsOf((d) => d.type === 'med' && f(d)), have = ids.filter((id) => n(id) > 0), c = have.reduce((a, id) => a + n(id), 0);
@@ -44,6 +46,18 @@ export function checks(p) {
   const bad = worn.map(([s, it]) => part(s, it)).filter(Boolean); L.push({ k: 'armor', name: '防具', note: bad.length ? bad.map((b) => b[0]).join(' ・ ') : '耐久は十分', st: bad.some((b) => b[1] === 'none') ? 'none' : bad.length ? 'low' : 'ok' });
   const outside = all.filter((g) => !use.includes(g) && g !== p.secure && g !== p.keys).reduce((a, g) => a + g.items.filter((it) => ['ammo', 'med'].includes(def(it).type)).length, 0);
   return { L, outside };
+}
+
+/** 弾の置き場所。弾の口径ごとに1行（同じ弾の銃はまとめる）: loaded 装填済み / ready リグ・ポケット / bag バックパック等 / stash 倉庫。 */
+export function ammoPlaces(p) {
+  const use = [p.equip.rig?.grid, p.pockets].filter(Boolean), bag = p.carryGrids().filter((g) => g && !use.includes(g) && g !== p.keys), rows = new Map();
+  for (const slot of ['primary', 'secondary']) {
+    const w = p.equip[slot], d = w && def(w); if (!d?.caliber) continue;
+    const r = rows.get(d.caliber) || { caliber: d.caliber, guns: [], loaded: 0, ready: 0, bag: 0, stash: 0 };
+    r.guns.push(d.short || d.name); r.loaded += w.loaded || 0; rows.set(d.caliber, r);
+  }
+  for (const r of rows.values()) for (const [id, a] of Object.entries(ITEMS)) if (a.type === 'ammo' && a.caliber === r.caliber) { r.ready += countIn(use, id); r.bag += countIn(bag, id); r.stash += countIn(stashGrids(p), id); }
+  return [...rows.values()];
 }
 
 // ------------------------------------------------------------ 補充
@@ -172,9 +186,9 @@ function restockBody(p, no, dry, trades) {
   return res;
 }
 
-/** 下見。何も変えない。 */
-export function restockPlan(p, { no = null } = {}) {
-  const c = cloneOf(p);
+/** 下見。何も変えない。funds: 所持金がこの額だったとして数える（全部そろえる時の全額を出す時に使う）。 */
+export function restockPlan(p, { no = null, funds = null } = {}) {
+  const c = funds == null ? cloneOf(p) : Profile.fromJSON(JSON.parse(JSON.stringify({ ...p.toJSON(), money: funds })));
   try { return withShortfall(runRestock(c, no, true), c.money); }
   finally { ensureTraders(p); }   // traders.js が見ているプロフィールを本物へ戻す
 }

@@ -7,7 +7,8 @@
 import './prep-home.css';
 import './restock.css';
 import { ITEMS, def } from '../items.js';
-import { checks } from '../restock.js';
+import { checks, ammoPlaces } from '../restock.js';
+import { mapKeys, prepCost } from '../prep-info.js';
 import { mapMeta, MAP_ORDER } from '../maps/index.js';
 import { prefs, setPref } from '../settings.js';
 import { touchMode } from '../touch-mode.js';
@@ -15,7 +16,7 @@ import { traderLocked, bestUnit } from '../traders.js';
 import { stashGrids } from '../stash-box.js';
 import { loadoutBarHTML } from './loadout-bar.js';
 import { uiNew } from './theme.js';
-import { lastMap, saveMap, mapPreviewHTML, deployInfoHTML } from './map-select.js';
+import { lastMap, saveMap, mapPreviewHTML, deployInfoHTML, raidTier } from './map-select.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
@@ -36,6 +37,32 @@ function checkHTML(ui, C) {
     return `<div class="ph2-ck ph2-${c.st}" ${c.tab ? `data-ph2-tab="${c.tab}"` : ''}><i class="ph2-mk">${MARK[c.st]}</i><div class="ph2-ck-m"><b>${esc(c.name)}</b><span>${c.note}</span></div>
       ${c.load ? `<button class="ph2-load" data-pk-load="${c.load}" title="銃に弾を込める">装填する</button>` : ''}${c.n != null ? `<b class="ph2-n">${c.n}<small>${c.unit}</small></b><span class="ph2-pm"><button data-pk-sub="${c.id}" data-n="${c.step}" ${c.id && ui.countIn(p.carryGrids(), c.id) ? '' : 'disabled'} title="倉庫へ戻す">−</button><button class="ph2-add" data-pk-add="${c.id}" data-n="${c.step}" ${!c.id || lock ? 'disabled' : ''} title="倉庫から出す。なければ買う">＋${c.step > 1 ? c.step : ''}</button></span>` : ''}</div>`;
   }).join('');
+}
+
+const yen = (n) => `${n < 0 ? '−' : ''}₵${Math.abs(Math.round(n)).toLocaleString('ja-JP')}`;
+
+/** 弾の置き場所（装填・すぐ使える・バッグ・倉庫）。 */
+function placesHTML(p) {
+  const rows = ammoPlaces(p); if (!rows.length) return '';
+  return `<table class="ph2-am"><thead><tr><th>弾の置き場所</th><th>装填済み</th><th title="リグ・ポケット。戦闘中に込められる">すぐ使える</th><th title="バックパック・セキュアポーチ。戦闘中は移してから">バッグ内</th><th>倉庫</th></tr></thead><tbody>${rows.map((r) => `<tr><th>${r.guns.map(esc).join('・')}<small>${esc(r.caliber)}</small></th><td>${r.loaded}</td><td class="${r.ready ? '' : 'no'}">${r.ready}</td><td>${r.bag}</td><td>${r.stash}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/** 準備費の合計。数は補充・修理の確認画面、出撃画面と同じ計算。 */
+function costBoxHTML(p, map) {
+  const c = prepCost(p, { map, tier: raidTier(p) });
+  const row = (k, v) => `<li><span>${k}</span><b>${yen(v)}</b></li>`;
+  return `<section class="ph2-box ph2-cost"><h3>準備費の合計<small>まだ支払わない</small></h3><ul>${row('弾・薬の補充', c.supply)}${row('防具の修理', c.repair)}${row('出撃費用（護衛・保険の見込み）', c.deploy)}</ul>
+    <p class="ph2-sum"><span>合計</span><b>${yen(c.total)}</b></p><p class="ph2-after"><span>支払い後の所持金</span><b class="${c.after < 0 ? 'no' : ''}">${yen(c.after)}</b></p>
+    ${c.after < 0 ? `<p class="ph2-note no">全部そろえるには ${yen(-c.after)} 足りない</p>` : ''}${c.noBench ? '<p class="ph2-note">修理台がないので、防具は修理できない</p>' : ''}${c.unavailable ? `<p class="ph2-note">いま買えない物・入らない物が ${c.unavailable}件（「まとめて補充」で理由を確認）</p>` : ''}</section>`;
+}
+
+/** 選んでいるマップの鍵・カード。 */
+function keysBoxHTML(p, map) {
+  const k = mapKeys(p, map); if (!k.total) return '';
+  const names = (ids) => ids.map((id) => esc(ITEMS[id].short || ITEMS[id].name)).join('・');
+  return `<section class="ph2-box ph2-keys"><h3>行き先の鍵<small>${k.carried.length}/${k.total}種を持って行く</small></h3>
+    <p>${k.carried.length ? names(k.carried) : k.stored.length ? 'まだ持っていない' : 'このマップの鍵は持っていない'}</p>
+    ${k.stored.length ? `<p class="ph2-note">倉庫にある: ${names(k.stored)}<br>${prefs.autoKeys ? '出撃する時に自動で鍵ポーチへ入る' : '自動では入らない。「倉庫・整理」の鍵ポーチへ入れる'}</p>` : ''}</section>`;
 }
 
 function deployHTML(ui, C) {
@@ -62,9 +89,9 @@ export function prepHomeHTML(ui, api) {
   const C = checks(ui.profile), S = api.supply(), tab = ui._ph2tab || 'ammo', B = api.carry(), rows = S[tab] || '<div class="gz-pk-none">ここに出す物はない</div>';
   return `<div class="gz-inv gz-inv-stash ph2 ph2-prep" style="--cell:${ui.cell}px">${top}<div class="ph2-cols">
     <div class="ph2-c1" data-scroll="ph2a"><section class="ph2-box"><h3>装備<small>枠を押すと変えられる</small></h3>${api.equip()}</section>${B.rig}</div>
-    <div class="ph2-c2"><section class="ph2-box ph2-cks"><h3>持ち込み準備<small>倉庫から出し、ない分は買う</small></h3><div class="rs-bar"><button data-rs="supply">弾・薬をまとめて補充</button><button data-rs="repair">まとめて修理</button></div>${checkHTML(ui, C)}${C.outside ? `<p class="ph2-warn">バックパックの弾・薬 ${C.outside}点は、そのままでは戦闘中に使えない。リグかポケットへ移す。</p>` : ''}</section>
+    <div class="ph2-c2"><section class="ph2-box ph2-cks"><h3>持ち込み準備<small>倉庫から出し、ない分は買う</small></h3><div class="rs-bar"><button data-rs="supply">弾・薬をまとめて補充</button><button data-rs="repair">まとめて修理</button></div>${checkHTML(ui, C)}${placesHTML(ui.profile)}${C.outside ? `<p class="ph2-warn">バックパックの弾・薬 ${C.outside}点は、そのままでは戦闘中に使えない。リグかポケットへ移す。</p>` : ''}</section>
       <section class="ph2-box ph2-more"><div class="ph2-tabs">${TABS.map(([k, jp]) => `<button data-ph2-tab="${k}" class="${tab === k ? 'on' : ''}">${jp}</button>`).join('')}</div><div class="ph2-rows" data-scroll="ph2r">${rows}</div></section></div>
-    <div class="ph2-c3" data-scroll="ph2c">${deployHTML(ui, C)}<section class="ph2-box ph2-sets"><h3>まとめて装備</h3>${loadoutBarHTML(ui, { tools: false })}</section></div>
+    <div class="ph2-c3" data-scroll="ph2c">${deployHTML(ui, C)}${costBoxHTML(p, lastMap())}${keysBoxHTML(p, lastMap())}<section class="ph2-box ph2-sets"><h3>まとめて装備</h3>${loadoutBarHTML(ui, { tools: false })}</section></div>
   </div></div>`;
 }
 
