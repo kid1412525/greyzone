@@ -1,0 +1,34 @@
+# 実画面の通し確認その2（チケット欄 1280×720・特別作戦・名品・保険の戻り・商人の売買・鍵の部屋・ボスレイド・ストーリー・射撃場・2つのタブ）。
+import json, subprocess, sys, os
+out = os.environ.get('SHOTS') or os.path.join('/private/tmp/claude-501/s/760798487519/scratchpad/fxt', sys.argv[1])
+os.makedirs(out, exist_ok=True)
+H = ("const g=window.game,sl=t=>new Promise(r=>setTimeout(r,t)),P=()=>g.profile,M=await import('/src/inventory.js'),vis=x=>x.getClientRects().length,btn=re=>[...document.querySelectorAll('button')].find(x=>re.test(x.textContent)&&vis(x)),"
+     "back=async()=>{btn(/RETURN TO HIDEOUT/)?.click();await sl(900)},raid=async m=>{g.raidOpts={time:'day',weather:'clear'};g.raidPlan=null;g.startRaid(m||'outskirts');await sl(3000);g.bots.clear()},end=async s=>{g.endRaid(s,{extractName:'テスト'});await sl(2500)};")
+def js(name, body): return {'eval': "(async()=>{%stry{return '%s '+JSON.stringify(await(async()=>{%s})())}catch(e){return 'EXC %s '+e.message+' '+(e.stack||'').slice(0,300)}})()" % (H, name, body, name)}
+A = [
+ js('setup', "P().money=50000000;const t=P().econ.ticket;t.low=3;t.mid=2;t.high=1;P().save();return {ticket:t}"),
+ js('mapsel', "g.hideout.setTab('loadout',true);g.hideout.deploy();await sl(1800);const q=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]};return {win:[innerWidth,innerHeight],ticket:q('[data-ticket-box]'),ok:q('[data-a=ok]'),special:!!document.querySelector('[data-special-box]')}"), {'shot': '01_mapselect'},
+ js('special', "const m0=P().money;document.querySelector('[data-special=sop_out]').click();const seen=[];for(let i=0;i<12&&g.state!=='raid';i++){await sl(900);const b=btn(/支払って出撃/)||btn(/出撃 \\/ DEPLOY|保険なし|かけずに|このまま|出撃する/);if(b){seen.push(b.textContent.trim().slice(0,20));b.click()}}await sl(8000);return {state:g.state,paid:m0-P().money,run:g.specialRun,seen}"), {'shot': '02_special'},
+ js('specialend', "await end('survived');return {special:P().econ.special,rec:P().econ.ledger[0],title:(await import('/src/achievements.js')).ownedTitles(P()).filter(t=>/^sop/.test(t.id)).map(t=>t.jp)}"), {'shot': '03_result'},
+ js('insure', "await back();const I=await import('/src/insurance.js');if(!P().equip.primary)P().equip.primary=M.newItem('w_vk5',{loaded:30});const id=P().equip.primary.id;const ok=I.buyPolicy(P(),['primary']);await raid();const R=Math.random;Math.random=()=>0;await end('killed');Math.random=R;const a=P().econ.ledger[0];await back();await raid();await end('survived');const b=P().econ.ledger[0];return {id,ok,death:{lost:a.lost,insurance:a.insurance,late:a.late,net:a.net},next:{late:b.late,net:b.net},claims:I.ensureIns(P()).claims.length,mail:JSON.stringify(P().base?.mail||[]).includes(id)}"), {'shot': '04_insurance'},
+ js('trade', "await back();g.hideout.setTab('trader',true);await sl(900);const rows=[...document.querySelectorAll('[data-tr-buy]')].filter(x=>vis(x)&&!x.classList.contains('gz-cat-locked')&&!x.classList.contains('gz-poor'));const row=rows[0];if(!row)return 'no row';const id=row.dataset.trBuy,price=+row.dataset.price,m0=P().money,count=()=>P().stash.items.filter(i=>i.id===id).reduce((s,i)=>s+i.count,0),c0=count();(row.querySelector('[data-tr-buy-btn]')||row).click();await sl(700);const c=btn(/購入 \\/ BUY|確定|OK/);if(c&&P().money===m0){c.click();await sl(600)}return {id,price,paid:m0-P().money,got:count()-c0}"), {'shot': '05_trade'},
+ js('sell', "const it=M.newItem('l_chain');P().stash.autoAdd(it);g.hideout.setTab('trader',true);await sl(900);const el=document.querySelector('[data-uid=\"'+it.uid+'\"]');if(!el)return 'no element';const m0=P().money,r=el.getBoundingClientRect();el.scrollIntoView();const o={bubbles:true,cancelable:true,clientX:r.left+5,clientY:r.top+5,ctrlKey:true,button:0,pointerId:1};el.dispatchEvent(new PointerEvent('pointerdown',o));window.dispatchEvent(new PointerEvent('pointerup',o));el.dispatchEvent(new MouseEvent('click',o));await sl(700);const c=btn(/売却 \\/ SELL|売る|確定/);if(c&&P().money===m0){c.click();await sl(600)}return {got:P().money-m0,left:P().stash.items.some(x=>x.uid===it.uid),sold:P().econ.ledger[0].sold||0}"), {'shot': '06_sell'},
+ js('keyroom', "const S=await import('/src/supply.js');await raid();const r=(g.doors.list||[]).find(r=>r.key&&g.containers.list.some(c=>S.roomKeyOf([r],c.pos)===r.key));if(!r)return {rooms:(g.doors.list||[]).length};const it=M.newItem(r.key);const u0=it.uses;P().keys.items.push(it);g.doors.unlock(r,{it,grid:P().keys});await sl(2500);const cs=g.containers.list.filter(c=>S.roomKeyOf([r],c.pos)===r.key);const c=cs[0];g.openLoot(c);await sl(7000);const got={key:r.key,used:u0-it.uses,state:r.state,boxes:cs.length,type:c.type,table:c.table||null,items:(c.grid?.items||[]).map(i=>i.id)};g.inv.close();await end('survived');return got"), {'shot': '07_keyroom'},
+ js('bossraid', "await back();const B=await import('/src/boss-raid.js');const m0=P().money;g.bossRaidPending='outskirts';g.bossRaidTier='normal';await raid();const paid=m0-P().money,st=!!B.bossRaidState();await sl(3000);const m1=P().money;await end('killed');return {paid,active:st,rec:{fee:P().econ.ledger[0].fee,net:P().econ.ledger[0].net,mode:P().econ.ledger[0].mode},after:!!B.bossRaidState()}"), {'shot': '08_bossraid'},
+ js('story', "await back();const S=await import('/src/story/story-mode.js');const id=(await import('/src/story/story-data.js')).MISSIONS[0].id;const m0=P().money,n0=P().stash.items.length,led=P().econ.ledger.length,own=P();const ok=g.story?.start(id);await sl(12000);const inRaid=g.state,run=!!g.storyRun;await end('mia');await sl(2500);return {id,ok,inRaid,run,same:g.profile===own,money:g.profile.money-m0,stash:g.profile.stash.items.length-n0,ledger:g.profile.econ.ledger.length-led,state:g.state}"), {'shot': '09_story'},
+ {'eval': "location.reload(),'reload'"}, {'wait': 9000},
+ js('range', "const R=await import('/src/ui/range-ui.js');const snap=()=>JSON.stringify([P().money,P().stash.items.map(i=>[i.id,i.count]),M.SLOTS.map(s=>P().equip[s]?.id),P().econ.ledger.length]);const a=snap();R.enterRange(g);await sl(6000);const s=g.state,rm=!!g.rangeMode;R.exitRange(g);await sl(3000);return {s,rm,same:snap()===a,state:g.state}"), {'shot': '10_range'},
+]
+p = subprocess.run(['node', 'tools/shot.mjs', '--url', os.environ['URL'], '--start', '--out', out, '--actions', json.dumps(A)], capture_output=True, text=True, timeout=500)
+bad = 0
+for l in p.stdout.split('\n'):
+    if '=> ' in l:
+        r = l.split('=> ')[-1]
+        bad += r.startswith('EXC')
+        print(r[:600])
+    elif 'ERRORS' in l: print(l)
+i = p.stdout.find('===== ERRORS')
+if 'ERRORS: 0' not in p.stdout: print(p.stdout[i:i + 2500])
+print(p.stderr[:600]); print('NG' if bad else 'OK', '例外', bad)
+t = subprocess.run(['node', 'tools/economy/tabs.mjs', os.environ['URL']], capture_output=True, text=True, timeout=200)
+print(t.stdout[-1500:]); print(t.stderr[:800])

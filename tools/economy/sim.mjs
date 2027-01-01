@@ -62,7 +62,7 @@ const LAYER = { 初心者: { boxes: [4, 9], live: 0.30, boss: 0.03, drop: 0.15, 
 const KILL = { normal: { drifter: 2, mercenary: 0.5, guard: 0.5 }, kimitsu: { drifter: 3, mercenary: 1, guard: 1 }, gokuhi: { drifter: 3, mercenary: 2, guard: 1.5 }, zetsumitsu: { drifter: 3, mercenary: 2.5, guard: 2 } }, SECURE = { normal: 4, kimitsu: 6, gokuhi: 9, zetsumitsu: 9 };
 const pois = (x) => { const f = Math.floor(x); return f + (Math.random() < x - f ? 1 : 0); }, BOSSES = Object.entries(Bosses.BOSSES);
 const RED_GUN = new Set(['w_m7', 'w_mrad', 'w_kb']);
-function raid(layer, tier, live) {
+function raid(layer, tier, live, bare = false) {
   const A = LAYER[layer], Q = POOL[tier], m = pick(MAPS), all = W[m].list, open = all.filter((l) => !l.room), ex = Math.round(all.length * EXTRA[tier]), S = [];
   const n = A.boxes[0] + Math.floor(Math.random() * (A.boxes[1] - A.boxes[0] + 1)), used = new Set();
   for (let i = 0; i < n; i++) { let j, k = 0; do j = Math.floor(Math.random() * (open.length + ex)); while (used.has(j) && k++ < 20); used.add(j); let l = open[j]; if (!l) { const r = Math.random() * 7.5, t = r < 3 ? 'jacket' : r < 5 ? 'toolbox' : r < 6.5 ? 'medcase' : 'weaponbox'; l = { type: t, table: t }; } S.push(['箱', pick(Q[tableOf(l)])]); }
@@ -73,11 +73,12 @@ function raid(layer, tier, live) {
   if (m !== 'space' && Math.random() < A.convoy) S.push(['輸送車', pick(Q.convoy)]);
   const alive = Math.random() < live; for (let k = S.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [S[k], S[j]] = [S[j], S[k]]; }
   const seen = alive ? S : S.slice(0, Math.floor(Math.random() * (S.length + 1)));
-  const K = KIT[tier], cap = (K.cells + 5 + 6) * 0.9, guns = {}, I = [];
+  const K = KIT[tier], cap = ((bare ? 0 : K.cells) + 5 + 6) * 0.9, guns = {}, I = [];   // bare = 装備なし（ポケットと保護だけ）
   let keys = 0, cash = 0, v = 0, big = 0, sc = 0, su = 0, usedC = 0; const src = {};
   for (const [s, b] of seen) for (const x of b) { if (RED_GUN.has(x[3])) guns[s] = (guns[s] || 0) + 1; if (x[2] === 6) big += x[0]; else { src[s] = (src[s] || 0) + x[0]; if (x[2] === 1) keys += x[0]; else if (x[2] === 2) cash += x[0]; else I.push(x); } }
   I.sort((a, b) => b[0] / b[1] - a[0] / a[1]); for (const x of I) if (usedC + x[1] <= cap) { usedC += x[1]; v += x[0]; }
   for (const x of [...I].sort((a, b) => b[0] - a[0])) if (x[2] !== 4 && su + x[1] <= SECURE[tier]) { su += x[1]; sc += x[0]; }
+  if (bare) return { alive, net: alive ? keys + cash + v : keys + sc };
   return alive ? { alive, haul: keys + cash + v, keys, big, guns, src, net: keys + cash + v - K.ins - K.use * 0.6 - K.repair } : { alive, haul: keys + sc, keys, big, guns, src, net: keys + sc - K.ins - K.gear * 0.6 - K.use };
 }
 const R = { seed: L.SEED, n: N, m: M, kit: KIT, raids: {}, boxes: {}, cases: {} };
@@ -97,6 +98,38 @@ for (const tier of TIERS) {
   R.cases[tier] = { redGun: cnt((id) => RED_GUN.has(id)), value: Math.round(mean(POOL[tier].case.map((b) => b.reduce((s, x) => s + (x[2] === 6 ? 0 : x[0]), 0)))) };
   const per = (k) => mean(POOL[tier][k].map((b) => b.filter((x) => RED_GUN.has(x[3])).length));
   R.cases[tier].airdrop = per('airdrop'); R.cases[tier].airdropBonus = per('airdrop*'); R.cases[tier].convoy = per('convoy');
+}
+if (process.argv.includes('--assets')) {
+  // 資産の推移（指示書 C）。仮定: 新規 30 万。買える範囲（装備+弾薬が資産の 3 割以下）で一番高い難度へ。
+  // ノーマル装備も買えない（=破産）時は、チケットありなら貸し出し装備（出費なし）、なしなら手ぶら。ダイヤは 1 出撃 0.52% で出現し、生還者は持ち帰る。
+  const P = +(process.env.ECON_P || 400), AT = [10, 50, 100, 300, 500, 1000], MIN = { normal: 0, kimitsu: 300000, gokuhi: 750000, zetsumitsu: 1500000 };
+  const cost = (t) => KIT[t].gear + KIT[t].use, out = [], lines = [];
+  for (const layer of Object.keys(LAYER)) for (const [label, dia, free] of [['標準', true, true], ['ダイヤなし', false, true], ['無料支給なし', true, false]]) {
+    reseed(`assets:${layer}:${label}`);
+    const at = AT.map(() => []), recov = []; let broke = 0, deadSum = 0, deadN = 0, netSum = 0, raids = 0;
+    for (let p = 0; p < P; p++) {
+      let money = 300000, since = -1, was = false;
+      for (let i = 1; i <= 1000; i++) {
+        let tier = 'normal';
+        for (const t of TIERS) if (money * 0.3 >= cost(t) && money >= MIN[t] + KIT[t].use) tier = t;
+        const poor = money < cost('normal'), live = LAYER[layer].live;
+        let r;
+        if (poor) { was = true; if (since < 0) since = i; r = raid(layer, 'normal', live, !free); if (free) r = { alive: r.alive, net: r.alive ? r.haul : r.keys }; }
+        else { if (since >= 0) { recov.push(i - since); since = -1; } r = raid(layer, tier, live); }
+        let n = r.net;
+        if (dia && r.alive && Math.random() < 0.0052) n += 12000000;
+        money = Math.max(0, money + n); raids++; netSum += n; if (!r.alive) { deadSum += r.net; deadN++; }
+        const k = AT.indexOf(i); if (k >= 0) at[k].push(money);
+      }
+      if (was) broke++;
+    }
+    const q = (a, x) => man(quant(a, x));
+    lines.push([layer, label, ...at.map((a) => `${q(a, 0.5)} (${q(a, 0.1)}〜${q(a, 0.9)})`), `${Math.round((broke / P) * 100)}%`, recov.length ? quant(recov, 0.5) : '-', man(deadSum / Math.max(1, deadN)), man((netSum / raids) * 5)]);
+    out.push({ layer, label, at: AT.map((n, i) => ({ n, p10: quant(at[i], 0.1), med: quant(at[i], 0.5), p90: quant(at[i], 0.9) })), broke: broke / P, recover: recov.length ? quant(recov, 0.5) : null, deadNet: deadSum / Math.max(1, deadN), perRaid: netSum / raids });
+  }
+  fs.writeFileSync(`${DATA}/${OUT}-assets.json`, JSON.stringify(out, null, 1));
+  fs.writeFileSync(`${DATA}/${OUT}-assets.md`, `# 資産の推移（自動）\n\n\`node tools/economy/sim.mjs --assets --out ${OUT}\`。各 ${P} 人 × 1000 出撃。単位は万₵、中央値 (下位10%〜上位10%)。破産率はノーマル装備を一度でも買えなくなった人の割合。1時間あたりは 1 出撃 12 分の仮定。修理・拠点・塗装などの任意の出費は含まない。\n\n`
+    + table(['層', '条件', ...AT.map((n) => `${n}回`), '破産率', '復帰（出撃・中央値）', '死亡した回の純益', '1時間あたり純益'], lines));
 }
 const rows = [];
 for (const tier of TIERS) for (const k of [...Object.keys(LAYER), '一般@45', '一般@50']) { const r = R.raids[`${k}/${tier}`]; rows.push([TN[tier], k, man(r.winMean), man(r.winMed), man(TARGET[tier]), `${Math.round(r.keyShare * 100)}%`, man(r.deadNet), man(r.netMean), man(r.netMed)]); }
