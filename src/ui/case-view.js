@@ -5,6 +5,7 @@
 // ui.gridHTML('open', grid), so drag & drop, tooltips, F-move and context menus
 // work on its contents exactly like any other grid.
 // ============================================================
+import { zoomOf } from './theme.js';
 import { def } from '../items.js';
 import { capCells } from '../container-rules.js';
 import { isKeyLike } from '../keycase.js';
@@ -86,7 +87,7 @@ export function renderCaseWin(ui) {
   const place = (px, py) => {
     w.x = Math.max(4, Math.min(window.innerWidth - r.width - 4, px));
     w.y = Math.max(4, Math.min(window.innerHeight - r.height - 4, py));
-    el.style.transform = `translate(${w.x}px, ${w.y}px)`;
+    const Z = zoomOf(el); el.style.transform = `translate(${w.x / Z}px, ${w.y / Z}px)`;
   };
   place(x, y);
   el.addEventListener('click', (e) => {

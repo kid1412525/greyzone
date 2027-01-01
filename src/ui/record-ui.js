@@ -113,6 +113,7 @@ function bossTableHTML(p) {
 }
 
 // ---------------------------------------------------------------- shell
+export const setRecordSub = (k) => { sub = k; };   // 左の一覧の「図鑑」(src/ui/shell.js)
 export function recordHTML(p) {
   const total = ACHIEVEMENTS.length, n = ACHIEVEMENTS.filter((a) => achUnlocked(p, a.id)).length, nw = achNewCount(p);
   const nNow = shelfNowCount(p), badge = { ach: `${n}/${total}`, coll: nNow ? `飾れる ${nNow}` : '' };

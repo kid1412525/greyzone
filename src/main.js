@@ -5,6 +5,7 @@ import { rankedStart, rankedEnd } from './ranked.js';   // ランクマッチ
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
 import { SKINS, MELEE_SKINS } from './skins.js';   // unlock-all (unlockAllMelee)
 import { plannedWeatherOpts } from './ui/raid-briefing.js';
+import { tabStatsHTML } from './ui/tab-stats.js';
 import { showTips, hideTips } from './tips.js';   // 豆知識 on the loading screen
 import { fillCards, fillCardsMsg } from './keycards.js';   // カードキー一括
 import { drawAll } from './warm.js';
@@ -255,6 +256,7 @@ class Game {
       getHealth: () => this.player.health.toUI(),
       onDrop: (it) => { const pile = this.state === 'raid' ? this.ground.drop(it) : null; if (pile && !this.inv.loot) this.inv.loot = pile; return !!pile; },   // 地面に捨てる
       getRaidProfit: () => (this.state === 'raid' ? this.profile.carriedValue() - this.startValue : null),
+      tabStats: () => tabStatsHTML(this),   // 新しい画面の Tab の上の帯 (src/ui/tab-stats.js)
       getRaidFound: () => (this.state === 'raid' && this.startUids ? this.foundWorth() : 0),
       ownPiece: (from, part) => { if (this.state === 'raid' && this.startUids?.has(from.uid)) this.startUids.add(part.uid); },   // split off / unloaded from one's own thing
       onClose: () => this.onInvClosed(),

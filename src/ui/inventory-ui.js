@@ -14,6 +14,8 @@ import './ui.css';
 import { TYPE_LABEL, CALIBERS, ITEMS, def } from '../items.js';
 import { Grid, newItem, newStacks, sizeOf, itemValue, sellValue, SLOTS, SLOT_LABEL, slotAccepts, defaultAmmo, meleeItem, ownsMelee } from '../inventory.js';
 import { itemIcon, slotGlyph } from './icons.js';
+import { uiZoom, zoomOf, uiNew, moneyShort } from './theme.js';
+import { gearHTML, gearCell, handleGearClick, pickGear, markGear, slotReason } from './gear-screen.js';   // 新しい装備画面
 import { keyOpensText } from '../keys.js';
 import { collectTipRow } from './collect-tip.js';   // コレクション品 row
 import { isDisplayable, shelfState, shelfCandidates, shelfItemCheck, shelfDepositItem, sellWarnIn } from '../collection.js';   // 「コレクションに飾る」
@@ -121,6 +123,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
 /** Small status text shown bottom-right of an item tile. */
 export function itemBadge(it) {
   const d = def(it);
+  if (d.type === 'cash' && uiNew()) return moneyShort(it.count);
   if (d.type === 'cash') return '₵' + (it.count >= 1e6 ? Math.floor(it.count / 1e5) / 10 + 'M' : it.count >= 10000 ? Math.floor(it.count / 1000) + 'k' : fmt(it.count));
   if (d.stack) return fmt(it.count);
   if (d.type === 'weapon') return `${it.loaded || 0}/${wstats(it).mag}`;
@@ -375,12 +378,13 @@ export class InventoryUI {
     this.loot = null;
     this.ac = null;
     this.layer = null;
-    this.drag = null;
+    this.drag = null; markGear(this);
     this.press = null;
     this.menu = null;
     this.search = null;
     this.healthT = 0;
     this.cell = 54;
+    this.layout = null;   // 'gear': 新しい装備画面
     this.uidMap = new Map();
     this.grids = new Map();
     this.hoverUid = null;
@@ -430,7 +434,7 @@ export class InventoryUI {
     window.addEventListener('resize', () => this.render(), sig);
     this.layer.addEventListener('click', (e) => this.onMenuClick(e), sig);
     this.root.addEventListener('click', (e) => {
-      if (handlePrepHomeClick(e, this)) return;
+      if (handlePrepHomeClick(e, this) || handleGearClick(e, this)) return;
       if (handleStashTabClick(e, this) || handleStashToolsClick(e, this) || handleLoadoutBarClick(e, this)) return;
       if (e.target.closest('[data-melee-open]')) { this.openMeleePick(); return; }
       if (e.target.closest('[data-secure-up]')) { this.buySecureUpgrade(); return; }
@@ -582,7 +586,8 @@ export class InventoryUI {
 
   // ---------------------------------------------------------- rendering
   computeCell() {
-    const W = window.innerWidth, H = window.innerHeight;
+    if (this.layout === 'gear' && this.mode === 'stash') return gearCell(this);
+    const Z = uiZoom(), W = this.mode !== 'raid' && uiNew() ? (this.root.clientWidth || window.innerWidth) + 44 : window.innerWidth / Z, H = window.innerHeight / Z;
     // middle column width in cells: widest of rig / backpack / pockets (wide rigs & big packs exist)
     const eq = this.profile.equip;
     const midW = Math.max(5, eq.rig?.grid?.w || 0, eq.backpack?.grid?.w || 0, this.profile.pockets?.w || 0, this.profile.secure?.w || 0, this.profile.keys?.w || 0);
@@ -591,6 +596,10 @@ export class InventoryUI {
       const lw = Math.max(5, ...lootGrids(this.loot).map((x) => x.grid.w));
       const bpH = this.profile.equip.backpack?.grid.h || 3;
       const rgH = this.profile.equip.rig ? this.profile.equip.rig.grid.h + 0.6 : 0.6;
+      if (uiNew()) {   // 新しい Tab: 状態と装備 | リグ・ポケット・鍵 | バッグ・金庫 | 探している物 (tab-stats.css)
+        const rw = Math.max(5, eq.rig?.grid?.w || 0, this.profile.pockets?.w || 0), bw = Math.max(4, eq.backpack?.grid?.w || 0, this.profile.secure?.w || 0);
+        return Math.round(clamp(Math.min((W - 480) / (rw + bw + lw + 0.5), (H - 330) / Math.max(rgH + 1, bpH + (this.profile.secure?.h || 2))), 36, 58));
+      }
       c = Math.min((W - 170) / (8.2 + midW + lw), (H - 366) / (bpH + rgH + 2.4), (H - 430) / 6.7);      // rig, pack, pockets and secure pouch all in sight, also with the biggest pack
     } else if (this.view === 'trader') {
       c = (W * 0.5 - 70) / (10.6 + railCells(this));   // + stash tab rail
@@ -669,7 +678,7 @@ export class InventoryUI {
         const lgs = lootGrids(L);
         const all = lgs.flatMap((x) => x.grid.items);
         const hidden = all.filter((i) => !L.revealed?.has(i.uid)).length;
-        const status = hidden ? `<span class="gz-searching-lbl"><i class="gz-spin"></i>捜索中 SEARCHING · ${hidden}</span>` : (all.length ? '捜索完了 SEARCHED' : '空 EMPTY');
+        const status = hidden ? `<span class="gz-searching-lbl"><i class="gz-spin"></i>捜索中${uiNew() ? '' : ' SEARCHING'} · ${hidden}</span>` : (all.length ? (uiNew() ? '捜索完了' : '捜索完了 SEARCHED') : uiNew() ? '空' : '空 EMPTY');
         const body = isCorpse(L)
           ? `<div class="gz-corpse" data-scroll="corpse">${lgs.map((x) => x.key === 'loot' ? this.corpseGearHTML(L) : `<div class="gz-sub-l">${x.title}<em>${x.en}${x.owner ? ` · ${esc(def(x.owner).short || def(x.owner).name)}` : ''}</em></div>${this.gridHTML(x.key, x.grid)}`).join('')}</div>`
           : this.gridHTML('loot', L.grid);
@@ -680,15 +689,15 @@ export class InventoryUI {
       html = `<div class="gz-inv gz-inv-raid${this._enter ? ' gz-enter' : ''}" style="--cell:${this.cell}px">
         <div class="gz-inv-top">
           <div class="gz-inv-title"><b>インベントリ</b><em>INVENTORY</em></div>
-          <div class="gz-inv-metas">${(() => { const pr = this.opts.getRaidProfit?.(); this._profitTarget = pr; if (pr == null) return ''; const v = this._profitShown ?? pr; return `<div class="gz-inv-meta gz-inv-profit" data-profit-box><span>持ち物の評価増減<em>VALUE CHANGE</em></span><b data-profit class="${v >= 0 ? 'gz-pos' : 'gz-neg'}">${v >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(Math.round(v)))}</b></div>`; })()}
-          <div class="gz-inv-meta"><span>所持品価値<em>CARRIED VALUE</em></span><b>₵ ${fmt(p.carriedValue())}</b></div></div>
+          <div class="gz-inv-metas">${(() => { const ts = uiNew() && this.opts.tabStats?.(); if (ts) { this._profitTarget = null; return ts; } const pr = this.opts.getRaidProfit?.(); this._profitTarget = pr; if (pr == null) return ''; const v = this._profitShown ?? pr; return `<div class="gz-inv-meta gz-inv-profit" data-profit-box><span>持ち物の評価増減<em>VALUE CHANGE</em></span><b data-profit class="${v >= 0 ? 'gz-pos' : 'gz-neg'}">${v >= 0 ? '+' : '−'}₵ ${fmt(Math.abs(Math.round(v)))}</b></div>`; })()}
+          ${uiNew() && this.opts.tabStats?.() ? '' : `<div class="gz-inv-meta"><span>所持品価値<em>CARRIED VALUE</em></span><b>₵ ${fmt(p.carriedValue())}</b></div>`}</div>
         </div>
         <div class="gz-inv-cols">
           <div class="gz-col gz-col-a" data-scroll="rcola">
             ${panel('身体状態', 'VITALS', `<div data-health>${healthHTML(this.getHealth())}</div>`, { cls: 'gz-panel-health' })}
             ${panel('装備', 'EQUIPMENT', equipHTML())}
           </div>
-          <div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>
+          ${uiNew() ? (() => { const B = carryParts(); return `<div class="gz-col gz-col-b" data-scroll="rcolb">${B.rig}${B.keys}</div><div class="gz-col gz-col-b" data-scroll="rcolb2">${B.bag}${B.secure}</div>`; })() : `<div class="gz-col gz-col-b" data-scroll="rcolb">${carryHTML()}</div>`}
           <div class="gz-col gz-col-c" data-scroll="rcolc">${lootPanel}</div>
         </div>
         <div class="gz-inv-foot">Tab / Esc 閉じる ・ F / Shift+クリック 素早く移動 ・ R 回転 ・ ダブルクリック 移動・使用 ・ 右クリック 武器の改造${helpTip('Ctrl+クリック／ドラッグで複数選択。ダブルクリック: コンテナ・死体の中身は持ち物へ移動、医薬品は使用、装備中の武器は装填、ケースは開く、それ以外は反対側へ移動。パーツや弾は武器へドラッグで取り付け・装填。')}</div>
@@ -698,6 +707,8 @@ export class InventoryUI {
         <div class="gz-sell" data-sell><div class="gz-sell-ico">₵</div><div><b>売却</b><em>SELL</em><span>ここにドラッグ ・ 右クリック → 売却</span></div><div class="gz-sell-price"></div></div>
         ${stashHTML()}
       </div>`;
+    } else if (this.layout === 'gear') {
+      html = gearHTML(this, { carry: carryParts, stash: stashHTML });
     } else if (homeV2()) {      // the new front page (prep-home.js)
       html = prepHomeHTML(this, { panel, equip: equipHTML, carry: carryParts, stash: stashHTML, supply: () => this.supplyParts() });
     } else {
@@ -712,6 +723,7 @@ export class InventoryUI {
       </div>`;
     }
     this.root.innerHTML = html;
+    markGear(this, this.drag?.item);
     this.tickProfit();   // 今回の収支: a rise counts up like the lobby funds
     renderCaseWin(this);   // opened case / bag window (case-view.js)
     applyStashView(this);   // stash filter / search marks (stash-tools.js)
@@ -920,6 +932,7 @@ export class InventoryUI {
     const show = () => {
       const info = this.uidMap.get(uid);
       if (!this.tt || this.drag || this.hoverUid !== uid || !info) return;
+      if (this.layout === 'gear' && this._gsSel === uid) return;   // 選んだ品の説明は下の帯に出ている
       if (info.hidden) {
         this.tt.innerHTML = `<div class="gz-tt-head"><div class="gz-tt-name">未確認のアイテム</div><div class="gz-tt-type">捜索中<em>UNSEARCHED</em></div></div>`;
       } else {
@@ -945,7 +958,7 @@ export class InventoryUI {
     let left = x + 18, top = y + 18;
     if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
     if (top + r.height > window.innerHeight - 8) top = window.innerHeight - r.height - 8;
-    this.tt.style.transform = `translate(${Math.max(8, left)}px, ${Math.max(8, top)}px)`;
+    const Z = uiZoom(); this.tt.style.transform = `translate(${Math.max(8, left) / Z}px, ${Math.max(8, top) / Z}px)`;
   }
 
   // ---------------------------------------------------------- pointer input
@@ -985,6 +998,7 @@ export class InventoryUI {
     if (p.shift) { if (this.selHas(p.info.item)) this.quickMoveSel(); else this.quickMove(p.info.item); }
     else if (p.alt && this.mode === 'stash' && boxQuickMove(this, p.info.item, toast)) { /* Alt+click: into / out of a stash box */ }
     else if (p.info.slot && SLOTS.includes(p.info.slot) && this.mode !== 'raid') this.openEquipPick(p.info.slot);
+    else if (this.layout === 'gear') pickGear(this, p.info.item);
     else this.sfx('uiClick');
   }
 
@@ -1076,7 +1090,7 @@ export class InventoryUI {
     this.press = null;
     const it = info.item;
     const rot = it.rot;
-    const cell = this.cell;
+    const cell = this.cell * zoomOf(this.root.firstElementChild);
     const s = sizeOf(it);
     let offX, offY;
     if (info.grid) {
@@ -1094,6 +1108,7 @@ export class InventoryUI {
     el.classList.add('gz-drag-src');
     this.hideTip();
     this.hideMenu();
+    markGear(this, it);
     document.body.classList.add('gz-dragging');
     this.sfx('itemPick');
     if (this.profile.keys && info.grid !== this.profile.keys && this.allowedIn(this.profile.keys, it)) this.showKeyTab(keySection(this.profile.keys, it));      // a key in the hand: its map's section opens
@@ -1104,7 +1119,7 @@ export class InventoryUI {
     const { item, rot, ghost } = this.drag;
     const d = def(item);
     const w = rot ? d.h : d.w, h = rot ? d.w : d.h;
-    ghost.style.setProperty('--cell', this.cell + 'px');
+    ghost.style.setProperty('--cell', this.cell * zoomOf(this.root.firstElementChild) / uiZoom() + 'px');
     ghost.innerHTML = `<div class="gz-item gz-t-${d.type}" style="--x:0;--y:0;--w:${w};--h:${h};--iw:${d.w};--ih:${d.h};--tint:${rarityColor(d)}">${itemInnerHTML(item, { rot })}</div>`;
   }
 
@@ -1114,7 +1129,7 @@ export class InventoryUI {
     if (d.w === d.h) return;
     dr.rot = !dr.rot;
     const w = dr.rot ? d.h : d.w, h = dr.rot ? d.w : d.h;
-    const c = this.cell;
+    const c = this.cell * zoomOf(this.root.firstElementChild);
     [dr.offX, dr.offY] = [clamp(dr.offY, c / 2, w * c - c / 2), clamp(dr.offX, c / 2, h * c - c / 2)];
     this.buildGhost();
     this.sfx('uiClick');
@@ -1123,7 +1138,7 @@ export class InventoryUI {
 
   updateDrag(x, y) {
     const dr = this.drag;
-    dr.ghost.style.transform = `translate(${x - dr.offX}px, ${y - dr.offY}px)`;
+    const Z = uiZoom(); dr.ghost.style.transform = `translate(${(x - dr.offX) / Z}px, ${(y - dr.offY) / Z}px)`;
     const t = this.computeTarget(x, y);
     dr.target = t;
     this.root.querySelectorAll('.gz-drop-ok, .gz-drop-bad').forEach((el) => el.classList.remove('gz-drop-ok', 'gz-drop-bad'));
@@ -1182,17 +1197,21 @@ export class InventoryUI {
         const ok = from.grid !== occ.grid && this.allowedIn(occ.grid, it) && this.canAdd(occ.grid, it);
         return { kind: 'into', target: occ, valid: ok, rect, label: 'バッグへ INTO BAG' };
       }
-      return { kind: 'slot', slot, valid: false, rect };
+      return { kind: 'slot', slot, valid: false, rect, label: slotReason(slot, it) };
     }
 
+    if (el.closest('[data-stage]')) {   // 装備画面の人物の上で放す: 入る部位へ
+      const ok = SLOTS.filter((s) => slotAccepts(s, it) && p.equip[s] !== it), s = ok.find((q) => !p.equip[q]) || ok[0], rect = el.closest('[data-stage]').getBoundingClientRect();
+      return s ? { kind: p.equip[s] ? 'swap' : 'slot', slot: s, valid: p.equip[s] ? this.canSwap(p.equip[s], s) : true, rect, label: `${SLOT_LABEL[s]}に装備` } : { kind: 'slot', valid: false, rect, label: '身に付けられない品' };
+    }
     const gridEl = el.closest('[data-grid]');
     if (!gridEl) return null;
     const key = gridEl.dataset.grid;
     const grid = this.grids.get(key);
     if (!grid) return null;
     const gr = gridEl.getBoundingClientRect();
-    const ox = gr.left + gridEl.clientLeft, oy = gr.top + gridEl.clientTop;
-    const cell = (gridEl.clientWidth - 1) / grid.w;
+    const zg = gr.width / (gridEl.offsetWidth || gr.width), ox = gr.left + gridEl.clientLeft * zg, oy = gr.top + gridEl.clientTop * zg;
+    const cell = (gridEl.clientWidth - 1) * zg / grid.w;
     const cx = Math.floor((x - ox) / cell), cy = Math.floor((y - oy) / cell);
     const under = grid.at(cx, cy);
     if (under && under !== it) {
@@ -2318,7 +2337,7 @@ export class InventoryUI {
   /** Drag released outside every panel / window: raid → drop on the ground, lobby → sell (asks first when ₵100k+). */
   dropOnEmpty(it, x, y) {
     const el = document.elementFromPoint(x, y);
-    if (el && el.closest('.gz-panel, .gz-cwin, .gz-menu, .gz-modal-wrap, [data-grid], [data-slot], [data-sell], button, header, nav')) return false;
+    if (el && el.closest('.gs, .gz-panel, .gz-cwin, .gz-menu, .gz-modal-wrap, [data-grid], [data-slot], [data-sell], button, header, nav')) return false;
     const from = this.locate(it);
     if (!from) return false;
     if (this.mode === 'raid') { this.dropItems(this.selHas(it) ? this.selItems() : [it]); return true; }
@@ -2385,7 +2404,7 @@ export class InventoryUI {
     this.menu = m;
     this.menuEntries = entries;
     const r = m.getBoundingClientRect();
-    m.style.transform = `translate(${Math.min(x, window.innerWidth - r.width - 6)}px, ${Math.min(y, window.innerHeight - r.height - 6)}px)`;
+    { const Z = uiZoom(); m.style.transform = `translate(${Math.min(x, window.innerWidth - r.width - 6) / Z}px, ${Math.min(y, window.innerHeight - r.height - 6) / Z}px)`; }
     this.sfx('uiClick');
   }
 
@@ -2503,7 +2522,7 @@ export class InventoryUI {
     this.menuEntries = entries;
     const r = m.getBoundingClientRect();
     const left = Math.min(x, window.innerWidth - r.width - 6), top = Math.min(y, window.innerHeight - r.height - 6);
-    m.style.transform = `translate(${left}px, ${top}px)`;
+    { const Z = uiZoom(); m.style.transform = `translate(${left / Z}px, ${top / Z}px)`; }
     this.sfx('uiClick');
   }
 

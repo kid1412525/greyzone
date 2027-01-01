@@ -9,6 +9,8 @@ import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
 import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo, bindKey } from '../settings.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
+import { mountThemeSettings } from './theme-settings.js';
+import { switchUI } from './shell.js';
 import { redeemCoupon } from '../coupons.js';
 import { touchMode, touchForced } from '../touch-mode.js';
 import { AUDIO_CC_BY } from '../audio-credits.js';
@@ -304,4 +306,5 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
     if (/Vol$/.test(key)) applyAudioPrefs(game?.audio);
   });
   return el;
+  { const th = document.createElement('div'), hd = root.querySelector(':scope > .gz-rec-head'), raid = game?.state === 'raid'; if (hd) hd.after(th); else root.prepend(th); mountThemeSettings(th, { raid, sfx, onSwitch: (on) => switchUI(game.hideout, on) }); }   // 画面の種類・倍率・戦闘中の表示
 }

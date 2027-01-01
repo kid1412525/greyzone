@@ -33,6 +33,9 @@ import { openTrader } from './ui/traders-ui.js';   // trader characters open the
 import { RoomNPCs } from './hideout-npcs.js';       // the five traders standing at their stations
 import { RoomDecor } from './hideout-decor3d.js';   // 模様替え: decor bought in the 拠点 tab
 import { DECOR_SLOTS, DECOR_BY_ID } from './hideout-decor.js';
+import { HomeActor } from './ui/home-actor.js';   // ホームに立つ自分
+import { uiNew } from './ui/theme.js';
+import { prefs } from './settings.js';
 
 const H = 3.6, X0 = -10, X1 = 10, Z0 = -6, Z1 = 6;
 const PI = Math.PI;
@@ -74,6 +77,7 @@ const SPOTS = {
   settings: { p: [-5.4, 1.75, -0.2], t: [-10, 1.1, -2.6], fov: 58 },
   result: { p: [0, 1.9, 4.4], t: [0, 1.35, -6], fov: 56 },
   view: { p: [0, 2.4, 4.6], t: [0, 1.1, -3.4], fov: 68 },
+  home: { p: [0, 1.1, 0.9], t: [0, 0.98, -2.5], fov: 40 }, gear: { p: [0.8, 1.1, 1.0], t: [0.8, 0.98, -2.5], fov: 40 }, chara: { p: [0, 1.1, 0.9], t: [0, 0.98, -2.5], fov: 40 },   // 自分の3D人物 (src/ui/home-actor.js)
   collection: { p: [8.2, 1.74, HALL.zc], t: [13.5, 1.5, HALL.zc], fov: 62 },   // in front of the doorway (the fly path into the hall passes here)
 };
 
@@ -213,6 +217,7 @@ class Room {
     this.decor = new RoomDecor(this);   // 模様替え (its lamp light exists from the start so shaders never recompile)
     try { this.decor.build(); } catch (e) { console.error('[hideout3d] decor', e); }
     this.decorCam = null;
+    this.actor = null; if (uiNew()) try { this.actor = new HomeActor(this); } catch (e) { console.error('[hideout3d] 人物', e); }
     this.hall = new CollectionHall(this);   // gallery hall behind the east wall (src/collection3d.js)
     try { this.hall.build(); } catch (e) { console.error('[hideout3d] collection hall', e); }
   }
@@ -1129,12 +1134,12 @@ class Room {
       c.t.set(c.p.x + Math.sin(yaw) * Math.cos(pit) * len, c.p.y + Math.sin(pit) * len, c.p.z - Math.cos(yaw) * Math.cos(pit) * len);
       c.fov += (w.fov - c.fov) * a;
     } else {
-      const a = 1 - Math.exp(-dt * 1.5);
+      const a = 1 - Math.exp(-dt * (this.actor?.on ? (prefs.fxLevel === 'off' ? 60 : 4.5) : 1.5));
       c.p.lerp(w.p, a); c.t.lerp(w.t, a); c.fov += (w.fov - c.fov) * a;
     }
     const t = this.t;
     const cam = this.cam;
-    const dk = this.coll || this.fly ? 0.18 : 1;   // calmer drift inside the collection room / doorway
+    const dk = this.actor?.on ? (this.actor.still ? 0 : 0.06) : this.coll || this.fly ? 0.18 : 1;   // calmer drift inside the collection room / doorway
     cam.position.set(c.p.x + Math.sin(t * 0.13) * 0.32 * dk, c.p.y + Math.sin(t * 0.09 + 1) * 0.1 * dk, c.p.z + Math.cos(t * 0.11) * 0.22 * dk);
     // view mode: drag to look around (yaw about the camera)
     this.yaw += (this.yawWant - this.yaw) * (1 - Math.exp(-dt * 6));
@@ -1170,7 +1175,7 @@ class Room {
         if (this.coll) { this.renderPanel(); this.collUI(); }
       }
     }
-    if (!this.walking && now - this.lastR < 1000 / this.fps - 2) return false;   // walking renders every frame
+    if (!this.walking && now - this.lastR < 1000 / (this.actor?.moving ? 60 : this.fps) - 2) return false;   // walking renders every frame
     this.lastR = now;
     const step = Math.min(this.acc, 0.25); this.acc = 0;
     this.t += step;
@@ -1185,6 +1190,7 @@ class Room {
     this.updateLights(step);
     this.npcs?.frame(this.t, step);
     this.decor?.frame(this.t, step);
+    this.actor?.step(step);
     this.updateCamera(step);
     const R = this.R;
     const ex = R.toneMappingExposure;
@@ -1192,7 +1198,7 @@ class Room {
     R.setRenderTarget(null);
     // shallow depth of field on the spot the camera looks at (src/postfx.js; plain render when DOF is off)
     const fz = this.cam.position.distanceTo(this.cur.t);
-    if (this.walking || !dofRender(R, this.scene, this.cam, { focus: fz, range: Math.max(1.2, fz * 0.55), nearK: 0.35, blur: 3.6 })) R.render(this.scene, this.cam);
+    if (this.walking || !dofRender(R, this.scene, this.cam, { focus: fz, range: this.actor?.on ? 1.15 : Math.max(1.2, fz * 0.55), nearK: 0.35, blur: 3.6 })) R.render(this.scene, this.cam);
     R.toneMappingExposure = ex;
     this.renders++;
     this.calls = R.info.render.calls;
@@ -1573,8 +1579,8 @@ class Room {
 
   /** Pointer is over the room (view mode, or an empty gap of the hideout layout). */
   overRoom(e) {
-    if (this.coll) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap, .h3d-cp, .h3d-coll-bar, .h3d-coll-nav, .h3d-lab');
-    if (this.view) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap, .h3d-lab');
+    if (this.coll) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .u-nav, .gz-modal-wrap, .h3d-cp, .h3d-coll-bar, .h3d-coll-nav, .h3d-lab');
+    if (this.view) return !e.target.closest?.('.gz-hd-header, .gz-hd-foot, .u-nav, .gz-modal-wrap, .h3d-lab');
     const t = e.target;
     return t?.classList && (t.classList.contains('gz-hd-body') || t.classList.contains('gz-hideout'));
   }
@@ -1610,7 +1616,7 @@ class Room {
     if (e.target.closest?.('[data-h3d-view]')) { this.hideout?.sfx?.('uiClick'); this.setView(!this.view); return; }
     if (e.target.closest?.('[data-h3d-walk]')) { this.hideout?.sfx?.('uiClick'); this.setView(true); return; }
     if (this.walking) {   // clicking the room while walking re-captures the mouse
-      if (!e.target.closest?.('.gz-hd-header, .gz-hd-foot, .gz-modal-wrap') && !this.locked && !this.fakeLock) this.walkLock();
+      if (!e.target.closest?.('.gz-hd-header, .gz-hd-foot, .u-nav, .gz-modal-wrap') && !this.locked && !this.fakeLock) this.walkLock();
       return;
     }
     const act = e.target.closest?.('[data-h3d-coll]')?.dataset.h3dColl;
@@ -1860,6 +1866,8 @@ class Room {
     keepPrograms(this.scene);
     try { this.hall?.dispose(); } catch (e) { console.error('[hideout3d] collection hall', e); }
     this.hall = null;
+    try { this.actor?.dispose(); } catch (e) { console.error('[hideout3d] 人物', e); }
+    this.actor = null;
     try { this.npcs?.dispose(); } catch (e) { console.error('[hideout3d] traders', e); }
     try { this.decor?.dispose(); } catch (e) { console.error('[hideout3d] decor', e); }
     this.npcs = null; this.decor = null;

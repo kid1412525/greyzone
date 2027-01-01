@@ -11,7 +11,11 @@ import './hideout-polish.css';
 import { ITEMS, CALIBERS, def } from '../items.js';
 import { newItem, itemValue, sizeOf } from '../inventory.js';
 import { InventoryUI, fmt, esc, toast, uiConfirm, itemInnerHTML, tooltipHTML } from './inventory-ui.js';
-import { homeV2 } from './prep-home.js';
+import { homeV2, PAGE } from './prep-home.js';
+import { uiNew } from './theme.js';
+import { touchMode } from '../touch-mode.js';
+import { shellHTML, updateShell, shellClick, fitBody, mountNewButton } from './shell.js';   // 新しい外枠
+import { mountHome, mountChara, homeClick, bindStage } from './home.js';
 import { itemIcon } from './icons.js';
 import { mountSettingsUI, muteBtn } from './settings-ui.js';
 import { prefs as gzPrefs } from '../settings.js';
@@ -29,7 +33,7 @@ import { openMapSelect, deployInfoHTML, lastMap } from './map-select.js';   // m
 import { mapMeta } from '../maps/index.js';
 import { takeRaidNews, shelfState } from '../collection.js';   // 図鑑の新規登録 / 展示できる持ち帰り品
 import { openRaidDetail } from './raid-log-ui.js';
-import { recordHTML as recordPageHTML, mountRecord } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
+import { recordHTML as recordPageHTML, mountRecord, setRecordSub } from './record-ui.js';   // 記録 tab (sub-tabs, collection, per-map / per-boss stats)   // 持ち帰り履歴 (record tab)
 import { mountMenuButton } from './title-menu.js';   // メインメニューへ戻るボタン
 import { mountDuelButton } from './duel-ui.js';
 import { mountRanking } from './online-rank.js';
@@ -114,7 +118,7 @@ export class Hideout {
   constructor(root, game) {
     this.root = root;
     this.game = game;
-    this.tab = 'loadout';
+    this.tab = uiNew() ? 'home' : 'loadout';
     this.cat = 'all';
     this.ac = null;
     this.mode = null; // 'menu' | 'result'
@@ -122,7 +126,7 @@ export class Hideout {
     const audio = { sfx: (n) => { try { this.game.audio?.sfx?.(n); } catch (e) { /* optional */ } } };
     this.audio = audio;
     const common = { audio, onChange: () => this.onInvChange() };
-    this.invLoadout = new InventoryUI(document.createElement('div'), { ...common, view: 'loadout' });
+    this.invLoadout = new InventoryUI(document.createElement('div'), { ...common, view: 'loadout', goTab: (t) => this.setTab(t) });
     this.invTrader = new InventoryUI(document.createElement('div'), { ...common, view: 'trader', onSell: () => this.refreshCatalog() });
   }
 
@@ -166,7 +170,7 @@ export class Hideout {
     this.ac = new AbortController();
     const sig = { signal: this.ac.signal };
     this.root.style.display = 'block';
-    this.root.innerHTML = `<div class="gz-hideout${resultMode ? ' gz-hd-result' : ''}">
+    this.root.innerHTML = uiNew() ? shellHTML(this, resultMode) : `<div class="gz-hideout${resultMode ? ' gz-hd-result' : ''}">
       <header class="gz-hd-header">
         <div class="gz-logo"><b>GREY<i>ZONE</i></b><span>灰域脱出</span></div>
         <nav class="gz-tabs" ${resultMode ? 'style="visibility:hidden"' : ''}>
@@ -188,15 +192,16 @@ export class Hideout {
     this.root.addEventListener('click', (e) => this.onClick(e), sig);
     this.root.addEventListener('input', (e) => this.onInput(e), sig);
     this.root.addEventListener('pointerover', (e) => {
-      const el = e.target.closest?.('.gz-tab, .gz-btn, .gz-deploy, .gz-cat-row, .gz-cat-tab, .gz-seg button');
+      const el = e.target.closest?.('.u-nav button, .u-btn, .gz-tab, .gz-btn, .gz-deploy, .gz-cat-row, .gz-cat-tab, .gz-seg button');
       if (el && !el.contains(e.relatedTarget)) this.sfx('uiHover');
     }, sig);
-    window.addEventListener('resize', () => this.refreshInventories(), sig);
+    window.addEventListener('resize', () => { if (uiNew()) fitBody(this); this.refreshInventories(); }, sig);
     this.updateHeader();
     mountRaidConditions(this);   // time of day / weather picker next to DEPLOY (src/ui/raid-conditions.js)
-    if (!resultMode) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
-    if (!resultMode) mountDuelButton(this);   // online duel (src/ui/duel-ui.js)
-    if (!resultMode) mountMenuButton(this);   // メインメニュー (src/ui/title-menu.js)
+    if (uiNew()) { bindStage(this, sig); fitBody(this); } else if (!resultMode) mountNewButton(this);
+    if (!resultMode && !uiNew()) mountRangeButton(this);   // shooting range (src/ui/range-ui.js)
+    if (!resultMode && !uiNew()) mountDuelButton(this);   // online duel (src/ui/duel-ui.js)
+    if (!resultMode && !uiNew()) mountMenuButton(this);   // メインメニュー (src/ui/title-menu.js)
     // 3D room behind the shell (src/hideout3d.js); after a raid the result sheet is shown first, then the room is put together
     if (resultMode && !this.game?.room3d) setTimeout(() => { if (this.root.style.display !== 'none' && !this.game?.room3d && this.game?.state === 'menu') roomEnter(this); }, 80); else roomEnter(this);
   }
@@ -254,8 +259,9 @@ export class Hideout {
     if (!p) return;
     const m = this.root.querySelector('[data-money]');
     if (m) this.tickMoney(m, p.money, flash);
+    if (uiNew()) { updateShell(this); if (this.mode === 'menu' && (this.tab === 'home' || this.tab === 'chara')) this._home?.(); }
     const g = this.root.querySelector('[data-gear]');
-    if (g) g.textContent = `₵ ${fmt(p.gearValue())}`;
+    if (g && !uiNew()) g.textContent = `₵ ${fmt(p.gearValue())}`;
     updateLevelBadge(this.root, p);
     const f = this.root.querySelector('[data-foot]');
     if (f) {
@@ -279,13 +285,15 @@ export class Hideout {
   setTab(tab, force = false) {
     if (this.mode !== 'menu') return;
     if (tab === this.tab && !force) return;
-    this.tab = tab;
+    if (!uiNew()) tab = { home: 'loadout', gear: 'loadout', prep: 'loadout', chara: 'loadout', coll: 'record' }[tab] || tab; else if (tab === 'prep' && touchMode) tab = 'loadout';
+    this.tab = tab; this._home = null; PAGE.prep = tab === 'prep'; this.invLoadout.layout = tab === 'gear' ? 'gear' : null; if (uiNew()) fitBody(this);
     this.invLoadout.close();
     this.invTrader.close();
-    this.root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('gz-active', b.dataset.tab === tab));
+    this.root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('gz-active', b.dataset.tab === tab || (tab === 'prep' && b.dataset.tab === 'gear')));
     const body = this.root.querySelector('[data-body]');
     const p = this.profile;
-    if (tab === 'loadout') {
+    if (tab === 'home') mountHome(this, body); else if (tab === 'chara') mountChara(this, body);
+    else if (tab === 'loadout' || tab === 'gear' || tab === 'prep') {
       body.innerHTML = '<div class="gz-loadout" data-inv></div>';
       this.invLoadout.root = body.querySelector('[data-inv]');
       this.invLoadout.open({ profile: p, mode: 'stash', view: 'loadout' });
@@ -293,7 +301,8 @@ export class Hideout {
       mountTraderTab(this, body);   // trader selector + loyalty + catalog + stash (src/ui/traders-ui.js)
     } else if (tab === 'tasks') {
       renderTasksTab(this, body);
-    } else if (tab === 'record') {
+    } else if (tab === 'record' || tab === 'coll') {
+      if (uiNew()) setRecordSub(tab === 'coll' ? 'coll' : 'overview');
       body.innerHTML = this.recordHTML();
       mountRecord(body, this);
       mountAchievements(body, this);
@@ -306,8 +315,8 @@ export class Hideout {
     } else if (tab === 'base') {
       mountBase(body, this);
     }
-    roomFocus(tab);   // 3D room camera (src/hideout3d.js)
-    document.body.classList.toggle('ph2-on', tab === 'loadout' && homeV2() && this.invLoadout._ph2 !== 'stash');   // its own 出撃 button (prep-home.js)
+    roomFocus({ coll: 'record', prep: 'loadout' }[tab] || tab);   // 3D room camera (src/hideout3d.js)
+    document.body.classList.toggle('ph2-on', (tab === 'loadout' || tab === 'prep') && homeV2() && this.invLoadout._ph2 !== 'stash');   // its own 出撃 button (prep-home.js)
     this.updateHeader();
   }
 
@@ -504,6 +513,7 @@ export class Hideout {
   // ---------------------------------------------------------- events
   async onClick(e, scope = this.root) {
     const t = e.target;
+    if (shellClick(this, e) || (uiNew() && scope === this.root && homeClick(this, e))) return;
     const tab = t.closest('[data-tab]');
     if (tab) { this.sfx('uiClick'); this.setTab(tab.dataset.tab); return; }
     { const rl = t.closest('[data-rl]'); if (rl) { this.sfx?.('uiClick'); openRaidDetail(this.root, this.profile, +rl.dataset.rl); return; } }   // 持ち帰り履歴 → detail sheet
@@ -513,7 +523,7 @@ export class Hideout {
       if (!H3D.roomCollection?.(true)) toast('コレクションルームは部屋の 3D 表示がオフのときは使えない（設定）', 'info');
       return;
     }
-    if (t.closest('[data-return]')) { this.sfx('uiClick'); this.tab = 'loadout'; this.show(); return; }
+    if (t.closest('[data-return]')) { this.sfx('uiClick'); this.tab = uiNew() ? 'home' : 'loadout'; this.show(); return; }
     const cat = t.closest('[data-cat]');
     if (cat) { this.sfx('uiClick'); this.cat = cat.dataset.cat; this.renderCatalog(); return; }
     const buy = t.closest('[data-buy]');

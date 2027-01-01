@@ -18,7 +18,7 @@ for (const sz of sizes) {
   if (A.prefs) await page.addInitScript((p) => { const k = 'greyzone_settings_v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), ...JSON.parse(p) })); }, A.prefs);
   await page.goto(A.url, { waitUntil: 'load', timeout: 60000 }); await page.waitForFunction(() => window.game?.state === 'menu', null, { timeout: 60000 }); await wait(5000);
   const ev = (f, a) => page.evaluate(f, a), shot = async (n) => { await page.screenshot({ path: `${out}/${sz}_${n}.png` }); };
-  const T = { page, ev, wait, sz, phone, w, h, shot, log, audit: async (n, sel, over) => { const r = await ev(async ([s, o]) => (await import('/tools/ui/fixture.js')).audit(s, o), [sel, over]); console.log(`[${sz}] ${n}: ${r.length ? r.length + '件\n   ' + r.join('\n   ') : '問題なし'}`); } };
+  const T = { out, page, ev, wait, sz, phone, w, h, shot, log, audit: async (n, sel, over) => { const r = await ev(async ([s, o]) => (await import('/tools/ui/fixture.js')).audit(s, o), [sel, over]); console.log(`[${sz}] ${n}: ${r.length ? r.length + '件\n   ' + r.join('\n   ') : '問題なし'}`); } };
   await shot('00_title'); await page.evaluate(() => document.querySelector('#start-btn')?.click()); await wait(700); await shot('01_mainmenu');
   console.log(`[${sz}] seed`, JSON.stringify(await ev(async () => (await import('/tools/ui/fixture.js')).seed())));
   await ev(() => { document.querySelector('.gz-tm-item[data-id="raid"]')?.click(); }); await wait(2500); await ev(() => window.game.tutorial?.endLobby?.()); await ev(() => window.game.hideout.show()); await wait(2500);

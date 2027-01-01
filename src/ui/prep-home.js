@@ -15,15 +15,17 @@ import { touchMode } from '../touch-mode.js';
 import { traderLocked, bestUnit } from '../traders.js';
 import { stashGrids } from '../stash-box.js';
 import { loadoutBarHTML } from './loadout-bar.js';
+import { uiNew } from './theme.js';
 import { lastMap, saveMap, mapPreviewHTML, deployInfoHTML } from './map-select.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 
 /** Wide screens with a mouse only: phones keep the layout made for them. */
-export const homeV2 = () => !!prefs.homeV2 && !touchMode && innerWidth >= 1180;
+export const PAGE = { prep: false };   // 新しい外枠では hideout.js の「出撃準備」だけがこの頁を出す
+export const homeV2 = () => (uiNew() ? PAGE.prep && !touchMode : !!prefs.homeV2 && !touchMode && innerWidth >= 1180);
 /** The way in, on the old page. */
-export const tryButtonHTML = () => (touchMode || innerWidth < 1180 ? '' : '<button class="ph2-try" data-ph2-on><b>新しい画面を試す</b><span>出撃準備を1画面に。いつでも戻せる</span></button>');
+export const tryButtonHTML = () => (uiNew() ? '' : touchMode || innerWidth < 1180 ? '' : '<button class="ph2-try" data-ph2-on><b>新しい画面を試す</b><span>出撃準備を1画面に。いつでも戻せる</span></button>');
 
 const TABS = [['ammo', '弾薬'], ['heal', '回復'], ['treat', '治療'], ['boost', '強化'], ['throw', '投擲']];
 
@@ -68,13 +70,13 @@ function deployHTML(ui, C) {
     <div class="ph2-map"><button data-ph2-map="${MAP_ORDER[(i + MAP_ORDER.length - 1) % MAP_ORDER.length]}" aria-label="前のマップ">‹</button><div class="ph2-prev">${mapPreviewHTML(id)}</div><button data-ph2-map="${MAP_ORDER[(i + 1) % MAP_ORDER.length]}" aria-label="次のマップ">›</button></div>
     <div class="ph2-mname"><b>${esc(m.name)}</b><span>制限時間 ${mmss(m.time)} ・ 推奨 Lv.${m.level}</span></div>
     ${say}
-    <button class="ph2-deploy" data-deploy><b>出撃</b><span>難度・天候・部隊は次の画面で選ぶ</span></button></section>`;
+    <button class="ph2-deploy" data-deploy><b>${uiNew() ? 'マップ・難度を選ぶ' : '出撃'}</b><span>難度・天候・部隊は次の画面で選ぶ</span></button></section>`;
 }
 
 /** The page inside the hideout shell. api: pieces of InventoryUI (panel, equip, carry parts, stash, supply parts). */
 export function prepHomeHTML(ui, api) {
   const p = ui.profile, page = ui._ph2 || 'prep';
-  const top = `<div class="ph2-top"><div class="ph2-seg"><button data-ph2-page="prep" class="${page === 'prep' ? 'on' : ''}">出撃準備</button><button data-ph2-page="stash" class="${page === 'stash' ? 'on' : ''}">倉庫・整理</button></div><button class="ph2-back" data-ph2-off>元の画面に戻す</button></div>`;
+  const top = `<div class="ph2-top"><div class="ph2-seg"><button data-ph2-page="prep" class="${page === 'prep' ? 'on' : ''}">出撃準備</button><button data-ph2-page="stash" class="${page === 'stash' ? 'on' : ''}">倉庫・整理</button></div><button class="ph2-back" data-ph2-off>${uiNew() ? '装備へ戻る' : '元の画面に戻す'}</button></div>`;
   if (page === 'stash') {
     const B = api.carry(), which = ui._ph2pouch === 'secure' ? 'secure' : 'keys';
     return `<div class="gz-inv gz-inv-stash ph2 ph2-stash" style="--cell:${ui.cell}px">${top}<div class="gz-inv-cols">
@@ -96,6 +98,7 @@ export function handlePrepHomeClick(e, ui) {
   const t = e.target.closest('[data-ph2-on], [data-ph2-off], [data-ph2-page], [data-ph2-pouch], [data-ph2-map], [data-ph2-tab]'); if (!t || !ui.root.contains(t)) return false;
   if (e.target.closest('[data-pk-add], [data-pk-sub], [data-pk-load]')) return false;      // the buttons inside a line of the check list
   const d = t.dataset;
+  if (uiNew() && ('ph2On' in d || 'ph2Off' in d)) { ui.sfx('uiClick'); ui.opts.goTab?.('ph2On' in d ? 'prep' : 'gear'); return true; }
   if ('ph2On' in d) { setPref('homeV2', true); ui._ph2 = 'prep'; } else if ('ph2Off' in d) setPref('homeV2', false);
   else if (d.ph2Page) ui._ph2 = d.ph2Page; else if (d.ph2Pouch) ui._ph2pouch = d.ph2Pouch; else if (d.ph2Map) { saveMap(d.ph2Map); const h = document.querySelector('.gz-hd-right .gz-deploy-info'); if (h) h.innerHTML = deployInfoHTML(); } else if (d.ph2Tab) ui._ph2tab = d.ph2Tab;
   ui.sfx('uiClick'); ui.render(); document.body.classList.toggle('ph2-on', homeV2() && ui._ph2 !== 'stash'); return true;

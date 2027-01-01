@@ -5,6 +5,7 @@
 // (tooltipHTML, the same one the inventory shows) appears next to the cursor.
 // Inventory grids ([data-uid]) and the raid log ([data-rd-tip]) keep their own instance tooltips.
 // ============================================================
+import { uiZoom } from './theme.js';
 import { ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
 import { tooltipHTML, TIP_DELAY } from './inventory-ui.js';
@@ -41,7 +42,7 @@ export function installHoverTip() {
     let left = x + 18, top = y + 18;
     if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
     if (top + r.height > window.innerHeight - 8) top = window.innerHeight - r.height - 8;
-    tt.style.transform = `translate(${Math.max(8, left)}px, ${Math.max(8, top)}px)`;
+    const Z = uiZoom(); tt.style.transform = `translate(${Math.max(8, left) / Z}px, ${Math.max(8, top) / Z}px)`;
   };
   // the browser's own title tooltip would pop up on top of ours: park it while ours is shown
   const parkTitles = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (e.hasAttribute('title')) { titled.push([e, e.getAttribute('title')]); e.removeAttribute('title'); } };

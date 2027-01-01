@@ -312,3 +312,11 @@ function wearing(b) {
   if (b.faction === 'player' || b.callsign) return ally(b, r); if (b.kind === 'guard') return guard(b, r);
   if (K.boss) { const o = soldier(b, r, { mask: true, band: '#9a7a2a', both: true, high: 1, body: { build: [1.06, { wide: 1.09, chest: [1.10, 1.08], belly: [1.05, 1.08], arm: 1.10, leg: 1.08, neck: 1.08 }], stand: { ready: 1 }, more: { carry: 'port', wide: 1.4 } } }); o.list.push(p('a_thigh', { 1: '#24281f', 2: STRAP })); headMark(o.list, b, '#9a7a2a'); return o; } return soldier(b, r, { bare: r() < 0.4 });
 }
+/** ホームと装備画面に立つ自分: 炭色の服、金の細い腕章。防具・頭・リグ・バッグは装備中の物をその色のまま。(src/ui/home-actor.js) */
+export function heroOutfit(eq) {
+  const b = { id: 3, kind: 'hero', helmet: eq?.helmet, armor: eq?.armor, rig: eq?.rig, bag: eq?.backpack, K: {} }, r = rng(41), full = FULL.has(b.helmet?.id);
+  const out = [uni('#43474b', '#33363a', { gloves: '#26272a', shirt: '#1d1f22' }), head('face_a')], o = { noShield: false, strap: '#24262a' }, has = wearAll(out, b, o);
+  gloved(out, '#2a2b2e'); out[0].tint[4] = hex('#221f1c'); out.push(p('bt_hi', { 0: '#171514', 1: '#2a2622', 2: '#171514', 3: '#171514' })); if (!out.some((q) => q.part.startsWith('knee_') || q.part === 'kp_uni')) for (const s of 'rl') out.push(p('knee_' + s, { 1: '#2d3034', 2: '#1e2023', 3: '#151617' }));
+  bands(out, '#c9ab6c', false); if (!full && b.helmet?.id !== 'hm_nv2') { out.push(p('headset', { 0: '#6f7175', 1: '#2b2d30' })); if (!has) out.push(p('hs_top', { 1: '#2b2d30', 3: '#17181a' })); }
+  return body({ bind: 'uni', list: out, has, arm: o.arm }, r, { build: [1.0, { wide: 1.02, chest: [1.02, 1.01], belly: [0.96, 0.97] }], stand: { ready: 1 }, dirt: [0.06, 0.12], more: { carry: 'low', wide: 1.18, step: 0.05, lean: 0.01, neck: 0.02, sink: 0.008, yaw: -0.14, side: 0.022, toeL: 0.14, toeR: 0.34, gunDip: -0.05 } });
+}

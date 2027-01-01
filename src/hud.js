@@ -13,6 +13,8 @@ import { wstats } from './mods.js';
 import { capOf as maxDurOf } from './repair.js';
 import { hintHTML, bindKey } from './settings.js';
 import { SoundHud } from './sound-hud.js';
+import { initHudNew, tickHudNew, lockText } from './ui/hud-new.js';   // 新しい並び・追跡依頼・拾った金額
+import { uiNew, uiZoom } from './ui/theme.js';
 import { radialHTML, radialCenterHTML } from './hud-radial.js';   // 弾種 / 医薬品 radial menus
 import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
 
@@ -60,6 +62,7 @@ export class HUD {
       parts: Object.fromEntries(PARTS.map((p) => [p, q(`.h-${p}`)])),
     };
     this.ctx = this.el.compass.getContext('2d');
+    initHudNew(this);
     this.dmgArcs = [];
     this.extractShowT = 0;
     this.progT = null;
@@ -187,12 +190,13 @@ export class HUD {
       const rows = s.extracts.map((x) => ({ x, open: x.open !== false })).sort((a, b) => b.open - a.open);
       E.extracts.innerHTML = '<div class="h-ex-title">脱出地点</div>' + (rows.length ? '' : '<div class="h-ex closed"><span>まだ使える脱出地点はない</span></div>') + rows.map(({ x, open }) => {
         const d = Math.hypot(x.x - P.pos.x, x.z - P.pos.z);
-        return `<div class="h-ex ${open ? '' : 'closed'}"><span>${x.name}${open && x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span><em>${open ? Math.round(d) + 'm' : shortLock(x.lockLabel)}</em></div>`;
+        return `<div class="h-ex ${open ? '' : 'closed'}"><span>${x.name}${open && x.tag ? `<i class="h-ex-tag">${x.tag}</i>` : ''}</span>${!open && uiNew() ? lockText(shortLock(x.lockLabel)) : `<em>${open ? Math.round(d) + 'm' : shortLock(x.lockLabel)}</em>`}</div>`;
       }).join('');
       // sit right under the timer block (badge / weather row may or may not be there)
       const tb = E.timerBox.offsetTop + E.timerBox.offsetHeight + 8;
-      if (this._exTop !== tb) { this._exTop = tb; E.extracts.style.top = tb + 'px'; }
+      if (uiNew()) { if (this._exTop != null) { this._exTop = null; E.extracts.style.top = ''; } } else if (this._exTop !== tb) { this._exTop = tb; E.extracts.style.top = tb + 'px'; }
     } else E.extracts.style.opacity = 0;
+    tickHudNew(this, dt);
     // health
     const H = P.health;
     let tot = 0;
@@ -285,7 +289,7 @@ export class HUD {
   }
 
   drawCompass(yaw) {
-    const c = this.ctx, W = 520, H = 44, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const c = this.ctx, W = 520, H = 44, dpr = Math.min(3, (window.devicePixelRatio || 1) * uiZoom());
     if (this._cDpr !== dpr) { this._cDpr = dpr; c.canvas.width = W * dpr; c.canvas.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }   // sharp on HiDPI / phones
     c.clearRect(0, 0, W, H);
     const grad = c.createLinearGradient(0, 0, W, 0);

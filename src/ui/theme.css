@@ -1,0 +1,72 @@
+/* ============================================================
+   GREYZONE — 画面の共通の決まり。黒・シャンパンゴールド・白。
+   金は主要な操作と選択中だけ。通常文字は白、補足は明るい灰色。
+   本文15〜17 / 補足13〜14 / 金額16〜20 / 題26〜32px。
+   body.u-new の下だけに効く(従来の画面はそのまま)。
+   ============================================================ */
+:root { --u-z: 1; --u-t: 200ms; }
+body.u-new {
+  --u-bg: #09090a; --u-panel: rgba(14, 14, 16, .93); --u-panel-2: #1b1b1e; --u-panel-3: #26262a;
+  --u-line: rgba(255, 255, 255, .10); --u-line-2: rgba(255, 255, 255, .20); --u-line-3: rgba(255, 255, 255, .36);
+  --u-gold: #d9c090; --u-gold-hi: #f2e2bd; --u-gold-dim: rgba(217, 192, 144, .36); --u-gold-bg: rgba(217, 192, 144, .13); --u-ink: #17130a;
+  --u-text: #f6f5f2; --u-sub: #bdbbb6; --u-faint: #8d8b86;
+  --u-good: #a5d3a2; --u-warn: #efbe6a; --u-bad: #f0a08c;
+  --u-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --u-num: "DIN Alternate", "Bahnschrift", "Barlow Semi Condensed", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --u-s1: 4px; --u-s2: 8px; --u-s3: 12px; --u-s4: 16px; --u-s5: 24px;
+  /* 従来の画面の色も同じ組に揃える */
+  --gz-bg: #09090a; --gz-panel: rgba(14, 14, 16, .93); --gz-panel-2: rgba(25, 25, 28, .95);
+  --gz-line: rgba(255, 255, 255, .10); --gz-line-2: rgba(255, 255, 255, .18); --gz-line-3: rgba(255, 255, 255, .34);
+  --gz-text: #f1f0ec; --gz-dim: #bdbbb6; --gz-faint: #94928c;
+  --gz-amber: #d9c090; --gz-amber-2: #f2e2bd; --gz-amber-dim: rgba(217, 192, 144, .36);
+  --gz-olive: #a9a79f; --gz-green: #a5d3a2; --gz-red: #e58a76;
+  --gz-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+
+/* ---- 倍率 */
+body.u-new .gz-hideout, body.u-new #inv-root > .gz-inv, body.u-new #inv-root > .gz-cwin, body.u-new .gz-modal-wrap, body.u-new #gz-toasts,
+body.u-new .gz-tt, body.u-new .gz-menu, body.u-new .gz-ghost, body.u-new .gz-mp-wrap, body.u-new .gz-qm-wrap { zoom: var(--u-z); }
+body.u-new .gz-modal-wrap > .gz-modal { max-width: calc(96vw / var(--u-z)); max-height: calc(94vh / var(--u-z)); overflow: auto; }
+
+/* ---- 印・文字 */
+.u-ic { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.22em; }
+.u-num, .u-price { font-family: var(--u-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u-h1 { font-size: 28px; font-weight: 700; letter-spacing: .08em; line-height: 1.15; color: var(--u-text); }
+.u-h1 em { margin-left: 12px; font: 500 13px var(--u-num); letter-spacing: .22em; color: var(--u-gold); }
+.u-h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .05em; color: var(--u-text); }
+.u-h2 .u-ic { color: var(--u-gold); } .u-h2 > small { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--u-sub); letter-spacing: 0; }
+.u-sub { font-size: 13px; line-height: 1.5; color: var(--u-sub); }
+
+/* ---- 板 */
+.u-panel { background: var(--u-panel); border: 1px solid var(--u-line); border-top-color: var(--u-line-2); padding: 12px 14px; color: var(--u-text); font-family: var(--u-font); }
+
+/* ---- ボタン */
+.u-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; font: 600 15px/1.2 var(--u-font); letter-spacing: .03em; color: var(--u-text); background: rgba(255, 255, 255, .06); border: 1px solid var(--u-line-2); cursor: pointer; white-space: nowrap; transition: background calc(var(--u-t) * .6), border-color calc(var(--u-t) * .6), color calc(var(--u-t) * .6); }
+.u-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .13); border-color: var(--u-line-3); }
+.u-btn.pri { color: var(--u-ink); background: linear-gradient(180deg, #ecd9ae, #cdb07b); border-color: #f2e2bd; }
+.u-btn.pri:hover:not(:disabled) { background: linear-gradient(180deg, #fbeecb, #ddc28e); }
+.u-btn.big { min-height: 56px; padding: 0 30px; font-size: 20px; font-weight: 700; letter-spacing: .1em; }
+.u-btn.sm { min-height: 30px; padding: 0 11px; font-size: 13px; } .u-btn.on { color: var(--u-gold-hi); border-color: var(--u-gold); background: var(--u-gold-bg); }
+.u-btn:disabled { color: var(--u-faint); background: rgba(255, 255, 255, .03); border-color: var(--u-line); cursor: not-allowed; }
+.u-new :is(.u-btn, .u-tab, .u-nav button, .u-seg button, .u-chip, [data-tier], [data-map]):focus-visible { outline: 2px solid var(--u-gold-hi); outline-offset: 2px; }
+.u-seg { display: inline-flex; border: 1px solid var(--u-line-2); background: rgba(0, 0, 0, .35); }
+.u-seg button { min-height: 34px; padding: 0 14px; font: 600 14px var(--u-font); color: var(--u-sub); background: none; border: 0; border-right: 1px solid var(--u-line); cursor: pointer; white-space: nowrap; }
+.u-seg button:last-child { border-right: 0; } .u-seg button:hover { color: var(--u-text); background: rgba(255, 255, 255, .06); }
+.u-seg button.on { color: var(--u-gold-hi); background: var(--u-gold-bg); box-shadow: inset 0 -2px 0 var(--u-gold); }
+.u-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; font-size: 13px; line-height: 1.4; color: var(--u-sub); background: rgba(255, 255, 255, .06); border: 1px solid var(--u-line); white-space: nowrap; }
+.u-chip.good { color: var(--u-good); } .u-chip.warn { color: var(--u-warn); } .u-chip.gold { color: var(--u-gold-hi); border-color: var(--u-gold-dim); background: var(--u-gold-bg); }
+
+/* ---- 鍵(使えない理由) */
+.u-lock { display: inline-flex; align-items: flex-start; gap: 7px; font-size: 13px; line-height: 1.4; color: var(--u-text); text-align: left; }
+.u-lock > .u-ic { width: 17px; height: 17px; margin-top: 1px; color: var(--u-warn); } .u-lock b { font-weight: 600; } .u-lock small { display: block; font-size: 13px; color: var(--u-sub); }
+
+/* ---- 金額 */
+.u-price { font-size: 17px; font-weight: 700; color: var(--u-text); } .u-pos { color: var(--u-good); } .u-neg { color: var(--u-bad); }
+
+/* ---- 横に細い棒 */
+.u-new .u-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .28) transparent; }
+
+/* ---- 演出 */
+@keyframes u-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.u-enter { animation: u-in var(--u-t) ease-out both; }
+body.u-fx-off.u-new .gz-hideout *, body.u-fx-off.u-new .gz-modal-wrap, body.u-fx-off.u-new .gz-modal-wrap *, body.u-fx-off.u-new #inv-root * { animation-duration: .001s !important; transition-duration: 0s !important; }

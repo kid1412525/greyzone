@@ -11,6 +11,7 @@ import { sellOffer, TRADER, recordTrade } from '../traders.js';
 import { unsellable } from '../keycase.js';
 import { itemMatches, FILTERS } from '../stash-sort.js';
 import { def } from '../items.js';
+import { uiNew, moneyShort } from './theme.js';
 import { shownStashGrid } from './stash-tabs.js';
 import { sellWarnIn } from '../collection.js';   // 図鑑未登録 / まだ飾っていない品は確認に明記
 
@@ -19,6 +20,7 @@ const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
 export function shortYen(n) {
   n = Math.round(n || 0);
   if (n < 1000) return String(n);
+  if (uiNew()) return moneyShort(n).slice(1);   // 新しい画面は 万・億
   if (n < 1e4) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
   if (n < 1e6) return `${Math.round(n / 1000)}k`;
   return `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace(/\.0$/, '')}M`;

@@ -18,6 +18,8 @@ import { weeklyOpsHTML, bindWeeklyOps, commitWeeklyChoice } from '../weekly-ops.
 import { briefingHTML } from './raid-briefing.js';   // 出撃前ブリーフィング (天候・推奨弾・ボス目撃情報)
 import './map-select-polish.css';   // compact 2-column layout (loaded after ui.css overrides)
 import { RAID_TIERS, RAID_TIER_ORDER } from '../high-rate.js';   // 作戦難度 ノーマル / 機密 / 極秘
+import { uiNew } from './theme.js';
+import { openSortie } from './sortie.js';
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');   // ボスレイド (boss raid deploy)
 
 const KEY = 'greyzone_map';
@@ -94,8 +96,10 @@ function card(id, sel, lv) {
 // ---- 作戦難度 ノーマル / 機密 / 極秘 (high-rate.js RAID_TIERS): needs a minimum gear value (GEAR)
 const TIER_KEY = 'greyzone_raid_tier';
 let tierSel = (() => { try { return localStorage.getItem(TIER_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
+export const raidTier = (p) => { if (RAID_TIERS[tierSel]?.min > p.entryValue()) tierSel = 'normal'; return tierSel; };
+export const setRaidTier = (id) => { if (!RAID_TIERS[id]) return; tierSel = id; try { localStorage.setItem(TIER_KEY, id); } catch (e) { /* */ } };
 const gearValue = (game) => { try { return game.profile.entryValue(); } catch (e) { return 0; } };
-const TIER_NOTE = {
+export const TIER_NOTE = {
   normal: '通常の作戦。',
   kimitsu: 'レア度の高い物資が出やすく（ハイレート並み）、敵の装備も上質。ボスの体力 ×1.25（護衛 ×1.2）。',
   gokuhi: 'さらに高レアの物資・敵装備（機密の約2倍）。紫〜伝説の装備を着た敵が当たり前に出る。ボスの体力 ×1.5（護衛 ×1.4）。',
@@ -124,6 +128,7 @@ function tierHTML(game) {
 
 /** Show the dialog. Resolves with the chosen map id, or null when cancelled. */
 export function openMapSelect(game, { sfx } = {}) {
+  if (uiNew() && game?.profile) return openSortie(game, { sfx });   // 新しい出撃画面 (src/ui/sortie.js)。返す値と約束は同じ
   return new Promise((resolve) => {
     let sel = lastMap(); preloadMap(sel);
     let lv = null;
