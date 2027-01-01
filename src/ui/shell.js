@@ -19,8 +19,8 @@ import { roomLeave } from '../hideout3d.js';
 
 /** [id, 名前, 印, tab か動作] */
 const MAIN = [['home', 'ホーム'], ['gear', '装備'], ['loadout', '倉庫', 'stash'], ['trader', '商人'], ['tasks', '依頼'], ['base', '拠点'], ['chara', 'キャラ'], ['coll', '図鑑'], ['record', '記録']];
-const MORE = [['duel', '対戦'], ['range', '射撃場'], ['ranking', 'ランキング'], ['story', 'ストーリー']];
-const ACT = new Set(['duel', 'range', 'story']);
+const MORE = [['duel', '対戦'], ['range', '射撃場'], ['training', '訓練', 'chara'], ['ranking', 'ランキング'], ['story', 'ストーリー']];
+const ACT = new Set(['duel', 'range', 'story', 'training']);
 /** 前の画面の枠をそのまま使うタブ。幅が足りない時は全体を縮めて欠けを防ぐ。 */
 export const OWN = new Set(['home', 'gear', 'chara']);
 const LEGACY_W = 1190;
@@ -69,7 +69,7 @@ export function shellClick(h, e) {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return false; if (h.busy || h.mode !== 'menu') return true; const g = h.game; h.sfx('uiClick');
   if (a === 'old' || a === 'new') switchUI(h, a === 'new');
   else if (a === 'menu') { try { if (g.tutorial?.lobby?.el) g.tutorial.lobby.finish(); } catch (err) { /* 案内は無くてもよい */ } g.titleMenu?.show('menu'); }
-  else if (a === 'duel') openRoom(h); else if (a === 'range') enterRange(g);
+  else if (a === 'duel') openRoom(h); else if (a === 'range') enterRange(g); else if (a === 'training') g.tutorial?.openTraining();
   else if (a === 'story') { g.titleMenu?.show('menu'); g.titleMenu?.choose?.('story'); }
   else return false;
   return true;

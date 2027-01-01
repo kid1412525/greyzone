@@ -276,6 +276,7 @@ const ECON_BACKUP = saveKey('greyzone_backup_econ1');   // 経済アップデー
 const REV_KEY = saveKey('greyzone_econ_rev');           // 保存の通し番号。別のタブが先に進めたら、このタブは保存しない
 let seenRev = null;
 const readRev = () => +(localStorage.getItem(REV_KEY) || 0);
+let holding = false;   // 射撃場・訓練・対戦の間は本番の保存を書き換えない（ui/range-ui.js holdProfile）
 
 export class Profile {
   constructor() {
@@ -416,6 +417,7 @@ export class Profile {
   save() {
     try {
       if (seenRev != null && readRev() !== seenRev) { Profile.onStale?.(); return false; }   // 別のタブで進んでいる
+      if (holding) return true;
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.toJSON()));
       const next = readRev() + 1;
       localStorage.setItem(REV_KEY, String(next));
@@ -424,6 +426,11 @@ export class Profile {
     }
     catch (e) { console.warn('save failed', e); try { Profile.onSaveFail?.(e); } catch (e2) { /* ui optional */ } return false; }
   }
+
+  static hold(on) { holding = !!on; }
+  /** 別のタブがこのタブより先に保存を進めた。 */
+  static isStale() { return seenRev != null && readRev() !== seenRev; }
+  static rev() { return readRev(); }
 
   static load() {
     let s = null;

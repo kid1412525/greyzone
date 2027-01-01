@@ -2,12 +2,12 @@
 #gz-minimap { position: absolute; left: 18px; top: 16px; width: var(--mm, 168px); height: var(--mm, 168px); border-radius: 50%; overflow: hidden;
   background: rgba(10,12,14,0.7); border: 1px solid rgba(200,190,150,0.45); box-shadow: 0 0 0 2px rgba(0,0,0,0.45), inset 0 0 18px rgba(0,0,0,0.55); pointer-events: none; display: none; }
 #gz-minimap canvas { display: block; width: 100%; height: 100%; }
-/* the first-raid checklist sits in the same corner: slide it below the minimap */
-body.gz-mm-on .tut-raid { top: calc(var(--gz-mm-h, 168px) + 34px); }
+/* the first-raid goal card sits in the same corner: slide it below the minimap */
+body.gz-mm-on .npc-radio.raid { top: calc(var(--gz-mm-h, 168px) + 34px); }
 /* … and so do the boss-raid panel and the squad list (they used to lie under the map / the checklist) */
 body.gz-mm-on .h-braid { top: calc(var(--gz-mm-h, 168px) + 34px); }
 body.gz-mm-on .h-squad { top: max(34%, calc(var(--gz-mm-h, 168px) + 40px)); }
-body:has(.h-braid) .h-squad, body:has(.h-braid) .tut-raid { top: calc(var(--gz-mm-h, 0px) + 178px); }
-html:not(.gz-touch) body:has(.tut-raid) .h-squad { left: 344px; }
+body:has(.h-braid) .h-squad, body:has(.h-braid) .npc-radio.raid { top: calc(var(--gz-mm-h, 0px) + 178px); }
+html:not(.gz-touch) body:has(.npc-radio.raid) .h-squad { left: 344px; }
 html.gz-touch body.gz-mm-on .h-braid { top: calc(var(--gz-mm-h, 168px) * 0.8 + 18px); }
 body.gz-photo-mode #gz-minimap { display: none !important; }
