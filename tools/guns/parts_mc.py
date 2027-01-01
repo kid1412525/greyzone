@@ -384,7 +384,7 @@ def x_yoiyami_mag():
     b = b.cut(win.mir(), .45); gr = QQ((770, 300), *curve([(777, 326), (790, 366), (814, 424), (856, 516), (876, 560)], 14), *curve([(882, 557), (862, 513), (820, 421), (796, 363), (783, 323)], 14), (776, 300))
     b = b.bump(lambda x, y, z: -.6 * mx.clip(-gr.d(z, y) / .8, 0, 1) * smooth((mx.abs(x) - 13.5) / 1.4), 'yonagar', 1.0)
     A('body', b.cut(box(-9.0, 9.0, y_(300), 60, z_(810), z_(766), 1), .3), 'magal', part='mag', h=.34, tol=.06, dens=1.15, ltol=.9, **VIOL)
-    for i, (u, v, k) in enumerate(C): A(f'round{i}', cyl('x', (y_(v), z_(u)), R_ + .8, -15.9, 15.9, .3), 'satin', part='mag', h=.3, dens=.9, lod=False, **MOON)
+    for i, (u, v, k) in enumerate(C): A(f'round{i}', cyl('x', (y_(v), z_(u)), R_ + .8, -15.9, 15.9, .3), 'satin', part='mag', h=.3, dens=.9, **MOON)
     fl = ext(QQ((874, 570, 1.5), (928, 547, 1.5), (934, 560, 2.5), (884, 582, 2.5)), 'x', -19.2, 19.2, 1.8).cut(ext(QQ((876, 574.5), (936, 549), (937, 551.5), (877, 577)), 'x', 18.5, 40, .1).mir(), .3); A('floor', fl, 'polish', part='mag', h=.26, tol=.05, dens=1.1)
     g.use('touch', (0, y_(575), z_(905)), r=20, k=.7, only='floor'); g.use('hand', (0, y_(450), z_(850)), r=40, k=.4); to_origin(g, (0, 0, -103))
     for i, p in enumerate(g.p):

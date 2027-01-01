@@ -383,6 +383,9 @@ const SNUG = { sniper_ssg08: { give: [0.0026, 0.0020, 0.0014], hard: 8, press: 0
   mag: { at: [0, -0.022, 0.052], ease: 0.07, rule: { axis: [0, 0, -1], palm: [-0.55, -0.83, 0], r: 0.026, tilt: 0.60, thumb: [0, 0.60, -0.80], bend: 1 }, range: { roll: [-0.2, 0.1], deep: [-0.020, -0.008], tilt: [-0.2, 0, 0.2], cant: [0, 0.14] } } } };
 const BLADES = [['knife', 'r_saber'], ['tanto', 'r_reverse'], ['bowie', 'r_hammer'], ['machete', 'r_hammer'], ['tomahawk', 'r_haft'], ['hotblade', 'r_saber'], ['sledge', 'r_haft'], ['karambit', 'r_ring'], ['oboro', 'r_ring'], ['tsurara', 'r_saber'], ['balisong', 'r_hammer']];
 
+// 形の近い握りは、うまく決まっている銃の手をそのまま移す（付け根からのずらし、m）
+const SAME = { x_hakko_pg: ['r:sniper_mk22', [0.0008, 0.0122, -0.070]], x_rasetsu_pg: ['r:sniper_mk22', [0.0016, 0.0122, -0.0675]] };
+
 /** lab: the bench of tools/vm-lab.js. only: RegExp on the keys' model names. Returns { key: packed hold }. */
 export function fitAll(lab, only = null, parts = null) {
   const { ITEMS, vm, GH, MM, give, step } = lab, OUT = {}, vec = (x, y, z) => new V(x, y, z), log = (k, b) => console.log('LOG ' + k + ': ' + report(b));
@@ -452,8 +455,9 @@ export function fitAll(lab, only = null, parts = null) {
     give(host, { [m.slot]: mid }, {}, 2); const G = vm.gun, gg = G.group;
     if (m.slot === 'pgrip') {
       if (G.pgModel !== name) continue; seen.add(name);
-      const c = GH.gripCentre(vm), hv = ITEMS[host].glb || ITEMS[host].model, f = new Fit({ grid: gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), left: false, prefer: FINGERS.hammer, trigger: TRIG[hv] ? vec(0, ...TRIG[hv]) : findTrigger(gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), c), side: -0.011, at: c });
-      const b = f.run(POSES.r_rifle, { roll: [-0.25, 0, 0.25], deep: [-0.008, 0, 0.008], tilt: [-0.12, 0.05] });
+      if (SAME[name]) { const [from, d] = SAME[name], h = lab.GRIPS[from]; OUT['r:' + name] = { ...h, p: h.p.map((x, i) => x + d[i]) }; continue; }
+      const hv = ITEMS[host].glb || ITEMS[host].model, sh = m.mesh && AT[hv], c = GH.gripCentre(vm).add(vec(...(sh || [0, 0, 0]))), f = new Fit({ grid: gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), left: false, prefer: FINGERS.hammer, trigger: TRIG[hv] ? vec(0, ...TRIG[hv]) : findTrigger(gridOf(gg, gg, c.clone().add(vec(0, 0.006, -0.034)), 0.106), c), side: -0.011, at: c });
+      const b = f.run(POSES.r_rifle, sh ? { roll: [0, 0.2, 0.4], deep: [-0.008, 0.004], tilt: [-0.2, 0], up: [-0.008, 0], cant: [0, 0.12] } : { roll: [-0.25, 0, 0.25], deep: [-0.008, 0, 0.008], tilt: [-0.12, 0.05] });
       const i = offTrigger(f, b); b.hold.p.sub(G.pgTop); OUT['r:' + name] = { ...pack(b), i }; log('r:' + name, b);
     } else {
       if (G.gripModel !== name) continue; seen.add(name);
