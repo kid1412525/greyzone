@@ -214,6 +214,46 @@ export const LOOK = {
   },
   /** 「織女」: the white suit of the ground crew with orange seams (drone rack and tool arms: boss-orihime.js); her mechanics in work orange. */
   weaver: (b) => suitOutfit(b),
+  /** 「雷鳥」: lineman's blue, yellow helmet, long rubber gloves, a collar of white fur (insulator stacks: boss-raicho.js); his gang in the same blue with yellow helmets. */
+  lineman(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#33465a', pants: '#2b3845', gloves: '#8a4a1c', armour: '#39434a', helmet: '#a8862a', rig: '#3a4244', bag: '#47505a', band: '#b9b7ab', both: true, boots: '#1f1e1c', noHat: true, high: 1, body: { build: { strong: 1, mid: 2, tall: 1 }, dirt: [0.4, 0.65] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#a8862a', 3: DARK })); o.list.push(p('facecloth', '#565f66')); return o; }
+    const o = soldier(b, r, { face: 'face_g', top: '#23384f', pants: '#1d2c3c', gloves: '#9a4a16', armour: '#2c3a46', noHelmet: true, noHat: true, noBag: true, band: '#b9b7ab', both: true, boots: '#191817', high: 1, body: { build: [1.07, { wide: 1.10, chest: [1.09, 1.08], belly: [1.02, 1.06], hips: [1.04, 1.04], arm: 1.10, leg: 1.06, neck: 1.06 }], stand: { ready: 1 }, dirt: [0.45, 0.6], more: { neck: 0.03, wide: 1.4, kneel: 0 } } });
+    o.list.push(p('hm_bump', { 1: '#b08a1e', 3: DARK }), p('gog_snow', { 1: [0.06, 0.10, 0.15], 2: '#2b2d2f', 3: '#17181a' }), p('facecloth', '#2b3a48'), { ...p('furcape', hair('#b9b4a6', 0.35)), push: 0.030, high: [1.30, 1.22, 1.0] }); return o;
+  },
+  /** 「夜光」: oilskins of a lighthouse keeper, sou'wester hood, white beard (the lamp on his back: boss-yako.js); his watch in the same dull yellow. */
+  keeper(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#7c6a30', pants: '#3a3d38', gloves: '#2a2c2c', armour: '#3e453f', helmet: '#8a8a78', rig: '#3b423e', bag: '#54564a', band: '#c9c6b2', both: true, boots: '#1b1c1c', noHat: true, high: 1, body: { build: { mid: 2, tall: 2, small: 1 }, dirt: [0.4, 0.7] } }); if (!o.has) o.list.push(p('hood', '#74632c')); o.list.push(p('facecloth', '#3c4444')); return o; }
+    const o = soldier(b, r, { face: 'face_h', top: '#8a7428', pants: '#2f3331', gloves: '#3a2e20', armour: '#3b423c', noHelmet: true, noHat: true, noBag: true, band: '#cfcab4', both: true, boots: '#181919', high: 1, body: { build: [1.08, { wide: 1.02, chest: [1.02, 1.04], belly: [1.02, 1.08], hips: [1.02, 1.02], arm: 1.02, leg: 1.0, neck: 1.0 }], stand: { ready: 1 }, dirt: [0.5, 0.65], more: { ...HUNCH, kneel: 0 } } });
+    o.list.push(p('hood', '#8a7428'), p('beard', hair('#a29d92', 0.35)), p('gog_snow', { 1: [0.02, 0.02, 0.02], 2: '#5a4a24', 3: '#201d18' })); return o;
+  },
+  /** 「羅針」: an iron grey suit, red hood and gloves, the colours of a magnet (plates and needle: boss-rashin.js); his men in grey with red and white. */
+  magnet: (b) => suitOutfit(b),
+  /** 「天秤」: a violet black suit with pale seams (the two masses: boss-tenbin.js); his men in slate violet. */
+  balance: (b) => suitOutfit(b),
+  /** 「不知火」: a fireman of the old town: quilted coat in indigo and soot, hood of the same cloth, a red band (his standard: boss-shiranui.js); his men in dark blue with red bands. */
+  brigade(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#27303c', pants: '#22282f', gloves: '#5a4a34', armour: '#3a3a36', helmet: '#4a2620', rig: '#3a342c', bag: '#4a4236', band: '#a83220', both: true, boots: '#1e1b18', noHat: true, high: 1, body: { build: { strong: 2, mid: 1, square: 1 }, dirt: [0.7, 1] } }); if (!o.has) o.list.push(p('hood', '#232b36')); o.list.push(p('facecloth', '#7a2a1e')); return o; }
+    const o = soldier(b, r, { face: 'face_e', top: '#1d2634', pants: '#1a2029', gloves: '#6a5232', armour: '#33261f', noHelmet: true, noHat: true, noBag: true, band: '#b23420', both: true, boots: '#1a1714', high: 1, body: { build: [1.08, { wide: 1.15, chest: [1.15, 1.12], belly: [1.08, 1.14], hips: [1.06, 1.06], arm: 1.16, leg: 1.10, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.75, 0.9], more: { wide: 1.5, lean: -0.02, kneel: 0 } } });
+    o.list.push(p('cape', { 1: '#561a11', 2: '#14161b' }), p('beard', hair('#37322c', 0.5)), p('scarf', '#d0c4a4')); return o;
+  },
+  /** 「熊蜂」: a beekeeper's pale overall, leather gloves, hat with a black veil (pole and hives: boss-kumabachi.js); his hands in the same cloth, hoods up, black cloth over the face. */
+  keeperbee(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#8c8468', pants: '#6a6450', gloves: '#6a4a26', armour: '#4a4a36', helmet: '#8a7a3c', rig: '#4c4a38', bag: '#6a5c38', band: '#c08f1e', both: true, boots: '#2a241c', noHat: true, high: 1, body: { build: { mid: 2, big: 1, small: 1 }, dirt: [0.5, 0.8] } }); if (!o.has) o.list.push(p('hood', '#8c8468')); o.list.push(p('facecloth', '#1c1b18')); return o; }
+    const out = [{ ...p('b_overall', { 1: '#a39a78', 2: '#a39a78', 3: '#8d8465', 4: '#2a241c', 5: glove('#7a4f22') }), weave: 2 }, p('h_balaclava', '#14120f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#7a4f22');
+    return body({ bind: 'overall', list: out }, r, { build: [1.09, { wide: 1.18, chest: [1.18, 1.16], belly: [1.18, 1.28], hips: [1.14, 1.14], arm: 1.22, leg: 1.16, neck: 1.14 }], stand: { ready: 1 }, dirt: [0.5, 0.65], more: { wide: 1.6, neck: 0.02, kneel: 0 } });
+  },
+  /** 「野分」: a pale blue storm coat, hood up, orange scarf, snow goggles (mast, cups and balloons: boss-nowaki.js); his observers in the same blue, darker. */
+  weather(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#4c6a7a', pants: '#39434a', gloves: '#2c2f31', armour: '#3a444a', helmet: '#b9b8ae', rig: '#353e43', bag: '#4a555a', band: '#c2552a', both: true, boots: '#1d1e1f', noHat: true, high: 1, body: { build: { mid: 2, tall: 2, small: 1 }, dirt: [0.35, 0.6] } }); if (!o.has) o.list.push(p('hood', '#4c6a7a')); o.list.push(p('facecloth', '#2e383e')); return o; }
+    const o = soldier(b, r, { face: 'face_h', top: '#6f95a8', pants: '#333c44', gloves: '#26292b', armour: '#37424a', noHelmet: true, noHat: true, noBag: true, band: '#c9562a', both: true, boots: '#18191a', high: 1, body: { build: [1.06, { wide: 1.03, chest: [1.03, 1.04], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.02, neck: 1.0 }], stand: { ready: 1 }, dirt: [0.35, 0.5], more: { kneel: 0 } } });
+    o.list.push(p('hood', '#6f95a8'), p('beard', hair('#6a655c', 0.4)), p('gog_snow', { 1: [0.10, 0.06, 0.02], 2: '#c9562a', 3: '#1b1d1f' }), p('scarf', '#b5481f')); return o;
+  },
+  /** 「鳶」: navy work clothes, an orange life vest, white helmet, a towel round the neck (canopy, pole and winch: boss-tobi.js); his hands in navy with orange helmets. */
+  recovery(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#2c3f58', pants: '#262d36', gloves: '#8a5a24', armour: '#a8481c', helmet: '#b8521e', rig: '#2d3338', bag: '#3c444a', band: '#c9c5b6', both: true, boots: '#1b1b1a', noHat: true, high: 1, body: { build: { strong: 2, big: 1, mid: 1 }, dirt: [0.5, 0.8] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#b8521e', 3: DARK })); o.list.push(p('scarf', '#8f8b7c')); return o; }
+    const o = soldier(b, r, { face: 'face_e', top: '#223450', pants: '#1d232b', gloves: '#9a6226', armour: '#c2501a', noHelmet: true, noHat: true, noBag: true, band: '#d2cdbc', both: true, boots: '#171716', high: 1, body: { build: [1.10, { wide: 1.15, chest: [1.15, 1.12], belly: [1.08, 1.14], hips: [1.06, 1.06], arm: 1.18, leg: 1.10, neck: 1.12 }], stand: { ready: 1 }, dirt: [0.55, 0.7], more: { wide: 1.5, kneel: 0 } } });
+    o.list.push(p('hm_bump', { 1: '#c9c5b8', 3: DARK }), p('beard', hair('#2c2824', 0.4)), p('scarf', '#cfc9b6')); return o;
+  },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }
@@ -231,11 +271,21 @@ Object.assign(EVA, {      // 「織女」 and her mechanics (LOOK.weaver)
   weaver: { 1: '#c9c6bc', 2: '#b8541a', 3: '#b9b5aa', 4: '#4a4742', 5: '#b8541a', 6: '#b8541a', 7: '#d2cfc6', 8: '#8f9290', visor: '#b8862c', lamp: '#ffc070' },
   weft: { 1: '#a4521f', 2: '#77736a', 3: '#8a4a22', 4: '#3c3833', 5: '#3f3b36', 6: '#b9b6aa', 7: '#b0a998', 8: '#6e6a60', visor: '#6a5a3a', lamp: '#ffc070' },
 });
+Object.assign(EVA, {      // 「羅針」 and his men (LOOK.magnet)
+  magnet: { 1: '#2f343a', 2: '#8f2a22', 3: '#2a2e33', 4: '#1d1f21', 5: '#8f2a22', 6: '#a9a596', 7: '#8f2a22', 8: '#8f9290', visor: '#8d98a0', lamp: '#ffb0a0' },
+  filing: { 1: '#5c5f62', 2: '#7c2a24', 3: '#505356', 4: '#2e2d2c', 5: '#2e2d2c', 6: '#9a2c24', 7: '#a5a39a', 8: '#6e6a60', visor: '#5a6068', lamp: '#ffb0a0' },
+});
+Object.assign(EVA, {      // 「天秤」 and his men (LOOK.balance)
+  balance: { 1: '#2c2a44', 2: '#3a3856', 3: '#26243a', 4: '#191824', 5: '#a9a6bc', 6: '#a9a6bc', 7: '#34324e', 8: '#7d8286', visor: '#6a5aa8', lamp: '#b8b0ff' },
+  counter: { 1: '#4a4860', 2: '#3a3a48', 3: '#424056', 4: '#26252e', 5: '#26252e', 6: '#8f8cb0', 7: '#5a586e', 8: '#6e6a70', visor: '#3c3850', lamp: '#b8b0ff' },
+});
 /** The suits of drifters are put together from what was lying around: every one another mixture of grey and ochre. */
 const PATCH = ['#8b867a', '#7a6338', '#6d6a62', '#8f8268', '#5f5a50', '#86703f'];
 /** Parts of a suit in one of the colour sets. lit: lamps on. r: mixes the pieces (drifters). */
 export function suitParts(k, lit = true, r = null) { const c = { ...(EVA[k] || EVA.none) }; if (r && k === 'scav') { const a = PATCH.map((v) => [r(), v]).sort((x, y) => x[0] - y[0]).map((e) => e[1]); [c[1], c[3], c[7], c[5], c[2]] = a; } c[3] = shade(c[1], 0.93); const q = (n, t) => ({ ...p(n, t), units: 1 }), z = {}; for (let i = 1; i < 10; i++) if (c[i]) z[i] = c[i]; const m = [6].filter(() => k === 'guard' || k === 'pmc' || k === 'player' || k === 'escort'); for (const i of m) z[i] = cloth(c[i]).all; const list = [p('b_eva', z), p('eva_limbs', z), p('eva_fit', z), q('eva_visor', c.visor), q('eva_lamp', lit ? c.lamp : '#0c0c0d')]; if (k === 'boss') list.push(q('eva_ring', lit ? '#6e0a03' : '#1a0504')); return list; }
-export const suitKind = (b) => (b.ctl?.squad?.def?.look === 'weaver' ? (b.K?.boss ? 'weaver' : 'weft') : b.K?.boss ? 'boss' : b.escortOf || /gesshoku/.test(b.kind || '') ? 'escort' : b.kind === 'guard' ? 'guard' : EVA[b.faction] ? b.faction : 'scav');
+/** Looks that are suits: [the boss, his escorts]. */
+const SUITS = { balance: ['balance', 'counter'], magnet: ['magnet', 'filing'], weaver: ['weaver', 'weft'] };
+export const suitKind = (b) => (SUITS[b.ctl?.squad?.def?.look] ? SUITS[b.ctl.squad.def.look][b.K?.boss ? 0 : 1] : b.K?.boss ? 'boss' : b.escortOf || /gesshoku/.test(b.kind || '') ? 'escort' : b.kind === 'guard' ? 'guard' : EVA[b.faction] ? b.faction : 'scav');
 export function suitOutfit(b) { const k = suitKind(b), r = rng((b.id || 1) * 3 + 1), o = { bind: 'eva', list: suitParts(k, true, r) }; o.scale = k === 'boss' ? 1.06 : +rr(r, 0.965, 1.03).toFixed(3); o.style = { ...STAND[any(r, k === 'scav' ? { cradle: 2, side: 1, hang: 1 } : { ready: 2, port: 1, hang: 1 })](r), kneel: Math.floor(r() * 3), ...(k === 'scav' ? { lean: 0.10, neck: 0 } : { neck: 0 }) }; o.list[0].life = [k === 'scav' ? 0.8 : k === 'boss' ? 0.2 : 0.4, r()]; return o; }
 LOOK.eva = suitOutfit;
 /** Bounty targets: gold cloth, a skull painted on the mask, a collar of fur, an ochre cape (the dark red one belongs to 轟鉄), a belt of cartridges. */

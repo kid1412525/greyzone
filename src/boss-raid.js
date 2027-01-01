@@ -1,8 +1,8 @@
 // ============================================================
 // GREYZONE — ボスレイド (BOSS RAID): a special deploy from the map-select dialog.
 //  • Lv.20+, entry fee per map. The bosses come one after another (WAIT s between them), the map's own boss last and strongest (src/boss-stage.js):
-//    旧第七物流区画: 金剛 + 2 of 轟鉄/鶚/鬼熊 · every other map: its own boss + two guests
-//    that make a different three on each map (EXTRA). Escorts +1 and tougher,
+//    every boss belongs to one map only (EXTRA): 旧第七物流区画 金剛 + 2 of 轟鉄/鶚/鬼熊 · 宇宙基地 月蝕 + 2 of 織女/羅針/天秤 ·
+//    the others their own three. Escorts +1 and tougher,
 //    most drifters / mercenaries removed, no drifter waves.
 //  • HUD: remaining bosses with health bars, elapsed time, reward-cache state, personal best.
 //  • A locked reward cache stands at a fixed spot; it unlocks when every boss is dead.
@@ -25,6 +25,14 @@ import './boss-mogura.js';    // 霧ヶ崎旧市街: 保線班長「土竜」
 import './boss-hakuen.js';    // 天ノ岬射場: 推進薬技師「白炎」
 import './boss-fuka.js';      // 灰浦港: 潜水夫「鱶」
 import './boss-sekimori.js';  // 灰沢ダム: 水門番「堰守」
+import './boss-raicho.js';      // 北方研究施設: 送電技師「雷鳥」
+import './boss-shiranui.js';    // 霧ヶ崎旧市街: 火消し頭「不知火」
+import './boss-yako.js';        // 灰浦港: 灯台守「夜光」
+import './boss-kumabachi.js';   // 灰沢ダム: 蜂飼い「熊蜂」
+import './boss-rashin.js';      // 宇宙基地: 磁場技師「羅針」
+import './boss-tenbin.js';      // 宇宙基地: 重力技師「天秤」
+import './boss-nowaki.js';      // 天ノ岬射場: 気象班長「野分」
+import './boss-tobi.js';        // 天ノ岬射場: 回収班長「鳶」
 import './boss-shape.js';     // the large shape that tells a boss from his escorts
 import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
@@ -36,6 +44,7 @@ import { RAID_TIERS, BOSS_RAID_TIERS, highRate, HIGH_RATE_BOSS } from './high-ra
 import { COLLECT_IDS } from './collectibles.js';
 import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, stageReset, toughen, bossBar, KIT_LIMIT } from './boss-stage.js';
 import { ensureSeason } from './seasons.js';
+import { RELICS } from './boss-forge.js';
 import { openForge } from './ui/boss-forge-ui.js';
 import { BR, rulesReset } from './boss-rules.js';
 
@@ -63,18 +72,9 @@ const TIER_NOTE = {
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei'];   // 赤い銃は redRewards の専用枠だけ
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'], launch: ['hkn'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'obr'], metro: ['mgr', 'kur'], harbor: ['fka', 'ymn'], dam: ['skm', 'kur'], space: ['ori', 'cmd'], launch: ['snp', 'szr'] };   // no two maps have the same three; exactly two = always these
-const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
-  facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
-  metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],
-  harbor: [{ x: 88, z: -58 }, { x: -50, z: 6 }, { x: -84, z: -62 }, { x: 108, z: 62 }, { x: 0, z: 95 }, { x: 60, z: -20 }],   // quay level (maps/harbor.js)
-  dam: [{ x: -92, z: 40 }, { x: 80, z: 40 }, { x: 14, z: -60 }, { x: 46, z: -100 }, { x: -70, z: -66 }, { x: -40, z: -40 }, { x: 108, z: -30 }],   // open ground at every level (maps/dam.js)
-  launch: [{ x: 4, z: -22 }, { x: -70, z: 34 }, { x: 80, z: 34 }, { x: -28, z: -80 }, { x: 60, z: 70 }, { x: 102, z: -66 }],   // roads and yards (maps/launch.js)
-  space: [{ x: 0, z: 97 }, { x: -60, z: 30 }, { x: 96, z: -48 }, { x: 88, z: 52 }, { x: -84, z: 12 }],   // outdoors (maps/space.js)
-};
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn'], harbor: ['fka', 'yak'], dam: ['skm', 'kmb'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk', 'tob'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
 const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 }, launch: { x: 44, z: 14 } };   // dam: middle of the crest road
 const WAIT = 25, FIRST = 6;   // seconds to the next boss, to the first one
-const SOUVENIR = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_hakuen'];
 const CULL = 0.65;          // share of drifters / mercenaries removed
 
 const mmss = (t) => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -221,7 +221,7 @@ export function fillCache(mapId, tier = 'normal', hr = false, pay = 0) {
   if (hr) add(tier !== 'normal' || Math.random() < 0.5 ? pickRedExtra(Math.random) : pick(CASE_GUNS));
   if (Math.random() < (BR_COLLECT_CHANCE[tier] || 0)) add(pick(COLLECT_IDS));   // コレクション品: 機密 40% / 極秘 確定
   if (pay >= 100) add(tier !== 'normal' ? pickRedExtra(Math.random) : pick(CASE_GUNS));   // 追加条件
-  if (pay >= 50) add(pick(SOUVENIR));
+  if (pay >= 50) add(pick(RELICS));
   add('l_bossmedal');
   add(pick(['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio']));
   for (const pc of newStacks('cash', Math.round((brFee(mapId, tier) * Math.min(BR_CASH_CAP, rand(...(BR_CASH_MULT[tier] || BR_CASH_MULT.normal)) * (hr ? 1.5 : 1) * (1 + pay / 100))) / 1000) * 1000)) grid.forceAdd(pc);   // in stacks, whatever a stack holds
@@ -296,8 +296,9 @@ function start(dir, spawn) {
   spend(P, fee, 'fee');
   const rec = ensureBossRaid(P);
   rec.runs++;
-  // roster: two guests in any order, then the boss of the place
-  const queue = [...shuffle((EXTRA[mapId] || []).slice()).slice(0, 2), ...(HOME[mapId] || [])].filter((id) => BOSSES[id]);
+  // roster: two others of the map in any order, then the boss of the place
+  const mine = (id) => BOSSES[id] && (BOSSES[id].map || 'outskirts') === mapId;   // never a boss of another map
+  const queue = [...shuffle((EXTRA[mapId] || []).slice()).slice(0, 2), ...(HOME[mapId] || [])].filter(mine);
   const culled = cullBots(g, new Set()), vows = vowsChosen(), pay = vowPay(vows), has = (id) => vows.includes(id);
   R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[mapId] || null, newBest: false };
   BR.noDown = has('down'); BR.kits = has('meds') ? KIT_LIMIT : Infinity; document.body.classList.toggle('gz-br-blind', has('blind')); R.halve = has('time'); document.body.classList.add('gz-br-on');
@@ -309,10 +310,8 @@ function start(dir, spawn) {
 
 /** The next boss comes: away from the player, the last one where he always stands. */
 function next(dir) {
-  const g = dir.game, P = g.player.pos, k = ++R.k, id = R.queue[k], d = BOSSES[id], last = k === R.queue.length - 1, has = (v) => R.vows.includes(v);
-  const guest = (d.map || 'outskirts') !== R.map; let at = null;
-  if (guest) { const L = (GUEST_SPOTS[R.map] || []).map((s) => ({ ...s, d: Math.hypot(s.x - P.x, s.z - P.z) })).filter((s) => !R.squads.some((S) => Math.hypot(S.zone.x - s.x, S.zone.z - s.z) < 8)); const far = L.filter((s) => s.d > 45 && s.d < 130); at = far.length ? pick(far) : L.sort((a, b) => b.d - a.d)[0]; }
-  const S = guest && !at ? null : dir.spawnSquad(id, P, at && { x: at.x, z: at.z }, { escortAdd: 1 + (BR_TIER_ESC[R.tier] || 0), hpMul: 1.25, tier: R.tier });
+  const g = dir.game, P = g.player.pos, k = ++R.k, id = R.queue[k], last = k === R.queue.length - 1, has = (v) => R.vows.includes(v);
+  const S = dir.spawnSquad(id, P, null, { escortAdd: 1 + (BR_TIER_ESC[R.tier] || 0), hpMul: 1.25, tier: R.tier });
   if (!S) { R.queue.splice(k, 1); R.k--; R.wait = 0.5; return; }
   if (has('escort')) S.reinforce(S.escorts.length);
   if (has('tough')) toughen(S.boss, 1.5);

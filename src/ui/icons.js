@@ -885,6 +885,39 @@ const LOOT = {
     <rect x="12" y="14" width="26" height="28" rx="3" fill="#b08a3a"/><rect x="12" y="14" width="26" height="4" rx="2" fill="#d9b45a"/><rect x="10" y="41" width="30" height="5" rx="2" fill="#6a4e1a"/>
     <circle cx="25" cy="29" r="9.4" fill="#3a2a10"/><circle cx="25" cy="29" r="7.6" fill="#2fae78"/><path d="M19.5 26 a6.5 6.5 0 0 1 7 -4" fill="none" stroke="#d8ffe8" stroke-width="1.8" stroke-linecap="round"/>
     <rect x="37" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/><rect x="8" y="23" width="5" height="12" rx="1.5" fill="#a02a1e"/>`),
+  // 「雷鳥」の遺品 (北方研究施設 boss, src/boss-raicho.js)
+  l_raicho: () => svg(50, 50, `
+    <path d="M25 3 v5" stroke="#b87a4a" stroke-width="4" stroke-linecap="round"/><ellipse cx="25" cy="9" rx="8" ry="2.6" fill="none" stroke="#c98a58" stroke-width="2"/><rect x="21" y="10" width="8" height="32" fill="#5a2f1c"/>
+    <g fill="#8a4a2a"><path d="M13 19 q12 -9 24 0 q-2 3.4 -12 3.4 t-12 -3.4z"/><path d="M12 27 q13 -9 26 0 q-2 3.4 -13 3.4 t-13 -3.4z"/><path d="M11 35 q14 -9 28 0 q-2 3.4 -14 3.4 t-14 -3.4z"/></g><g fill="none" stroke="#e0a878" stroke-width="1.3" stroke-linecap="round"><path d="M17 17.4 q4 -2.6 8 -2.6"/><path d="M16 25.4 q4 -2.8 9 -2.8"/><path d="M15 33.4 q5 -2.8 10 -2.8"/></g>
+    <rect x="18" y="41" width="14" height="5" rx="1.5" fill="#7d8488"/><path d="M41 6 l-5 8 h4 l-3 8" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linejoin="round"/>`),
+  // 「夜光」の遺品 (灰浦港 boss, src/boss-yako.js)
+  l_yako: () => svg(50, 50, `
+    <rect x="9" y="5" width="32" height="40" rx="4" fill="#8f7a3c"/><rect x="9" y="5" width="32" height="40" rx="4" fill="none" stroke="#d8bc6a" stroke-width="1.6"/><circle cx="25" cy="25" r="15" fill="#5a6a5c"/><circle cx="25" cy="25" r="14" fill="#e8d890" opacity=".55"/>
+    <g fill="none" stroke="#f6efc4" stroke-width="1.5"><circle cx="25" cy="25" r="13"/><circle cx="25" cy="25" r="10"/><circle cx="25" cy="25" r="7.2"/></g><circle cx="25" cy="25" r="4.4" fill="#fffbe0"/><path d="M15 20 a11 11 0 0 1 7 -6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><g fill="#3a3018"><circle cx="13" cy="9" r="1.3"/><circle cx="37" cy="9" r="1.3"/><circle cx="13" cy="41" r="1.3"/><circle cx="37" cy="41" r="1.3"/></g>`),
+  // 「羅針」の遺品 (宇宙基地 boss, src/boss-rashin.js)
+  l_rashin: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="21" fill="#4a4e54"/><circle cx="25" cy="25" r="21" fill="none" stroke="#b9bec2" stroke-width="2"/><circle cx="25" cy="25" r="16.5" fill="#e0dccf"/><g stroke="#3a3c40" stroke-width="1.6"><path d="M25 9.6 v4 M25 36.4 v4 M9.6 25 h4 M36.4 25 h4"/></g><g stroke="#8a8c90" stroke-width="1"><path d="M14 14 l2 2 M36 14 l-2 2 M14 36 l2 -2 M36 36 l-2 -2"/></g>
+    <g transform="rotate(32 25 25)"><path d="M25 11 l4 14 h-8z" fill="#b8332a"/><path d="M25 39 l4 -14 h-8z" fill="#5a6068"/></g><circle cx="25" cy="25" r="2.4" fill="#d8bc6a"/><path d="M12 19 a14 14 0 0 1 8 -8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`),
+  // 「天秤」の遺品 (宇宙基地 boss, src/boss-tenbin.js)
+  l_tenbin: () => svg(50, 50, `
+    <defs><radialGradient id="gzTnb" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#8a8ac0"/><stop offset=".35" stop-color="#34344e"/><stop offset="1" stop-color="#0c0c14"/></radialGradient></defs><circle cx="25" cy="23" r="15" fill="url(#gzTnb)"/><ellipse cx="25" cy="23" rx="21" ry="6" fill="none" stroke="#a9a4e0" stroke-width="1.8" transform="rotate(-18 25 23)"/><path d="M11 18 a15 15 0 0 1 28 0" fill="none"/>
+    <path d="M16 17 a11 11 0 0 1 6 -5" stroke="#d8d8ff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 42 h20 l3 5 h-26z" fill="#7d8286"/><path d="M25 38.5 v4" stroke="#7d8286" stroke-width="3"/>`),
+  // 「不知火」の遺品 (霧ヶ崎旧市街 boss, src/boss-shiranui.js)
+  l_shiranui: () => svg(50, 50, `
+    <path d="M25 30 v18" stroke="#6a4526" stroke-width="3"/><path d="M25 3 l7 7 l-7 7 l-7 -7z" fill="#e6dcc2"/><path d="M25 3 l7 7 l-7 7 l-7 -7z" fill="none" stroke="#2a2622" stroke-width="1.4"/><circle cx="25" cy="10" r="2.6" fill="#a8321e"/><rect x="12" y="17" width="26" height="5" rx="1.5" fill="#2a2622"/><rect x="12" y="18.6" width="26" height="1.6" fill="#a8321e"/>
+    <g fill="#e6dcc2"><path d="M12.5 22 h3.2 l-1 17 h-3.4z"/><path d="M17 22 h3.2 l-.6 19 h-3.4z"/><path d="M21.6 22 h3 v20 h-3.4z"/><path d="M26 22 h3 l.6 20 h-3.4z"/><path d="M30.4 22 h3.2 l1 19 h-3.4z"/><path d="M34.8 22 h2.8 l1.6 17 h-3.4z"/></g><path d="M12 35 l3 .4 M20 38 h3 M31 38 h3.4" stroke="#b89a6a" stroke-width="2.4" opacity=".7"/>`),
+  // 「熊蜂」の遺品 (灰沢ダム boss, src/boss-kumabachi.js)
+  l_kumabachi: () => svg(50, 50, `
+    <path d="M12 18 L26 6 L32 13 L24 19z" fill="#8f9698"/><path d="M28 9 L40 3" stroke="#b8bcbc" stroke-width="2"/><rect x="11" y="18" width="18" height="27" rx="2.5" fill="#a9aeae"/><rect x="11" y="18" width="18" height="4" fill="#6f7678"/><path d="M14 24 v18" stroke="#dfe4e4" stroke-width="1.8" stroke-linecap="round"/><path d="M20 30 q4 2 7 0" stroke="#6f7678" stroke-width="2" fill="none"/>
+    <path d="M30 22 L41 19 V44 L30 41z" fill="#8a5a2e"/><path d="M30 26 L41 23.5 M30 31 L41 30 M30 36 L41 37" stroke="#4a2c14" stroke-width="1.4"/><path d="M41 19 h3 v25 h-3z" fill="#c29a5e"/><g><ellipse cx="42" cy="10" rx="3.4" ry="2.4" fill="#d8a42c"/><path d="M41 8 v4 M43.4 8 v4" stroke="#201a10" stroke-width="1.2"/><ellipse cx="41" cy="6.6" rx="2.6" ry="1.3" fill="#e8f0f0" opacity=".8"/></g>`),
+  // 「野分」の遺品 (天ノ岬射場 boss, src/boss-nowaki.js)
+  l_nowaki: () => svg(50, 50, `
+    <path d="M25 20 v20" stroke="#9aa0a0" stroke-width="3"/><path d="M16 46 h18 l-3 -6 h-12z" fill="#3a4146"/><g stroke="#aeb4b4" stroke-width="2"><path d="M25 19 L9 25"/><path d="M25 19 L41 25"/><path d="M25 19 L25 7"/></g><ellipse cx="25" cy="19" rx="4" ry="3" fill="#2f3539"/>
+    <g fill="#b5361f"><path d="M4 21 a7 7 0 0 0 9 11 z"/><path d="M46 21 a7 7 0 0 1 -9 11 z"/><path d="M18 3.5 a7 6 0 0 0 14 0 z"/></g><g fill="#5a1a10"><ellipse cx="8.5" cy="26.5" rx="7" ry="2.4" transform="rotate(51 8.5 26.5)"/><ellipse cx="41.5" cy="26.5" rx="7" ry="2.4" transform="rotate(-51 41.5 26.5)"/><ellipse cx="25" cy="3.8" rx="7" ry="2.1"/></g><path d="M6 40 q6 -3 11 0 M33 36 q6 -3 12 0" fill="none" stroke="#9fc8da" stroke-width="1.5" stroke-linecap="round"/>`),
+  // 「鳶」の遺品 (天ノ岬射場 boss, src/boss-tobi.js)
+  l_tobi: () => svg(50, 50, `
+    <path d="M25 13 v24" stroke="#8d9494" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="8" r="5" fill="none" stroke="#a9afaf" stroke-width="2.6"/><rect x="21" y="15" width="8" height="6" rx="1.5" fill="#c9541c"/>
+    <g fill="none" stroke="#9aa1a1" stroke-width="4" stroke-linecap="round"><path d="M25 37 q-3 9 -11 7 q-9 -3 -8 -14"/><path d="M25 37 q3 9 11 7 q9 -3 8 -14"/></g><g fill="none" stroke="#6f7676" stroke-width="3.4" stroke-linecap="round"><path d="M25 37 q-1 6 -5 5 q-4 -2 -4 -9"/><path d="M25 37 q1 6 5 5 q4 -2 4 -9"/></g><g fill="#c6caca"><path d="M3.4 31 L6.5 22 L9 31z"/><path d="M41 31 L43.5 22 L46.6 31z"/></g><path d="M25 3 q8 -4 13 1 q4 5 9 1" fill="none" stroke="#7a7f7f" stroke-width="1.8"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>

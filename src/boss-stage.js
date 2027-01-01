@@ -7,11 +7,8 @@
 //  • 誓約 (VOWS): handicaps chosen before the start, each raises the reward.
 // ============================================================
 import * as THREE from 'three';
-import { MAPS } from './maps/index.js';
 import { clamp } from './utils.js';
 
-// a guest does not stand in the quarter his own map gives him
-const placeOf = (d, g) => { const m = g.world?.mapId || g.mapId; return !m || (d.map || 'outskirts') === m ? d.area || '' : `${MAPS[m]?.name || ''}に現れた`; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ------------------------------------------------------------ vows
@@ -50,7 +47,7 @@ export function intro(g, S, k, n) {
   endIntro(g); const last = k === n - 1, cam = !busy(g);
   g.audio.sfx('boss_sting'); S.bannerT = g.time;      // the ordinary banner waits
   const el = document.createElement('div'); el.className = `gz-br-in${last ? ' last' : ''}${cam ? ' cine' : ''}`;
-  el.innerHTML = `<div class="bar"></div><div class="card"><small>${last ? '最後の標的<em>FINAL TARGET</em>' : `標的 ${k + 1} / ${n}<em>TARGET</em>`}</small><b>${esc(S.boss.name)}</b><span>${esc(S.def.title || '')}<em>${esc(S.def.en || '')}</em></span><u>${esc(placeOf(S.def, g))}</u></div><div class="bar"></div>${cam ? '<p>Space でとばす</p>' : ''}`;
+  el.innerHTML = `<div class="bar"></div><div class="card"><small>${last ? '最後の標的<em>FINAL TARGET</em>' : `標的 ${k + 1} / ${n}<em>TARGET</em>`}</small><b>${esc(S.boss.name)}</b><span>${esc(S.def.title || '')}<em>${esc(S.def.en || '')}</em></span><u>${esc(S.def.area || '')}</u></div><div class="bar"></div>${cam ? '<p>Space でとばす</p>' : ''}`;
   document.body.appendChild(el);
   if (!cam) { setTimeout(() => el.remove(), 4600); return; }
   document.body.classList.add('gz-br-cine'); g.closeMenus?.();
@@ -69,7 +66,7 @@ const _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE
 /** main.js, after the normal camera: the picture belongs to the boss. */
 export function introCamera(g, cam, dt) {
   if (!I) return; const B = I.S.boss, J = g.input.just;
-  I.t += dt / (g.slowMo || 1);
+  I.t += Math.min(0.1, dt / (g.slowMo || 1));   // the frame it starts in still has the full dt: without the limit the picture was over at once
   if (I.t >= LEN || g.state !== 'raid' || (I.t > 0.3 && (J.has('Space') || J.has('Enter') || J.has('Mouse0')))) { endIntro(g); return; }
   const k = I.t / LEN, e = 1 - (1 - k) ** 3, tall = 1.36 * (B.m?.root?.scale?.y || 1), a = I.a0 + I.side * (0.62 - 0.5 * e), r = 4.6 - 1.7 * e;
   I.look.set(B.pos.x, B.pos.y + tall * (0.78 + 0.22 * e), B.pos.z);
@@ -80,6 +77,7 @@ export function introCamera(g, cam, dt) {
   // nobody stands in the picture: the people between the camera and him are left out of it for these seconds
   const dx = B.pos.x - _c.x, dz = B.pos.z - _c.z, q = dx * dx + dz * dz || 1;
   for (const b of g.bots.bots) if (b !== B && b.m?.root && b.m.root.visible) { const t = ((b.pos.x - _c.x) * dx + (b.pos.z - _c.z) * dz) / q; if (t > -0.5 && t < 0.95 && Math.hypot(_c.x + dx * t - b.pos.x, _c.z + dz * t - b.pos.z) < 0.55 + 0.35 * (1 - t)) { b.m.root.visible = false; I.hid.add(b); } }
+  I.S.def.pose?.(g, B, _c);      // what floats around him makes room for the picture (boss-rashin.js)
   lamps(g, B, a);
   g.vm.root.visible = false; const U = g.grade.uniforms; U.uHurt.value = 0; U.uDark.value = I.t < 0.25 ? 1 - I.t / 0.25 : I.t > LEN - 0.3 ? (I.t - LEN + 0.3) / 0.3 : 0;
 }
