@@ -4,6 +4,7 @@
 //        − 失った装備の買い直し − 使った弾と薬 − 修理 − 保険料 − 参加費・雇用費
 // 持ち込んだ品が戻っただけの分は数えない。品は個体ではなく「同じ品の数」で比べる（分けたり積んだりしても変わらない）。
 // ============================================================
+import { roundsOf } from './mag-mix.js';
 import { ITEMS } from './items.js';
 import { onMoney } from './econ-funds.js';
 import { buyAmount, refValue, sellBase } from './economy.js';
@@ -25,11 +26,11 @@ export function units(items, out = new Map()) {
   const add = (id, n) => { if (n > 0) out.set(id, (out.get(id) || 0) + n); };
   for (const it of items) {
     const d = it && ITEMS[it.id];
-    if (!d || d.type === 'cash' || it.loan) continue;
+    if (!d || d.type === 'cash' || it.loan || d.loanOnly) continue;
     if (d.stack) add(it.id, it.count || 0);
     else if (d.uses && it.uses !== undefined && d.type !== 'key') add(it.id, it.uses / d.uses);
     else add(it.id, 1);
-    if (it.loaded > 0 && it.ammoType) add(it.ammoType, it.loaded);
+    if (it.loaded > 0 && it.ammoType) for (const r of roundsOf(it)) if (!ITEMS[r.id]?.loanOnly) add(r.id, r.n);
     if (it.mods) units(Object.values(it.mods).filter(Boolean), out);
     if (it.grid) units(it.grid.items, out);
   }
@@ -47,7 +48,7 @@ export function settle({ start, end, startUids, endItems, cashIn = 0, lose = tru
   let foundValue = 0, big = 0;
   const walk = (it) => {
     const d = ITEMS[it.id];
-    if (!d || d.type === 'cash' || it.loan) return;
+    if (!d || d.type === 'cash' || it.loan || d.loanOnly) return;
     if (d.stack) found.set(it.id, true);
     else if (!startUids.has(it.uid)) {
       const v = sellValue(it.grid ? { ...it, grid: null, mods: undefined, loaded: 0 } : it);
