@@ -1,0 +1,59 @@
+// MASTER CUSTOM の判定・一式ボーナス・反動10%（本物の mods.js と player.js）。test.mjs が呼ぶ。
+import { ITEMS, run, seed, mods } from './rig.mjs';
+const MC = await import('../../src/master-custom.js');
+const { MASTER_PARTS } = await import('../../src/master-parts.js');
+const { isSignature, modFits, wstats, signatureSet, masterState } = mods;
+
+export default function (ok) {
+  const ids = Object.keys(MC.MASTER);
+  ok('MASTER: 公開前は伏せている', MC.MASTER_LIVE === false && !MC.isMasterLive());
+  ok('MASTER: 新しい部品はゲームの品一覧に入っていない', Object.keys(MASTER_PARTS).length === 15 && Object.keys(MASTER_PARTS).every((k) => !ITEMS[k]));
+  Object.assign(ITEMS, MASTER_PARTS);   // ここから先の試験だけで使う
+  const gun = (id, extra = {}, skip = 0) => ({ id, uid: 1, mods: { ...Object.fromEntries(Object.entries(MC.MASTER[id].need).slice(skip).map(([s, p]) => [s, { id: p }])), ...extra } });
+  const all = ids.flatMap((id) => Object.entries(MC.MASTER[id].need).map(([slot, p]) => [id, slot, p]));
+  ok('MASTER: 必須部品は全部その銃の専用品で、部位が合う', all.every(([id, slot, p]) => isSignature(ITEMS[p]) && ITEMS[p].slot === slot && ITEMS[p].only.includes(id) && modFits(id, p)));
+  ok('MASTER: 必須は5点（紅蜂は4点）、照準器は含まない', ids.length === 6 && ids.every((id) => { const s = Object.keys(MC.MASTER[id].need); return s.length === (id === 'w_kb' ? 4 : 5) && !s.includes('sight'); }));
+
+  // 公開前: 今の遊びと同じ
+  const m7 = wstats(gun('w_m7'));
+  ok('公開前: M7 の一式は威力の加点が残り、完成扱いにならない', !m7.master && signatureSet(gun('w_m7')).steps[1].dmgMul === 1.1 && m7.pierce > 0);
+  ok('公開前: 新しい3丁に一式は出ない', ['w_rasetsu', 'w_hakko', 'w_yoiyami'].every((id) => signatureSet(gun(id)) === null));
+
+  MC.setMasterLiveForTest(true);
+  for (const id of ids) {
+    const sights = [null, ...Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'mod' && ITEMS[k].slot === 'sight' && modFits(id, k))];
+    const full = sights.every((s) => { const w = gun(id, s ? { sight: { id: s } } : {}), d = wstats(w); return masterState(w).done && d.master && Math.abs(d.recoilV / ITEMS[id].recoil - 0.1) < 1e-9 && d.recoilH === d.recoilV; });
+    const short = wstats(gun(id, {}, 1));
+    const zero = masterState({ id, mods: {} }), w = gun(id), slot = Object.keys(MC.MASTER[id].need)[0], part = w.mods[slot];
+    w.mods[slot] = null; const off = wstats(w).master; w.mods[slot] = part;
+    const back = wstats(JSON.parse(JSON.stringify(w))).master;
+    ok(`MASTER ${id}: 照準器 ${sights.length} 通りで完成、欠けると解除、付け直すと戻る`, full && !short.master && !zero.done && zero.n === 0 && !off && back);
+    const T = signatureSet(gun(id));
+    ok(`MASTER ${id}: 貫通の段が付き、一式に威力が無い`, T.steps.every((s) => s.on && !s.dmgMul) && wstats(gun(id)).pierce > (short.pierce || 0) - 1e-9);
+  }
+  ok('MASTER: 違う銃の部品・表に無い銃では発動しない', !masterState({ id: 'w_mrad', mods: gun('w_m7').mods }).done && !masterState({ id: 'w_mk20', mods: {} }).has && !masterState({ id: 'w_mk20', mods: {} }).done);
+
+  // 本物の player.js: 同じ乱数で、未カスタムの 10%（伏せ・しゃがみでも二脚を重ねない）
+  for (const id of ids) {
+    const shoot = (parts, o) => { seed(9); const a = run({ id, shots: 5, tail: 0.1, seed: 9, ...o, mods: parts }); return a.log; };
+    let worst = 0;
+    for (const o of [{}, { crouch: true }, { prone: true }]) {
+      const a = shoot({}, o), b = shoot(gun(id).mods, o);
+      b.forEach((s, i) => { for (const k of ['p', 'y']) if (Math.abs(a[i][k]) > 1e-12) worst = Math.max(worst, Math.abs(s[k] / a[i][k] - 0.1)); });
+    }
+    ok(`MASTER ${id}: 実際の跳ねが縦・横とも全発 10%`, worst < 0.001, `ずれ ${worst.toExponential(1)}`);
+  }
+  MC.setMasterLiveForTest(false);
+
+  // 専用品は、同じ部位の普通の部品にどの項目でも負けない（tools/signature-check.mjs と同じ比べ方）
+  const v = (m) => [-(m.recoil || 1) * (m.recoilV || 1), -(m.recoil || 1) * (m.recoilH || 1), -(m.spread || 1), (m.stability || 0) + (1 - (m.spread || 1)) * 80, m.ergo || 0, -(m.hip || 1), m.balance || 0,
+    m.suppressed ? -(m.noiseMul || 1) : -9, m.magAdd || 0, m.holdAdd || 0, m.dmgMul || 1, m.rangeMul || 1, m.velMul || 1];
+  const lose = [];
+  for (const [pid, p] of Object.entries(MASTER_PARTS)) for (const [oid, o] of Object.entries(ITEMS)) {
+    if (o.type !== 'mod' || o.slot !== p.slot || isSignature(o) || !modFits(p.only[0], oid)) continue;
+    const a = v(p), b = v(o), k = a.findIndex((x, i) => b[i] > x + 1e-9);
+    if (k >= 0) lose.push(`${pid}<${oid}#${k}`);
+  }
+  ok('MASTER: 新しい部品は普通の部品に負けない', !lose.length, lose.join(' '));
+  for (const k of Object.keys(MASTER_PARTS)) delete ITEMS[k];
+}

@@ -355,5 +355,6 @@ for (const rate of [3, 6]) {
   ok('伏せ: 反動 30% 軽減（しゃがみと重ねない）', near(first({ prone: true }) / base, 0.7));
   ok(`熟練度 Lv${MASTERY_MAX}: 反動 5% 軽減`, near(first({ xp: 1e9 }) / base, 0.95) && near(perksAt(1).recoil, 1));
 }
+(await import('./master.mjs')).default(ok);
 process.stdout.write(bad ? `失敗 ${bad} 件\n` : '全部通った\n');
 process.exit(bad ? 1 : 0);

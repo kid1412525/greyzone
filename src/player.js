@@ -518,13 +518,13 @@ export class Player {
       dir.addScaledVector(right, Math.cos(ang) * r).addScaledVector(up, Math.sin(ang) * r).normalize();
       g.fireBullet(this.eye.clone(), dir, it.ammoType, this, d, i === 0);
     }
-    const braced = d.bipod && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone
+    const braced = d.bipod && !d.master && (this.crouch || this.prone) ? 0.75 : 1;   // bipod foregrip rests when crouched / prone（MASTER CUSTOM は 10% に含む）
     const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * stanceRecoil(this) * (1 + this.health.armPenalty) * braced;
     const rec = d.recoil * recK;
     // 銃ごとの固定パターン: 大きさは銃の素の反動値、部品の効きは wstats の縦・横との比（コントロール: 縦反動 / 横反動）
     const base = ITEMS[d._wid]?.recoil || d.recoil;
     const mode = it.mode || d.modes[0], single = isSingleShot(d, g.wops ? g.wops.fireMode(mode) : mode);   // 今の射撃モードで決める
-    const path = gunPattern(patternOf(d._wid), base * 0.0105, Math.PI / 180, d.mag, isSingleShot(d) ? 5 : 20, single ? FIRST_CAP.single : FIRST_CAP.auto);
+    const path = gunPattern(patternOf(d._wid), base * 0.0105, Math.PI / 180, d.master ? ITEMS[d._wid].mag : d.mag, isSingleShot(d) ? 5 : 20, single ? FIRST_CAP.single : FIRST_CAP.auto);
     const q = shotKick(path, this.aimKick.n, { v: (d.recoilV ?? d.recoil) / base, h: (d.recoilH ?? d.recoil) / base, first: 1 }, recK, Math.random);
     const kickP = q.p, kickY = -q.y;   // パターンは右が＋、yaw は左が＋
     const G = recoilOf(d);

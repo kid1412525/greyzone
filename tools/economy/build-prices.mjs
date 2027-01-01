@@ -34,10 +34,10 @@ function parseCSV(text) {
 
 export function build(csv) {
   const n = (v) => (v === '' ? null : Number(v));
-  const rows = parseCSV(csv.replace(/^\uFEFF/, '')).map((r) => ({ cat: r[0], id: r[1], color: r[3], buy: n(r[5]), sell: n(r[7]), note: r[8] || '' }));
+  const rows = parseCSV(csv.replace(/^\uFEFF/, '')).map((r) => ({ cat: r[0], id: r[1], color: r[3], buy: n(r[5]), sell: n(r[7]), note: r[8] || '', base: n(r[9] || '') }));
   const noBuyWhy = new Map(Object.entries(NO_BUY).flatMap(([why, ids]) => ids.map((id) => [id, why])));
   const ratio = {};
-  for (const r of rows) if (r.buy && r.sell) (ratio[r.cat] ||= []).push(r.sell / r.buy);
+  for (const r of rows) if (r.buy && r.sell) (ratio[r.cat] ||= []).push(r.sell / (r.base ?? r.buy));
   for (const k in ratio) { const a = ratio[k].sort((x, y) => x - y); ratio[k] = a[a.length >> 1]; }
   const out = {}, errors = [];
   for (const r of rows) {
@@ -48,8 +48,8 @@ export function build(csv) {
     if (r.sell === null && !['近接', '収納'].includes(r.cat)) errors.push(`${r.id}: 案売値の空欄の意味が決まっていない`);
     const redLoot = r.cat === '戦利品' && color === 5;   // 赤い戦利品は買えない（案買値は評価額として使う）
     const value = Number((/評価([\d,]+)/.exec(r.note)?.[1] || '').replace(/,/g, '') || 0);
-    // 基準価値: 案買値 → 備考の評価額 → 案売値 ÷ その分類の売値/買値の中央値（固定品は売値そのもの）
-    const ref = FIXED.has(r.id) ? r.sell : r.buy ?? (value || (r.sell ? Math.round(r.sell / (ratio[r.cat] || 0.4)) : 0));
+    // 基準価値: CSV の10列目「基準価値」（店頭価格だけを上げる品に書く。省略可） → 案買値 → 備考の評価額 → 案売値 ÷ その分類の売値/買値の中央値（固定品は売値そのもの）
+    const ref = FIXED.has(r.id) ? r.sell : r.base ?? r.buy ?? (value || (r.sell ? Math.round(r.sell / (ratio[r.cat] || 0.4)) : 0));
     const uses = r.cat === '鍵' ? Number(/→(\d+)回/.exec(r.note)?.[1]) : 0;
     if (r.cat === '鍵' && !uses) errors.push(`${r.id}: 新しい使用回数が備考にない`);
     out[r.id] = [ref, redLoot ? null : r.buy, r.sell, color, FIXED.has(r.id) ? 1 : 0, ...(uses ? [uses] : [])];

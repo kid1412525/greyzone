@@ -35,4 +35,12 @@ await test('ゲームにあって表にない品は現金と近接の内部品�
   const miss = Object.keys(ITEMS).filter((id) => !ECON_TABLE[id] && !ITEMS[id].bounty);
   assert.deepEqual(miss.sort(), ['a_knife', 'a_knife_h', 'cash']);
 });
+await test('10列目の基準価値は、店頭価格と分けられる（ほかの品の評価は動かない）', () => {
+  const table = (text) => Object.fromEntries([...build(text).matchAll(/^  (\w+): (\[.*\]),$/gm)].map((m) => [m[1], JSON.parse(m[2])]));
+  const head = '分類,ID,名称,現色,現買値,案買値,現売値,案売値,仕様・根拠,基準価値\n';
+  const rows = (buy, base) => `${head}パーツ,a,a,赤,,${buy},,40,x,${base}\nパーツ,b,b,赤,,100,,40,x,\nパーツ,c,c,赤,,,,40,x,\n`.replace('パーツ,c', '銃,br_m7_x');
+  const before = table(rows(100, '')), after = table(rows(300, 100));
+  assert.deepEqual([after.a[0], after.a[1]], [100, 300]);
+  assert.deepEqual([after.b, after.br_m7_x], [before.b, before.br_m7_x]);
+});
 done('E1 値段の表');

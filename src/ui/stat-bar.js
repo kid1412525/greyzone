@@ -25,5 +25,5 @@ export function setHTML(w, pv = null) {
   const S = signatureSet(pv || w), S0 = pv ? signatureSet(w) : S;
   if (!S) return '';
   const bolt = !!ITEMS[w.id]?.modes?.includes('bolt'), dots = Array.from({ length: S.max }, (_, i) => `<i class="${i < Math.min(S.n, S0.n) ? 'on' : i < S.n ? 'gain' : i < S0.n ? 'loss' : ''}"></i>`).join('');
-  return `<div class="gz-set${S.n ? ' has' : ''}"><div class="gz-set-h"><b>専用一式「${S.name}」</b><span>${dots}</span><em>${S.n}/${S.max}</em></div>${S.steps.map((s) => `<div class="gz-set-s${s.on ? ' on' : ''}"><b>${s.n}点</b>${specialText(s, bolt).join('・')}</div>`).join('')}</div>`;
+  return `<div class="gz-set${S.n ? ' has' : ''}"><div class="gz-set-h"><b>専用一式「${S.name}」</b><span>${dots}</span><em>${S.n}/${S.max}</em></div>${S.steps.map((s) => `<div class="gz-set-s${s.on ? ' on' : ''}"><b>${s.n}点${s.orMaster ? '・完成' : ''}</b>${specialText(s, bolt).join('・')}</div>`).join('')}</div>`;
 }
