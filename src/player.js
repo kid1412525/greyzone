@@ -27,6 +27,7 @@ import { updateScopeZoom } from './optics.js';   // variable-magnification scope
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
 import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
+import { tally, tallyShot } from './raid-track.js';
 import { recordPlayerHit } from './killcam.js';   // death recap hit log
 import { updateFX, fxMul, fxCanUse, applyMedFX, fxOnHit, fxBlocks, fxAutoPlan, quickStim, quickCleanse, fxUnburdened } from './med-fx.js';   // stimulants / debuff drugs + status icons
 import { resetStance, updateStance, stanceNoSprint, stanceBusy, stanceSpeed, stanceAim, stanceNoise, stanceEye, stanceHeight, stanceRoll, stanceVM, leanInput, clampLean } from './stance.js';   // prone [Z] + lean polish
@@ -144,6 +145,7 @@ export class Player {
     }
     const whole = !H.blacked(part);
     H.damage(part, dmg);
+    tally(g0.raidStats, 'taken', part, sum - H.total);   // 戦闘記録: 実際に減った体力
     if (whole && H.blacked(part) && !H.dead) this.toast(`${PART_LABEL[part]}を骨折した`, 'warn');
     try { recordPlayerHit(this, part, { ...res, dmg: full }, from, attacker, dmg); } catch (e) { console.warn(e); }   // killcam.js
     if (res.bleed && !H.bleeding && !fxBlocks(this, 'bleed')) { H.bleeding = true; this.toast('出血している！', 'warn'); }
@@ -485,6 +487,7 @@ export class Player {
   fire() {
     const g = this.game, it = this.item, d = wstats(it), a = ITEMS[it.ammoType];
     it.loaded--;
+    tallyShot(g.raidStats, it.ammoType);
     this.fireCd = 60 / d.rpm;
     const prevShot = this.sinceShot;
     this.sinceShot = 0;
