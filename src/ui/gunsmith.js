@@ -21,6 +21,7 @@ import { toast, uiConfirm } from './inventory-ui.js';
 import { MAX_GUN_PRESETS, ensureGunPresets, presetsFor, saveGunPreset, renameGunPreset, deleteGunPreset, defaultName, planApply } from '../gun-presets.js';   // saved builds
 import { masteryPanelHTML } from '../mastery.js';   // weapon mastery block in the stats panel
 import { STATS_ALL as STATS, stats5, statDetail } from '../weapon-stats.js';   // five player-facing stats
+import { recoilPlotHTML } from './recoil-plot.js';
 
 import { bestOffer, recordTrade } from '../traders.js';
 const idOfDef = (d) => Object.keys(ITEMS).find((k) => ITEMS[k] === d);
@@ -486,7 +487,7 @@ export class Gunsmith {
       return `<div class="gz-gs-stat gz-gs-s5${chg ? ' pv' : ''}">
         <div class="gz-gs-stat-h"><span>${jp}<em>${en}</em></span><b class="${chg > 0 || (!pv && vsBase > 0) ? 'up' : chg < 0 || (!pv && vsBase < 0) ? 'down' : ''}">${chg ? `<s>${n}</s>` : ''}${v > 100 ? `<u class="gz-over">${v}</u>` : v}${delta}</b></div>
         <div class="gz-gs-bar">${barHTML(n, v)}<i class="base" style="left:${Math.min(100, b0)}%" title="標準 ${b0}"></i></div>
-        ${k === 'control' ? recoilLines(e, bs) : `<div class="gz-gs-sub">${esc(statDetail(k, e))}</div>`}
+        ${k === 'control' ? recoilLines(e, bs) + recoilPlotHTML(bs, e, w0.ammoType) : `<div class="gz-gs-sub">${esc(statDetail(k, e))}</div>`}
       </div>`;
     }).join('') + [
       ['装弾数', 'MAGAZINE', now.mag, e.mag, (v) => Math.round(v) + '発'],

@@ -2,20 +2,21 @@
 // Every signature part (mods.js isSignature) is compared, field by field, with every ordinary part that fits the same slot of its gun.
 import { ITEMS } from '../src/items.js';
 import { modFits, isSignature, wstats, signatureSet, specialText } from '../src/mods.js';
+import { partRecoil } from '../src/recoil-data.js';
 import { stats5, swayMulOf, adsTimeOf, reloadMulOf, hipCone } from '../src/weapon-stats.js';
 
-const v = (m) => ({
-  縦反動: -(m.recoil || 1) * (m.recoilV || 1), 横反動: -(m.recoil || 1) * (m.recoilH || 1), 集弾: -(m.spread || 1), 安定性: (m.stability || 0) + (1 - (m.spread || 1)) * 80,
+const v = (m, id) => ({
+  縦反動: -partRecoil(id, m)[0], 横反動: -partRecoil(id, m)[1], 集弾: -(m.spread || 1), 安定性: (m.stability || 0) + (1 - (m.spread || 1)) * 80,
   操作速度: m.ergo || 0, 腰撃ち: -(m.hip || 1), 重心: m.balance || 0, 消音: m.suppressed ? -(m.noiseMul || 1) : -9, 装弾数: m.magAdd || 0, 息止め: m.holdAdd || 0,
   威力: m.dmgMul || 1, 射程: m.rangeMul || 1, 弾速: m.velMul || 1, 最大倍率: m.zoomRange ? m.zoomRange[1] : 0,
 });
 const sig = Object.entries(ITEMS).filter(([, m]) => m.type === 'mod' && isSignature(m));
 let bad = 0;
 for (const [id, m] of sig) {
-  const gun = m.only[0], S = v(m), lose = [];
+  const gun = m.only[0], S = v(m, id), lose = [];
   for (const [o, g] of Object.entries(ITEMS)) {
     if (g.type !== 'mod' || g.slot !== m.slot || isSignature(g) || !modFits(gun, g)) continue;
-    const G = v(g);
+    const G = v(g, o);
     for (const k in S) if (G[k] > S[k] + 1e-9 && !(k === '最大倍率')) lose.push(`${k}: ${g.short}`);
   }
   bad += lose.length;

@@ -1,6 +1,7 @@
 // 反動の自動テスト:  node tools/recoil/test.mjs
-import { AimRecoil, recoverDelay, shotKick, weaponMul, gunPattern, FIRST_CAP } from '../../src/recoil-core.js';
-import { AIM_RECOIL, recoilOf, PATTERN } from '../../src/recoil-data.js';
+import { AimRecoil, recoverDelay, shotKick, weaponMul, gunPattern, FIRST_CAP, UNMODDED_V, gunPath, partMul, previewPath } from '../../src/recoil-core.js';
+import { AIM_RECOIL, recoilOf, PATTERN, MOVE, MOVE_ADS, partRecoil, PART_FLOOR, patternOf } from '../../src/recoil-data.js';
+import { rarityOf } from '../../src/rarity.js';
 import { ITEMS, guns, run, setup, seed, DEG, mods } from './rig.mjs';
 import { perksAt, MASTERY_MAX } from '../../src/mastery.js';
 
@@ -259,12 +260,12 @@ const BEFORE = { w_px9: 0.75, w_mr762: 1.68, w_rv11: 2.09, w_sa12: 1.75, w_m1014
   const bare = kick({}), grip = kick({ grip: { id: vg, uid: 2, count: 1 } });
   ok('部品: 縦・横の倍率がそのまま反動に掛かる', Math.abs(grip.k.p / bare.k.p - grip.d.recoilV / bare.d.recoilV) < 1e-9 && Math.abs(grip.k.y / bare.k.y - grip.d.recoilH / bare.d.recoilH) < 1e-9 && grip.d.recoilV < bare.d.recoilV, `縦 ${(grip.k.p / bare.k.p).toFixed(3)} 横 ${(grip.k.y / bare.k.y).toFixed(3)}`);
 }
-// ---------------- 縦の大きさ: 改修前（1発の平均 = 反動値 × 0.0105 × 共通の倍率）との比 ----------------
+// ---------------- 縦の大きさ: 基準（反動値 × 0.0105 × 65% × 共通の倍率）との比 ----------------
 /** 乱数を真ん中(0.5)に固定して撃ち、各発の縦を改修前の1発で割った列。部品を付ける時は parts。 */
 function ratios(id, shots, { mode, parts = {}, gap = 0 } = {}) {
   const S = setup({ id, mode }); S.w.mods = parts; S.d = mods.wstats(S.w); S.w.loaded = shots;
   Math.random = () => 0.5;
-  const ref = S.d.recoilV * 0.0105 * 0.8 * (ITEMS[S.w.ammoType].recoil || 1), auto = (mode || S.d.modes[0]) === 'auto', dt = 1 / 60;
+  const ref = S.d.recoilV * 0.0105 * UNMODDED_V * 0.8 * (ITEMS[S.w.ammoType].recoil || 1), auto = (mode || S.d.modes[0]) === 'auto', dt = 1 / 60;
   let i = 0;
   while (S.g.recoilLog.length < shots && i < 60000) {
     const press = auto ? i === 0 : gap ? i % Math.round(gap * 60) === 0 : i === 0 || (S.P.fireCd - dt <= 1e-9 && S.P.pumpT < 0);
@@ -281,8 +282,8 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
     else if (!d.modes.includes('auto')) { const x = ratios(id, 1)[0]; if (x > single) { single = x; sw = id; } }
     if (d.modes.includes('auto')) { const x = ratios(id, 1, { mode: 'auto' })[0]; if (x > auto) { auto = x; aw = id; } }
   }
-  ok('間を空けた単発の1発の縦は改修前の1.10倍以下', single <= 1.1 + 1e-9, `最大 ${single.toFixed(3)}倍 ${sw}`);
-  ok('フルオートの初弾は改修前の1.15倍以下', auto <= 1.15 + 1e-9, `最大 ${auto.toFixed(3)}倍 ${aw}`);
+  ok('間を空けた単発の1発の縦は基準の1.10倍以下', single <= 1.1 + 1e-9, `最大 ${single.toFixed(3)}倍 ${sw}`);
+  ok('フルオートの初弾は基準の1.15倍以下', auto <= 1.15 + 1e-9, `最大 ${auto.toFixed(3)}倍 ${aw}`);
 }
 {
   // 弾倉を撃ち切る（素の弾倉と、弾数が増える部品の全部）
@@ -297,11 +298,11 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
       if (mag >= 20) { const e2 = Math.abs(sum(r.slice(0, 20)) / 20 - 1); if (e2 > twenty) { twenty = e2; w20 = `${id} ${mag}発弾倉`; } }
     }
   }
-  ok(`フルオートで弾倉を撃ち切った縦の合計は改修前の±3%（${n}通り、${[...sizes].sort((a, b) => a - b).join('/')}発）`, all <= 0.03 && [20, 30, 45, 100].every((x) => sizes.has(x)), `最大 ${(all * 100).toFixed(2)}% ${where}`);
-  ok('フルオートの最初の20発の縦の合計も改修前の±3%', twenty <= 0.03, `最大 ${(twenty * 100).toFixed(2)}% ${w20}`);
+  ok(`フルオートで弾倉を撃ち切った縦の合計は基準の±3%（${n}通り、${[...sizes].sort((a, b) => a - b).join('/')}発）`, all <= 0.03 && [20, 30, 45, 100].every((x) => sizes.has(x)), `最大 ${(all * 100).toFixed(2)}% ${where}`);
+  ok('フルオートの最初の20発の縦の合計も基準の±3%', twenty <= 0.03, `最大 ${(twenty * 100).toFixed(2)}% ${w20}`);
   let short = 0, w5 = '';
   for (const id of guns.filter((id) => ITEMS[id].modes.includes('auto'))) { const x = sum(ratios(id, 5, { mode: 'auto' })) / 5; if (x > short) { short = x; w5 = id; } }
-  ok('フルオートの5発の短い連射は改修前の1.15倍以下', short <= 1.15, `最大 ${short.toFixed(3)}倍 ${w5}`);
+  ok('フルオートの5発の短い連射は基準の1.15倍以下', short <= 1.15, `最大 ${short.toFixed(3)}倍 ${w5}`);
 }
 // ---------------- 単発を秒3発・秒6発で撃つ ----------------
 // 改修前(186e8511)の8発目を撃つ瞬間の視点の高さ（度、60FPS、乱数16通りの平均）。撃つ間隔より遅い銃だけ。
@@ -354,6 +355,40 @@ for (const rate of [3, 6]) {
   ok('しゃがみ: 反動 15% 軽減', near(first({ crouch: true }) / base, 0.85));
   ok('伏せ: 反動 30% 軽減（しゃがみと重ねない）', near(first({ prone: true }) / base, 0.7));
   ok(`熟練度 Lv${MASTERY_MAX}: 反動 5% 軽減`, near(first({ xp: 1e9 }) / base, 0.95) && near(perksAt(1).recoil, 1));
+}
+// ---------------- 部品の軽減・移動中のばらけ・改造画面の予想図 ----------------
+{
+  ok('改造なしの縦は改修前の65%', UNMODDED_V === 0.65);
+  const plain = (id) => Object.entries(ITEMS).filter(([, d]) => d.type === 'mod' && !mods.isSignature(d) && mods.modFits(id, d) && d.slot !== 'sight');
+  let low = 9, where = '';
+  for (const id of guns) {
+    const m = {};
+    for (const [k, d] of plain(id)) { const v = partRecoil(k, d)[0]; if (v < 1 && (!m[d.slot] || v < partRecoil(m[d.slot].id, ITEMS[m[d.slot].id])[0])) m[d.slot] = { id: k }; }
+    const s = mods.wstats({ id, mods: m }), x = s.recoilV / ITEMS[id].recoil / (rarityOf(ITEMS[id]) === 5 ? PART_FLOOR.red : PART_FLOOR.other);
+    if (x < low) { low = x; where = id; }
+  }
+  ok('部品: 通常部品だけでは下限（赤25%・他30%）を割らない', low >= 1 - 1e-9, `最小は下限の${low.toFixed(2)}倍 ${where}`);
+  ok('部品: 安いマズルブレーキは弱め（25%減 → 6%減）', Math.abs(mods.wstats({ id: 'w_kr556', mods: { muzzle: { id: 'md_brake' } } }).recoilV / ITEMS.w_kr556.recoil - 0.938) < 1e-9);
+  for (const id of ['w_m7', 'w_mrad']) {
+    const m = Object.fromEntries(Object.entries(ITEMS).filter(([, d]) => d.type === 'mod' && mods.isSignature(d) && d.only.includes(id)).map(([k, d]) => [d.slot, { id: k }]));
+    const x = mods.wstats({ id, mods: m }).recoilV / ITEMS[id].recoil;
+    ok(`専用一式 ${id}: 縦は改造なしの13%以下のまま`, x <= 0.13, `${(x * 100).toFixed(1)}%`);
+  }
+  ok(`移動: 全${guns.length}丁に値がある`, guns.every((id) => MOVE[id] >= 1));
+  const Q = setup({ id: 'w_kr556' }), spread = (ads, speed) => { Q.P.adsK = ads; Q.P.vel.x = speed; return Q.P.spreadNow(); };
+  ok('移動: 腰だめは銃ごとの倍率', Math.abs(spread(0, 3) / spread(0, 0) - MOVE.w_kr556) < 1e-9);
+  ok('移動: 覗いて止まればばらけ 0、歩くと少し散る', spread(1, 0) === 0 && Math.abs(spread(1, 3) - (MOVE.w_kr556 - 1) * MOVE_ADS) < 1e-9, `${(spread(1, 3) * 1000).toFixed(2)}mrad`);
+  let worst = 0;
+  for (const id of guns) {
+    const S = setup({ id }); S.w.loaded = 5; Math.random = () => 0.5;
+    const d = S.d, auto = d.modes[0] === 'auto';
+    for (let i = 0; i < 3000 && S.g.recoilLog.length < 5; i++) { const press = auto ? i === 0 : i === 0 || (S.P.fireCd - 1 / 60 <= 1e-9 && S.P.pumpT < 0); S.step(1 / 60, { fire: auto || press, press }); }
+    if (!auto) continue;   // 単発は間で戻るので、n が毎回 0 になる
+    const path = gunPath(d, ITEMS[id], patternOf(id), !d.modes.includes('auto'), false);
+    const pre = previewPath(path, partMul(d, ITEMS[id]), 0.8 * (ITEMS[S.w.ammoType].recoil || 1), 5);
+    let p = 0; S.g.recoilLog.forEach((k, i) => { p += k.p; worst = Math.max(worst, Math.abs(p - pre[i][0]) * DEG); });
+  }
+  ok('予想図: 連射の各発の縦が実際の反動と一致（乱数を平均にした時）', worst < 0.001, `差 最大 ${worst.toExponential(1)}度`);
 }
 (await import('./master.mjs')).default(ok);
 process.stdout.write(bad ? `失敗 ${bad} 件\n` : '全部通った\n');

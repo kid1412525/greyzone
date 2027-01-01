@@ -70,3 +70,42 @@ export const PATTERN = {
 const ANY_PATTERN = P(0.15, 0.2, RLR, 1.15, 1.04, 0.98);
 /** 表に無い銃（後から足した銃）も動く。 */
 export const patternOf = (id) => PATTERN[id] || ANY_PATTERN;
+
+// ---------------- アタッチメントの反動軽減（段階2後半） ----------------
+// 部品の倍率 [縦, 横]。表に無い部品（専用パーツ・バレルなど）は定義の値のまま。敵は部品を使わない。
+const PART_RECOIL = {
+  md_comp: [0.938, 0.938], md_flash: [0.956, 0.956], md_stubby: [0.971, 0.943], md_hstop: [0.96, 0.96],
+  md_stk_fixed: [0.943, 0.943], md_stk_adj: [0.943, 0.943], md_stk_heavy: [0.893, 0.948], md_stk_pistol: [0.943, 0.943],
+  md_stk_skel: [1, 1.05], md_stk_fold: [1.3, 1.3], md_stk_cqb: [0.927, 0.966], md_stk_cheek: [0.914, 0.914],
+  md_stk_pad: [0.892, 0.949], md_stk_sniper: [0.747, 0.876], md_supp9: [0.907, 0.907], md_supp556: [0.858, 0.858],
+  md_supp762: [0.78, 0.78], md_brake: [0.938, 0.938], md_vgrip: [0.949, 0.977], md_agrip: [0.958, 0.92],
+  md_fg_basic: [0.949, 0.977], md_fg_half: [0.948, 0.935], md_fg_heavy: [0.892, 0.949], md_fg_bipod: [0.892, 0.949],
+  md_pg_rubber: [0.976, 0.954], md_pg_heavy: [0.958, 0.981], md_pg_thumb: [0.964, 0.931], md_supp68: [0.78, 0.78],
+  md_supp84: [0.78, 0.78], md_fg_vstab: [0.835, 0.922], md_fg_balance: [0.835, 0.922], md_fg_hip: [0.937, 0.88],
+  md_supp_c9: [0.938, 0.938], md_supp_h9: [0.907, 0.907], md_supp_c556: [0.907, 0.907], md_supp_h556: [0.78, 0.78],
+  md_supp_c762: [0.907, 0.907], md_supp_h762: [0.78, 0.78], md_supp_h84: [0.78, 0.78], md_supp_multi: [0.858, 0.858],
+  md_supp_ti9: [0.78, 0.78], md_supp_ti556: [0.78, 0.78], md_supp_ti762: [0.78, 0.78], md_supp_ti68: [0.78, 0.78],
+};
+export const partRecoil = (id, d) => PART_RECOIL[id] || [(d.recoil || 1) * (d.recoilV || 1), (d.recoil || 1) * (d.recoilH || 1)];
+/** 通常部品の倍率の下限（専用パーツには掛けない） */
+export const PART_FLOOR = { red: 0.25, other: 0.3 };
+/** 通常部品の効きの指数（無い銃は 1）: 部位の少ない銃と赤を目安の範囲に合わせる */
+export const CUSTOM = {
+  w_m7: 1.3, w_mrad: 1.3, w_hakko: 1.3, w_yoiyami: 1.5, w_kb: 2.8, w_rasetsu: 2.5,      // 赤（専用品なしの通常フルを元の25〜40%へ）
+  w_vk5: 1.15, w_rx9: 1.15, w_vector: 1.15, w_mpx: 1.15, w_oboro: 1.15,
+  w_px9: 1.5, w_s12: 1.5, w_sa12: 1.5, w_m1014: 1.5, w_usas: 1.5, w_kongo: 1.5,         // 部位の少ない拳銃・散弾銃
+  w_deagle: 1.8, w_rv11: 1.8, w_raitei: 1.8,
+};
+
+// ---------------- 移動中のばらけ ----------------
+/** 移動中の腰だめの広がり（倍率）。小さいほど走り撃ちに向く */
+export const MOVE = {
+  w_px9: 1.22, w_vk5: 1.2, w_kr556: 1.3, w_s12: 1.3, w_mr762: 1.6, w_rv11: 1.4, w_rx9: 1.3,
+  w_br762: 1.45, w_m7: 1.25, w_lr84: 2, w_lm556: 1.7, w_sa12: 1.35, w_vector: 1.2, w_mpx: 1.15,
+  w_g36c: 1.28, w_hk416: 1.22, w_m1014: 1.3, w_usas: 1.45, w_m1a: 1.7, w_fal: 1.5, w_mk20: 1.5,
+  w_deagle: 1.45, w_44carb: 1.3, w_raitei: 1.25, w_t5000: 2.1, w_trg42: 2, w_ssg08: 1.9, w_mrad: 1.8,
+  w_kb: 1.1, w_rasetsu: 1.3, w_hakko: 1.8, w_yoiyami: 1.1, w_kongo: 1.4, w_hisame: 2, w_oboro: 1.12,
+};
+export const moveSpreadOf = (id) => MOVE[id] ?? 1.3;
+/** 移動しながら覗いた時に足すばらけ（rad）: (倍率 − 1) × これ。狙撃銃で約4mrad、短機関銃で1mrad以下 */
+export const MOVE_ADS = 0.004;

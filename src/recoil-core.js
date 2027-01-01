@@ -96,6 +96,25 @@ export function gunPattern(raw, v, deg, mag, shots, cap) {
   return { ...raw, first: first / k, v: v * k, h: raw.h * deg, ph: { loop: raw.ph.loop, pts: raw.ph.pts.map((p) => p * side) } };
 }
 
+/** 改造なしの縦反動は、元の反動値の65%から始める（部品の軽減を弱めた分の釣り合い。横は PATTERN の値のまま） */
+export const UNMODDED_V = 0.65;
+/** wstats の銃の1発ぶんのデータ（ラジアン）。def: 素の定義, raw: PATTERN の行, cycled: auto を持たない銃, single: 単発で撃っている */
+export function gunPath(d, def, raw, cycled, single) {
+  const base = def?.recoil || d.recoil;
+  return gunPattern(raw, base * 0.0105 * UNMODDED_V, Math.PI / 180, d.master ? def.mag : d.mag, cycled ? 5 : 20, single ? FIRST_CAP.single : FIRST_CAP.auto);
+}
+/** 部品（wstats）の縦・横の効き。素の定義との比 */
+export function partMul(d, def) {
+  const base = def?.recoil || d.recoil;
+  return { v: (d.recoilV ?? d.recoil) / base, h: (d.recoilH ?? d.recoil) / base, first: 1 };
+}
+/** 手で抑えない時の n 発の通り道（乱数は平均）: 撃ち始めからの [縦, 横] の累計。横は右が＋ */
+export function previewPath(G, W, C, n) {
+  const out = []; let p = 0, y = 0;
+  for (let k = 0; k < n; k++) { const q = shotKick(G, k, W, C, () => 0.5); p += q.p; y += q.y; out.push([p, y]); }
+  return out;
+}
+
 /** 1発の反動。G: 銃のデータ, n: 連射の何発目か(0始まり), W: 武器側の倍率, C: 共通の倍率, rnd: 乱数 */
 export function shotKick(G, n, W, C, rnd) {
   const r0 = rnd() * 2 - 1, r1 = rnd() * 2 - 1;   // 毎発かならず2個引く（構成が違っても並びが揃う）

@@ -25,8 +25,8 @@ import { meleeImpactFX, meleeFxKey, groundSlamFX } from './melee-fx.js';
 import { lookMul, bindKey } from './settings.js';
 import { wantMed } from './med-models.js';
 import { updateScopeZoom } from './optics.js';   // variable-magnification scopes (wheel / zoomIn / zoomOut)
-import { AimRecoil, recoverDelay, recoverOmega, gunPattern, shotKick, FIRST_CAP } from './recoil-core.js';
-import { recoilOf, isHandCycled, isSingleShot, patternOf } from './recoil-data.js';
+import { AimRecoil, recoverDelay, recoverOmega, gunPath, partMul, shotKick } from './recoil-core.js';
+import { recoilOf, isHandCycled, isSingleShot, patternOf, moveSpreadOf, MOVE_ADS } from './recoil-data.js';
 import { skillMult, trackShot, trackMed, trackMeleeHit } from './progress.js';
 import { masteryMult, masteryReload } from './mastery.js';   // weapon mastery perks (reload / recoil / ADS)
 import { ergoK as ergoOf, sprintFireDelay, adsMoveMul, reloadMulOf, swayMulOf, breathHoldOf, kickMulOf, hipCone, recoverMulOf, lookInertiaOf, lookReturnOf } from './weapon-stats.js';   // 操作速度 / 安定性 effects
@@ -483,9 +483,10 @@ export class Player {
   /** Current shot cone (radians) — also drawn by the HUD crosshair (hud.js). ADS = 0: rounds go where the sight points. */
   spreadNow(d = this.item && wstats(this.item), a = this.item && ITEMS[this.item.ammoType]) {
     if (!d || d.type !== 'weapon') return 0;
-    const moving = Math.hypot(this.vel.x, this.vel.z) > 0.5;
-    return ((a && a.spread) || 1) * lerp(hipCone(d), 0, this.adsK) * (1 - 0.55 * (this.tacK || 0)) *   // 腰撃ち精度 → ADS accuracy
-      (moving ? 1.7 : 1) * (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stanceAim(this).spread;
+    const hs = Math.hypot(this.vel.x, this.vel.z), moving = hs > 0.5, mv = moveSpreadOf(d._wid);
+    const ads = moving ? (mv - 1) * MOVE_ADS * Math.min(1, hs / 2.5) * this.adsK : 0;   // 覗いたまま歩くと少し散る
+    return ((a && a.spread) || 1) * (lerp(hipCone(d), 0, this.adsK) * (1 - 0.55 * (this.tacK || 0)) * (moving ? mv : 1) + ads) *   // 腰撃ち精度 → ADS accuracy
+      (this.crouch ? 0.8 : 1) * (1 + this.health.armPenalty * 0.8) * (this.grounded ? 1 : 3) * stanceAim(this).spread;
   }
 
   setForward() { this.forward.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
@@ -522,10 +523,9 @@ export class Player {
     const recK = (a.recoil || 1) * skillMult(g.profile, 'recoil') * masteryMult(g.profile, it.id, 'recoil') * lerp(1, 0.8, this.adsK) * (1 - 0.1 * (this.tacK || 0)) * stanceRecoil(this) * (1 + this.health.armPenalty) * braced;
     const rec = d.recoil * recK;
     // 銃ごとの固定パターン: 大きさは銃の素の反動値、部品の効きは wstats の縦・横との比（コントロール: 縦反動 / 横反動）
-    const base = ITEMS[d._wid]?.recoil || d.recoil;
     const mode = it.mode || d.modes[0], single = isSingleShot(d, g.wops ? g.wops.fireMode(mode) : mode);   // 今の射撃モードで決める
-    const path = gunPattern(patternOf(d._wid), base * 0.0105, Math.PI / 180, d.master ? ITEMS[d._wid].mag : d.mag, isSingleShot(d) ? 5 : 20, single ? FIRST_CAP.single : FIRST_CAP.auto);
-    const q = shotKick(path, this.aimKick.n, { v: (d.recoilV ?? d.recoil) / base, h: (d.recoilH ?? d.recoil) / base, first: 1 }, recK, Math.random);
+    const path = gunPath(d, ITEMS[d._wid], patternOf(d._wid), isSingleShot(d), single);
+    const q = shotKick(path, this.aimKick.n, partMul(d, ITEMS[d._wid]), recK, Math.random);
     const kickP = q.p, kickY = -q.y;   // パターンは右が＋、yaw は左が＋
     const G = recoilOf(d);
     this.recoilWait = recoverDelay(G, d.rpm, single);

@@ -5,6 +5,7 @@
 import { ITEMS } from '../items.js';
 import { modFits, wstats, isSignature, specialText, signatureSet } from '../mods.js';
 import { STATS_ALL as STATS, stats5, weaponId } from '../weapon-stats.js';   // the five player-facing stats
+import { partRecoil } from '../recoil-data.js';
 
 const sgn = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n)}`;
 const REF_WEAPONS = ['w_kr556', 'w_vk5', 'w_px9', 'w_mr762', 'w_s12', 'w_lr84'];
@@ -36,7 +37,7 @@ export function modEffects(d, weapon = null) {
   const add = (txt, good) => out.push({ txt, good });
   const dl = modStatDeltas(d, weapon);
   if (dl) for (const S of STATS) { const v = dl[S.k]; if (v) add(`${S.jp.replace(' / ', '/')} ${sgn(v)}`, v > 0); }
-  const rv = (d.recoil || 1) * (d.recoilV || 1), rh = (d.recoil || 1) * (d.recoilH || 1);   // コントロール split
+  const [rv, rh] = partRecoil(Object.keys(ITEMS).find((k) => ITEMS[k] === d), d);   // コントロール split
   if (Math.abs(rv - 1) > 0.004) add(`縦反動 ${sgn(Math.round((rv - 1) * 100))}%`, rv < 1);
   if (Math.abs(rh - 1) > 0.004) add(`横反動 ${sgn(Math.round((rh - 1) * 100))}%`, rh < 1);
   if (d.holdAdd) add(`息止め ${sgn(d.holdAdd)}秒`, d.holdAdd > 0);

@@ -3,6 +3,8 @@ import { takeTop } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magnification optics
 import { weaponBase, weaponId, spreadToStab, gradeOf } from './weapon-stats.js';   // 5 player-facing stats + ballistics
+import { partRecoil, CUSTOM, PART_FLOOR } from './recoil-data.js';
+import { rarityOf } from './rarity.js';
 import { isMasterLive, masterStateOf, setFor } from './master-custom.js';   // MASTER CUSTOM（公開まで効果なし）
 
 export const MOD_SLOTS = ['sight', 'muzzle', 'barrel', 'grip', 'pgrip', 'mag', 'stock', 'tactical'];
@@ -89,6 +91,7 @@ export function wstats(w) {
   const s = { ...d, _wid: weaponId(w), suppressed: false, sightModel: null, hip: 1, noiseMul: 1, laser: false, light: false,
     dmgMul: B.dmgMul * (Q?.dmg || 1), falloff: B.range, vel: B.vel, minK: B.minK, zero: B.zero, stability: B.stability, hipK: B.hipK, balance: B.balance, barrelModel: null,
     recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread, reloadMul: 1, pierce: Q?.pierce || 0, autoZero: false, sig: null };   // コントロール = 縦反動 (V) + 横反動 (H)
+  const rc = [1, 1], rcSig = [1, 1];   // 反動の倍率: 通常の部品 / 専用パーツ [縦, 横]
   let rpmMul = 1, X = null;   // X: share of the signature parts (weapon-stats.js sigOf)
   const sig = (m) => (isSignature(m) ? (X ||= { n: 0, recoilV: 1, recoilH: 1, hip: 1, dmg: 1, range: 1, vel: 1, ergo: 0, stability: 0, balance: 0 }) : null);
   for (const slot of MOD_SLOTS) {
@@ -99,12 +102,11 @@ export function wstats(w) {
     const G = sig(m);
     if (G) {   // counted apart, added on top of the capped values below
       G.n++;
-      G.recoilV *= (m.recoil || 1) * (m.recoilV || 1); G.recoilH *= (m.recoil || 1) * (m.recoilH || 1); G.hip *= m.hip || 1; G.range *= m.rangeMul || 1; G.vel *= m.velMul || 1;
+      G.recoilV *= partRecoil(it.id, m)[0]; G.recoilH *= partRecoil(it.id, m)[1]; G.hip *= m.hip || 1; G.range *= m.rangeMul || 1; G.vel *= m.velMul || 1;
       G.dmg *= m.dmgMul || 1; G.ergo += m.ergo || 0; G.stability += (m.stability || 0) + spreadToStab(m.spread); G.balance += m.balance || 0;
     }
-    if (m.recoil) { s.recoilV *= m.recoil; s.recoilH *= m.recoil; }
-    if (m.recoilV) s.recoilV *= m.recoilV;
-    if (m.recoilH) s.recoilH *= m.recoilH;
+    const R = partRecoil(it.id, m), M = G ? rcSig : rc;
+    M[0] *= R[0]; M[1] *= R[1];
     if (m.holdAdd) s.holdAdd += m.holdAdd;
     if (m.bipod) s.bipod = true;
     if (m.spread) { s.spread *= m.spread; s.stability += spreadToStab(m.spread); }   // accuracy parts also steady the aim
@@ -129,6 +131,10 @@ export function wstats(w) {
     if (m.light) s.light = true;
     if (slot === 'sight') s.sightModel = m.model;
   }
+  // 通常の部品は銃ごとの指数と下限を通す。専用パーツの分はそのまま掛ける（専用一式の強さは変えない）
+  const red = rarityOf(d) === 5, floor = red ? PART_FLOOR.red : PART_FLOOR.other, pow = CUSTOM[s._wid] || 1;
+  const part = (k, i) => (k < 1 ? Math.max(floor, k ** pow) : k) * rcSig[i];
+  s.recoilV = d.recoil * part(rc[0], 0); s.recoilH = d.recoil * part(rc[1], 1);
   if (X) {
     const set = setFor(s._wid, SIGNATURE_SETS[s._wid]), done = isMasterLive() && masterState(w).done;
     for (const b of set?.steps || []) if (X.n >= b.n || (b.orMaster && done)) {
