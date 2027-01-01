@@ -50,7 +50,7 @@ export function foundDiamond(profile, item) {
   const o = profile.econ?.open;
   if (!o || item?.id !== DIAMOND_ID || o.uid !== item.uid || o.seen) return false;
   const d = ensureDia(profile);
-  const m = mark(profile), prev = d.last?.found || d.first.found;
+  const m = mark(profile), prev = d.last?.found || (d.found === 0 ? null : d.first.found);
   o.seen = true; d.found++;
   o.gap = prev?.raids ? Math.max(0, m.raids - prev.raids) : null;   // 前の発見から何回目の出撃か
   d.first.found ||= m;
@@ -88,6 +88,8 @@ export function diamondStats(profile) {
   const last = d.last?.found || (found === 1 ? first.found : null);
   return {
     found, out, saved: d.saved || 0,
+    outAll: Math.max(out, profile?.stats?.diamonds || 0),   // この記録より前に持ち帰った分も含める
+    before: !!first.found?.pre,
     rate: found ? Math.min(1, out / found) : null,
     firstRaids: first.found?.raids ?? null,
     sinceLast: last?.raids ? Math.max(0, raids - last.raids) : null,

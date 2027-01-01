@@ -68,7 +68,7 @@ export function diamondDiscovered(profile, audio, doc = globalThis.document) {
   doc.querySelector('.gz-dia-card')?.remove();
   const s = diamondStats(profile), el = doc.createElement('div');
   el.className = 'gz-dia-card';
-  el.innerHTML = `<div><small>${s.found === 1 ? '初発見' : `通算 ${s.found} 回目の発見`}</small><b>ダイヤモンド「紅涙」</b><em>RED TEAR</em></div>`;
+  el.innerHTML = `<div><small>${s.found === 1 && !s.before ? '初発見' : `通算 ${s.found} 回目の発見`}</small><b>ダイヤモンド「紅涙」</b><em>RED TEAR</em></div>`;
   el.prepend(gemCanvas(76));
   doc.body.appendChild(el);
   setTimeout(() => el.remove(), 4200);
@@ -79,7 +79,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const when = (at) => { if (!at) return '—'; const t = new Date(at); return `${t.getFullYear()}/${pad(t.getMonth() + 1)}/${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`; };
 const place = (r) => `${r?.map ? mapMeta(r.map).name : '—'} · ${RAID_TIERS[r?.tier || 'normal']?.jp || r.tier}`;
 const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-const totals = (s) => cell('累計発見', `${s.found} 回`) + cell('累計持ち帰り', `${s.out} 回`) + cell('持ち帰り成功率', s.rate == null ? '—' : `${Math.round(s.rate * 100)}%`)
+const totals = (s) => cell('累計発見', `${s.found} 回`) + cell('累計持ち帰り', `${s.outAll} 回`) + cell('持ち帰り成功率', s.rate == null ? '—' : `${Math.round(s.rate * 100)}%`)
   + cell('初発見まで', s.firstRaids ? `${s.firstRaids} 出撃` : '—');
 
 export function resultCardHTML(profile, end) {
