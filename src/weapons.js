@@ -1,4 +1,5 @@
 import { Recoil } from './gun-recoil.js';
+import { prefs } from './settings.js';
 import { sightDots } from './sight-dots.js';
 import * as THREE from 'three';
 import { clamp, damp, lerp, rand, glowTexture, canvasTexture } from './utils.js';
@@ -1375,9 +1376,10 @@ export class ViewModel {
     if (this.gun?.cyl) this.gun.cyl.rotation.z += Math.PI / 3;   // revolver: advance one chamber
     if (noFlash || MELEE.has(this.kind)) { this.flashI = noFlash ? 0.03 : 0; this.flashT = 0.03; return; }
     // fast-firing guns strobe: smaller, dimmer, shorter flashes (MP5 860 rpm ≈ 14 flashes a second)
-    const rpm = this.mdef?.rpm || 600, f = rpm >= 750 ? 0.55 : rpm >= 600 ? 0.75 : 1;
+    const rpm = this.mdef?.rpm || 600, mz = this.item?.mods?.muzzle?.id, f = (rpm >= 750 ? 0.55 : rpm >= 600 ? 0.75 : 1) * (mz === 'md_flash' ? 0.5 : mz === 'md_brake' || mz === 'md_comp' ? 1.2 : 1);   // 銃口の部品: フラッシュハイダーは小さく、ブレーキ・コンペは大きく
+    const dark = 1 - Math.min(1, (this.root.parent?.environmentIntensity ?? 0.5) / 0.36);   // 暗い場所ほど手元が強く照らされる
     this.flame.fire(this.mdef?.cls, f);
-    this.flashI = 0.20 * f; this.flashT = 0.034;
+    this.flashI = 0.20 * f * (1 + 0.5 * dark); this.flashT = 0.034;
   }
 
   muzzleWorld(cam) {
@@ -1407,8 +1409,9 @@ export class ViewModel {
       return;
     }
     const cb = this.camB, rc = this.recoil; cb.multiplyScalar(Math.exp(-14 * dt));
+    const shake = prefs.fxShake, zoomK = 1 / (1 + (Math.max(1, this.mdef?.adsZoom || 1) - 1) * this.ads), sw = prefs.fxSway, free = 1 - this.ads;   // free: 覗くほど、照準の向きを変える動きを消す
     if (this.medK > 0.02 && this._med) { const c = medCam(this._med, this._mc ||= [0, 0, 0]), k = 1 - Math.exp(-14 * dt), w = this.medK; cb.x += c[0] * w * k; cb.y += c[1] * w * k; cb.z += c[2] * w * k; }
-    rc.step(dt); this.kickZ = rc.k; this.cam.set(cb.x + rc.viewP, cb.y, cb.z + rc.viewR);      // recoil: gun-recoil.js
+    rc.step(dt); this.kickZ = rc.k; this.cam.set(cb.x + rc.viewP * shake * free, cb.y, cb.z + rc.viewR * shake * zoomK);      // recoil: gun-recoil.js（覗いている間は画面の中心を動かさない）
     this.trigK = Math.max(0, this.trigK - dt / 0.09);
     const bobA = s.move * (1 - this.ads * 0.85) * (s.grounded ? 1 : 0.2);
     const bx = Math.sin(this.bob) * 0.012 * bobA * (1 + this.sprint);
@@ -1416,10 +1419,12 @@ export class ViewModel {
     const breathe = Math.sin(s.t * 1.6) * 0.002 * (1 - this.ads * 0.7);
 
     const F = frameGun(this, s, PISTOLS.has(this.kind)), pos = _hold.copy(F.p); setLens(this.lens, F, dt);      // gun-frame.js: at the hip, aiming, at work
-    pos.x += bx + this.swayX; pos.y += by + this.swayY + breathe;
-    const rk = 1.12 - 0.12 * this.ads, [py, pz] = rc.R.pivot;
-    let rx = F.rx + rc.rise * rk, ry = F.ry + this.swayX * 1.5 + rc.yaw * rk, rz = F.rz - this.swayX * 2 + Math.sin(this.bob) * 0.02 * bobA + rc.roll * rk;
-    pos.z += rc.back * rk - py * rx; pos.y += pz * rx; pos.x += pz * rc.yaw * rk;      // turned about the shoulder (long guns) or the wrist, not about the grip
+    pos.x += (bx + this.swayX * (1 - 0.85 * this.ads)) * sw; pos.y += (by + this.swayY * (1 - 0.85 * this.ads) + breathe * free) * sw;
+    // 反動の銃の動き: 腰だめは跳ね上がりと左右、覗くほど後ろへの押し込みと傾きだけにする（レティクル・照門と照星が弾の向きからずれない）
+    const rk = (1.12 - 0.12 * this.ads) * prefs.fxKick, [py, pz] = rc.R.pivot, rise = rc.rise * rk * free, kickYaw = rc.yaw * rk * free, kickRoll = rc.roll * rk;
+    let rx = F.rx + rise, ry = F.ry + this.swayX * 1.5 * sw * free + kickYaw, rz = F.rz - this.swayX * 2 * sw * free + Math.sin(this.bob) * 0.02 * bobA * sw * free + kickRoll;
+    pos.z += rc.back * rk * (1 + 0.2 * this.ads) - py * rise; pos.y += pz * rise; pos.x += pz * kickYaw;      // turned about the shoulder (long guns) or the wrist, not about the grip
+    { const h = (this.gun.sightY || 0) * this.ads; pos.x += h * Math.sin(kickRoll); pos.y += h * (1 - Math.cos(kickRoll)); }      // 覗いている時の傾きは、照準線を軸にする
     // sprint pose
     const sp = this.sprint * (1 - this.ads);
     pos.x += sp * -0.02; pos.y += sp * (this.mdef?.slot === 'secondary' ? 0.02 : -0.005); pos.z += sp * -0.01;      // low ready across the body: both hands and the receiver stay in the picture

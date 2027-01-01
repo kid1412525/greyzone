@@ -6,7 +6,7 @@ import { fullscreenHTML, bindFullscreen } from '../tab-guard.js';
 // own settings HTML; everything here is self-contained (own listeners).
 // ============================================================
 import { saveTransferHTML, bindSaveTransfer } from './save-transfer.js';
-import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo, bindKey } from '../settings.js';
+import { prefs, setPref, applyAudioPrefs, toggleMute, audioLite, bindRows, resetLook, LOOK_KEYS, BIND_GROUPS, keyName, setBind, clearBind, resetBinds, conflictsOf, actionInfo, bindKey } from '../settings.js';
 import { esc, toast, uiConfirm } from './inventory-ui.js';
 import { gfxConfig } from '../postfx.js';
 import { mountThemeSettings } from './theme-settings.js';
@@ -17,7 +17,8 @@ import { AUDIO_CC_BY } from '../audio-credits.js';
 
 const pct = (v, a, b) => `${((v - a) / (b - a)) * 100}%`;
 const SLIDERS = {
-  adsSens: { min: 0.2, max: 1.5, step: 0.05, fmt: (v) => `×${(+v).toFixed(2)}` },
+  ...Object.fromEntries(['adsSens', 'hipSens', 'fireSens', 'sensX', 'sensY', 'zoomSens2', 'zoomSens4', 'zoomSens8'].map((k) => [k, { min: 0.2, max: 1.5, step: 0.05, fmt: (v) => `×${(+v).toFixed(2)}` }])),
+  ...Object.fromEntries(['fxShake', 'fxKick', 'fxSway'].map((k) => [k, { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` }])),
   touchSens: { min: 0.3, max: 2.5, step: 0.05, fmt: (v) => `×${(+v).toFixed(2)}` },   // タッチ視点感度 (src/touch-mode.js)
   fov: { min: 55, max: 100, step: 1, fmt: (v) => `${Math.round(v)}°` },
   sfxVol: { min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
@@ -87,7 +88,15 @@ function panelHTML(game) {
     <div class="gz-xs-sec">グラフィック詳細<em>GRAPHICS</em><span>「自動」は上の画質プリセットに従う</span></div>
     ${gfxRows(game)}
     <div class="gz-xs-sec">照準・視点<em>AIM & VIEW</em></div>
+    <div class="gz-set-row"><label><b>照準・視点を初期値に戻す</b><em>RESET AIM & VIEW</em><small style="display:block;color:var(--gz-dim);font-size:11px">通常感度、この下の感度、射撃の見た目、視野角を戻す</small></label><div><button class="gz-btn" data-look-reset>初期値に戻す<em>RESET</em></button></div><output></output></div>
+    ${slider('hipSens', '腰だめの感度倍率', 'HIP SENSITIVITY')}
     ${slider('adsSens', 'ADS時の感度倍率', 'ADS SENSITIVITY')}
+    ${slider('zoomSens2', '└ 2〜4倍の照準器', '2x - 4x')}
+    ${slider('zoomSens4', '└ 4〜8倍の照準器', '4x - 8x')}
+    ${slider('zoomSens8', '└ 8倍以上の照準器', '8x +')}
+    ${slider('fireSens', '射撃中の感度倍率', 'FIRING SENSITIVITY')}
+    ${slider('sensX', '横の感度', 'HORIZONTAL')}
+    ${slider('sensY', '縦の感度', 'VERTICAL')}
     <div class="gz-set-row"><label><b>上下反転</b><em>INVERT Y AXIS</em></label>
       <div class="gz-seg" data-pref-seg="invertY">${[[false, 'オフ', 'OFF'], [true, 'オン', 'ON']].map(([v, jp, en]) =>
         `<button class="${prefs.invertY === v ? 'gz-active' : ''}" data-pref-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div>
@@ -97,6 +106,12 @@ function panelHTML(game) {
     ${onOff('autoFullscreen', '出撃時に全画面にする（Ctrl+数字でタブが切り替わらない）', 'AUTO FULLSCREEN ON DEPLOY')}
     ${onOff('leanToggle', 'リーンを切替式にする', 'TOGGLE LEAN (Q/E)')}
     ${onOff('rareFx', '金・赤とダイヤの取得演出（音と光。記録は残る）', 'RARE FIND EFFECTS')}
+    <div class="gz-xs-sec">射撃の見た目<em>FIRING VISUALS</em><span>弾の飛び方・反動の強さは変わらない</span></div>
+    ${slider('fxShake', '画面揺れ（100%が以前の強さ）', 'SCREEN SHAKE')}
+    ${slider('fxKick', '銃の反動の動き', 'VISUAL RECOIL')}
+    ${slider('fxSway', '武器の揺れ（歩き・視点移動・呼吸）', 'WEAPON SWAY')}
+    <div class="gz-set-row"><label><b>射撃演出</b><em>FIRING EFFECTS</em><small style="display:block;color:var(--gz-dim);font-size:11px">「軽量」は銃口の煙を出さず、発砲の光を弱める</small></label>
+      <div class="gz-seg" data-shotfx>${[['std', '標準', 'STANDARD'], ['lite', '軽量', 'LITE']].map(([v, jp, en]) => `<button class="${prefs.fxShot === v ? 'gz-active' : ''}" data-shotfx-val="${v}">${jp}<em>${en}</em></button>`).join('')}</div><output></output></div>
     <div class="gz-xs-sec">ミニマップ<em>MINIMAP</em><span>画面左上の周辺地図（敵は表示されない）</span></div>
     ${onOff('mmOn', 'ミニマップを表示', 'SHOW MINIMAP')}
     ${mmSeg('mmSize', 'サイズ', 'SIZE', [['s', '小', 'S'], ['m', '中', 'M'], ['l', '大', 'L']])}
@@ -289,6 +304,21 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
       aq.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === aq));
       const o = aq.closest('.gz-set-row').querySelector('[data-aq-out]'); if (o) o.textContent = audioLite() ? 'LITE' : 'HIGH';
       sfx('uiClick');
+      return;
+    }
+    const sf = e.target.closest('[data-shotfx-val]');
+    if (sf) { setPref('fxShot', sf.dataset.shotfxVal); sf.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('gz-active', b === sf)); sfx('uiClick'); return; }
+    if (e.target.closest('[data-look-reset]')) {
+      sfx('uiClick'); resetLook();
+      if (game?.settings) { game.settings.sens = 1; game.applySettings?.(); }
+      const sens = root.querySelector('[data-set="sens"]'); if (sens) { sens.value = 1; sens.style.setProperty('--p', pct(1, 0.2, 3)); const o = root.querySelector('[data-out="sens"]'); if (o) o.textContent = '1.00'; }
+      for (const k of LOOK_KEYS) {
+        const S = SLIDERS[k], r = el.querySelector(`[data-pref="${k}"]`); if (r && S) { r.value = prefs[k]; r.style.setProperty('--p', pct(prefs[k], S.min, S.max)); el.querySelector(`[data-pref-out="${k}"]`).textContent = S.fmt(prefs[k]); }
+      }
+      el.querySelectorAll('[data-pref-seg="invertY"] button').forEach((b) => b.classList.toggle('gz-active', (b.dataset.prefVal === 'true') === prefs.invertY));
+      const iv = el.querySelector('[data-pref-seg="invertY"]')?.closest('.gz-set-row').querySelector('output'); if (iv) iv.textContent = 'OFF';
+      el.querySelectorAll('[data-shotfx-val]').forEach((b) => b.classList.toggle('gz-active', b.dataset.shotfxVal === prefs.fxShot));
+      toast('照準・視点の設定を初期値に戻した', 'info');
       return;
     }
     const seg = e.target.closest('[data-pref-val]');

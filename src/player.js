@@ -576,7 +576,7 @@ export class Player {
     } else if (controls || (this.downed && g.controls)) {
       const it = this.item, d = it ? wstats(it) : null;
       const zoom = d ? lerp(1, Math.max(1, d.adsZoom), this.adsK) : 1;   // low-power variable optics never speed aim up
-      const sens = g.settings.sens * 0.0021 / zoom, LM = lookMul(this.adsK);   // settings.js: ADS multiplier / invert Y
+      const sens = g.settings.sens * 0.0021 / zoom, LM = lookMul(this.adsK, d?.adsZoom || 1, this.sinceShot < 0.15);   // settings.js: 腰だめ・ADS・倍率・射撃中・縦横の感度
       this.yaw -= m.dx * sens * LM.x;
       this.pitch -= m.dy * sens * LM.y;
     }
