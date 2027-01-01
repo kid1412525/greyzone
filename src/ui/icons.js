@@ -887,6 +887,10 @@ const LOOT = {
   l_yako: () => svg(50, 50, `
     <rect x="9" y="5" width="32" height="40" rx="4" fill="#8f7a3c"/><rect x="9" y="5" width="32" height="40" rx="4" fill="none" stroke="#d8bc6a" stroke-width="1.6"/><circle cx="25" cy="25" r="15" fill="#5a6a5c"/><circle cx="25" cy="25" r="14" fill="#e8d890" opacity=".55"/>
     <g fill="none" stroke="#f6efc4" stroke-width="1.5"><circle cx="25" cy="25" r="13"/><circle cx="25" cy="25" r="10"/><circle cx="25" cy="25" r="7.2"/></g><circle cx="25" cy="25" r="4.4" fill="#fffbe0"/><path d="M15 20 a11 11 0 0 1 7 -6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><g fill="#3a3018"><circle cx="13" cy="9" r="1.3"/><circle cx="37" cy="9" r="1.3"/><circle cx="13" cy="41" r="1.3"/><circle cx="37" cy="41" r="1.3"/></g>`),
+  // 「羅針」の遺品 (宇宙基地 boss, src/boss-rashin.js)
+  l_rashin: () => svg(50, 50, `
+    <circle cx="25" cy="25" r="21" fill="#4a4e54"/><circle cx="25" cy="25" r="21" fill="none" stroke="#b9bec2" stroke-width="2"/><circle cx="25" cy="25" r="16.5" fill="#e0dccf"/><g stroke="#3a3c40" stroke-width="1.6"><path d="M25 9.6 v4 M25 36.4 v4 M9.6 25 h4 M36.4 25 h4"/></g><g stroke="#8a8c90" stroke-width="1"><path d="M14 14 l2 2 M36 14 l-2 2 M14 36 l2 -2 M36 36 l-2 -2"/></g>
+    <g transform="rotate(32 25 25)"><path d="M25 11 l4 14 h-8z" fill="#b8332a"/><path d="M25 39 l4 -14 h-8z" fill="#5a6068"/></g><circle cx="25" cy="25" r="2.4" fill="#d8bc6a"/><path d="M12 19 a14 14 0 0 1 8 -8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
