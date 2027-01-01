@@ -3,6 +3,7 @@ import { takeTop } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magnification optics
 import { weaponBase, weaponId, spreadToStab, gradeOf } from './weapon-stats.js';   // 5 player-facing stats + ballistics
+import { isMasterLive, masterStateOf, setFor } from './master-custom.js';   // MASTER CUSTOM（公開まで効果なし）
 
 export const MOD_SLOTS = ['sight', 'muzzle', 'barrel', 'grip', 'pgrip', 'mag', 'stock', 'tactical'];
 export const MOD_SLOT_LABEL = { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' };
@@ -32,13 +33,16 @@ export const SIGNATURE_SETS = {
   w_mrad: { name: '天網', steps: [{ n: 3, rpmMul: 1.15, reloadMul: 0.9 }, { n: 5, dmgMul: 1.1, pierce: 0.1 }] },
   w_kb: { name: '女王', steps: [{ n: 3, rpmMul: 1.08, reloadMul: 0.9 }, { n: 5, dmgMul: 1.18, pierce: 0.2 }] },
 };
+/** MASTER CUSTOM の達成状況（master-custom.js） */
+export const masterState = (w) => masterStateOf(w, modFits);
 /** { name, n, max, steps: [{ …, on }] } for weapon instance / id w, or null when the gun has no set. */
 export function signatureSet(w) {
-  const id = weaponId(typeof w === 'string' ? w : w?.id), S = SIGNATURE_SETS[id];
+  const id = weaponId(typeof w === 'string' ? w : w?.id), S = setFor(id, SIGNATURE_SETS[id]);
   if (!S) return null;
   const n = Object.values(modsOf(typeof w === 'string' ? null : w)).filter((it) => it && isSignature(def(it))).length;
   const max = Object.values(ITEMS).filter((m) => m.type === 'mod' && isSignature(m) && m.only.includes(id)).length;
-  return { name: S.name, n, max, steps: S.steps.map((s) => ({ ...s, on: n >= s.n })) };
+  const done = isMasterLive() && masterState(w).done;
+  return { name: S.name, n, max, steps: S.steps.map((s) => ({ ...s, on: n >= s.n || !!(s.orMaster && done) })) };
 }
 /** Wording of the special fields of a part or a set step: [text, …]. bolt = the gun is a bolt action. */
 export function specialText(m, bolt = false) {
@@ -126,12 +130,14 @@ export function wstats(w) {
     if (slot === 'sight') s.sightModel = m.model;
   }
   if (X) {
-    const set = SIGNATURE_SETS[s._wid];
-    for (const b of set?.steps || []) if (X.n >= b.n) {
+    const set = setFor(s._wid, SIGNATURE_SETS[s._wid]), done = isMasterLive() && masterState(w).done;
+    for (const b of set?.steps || []) if (X.n >= b.n || (b.orMaster && done)) {
       if (b.dmgMul) { s.dmgMul *= b.dmgMul; X.dmg *= b.dmgMul; }
       rpmMul *= b.rpmMul || 1; s.reloadMul *= b.reloadMul || 1; s.pierce += b.pierce || 0;
     }
     s.sig = X;
+    // 完成: 部品の掛け算を捨てて、素の反動の 10% にする（照準器や二脚の分も重ねない）
+    if (done) { s.master = true; s.recoilV = s.recoilH = d.recoil * 0.1; }
   }
   if (rpmMul !== 1) { s.rpm = Math.round(d.rpm * rpmMul); if (d.cycle) s.cycle = d.cycle / rpmMul; }
   s.stability = Math.max(0, Math.min(100, s.stability - (X?.stability || 0))) + (X?.stability || 0);

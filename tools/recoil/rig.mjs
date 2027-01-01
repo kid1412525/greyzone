@@ -37,7 +37,7 @@ export function seed(s) {
 /** プレイヤー1人と、撃った弾・反動の記録。o: { id, xp, crouch, prone, mode } */
 export function setup(o) {
   seed(o.seed ?? 1);
-  const w = { id: o.id, uid: 1, count: 1, loaded: o.loaded ?? 999, ammoType: Object.keys(ITEMS).find((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === ITEMS[o.id].caliber), mods: {}, mode: o.mode };
+  const w = { id: o.id, uid: 1, count: 1, loaded: o.loaded ?? 999, ammoType: Object.keys(ITEMS).find((k) => ITEMS[k].type === 'ammo' && ITEMS[k].caliber === ITEMS[o.id].caliber), mods: o.mods || {}, mode: o.mode };
   const dirs = [];
   const base = {
     profile: { equip: { primary: w }, mastery: { w: { [o.id]: o.xp || 0 } }, skills: {}, carryGrids: () => [] },

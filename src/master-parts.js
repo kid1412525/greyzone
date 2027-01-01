@@ -1,0 +1,31 @@
+// 羅刹・白虹・宵闇の専用パーツ15点のデータ（討伐工房で作る予定。非売・抽選に出ない）。性能は案。
+// まだゲームのどこからも読まない: ITEMS に入れるのは、3Dモデル・アイコン・値段の表の行がそろってから（MASTER CUSTOM の公開準備）。
+const SET = { w_rasetsu: ['shotgun', '12g', '#5a1f1c'], w_hakko: ['dmr', '8.4', '#3a4450'], w_yoiyami: ['smg', '9x19', '#241f33'] };
+const P = (gun, slot, model, short, name, stats, desc) => {
+  const [cls, , color] = SET[gun];
+  return { name, short, type: 'mod', slot, only: [gun], fits: [cls], model, w: slot === 'barrel' || slot === 'stock' || slot === 'muzzle' ? 2 : 1, h: 1,
+    price: 7000000, rarity: 'legendary', noTrade: true, color, desc: `${desc}【至宝】`, ...stats };
+};
+const cal = (gun) => ({ caliber: SET[gun][1] });
+// 専用の銃身の共通部分: 同じ銃に付く普通の銃身のどれにも、どの項目でも負けない（専用品の決まり）
+const BAR = { velMul: 1.1, spread: 0.85, ergo: 9, stability: 8, balance: 5, keepSize: true };
+
+export const MASTER_PARTS = {
+  br_rasetsu_x: P('w_rasetsu', 'barrel', 'barrel', '咆哮', '羅刹専用 重銃身「咆哮」', { ...BAR, dmgMul: 1.07, rangeMul: 1.35, pierce: 0.1, recoil: 0.8 }, '威力と射程が伸び、反動も抑える羅刹専用の銃身。'),
+  md_rasetsu_grip: P('w_rasetsu', 'grip', 'vgrip', '剛腕', '羅刹専用 フォアグリップ「剛腕」', { recoilV: 0.55, recoilH: 0.62, spread: 0.9, hip: 0.7, stability: 12, ergo: 14, balance: 18 }, '跳ね上がりを力で押さえ込む羅刹専用のグリップ。'),
+  md_rasetsu_pg: P('w_rasetsu', 'pgrip', 'pg_thumb', '鬼掌', '羅刹専用 グリップ「鬼掌」', { reloadMul: 0.86, stability: 16, recoilV: 0.82, recoilH: 0.72, hip: 0.68, ergo: 18, balance: 8 }, '装填が速くなる羅刹専用の握り。'),
+  md_rasetsu_stock: P('w_rasetsu', 'stock', 'stk_adj', '仁王', '羅刹専用 ストック「仁王」', { recoil: 0.58, stability: 24, holdAdd: 3, hip: 0.62, ergo: 24, balance: 10 }, '仁王立ちのまま撃ち続けられる羅刹専用のストック。'),
+  md_rasetsu_tac: P('w_rasetsu', 'tactical', 'combo', '邪眼', '羅刹専用 レーザー＆ライト「邪眼」', { hip: 0.4, laser: true, light: true, stability: 10, ergo: 10, balance: 5 }, '腰だめの散らばりを大きく絞る。光で見つかりやすい。'),
+
+  md_hakko_supp: P('w_hakko', 'muzzle', 'supp', '霜息', '白虹専用 消音器「霜息」', { ...cal('w_hakko'), suppressed: true, noiseMul: 0.4, recoil: 0.58, spread: 0.86, dmgMul: 1.04, velMul: 1.05, ergo: 4, balance: 8 }, '発砲音を消し、反動を大きく減らす白虹専用の消音器。'),
+  br_hakko_x: P('w_hakko', 'barrel', 'barrel', '垂氷', '白虹専用 銃身「垂氷」', { ...BAR, dmgMul: 1.05, rangeMul: 1.5, velMul: 1.2, pierce: 0.1, recoil: 0.9 }, '遠くを撃ち抜く白虹専用の銃身。'),
+  md_hakko_grip: P('w_hakko', 'grip', 'vgrip', '霜柱', '白虹専用 二脚グリップ「霜柱」', { bipod: true, recoilV: 0.56, recoilH: 0.66, spread: 0.9, stability: 16, hip: 0.7, ergo: 12, balance: 18 }, '二脚を内蔵した白虹専用のグリップ。'),
+  md_hakko_pg: P('w_hakko', 'pgrip', 'pg_thumb', '六花', '白虹専用 グリップ「六花」', { reloadMul: 0.9, stability: 16, recoilV: 0.82, recoilH: 0.74, hip: 0.68, ergo: 18, balance: 8 }, '構えと装填が速くなる白虹専用の握り。'),
+  md_hakko_stock: P('w_hakko', 'stock', 'stk_heavy', '根雪', '白虹専用 ストック「根雪」', { recoil: 0.58, spread: 0.92, stability: 26, holdAdd: 4, hip: 0.62, ergo: 22, balance: 10 }, '息を長く止められる白虹専用のストック。'),
+
+  md_yoiyami_supp: P('w_yoiyami', 'muzzle', 'supp', '衣擦れ', '宵闇専用 消音器「衣擦れ」', { ...cal('w_yoiyami'), suppressed: true, noiseMul: 0.3, recoil: 0.68, spread: 0.86, ergo: 5, balance: 8 }, '衣擦れほどの音しか残さない宵闇専用の消音器。'),
+  br_yoiyami_x: P('w_yoiyami', 'barrel', 'barrel', '薄月', '宵闇専用 銃身「薄月」', { ...BAR, dmgMul: 1.07, rangeMul: 1.35, pierce: 0.05, recoil: 0.9 }, '威力・射程・貫通を伸ばす宵闇専用の銃身。'),
+  md_yoiyami_grip: P('w_yoiyami', 'grip', 'vgrip', '影踏み', '宵闇専用 フォアグリップ「影踏み」', { recoilV: 0.64, recoilH: 0.7, hip: 0.7, spread: 0.9, stability: 12, ergo: 16, balance: 18 }, '構えが速くなる宵闇専用のグリップ。'),
+  md_yoiyami_mag: P('w_yoiyami', 'mag', 'extmag', '夜長', '宵闇専用 60連マガジン「夜長」', { ...cal('w_yoiyami'), magAdd: 20, reloadMul: 0.9, w: 1, h: 2 }, '60発を収める宵闇専用の弾倉。'),
+  md_yoiyami_stock: P('w_yoiyami', 'stock', 'stk_fixed', '宵待', '宵闇専用 ストック「宵待」', { recoil: 0.68, stability: 22, holdAdd: 2, hip: 0.64, ergo: 24, balance: 8 }, '反動を受け流す宵闇専用のストック。'),
+};
