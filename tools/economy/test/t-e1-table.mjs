@@ -1,0 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, done, assert, ROOT, ITEMS, readPrices, load } from './h.mjs';
+const { build } = await import('../build-prices.mjs');
+const { ECON_TABLE } = await load('econ-table.js');
+const E = await load('economy.js');
+const csv = fs.readFileSync(path.join(ROOT, 'docs/economy/prices.csv'), 'utf8');
+
+await test('作り直しても差が出ない', () => assert.equal(build(csv), fs.readFileSync(path.join(ROOT, 'src/econ-table.js'), 'utf8')));
+await test('CSV の全行が表と一致（赤い戦利品は非売）', () => {
+  const rows = readPrices();
+  assert.equal(Object.keys(ECON_TABLE).length, rows.length);
+  for (const r of rows) {
+    assert.ok(ITEMS[r.id], `${r.id} がゲームにない`);
+    const [ref, shop, sell, color] = ECON_TABLE[r.id];
+    const red = ITEMS[r.id].type === 'loot' && color === 5;
+    assert.equal(shop, red ? null : r.buy, r.id);
+    assert.equal(sell, r.sell, r.id);
+    assert.ok(ref > 0 || (r.buy === null && r.sell === null), `${r.id} の基準価値`);
+  }
+});
+await test('色は SSD だけ紫に変える', () => {
+  for (const r of readPrices()) assert.equal('白緑青紫金赤'[E.tableColor(r.id)], r.id === 'l_ssd' ? '紫' : r.color, r.id);
+});
+await test('赤い戦利品は全部非売、ダイヤは固定 1,200万', () => {
+  for (const [id, v] of Object.entries(ECON_TABLE)) if (ITEMS[id].type === 'loot' && v[3] === 5) assert.equal(v[1], null, id);
+  assert.equal(E.sellAmount({ id: 'l_diamond', count: 1 }, () => 1.06), 12000000);
+  assert.equal(E.buyAmount('l_diamond'), Infinity);
+});
+await test('使用率は 1 で頭打ち（旧い鍵が新品より高くならない）', () => {
+  const full = E.sellAmount({ id: 'key_arm', count: 1, uses: ITEMS.key_arm.uses });
+  assert.equal(E.sellAmount({ id: 'key_arm', count: 1, uses: ITEMS.key_arm.uses * 4 }), full);
+});
+await test('ゲームにあって表にない品は現金と近接の内部品だけ', () => {
+  const miss = Object.keys(ITEMS).filter((id) => !ECON_TABLE[id] && !ITEMS[id].bounty);
+  assert.deepEqual(miss.sort(), ['a_knife', 'a_knife_h', 'cash']);
+});
+done('E1 値段の表');
