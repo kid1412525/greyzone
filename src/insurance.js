@@ -12,6 +12,7 @@
 //  - Extracted alive: whatever was dropped or swapped out stays in the raid (no claim).
 // State: profile.insurance = { auto:{slot:bool}, policy, claims:[] } (plain JSON).
 // ============================================================
+import { spend } from './econ-funds.js';
 import { def } from './items.js';
 import { SLOTS, itemValue, serializeItem, deserializeItem } from './inventory.js';
 import { baseLevel, mailPush, medbayAfterRaid, syncBase } from './base.js';
@@ -69,7 +70,7 @@ export function buyPolicy(p, slots) {
   for (const sl of SLOTS) if (p.equip[sl]) s.auto[sl] = slots.includes(sl);
   if (!rows.length) { s.policy = null; return 0; }
   if (p.money < total) return -1;
-  p.money -= total;
+  spend(p, total, 'insurance');
   s.policy = { token: SESSION, t: Date.now(), items: rows.map((r) => ({ uid: r.item.uid, slot: r.slot, snap: snapshot(r.item) })) };
   return total;
 }

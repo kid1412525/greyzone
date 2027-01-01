@@ -1,3 +1,4 @@
+import { earn } from './econ-funds.js';
 import './wheel.js';   // ホイールの向きを反転: must stay the first import
 import { kitShot } from './boss-kit.js';
 import { rankedStart, rankedEnd } from './ranked.js';   // ランクマッチ
@@ -143,7 +144,7 @@ class Game {
     // one-time gift requested by the player: +₵5,000,000
     try {
       if (!localStorage.getItem(saveKey('greyzone_gift_5m'))) {
-        this.profile.money += 5000000;
+        earn(this.profile, 5000000, 'dev');
         this.profile.save();
         localStorage.setItem(saveKey('greyzone_gift_5m'), '1');
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('資金 ₵5,000,000 を受け取った', 'good')), 1500);
@@ -160,7 +161,7 @@ class Game {
     // one-time gift requested by the player: +₵200,000,000
     try {
       if (!localStorage.getItem(saveKey('greyzone_gift_200m'))) {
-        this.profile.money += 200000000;
+        earn(this.profile, 200000000, 'dev');
         this.profile.save();
         localStorage.setItem(saveKey('greyzone_gift_200m'), '1');
         setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast('資金 ₵200,000,000 を受け取った', 'good')), 3400);
@@ -579,7 +580,7 @@ class Game {
     {
       const walk = (g) => { for (const it of [...g.items]) { if (ITEMS[it.id]?.type === 'cash') { cashIn += it.count || 0; g.remove(it); } else if (it.grid) walk(it.grid); } };
       for (const g of [...P.carryGrids(), ...stashGrids(P)]) if (g) walk(g);
-      if (cashIn > 0) { P.money += cashIn; setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
+      if (cashIn > 0) { earn(P, cashIn, 'cash'); setTimeout(() => import('./ui/inventory-ui.js').then((m) => m.toast(`持ち帰った現金 ₵${cashIn.toLocaleString()} を資金に入金した`, 'good')), 1200); }
     }
     try { fixNesting(this.profile); autoInstallBoxes(this.profile); } catch (e) { console.error(e); }   // bags / rigs / stash boxes packed during the raid → unpacked to the stash (boxes → free install slot)
     this.profile.save();

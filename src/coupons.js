@@ -3,6 +3,7 @@
 // Fixed codes baked into the game; each can be redeemed once per device (localStorage).
 // Items go into the stash, or into the hideout mailbox when the stash is full.
 // ============================================================
+import { earn } from './econ-funds.js';
 import { newItem } from './inventory.js';
 import { saveKey, TEST_SAVE } from './econ-save.js';
 import { mailPush, MAIL_SRC, ensureBase, FACILITIES, fundPending, applyStash } from './base.js';
@@ -70,7 +71,7 @@ export function redeemCoupon(profile, raw) {
   const u = used();
   if (u.includes(code) && !c.repeat) return { ok: false, msg: 'このコードはもう使用済みです' };
   const got = []; let mailed = 0;
-  if (c.money) { profile.money += c.money; got.push(`₵${c.money.toLocaleString()}`); }
+  if (c.money) { earn(profile, c.money, 'coupon'); got.push(`₵${c.money.toLocaleString()}`); }
   if (c.maxAll) got.push(...maxAll(profile));
   if (c.maxBase) got.push(maxBase(profile));
   if (c.allTasks) {

@@ -13,6 +13,7 @@
 // A full backup of the profile JSON is written to localStorage before a wipe.
 // State: profile.season (plain JSON, normalised by ensureSeason).
 // ============================================================
+import { earn } from './econ-funds.js';
 import { Profile } from './inventory.js';
 import { ensureGoals, BOSS_KINDS } from './goals.js';
 import { addTitleSource } from './achievements.js';
@@ -217,7 +218,7 @@ export function resolveContinue(profile, { auto = false } = {}) {
   const s = ensureSeason(profile), P = s.pending;
   if (!P) return null;
   const rw = rankRewardOf(P.n, P.rank);
-  profile.money += rw.money;
+  earn(profile, rw.money, 'reward');
   addTitle(s, rw.title);
   s.history.unshift({ n: P.n, jp: P.jp, en: P.en, score: P.score, rank: P.rank, of: P.of, choice: auto ? 'auto' : 'continue', money: rw.money, title: rw.title?.jp || null, at: seasonNow() });
   s.pending = null;
@@ -247,11 +248,11 @@ export function wipeProfile(old) {
     addTitle(s, rr.title); addTitle(s, wr.title);
     if (!fresh.skins.includes(wr.skin)) fresh.skins.push(wr.skin);
     s.stars = wr.star; s.wipes++;
-    fresh.money += rr.money;
+    earn(fresh, rr.money, 'reward');
     s.history.unshift({ n: P.n, jp: P.jp, en: P.en, score: P.score, rank: P.rank, of: P.of, choice: 'wipe', money: rr.money, title: wr.title.jp, skin: wr.skin, star: s.stars, at: seasonNow() });
     s.pending = null;
   }
-  fresh.money += starBonus(s.stars).money;
+  earn(fresh, starBonus(s.stars).money, 'reward');
   return fresh;
 }
 

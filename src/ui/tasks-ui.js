@@ -3,6 +3,7 @@
 // hideout tab, header level badge, result-screen block and the
 // compact active-task list shown on the in-raid tactical map.
 // ============================================================
+import { purchase } from '../econ-funds.js';
 import { rarityColor } from '../rarity.js';
 import { ITEMS } from '../items.js';
 import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
@@ -257,7 +258,7 @@ export function renderTasksTab(hideout, body) {
       const bought = Math.max(0, Math.min(b2.missing, o.n - (st.p[i] || 0)));
       if (bought > 0) {
         const cost = b2.off.unit * bought;
-        profile.money -= cost; recordTrade(profile, b2.off.tid, cost);
+        purchase(profile, { id: o.item, n: bought, cost, tid: b2.off.tid });
         st.p[i] = (st.p[i] || 0) + bought;
       }
       hideout.sfx('buy');

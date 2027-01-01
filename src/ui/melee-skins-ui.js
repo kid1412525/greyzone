@@ -4,6 +4,7 @@
 // (profile.skins, shared with gun skins) and chosen per blade in
 // profile.melee.skins = { meleeId: skinId }.
 // ============================================================
+import { spend } from '../econ-funds.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ITEMS } from '../items.js';
@@ -95,7 +96,7 @@ export async function handleMeleeSkinClick(e, inv) {
     const ok = await uiConfirm(`スキン「${D.name}」を購入しますか？`, { title: 'スキンの購入', titleEn: 'SKIN UNLOCK', ok: `購入 ₵ ${fmt(D.price)}`,
       sub: `${D.desc}　購入したスキンは全ての近接武器${D.melee ? '' : '・銃'}に無料で付け替えられる。` });
     if (!ok || p.money < D.price || (p.skins || []).includes(sid)) return true;
-    p.money -= D.price; p.skins = [...(p.skins || []), sid];
+    spend(p, D.price, 'skin'); p.skins = [...(p.skins || []), sid];
     inv.sfx?.('buy'); toast(`スキン「${D.name}」を入手  −₵ ${fmt(D.price)}`, 'good');
   } else inv.sfx?.('uiClick');
   if (sid) p.melee.skins[id] = sid; else delete p.melee.skins[id];

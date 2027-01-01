@@ -1,5 +1,6 @@
 // Equipment slot picker: click a loadout slot → choose a replacement from the stash or buy one from the trader.
 // Reuses the melee picker styling (.gz-mp-*). Mounted by InventoryUI.openEquipPick(slot).
+import { purchase } from '../econ-funds.js';
 import { CALIBERS, ITEMS, def } from '../items.js';
 import { newItem, slotAccepts, SLOT_LABEL } from '../inventory.js';
 import { itemIcon } from './icons.js';
@@ -154,7 +155,7 @@ export function openEquipPick(ui, slot) {
       if (!stowCurrent()) { toast('倉庫に空きがない（今の装備を戻せない）', 'warn'); return; }
       const it = newItem(id);
       if (d.type === 'weapon') it.loaded = 0;   // a bought gun arrives empty (same as the trader): ammo is bought and loaded separately
-      p.money -= price; recordTrade(p, o.tid, price);
+      purchase(p, { id, cost: price, tid: o.tid });
       p.equip[slot] = it; it.rot = false;
       ui.sfx('buy');
       after(`${d.name} を購入・装備  −₵ ${fmt(price)}${d.type === 'weapon' ? '（弾は入っていない）' : ''}`);

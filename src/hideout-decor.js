@@ -8,6 +8,7 @@
 // kept in `owned` but never shown or equipped.
 // UI: src/ui/decor-ui.js (拠点 tab → 模様替え).
 // ============================================================
+import { spend } from './econ-funds.js';
 import { playerLevel } from './progress.js';
 
 export const DECOR_CATS = [
@@ -119,7 +120,7 @@ export function buyDecor(p, id) {
   const lock = decorLockLv(p, id);
   if (lock) return { ok: false, why: `レベル${lock}で購入できる` };
   if ((p.money || 0) < d.price) return { ok: false, why: '資金が足りない' };
-  p.money -= d.price;
+  spend(p, d.price, 'decor');
   s.owned.push(id);
   s.on[d.slot] = id;
   return { ok: true };

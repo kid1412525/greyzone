@@ -5,6 +5,7 @@
 // Hooked from stash-tools.js (sellToolsHTML in the toolbar, markSellUI after markStash,
 // handleSellClick in the click handler). Logic only; styles at the end of ui.css.
 // ============================================================
+import { earn } from '../econ-funds.js';
 import { uiConfirm, toast } from './inventory-ui.js';
 import { sellOffer, TRADER, recordTrade } from '../traders.js';
 import { unsellable } from '../keycase.js';
@@ -100,7 +101,7 @@ async function bulkSell(ui) {
     ui.sellUnload(it);
     const o = sellOffer(it, ui.profile, ui.sellTo);   // no room for the rounds → they are sold with the gun
     g.remove(it);
-    ui.profile.money += o.price; gain += o.price; sold++;
+    earn(ui.profile, o.price, 'sell'); gain += o.price; sold++;
     per[o.tid] = (per[o.tid] || 0) + o.price;
     try { ui.opts.onSell?.(it, o.price); } catch (e) { console.error(e); }
   }

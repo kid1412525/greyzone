@@ -3,6 +3,7 @@
 // timers, workbench recipes, fund terminal, mailbox, insurance
 // status, plus the post-raid insurance/base summary block.
 // ============================================================
+import { purchase } from '../econ-funds.js';
 import { rarityColor } from '../rarity.js';
 import { def } from '../items.js';
 import { deserializeItem, newItem } from '../inventory.js';
@@ -47,7 +48,7 @@ function buyMats(p, list) {
     if (!o || o.locked) { toast(`${def(id).name}: ${o ? `${o.lockLv ? o.label : `${TRADER[o.tid].name} LL${o.needLL}`} で購入可能` : '商人が扱っていない'}`, 'warn'); return got; }
     if (p.money < c) { toast('資金が足りない', 'warn'); return got; }
     if (!p.stash.autoAdd(newItem(id))) { toast('倉庫に空きがない', 'warn'); return got; }
-    p.money -= c; recordTrade(p, o.tid, c); got++;
+    purchase(p, { id, cost: c, tid: o.tid }); got++;
   }
   return got;
 }

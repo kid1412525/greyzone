@@ -6,6 +6,7 @@
 // State: profile.goals.ach = { id: unlockTime }, profile.goals.title = achievement id
 // whose title is equipped. Rewards: titles, money, melee skins (src/skins.js a_*).
 // ============================================================
+import { earn } from './econ-funds.js';
 import { ensureProgress, playerLevel, on, notify } from './progress.js';
 import { TASKS } from './tasks.js';
 import { FACILITIES } from './base.js';
@@ -336,7 +337,7 @@ function grant(profile, a) {
   const g = profile.goals;
   g.ach[a.id] = Date.now();
   const r = a.reward;
-  if (r.money) profile.money += r.money;
+  if (r.money) earn(profile, r.money, 'reward');
   if (r.skin && !(profile.skins || []).includes(r.skin)) profile.skins = [...(profile.skins || []), r.skin];
   if (r.title && !g.title) g.title = a.id;   // first title is equipped automatically
 }

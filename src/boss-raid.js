@@ -13,6 +13,7 @@
 //        bossRaidDeployHTML + bindBossRaidBox for src/ui/map-select.js.
 // Debug: game.bossRaidPending = mapId before startRaid(mapId) skips the dialog (fee still charged).
 // ============================================================
+import { spend } from './econ-funds.js';
 import * as THREE from 'three';
 import { BossDirector, BOSSES } from './bosses.js';
 import { KINDS } from './bots.js';
@@ -287,7 +288,7 @@ function start(dir, spawn) {
   g.bossRaidTier = null;
   const P = g.profile, fee = brFee(mapId, tier);
   if (P.money < fee) { g.hud.toast('参加費が足りないため通常の出撃になった', 'warn'); return false; }
-  P.money -= fee;
+  spend(P, fee, 'fee');
   const rec = ensureBossRaid(P);
   rec.runs++;
   // roster: two guests in any order, then the boss of the place

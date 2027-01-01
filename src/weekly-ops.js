@@ -14,6 +14,7 @@
 //   map-select.js 特殊作戦 section (weeklyOpsHTML / bindWeeklyOps)
 // Save: profile.stats.wops = { week, done:[idx...], clears, firsts }  (stats is merged on load, so old saves are fine)
 // ============================================================
+import { earn } from './econ-funds.js';
 import './ui/weekly-ops.css';
 import { ITEMS } from './items.js';
 import { BOSSES } from './bosses.js';
@@ -285,7 +286,7 @@ export function weeklyRaidSettle(game, status, { foundValue = 0, kills = 0, xp =
       res.cash += op.reward.cash;
     }
     rec.clears++;
-    P.money += res.cash;
+    earn(P, res.cash, 'reward');
     try { checkAchievements(P); } catch (e) { console.warn(e); }
   }
   return res;

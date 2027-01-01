@@ -4,6 +4,7 @@
 // loyalty panel and catalog, and the "sell to" switch for the stash.
 // Data / prices live in src/traders.js.
 // ============================================================
+import { purchase } from '../econ-funds.js';
 import { ITEMS } from '../items.js';
 import { newItem } from '../inventory.js';
 import { rarityColor, rarityOf, ammoLv, RARITY } from '../rarity.js';
@@ -277,8 +278,7 @@ export function traderBuy(h, id, tid = null) {
   if (p.money < price) { toast('資金が足りない', 'warn'); h.sfx('uiClick'); return false; }
   if (d.type === 'melee') {   // melee weapons are unlocks, not stash items
     if (p.melee.owned.includes(id)) { toast('すでに所持している', 'warn'); return false; }
-    p.money -= price; p.melee.owned.push(id); p.melee.sel = id;
-    recordTrade(p, o.tid, price);
+    purchase(p, { id, cost: price, tid: o.tid }); p.melee.owned.push(id); p.melee.sel = id;
     h.sfx('buy');
     toast(`${d.name} を入手・装備  −₵ ${fmt(price)}（${TRADER[o.tid].short}）`, 'good');
     h.invTrader.refresh(); h.onInvChange();
@@ -294,8 +294,7 @@ export function traderBuy(h, id, tid = null) {
     h.sfx('uiClick');
     return false;
   }
-  p.money -= price;
-  recordTrade(p, o.tid, price);
+  purchase(p, { id, n, cost: price, tid: o.tid });
   h.sfx('buy');
   const inst = d.type === 'box' && autoInstallBoxes(p) > 0;   // boxes go straight into a free install slot
   toast(`${d.name}${n > 1 ? ` ×${n}` : ''} を購入  −₵ ${fmt(price)}（${TRADER[o.tid].short}）${d.type === 'box' ? (inst ? ' — 設置スロットに設置した' : ' — スロットが満杯のため倉庫へ') : ''}`, 'good');

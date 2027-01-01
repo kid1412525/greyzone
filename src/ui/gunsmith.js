@@ -4,6 +4,7 @@
 // around it, joined by a leader line to the point where it mounts.
 // Click a card to attach / swap / remove a part.
 // ============================================================
+import { spend, purchase } from '../econ-funds.js';
 import { modChipsHTML } from './mod-fx.js';
 import { barHTML, setHTML } from './stat-bar.js';   // bars past 100, 専用一式
 import * as THREE from 'three';
@@ -202,7 +203,7 @@ export class Gunsmith {
     if (c.skinChanged) {
       if (!this.draftSkin) delete w.skin;
       else {
-        if (c.skinCost) { p.money -= c.skinCost; spent += c.skinCost; p.skins = [...(p.skins || []), this.draftSkin]; }
+        if (c.skinCost) { spend(p, c.skinCost, 'skin'); spent += c.skinCost; p.skins = [...(p.skins || []), this.draftSkin]; }
         w.skin = this.draftSkin;
       }
     }
@@ -615,7 +616,7 @@ export class Gunsmith {
       ok = true;
     }
     if (!ok) return false;
-    p.money -= price; recordTrade(p, o.tid, price);
+    purchase(p, { id, cost: price, tid: o.tid });
     if (quiet) return true;
     inv.sfx?.('buy');
     toast(`${d.name} を購入して装着  −₵ ${fmt(price)}`, 'good');

@@ -4,6 +4,7 @@
 // The player's existing save gets one free 弾薬保管箱「鉛蔵」: straight into the stash when
 // there is room, otherwise into the hideout mailbox (base.js). Guarded by a localStorage flag.
 // ============================================================
+import { earn } from './econ-funds.js';
 import { newItem, deserializeItem } from './inventory.js';
 import { mailPush, MAIL_SRC, applyStash } from './base.js';
 import { ITEMS } from './items.js';
@@ -69,7 +70,7 @@ export function retireKeyCases(profile) {
     }
   } catch (e) { console.error(e); }
   if (!cases) return null;
-  profile.money += refund;
+  earn(profile, refund, 'refund');
   profile.save();
   return `キーケースは廃止になりました：${cases} 個を ₵${refund.toLocaleString()} で買い取り、中の鍵 ${keys} 本は鍵ポーチ（入らない分は倉庫）へ移しました`;
 }
@@ -117,7 +118,7 @@ export function retireArmoredRigs(profile) {
     }
   } catch (e) { console.error(e); }
   if (!n) return null;
-  profile.money += refund;
+  earn(profile, refund, 'refund');
   profile.save();
   return `装甲リグは廃止になりました：${n} 個を ₵${refund.toLocaleString()} で買い取り${moved ? `、中身 ${moved} 点は倉庫へ移しました` : 'ました'}`;
 }

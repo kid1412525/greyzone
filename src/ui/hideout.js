@@ -2,6 +2,7 @@
 // GREYZONE — hideout (main menu): loadout, trader, record,
 // settings, deploy and post-raid result screen.
 // ============================================================
+import { purchase } from '../econ-funds.js';
 import { hpn, hpPool } from '../hp-scale.js';
 import { rarityColor, rarityOf } from '../rarity.js';
 import './ui.css';
@@ -351,7 +352,7 @@ export class Hideout {
     if (p.money < price) { toast('資金が足りない', 'warn'); this.sfx('uiClick'); return; }
     if (d.type === 'melee') {   // melee weapons are unlocks, not stash items
       if (p.melee.owned.includes(id)) { toast('すでに所持している', 'warn'); return; }
-      p.money -= price; p.melee.owned.push(id); p.melee.sel = id;
+      purchase(p, { id, cost: price }); p.melee.owned.push(id); p.melee.sel = id;
       this.sfx('buy');
       toast(`${d.name} を入手・装備  −₵ ${fmt(price)}`, 'good');
       this.invTrader.refresh(); this.renderCatalog(); this.onInvChange();
@@ -367,7 +368,7 @@ export class Hideout {
       this.sfx('uiClick');
       return;
     }
-    p.money -= price;
+    purchase(p, { id, n, cost: price });
     this.sfx('buy');
     toast(`${d.name}${n > 1 ? ` ×${n}` : ''} を購入  −₵ ${fmt(price)}`, 'good');
     if (d.type === 'ammo') { this.invTrader.profile ??= p; this.invTrader.mode ??= 'stash'; this.invTrader.autoReloadFor(id); }   // bought ammo → reload equipped guns of that caliber

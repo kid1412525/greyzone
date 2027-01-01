@@ -2,6 +2,7 @@
 // GREYZONE — grid inventory UI (shared by hideout stash & raid).
 // Pure DOM; data model lives in ../inventory.js and ../items.js.
 // ============================================================
+import { earn, spend, purchase } from '../econ-funds.js';
 import { hpn, hpPool, partHp, BODY } from '../hp-scale.js';
 import { homeV2, tryButtonHTML, prepHomeHTML, handlePrepHomeClick } from './prep-home.js';
 import { roundsOf, addRounds, takeTop, isMixed, canLoad, mustEmpty } from '../mag-mix.js';
@@ -766,7 +767,7 @@ export class InventoryUI {
         const id = b.dataset.meleeBuy, d = ITEMS[id], cost = unitBuy(id, p);
         const ok = await uiConfirm(`「${d.name}」を購入しますか？`, { title: '近接武器の購入', titleEn: 'MELEE UNLOCK', ok: `購入 ₵ ${fmt(cost)}`, sub: '購入すると近接武器リストに追加され、いつでも選べる。' });
         if (!ok || p.money < cost || ownsMelee(p, id) || traderLocked(p, id)) return;
-        p.money -= cost; p.melee.owned.push(id); p.melee.sel = id; payTrader(p, id, cost);
+        purchase(p, { id, cost, tid: bestOffer(id, p)?.tid }); p.melee.owned.push(id); p.melee.sel = id;
         this.sfx('buy'); toast(`${d.name} を入手  −₵ ${fmt(cost)}`, 'good');
         this.closeMeleePick(); this.changed();
       }
@@ -788,7 +789,7 @@ export class InventoryUI {
     const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `マップごとの枠が、それぞれ ${p.keys.parts[0].w}×${p.keys.parts[0].h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
     if (!ok) return;
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
-    p.money -= n.cost;
+    spend(p, n.cost, 'stash');
     for (const it of resizeKeys(p.keys, p.keys.lv + 1)) if (!p.stash.autoAdd(it)) p.keys.items.push(it);
     this.sfx('buy'); toast(`鍵ポーチを ${n.w}×${n.h} に拡張  −₵ ${fmt(n.cost)}`, 'good');
     this.changed();
@@ -801,7 +802,7 @@ export class InventoryUI {
     const ok = await uiConfirm(`セキュアポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '金庫の購入', titleEn: `SECURE CONTAINER ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない枠が ${p.secure.w}×${p.secure.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
     if (!ok) return;
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
-    p.money -= n.cost;
+    spend(p, n.cost, 'stash');
     p.secure.w = Math.max(n.w, p.secure.w); p.secure.h = Math.max(n.h, p.secure.h);
     this.sfx('buy'); toast(`${n.w}×${n.h}金庫を入手  −₵ ${fmt(n.cost)}`, 'good');
     this.changed();
@@ -1664,7 +1665,7 @@ export class InventoryUI {
       else { noRoom = true; if (!isBuy) this.atomicAdd(p.stash, pc); }
     }
     const spent = bought * unitBuy(id, p);
-    p.money -= spent; payTrader(p, id, spent);
+    purchase(p, { id, n: bought, cost: spent, tid: bestOffer(id, p)?.tid });
     return { moved, bought, spent, noRoom, poor };
   }
 
@@ -1702,7 +1703,7 @@ export class InventoryUI {
     for (const pc of this.takeFrom([...stashGrids(p), ...p.carryGrids()], id, need)) { addRounds(w, id, pc.count); need -= pc.count; }
     if (need > 0) {
       const k = tradeLocked(p, id) ? 0 : Math.min(need, Math.floor((p.money || 0) / unitBuy(id, p)));
-      if (k > 0) { addRounds(w, id, k); spent = k * unitBuy(id, p); p.money -= spent; payTrader(p, id, spent); need -= k; }
+      if (k > 0) { addRounds(w, id, k); spent = k * unitBuy(id, p); purchase(p, { id, n: k, cost: spent, tid: bestOffer(id, p)?.tid }); need -= k; }
     }
     this.sfx(spent ? 'buy' : 'mag_in');
     toast(`${def(w).short || def(w).name} に ${def(id).short} を装填${spent ? `（購入 −₵ ${fmt(spent)}）` : ''}`, 'good');
@@ -1974,7 +1975,7 @@ export class InventoryUI {
     const back = this.sellUnload(it);   // rounds in the magazine go back to the stash, not to the trader
     const so = sellOffer(it, this.profile, tid || this.sellTo), v = so.price;   // chosen trader, else the best bid (src/traders.js)
     this.detach(it, from);
-    this.profile.money += v;
+    earn(this.profile, v, 'sell');
     recordTrade(this.profile, so.tid, v, 'sell');
     this.sfx('sell');
     toast(`${def(it).name} を${TRADER[so.tid].short}に売却  +₵ ${fmt(v)}${back ? `（弾 ${back} 発は倉庫へ）` : ''}`, 'good');
@@ -2352,7 +2353,7 @@ export class InventoryUI {
       this.sellUnload(it);
       const so = sellOffer(it, this.profile, this.sellTo);
       this.detach(it, from);
-      this.profile.money += so.price; total += so.price; n++;
+      earn(this.profile, so.price, 'sell'); total += so.price; n++;
       recordTrade(this.profile, so.tid, so.price, 'sell');
       try { this.opts.onSell?.(it, so.price); } catch (e) { console.error(e); }
     }

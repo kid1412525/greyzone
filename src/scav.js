@@ -15,6 +15,7 @@
 // Hooks: main.js startRaid / updateRaid / onBotKilled / endRaid, bots.js hostileTo / hurt,
 // ui/map-select.js (deploy choice), ui/hideout.js deploy().
 // ============================================================
+import { spend } from './econ-funds.js';
 import { saveKey } from './econ-save.js';
 import { Grid, wideGrid, Profile, SLOTS, newItem, serializeItem, deserializeItem, itemValue } from './inventory.js';
 import { ITEMS, def } from './items.js';
@@ -114,7 +115,7 @@ export function bindScavBox(wrap, game, { signal } = {}) {
       if (a === 'scavskip') {
         const cost = scavSkipCost(p);
         if (!scavCooldownLeft(p) || p.money < cost) return null;
-        p.money -= cost; ensureScav(p).readyAt = 0; p.save();
+        spend(p, cost, 'scav-skip'); ensureScav(p).readyAt = 0; p.save();
         toast(`₵${fmt(cost)} を支払い、略奪者の待機時間を解除した`, 'good');
         wasCd = false; rerender();
         return null;

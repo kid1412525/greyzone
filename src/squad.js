@@ -14,6 +14,7 @@
 // patch themselves up. Downed and left in peace for SELF_UP_T s, they get back up by themselves (once a raid).
 // Dead allies drop nothing (contract gear) and never count as player kills; their kills don't count for tasks.
 // ============================================================
+import { earn, spend } from './econ-funds.js';
 import { hpPool } from './hp-scale.js';
 import * as THREE from 'three';
 import { KINDS } from './bots.js';
@@ -343,7 +344,7 @@ export class SquadDirector {
       const h = pl.yaw, fx = -Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h);
       const b = g.bots.spawn('ally_' + id, pl.pos.x + rx * slot.s - fx * slot.b, pl.pos.z + rz * slot.s - fz * slot.b, { x: pl.pos.x, z: pl.pos.z });
       if (!b) continue;
-      P.money -= r.price;
+      spend(P, r.price, 'escort');
       i++;
       const mem = { id, r, bot: b, status: 'follow', dead: false, downed: false, downT: 0, revives: 0, kills: 0, medic: r.medic ?? null, aid: r.aid || 0 };
       this.setupBot(b, mem, slot);
@@ -609,10 +610,10 @@ export class SquadDirector {
           if (!picked.length) picked = [newItem(pick(['m_band', 'm_pain', 'l_bolts'].filter((id) => ITEMS[id])) || 'm_band')];
           for (const it of picked) {
             if (P.stash.autoAdd(it)) share.push(ITEMS[it.id]?.name || it.id);
-            else { const v = Math.round((ITEMS[it.id]?.price || 5000) * 0.6); P.money += v; share.push(`₵${v.toLocaleString()}（倉庫満杯のため換金）`); }
+            else { const v = Math.round((ITEMS[it.id]?.price || 5000) * 0.6); earn(P, v, 'escort-share'); share.push(`₵${v.toLocaleString()}（倉庫満杯のため換金）`); }
           }
           const cash = Math.round((m.r.cut || m.r.price) * 0.1 * (1 + m.kills * 0.5) / 100) * 100;   // small cut of what they found
-          if (cash > 0) { P.money += cash; share.push(`₵${cash.toLocaleString()}`); }
+          if (cash > 0) { earn(P, cash, 'escort-share'); share.push(`₵${cash.toLocaleString()}`); }
         }
       }
       rows.push({ m, fate, share });

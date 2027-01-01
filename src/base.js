@@ -6,6 +6,7 @@
 // workbench output / medbay supplies / insurance returns.
 // Pure logic (no DOM). All state lives in profile.base (plain JSON).
 // ============================================================
+import { earn, spend } from './econ-funds.js';
 import { ITEMS, def } from './items.js';
 import { newStacks, serializeItem, deserializeItem } from './inventory.js';
 import { stashGrids } from './stash-box.js';
@@ -244,7 +245,7 @@ export function canPay(p, money, items) {
   return items.every(([id, n]) => haveCount(p, id) >= n);
 }
 function pay(p, money, items) {
-  p.money -= money;
+  spend(p, money, 'base');
   for (const [id, n] of items) takeFromStash(p, id, n);
 }
 
@@ -319,7 +320,7 @@ export function collectFund(p) {
   const n = fundPending(p);
   const b = p.base;
   b.fundBank = 0; b.fundT = now();
-  p.money += n;
+  earn(p, n, 'terminal');
   return n;
 }
 

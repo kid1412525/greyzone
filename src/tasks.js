@@ -3,6 +3,7 @@
 // objective tracking in raid and the accept / hand-over / report flow.
 // State: profile.progress.tasks = { active: { id: { p:[counts] } }, done:[ids], seen:[ids] }
 // ============================================================
+import { earn } from './econ-funds.js';
 import { ITEMS } from './items.js';
 import { newItem, addAllOrNone } from './inventory.js';
 import { stashGrids } from './stash-box.js';
@@ -307,7 +308,7 @@ export function turnIn(profile, id) {
   const t = P(profile);
   delete t.active[id];
   t.done.push(id);
-  profile.money += task.reward.money || 0;
+  earn(profile, task.reward.money || 0, 'reward');
   if (task.reward.melee && profile.melee && !profile.melee.owned.includes(task.reward.melee)) profile.melee.owned.push(task.reward.melee);
   addXP(profile, task.reward.xp || 0, 'task');
   const unlocked = TASKS.filter((x) => taskStatus(profile, x) === 'available' && !before.has(x.id));
@@ -328,7 +329,7 @@ export function completeAllTasks(profile, overflow) {
     money += task.reward.money || 0; xp += task.reward.xp || 0;
     if (task.reward.melee && profile.melee && !profile.melee.owned.includes(task.reward.melee)) profile.melee.owned.push(task.reward.melee);
   }
-  profile.money += money;
+  earn(profile, money, 'reward');
   if (xp) addXP(profile, xp, 'task');
   if (n) checkAchievements(profile);
   return { n, money, xp };

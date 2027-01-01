@@ -1,6 +1,7 @@
 // Armor / helmet / armored-rig repair (hideout, right-click → 修理).
 // Each repair costs money in proportion to the missing durability and permanently lowers the item's
 // maximum durability a little (it.cap), so a heavily used vest is eventually worth replacing.
+import { spend } from './econ-funds.js';
 import { ITEMS } from './items.js';
 import { baseLevel } from './base.js';   // 修理台 (repair bench) level
 
@@ -34,7 +35,7 @@ export function repairItem(profile, it) {
   const q = repairQuote(it, lv);
   if (!q) return { error: '修理の必要はない' };
   if ((profile.money || 0) < q.cost) return { error: `資金が足りない（₵${q.cost.toLocaleString()} 必要）` };
-  profile.money -= q.cost;
+  spend(profile, q.cost, 'repair');
   it.cap = q.to;
   it.dur = q.to;
   return q;

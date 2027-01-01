@@ -10,6 +10,7 @@
 // detached parts simply vanish — the range restores the profile on exit.
 // Opened from the item context menu 「改造」 (inventory-ui.js).
 // ============================================================
+import { purchase } from '../econ-funds.js';
 import { takeTop } from '../mag-mix.js';
 import { ITEMS, def } from '../items.js';
 import { MOD_SLOTS, MOD_SLOT_LABEL, MOD_SLOT_EN, modFits, wstats, attachMod, detachMod } from '../mods.js';
@@ -342,7 +343,7 @@ function buyAndMount(st, id) {
     ok = true;
   }
   if (!ok) return false;
-  p.money -= price; recordTrade(p, o.tid, price);
+  purchase(p, { id, cost: price, tid: o.tid });
   inv.sfx?.('buy');
   toast(`${d.name} を購入して装着  −₵ ${fmt(price)}`, 'good');
   return true;

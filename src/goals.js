@@ -9,6 +9,7 @@
 // Raid events arrive from src/tasks.js (raidStart / raidKill / raidEnd) and the
 // progress.js 'search' / 'med' events.
 // ============================================================
+import { earn, spend } from './econ-funds.js';
 import { ITEMS } from './items.js';
 import { newItem, itemValue, addAllOrNone } from './inventory.js';
 import { addXP, playerLevel, notify, on, emit } from './progress.js';
@@ -178,7 +179,7 @@ function autoClaimLeftovers(profile, list, kind) {
     countClaim(profile, kind, false);
   }
   if (money || xp) {
-    profile.money += money; addXP(profile, xp, 'goal');
+    earn(profile, money, 'reward'); addXP(profile, xp, 'goal');
     notify(`未受取の${kind === 'daily' ? '日替わり' : '週替わり'}報酬を自動受領  +${yen(money)} · +${xp} XP`, 'good');
   }
 }
@@ -222,7 +223,7 @@ export function claimGoal(profile, kind, id) {
   if (!goalDone(o)) return { ok: false, reason: '目標が未達成' };
   if (!addAllOrNone(profile.stash, rewardItems(o))) return { ok: false, reason: '倉庫に空きがない' };
   o.claimed = true;
-  profile.money += o.rw.money || 0;
+  earn(profile, o.rw.money || 0, 'reward');
   addXP(profile, o.rw.xp || 0, 'goal');
   countClaim(profile, kind);
   emit('goalclaim', kind, o);
@@ -240,7 +241,7 @@ export function rerollDaily(profile, id) {
   const taken = new Set(list.map((o) => o.t));
   const cand = shuffled(r, DAILY_T.filter((tk) => !taken.has(tk)));
   if (!cand.length) return { ok: false, reason: '交換候補がない' };
-  profile.money -= cost;
+  spend(profile, cost, 'reroll');
   g.daily.rerolls++;
   list[i] = makeObj(cand[0], r, playerLevel(profile), `d${i}r${g.daily.rerolls}`, false);
   return { ok: true, cost, obj: list[i] };
