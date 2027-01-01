@@ -43,6 +43,12 @@ export function setRaidMap(id) { curMap = id || null; }
 let meleeSeen = new Set();
 export const setMeleeSeen = (ids) => { meleeSeen = new Set(ids || []); };
 export const sawMelee = (id) => meleeSeen.add(id);
+export const meleeClaimed = (id) => meleeSeen.has(id);
+/** 下読み（偵察情報）: fn の中で出た隠し刃は「出た」と記録しない。記録するのは箱を開けた時（src/loot.js prepare）。 */
+export function keepMeleeSeen(fn) {
+  const keep = meleeSeen; meleeSeen = new Set(keep);
+  try { return fn(); } finally { meleeSeen = keep; }
+}
 /** Drop-weight factor of an item on the current raid map (1 unless it is another map's key). */
 // どのマップの鍵がどれだけ出るか: the first map's keys lie in the common tables with far more weight than the others' (43 of 100 keys found
 // were its own, with 7 of the 27). Weight by home map so each key is about as likely as any other; how many keys turn up stays the same.

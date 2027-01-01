@@ -520,7 +520,7 @@ class Game {
     this.input.requestLock();
     if (this.storyRun) this.story.onRaidStart();   // ストーリーモード: 目標・資料・チェックポイント (src/story/story-mode.js)
     else this.hud.toast(`作戦開始${wx ? `【${wx}】` : ''} — 降下地点：${sp.name || '不明'}　脱出地点を目指せ [${bindKey('extracts')}]`, 'info');
-    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const marks = sinkStart(this, raidTier()); if (marks) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`偵察情報: 価値の高い箱を${marks.length}か所、地図に黄色の「¥」で表示した`, 'info'), 4200); } { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
+    if (!this.storyRun && !this.rangeMode) { openRaid(P, { map: this.world.mapId || 'outskirts', tier: raidTier(), mode: this.scavRun ? 'scav' : bossRaidState() ? 'boss' : 'normal' }); if (this.ticketRun) useTicket(P, this.ticketRun.kind); drawDiamond(P); drawJackpot(P); { const marks = sinkStart(this, raidTier()); if (marks) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`偵察情報: 価値の高い上位10箱から${marks.length}か所を、地図に黄色の「¥」で表示した`, 'info'), 4200); } { const op = specialStart(this, this.world.mapId || 'outskirts'); if (op) setTimeout(() => this.state === 'raid' && this.hud.toast?.(`特別作戦「${op.name}」— 生還せよ`, 'warn'), 3200); } P.save(); }   // 出撃の印（参加費を引いた後）
     if (!P.equip.primary && !P.equip.secondary) setTimeout(() => this.state === 'raid' && this.hud.toast('ナイファー出撃：背後や不意打ちで大ダメージ', 'warn'), 2600);
   }
 
