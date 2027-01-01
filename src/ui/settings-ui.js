@@ -305,6 +305,6 @@ export function mountSettingsUI(container, game, sfx = () => {}) {
     const out = el.querySelector(`[data-pref-out="${key}"]`); if (out) out.textContent = S.fmt(v);
     if (/Vol$/.test(key)) applyAudioPrefs(game?.audio);
   });
-  return el;
   { const th = document.createElement('div'), hd = root.querySelector(':scope > .gz-rec-head'), raid = game?.state === 'raid'; if (hd) hd.after(th); else root.prepend(th); mountThemeSettings(th, { raid, sfx, onSwitch: (on) => switchUI(game.hideout, on) }); }   // 画面の種類・倍率・戦闘中の表示
+  return el;
 }
