@@ -1,0 +1,917 @@
+{
+ "seed": 20270101,
+ "n": 800,
+ "m": 6000,
+ "kit": {
+  "normal": {
+   "gear": 195000,
+   "use": 36600,
+   "ins": 25350,
+   "repair": 16650,
+   "cells": 20
+  },
+  "kimitsu": {
+   "gear": 477990,
+   "use": 82530,
+   "ins": 66105,
+   "repair": 43650,
+   "cells": 42
+  },
+  "gokuhi": {
+   "gear": 936900,
+   "use": 214560,
+   "ins": 135330,
+   "repair": 95625,
+   "cells": 56
+  },
+  "zetsumitsu": {
+   "gear": 1444500,
+   "use": 331200,
+   "ins": 208650,
+   "repair": 95625,
+   "cells": 56
+  }
+ },
+ "raids": {
+  "初心者/normal": {
+   "live": 0.3,
+   "winMean": 230479,
+   "winMed": 150174,
+   "winBig": 0,
+   "keyShare": 0.08125273194932871,
+   "deadNet": -116613,
+   "netMean": -28134,
+   "netMed": -126134,
+   "guns": {
+    "空中補給": 0.18333333333333332,
+    "輸送車": 0.03333333333333333
+   },
+   "src": {
+    "敵": 66192.11253333323,
+    "空中補給": 29520.69226666668,
+    "箱": 135405.9029333333,
+    "ボス": 22026.551466666664,
+    "輸送車": 5074.923199999998
+   }
+  },
+  "一般/normal": {
+   "live": 0.45,
+   "winMean": 419169,
+   "winMed": 288846,
+   "winBig": 0,
+   "keyShare": 0.07693799085222722,
+   "deadNet": -59698,
+   "netMean": 127494,
+   "netMed": 65076,
+   "guns": {
+    "空中補給": 0.9000000000000011,
+    "輸送車": 0.016666666666666666
+   },
+   "src": {
+    "箱": 221325.71222755834,
+    "敵": 103292.22608053198,
+    "空中補給": 100605.31510897692,
+    "ボス": 83293.50572589583,
+    "輸送車": 8591.633173254526
+   }
+  },
+  "中級/normal": {
+   "live": 0.55,
+   "winMean": 667269,
+   "winMed": 486457,
+   "winBig": 0,
+   "keyShare": 0.06885350644291947,
+   "deadNet": 4212,
+   "netMean": 331419,
+   "netMed": 222133,
+   "guns": {
+    "空中補給": 2.449999999999996,
+    "輸送車": 0.26666666666666666
+   },
+   "src": {
+    "空中補給": 183114.45285321982,
+    "箱": 316297.1501373209,
+    "敵": 131504.30149527005,
+    "ボス": 215993.44736039042,
+    "輸送車": 16796.163259078425
+   }
+  },
+  "上級/normal": {
+   "live": 0.7,
+   "winMean": 907694,
+   "winMed": 727043,
+   "winBig": 0,
+   "keyShare": 0.06534797109270102,
+   "deadNet": 57815,
+   "netMean": 606649,
+   "netMed": 429651,
+   "guns": {
+    "輸送車": 0.6500000000000004,
+    "空中補給": 3.449999999999993
+   },
+   "src": {
+    "敵": 169125.31288782778,
+    "箱": 394284.99832935503,
+    "空中補給": 262884.2155131267,
+    "ボス": 369445.9031026246,
+    "輸送車": 31676.01718377084
+   }
+  },
+  "最上級/normal": {
+   "live": 0.75,
+   "winMean": 1167247,
+   "winMed": 998857,
+   "winBig": 0,
+   "keyShare": 0.0630681265840581,
+   "deadNet": 118579,
+   "netMean": 860228,
+   "netMed": 686372,
+   "guns": {
+    "空中補給": 5.416666666666653,
+    "輸送車": 0.7666666666666674
+   },
+   "src": {
+    "箱": 488738.6932949762,
+    "敵": 207439.07479530905,
+    "ボス": 511503.6831157331,
+    "輸送車": 43864.130117282635,
+    "空中補給": 374477.5129453415
+   }
+  },
+  "一般@45/normal": {
+   "live": 0.45,
+   "winMean": 419169,
+   "winMed": 288846,
+   "winBig": 0,
+   "keyShare": 0.07693799085222722,
+   "deadNet": -59698,
+   "netMean": 127494,
+   "netMed": 65076,
+   "guns": {
+    "空中補給": 0.9000000000000011,
+    "輸送車": 0.016666666666666666
+   },
+   "src": {
+    "箱": 221325.71222755834,
+    "敵": 103292.22608053198,
+    "空中補給": 100605.31510897692,
+    "ボス": 83293.50572589583,
+    "輸送車": 8591.633173254526
+   }
+  },
+  "一般@50/normal": {
+   "live": 0.5,
+   "winMean": 429731,
+   "winMed": 286565,
+   "winBig": 0,
+   "keyShare": 0.07418398327056136,
+   "deadNet": -58461,
+   "netMean": 152241,
+   "netMed": 89794,
+   "guns": {
+    "空中補給": 1.3666666666666667,
+    "輸送車": 0.15
+   },
+   "src": {
+    "箱": 224508.25570469792,
+    "敵": 104166.99697986609,
+    "空中補給": 104058.96140939582,
+    "ボス": 89843.80738255025,
+    "輸送車": 7635.758053691274
+   }
+  },
+  "初心者/kimitsu": {
+   "live": 0.3,
+   "winMean": 386377,
+   "winMed": 279763,
+   "winBig": 0,
+   "keyShare": 0.0786368182777939,
+   "deadNet": -332970,
+   "netMean": -165601,
+   "netMed": -343392,
+   "guns": {
+    "空中補給": 0.35,
+    "輸送車": 0.05
+   },
+   "src": {
+    "箱": 184791.68432794226,
+    "空中補給": 47735.889570552135,
+    "敵": 139856.61182375925,
+    "ボス": 35196.133853876185,
+    "輸送車": 9809.894032348022
+   }
+  },
+  "一般/kimitsu": {
+   "live": 0.45,
+   "winMean": 695346,
+   "winMed": 516420,
+   "winBig": 0,
+   "keyShare": 0.07946792327652043,
+   "deadNet": -241991,
+   "netMean": 113195,
+   "netMed": 61959,
+   "guns": {
+    "空中補給": 1.3500000000000005,
+    "輸送車": 0.08333333333333333
+   },
+   "src": {
+    "箱": 331659.7889740778,
+    "敵": 230608.14749908764,
+    "ボス": 103813.52208835335,
+    "空中補給": 139156.03504928804,
+    "輸送車": 14663.578313253012
+   }
+  },
+  "中級/kimitsu": {
+   "live": 0.55,
+   "winMean": 1048616,
+   "winMed": 821770,
+   "winBig": 0,
+   "keyShare": 0.07283927629627963,
+   "deadNet": -141863,
+   "netMean": 427535,
+   "netMed": 323898,
+   "guns": {
+    "空中補給": 2.8833333333333284,
+    "輸送車": 0.31666666666666665
+   },
+   "src": {
+    "敵": 287416.610926653,
+    "箱": 453976.738303652,
+    "空中補給": 268869.39661937783,
+    "ボス": 264103.08330817963,
+    "輸送車": 25150.787805614244
+   }
+  },
+  "上級/kimitsu": {
+   "live": 0.7,
+   "winMean": 1430712,
+   "winMed": 1237044,
+   "winBig": 0,
+   "keyShare": 0.07000140827703837,
+   "deadNet": -34178,
+   "netMean": 879101,
+   "netMed": 737686,
+   "guns": {
+    "空中補給": 4.566666666666656,
+    "輸送車": 0.6333333333333336
+   },
+   "src": {
+    "箱": 565217.7874672392,
+    "空中補給": 378175.05337145604,
+    "敵": 375128.5375268044,
+    "ボス": 497598.5863712176,
+    "輸送車": 47555.40743388133
+   }
+  },
+  "最上級/kimitsu": {
+   "live": 0.75,
+   "winMean": 1771421,
+   "winMed": 1563845,
+   "winBig": 0,
+   "keyShare": 0.07000285520427685,
+   "deadNet": 79197,
+   "netMean": 1215624,
+   "netMed": 1085280,
+   "guns": {
+    "空中補給": 6.516666666666649,
+    "輸送車": 0.733333333333334
+   },
+   "src": {
+    "空中補給": 530247.2933902884,
+    "敵": 458604.7407823738,
+    "箱": 695096.8846672657,
+    "ボス": 637594.108588129,
+    "輸送車": 73955.75359712227
+   }
+  },
+  "一般@45/kimitsu": {
+   "live": 0.45,
+   "winMean": 695346,
+   "winMed": 516420,
+   "winBig": 0,
+   "keyShare": 0.07946792327652043,
+   "deadNet": -241991,
+   "netMean": 113195,
+   "netMed": 61959,
+   "guns": {
+    "空中補給": 1.3500000000000005,
+    "輸送車": 0.08333333333333333
+   },
+   "src": {
+    "箱": 331659.7889740778,
+    "敵": 230608.14749908764,
+    "ボス": 103813.52208835335,
+    "空中補給": 139156.03504928804,
+    "輸送車": 14663.578313253012
+   }
+  },
+  "一般@50/kimitsu": {
+   "live": 0.5,
+   "winMean": 691449,
+   "winMed": 513433,
+   "winBig": 0,
+   "keyShare": 0.07647521588637207,
+   "deadNet": -240487,
+   "netMean": 150352,
+   "netMed": 124905,
+   "guns": {
+    "輸送車": 0.13333333333333333,
+    "空中補給": 1.4999999999999996
+   },
+   "src": {
+    "ボス": 108579.10840197692,
+    "箱": 317233.6082372332,
+    "敵": 229027.26886326156,
+    "空中補給": 151067.18451400328,
+    "輸送車": 10540.295881383852
+   }
+  },
+  "初心者/gokuhi": {
+   "live": 0.3,
+   "winMean": 777334,
+   "winMed": 612312,
+   "winBig": 0,
+   "keyShare": 0.10289590076905814,
+   "deadNet": -653200,
+   "netMean": -333375,
+   "netMed": -609729,
+   "guns": {
+    "空中補給": 0.7500000000000006,
+    "輸送車": 0.08333333333333333
+   },
+   "src": {
+    "敵": 341891.0987723213,
+    "箱": 384108.4296874997,
+    "ボス": 41267.060825892855,
+    "空中補給": 81213.2165178571,
+    "輸送車": 15972.720424107141
+   }
+  },
+  "一般/gokuhi": {
+   "live": 0.45,
+   "winMean": 1368626,
+   "winMed": 1112852,
+   "winBig": 0,
+   "keyShare": 0.10088786350817887,
+   "deadNet": -436857,
+   "netMean": 219532,
+   "netMed": 124194,
+   "guns": {
+    "空中補給": 2.2999999999999976,
+    "輸送車": 0.26666666666666666
+   },
+   "src": {
+    "敵": 550654.7533039646,
+    "箱": 689139.8469162999,
+    "空中補給": 238379.4405286342,
+    "ボス": 168562.80580029378,
+    "輸送車": 30297.397944199707
+   }
+  },
+  "中級/gokuhi": {
+   "live": 0.55,
+   "winMean": 1949463,
+   "winMed": 1652695,
+   "winBig": 0,
+   "keyShare": 0.09464175234812278,
+   "deadNet": -228229,
+   "netMean": 752886,
+   "netMed": 655083,
+   "guns": {
+    "空中補給": 4.2833333333333234,
+    "輸送車": 0.6000000000000002
+   },
+   "src": {
+    "箱": 941351.0957381087,
+    "敵": 685079.3489808528,
+    "ボス": 368746.2226683142,
+    "空中補給": 429271.9746757249,
+    "輸送車": 66578.1445336628
+   }
+  },
+  "上級/gokuhi": {
+   "live": 0.7,
+   "winMean": 2634658,
+   "winMed": 2327891,
+   "winBig": 0,
+   "keyShare": 0.09202454722903765,
+   "deadNet": -44753,
+   "netMean": 1561266,
+   "netMed": 1477931,
+   "guns": {
+    "空中補給": 6.36666666666665,
+    "輸送車": 1.2166666666666675
+   },
+   "src": {
+    "箱": 1174162.4427058229,
+    "ボス": 687862.9429465579,
+    "敵": 893132.0223880608,
+    "輸送車": 138269.47857486756,
+    "空中補給": 619673.6109773711
+   }
+  },
+  "最上級/gokuhi": {
+   "live": 0.75,
+   "winMean": 3323694,
+   "winMed": 3004748,
+   "winBig": 0,
+   "keyShare": 0.09093524952629022,
+   "deadNet": 193151,
+   "netMean": 2260669,
+   "netMed": 2171921,
+   "guns": {
+    "空中補給": 9.13333333333336,
+    "輸送車": 2.033333333333332
+   },
+   "src": {
+    "敵": 1102756.553719009,
+    "ボス": 938431.8391780244,
+    "箱": 1469153.835157474,
+    "空中補給": 877207.4190306048,
+    "輸送車": 193358.49408085758
+   }
+  },
+  "一般@45/gokuhi": {
+   "live": 0.45,
+   "winMean": 1368626,
+   "winMed": 1112852,
+   "winBig": 0,
+   "keyShare": 0.10088786350817887,
+   "deadNet": -436857,
+   "netMean": 219532,
+   "netMed": 124194,
+   "guns": {
+    "空中補給": 2.2999999999999976,
+    "輸送車": 0.26666666666666666
+   },
+   "src": {
+    "敵": 550654.7533039646,
+    "箱": 689139.8469162999,
+    "空中補給": 238379.4405286342,
+    "ボス": 168562.80580029378,
+    "輸送車": 30297.397944199707
+   }
+  },
+  "一般@50/gokuhi": {
+   "live": 0.5,
+   "winMean": 1370871,
+   "winMed": 1106757,
+   "winBig": 0,
+   "keyShare": 0.09964577332212846,
+   "deadNet": -443035,
+   "netMean": 286981,
+   "netMed": 261683,
+   "guns": {
+    "空中補給": 2.8166666666666615,
+    "輸送車": 0.35
+   },
+   "src": {
+    "箱": 664283.350265603,
+    "敵": 549137.7128154056,
+    "空中補給": 267340.3652058428,
+    "ボス": 166133.90471447553,
+    "輸送車": 32696.961487383796
+   }
+  },
+  "初心者/zetsumitsu": {
+   "live": 0.3,
+   "winMean": 1753276,
+   "winMed": 1554282,
+   "winBig": 0,
+   "keyShare": 0.14151034957200695,
+   "deadNet": -814249,
+   "netMean": -193514,
+   "netMed": -633957,
+   "guns": {
+    "空中補給": 0.7500000000000007,
+    "輸送車": 0.08333333333333333
+   },
+   "src": {
+    "箱": 983085.5399113068,
+    "敵": 961775.8835920169,
+    "空中補給": 100818.07649667407,
+    "ボス": 65046.90909090909,
+    "輸送車": 14919.871396895789
+   }
+  },
+  "一般/zetsumitsu": {
+   "live": 0.45,
+   "winMean": 2826655,
+   "winMed": 2467435,
+   "winBig": 0,
+   "keyShare": 0.14809618217240778,
+   "deadNet": -464745,
+   "netMean": 772377,
+   "netMed": 408378,
+   "guns": {
+    "空中補給": 2.6166666666666627,
+    "輸送車": 0.3333333333333333
+   },
+   "src": {
+    "箱": 1704119.1389932379,
+    "敵": 1539615.0007513154,
+    "輸送車": 56764.77498121714,
+    "空中補給": 340253.50075131486,
+    "ボス": 206144.27310293014
+   }
+  },
+  "中級/zetsumitsu": {
+   "live": 0.55,
+   "winMean": 3911942,
+   "winMed": 3498186,
+   "winBig": 0,
+   "keyShare": 0.14393750206302564,
+   "deadNet": -157614,
+   "netMean": 1836688,
+   "netMed": 1887988,
+   "guns": {
+    "空中補給": 5.616666666666653,
+    "輸送車": 0.4833333333333333
+   },
+   "src": {
+    "箱": 2362775.006259314,
+    "敵": 1931667.697466467,
+    "ボス": 525217.65633383,
+    "空中補給": 637091.6879284645,
+    "輸送車": 100845.1853949329
+   }
+  },
+  "上級/zetsumitsu": {
+   "live": 0.7,
+   "winMean": 5124014,
+   "winMed": 4713510,
+   "winBig": 0,
+   "keyShare": 0.1423576781322494,
+   "deadNet": 134067,
+   "netMean": 3293629,
+   "netMed": 3385157,
+   "guns": {
+    "空中補給": 8.800000000000011,
+    "輸送車": 1.5666666666666667
+   },
+   "src": {
+    "箱": 3008777.827218934,
+    "ボス": 978245.4378698238,
+    "空中補給": 933416.8092307687,
+    "敵": 2495506.9152662726,
+    "輸送車": 181260.29065088782
+   }
+  },
+  "最上級/zetsumitsu": {
+   "live": 0.75,
+   "winMean": 6292496,
+   "winMed": 5926171,
+   "winBig": 0,
+   "keyShare": 0.14506834303281285,
+   "deadNet": 400502,
+   "netMean": 4482669,
+   "netMed": 4649893,
+   "guns": {
+    "輸送車": 2.916666666666661,
+    "空中補給": 11.15000000000011
+   },
+   "src": {
+    "箱": 3755368.283168314,
+    "ボス": 1280737.7881188132,
+    "敵": 3066311.5194719485,
+    "輸送車": 268030.1317931798,
+    "空中補給": 1295072.7419141913
+   }
+  },
+  "一般@45/zetsumitsu": {
+   "live": 0.45,
+   "winMean": 2826655,
+   "winMed": 2467435,
+   "winBig": 0,
+   "keyShare": 0.14809618217240778,
+   "deadNet": -464745,
+   "netMean": 772377,
+   "netMed": 408378,
+   "guns": {
+    "空中補給": 2.6166666666666627,
+    "輸送車": 0.3333333333333333
+   },
+   "src": {
+    "箱": 1704119.1389932379,
+    "敵": 1539615.0007513154,
+    "輸送車": 56764.77498121714,
+    "空中補給": 340253.50075131486,
+    "ボス": 206144.27310293014
+   }
+  },
+  "一般@50/zetsumitsu": {
+   "live": 0.5,
+   "winMean": 2868011,
+   "winMed": 2530886,
+   "winBig": 0,
+   "keyShare": 0.1435153864694293,
+   "deadNet": -441947,
+   "netMean": 966681,
+   "netMed": 1019250,
+   "guns": {
+    "空中補給": 3.133333333333327,
+    "輸送車": 0.26666666666666666
+   },
+   "src": {
+    "箱": 1717647.7861175693,
+    "敵": 1524520.815675854,
+    "ボス": 234530.3958817668,
+    "空中補給": 373718.4015277316,
+    "輸送車": 41624.30222517438
+   }
+  }
+ },
+ "boxes": {
+  "normal/computer": 31713,
+  "normal/crate": 6288,
+  "normal/filing": 31239,
+  "normal/jacket+": 10266,
+  "normal/lk_cache": 14500,
+  "normal/lk_fac_safe1": 283119,
+  "normal/lk_fac_safe2": 287855,
+  "normal/lk_met_safe1": 284969,
+  "normal/lk_met_safe2": 300098,
+  "normal/lk_military": 57275,
+  "normal/lk_safe": 286827,
+  "normal/lk_server": 159587,
+  "normal/lk_vault": 591630,
+  "normal/lk_weapons": 39592,
+  "normal/medcase": 18574,
+  "normal/military": 37610,
+  "normal/safe": 125867,
+  "normal/sp_computer": 37110,
+  "normal/sp_crate": 15600,
+  "normal/sp_filing": 40141,
+  "normal/sp_jacket": 10195,
+  "normal/sp_jacket+": 14256,
+  "normal/sp_medcase": 16524,
+  "normal/sp_military": 37311,
+  "normal/sp_safe": 159807,
+  "normal/sp_safe2": 345000,
+  "normal/sp_sample": 263000,
+  "normal/sp_toolbox": 12253,
+  "normal/toolbox": 12326,
+  "normal/weaponbox": 15221,
+  "normal/airdrop": 211131,
+  "normal/airdrop*": 199687,
+  "normal/convoy": 184826,
+  "normal/c:drifter": 31578,
+  "normal/c:mercenary": 77418,
+  "normal/c:guard": 58088,
+  "normal/b:cmd": 722931,
+  "normal/e:cmd": 77860,
+  "normal/b:snp": 798102,
+  "normal/e:snp": 71345,
+  "normal/b:brt": 725673,
+  "normal/e:brt": 48312,
+  "normal/b:kng": 764173,
+  "normal/e:kng": 94506,
+  "normal/b:hsm": 936134,
+  "normal/e:hsm": 74658,
+  "normal/b:obr": 837443,
+  "normal/e:obr": 50102,
+  "normal/b:kur": 1070294,
+  "normal/e:kur": 69812,
+  "normal/b:ymn": 1108490,
+  "normal/e:ymn": 80980,
+  "normal/b:szr": 941983,
+  "normal/e:szr": 57615,
+  "normal/b:mgr": 896449,
+  "normal/e:mgr": 57006,
+  "normal/b:fka": 1067209,
+  "normal/e:fka": 50655,
+  "normal/b:skm": 1076606,
+  "normal/e:skm": 55604,
+  "normal/b:ori": 1172973,
+  "normal/e:ori": 62693,
+  "normal/b:gsk": 1589413,
+  "normal/e:gsk": 72626,
+  "normal/tag": 400000,
+  "kimitsu/computer": 51386,
+  "kimitsu/crate": 6942,
+  "kimitsu/filing": 53040,
+  "kimitsu/jacket+": 12113,
+  "kimitsu/lk_cache": 13564,
+  "kimitsu/lk_fac_safe1": 515052,
+  "kimitsu/lk_fac_safe2": 565207,
+  "kimitsu/lk_met_safe1": 501308,
+  "kimitsu/lk_met_safe2": 522985,
+  "kimitsu/lk_military": 59500,
+  "kimitsu/lk_safe": 514273,
+  "kimitsu/lk_server": 203733,
+  "kimitsu/lk_vault": 757971,
+  "kimitsu/lk_weapons": 44502,
+  "kimitsu/medcase": 28310,
+  "kimitsu/military": 45885,
+  "kimitsu/safe": 247397,
+  "kimitsu/sp_computer": 57203,
+  "kimitsu/sp_crate": 38598,
+  "kimitsu/sp_filing": 60784,
+  "kimitsu/sp_jacket": 19230,
+  "kimitsu/sp_jacket+": 25344,
+  "kimitsu/sp_medcase": 32623,
+  "kimitsu/sp_military": 48342,
+  "kimitsu/sp_safe": 264396,
+  "kimitsu/sp_safe2": 570899,
+  "kimitsu/sp_sample": 266925,
+  "kimitsu/sp_toolbox": 25392,
+  "kimitsu/toolbox": 20548,
+  "kimitsu/weaponbox": 24293,
+  "kimitsu/airdrop": 247454,
+  "kimitsu/airdrop*": 344287,
+  "kimitsu/convoy": 273631,
+  "kimitsu/c:drifter": 39594,
+  "kimitsu/c:mercenary": 96097,
+  "kimitsu/c:guard": 72395,
+  "kimitsu/b:cmd": 810461,
+  "kimitsu/e:cmd": 87770,
+  "kimitsu/b:snp": 864523,
+  "kimitsu/e:snp": 79846,
+  "kimitsu/b:brt": 794676,
+  "kimitsu/e:brt": 59244,
+  "kimitsu/b:kng": 832728,
+  "kimitsu/e:kng": 104413,
+  "kimitsu/b:hsm": 981196,
+  "kimitsu/e:hsm": 87052,
+  "kimitsu/b:obr": 916578,
+  "kimitsu/e:obr": 61222,
+  "kimitsu/b:kur": 1149962,
+  "kimitsu/e:kur": 84011,
+  "kimitsu/b:ymn": 1177347,
+  "kimitsu/e:ymn": 91039,
+  "kimitsu/b:szr": 1055985,
+  "kimitsu/e:szr": 69438,
+  "kimitsu/b:mgr": 976651,
+  "kimitsu/e:mgr": 64410,
+  "kimitsu/b:fka": 1102752,
+  "kimitsu/e:fka": 60076,
+  "kimitsu/b:skm": 1116604,
+  "kimitsu/e:skm": 67595,
+  "kimitsu/b:ori": 1238355,
+  "kimitsu/e:ori": 73261,
+  "kimitsu/b:gsk": 1677733,
+  "kimitsu/e:gsk": 84140,
+  "kimitsu/tag": 620000,
+  "gokuhi/computer": 109277,
+  "gokuhi/crate": 17191,
+  "gokuhi/filing": 110570,
+  "gokuhi/jacket+": 28865,
+  "gokuhi/lk_cache": 24003,
+  "gokuhi/lk_fac_safe1": 1135079,
+  "gokuhi/lk_fac_safe2": 1059133,
+  "gokuhi/lk_met_safe1": 911887,
+  "gokuhi/lk_met_safe2": 1005610,
+  "gokuhi/lk_military": 106321,
+  "gokuhi/lk_safe": 1004643,
+  "gokuhi/lk_server": 357404,
+  "gokuhi/lk_vault": 1606304,
+  "gokuhi/lk_weapons": 70346,
+  "gokuhi/medcase": 84534,
+  "gokuhi/military": 85327,
+  "gokuhi/safe": 429930,
+  "gokuhi/sp_computer": 116876,
+  "gokuhi/sp_crate": 182521,
+  "gokuhi/sp_filing": 130406,
+  "gokuhi/sp_jacket": 62006,
+  "gokuhi/sp_jacket+": 65969,
+  "gokuhi/sp_medcase": 83404,
+  "gokuhi/sp_military": 98482,
+  "gokuhi/sp_safe": 518755,
+  "gokuhi/sp_safe2": 1107702,
+  "gokuhi/sp_sample": 427675,
+  "gokuhi/sp_toolbox": 94185,
+  "gokuhi/toolbox": 33212,
+  "gokuhi/weaponbox": 38394,
+  "gokuhi/airdrop": 468253,
+  "gokuhi/airdrop*": 508261,
+  "gokuhi/convoy": 772033,
+  "gokuhi/c:drifter": 70176,
+  "gokuhi/c:mercenary": 157010,
+  "gokuhi/c:guard": 108563,
+  "gokuhi/b:cmd": 906922,
+  "gokuhi/e:cmd": 128418,
+  "gokuhi/b:snp": 1006721,
+  "gokuhi/e:snp": 114809,
+  "gokuhi/b:brt": 883937,
+  "gokuhi/e:brt": 85857,
+  "gokuhi/b:kng": 967742,
+  "gokuhi/e:kng": 148290,
+  "gokuhi/b:hsm": 1068457,
+  "gokuhi/e:hsm": 129083,
+  "gokuhi/b:obr": 1067430,
+  "gokuhi/e:obr": 91031,
+  "gokuhi/b:kur": 1237000,
+  "gokuhi/e:kur": 119557,
+  "gokuhi/b:ymn": 1276227,
+  "gokuhi/e:ymn": 130250,
+  "gokuhi/b:szr": 1117945,
+  "gokuhi/e:szr": 111443,
+  "gokuhi/b:mgr": 1049998,
+  "gokuhi/e:mgr": 103684,
+  "gokuhi/b:fka": 1338392,
+  "gokuhi/e:fka": 90642,
+  "gokuhi/b:skm": 1290311,
+  "gokuhi/e:skm": 101684,
+  "gokuhi/b:ori": 1345874,
+  "gokuhi/e:ori": 110348,
+  "gokuhi/b:gsk": 1746611,
+  "gokuhi/e:gsk": 127554,
+  "gokuhi/tag": 970000,
+  "zetsumitsu/computer": 300116,
+  "zetsumitsu/crate": 37763,
+  "zetsumitsu/filing": 293846,
+  "zetsumitsu/jacket+": 99275,
+  "zetsumitsu/lk_cache": 46597,
+  "zetsumitsu/lk_fac_safe1": 2380508,
+  "zetsumitsu/lk_fac_safe2": 2337785,
+  "zetsumitsu/lk_met_safe1": 2468908,
+  "zetsumitsu/lk_met_safe2": 2455601,
+  "zetsumitsu/lk_military": 184961,
+  "zetsumitsu/lk_safe": 2434251,
+  "zetsumitsu/lk_server": 799934,
+  "zetsumitsu/lk_vault": 3388152,
+  "zetsumitsu/lk_weapons": 141019,
+  "zetsumitsu/medcase": 198205,
+  "zetsumitsu/military": 159297,
+  "zetsumitsu/safe": 1139008,
+  "zetsumitsu/sp_computer": 358168,
+  "zetsumitsu/sp_crate": 523134,
+  "zetsumitsu/sp_filing": 337679,
+  "zetsumitsu/sp_jacket": 239884,
+  "zetsumitsu/sp_jacket+": 241084,
+  "zetsumitsu/sp_medcase": 201689,
+  "zetsumitsu/sp_military": 179990,
+  "zetsumitsu/sp_safe": 1251518,
+  "zetsumitsu/sp_safe2": 2575733,
+  "zetsumitsu/sp_sample": 785090,
+  "zetsumitsu/sp_toolbox": 247189,
+  "zetsumitsu/toolbox": 83657,
+  "zetsumitsu/weaponbox": 83292,
+  "zetsumitsu/airdrop": 727006,
+  "zetsumitsu/airdrop*": 719781,
+  "zetsumitsu/convoy": 1107066,
+  "zetsumitsu/c:drifter": 172613,
+  "zetsumitsu/c:mercenary": 330917,
+  "zetsumitsu/c:guard": 284982,
+  "zetsumitsu/b:cmd": 1106351,
+  "zetsumitsu/e:cmd": 291962,
+  "zetsumitsu/b:snp": 1265585,
+  "zetsumitsu/e:snp": 276208,
+  "zetsumitsu/b:brt": 1191740,
+  "zetsumitsu/e:brt": 270295,
+  "zetsumitsu/b:kng": 1116702,
+  "zetsumitsu/e:kng": 293064,
+  "zetsumitsu/b:hsm": 1328767,
+  "zetsumitsu/e:hsm": 280058,
+  "zetsumitsu/b:obr": 1285515,
+  "zetsumitsu/e:obr": 274418,
+  "zetsumitsu/b:kur": 1570896,
+  "zetsumitsu/e:kur": 263089,
+  "zetsumitsu/b:ymn": 1496167,
+  "zetsumitsu/e:ymn": 265247,
+  "zetsumitsu/b:szr": 1354943,
+  "zetsumitsu/e:szr": 254473,
+  "zetsumitsu/b:mgr": 1298022,
+  "zetsumitsu/e:mgr": 264505,
+  "zetsumitsu/b:fka": 1496441,
+  "zetsumitsu/e:fka": 273750,
+  "zetsumitsu/b:skm": 1496655,
+  "zetsumitsu/e:skm": 256201,
+  "zetsumitsu/b:ori": 1549864,
+  "zetsumitsu/e:ori": 265456,
+  "zetsumitsu/b:gsk": 1963510,
+  "zetsumitsu/e:gsk": 285263,
+  "zetsumitsu/tag": 970000
+ },
+ "cases": {
+  "normal": {
+   "redGun": 0,
+   "value": 781646,
+   "airdrop": 0.0275,
+   "airdropBonus": 0.03875,
+   "convoy": 0.03625
+  },
+  "kimitsu": {
+   "redGun": 0.14625,
+   "value": 1740718,
+   "airdrop": 0.0425,
+   "airdropBonus": 0.03875,
+   "convoy": 0.04
+  },
+  "gokuhi": {
+   "redGun": 0.50375,
+   "value": 3313060,
+   "airdrop": 0.05875,
+   "airdropBonus": 0.06125,
+   "convoy": 0.095
+  },
+  "zetsumitsu": {
+   "redGun": 1,
+   "value": 4485994,
+   "airdrop": 0.0875,
+   "airdropBonus": 0.05875,
+   "convoy": 0.1125
+  }
+ }
+}

@@ -22,7 +22,11 @@ A = [
  js('saved', "P().save();return {money:P().money,n:P().stash.items.length,dia:P().econ.dia?.out,ledger:P().econ.ledger.length}"),
  {'eval': "location.reload(),'reload'"}, {'wait': 9000},
  js('reload', "return {money:P().money,n:P().stash.items.length,dia:P().econ.dia?.out,ledger:P().econ.ledger.length,econ:!!P().econ}"),
- js('legacy', "const raw=P().toJSON();delete raw.econ;raw.money=1234567;localStorage.setItem('greyzone_save_v1',JSON.stringify(raw));return Object.keys(localStorage)"),
+ js('legacy', "const raw=P().toJSON();delete raw.econ;raw.money=1234567;const s=JSON.stringify(raw);window.addEventListener('pagehide',()=>localStorage.setItem('greyzone_profile_v1',s));localStorage.setItem('greyzone_profile_v1',s);return {n:raw.stash.items.length}"),
+ {'eval': "location.reload(),'reload'"}, {'wait': 9000},
+ js('migrated', "return {money:P().money,n:P().stash.items.length,econ:!!P().econ,move:P().econ?.move,backup:!!localStorage.getItem('greyzone_backup_econ1')}"), {'shot': '09_migrated'},
+ {'eval': "location.reload(),'reload'"}, {'wait': 9000},
+ js('migrated_twice', "return {money:P().money,n:P().stash.items.length,move:P().econ?.move}"),
 ]
 p = subprocess.run(['node', 'tools/shot.mjs', '--url', os.environ['URL'], '--start', '--out', out, '--actions', json.dumps(A)], capture_output=True, text=True, timeout=500)
 bad = 0
