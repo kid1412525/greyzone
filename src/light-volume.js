@@ -62,14 +62,15 @@ const BODY = `
     if ( uLVFill > 0.0 && uLVP.w < 0.5 ) { vec3 lvF = 1.0 + uLVFill * uLVOn * smoothstep( 0.02, 0.26, lv_.r ) * mix( vec3( 1.10, 1.0, 0.86 ), vec3( 0.88, 1.0, 1.16 ), 0.5 + 0.5 * lvN.y ); irradiance *= lvF; iblIrradiance *= lvF; }      // clear day: shade is lit by the whole blue sky, walls also by the ground in the sun
     if ( uLVRoom.w > 0.0 && uLVP.w < 0.5 ) { vec3 lvB = 1.0 + uLVRoom.w * uLVOn * smoothstep( 0.015, 0.20, lv_.r ) * ( 0.5 - 0.5 * lvN.y ) * vec3( 1.16, 1.0, 0.80 ); irradiance *= lvB; iblIrradiance *= lvB; }      // ground in the sun throws warm light up under decks and on to walls in the shade
     float lvBody = uLVBody > 0.0 && uLVP.w < 0.5 ? 1.0 - uLVBody * ( 1.0 - smoothstep( 0.06, 0.30, lv_.r ) ) * smoothstep( 0.3, 0.8, lvN.y ) * smoothstep( 3.3, 1.5, length( ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xz ) ) * smoothstep( 0.9, 1.3, dot( vec4( vViewPosition, 0.0 ), vec4( viewMatrix[ 1 ].xyz, 0.0 ) ) ) : 1.0;      // whoever looks also stands in the light: the floor at the own feet is shaded
-    if ( uLVRoom.y > 0.0 ) irradiance += uLVLamp * ( uLVRoom.y * uLVOn * ( 1.0 - smoothstep( 0.06, 0.30, lv_.r ) ) * ( uLVP.w > 0.5 ? uLVRoom.z * 2.2 : 1.15 - 0.35 * abs( lvN.y ) ) );      // what has gone round a lit room many times: no wall sinks to black
+    irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
+    if ( uLVRoom.y > 0.0 ) irradiance += uLVLamp * ( uLVRoom.y * uLVOn * ( 1.0 - smoothstep( 0.06, 0.30, lv_.r ) ) * ( uLVP.w > 0.5 ? uLVRoom.z * 5.0 : 1.15 - 0.35 * abs( lvN.y ) ) );      // what has gone round a lit room many times: no wall sinks to black
     if ( uLVRoom.x > 0.0 && uLVP.w < 0.5 && uLVCa.w > 0.5 && lvN.y < 0.35 ) {      // the fitting lights the ceiling it hangs from and the wall beside it
       vec3 sP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec2 sQ = sP.xz + lvN.xz * 0.6 - uLVCa.xy, sF = fract( sQ - 0.5 ); ivec2 sI = ivec2( floor( sQ - 0.5 ) ), sM = textureSize( uLVC, 0 ) - 1; float sS = 0.0;
       for ( int i = 0; i < 4; i ++ ) { ivec2 o = ivec2( i & 1, i >> 1 ); vec4 lc = texelFetch( uLVC, clamp( sI + o, ivec2( 0 ), sM ), 0 ); if ( lc.w == 0.0 || lc.x > 5000.0 ) continue; vec3 cD = lc.xyz - sP; float c2 = dot( cD, cD ), cv = lvN.y < -0.5 ? 0.62 : max( dot( lvN, cD ) / sqrt( c2 + 0.01 ), 0.0 );
         sS += cv * smoothstep( 20.0, 0.0, c2 ) * ( 0.30 / ( c2 + 0.22 ) + 0.75 / ( c2 + 3.0 ) ) * ( o.x > 0 ? sF.x : 1.0 - sF.x ) * ( o.y > 0 ? sF.y : 1.0 - sF.y ); }
       irradiance += uLVLamp * ( sS * uLVRoom.x * uLVOn ); }
+    if ( uLVRoom.w > 0.0 && uLVP.w < 0.5 ) irradiance += uLVRoom.w * 0.16 * uLVOn * vec3( 1.10, 1.0, 0.84 ) * ( 0.62 - 0.38 * lvN.y ) * ( 1.0 - smoothstep( 0.10, 0.40, lv_.r ) );
     irradiance *= lvBody; iblIrradiance *= lvBody;
-    irradiance *= lvS; iblIrradiance *= lvS; radiance *= mix( lvS, lvS * lvS, 0.5 );
     #ifdef FX_LV
       radiance *= fxRef;                                                                                             // puddles (src/surface-fx.js)
     #endif
@@ -376,7 +377,7 @@ export class LightVolume {
     LV.uLVSun.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather !== 'clear' && !wx?.isNight ? 0.14 : 1;      // behind clouds the sun is no lamp: no white glare on wet concrete where one looks towards it
     LV.uLVFill.value = this.g.world?.damp && !this.g.world?.wx && wx?.opts?.weather === 'clear' && (wx?.opts?.time || 'day') === 'day' ? (this.g.world.skyFill ?? (this.g.world.ash?.snow ? 0.5 : 1.1)) : 0;      // skyFill: a map may ask for deeper shade
     LV.uLVOut.value = !this.g.world?.wx && wx?.opts?.weather === 'clear' && !wx?.isNight ? 0.3 : 1;      // a lamp over a door hardly shows on a floor in full daylight
-    const R = this.g.world?.roomLight; LV.uLVAmb.value = R?.amb ?? 1; LV.uLVRoom.value.set(R?.spill || 0, R?.back || 0, R?.hand || 0, wx?.opts?.weather === 'clear' && !wx?.isNight ? R?.bounce || 0 : 0); LV.uLVBody.value = R?.body || 0;      // roomLight { amb, min, soft, panel, spill, back, hand, body, bounce }: a map whose rooms live from islands of light under the lamps
+    const R = this.g.world?.roomLight; LV.uLVAmb.value = R?.amb ?? 1; LV.uLVRoom.value.set(R?.spill || 0, R?.back || 0, R?.hand || 0, wx?.opts?.weather === 'clear' && !wx?.isNight ? (R?.bounce || 0) * (1 - 0.9 * EYE.in.value) : 0); LV.uLVBody.value = R?.body || 0;      // roomLight { amb, min, soft, panel, spill, back, hand, body, bounce }: a map whose rooms live from islands of light under the lamps
     LV.uLVMin.value = (wx?.isNight ? 0.44 : K > 1 ? 0.25 * (R?.min ?? 1) : 0.36) / K;   // night: the sky gives almost nothing anyway, keep shapes readable
   }
   /** All at once (tests / photo tools). */
