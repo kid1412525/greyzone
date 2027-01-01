@@ -6,7 +6,7 @@
 // 値段・解放条件・1日の上限・修理代は traders.js / econ-funds.js / repair.js のものをそのまま使う。
 // 下見は複製したプロフィールで本番と同じ処理を通すので、確認画面の額と実行が食い違わない。
 // ============================================================
-import { spend, buyRoom, notePurchase, RED_GUNS } from './econ-funds.js';
+import { spend, purchase, buyRoom, notePurchase, RED_GUNS } from './econ-funds.js';
 import { ITEMS, def } from './items.js';
 import { Profile, newItem, SLOTS } from './inventory.js';
 import { wstats } from './mods.js';
@@ -127,7 +127,7 @@ function restockBody(p, no, dry, trades) {
     if (!k) return;
     const cost = k * unit;
     if (dry) { spend(p, cost, 'dry'); notePurchase(p, id, k); }
-    else { spend(p, cost, 'buy'); notePurchase(p, id, k); if (o.tid) trades.push([o.tid, cost]); }
+    else { purchase(p, { id, n: k, cost }); if (o.tid) trades.push([o.tid, cost]); }
     line.bought += k; line.cost += cost; res.cost += cost;
   };
   const push = (line) => { if (line.stash + line.bought > 0) res.lines.push(line); };

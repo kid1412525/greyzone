@@ -10,7 +10,7 @@
 //    summary shown before buying is exactly what the real run will do.
 // Pure logic — no DOM. Stored in profile.loadouts (inventory.js Profile).
 // ============================================================
-import { spend, buyRoom, notePurchase } from './econ-funds.js';
+import { spend, purchase, buyRoom, notePurchase } from './econ-funds.js';
 import { takeTop, isMixed } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { Profile, newItem, newStacks, SLOTS, slotAccepts, ownsMelee } from './inventory.js';
@@ -149,7 +149,7 @@ function runBody(p, lo, dry, no, trades) {
     if (k <= 0) return 0;
     res.cost += k * u;
     if (dry) { spend(p, k * u, 'dry'); notePurchase(p, id, k); }   // 下見は複製したプロフィール: 枠も取引額も動かさない
-    else { spend(p, k * u, 'buy'); notePurchase(p, id, k); if (o.tid) trades.push([o.tid, k * u]); }
+    else { purchase(p, { id, n: k, cost: k * u }); if (o.tid) trades.push([o.tid, k * u]); }
     const prev = res.bought.find((b) => b.id === id && b.what === what);
     if (prev) { prev.n += k; prev.cost += k * u; } else res.bought.push({ id, n: k, cost: k * u, what });
     return k;
