@@ -102,10 +102,13 @@ export function stanceSpeed(P) {
   if (P.proneT > 0) return 0.18;
   return lerp(1, 0.5, P.proneK || 0);   // crawl ≈ 0.8 m/s
 }
-/** Aim stability: { spread, recoil } multipliers. */
+/** Aim stability: { spread } multiplier (aim sway / spread cone). */
 export function stanceAim(P) {
-  const k = P.proneK || 0;
-  return { spread: lerp(1, 0.65, k), recoil: lerp(1, 0.55, k) };
+  return { spread: lerp(1, 0.65, P.proneK || 0) };
+}
+/** 反動の姿勢補正: しゃがみ 15% 軽減、伏せ 30% 軽減（重ねない）。 */
+export function stanceRecoil(P) {
+  return lerp(P.crouch ? 0.85 : 1, 0.7, P.proneK || 0);
 }
 /** Footstep volume / noise radius multiplier. */
 export const stanceNoise = (P) => lerp(1, 0.45, P.proneK || 0);
