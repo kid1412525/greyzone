@@ -7,11 +7,8 @@
 //  • 誓約 (VOWS): handicaps chosen before the start, each raises the reward.
 // ============================================================
 import * as THREE from 'three';
-import { MAPS } from './maps/index.js';
 import { clamp } from './utils.js';
 
-// a guest does not stand in the quarter his own map gives him
-const placeOf = (d, g) => { const m = g.world?.mapId || g.mapId; return !m || (d.map || 'outskirts') === m ? d.area || '' : `${MAPS[m]?.name || ''}に現れた`; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ------------------------------------------------------------ vows
@@ -50,7 +47,7 @@ export function intro(g, S, k, n) {
   endIntro(g); const last = k === n - 1, cam = !busy(g);
   g.audio.sfx('boss_sting'); S.bannerT = g.time;      // the ordinary banner waits
   const el = document.createElement('div'); el.className = `gz-br-in${last ? ' last' : ''}${cam ? ' cine' : ''}`;
-  el.innerHTML = `<div class="bar"></div><div class="card"><small>${last ? '最後の標的<em>FINAL TARGET</em>' : `標的 ${k + 1} / ${n}<em>TARGET</em>`}</small><b>${esc(S.boss.name)}</b><span>${esc(S.def.title || '')}<em>${esc(S.def.en || '')}</em></span><u>${esc(placeOf(S.def, g))}</u></div><div class="bar"></div>${cam ? '<p>Space でとばす</p>' : ''}`;
+  el.innerHTML = `<div class="bar"></div><div class="card"><small>${last ? '最後の標的<em>FINAL TARGET</em>' : `標的 ${k + 1} / ${n}<em>TARGET</em>`}</small><b>${esc(S.boss.name)}</b><span>${esc(S.def.title || '')}<em>${esc(S.def.en || '')}</em></span><u>${esc(S.def.area || '')}</u></div><div class="bar"></div>${cam ? '<p>Space でとばす</p>' : ''}`;
   document.body.appendChild(el);
   if (!cam) { setTimeout(() => el.remove(), 4600); return; }
   document.body.classList.add('gz-br-cine'); g.closeMenus?.();

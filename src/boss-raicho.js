@@ -15,7 +15,7 @@ import { BOSSES, AI, LOOT, BOSS_BAG, steer, COMBAT } from './bosses.js';
 import { BOSS_KINDS } from './goals.js';
 import { registerSfx } from './audio.js';
 import { rand, pick, clamp, glowTexture } from './utils.js';
-import { kitAdd, BONE as B, S3, piece, build, free, halo, wearProp, slow, ail, wearDown, hdist, mark, unmark, ring, flask, lobVel, spot, bolt, sites, floorAt } from './boss-kit.js';
+import { kitAdd, BONE as B, S3, piece, build, free, halo, wearProp, slow, ail, wearDown, hdist, mark, unmark, ring, flask, lobVel, spot, bolt, layOnce, floorAt } from './boss-kit.js';
 
 Object.assign(KINDS, {
   b_raicho: {
@@ -103,7 +103,7 @@ function throwStake(g, b, T) {
   flask(g, { from, v: L.v, mesh: postMesh(true), spin: 5, land: (at) => { const y = floorAt(g, at.x, at.z, at.y + 0.2), q = post(g, at.x, y, at.z, true); q.owner = b; g.audio.sfx('impact_armor', { pos: tip(q, 0.1), volume: 0.6 }); crackle(g, tip(q, 0.1), 8); const o = POSTS.filter((e) => e !== q && !(e.off > 0) && !e.arc && hdist(e, q) > 3.5 && hdist(e, q) < 21 && clear(g, e, q)).sort((m, n) => { const f = (e) => { const l = hdist(e, q), x = (q.x - e.x) / l, z = (q.z - e.z) / l; return Math.abs((T.pos.x - e.x) * z - (T.pos.z - e.z) * x); }; return f(m) - f(n); })[0]; if (o && b.alive) arc(g, o, q, T); } }); return true;
 }
 AI.lineman = function aiLineman(c, b, dt) {
-  const S = c.squad, g = b.game, P = g.player; if (!c.laid) { c.laid = true; for (const s of sites(g, b, 7, { r0: 6, r1: 20, gap: 6.5, open: 3 })) post(g, s.x, s.y - 0.01, s.z).owner = b; }
+  const S = c.squad, g = b.game, P = g.player; for (const s of layOnce(c, g, b, dt, 7, { r0: 6, r1: 20, gap: 6.5, open: 3 }) || []) post(g, s.x, s.y - 0.01, s.z).owner = b;
   c.arcCd = (c.arcCd ?? 2.5) - dt; c.pulseCd = (c.pulseCd ?? 2) - dt; if (!c.angry && b.health.total < b.health.max * 0.45) { c.angry = true; c.arcCd = Math.min(c.arcCd, 0.5); S.bark('angry', true); }
   // ---- 放電: he stands still, both stacks light up
   if (c.load) { const Q = c.load; Q.t -= dt; b.moveDir = null; b.reactT = Math.max(b.reactT, 0.2); c.glow = clamp(1 - Q.t / 1.25, 0, 1); if (Math.random() < dt * 14) { const p = b.v?.world(B.head) || b.eyePos(new THREE.Vector3()); p.y += 0.3; crackle(g, p, 3, 0.6); }
