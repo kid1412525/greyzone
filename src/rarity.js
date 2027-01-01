@@ -7,6 +7,7 @@
 // tooltips (tier label), reveal sfx.
 // ============================================================
 import { ITEMS, applyEconTune } from './items.js';
+import { ECON_TABLE } from './econ-table.js';
 
 export const RARITY = [
   { key: 'common',    name: '一般',   en: 'COMMON',    color: '#9a9d92', search: 0.7 },
@@ -76,9 +77,21 @@ export function rarityOf(x) {
   return t;
 }
 
+/**
+ * 画面に出す色の番号。抽選・探索時間などは rarityOf（値段を凍結した古い決まり）を使い、
+ * 表示だけ値段の表の色を優先する品がある（今は SSD の紫だけ）。
+ */
+export function shownRarity(x) {
+  const id = typeof x === 'string' ? x : x?.id, d = resolve(x);
+  const key = id && ECON_TABLE[id] ? id : SHOWN_BY_NAME[d?.name];
+  return key != null ? SHOWN[key] ?? rarityOf(x) : rarityOf(x);
+}
+const SHOWN = { l_ssd: ECON_TABLE.l_ssd?.[3] };
+const SHOWN_BY_NAME = { ソリッドステートドライブ: 'l_ssd' };
+
 applyEconTune(rarityOf);   // 経済調整 price pass (after rarity is defined, before anything reads prices)
 
-export const rarityInfo = (x) => RARITY[rarityOf(x)];
+export const rarityInfo = (x) => RARITY[shownRarity(x)];
 
 /**
  * Reveal time (s) of one hidden item while searching.
@@ -94,26 +107,26 @@ export const raritySpinPeriod = (x) => [0.45, 0.5, 0.65, 0.8, 1.0, 1.2][rarityOf
 
 /** Accent overlay for an item tile (empty for common). */
 export function rarityAccentHTML(x) {
-  const t = rarityOf(x);
+  const t = shownRarity(x);
   return t || isAmmo(x) ? `<i class="gz-rar gz-rar-${t}${isAmmo(x) ? ' gz-rar-ammo' : ''}" style="--rar:${tierColor(x)}"></i>` : '';
 }
 
 /** Tier label for tooltips. */
 export function rarityTagHTML(x) {
-  const t = rarityOf(x), r = RARITY[t];
+  const t = shownRarity(x), r = RARITY[t];
   return `<b class="gz-rar-tag gz-rar-${t}" style="--rar:${tierColor(x)}">${isAmmo(x) ? `Lv${t + 1} ` : ''}${r.name}<em>${r.en}</em></b>`;
 }
 
 /** Sound cue when an item is revealed: every tier has its own, the higher the finer (audio.js reveal0 … reveal5); returns [name, opts]. */
 export function rarityRevealSfx(x) {
-  return ['reveal' + Math.max(0, Math.min(5, rarityOf(x))), {}];
+  return ['reveal' + Math.max(0, Math.min(5, shownRarity(x))), {}];
 }
 
 /** Tile tint for an item = its rarity colour (requested: item colour follows rarity). */
 export const AMMO_WHITE = '#ecebe3';
 const isAmmo = (x) => resolve(x)?.type === 'ammo';
 /** Tier colour; ammo uses white for Lv1 (white → green → blue → purple → orange). */
-export const tierColor = (x) => { const t = rarityOf(x); return t === 0 && isAmmo(x) ? AMMO_WHITE : RARITY[t].color; };
+export const tierColor = (x) => { const t = shownRarity(x); return t === 0 && isAmmo(x) ? AMMO_WHITE : RARITY[t].color; };
 /** Ammo level label: Lv1 … Lv5. */
 export const ammoLv = (x) => rarityOf(x) + 1;
 export const rarityColor = (x) => tierColor(x);
