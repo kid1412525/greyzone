@@ -235,7 +235,7 @@ export function outskirtsStory(w, K) {
     if (flat(x, z, s / 2)) F('leaves', x, z, s, s, a * 6.28, { a: 0.95, flip: b < 0.3 });
   }
   // ---- open ground: wheel tracks between the gates and the loading places, trodden mud, gravel, what falls off lorries
-  LANES.forEach((L, i) => { T.strip('tracks', L, i === 3 ? 1.5 : 2.3, { a: 0.92 + 0.08 * hh(i, 2), rep: 4, tint: [0.62, 0.57, 0.50] }); if (i % 3 === 0) T.strip('tracks', L.map(([x, z]) => [x + 0.7, z + 0.5]), 2.3, { a: 0.75, rep: 4, tint: [0.72, 0.66, 0.58] }); });
+  LANES.forEach((L, i) => { if (i === 12) return; /* in front of the garages the wheels are drawn in the ash: near-yards.js */ T.strip('tracks', L, i === 3 ? 1.5 : 2.3, { a: 0.92 + 0.08 * hh(i, 2), rep: 4, tint: [0.62, 0.57, 0.50] }); if (i % 3 === 0) T.strip('tracks', L.map(([x, z]) => [x + 0.7, z + 0.5]), 2.3, { a: 0.75, rep: 4, tint: [0.72, 0.66, 0.58] }); });
   const free = (x, z, r) => !w.phys.near(x, z, r).some((b) => b.y1 > 0.12 && b.y0 < 0.5 && b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r) && !(w.slabs || []).some((q) => x > q[0] - 0.6 && x < q[2] + 0.6 && z > q[1] - 0.6 && z < q[3] + 0.6) && !(w.rooms || []).some((q) => x > q.x0 - 0.6 && x < q.x1 + 0.6 && z > q.z0 - 0.6 && z < q.z1 + 0.6);
   LANES.forEach((L, i) => L.slice(1, -1).forEach(([x, z], k) => { const a = hh(x, z), X = x + (a - 0.5) * 3, Z = z + (hh(z, x) - 0.5) * 3; if (flat(X, Z, 1.2)) F(a < 0.6 ? 'mud' : 'gravel', X, Z, 2.4 + 1.6 * a, 2.4 + 1.6 * a, a * 40, { a: a < 0.6 ? 0.8 : 0.9 }); }));
   // slabs that run under the rising ground: earth washed over the line where they disappear

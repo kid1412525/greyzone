@@ -811,7 +811,7 @@ export function makeKit(w) {
     if (!w._ghost && name && w.props.has(name)) {   // Blender vehicle; the boxes below still build the colliders (and draw the same random numbers)
       const col0 = o.box || o.tank || o.color || (kind === 'van' ? '#c8c8c0' : null); let tint = col0;
       return w.look(name, () => { const r0 = w.rnd; w.rnd = () => { const v = r0(); if (tint == null && !o.wreck) tint = VCOL[Math.floor(v * VCOL.length)]; return v; }; try { K.veh(x, z, q, kind, o); } finally { w.rnd = r0; } },
-        (place) => place(o.wreck && kind === 'car' && w.hash(x, z) < 0.5 ? 'car_wreck_b' : name, x, 0, z, -q * PI / 2, { tint: o.wreck && !/_wreck/.test(name) && kind !== 'truck' ? '#6b5a4a' : o.wreck && kind !== 'truck' ? ['#ffffff', '#b9bdc0', '#8f8d8a', '#c9a58c'][Math.floor(w.hash(z, x) * 4)] : o.wreck || kind === 'truck' || kind === 'apc' || kind === 'forklift' ? null : tint || (kind === 'van' ? '#c8c8c0' : kind === 'trailer' ? '#b9b7ae' : kind === 'boxtruck' ? '#c9c7bc' : null) }));
+        (place) => o.hd ? o.hd(w, x, z, -q * PI / 2, '#8b8d84') : place(o.wreck && kind === 'car' && w.hash(x, z) < 0.5 ? 'car_wreck_b' : name, x, 0, z, -q * PI / 2, { tint: o.wreck && !/_wreck/.test(name) && kind !== 'truck' ? '#6b5a4a' : o.wreck && kind !== 'truck' ? ['#ffffff', '#b9bdc0', '#8f8d8a', '#c9a58c'][Math.floor(w.hash(z, x) * 4)] : o.wreck || kind === 'truck' || kind === 'apc' || kind === 'forklift' ? null : tint || (kind === 'van' ? '#c8c8c0' : kind === 'trailer' ? '#b9b7ae' : kind === 'boxtruck' ? '#c9c7bc' : null) }));
     }
     const R = w.rnd;
     const tr = (lx, lz) => { const c = [[lx, lz], [-lz, lx], [-lx, -lz], [lz, -lx]][q]; return [x + c[0], z + c[1]]; };

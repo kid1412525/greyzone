@@ -8,6 +8,7 @@
 import { townWork, townMarks } from './town-work.js';
 import { pools } from './pools.js';
 import { alleyWork, townLamps } from './near-yards.js';
+import { laneClose } from './close-work.js';
 import { lanterns } from './alley-dress.js';
 import { townTrees } from './town-tree.js';
 import { drifts } from './drifts.js';
@@ -661,9 +662,9 @@ function laneFaces(w, K) {
   // patches where the road was opened for the pipes
   for (const [a, b, c, d, col] of [[34.3, -50.95, 36.6, -49.9, '#5f5e5c'], [28.2, -50.3, 30.9, -49.5, '#a19e97'], [41.2, -50.6, 42.4, -48.7, '#666462']]) w.B(a, 0.018, b, c, 0.0265, d, 'asphalt', { ...NC, color: col });
   // gas and light: meters, the pipes up to them, a unit over head height with its lagged line
-  const S = -51.85, Bx = (x0, y0, z0, x1, y1, z1, color) => w.B(x0, y0, S + z0, x1, y1, S + z1, 'paint', { ...NC, color }), gas = (x, y) => { Bx(x - 0.125, y, 0.05, x + 0.125, y + 0.30, 0.20, '#8c8e86'); Bx(x - 0.135, y + 0.13, 0.045, x + 0.135, y + 0.15, 0.208, '#74766f'); Bx(x - 0.085, y + 0.185, 0.20, x + 0.085, y + 0.265, 0.209, '#2c2f2e'); Bx(x - 0.055, y + 0.210, 0.209, x + 0.030, y + 0.240, 0.2115, '#c9c6b6'); Bx(x - 0.07, y + 0.04, 0.20, x + 0.05, y + 0.10, 0.2045, '#b59a4a'); for (const s of [-0.075, 0.075]) { Bx(x + s - 0.018, y + 0.30, 0.10, x + s + 0.018, y + 0.44, 0.136, '#a39f92'); Bx(x + s - 0.026, y + 0.30, 0.092, x + s + 0.026, y + 0.33, 0.144, '#6b6a62'); } Bx(x - 0.093, 0.05, 0.02, x - 0.057, y + 0.44, 0.05, '#a39f92'); Bx(x - 0.093, y + 0.41, 0.02, x + 0.093, y + 0.446, 0.136, '#a39f92'); };
-  gas(37.0, 1.22); gas(36.5, 1.22); K.pipe('s', S, 37.45, 0.05, 6.0, '#8a867a', 0.038); K.pipe('s', S, 35.62, 0.05, 2.9, '#6f6a5f', 0.022); K.pipe('s', S, 29.35, 0.05, 6.0, '#8a867a', 0.038); K.rod?.([35.62, 2.92, S + 0.03], [37.45, 2.92, S + 0.03], 0.022, 0.022, '#6f6a5f', { seg: 6 });
-  K.acUnit('s', S, 36.75, 2.42, false); K.acUnit('n', Z, 38.55, 2.48, false); K.acUnit('n', Z, 33.9, 3.55, false); K.pipe('n', Z, 39.15, 0.05, 2.9, '#a8a392', 0.03); K.pipe('n', Z, 33.3, 0.3, 3.6, '#a8a392', 0.03); K.meter('n', Z, 32.3, 1.25);
+  const S = -51.85, Bx = (x0, y0, z0, x1, y1, z1, color) => w.B(x0, y0, S + z0, x1, y1, S + z1, 'paint', { ...NC, color });
+  laneClose(w, S); K.pipe('s', S, 37.45, 0.05, 6.0, '#8a867a', 0.038); K.pipe('s', S, 35.62, 0.05, 2.9, '#6f6a5f', 0.022); K.pipe('s', S, 29.35, 0.05, 6.0, '#8a867a', 0.038); K.rod?.([35.62, 2.92, S + 0.03], [37.45, 2.92, S + 0.03], 0.022, 0.022, '#6f6a5f', { seg: 6 });
+  K.acUnit('n', Z, 38.55, 2.48, false); K.acUnit('n', Z, 33.9, 3.55, false); K.pipe('n', Z, 39.15, 0.05, 2.9, '#a8a392', 0.03); K.pipe('n', Z, 33.3, 0.3, 3.6, '#a8a392', 0.03); K.meter('n', Z, 32.3, 1.25);
   // the sign has lamps of its own, two swan necks; the sky comes down between the eaves on the dark side
   const L = townLights(w), P = pools(w); for (const x of [32.5, 34.5]) { w.B(x - 0.012, 3.50, S, x + 0.012, 3.53, S + 0.46, 'metal', NC); w.B(x - 0.07, 3.42, S + 0.38, x + 0.07, 3.50, S + 0.52, 'paint', { ...NC, color: '#2f3a36' }); w.B(x - 0.045, 3.395, S + 0.405, x + 0.045, 3.42, S + 0.495, 'tlamp', NC); L.halo(x, 3.38, S + 0.45, 0.8, '#ffcf8c', 1.0); P.wall('x', S + 0.09, x, 2.98, 1.15, 0.62, 1, 2.6, '#ffd7a0'); }
   L.spot(33.5, 3.30, S + 0.75, 5, 6); L.spot(39.2, 2.95, -50.0, 2.2, 8, false, true);      /* after dark the lantern behind one's back reaches both walls */ P.wall('z', 28.95, -51.4, 4.4, 0.8, 1.3, 1, 0.9, '#ff9a80'); L.day(37.6, 3.2, -50.4, 2.6, 7, true); L.day(30.6, 3.2, -50.2, 2.2, 7, true); P.wall('x', S, 36.6, 1.5, 2.0, 1.3, 1, 0.35, '#ff7a50');

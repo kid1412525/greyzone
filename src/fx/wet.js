@@ -43,14 +43,16 @@ function sheetMaterial() {
       void main() {
         vec4 e = vec4(vW.xz - vB.xy, vB.zw - vW.xz) / max(vE, vec4(0.001)); float m = clamp(min(min(e.x, e.y), min(e.z, e.w)), 0.0, 1.0);      // distance to the four sides, each with its own soft width
         float w; if (vF.x > 2.5) {      // one puddle in a hollow: round in the large, its shore frayed by the grain of the ground; deepest in the middle
-          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); float n = texture2D(tN, vW.xz / 5.3 + vK.y).r * 0.55 + texture2D(tN, vW.zx / 1.9 + vK.y * 1.7).g * 0.32 + texture2D(tN, vW.xz / 0.7).r * 0.13; w = vK.x + 0.62 * (1.0 - dot(q, q)) + (n - 0.5) * vF.w - 1.3 * smoothstep(0.80, 1.0, max(abs(q.x), abs(q.y))); w = w > 0.62 ? 0.62 + (w - 0.62) * 1.9 : w;      // (a puddle has a shore: the water ends within a hand's width, the damp round it fades)
+          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); vec2 b1 = texture2D(tN, vW.xz / 7.1 + vK.y).rg - 0.5, b2 = texture2D(tN, vW.zx / 2.3 + vK.y * 1.7).gr - 0.5; float n = texture2D(tN, vW.xz / 0.83 + 0.13).r - 0.5, n3 = texture2D(tN, vW.zx / 0.31).g - 0.5;      // bays and tongues: the plan itself is bent, in the large and in the small; well inside the sheet, or its straight edge would show
+          q *= 1.50; q += (b1 * 0.95 + b2 * 0.42) * min(vF.w, 1.4); float r = length(q) + (n * 0.16 + n3 * 0.05), half_ = 0.5 * min(vB.z - vB.x, vB.w - vB.y) / 1.5, sh = (0.80 + 0.45 * (vK.x - 0.5) - r) * half_;      // metres from the shore, > 0 in the water
+          w = sh > 0.0 ? 0.64 + sh * 2.6 : 0.64 + sh * (1.15 + 0.5 * n); w = min(w, 1.2) - 2.0 * smoothstep(0.90, 1.0, max(abs(vW.x - 0.5 * (vB.x + vB.z)) / (0.5 * (vB.z - vB.x)), abs(vW.z - 0.5 * (vB.y + vB.w)) / (0.5 * (vB.w - vB.y))));      // water · a hand or two of soaked ground · fading to dry
          
         } else if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
           vec2 q = vF.x < 1.5 ? vW.xz : vW.zx; float n = texture2D(tN, vec2(q.x / 11.3, q.y / 2.9) + vK.y).r * 0.55 + texture2D(tN, vec2(q.x / 2.9, q.y / 1.1) + vK.y * 1.7).g * 0.33 + texture2D(tN, q / 0.9 + 0.37).r * 0.12; w = vK.x + (n - 0.5) * vF.w + 0.5 * (1.0 - smoothstep(0.0, vF.z, abs(q.y - vF.y)));
         } else w = wetField(tN, vW.xz, vK.x, vK.y); w -= (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
         float film = smoothstep(0.28, 0.50, w), pool = smoothstep(0.60, 0.80, w), rim = smoothstep(0.24, 0.32, w) * (1.0 - smoothstep(0.32, 0.46, w));
         vec3 c = mix(vec3(1.0), mix(vec3(0.60, 0.585, 0.56), vec3(0.44, 0.425, 0.39), pool), film) * (1.0 - 0.10 * rim);
-        if (vF.x > 2.5) c = mix(vec3(1.0), mix(vec3(0.60, 0.59, 0.57), vec3(0.30, 0.30, 0.29), pool), film);      // clear water over dirt: dark, the damp shore much lighter
+        if (vF.x > 2.5) { float soak = smoothstep(0.24, 0.60, w); c = mix(vec3(1.0), mix(vec3(0.46, 0.45, 0.43), vec3(0.26, 0.26, 0.25), pool), soak); film *= 0.75; }      // clear water over dirt: dark, the damp shore much lighter
         gl_FragColor = vec4(mix(vec3(1.0), c, vK.z), 1.0 - (0.34 * film + 0.66 * pool) * vK.w);
       }` });
 }
@@ -139,7 +141,8 @@ const TRACE = `
     vec2 g = g1 * A1 * k1 + g2 * A2 * k2; float lost = A1 * (1.0 - k1) * 0.5 + A2 * (1.0 - k2) * 0.5;
     if (uDrip > 0.0 && D < 14.0) { vec2 c = floor(P.xz / 2.3); if (h21(c + 3.1) < uDrip) g += rings(P.xz, 2.3, 0.42, 0.33) * 0.085 * pool; } if (uRain > 0.0 && D < 12.0) g += (rings(P.xz, 0.37, 0.11, 1.5) + rings(P.zx + 0.19, 0.29, 0.10, 1.9)) * 0.07 * pool * uRain;
     vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), R = reflect(V, N); R.y = max(R.y, 0.012); R = normalize(R);
-    float c0 = clamp(-dot(V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - c0, 5.0); F = mix(F, 0.055 + 0.945 * pow(1.0 - c0, 3.1), pool * uWater); F *= mix(0.55, 1.0, pool) * smoothstep(0.02, 0.30, wet) / max(wet, 0.30);      // (the composite multiplies by wet again)
+    float c0 = clamp(-dot(V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - c0, 5.0); float f0 = mix(0.20, 0.055, smoothstep(0.012, 0.09, dot(uSky, vec3(0.33)))); F = mix(F, f0 + (1.0 - f0) * pow(1.0 - c0, 3.1), pool * uWater);      // (after dark the eye opens up: lamps and lanterns stand in the water, not in the asphalt)
+    F *= mix(0.55, 1.0, pool) * smoothstep(0.02, 0.30, wet) / max(wet, 0.30);      // (the composite multiplies by wet again)
     float rough = mix(0.085, 0.0035, pool) + lost * 1.5;
     // follow the ray through the picture
     vec3 col = vec3(0.0); float got = 0.0, hd = 0.0;
@@ -147,9 +150,10 @@ const TRACE = `
     { vec3 S = P + vec3(0.0, 0.01, 0.0); float L = 46.0; vec4 a0 = uVP * vec4(S, 1.0), a1 = uVP * vec4(S + R * L, 1.0); if (a1.w < 0.12) { float t = (a0.w - 0.12) / (a0.w - a1.w); a1 = mix(a0, a1, t); }
       vec3 s0 = vec3(a0.xy / a0.w * 0.5 + 0.5, 1.0 / a0.w), s1 = vec3(a1.xy / a1.w * 0.5 + 0.5, 1.0 / a1.w), sd = s1 - s0; float tm = 1.0;      // cut where it leaves the picture
       if (s1.x < 0.0) tm = min(tm, -s0.x / sd.x); if (s1.x > 1.0) tm = min(tm, (1.0 - s0.x) / sd.x); if (s1.y < 0.0) tm = min(tm, -s0.y / sd.y); if (s1.y > 1.0) tm = min(tm, (1.0 - s0.y) / sd.y); sd *= tm;
-      float len = length(sd.xy * uFull); if (len > 3.0) { float t0 = 2.5 / len, pt = t0, j = ign(gl_FragCoord.xy + uSeed), pw = 1.0 / s0.z; bool hit = false; float th = 0.0;
-        for (int i = 0; i < STEPS; i++) { float f = (float(i) + 0.35 + j * 0.65) / float(STEPS), t = t0 + (1.0 - t0) * f * (0.35 + 0.65 * f); vec3 s = s0 + sd * t; float w = 1.0 / s.z, zs = lin(textureLod(tD, s.xy, 0.0).r); th = 0.10 + abs(w - pw) * 1.6 + zs * 0.012; if (w > zs + 0.02 && w - zs < th) { hit = true; float lo = pt, hi = t; for (int b = 0; b < 5; b++) { float m = (lo + hi) * 0.5; vec3 v = s0 + sd * m; if (1.0 / v.z > lin(textureLod(tD, v.xy, 0.0).r) + 0.015) hi = m; else lo = m; } if (uWater > 0.5) { vec3 v = s0 + sd * hi; if (1.0 / v.z - lin(textureLod(tD, v.xy, 0.0).r) > 0.05 + abs(w - pw) * 0.12) { hit = false; pt = t; pw = w; continue; } }      /* it only passed behind something thin (a tube under a canopy): go on, or the thing stands in the water as a tall block */ pt = hi; break; } pt = t; pw = w; }
-        vec3 s = s0 + sd * (hit ? pt : 1.0); if (!hit && tm >= 1.0 && textureLod(tD, s.xy, 0.0).r >= 1.0) hit = true;      // ran off into the open sky inside the picture
+      float len = length(sd.xy * uFull); if (len > 3.0) { float t0 = 2.5 / len, pt = t0, j = ign(gl_FragCoord.xy + uSeed), pw = 1.0 / s0.z; bool hit = false; float th = 0.0; vec2 bh = vec2(-1.0); int nb = 0;
+        for (int i = 0; i < STEPS; i++) { float f = (float(i) + 0.35 + j * 0.65) / float(STEPS), t = t0 + (1.0 - t0) * f * (0.35 + 0.65 * f); vec3 s = s0 + sd * t; float w = 1.0 / s.z, zs = lin(textureLod(tD, s.xy, 0.0).r); th = 0.10 + abs(w - pw) * 1.6 + zs * 0.012; if (w > zs + 0.05) { if (nb == 0) bh = (s0 + sd * pt).xy; nb += w - zs > 0.9 ? 3 : 1; } else if (nb < 3) nb = 0; if (w > zs + 0.02 && w - zs < th) { hit = true; float lo = pt, hi = t; for (int b = 0; b < 5; b++) { float m = (lo + hi) * 0.5; vec3 v = s0 + sd * m; if (1.0 / v.z > lin(textureLod(tD, v.xy, 0.0).r) + 0.015) hi = m; else lo = m; } if (uWater > 0.5) { vec3 v = s0 + sd * hi; if (1.0 / v.z - lin(textureLod(tD, v.xy, 0.0).r) > 0.05 + abs(w - pw) * 0.12) { hit = false; pt = t; pw = w; continue; } }      /* it only passed behind something thin (a tube under a canopy): go on, or the thing stands in the water as a tall block */ pt = hi; break; } pt = t; pw = w; }
+        vec3 s = s0 + sd * (hit ? pt : 1.0); if (!hit && tm >= 1.0 && textureLod(tD, s.xy, 0.0).r >= 1.0) hit = true; if (nb >= 3 && bh.x >= 0.0 && (!hit || textureLod(tD, s.xy, 0.0).r >= 1.0)) { hit = true; s = vec3(bh, max(s.z, 0.02)); }      // it went in through a door or under a roof and nobody saw it again: what was last seen in there, not the sky
+             // ran off into the open sky inside the picture
         if (hit) { vec2 e = smoothstep(vec2(0.0), vec2(0.035, 0.05), min(s.xy, 1.0 - s.xy)); got = e.x * e.y; col = min(textureLod(tC, s.xy, 0.0).rgb, vec3(mix(14.0, 3.0, uWater))); hd = abs(1.0 / s.z - a0.w) / max(0.15, abs(dot(R, normalize(vec3(uVP[0][3], uVP[1][3], uVP[2][3]))))); hd = min(hd, 60.0); } } }
     #endif
     if (got < 0.999) { float pd; vec3 pc = min(probe(P + vec3(0.0, 0.05, 0.0), R, clamp(log2(rough * uLod), 0.0, 5.0), pd), vec3(14.0)); col = mix(pc, col, got); hd = mix(pd, hd, got); }

@@ -15,6 +15,7 @@ import { drifts } from './drifts.js';
 import { zoneWork, zoneMarks } from './zone7-work.js';
 import { pools } from './pools.js';
 import { shakoWork, shakoAsh, SHAKO } from './near-yards.js';
+import { pickupHD } from './pickup-hd.js';
 import { ashWork, ashYards, lessAsh } from './ash-yards.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
@@ -176,7 +177,7 @@ export function buildOutskirts(w) {
   w.damp = { haze: 1, areas: [
       [-5, -165, 5, -128, 0.60], [-5, -128, 5, -64, 0.52], [-5, 34, 5, 56, 0.58], [-5, 64, 5, 165, 0.54], [-165, 56, 165, 64, 0.52], [-165, -48, -5, -40, 0.50], [5, -64, 165, -56, 0.52],                // roads
       [78, -76, 107, -64, 0.62], [94, 94, 116, 113.7, 0.62], [100, 65.3, 108, 94, 0.52],                                                                                                                  // car park, forecourt
-      [98.4, 30.3, 103.0, 32.5, 0.56, { pool: 1.3, dark: 1, shine: 1, keep: 0.6 }], [104.6, 31.4, 107.4, 33.0, 0.54, { pool: 1.4, dark: 1, shine: 1, keep: 0.6 }], [107.6, 35.4, 112.6, 37.4, 0.56, { pool: 1.4, dark: 1, shine: 1, keep: 0.6 }], [115.6, 29.4, 119.0, 31.2, 0.54, { pool: 1.3, dark: 1, shine: 1, keep: 0.6 }],      // 車庫前: in the ruts
+      [97.9, 31.6, 102.4, 34.2, 0.56, { pool: 1.3, dark: 1, shine: 1, keep: 0.6 }], [103.4, 28.3, 108.6, 31.6, 0.60, { pool: 1.4, dark: 1, shine: 1, keep: 0.6 }], [107.2, 32.6, 111.2, 35.6, 0.56, { pool: 1.4, dark: 1, shine: 1, keep: 0.6 }], [113.6, 35.2, 118.4, 38.2, 0.58, { pool: 1.3, dark: 1, shine: 1, keep: 0.6 }],      // 車庫前: in the ruts
       [-116, 8, -52, 52, 0.52, { yard: 1, edge: 6 }], [-134, -134, -90, -90, 0.50, { yard: 1, edge: 5 }], [92, -52, 118, -18, 0.48, { yard: 1, edge: 4 }], [-150, 109, -28, 111, 0.54, { y: 0.06, edge: 0.5 }],      // yards, between the tracks
       [-12.2, -2.4, -7.8, 2.6, 0.62, { y: 0.046, in: 1 }], [-11.6, 10.2, -7.4, 14.6, 0.58, { y: 0.046, in: 1 }], [-26, 9.6, -21, 14.6, 0.62, { y: 0.046, in: 1 }], [4.6, -1.8, 8.8, 2.8, 0.58, { y: 0.046, in: 1 }], [3.6, 10.4, 8.4, 15, 0.58, { y: 0.046, in: 1 }], [18.2, -1.6, 22.6, 2.8, 0.6, { y: 0.046, in: 1 }],   // under the skylights
       [-33, 23.4, 29, 34, 0.54, { yard: 1, edge: [2, 2, 2, 0.5] }], [-9, 33, 12, 41, 0.56, { yard: 1, edge: [3, 0.6, 3, 2] }],                                                                                                                                             // the southern yard of the warehouse, down to the drain
@@ -750,7 +751,7 @@ function garages(w, K) {
   // forecourt
   w.B(93, 0, 26.8, 129.5, 0.03, 38, 'asphalt', { collide: false, uvs: 0.12 });
   K.stain(0, 98, 30, 5, 5, 0.5); K.stain(0, 111, 29, 6, 4, 1.6); K.stain(0, 124, 31, 5, 6, 2.4); K.stain(2, 105, 33, 2.6, 14, PI / 2); K.stain(3, 118, 34, 6, 5, 0.8, 0.045, 0.3);
-  K.veh(118, 31.5, 3, 'pickup');
+  K.veh(118, 31.5, 3, 'pickup', { hd: pickupHD });
   K.veh(99.5, 34, 1, 'car', { wreck: true });
   for (const s of [-1.2, 1.2]) w.C(99.5 + s, 0, 34.9, 0.4, 0.3, 0.4, 'concrete', { collide: false });
   K.tyres(94.2, 28.5, 5); K.tyres(95, 28.2, 3); K.tyres(128.6, 28, 4);

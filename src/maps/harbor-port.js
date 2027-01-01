@@ -6,6 +6,7 @@
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
 import { plasticStrips, coldStock } from './cold-front.js';
+import { foamStacks, coldYard } from './close-work.js';
 import { portModels, portStyle, sitModel, facade, townLights, into } from './town-models.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
@@ -419,7 +420,7 @@ function coldStore(w, K, T) {
   w.B(22, 3.5, -68, 36, 3.65, -64.4, 'hb_corr', { color: '#7f8f96' }); for (const x of [22.3, 35.7]) w.C(x, 0, -64.6, 0.2, 3.5, 0.2, 'metal', { noNav: true });
   w.container(36.6, -58, 'z', 12.19, '#d8dcdc'); w.B(35.4, 0, -51.6, 37.8, 2.6, -50.4, 'paint', { color: '#8a8f92', surface: 'metal' });
   w.container(21.2, -57, 'z', 6.06, '#c9d2d4', 0, true);
-  T.fishbox(26, -65.4, 4); T.fishbox(27.2, -65.4, 3); T.crate(31.6, -65.6, 1.1);
+  w._foam = []; T.fishbox(26, -65.4, 4); T.fishbox(27.2, -65.4, 3); { const F = w._foam; w._foam = null; foamStacks(w, F); } coldYard(w); T.crate(31.6, -65.6, 1.1);
   // inside: packing hall (south), machine room (north-west), freezer (north-east, locked)
   w.wall('x', -86, 18, 26, 0, H, 0.3, 'hb_corr', [{ at: 22.5, w: 2, y0: 0, y1: 2.2 }], { color: '#aeb8ba' });
   for (const [x, z] of [[22, -74], [22, -79], [34.5, -74], [34.5, -79]]) { T.table(x, z, 3.0, 1.2, 0, 0.85); }

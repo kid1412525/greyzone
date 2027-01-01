@@ -36,11 +36,14 @@ export function coldFront(w, K, M, L) {
     B(a, 0.0, F + 0.05, b, 0.035, F + 0.09, '#4e4a42');
     // what runs down it
     const D = (x, y, len, wd, k, c, film) => M.spot('x', zf - 0.030, x, y - len * 0.42, wd, len * 0.62, 1, k, { film: film || RUSTS[c], rag: 0.8 });
-    for (let i = 0; i < 9; i++) D(a + 0.12 + (b - a - 0.24) * h(i, a), i < 3 ? 3.14 : i < 6 ? 2.20 : 1.16, 0.25 + 0.75 * h(i, a + 1), 0.022 + 0.05 * h(i, a + 2), 0.55 + 0.4 * h(i, 3), i % 4);
-    for (let i = 0; i < 6; i++) M.spot('x', zf - 0.018, a + 0.2 + (b - a - 0.4) * h(i, a + 7), 0.26 + 0.26 * h(i, 8), 0.12 + 0.2 * h(i, 9), 0.10 + 0.14 * h(i, 10), 1, 0.85, { film: RUSTS[i % 2], rag: 1.4 });
-    M.spot('x', zf - 0.028, (a + b) / 2, 0.86, (b - a) * 0.5, 0.16, 1, 0.75, { film: SALT, rag: 5 }); M.wall('x', zf - 0.018, a + 0.07, b - 0.07, 0.15, 0.5, 1, 0.55, 0);
+    const old = s > 0 ? 1 : 0.55;      // the left one caught the weather, the right one was painted over once
+    for (const y of [1.1975, 2.2375]) for (let i = 0; i < 6; i++) { const x = a + 0.16 + (b - a - 0.32) * i / 5; B(x - 0.011, y - 0.011, zf - 0.012, x + 0.011, y + 0.011, zf - 0.004, '#6a5646'); M.spot('x', zf - 0.029, x, y, 0.035, 0.035, 1, 0.8 * old, { film: RUSTS[3], rag: 0.8 }); if (h(i * 5 + y, a + 20) < 0.55 * old + 0.08) D(x, y - 0.01, 0.16 + 0.95 * h(i + y, a + 21) ** 2, 0.016 + 0.035 * h(i, a + 22), 0.95, Math.floor(4 * h(i + y, a + 23))); }
+    for (const [k, x] of [[1, a + 0.35], [0.5, b - 0.35]]) { D(x - 0.03, 3.12, (0.5 + 0.9 * k) * old, 0.05, 1, 0); D(x + 0.035, 3.12, 0.35 + 0.5 * k * old, 0.03, 0.9, 3); }
+    for (let i = 0, x = a; x < b - 0.02; i++) { const l = 0.05 + 0.16 * h(i, a + 30), q = (x - a) / (b - a), hh = (0.04 + 0.34 * h(i, a + 31) ** 2) * (s > 0 ? 0.5 + 1.1 * q : 1.15 - 0.9 * q); M.spot('x', zf - 0.005, x + l / 2, 0.08 + hh * 0.35, l * 0.85, hh, 1, 0.9, { film: RUSTS[i % 3 ? 3 : 1], rag: 1.0 }); x += l; }      // it eats its way up from the lower edge
+    for (let i = 0; i < 6; i++) M.spot('x', zf - 0.018, a + 0.2 + (b - a - 0.4) * h(i, a + 7), 0.26 + 0.26 * h(i, 8), 0.12 + 0.2 * h(i, 9), 0.10 + 0.14 * h(i, 10), 1, 0.8 * old, { film: RUSTS[i % 2 ? 1 : 3], rag: 1.4 });
+    M.spot('x', zf - 0.028, s > 0 ? a + 0.55 : b - 0.9, s > 0 ? 0.84 : 0.79, s > 0 ? 0.5 : 0.75, 0.13, 1, s > 0 ? 0.35 : 0.2, { film: SALT, rag: 5 }); M.wall('x', zf - 0.018, a + 0.07, b - 0.07, 0.15, 0.5, 1, 0.55, 0);
     M.spot('x', zf - 0.028, hx - s * 0.05, 1.40, 0.30, 0.34, 1, 0.45, { film: [0.055, 0.050, 0.042], rag: 1 });      // forty hands a day
-    T.wall('rust', 'x', zf - 0.030, s > 0 ? a : b - 0.5, s > 0 ? a + 0.5 : b, 1.9, 3.2, 1, 0.8, { flip: s < 0, tint: [0.80, 0.46, 0.26] });
+    if (s > 0) T.wall('rust', 'x', zf - 0.030, a + 0.02, a + 0.62, 1.25, 3.2, 1, 0.9, { tint: [0.80, 0.46, 0.26] }); else T.wall('rust', 'x', zf - 0.030, a + 0.3, a + 0.95, 0.72, 1.2, 1, 0.75, { flip: true, tint: [0.72, 0.42, 0.25] });
   }
 
   // --- condensing units, on brackets above head height; lagged pipes to the roof and along under the eaves
