@@ -50,8 +50,11 @@ export function foundDiamond(profile, item) {
   const o = profile.econ?.open;
   if (!o || item?.id !== DIAMOND_ID || o.uid !== item.uid || o.seen) return false;
   const d = ensureDia(profile);
+  const m = mark(profile), prev = d.last?.found || (d.found === 0 ? null : d.first.found);
   o.seen = true; d.found++;
-  d.first.found ||= mark(profile);
+  o.gap = prev?.raids ? Math.max(0, m.raids - prev.raids) : null;   // 前の発見から何回目の出撃か
+  d.first.found ||= m;
+  d.last = { ...d.last, found: m };
   return true;
 }
 
@@ -64,8 +67,9 @@ export function endDiamond(profile, status, carried, secured = new Set()) {
   if (!o?.uid || !carried.has(o.uid)) return null;
   const d = ensureDia(profile), m = mark(profile);
   d.got++; d.first.got ||= m;
-  if (status === 'survived') { const first = !d.first.out; d.out++; d.first.out ||= m; return { out: true, first }; }
-  if (secured.has(o.uid)) { d.saved++; return { saved: true }; }
+  const note = (how) => { d.log = [...(d.log || []), { ...m, how, gap: o.gap ?? null }].slice(-LOG_MAX); };   // 獲得日時・マップ・難度の控え
+  if (status === 'survived') { const first = !d.first.out; d.out++; d.first.out ||= m; note('out'); return { out: true, first }; }
+  if (secured.has(o.uid)) { d.saved++; note('saved'); return { saved: true }; }
   return { lost: true };
 }
 
@@ -73,8 +77,27 @@ export function endDiamond(profile, status, carried, secured = new Set()) {
 export const saveFound = (profile) => profile.patchSave?.((o) => {
   if (!o.econ) return;
   o.econ.dia = JSON.parse(JSON.stringify(profile.econ.dia));
-  if (o.econ.open) o.econ.open.seen = true;
+  if (o.econ.open) { o.econ.open.seen = true; o.econ.open.gap = profile.econ.open?.gap ?? null; }
 });
+
+const LOG_MAX = 30;
+/** 記録の欄を表示用にまとめる。古いセーブ（欄が無い）でも動く。 */
+export function diamondStats(profile) {
+  const d = profile?.econ?.dia || {}, first = d.first || {}, raids = profile?.stats?.raids || 0;
+  const found = d.found || 0, out = d.out || 0;
+  const last = d.last?.found || (found === 1 ? first.found : null);
+  return {
+    found, out, saved: d.saved || 0,
+    outAll: Math.max(out, profile?.stats?.diamonds || 0),   // この記録より前に持ち帰った分も含める
+    before: !!first.found?.pre,
+    rate: found ? Math.min(1, out / found) : null,
+    firstRaids: first.found?.raids ?? null,
+    sinceLast: last?.raids ? Math.max(0, raids - last.raids) : null,
+    ever: !!(found || out || first.found || first.out || profile?.stats?.diamonds > 0),
+    brought: !!(out || first.out || profile?.stats?.diamonds > 0),
+    log: Array.isArray(d.log) ? d.log : [],
+  };
+}
 
 /** 右上の細い帯を2秒。操作も視界も止めない。 */
 export function diamondBanner(doc = globalThis.document) {
