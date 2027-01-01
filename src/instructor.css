@@ -1,0 +1,53 @@
+/* 教官の通信枠・訓練の一覧・訓練後の確認 */
+.npc-radio { position: fixed; display: flex; gap: 10px; box-sizing: border-box; width: min(360px, 44vw); padding: 10px 12px; background: rgba(9, 10, 12, .86); border-left: 3px solid #d9b56a; color: #e9e5d9; font-size: 14px; line-height: 1.55; pointer-events: none; z-index: 40; }
+.npc-radio.raid { left: 18px; top: 120px; }
+.npc-radio.train { left: 18px; top: 96px; z-index: 9100; }
+/* 持ち物を開いている間は、品の枠を隠さないように右下へ細く出す */
+.npc-radio.train.in-inv { left: auto; right: 10px; top: auto; bottom: 36px; width: min(330px, 26vw); }
+.npc-radio.train.in-inv .npc-face { display: none; }
+.npc-face { flex: none; width: 60px; height: 60px; display: grid; place-items: center; background: #1a1d21; border: 1px solid #6b5a33; color: #d9b56a; overflow: hidden; }
+.npc-face svg { width: 48px; height: 48px; }
+.npc-face img { width: 100%; height: 100%; object-fit: cover; }
+.npc-body { flex: 1; min-width: 0; }
+.npc-head { display: flex; align-items: baseline; gap: 8px; }
+.npc-head b { font-size: 14px; color: #d9b56a; letter-spacing: .08em; }
+.npc-head i { font-style: normal; font-size: 13px; color: #a7a08e; }
+.npc-head em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; font-size: 14px; color: #f3ead0; }
+.npc-line { margin: 4px 0; font-size: 15px; color: #fff; }
+.npc-goal { margin-top: 4px; padding: 5px 8px; background: rgba(217, 181, 106, .13); border: 1px solid rgba(217, 181, 106, .45); color: #fff3cf; }
+.npc-foot { margin-top: 5px; font-size: 13px; color: #a7a08e; }
+.npc-foot:empty { display: none; }
+.npc-novoice { display: block; }
+.npc-radio kbd, .npc-dlg kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin: 0 2px; border: 1px solid #6a6150; border-bottom-width: 2px; border-radius: 3px; background: #22252a; color: #f2e6c4; font: 600 13px/1.5 var(--gz-mono, monospace); text-align: center; }
+.npc-btns { display: none; gap: 8px; margin-top: 6px; pointer-events: auto; }
+html.gz-touch .npc-btns { display: flex; }
+.npc-btns button, .npc-dlg button { min-height: 36px; padding: 6px 14px; background: #22262a; color: #eae6da; border: 1px solid #4a4a4a; font: inherit; font-size: 14px; cursor: pointer; }
+.npc-btns button:hover, .npc-dlg button:hover, .npc-dlg button:focus-visible { border-color: #d9b56a; }
+.npc-dlg button.pri { background: #d9b56a; border-color: #d9b56a; color: #17120a; font-weight: 700; }
+
+/* 練習中: 射撃場の計器は隠し、脱出地点の一覧は出す */
+body.gz-training .gz-rg-hud { display: none; }
+body.gz-training #hud .h-extracts { display: block !important; }
+
+.npc-veil { position: fixed; inset: 0; z-index: 9200; display: grid; place-items: center; background: rgba(4, 5, 7, .74); }
+.npc-dlg { box-sizing: border-box; width: min(640px, 94vw); max-height: 92vh; overflow: auto; padding: 16px 20px; background: #131619; border: 1px solid #5a4a26; border-top: 3px solid #d9b56a; color: #e6e2d4; font-size: 14px; line-height: 1.6; }
+.npc-dlg h3 { margin: 0; font-size: 20px; color: #d9b56a; }
+.npc-dlg .npc-top { display: flex; gap: 12px; align-items: center; }
+.npc-dlg p { margin: 8px 0; }
+.npc-dlg ol { columns: 2; margin: 8px 0; padding-left: 22px; }
+.npc-dlg li.ok { color: #8cc56c; }
+.npc-dlg li.ok::after { content: ' ✓'; }
+.npc-dlg table { width: 100%; border-collapse: collapse; }
+.npc-dlg td { padding: 3px 0; border-bottom: 1px solid #2a2e33; }
+.npc-dlg td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.npc-dlg .npc-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.npc-dlg .npc-row .left { margin-right: auto; }
+.npc-set-note { display: block; color: var(--gz-dim, #999); font-size: 13px; }
+@media (max-height: 520px) {
+  .npc-radio { font-size: 13px; padding: 6px 8px; }
+  .npc-radio.train, .npc-radio.raid { top: 64px; left: 10px; width: 300px; }
+  .npc-radio.train.in-inv { top: auto; left: auto; bottom: 6px; width: 240px; }
+  .npc-face { width: 40px; height: 40px; } .npc-face svg { width: 32px; height: 32px; }
+  .npc-line { font-size: 13px; } .npc-novoice { display: none; }
+  .npc-dlg ol { columns: 3; }
+}
