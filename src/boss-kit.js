@@ -182,6 +182,8 @@ export function bolt(g, color, { n = 22, jag = 0.045, w = 0.16 } = {}) {
 }
 
 // ---------------------------------------------------------------- places round his post
+/** sites(), once he stands on his floor (somebody who has just come into the world still falls to it); null = not yet. c.laid remembers it. */
+export function layOnce(c, g, b, dt, n, o) { if (c.laid) return null; c.layT = (c.layT ?? 0.6) - dt; if (c.layT > 0) return null; c.layT = 1; const L = sites(g, b, n, o); if (L.length < Math.min(2, n) && (c.layN = (c.layN || 0) + 1) < 5) return null; c.laid = true; return L; }
 /** Up to n open, flat places r0 … r1 metres from where he lives, `gap` metres apart and not beside the player. open: how many of 8 directions have to be free for 8 m. */
 export function sites(g, b, n, { r0 = 6, r1 = 22, gap = 7, open = 4, dy = 2.5, tries = 320 } = {}) {
   const nav = b.mgr.nav, H = b.home || b.pos, L = []; for (let i = 0; i < tries && L.length < n; i++) {

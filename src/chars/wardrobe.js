@@ -224,6 +224,12 @@ export const LOOK = {
   magnet: (b) => suitOutfit(b),
   /** 「天秤」: a violet black suit with pale seams (the two masses: boss-tenbin.js); his men in slate violet. */
   balance: (b) => suitOutfit(b),
+  /** 「不知火」: a fireman of the old town: quilted coat in indigo and soot, hood of the same cloth, a red band (his standard: boss-shiranui.js); his men in dark blue with red bands. */
+  brigade(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#27303c', pants: '#22282f', gloves: '#5a4a34', armour: '#3a3a36', helmet: '#4a2620', rig: '#3a342c', bag: '#4a4236', band: '#a83220', both: true, boots: '#1e1b18', noHat: true, high: 1, body: { build: { strong: 2, mid: 1, square: 1 }, dirt: [0.7, 1] } }); if (!o.has) o.list.push(p('hood', '#232b36')); o.list.push(p('facecloth', '#7a2a1e')); return o; }
+    const o = soldier(b, r, { face: 'face_e', top: '#1d2634', pants: '#1a2029', gloves: '#6a5232', armour: '#33261f', noHelmet: true, noHat: true, noBag: true, band: '#b23420', both: true, boots: '#1a1714', high: 1, body: { build: [1.08, { wide: 1.15, chest: [1.15, 1.12], belly: [1.08, 1.14], hips: [1.06, 1.06], arm: 1.16, leg: 1.10, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.75, 0.9], more: { wide: 1.5, lean: -0.02, kneel: 0 } } });
+    o.list.push(p('cape', { 1: '#561a11', 2: '#14161b' }), p('beard', hair('#37322c', 0.5)), p('scarf', '#d0c4a4')); return o;
+  },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }

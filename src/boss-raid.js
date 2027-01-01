@@ -27,6 +27,7 @@ import './boss-raicho.js';      // 北方研究施設: 送電技師「雷鳥」
 import './boss-yako.js';        // 灰浦港: 灯台守「夜光」
 import './boss-rashin.js';      // 宇宙基地: 磁場技師「羅針」
 import './boss-tenbin.js';      // 宇宙基地: 重力技師「天秤」
+import './boss-shiranui.js';    // 霧ヶ崎旧市街: 火消し頭「不知火」
 import './boss-shape.js';     // the large shape that tells a boss from his escorts
 import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
@@ -64,7 +65,7 @@ const TIER_NOTE = {
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei', 'w_mrad', 'w_kb'];
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'kur'], harbor: ['fka', 'yak'], dam: ['skm', 'kur'], space: ['ori', 'rsn', 'tnb'] };   // no two maps have the same three; exactly two = always these
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn'], harbor: ['fka', 'yak'], dam: ['skm', 'kur'], space: ['ori', 'rsn', 'tnb'] };   // no two maps have the same three; exactly two = always these
 const GUEST_SPOTS = {   // ground spots for squads brought onto a map that isn't theirs
   facility: [{ x: -80, z: 12 }, { x: 62, z: 24 }, { x: -78, z: -39 }, { x: 78, z: 80 }, { x: 56, z: -96 }],
   metro: [{ x: -29, z: 32 }, { x: 41, z: 29 }, { x: 73, z: 31 }, { x: -36, z: -20 }, { x: 74, z: -24 }],

@@ -895,6 +895,10 @@ const LOOT = {
   l_tenbin: () => svg(50, 50, `
     <defs><radialGradient id="gzTnb" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#8a8ac0"/><stop offset=".35" stop-color="#34344e"/><stop offset="1" stop-color="#0c0c14"/></radialGradient></defs><circle cx="25" cy="23" r="15" fill="url(#gzTnb)"/><ellipse cx="25" cy="23" rx="21" ry="6" fill="none" stroke="#a9a4e0" stroke-width="1.8" transform="rotate(-18 25 23)"/><path d="M11 18 a15 15 0 0 1 28 0" fill="none"/>
     <path d="M16 17 a11 11 0 0 1 6 -5" stroke="#d8d8ff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 42 h20 l3 5 h-26z" fill="#7d8286"/><path d="M25 38.5 v4" stroke="#7d8286" stroke-width="3"/>`),
+  // 「不知火」の遺品 (霧ヶ崎旧市街 boss, src/boss-shiranui.js)
+  l_shiranui: () => svg(50, 50, `
+    <path d="M25 30 v18" stroke="#6a4526" stroke-width="3"/><path d="M25 3 l7 7 l-7 7 l-7 -7z" fill="#e6dcc2"/><path d="M25 3 l7 7 l-7 7 l-7 -7z" fill="none" stroke="#2a2622" stroke-width="1.4"/><circle cx="25" cy="10" r="2.6" fill="#a8321e"/><rect x="12" y="17" width="26" height="5" rx="1.5" fill="#2a2622"/><rect x="12" y="18.6" width="26" height="1.6" fill="#a8321e"/>
+    <g fill="#e6dcc2"><path d="M12.5 22 h3.2 l-1 17 h-3.4z"/><path d="M17 22 h3.2 l-.6 19 h-3.4z"/><path d="M21.6 22 h3 v20 h-3.4z"/><path d="M26 22 h3 l.6 20 h-3.4z"/><path d="M30.4 22 h3.2 l1 19 h-3.4z"/><path d="M34.8 22 h2.8 l1.6 17 h-3.4z"/></g><path d="M12 35 l3 .4 M20 38 h3 M31 38 h3.4" stroke="#b89a6a" stroke-width="2.4" opacity=".7"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
