@@ -653,7 +653,7 @@ export class Weather {
     const amp = this.isNight ? 3.2 : this.opts.time === 'dusk' ? 1.6 : 1;
     const eye = this.updateEye(dt, g.camera);
     g.renderer.toneMappingExposure = P.exposure * lerp(1, amp, this.nvgK) * eye;
-    this.setVMLight(P.vm / eye * lerp(1, this.isNight ? 2.5 : 1, this.nvgK) + (g.tac?.light && this.isNight ? 0.12 : 0));
+    this.setVMLight(P.vm / eye * lerp(1, this.isNight ? 2.5 : 1, this.nvgK) + (g.tac?.light && this.isNight ? 0.12 : 0) + (this.isNight && g.world?.roomLight?.hand ? g.world.roomLight.hand * EYE.in.value * (1 - this.nvgK) * (g.world.indoorLights?.power ?? 1) : 0));      // roomLight.hand: a lit room lights the hands too, or the floor between the arms stands out as a white lump
   }
 
   // -------------------------------------------------------------- per-frame

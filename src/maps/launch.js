@@ -65,7 +65,7 @@ export function buildLaunch(w) {
   w.skyFill = 0.30; w.sunReach = 175;      // a low hard sun: warm where it falls, blue in the shade, shadows as long as the tower asks for
   w.skyOver = { 'night/clear': { hemi: 1.55, sunI: 0.95, hemiSky: '#7f98c4', hemiGround: '#4a4a48' }, 'day/clear': { sun: '#ffe3c0', sunI: 3.55, hemiSky: '#8fb2e4', hemiGround: '#6a5946', hemi: 0.86, env: 0.30, exposure: 0.98, vm: 1.0 }, night: { top: '#050a14', horizon: '#2c3a4e', fog: '#161d28', bg: '#161d28', clearHorizon: '#30435e', clearFog: '#1a2430', hemi: 0.62 } };
   w.sunOver = { day: { sunDir: [0.66, 0.38, 0.50], skySun: [0.66, 0.26, 0.50] }, dusk: { sunDir: [-0.80, 0.16, 0.42], skySun: [-0.80, 0.07, 0.42] } };
-  w.roomLight = { amb: 0.52, min: 0.85, soft: 0.85, panel: [0.55, 0.42], spill: 0.30, back: 0.050, hand: 2.6, body: 0.62, bounce: 1.7 };      // rooms: islands of light under the fittings that burn, dusk between them
+  w.roomLight = { amb: 0.52, min: 0.85, soft: 0.85, panel: [0.55, 0.42], spill: 0.30, back: 0.050, hand: 0.85, body: 0.62, bounce: 1.7 };      // rooms: islands of light under the fittings that burn, dusk between them
   const heard = w.props.on ? footprints(w) : null; floors(w);
   ground(w, K);
   buildPad(w, K, T, rt);
