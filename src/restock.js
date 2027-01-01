@@ -6,7 +6,7 @@
 // 値段・解放条件・1日の上限・修理代は traders.js / econ-funds.js / repair.js のものをそのまま使う。
 // 下見は複製したプロフィールで本番と同じ処理を通すので、確認画面の額と実行が食い違わない。
 // ============================================================
-import { spend, purchase, buyRoom, notePurchase, RED_GUNS } from './econ-funds.js';
+import { spend, buyRoom, notePurchase, RED_GUNS } from './econ-funds.js';
 import { ITEMS, def } from './items.js';
 import { Profile, newItem, SLOTS } from './inventory.js';
 import { wstats } from './mods.js';
@@ -15,7 +15,7 @@ import { nestAllowed } from './container-rules.js';
 import { stashGrids } from './stash-box.js';
 import { playerLevel } from './progress.js';
 import { rarityColor, rarityOf } from './rarity.js';
-import { bestOffer, traderLocked, bestUnit, ensureTraders } from './traders.js';
+import { bestOffer, traderLocked, bestUnit, ensureTraders, recordTrade } from './traders.js';
 import { capOf, repairQuote, repairItem, benchLv } from './repair.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -102,7 +102,15 @@ function stow(p, id, n, inst = null) {
   return n - left;
 }
 
+// 商人の取引額は全部買い終えてから積む。途中で信頼度が上がると、確認画面で「未解放」だった品まで買えてしまう。
 function runRestock(p, no, dry) {
+  const trades = [];
+  const res = restockBody(p, no, dry, trades);
+  for (const [tid, cost] of trades) recordTrade(p, tid, cost);
+  return res;
+}
+
+function restockBody(p, no, dry, trades) {
   const res = { lines: [], declined: [], skipped: [], cost: 0 };
   /** n 個まで買って give(k) で渡す。give が受け取れた分だけ支払う。 */
   const buy = (id, n, give, line) => {
@@ -119,7 +127,7 @@ function runRestock(p, no, dry) {
     if (!k) return;
     const cost = k * unit;
     if (dry) { spend(p, cost, 'dry'); notePurchase(p, id, k); }
-    else purchase(p, { id, n: k, cost, tid: o.tid });
+    else { spend(p, cost, 'buy'); notePurchase(p, id, k); if (o.tid) trades.push([o.tid, cost]); }
     line.bought += k; line.cost += cost; res.cost += cost;
   };
   const push = (line) => { if (line.stash + line.bought > 0) res.lines.push(line); };

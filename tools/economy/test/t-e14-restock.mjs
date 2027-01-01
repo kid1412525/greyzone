@@ -125,4 +125,18 @@ await test('倉庫が満杯で受取箱行きになる購入は、下見の toMa
   assert.ok(q.cost > 0 && q.toMail > 0);
   assert.equal(p.money, 5000000);
 });
+await test('信頼度の境目の直前でも、確認画面の額のとおりに請求される（未解放の品は買わない）', () => {
+  const setup = () => {
+    const p = prof(1, 60);
+    p.money = 5000000; p.stash = new Inv.Grid(10, 18); p.pockets = new Inv.Grid(5, 1);
+    p.equip.primary = Inv.newItem('w_kr556', { loaded: 0, ammoType: 'a_556fmj' });
+    p.equip.secondary = Inv.newItem('w_lr84', { loaded: 0, ammoType: 'a_84ap' });
+    p.equip.rig = Inv.newItem('rig_assault');
+    p.traders.buy[T.bestOffer('a_556fmj', p).tid] = 69000;
+    return p;
+  };
+  const p = setup(), plan = R.restockPlan(p), money = p.money, r = R.restockApply(p);
+  assert.equal(r.cost, plan.cost);
+  assert.equal(money - p.money, plan.cost);
+});
 done('E14 補充と修理');

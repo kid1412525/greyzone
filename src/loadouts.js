@@ -10,7 +10,7 @@
 //    summary shown before buying is exactly what the real run will do.
 // Pure logic — no DOM. Stored in profile.loadouts (inventory.js Profile).
 // ============================================================
-import { spend, purchase, buyRoom, notePurchase } from './econ-funds.js';
+import { spend, buyRoom, notePurchase } from './econ-funds.js';
 import { takeTop, isMixed } from './mag-mix.js';
 import { ITEMS, def } from './items.js';
 import { Profile, newItem, newStacks, SLOTS, slotAccepts, ownsMelee } from './inventory.js';
@@ -124,7 +124,15 @@ export const buyKey = (id, what) => `${what}|${id}`;
 export const slotKey = (slot) => `slot|${slot}`;
 export const supplyKey = (id) => `sup|${id}`;
 
+// 商人の取引額は全部買い終えてから積む（途中で信頼度が上がると、下見より多く買えてしまう）。
 function run(p, lo, dry = false, no = null) {
+  const trades = [];
+  const out = runBody(p, lo, dry, no, trades);
+  for (const [tid, cost] of trades) recordTrade(p, tid, cost);
+  return out;
+}
+
+function runBody(p, lo, dry, no, trades) {
   const res = { ok: true, bought: [], skipped: [], declined: [], cost: 0, toMail: 0 };
   const limbo = [];                          // detached items waiting for a home
   const prevSlot = {};                       // uid → slot it was equipped in
@@ -141,7 +149,7 @@ function run(p, lo, dry = false, no = null) {
     if (k <= 0) return 0;
     res.cost += k * u;
     if (dry) { spend(p, k * u, 'dry'); notePurchase(p, id, k); }   // 下見は複製したプロフィール: 枠も取引額も動かさない
-    else purchase(p, { id, n: k, cost: k * u, tid: o.tid });
+    else { spend(p, k * u, 'buy'); notePurchase(p, id, k); if (o.tid) trades.push([o.tid, k * u]); }
     const prev = res.bought.find((b) => b.id === id && b.what === what);
     if (prev) { prev.n += k; prev.cost += k * u; } else res.bought.push({ id, n: k, cost: k * u, what });
     return k;
