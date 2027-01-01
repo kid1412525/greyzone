@@ -9,7 +9,7 @@ import { SKINS } from './skins.js';
 import { mailPush } from './base.js';
 
 /** Relics of the bosses (any of them counts as 遺品). */
-export const RELICS = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_rashin', 'l_yako', 'l_raicho'];
+export const RELICS = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_tenbin', 'l_rashin', 'l_yako', 'l_raicho'];
 /** give: item | skin | decor. need: [id, n]; id 'relic' = any relic. */
 export const FORGE = [
   { id: 'f_rasetsu', item: 'w_rasetsu', need: [['w_kongo', 1], ['l_kongo', 1], ['l_bossmedal', 4]] },

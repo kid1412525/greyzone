@@ -438,6 +438,7 @@ export const ITEMS = {
   bp_raicho: { name: '絶縁工具背嚢「雷鳥」', short: '雷鳥', type: 'backpack', gw: 8, gh: 7, w: 3, h: 2, price: 1700000, look: 'carbon', color: '#c9c4b4', noTrade: true, bossOnly: true, desc: '送電技師「雷鳥」が碍子と変圧器を背負っていた絶縁殻の背嚢。中は乾いていて静電気ひとつ寄せつけず、荷を入れても足取りが鈍らない。【ボス限定】' },   // 北方研究施設 (boss-raicho.js)
   bp_yako: { name: '灯器背負箱「夜光」', short: '夜光', type: 'backpack', gw: 7, gh: 9, w: 2, h: 3, price: 1850000, look: 'frame', color: '#8f7a3c', noTrade: true, bossOnly: true, desc: '灯台守「夜光」が灯器を背負って磯を歩いた真鍮枠の背負箱。潮を被っても中は乾いたままで、縦に長い荷も倒れない。【ボス限定】' },   // 灰浦港 (boss-yako.js)
   bp_rashin: { name: '磁気遮蔽コンテナ「羅針」', short: '羅針', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 2000000, look: 'carbon', color: '#8a3a34', noTrade: true, bossOnly: true, desc: '磁場技師「羅針」が観測機器を守っていた遮蔽コンテナ。中の物は磁気にも塵にも触れない。角張った造りで、隙間なく詰められる。【ボス限定】' },   // 宇宙基地 (boss-rashin.js)
+  bp_tenbin: { name: '釣合い背嚢「天秤」', short: '天秤', type: 'backpack', gw: 9, gh: 7, w: 3, h: 2, price: 2000000, speed: 0.02, look: 'assault', color: '#4a4a66', noTrade: true, bossOnly: true, desc: '重力技師「天秤」が二つの質量球を釣り合わせていた背嚢。底の小さな釣合い錘が荷の重さを逃がし、背負うとかえって足が軽い。【ボス限定】' },   // 宇宙基地 (boss-tenbin.js)
 
   // ---------------- weapon attachments (type 'mod'; slot: sight | muzzle | grip | mag) ----------------
   md_prism: { name: '2倍プリズムサイト', short: 'Prism', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle', 'dmr'], adsZoom: 2.1, spread: 0.93, scope: false, model: 'prism', w: 1, h: 1, price: 19000, color: '#3a3e42', desc: '低倍率のプリズムサイト。近〜中距離で狙いやすい。' },
@@ -638,6 +639,7 @@ export const ITEMS = {
   l_raicho: { name: '「雷鳥」の碍子', short: '碍子', type: 'loot', w: 1, h: 2, price: 420000, bossOnly: true, color: '#8a4a2a', desc: '送電技師「雷鳥」が最初に登った鉄塔から外した、飴色の磁器の碍子。笠の裏に、停電のなかった日数が「正」の字で彫られている。最後の一画が足りない。【ボス限定】' },   // 北方研究施設 (boss-raicho.js)
   l_yako: { name: '「夜光」の灯器レンズ', short: '灯器レンズ', type: 'loot', w: 2, h: 2, price: 440000, bossOnly: true, color: '#c8a84a', desc: '灯台守「夜光」が磨き続けた、輪を重ねた厚い硝子のレンズ。息を吹きかけると、二十海里先まで届いた夜の数だけ、拭き跡が浮かび上がる。【ボス限定】' },   // 灰浦港 (boss-yako.js)
   l_rashin: { name: '「羅針」の磁針盤', short: '磁針盤', type: 'loot', w: 2, h: 2, price: 470000, bossOnly: true, color: '#b8433a', desc: '磁場技師「羅針」が地球から持ってきた船用の磁針盤。磁場のない月面では北を指さない。それでも針は、いつも同じ青い星の方を向いていた。【ボス限定】' },   // 宇宙基地 (boss-rashin.js)
+  l_tenbin: { name: '「天秤」の質量球', short: '質量球', type: 'loot', w: 2, h: 2, price: 480000, bossOnly: true, color: '#5a5a8a', desc: '重力技師「天秤」の肩に浮かんでいた黒い球の片方。手の平に載る大きさなのに、置く場所によって重さが変わる。もう片方は見つかっていない。【ボス限定】' },   // 宇宙基地 (boss-tenbin.js)
   l_bossmedal: { name: '灰域討伐章', short: '討伐章', type: 'loot', w: 1, h: 2, price: 380000, bossOnly: true, color: '#d9a441', desc: 'ボスレイドで区域の首領をすべて討ち取った者に与えられる記章。好事家が高値で買い取る。【ボスレイド報酬】' },
   hm_kongo: { name: '重装面頬「金剛面」', short: '金剛面', type: 'helmet', armorClass: 6, maxDur: 70, w: 2, h: 2, price: 230000, speed: -0.04, noTrade: true, bossOnly: true, color: '#3a3d33', desc: '重装兵「金剛」の一体型フェイスシールド付き重ヘルメット。顔面まで最高等級の防護。【ボス限定】' },
   // ---- 至宝 (赤) gear: boss-raid 機密/極秘 rewards + very rare cache drops. Not sold by traders / market. ----

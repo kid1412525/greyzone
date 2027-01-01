@@ -222,6 +222,8 @@ export const LOOK = {
   },
   /** 「羅針」: an iron grey suit, red hood and gloves, the colours of a magnet (plates and needle: boss-rashin.js); his men in grey with red and white. */
   magnet: (b) => suitOutfit(b),
+  /** 「天秤」: a violet black suit with pale seams (the two masses: boss-tenbin.js); his men in slate violet. */
+  balance: (b) => suitOutfit(b),
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }
@@ -243,12 +245,16 @@ Object.assign(EVA, {      // 「羅針」 and his men (LOOK.magnet)
   magnet: { 1: '#2f343a', 2: '#8f2a22', 3: '#2a2e33', 4: '#1d1f21', 5: '#8f2a22', 6: '#a9a596', 7: '#8f2a22', 8: '#8f9290', visor: '#8d98a0', lamp: '#ffb0a0' },
   filing: { 1: '#5c5f62', 2: '#7c2a24', 3: '#505356', 4: '#2e2d2c', 5: '#2e2d2c', 6: '#9a2c24', 7: '#a5a39a', 8: '#6e6a60', visor: '#5a6068', lamp: '#ffb0a0' },
 });
+Object.assign(EVA, {      // 「天秤」 and his men (LOOK.balance)
+  balance: { 1: '#2c2a44', 2: '#3a3856', 3: '#26243a', 4: '#191824', 5: '#a9a6bc', 6: '#a9a6bc', 7: '#34324e', 8: '#7d8286', visor: '#6a5aa8', lamp: '#b8b0ff' },
+  counter: { 1: '#4a4860', 2: '#3a3a48', 3: '#424056', 4: '#26252e', 5: '#26252e', 6: '#8f8cb0', 7: '#5a586e', 8: '#6e6a70', visor: '#3c3850', lamp: '#b8b0ff' },
+});
 /** The suits of drifters are put together from what was lying around: every one another mixture of grey and ochre. */
 const PATCH = ['#8b867a', '#7a6338', '#6d6a62', '#8f8268', '#5f5a50', '#86703f'];
 /** Parts of a suit in one of the colour sets. lit: lamps on. r: mixes the pieces (drifters). */
 export function suitParts(k, lit = true, r = null) { const c = { ...(EVA[k] || EVA.none) }; if (r && k === 'scav') { const a = PATCH.map((v) => [r(), v]).sort((x, y) => x[0] - y[0]).map((e) => e[1]); [c[1], c[3], c[7], c[5], c[2]] = a; } c[3] = shade(c[1], 0.93); const q = (n, t) => ({ ...p(n, t), units: 1 }), z = {}; for (let i = 1; i < 10; i++) if (c[i]) z[i] = c[i]; const m = [6].filter(() => k === 'guard' || k === 'pmc' || k === 'player' || k === 'escort'); for (const i of m) z[i] = cloth(c[i]).all; const list = [p('b_eva', z), p('eva_limbs', z), p('eva_fit', z), q('eva_visor', c.visor), q('eva_lamp', lit ? c.lamp : '#0c0c0d')]; if (k === 'boss') list.push(q('eva_ring', lit ? '#6e0a03' : '#1a0504')); return list; }
 /** Looks that are suits: [the boss, his escorts]. */
-const SUITS = { magnet: ['magnet', 'filing'], weaver: ['weaver', 'weft'] };
+const SUITS = { balance: ['balance', 'counter'], magnet: ['magnet', 'filing'], weaver: ['weaver', 'weft'] };
 export const suitKind = (b) => (SUITS[b.ctl?.squad?.def?.look] ? SUITS[b.ctl.squad.def.look][b.K?.boss ? 0 : 1] : b.K?.boss ? 'boss' : b.escortOf || /gesshoku/.test(b.kind || '') ? 'escort' : b.kind === 'guard' ? 'guard' : EVA[b.faction] ? b.faction : 'scav');
 export function suitOutfit(b) { const k = suitKind(b), r = rng((b.id || 1) * 3 + 1), o = { bind: 'eva', list: suitParts(k, true, r) }; o.scale = k === 'boss' ? 1.06 : +rr(r, 0.965, 1.03).toFixed(3); o.style = { ...STAND[any(r, k === 'scav' ? { cradle: 2, side: 1, hang: 1 } : { ready: 2, port: 1, hang: 1 })](r), kneel: Math.floor(r() * 3), ...(k === 'scav' ? { lean: 0.10, neck: 0 } : { neck: 0 }) }; o.list[0].life = [k === 'scav' ? 0.8 : k === 'boss' ? 0.2 : 0.4, r()]; return o; }
 LOOK.eva = suitOutfit;

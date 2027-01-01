@@ -891,6 +891,10 @@ const LOOT = {
   l_rashin: () => svg(50, 50, `
     <circle cx="25" cy="25" r="21" fill="#4a4e54"/><circle cx="25" cy="25" r="21" fill="none" stroke="#b9bec2" stroke-width="2"/><circle cx="25" cy="25" r="16.5" fill="#e0dccf"/><g stroke="#3a3c40" stroke-width="1.6"><path d="M25 9.6 v4 M25 36.4 v4 M9.6 25 h4 M36.4 25 h4"/></g><g stroke="#8a8c90" stroke-width="1"><path d="M14 14 l2 2 M36 14 l-2 2 M14 36 l2 -2 M36 36 l-2 -2"/></g>
     <g transform="rotate(32 25 25)"><path d="M25 11 l4 14 h-8z" fill="#b8332a"/><path d="M25 39 l4 -14 h-8z" fill="#5a6068"/></g><circle cx="25" cy="25" r="2.4" fill="#d8bc6a"/><path d="M12 19 a14 14 0 0 1 8 -8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`),
+  // 「天秤」の遺品 (宇宙基地 boss, src/boss-tenbin.js)
+  l_tenbin: () => svg(50, 50, `
+    <defs><radialGradient id="gzTnb" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#8a8ac0"/><stop offset=".35" stop-color="#34344e"/><stop offset="1" stop-color="#0c0c14"/></radialGradient></defs><circle cx="25" cy="23" r="15" fill="url(#gzTnb)"/><ellipse cx="25" cy="23" rx="21" ry="6" fill="none" stroke="#a9a4e0" stroke-width="1.8" transform="rotate(-18 25 23)"/><path d="M11 18 a15 15 0 0 1 28 0" fill="none"/>
+    <path d="M16 17 a11 11 0 0 1 6 -5" stroke="#d8d8ff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 42 h20 l3 5 h-26z" fill="#7d8286"/><path d="M25 38.5 v4" stroke="#7d8286" stroke-width="3"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
