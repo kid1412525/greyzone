@@ -47,7 +47,7 @@ await test('装備セット: 下見は枠を減らさず、本番は上限まで
   assert.ok(again.skipped.some((s) => s.id === 'w_m7' && s.why === '本日の購入上限'));
 });
 await test('品を買う画面はすべて purchase を通る（支払いの行を列挙）', () => {
-  const files = ['ui/hideout.js', 'ui/traders-ui.js', 'ui/equip-pick.js', 'ui/inventory-ui.js', 'ui/tasks-ui.js', 'loadouts.js'];
+  const files = ['ui/hideout.js', 'ui/traders-ui.js', 'ui/equip-pick.js', 'ui/inventory-ui.js', 'ui/tasks-ui.js', 'loadouts.js', 'restock.js'];
   for (const f of files) {
     const s = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
     assert.ok(/purchase\(/.test(s) && /buyRoom\(/.test(s), f);

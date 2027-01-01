@@ -11,11 +11,13 @@ import { MAX_LOADOUTS, ensureLoadouts, saveLoadout, renameLoadout, deleteLoadout
 import { KITS } from '../kits.js';
 import { playerLevel } from '../progress.js';
 import { toast, uiConfirm, fmt, esc } from './inventory-ui.js';
+import { lock, unlock, commit, moneyRows, mailNote, supplyDialog, repairDialog } from './restock-ui.js';
+import { bestUnit } from '../traders.js';
 
 const nm = (id) => ITEMS[id]?.short || ITEMS[id]?.name || id;
 const WHAT = { gear: '装備', mod: 'パーツ', load: '装填弾', supply: 'リグ・ポケット', melee: '近接' };
 
-export function loadoutBarHTML(ui) {
+export function loadoutBarHTML(ui, { tools = true } = {}) {
   if (ui.mode !== 'stash' || ui.view !== 'loadout' || !ui.profile) return '';
   const p = ui.profile, list = ensureLoadouts(p);
   const chips = list.map((lo, i) => {
@@ -23,6 +25,7 @@ export function loadoutBarHTML(ui) {
     return `<button class="gz-lo-chip${on ? ' gz-on' : ''}" data-lo-apply="${esc(lo.id)}" title="${esc(`${lo.name}\n${sm.gear}${sm.supplies ? `\n${sm.supplies}` : ''}\nクリックで装備（不足分は確認後に購入）`)}"><i>${i + 1}</i><span>${esc(lo.name)}</span></button>`;
   }).join('');
   return `<div class="gz-lo">
+    ${tools ? '<div class="rs-bar"><button data-rs="supply" title="足りない弾と医療品を、内訳を確認してから入れる">弾・薬をまとめて補充</button><button data-rs="repair" title="傷んだ防具を、内訳を確認してから直す">まとめて修理</button></div>' : ''}
     ${lastRowHTML(p)}
     <div class="gz-lo-h"><b>装備セット</b><em>LOADOUTS ${list.length}/${MAX_LOADOUTS}</em>
       <button class="gz-lo-btn" data-lo-new ${list.length >= MAX_LOADOUTS ? 'disabled title="上限 — 管理から上書きできる"' : 'title="現在の装備をセットとして保存"'}>＋保存</button>
@@ -69,9 +72,10 @@ function kitListHTML(ui) {
 
 /** Root click delegation. Returns true when handled. */
 export function handleLoadoutBarClick(e, ui) {
-  const t = e.target.closest('[data-lo-apply], [data-lo-new], [data-lo-manage], [data-kit-apply], [data-kit-toggle]');
+  const t = e.target.closest('[data-rs], [data-lo-apply], [data-lo-new], [data-lo-manage], [data-kit-apply], [data-kit-toggle]');
   if (!t || t.disabled || !ui.root.contains(t)) return false;
-  if (t.dataset.kitApply) applyPreset(ui, t.dataset.kitApply);
+  if (t.dataset.rs) handleRestock(ui, t.dataset.rs);
+  else if (t.dataset.kitApply) applyPreset(ui, t.dataset.kitApply);
   else if (t.hasAttribute('data-kit-toggle')) { ui._kitOpen = !ui._kitOpen; ui.changed(); }
   else if (t.dataset.loApply) applyPreset(ui, t.dataset.loApply);
   else if (t.hasAttribute('data-lo-new')) openManager(ui, true);
@@ -79,14 +83,25 @@ export function handleLoadoutBarClick(e, ui) {
   return true;
 }
 
+/** data-rs のボタン（補充・修理・前回の装備）。 */
+export function handleRestock(host, kind) {
+  if (kind === 'supply') return supplyDialog(host);
+  if (kind === 'repair') return repairDialog(host);
+  return applyPreset(host, 'last');
+}
+
 /** Plan → (confirm if anything must be bought / can't be had) → apply. */
 export async function applyPreset(ui, id) {
   const p = ui.profile, lo = (id === 'last' ? p.lastLoadout : ensureLoadouts(p).find((l) => l.id === id)) || KITS.find((k) => k.id === id);
-  if (!lo || ui._loBusy) return false;
+  if (!lo) return false;
   if (loadoutMatches(p, lo)) { toast(`「${lo.name}」を装備済み`, 'info'); return true; }
+  if (!lock()) return false;      // one purchase dialog at a time, wherever it was opened from
+  try { return await askAndApply(ui, p, lo); } finally { unlock(); }
+}
+
+async function askAndApply(ui, p, lo) {
   const plan = applyLoadout(p, lo, { dry: true }), no = new Set();      // no: what the player ticks off
   {      // always asked: each piece can be left off
-    ui._loBusy = true;
     const isKit = KITS.includes(lo);
     const ask = uiConfirm(`「${lo.name}」を装備しますか？`, {
       title: isKit ? '装備チケットの使用' : '装備セットの適用', titleEn: isKit ? 'READY-MADE KIT' : 'APPLY LOADOUT',
@@ -97,10 +112,13 @@ export async function applyPreset(ui, id) {
     const box = [...document.querySelectorAll('.gz-modal-wrap .gz-modal')].pop();
     box?.classList.add('gz-lo-confirm');
     const sub = box?.querySelector('.gz-modal-sub');
-    if (sub) { sub.innerHTML = summaryHTML(plan, p, lo); pickBuys(box, sub, plan, no, p, lo); }
+    let shown = plan.cost;
+    if (sub) { sub.innerHTML = summaryHTML(plan, p, lo); pickBuys(box, sub, plan, no, p, lo, (q) => { shown = q.cost; }); }
     const ok = await ask;
-    ui._loBusy = false;
     if (!ok) return false;
+    const last = applyLoadout(p, lo, { dry: true, no });
+    if (last.cost > shown) { toast('内容が変わったので中止した。もう一度確認してほしい', 'warn'); return false; }
+    if (full(last)) { toast('倉庫が満杯なので購入しなかった', 'warn'); return false; }
   }
   const r = applyLoadout(p, lo, { no });
   if (r.error) { toast('装備セットの適用に失敗 — 元の状態に戻した', 'bad'); ui.changed(); return false; }
@@ -109,9 +127,15 @@ export async function applyPreset(ui, id) {
   if (r.skipped.length) toast(`揃わなかった物 ${r.skipped.length}件：${r.skipped.slice(0, 3).map((s) => nm(s.id)).join('・')}${r.skipped.length > 3 ? ' …' : ''}`, 'warn');
   if (r.declined?.length) toast(`買わなかった物 ${r.declined.length}件`, 'info');
   if (r.toMail) toast(`倉庫が満杯 — ${r.toMail}点を拠点の受取箱へ送った`, 'warn');
-  ui.changed();
+  commit(ui);
   return true;
 }
+
+/** 倉庫に入り切らない時は、お金を払わない（持っていた物を受取箱へ逃がすだけなら、これまで通り）。 */
+const full = (q) => q.cost > 0 && q.toMail > 0;
+/** 資金不足で残る分を全部買うのに足りない額。 */
+const shortYen = (p, q) => { const yen = q.skipped.filter((s) => s.why === '資金不足').reduce((a, s) => a + bestUnit(s.id, p) * s.n, 0); return yen ? Math.max(1, yen - (p.money - q.cost)) : 0; };
+const warnHTML = (p, q) => `${shortYen(p, q) ? `<div class="gz-lo-sum-note gz-lo-warn">全部そろえるには ₵ ${fmt(shortYen(p, q))} 足りない</div>` : ''}${full(q) ? '<div class="gz-lo-sum-note gz-lo-warn">倉庫が満杯なので購入できない。倉庫を空けるか、購入のチェックをすべて外す。</div>' : ''}`;
 
 /** Everything the preset would put on, one tick each. */
 function wearHTML(lo) {
@@ -126,20 +150,25 @@ function wearHTML(lo) {
 function summaryHTML(plan, p, lo) {
   const buy = plan.bought.map((b) => `<li class="gz-lo-pick"><label><input type="checkbox" checked data-buy="${esc(buyKey(b.id, b.what))}"><span>${esc(nm(b.id))}${b.n > 1 ? ` ×${b.n}` : ''}<small>${WHAT[b.what] || ''}</small></span><b>₵ ${fmt(b.cost)}</b></label></li>`).join('');
   const skip = plan.skipped.map((s) => `<li class="gz-lo-skip"><span>${esc(nm(s.id))}${s.n > 1 ? ` ×${s.n}` : ''}</span><b>${esc(s.why)}</b></li>`).join('');
-  return `${wearHTML(lo)}${buy ? `<div class="gz-lo-sum-h">倉庫にない物を購入<em>BUY</em><span class="gz-lo-all"><button type="button" class="gz-lo-btn" data-buy-all="1">すべて買う</button><button type="button" class="gz-lo-btn" data-buy-all="0">すべて外す</button></span></div><ul class="gz-lo-sum">${buy}<li class="gz-lo-tot"><span>合計（所持 ₵ ${fmt(p.money)}）</span><b data-buy-sum>₵ ${fmt(plan.cost)}</b></li></ul>` : ''}
-    <div data-buy-short></div>${skip ? `<div class="gz-lo-sum-h gz-lo-bad">揃えられない物（スキップ）<em>SKIPPED</em></div><ul class="gz-lo-sum">${skip}</ul>` : ''}
+  return `${wearHTML(lo)}${buy ? `<div class="gz-lo-sum-h">倉庫にない物を購入<em>BUY</em><span class="gz-lo-all"><button type="button" class="gz-lo-btn" data-buy-all="1">すべて買う</button><button type="button" class="gz-lo-btn" data-buy-all="0">すべて外す</button></span></div><ul class="gz-lo-sum">${buy}</ul><ul class="gz-lo-sum rs-totals">${moneyRows(p.money, plan.cost)}</ul>` : skip ? `<ul class="gz-lo-sum">${moneyRows(p.money, plan.cost)}</ul>` : ''}
+    <div data-buy-short></div><div data-buy-warn>${warnHTML(p, plan)}</div>${lo.id === 'last' ? mailNote(p) : ''}${skip ? `<div class="gz-lo-sum-h gz-lo-bad">揃えられない物（スキップ）<em>SKIPPED</em></div><ul class="gz-lo-sum">${skip}</ul>` : ''}
     <div class="gz-lo-sum-note">${buy ? 'チェックを外した物は買わず、その分は空けたまま装備する。' : ''}倉庫にある物を優先して使用。チェックを外した部位は空にする。外した装備は倉庫へ戻る。</div>`;
 }
 
 /** Ticks in the shopping list: what is ticked off is not bought; sum, button and the warning follow. */
-function pickBuys(box, sub, plan, no, p, lo) {
+function pickBuys(box, sub, plan, no, p, lo, seen) {
   const boxes = [...sub.querySelectorAll('[data-buy]')], wear = [...sub.querySelectorAll('[data-wear]')], okB = box.querySelector('[data-a="ok"]');
+  if (okB) okB.disabled = full(plan);
   const redo = () => {
     no.clear(); for (const c of boxes) if (!c.checked) no.add(c.dataset.buy);
     for (const c of wear) if (!c.checked) no.add(c.dataset.wear);
     for (const c of [...boxes, ...wear]) c.closest('li').classList.toggle('gz-off', !c.checked);
     const q = applyLoadout(p, lo, { dry: true, no }), short = q.skipped.filter((s) => s.why === '資金不足');      // what is ticked off can pay for something else, a rig left out leaves its load at home
-    const sum = sub.querySelector('[data-buy-sum]'); if (sum) sum.textContent = `₵ ${fmt(q.cost)}`;
+    seen(q);
+    const sum = sub.querySelector('[data-rs-sum]'); if (sum) sum.textContent = `₵ ${fmt(q.cost)}`;
+    const after = sub.querySelector('[data-rs-after]'); if (after) after.textContent = `₵ ${fmt(p.money - q.cost)}`;
+    sub.querySelector('[data-buy-warn]').innerHTML = warnHTML(p, q);
+    if (okB) okB.disabled = full(q);
     const live = new Set([...q.bought, ...q.declined].map((b) => buyKey(b.id, b.what)));      // nothing to buy for what is left off
     for (const c of boxes) c.closest('li').hidden = !live.has(c.dataset.buy);
     const arm = ['primary', 'secondary'].filter((s) => lo.equip?.[s] && no.has(buyKey(lo.equip[s].id, 'gear')) && (q.missingSlots || []).includes(s));

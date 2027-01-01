@@ -17,6 +17,7 @@ import { uiNew } from './theme.js';
 import { touchMode } from '../touch-mode.js';
 import { shellHTML, updateShell, shellClick, fitBody, mountNewButton } from './shell.js';   // 新しい外枠
 import { mountHome, mountChara, homeClick, bindStage } from './home.js';
+import { mountRebuy } from './rebuy.js';
 import { itemIcon } from './icons.js';
 import { mountSettingsUI, muteBtn } from './settings-ui.js';
 import { prefs as gzPrefs } from '../settings.js';
@@ -160,6 +161,7 @@ export class Hideout {
     const body = this.root.querySelector('[data-body]');
     body.innerHTML = this.resultHTML(result);
     this.countUpResult(body);   // マッチ結果の数字もロビーの資金と同じく増えていく
+    mountRebuy(this, body, result);   // 死亡前の装備の買い直し
     const st = result.status;
     this.sfx(st === 'survived' ? 'buy' : 'uiClick');
   }
