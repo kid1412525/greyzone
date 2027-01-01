@@ -143,7 +143,7 @@ def box_logo(im, d): text(d, (40, 170), '灰域運輸', font('jp', 260), GRN, 'l
 @reg(420, 120)
 def load_max(im, d): text(d, (210, 60), '最大積載量 3500kg', font('jp6', 46), (30, 30, 30, 255)); erode(im, 79, 0.1)
 @reg(760, 200)
-def fork_name(im, d): text(d, (20, 100), 'TAKUMA', font('dina', 150), (20, 20, 20, 255), 'lm'); text(d, (520, 100), '25', font('dina', 170), (20, 20, 20, 255), 'lm'); erode(im, 81, 0.15)
+def fork_name(im, d): text(d, (20, 100), 'TAKUMA', font('dina', 128), (20, 20, 20, 255), 'lm'); text(d, (560, 98), '25', font('dina', 150), (20, 20, 20, 255), 'lm'); erode(im, 81, 0.15)
 @reg(600, 160)
 def hazard(im, d):
     d.rectangle([0, 0, 599, 159], fill=(222, 178, 30, 255))

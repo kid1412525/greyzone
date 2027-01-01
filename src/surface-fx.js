@@ -20,12 +20,12 @@ import * as THREE from 'three';
 import { LV, lightVolumeShader, fewLights } from './light-volume.js';
 import { PROP_UNIFORMS, propNoise } from './prop-models.js';
 import { touchMode } from './touch-mode.js';
-import { ASH, ASH_GLSL } from './ash.js';
+import { ASH, ASH_GLSL, NEAR_GLSL } from './ash.js';
 
 export const FX = { uFX: { value: 1 }, uDamp: { value: 0 }, uPudK: { value: 1 } };   // uFX 0 = off (low quality) · uDamp 0…1: how wet the ground still is without rain falling (src/light-volume.js)
 
 const HEAD = `uniform sampler2D uPropNoise; uniform sampler2D uEave; uniform float uPropWet, uFX, uDamp, uPudK; float fxPud = 0.0, fxWet = 0.0, fxDull = 0.0, fxGloss = 0.0, fxRef = 1.0, fxAsh = 0.0, fxSnowV = 0.0;
-  ${ASH_GLSL}
+  ${ASH_GLSL}${NEAR_GLSL}
   float fxLn( float d, float hw, float fw ) { fw = max( fw, 1e-4 ); return clamp( ( hw - d ) / fw + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * hw / fw ); }   // a line of half width hw (m) at distance d: one pixel wide at least, fading with its true width
   float fxH( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 `;
@@ -61,7 +61,7 @@ const WALL = `
       float heavy = smoothstep( 0.40, 0.62, wz.r );
       float run = smoothstep( 0.50, 0.76, s1 * 0.55 + q2.g * 0.50 ) * mix( 0.45, 1.25, heavy ) + smoothstep( 0.52, 0.68, q3.r ) * smoothstep( 0.44, 0.62, q2.r ) * ( 0.15 + 0.65 * heavy );
       // out of doors the water comes off the eaves: under every leak in the gutter a tongue of dirt, longest where most ran down (uEave: src/ash.js). A dark strip under the edge the rain never reaches
-      float ev = texture2D( uEave, ( fxP.xz - fxN.xz * 0.7 - uAshA.xy ) * uAshA.z ).r * 25.5, dn = ev - fxP.y, eK = step( 1.0, ev ) * smoothstep( - 0.42, - 0.36 + 1.25 * smoothstep( 0.34, 0.66, q2.r * 0.6 + q3.g * 0.4 ), dn ) * fxSky;
+      float ev = texelFetch( uEave, ivec2( clamp( ( fxP.xz - fxN.xz * 0.7 - uAshA.xy ) * uAshA.z, 0.0, 0.9999 ) * vec2( textureSize( uEave, 0 ) ) ), 0 ).r * 25.5, dn = ev - fxP.y, eK = step( 1.0, ev ) * smoothstep( - 0.42, - 0.36 + 1.25 * smoothstep( 0.34, 0.66, q2.r * 0.6 + q3.g * 0.4 ), dn ) * fxSky;
       if ( eK > 0.01 ) { run *= 1.0 - 0.93 * eK; float ew = fwidth( fxAl ), wob = ( q3.g - 0.5 ) * 0.10 + ( q2.r - 0.5 ) * 0.16, sd = floor( fxN.x * 2.0 + 0.5 ) * 7.0 + floor( ev ) * 3.0;
         for ( int i = 0; i < 2; i ++ ) { float cw = i == 0 ? 1.37 : 0.43, X = ( fxAl + wob ) / cw + float( i ) * 0.37, id = floor( X ), h = fxH( vec2( id, sd + float( i ) * 11.0 ) ), h2 = fract( h * 57.31 ), len = ( i == 0 ? 1.2 : 0.35 ) + ( i == 0 ? 5.0 : 2.6 ) * h2 * h2, t = clamp( dn / len, 0.0, 1.0 );
           float wd = mix( 0.27, 0.035, sqrt( t ) ) * ( 0.5 + 0.8 * h2 ), q = abs( X - id - 0.35 - 0.3 * fract( h * 91.7 ) );
@@ -76,6 +76,8 @@ const WALL = `
       float in0 = step( -0.6, gy ), h0 = mix( 0.05, 1.20, smoothstep( 0.42, 0.66, wz.g ) ) + ( fx2.r - 0.5 ) * 0.9 + ( q2.r - 0.5 ) * 0.45;    // how high the damp climbed
       float dm = smoothstep( h0 + 0.18, h0 - 0.62, gy + ( q3.g - 0.5 ) * 0.30 ) * in0, rim = exp( - pow( ( gy - h0 ) * 5.0, 2.0 ) ) * in0 * smoothstep( 0.42, 0.62, fx2.g );      // it fades upwards; a tide mark only here and there
       diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.61, 0.52 ), dm * uFX * FX_FOOT ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.76, 0.69, 0.57 ), rim * 0.7 * uFX * FX_FOOT );
+      { float lo = smoothstep( 2.7 + ( fx1.r - 0.5 ) * 2.6 + ( s1 - 0.5 ) * 1.6 + ( q2.g - 0.5 ) * 0.7, 0.2, gy ) * in0, lum = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );      // shoulders, splashes, exhaust: the lower half of a wall is darker than the upper, in one ragged sweep (what is dark already stays readable)
+        diffuseColor.rgb *= mix( vec3( 1.05 ), vec3( 0.63, 0.61, 0.56 ), lo * smoothstep( 0.015, 0.09, lum ) * uFX * FX_FOOT ); }
       float d = smoothstep( 0.62, 0.0, gy + ( fx2.r - 0.5 ) * 1.0 + ( q3.g - 0.5 ) * 0.35 ) * in0;                                        // mud thrown up by the rain
       diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.105, 0.088, 0.066 ) * ( 0.7 + 0.6 * fx2.g ), d * 0.80 * uFX * FX_FOOT );
       fxDull = max( d * 0.8, rs * 0.6 ) * uFX;
@@ -85,13 +87,13 @@ const WALL = `
 // Cast concrete: every form panel (90 × 180 cm) took the cement its own way and shows another part of the photo, fins at the joints, plugged holes of the form ties.
 const FORM_UV = `
   vec2 fxQ = vec2( fxAl / 0.9, ( fxP.y + 0.03 ) / 1.8 ), fxI = floor( fxQ ) + floor( fxN.xz * 2.0 + 0.5 ) * 7.0; float fxK = fxH( fxI );
-  vec2 fxO = fxUp < 0.4 ? vec2( fxK, fract( fxK * 57.31 ) ) * uFX : vec2( 0.0 );
+  vec2 fxO = fxUp < 0.4 ? vec2( fxK, 0.0 ) * uFX : vec2( 0.0 );
 `;
 const FORM = `
   if ( fxUp < 0.4 ) {
     vec2 p = vec2( fxAl, fxP.y + 0.03 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ), f = fract( fxQ ), e = min( f, 1.0 - f ) * vec2( 0.9, 1.8 ); float a = max( w.x, w.y );
-    diffuseColor.rgb *= 1.0 + ( fxK - 0.5 ) * 0.20 * uFX;
-    float j = max( fxLn( e.x, 0.0020, w.x ), fxLn( e.y, 0.0024, w.y ) ), sm = exp( - min( e.x, e.y ) * 38.0 );
+    diffuseColor.rgb *= 1.0 + ( fxK - 0.5 ) * 0.07 * uFX;
+    float j = max( 0.6 * fxLn( e.x, 0.0018, w.x ), fxLn( e.y, 0.0040, w.y ) ), sm = exp( - min( e.x * 2.2, e.y ) * 30.0 );      // one lift of 1.8 m after the other: the level joint is the one you see
     diffuseColor.rgb *= 1.0 - ( 0.55 * j + 0.13 * sm ) * uFX;
     #ifdef FX_TIES
       vec2 c = ( fract( p / vec2( 0.45, 0.60 ) ) - 0.5 ) * vec2( 0.45, 0.60 ); float r = length( c ), hole = ( 1.0 - smoothstep( 0.0135 - a * 0.5, 0.0135 + a * 0.5, r ) ) * min( 1.0, 0.020 / a ) * smoothstep( 0.014, 0.006, a );
@@ -106,21 +108,24 @@ const FORM = `
       diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.37, 0.31 ), smoothstep( 0.60, 0.66, t2.r * 0.6 + t1.g * 0.4 ) * 0.35 * so ); }
   }
 `;
-// Corrugated siding: sheets of 91 cm with a lap, rows of fixing screws on the girts; most of the screws rust and run.
+// Corrugated siding: sheets of 91 cm in one length up to the eaves, rows of fixing screws on the girts; many of the screws rust and run, the lower edge rots sheet by sheet.
 const SHEETS = `
   if ( fxUp < 0.4 ) {
     vec2 p = vec2( fxAl, fxP.y + 0.35 ), w = max( vec2( fwidth( fxAl ), fwidth( fxP.y ) ), 1e-4 ); float i = floor( p.x / 0.914 ), f = p.x / 0.914 - i, h = fxH( vec2( i, 3.7 ) + floor( fxN.xz * 2.0 + 0.5 ) * 5.0 ), a = max( w.x, w.y );
     // every sheet has its own past: renewed a few at a time (upper and lower course apart), chalked by the sun, swapped for one of another colour, rusting through from its lower edge and from the lap
-    float side = dot( floor( fxN.xz * 2.0 + 0.5 ), vec2( 5.0, 9.0 ) ), cy = p.y / 3.75 - 0.5, course = floor( cy ), run5 = floor( ( i + 2.0 * floor( h * 1.4 ) ) / 5.0 ); float hg = fxH( vec2( run5, 9.1 + course * 3.0 * step( 0.74, fxH( vec2( run5, 4.4 ) + side ) ) ) + side ), hs = fxH( vec2( i, 21.0 + course * 7.0 ) + side ), hv = fxH( vec2( i, 57.0 + course * 5.0 ) + side );
+    float side = dot( floor( fxN.xz * 2.0 + 0.5 ), vec2( 5.0, 9.0 ) ), cy = p.y / 5.75, course = floor( cy ), run5 = floor( ( i + 2.0 * floor( h * 1.4 ) ) / 5.0 ); float hg = fxH( vec2( run5, 9.1 + course * 3.0 * step( 0.74, fxH( vec2( run5, 4.4 ) + side ) ) ) + side ), hs = fxH( vec2( i, 21.0 + course * 7.0 ) + side ), hv = fxH( vec2( i, 57.0 + course * 5.0 ) + side );
     float lum = dot( diffuseColor.rgb, vec3( 0.30, 0.55, 0.15 ) ); vec3 chalk = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.03, 1.0, 0.94 ), 0.35 ) * 1.13;
     vec3 sheet = hg < 0.26 ? diffuseColor.rgb * vec3( 0.88, 0.89, 0.90 ) : hg > 0.74 ? chalk : diffuseColor.rgb * ( 0.92 + 0.18 * hg );
     sheet = hs > 0.993 ? vec3( lum ) * vec3( 1.62, 1.56, 1.42 ) : hs > 0.986 ? vec3( lum ) * vec3( 1.36, 0.95, 0.74 ) : hs < 0.012 ? sheet * vec3( 0.72, 0.75, 0.80 ) : sheet;      // bare zinc · red primer · a dark spare
     sheet *= 1.0 + ( hv - 0.5 ) * 0.15; diffuseColor.rgb = mix( diffuseColor.rgb, sheet, uFX );
-    float ly = ( fract( cy ) ) * 3.75, joint = fxLn( min( f, 1.0 - f ) * 0.914, 0.0028, w.x ), lap = fxLn( min( ly, 3.75 - ly ), 0.005, w.y ); diffuseColor.rgb *= 1.0 - ( 0.55 * joint + 0.55 * lap ) * uFX;
+    float ly = ( fract( cy ) ) * 5.75, joint = fxLn( min( f, 1.0 - f ) * 0.914, 0.0028, w.x ), lap = fxLn( min( ly, 5.75 - ly ), 0.005, w.y ); diffuseColor.rgb *= 1.0 - ( 0.55 * joint + 0.40 * lap ) * uFX;
     diffuseColor.rgb *= 1.0 - 0.16 * exp( - f * 0.914 * 16.0 ) * uFX;                                         // the shadow and the dirt beside every lap
     if ( vViewPosition.z < 48.0 ) { vec2 e0 = texture2D( uPropNoise, vec2( fxAl * 1.9 + 0.2, p.y * 0.12 ) ).rg; float e1 = e0.r, e2 = texture2D( uPropNoise, vec2( fxAl * 4.7, p.y * 0.9 + 0.3 ) ).g, hr = fxH( vec2( i, 83.0 + course ) + side ), bad = smoothstep( 0.62, 0.86, hr * 0.62 + fx1.b * 0.5 ), low = smoothstep( 0.52, 0.80, fxH( vec2( i, 31.0 ) + side ) * 0.5 + fx2.b * 0.55 );
-      float under = 3.75 - ly, gyb = p.y - 0.35, bleed = exp( - under * ( 3.4 - 1.7 * e1 - 1.5 * hv ) ) * smoothstep( 0.36, 0.60, e1 * 0.6 + e2 * 0.4 ), run = e0.g, tear = smoothstep( 0.54, 0.72, run ) * exp( - under * ( 0.30 + 1.6 * hv * hv ) ) * step( 0.02, under ), foot = exp( - max( 0.0, gyb - 0.9 ) * 3.0 ) * smoothstep( 0.40, 0.62, e1 * 0.55 + e2 * 0.45 ), edge = exp( - f * 0.914 * 30.0 ) * smoothstep( 0.46, 0.62, e2 );
-      float ru = clamp( ( bleed * 0.95 + tear * 0.85 + edge * 0.6 ) * bad + foot * 0.85 * low, 0.0, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.150, 0.062, 0.026 ), vec3( 0.255, 0.120, 0.050 ), e2 ), ru * 0.85 * uFX ); }
+      float under = 5.75 - ly, gyb = p.y - 0.35, bleed = exp( - under * ( 3.4 - 1.7 * e1 - 1.5 * hv ) ) * smoothstep( 0.36, 0.60, e1 * 0.6 + e2 * 0.4 ), run = e0.g, tear = smoothstep( 0.54, 0.72, run ) * exp( - under * ( 0.30 + 1.6 * hv * hv ) ) * step( 0.02, under ), fh = 0.05 + 0.42 * hr * hr + 0.55 * max( 0.0, e1 - 0.42 ) + 0.26 * ( e2 - 0.5 ), foot = smoothstep( fh + 0.05, fh * 0.35, gyb ) * smoothstep( 0.30, 0.52, e1 * 0.55 + e2 * 0.45 ), edge = exp( - f * 0.914 * 30.0 ) * smoothstep( 0.46, 0.62, e2 );
+      float ru = clamp( ( bleed * 0.95 + tear * 0.85 + edge * 0.6 ) * bad + foot * 0.9 * ( 0.35 + 0.65 * low ), 0.0, 1.0 );
+      // from the screws down: every one its own length, thin and wandering, gone where the rain washed it
+      vec2 sq = vec2( p.x / 0.2286, ( p.y - 0.625 ) / 1.25 ), si = floor( sq ); float sk = fxH( si + 7.3 + side ), sk2 = fract( sk * 91.7 ), dn = ( 1.0 - fract( sq.y ) ) * 1.25, sl = 0.16 + 1.08 * sk2 * sk2 * sk2, sw = mix( 0.022, 0.008, clamp( dn / sl, 0.0, 1.0 ) ) * ( 0.6 + 0.8 * fract( sk * 37.1 ) ), sx = abs( ( fract( sq.x ) - 0.5 ) * 0.2286 + ( e2 - 0.5 ) * 0.020 );
+      ru = max( ru, step( 0.80, sk * 0.52 + 0.55 * smoothstep( 0.46, 0.60, fx1.b * 0.6 + e0.r * 0.4 ) ) * smoothstep( sw + a * 0.6, sw * 0.3, sx ) * min( 1.0, 2.2 * sw / a ) * smoothstep( sl, sl * 0.12, dn ) * ( 0.55 + 0.7 * e1 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.150, 0.062, 0.026 ), vec3( 0.255, 0.120, 0.050 ), e2 ), ru * 0.85 * uFX ); }
     if ( a < 0.040 ) { vec2 q = p / vec2( 0.2286, 1.25 ), c = ( fract( q ) - 0.5 ) * vec2( 0.2286, 1.25 ); float k = fxH( floor( q ) + 1.7 ), r = length( c );
     float hd = ( 1.0 - smoothstep( 0.010 - a * 0.5, 0.010 + a * 0.5, r ) ) * min( 1.0, 0.018 / a ) * smoothstep( 0.012, 0.005, a );      // (a grid of dots from afar)
     float rn = step( 0.35, k ) * exp( - abs( c.x ) * mix( 150.0, 60.0, k ) ) * smoothstep( 0.012, -0.02, c.y ) * smoothstep( -0.75 * k, -0.02, c.y ) * min( 1.0, 0.05 / a ) * smoothstep( 0.040, 0.012, a ) * smoothstep( 0.42, 0.62, fx2.g * 0.5 + fx1.r * 0.5 );
@@ -293,18 +298,22 @@ const BOARDS = `
 `;
 // what settled on everything that looks up (src/ash.js); standing water swallows it, rain darkens it
 const ASHES = `
-  { float g_; vec2 k_ = ashAt( fxP, fxN.y, g_ ) * ( 1.0 - fxPud ) * uFX * FX_ASH; if ( k_.x + k_.y > 0.0 ) {
+  float fxNr = 2.55; if ( fxN.y > 0.7 && uFX > 0.0 ) { fxNr = nearAt( fxP );                                  // along walls and round whatever stands there nobody sweeps and nobody walks: grit and old damp, widest in the corners
+    float w_ = 0.10 + 0.95 * smoothstep( 0.30, 0.75, fx2.r * 0.55 + fx1.g * 0.45 ), g_ = smoothstep( w_ + 0.22, w_ * 0.25, fxNr + ( fx2.g - 0.5 ) * 0.30 ) * step( fxNr, 2.5 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.50, 0.47, 0.41 ) + vec3( 0.006, 0.005, 0.003 ), g_ * 0.85 * ( 1.0 - fxPud ) ); fxDull = max( fxDull, g_ * 0.7 * ( 1.0 - fxWet ) ); }
+  { float g_, fxSlush = 0.0; vec2 k_ = ashAt( fxP, fxN.y, g_ ) * ( 1.0 - fxPud ) * uFX * FX_ASH; if ( k_.x + k_.y > 0.0 ) {
       if ( uAshS > 0.5 && ashIn < 0.5 ) { float far = smoothstep( 90.0, 30.0, vViewPosition.z ), th = ashV + ( g_ - 0.5 ) * 0.10;      // snow: thin and see-through at its rim, the ground dark and wet just outside it, older and greyer where it is shallow
         k_.x = smoothstep( 0.46, 0.57, th ) * ( 0.86 + 0.14 * smoothstep( 0.5, 0.66, th ) ) * uFX; k_.y *= 0.55; float wr = smoothstep( 0.24, 0.46, th ) * ( 1.0 - k_.x );
-        diffuseColor.rgb *= 1.0 - 0.38 * wr; fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; }
-      else if ( ashIn < 0.5 ) { float th = ashV + ( g_ - 0.5 ) * 0.16; k_.x = smoothstep( 0.50, 0.62, th ) * 0.94 * uFX; diffuseColor.rgb *= 1.0 - 0.30 * smoothstep( 0.40, 0.52, th ) * ( 1.0 - k_.x ); fxSnowV = smoothstep( 0.48, 0.95, th ) * 0.42 * smoothstep( 60.0, 20.0, vViewPosition.z ); } /* ash: dry, a clear edge one sees the thickness of */  vec3 c_ = ashColor() * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
+        diffuseColor.rgb *= 1.0 - 0.52 * wr; k_.x *= 0.80 + 0.20 * smoothstep( 0.52, 0.70, th ); fxSlush = 1.0 - smoothstep( 0.50, 0.74, th + ( fx2.g - 0.5 ) * 0.10 ); fxGloss = max( fxGloss, wr * 0.6 ); fxSnowV = smoothstep( 0.40, 1.05, th ) * far; }
+      else if ( ashIn < 0.5 ) { float th = ashV + ( g_ - 0.5 ) * 0.16; k_.x = smoothstep( 0.50, 0.62, th ) * 0.94 * uFX; diffuseColor.rgb *= 1.0 - 0.30 * smoothstep( 0.40, 0.52, th ) * ( 1.0 - k_.x ); fxSnowV = smoothstep( 0.48, 0.95, th ) * 0.42 * smoothstep( 60.0, 20.0, vViewPosition.z ); } /* ash: dry, a clear edge one sees the thickness of */  vec3 c_ = ashColor() * mix( vec3( 1.0 ), vec3( 0.44, 0.43, 0.40 ), fxSlush ) * ( 0.72 + 0.56 * g_ ) * ( 1.0 - 0.52 * max( fxWet, uPropWet * fxSky ) );
       diffuseColor.rgb = mix( mix( diffuseColor.rgb, c_, k_.y * 0.62 ), c_, k_.x ); fxAsh = k_.x; fxDull = max( fxDull, max( k_.x, k_.y * 0.8 ) * ( 1.0 - fxWet ) ); fxGloss *= 1.0 - max( k_.x, k_.y ); } }
+  diffuseColor.rgb *= 1.0 - 0.36 * exp( - fxNr * 1.7 ) * step( fxNr, 2.5 );      // … and half the sky is hidden there
 `;
 const ROUGH = `
   roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.52, fxWet ); roughnessFactor = mix( roughnessFactor, 0.035, fxPud ); roughnessFactor = mix( roughnessFactor, 0.92, fxDull ); roughnessFactor *= 1.0 - 0.45 * fxGloss;`;
 const NORMAL = `
   normal = normalize( mix( normal, nonPerturbedNormal, clamp( fxPud * 0.96 + fxWet * 0.25 + fxAsh * 0.75 + FX_FLAT, 0.0, 1.0 ) ) );
-  if ( fxSnowV > 0.0 && fxUp > 0.8 ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ) * faceDirection, hh = fxSnowV * 0.085; vec3 gr = sign( dt ) * ( dFdx( hh ) * r1 + dFdy( hh ) * r2 );      // its thickness catches the light
+  if ( fxSnowV > 0.0 && fxUp > 0.8 ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ) * faceDirection, hh = fxSnowV * 0.135; vec3 gr = sign( dt ) * ( dFdx( hh ) * r1 + dFdy( hh ) * r2 );      // its thickness catches the light
     normal = normalize( max( abs( dt ), 1e-6 ) * normal - gr * min( 1.0, 0.9 * max( abs( dt ), 1e-6 ) / max( length( gr ), 1e-9 ) ) ); }
   #ifdef FX_BUMP
     normal = normalize( normal + ( viewMatrix * vec4( tdN, 0.0 ) ).xyz );

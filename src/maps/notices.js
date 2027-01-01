@@ -4,12 +4,13 @@
 // ============================================================
 import * as THREE from 'three';
 import { CELLS } from './notices-cells.js';
+import { tavernPapers } from './tavern-paper.js';
 
 // name: [x, y of the middle, z, quarter turns (0 looks to +z, 1 +x, 2 −z, 3 −x), more walls [x, z, turns] …]. The sheet goes to the nearest free piece of that wall.
 const AT = {
   outskirts: { loading_steps: [-7, 1.94, 21.846, 2], forklift_check: [-10.2, 1.84, 21.846, 2], duty_table: [23.5, 1.62, 15.114, 0], freight_counter: [-88.5, 2.72, 136.836, 2], jack_work: [107.746, 1.62, 22, 3], hand_flags: [-85.164, 2.72, 131.5, 3, [-88.5, 129.164, 0], [-92.911, 133, 1], [-90.6, 136.836, 2]] },
   facility: { decon_steps: [22, 1.62, -39.623, 2], chemical_storage: [-29.5, 1.62, -36.123, 2], escape_map: [5.886, 1.66, -26, 3, [-5.886, -26, 1]], entry_pass: [-20.114, 1.62, -24, 3], menu: [19.877, 1.62, -25, 3], frostbite: [21.5, 5.82, -36.123, 2] },
-  metro: { yearend_sale: [-31.5, 1.80, 43.846, 2], station_map: [-4, -3.38, -10.204, 2], bath_prices: [-73.896, 1.62, 31, 1], izakaya_menu: [29.554, 1.62, -57, 1], hotel_floors: [45.836, 1.62, -36.5, 3], garbage_days: [18.114, 1.62, 33.5, 1] },
+  metro: { yearend_sale: [-31.5, 1.80, 43.846, 2], station_map: [-4, -3.38, -10.204, 2], bath_prices: [-73.896, 1.62, 31, 1], hotel_floors: [45.836, 1.62, -36.5, 3], garbage_days: [18.114, 1.62, 33.5, 1] },
   harbor: { tide_table: [-38, 1.62, -71.886, 0], crane_signals: [113.836, 1.62, -47.5, 3], entry_notice: [82, 1.62, -21.886, 0], freezer_rules: [39.771, 1.62, -78.5, 3], auction_times: [-59.871, 1.62, -13, 1], life_jacket: [9, 5.92, 11.129, 0] },
   space: { suit_check: [-2, 1.6, -60.42, 1, [-2, -59.42, 1]], base_map: [-3.516, 1.6, -58, 0, [3.684, -58, 0]], food_prep: [-32.24, 1.5, 2.301, 0, [-34, 3.68, 1]], harvest_guide: [27.983, 1.65, -17, 0], solar_flare: [-59.12, 1.7, 2.3, 0, [-62, 11.48, 1]], reactor_restart: [-18.62, 1.65, 30.3, 0, [-12.42, 30.3, 0]] },
   dam: { turbine_start: [40, -2.85, -77, 0, [40, -53, 2], [25.2, -65, 1], [54.8, -65, 3]],
@@ -49,6 +50,7 @@ export function notices(w) {
     }
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const p = o + j * (NX + 1) + i; I.push(p, p + 1, p + NX + 2, p, p + NX + 2, p + NX + 1); }
   }
+  if (w.mapId === 'metro') tavernPapers(w, freeSpot, boxes);
   if (!I.length) return;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
   const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'textures/notices/' + w.mapId + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;

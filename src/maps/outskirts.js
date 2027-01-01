@@ -13,7 +13,9 @@
 import { depotAsh, depotClosed } from './blanket-yards.js';
 import { drifts } from './drifts.js';
 import { zoneWork, zoneMarks } from './zone7-work.js';
+import { pools } from './pools.js';
 import { shakoWork, shakoAsh, SHAKO } from './near-yards.js';
+import { pickupHD } from './pickup-hd.js';
 import { ashWork, ashYards, lessAsh } from './ash-yards.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
@@ -137,7 +139,7 @@ export function buildOutskirts(w) {
     [79, -96, 87, -84.5, 0, []], [97, -96, 105, -84.5, 0, []], [87, -96, 97, -84.5, 0, [[92, -87.4]]], [79, -84.5, 105, -80, 0, [[95.25, -82.25]]], [79, -96, 95, -80, 3.7, [[91, -84]]], [95, -96, 105, -88, 3.7, [[100, -92]]], [95, -88, 105, -80, 3.7, []], [133, 131, 142, 139, 0, []]];
   w.lampOff = (l) => { for (const [x0, z0, x1, z1, y, on] of ROOMS) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1 && Math.abs(l.y0 - y) < 0.6) return !on.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2.4); return halls(l); };
   const halls = (l) => ((l.bay && l.x > -33 && l.x < 29 && l.z > -10 && l.z < 22) || (l.x > 97 && l.x < 111 && l.z > 114 && l.z < 123) ? OFF.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 2) : null);
-  w.skyOver = { night: { top: '#04070e', horizon: '#2a3850', fog: '#171f2c', bg: '#171f2c', clearTop: '#050914', clearHorizon: '#2d3d5a', clearFog: '#192332', hemi: 0.50 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
+  w.skyOver = { night: { top: '#04070e', horizon: '#2a3850', fog: '#171f2c', bg: '#171f2c', clearTop: '#050914', clearHorizon: '#2d3d5a', clearFog: '#192332', hemi: 1.0, sunI: 1.0, env: 0.11 } };   // just enough glow along the horizon to cut out roofs, trees and vehicles
   w.sunOver = { day: { sunDir: [-0.74, 0.50, 0.42], skySun: [-0.74, 0.30, 0.42] }, dusk: { sunDir: [-0.92, 0.17, 0.30], skySun: [-0.92, 0.07, 0.30] } };
   const K = makeKit(w);
   K.inPaved = inPaved; w.grassAt = grassAt;
@@ -168,13 +170,14 @@ export function buildOutskirts(w) {
   scatter(w, K);
   nature(w, K);
   zoneWork(w); shakoWork(w); ashWork(w);
-  w.settle = () => { depotAsh(w); shakoAsh(w); ashYards(w); zoneMarks(w); drifts(w, { kind: 'ash', h: [0.03, 0.19], wd: [0.45, 1.5] }); };
-  w.ash = { color: [0.130, 0.128, 0.119], dust: [0.172, 0.167, 0.157], tops: 0.90, at: (x, z) => (x > SHAKO[0] && x < SHAKO[2] && z > SHAKO[1] && z < SHAKO[3] ? -0.30 * Math.min(1, Math.min(x - SHAKO[0], SHAKO[2] - x, SHAKO[3] - z) / 2) : 0) - lessAsh(x, z) - 0.06 * Math.max(0, Math.min(1, Math.min(x + 36, 33 - x, z - 21, 42 - z) / 3 + 0.4)), roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
+  w.settle = () => { depotAsh(w); shakoAsh(w); ashYards(w); zoneMarks(w); pools(w).done(); drifts(w, { kind: 'ash', h: [0.03, 0.19], wd: [0.45, 1.5] }); };
+  w.ash = { color: [0.108, 0.102, 0.090], dust: [0.172, 0.167, 0.157], tops: 0.90, at: (x, z) => (x > SHAKO[0] && x < SHAKO[2] && z > SHAKO[1] && z < SHAKO[3] ? -0.30 * Math.min(1, Math.min(x - SHAKO[0], SHAKO[2] - x, SHAKO[3] - z) / 2) : 0) - lessAsh(x, z) - 0.06 * Math.max(0, Math.min(1, Math.min(x + 36, 33 - x, z - 21, 42 - z) / 3 + 0.4)), roads: [[-5, -HALF, 5, -24], [-5, 34, 5, 56], [-5, 64, 5, HALF], [-HALF, 56, HALF, 64], [-HALF, -48, -5, -40], [5, -64, HALF, -56]],
     lanes: [...LANES.map((p) => ({ pts: smoothPath(p), w: 1.7, k: 0.6 })), { pts: [[-2, 34], [-2, 17], [-1.6, 6], [-0.6, -10], [0, -26]], w: 1.5, k: 0.72 }, { pts: [[-31, -1.6], [28, -1.6]], w: 1.0, k: 0.5 }, { pts: [[-31, 11.4], [14, 11.4]], w: 1.0, k: 0.5 },
       { pts: [[92, -79], [92, -86]], w: 1.3, k: 0.6 }, { pts: [[80, -82.3], [104, -82.3]], w: 0.8, k: 0.45 }, { pts: [[0, -128], [-3, -150], [0, -170]], w: 1.4, k: 0.5 }, { pts: [[104, 113], [104, 121]], w: 0.8, k: 0.5 }, { pts: [[-118, 125.2], [-74, 125.2]], w: 1.7, k: 0.72 }] };   // ash everywhere but where people went (src/ash.js)
   w.damp = { haze: 1, areas: [
       [-5, -165, 5, -128, 0.60], [-5, -128, 5, -64, 0.52], [-5, 34, 5, 56, 0.58], [-5, 64, 5, 165, 0.54], [-165, 56, 165, 64, 0.52], [-165, -48, -5, -40, 0.50], [5, -64, 165, -56, 0.52],                // roads
       [78, -76, 107, -64, 0.62], [94, 94, 116, 113.7, 0.62], [100, 65.3, 108, 94, 0.52],                                                                                                                  // car park, forecourt
+      [97.9, 31.6, 102.4, 34.2, 0.56, { pool: 1.3, dark: 1, shine: 1, keep: 0.6 }], [103.4, 28.3, 108.6, 31.6, 0.60, { pool: 1.4, dark: 1, shine: 1, keep: 0.6 }], [107.2, 32.6, 111.2, 35.6, 0.56, { pool: 1.4, dark: 1, shine: 1, keep: 0.6 }], [113.6, 35.2, 118.4, 38.2, 0.58, { pool: 1.3, dark: 1, shine: 1, keep: 0.6 }],      // 車庫前: in the ruts
       [-116, 8, -52, 52, 0.52, { yard: 1, edge: 6 }], [-134, -134, -90, -90, 0.50, { yard: 1, edge: 5 }], [92, -52, 118, -18, 0.48, { yard: 1, edge: 4 }], [-150, 109, -28, 111, 0.54, { y: 0.06, edge: 0.5 }],      // yards, between the tracks
       [-12.2, -2.4, -7.8, 2.6, 0.62, { y: 0.046, in: 1 }], [-11.6, 10.2, -7.4, 14.6, 0.58, { y: 0.046, in: 1 }], [-26, 9.6, -21, 14.6, 0.62, { y: 0.046, in: 1 }], [4.6, -1.8, 8.8, 2.8, 0.58, { y: 0.046, in: 1 }], [3.6, 10.4, 8.4, 15, 0.58, { y: 0.046, in: 1 }], [18.2, -1.6, 22.6, 2.8, 0.6, { y: 0.046, in: 1 }],   // under the skylights
       [-33, 23.4, 29, 34, 0.54, { yard: 1, edge: [2, 2, 2, 0.5] }], [-9, 33, 12, 41, 0.56, { yard: 1, edge: [3, 0.6, 3, 2] }],                                                                                                                                             // the southern yard of the warehouse, down to the drain
@@ -747,8 +750,8 @@ function garages(w, K) {
   }
   // forecourt
   w.B(93, 0, 26.8, 129.5, 0.03, 38, 'asphalt', { collide: false, uvs: 0.12 });
-  K.stain(0, 98, 30, 5, 5, 0.5); K.stain(0, 111, 29, 6, 4, 1.6); K.stain(0, 124, 31, 5, 6, 2.4); K.stain(2, 105, 33, 2.6, 14, PI / 2); K.stain(3, 118, 34, 6, 5, 0.8);
-  K.veh(118, 31.5, 3, 'pickup');
+  K.stain(0, 98, 30, 5, 5, 0.5); K.stain(0, 111, 29, 6, 4, 1.6); K.stain(0, 124, 31, 5, 6, 2.4); K.stain(2, 105, 33, 2.6, 14, PI / 2); K.stain(3, 118, 34, 6, 5, 0.8, 0.045, 0.3);
+  K.veh(118, 31.5, 3, 'pickup', { hd: pickupHD });
   K.veh(99.5, 34, 1, 'car', { wreck: true });
   for (const s of [-1.2, 1.2]) w.C(99.5 + s, 0, 34.9, 0.4, 0.3, 0.4, 'concrete', { collide: false });
   K.tyres(94.2, 28.5, 5); K.tyres(95, 28.2, 3); K.tyres(128.6, 28, 4);

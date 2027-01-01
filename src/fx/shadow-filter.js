@@ -15,7 +15,7 @@ const NEW = `
 
 		float getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 
-			shadowCoord.xyz /= shadowCoord.w;
+			shadowCoord.xyz /= shadowCoord.w; if ( shadowRadius > 9.5 ) shadowMapSize *= 4.0 / shadowRadius;      // very soft (world.softSun): the same tent over a coarser grid
 			vec3 gx = dFdx( shadowCoord.xyz ), gy = dFdy( shadowCoord.xyz );
 			#ifdef USE_REVERSED_DEPTH_BUFFER
 				float z = shadowCoord.z - shadowBias;

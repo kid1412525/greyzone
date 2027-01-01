@@ -5,11 +5,14 @@
 // market hall, harbour office, east fuel pier, boat yard, breakwater + lighthouse, the flats.
 // Door rule: doors meant for bots are 2 m wide and centred on x.5 / z.5 (the 1 m nav grid).
 // ============================================================
+import { plasticStrips, coldStock } from './cold-front.js';
+import { foamStacks, coldYard } from './close-work.js';
 import { portModels, portStyle, sitModel, facade, townLights, into } from './town-models.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../noise.js';
 import { haloTexture } from '../utils.js';
 import { addLockedRoom } from '../doors.js';
+import { quayWork } from './quay-yards.js';
 import { fishMarketWork, harborWork, tub, netHeap } from './harbor-work.js';
 import { HB_HALF, DECK, WATER, MUD0, RAMPS, UNDER, basinH, harborHeight } from './harbor.js';
 
@@ -145,7 +148,7 @@ export function buildPort(w, K, rt) {
   breakwater(w, K, T, rt);
   flats(w, K, T);
   perimeter(w, K, T);
-  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); }
+  if (w.props.on) { for (const f of K.late || []) f(); wear(w); lights(w, K); harborWork(w, K); } else quayWork(w, K);
 }
 
 /** Lamp head of the plain look (low quality, phones): dark by day, on after dark. */
@@ -417,18 +420,18 @@ function coldStore(w, K, T) {
   w.B(22, 3.5, -68, 36, 3.65, -64.4, 'hb_corr', { color: '#7f8f96' }); for (const x of [22.3, 35.7]) w.C(x, 0, -64.6, 0.2, 3.5, 0.2, 'metal', { noNav: true });
   w.container(36.6, -58, 'z', 12.19, '#d8dcdc'); w.B(35.4, 0, -51.6, 37.8, 2.6, -50.4, 'paint', { color: '#8a8f92', surface: 'metal' });
   w.container(21.2, -57, 'z', 6.06, '#c9d2d4', 0, true);
-  T.fishbox(26, -65.4, 4); T.fishbox(27.2, -65.4, 3); T.crate(31.6, -65.6, 1.1);
+  w._foam = []; T.fishbox(26, -65.4, 4); T.fishbox(27.2, -65.4, 3); { const F = w._foam; w._foam = null; foamStacks(w, F); } coldYard(w); T.crate(31.6, -65.6, 1.1);
   // inside: packing hall (south), machine room (north-west), freezer (north-east, locked)
   w.wall('x', -86, 18, 26, 0, H, 0.3, 'hb_corr', [{ at: 22.5, w: 2, y0: 0, y1: 2.2 }], { color: '#aeb8ba' });
   for (const [x, z] of [[22, -74], [22, -79], [34.5, -74], [34.5, -79]]) { T.table(x, z, 3.0, 1.2, 0, 0.85); }
   w.look(['fishbox', 'evaporator'], () => w.C(39.38, 0, -76, 0.85, 2.05, 4.4, 'metal'), (put) => { for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) { const h = w.hash(i, k, 3); put('fishbox', 39.42 + (h - 0.5) * 0.04, k * 0.262, -77.6 + i * 1.07, PI / 2 + (w.hash(i, k, 4) - 0.5) * 0.08 + (h < 0.5 ? PI : 0)); } });   // empties by the wall
   if (w.props.has('evaporator')) {                                             // what makes it a cold store: unit coolers under the ceiling, strips in the dock door, saw, scale and the last catch
-    for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); for (const x of [27.5, 29.5]) w.props.add('stripcurtain', x, 3.4, -68.22, 0, { s: [1, x < 28 ? 0.52 : 0.44, 1] }); w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
-    w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2);
+    for (const x of [22, 30, 36.4]) w.props.add('evaporator', x, H - 0.02, -85.35, 0); plasticStrips(w, 3.36, -68.22, [[26.52, 27.56, 3.22], [27.56, 29.42, 1.02], [29.42, 30.48, 3.14]]);      /* down to the floor at the sides; where the forklift goes they hang in shreds */ w.props.add('stripcurtain', 21.72, 2.2, -85.78, 0, { s: [0.24, 0.93, 1.6] });
+    w.solid('bandsaw', 39.05, 0.04, -82.4, -PI / 2); w.solid('platscale', 31.9, 0.04, -77, PI / 2, { dye: 1, tint: '#8f8a78' });
     if (w.props.has('pallet')) { w.solid('pallet', 36.6, 0.04, -84.2, 0, {}, true); for (const [i, z] of [-84.62, -84.2, -83.78].entries()) w.solid('tuna', 36.6 + (i % 2) * 0.05, 0.18, z, i === 1 ? PI : 0, {}, true); }
     for (const z of [-79.2, -78.8]) w.props.add('tuna', 34.4 + (z + 79) * 0.15, 0.852, z, 0.03);
   } w.C(19.2, 0, -70.2, 1.2, 1.0, 1.6, 'paint', { color: '#3a6a8a', surface: 'metal' });
-  T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5);
+  T.fishbox(26.5, -82.6, 5); T.fishbox(27.7, -82.6, 4); T.fishbox(30.5, -84.6, 5); coldStock(w, H);
   w.lootAt('crate', 19.2, 0, -84.4); w.lootAt('jacket', 22, 0.85, -79); w.lootAt('toolbox', 34.5, 0.85, -74); w.lootAt('medcase', 38.6, 0, -71.2); w.lootAt('crate', 24.4, 0, -69.4, 0.3);
   // machine room
   w.fit('genset', 1, 20.4, 0, -96, 2.2, 2.2, 5, 'metal'); K.cyl(23.6, 0, -98.6, 0.6, 2.6, '#5a7a8a', { seg: 10 }); w.C(23.6, 0, -98.6, 1.1, 2.6, 1.1, 'metal', { visible: false });

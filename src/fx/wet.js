@@ -42,11 +42,17 @@ function sheetMaterial() {
     fragmentShader: `uniform sampler2D tN; varying vec3 vW; varying vec4 vB, vE, vK, vF;${WET_GLSL}
       void main() {
         vec4 e = vec4(vW.xz - vB.xy, vB.zw - vW.xz) / max(vE, vec4(0.001)); float m = clamp(min(min(e.x, e.y), min(e.z, e.w)), 0.0, 1.0);      // distance to the four sides, each with its own soft width
-        float w; if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
+        float w; if (vF.x > 2.5) {      // one puddle in a hollow: round in the large, its shore frayed by the grain of the ground; deepest in the middle
+          vec2 q = (vW.xz - 0.5 * (vB.xy + vB.zw)) / (0.5 * (vB.zw - vB.xy)); vec2 b1 = texture2D(tN, vW.xz / 7.1 + vK.y).rg - 0.5, b2 = texture2D(tN, vW.zx / 2.3 + vK.y * 1.7).gr - 0.5; float n = texture2D(tN, vW.xz / 0.83 + 0.13).r - 0.5, n3 = texture2D(tN, vW.zx / 0.31).g - 0.5;      // bays and tongues: the plan itself is bent, in the large and in the small; well inside the sheet, or its straight edge would show
+          q *= 1.50; q += (b1 * 0.95 + b2 * 0.42) * min(vF.w, 1.4); float r = length(q) + (n * 0.16 + n3 * 0.05), half_ = 0.5 * min(vB.z - vB.x, vB.w - vB.y) / 1.5, sh = (0.80 + 0.45 * (vK.x - 0.5) - r) * half_;      // metres from the shore, > 0 in the water
+          w = sh > 0.0 ? 0.64 + sh * 2.6 : 0.64 + sh * (1.15 + 0.5 * n); w = min(w, 1.2) - 2.0 * smoothstep(0.90, 1.0, max(abs(vW.x - 0.5 * (vB.x + vB.z)) / (0.5 * (vB.z - vB.x)), abs(vW.z - 0.5 * (vB.y + vB.w)) / (0.5 * (vB.w - vB.y))));      // water · a hand or two of soaked ground · fading to dry
+         
+        } else if (vF.x > 0.0) {      // a corridor: the water stands along the gutter or the lower wall and lies in long tongues the way it runs
           vec2 q = vF.x < 1.5 ? vW.xz : vW.zx; float n = texture2D(tN, vec2(q.x / 11.3, q.y / 2.9) + vK.y).r * 0.55 + texture2D(tN, vec2(q.x / 2.9, q.y / 1.1) + vK.y * 1.7).g * 0.33 + texture2D(tN, q / 0.9 + 0.37).r * 0.12; w = vK.x + (n - 0.5) * vF.w + 0.5 * (1.0 - smoothstep(0.0, vF.z, abs(q.y - vF.y)));
         } else w = wetField(tN, vW.xz, vK.x, vK.y); w -= (1.0 - m) * (1.0 - m) * 1.5; if (w < 0.24) discard;
         float film = smoothstep(0.28, 0.50, w), pool = smoothstep(0.60, 0.80, w), rim = smoothstep(0.24, 0.32, w) * (1.0 - smoothstep(0.32, 0.46, w));
         vec3 c = mix(vec3(1.0), mix(vec3(0.60, 0.585, 0.56), vec3(0.44, 0.425, 0.39), pool), film) * (1.0 - 0.10 * rim);
+        if (vF.x > 2.5) { float soak = smoothstep(0.24, 0.60, w); c = mix(vec3(1.0), mix(vec3(0.46, 0.45, 0.43), vec3(0.26, 0.26, 0.25), pool), soak); film *= 0.75; }      // clear water over dirt: dark, the damp shore much lighter
         gl_FragColor = vec4(mix(vec3(1.0), c, vK.z), 1.0 - (0.34 * film + 0.66 * pool) * vK.w);
       }` });
 }
@@ -57,6 +63,7 @@ function sheetMaterial() {
  *  edge   soft width of the borders in metres: a number or [west, north, east, south]; 0 where the water meets a wall
  *  dark   0 … 1 how much the floor darkens · shine 0 … 1 strength of the mirror image · seed shifts the pattern
  *  flow   [1 = along x | 2 = along z, where it collects (the other coordinate), how far it reaches from there, how uneven 0 … 2]: a corridor with a fall to one side
+ *         [3, 0, 1, how frayed]: a single puddle that fills the rectangle as an ellipse
  *  h(x,z) height function for uneven ground (the sheet then follows it on a 1 m grid)
  */
 export function wetSheets(list, order = 2.2) {
@@ -122,6 +129,7 @@ const TRACE = `
     if (lay < 0) { if (uOut < 0) return uSky * smoothstep(-0.05, 0.4, r.y); return textureLod(tP, vec3(octUV(r), float(uOut)), lod).rgb; }
     C = texelFetch(tB, ivec2(2, lay), 0).xyz; vec3 d = boxDir(p, r, B0, B1, C); dist = distance(p, C + d); return textureLod(tP, vec3(octUV(d), float(lay)), lod).rgb * g;
   }
+  uniform float uWater;
   void main() {
     gl_FragColor = vec4(0.0, 0.0, 0.0, -1.0); ivec2 q = ivec2((gl_FragCoord.xy - 0.5) * uSc), qb = q; float a = 1.0;
     for (int i = 0; i < 4; i++) { ivec2 o = q + ivec2(i & 1, i >> 1); float v = texelFetch(tC, o, 0).a; if (v < a) { a = v; qb = o; } }      // the wettest of the four pixels under this one
@@ -129,11 +137,12 @@ const TRACE = `
     vec2 uv0 = (vec2(qb) + 0.5) / uFull; vec4 h = uInv * vec4(vec3(uv0, d0) * 2.0 - 1.0, 1.0); vec3 P = h.xyz / h.w, V = P - uEye; float D = length(V); V /= D; if (V.y > -0.004) return;
     // the surface: slow waves on deep water, the uneven floor under a thin film, drops. What is too fine for a pixel becomes blur.
     float pool = smoothstep(0.34, 0.95, wet), foot = D / uFocal / max(0.05, -V.y), k1 = 1.0 - smoothstep(0.05, 0.30, foot), k2 = 1.0 - smoothstep(0.018, 0.10, foot);
-    vec2 g1 = texture2D(tN, P.xz / 2.9 + uT * vec2(0.0031, 0.0017)).ba + texture2D(tN, P.zx / 1.7 - uT * vec2(0.0023, 0.0037)).ba - 1.0, g2 = texture2D(tN, P.xz / 0.61 + vec2(0.2, uT * 0.006)).ba - 0.5; float A1 = mix(0.020, 0.017, pool), A2 = mix(0.034, 0.021, pool);
+    vec2 g1 = texture2D(tN, P.xz / 2.9 + uT * vec2(0.0031, 0.0017)).ba + texture2D(tN, P.zx / 1.7 - uT * vec2(0.0023, 0.0037)).ba - 1.0, g2 = texture2D(tN, P.xz / 0.61 + vec2(0.2, uT * 0.006)).ba - 0.5; float A1 = mix(0.020, 0.017, pool), A2 = mix(0.034, 0.021, pool), calm = 1.0 - 0.72 * pool * uWater; A1 *= calm; A2 *= calm;      // a puddle in a yard lies still
     vec2 g = g1 * A1 * k1 + g2 * A2 * k2; float lost = A1 * (1.0 - k1) * 0.5 + A2 * (1.0 - k2) * 0.5;
     if (uDrip > 0.0 && D < 14.0) { vec2 c = floor(P.xz / 2.3); if (h21(c + 3.1) < uDrip) g += rings(P.xz, 2.3, 0.42, 0.33) * 0.085 * pool; } if (uRain > 0.0 && D < 12.0) g += (rings(P.xz, 0.37, 0.11, 1.5) + rings(P.zx + 0.19, 0.29, 0.10, 1.9)) * 0.07 * pool * uRain;
     vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), R = reflect(V, N); R.y = max(R.y, 0.012); R = normalize(R);
-    float c0 = clamp(-dot(V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - c0, 5.0); F *= mix(0.55, 1.0, pool) * smoothstep(0.02, 0.30, wet) / max(wet, 0.30);      // (the composite multiplies by wet again)
+    float c0 = clamp(-dot(V, N), 0.0, 1.0), F = 0.02 + 0.98 * pow(1.0 - c0, 5.0); float f0 = mix(0.20, 0.055, smoothstep(0.012, 0.09, dot(uSky, vec3(0.33)))); F = mix(F, f0 + (1.0 - f0) * pow(1.0 - c0, 3.1), pool * uWater);      // (after dark the eye opens up: lamps and lanterns stand in the water, not in the asphalt)
+    F *= mix(0.55, 1.0, pool) * smoothstep(0.02, 0.30, wet) / max(wet, 0.30);      // (the composite multiplies by wet again)
     float rough = mix(0.085, 0.0035, pool) + lost * 1.5;
     // follow the ray through the picture
     vec3 col = vec3(0.0); float got = 0.0, hd = 0.0;
@@ -141,13 +150,16 @@ const TRACE = `
     { vec3 S = P + vec3(0.0, 0.01, 0.0); float L = 46.0; vec4 a0 = uVP * vec4(S, 1.0), a1 = uVP * vec4(S + R * L, 1.0); if (a1.w < 0.12) { float t = (a0.w - 0.12) / (a0.w - a1.w); a1 = mix(a0, a1, t); }
       vec3 s0 = vec3(a0.xy / a0.w * 0.5 + 0.5, 1.0 / a0.w), s1 = vec3(a1.xy / a1.w * 0.5 + 0.5, 1.0 / a1.w), sd = s1 - s0; float tm = 1.0;      // cut where it leaves the picture
       if (s1.x < 0.0) tm = min(tm, -s0.x / sd.x); if (s1.x > 1.0) tm = min(tm, (1.0 - s0.x) / sd.x); if (s1.y < 0.0) tm = min(tm, -s0.y / sd.y); if (s1.y > 1.0) tm = min(tm, (1.0 - s0.y) / sd.y); sd *= tm;
-      float len = length(sd.xy * uFull); if (len > 3.0) { float t0 = 2.5 / len, pt = t0, j = ign(gl_FragCoord.xy + uSeed), pw = 1.0 / s0.z; bool hit = false; float th = 0.0;
-        for (int i = 0; i < STEPS; i++) { float f = (float(i) + 0.35 + j * 0.65) / float(STEPS), t = t0 + (1.0 - t0) * f * (0.35 + 0.65 * f); vec3 s = s0 + sd * t; float w = 1.0 / s.z, zs = lin(textureLod(tD, s.xy, 0.0).r); th = 0.10 + abs(w - pw) * 1.6 + zs * 0.012; if (w > zs + 0.02 && w - zs < th) { hit = true; float lo = pt, hi = t; for (int b = 0; b < 5; b++) { float m = (lo + hi) * 0.5; vec3 v = s0 + sd * m; if (1.0 / v.z > lin(textureLod(tD, v.xy, 0.0).r) + 0.015) hi = m; else lo = m; } pt = hi; break; } pt = t; pw = w; }
-        vec3 s = s0 + sd * (hit ? pt : 1.0); if (!hit && tm >= 1.0 && textureLod(tD, s.xy, 0.0).r >= 1.0) hit = true;      // ran off into the open sky inside the picture
-        if (hit) { vec2 e = smoothstep(vec2(0.0), vec2(0.035, 0.05), min(s.xy, 1.0 - s.xy)); got = e.x * e.y; col = min(textureLod(tC, s.xy, 0.0).rgb, vec3(14.0)); hd = abs(1.0 / s.z - a0.w) / max(0.15, abs(dot(R, normalize(vec3(uVP[0][3], uVP[1][3], uVP[2][3]))))); hd = min(hd, 60.0); } } }
+      float len = length(sd.xy * uFull); if (len > 3.0) { float t0 = 2.5 / len, pt = t0, j = ign(gl_FragCoord.xy + uSeed), pw = 1.0 / s0.z; bool hit = false; float th = 0.0; vec2 bh = vec2(-1.0); int nb = 0;
+        for (int i = 0; i < STEPS; i++) { float f = (float(i) + 0.35 + j * 0.65) / float(STEPS), t = t0 + (1.0 - t0) * f * (0.35 + 0.65 * f); vec3 s = s0 + sd * t; float w = 1.0 / s.z, zs = lin(textureLod(tD, s.xy, 0.0).r); th = 0.10 + abs(w - pw) * 1.6 + zs * 0.012; if (w > zs + 0.05) { if (nb == 0) bh = (s0 + sd * pt).xy; nb += w - zs > 0.9 ? 3 : 1; } else if (nb < 3) nb = 0; if (w > zs + 0.02 && w - zs < th) { hit = true; float lo = pt, hi = t; for (int b = 0; b < 5; b++) { float m = (lo + hi) * 0.5; vec3 v = s0 + sd * m; if (1.0 / v.z > lin(textureLod(tD, v.xy, 0.0).r) + 0.015) hi = m; else lo = m; } if (uWater > 0.5) { vec3 v = s0 + sd * hi; if (1.0 / v.z - lin(textureLod(tD, v.xy, 0.0).r) > 0.05 + abs(w - pw) * 0.12) { hit = false; pt = t; pw = w; continue; } }      /* it only passed behind something thin (a tube under a canopy): go on, or the thing stands in the water as a tall block */ pt = hi; break; } pt = t; pw = w; }
+        vec3 s = s0 + sd * (hit ? pt : 1.0); if (!hit && tm >= 1.0 && textureLod(tD, s.xy, 0.0).r >= 1.0) hit = true; if (nb >= 3 && bh.x >= 0.0 && (!hit || textureLod(tD, s.xy, 0.0).r >= 1.0)) { hit = true; s = vec3(bh, max(s.z, 0.02)); }      // it went in through a door or under a roof and nobody saw it again: what was last seen in there, not the sky
+             // ran off into the open sky inside the picture
+        if (hit) { vec2 e = smoothstep(vec2(0.0), vec2(0.035, 0.05), min(s.xy, 1.0 - s.xy)); got = e.x * e.y; col = min(textureLod(tC, s.xy, 0.0).rgb, vec3(mix(14.0, 3.0, uWater))); hd = abs(1.0 / s.z - a0.w) / max(0.15, abs(dot(R, normalize(vec3(uVP[0][3], uVP[1][3], uVP[2][3]))))); hd = min(hd, 60.0); } } }
     #endif
     if (got < 0.999) { float pd; vec3 pc = min(probe(P + vec3(0.0, 0.05, 0.0), R, clamp(log2(rough * uLod), 0.0, 5.0), pd), vec3(14.0)); col = mix(pc, col, got); hd = mix(pd, hd, got); }
     if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
+    if (uWater > 0.5) { float lb = max(col.r, max(col.g, col.b)); if (lb > 0.42) {      // a lamp in a yard's puddle: never brighter than about half of itself, and every little wave cuts it into short dashes
+      float cut = smoothstep(0.40, 0.60, texture2D(tN, P.xz / 0.83 + uT * vec2(0.004, 0.0022)).b * 0.6 + texture2D(tN, P.zx / 0.27 - uT * vec2(0.003, 0.005)).a * 0.4), hot = smoothstep(0.42, 1.1, lb); col *= (0.42 + (lb - 0.42) / (1.0 + 2.6 * (lb - 0.42))) / lb * mix(1.0, 0.16 + 0.84 * cut, hot); } }
     gl_FragColor = vec4(col * F * uGain, clamp(2.0 * rough * hd / (hd + D) * uFocal, 0.0, 60.0) * (0.02 > c0 ? 0.6 : 1.0) + 0.001);
   }`;
 // blur along the picture's vertical (rough water smears lights towards the viewer), then a little sideways; also spreads the result into dry neighbours, so that no dark line follows an edge
@@ -170,7 +182,7 @@ export class WetPass extends Pass {
   constructor(game, worldPass) {
     super(); this.game = game; this.worldPass = worldPass; this.needsSwap = false; this.level = 2; this.off = false; this.A = target(); this.B = target(); this.w = this.h = 4;
     const v2 = () => new THREE.Vector2();
-    this.U = { tC: { value: null }, tN: { value: wetNoise() }, tD: { value: null }, tP: { value: blankArray() }, tB: { value: blankBox() }, uFull: { value: v2() }, uSc: { value: v2() }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color(0.2, 0.22, 0.25) }, uNF: { value: v2() }, uFocal: { value: 500 }, uT: { value: 0 }, uDrip: { value: 0 }, uRain: { value: 0 }, uGain: { value: 1.45 }, uSeed: { value: 0 }, uLod: { value: 60 }, uBox: { value: new Array(NB).fill(-1) }, uOut: { value: -1 } };
+    this.U = { tC: { value: null }, tN: { value: wetNoise() }, tD: { value: null }, tP: { value: blankArray() }, tB: { value: blankBox() }, uFull: { value: v2() }, uSc: { value: v2() }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color(0.2, 0.22, 0.25) }, uNF: { value: v2() }, uFocal: { value: 500 }, uT: { value: 0 }, uDrip: { value: 0 }, uRain: { value: 0 }, uGain: { value: 1.45 }, uSeed: { value: 0 }, uLod: { value: 60 }, uWater: { value: 0 }, uBox: { value: new Array(NB).fill(-1) }, uOut: { value: -1 } };
     this.trace = [0, 22, 40, 11].map((n) => full(this.U, TRACE, { STEPS: n }));
     this.blurV = full({ t: { value: this.A.texture }, uPx: { value: v2() }, uK: { value: 1 }, uMax: { value: 26 } }, BLUR, { TAPS: 7 }); this.blurL = full(this.blurV.material.uniforms, BLUR, { TAPS: 4 }); this.blurH = full({ t: { value: this.B.texture }, uPx: { value: v2() }, uK: { value: 0.22 }, uMax: { value: 7 } }, BLUR, { TAPS: 3 });
     this.over = full({ t: { value: this.A.texture } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(max(texture2D(t, vUv).rgb, vec3(0.0)), 1.0); }', {}, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
@@ -182,7 +194,7 @@ export class WetPass extends Pass {
   render(renderer, writeBuffer, readBuffer) {
     const g = this.game, W = g.world, tgt = this.worldPass.target, cam = g.camera; if (!this.level || this.off || !W || !tgt?.depthTexture || !this.seen(cam)) return;
     const lite = this.level === 2 && !!W.damp; if (lite !== !!this.lite) { this.lite = lite; this.setSize(this.w, this.h); }      // 画質「中」 on the maps with a sky: a third of the picture's size, short rays
-    const U = this.U, pr = W.probes, ac = renderer.autoClear, H = this.A.height; renderer.autoClear = false; U.tC.value = readBuffer.texture; U.tD.value = tgt.depthTexture; U.uFull.value.set(readBuffer.width, readBuffer.height); U.uSc.value.set(readBuffer.width / this.A.width, readBuffer.height / this.A.height); U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); U.uNF.value.set(cam.near, cam.far); U.uFocal.value = H * 0.5 * cam.projectionMatrix.elements[5]; U.uT.value = (g.time || 0) % 3600; U.uDrip.value = W.drip || 0; U.uRain.value = g.weather?.cur?.rain ? 1 : 0;
+    const U = this.U, pr = W.probes, ac = renderer.autoClear, H = this.A.height; renderer.autoClear = false; U.tC.value = readBuffer.texture; U.tD.value = tgt.depthTexture; U.uFull.value.set(readBuffer.width, readBuffer.height); U.uSc.value.set(readBuffer.width / this.A.width, readBuffer.height / this.A.height); U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); U.uNF.value.set(cam.near, cam.far); U.uFocal.value = H * 0.5 * cam.projectionMatrix.elements[5]; U.uT.value = (g.time || 0) % 3600; U.uDrip.value = W.drip || 0; U.uWater.value = W.damp ? 1 : 0;      /* standing water under a sky: seen from standing height, too, it shows the house and not only the bottom */ U.uRain.value = g.weather?.cur?.rain ? 1 : 0;
     if (pr) { U.tP.value = pr.texture; U.tB.value = pr.box; const e = U.uEye.value, L = pr.near ||= []; L.length = 0; pr.list.forEach((q, i) => { if (!q.ok || q.out) return; L.push([Math.hypot(Math.max(q.b0[0] - e.x, 0, e.x - q.b1[0]), Math.max(q.b0[1] - e.y, 0, e.y - q.b1[1]) * 2, Math.max(q.b0[2] - e.z, 0, e.z - q.b1[2])), i]); }); L.sort((a, b) => a[0] - b[0]); for (let i = 0; i < NB; i++) U.uBox.value[i] = L[i] ? L[i][1] : -1; const o = pr.list.findIndex((q) => q.out && q.ok); U.uOut.value = o; U.uLod.value = pr.size * 0.5; } else { U.tP.value = blankArray(); U.tB.value = blankBox(); U.uBox.value.fill(-1); U.uOut.value = -1; }
     const fog = g.scene.fog; if (fog) U.uSky.value.copy(fog.color);
     // water is only ever seen below the horizon: leave the rest of the picture alone (the margin is for the blur and a tilted head)

@@ -1362,7 +1362,7 @@ function dormitory(w, K, Dr) {
   w.wall('x', -91, x0, x1, 0, h1, 0.15, 'wallp', [D(-88, 1.0), D(-80, 1.0), D(-72, 1.0)], { ...IWC, uvs: WUV });
   w.wall('z', -84, z0, -91, 0, h1, 0.15, 'wallp', [], { ...IWC, uvs: WUV }); w.wall('z', -76, z0, -91, 0, h1, 0.15, 'wallp', [], { ...IWC, uvs: WUV });
   w.B(x0 - 0.15, h1, z0 - 0.15, x1 + 0.15, y2, z1 + 0.15, 'concreteDark');
-  w.shell(x0, z0, x1, z1, y2, 3.0, { rooms: [[-92, -98, -84, -91, 'bunk'], [-84, -98, -76, -91, 'bunk'], [-76, -98, -68, -91, 'bunk'], [-92, -91, -68, -86, 'ward']].map(([a, b, c, d, style]) => ({ x0: a + 0.1, z0: b + 0.1, x1: c - 0.1, z1: d - 0.1, style })), mat: 'brick', floor: false, t: 0.3, roofMat: 'concreteDark', ops: { s: [D(-89, 1.2), WIN(-80), WIN(-72)], n: [WIN(-88), WIN(-80), WIN(-72)], e: [WIN(-92)], w: [WIN(-92)] } });
+  w.shell(x0, z0, x1, z1, y2, 3.0, { rooms: [[-92, -98, -84, -91, 'bunk'], [-84, -98, -76, -91, 'bunk'], [-76, -98, -68, -91, 'bunk'], [-92, -91, -68, -86, 'ward']].map(([a, b, c, d, style]) => ({ x0: a + 0.1, z0: b + 0.1, x1: c - 0.1, z1: d - 0.1, style, base: -0.008 })), mat: 'brick', floor: false, t: 0.3, roofMat: 'concreteDark', ops: { s: [D(-89, 1.2), WIN(-80), WIN(-72)], n: [WIN(-88), WIN(-80), WIN(-72)], e: [WIN(-92)], w: [WIN(-92)] } });
   w.wall('x', -91, x0, x1, y2, 3.0, 0.15, 'paint', [D(-88, 1.0), D(-80, 1.0), D(-72, 1.0)], IWC);
   w.wall('z', -84, z0, -91, y2, 3.0, 0.15, 'paint', [], IWC); w.wall('z', -76, z0, -91, y2, 3.0, 0.15, 'paint', [], IWC);
   w.B(x0 - 0.2, y2 + 3.3, z0 - 0.2, x1 + 0.2, y2 + 3.42, z1 + 0.2, 'snow', SNOW);

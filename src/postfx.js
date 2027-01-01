@@ -433,7 +433,8 @@ export class Gfx {
     const g = this.game, P = g.post;
     if (!P) return;
     this.applyShadow();
-    if (g.world?.sun && this.radius0) g.world.sun.shadow.radius = Math.min(g.settings?.quality === 'high' ? 9 : 2.95, this.radius0 * (g.world.ownLight ? 1 : { overcast: 3.6, rain: 4, fog: 4 }[g.weather?.opts?.weather] ?? 1));   // clouds blur the edges (below 3: nine samples instead of sixteen, src/fx/shadow-filter.js)
+    { const S = g.world?.sun?.shadow, soft = g.world?.softSun && g.weather?.opts?.weather !== 'clear' ? g.world.softSun : null; if (S && (soft || S._soft)) { S._soft = !!soft; S.intensity = soft ? soft[0] : 1; } if (soft && this.radius0 && g.settings?.quality !== 'low') S.radius = soft[1]; else
+    if (g.world?.sun && this.radius0) g.world.sun.shadow.radius = Math.min(g.settings?.quality === 'high' ? 9 : 2.95, this.radius0 * (g.world.ownLight ? 1 : { overcast: 3.6, rain: 4, fog: 4 }[g.weather?.opts?.weather] ?? 1));   } // clouds blur the edges (below 3: nine samples instead of sixteen, src/fx/shadow-filter.js)
     this.fitSun();
     P.grade.uniforms.uAspect.value = window.innerWidth / Math.max(1, window.innerHeight);
     // thermal sight active → no AO (thermal pass replaces the colour, AO would just smear it)

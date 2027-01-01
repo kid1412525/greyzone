@@ -3,6 +3,8 @@
 // One lamp in or over each door, one or two shapes taller than a man beside the way. The water they shine on: w.damp in src/maps/harbor.js.
 //   quayWork(w, K)   while the map is built      Off in 画質「低」 and on phones.
 // ============================================================
+import { plain } from './near-yards.js';
+import { pools } from './pools.js';
 import * as THREE from 'three';
 import { townLights } from './town-models.js';
 import { overDoor } from './near-yards.js';
@@ -39,12 +41,19 @@ function wrack(w, K, pts) {
 }
 
 export function quayWork(w, K) {
-  if (!w.props.on) return; const L = townLights(w);
+  if (!w.props.on) { plain(w, 24.32, 0, -63.42, [[-0.60, 0.18, -0.95, 0.60, 1.15, 1.25, '#b08a2c'], [-0.62, 0.0, 0.55, 0.62, 0.62, 1.10, '#26282a'], [-0.62, 0.0, -0.95, 0.62, 0.62, -0.40, '#26282a'], [-0.55, 1.15, 0.72, 0.55, 2.10, 0.78, '#2a2d2f'], [-0.55, 1.15, -0.72, 0.55, 2.10, -0.66, '#2a2d2f'], [-0.60, 2.10, -0.78, 0.60, 2.18, 0.84, '#2a2d2f'], [-0.48, 0.05, -1.22, 0.48, 2.10, -1.06, '#33373a'], [-0.42, 0.06, -2.05, -0.28, 0.12, -1.22, '#33373a'], [0.28, 0.06, -2.05, 0.42, 0.12, -1.22, '#33373a']]); return; } const L = townLights(w);
   const hang = (x, y, z, top, wd = 0.34, m = 'tlamp') => { w.B(x - wd, y, z - 0.10, x + wd, y + 0.06, z + 0.10, m, NC); for (const s of [-1, 1]) w.B(x + s * wd * 0.7 - 0.012, y + 0.06, z - 0.012, x + s * wd * 0.7 + 0.012, top, z + 0.012, 'paint', { ...NC, color: '#3c4143' }); };
   // 魚市場: the light over the first lots is the one that still burns white, one more lets the back wall be seen
   hang(-49.0, 4.10, -2.6, 5.48, 0.6); L.day(-49.0, 3.95, -2.6, 19, 21); hang(-37.0, 4.10, -20.0, 5.48, 0.6, 'tlampD'); L.day(-37.0, 3.95, -20.0, 15, 19);
   // 第二冷蔵庫: behind the strips of the dock door
-  hang(28.5, 3.75, -70.2, 5.38, 0.5); L.spot(28.5, 3.05, -69.9, 8, 18);
+  hang(28.5, 3.75, -70.2, 5.38, 0.5); L.spot(28.5, 3.05, -69.9, 15, 18);
+  { const P = pools(w); w.late(() => P.done()); // a batten as they are sold: channel with a dented hood, a tube between two sockets, hung from the canopy, its conduit along the sheets to the wall
+    const bx = (a, b, c, d, e, f, col, m = 'paint') => w.B(28.5 + a, b, -66.1 + c, 28.5 + d, e, -66.1 + f, m, m === 'paint' ? { ...NC, color: col } : NC);
+    bx(-0.68, 3.285, -0.045, 0.68, 3.345, 0.045, '#a9aca4'); for (const s of [-1, 1]) { bx(-0.68, 3.272, s > 0 ? 0.045 : -0.125, 0.68, 3.286, s > 0 ? 0.125 : -0.045, '#8f928a'); bx(-0.68, 3.232, s > 0 ? 0.118 : -0.125, 0.68, 3.272, s > 0 ? 0.125 : -0.118, '#7b6a58'); bx(s * 0.645 - 0.018, 3.215, -0.024, s * 0.645 + 0.018, 3.285, 0.024, '#d2d2c8'); bx(s * 0.48 - 0.006, 3.345, -0.006, s * 0.48 + 0.006, 3.5, 0.006, '#3c4143'); }
+    bx(-0.627, 3.222, -0.015, 0.627, 3.252, 0.015, '', 'ttube'); bx(-0.10, 3.345, -0.05, 0.10, 3.40, 0.05, '#7d817c'); bx(-0.010, 3.40, -0.010, 0.010, 3.5, 0.010, '#5c6060'); bx(-0.010, 3.478, -1.74, 0.010, 3.498, 0.010, '#5c6060'); L.spot(28.5, 3.05, -66.1, 8, 11); P.door(28.5, -67.7, 0, 1, 2.0, 7.5, 1.5, '#dbe9f2', 0.30); P.spot(28.5, -65.9, 3.6, 0.8, '#d6e6f2'); P.wall('x', -67.84, 28.5, 2.2, 5.2, 2.3, 1, 1.0, '#d6e6f2');
+    // what was being loaded when they left
+    w.solid('forklift', 24.32, 0, -63.42, Math.PI + 0.02, { tint: '#cbbfa6' }, true);      // forks under the load, half way through the job; the way along the containers is free
+    w.solid('pallet', 24.3, 0, -65.2, 0.05, {}, true); w.solid('load_wrap', 24.3, 0.15, -65.2, 0.05, {}, true); w.solid('platscale', 30.95, 0, -64.35, Math.PI / 2, { dye: 1, tint: '#8f8a78' }, true); }
   // クレーン下: on the leg one walks past
   overDoor(w, 20.6, 3.05, -3.5, 0, 1, 9, 15);
   // 船揚場: the shipwright's shed; a davit on the edge of the quay, tubs beside the planks

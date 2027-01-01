@@ -8,13 +8,13 @@
 // ============================================================
 import * as THREE from 'three';
 import { rand } from './utils.js';
-import { EYE, lightVolumeShader } from './light-volume.js';
+import { lightVolumeShader } from './light-volume.js';
 import { PROP_UNIFORMS, propNoise } from './prop-models.js';
 
-// Dust on the panes (maps with the Blender props): blind towards the edges and the sill, rain has washed streaks into it. Seen from inside (EYE.in,
-// src/light-volume.js) the dust is lit by the sky behind it.
+// Dust on the panes (maps with the Blender props): blind towards the edges and the sill, rain has washed streaks into it. Seen from inside
+// (from one of World.rooms) the dust is lit by the sky behind it.
 function dusty(mat, game) {
-  const U = { uEyeIn: EYE.in, uSkyC: { value: new THREE.Color() }, uPropNoise: PROP_UNIFORMS.uPropNoise }; propNoise();
+  const U = { uEyeIn: { value: 0 }, uSkyC: { value: new THREE.Color() }, uPropNoise: PROP_UNIFORMS.uPropNoise }; propNoise();
   mat.onBeforeCompile = (sh) => {
     lightVolumeShader(sh); Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl, vGs;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -22,13 +22,19 @@ function dusty(mat, game) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl, vGs; uniform float uEyeIn; uniform vec3 uSkyC; uniform sampler2D uPropNoise; float gDust = 0.0;').replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 wP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; vec3 e = ( 0.5 - abs( vGl ) ) * vGs; float a = vGs.x > vGs.z ? wP.x : wP.z, edge = min( vGs.x > vGs.z ? e.x : e.z, e.y ), low = ( vGl.y + 0.5 ) * vGs.y;
         float n1 = texture2D( uPropNoise, vec2( a, wP.y ) * 0.31 ).r, n2 = texture2D( uPropNoise, vec2( a * 1.9, wP.y * 0.12 ) ).g, n3 = texture2D( uPropNoise, vec2( a, wP.y ) * 2.3 ).r;
-        gDust = clamp( 0.30 + ( n1 - 0.5 ) * 0.9 + 0.55 * exp( - edge * 13.0 ) + 0.35 * exp( - low * 4.0 ) - 0.55 * smoothstep( 0.52, 0.66, n2 ) + ( n3 - 0.5 ) * 0.25, 0.04, 0.92 );
-        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.32, 0.29 ), gDust ); diffuseColor.a = mix( 0.12, 0.86, gDust * gDust * 0.55 + gDust * 0.30 ); }`)
+        gDust = clamp( 0.20 + ( n1 - 0.5 ) * 0.9 + 0.55 * exp( - edge * 13.0 ) + 0.35 * exp( - low * 4.0 ) - 0.55 * smoothstep( 0.52, 0.66, n2 ) + ( n3 - 0.5 ) * 0.25, 0.04, 0.92 );
+        diffuseColor.rgb = mix( diffuseColor.rgb * mix( vec3( 0.030, 0.024, 0.018 ), vec3( 1.0 ), uEyeIn ), mix( vec3( 0.030, 0.024, 0.017 ), vec3( 0.33, 0.32, 0.29 ), uEyeIn ), gDust ); diffuseColor.a = mix( mix( 0.36, 0.10, uEyeIn ), mix( 0.86, 0.86, uEyeIn ), gDust * gDust * 0.55 + gDust * 0.30 ); }      /* from outside the room behind it stays what it is: dim, warm where a lamp burns, the dirt a film on the glass */`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.85, smoothstep( 0.15, 0.6, gDust ) );')
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      #if defined( RE_IndirectSpecular )
+        radiance *= mix( 0.10, 1.0, uEyeIn );      // the walls across the street stand in most of the sky it would mirror
+      #endif`)
+      .replace('#include <opaque_fragment>', 'outgoingLight *= mix( 0.22, 1.0, uEyeIn );\n#include <opaque_fragment>')      // (and the film itself is in the shade of the lane)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uSkyC * ( gDust * 0.62 * uEyeIn );');
   };
   mat.customProgramCacheKey = () => 'gz-dustyglass';
-  mat.onBeforeRender = () => { const c = game.weather?.cur; if (c?.hor) U.uSkyC.value.copy(c.hor).lerp(c.sky, 0.35); };
+  mat.onBeforeRender = (r, s, cam) => { const p = cam.position; U.uEyeIn.value = (game.world?.rooms || []).some((q) => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y > q.y0 && p.y < q.y0 + q.h + 0.3) ? 1 : 0;      // (which side of the pane one stands on. EYE.in would do for a yard, but it opens in a narrow lane as well: the panes there stood full of daylight)
+    const c = game.weather?.cur; if (c?.hor) U.uSkyC.value.copy(c.hor).lerp(c.sky, 0.35); };
 }
 
 const THICK = 0.025;   // pane thickness (sits at the centre of the wall)
@@ -78,7 +84,7 @@ export class Glass {
     }
     if (!this.panes.length) return;
     const own = world.paneMaterial?.(), mat = own || new THREE.MeshStandardMaterial({ color: 0xa9c4cc, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
-    if (!own && world.props?.on) dusty(mat, this.game);
+    if (!own && world.props?.on) { mat.side = THREE.FrontSide; dusty(mat, this.game); }      // (a box: both ways one sees one face of it, not two layers of dirt)
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, this.panes.length);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;

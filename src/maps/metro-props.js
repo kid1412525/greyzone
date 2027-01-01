@@ -99,8 +99,8 @@ export function makeKit(w, rt) {
     },
     /** Red paper lantern (two crossed quads). */
     lantern(x, y, z, s = 0.34, on = false, cord = 0) {   // on: a bulb still burns inside
-      const o = on && w.props?.on ? { glow: 1.5, tint: '#ffc9a0' } : {};
-      G.dec2('g_lantern', x, y, z, 'x', s, s * 1.4, 0.004, o); G.dec2('g_lantern', x, y, z, 'z', s, s * 1.4, 0.004, o);
+      const o = on && w.props?.on ? { glow: 1.5 } : {};
+      if (w.props?.on) { if (!w._ghost) (w._lanterns ||= []).push([x, y, z, s, on]); } else { G.dec2('g_lantern', x, y, z, 'x', s, s * 1.4, 0.004, o); G.dec2('g_lantern', x, y, z, 'z', s, s * 1.4, 0.004, o); }      // round ones with ribs: src/maps/alley-dress.js
       if (cord) w.B(x - 0.006, y + s * 0.62, z - 0.006, x + 0.006, y + s * 0.7 + cord, z + 0.006, 'metal', NC);
       if (o.glow) { const LT = townLights(w); LT.spot(x, y - 0.1, z, 0.8, 5.5); LT.halo(x, y, z, 1.5, '#ff7a48', 1.1); }
     },
@@ -262,7 +262,7 @@ export function makeKit(w, rt) {
     /** Stack of beer / bottle crates. */
     crates(x, z, n = 3, seed = 1) {
       const R = mulberry32(seed * 91 + 5);
-      for (let i = 0; i < n; i++) w.C(x + (R() - 0.5) * 0.06, i * 0.3, z + (R() - 0.5) * 0.06, 0.46, 0.29, 0.34, 'paint', { collide: false, color: ['#d8b020', '#b8281c', '#2a5a9a'][Math.floor(R() * 3)] });
+      for (let i = 0; i < n; i++) w.C(x + (R() - 0.5) * 0.06, i * 0.3, z + (R() - 0.5) * 0.06, 0.46, 0.29, 0.34, 'paint', { collide: false, color: (w.props?.on ? ['#d8b020', '#b8281c', '#2a5a9a'] : ['#94803a', '#7d4a3c', '#827040'])[Math.floor(R() * 3)] });
       w.C(x, 0, z, 0.46, n * 0.3, 0.34, 'wood', { visible: false, noNav: true });
     },
     /** Heap of rubbish bags. */

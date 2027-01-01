@@ -386,11 +386,12 @@ const OV = {
   },
   pave(c, W, H) {
     const r = mulberry32(15), n = 8, s = W / n;
+    { const d = c.getImageData(0, 0, W, H), D = d.data, X = new Float32Array(W), Y = new Float32Array(H); let m = 0; for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { X[x] += D[i]; Y[y] += D[i]; m += D[i]; } m /= W * H; const soft = (A, k) => A.map((_, i) => { let q = 0; for (let j = -6; j <= 6; j++) q += A[(i + j + A.length) % A.length]; return m / Math.max(1, q / 13 / k); }), kx = soft(X, H), ky = soft(Y, W); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { const k = kx[x] * ky[y]; D[i] *= k; D[i + 1] *= k; D[i + 2] *= k; } c.putImageData(d, 0, 0); }      // the photo is lighter along one side: laid out over a lane that made long stripes
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { c.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,250,235'},${r() * 0.12})`; c.fillRect(i * s, j * s, s, s); }
     c.strokeStyle = 'rgba(30,30,26,0.55)'; c.lineWidth = W / 220;
     for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s, H); c.stroke(); c.beginPath(); c.moveTo(0, i * s); c.lineTo(W, i * s); c.stroke(); }
     for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(40,60,30,${r() * 0.3})`; const k = Math.floor(r() * n) * s; if (r() < 0.5) c.fillRect(r() * W, k - W / 200, W * (0.02 + r() * 0.05), W / 100); else c.fillRect(k - W / 200, r() * H, W / 100, W * (0.02 + r() * 0.05)); }
-    for (let i = 0; i < 8; i++) { const x = r() * W, y = r() * H, rad = W * (0.04 + r() * 0.1); const g = c.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, 'rgba(20,18,14,0.22)'); g.addColorStop(1, 'rgba(20,18,14,0)'); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+    for (let i = 0; i < 8; i++) { const x = r() * W, y = r() * H, rad = W * (0.04 + r() * 0.1); for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad); g.addColorStop(0, 'rgba(20,18,14,0.16)'); g.addColorStop(1, 'rgba(20,18,14,0)'); c.fillStyle = g; c.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2); } }
   },
   tunnel(c, W, H) {      // board-marked concrete with seepage
     const r = mulberry32(16);

@@ -3,6 +3,7 @@
 // Every function here runs the old builder first (World.look: colliders, loot and random numbers stay exactly the same) and only replaces what is drawn.
 // Quarter turns / yaw: a model looks to +z at 0, +x at π/2.
 // ============================================================
+import { townTree } from './town-tree.js';
 import * as THREE from 'three';
 import { haloTexture } from '../utils.js';
 import { propBox } from '../prop-models.js';
@@ -94,8 +95,7 @@ export function townModels(w, K) {
   swap('tree', ['snag', 'fir_a', 'fir_b', 'bush_a', 'bush_b'], (put, x, z, h = 6, kind = 'leaf') => {
     const a = H(x, z) * 6.28;
     if (kind === 'pine') { put(H(x, z, 1) < 0.5 ? 'fir_b' : 'fir_a', x, 0, z, a, { s: (h * 1.25) / 13 }); return; }
-    put('snag', x, 0, z, a, { s: [h / 7.4, h / 7.6, h / 7.4] }); if (kind !== 'leaf') return;
-    for (let i = 0; i < 7; i++) { const b = i * 2.4 + a, r = (i ? 0.75 + 0.55 * H(x, z, i + 5) : 0) * h / 6, s = (0.72 + 0.3 * H(x, z, i + 12)) * h / 6; put(i & 1 ? 'bush_a' : 'bush_b', x + Math.cos(b) * r, h * (i ? 0.56 + 0.05 * i : 0.8) - 0.4, z + Math.sin(b) * r, b * 3, { s, tint: pick(LEAF, H(x, z, i + 20)) }); }
+    townTree(w, x, z, h, kind === 'leaf');      // src/maps/town-tree.js
   });
   swap('pots', ['deadplant', 'bush_a'], (put, x, z, n, axis = 'x') => {
     for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 0.5, px = axis === 'x' ? x + o : x + (H(x, i) - 0.5) * 0.1, pz = axis === 'x' ? z + (H(z, i) - 0.5) * 0.1 : z + o; put('deadplant', px, 0, pz, H(px, pz) * 6.28, { s: 0.5 + 0.34 * H(px, pz, 1) }); if (H(px, pz, 2) < 0.45) put('bush_a', px, 0.24, pz, H(px, pz, 3) * 6.28, { s: 0.16 + 0.1 * H(px, pz, 4), tint: pick(LEAF, H(px, pz, 5)) }); }
@@ -158,7 +158,7 @@ export function portModels(w, T) {
   swap('drum', 'drum', (put, x, z, color = '#3a5a6a', y = 0) => put('drum', x, y, z, H(x, z) * 6.28, { tint: color }));
   swap('crate', ['shipcrate', 'shipcrate_mil'], (put, x, z, s = 1.2, h = s, y0 = 0, color = null) => into(put, H(x, z) < 0.75 ? 'shipcrate' : 'shipcrate_mil', x, y0, z, Math.floor(H(x, z, 1) * 4) * PI / 2, s, h, s, { tint: color }));
   swap('boat', ['boat', 'boat_cabin'], (put, x, z, along, len, y, color = '#d8d6cc', cabin = false) => { const k = len / 7, c = { '#3a5a6a': '#6a94a6', '#2a3a44': '#4c6674' }[color]; put(cabin ? 'boat_cabin' : 'boat', x, y, z, along === 'x' ? PI / 2 : 0, { tint: c || color, s: [k, Math.min(1.25, Math.max(0.95, 0.35 + 0.65 * k)), k], rz: y < -0.5 ? (H(x, z) - 0.5) * 0.1 : 0 }); });
-  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { (w.fishStacks ||= []).push([x, z, n, y0]); for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0)); });
+  swap('fishbox', 'fishbox', (put, x, z, n = 2, y0 = 0) => { if (w._foam) return w._foam.push([x, z, n]); (w.fishStacks ||= []).push([x, z, n, y0]); for (let i = 0; i < n; i++) put('fishbox', x + (H(x, z, i) - 0.5) * 0.06, y0 + i * 0.26, z + (H(x, z, i + 5) - 0.5) * 0.05, (H(x, z, i + 9) - 0.5) * 0.12 + (H(x, z, i + 3) < 0.5 ? PI : 0), { tint: [0.74, 0.70, 0.60].map((c) => (c + (1 - c) * Math.min(1, (i + y0 * 3) / 3)) * (0.90 + 0.10 * H(x, z, i + 13))) }); });      /* the lower ones have stood in the wet */
   swap('bollard', 'mooring', (put, x, z, y = 0) => put('mooring', x, y, z, H(x, z) * 6.28, { s: [0.95, 1.02, 0.95] }));
   return T;
 }
