@@ -102,7 +102,9 @@ export class CharView {
     const was = this.tier, tier = this.showcase ? 0 : low ? (dist < (was > 0 ? 13 : 11) && rank < 6 ? 2 : -1) : dist < (was === 1 ? 13 : 11) && rank < 6 ? 1 : dist < (was > 0 ? 28 : 25) && rank < 12 ? 2 : -1;
     this.gearPending = false; if (tier < 0) { this.gearOff(); return; }
     if (!G3) { this.gearPending = true; G3load ||= import('./gear/wear3d.js').then((m) => { G3 = m; }).catch((e) => { G3load = null; console.warn('[gear]', e); }); return; }
-    const { ids, list } = this.gear, S = this.rig.shape, tag = `${ids}|${this.rig.b[B.lUp].toArray().map((x) => x.toFixed(3))}|`, set = G3.gearSet(tag + JSON.stringify(list), ids, tier, () => bareOf(list));
+    // the names under which the fitted set and the clothes are kept are written once per outfit, not in every frame
+    let g = this.names; if (g?.of !== this.gear) { const tag = `${this.gear.ids}|${this.rig.b[B.lUp].toArray().map((x) => x.toFixed(3))}|`; g = this.names = { of: this.gear, tag, key: tag + JSON.stringify(this.gear.list) }; }
+    const { ids, list } = this.gear, { tag } = g, set = G3.gearSet(g.key, ids, tier, () => bareOf(list));
     if (!set.done) { this.gearPending = true; return; }
     const l = this.lod; if (this.lean?.tag !== tag) { const b = this.rig.b, caps = set.caps; this.lean?.w.drop(); this.lean = { tag, w: wearOf(armed(list, this.gun), tag, (g) => G3.clothes(g, ids, caps, b)) }; }
     const w = this.lean.w; w.seen(dist); w.soon(l); if (!w.g[l]) { this.gearPending = true; return; }
