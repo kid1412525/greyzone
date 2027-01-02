@@ -31,7 +31,7 @@ import { lightName } from './home-actor.js';
 
 const esc2 = (s) => esc(s || ''), actor = (h) => h.game?.room3d?.actor || null, left = (ms) => { const t = Math.max(0, ms - Date.now()), d = Math.floor(t / 864e5), hr = Math.floor(t / 36e5) % 24; return d ? `あと${d}日${hr}時間` : `あと${hr}時間${Math.floor(t / 6e4) % 60}分`; };
 const SLOTS = ['primary', 'secondary', 'helmet', 'armor', 'rig', 'backpack'];
-export const mapPic = (id) => `/ui/maps/${id}.webp`;
+export const mapPic = (id) => `${(import.meta.env && import.meta.env.BASE_URL) || '/'}ui/maps/${id}.webp`;
 
 // ---------------------------------------------------------------- 人物の道具
 export const stageToolsHTML = () => `<button class="u-btn sm" data-st="turn" title="左右に回す。人物の上をドラッグでも回せる">${icon('turn')}回す</button><button class="u-btn sm" data-st="zoom" title="顔と装備に寄る。ホイールでも変えられる">${icon('zoom')}寄る</button><button class="u-btn sm" data-st="aim" title="銃を構える・下ろす">${icon('gun')}構える</button>`;

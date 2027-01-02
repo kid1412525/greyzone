@@ -37,7 +37,7 @@ const MODES = [
   ['ops', 'event', '特殊作戦', '縛りのある週替わりの作戦と、入場料を払う特別作戦。'],
   ['ticket', 'gift', '無料チケット', '貸し出し装備で出撃する。拾った品は自分の物になる。'],
 ];
-const pic = (id) => `<img src="/ui/maps/${id}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nopic');this.remove()">`;
+const pic = (id) => `<img src="${(import.meta.env && import.meta.env.BASE_URL) || '/'}ui/maps/${id}.webp" alt="" draggable="false" onerror="this.parentNode.classList.add('nopic');this.remove()">`;
 const pips = (n) => `<span class="so-pips" title="危険度 ${n} / 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 
 /** 説明は途中で切らず、入る分の文だけ出す(全文はマウスを重ねる)。 */
