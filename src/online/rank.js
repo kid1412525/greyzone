@@ -7,6 +7,7 @@ import { ONLINE } from './config.js';
 import { ensureSeason, seasonScore } from '../seasons.js';
 import { netWorth } from '../stash-box.js';
 import { ranked } from '../ranked.js';
+import { brMapOf } from '../boss-rules.js';
 
 const KEY = 'greyzone_online_v1';
 export const KINDS = [['asset', '総資産', '₵'], ['rank', 'ランク', 'RP'], ['cash', '現金', '₵'], ['score', 'シーズン', 'pt'], ['best', '最高収益', '₵'], ['kills', '撃破', '人'], ['boss', 'ボス', '体'], ['hunt', '討伐タイム', ''], ['extracts', '脱出', '回']];
@@ -48,11 +49,12 @@ export async function submit(profile, who = me()) {
   await sendHunts(profile, who, s.n);
   return true;
 }
-/** The boss-raid times of the season that the server does not have yet: profile.bossRaid.sea = { n, t: { 'map/tier': [tenths, pay, sent] } } (written by src/boss-raid.js). */
+/** The boss-raid times of the season that the server does not have yet: profile.bossRaid.sea = { n, t: { 'map/tier': [tenths, pay, sent] } } (written by src/boss-raid.js).
+ *  'map' is the key of boss-rules.js ('launch@2'): the server gets the plain name, and only times made under the present line-up. */
 async function sendHunts(profile, who, n) {
   const L = profile.bossRaid?.sea; if (L?.n !== n) return;
   for (const [k, v] of Object.entries(L.t || {})) {
-    if (v[2] === who.id) continue; const [map, tier] = k.split('/');
+    if (v[2] === who.id) continue; const [mk, tier] = k.split('/'), map = brMapOf(mk); if (!map) continue;
     try { await rpc('gz_hunt_put', { p_id: who.id, p_secret: who.secret, p_season: n, p_map: map, p_tier: tier, p_t: v[0], p_pay: v[1] }); v[2] = who.id; } catch (e) { if (e.old) return; console.info('[online]', e.message); }
   }
 }

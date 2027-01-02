@@ -445,6 +445,7 @@ export const ITEMS = {
   bp_kumabachi: { name: '巣箱の背負籠「熊蜂」', short: '熊蜂', type: 'backpack', gw: 8, gh: 8, w: 3, h: 3, price: 1900000, look: 'frame', color: '#a8842e', noTrade: true, bossOnly: true, desc: '蜂飼い「熊蜂」が巣箱を山へ運んだ背負籠。巣枠の溝がそのまま仕切りになり、物がよく収まる。蜜蝋の匂いが抜けない。【ボス限定】' },   // 灰沢ダム (boss-kumabachi.js)
   bp_nowaki: { name: '観測気象パック「野分」', short: '野分', type: 'backpack', gw: 9, gh: 8, w: 3, h: 3, price: 2000000, look: 'frame', color: '#6f95a8', noTrade: true, bossOnly: true, desc: '気象班長「野分」が百葉箱と気球を背負っていた観測用の背負子。細い支柱が風を逃がすので、大荷物でも体を持っていかれない。【ボス限定】' },   // 天ノ岬射場 (boss-nowaki.js)
   bp_tobi: { name: '落下傘改造リュック「鳶」', short: '鳶', type: 'backpack', gw: 10, gh: 7, w: 3, h: 2, price: 2050000, look: 'raid', color: '#c9541c', noTrade: true, bossOnly: true, desc: '回収班長「鳶」が回収用の落下傘を縫い直した背嚢。橙と白の傘布は潮にも裂けにくく、横に大きく口が開く。拾った物は何でも入る。【ボス限定】' },   // 天ノ岬射場 (boss-tobi.js)
+  bp_reiji: { name: '管制機材の背嚢「零時」', short: '零時', type: 'backpack', gw: 8, gh: 9, w: 3, h: 3, price: 2050000, look: 'carbon', color: '#2a3658', noTrade: true, bossOnly: true, desc: '発射管制長「零時」が指令送信機を収めていた紺の硬殻背嚢。棚受けの残る箱形で、縦に長い荷も倒れない。蓋の裏に、秒読みの手順が一行だけ書き残されている。【ボス限定】' },   // 天ノ岬射場 (boss-reiji.js)
 
   // ---------------- weapon attachments (type 'mod'; slot: sight | muzzle | grip | mag) ----------------
   md_prism: { name: '2倍プリズムサイト', short: 'Prism', type: 'mod', slot: 'sight', fits: ['smg', 'shotgun', 'rifle', 'dmr'], adsZoom: 2.1, spread: 0.93, scope: false, model: 'prism', w: 1, h: 1, price: 19000, color: '#3a3e42', desc: '低倍率のプリズムサイト。近〜中距離で狙いやすい。' },
@@ -663,6 +664,7 @@ export const ITEMS = {
   l_kumabachi: { name: '「熊蜂」の燻煙器', short: '燻煙器', type: 'loot', w: 2, h: 2, price: 430000, bossOnly: true, color: '#a87a3a', desc: '蜂飼い「熊蜂」が使い込んだ、ふいご付きの燻煙器。胴の凹みは熊に踏まれた跡だという。これで蜂を鎮めたことは、一度もなかったらしい。【ボス限定】' },   // 灰沢ダム (boss-kumabachi.js)
   l_nowaki: { name: '「野分」の風杯', short: '風杯', type: 'loot', w: 2, h: 2, price: 440000, bossOnly: true, color: '#b5361f', desc: '気象班長「野分」の背で回り続けた三つ杯の風速計。指で弾くと、音もなくいつまでも回る。軸に刻まれた日付は、打ち上げを止めたあの夜のもの。【ボス限定】' },   // 天ノ岬射場 (boss-nowaki.js)
   l_tobi: { name: '「鳶」の四つ鉤', short: '四つ鉤', type: 'loot', w: 2, h: 2, price: 440000, bossOnly: true, color: '#8d9292', desc: '回収班長「鳶」が海に落ちた機体を引き上げてきた鋼の四つ鉤。爪の一本だけ、付け根に「十八」と打ってある。まだ何も掛けていない印だという。【ボス限定】' },   // 天ノ岬射場 (boss-tobi.js)
+  l_reiji: { name: '「零時」の止まった時計', short: '止まった時計', type: 'loot', w: 2, h: 2, price: 440000, bossOnly: true, color: '#b08a3c', desc: '発射管制長「零時」が胸に下げていた秒読み時計。針は発射の九秒前で止まったまま、竜頭を巻いても動かない。耳を当てると、それでも秒を刻む音がするという。【ボス限定】' },   // 天ノ岬射場 (boss-reiji.js)
   l_bossmedal: { name: '灰域討伐章', short: '討伐章', type: 'loot', w: 1, h: 2, price: 380000, bossOnly: true, color: '#d9a441', desc: 'ボスレイドで区域の首領をすべて討ち取った者に与えられる記章。好事家が高値で買い取る。【ボスレイド報酬】' },
   hm_kongo: { name: '重装面頬「金剛面」', short: '金剛面', type: 'helmet', armorClass: 6, maxDur: 70, w: 2, h: 2, price: 230000, speed: -0.04, noTrade: true, bossOnly: true, color: '#3a3d33', desc: '重装兵「金剛」の一体型フェイスシールド付き重ヘルメット。顔面まで最高等級の防護。【ボス限定】' },
   // ---- 至宝 (赤) gear: boss-raid 機密/極秘 rewards + very rare cache drops. Not sold by traders / market. ----

@@ -146,6 +146,14 @@ def dial_rashin(im, d):
     for i in range(12):
         t = Image.new('RGBA', (90 * K, 50 * K)); ImageDraw.Draw(t).text((45 * K, 25 * K), f'{i * 30:03d}', font=font('din', 26), fill=c, anchor='mm'); t = t.rotate(-i * 30, expand=True, resample=Image.BICUBIC); x, y = X(math.tau * i / 12, 157); im.alpha_composite(t, (int(x - t.width / 2), int(y - t.height / 2)))
     for i, k in enumerate('北東南西'): x, y = X(math.tau * i / 4, 122); d.text((x, y), k, font=font('min', 42), fill=r_ if i == 0 else c, anchor='mm')
+@reg(400, 400)
+def dial_reiji(im, d):
+    """The face of the count-down clock: sixty strokes, twelve numbers, red for the last ten seconds."""
+    c = (30, 32, 40, 255); r_ = (176, 30, 20, 255); d.ellipse([2 * K, 2 * K, 398 * K, 398 * K], fill=(222, 216, 198, 255)); X = lambda a, r: ((200 + r * math.sin(a)) * K, (200 - r * math.cos(a)) * K); d.arc([22 * K, 22 * K, 378 * K, 378 * K], 210, 270, fill=r_, width=13 * K)
+    for i in range(60): a = math.tau * i / 60; d.line([X(a, 192), X(a, 162 if i % 5 == 0 else 178)], fill=r_ if i >= 50 or i == 0 else c, width=(6 if i % 5 == 0 else 3) * K)
+    for i in range(12): x, y = X(math.tau * i / 12, 134); d.text((x, y), '0' if i == 0 else str(60 - i * 5), font=font('din', 46 if i % 3 == 0 else 34), fill=r_ if i == 0 else c, anchor='mm')
+@reg(420, 110)
+def tape_reiji(im, d): txt(d, (210, 40), '発射管制  零時', font('jp', 46), (222, 218, 204, 255)); txt(d, (210, 92), 'COMMAND LINK  T-00:09', font('din', 36), (222, 218, 204, 255))
 @reg(420, 120)
 def tape_rashin(im, d): txt(d, (210, 40), '磁気遮蔽', font('jp', 50), (232, 224, 204, 255)); txt(d, (210, 94), 'MU-METAL CASE  No. 08', font('din', 36), (232, 224, 204, 255))
 @reg(300, 200)

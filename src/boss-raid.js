@@ -1,12 +1,13 @@
 // ============================================================
 // GREYZONE — ボスレイド (BOSS RAID): a special deploy from the map-select dialog.
 //  • Lv.20+, entry fee per map. The bosses come one after another (WAIT s between them), the map's own boss last and strongest (src/boss-stage.js):
-//    every boss belongs to one map only (EXTRA): 旧第七物流区画 金剛 + 2 of 轟鉄/鶚/鬼熊 · 宇宙基地 月蝕 + 2 of 織女/羅針/天秤 ·
+//    every boss belongs to one map only (EXTRA): 旧第七物流区画 金剛 + 2 of 轟鉄/鶚/鬼熊 · 宇宙基地 月蝕 + 2 of 織女/羅針/天秤 · 天ノ岬射場 白炎 + 2 of 野分/鳶/零時 ·
 //    the others their own three. Escorts +1 and tougher,
 //    most drifters / mercenaries removed, no drifter waves.
 //  • HUD: remaining bosses with health bars, elapsed time, reward-cache state, personal best.
 //  • A locked reward cache stands at a fixed spot; it unlocks when every boss is dead.
-//  • Clear time (raid start → last boss down) is saved per map in profile.bossRaid (best / clears / runs).
+//  • Clear time (raid start → last boss down) is saved per map in profile.bossRaid (best / clears / runs). A map whose line-up has changed
+//    keeps its times under a new key (boss-rules.js BR_RULES); the older ones stay in the save and are shown as 旧編成.
 //  • Two sure airdrops (≈1:30–2:30 and 5:00–6:30), rolled at the boss raid's 難度 — 機密/極秘 add the tier prize to one (src/airdrop.js).
 //  • Everything else is a normal raid: extract to keep the loot, gear is lost on death, insurance applies.
 // Hooks: BossDirector.ext (src/bosses.js) for start / update / end / boss down / map overlay,
@@ -33,6 +34,7 @@ import './boss-rashin.js';      // 宇宙基地: 磁場技師「羅針」
 import './boss-tenbin.js';      // 宇宙基地: 重力技師「天秤」
 import './boss-nowaki.js';      // 天ノ岬射場: 気象班長「野分」
 import './boss-tobi.js';        // 天ノ岬射場: 回収班長「鳶」
+import './boss-reiji.js';       // 天ノ岬射場: 発射管制長「零時」
 import './boss-shape.js';     // the large shape that tells a boss from his escorts
 import './boss-orihime.js';   // 宇宙基地: 整備主任「織女」
 import { ITEMS } from './items.js';
@@ -46,7 +48,7 @@ import { VOWS, vowsChosen, toggleVow, vowPay, vowsHTML, intro, introOn, mood, st
 import { ensureSeason } from './seasons.js';
 import { RELICS } from './boss-forge.js';
 import { openForge } from './ui/boss-forge-ui.js';
-import { BR, rulesReset } from './boss-rules.js';
+import { BR, rulesReset, BR_RULES, brKey } from './boss-rules.js';
 
 export const BR_LEVEL = 20;
 /** A boss raid lasts as long as any other sortie on that map. */
@@ -72,7 +74,8 @@ const TIER_NOTE = {
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei'];   // 赤い銃は redRewards の専用枠だけ
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'], launch: ['hkn'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn'], harbor: ['fka', 'yak'], dam: ['skm', 'kmb'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk', 'tob'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn'], harbor: ['fka', 'yak'], dam: ['skm', 'kmb'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk', 'tob', 'rej'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
+export { HOME as BR_HOME, EXTRA as BR_EXTRA };      // for the test of the line-ups (tools/economy/test/t-b1-bosses.mjs)
 const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 }, launch: { x: 44, z: 14 } };   // dam: middle of the crest road
 const WAIT = 25, FIRST = 6;   // seconds to the next boss, to the first one
 const CULL = 0.65;          // share of drifters / mercenaries removed
@@ -113,7 +116,7 @@ export function bossRaidDeployHTML(game, mapId) {
   if (brGearMin(selTier) > gearOf(P)) selTier = 'normal';
   const rec = ensureBossRaid(P), fee = brFee(mapId, selTier), m = MAPS[mapId];
   const locked = lv < BR_LEVEL, gv = gearOf(P), gLock = brGearMin(selTier) > gv, poor = P.money < fee;
-  const best = rec.best3[selTier]?.[mapId];
+  const best = rec.best3[selTier]?.[brKey(mapId)], was = BR_RULES[mapId] ? rec.best3[selTier]?.[mapId] : 0;   // was: made before the line-up changed
   const cl = selTier === 'normal' ? rec.cleared[mapId] || 0 : rec.clearedBy[selTier]?.[mapId] || 0;
   const tabs = BOSS_RAID_TIERS.map((id) => { const min = brGearMin(id), lk = min > gv;
     return `<button class="gz-ms-tbtn gz-ms-t-${id}${id === selTier ? ' sel' : ''}${lk ? ' lock' : ''}" data-btier="${id}" ${lk ? 'disabled' : ''}><b>${RAID_TIERS[id].jp}</b><em>${RAID_TIERS[id].en}</em><small>₵${fmt(brFee(mapId, id))}${lk ? `<br>装備価値 ₵${fmt(min)} 以上（あと ₵${fmt(min - gv)}）` : ''}</small></button>`; }).join('');
@@ -121,7 +124,7 @@ export function bossRaidDeployHTML(game, mapId) {
     <div class="gz-braid-info"><b>ボスレイド<em>BOSS RAID</em><button class="gz-btn gz-forge-open" data-forge title="討伐章とボスの遺品から、専用の武器・塗装・飾りを作る">討伐工房</button><small>${esc(m?.name || '')}</small></b>
       <span title="ボス3体と順番に戦う · 最後は区域の首領（体力が半分を切ると増援） · 一般の敵は少ない · 全員倒すと報酬ケースが開く\n出現：${esc(rosterText(mapId))}">出現 <b>${esc(rosterText(mapId))}</b> · 3連戦 · 制限 ${mmss(brTime(mapId))} · 全撃破で報酬</span>
       <div class="gz-ms-tiers gz-braid-tiers">${tabs}</div>
-      <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i> · 達成 ${cl} 回 · <i title="ハイレートになると高レアの物資が出やすく、報酬ケースに赤などの品が1点増え、現金は1.5倍">ハイレート ${Math.round(HIGH_RATE_BOSS * 100)}%</i></span>${locked ? '' : vowsHTML()}</div>
+      <span class="gz-braid-note gz-braid-n-${selTier}" title="通常の出撃と同じく、死亡すると装備を失う（保険適用）">${TIER_NOTE[selTier]} · ベスト <i>${best ? mmss(best) : '--:--'}</i>${was ? `（旧編成 ${mmss(was)}）` : ''} · 達成 ${cl} 回 · <i title="ハイレートになると高レアの物資が出やすく、報酬ケースに赤などの品が1点増え、現金は1.5倍">ハイレート ${Math.round(HIGH_RATE_BOSS * 100)}%</i></span>${locked ? '' : vowsHTML()}</div>
     ${locked
       ? `<div class="gz-braid-lock"><span>Lv.${BR_LEVEL} で解放</span><b>現在 Lv.${lv}</b></div>`
       : `<button class="gz-btn gz-braid-go" data-a="bossraid" ${poor || gLock ? 'disabled' : ''}>${RAID_TIERS[selTier].jp} ₵${fmt(fee)} で挑む / BOSS RAID</button>`}
@@ -300,7 +303,7 @@ function start(dir, spawn) {
   const mine = (id) => BOSSES[id] && (BOSSES[id].map || 'outskirts') === mapId;   // never a boss of another map
   const queue = [...shuffle((EXTRA[mapId] || []).slice()).slice(0, 2), ...(HOME[mapId] || [])].filter(mine);
   const culled = cullBots(g, new Set()), vows = vowsChosen(), pay = vowPay(vows), has = (id) => vows.includes(id);
-  R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[mapId] || null, newBest: false };
+  R = { map: mapId, tier, hr: highRate(), t0: g.raidT || 0, queue, k: -1, now: null, wait: FIRST, squads: [], vows, pay, phase2: false, cleared: false, clearT: null, fee, culled, hudT: 0, best: rec.best3[tier]?.[brKey(mapId)] || null, newBest: false };
   BR.noDown = has('down'); BR.kits = has('meds') ? KIT_LIMIT : Infinity; document.body.classList.toggle('gz-br-blind', has('blind')); R.halve = has('time'); document.body.classList.add('gz-br-on');
   g.weather && (g.weather.mood = 'raid');      // weather.begin comes later in Game.startRaid
   R.cache = placeCache(g, mapId);
@@ -357,8 +360,8 @@ function end(dir, status) {
     const bt = R.tier === 'normal' ? rec.best : (rec.bestBy[R.tier] ??= {});
     const ct = R.tier === 'normal' ? rec.cleared : (rec.clearedBy[R.tier] ??= {});
     ct[R.map] = (ct[R.map] || 0) + 1;
-    const b3 = (rec.best3[R.tier] ??= {}), ct10 = Math.round(R.clearT * 10) / 10; if (!bt[R.map] || ct10 < bt[R.map]) bt[R.map] = ct10; if (!b3[R.map] || ct10 < b3[R.map]) { b3[R.map] = ct10; res.newBest = true; }
-    { const n = ensureSeason(P).n, k = `${R.map}/${R.tier}`, t = Math.round(R.clearT * 10); if (rec.sea?.n !== n) rec.sea = { n, t: {} }; if (!rec.sea.t[k] || t < rec.sea.t[k][0]) rec.sea.t[k] = [t, R.pay]; }   // for the ranking (src/online/rank.js)
+    const b3 = (rec.best3[R.tier] ??= {}), ct10 = Math.round(R.clearT * 10) / 10, key = brKey(R.map); if (!bt[key] || ct10 < bt[key]) bt[key] = ct10; if (!b3[key] || ct10 < b3[key]) { b3[key] = ct10; res.newBest = true; }
+    { const n = ensureSeason(P).n, k = `${key}/${R.tier}`, t = Math.round(R.clearT * 10); if (rec.sea?.n !== n) rec.sea = { n, t: {} }; if (!rec.sea.t[k] || t < rec.sea.t[k][0]) rec.sea.t[k] = [t, R.pay]; }   // for the ranking (src/online/rank.js)
   }
   removeCache(g);
   hud(false);

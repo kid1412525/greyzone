@@ -964,6 +964,12 @@ const LOOT = {
   l_tobi: () => svg(50, 50, `
     <path d="M25 13 v24" stroke="#8d9494" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="8" r="5" fill="none" stroke="#a9afaf" stroke-width="2.6"/><rect x="21" y="15" width="8" height="6" rx="1.5" fill="#c9541c"/>
     <g fill="none" stroke="#9aa1a1" stroke-width="4" stroke-linecap="round"><path d="M25 37 q-3 9 -11 7 q-9 -3 -8 -14"/><path d="M25 37 q3 9 11 7 q9 -3 8 -14"/></g><g fill="none" stroke="#6f7676" stroke-width="3.4" stroke-linecap="round"><path d="M25 37 q-1 6 -5 5 q-4 -2 -4 -9"/><path d="M25 37 q1 6 5 5 q4 -2 4 -9"/></g><g fill="#c6caca"><path d="M3.4 31 L6.5 22 L9 31z"/><path d="M41 31 L43.5 22 L46.6 31z"/></g><path d="M25 3 q8 -4 13 1 q4 5 9 1" fill="none" stroke="#7a7f7f" stroke-width="1.8"/>`),
+  // 「零時」の遺品 (天ノ岬射場 boss, src/boss-reiji.js)
+  l_reiji: () => svg(50, 50, `
+    <path d="M9 1 Q14 9 20 12 M41 1 Q36 9 30 12" fill="none" stroke="#4a4030" stroke-width="2.4" stroke-linecap="round"/><rect x="21.5" y="5" width="7" height="6" rx="1.6" fill="#8a6a2c"/><circle cx="25" cy="4.4" r="3" fill="none" stroke="#c9a04a" stroke-width="1.8"/>
+    <circle cx="25" cy="28.5" r="19" fill="#a8823a"/><circle cx="25" cy="28.5" r="17" fill="#5c4518"/><circle cx="25" cy="28.5" r="15.6" fill="#ded9c6"/>
+    <g stroke="#23252c" stroke-width="1.7"><path d="M40.6 28.5h-3.2M9.4 28.5h3.2M25 44.1v-3.2"/></g><path d="M25 12.9v4.4" stroke="#b02a1a" stroke-width="2.6"/><g stroke="#5b5c60" stroke-width="1"><path d="M32.8 15l-1.3 2.2M38.5 20.7l-2.2 1.3M38.5 36.3l-2.2-1.3M32.8 42l-1.3-2.2M17.2 42l1.3-2.2M11.5 36.3l2.2-1.3M11.5 20.7l2.2 1.3M17.2 15l1.3 2.2"/></g>
+    <path d="M25 29 L24.4 19.5" stroke="#23252c" stroke-width="2.6" stroke-linecap="round"/><path d="M25 30 L24.8 15.8" stroke="#23252c" stroke-width="1.6" stroke-linecap="round"/><path d="M27.4 30.3 L13.9 20.4" stroke="#b02a1a" stroke-width="1.1" stroke-linecap="round"/><circle cx="25" cy="28.5" r="1.9" fill="#a8823a"/><path d="M14 22 A13 13 0 0 1 24 15 L17 38 A13 13 0 0 1 14 22z" fill="#fff" opacity=".22"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>

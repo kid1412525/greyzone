@@ -267,6 +267,12 @@ export const LOOK = {
     const o = soldier(b, r, { face: 'face_e', top: '#223450', pants: '#1d232b', gloves: '#9a6226', armour: '#c2501a', noHelmet: true, noHat: true, noBag: true, band: '#d2cdbc', both: true, boots: '#171716', high: 1, body: { build: [1.10, { wide: 1.15, chest: [1.15, 1.12], belly: [1.08, 1.14], hips: [1.06, 1.06], arm: 1.18, leg: 1.10, neck: 1.12 }], stand: { ready: 1 }, dirt: [0.55, 0.7], more: { wide: 1.5, kneel: 0 } } });
     o.list.push(p('hm_bump', { 1: '#c9c5b8', 3: DARK }), p('beard', hair('#2c2824', 0.4)), p('scarf', '#cfc9b6')); return o;
   },
+  /** 「零時」: navy uniform of the launch control, pale belt and bands (white pressure helmet, ring of rods, clock: boss-reiji.js); his controllers in the same navy with white helmets and a pale cloth over the face. */
+  control(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#2e374b', pants: '#262b36', gloves: '#2a2c30', armour: '#39404e', helmet: '#b6b7b0', rig: '#343a46', bag: '#434a58', band: '#c8c9c2', both: true, boots: '#18191b', noHat: true, high: 1, body: { build: { mid: 2, tall: 2, strong: 1 }, dirt: [0.3, 0.5] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#b6b7b0', 3: DARK })); o.list.push(p('facecloth', '#8c9098')); return o; }
+    const o = soldier(b, r, { face: 'face_g', top: '#202a42', pants: '#1c212e', gloves: '#b4b5ae', armour: '#2b3446', noHelmet: true, noHat: true, noBag: true, band: '#c8c9c2', both: true, boots: '#141518', high: 1, body: { build: [1.07, { wide: 1.05, chest: [1.05, 1.05], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.02, neck: 1.04 }], stand: { ready: 1 }, dirt: [0.2, 0.3], more: { kneel: 0 } } });
+    return o;
+  },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }

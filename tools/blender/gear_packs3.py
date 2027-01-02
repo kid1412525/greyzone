@@ -410,6 +410,38 @@ def bp_tobi():
     return G
 
 
+# ------------------------------------------------------------------ 管制機材の背嚢「零時」: a navy case with the count-down clock on its lid, the ring of twelve rods above, a relay at each side
+def bp_reiji():
+    C = (0.030, 0.036, 0.052); M = sewn('z', C, web=(0.030, 0.034, 0.046), pale=2.4, crease=0.0018, scuff=0.14); dcl = [dict(img=dec('tape_reiji'), at=(0, 0.034, 0.204), n=D, w=0.150, h=0.0393, rough=0.5, worn=0.10, depth=0.03)]; nv = hard('nvz', (0.026, 0.040, 0.088), rough=0.42, metal=0.1, wear=0.9, wearc=(0.34, 0.35, 0.37), wearm=0.9, wearr=0.3, edge=0.0028, patina=((0.018, 0.028, 0.060), 0.5), scratch=0.8, grain=0.0003, grainsc=520, noisec=0.18, dirt=0.2, decals=dcl)
+    st = steel('stz', (0.300, 0.305, 0.315), rough=0.34); gd = gold('gdz', rough=0.26); dl = shade('dlz', (0.62, 0.58, 0.48), rough=0.4, wearc=(0.4, 0.36, 0.3), decals=[dict(img=dec('dial_reiji'), at=(0, 0.252, 0.205), n=D, w=0.206, h=0.206, rough=0.45, worn=0.03, depth=0.04)]); dk = shade('dkz', (0.014, 0.015, 0.020)); rd = lacquer('rdz', (0.40, 0.016, 0.012), rough=0.3); wh = shade('whz', (0.55, 0.55, 0.52), rough=0.45, wearc=(0.3, 0.3, 0.3)); am = shade('amz', (0.62, 0.25, 0.040), rough=0.4); rub = rubber()
+    P = Pk('bp_reiji', 92, M, gd, cordm('coz', (0.55, 0.54, 0.50)), gain=0.95); G, put = P.G, P.put; oc = lambda w, y0, y1, k: [(w, y0 + k), (w, y1 - k), (w - k, y1), (-w + k, y1), (-w, y1 - k), (-w, y0 + k), (-w + k, y0), (w - k, y0)]
+    # the case: body, a steel joint, the lid
+    for z0, z1, d, m in ((0.012, 0.118, 0.0, nv), (0.114, 0.128, 0.0060, st), (0.124, 0.198, 0.0, nv)): G.board(oc(0.164 - d, -0.030 + d, 0.418 - d, 0.030), z1 - z0, m, bev=0.0070 if m is nv else 0.002, seg=3, z=z0, step=0, dens=1.0)
+    full(G, oc(0.146, -0.012, 0.400, 0.026), nv, th=0.0050, z=0.1970, trim=st, tw=0.0045, r=0.003, bev=0.0016, tin=0.0006, step=0, dens=1.2)
+    for y in (0.085, 0.100, 0.115): G.cbox(0, y, 0.2035, 0.190, 0.0060, 0.0050, dk, bev=0.0012)      # louvres
+    # the clock: hands at nine seconds before nought
+    R0 = 0.1030; A = at(0, 0.2520, 0.2040); q = [G.lathe([(0, 0.0), (R0 * 0.97, 0.0)], (0, 0, 0.0016), 'z', dl, seg=72, cap=False), G.lathe([(R0 * 0.93, 0.000), (R0 * 0.94, 0.0130), (R0 * 0.98, 0.0175), (R0 * 1.05, 0.0175), (R0 * 1.10, 0.0125), (R0 * 1.13, 0.0050), (R0 * 1.13, -0.003)], (0, 0, 0), 'z', gd, seg=72, cap=False, sharp=40)]
+    for a, L, w, z, m in ((0.03, 0.050, 0.0052, 0.0050, dk), (0.0, 0.074, 0.0038, 0.0070, dk), (-TAU * 9 / 60, 0.082, 0.0022, 0.0090, rd)): h = G.board([(0, L), (-w, L * 0.3), (-w * 0.7, -0.016), (w * 0.7, -0.016), (w, L * 0.3)], 0.0016, m, bev=0.0004, seg=1, step=0, z=z, sharp=25, dens=1.3); G.move(h, Matrix.Rotation(-a, 4, 'Z')); q.append(h)
+    q.append(G.lathe([(0.0075, 0.0040), (0.0075, 0.0110), (0.0050, 0.0130), (0, 0.0134)], (0, 0, 0), 'z', gd, seg=24, cap=False)); setdown(G, q, A)
+    for s in (1, -1):                                              # latches over the joint, feet, handles of the lid
+        for y in (0.330, 0.060):
+            cl = lambda: [G.board(soften(both([(0, -0.034), (0.012, -0.034), (0.015, -0.018), (0.011, 0.016), (0.015, 0.032), (0, 0.036)]), 0.003), 0.0066, st, bev=0.0020, step=0, z=0.001), G.cyl((-0.016, 0.018, 0.0075), (0.016, 0.018, 0.0075), 0.0052, gd, seg=14, bev=0.001)]; put('cl', cl, frame((s * 0.1645, y, 0.121), (s, 0, 0), up=BK))
+        [G.cbox(s * 0.100, -0.040, z, 0.050, 0.024, 0.036, rub, bev=0.006) for z in (0.050, 0.150)]
+        # a relay in its holder: drum, lens, three folded feet, two bands
+        cx, cz = s * 0.200, 0.086; G.lathe([(0, 0.095), (0.026, 0.095), (0.030, 0.100), (0.030, 0.205), (0.0275, 0.210), (0.0275, 0.216), (0, 0.216)], (cx, 0, cz), 'y', nv, seg=30, cap=False, sharp=40); G.lathe([(0.0210, 0.214), (0.0210, 0.226), (0.0150, 0.236), (0, 0.239)], (cx, 0, cz), 'y', am, seg=24, cap=False); G.lathe([(0.0315, 0.196), (0.0325, 0.200), (0.0315, 0.204)], (cx, 0, cz), 'y', st, seg=30, cap=False)
+        for k in range(3): a = TAU * k / 3 + (0 if s > 0 else PI); e = Vector((cx + 0.034 * math.cos(a), 0, cz + 0.034 * math.sin(a))); G.tube([(e.x, 0.190, e.z), (e.x, 0.095, e.z), (e.x - 0.010 * math.cos(a), 0.082, e.z - 0.010 * math.sin(a))], 0.0032, st, seg=8)
+        for y in (0.170, 0.120): G.strip([(s * 0.163, y, cz - 0.036), (s * 0.200, y, cz - 0.0385), (s * 0.2385, y, cz), (s * 0.200, y, cz + 0.0385), (s * 0.163, y, cz + 0.036)], 0.020, M.web, nrm=lambda t, s=s: (s * math.sin(PI * t) + s * 0.05, 0, -math.cos(PI * t)), th=0.0028, ds=0.008)
+        # stays of the ring
+        G.tube([(s * 0.096, 0.412, 0.066), (s * 0.092, 0.452, 0.066), (s * 0.062, 0.492, 0.066)], 0.0050, st, seg=10, bend=0.014); G.cbox(s * 0.096, 0.420, 0.066, 0.030, 0.012, 0.030, gd, bev=0.003)
+    # the ring of twelve rods, the one on top red
+    RR, c = 0.0800, Vector((0, 0.542, 0.066)); G.tube([c + Vector((RR * math.cos(TAU * i / 48), RR * math.sin(TAU * i / 48), 0)) for i in range(48)], 0.0046, st, seg=10, closed=True); G.tube([c + Vector((RR * 0.58 * math.cos(TAU * i / 36), RR * 0.58 * math.sin(TAU * i / 36), 0)) for i in range(36)], 0.0026, st, seg=8, closed=True); G.lathe([(0, -0.012), (0.0110, -0.012), (0.0130, 0.0), (0.0110, 0.012), (0, 0.013)], tuple(c), 'z', nv, seg=20, cap=False)
+    for k in range(4): a = TAU * k / 4 + PI / 4; u = Vector((math.cos(a), math.sin(a), 0)); G.cyl(c + u * 0.010, c + u * RR, 0.0022, st, seg=8)
+    for k in range(12): a = TAU * k / 12; u = Vector((math.sin(a), math.cos(a), 0)); b = k % 3 == 0; m_ = c + u * RR * 1.03; G.cbox(m_.x, m_.y, m_.z, 0.0090 if b else 0.0062, RR * (0.40 if b else 0.26), 0.0070, rd if k == 0 else wh, bev=0.0012, rot=(0, 0, -a))
+    G.tube([(-0.052, 0.414, 0.140), (-0.052, 0.446, 0.140), (0.052, 0.446, 0.140), (0.052, 0.414, 0.140)], 0.0070, st, seg=12, bend=0.016); G.cyl((-0.036, 0.446, 0.140), (0.036, 0.446, 0.140), 0.0110, M.lea, seg=16, bev=0.003)
+    P.back(0.140, -0.016, 0.410); P.harness((0.146, 0.046, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.150, pouch=False)
+    return G
+
+
 def orient(o, d=D):
     """Faces of an open sheet towards d."""
     if sum(b2t(p.normal).dot(Vector(d)) * p.area for p in o.data.polygons) < 0: o.data.flip_normals()

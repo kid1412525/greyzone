@@ -517,6 +517,8 @@ export const ECON_TABLE = {
   bp_tobi: [125000,null,50000,5,0],
   l_nowaki: [800000,null,400000,4,0],
   bp_nowaki: [125000,null,50000,5,0],
+  l_reiji: [800000,null,400000,4,0],
+  bp_reiji: [125000,null,50000,5,0],
   l_kumabachi: [800000,null,400000,4,0],
   bp_kumabachi: [125000,null,50000,5,0],
   l_shiranui: [800000,null,400000,4,0],
