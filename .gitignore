@@ -7,3 +7,6 @@ dist/
 tools/blender/_build/
 *.blend1
 __pycache__/
+
+# 装備の制作元モデル(大きいので公開しない。ローカルの枝 gear-visual にある)
+art/gear/

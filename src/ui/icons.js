@@ -1579,11 +1579,13 @@ function itemIconRaw(item) {
   const d = typeof item === 'object' && item && !item.type ? def(item) : (typeof item === 'string' ? def(item) : item);
   if (!d) return genericIcon();
   const html = drawnIcon(item, d);
+  if (GEAR_TYPES.has(d.type)) return weaponThumbIcon(typeof item === 'object' ? item : null, d, html);   // pictures of the gear models (public/icons, tools/gear/pack.mjs); the drawing where there is none
   if (d.type === 'weapon' || d.type === 'mod' || d.type === 'melee') return html;
   if (!PROP_ID) { PROP_ID = new Map(); for (const [k, v] of Object.entries(ITEMS)) if (hasProp(k)) PROP_ID.set(v, k); }
   return PROP_ID.has(d) ? weaponThumbIcon(null, d, html) : html;      // small things with a model: a picture of it, the drawing until it is ready
 }
 let PROP_ID = null;
+const GEAR_TYPES = new Set(['armor', 'helmet', 'rig', 'backpack']);
 function drawnIcon(item, d) {
   if (d.type === 'mod') { const id = Object.keys(MOD_ID).find((k) => ITEMS[k] === d); return weaponThumbIcon(null, d, id ? MOD_ID[id](d) : modIcon(d)); }   // a picture of the real model; the drawing until it is ready
   if (d.type !== 'weapon') {

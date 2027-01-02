@@ -2496,6 +2496,7 @@ export class InventoryUI {
     const loc = this.locate(it);
     const entries = [];
     const add = (jp, en, fn, { disabled = false, danger = false, value = '' } = {}) => entries.push({ jp, en, fn, disabled, danger, value });
+    if (['armor', 'helmet', 'rig', 'backpack'].includes(d.type)) add('3Dで見る', '3D VIEW', () => import('./gear-view.js').then((m) => m.openGearView(it.id, tooltipHTML(it))).catch(() => toast('3D表示を読み込めなかった', 'warn')));
     if (d.type === 'med' && this.mode === 'raid') add('使用', 'USE', () => this.useMed(it, true), this.outsideRig(it, loc?.grid) ? { value: 'リグ外' } : {});   // right-click: usable from any bag (hotkeys stay rig-only)
     if (d.type === 'weapon') {
       add(this.opts.isRange?.() ? '改造（射撃場：全パーツ自由）' : '改造', 'MODDING', () => openQuickMod(this, it, this.opts.isRange?.() && this.mode === 'raid' ? { sandbox: true, onClose: () => this.close(), onChange: () => this.opts.onRangeGear?.() } : {}), { value: `⚙ ${modCount(it)}` });   // quick window (quick-mod.js); 詳細 → full gunsmith

@@ -385,7 +385,7 @@ export class Bot {
   /** The visible person (src/chars), once the models are there. */
   body() {
     if (this.v || !DATA.ready || this.suitWait) return; const g = this.mgr.game, o = makeOutfit(this), late = missing(o.list); if (late) { loadMore(late); return; } charAtlas(g.renderer, g.quality?.pbr === false);
-    try { this.v = new CharView({ root: this.m.root, list: o.list, bind: o.bind, gun: this.weapon, shape: o.shape, style: o.style, soft: true }); if (o.scale) this.m.root.scale.setScalar(o.scale); } catch (e) { console.warn('[chars]', this.kind, e); DATA.ready = false; return; }
+    try { this.v = new CharView({ root: this.m.root, list: o.list, gear: o.gear, bind: o.bind, gun: this.weapon, shape: o.shape, style: o.style, soft: true }); if (o.scale) this.m.root.scale.setScalar(o.scale); } catch (e) { console.warn('[chars]', this.kind, e); DATA.ready = false; return; }
     this.marks = [[this.glint, 26, 0, this.v.gun?.sight?.y ?? 0.114, -0.30], [this.laserEmitter, 26, 0, 0.06, -0.55]].filter((e) => e[0]); for (const e of this.marks) this.m.root.add(e[0]); this.laserEmitter?.scale.setScalar(0.011);   // light points of the marksmen ride on the rifle (front lens of the scope, laser)
     flatten(this.m); if (!this.alive || this.downed) this.fall('thorax');
   }

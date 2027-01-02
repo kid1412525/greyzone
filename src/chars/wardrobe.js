@@ -4,6 +4,7 @@
 // clothes and one mark each: 傭兵 blaze orange, allies teal (nobody else), 警備 lime and navy, 轟鉄 dark red, 金剛 amber, 氷雨 violet, 朧 blood red,
 // 黒潮 navy with a white stripe, 山鳴 yellow, bounty gold. Every person also gets a build, a way of standing (pose.js habits) and dirt.
 // ============================================================
+import { GEAR_FILES } from './gear/files.js';
 import * as THREE from 'three';
 import { DUST } from './assets.js';
 import { DATA } from './assets.js';
@@ -103,7 +104,19 @@ function bag(out, it, o, arm = 0) {
   const d = it && ITEMS[it.id]; if (!d) return; const c = o.bag || soft(d.color || '#4c533d'), cells = (d.gw || 3) * (d.gh || 3), L = d.look, n = it.id === 'bp_sling' ? 'bp_sling' : it.id === 'bp_misago' ? 'bp_long' : L ? 'bp_' + ({ waist: 'waist', roll: 'roll', assault: 'assault', raid: 'raid', carbon: 'carbon', frame: 'frame' }[L] || 'tac') : cells >= 30 ? 'bp_large' : 'bp_tac', w = who(out), a = arm > 1 ? 2 : arm, st = shade(c, 0.55);
   out.push({ ...p(n, { 1: c, 2: st, 3: o.roll || shade(c, 0.8), 4: '#3a3a38', 5: '#6a5a3c', 6: o.mark ? cloth(o.mark).all : shade(c, 1.12) }), back: n === 'bp_waist' ? 0 : (DATA.J.back?.[w + a] || 0) + (arm === 3 ? 0.024 : 0) }); if (n !== 'bp_waist') out.push(p(`${n === 'bp_sling' ? 'bl' : 'bs'}_${w}${a || ''}`, { 1: shade(c, 0.38), 2: shade(c, 0.66), 3: DARK }));
 }
-const wearAll = (out, b, o = {}) => { const a = o.arm = armour(out, b.armor, o); rig(out, b.rig, a, o); const h = o.noHelmet ? false : helmet(out, b.helmet, o); if (!o.noBag) bag(out, b.bag, o, a); return h; };
+const wearAll = (out, b, o = {}) => { const of = (slot, f) => { const n = out.length, r = f(); for (let i = n; i < out.length; i++) out[i].slot = slot; return r; }; const a = o.arm = of('armor', () => armour(out, b.armor, o)); of('rig', () => rig(out, b.rig, a, o)); const h = o.noHelmet ? false : of('helmet', () => helmet(out, b.helmet, o)); if (!o.noBag) of('bag', () => bag(out, b.bag, o, a)); return h; };
+/** The pieces of the outfit that have a model of their own (public/models/gear): their ids, and the clothes without the old shapes of them.
+ *  What is shown far away and what the hit shapes follow stays the whole old outfit (src/chars/view.js). */
+function gear3(b, o) {
+  const ids = [], has = new Set(); for (const slot of ['armor', 'helmet', 'rig', 'bag']) { const id = b[slot]?.id; if (GEAR_FILES[id] && o.list.some((q) => q.slot === slot)) { ids.push(id); has.add(slot); } }
+  if (ids.length) {
+    let list = o.list.filter((q) => !has.has(q.slot));
+    if (has.has('helmet')) { const band = BAND[b.helmet.id]; list = list.filter((q) => !/^(headset|hs_)/.test(q.part) && q.part !== band).map((q) => (q.part.startsWith('h_face') ? { ...q, tuck: 1 } : q)); }
+    if (has.has('bag')) list = list.filter((q) => !q.part.startsWith('pt_b'));
+    o.gear = { ids, list };
+  }
+  return o;
+}
 /** Cloth of the marks (orange, teal, gold): worn fabric that only shows the light falling on it. Without the limit it would stand out in the dark as if it glowed. */
 const cloth = (c) => { const v = hex(c), k = Math.min(1, 0.36 / Math.max(...v), 0.160 / (v[0] * 0.21 + v[1] * 0.72 + v[2] * 0.07)); return { all: v.map((x) => +(x * k + 0.004).toFixed(4)) }; }, mark = (n, c) => ({ part: n, tint: cloth(c) });
 const bands = (out, c, both = true, kind = 'band', mid = null) => { for (const s of both ? 'rl' : 'r') { const q = mark(`${kind}_${s}_${who(out)}`, c); if (mid) q.tint[2] = hex(mid); out.push(q); } };
@@ -308,9 +321,9 @@ export function traderOutfit(id) {
 export const outfit = (b) => finish(wearing(b));
 function wearing(b) {
   const r = Object.assign(rng(b.id || 1), { id: b.id || 1 }), K = b.K || {}, look = b.ctl?.squad?.def?.look; if (b.suit) { const s = b.suit(b, r); if (s) return s; }
-  if (look && LOOK[look]) return LOOK[look](b, !!K.boss, r); if (b.bounty) return bounty(b, r); if (K.look === 'pmc') return pmc(b, r); if (K.look === 'drifter') return drifter(b, r);
+  if (look && LOOK[look]) return LOOK[look](b, !!K.boss, r); if (b.bounty) return gear3(b, bounty(b, r)); if (K.look === 'pmc') return gear3(b, pmc(b, r)); if (K.look === 'drifter') return gear3(b, drifter(b, r));
   if (b.faction === 'player' || b.callsign) return ally(b, r); if (b.kind === 'guard') return guard(b, r);
-  if (K.boss) { const o = soldier(b, r, { mask: true, band: '#9a7a2a', both: true, high: 1, body: { build: [1.06, { wide: 1.09, chest: [1.10, 1.08], belly: [1.05, 1.08], arm: 1.10, leg: 1.08, neck: 1.08 }], stand: { ready: 1 }, more: { carry: 'port', wide: 1.4 } } }); o.list.push(p('a_thigh', { 1: '#24281f', 2: STRAP })); headMark(o.list, b, '#9a7a2a'); return o; } return soldier(b, r, { bare: r() < 0.4 });
+  if (K.boss) { const o = soldier(b, r, { mask: true, band: '#9a7a2a', both: true, high: 1, body: { build: [1.06, { wide: 1.09, chest: [1.10, 1.08], belly: [1.05, 1.08], arm: 1.10, leg: 1.08, neck: 1.08 }], stand: { ready: 1 }, more: { carry: 'port', wide: 1.4 } } }); o.list.push(p('a_thigh', { 1: '#24281f', 2: STRAP })); headMark(o.list, b, '#9a7a2a'); return o; } return gear3(b, soldier(b, r, { bare: r() < 0.4 }));
 }
 /** ホームと装備画面に立つ自分: 炭色の服、金の細い腕章。防具・頭・リグ・バッグは装備中の物をその色のまま。(src/ui/home-actor.js) */
 export function heroOutfit(eq) {
@@ -318,5 +331,5 @@ export function heroOutfit(eq) {
   const out = [uni('#43474b', '#33363a', { gloves: '#26272a', shirt: '#1d1f22' }), head('face_a')], o = { noShield: false, strap: '#24262a' }, has = wearAll(out, b, o);
   gloved(out, '#2a2b2e'); out[0].tint[4] = hex('#221f1c'); out.push(p('bt_hi', { 0: '#171514', 1: '#2a2622', 2: '#171514', 3: '#171514' })); if (!out.some((q) => q.part.startsWith('knee_') || q.part === 'kp_uni')) for (const s of 'rl') out.push(p('knee_' + s, { 1: '#2d3034', 2: '#1e2023', 3: '#151617' }));
   bands(out, '#c9ab6c', false); if (!full && b.helmet?.id !== 'hm_nv2') { out.push(p('headset', { 0: '#6f7175', 1: '#2b2d30' })); if (!has) out.push(p('hs_top', { 1: '#2b2d30', 3: '#17181a' })); }
-  return body({ bind: 'uni', list: out, has, arm: o.arm }, r, { build: [1.0, { wide: 1.02, chest: [1.02, 1.01], belly: [0.96, 0.97] }], stand: { ready: 1 }, dirt: [0.06, 0.12], more: { carry: 'low', wide: 1.18, step: 0.05, lean: 0.01, neck: 0.02, sink: 0.008, yaw: -0.14, side: 0.022, toeL: 0.14, toeR: 0.34, gunDip: -0.05 } });
+  return gear3(b, body({ bind: 'uni', list: out, has, arm: o.arm }, r, { build: [1.0, { wide: 1.02, chest: [1.02, 1.01], belly: [0.96, 0.97] }], stand: { ready: 1 }, dirt: [0.06, 0.12], more: { carry: 'low', wide: 1.18, step: 0.05, lean: 0.01, neck: 0.02, sink: 0.008, yaw: -0.14, side: 0.022, toeL: 0.14, toeR: 0.34, gunDip: -0.05 } }));
 }

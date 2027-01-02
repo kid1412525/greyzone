@@ -35,12 +35,12 @@ const wear = new Map();
 /** Slices of the trunk: bone, from, to (height in the rest pose). */
 const SLABS = [[B.spine, 0.99, 1.13], [B.spine1, 1.13, 1.28], [B.spine2, 1.28, 1.42]];
 class Wear {
-  constructor(list, key) { this.list = list; this.key = key; this.g = []; this.refs = 0; this.cells = [...new Set(list.map((o) => o.tex || DATA.J.parts[o.part]?.tex).filter(Boolean))]; }
-  level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); if (this.refs) this.hold(1); } return this.g[l]; }
+  constructor(list, key, mod) { this.list = list; this.key = key; this.mod = mod; this.g = []; this.refs = 0; this.cells = [...new Set(list.map((o) => o.tex || DATA.J.parts[o.part]?.tex).filter(Boolean))]; }
+  level(l) { if (!l && this.g[0] && this.coarse && fine > 0) { this.g[0].dispose(); this.g[0] = null; } if (!this.g[l]) { if (!l) this.coarse = fine < 1; this.g[l] = mergeParts(atlas, this.list, l); this.mod?.(this.g[l]); if (this.refs) this.hold(1); } return this.g[l]; }
   /** The shape for this level if it is there; otherwise it is made bit by bit in the next frames and the best one there is comes back. */
-  soon(l) { const old = l ? null : this.g[0], stale = old && this.coarse && fine > 0; if (this.g[l] && !stale) return this.g[l]; if (l === 2) return this.level(2); if (!(this.wait ||= new Set()).has(l)) { this.wait.add(l); const w = this, job = (function* () { const c = fine < 1, g = yield* mergeSteps(atlas, w.list, l); w.wait.delete(l); if (!w.refs) { g.dispose(); return; } if (!l) w.coarse = c; w.g[l]?.dispose(); w.g[l] = g; w.hold(1); })(); job.near = () => (w.at || 60) + (l ? 0 : 0.5); atlas.later(job); } return this.g[l] || (l ? this.g[0] || this.g[2] : this.g[1] || this.g[2]) || this.level(2); }
+  soon(l) { const old = l ? null : this.g[0], stale = old && this.coarse && fine > 0; if (this.g[l] && !stale) return this.g[l]; if (l === 2) return this.level(2); if (!(this.wait ||= new Set()).has(l)) { this.wait.add(l); const w = this, job = (function* () { const c = fine < 1, g = yield* mergeSteps(atlas, w.list, l); w.wait.delete(l); if (!w.refs) { g.dispose(); return; } w.mod?.(g); if (!l) w.coarse = c; w.g[l]?.dispose(); w.g[l] = g; w.hold(1); })(); job.near = () => (w.at || 60) + (l ? 0 : 0.5); atlas.later(job); } return this.g[l] || (l ? this.g[0] || this.g[2] : this.g[1] || this.g[2]) || this.level(2); }
   /** The shape for afar, joined bit by bit before anything else; then calls f. */
-  first(f) { (this.calls ||= []).push(f); if (this.calls.length > 1) return; const w = this, job = (function* () { const g = yield* mergeSteps(atlas, w.list, 2); if (!w.refs || w.g[2]) g.dispose(); else { w.g[2] = g; w.hold(1); } const L = w.calls; w.calls = null; if (w.refs) for (const q of L) { yield; q(); } })(); job.near = () => -2; atlas.later(job); }
+  first(f) { (this.calls ||= []).push(f); if (this.calls.length > 1) return; const w = this, job = (function* () { const g = yield* mergeSteps(atlas, w.list, 2); if (!w.refs || w.g[2]) g.dispose(); else { w.mod?.(g); w.g[2] = g; w.hold(1); } const L = w.calls; w.calls = null; if (w.refs) for (const q of L) { yield; q(); } })(); job.near = () => -2; atlas.later(job); }
   /** Distance of the nearest person who wears it, for the order of the work. */
   seen(d) { const t = performance.now(); if (d < (this.at ?? 1e9) || t - this.seenAt > 400) { this.at = d; this.seenAt = t; } }
   /** All pictures there? */
@@ -59,7 +59,12 @@ class Wear {
   use() { this.refs++; return this; }
   drop() { if (--this.refs <= 0) { this.hold(-1); for (const g of this.g) g?.dispose(); wear.delete(this.key); } }
 }
-const wearOf = (list) => { const k = JSON.stringify(list); let w = wear.get(k); if (!w) wear.set(k, w = new Wear(list, k)); return w.use(); };
+const wearOf = (list, tag = '', mod = null) => { const k = tag + JSON.stringify(list); let w = wear.get(k); if (!w) wear.set(k, w = new Wear(list, k, mod)); return w.use(); };
+let G3 = null, G3load = null;   // src/chars/gear/wear3d.js, fetched when somebody with gear is first seen
+/** The clothes at rest, for the gear to be laid on. */
+const bareOf = (list) => { const g = mergeParts(atlas, list, 1), a = g.attributes, q = { p: Float32Array.from(a.position.array), I: Uint32Array.from(g.index.array), si: Uint8Array.from(a.skinIndex.array), sw: Uint8Array.from(a.skinWeight.array) }; g.dispose(); return q; };
+/** The list with the weapon in the hands. */
+const armed = (list, gun) => (gun ? [...list, { part: gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }, ...(GRIPS[gun.kind]?.port ? [gun.long ? { part: 'g_shell', tex: 'kit', tint: { 1: [0.105, 0.012, 0.010], 2: [0.30, 0.20, 0.07] } } : { part: 'g_loader', tex: 'kit', tint: { 1: [0.26, 0.15, 0.07], 2: [0.30, 0.20, 0.07], 3: [0.03, 0.03, 0.032] } }] : [])] : list);
 
 const holds = new Map();
 /** Where the hands and the shoulder go on a weapon (guns.mjs), plus its light model. */
@@ -71,10 +76,10 @@ export function gunOf(item) {
 export class CharView {
   /** o: { root, list (outfit without the weapon), gun (weapon item or null), bind, shape (build, see Rig.broad), style (habits, see pose.js), soft (may come into view a few frames later: joining the clothes takes up to 10 ms) } */
   constructor(o) {
-    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.soft = !!o.soft; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0;
-    const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun);
+    this.root = o.root; this.rig = new Rig(DATA.J['bind_' + o.bind] || undefined, o.shape); this.pose = new Pose(this.rig, o.style); this.pose.bulk = o.bind === 'eva' ? 1 : 0; this.lod = -1; this.soft = !!o.soft; this.spots = []; this.own = []; this.act = null; this.skip = Math.random() * 4 | 0; this.showcase = !!o.showcase; this.tier = -1;
+    const m = this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), atlas.mat); m.name = 'char'; m.bindMode = THREE.DetachedBindMode; m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = m.receiveShadow = true; this.root.add(m); this.dress(o.list, o.gun, o.gear);
   }
-  dress(list, gun) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(this.gun ? [...list, { part: this.gun.part, units: 1, tint: { 8: [0.02, 0.022, 0.025] } }, ...(GRIPS[this.gun.kind]?.port ? [this.gun.long ? { part: 'g_shell', tex: 'kit', tint: { 1: [0.105, 0.012, 0.010], 2: [0.30, 0.20, 0.07] } } : { part: 'g_loader', tex: 'kit', tint: { 1: [0.26, 0.15, 0.07], 2: [0.30, 0.20, 0.07], 3: [0.03, 0.03, 0.032] } }] : [])] : list); this.wear?.drop(); this.wear = w; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1;
+  dress(list, gun, gear = null) { this.gun = gun ? gunOf(gun) : null; const w = wearOf(armed(list, this.gun)); this.dropGear(); this.wear?.drop(); this.wear = this.full = w; this.gear = gear; this.freeOwn(); const l = this.lod < 0 ? 2 : this.lod; this.lod = -1;
     if (this.soft && !w.g[2]) { this.late = true; this.mesh.visible = false; w.first(() => { if (this.wear === w) this.fit(l); }); } else this.fit(l); }
   /** Puts the finished shape on. */
   fit(l) { this.late = false; this.mesh.visible = true; this.level(l); const w = this.wear, d = this.rig.worn = w.depth(2), S = this.rig.shape, k = S ? S.chest[1] : 1; this.pose.pocket.set(-0.112 * (S ? (1 + S.wide) / 2 : 1), 1.378, d.pocket * k); this.pose.press = Math.max(0, d.chest * k - 0.145); this.pose.packT = Math.max(0, d.back * k - 0.150); }
@@ -90,13 +95,30 @@ export class CharView {
   /** Level for this distance. Bodies on the ground need it too: they are walked up to and searched. */
   /** The finest shape within 13 m, the coarsest never within 40 m, threads and folds (dim: without) within 17 m, where they are a pixel wide; a little slack on the way out so nobody flickers between two. The finer one is made ready before it is needed. */
   detail(dist, low, rank = 0) { if (this.late) return; const l = this.lod, W = this.wear; W.seen(dist); if (dist < 60) W.soon(1); if (!low && dist < 30 && rank < 20) W.soon(0);
-    this.level(low ? (dist < 15 && rank < 12 ? 1 : 2) : dist < (l === 0 ? 15 : 13) && rank < (l === 0 ? 16 : 14) ? 0 : dist < 15 || (dist < (l === 1 ? 44 : 40) && rank < 26) ? 1 : 2, dist > (this.dim ? 15.5 : 17)); this.mesh.castShadow = dist < 60; }
+    this.level(low ? (dist < 15 && rank < 12 ? 1 : 2) : dist < (l === 0 ? 15 : 13) && rank < (l === 0 ? 16 : 14) ? 0 : dist < 15 || (dist < (l === 1 ? 44 : 40) && rank < 26) ? 1 : 2, dist > (this.dim ? 15.5 : 17)); this.mesh.castShadow = dist < 60; if (this.gear) this.gearStep(dist, low, rank); }
+  /** The models of the gear (src/chars/gear): in full on the lobby figure, lighter ones near by in a raid, none further off — there the old merged shapes are drawn with the body, in one call.
+   *  rig.worn (hit shapes) and the poses of bots are not touched. */
+  gearStep(dist, low, rank) {
+    const was = this.tier, tier = this.showcase ? 0 : low ? (dist < (was > 0 ? 13 : 11) && rank < 6 ? 2 : -1) : dist < (was === 1 ? 13 : 11) && rank < 6 ? 1 : dist < (was > 0 ? 28 : 25) && rank < 12 ? 2 : -1;
+    this.gearPending = false; if (tier < 0) { this.gearOff(); return; }
+    if (!G3) { this.gearPending = true; G3load ||= import('./gear/wear3d.js').then((m) => { G3 = m; }).catch((e) => { G3load = null; console.warn('[gear]', e); }); return; }
+    const { ids, list } = this.gear, S = this.rig.shape, tag = `${ids}|${this.rig.b[B.lUp].toArray().map((x) => x.toFixed(3))}|`, set = G3.gearSet(tag + JSON.stringify(list), ids, tier, () => bareOf(list));
+    if (!set.done) { this.gearPending = true; return; }
+    const l = this.lod; if (this.lean?.tag !== tag) { const b = this.rig.b, caps = set.caps; this.lean?.w.drop(); this.lean = { tag, w: wearOf(armed(list, this.gun), tag, (g) => G3.clothes(g, ids, caps, b)) }; }
+    const w = this.lean.w; w.seen(dist); w.soon(l); if (!w.g[l]) { this.gearPending = true; return; }
+    if (this.worn?.set !== set) { this.worn?.dispose(); this.worn = new G3.Worn(this.rig, this.root, set, ids, this.mesh.boundingSphere); this.wear = null; }
+    const on = this.wear === w; this.tier = tier; this.worn.show(true, this.showcase || (tier < 2 && dist < 10));
+    if (!on) { this.wear = w; this.freeOwn(); this.lod = -1; this.level(l); this.worn.update(); if (this.showcase) { const [a, b, c] = set.depth; this.pose.pocket.z = Math.max(this.pose.pocket.z, a * 1.01); this.pose.press = Math.max(this.pose.press, b - 0.145, Math.min(0.075, c - 0.160)); } }
+  }
+  gearOff() { this.tier = -1; if (this.wear === this.full || !this.worn) return; this.worn.show(false, false); const l = this.lod; this.wear = this.full; this.freeOwn(); this.lod = -1; this.level(l); }
+  dropGear() { this.tier = -1; this.worn?.dispose(); this.worn = null; this.lean?.w.drop(); this.lean = null; if (this.full) this.wear = this.full; }
   /** s: see Pose.step. dist: metres to the camera, already corrected for the zoom. rank: place in the order of distance (only the nearest few get the full figure). */
   step(dt, s, dist, low = false, rank = 0) {
-    this.detail(dist, low, rank); if (this.rag) { this.rag.step(dt); return; } s.gun = this.gun; if (!this.gun) s.free = true;
+    this.detail(dist, low, rank); if (this.rag) { this.rag.step(dt); this.worn?.update(); return; } s.gun = this.gun; if (!this.gun) s.free = true;
     // far away people are posed every second or third frame
     this.acc = (this.acc || 0) + dt; const every = dist > 80 ? 3 : dist > 45 ? 2 : 1; if (++this.skip % every) return; const h = Math.min(0.1, this.acc); this.acc = 0; if (this.act) { this.act.t += h; if (this.act.t >= this.act.dur) this.act = null; } s.act = this.act; const n = h > 0.034 ? Math.ceil(h / 0.034) : 1; for (let i = 0; i < n; i++) this.pose.step(h / n, s);
     if (this.rise) { const r = this.rise, k = (r.t += h) / 0.9; if (k >= 1) this.rise = null; else { const e = k * k * (3 - 2 * k), R = this.rig; for (let i = 0; i < N; i++) { R.P[i].lerpVectors(r.P[i], _v.copy(R.P[i]), e); R.D[i].copy(_q.copy(r.D[i]).slerp(R.D[i], e)); } R.matrices(); } }
+    this.worn?.update();
   }
   /** Falls down. world as in Ragdoll; push / vel in the world. */
   fall(world, push, part, vel = { x: 0, y: 0, z: 0 }) { if (this.rag) return; const cy = Math.cos(world.yaw), sy = Math.sin(world.yaw), k = 1 / (world.scale || 1), L = (v) => ({ x: (v.x * cy - v.z * sy) * k, y: v.y * k, z: (v.x * sy + v.z * cy) * k }); if (this.pose.fresh) this.pose.step(1 / 60, { ...world, vx: 0, vz: 0, gun: this.gun, free: !this.gun }); this.pose.gun = this.gun; this.rag = new Ragdoll(this.pose, world, L(push), part, L(vel)); this.mesh.boundingSphere.radius = 2.6; }
@@ -107,7 +129,7 @@ export class CharView {
   /** World position of a point of the weapon that is drawn: muzzle | eject. null without a weapon. */
   gunPoint(k, o = new V3()) { const G = this.gun; if (!G) return null; if (k === 'eject') o.set(0.022, (G.grip?.y ?? 0) + 0.075, (G.grip?.z ?? 0) - (G.long ? 0.085 : 0.03)); else if (G.muzzle) o.copy(G.muzzle); else return null; this.root.updateWorldMatrix(true, false); return o.applyQuaternion(this.rig.D[B.gun]).add(this.rig.P[B.gun]).applyMatrix4(this.root.matrixWorld); }
   play(type, dur) { this.act = { type, t: 0, dur }; }
-  dispose() { this.wear?.drop(); this.wear = null; this.freeOwn(); this.rig.skeleton.dispose(); this.mesh.removeFromParent(); }
+  dispose() { this.dropGear(); this.wear?.drop(); this.wear = null; this.freeOwn(); this.rig.skeleton.dispose(); this.mesh.removeFromParent(); }
 }
 /** A figure that does not move (things of the map: empty suits). points: joints as in ragdoll.js, model space. Returns a THREE.LOD that fills itself once the atlas exists; dispose() gives the pictures back. */
 export function stillFigure({ list, bind, points, far = [5, 16] }) {
