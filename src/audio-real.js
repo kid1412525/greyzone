@@ -13,7 +13,7 @@
 //   pocket       somebody walking within 10 m: one's own hands, cases and the reverb leave room at 1-5 kHz for the length of a stride
 // ============================================================
 import { SampleBank, FILES, SLICES } from './audio-bank.js';
-import { SAMPLES, GUN_MIX, HANDLING, SPACES, AMBIENCE, LOAD_FIRST, LOAD_NEXT, LATER, MUSIC } from './audio-defs.js';
+import { SAMPLES, GUN_MIX, gunVoice, HANDLING, SPACES, AMBIENCE, LOAD_FIRST, LOAD_NEXT, LATER, MUSIC } from './audio-defs.js';
 import { SoundScene, MAP_SOUND } from './audio-scene.js';
 import { touchMode } from './touch-mode.js';
 
@@ -306,7 +306,7 @@ export class Recorded {
 
   // ---------------------------------------------------------------- guns
   /** Returns false when the recordings of this gun are not loaded. */
-  gunshot(kind, { suppressed: sup = false, pos = null, volume = 1, d = 0 } = {}) {
+  gunshot(kind, { suppressed: sup = false, pos = null, volume = 1, d = 0, gun = null, muzzle = null } = {}) {
     const e = this.e, B = this.bank;
     if (!B) return false;
     if (!GUN_MIX[kind]) kind = 'rifle';
@@ -320,15 +320,17 @@ export class Recorded {
       if (!v) return true;
       const t = now + 0.003, smp = B.pick(close);
       const auto = now - this.shotAt < 0.16, n = this.burst = auto ? this.burst + 1 : 0;
-      const k = lv * smp.gain * vary(0.07) * amp(n ? (sup ? M.autoS ?? M.auto : M.auto) || 0 : 0);
+      const V = gunVoice(gun, muzzle, sup);   // 銃と消音器ごとの違い（audio-defs.js）
+      const k = lv * amp(V.lv) * smp.gain * vary(0.07) * amp(n ? (sup ? M.autoS ?? M.auto : M.auto) || 0 : 0);
       this.shotAt = now;
       v.out.gain.value = k;
       if (auto) v.out.gain.setTargetAtTime(k * 0.32, t + 0.042, 0.015);      // automatic fire: every round stands on its own
       let o = v.out;
       if (n) { const f = v.filter('lowshelf', 170); f.gain.value = -2; o.connect(f); o = f; }     // … and the pressure of the rounds does not pile up
+      for (const [type, freq, gdB, q] of V.f) { const b = v.filter(type, freq, q); b.gain.value = gdB; o.connect(b); o = b; }
       o.connect(G.out);
       const s = v.gain((this.scene.want ? 0.07 : 0.03) * (n ? 0.5 : 1)); v.out.connect(s); s.connect(G.rev);
-      this._slice(v, smp, t, vary(0.018));
+      this._slice(v, smp, t, vary(0.018) * V.rate);
       v.finish(0.1);
       this._tail(M, sup, volume, t);
       this.duck(sup ? 4 : 11, 0.12, 0.7);

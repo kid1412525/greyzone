@@ -535,7 +535,7 @@ export class Player {
     this.lastKick = { p: kickP, y: kickY };   // test hook
     const vk = kickMulOf(d);   // 安定性: visual recoil (viewmodel kick + camera shake)
     g.vm.kick(Math.min(1.6, rec * 0.6 * vk), d.suppressed);
-    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.45, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
+    g.audio.gunshot(d.sound || GUNSHOT_KIND[d.cls] || 'rifle', { suppressed: d.suppressed, gun: d._wid, muzzle: it.mods?.muzzle?.id ?? null, volume: a.subsonic || (d.suppressed && d.noiseMul !== 1) ? (a.subsonic ? 0.72 : 1) * (d.suppressed ? clamp(d.noiseMul, 0.45, 1.5) : 1) : undefined });   // subsonic rounds: quieter report
     g.camShake(0.05 * rec * vk);
     g.effects.ownShot?.(g.effects.gunPoint(g) || this.eye.clone().addScaledVector(f, 0.8), f, d);   // light on the surroundings, smoke at the muzzle
     // casing
